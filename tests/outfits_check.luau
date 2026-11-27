@@ -195,12 +195,13 @@ local function first(list: { string }, n: number?): string
 end
 
 -- the parts a look adds to the six R6 parts (clothes, gear, accessories; not the face plate,
--- block hair or a weapon)
+-- block hair, a weapon, or the mesh kit's own kit-only parts: the fists and the hips belong to
+-- every body, are invisible as parts and are drawn only by the kit)
 local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true, FacePlate = true }
 local function extraParts(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and not BODY[d.Name] and string.sub(d.Name, 1, 4) ~= "Hair" and string.sub(d.Name, 1, 6) ~= "Weapon" then
+		if d:IsA("BasePart") and not BODY[d.Name] and string.sub(d.Name, 1, 4) ~= "Hair" and string.sub(d.Name, 1, 6) ~= "Weapon" and not d:GetAttribute("KitOnly") then
 			n += 1
 		end
 	end
@@ -213,7 +214,8 @@ local function build(look, opts)
 	end
 	return R6Rig.build(look, opts)
 end
-local BUDGET = 60
+-- (62: a long glove is two pieces, the hand that the kit's fist replaces and the glove up the forearm)
+local BUDGET = 62
 
 -- ── every option of every field builds ──
 do
@@ -691,7 +693,9 @@ end
 
 -- ── mesh roles the kit is asked for ──
 do
-	local ROLES = { robe_skirt = "y", robe_sleeve = "y", hood_cowl = "any", pauldron_spiked = "any", helm_winged = "any", helm_horned = "any", crown = "any", gauntlet = "y", boot = "any", belt_pouch = "any", cape_skinned = "z", scarf_skinned = "z" }
+	local ROLES = { robe_skirt = "y", robe_sleeve = "y", hood_cowl = "any", pauldron_spiked = "any", helm_winged = "any", helm_horned = "any", crown = "any", gauntlet = "y", boot = "any", belt_pouch = "any", cape_skinned = "z", scarf_skinned = "z",
+		-- the kit-only parts (R6Rig: the fists, the hips, a sculpted haircut) and the tall boot
+		hand_r = "kit", hand_l = "kit", body_hips = "kit", hair_shell = "kit", hair_tied = "kit", boot_tall = "any" }
 	local bad, used = {}, {}
 	local function scan(model)
 		for _, p in model:GetDescendants() do
@@ -703,6 +707,9 @@ do
 					local s = p.Size
 					if not axis then
 						table.insert(bad, p.Name .. " asks for unknown role " .. tostring(r))
+					elseif axis == "kit" and not (p:GetAttribute("KitOnly") and p.Transparency == 1) then
+						-- (a kit-only part is never seen as a part)
+						table.insert(bad, p.Name .. " (" .. r .. ") should be kit-only and invisible")
 					elseif axis == "y" and not (s.Y >= math.max(s.X, s.Z) * 0.35) then
 						-- (a bell can be squat, never a disc)
 						table.insert(bad, p.Name .. " (" .. r .. ") is flat along Y")

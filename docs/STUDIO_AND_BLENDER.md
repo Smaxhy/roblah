@@ -56,7 +56,7 @@ tools/blender/run.sh                 # sets up Blender on first run, then does a
    writes each part's size, position, colour and **role** to `out/layout.json`. A role is a
    monster's head, a beast's leg, a wing, a blade, a crossguard, a pauldron, a cape...
    (`Hunter/MeshLibrary.roleOf`).
-2. `kit.py` models **one mesh per role (54)** in the part's own space, fitted to its box. Each
+2. `kit.py` models **one mesh per role (168)** in the part's own space, fitted to its box. Each
    shape is built from code: rounded boxes bent, tapered and roughened; shapes turned on an axis
    for limbs, horns, tails and crystals; flat outlines for wings, blades, axe heads, shields and
    capes. It writes:
@@ -83,7 +83,123 @@ weapons do. Those meshes are:
   gauntlet, a boot, a belt pouch
 - two pieces of cloth with bones
 
-That's 79 meshes in all.
+A third set models 31 monster families (elves, dwarves, insects, undead, demons, plants,
+elementals), and a fourth set models the R6 characters themselves (below): 168 meshes in all.
+
+### The characters: smooth R6 bodies, fists, hair and clothes (the fourth set)
+
+![Before: the characters as parts](images/characters_before.jpg)
+
+![After: the same characters with the kit](images/characters_after.jpg)
+
+![More characters with the kit](images/characters_more.jpg)
+
+Every R6 rig (yours, the party's, the opening's, every civilian in the live city) wears the kit.
+
+**The body (`body_*`).** Each of the six R6 parts gets a mesh welded to it. The parts keep their
+Motor6Ds, so the Roblox animations play as they always have.
+- **Head:** a rounded skull, cheeks, a jaw and a chin on a short neck. Its front is flat where
+  the face is drawn, and `MeshLibrary` settles the FacePlate just in front of it (`FACE_GAP`).
+- **Torso:** a chest, a slight waist, shoulder blades, and shoulders that slope from the neck.
+- **Arms:** the top is a surface of revolution about the shoulder joint (X through y 0.5 of the
+  arm), so a swinging arm turns into itself and never opens a gap or pokes out. Below it: a
+  deltoid, an elbow at the back, a forearm and a wrist.
+- **Legs:** a thigh, a knee cap, a calf, an ankle and a trouser hem over the shoe.
+- **Shoes and boots:** a sole, a toe box, a heel and a collar (`shoe`, `shoe_low`, `boot`,
+  `boot_tall`, `sole`, `toe_cap`).
+
+![The body meshes, still and in stride](images/characters_body.jpg)
+
+**Kit-only parts.** R6Rig adds a few parts that carry the attribute `KitOnly`. They are
+invisible as parts, so with no kit the rig looks exactly as before. With the kit, their meshes
+show:
+- `RightFist` and `LeftFist` (`hand_r`, `hand_l`): closed fists with the fingers together and a
+  thumb over them, curled round a grip hole. The parts that stood in for a hand (the skin
+  `Hand` below a sleeve, a glove's box, a gauntlet's knuckles) carry `CoveredBy` = the fist,
+  and the fist takes the glove's or the gauntlet's colour and material.
+- `Hips` (`body_hips`): the seat of the trousers over the tops of both legs, so a stride never
+  shows the hip joints.
+- `HairShell` (`hair_shell`, `hair_tied`): a sculpted haircut for block hair, which every NPC
+  wears. It has volume, chunky locks, a nape, and a side-swept fringe kept above the brows (or
+  a tied-back one for ponytails, buns, braids and slicked hair). The block hair's cap, back and
+  fringe stand in for it. Spikes, tails, buns, side locks and long falls get meshes of their own.
+
+Rings, claws and a rune on the back of a glove **ride** the fist: the attributes `Rides`,
+`RideAt` and `RideTurn` tell `MeshLibrary.dress` where to move them once the fist is drawn.
+
+**The weapon in the fist.** `R6Rig.gripFists` runs after a weapon is attached (call it again
+after re-arming a rig some other way). For each hand it finds the rod-like weapon piece whose
+axis passes nearest the resting hand: a sword's grip, a spear's shaft, a bow's riser, a
+crossbow's stock. It then turns the fist so that piece runs through the hole:
+- the back of the hand faces out;
+- the wrist goes toward the forearm, bent forward round an upright shaft.
+
+Upright weapons (staffs, spears, polearms, axes, hammers) stand in front of the hand, and bows
+are held in front of the left fist with the string turned out. No shaft goes through a forearm
+any more. `tests/live_build_check` checks both rules for all 202 weapons.
+
+![Every weapon family in the hand, front and side](images/characters_fit.jpg)
+
+**Every piece of clothing (`MeshLibrary.rigRole`).** A piece's name says what it is
+(`RIG_NAMES`: a Cuff, a Lapel, a ChestPocket...). Its proportions must agree with that mesh
+(`SHAPE_OF`: a long thin Strap is no button), or the part's shape decides. That gives 40-odd
+kinds of mesh:
+- **Swept round the body:** bands, cords, wide bands, flared hems, rolls, tubes, plated and
+  laced tubes, flared trouser legs, short and long sleeves domed over the shoulder, collars,
+  mantles, pleated skirts, the torso shell, and straps that loop round the chest. Each is a
+  profile swept round the limb's own rounded-square section, so it hugs any limb at any size.
+- **Flat:** panels with a hem, plates with a rolled rim, pockets with a flap, strips, badges.
+  Most come in a twin that is thin along X instead of Z.
+- **Small:** studs, cut gems, buckles, knots.
+- **Lines:** seams, creases and zips.
+- **On the head:** domes and brims for hats.
+- **Anything left:** a soft-bevelled box, or a soft disc for a cylinder part.
+
+Balls are round already and keep their shape. `tests/live_build_check` builds every option of
+every look field, every accessory and every preset (688 looks), and checks that no hard box is
+left.
+
+**The cost** (`tests/live_build_check` prints it):
+
+| | Average | Worst |
+|---|---|---|
+| Parts, dressed | 56 | 144 |
+| Parts, without the kit | 32 | |
+| Dressed against undressed | 1.8x | 2.0x |
+| Mesh triangles per character | ~11,000 | 27,000 |
+
+The parts count includes the invisible part under each mesh. The roles are low-poly: a few
+hundred triangles each, with about 800 for the head and the haircut and 600 for the torso. The
+live city's civilians use the same rigs. Roblox lowers a MeshPart's detail with distance on its
+own.
+
+**Keeping R6Rig in step with the meshes.** R6Rig places the fists and the hair shells from boxes
+that must match the meshes: `R6Rig.FIST` (the fist's box and where its grip hole is) and
+`R6Rig.HAIR`. `kit.py` writes them into `out/kit.json` and prints them as Luau.
+`tests/live_build_check` fails if R6Rig's copy differs. After changing `hand()` or
+`hair_shell_mesh()` in `kit.py`, paste the printed lines into R6Rig.
+
+**Getting the new meshes into a place.** Re-import `tools/blender/out/kit.fbx` (Home > Import 3D),
+select the model, and press **BitLeveling panel > MESH KIT > Register selected**. The panel lists
+any role the place's kit is missing. An older kit still works: a part whose role isn't in it
+stays a part, and so does a kit-only part (which stays unseen). With no kit at all, every
+character falls back to parts.
+
+**Previews for the characters** (`tools/blender/run.sh preview.py <mode>`):
+- `closeup`: the close-ups above, front and back, weapon in hand.
+- `body`: the body alone, from four sides and in stride.
+- `fit`: every weapon family in the hand, front and side (`fit:sword,staff` for a few).
+- `walk`: characters mid-stride, to check the shoulders and hips.
+- `closeup-parts`: the same close-ups with no kit.
+
+These modes draw the face from the FacePlate's frames, settle it as the game does, and move
+riders onto the fists. `BL_KIT=<kit.py> BL_LAYOUT=<layout.json>` renders with another kit and
+layout, which is how the "before" picture was made.
+
+`lune run tools/blender/dump_layout.luau -- census` lists every part any look can make, with its
+sizes, shapes, limbs and role (`out/census.json`).
+
+![The R6 walk with the kit](images/characters_walk.jpg)
 
 **Cloth that swings (SmartBone).**
 - **The meshes.** The cape and the scarf in the kit are skinned in Blender: an armature (the cape
@@ -190,6 +306,16 @@ What these cover:
   - the panel builds, and its Install button installs
 - **bridge_check**: the round trip, errors, refusing web pages and requests without the bridge's
   header, and the timeout.
+- **live_build_check**, for the characters:
+  - with the kit, no hard box is left on any of 688 looks
+  - the kit-only parts are drawn, and stay unseen with no kit
+  - the face settles onto the kit's head
+  - R6Rig's fist and hair boxes match `out/kit.json`
+  - every weapon's grip runs through the fist that holds it, and no shaft, grip or riser goes
+    through a forearm
+  - it prints parts and triangles per character
+- **outfits_check**: every option builds, part budgets, faces stay visible, and every MeshRole
+  (the kit-only roles included) is on a part shaped for it.
 
 What none of this can do is run Studio itself (Studio runs only on Windows and macOS). The first
 real run of the plugin is in your Studio.

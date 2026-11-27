@@ -106,8 +106,11 @@ end
 -- the hand: the bottom of an arm, the blade pointing forward and a little down
 local HAND = CFrame.new(0, -1.05, -0.15)
 local FORWARD = HAND * CFrame.Angles(math.rad(-22), 0, 0)
--- held upright: a staff or a spear stands along the arm
-local UPRIGHT = HAND * CFrame.Angles(math.rad(-8), 0, 0)
+-- held upright: a staff or a spear stands in front of the hand (the fist round it, the wrist
+-- bent forward: R6Rig.gripFists), clear of the forearm
+local UPRIGHT = CFrame.new(0, -1.0, -0.6) * CFrame.Angles(math.rad(-8), 0, 0)
+-- a bow held at the side in front of the left fist, its string turned outward, clear of the arm
+local BOW = CFrame.new(0, -1.0, -0.62) * CFrame.Angles(0, math.rad(-90), 0)
 -- a long two-hander, held nearer level
 local LEVEL = HAND * CFrame.Angles(math.rad(-12), 0, 0)
 -- a short club or scepter, raised: the head forward and up, in front of the chest
@@ -1026,7 +1029,7 @@ BUILD.bow = function(ctx, w)
 	local P, c = ctx.piece, ctx.colors
 	local len = w.p.len or 3.6
 	local limb = ctx.left
-	local grip = HAND * CFrame.new(0, 0.05, -0.15)
+	local grip = BOW
 	P(limb, "Grip", Vector3.new(0.18, 0.5, 0.2), grip, c.grip, LEATHER)
 	-- each limb of the bow: three segments bending back
 	for _, dir in { 1, -1 } do
@@ -1049,7 +1052,8 @@ BUILD.longbow = function(ctx, w)
 	local P, c = ctx.piece, ctx.colors
 	local len = w.p.len or 5.2
 	local limb = ctx.left
-	local grip = HAND * CFrame.new(0, 0.75, -0.2) * CFrame.Angles(math.rad(-14), 0, 0)
+	-- (leaning outward, so its lower tip stays above the ground)
+	local grip = BOW * CFrame.Angles(math.rad(38), 0, 0)
 	P(limb, "Grip", Vector3.new(0.2, 0.6, 0.22), grip, c.grip, LEATHER)
 	P(limb, "Rest", Vector3.new(0.22, 0.08, 0.26), grip * CFrame.new(0, 0.32, 0), c.trim, METAL)
 	local half = len / 2 - 0.3
