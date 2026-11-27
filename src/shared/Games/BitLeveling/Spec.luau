@@ -25,6 +25,13 @@
 ]]
 
 local Skills = require(script.Parent:WaitForChild("Skills"))
+-- (v0.19) bonds with everyone you meet, and a party of NPCs (Interactions.luau, Engine/Party)
+local Interactions = require(script.Parent:WaitForChild("Interactions"))
+-- the game's named NPCs (Roster.luau), when the game has one: an empty list until then
+local Roster = (function(): { any }
+	local m = script.Parent:FindFirstChild("Roster")
+	return if m then require(m :: any) else {}
+end)()
 
 local function gateYear(y: number): string
 	if y < 0 then
@@ -455,7 +462,14 @@ return {
 		oldAge = { "Died in their sleep, an old person", "Died of old age, with family close", "Died peacefully, years after the last Gate they saw" },
 	},
 
+	-- (v0.19) everyone you meet, what you can do with them, and the party's own cards
+	people = Interactions.people,
+	events = Interactions.cards,
+
 	pack = {
+		-- (v0.19) the party (Engine/Party.luau) and the game's named NPCs (Roster.luau)
+		party = Interactions.party,
+		roster = Roster,
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,
@@ -499,6 +513,16 @@ return {
 			defaultMode = "normal",
 			rewriteForm = "human",
 			minCardAge = 13, -- nobody younger is put in an incident card (Roblox: children are never shown hurt)
+			-- the bestiary's families at each rank (Hunter/Monsters): a life that fights at a Gate
+			-- learns one of its rank's families (a Bestiary codex page, lore_beast_<family>)
+			bestiary = {
+				{ "beetles", "boars", "demons", "elementals", "goblins", "golems", "kobolds", "plants", "slimes", "spiders", "undead", "vermin", "wolves" },
+				{ "ants", "aquatic", "basilisks", "beetles", "boars", "centipedes", "constructs", "dwarves", "forest_elves", "goblins", "harpies", "hounds", "kobolds", "lizardfolk", "orcs", "plants", "scorpions", "slimes", "spiders", "trolls", "undead", "vermin", "wolves" },
+				{ "ants", "aquatic", "bears", "beetles", "boars", "centaurs", "constructs", "drakes", "dwarves", "elementals", "forest_elves", "great_cats", "harpies", "lizardfolk", "mantises", "naga", "orcs", "scorpions", "slimes", "spiders", "trolls", "undead", "wolves" },
+				{ "ants", "aquatic", "bears", "centaurs", "centipedes", "constructs", "dark_elves", "demons", "drakes", "dwarves", "elementals", "forest_elves", "giants", "golems", "great_cats", "harpies", "high_orcs", "hounds", "ice_elves", "lizardfolk", "lycans", "mantises", "minotaurs", "naga", "ogres", "orcs", "plants", "slimes", "spiders", "trolls", "undead" },
+				{ "ants", "basilisks", "bears", "centaurs", "constructs", "dark_elves", "demons", "dragonkin", "drakes", "dwarves", "elementals", "giants", "golems", "great_cats", "harpies", "high_orcs", "ice_elves", "lycans", "mantises", "minotaurs", "naga", "ogres", "plants", "scorpions", "undead" },
+				{ "aquatic", "basilisks", "centipedes", "dark_elves", "demons", "dragonkin", "drakes", "elementals", "giants", "golems", "hounds", "ice_elves", "minotaurs", "undead" },
+			},
 			headlineRank = 4,
 			modes = {
 				normal = { name = "Normal World" },
