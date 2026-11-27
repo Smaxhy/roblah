@@ -14,6 +14,7 @@ local Emblem = require(script.Parent.Emblem)
 local Tip = require(script.Parent.Tip)
 local Layout = require(script.Parent.Layout)
 local Feed = require(script.Parent.Feed)
+local HunterUi = require(script.Parent.HunterUi)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -24,6 +25,30 @@ local SEGMENTS = 5 -- the tiers of a stat (a notch on its bar at each)
 
 local Hud = {}
 Hud.__index = Hud
+
+-- (BitLeveling) a life's Hunter rank and class (UI/HunterUi)
+Hud.rankOf = HunterUi.lifeRank
+Hud.classOf = HunterUi.lifeClass
+-- where a life is, in the Hunter style's words: the city, not a ward number and a side of a wall
+local function placeText(info: any, life: any): string
+	local word = (info.city and info.city.word) or "Ward"
+	local lead = string.format("%s %d", word, life.district.number)
+	local parts = if Theme.isHunter() then {} else { lead }
+	local dname = life.district.name or ""
+	if dname ~= "" and string.lower(dname) ~= string.lower(lead) then
+		table.insert(parts, dname)
+	end
+	if not Theme.isHunter() then
+		table.insert(parts, life.side.short)
+	end
+	if #parts == 0 then
+		table.insert(parts, lead)
+	end
+	return string.upper(table.concat(parts, " · "))
+end
+local function fileText(life: any): string
+	return string.upper(Theme.word("fileNo", "File")) .. " " .. string.format("%04d", life.fileNo or 0)
+end
 
 -- a stat's level: I to V, then (v0.13) VI at 100 and VII at 120, for a life whose limits broke,
 -- and (v0.17) on to XXI at 400
@@ -44,7 +69,12 @@ local function statBar(parent, def, order, key: string?)
 		icon.Position = UDim2.fromOffset(0, 0)
 		icon.Parent = frame
 	end
-	Kit.caps({ Text = def.name, Position = UDim2.fromOffset(if icon then 19 else 0, 0), Size = UDim2.new(1, -86, 0, 14), TextSize = 12, TextColor3 = C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
+	local label = Kit.caps({ Name = if Theme.isHunter() then "StatName" else nil, Text = def.name, Position = UDim2.fromOffset(if icon then 19 else 0, 0), Size = UDim2.new(1, -86, 0, 14), TextSize = 12, TextColor3 = C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = frame })
+	if Theme.isHunter() then
+		-- (the wide type: "INTELLIGENCE" shrinks to fit a phone's half-width column)
+		label.TextScaled = true
+		new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 8, Parent = label })
+	end
 	-- (v0.17) the level and the number side by side, from the right: numbers like 400/400 and
 	-- levels like XVIII never run into each other
 	local right = new("Frame", {
@@ -187,6 +217,10 @@ function Hud.build(ctx, parent)
 	self.portrait = AvatarView.new(ctx, { size = UDim2.fromOffset(60, 64), framing = "portrait", chart = true })
 	self.portrait.frame.Parent = header
 	Kit.stroke(C.stroke, 1, 0).Parent = self.portrait.frame
+	if Theme.isHunter() then
+		-- the licence's rank sits on the mugshot's corner
+		self.portraitRank = new("Frame", { Name = "PortraitRank", BackgroundTransparency = 1, Position = UDim2.fromOffset(42, 46), Size = UDim2.fromOffset(24, 24), ZIndex = 4, Parent = header })
+	end
 	local TEXT_X = 72
 	self.fileLabel = new("TextLabel", {
 		BackgroundTransparency = 1,
@@ -194,8 +228,8 @@ function Hud.build(ctx, parent)
 		Size = UDim2.new(0.4, 0, 0, 14),
 		Text = "FILE 0000",
 		FontFace = F.type,
-		TextSize = 13,
-		TextColor3 = C.crimsonHi,
+		TextSize = if Theme.isHunter() then 11 else 13,
+		TextColor3 = if Theme.isHunter() then C.accent else C.crimsonHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = header,
 	})
@@ -809,8 +843,8 @@ function Hud:buildLeft()
 		Size = UDim2.new(0.5, 0, 0, 14),
 		Text = "FILE 0000",
 		FontFace = F.type,
-		TextSize = 13,
-		TextColor3 = C.crimsonHi,
+		TextSize = if Theme.isHunter() then 11 else 13,
+		TextColor3 = if Theme.isHunter() then C.accent else C.crimsonHi,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		ZIndex = 3,
 		Parent = stage,
@@ -864,6 +898,24 @@ function Hud:buildLeft()
 	end, function()
 		return (self.life and self.life.nature and self.life.nature.desc) or nil
 	end)
+	if Theme.isHunter() then
+		-- THE LICENCE: rank and class (or "Unawakened"), then the nature, on one row
+		self.licence = new("Frame", {
+			Name = "Licence",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(0, 324),
+			Size = UDim2.new(1, 0, 0, 22),
+			Parent = left,
+		}, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
+		self.leftNature.Position = UDim2.new()
+		self.leftNature.LayoutOrder = 9
+		self.leftNature.TextSize = 11
+		self.leftNature.Parent = self.licence
+		local nc = self.leftNature:FindFirstChildOfClass("UICorner")
+		if nc then
+			nc.CornerRadius = UDim.new(1, 0)
+		end
+	end
 	self.leftPlace = Kit.caps({ Position = UDim2.fromOffset(0, 308), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = C.faint, TextTruncate = Enum.TextTruncate.AtEnd, Parent = left })
 	self.leftMoney = new("TextLabel", {
 		BackgroundTransparency = 1,
@@ -942,16 +994,20 @@ function Hud:setLife(life)
 	self.life = life
 	local info = self.info
 	local word = (info.city and info.city.word) or "Ward"
-	self.fileLabel.Text = string.format("FILE %04d", life.fileNo or 0)
+	self.fileLabel.Text = fileText(life)
 	-- "District 16 · Backstreets" (a District whose name is just its number isn't said twice)
-	local lead = string.format("%s %d", word, life.district.number)
-	local parts = { lead }
-	local dname = life.district.name or ""
-	if dname ~= "" and string.lower(dname) ~= string.lower(lead) then
-		table.insert(parts, dname)
+	local _ = word
+	self.placeLabel.Text = placeText(info, life)
+	local hunter = Theme.isHunter()
+	local rank = if hunter then Hud.rankOf(life) else nil
+	local class = if hunter and rank then Hud.classOf(life) else nil
+	if self.portraitRank then
+		self.portraitRank:ClearAllChildren()
+		if rank then
+			HunterUi.rankBadge(rank, 24).Parent = self.portraitRank
+			Kit.raise(self.portraitRank, 4)
+		end
 	end
-	table.insert(parts, life.side.short)
-	self.placeLabel.Text = string.upper(table.concat(parts, " · "))
 	self.nameLabel.Text = string.upper(life.first .. " " .. life.last)
 	local work = if life.career then (life.career.rank .. ", " .. life.career.name) else "No work"
 	self.subLabel.Text = string.upper(string.format("Age %d  ·  %s  ·  %s", life.age, life.yearLabel or ("Year " .. tostring(life.year)), work))
@@ -980,6 +1036,48 @@ function Hud:setLife(life)
 				self.stageGlow.BackgroundColor3 = C.accent
 			end
 		end
+		if self.licence then
+			for _, c in self.licence:GetChildren() do
+				if c:IsA("GuiObject") and c ~= self.leftNature then
+					c:Destroy()
+				end
+			end
+			if rank then
+				local pill = HunterUi.rankPill(rank, string.upper(Theme.rankLetters[rank] .. "-rank Hunter"), 22)
+				pill.LayoutOrder = 1
+				pill.Parent = self.licence
+				Tip.attach(pill, life.form.name, life.form.desc)
+				-- the light on the stage is the rank's
+				self.stageGlow.BackgroundColor3 = Theme.rankColor(rank)
+			else
+				local pill = Kit.chip("Unawakened", C.faint, 1)
+				pill.Size = UDim2.new(0, 0, 0, 22)
+				pill.Parent = self.licence
+				Tip.attach(pill, "Unawakened", "No mana has woken in you. Most people never awaken; some do, at any age.")
+			end
+			if class then
+				local def = Theme.classes[class]
+				local cpill = new("Frame", {
+					Name = "ClassPill",
+					BackgroundColor3 = def.color:Lerp(Color3.new(0, 0, 0), 0.72),
+					BorderSizePixel = 0,
+					Size = UDim2.fromOffset(0, 22),
+					AutomaticSize = Enum.AutomaticSize.X,
+					LayoutOrder = 2,
+					Parent = self.licence,
+				}, {
+					Kit.round(),
+					Kit.stroke(def.color, 1.2, 0.3),
+					Kit.padding(0, 9, 0, 3),
+					Kit.list(4, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
+				})
+				local icon = HunterUi.classIcon(class, 16)
+				icon.LayoutOrder = 1
+				icon.Parent = cpill
+				new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(def.name), FontFace = F.display, TextSize = 11, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.3), LayoutOrder = 2, Parent = cpill })
+				Tip.attach(cpill, def.name, def.line)
+			end
+		end
 		self.figure:set(life.appearance)
 	end
 
@@ -1000,8 +1098,8 @@ function Hud:setLife(life)
 		local left = if (c.years or 0) > 0 then string.format("%d more year%s.", c.years, if c.years == 1 then "" else "s") else ""
 		chip(c.name .. " · " .. c.years .. "y", if c.good then C.good else C.crimsonHi, c.name, ((c.desc or "") .. " " .. left))
 	end
-	if life.form and life.form.id ~= "human" then
-		chip(life.form.name, C.strange, life.form.name, life.form.desc or "What you've become.")
+	if life.form and life.form.id ~= "human" and not (self.licence and rank) then
+		chip(life.form.name, if rank then Theme.rankColor(rank) else C.strange, life.form.name, life.form.desc or "What you've become.")
 	end
 	for _, g in life.gear or {} do
 		chip(g.name, C.accent, g.name, ((g.desc or "") .. (if g.effect then "  " .. g.effect else "")))
@@ -1016,7 +1114,7 @@ function Hud:setLife(life)
 		chip(life.mood.name, if life.mood.color then Theme.rgb(life.mood.color) else C.accentHi, life.mood.name, life.mood.text)
 	end
 	if order == 0 then
-		Kit.chip("No marks on file", C.faint, 1).Parent = self.chips
+		Kit.chip(if hunter then "Nothing to report" else "No marks on file", C.faint, 1).Parent = self.chips
 	end
 
 	local vitalKey = info.stats and info.stats.vital
@@ -1341,7 +1439,10 @@ function Hud:entryView(entry)
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 24),
 		}, { Kit.padding(0, 10, 0, 10) })
-		new("Frame", { BackgroundColor3 = C.crimson, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Position = UDim2.new(0, -10, 0, 0), Parent = frame })
+		new("Frame", { BackgroundColor3 = if Theme.isHunter() then C.accent else C.crimson, BorderSizePixel = 0, Size = UDim2.new(0, 3, 1, 0), Position = UDim2.new(0, -10, 0, 0), Parent = frame })
+		if Theme.isHunter() then
+			Kit.corner(4).Parent = frame
+		end
 		Kit.caps({ Text = entry.text, Size = UDim2.fromScale(0.5, 1), FontFace = F.display, TextSize = 14, TextColor3 = C.accentHi, Parent = frame })
 		if entry.year then
 			Kit.caps({
@@ -1513,6 +1614,27 @@ function Hud:entryView(entry)
 		color = C.faint
 		font = F.ui
 		size = 12.5
+	elseif kind == "world" and Theme.isHunter() then
+		-- (Hunter style) the news reads like the news: a tag, then the line in plain case
+		local headline = string.gsub(text, "^NEWS:%s*", "")
+		local isNews = headline ~= text
+		local frame = new("Frame", { Name = "News", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, { Kit.padding(0, 0, 0, if isNews then 52 else 0) })
+		if isNews then
+			local tag = new("TextLabel", {
+				Name = "Tag",
+				BackgroundColor3 = C.strange,
+				BackgroundTransparency = 0.8,
+				Position = UDim2.fromOffset(-52, 1),
+				Size = UDim2.fromOffset(44, 16),
+				Text = "NEWS",
+				FontFace = F.display,
+				TextSize = 9,
+				TextColor3 = C.strange,
+			}, { Kit.round() })
+			tag.Parent = new("Folder", { Parent = frame })
+		end
+		Kit.text({ Text = headline, FontFace = F.uiMedium, TextSize = 12.5, TextColor3 = C.strange:Lerp(C.text, 0.45), LayoutOrder = 1, Parent = frame })
+		return frame
 	elseif kind == "world" then
 		color = C.strange
 		font = F.displayMed
@@ -1535,7 +1657,13 @@ function Hud:entryView(entry)
 		font = F.displayMed
 		size = 13.5
 		color = if entry.tone == "good" then C.good elseif entry.tone == "bad" then C.crimsonHi elseif entry.tone == "strange" then C.strange else C.accentHi
-		text = string.upper(text)
+		if Theme.isHunter() then
+			-- (wide caps shout: the Hunter style says these in plain case, a little bolder)
+			font = F.uiBold
+			size = 12.5
+		else
+			text = string.upper(text)
+		end
 	elseif kind == "rep" then
 		-- a faction's regard for you just moved
 		color = if (entry.delta or 0) >= 0 then C.good else C.crimsonHi

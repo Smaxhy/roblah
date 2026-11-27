@@ -68,8 +68,10 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, 8),
 		Size = UDim2.fromOffset(240, 34),
-		BackgroundColor3 = Color3.fromRGB(120, 24, 22),
-		BackgroundTransparency = 0.35,
+		-- (the Hunter style lights the floor in cold mana: a dark red pool under a body reads as
+		-- something it isn't meant to be)
+		BackgroundColor3 = if Theme.isHunter() then C.accent else Color3.fromRGB(120, 24, 22),
+		BackgroundTransparency = if Theme.isHunter() then 0.7 else 0.35,
 		BorderSizePixel = 0,
 		ZIndex = 61,
 		Parent = stage,
@@ -106,8 +108,8 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		Size = UDim2.new(0.86, 0, 0, 52),
 		Text = "",
 		FontFace = F.serifItalic,
-		TextSize = 22,
-		TextColor3 = Color3.fromRGB(226, 120, 108),
+		TextSize = if Theme.isHunter() then 20 else 22,
+		TextColor3 = if Theme.isHunter() then C.crimsonHi else Color3.fromRGB(226, 120, 108),
 		TextWrapped = true,
 		ZIndex = 62,
 		Parent = root,
@@ -126,6 +128,10 @@ function DeathScene.play(ctx, layer: Instance, opts)
 	pause(0.35)
 	local name = opts.name or ((life.first or "") .. " " .. (life.last or ""))
 	local years = if life.bornYear and life.year then string.format("%d – %d", life.bornYear, life.year) else ""
+	if Theme.isHunter() and life.yearLabel then
+		-- (a pack's own calendar: "Gate Year 13", not two bare numbers)
+		years = string.upper(life.yearLabel)
+	end
 	local line = new("TextLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
@@ -139,12 +145,40 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		ZIndex = 62,
 		Parent = root,
 	})
+	if Theme.isHunter() then
+		line.TextWrapped = true
+		line.Size = UDim2.new(0.9, 0, 0, 44)
+		line.TextYAlignment = Enum.TextYAlignment.Top
+	end
 	Kit.tween(line, 0.4, { TextTransparency = 0 })
+	-- (Hunter style) the fate this life ended in, in its rarity's color, under the name
+	local fate = life.death and life.death.fate
+	if Theme.isHunter() and fate and fate.name then
+		local r = math.clamp(math.floor(fate.rarity or 1), 1, 5)
+		local color = if r == 5 then Theme.rankTrim else Theme.rankColors[r]
+		local fateLine = new("TextLabel", {
+			Name = "Fate",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0.76, 48),
+			Size = UDim2.new(0.9, 0, 0, 22),
+			TextWrapped = true,
+			RichText = true,
+			Text = Format.color("FATE", C.sub) .. "   " .. string.upper(Format.escape(fate.name)) .. "   " .. string.rep("★", r) .. Format.color(string.rep("★", 5 - r), C.faint) .. (if fate.canon == false then Format.color("   NON-CANON", C.strange) else ""),
+			FontFace = F.display,
+			TextSize = 16,
+			TextColor3 = color,
+			TextTransparency = 1,
+			ZIndex = 62,
+			Parent = root,
+		})
+		Kit.tween(fateLine, 0.5, { TextTransparency = 0 })
+	end
 	pause(0.5)
 	-- the file is closed
 	local stampHolder = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.4), Size = UDim2.fromOffset(320, 120), ZIndex = 63, Parent = root })
 	pcall(function()
-		Kit.stamp(stampHolder, "File closed", C.crimsonHi, { Position = UDim2.fromScale(0.5, 0.5), TextSize = 40, Rotation = -8 })
+		Kit.stamp(stampHolder, Theme.word("closeFile", "File closed"), if Theme.isHunter() then C.accentHi else C.crimsonHi, { Position = UDim2.fromScale(0.5, 0.5), TextSize = if Theme.isHunter() then 30 else 40, Rotation = -8 })
 	end)
 	sfx("shatter", { volume = 0.6 })
 	if not skip and ctx.actions and ctx.actions.shake then

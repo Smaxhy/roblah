@@ -382,7 +382,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 	Kit.text({ Text = "WITH FRIENDS", FontFace = F.type, TextSize = if wide then 15 else 13, TextColor3 = C.crimsonHi, LayoutOrder = 1, ZIndex = 3, Parent = head })
 	Kit.text({ Name = "Title", Text = "LOBBY", FontFace = F.display, TextSize = if wide then 54 else 38, LayoutOrder = 2, ZIndex = 3, Parent = head })
 	Kit.text({
-		Text = "The host sets the City. Everyone makes a character. Then you all begin in the same place, the same year, already friends.",
+		Text = if Theme.isHunter() then "The host sets the world. Everyone makes a character. Then you all begin in the same place, the same year, already friends." else "The host sets the City. Everyone makes a character. Then you all begin in the same place, the same year, already friends.",
 		FontFace = F.serifItalic,
 		TextSize = if wide then 14 else 13,
 		TextColor3 = C.sub,
@@ -523,7 +523,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			end
 			local sides = (info.city and info.city.sides) or {}
 			if #sides > 1 then
-				heading(panel, "Side of the wall", nextO(), C.sub)
+				heading(panel, if Theme.isHunter() then "Part of the city" else "Side of the wall", nextO(), C.sub)
 				local list = { { id = nil, title = "Either", sub = "Where each family lives" } }
 				for _, s in sides do
 					table.insert(list, { id = s.id, title = s.short or s.name, sub = nil, tip = s.desc, color = if s.color then Theme.rgb(s.color) else nil })
@@ -582,7 +582,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			local rows = {
 				{ "When", eraName(info, lobby.era), "misc.year" },
 				{ "Where", districtName(info, lobby.district), "tab.city" },
-				{ "Side of the wall", sideName(info, lobby.side), "thread.district" },
+				{ if Theme.isHunter() then "Part of the city" else "Side of the wall", sideName(info, lobby.side), "thread.district" },
 				{ "How hard", difficultyName(info, lobby.difficulty), "misc.skull" },
 				{ "How you begin", modeName(info, lobby.mode), "misc.star" },
 				{ "Years", if crew.syncAge ~= false then "You age up together" else "Each on their own", "misc.clock" },

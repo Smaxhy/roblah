@@ -19,6 +19,7 @@ local Vfx = require(script.Parent.Vfx)
 -- (v0.18) the fight on the real 3D stage, with real effects (the figure box stays as the fallback)
 local Arena = require(script.Parent.Arena)
 local Stage = require(script.Parent.Stage)
+local HunterUi = require(script.Parent.HunterUi)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -55,7 +56,27 @@ local function bar(parent: Instance, z: number, color: Color3, height: number)
 	local back = new("Frame", { Name = "Bar", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, height), ZIndex = z, Parent = parent }, { Kit.corner(3), Kit.stroke(C.stroke, 1, 0.3) })
 	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = back }, { Kit.corner(3) })
 	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = Color3.fromRGB(255, 240, 220), BackgroundTransparency = 0.4, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = back }, { Kit.corner(3) })
+	if Theme.flags.glow then
+		-- (Hunter style) the bar is lit: a bright top edge fading down, a soft outline in its color
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.35), color:Lerp(Color3.new(0, 0, 0), 0.25)), Parent = fill })
+		local st = back:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = color
+			st.Transparency = 0.55
+		end
+	end
 	return back, fill, ghost
+end
+
+-- (Hunter style) a boss's Gate: its rank from its foe ("gate_c") or its title ("Boss of a C-rank
+-- Gate"), and whether it's a Red Gate's
+local function bossGate(boss: any): (number?, string?)
+	local title = tostring(boss.title or "")
+	local enemyId = type(boss.enemy) == "table" and (boss.enemy.id or boss.enemy.key) or nil
+	local letter = string.match(title, "(%a)%-rank") or (type(enemyId) == "string" and string.match(enemyId, "^gate_(%a)$")) or nil
+	local rank = letter and Theme.rankIndex(string.upper(letter)) or nil
+	local kind = if string.find(string.lower(title), "red gate", 1, true) then "red" else nil
+	return rank, kind
 end
 
 function BattleView.open(ctx, layer: Instance, handlers)
@@ -66,6 +87,7 @@ function BattleView.open(ctx, layer: Instance, handlers)
 	self.lastHp = nil
 	local Z = 80
 
+	self.hunter = Theme.isHunter()
 	local root = new("Frame", {
 		Name = "BattleView",
 		BackgroundColor3 = Color3.fromRGB(8, 7, 10),
@@ -75,7 +97,7 @@ function BattleView.open(ctx, layer: Instance, handlers)
 		Active = true,
 		Parent = layer,
 	})
-	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(40, 14, 16), Color3.fromRGB(6, 6, 9)), Parent = root })
+	new("UIGradient", { Rotation = 90, Color = if self.hunter then ColorSequence.new(Color3.fromRGB(36, 12, 26), Color3.fromRGB(4, 6, 14)) else ColorSequence.new(Color3.fromRGB(40, 14, 16), Color3.fromRGB(6, 6, 9)), Parent = root })
 	self.root = root
 
 	local wide = layer:IsA("GuiBase2d") and (layer :: any).AbsoluteSize.X >= 700 or false
@@ -86,11 +108,17 @@ function BattleView.open(ctx, layer: Instance, handlers)
 	-- (clear of the Roblox buttons in the top corner)
 	local topInset = 46
 	local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Position = UDim2.fromOffset(pad, pad + topInset), Size = UDim2.new(1, -pad * 2, 0, 92), ZIndex = Z + 1, Parent = root })
-	self.kicker = Kit.caps({ Name = "Kicker", Text = "Boss battle", TextColor3 = C.crimsonHi, Size = UDim2.new(1, 0, 0, 16), ZIndex = Z + 2, Parent = top })
-	self.bossName = new("TextLabel", { Name = "BossName", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 34), FontFace = F.display, TextSize = if wide then 32 else 24, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = "", ZIndex = Z + 2, Parent = top })
-	self.bossTitle = Kit.caps({ Name = "BossTitle", Text = "", Position = UDim2.fromOffset(0, 50), TextColor3 = C.sub, ZIndex = Z + 2, Parent = top })
+	local hunter = Theme.isHunter()
+	-- (Hunter style) the boss's Gate badge sits in front of its name
+	local nameX = if hunter then (if wide then 62 else 50) else 0
+	if hunter then
+		self.gateSlot = new("Frame", { Name = "GateSlot", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 14), Size = UDim2.fromOffset(nameX - 8, nameX - 8), ZIndex = Z + 2, Parent = top })
+	end
+	self.kicker = Kit.caps({ Name = "Kicker", Text = "Boss battle", TextColor3 = C.crimsonHi, Position = UDim2.fromOffset(nameX, 0), Size = UDim2.new(1, -nameX, 0, 16), TextSize = if hunter then 11 else 13, ZIndex = Z + 2, Parent = top })
+	self.bossName = new("TextLabel", { Name = "BossName", BackgroundTransparency = 1, Position = UDim2.fromOffset(nameX, 18), Size = UDim2.new(1, -nameX, 0, 34), FontFace = if hunter then F.title else F.display, TextSize = if wide then 32 else 24, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = "", ZIndex = Z + 2, Parent = top })
+	self.bossTitle = Kit.caps({ Name = "BossTitle", Text = "", Position = UDim2.fromOffset(nameX, 50), Size = UDim2.new(1, -nameX - 200, 0, 16), TextSize = if hunter then 11 else 13, TextColor3 = C.sub, ZIndex = Z + 2, Parent = top })
 	local hpHolder = new("Frame", { Name = "Hp", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 70), Size = UDim2.new(1, 0, 0, 18), ZIndex = Z + 2, Parent = top })
-	local _hpBack, hpFill, hpGhost = bar(hpHolder, Z + 2, C.crimson, 14)
+	local _hpBack, hpFill, hpGhost = bar(hpHolder, Z + 2, C.crimson, if hunter then 16 else 14)
 	self.hpFill, self.hpGhost, self.hpHolder = hpFill, hpGhost, hpHolder
 	self.hpText = new("TextLabel", { Name = "HpText", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 52), Size = UDim2.fromOffset(200, 16), FontFace = F.mono, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = Z + 3, Parent = top })
 	self.marks = {}
@@ -101,11 +129,24 @@ function BattleView.open(ctx, layer: Instance, handlers)
 	self.figureBox = figureBox
 
 	-- ── the move it's about to make ──
-	local tele = new("Frame", { Name = "Telegraph", BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, Position = UDim2.new(if wide then 0.36 else 0.47, pad, 0, pad + topInset + 104), Size = UDim2.new(if wide then 0.3 else 0.53, -pad * 2, 0, if wide then 128 else 116), ZIndex = Z + 1, Parent = root }, { Kit.corner(4), Kit.stroke(C.crimson, 1, 0.3), Kit.padding(10) })
-	self.teleKicker = Kit.caps({ Name = "TeleKicker", Text = "Next", TextColor3 = C.crimsonHi, ZIndex = Z + 2, Parent = tele })
+	local tele = new("Frame", { Name = "Telegraph", BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, BorderSizePixel = 0, Position = UDim2.new(if wide then 0.36 else 0.47, pad, 0, pad + topInset + 104), Size = UDim2.new(if wide then 0.3 else 0.53, -pad * 2, 0, if wide then 128 else 116), ZIndex = Z + 1, Parent = root }, { Kit.corner(4), Kit.stroke(C.crimson, 1, 0.3), Kit.padding(10, 10, 10, if hunter then 16 else 10) })
+	if hunter then
+		-- a telegraph reads as a warning: a red edge down its side, a glow behind it
+		tele.BackgroundColor3 = Color3.fromRGB(26, 12, 22)
+		Kit.edge(tele, C.crimson, 4)
+		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 140, 160), 90).Parent = tele
+		self.teleGlow = HunterUi.glow(tele, C.crimson, 0.12)
+	end
+	self.teleKicker = Kit.caps({ Name = "TeleKicker", Text = "Next", TextColor3 = C.crimsonHi, TextSize = if hunter then 11 else 13, ZIndex = Z + 2, Parent = tele })
 	self.teleName = new("TextLabel", { Name = "TeleName", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 24), FontFace = F.display, TextSize = 20, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = "", ZIndex = Z + 2, Parent = tele })
 	self.teleText = new("TextLabel", { Name = "TeleText", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 44), Size = UDim2.new(1, 0, 0, 34), FontFace = F.serifItalic, TextSize = 13, TextWrapped = true, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = "", ZIndex = Z + 2, Parent = tele })
 	self.teleTarget = new("TextLabel", { Name = "TeleTarget", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 20), FontFace = F.uiBold, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, RichText = true, Text = "", ZIndex = Z + 2, Parent = tele })
+	if hunter then
+		-- (a narrow telegraph shrinks its last line rather than cutting it)
+		self.teleTarget.TextScaled = true
+		new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9, Parent = self.teleTarget })
+		self.teleText.TextSize = if wide then 13 else 12
+	end
 	self.tele = tele
 
 	-- ── the log ──
@@ -246,6 +287,13 @@ function BattleView:fighterCard(f, order: number)
 	local color = if f.down then C.faint elseif f.targeted then C.crimsonHi else C.stroke
 	local card = new("Frame", { Name = "Fighter_" .. tostring(f.key), BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.fromOffset(if self.wide then 210 else 160, 60), LayoutOrder = order, ZIndex = Z, Parent = self.fightersRow }, { Kit.corner(4), Kit.stroke(color, if f.targeted then 2 else 1, 0.1), Kit.padding(7) })
 	new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), FontFace = F.uiBold, TextSize = 14, TextColor3 = if f.me then C.accentHi else C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = (f.name or "?") .. (if f.me then "  (you)" else ""), ZIndex = Z + 1, Parent = card })
+	if self.hunter then
+		-- a lit card: the one being aimed at glows red
+		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(160, 166, 190), 90).Parent = card
+		if f.targeted and not f.down then
+			HunterUi.glow(card, C.crimson, 0.16)
+		end
+	end
 	local status = if f.down then "DOWN" elseif f.fled then "OUT" elseif f.acted then "CHOSEN" else "CHOOSING"
 	if f.steady and not f.down and not f.fled then
 		status ..= " · STEADY"
@@ -264,8 +312,11 @@ end
 function BattleView:moveButton(text: string, sub: string, style: string, order: number, enabled: boolean, onClick)
 	local btn = Kit.button({ name = "Move_" .. tostring(order), text = "", style = style, size = UDim2.fromScale(1, 1), order = order, enabled = enabled, zIndex = self.Z + 2, onClick = onClick, parent = self.moves })
 	btn.Text = ""
-	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), FontFace = F.display, TextSize = 17, TextColor3 = if style == "primary" then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(text), ZIndex = self.Z + 3, Parent = btn })
-	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 24), FontFace = F.ui, TextSize = 12, TextWrapped = true, TextColor3 = if style == "primary" then C.ink else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = self.Z + 3, Parent = btn })
+	-- (text on a primary move is the palette's own ink for an accent: dark on the kit's gold, dark
+	-- on the Hunter style's mana blue)
+	local onPrimary = C.onAccent or C.ink
+	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), FontFace = F.display, TextSize = if self.hunter then 15 else 17, TextColor3 = if style == "primary" then onPrimary else C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = string.upper(text), ZIndex = self.Z + 3, Parent = btn })
+	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 24), FontFace = if self.hunter then F.uiMedium else F.ui, TextSize = 12, TextWrapped = true, TextColor3 = if style == "primary" then (if self.hunter then onPrimary:Lerp(C.accentLo, 0.3) else C.ink) else C.sub, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = self.Z + 3, Parent = btn })
 	return btn
 end
 
@@ -298,8 +349,30 @@ function BattleView:set(view)
 		m:Destroy()
 	end
 	self.marks = {}
-	for _, at in boss.phaseMarks or {} do
-		table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = C.paperHi, BorderSizePixel = 0, Position = UDim2.new(at, -1, 0, -3), Size = UDim2.fromOffset(2, 20), ZIndex = self.Z + 5, Parent = self.hpHolder }))
+	for i, at in boss.phaseMarks or {} do
+		if self.hunter then
+			-- a phase mark is a notch through the bar and a diamond over it, numbered
+			local reached = share <= at
+			local color = if reached then C.crimsonHi else C.text
+			table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = color, BackgroundTransparency = 0.2, BorderSizePixel = 0, Position = UDim2.new(at, -1, 0, -2), Size = UDim2.fromOffset(2, 20), ZIndex = self.Z + 5, Parent = self.hpHolder }))
+			local pip = new("TextLabel", { Name = "PhasePip", BackgroundColor3 = Color3.fromRGB(20, 12, 24), AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(at, 0, 0, 19), Size = UDim2.fromOffset(28, 14), Text = "P" .. tostring(i + 1), FontFace = F.display, TextSize = 9, TextColor3 = color, ZIndex = self.Z + 5, Parent = self.hpHolder }, { Kit.round(), Kit.stroke(color, 1, 0.3) })
+			table.insert(self.marks, pip)
+		else
+			table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = C.paperHi, BorderSizePixel = 0, Position = UDim2.new(at, -1, 0, -3), Size = UDim2.fromOffset(2, 20), ZIndex = self.Z + 5, Parent = self.hpHolder }))
+		end
+	end
+	if self.gateSlot and self.gateBoss ~= boss.id then
+		-- (the screen can stay open into another boss's fight: the badge is this boss's)
+		self.gateBoss = boss.id
+		self.gateSlot:ClearAllChildren()
+		self.bossTitle.TextColor3 = C.sub
+		local rank, kind = bossGate(boss)
+		if rank then
+			local badge = HunterUi.gateBadge(rank, kind, self.gateSlot.Size.X.Offset)
+			badge.Parent = self.gateSlot
+			Kit.raise(badge, self.Z + 3)
+			self.bossTitle.TextColor3 = if kind == "red" then C.crimsonHi else Theme.rankColor(rank)
+		end
 	end
 	self:setFigure(boss.enemy)
 	local okArena, errArena = pcall(self.ensureArena, self, view)
@@ -310,6 +383,12 @@ function BattleView:set(view)
 	-- the move it's about to make
 	local nx = view.next or {}
 	self.teleKicker.Text = string.upper(if nx.heavy then "Next · heavy" else "Next")
+	if self.hunter then
+		self.teleKicker.Text = if nx.heavy then "INCOMING  ·  HEAVY BLOW" else "INCOMING  ·  NEXT TURN"
+		if self.teleGlow then
+			self.teleGlow.BackgroundTransparency = if nx.heavy then 0.72 else 0.88
+		end
+	end
 	self.teleName.Text = nx.name or ""
 	self.teleText.Text = (boss.name or "It") .. " " .. (nx.text or "") .. "."
 	local mine = false

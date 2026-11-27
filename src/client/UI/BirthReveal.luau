@@ -53,6 +53,23 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		Parent = layer,
 	})
 	Kit.tween(root, 0.35, { BackgroundTransparency = 0 })
+	local hunter = Theme.isHunter()
+	if hunter then
+		-- (Hunter style) the dark of a new life is deep navy, with mana rising from below
+		root.BackgroundColor3 = C.shade
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(10, 14, 30), Color3.fromRGB(4, 6, 14)), Parent = root })
+		new("Frame", {
+			Name = "Glow",
+			BackgroundColor3 = C.accent,
+			BackgroundTransparency = 0.82,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromScale(1, 0.45),
+			ZIndex = 50,
+			Parent = root,
+		}, { new("UIGradient", { Rotation = 270, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }) }) })
+	end
 	local hurry = false
 	local done = false
 	root.Activated:Connect(function()
@@ -64,7 +81,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 
 	-- a thin red line that sweeps across as it starts
 	local sweep = new("Frame", {
-		BackgroundColor3 = C.crimsonHi,
+		BackgroundColor3 = if hunter then C.accent else C.crimsonHi,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.16),
@@ -78,10 +95,10 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.16, -8),
 		Size = UDim2.new(0.8, 0, 0, 18),
-		Text = string.format("A NEW FILE  ·  YEAR %s", tostring(life.year or "")),
-		FontFace = F.mono,
-		TextSize = 13,
-		TextColor3 = C.faint,
+		Text = if hunter then string.upper(Theme.word("newFile", "A new file")) .. "  ·  " .. string.upper(life.yearLabel or ("Year " .. tostring(life.year or ""))) else string.format("A NEW FILE  ·  YEAR %s", tostring(life.year or "")),
+		FontFace = if hunter then F.display else F.mono,
+		TextSize = if hunter then 12 else 13,
+		TextColor3 = if hunter then C.accent else C.faint,
 		TextTransparency = 1,
 		ZIndex = 51,
 		Parent = root,
@@ -100,6 +117,15 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 
 	local function reelRow(order: number, label: string)
 		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = order, ZIndex = 51, Parent = column })
+		if hunter then
+			-- each reel on a faint lit card
+			row.BackgroundColor3 = C.panel
+			row.BackgroundTransparency = 0.35
+			Kit.corner(10).Parent = row
+			Kit.padding(6, 14, 4, 14).Parent = row
+			Kit.stroke(C.accent, 1, 0.82).Parent = row
+			row.Size = UDim2.new(1, 0, 0, 66)
+		end
 		local cap = new("TextLabel", {
 			BackgroundTransparency = 1,
 			Size = UDim2.new(1, 0, 0, 16),
@@ -188,6 +214,15 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		table.insert(districtPool, d.name or d.id)
 	end
 	local sidePool = { "The Backstreets", "The Nest" }
+	if hunter then
+		sidePool = {}
+		for _, s in (ctx.info and ctx.info.city and ctx.info.city.sides) or {} do
+			table.insert(sidePool, s.name or s.id)
+		end
+		if #sidePool == 0 then
+			sidePool = { "Central", "Outer Districts" }
+		end
+	end
 
 	local origin = life.origin
 	local district = life.district
@@ -215,7 +250,11 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	if district then
 		spin(reelRow(3, "DISTRICT"), districtPool, district.name or district.id or "?", C.text, "clash", nil)
 	end
-	if side then
+	if side and hunter then
+		-- (BitLeveling's sides are parts of the city: close to the Association or far from it)
+		local rich = side.rich == true
+		spin(reelRow(4, "PART OF THE CITY"), sidePool, side.name or side.id or "?", if rich then C.accentHi else Color3.fromRGB(206, 190, 226), if rich then "crit" else "stagger", if rich then "Near the guild towers. Help comes fast; the rent hurts." else "Cheaper, louder, and further from help.")
+	elseif side then
 		local rich = side.rich == true
 		spin(reelRow(4, "SIDE OF THE WALL"), sidePool, side.name or side.id or "?", if rich then GOLD else STREET, if rich then "crit" else "stagger", if rich then "Inside the walls." else "Outside the walls.")
 	end
@@ -228,7 +267,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	end
 	-- the sins this life was dealt
 	if life.affinities and #life.affinities > 0 then
-		local row = reelRow(6, "SINS")
+		local row = reelRow(6, if hunter then "CLASS LEANINGS" else "SINS")
 		local parts, pool = {}, {}
 		for _, a in life.affinities do
 			table.insert(parts, Format.color(string.upper(Format.escape(a.name)), Theme.rgb(a.color)))
@@ -246,13 +285,17 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		Position = UDim2.new(0.5, 0, 0.94, 0),
 		Size = UDim2.new(0.9, 0, 0, 40),
 		Text = string.upper(Format.escape((life.first or "") .. " " .. (life.last or ""))),
-		FontFace = F.display,
+		FontFace = if hunter then F.title else F.display,
 		TextSize = 34,
 		TextColor3 = C.text,
 		TextTransparency = 1,
 		ZIndex = 52,
 		Parent = root,
 	})
+	if hunter then
+		name.TextStrokeColor3 = C.accentLo
+		name.TextStrokeTransparency = 0.4
+	end
 	Kit.tween(name, 0.4, { TextTransparency = 0 })
 	sfx("transition")
 

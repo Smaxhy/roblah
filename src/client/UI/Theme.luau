@@ -77,6 +77,7 @@ Theme.fonts = {
 Theme.sizes = {
 	columnWidth = 560,
 	corner = 3,
+	cornerSmall = 2,
 	pad = 12,
 }
 
@@ -98,19 +99,199 @@ function Theme.tone(tone: string?): Color3
 	return TONE_COLORS[tone or ""] or TONE_COLORS.grim
 end
 
+-- text on an accent-colored surface (a primary button, today's box): the kit's dark ink
+Theme.colors.onAccent = Theme.colors.ink
+
+-- ── STYLES: a game's whole look, picked by spec.theme.style ──────────────────
+-- A style is a palette, a type family, corner radii and a few switches the screens read
+-- (Theme.style is its name; nil is the kit's own look, "the file"). It is applied before
+-- spec.theme's own colors, so a game can take a style and still change a color or two.
+--   hunter   BitLeveling: deep navy panels lit from above, mana-blue glow strokes, bold Gotham
+--            display type, rounded cards, Hunter rank colors (E grey, D green, C blue, B violet,
+--            A orange, S red with gold), and dark "system window" cards instead of paper.
+Theme.style = nil :: string?
+-- switches a style sets (screens read these rather than the style's name where they can)
+--   glow       panels and cards carry a soft accent stroke, brackets become corner ticks
+--   darkCards  event cards and the death record are dark panels, not paper
+--   sansProse  prose is set in the UI sans, not the serif
+Theme.flags = { glow = false, darkCards = false, sansProse = false }
+-- the kit's own words for its metaphors; a style can say them its own way (Theme.word)
+Theme.words = {}
+function Theme.word(key: string, fallback: string): string
+	local w = Theme.words[key]
+	return if type(w) == "string" then w else fallback
+end
+
+-- Hunter ranks, E (1) to S (6): their colors, and the second color an S-rank badge is trimmed in
+Theme.rankLetters = { "E", "D", "C", "B", "A", "S" }
+Theme.rankColors = {
+	Color3.fromRGB(168, 174, 190), -- E grey
+	Color3.fromRGB(96, 214, 136), -- D green
+	Color3.fromRGB(92, 164, 255), -- C blue
+	Color3.fromRGB(172, 116, 255), -- B violet
+	Color3.fromRGB(255, 152, 64), -- A orange
+	Color3.fromRGB(255, 72, 84), -- S red
+}
+Theme.rankTrim = Color3.fromRGB(255, 206, 110) -- S gold
+-- a rank as 1-6 from a number, a letter ("C"), a word ("C-rank") or a form id ("hunter_c")
+function Theme.rankIndex(r: any): number?
+	if type(r) == "number" then
+		local n = math.floor(r)
+		return if n >= 1 and n <= 6 then n else nil
+	end
+	if type(r) ~= "string" then
+		return nil
+	end
+	local letter = string.match(r, "^hunter_(%a)$") or string.match(r, "^(%a)%-[Rr]ank") or string.match(r, "^(%a)$")
+	if not letter then
+		return nil
+	end
+	return table.find(Theme.rankLetters, string.upper(letter))
+end
+function Theme.rankColor(r: any): Color3
+	local i = Theme.rankIndex(r)
+	return if i then Theme.rankColors[i] else Theme.colors.sub
+end
+
+-- Hunter classes (canon's six): a color and a short line each, for badges and cards
+Theme.classes = {
+	fighter = { name = "Fighter", color = Color3.fromRGB(232, 142, 70), line = "The front line: cleaves, charges, slams." },
+	mage = { name = "Mage", color = Color3.fromRGB(120, 170, 255), line = "Mana shaped into magic, from across the street." },
+	assassin = { name = "Assassin", color = Color3.fromRGB(170, 90, 220), line = "Speed, venom, one perfect cut." },
+	tanker = { name = "Tanker", color = Color3.fromRGB(150, 160, 176), line = "The wall the raid stands behind." },
+	ranger = { name = "Ranger", color = Color3.fromRGB(110, 200, 120), line = "Long range, traps, the shot nobody sees." },
+	healer = { name = "Healer", color = Color3.fromRGB(120, 240, 200), line = "The reason the raid comes home." },
+}
+function Theme.classColor(id: string?): Color3
+	local c = id and Theme.classes[string.lower(id)]
+	return if c then c.color else Theme.colors.accent
+end
+
+local function gothamFace(weight: Enum.FontWeight, italic: boolean?): Font
+	return Font.new(Font.fromEnum(Enum.Font.Gotham).Family, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal)
+end
+
+local STYLES = {}
+STYLES.hunter = {
+	colors = {
+		shade = { 4, 6, 14 },
+		panel = { 14, 18, 32 },
+		panelHi = { 25, 32, 56 },
+		panelLo = { 9, 12, 23 },
+		stroke = { 42, 56, 96 },
+		strokeHi = { 92, 132, 214 },
+		text = { 232, 236, 248 },
+		sub = { 152, 162, 188 },
+		faint = { 98, 108, 136 },
+		accent = { 110, 170, 255 },
+		accentHi = { 172, 210, 255 },
+		accentLo = { 34, 64, 128 },
+		crimson = { 236, 70, 86 },
+		crimsonHi = { 255, 120, 128 },
+		crimsonLo = { 92, 20, 34 },
+		-- event cards are dark "system windows": their "paper" is navy, their "ink" is light
+		paper = { 16, 22, 40 },
+		paperEdge = { 58, 88, 156 },
+		paperHi = { 24, 32, 58 },
+		ink = { 232, 236, 248 },
+		inkSub = { 152, 164, 194 },
+		onAccent = { 6, 10, 22 },
+		good = { 104, 222, 150 },
+		bad = { 255, 98, 106 },
+		strange = { 166, 136, 255 },
+		money = { 255, 206, 110 },
+		coinHeads = { 120, 190, 255 },
+		coinTails = { 30, 38, 64 },
+	},
+	fonts = {
+		display = gothamFace(Enum.FontWeight.Bold),
+		displayMed = gothamFace(Enum.FontWeight.Medium),
+		title = gothamFace(Enum.FontWeight.Heavy),
+		serif = gothamFace(Enum.FontWeight.Regular),
+		serifItalic = gothamFace(Enum.FontWeight.Regular, true),
+		type = gothamFace(Enum.FontWeight.Heavy),
+	},
+	sizes = { corner = 8, cornerSmall = 5 },
+	flags = { glow = true, darkCards = true, sansProse = true },
+	words = {
+		file = "Hunter Record",
+		fileShort = "Record",
+		fileNo = "Record",
+		newFile = "A new life",
+		closeFile = "Record closed",
+	},
+	-- how an event card is dressed, by theme (Theme.cardThemes), in the dark
+	cardThemes = {
+		terminal = { paper = { 12, 26, 26 }, edge = { 60, 170, 130 }, band = { 10, 40, 36 }, accent = { 96, 224, 170 }, word = "Facility record" },
+		delve = { paper = { 14, 20, 40 }, edge = { 84, 120, 210 }, band = { 14, 22, 48 }, accent = { 130, 170, 255 }, word = "Inside the Gate" },
+		blood = { paper = { 30, 14, 22 }, edge = { 200, 60, 80 }, band = { 60, 12, 24 }, accent = { 255, 96, 110 }, word = "By invitation" },
+		library = { paper = { 26, 22, 18 }, edge = { 200, 160, 90 }, band = { 52, 38, 18 }, accent = { 255, 206, 120 }, word = "From the archive" },
+		street = { paper = { 22, 22, 30 }, edge = { 170, 140, 110 }, band = { 36, 30, 28 }, accent = { 255, 180, 110 }, word = "On the street" },
+		smoke = { paper = { 20, 22, 30 }, edge = { 120, 128, 150 }, band = { 30, 32, 42 }, accent = { 196, 204, 224 }, word = "From before" },
+		strange = { paper = { 22, 16, 40 }, edge = { 140, 110, 230 }, band = { 32, 22, 64 }, accent = { 186, 160, 255 }, word = "Unexplained" },
+		nest = { paper = { 20, 24, 40 }, edge = { 200, 170, 110 }, band = { 30, 32, 54 }, accent = { 255, 210, 140 }, word = "In good company" },
+		lake = { paper = { 12, 26, 34 }, edge = { 70, 170, 190 }, band = { 12, 40, 50 }, accent = { 110, 220, 235 }, word = "By the water" },
+		gold = { paper = { 30, 24, 12 }, edge = { 230, 180, 70 }, band = { 60, 44, 12 }, accent = { 255, 214, 110 }, word = "Once in a life" },
+	},
+}
+
 -- (blueprint) a game's own colors (spec.theme, sent with hello): any key of Theme.colors as
 -- { r, g, b }. `accent` alone also sets accentHi and accentLo (lighter and darker), and
--- `crimson` its Hi and Lo, unless those are given too. Called once, before the screens are
--- built; everything drawn after uses the new colors.
+-- `crimson` its Hi and Lo, unless those are given too. `style` picks a whole look first (STYLES
+-- above). Called once, before the screens are built; everything drawn after uses the new colors.
+-- (Everything here changes the tables in place: modules that keep `local C = Theme.colors`
+-- see the new values.)
 local function rgb(t: any): Color3?
 	if type(t) == "table" and type(t[1]) == "number" and type(t[2]) == "number" and type(t[3]) == "number" then
 		return Color3.fromRGB(t[1], t[2], t[3])
 	end
 	return nil
 end
+local function applyStyle(name: string)
+	local s = STYLES[name]
+	if not s then
+		return
+	end
+	Theme.style = name
+	for key, value in s.colors do
+		local col = rgb(value)
+		if col then
+			Theme.colors[key] = col
+		end
+	end
+	for key, face in s.fonts do
+		Theme.fonts[key] = face
+	end
+	for key, v in s.sizes do
+		Theme.sizes[key] = v
+	end
+	for key, v in s.flags do
+		Theme.flags[key] = v
+	end
+	for key, v in s.words do
+		Theme.words[key] = v
+	end
+	for id, ct in s.cardThemes or {} do
+		local base = Theme.cardThemes[id] or {}
+		Theme.cardThemes[id] = {
+			paper = rgb(ct.paper) or base.paper,
+			edge = rgb(ct.edge) or base.edge,
+			band = rgb(ct.band) or base.band,
+			accent = rgb(ct.accent) or base.accent,
+			word = ct.word or base.word,
+			motif = base.motif,
+		}
+	end
+end
+function Theme.isHunter(): boolean
+	return Theme.style == "hunter"
+end
 function Theme.apply(theme: any)
 	if type(theme) ~= "table" then
 		return
+	end
+	if type(theme.style) == "string" then
+		applyStyle(theme.style)
 	end
 	local c = Theme.colors
 	for key, value in theme do

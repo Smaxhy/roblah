@@ -12,6 +12,7 @@ local AvatarView = require(script.Parent.AvatarView)
 local Emblem = require(script.Parent.Emblem)
 local Tip = require(script.Parent.Tip)
 local Feed = require(script.Parent.Feed)
+local HunterUi = require(script.Parent.HunterUi)
 
 -- the scene illustration module (client/SceneArt); optional, loaded once
 local sceneArt = nil
@@ -89,13 +90,26 @@ end
 -- job, someone's standing with you) come as plain words. `lead` is the word in front:
 -- "WIN", "LOSE", "GIVES"; nil leaves it off.
 local GOOD, STRANGE = Color3.fromRGB(46, 120, 70), Color3.fromRGB(110, 70, 150)
--- a chip's tone, as a color that reads on paper
+-- a chip's tone, as a color that reads on paper (on a dark card, Theme.flags.darkCards, the
+-- palette's own bright tones)
 local PAPER_TONE = { good = GOOD, money = GOOD, bad = C.crimson, mixed = Color3.fromRGB(170, 112, 24), strange = STRANGE, plain = C.inkSub }
+local function paperTone(tone: string?): Color3
+	if Theme.flags.darkCards then
+		local dark = { good = C.good, money = C.money, bad = C.bad, mixed = C.money:Lerp(C.bad, 0.35), strange = C.strange, plain = C.inkSub }
+		return dark[tone or "plain"] or C.inkSub
+	end
+	return PAPER_TONE[tone or "plain"] or C.inkSub
+end
+EventCard.paperTone = paperTone
+-- what reads on a card's band and on its dark dialogue box (light on dark in every style)
+local function onBand(): Color3
+	return if Theme.flags.darkCards then C.text else C.paperHi
+end
 function EventCard.stakesText(ctx, list, lead: string?): string
 	local parts = {}
 	for _, s in list or {} do
 		local text, tone = Format.stakeChip(ctx.info, s)
-		table.insert(parts, Format.color(Format.escape(text), PAPER_TONE[tone] or C.inkSub))
+		table.insert(parts, Format.color(Format.escape(text), paperTone(tone)))
 	end
 	if #parts == 0 then
 		return ""
@@ -140,35 +154,43 @@ function EventCard.shorten(text: string, limit: number): string
 	return (string.gsub(string.sub(text, 1, cut), "%s+$", "")) .. " …"
 end
 
-local TONES = {
-	danger = { band = C.crimson, label = "Incident report", stamp = "Danger" },
-	strange = { band = Color3.fromRGB(34, 92, 88), label = "Unexplained" },
-	linked = { band = Color3.fromRGB(34, 92, 88), label = "Linked life" },
-	default = { band = C.ink, label = "Report" },
-}
+-- (read when a card is shown: the palette is the game's by then)
+local function tones()
+	local dark = Theme.flags.darkCards
+	return {
+		danger = { band = if dark then C.crimsonLo else C.crimson, label = "Incident report", stamp = "Danger" },
+		strange = { band = Color3.fromRGB(34, 92, 88), label = "Unexplained" },
+		linked = { band = Color3.fromRGB(34, 92, 88), label = "Linked life" },
+		default = { band = if dark then C.panelHi else C.ink, label = "Report" },
+	}
+end
 
 -- Row of three approach buttons for a clash choice.
 -- odds as a color that reads on paper
 local function oddsColor(p: number): Color3
+	if Theme.flags.darkCards then
+		return if p >= 0.6 then C.good elseif p >= 0.35 then C.money else C.bad
+	end
 	return if p >= 0.6 then GOOD elseif p >= 0.35 then Color3.fromRGB(170, 112, 24) else C.crimson
 end
 
 -- a small tag on paper: "+2 STR", "DEATH", "Night Terrors"
 local function paperChip(text: string, color: Color3, order: number): TextLabel
+	local dark = Theme.flags.darkCards
 	return new("TextLabel", {
 		Name = "Chip",
 		BackgroundColor3 = color,
-		BackgroundTransparency = 0.86,
+		BackgroundTransparency = if dark then 0.82 else 0.86,
 		BorderSizePixel = 0,
 		Size = UDim2.new(0, 0, 0, 17),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = text,
 		FontFace = F.displayMed,
-		TextSize = 12,
-		TextColor3 = color:Lerp(Color3.new(0, 0, 0), 0.25),
+		TextSize = if dark then 11 else 12,
+		TextColor3 = if dark then color:Lerp(Color3.new(1, 1, 1), 0.2) else color:Lerp(Color3.new(0, 0, 0), 0.25),
 		LayoutOrder = order,
 		ZIndex = 3,
-	}, { Kit.corner(3), Kit.padding(0, 5, 0, 5) })
+	}, { Kit.corner(if dark then 4 else 3), Kit.padding(0, 5, 0, 5) })
 end
 
 -- what a result gives or takes, as a row of chips with a word in front ("WIN", "LOSE", "GIVES")
@@ -199,7 +221,7 @@ local function stakeRow(ctx, parent: Instance, list, lead: string, order: number
 	})
 	for i, s in list do
 		local text, tone = Format.stakeChip(ctx.info, s)
-		paperChip(text, PAPER_TONE[tone] or C.inkSub, i).Parent = row
+		paperChip(text, paperTone(tone), i).Parent = row
 	end
 	return row
 end
@@ -286,7 +308,7 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 			LayoutOrder = i,
 			ZIndex = 2,
 			Parent = row,
-		}, { Kit.corner(4), Kit.stroke(base, if a.edge == "advantage" then 2 else 1, if a.edge == "advantage" then 0 else 0.5) })
+		}, { Kit.corner(if Theme.flags.glow then 6 else 4), Kit.stroke(base, if a.edge == "advantage" then 2 else 1, if a.edge == "advantage" then 0 else 0.5) })
 		btn:SetAttribute("Approach", a.id)
 		local restColor = btn.BackgroundColor3
 		btn.MouseEnter:Connect(function()
@@ -309,8 +331,8 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 			Size = UDim2.new(1, if a.stat then -31 else -12, 0, 18),
 			Text = string.upper(a.name),
 			FontFace = F.display,
-			TextSize = 13,
-			TextColor3 = C.paperHi,
+			TextSize = if Theme.flags.darkCards then 12 else 13,
+			TextColor3 = onBand(),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			ZIndex = 3,
@@ -340,7 +362,7 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 				Text = string.format("%s %d", a.statShort or "", a.value),
 				FontFace = F.mono,
 				TextSize = 12,
-				TextColor3 = C.paperHi,
+				TextColor3 = onBand(),
 				TextTransparency = 0.25,
 				TextXAlignment = Enum.TextXAlignment.Right,
 				ZIndex = 3,
@@ -348,7 +370,7 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 			})
 		end
 		-- how it meets this foe, or what it costs
-		local tag, tagColor = nil, C.paperHi
+		local tag, tagColor = nil, onBand()
 		if a.edge == "advantage" then
 			tag, tagColor = "ADVANTAGE", Color3.fromRGB(150, 226, 160)
 		elseif a.edge == "resisted" then
@@ -428,10 +450,11 @@ end
 -- chips, and the odds as a number and a meter.
 local function choiceButton(ctx, parent: Instance, choice, order: number)
 	local clash = choice.clash
+	local dark = Theme.flags.darkCards
 	local btn: any = new("TextButton", {
 		Name = "Choice",
 		AutoButtonColor = false,
-		BackgroundColor3 = if clash then Color3.fromRGB(221, 207, 178) else C.paperHi,
+		BackgroundColor3 = if dark then (if clash then C.panelHi:Lerp(C.accentLo, 0.25) else C.paperHi) elseif clash then Color3.fromRGB(221, 207, 178) else C.paperHi,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -442,8 +465,8 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		ZIndex = 2,
 		Parent = parent,
 	}, {
-		Kit.corner(4),
-		Kit.stroke(if clash then C.accentLo else C.paperEdge, 1, 0),
+		Kit.corner(if dark then 7 else 4),
+		Kit.stroke(if dark then (if clash then C.accent else C.paperEdge) else (if clash then C.accentLo else C.paperEdge), 1, if dark then (if clash then 0.55 else 0.35) else 0),
 		Kit.padding(9, 10, 9, 10),
 	})
 	btn:SetAttribute("Label", choice.label)
@@ -454,7 +477,18 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		local rest = btn.BackgroundColor3
 		local edge: any = btn:FindFirstChildOfClass("UIStroke")
 		local restEdge = if edge then edge.Color else C.paperEdge
+		local restAlpha = if edge then edge.Transparency else 0
 		btn.MouseEnter:Connect(function()
+			if dark then
+				-- a dark card lights up: a brighter row, the outline in full mana
+				Kit.tween(btn, 0.1, { BackgroundColor3 = rest:Lerp(C.accent, 0.12) })
+				if edge then
+					edge.Color = C.accentHi
+					edge.Transparency = 0
+					edge.Thickness = 1.6
+				end
+				return
+			end
 			btn.BackgroundColor3 = rest:Lerp(Color3.new(1, 1, 1), 0.35)
 			if edge then
 				edge.Color = C.ink
@@ -462,9 +496,14 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 			end
 		end)
 		btn.MouseLeave:Connect(function()
-			btn.BackgroundColor3 = rest
+			if dark then
+				Kit.tween(btn, 0.12, { BackgroundColor3 = rest })
+			else
+				btn.BackgroundColor3 = rest
+			end
 			if edge then
 				edge.Color = restEdge
+				edge.Transparency = restAlpha
 				edge.Thickness = 1
 			end
 		end)
@@ -482,7 +521,11 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		Size = UDim2.fromOffset(34, 34),
 		ZIndex = 3,
 		Parent = btn,
-	}, { Kit.corner(4) })
+	}, { Kit.corner(if dark then 17 else 4) })
+	if dark then
+		Kit.stroke(badgeColor:Lerp(Color3.new(1, 1, 1), 0.3), 1.2, 0.3).Parent = badge
+		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(170, 176, 196), 90).Parent = badge
+	end
 	if clash then
 		local icon = Emblem.make(if clash.fight then "misc.fight" else "stat." .. tostring(clash.stat), 20, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -491,7 +534,7 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		icon.Parent = badge
 		Kit.raise(icon, 4)
 	else
-		new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "›", FontFace = F.display, TextSize = 24, TextColor3 = C.ink, TextTransparency = fade, ZIndex = 4, Parent = badge })
+		new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "›", FontFace = F.display, TextSize = 24, TextColor3 = if dark then C.text else C.ink, TextTransparency = fade, ZIndex = 4, Parent = badge })
 	end
 
 	local oddsW = if clash then 70 else 0
@@ -555,8 +598,13 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 			ZIndex = 3,
 			Parent = box,
 		})
-		local track = new("Frame", { BackgroundColor3 = C.paperEdge, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 5), ZIndex = 3, Parent = box }, { Kit.corner(2) })
+		local track = new("Frame", { BackgroundColor3 = if dark then C.panelLo else C.paperEdge, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 5), ZIndex = 3, Parent = box }, { Kit.corner(2) })
 		new("Frame", { Name = "Fill", BackgroundColor3 = color, BackgroundTransparency = fade, BorderSizePixel = 0, Size = UDim2.new(math.clamp(p, 0.02, 1), 0, 1, 0), ZIndex = 4, Parent = track }, { Kit.corner(2) })
+		if dark then
+			-- the odds in words too: "LONG ODDS" reads faster than 6%
+			box.Size = UDim2.fromOffset(oddsW, 48)
+			Kit.caps({ Name = "OddsWord", Text = oddsWord(p), Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 12), TextSize = 9, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = box })
+		end
 	end
 	return btn
 end
@@ -568,7 +616,12 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	local scrim = Kit.scrim(layer, 1)
 	Kit.tween(scrim, 0.25, { BackgroundTransparency = 0.3 })
 
+	local TONES = tones()
+	local dark = Theme.flags.darkCards
 	local tone = pending.band or TONES[if pending.linked then "linked" else (pending.tone or "default")] or TONES.default
+	-- (BitLeveling) a Gate incident: its situation and the reading's rank, from the card's id
+	local gate = if Theme.isHunter() then HunterUi.gateInfo(pending.id) else nil
+	local awakenRank = if Theme.isHunter() then HunterUi.awakeningRank(pending.id) else nil
 	-- THE THREAD: which part of your life this card belongs to. Its color and its mark are the
 	-- band; following one color down the feed is following one story.
 	local thread = nil
@@ -602,10 +655,22 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		ZIndex = 2,
 		Parent = layer,
 	}, {
-		Kit.corner(2),
-		Kit.stroke(if skin then skin.edge else C.paperEdge, 2, 0),
+		Kit.corner(if dark then 12 else 2),
+		Kit.stroke(if skin then skin.edge else C.paperEdge, if dark then 1.5 else 2, if dark then 0.2 else 0),
 		Kit.list(0),
 	})
+	if dark then
+		-- a system window: lit from the top, its edge the color of what it's about
+		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(176, 184, 206), 90).Parent = card
+		local edgeColor = if gate then (if gate.kind == "red" then C.crimson elseif gate.kind == "double" then C.strange else Theme.rankColor(gate.rank)) elseif awakenRank then Theme.rankColor(awakenRank) elseif pending.tone == "danger" then C.crimson else nil
+		if edgeColor then
+			local st = card:FindFirstChildOfClass("UIStroke")
+			if st then
+				st.Color = edgeColor
+				st.Transparency = 0.1
+			end
+		end
+	end
 	-- the motif, over the whole card (in Folders, so the card's list layout leaves it alone)
 	if skin then
 		local motif = skin.motif
@@ -649,19 +714,74 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	scale.Scale = 0.94
 
 	-- tone band
+	if gate then
+		tone = {
+			band = if gate.kind == "red" then Color3.fromRGB(70, 12, 22) elseif gate.kind == "double" then Color3.fromRGB(34, 20, 64) elseif gate.danger then Color3.fromRGB(54, 16, 28) else C.panelHi:Lerp(C.accentLo, 0.35),
+			label = gate.word,
+			stamp = tone.stamp,
+		}
+	end
 	local band = new("Frame", {
+		Name = if dark then "Band" else nil,
 		BackgroundColor3 = tone.band,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, if gate then 58 else 30),
 		LayoutOrder = 0,
 		ZIndex = 2,
 		Parent = card,
 	}, { Kit.padding(0, 16, 0, 16) })
-	if pending.tone == "danger" then
+	if pending.tone == "danger" and not gate then
 		Kit.stripes(band, Color3.fromRGB(0, 0, 0), 0.75, 10)
 	end
+	if dark then
+		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 156, 180), 0).Parent = band
+	end
 	local labelX = 0
-	if thread or pending.story then
+	if gate then
+		-- THE GATE: its badge (the reading's rank), what's happening, and the reading in words
+		local badge = HunterUi.gateBadge(gate.rank, gate.kind, 42)
+		badge.AnchorPoint = Vector2.new(0, 0.5)
+		badge.Position = UDim2.new(0, 0, 0.5, 0)
+		badge.Parent = band
+		Kit.raise(badge, 3)
+		local rc = Theme.rankColor(gate.rank)
+		local layerW = (layer :: any).AbsoluteSize.X
+		local narrowBand = layerW > 0 and layerW < 470
+		local word = Kit.caps({ Name = "GateWord", Text = gate.word, Position = UDim2.fromOffset(52, 9), Size = if narrowBand then UDim2.new(1, -52 - 84, 0, 20) else UDim2.new(0.62, -52, 0, 20), FontFace = F.title, TextSize = 17, TextColor3 = C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = band })
+		word.TextScaled = true
+		new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 12, Parent = word })
+		Kit.caps({
+			Name = "Reading",
+			Text = if gate.kind == "double" then gate.letter .. "-rank reading  ·  something else inside"
+				elseif gate.kind == "red" then "Read as " .. Theme.rankLetters[math.max(1, gate.rank - 1)] .. "-rank  ·  sealed until the boss falls"
+				else gate.letter .. "-rank Gate",
+			Position = UDim2.fromOffset(52, 30),
+			Size = if narrowBand then UDim2.new(1, -52 - 84, 0, 16) else UDim2.new(0.62, -52, 0, 16),
+			FontFace = F.displayMed,
+			TextSize = 11,
+			TextColor3 = if gate.kind == "red" then C.crimsonHi elseif gate.kind == "double" then C.strange else rc,
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			ZIndex = 3,
+			Parent = band,
+		})
+		if gate.danger then
+			-- a break, a Red Gate, a Double Dungeon: warning stripes along the band's foot
+			local layer2 = new("Folder", { Name = "HazardLayer", Parent = card })
+			local strip = HunterUi.hazard(layer2, if gate.kind == "double" then C.strange else C.crimson, 6)
+			strip.Position = UDim2.fromOffset(0, 52)
+			Kit.raise(strip, 4)
+		end
+		labelX = -1
+	end
+	if awakenRank and not gate then
+		local badge = HunterUi.rankBadge(awakenRank, 26)
+		badge.AnchorPoint = Vector2.new(0, 0.5)
+		badge.Position = UDim2.new(0, -4, 0.5, 0)
+		badge.Parent = band
+		Kit.raise(badge, 3)
+		labelX = 26
+	end
+	if (thread or pending.story) and not gate then
 		local mark = Emblem.make(if pending.story then "thread.story" else (thread :: any).emblem, 16, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
 		mark.AnchorPoint = Vector2.new(0, 0.5)
 		mark.Position = UDim2.new(0, 0, 0.5, 0)
@@ -670,7 +790,9 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		Kit.raise(mark, 3)
 		labelX = 22
 	end
-	Kit.caps({ Text = tone.label, Position = UDim2.fromOffset(labelX, 0), Size = UDim2.new(0.62, -labelX, 1, 0), FontFace = F.display, TextSize = 13, TextColor3 = C.paperHi, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = band })
+	if labelX >= 0 then
+		Kit.caps({ Text = tone.label, Position = UDim2.fromOffset(labelX, 0), Size = UDim2.new(0.62, -labelX, 1, 0), FontFace = F.display, TextSize = if dark then 12 else 13, TextColor3 = onBand(), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = band })
+	end
 	-- why this is happening to you is a hover away
 	if pending.why then
 		Tip.attach(band, tone.label, pending.why)
@@ -694,7 +816,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 				Parent = row,
 			}, { Kit.corner(5) })
 		end
-		Kit.caps({ Text = string.format("%d / %d", tone.pips.step, tone.pips.of), Size = UDim2.fromOffset(38, 14), TextSize = 11, TextColor3 = C.paperHi, TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 0, ZIndex = 3, Parent = row })
+		Kit.caps({ Text = string.format("%d / %d", tone.pips.step, tone.pips.of), Size = UDim2.fromOffset(38, 14), TextSize = 11, TextColor3 = onBand(), TextXAlignment = Enum.TextXAlignment.Right, LayoutOrder = 0, ZIndex = 3, Parent = row })
 	elseif pending.step then
 		Kit.caps({
 			Text = pending.step,
@@ -702,19 +824,21 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Position = UDim2.new(1, 0, 0, 0),
 			Size = UDim2.fromScale(0.5, 1),
 			TextSize = 12,
-			TextColor3 = C.paperHi,
+			TextColor3 = onBand(),
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 			Parent = band,
 		})
-	elseif life and life.district then
+	elseif life and life.district and not (gate and (layer :: any).AbsoluteSize.X > 0 and (layer :: any).AbsoluteSize.X < 470) then
 		Kit.caps({
-			Text = string.format("%s %d · %s", (ctx.info.city and ctx.info.city.word) or "Ward", life.district.number, life.side.short),
+			-- (the Hunter style names the city, not a ward number and a side of a wall)
+			Text = if Theme.isHunter() and life.district.name then life.district.name else string.format("%s %d · %s", (ctx.info.city and ctx.info.city.word) or "Ward", life.district.number, life.side.short),
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, 0, 0, 0),
-			Size = UDim2.fromScale(0.5, 1),
-			TextSize = 12,
-			TextColor3 = C.paperHi,
+			Position = UDim2.new(1, 0, 0, if gate then 6 else 0),
+			Size = UDim2.new(0.38, 0, 0, if gate then 20 else 30),
+			TextSize = if dark then 11 else 12,
+			TextColor3 = if dark then C.sub else C.paperHi,
+			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextXAlignment = Enum.TextXAlignment.Right,
 			ZIndex = 3,
 			Parent = band,
@@ -729,7 +853,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	if art and pending.art then
 		local banner = new("Frame", {
 			Name = "Scene",
-			BackgroundColor3 = C.ink,
+			BackgroundColor3 = if dark then C.shade else C.ink,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 128),
 			ClipsDescendants = true,
@@ -781,7 +905,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Text = "WITH " .. string.upper(Format.escape(pending.friend.name)),
 			FontFace = F.display,
 			TextSize = 15,
-			TextColor3 = Color3.fromRGB(34, 92, 88),
+			TextColor3 = if dark then C.strange else Color3.fromRGB(34, 92, 88),
 			AutomaticSize = Enum.AutomaticSize.XY,
 			Size = UDim2.new(0, 0, 0, 0),
 			LayoutOrder = 2,
@@ -789,12 +913,13 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Parent = who,
 		})
 	end
-	Kit.text({ Text = Format.escape(pending.title), FontFace = F.title, TextSize = 22, TextColor3 = C.ink, LayoutOrder = 1, ZIndex = 2, Parent = body })
-	new("Frame", { BackgroundColor3 = C.crimson, BorderSizePixel = 0, Size = UDim2.new(0, 40, 0, 3), LayoutOrder = 2, ZIndex = 2, Parent = body })
+	Kit.text({ Name = if dark then "Title" else nil, Text = Format.escape(pending.title), FontFace = F.title, TextSize = if dark then 21 else 22, TextColor3 = C.ink, LayoutOrder = 1, ZIndex = 2, Parent = body })
+	local rule = if gate then (if gate.kind == "red" then C.crimson elseif gate.kind == "double" then C.strange else Theme.rankColor(gate.rank)) elseif awakenRank then Theme.rankColor(awakenRank) elseif dark and pending.tone ~= "danger" then C.accent else C.crimson
+	new("Frame", { Name = if dark then "Rule" else nil, BackgroundColor3 = rule, BorderSizePixel = 0, Size = UDim2.new(0, 40, 0, 3), LayoutOrder = 2, ZIndex = 2, Parent = body }, if dark then { Kit.round() } else nil)
 	-- long scenes show their opening; "More" reads the rest
 	local full = pending.text or ""
 	local short = EventCard.shorten(full, 150)
-	local textLabel = Kit.text({ Name = "EventText", Text = Format.escape(short), FontFace = F.serif, TextSize = 16, TextColor3 = C.ink, LineHeight = 1.2, LayoutOrder = 3, ZIndex = 2, Parent = body })
+	local textLabel = Kit.text({ Name = "EventText", Text = Format.escape(short), FontFace = F.serif, TextSize = if dark then 15 else 16, TextColor3 = if dark then C.text:Lerp(C.sub, 0.25) else C.ink, LineHeight = if dark then 1.25 else 1.2, LayoutOrder = 3, ZIndex = 2, Parent = body })
 	if short ~= full then
 		local more = new("TextButton", {
 			Name = "More",
@@ -803,8 +928,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Size = UDim2.new(0, 80, 0, 20),
 			Text = "MORE  ▾",
 			FontFace = F.display,
-			TextSize = 13,
-			TextColor3 = C.crimson,
+			TextSize = if dark then 12 else 13,
+			TextColor3 = if dark then C.accentHi else C.crimson,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			LayoutOrder = 3,
 			ZIndex = 2,
@@ -899,14 +1024,17 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		local box: any = new("TextButton", {
 			Name = "Dialogue",
 			AutoButtonColor = false,
-			BackgroundColor3 = C.ink,
+			BackgroundColor3 = if dark then C.panelLo else C.ink,
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, 0, 0, 92),
 			Text = "",
 			LayoutOrder = 4,
 			ZIndex = 2,
 			Parent = body,
-		}, { Kit.corner(2) })
+		}, { Kit.corner(if dark then 8 else 2) })
+		if dark then
+			Kit.stroke(C.accent, 1, 0.6).Parent = box
+		end
 		local faceHolder = new("Frame", { BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 76), ClipsDescendants = true, ZIndex = 2, Parent = box }, { Kit.corner(2) })
 		local nameLabel = new("TextLabel", {
 			BackgroundTransparency = 1,
@@ -928,7 +1056,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			TextWrapped = true,
 			FontFace = F.serif,
 			TextSize = 15,
-			TextColor3 = C.paperHi,
+			TextColor3 = onBand(),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			ZIndex = 3,
@@ -1036,7 +1164,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Text = "SKIP TO CHOICES  ›",
 			FontFace = F.display,
 			TextSize = 12,
-			TextColor3 = C.crimson,
+			TextColor3 = if dark then C.accentHi else C.crimson,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			LayoutOrder = 4,
 			ZIndex = 2,
@@ -1056,7 +1184,27 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 
 	if tone.stamp then
-		Kit.stamp(card, tone.stamp, C.crimson, { Position = UDim2.new(1, -70, 0, 58), Rotation = 9, TextSize = 18 })
+		if gate then
+			-- (a Gate's header already says what it is: the danger is a pill under the city's name)
+			local pill = new("TextLabel", {
+				Name = "Danger",
+				AnchorPoint = Vector2.new(1, 0),
+				Position = UDim2.new(1, 0, 0, 29),
+				Size = UDim2.fromOffset(0, 20),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundColor3 = C.crimson,
+				BackgroundTransparency = 0.75,
+				Text = string.upper(tone.stamp),
+				FontFace = F.display,
+				TextSize = 11,
+				TextColor3 = C.crimsonHi,
+				ZIndex = 4,
+				Parent = band,
+			}, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(C.crimsonHi, 1, 0.3) })
+			pill:SetAttribute("Stamp", tone.stamp)
+		else
+			Kit.stamp(card, tone.stamp, C.crimson, { Position = UDim2.new(1, -70, 0, 58), Rotation = 9, TextSize = 18 })
+		end
 	end
 
 	local closed = false
