@@ -253,7 +253,7 @@ add(M({ npc = "npc_sohee_jang", kind = "acquaintance", bond = 22, weight = 4,
 	when = { minAge = 16, district = SEOUL, minYear = 4 },
 	title = "Gate Tours",
 	text = "A tour bus with GATE TOURS painted on the side pulls up at the edge of a cordon, much closer than it should, and a tour guide with a flag on a stick starts telling a busload of tourists about 'the break that happened right here, folks!' The police are on their way over.",
-	yes = { label = "Warn her before they get there", log = "She got the bus moving with a second to spare and blew you a kiss through the window. Three days later she sent you a free ticket.", gains = { charisma = 1 } },
+	yes = { label = "Warn her before they get there", log = "She got the bus moving with a second to spare and gave you a tour guide's salute with her flag through the back window. Three days later she sent you a free ticket.", gains = { charisma = 1 } },
 	no = { label = "Let the police deal with it", log = "She talked her way out of a fine in four minutes. You were almost impressed." },
 }))
 
@@ -299,6 +299,54 @@ add(M({ npc = "npc_matteo_conti", kind = "acquaintance", bond = 24, weight = 4,
 	text = "A sponsor sends you to an atelier in Gangnam for 'appropriate armour'. The Italian designer takes one look at what you're wearing, says 'no', and spends two hours measuring you while explaining why Hunters shouldn't dress like dustbins.",
 	yes = { label = "Let him", log = "The armour fits like a suit and stops a goblin's knife. He made you promise to wear it to the next auction.", gains = { charisma = 2, money = -3 } },
 	no = { label = "Keep your old gear", log = "He looked genuinely wounded. He sent you a sketch anyway, with a price on it." },
+}))
+
+-- ── second ways to meet the people a life meets after an incident ─────────────
+-- (Npc_Meet_World's "day after" cards wait on the incident flags the engine hook will set;
+-- these meet the same people in their everyday work, so they're in every life's reach either
+-- way. Kit.meet guards both cards with met_<id>: whichever comes first is the meeting.)
+add(M({ id = "nm_eunseo_ok_b", npc = "npc_eunseo_ok", kind = "friend", bond = 30, weight = 4,
+	when = { minAge = 16, district = { "seoul_guro", "seoul_mapo", "seoul_gangnam" }, minYear = 3 },
+	title = "The Ambulance Radio",
+	text = "You've sprained your ankle on the station stairs, of all the ordinary things, and the ambulance that comes is playing the worst radio station in the city at full volume. The paramedic who jumps out turns it down, kneels, puts a hand on your ankle, and it goes warm and green. 'D-rank,' she says. 'Don't tell my boss. He thinks it's the bandage.'",
+	yes = { label = "Promise not to tell", log = "'Good,' she said, and finished the bandage anyway, 'for the look of it.' She made you write down her number in case it swelled. It didn't. You called anyway, to say so, and she laughed for a full minute.", gains = { vitality = 2, charisma = 1 } },
+	no = { label = "Ask why she isn't in a guild", log = "'The guilds offered double,' she said. 'The guilds don't come to sprained ankles.' She turned the radio back up and drove off." },
+}))
+add(M({ id = "nm_gyumin_in_b", npc = "npc_gyumin_in", kind = "acquaintance", bond = 28, weight = 5,
+	when = { minAge = 16, minYear = 3, flags = { "wl_volunteer_rescue" } },
+	title = "The Training Weekend",
+	text = "Your first weekend as a volunteer with the fire service's Gate-response unit, and the firefighter running the session is ten minutes into a talk on shutter cutters when his search dog, a scruffy rescue called Bori, walks into the middle of the room and lies down on your feet. 'That means she likes you,' he says. 'That's the only test that matters here.'",
+	yes = { label = "Stay after to help with the kit", log = "You packed cutters and stretchers with him for an hour while Bori supervised. He told you about every rescue she's made. There are a lot.", gains = { strength = 1, sanity = 2 } },
+	no = { label = "Head home", log = "Bori walked you to the door. He said, 'See you next weekend.' You went." },
+}))
+add(M({ id = "nm_gyumin_in_c", npc = "npc_gyumin_in", kind = "acquaintance", bond = 24, weight = 3,
+	when = { minAge = 8, maxAge = 13, minYear = 3, district = { "seoul_mapo", "seoul_guro", "seoul_gangnam" } },
+	minNpcAge = 18,
+	title = "The Fire Station Open Day",
+	text = "It's the fire station's open day. You've climbed on the engine, worn the helmet and sprayed the hose at a target, and now a young firefighter is showing a crowd of children the Gate-response unit's search dog, Bori, who is lying on her back with her legs in the air being admired.",
+	yes = { label = "Ask what Bori does", log = "'She finds people,' he said, 'under things.' Then he hid behind the engine and let her find him, four times, for you. You've loved that dog ever since.", gains = { sanity = 3 } },
+	no = { label = "Go back to the engine", log = "You climbed on the engine again. Bori found you there, which was apparently the point." },
+}))
+add(M({ id = "nm_jongsu_tak_b", npc = "npc_jongsu_tak", kind = "acquaintance", bond = 26, weight = 5,
+	when = { minAge = 16, district = "busan", minYear = 3 },
+	title = "The Gate Taxi",
+	text = "It's raining, every taxi in Busan is taken, and the one that finally stops for you already has a Hunter in the back, in armour, with a spear across both laps. 'Sharing's fine,' says the driver. 'He's going to the shipyard Gate. You're going home. Shipyard first. Sit in the front.'",
+	yes = { label = "Sit in the front and talk baseball", log = "He talked baseball all the way to the shipyard and all the way back, and wouldn't take your fare either. 'You sat with a Hunter in the rain,' he said. 'That counts.'", gains = { sanity = 3, charisma = 1 } },
+	no = { label = "Wait for another taxi", log = "You waved him on. You saw the taxi again an hour later, going the other way, with the Hunter asleep in the back." },
+}))
+add(M({ id = "nm_geonwoo_ham_b", npc = "npc_geonwoo_ham", kind = "acquaintance", bond = 24, weight = 4,
+	when = { minAge = 18, form = HUNTERS, flags = LIC, minYear = 4 },
+	title = "The Squad's Recruitment Talk",
+	text = "The Association's rapid-response squad is recruiting, and one of its A-ranks has been sent to give a talk at the branch to a room of licensed Hunters who mostly came for the free lunch. He gives the whole talk in his grey jacket, standing very straight, and ends it: 'We don't get a share. We get there first. Questions?'",
+	yes = { label = "Ask what the worst part is", log = "'The coffee,' he said, and the room laughed, and then he said, 'and the Gates nobody wanted,' and it stopped. He found you afterwards and gave you his number, 'for when you're tired of guilds'.", gains = { willpower = 1 } },
+	no = { label = "Take the free lunch", log = "You took a sandwich. He watched the room empty with the patience of a man who'd done this before." },
+}))
+add(M({ id = "nm_soyoung_bin_b", npc = "npc_soyoung_bin", kind = "acquaintance", bond = 20, weight = 4,
+	when = { minAge = 19, form = CD_UP, flags = LIC, minYear = 4, district = SEOUL },
+	title = "The Triage Lecture",
+	text = "The academy's refresher course has a guest lecturer for triage: Ironvale's chief Healer, a former A&E doctor with a voice like a scalpel. Ten minutes in she points at you. 'You. You've hidden an injury on a raid. Everyone in this room has. Raise your hand if you have.' Every hand goes up.",
+	yes = { label = "Keep your hand up and ask her why people do it", log = "'Because they think the next person needs it more,' she said. 'They're usually wrong. Report injuries. All of them.' At the end she stopped by your seat and said, 'Good question,' which, you were told, she had never been heard to say before.", gains = { intelligence = 1, vitality = 2 } },
+	no = { label = "Put your hand down", log = "'Too late,' she said. 'I saw it.' The lecture was the most useful hour of the course." },
 }))
 
 return out

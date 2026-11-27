@@ -1477,7 +1477,7 @@ return {
 			accept = { "A Gate! Fresh supply! I'm coming.", "I'll come. I'll cook dinner afterwards." },
 			refuse = { "Dinner service, my friend. Every night.", "The restaurant's my Gate." },
 			battle = { "Careful with the shoulder cut!", "That one's a ribeye! Don't burn it!" },
-			hurt = { "Ow! Like a kitchen burn. Worse.", "I've cut myself worse on a Tuesday." },
+			hurt = { "Ow! Like a kitchen burn. Worse.", "A mandoline's done worse to me on a Tuesday." },
 			farewell = { "Come for dinner! I'll save you the best table.", "Eat well!" },
 			gift = { "A chef's knife! You understand me!", "This is beautiful. I'll cook you something with it." },
 		},
