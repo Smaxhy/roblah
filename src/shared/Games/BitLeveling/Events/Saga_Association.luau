@@ -65,7 +65,7 @@ return {
 			{
 				label = "Measure it again, properly",
 				clash = { stat = "intelligence", foe = "A Gate that hides its rank", coins = 2, base = 8, coinPower = 3 },
-				win = { intelligence = 2, setFlags = { "sga_honest" }, schedule = { event = "sg_assoc_03", inYears = 1 }, log = "Second reading, longer exposure: A. The guild truck left. An A-rank team came that evening and needed all of it." },
+				win = { intelligence = 2, setFlags = { "sga_honest", "met_npc_byungchul_seol" }, addRelation = { kind = "mentor", name = "Byungchul Seol", bond = 36, roster = "npc_byungchul_seol" }, schedule = { { event = "sg_assoc_03", inYears = 1 }, { event = "ns_byungchul_seol_1", inYears = 1 }, { event = "ns_byungchul_seol_1_k", inYears = 1 } }, log = "Second reading, longer exposure: A. The guild truck left. An A-rank team came that evening and needed all of it. The next morning Byungchul Seol, the Guro branch's chief technician, who has never once had a reading wrong, crossed the city to look at your device. 'Your gut was right,' he said. 'Your gut is an instrument. Calibrate it.'" },
 				lose = { sanity = -2, setFlags = { "sga_quiet" }, schedule = { event = "sg_assoc_03", inYears = 1 }, log = "The second reading said B too. You stopped trusting your gut, a little." },
 			},
 			{ label = "Refuse to sign, in writing", result = { willpower = 2, setFlags = { "sga_honest" }, schedule = { event = "sg_assoc_03", inYears = 1 }, log = "You refused, in writing. Your supervisor was moved to another branch a month later. Nobody said why." } },

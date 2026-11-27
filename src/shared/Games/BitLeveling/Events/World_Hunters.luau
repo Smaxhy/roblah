@@ -9,7 +9,7 @@
 
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 local chk = K.check
-local HUNTERS, LOW, MID, HIGH, CD_UP = K.HUNTERS, K.LOW, K.MID, K.HIGH, K.CD_UP
+local HUNTERS, LOW, CD_UP = K.HUNTERS, K.LOW, K.CD_UP
 local LIC = { "licensed" }
 
 return K.worlds({
@@ -27,7 +27,10 @@ return K.worlds({
 	{
 		id = "wl_hu_routine", title = "Don't Say Routine", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 17, minYear = 2, form = HUNTERS, flags = LIC },
-		text = "Outside a D-rank Gate, kitting up, a rookie on your team says brightly, 'Should be routine, right?' and the whole raid party goes silent. The Tanker puts his helmet down. The Healer closes her eyes. The rookie looks round, bewildered.",
+		text = {
+			"Outside a D-rank Gate, kitting up, a rookie on your team says brightly, 'Should be routine, right?' and the whole raid party goes silent. The Tanker puts his helmet down. The Healer closes her eyes. The rookie looks round, bewildered.",
+			"Kitting up at the frame of a D-rank Gate, a new porter says cheerfully, 'Easy one today, routine,' and every Hunter in the party stops what they're doing. The Mage closes her eyes. The Tanker taps his shield three times. The porter looks round, baffled.",
+		},
 		codex = "lx_hunter_customs",
 		choices = {
 			{ label = "Explain the rule kindly", result = { charisma = 1, sanity = 1, log = "'Nobody says it,' you told him. 'Nobody knows why. Everybody knows someone who said it.' He nodded very seriously and didn't say anything else all day. The raid was routine." } },
@@ -48,7 +51,10 @@ return K.worlds({
 	{
 		id = "wl_hu_licence_photo", title = "The Licence Photograph", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 2, form = HUNTERS, flags = LIC },
-		text = "Licence renewal. The branch photographer, who has taken eleven thousand Hunter photographs and liked none of them, makes you sit down three times. 'Not like that,' he says. 'You look like you're about to go into a Gate.' 'I am,' you say. 'Then look like you're coming out of one.'",
+		text = {
+			"Licence renewal. The branch photographer, who has taken eleven thousand Hunter photographs and liked none of them, makes you sit down three times. 'Not like that,' he says. 'You look like you're about to go into a Gate.' 'I am,' you say. 'Then look like you're coming out of one.'",
+			"Renewal day, and the branch's photographer, who has photographed more Hunters than anyone alive and liked none of the results, has made you take your helmet off, then your scarf, then your scowl. 'You look like a Gate's about to open behind me,' he says. 'It isn't. Relax your face. Think of dinner.'",
+		},
 		codex = "lx_orgs_licence",
 		choices = {
 			{ label = "Try to look like you're coming out of one", result = { sanity = 2, charisma = 1, log = "You thought about the end of a good raid: the light at the exit, the noise of the crew, food. He took it. It's the only photograph of you that you've ever liked." } },

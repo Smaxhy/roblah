@@ -9,7 +9,6 @@
 
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 local chk = K.check
-local HUNTERS = K.HUNTERS
 
 return K.worlds({
 	{
@@ -26,7 +25,10 @@ return K.worlds({
 	{
 		id = "wl_hm_group_chat", title = "The Building Chat", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 13, minYear = 2 },
-		text = "Eleven o'clock at night, and the building's group chat explodes: someone on the eighth floor has posted a blurry photograph of a white van with a boom arm outside the gate, and the words IS THAT A MEASUREMENT VAN??? Forty messages in two minutes. Somebody is already packing.",
+		text = {
+			"Eleven o'clock at night, and the building's group chat explodes: someone on the eighth floor has posted a blurry photograph of a white van with a boom arm outside the gate, and the words IS THAT A MEASUREMENT VAN??? Forty messages in two minutes. Somebody is already packing.",
+			"Midnight, and the building's group chat lights up: someone on the sixth floor has spotted a white van with a long arm on its roof idling by the bins. THAT'S A MEASUREMENT VAN. Thirty messages in a minute, a voice note of an engine, a poll, and somebody's grandmother asking how to turn the sound off.",
+		},
 		codex = "lx_life_neighbours",
 		choices = {
 			{ label = "Go down and look", result = { charisma = 1, sanity = 1, log = "It was a satellite dish installer, very lost. You posted a photograph of him holding up his company card and a thumbs-up. The chat went quiet, then sent a hundred laughing faces." } },
@@ -188,7 +190,10 @@ return K.worlds({
 	{
 		id = "wl_hm_birthday_siren", title = "A Birthday in the Basement", weight = 2, once = true, tags = { "people" },
 		when = { minAge = 6, minYear = 2 },
-		text = "The Gate siren goes off halfway through your birthday dinner at a restaurant. Everybody (forty diners, the waiters, the cook) troops down to the basement in good order, and the owner, without a word, carries your cake down with them, candles still lit.",
+		text = {
+			"The Gate siren goes off halfway through your birthday dinner at a restaurant. Everybody (forty diners, the waiters, the cook) troops down to the basement in good order, and the owner, without a word, carries your cake down with them, candles still lit.",
+			"The Gate siren goes off just as the restaurant's staff come out singing with your birthday cake. Without a word, without even stopping the song, the whole restaurant (diners, waiters, the cook in his apron) files down to the basement, and the cake comes too, candles still lit.",
+		},
 		choices = {
 			{ label = "Blow the candles out in the basement", result = { sanity = 4, charisma = 1, log = "Forty strangers sang to you in a concrete basement under one bulb, very loudly, to drown the siren out. It's the best birthday you've ever had, and you've told the story at every birthday since." } },
 			{ label = "Share the cake with everyone", result = { charisma = 2, sanity = 2, log = "It was a small cake. It went round forty people in tiny slivers. The all-clear came as the last piece did." } },
@@ -262,7 +267,10 @@ return K.worlds({
 	{
 		id = "wl_hm_under_desk", title = "Under the Desk", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 5, maxAge = 11, minYear = 2 },
-		text = "In the middle of maths the real siren goes, not the drill one, and the whole class looks at the teacher, and the teacher smiles as if nothing is wrong at all and says, 'Under the desks, everyone. Let's count to a hundred in English.'",
+		text = {
+			"In the middle of maths the real siren goes, not the drill one, and the whole class looks at the teacher, and the teacher smiles as if nothing is wrong at all and says, 'Under the desks, everyone. Let's count to a hundred in English.'",
+			"During the spelling test the real siren goes off, the long rising one, not the drill. Thirty pencils stop. The teacher puts down her book, smiles, and says in exactly her usual voice, 'Shelter, everyone. Bring your coats. Hands on the shoulder in front, and we'll count to a hundred in English on the way.'",
+		},
 		codex = "lx_life_school",
 		choices = {
 			{ label = "Count the loudest", result = { charisma = 1, sanity = 1, log = "You got to a hundred and started again, and by the third time round half the class was laughing. The all-clear came at sixty-two. The Gate had been three streets away, and was closed before you'd finished." } },

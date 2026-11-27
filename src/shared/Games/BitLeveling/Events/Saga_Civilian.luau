@@ -107,7 +107,7 @@ return {
 			{
 				label = "Listen, for as long as they want to talk",
 				clash = { stat = "willpower", foe = "Nine families' grief", coins = 2, base = 6, coinPower = 3 },
-				win = { charisma = 2, sanity = -4, setFlags = { "sgrep_families" }, schedule = { event = "sg_rep_05", inYears = 1 }, log = "You sat in nine living rooms and drank a great deal of barley tea. They gave you photographs. They gave you permission." },
+				win = { charisma = 2, sanity = -4, setFlags = { "sgrep_families", "met_npc_minhyuk_jung" }, addRelation = { kind = "acquaintance", name = "Minhyuk Jung", bond = 30, roster = "npc_minhyuk_jung" }, schedule = { event = "sg_rep_05", inYears = 1 }, log = "You sat in nine living rooms and drank a great deal of barley tea. They gave you photographs. They gave you permission. One family sent you to Minhyuk Jung, a photographer who'd sold the papers pictures of that night. He'd kept the ones they didn't buy: the timestamps showed the response came forty minutes late. He gave you all of them." },
 				lose = { sanity = -8, schedule = { event = "sg_rep_05", inYears = 1 }, log = "Some of them shut the door. You don't blame them." },
 			},
 			{ label = "Only the ones who reach out to you", result = { sanity = -2, schedule = { event = "sg_rep_05", inYears = 1 }, log = "Two of them called. It was enough to know you were right." } },
@@ -164,7 +164,7 @@ return {
 			{
 				label = "Make the district office pay for it",
 				clash = { stat = "charisma", foe = "A district budget meeting", coins = 2, base = 8, coinPower = 3 },
-				win = { charisma = 2, money = 5, setFlags = { "sgs_funded" }, schedule = { event = "sg_shel_03", inYears = 1 }, log = "You brought forty signatures and the old man from the noodle shop, who shouted. They found a budget." },
+				win = { charisma = 2, money = 5, setFlags = { "sgs_funded", "met_npc_dabin_wang" }, addRelation = { kind = "friend", name = "Dabin Wang", bond = 34, roster = "npc_dabin_wang" }, schedule = { event = "sg_shel_03", inYears = 1 }, log = "You brought forty signatures, the old man from the noodle shop, who shouted, and Dabin Wang, the night clerk from the convenience store by the branch, who brought the receipts for every crate of water she'd sold in the last panic and read the total out loud. They found a budget." },
 				lose = { sanity = -3, schedule = { event = "sg_shel_03", inYears = 1 }, log = "Nothing. You'd do it yourselves, then." },
 			},
 			{ label = "Do it yourselves", result = { money = -8, strength = 1, schedule = { event = "sg_shel_03", inYears = 1 }, log = "Your neighbours brought tools. Three more basements by winter." } },
@@ -374,7 +374,7 @@ return {
 				win = { intelligence = 3, schedule = { event = "sg_res_03", inYears = 1 }, log = "You found the frequency that only moved before a Gate. The box stopped humming at nothing." },
 				lose = { money = -5, sanity = -3, schedule = { event = "sg_res_03", inYears = 1 }, log = "A year of false alarms. Then, finally, a pattern." },
 			},
-			{ label = "Take it to a university lab", result = { intelligence = 2, setFlags = { "sgres_shared" }, schedule = { event = "sg_res_03", inYears = 1 }, log = "Three graduate students and a professor who wouldn't stop saying 'remarkable'. It went faster with them." } },
+			{ label = "Take it to a university lab", result = { intelligence = 2, setFlags = { "sgres_shared", "met_npc_hana_gi" }, addRelation = { kind = "acquaintance", name = "Hana Gi", bond = 32, roster = "npc_hana_gi" }, schedule = { { event = "sg_res_03", inYears = 1 }, { event = "ns_hana_gi_1", inYears = 1 }, { event = "ns_hana_gi_1_k", inYears = 1 } }, log = "Three graduate students and a professor who wouldn't stop saying 'remarkable'. It went faster with them. On the second day an Association researcher, Hana Gi, came over from the branch the moment she heard, with a map of the city covered in red dots, and didn't leave for a week." } },
 		},
 	}),
 	beat({

@@ -19,7 +19,7 @@
 
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 local mon, hurt, chk = K.monster, K.hurt, K.check
-local HUNTERS, D_UP, CD_UP = K.HUNTERS, K.D_UP, K.CD_UP
+local HUNTERS = K.HUNTERS
 
 local out = {}
 local function add(list)

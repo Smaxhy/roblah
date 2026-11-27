@@ -22,8 +22,15 @@
 
 	CLOSENESS. The engine has no condition on one person's bond, so a story keeps its own:
 	flags close_<npc id> (you're close), cold_<npc id> (it went cold) and gone_<npc id> (they
-	died, or left your life for good). Beats branch on them; Engine/Party can keep them in step
-	with the real bond (see the hook in the lore stream's notes: Party.syncStory).
+	died, or left your life for good). Beats branch on them. Three small engine hooks keep them
+	honest once the integrator adds them (tests/lore_check.luau has each written out and installs
+	them with --integrated): Party.onDeath sets gone_<id> when a roster NPC dies; Party.syncStory
+	moves the real bond when a story sets close_/cold_, and the story's flags when the bond moves;
+	HunterWorld.afterChoice sets hw_was_<kind> after an incident card, for the day-after meetings.
+
+	OPENERS. Every story's beat 1 also exists as ns_<slug>_1r (and _1r_k): the same beat under
+	its own id, weight Kit.OPEN_WEIGHT, so a story starts once you've met them whichever way you
+	did. The two share the beat's done_ flag: only one is ever shown.
 
 	TOKENS. In a story's words <N> is the NPC's first name and <F> their full name; <N:npc_x> and
 	<F:npc_x> name another roster NPC. In flags, "@close", "@cold", "@gone" and "@met" are that
@@ -75,13 +82,19 @@ Kit.HIGH = { "hunter_b", "hunter_a", "hunter_s" }
 Kit.CD_UP = { "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
 Kit.D_UP = { "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
 Kit.LAST_CANON_YEAR = 12
+-- the weight of a story's OPENER (Kit.story): beat 1 under its own id, coming up by itself once
+-- you've met them, however you met them. A meeting card schedules beat 1, but so many people
+-- come into a life through Party.rosterMeet or a saga that a story waiting only on its own card
+-- would mostly never start. The opener and the beat share the beat's done_ flag: one showing.
+Kit.OPEN_WEIGHT = 3
 Kit.NON_CANON = " (non-canon)"
 
 -- every card the kit has made, by id (lore_check reads it; duplicate ids are an error)
 Kit.made = {}
 -- codex ids a card asked for that the codex doesn't have (yet)
 Kit.dropped = {}
--- every story: { npc, slug, keys = { key = id }, first = id }
+-- every story: { npc, slug, keys = { key = id }, first = id, edges = { key = { key } }, always = { key = true },
+-- openers = { the ids of beat 1's own-id copies that come up by themselves } }
 Kit.stories = {}
 -- every meeting card: { id, npc }
 Kit.meetings = {}
@@ -141,9 +154,10 @@ local function fill(text: any, npc: string?): any
 	if type(text) ~= "string" then
 		return text
 	end
-	local s = (string.gsub(text, "<([NF]):(npc_[%w_]+)>", function(k: string, id: string): string
+	-- (two captures: the checker types gsub's callback with one, hence the cast)
+	local s = (string.gsub(text, "<([NF]):(npc_[%w_]+)>", (function(k: string, id: string): string
 		return Kit.name(id, k == "F")
-	end))
+	end) :: any))
 	if npc then
 		s = (string.gsub(s, "<([NF])>", function(k: string): string
 			return Kit.name(npc, k == "F")
@@ -268,6 +282,13 @@ local function fixResult(r: any, ctx: any, where: string): any
 			local id = ctx.beatId and ctx.beatId[key]
 			if not id then
 				error("Npc_Kit: " .. where .. " goes on to beat '" .. tostring(key) .. "', which " .. tostring(slug) .. "'s story doesn't have", 0)
+			end
+			-- (the story's shape, for tests/lore_check: which beat leads to which)
+			if ctx.edges and ctx.fromKey then
+				local leadsTo = ctx.edges[ctx.fromKey]
+				if not table.find(leadsTo, key) then
+					table.insert(leadsTo, key)
+				end
 			end
 			-- (a beat that comes by itself in its canon year is never scheduled)
 			local selfTimed = ctx.isAlways and ctx.isAlways[key]
@@ -501,8 +522,9 @@ end
 -- ── stories ───────────────────────────────────────────────────────────────
 --[[ beats = { { key = "1", title, text, when, choices | result, twin = false (canon years
 	only), keptOnly = true (the kept line only), dialogue, tags, cooldown }, ... }
-	opts = { openWeight = 0 (> 0: the first beat can also come up by itself once you've met; it
-	then must not be scheduled), minAge, after }
+	opts = { openWeight = Kit.OPEN_WEIGHT (the weight of the story's opener: beat 1 again under its
+	own id, ns_<slug>_1r, that comes up by itself once you've met them; 0: no opener, the story
+	starts only when something schedules beat 1), minAge, after }
 	A beat with `always = true` comes by itself in the years its `when` allows (a canon year):
 	nothing schedules it, and a `next` that names it only says what follows. ]]
 function Kit.story(npc: string, beats: { any }, opts: any?): { any }
@@ -523,7 +545,11 @@ function Kit.story(npc: string, beats: { any }, opts: any?): { any }
 		hasCanon[b.key] = b.keptOnly ~= true and (minY == nil or minY <= Kit.LAST_CANON_YEAR)
 		hasTwin[b.key] = b.twin ~= false and (maxY == nil or maxY > Kit.LAST_CANON_YEAR)
 	end
-	local info = { npc = npc, slug = slug, keys = beatId, first = beatId["1"] }
+	-- (edges: key -> the keys it can lead to; always: keys that come by themselves in their year)
+	local info = { npc = npc, slug = slug, keys = beatId, first = beatId["1"], edges = {}, always = isAlways, openers = {} }
+	for _, b in beats do
+		info.edges[b.key] = {}
+	end
 	table.insert(Kit.stories, info)
 	local out = {}
 	for _, b in beats do
@@ -537,11 +563,11 @@ function Kit.story(npc: string, beats: { any }, opts: any?): { any }
 		w.minAge = w.minAge or opts.minAge
 		-- (they're alive and not ancient)
 		w.maxYear = math.min(w.maxYear or (born + 82), born + 82)
-		local ctx = { npc = npc, slug = slug, beatId = beatId, hasTwin = hasTwin, hasCanon = hasCanon, isAlways = isAlways, seen = seen }
+		local ctx = { npc = npc, slug = slug, beatId = beatId, hasTwin = hasTwin, hasCanon = hasCanon, isAlways = isAlways, seen = seen, edges = info.edges, fromKey = b.key }
 		local e: any = {
 			id = id, title = fill(b.title, npc), text = fill(b.text, npc), once = true,
 			-- (every beat waits to be scheduled: the first by the card that meets them)
-			weight = if b.key == "1" then (opts.openWeight or 0) else 0,
+			weight = 0,
 			tags = b.tags or { "people", "story" }, art = b.art, rare = b.rare, theme = b.theme,
 			codex = codexList(b.codex, id), dialogue = deepCopy(b.dialogue), focus = "npc_" .. slug,
 		}
@@ -557,6 +583,7 @@ function Kit.story(npc: string, beats: { any }, opts: any?): { any }
 		end
 		e.choices = fixChoices(b.choices, ctx, id)
 		e.result = fixResult(b.result, ctx, id)
+		local made = {}
 		if hasCanon[b.key] then
 			local c = deepCopy(e)
 			local cw = deepCopy(w)
@@ -564,11 +591,28 @@ function Kit.story(npc: string, beats: { any }, opts: any?): { any }
 			c.when = cw
 			if (cw.minYear or -999) <= cw.maxYear then
 				register(out, c)
+				table.insert(made, c)
 			end
 		end
 		if hasTwin[b.key] then
 			e.when = deepCopy(w)
-			register(out, twinOf(e, w.minYear))
+			local t = twinOf(e, w.minYear)
+			register(out, t)
+			table.insert(made, t)
+		end
+		-- the OPENER: beat 1 again, under its own id (ns_<slug>_1r, and _1r_k on the kept
+		-- line), that comes up by itself once you've met them. The beat itself waits to be
+		-- scheduled (by their meeting card, or a saga's); the two share the beat's done_ flag, so
+		-- only one of them is ever shown.
+		local openW = opts.openWeight or Kit.OPEN_WEIGHT
+		if b.key == "1" and openW > 0 and not b.always then
+			for _, m in made do
+				local o = deepCopy(m)
+				o.id = (string.gsub(m.id, "_1(_?k?)$", "_1r%1"))
+				o.weight = openW
+				register(out, o)
+				table.insert(info.openers, o.id)
+			end
 		end
 	end
 	if opts.after then

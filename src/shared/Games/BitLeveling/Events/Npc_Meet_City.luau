@@ -8,8 +8,8 @@
 ]]
 
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
-local M, chk = K.simple, K.check
-local HUNTERS, LOW, CD_UP, HIGH = K.HUNTERS, K.LOW, K.CD_UP, K.HIGH
+local M = K.simple
+local HUNTERS, CD_UP, HIGH = K.HUNTERS, K.CD_UP, K.HIGH
 local LIC = { "licensed" }
 local SEOUL = { "seoul_gangnam", "seoul_mapo", "seoul_guro" }
 

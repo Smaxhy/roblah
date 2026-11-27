@@ -6,15 +6,16 @@
 
 	THE DAY AFTER: these cards wait on the incident flags the lore stream asks the engine to keep
 	(HunterWorld.afterChoice: hw_was_city, hw_was_break, hw_was_raid, hw_was_red, hw_was_double,
-	hw_saved, set when a life comes through an incident card). Until that hook is in, they don't
-	come up (and Party.rosterMeet still brings these people in now and then).
+	hw_saved, set when a life comes through an incident card). Until that hook is in they don't
+	come up, and nobody is out of reach for it: each of these people also has an everyday meeting
+	in Npc_Meet_City.luau (and Party.rosterMeet brings anyone in now and then).
 
 	Built with Events/Npc_Kit.luau.
 ]]
 
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
-local M, chk = K.simple, K.check
-local HUNTERS, LOW, CD_UP, HIGH = K.HUNTERS, K.LOW, K.CD_UP, K.HIGH
+local M = K.simple
+local HUNTERS, CD_UP, HIGH = K.HUNTERS, K.CD_UP, K.HIGH
 local LIC = { "licensed" }
 local SEOUL = { "seoul_gangnam", "seoul_mapo", "seoul_guro" }
 local KOREA = { "seoul_gangnam", "seoul_mapo", "seoul_guro", "incheon", "busan", "gwangju", "daegu" }

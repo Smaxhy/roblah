@@ -15,20 +15,25 @@
 
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 local chk = K.check
-local HUNTERS = K.HUNTERS
 
 return K.worlds({
 	-- ── before the Gates ───────────────────────────────────────────────────────
 	{
 		id = "wl_bf_clouds", era = "before", title = "Nothing in the Sky", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 4, maxAge = 12 },
-		text = "You're lying on your back on the warm roof of the apartment block with a friend, naming clouds: a rabbit, a boat, a dragon. The sky is enormous and blue and completely empty. Nobody in the whole city is looking up except the two of you.",
+		text = {
+			"You're lying on your back on the warm roof of the apartment block with a friend, naming clouds: a rabbit, a boat, a dragon. The sky is enormous and blue and completely empty. Nobody in the whole city is looking up except the two of you.",
+			"A hot afternoon in the park, lying in the long grass by the pond with a friend and an ice lolly melting down your wrist, naming the clouds as they go over: a whale, a teapot, a dragon. There's nothing else in the sky at all.",
+		},
 		result = { sanity = 3, intelligence = 1, log = "You named forty-one clouds. The dragon was the best one. Years later you'd remember that afternoon very exactly, and not be able to say why it mattered so much." },
 	},
 	{
 		id = "wl_bf_dream_job", era = "any", title = "What Do You Want to Be?", weight = 5, once = true, tags = { "people" },
 		when = { minAge = 6, maxAge = 10 },
-		text = "Your teacher asks the whole class to draw what they want to be when they grow up. Thirty children bend over thirty pieces of paper. You hold your crayon over yours for a long time.",
+		text = {
+			"Your teacher asks the whole class to draw what they want to be when they grow up. Thirty children bend over thirty pieces of paper. You hold your crayon over yours for a long time.",
+			"It's careers week at school, and every child has to draw what they want to be when they grow up, then stand up and show it. The boy before you holds up a footballer and gets a round of applause. Your turn's next, and your crayon is hovering over a blank page.",
+		},
 		choices = {
 			{ label = "A firefighter", result = { strength = 1, setFlags = { "wl_dream_fire" }, log = "You drew a red engine and a ladder taller than the building and yourself at the top of it, rescuing a cat. The teacher put it on the wall." } },
 			{ label = "A teacher", result = { charisma = 1, setFlags = { "wl_dream_teach" }, log = "You drew yourself in front of a class, pointing at a board. Your teacher was very touched and pretended not to be." } },
@@ -71,7 +76,10 @@ return K.worlds({
 	{
 		id = "wl_bf_last_summer", era = "before", title = "The Last Ordinary Summer", weight = 5, once = true, tags = { "people" },
 		when = { minAge = 5, minYear = -1, maxYear = -1 },
-		text = "It's a hot, slow summer: the beach, the river, watermelon on the balcony, the news on television about nothing much at all, a heatwave, an election, a football result. Nothing is happening anywhere. You're a little bored.",
+		text = {
+			"It's a hot, slow summer: the beach, the river, watermelon on the balcony, the news on television about nothing much at all, a heatwave, an election, a football result. Nothing is happening anywhere. You're a little bored.",
+			"The summer holidays: long days at the swimming pool, a trip to the seaside, a garden barbecue where the grown-ups argue about politics and the children run through the sprinkler. The news is about a heatwave. Nothing is happening anywhere.",
+		},
 		result = { sanity = 4, log = "You were a little bored all summer. You'd give a great deal, later, to be that bored again, for one afternoon." },
 	},
 	{
@@ -84,7 +92,10 @@ return K.worlds({
 	{
 		id = "wl_y0_phones", era = "any", title = "The Night Every Phone Buzzed", weight = 6, once = true, tags = { "people", "strange" },
 		when = { minAge = 6, minYear = 0, maxYear = 0 },
-		text = "In the middle of the night every phone in the country buzzes at once: a government alert, the first of its kind, telling everyone to stay indoors. Nobody knows why. In every apartment block in the city, lights come on, one window after another, until the whole street is lit.",
+		text = {
+			"In the middle of the night every phone in the country buzzes at once: a government alert, the first of its kind, telling everyone to stay indoors. Nobody knows why. In every apartment block in the city, lights come on, one window after another, until the whole street is lit.",
+			"Three in the morning, and every phone in the building goes off at once, the same harsh tone, a government alert nobody has ever heard before: STAY INDOORS. AWAIT FURTHER INSTRUCTIONS. Down the corridor a baby starts crying, then a dog, then the whole block is awake.",
+		},
 		codex = "lx_history_first_year",
 		choices = {
 			{ label = "Go to the window", result = { sanity = -2, willpower = 1, log = "Everyone was at a window. Across the street a man you'd never spoken to raised his hand to you. You raised yours. Neither of you knew anything. It helped." } },
@@ -94,7 +105,10 @@ return K.worlds({
 	{
 		id = "wl_y0_bread", era = "any", title = "The Price of Bread", weight = 5, once = true, tags = { "people" },
 		when = { minAge = 8, minYear = 0, maxYear = 0 },
-		text = "The supermarket shelves are empty for the third day running: water, rice, tins, batteries, all gone. There's a queue round the block for the bakery. The baker is limiting everyone to one loaf, and writing down every customer's name, 'so I know who to save one for tomorrow'.",
+		text = {
+			"The supermarket shelves are empty for the third day running: water, rice, tins, batteries, all gone. There's a queue round the block for the bakery. The baker is limiting everyone to one loaf, and writing down every customer's name, 'so I know who to save one for tomorrow'.",
+			"There's nothing left on the supermarket shelves: water, rice, batteries, candles, all gone. The only queue still moving is the one at the bakery on the corner, where the baker has written a sign in marker pen, ONE LOAF A FAMILY, WE'LL BAKE ALL NIGHT, and is writing down every customer's name.",
+		},
 		codex = "lx_history_first_year",
 		choices = {
 			{ label = "Queue, and take one loaf", result = { willpower = 1, log = "You queued for two hours. The woman behind you had three children at home. You gave her half. The baker saw, and wrote your name down twice." } },
@@ -104,7 +118,10 @@ return K.worlds({
 	{
 		id = "wl_y0_school_shut", era = "any", title = "No School", weight = 5, once = true, tags = { "people" },
 		when = { minAge = 5, maxAge = 15, minYear = 0, maxYear = 0 },
-		text = "School is shut, for a month, the announcement says, 'while the situation is assessed'. Nobody is allowed outside much. The whole household is in the flat together, all day, every day. Someone has found an old board game in a cupboard.",
+		text = {
+			"School is shut, for a month, the announcement says, 'while the situation is assessed'. Nobody is allowed outside much. The whole household is in the flat together, all day, every day. Someone has found an old board game in a cupboard.",
+			"The school has sent everyone home with a letter: closed until further notice. Your parents read it three times. Nobody's allowed out after dark, the television says. The flat suddenly feels very small, and very full of family. In the back of a cupboard, somebody finds an old board game.",
+		},
 		choices = {
 			{ label = "Play the board game", result = { charisma = 1, sanity = 3, log = "You played it every day for a month. By the end, everyone in the house had a nickname from it that stuck for life." } },
 			{ label = "Read everything in the flat", result = { intelligence = 2, log = "You read every book in the flat, then the encyclopaedia, then the instructions for the washing machine. You were never bored again in the same way." } },
@@ -149,7 +166,7 @@ return K.worlds({
 	},
 	-- ── the rewritten world (canon's ending: no Gates, and nobody remembers) ──────
 	{
-		id = "wl_rw_tuesday", era = "rewritten", title = "An Ordinary Tuesday", weight = 5, cooldown = 8, tags = { "people", "rewritten" },
+		id = "wl_rw_tuesday", era = "rewritten", title = "An Ordinary Tuesday", weight = 5, once = true, tags = { "people", "rewritten" },
 		when = { minAge = 14 },
 		text = {
 			"Nothing happens all day. The bus is on time. Lunch is fine. Someone at work complains about the printer. The news is about a festival. On the way home you have to stop on the pavement for a moment, because for some reason it's all slightly too much.",
@@ -193,7 +210,7 @@ return K.worlds({
 		},
 	},
 	{
-		id = "wl_rw_boring_news", era = "rewritten", title = "The News", weight = 4, cooldown = 8, tags = { "people", "rewritten" },
+		id = "wl_rw_boring_news", era = "rewritten", title = "The News", weight = 4, once = true, tags = { "people", "rewritten" },
 		when = { minAge = 12 },
 		text = {
 			"The evening news leads with a traffic jam, then a festival, then a long item about a panda. You watch the whole thing, every minute, unreasonably happy.",

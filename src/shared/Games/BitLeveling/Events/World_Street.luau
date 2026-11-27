@@ -11,7 +11,6 @@
 
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 local chk = K.check
-local HUNTERS, LOW = K.HUNTERS, K.LOW
 local SEOUL = { "seoul_gangnam", "seoul_mapo", "seoul_guro" }
 
 return K.worlds({
@@ -47,7 +46,10 @@ return K.worlds({
 	{
 		id = "wl_st_crystal_chip", title = "Crystal Vending", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 7, maxAge = 30, minYear = 3 },
-		text = "A vending machine outside the Association branch sells 'genuine E-rank mana crystal chips' in little plastic capsules, as souvenirs. They're dead crystals, the dust from a collection site pressed into a bead. Squeeze one hard and it glows, once, for about a second.",
+		text = {
+			"A vending machine outside the Association branch sells 'genuine E-rank mana crystal chips' in little plastic capsules, as souvenirs. They're dead crystals, the dust from a collection site pressed into a bead. Squeeze one hard and it glows, once, for about a second.",
+			"Outside the Association branch there's a capsule machine of the kind that sells toys, except this one sells 'real mana crystal beads, from real Gates!' They're dead crystal dust pressed into marbles. Squeeze one and it glows, once, a single blue heartbeat.",
+		},
 		choices = {
 			{ label = "Buy one", result = { money = -1, sanity = 2, setFlags = { "wl_crystal_chip" }, log = "You squeezed it. It glowed, blue, for exactly as long as a heartbeat, and then it was a grey bead you kept in a drawer for years." } },
 			{ label = "Read the small print", result = { intelligence = 1, log = "'Not for use as a power source. Not a toy. Not a weapon. Not a cure for anything.' Somebody had clearly been asked a lot of questions." } },
@@ -116,7 +118,10 @@ return K.worlds({
 	{
 		id = "wl_st_wrong_alert", title = "The Wrong Alert", weight = 2, once = true, tags = { "strange" },
 		when = { minAge = 8, minYear = 3 },
-		text = "Every phone in the city buzzes at once with a Gate alert: an S-rank, in a district that doesn't exist, with a map showing the middle of the river. For four seconds the whole street stands absolutely still. Then the correction arrives: 'TEST MESSAGE. NO ACTION REQUIRED.'",
+		text = {
+			"Every phone in the city buzzes at once with a Gate alert: an S-rank, in a district that doesn't exist, with a map showing the middle of the river. For four seconds the whole street stands absolutely still. Then the correction arrives: 'TEST MESSAGE. NO ACTION REQUIRED.'",
+			"Every phone in the market square screams at once: a Gate alert, S-rank, for 'Sector 99', with a map centred on the middle of the sea. Nobody breathes. A stallholder drops a tray of peaches. Eleven seconds later a second message: 'APOLOGIES. THIS WAS A TEST. NO ACTION REQUIRED.'",
+		},
 		choices = {
 			{ label = "Laugh it off", result = { sanity = 1, log = "You laughed. Everybody laughed, slightly too loudly, and then went into the nearest shop and bought something, as if to prove the world was still there." } },
 			{ label = "Notice who froze and who ran", result = { intelligence = 1, log = "Most people froze. A few ran towards the river. One old woman sat down on a bench and took out her knitting. You decided she'd seen the most Gates." } },
@@ -160,10 +165,13 @@ return K.worlds({
 	{
 		id = "wl_st_tape_jumper", title = "Over the Tape", weight = 3, once = true, tags = { "people", "danger" },
 		when = { minAge = 16, minYear = 2 },
-		text = "A teenager with a phone on a stick ducks under the police tape and jogs towards a freshly opened Gate to get the shot, narrating to whoever's watching. The officers are at the far end of the cordon. The Gate's edge is starting to ripple.",
+		text = {
+			"A teenager with a phone on a stick ducks under the police tape and jogs towards a freshly opened Gate to get the shot, narrating to whoever's watching. The officers are at the far end of the cordon. The Gate's edge is starting to ripple.",
+			"A boy of about sixteen in a school blazer has slipped under the police tape with his phone held up, walking straight towards a Gate that opened ten minutes ago, giving a commentary to his followers in a whisper. The officers are busy at the far side. The Gate's rim has started to glow.",
+		},
 		choices = {
 			{ label = "Go under after them and drag them back", clash = chk("agility", 2, 5, 3, "A teenager who doesn't want to be dragged"),
-				win = { agility = 1, charisma = 1, sanity = 2, log = "You got a fistful of hood and hauled them back under the tape just as the officers arrived. Their followers called you a hero and a killjoy in equal numbers." },
+				win = { agility = 1, charisma = 1, sanity = 2, log = "You got a fistful of jacket and hauled them back under the tape just as the officers arrived. Their followers called you a hero and a killjoy in equal numbers." },
 				lose = { vitality = { -6, -2 }, log = "They twisted free and you went down on the tarmac. An officer got them instead, and told you off too, which you felt was unfair." } },
 			{ label = "Shout for the officers", result = { charisma = 1, log = "Your shout carried. Two officers sprinted. The teenager was back behind the tape in ten seconds, still filming, now filming the officers." } },
 			{ label = "Film them filming", result = { sanity = -1, log = "You filmed them. It got more views than anything you've ever posted. You weren't proud of that." } },
@@ -197,7 +205,10 @@ return K.worlds({
 	{
 		id = "wl_st_bus_turn", title = "The Bus That Turned Round", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 8, minYear = 2 },
-		text = "Your bus is halfway down a narrow street when a Gate opens across the road ahead, blue and turning. The driver doesn't even swear. She swings the bus round in one long, impossible, three-point turn between a delivery van and a fruit stall, and drives the whole bus back the way it came.",
+		text = {
+			"Your bus is halfway down a narrow street when a Gate opens across the road ahead, blue and turning. The driver doesn't even swear. She swings the bus round in one long, impossible, three-point turn between a delivery van and a fruit stall, and drives the whole bus back the way it came.",
+			"Halfway down the hill your bus brakes hard: a Gate is opening across the road ahead, low and turning. The driver, a grey-haired woman with a cushion on her seat, says calmly into the speaker, 'Hold on to something, please,' and reverses the whole bus up the hill, round a corner, and away.",
+		},
 		codex = "lx_life_work",
 		choices = {
 			{ label = "Start the applause", result = { charisma = 1, sanity = 3, log = "You started clapping. The whole bus joined in. She raised one hand from the wheel without turning round. 'Training,' she said over the speaker. 'Fourteen hours of it.'" } },
@@ -291,7 +302,10 @@ return K.worlds({
 	{
 		id = "wl_st_lost_hunter", title = "A Hunter Asks for Directions", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 12, minYear = 2 },
-		text = "A Hunter in full armour, a B-rank by the badge, with a greatsword across his back and a raid map in one hand, stops you on the pavement and asks, sheepishly, whether you know the way to the Association branch. He's been walking in circles for twenty minutes. His phone died in a Gate.",
+		text = {
+			"A Hunter in full armour, a B-rank by the badge, with a greatsword across his back and a raid map in one hand, stops you on the pavement and asks, sheepishly, whether you know the way to the Association branch. He's been walking in circles for twenty minutes. His phone died in a Gate.",
+			"A Hunter in a dented breastplate, a C-rank by the badge, with a bow on his back and a cardboard coffee in each hand, stops you outside the station and asks, embarrassed, where the Association branch is. He's from another city, here for a joint raid, and his phone died in the Gate.",
+		},
 		choices = {
 			{ label = "Walk him there", result = { charisma = 1, sanity = 2, log = "He talked the whole way about his mother's cooking and the Gate he'd just cleared, and at the branch door he shook your hand very formally, and nearly broke it, and apologised for a full minute." } },
 			{ label = "Draw him a map", result = { intelligence = 1, log = "He studied it as if it was a raid plan, folded it into his breastplate and set off in exactly the wrong direction, and then turned round and gave you a thumbs-up." } },
