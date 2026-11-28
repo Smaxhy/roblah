@@ -117,21 +117,31 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 
 	local function reelRow(order: number, label: string)
 		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = order, ZIndex = 51, Parent = column })
+		local edge: Frame? = nil
 		if hunter then
-			-- each reel on a faint lit card
+			-- each reel on a lit card, a bar down its left edge that lights in what it lands on
 			row.BackgroundColor3 = C.panel
-			row.BackgroundTransparency = 0.35
+			row.BackgroundTransparency = 0.2
 			Kit.corner(10).Parent = row
-			Kit.padding(6, 14, 4, 14).Parent = row
-			Kit.stroke(C.accent, 1, 0.82).Parent = row
-			row.Size = UDim2.new(1, 0, 0, 66)
+			Kit.padding(9, 16, 9, 20).Parent = row
+			Kit.stroke(C.accent, 1, 0.78).Parent = row
+			Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(170, 178, 204), 90).Parent = row
+			row.Size = UDim2.new(1, 0, 0, 74)
+			local holder = Kit.edge(row, C.stroke, 3)
+			edge = holder:FindFirstChildOfClass("Frame") :: Frame?
+			if edge then
+				-- (inset from the rounded corners)
+				edge.Position = UDim2.fromOffset(0, 14)
+				edge.Size = UDim2.new(0, 3, 1, -28)
+				Kit.round().Parent = edge
+			end
 		end
 		local cap = new("TextLabel", {
 			BackgroundTransparency = 1,
 			Size = UDim2.new(1, 0, 0, 16),
 			Text = label,
-			FontFace = F.displayMed,
-			TextSize = 13,
+			FontFace = if hunter then F.display else F.displayMed,
+			TextSize = if hunter then 11 else 13,
 			TextColor3 = C.faint,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTransparency = 1,
@@ -140,11 +150,11 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		})
 		local value = new("TextLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, 15),
+			Position = UDim2.fromOffset(0, if hunter then 16 else 15),
 			Size = UDim2.new(1, 0, 0, 28),
 			Text = "",
 			RichText = true,
-			FontFace = F.display,
+			FontFace = if hunter then F.title else F.display,
 			TextSize = 26,
 			TextColor3 = C.text,
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -154,7 +164,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		})
 		local sub = new("TextLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, 43),
+			Position = UDim2.fromOffset(0, if hunter then 44 else 43),
 			Size = UDim2.new(1, 0, 0, 14),
 			Text = "",
 			FontFace = F.serif,
@@ -173,7 +183,13 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			ZIndex = 52,
 			Parent = row,
 		})
-		return { cap = cap, value = value, sub = sub, line = line }
+		if hunter then
+			-- (the card is the frame now: no rule under it)
+			line.BackgroundTransparency = 1
+			sub.FontFace = F.uiMedium
+			sub.TextTruncate = Enum.TextTruncate.AtEnd
+		end
+		return { cap = cap, value = value, sub = sub, line = line, edge = edge }
 	end
 
 	-- spin a reel through `pool`, slowing down, and land on `final`
@@ -196,6 +212,9 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		end
 		row.value.Text = string.upper(final)
 		row.value.TextColor3 = color
+		if row.edge then
+			Kit.tween(row.edge, 0.25, { BackgroundColor3 = color })
+		end
 		row.sub.Text = subText or ""
 		local scale = new("UIScale", { Scale = 1.12, Parent = row.value })
 		Kit.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -278,7 +297,29 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		spin(row, pool, table.concat(parts, "  ·  "), C.text, "resonance", if talent and talent.resonance then "Your talent answers to one of them." else nil)
 	end
 
-	-- the name, last
+	-- the name, last (Hunter style: a card of its own under the reels, the name set heavy)
+	if hunter then
+		local card = new("Frame", { Name = "NameCard", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 96), LayoutOrder = 99, ZIndex = 51, Parent = column })
+		local cap = Kit.caps({ Text = "Your name", FontFace = F.display, TextSize = 11, TextColor3 = C.accent, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 14), TextTransparency = 1, ZIndex = 52, Parent = card })
+		local big = new("TextLabel", {
+			Name = "Name",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(0, 34),
+			Size = UDim2.new(1, 0, 0, 46),
+			Text = string.upper(Format.escape((life.first or "") .. " " .. (life.last or ""))),
+			FontFace = F.title,
+			TextScaled = true,
+			TextColor3 = C.text,
+			TextTransparency = 1,
+			ZIndex = 52,
+			Parent = card,
+		}, { new("UITextSizeConstraint", { MaxTextSize = 42, MinTextSize = 18 }) })
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 200, 255)), Parent = big })
+		local rule = new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 86), Size = UDim2.fromOffset(0, 2), ZIndex = 52, Parent = card }, { Kit.round() })
+		Kit.tween(cap, 0.4, { TextTransparency = 0 })
+		Kit.tween(big, 0.45, { TextTransparency = 0 })
+		Kit.tween(rule, 0.6, { Size = UDim2.fromOffset(140, 2) }, Enum.EasingStyle.Quart)
+	end
 	local name = new("TextLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -293,8 +334,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		Parent = root,
 	})
 	if hunter then
-		name.TextStrokeColor3 = C.accentLo
-		name.TextStrokeTransparency = 0.4
+		name.Visible = false
 	end
 	Kit.tween(name, 0.4, { TextTransparency = 0 })
 	sfx("transition")

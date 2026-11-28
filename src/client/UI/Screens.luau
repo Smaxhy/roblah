@@ -772,7 +772,7 @@ function Screens.death(ctx, parent: Instance)
 		text = "Back to the menu",
 		style = if Theme.isHunter() then "secondary" else "primary",
 		size = UDim2.new(0.5, -6, 1, 0),
-		textSize = 17,
+		textSize = if Theme.isHunter() then 15 else 17,
 		zIndex = 3,
 		parent = bar,
 		onClick = function()
@@ -786,7 +786,7 @@ function Screens.death(ctx, parent: Instance)
 		size = UDim2.new(0.5, -6, 1, 0),
 		position = UDim2.fromScale(1, 0),
 		anchor = Vector2.new(1, 0),
-		textSize = 17,
+		textSize = if Theme.isHunter() then 15 else 17,
 		zIndex = 3,
 		parent = bar,
 		onClick = function()

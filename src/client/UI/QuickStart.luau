@@ -417,7 +417,7 @@ function QuickStart.new(ctx, parent: Instance)
 			}, { Kit.padding(0, if Theme.isHunter() then 8 else 10, 0, if Theme.isHunter() then 8 else 10) })
 			local bar = new("Frame", {
 				Name = "Underline",
-				BackgroundColor3 = if t.id == "sins" then C.crimsonHi else C.accentHi,
+				BackgroundColor3 = if t.id == "sins" and not Theme.isHunter() then C.crimsonHi else C.accentHi,
 				BorderSizePixel = 0,
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, 0),
