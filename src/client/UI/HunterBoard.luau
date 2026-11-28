@@ -241,7 +241,7 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		Kit.list(6).Parent = head
 		Kit.text({ Text = string.format("<b>%d</b> of %d endings found", fates.found, fates.total), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, Parent = head })
 		HunterUi.bar(head, { value = if fates.total > 0 then fates.found / fates.total else 0, color = C.accent, height = 6, order = 2 })
-		Kit.text({ Text = "Each new one is worth 1 Glow. Non-canon endings happen only on the world line where the Gates were kept.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = head })
+		Kit.text({ Text = "Each new one is worth 1 Mana. Non-canon endings happen only on the world line where the Gates were kept.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = head })
 		for i, f in fates.list do
 			local found = f.count > 0
 			local color = STAR_COLORS[math.clamp(f.rarity or 1, 1, 5)]

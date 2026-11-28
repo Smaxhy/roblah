@@ -673,6 +673,11 @@ function Rig.helpers(h)
 		if not h.keepCutscenes then
 			h.actions.setSetting("cutscenes", "off")
 		end
+		-- and the flat fight screens: the 3D stage is the workspace's, which a picture of the
+		-- PlayerGui doesn't show; flat, the boss and the foes stand in their own boxes
+		if not h.keep3d then
+			h.actions.setSetting("vfx", "flat")
+		end
 		h.settle()
 	end
 	-- a server call as the local player (what the app's own call() does, without its UI)
@@ -763,7 +768,8 @@ function Rig.helpers(h)
 		local best, bestOrder, fallback, fallbackOrder = nil, math.huge, nil, math.huge
 		for _, b in h.findAll("Choice") do
 			local real = realOf[b]
-			if real.TextTransparency == 0 or real:GetAttribute("Label") then
+			-- (a choice the life can't take, short of money or a licence, is drawn faded)
+			if real.TextTransparency < 0.01 then
 				local isRisky = real:GetAttribute("Clash") == true
 				if (isRisky == (risky == true)) and real.LayoutOrder < bestOrder then
 					best, bestOrder = b, real.LayoutOrder
@@ -911,6 +917,28 @@ function Rig.helpers(h)
 		sim:advance(life, report)
 		h.pushLife(report)
 		return id
+	end
+	-- a party for the life (Engine/Party): { { name, rank 1-6, class, traits?, bond? } ... },
+	-- the game's own original Hunters, the way asking someone to join adds them
+	function h.party(list)
+		local S = h.S
+		local sim = S.sim
+		local life = h.serverLife()
+		h.assert(life and life.alive, "no life to give a party")
+		local Party = h.require(h.sharedRoot.Engine.Party)
+		local added = {}
+		for _, p in list do
+			local rel = sim:addRelation(life, { kind = "friend", name = p.name, bond = p.bond or 70, age = p.age or 27 })
+			rel.rank = p.rank
+			rel.class = p.class
+			rel.traits = p.traits or { "honest" }
+			rel.bond = p.bond or 70
+			local m = Party.addMember(sim, life, rel, nil)
+			h.assert(m ~= nil, "couldn't add " .. tostring(p.name) .. " to the party")
+			table.insert(added, rel)
+		end
+		h.pushLife()
+		return added
 	end
 	-- the daily streak popup (on a first join) waits over whatever is under it: collect it
 	function h.dismissDaily()

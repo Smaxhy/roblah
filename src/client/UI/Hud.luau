@@ -1720,7 +1720,10 @@ function Hud:addEntry(entry, animate: boolean?)
 	view.Parent = self.scroll
 	table.insert(self.items, view)
 	while #self.items > MAX_LOG_ITEMS do
-		table.remove(self.items, 1):Destroy()
+		local oldest = table.remove(self.items, 1)
+		if oldest then
+			oldest:Destroy()
+		end
 	end
 	if animate then
 		fadeIn(view)

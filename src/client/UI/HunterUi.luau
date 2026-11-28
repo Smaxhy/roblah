@@ -20,6 +20,9 @@
 		                                          -> { frame, fill, set(value, tween?) }
 		HunterUi.gateInfo(eventId)                a Gate incident card's situation and rank from
 		                                          its id ("hw_break_A_h" -> "break", 5) or nil
+		HunterUi.healthBar(parent, z, color, h)   a fight's Health bar: framed track, lit fill, the
+		                                          ghost of the last hit, a notch every tenth
+		HunterUi.moveCard(parent, o, order, opts) a fight move as a lit card with its odds
 
 	Everything is sized in pixels and built at the size it's shown. The colors are Theme's
 	(Theme.rankColors, Theme.classes), so a pack can retint them.
@@ -27,8 +30,10 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Emblem = require(script.Parent.Emblem)
 
 local C = Theme.colors
+local F = Theme.fonts
 local new = Kit.new
 
 local HunterUi = {}
@@ -431,35 +436,84 @@ function HunterUi.stars(n: number, max: number?, size: number?, color: Color3?):
 	})
 end
 
+-- warning tape: narrow diagonal bars of `color` on near-black, clipped to a strip `height` tall
+-- (bars every 14 px, enough for a strip 900 px wide)
 function HunterUi.hazard(parent: Instance, color: Color3, height: number?): Frame
+	local h = height or 6
 	local strip = new("Frame", {
 		Name = "Hazard",
-		BackgroundColor3 = Color3.fromRGB(10, 6, 10),
+		BackgroundColor3 = Color3.fromRGB(12, 6, 12),
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, height or 6),
+		ClipsDescendants = true,
+		Size = UDim2.new(1, 0, 0, h),
 		ZIndex = 4,
 		Parent = parent,
 	})
-	Kit.stripes(strip, color, 0.05, 6)
+	local barH = h * 3
+	for i = 0, 64 do
+		new("Frame", {
+			Name = "Stripe",
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0, i * 14 - 4, 0.5, 0),
+			Size = UDim2.fromOffset(6, barH),
+			Rotation = 40,
+			ZIndex = 4,
+			Parent = strip,
+		})
+	end
 	return strip
 end
 
-function HunterUi.glow(frame: GuiObject, color: Color3, strength: number?)
+-- A soft halo around a frame: two rings of its color drawn just outside its edge (a UIStroke
+-- draws outside the frame's bounds), so the frame itself isn't tinted and nothing is drawn under
+-- it (children draw over their parent). Follows the frame's corner radius, padding or not.
+--   local g = HunterUi.glow(card, C.crimson, 0.16)    HunterUi.setGlow(g, 0.3)
+function HunterUi.glow(frame: GuiObject, color: Color3, strength: number?): Frame
 	local layer = new("Folder", { Name = "GlowLayer", Parent = frame })
-	local pad = 6
-	local g = new("Frame", {
+	local corner = frame:FindFirstChildOfClass("UICorner")
+	local radius = if corner then corner.CornerRadius else UDim.new(0, 0)
+	local holder = new("Frame", {
 		Name = "Glow",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(1, pad * 2, 1, pad * 2),
-		BackgroundColor3 = color,
-		BackgroundTransparency = 1 - (strength or 0.18),
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		ZIndex = math.max(1, frame.ZIndex - 1),
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = frame.ZIndex,
 		Parent = layer,
 	})
-	round(g, Theme.sizes.corner + pad)
-	return g
+	for i, thick in { 2, 7 } do
+		new("Frame", {
+			Name = "Ring" .. i,
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = frame.ZIndex,
+			Parent = holder,
+		}, {
+			new("UICorner", { CornerRadius = radius }),
+			new("UIStroke", { Color = color, Thickness = thick, Transparency = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+		})
+	end
+	Kit.overPadding(frame, holder)
+	HunterUi.setGlow(holder, strength or 0.18)
+	return holder
+end
+function HunterUi.setGlow(holder: Instance?, strength: number)
+	if not holder then
+		return
+	end
+	local s = math.clamp(strength, 0, 1)
+	local inner = holder:FindFirstChild("Ring1")
+	local outer = holder:FindFirstChild("Ring2")
+	local a = inner and inner:FindFirstChildOfClass("UIStroke")
+	local b = outer and outer:FindFirstChildOfClass("UIStroke")
+	if a then
+		a.Transparency = math.clamp(1 - s * 2.6, 0.25, 1)
+	end
+	if b then
+		b.Transparency = math.clamp(1 - s * 1.1, 0.55, 1)
+	end
 end
 
 -- ── a modal panel (the news board, the market) ──────────────────────────────
@@ -696,5 +750,151 @@ function HunterUi.bar(parent: Instance?, props: any)
 	end
 	return { frame = track, fill = fill, set = set }
 end
+
+-- ── fight screens (the boss battle, the duel) ───────────────────────────────
+local function pct(x: number?): string
+	return if x then tostring(math.floor(x * 100 + 0.5)) .. "%" else "?"
+end
+-- the odds of a clash as a color: good, even, long
+local function oddsColor(p: number?): Color3
+	local x = p or 0
+	if x >= 0.65 then
+		return C.good
+	elseif x >= 0.35 then
+		return C.money
+	end
+	return C.crimsonHi
+end
+HunterUi.oddsColor = oddsColor
+-- the approach's mark: the stat it fights with
+local APPROACH_EMBLEM = { fight = "stat.strength", speed = "stat.speed", work = "stat.intelligence", charm = "stat.charisma" }
+
+-- a Health bar drawn like a boss's: a dark framed track, a lit fill, the ghost of what it just
+-- lost, a notch every tenth
+function HunterUi.healthBar(parent: Instance, z: number, color: Color3, height: number, ticks: boolean?): (Frame, Frame, Frame)
+	local back = new("Frame", {
+		Name = "Bar",
+		BackgroundColor3 = color:Lerp(BLACK, 0.86),
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, height),
+		ZIndex = z,
+		Parent = parent,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, math.max(3, math.floor(height / 3))) }),
+		new("UIStroke", { Color = color, Thickness = 1.2, Transparency = 0.45 }),
+	})
+	local ghost = new("Frame", { Name = "Ghost", BackgroundColor3 = Color3.fromRGB(255, 236, 222), BackgroundTransparency = 0.3, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z, Parent = back }, {
+		new("UICorner", { CornerRadius = UDim.new(0, math.max(2, math.floor(height / 3) - 1)) }),
+	})
+	local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z + 1, Parent = back }, {
+		new("UICorner", { CornerRadius = UDim.new(0, math.max(2, math.floor(height / 3) - 1)) }),
+		new("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, color:Lerp(WHITE, 0.45)),
+				ColorSequenceKeypoint.new(0.45, color),
+				ColorSequenceKeypoint.new(1, color:Lerp(BLACK, 0.35)),
+			}),
+		}),
+	})
+	if ticks then
+		for i = 1, 9 do
+			new("Frame", { Name = "Tick", BackgroundColor3 = BLACK, BackgroundTransparency = 0.55, BorderSizePixel = 0, Position = UDim2.new(i / 10, 0, 0, 2), Size = UDim2.new(0, 1, 1, -4), ZIndex = z + 2, Parent = back })
+		end
+	end
+	return back, fill, ghost
+end
+
+
+-- A move as a lit card (o: a Battle/Pvp view option { action, approach?, stat?, name, desc?,
+-- odds?, hit?, free?, left? }): its mark in a disc (the stat it fights with, a shield, a cross),
+-- its name, what it does, and on the right its odds (or how many are left). On a phone the
+-- number shares the second line so the name keeps the width. Hover lights it, a press sinks it.
+--   opts = { wide, keys (show 1-9), enabled, onClick, zIndex, oddsWord?, strikeNote? }
+-- one move on the Hunter layout: a lit card with its mark, its name, what it does, and its odds
+function HunterUi.moveCard(parent: Instance, o: any, order: number, opts: any): TextButton
+	local Z = opts.zIndex or 2
+	local wide = opts.wide == true
+	local enabled = opts.enabled ~= false
+	local kind = o.action
+	local color = if kind == "strike" then C.accent elseif kind == "guard" then C.strange elseif kind == "feint" then C.money elseif kind == "recover" then C.good elseif kind == "flee" or kind == "yield" then C.crimson else C.strokeHi
+	local btn = Kit.button({
+		name = "Move_" .. tostring(order),
+		text = "",
+		bg = C.panelHi:Lerp(color, if kind == "strike" then 0.16 else 0.08),
+		strokeColor = color,
+		size = UDim2.fromScale(1, 1),
+		order = order,
+		enabled = enabled,
+		corner = 10,
+		zIndex = Z,
+		onClick = opts.onClick,
+		parent = parent,
+	})
+	btn:SetAttribute("Action", kind)
+	local fade = if enabled then 0 else 0.5
+	local is = if wide then 36 else 30
+	local disc = new("Frame", { Name = "Icon", BackgroundColor3 = color:Lerp(BLACK, 0.6), BackgroundTransparency = fade, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, 0), Size = UDim2.fromOffset(is, is), ZIndex = Z + 1, Parent = btn }, {
+		Kit.round(),
+		new("UIStroke", { Color = color, Thickness = 1.2, Transparency = 0.3 }),
+	})
+	local icon: GuiObject? = nil
+	local ink = color:Lerp(WHITE, 0.35)
+	if kind == "strike" then
+		icon = Emblem.make(APPROACH_EMBLEM[o.approach or ""] or ("stat." .. tostring(o.stat)), math.floor(is * 0.6), ink, ink)
+	elseif kind == "guard" then
+		icon = HunterUi.classIcon("tanker", math.floor(is * 0.62), ink)
+	elseif kind == "recover" then
+		icon = HunterUi.classIcon("healer", math.floor(is * 0.62), ink)
+	elseif kind == "feint" then
+		icon = HunterUi.classIcon("assassin", math.floor(is * 0.62), ink)
+	else
+		icon = new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromOffset(is, is), Text = "»", FontFace = F.title, TextSize = math.floor(is * 0.7), TextColor3 = ink })
+	end
+	if icon then
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.Parent = disc
+		Kit.raise(icon, Z + 2)
+	end
+	local x = 10 + is + 10
+	-- the odds (a strike), or what's left (patch up)
+	local rightW = 0
+	-- (on a wide screen the number stands on the right, big; on a phone it shares the second
+	-- line, so the name keeps the whole width)
+	local function number(text: string, color: Color3, word: string)
+		if wide then
+			rightW = 62
+			new("TextLabel", { Name = "Odds", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(rightW, 22), FontFace = F.mono, TextSize = 21, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = text, ZIndex = Z + 1, Parent = btn })
+			Kit.caps({ Name = "OddsWord", Text = word, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 34), Size = UDim2.fromOffset(rightW, 11), TextSize = 9, FontFace = F.display, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 1, Parent = btn })
+		else
+			rightW = 40
+			new("TextLabel", { Name = "Odds", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 26), Size = UDim2.fromOffset(rightW, 16), FontFace = F.mono, TextSize = 14, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = text, ZIndex = Z + 1, Parent = btn })
+		end
+	end
+	if kind == "strike" and not o.free and o.odds then
+		number(pct(o.odds), oddsColor(o.odds), opts.oddsWord or "to win")
+	elseif kind == "recover" and o.left then
+		number("×" .. tostring(o.left), if (o.left or 0) > 0 then C.good else C.faint, "left")
+	end
+	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 11 else 8), Size = UDim2.new(1, -x - (if wide then rightW + 14 else 8), 0, 18), FontFace = F.display, TextSize = if wide then 15 else 13, TextColor3 = C.text, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(o.name or kind or ""), ZIndex = Z + 1, Parent = btn })
+	local sub
+	if kind == "strike" then
+		sub = if o.free then "Lands unopposed  ·  ~" .. tostring(o.hit or 0) .. " dmg" else "~" .. tostring(o.hit or 0) .. " damage" .. (opts.strikeNote or "")
+	elseif kind == "recover" then
+		sub = o.desc or "Heal"
+	else
+		sub = o.desc or ""
+	end
+	if not wide and kind == "strike" then
+		sub = "~" .. tostring(o.hit or 0) .. " dmg"
+	end
+	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 32 else 27), Size = UDim2.new(1, -x - rightW - (if wide then 14 else 10), 0, if wide then 28 else 22), FontFace = F.uiMedium, TextSize = if wide then 12 else 10, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = Z + 1, Parent = btn })
+	if opts.keys and order <= 9 then
+		new("TextLabel", { Name = "Key", BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(14, 14), Text = tostring(order), FontFace = F.display, TextSize = 9, TextColor3 = C.sub, ZIndex = Z + 3, Parent = btn }, { Kit.corner(4) })
+	end
+	return btn
+end
+
 
 return HunterUi

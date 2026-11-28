@@ -219,6 +219,7 @@ STYLES.hunter = {
 		fileNo = "Record",
 		newFile = "A new life",
 		closeFile = "Record closed",
+		release = "File the record",
 	},
 	-- how an event card is dressed, by theme (Theme.cardThemes), in the dark
 	cardThemes = {

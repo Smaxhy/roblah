@@ -302,11 +302,11 @@ end
 -- what a setting says when it's the City's to decide
 local function eraName(info, id: string?): string
 	local e = byId(info.eras, id)
-	return if e then e.name else "The City decides"
+	return if e then e.name elseif Theme.isHunter() then "Any time" else "The City decides"
 end
 local function districtName(info, id: string?): string
 	local d = byId(info.city and info.city.districts, id)
-	return if d then d.name else "The City decides"
+	return if d then d.name elseif Theme.isHunter() then "Anywhere" else "The City decides"
 end
 local function sideName(info, id: string?): string
 	local s = byId(info.city and info.city.sides, id)
@@ -495,7 +495,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 				heading(panel, "When", nextO(), C.sub)
 				local list = {}
 				if info.rollEra then
-					table.insert(list, { id = nil, title = "The City decides", sub = "Any age", tip = "Everyone is born into the same age. Which one is the City's business.", fixed = mode ~= nil and mode.era ~= nil })
+					table.insert(list, { id = nil, title = if Theme.isHunter() then "Any time" else "The City decides", sub = if Theme.isHunter() then "Left to chance" else "Any age", tip = "Everyone is born into the same age. Which one is the City's business.", fixed = mode ~= nil and mode.era ~= nil })
 				end
 				for _, e in info.eras do
 					table.insert(list, { id = e.id, title = e.name, sub = e.years, tip = e.desc, fixed = mode ~= nil and mode.era ~= nil and mode.era ~= e.id })
@@ -509,17 +509,20 @@ function Lobby.show(ctx, parent: Instance, opts)
 			local districts = (info.city and info.city.districts) or {}
 			if #districts > 1 then
 				heading(panel, "Where", nextO(), C.sub)
-				local list = { { id = nil, title = "The City decides", sub = "Any " .. word } }
+				local hunter = Theme.isHunter()
+				local list = { { id = nil, title = if hunter then "Anywhere" else "The City decides", sub = if hunter then "Any city" else "Any " .. word } }
 				for _, d in districts do
+					-- (Hunter style: real cities, "Seoul · Gangnam" as SEOUL over Gangnam)
+					local city, part = string.match(tostring(d.name or ""), "^(.-)%s*·%s*(.+)$")
 					table.insert(list, {
 						id = d.id,
-						title = if d.number then "D" .. tostring(d.number) else d.name,
-						sub = d.corp or (if d.number then d.name else d.trade) or "",
+						title = if hunter then (city or d.city or d.name) elseif d.number then "D" .. tostring(d.number) else d.name,
+						sub = if hunter then (part or d.country or "") else d.corp or (if d.number then d.name else d.trade) or "",
 						tip = d.desc,
 						color = if d.color then Theme.rgb(d.color) else nil,
 					})
 				end
-				picker(ctx, panel, nextO(), { key = "district", options = list, current = lobby.district, perRow = if wide then 5 else 3, onPick = set("district") })
+				picker(ctx, panel, nextO(), { key = "district", options = list, current = lobby.district, perRow = if wide then (if hunter then 4 else 5) else (if hunter then 2 else 3), onPick = set("district") })
 			end
 			local sides = (info.city and info.city.sides) or {}
 			if #sides > 1 then

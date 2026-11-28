@@ -767,8 +767,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		if gate.danger then
 			-- a break, a Red Gate, a Double Dungeon: warning stripes along the band's foot
 			local layer2 = new("Folder", { Name = "HazardLayer", Parent = card })
-			local strip = HunterUi.hazard(layer2, if gate.kind == "double" then C.strange else C.crimson, 6)
-			strip.Position = UDim2.fromOffset(0, 52)
+			local strip = HunterUi.hazard(layer2, if gate.kind == "double" then C.strange else C.crimson, 7)
+			strip.Position = UDim2.fromOffset(0, 51)
 			Kit.raise(strip, 4)
 		end
 		labelX = -1
@@ -913,7 +913,12 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			Parent = who,
 		})
 	end
-	Kit.text({ Name = if dark then "Title" else nil, Text = Format.escape(pending.title), FontFace = F.title, TextSize = if dark then 21 else 22, TextColor3 = C.ink, LayoutOrder = 1, ZIndex = 2, Parent = body })
+	-- (a title written mid-sentence, "a B-rank Gate in Seoul", starts with a capital on a card)
+	local titleText = tostring(pending.title or "")
+	if Theme.isHunter() then
+		titleText = string.upper(string.sub(titleText, 1, 1)) .. string.sub(titleText, 2)
+	end
+	Kit.text({ Name = if dark then "Title" else nil, Text = Format.escape(titleText), FontFace = F.title, TextSize = if dark then 21 else 22, TextColor3 = C.ink, LayoutOrder = 1, ZIndex = 2, Parent = body })
 	local rule = if gate then (if gate.kind == "red" then C.crimson elseif gate.kind == "double" then C.strange else Theme.rankColor(gate.rank)) elseif awakenRank then Theme.rankColor(awakenRank) elseif dark and pending.tone ~= "danger" then C.accent else C.crimson
 	new("Frame", { Name = if dark then "Rule" else nil, BackgroundColor3 = rule, BorderSizePixel = 0, Size = UDim2.new(0, 40, 0, 3), LayoutOrder = 2, ZIndex = 2, Parent = body }, if dark then { Kit.round() } else nil)
 	-- long scenes show their opening; "More" reads the rest
@@ -1272,10 +1277,48 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		end)
 	end
 
+	-- (a card taller than the screen even at 85%, a Gate incident on a phone with four ways in,
+	-- scrolls instead: it moves into a scrolling frame of its own, top clear of the Roblox bar,
+	-- at full size, and the frame goes when the card does)
+	local scrollBox: ScrollingFrame? = nil
+	local function toScroll(host: GuiObject)
+		local inset = if host.AbsoluteSize.X < 470 then 62 else 16
+		local box = new("ScrollingFrame", {
+			Name = "CardScroll",
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			CanvasSize = UDim2.new(0, 0, 0, 0),
+			AutomaticCanvasSize = Enum.AutomaticSize.Y,
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+			ScrollBarThickness = 3,
+			ScrollBarImageColor3 = C.accent,
+			ZIndex = card.ZIndex,
+			Parent = host,
+		}, {
+			new("UIPadding", { PaddingTop = UDim.new(0, inset), PaddingBottom = UDim.new(0, 28) }),
+		})
+		scrollBox = box
+		card.AnchorPoint = Vector2.new(0.5, 0)
+		card.Position = UDim2.new(0.5, 0, 0, 0)
+		card.Parent = box
+		card.AncestryChanged:Connect(function()
+			if card.Parent ~= box and box.Parent then
+				box:Destroy()
+			end
+		end)
+	end
 	local function fit(): number
+		if scrollBox then
+			return 1
+		end
 		local host: any = card.Parent
 		local room = if host and host:IsA("GuiObject") then host.AbsoluteSize.Y else 0
 		local tall = (card :: any).AbsoluteSize.Y / math.max(scale.Scale, 0.01)
+		if room > 0 and tall * 0.85 > room - 24 and Theme.isHunter() then
+			toScroll(host)
+			return 1
+		end
 		if room > 0 and tall > room - 24 then
 			return math.clamp((room - 24) / tall, 0.7, 1)
 		end

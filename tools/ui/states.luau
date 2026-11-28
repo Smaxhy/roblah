@@ -20,6 +20,10 @@ local function hunterLife(h, rankForm: string?, class: string?)
 	-- a grown-up awakened Hunter: the form is the licence (E to S), the flag the class
 	h.admin({ op = "stat", stat = "age", value = 24 })
 	h.admin({ op = "stat", stat = "vitality", value = 400 })
+	-- a working Hunter's numbers (a fresh life's are a child's)
+	for stat, value in { strength = 120, agility = 96, intelligence = 74, willpower = 88, charisma = 60 } do
+		pcall(h.admin, { op = "stat", stat = stat, value = value })
+	end
 	h.admin({ op = "form", id = rankForm or "hunter_c" })
 	h.admin({ op = "flag", id = "class_" .. (class or "fighter") })
 	h.admin({ op = "flag", id = "aw_done" })
@@ -99,10 +103,25 @@ local STATES = {
 		end,
 	},
 	{
+		name = "creator-when",
+		note = "The creator's WHEN tab: the era you're born into (born under the Gates is picked).",
+		run = function(h)
+			if not h.press("Tab_when") then
+				return
+			end
+			h.wait(0.4)
+			h.press("Era_under")
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
 		name = "creator-class",
 		note = "The creator's class and talent tab: leanings toward the six classes, the talent card.",
 		run = function(h)
-			h.assert(h.press("Tab_sins"), "no Sins / class tab")
+			-- (BitLeveling's class and talent tab is the kit's Sins tab; a pack without one skips it)
+			local pressed = h.press("Tab_sins")
+			h.assert(pressed or States.pack ~= "BitLeveling", "no Sins / class tab")
 			h.wait(0.6)
 			h.quiet()
 		end,
@@ -128,7 +147,7 @@ local STATES = {
 	},
 	{
 		name = "hud",
-		note = "A life twelve years in: the life column, the log, the stats, the dock.",
+		note = "A life some years in: the life column, the log, the stats, the dock.",
 		run = function(h)
 			h.waitFor(function()
 				return h.state.life ~= nil and h.state.life.alive
@@ -139,7 +158,8 @@ local STATES = {
 				h.wait(0.4)
 			end
 			h.clearPending()
-			h.liveYears(12)
+			-- (born under the Gates: nine years in is the story's own years, with news in them)
+			h.liveYears(if States.pack == "BitLeveling" then 9 else 12)
 			h.closeSheets()
 			h.quiet()
 		end,
@@ -149,7 +169,7 @@ local STATES = {
 		note = "An everyday card from a life (a choice, a check, a fight).",
 		run = function(h)
 			h.clearPending()
-			local ok = pcall(h.admin, { op = "event", id = "life_school_fight" })
+			local ok = pcall(h.admin, { op = "event", id = if States.pack == "BitLeveling" then "lf_bully" else "life_school_fight" })
 			if not ok then
 				h.liveYears(1)
 			end
@@ -160,6 +180,7 @@ local STATES = {
 	{
 		name = "hunter-hud",
 		note = "A C-rank Fighter at 24: rank badge and class on the HUD.",
+		pack = "BitLeveling",
 		run = function(h)
 			h.clearPending()
 			hunterLife(h, "hunter_c", "fighter")
@@ -170,6 +191,7 @@ local STATES = {
 	{
 		name = "incident-city",
 		note = "A Gate opens in the street in front of you: a B-rank Gate card.",
+		pack = "BitLeveling",
 		run = function(h)
 			h.clearPending()
 			h.incident("city", 4)
@@ -181,6 +203,7 @@ local STATES = {
 	{
 		name = "check",
 		note = "A check (a stat against the odds): the coins and the result.",
+		pack = "BitLeveling",
 		settle = 0,
 		run = function(h)
 			h.assert(h.choice("licence") or h.choice("crowd") or h.pickChoice(true), "no check on the card")
@@ -190,6 +213,7 @@ local STATES = {
 	{
 		name = "incident-break",
 		note = "A Dungeon Break around you: an A-rank break card with its danger stripe.",
+		pack = "BitLeveling",
 		run = function(h)
 			h.closeEvent()
 			h.clearPending()
@@ -201,6 +225,7 @@ local STATES = {
 	{
 		name = "approach",
 		note = "The fight choice tapped: how do you fight? Each way in with its odds.",
+		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.choice("Fight") or h.choice("Hold the line"), "no fight on the card")
 			h.wait(0.4)
@@ -210,6 +235,7 @@ local STATES = {
 	{
 		name = "fight",
 		note = "The fight screen (an incident's fight), mid-fight.",
+		pack = "BitLeveling",
 		settle = 0,
 		run = function(h)
 			if h.has("Approach") then
@@ -227,6 +253,7 @@ local STATES = {
 	{
 		name = "fight-end",
 		note = "The fight is over: the result and Continue.",
+		pack = "BitLeveling",
 		run = function(h)
 			h.waitFor(function()
 				return h.findPattern("^CONTINUE$") ~= nil or not h.state.applying
@@ -237,6 +264,7 @@ local STATES = {
 	{
 		name = "incident-red",
 		note = "A Red Gate: the raid's Gate turns red behind it.",
+		pack = "BitLeveling",
 		run = function(h)
 			h.continueFight()
 			h.closeEvent()
@@ -249,9 +277,18 @@ local STATES = {
 	{
 		name = "battle",
 		note = "A boss fought in turns: HP bars, the telegraphed move, the moves.",
+		pack = "BitLeveling",
 		run = function(h)
 			h.closeEvent()
 			h.clearPending()
+			if States.pack == "BitLeveling" then
+				-- a party of the game's own Hunters goes in with you: they show as ALLY
+				pcall(h.party, {
+					{ name = "Han Jae-won", rank = 4, class = "tanker", traits = { "loyal", "brave" } },
+					{ name = "Seo Ye-rin", rank = 3, class = "healer", traits = { "kind", "cautious" } },
+					{ name = "Bae Tae-oh", rank = 3, class = "mage", traits = { "proud" } },
+				})
+			end
 			h.admin({ op = "battle", id = "orc_warlord" })
 			h.wait(1.5)
 			h.assert(h.has("BattleView"), "no battle screen")
@@ -260,6 +297,7 @@ local STATES = {
 	{
 		name = "battle-turn",
 		note = "After a turn: the hits land, the boss's next move is telegraphed.",
+		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Move_1"), "no first move")
 			h.wait(3)
@@ -439,9 +477,48 @@ local STATES = {
 		end,
 	},
 	{
+		name = "duel",
+		note = "A duel between two players, in turns (sample data): both sides, the last turn, your moves with their odds.",
+		run = function(h)
+			local DuelView = h.ui("DuelView")
+			local life = h.state.life
+			local mine = life and (life.appearance or { look = life.look, age = life.age, form = life.form })
+			local dv = DuelView.open(h.ctx, overlay(h), {})
+			States.duelView = dv
+			dv:set({
+				turn = 3,
+				blood = false,
+				me = { key = "me", name = "Seo-yun", full = "Seo-yun Han", hp = 168, start = 238, floor = 60, chosen = false, steady = true, recovers = 2, appearance = mine },
+				them = { key = "them", name = "Kwon Ji-ho", full = "Kwon Ji-ho", hp = 121, start = 214, floor = 54, chosen = true, recovers = 1, appearance = mine and { look = mine.look, age = 27, form = mine.form } },
+				log = {
+					{ text = "Kwon Ji-ho feints left, then comes in low.", tone = "muted" },
+					{ text = "Seo-yun wins the clash with Strike: 31 damage.", tone = "good" },
+					{ text = "Kwon Ji-ho guards and steadies.", tone = "muted" },
+					{ text = "Seo-yun reads the opening: 18 damage.", tone = "good" },
+				},
+				options = {
+					{ action = "strike", approach = "fight", stat = "strength", name = "Strike", odds = 0.71, hit = 32 },
+					{ action = "strike", approach = "speed", stat = "agility", name = "Outmaneuver", odds = 0.58, hit = 27 },
+					{ action = "strike", approach = "work", stat = "intelligence", name = "Read the fight", odds = 0.34, hit = 22 },
+					{ action = "guard", name = "Guard", desc = "Take less than half, and steady your next strike." },
+					{ action = "feint", name = "Feint", desc = "Draw their strike: if they guard, your next one lands." },
+					{ action = "recover", name = "Patch up", desc = "Heal 14 to 20 Health.", left = 2 },
+					{ action = "yield", name = "Yield", desc = "Give them the duel." },
+				},
+			})
+			-- (the opening banner says DUEL over everything for a moment first)
+			h.wait(3)
+			h.assert(h.has("DuelView"), "no duel screen")
+		end,
+	},
+	{
 		name = "settings",
 		note = "Settings.",
 		run = function(h)
+			if States.duelView then
+				pcall(States.duelView.close, States.duelView)
+				States.duelView = nil
+			end
 			local shot = h.realPlayerGui:FindFirstChild("UiShotOverlay")
 			if shot then
 				shot:Destroy()
@@ -518,13 +595,23 @@ local STATES = {
 			h.assert(life and not life.alive, "the life didn't end")
 			local DeathScene = h.ui("DeathScene")
 			local layer = h.ctx.cinemaLayer
+			-- the record the server filed for it (its epitaph, whether its fate is new)
+			local lantern = nil
+			pcall(function()
+				local list = h.session().profile.Data.lanterns
+				lantern = list[#list]
+			end)
 			h.vtask.spawn(function()
-				DeathScene.play(h.ctx, layer, { life = life, cause = life.cause or "Taken by something nobody saw coming" })
+				DeathScene.play(h.ctx, layer, { life = life, cause = (lantern and lantern.cause) or life.cause or "Taken by something nobody saw coming", lantern = lantern })
 			end)
 			h.waitFor(function()
 				return h.has("DeathScene")
 			end, 5, "no death scene")
-			h.wait(4.2)
+			-- the fate rises under the fallen figure (the kit's scene ends on its stamp)
+			pcall(h.waitFor, function()
+				return h.has("FateReveal")
+			end, 8, "no fate")
+			h.wait(if h.has("FateReveal") then 1.2 else 4.2)
 		end,
 	},
 	{

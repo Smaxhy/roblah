@@ -126,6 +126,8 @@ local function overPadding(frame: GuiObject, holder: GuiObject)
 	task.defer(later)
 end
 
+Kit.overPadding = overPadding
+
 -- (Theme.flags.glow) a rounded panel's corners can't carry L-brackets: the frame's own outline
 -- lights up in the bracket's color instead, with two bright ticks along the top-left and
 -- bottom-right edges, clear of the rounding
@@ -384,6 +386,11 @@ Kit.styleOf = styleOf
 -- Labels are set in condensed caps unless opts.plain is true.
 function Kit.button(opts)
 	local style = styleOf(opts.style or "secondary")
+	-- (opts.bg / opts.strokeColor / opts.textColor: a button in a color of its own, a move card
+	-- tinted by what it does, still lit on hover and sunk on a press)
+	if opts.bg or opts.strokeColor or opts.textColor then
+		style = { bg = opts.bg or style.bg, text = opts.textColor or style.text, stroke = opts.strokeColor or style.stroke }
+	end
 	local enabled = opts.enabled ~= false
 	local glow = Theme.flags.glow
 	local btn = new("TextButton", {

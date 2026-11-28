@@ -669,11 +669,22 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 	new("Frame", { Name = "Rule", BackgroundColor3 = color, BackgroundTransparency = 0.4, BorderSizePixel = 0, Size = UDim2.fromOffset(48, 2), LayoutOrder = 5, Parent = body }, { Kit.round() })
 	centered(body, "“" .. Format.escape(lantern.epitaph) .. "”", F.serifItalic, 16, C.text, 6, "Epitaph")
 	if lantern.highlights and #lantern.highlights > 0 then
-		local lines = {}
-		for _, hl in lantern.highlights do
-			table.insert(lines, "·  " .. Format.escape(hl))
+		-- the life's moments: a dot and a line each, in a box of their own
+		local box = new("Frame", {
+			Name = "Highlights",
+			BackgroundColor3 = C.panelLo,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 7,
+			Parent = body,
+		}, { Kit.corner(8), Kit.stroke(C.accent, 1, 0.75), Kit.padding(10, 14, 12, 14), Kit.list(5) })
+		Kit.caps({ Text = "Moments", FontFace = F.display, TextSize = 11, TextColor3 = C.accentHi, LayoutOrder = 0, Parent = box })
+		for i, hl in lantern.highlights do
+			local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, Parent = box })
+			new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 6), Size = UDim2.fromOffset(5, 5), Parent = row }, { Kit.round() })
+			Kit.text({ Text = Format.escape(hl), FontFace = F.ui, TextSize = 13, TextColor3 = C.text:Lerp(C.sub, 0.25), Position = UDim2.fromOffset(13, 0), Size = UDim2.new(1, -13, 0, 0), Parent = row })
 		end
-		centered(body, table.concat(lines, "\n"), F.ui, 13, C.sub, 7, "Highlights")
 	end
 	-- WHAT HAPPENED, and what would have helped (the fate's own line is the banner above)
 	if death then
@@ -759,7 +770,7 @@ function Screens.death(ctx, parent: Instance)
 	Kit.button({
 		name = "DeathMenu",
 		text = "Back to the menu",
-		style = "primary",
+		style = if Theme.isHunter() then "secondary" else "primary",
 		size = UDim2.new(0.5, -6, 1, 0),
 		textSize = 17,
 		zIndex = 3,
@@ -771,7 +782,7 @@ function Screens.death(ctx, parent: Instance)
 	Kit.button({
 		name = "DeathAgain",
 		text = "Begin a new life",
-		style = "secondary",
+		style = if Theme.isHunter() then "primary" else "secondary",
 		size = UDim2.new(0.5, -6, 1, 0),
 		position = UDim2.fromScale(1, 0),
 		anchor = Vector2.new(1, 0),
@@ -954,7 +965,8 @@ function Screens.death(ctx, parent: Instance)
 		end
 		if not lantern.released then
 			local b = Kit.button({
-				text = string.format("%s the %s  (+%d %s)", info.meta.releaseVerb or "Release", string.lower(info.meta.lanternName or "lantern"), lantern.glow, info.meta.glowName),
+				-- (a style can say it its own way: "File the record  (+1 Mana)")
+				text = if Theme.words.release then string.format("%s  (+%d %s)", Theme.words.release, lantern.glow, info.meta.glowName) else string.format("%s the %s  (+%d %s)", info.meta.releaseVerb or "Release", string.lower(info.meta.lanternName or "lantern"), lantern.glow, info.meta.glowName),
 				style = "secondary",
 				size = UDim2.new(1, 0, 0, 46),
 				order = nextOrder(),
@@ -980,6 +992,10 @@ function Screens.death(ctx, parent: Instance)
 				})
 				b.Parent = scroll
 			end
+		end
+		if Theme.isHunter() then
+			-- (the way on is the bar over the record, always in sight: no second copy down here)
+			return
 		end
 		local again = Kit.button({
 			text = "Begin a new life",
