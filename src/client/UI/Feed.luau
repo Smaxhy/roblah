@@ -375,9 +375,15 @@ function Card:chip(text: string, color: Color3, tipTitle: string?, tipBody: stri
 end
 
 -- a short line under the chips: a promotion, something the City did, news of a friend
-function Card:note(text: string, color: Color3)
+-- (plain: said in plain case, the Hunter style's way: wide caps shout)
+function Card:note(text: string, color: Color3, plain: boolean?)
 	self.noteOrder += 1
-	Kit.text({ Name = "Note", Text = text, FontFace = F.displayMed, TextSize = 12, TextColor3 = color, LayoutOrder = self.noteOrder, Parent = self.body })
+	Kit.text({ Name = "Note", Text = text, FontFace = if plain then F.uiMedium else F.displayMed, TextSize = if plain then 12.5 else 12, TextColor3 = color, LayoutOrder = self.noteOrder, Parent = self.body })
+end
+
+-- a line said loud in the kit's style, plainly in the Hunter style
+local function loud(text: string): string
+	return if Theme.isHunter() then text else string.upper(text)
 end
 
 -- everything that followed from this card's moment
@@ -391,12 +397,22 @@ function Card:add(entry)
 		local color = if entry.color then Theme.rgb(entry.color) else C.accentHi
 		self:chip("TAUGHT  " .. string.upper(entry.style or entry.title or ""), color, entry.title, entry.text)
 	elseif kind == "rep" then
-		self:note(string.upper(Format.escape(entry.text or "")), if (entry.delta or 0) >= 0 then C.good else C.crimsonHi)
+		self:note(loud(Format.escape(entry.text or "")), if (entry.delta or 0) >= 0 then C.good else C.crimsonHi, Theme.isHunter())
 	elseif kind == "system" then
 		local color = if entry.tone == "good" then C.good elseif entry.tone == "bad" then C.crimsonHi elseif entry.tone == "strange" then C.strange else C.accentHi
-		self:note(string.upper(Format.escape(entry.text or "")), color)
+		self:note(loud(Format.escape(entry.text or "")), color, Theme.isHunter())
 	elseif kind == "world" then
-		self:note(string.upper(Format.escape(entry.text or "")), C.strange)
+		if Theme.isHunter() then
+			-- the news reads like the news: a tag, then the headline in plain case
+			local text = Format.escape(entry.text or "")
+			local headline = string.gsub(text, "^NEWS:%s*", "")
+			if headline ~= text then
+				text = Format.color("<b>NEWS</b>", C.strange) .. "   " .. headline
+			end
+			self:note(text, C.strange:Lerp(C.text, 0.5), true)
+		else
+			self:note(string.upper(Format.escape(entry.text or "")), C.strange)
+		end
 	elseif kind == "gift" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.strange
 		self:chip("GIFT  " .. string.upper(entry.title or ""), color, entry.title, entry.text)

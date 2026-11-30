@@ -10,6 +10,7 @@ local Builder = require(script.Parent.Builder)
 local AvatarView = require(script.Parent.AvatarView)
 local Talent = require(script.Parent.Talent)
 local Layout = require(script.Parent.Layout)
+local HunterUi = require(script.Parent.HunterUi)
 
 local Avatar = AvatarView.Avatar
 
@@ -548,6 +549,198 @@ end
 
 -- ── Death ───────────────────────────────────────────────────────────────────
 
+-- (Hunter style) a fate's rarity, 1 to 5, as a color: grey, green, blue, violet, gold
+local FATE_COLORS = { 1, 2, 3, 4, "gold" }
+local function fateColor(rarity: number?): Color3
+	local r = math.clamp(math.floor(rarity or 1), 1, 5)
+	local key = FATE_COLORS[r]
+	return if key == "gold" then Theme.rankTrim else Theme.rankColors[key :: number]
+end
+Screens.fateColor = fateColor
+local FATE_WORDS = { "Common", "Uncommon", "Rare", "Very rare", "One in a lifetime" }
+
+-- THE RECORD, CLOSED (Hunter style): the life's fate first (its name in its rarity's color,
+-- its stars, canon or non-canon, new to your collection or not, what it means), then whose
+-- life it was, how it ended, the epitaph, and what happened
+function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
+	local info = ctx.info
+	local death = life and life.death
+	local fate = death and death.fate
+	local name = (fate and fate.name) or lantern.title
+	local rarity = (fate and fate.rarity) or lantern.fateRarity or 1
+	local canon = if fate then fate.canon ~= false elseif lantern.fateCanon ~= nil then lantern.fateCanon else true
+	local color = fateColor(rarity)
+	local card = new("Frame", {
+		Name = "FateRecord",
+		BackgroundColor3 = C.panel,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 1,
+		ClipsDescendants = true,
+		Parent = scroll,
+	}, {
+		Kit.corner(14),
+		Kit.stroke(color, 1.6, 0.15),
+		Kit.list(0, nil, Enum.HorizontalAlignment.Center),
+	})
+	Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 158, 182), 90).Parent = card
+	-- the fate's band: a wash of its color behind its name
+	local head = new("Frame", {
+		Name = "Fate",
+		BackgroundColor3 = color:Lerp(C.panel, 0.78),
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 1,
+		Parent = card,
+	}, { Kit.padding(22, 22, 18, 22), Kit.list(6, nil, Enum.HorizontalAlignment.Center) })
+	Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(110, 116, 140), 90).Parent = head
+	local function centered(parent: Instance, text: string, font, size: number, textColor: Color3, order: number, nm: string?)
+		return Kit.text({
+			Name = nm or "Line",
+			Text = text,
+			FontFace = font,
+			TextSize = size,
+			TextColor3 = textColor,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			LayoutOrder = order,
+			Parent = parent,
+		})
+	end
+	Kit.caps({ Name = "FateWord", Text = if lantern.newFate then "A new fate" else "Fate", Size = UDim2.new(1, 0, 0, 14), TextSize = 12, FontFace = F.display, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, Parent = head })
+	centered(head, Format.escape(name or "A Life"), F.title, 30, C.text, 2, "FateName")
+	-- stars, and the line it sits in (canon, non-canon, new)
+	local tags = new("Frame", { Name = "Tags", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 3, Parent = head }, {
+		Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
+	})
+	local stars = HunterUi.stars(rarity, 5, 18, color)
+	stars.LayoutOrder = 1
+	stars.Parent = tags
+	local function pill(text: string, c: Color3, order: number, nm: string)
+		local p = new("TextLabel", {
+			Name = nm,
+			BackgroundColor3 = c,
+			BackgroundTransparency = 0.8,
+			Size = UDim2.fromOffset(0, 20),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = text,
+			FontFace = F.display,
+			TextSize = 10,
+			TextColor3 = c:Lerp(Color3.new(1, 1, 1), 0.25),
+			LayoutOrder = order,
+			Parent = tags,
+		}, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(c, 1, 0.35) })
+		return p
+	end
+	pill(string.upper(FATE_WORDS[math.clamp(math.floor(rarity), 1, 5)]), color, 2, "Rarity")
+	pill(if canon then "CANON" else "NON-CANON", if canon then C.accent else C.strange, 3, "Canon")
+	if lantern.newFate then
+		pill("NEW  +1 " .. string.upper(info.meta.glowName or "Glow"), C.good, 4, "NewFate")
+	end
+	local desc = (fate and fate.desc) or lantern.titleDesc
+	if desc and desc ~= "" then
+		centered(head, Format.escape(desc) .. (if canon then "" else "  (non-canon)"), F.serifItalic, 14, C.text:Lerp(C.sub, 0.3), 4, "FateDesc")
+	end
+
+	-- whose life it was
+	local body = new("Frame", {
+		Name = "Life",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 2,
+		Parent = card,
+	}, { Kit.padding(18, 22, 22, 22), Kit.list(7, nil, Enum.HorizontalAlignment.Center) })
+	local rank = Theme.rankIndex(lantern.form) or (life and life.form and Theme.rankIndex(life.form.id))
+	if rank then
+		local badge = HunterUi.rankPill(rank, string.upper(Theme.rankLetters[rank] .. "-rank Hunter"), 22)
+		badge.LayoutOrder = 0
+		badge.Parent = body
+	end
+	centered(body, string.upper(Format.escape(lantern.name)), F.display, 24, C.text, 1, "LifeName")
+	-- (a pack's own calendar writes its years: "Gate Year 3")
+	local when = if life and life.yearLabel then "Ended " .. life.yearLabel else string.format("Year %d to %d", lantern.born, lantern.died)
+	centered(body, string.format("%d years  ·  %s", lantern.age, when), F.ui, 13, C.sub, 2, "Years")
+	if lantern.career then
+		centered(body, Format.escape(lantern.career), F.uiMedium, 13, C.sub, 3, "Career")
+	end
+	centered(body, Format.escape(lantern.cause), F.uiBold, 14, C.crimsonHi, 4, "Cause")
+	new("Frame", { Name = "Rule", BackgroundColor3 = color, BackgroundTransparency = 0.4, BorderSizePixel = 0, Size = UDim2.fromOffset(48, 2), LayoutOrder = 5, Parent = body }, { Kit.round() })
+	centered(body, "“" .. Format.escape(lantern.epitaph) .. "”", F.serifItalic, 16, C.text, 6, "Epitaph")
+	if lantern.highlights and #lantern.highlights > 0 then
+		-- the life's moments: a dot and a line each, in a box of their own
+		local box = new("Frame", {
+			Name = "Highlights",
+			BackgroundColor3 = C.panelLo,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 7,
+			Parent = body,
+		}, { Kit.corner(8), Kit.stroke(C.accent, 1, 0.75), Kit.padding(10, 14, 12, 14), Kit.list(5) })
+		Kit.caps({ Text = "Moments", FontFace = F.display, TextSize = 11, TextColor3 = C.accentHi, LayoutOrder = 0, Parent = box })
+		for i, hl in lantern.highlights do
+			local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, Parent = box })
+			new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 6), Size = UDim2.fromOffset(5, 5), Parent = row }, { Kit.round() })
+			Kit.text({ Text = Format.escape(hl), FontFace = F.ui, TextSize = 13, TextColor3 = C.text:Lerp(C.sub, 0.25), Position = UDim2.fromOffset(13, 0), Size = UDim2.new(1, -13, 0, 0), Parent = row })
+		end
+	end
+	-- WHAT HAPPENED, and what would have helped (the fate's own line is the banner above)
+	if death then
+		local box = new("Frame", {
+			Name = "DeathReport",
+			BackgroundColor3 = C.panelLo,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 8,
+			Parent = body,
+		}, { Kit.corner(8), Kit.stroke(C.crimson, 1, 0.55), Kit.padding(12, 14, 12, 14), Kit.list(5) })
+		local function line(text: string, font, size: number, textColor: Color3, o: number)
+			Kit.text({ Text = text, RichText = true, FontFace = font, TextSize = size, TextColor3 = textColor, LayoutOrder = o, Parent = box })
+		end
+		line("WHAT HAPPENED", F.display, 12, C.crimsonHi, 1)
+		if death.scene then
+			local where = "During <b>" .. Format.escape(tostring(death.scene)) .. "</b>"
+			if death.choice then
+				where ..= ", you chose: <b>" .. Format.escape(tostring(death.choice)) .. "</b>"
+			end
+			line(where .. ".", F.ui, 13.5, C.text, 2)
+		end
+		for i, l in death.lines or {} do
+			if string.sub(l, 1, 6) ~= "FATE: " then
+				line(Format.escape(l), F.ui, 13.5, C.text:Lerp(C.sub, 0.3), 2 + i)
+			end
+		end
+		if death.tips and #death.tips > 0 then
+			line("WHAT WOULD HAVE HELPED", F.display, 12, C.good, 20)
+			for i, t in death.tips do
+				line("·  " .. Format.escape(t), F.ui, 13, C.sub, 20 + i)
+			end
+		end
+	end
+	-- the record closes: a tidy seal in the corner instead of a rubber stamp
+	local seal = new("TextLabel", {
+		Name = "Closed",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -14, 0, 14),
+		Size = UDim2.fromOffset(0, 22),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = C.panelLo,
+		BackgroundTransparency = 0.2,
+		Text = string.upper(Theme.word("closeFile", "Deceased")),
+		FontFace = F.display,
+		TextSize = 10,
+		TextColor3 = C.sub,
+	}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.sub, 1, 0.6) })
+	seal.Parent = new("Folder", { Name = "SealLayer", Parent = card })
+	-- it settles in: a little rise and a fade
+	local sc = new("UIScale", { Scale = 0.96, Parent = card })
+	Kit.tween(sc, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	return card
+end
+
 function Screens.death(ctx, parent: Instance)
 	local frame = screenFrame(parent, "Death")
 	-- On a wide screen the "You" panel on the left is empty once a life is over: the book takes
@@ -577,9 +770,9 @@ function Screens.death(ctx, parent: Instance)
 	Kit.button({
 		name = "DeathMenu",
 		text = "Back to the menu",
-		style = "primary",
+		style = if Theme.isHunter() then "secondary" else "primary",
 		size = UDim2.new(0.5, -6, 1, 0),
-		textSize = 17,
+		textSize = if Theme.isHunter() then 15 else 17,
 		zIndex = 3,
 		parent = bar,
 		onClick = function()
@@ -589,11 +782,11 @@ function Screens.death(ctx, parent: Instance)
 	Kit.button({
 		name = "DeathAgain",
 		text = "Begin a new life",
-		style = "secondary",
+		style = if Theme.isHunter() then "primary" else "secondary",
 		size = UDim2.new(0.5, -6, 1, 0),
 		position = UDim2.fromScale(1, 0),
 		anchor = Vector2.new(1, 0),
-		textSize = 17,
+		textSize = if Theme.isHunter() then 15 else 17,
 		zIndex = 3,
 		parent = bar,
 		onClick = function()
@@ -620,6 +813,9 @@ function Screens.death(ctx, parent: Instance)
 			end
 		end
 		local info = ctx.info
+		if Theme.isHunter() then
+			Screens.fateCard(ctx, scroll, lantern, life)
+		end
 		local card = new("Frame", {
 			BackgroundColor3 = C.paper,
 			BorderSizePixel = 0,
@@ -634,6 +830,10 @@ function Screens.death(ctx, parent: Instance)
 			Kit.list(8, nil, Enum.HorizontalAlignment.Center),
 		})
 		Kit.gradient(Color3.fromRGB(250, 241, 220), Color3.fromRGB(226, 212, 180)).Parent = card
+		if Theme.isHunter() then
+			-- (the Hunter style drew its own record, fate first, above)
+			card.Visible = false
+		end
 		local glowDot = new("Frame", {
 			BackgroundColor3 = C.accentHi,
 			Size = UDim2.fromOffset(18, 18),
@@ -765,7 +965,8 @@ function Screens.death(ctx, parent: Instance)
 		end
 		if not lantern.released then
 			local b = Kit.button({
-				text = string.format("%s the %s  (+%d %s)", info.meta.releaseVerb or "Release", string.lower(info.meta.lanternName or "lantern"), lantern.glow, info.meta.glowName),
+				-- (a style can say it its own way: "File the record  (+1 Mana)")
+				text = if Theme.words.release then string.format("%s  (+%d %s)", Theme.words.release, lantern.glow, info.meta.glowName) else string.format("%s the %s  (+%d %s)", info.meta.releaseVerb or "Release", string.lower(info.meta.lanternName or "lantern"), lantern.glow, info.meta.glowName),
 				style = "secondary",
 				size = UDim2.new(1, 0, 0, 46),
 				order = nextOrder(),
@@ -791,6 +992,10 @@ function Screens.death(ctx, parent: Instance)
 				})
 				b.Parent = scroll
 			end
+		end
+		if Theme.isHunter() then
+			-- (the way on is the bar over the record, always in sight: no second copy down here)
+			return
 		end
 		local again = Kit.button({
 			text = "Begin a new life",

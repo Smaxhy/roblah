@@ -19,6 +19,8 @@ local Talent = require(script.Parent.Talent)
 local AvatarView = require(script.Parent.AvatarView)
 local Emblem = require(script.Parent.Emblem)
 local Lobby = require(script.Parent.Lobby)
+local HunterUi = require(script.Parent.HunterUi)
+local Tip = require(script.Parent.Tip)
 
 local Avatar = AvatarView.Avatar
 
@@ -408,14 +410,14 @@ function QuickStart.new(ctx, parent: Instance)
 				AutomaticSize = Enum.AutomaticSize.X,
 				Text = string.upper(if t.id == "sins" and ctx.info and ctx.info.affinityPick == false then "Talent" elseif t.id == "sins" and ctx.info and ctx.info.affinityTab then ctx.info.affinityTab else t.name),
 				FontFace = F.display,
-				TextSize = 14,
+				TextSize = if Theme.isHunter() then 12 else 14,
 				TextColor3 = C.faint,
 				LayoutOrder = i,
 				Parent = tabsBar,
-			}, { Kit.padding(0, 10, 0, 10) })
+			}, { Kit.padding(0, if Theme.isHunter() then 8 else 10, 0, if Theme.isHunter() then 8 else 10) })
 			local bar = new("Frame", {
 				Name = "Underline",
-				BackgroundColor3 = if t.id == "sins" then C.crimsonHi else C.accentHi,
+				BackgroundColor3 = if t.id == "sins" and not Theme.isHunter() then C.crimsonHi else C.accentHi,
 				BorderSizePixel = 0,
 				AnchorPoint = Vector2.new(0.5, 1),
 				Position = UDim2.new(0.5, 0, 1, 0),
@@ -610,12 +612,16 @@ function QuickStart.new(ctx, parent: Instance)
 			order += 1
 			heading(string.format("Lean toward two %s · their talents %dx as likely", (ctx.info and ctx.info.affinityWord) or "sins", (st and st.affinityWeight) or 3), order)
 			order += 1
-			local g = grid(order, UDim2.new(if wide then 1 / 2 else 0.5, -4, 0, 58))
+			-- (Hunter style) the classes as cards: their mark, their role, their main stat, a line
+			-- about them; one to a row on a phone so the words have room
+			local hunter = Theme.isHunter()
+			local cell = if hunter then UDim2.new(if wide then 1 / 2 else 1, if wide then -4 else 0, 0, 112) else UDim2.new(if wide then 1 / 2 else 0.5, -4, 0, 58)
+			local g = grid(order, cell)
 			local cards = {}
 			local function paint()
 				for id, c in cards do
 					local on = table.find(picked, id) ~= nil
-					c.stroke.Color = if on then c.color else C.stroke
+					c.stroke.Color = if on then c.color else (if hunter then c.color:Lerp(C.stroke, 0.6) else C.stroke)
 					c.stroke.Thickness = if on then 2 else 1
 					c.stroke.Transparency = if on then 0 else 0.4
 					c.button.BackgroundColor3 = if on then C.panelHi:Lerp(c.color, 0.22) else C.panelLo
@@ -624,6 +630,123 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 			for i, a in affinities do
 				local color = Theme.rgb(a.color)
+				if hunter then
+					local b = new("TextButton", {
+						Name = "Sin_" .. a.id,
+						AutoButtonColor = false,
+						BackgroundColor3 = C.panelLo,
+						BorderSizePixel = 0,
+						Text = "",
+						LayoutOrder = i,
+						ClipsDescendants = true,
+						Parent = g,
+					}, { Kit.corner(10) })
+					b:SetAttribute("Class", a.id)
+					local stroke = Kit.stroke(color, 1, 0.4)
+					stroke.Parent = b
+					local scale = popIn(b, i)
+					-- the class's color washing in from the left
+					new("Frame", {
+						Name = "Wash",
+						BackgroundColor3 = color,
+						BackgroundTransparency = 0.55,
+						BorderSizePixel = 0,
+						Size = UDim2.new(0.6, 0, 1, 0),
+					}, { new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 1) }) }) }).Parent = b
+					local badge = HunterUi.classBadge(a.id, 46)
+					badge.Position = UDim2.fromOffset(12, 12)
+					badge.Parent = b
+					Kit.raise(badge, 2)
+					new("TextLabel", {
+						Name = "ClassName",
+						BackgroundTransparency = 1,
+						Position = UDim2.fromOffset(70, 12),
+						Size = UDim2.new(1, -110, 0, 22),
+						Text = string.upper(Format.escape(a.name)),
+						FontFace = F.title,
+						TextSize = 18,
+						TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2),
+						TextXAlignment = Enum.TextXAlignment.Left,
+						ZIndex = 2,
+						Parent = b,
+					})
+					local sdef = a.stat and ctx.info.stats and ctx.info.stats.defs[a.stat]
+					Kit.caps({
+						Name = "Role",
+						Text = (a.role or "") .. (if sdef then "  ·  " .. sdef.name else ""),
+						Position = UDim2.fromOffset(70, 36),
+						Size = UDim2.new(1, -80, 0, 14),
+						TextSize = 10,
+						TextColor3 = C.sub,
+						TextTruncate = Enum.TextTruncate.AtEnd,
+						ZIndex = 2,
+						Parent = b,
+					})
+					-- the line about them, after the main stat it names first ("Strength. ...")
+					local line = string.gsub(a.desc or "", "^%a+%.%s*", "")
+					new("TextLabel", {
+						Name = "About",
+						BackgroundTransparency = 1,
+						Position = UDim2.fromOffset(12, 66),
+						Size = UDim2.new(1, -24, 0, 36),
+						Text = Format.escape(line),
+						TextWrapped = true,
+						TextTruncate = Enum.TextTruncate.AtEnd,
+						FontFace = F.ui,
+						TextSize = 12,
+						TextColor3 = C.text:Lerp(C.sub, 0.4),
+						TextXAlignment = Enum.TextXAlignment.Left,
+						TextYAlignment = Enum.TextYAlignment.Top,
+						ZIndex = 2,
+						Parent = b,
+					})
+					local check = new("TextLabel", {
+						Name = "Leaning",
+						AnchorPoint = Vector2.new(1, 0),
+						Position = UDim2.new(1, -10, 0, 12),
+						Size = UDim2.fromOffset(0, 20),
+						AutomaticSize = Enum.AutomaticSize.X,
+						BackgroundColor3 = color,
+						Text = "✓ LEANING",
+						FontFace = F.display,
+						TextSize = 10,
+						TextColor3 = C.onAccent,
+						Visible = false,
+						ZIndex = 3,
+						Parent = b,
+					}, { Kit.round(), Kit.padding(0, 8, 0, 8) })
+					cards[a.id] = { button = b, stroke = stroke, color = color, check = check }
+					Tip.attach(b, a.name, a.about or a.desc)
+					b.MouseEnter:Connect(function()
+						if table.find(picked, a.id) == nil then
+							stroke.Transparency = 0.1
+						end
+					end)
+					b.MouseLeave:Connect(function()
+						paint()
+					end)
+					b.Activated:Connect(function()
+						local at = table.find(picked, a.id)
+						if at then
+							table.remove(picked, at)
+							sfx("click")
+						else
+							if #picked >= 2 then
+								table.remove(picked, 1)
+							end
+							table.insert(picked, a.id)
+							sfx("resonance")
+						end
+						pulse(scale)
+						paint()
+						ctx.actions.setAffinities(table.clone(picked), function()
+							if talentCard then
+								talentCard.refresh()
+							end
+						end)
+					end)
+					continue
+				end
 				local b = new("TextButton", {
 					Name = "Sin_" .. a.id,
 					AutoButtonColor = false,

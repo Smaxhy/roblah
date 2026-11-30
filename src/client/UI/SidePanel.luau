@@ -19,6 +19,7 @@ local Sheets = require(script.Parent.Sheets)
 local Emblem = require(script.Parent.Emblem)
 local Tip = require(script.Parent.Tip)
 local DoTab = require(script.Parent.DoTab)
+local HunterUi = require(script.Parent.HunterUi)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -70,8 +71,9 @@ local function heading(parent: Instance, text: string, order: number, color: Col
 	return Kit.caps({
 		Text = text,
 		FontFace = F.display,
-		TextSize = 12,
-		TextColor3 = color or C.crimsonHi,
+		TextSize = if Theme.isHunter() then 11 else 12,
+		-- (the Hunter style heads its sections in mana blue: red is for danger)
+		TextColor3 = color or (if Theme.isHunter() then C.accent else C.crimsonHi),
 		LayoutOrder = order,
 		ZIndex = 2,
 		Parent = parent,
@@ -1746,6 +1748,59 @@ function SidePanel:drawYou(body: Instance)
 	local function nextOrder()
 		order += 1
 		return order
+	end
+	-- (BitLeveling) THE LICENCE: what the Association has on you, first
+	if Theme.isHunter() and life then
+		heading(body, "Hunter licence", nextOrder())
+		local rank = HunterUi.lifeRank(life)
+		local class = if rank then HunterUi.lifeClass(life) else nil
+		local lic = card(body, nextOrder(), if rank then Theme.rankColor(rank) else nil)
+		lic.Name = "Licence"
+		local row = new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 48), LayoutOrder = 1, ZIndex = 2, Parent = lic })
+		local badge = if rank then HunterUi.rankBadge(rank, 48) else HunterUi.rankBadge(1, 48)
+		badge.Parent = row
+		Kit.raise(badge, 3)
+		if not rank then
+			for _, d in badge:GetDescendants() do
+				if d:IsA("TextLabel") then
+					d.Text = "?"
+					d.TextColor3 = C.faint
+				end
+			end
+		end
+		Kit.caps({
+			Name = "RankName",
+			Text = if rank then Theme.rankLetters[rank] .. "-rank Hunter" else "Unawakened",
+			Position = UDim2.fromOffset(58, 4),
+			Size = UDim2.new(1, -58, 0, 22),
+			FontFace = F.title,
+			TextSize = 17,
+			TextColor3 = if rank then Theme.rankColor(rank):Lerp(Color3.new(1, 1, 1), 0.2) else C.sub,
+			ZIndex = 3,
+			Parent = row,
+		})
+		Kit.text({
+			Name = "RankLine",
+			Text = if rank then Format.escape((life.form and life.form.desc) or "") else "No mana has woken in you. Most people never awaken; some do, at any age.",
+			Position = UDim2.fromOffset(58, 26),
+			Size = UDim2.new(1, -58, 0, 0),
+			FontFace = F.ui,
+			TextSize = 11,
+			TextColor3 = C.sub,
+			ZIndex = 3,
+			Parent = row,
+		})
+		row.AutomaticSize = Enum.AutomaticSize.Y
+		if class then
+			local def = Theme.classes[class]
+			local crow = new("Frame", { Name = "Class", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 2, ZIndex = 2, Parent = lic })
+			local cb = HunterUi.classBadge(class, 32)
+			cb.Position = UDim2.fromOffset(8, 1)
+			cb.Parent = crow
+			Kit.raise(cb, 3)
+			Kit.caps({ Name = "ClassName", Text = def.name, Position = UDim2.fromOffset(58, 0), Size = UDim2.new(1, -58, 0, 16), FontFace = F.display, TextSize = 13, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.25), ZIndex = 3, Parent = crow })
+			Kit.text({ Text = def.line, Position = UDim2.fromOffset(58, 17), Size = UDim2.new(1, -58, 0, 0), FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, ZIndex = 3, Parent = crow })
+		end
 	end
 	-- family name
 	heading(body, "Family name", nextOrder())

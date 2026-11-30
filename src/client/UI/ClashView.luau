@@ -19,6 +19,22 @@ local F = Theme.fonts
 local new = Kit.new
 
 local Emblem = require(script.Parent.Emblem)
+local HunterUi = require(script.Parent.HunterUi)
+
+-- the letter on a coin, on its face: the palette's ink for an accent (dark on a heads coin, light
+-- on a tails one in the Hunter style)
+local function coinText(heads: boolean): Color3
+	if Theme.isHunter() then
+		return if heads then C.onAccent else C.text
+	end
+	return C.ink
+end
+-- (Hunter style) a foe out of a Gate ("gate_c") has that Gate's rank
+local function gateRank(enemy: any): number?
+	local id = type(enemy) == "table" and enemy.id
+	local letter = type(id) == "string" and string.match(id, "^gate_(%a)$")
+	return letter and Theme.rankIndex(string.upper(letter)) or nil
+end
 
 local ClashView = {}
 
@@ -299,7 +315,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 			subText ..= "   ·   " .. Format.color("RESISTED", C.bad)
 		end
 	end
-	Kit.caps({
+	local how = Kit.caps({
 		Name = "How",
 		Text = subText,
 		RichText = true,
@@ -310,6 +326,12 @@ function ClashView.play(ctx, layer: Instance, clash)
 		ZIndex = 4,
 		Parent = card,
 	})
+	if Theme.isHunter() then
+		-- (the wide type runs off a phone's card: it wraps instead)
+		how.TextSize = if narrow then 11 else 13
+		how.TextWrapped = true
+		how.AutomaticSize = Enum.AutomaticSize.Y
+	end
 
 	-- ── the stage ───────────────────────────────────────────────────────────
 	local stage = new("Frame", {
@@ -427,6 +449,16 @@ function ClashView.play(ctx, layer: Instance, clash)
 			ZIndex = Z + 1,
 			Parent = col,
 		}, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center) })
+		-- (Hunter style) a Gate's monster wears its Gate's rank over its name
+		local rank = if right and Theme.isHunter() then gateRank(enemy) else nil
+		if rank then
+			local holder = new("Frame", { Name = "Rank", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -46), Size = UDim2.new(1, 0, 0, 20), ZIndex = Z + 1, Parent = col }, {
+				Kit.list(0, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
+			})
+			local pill = HunterUi.rankPill(rank, Theme.rankLetters[rank] .. "-RANK", 20)
+			pill.Parent = holder
+			Kit.raise(pill, Z + 2)
+		end
 		return { col = col, coins = coins, fig = fig, figHolder = figHolder, figScale = figScale, strip = strip, right = right, pose = pose, hitFlash = hitFlash, slash = slash }
 	end
 
@@ -581,6 +613,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 		wait(0.07)
 		label.BackgroundColor3 = if heads then C.coinHeads else C.coinTails
 		label.Text = if heads then "H" else ""
+		label.TextColor3 = coinText(heads)
 		Kit.tween(label, 0.09 * speed, { Size = UDim2.fromOffset(COIN, COIN) })
 		if heads then
 			sfx("coin", { volume = 0.6 })
@@ -972,7 +1005,7 @@ function ClashView.check(ctx, layer: Instance, clash)
 			Text = if heads then "H" else "",
 			FontFace = F.display,
 			TextSize = 12,
-			TextColor3 = C.ink,
+			TextColor3 = coinText(heads),
 			LayoutOrder = order,
 			ZIndex = Z,
 			Parent = parent,

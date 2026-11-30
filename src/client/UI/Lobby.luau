@@ -302,11 +302,11 @@ end
 -- what a setting says when it's the City's to decide
 local function eraName(info, id: string?): string
 	local e = byId(info.eras, id)
-	return if e then e.name else "The City decides"
+	return if e then e.name elseif Theme.isHunter() then "Any time" else "The City decides"
 end
 local function districtName(info, id: string?): string
 	local d = byId(info.city and info.city.districts, id)
-	return if d then d.name else "The City decides"
+	return if d then d.name elseif Theme.isHunter() then "Anywhere" else "The City decides"
 end
 local function sideName(info, id: string?): string
 	local s = byId(info.city and info.city.sides, id)
@@ -382,7 +382,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 	Kit.text({ Text = "WITH FRIENDS", FontFace = F.type, TextSize = if wide then 15 else 13, TextColor3 = C.crimsonHi, LayoutOrder = 1, ZIndex = 3, Parent = head })
 	Kit.text({ Name = "Title", Text = "LOBBY", FontFace = F.display, TextSize = if wide then 54 else 38, LayoutOrder = 2, ZIndex = 3, Parent = head })
 	Kit.text({
-		Text = "The host sets the City. Everyone makes a character. Then you all begin in the same place, the same year, already friends.",
+		Text = if Theme.isHunter() then "The host sets the world. Everyone makes a character. Then you all begin in the same place, the same year, already friends." else "The host sets the City. Everyone makes a character. Then you all begin in the same place, the same year, already friends.",
 		FontFace = F.serifItalic,
 		TextSize = if wide then 14 else 13,
 		TextColor3 = C.sub,
@@ -495,7 +495,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 				heading(panel, "When", nextO(), C.sub)
 				local list = {}
 				if info.rollEra then
-					table.insert(list, { id = nil, title = "The City decides", sub = "Any age", tip = "Everyone is born into the same age. Which one is the City's business.", fixed = mode ~= nil and mode.era ~= nil })
+					table.insert(list, { id = nil, title = if Theme.isHunter() then "Any time" else "The City decides", sub = if Theme.isHunter() then "Left to chance" else "Any age", tip = "Everyone is born into the same age. Which one is the City's business.", fixed = mode ~= nil and mode.era ~= nil })
 				end
 				for _, e in info.eras do
 					table.insert(list, { id = e.id, title = e.name, sub = e.years, tip = e.desc, fixed = mode ~= nil and mode.era ~= nil and mode.era ~= e.id })
@@ -509,21 +509,24 @@ function Lobby.show(ctx, parent: Instance, opts)
 			local districts = (info.city and info.city.districts) or {}
 			if #districts > 1 then
 				heading(panel, "Where", nextO(), C.sub)
-				local list = { { id = nil, title = "The City decides", sub = "Any " .. word } }
+				local hunter = Theme.isHunter()
+				local list = { { id = nil, title = if hunter then "Anywhere" else "The City decides", sub = if hunter then "Any city" else "Any " .. word } }
 				for _, d in districts do
+					-- (Hunter style: real cities, "Seoul · Gangnam" as SEOUL over Gangnam)
+					local city, part = string.match(tostring(d.name or ""), "^(.-)%s*·%s*(.+)$")
 					table.insert(list, {
 						id = d.id,
-						title = if d.number then "D" .. tostring(d.number) else d.name,
-						sub = d.corp or (if d.number then d.name else d.trade) or "",
+						title = if hunter then (city or d.city or d.name) elseif d.number then "D" .. tostring(d.number) else d.name,
+						sub = if hunter then (part or d.country or "") else d.corp or (if d.number then d.name else d.trade) or "",
 						tip = d.desc,
 						color = if d.color then Theme.rgb(d.color) else nil,
 					})
 				end
-				picker(ctx, panel, nextO(), { key = "district", options = list, current = lobby.district, perRow = if wide then 5 else 3, onPick = set("district") })
+				picker(ctx, panel, nextO(), { key = "district", options = list, current = lobby.district, perRow = if wide then (if hunter then 4 else 5) else (if hunter then 2 else 3), onPick = set("district") })
 			end
 			local sides = (info.city and info.city.sides) or {}
 			if #sides > 1 then
-				heading(panel, "Side of the wall", nextO(), C.sub)
+				heading(panel, if Theme.isHunter() then "Part of the city" else "Side of the wall", nextO(), C.sub)
 				local list = { { id = nil, title = "Either", sub = "Where each family lives" } }
 				for _, s in sides do
 					table.insert(list, { id = s.id, title = s.short or s.name, sub = nil, tip = s.desc, color = if s.color then Theme.rgb(s.color) else nil })
@@ -582,7 +585,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 			local rows = {
 				{ "When", eraName(info, lobby.era), "misc.year" },
 				{ "Where", districtName(info, lobby.district), "tab.city" },
-				{ "Side of the wall", sideName(info, lobby.side), "thread.district" },
+				{ if Theme.isHunter() then "Part of the city" else "Side of the wall", sideName(info, lobby.side), "thread.district" },
 				{ "How hard", difficultyName(info, lobby.difficulty), "misc.skull" },
 				{ "How you begin", modeName(info, lobby.mode), "misc.star" },
 				{ "Years", if crew.syncAge ~= false then "You age up together" else "Each on their own", "misc.clock" },

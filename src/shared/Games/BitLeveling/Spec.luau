@@ -336,11 +336,10 @@ return {
 
 	gear = { slots = { "weapon", "armor", "charm" }, items = {} },
 
+	-- the look (client/UI/Theme.luau): the Hunter style is the title screen's, everywhere: deep
+	-- navy panels, mana-blue glow, bold Gotham type, Hunter rank colors, dark cards
 	theme = {
-		accent = { 92, 160, 255 },
-		crimson = { 214, 56, 64 },
-		money = { 120, 210, 255 },
-		strange = { 150, 120, 255 },
+		style = "hunter",
 	},
 	backdrop = "city",
 
