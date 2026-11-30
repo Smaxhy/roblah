@@ -217,7 +217,8 @@ the DO tab; each needs a rank, enough of its main stat, and the skill before it.
 - **Talents:** at birth you get one of **70 talents**, by rarity, from Ordinary to One in the
   World.
 
-**In the live city:** those skills open **251 moves** (`Hunter/Abilities.luau`).
+**In the live city:** those skills open **251 moves** (`Hunter/Abilities.luau`), and the Monarch
+classes add 78 more ([`MONARCHS.md`](MONARCHS.md)).
 - **Where they come from:**
   - each class's own signature moves
   - 10 or 11 per magic school
@@ -323,9 +324,11 @@ Association staff, neighbours, the saga cast, and the game's roster of original 
     with losses and unpaid shares.
   - **Leaving:** at low loyalty they leave, and a scheming one may betray you once.
   - **Over the years:** they age, improve, and sometimes leave for reasons of their own.
-- **Where to find it:** **PARTY** on the life screen opens the party sheet, with R6 portraits,
-  rank, class, loyalty and bond, the candidates and their odds. Tapping a person opens their
-  profile.
+- **Where to find it:** **PARTY** on the life screen (and on the live city's dock) opens the
+  party sheet, with R6 portraits, rank, class, loyalty and bond, the candidates and their odds.
+  Tapping a person opens their profile. On a phone the members are a strip you swipe.
+
+![The party sheet on desktop and phone, and a person's profile](images/ui_party.png)
 - **Canon figures** can only be public figures in the news. They never join a party.
 
 `lune run tests/party_check` checks it:
@@ -361,15 +364,76 @@ early-warning box); surviving a Red Gate and then a second one; the Hollow Door 
 of the game's own, not Cartenon); passing your weapon to a child who awakens.
 
 On the **non-canon world line** (choose to keep the Gates when canon rewrites the world) more open
-up, and every card says it's non-canon: **five Monarch paths**, where the power of a Monarch who
-died in canon (Rakan, Sillad, Querehsha, Legia, Tarnak) looks for a vessel: take the crown, refuse
-it at the last moment, or be consumed; becoming a National Level Hunter; lending your body to a
-Ruler; the Association's chair. Ashborn, Antares, Baran and Yogumunt are never offered.
+up, and every card says it's non-canon:
+- **Five Monarch paths:** the power of a Monarch who died in canon (Rakan, Sillad, Querehsha,
+  Legia, Tarnak) looks for a vessel. Take the crown, refuse it at the last moment, or be consumed.
+  Ashborn, Antares, Baran and Yogumunt are never offered.
+- **A reign:** taking a crown makes you that Monarch's class. You claim its 18 authorities over
+  the years, use its moves in the live city, and live through the reign's own cards.
+  [`MONARCHS.md`](MONARCHS.md) covers all of it.
+- **Other paths:** becoming a National Level Hunter, lending your body to a Ruler, the
+  Association's chair.
 
-Every life ends in one of **40 fates** (`Games/BitLeveling/Fates.luau`), rarity 1 to 5: the death
-screen leads with it, the life's record is titled with it, and your profile collects them (a new
-one pays 1 Glow; rare ones make the server's news). The **ENDINGS** tab on the news board lists
-the ones you've found and a hint for each one you haven't.
+Every life ends in one of **47 fates** (`Games/BitLeveling/Fates.luau`), rarity 1 to 5. Seven of
+them are the ways a reign can end.
+- The death scene ends on the fate: its name in its rarity's colour, stars, a CANON or NON-CANON
+  mark, and the epitaph.
+- The life's record is titled with it, and your profile collects them. A new one pays 1 Mana,
+  and rare ones make the server's news.
+- The **ENDINGS** tab on the news board lists the ones you've found and a hint for each one you
+  haven't.
+
+## People, their stories and the world's events
+
+A life is not the same cards twice (`Games/BitLeveling/Roster.luau`, `Events/Npc_*.luau`,
+`Events/World_*.luau`, `LoreExtra.luau`).
+
+- **128 original people** in the roster: Hunters of every rank and class, guild members,
+  Association staff, healers, collection crews, reporters, shopkeepers, researchers, retired and
+  rogue Hunters, late awakeners. Each has a voice of their own (their own lines for greeting,
+  accepting, refusing, fighting, being hurt, parting and gifts), likes and dislikes, and four or
+  five lines of backstory that open as the bond grows. None is a canon character.
+- **Meeting them:** every one has a card that brings them in where a life would really meet them:
+  the day after an incident you both came through, a raid, a guild, the Association, school,
+  work, the street you live on, a saga. Anyone you meet can be bonded with and asked into your
+  party.
+- **45 personal stories:** four or five beats each over the years, branching on what you choose
+  and on how close you are. A story starts once you've met its person, however you met them.
+  Getting close or falling out in the story moves the real bond, and the bond moves the story.
+- **232 world and life events:** most come once in a life, and 31 have variants so they read
+  differently from one life to the next.
+  - Many are tied to what the life has been through: chains that leave a mark and come back years
+    later, echoes of your class, postcards from people who went abroad.
+  - 32 are ordinary life after the canon ending, for lives that let the world be rewritten.
+- **52 more Archive entries:** world history, the Association's departments, guild economics and
+  raid rights, Gate science as the public knows it, Hunter culture and law, the world abroad,
+  ordinary life. Each is marked canon or the game's own.
+
+In 60 simulated lives, a life met five roster people on average and repeated 7% of its cards. Two
+lives shared 14% of their cards.
+
+## The look
+
+BitLeveling has its own look on every screen: deep navy panels, mana-blue strokes, rank colours
+(E grey, D green, C blue, B violet, A orange, S red and gold) and rounded cards. The kit's other
+games keep theirs: the style is switched on by `theme = { style = "hunter" }` in `Spec.luau`
+(`client/UI/Theme.luau`, `client/UI/HunterUi.luau`).
+
+- **Boss battles:** a boss frame with a Health bar split into tenths and a mark at each phase, a
+  telegraph card for the incoming move, your party labelled ALLY with class and rank badges, and
+  moves as cards with their damage and odds.
+- **Incidents:** Gate cards carry the Gate's rank badge. Breaks, Red Gates and Double Dungeons
+  get warning tape.
+- **The death scene** ends on the life's fate.
+- **Phone and desktop:** `lune run tools/ui/screens -- --png` draws every screen at both sizes,
+  and `docs/images/ui_*.png` are before-and-after pairs. On a phone the title menu is one
+  column, and the party sheet, a person's profile, the character creator and the market stack
+  what they put side by side on a desktop.
+- **The Family Name spin** (SPINS on the menu): five tiers of family names with the odds shown,
+  from Common to Storied. The rarer ones carry a small trait, a name within ten rolls is always
+  an Old House or better, and rolls are earned by playing. Your name goes on every new life.
+
+![A boss battle, before and after](images/ui_battle_turn.png)
 
 ## R6 character customization
 
@@ -450,11 +514,15 @@ Studio from a terminal or an AI tool. All three are covered in
 ```
 lune run tools/checkgame BitLeveling            # validate, lint, headless lives
 lune run tests/hunterworld_check 100            # the world simulation's behaviour (see below)
-lune run tests/fates_check 60                   # every ending reachable, every life ends in one
+lune run tests/fates_check 60                   # all 47 endings reachable, every life ends in one
 lune run tests/party_check 60                   # bonds, asking, accept/refuse odds, party help, risks, saves
+lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
+lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
+lune run tests/ui_check                         # every screen builds at desktop and phone size
+lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
 python3 tools/sfx/verify_ids.py                 # every sound and music id against the Creator Store
-lune run tests/abilities_check                  # 251 moves: data, scaling, effects, HUD, loadout, real casts on a live server
+lune run tests/abilities_check                  # all 329 moves: data, scaling, effects, sounds, HUD, loadout, real casts on a live server
 lune run tests/weapons_check                    # weapons, stars, Shiny, drops, the market's value
 lune run tests/weaponfx_check                   # every weapon at every rarity builds; every swing and hit draws
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)

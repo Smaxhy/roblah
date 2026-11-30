@@ -127,22 +127,32 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	-- ── the frame ──
-	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(0.95, 0.92), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)
+	-- (a narrow screen, a phone held upright: the stage across the top, the dice under it, then the
+	-- tabs and their options the whole width, and the buttons in two rows along the bottom)
+	local narrow = false
+	pcall(function()
+		narrow = (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700
+	end)
+	local M = if narrow then 10 else 18
+	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.5, 18) else UDim2.fromScale(0.5, 0.5), Size = if narrow then UDim2.new(1, -10, 1, -52) else UDim2.fromScale(0.95, 0.92), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)
 	make("UISizeConstraint", { MaxSize = Vector2.new(1240, 800) }, frame)
 	corner(frame, 10)
 	stroke(frame, ACCENT, 0.35, 1.5)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 205)) }, frame)
 	open = frame
-	make("TextLabel", { Position = UDim2.fromOffset(18, 10), Size = UDim2.new(0.5, 0, 0, 32), BackgroundTransparency = 1, Text = "HUNTER CREATOR", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 200, 255), FontFace = F.display, TextSize = 28 }, frame)
-	make("TextLabel", { Position = UDim2.fromOffset(18, 42), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "Your look in the live city. Your rank is never chosen here: it's what you awaken at.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
-	local rankChip = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -18, 0, 16), Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = CARD, Text = "UNAWAKENED", TextColor3 = C.text, FontFace = F.display, TextSize = 15 }, frame)
-	pad(rankChip, 14, 0)
+	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "HUNTER CREATOR", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 200, 255), FontFace = F.display, TextSize = if narrow then 18 else 28 }, frame)
+	if not narrow then
+		make("TextLabel", { Position = UDim2.fromOffset(18, 42), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "Your look in the live city. Your rank is never chosen here: it's what you awaken at.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
+	end
+	local rankChip = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 8 else 16), Size = UDim2.fromOffset(0, if narrow then 24 else 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = CARD, Text = "UNAWAKENED", TextColor3 = C.text, FontFace = F.display, TextSize = if narrow then 11 else 15 }, frame)
+	pad(rankChip, if narrow then 10 else 14, 0)
 	corner(rankChip, 100)
 	stroke(rankChip, ACCENT, 0.5)
 
 	-- ── the stage ──
 	local LEFT = 0.42
-	local stage = make("Frame", { Name = "Stage", Position = UDim2.fromOffset(18, 70), Size = UDim2.new(LEFT, -26, 1, -190), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, frame)
+	local STAGE_H = 214 -- (narrow)
+	local stage = make("Frame", { Name = "Stage", Position = if narrow then UDim2.fromOffset(M, 40) else UDim2.fromOffset(18, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, STAGE_H) else UDim2.new(LEFT, -26, 1, -190), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, frame)
 	corner(stage, 10)
 	stroke(stage, ACCENT, 0.55)
 	local stageGrad = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(44, 34, 86), Color3.fromRGB(8, 9, 16)) }, stage)
@@ -305,9 +315,10 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	-- ── the layout on the right ──
-	local tabs = make("ScrollingFrame", { Name = "Tabs", Position = UDim2.new(LEFT, 0, 0, 70), Size = UDim2.new(1 - LEFT, -18, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0 }, frame)
+	local TABS_Y = 40 + STAGE_H + 54 -- (narrow: under the stage and the dice)
+	local tabs = make("ScrollingFrame", { Name = "Tabs", Position = if narrow then UDim2.fromOffset(M, TABS_Y) else UDim2.new(LEFT, 0, 0, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, 34) else UDim2.new(1 - LEFT, -18, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0 }, frame)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
-	local panel = make("Frame", { Position = UDim2.new(LEFT, 0, 0, 108), Size = UDim2.new(1 - LEFT, -18, 1, -190), BackgroundColor3 = INK, BackgroundTransparency = 0.2 }, frame)
+	local panel = make("Frame", { Position = if narrow then UDim2.fromOffset(M, TABS_Y + 38) else UDim2.new(LEFT, 0, 0, 108), Size = if narrow then UDim2.new(1, -M * 2, 1, -(TABS_Y + 38) - 120) else UDim2.new(1 - LEFT, -18, 1, -190), BackgroundColor3 = INK, BackgroundTransparency = 0.2 }, frame)
 	corner(panel, 10)
 	stroke(panel, C.stroke, 0.2)
 	local body = make("ScrollingFrame", { Name = "Options", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = ACCENT, BorderSizePixel = 0 }, panel)
@@ -378,7 +389,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local function header(parent: Instance, text: string, order: number, sub: string?)
 		local h = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 20), BackgroundTransparency = 1 }, parent)
 		make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = string.upper(text), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = GOLDISH, FontFace = F.display, TextSize = 14 }, h)
-		if sub then
+		-- (no room beside the heading on a narrow screen: the note goes)
+		if sub and not narrow then
 			make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.6, 0, 1, 0), BackgroundTransparency = 1, Text = sub, TextXAlignment = Enum.TextXAlignment.Right, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, h)
 		end
 		return h
@@ -391,6 +403,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		return b
 	end
 	local function grid(parent: Instance, order: number, cell: UDim2, gap: number?): Frame
+		if narrow and cell.X.Scale == 0 and cell.X.Offset >= 100 then
+			-- (a narrow screen: chips three across, cards and options two across)
+			local n = if cell.X.Offset < 150 then 3 else 2
+			cell = UDim2.new(1 / n, -(gap or 6), 0, cell.Y.Offset)
+		end
 		local g = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, parent)
 		make("UIGridLayout", { CellSize = cell, CellPadding = UDim2.fromOffset(gap or 6, gap or 6), SortOrder = Enum.SortOrder.LayoutOrder }, g)
 		return g
@@ -593,7 +610,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	-- ── the class dice, under the stage ──
-	local dice = make("Frame", { Name = "Dice", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -66), Size = UDim2.new(LEFT, -26, 0, 52), BackgroundTransparency = 1 }, frame)
+	local dice = make("Frame", { Name = "Dice", AnchorPoint = if narrow then Vector2.new(0, 0) else Vector2.new(0, 1), Position = if narrow then UDim2.fromOffset(M, 40 + STAGE_H + 2) else UDim2.new(0, 18, 1, -66), Size = if narrow then UDim2.new(1, -M * 2, 0, 50) else UDim2.new(LEFT, -26, 0, 52), BackgroundTransparency = 1 }, frame)
 	make("TextLabel", { Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = "ROLL AN OUTFIT (KEEPS YOUR FACE)", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.displayMed, TextSize = 11 }, dice)
 	local diceRow = make("Frame", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1 }, dice)
 	make("UIGridLayout", { CellSize = UDim2.new(0.125, -4, 0, 26), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder }, diceRow)
@@ -612,11 +629,17 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	-- ── the buttons along the bottom ──
-	local bar = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 18, 1, -12), Size = UDim2.new(1, -36, 0, 42), BackgroundTransparency = 1 }, frame)
-	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
-	status = make("TextLabel", { LayoutOrder = 0, Size = UDim2.new(1, -660, 1, 0), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, bar)
+	local bar = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, if narrow then -8 else -12), Size = if narrow then UDim2.new(1, -M * 2, 0, 86) else UDim2.new(1, -36, 0, 42), BackgroundTransparency = 1 }, frame)
+	if narrow then
+		-- (two rows of buttons, and what just happened in a line above them)
+		make("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 40), CellPadding = UDim2.fromOffset(8, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
+		status = make("TextLabel", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, -98), Size = UDim2.new(1, -M * 2, 0, 16), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 11 }, frame)
+	else
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
+		status = make("TextLabel", { LayoutOrder = 0, Size = UDim2.new(1, -660, 1, 0), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, bar)
+	end
 	local function button(order: number, text: string, color: Color3, w: number, onClick: () -> ())
-		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, 42), BackgroundColor3 = color, Text = text, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 15, AutoButtonColor = true }, bar)
+		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, 42), BackgroundColor3 = color, Text = text, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = if narrow then 13 else 15, AutoButtonColor = true }, bar)
 		corner(b, 8)
 		stroke(b, Color3.new(1, 1, 1), 0.85)
 		b.Activated:Connect(onClick)

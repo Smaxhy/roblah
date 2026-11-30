@@ -70,12 +70,27 @@ function Surnames.install(S)
 				table.insert(premiumOdds, { id = t.id, name = t.name, odds = math.floor(t.weight / premiumTotal * 1000 + 0.5) / 10 })
 			end
 		end
+		-- does this game's store offer rolls at all? (a pack whose store doesn't never shows the
+		-- "more rolls in the Store" button or the odds of a roll it can't hand out)
+		local sold, premiumSold = false, false
+		for _, item in (Content.store and Content.store.items) or {} do
+			for _, g in item.grants or {} do
+				if type(g) == "string" then
+					if string.sub(g, 1, 6) == "rolls:" then
+						sold = true
+					elseif string.sub(g, 1, 13) == "premiumRolls:" then
+						sold, premiumSold = true, true
+					end
+				end
+			end
+		end
 		return {
 			current = data.surname,
 			pending = data.pendingSurname,
 			rolls = data.rolls or 0,
 			premiumRolls = data.premiumRolls or 0,
-			premiumOdds = premiumOdds,
+			rollsSold = sold,
+			premiumOdds = if premiumSold or (data.premiumRolls or 0) > 0 then premiumOdds else nil,
 			pity = data.pity or 0,
 			pityAt = def.pityAt or 10,
 			pityTier = (tierOf(def.pityTier or "rare") or {}).name,

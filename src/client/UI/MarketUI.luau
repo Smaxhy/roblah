@@ -38,6 +38,11 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	local m = HunterUi.modal(gui, { name = "Market", title = "HUNTERS' MARKET", color = GOLD, maxSize = Vector2.new(900, 700), zIndex = 25, onClose = MarketUI.close })
 	local sub, body = m.sub, m.body
 	open = m.frame
+	-- (a narrow screen: the price and its button go under the weapon's lines, not beside them)
+	local narrow = false
+	pcall(function()
+		narrow = (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700
+	end)
 
 	local market: any = nil
 	local tab = "browse"
@@ -62,7 +67,8 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	-- family and power, what it does; the price or the price box and the button on the right
 	local function row(order: number, v: any, right: (Frame) -> ())
 		local color = RARITY[v.rarity or "common"] or C.text
-		local r = HunterUi.row(body, order, if v.shiny then GOLD else color, 74)
+		local r = HunterUi.row(body, order, if v.shiny then GOLD else color, if narrow then 112 else 74)
+		local textW = if narrow then UDim2.new(1, -54 - 10, 0, 20) else UDim2.new(1, -54 - 186, 0, 20)
 		if v.shiny then
 			HunterUi.glow(r, GOLD, 0.1)
 		end
@@ -73,7 +79,7 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		new("TextLabel", {
 			Name = "WeaponName",
 			Position = UDim2.fromOffset(54, 7),
-			Size = UDim2.new(1, -54 - 186, 0, 20),
+			Size = textW,
 			BackgroundTransparency = 1,
 			RichText = true,
 			Text = string.format('%s%s%s', v.name, if v.equipped then '  <font color="#9aa6c0">(in hand)</font>' else "", if v.shiny then '  <font color="#ffc85a"><b>SHINY</b></font>' else ""),
@@ -87,7 +93,7 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		new("TextLabel", {
 			Name = "Facts",
 			Position = UDim2.fromOffset(54, 28),
-			Size = UDim2.new(1, -54 - 186, 0, 16),
+			Size = UDim2.new(textW.X.Scale, textW.X.Offset, 0, 16),
 			BackgroundTransparency = 1,
 			RichText = true,
 			Text = string.format('<font color="#ffc85a">%s</font>  %s-grade %s · power %.1f%s', stars, v.grade or "?", string.lower(v.family or ""), v.power or 0, if v.seller then " · sold by " .. v.seller else ""),
@@ -101,7 +107,7 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 		new("TextLabel", {
 			Name = "Effect",
 			Position = UDim2.fromOffset(54, 46),
-			Size = UDim2.new(1, -54 - 186, 0, 16),
+			Size = UDim2.new(textW.X.Scale, textW.X.Offset, 0, 16),
 			BackgroundTransparency = 1,
 			Text = v.effect or "",
 			TextXAlignment = Enum.TextXAlignment.Left,
@@ -111,7 +117,7 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			TextSize = 11,
 			Parent = r,
 		})
-		local side = new("Frame", { Name = "Side", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(176, 34), BackgroundTransparency = 1, Parent = r }, {
+		local side = new("Frame", { Name = "Side", AnchorPoint = if narrow then Vector2.new(1, 1) else Vector2.new(1, 0.5), Position = if narrow then UDim2.new(1, -10, 1, -8) else UDim2.new(1, -10, 0.5, 0), Size = if narrow then UDim2.new(1, -20, 0, 34) else UDim2.fromOffset(176, 34), BackgroundTransparency = 1, Parent = r }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		right(side)

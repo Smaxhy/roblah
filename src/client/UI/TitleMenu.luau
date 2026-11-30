@@ -226,8 +226,26 @@ local function chip(parent: Instance, text: string, on: boolean, color: Color3, 
 	return b
 end
 
+-- a narrow screen (a phone held upright): the menu is one column, and a page opens over it
+local function isNarrow(parent: Instance): boolean
+	local w = 1280
+	pcall(function()
+		local cam = workspace.CurrentCamera
+		if cam and cam.ViewportSize.X > 1 then
+			w = cam.ViewportSize.X
+		end
+	end)
+	pcall(function()
+		if parent:IsA("GuiBase2d") and (parent :: any).AbsoluteSize.X > 1 then
+			w = (parent :: any).AbsoluteSize.X
+		end
+	end)
+	return w < 700
+end
+
 function TitleMenu.show(parent: Instance, env: any): any
 	local on = env.on or {}
+	local narrow = isNarrow(parent)
 	-- (a frame filling its parent: the app's menu screen, so sheets and modals open over it)
 	local gui = make("Frame", { Name = "BitLevelingTitle", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.ink, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 1 }, parent)
 	local sc = scene(gui, env)
@@ -235,7 +253,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.45, 0.85), NumberSequenceKeypoint.new(1, 0.15) }), Rotation = 90 }, vignette)
 
 	-- the logo, a letter at a time
-	local logo = make("Frame", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = UDim2.fromScale(0.62, 0.14), BackgroundTransparency = 1, ZIndex = 10 }, gui)
+	local logo = make("Frame", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = if narrow then UDim2.fromScale(0.9, 0.09) else UDim2.fromScale(0.62, 0.14), BackgroundTransparency = 1, ZIndex = 10 }, gui)
 	local word = "BITLEVELING"
 	local letters = {}
 	for i = 1, #word do
@@ -245,13 +263,13 @@ function TitleMenu.show(parent: Instance, env: any): any
 			tween(l, 0.4, { TextTransparency = 0 })
 		end)
 	end
-	local tag = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.38), Size = UDim2.fromScale(0.6, 0.035), BackgroundTransparency = 1, Text = "A HUNTER'S LIFE UNDER THE GATES", TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextScaled = true, TextTransparency = 1, ZIndex = 10 }, gui)
+	local tag = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, if narrow then 0.36 else 0.38), Size = if narrow then UDim2.fromScale(0.86, 0.022) else UDim2.fromScale(0.6, 0.035), BackgroundTransparency = 1, Text = "A HUNTER'S LIFE UNDER THE GATES", TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextScaled = true, TextTransparency = 1, ZIndex = 10 }, gui)
 	tween(tag, 1.2, { TextTransparency = 0.1 })
-	local fan = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -20, 0, 16), BackgroundTransparency = 1, Text = "A non-commercial fan game set in the world of the Solo Leveling manhwa. Not affiliated with its creators.", TextColor3 = C.sub, Font = Enum.Font.Gotham, TextSize = 11, TextTransparency = 0.3, ZIndex = 10 }, gui)
-	local _ = fan
+	local fan = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, if narrow then 28 else 16), BackgroundTransparency = 1, Text = "A non-commercial fan game set in the world of the Solo Leveling manhwa. Not affiliated with its creators.", TextWrapped = true, TextColor3 = C.sub, Font = Enum.Font.Gotham, TextSize = if narrow then 10 else 11, TextTransparency = 0.3, ZIndex = 10 }, gui)
 
 	-- PLAY
-	local play = make("TextButton", { Name = "Play", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(280, 72), BackgroundColor3 = C.mana, BackgroundTransparency = 0.05, Text = "PLAY", TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 34, ZIndex = 11 }, gui)
+	local playW, playH = if narrow then 230 else 280, if narrow then 64 else 72
+	local play = make("TextButton", { Name = "Play", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(playW, playH), BackgroundColor3 = C.mana, BackgroundTransparency = 0.05, Text = "PLAY", TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 34, ZIndex = 11 }, gui)
 	corner(play, 36)
 	sounds(play, "none", "tile") -- (its sting plays when the menu opens: PLAY or any key)
 	local playStroke = stroke(play, Color3.new(1, 1, 1), 0.2, 3)
@@ -270,20 +288,22 @@ function TitleMenu.show(parent: Instance, env: any): any
 		-- PLAY breathes
 		local pulse = 0.5 + 0.5 * math.sin(t * 3)
 		playStroke.Transparency = 0.1 + 0.5 * pulse
-		play.Size = UDim2.fromOffset(280 + pulse * 10, 72 + pulse * 3)
+		play.Size = UDim2.fromOffset(playW + pulse * 10, playH + pulse * 3)
 		if preview then
 			preview.step(dt)
 		end
 	end)
 
 	-- your Hunter on a podium (the right side of the menu)
-	local function podium(host: Instance): any
-		local vp = make("ViewportFrame", { Name = "Podium", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -24, 0.54, 0), Size = UDim2.fromScale(0.3, 0.72), BackgroundTransparency = 1, Ambient = Color3.fromRGB(150, 155, 175), LightColor = Color3.fromRGB(255, 244, 230), ZIndex = 12 }, host)
+	local function podium(host: Instance, strip: boolean?): any
+		local vp = if strip
+			then make("ViewportFrame", { Name = "Podium", LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 168), BackgroundTransparency = 1, Ambient = Color3.fromRGB(150, 155, 175), LightColor = Color3.fromRGB(255, 244, 230), ZIndex = 12 }, host)
+			else make("ViewportFrame", { Name = "Podium", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -24, 0.54, 0), Size = UDim2.fromScale(0.3, 0.72), BackgroundTransparency = 1, Ambient = Color3.fromRGB(150, 155, 175), LightColor = Color3.fromRGB(255, 244, 230), ZIndex = 12 }, host)
 		local world = make("WorldModel", {}, vp)
 		local cam = make("Camera", { FieldOfView = 30 }, vp)
 		vp.CurrentCamera = cam
 		make("Part", { Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 6, 6), CFrame = CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = C.mana, Material = Enum.Material.Neon, Transparency = 0.35 }, world)
-		local p: any = { rig = nil, angle = math.rad(200) }
+		local p: any = { rig = nil, angle = math.rad(200), frame = vp }
 		function p.set(look: any)
 			if p.rig then
 				p.rig:Destroy()
@@ -320,6 +340,27 @@ function TitleMenu.show(parent: Instance, env: any): any
 			page:Destroy()
 		end
 		local host = menuFrame :: Frame
+		if narrow then
+			-- over the column, the whole width, scrolling if it's long, with a way back
+			local f = make("ScrollingFrame", { Name = "Page", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.17, 0), Size = UDim2.new(1, -20, 0.78, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, BorderSizePixel = 0, ScrollBarThickness = 4, ScrollBarImageColor3 = C.mana, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, Active = true, ZIndex = 14 }, host)
+			corner(f, 12)
+			stroke(f, C.mana, 0.4, 1.4)
+			make("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14) }, f)
+			make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, f)
+			local back = make("TextButton", { Name = "Back", LayoutOrder = -1, Size = UDim2.fromOffset(96, 30), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, Text = "◀  BACK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 13, ZIndex = 15 }, f)
+			corner(back, 15)
+			stroke(back, C.mana, 0.5)
+			sounds(back, "open")
+			back.Activated:Connect(function()
+				if page == f then
+					page = nil
+				end
+				f:Destroy()
+			end)
+			page = f :: any
+			build(f :: any)
+			return
+		end
 		local f = make("Frame", { Name = "Page", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.42, 40, 0.56, 0), Size = UDim2.fromScale(0.3, 0.66), BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, ZIndex = 12 }, host)
 		corner(f, 12)
 		stroke(f, C.mana, 0.5, 1.4)
@@ -433,13 +474,13 @@ function TitleMenu.show(parent: Instance, env: any): any
 		end
 		tween(play, 0.25, { Position = UDim2.fromScale(0.5, 1.3) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		tween(hint, 0.2, { TextTransparency = 1 })
-		tween(logo, 0.45, { Position = UDim2.fromScale(0.215, 0.1), Size = UDim2.fromScale(0.36, 0.08) })
+		tween(logo, 0.45, if narrow then { Position = UDim2.fromScale(0.5, 0.115), Size = UDim2.fromScale(0.7, 0.05) } else { Position = UDim2.fromScale(0.215, 0.1), Size = UDim2.fromScale(0.36, 0.08) })
 		tween(tag, 0.3, { TextTransparency = 1 })
 		local f = make("Frame", { Name = "Menu", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 11 }, gui)
 		menuFrame = f
-		local col = make("ScrollingFrame", { Name = "Tiles", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(-0.45, 0, 0.56, 0), Size = UDim2.fromScale(0.42, 0.74), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0, ZIndex = 12 }, f)
+		local col = make("ScrollingFrame", { Name = "Tiles", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(if narrow then -1 else -0.45, 0, 0.56, 0), Size = if narrow then UDim2.fromScale(1, 0.78) else UDim2.fromScale(0.42, 0.74), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0, ZIndex = 12 }, f)
 		make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, col)
-		make("UIPadding", { PaddingLeft = UDim.new(0, 28), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 4) }, col)
+		make("UIPadding", { PaddingLeft = UDim.new(0, if narrow then 14 else 28), PaddingRight = UDim.new(0, if narrow then 14 else 8), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, if narrow then 30 else 0) }, col)
 		tween(col, 0.4, { Position = UDim2.new(0, 0, 0.56, 0) }, Enum.EasingStyle.Quart)
 		local order = 0
 		local function add(glyph, title, line, color, fn)
@@ -474,12 +515,14 @@ function TitleMenu.show(parent: Instance, env: any): any
 				end
 			end)
 		end
-		-- your Hunter on the right
-		preview = podium(f)
+		-- your Hunter on the right (a narrow screen: in a strip at the top of the column)
+		preview = podium(if narrow then col else f, narrow)
 		if env.look then
 			preview.set(env.look)
 		end
-		local edit = make("TextButton", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -60, 0.9, 0), Size = UDim2.fromOffset(150, 34), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 13 }, f)
+		local edit = if narrow
+			then make("TextButton", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -4, 1, -6), Size = UDim2.fromOffset(116, 30), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 13, ZIndex = 13 }, preview.frame)
+			else make("TextButton", { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -60, 0.9, 0), Size = UDim2.fromOffset(150, 34), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.15, Text = "EDIT LOOK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 13 }, f)
 		corner(edit, 17)
 		stroke(edit, C.mana, 0.4)
 		sounds(edit, "open")
@@ -488,7 +531,8 @@ function TitleMenu.show(parent: Instance, env: any): any
 				on.character()
 			end
 		end)
-		if not env.hasLife then
+		-- (with room for it beside the tiles, a first-time player sees NEW LIFE open already)
+		if not env.hasLife and not narrow then
 			newLifePage()
 		end
 	end

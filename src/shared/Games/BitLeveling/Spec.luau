@@ -25,6 +25,69 @@
 ]]
 
 local Skills = require(script.Parent:WaitForChild("Skills"))
+
+-- ── family names (the Family Name spin; server/Surnames.luau). A rolled name goes on every new
+-- life; the rarer tiers carry a small trait. Rolls are earned by playing, never sold. Every name
+-- is an ordinary surname or this game's own house: none is a canon character's family. ──
+local FAMILY_TRAITS = {
+	fam_known = { name = "A Known Name", desc = "A family the neighbourhood knows. +2 Charisma, and +1 base in Charisma checks.", stats = { charisma = 2 }, clash = { charisma = { base = 1 } } },
+	fam_old = { name = "An Old House", desc = "Raised on an old house's discipline. +4 Composure, and +1% heads in every clash.", sanity = 4, heads = 1 },
+	fam_hunter = { name = "A Hunter Family", desc = "There were Hunters in the family before you. Start with 8 million won, and +1 base in fights.", money = 8, fight = { base = 1 } },
+	fam_storied = { name = "A Storied Name", desc = "A name the news already knows. +3% heads in every clash, +3 Charisma, and you start with 15 million won.", heads = 3, stats = { charisma = 3 }, money = 15 },
+}
+for id, def in FAMILY_TRAITS do
+	if Skills.traits[id] == nil then
+		Skills.traits[id] = def
+		table.insert(Skills.traits.order, id)
+	end
+end
+local SURNAMES = {
+	pityAt = 10,
+	pityTier = "rare",
+	tiers = {
+		{ id = "common", name = "Common", weight = 62, color = { 190, 190, 196 }, desc = "An ordinary family name. No trait." },
+		{ id = "uncommon", name = "Known", weight = 24, color = { 120, 200, 140 }, trait = "fam_known" },
+		{ id = "rare", name = "Old House", weight = 9.5, color = { 100, 160, 240 }, trait = "fam_old" },
+		{ id = "epic", name = "Hunter Family", weight = 3.6, color = { 180, 110, 240 }, trait = "fam_hunter" },
+		{ id = "legendary", name = "Storied", weight = 0.9, color = { 255, 196, 80 }, trait = "fam_storied" },
+	},
+	names = {
+		common = {
+			"Kim", "Lee", "Park", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Ahn", "Song", "Jeon",
+			"Hong", "Moon", "Yang", "Bae", "Heo", "Nam", "Sato", "Tanaka", "Walker", "Reyes", "Chen", "Wang", "Sharma", "Patel",
+		},
+		uncommon = {
+			"Bang", "Byun", "Chae", "Eom", "Gil", "Ha", "Bok", "Sun", "Na", "Noh", "Ok", "Pyo", "Ra", "Seok", "Tak", "Wi", "Yeo", "Bong", "Do",
+			"Kondo", "Okafor", "Lindqvist", "Moreau",
+		},
+		rare = { "Namgung", "Hwangbo", "Jegal", "Sagong", "Seonu", "Dokgo", "Dongbang", "Seomun", "Mochizuki", "Ashworth" },
+		epic = { "Eogeum", "Mangjeol", "Sobong", "Janggok", "Hwangmok", "Kurogane", "Valdris" },
+		legendary = { "Cheonmu", "Mugung", "Taeul", "Seorabeol" },
+	},
+	flavor = {
+		Namgung = "Scholars for three hundred years. The house still keeps its own library.",
+		Hwangbo = "A general's line, long ago. The family still rises before dawn.",
+		Jegal = "Strategists, the story goes. Every child learns the board games first.",
+		Sagong = "Builders of bridges and, lately, of shelters.",
+		Seonu = "A quiet house in the hills that sends one child to the city every generation.",
+		Dokgo = "They say a Dokgo never asks for help twice.",
+		Dongbang = "Traders who went east and came back with everyone else's recipes.",
+		Seomun = "Gatekeepers of an old town's west gate. The joke writes itself now.",
+		Mochizuki = "A house from across the sea that keeps the full moon as a holiday.",
+		Ashworth = "Came for a contract twenty years ago and never left.",
+		Eogeum = "Two of the first Hunters this city ever licensed were Eogeums.",
+		Mangjeol = "Raid porters, then raid leaders: the family has never missed a Gate season.",
+		Sobong = "Healers for four generations, Hunters for one, and proud of both.",
+		Janggok = "A valley family. Every one of them tests above average, and nobody knows why.",
+		Hwangmok = "Their grandmother held a street against a break with a kitchen knife and a licence two days old.",
+		Kurogane = "Smiths who started forging for Hunters the year the Gates opened.",
+		Valdris = "A guild founder's name, abroad. Here it only opens some doors.",
+		Cheonmu = "A name on the first page of the Association's own history.",
+		Mugung = "Every school in the country has a hall named after one of them.",
+		Taeul = "The news says the name before it says the rank.",
+		Seorabeol = "An old capital's name, and a family that has stood in front of every break in its city.",
+	},
+}
 -- (v0.19) bonds with everyone you meet, and a party of NPCs (Interactions.luau, Engine/Party)
 local Interactions = require(script.Parent:WaitForChild("Interactions"))
 -- the game's named NPCs (Roster.luau), when the game has one: an empty list until then
@@ -470,6 +533,8 @@ return {
 		-- (v0.19) the party (Engine/Party.luau) and the game's named NPCs (Roster.luau)
 		party = Interactions.party,
 		roster = Roster,
+		-- the Family Name spin (server/Surnames.luau)
+		surnames = SURNAMES,
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,

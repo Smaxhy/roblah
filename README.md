@@ -8,10 +8,11 @@ follows the manhwa's public timeline on the news, and has two worlds (Normal and
 A live 3D city lets you walk as your own customizable **R6** character while Gates (standing
 whirlpools) open around you in real time and monsters come out of the ones that break: 172 kinds in 40 families (elves, dwarves, orcs, insects, undead, demons, dragons...) that fight with 47 special attacks.
 202 weapons in 53 families and nine elements, with ★ to ★★★ and Shiny rolls, a player market, six classes with 72 skills,
-12 magic schools and 251 live moves on a five-slot skill bar, 70 birth talents, 22 turn-based bosses, 15 story arcs and 40 endings (Monarch paths
-included, on a clearly non-canon world line), and an opening cutscene of a raid party walking
+12 magic schools and 329 live moves on a five-slot skill bar, 70 birth talents, 22 turn-based bosses, 15 story arcs and 47 endings (five Monarch classes
+with 90 authorities and 78 moves of their own, on a clearly non-canon world line), and an opening cutscene of a raid party walking
 into a Gate. Everyone you meet can be bonded with, and up to four of them can join your party
-(they accept or refuse, and fight beside you). Every button, swing, spell, monster and Gate has
+(they accept or refuse, and fight beside you). 128 original people have voices, backstories and
+45 personal stories of their own, and 232 world events keep two lives from reading alike. Every button, swing, spell, monster and Gate has
 its own sound, all of it Roblox's own or its licensed libraries.
 
 - **Play:** open `build/BitLeveling.rbxlx` in Roblox Studio and press Play (build it with

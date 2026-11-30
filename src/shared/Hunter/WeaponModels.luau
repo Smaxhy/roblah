@@ -40,8 +40,12 @@
 ]]
 
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
+local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
 
 local WeaponModels = {}
+-- (tools/blender/dump_layout sets this to lay weapons out as a place with the mesh kit has them:
+-- gauntlets and claws worn on the kit's fists)
+WeaponModels.MESH_LAYOUT = false
 
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 local FIRE_TEX = "rbxasset://textures/particles/fire_main.dds"
@@ -1187,9 +1191,65 @@ BUILD.kunai = function(ctx, w)
 end
 
 -- ── hands ──────────────────────────────────────────────────────────────────
+-- With the mesh kit a rig has real fists (R6Rig's kit-only RightFist / LeftFist: the back of the
+-- hand out, the knuckles along its Z), so a gauntlet is worn on them: an armoured sleeve on the
+-- forearm, the fist itself in the weapon's metal, a glowing guard across the knuckles, studs or
+-- claws out of them (each piece Rides the fist: Hunter/MeshLibrary moves it onto the fist's mesh).
+-- With no kit there are no fists to wear it on, and it's the box gauntlet it always was.
+local function ride(p: BasePart, host: string, at: Vector3, turn: Vector3?)
+	p:SetAttribute("Rides", host)
+	p:SetAttribute("RideAt", at)
+	if turn then
+		p:SetAttribute("RideTurn", turn)
+	end
+end
 local function fist(ctx, limb, w, claws: boolean)
 	local P, c = ctx.piece, ctx.colors
 	local big = if w.p.big then 1.2 else 1
+	local side = if limb == ctx.left then "Left" else "Right"
+	local out = if side == "Left" then -1 else 1
+	local hand = ctx.model and ctx.model:FindFirstChild(side .. "Fist")
+	if hand and hand:IsA("BasePart") and (MeshLibrary.ready() or WeaponModels.MESH_LAYOUT) then
+		local host = side .. "Fist"
+		-- the sleeve: flared toward the elbow, a rolled band at its top
+		-- (the kit's vambrace: it wraps the forearm, a rolled rim at each end and a ridge down the front)
+		local g = P(limb, "Gauntlet", Vector3.new(1.16 * big, 0.8, 1.16 * big), CFrame.new(0, -0.52, 0), c.blade, METAL)
+		ctx.role(g, "tube_plate")
+		ctx.role(P(limb, "Cuff", Vector3.new(1.2 * big, 0.16, 1.2 * big), CFrame.new(0, -0.1, 0), c.trim, METAL), "band")
+		-- the fist in the weapon's metal (WeaponModels.detach gives the hand back its own look)
+		if hand:GetAttribute("BareColor") == nil then
+			hand:SetAttribute("BareColor", hand.Color)
+			hand:SetAttribute("BareMaterial", hand.Material.Name)
+		end
+		hand.Color = c.blade
+		hand.Material = METAL
+		local worn = ctx.model:FindFirstChild(host .. "Mesh")
+		if worn and worn:IsA("BasePart") then
+			worn.Color = c.blade
+			worn.Material = METAL
+		end
+		-- across the knuckles (the fist's +X is the back of the hand; mirrored on the left)
+		local k1 = P(limb, "Knuckle", Vector3.new(0.14, 0.2 * big, 0.84), CFrame.new(0, -0.95, -0.5), c.glow, NEON)
+		ctx.role(k1, "strip")
+		ride(k1, host, Vector3.new(out * 0.37, -0.05, 0.08))
+		if w.p.studs then
+			for k = -1, 1 do
+				local stud = P(limb, "Stud" .. k, Vector3.new(0.2, 0.2, 0.2), CFrame.new(k * 0.32, -0.95, -0.62), c.trim, METAL, "ball")
+				ride(stud, host, Vector3.new(out * 0.46, -0.05, 0.08 + k * 0.26))
+			end
+		end
+		if claws then
+			for k = -1, 1 do
+				-- a curved claw out of each knuckle, down past the fingers and a little outward
+				local claw = P(limb, "Claw" .. k, Vector3.new(0.17, 1.0, 0.2), CFrame.new(k * 0.32, -1.45, -0.35), c.trim, METAL)
+				ctx.role(claw, "horn_y")
+				ride(claw, host, Vector3.new(out * 0.4, -0.56, 0.08 + k * 0.26), Vector3.new(180, 0, out * 9))
+			end
+		end
+		ctx.trail(limb, g, CFrame.new(0, -1.5, -0.3), CFrame.new(0, -0.7, -0.3))
+		ctx.focus(k1)
+		return
+	end
 	local g = P(limb, "Gauntlet", Vector3.new(1.14 * big, 0.95, 1.14 * big), CFrame.new(0, -0.6, 0), c.blade, METAL)
 	P(limb, "Cuff", Vector3.new(1.18 * big, 0.14, 1.18 * big), CFrame.new(0, -0.12, 0), c.trim, METAL)
 	local k1 = P(limb, "Knuckle", Vector3.new(1.18 * big, 0.22, 0.3), CFrame.new(0, -0.95, -0.5 * big), c.glow, NEON)
@@ -1595,6 +1655,29 @@ function WeaponModels.detach(model: Model)
 	for _, key in { "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle" } do
 		model:SetAttribute(key, nil)
 	end
+	-- a fist that wore a gauntlet gets its own look back
+	for _, side in { "Right", "Left" } do
+		local hand = model:FindFirstChild(side .. "Fist")
+		local bare = hand and hand:GetAttribute("BareColor")
+		if hand and hand:IsA("BasePart") and typeof(bare) == "Color3" then
+			local okM, material = pcall(function()
+				return (Enum.Material :: any)[hand:GetAttribute("BareMaterial")]
+			end)
+			hand.Color = bare
+			if okM and material then
+				hand.Material = material
+			end
+			local worn = model:FindFirstChild(side .. "FistMesh")
+			if worn and worn:IsA("BasePart") then
+				worn.Color = bare
+				if okM and material then
+					worn.Material = material
+				end
+			end
+			hand:SetAttribute("BareColor", nil)
+			hand:SetAttribute("BareMaterial", nil)
+		end
+	end
 end
 
 -- put a weapon in a rig's hands; returns the pieces
@@ -1629,6 +1712,7 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 	local trails, foci = {}, {}
 	local sockets = 0
 	local ctx: any = {
+		model = model,
 		right = right,
 		left = left,
 		torso = model:FindFirstChild("Torso"),

@@ -361,6 +361,23 @@ function Kit.factorText(f: any): string
 	return string.format("%s%d%%  %s", if d >= 0 then "+" else "", d, f.text or "")
 end
 
+-- a narrow screen (a phone held upright): these screens stack what they'd otherwise put side by side
+function Kit.narrow(gui: Instance): boolean
+	local w = 1280
+	pcall(function()
+		local cam = workspace.CurrentCamera
+		if cam and cam.ViewportSize.X > 1 then
+			w = cam.ViewportSize.X
+		end
+	end)
+	pcall(function()
+		if gui:IsA("GuiBase2d") and (gui :: any).AbsoluteSize.X > 1 then
+			w = (gui :: any).AbsoluteSize.X
+		end
+	end)
+	return w < 700
+end
+
 -- a modal frame over a scrim, centred, navy with a mana rim. Returns the frame and the scrim.
 function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: number): (any, any)
 	local scrim = make("Frame", { Name = name, BackgroundColor3 = C.scrim, BackgroundTransparency = 0.25, Size = UDim2.fromScale(1, 1), ZIndex = z, Active = true }, gui)
@@ -368,7 +385,7 @@ function Kit.modal(gui: Instance, name: string, maxW: number, maxH: number, z: n
 		Name = "Window",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.94, 0.92),
+		Size = if Kit.narrow(gui) then UDim2.new(1, -12, 1, -70) else UDim2.fromScale(0.94, 0.92),
 		BackgroundColor3 = C.panel,
 		ZIndex = z + 1,
 	}, scrim)
@@ -467,20 +484,23 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 	end
 
 	-- header
-	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 14), Size = UDim2.new(1, -40, 0, 52), ZIndex = Z }, frame)
-	local nameLabel = Kit.label(header, { Name = "Name", FontFace = F.display, TextSize = 28, Size = UDim2.new(1, -110, 0, 32), ZIndex = Z })
-	local kindLabel = Kit.label(header, { Name = "Kind", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, -110, 0, 18), ZIndex = Z })
-	Kit.button(header, "CLOSE", C.mana, NpcProfile.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, 4), size = UDim2.fromOffset(96, 32), zIndex = Z })
+	-- (a narrow screen: their picture and class in a strip across the top, what you know under it)
+	local narrow = Kit.narrow(gui)
+	local M = if narrow then 12 else 20
+	local header = make("Frame", { Name = "Header", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 10 else 14), Size = UDim2.new(1, -M * 2, 0, 52), ZIndex = Z }, frame)
+	local nameLabel = Kit.label(header, { Name = "Name", FontFace = F.display, TextSize = if narrow then 22 else 28, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, if narrow then -94 else -110, 0, 32), ZIndex = Z })
+	local kindLabel = Kit.label(header, { Name = "Kind", FontFace = F.uiMedium, TextSize = if narrow then 12 else 13, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, if narrow then 0 else -110, 0, 18), ZIndex = Z })
+	Kit.button(header, "CLOSE", C.mana, NpcProfile.close, { name = "Close", anchor = Vector2.new(1, 0), position = UDim2.new(1, 0, 0, if narrow then 0 else 4), size = if narrow then UDim2.fromOffset(84, 28) else UDim2.fromOffset(96, 32), zIndex = Z })
 
 	-- left: them
-	local left = make("Frame", { Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(20, 76), Size = UDim2.new(0, 270, 1, -96), ZIndex = Z }, frame)
+	local left = make("Frame", { Name = "Left", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, if narrow then 68 else 76), Size = if narrow then UDim2.new(1, -M * 2, 0, 128) else UDim2.new(0, 270, 1, -96), ZIndex = Z }, frame)
 	-- right: what you know
 	local body = make("ScrollingFrame", {
 		Name = "Body",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(310, 76),
-		Size = UDim2.new(1, -330, 1, -96),
+		Position = if narrow then UDim2.fromOffset(M, 206) else UDim2.fromOffset(310, 76),
+		Size = if narrow then UDim2.new(1, -M * 2, 1, -216) else UDim2.new(1, -330, 1, -96),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 5,
@@ -512,26 +532,31 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		kindLabel.Text = string.format("%s  ·  age %s%s", p.kindName or "", tostring(p.age or "?"), if p.metAt then "  ·  you met at " .. tostring(p.metAt) else "")
 
 		-- ── left ──
-		local card = make("Frame", { Name = "Figure", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 330), ZIndex = Z }, left)
+		local card = make("Frame", { Name = "Figure", BackgroundColor3 = C.panelLo, Size = if narrow then UDim2.new(0, 104, 1, 0) else UDim2.new(1, 0, 0, 330), ZIndex = Z }, left)
 		Kit.corner(card, 8)
 		local cardRim = Kit.stroke(card, rcol, if rank >= 5 then 2 else 1.5, 0.15)
-		Kit.portrait(card, p.look, { full = true, size = UDim2.fromScale(1, 1), zIndex = Z + 1, cornerRadius = 8 })
-		Kit.rankBadge(card, rank, 46, { Position = UDim2.fromOffset(10, 10), ZIndex = Z + 3 })
+		Kit.portrait(card, p.look, { full = not narrow, size = UDim2.fromScale(1, 1), zIndex = Z + 1, cornerRadius = 8 })
+		Kit.rankBadge(card, rank, if narrow then 30 else 46, { Position = if narrow then UDim2.fromOffset(6, 6) else UDim2.fromOffset(10, 10), ZIndex = Z + 3 })
+		local info = make("Frame", { Name = "Info", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(116, 2) else UDim2.fromOffset(0, 340), Size = if narrow then UDim2.new(1, -116, 1, -2) else UDim2.new(1, 0, 1, -340), ZIndex = Z }, left)
+		Kit.list(info, 4)
 		if p.inParty then
 			local cond = CONDITION[p.condition or "fine"] or CONDITION.fine
-			local chip = Kit.chip(card, cond.text, cond.color)
-			chip.AnchorPoint = Vector2.new(1, 0)
-			chip.Position = UDim2.new(1, -10, 0, 12)
-			chip.ZIndex = Z + 3
-			local banner = Kit.label(card, { Name = "InParty", Text = "IN YOUR PARTY", FontFace = F.display, TextSize = 14, TextColor3 = C.ink, TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0, BackgroundColor3 = C.mana, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(140, 24), ZIndex = Z + 3 })
-			Kit.corner(banner, 12)
+			if narrow then
+				-- (no room on the little picture: said beside it)
+				Kit.label(info, { Name = "InParty", RichText = true, Text = string.format("IN YOUR PARTY  <font color=\"#%s\">%s</font>", Kit.hex(cond.color), cond.text), FontFace = F.display, TextSize = 12, TextColor3 = C.mana, LayoutOrder = 0, ZIndex = Z })
+			else
+				local chip = Kit.chip(card, cond.text, cond.color)
+				chip.AnchorPoint = Vector2.new(1, 0)
+				chip.Position = UDim2.new(1, -10, 0, 12)
+				chip.ZIndex = Z + 3
+				local banner = Kit.label(card, { Name = "InParty", Text = "IN YOUR PARTY", FontFace = F.display, TextSize = 14, TextColor3 = C.ink, TextXAlignment = Enum.TextXAlignment.Center, BackgroundTransparency = 0, BackgroundColor3 = C.mana, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.fromOffset(140, 24), ZIndex = Z + 3 })
+				Kit.corner(banner, 12)
+			end
 		end
 		if p.canon then
 			Kit.flare(cardRim, C.gold)
 		end
-		local info = make("Frame", { Name = "Info", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 340), Size = UDim2.new(1, 0, 1, -340), ZIndex = Z }, left)
-		Kit.list(info, 4)
-		Kit.label(info, { Name = "Class", Text = if rank > 0 then string.format("%s-rank %s", LETTERS[rank], p.className or "Hunter") else "No rank: never awakened", FontFace = F.display, TextSize = 18, TextColor3 = if rank == 6 then C.gold else rcol:Lerp(Color3.new(1, 1, 1), 0.2), LayoutOrder = 1, ZIndex = Z })
+		Kit.label(info, { Name = "Class", Text = if rank > 0 then string.format("%s-rank %s", LETTERS[rank], p.className or "Hunter") else "No rank: never awakened", FontFace = F.display, TextSize = if narrow then 16 else 18, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if rank == 6 then C.gold else rcol:Lerp(Color3.new(1, 1, 1), 0.2), LayoutOrder = 1, ZIndex = Z })
 		if rank > 0 then
 			local pips = string.rep("■", p.power or 0) .. string.rep("□", 5 - (p.power or 0))
 			Kit.label(info, { Name = "Power", Text = "TRAINED UP  " .. pips, FontFace = F.mono, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })
@@ -574,14 +599,14 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 			Kit.stroke(odds, C.stroke, 1, 0.2)
 			Kit.padding(odds, 8, 10)
 			Kit.list(odds, 2)
-			Kit.label(odds, { Name = "Chance", RichText = true, Text = string.format("CHANCE THEY'D JOIN YOUR PARTY  <font color=\"#%s\"><b>%s</b></font>", Kit.hex(Kit.oddsColor(p.odds)), Kit.pct(p.odds)), FontFace = F.display, TextSize = 14, LayoutOrder = 0 })
+			Kit.label(odds, { Name = "Chance", RichText = true, Text = string.format("%s  <font color=\"#%s\"><b>%s</b></font>", if narrow then "CHANCE THEY'D JOIN" else "CHANCE THEY'D JOIN YOUR PARTY", Kit.hex(Kit.oddsColor(p.odds)), Kit.pct(p.odds)), FontFace = F.display, TextSize = 14, LayoutOrder = 0 })
 			for i, f in p.factors or {} do
 				if i <= 6 then
-					Kit.label(odds, { Text = Kit.factorText(f), FontFace = F.ui, TextSize = 12, TextColor3 = if (f.delta or 0) >= 0 then C.good else C.bad, LayoutOrder = i })
+					Kit.label(odds, { Text = Kit.factorText(f), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 12, TextColor3 = if (f.delta or 0) >= 0 then C.good else C.bad, LayoutOrder = i })
 				end
 			end
 			if p.why then
-				Kit.label(odds, { Text = p.why, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.warn, LayoutOrder = 20 })
+				Kit.label(odds, { Text = p.why, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.warn, LayoutOrder = 20 })
 			end
 		end
 		-- their story, as far as they've told it
@@ -608,7 +633,8 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 				TextColor3 = if ready then C.manaHi else C.faint,
 				BackgroundTransparency = 0.1,
 				BackgroundColor3 = if ready then C.manaLo else C.panelLo,
-				Size = UDim2.new(1, 0, 0, 28),
+				Size = UDim2.new(1, 0, 0, if narrow then 44 else 28),
+				TextWrapped = narrow,
 				LayoutOrder = nextOrder(),
 				ZIndex = Z,
 			})

@@ -2107,6 +2107,7 @@ function App.start()
 		useTitle = okTitle and okCfg and type(Cfg) == "table" and type(Cfg.hunterLive) == "table" and Cfg.hunterLive.enabled ~= false and Cfg.hunterLive.titleMenu ~= false
 	end
 	local title = nil
+	local titleSized = false
 	function actions.showTitleMenu(direct: boolean?)
 		if title then
 			title.destroy()
@@ -2137,7 +2138,30 @@ function App.start()
 		local okG, GateVfx = pcall(function()
 			return require(script.Parent:WaitForChild("GateVfx", 2))
 		end)
-		menuHolder.Size = UDim2.fromScale(1, 1)
+		-- the title is a whole screen, not a column: as wide as the canvas (the holder is centred
+		-- on the main column, which is centred while the side panels are away), and it stays so
+		local function sizeTitle()
+			local gui = menuGui()
+			local abs = if gui then gui.AbsoluteSize else Vector2.zero
+			if abs.X <= 0 or abs.Y <= 0 then
+				menuHolder.Size = UDim2.fromScale(1, 1)
+				return
+			end
+			local sc = Layout.scaleFor(abs)
+			menuHolder.Size = UDim2.new(0, math.max(320, math.floor(abs.X / sc)), 1, 0)
+		end
+		sizeTitle()
+		do
+			local gui = menuGui()
+			if gui and not titleSized then
+				titleSized = true
+				gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+					if title then
+						sizeTitle()
+					end
+				end)
+			end
+		end
 		local modeId = info.modes and info.modes[1] and info.modes[1].id or nil
 		title = TitleMenu.show(menuHolder, {
 			R6Rig = R6Rig,

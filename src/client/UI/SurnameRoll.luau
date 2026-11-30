@@ -248,7 +248,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 					Parent = content,
 				})
 			end
-			if ctx.info and ctx.info.storeOpen then
+			if ctx.info and ctx.info.storeOpen and state.rollsSold ~= false then
 				local more = Kit.button({
 					name = "MoreRolls",
 					text = "More rolls in the Store",
