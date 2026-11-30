@@ -14,9 +14,19 @@ import bpy, json, math, os, sys
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import kit  # the role meshes
+# (BL_KIT: another kit.py to model the meshes with, BL_LAYOUT: another layout.json, e.g. an older
+# kit and rig for a before/after pair; the pictures still go to tools/blender/out)
+if os.environ.get("BL_KIT"):
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location("kit", os.environ["BL_KIT"])
+    kit = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(kit)
+    kit.OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
+else:
+    import kit  # the role meshes
 
 OUT = kit.OUT
+LAYOUT = os.environ.get("BL_LAYOUT") or os.path.join(OUT, "layout.json")
 TO_BLENDER = kit.TO_BLENDER
 
 try:
@@ -119,40 +129,154 @@ def corners(part):
     return out
 
 
-def shown(model, use_kit=True):
+def shown(model, use_kit=True, roles=None):
     """The parts the game shows: with the kit, a socket's mesh replaces the parts that drew it
-    (MeshCover) and a dressed piece hides its stand-in detail (CoveredBy); without it, a socket is
-    drawn by those parts and is itself shrunk to nothing (Hunter/MeshLibrary.dress)."""
-    parts = [p for p in model["parts"] if p.get("transparency", 0) < 0.99]
+    (MeshCover), a dressed piece hides its stand-in detail (CoveredBy), and a kit-only part
+    (KitOnly: the fists, the hips) is drawn by its mesh; without it, a socket is drawn by those
+    parts and is itself shrunk to nothing, and kit-only parts stay unseen (Hunter/MeshLibrary.dress).
+    `roles` is the kit's set of roles (default: every role kit.py makes)."""
+    roles = set(kit.ROLES) if roles is None else roles
     if not use_kit:
-        return [p for p in parts if not p.get("meshId")]
-    roles = set(kit.ROLES)
+        return [p for p in model["parts"] if p.get("transparency", 0) < 0.99 and not p.get("meshId") and not p.get("kitOnly")]
+    parts = [p for p in model["parts"] if p.get("transparency", 0) < 0.99 or (p.get("kitOnly") and p.get("role") in roles)]
     sockets = {p["meshId"] for p in parts if p.get("meshId") and p.get("role") in roles}
-    dressed = {p["name"] for p in parts if p.get("role") in roles}
-    return [p for p in parts if not (p.get("meshCover") in sockets or (p.get("coveredBy") and p["coveredBy"] in dressed))]
+    dressed = {p["name"]: p for p in parts if p.get("role") in roles}
+    out = []
+    for p in parts:
+        if p.get("meshCover") in sockets or (p.get("coveredBy") and p["coveredBy"] in dressed):
+            continue
+        host = dressed.get(p.get("rides") or "")
+        if host is not None:
+            # (it rides a kit-only part the kit draws: put it where the rig asked, on that part)
+            at = p.get("rideAt") or [0, 0, 0]
+            turn = p.get("rideTurn") or [0, 0, 0]
+            m = (cf_matrix(host["cf"]) @ Matrix.Translation(at) @ Matrix.Rotation(math.radians(turn[0]), 4, "X")
+                 @ Matrix.Rotation(math.radians(turn[1]), 4, "Y") @ Matrix.Rotation(math.radians(turn[2]), 4, "Z"))
+            p = dict(p, cf=[m[0][3], m[1][3], m[2][3], m[0][0], m[0][1], m[0][2], m[1][0], m[1][1], m[1][2], m[2][0], m[2][1], m[2][2]],
+                     follows=host.get("follows") or p.get("follows"))
+        out.append(p)
+    return out
 
 
-def place(model, cell_center, cell_size, turn_deg, use_kit=True, extra_scale=1.0):
-    parts = shown(model, use_kit)
-    pts = [c for p in parts for c in corners(p)]
-    lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
-    hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
-    center = (lo + hi) / 2
-    ext = max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, 1e-3)
-    s = cell_size / ext * extra_scale
-    base = (Matrix.Translation(cell_center) @ Matrix.Rotation(math.radians(14), 4, "X") @ Matrix.Rotation(math.radians(turn_deg), 4, "Z")
+# ── the face: the FacePlate's frames (dump_layout faceOf), painted into a texture ──────────────
+_faces = {}
+
+
+def face_image(face, px=4):
+    """An RGBA picture of the face as the game's SurfaceGui draws it (px pixels per canvas unit)."""
+    cw, ch = face["canvas"]
+    W, H = int(cw * px), int(ch * px)
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    for r in face["rects"]:
+        w, h = max(1, int(round(r["w"] * W))), max(1, int(round(r["h"] * H)))
+        layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        d = ImageDraw.Draw(layer)
+        a = int(255 * max(0.0, min(1.0, r["alpha"])))
+        d.rounded_rectangle((0, 0, w - 1, h - 1), radius=r["radius"] * px, fill=tuple(r["color"]) + (a,))
+        if r.get("rot"):
+            layer = layer.rotate(-r["rot"], resample=Image.BICUBIC, expand=True)
+        cx, cy = (r["x"] + r["w"] / 2) * W, (r["y"] + r["h"] / 2) * H
+        img.alpha_composite(layer, (int(round(cx - layer.width / 2)), int(round(cy - layer.height / 2))))
+    return img
+
+
+def face_material(face):
+    key = json.dumps(face["rects"], sort_keys=True)
+    if key in _faces:
+        return _faces[key]
+    path = os.path.join(OUT, f"_face{len(_faces)}.png")
+    face_image(face).save(path)
+    img = bpy.data.images.load(path)
+    img.pack()
+    os.remove(path)
+    m = bpy.data.materials.new(f"face{len(_faces)}")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = img
+    tex.interpolation = "Cubic"
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
+    bsdf.inputs["Roughness"].default_value = 0.5
+    try:
+        m.surface_render_method = "BLENDED"
+    except Exception:
+        pass
+    _faces[key] = m
+    return m
+
+
+def face_object(face, matrix):
+    """A plane on the FacePlate's front (-Z), the canvas's left at the plate's +X (the Front face
+    read from in front of the character), carrying the face texture."""
+    W, H, D = face["size"]
+    me = bpy.data.meshes.new("face")
+    z = -D / 2 - 0.002
+    verts = [((0.5 - u) * W, (0.5 - v) * H, z) for (u, v) in ((0, 0), (1, 0), (1, 1), (0, 1))]
+    me.from_pydata(verts, [], [(0, 3, 2, 1)])
+    me.update()
+    uv = me.uv_layers.new()
+    for loop in me.loops:
+        u, v = ((0, 0), (1, 0), (1, 1), (0, 1))[loop.vertex_index]
+        uv.data[loop.index].uv = (u, 1 - v)
+    ob = bpy.data.objects.new("Face", me)
+    ob.matrix_world = matrix @ cf_matrix(face["cf"])
+    ob.data.materials.append(face_material(face))
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def place(model, cell_center, cell_size, turn_deg, use_kit=True, extra_scale=1.0, fixed=None, tilt=14, roles=None, pose=None):
+    """Lay a model's parts (with the kit's meshes) in a cell. `fixed` = (scale, centre) puts every
+    model at the same scale around the same point (close-ups); otherwise it fills the cell.
+    `pose` maps a limb's name to a turn about its joint (the animated previews)."""
+    parts = shown(model, use_kit, roles)
+    if fixed:
+        s, center = fixed[0] * extra_scale, Vector(fixed[1])
+    else:
+        pts = [c for p in parts for c in corners(p)]
+        lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+        hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+        center = (lo + hi) / 2
+        ext = max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z, 1e-3)
+        s = cell_size / ext * extra_scale
+    base = (Matrix.Translation(cell_center) @ Matrix.Rotation(math.radians(tilt), 4, "X") @ Matrix.Rotation(math.radians(turn_deg), 4, "Z")
             @ Matrix.Scale(s, 4) @ TO_BLENDER @ Matrix.Translation(-center))
     coll = bpy.context.scene.collection
+    joints = {p["name"]: Vector(p["joint"]) for p in model["parts"] if p.get("joint")}
+
+    def limb_turn(p):
+        limb = p["name"] if p.get("joint") else p.get("follows")
+        if pose and limb in pose and limb in joints:
+            j = joints[limb]
+            return Matrix.Translation(j) @ pose[limb] @ Matrix.Translation(-j)
+        return Matrix.Identity(4)
+
+    if model.get("face") and Image:
+        head_turn = limb_turn({"name": "FacePlate", "follows": "Head"})
+        face = model["face"]
+        head = next((p for p in parts if p["name"] == "Head"), None)
+        if use_kit and head and head.get("role") == "body_head":
+            # (MeshLibrary settleFace: the plate's drawn side just in front of the kit's head)
+            hm = cf_matrix(head["cf"])
+            rel = hm.inverted() @ cf_matrix(face["cf"])
+            z = -head["size"][2] / 2 - 0.008 + face["size"][2] / 2
+            settled = hm @ Matrix.Translation((rel[0][3], rel[1][3], z))
+            face = dict(face, cf=[settled[0][3], settled[1][3], settled[2][3], settled[0][0], settled[0][1], settled[0][2],
+                                  settled[1][0], settled[1][1], settled[1][2], settled[2][0], settled[2][1], settled[2][2]])
+        face_object(face, base @ head_turn)
     for p in parts:
         role = p.get("role") if use_kit else None
         key = role or ("Head" if p["name"] == "Head" and "gait" not in model else p.get("shape", "Block"))
         me = unit_mesh(key)
         ob = bpy.data.objects.new(p["name"], me)
         sx, sy, sz = p["size"]
-        ob.matrix_world = base @ cf_matrix(p["cf"]) @ Matrix.Diagonal((sx, sy, sz, 1))
+        ob.matrix_world = base @ limb_turn(p) @ cf_matrix(p["cf"]) @ Matrix.Diagonal((sx, sy, sz, 1))
         ob.data = me
         ob.material_slots and None
-        mat = material(p["color"], p["material"], p.get("transparency", 0))
+        # (a kit-only part's mesh shows whole, as MeshLibrary.dress does)
+        mat = material(p["color"], p["material"], 0 if (use_kit and p.get("kitOnly")) else p.get("transparency", 0))
         ob.active_material = mat
         if not ob.material_slots:
             ob.data.materials.append(mat)
@@ -295,7 +419,7 @@ def anim(name, kinds, frames=12, cols=3, width=1080):
     kit.reset()
     _mats.clear()
     _meshes.clear()
-    layout = json.load(open(os.path.join(OUT, "layout.json")))
+    layout = json.load(open(LAYOUT))
     models = [m for m in layout["monsters"] if m["kind"] in kinds]
     models.sort(key=lambda m: kinds.index(m["kind"]))
     cell = 10.0
@@ -352,6 +476,204 @@ def anim(name, kinds, frames=12, cols=3, width=1080):
         print("wrote", gif)
 
 
+# ── close-ups: a few characters front and back, larger, weapon in hand; the weapon fit; R6 walking ──
+def r6_pose(phase, amp=0.75):
+    """The R6 walk (Roblox's own animation swings arms and legs about their joints' X axis):
+    the right arm with the left leg. Turns about the rig's X in Roblox space."""
+    s = math.sin(phase)
+    rx = lambda a: Matrix.Rotation(a, 4, "X")
+    return {"Right Arm": rx(s * amp * 0.85), "Left Arm": rx(-s * amp * 0.85), "Right Leg": rx(-s * amp), "Left Leg": rx(s * amp)}
+
+
+def studio_light(sc, bg=(0.045, 0.05, 0.07)):
+    """A key, a fill and a rim, and a soft blue-grey sky: shapes read by their shading."""
+    for o in [o for o in sc.collection.objects if o.type == "LIGHT"]:
+        bpy.data.objects.remove(o)
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0.32, 0.35, 0.42, 1)
+    sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
+    # (the background seen by the camera stays dark: a light path trick)
+    try:
+        nt = sc.world.node_tree
+        lp = nt.nodes.new("ShaderNodeLightPath")
+        mix = nt.nodes.new("ShaderNodeMixShader")
+        dark = nt.nodes.new("ShaderNodeBackground")
+        dark.inputs[0].default_value = bg + (1,)
+        out = nt.nodes["World Output"]
+        nt.links.new(lp.outputs["Is Camera Ray"], mix.inputs[0])
+        nt.links.new(nt.nodes["Background"].outputs[0], mix.inputs[1])
+        nt.links.new(dark.outputs[0], mix.inputs[2])
+        nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    except Exception:
+        pass
+    for i, (rot, energy, color) in enumerate((((55, 0, 210), 3.4, (1.0, 0.96, 0.9)), ((70, 0, 120), 1.1, (0.8, 0.88, 1.0)),
+                                              ((-60, 0, 10), 2.6, (0.85, 0.9, 1.0)))):
+        l = bpy.data.objects.new(f"light{i}", bpy.data.lights.new(f"light{i}", "SUN"))
+        l.data.energy = energy
+        l.data.color = color
+        l.data.angle = math.radians(8)
+        l.rotation_euler = [math.radians(a) for a in rot]
+        sc.collection.objects.link(l)
+
+
+def grid(name, cells, cols, cell_w, aspect, title, width, use_kit=True, samples=32, roles=None):
+    """cells: [(model, turn, fixed, label, pose, tilt)] laid out left to right, top to bottom, in
+    portrait cells (height = aspect x width)."""
+    kit.reset()
+    _mats.clear()
+    _meshes.clear()
+    _faces.clear()
+    rows = math.ceil(len(cells) / cols)
+    cell_h = cell_w * aspect
+    world_w = cols * cell_w
+    for i, (model, turn, fixed, label, pose, tilt) in enumerate(cells):
+        c, r = i % cols, i // cols
+        center = Vector((world_w / 2 - (c + 0.5) * cell_w, 0, -(r + 0.5) * cell_h + rows * cell_h / 2))
+        place(model, center, cell_w * 0.8, turn, use_kit, fixed=fixed, tilt=tilt, roles=roles, pose=pose)
+    H = int(width * rows * cell_h / world_w)
+    sc = scene_setup(width, H, world_w, Vector((0, 0, 0)))
+    sc.cycles.samples = samples
+    studio_light(sc)
+    path = os.path.join(OUT, name + ".png")
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    if Image:
+        img = Image.open(path).convert("RGB")
+        top = 34
+        canvas = Image.new("RGB", (img.width, img.height + top), (8, 10, 16))
+        canvas.paste(img, (0, top))
+        d = ImageDraw.Draw(canvas)
+        try:
+            font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 15)
+            small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
+        except Exception:
+            font = small = ImageFont.load_default()
+        d.text((10, 8), title, fill=(255, 150, 110), font=font)
+        cw, ch = img.width / cols, img.height / rows
+        for i, cell in enumerate(cells):
+            c, r = i % cols, i // cols
+            d.text((c * cw + 8, top + r * ch + 6), cell[3], fill=(225, 225, 235), font=small)
+        canvas.save(path)
+    print("wrote", path)
+    return path
+
+
+CLOSEUP = ["fighter_a", "mage_a", "tank_a", "ranger_a"]
+CLOSEUP2 = ["assassin_a", "healer_a", "streetwear", "office"]
+
+
+def closeup(layout, ids, name, use_kit=True, title=None):
+    """Front and back of each character, at one scale, weapon in hand."""
+    models = {m["preset"]: m for m in layout["closeups"]}
+    front, back = [], []
+    fixed = (1.42, (0.0, -0.32, 0.0))
+    for pid in ids:
+        m = models[pid]
+        front.append((m, 28, fixed, m["name"] + " · front", None, 6))
+        back.append((m, 208, fixed, m["name"] + " · back", None, 6))
+    return grid(name, front + back, len(ids), 9.0, 1.12, title or "BITLEVELING · CHARACTERS (Cycles)", 1800, use_kit)
+
+
+def crops(name, shots, cols, px, title, samples=12, use_kit=True):
+    """Each shot rendered alone (a close crop: the camera on `target`, `width` studs across),
+    then laid out as a sheet. shots: [(model, turn, target (root space), width, label)]."""
+    kit.reset()
+    _mats.clear()
+    _meshes.clear()
+    _faces.clear()
+    spacing = 40.0
+    centres = []
+    for i, shot in enumerate(shots):
+        model, turn, target, width, label = shot[:5]
+        pose = shot[5] if len(shot) > 5 else None
+        c = Vector((i * spacing, 0, 0))
+        place(model, c, 1.0, turn, use_kit, fixed=(1.0, target), tilt=0 if not pose else 4, pose=pose)
+        centres.append((c, width))
+    sc = scene_setup(px, px, 4.0, Vector((0, 0, 0)))
+    sc.cycles.samples = samples
+    studio_light(sc)
+    cam = sc.camera
+    tiles = []
+    for i, (c, width) in enumerate(centres):
+        cam.data.ortho_scale = width
+        cam.location = c + Vector((0, 60, 0))
+        path = os.path.join(OUT, f"_crop{i:03d}.png")
+        sc.render.filepath = path
+        bpy.ops.render.render(write_still=True)
+        tiles.append(path)
+    rows = math.ceil(len(shots) / cols)
+    top = 34
+    sheet_img = Image.new("RGB", (cols * px, rows * px + top), (8, 10, 16))
+    d = ImageDraw.Draw(sheet_img)
+    try:
+        font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 15)
+        small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 12)
+    except Exception:
+        font = small = ImageFont.load_default()
+    d.text((10, 8), title, fill=(255, 150, 110), font=font)
+    for i, path in enumerate(tiles):
+        c, r = i % cols, i // cols
+        sheet_img.paste(Image.open(path).convert("RGB"), (c * px, top + r * px))
+        d.text((c * px + 6, top + r * px + 4), shots[i][4], fill=(225, 225, 235), font=small)
+        os.remove(path)
+    out = os.path.join(OUT, name + ".png")
+    sheet_img.save(out)
+    print("wrote", out)
+    return out
+
+
+def fit_sheet(layout, name="fit", families=None):
+    """Every weapon family in the hand: the right hand, front and side, close (the left too for
+    the families held in both hands)."""
+    models = layout["fit"]
+    if families:
+        models = [m for m in models if m["family"] in families]
+    shots = []
+    for m in models:
+        for side, turn in (("Right", -90), ("Left", 90)):
+            held = any(p["name"].startswith("Weapon") and p.get("follows") == side + " Arm" for p in m["parts"])
+            if side == "Left" and not held:
+                continue
+            arm = next(p for p in m["parts"] if p["name"] == side + " Arm")
+            hand = (arm["cf"][0], arm["cf"][1] - 0.85, arm["cf"][2] - 0.2)
+            tag = "" if side == "Right" else " (left)"
+            shots.append((m, 0, hand, 3.4, m["family"] + tag + " · front"))
+            shots.append((m, turn, hand, 3.4, m["family"] + tag + " · side"))
+    return crops(name, shots, 8, 225, "BITLEVELING · EVERY WEAPON FAMILY IN THE HAND (front, side; the left hand too where it holds)")
+
+
+def walk_sheet(layout, ids, name="walk", frames=(0.0, 1.5708, 3.1416, 4.7124), use_kit=True):
+    """Characters mid-stride (the R6 walk), side and three-quarter: the shoulders and hips."""
+    models = {m["preset"]: m for m in layout["closeups"] + [dict(r, preset=r["preset"]) for r in layout["rigs"]]}
+    shots = []
+    for pid in ids:
+        m = models[pid]
+        for ph in frames:
+            shots.append((m, -90, (0.0, -0.4, 0.0), 7.0, f"{m['name']} · stride {int(math.degrees(ph))}", r6_pose(ph)))
+        shots.append((m, -35, (0.0, -0.4, 0.0), 7.0, f"{m['name']} · stride, 3/4", r6_pose(frames[1])))
+    return crops(name, shots, len(frames) + 1, 360, "BITLEVELING · THE R6 WALK WITH THE KIT: SHOULDERS AND HIPS (side, three-quarter)", samples=20, use_kit=use_kit)
+
+
+BODY_PARTS = {"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "LeftFist", "RightFist", "Hips", "Shoe", "Boot", "Sole"}
+
+
+def body_sheet(layout, name="body", use_kit=True, colors=True):
+    """The body alone (the six parts, the fists, the hips, the shoes), from every side and in
+    stride: for modelling the body meshes."""
+    m = layout["fit"][0]
+    m = dict(m, parts=[p for p in m["parts"] if p["name"] in BODY_PARTS])
+    if colors:
+        tint = {"Torso": [70, 110, 160], "Left Arm": [214, 170, 140], "Right Arm": [214, 170, 140], "Left Leg": [60, 64, 80], "Right Leg": [60, 64, 80], "Hips": [60, 64, 80]}
+        m["parts"] = [dict(p, color=tint.get(p["name"], p["color"])) for p in m["parts"]]
+    fixed = (1.25, (0.0, -0.35, 0.0))
+    cells = [(m, 0, fixed, "front", None, 2), (m, 35, fixed, "three-quarter", None, 8), (m, 90, fixed, "side", None, 2),
+             (m, 180, fixed, "back", None, 2)]
+    for ph in (1.5708, 4.7124):
+        cells.append((m, 90, fixed, f"stride {int(math.degrees(ph))}", r6_pose(ph, 0.8), 2))
+    cells.append((m, 30, fixed, "stride, 3/4", r6_pose(1.5708, 0.8), 8))
+    cells.append((m, -60, fixed, "stride, back 3/4", r6_pose(4.7124, 0.8), 8))
+    return grid(name, cells, 4, 8.0, 1.05, "BITLEVELING · THE R6 BODY MESHES (and in stride)", 1800, use_kit, samples=24)
+
+
 def kit_items(layout):
     # each role at the proportions of a part that really plays it (a wing is long and thin)
     sizes = {}
@@ -388,7 +710,7 @@ def kit_items(layout):
 
 def main():
     what = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else (sys.argv[1] if len(sys.argv) > 1 else "all")
-    layout = json.load(open(os.path.join(OUT, "layout.json")))
+    layout = json.load(open(LAYOUT))
     rank = "EDCBAS"
     if what in ("monsters", "all"):
         sheet("monsters", layout["monsters"], 8, 10.0, 35, "BITLEVELING · THE BESTIARY WITH THE BLENDER MESH KIT (Cycles), E TO S",
@@ -408,6 +730,19 @@ def main():
     if what in ("kit", "all"):
         sheet("kit", kit_items(layout), 10, 10.0, 35, "BITLEVELING · THE MESH KIT: ONE MESH PER ROLE (each one stretches to the part that plays it)",
               lambda it: it["role"], width=1800)
+    if what in ("closeup", "characters", "all"):
+        closeup(layout, CLOSEUP, "characters", title="BITLEVELING · CHARACTERS WITH THE MESH KIT, WEAPON IN HAND (front, back)")
+        closeup(layout, CLOSEUP2, "characters2", title="BITLEVELING · CHARACTERS WITH THE MESH KIT, WEAPON IN HAND (front, back)")
+    if what == "closeup-parts":
+        closeup(layout, CLOSEUP, "characters_parts", use_kit=False, title="BITLEVELING · CHARACTERS AS PARTS (no kit)")
+    if what in ("fit", "all"):
+        fit_sheet(layout)
+    if what.startswith("fit:"):
+        fit_sheet(layout, "fit_some", what[4:].split(","))
+    if what in ("walk", "all"):
+        walk_sheet(layout, ["fighter_a", "streetwear", "ranger_a"])
+    if what in ("body", "all"):
+        body_sheet(layout)
 
 
 if __name__ == "__main__":

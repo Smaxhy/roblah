@@ -376,8 +376,8 @@
    "bones": 0
   },
   "boot": {
-   "verts": 230,
-   "tris": 452,
+   "verts": 355,
+   "tris": 688,
    "bones": 0
   },
   "belt_pouch": {
@@ -549,6 +549,336 @@
    "verts": 838,
    "tris": 1672,
    "bones": 0
+  },
+  "body_head": {
+   "verts": 410,
+   "tris": 816,
+   "bones": 0
+  },
+  "body_torso": {
+   "verts": 296,
+   "tris": 588,
+   "bones": 0
+  },
+  "body_arm_r": {
+   "verts": 300,
+   "tris": 596,
+   "bones": 0
+  },
+  "body_arm_l": {
+   "verts": 300,
+   "tris": 596,
+   "bones": 0
+  },
+  "body_leg_r": {
+   "verts": 242,
+   "tris": 480,
+   "bones": 0
+  },
+  "body_leg_l": {
+   "verts": 242,
+   "tris": 480,
+   "bones": 0
+  },
+  "body_hips": {
+   "verts": 146,
+   "tris": 288,
+   "bones": 0
+  },
+  "hand_r": {
+   "verts": 306,
+   "tris": 580,
+   "bones": 0
+  },
+  "hand_l": {
+   "verts": 306,
+   "tris": 580,
+   "bones": 0
+  },
+  "shoe": {
+   "verts": 210,
+   "tris": 416,
+   "bones": 0
+  },
+  "shoe_low": {
+   "verts": 210,
+   "tris": 416,
+   "bones": 0
+  },
+  "boot_tall": {
+   "verts": 355,
+   "tris": 688,
+   "bones": 0
+  },
+  "sole": {
+   "verts": 146,
+   "tris": 288,
+   "bones": 0
+  },
+  "toe_cap": {
+   "verts": 146,
+   "tris": 288,
+   "bones": 0
+  },
+  "band": {
+   "verts": 220,
+   "tris": 440,
+   "bones": 0
+  },
+  "band_cord": {
+   "verts": 120,
+   "tris": 240,
+   "bones": 0
+  },
+  "band_wide": {
+   "verts": 220,
+   "tris": 440,
+   "bones": 0
+  },
+  "band_flare": {
+   "verts": 220,
+   "tris": 440,
+   "bones": 0
+  },
+  "band_roll": {
+   "verts": 176,
+   "tris": 352,
+   "bones": 0
+  },
+  "tube": {
+   "verts": 220,
+   "tris": 440,
+   "bones": 0
+  },
+  "tube_plate": {
+   "verts": 240,
+   "tris": 480,
+   "bones": 0
+  },
+  "bracer": {
+   "verts": 216,
+   "tris": 432,
+   "bones": 0
+  },
+  "tube_flare": {
+   "verts": 216,
+   "tris": 432,
+   "bones": 0
+  },
+  "sleeve_cap": {
+   "verts": 212,
+   "tris": 420,
+   "bones": 0
+  },
+  "sleeve_long": {
+   "verts": 212,
+   "tris": 420,
+   "bones": 0
+  },
+  "torso_shell": {
+   "verts": 296,
+   "tris": 588,
+   "bones": 0
+  },
+  "mantle": {
+   "verts": 336,
+   "tris": 672,
+   "bones": 0
+  },
+  "collar": {
+   "verts": 216,
+   "tris": 432,
+   "bones": 0
+  },
+  "hood_down": {
+   "verts": 182,
+   "tris": 360,
+   "bones": 0
+  },
+  "skirt_pleat": {
+   "verts": 336,
+   "tris": 672,
+   "bones": 0
+  },
+  "panel": {
+   "verts": 112,
+   "tris": 220,
+   "bones": 0
+  },
+  "panel_x": {
+   "verts": 112,
+   "tris": 220,
+   "bones": 0
+  },
+  "plate": {
+   "verts": 112,
+   "tris": 220,
+   "bones": 0
+  },
+  "plate_x": {
+   "verts": 112,
+   "tris": 220,
+   "bones": 0
+  },
+  "pocket": {
+   "verts": 112,
+   "tris": 220,
+   "bones": 0
+  },
+  "pocket_x": {
+   "verts": 112,
+   "tris": 220,
+   "bones": 0
+  },
+  "strip": {
+   "verts": 56,
+   "tris": 108,
+   "bones": 0
+  },
+  "plaque": {
+   "verts": 112,
+   "tris": 220,
+   "bones": 0
+  },
+  "stud": {
+   "verts": 52,
+   "tris": 100,
+   "bones": 0
+  },
+  "gem": {
+   "verts": 34,
+   "tris": 64,
+   "bones": 0
+  },
+  "buckle": {
+   "verts": 168,
+   "tris": 324,
+   "bones": 0
+  },
+  "knot": {
+   "verts": 128,
+   "tris": 252,
+   "bones": 0
+  },
+  "seam": {
+   "verts": 58,
+   "tris": 112,
+   "bones": 0
+  },
+  "loop_x": {
+   "verts": 154,
+   "tris": 308,
+   "bones": 0
+  },
+  "hair_cap": {
+   "verts": 242,
+   "tris": 480,
+   "bones": 0
+  },
+  "hair_back": {
+   "verts": 56,
+   "tris": 108,
+   "bones": 0
+  },
+  "hair_fringe": {
+   "verts": 56,
+   "tris": 108,
+   "bones": 0
+  },
+  "hair_side": {
+   "verts": 56,
+   "tris": 108,
+   "bones": 0
+  },
+  "hair_fall": {
+   "verts": 56,
+   "tris": 108,
+   "bones": 0
+  },
+  "hair_spike": {
+   "verts": 34,
+   "tris": 64,
+   "bones": 0
+  },
+  "hair_lock": {
+   "verts": 52,
+   "tris": 100,
+   "bones": 0
+  },
+  "hair_puff": {
+   "verts": 200,
+   "tris": 396,
+   "bones": 0
+  },
+  "hair_shell": {
+   "verts": 486,
+   "tris": 968,
+   "bones": 0
+  },
+  "hair_tied": {
+   "verts": 486,
+   "tris": 968,
+   "bones": 0
+  },
+  "dome": {
+   "verts": 266,
+   "tris": 528,
+   "bones": 0
+  },
+  "brim": {
+   "verts": 112,
+   "tris": 220,
+   "bones": 0
+  },
+  "soft_box": {
+   "verts": 152,
+   "tris": 300,
+   "bones": 0
+  },
+  "soft_disc": {
+   "verts": 146,
+   "tris": 288,
+   "bones": 0
+  }
+ },
+ "r6": {
+  "fist": {
+   "size": [
+    0.6428847371501687,
+    0.7931522238254547,
+    0.8265945279598237
+   ],
+   "hole": [
+    -0.08926140037656319,
+    -0.10518017296214673,
+    0.08867378321608534
+   ]
+  },
+  "hair": {
+   "shell": {
+    "size": [
+     1.330666604412308,
+     1.0910582799436046,
+     1.2978630825032813
+    ],
+    "centre": [
+     -7.838101640916806e-05,
+     0.18947086002819766,
+     0.036740905569216054
+    ]
+   },
+   "tied": {
+    "size": [
+     1.3048818902469432,
+     0.9856517584176103,
+     1.2635029489482177
+    ],
+    "centre": [
+     -4.11193960257461e-05,
+     0.19217412079119492,
+     0.03219752935063441
+    ]
+   }
   }
  }
 }

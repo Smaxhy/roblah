@@ -419,10 +419,31 @@ for presets, headwear, back items and faces; `-- outfits` for every top, bottom,
 glove and accessory; `-- zoom id,id` for chosen presets close up; `-- weapons` for every weapon, `-- weapons fx` for every swing and hit), and
 `node tools/gui_render/shoot.js --dump <json> --png <png>` draws them.
 
-**Blender and Studio:** monsters, weapons and gear can wear smooth Blender-made meshes (a mesh
-kit modeled by scripts in `tools/blender`). There is also a Studio plugin that installs, previews,
-checks and play-tests the game, and a bridge for running Luau in Studio from a terminal or an AI
-tool. All three are covered in [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
+**The characters with the mesh kit.** With the kit in the place, every rig (yours, the party's,
+the opening's, every civilian in the live city) turns into a stylised, smooth R6 avatar that
+matches the weapons:
+- **The body:** a rounded head on a short neck, with a flat front where the face is drawn (the
+  face plate settles onto it); a torso with a chest, shoulder blades and sloped shoulders; arms
+  with a shoulder cap, an elbow and a wrist; legs with a knee and a calf.
+- **The hands:** closed fists with a thumb. A weapon's grip runs through the fist, which turns
+  to the grip (the wrist bends forward round an upright shaft). Gloves and gauntlets colour
+  the fist.
+- **Hair:** a sculpted haircut with locks and a side-swept fringe, or a tied-back one. Spikes,
+  tails, buns and long falls are meshes of their own.
+- **Clothes and gear:** every piece has a mesh, so no hard box is left: bands and cuffs, sleeves,
+  collars, mantles, panels, pockets with flaps, plates, studs, gems, buckles, knots, hems...
+- **Joints:** the body still animates on its Motor6Ds. Arms swing without a gap at the
+  shoulder, and a hips piece covers the tops of the legs in a stride.
+- **Without the kit:** everything stays parts and looks exactly as it does now.
+
+![Before and after: the same characters](images/characters_before.jpg)
+![With the kit](images/characters_after.jpg)
+
+**Blender and Studio:** monsters, weapons, gear and the characters themselves can wear smooth
+Blender-made meshes (a mesh kit modelled by scripts in `tools/blender`). There is also a Studio
+plugin that installs, previews, checks and play-tests the game, and a bridge for running Luau in
+Studio from a terminal or an AI tool. All three are covered in
+[`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
 
 ## Testing
 
