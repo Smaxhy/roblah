@@ -122,7 +122,7 @@ return {
 		tags = { "danger" },
 		when = { flags = { "sgr_on" } },
 		choices = {
-			{ label = "Go down and turn yourself in", result = { setFlags = { "sgr_surrendered" }, schedule = { event = "sg_rogue_06", inYears = 1 }, log = "You walked down the stairs with your hands where they could see them." } },
+			{ label = "Go down and turn yourself in", result = { setFlags = { "sgr_surrendered", "met_npc_arin_yeon" }, addRelation = { kind = "acquaintance", name = "Arin Yeon", bond = 18, roster = "npc_arin_yeon" }, schedule = { event = "sg_rogue_06", inYears = 1 }, log = "You walked down the stairs with your hands where they could see them. The agent waiting at the bottom, a B-rank called Arin Yeon, put the cuffs on herself and said, quietly, 'Thank you for not running. Most people run.' She took your statement herself, all night, and bought you a coffee at four." } },
 			{
 				label = "Offer to testify against the crew",
 				hint = "Only if you have something true to tell them.",

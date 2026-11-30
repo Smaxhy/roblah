@@ -13,6 +13,13 @@
 		R6Rig.pose(model, CFrame.new(...))     -- move the whole rig (keeps the joints)
 		R6Rig.wearHair(model, accessory, dye)  -- put a hair accessory on
 		R6Rig.ANIMS                            -- the R6 animation ids (idle, walk, run, jump, fall)
+		R6Rig.gripFists(model)                 -- close the kit's fists round a weapon's grips again
+		                                          (build does it; call it after re-arming a rig)
+
+	With the Blender mesh kit (Hunter/MeshLibrary) the rig becomes a smooth R6 avatar: the body,
+	clothes and gear wear meshes, and a few KitOnly parts (invisible as parts) are drawn only by the
+	kit: RightFist / LeftFist (closed fists, R6Rig.FIST), Hips (over the hip joints) and HairShell
+	(a sculpted haircut for block hair, R6Rig.HAIR).
 
 	The rig stands with its feet on y = 0, faces -Z, before it's moved.
 ]]
@@ -353,6 +360,19 @@ local function drawFace(head: BasePart, look: any, model: Model)
 	return plate
 end
 
+-- (a part that only stands in for detail another part's mesh has: Hunter/MeshLibrary hides it
+-- once that part wears its mesh)
+local function covered(p: BasePart, by: string): BasePart
+	p:SetAttribute("CoveredBy", by)
+	return p
+end
+
+-- the kit's sculpted haircuts (tools/blender/kit.py shell_box: their box in the head's space)
+R6Rig.HAIR = {
+	shell = { size = Vector3.new(1.3307, 1.0911, 1.2979), centre = Vector3.new(0, 0.1895, 0.0367) },
+	tied = { size = Vector3.new(1.3049, 0.9857, 1.2635), centre = Vector3.new(0, 0.1922, 0.0322) },
+}
+
 -- ── block hair, for "no accessory" styles and when a mesh can't load ──────
 local function blockHair(model: Model, head: BasePart, style: string, color: Color3)
 	if style == "none" then
@@ -362,9 +382,21 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 	local function hp(name, size, offset, shapeType)
 		return shell(model, head, "Hair" .. name, size, offset, color, Enum.Material.SmoothPlastic, shapeType)
 	end
+	-- (with the mesh kit, a whole sculpted haircut: tools/blender/kit.py hair_shell_mesh; the cap,
+	-- the back and the fringe stand in for it as parts)
+	local tied = style == "ponytail" or style == "bun" or style == "braid" or style == "slick"
+	local box = if tied then R6Rig.HAIR.tied else R6Rig.HAIR.shell
+	local hairShell = newPart({ Name = "HairShell", Size = box.size, Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1, CFrame = head.CFrame * CFrame.new(box.centre) })
+	hairShell:SetAttribute("KitOnly", true)
+	hairShell:SetAttribute("MeshRole", if tied then "hair_tied" else "hair_shell")
+	local hw = Instance.new("WeldConstraint")
+	hw.Part0 = head
+	hw.Part1 = hairShell
+	hw.Parent = hairShell
+	hairShell.Parent = model
 	-- every style has a cap
-	hp("Cap", Vector3.new(HEAD + 0.1, 0.32, HEAD + 0.1), CFrame.new(0, H - 0.06, 0.02))
-	hp("Back", Vector3.new(HEAD + 0.1, 0.7, 0.18), CFrame.new(0, H - 0.4, H + 0.02))
+	covered(hp("Cap", Vector3.new(HEAD + 0.1, 0.32, HEAD + 0.1), CFrame.new(0, H - 0.06, 0.02)), "HairShell")
+	covered(hp("Back", Vector3.new(HEAD + 0.1, 0.7, 0.18), CFrame.new(0, H - 0.4, H + 0.02)), "HairShell")
 	if style == "messy" or style == "spiky" then
 		for i = -2, 2 do
 			hp("Spike" .. i, Vector3.new(0.26, 0.34, 0.26), CFrame.new(i * 0.24, H + 0.12, (i % 2) * 0.16 - 0.08) * CFrame.Angles(math.rad(i * 6), 0, math.rad(-i * 12)))
@@ -374,7 +406,7 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 		hp("SideL", Vector3.new(0.18, len, HEAD * 0.9), CFrame.new(-H - 0.04, H - len / 2, 0.05))
 		hp("SideR", Vector3.new(0.18, len, HEAD * 0.9), CFrame.new(H + 0.04, H - len / 2, 0.05))
 		hp("Fall", Vector3.new(HEAD + 0.1, len, 0.2), CFrame.new(0, H - len / 2, H + 0.06))
-		hp("Fringe", Vector3.new(HEAD + 0.08, 0.2, 0.14), CFrame.new(0, H - 0.18, -H - 0.02))
+		covered(hp("Fringe", Vector3.new(HEAD + 0.08, 0.2, 0.14), CFrame.new(0, H - 0.18, -H - 0.02)), "HairShell")
 	elseif style == "ponytail" then
 		hp("Tie", Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, H - 0.1, H + 0.12), Enum.PartType.Ball)
 		hp("Tail", Vector3.new(0.28, 1.2, 0.28), CFrame.new(0, H - 0.75, H + 0.24))
@@ -396,7 +428,7 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 	elseif style == "sidecut" or style == "slick" then
 		hp("Swoop", Vector3.new(HEAD * 0.7, 0.2, HEAD + 0.12), CFrame.new(if style == "sidecut" then 0.2 else 0, H + 0.08, 0) * CFrame.Angles(0, 0, math.rad(-6)))
 	elseif style == "crop" then
-		hp("Fringe", Vector3.new(HEAD + 0.06, 0.16, 0.12), CFrame.new(0, H - 0.12, -H - 0.02))
+		covered(hp("Fringe", Vector3.new(HEAD + 0.06, 0.16, 0.12), CFrame.new(0, H - 0.12, -H - 0.02)), "HairShell")
 	end
 end
 R6Rig.blockHair = blockHair
@@ -431,10 +463,6 @@ local SKIN_SIDES = { "Left", "Right" }
 
 local function role(p: BasePart, r: string): BasePart
 	p:SetAttribute("MeshRole", r)
-	return p
-end
-local function covered(p: BasePart, by: string): BasePart
-	p:SetAttribute("CoveredBy", by)
 	return p
 end
 local function luma(c: Color3): number
@@ -565,7 +593,7 @@ local function dressTop(ctx: any)
 			end
 		end
 		if top.stripes then
-			A("Stripe", V(0.06, 1.86, 1.03), at(o * 0.52, 0.02, 0), trim)
+			A("Stripe", V(0.06, 1.86, 0.36), at(o * 0.52, 0.02, 0), trim)
 		end
 		if top.colorblock then
 			A("Block", V(1.07, 0.62, 1.07), at(0, 0.68, 0), trim, cloth)
@@ -983,7 +1011,7 @@ local function dressBottom(ctx: any)
 			end
 		end
 		if b.stripes then
-			L("Stripe", V(0.06, 1.9, 0.5), at(o * 0.52, 0, 0), ctx.trim)
+			L("Stripe", V(0.06, 1.9, 0.32), at(o * 0.52, 0, 0), ctx.trim)
 		end
 		if b.cuffs then
 			L("Cuff", V(1.04, 0.16, 1.04), at(0, -0.62, 0), shade(col, 0.75))
@@ -1094,6 +1122,128 @@ local function shoesOn(ctx: any)
 	end
 end
 
+-- ── the kit's own parts: unseen as parts, drawn only by the mesh kit (Hunter/MeshLibrary) ──
+--[[ The fists (tools/blender/kit.py hand(): a closed fist round a grip hole along its Z, the
+	thumb at the front) and the hips (the seat of the trousers over the tops of both legs, so a
+	stride never shows the hip joints). They carry KitOnly = true: with no kit they stay
+	invisible and the rig looks exactly as it does in parts; with the kit, their meshes show and
+	the parts that stood in for them (the Hand, a glove's box) are CoveredBy them. ]]
+R6Rig.FIST = {
+	-- the mesh's box (kit.fist_hole()), the grip hole in it (fractions of the box from its centre,
+	-- for the right hand; the left is mirrored) and the size it's drawn at
+	size = Vector3.new(0.6429, 0.7932, 0.8266),
+	hole = Vector3.new(-0.0893, -0.1052, 0.0887),
+	scale = 1.1,
+	-- the grip hole of a hand that holds nothing, in the arm's space (its Z: the hole's axis)
+	rest = CFrame.new(0, -0.98, -0.04) * CFrame.Angles(math.rad(-8), 0, 0),
+}
+local function kitOnly(model: Model, limb: BasePart, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, meshRole: string): BasePart
+	local p = newPart({ Name = name, Size = size, Color = color, Material = material or SMOOTH, Transparency = 1, CFrame = cf })
+	p:SetAttribute("KitOnly", true)
+	p:SetAttribute("MeshRole", meshRole)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = limb
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = model
+	return p
+end
+-- put a fist where its grip hole is `hold` (in the arm's space; the hole along hold's Z): a
+-- weapon's grip goes through it (R6Rig's weaponOn), or the hand rests (FIST.rest)
+function R6Rig.placeFist(model: Model, side: string, hold: CFrame?)
+	local arm = model:FindFirstChild(side .. " Arm") :: BasePart?
+	local fist = model:FindFirstChild(side .. "Fist") :: BasePart?
+	if not arm or not fist then
+		return
+	end
+	local F = R6Rig.FIST
+	local size = F.size * F.scale
+	local hole = Vector3.new(F.hole.X * (if side == "Left" then -1 else 1), F.hole.Y, F.hole.Z) * size
+	for _, w in fist:GetChildren() do
+		if w:IsA("WeldConstraint") then
+			w:Destroy()
+		end
+	end
+	fist.Size = size
+	fist.CFrame = arm.CFrame * (hold or F.rest) * CFrame.new(-hole)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = arm
+	w.Part1 = fist
+	w.Parent = fist
+	local mesh = model:FindFirstChild(side .. "FistMesh") :: BasePart?
+	if mesh then
+		mesh.CFrame = fist.CFrame
+	end
+end
+-- each fist round its weapon's grip: the rod-like weapon piece on that arm whose axis passes
+-- nearest the resting hand (a sword's grip, a spear's shaft, a bow's riser) runs through the
+-- fist's hole; the wrist turns toward the forearm (bent forward for an upright shaft) and the back
+-- of the hand faces out. A hand with no grip near it rests. Call it again after re-arming a rig.
+function R6Rig.gripFists(model: Model)
+	for _, side in SKIN_SIDES do
+		local arm = model:FindFirstChild(side .. " Arm") :: BasePart?
+		if not arm or not model:FindFirstChild(side .. "Fist") then
+			continue
+		end
+		local rest = R6Rig.FIST.rest.Position
+		local best, bestD = nil, 0.85
+		for _, p in model:GetChildren() do
+			if p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Weapon" and p.Transparency < 0.95 then
+				local w = p:FindFirstChildOfClass("WeldConstraint")
+				if w and w.Part0 == arm then
+					local s = p.Size
+					local rel = arm.CFrame:ToObjectSpace(p.CFrame)
+					-- (rod-like: long and thin; its long axis in the arm's space)
+					local axis, len, a, b
+					if s.X >= s.Y and s.X >= s.Z then
+						axis, len, a, b = rel.RightVector, s.X, s.Y, s.Z
+					elseif s.Y >= s.Z then
+						axis, len, a, b = rel.UpVector, s.Y, s.X, s.Z
+					else
+						axis, len, a, b = -rel.LookVector, s.Z, s.X, s.Y
+					end
+					if len >= 1.8 * math.max(a, b) and math.max(a, b) <= 0.34 and len >= 0.4 then
+						local t = math.clamp((rest - rel.Position):Dot(axis), -len / 2 + 0.08, len / 2 - 0.08)
+						local q = rel.Position + axis * t
+						local d = (rest - q).Magnitude
+						if d < bestD then
+							best, bestD = { q = q, axis = axis }, d
+						end
+					end
+				end
+			end
+		end
+		if best then
+			local z = best.axis
+			-- the wrist toward the forearm: up the arm, or back if the grip is upright
+			local up = if math.abs(z.Y) < 0.8 then Vector3.new(0, 1, 0) else Vector3.new(0, 0, 1)
+			local y = (up - z * up:Dot(z)).Unit
+			local x = y:Cross(z)
+			if x.X < 0 or (math.abs(x.X) < 0.3 and x.Z > 0) then
+				-- (the hole's direction is either way: take the one that puts the back of the hand out)
+				z = -z
+				x = y:Cross(z)
+			end
+			R6Rig.placeFist(model, side, CFrame.fromMatrix(best.q, x, y, z))
+		else
+			R6Rig.placeFist(model, side)
+		end
+	end
+end
+
+local function kitParts(ctx: any)
+	local parts = ctx.parts
+	for _, side in SKIN_SIDES do
+		local look = ctx.fist[side] or { color = ctx.skin }
+		local arm: BasePart = parts[side .. " Arm"]
+		kitOnly(ctx.model, arm, side .. "Fist", R6Rig.FIST.size * R6Rig.FIST.scale, arm.CFrame, look.color, look.material, if side == "Left" then "hand_l" else "hand_r")
+		R6Rig.placeFist(ctx.model, side)
+	end
+	local torso: BasePart = parts.Torso
+	local legs: BasePart = parts["Right Leg"]
+	kitOnly(ctx.model, torso, "Hips", V(2.06, 0.5, 1.06), torso.CFrame * at(0, -1.06, 0), ctx.bottomCol, legs.Material, "body_hips")
+end
+
 -- ── gloves, and bare hands below a sleeve ──
 local GLOVE_COLORS = {
 	gloves = { 30, 28, 30 }, leather = { 92, 60, 38 }, fingerless = { 34, 32, 36 }, work = { 186, 160, 110 },
@@ -1109,30 +1259,44 @@ local function glovesOn(ctx: any)
 		local gc = GLOVE_COLORS[g]
 		local color = if gc then Color3.fromRGB(gc[1], gc[2], gc[3]) else DARK
 		local covers = true
+		-- what the kit's fist is drawn in (skin, or the glove), and the boxes that stand in for it
+		local fist = { color = ctx.skin, material = SMOOTH }
+		local F = side .. "Fist"
+		local function glove(p: BasePart): BasePart
+			fist = { color = p.Color, material = p.Material }
+			return covered(p, F)
+		end
 		if g == "none" then
 			covers = false
 		elseif g == "gloves" or g == "medical" then
-			A("Glove", V(1.05, 0.44, 1.05), at(0, -0.79, 0), color, if g == "gloves" then LEA else nil)
+			glove(A("Glove", V(1.05, 0.44, 1.05), at(0, -0.79, 0), color, if g == "gloves" then LEA else nil))
 		elseif g == "leather" or g == "work" then
-			A("Glove", V(1.05, 0.42, 1.05), at(0, -0.8, 0), color, LEA)
+			glove(A("Glove", V(1.05, 0.42, 1.05), at(0, -0.8, 0), color, LEA))
 			A("GloveCuff", V(1.14, 0.2, 1.14), at(0, -0.56, 0), shade(color, 0.8), LEA)
 		elseif g == "silk" then
-			A("Glove", V(1.05, 0.56, 1.05), at(0, -0.73, 0), color)
+			glove(A("Glove", V(1.05, 0.56, 1.05), at(0, -0.73, 0), color))
 		elseif g == "fingerless" then
 			covers = false
 			if ctx.sleeved[side] then
-				A("Hand", V(1.03, 0.3, 1.03), at(0, -0.86, 0), ctx.skin)
+				covered(A("Hand", V(1.03, 0.3, 1.03), at(0, -0.86, 0), ctx.skin), F)
 			end
-			A("Glove", V(1.05, 0.28, 1.05), at(0, -0.78, 0), color, LEA)
+			glove(A("Glove", V(1.05, 0.28, 1.05), at(0, -0.78, 0), color, LEA))
 		elseif g == "wraps" then
-			A("Glove", V(1.05, 0.46, 1.05), at(0, -0.78, 0), color)
-			A("WrapBand", V(1.07, 0.07, 1.07), at(0, -0.66, 0) * rot(0, 0, 10), shade(color, 0.85))
-		elseif g == "long" or g == "mage" then
-			A("Glove", V(1.05, if g == "long" then 1.1 else 0.5, 1.05), at(0, if g == "long" then -0.46 else -0.76, 0), color, LEA)
-			A("GloveCuff", V(1.08, 0.08, 1.08), at(0, if g == "long" then 0.06 else -0.5, 0), ctx.trim, if g == "mage" then NEON else nil)
-			if g == "mage" then
-				A("GloveRune", V(0.04, 0.2, 0.2), at(o * 0.53, -0.8, 0) * rot(45, 0, 0), ctx.trim, NEON)
-			end
+			glove(A("Glove", V(1.05, 0.46, 1.05), at(0, -0.78, 0), color))
+			covered(A("WrapBand", V(1.07, 0.07, 1.07), at(0, -0.66, 0) * rot(0, 0, 10), shade(color, 0.85)), F)
+		elseif g == "long" then
+			-- (a long glove: the hand, and the glove up the forearm to the elbow)
+			glove(A("Glove", V(1.05, 0.5, 1.05), at(0, -0.76, 0), color, LEA))
+			A("GloveSleeve", V(1.06, 0.62, 1.06), at(0, -0.2, 0), color, LEA)
+			A("GloveCuff", V(1.08, 0.08, 1.08), at(0, 0.06, 0), ctx.trim)
+		elseif g == "mage" then
+			glove(A("Glove", V(1.05, 0.5, 1.05), at(0, -0.76, 0), color, LEA))
+			A("GloveCuff", V(1.08, 0.08, 1.08), at(0, -0.5, 0), ctx.trim, NEON)
+			local rune = A("GloveRune", V(0.04, 0.2, 0.2), at(o * 0.53, -0.8, 0) * rot(45, 0, 0), ctx.trim, NEON)
+			-- (on the kit's fist: the back of the hand)
+			rune:SetAttribute("Rides", F)
+			rune:SetAttribute("RideAt", Vector3.new(o * 0.3, 0.12, 0))
+			rune:SetAttribute("RideTurn", Vector3.new(45, 0, 0))
 		elseif g == "bracers" then
 			covers = false
 			A("Bracer", V(1.14, 0.62, 1.14), at(0, -0.42, 0), LEATHER, LEA)
@@ -1140,20 +1304,26 @@ local function glovesOn(ctx: any)
 		elseif g == "gauntlets" or g == "claws" then
 			local mc = if g == "claws" then color else ctx.armorCol
 			role(A("Gauntlet", V(1.14, 0.78, 1.14), at(0, -0.62, 0), mc, MET), "gauntlet")
+			fist = { color = shade(mc, 0.92), material = MET }
 			if g == "claws" then
 				for _, k in { -1, 1 } do
-					A("Claw", V(0.07, 0.56, 0.08), at(k * 0.22, -1.18, -0.36) * rot(-18, 0, 0), STEEL, MET)
+					local claw = A("Claw", V(0.07, 0.56, 0.08), at(k * 0.22, -1.18, -0.36) * rot(-18, 0, 0), STEEL, MET)
+					-- (on the kit's fist: out of the knuckles, forward and down)
+					claw:SetAttribute("Rides", F)
+					claw:SetAttribute("RideAt", Vector3.new(o * 0.2, -0.36, k * 0.17 - 0.05))
+					claw:SetAttribute("RideTurn", Vector3.new(-30, 0, o * 30))
 				end
 			else
 				covered(A("GauntletCuff", V(1.26, 0.14, 1.26), at(0, -0.24, 0), shade(mc, 1.15), MET), "Gauntlet")
-				A("Knuckles", V(1.0, 0.16, 0.2), at(0, -0.88, -0.52), shade(mc, 0.8), MET)
+				covered(A("Knuckles", V(1.0, 0.16, 0.2), at(0, -0.88, -0.52), shade(mc, 0.8), MET), F)
 			end
 		end
 		ctx.gloved[side] = covers
 		-- a sleeve that reaches the wrist leaves the hand to draw
 		if not covers and ctx.sleeved[side] and g ~= "fingerless" then
-			A("Hand", V(1.03, 0.3, 1.03), at(0, -0.86, 0), ctx.skin)
+			covered(A("Hand", V(1.03, 0.3, 1.03), at(0, -0.86, 0), ctx.skin), F)
 		end
+		ctx.fist[side] = fist
 	end
 end
 
@@ -1362,12 +1532,14 @@ end
 local function weaponOn(model: Model, _parts: any, look: any, item: any?)
 	if type(item) == "table" and item.base then
 		WeaponModels.attach(model, item.base, item.stars, item.shiny)
-		return
+	else
+		local kind = look.weapon or "none"
+		if kind ~= "none" then
+			WeaponModels.attach(model, kind, 1, false)
+		end
 	end
-	local kind = look.weapon or "none"
-	if kind ~= "none" then
-		WeaponModels.attach(model, kind, 1, false)
-	end
+	-- (the kit's fists close round the grips)
+	R6Rig.gripFists(model)
 end
 
 -- ── on the face and round the neck ──
@@ -1928,8 +2100,15 @@ local function accessoryOn(ctx: any, a: any)
 	local cz = ctx.chestZ or (FZ - 0.05)
 	local k, s = a.kind, a.slot
 	if s == "hand" then
-		R("Ring", V(0.34, 0.08, 0.06), at(0.12, -0.9, -0.53), c, MET)
-		R("RingGem", V(0.12, 0.12, 0.06), at(0.12, -0.9, -0.57) * rot(0, 0, 45), gem, gemMat)
+		local ring = R("Ring", V(0.34, 0.08, 0.06), at(0.12, -0.9, -0.53), c, MET)
+		local ringGem = R("RingGem", V(0.12, 0.12, 0.06), at(0.12, -0.9, -0.57) * rot(0, 0, 45), gem, gemMat)
+		-- (on the kit's fist: round the index finger, its gem at the front)
+		ring:SetAttribute("Rides", "RightFist")
+		ring:SetAttribute("RideAt", Vector3.new(0.02, -0.2, -0.22))
+		ring:SetAttribute("RideTurn", Vector3.new(0, 90, 0))
+		ringGem:SetAttribute("Rides", "RightFist")
+		ringGem:SetAttribute("RideAt", Vector3.new(0.21, -0.2, -0.22))
+		ringGem:SetAttribute("RideTurn", Vector3.new(0, 90, 45))
 	elseif s == "ear" then
 		local x = -(H + 0.04)
 		if k == "stud" then
@@ -2334,12 +2513,13 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		bottomCol = colorOf(look, "bottomColor", { 24, 24, 28 }), armorCol = colorOf(look, "armorColor", { 88, 96, 108 }),
 		backCol = colorOf(look, "backColor", { 52, 54, 60 }),
 		top = Looks.find("TOPS", look.top) or Looks.TOPS[1], bottom = Looks.find("BOTTOMS", look.bottom) or Looks.BOTTOMS[1],
-		sleeved = {}, gloved = {}, robe = 0,
+		sleeved = {}, gloved = {}, robe = 0, fist = {},
 	}
 	dressTop(ctx)
 	dressBottom(ctx)
 	shoesOn(ctx)
 	glovesOn(ctx)
+	kitParts(ctx)
 	if not opts.civilian then
 		armorOn(ctx)
 		if opts.weapon ~= false then

@@ -336,11 +336,10 @@ return {
 
 	gear = { slots = { "weapon", "armor", "charm" }, items = {} },
 
+	-- the look (client/UI/Theme.luau): the Hunter style is the title screen's, everywhere: deep
+	-- navy panels, mana-blue glow, bold Gotham type, Hunter rank colors, dark cards
 	theme = {
-		accent = { 92, 160, 255 },
-		crimson = { 214, 56, 64 },
-		money = { 120, 210, 255 },
-		strange = { 150, 120, 255 },
+		style = "hunter",
 	},
 	backdrop = "city",
 
@@ -492,7 +491,16 @@ return {
 				{ id = "bestiary", name = "Bestiary" },
 				{ id = "game", name = "How This World Works (game)" },
 			},
-			entries = require(script.Parent:WaitForChild("Lore")),
+			-- Lore.luau, and the Archive's further entries (LoreExtra.luau: history, the Association,
+			-- guild economics, Gate science, Hunter culture, the world abroad, ordinary life)
+			entries = (function()
+				local list = table.clone(require(script.Parent:WaitForChild("Lore")))
+				local extra = script.Parent:FindFirstChild("LoreExtra")
+				for _, e in (if extra then require(extra :: any) else {}) do
+					table.insert(list, e)
+				end
+				return list
+			end)(),
 		},
 
 		-- max Vitality by rank (an awakened body holds far more)

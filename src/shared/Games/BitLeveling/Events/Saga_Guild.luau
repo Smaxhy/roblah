@@ -120,7 +120,7 @@ return {
 				label = "Outbid them",
 				hint = "40 {currency}. See who blinks.",
 				requires = { min = { money = 40 } },
-				result = { money = -40, setFlags = { "sgg_held" }, schedule = { event = "sg_guild_05", inYears = 1 }, log = "You won three auctions in a row and lost money on all of them. Ironvale blinked first." },
+				result = { money = -40, setFlags = { "sgg_held", "met_npc_jaehyuk_nam" }, addRelation = { kind = "rival", name = "Jaehyuk Nam", bond = 22, roster = "npc_jaehyuk_nam" }, schedule = { { event = "sg_guild_05", inYears = 1 }, { event = "ns_jaehyuk_nam_1", inYears = 1 }, { event = "ns_jaehyuk_nam_1_k", inYears = 1 } }, log = "You won three auctions in a row and lost money on all of them. Ironvale blinked first. After the third, Jaehyuk Nam, Ironvale's A-rank Mage, who has never lost a raid bid, found you in the corridor. 'Somebody is feeding us your numbers,' he said. 'I don't like winning like that. I'll beat you properly.'" },
 			},
 			{
 				label = "Report it to the Association",

@@ -18,6 +18,7 @@ local AvatarView = require(script.Parent.AvatarView)
 local Vfx = require(script.Parent.Vfx)
 -- (v0.18) the duel on the real 3D stage, with real effects (the figures stay as the fallback)
 local Arena = require(script.Parent.Arena)
+local HunterUi = require(script.Parent.HunterUi)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -68,7 +69,13 @@ function DuelView.open(ctx, layer: Instance, handlers)
 		local nameLabel = new("TextLabel", { Name = "Name", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 20), FontFace = F.uiBold, TextSize = if wide then 15 else 14, TextColor3 = C.text, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = Z + 2, Parent = panel })
 		local status = Kit.caps({ Name = "Status", Text = "", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -44), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = C.sub, TextXAlignment = align, ZIndex = Z + 2, Parent = panel })
 		local holder = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4), Size = UDim2.new(1, 0, 0, 14), ZIndex = Z + 2, Parent = panel })
-		local _b, fill, ghost = bar(holder, Z + 2, if xScale == 0 then C.good else C.crimson, 12)
+		local _b, fill, ghost
+		if Theme.isHunter() then
+			-- (Hunter style) a fight's bar: yours in mana blue, theirs in red
+			_b, fill, ghost = HunterUi.healthBar(holder, Z + 2, if xScale == 0 then C.accent else C.crimson, 12, true)
+		else
+			_b, fill, ghost = bar(holder, Z + 2, if xScale == 0 then C.good else C.crimson, 12)
+		end
 		-- (Health beside the name on a wide screen; on a phone, written on the bar itself)
 		local hpText = new("TextLabel", {
 			BackgroundTransparency = 1,
@@ -88,19 +95,66 @@ function DuelView.open(ctx, layer: Instance, handlers)
 	end
 	self.mine = sidePanel("Me", 0, Enum.TextXAlignment.Left)
 	self.theirs = sidePanel("Them", 0.5, Enum.TextXAlignment.Right)
+	self.hunter = Theme.isHunter()
+	if self.hunter then
+		-- (Hunter style) the arena at night in mana light; the title set heavy; a VS seal between
+		-- the two; the log a lit panel with its own heading
+		local g = root:FindFirstChildOfClass("UIGradient")
+		if g then
+			g.Color = ColorSequence.new({
+				ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 26, 58)),
+				ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 12, 28)),
+				ColorSequenceKeypoint.new(1, Color3.fromRGB(4, 6, 14)),
+			})
+		end
+		self.title.FontFace = F.title
+		self.kicker.FontFace = F.display
+		self.kicker.TextSize = 11
+		local vs = new("Frame", { Name = "Vs", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, stageH * 0.5, stageTop - 4), Size = UDim2.fromOffset(if wide then 64 else 48, if wide then 64 else 48), Rotation = 45, BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = Z + 3, Parent = root }, {
+			Kit.corner(10),
+			new("UIStroke", { Color = C.accentHi, Thickness = 2, Transparency = 0.1 }),
+			Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 160, 196), 0),
+		})
+		HunterUi.glow(vs, C.accent, 0.2)
+		new("TextLabel", { Name = "VsText", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = vs.Position, Size = vs.Size, Text = "VS", FontFace = F.title, TextSize = if wide then 22 else 17, TextColor3 = C.text, ZIndex = Z + 4, Parent = root })
+		for _, side in { self.mine, self.theirs } do
+			side.name.FontFace = F.title
+			side.name.TextSize = if wide then 17 else 14
+			side.status.FontFace = F.display
+			side.status.TextSize = 10
+		end
+	end
 
 	-- what happened last turn, between them
 	self.summary = new("TextLabel", { Name = "Summary", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, stageTop + 4), Size = UDim2.new(0.5, 0, 0, 44), FontFace = F.display, TextSize = if wide then 20 else 15, TextWrapped = true, TextColor3 = C.paperHi, Text = "", ZIndex = Z + 3, Parent = root })
 
 	-- the log
 	local logBox = new("Frame", { Name = "Log", BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.25, BorderSizePixel = 0, Position = UDim2.new(0, pad, stageH, stageTop + 6), Size = UDim2.new(1, -pad * 2, 0, if wide then 74 else 60), ZIndex = Z + 1, Parent = root }, { Kit.corner(4), Kit.stroke(C.stroke, 1, 0.5), Kit.padding(6) })
+	if Theme.isHunter() then
+		logBox.BackgroundTransparency = 0.1
+		logBox.ClipsDescendants = true
+		local st = logBox:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Color = C.accent
+			st.Transparency = 0.7
+		end
+		local pd = logBox:FindFirstChildOfClass("UIPadding")
+		if pd then
+			pd.PaddingLeft = UDim.new(0, 12)
+			pd.PaddingRight = UDim.new(0, 12)
+		end
+	end
 	new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Bottom, Parent = logBox })
 	self.logBox = logBox
 
 	-- your moves
 	local movesTop = stageTop + 6 + (if wide then 74 else 60) + 8
 	local moves = new("ScrollingFrame", { Name = "Moves", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.new(0, pad, stageH, movesTop), Size = UDim2.new(1, -pad * 2, 1 - stageH, -movesTop - pad - 32), CanvasSize = UDim2.new(0, 0, 0, 0), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ZIndex = Z + 1, Parent = root })
-	new("UIGridLayout", { CellSize = UDim2.new(if wide then 0.24 else 0.48, -4, 0, if wide then 62 else 70), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = moves })
+	if Theme.isHunter() then
+		moves.ScrollBarImageColor3 = C.accent
+		moves.ScrollBarThickness = 3
+	end
+	new("UIGridLayout", { CellSize = UDim2.new(if wide then 0.24 else 0.48, -4, 0, if Theme.isHunter() then (if wide then 66 else 54) elseif wide then 62 else 70), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = moves })
 	self.moves = moves
 	self.waiting = new("TextLabel", { Name = "Waiting", BackgroundTransparency = 1, Position = UDim2.new(0, pad, 1, -pad - 28), Size = UDim2.new(0.6, -pad, 0, 24), FontFace = F.serifItalic, TextSize = 15, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Visible = false, ZIndex = Z + 2, Parent = root })
 	self.goHolder = new("Frame", { Name = "Go", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -pad, 1, -pad), Size = UDim2.fromOffset(170, 36), ZIndex = Z + 2, Parent = root })
@@ -203,7 +257,7 @@ function DuelView:set(view)
 	local log = view.log or {}
 	for i = math.max(1, #log - 3), #log do
 		local e = log[i]
-		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextWrapped = true, TextColor3 = TONE[e.tone or ""] or C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = e.text or "", LayoutOrder = i, ZIndex = self.Z + 2, Parent = self.logBox })
+		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextWrapped = true, TextColor3 = TONE[e.tone or ""] or C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = (if self.hunter then "•  " else "") .. (e.text or ""), LayoutOrder = i, ZIndex = self.Z + 2, Parent = self.logBox })
 	end
 
 	-- your moves, or who you're waiting on
@@ -225,7 +279,7 @@ function DuelView:set(view)
 			elseif o.action == "yield" then
 				style = "danger"
 			end
-			self:moveButton(o.name or o.action, sub, style, i, o.enabled ~= false, function()
+			local function act()
 				if self.busy then
 					return
 				end
@@ -234,7 +288,12 @@ function DuelView:set(view)
 					self.handlers.onAct(o.action, o.approach)
 				end
 				self.busy = false
-			end)
+			end
+			if self.hunter then
+				HunterUi.moveCard(self.moves, o, i, { wide = self.wide, enabled = o.enabled ~= false, onClick = act, zIndex = self.Z + 2, oddsWord = "vs their best" })
+			else
+				self:moveButton(o.name or o.action, sub, style, i, o.enabled ~= false, act)
+			end
 		end
 	elseif not view.done then
 		self.waiting.Visible = true
@@ -450,13 +509,33 @@ function DuelView:done(view)
 		end
 	end
 	local scrim = new("Frame", { Name = "End", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = Z, Parent = self.root })
-	new("TextLabel", { Name = "Word", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.new(1, 0, 0, 80), FontFace = F.display, TextSize = 72, TextColor3 = color, Text = word, ZIndex = Z + 1, Parent = scrim })
 	local sub = if view and view.outcome == "yield" then "Someone yielded." elseif view and view.outcome == "down" then "To the end." elseif view and view.abandoned then "They left." else "First real blood."
-	new("TextLabel", { Name = "Who", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(1, 0, 0, 24), FontFace = F.serifItalic, TextSize = 18, TextColor3 = C.text, Text = sub, ZIndex = Z + 1, Parent = scrim })
 	local closed = false
-	Kit.button({ name = "Continue", text = "Continue", style = "primary", size = UDim2.fromOffset(220, 46), position = UDim2.fromScale(0.5, 0.64), anchor = Vector2.new(0.5, 0.5), zIndex = Z + 2, parent = scrim, onClick = function()
-		closed = true
-	end })
+	if self.hunter then
+		-- (Hunter style) a system window, lit in the color of how it went
+		color = if won then Theme.rankTrim elseif view and view.abandoned then C.accentHi else C.crimsonHi
+		local card = new("Frame", { Name = "EndCard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(0.9, 0, 0, 214), BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = Z + 1, Parent = scrim }, {
+			new("UISizeConstraint", { MaxSize = Vector2.new(480, 214) }),
+			Kit.corner(14),
+			new("UIStroke", { Color = color, Thickness = 2, Transparency = 0.1 }),
+			Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(150, 158, 188), 90),
+		})
+		HunterUi.glow(card, color, 0.16)
+		Kit.caps({ Name = "Kicker", Text = if view and view.blood then "Blood duel" else "Duel", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 24), Size = UDim2.new(1, 0, 0, 14), ZIndex = Z + 2, Parent = card })
+		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 42), Size = UDim2.new(1, 0, 0, 54), FontFace = F.title, TextSize = 46, TextColor3 = color, Text = word, ZIndex = Z + 2, Parent = card })
+		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 98), Size = UDim2.new(1, 0, 0, 22), FontFace = F.serifItalic, TextSize = 16, TextColor3 = C.text, Text = sub, ZIndex = Z + 2, Parent = card })
+		Kit.button({ name = "Continue", text = "Continue", style = "primary", size = UDim2.fromOffset(220, 46), position = UDim2.new(0.5, 0, 1, -22), anchor = Vector2.new(0.5, 1), zIndex = Z + 3, parent = card, onClick = function()
+			closed = true
+		end })
+		local sc = new("UIScale", { Scale = 0.85, Parent = card })
+		Kit.tween(sc, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
+	else
+		new("TextLabel", { Name = "Word", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.new(1, 0, 0, 80), FontFace = F.display, TextSize = 72, TextColor3 = color, Text = word, ZIndex = Z + 1, Parent = scrim })
+		new("TextLabel", { Name = "Who", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.new(1, 0, 0, 24), FontFace = F.serifItalic, TextSize = 18, TextColor3 = C.text, Text = sub, ZIndex = Z + 1, Parent = scrim })
+		Kit.button({ name = "Continue", text = "Continue", style = "primary", size = UDim2.fromOffset(220, 46), position = UDim2.fromScale(0.5, 0.64), anchor = Vector2.new(0.5, 0.5), zIndex = Z + 2, parent = scrim, onClick = function()
+			closed = true
+		end })
+	end
 	local t = 0
 	while not closed and t < 8 do
 		local dt = task.wait(0.1)

@@ -60,7 +60,7 @@ return {
 			{
 				label = "Hold the line",
 				clash = { stat = "vitality", foe = "A C-rank Dungeon Break", enemy = "gate_c", coins = 3, base = 13, coinPower = 5, fight = true, fixed = true },
-				win = { willpower = 3, strength = 1, schedule = { event = "sg_wall_03", inYears = 1 }, log = "You held for eleven minutes. The night shift got out. Your shield arm didn't work properly for a week." },
+				win = { willpower = 3, strength = 1, setFlags = { "met_npc_daeho_choo" }, addRelation = { kind = "friend", name = "Daeho Choo", bond = 38, roster = "npc_daeho_choo" }, schedule = { event = "sg_wall_03", inYears = 1 }, log = "You held for eleven minutes. The night shift got out. Your shield arm didn't work properly for a week. Somewhere in the fifth minute a D-rank from a collection crew, Daeho Choo, planted his shield beside yours without a word, and he was still there at the eleventh." },
 				lose = { vitality = { -44, -20 }, sanity = -4, schedule = { event = "sg_wall_03", inYears = 1 }, cause = LINE, log = "The line bent around you. It didn't break, quite." },
 			},
 			{

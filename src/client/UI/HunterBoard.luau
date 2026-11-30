@@ -1,26 +1,38 @@
 --[[
 	THE HUNTER NEWS BOARD (BitLeveling): what the world around this life is doing.
 		NEWS        headlines: the city, the country, the world, and the canon story's public events
-		INCIDENTS   the Gates near this life this year and recent years, what came of each, and what you did
+		INCIDENTS   the Gates near this life this year and recent years, each with its Gate's rank
+		            badge, what came of it, and what you did
 		RECORD      what this life has lived through (awakening, raids, breaks, evacuations...)
 		LIVE        the incidents happening right now in the live city
-	Opened from the dock; reads server handler hwBoard (Engine/HunterWorld.view).
+		ENDINGS     every fate a life can end in: the ones found, and a hint for the rest
+	Opened from the dock and the title menu; reads server handler hwBoard (Engine/HunterWorld.view)
+	and hwFates. Drawn in the Hunter style (UI/HunterUi.modal).
+		Board.open(gui, call, liveList?, opts? { tab = "endings" })   Board.close()
 ]]
 
-local TweenService = game:GetService("TweenService")
-
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local C, F = Theme.colors, Theme.fonts
+local new = Kit.new
 
 local Board = {}
 
 local TONES = {
-	danger = Color3.fromRGB(226, 86, 76),
-	strange = Color3.fromRGB(170, 140, 255),
-	good = Color3.fromRGB(122, 194, 140),
-	plain = Color3.fromRGB(220, 224, 232),
+	danger = Color3.fromRGB(255, 120, 120),
+	strange = Color3.fromRGB(176, 150, 255),
+	good = Color3.fromRGB(122, 214, 150),
+	plain = Color3.fromRGB(220, 226, 240),
 }
 local TAG_WORDS = { ["local"] = "LOCAL", national = "NATIONAL", world = "WORLD", canon = "STORY", live = "LIVE" }
+local TAG_COLORS = {
+	["local"] = Color3.fromRGB(92, 164, 255),
+	national = Color3.fromRGB(120, 200, 220),
+	world = Color3.fromRGB(150, 160, 190),
+	canon = Color3.fromRGB(176, 130, 255),
+	live = Color3.fromRGB(255, 90, 100),
+}
 local OUTCOMES = {
 	cleared = "Cleared",
 	break_contained = "Broke · contained",
@@ -44,31 +56,47 @@ local RANKS = { "E", "D", "C", "B", "A", "S" }
 
 local open: Frame? = nil
 
-local function make(className: string, props: any, parent: Instance?): any
-	local inst = Instance.new(className)
-	for k, v in props do
-		(inst :: any)[k] = v
-	end
-	if parent then
-		inst.Parent = parent
-	end
-	return inst
+-- a small pill: "LOCAL · 12", "AGE 24", "★★★"
+local function pill(parent: Instance, text: string, color: Color3, order: number?, width: number?)
+	return new("TextLabel", {
+		Name = "Pill",
+		BackgroundColor3 = color,
+		BackgroundTransparency = 0.8,
+		Size = UDim2.fromOffset(width or 0, 20),
+		AutomaticSize = if width then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
+		Text = text,
+		TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3),
+		FontFace = F.display,
+		TextSize = 10,
+		LayoutOrder = order or 0,
+		Parent = parent,
+	}, { Kit.round(), Kit.padding(0, 8, 0, 8), Kit.stroke(color, 1, 0.45) })
 end
 
-local function line(parent: Instance, order: number, chip: string?, chipColor: Color3?, text: string, color: Color3?)
-	local row = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.2 }, parent)
-	make("UICorner", { CornerRadius = UDim.new(0, 4) }, row)
-	make("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 6), PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, row)
+-- a row with a mark on the left (a badge, a pill), its words, and an optional second line
+local function entry(body: Instance, order: number, edge: Color3?, markFn: ((Frame) -> number)?, text: string, color: Color3?, second: string?, secondColor: Color3?)
+	local row = HunterUi.row(body, order, edge)
+	Kit.padding(8, 12, 8, 12).Parent = row
 	local x = 0
-	if chip then
-		local c = make("TextLabel", { Size = UDim2.fromOffset(78, 18), BackgroundColor3 = chipColor or C.accentLo, Text = chip, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 12 }, row)
-		make("UICorner", { CornerRadius = UDim.new(0, 3) }, c)
-		x = 86
+	if markFn then
+		local slot = new("Frame", { Name = "Mark", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 0), Parent = row })
+		x = markFn(slot)
+		slot.Size = UDim2.fromOffset(x, 34)
+		x += 10
 	end
-	make("TextLabel", {
-		Position = UDim2.fromOffset(x, 0), Size = UDim2.new(1, -x, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
-		Text = text, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = color or C.text, FontFace = F.ui, TextSize = 14,
-	}, row)
+	local words = new("Frame", {
+		Name = "Words",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(x, 0),
+		Size = UDim2.new(1, -x, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Parent = row,
+	}, { Kit.list(2) })
+	Kit.text({ Name = "Text", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.text, LayoutOrder = 1, Parent = words })
+	if second and second ~= "" then
+		Kit.text({ Name = "Second", Text = second, FontFace = F.ui, TextSize = 12, TextColor3 = secondColor or C.sub, LayoutOrder = 2, Parent = words })
+	end
+	return row
 end
 
 function Board.close()
@@ -80,51 +108,54 @@ end
 
 function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any }?, opts: any?)
 	Board.close()
-	local frame = make("Frame", { Name = "HunterBoard", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.86, 0, 0.82, 0), BackgroundColor3 = C.panel, ZIndex = 20 }, gui)
-	make("UISizeConstraint", { MaxSize = Vector2.new(760, 680) }, frame)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, frame)
-	make("UIStroke", { Color = C.accent, Transparency = 0.35, Thickness = 1.5 }, frame)
+	local m = HunterUi.modal(gui, { name = "HunterBoard", title = "HUNTER NEWS", color = C.accent, zIndex = 20, onClose = Board.close })
+	local frame, sub, body = m.frame, m.sub, m.body
 	open = frame
-	local head = make("TextLabel", { Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -120, 0, 30), BackgroundTransparency = 1, Text = "HUNTER NEWS", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.accentHi, FontFace = F.display, TextSize = 26 }, frame)
-	local sub = make("TextLabel", { Position = UDim2.fromOffset(16, 40), Size = UDim2.new(1, -32, 0, 20), BackgroundTransparency = 1, Text = "Loading...", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 14 }, frame)
-	local closeBtn = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(90, 30), BackgroundColor3 = C.panelHi, Text = "CLOSE", TextColor3 = C.text, FontFace = F.display, TextSize = 14 }, frame)
-	make("UICorner", { CornerRadius = UDim.new(0, 5) }, closeBtn)
-	closeBtn.Activated:Connect(Board.close)
-	local tabs = make("Frame", { Position = UDim2.fromOffset(16, 66), Size = UDim2.new(1, -32, 0, 30), BackgroundTransparency = 1 }, frame)
-	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, tabs)
-	local body = make("ScrollingFrame", { Position = UDim2.fromOffset(16, 104), Size = UDim2.new(1, -32, 1, -116), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, BorderSizePixel = 0 }, frame)
-	make("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, body)
-	local _ = head
+	sub.Text = "Loading..."
 
 	local board: any = nil
 	local function clear()
 		for _, c in body:GetChildren() do
-			if not c:IsA("UIListLayout") then
+			if not (c:IsA("UIListLayout") or c:IsA("UIPadding")) then
 				c:Destroy()
 			end
 		end
 	end
+	local function note(text: string, order: number?)
+		Kit.text({ Name = "Note", Text = text, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = order or 1, Parent = body })
+	end
 	local function showNews()
 		clear()
 		if not board or #board.news == 0 then
-			line(body, 1, nil, nil, if board and board.beforeGates then "There are no Gates yet. The news is about ordinary things." else "No news yet.", C.sub)
+			note(if board and board.beforeGates then "There are no Gates yet. The news is about ordinary things." else "No news yet.")
 			return
 		end
 		for i, n in board.news do
-			line(body, i, (TAG_WORDS[n.tag] or "NEWS") .. " · " .. tostring(n.year), if n.tag == "canon" then Color3.fromRGB(90, 70, 160) elseif n.tag == "live" then C.crimson else C.accentLo, n.text, TONES[n.tone or "plain"])
+			local tagColor = TAG_COLORS[n.tag or ""] or C.accent
+			entry(body, i, if n.tag == "live" then C.crimson else nil, function(slot)
+				pill(slot, (TAG_WORDS[n.tag] or "NEWS") .. " · " .. tostring(n.year), tagColor, 1, 96).Position = UDim2.fromOffset(0, 1)
+				return 96
+			end, n.text, TONES[n.tone or "plain"])
 		end
 	end
 	local function showIncidents()
 		clear()
 		if not board or #board.recent == 0 then
-			line(body, 1, nil, nil, "No Gates near you yet.", C.sub)
+			note("No Gates near you yet.")
 			return
 		end
 		for i, r in board.recent do
-			local kind = if r.kind == "red" then "RED GATE" elseif r.kind == "double" then "DOUBLE" else ((RANKS[r.rank] or "?") .. "-RANK")
-			local you = if r.player and r.player.role then (" · " .. (ROLES[r.player.role] or r.player.role) .. (if r.player.won == true then " (it went well)" elseif r.player.won == false then " (it went badly)" else "")) else ""
-			local text = string.format("%s, %s · %s%s%s", r.place or "?", r.city or "", OUTCOMES[r.outcome or ""] or tostring(r.outcome), if (r.dead or 0) > 0 then string.format(" · %d dead", r.dead) else "", you)
-			line(body, i, kind .. " · " .. tostring(r.year), if r.broke then C.crimson elseif r.kind ~= "gate" then Color3.fromRGB(110, 70, 170) else C.accentLo, text, if r.broke then TONES.danger else C.text)
+			local you = if r.player and r.player.role then ((ROLES[r.player.role] or r.player.role) .. (if r.player.won == true then " (it went well)" elseif r.player.won == false then " (it went badly)" else "")) else nil
+			local outcome = OUTCOMES[r.outcome or ""] or tostring(r.outcome)
+			local danger = r.broke or r.kind == "red" or r.kind == "double"
+			local kindWord = if r.kind == "red" then "Red Gate" elseif r.kind == "double" then "Double Dungeon" else ((RANKS[r.rank] or "?") .. "-rank Gate")
+			entry(body, i, if danger then C.crimson else nil, function(slot)
+				local badge = HunterUi.gateBadge(r.rank or 1, if r.kind == "red" or r.kind == "double" then r.kind else nil, 34)
+				badge.Parent = slot
+				return 34
+			end, string.format("%s, %s", r.place or "?", r.city or ""), C.text,
+				string.format("%s · year %s · %s%s%s", kindWord, tostring(r.year), outcome, if (r.dead or 0) > 0 then string.format(" · %d dead", r.dead) else "", if you then " · " .. you else ""),
+				if danger then TONES.danger else C.sub)
 		end
 	end
 	local function showRecord()
@@ -133,44 +164,68 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			return
 		end
 		local c = board.counts or {}
-		line(body, 0, "TOTALS", C.accentLo, string.format("Incidents lived through: %d · survived: %d · raids: %d · Red Gates: %d · Double Dungeons: %d · people saved: %d", c.witnessed or 0, c.survived or 0, c.raids or 0, c.red or 0, c.double or 0, c.saved or 0))
+		-- the totals as tiles
+		local tiles = new("Frame", { Name = "Totals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, Parent = body }, {
+			new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 50), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+		for i, t in { { "Lived through", c.witnessed }, { "Survived", c.survived }, { "Raids", c.raids }, { "Red Gates", c.red }, { "Double Dungeons", c.double }, { "People saved", c.saved } } do
+			local tile = HunterUi.row(tiles, i, nil, 50)
+			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 20, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
+			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 29), Size = UDim2.new(1, -20, 0, 14), TextSize = 9, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Parent = tile })
+		end
 		for i, h in board.history do
 			local what = KIND_WORDS[h.kind] or h.kind
-			local detail = ""
+			local detail = {}
 			if h.rank then
-				detail ..= " · " .. (RANKS[h.rank] or "?") .. "-rank"
+				table.insert(detail, (RANKS[h.rank] or "?") .. "-rank")
 			end
 			if h.place then
-				detail ..= " · " .. tostring(h.place)
+				table.insert(detail, tostring(h.place))
 			end
 			if h.role then
-				detail ..= " · " .. (ROLES[h.role] or h.role)
+				table.insert(detail, ROLES[h.role] or h.role)
 			end
 			if h.class then
-				detail ..= " · " .. string.upper(string.sub(h.class, 1, 1)) .. string.sub(h.class, 2)
+				table.insert(detail, string.upper(string.sub(h.class, 1, 1)) .. string.sub(h.class, 2))
 			end
-			line(body, i, "AGE " .. tostring(h.age or "?"), C.accentLo, what .. detail)
+			local awakening = h.kind == "awakened" or h.kind == "reawakened"
+			entry(body, i, nil, function(slot)
+				if awakening and h.rank then
+					local badge = HunterUi.rankBadge(h.rank, 34)
+					badge.Parent = slot
+				elseif h.rank and (h.kind == "break" or h.kind == "raid" or h.kind == "red" or h.kind == "double" or h.kind == "city") then
+					HunterUi.gateBadge(h.rank, if h.kind == "red" or h.kind == "double" then h.kind else nil, 34).Parent = slot
+				else
+					pill(slot, "AGE " .. tostring(h.age or "?"), C.accent, 1, 60).Position = UDim2.fromOffset(0, 7)
+					return 60
+				end
+				return 34
+			end, what .. "  ·  age " .. tostring(h.age or "?"), if awakening then C.accentHi else C.text, table.concat(detail, " · "))
 		end
 	end
 	local function showLive()
 		clear()
 		local list = liveList or {}
 		if #list == 0 then
-			line(body, 1, nil, nil, "Nothing is happening in the live city right now. Walk the city and you'll be there when it does.", C.sub)
+			note("Nothing is happening in the live city right now. Walk the city and you'll be there when it does.")
 			return
 		end
 		for i, s in list do
-			line(body, i, string.upper(s.stage or "?"), if s.broke or s.red then C.crimson else C.accentLo, string.format("%s-rank reading at %s · %s", RANKS[s.rank] or "?", s.label or "?", s.headline or ""), if s.broke or s.red then TONES.danger else C.text)
+			local danger = s.broke or s.red
+			entry(body, i, if danger then C.crimson else nil, function(slot)
+				HunterUi.gateBadge(s.rank or 1, if s.red then "red" else nil, 34).Parent = slot
+				return 34
+			end, string.format("%s-rank reading at %s", RANKS[s.rank] or "?", s.label or "?"), C.text, string.upper(s.stage or "?") .. "  ·  " .. (s.headline or ""), if danger then TONES.danger else C.sub)
 		end
 	end
 	-- every fate a life can end in: found ones in full, locked ones as a hint
 	local fates: any = nil
 	local current: any = nil
-	local STAR_COLORS = { Color3.fromRGB(150, 156, 166), Color3.fromRGB(110, 190, 140), Color3.fromRGB(100, 160, 255), Color3.fromRGB(180, 110, 255), Color3.fromRGB(255, 190, 70) }
+	local STAR_COLORS = { Theme.rankColors[1], Theme.rankColors[2], Theme.rankColors[3], Theme.rankColors[4], Theme.rankTrim }
 	local function showEndings()
 		clear()
 		if not fates then
-			line(body, 1, nil, nil, "Loading your endings...", C.sub)
+			note("Loading your endings...")
 			task.spawn(function()
 				local res = call("hwFates")
 				fates = (res and res.fates) or { list = {}, found = 0, total = 0 }
@@ -180,28 +235,47 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			end)
 			return
 		end
-		line(body, 0, "FOUND", C.accentLo, string.format("%d of %d endings. Each new one is worth 1 Glow. Non-canon endings happen only on the world line where the Gates were kept.", fates.found, fates.total), C.sub)
+		-- how many you've found, as a meter
+		local head = HunterUi.row(body, 0, C.accent)
+		Kit.padding(10, 12, 10, 12).Parent = head
+		Kit.list(6).Parent = head
+		Kit.text({ Text = string.format("<b>%d</b> of %d endings found", fates.found, fates.total), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, Parent = head })
+		HunterUi.bar(head, { value = if fates.total > 0 then fates.found / fates.total else 0, color = C.accent, height = 6, order = 2 })
+		Kit.text({ Text = "Each new one is worth 1 Mana. Non-canon endings happen only on the world line where the Gates were kept.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = head })
 		for i, f in fates.list do
-			local stars = string.rep("★", f.rarity or 1)
-			local chip = (if f.canon then "" else "NC ") .. stars
-			local text = if f.count > 0 then string.format("%s: %s%s", f.name, f.desc or "", if f.count > 1 then string.format(" (x%d)", f.count) else "") else string.format("???  Hint: %s", f.hint or "keep living")
-			line(body, i, chip, if f.count > 0 then STAR_COLORS[math.clamp(f.rarity or 1, 1, 5)] else C.panelHi, text, if f.count > 0 then C.text else C.faint)
+			local found = f.count > 0
+			local color = STAR_COLORS[math.clamp(f.rarity or 1, 1, 5)]
+			local row = entry(body, i, if found then color else nil, function(slot)
+				local stars = HunterUi.stars(f.rarity or 1, 5, 12, if found then color else C.faint)
+				stars.Position = UDim2.fromOffset(0, 2)
+				stars.Parent = slot
+				if not f.canon then
+					local nc = pill(slot, "NON-CANON", C.strange, 2)
+					nc.Position = UDim2.fromOffset(0, 18)
+					nc.TextSize = 8
+					nc.Size = UDim2.fromOffset(0, 14)
+				end
+				return 70
+			end, if found then f.name .. (if f.count > 1 then string.format("  (x%d)", f.count) else "") else "???", if found then color:Lerp(Color3.new(1, 1, 1), 0.35) else C.faint, if found then f.desc else "Hint: " .. (f.hint or "keep living"), if found then C.sub else C.faint)
+			if not found then
+				row.BackgroundTransparency = 0.4
+			end
 		end
 	end
 	current = showNews
-	for _, t in { { "NEWS", showNews }, { "INCIDENTS", showIncidents }, { "RECORD", showRecord }, { "LIVE", showLive }, { "ENDINGS", showEndings } } do
-		local b = make("TextButton", { Size = UDim2.fromOffset(112, 30), BackgroundColor3 = C.panelHi, Text = t[1], TextColor3 = C.text, FontFace = F.display, TextSize = 14 }, tabs)
-		make("UICorner", { CornerRadius = UDim.new(0, 5) }, b)
-		b.Activated:Connect(function()
-			current = t[2]
+	local tabs = { { "news", "NEWS", showNews }, { "incidents", "INCIDENTS", showIncidents }, { "record", "RECORD", showRecord }, { "live", "LIVE", showLive }, { "endings", "ENDINGS", showEndings } }
+	for _, t in tabs do
+		m.tab(t[1], t[2], function()
+			current = t[3]
 			current()
 		end)
 	end
 	if opts and opts.tab == "endings" then
 		current = showEndings
+		m.setTab("endings")
+	else
+		m.setTab("news")
 	end
-	frame.Size = UDim2.new(0.86, 0, 0.78, 0)
-	TweenService:Create(frame, TweenInfo.new(0.18), { Size = UDim2.new(0.86, 0, 0.82, 0) }):Play()
 	task.spawn(function()
 		local res = call("hwBoard")
 		board = res and res.board
@@ -210,12 +284,14 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		end
 		if board then
 			local yearText = if board.beforeGates then string.format("%d years before the Gates", -board.gateYear) else string.format("Gate Year %d", board.gateYear)
-			sub.Text = string.format("%s · %s · %s, %s · %s%s", board.modeName or "", yearText, board.city or "?", board.country or "", if board.rank then board.rank .. "-rank Hunter" else "unawakened", if board.rewritten then " · the world was rewritten" else "")
+			local rankText = if board.rank then string.format('<font color="#%s"><b>%s-rank Hunter</b></font>', Theme.rankColor(board.rank):ToHex(), board.rank) else "unawakened"
+			sub.Text = string.format("%s · %s · %s, %s · %s%s", board.modeName or "", yearText, board.city or "?", board.country or "", rankText, if board.rewritten then " · the world was rewritten" else "")
 		else
 			sub.Text = "Start a life to follow the world's news."
 		end
 		current()
 	end)
+	local _ = frame
 end
 
 return Board

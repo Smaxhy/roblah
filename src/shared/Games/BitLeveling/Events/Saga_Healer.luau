@@ -69,7 +69,7 @@ return {
 		when = { flags = { "sgh_on" } },
 		choices = {
 			{ label = "Sign", result = { money = { 40, 90 }, sanity = -2, setFlags = { "sgh_guild" }, schedule = { event = "sg_heal_04", inYears = 1 }, log = "You signed. You still go on Sundays, quietly. Nobody at the guild has noticed yet." } },
-			{ label = "Refuse, and stay with the ward", result = { willpower = 2, setFlags = { "sgh_ward" }, schedule = { event = "sg_heal_04", inYears = 1 }, log = "You turned it down. The old Healer pretended not to be pleased." } },
+			{ label = "Refuse, and stay with the ward", result = { willpower = 2, setFlags = { "sgh_ward", "met_npc_hyein_noh" }, addRelation = { kind = "friend", name = "Hyein Noh", bond = 34, roster = "npc_hyein_noh" }, schedule = { { event = "sg_heal_04", inYears = 1 }, { event = "ns_hyein_noh_1", inYears = 1 }, { event = "ns_hyein_noh_1_k", inYears = 1 } }, log = "You turned it down. The old Healer pretended not to be pleased. Word got round: a week later Hyein Noh, a C-rank who works the public raids for half the going rate, turned up at the ward with a plant and said, 'I heard. Sundays and Wednesdays. I'll take Wednesdays.'" } },
 			{
 				label = "Make them fund the ward",
 				clash = { stat = "charisma", foe = "A guild's accountants", coins = 2, base = 9, coinPower = 4 },

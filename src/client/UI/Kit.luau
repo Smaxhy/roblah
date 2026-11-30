@@ -46,7 +46,12 @@ function Kit.tween(inst: Instance, time: number, props, style: Enum.EasingStyle?
 end
 
 function Kit.corner(radius: number?)
-	return new("UICorner", { CornerRadius = UDim.new(0, radius or Theme.sizes.corner) })
+	local r = radius or Theme.sizes.corner
+	-- (Theme.flags.glow) the rounded style: the kit's hard 2-4 px corners all come out soft
+	if Theme.flags.glow and r < 6 then
+		r = 6
+	end
+	return new("UICorner", { CornerRadius = UDim.new(0, r) })
 end
 
 function Kit.round()
@@ -121,7 +126,54 @@ local function overPadding(frame: GuiObject, holder: GuiObject)
 	task.defer(later)
 end
 
+Kit.overPadding = overPadding
+
+-- (Theme.flags.glow) a rounded panel's corners can't carry L-brackets: the frame's own outline
+-- lights up in the bracket's color instead, with two bright ticks along the top-left and
+-- bottom-right edges, clear of the rounding
+local function glowTicks(frame: GuiObject, color: Color3, len: number)
+	local layer = new("Folder", { Name = "BracketsLayer", Parent = frame })
+	local holder = new("Frame", {
+		Name = "Brackets",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = (frame.ZIndex or 1) + 1,
+		Parent = layer,
+	})
+	local r = Theme.sizes.corner + 2
+	local L = math.max(14, len * 2)
+	local function tick(anchor: Vector2, pos: UDim2, size: UDim2)
+		new("Frame", {
+			Name = "Tick",
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			AnchorPoint = anchor,
+			Position = pos,
+			Size = size,
+			ZIndex = holder.ZIndex,
+			Parent = holder,
+		}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	end
+	tick(Vector2.new(0, 0.5), UDim2.fromOffset(r, 0), UDim2.fromOffset(L, 2))
+	tick(Vector2.new(0.5, 0), UDim2.fromOffset(0, r), UDim2.fromOffset(2, math.floor(L * 0.6)))
+	tick(Vector2.new(1, 0.5), UDim2.new(1, -r, 1, 0), UDim2.fromOffset(L, 2))
+	tick(Vector2.new(0.5, 1), UDim2.new(1, 0, 1, -r), UDim2.fromOffset(2, math.floor(L * 0.6)))
+	local stroke = frame:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = color
+		stroke.Transparency = math.min(stroke.Transparency, 0.35)
+		stroke.Thickness = math.max(stroke.Thickness, 1.5)
+	else
+		Kit.stroke(color, 1.5, 0.35).Parent = frame
+	end
+	overPadding(frame, holder)
+	return holder
+end
+
 function Kit.brackets(frame: GuiObject, color: Color3?, len: number?, thick: number?, inset: number?)
+	if Theme.flags.glow then
+		return glowTicks(frame, color or C.accent, len or 10)
+	end
 	local l, t, i = len or 10, thick or 2, inset or -1
 	-- The corners sit inside a Folder: they still draw over the frame, but a
 	-- UIListLayout on the frame only arranges direct children, so they never get
@@ -281,14 +333,21 @@ function Kit.panel(props, children, bracketColor: Color3?)
 		defaults[k] = v
 	end
 	local lit = defaults.BackgroundTransparency ~= 1
+	local top = if Theme.style then C.panel:Lerp(C.panelHi, 0.55) else PANEL_TOP
 	if lit and defaults.BackgroundColor3 == C.panel then
-		defaults.BackgroundColor3 = PANEL_TOP
+		defaults.BackgroundColor3 = top
 	end
 	local frame = new("Frame", defaults, children)
-	Kit.corner(3).Parent = frame
-	Kit.stroke(C.stroke, 1, 0.1).Parent = frame
+	if Theme.flags.glow then
+		-- a soft mana outline, the way the title's panels are drawn
+		Kit.corner(Theme.sizes.corner).Parent = frame
+		Kit.stroke(C.accent, 1.2, 0.72).Parent = frame
+	else
+		Kit.corner(3).Parent = frame
+		Kit.stroke(C.stroke, 1, 0.1).Parent = frame
+	end
 	if lit then
-		Kit.depth(frame, defaults.BackgroundColor3 ~= PANEL_TOP)
+		Kit.depth(frame, defaults.BackgroundColor3 ~= top)
 		Kit.sheen(frame)
 	end
 	if bracketColor then
@@ -297,19 +356,43 @@ function Kit.panel(props, children, bracketColor: Color3?)
 	return frame
 end
 
-local STYLES = {
+-- (read when a button is made: a game's colors arrive with hello, after this module loads. A
+-- game without a style keeps the colors as they were when the kit loaded, as it always has.)
+local KIT_STYLES = {
 	primary = { bg = C.accent, text = C.ink, stroke = C.accentHi },
 	secondary = { bg = C.panelHi, text = C.text, stroke = C.stroke },
 	ghost = { bg = C.panelLo, text = C.sub, stroke = C.stroke },
 	paper = { bg = C.paperHi, text = C.ink, stroke = C.paperEdge },
 	danger = { bg = C.crimsonLo, text = Color3.fromRGB(255, 214, 208), stroke = C.crimson },
 }
+local function styleOf(name: string?)
+	if not Theme.style then
+		return KIT_STYLES[name or "secondary"] or KIT_STYLES.secondary
+	end
+	if name == "primary" then
+		return { bg = C.accent, text = C.onAccent or C.ink, stroke = C.accentHi }
+	elseif name == "ghost" then
+		return { bg = C.panelLo, text = C.sub, stroke = C.stroke }
+	elseif name == "paper" then
+		return { bg = C.paperHi, text = C.ink, stroke = C.paperEdge }
+	elseif name == "danger" then
+		return { bg = C.crimsonLo, text = if Theme.style then C.text else Color3.fromRGB(255, 214, 208), stroke = C.crimson }
+	end
+	return { bg = C.panelHi, text = C.text, stroke = C.stroke }
+end
+Kit.styleOf = styleOf
 
 -- Button with press feedback. Returns the button and a setEnabled(bool) function.
 -- Labels are set in condensed caps unless opts.plain is true.
 function Kit.button(opts)
-	local style = STYLES[opts.style or "secondary"]
+	local style = styleOf(opts.style or "secondary")
+	-- (opts.bg / opts.strokeColor / opts.textColor: a button in a color of its own, a move card
+	-- tinted by what it does, still lit on hover and sunk on a press)
+	if opts.bg or opts.strokeColor or opts.textColor then
+		style = { bg = opts.bg or style.bg, text = opts.textColor or style.text, stroke = opts.strokeColor or style.stroke }
+	end
 	local enabled = opts.enabled ~= false
+	local glow = Theme.flags.glow
 	local btn = new("TextButton", {
 		Name = opts.name or "Button",
 		AutoButtonColor = false,
@@ -328,17 +411,26 @@ function Kit.button(opts)
 		AutomaticSize = opts.autoSize,
 		ZIndex = opts.zIndex or 1,
 	})
-	Kit.corner(opts.corner or 3).Parent = btn
-	local stroke = Kit.stroke(style.stroke, 1, 0.2)
+	Kit.corner(opts.corner or Theme.sizes.corner).Parent = btn
+	-- (glow) the outline is the style's own color, brighter on hover; a primary button is lit
+	-- top to bottom like the title's PLAY
+	local restStroke = if glow then 0.45 else 0.2
+	local stroke = Kit.stroke(style.stroke, if glow then 1.4 else 1, restStroke)
 	stroke.Parent = btn
-	Kit.depth(btn, true)
+	if glow and (opts.style or "secondary") == "primary" then
+		new("UIGradient", { Name = "Depth", Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(196, 214, 240)), Parent = btn })
+	else
+		Kit.depth(btn, true)
+	end
 	if opts.padding then
 		Kit.padding(opts.padding).Parent = btn
 	end
+	-- (glow) a press sinks the button a little
+	local scale = if glow then new("UIScale", { Name = "Press", Parent = btn }) else nil
 	local function apply()
 		btn.BackgroundTransparency = if enabled then 0 else 0.5
 		btn.TextTransparency = if enabled then 0 else 0.5
-		stroke.Transparency = if enabled then 0.2 else 0.7
+		stroke.Transparency = if enabled then restStroke else 0.7
 	end
 	apply()
 
@@ -350,20 +442,35 @@ function Kit.button(opts)
 		if enabled then
 			Kit.tween(btn, 0.1, { BackgroundColor3 = hover })
 			stroke.Transparency = 0
+			if glow then
+				Kit.tween(stroke, 0.12, { Thickness = 2 })
+			end
 		end
 	end)
 	btn.MouseButton1Down:Connect(function()
 		if enabled then
 			Kit.tween(btn, 0.06, { BackgroundColor3 = pressed })
+			if scale then
+				Kit.tween(scale, 0.06, { Scale = 0.97 })
+			end
 		end
 	end)
 	btn.MouseButton1Up:Connect(function()
 		Kit.tween(btn, 0.14, { BackgroundColor3 = if over and enabled then hover else style.bg })
+		if scale then
+			Kit.tween(scale, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
 	end)
 	btn.MouseLeave:Connect(function()
 		over = false
 		Kit.tween(btn, 0.14, { BackgroundColor3 = style.bg })
-		stroke.Transparency = if enabled then 0.2 else 0.7
+		stroke.Transparency = if enabled then restStroke else 0.7
+		if glow then
+			Kit.tween(stroke, 0.14, { Thickness = 1.4 })
+		end
+		if scale then
+			Kit.tween(scale, 0.12, { Scale = 1 })
+		end
 	end)
 	btn.Activated:Connect(function()
 		if enabled and opts.onClick then
@@ -394,7 +501,7 @@ function Kit.chip(text: string, color: Color3?, order: number?)
 		TextColor3 = color or C.sub,
 		LayoutOrder = order or 0,
 	})
-	Kit.corner(2).Parent = chip
+	Kit.corner(Theme.sizes.cornerSmall).Parent = chip
 	Kit.padding(0, 9, 0, 9).Parent = chip
 	Kit.stroke(color or C.stroke, 1, 0.5).Parent = chip
 	return chip

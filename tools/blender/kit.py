@@ -11,7 +11,13 @@ MeshPart the part's size shows it exactly where the part was. Writes:
     tools/blender/out/kit.fbx        every role mesh, one object each, named by role
                                      (import it with Studio's 3D Importer, or upload.py)
     tools/blender/out/kit.blend      the same, to open in Blender and edit by hand
-    tools/blender/out/kit.json       per role: triangles, vertices (for the tests)
+    tools/blender/out/kit.json       per role: triangles, vertices (for the tests); and "r6": the
+                                     boxes R6Rig places its kit-only fists and haircuts with
+                                     (R6Rig.FIST, R6Rig.HAIR: printed as Luau, checked by tests)
+
+The fourth set is the R6 characters (Hunter/R6Rig): the body on its six parts, closed fists,
+the hips, sculpted haircuts, shoes, and a mesh for every kind of clothing (bands, sleeves,
+collars, panels, pockets, plates, studs, hair locks...), see "the fourth set" below.
 
 Everything is procedural: a superquadric (a rounded box to a sphere) bent, tapered, bulged and
 roughened, a lathe for anything round along an axis, and outlines extruded for the flat things.
@@ -968,12 +974,6 @@ def gauntlet():
     return remap(v, lambda x, y, z: (x, y, z * (1.15 if y < -0.25 else 1.0))), f
 
 
-def boot():
-    shaft = moved(lathe([(-0.2, 0.42), (0.5, 0.46)], 14, "y"), dz=0.1, sz=0.8)
-    foot = moved(superq(0.4, 0.5, 18, 12), dy=-0.32, dz=-0.12, sx=0.95, sy=0.36, sz=1.0)
-    return merge(shaft, foot)
-
-
 def belt_pouch():
     body = superq(0.3, 0.35)
     flap = moved(superq(0.3, 0.3, 14, 8), dy=0.32, dz=-0.04, sx=1.02, sy=0.36, sz=1.04)
@@ -1335,6 +1335,1051 @@ def head_beast_maned():
     return merge(h, m)
 
 
+# ── the fourth set: R6 characters (Hunter/R6Rig): bodies, fists, shoes, clothes, hair ─────────
+# Modelled at the part's real size (studs) and fitted to its box. The six body parts keep their
+# Motor6Ds: each mesh is welded to its part, so a body animates as R6 always has. The joints:
+#   shoulder: the arm turns about X through (0, 0.5, 0) of the arm. Its top is a surface of
+#     revolution about that axis, so a swinging arm turns into itself: no gap, nothing pokes.
+#   hip: the leg turns about X through its top centre; the hips piece (a kit-only part on the
+#     torso) wraps the tops of both legs, so a stride never opens a gap at the hip.
+def spow(c, e):
+    return math.copysign(abs(c) ** e, c)
+
+
+def cubic(keys, t):
+    """Catmull-Rom through keys [(t, (v...)), ...] (sorted by t): a smooth profile."""
+    if t <= keys[0][0]:
+        return keys[0][1]
+    if t >= keys[-1][0]:
+        return keys[-1][1]
+    for i in range(len(keys) - 1):
+        t0, t1 = keys[i][0], keys[i + 1][0]
+        if t0 <= t <= t1:
+            p1, p2 = keys[i][1], keys[i + 1][1]
+            p0 = keys[i - 1][1] if i > 0 else p1
+            p3 = keys[i + 2][1] if i + 2 < len(keys) else p2
+            u = (t - t0) / max(1e-9, t1 - t0)
+            u2, u3 = u * u, u * u * u
+            return tuple(0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u2 + (-a + 3 * b - 3 * c + d) * u3)
+                         for a, b, c, d in zip(p0, p1, p2, p3))
+    return keys[-1][1]
+
+
+def se_ring(y, xl, xr, zf, zb, nf=3.0, nb=3.0, seg=24, cx=0.0, cz=0.0, ny=None):
+    """A superellipse ring at height y: extents to -X (xl), +X (xr), forward -Z (zf), back +Z (zb);
+    the front half squared by nf, the back by nb (2 is an ellipse, 4+ a rounded square)."""
+    pts = []
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        c, s = math.cos(a), math.sin(a)
+        e = 2.0 / (nb if s > 0 else nf)
+        x = cx + (xr if c >= 0 else xl) * spow(c, e)
+        z = cz + (zb if s > 0 else zf) * spow(s, e)
+        pts.append([x, y, z])
+    return pts
+
+
+def loft(rings, cap0=True, cap1=True, closed=True):
+    """Rings of equal size, bottom to top, joined by quads; the ends capped with a fan."""
+    verts, faces = [], []
+    n = len(rings[0])
+    for r in rings:
+        verts.extend([list(p) for p in r])
+    span = n if closed else n - 1
+    for j in range(len(rings) - 1):
+        for i in range(span):
+            a, b = j * n + i, j * n + (i + 1) % n
+            c, d = (j + 1) * n + (i + 1) % n, (j + 1) * n + i
+            faces.append([a, b, c, d])
+    for cap, j in ((cap0, 0), (cap1, len(rings) - 1)):
+        if cap:
+            ring = rings[j]
+            cx = sum(p[0] for p in ring) / n
+            cy = sum(p[1] for p in ring) / n
+            cz = sum(p[2] for p in ring) / n
+            ci = len(verts)
+            verts.append([cx, cy, cz])
+            for i in range(span):
+                faces.append([ci, j * n + i, j * n + (i + 1) % n])
+    return verts, faces
+
+
+def rbox(hx, hy, hz, r, k=2, support=True):
+    # (support: True, False, or the axes that get a support row, e.g. "xy")
+    """A rounded box (half extents hx, hy, hz): flat faces, edges rounded with radii
+    r = (rx-, rx+, ry-, ry+, rz-, rz+) (or one number), k segments per half bevel, and a support
+    row where each flat face starts so its shading stays flat."""
+    if not isinstance(r, (tuple, list)):
+        r = (r,) * 6
+    rads = [(min(r[0], hx * 0.98), min(r[1], hx * 0.98)), (min(r[2], hy * 0.98), min(r[3], hy * 0.98)), (min(r[4], hz * 0.98), min(r[5], hz * 0.98))]
+    half = (hx, hy, hz)
+
+    def coords(ax):
+        h = half[ax]
+        rn, rp = rads[ax]
+        out = []
+        for i in range(k + 1):  # the bevel's half on this face: angle 0..45 degrees
+            t = math.tan(math.radians(45.0 * (k - i) / k))
+            out.append(-h + rn - rn * t)
+        lo, hi = -h + rn, h - rp
+        if (support is True or (isinstance(support, str) and "xyz"[ax] in support)) and hi - lo > 0.02:
+            s = min(0.18 * (hi - lo), 0.12 * max(rn, rp) + 0.01)
+            out += [lo + s, hi - s]
+        for i in range(k + 1):
+            t = math.tan(math.radians(45.0 * i / k))
+            out.append(h - rp + rp * t)
+        # (no repeats)
+        dedup = [out[0]]
+        for v in out[1:]:
+            if v > dedup[-1] + 1e-7:
+                dedup.append(v)
+        return dedup
+
+    cs = [coords(0), coords(1), coords(2)]
+    verts, faces = [], []
+
+    def mapped(p):
+        q = [0, 0, 0]
+        d = [0, 0, 0]
+        for a in range(3):
+            lo = -half[a] + rads[a][0]
+            hi = half[a] - rads[a][1]
+            q[a] = clamp(p[a], lo, hi)
+            rr = rads[a][1] if p[a] > hi else rads[a][0]
+            d[a] = (p[a] - q[a]) / max(rr, 1e-6)
+        ln = math.sqrt(d[0] ** 2 + d[1] ** 2 + d[2] ** 2) or 1.0
+        out = []
+        for a in range(3):
+            rr = rads[a][1] if d[a] > 0 else rads[a][0]
+            out.append(q[a] + d[a] / ln * rr)
+        return out
+
+    for ax in range(3):
+        u, v = [a for a in range(3) if a != ax]
+        for sgn in (-1, 1):
+            base = len(verts)
+            cu, cv = cs[u], cs[v]
+            for i, pu in enumerate(cu):
+                for j, pv in enumerate(cv):
+                    p = [0, 0, 0]
+                    p[ax] = sgn * half[ax]
+                    p[u] = pu
+                    p[v] = pv
+                    verts.append(mapped(p))
+            nv = len(cv)
+            for i in range(len(cu) - 1):
+                for j in range(nv - 1):
+                    a = base + i * nv + j
+                    faces.append([a, a + nv, a + nv + 1, a + 1] if sgn > 0 else [a, a + 1, a + nv + 1, a + nv])
+    return verts, faces
+
+
+def sweep_tube(path, radius, seg=6, cap0=True, cap1=True, up=(0, 0, 1)):
+    """A round tube along a polyline `path` [(x, y, z)], radius a number or a function of the
+    path fraction; frames by parallel transport from `up`."""
+    pts = [Vector(p) for p in path]
+    n = len(pts)
+    rings = []
+    prev_side = None
+    for i, p in enumerate(pts):
+        t = (pts[min(n - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
+        if prev_side is None:
+            side = t.cross(Vector(up))
+            if side.length < 1e-4:
+                side = t.cross(Vector((1, 0, 0)))
+        else:
+            side = prev_side - t * prev_side.dot(t)
+        side.normalize()
+        prev_side = side
+        other = t.cross(side).normalized()
+        rr = radius(i / (n - 1)) if callable(radius) else radius
+        ring = []
+        for k in range(seg):
+            a = 2 * math.pi * k / seg
+            q = p + (side * math.cos(a) + other * math.sin(a)) * rr
+            ring.append([q.x, q.y, q.z])
+        rings.append(ring)
+    return loft(rings, cap0, cap1)
+
+
+def mirror_x(vf):
+    v, f = vf
+    return [[-p[0], p[1], p[2]] for p in v], [list(reversed(face)) for face in f]
+
+
+# ── the body ──
+def body_head():
+    """A rounded head on a short neck: a skull rounder at the back, a flat front where the face
+    is drawn (R6Rig's FacePlate: the eyes at about y 0, the mouth at -0.29), cheeks, a jaw and a
+    chin. The box is the head part (1.25 a side); the neck sits on the torso."""
+    keys = [  # y: (half width, front, back, front squareness, back squareness, z centre)
+        (-0.625, (0.245, 0.235, 0.255, 2.0, 2.0, 0.07)),
+        (-0.53, (0.255, 0.245, 0.265, 2.0, 2.0, 0.07)),
+        (-0.47, (0.33, 0.37, 0.29, 2.2, 2.0, 0.05)),
+        (-0.425, (0.43, 0.53, 0.35, 2.5, 2.1, 0.02)),
+        (-0.36, (0.505, 0.6, 0.44, 3.0, 2.2, 0.0)),
+        (-0.27, (0.56, 0.62, 0.52, 3.6, 2.3, 0.0)),
+        (-0.13, (0.598, 0.625, 0.585, 4.2, 2.4, 0.0)),
+        (0.03, (0.617, 0.625, 0.615, 4.4, 2.5, 0.0)),
+        (0.2, (0.625, 0.62, 0.625, 3.8, 2.6, 0.0)),
+        (0.35, (0.612, 0.6, 0.618, 3.2, 2.6, 0.0)),
+        (0.47, (0.56, 0.55, 0.57, 2.8, 2.5, 0.0)),
+        (0.555, (0.465, 0.45, 0.475, 2.5, 2.4, 0.0)),
+        (0.6, (0.34, 0.33, 0.35, 2.3, 2.3, 0.0)),
+        (0.622, (0.17, 0.16, 0.17, 2.2, 2.2, 0.0)),
+    ]
+    ys = [-0.625, -0.53, -0.49, -0.455, -0.425, -0.38, -0.3, -0.2, -0.09, 0.03, 0.16, 0.29, 0.4, 0.48, 0.545, 0.59, 0.616]
+    rings = []
+    for y in ys:
+        w, zf, zb, nf, nb, cz = cubic(keys, y)
+        rings.append(se_ring(y, w, w, zf, zb, nf, nb, seg=24, cz=cz))
+    v, f = loft(rings, True, True)
+    # (the crown of the head: the top cap's centre is its highest point)
+    for p in v:
+        if p[1] > 0.615 and abs(p[0]) < 0.05 and abs(p[2]) < 0.05:
+            p[1] = 0.625
+    return v, f
+
+
+def body_torso():
+    """The R6 torso (2 x 2 x 1): a chest, a slight waist, shoulder blades, sloped shoulders up to
+    the neck; its bottom goes under the hips piece."""
+    v, f = rbox(0.985, 1.0, 0.47, (0.2, 0.2, 0.1, 0.26, 0.2, 0.2), k=2)
+
+    def d(x, y, z):
+        ax = abs(x)
+        # the waist: a little narrower between the chest and the hips
+        x *= 1.0 - 0.055 * math.exp(-((y + 0.42) / 0.32) ** 2)
+        # the chest (front) and the shoulder blades (back) reach the box
+        if z < 0:
+            z -= 0.03 * math.exp(-((y - 0.38) / 0.3) ** 2) * (1 - 0.6 * smoothstep(0.55, 0.95, ax))
+            z -= 0.012 * math.exp(-((y + 0.75) / 0.2) ** 2)
+        else:
+            z += 0.03 * math.exp(-((y - 0.5) / 0.28) ** 2) * math.exp(-((ax - 0.48) / 0.4) ** 2)
+        # the shoulders slope from the neck
+        if y > 0.55:
+            y -= 0.075 * smoothstep(0.3, 0.98, ax) * smoothstep(0.55, 1.0, y)
+        # a soft groove down the spine and the centre of the chest
+        z += 0.008 * math.exp(-(x / 0.07) ** 2) * (1 if z < 0 else -1) * smoothstep(-0.6, 0.4, y)
+        return x * 1.0152, y, z
+
+    return remap(v, d), f
+
+
+def body_arm(right=True):
+    """An R6 arm (1 x 2 x 1): a shoulder that is a surface of revolution about the shoulder joint
+    (X through y 0.5), a deltoid, an upper arm, an elbow at the back, a forearm and a wrist that
+    goes into the fist. Modelled as the right arm (+X outside); the left is its mirror."""
+    seg = 20
+    keys = [  # y: (half width, front, back, squareness inside, outside, x centre)
+        (-1.0, (0.25, 0.26, 0.26, 2.4, 2.4, 0.0)),
+        (-0.88, (0.3, 0.31, 0.31, 2.6, 2.6, 0.0)),
+        (-0.74, (0.38, 0.39, 0.39, 3.0, 3.0, 0.0)),
+        (-0.62, (0.44, 0.445, 0.445, 3.4, 3.2, 0.0)),
+        (-0.45, (0.465, 0.46, 0.46, 3.6, 3.2, 0.0)),
+        (-0.22, (0.47, 0.455, 0.475, 3.7, 3.1, 0.0)),
+        (0.05, (0.485, 0.47, 0.485, 3.9, 3.0, 0.0)),
+        (0.3, (0.5, 0.49, 0.495, 4.1, 2.8, 0.0)),
+        (0.5, (0.5, 0.5, 0.5, 4.2, 2.6, 0.0)),
+    ]
+
+    def ring_at(y):
+        w, zf, zb, n_in, n_out, cx = cubic(keys, y)
+        pts = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            c, s = math.cos(a), math.sin(a)
+            e = 2.0 / (n_out if c >= 0 else n_in)
+            x = cx + w * spow(c, e)
+            z = (zb if s > 0 else zf) * spow(s, e)
+            pts.append([x, y, z])
+        return pts
+
+    rings = [ring_at(y) for y in (-1.0, -0.94, -0.84, -0.72, -0.6, -0.42, -0.2, 0.05, 0.3, 0.5)]
+    top = rings[-1]
+    # the shoulder: every point of the top ring turned about the joint axis up over the top
+    for k in range(1, 6):
+        th = math.radians(90.0 * k / 6)
+        ring = []
+        for (x, y, z) in top:
+            r = abs(z)
+            ring.append([x, 0.5 + r * math.sin(th), math.copysign(r * math.cos(th), z) if abs(z) > 1e-9 else 0.0])
+        rings.append(ring)
+    ridge = []
+    for (x, y, z) in top:
+        ridge.append([x, 0.5 + abs(z), 0.0])
+    rings.append(ridge)
+    v, f = loft(rings, True, False)
+    if not right:
+        v, f = mirror_x((v, f))
+    return v, f
+
+
+def body_leg(right=True):
+    """An R6 leg (1 x 2 x 1): a hip that goes under the hips piece, a thigh, a knee cap, a calf, an
+    ankle and a trouser hem over the shoe. The right leg (+X outside); the left is its mirror."""
+    seg = 20
+    keys = [  # y: (half width, front, back, squareness inside, outside)
+        (-1.0, (0.36, 0.35, 0.35, 3.0, 3.0)),
+        (-0.97, (0.43, 0.43, 0.42, 3.4, 3.2)),
+        (-0.88, (0.445, 0.445, 0.44, 3.6, 3.2)),
+        (-0.76, (0.42, 0.41, 0.4, 3.6, 3.0)),
+        (-0.55, (0.44, 0.425, 0.44, 3.8, 3.0)),
+        (-0.3, (0.465, 0.45, 0.49, 4.0, 3.0)),
+        (-0.06, (0.47, 0.485, 0.455, 4.2, 3.1)),
+        (0.15, (0.48, 0.47, 0.46, 4.4, 3.1)),
+        (0.45, (0.5, 0.5, 0.48, 4.6, 3.2)),
+        (0.75, (0.5, 0.5, 0.5, 4.6, 3.3)),
+        (0.9, (0.5, 0.47, 0.47, 4.6, 3.3)),
+        (0.97, (0.48, 0.38, 0.38, 4.2, 3.0)),
+        (1.0, (0.44, 0.24, 0.24, 3.6, 2.8)),
+    ]
+    rings = []
+    for y in (-1.0, -0.98, -0.92, -0.8, -0.6, -0.36, -0.1, 0.15, 0.45, 0.75, 0.92, 1.0):
+        w, zf, zb, n_in, n_out = cubic(keys, y)
+        pts = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            c, s = math.cos(a), math.sin(a)
+            e = 2.0 / (n_out if c >= 0 else n_in)
+            pts.append([w * spow(c, e), y, (zb if s > 0 else zf) * spow(s, e)])
+        rings.append(pts)
+    v, f = loft(rings, True, True)
+    if not right:
+        v, f = mirror_x((v, f))
+    return v, f
+
+
+def body_hips():
+    """The hips (a kit-only part on the torso, 2.06 x 0.5 x 1.06 at the torso's bottom): the seat
+    of the trousers over the tops of both legs, so a stride never shows the hip joints."""
+    keys = [(-0.25, (0.97, 0.485, 0.49, 4.0)), (-0.22, (1.02, 0.52, 0.525, 4.2)), (-0.1, (1.03, 0.53, 0.53, 4.4)),
+            (0.1, (1.025, 0.52, 0.52, 4.4)), (0.25, (1.0, 0.5, 0.5, 4.4))]
+    rings = []
+    for y in (-0.25, -0.23, -0.17, -0.06, 0.08, 0.25):
+        w, zf, zb, n = cubic(keys, y)
+        rings.append(se_ring(y, w, w, zf, zb, n, n, seg=24))
+    v, f = loft(rings, True, True)
+
+    def d(x, y, z):
+        # (between the legs the seat rises a little: the crotch)
+        if y < -0.1:
+            lift = 0.09 * math.exp(-(x / 0.16) ** 2) * smoothstep(-0.1, -0.25, y)
+            y += lift
+        return x, y, z
+
+    return remap(v, d), f
+
+
+# the fist: its grip hole runs along Z (front to back) through FIST_HOLE (a fraction of its box
+# from the box's centre, R6Rig puts a weapon's grip there) and the wrist is at the top
+FIST_HOLE = None
+
+
+def hand(right=True):
+    """A closed fist (fingers together, a thumb over them), made around a grip hole along Z at the
+    origin (radius 0.1, a weapon's grip). The back of the hand is +X (outside), the palm -X,
+    the thumb at the front (-Z), the wrist at the top. Modelled as the right hand."""
+    parts = []
+    # the back of the hand and the palm (metacarpals), from the knuckles up to the wrist
+    blk = rbox(0.19, 0.17, 0.34, (0.12, 0.13, 0.1, 0.12, 0.14, 0.14), k=1, support=False)
+    blk = remap(blk[0], lambda x, y, z: (x * (1 - 0.18 * smoothstep(-0.1, 0.17, y)), y, z * (1 - 0.16 * smoothstep(-0.05, 0.17, y)))), blk[1]
+    parts.append(moved(blk, dx=0.19, dy=0.17))
+    # the wrist: up into the forearm
+    parts.append(moved(lathe([(-0.5, 0.42), (0.0, 0.46), (0.5, 0.48)], 10, "y"), dx=0.12, dy=0.38, sx=0.4, sy=0.2, sz=0.52))
+    # the palm closed round the grip (a weapon's grip fills it; with none the fist is shut)
+    parts.append(moved(lathe([(-0.5, 0.75), (-0.42, 1.0), (0.42, 1.0), (0.5, 0.75)], 8, "z"), dx=0.0, sx=0.25, sy=0.25, sz=0.6))
+    # four fingers curled round the grip: knuckle (outside, +X), under, up the palm side
+    for k, (z, scale) in enumerate(((-0.255, 1.05), (-0.085, 1.03), (0.085, 0.99), (0.245, 0.92))):
+        R = 0.205 * scale
+        path = []
+        for i in range(6):
+            a = math.radians(-12 + 214 * i / 5)
+            path.append((R * math.cos(a) + 0.03, -R * math.sin(a) - 0.01, z * (1 + 0.03 * math.sin(a))))
+        rad = lambda t, s=scale: (0.1 - 0.01 * t) * s
+        parts.append(sweep_tube(path, rad, seg=6, up=(0, 0, 1)))
+    # the thumb: from the heel of the palm at the front, down across the front of the fingers
+    tpath = [(0.08, 0.27, -0.3), (-0.04, 0.2, -0.37), (-0.12, 0.09, -0.4), (-0.15, -0.02, -0.39), (-0.12, -0.11, -0.36)]
+    parts.append(sweep_tube(tpath, lambda t: 0.105 - 0.02 * t, seg=6, up=(0, 0, 1)))
+    v, f = merge(*parts)
+    if not right:
+        v, f = mirror_x((v, f))
+    return v, f
+
+
+def fist_hole():
+    """Where the grip hole and the wrist are in the fist's box, as fractions of its size from its
+    centre (R6Rig places the kit-only fist with these)."""
+    v, _ = hand(True)
+    lo = [min(p[k] for p in v) for k in range(3)]
+    hi = [max(p[k] for p in v) for k in range(3)]
+    size = [hi[k] - lo[k] for k in range(3)]
+    centre = [(hi[k] + lo[k]) / 2 for k in range(3)]
+    return {"size": size, "hole": [(0 - centre[k]) / size[k] for k in range(3)]}
+
+
+def shoe_profile(low=False, toe=0.0):
+    """A shoe along Z (toe at -Z): (z, half width, top height) keys; heights for a 0.36-tall box
+    (a low shoe is squashed into its own)."""
+    keys = [
+        (-0.58, (0.2, -0.105)), (-0.53, (0.37, -0.04)), (-0.42, (0.47, 0.01)), (-0.26, (0.5, 0.045)),
+        (-0.1, (0.49, 0.1)), (0.04, (0.475, 0.165)), (0.18, (0.5, 0.18)), (0.36, (0.515, 0.18)),
+        (0.5, (0.48, 0.16)), (0.565, (0.36, 0.1)), (0.58, (0.2, 0.04)),
+    ]
+    return keys
+
+
+def shoe_mesh(keys, bottom=-0.18, seg=16, zs=None, top_n=2.4, bot_n=7.0, flat_top=None):
+    zs = zs or [-0.58, -0.555, -0.51, -0.44, -0.34, -0.2, -0.04, 0.12, 0.28, 0.42, 0.51, 0.56, 0.58]
+    rings = []
+    for z in zs:
+        w, top = cubic(keys, z)
+        yc = (top + bottom) / 2
+        hh = max(0.01, (top - bottom) / 2)
+        pts = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            c, s = math.cos(a), math.sin(a)
+            e = 2.0 / (top_n if s > 0 else bot_n)
+            pts.append([w * spow(c, e), yc + hh * spow(s, e), z])
+        rings.append(pts)
+    return loft(rings, True, True)
+
+
+def shoe():
+    """A shoe (sneaker, dress shoe: the Shoe part, about 1.04 x 0.36 x 1.16): a sole, a toe box, a
+    vamp rising to the laces, a collar round the ankle and a heel."""
+    v, f = shoe_mesh(shoe_profile())
+
+    def d(x, y, z):
+        # the sole's edge: a small lip all round, and the toe spring
+        if y < -0.12:
+            x *= 1.0 + 0.025 * smoothstep(-0.12, -0.15, y)
+        if z < -0.35 and y < -0.1:
+            y += 0.03 * smoothstep(-0.35, -0.58, z)
+        # the collar dips a little at the ankle's sides
+        if y > 0.15 and z > 0.0:
+            y -= 0.025 * smoothstep(0.3, 0.5, abs(x)) * smoothstep(0.0, 0.2, z)
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def shoe_low():
+    """A low shoe (loafer, sandal, clog: a Shoe part 0.16 tall): the sole and a low vamp."""
+    keys = [(-0.58, (0.2, -0.13)), (-0.52, (0.38, -0.08)), (-0.4, (0.47, -0.05)), (-0.2, (0.5, -0.03)), (0.0, (0.48, -0.02)),
+            (0.25, (0.5, -0.02)), (0.45, (0.49, -0.03)), (0.55, (0.4, -0.06)), (0.58, (0.22, -0.1))]
+    return shoe_mesh(keys, bottom=-0.18, top_n=2.2, bot_n=6.0)
+
+
+def boot_mesh(shaft_top, foot_h=0.36, total=0.7, flare=0.04):
+    """A boot: the shoe below and a shaft round the leg up to the top (the box: 1.04 x total x
+    1.16, the leg's centre at z +0.06 of it)."""
+    half = total / 2
+    sole = -half
+    # the foot (a shoe whose collar is hidden in the shaft)
+    keys = [(z, (w, sole + (t + 0.18) * (foot_h / 0.36))) for (z, (w, t)) in shoe_profile()]
+    foot = shoe_mesh(keys, bottom=sole)
+    # the shaft
+    rings = []
+    ys = [sole + foot_h * 0.4, sole + foot_h * 0.8, sole + foot_h + 0.05]
+    span = half - ys[-1]
+    ys += [ys[-1] + span * f for f in (0.3, 0.6, 0.85, 0.93, 1.0)]
+    for y in ys:
+        t = (y - ys[0]) / (half - ys[0])
+        w = 0.46 + 0.02 * t + flare * smoothstep(0.8, 1.0, t)
+        d = 0.47 + 0.02 * t + flare * smoothstep(0.8, 1.0, t)
+        rings.append(se_ring(y, w, w, d, d, 3.4, 3.2, seg=16, cz=0.06))
+    # (the rim turns over at the top)
+    top = rings[-1]
+    rings.append([[p[0] * 0.92, half, (p[2] - 0.06) * 0.92 + 0.06] for p in top])
+    shaft = loft(rings, False, True)
+    return merge(foot, shaft)
+
+
+def boot():
+    """A boot to mid-calf (the Boot part: 1.04 x 0.7 x 1.16): a stitched shaft, a toe and a heel."""
+    return boot_mesh(0.35, foot_h=0.36, total=0.7)
+
+
+def boot_tall():
+    """A riding boot to the knee (1.08 x 1.08 x 1.2), its top flared."""
+    return boot_mesh(0.54, foot_h=0.34, total=1.08, flare=0.05)
+
+
+# ── clothes on the R6 body ──
+# Most clothing wraps a limb or the torso, whose cross-sections are rounded squares: a band, a
+# cuff, a sleeve, a collar or a mantle is a cross-section profile swept round a superellipse, so
+# it hugs the body at any size its part has.
+def sweep_ring(prof, n=3.3, seg=28, axis="y", wobble=None):
+    """Sweep a closed cross-section `prof` [(k, y)] (k scales the outline: 1 is the box's edge)
+    round a superellipse of squareness n in the X-Z plane (axis "x": round the Y-Z plane, the
+    ring's hole along X). wobble(a, k, y) -> extra k (folds, pleats)."""
+    verts, faces = [], []
+    m = len(prof)
+    for i in range(seg):
+        a = 2 * math.pi * i / seg
+        c, s = math.cos(a), math.sin(a)
+        e = 2.0 / n
+        px, pz = 0.5 * spow(c, e), 0.5 * spow(s, e)
+        for (k, y) in prof:
+            kk = k + (wobble(a, k, y) if wobble else 0.0)
+            verts.append([px * kk, y, pz * kk])
+    for i in range(seg):
+        for j in range(m):
+            a = i * m + j
+            b = i * m + (j + 1) % m
+            c2 = ((i + 1) % seg) * m + (j + 1) % m
+            d = ((i + 1) % seg) * m + j
+            faces.append([a, b, c2, d])
+    if axis == "x":
+        verts = swap_axes(verts, "yxz")
+    return verts, faces
+
+
+def band():
+    """A cuff, a wrap, a strap round a limb, a belt, a bracelet, a headband: a soft flat band."""
+    prof = [(0.9, 0.5), (0.965, 0.44), (0.995, 0.3), (1.0, 0.0), (0.995, -0.3), (0.965, -0.44), (0.9, -0.5),
+            (0.72, -0.5), (0.68, -0.3), (0.68, 0.3), (0.72, 0.5)]
+    return sweep_ring(prof, 3.3, 20)
+
+
+def band_cord():
+    """A cord, a lace or a chain round the body, a quilting line: a round tube in a ring."""
+    prof = []
+    for i in range(6):
+        t = 2 * math.pi * i / 6
+        prof.append((0.92 + 0.08 * math.cos(t), 0.5 * math.sin(t)))
+    return sweep_ring(prof, 3.3, 20)
+
+
+def band_wide():
+    """A broad band (lamellae, faulds, a sash, a colour block): a flat face that leans out a little
+    to its lower edge, which is rolled, like a lame of armour or a wrapped sash."""
+    prof = [(0.88, 0.5), (0.94, 0.46), (0.955, 0.36), (0.97, 0.0), (0.985, -0.3), (1.0, -0.42), (0.985, -0.48),
+            (0.93, -0.5), (0.76, -0.5), (0.74, 0.5)]
+    return sweep_ring(prof, 3.4, 22)
+
+
+def band_flare():
+    """A hem or a cuff that flares at its lower edge (a robe's hem, a sleeve's trim, a boot's top)."""
+    prof = [(0.86, 0.5), (0.9, 0.42), (0.93, 0.15), (0.97, -0.2), (1.0, -0.38), (0.99, -0.47), (0.95, -0.5),
+            (0.8, -0.5), (0.76, 0.0), (0.74, 0.5)]
+    return sweep_ring(prof, 3.3, 22)
+
+
+def band_roll():
+    """A rolled cuff, a fur trim, a beanie's fold: a thick round roll."""
+    prof = []
+    for i in range(8):
+        t = 2 * math.pi * i / 8
+        prof.append((0.84 + 0.16 * math.cos(t), 0.5 * math.sin(t)))
+    return sweep_ring(prof, 3.0, 22, wobble=lambda a, k, y: 0.012 * math.sin(a * 9) * (k > 0.9))
+
+
+def tube():
+    """A sleeve or a trouser leg over a limb, a sock, a glove's cuff up the arm: soft cloth with a
+    rim at each end and a few folds."""
+    prof = [(0.93, 0.5), (0.98, 0.46), (1.0, 0.38), (0.985, 0.18), (0.995, 0.0), (0.98, -0.2), (0.995, -0.38),
+            (0.98, -0.46), (0.93, -0.5), (0.8, -0.5), (0.8, 0.5)]
+    return sweep_ring(prof, 3.3, 20, wobble=lambda a, k, y: 0.012 * math.sin(a * 5 + y * 6) * (k > 0.95) * (abs(y) < 0.4))
+
+
+def tube_plate():
+    """Armour round a limb (a vambrace, a cuisse): a rolled rim at each end and a ridge down the
+    front."""
+    prof = [(0.9, 0.5), (0.99, 0.46), (1.0, 0.38), (0.955, 0.3), (0.955, -0.3), (1.0, -0.38), (0.99, -0.46),
+            (0.9, -0.5), (0.78, -0.5), (0.78, 0.5)]
+
+    def ridge(a, k, y):
+        # the front is at a = 270 degrees (-Z)
+        d = abs(((a - 1.5 * math.pi) + math.pi) % (2 * math.pi) - math.pi)
+        return 0.045 * math.exp(-(d / 0.22) ** 2) * (k > 0.94) * (abs(y) < 0.36)
+
+    return sweep_ring(prof, 3.0, 24, wobble=ridge)
+
+
+def bracer():
+    """A leather bracer: wider at the elbow, laced, a stitched rim."""
+    prof = [(0.9, 0.5), (0.99, 0.45), (1.0, 0.36), (0.97, 0.0), (0.93, -0.36), (0.925, -0.45), (0.86, -0.5),
+            (0.76, -0.5), (0.78, 0.5)]
+
+    def lace(a, k, y):
+        d = abs(((a - 0.0) + math.pi) % (2 * math.pi) - math.pi)  # the outer side (+X)
+        return -0.03 * math.exp(-(d / 0.12) ** 2) * (k > 0.9) + 0.008 * math.sin(y * 40) * math.exp(-(d / 0.2) ** 2) * (k > 0.9)
+
+    return sweep_ring(prof, 3.0, 24, wobble=lace)
+
+
+def tube_flare():
+    """Wide trousers or a hakama's leg: cloth that widens to the hem, with long folds."""
+    prof = [(0.82, 0.5), (0.86, 0.45), (0.9, 0.2), (0.95, -0.15), (0.995, -0.42), (0.98, -0.49), (0.94, -0.5),
+            (0.78, -0.5), (0.74, 0.5)]
+    return sweep_ring(prof, 3.0, 24, wobble=lambda a, k, y: 0.03 * math.sin(a * 6) * (0.5 - y) * (k > 0.85))
+
+
+def sleeve_shape(dome_frac):
+    """A sleeve from the shoulder: its top a dome over the shoulder (like the arm's: round about
+    the shoulder joint), its hem at the bottom. dome_frac: the share of the box the dome takes."""
+    seg = 20
+    yd = 0.5 - dome_frac  # where the dome starts
+    rings = []
+    hem = [(-0.5, 0.94), (-0.47, 0.99), (-0.42, 1.0), (yd, 1.0)]
+    for (y, k) in hem:
+        rings.append(se_ring(y, 0.5 * k, 0.5 * k, 0.5 * k, 0.5 * k, 3.6, 3.6, seg))
+    top = rings[-1]
+    for i in range(1, 6):
+        th = math.radians(90.0 * i / 6)
+        rings.append([[p[0] * (1 - 0.1 * (1 - math.cos(th)) * (abs(p[0]) > 0.3)), yd + dome_frac * math.sin(th) * (abs(p[2]) / 0.5), p[2] * math.cos(th)] for p in top])
+    rings.append([[p[0] * 0.9, yd + dome_frac * (abs(p[2]) / 0.5), 0.0] for p in top])
+    # (the inside: a short wall up from the hem, so the open end has a lip)
+    inner = se_ring(-0.42, 0.42, 0.42, 0.42, 0.42, 3.6, 3.6, seg)
+    v, f = loft([inner] + rings, True, False)
+    return v, f
+
+
+def sleeve_cap():
+    """A short sleeve over the shoulder (a tee's, a uniform's)."""
+    return sleeve_shape(0.72)
+
+
+def sleeve_long():
+    """A sleeve to the elbow (rolled, mail)."""
+    return sleeve_shape(0.53)
+
+
+def torso_shell():
+    """Cloth or mail over the whole torso (a jacket's body, a vest, a mail shirt, a brigandine):
+    the torso's own shape, a little hem at the bottom."""
+    v, f = body_torso()
+
+    def d(x, y, z):
+        if y < -0.88:
+            k = 1.0 + 0.02 * smoothstep(-0.88, -0.98, y)
+            x *= k
+            z *= k
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def mantle():
+    """A capelet over the shoulders (a mantle, a stole, a cowl's drape): it falls from round the
+    neck over the shoulders to a rounded edge."""
+    prof = [(0.5, 0.5), (0.66, 0.46), (0.82, 0.3), (0.93, 0.05), (0.99, -0.3), (1.0, -0.44), (0.97, -0.5),
+            (0.9, -0.48), (0.84, -0.3), (0.7, 0.1), (0.52, 0.38), (0.46, 0.46)]
+    return sweep_ring(prof, 4.0, 28, wobble=lambda a, k, y: 0.018 * math.sin(a * 8) * (k > 0.9) * smoothstep(0.1, -0.5, y))
+
+
+def collar():
+    """A collar round the neck: a standing band turned down at its edge, open a little at the
+    throat (a coif, a gorget, a high neck, a scarf wrapped round)."""
+    prof = [(0.66, 0.5), (0.78, 0.48), (0.9, 0.3), (1.0, -0.2), (0.99, -0.42), (0.93, -0.5), (0.8, -0.44), (0.7, -0.1),
+            (0.62, 0.3)]
+
+    def notch(a, k, y):
+        d = abs(((a - 1.5 * math.pi) + math.pi) % (2 * math.pi) - math.pi)
+        return -0.06 * math.exp(-(d / 0.25) ** 2) * smoothstep(-0.4, 0.5, y)
+
+    return sweep_ring(prof, 3.0, 24, wobble=notch)
+
+
+def hood_down():
+    """A hood down on the back, bunched below the neck: a soft scoop."""
+    v, f = superq(0.7, 0.7, 18, 11)
+
+    def d(x, y, z):
+        # the scoop: the front half (against the neck) pressed in, the folds round its rim
+        if z < 0.05:
+            z = 0.05 + (z - 0.05) * (0.35 + 0.65 * smoothstep(0.2, 0.5, abs(x) + max(0, -y) * 0.6))
+        y += 0.04 * math.sin(x * 14) * smoothstep(0.1, 0.45, y)
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def skirt_pleat():
+    """A pleated skirt (or mail skirt, a kusazuri's row): sharp pleats round, flaring a little."""
+    prof = [(0.88, 0.5), (0.9, 0.44), (0.95, 0.0), (1.0, -0.44), (0.98, -0.5), (0.84, -0.5), (0.8, 0.5)]
+
+    def pleats(a, k, y):
+        saw = (a * 16 / (2 * math.pi)) % 1.0
+        return 0.04 * (abs(saw - 0.5) * 2 - 0.5) * (k > 0.86) * (0.6 - y)
+
+    return sweep_ring(prof, 3.2, 48, wobble=pleats)
+
+
+def panel(thin="z"):
+    """A cloth panel (a shirt's front, a tabard, an apron, a vest's front, a coat's tails):
+    rounded corners, soft edges and a heavier hem."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.07, 0.07, 0.05, 0.05, 0.45, 0.45), k=1, support="xy")
+
+    def d(x, y, z):
+        # the hem: a little thicker; the cloth: a soft fold or two
+        z *= 1.0 + 0.25 * smoothstep(-0.4, -0.5, y) - 0.15 * smoothstep(-0.3, 0.4, y) * (0.5 + 0.5 * math.cos(x * 9))
+        return x, y, z
+
+    v = remap(v, d)
+    if thin == "x":
+        v = swap_axes(v, "zyx")
+    return v, f
+
+
+def plate(thin="z"):
+    """A stiff plate (a greave, a knee's cop, a guard): a rolled rim and a domed face."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.18, 0.18, 0.16, 0.16, 0.4, 0.4), k=1, support="xy")
+
+    def d(x, y, z):
+        rim = max(abs(x), abs(y))
+        if z < 0:
+            z *= 0.7 + 0.3 * (1 - smoothstep(0.3, 0.42, rim)) + 0.25 * smoothstep(0.4, 0.47, rim)
+        return x, y, z
+
+    v = remap(v, d)
+    if thin == "x":
+        v = swap_axes(v, "zyx")
+    return v, f
+
+
+def pocket(thin="z"):
+    """A pocket with a flap: the flap over the top third, a stitched edge, the pocket below."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.12, 0.12, 0.1, 0.1, 0.42, 0.42), k=1, support="xy")
+
+    def d(x, y, z):
+        if y < 0.12:
+            z *= 0.72  # the pocket, under the flap
+        if 0.04 < y < 0.2:
+            z *= 1.0 + 0.2 * smoothstep(0.04, 0.12, y)
+        return x, y, z
+
+    v = remap(v, d)
+    if thin == "x":
+        v = swap_axes(v, "zyx")
+    return v, f
+
+
+def strip():
+    """A lapel, a tie, a ribbon's tail, a strap: a long soft strip, rounded at its ends."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.25, 0.25, 0.16, 0.16, 0.45, 0.45), k=1, support=False)
+    return remap(v, lambda x, y, z: (x, y, z * (1 - 0.25 * math.exp(-(x / 0.12) ** 2) * (1 - abs(y) * 1.6)))), f
+
+
+def plaque():
+    """A badge, a patch, an emblem: a bevelled plate with a raised rim."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.16, 0.16, 0.16, 0.16, 0.4, 0.4), k=1, support="xy")
+
+    def d(x, y, z):
+        rim = max(abs(x), abs(y))
+        if z < 0 and rim < 0.32:
+            z *= 0.82
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def stud():
+    """A button, a rivet: a little domed stud (the same from any side)."""
+    return superq(0.55, 0.6, 10, 6)
+
+
+def gem():
+    """A gem or a glowing rune: a cut stone, faceted, the same from front and back."""
+    prof = [(-0.5, 0.0), (-0.36, 0.3), (-0.12, 0.5), (0.12, 0.5), (0.36, 0.3), (0.5, 0.0)]
+    v, f = lathe(prof, 8, "z", caps=False)
+    return v, f
+
+
+def buckle():
+    """A buckle, a clasp: a frame with a bar across and a prong."""
+    frame = []
+    outer = rbox(0.5, 0.5, 0.36, (0.18, 0.18, 0.18, 0.18, 0.3, 0.3), k=1, support=False)
+    bar = moved(rbox(0.5, 0.5, 0.5, 0.35, k=1, support=False), dz=-0.1, sx=0.16, sy=0.7, sz=0.4)
+    prong = moved(rbox(0.5, 0.5, 0.5, 0.3, k=1, support=False), dx=0.18, dz=-0.18, sx=0.3, sy=0.12, sz=0.3)
+    return merge(outer, bar, prong)
+
+
+def knot():
+    """A cloth knot (a sash's, a tie's, a ribbon's): a bunched lump with folds."""
+    v, f = superq(0.75, 0.7, 14, 10)
+
+    def d(x, y, z):
+        k = 1.0 + 0.1 * math.sin(math.atan2(y, x) * 4) * (abs(z) < 0.3)
+        return x * k, y * k, z
+    return remap(v, d), f
+
+
+def seam():
+    """A crease, a seam, a zip, a string, a chain, a ridge: a soft rounded line."""
+    return superq(0.4, 0.45, 8, 8)
+
+
+def loop_x():
+    """A strap round the torso across the chest (a bandolier, a harness's straps, a kesa): a flat
+    band in a loop whose hole runs along X."""
+    prof = [(0.92, 0.5), (0.985, 0.4), (1.0, 0.0), (0.985, -0.4), (0.92, -0.5), (0.8, -0.5), (0.8, 0.5)]
+    return sweep_ring(prof, 3.4, 22, axis="x")
+
+
+def soft_box():
+    """Anything else on a character: a soft-bevelled box."""
+    return rbox(0.5, 0.5, 0.5, 0.16, k=1)
+
+
+def soft_disc():
+    """A cylinder part (a hat's brim, a medal, a lens): round along X with soft edges."""
+    prof = [(-0.5, 0.42), (-0.47, 0.48), (-0.4, 0.5), (0.4, 0.5), (0.47, 0.48), (0.5, 0.42)]
+    return lathe(prof, 24, "x")
+
+
+def sole():
+    """A sole under a shoe: the shoe's outline, flat, its edge rounded."""
+    keys = shoe_profile()
+    rings = []
+    zs = [-0.58, -0.55, -0.5, -0.4, -0.25, -0.1, 0.05, 0.2, 0.35, 0.48, 0.55, 0.58]
+    for z in zs:
+        w, _ = cubic(keys, z)
+        rings.append([[w * spow(math.cos(a), 0.4), 0.5 * spow(math.sin(a), 0.4), z] for a in (2 * math.pi * i / 12 for i in range(12))])
+    return loft(rings, True, True)
+
+
+def toe_cap():
+    """A toe cap (a sabaton's, a curled shoe's tip): a rounded shell."""
+    v, f = superq(0.55, 0.6, 16, 10)
+    return remap(v, lambda x, y, z: (x, y if y > -0.2 else -0.2 + (y + 0.2) * 0.4, z)), f
+
+
+def dome():
+    """A hat's crown over the head (a cap, a beanie, a hard hat, a helmet's top): a dome with a
+    band line round its base."""
+    v, f = superq(0.55, 0.62, 24, 12)
+
+    def d(x, y, z):
+        if y < -0.1:
+            y = -0.1 + (y + 0.1) * 0.25
+        if -0.15 < y < -0.05:
+            k = 1.0 + 0.02
+            x, z = x * k, z * k
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def brim():
+    """A brim or a visor: a flat rounded plate that dips a little at its edges."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.3, 0.3, 0.45, 0.45, 0.3, 0.3), k=1, support="xz")
+    return remap(v, lambda x, y, z: (x, y - 0.25 * (x * x + z * z), z)), f
+
+
+# ── hair (block hair: R6Rig's blockHair, for looks with no hair accessory and every NPC) ──
+def strands(v, count=14, depth=0.03, axis="x"):
+    """Grooves between locks of hair, along Y (axis: the coordinate the locks are spread along)."""
+    out = []
+    for (x, y, z) in v:
+        u = x if axis == "x" else z
+        k = 1.0 - depth * (0.5 + 0.5 * math.cos(u * count * math.pi))
+        out.append([x * k if axis == "z" else x, y, z * k if axis == "x" else z])
+    return out
+
+
+def jag(u, n, depth):
+    """A row of pointed locks along u (0..1): how far each point is up from the tips."""
+    t = (u * n) % 1.0
+    return depth * (abs(t - 0.5) * 2) ** 1.4
+
+
+def hair_cap():
+    """The hair over the crown: a cap with volume, locks grooved from the crown, a ragged edge."""
+    v, f = superq(0.62, 0.68, 24, 11)
+
+    def d(x, y, z):
+        a = math.atan2(z, x)
+        if y < 0.0:
+            y = y * 0.55 - jag((a + math.pi) / (2 * math.pi), 16, 0.18) * smoothstep(-0.05, -0.5, y) * 0.6
+        k = 1.0 - 0.035 * (0.5 + 0.5 * math.cos(a * 16)) * smoothstep(0.45, 0.0, y)
+        return x * k, y, z * k
+
+    return remap(v, d), f
+
+
+def hair_back():
+    """The hair down the back of the head: locks, their ends in points."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.2, 0.2, 0.05, 0.3, 0.4, 0.4), k=1, support=False)
+
+    def d(x, y, z):
+        if y < -0.2:
+            y += jag(x + 0.5, 7, 0.32) * smoothstep(-0.2, -0.5, y)
+        z *= 1.0 - 0.3 * (0.5 + 0.5 * math.cos(x * 14 * math.pi / 2))
+        z += 0.18 * (1 - (2 * x) ** 2) * (1 if z > 0 else 0.2)  # rounded out round the head
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def hair_fringe():
+    """The fringe: locks falling over the brow, cut in points."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.15, 0.15, 0.05, 0.3, 0.42, 0.42), k=1, support=False)
+
+    def d(x, y, z):
+        if y < 0.1:
+            y += jag(x + 0.5, 9, 0.55) * smoothstep(0.1, -0.5, y)
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def hair_side():
+    """Hair down the side of the head (thin along X): locks, pointed ends."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.42, 0.42, 0.05, 0.3, 0.2, 0.2), k=1, support=False)
+
+    def d(x, y, z):
+        if y < -0.15:
+            y += jag(z + 0.5, 4, 0.3) * smoothstep(-0.15, -0.5, y)
+        x *= 1.0 - 0.3 * (0.5 + 0.5 * math.cos(z * 8 * math.pi / 2))
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def hair_fall():
+    """Long hair falling down the back (thin along Z): locks to pointed ends."""
+    v, f = rbox(0.5, 0.5, 0.5, (0.22, 0.22, 0.05, 0.25, 0.42, 0.42), k=1, support=False)
+
+    def d(x, y, z):
+        if y < -0.1:
+            y += jag(x + 0.5, 6, 0.22) * smoothstep(-0.1, -0.5, y)
+        z *= 1.0 - 0.35 * (0.5 + 0.5 * math.cos(x * 12 * math.pi / 2))
+        x *= 1.0 - 0.12 * smoothstep(0.0, -0.5, y)
+        return x, y, z
+
+    return remap(v, d), f
+
+
+def hair_spike():
+    """A spiky lock: a curved point."""
+    prof = [(-0.5, 0.46), (-0.3, 0.5), (0.0, 0.36), (0.3, 0.17), (0.5, 0.0)]
+    v, f = lathe(prof, 8, "y")
+    return remap(v, lambda x, y, z: (x, y, z + 0.18 * (y + 0.5) ** 2)), f
+
+
+def hair_lock():
+    """A long lock (a ponytail, a twin tail): it tapers and twists to a point."""
+    prof = [(0.5, 0.36), (0.42, 0.48), (0.2, 0.5), (-0.1, 0.42), (-0.35, 0.26), (-0.5, 0.0)]
+    v, f = lathe(prof, 10, "y")
+
+    def d(x, y, z):
+        a = math.atan2(z, x) + y * 3
+        k = 1.0 - 0.12 * (0.5 + 0.5 * math.cos(a * 5))
+        return x * k, y, z * k
+
+    return remap(v, d), f
+
+
+def head_radius(dx, dy, dz):
+    """How far the head's surface is from its centre along a direction (an analytic stand-in for
+    body_head: a superellipsoid a little rounder at the back)."""
+    a, b = 0.62, 0.625
+    c = 0.625 if dz < 0 else 0.62
+    n, m = (3.4 if dz < 0 else 2.6), 2.5
+    h = (abs(dx / a) ** n + abs(dz / c) ** n) ** (1.0 / n)
+    r = (h ** m + abs(dy / b) ** m) ** (-1.0 / m)
+    return r
+
+
+def hair_shell_mesh(tied=False):
+    """A whole short haircut over the head (the kit-only HairShell, in the head's own space):
+    volume over the crown, chunky locks with grooves between them, the hairline over the ears and
+    down to the nape, and over the brow a side-swept fringe (tied: combed back from a higher
+    hairline). R6Rig stands the block hair's cap, back and fringe in for it."""
+    seg, rows = 44, 10
+    # the hairline (its height round the head; u: 0 = +X, 90 = back, 270 = front)
+    if tied:
+        line = [(0, -0.06), (45, -0.17), (90, -0.26), (135, -0.17), (180, -0.06), (215, 0.12), (245, 0.3), (270, 0.4),
+                (295, 0.3), (325, 0.12), (360, -0.06)]
+    else:
+        line = [(0, -0.08), (45, -0.2), (90, -0.31), (135, -0.2), (180, -0.08), (210, 0.08), (240, 0.25), (270, 0.33),
+                (300, 0.26), (330, 0.08), (360, -0.08)]
+    def hairline(u):
+        return cubic([(k, (v,)) for k, v in line], u)[0]
+
+    def lock(u, v):
+        """The locks: pointed ends along the hairline, longer and swept over the brow."""
+        front = math.exp(-(((u - 270 + 180) % 360 - 180) / 40) ** 2)
+        n = 22
+        t = ((u + (14 * front if not tied else 0)) / 360 * n) % 1.0
+        tri = (abs(t - 0.5) * 2) ** 1.5
+        depth = (0.05 + 0.06 * front) if not tied else 0.035
+        return depth * tri * smoothstep(0.75, 1.0, v)
+
+    def thick(u, v):
+        top = 0.11 if not tied else 0.06
+        base = top - (top - 0.04) * smoothstep(0.3, 1.0, v)
+        groove = (0.022 if not tied else 0.012) * (0.5 + 0.5 * math.cos(math.radians(u) * (26 if not tied else 34))) * smoothstep(0.15, 0.5, v)
+        return base - groove
+
+    rings = []
+    for j in range(rows + 1):
+        v = j / rows
+        ring = []
+        for i in range(seg):
+            u = 360.0 * i / seg
+            ur = math.radians(u)
+            y_end = hairline(u) - lock(u, 1.0)
+            # the latitude: from the crown down to the hairline (found along this meridian)
+            lo, hi = 0.0, math.pi * 0.95
+            for _ in range(24):
+                mid = (lo + hi) / 2
+                d = (math.sin(mid) * math.cos(ur), math.cos(mid), math.sin(mid) * math.sin(ur))
+                y = d[1] * head_radius(*d) * 1.0
+                if y > y_end:
+                    lo = mid
+                else:
+                    hi = mid
+            phi = v * lo
+            d = (math.sin(phi) * math.cos(ur), math.cos(phi), math.sin(phi) * math.sin(ur))
+            r = head_radius(*d) + thick(u, v) - lock(u, v) * 0.3
+            p = [d[0] * r, d[1] * r, d[2] * r]
+            if not tied:
+                # (the fringe swept to one side, the locks over the brow leaning with it)
+                front = math.exp(-(((u - 270 + 180) % 360 - 180) / 45) ** 2)
+                p[0] += 0.06 * front * smoothstep(0.55, 1.0, v)
+            ring.append(p)
+        rings.append(ring)
+    # the edge turns in to the head: the hair has a thickness, not a paper edge
+    last = rings[-1]
+    rings.append([[p[0] * 0.93, p[1] + 0.025, p[2] * 0.93] for p in last])
+    v, f = loft(rings, True, True)
+    # (the crown: a little whorl of volume)
+    return v, f
+
+
+def hair_shell():
+    return hair_shell_mesh(False)
+
+
+def hair_tied():
+    return hair_shell_mesh(True)
+
+
+def shell_box(tied=False):
+    """The hair shell's box in the head's space (its size and centre), for R6Rig."""
+    v, _ = hair_shell_mesh(tied)
+    lo = [min(p[k] for p in v) for k in range(3)]
+    hi = [max(p[k] for p in v) for k in range(3)]
+    return {"size": [hi[k] - lo[k] for k in range(3)], "centre": [(hi[k] + lo[k]) / 2 for k in range(3)]}
+
+
+def hair_puff():
+    """A bun, a curl, a braid's knot: a ball of hair, swirled."""
+    v, f = superq(1.0, 1.0, 18, 12)
+
+    def d(x, y, z):
+        a = math.atan2(z, x) + y * 4
+        k = 1.0 - 0.07 * (0.5 + 0.5 * math.cos(a * 6))
+        return x * k, y, z * k
+
+    return remap(v, d), f
+
+
 SKINNED = {"cape_skinned": (3, 4), "scarf_skinned": (1, 4)}  # columns of bones, bones per column
 
 ROLES = {
@@ -1366,8 +2411,21 @@ ROLES = {
     "fin": fin, "maw": maw, "mane": mane, "hoof_leg": hoof_leg, "claw_hand": claw_hand, "trunk_bark": trunk_bark,
     "leaf_crown": leaf_crown, "root_leg": root_leg, "flame_core": flame_core, "crystal_cluster": crystal_cluster,
     "head_demon": head_demon, "head_beast_maned": head_beast_maned,
+    # the fourth set: R6 characters (Hunter/R6Rig and MeshLibrary.roleOf)
+    "body_head": body_head, "body_torso": body_torso, "body_arm_r": lambda: body_arm(True), "body_arm_l": lambda: body_arm(False),
+    "body_leg_r": lambda: body_leg(True), "body_leg_l": lambda: body_leg(False), "body_hips": body_hips,
+    "hand_r": lambda: hand(True), "hand_l": lambda: hand(False),
+    "shoe": shoe, "shoe_low": shoe_low, "boot": boot, "boot_tall": boot_tall, "sole": sole, "toe_cap": toe_cap,
+    "band": band, "band_cord": band_cord, "band_wide": band_wide, "band_flare": band_flare, "band_roll": band_roll,
+    "tube": tube, "tube_plate": tube_plate, "bracer": bracer, "tube_flare": tube_flare, "sleeve_cap": sleeve_cap, "sleeve_long": sleeve_long,
+    "torso_shell": torso_shell, "mantle": mantle, "collar": collar, "hood_down": hood_down, "skirt_pleat": skirt_pleat,
+    "panel": panel, "panel_x": lambda: panel("x"), "plate": plate, "plate_x": lambda: plate("x"), "pocket": pocket, "pocket_x": lambda: pocket("x"),
+    "strip": strip, "plaque": plaque, "stud": stud, "gem": gem, "buckle": buckle, "knot": knot, "seam": seam, "loop_x": loop_x,
+    "hair_cap": hair_cap, "hair_back": hair_back, "hair_fringe": hair_fringe, "hair_side": hair_side, "hair_fall": hair_fall,
+    "hair_spike": hair_spike, "hair_lock": hair_lock, "hair_puff": hair_puff, "hair_shell": hair_shell, "hair_tied": hair_tied,
+    "dome": dome, "brim": brim, "soft_box": soft_box, "soft_disc": soft_disc,
 }
-FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster"}
+FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster", "gem"}
 
 
 def build_mesh(role):
@@ -1450,6 +2508,22 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+def r6_constants():
+    """The boxes R6Rig places its kit-only parts with (R6Rig.FIST, R6Rig.HAIR): they must match
+    these meshes (tests/live_build_check compares them with out/kit.json)."""
+    fist = fist_hole()
+    return {"fist": fist, "hair": {"shell": shell_box(False), "tied": shell_box(True)}}
+
+
+def r6_luau(c):
+    f, h = c["fist"], c["hair"]
+    lines = ["-- R6Rig.FIST", "size = Vector3.new(%.4f, %.4f, %.4f)," % tuple(f["size"]), "hole = Vector3.new(%.4f, %.4f, %.4f)," % tuple(f["hole"]), "-- R6Rig.HAIR"]
+    for k in ("shell", "tied"):
+        b = h[k]
+        lines.append("%s = { size = Vector3.new(%.4f, %.4f, %.4f), centre = Vector3.new(0, %.4f, %.4f) }," % (k, *b["size"], b["centre"][1], b["centre"][2]))
+    return "\n".join(lines)
+
+
 def main():
     reset()
     known = None
@@ -1481,7 +2555,9 @@ def main():
         primary_bone_axis="Y", secondary_bone_axis="X",
     )
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "kit.blend"))
-    json.dump({"roles": stats}, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
+    r6 = r6_constants()
+    json.dump({"roles": stats, "r6": r6}, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
+    print("the boxes R6Rig must use (R6Rig.FIST, R6Rig.HAIR):\n" + r6_luau(r6))
     total = sum(s["tris"] for s in stats.values())
     bones = sum(s["bones"] for s in stats.values())
     print(f"kit: {len(stats)} role meshes ({sum(1 for s in stats.values() if s['bones'])} with bones, {bones} bones), {total} triangles (largest {max(s['tris'] for s in stats.values())}) -> tools/blender/out/kit.fbx")
