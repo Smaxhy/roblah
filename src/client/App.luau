@@ -1148,7 +1148,7 @@ function App.start()
 			-- the last scene of the life, then the end-of-life screen
 			state.cinema = true
 			local okScene = pcall(function()
-				DeathScene.play(ctx, cinemaGui, { life = life, cause = res.lantern and res.lantern.cause })
+				DeathScene.play(ctx, cinemaGui, { life = life, cause = res.lantern and res.lantern.cause, lantern = res.lantern })
 			end)
 			state.cinema = false
 			if not okScene then
