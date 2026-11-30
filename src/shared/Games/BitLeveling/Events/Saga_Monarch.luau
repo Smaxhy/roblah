@@ -22,6 +22,14 @@
 ]]
 
 local HIGH = { "hunter_a", "hunter_s" }
+-- the first authority of each Monarch class, given with the crown (MonarchSkills.luau)
+local FIRST_AUTHORITY = {
+	rakan = "sk_mon_rakan_fang_1",
+	sillad = "sk_mon_sillad_frost_1",
+	querehsha = "sk_mon_querehsha_swarm_1",
+	legia = "sk_mon_legia_stone_1",
+	tarnak = "sk_mon_tarnak_iron_1",
+}
 
 local function beat(e)
 	e.weight = 0
@@ -233,8 +241,15 @@ for _, m in MONARCHS do
 		},
 	}))
 
-	-- the crown
-	local take = merge(m.gain, { sanity = -20, setFlags = { "fate_monarch_" .. k, "sgm_crowned" }, schedule = { event = "sg_mon_epilogue", inYears = 1 }, log = m.takeLog })
+	-- the crown: the Monarch's first authority comes with it (MonarchSkills.luau), and the
+	-- reign begins (Events/Monarch_<Name>.luau: the reign's cards; Monarch_Clock.luau: its years)
+	local take = merge(m.gain, {
+		sanity = -20,
+		setFlags = { "fate_monarch_" .. k, "sgm_crowned" },
+		addTrait = FIRST_AUTHORITY[k],
+		schedule = { { event = "sg_mon_epilogue", inYears = 1 }, { event = "mr_" .. k .. "_01", inYears = 1 } },
+		log = m.takeLog,
+	})
 	table.insert(cards, beat({
 		id = id4,
 		title = m.crownTitle,

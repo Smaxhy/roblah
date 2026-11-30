@@ -541,6 +541,11 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 			props.Color = pal.dark
 			props.Material = Enum.Material.Slate
 			props.Transparency = 0
+		elseif def.looks and def.looks[look] then
+			-- a style's own looks (the Monarchs': ice, metal, chitin, wing)
+			for k, v in def.looks[look](pal) do
+				props[k] = v
+			end
 		end
 		local p = part(props, seconds + 4)
 		table.insert(h.parts, { p = p, off = CFrame.new(spec[3].Position * s) * spec[3].Rotation, role = spec[5] })
@@ -548,8 +553,19 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 	local core = h.parts[3] and h.parts[3].p or h.parts[1].p
 	light(core, pal.glow, 16, 2.5)
 	emitter(core, { color = pal.glow, rate = 14, size = 0.6, life = { 0.5, 1 }, speed = { 0.5, 2 }, locked = false })
+	-- how high its root sits over the point it's at: a `ground` style stands with its lowest part
+	-- on the floor (+ its own `fly`); the others float at their old height
+	local lift = (def.fly or 0) + 3 * s
+	if def.ground then
+		local low = math.huge
+		for _, spec in def.parts do
+			low = math.min(low, spec[3].Position.Y - spec[2].Y / 2)
+		end
+		lift = (I.floor - at.Y) - low * s + (def.fly or 0) + 0.05
+	end
+	h.lift = lift
 	h.root = function(): CFrame
-		return CFrame.new(h.pos + Vector3.new(0, (def.fly or 0) + 3 * s, 0)) * CFrame.Angles(0, h.yaw, 0)
+		return CFrame.new(h.pos + Vector3.new(0, h.lift, 0)) * CFrame.Angles(0, h.yaw, 0)
 	end
 	h.place = function(bob: number)
 		local base = h.root() * CFrame.new(0, bob, 0)
@@ -561,6 +577,16 @@ local function buildConstruct(key: string, style: string, at: Vector3, I: any, s
 				off = CFrame.Angles(0, 0, math.sin(bob * 6) * 0.6) * off
 			elseif e.role == "wingR" then
 				off = CFrame.Angles(0, 0, -math.sin(bob * 6) * 0.6) * off
+			elseif e.role == "legA" or e.role == "legB" then
+				-- (the Monarchs' beasts and warriors: legs that stride as it moves, from the hip)
+				local hip = off.Position + Vector3.new(0, e.p.Size.Y / 2, 0)
+				local swing = math.sin(bob * 9) * 0.55 * (if e.role == "legA" then 1 else -1)
+				off = CFrame.new(hip) * CFrame.Angles(swing, 0, 0) * CFrame.new(-hip) * off
+			elseif e.role == "tail" then
+				off = CFrame.Angles(0, math.sin(bob * 12) * 0.5, 0) * off
+			elseif e.role == "thrust" and h.swing > 0 then
+				-- a bite, a spear's thrust, an axe pushed forward: the part lunges ahead
+				off = CFrame.new(0, -0.25 * h.swing * s, -1.4 * h.swing * s) * off
 			end
 			e.p.CFrame = base * off
 		end
@@ -2483,6 +2509,821 @@ SHAPES.construct = function(d, I)
 		shake(I.to, 1.2, 70)
 	end
 	landSound(I, I.to, 0.8)
+end
+
+-- ── THE MONARCHS (non-canon: Hunter/MonarchMoves.luau) ──
+-- Their constructs are mana given a shape (wolves, a sentinel and a court of ice, a hive and a
+-- swarm, a titan of stone, a horde of iron warriors): never the dead, never a soul. Their
+-- ultimates carry a crown of light over the caster, in the Monarch's own colour, on top of
+-- the element's.
+local MONARCH_COLOR = {
+	rakan = Color3.fromRGB(255, 196, 96),
+	sillad = Color3.fromRGB(190, 236, 255),
+	querehsha = Color3.fromRGB(170, 255, 110),
+	legia = Color3.fromRGB(255, 186, 110),
+	tarnak = Color3.fromRGB(210, 218, 236),
+}
+local METAL = Enum.Material.Metal
+-- a wolf's parts, offset (a pack is three of them)
+local function wolfParts(o: Vector3, scale: number, out: { any }, alpha: boolean?)
+	local function v(x, y, z)
+		return Vector3.new(x, y, z) * scale
+	end
+	local function at(x, y, z, rot: CFrame?)
+		return CFrame.new(o + v(x, y, z)) * (rot or CFrame.identity)
+	end
+	table.insert(out, { "body", v(1.4, 1.15, 3), at(0, 0, 0.2), "glass" })
+	table.insert(out, { "chest", v(1.6, 1.4, 1.3), at(0, 0.15, -1.1), "glass" })
+	table.insert(out, { "spine", v(0.3, 0.2, 3.2), at(0, 0.7, 0), "glow" })
+	table.insert(out, { "head", v(1, 0.95, 1.1), at(0, 0.55, -2.1), "glass", "thrust" })
+	table.insert(out, { "snout", v(0.6, 0.5, 0.9), at(0, 0.32, -2.95), "core", "thrust" })
+	table.insert(out, { "eyes", v(0.85, 0.16, 0.1), at(0, 0.78, -2.67), "glow", "thrust" })
+	table.insert(out, { "ears", v(0.9, 0.5, 0.25), at(0, 1.15, -1.85), "core", "thrust" })
+	table.insert(out, { "legFL", v(0.36, 1.3, 0.36), at(-0.5, -1.05, -1.2), "glass", "legA" })
+	table.insert(out, { "legFR", v(0.36, 1.3, 0.36), at(0.5, -1.05, -1.2), "glass", "legB" })
+	table.insert(out, { "legBL", v(0.36, 1.3, 0.36), at(-0.5, -1.05, 1.2), "glass", "legB" })
+	table.insert(out, { "legBR", v(0.36, 1.3, 0.36), at(0.5, -1.05, 1.2), "glass", "legA" })
+	table.insert(out, { "tail", v(0.28, 0.28, 1.5), at(0, 0.55, 2.3, CFrame.Angles(math.rad(25), 0, 0)), "glow", "tail" })
+	if alpha then
+		table.insert(out, { "mane", v(1.8, 0.5, 1), at(0, 0.95, -1.2), "glow" })
+	end
+end
+local function wolfPack(): { any }
+	local out = {}
+	wolfParts(Vector3.new(0, 0, -1.5), 1, out, true)
+	wolfParts(Vector3.new(-3.2, 0, 2.2), 0.85, out)
+	wolfParts(Vector3.new(3.2, 0, 2.2), 0.85, out)
+	return out
+end
+-- an armoured warrior's parts (the iron horde), offset
+local function warriorParts(o: Vector3, out: { any })
+	local function at(x, y, z)
+		return CFrame.new(o + Vector3.new(x, y, z))
+	end
+	table.insert(out, { "legL", Vector3.new(0.9, 2, 0.9), at(-0.55, -2, 0), "metal", "legA" })
+	table.insert(out, { "legR", Vector3.new(0.9, 2, 0.9), at(0.55, -2, 0), "metal", "legB" })
+	table.insert(out, { "body", Vector3.new(2.6, 2.2, 1.4), at(0, 0.1, 0), "metal" })
+	table.insert(out, { "belt", Vector3.new(2.7, 0.35, 1.5), at(0, -0.9, 0), "glow" })
+	table.insert(out, { "head", Vector3.new(1.3, 1.2, 1.2), at(0, 1.9, 0), "metal" })
+	table.insert(out, { "eyes", Vector3.new(0.9, 0.2, 0.15), at(0, 2, -0.62), "glow" })
+	table.insert(out, { "shield", Vector3.new(0.35, 2.6, 1.9), at(-1.75, 0, -0.4), "core" })
+	table.insert(out, { "axe", Vector3.new(0.35, 0.35, 3.6), at(1.7, -0.3, -1.8), "glow", "thrust" })
+end
+local function horde(): { any }
+	local out = {}
+	warriorParts(Vector3.new(0, 0, -1.5), out)
+	warriorParts(Vector3.new(-3.4, 0, 1.4), out)
+	warriorParts(Vector3.new(3.4, 0, 1.4), out)
+	return out
+end
+-- a knight of ice (the frozen court), offset
+local function iceKnightParts(o: Vector3, out: { any }, crowned: boolean?)
+	local function at(x, y, z)
+		return CFrame.new(o + Vector3.new(x, y, z))
+	end
+	table.insert(out, { "legL", Vector3.new(0.8, 2.1, 0.8), at(-0.5, -2.1, 0), "ice", "legA" })
+	table.insert(out, { "legR", Vector3.new(0.8, 2.1, 0.8), at(0.5, -2.1, 0), "ice", "legB" })
+	table.insert(out, { "body", Vector3.new(2, 2.4, 1.1), at(0, 0.2, 0), "ice" })
+	table.insert(out, { "cape", Vector3.new(2.2, 3.4, 0.2), at(0, -0.4, 0.7), "glass" })
+	table.insert(out, { "head", Vector3.new(1.1, 1.2, 1.1), at(0, 2, 0), "ice" })
+	table.insert(out, { "visor", Vector3.new(0.8, 0.2, 0.15), at(0, 2.05, -0.58), "glow" })
+	table.insert(out, { "spear", Vector3.new(0.25, 0.25, 5.4), at(1.4, -0.2, -2), "glow", "thrust" })
+	if crowned then
+		table.insert(out, { "crown", Vector3.new(1.4, 0.5, 1.4), at(0, 2.85, 0), "glow" })
+	end
+end
+local function court(): { any }
+	local out = {}
+	iceKnightParts(Vector3.new(0, 0, -1.6), out, true)
+	iceKnightParts(Vector3.new(-3, 0, 1.2), out)
+	iceKnightParts(Vector3.new(3, 0, 1.2), out)
+	return out
+end
+-- a cloud of small insects of mana around a queen's shape
+local function swarm(): { any }
+	local out = {
+		{ "shell", Vector3.new(7, 5, 7), CFrame.new(0, 0, 0), "glass" },
+		{ "thorax", Vector3.new(1.3, 1.1, 1.6), CFrame.new(0, 0.2, -0.6), "core" },
+		{ "abdomen", Vector3.new(1.5, 1.3, 2.4), CFrame.new(0, 0, 1.2), "chitin" },
+		{ "head", Vector3.new(0.9, 0.8, 0.8), CFrame.new(0, 0.4, -1.7), "core", "thrust" },
+		{ "eyes", Vector3.new(1, 0.25, 0.2), CFrame.new(0, 0.5, -2.1), "glow", "thrust" },
+		{ "wingL", Vector3.new(3.4, 0.1, 1.5), CFrame.new(-2, 0.7, -0.2), "wing", "wingL" },
+		{ "wingR", Vector3.new(3.4, 0.1, 1.5), CFrame.new(2, 0.7, -0.2), "wing", "wingR" },
+	}
+	for k = 1, 12 do
+		local a = k / 12 * math.pi * 2
+		local y = ((k % 3) - 1) * 1.2
+		table.insert(out, { "bug" .. k, Vector3.new(0.35, 0.25, 0.5), CFrame.new(math.cos(a) * 2.8, y, math.sin(a) * 2.8) * CFrame.Angles(0, -a, 0), if k % 2 == 0 then "glow" else "chitin", if k % 2 == 0 then "wingL" else "wingR" })
+	end
+	return out
+end
+STYLES.wolf = { scale = 1.25, ground = true, parts = (function()
+	local out = {}
+	wolfParts(Vector3.zero, 1, out, true)
+	return out
+end)() }
+STYLES.wolfpack = { scale = 1.1, ground = true, parts = wolfPack() }
+-- a sentinel of ice: tall, a spear, a crown of icicles
+STYLES.sentinel = {
+	scale = 1.4,
+	ground = true,
+	parts = {
+		{ "legL", Vector3.new(0.9, 2.4, 0.9), CFrame.new(-0.6, -2.3, 0), "ice", "legA" },
+		{ "legR", Vector3.new(0.9, 2.4, 0.9), CFrame.new(0.6, -2.3, 0), "ice", "legB" },
+		{ "body", Vector3.new(2.3, 2.8, 1.3), CFrame.new(0, 0.3, 0), "ice" },
+		{ "robe", Vector3.new(2.5, 2, 1.5), CFrame.new(0, -1.2, 0), "glass" },
+		{ "head", Vector3.new(1.2, 1.3, 1.2), CFrame.new(0, 2.4, 0), "ice" },
+		{ "eyes", Vector3.new(0.9, 0.2, 0.15), CFrame.new(0, 2.45, -0.63), "glow" },
+		{ "iciclesL", Vector3.new(0.3, 1.2, 0.3), CFrame.new(-0.45, 3.5, 0) * CFrame.Angles(0, 0, math.rad(15)), "glow" },
+		{ "icicleC", Vector3.new(0.3, 1.6, 0.3), CFrame.new(0, 3.7, 0), "glow" },
+		{ "iciclesR", Vector3.new(0.3, 1.2, 0.3), CFrame.new(0.45, 3.5, 0) * CFrame.Angles(0, 0, math.rad(-15)), "glow" },
+		{ "armL", Vector3.new(0.8, 2.4, 0.8), CFrame.new(-1.6, 0.2, 0), "ice" },
+		{ "armR", Vector3.new(0.8, 2.4, 0.8), CFrame.new(1.6, 0.2, 0), "ice", "armR" },
+		{ "spear", Vector3.new(0.28, 0.28, 6.5), CFrame.new(1.7, -0.3, -2.6), "glow", "armR" },
+		{ "tip", Vector3.new(0.6, 0.6, 1.2), CFrame.new(1.7, -0.3, -6), "ice", "armR" },
+	},
+}
+STYLES.court = { scale = 1.2, ground = true, parts = court() }
+-- a hive of mana: a mound, a dome and glowing cells, drones circling it
+STYLES.hive = {
+	scale = 1.5,
+	ground = true,
+	parts = {
+		{ "base", Vector3.new(4.2, 1.2, 4.2), CFrame.new(0, -1.6, 0), "chitin" },
+		{ "mound", Vector3.new(3.6, 2.2, 3.6), CFrame.new(0, -0.1, 0), "chitin" },
+		{ "cells", Vector3.new(3.7, 0.3, 3.7), CFrame.new(0, 0.4, 0), "glow" },
+		{ "dome", Vector3.new(2.6, 1.8, 2.6), CFrame.new(0, 1.6, 0), "core" },
+		{ "cells2", Vector3.new(2.7, 0.25, 2.7), CFrame.new(0, 1.9, 0), "glow" },
+		{ "crown", Vector3.new(1.2, 1.4, 1.2), CFrame.new(0, 3, 0), "chitin", "thrust" },
+		{ "mouth", Vector3.new(1.1, 0.8, 0.3), CFrame.new(0, -0.4, -1.85), "glow" },
+	},
+}
+STYLES.swarm = { scale = 1.25, fly = 6, parts = swarm() }
+-- a titan of stone: bigger than a golem, glowing seams, a crown of boulders
+STYLES.titan = {
+	scale = 2.3,
+	ground = true,
+	parts = {
+		{ "legL", Vector3.new(1.5, 2.4, 1.5), CFrame.new(-0.95, -2.4, 0), "stone", "legA" },
+		{ "legR", Vector3.new(1.5, 2.4, 1.5), CFrame.new(0.95, -2.4, 0), "stone", "legB" },
+		{ "body", Vector3.new(3.4, 3, 2.2), CFrame.new(0, 0.3, 0), "stone" },
+		{ "seam", Vector3.new(3.5, 0.25, 2.3), CFrame.new(0, 0.5, 0), "glow" },
+		{ "hips", Vector3.new(3, 0.9, 2), CFrame.new(0, -1.4, 0), "stone" },
+		{ "head", Vector3.new(1.4, 1.2, 1.4), CFrame.new(0, 2.5, -0.3), "stone" },
+		{ "eyes", Vector3.new(1, 0.22, 0.2), CFrame.new(0, 2.55, -1.02), "glow" },
+		{ "shoulderL", Vector3.new(1.6, 1.3, 1.6), CFrame.new(-2.2, 1.6, 0), "stone" },
+		{ "shoulderR", Vector3.new(1.6, 1.3, 1.6), CFrame.new(2.2, 1.6, 0), "stone" },
+		{ "armL", Vector3.new(1.3, 2.8, 1.3), CFrame.new(-2.4, -0.2, 0), "stone" },
+		{ "armR", Vector3.new(1.3, 2.8, 1.3), CFrame.new(2.4, -0.2, 0), "stone", "armR" },
+		{ "fistL", Vector3.new(1.8, 1.6, 1.8), CFrame.new(-2.4, -2.1, 0), "stone" },
+		{ "fistR", Vector3.new(1.8, 1.6, 1.8), CFrame.new(2.4, -2.1, 0), "stone", "armR" },
+		{ "crown", Vector3.new(1.8, 0.6, 1.8), CFrame.new(0, 3.35, -0.3), "glow" },
+	},
+}
+STYLES.horde = { scale = 1.15, ground = true, parts = horde() }
+-- (the looks these use: ice, metal, chitin and wing, beside glass, glow, core and stone)
+local LOOKS = {
+	ice = function(pal: any)
+		return { Color = pal.glow, Material = ICE, Transparency = 0.18 }
+	end,
+	metal = function(pal: any)
+		return { Color = pal.dark:Lerp(Color3.fromRGB(150, 156, 170), 0.6), Material = METAL, Transparency = 0 }
+	end,
+	chitin = function(pal: any)
+		return { Color = pal.dark, Material = Enum.Material.Glass, Transparency = 0.1 }
+	end,
+	wing = function(pal: any)
+		return { Color = pal.glow, Material = Enum.Material.ForceField, Transparency = 0.25 }
+	end,
+}
+for _, st in { STYLES.wolf, STYLES.wolfpack, STYLES.sentinel, STYLES.court, STYLES.hive, STYLES.swarm, STYLES.titan, STYLES.horde } do
+	st.looks = LOOKS
+end
+
+-- the crown of light over a Monarch's ultimate, and its colour at the feet of every move
+local function monarchCrown(I: any, seconds: number?)
+	local key = I.def.monarch
+	local color = MONARCH_COLOR[key] or I.pal.glow
+	local t = seconds or 1.4
+	local n = Q(7)
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local p = part({ Size = Vector3.new(0.35, 1.3, 0.35), CFrame = CFrame.new(I.at + Vector3.new(math.cos(a) * 1.1, 4.4, math.sin(a) * 1.1)), Color = color, Transparency = 1 }, t + 0.8)
+		tween(p, 0.25, { Transparency = 0.05 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, k * 0.03)
+		tween(p, 0.5, { Transparency = 1, CFrame = p.CFrame + Vector3.new(0, 1.5, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, t)
+	end
+	local band = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.25, 2.6, 2.6), CFrame = CFrame.new(I.at + Vector3.new(0, 3.8, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = 1 }, t + 0.8)
+	light(band, color, 18, 3)
+	tween(band, 0.25, { Transparency = 0.35 })
+	tween(band, 0.5, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, t)
+	ring(I.ground(I.at), 1, 9 + I.tier, color, 0.7, 14, 0.5)
+end
+local function monarchMark(I: any)
+	local color = MONARCH_COLOR[I.def.monarch] or I.pal.glow
+	disc(I.ground(I.at), 3 + I.tier * 0.5, color, 0.5, 0.12)
+	burst(I.at + Vector3.new(0, 1, 0), { color = color, size = 0.5, life = { 0.4, 0.8 }, speed = { 2, 5 }, accel = Vector3.new(0, 4, 0) }, 8)
+end
+local function construct(d: any, I: any, style: string, at: Vector3): any
+	local key = tostring(d.player) .. ":" .. d.ability
+	local old = constructs[key]
+	if old then
+		dissolve(old, I)
+	end
+	return buildConstruct(key, d.style or style, at, I, I.duration)
+end
+-- a howl or a roar: rings of sound going out, dust lifting
+local function roar(I: any, at: Vector3, radius: number, color: Color3)
+	local g = I.ground(at)
+	for k = 0, 2 do
+		task.delay(k * 0.12, function()
+			ring(at + Vector3.new(0, 1.5, 0), 1, radius * (0.6 + k * 0.25), color, 0.5, 16, 0.4)
+		end)
+	end
+	disc(g, radius, color, 0.5, 0.15, Enum.Material.ForceField)
+	burst(g, { tex = SMOKE, color = Color3.fromRGB(176, 166, 150), light = 0, size = NumberSequence.new(2, 6), life = { 0.6, 1.1 }, speed = { 8, 16 }, spread = 80, transp = NumberSequence.new(0.4, 1) }, many(I, 14))
+end
+-- three claw marks raked across a point
+local function clawMarks(I: any, at: Vector3, size: number, color: Color3)
+	local look = flat(at - I.at)
+	local side = look:Cross(Vector3.yAxis)
+	for k = -1, 1 do
+		local o = side * k * size * 0.32
+		slash(at + o + Vector3.new(0, size * 0.6, 0) - look * 0.3, at + o - Vector3.new(0, size * 0.5, 0) + look * 0.3, color, 0.35, 0.3, 0)
+	end
+end
+-- a block of ice closing over a point (frozen in place)
+local function encase(I: any, at: Vector3, size: number, stay: number)
+	local p = part({ Size = Vector3.one * 0.5, CFrame = CFrame.new(at) * CFrame.Angles(0, math.random() * 3, 0), Color = I.pal.glow, Material = ICE, Transparency = 0.35 }, stay + 0.8)
+	tween(p, 0.18, { Size = Vector3.new(size, size * 1.3, size) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	tween(p, 0.4, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, stay)
+	task.delay(stay, function()
+		chunks(at, 4, I.pal.glow, ICE, size, 0.6)
+	end)
+end
+
+-- RAKAN, MONARCH OF FANGS
+E.mon_rakan_thousand_fangs = function(_d, I)
+	local list = if #I.targets > 0 then I.targets else { I.to }
+	local fang = Color3.fromRGB(246, 238, 222)
+	monarchMark(I)
+	for i, t in list do
+		for j = 0, 1 do
+			task.delay((i - 1) * 0.04 + j * 0.09, function()
+				local from = I.at + Vector3.new((math.random() - 0.5) * 8, 9 + math.random() * 4, 0) - I.dir * 3
+				projectile(from, t, fang, I.pal.glow, 0.5, 170, function()
+					if j == 1 then
+						flash(t, I.pal.glow, 4, 0.25, i <= 2)
+						clawMarks(I, t, 2.4, fang)
+					end
+				end, { shape = Vector3.new(0.35, 0.35, 2.4), material = Enum.Material.Neon, trail = 0.22, rate = 12 })
+			end)
+		end
+	end
+	burst(I.at + Vector3.new(0, 6, 0) - I.dir * 2, { tex = SPARKS, color = I.pal.glow, size = 0.5, life = { 0.3, 0.6 }, speed = { 8, 16 } }, 16)
+	shake(I.at, 1.4, 70)
+	sound(SLASH, I.at, 0.9, 0.7)
+end
+E.mon_rakan_great_pack = function(d, I)
+	local g = I.ground(I.to)
+	roar(I, I.at, 18, MONARCH_COLOR.rakan)
+	burst(g, { tex = SMOKE, color = Color3.fromRGB(150, 140, 120), light = 0, size = NumberSequence.new(3, 7), life = { 0.6, 1.2 }, speed = { 6, 12 }, transp = NumberSequence.new(0.4, 1) }, 14)
+	construct(d, I, "wolfpack", I.to)
+	monarchCrown(I)
+	shake(I.at, 1.6, 80)
+	sound(PING, I.at, 0.8, 0.5)
+end
+E.mon_rakan_fang_of_the_king = function(_d, I)
+	local a = I.ground(I.at + I.dir * 2)
+	local b = I.ground(I.to)
+	local len = (b - a).Magnitude
+	local fang = Color3.fromRGB(250, 244, 230)
+	monarchCrown(I)
+	-- the fang: five blocks tapering to a point, as tall as a bus, sweeping down the street
+	local pieces = {}
+	for k = 0, 4 do
+		local h = 12 - k * 2.2
+		local w = 3.4 - k * 0.6
+		local p = part({ Size = Vector3.new(w, h, w * 0.7), CFrame = CFrame.lookAt(a, b) * CFrame.new(0, h / 2 + k * 0.4, k * 1.1) * CFrame.Angles(math.rad(-12 - k * 6), 0, 0), Color = if k == 0 then I.pal.glow else fang, Material = Enum.Material.Neon, Transparency = 0.05 + k * 0.08 }, 1.4)
+		table.insert(pieces, p)
+		light(p, I.pal.glow, 20, 2)
+	end
+	local travel = math.clamp(len / 120, 0.2, 0.6)
+	for _, p in pieces do
+		tween(p, travel, { CFrame = p.CFrame + (b - a) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(p, 0.35, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, travel)
+	end
+	-- the furrow it leaves: three claw lines torn down the street
+	for k = -1, 1 do
+		local off = I.right * k * 2.4
+		local crack = part({ Size = Vector3.new(0.7, 0.12, len), CFrame = CFrame.lookAt((a + b) / 2 + off, b + off), Color = I.pal.glow, Transparency = 1 }, 2.2)
+		tween(crack, 0.2, { Transparency = 0.1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, travel * 0.5)
+		tween(crack, 1.2, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, travel + 0.6)
+	end
+	local holder = part({ Size = Vector3.new(6, 2, len), CFrame = CFrame.lookAt((a + b) / 2, b), Transparency = 1 }, 1.8)
+	emit(emitter(holder, { tex = SMOKE, color = Color3.fromRGB(176, 166, 150), light = 0, size = NumberSequence.new(2, 6), life = { 0.6, 1.1 }, speed = { 3, 7 }, transp = NumberSequence.new(0.4, 1) }), 30)
+	emit(emitter(holder, { tex = SPARKS, color = I.pal.glow, size = 0.5, life = { 0.3, 0.6 }, speed = { 8, 18 } }), 30)
+	task.delay(travel, function()
+		for i, t in I.targets do
+			if i <= 6 then
+				flash(t, I.pal.glow, 6, 0.3, i <= 2)
+			end
+		end
+		flash(b + Vector3.new(0, 3, 0), I.pal.glow, 14, 0.5)
+		shake(b, 3, 140)
+		sound(THUD, b, 1, 0.5)
+	end)
+	sound(SLASH, I.at, 1, 0.45)
+end
+E.mon_rakan_king_of_beasts = function(_d, I)
+	local r = I.radius or 26
+	local color = MONARCH_COLOR.rakan
+	monarchCrown(I, 1.8)
+	-- a beast's head of mana as tall as a building, rising behind you, jaws opening
+	local base = CFrame.lookAt(I.at - I.dir * 6 + Vector3.new(0, 10, 0), I.at + I.dir * 20 + Vector3.new(0, 8, 0))
+	local head = {
+		{ Vector3.new(9, 7, 9), CFrame.new(0, 0, 0), I.pal.glow, Enum.Material.ForceField, 0.15 },
+		{ Vector3.new(5, 3.4, 6), CFrame.new(0, -1.2, -6.5), I.pal.glow, Enum.Material.ForceField, 0.15 },
+		{ Vector3.new(4.6, 1.4, 6), CFrame.new(0, -4.2, -6), color, Enum.Material.ForceField, 0.2 },
+		{ Vector3.new(6, 0.8, 0.4), CFrame.new(0, 1.4, -4.6), color, Enum.Material.Neon, 0 },
+		{ Vector3.new(1.6, 4, 1.2), CFrame.new(-3.2, 5, 1), I.pal.glow, Enum.Material.ForceField, 0.2 },
+		{ Vector3.new(1.6, 4, 1.2), CFrame.new(3.2, 5, 1), I.pal.glow, Enum.Material.ForceField, 0.2 },
+	}
+	for i, h in head do
+		local p = part({ Size = h[1], CFrame = base * CFrame.new(0, -8, 0) * h[2], Color = h[3], Material = h[4], Transparency = 1 }, 2.4)
+		tween(p, 0.35, { CFrame = base * h[2], Transparency = h[5] }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		if i == 3 then
+			-- the jaw drops open as it roars
+			tween(p, 0.25, { CFrame = base * CFrame.new(0, -6.4, -5) * CFrame.Angles(math.rad(25), 0, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0.35)
+		end
+		tween(p, 0.6, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 1.6)
+		if i == 4 then
+			light(p, color, 40, 5)
+		end
+	end
+	task.delay(0.4, function()
+		roar(I, I.at, r, color)
+		flash(I.at + Vector3.new(0, 4, 0), color, r * 0.9, 0.6)
+		for i, t in I.targets do
+			if i <= 6 then
+				flash(t, I.pal.glow, 5, 0.3, false)
+				clawMarks(I, t, 3, color)
+			end
+		end
+		shake(I.at, 3.2, 160)
+		sound(THUD, I.at, 1, 0.35)
+	end)
+	sound(PING, I.at, 0.9, 0.4)
+end
+
+-- SILLAD, THE FROST MONARCH
+E.mon_sillad_glacier_lance = function(_d, I)
+	local a = I.at + Vector3.new(0, 1.6, 0) + I.dir * 2
+	local b = I.to + Vector3.new(0, 1.6, 0)
+	local len = (b - a).Magnitude
+	local w = (I.def.width or 6) * 0.55
+	monarchMark(I)
+	local spear = part({ Size = Vector3.new(w * 0.6, w * 0.6, 4), CFrame = CFrame.lookAt(a, b), Color = I.pal.glow, Material = ICE, Transparency = 0.1 }, 1.2)
+	light(spear, I.pal.glow, 30, 4)
+	tween(spear, 0.18, { Size = Vector3.new(w * 0.6, w * 0.6, len), CFrame = CFrame.lookAt((a + b) / 2, b) }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	tween(spear, 0.6, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.5)
+	lance(a, b, I.pal.core, WHITE, w, 0.5)
+	-- it leaves a ridge of ice behind it
+	local n = Q(9)
+	for k = 1, n do
+		local p = I.ground(a:Lerp(b, k / (n + 1)))
+		spike(p + I.right * (math.random() - 0.5) * 2, 2.5 + math.random() * 2.5, 0.9, I.pal.glow, ICE, 1.1, I.right * (math.random() - 0.5) * 0.6, 0.02 * k)
+	end
+	for i, t in I.targets do
+		if i <= 4 then
+			encase(I, t, 3.6, 1)
+		end
+	end
+	burst(b, { tex = SMOKE, color = I.pal.glow, light = 0.4, size = NumberSequence.new(2, 6), life = { 0.6, 1.1 }, speed = { 4, 9 }, transp = NumberSequence.new(0.3, 1) }, 14)
+	shake(I.at, 1.8, 100)
+	sound(PING, I.at, 0.9, 0.6)
+end
+E.mon_sillad_hall_of_winter = function(d, I)
+	local r = I.radius or 22
+	local g = I.ground(I.at)
+	-- pillars of ice rise in a ring, and a hall of ice closes over them
+	local n = Q(8)
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		spike(g + Vector3.new(math.cos(a) * r * 0.85, 0, math.sin(a) * r * 0.85), 9, 1.6, I.pal.glow, ICE, I.duration, nil, 0.04 * k)
+	end
+	local dome = bubble(I.at, r * 2, I.pal.glow, I.duration, Enum.Material.Glass)
+	dome.Transparency = 0.6
+	light(dome, I.pal.glow, r * 1.2, 1.4)
+	rune(g, r * 0.9, I.pal.glow, I.duration, 16)
+	areaEmitter(I.at + Vector3.new(0, 12, 0), Vector3.new(r * 1.4, 1, r * 1.4), { tex = SPARKLE, color = WHITE, size = 0.45, life = { 1.6, 2.2 }, speed = { 4, 7 }, rate = 30, spread = 15, dirn = Enum.NormalId.Bottom }, I.duration)
+	for i, a in d.allies or {} do
+		if i <= 6 then
+			burst(v3(a), { color = I.pal.glow, size = 0.6, life = { 0.6, 1.1 }, speed = { 2, 4 }, accel = Vector3.new(0, 3, 0) }, 10)
+		end
+	end
+	shake(I.at, 1.2, 60)
+	sound(PING, I.at, 0.8, 0.5)
+end
+E.mon_sillad_endless_blizzard = function(_d, I)
+	local c = I.ground(I.to)
+	local r = I.radius or 30
+	monarchCrown(I)
+	cloud(c, r, I.duration, Color3.fromRGB(196, 214, 232))
+	areaEmitter(c + Vector3.new(0, 28, 0), Vector3.new(r * 1.9, 1, r * 1.9), { tex = SPARKLE, color = WHITE, size = 0.8, life = { 1.4, 2 }, speed = { 16, 24 }, rate = 90, spread = 12, dirn = Enum.NormalId.Bottom, accel = Vector3.new(10, 0, 4) }, I.duration)
+	areaEmitter(c + Vector3.new(0, 2, 0), Vector3.new(r * 1.7, 2, r * 1.7), { tex = SMOKE, color = I.pal.core, light = 0.3, size = NumberSequence.new(6, 11), life = { 1.6, 2.4 }, speed = { 2, 5 }, rate = 22, transp = NumberSequence.new(0.5, 1) }, I.duration)
+	-- the wind turning round the storm's eye
+	orbit(function()
+		return c + Vector3.new(0, 1, 0)
+	end, many(I, 10), r * 0.7, 8, WHITE, I.duration, { size = Vector3.new(0.18, 0.18, 4), speed = 3, transparency = 0.35 })
+	disc(c, r, I.pal.glow, 0.9, 0.4, ICE)
+	local n = Q(14)
+	for k = 1, n do
+		task.delay((k / n) * I.duration * 0.8, function()
+			local a, rr = math.random() * math.pi * 2, math.sqrt(math.random()) * r
+			local hit = c + Vector3.new(math.cos(a) * rr, 0, math.sin(a) * rr)
+			projectile(hit + Vector3.new(8, 40, 4), hit, I.pal.glow, I.pal.core, 0.9, 130, function()
+				chunks(hit, 2, I.pal.glow, ICE, 3, 0.6)
+			end, { shape = Vector3.new(0.8, 0.8, 3.2), material = ICE, trail = 0.2, rate = 5 })
+		end)
+	end
+	shake(c, 1.4, 110)
+	sound(PING, c, 0.8, 0.4)
+end
+E.mon_sillad_frozen_court = function(d, I)
+	local g = I.ground(I.to)
+	monarchCrown(I, 1.8)
+	-- the court comes up out of a field of snow, between pillars of ice
+	disc(g, 14, WHITE, 1, 0.3, ICE)
+	for k = 0, Q(6) - 1 do
+		local a = k / 6 * math.pi * 2
+		spike(g + Vector3.new(math.cos(a) * 11, 0, math.sin(a) * 11), 7, 1.3, I.pal.glow, ICE, 2.4, nil, 0.05 * k)
+	end
+	areaEmitter(g + Vector3.new(0, 1, 0), Vector3.new(18, 1, 18), { tex = SPARKLE, color = WHITE, size = 0.5, life = { 1, 1.6 }, speed = { 2, 5 }, rate = 30, accel = Vector3.new(0, 4, 0) }, 2)
+	construct(d, I, "court", I.to)
+	shake(g, 1.8, 90)
+	sound(PING, g, 0.9, 0.45)
+end
+E.mon_sillad_absolute_zero = function(_d, I)
+	local r = I.radius or 24
+	local g = I.ground(I.at)
+	monarchCrown(I)
+	-- a sphere of perfect cold swells out of you...
+	local sphere = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 2, CFrame = CFrame.new(I.at), Color = I.pal.glow, Material = ICE, Transparency = 0.3 }, 1.6)
+	light(sphere, I.pal.glow, r * 2, 6)
+	tween(sphere, 0.45, { Size = Vector3.one * r * 2 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	tween(sphere, 0.5, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.9)
+	flash(I.at, WHITE, r * 0.8, 0.5)
+	-- ...frost runs out along the ground in a star...
+	local n = Q(12)
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		for j = 1, 3 do
+			spike(g + dir * (r * 0.25 * j), 2 + j * 1.2, 0.9, I.pal.glow, ICE, 1.2, dir * 0.5, 0.05 * j)
+		end
+	end
+	disc(g, r, WHITE, 1, 0.3, ICE)
+	-- ...everything in it stops, encased, and then the cold lets go
+	for i, t in I.targets do
+		if i <= 6 then
+			encase(I, t, 4, 1.4)
+		end
+	end
+	task.delay(1.2, function()
+		ring(g + Vector3.new(0, 1, 0), 2, r + 4, WHITE, 0.6, 18, 0.8)
+		burst(I.at + Vector3.new(0, 2, 0), { tex = SPARKLE, color = WHITE, size = 0.8, life = { 0.8, 1.4 }, speed = { 14, 26 } }, 40)
+		sound(PING, I.at, 1, 1.8)
+	end)
+	shake(I.at, 3, 150)
+	sound(PING, I.at, 1, 0.3)
+end
+
+-- QUEREHSHA, MONARCH OF PLAGUES
+local function swarmCloud(I: any, c: Vector3, r: number, seconds: number, n: number)
+	orbit(function()
+		return c
+	end, many(I, n), r, 5, I.pal.dark, seconds, { size = Vector3.new(0.3, 0.2, 0.5), speed = 7, transparency = 0 })
+	orbit(function()
+		return c + Vector3.new(0, 1, 0)
+	end, many(I, math.ceil(n / 2)), r * 0.6, 4, I.pal.glow, seconds, { size = Vector3.new(0.25, 0.15, 0.4), speed = -9 })
+	areaEmitter(c, Vector3.new(r * 1.6, 4, r * 1.6), { tex = SPARKS, color = I.pal.dark, light = 0.2, size = 0.35, life = { 0.6, 1.1 }, speed = { 4, 9 }, rate = 50 }, seconds)
+end
+E.mon_querehsha_living_hive = function(d, I)
+	local g = I.ground(I.to)
+	chunks(g, 8, I.pal.dark, Enum.Material.Glass, 7, 0.9)
+	disc(g, 9, I.pal.core, 0.6, 0.3)
+	local h = construct(d, I, "hive", I.to)
+	-- drones circling the hive for as long as it stands
+	orbit(function()
+		return if h and h.alive then h.root().Position + Vector3.new(0, 1, 0) else g
+	end, many(I, 6), 5, 3, I.pal.glow, I.duration, { size = Vector3.new(0.35, 0.25, 0.6), speed = 6 })
+	monarchCrown(I)
+	shake(g, 1.2, 70)
+	sound(PING, g, 0.8, 0.6)
+end
+E.mon_querehsha_swarm_without_end = function(_d, I)
+	local c = I.ground(I.to) + Vector3.new(0, 3, 0)
+	local r = I.radius or 30
+	monarchCrown(I)
+	cloud(I.ground(I.to), r, I.duration, Color3.fromRGB(40, 56, 30))
+	swarmCloud(I, c, r * 0.8, I.duration, 14)
+	fieldBase(I, I.ground(I.to), r, I.duration)
+	shake(c, 1.2, 100)
+	sound(PING, c, 0.8, 0.6)
+end
+E.mon_querehsha_queens_plague = function(_d, I)
+	local c = I.ground(I.to) + Vector3.new(0, 2, 0)
+	local r = I.radius or 20
+	monarchCrown(I)
+	-- a pale breath pulled tight over the spot...
+	implode(c, I.pal, r, true)
+	-- ...and then the blight blooms: pale flowers opening under everything in it
+	task.delay(0.4, function()
+		local pale = I.pal.glow:Lerp(Color3.fromRGB(230, 230, 200), 0.5)
+		for i, p in spots(I, I.ground(I.to), r * 0.8, 8) do
+			if i <= 8 then
+				for k = 0, 3 do
+					local a = k / 4 * math.pi * 2 + i
+					local petal = part({ Size = Vector3.new(0.9, 0.12, 1.8), CFrame = CFrame.new(p) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.2, -0.4), Color = if k % 2 == 0 then pale else I.pal.core, Transparency = 0.1 }, 2.2)
+					tween(petal, 0.4, { CFrame = CFrame.new(p) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.6, -1.2) * CFrame.Angles(math.rad(-50), 0, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0.03 * i)
+					tween(petal, 0.6, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 1.4)
+				end
+			end
+		end
+		areaEmitter(I.ground(I.to) + Vector3.new(0, 1, 0), Vector3.new(r * 1.6, 2, r * 1.6), { tex = SMOKE, color = I.pal.glow:Lerp(Color3.fromRGB(200, 200, 170), 0.4), light = 0.3, size = NumberSequence.new(4, 8), life = { 1.2, 2 }, speed = { 1, 3 }, rate = 26, transp = NumberSequence.new(0.5, 1) }, 2)
+		ring(I.ground(I.to), 2, r, I.pal.core, 0.8, 16, 0.4)
+		shake(c, 2.4, 120)
+	end)
+	sound(PING, c, 0.9, 0.35)
+end
+E.mon_querehsha_queen_of_insects = function(d, I)
+	local at = I.to
+	monarchCrown(I, 1.8)
+	-- the swarm pours in from every side and takes its queen's shape
+	orbit(function()
+		return at + Vector3.new(0, 4, 0)
+	end, many(I, 12), 16, 6, I.pal.dark, 1, { size = Vector3.new(0.3, 0.2, 0.5), speed = 8, inward = true })
+	burst(at + Vector3.new(0, 5, 0), { tex = SPARKS, color = I.pal.glow, size = 0.4, life = { 0.5, 1 }, speed = { 6, 12 } }, 24)
+	construct(d, I, "swarm", at)
+	shake(at, 1.4, 80)
+	sound(PING, at, 0.8, 0.7)
+end
+
+-- LEGIA, MONARCH OF THE BEGINNING
+-- a fist of stone the size of a car, punching up out of the ground
+local function stoneFist(I: any, g: Vector3, scale: number, hold: number)
+	local look = flat(g - I.at)
+	local base = CFrame.lookAt(g, g + look)
+	local dark, glow = I.pal.dark, I.pal.glow
+	local pieces = {
+		{ Vector3.new(2.6, 4, 2.6), CFrame.new(0, 1.6, 0) }, -- the wrist
+		{ Vector3.new(3.4, 2.4, 2.8), CFrame.new(0, 4.6, 0) }, -- the back of the hand
+		{ Vector3.new(0.85, 1.2, 1.1), CFrame.new(-1.25, 6.2, -0.4) }, -- knuckles
+		{ Vector3.new(0.85, 1.2, 1.1), CFrame.new(-0.42, 6.35, -0.4) },
+		{ Vector3.new(0.85, 1.2, 1.1), CFrame.new(0.42, 6.35, -0.4) },
+		{ Vector3.new(0.85, 1.2, 1.1), CFrame.new(1.25, 6.2, -0.4) },
+		{ Vector3.new(1, 1.8, 1), CFrame.new(1.9, 4.4, -0.6) * CFrame.Angles(0, 0, math.rad(-25)) }, -- the thumb
+	}
+	for _, pc in pieces do
+		local down = base * CFrame.new(0, -9 * scale, 0) * CFrame.new(pc[2].Position * scale) * pc[2].Rotation
+		local up = base * CFrame.new(pc[2].Position * scale) * pc[2].Rotation
+		local p = part({ Size = pc[1] * scale, CFrame = down, Color = dark, Material = STONE, Transparency = 0 }, hold + 1.2)
+		tween(p, 0.16, { CFrame = up }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+		tween(p, 0.45, { CFrame = down, Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, hold)
+	end
+	local seam = part({ Size = Vector3.new(3.5, 0.25, 2.9) * scale, CFrame = base * CFrame.new(0, -9 * scale, 0) * CFrame.new(0, 4.1 * scale, 0), Color = glow, Transparency = 0.05 }, hold + 1.2)
+	tween(seam, 0.16, { CFrame = base * CFrame.new(0, 4.1 * scale, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+	tween(seam, 0.45, { CFrame = base * CFrame.new(0, -9 * scale, 0), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, hold)
+	light(seam, glow, 20 * scale, 3)
+	chunks(g, 8, dark, STONE, 6 * scale, 1)
+	burst(g, { tex = SMOKE, color = Color3.fromRGB(170, 150, 130), light = 0, size = NumberSequence.new(2 * scale, 6 * scale), life = { 0.6, 1.1 }, speed = { 5, 10 }, transp = NumberSequence.new(0.4, 1) }, 12)
+	disc(g, 5 * scale, glow, 0.4, 0.3)
+end
+E.mon_legia_earthen_fist = function(_d, I)
+	local g = I.ground(if #I.targets > 0 then I.targets[1] else I.to)
+	monarchMark(I)
+	stoneFist(I, g, 1, 0.7)
+	flash(g + Vector3.new(0, 5, 0), I.pal.glow, 7, 0.35)
+	shake(g, 1.8, 80)
+	sound(THUD, g, 1, 0.55)
+end
+E.mon_legia_stone_titan = function(d, I)
+	local g = I.ground(I.to)
+	monarchCrown(I)
+	-- the ground splits, and a titan climbs out of it
+	for k = 0, 5 do
+		local a = k / 6 * math.pi * 2
+		spike(g + Vector3.new(math.cos(a) * 7, 0, math.sin(a) * 7), 4, 2, I.pal.dark, STONE, 0.9, Vector3.new(math.cos(a), 0, math.sin(a)) * 0.5, 0.03 * k)
+	end
+	chunks(g, 12, I.pal.dark, STONE, 12, 1.4)
+	disc(g, 12, I.pal.glow, 0.7, 0.5)
+	construct(d, I, "titan", I.to)
+	shake(g, 2.6, 120)
+	sound(THUD, g, 1, 0.3)
+end
+E.mon_legia_mountain_rising = function(_d, I)
+	local g = I.ground(I.to)
+	local r = I.radius or 18
+	local hold = 1.6
+	monarchCrown(I)
+	-- a mountain: tiers of rock rising into a peak, out of the street, and back down again
+	local tiers = {
+		{ r * 1.5, 3.4, 0 },
+		{ r * 1.1, 4.4, 3.2 },
+		{ r * 0.75, 5.6, 7.2 },
+		{ r * 0.45, 6.2, 12.4 },
+		{ r * 0.2, 5, 17.6 },
+	}
+	for i, tr in tiers do
+		local down = CFrame.new(g + Vector3.new(0, tr[3] - 24, 0)) * CFrame.Angles(0, i * 0.6, 0)
+		local up = CFrame.new(g + Vector3.new(0, tr[3] + tr[2] / 2, 0)) * CFrame.Angles(0, i * 0.6, 0)
+		local p = part({ Size = Vector3.new(tr[1], tr[2], tr[1] * 0.9), CFrame = down, Color = if i == #tiers then Color3.fromRGB(236, 240, 246) else I.pal.dark:Lerp(I.pal.core, i * 0.08), Material = if i == #tiers then Enum.Material.Snow else STONE, Transparency = 0 }, hold + 1.6)
+		tween(p, 0.3, { CFrame = up }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0.04 * i)
+		tween(p, 0.6, { CFrame = down, Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, hold)
+	end
+	local glowSeam = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, r * 2.4, r * 2.4), CFrame = CFrame.new(g + Vector3.new(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = I.pal.glow, Transparency = 0.2 }, hold + 1)
+	light(glowSeam, I.pal.glow, r * 2, 4)
+	tween(glowSeam, 0.8, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, hold)
+	chunks(g, 14, I.pal.dark, STONE, r * 1.2, 1.6)
+	burst(g, { tex = SMOKE, color = Color3.fromRGB(176, 156, 136), light = 0, size = NumberSequence.new(6, 12), life = { 1.2, 2 }, speed = { 8, 16 }, spread = 80, transp = NumberSequence.new(0.4, 1) }, 18)
+	ring(g, 3, r + 6, I.pal.glow, 0.8, 18, 1)
+	shake(g, 3.6, 180)
+	sound(THUD, g, 1, 0.25)
+end
+E.mon_legia_footfall = function(_d, I)
+	local g = I.ground(I.to)
+	local r = I.radius or 18
+	local delay = I.def.delay or 1
+	monarchCrown(I)
+	-- the shadow of a foot first, then the foot
+	disc(g, r * 0.9, Color3.fromRGB(30, 26, 22), delay, 0.15)
+	rune(g, r * 0.7, I.pal.glow, delay, 10)
+	local look = flat(I.to - I.at)
+	local sky = CFrame.lookAt(g + Vector3.new(0, 70, 0), g + Vector3.new(0, 70, 0) + look)
+	local foot = {
+		{ Vector3.new(r * 0.9, 4, r * 1.5), CFrame.new(0, 2, 0) }, -- the sole
+		{ Vector3.new(r * 0.75, 6, r * 0.9), CFrame.new(0, 6.5, r * 0.25) }, -- the heel and ankle
+		{ Vector3.new(r * 0.18, 2.6, r * 0.3), CFrame.new(-r * 0.3, 1.6, -r * 0.82) }, -- toes
+		{ Vector3.new(r * 0.18, 2.6, r * 0.3), CFrame.new(-r * 0.1, 1.6, -r * 0.86) },
+		{ Vector3.new(r * 0.18, 2.6, r * 0.3), CFrame.new(r * 0.1, 1.6, -r * 0.84) },
+		{ Vector3.new(r * 0.18, 2.6, r * 0.3), CFrame.new(r * 0.3, 1.6, -r * 0.78) },
+	}
+	for _, f in foot do
+		local p = part({ Size = f[1], CFrame = sky * f[2], Color = I.pal.dark, Material = STONE, Transparency = 0 }, delay + 1.4)
+		tween(p, delay, { CFrame = CFrame.lookAt(g, g + look) * f[2] }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		tween(p, 0.6, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, delay + 0.6)
+	end
+	task.delay(delay, function()
+		flash(g + Vector3.new(0, 3, 0), I.pal.glow, r * 1.3, 0.6)
+		disc(g, r + 6, I.pal.core, 0.8, 1.2)
+		ring(g, 3, r + 8, I.pal.glow, 0.8, 18, 1.2)
+		chunks(g, 14, I.pal.dark, STONE, r * 1.3, 1.5)
+		burst(g, { tex = SMOKE, color = Color3.fromRGB(176, 156, 136), light = 0, size = NumberSequence.new(6, 12), life = { 1.2, 2 }, speed = { 10, 18 }, spread = 80, transp = NumberSequence.new(0.4, 1) }, 18)
+		shake(g, 3.8, 180)
+		sound(THUD, g, 1, 0.22)
+	end)
+end
+E.mon_legia_the_beginning = function(d, I)
+	local g = I.ground(I.at)
+	local r = I.radius or 26
+	local dawn = Color3.fromRGB(255, 214, 150)
+	monarchCrown(I, 1.8)
+	-- the street's first morning: warm light out of the ground, stone growing like trees,
+	-- green where there was asphalt
+	flash(I.at + Vector3.new(0, 2, 0), dawn, r, 0.9)
+	pillar(g, 5, 50, dawn, 1.2)
+	rays(I.at + Vector3.new(0, 3, 0), 12, r * 0.8, dawn, 1)
+	disc(g, r, Color3.fromRGB(110, 200, 100), 1.4, 0.2, Enum.Material.Grass)
+	for k = 0, Q(8) - 1 do
+		local a = k / 8 * math.pi * 2
+		spike(g + Vector3.new(math.cos(a) * r * 0.6, 0, math.sin(a) * r * 0.6), 6 + (k % 3) * 2, 1.4, I.pal.dark, STONE, 1.2, Vector3.new(math.cos(a), 0, math.sin(a)) * 0.25, 0.05 * k)
+	end
+	burst(I.at + Vector3.new(0, 1, 0), { color = Color3.fromRGB(190, 255, 170), size = 0.6, life = { 0.8, 1.4 }, speed = { 6, 12 }, accel = Vector3.new(0, 4, 0) }, 30)
+	ring(g, 2, r + 4, dawn, 0.9, 18, 0.8)
+	for i, hp in d.healed or {} do
+		if i <= 6 then
+			motes(v3(hp), Color3.fromRGB(200, 255, 180), 14)
+		end
+	end
+	for i, t in I.targets do
+		if i <= 6 then
+			flash(t, dawn, 5, 0.35, false)
+		end
+	end
+	shake(I.at, 2.8, 150)
+	sound(PING, I.at, 1, 0.5)
+end
+
+-- TARNAK, MONARCH OF IRON BODY
+local function ironGhost(I: any, cf: CFrame, life: number)
+	ghost(cf, I.pal.dark:Lerp(Color3.fromRGB(160, 166, 180), 0.6), life, 0.1, METAL)
+end
+E.mon_tarnak_iron_rampage = function(d, I)
+	local from = v3(d.from, I.at)
+	local look = flat(I.to - from)
+	monarchMark(I)
+	for k = 1, 3 do
+		local p = from:Lerp(I.to, k / 4)
+		ironGhost(I, CFrame.lookAt(p, p + look), 0.3 + k * 0.1)
+	end
+	-- the furrows where it ran, and sparks off the iron
+	for k = -1, 1, 2 do
+		local off = look:Cross(Vector3.yAxis) * k * 0.8
+		local len = (I.to - from).Magnitude
+		local f = part({ Size = Vector3.new(0.5, 0.1, len), CFrame = CFrame.lookAt(I.ground((from + I.to) / 2) + off, I.ground(I.to) + off), Color = I.pal.glow, Transparency = 0.1 }, 1.4)
+		tween(f, 1.2, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+	burst(I.ground(from), { tex = SPARKS, color = Color3.fromRGB(255, 220, 160), size = 0.45, life = { 0.3, 0.6 }, speed = { 10, 22 }, spread = 60 }, 20)
+	flash(I.to + look * 2, WHITE, 8, 0.3)
+	hitAll(I, I.targets, 0.6)
+	shake(I.to, 1.8, 70)
+	sound(THUD, I.to, 1, 0.55)
+end
+E.mon_tarnak_horde_call = function(d, I)
+	local g = I.ground(I.to)
+	-- the drum, and iron warriors marching up out of the ground
+	for k = 0, 2 do
+		task.delay(k * 0.18, function()
+			ring(I.ground(I.at), 1, 10 + k * 5, MONARCH_COLOR.tarnak, 0.5, 14, 0.6)
+			sound(THUD, I.at, 0.8, 0.5 + k * 0.05)
+		end)
+	end
+	chunks(g, 8, I.pal.dark, STONE, 8, 1)
+	construct(d, I, "horde", I.to)
+	shake(g, 1.4, 70)
+end
+E.mon_tarnak_unbroken = function(d, I)
+	local r = I.radius or 20
+	local g = I.ground(I.at)
+	local steel = I.pal.dark:Lerp(Color3.fromRGB(170, 176, 190), 0.7)
+	monarchMark(I)
+	-- a ring of iron shields rises round everyone, and a dome of iron-hard mana over them
+	local n = Q(12)
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local p = g + Vector3.new(math.cos(a) * r * 0.85, 0, math.sin(a) * r * 0.85)
+		local out = p + Vector3.new(math.cos(a), 0, math.sin(a))
+		local s = part({ Size = Vector3.new(r * 0.45, 6, 0.5), CFrame = CFrame.lookAt(p - Vector3.new(0, 4, 0), out - Vector3.new(0, 4, 0)), Color = steel, Material = METAL, Transparency = 0 }, I.duration + 1)
+		tween(s, 0.25, { CFrame = CFrame.lookAt(p + Vector3.new(0, 3, 0), out + Vector3.new(0, 3, 0)) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0.02 * k)
+		tween(s, 0.6, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, I.duration)
+	end
+	local dome = bubble(I.at, r * 2, MONARCH_COLOR.tarnak, I.duration, Enum.Material.ForceField)
+	light(dome, MONARCH_COLOR.tarnak, r, 1.2)
+	burst(I.at + Vector3.new(0, 3, 0), { tex = SPARKS, color = Color3.fromRGB(255, 220, 160), size = 0.45, life = { 0.3, 0.6 }, speed = { 8, 18 } }, 18)
+	for i, a in d.allies or {} do
+		if i <= 6 then
+			bubble(v3(a), 6.5, MONARCH_COLOR.tarnak, 0.6)
+		end
+	end
+	shake(I.at, 1.2, 60)
+	sound(THUD, I.at, 1, 0.7)
+end
+E.mon_tarnak_endless_horde = function(d, I)
+	local g = I.ground(I.to)
+	monarchCrown(I, 1.8)
+	for k = 0, 3 do
+		task.delay(k * 0.16, function()
+			ring(I.ground(I.at), 1, 12 + k * 6, MONARCH_COLOR.tarnak, 0.55, 16, 0.7)
+		end)
+	end
+	-- iron banners stand up behind the horde
+	for k = -2, 2 do
+		local p = g + I.right * k * 4 + I.dir * 6
+		spike(p, 9, 0.6, MONARCH_COLOR.tarnak, METAL, I.duration * 0.5, nil, 0.05 * (k + 2))
+	end
+	rune(g, 10, I.pal.glow, 1.4, 12)
+	chunks(g, 10, I.pal.dark, STONE, 10, 1.2)
+	construct(d, I, "horde", I.to)
+	shake(g, 2.4, 110)
+	sound(THUD, g, 1, 0.4)
+end
+E.mon_tarnak_body_of_iron = function(_d, I)
+	local r = I.radius or 24
+	local g = I.ground(I.at)
+	monarchCrown(I)
+	-- you ring like a struck bell: iron over your body, and rings of iron going out
+	ironGhost(I, CFrame.lookAt(I.at, I.at + I.dir), 1.4)
+	for k = 0, 2 do
+		task.delay(k * 0.1, function()
+			ring(I.at + Vector3.new(0, 1 + k, 0), 1, r * (0.55 + k * 0.25), MONARCH_COLOR.tarnak, 0.55, 18, 0.8)
+		end)
+	end
+	disc(g, r, MONARCH_COLOR.tarnak, 0.6, 0.4)
+	local n = Q(8)
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local crack = part({ Size = Vector3.new(0.5, 0.1, r * 0.8), CFrame = CFrame.lookAt(g + dir * r * 0.45, g + dir * r), Color = I.pal.glow, Transparency = 0.1 }, 1.4)
+		tween(crack, 1.1, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+	burst(I.at + Vector3.new(0, 2, 0), { tex = SPARKS, color = Color3.fromRGB(255, 226, 170), size = 0.6, life = { 0.4, 0.8 }, speed = { 18, 32 } }, 30)
+	for i, t in I.targets do
+		if i <= 6 then
+			flash(t, WHITE, 5, 0.3, false)
+		end
+	end
+	shake(I.at, 3.2, 150)
+	sound(THUD, I.at, 1, 0.3)
 end
 
 -- a cast gathering: a circle at the caster's feet in the element, rising light, for the cast time

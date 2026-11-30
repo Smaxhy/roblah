@@ -10,9 +10,92 @@
 	engine (world_rewritten, world_line_kept, licensed, awakened, reawakened).
 
 	rarity: 1 common, 2 uncommon, 3 rare, 4 epic, 5 legendary.
+
+	The seven reign fates (fate_reign_*, non-canon) are how a crowned vessel's reign ended
+	(Events/Monarch_Reign.luau); they sit above the five crowns.
 ]]
 
 return {
+	-- ── the reigns (non-canon; Events/Monarch_Reign.luau): how a crowned vessel's years ended.
+	-- Above the five crowns (priority 100), so a reign is remembered for what it became ──
+	{
+		id = "fate_reign_consumed",
+		name = "Consumed by the Crown",
+		canon = false,
+		rarity = 4,
+		priority = 110,
+		desc = "You carried a dead Monarch's power for eighteen years, and in the end there was more of it than of you. It finished what it started. (Non-canon.)",
+		epitaph = "Somewhere in the Monarch, for a while, there was still a little of {first}.",
+		hint = "Take a dead Monarch's crown, let it take a little more each year, and stop fighting at the end. (Non-canon.)",
+		when = { flags = { "fate_reign_consumed" } },
+	},
+	{
+		id = "fate_reign_returned",
+		name = "The Crown Given Back",
+		canon = false,
+		rarity = 5,
+		priority = 108,
+		desc = "You ruled as a Monarch for eighteen years, and then you knelt where it first spoke to you and opened your hands, and gave it all back, and lived the rest of your life as only yourself. (Non-canon.)",
+		epitaph = "{first} was a king once, and chose to be a person twice.",
+		hint = "Take a dead Monarch's crown, hold on to who you are through the reign, and give it back at the end. (Non-canon.)",
+		when = { flags = { "fate_reign_returned" } },
+	},
+	{
+		id = "fate_reign_beyond",
+		name = "The King Beyond the Gate",
+		canon = false,
+		rarity = 5,
+		priority = 107,
+		desc = "After eighteen years of a reign this world never saw, you walked through the Gate that had waited for you, with your kind behind you, to rule what's on the other side. (Non-canon.)",
+		epitaph = "The Gate closed behind {first}. Something on the far side bowed.",
+		hint = "Take a dead Monarch's crown and reign for eighteen years; then go through the last Gate. (Non-canon.)",
+		when = { flags = { "fate_reign_beyond" } },
+	},
+	{
+		id = "fate_reign_guardian",
+		name = "The Monarch Who Guarded a City",
+		canon = false,
+		rarity = 5,
+		priority = 106,
+		desc = "A dead Monarch's power in you, and you spent it on one city: its Gates shut, its breaks held, its streets walked every night by a king who never asked to be thanked. (Non-canon.)",
+		epitaph = "{first}'s city slept well, and never knew why.",
+		hint = "Take a dead Monarch's crown, stand between a break and the people more than once, and spend the reign on them. (Non-canon.)",
+		when = { flags = { "fate_reign_guardian" } },
+	},
+	{
+		id = "fate_reign_kingdom",
+		name = "A Kingdom on This Side",
+		canon = false,
+		rarity = 5,
+		priority = 105,
+		desc = "You stopped hiding what you were. A Monarch on this side of the Gates, with your kind at your back, a territory, a treaty, and a seat at every table where the world decides things. (Non-canon.)",
+		epitaph = "The world learned to negotiate with {first}.",
+		hint = "Take a dead Monarch's crown, gather your kind to you, and rule openly. (Non-canon.)",
+		when = { flags = { "fate_reign_kingdom" } },
+	},
+	{
+		id = "fate_reign_wanderer",
+		name = "The King Who Walked Away",
+		canon = false,
+		rarity = 4,
+		priority = 104,
+		desc = "You could have ruled anything. Instead you walked away from people, into the wild places, where your kind could be what they were and nobody had to be afraid of you. (Non-canon.)",
+		epitaph = "{first} sent postcards, from very far away.",
+		hint = "Take a dead Monarch's crown, and when the reign asks what it was for, walk away. (Non-canon.)",
+		when = { flags = { "fate_reign_wanderer" } },
+	},
+	{
+		id = "fate_reign_last_vessel",
+		name = "The Last Vessel",
+		canon = false,
+		rarity = 5,
+		priority = 102,
+		desc = "The dead Monarchs' powers found other vessels besides you, and the vessels went to war over the Gates. You ended that war, by force or by a pact, and nobody has fought it since. (Non-canon.)",
+		epitaph = "After {first}, the vessels stopped fighting.",
+		hint = "Take a dead Monarch's crown, meet the other vessels, and end their war. (Non-canon.)",
+		when = { flags = { "fate_reign_last_vessel" } },
+	},
+
 	-- ── the Monarch paths (non-canon; Saga_Monarch.luau) ──
 	{
 		id = "fate_monarch_rakan",
