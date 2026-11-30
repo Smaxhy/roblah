@@ -3281,9 +3281,10 @@ end
 E.mon_tarnak_endless_horde = function(d, I)
 	local g = I.ground(I.to)
 	monarchCrown(I, 1.8)
-	for k = 0, 3 do
-		task.delay(k * 0.16, function()
-			ring(I.ground(I.at), 1, 12 + k * 6, MONARCH_COLOR.tarnak, 0.55, 16, 0.7)
+	-- (two rings, not four: the horde itself is most of this effect's parts)
+	for k = 0, 1 do
+		task.delay(k * 0.22, function()
+			ring(I.ground(I.at), 1, 14 + k * 12, MONARCH_COLOR.tarnak, 0.55, 12, 0.7)
 		end)
 	end
 	-- iron banners stand up behind the horde
