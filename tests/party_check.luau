@@ -653,7 +653,7 @@ end
 print("== 6. Roster.luau NPCs (a stand-in roster)")
 do
 	local pack2 = table.clone(pack)
-	pack2.roster = {
+	local standIns = {
 		{
 			id = "npc_test_minji", first = "Minji", last = "Seol", born = -6, rank = "B", class = "ranger", guild = "the Ironvale Guild", role = "Strike team archer", home = "seoul_mapo",
 			personality = { "brave", "loyal" }, likes = { "spicy tteokbokki", "old jazz records" }, dislikes = { "being lied to" },
@@ -665,6 +665,11 @@ do
 		-- (a public figure the roster marks canon: seen on the news, never in anyone's party)
 		{ id = "npc_test_public", first = "Public", last = "Figure", born = -20, rank = "S", class = "fighter", role = "A famous Hunter", canon = true, personality = { "proud" } },
 	}
+	-- (the game's own roster stays: its cards introduce its people)
+	pack2.roster = table.clone(pack.roster or {})
+	for _, d in standIns do
+		table.insert(pack2.roster, d)
+	end
 	pack2.events = table.clone(pack.events)
 	table.insert(pack2.events, { id = "test_meet_minji", title = "A test", text = "A test card.", weight = 0, when = { flags = { "never" } }, choices = { { label = "Meet", result = { addRelation = { kind = "friend", name = "Minji Seol", age = 20, bond = 40, roster = "npc_test_minji" }, setFlags = { "met_npc_test_minji" }, log = "You met someone." } } } })
 	local v = Engine.Validate.run(pack2)
@@ -755,8 +760,11 @@ do
 		for _ = 1, 10 do
 			Party.rosterMeet(s2, l, s2.newReport())
 		end
-		if l.flags.met_npc_test_minji or l.flags.met_npc_test_civ then
-			met += 1
+		for f in l.flags do
+			if string.match(f, "^met_npc_") and f ~= "met_npc_test_public" then
+				met += 1
+				break
+			end
 		end
 	end
 	check(met > 10, "the roster's people turn up in lives on their own (" .. met .. " of 40 lives in ten years)")

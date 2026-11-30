@@ -1101,6 +1101,11 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 		alive = life.alive,
 	}
 	HW.addHistory(life, entry)
+	-- a lasting mark of what this life came through: cards can wait on it
+	life.flags["hw_was_" .. entry.kind] = true
+	if won and (role == "helped" or role == "fought" or role == "held") then
+		life.flags.hw_saved = true
+	end
 	local c = gw.counts
 	c.witnessed += 1
 	if life.alive then

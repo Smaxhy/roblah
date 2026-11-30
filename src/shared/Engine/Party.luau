@@ -712,6 +712,10 @@ end
 
 -- a relation died (any way): out of the party
 function Party.onDeath(sim: any, life: any, rel: any, extra: { any }?)
+	-- a roster person who dies is gone for their story's cards too (Events/Npc_Kit.luau)
+	if type(rel.roster) == "string" then
+		life.flags["gone_" .. rel.roster] = true
+	end
 	if not Party.enabled(sim) or not life.party then
 		return
 	end
@@ -1331,10 +1335,46 @@ end
 
 -- after a card is answered: the people it introduces (pack.party.castMeet), its party card
 -- slot, who was there
+-- a story choice that brings you closer (close_<id>) or pushes them away (cold_<id>) moves the
+-- real bond once; a bond grown or worn the ordinary way moves the story's flags (60 and up is
+-- close, 15 or under cold); a roster person who has died is gone_<id>. (Events/Npc_Story_*.)
+function Party.syncStory(sim: any, life: any)
+	if not Party.enabled(sim) then
+		return
+	end
+	local f = life.flags
+	for _, rel in life.relations do
+		local id = rel.roster
+		if type(id) == "string" and rel.userId == nil then
+			if not rel.alive then
+				f["gone_" .. id] = true
+			else
+				local now = if f["close_" .. id] then "close" elseif f["cold_" .. id] then "cold" else nil
+				if now ~= rel.storyMark then
+					if now == "close" then
+						rel.bond = math.min(100, (rel.bond or 0) + 12)
+					elseif now == "cold" then
+						rel.bond = math.max(0, (rel.bond or 0) - 15)
+					end
+					rel.storyMark = now
+				end
+				if (rel.bond or 0) >= 60 then
+					f["close_" .. id], f["cold_" .. id] = true, nil
+					rel.storyMark = "close"
+				elseif (rel.bond or 0) <= 15 then
+					f["cold_" .. id], f["close_" .. id] = true, nil
+					rel.storyMark = "cold"
+				end
+			end
+		end
+	end
+end
+
 function Party.afterChoice(sim: any, life: any, event: any, index: number, report: any)
 	if not Party.enabled(sim) then
 		return
 	end
+	Party.syncStory(sim, life)
 	local st = life.party
 	if st then
 		st.on = nil
@@ -1868,6 +1908,7 @@ function Party.yearly(sim: any, life: any, report: any)
 	end
 	peopleYearly(sim, life, report)
 	Party.rosterMeet(sim, life, report)
+	Party.syncStory(sim, life)
 	local st = life.party
 	if not st then
 		return

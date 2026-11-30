@@ -35,7 +35,7 @@
 local process = require("@lune/process")
 local Loader = require("./loader")
 
-local integrated = table.find(process.args, "--integrated") ~= nil
+local integrated: boolean = table.find(process.args, "--integrated") ~= nil
 local N = 60
 for _, a in process.args do
 	if tonumber(a) then
@@ -72,9 +72,15 @@ local Party = Loader.require(root.Engine.Party)
 local HW = Engine.HunterWorld
 local Rng = Engine.Rng
 
--- ── the engine hooks, exactly as the stream's notes give them to the integrator ──
+-- ── the engine hooks. They are in the engine now (Party.syncStory, Party.onDeath's gone_ flag,
+-- HW.afterChoice's hw_was_ marks), so every run is the integrated one; the stand-ins below are
+-- only installed on a tree that doesn't have them yet ──
 local HOOK_FLAGS = { "hw_was_city", "hw_was_break", "hw_was_raid", "hw_was_red", "hw_was_double", "hw_saved" }
-if integrated then
+local hooksInEngine = type(Party.syncStory) == "function"
+if hooksInEngine then
+	integrated = true
+end
+if integrated and not hooksInEngine then
 	-- (1) Engine/HunterWorld.luau, HW.afterChoice, after HW.addHistory(life, entry):
 	--     a lasting mark of the incidents a life came through, for cards to wait on
 	local hwAfter = HW.afterChoice

@@ -492,7 +492,16 @@ return {
 				{ id = "bestiary", name = "Bestiary" },
 				{ id = "game", name = "How This World Works (game)" },
 			},
-			entries = require(script.Parent:WaitForChild("Lore")),
+			-- Lore.luau, and the Archive's further entries (LoreExtra.luau: history, the Association,
+			-- guild economics, Gate science, Hunter culture, the world abroad, ordinary life)
+			entries = (function()
+				local list = table.clone(require(script.Parent:WaitForChild("Lore")))
+				local extra = script.Parent:FindFirstChild("LoreExtra")
+				for _, e in (if extra then require(extra :: any) else {}) do
+					table.insert(list, e)
+				end
+				return list
+			end)(),
 		},
 
 		-- max Vitality by rank (an awakened body holds far more)
