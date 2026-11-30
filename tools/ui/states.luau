@@ -436,6 +436,66 @@ local STATES = {
 		end,
 	},
 	{
+		name = "party",
+		note = "PARTY, opened the way the life screen's own pill opens it: members, candidates and their odds.",
+		pack = "BitLeveling",
+		run = function(h)
+			pcall(function()
+				h.ui("MarketUI").close()
+			end)
+			h.closeSheets()
+			h.closeEvent()
+			h.clearPending()
+			local life = h.serverLife()
+			local members = life and life.party and life.party.members
+			if not members or #members == 0 then
+				h.party({
+					{ name = "Han Jae-won", rank = 4, class = "tanker", traits = { "loyal", "brave" } },
+					{ name = "Seo Ye-rin", rank = 3, class = "healer", traits = { "kind", "cautious" } },
+				})
+			end
+			-- (someone to ask, too: a friend who isn't in the party)
+			local S = h.S
+			local rel = S.sim:addRelation(h.serverLife(), { kind = "friend", name = "Kwon Da-eun", bond = 55, age = 24 })
+			rel.rank, rel.class, rel.traits = 2, "ranger", { "cheerful", "ambitious" }
+			h.pushLife()
+			h.wait(0.3)
+			h.assert(h.actions.openParty ~= nil, "the app has no openParty action")
+			h.actions.openParty()
+			h.wait(0.8)
+			h.assert(h.has("PartySheet"), "the PARTY screen didn't open")
+		end,
+	},
+	{
+		name = "npc",
+		note = "A person's profile: who they are, what you know of them so far, your history together.",
+		pack = "BitLeveling",
+		run = function(h)
+			local life = h.serverLife()
+			local who = nil
+			for _, rel in life.relations do
+				if rel.alive and rel.class then
+					who = rel
+				end
+			end
+			h.assert(who ~= nil, "nobody to look at")
+			h.actions.closeParty()
+			h.wait(0.2)
+			h.actions.openNpc(who.id)
+			h.wait(0.8)
+			h.assert(h.has("NpcProfile"), "the profile didn't open")
+		end,
+	},
+	{
+		name = "party-closed",
+		note = "(closes the party screens before the next state)",
+		pack = "BitLeveling",
+		run = function(h)
+			h.actions.closeParty()
+			h.wait(0.2)
+		end,
+	},
+	{
 		name = "widgets",
 		note = "The Hunter style's pieces: rank badges E to S, Gates (a Red Gate, a Double Dungeon), the six classes, stars, a hazard stripe.",
 		pack = "BitLeveling",

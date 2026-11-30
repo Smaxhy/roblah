@@ -324,9 +324,11 @@ Association staff, neighbours, the saga cast, and the game's roster of original 
     with losses and unpaid shares.
   - **Leaving:** at low loyalty they leave, and a scheming one may betray you once.
   - **Over the years:** they age, improve, and sometimes leave for reasons of their own.
-- **Where to find it:** **PARTY** on the life screen opens the party sheet, with R6 portraits,
-  rank, class, loyalty and bond, the candidates and their odds. Tapping a person opens their
-  profile.
+- **Where to find it:** **PARTY** on the life screen (and on the live city's dock) opens the
+  party sheet, with R6 portraits, rank, class, loyalty and bond, the candidates and their odds.
+  Tapping a person opens their profile. On a phone the members are a strip you swipe.
+
+![The party sheet on desktop and phone, and a person's profile](images/ui_party.png)
 - **Canon figures** can only be public figures in the news. They never join a party.
 
 `lune run tests/party_check` checks it:
