@@ -426,7 +426,12 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
   get warning tape.
 - **The death scene** ends on the life's fate.
 - **Phone and desktop:** `lune run tools/ui/screens -- --png` draws every screen at both sizes,
-  and `docs/images/ui_*.png` are before-and-after pairs.
+  and `docs/images/ui_*.png` are before-and-after pairs. On a phone the title menu is one
+  column, and the party sheet, a person's profile, the character creator and the market stack
+  what they put side by side on a desktop.
+- **The Family Name spin** (SPINS on the menu): five tiers of family names with the odds shown,
+  from Common to Storied. The rarer ones carry a small trait, a name within ten rolls is always
+  an Old House or better, and rolls are earned by playing. Your name goes on every new life.
 
 ![A boss battle, before and after](images/ui_battle_turn.png)
 
@@ -514,6 +519,7 @@ lune run tests/party_check 60                   # bonds, asking, accept/refuse o
 lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
 lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
 lune run tests/ui_check                         # every screen builds at desktop and phone size
+lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
 python3 tools/sfx/verify_ids.py                 # every sound and music id against the Creator Store
 lune run tests/abilities_check                  # all 329 moves: data, scaling, effects, sounds, HUD, loadout, real casts on a live server
