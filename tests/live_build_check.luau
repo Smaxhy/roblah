@@ -470,7 +470,56 @@ do
 			end
 		end
 	end)
+	-- gauntlets and claws are worn on the kit's fists: the fist takes the weapon's metal, the
+	-- knuckle guard (and a claw) rides it, nothing of it is a hard box, and taking the weapon off
+	-- gives the hand back its own look
+	local worn = {}
+	local okG, errG = pcall(function()
+		local WeaponModels = Loader.require(shared.Hunter.WeaponModels)
+		for _, w in Weapons.list do
+			if w.family == "gauntlets" or w.family == "claws" then
+				local bare = R6Rig.build({}, {})
+				local skin = (bare:FindFirstChild("RightFist") :: BasePart).Color
+				local rig = R6Rig.build({}, { weapon = { base = w.id, stars = 2 } })
+				for _, side in { "Right", "Left" } do
+					local fist = rig:FindFirstChild(side .. "Fist") :: BasePart
+					local fistMesh = rig:FindFirstChild(side .. "FistMesh") :: BasePart?
+					if fist.Color == skin or not fistMesh or fistMesh.Color ~= fist.Color then
+						table.insert(worn, w.id .. ": the " .. side .. " fist isn't in the weapon's metal")
+					end
+				end
+				local riders, boxes = 0, 0
+				for _, p in rig:GetChildren() do
+					if p:IsA("BasePart") and p:GetAttribute("WeaponPiece") then
+						if p:GetAttribute("Rides") then
+							riders += 1
+							local wc = p:FindFirstChildOfClass("WeldConstraint")
+							local host = wc and wc.Part0
+							if not (p:GetAttribute("Ridden") and host and string.find(host.Name, "Fist", 1, true)) then
+								table.insert(worn, w.id .. "/" .. p.Name .. " isn't on the fist")
+							end
+						end
+						if not p:IsA("MeshPart") and p.Transparency < 0.95 and not p:GetAttribute("Dressed") and (p :: any).Shape == roblox.Enum.PartType.Block then
+							boxes += 1
+						end
+					end
+				end
+				if riders == 0 then
+					table.insert(worn, w.id .. ": nothing rides the fists")
+				end
+				if boxes > 0 then
+					table.insert(worn, w.id .. ": " .. boxes .. " hard box(es) left")
+				end
+				WeaponModels.detach(rig)
+				local back = rig:FindFirstChild("RightFist") :: BasePart
+				if back.Color ~= skin or back:GetAttribute("BareColor") ~= nil then
+					table.insert(worn, w.id .. ": the hand doesn't get its own look back")
+				end
+			end
+		end
+	end)
 	MeshLibrary.setKit(nil)
+	check(okG and #worn == 0, "gauntlets and claws are worn on the kit's fists, and come off cleanly" .. (if not okG then ": " .. tostring(errG) elseif #worn > 0 then ": " .. table.concat(worn, "; ", 1, math.min(#worn, 6)) else ""))
 	check(okW, "every weapon builds in the kit's fists" .. (if okW then "" else ": " .. tostring(errW)))
 	check(#through == 0, "no weapon's shaft, grip or riser goes through a forearm", table.concat(through, "; ", 1, math.min(#through, 8)))
 	check(#loose == 0, "every hand with a grip in reach closes round it (the fist's hole on the grip's axis)", table.concat(loose, "; ", 1, math.min(#loose, 12)))
