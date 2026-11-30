@@ -436,6 +436,35 @@ local STATES = {
 		end,
 	},
 	{
+		name = "r6-creator",
+		note = "R6 LOOK: the character creator (stage, tabs, presets by class).",
+		pack = "BitLeveling",
+		run = function(h)
+			pcall(function()
+				h.ui("MarketUI").close()
+			end)
+			h.closeSheets()
+			local Creator = h.ui("R6Creator")
+			local R6Rig = h.require(h.sharedRoot.Hunter.R6Rig)
+			Creator.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, R6Rig)
+			h.wait(1)
+			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open")
+		end,
+	},
+	{
+		name = "r6-creator-closed",
+		note = "(closes the creator before the next state)",
+		pack = "BitLeveling",
+		run = function(h)
+			pcall(function()
+				h.ui("R6Creator").close()
+			end)
+			h.wait(0.2)
+		end,
+	},
+	{
 		name = "party",
 		note = "PARTY, opened the way the life screen's own pill opens it: members, candidates and their odds.",
 		pack = "BitLeveling",
