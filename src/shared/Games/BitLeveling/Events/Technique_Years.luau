@@ -19,18 +19,19 @@
 
 	A rank that can't use a renewal's technique gets a different morning (and says why: rank is
 	fixed at awakening, and nobody in the yard pretends otherwise). Mangil Ryu, Eunsol Maeng and
-	Dohyun Seong are this game's own.
+	Dohyun Gyeong are this game's own.
 ]]
 
 local T = require(script.Parent:WaitForChild("Technique_Kit"))
 local chk, teach, learn, learnClash, nxt = T.chk, T.teach, T.learn, T.learnClash, T.next
-local LIC = { "licensed" }
 
 return T.cards({
 	-- ── year 1 ──
 	{
 		id = "tq_year_1", title = "The First Renewal", always = true, once = true, weight = 1,
-		when = { flags = LIC, notFlags = { "tq_y1" } },
+		-- (tq_woke: the year after the card about the age they awakened at, Technique_Awakening.luau,
+		-- so a new Hunter's first year isn't two of these at once)
+		when = { flags = { "licensed", "tq_woke" }, notFlags = { "tq_y1" } },
 		text = "Your licence's first renewal comes with a morning in the refresher yard behind the branch: a painted car park, padded posts, and Senior Instructor Mangil Ryu, a retired B-rank with a whistle and a bad shoulder. He walks down the line of first-years and stops at you. 'Everybody gets one thing from me in their first year,' he says. 'It isn't a spell. It's a habit. Pick.'",
 		choices = {
 			{ label = "The breathing", hint = "Learn Breath Count.", result = teach("breath_count", { sanity = 2, setFlags = { "tq_y1" }, schedule = nxt("tq_year_3", 2), log = "Four in, four out, until the yard went quiet inside your head. 'Before every Gate,' he said. 'You'll forget. Then one day you won't, and that'll be the day it matters.'" }) },
@@ -107,12 +108,12 @@ return T.cards({
 	{
 		id = "tq_vet_callout", title = "The Raid Leader Who Lost His Voice", weight = 6, cooldown = 6,
 		when = { minAge = 18, form = T.from(2), flags = { "licensed", "tq_y3" }, noTrait = T.id("callout") },
-		text = "Dohyun Seong led freelance raids for twenty years by shouting over them. An operation on his throat has left him with a whisper, and he's selling his van. Before he goes, he is teaching a handful of Hunters the only thing he says he ever really knew: what to shout, and when. The class is in a car park. He conducts it with a whistle and a whiteboard.",
+		text = "Dohyun Gyeong led freelance raids for twenty years by shouting over them. An operation on his throat has left him with a whisper, and he's selling his van. Before he goes, he is teaching a handful of Hunters the only thing he says he ever really knew: what to shout, and when. The class is in a car park. He conducts it with a whistle and a whiteboard.",
 		choices = {
 			learn("callout", "Join the class", nil, { charisma = 1, log = "Three words, never four. The name of the person, the thing to do, and 'now'. He made you shout it across the car park until a window opened two streets away. He wrote on the whiteboard: GOOD." }),
 			learnClash("callout", "Lead his old party for one raid while he listens", "Charisma, against a party that has only ever followed one voice.", chk("charisma", 2, 5, 3, "A party that has only ever followed one voice"),
-				teach("callout", { charisma = 2, money = { 2, 5 }, log = "You called it clean from the first room to the last, and his old Tanker turned on your word without looking round. Outside, Seong shook your hand for a long time. He gave you the whistle." }),
-				{ sanity = -1, log = "You shouted the wrong thing at the wrong moment and the Tanker went left. Nobody was hurt. Seong patted your arm and whispered, 'Again next week.' Next week he'd sold the van." }),
+				teach("callout", { charisma = 2, money = { 2, 5 }, log = "You called it clean from the first room to the last, and his old Tanker turned on your word without looking round. Outside, Gyeong shook your hand for a long time. He gave you the whistle." }),
+				{ sanity = -1, log = "You shouted the wrong thing at the wrong moment and the Tanker went left. Nobody was hurt. Gyeong patted your arm and whispered, 'Again next week.' Next week he'd sold the van." }),
 			{ label = "Wish him well and leave him to it", result = { sanity = 1, log = "You shook his hand. His grip was the loudest thing about him now." } },
 		},
 	},

@@ -87,12 +87,12 @@ return {
 				row("second_dawn", "Second Dawn", "G", 2, "nova", "The second awakening left a mark. For a moment it shows: light outward, wounds closing, monsters burning.", { element = "holy", radius = 22, heals = true, healMul = 0.5, stun = 0.6 }),
 			},
 		},
-		-- ── MENTOR'S ARTS: Jayeon Min (a Ranger's thread), Muyeol Eom (a Fighter's weight),
+		-- ── MENTOR'S ARTS: Jayeon Paeng (a Ranger's thread), Muyeol Eom (a Fighter's weight),
 		-- Haesun Bae (a Healer's rule) ──
 		{
 			base = group("tq_mentor"),
 			rows = {
-				row("needle_and_thread", "Needle and Thread", "Q", 1, "lance", "A line of mana drawn tight through everything in front of you, the way Auntie Min threads a needle: first time, every time.", { element = "mana", size = 0.7, width = 2.5 }),
+				row("needle_and_thread", "Needle and Thread", "Q", 1, "lance", "A line of mana drawn tight through everything in front of you, the way Auntie Paeng threads a needle: first time, every time.", { element = "mana", size = 0.7, width = 2.5 }),
 				row("patchwork_ward", "Patchwork Ward", "T", 1, "dome", "Scraps of mana stitched into a cover for everyone close. It holds better than it looks.", { element = "mana", radius = 13, duration = 6 }),
 				row("the_long_stitch", "The Long Stitch", "R", 2, "chain", "One thread through five of them, pulled tight.", { element = "mana", chains = 4, jump = 20, stun = 0.5 }),
 				row("dawn_set", "Dawn Set", "Q", 3, "strike", "Four blows, the set Muyeol Eom makes you do at five every morning until your arms know it without you.", { element = "physical", hits = 4, power = 1.1 }),
@@ -143,7 +143,7 @@ return {
 				row("stand_over", "Stand Over", "T", 2, "dome", "You stood over a stranger once until help came. This is that, made of mana.", { element = "holy", radius = 14, duration = 7, heals = true, healMul = 0.5 }),
 				row("sealed_calm", "Sealed Calm", "T", 3, "ward", "Inside a Red Gate there is no way out, so you stopped looking for one. The calm stayed.", { element = "void", duration = 8, heals = true, healMul = 0.6, guardMul = 1.1 }),
 				row("red_hour", "Red Hour", "R", 4, "aura", "The hour the Gate turned red, you fought like something cornered. You can call that hour back.", { element = "fire", duration = 7, buffMul = 1.5 }),
-				row("last_one_out", "Last One Out", "G", 6, "strike", "What you did to the thing on the throne when everyone else was down.", { element = "physical", hits = 5, range = 14, power = 1.45, stun = 1 }),
+				row("last_one_out", "Last One Out", "G", 6, "strike", "What you did to the thing on the throne when everyone else was down.", { element = "physical", hits = 5, range = 14, power = 1.35, stun = 1 }),
 				row("hollow_echo", "Hollow Echo", "R", 5, "implode", "Something in that second dungeon moved a way nothing should. You've never told anyone you copied it.", { element = "void", radius = 15, power = 1.3, stun = 0.8 }),
 			},
 		},

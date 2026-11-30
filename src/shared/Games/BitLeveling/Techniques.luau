@@ -12,7 +12,7 @@
 	Seventy-three of them, in eight groups:
 		Veteran's Craft    the refresher yard, at the licence's renewals (1, 3, 6, 10, 15, 20 years)
 		Awakening Arts     as a child, young, as a working adult, late; and the very few who wake twice
-		Mentor's Arts      Jayeon Min (a Ranger's thread), Muyeol Eom (a Fighter's weight),
+		Mentor's Arts      Jayeon Paeng (a Ranger's thread), Muyeol Eom (a Fighter's weight),
 		                   Haesun Bae (a Healer's rule): three retired Hunters, all this game's own
 		Guild Secrets      collection crews, guilds, major guilds, freelancers, the Surveillance Team
 		Self-Made          the notes you keep after raids, and where they end up
@@ -158,11 +158,11 @@ local GROUPS = {
 	},
 	{
 		id = "tq_mentor", name = "Mentor's Arts",
-		blurb = "Three retired Hunters who still teach, each in their own way and only when they feel like it: Jayeon Min at her mending stall, Muyeol Eom at a public gym at dawn, Haesun Bae at a weekend stretcher course.",
+		blurb = "Three retired Hunters who still teach, each in their own way and only when they feel like it: Jayeon Paeng at her mending stall, Muyeol Eom at a public gym at dawn, Haesun Bae at a weekend stretcher course.",
 		list = {
-			{ "needle_and_thread", "Needle and Thread", 1, "Auntie Min's first lesson: mana along a thread, straight, first time.", { clash = { agility = { base = 1 } } }, "A retired Ranger mends raid gear at a stall by the branch. Ask her about the thread." },
-			{ "patchwork_ward", "Patchwork Ward", 1, "Scraps of mana, stitched. Jayeon Min says nothing in a raid is ever whole anyway.", { toughness = 0.98 }, "Jayeon Min's second lesson, two years after the first." },
-			{ "the_long_stitch", "The Long Stitch", 2, "The move Jayeon Min retired with: one thread through all of them.", { fight = { base = 1 }, heads = 1 }, "Jayeon Min's own move, for a student she has kept for years (D-rank and up)." },
+			{ "needle_and_thread", "Needle and Thread", 1, "Auntie Paeng's first lesson: mana along a thread, straight, first time.", { clash = { agility = { base = 1 } } }, "A retired Ranger mends raid gear at a stall by the branch. Ask her about the thread." },
+			{ "patchwork_ward", "Patchwork Ward", 1, "Scraps of mana, stitched. Jayeon Paeng says nothing in a raid is ever whole anyway.", { toughness = 0.98 }, "Jayeon Paeng's second lesson, two years after the first." },
+			{ "the_long_stitch", "The Long Stitch", 2, "The move Jayeon Paeng retired with: one thread through all of them.", { fight = { base = 1 }, heads = 1 }, "Jayeon Paeng's own move, for a student she has kept for years (D-rank and up)." },
 			{ "dawn_set", "Dawn Set", 3, "Five in the morning, four blows, every day, until Muyeol Eom stops correcting your feet.", { fight = { base = 2 } }, "A retired A-rank coaches at a public gym at dawn (C-rank and up). Turn up." },
 			{ "falling_mountain", "Falling Mountain", 4, "Muyeol Eom's own move, taught with a stick and very few words.", { fight = { base = 2 }, clash = { strength = { base = 1 } } }, "Muyeol Eom's second lesson (B-rank and up)." },
 			{ "one_knee_down", "One Knee Down", 5, "The last thing Muyeol Eom did as a Hunter. He only teaches it to people he thinks can stand back up.", { fight = { base = 3, coinPower = 1 } }, "Muyeol Eom's last lesson (A-rank and up)." },
@@ -242,7 +242,7 @@ local GROUPS = {
 			{ "river_returns", "River Returns", 4, "Yield nine times. Then don't.", { toughness = 0.95, heads = 1 }, "A return to the Nine Bends lineage (B-rank and up)." },
 			{ "monsoon_breath", "Monsoon Breath", 1, "In for the rain, out for the flood, on a rooftop in Pune at five in the morning.", { yearly = { sanity = 1 }, sanity = 2 }, "An exchange season learning the Monsoon Breath in Pune." },
 			{ "still_water_form", "Still Water Form", 3, "The breath held at the bottom, where everything pools.", { yearly = { vitality = 3, sanity = 1 } }, "A return to the rooftop in Pune (C-rank and up)." },
-			{ "lantern_oath", "Lantern Oath", 2, "The first vow of the Lantern Order, said aloud in a cold chapel in Bruges.", { clash = { willpower = { base = 1 } }, toughness = 0.98 }, "An exchange season with the Lantern Order in Bruges (D-rank and up)." },
+			{ "lantern_oath", "Lantern Oath", 2, "The first vow of the Lantern Order, said aloud in a cold hall in Bruges.", { clash = { willpower = { base = 1 } }, toughness = 0.98 }, "An exchange season with the Lantern Order in Bruges (D-rank and up)." },
 			{ "vigil_of_the_order", "Vigil of the Order", 5, "A whole night's vigil, held in one breath.", { toughness = 0.94, fight = { base = 2 } }, "A return to the Lantern Order (A-rank and up)." },
 		},
 	},
