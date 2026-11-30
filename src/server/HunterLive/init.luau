@@ -580,7 +580,7 @@ function HunterLive.install(S)
 					end
 					local pos = m.model.PrimaryPart and m.model.PrimaryPart.Position
 					if pos then
-						fx("kill", { at = { pos.X, pos.Y, pos.Z }, rank = m.rank })
+						fx("kill", { at = { pos.X, pos.Y, pos.Z }, rank = m.rank, kind = m.kind })
 						-- a mana crystal where it fell (canon: monsters carry them)
 						local c = Instance.new("Part")
 						c.Name = "ManaCrystal"
@@ -681,7 +681,7 @@ function HunterLive.install(S)
 						r.cool = now + 0.9
 						best.hum:TakeDamage(RANK_DMG[math.clamp(best.rank, 1, 6)] * 0.8)
 						local a, b = root.Position, best.model.PrimaryPart.Position
-						fx("slash", { from = { a.X, a.Y, a.Z }, to = { b.X, b.Y, b.Z }, rank = best.rank })
+						fx("slash", { from = { a.X, a.Y, a.Z }, to = { b.X, b.Y, b.Z }, rank = best.rank, kind = best.kind })
 					end
 				end
 			end
@@ -804,16 +804,16 @@ function HunterLive.install(S)
 				ch:SetAttribute("LastHitAt", inc and inc.label or "the street")
 				h:TakeDamage(m.def.dmg * guardOf(victim) * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1))
 				local hp = (ch.HumanoidRootPart :: BasePart).Position
-				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId })
+				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
 			end
 		elseif kind == "responder" then
 			victim.hum:TakeDamage(m.def.dmg * 0.5)
 			local rp = victim.model.PrimaryPart.Position
-			fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { rp.X, rp.Y, rp.Z }, rank = m.rank })
+			fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { rp.X, rp.Y, rp.Z }, rank = m.rank, kind = m.kind })
 		elseif kind == "civilian" then
 			Npcs.knockDown(victim)
 			local cp = victim.model.PrimaryPart.Position
-			fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { cp.X, cp.Y, cp.Z }, rank = m.rank })
+			fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { cp.X, cp.Y, cp.Z }, rank = m.rank, kind = m.kind })
 		end
 	end
 

@@ -441,7 +441,25 @@ local function info(d: any): any
 	end
 	return I
 end
+-- the move being drawn right now flavours the sounds its effect makes: a cast, an impact, a
+-- projectile and a cut each in the move's own element (client/WorldSfx, through HunterLive's
+-- sound helper, which takes its names: "magic.<element>.<shape>"). A sound made later (a
+-- delayed burst) plays the plain version.
+local soundNow: any = nil
+local SOUND_AS = { [PING] = "cast", [THUD] = "impact", [LUNGE] = "projectile", [SLASH] = "slash" }
 local function sound(id: string, at: Vector3, volume: number, pitch: number?)
+	local now = soundNow
+	if now then
+		now.count += 1
+		local as = SOUND_AS[id]
+		if as then
+			local name = if as == "slash" and now.element == "physical" then "weapon.sword.swing" else "magic." .. now.element .. "." .. as
+			-- (a recording takes a narrower pitch range than the old pings did)
+			if ctx.sound(name, at, volume, math.clamp(pitch or 1, 0.7, 1.4), { tier = now.tier }) == true then
+				return
+			end
+		end
+	end
 	ctx.sound(id, at, volume, pitch)
 end
 local function shake(at: Vector3, amount: number, radius: number)
@@ -3336,6 +3354,8 @@ function SkillFx.cast(d: any)
 		local I = info(d)
 		local t = math.clamp(tonumber(d.cast) or 0.3, 0.05, 2)
 		local g = I.ground(I.at)
+		-- the gathering, in the move's element
+		ctx.sound("magic." .. tostring(d.element or I.def.element or "arcane") .. ".charge", I.at, 0.8, nil, { tier = I.tier })
 		rune(g, 2.5 + I.tier * 0.6, I.pal.glow, t, many(I, 8))
 		local holder = part({ Size = Vector3.new(3, 0.5, 3), CFrame = CFrame.new(g + Vector3.new(0, 0.3, 0)), Transparency = 1 }, t + 1)
 		local pe = emitter(holder, { tex = langOf(I).tex, color = I.pal.glow, size = NumberSequence.new(0.6, 0), life = { 0.4, 0.7 }, speed = { 3, 6 }, rate = 30 + I.tier * 8, spread = 15, accel = Vector3.new(0, 4, 0) })
@@ -3365,9 +3385,18 @@ function SkillFx.play(d: any): boolean
 	if not draw then
 		return false
 	end
-	local ok, err = pcall(draw, d, info(d))
+	local I = info(d)
+	local now = { element = tostring(d.element or I.def.element or "arcane"), tier = I.tier, count = 0 }
+	soundNow = now
+	local ok, err = pcall(draw, d, I)
+	soundNow = nil
 	if not ok then
 		warn("[SkillFx] " .. d.ability .. ": " .. tostring(err))
+	elseif now.count == 0 then
+		-- an effect that made no sound of its own: its shape's, in its element
+		local shape = I.def.shape or d.shape or "cast"
+		local from = shape == "projectile" or shape == "volley" or shape == "lance" or shape == "wave"
+		ctx.sound("magic." .. now.element .. "." .. tostring(shape), if from then I.at else I.to, 1, nil, { tier = I.tier })
 	end
 	return ok
 end
@@ -3378,6 +3407,7 @@ function SkillFx.tick(d: any)
 	end
 	local ok, err = pcall(function()
 		local I = info(d)
+		soundNow = { element = tostring(d.element or I.def.element or "arcane"), tier = I.tier, count = 0 }
 		if I.def.shape == "storm" then
 			for i, t in I.targets do
 				if i <= 3 then
@@ -3430,6 +3460,7 @@ function SkillFx.tick(d: any)
 			sound(SLASH, target, 0.5, if h.style == "golem" then 0.6 else 1.1)
 		end
 	end)
+	soundNow = nil
 	if not ok then
 		warn("[SkillFx] tick " .. d.ability .. ": " .. tostring(err))
 	end

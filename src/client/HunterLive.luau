@@ -244,6 +244,17 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
+	-- (sounds) client/WorldSfx plays everything here, placed where it happens. `id` is a WorldSfx
+	-- name ("magic.fire.impact", "weapon.katana.swing", "monster.orc.attack", "gate.open",
+	-- "fire.burst"...) or an asset id; the client's old rbxasset://sounds/*.wav files (which it no
+	-- longer ships) play the bank's sound for what they were used for. docs/SFX.md lists them all.
+	local okWorldSfx, WorldSfx = pcall(function()
+		return require(script.Parent:WaitForChild("WorldSfx", 5))
+	end)
+	if not okWorldSfx then
+		WorldSfx = nil
+	end
+
 	local function buildGate(snap: any): any
 		local pos = v3(snap.pos)
 		local size = 8 + snap.rank * 3 + (if snap.rank >= 6 then 6 else 0)
@@ -254,8 +265,20 @@ function HunterLive.start(opts: any?)
 		local vfx = GateVfx.new(model, center, size / 2, { red = snap.red, rank = snap.rank })
 		vfx:open(1.8)
 		local core = vfx.core
-		local g = { id = snap.id, rank = snap.rank, pos = pos, size = size, model = model, core = core, vfx = vfx, center = center, snap = snap }
+		local g: any = { id = snap.id, rank = snap.rank, pos = pos, size = size, model = model, core = core, vfx = vfx, center = center, snap = snap }
 		gates[snap.id] = g
+		-- a Gate hums from the moment it stands (a client that joins late builds it from the
+		-- snapshot, with no "gateOpen" to start it); a red one drones
+		if WorldSfx then
+			local ok, hum = pcall(WorldSfx.gate, if snap.red then "redDrone" else "hum", core, { rank = snap.rank, fadeIn = 2 })
+			if ok and type(hum) == "table" then
+				if snap.red then
+					g.redHum = hum
+				else
+					g.hum = hum
+				end
+			end
+		end
 		return g
 	end
 
@@ -266,6 +289,18 @@ function HunterLive.start(opts: any?)
 	local function closeGate(g: any)
 		gates[g.id] = nil
 		siren(g, false)
+		for _, key in { "hum", "redHum" } do
+			local h = g[key]
+			if h then
+				pcall(function()
+					h:stop(1)
+				end)
+				g[key] = nil
+			end
+		end
+		if WorldSfx then
+			pcall(WorldSfx.gate, "close", g.center.Position, { rank = g.rank })
+		end
 		g.vfx:close(1.5)
 		GateVfx.flash(fxRoot, g.center.Position, if g.snap.red then RED else BLUE, g.size * 1.6, 0.9)
 		Debris:AddItem(g.model, 3)
@@ -321,16 +356,6 @@ function HunterLive.start(opts: any?)
 		if hrp and (hrp.Position - at).Magnitude < radius then
 			shake = math.max(shake, amount)
 		end
-	end
-	-- (sounds) client/WorldSfx plays everything here, placed where it happens. `id` is a WorldSfx
-	-- name ("magic.fire.impact", "weapon.katana.swing", "monster.orc.attack", "gate.open",
-	-- "fire.burst"...) or an asset id; the client's old rbxasset://sounds/*.wav files (which it no
-	-- longer ships) play the bank's sound for what they were used for. docs/SFX.md lists them all.
-	local okWorldSfx, WorldSfx = pcall(function()
-		return require(script.Parent:WaitForChild("WorldSfx", 5))
-	end)
-	if not okWorldSfx then
-		WorldSfx = nil
 	end
 	local function sound(id: any, at: any, volume: number?, pitch: number?, opts: any?): boolean
 		if WorldSfx then
@@ -1281,6 +1306,15 @@ function HunterLive.start(opts: any?)
 	dockButton("MARKET", 4, Color3.fromRGB(255, 200, 90), function()
 		Market.open(gui, call, toast)
 	end)
+	-- your party: who's with you, who you could ask, their odds (client/UI/PartySheet)
+	local okParty, PartySheet = pcall(function()
+		return require(script.Parent:WaitForChild("UI"):WaitForChild("PartySheet"))
+	end)
+	if okParty and PartySheet then
+		dockButton("PARTY", 5, Color3.fromRGB(84, 170, 255), function()
+			PartySheet.open(gui, call, {})
+		end)
+	end
 	-- admins (and anyone testing in Studio) can open a Gate on demand
 	task.spawn(function()
 		local res = call("adminState")

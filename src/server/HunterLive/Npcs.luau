@@ -131,7 +131,18 @@ local function phone(model: Model)
 	if not arm then
 		return
 	end
-	R6Rig.shell(model, arm, "Phone", Vector3.new(0.5, 0.9, 0.12), CFrame.new(0, -1.1, -0.4) * CFrame.Angles(math.rad(-70), 0, 0), Color3.fromRGB(20, 20, 24), Enum.Material.Glass)
+	local ph = R6Rig.shell(model, arm, "Phone", Vector3.new(0.5, 0.9, 0.12), CFrame.new(0, -1.1, -0.4) * CFrame.Angles(math.rad(-70), 0, 0), Color3.fromRGB(20, 20, 24), Enum.Material.Glass)
+	-- with the mesh kit the hand is a fist: the phone sits in it (Hunter/MeshLibrary moves a part
+	-- that Rides onto its host); without the kit it stays where the box hand is
+	if ph then
+		ph:SetAttribute("Rides", "RightFist")
+		ph:SetAttribute("RideAt", Vector3.new(-0.05, -0.05, -0.38))
+		ph:SetAttribute("RideTurn", Vector3.new(-70, 0, 0))
+		pcall(function()
+			local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
+			require(hunter:WaitForChild("MeshLibrary")).dress(model)
+		end)
+	end
 	local torsoPart = model:FindFirstChild("Torso")
 	local shoulder = torsoPart and torsoPart:FindFirstChild("Right Shoulder") :: Motor6D?
 	if shoulder and not raisedArm[model] then
@@ -246,6 +257,10 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 			local ph = c.model:FindFirstChild("Phone")
 			if ph then
 				ph:Destroy()
+			end
+			local pm = c.model:FindFirstChild("PhoneMesh")
+			if pm then
+				pm:Destroy()
 			end
 			-- the arm comes back down
 			local was = raisedArm[c.model]

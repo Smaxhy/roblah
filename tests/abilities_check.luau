@@ -553,13 +553,19 @@ if not okLoad then
 end
 local root = I.new("Folder")
 local shaken = 0
+local soundsHeard: { any } = {}
 SkillFx.init({
 	root = root,
 	me = 1,
 	shake = function(_at, amount)
 		shaken = math.max(shaken, amount)
 	end,
-	sound = function() end,
+	-- (the live city's helper takes client/WorldSfx names; here they're only recorded. A name
+	-- it "plays" returns true, like the real one, so the effect doesn't also play the plain id)
+	sound = function(id)
+		table.insert(soundsHeard, id)
+		return type(id) == "string" and string.find(id, "://", 1, true) == nil
+	end,
 	characterOf = function()
 		return nil
 	end,
@@ -598,6 +604,7 @@ local function measure(fn): (boolean, any, number, number)
 	return ok, err, SkillFx.made, emitted
 end
 local fxFails, heavy, maxParts, maxId, particles = {}, {}, 0, "", 0
+local silent, offKey = {}, {}
 for _, ab in Abilities.list do
 	if not SkillFx.has(ab.id) then
 		table.insert(fxFails, ab.id .. " (no effect)")
@@ -608,6 +615,7 @@ for _, ab in Abilities.list do
 	local before = #warnings
 	local played = false
 	local ticking = ab.kind == "construct"
+	table.clear(soundsHeard)
 	local ok, err, made, emits = measure(function()
 		played = SkillFx.play(message(ab))
 		if ticking then
@@ -622,6 +630,18 @@ for _, ab in Abilities.list do
 	end
 	if made == 0 then
 		table.insert(fxFails, ab.id .. " (drew nothing)")
+	end
+	-- every move is heard, and in its own element ("magic.<element>.<shape>", or a blade's swing)
+	local own = false
+	for _, name in soundsHeard do
+		if type(name) == "string" and (string.find(name, "magic." .. tostring(ab.element) .. ".", 1, true) == 1 or name == "weapon.sword.swing") then
+			own = true
+		end
+	end
+	if #soundsHeard == 0 then
+		table.insert(silent, ab.id)
+	elseif not own then
+		table.insert(offKey, ab.id .. " (" .. tostring(soundsHeard[1]) .. ")")
 	end
 	particles += emits
 	if made > maxParts then
@@ -654,6 +674,8 @@ end
 check(#fxFails == 0, string.format("every move's effect runs on real Roblox instance types (%d moves)", #Abilities.list), table.concat(fxFails, "; ", 1, math.min(#fxFails, 8)))
 check(#tweenErrors == 0, "every tween's goals are real properties of the right type", table.concat(tweenErrors, "; ", 1, math.min(#tweenErrors, 6)))
 check(#heavy == 0, string.format("every effect stays under %d parts (the biggest: %s, %d)", SkillFx.MAX_PARTS, maxId, maxParts), table.concat(heavy, ", "))
+check(#silent == 0, "every move is heard", table.concat(silent, ", ", 1, math.min(#silent, 10)))
+check(#offKey <= #Abilities.list * 0.05, string.format("moves sound like their own element (%d of %d play only a plain sound)", #offKey, #Abilities.list), table.concat(offKey, ", ", 1, math.min(#offKey, 10)))
 check(particles > #Abilities.list * 10, string.format("the effects emit particles (%d in all)", particles))
 check(shaken > 1, "big moves shake the camera")
 -- everything made is cleaned up: each part in the folder is Debris'd (or already gone)
