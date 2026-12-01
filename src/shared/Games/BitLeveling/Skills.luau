@@ -80,31 +80,31 @@ local function summary(e: any, born: boolean?): string
 	local f = e.fight
 	if f then
 		if f.coins then
-			table.insert(parts, signed(f.coins) .. (if math.abs(f.coins) == 1 then " coin" else " coins") .. " in fights")
+			table.insert(parts, signed(f.coins) .. (if math.abs(f.coins) == 1 then " strike" else " strikes") .. " in every exchange")
 		end
 		if f.base then
-			table.insert(parts, signed(f.base) .. " base in fights")
+			table.insert(parts, signed(f.base) .. " Attack")
 		end
 		if f.coinPower then
-			table.insert(parts, signed(f.coinPower) .. " power per heads in fights")
+			table.insert(parts, signed(f.coinPower) .. " power per strike")
 		end
 	end
 	for _, stat in STAT_ORDER do
 		local c = e.clash and e.clash[stat]
 		if c then
 			if c.coins then
-				table.insert(parts, signed(c.coins) .. (if math.abs(c.coins) == 1 then " coin" else " coins") .. " in " .. STAT_NAME[stat] .. " checks")
+				table.insert(parts, signed(c.coins) .. (if math.abs(c.coins) == 1 then " strike" else " strikes") .. " with " .. STAT_NAME[stat])
 			end
 			if c.base then
-				table.insert(parts, signed(c.base) .. " base in " .. STAT_NAME[stat] .. " checks")
+				table.insert(parts, signed(c.base) .. " to " .. STAT_NAME[stat] .. " checks")
 			end
 			if c.coinPower then
-				table.insert(parts, signed(c.coinPower) .. " power per heads in " .. STAT_NAME[stat] .. " checks")
+				table.insert(parts, signed(c.coinPower) .. " power per strike with " .. STAT_NAME[stat])
 			end
 		end
 	end
 	if e.heads then
-		table.insert(parts, signed(e.heads) .. "% heads in every clash")
+		table.insert(parts, signed(e.heads) .. "% hit chance")
 	end
 	if e.toughness then
 		table.insert(parts, pct(1 - e.toughness) .. "% less damage taken")
@@ -553,12 +553,12 @@ local T = {
 		{ "Bookworm", "mage", { growth = { intelligence = 1.25 } }, "Intelligence grows 25% faster." },
 		{ "Light Feet", "assassin", { growth = { agility = 1.25 } }, "Agility grows 25% faster." },
 		{ "Sturdy", "tanker", { toughness = 0.92 }, "8% less damage taken." },
-		{ "Good Eyes", "ranger", { heads = 2 }, "+2% heads in every clash." },
+		{ "Good Eyes", "ranger", { heads = 2 }, "+2% hit chance." },
 		{ "Gentle Hands", "healer", { growth = { willpower = 1.25 } }, "Willpower grows 25% faster." },
-		{ "Scrapper", "fighter", { fight = { base = 1 } }, "+1 base in fights." },
+		{ "Scrapper", "fighter", { fight = { base = 1 } }, "+1 Attack." },
 		{ "Savings", "healer", { money = 6 }, "Start with 6 million won." },
-		{ "Calm Breather", "mage", { sanity = 4, heads = 1 }, "+4 Composure, +1% heads." },
-		{ "Street Smart", "assassin", { clash = { charisma = { base = 1 } } }, "+1 base in Charisma checks." },
+		{ "Calm Breather", "mage", { sanity = 4, heads = 1 }, "+4 Composure, +1% hit chance." },
+		{ "Street Smart", "assassin", { clash = { charisma = { base = 1 } } }, "+1 to Charisma checks." },
 		{ "Early Riser", "healer", { yearly = { sanity = 1 } } },
 		{ "Steady Hands", "ranger", { clash = { agility = { base = 1 } }, heads = 1 } },
 		{ "Thick Skin", "tanker", { stats = { vitality = 6 } } },
@@ -567,43 +567,43 @@ local T = {
 	uncommon = {
 		{ "Fast Learner", "mage", { growth = 1.2 }, "Every stat grows 20% faster." },
 		{ "Hard to Kill", "tanker", { toughness = 0.85 }, "15% less damage taken." },
-		{ "Short Fuse", "fighter", { fight = { coinPower = 1 } }, "+1 power per heads in fights." },
-		{ "Sharpshooter", "ranger", { clash = { agility = { base = 2 } } }, "+2 base in Agility." },
-		{ "Unshaken", "healer", { heads = 3, sanity = 5 }, "+3% heads, +5 Composure." },
-		{ "Silent Steps", "assassin", { heads = 3 }, "+3% heads in every clash." },
+		{ "Short Fuse", "fighter", { fight = { coinPower = 1 } }, "+1 power per strike." },
+		{ "Sharpshooter", "ranger", { clash = { agility = { base = 2 } } }, "+2 to Agility checks." },
+		{ "Unshaken", "healer", { heads = 3, sanity = 5 }, "+3% hit chance, +5 Composure." },
+		{ "Silent Steps", "assassin", { heads = 3 }, "+3% hit chance." },
 		{ "Big Frame", "tanker", { stats = { vitality = 10 } }, "+10 Vitality." },
-		{ "Hunter's Instinct", "ranger", { clash = { intelligence = { base = 1 }, agility = { base = 1 } } }, "+1 base in Intelligence and Agility." },
-		{ "Mana Sense", "mage", { clash = { intelligence = { base = 2 } } }, "+2 base in Intelligence." },
-		{ "Brawler's Blood", "fighter", { clash = { strength = { base = 2 } } }, "+2 base in Strength." },
+		{ "Hunter's Instinct", "ranger", { clash = { intelligence = { base = 1 }, agility = { base = 1 } } }, "+1 to Intelligence and Agility checks." },
+		{ "Mana Sense", "mage", { clash = { intelligence = { base = 2 } } }, "+2 to Intelligence checks." },
+		{ "Brawler's Blood", "fighter", { clash = { strength = { base = 2 } } }, "+2 to Strength checks." },
 		{ "Iron Lungs", "fighter", { yearly = { vitality = 2 } } },
 		{ "Quick Reflexes", "assassin", { heads = 2, fight = { base = 1 } } },
 		{ "Warm Presence", "healer", { clash = { charisma = { base = 2 } }, sanity = 3 } },
 		{ "Wind Reader", "ranger", { growth = { agility = 1.25 }, heads = 1 } },
 	},
 	rare = {
-		{ "Battle Genius", "fighter", { fight = { base = 2 }, growth = { strength = 1.3 } }, "+2 base in fights; Strength grows 30% faster." },
+		{ "Battle Genius", "fighter", { fight = { base = 2 }, growth = { strength = 1.3 } }, "+2 Attack; Strength grows 30% faster." },
 		{ "Living Shield", "tanker", { toughness = 0.8 }, "20% less damage taken." },
-		{ "Arcane Prodigy", "mage", { clash = { intelligence = { base = 2, coinPower = 1 } } }, "+2 base and +1 a heads in Intelligence." },
-		{ "Ghost", "assassin", { fight = { coins = 1 } }, "+1 coin in fights." },
-		{ "Hawkeye", "ranger", { heads = 5 }, "+5% heads in every clash." },
+		{ "Arcane Prodigy", "mage", { clash = { intelligence = { base = 2, coinPower = 1 } } }, "+2 Attack and +1 power per strike in Intelligence." },
+		{ "Ghost", "assassin", { fight = { coins = 1 } }, "+1 strike in every exchange." },
+		{ "Hawkeye", "ranger", { heads = 5 }, "+5% hit chance." },
 		{ "Warm Light", "healer", { yearly = { vitality = 4, sanity = 1 } }, "+4 Vitality and +1 Composure a year." },
-		{ "Steel Nerves", "tanker", { heads = 3, sanity = 8 }, "+3% heads, +8 Composure." },
-		{ "Duelist", "assassin", { fight = { coinPower = 1, base = 1 } }, "+1 base and +1 a heads in fights." },
+		{ "Steel Nerves", "tanker", { heads = 3, sanity = 8 }, "+3% hit chance, +8 Composure." },
+		{ "Duelist", "assassin", { fight = { coinPower = 1, base = 1 } }, "+1 Attack and +1 power per strike." },
 		{ "Old Soul", "healer", { growth = { willpower = 1.5, intelligence = 1.2 } }, "Willpower grows 50% faster, Intelligence 20%." },
-		{ "Born Raider", "ranger", { money = 15, clash = { luck = { base = 2 } } }, "Start with 15 million won; +2 base in Luck." },
+		{ "Born Raider", "ranger", { money = 15, clash = { luck = { base = 2 } } }, "Start with 15 million won; +2 to Luck checks." },
 		{ "Ember Heart", "mage", { clash = { intelligence = { base = 2 } }, fight = { base = 1 } } },
 		{ "Cold Focus", "assassin", { clash = { agility = { coinPower = 1 } }, sanity = 5 } },
 		{ "Bulwark Born", "tanker", { toughness = 0.88, clash = { vitality = { base = 1 } } } },
 		{ "Battle Medic", "healer", { yearly = { vitality = 3 }, fight = { base = 1 } } },
 	},
 	epic = {
-		{ "Monster's Bane", "fighter", { fight = { base = 3, coinPower = 1 } }, "+3 base, +1 a heads in fights." },
-		{ "Mana Well", "mage", { clash = { intelligence = { base = 3, coins = 1 } } }, "+3 base and +1 coin in Intelligence." },
-		{ "Untouchable", "assassin", { heads = 6, fight = { coins = 1 } }, "+6% heads, +1 coin in fights." },
+		{ "Monster's Bane", "fighter", { fight = { base = 3, coinPower = 1 } }, "+3 Attack, +1 power per strike." },
+		{ "Mana Well", "mage", { clash = { intelligence = { base = 3, coins = 1 } } }, "+3 Attack and +1 strike with Intelligence." },
+		{ "Untouchable", "assassin", { heads = 6, fight = { coins = 1 } }, "+6% hit chance, +1 strike in every exchange." },
 		{ "Mountain", "tanker", { toughness = 0.75, stats = { vitality = 15 } }, "25% less damage, +15 Vitality." },
-		{ "True Aim", "ranger", { fight = { coinPower = 2 } }, "+2 power per heads in fights." },
+		{ "True Aim", "ranger", { fight = { coinPower = 2 } }, "+2 power per strike." },
 		{ "Lifebinder", "healer", { yearly = { vitality = 8 }, toughness = 0.9 }, "+8 Vitality a year, 10% less damage." },
-		{ "Fearless", "fighter", { heads = 5, sanity = 10 }, "+5% heads, +10 Composure." },
+		{ "Fearless", "fighter", { heads = 5, sanity = 10 }, "+5% hit chance, +10 Composure." },
 		{ "Twin Souls", "mage", { growth = 1.35 }, "Every stat grows 35% faster." },
 		{ "Storm-Touched", "mage", { clash = { intelligence = { coinPower = 2 } }, heads = 2 } },
 		{ "Wolf's Patience", "ranger", { heads = 4, fight = { base = 2 } } },
@@ -611,22 +611,22 @@ local T = {
 		{ "Saint's Patience", "healer", { yearly = { vitality = 5, sanity = 2 }, heads = 2 } },
 	},
 	legendary = {
-		{ "Born for the Gates", "fighter", { fight = { coins = 1, base = 3 }, toughness = 0.9 }, "+1 coin and +3 base in fights, 10% less damage." },
-		{ "Archmage's Spark", "mage", { clash = { intelligence = { base = 4, coinPower = 2 } }, growth = { intelligence = 1.5 } }, "+4 base, +2 a heads in Intelligence; it grows 50% faster." },
-		{ "Shadowborn", "assassin", { fight = { coins = 1, coinPower = 2 }, heads = 4 }, "+1 coin, +2 a heads in fights, +4% heads." },
+		{ "Born for the Gates", "fighter", { fight = { coins = 1, base = 3 }, toughness = 0.9 }, "+1 strike and +3 Attack, 10% less damage." },
+		{ "Archmage's Spark", "mage", { clash = { intelligence = { base = 4, coinPower = 2 } }, growth = { intelligence = 1.5 } }, "+4 Attack, +2 power per strike in Intelligence; it grows 50% faster." },
+		{ "Shadowborn", "assassin", { fight = { coins = 1, coinPower = 2 }, heads = 4 }, "+1 strike, +2 power per strike, +4% hit chance." },
 		{ "Unbreaking", "tanker", { toughness = 0.65, stats = { vitality = 25 } }, "35% less damage, +25 Vitality." },
-		{ "Starseeker", "ranger", { heads = 8, fight = { base = 3 } }, "+8% heads, +3 base in fights." },
-		{ "Miracle Hands", "healer", { yearly = { vitality = 12, sanity = 3 }, heads = 3 }, "+12 Vitality and +3 Composure a year, +3% heads." },
+		{ "Starseeker", "ranger", { heads = 8, fight = { base = 3 } }, "+8% hit chance, +3 Attack." },
+		{ "Miracle Hands", "healer", { yearly = { vitality = 12, sanity = 3 }, heads = 3 }, "+12 Vitality and +3 Composure a year, +3% hit chance." },
 		{ "Blade Saint", "fighter", { fight = { base = 4, coinPower = 1 }, heads = 3 } },
 		{ "Moonlit Step", "assassin", { fight = { coins = 1, base = 2 }, toughness = 0.9 } },
 		{ "Eye of the Hawk", "ranger", { fight = { coinPower = 2, base = 2 }, heads = 3 } },
 	},
 	unreal = {
-		{ "Echo of a National Level", "fighter", { fight = { coins = 1, base = 5, coinPower = 2 }, toughness = 0.8 }, "+1 coin, +5 base, +2 a heads in fights; 20% less damage." },
-		{ "Mana Without End", "mage", { clash = { intelligence = { coins = 1, base = 6, coinPower = 2 } }, growth = 1.4 }, "+1 coin, +6 base, +2 a heads in Intelligence; everything grows 40% faster." },
-		{ "The One Nobody Sees", "assassin", { fight = { coins = 2, base = 3 }, heads = 8 }, "+2 coins, +3 base in fights, +8% heads." },
-		{ "A Wall for a Country", "tanker", { toughness = 0.55, stats = { vitality = 40 }, heads = 4 }, "45% less damage, +40 Vitality, +4% heads." },
-		{ "Arrow of Dawn", "ranger", { fight = { coins = 1, coinPower = 3 }, heads = 6 }, "+1 coin, +3 a heads in fights, +6% heads." },
+		{ "Echo of a National Level", "fighter", { fight = { coins = 1, base = 5, coinPower = 2 }, toughness = 0.8 }, "+1 strike, +5 Attack, +2 power per strike; 20% less damage." },
+		{ "Mana Without End", "mage", { clash = { intelligence = { coins = 1, base = 6, coinPower = 2 } }, growth = 1.4 }, "+1 strike, +6 Attack, +2 power per strike in Intelligence; everything grows 40% faster." },
+		{ "The One Nobody Sees", "assassin", { fight = { coins = 2, base = 3 }, heads = 8 }, "+2 strikes, +3 Attack, +8% hit chance." },
+		{ "A Wall for a Country", "tanker", { toughness = 0.55, stats = { vitality = 40 }, heads = 4 }, "45% less damage, +40 Vitality, +4% hit chance." },
+		{ "Arrow of Dawn", "ranger", { fight = { coins = 1, coinPower = 3 }, heads = 6 }, "+1 strike, +3 power per strike, +6% hit chance." },
 		{ "Breath of Life", "healer", { yearly = { vitality = 18, sanity = 5 }, toughness = 0.8 }, "+18 Vitality and +5 Composure a year, 20% less damage." },
 		{ "Living Element", "mage", { clash = { intelligence = { coins = 1, base = 5, coinPower = 2 } }, toughness = 0.85, heads = 3 } },
 	},

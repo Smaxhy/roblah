@@ -8,6 +8,16 @@
 	({gRank}, {gPlace}, {gMonster}, {gScene}... see pack.hunterWorld.lines in Spec.luau), so
 	the same card reads differently every time.
 
+	HOW A HUNTER GETS INTO A GATE (canon's own way of it). Nobody strolls into a Gate: the
+	Association measures it and sells the LICENCE to raid it; a guild that buys one sends its
+	strike team; Gates nobody bought are put on the Association's own ROSTER, for whoever signs;
+	and when a Gate breaks, the Association sends an EMERGENCY CALL to every Hunter in range. So
+	a raid card comes in three kinds, by who the Hunter is (pack.hunterWorld.affiliation):
+	hw_raid_<L> the roster, hw_raid_<L>_guild a guild member's, hw_raid_<L>_own a guild master's,
+	who pays for the licence. And a fight is never a way of fighting picked off a list: you GO
+	IN (`go = true`), and the raid plays out in stages (Engine/Battle's raid mode: the Gate's
+	halls, `halls`, then the boss room, `battle`), pausing for you to push on or pull out.
+
 	One card per situation per Gate rank (E to S): the fight on it is as strong as the rank,
 	whoever you are. An E-rank Hunter can be standing in front of an A-rank break; the odds
 	preview will say so, and so will the card. Choices that need a Hunter licence say so.
@@ -96,6 +106,13 @@ local function hi(r: number): number
 	return math.min(6, r + 1)
 end
 
+-- what the Association asks for a Gate's licence (million won; pack.hunterWorld.licence)
+local FEE = { 1, 2, 8, 30, 150, 1800 }
+-- a guild master's haul: every crystal is the guild's, less the licence
+local function haul(range, fee: number)
+	return { math.floor(range[1] * 2.8) - fee, math.floor(range[2] * 2.8) - fee }
+end
+
 local cards = {}
 local function add(e)
 	e.weight = 0
@@ -155,7 +172,11 @@ for r = 1, 6 do
 				label = "Go in before the Association arrives",
 				hint = "Entering a Gate you don't hold the rights to is against the law. Whatever's inside is {gRank}.",
 				hw = "entered",
+				go = true,
+				battle = "halls_" .. lower,
+				stageName = "{gMonster}",
 				clash = monster(r, 1.1, { party = { rank = r, kind = "city" } }),
+				fled = { sanity = -3, log = "You backed out the way you came, before anyone with a clipboard saw you." },
 				win = { strength = 2, money = share(pay, 0.6), sanity = -2, loot = { rank = r, chance = 0.4 }, log = "You came out with a pack of mana crystals and an Association officer waiting with a citation. The fine took a third of it." },
 				lose = { vitality = hurt(r, 0.8), sanity = -6, log = "You got three rooms in before you knew you'd made a mistake. The measurement team found you at the entrance.", cause = "Killed alone inside an unregistered Gate" },
 			},
@@ -205,9 +226,13 @@ for r = 1, 6 do
 		} },
 		{ suffix = "_h", choices = {
 			{
-				label = "Fight them",
-				hint = "These are {gTrueRank} monsters, and they're already out.",
+				label = "Answer the call: go in",
+				hint = "{gAssoc}'s emergency call went to every Hunter in range. These are {gTrueRank} monsters, and they're already out.",
 				hw = "fought",
+				go = true,
+				battle = "break_" .. lower,
+				stageName = "{gMonster}",
+				fled = { sanity = -5, log = "You pulled back behind the cordon. Somebody else finished it." },
 				clash = monster(r, 1, { party = { rank = r, kind = "break" } }),
 				win = { strength = 2 + math.floor(r / 2), money = share(pay, 0.5), sanity = -2, loot = { rank = r, chance = 0.3 }, meet = { role = "a Hunter who fought beside you when {gPlace} broke", hunter = true, rank = { lo(r), hi(r) }, chance = 0.35, bond = { 26, 40 }, age = { 19, 46 } }, log = "You put down what was in your street. The Association's response team arrived to find you sitting on a bus bench, shaking." },
 				lose = { vitality = hurt(r, 1), sanity = -8, log = "There were more of them than you.", cause = "Killed fighting a Dungeon Break" },
@@ -234,7 +259,7 @@ for r = 1, 6 do
 	for _, v in breakCards do
 		add({
 			id = "hw_break_" .. L .. v.suffix,
-			title = "Dungeon Break: {gPlace}",
+			title = if v.suffix == "_h" then "Emergency Call: Dungeon Break at {gPlace}" else "Dungeon Break: {gPlace}",
 			text = "{gTime} {gScene} {gCrowd} {gWarn}",
 			art = "street",
 			tags = { "danger", "gate" },
@@ -242,48 +267,83 @@ for r = 1, 6 do
 		})
 	end
 
-	-- ── a raid you're called to ──────────────────────────────────────────
-	add({
-		id = "hw_raid_" .. L,
-		title = "Raid: {gRank} Gate at {gPlace}",
-		text = "{gTime} {gScene} {gCrowd} {gWarn}",
-		art = "underpass",
-		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
-		choices = {
-			{
-				label = "Take the boss room",
-				hint = "A boss, fought in turns. Friends on the server can join you. The kill is yours, and so is the best of the drop.",
-				hw = "raided",
-				battle = RAID_BOSS[r],
-				clash = monster(r, 0.95, { boss = true, party = { rank = r, kind = "raid" } }),
+	-- ── a raid ───────────────────────────────────────────────────────────
+	-- the strike team's way in: the Gate's halls, then the boss room (friends on the server
+	-- can join the fight)
+	local function strike(label: string, hint: string, extra: any): any
+		local c: any = {
+			label = label,
+			hint = hint,
+			hw = "raided",
+			go = true,
+			halls = "halls_" .. lower,
+			battle = RAID_BOSS[r],
+			stageName = "{gMonster}",
+			clash = monster(r, 0.95, { boss = true, party = { rank = r, kind = "raid" } }),
+		}
+		for k, v in extra do
+			c[k] = v
+		end
+		return c
+	end
+	local rear = {
+		label = "Go in with the collection team",
+		hint = "Carry, mine crystals, watch the flanks behind the strikers. Safer, and it pays less.",
+		hw = "raided",
+		clash = party(check("intelligence", r, r * 2, "The dungeon's stragglers"), r, "raid"),
+		win = { intelligence = 1, money = share(pay, 0.35), loot = { rank = r, chance = 0.15 }, meet = { role = "a porter from the collection team at {gPlace}", rank = 1, chance = 0.35, bond = { 26, 38 }, age = { 18, 40 }, work = "Porter" }, log = "You mined the boss room's crystals while the strikers rested. Honest work, and nobody bled for it." },
+		lose = { vitality = hurt(r, 0.35), sanity = -3, log = "A straggler came out of a side tunnel at the collection team. You took the worst of it.", cause = "Killed on a collection team" },
+	}
+	local fee = FEE[r]
+	local raidCards = {
+		-- the Association's roster: a Gate nobody bought, and whoever signed up this morning
+		{ suffix = "", title = "Association Raid: {gRank} Gate at {gPlace}", choices = {
+			strike("Sign the roster and go in", "A party of strangers assembled this morning. The halls first, then the boss room. A flat share of the crystals.", {
+				win = { strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 1.1), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.85, shinyBoost = 1.5 }, meet = { role = "a Hunter from the boss room at {gPlace}", hunter = true, rank = { r, hi(r) }, chance = 0.3, bond = { 28, 42 }, age = { 21, 48 } }, log = "You took the boss. The Gate shivered when it died, and an hour later it folded shut behind the collection team. Your name went on the report first." },
+				lose = { vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The rest of the team finished it while a healer kept you breathing.", cause = "Killed by a Gate's boss" },
+				fled = { sanity = -4, log = "You backed out of the boss room. The team finished it without you, and the share reflected it." },
+			}),
+			rear,
+			{ label = "Leave your name off the roster", hint = "There'll be other Gates.", hw = "declined", result = { sanity = 1, log = "You didn't sign. The raid went in without you." } },
+		} },
+		-- your guild bought the licence
+		{ suffix = "_guild", title = "Guild Raid: {gRank} Gate at {gPlace}", choices = {
+			strike("Go in with the strike team", "Your guild bought the licence. The halls first, then the boss room. Your share is by contribution, and so is the best of the drop.", {
 				win = { strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 1.5), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.85, shinyBoost = 1.5 }, meet = { role = "a Hunter from the boss room at {gPlace}", hunter = true, rank = { r, hi(r) }, chance = 0.3, bond = { 28, 42 }, age = { 21, 48 } }, log = "You took the boss. The Gate shivered when it died, and an hour later it folded shut behind the collection team. Your name went on the report first." },
 				lose = { vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The rest of the team finished it while a healer kept you breathing.", cause = "Killed by a Gate's boss" },
 				fled = { sanity = -4, log = "You backed out of the boss room. The team finished it without you, and the share reflected it." },
-			},
+			}),
+			rear,
+			{ label = "Ask to sit this one out", hint = "The guild master decides who goes. You can ask.", hw = "declined", result = { sanity = 1, charisma = -1, log = "You asked off the list. The guild master said fine in the voice that means it has been noted." } },
+		} },
+		-- your own guild: the licence is yours to buy
+		{ suffix = "_own", title = "Gate Licence: {gRank} Gate at {gPlace}", choices = {
+			strike("Buy the licence and lead the raid", string.format("The licence is %d million won, paid to {gAssoc} whether you clear it or not. Every crystal that comes out is the guild's.", fee), {
+				win = { strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = haul(pay, fee), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.85, shinyBoost = 1.5 }, meet = { role = "a Hunter from the boss room at {gPlace}", hunter = true, rank = { r, hi(r) }, chance = 0.3, bond = { 28, 42 }, age = { 21, 48 } }, log = "You took the boss. The Gate shivered when it died, and an hour later it folded shut behind the collection team. Your name went on the report first." },
+				lose = { money = -fee, vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The rest of the team finished it while a healer kept you breathing.", cause = "Killed by a Gate's boss" },
+				fled = { money = -fee, sanity = -5, log = "You called the retreat. The licence fee is gone, the Gate goes back on the Association's list, and your people are alive." },
+			}),
 			{
-				label = "Join the raid",
-				hint = "Front line with the team. The share is by contribution.",
+				label = "Buy it and send the strike team without you",
+				hint = string.format("The licence is %d million won. You run it from the Gate's mouth, on a radio that stops working ten metres in.", fee),
 				hw = "raided",
-				clash = monster(r, 0.72, { party = { rank = r, kind = "raid" } }),
-				win = { strength = 1 + math.floor(r / 2), agility = 1, money = pay, sanity = 1, loot = { rank = r, chance = 0.45 }, meet = { role = "a Hunter from the raid team at {gPlace}", hunter = true, rank = { lo(r), r }, chance = 0.4, bond = { 22, 36 }, age = { 19, 48 } }, log = "The boss went down in the last chamber. The Gate started to close an hour after, with the collection team still filling crates." },
-				lose = { vitality = hurt(r, 0.7), sanity = -5, log = "You were carried out by the healer before the boss room.", cause = "Killed on a Gate raid" },
+				clash = party(check("charisma", r, r * 2, "A raid you can't see"), r, "raid"),
+				win = { charisma = 2, money = { math.floor(pay[1] * 1.6) - fee, math.floor(pay[2] * 1.6) - fee }, log = "They came out in four hours with the crates full and nobody carried. You signed the collection receipt with a hand that had finally stopped shaking." },
+				lose = { money = -fee, sanity = -6, charisma = -1, log = "They came out early, carrying two of their own, with nothing. The licence was wasted, and you were the one who had sent them." },
 			},
-			{
-				label = "Take the rear: collection and support",
-				hint = "Carry, mine crystals, watch the flanks. Safer, and it pays less.",
-				hw = "raided",
-				clash = party(check("intelligence", r, r * 2, "The dungeon's stragglers"), r, "raid"),
-				win = { intelligence = 1, money = share(pay, 0.35), loot = { rank = r, chance = 0.15 }, meet = { role = "a porter from the collection team at {gPlace}", rank = 1, chance = 0.35, bond = { 26, 38 }, age = { 18, 40 }, work = "Porter" }, log = "You mined the boss room's crystals while the strikers rested. Honest work, and nobody bled for it." },
-				lose = { vitality = hurt(r, 0.35), sanity = -3, log = "A straggler came out of a side tunnel at the collection team. You took the worst of it.", cause = "Killed on a collection team" },
-			},
-			{
-				label = "Turn it down",
-				hint = "There'll be other Gates.",
-				hw = "declined",
-				result = { sanity = 1, log = "You said no. The raid went on without you." },
-			},
-		},
-	})
+			{ label = "Let another guild have it", hint = "The licence goes to auction in the morning.", hw = "declined", result = { sanity = 1, log = "You passed. A bigger guild bought it by lunch." } },
+		} },
+	}
+	for _, v in raidCards do
+		add({
+			id = "hw_raid_" .. L .. v.suffix,
+			title = v.title,
+			text = "{gTime} {gScene} {gCrowd} {gWarn}",
+			art = "underpass",
+			tags = if r >= 3 then { "danger", "gate" } else { "gate" },
+			choices = v.choices,
+		})
+	end
 
 	-- ── the Gate turned red ──────────────────────────────────────────────
 	add({
@@ -297,6 +357,9 @@ for r = 1, 6 do
 				label = "Push for the boss",
 				hint = "The only way out is through it, in turns, with whoever's left. This is {gTrueRank} now.",
 				hw = "fought",
+				go = true,
+				halls = "halls_" .. string.lower(RANKS[math.min(6, r + 1)]),
+				stageName = "{gMonster}",
 				battle = RED_BOSS[math.min(6, r + 1)],
 				clash = monster(math.min(6, r + 1), 0.8, { boss = true, party = { rank = math.min(6, r + 1), kind = "red" } }),
 				fled = { sanity = -10, log = "You fell back from the throne room. Someone else ended it, days later by the Gate's clock. You were alive to see the sky go blue." },

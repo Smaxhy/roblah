@@ -63,7 +63,7 @@ do
 			falling = false
 		end
 	end
-	check(math.abs(total - 100) < 0.01 and falling, string.format("the odds add up to 100%% (%.1f) and fall with rarity", total))
+	whenComplete(math.abs(total - 100) < 0.01 and falling, string.format("the odds add up to 100%% (%.1f) and fall with rarity", total))
 	local counts, seen, twice = {}, {}, {}
 	local all = 0
 	for _, t in Houses.tiers do

@@ -250,7 +250,13 @@ function Battles.install(S)
 			return { ok = false, error = "Give them a moment." }
 		end
 		local hostLife, lives = gather(hostId)
-		local reports, why = Battle.resolve(sim, hostLife, lives)
+		-- (raid mode: going ahead plays on to the next checkpoint; whoever hasn't pressed fights on)
+		local reports, why
+		if hostLife and hostLife.battle and hostLife.battle.auto then
+			reports, why = Battle.run(sim, hostLife, lives)
+		else
+			reports, why = Battle.resolve(sim, hostLife, lives)
+		end
 		if not reports then
 			return { ok = false, error = why }
 		end

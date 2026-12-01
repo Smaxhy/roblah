@@ -224,12 +224,13 @@ local STATES = {
 	},
 	{
 		name = "approach",
-		note = "The fight choice tapped: how do you fight? Each way in with its odds.",
+		note = "A fight choice tapped: nobody picks a way of fighting (raid mode), the fight simply starts.",
 		pack = "BitLeveling",
+		settle = 0,
 		run = function(h)
-			h.assert(h.choice("Fight") or h.choice("Hold the line"), "no fight on the card")
+			h.assert(h.choice("Hold the line"), "no fight on the card")
 			h.wait(0.4)
-			h.assert(h.has("Approach"), "no approach picker under the fight")
+			h.assert(not h.has("Approach"), "a list of ways to fight was offered")
 		end,
 	},
 	{
@@ -238,16 +239,7 @@ local STATES = {
 		pack = "BitLeveling",
 		settle = 0,
 		run = function(h)
-			if h.has("Approach") then
-				h.approach(1)
-			else
-				h.assert(h.choice("Fight") or h.choice("Hold the line"), "no fight on the card")
-				h.wait(0.2)
-				if h.has("Approach") then
-					h.approach(1)
-				end
-			end
-			h.wait(2.6)
+			h.wait(2.2)
 		end,
 	},
 	{

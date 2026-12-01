@@ -85,13 +85,13 @@ local function summary(e: any): string
 	local f = e.fight
 	if f then
 		if f.coins then
-			table.insert(parts, signed(f.coins) .. (if math.abs(f.coins) == 1 then " coin" else " coins") .. " in fights")
+			table.insert(parts, signed(f.coins) .. (if math.abs(f.coins) == 1 then " strike" else " strikes") .. " in every exchange")
 		end
 		if f.base then
-			table.insert(parts, signed(f.base) .. " base in fights")
+			table.insert(parts, signed(f.base) .. " Attack")
 		end
 		if f.coinPower then
-			table.insert(parts, signed(f.coinPower) .. " power per heads in fights")
+			table.insert(parts, signed(f.coinPower) .. " power per strike")
 		end
 	end
 	local keys = table.clone(STAT_ORDER)
@@ -101,18 +101,18 @@ local function summary(e: any): string
 		if c then
 			local where = if stat == "any" then "every check" else STAT_NAME[stat] .. " checks"
 			if c.coins then
-				table.insert(parts, signed(c.coins) .. (if math.abs(c.coins) == 1 then " coin" else " coins") .. " in " .. where)
+				table.insert(parts, signed(c.coins) .. (if math.abs(c.coins) == 1 then " strike" else " strikes") .. " in " .. where)
 			end
 			if c.base then
-				table.insert(parts, signed(c.base) .. " base in " .. where)
+				table.insert(parts, signed(c.base) .. " to " .. where)
 			end
 			if c.coinPower then
-				table.insert(parts, signed(c.coinPower) .. " power per heads in " .. where)
+				table.insert(parts, signed(c.coinPower) .. " power per strike in " .. where)
 			end
 		end
 	end
 	if e.heads then
-		table.insert(parts, signed(e.heads) .. "% heads in every clash")
+		table.insert(parts, signed(e.heads) .. "% hit chance")
 	end
 	if e.toughness then
 		table.insert(parts, pct(1 - e.toughness) .. "% less damage taken")

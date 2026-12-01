@@ -382,23 +382,23 @@ function Houses.words(e: any): string
 	end
 	if e.fight then
 		if e.fight.coins then
-			table.insert(parts, signed(e.fight.coins) .. " coin in fights")
+			table.insert(parts, signed(e.fight.coins) .. " strike in every exchange")
 		end
 		if e.fight.base then
-			table.insert(parts, signed(e.fight.base) .. " base in fights")
+			table.insert(parts, signed(e.fight.base) .. " Attack")
 		end
 		if e.fight.coinPower then
-			table.insert(parts, signed(e.fight.coinPower) .. " power per heads in fights")
+			table.insert(parts, signed(e.fight.coinPower) .. " power per strike")
 		end
 	end
 	for _, stat in STAT_ORDER do
 		local c = e.clash and e.clash[stat]
 		if c and c.base then
-			table.insert(parts, signed(c.base) .. " base in " .. STAT_NAME[stat] .. " checks")
+			table.insert(parts, signed(c.base) .. " to " .. STAT_NAME[stat] .. " checks")
 		end
 	end
 	if e.heads then
-		table.insert(parts, signed(e.heads) .. "% heads in every clash")
+		table.insert(parts, signed(e.heads) .. "% hit chance")
 	end
 	if e.toughness then
 		table.insert(parts, tostring(pct(1 - e.toughness)) .. "% less damage taken")
