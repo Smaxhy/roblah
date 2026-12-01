@@ -39,7 +39,8 @@
 	fighting every turn. You GO IN, and the fight plays itself: each turn every fighter does the
 	sensible thing (Battle.pick: the way of fighting with the best odds, a brace against a heavy
 	blow there's little chance of stopping), and the turns run on until a CHECKPOINT, where the
-	fight waits for you: at the start, when a stage is cleared, and when you are badly hurt.
+	fight waits for you: at the start, when a stage is cleared, when a boss changes (a new
+	phase), and when you are badly hurt.
 	At a checkpoint a fighter can only `push` on, drink a potion (`recover`: free there, it costs
 	no turn) or pull out (`flee`). The older actions still work (strike and guard mean push).
 
@@ -53,7 +54,7 @@
 	stages = { { kind, name, cleared } }, played = { seq, turns = { turn... } } (every turn played
 	since the last checkpoint, each with stage, bossHp, bossMaxHp, hp = { [key] = Health },
 	allies = { { key, name, did, amount, to } } and lines = { { text, tone } }),
-	checkpoint = { reason = "start" | "stage" | "hurt" | "turns", text }, threat = { level 1..5,
+	checkpoint = { reason = "start" | "stage" | "phase" | "hurt" | "turns", text }, threat = { level 1..5,
 	word, line }, and options = push / recover / flee.
 ]]
 
@@ -894,6 +895,11 @@ function Battle.run(sim: any, hostLife: any, lives: any): (any, string?)
 			reason = "stage"
 			break
 		end
+		-- a boss that changes (a new phase) is a moment to think again
+		if turn and turn.phase and (now.stages == nil or now.stages[now.stage].kind == "boss") then
+			reason = "phase"
+			break
+		end
 		-- badly hurt: under a third of your Health (once a stage), then under a seventh
 		local hurt = false
 		for _, f in b.fighters do
@@ -1223,6 +1229,9 @@ function Battle.checkpointLine(b: any, def: any): string
 		return if b.stages and b.stages[b.stage].kind == "boss" then "The halls are clear. The boss room's doors are ahead." else "Cleared. There is more ahead."
 	elseif b.checkpoint == "hurt" then
 		return "You're badly hurt."
+	elseif b.checkpoint == "phase" then
+		local ph = def.phases and def.phases[b.phase - 1]
+		return (ph and ph.line) or (def.name .. " has changed.")
 	end
 	return "The fight goes on."
 end

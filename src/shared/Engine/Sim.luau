@@ -273,6 +273,7 @@ function Sim.new(pack)
 	-- (BitLeveling) weapons out of Gates (result.loot)
 	if pack.hunterWorld then
 		self.lootHook = HunterWorld.loot
+		self.raidHook = HunterWorld.seekRaid
 		self.fatesById = {}
 		for _, f in HunterWorld.fatesOf(pack) do
 			self.fatesById[f.id] = f
