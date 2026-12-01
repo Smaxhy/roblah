@@ -5,6 +5,8 @@
 
 	A house's card comes once, in the year the life reaches its age (`always`: nothing random
 	about it), and only to a life with the house's flag (house_<slug>, set by the house's trait).
+	A choice is { "label", { result } } or { "label", { stat, coins, base, power, "against" },
+	{ win }, { lose } }, with optional req = { conditions } and hint = "...".
 	A card marked era = "gates" needs the Gates' world, and is built twice like every Gate-world
 	card (Events/Npc_Kit.luau): the canon years, and a "(non-canon)" twin for a life that kept
 	the Gates. The two share a flag, so a life sees the story once. The first card opens the
@@ -31,12 +33,17 @@ for _, c in Houses.cards do
 			end
 			return res
 		end
+		-- (a choice can say who may take it, `req`, and carry a `hint`)
+		local choice: any
 		if type(ch[2]) == "table" and type(ch[2][1]) == "string" then
 			local k = ch[2]
-			table.insert(choices, { label = ch[1], clash = K.check(k[1], k[2], k[3], k[4], k[5]), win = mark(ch[3]), lose = mark(ch[4]) })
+			choice = { label = ch[1], clash = K.check(k[1], k[2], k[3], k[4], k[5]), win = mark(ch[3]), lose = mark(ch[4]) }
 		else
-			table.insert(choices, { label = ch[1], result = mark(ch[2]) })
+			choice = { label = ch[1], result = mark(ch[2]) }
 		end
+		choice.requires = ch.req
+		choice.hint = ch.hint
+		table.insert(choices, choice)
 	end
 	local age = spec.age or (if c.n == 1 then 11 else 22)
 	local function card(suffix: string, when: any, tail: string?): any

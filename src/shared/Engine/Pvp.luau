@@ -138,7 +138,20 @@ function Pvp.options(sim: any, d: any, lives: any, key: string): any
 	end
 	local list = {}
 	local theirs = foeLife and sideFor(sim, foeLife, bestApproach(sim, foeLife))
-	for _, id in (sim.pack.approaches and sim.pack.approaches.order) or {} do
+	-- (raid mode: nobody picks a way of fighting off a list. One Strike, fought the way this
+	-- duellist fights best; the duel is in the strike, the guard and the feint.)
+	local auto = sim.pack.raid ~= nil and sim.pack.raid.auto == true
+	if auto then
+		local id = bestApproach(sim, life)
+		local a = id and sim.pack.approaches[id]
+		if a then
+			local stat = strikeStat(sim, a) :: string
+			local mine = sideFor(sim, life, id)
+			local odds = if theirs then Clash.estimate(mine, theirs, 160) else nil
+			table.insert(list, { action = "strike", approach = id, name = "Strike", stat = stat, odds = odds, hit = blow(life, stat, me.steady, 1), desc = "Meets their strike head on; catches a feint. A guard blunts it." })
+		end
+	end
+	for _, id in (if auto then {} else (sim.pack.approaches and sim.pack.approaches.order) or {}) :: { any } do
 		local a = sim.pack.approaches[id]
 		if canStrike(sim, life, a) then
 			local stat = strikeStat(sim, a) :: string
@@ -165,6 +178,9 @@ function Pvp.choose(sim: any, d: any, lives: any, key: string, action: string, a
 		return false, "You've already chosen this turn."
 	end
 	local life = lives[key]
+	if action == "strike" and sim.pack.raid and sim.pack.raid.auto then
+		approach = bestApproach(sim, life)
+	end
 	if action == "strike" then
 		local a = approach and sim.pack.approaches[approach]
 		if not canStrike(sim, life, a) then
