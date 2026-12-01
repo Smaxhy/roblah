@@ -1,0 +1,368 @@
+--[[
+	BOSS SCENES (BitLeveling, ORIGINAL staging): where each boss of Bosses.luau is fought, what it
+	is on the stage, and how its moves look. Pure data: the client's own raid scenes read it
+	(client/UI/RaidScenes, RaidChambers, RaidActors, RaidFx); the engine never does.
+
+	  BossScenes.bosses[bossId] = {
+	    kind      the monster it is (Hunter/Monsters kind id: the game's own model)
+	    scale     how much bigger than the pack's ordinary one it stands (a boss towers)
+	    rank      the Gate's real rank, 1 (E) to 6 (S)          red  a Red Gate's boss
+	    theme     its chamber (BossScenes.themes; built from parts by client/UI/RaidChambers)
+	    variant   a turn on the theme (optional)                light  { r, g, b } to override the
+	              rank's own colour (a Red Gate is always lit red)
+	    hover     how high its body rides (fliers, wraiths)     dais   how high it stands
+	    entrance  how it is revealed: "stand" (it's there when the lights reach it), "stride" (it
+	              walks out of the dark), "drop" (from above), "rise" (out of the floor or the
+	              water), "wake" (still as stone, then the eyes)
+	    minion    the kin it calls (a Monsters kind), for its summoning moves
+	    moves     [move id] = { style, element?, minion? }: how the move is drawn
+	  }
+	  Move styles (client/UI/RaidFx): strike (a blow at one of you), slam (a blow that breaks the
+	  floor), sweep (an arc across the party), breath (a cone from its mouth), nova (a ring off
+	  it), rain (things falling on everyone), summon (its kin rush you), wave (a wall of water or
+	  cold rolling over you), web, gaze (a pulse that takes the light), collapse (the roof), storm
+	  (shards flung round it), shot (something loosed at one of you), dive (from the air),
+	  phantoms (from three sides), roar.
+
+	  BossScenes.foes[foeId]: an ordinary fight's foe (Foes.luau) as a monster kind and a place.
+	  BossScenes.kindFor(enemy, name, Monsters) and BossScenes.placeFor(...) work it out for any
+	  fight the engine sends.
+
+	Nothing here is a canon individual or a canon place: the bosses are the game's own, and so are
+	their rooms.
+]]
+
+local BossScenes = {}
+
+-- ── the chambers ─────────────────────────────────────────────────────────────
+-- (what a theme is called on the HUD, and a line for the docs; the parts are RaidChambers')
+BossScenes.themes = {
+	cavern = { name = "Limestone Cavern", line = "Stalactites, a rough stone floor, mana crystals in the walls." },
+	mine = { name = "Crystal Mine", line = "Timber frames down a tunnel, rails, a cart, seams of crystal." },
+	nest = { name = "Web Nest", line = "A great web behind the brood, egg sacs on threads, cocoons." },
+	fort = { name = "Timber Fort Hall", line = "A palisade, roof trusses, banners and braziers." },
+	crypt = { name = "Crypt", line = "Vaults on square pillars, stone coffins, candles." },
+	ruin = { name = "Drowned Ruin", line = "Black water over the floor, broken columns, a stair to an altar." },
+	grove = { name = "Forest Shrine", line = "Great trunks, a shrine gate, lanterns in the dark." },
+	ice = { name = "Ice Hall", line = "Pillars of ice, icicles, a frozen fall behind the boss." },
+	forge = { name = "Deep Forge", line = "Rune pillars, channels of molten metal, a furnace mouth." },
+	hive = { name = "Hive Heart", line = "Walls of amber cells, ribs of resin, the royal chamber." },
+	throne = { name = "Tower Throne", line = "A long hall of tall pillars, a stair, a throne, banners." },
+	snowfield = { name = "Snowfield", line = "Open snow under a strange sky, dead pines, standing ice." },
+	ridge = { name = "Sky Ridge", line = "A ledge above the clouds, rock spires, a nest of branches." },
+	lair = { name = "Volcanic Lair", line = "Basalt columns round a lake of fire, a hoard, embers." },
+	-- (ordinary fights and duels: smaller places)
+	street = { name = "The Street", line = "Asphalt, lamps, shopfronts; a Gate's light down the road." },
+	alley = { name = "Back Alley", line = "Brick walls, a fire escape, one lamp." },
+	dojo = { name = "Training Hall", line = "A sparring ring on a wooden floor, racks, banners." },
+	rooftop = { name = "Rooftop", line = "A roof at night, the city below, tanks and vents." },
+}
+
+-- ── the bosses ───────────────────────────────────────────────────────────────
+BossScenes.bosses = {
+	-- E
+	goblin_chief = {
+		kind = "goblin_warboss", scale = 1.75, rank = 1, theme = "cavern", variant = "warren", entrance = "stride", dais = 1.2, minion = "goblin",
+		moves = { stab = { style = "strike" }, call = { style = "summon", minion = "goblin" } },
+	},
+	bat_matriarch = {
+		kind = "shriek_bat", scale = 2.9, rank = 1, red = true, theme = "cavern", variant = "roost", entrance = "drop", hover = 8.5, minion = "cave_bat",
+		moves = { dive = { style = "dive" }, shriek = { style = "roar", element = "sound" }, swarm = { style = "summon", minion = "cave_bat" } },
+	},
+	kobold_tunnel_boss = {
+		kind = "kobold_foreman", scale = 2.6, rank = 1, theme = "mine", entrance = "stride", dais = 1.0, minion = "kobold",
+		moves = { pick = { style = "strike", element = "earth" }, cave_in = { style = "collapse", element = "earth" }, swarm = { style = "summon", minion = "kobold" } },
+	},
+	-- D
+	brood_mother = {
+		kind = "weaver_spider", scale = 2.5, rank = 2, theme = "nest", entrance = "drop", minion = "spiderling",
+		moves = { fangs = { style = "strike", element = "venom" }, web = { style = "web" }, brood = { style = "summon", minion = "spiderling" } },
+	},
+	hob_captain = {
+		kind = "hobgoblin", scale = 2.5, rank = 2, red = true, theme = "fort", entrance = "stride", dais = 1.4, minion = "goblin",
+		moves = { pike = { style = "strike" }, drill = { style = "summon", minion = "goblin" } },
+	},
+	bone_captain = {
+		kind = "skeleton", scale = 2.7, rank = 2, theme = "crypt", entrance = "wake", dais = 1.4, minion = "skeleton",
+		moves = { blade = { style = "strike" }, rank = { style = "summon", minion = "skeleton" } },
+	},
+	-- C
+	orc_warlord = {
+		kind = "orc_warchief", scale = 1.45, rank = 3, theme = "fort", variant = "warcamp", entrance = "stride", dais = 1.6, minion = "orc",
+		moves = { cleave = { style = "slam" }, roar = { style = "roar" } },
+	},
+	naga_matriarch = {
+		kind = "naga_tidecaller", scale = 1.85, rank = 3, red = true, theme = "ruin", entrance = "rise", dais = 1.6,
+		moves = { trident = { style = "strike", element = "water" }, coil = { style = "sweep", element = "water" }, tide = { style = "wave", element = "water" } },
+	},
+	elf_huntmaster = {
+		kind = "forest_elf_ranger", scale = 2.35, rank = 3, theme = "grove", entrance = "stand", dais = 1.8, minion = "forest_elf_scout",
+		moves = { arrow = { style = "shot", element = "wind" }, volley = { style = "rain", element = "wind" }, twin = { style = "sweep", element = "wind" } },
+	},
+	-- B
+	frost_bear = {
+		kind = "ice_bear_alpha", scale = 1.7, rank = 4, theme = "ice", entrance = "stride", dais = 0.8,
+		moves = { maul = { style = "slam", element = "frost" }, blizzard = { style = "rain", element = "frost" } },
+	},
+	wraith_lord = {
+		kind = "wraith", scale = 2.0, rank = 4, red = true, theme = "crypt", variant = "catacomb", entrance = "rise", hover = 1.2,
+		moves = { scythe = { style = "sweep", element = "void" }, dread = { style = "gaze", element = "void" }, phantoms = { style = "phantoms", element = "void" } },
+	},
+	forge_lord = {
+		kind = "dwarf_forgelord", scale = 2.2, rank = 4, theme = "forge", entrance = "stand", dais = 1.8, minion = "dwarf_axeguard",
+		moves = { hammer = { style = "slam", element = "fire" }, wall = { style = "summon", minion = "dwarf_axeguard" }, fire = { style = "nova", element = "fire" } },
+	},
+	-- A
+	golem_lord = {
+		kind = "stone_golem", scale = 1.4, rank = 5, theme = "ruin", variant = "sanctum", entrance = "wake", dais = 0.8,
+		moves = { slam = { style = "slam", element = "earth" }, shards = { style = "storm", element = "earth" } },
+	},
+	wyvern_queen = {
+		kind = "wyvern", scale = 1.45, rank = 5, red = true, theme = "ridge", entrance = "drop", hover = 9,
+		moves = { talons = { style = "dive" }, sting = { style = "sweep", element = "venom" }, breath = { style = "breath", element = "fire" } },
+	},
+	ice_elf_warchief = {
+		kind = "ice_elf_warchief", scale = 2.05, rank = 5, theme = "snowfield", entrance = "stride", dais = 1.4, minion = "ice_elf_hunter",
+		moves = { axe = { style = "sweep", element = "frost" }, hunt = { style = "summon", minion = "ice_elf_hunter" }, nova = { style = "nova", element = "frost" } },
+	},
+	hive_matron = {
+		kind = "ant_royal_guard", scale = 3.3, rank = 5, theme = "hive", entrance = "stand", dais = 0.8, minion = "ant_soldier",
+		moves = { mandibles = { style = "strike" }, acid = { style = "rain", element = "venom" }, guards = { style = "summon", minion = "ant_soldier" } },
+	},
+	dark_matriarch = {
+		kind = "dark_elf_matriarch", scale = 2.05, rank = 5, red = true, theme = "throne", variant = "obsidian", entrance = "stand", dais = 3.2, minion = "phase_spider",
+		moves = { drain = { style = "shot", element = "void" }, spiders = { style = "summon", minion = "phase_spider" } },
+	},
+	-- S
+	dragonkin_tyrant = {
+		kind = "dragonkin", scale = 1.2, rank = 6, theme = "lair", entrance = "wake", dais = 1.0,
+		moves = { jaws = { style = "strike", element = "fire" }, flame = { style = "breath", element = "void" }, wing = { style = "nova", element = "wind" }, inferno = { style = "rain", element = "fire" } },
+	},
+	hollow_king = {
+		kind = "hollow_king", scale = 1.6, rank = 6, red = true, theme = "throne", entrance = "wake", dais = 3.4, hover = 0.6, minion = "grave_knight",
+		moves = { decree = { style = "shot", element = "void" }, court = { style = "summon", minion = "grave_knight" }, collapse = { style = "collapse", element = "earth" } },
+	},
+	frost_jarl = {
+		kind = "frost_giant_jarl", scale = 0.8, rank = 6, theme = "snowfield", variant = "glacier", entrance = "stride",
+		moves = { axe = { style = "slam", element = "frost" }, breath = { style = "breath", element = "frost" }, avalanche = { style = "collapse", element = "frost" } },
+	},
+	lich_archivist = {
+		kind = "lich", scale = 2.15, rank = 6, theme = "ruin", variant = "archive", entrance = "rise", dais = 2.2, hover = 1.4, minion = "grave_knight",
+		moves = { word = { style = "gaze", element = "void" }, raise = { style = "summon", minion = "grave_knight" }, frost = { style = "wave", element = "frost" } },
+	},
+	demon_noble = {
+		kind = "demon_noble", scale = 1.45, rank = 6, theme = "throne", variant = "infernal", entrance = "stride", dais = 3.0, minion = "demon_soldier",
+		moves = { sword = { style = "slam", element = "fire" }, host = { style = "summon", minion = "demon_soldier" }, meteor = { style = "rain", element = "fire" } },
+	},
+}
+
+-- a boss nobody wrote a scene for (a new one added to Bosses.luau): its Gate's rank from its
+-- title, an everyday cavern, a monster of that rank
+local RANK_KIND = { "hobgoblin", "troll", "orc_warchief", "ogre", "stone_golem", "colossus" }
+function BossScenes.forBoss(bossId: string?, boss: any?): any
+	local scene = bossId and BossScenes.bosses[bossId]
+	if scene then
+		return scene
+	end
+	local title = string.lower(tostring(boss and boss.title or ""))
+	local letter = string.match(title, "(%a)%-rank")
+	local rank = letter and string.find("edcbas", letter, 1, true) or 3
+	return { kind = RANK_KIND[rank], scale = 1.6, rank = rank, red = string.find(title, "red gate", 1, true) ~= nil, theme = "cavern", entrance = "stride", moves = {} }
+end
+
+-- the Gate rank's own light (E grey, D green, C blue, B violet, A orange, S red and gold), and a
+-- Red Gate's
+BossScenes.RANK_LIGHT = { { 170, 180, 205 }, { 96, 214, 136 }, { 92, 164, 255 }, { 172, 116, 255 }, { 255, 152, 64 }, { 255, 84, 72 } }
+BossScenes.RED_LIGHT = { 255, 52, 58 }
+BossScenes.RANK_LETTERS = { "E", "D", "C", "B", "A", "S" }
+function BossScenes.lightOf(scene: any): { number }
+	if scene.light then
+		return scene.light
+	end
+	if scene.red then
+		return BossScenes.RED_LIGHT
+	end
+	return BossScenes.RANK_LIGHT[math.clamp(scene.rank or 1, 1, 6)]
+end
+
+-- ── ordinary fights: the foe on the stage, and where ─────────────────────────
+-- the fight screen's foe ids (Foes.luau) that aren't a bestiary family's
+BossScenes.foes = {
+	gate_e = { kind = "goblin", theme = "cavern", rank = 1 },
+	gate_d = { kind = "beetle", theme = "cavern", rank = 2 },
+	gate_c = { kind = "orc", theme = "fort", rank = 3 },
+	gate_b = { kind = "ice_bear", theme = "ice", rank = 4 },
+	gate_a = { kind = "stone_golem", theme = "ruin", rank = 5 },
+	gate_s = { kind = "abyss_serpent", theme = "ruin", rank = 6 },
+	foe_imps = { kind = "imp", theme = "lair", rank = 1 },
+	foe_wyrms = { kind = "sand_wyrm", theme = "cavern", rank = 6 },
+	foe_undead_low = { kind = "skeleton", theme = "crypt", rank = 1 },
+	foe_undead_high = { kind = "grave_knight", theme = "crypt", rank = 5 },
+	foe_dwarves_low = { kind = "dwarf_miner", theme = "mine", rank = 2 },
+	foe_insects = { kind = "blade_mantis", theme = "hive", rank = 3 },
+}
+-- where a family lives (its chamber, for a fight inside a Gate)
+BossScenes.familyTheme = {
+	goblins = "cavern", kobolds = "mine", vermin = "cavern", orcs = "fort", high_orcs = "fort", ogres = "cavern", trolls = "cavern",
+	giants = "snowfield", ice_elves = "snowfield", forest_elves = "grove", dark_elves = "throne", dwarves = "forge", lizardfolk = "ruin",
+	naga = "ruin", ants = "hive", beetles = "cavern", mantises = "hive", centipedes = "cavern", scorpions = "cavern", spiders = "nest",
+	wolves = "grove", bears = "ice", boars = "grove", great_cats = "grove", lycans = "grove", harpies = "ridge", drakes = "ridge",
+	dragonkin = "lair", golems = "ruin", elementals = "lair", slimes = "cavern", undead = "crypt", demons = "throne", hounds = "lair",
+	plants = "grove", aquatic = "ruin", constructs = "ruin", minotaurs = "fort", centaurs = "grove", basilisks = "cavern",
+}
+-- words in a foe's name that say its family ("a dwarf shield wall", "ice elf hunters")
+local FAMILY_WORDS = {
+	{ "ice elf", "ice_elves" }, { "forest elf", "forest_elves" }, { "dark elf", "dark_elves" }, { "high orc", "high_orcs" },
+	{ "goblin", "goblins" }, { "hobgoblin", "goblins" }, { "kobold", "kobolds" }, { "rat", "vermin" }, { "bat", "vermin" },
+	{ "crawler", "vermin" }, { "orc", "orcs" }, { "ogre", "ogres" }, { "troll", "trolls" }, { "giant", "giants" }, { "dwarf", "dwarves" },
+	{ "lizardman", "lizardfolk" }, { "lizardmen", "lizardfolk" }, { "toad", "lizardfolk" }, { "naga", "naga" }, { "ant", "ants" },
+	{ "beetle", "beetles" }, { "scarab", "beetles" }, { "mantis", "mantises" }, { "centipede", "centipedes" }, { "wyrm", "centipedes" },
+	{ "scorpion", "scorpions" }, { "spider", "spiders" }, { "wolf", "wolves" }, { "wolves", "wolves" }, { "bear", "bears" },
+	{ "boar", "boars" }, { "razorback", "boars" }, { "panther", "great_cats" }, { "cat", "great_cats" }, { "tiger", "great_cats" },
+	{ "lycan", "lycans" }, { "harpy", "harpies" }, { "harpies", "harpies" }, { "crow", "harpies" }, { "thunderbird", "harpies" },
+	{ "wyvern", "drakes" }, { "drake", "drakes" }, { "dragon", "dragonkin" }, { "golem", "golems" }, { "colossus", "golems" },
+	{ "elemental", "elementals" }, { "wisp", "elementals" }, { "slime", "slimes" }, { "skeleton", "undead" }, { "ghoul", "undead" },
+	{ "wraith", "undead" }, { "lich", "undead" }, { "knight", "undead" }, { "dead", "undead" }, { "demon", "demons" }, { "imp", "demons" },
+	{ "hound", "hounds" }, { "warhound", "hounds" }, { "treant", "plants" }, { "mandrake", "plants" }, { "vine", "plants" },
+	{ "shambler", "plants" }, { "plant", "plants" }, { "merfolk", "aquatic" }, { "kraken", "aquatic" }, { "serpent", "aquatic" },
+	{ "crab", "aquatic" }, { "armour", "constructs" }, { "armor", "constructs" }, { "mimic", "constructs" }, { "gargoyle", "constructs" },
+	{ "sentinel", "constructs" }, { "construct", "constructs" }, { "minotaur", "minotaurs" }, { "centaur", "centaurs" },
+	{ "basilisk", "basilisks" }, { "cockatrice", "basilisks" },
+}
+-- a role that stands for its family in a fight (the pack's fighter, not its runt or its chief)
+local ROLE_WEIGHT = { warrior = 5, elite = 4, brute = 4, archer = 2, caster = 2, shaman = 2, flier = 3, ambusher = 3, burrower = 2, summoner = 1, swarm = 2, leader = 1 }
+
+-- words of a name, lower case, plurals folded ("Dire Wolves" -> dire, wolf)
+local function words(text: string): { string }
+	local out = {}
+	for w in string.gmatch(string.lower(text), "[%a]+") do
+		if w == "wolves" then
+			w = "wolf"
+		elseif w == "men" then
+			w = "man"
+		elseif string.sub(w, -3) == "men" and #w > 4 then
+			w = string.sub(w, 1, -4) .. "man"
+		elseif string.sub(w, -3) == "ies" and #w > 4 then
+			w = string.sub(w, 1, -4) .. "y"
+		elseif string.sub(w, -4) == "sses" then
+			w = string.sub(w, 1, -3)
+		elseif string.sub(w, -3) == "ses" and #w > 5 then
+			w = string.sub(w, 1, -3)
+		elseif string.sub(w, -1) == "s" and string.sub(w, -2) ~= "ss" and #w > 3 then
+			w = string.sub(w, 1, -2)
+		end
+		table.insert(out, w)
+	end
+	return out
+end
+BossScenes.words = words
+
+-- the family's kind that stands for it at a rank (at or under it, the nearest; a fighter first)
+function BossScenes.familyKind(Monsters: any, family: string, rank: number?): string?
+	local best, bestScore = nil, -math.huge
+	for _, kind in (Monsters.FAMILIES and Monsters.FAMILIES[family]) or {} do
+		local d = Monsters.DEFS[kind]
+		if d then
+			local gap = (rank or d.rank) - d.rank
+			local score = (ROLE_WEIGHT[d.role] or 1) - math.abs(gap) * 3 - (if gap < 0 then 4 else 0)
+			if score > bestScore then
+				best, bestScore = kind, score
+			end
+		end
+	end
+	return best
+end
+
+-- An ordinary fight's foe as a monster kind: by its name ("a pack of dire wolves" is a Dire
+-- Wolf), then by its family's words, then by its foe id, then by its Gate's rank. nil for a
+-- person (the scene draws a Hunter, or someone off the street).
+--   enemy = the clash's enemy { id, name, kind }     name = the foe's name as the card wrote it
+function BossScenes.kindFor(enemy: any, name: string?, Monsters: any, Bestiary: any?): (string?, string?)
+	local id = type(enemy) == "table" and enemy.id or nil
+	if type(enemy) == "table" and enemy.kind ~= "creature" and enemy.kind ~= nil and not BossScenes.foes[id or ""] then
+		return nil, nil
+	end
+	local preset = id and BossScenes.foes[id]
+	local letter = type(id) == "string" and string.match(id, "^gate_(%a)$")
+	local rank = (letter and string.find("edcbas", letter, 1, true)) or (preset and preset.rank) or nil
+	local text = tostring(name or (type(enemy) == "table" and enemy.name) or "")
+	local have = {}
+	for _, w in words(text) do
+		have[w] = true
+	end
+	-- 1. a kind whose whole name is in the foe's name: the longest name wins, then the nearest rank
+	local best, bestN, bestGap = nil, 0, math.huge
+	for _, kind in Monsters.ORDER or {} do
+		local d = Monsters.DEFS[kind]
+		local ws = words(d.name)
+		local all = #ws > 0
+		for _, w in ws do
+			if not have[w] then
+				all = false
+				break
+			end
+		end
+		if all then
+			local gap = math.abs((rank or d.rank) - d.rank)
+			if #ws > bestN or (#ws == bestN and gap < bestGap) then
+				best, bestN, bestGap = kind, #ws, gap
+			end
+		end
+	end
+	if best then
+		return best, Monsters.DEFS[best].family
+	end
+	-- 2. its family's word
+	local lower = " " .. table.concat(words(text), " ") .. " "
+	for _, fw in FAMILY_WORDS do
+		if string.find(lower, " " .. fw[1] .. " ", 1, true) then
+			local kind = BossScenes.familyKind(Monsters, fw[2], rank)
+			if kind then
+				return kind, fw[2]
+			end
+		end
+	end
+	-- 3. the foe's own family (Foes.luau's foe_<family>, through the bestiary)
+	if preset then
+		local d = Monsters.DEFS[preset.kind]
+		return preset.kind, d and d.family or nil
+	end
+	if Bestiary and type(id) == "string" then
+		for family, foeId in Bestiary.FOES or {} do
+			if foeId == id then
+				local kind = BossScenes.familyKind(Monsters, family, rank)
+				if kind then
+					return kind, family
+				end
+			end
+		end
+	end
+	-- 4. anything out of a Gate: the rank's own
+	if rank then
+		local kind = RANK_KIND[rank]
+		return kind, Monsters.DEFS[kind] and Monsters.DEFS[kind].family or nil
+	end
+	if type(enemy) == "table" and enemy.kind == "creature" then
+		return "hobgoblin", "goblins"
+	end
+	return nil, nil
+end
+
+-- where an ordinary fight happens: a Gate in the street or a break is fought in the street;
+-- inside a Gate, in the family's own kind of place; people, where the card was (its art)
+local ART_PLACE = { street = "street", night = "alley", alley = "alley", home = "alley", hall = "dojo", office = "rooftop", entrance = "street", underpass = "street", gym = "dojo", school = "dojo", rooftop = "rooftop" }
+function BossScenes.placeFor(enemy: any, family: string?, art: string?): string
+	local id = type(enemy) == "table" and enemy.id or nil
+	local creature = family ~= nil
+	if creature then
+		-- (a raid's fight is under the Gate; a Gate in the street and a break are in the street)
+		if art == "street" or art == "night" or art == "entrance" then
+			return "street"
+		end
+		local preset = id and BossScenes.foes[id]
+		return (family and BossScenes.familyTheme[family]) or (preset and preset.theme) or "cavern"
+	end
+	return ART_PLACE[art or ""] or "alley"
+end
+
+return BossScenes
