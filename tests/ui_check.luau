@@ -216,9 +216,9 @@ EXPECT.battle = function(h)
 		check(#withAttr(h, "Ally", true) >= 2, "the party stands in the fight (allies)")
 		check(#textsIn(real, "^ALLY$") >= 2, "and each ally is labelled ALLY")
 		check(#textsIn(real, "^YOU$") == 1, "you are labelled YOU")
+		-- (raid mode: nobody picks a way of fighting; the moves are push on, a potion and pull out)
 		local strikes = withAttr(h, "Action", "strike")
-		check(#strikes >= 2, "every way of fighting is a move card")
-		check(#named(h, "Odds") >= 1, "with its odds")
+		check(#strikes == 0 and #withAttr(h, "Action", "push") == 1 and #withAttr(h, "Action", "flee") == 1, "no ways of fighting to pick: one way on, a potion, a way out")
 		check(#texts(h, "^TARGET") >= 1, "the telegraph says who it's aimed at")
 	end
 end

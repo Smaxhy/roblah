@@ -657,6 +657,15 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	cfg._crisisLines = gw.mode == "crisis"
 	local tokens = HW.tokens(inc, cfg, situation, life, HW.playerRank(sim, life))
 	cfg._crisisLines = nil
+	-- a raid's opening says who called (the roster, your guild, your own licence), and what
+	-- the Association asks for the Gate's licence
+	tokens.gFee = tostring((cfg.licence and cfg.licence[inc.readRank]) or 0)
+	local call = string.match(eventId, "^hw_raid_%a_(%a+)$") or "roster"
+	local byCall = situation == "raid" and cfg.lines and cfg.lines.raid and cfg.lines.raid.byCall
+	local pool = byCall and byCall[call]
+	if type(pool) == "table" and #pool > 0 then
+		tokens.gScene = fill(Rng.pick(life, pool), tokens)
+	end
 	gw.byEvent[eventId] = { n = inc.n, role = role, tokens = tokens, inc = {
 		n = inc.n, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.placeName, city = inc.city,
 		outcome = inc.outcome, dead = inc.casualties, year = inc.year, district = inc.district, broke = inc.broke == true,
@@ -758,6 +767,20 @@ local function involvement(sim: any, life: any, inc: any, mode: any, prank: numb
 	local cfg = cfgOf(sim.pack)
 	local cards = cfg.cards
 	local working = life.career ~= nil and sim.pack.careers[life.career.id] ~= nil and sim.pack.careers[life.career.id].hunter == true
+	-- how this Hunter gets into Gates (cfg.affiliation: "roster" | "guild" | "own"...): a raid
+	-- card can have a kind of its own for each (hw_raid_<L>_guild...), and a guild master is
+	-- called whatever their day job is
+	local aff = if cfg.affiliation then cfg.affiliation(sim, life) else nil
+	if aff == "own" then
+		working = true
+	end
+	local function raidCard(rank: number): string?
+		local id = cards.raid .. HW.rankLetter(rank)
+		if aff and sim.eventsById[id .. "_" .. aff] then
+			return id .. "_" .. aff
+		end
+		return cardFor(cfg, sim, cards.raid, rank)
+	end
 	local sameDistrict = inc.district == life.district
 	if not sameDistrict then
 		return nil, nil, 0
@@ -776,7 +799,7 @@ local function involvement(sim: any, life: any, inc: any, mode: any, prank: numb
 			elseif inc.kind == "double" then
 				return cardFor(cfg, sim, cards.double, inc.readRank), "raider", 95
 			end
-			return cardFor(cfg, sim, cards.raid, inc.readRank), "raider", 40
+			return raidCard(inc.readRank), "raider", 40
 		end
 	end
 	-- a minor is in school or at home most of the day: less often caught out

@@ -127,10 +127,10 @@ return {
 	stats = {
 		health = { id = "vitality", name = "Vitality", short = "VIT", color = { 214, 96, 88 }, desc = "Your body. At zero, you die. Awakening makes a body much harder to break: the higher your rank, the more it holds." },
 		fight = { id = "strength", name = "Strength", short = "STR", color = { 232, 142, 70 }, desc = "How hard you hit. Your power in every fight, and how far a Hunter's mana takes it." },
-		speed = { id = "agility", name = "Agility", short = "AGI", color = { 96, 206, 196 }, desc = "How fast you move: the clashes you can afford to lose in a fight, and who strikes first." },
+		speed = { id = "agility", name = "Agility", short = "AGI", color = { 96, 206, 196 }, desc = "How fast you move: the exchanges you can afford to lose in a fight, and who strikes first." },
 		work = { id = "intelligence", name = "Intelligence", short = "INT", color = { 120, 170, 226 }, desc = "Study, skill and work. For a Mage, how well mana answers." },
 		charm = { id = "charisma", name = "Charisma", short = "CHA", color = { 226, 126, 178 }, desc = "How people take to you. Raid parties follow a voice they trust." },
-		luck = { id = "luck", name = "Luck", short = "LCK", color = { 136, 204, 110 }, desc = "Dealt at birth, hard to change. Tilts every coin, and leans an awakening a little higher.", birth = { 1, 22 } },
+		luck = { id = "luck", name = "Luck", short = "LCK", color = { 136, 204, 110 }, desc = "Dealt at birth, hard to change. Tilts every exchange a little your way, and leans an awakening a little higher.", birth = { 1, 22 } },
 		will = { id = "willpower", name = "Willpower", short = "WIL", color = { 168, 120, 222 }, desc = "How much fear your mind can carry. Hunters freeze in front of things that are stronger than them; the strong-willed freeze less." },
 		mood = { name = "Composure" },
 	},
@@ -485,6 +485,10 @@ return {
 		roster = Roster,
 		-- the Family Name spin (server/Surnames.luau)
 		surnames = SURNAMES,
+		-- fights are raids (Engine/Battle's raid mode): nobody picks a way of fighting off a
+		-- list. A Hunter goes in, the fight plays out, and at its pauses they push on, drink a
+		-- potion or pull out. The engine fights each exchange the way that Hunter fights best.
+		raid = { auto = true },
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,
@@ -539,6 +543,21 @@ return {
 			-- but canon's Tokyo Gate broke in about three. Seven is typical here, not fixed
 			-- (ORIGINAL: the spread is this game's).
 			breakDays = 7,
+			-- how a Hunter gets into Gates (Events/Incidents.luau: the three kinds of raid card).
+			-- A guild master buys licences; a guild's Hunters go where the guild bought; everyone
+			-- else signs the Association's roster.
+			affiliation = function(_sim: any, life: any): string
+				if life.flags.sgg_own then
+					return "own"
+				end
+				local career = life.career and life.career.id
+				if career == "guild_hunter" or career == "elite_guild" then
+					return "guild"
+				end
+				return "roster"
+			end,
+			-- what the Association asks for a Gate's licence, by rank (million won)
+			licence = { 1, 2, 8, 30, 150, 1800 },
 			defaultMode = "normal",
 			rewriteForm = "human",
 			minCardAge = 13, -- nobody younger is put in an incident card (Roblox: children are never shown hurt)
@@ -752,6 +771,24 @@ return {
 					},
 				},
 				raid = {
+					-- who called, by how the Hunter gets into Gates (hunterWorld.affiliation)
+					byCall = {
+						roster = {
+							"{gAssoc} posted {gARank} Gate at {gPlace} on the open roster: nobody bought the licence, so it's theirs to clear. Twelve names by morning. Yours could be one.",
+							"a text from {gAssoc}'s roster desk: {gARank} Gate, {gPlace}, opened yesterday, no guild wants it. Licensed Hunters, assembly at six.",
+							"the roster board at {gAssoc}'s branch has a new card pinned to it: {gPlace}, {gRank}. Under it, in marker, the names of the people going. There's room at the bottom.",
+						},
+						guild = {
+							"your guild bought the licence for {gARank} Gate at {gPlace}. The strike list went up in the hall this morning, and your name is on it.",
+							"the guild master outbid {gGuild} for a Gate in {gPlace}: {gRank}, opened two days ago. The briefing is at seven. Attendance is not a question.",
+							"a licence came through overnight, {gARank} Gate at {gPlace}, and the guild wants it cleared before the fee looks like a mistake. You're on the strike team.",
+						},
+						own = {
+							"{gAssoc}'s licence desk has {gARank} Gate at {gPlace} going for {gFee} million won. {gGuild} is circling it. Your people are looking at you.",
+							"a Gate in {gPlace}, {gRank}, measured this morning. The licence is {gFee} million won and the auction closes at noon. It's your signature, and your money.",
+							"your vice-master puts a printout on the desk: {gPlace}, {gRank}, {gFee} million for the licence. 'We can clear it,' she says. She says that about all of them.",
+						},
+					},
 					scenes = {
 						"{gGuild} needs Hunters for {gARank} Gate in {gPlace}. Your phone buzzes: you're on the list.",
 						"the Association posted a public raid: {gARank} Gate at {gPlace}, opened yesterday. They want licensed Hunters by morning.",

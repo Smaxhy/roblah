@@ -307,17 +307,17 @@ function Accessories.effect(a: any): string
 	for stat, v in s.clash or {} do
 		local name = Accessories.STAT_NAMES[stat] or "Charisma"
 		if (v.base or 0) > 0 then
-			table.insert(parts, "+" .. v.base .. " base in " .. name .. " fights")
+			table.insert(parts, "+" .. v.base .. " Attack with " .. name)
 		end
 		if (v.coinPower or 0) > 0 then
-			table.insert(parts, "+" .. v.coinPower .. " a heads in " .. name .. " fights")
+			table.insert(parts, "+" .. v.coinPower .. " power per strike with " .. name)
 		end
 	end
 	if s.fight then
-		table.insert(parts, "+" .. s.fight.coins .. " coin in fights")
+		table.insert(parts, "+" .. s.fight.coins .. " strike in every exchange")
 	end
 	if s.heads then
-		table.insert(parts, "+" .. s.heads .. "% heads")
+		table.insert(parts, "+" .. s.heads .. "% hit chance")
 	end
 	if s.toughness then
 		table.insert(parts, math.floor((1 - s.toughness) * 100 + 0.5) .. "% less damage taken")
