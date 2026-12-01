@@ -72,10 +72,10 @@ local INK = {
 	skyMid = rgb(0x0c1330),
 	skyLow = rgb(0x1c2452),
 	glow = rgb(0x3a3470), -- the city's own light on the bottom of the sky
-	far = rgb(0x18224a), -- the far towers, in haze
-	mid = rgb(0x0f1632),
-	near = rgb(0x090d20),
-	front = rgb(0x04060f), -- what stands closest: almost black
+	far = rgb(0x232d60), -- the far towers, in haze
+	mid = rgb(0x111a3c),
+	near = rgb(0x080b1c),
+	front = rgb(0x03050c), -- what stands closest: almost black
 	road = rgb(0x0b1024),
 	roadLit = rgb(0x151c3a),
 	warm = rgb(0xffcf8a), -- a lit window
@@ -142,19 +142,27 @@ local function newRandom(seed: number?, salt: string)
 end
 
 -- ── the brush: a few shapes on a box measured in its own units ────────────────
+-- A brush with `flip` set draws its picture mirrored left to right (words still read the right
+-- way): every place has a mirror image for free.
 local Brush = {}
 Brush.__index = Brush
 
-local function newBrush(parent: Instance, uw: number, uh: number): any
-	return setmetatable({ parent = parent, uw = uw, uh = uh, z = 0 }, Brush)
+local function newBrush(parent: Instance, uw: number, uh: number, flip: boolean?): any
+	return setmetatable({ parent = parent, uw = uw, uh = uh, z = 0, flip = flip == true }, Brush)
 end
 
-function Brush:make(class: string, x: number, y: number, w: number, h: number): any
+-- `centred`: x, y is the middle of the shape, not its top left corner
+function Brush:make(class: string, x: number, y: number, w: number, h: number, centred: boolean?): any
 	self.z += 1
 	local f = Instance.new(class) :: any
 	f.BorderSizePixel = 0
 	f.ZIndex = self.z
-	f.Position = UDim2.fromScale(x / self.uw, y / self.uh)
+	if centred then
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale((if self.flip then self.uw - x else x) / self.uw, y / self.uh)
+	else
+		f.Position = UDim2.fromScale((if self.flip then self.uw - x - w else x) / self.uw, y / self.uh)
+	end
 	f.Size = UDim2.fromScale(w / self.uw, h / self.uh)
 	f.Parent = self.parent
 	return f
@@ -187,17 +195,6 @@ function Brush:disc(cx: number, cy: number, r: number, color: Color3, alpha: num
 	return self:round(cx - r, cy - r, r * 2, r * 2, color, alpha, 0.5)
 end
 
--- an oval, as near as two pills come to one (a corner radius can only make a pill)
-function Brush:oval(cx: number, cy: number, rx: number, ry: number, color: Color3, alpha: number?)
-	if rx > ry then
-		self:round(cx - rx, cy - ry * 0.74, rx * 2, ry * 1.48, color, alpha, 0.5)
-		self:round(cx - rx * 0.8, cy - ry, rx * 1.6, ry * 2, color, alpha, 0.5)
-	else
-		self:round(cx - rx * 0.74, cy - ry, rx * 1.48, ry * 2, color, alpha, 0.5)
-		self:round(cx - rx, cy - ry * 0.8, rx * 2, ry * 1.6, color, alpha, 0.5)
-	end
-end
-
 -- an outline (a stroke's thickness is in pixels: keep it for thin lines)
 function Brush:ring(x: number, y: number, w: number, h: number, color: Color3, alpha: number?, thick: number?, r: number?): Frame
 	local f = self:make("Frame", x, y, w, h)
@@ -212,32 +209,23 @@ function Brush:ring(x: number, y: number, w: number, h: number, color: Color3, a
 	return f
 end
 
--- a straight line between two points: a turned bar (SAFE_MIN..SAFE_MAX only: see the rules above)
-function Brush:line(x1: number, y1: number, x2: number, y2: number, thick: number, color: Color3, alpha: number?): Frame
-	local dx, dy = x2 - x1, y2 - y1
-	local len = math.sqrt(dx * dx + dy * dy)
-	local f = self:make("Frame", (x1 + x2) / 2, (y1 + y2) / 2, len, thick)
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.BackgroundColor3 = color
-	if alpha and alpha < 1 then
-		f.BackgroundTransparency = 1 - alpha
-	end
-	f.Rotation = math.deg(math.atan2(dy, dx))
-	return f
-end
-
--- a bar of a length, turned about its middle
+-- a bar of a length, turned about its middle (SAFE_MIN..SAFE_MAX only: see the rules above)
 function Brush:bar(cx: number, cy: number, len: number, thick: number, deg: number, color: Color3, alpha: number?): Frame
-	local f = self:make("Frame", cx, cy, len, thick)
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	local f = self:make("Frame", cx, cy, len, thick, true)
 	f.BackgroundColor3 = color
 	if alpha and alpha < 1 then
 		f.BackgroundTransparency = 1 - alpha
 	end
 	if deg ~= 0 then
-		f.Rotation = deg
+		f.Rotation = if self.flip then -deg else deg
 	end
 	return f
+end
+
+-- a straight line between two points: a turned bar
+function Brush:line(x1: number, y1: number, x2: number, y2: number, thick: number, color: Color3, alpha: number?): Frame
+	local dx, dy = x2 - x1, y2 - y1
+	return self:bar((x1 + x2) / 2, (y1 + y2) / 2, math.sqrt(dx * dx + dy * dy), thick, math.deg(math.atan2(dy, dx)), color, alpha)
 end
 
 local function sequence(list: { any }, asAlpha: boolean): any
@@ -264,7 +252,7 @@ end
 -- color, so a shape that takes one is drawn white.
 function Brush:grad(f: Instance, rot: number, colors: { any }?, alphas: { any }?): UIGradient
 	local g = Instance.new("UIGradient")
-	g.Rotation = rot
+	g.Rotation = if self.flip then 180 - rot else rot
 	if colors then
 		g.Color = sequence(colors, false)
 	end
@@ -293,8 +281,12 @@ end
 -- falls from the top left to the bottom right corner). Cut with a gradient, so it clips.
 local HALF_LOW = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.499, 0), NumberSequenceKeypoint.new(0.501, 1), NumberSequenceKeypoint.new(1, 1) })
 local HALF_HIGH = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.499, 1), NumberSequenceKeypoint.new(0.501, 0), NumberSequenceKeypoint.new(1, 0) })
+local MIRRORED = { tl = "tr", tr = "tl", bl = "br", br = "bl" }
 function Brush:tri(x: number, y: number, w: number, h: number, at: string, color: Color3, alpha: number?): Frame
 	local f = self:box(x, y, w, h, color, alpha)
+	if self.flip then
+		at = MIRRORED[at] or at
+	end
 	local g = Instance.new("UIGradient")
 	g.Rotation = if at == "tl" or at == "br" then 45 else 135
 	g.Transparency = if at == "tl" or at == "tr" then HALF_LOW else HALF_HIGH
@@ -335,12 +327,21 @@ function Brush:stripes(f: Instance, n: number, duty: number?, rot: number?, lead
 			table.insert(keys, NumberSequenceKeypoint.new(1, keys[#keys].Value))
 		end
 	else
-		local m = math.min(n, 9)
+		-- soft: one peak a band, as wide as `duty` asks
+		local m = math.min(n, 6)
+		local half = math.clamp(d, 0.1, 0.9) / (2 * m)
 		for i = 0, m - 1 do
-			table.insert(keys, NumberSequenceKeypoint.new(i / m, 1))
-			table.insert(keys, NumberSequenceKeypoint.new((i + 0.5) / m, 0))
+			local c = (i + 0.5) / m
+			table.insert(keys, NumberSequenceKeypoint.new(math.max(0, c - half * 1.6), 1))
+			table.insert(keys, NumberSequenceKeypoint.new(c, 0))
+			table.insert(keys, NumberSequenceKeypoint.new(math.min(1, c + half * 1.6), 1))
 		end
-		table.insert(keys, NumberSequenceKeypoint.new(1, 1))
+		if keys[1].Time > 0 then
+			table.insert(keys, 1, NumberSequenceKeypoint.new(0, 1))
+		end
+		if keys[#keys].Time < 1 then
+			table.insert(keys, NumberSequenceKeypoint.new(1, 1))
+		end
 	end
 	local g = Instance.new("UIGradient")
 	g.Rotation = rot or 0
@@ -382,12 +383,12 @@ function Brush:text(x: number, y: number, w: number, h: number, text: string, co
 end
 
 -- a soft light: discs inside each other
-function Brush:glow(cx: number, cy: number, r: number, color: Color3, alpha: number?, tag: string?)
+function Brush:glow(cx: number, cy: number, r: number, color: Color3, alpha: number?, anim: string?)
 	local a = alpha or 0.5
-	for _, k in { { 1, 0.28 }, { 0.62, 0.5 }, { 0.3, 1 } } do
+	for _, k in { { 1, 0.3 }, { 0.5, 1 } } do
 		local d = self:disc(cx, cy, r * k[1], color, a * k[2])
-		if tag then
-			d:SetAttribute("Anim", tag)
+		if anim then
+			d:SetAttribute("Anim", anim)
 		end
 	end
 end
@@ -400,22 +401,21 @@ function Brush:sub(x: number, y: number, w: number, h: number, uw: number?, uh: 
 	if name then
 		f.Name = name
 	end
-	return newBrush(f, uw or w, uh or h), f
+	return newBrush(f, uw or w, uh or h, self.flip), f
 end
 
 local function tag(f: Instance, anim: string): any
 	f:SetAttribute("Anim", anim)
 	return f
 end
-
 -- ── pieces of the city ──────────────────────────────────────────────────────
 
--- the sky: night over a lit city, and the glow along its bottom edge
+-- the sky, top to bottom: night over a lit city (the city's own glow along its bottom edge)
 local SKIES = {
-	night = { rgb(0x040714), rgb(0x0a112c), rgb(0x1a2150), rgb(0x2c2a62) },
+	night = { rgb(0x040714), rgb(0x0a112c), rgb(0x1c2458), rgb(0x3b3378) },
 	deep = { rgb(0x03050f), rgb(0x070c22), rgb(0x0f1638), rgb(0x1a1f4c) },
 	dusk = { rgb(0x0b1030), rgb(0x2a1f58), rgb(0x7a3a6c), rgb(0xe08a5a) },
-	alarm = { rgb(0x06060f), rgb(0x160c24), rgb(0x3a1230), rgb(0x6a1a2c) },
+	alarm = { rgb(0x07060f), rgb(0x170c26), rgb(0x40142f), rgb(0x7a1c2c) },
 }
 local function sky(b: any, kind: string, horizon: number)
 	local s = SKIES[kind] or SKIES.night
@@ -425,215 +425,229 @@ end
 local function stars(b: any, R: any, n: number, yMax: number)
 	for i = 1, n do
 		-- the middle of the picture gets its share whatever the screen
-		local x = if i % 3 == 0 then R.num(X_MIN, X_MAX) else R.num(20, 340)
-		local s = b:box(x, R.num(2, yMax), 0.9, 0.9, WHITE, R.num(0.25, 0.8))
-		if i % 4 == 1 then
+		local x = if i % 3 == 0 then R.num(X_MIN, X_MAX) else R.num(30, 330)
+		local s = b:box(x, R.num(2, yMax), 0.9, 0.9, WHITE, R.num(0.3, 0.85))
+		if i % 3 == 1 then
 			tag(s, "twinkle")
 		end
 	end
 end
 
--- the far towers: one row of plain blocks in haze, some stepped at the top
-local function farSkyline(b: any, R: any, base: number, lo: number, hi: number, color: Color3, alpha: number?)
-	local x = X_MIN - R.num(0, 10)
-	while x < X_MAX do
-		local w = R.num(15, 34)
+-- the far towers: one row of plain blocks in haze, between x0 and x1
+local function farSkyline(b: any, R: any, base: number, lo: number, hi: number, color: Color3, x0: number?, x1: number?)
+	local x = (x0 or X_MIN) - R.num(0, 10)
+	local stop = x1 or X_MAX
+	while x < stop do
+		local w = R.num(30, 56)
 		local h = R.num(lo, hi)
-		b:box(x, base - h, w + 0.4, h, color, alpha)
-		if R.chance(0.3) then
-			-- a set-back top storey
-			b:box(x + w * 0.2, base - h - R.num(2, 5), w * 0.55, 6, color, alpha)
-		end
-		x += w + (if R.chance(0.25) then R.num(2, 8) else 0)
+		b:box(x, base - h, w + 0.4, h, color)
+		x += w
 	end
 end
 
--- windows on a wall: lit columns cut into rows (5 instances whatever the count)
+-- windows on a wall: lit columns cut into rows (4 instances whatever the count)
 local function windows(b: any, x: number, y: number, w: number, h: number, cols: number, rows: number, wall: Color3, lit: Color3, alpha: number?)
 	local f = b:box(x, y, w, h, lit, alpha or 0.85)
-	b:stripes(f, cols, 0.55, 0)
+	b:stripes(f, cols, 0.56, 0)
 	local m = b:box(x, y, w, h, wall)
-	b:stripes(m, rows, 0.42, 90, 0)
+	b:stripes(m, rows, 0.4, 90, 0)
 end
 
 -- an apartment block the way Seoul builds them: a tall slab, its stairwell lit top to bottom,
--- the water tank and the block's number on the roof
-local function apartment(b: any, R: any, x: number, base: number, w: number, h: number, wall: Color3, detail: boolean?)
+-- the lift room on the roof. `plain` leaves the windows as one soft sheet.
+local function apartment(b: any, R: any, x: number, base: number, w: number, h: number, wall: Color3, plain: boolean?)
 	local top = base - h
 	b:box(x, top, w, h, wall)
-	-- the lift room on the roof
-	b:box(x + w * 0.36, top - 2.6, w * 0.28, 3, wall)
-	if detail ~= false then
-		local lit = if R.chance(0.7) then INK.warm else INK.cool
-		local rows = math.clamp(math.floor(h / 5.2), 3, 9)
-		local half = w * 0.5 - 2.4
-		windows(b, x + 1.2, top + 2.4, half, h - 4.5, 3, rows, wall, lit, R.num(0.5, 0.8))
-		windows(b, x + w * 0.5 + 1.2, top + 2.4, half, h - 4.5, 3, rows, wall, lit, R.num(0.35, 0.7))
+	b:box(x + w * 0.38, top - 2.6, w * 0.24, 3, wall)
+	local lit = if R.chance(0.7) then INK.warm else INK.cool
+	local rows = math.clamp(math.floor(h / 5.4), 3, 8)
+	if plain then
+		local f = b:box(x + 1.5, top + 2.5, w - 3, h - 4, lit, R.num(0.2, 0.36))
+		b:stripes(f, rows, 0.4, 90, 0)
+	else
+		windows(b, x + 1.4, top + 2.4, w - 2.8, h - 4.4, 5, rows, wall, lit, R.num(0.55, 0.8))
 		-- the stairwell: a strip of landings, every one lit
-		local s = b:box(x + w * 0.5 - 0.9, top + 2, 1.8, h - 3, INK.cool, 0.9)
-		b:stripes(s, rows, 0.5, 90, 0)
+		local s = b:box(x + w * 0.5 - 1, top + 2, 2, h - 3, INK.cool, 0.95)
+		b:stripes(s, rows, 0.55, 90, 0)
 	end
 end
 
--- an office tower: glass, a few floors still working
-local function tower(b: any, R: any, x: number, base: number, w: number, h: number, wall: Color3)
+-- an office tower: glass, a few floors still working late
+local function tower(b: any, R: any, x: number, base: number, w: number, h: number, wall: Color3, mast: boolean?)
 	local top = base - h
 	b:box(x, top, w, h, wall)
-	local f = b:box(x + 1, top + 2, w - 2, h - 3, if R.chance(0.5) then INK.cool else INK.warm, R.num(0.22, 0.5))
-	b:stripes(f, math.clamp(math.floor(h / 4), 4, 9), 0.4, 90, R.unit())
-	if R.chance(0.5) then
+	local f = b:box(x + 1.2, top + 2, w - 2.4, h - 3, if R.chance(0.5) then INK.cool else INK.warm, R.num(0.22, 0.42))
+	b:stripes(f, math.clamp(math.floor(h / 4.5), 4, 9), 0.4, 90, R.unit())
+	if mast then
 		-- a mast and its warning light
-		b:box(x + w * 0.5 - 0.4, top - 7, 0.9, 7, wall)
-		tag(b:box(x + w * 0.5 - 0.7, top - 8, 1.5, 1.5, INK.siren), "blink")
+		b:box(x + w * 0.5 - 0.45, top - 7, 0.9, 7, wall)
+		tag(b:box(x + w * 0.5 - 0.8, top - 8.4, 1.6, 1.6, INK.siren), "blink")
 	end
 end
 
 -- Namsan and the tower on it, far off
 local function namsan(b: any, cx: number, base: number, color: Color3)
-	b:round(cx - 62, base - 15, 124, 44, color, 1, 0.5)
-	b:round(cx - 34, base - 20, 62, 30, color, 1, 0.5)
+	b:round(cx - 58, base - 17, 116, 46, color, 1, 0.5)
 	-- the shaft, the pod two thirds up, the mast
-	b:box(cx - 0.8, base - 38, 1.7, 22, color)
-	b:round(cx - 3.2, base - 33.5, 6.4, 3.6, color, 1, 0.3)
-	b:box(cx - 0.4, base - 47, 0.9, 10, color)
-	b:box(cx - 2.6, base - 32.6, 5.2, 0.9, INK.cool, 0.9)
-	tag(b:box(cx - 0.7, base - 48, 1.5, 1.5, INK.siren), "blink")
+	b:box(cx - 0.9, base - 40, 1.8, 24, color)
+	b:round(cx - 3.4, base - 35.5, 6.8, 3.8, color:Lerp(INK.cool, 0.5), 1, 0.3)
+	b:box(cx - 0.45, base - 50, 0.9, 11, color)
+	tag(b:box(cx - 0.8, base - 51.4, 1.6, 1.6, INK.siren), "blink")
 end
 
 -- invented names for the signs (no real shop is called any of these)
-local SIGN_WORDS = { "DAL", "NAMU", "BYEOL", "SOL", "NURI", "MARU", "GARAM", "BOM", "HAEDAL", "NOEUL", "ARA", "DAON" }
-local SIGN_KINDS = { "MART", "NOODLE", "PC", "CAFE", "BBQ", "TEA", "HAIR", "BOOKS", "SING", "TOFU", "MANDU", "HOF", "24" }
+local SIGN_SHORT = { "DAL", "PC", "TEA", "BBQ", "24H", "HOF", "NURI", "SOL", "BOM", "ARA", "MART", "CAFE", "SING", "TOFU" }
+local SIGN_LONG = { "NAMU BOOKS", "DAL NOODLE", "BYEOL PC", "GARAM TEA", "MARU BBQ", "NOEUL CAFE", "HAEDAL MART", "DAON HAIR", "SOL MANDU", "ARA SING" }
 
--- a sign down a wall, lit from inside: letters one over the other
+-- a sign down a wall, lit from inside: letters one over the other (4 instances)
 local function wallSign(b: any, R: any, x: number, y: number, w: number, h: number, color: Color3, word: string?): any
-	local f = b:round(x, y, w, h, color:Lerp(BLACK, 0.72), 1, 0.2)
+	local f = b:round(x, y, w, h, color:Lerp(BLACK, 0.7), 1, 0.22)
 	local s = Instance.new("UIStroke")
 	s.Color = color
-	s.Thickness = 1
-	s.Transparency = 0.15
+	s.Thickness = 1.2
 	s.Parent = f
-	b:text(x + w * 0.1, y + h * 0.05, w * 0.8, h * 0.9, word or R.pick(SIGN_KINDS), color:Lerp(WHITE, 0.35), 1, "title", true)
+	b:text(x + w * 0.08, y + h * 0.06, w * 0.84, h * 0.88, word or R.pick(SIGN_SHORT), color:Lerp(WHITE, 0.4), 1, "title", true)
 	return f
 end
 
--- a street lamp: the post, the arm, the light it throws down
-local function streetLamp(b: any, x: number, base: number, h: number, dir: number, color: Color3?)
-	local c = color or INK.lamp
-	b:box(x - 0.5, base - h, 1.1, h, INK.front)
-	b:box(if dir > 0 then x else x - 7, base - h, 7.5, 1, INK.front)
-	local lx = x + dir * 7
-	b:round(lx - 1.8, base - h + 0.6, 3.6, 1.6, c, 1, 0.5)
-	b:glow(lx, base - h + 1.6, 7, c, 0.2)
-	-- the cone of light under it
-	b:fade(lx - 9, base - h + 2, 18, h - 2, c, 90, { 0.16, 0 })
+-- a sign across a shop front (2 instances)
+local function shopSign(b: any, R: any, x: number, y: number, w: number, h: number, color: Color3, words: string?): any
+	local f = b:box(x, y, w, h, color:Lerp(BLACK, 0.2))
+	b:text(x + 0.6, y + h * 0.1, w - 1.2, h * 0.8, words or R.pick(SIGN_LONG), rgb(0x0a0d1c), 1, "title")
+	return f
 end
 
--- a person, standing: a head and a body, cut out against the light
-local function person(b: any, x: number, foot: number, h: number, color: Color3, phone: Color3?, w: number?)
-	local bw = (w or 0.3) * h
-	b:round(x - bw / 2, foot - h * 0.8, bw, h * 0.8, color, 1, 0.34)
-	b:disc(x, foot - h * 0.9, h * 0.12, color)
-	if phone then
-		-- an arm up, and the screen in the hand
-		b:box(x + bw * 0.3, foot - h * 0.98, 0.9, h * 0.34, color)
-		b:box(x + bw * 0.3 - 0.5, foot - h * 1.06, 1.9, 1.3, phone)
+-- a street lamp: the post, the arm, the lamp and its light on the ground (7 instances)
+local function streetLamp(b: any, x: number, base: number, h: number, dir: number, color: Color3?)
+	local c = color or INK.lamp
+	b:box(x - 0.55, base - h, 1.1, h, INK.front)
+	b:box(if dir > 0 then x else x - 7, base - h, 7.5, 1, INK.front)
+	local lx = x + dir * 7
+	b:round(lx - 2, base - h + 0.5, 4, 1.8, c, 1, 0.5)
+	b:disc(lx, base - h + 1.4, 5.5, c, 0.18)
+	b:round(lx - 13, base - 2.4, 26, 4.8, c, 0.16, 0.5)
+end
+
+-- a person, standing: a head and a body, cut out against the light (4 instances; `small`: 2)
+local function person(b: any, x: number, foot: number, h: number, color: Color3, small: boolean?, w: number?)
+	local bw = (w or 0.32) * h
+	if small then
+		b:box(x - bw / 2, foot - h * 0.8, bw, h * 0.8, color)
+		b:box(x - h * 0.1, foot - h, h * 0.2, h * 0.2, color)
+	else
+		b:round(x - bw / 2, foot - h * 0.8, bw, h * 0.8, color, 1, 0.34)
+		b:disc(x, foot - h * 0.89, h * 0.115, color)
 	end
 end
 
+-- a phone held up to film: an arm and a lit screen
+local function phoneUp(b: any, x: number, foot: number, h: number, color: Color3, screen: Color3, side: number)
+	b:box(x + side * h * 0.13 - 0.5, foot - h * 1.02, 1, h * 0.36, color)
+	b:box(x + side * h * 0.13 - 1.1, foot - h * 1.1, 2.2, 1.5, screen)
+end
 -- ── the Gate ────────────────────────────────────────────────────────────────
--- The whirlpool client/GateVfx.luau builds in 3D, flat: a halo behind, a ragged rim of light,
--- spiral arms winding into a dark eye with a bright ring round it, sparks drawn in. `torn` is a
--- Gate that has broken: the rim split and thrown wide, cracks in the air round it, the eye a
--- hole. rank (1-6) is the reading: its color hugs the rim, and a stronger Gate stands taller.
+-- The whirlpool client/GateVfx.luau builds in 3D, flat: a halo behind, a rim of light with
+-- ragged pieces riding it, spiral arms winding into a dark eye with a bright ring round it,
+-- sparks drawn in. `torn` is a Gate that has broken: thrown wide, the eye a hole, cracks in the
+-- air round it. rank (1-6) is the reading: its color rings the rim (canon draws every Gate
+-- blue; only a Red Gate is named for its color), and a stronger Gate stands taller.
 local function gatePalette(kind: string?)
 	return GATE[kind or "gate"] or GATE.gate
 end
 
+local function swirlTag(f: Instance, kind: string, ...: number)
+	local parts = {}
+	for _, v in { ... } do
+		table.insert(parts, string.format("%.4f", v))
+	end
+	f:SetAttribute("Anim", kind)
+	f:SetAttribute("Swirl", table.concat(parts, ","))
+end
+
 local function drawGate(b: any, R: any, cx: number, base: number, h: number, o: any)
 	local pal = gatePalette(o.kind)
-	local ry = h / 2
-	local rx = ry * 0.6
-	local cy = base - ry - h * 0.05
 	local torn = o.torn == true
+	local ry = h / 2
+	local rx = ry * (if torn then 0.94 else 0.78)
+	local cy = base - ry - h * 0.04
 	local reading = if o.kind == "red" then pal.rim elseif o.rank then Theme.rankColors[o.rank] or pal.rim else pal.rim
 	local g, holder = b:sub(0, 0, W, H, W, H, false, "Gate")
+	if b.flip then
+		-- (a Gate is its own mirror image: it is drawn the right way round, where the mirror puts it)
+		cx = W - cx
+		g.flip = false
+	end
 	holder:SetAttribute("Kind", o.kind or "gate")
 	holder:SetAttribute("Rank", o.rank or 0)
-	if torn then
-		rx *= 1.16
-	end
-	-- the halo: its own light on the air, and the reading's color close round it
-	tag(g:round(cx - rx * 2.5, cy - ry * 1.5, rx * 5, ry * 3, pal.halo, 0.1, 0.5), "pulse")
-	tag(g:round(cx - rx * 1.75, cy - ry * 1.26, rx * 3.5, ry * 2.52, pal.halo, 0.14, 0.5), "pulse")
-	g:round(cx - rx * 1.34, cy - ry * 1.13, rx * 2.68, ry * 2.26, reading, 0.34, 0.5)
-	-- the basin the arms turn on
-	g:oval(cx, cy, rx * 0.98, ry * 0.98, pal.eye:Lerp(pal.armOuter, 0.26), 1)
-	-- the arms: outer ones slow, inner ones fast, every piece a streak along its spiral
+	-- the halo: its light on the air
+	tag(g:round(cx - rx * 2.5, cy - ry * 1.5, rx * 5, ry * 3, pal.halo, 0.09, 0.5), "pulse")
+	tag(g:round(cx - rx * 1.7, cy - ry * 1.24, rx * 3.4, ry * 2.48, pal.halo, 0.16, 0.5), "pulse")
+	-- the reading's color, a ring close round the rim
+	g:ring(cx - rx * 1.15, cy - ry * 1.115, rx * 2.3, ry * 2.23, reading, 0.95, 2, 0.5)
+	-- the basin the arms turn on, and the rim round it
+	local body = g:round(cx - rx, cy - ry, rx * 2, ry * 2, WHITE, 1, 0.5)
+	g:grad(body, 90, { pal.armOuter:Lerp(pal.eye, 0.3), pal.eye:Lerp(pal.armOuter, 0.16), pal.armOuter:Lerp(pal.eye, 0.45) })
+	local rim = Instance.new("UIStroke")
+	rim.Color = pal.rim:Lerp(WHITE, 0.35)
+	rim.Thickness = if torn then 3 else 2.4
+	rim.Parent = body
+	-- the arms: the outer ones slow, the inner ones fast, each a run of streaks along its spiral,
+	-- brighter the further in
 	local function arms(count: number, pieces: number, r0: number, r1: number, twist: number, speed: number, thick: number)
+		local drho = r1 - r0
 		for a = 0, count - 1 do
-			local start = a / count * math.pi * 2 + R.num(0, 0.4)
+			local start = a / count * math.pi * 2 + R.num(0, 0.5)
 			for i = 0, pieces - 1 do
-				local u = i / math.max(1, pieces - 1)
-				local rho = r0 + (r1 - r0) * u
+				local u = (i + 0.5) / pieces
+				local rho = r0 + drho * u
 				local phase = start + u * twist
-				local drho = (r1 - r0)
-				-- where it is and which way the spiral runs there
 				local px, py = cx + rx * rho * math.cos(phase), cy + ry * rho * math.sin(phase)
 				local tx = rx * (drho * math.cos(phase) - rho * twist * math.sin(phase))
 				local ty = ry * (drho * math.sin(phase) + rho * twist * math.cos(phase))
-				local len = math.sqrt(tx * tx + ty * ty) / math.max(1, pieces - 1) * 1.25
-				local f = g:bar(px, py, math.max(1.6, len), math.max(0.9, thick * (1 - u * 0.45)), math.deg(math.atan2(ty, tx)), pal.armOuter:Lerp(pal.armInner, u), 0.55 + u * 0.4)
-				f:SetAttribute("Anim", "swirl")
-				f:SetAttribute("Swirl", string.format("%.3f,%.3f,%.3f,%.3f,%.4f,%.4f,%.4f,%.3f,%.3f", cx, cy, rx, ry, phase, rho, drho, twist, speed))
+				local len = math.sqrt(tx * tx + ty * ty) / pieces * 1.18
+				local f = g:bar(px, py, math.max(1.4, len), math.max(0.9, thick * (1.1 - u * 0.5)), math.deg(math.atan2(ty, tx)), pal.rim:Lerp(pal.horizon, u), 0.5 + u * 0.5)
+				swirlTag(f, "swirl", cx, cy, rx, ry, phase, rho, drho, twist, speed)
 			end
 		end
 	end
-	arms(3, 4, 0.88, 0.42, 2.5, 0.5, h * 0.05)
-	arms(2, 3, 0.56, 0.24, 2.2, 1.2, h * 0.04)
-	-- the rim: a ragged ring of light, each piece a little different
-	local rimN = 16
-	for i = 0, rimN - 1 do
-		local skip = torn and (i == 3 or i == 4 or i == 11)
-		if not skip then
-			local a = (i + R.num(-0.2, 0.2)) / rimN * math.pi * 2
-			local out = if torn then R.num(0.98, 1.2) else R.num(0.97, 1.04)
-			local px, py = cx + rx * out * math.cos(a), cy + ry * out * math.sin(a)
-			local tx, ty = -rx * math.sin(a), ry * math.cos(a)
-			local len = math.sqrt(tx * tx + ty * ty) * (math.pi * 2 / rimN) * 1.3
-			local f = g:bar(px, py, len, h * (if torn then R.num(0.045, 0.09) else R.num(0.04, 0.062)), math.deg(math.atan2(ty, tx)) + (if torn then R.num(-16, 16) else 0), pal.rim:Lerp(WHITE, R.num(0.1, 0.5)), 1)
-			tag(f, "shimmer")
-		end
+	arms(3, 4, 0.9, 0.42, 2.4, 0.45, h * 0.05)
+	arms(2, 3, 0.58, 0.28, 2.0, 1.1, h * 0.04)
+	-- ragged pieces riding the rim, each a little different
+	local flecks = if torn then 9 else 7
+	for i = 1, flecks do
+		local a = (i + R.num(-0.3, 0.3)) / flecks * math.pi * 2
+		local out = if torn then R.num(1.06, 1.42) else R.num(1.0, 1.07)
+		local px, py = cx + rx * out * math.cos(a), cy + ry * out * math.sin(a)
+		local tx, ty = -rx * math.sin(a), ry * math.cos(a)
+		local f = g:bar(px, py, h * R.num(0.07, 0.15), h * R.num(0.022, 0.04), math.deg(math.atan2(ty, tx)) + (if torn then R.num(-40, 40) else 0), pal.horizon, R.num(0.7, 1))
+		tag(f, "shimmer")
 	end
 	-- the eye, and the bright ring just round it
-	local eye = g:round(cx - rx * 0.3, cy - ry * 0.3, rx * 0.6, ry * 0.6, pal.eye, 1, 0.5)
-	if torn then
-		eye.Size = UDim2.fromScale(rx * 1.0 / W, ry * 0.94 / H)
-		eye.Position = UDim2.fromScale((cx - rx * 0.5) / W, (cy - ry * 0.47) / H)
-	end
+	local e = if torn then 0.5 else 0.27
+	local eye = g:round(cx - rx * e, cy - ry * e, rx * e * 2, ry * e * 2, pal.eye, 1, 0.5)
 	local s = Instance.new("UIStroke")
 	s.Color = pal.horizon
-	s.Thickness = if torn then 1 else 1.5
-	s.Transparency = if torn then 0.5 else 0.1
+	s.Thickness = 1.5
+	s.Transparency = if torn then 0.45 else 0.05
 	s.Parent = eye
 	-- sparks drawn in from the rim
 	for i = 1, 4 do
 		local a = R.num(0, math.pi * 2)
-		local f = g:box(cx + rx * 1.12 * math.cos(a), cy + ry * 1.12 * math.sin(a), 1.2, 1.2, pal.horizon, 0.9)
-		f:SetAttribute("Anim", "inflow")
-		f:SetAttribute("Swirl", string.format("%.3f,%.3f,%.3f,%.3f,%.4f,%.3f", cx, cy, rx, ry, a, 0.3 + i * 0.07))
+		local f = g:box(cx + rx * 1.1 * math.cos(a), cy + ry * 1.1 * math.sin(a), 1.2, 1.2, pal.horizon, 0.9)
+		swirlTag(f, "inflow", cx, cy, rx, ry, a, 0.3 + i * 0.07)
 	end
 	if torn then
-		-- cracks in the air where it tore: each a bent streak leading away from the rim
-		for i = 1, 6 do
-			local a = (i + R.num(-0.3, 0.3)) / 6 * math.pi * 2
-			local x0, y0 = cx + rx * 1.12 * math.cos(a), cy + ry * 1.08 * math.sin(a)
-			local l1 = R.num(4, 8)
+		-- cracks in the air where it tore: bent streaks leading away from the rim
+		for i = 1, 5 do
+			local a = (i + R.num(-0.3, 0.3)) / 5 * math.pi * 2 - 0.4
+			local x0, y0 = cx + rx * 1.1 * math.cos(a), cy + ry * 1.06 * math.sin(a)
+			local l1 = R.num(5, 9)
 			local a1 = a + R.num(-0.5, 0.5)
 			local x1, y1 = x0 + l1 * math.cos(a1), y0 + l1 * math.sin(a1) * 0.8
-			local a2 = a + R.num(-0.7, 0.7)
+			local a2 = a + R.num(-0.8, 0.8)
 			local l2 = R.num(3, 7)
 			local x2, y2 = x1 + l2 * math.cos(a2), y1 + l2 * math.sin(a2) * 0.8
-			tag(g:line(x0, y0, x1, y1, 1.2, pal.horizon, 0.95), "flicker")
+			tag(g:line(x0, y0, x1, y1, 1.3, pal.horizon, 0.95), "flicker")
 			tag(g:line(x1, y1, x2, y2, 0.9, pal.rim, 0.8), "flicker")
 		end
 	end
@@ -641,35 +655,33 @@ local function drawGate(b: any, R: any, cx: number, base: number, h: number, o: 
 end
 
 -- the Gate's light on what stands round it: a wash over the walls behind it (drawn before the
--- Gate), then a pool on the ground and its long reflection toward us (drawn after)
+-- Gate), then a pool on the ground and its long reflection toward us
 local function gateWash(b: any, cx: number, base: number, h: number, o: any)
 	local pal = gatePalette(o.kind)
-	b:fade(cx - h * 1.9, base - h * 1.25, h * 3.8, h * 1.3, pal.light, 0, { 0, 0.2, 0 })
+	b:fade(cx - h * 1.5, base - h * 1.2, h * 3, h * 1.2, pal.light, 0, { 0, 0.24, 0 })
 end
-local function gatePool(b: any, cx: number, base: number, h: number, o: any, ground: number?)
+local function gatePool(b: any, cx: number, base: number, h: number, o: any)
 	local pal = gatePalette(o.kind)
-	local floor = ground or (H - base)
-	local pool = b:round(cx - h * 1.25, base - 2.2, h * 2.5, 6.4, pal.light, 0.4, 0.5)
+	local floor = H - base
+	local pool = b:round(cx - h * 0.95, base - 2.4, h * 1.9, 6, pal.light, 0.5, 0.5)
 	b:grad(pool, 0, nil, { 0, 1, 0 })
-	b:fade(cx - h * 0.24, base + 0.5, h * 0.48, floor, pal.horizon, 90, { 0.4, 0 })
-	b:fade(cx - h * 0.9, base, h * 1.8, floor, pal.light, 90, { 0.22, 0 })
+	b:fade(cx - h * 0.62, base + 1, h * 1.24, floor, pal.light, 90, { 0.3, 0 })
+	b:fade(cx - h * 0.16, base + 1, h * 0.32, floor, pal.horizon, 90, { 0.45, 0 })
 end
-
 -- ── the finishing layers every banner gets: the edges fall away, the bottom fades into the card ──
 local function finish(root: Frame, fade: Color3?)
 	local b = newBrush(root, 100, 100)
 	b.z = 500
-	local v = b:fade(0, 0, 100, 100, BLACK, 0, { { 0, 0.62 }, { 0.16, 0 }, { 0.84, 0 }, { 1, 0.62 } })
+	local v = b:fade(0, 0, 100, 100, BLACK, 0, { { 0, 0.6 }, { 0.15, 0 }, { 0.85, 0 }, { 1, 0.6 } })
 	v.Name = "Vignette"
-	local top = b:fade(0, 0, 100, 30, BLACK, 90, { 0.34, 0 })
-	top.Name = "Vignette"
-	local f = b:fade(0, 58, 100, 42, fade or Theme.colors.paper, 90, { { 0, 0 }, { 0.55, 0.42 }, { 1, 1 } })
+	local f = b:fade(0, 60, 100, 40, fade or Theme.colors.paper, 90, { { 0, 0 }, { 0.5, 0.3 }, { 1, 1 } })
 	f.Name = "Fade"
 end
 
 -- ══ THE SCENES ═════════════════════════════════════════════════════════════
 -- Each scene is { draw = function(b, k) } on the stage's brush. k: { R (the seed's random
 -- numbers), take (1-3: which take of the place), state, rank, kind, place, card }.
+-- What matters stands between y 0 and about 84: below that the picture fades into the card.
 
 local SCENES: { [string]: any } = {}
 local ORDER: { string } = {}
@@ -679,124 +691,630 @@ local function scene(id: string, def: any)
 	table.insert(ORDER, id)
 end
 
+-- the city behind a place: the far towers in haze, Namsan if it shows, the blocks nearer in.
+-- o: { horizon, base (where the blocks stand), hill (Namsan's x), gap = { x, half } (nothing
+-- drawn there: the Gate hides it), lo, hi (how tall the blocks are), detail (how many get every
+-- window), haze }
+local function cityBack(b: any, k: any, o: any)
+	local R = k.R
+	local horizon = o.horizon or 64
+	sky(b, k.sky or "night", horizon)
+	stars(b, R, o.stars or 5, 24)
+	farSkyline(b, R, horizon + 1, 16, 34, INK.far)
+	-- the city's glow, low between the far towers and the near ones
+	local haze = o.haze or 0.5
+	if haze > 0 then
+		b:fade(X_MIN, horizon - 24, X_MAX - X_MIN, 26, INK.glow, 90, { 0, haze })
+	end
+	if o.hill then
+		namsan(b, o.hill, horizon - 5, INK.far:Lerp(INK.mid, 0.5))
+	end
+	local base = o.base or horizon + 2
+	local x = X_MIN
+	local detailed = 0
+	while x < X_MAX do
+		local w = R.num(40, 60)
+		local mid = x + w / 2
+		if not (o.gap and math.abs(mid - o.gap[1]) < o.gap[2]) then
+			local low = o.hill ~= nil and math.abs(mid - o.hill) < 46
+			local h = if low then R.num(12, 20) else R.num(o.lo or 28, o.hi or 50)
+			local centre = mid > 50 and mid < 310
+			if not low and centre and detailed < (o.detail or 2) and R.chance(0.75) then
+				detailed += 1
+				apartment(b, R, x, base, w, h, INK.mid)
+			elseif low or R.chance(0.5) then
+				apartment(b, R, x, base, w, h, INK.mid, true)
+			else
+				tower(b, R, x + w * 0.12, base, w * 0.76, h + R.num(4, 12), INK.mid, centre and R.chance(0.5))
+			end
+		end
+		x += w + R.num(3, 10)
+	end
+end
 -- ── Gate places: where the world's own incidents put a Gate ────────────────────
 -- A place is { back = function(b, k) -> anchors, front = function(b, k, anchors)? }. back draws
--- the place and says where the Gate stands: { gx, base (the ground under it), people = { { x, foot,
--- h } ... } }. The Gate, what the state adds (a crowd, a raid team, a break) and front (what
--- stands closer than the Gate) are drawn over it by gateScene.
+-- the place and says where the Gate stands: { gx, base (the ground under it), ground (where the
+-- ground begins), h (how tall a C-rank Gate stands here), people (where a crowd stands) }. The
+-- Gate, what the state adds (a crowd, a raid team, a break) and front (what stands closer than
+-- the Gate) are drawn over it by gateScene. k.quiet: the state wants the place emptier (a
+-- cordon, a break: shutters down).
 local PLACES: { [string]: any } = {}
 local PLACE_ORDER = { "street", "plaza", "station", "parking", "construction", "park", "riverside", "industrial", "residential", "forest", "mountain", "farmland", "coast" }
+
+-- the ground a city place stands on: wet, lit from its far edge
+local function road(b: any, ground: number, colors: { any }?)
+	b:wash(X_MIN, ground, X_MAX - X_MIN, H - ground, colors or { INK.roadLit, INK.road, INK.front }, 90)
+end
+
+-- a row of low shops along the far side of a street: some lit at the pavement, signs down their
+-- walls (each sign lies in the wet road: returns where). o: { tall, wide (how many signs of each
+-- kind), skip = { x, half } (nothing there), avoid = { x... } (poles the signs keep clear of) }
+local function shopRow(b: any, k: any, ground: number, o: any): { any }
+	local R = k.R
+	local x = X_MIN + R.num(0, 12)
+	local n, tall, wide = 0, 0, 0
+	local wet = {}
+	local skip = o.skip or { 180, 20 }
+	while x < X_MAX do
+		local w = R.num(24, 40)
+		local h = R.num(o.lo or 9, o.hi or 19)
+		local mid = x + w / 2
+		if math.abs(mid - skip[1]) > skip[2] then
+			n += 1
+			b:box(x, ground - h, w + 0.5, h, INK.near)
+			local shown = mid > -30 and mid < 390
+			if shown and not k.quiet and R.chance(0.6) then
+				-- the shop front: light through the glass
+				local c = R.pick({ INK.warm, INK.warm, INK.cool, NEON[3] })
+				local ww = w * R.num(0.45, 0.7)
+				local wx = x + R.num(2, w - ww - 2)
+				b:fade(wx, ground - 5.6, ww, 5.6, c, 90, { 0.95, 0.55 })
+				if wide < (o.wide or 2) and mid > 20 and mid < 340 and R.chance(0.6) then
+					wide += 1
+					shopSign(b, R, wx - 1, ground - 9.2, ww + 2, 3.4, NEON[(n % #NEON) + 1])
+				end
+			end
+			local clear = math.abs(mid - skip[1]) > skip[2] + 26
+			for _, ax in o.avoid or {} do
+				clear = clear and math.abs(mid - ax) > 16
+			end
+			if tall < (o.tall or 3) and mid > 44 and mid < 316 and clear then
+				tall += 1
+				local color = NEON[((n + k.take * 2) % #NEON) + 1]
+				local sw, sh = 6.6, R.num(16, 20)
+				local sx = x + R.num(1, w - sw - 1)
+				local sign = wallSign(b, R, sx, ground - h - sh * 0.36, sw, sh, color)
+				if tall == 2 then
+					tag(sign, "flicker")
+				end
+				table.insert(wet, { sx, sw, color })
+			elseif shown and R.chance(0.3) then
+				-- a water tank on the roof
+				b:box(x + R.num(2, w - 8), ground - h - 3.2, 5.5, 3.4, INK.near)
+			end
+		end
+		x += w + (if R.chance(0.2) then R.num(2, 5) else 0)
+	end
+	return wet
+end
 
 -- a street: shops under apartment blocks, signs down the walls, cables, the crossing
 PLACES.street = {
 	back = function(b: any, k: any)
-		local R = k.R
-		local ground = 76
-		sky(b, if k.state == "break" then "alarm" else "night", 64)
-		stars(b, R, 9, 30)
-		farSkyline(b, R, 66, 16, 34, INK.far, 1)
-		if k.take ~= 2 then
-			namsan(b, if k.take == 1 then 92 else 276, 58, INK.far:Lerp(INK.mid, 0.35))
+		local ground = 66
+		local hillX = if k.take == 1 then 98 elseif k.take == 3 then 264 else nil
+		cityBack(b, k, { horizon = 62, base = 64, hill = hillX, gap = { 180, 24 }, detail = 2 })
+		local wet = shopRow(b, k, ground, { tall = 3, wide = 2, avoid = { 72, 288 } })
+		-- the road, wet: every sign lies in it
+		road(b, ground)
+		for _, s in wet do
+			b:fade(s[1], ground + 0.4, s[2], 13, s[3], 90, { 0.45, 0 })
 		end
-		-- the blocks behind the street
-		local x = X_MIN
-		while x < X_MAX do
-			local w = R.num(26, 40)
-			local gap = math.abs(x + w / 2 - 180) < 30
-			if not gap then
-				if R.chance(if k.take == 2 then 0.25 else 0.7) then
-					apartment(b, R, x, 70, w, R.num(34, 52), INK.mid, x > -60 and x < 400)
-				else
-					tower(b, R, x, 70, w * 0.8, R.num(44, 66), INK.mid)
-				end
-			end
-			x += w + R.num(3, 9)
-		end
-		-- haze between the blocks and the street
-		b:fade(X_MIN, 46, X_MAX - X_MIN, 26, INK.skyLow, 90, { 0, 0.5 })
-		-- the street's own row: low shops, lit at the pavement, signs down their walls
-		x = X_MIN
-		local n = 0
-		while x < X_MAX do
-			local w = R.num(22, 34)
-			local h = R.num(14, 24)
-			local near = math.abs(x + w / 2 - 180) < 36
-			if not near then
-				n += 1
-				b:box(x, ground - h, w + 0.5, h, INK.near)
-				-- the shop front: light through the glass, onto the pavement
-				local c = R.pick({ INK.warm, INK.warm, INK.cool, NEON[3] })
-				b:fade(x + 1.5, ground - 6.5, w - 3, 6.5, c, 90, { 0.75, 0.35 })
-				b:box(x + 1.5, ground - 7.6, w - 3, 1.2, R.pick(NEON), 0.9)
-				if x > -80 and x < 420 and R.chance(0.8) then
-					local sw = R.num(4.6, 5.6)
-					local sh = R.num(13, 19)
-					local sign = wallSign(b, R, x + R.num(1, w - sw - 1), ground - h - sh * 0.35, sw, sh, NEON[(n % #NEON) + 1])
-					if n % 4 == 0 then
-						tag(sign, "flicker")
-					end
-				end
-			end
-			x += w
-		end
-		-- the road, wet, and the crossing painted on it
-		b:wash(X_MIN, ground, X_MAX - X_MIN, H - ground, { INK.roadLit, INK.road, INK.front }, 90)
-		local cross = b:box(180 - 46, ground + 9, 92, 7, WHITE, 0.2)
-		b:stripes(cross, 9, 0.5, 0)
-		return { gx = 180, base = ground + 4, ground = ground, h = 50 }
+		local cross = b:box(180 - 62, ground + 5, 124, 4.6, WHITE, 0.2)
+		b:stripes(cross, 5, 0.5, 0)
+		return { gx = 180, base = 77, ground = ground, h = 60 }
 	end,
 	front = function(b: any, k: any, A: any)
 		-- poles and the cables strung between them
-		for _, x in { 62, 298 } do
-			b:box(x - 0.6, 30, 1.3, A.ground - 30, INK.front)
-			b:box(x - 5, 34, 10, 1, INK.front)
+		for _, x in { 72, 288 } do
+			b:box(x - 0.6, 22, 1.3, A.ground - 22 + 6, INK.front)
+			b:box(x - 5, 25.6, 10, 1, INK.front)
 		end
-		b:line(62, 34.5, 180, 38, 0.8, INK.front, 0.9)
-		b:line(180, 38, 298, 34.5, 0.8, INK.front, 0.9)
-		b:line(62, 37, 180, 41.5, 0.8, INK.front, 0.8)
-		b:line(180, 41.5, 298, 37, 0.8, INK.front, 0.8)
-		b:box(X_MIN, 34.2, 62 - X_MIN, 0.8, INK.front, 0.9)
-		b:box(298, 34.2, X_MAX - 298, 0.8, INK.front, 0.9)
+		b:line(72, 26, 180, 30, 0.8, INK.front, 0.9)
+		b:line(180, 30, 288, 26, 0.8, INK.front, 0.9)
 	end,
 }
 
--- what a state adds in front of a Gate
-local function crowd(b: any, k: any, A: any)
-	local R = k.R
-	local pal = gatePalette(k.kind)
-	local spots = { { -64, 0 }, { -48, 6 }, { 52, 3 }, { 70, 8 }, { -84, 9 } }
-	for i, s in spots do
-		local x, foot = A.gx + s[1] + R.num(-4, 4), A.base + 6 + s[2]
-		local h = 15 + s[2] * 0.5
-		person(b, x, foot, h, INK.front, if i % 2 == 1 then pal.horizon else nil)
-		-- the Gate's light along the side that faces it
-		b:box(x + (if s[1] < 0 then h * 0.13 else -h * 0.15), foot - h * 0.76, 0.8, h * 0.5, pal.rim, 0.75)
+-- a plaza: glass towers round an open square, the big screen, the fountain
+PLACES.plaza = {
+	back = function(b: any, k: any)
+		local R = k.R
+		local ground = 66
+		cityBack(b, k, { horizon = 62, base = 64, gap = { 180, 24 }, lo = 36, hi = 58, detail = 1 })
+		-- the shopping centre along the square: glass, lit from inside, its screen
+		local side = if k.take == 2 then 1 else -1
+		local mx = if side < 0 then -40 else 214
+		b:box(mx, ground - 26, 186, 26, INK.near)
+		local glass = b:box(mx + 3, ground - 22, 180, 19, INK.cool, 0.34)
+		b:stripes(glass, 9, 0.5, 0)
+		b:box(mx, ground - 27.4, 186, 1.6, INK.cool, 0.7)
+		-- the screen: the news, or the alert
+		local sx = if side < 0 then 86 else 232
+		local alert = k.state == "break"
+		b:box(sx - 1, ground - 43, 44, 22, INK.front)
+		local screen = b:wash(sx, ground - 42, 42, 20, if alert then { rgb(0x7a1420), rgb(0xd83a44) } else { rgb(0x1c3f9c), rgb(0x6fb4ff) }, 90)
+		tag(screen, "pulse")
+		b:text(sx + 2, ground - 39.5, 38, 7, if alert then "EVACUATE" elseif k.state == "raid" then "CORDON" else "GATE ALERT", WHITE, 1, "title")
+		b:text(sx + 2, ground - 31, 38, 4.6, R.pick({ "HUNTER NEWS LIVE", "CHANNEL 9 LIVE", "CITY NEWS LIVE" }), WHITE, 0.85, "display")
+		-- the square: pale paving, lamps set into it
+		road(b, ground, { rgb(0x2a3466), rgb(0x141b40), INK.front })
+		local seams = b:box(X_MIN, ground, X_MAX - X_MIN, 9, INK.front, 0.3)
+		b:stripes(seams, 9, 0.12, 0)
+		-- the fountain, on the other side from the screen
+		local fx = 180 - side * 62
+		b:round(fx - 22, ground + 3.4, 44, 6.4, rgb(0x3a4680), 1, 0.4)
+		b:round(fx - 19, ground + 2.6, 38, 3, rgb(0x6fb4ff), 0.55, 0.5)
+		for i = -1, 1 do
+			tag(b:fade(fx + i * 9 - 1, ground - 9 + math.abs(i) * 4, 2, 12 - math.abs(i) * 4, rgb(0xcfe8ff), 90, { 0.9, 0.2 }), "shimmer")
+		end
+		return { gx = 180, base = 78, ground = ground, h = 60 }
+	end,
+	front = function(b: any, k: any, A: any)
+		-- lamps along the near edge of the square
+		for _, x in { 96, 264 } do
+			b:box(x - 0.6, A.ground - 20, 1.2, 34, INK.front)
+			b:disc(x, A.ground - 21, 2.2, INK.lamp)
+			b:disc(x, A.ground - 21, 6, INK.lamp, 0.16)
+		end
+	end,
+}
+
+-- the names a station's sign can carry (districts and streets are real; the card's own place is
+-- used when it names a station)
+local STATIONS = { "GURO", "HAPJEONG", "SEOLLEUNG", "SAMSEONG", "MANGWON", "GASAN", "SINCHON" }
+local LINES = { rgb(0x3cb44a), rgb(0xff8a2a), rgb(0x2a7de1), rgb(0xa05ad6) }
+local function stationName(k: any): string
+	local text = k.card and (tostring(k.card.title or "") .. " " .. tostring(k.card.text or "")) or ""
+	local name = string.match(text, "(%u%l+ ?%u?%l*) Station")
+	if name and #name <= 12 then
+		return string.upper(name)
+	end
+	return k.R.pick(STATIONS)
+end
+
+-- a subway entrance: the stairs down under their glass roof, the sign, a bus shelter
+PLACES.station = {
+	back = function(b: any, k: any)
+		local R = k.R
+		local ground = 66
+		local hillX = if k.take == 3 then 268 else nil
+		cityBack(b, k, { horizon = 62, base = 64, hill = hillX, gap = { 180, 24 }, detail = 1 })
+		shopRow(b, k, ground, { tall = 1, wide = 1, skip = { 150, 64 }, avoid = { 244 } })
+		road(b, ground)
+		-- the entrance: glass walls, a roof, the stairwell's light coming up
+		local ex = 96
+		local line = LINES[k.take] or LINES[1]
+		b:fade(ex + 2, ground - 15, 44, 21, INK.lamp, 90, { 0.15, 0.85 })
+		local steps = b:box(ex + 6, ground - 4, 36, 10, INK.front, 0.5)
+		b:stripes(steps, 4, 0.3, 90, 0)
+		b:box(ex, ground - 16, 2.2, 22, INK.front)
+		b:box(ex + 45.8, ground - 16, 2.2, 22, INK.front)
+		local glassL = b:box(ex + 2.2, ground - 14, 10, 20, INK.cool, 0.22)
+		b:stripes(glassL, 2, 0.84, 0)
+		b:round(ex - 3, ground - 19.4, 54, 4, INK.front, 1, 0.3)
+		-- the name over the stairs, in the line's color
+		b:box(ex + 1, ground - 26, 46, 6.4, rgb(0xf2f4fa))
+		b:box(ex + 1, ground - 26, 7.4, 6.4, line)
+		b:text(ex + 1.6, ground - 25.2, 6.2, 4.8, tostring(k.take + 1), WHITE, 1, "title")
+		b:text(ex + 10, ground - 25, 36, 4.6, stationName(k), rgb(0x0a0d1c), 1, "title")
+		-- the pylon beside it: the line's ring
+		b:box(ex - 9.6, ground - 30, 1.4, 36, INK.front)
+		b:disc(ex - 9, ground - 33, 4.4, line)
+		b:disc(ex - 9, ground - 33, 2.6, rgb(0xf2f4fa))
+		-- a bus shelter on the far side: its roof, its lit panel
+		local sx = 232
+		b:box(sx, ground - 15, 34, 1.6, INK.front)
+		b:box(sx + 2, ground - 15, 1.2, 19, INK.front)
+		b:box(sx + 31, ground - 15, 1.2, 19, INK.front)
+		tag(b:wash(sx + 20, ground - 12.4, 10, 13, { rgb(0xfff0c8), R.pick(NEON) }, 90), "pulse")
+		b:box(sx + 5, ground - 3.4, 13, 1.4, INK.front)
+		return { gx = 180, base = 77, ground = ground, h = 58, people = { { -44, 9, 22 }, { 50, 7, 21 }, { 70, 13, 25 } } }
+	end,
+}
+
+-- a car, parked: `alarm` sets its lamps flashing (5 instances, 7 with the lamps)
+local function car(b: any, x: number, foot: number, w: number, color: Color3, alarm: boolean?)
+	local h = w * 0.3
+	b:round(x, foot - h - 0.8, w, h, color, 1, 0.34)
+	b:round(x + w * 0.2, foot - h * 1.86, w * 0.56, h * 1.2, color, 1, 0.36)
+	b:box(x + w * 0.27, foot - h * 1.66, w * 0.42, h * 0.62, rgb(0x1c2850))
+	if alarm then
+		tag(b:box(x + 0.4, foot - h * 0.86, 1.8, 1.3, rgb(0xffb84a)), "blink")
+		tag(b:box(x + w - 2.2, foot - h * 0.86, 1.8, 1.3, rgb(0xffb84a)), "blink")
 	end
 end
 
-local function gateScene(b: any, k: any, place: string)
-	local P = PLACES[place] or PLACES.street
+-- a car park: the decks behind, rows of cars with every alarm going, the lamps on their masts
+PLACES.parking = {
+	back = function(b: any, k: any)
+		local R = k.R
+		local ground = 64
+		cityBack(b, k, { horizon = 60, base = 62, gap = { 180, 24 }, detail = 1, lo = 30, hi = 48 })
+		-- the parking decks: open floors, a car's lamps here and there
+		local side = if k.take == 2 then 1 else -1
+		local dx = if side < 0 then 24 else 218
+		b:box(dx, ground - 30, 118, 30, INK.near)
+		local decks = b:box(dx + 2, ground - 27, 114, 24, rgb(0x1a2550))
+		b:stripes(decks, 4, 0.52, 90, 0)
+		local lamps = b:box(dx + 6, ground - 26, 106, 1.2, INK.warm, 0.8)
+		b:stripes(lamps, 9, 0.2, 0)
+		-- the sign: a white P on blue
+		local px = if side < 0 then dx + 100 else dx + 4
+		b:box(px + 5.4, ground - 44, 1.4, 16, INK.near)
+		b:round(px, ground - 47, 12, 12, rgb(0x2a57c8), 1, 0.2)
+		b:text(px + 1.5, ground - 46, 9, 10, "P", WHITE, 1, "title")
+		-- the lot: bays painted on it
+		road(b, ground, { rgb(0x1c2448), rgb(0x10163a), INK.front })
+		local bays = b:box(180 - 150, ground + 1, 300, 5, WHITE, 0.2)
+		b:stripes(bays, 9, 0.1, 0)
+		-- the far row of cars, their alarms all going
+		local colors = { rgb(0x2a3566), rgb(0x3c4470), rgb(0x1a2244), rgb(0x54305a), rgb(0x20405a) }
+		for i, x in { 62, 96, 232, 266, 300 } do
+			car(b, x + R.num(-2, 2), ground + 5, 26, colors[(i + k.take) % #colors + 1], not k.quiet or i % 2 == 0)
+		end
+		return { gx = 180, base = 78, ground = ground, h = 58, people = { { -52, 12, 24 }, { 58, 10, 23 } } }
+	end,
+	front = function(b: any, k: any, A: any)
+		-- the masts and their lamps
+		for _, x in { 130, 236 } do
+			b:box(x - 0.6, 8, 1.3, A.ground - 2, INK.front)
+			b:box(x - 6, 8, 12, 1.2, INK.front)
+			b:round(x - 7, 9.2, 5, 1.8, rgb(0xdff0ff), 1, 0.4)
+			b:round(x + 2, 9.2, 5, 1.8, rgb(0xdff0ff), 1, 0.4)
+			b:fade(x - 14, 11, 28, 40, rgb(0xdff0ff), 90, { 0.14, 0 })
+		end
+		-- the nearest cars, dark against it all
+		car(b, 84, A.base + 14, 34, INK.front, true)
+		car(b, 248, A.base + 15, 36, INK.front, true)
+	end,
+}
+
+-- a building site: the frame going up, the crane over it, the pit the Gate stands in
+local SITE = { concrete = rgb(0x39447a), crane = rgb(0xd29a2c), earth = rgb(0x3a3158), board = rgb(0xf2f4fa) }
+PLACES.construction = {
+	back = function(b: any, k: any)
+		local R = k.R
+		local ground = 66
+		cityBack(b, k, { horizon = 62, base = 64, gap = { 180, 24 }, detail = 0, lo = 24, hi = 42 })
+		-- the frame: floors and columns, nothing between them yet
+		local fx, fw, fh = 40, 86, 50
+		local floors = b:box(fx, ground - fh, fw, fh, SITE.concrete)
+		b:stripes(floors, 5, 0.2, 90, 0)
+		local cols = b:box(fx, ground - fh, fw, fh, SITE.concrete)
+		b:stripes(cols, 5, 0.13, 0, 0)
+		b:box(fx + fw - 2.2, ground - fh, 2.2, fh, SITE.concrete)
+		-- netting over one corner, and a lamp on a floor that's working late
+		b:box(fx, ground - fh * 0.62, fw * 0.4, fh * 0.62, rgb(0x2fa87c), 0.36)
+		tag(b:disc(fx + fw * 0.7, ground - fh * 0.7, 1.7, INK.lamp), "pulse")
+		b:disc(fx + fw * 0.7, ground - fh * 0.7, 7, INK.lamp, 0.2)
+		-- the crane: its mast, the long arm out over the site, the hook hanging
+		local cx = fx + fw + 12
+		local mast = b:box(cx - 1.8, 7, 3.6, ground - 7, SITE.crane:Lerp(BLACK, 0.3))
+		b:stripes(mast, 9, 0.7, 90)
+		b:box(cx - 30, 5.4, 196, 1.8, SITE.crane)
+		b:box(cx - 0.8, 0.6, 1.6, 5, SITE.crane)
+		b:line(cx, 1, cx + 84, 5.6, 0.8, SITE.crane, 0.8)
+		b:line(cx, 1, cx - 27, 5.6, 0.8, SITE.crane, 0.8)
+		b:box(cx - 31, 7, 10, 4.6, SITE.concrete)
+		b:box(cx + 2, 7, 6.4, 5, rgb(0x8a651c))
+		local hx = cx + R.num(96, 150)
+		b:box(hx - 0.45, 7, 0.9, R.num(8, 14), SITE.crane, 0.9)
+		tag(b:box(cx - 0.9, -0.4, 1.8, 1.8, INK.siren), "blink")
+		-- the hoarding along the street: its warning band, the board every site hangs up
+		b:box(X_MIN, ground - 8.5, X_MAX - X_MIN, 8.5, rgb(0x212b5a))
+		local band = b:box(X_MIN, ground - 8.5, X_MAX - X_MIN, 1.9, INK.tape, 0.95)
+		b:stripes(band, 9, 0.5, 0)
+		b:box(238, ground - 15.4, 44, 7.6, SITE.board)
+		b:text(240, ground - 14.4, 40, 5.6, "SAFETY FIRST", rgb(0x157a4c), 1, "title")
+		-- the site's ground, and the pit with the earth thrown up round it
+		road(b, ground, { rgb(0x2c2646), rgb(0x171430), INK.front })
+		for _, m in { { -84, 30, 9 }, { 56, 34, 11 } } do
+			b:round(180 + m[1], ground + 5 - m[3] * 0.6, m[2], m[3], SITE.earth, 1, 0.5)
+		end
+		b:round(180 - 60, ground + 3.4, 120, 12, rgb(0x05060d), 1, 0.5)
+		-- a digger at the edge of it: tracks, the cab, the arm folded over
+		local dx = 252
+		b:round(dx, ground + 2, 26, 4.6, INK.front, 1, 0.5)
+		b:box(dx + 3, ground - 6, 19, 8.4, SITE.crane)
+		b:box(dx + 12, ground - 11.6, 9, 6, SITE.crane:Lerp(BLACK, 0.2))
+		b:box(dx + 13.6, ground - 10.4, 5.8, 3.6, rgb(0x1c2850))
+		b:line(dx + 6, ground - 5, dx - 10, ground - 22, 2, SITE.crane)
+		b:line(dx - 10, ground - 22, dx - 20, ground - 4, 1.7, SITE.crane)
+		b:box(dx - 23.4, ground - 5, 5.6, 4.4, INK.front)
+		return { gx = 180, base = 79, ground = ground, h = 60, people = { { -62, 10, 23 }, { 44, 9, 22 } } }
+	end,
+	front = function(b: any, k: any, A: any)
+		-- a work lamp on its stand, each side of the pit
+		for _, s in { -1, 1 } do
+			local x = A.gx + s * 100
+			b:box(x - 0.6, A.ground - 11, 1.2, 22, INK.front)
+			b:box(x - 3.2, A.ground - 14.4, 6.4, 3.8, rgb(0xfff2c0))
+			b:disc(x, A.ground - 12.5, 8, rgb(0xfff2c0), 0.2)
+		end
+	end,
+}
+
+-- a tree: a trunk and a crown (4 instances; `tall`: a second crown, 6)
+local function tree(b: any, x: number, base: number, h: number, crown: Color3, trunk: Color3?, tall: boolean?)
+	b:box(x - h * 0.035, base - h * 0.5, h * 0.07, h * 0.5, trunk or INK.front)
+	b:round(x - h * 0.3, base - h, h * 0.6, h * 0.66, crown, 1, 0.5)
+	if tall then
+		b:round(x - h * 0.42, base - h * 0.74, h * 0.5, h * 0.42, crown, 1, 0.5)
+	end
+end
+
+-- a park: the trees with the city over their tops, a pavilion, lamps along the path
+PLACES.park = {
+	back = function(b: any, k: any)
+		local R = k.R
+		local ground = 66
+		sky(b, k.sky or "night", 62)
+		stars(b, R, 7, 26)
+		farSkyline(b, R, 62, 22, 40, INK.far)
+		b:fade(X_MIN, 36, X_MAX - X_MIN, 28, INK.glow, 90, { 0, 0.5 })
+		for _, t in { { 30, 52 }, { 118, 44 }, { 250, 48 }, { 330, 56 } } do
+			tower(b, R, t[1] + R.num(-8, 8), 62, 22, t[2], INK.mid, false)
+		end
+		-- the tree line: crowns run together, darker than the sky
+		local leaf = rgb(0x0c1a2c)
+		local x = X_MIN
+		while x < X_MAX do
+			local w = R.num(30, 52)
+			b:round(x, ground - R.num(18, 30), w, 40, leaf, 1, 0.5)
+			x += w * 0.72
+		end
+		-- the grass, and the path across it
+		road(b, ground, { rgb(0x14283a), rgb(0x0b1626), INK.front })
+		b:round(X_MIN, ground + 6, X_MAX - X_MIN, 7, rgb(0x2a3458), 0.7, 0.5)
+		-- the pavilion: a tiled roof on four posts
+		if k.take ~= 3 then
+			local px = if k.take == 1 then 104 else 256
+			b:peak(px - 23, ground - 25, 46, 9, INK.front)
+			b:box(px - 25, ground - 16.6, 50, 1.8, INK.front)
+			for i = 0, 3 do
+				b:box(px - 17 + i * 11, ground - 15, 1.4, 14, INK.front)
+			end
+			b:box(px - 20, ground - 2.4, 40, 2.6, INK.front)
+		end
+		-- birds going up off the trees
+		if k.state ~= "raid" then
+			for i = 1, 5 do
+				local bx, by = 180 + R.num(-70, 70), R.num(8, 30)
+				tag(b:bar(bx, by, 3.4, 0.9, if i % 2 == 0 then 24 else -24, INK.front, 0.9), "rise:0.12")
+			end
+		end
+		return { gx = 180, base = 78, ground = ground, h = 58, people = { { -56, 11, 23 }, { 60, 9, 22 } } }
+	end,
+	front = function(b: any, k: any, A: any)
+		-- the trees nearest us, lit along the side that faces the Gate
+		local pal = gatePalette(k.kind)
+		for _, t in { { -128, 60 }, { 122, 66 } } do
+			local x = A.gx + t[1]
+			tree(b, x, A.base + 12, t[2], rgb(0x060f1c), INK.front, true)
+			b:box(x + (if t[1] < 0 then 1.2 else -2.2), A.base + 12 - t[2] * 0.5, 1, t[2] * 0.5, pal.rim, 0.7)
+		end
+		-- a lamp on the path
+		local lx = if k.take == 1 then 262 else 98
+		b:box(lx - 0.6, A.ground - 22, 1.2, 30, INK.front)
+		b:disc(lx, A.ground - 23, 2.4, INK.lamp)
+		b:disc(lx, A.ground - 23, 7, INK.lamp, 0.16)
+	end,
+}
+
+-- the riverside: the Han, a bridge's arches and lamps, the far bank's towers lying in the water
+PLACES.riverside = {
+	back = function(b: any, k: any)
+		local R = k.R
+		local bank, ground = 50, 68
+		local hillX = if k.take == 1 then 96 elseif k.take == 2 then 262 else nil
+		sky(b, k.sky or "night", bank)
+		stars(b, R, 7, 22)
+		farSkyline(b, R, bank, 14, 28, INK.far)
+		b:fade(X_MIN, bank - 20, X_MAX - X_MIN, 20, INK.glow, 90, { 0, 0.5 })
+		if hillX then
+			namsan(b, hillX, bank - 3, INK.far:Lerp(INK.mid, 0.5))
+		end
+		-- the far bank: towers, and each one's light lying in the river
+		local lights = {}
+		local x = X_MIN
+		while x < X_MAX do
+			local w = R.num(22, 34)
+			local mid = x + w / 2
+			if not (hillX and math.abs(mid - hillX) < 40) then
+				local h = R.num(14, 30)
+				tower(b, R, x, bank, w, h, INK.mid, false)
+				if mid > 20 and mid < 340 and #lights < 4 and math.abs(mid - 180) > 40 then
+					table.insert(lights, { x + w * 0.3, w * 0.4 })
+				end
+			end
+			x += w + R.num(6, 22)
+		end
+		-- the river
+		b:wash(X_MIN, bank, X_MAX - X_MIN, ground - bank, { rgb(0x2c3a84), rgb(0x16205a), rgb(0x0b1132) }, 90)
+		for i, l in lights do
+			b:fade(l[1], bank, l[2], 16, if i % 2 == 0 then INK.cool else INK.warm, 90, { 0.7, 0 })
+		end
+		-- the bridge: piers, the deck, an arch over every span, lamps along it
+		local deck = bank + 1.5
+		for i = -3, 3 do
+			local px = 180 + i * 78 + 39
+			b:box(px - 2, deck, 4, 9, INK.near)
+			if i >= -2 and i <= 0 then
+				-- an arch is the top of a ring, cut off at the deck
+				local s, clip = b:sub(px + 2, deck - 15, 74, 15, 74, 15, true)
+				local _ = clip
+				s:ring(-13, 2, 100, 100, INK.near, 1, 2, 0.5)
+			end
+		end
+		b:box(X_MIN, deck - 0.6, X_MAX - X_MIN, 2.6, INK.near)
+		local lamps = b:box(180 - 160, deck - 1.8, 320, 1.2, INK.lamp, 0.95)
+		b:stripes(lamps, 9, 0.12, 0)
+		local glints = b:box(180 - 160, deck + 9, 320, 5, INK.lamp, 0.28)
+		b:stripes(glints, 9, 0.1, 0)
+		-- the Gate lies in the river too, either side of where it stands
+		b:fade(180 - 76, bank + 3, 152, 12, gatePalette(k.kind).light, 0, { 0, 0.35, 0 })
+		-- our bank: the path, the rail along the water
+		road(b, ground, { rgb(0x1e2750), rgb(0x10173a), INK.front })
+		b:box(X_MIN, ground - 5, X_MAX - X_MIN, 0.9, INK.front)
+		local posts = b:box(X_MIN, ground - 5, X_MAX - X_MIN, 5, INK.front)
+		b:stripes(posts, 9, 0.06, 0)
+		return { gx = 180, base = 79, ground = ground, h = 60, people = { { -58, 10, 23 }, { 52, 8, 22 }, { 74, 13, 25 } } }
+	end,
+	front = function(b: any, k: any, A: any)
+		-- a lamp on the path
+		local lx = if k.take == 3 then 100 else 262
+		streetLamp(b, lx, A.ground + 8, 34, if lx > 180 then -1 else 1)
+	end,
+}
+-- ── what a state puts in front of the Gate ──────────────────────────────────
+
+-- the Gate's light along the side of a figure that faces it
+local function rimLight(b: any, x: number, foot: number, h: number, side: number, color: Color3)
+	b:box(x + side * h * 0.15 - 0.45, foot - h * 0.76, 0.9, h * 0.44, color, 0.85)
+end
+
+-- a Gate just opened: people backing away from it, phones up
+local function crowd(b: any, k: any, A: any)
+	local R = k.R
+	local pal = gatePalette(k.kind)
+	local spots = A.people or { { -64, 12, 25 }, { -45, 7, 21 }, { 50, 9, 22 }, { 70, 14, 26 } }
+	for i, s in spots do
+		local x, foot, h = A.gx + s[1] + R.num(-3, 3), A.base + s[2], s[3]
+		local side = if s[1] < 0 then 1 else -1
+		person(b, x, foot, h, INK.front)
+		rimLight(b, x, foot, h, side, pal.rim)
+		if i % 2 == 1 then
+			phoneUp(b, x, foot, h, INK.front, pal.horizon, side)
+		end
+	end
+end
+
+-- an Association van: the measurement team's, its light turning (9 instances)
+local function van(b: any, x: number, foot: number, dir: number, light: Color3)
+	local w, h = 34, 15
+	b:round(x, foot - h - 2, w, h, rgb(0xcfd6e6), 1, 0.16)
+	b:box(x, foot - h * 0.6, w, 2.4, rgb(0x2a57c8))
+	local cab = if dir > 0 then x + w - 10.4 else x + 1.6
+	b:box(cab, foot - h - 0.4, 8.8, 5.4, rgb(0x0a1124))
+	b:disc(x + 7, foot - 2.6, 2.9, INK.front)
+	b:disc(x + w - 7, foot - 2.6, 2.9, INK.front)
+	tag(b:box(x + w * 0.5 - 2.5, foot - h - 3.9, 5, 2, light), "blink")
+end
+
+-- the raid assembling: the cordon, the Association's van, the team with their backs to us
+local function raid(b: any, k: any, A: any)
+	local R = k.R
+	local pal = gatePalette(k.kind)
+	local foot = A.base + 11
+	van(b, A.gx - 104, A.base + 5, 1, pal.rim)
+	-- the team: a tank with a shield, blades, a mage's staff, a healer's hood
+	local team = { { -31, 23, "shield" }, { -15, 25, "blade" }, { 0, 23.5, "staff" }, { 16, 25.5, "blade" }, { 31, 22, "hood" } }
+	for i, m in team do
+		local x = A.gx + m[1] + R.num(-1.5, 1.5)
+		local h = m[2]
+		local f = foot + (i % 2) * 2.5
+		person(b, x, f, h, INK.front, false, 0.36)
+		if m[3] == "shield" then
+			b:round(x - h * 0.46, f - h * 0.72, h * 0.34, h * 0.5, INK.front, 1, 0.3)
+		elseif m[3] == "blade" then
+			b:bar(x + 1, f - h * 0.62, h * 0.9, 1.1, if i == 2 then -58 else -122, INK.front)
+		elseif m[3] == "staff" then
+			b:box(x + h * 0.26, f - h * 1.2, 1, h * 1.2, INK.front)
+			tag(b:disc(x + h * 0.26 + 0.5, f - h * 1.24, 1.7, pal.horizon), "pulse")
+		else
+			b:round(x - h * 0.18, f - h * 1.05, h * 0.36, h * 0.32, INK.front, 1, 0.5)
+		end
+	end
+	-- the tape between us and them
+	local tape = b:box(A.gx - 90, foot - 4, 180, 1.8, INK.tape, 0.95)
+	b:stripes(tape, 9, 0.5, 0)
+	for _, x in { A.gx - 90, A.gx + 90 } do
+		b:box(x - 0.7, foot - 6, 1.4, 12, INK.front)
+	end
+end
+
+-- a monster, cut out: a heavy one that walks upright, or a low one on four legs. Shapes and
+-- lit eyes, nothing else.
+local function monster(b: any, x: number, foot: number, h: number, kind: string, dir: number, eyes: Color3)
+	if kind == "brute" then
+		b:round(x - h * 0.3, foot - h * 0.9, h * 0.6, h * 0.9, INK.front, 1, 0.42)
+		b:round(x + dir * h * 0.12 - h * 0.15, foot - h * 1.02, h * 0.3, h * 0.27, INK.front, 1, 0.4)
+		b:box(x + dir * h * 0.3 - 1.4, foot - h * 0.7, 3, h * 0.56, INK.front)
+		b:box(x + dir * h * 0.13, foot - h * 0.93, 1.5, 1.2, eyes)
+		b:box(x + dir * h * 0.13 + dir * 2.4, foot - h * 0.93, 1.5, 1.2, eyes)
+	else
+		b:round(x - h * 0.8, foot - h * 0.74, h * 1.6, h * 0.56, INK.front, 1, 0.5)
+		b:round(x + dir * h * 0.74 - h * 0.26, foot - h * 0.98, h * 0.52, h * 0.46, INK.front, 1, 0.4)
+		b:box(x - h * 0.6, foot - h * 0.3, 1.7, h * 0.3, INK.front)
+		b:box(x + h * 0.5, foot - h * 0.3, 1.7, h * 0.3, INK.front)
+		b:box(x + dir * h * 0.84, foot - h * 0.82, 1.5, 1.2, eyes)
+	end
+end
+
+-- a Dungeon Break: the Gate torn open, things loose in the street, sirens
+local function breakOut(b: any, k: any, A: any)
+	local R = k.R
+	local eyes = rgb(0xff6a3d)
+	-- the sirens' light on the walls: red one side, blue the other, turn about
+	tag(b:fade(X_MIN, 14, A.gx - 34 - X_MIN, A.ground - 14, INK.siren, 0, { 0.05, 0.32, 0 }), "siren:0")
+	tag(b:fade(A.gx + 34, 14, X_MAX - A.gx - 34, A.ground - 14, INK.sirenBlue, 0, { 0, 0.32, 0.05 }), "siren:1")
+	-- smoke going up behind the roofs
+	for _, sx in { A.gx - 78, A.gx + 104 } do
+		for i = 0, 2 do
+			tag(b:disc(sx + i * 4 + R.num(-2, 2), A.ground - 16 - i * 12, 7 + i * 3, rgb(0x1c1a34), 0.55 - i * 0.13), "drift")
+		end
+	end
+	-- a patrol car, its bar lit
+	local cx, cf = A.gx - 112, A.base + 6
+	b:round(cx, cf - 9, 28, 7.4, rgb(0xe8ecf4), 1, 0.3)
+	b:round(cx + 6.5, cf - 13.4, 14, 5.6, rgb(0x10182e), 1, 0.3)
+	b:disc(cx + 6, cf - 2.2, 2.5, INK.front)
+	b:disc(cx + 22, cf - 2.2, 2.5, INK.front)
+	tag(b:box(cx + 9, cf - 15.2, 4.4, 1.9, INK.siren), "siren:0")
+	tag(b:box(cx + 13.8, cf - 15.2, 4.4, 1.9, INK.sirenBlue), "siren:1")
+	-- what came out
+	monster(b, A.gx + 50 + R.num(-4, 4), A.base + 12, 30, "brute", 1, eyes)
+	monster(b, A.gx - 46 + R.num(-4, 4), A.base + 10, 13, "hound", -1, eyes)
+	monster(b, A.gx + 92 + R.num(-4, 4), A.base + 5, 9, "hound", 1, eyes)
+end
+
+local STATES = { open = crowd, raid = raid, ["break"] = breakOut }
+
+local function gateScene(b: any, k: any, place: string?)
+	local P = PLACES[place or k.place or "street"] or PLACES.street
+	k.sky = if k.state == "break" then "alarm" else "night"
+	k.quiet = k.state ~= "open"
 	local A = P.back(b, k)
 	local o = { kind = k.kind, rank = k.rank, torn = k.state == "break" }
-	local h = (A.h or 48) * (0.86 + 0.045 * (k.rank or 3))
+	local h = (A.h or 60) * (0.85 + 0.05 * (k.rank or 3))
+	A.gh = h
 	gateWash(b, A.gx, A.base, h, o)
-	gatePool(b, A.gx, A.base, h, o, H - A.base)
-	drawGate(b, k.R, A.gx, A.base, h, o)
-	crowd(b, k, A)
-	if P.front then
+	gatePool(b, A.gx, A.base, h, o)
+	drawGate(b, k.R, A.gx, A.base, h, o);
+	(STATES[k.state] or crowd)(b, k, A)
+	if P.front and k.state ~= "break" then
 		P.front(b, k, A)
 	end
 end
 
 for _, place in PLACE_ORDER do
 	scene("gate_" .. place, {
-		gate = true,
 		draw = function(b: any, k: any)
 			gateScene(b, k, place)
 		end,
 	})
 end
-
+-- ══ OTHER SCENES ══════════════════════════════════════════════════════════
 -- ══ DRAWING ═══════════════════════════════════════════════════════════════
 
 HunterScenes.fallback = "gate_street"
@@ -833,17 +1351,149 @@ function HunterScenes.draw(parent: Instance, sceneId: string, seed: number?, opt
 	stage.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	stage.Size = UDim2.fromScale(W / H, 1)
 	stage.Parent = root
-	local b = newBrush(stage, W, H)
-	local k = { R = R, take = R.int(1, 3), state = params.state, rank = params.rank, kind = params.kind, place = params.place, card = opts and opts.card }
+	-- a seed picks one of a place's three takes, and whether it is seen in the mirror
+	local take = R.int(1, 3)
+	local b = newBrush(stage, W, H, R.chance(0.5))
+	local k = { R = R, take = take, state = params.state, rank = params.rank, kind = params.kind, place = params.place, card = opts and opts.card }
 	def.draw(b, k)
 	finish(root, opts and opts.fade)
 	root.Parent = parent
 	return root
 end
 
+-- ── ambient motion ──────────────────────────────────────────────────────────
+-- The "Anim" attribute on a part says how it moves:
+--   swirl      a piece of a Gate's arm, carried round its spiral ("Swirl": the spiral's numbers)
+--   inflow     a spark drawn into a Gate from its rim
+--   shimmer    a piece of a Gate's rim, brightening as the light runs round it
+--   pulse      a light breathing            twinkle    a star
+--   flicker    a failing tube               blink      a warning light
+--   siren:n    a patrol car's bar: n 0 and 1 take turns
+--   drift      smoke, dust, a firefly       sway       something hanging
+--   fall:s     rain or snow (s: how fast)   rise:s     embers, steam
+--   scroll:s   a train, a car, a cloud: s widths of its box a second, wrapping
 function HunterScenes.animate(frame: Frame): () -> ()
-	local _ = RunService
-	return function() end
+	local items = {}
+	for _, d in frame:GetDescendants() do
+		local anim = d:GetAttribute("Anim")
+		if type(anim) == "string" and d:IsA("GuiObject") then
+			local kind, arg = string.match(anim, "^(%a+):?(.*)$")
+			local it = {
+				inst = d,
+				kind = kind or anim,
+				arg = tonumber(arg) or 0,
+				position = d.Position,
+				rotation = d.Rotation,
+				back = d.BackgroundTransparency,
+				text = if d:IsA("TextLabel") then (d :: TextLabel).TextTransparency else nil,
+				phase = #items * 1.73,
+				p = nil :: { number }?,
+			}
+			local numbers = d:GetAttribute("Swirl")
+			if type(numbers) == "string" then
+				local p = {}
+				for n in string.gmatch(numbers, "[^,]+") do
+					table.insert(p, tonumber(n) or 0)
+				end
+				it.p = p
+			end
+			table.insert(items, it)
+		end
+	end
+	local conn: RBXScriptConnection? = nil
+	local function restore()
+		for _, it in items do
+			local inst = it.inst
+			inst.Position = it.position
+			inst.Rotation = it.rotation
+			inst.BackgroundTransparency = it.back
+			if it.text then
+				(inst :: TextLabel).TextTransparency = it.text
+			end
+		end
+	end
+	local function stop()
+		if conn then
+			conn:Disconnect()
+			conn = nil
+			if frame.Parent then
+				restore()
+			end
+		end
+	end
+	if #items == 0 then
+		return stop
+	end
+	-- amount 0: as drawn; 1: gone
+	local function fadeTo(it, amount: number)
+		local inst = it.inst
+		inst.BackgroundTransparency = it.back + (1 - it.back) * amount
+		if it.text then
+			(inst :: TextLabel).TextTransparency = it.text + (1 - it.text) * amount
+		end
+	end
+	local clock, since = 0, 0
+	conn = RunService.Heartbeat:Connect(function(dt: number)
+		if not frame.Parent then
+			stop()
+			return
+		end
+		clock += dt
+		since += dt
+		if since < 1 / 30 then
+			return
+		end
+		since = 0
+		for _, it in items do
+			local kind = it.kind
+			local pos = it.position
+			local p = it.p
+			if kind == "swirl" and p then
+				-- p: cx, cy, rx, ry, phase, rho, drho, twist, speed
+				local a = p[5] + clock * p[9]
+				local cos, sin = math.cos(a), math.sin(a)
+				it.inst.Position = UDim2.fromScale((p[1] + p[3] * p[6] * cos) / W, (p[2] + p[4] * p[6] * sin) / H)
+				it.inst.Rotation = math.deg(math.atan2(p[4] * (p[7] * sin + p[6] * p[8] * cos), p[3] * (p[7] * cos - p[6] * p[8] * sin)))
+			elseif kind == "inflow" and p then
+				-- p: cx, cy, rx, ry, angle, speed
+				local u = (clock * p[6] + it.phase * 0.31) % 1
+				local rho = 1.15 - 0.85 * u
+				local a = p[5] + u * 1.7
+				it.inst.Position = UDim2.fromScale((p[1] + p[3] * rho * math.cos(a)) / W, (p[2] + p[4] * rho * math.sin(a)) / H)
+				fadeTo(it, 1 - math.sin(math.pi * u))
+			elseif kind == "shimmer" then
+				fadeTo(it, 0.55 * (0.5 + 0.5 * math.sin(clock * 3.2 + it.phase)))
+			elseif kind == "pulse" then
+				fadeTo(it, 0.3 * (0.5 + 0.5 * math.sin(clock * 1.9 + it.phase)))
+			elseif kind == "twinkle" then
+				fadeTo(it, 0.7 * (0.5 + 0.5 * math.sin(clock * 0.9 + it.phase * 3.1)))
+			elseif kind == "flicker" then
+				local n = math.noise(clock * 3.3 + it.phase, it.phase * 0.37)
+				fadeTo(it, if n > 0.28 then 0.85 elseif n > 0.2 then 0.4 else 0)
+			elseif kind == "blink" then
+				fadeTo(it, if (clock + it.phase) % 1.6 < 0.8 then 0 else 1)
+			elseif kind == "siren" then
+				fadeTo(it, if math.floor(clock * 2.6) % 2 == it.arg then 0 else 0.9)
+			elseif kind == "drift" then
+				it.inst.Position = pos + UDim2.fromScale(math.sin(clock * 0.35 + it.phase) * 0.012, math.sin(clock * 0.5 + it.phase * 2) * 0.03)
+			elseif kind == "sway" then
+				it.inst.Rotation = it.rotation + math.sin(clock * 1.2 + it.phase) * 2.5
+			elseif kind == "fall" then
+				local speed = if it.arg > 0 then it.arg else 0.9
+				local y = (pos.Y.Scale + clock * speed + it.phase * 0.1) % 1.2 - 0.1
+				it.inst.Position = UDim2.fromScale(pos.X.Scale + math.sin(clock * 0.8 + it.phase) * 0.004, y)
+			elseif kind == "rise" then
+				local speed = if it.arg > 0 then it.arg else 0.2
+				local u = (clock * speed + it.phase * 0.17) % 1
+				it.inst.Position = UDim2.fromScale(pos.X.Scale + math.sin(clock * 0.9 + it.phase) * 0.006, pos.Y.Scale - u * 0.22)
+				fadeTo(it, u)
+			elseif kind == "scroll" then
+				local x = (pos.X.Scale + clock * it.arg + 0.5) % 2 - 0.5
+				it.inst.Position = UDim2.fromScale(x, pos.Y.Scale)
+			end
+		end
+	end)
+	return stop
 end
 
 return HunterScenes
