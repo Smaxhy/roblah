@@ -396,13 +396,27 @@ print("== 3. they help: clashes and boss battles")
 do
 	local life = partyLife(4040, 3)
 	local raid = sim.eventsById.hw_raid_C
-	local join = raid.choices[2]
-	check(join.clash.party ~= nil and join.clash.party.kind == "raid", "a raid's fight is fought with the party (clash.party)")
-	local withP = sim:clashPreview(life, join.clash)
+	-- (a raid is gone into, in stages; what the party adds to a fight is measured on the same
+	-- fight as one exchange: the go-in choice's own numbers, without the boss room)
+	local go = raid.choices[1]
+	local join = { label = go.label, hw = go.hw, clash = table.clone(go.clash), win = go.win, lose = go.lose }
+	join.clash.boss = nil
+	check(go.go == true and join.clash.party ~= nil and join.clash.party.kind == "raid", "a raid's fight is fought with the party (clash.party)")
+	-- (a harder one, so that the difference they make can be seen in the odds)
+	local hard = table.clone(join.clash)
 	local saved = life.party.members
-	life.party.members = {}
-	local alone = sim:clashPreview(life, join.clash)
-	life.party.members = saved
+	local withP, alone = nil, nil
+	for step = 0, 24 do
+		hard.base = math.max(1, math.floor(join.clash.base * (0.3 + step * 0.05)))
+		life.party.members = {}
+		alone = sim:clashPreview(life, hard, true)
+		life.party.members = saved
+		withP = sim:clashPreview(life, hard, true)
+		local odds = alone.bestOdds or alone.odds
+		if odds > 0.15 and odds < 0.85 then
+			break
+		end
+	end
 	check(withP.party ~= nil and #withP.party.who == 3, "the odds preview names who's with you (" .. tostring(withP.party and #withP.party.who) .. ")")
 	check((withP.bestOdds or withP.odds) > (alone.bestOdds or alone.odds) + 0.05, string.format("and the odds are better with them (%d%% vs %d%% alone)", (withP.bestOdds or withP.odds) * 100, (alone.bestOdds or alone.odds) * 100))
 	check((withP.party.absorb or 0) > 0, string.format("a Tanker and a Healer take %d%% off a loss", (withP.party.absorb or 0) * 100))
@@ -412,7 +426,7 @@ do
 	local v = sim:view(life)
 	local hint = ""
 	for _, c in (v.pending and v.pending.choices) or (v.event and v.event.choices) or {} do
-		if c.index == 2 then
+		if c.index == 1 then
 			hint = c.hint or ""
 		end
 	end
@@ -493,6 +507,13 @@ do
 			logText[e.text] = true
 		end
 		Battle.act(sim, bl, { [key] = bl }, key, "strike", bestApproach(bl))
+		-- (raid mode: a push plays several turns; everything said in them is in the batch)
+		local batch = if bl.battle then bl.battle.played else (bl.battleDone and bl.battleDone.played)
+		for _, t in (batch and batch.turns) or {} do
+			for _, line in t.lines or {} do
+				logText[line.text] = true
+			end
+		end
 	end
 	local struck, healed, shielded = false, false, false
 	for t in logText do
@@ -808,7 +829,7 @@ do
 	for k = 1, 40 do
 		local l = adultLife(8200 + k, 3)
 		local n = #l.relations
-		local opt = sim.eventsById.hw_raid_C.choices[2]
+		local opt = sim.eventsById.hw_raid_C.choices[1]
 		local o = table.clone(opt)
 		o.win = table.clone(opt.win)
 		o.win.meet = table.clone(opt.win.meet)
@@ -817,7 +838,7 @@ do
 		if #l.relations > n then
 			met += 1
 			local r = l.relations[#l.relations]
-			if (r.rank or 0) >= 2 and (r.rank or 0) <= 3 then
+			if (r.rank or 0) >= 3 and (r.rank or 0) <= 4 then
 				nearRank += 1
 			end
 		end

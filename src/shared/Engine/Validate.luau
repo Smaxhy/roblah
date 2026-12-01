@@ -14,7 +14,7 @@ local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown
 -- (v0.14) an event's cutscene: client/UI/Stage.luau
 local SCENE_KEYS = { set = 1, time = 1, title = 1, kicker = 1, line = 1, voice = 1, reply = 1, color = 1, stand = 1, other = 1 }
 local SCENE_SETS = { street = 1, alley = 1, facility = 1, rooftop = 1, room = 1, nest = 1, underpass = 1, hall = 1, lake = 1, stairs = 1, gym = 1 }
-local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, win = 1, lose = 1, battle = 1, fled = 1, hw = 1, hwRewrite = 1 }
+local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, win = 1, lose = 1, battle = 1, fled = 1, hw = 1, hwRewrite = 1, halls = 1, stageName = 1, go = 1 }
 -- (BitLeveling) the tokens a Gate incident card fills (Engine/HunterWorld.luau: HW.tokens)
 local GATE_TOKENS = { gRank = 1, gARank = 1, gTrueRank = 1, gPlace = 1, gCity = 1, gCountry = 1, gAssoc = 1, gGuild = 1, gMonster = 1, gEnv = 1, gDead = 1, gScene = 1, gCrowd = 1, gTime = 1, gWarn = 1, gClass = 1 }
 local ACTIVITY_KEYS = {

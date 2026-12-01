@@ -276,7 +276,7 @@ function View.view(self: any, life: any): any
 				shown = Party.displayChoice(self, life, c)
 			end
 			local hint = if bossDef
-				then ((if c.hint then self:render(life, c.hint) .. " " else "") .. "A battle in turns: every turn, you choose.")
+				then ((if c.hint then self:render(life, c.hint) .. " " else "") .. (if pack.raid and pack.raid.auto then "You go in and it plays out; when it pauses, push on or pull out." else "A battle in turns: every turn, you choose."))
 				elseif c.hint then self:render(life, c.hint)
 				else nil
 			if partyLine then
@@ -292,6 +292,19 @@ function View.view(self: any, life: any): any
 				stakes = if c.clash and ok then self:stakesView(shown, life, sceneCtx) else nil,
 				-- (v0.16) a battle in turns: the way you fight is picked every turn, not here
 				battle = if bossDef then (bossDef.name or true) else nil,
+				-- (raid mode) the way into a Gate: one button, and the stages it leads through
+				go = if c.go then true else nil,
+				stages = if c.go and pack.raid and pack.raid.auto then (function()
+					local list = {}
+					for _, id in (if type(c.halls) == "table" then c.halls elseif c.halls then { c.halls } else {}) :: { any } do
+						local d = pack.bosses and pack.bosses[id]
+						table.insert(list, (d and d.kind) or "halls")
+					end
+					local first = if type(c.battle) == "table" then c.battle[1] else c.battle
+					local d = first and pack.bosses and pack.bosses[first]
+					table.insert(list, (d and d.kind) or "boss")
+					return list
+				end)() else nil,
 				-- a plain choice says what it gives too
 				gains = if not c.clash and c.result then self:stakesOf(c.result, nil, nil, life, sceneCtx) else nil,
 			})

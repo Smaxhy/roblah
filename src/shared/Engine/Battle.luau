@@ -34,6 +34,27 @@
 	class. The boss can go for them too. An ally brought to nothing goes down; when the fight
 	ends, Party.afterBattle says what that cost (hurt, or worse) and pays their shares. Every
 	ally move is in the battle log, and allies are in the view's fighters (ally = true).
+
+	RAID MODE (pack.raid = { auto = true }): for a game where a Hunter doesn't pick a way of
+	fighting every turn. You GO IN, and the fight plays itself: each turn every fighter does the
+	sensible thing (Battle.pick: the way of fighting with the best odds, a brace against a heavy
+	blow there's little chance of stopping), and the turns run on until a CHECKPOINT, where the
+	fight waits for you: at the start, when a stage is cleared, and when you are badly hurt.
+	At a checkpoint a fighter can only `push` on, drink a potion (`recover`: free there, it costs
+	no turn) or pull out (`flee`). The older actions still work (strike and guard mean push).
+
+	A raid is a run of STAGES (origin.stages = { { boss = id, kind = "halls" | "break" | "boss",
+	name? }, ... }): the Gate's halls (a pack of its monsters, with its own Health), then the
+	boss room. Clearing a stage lets the party catch its breath (a little Health back) and
+	brings on the next; the fight is won when the last stage falls. A stage's `name` stands in
+	for its def's (the Gate's own monsters under the halls' numbers).
+
+	The view then also carries: auto = true, stage = { index, count, kind, name, title },
+	stages = { { kind, name, cleared } }, played = { seq, turns = { turn... } } (every turn played
+	since the last checkpoint, each with stage, bossHp, bossMaxHp, hp = { [key] = Health },
+	allies = { { key, name, did, amount, to } } and lines = { { text, tone } }),
+	checkpoint = { reason = "start" | "stage" | "hurt" | "turns", text }, threat = { level 1..5,
+	word, line }, and options = push / recover / flee.
 ]]
 
 local Effects = require(script.Parent.Effects)
@@ -59,6 +80,9 @@ end
 Battle.statusOf = statusOf
 
 local function addLog(b, text: string, tone: string?)
+	if b.lines then
+		table.insert(b.lines, { text = text, tone = tone })
+	end
 	table.insert(b.log, { turn = b.turn, text = text, tone = tone })
 	while #b.log > LOG_KEEP do
 		table.remove(b.log, 1)
@@ -68,6 +92,29 @@ end
 function Battle.def(sim: any, id: string?): any
 	return id and sim.pack.bosses and sim.pack.bosses[id] or nil
 end
+
+-- the def of the stage being fought. A stage can carry its own name (a raid's halls are the
+-- Gate's own monsters): the same numbers, under that name.
+local NAMED: { [any]: { [string]: any } } = setmetatable({}, { __mode = "k" }) :: any
+local function defOf(sim: any, b: any): any
+	local def = Battle.def(sim, b.boss)
+	local name = b.name
+	if not def or type(name) ~= "string" or name == "" or name == def.name then
+		return def
+	end
+	local byName = NAMED[def]
+	if not byName then
+		byName = {}
+		NAMED[def] = byName
+	end
+	local named = byName[name]
+	if not named then
+		named = setmetatable({ name = name }, { __index = def })
+		byName[name] = named
+	end
+	return named
+end
+Battle.defOf = defOf
 
 local function fighterOf(b, key: string)
 	for _, f in b.fighters do
@@ -122,7 +169,7 @@ end
 
 -- the boss picks its next move and who it's aimed at, and says so
 local function pickNext(sim, b, rng)
-	local def = Battle.def(sim, b.boss)
+	local def = defOf(sim, b)
 	local moves = movesNow(def, b)
 	local weights = {}
 	for _, m in moves do
@@ -190,6 +237,9 @@ local function allyTake(b, a, dmg: number)
 	if a.hp <= 0 then
 		a.down = true
 		addLog(b, allyLabel(a) .. " goes down.", "danger")
+		if b.did then
+			table.insert(b.did, { key = a.key, name = a.name, did = "down" })
+		end
 	end
 	return taken
 end
@@ -225,6 +275,9 @@ local function allyAct(sim, b, a, lives, order, rng, reportOf)
 			local got = (worstLife.stats[sim.vital] or 0) - before
 			a.healed += got
 			addLog(b, string.format("%s mends %s: +%d Health.", allyLabel(a), worst.name, got), "good")
+			if b.did then
+				table.insert(b.did, { key = a.key, name = a.name, did = "heal", amount = got, to = worst.key })
+			end
 			return
 		end
 	elseif a.class == "tanker" then
@@ -239,6 +292,12 @@ local function allyAct(sim, b, a, lives, order, rng, reportOf)
 	d = math.max(1, d)
 	b.hp = math.max(0, b.hp - d)
 	a.dealt += d
+	if b.did then
+		if a.class == "tanker" then
+			table.insert(b.did, { key = a.key, name = a.name, did = "guard" })
+		end
+		table.insert(b.did, { key = a.key, name = a.name, did = "strike", amount = d, crit = crit or nil })
+	end
 	if a.class == "tanker" then
 		addLog(b, string.format("%s plants a shield in front of the party and %s: %d damage.", allyLabel(a), s.verb, d), "good")
 	else
@@ -267,7 +326,35 @@ local function newFighter(life)
 		acted = nil,
 		dealt = 0,
 		taken = 0,
+		ready = false,
 	}
+end
+
+-- (raid mode) a stage of a raid begins: its def, its Health (more of it against a party and
+-- against friends), its first move
+local function enterStage(sim: any, b: any, rng: any, first: boolean?)
+	local st = b.stages[b.stage]
+	b.boss = st.boss
+	b.name = st.name
+	local def = defOf(sim, b)
+	local hp = def.hp or 100
+	local up = 0
+	for _, a in b.allies or {} do
+		if not a.down then
+			up += 1
+		end
+	end
+	local inIt = 0
+	for _, f in b.fighters do
+		if active(b, f) then
+			inIt += 1
+		end
+	end
+	hp += math.floor((def.hp or 100) * 0.18 * up) + math.floor((def.hp or 100) * 0.6 * math.max(0, inIt - 1))
+	b.hp, b.maxHp, b.phase = hp, hp, 1
+	if not first then
+		addLog(b, bark(def, "start", rng) or (def.name .. "."), "danger")
+	end
 end
 
 function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, string?)
@@ -293,6 +380,27 @@ function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, s
 		outcome = nil,
 	}
 	life.battle = b
+	-- (raid mode) the fight plays itself between checkpoints; a raid is a run of stages
+	if sim.pack.raid and sim.pack.raid.auto then
+		b.auto = true
+		b.checkpoint = "start"
+		b.seq = 0
+	end
+	if type(origin.stages) == "table" and #origin.stages > 0 then
+		b.stages = {}
+		for _, st in origin.stages do
+			if Battle.def(sim, st.boss) then
+				table.insert(b.stages, { boss = st.boss, kind = st.kind or "boss", name = st.name })
+			end
+		end
+		if #b.stages > 0 then
+			b.stage = 1
+			enterStage(sim, b, life, true)
+			def = defOf(sim, b)
+		else
+			b.stages = nil
+		end
+	end
 	addLog(b, bark(def, "start", life) or (def.name .. " squares up."), "danger")
 	-- (v0.19) your party, the ones who came in with you (a boss holds out a little longer)
 	local allies = Party.allies(sim, life, def)
@@ -402,6 +510,34 @@ function Battle.act(sim: any, hostLife: any, lives: any, key: string, action: st
 	if action == "recover" and f.recovers <= 0 then
 		return nil, "Nothing left to patch yourself up with."
 	end
+	if b.auto then
+		-- RAID MODE: push on, drink a potion (free at a checkpoint), or pull out
+		if action == "strike" or action == "guard" then
+			action = "push"
+		end
+		if action == "recover" then
+			local report = sim.newReport()
+			f.recovers -= 1
+			local heal = Rng.int(hostLife, 10, 16) + math.floor(sim:maxHealthOf(life) * 0.06)
+			Effects.apply(sim, life, { [sim.vital or "health"] = heal, sanity = 2 }, report)
+			addLog(b, f.name .. " drinks a potion (+" .. heal .. " Health).", "good")
+			return { [key] = report }, nil
+		elseif action == "flee" then
+			-- (leaving at the doors, before anything has happened, costs nothing)
+			f.acted = { action = "flee", clean = b.checkpoint == "start" and b.turn == 1 }
+			f.ready = true
+		elseif action == "push" then
+			f.ready = true
+		else
+			return nil, "That isn't something you can do."
+		end
+		for _, other in b.fighters do
+			if active(b, other) and not other.ready and lives[other.key] and lives[other.key].alive then
+				return nil, nil -- waiting for the others
+			end
+		end
+		return Battle.run(sim, hostLife, lives)
+	end
 	if action == "strike" then
 		local a = approach and sim.pack.approaches and sim.pack.approaches[approach]
 		if not (a and a.stat) or a.bloodless or not sim:approachOpen(life, a, { fight = true, stat = a.stat }) then
@@ -421,21 +557,42 @@ end
 
 -- resolves the turn: fighters act (fastest first), then the boss's move lands, then the boss
 -- shows its next one. Anyone who hasn't chosen guards. Returns { [key] = report }.
-function Battle.resolve(sim: any, hostLife: any, lives: any): (any, string?)
+function Battle.resolve(sim: any, hostLife: any, lives: any, into: any?): (any, string?)
 	local b = hostLife.battle
 	if not b or b.outcome then
 		return nil, "There's no fight going on."
 	end
-	local def = Battle.def(sim, b.boss)
+	local def = defOf(sim, b)
 	local rng = hostLife -- (Rng draws from the host life's own stream)
-	local reports = {}
+	local reports = into or {}
+	-- (raid mode) what this turn said and what the allies did, for the screen to play back
+	if b.auto then
+		b.lines, b.did = {}, {}
+	end
 	local function reportOf(key: string)
 		reports[key] = reports[key] or sim.newReport()
 		return reports[key]
 	end
 	local move = moveDef(def, b, b.next)
 	local _coins, _base, _coinPower, phasePower = bossNumbers(def, b)
-	local turn: any = { turn = b.turn, move = move.name, moveText = move.text, target = b.target, entries = {}, heavy = move.heavy == true }
+	local turn: any = { turn = b.turn, move = move.name, moveText = move.text, target = b.target, entries = {}, heavy = move.heavy == true, stage = b.stage }
+	-- (raid mode) the turn as the screen needs it: where everything stood when it ended
+	local function seal()
+		if not b.auto then
+			return
+		end
+		turn.bossHp, turn.bossMaxHp = b.hp, b.maxHp
+		turn.hp = {}
+		for _, f in b.fighters do
+			local life = lives[f.key]
+			turn.hp[f.key] = if life and life.alive then (life.stats[sim.vital] or 0) else 0
+		end
+		for _, a in b.allies or {} do
+			turn.hp[a.key] = a.hp
+		end
+		turn.allies, turn.lines = b.did, b.lines
+		b.did, b.lines = nil, nil
+	end
 	-- who still fights, fastest first
 	local order = {}
 	for _, f in b.fighters do
@@ -465,7 +622,7 @@ function Battle.resolve(sim: any, hostLife: any, lives: any): (any, string?)
 		if act.action == "flee" then
 			f.fled = true
 			struck[f.key] = true
-			if aimed then
+			if aimed and not act.clean then
 				local dealt = math.floor((move.power + phasePower) * 0.5)
 				entry.taken = hurt(sim, life, report, dealt, def.cause or ("Killed by " .. def.name), nil, rng)
 			end
@@ -534,6 +691,35 @@ function Battle.resolve(sim: any, hostLife: any, lives: any): (any, string?)
 	end
 
 	if b.hp <= 0 then
+		-- (raid mode) a stage of the raid is cleared: the party catches its breath, and the next begins
+		if b.stages and b.stage < #b.stages then
+			turn.stageCleared = true
+			turn.clearedName = def.name
+			addLog(b, def.name .. (if b.stages[b.stage].kind == "boss" then " is down." else ": cleared."), "good")
+			local healer = false
+			for _, a in b.allies or {} do
+				if not a.down and a.class == "healer" then
+					healer = true
+				end
+			end
+			for _, f in b.fighters do
+				local life = lives[f.key]
+				f.guard, f.acted, f.steady = false, nil, false
+				f.hurtAt = nil
+				if active(b, f) and life and life.alive then
+					local heal = math.floor(sim:maxHealthOf(life) * (if healer then 0.26 else 0.16))
+					Effects.apply(sim, life, { [sim.vital or "health"] = heal }, reportOf(f.key))
+				end
+			end
+			b.stage += 1
+			enterStage(sim, b, rng)
+			seal()
+			b.last = turn
+			b.turn += 1
+			pickNext(sim, b, rng)
+			return reports
+		end
+		seal()
 		b.last = turn
 		local done: any = Battle.finish(sim, hostLife, lives, "won", reports)
 		return done, nil
@@ -601,6 +787,7 @@ function Battle.resolve(sim: any, hostLife: any, lives: any): (any, string?)
 		f.guard = false
 		f.acted = nil
 	end
+	seal()
 	b.last = turn
 
 	-- is anyone still fighting?
@@ -630,10 +817,123 @@ function Battle.resolve(sim: any, hostLife: any, lives: any): (any, string?)
 	return reports
 end
 
+-- (raid mode) what a fighter does this turn, by itself: the way of fighting with the best
+-- expected exchange, or a brace against a heavy blow there's little chance of stopping
+function Battle.pick(sim: any, b: any, f: any, life: any): any
+	local def = defOf(sim, b)
+	local move = moveDef(def, b, b.next)
+	local _coins, _base, _coinPower, phasePower = bossNumbers(def, b)
+	local aimed = b.target == "all" or b.target == f.key
+	local incoming = (move.power or 8) + phasePower
+	local best, bestScore, bestOdds = nil, -math.huge, 0
+	for _, id in (sim.pack.approaches and sim.pack.approaches.order) or {} do
+		local a: any = sim.pack.approaches[id]
+		if a.stat and not a.bloodless and sim:approachOpen(life, a, { fight = true, stat = a.stat }) then
+			local odds = 1
+			if aimed then
+				local spec = strikeSpec(def, b, move, a.stat)
+				if f.steady then
+					spec.base = math.max(1, spec.base - 2)
+				end
+				local p: any = sim:clashPreview(life, spec, true)
+				odds = p.odds or 0
+				for _, ap: any in p.approaches or {} do
+					if ap.id == id then
+						odds = ap.odds or odds
+					end
+				end
+			end
+			local score = odds * blow(life, a.stat, true, not aimed, f.steady) + (1 - odds) * blow(life, a.stat, false, false, f.steady)
+			if aimed then
+				score -= (1 - odds) * incoming
+			end
+			if score > bestScore then
+				best, bestScore, bestOdds = id, score, odds
+			end
+		end
+	end
+	if not best then
+		return { action = "guard" }
+	end
+	if aimed and move.heavy and bestOdds < 0.3 and not f.steady then
+		return { action = "guard" }
+	end
+	return { action = "strike", approach = best }
+end
+
+-- (raid mode) the turns run on until the next checkpoint: the fight ends, a stage is cleared,
+-- someone is badly hurt, or it has simply gone on a long while. Returns { [key] = report }.
+local RUN_TURNS = 10
+function Battle.run(sim: any, hostLife: any, lives: any): (any, string?)
+	local b = hostLife.battle
+	if not b or b.outcome then
+		return nil, "There's no fight going on."
+	end
+	local reports = {}
+	local played = {}
+	local reason = "turns"
+	b.checkpoint = nil
+	while true do
+		for _, f in b.fighters do
+			local life = lives[f.key]
+			if active(b, f) and life and life.alive and not f.acted then
+				f.acted = Battle.pick(sim, b, f, life)
+			end
+		end
+		Battle.resolve(sim, hostLife, lives, reports)
+		local now = hostLife.battle
+		local turn = if now then now.last else (hostLife.battleDone and hostLife.battleDone.last)
+		if turn then
+			table.insert(played, turn)
+		end
+		if not now then
+			reason = "over"
+			break
+		end
+		if turn and turn.stageCleared then
+			reason = "stage"
+			break
+		end
+		-- badly hurt: under a third of your Health (once a stage), then under a seventh
+		local hurt = false
+		for _, f in b.fighters do
+			local life = lives[f.key]
+			if active(b, f) and life and life.alive then
+				local ratio = (life.stats[sim.vital] or 0) / math.max(1, sim:maxHealthOf(life))
+				local mark = if ratio < 0.15 then 2 elseif ratio < 0.34 then 1 else 0
+				if mark > (f.hurtAt or 0) then
+					f.hurtAt = mark
+					hurt = true
+				end
+			end
+		end
+		if hurt then
+			reason = "hurt"
+			break
+		end
+		if #played >= RUN_TURNS then
+			break
+		end
+	end
+	local seq = (b.seq or 0) + 1
+	local batch = { seq = seq, turns = played }
+	if hostLife.battle then
+		b.seq = seq
+		b.played = batch
+		b.checkpoint = reason
+		for _, f in b.fighters do
+			f.ready = false
+		end
+	elseif hostLife.battleDone then
+		hostLife.battleDone.played = batch
+	end
+	return reports, nil
+end
+
 -- the end: the choice's results land on everyone it should, and the fight is cleared
 function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, reports: any): any
 	local b = hostLife.battle
-	local def = Battle.def(sim, b.boss)
+	local def = defOf(sim, b)
 	b.outcome = outcome
 	reports = reports or {}
 	local event = b.eventId and sim.eventsById[b.eventId]
@@ -711,7 +1011,7 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 	if not b then
 		return nil
 	end
-	local def: any = Battle.def(sim, b.boss)
+	local def: any = defOf(sim, b)
 	local move = moveDef(def, b, b.next)
 	local coins, base, coinPower, phasePower = bossNumbers(def, b)
 	local fighters: { any } = {}
@@ -727,7 +1027,7 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 			maxHp = maxHp,
 			down = f.down or (life ~= nil and not life.alive),
 			fled = f.fled,
-			acted = f.acted ~= nil,
+			acted = f.acted ~= nil or (b.auto == true and f.ready == true),
 			steady = f.steady,
 			recovers = f.recovers,
 			dealt = f.dealt,
@@ -736,7 +1036,7 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 			look = life and life.look,
 			appearance = life and sim:appearance(life),
 		})
-		if active(b, f) and not f.acted and life and life.alive then
+		if active(b, f) and not f.acted and not (b.auto and f.ready) and life and life.alive then
 			table.insert(waitingOn, f.name)
 		end
 	end
@@ -771,7 +1071,36 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 	local me: any = viewerKey and fighterOf(b, viewerKey)
 	local myLife: any = viewerKey and lives[viewerKey]
 	local options: { any }? = nil
-	if me and active(b, me) and not me.acted and myLife and myLife.alive then
+	-- (raid mode) how this stage compares with this Hunter: the best odds they have against it
+	local threat: any = nil
+	if b.auto and myLife and myLife.alive then
+		local bestOdds = 0
+		for _, id in (sim.pack.approaches and sim.pack.approaches.order) or {} do
+			local a: any = sim.pack.approaches[id]
+			if a.stat and not a.bloodless and sim:approachOpen(myLife, a, { fight = true, stat = a.stat }) then
+				local p: any = sim:clashPreview(myLife, strikeSpec(def, b, move, a.stat), true)
+				local odds = p.odds or 0
+				for _, ap: any in p.approaches or {} do
+					if ap.id == id then
+						odds = ap.odds or odds
+					end
+				end
+				bestOdds = math.max(bestOdds, odds)
+			end
+		end
+		threat = Battle.threat(bestOdds)
+	end
+	if b.auto then
+		if me and active(b, me) and not me.ready and myLife and myLife.alive and b.checkpoint then
+			local extraHeal = math.floor(sim:maxHealthOf(myLife) * 0.06)
+			local aimed = b.target == "all" or b.target == viewerKey
+			options = {
+				{ action = "push", name = if b.checkpoint == "start" then "Go in" else "Push on" },
+				{ action = "recover", name = "Potion", desc = string.format("Heal %d to %d Health. It costs no time.", 10 + extraHeal, 16 + extraHeal), left = me.recovers, heal = { 10 + extraHeal, 16 + extraHeal }, enabled = me.recovers > 0 },
+				{ action = "flee", name = "Pull out", desc = if b.checkpoint == "start" then "Leave before it starts." elseif aimed then "Leave the fight, taking a parting blow." else "Leave the fight." },
+			}
+		end
+	elseif me and active(b, me) and not me.acted and myLife and myLife.alive then
 		local list: { any } = {}
 		options = list
 		local aimed = b.target == "all" or b.target == viewerKey
@@ -785,7 +1114,7 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 					if me.steady then
 						spec.base = math.max(1, spec.base - 2)
 					end
-					local p: any = sim:clashPreview(myLife, spec)
+					local p: any = sim:clashPreview(myLife, spec, true)
 					for _, ap: any in p.approaches or {} do
 						if ap.id == id then
 							odds = ap.odds
@@ -850,7 +1179,52 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 		host = tostring(hostLife.id),
 		outcome = b.outcome,
 		allies = if #allies > 0 then allies else nil,
+		-- (raid mode)
+		auto = b.auto,
+		stage = if b.stages then { index = b.stage, count = #b.stages, kind = b.stages[b.stage].kind, name = def.name, title = def.title } else (if b.auto then { index = 1, count = 1, kind = def.kind or "boss", name = def.name, title = def.title } else nil),
+		stages = (function()
+			if not b.stages then
+				return nil
+			end
+			local list = {}
+			for i, st in b.stages do
+				local sd = Battle.def(sim, st.boss)
+				table.insert(list, { kind = st.kind, name = st.name or (sd and sd.name) or "?", cleared = i < b.stage })
+			end
+			return list
+		end)(),
+		played = b.played,
+		checkpoint = if b.auto and b.checkpoint and options then { reason = b.checkpoint, text = Battle.checkpointLine(b, def) } else nil,
+		threat = threat,
 	}
+end
+
+-- (raid mode) the odds, in a Hunter's words
+local THREAT = {
+	{ 0.75, "Low", "Beneath you. Stay sharp anyway." },
+	{ 0.5, "Even", "A fair fight." },
+	{ 0.3, "High", "Stronger than you. It can be done." },
+	{ 0.12, "Deadly", "Far stronger than you. People don't come back from this." },
+	{ -1, "Suicide", "Nothing you have will stop it." },
+}
+function Battle.threat(odds: number): any
+	for level, t in THREAT do
+		if odds >= t[1] then
+			return { level = level, word = t[2], line = t[3], odds = odds }
+		end
+	end
+	return { level = 5, word = "Suicide", line = THREAT[5][3], odds = odds }
+end
+
+function Battle.checkpointLine(b: any, def: any): string
+	if b.checkpoint == "start" then
+		return if b.stages and b.stages[b.stage].kind ~= "boss" then "The Gate is open in front of you." else (def.name .. " is waiting.")
+	elseif b.checkpoint == "stage" then
+		return if b.stages and b.stages[b.stage].kind == "boss" then "The halls are clear. The boss room's doors are ahead." else "Cleared. There is more ahead."
+	elseif b.checkpoint == "hurt" then
+		return "You're badly hurt."
+	end
+	return "The fight goes on."
 end
 
 return Battle
