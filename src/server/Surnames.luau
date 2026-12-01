@@ -9,8 +9,14 @@
 		tiers = { { id, name, weight, color = {r,g,b}, trait = "id"?, desc = "..."? }, ... }  -- common first
 		names = { [tierId] = { "Name", ... } },
 		pityAt = 10, pityTier = "rare",
+		-- optional:
+		nameWeights = { [name] = weight },          -- how often a name comes up inside its tier (default 1)
+		flavor = { [name] = "a line about it" },
+		houses = { [name] = { tier, trait, kindLine, seat, motto, lore, elder, keepsake, perk, perkText, crest } },
+		album = true,                               -- the sheet shows every name there is, and which you've rolled
 	}
-	Saved per player: surname = { name, tier }, pendingSurname, rolls, pity.
+	A name with a house gives a new life the house's own trait instead of its tier's.
+	Saved per player: surname = { name, tier }, pendingSurname, rolls, pity, namesSeen.
 ]]
 
 local Surnames = {}
@@ -36,9 +42,44 @@ function Surnames.install(S)
 	end
 	Surnames.tierOf = tierOf
 
+	-- what a name is, for the sheet: its house (when it has one) or its line
+	local function houseOf(name: string?)
+		local h = name and def and def.houses and def.houses[name]
+		if not h then
+			return nil
+		end
+		return { kind = h.kindLine, seat = h.seat, motto = h.motto, lore = h.lore, elder = h.elder, keepsake = h.keepsake, perk = h.perk, perkText = h.perkText, crest = h.crest }
+	end
+	local function shown(s)
+		if type(s) ~= "table" or type(s.name) ~= "string" then
+			return nil
+		end
+		local h = def and def.houses and def.houses[s.name]
+		return {
+			name = s.name,
+			tier = if h then h.tier else s.tier,
+			flavor = (def and def.flavor and def.flavor[s.name]) or s.flavor,
+			house = houseOf(s.name),
+		}
+	end
+	local function see(data, name: string?)
+		if name then
+			data.namesSeen = data.namesSeen or {}
+			data.namesSeen[name] = true
+		end
+	end
+
 	local function stateOf(data)
 		if not def then
 			return nil
+		end
+		-- (a name saved before its house moved tier follows the house)
+		if data.surname then
+			local h = def.houses and def.houses[data.surname.name]
+			if h and data.surname.tier ~= h.tier then
+				data.surname.tier = h.tier
+			end
+			see(data, data.surname.name)
 		end
 		local total = 0
 		for _, t in def.tiers do
@@ -54,6 +95,7 @@ function Surnames.install(S)
 				odds = math.floor(t.weight / total * 1000 + 0.5) / 10,
 				perk = if trait then trait.name .. ": " .. trait.desc else t.desc,
 				examples = { table.unpack(def.names[t.id] or {}, 1, 3) },
+				count = #(def.names[t.id] or {}),
 			})
 		end
 		-- a premium roll can only land the pity tier or better: its odds, for the player to see
@@ -84,9 +126,19 @@ function Surnames.install(S)
 				end
 			end
 		end
+		local allNames, seenNames = 0, 0
+		for _, t in def.tiers do
+			for _, n in def.names[t.id] or {} do
+				allNames += 1
+				if data.namesSeen and data.namesSeen[n] then
+					seenNames += 1
+				end
+			end
+		end
 		return {
-			current = data.surname,
-			pending = data.pendingSurname,
+			album = if def.album then { seen = seenNames, total = allNames } else nil,
+			current = shown(data.surname),
+			pending = shown(data.pendingSurname),
 			rolls = data.rolls or 0,
 			premiumRolls = data.premiumRolls or 0,
 			rollsSold = sold,
@@ -104,6 +156,10 @@ function Surnames.install(S)
 		local s = data.surname
 		if not def or not s then
 			return nil, nil
+		end
+		local house = def.houses and def.houses[s.name]
+		if house and house.trait then
+			return s.name, { house.trait }
 		end
 		local tier = tierOf(s.tier)
 		return s.name, if tier and tier.trait then { tier.trait } else nil
@@ -131,16 +187,58 @@ function Surnames.install(S)
 		end
 		local names = def.names[tier.id]
 		local name = names[rng:NextInteger(1, #names)]
+		-- (some names come up more often than others inside a tier)
+		if def.nameWeights then
+			local sum = 0
+			for _, n in names do
+				sum += def.nameWeights[n] or 1
+			end
+			local pick = rng:NextNumber() * sum
+			for _, n in names do
+				pick -= def.nameWeights[n] or 1
+				if pick <= 0 then
+					name = n
+					break
+				end
+			end
+		end
+		see(data, name)
 		if tierIndex(tier.id) >= pityIdx and pityIdx > 0 then
 			data.pity = 0
 		else
 			data.pity = (data.pity or 0) + 1
 		end
-		return { name = name, tier = tier.id, tierName = tier.name, color = tier.color, flavor = def.flavor and def.flavor[name] }
+		return { name = name, tier = tier.id, tierName = tier.name, color = tier.color, flavor = def.flavor and def.flavor[name], house = houseOf(name) }
 	end
 
 	function handlers.surnames(_player, session)
 		return { ok = true, surnames = stateOf(session.profile.Data) }
+	end
+
+	-- every name there is, tier by tier, and which of them this player has rolled. A name's
+	-- line or its house's page is only sent once it has been rolled.
+	function handlers.surnameAlbum(_player, session)
+		local data = session.profile.Data
+		if not def then
+			return { ok = false, error = "No surnames in this game." }
+		end
+		local tiers = {}
+		for _, t in def.tiers do
+			local list = {}
+			local seen = 0
+			for _, n in def.names[t.id] or {} do
+				local has = data.namesSeen ~= nil and data.namesSeen[n] == true
+				if has then
+					seen += 1
+				end
+				table.insert(list, { name = n, seen = has, flavor = if has then def.flavor and def.flavor[n] else nil, house = if has then houseOf(n) else nil })
+			end
+			table.sort(list, function(a, b)
+				return a.name < b.name
+			end)
+			table.insert(tiers, { id = t.id, name = t.name, color = t.color, seen = seen, total = #list, names = list })
+		end
+		return { ok = true, album = { tiers = tiers } }
 	end
 
 	function handlers.surnameRoll(_player, session, payload)

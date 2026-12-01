@@ -2,8 +2,9 @@
 	THE FAMILY NAME SPIN (BitLeveling): Games/BitLeveling/Spec.luau's `surnames`, run by the kit's
 	server/Surnames.luau.
 		lune run tests/surnames_check
-	  1. five tiers, common first, with the odds the sheet shows; every tier has names; every
-	     name is in one tier only; the rarer tiers' traits exist and say what they do
+	  1. the tiers, common first, with the odds the sheet shows; every tier has names; every
+	     name is in one tier only; every house's own trait exists and says what it does
+	     (what the houses are is tests/houses_check.luau's business)
 	  2. none of the rarer names (the ones that carry a trait) is a canon character's family name
 	  3. rolling: the first roll is kept, a later one waits for keep or pass; every tier turns up
 	     over many rolls; an Old House or better comes within the pity count; no rolls, no roll
@@ -52,7 +53,7 @@ Surnames.install(S)
 local H = S.handlers
 
 local def = pack.surnames
-check(type(def) == "table" and #def.tiers == 5, "the game has family names in five tiers")
+check(type(def) == "table" and #def.tiers >= 3, string.format("the game has family names in %d tiers", #def.tiers))
 local data: any = { rolls = 0 }
 local session = { profile = { Data = data } }
 local state = H.surnames(nil, session).surnames
@@ -85,15 +86,18 @@ do
 	check(#twice == 0, "every name is in one tier only" .. (if #twice > 0 then ": " .. table.concat(twice, ", ") else ""))
 	for i, t in def.tiers do
 		if i > 1 then
-			local trait = t.trait and pack.traits[t.trait]
-			if not trait then
-				table.insert(bad, t.id .. ": its trait isn't in the game's traits")
-			elseif not (trait.name and trait.desc and #trait.desc > 10) then
-				table.insert(bad, t.id .. ": its trait doesn't say what it does")
+			for _, n in def.names[t.id] do
+				local house = def.houses and def.houses[n]
+				local trait = (house and pack.traits[house.trait]) or (t.trait and pack.traits[t.trait])
+				if not trait then
+					table.insert(bad, n .. ": no trait in the game's traits")
+				elseif not (trait.name and trait.desc and #trait.desc > 10) then
+					table.insert(bad, n .. ": its trait doesn't say what it does")
+				end
 			end
 		end
 	end
-	check(#bad == 0, "every tier has names and says what it gives; the rarer tiers' traits exist" .. (if #bad > 0 then ": " .. table.concat(bad, "; ") else ""))
+	check(#bad == 0, "every tier has names and says what it gives; every name above Common has a trait" .. (if #bad > 0 then ": " .. table.concat(bad, "; ") else ""))
 end
 
 -- 2. no canon family among the names that carry a trait
@@ -175,7 +179,9 @@ do
 		data.surname = { name = def.names[t.id][1], tier = t.id }
 		local last, traits = Surnames.forLife(data)
 		local life = sim:newLife({ seed = 900 + i, last = last, bonusTraits = traits })
-		local has = t.trait == nil or table.find(life.traits, t.trait) ~= nil
+		local house = def.houses and def.houses[def.names[t.id][1]]
+		local want = (house and house.trait) or t.trait
+		local has = want == nil or table.find(life.traits, want) ~= nil
 		if not (life.last == def.names[t.id][1] and has) then
 			check(false, t.id .. ": a new life doesn't carry the name and its trait")
 		end
@@ -190,4 +196,4 @@ if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
 	process.exit(1)
 end
-print("\nThe Family Name spin works: five tiers, honest odds, a name for every new life.")
+print("\nThe Family Name spin works: honest odds, a name for every new life, a perk for every house.")

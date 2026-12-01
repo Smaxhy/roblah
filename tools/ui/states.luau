@@ -667,6 +667,44 @@ local STATES = {
 		end,
 	},
 	{
+		name = "surnames-house",
+		pack = "BitLeveling",
+		note = "The family name spin with a house rolled: its kind and seat, its words, its history, what it hands down, its perk.",
+		run = function(h)
+			h.quiet()
+			h.closeSheets()
+			local data = h.session().profile.Data
+			data.surname = { name = "Namgung", tier = "rare" }
+			data.pendingSurname = nil
+			data.rolls = 4
+			data.namesSeen = { Namgung = true, Kim = true, Bang = true, Hwangbo = true, Okafor = true, Seomun = true, Walker = true, Eo = true }
+			h.actions.loadSurnames()
+			h.wait(0.3)
+			h.actions.openSurnames()
+			h.wait(0.8)
+			h.assert(h.findText("Copy it out and it is yours.") ~= nil or h.findPattern("Copy it out") ~= nil, "the house's words aren't on the sheet")
+		end,
+	},
+	{
+		name = "surnames-album",
+		pack = "BitLeveling",
+		note = "Every name there is, tier by tier; the ones you've rolled can be read.",
+		run = function(h)
+			h.quiet()
+			h.assert(h.press(h.find("Album")), "the sheet has no album button")
+			h.wait(0.8)
+			h.assert(h.find("Names_common") ~= nil, "the album didn't open")
+			for _, b in h.findAll("Name") do
+				if b.Text == "Seomun" then
+					h.press(b)
+					break
+				end
+			end
+			h.wait(0.5)
+			h.assert(h.find("NamePage") ~= nil, "a rolled name's page didn't open")
+		end,
+	},
+	{
 		name = "death-scene",
 		note = "The last moment: the fall, the cause typed out, the fate under the name, the record closed.",
 		settle = 0,

@@ -2544,6 +2544,14 @@ function App.start()
 		after(res or { ok = false })
 	end
 
+	function actions.surnameAlbum(after)
+		task.spawn(function()
+			local res = call("surnameAlbum", {})
+			if after then
+				after(res and res.album)
+			end
+		end)
+	end
 	function actions.surnameKeep(keep: boolean, after)
 		local res = call("surnameKeep", { keep = keep })
 		if res then
