@@ -797,7 +797,7 @@ local function monsterPlay(self: any, name: string, opts: any?): number
 	return dur
 end
 
--- opts: { scale, hover, key, name, enraged }
+-- opts: { scale | tall (studs), hover, key, name }
 function RaidActors.monster(kind: string, opts: any?): any
 	opts = opts or {}
 	local m = M()
@@ -811,6 +811,11 @@ function RaidActors.monster(kind: string, opts: any?): any
 	local model, hum = m.Monsters.build(kind)
 	local root = model.PrimaryPart :: BasePart
 	local scale = opts.scale or 1
+	if opts.tall then
+		-- (asked for by how tall it stands, in studs: a boss towers whatever its kind's own size)
+		local natural = extents(model, root)
+		scale = math.clamp(opts.tall / math.max(0.5, natural), 0.3, 6)
+	end
 	scaleModel(model, scale)
 	pcall(function()
 		model:SetAttribute("Size", (def.size or 1) * scale)

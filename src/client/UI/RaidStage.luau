@@ -45,7 +45,9 @@ function RaidStage.marks(L: any, n: number, narrow: boolean?): { Vector3 }
 	elseif narrow then
 		spots = { V3(-1.5, 0, z + 0.6), V3(2.1, 0, z - 1.2), V3(-3.4, 0, z - 4.4), V3(4.0, 0, z - 5.4) }
 	else
-		spots = { V3(-2.4, 0, z + 0.6), V3(3.0, 0, z - 0.8), V3(-6.4, 0, z - 3.0), V3(7.2, 0, z - 3.8) }
+		-- (a V that opens onto the enemy: you and the first of them either side of the middle, the
+		-- others further out and a few steps ahead)
+		spots = { V3(-3.4, 0, z + 0.8), V3(3.8, 0, z - 0.6), V3(-8.4, 0, z - 3.6), V3(9.0, 0, z - 4.4) }
 	end
 	local out = {}
 	for i = 1, math.clamp(n, 1, 4) do
@@ -93,15 +95,17 @@ end
 --   o = { aspect, narrow, feet (Vector3), top (Vector3), feetY?, topY?, fov?, side? }
 local function behind(L: any, o: any): (CFrame, number)
 	local narrow = o.narrow == true
-	local fov = o.fov or (if narrow then 64 else 50)
+	local fov = o.fov or (if narrow then 56 else 40)
 	local T = 2 * math.tan(math.rad(fov) / 2)
 	local feetY = o.feetY or (if narrow then 0.72 else 0.83)
 	local topY = o.topY or (if narrow then 0.27 else 0.2)
-	local feet: Vector3 = o.feet or V3(-2.4, 0, L.partyZ + 0.6)
+	local feet: Vector3 = o.feet or V3(-3.4, 0, L.partyZ + 0.8)
 	local top: Vector3 = o.top or V3(0, L.H + L.daisY, L.bossZ)
-	local cx = feet.X + (o.side or (if narrow then 2.2 else 4.6))
+	local cx = feet.X + (o.side or (if narrow then 2.2 else 4.0))
 	local cy = o.height or (if narrow then 3.0 else 2.5)
-	local minD, maxD = o.minD or (if narrow then 17 else 15), o.maxD or (if narrow then 46 else 36)
+	local minD, maxD = o.minD or (if narrow then 24 else 21), o.maxD or (if narrow then 72 else 64)
+	-- (it stays inside the room)
+	maxD = math.max(minD, math.min(maxD, L.nearZ - 3 - feet.Z))
 	local gap = feet.Z - top.Z
 	local function topAt(D: number): (number, number)
 		local pitch = math.atan(-cy / D) + math.atan((feetY - 0.5) * T)
@@ -170,7 +174,7 @@ function RaidStage.camera(L: any, shot: string?, opts: any?): (CFrame, number)
 		return CFrame.lookAt(from, V3(0, 8.5, L.farZ + 2)), if narrow then 66 else 48
 	elseif shot == "gate" then
 		-- the street: behind the party, the Gate standing over them
-		return behind(L, { aspect = o.aspect, narrow = narrow, feet = o.feet, top = V3(0, 25, L.gateZ or -30), topY = if narrow then 0.25 else 0.17, feetY = o.feetY, maxD = 30 })
+		return behind(L, { aspect = o.aspect, narrow = narrow, feet = o.feet, top = V3(0, 25, L.gateZ or -30), topY = if narrow then 0.25 else 0.17, feetY = o.feetY or (if narrow then 0.7 else 0.82), fov = if narrow then 60 else 46, side = if narrow then 5 else 8.5, height = if narrow then 9 else 7, minD = 17, maxD = 28 })
 	elseif shot == "duel" then
 		-- two people, from the side of the ring
 		local mid = V3(0, 3, (L.partyZ + L.bossZ) / 2)
@@ -184,6 +188,10 @@ function RaidStage.camera(L: any, shot: string?, opts: any?): (CFrame, number)
 		return CFrame.lookAt(from, (a.pos + enemy.pos) / 2 + V3(0, math.max(3, eh * 0.5), 0)), if narrow then 60 else 46
 	end
 	local top = o.top or (enemy.pos + V3(0, eh + (enemy.lift or 0), 0))
+	if o.pack then
+		-- a pack is no taller than the party: from higher and off to one side, so they're seen past it
+		return behind(L, { aspect = o.aspect, narrow = narrow, feet = o.feet, top = top, feetY = o.feetY or (if narrow then 0.7 else 0.82), topY = o.topY, fov = o.fov or (if narrow then 58 else 44), side = if narrow then 5 else 8.5, height = if narrow then 10 else 8.5, minD = if narrow then 22 else 17 })
+	end
 	return behind(L, { aspect = o.aspect, narrow = narrow, feet = o.feet, top = top, feetY = o.feetY, topY = o.topY, fov = o.fov })
 end
 
@@ -371,6 +379,7 @@ function RaidStage:setPlace(spec: any)
 	local chamber = RaidChambers.build(self.world, self.origin, spec.theme, {
 		kind = spec.kind,
 		height = spec.height,
+		deep = spec.deep,
 		dais = spec.dais,
 		light = spec.light,
 		red = spec.red,
@@ -382,20 +391,6 @@ function RaidStage:setPlace(spec: any)
 	self.chamber = chamber
 	self.L = chamber.layout
 	self.place = spec
-	-- a soft light on the party's backs, wherever the place's own lights are
-	local key = Instance.new("Part")
-	key.Name = "PartyKey"
-	key.Anchored, key.CanCollide, key.CanQuery, key.CanTouch, key.CastShadow = true, false, false, false, false
-	key.Transparency = 1
-	key.Size = V3(0.2, 0.2, 0.2)
-	key.CFrame = self.origin * CFrame.new(3, 9, self.L.partyZ + 12)
-	key.Parent = chamber.model
-	local light = Instance.new("PointLight")
-	light.Range = 34
-	light.Brightness = 0.9
-	light.Color = Color3.fromRGB(255, 238, 220)
-	light.Shadows = false
-	light.Parent = key
 	self.w:setMood(moodFor(self.World3D, chamber))
 	setAir(self, chamber)
 	return chamber
@@ -472,7 +467,7 @@ end
 -- one towering monster on the dais. spec: { kind, scale, hover, name }
 function RaidStage:setBoss(spec: any): any
 	self:clearEnemy()
-	local ok, a = pcall(RaidActors.monster, spec.kind, { scale = spec.scale, hover = spec.hover, name = spec.name })
+	local ok, a = pcall(RaidActors.monster, spec.kind, { scale = spec.scale, tall = spec.tall, hover = spec.hover, name = spec.name })
 	if not ok or not a then
 		if not ok then
 			warn("[RaidStage] " .. tostring(a))

@@ -211,7 +211,7 @@ function Ctx:boulder(at: Vector3, size: Vector3, color: Color3, material: Enum.M
 end
 
 -- ── the layout: how big the place is, and where everyone stands ─────────────
-function RaidChambers.layout(kind: string?, bossHeight: number?, dais: number?): any
+function RaidChambers.layout(kind: string?, bossHeight: number?, dais: number?, bossDeep: number?): any
 	local H = math.clamp(bossHeight or 12, 4, 40)
 	if kind == "halls" then
 		return { kind = "halls", H = H, halfW = 21, nearZ = 46, farZ = -44, height = 24, bossZ = -10, daisY = 0, partyZ = 10 }
@@ -220,10 +220,12 @@ function RaidChambers.layout(kind: string?, bossHeight: number?, dais: number?):
 	elseif kind == "street" then
 		return { kind = "street", H = H, halfW = 24, nearZ = 46, farZ = -70, height = 60, bossZ = -9, daisY = 0, partyZ = 10, gateZ = -30 }
 	end
-	local gap = 10 + math.max(0, H - 11) * 1.15
+	-- (the boss stands near the party whatever its size: the camera pulls back for a tall one, so it
+	-- towers; a long body keeps its front clear of them)
+	local gap = math.max(6 + H * 0.3, (bossDeep or 0) * 0.5 + 6.5)
 	local bossZ = 10 - gap
 	return {
-		kind = "boss", H = H, halfW = math.floor(27 + H * 0.5), nearZ = 46, farZ = math.floor(bossZ - (17 + H * 0.5)),
+		kind = "boss", H = H, halfW = math.floor(27 + H * 0.5), nearZ = math.floor(46 + math.max(0, H - 15) * 1.8), farZ = math.floor(bossZ - (17 + H * 0.5)),
 		height = math.floor(math.max(30, H * 1.35 + 9)), bossZ = bossZ, daisY = dais or 0, partyZ = 10,
 	}
 end
@@ -1243,7 +1245,9 @@ THEMES.snowfield = function(c)
 	c:block(V3(far * 2 + 8, 4, 300), CFrame.new(0, skyH - 12, midZ), sky, M.SmoothPlastic)
 	for i = 1, 6 do
 		local y = r(50, 110)
-		c:accent(c:block(V3(r(90, 170), r(5, 12), 0.4), CFrame.new(r(-50, 50), y, L.farZ - 100 + i) * CFrame.Angles(0, 0, r(-0.14, 0.14)), c.light, M.Neon, 0.55), 0.25)
+		local band = c:accent(c:block(V3(r(110, 190), r(1.6, 4), 0.4), CFrame.new(r(-50, 50), y, L.farZ - 100 + i) * CFrame.Angles(0, 0, r(-0.2, 0.2)), c.light, M.Neon, 0.72), 0.1)
+		c.accents[#c.accents].pale = 0.45
+		band.Color = c.light:Lerp(WHITE, 0.45)
 	end
 	c:lamp(V3(0, 26, L.farZ + 6), { accent = true, range = 60, brightness = 1.6, order = 1 })
 	-- mountains along the far sky
@@ -1282,8 +1286,10 @@ THEMES.snowfield = function(c)
 		local at = V3(math.cos(a) * L.halfW * r(0.8, 1.05), 0, L.bossZ - 4 + math.sin(a) * (L.bossZ - L.farZ) * 0.9)
 		local h = if c.variant == "glacier" then r(16, L.H * 1.3 + 10) else r(8, 16)
 		local w = if c.variant == "glacier" then r(8, 14) else r(3, 5)
-		c:block(V3(w, h, w * r(0.7, 1.1)), CFrame.new(at + V3(0, h / 2 - 1, 0)) * CFrame.Angles(r(-0.12, 0.12), r(0, 3), r(-0.12, 0.12)), ice, M.Ice, 0.3)
-		c:accent(c:block(V3(w * 0.22, h * 0.6, w * 0.22), CFrame.new(at + V3(0, h * 0.4, 0)), c.light, M.Neon, 0.1), 0.2)
+		c:block(V3(w, h, w * r(0.7, 1.1)), CFrame.new(at + V3(0, h / 2 - 1, 0)) * CFrame.Angles(r(-0.12, 0.12), r(0, 3), r(-0.12, 0.12)), ice, M.Ice, 0.12)
+		if i % 3 == 0 then
+			c:accent(c:block(V3(0.5, h * 0.5, 0.5), CFrame.new(at + V3(0, h * 0.4, w * 0.56)) * CFrame.Angles(0, 0, r(-0.2, 0.2)), c.light, M.Neon, 0.1), 0.1)
+		end
 		if i % 2 == 0 then
 			c:lamp(at + V3(0, h * 0.4, 0), { accent = true, range = 28, brightness = 1.2 })
 		end
@@ -1520,14 +1526,23 @@ THEMES.street = function(c)
 		c:lamp(V3(x - side * 3.2, 14.2, zz), { color = rgb(255, 222, 176), range = 34, brightness = 1.6, holder = head })
 	end)
 	-- the cordon: barriers, tape, two cars with their lights going, the Association's van
-	local cz = L.partyZ + 9
+	local cz = L.nearZ - 7
 	for i = -3, 3 do
-		c:block(V3(3.6, 2.2, 0.5), CFrame.new(i * 4.2, 1.5, cz) * CFrame.Angles(0, r(-0.06, 0.06), 0), if i % 2 == 0 then rgb(240, 130, 30) else rgb(236, 236, 236), M.SmoothPlastic)
+		if i ~= 0 then
+			c:block(V3(3.6, 2.2, 0.5), CFrame.new(i * 4.2, 1.5, cz) * CFrame.Angles(0, r(-0.06, 0.06), 0), if i % 2 == 0 then rgb(240, 130, 30) else rgb(236, 236, 236), M.SmoothPlastic)
+		end
 	end
-	c:block(V3(L.halfW * 2 - 14, 0.2, 0.06), CFrame.new(0, 3, cz - 0.2), rgb(250, 220, 40), M.Neon)
+	for side = -1, 1, 2 do
+		c:block(V3(L.halfW - 10, 0.2, 0.06), CFrame.new(side * (L.halfW * 0.5 - 1), 3, cz - 0.2), rgb(250, 220, 40), M.Neon)
+		for k = 0, 3 do
+			local z = L.partyZ + 8 - k * 9
+			c:block(V3(0.5, 2.2, 3.6), CFrame.new(side * (L.halfW - 8.5), 1.5, z) * CFrame.Angles(0, r(-0.08, 0.08), 0), if k % 2 == 0 then rgb(240, 130, 30) else rgb(236, 236, 236), M.SmoothPlastic)
+		end
+		c:block(V3(0.06, 0.2, 32), CFrame.new(side * (L.halfW - 8.3), 3, L.partyZ - 5.5), rgb(250, 220, 40), M.Neon)
+	end
 	c.cordon = cz
 	for side = -1, 1, 2 do
-		local body = CFrame.new(side * (L.halfW - 11), 0, cz + 9) * CFrame.Angles(0, side * math.rad(28), 0)
+		local body = CFrame.new(side * (L.halfW - 9.5), 0, L.partyZ - 7 - side * 3) * CFrame.Angles(0, side * math.rad(-32), 0)
 		c:block(V3(6.4, 2.4, 13), body * CFrame.new(0, 2, 0), rgb(236, 236, 236), M.SmoothPlastic)
 		c:block(V3(6.5, 0.8, 7), body * CFrame.new(0, 2.2, 0), rgb(20, 40, 110), M.SmoothPlastic)
 		c:block(V3(5.8, 2, 7), body * CFrame.new(0, 4.1, 0.6), rgb(30, 40, 50), M.Glass, 0.2)
@@ -1537,7 +1552,7 @@ THEMES.street = function(c)
 			rec.strobe = j
 		end
 	end
-	local van = CFrame.new(-L.halfW + 13, 0, cz + 22)
+	local van = CFrame.new(-L.halfW + 12, 0, cz - 9)
 	c:block(V3(7, 7, 16), van * CFrame.new(0, 4, 0), rgb(240, 242, 246), M.SmoothPlastic)
 	c:block(V3(7.1, 1.2, 16.1), van * CFrame.new(0, 3.2, 0), rgb(28, 70, 160), M.SmoothPlastic)
 	-- the ground the Gate stands on: cracked, lit from under
@@ -1794,7 +1809,7 @@ function Chamber:destroy()
 	end
 end
 
--- opts: { kind, height (the boss's), dais, light (Color3), red, seed, variant, lite, gate }
+-- opts: { kind, height (the boss's), deep (its body's length), dais, light (Color3), red, seed, variant, lite, gate }
 function RaidChambers.build(parent: Instance?, origin: CFrame?, themeId: string?, opts: any?): any
 	opts = opts or {}
 	local id = if themeId and THEMES[themeId] then themeId else "cavern"
@@ -1804,7 +1819,7 @@ function RaidChambers.build(parent: Instance?, origin: CFrame?, themeId: string?
 	elseif (id == "alley" or id == "dojo" or id == "rooftop") and kind ~= "small" then
 		kind = "small"
 	end
-	local L = RaidChambers.layout(kind, opts.height, opts.dais)
+	local L = RaidChambers.layout(kind, opts.height, opts.dais, opts.deep)
 	if id == "street" then
 		L.kind = "street"
 	end
@@ -1827,6 +1842,22 @@ function RaidChambers.build(parent: Instance?, origin: CFrame?, themeId: string?
 		points = 0,
 	}, Ctx)
 	local mood = THEMES[id](c) or {}
+	-- a soft light on the party's backs, wherever the place's own lights are
+	do
+		local key = Instance.new("Part")
+		key.Name = "PartyKey"
+		key.Anchored, key.CanCollide, key.CanQuery, key.CanTouch, key.CastShadow = true, false, false, false, false
+		key.Transparency = 1
+		key.Size = Vector3.new(0.2, 0.2, 0.2)
+		key.CFrame = c.origin * CFrame.new(2, 10, L.partyZ + 13)
+		key.Parent = model
+		local light = Instance.new("PointLight")
+		light.Range = 38
+		light.Brightness = if c.lite then 0 else 1.0
+		light.Color = Color3.fromRGB(255, 236, 216)
+		light.Shadows = false
+		light.Parent = key
+	end
 	local self = setmetatable({
 		model = model,
 		origin = c.origin,

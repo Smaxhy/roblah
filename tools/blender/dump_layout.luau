@@ -101,6 +101,215 @@ local function partsOf(model, origin, gait, filter)
 	return out
 end
 
+-- `-- raid [ids]`: BitLeveling's raid scenes as the game stages them (UI/RaidChambers builds the
+-- place, UI/RaidActors the party and the monsters, UI/RaidStage solves the camera), every part in
+-- stage space with the lights and the two cameras (PC, phone) -> out/raid.json. preview.py's
+-- `raid` mode renders them. ids: boss ids, "halls:<theme>", "break", "small:<theme>", "duel".
+if table.find(require("@lune/process").args, "raid") then
+	local argv = require("@lune/process").args
+	Monsters.MESH_LAYOUT = false
+	Loader.require(shared.Hunter.WeaponModels).MESH_LAYOUT = false
+	Loader.globals.task = { spawn = function(f, ...)
+		f(...)
+	end, delay = function() end, defer = function() end, wait = function()
+		return 0
+	end }
+	Loader.globals.warn = print
+	Loader.globals.typeof = function(v)
+		return typeof(v)
+	end
+	local client = Loader.preload(Loader.node("src/client", "Client", nil))
+	local Chambers = Loader.require(client.UI.RaidChambers)
+	local Actors = Loader.require(client.UI.RaidActors)
+	local Stage = Loader.require(client.UI.RaidStage)
+	local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
+	local Bosses = Loader.require(shared.Games.BitLeveling.Bosses)
+	Actors.offline = true
+	local V3, CF, C3 = roblox.Vector3, roblox.CFrame, roblox.Color3
+
+	local wanted = {}
+	for i, a in argv do
+		if a ~= "raid" and a ~= "--" then
+			for id in string.gmatch(a, "[^,%s]+") do
+				table.insert(wanted, id)
+			end
+		end
+		local _ = i
+	end
+	if #wanted == 0 then
+		for id in BossScenes.bosses do
+			table.insert(wanted, id)
+		end
+		table.sort(wanted, function(a, b)
+			local x, y = BossScenes.bosses[a], BossScenes.bosses[b]
+			if x.rank ~= y.rank then
+				return x.rank < y.rank
+			end
+			return a < b
+		end)
+		for _, id in { "halls:cavern", "halls:crypt", "halls:fort", "halls:hive", "halls:ice", "halls:forge", "break", "small:alley", "small:grove", "duel" } do
+			table.insert(wanted, id)
+		end
+	end
+
+	local PARTY = {
+		{ key = "me", name = "You", class = "fighter", rank = 3, me = true },
+		{ key = "ally:1", name = "Han", class = "tanker", rank = 4 },
+		{ key = "ally:2", name = "Seo", class = "healer", rank = 3 },
+		{ key = "ally:3", name = "Bae", class = "mage", rank = 3 },
+	}
+	local function dumpParts(out, lights, root)
+		for _, p in root:GetDescendants() do
+			local sm = if p:IsA("BasePart") then p:FindFirstChildOfClass("SpecialMesh") else nil
+			if p:IsA("BasePart") and p.Transparency < 0.97 and p.Name ~= "HumanoidRootPart" and not (sm and sm.Scale.Magnitude < 0.02) then
+				local c = { p.CFrame:GetComponents() }
+				table.insert(out, {
+					name = p.Name,
+					mesh = if sm then sm.MeshType.Name else nil,
+					size = { p.Size.X, p.Size.Y, p.Size.Z },
+					cf = c,
+					color = { math.floor(p.Color.R * 255 + 0.5), math.floor(p.Color.G * 255 + 0.5), math.floor(p.Color.B * 255 + 0.5) },
+					material = p.Material.Name,
+					shape = shapeOf(p),
+					transparency = p.Transparency,
+				})
+			elseif p:IsA("PointLight") or p:IsA("SpotLight") or p:IsA("SurfaceLight") then
+				local host = p.Parent
+				if host and host:IsA("BasePart") and p.Enabled and p.Brightness > 0.01 then
+					local at = host.CFrame.Position
+					table.insert(lights, { pos = { at.X, at.Y, at.Z }, color = { p.Color.R, p.Color.G, p.Color.B }, range = p.Range, brightness = p.Brightness })
+				end
+			end
+		end
+	end
+	local function camOf(L, shot, o)
+		local cf, fov = Stage.camera(L, shot, o)
+		return { cf = { cf:GetComponents() }, fov = fov }
+	end
+
+	local scenes = {}
+	for _, id in wanted do
+		local head, tail = string.match(id, "^(%a+):(.+)$")
+		local boss = Bosses[id]
+		local scene = BossScenes.bosses[id]
+		local world = I.new("Model")
+		local parts, lights = {}, {}
+		local entry: any = { id = (string.gsub(id, ":", "_")), parts = parts, lights = lights }
+		local chamber, enemies, partyN = nil, {}, 4
+		local shot = "behind"
+		if scene then
+			local a = Actors.monster(scene.kind, { scale = scene.scale, tall = scene.tall, hover = scene.hover })
+			local rgbv = BossScenes.lightOf(scene)
+			chamber = Chambers.build(world, CF.new(), scene.theme, { kind = "boss", height = a.height + (scene.hover or 0), deep = a.deep, dais = scene.dais, light = C3.fromRGB(rgbv[1], rgbv[2], rgbv[3]), red = scene.red, seed = id, variant = scene.variant })
+			local L = chamber.layout
+			a.model.Parent = world
+			a:put(V3.new(0, L.daisY, L.bossZ), math.pi)
+			a.spos = V3.new(0, L.daisY, L.bossZ)
+			table.insert(enemies, a)
+			entry.title = string.format("%s  (%s, %.1f studs, %s%s, %s-rank%s)", (boss and boss.name) or id, scene.kind, a.height, scene.theme, if scene.variant then "/" .. scene.variant else "", BossScenes.RANK_LETTERS[scene.rank] or "?", if scene.red then ", Red Gate" else "")
+		elseif head == "halls" or id == "break" then
+			local theme = if id == "break" then "street" else tail
+			local rank = if id == "break" then 4 else 3
+			local kindsBy = { cavern = "goblin", crypt = "skeleton", fort = "hobgoblin", hive = "ant_soldier", ice = "ice_bear", forge = "dwarf_axeguard", street = "dire_wolf" }
+			local kind = kindsBy[theme] or "goblin"
+			local rgbv = BossScenes.RANK_LIGHT[rank]
+			chamber = Chambers.build(world, CF.new(), theme, { kind = "halls", light = C3.fromRGB(rgbv[1], rgbv[2], rgbv[3]), seed = id })
+			local L = chamber.layout
+			local made = {}
+			for i = 1, 5 do
+				local ok, a = pcall(Actors.monster, kind, { scale = if i == 1 then 1.12 else 1 })
+				if ok and a then
+					table.insert(made, a)
+				else
+					print("  (no monster " .. kind .. ": " .. tostring(a) .. ")")
+				end
+			end
+			local radius, height = 0, 0
+			for _, a in made do
+				radius, height = math.max(radius, a.wide or a.radius), math.max(height, a.height)
+			end
+			local marks = Stage.packMarks(L, #made, radius, height, false)
+			for i, a in made do
+				a.model.Parent = world
+				a:put(marks[i], math.pi)
+				a.spos = marks[i]
+				table.insert(enemies, a)
+			end
+			if id == "break" then
+				shot = "gate"
+			end
+			entry.title = string.format("%s: a pack of %s", id, kind)
+		elseif head == "small" or id == "duel" then
+			local theme = if id == "duel" then "dojo" else tail
+			chamber = Chambers.build(world, CF.new(), theme, { kind = "small", light = C3.fromRGB(92, 164, 255), seed = id })
+			local L = chamber.layout
+			partyN = 1
+			local a
+			if id == "duel" then
+				a = Actors.hunter({ key = "foe", name = "Rival", class = "assassin", rank = 4, seed = "rival" })
+				shot = "duel"
+			else
+				a = Actors.monster(if theme == "grove" then "dire_wolf" else "goblin", { scale = 1 })
+				shot = "skirmish"
+			end
+			a.model.Parent = world
+			a:put(V3.new(0, 0, L.bossZ), math.pi)
+			a.spos = V3.new(0, 0, L.bossZ)
+			table.insert(enemies, a)
+			entry.title = id
+		else
+			print("  (unknown scene " .. id .. ")")
+			continue
+		end
+		local L = chamber.layout
+		local party = {}
+		for _, narrow in { false, true } do
+			-- (the party's marks differ on a phone: the PC staging is the one that's built; the phone
+			-- camera is solved against its own marks, which are within a stud or two)
+			local marks = Stage.marks(L, partyN, narrow)
+			if not narrow then
+				for i = 1, partyN do
+					local a = Actors.hunter(PARTY[i])
+					a.model.Parent = world
+					a:put(marks[i], 0)
+					a.spos = marks[i]
+					table.insert(party, a)
+				end
+			end
+			local sum, top = V3.new(0, 0, 0), 0
+			for _, a in enemies do
+				sum += a.spos
+				top = math.max(top, a.height + (a.hover or 0))
+			end
+			local box = { pos = sum / #enemies, height = top, lift = 0 }
+			local o = { aspect = if narrow then 390 / 844 else 1.6, narrow = narrow, feet = marks[1], enemy = box, actor = { pos = marks[1], height = 5.4 }, pack = head == "halls" }
+			entry[if narrow then "phone" else "pc"] = camOf(L, shot, o)
+		end
+		for step = 1, 40 do
+			for _, a in party do
+				a:update(1 / 30, step / 30)
+			end
+			for _, a in enemies do
+				a:update(1 / 30, step / 30)
+			end
+		end
+		chamber:step(1 / 30, 1.3)
+		dumpParts(parts, lights, world)
+		entry.mood = chamber.mood
+		entry.theme, entry.kind = chamber.theme, chamber.kind
+		entry.count = #parts
+		table.insert(scenes, entry)
+		print(string.format("  %-22s %4d parts %3d lights  %s", entry.id, #parts, #lights, entry.title or ""))
+		world:Destroy()
+	end
+	if not fs.isDir("tools/blender/out") then
+		fs.writeDir("tools/blender/out")
+	end
+	fs.writeFile("tools/blender/out/raid.json", serde.encode("json", { scenes = scenes }, false))
+	print(string.format("wrote tools/blender/out/raid.json: %d scenes", #scenes))
+	return
+end
+
 -- `-- census`: every option of every look field and every accessory, on a rig, part by part
 -- (name, sizes, shapes, the limb it rides, its role) -> out/census.json: what the kit must cover
 local process = require("@lune/process")

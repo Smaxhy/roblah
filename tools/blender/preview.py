@@ -708,8 +708,214 @@ def kit_items(layout):
     return items
 
 
+# ── the raid scenes (dump_layout.luau -- raid): the place, the party, the enemy, the game's camera ──
+RAID_SIZES = {"pc": (960, 600), "phone": (390, 844)}
+
+
+def raid_material(rgb, kind, transparency, fog, density):
+    """A part's material with the place's own haze: further from the camera, more of the fog's colour."""
+    key = ("raid", tuple(rgb), kind, round(transparency, 2))
+    if key in _mats:
+        return _mats[key]
+    m = bpy.data.materials.new(f"r{len(_mats)}")
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    lin = tuple((c / 255) ** 2.2 for c in rgb[:3]) + (1,)
+    bsdf.inputs["Base Color"].default_value = lin
+    rough, metal = 0.62, 0.0
+    if kind in ("Metal", "DiamondPlate", "CorrodedMetal", "Foil"):
+        rough, metal = 0.36, 0.8
+    elif kind in ("Glass", "Ice", "ForceField"):
+        rough = 0.12
+    elif kind in ("Fabric", "Wood", "WoodPlanks", "Slate", "Cobblestone", "Concrete", "Leather", "Basalt", "Rock", "Sand", "Snow", "Ground", "Grass", "Brick", "Pebble", "Limestone", "Sandstone", "CrackedLava", "Asphalt", "Pavement", "Mud", "LeafyGrass", "Granite", "Marble", "Salt", "Glacier"):
+        rough = 0.85
+    bsdf.inputs["Roughness"].default_value = rough
+    bsdf.inputs["Metallic"].default_value = metal
+    if kind == "Neon":
+        bsdf.inputs["Emission Color"].default_value = lin
+        bsdf.inputs["Emission Strength"].default_value = 5.0
+    if transparency > 0.01:
+        bsdf.inputs["Alpha"].default_value = max(0.04, 1 - transparency)
+    out = nt.nodes["Material Output"]
+    cam = nt.nodes.new("ShaderNodeCameraData")
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = -density * 0.016
+    ex = nt.nodes.new("ShaderNodeMath")
+    ex.operation = "EXPONENT"
+    inv = nt.nodes.new("ShaderNodeMath")
+    inv.operation = "SUBTRACT"
+    inv.inputs[0].default_value = 1.0
+    cap = nt.nodes.new("ShaderNodeMath")
+    cap.operation = "MINIMUM"
+    cap.inputs[1].default_value = 0.9
+    haze = nt.nodes.new("ShaderNodeEmission")
+    haze.inputs[0].default_value = tuple((c / 255) ** 2.2 for c in fog) + (1,)
+    haze.inputs[1].default_value = 1.0
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(cam.outputs["View Distance"], mul.inputs[0])
+    nt.links.new(mul.outputs[0], ex.inputs[0])
+    nt.links.new(ex.outputs[0], inv.inputs[1])
+    nt.links.new(inv.outputs[0], cap.inputs[0])
+    nt.links.new(cap.outputs[0], mix.inputs[0])
+    nt.links.new(bsdf.outputs[0], mix.inputs[1])
+    nt.links.new(haze.outputs[0], mix.inputs[2])
+    nt.links.new(mix.outputs[0], out.inputs["Surface"])
+    _mats[key] = m
+    return m
+
+
+def raid_cylinder():
+    if "RaidCyl" in _meshes:
+        return _meshes["RaidCyl"]
+    import bmesh
+    me = bpy.data.meshes.new("RaidCyl")
+    bm = bmesh.new()
+    # (a Roblox cylinder lies along its X)
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=0.5, radius2=0.5, depth=1.0, matrix=Matrix.Rotation(math.radians(90), 4, "Y"))
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = len(p.vertices) == 4
+    _meshes["RaidCyl"] = me
+    return me
+
+
+def raid_render(scene, device, path, samples=16):
+    kit.reset()
+    _mats.clear()
+    _meshes.clear()
+    W, H = RAID_SIZES[device]
+    mood = scene.get("mood") or {}
+    fog = mood.get("fog") or [14, 14, 20]
+    amb = mood.get("ambient") or [74, 70, 80]
+    density = mood.get("density") or 0.32
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = samples
+    sc.cycles.max_bounces = 3
+    try:
+        sc.cycles.use_denoising = True
+        sc.cycles.denoiser = "OPENIMAGEDENOISE"
+    except Exception:
+        pass
+    sc.render.resolution_x, sc.render.resolution_y = W, H
+    sc.render.film_transparent = False
+    try:
+        sc.view_settings.view_transform = "Standard"
+    except Exception:
+        pass
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    nt = world.node_tree
+    bg = nt.nodes["Background"]
+    bg.inputs[0].default_value = tuple((c / 255) ** 2.2 for c in amb) + (1,)
+    bg.inputs[1].default_value = 1.0 if mood.get("outdoor") else 0.75
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mixw = nt.nodes.new("ShaderNodeMixShader")
+    sky = nt.nodes.new("ShaderNodeBackground")
+    sky.inputs[0].default_value = tuple((c / 255) ** 2.2 for c in fog) + (1,)
+    nt.links.new(lp.outputs["Is Camera Ray"], mixw.inputs[0])
+    nt.links.new(bg.outputs[0], mixw.inputs[1])
+    nt.links.new(sky.outputs[0], mixw.inputs[2])
+    nt.links.new(mixw.outputs[0], nt.nodes["World Output"].inputs["Surface"])
+    sc.world = world
+    coll = sc.collection
+    for p in scene["parts"]:
+        shape = p.get("shape", "Block")
+        if p.get("mesh") == "Head":
+            me = unit_mesh("Head")
+        elif shape == "Cylinder":
+            me = raid_cylinder()
+        else:
+            me = unit_mesh(shape if shape in ("Ball", "Wedge") else "Block")
+        ob = bpy.data.objects.new(p["name"], me)
+        sx, sy, sz = p["size"]
+        ob.matrix_world = TO_BLENDER @ cf_matrix(p["cf"]) @ Matrix.Diagonal((sx, sy, sz, 1))
+        mat = raid_material(p["color"], p["material"], p.get("transparency", 0), fog, density)
+        if not ob.material_slots:
+            ob.data.materials.append(mat)
+        ob.material_slots[0].link = "OBJECT"
+        ob.material_slots[0].material = mat
+        coll.objects.link(ob)
+    for i, l in enumerate(scene["lights"]):
+        data = bpy.data.lights.new(f"l{i}", "POINT")
+        data.energy = l["brightness"] * (l["range"] ** 2) * 2.4
+        data.color = tuple(l["color"])
+        data.shadow_soft_size = 1.2
+        ob = bpy.data.objects.new(f"l{i}", data)
+        x, y, z = l["pos"]
+        ob.location = TO_BLENDER @ Vector((x, y, z))
+        coll.objects.link(ob)
+    c = scene[device]
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    cam.data.type = "PERSP"
+    cam.data.sensor_fit = "VERTICAL"
+    cam.data.angle_y = math.radians(c["fov"])
+    cam.data.clip_start, cam.data.clip_end = 0.1, 3000
+    cam.matrix_world = TO_BLENDER @ cf_matrix(c["cf"])
+    coll.objects.link(cam)
+    sc.camera = cam
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+
+
+def raid_sheet(paths, labels, cols, path, cell_w):
+    if not Image:
+        return
+    imgs = [Image.open(p).convert("RGB") for p in paths]
+    w, h = imgs[0].size
+    k = cell_w / w
+    cw, ch = int(w * k), int(h * k)
+    rows = math.ceil(len(imgs) / cols)
+    canvas = Image.new("RGB", (cols * cw, rows * (ch + 18)), (8, 10, 16))
+    d = ImageDraw.Draw(canvas)
+    try:
+        small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
+    except Exception:
+        small = ImageFont.load_default()
+    for i, im in enumerate(imgs):
+        x, y = (i % cols) * cw, (i // cols) * (ch + 18)
+        canvas.paste(im.resize((cw, ch)), (x, y + 18))
+        d.text((x + 4, y + 3), labels[i][: int(cw / 6.2)], fill=(225, 225, 235), font=small)
+    canvas.save(path, quality=88)
+    print("wrote", path)
+
+
+def raid(args):
+    """preview.py raid [ids,comma|all] [pc|phone|both] [sheet columns]: a still of every raid scene from
+    the game's own camera, and contact sheets of them (out/raid/)."""
+    data = json.load(open(os.path.join(OUT, "raid.json")))
+    ids = None if not args or args[0] == "all" else set(args[0].split(","))
+    devices = ["pc", "phone"] if len(args) < 2 or args[1] == "both" else [args[1]]
+    out = os.path.join(OUT, "raid")
+    os.makedirs(out, exist_ok=True)
+    samples = int(os.environ.get("RAID_SAMPLES", "16"))
+    for device in devices:
+        paths, labels = [], []
+        for scene in data["scenes"]:
+            if ids and scene["id"] not in ids:
+                continue
+            path = os.path.join(out, f"{scene['id']}_{device}.png")
+            raid_render(scene, device, path, samples)
+            paths.append(path)
+            labels.append(f"{scene.get('title') or scene['id']} [{scene['count']} parts]")
+            print("wrote", path, flush=True)
+        if len(paths) > 1:
+            cols = int(args[2]) if len(args) > 2 else (3 if device == "pc" else 8)
+            per = cols * (3 if device == "pc" else 2)
+            for n in range(0, len(paths), per):
+                raid_sheet(paths[n:n + per], labels[n:n + per], cols, os.path.join(out, f"sheet_{device}_{n // per + 1}.jpg"), 480 if device == "pc" else 180)
+
+
 def main():
     what = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else (sys.argv[1] if len(sys.argv) > 1 else "all")
+    if what == "raid":
+        rest = sys.argv[sys.argv.index("raid") + 1:]
+        raid(rest)
+        return
     layout = json.load(open(LAYOUT))
     rank = "EDCBAS"
     if what in ("monsters", "all"):
