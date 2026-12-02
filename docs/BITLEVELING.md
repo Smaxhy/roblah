@@ -124,6 +124,21 @@ A raid is a chain of rooms: the Gate's **halls**, then the **boss room**.
 - Walking out before it's done is **pulling out**. Falling alone in there is the end of that life;
   with a party, they carry you out.
 
+- **Elites** now and then (always in a Red Gate or a Double Dungeon): one monster more than the
+  rest, outlined in its colour and named for what it is. *Armored* (light blows glance off: a heavy
+  blow, a crit or a skill gets through), *Swift* (faster, less warning), *Vampiric* (mends with each
+  blow it lands), *Volatile* (bursts when it falls: get out of the ring).
+- **Traps**: pressure plates in the halls send spikes up every few seconds, marked on the floor first.
+- **Chests** (built from parts): a cleared hall sometimes leaves one, the boss always leaves its
+  hoard. Each Hunter opens it once: mana stones' worth of money, sometimes a potion, sometimes a weapon.
+- **Bosses** gain moves with each phase: a slam, a charge, a sweep, a cross; then a ring, falling
+  stones and adds called in from the walls; then a spinning sweep and *find the light* (the room goes
+  dark but one circle). After a big move a boss is open for two seconds and takes more.
+- **A Red Gate seals** behind you, and so does a **Double Dungeon** (walked into from its card: its
+  halls a rank above the Gate, its keeper two): there is no walking out, only through.
+- **Story Gates** (`pack.storyDungeons`): a chapter's own dungeon, with its place, its rooms' names
+  and monsters, its boss, and what's said in there (your party by name, the boss), shown as subtitles.
+
 What happened in there goes back to your life (`Battle.finish`): the haul, the wounds, the party's.
 The old headless raid (stages and checkpoints, `Engine/Battle.luau`'s raid mode) is only a fallback
 for when the live city isn't running.
