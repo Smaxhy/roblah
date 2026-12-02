@@ -161,6 +161,10 @@ Rig.run(h, function()
 			skipped += 1
 			print(string.format("  skip  %-16s %s", s.name, tostring(err)))
 		end
+		-- (a state that put something of its own on screen takes it away again)
+		if s.after then
+			pcall(s.after, h)
+		end
 		for _, e in newErrors() do
 			local warning = string.sub(e, 1, 9) == "warning: "
 			if not warning or args.verbose then

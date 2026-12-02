@@ -9,15 +9,21 @@
 	  Response    police tape and barricades, police cars with light bars and a siren, the
 	              Association's van, Hunters walking in.
 	  Fights      slashes, hits, kills and the player's own swings.
-	  Walk mode   the life's UI steps aside, the camera follows your character, and a small HUD
-	              shows your rank, health, mana, the incidents near you, and what you can do:
-	              Respond (the incident becomes a card in your life), Help (a frozen bystander;
-	              H), Attack (Hunters only; F or click), Skills (the loadout; K), Back to my life.
-	  Skill bar   five slots, Q E R T and the ultimate on G (keys or the on-screen buttons),
-	              each with its move's tier, mana cost and a cooldown sweep. E is a prompt's
-	              key while a ProximityPrompt is showing (crystals, caches). The loadout panel
-	              lists every move the class can reach for a slot (search, filter by class,
-	              school, art or craft); any unlocked one can be equipped (server: hwSkillBar).
+	  Walk mode   the life's UI steps aside, the camera follows your character, and the combat
+	              HUD comes up (client/UI/CombatHud.luau; docs/GUI_RESEARCH.md): Health and MP,
+	              the five moves, attack / heavy / dodge / block / potion / lock-on with their
+	              binds, the Gate near you or the dungeon you're in, the boss, the party. It
+	              is fed from here: the character's attributes (Mana, Potions, Dodges, Blocking,
+	              Combo), the server's `dungeon` messages and its fx (telegraph, dmg, parry...).
+	              client/CombatInput.luau is the keys, mouse and controller; the telegraphs,
+	              damage numbers and the lock-on marker are parts in the world
+	              (client/CombatWorld.luau). In the city: Respond (the incident becomes a card
+	              in your life), Help (a frozen bystander; H), Skills (K), Back to my life.
+	  Skill bar   five slots, Q E R T and the ultimate on G, each with its move's tier, MP cost
+	              and a cooldown sweep. E is a prompt's key while a ProximityPrompt is showing
+	              (crystals, caches). The loadout panel lists every move the class can reach
+	              for a slot (search, filter by class, school, art or craft); any unlocked one
+	              can be equipped (server: hwSkillBar).
 	  Moves       every move's effect is client/SkillFx (fx "ability", "abilityTick",
 	              "abilityCast" from the server).
 	  Dock        NEWS (the Hunter news board), WALK THE CITY, R6 LOOK (the creator).
@@ -44,6 +50,7 @@ local HunterLive = {
 	walking = false,
 	useAbility = nil :: ((string) -> ())?,
 	onBar = nil :: ((any) -> ())?,
+	onCombat = nil :: ((any) -> ())?,
 	openLoadout = nil :: (() -> ())?,
 	setWalking = nil :: ((boolean) -> ())?,
 	call = nil :: any,
@@ -536,6 +543,10 @@ function HunterLive.start(opts: any?)
 		if HunterLive.onBar then
 			HunterLive.onBar(d)
 		end
+		-- the dungeon you're in and what happens in it (telegraphs, numbers, phases, the end)
+		if HunterLive.onCombat then
+			HunterLive.onCombat(d)
+		end
 	end)
 	task.spawn(function()
 		local res = call("hwLive")
@@ -679,58 +690,21 @@ function HunterLive.start(opts: any?)
 		end
 	end)
 
-	-- ── walk mode ──
-	local hud = make("Frame", { Name = "WalkHud", Visible = false, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -16), Size = UDim2.new(1, -24, 0, 132), BackgroundColor3 = C.panel, BackgroundTransparency = 0.12 }, gui)
-	make("UISizeConstraint", { MaxSize = Vector2.new(860, 132) }, hud)
-	make("UICorner", { CornerRadius = UDim.new(0, 8) }, hud)
-	make("UIStroke", { Color = C.accent, Transparency = 0.5 }, hud)
-	local rankLabel = make("TextLabel", { Position = UDim2.fromOffset(14, 8), Size = UDim2.new(0.5, 0, 0, 22), BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Left, Text = "", TextColor3 = C.accentHi, FontFace = F.display, TextSize = 18 }, hud)
-	local hpBack = make("Frame", { Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 10), BackgroundColor3 = C.panelLo }, hud)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, hpBack)
-	local hpFill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(214, 96, 88) }, hpBack)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, hpFill)
-	local manaBack = make("Frame", { Position = UDim2.fromOffset(14, 46), Size = UDim2.new(1, -28, 0, 6), BackgroundColor3 = C.panelLo }, hud)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, manaBack)
-	local manaFill = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(80, 150, 255) }, manaBack)
-	make("UICorner", { CornerRadius = UDim.new(1, 0) }, manaFill)
-	local manaLabel = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 10), Size = UDim2.new(0.5, -14, 0, 20), BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Right, Text = "", TextColor3 = Color3.fromRGB(140, 190, 255), FontFace = F.uiBold, TextSize = 13 }, hud)
-	local nearLabel = make("TextLabel", { Position = UDim2.fromOffset(14, 55), Size = UDim2.new(1, -28, 0, 28), BackgroundTransparency = 1, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = "The city is quiet.", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 13 }, hud)
-	local row = make("ScrollingFrame", { Position = UDim2.new(0, 14, 1, -46), Size = UDim2.new(1, -28, 0, 40), BackgroundTransparency = 1, ScrollBarThickness = 2, ScrollingDirection = Enum.ScrollingDirection.X, AutomaticCanvasSize = Enum.AutomaticSize.X, CanvasSize = UDim2.new() }, hud)
-	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, row)
-	local hudOrder = 0
-	local function hudButton(text: string, color: Color3, onClick: () -> ()): TextButton
-		hudOrder += 1
-		local b = make("TextButton", { LayoutOrder = hudOrder, Size = UDim2.fromOffset(122, 38), BackgroundColor3 = color, Text = text, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 15, AutoButtonColor = true }, row)
-		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
-		b.Activated:Connect(onClick)
-		return b
-	end
-	local nearest: any = nil
-	local respondBtn = hudButton("RESPOND", C.crimson, function()
-		if nearest then
-			local res = call("hwRespond", { id = nearest.id })
-			if res and res.ok == false and res.error then
-				toast(res.error, C.crimsonHi)
-			end
-		end
-	end)
-	local _helpBtn = hudButton("HELP [H]", Color3.fromRGB(60, 130, 90), function()
-		local res = call("hwHelp")
-		if res then
-			toast(res.toast or res.error or "", if res.ok then C.good else C.sub)
-		end
-	end)
-	local attackBtn = hudButton("ATTACK [F]", Color3.fromRGB(40, 90, 200), function()
-		Event:FireServer("attack")
-	end)
-
-	-- ── the skill bar: five slots (Q E R T, and the ultimate on G), keys and on-screen buttons ──
-	-- The server says what's in each slot and what's unlocked (hwSkillBar); every move's numbers
-	-- and looks come from Hunter/Abilities. Cooldowns sweep down each button; mana is a bar.
+	-- ── walk mode: the combat HUD over the 3D world ──
+	-- client/UI/CombatHud.luau draws it from what is handed to it here; client/CombatInput.luau
+	-- is the keys, the mouse and the controller; client/CombatWorld.luau draws the telegraphs,
+	-- the numbers and the target's marker in the world, from parts. docs/GUI_RESEARCH.md is why
+	-- it is laid out the way it is. Every field the server may not send yet is optional.
 	local Abilities = require(Hunter:WaitForChild("Abilities"))
+	local CombatHud = require(script.Parent:WaitForChild("UI"):WaitForChild("CombatHud"))
+	local CombatWorld = require(script.Parent:WaitForChild("CombatWorld"))
+	local CombatInput = require(script.Parent:WaitForChild("CombatInput"))
+	CombatWorld.init({ root = fxRoot })
+	-- (inside the safe insets: clear of Roblox's top bar and a phone's cut-outs, and measured from
+	-- the same corners as Roblox's own touch controls)
+	local combatGui = make("ScreenGui", { Name = "HunterCombatHud", ResetOnSpawn = false, DisplayOrder = 39, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, playerGui)
 	local barState: any = { slots = {}, unlocked = {}, locked = {}, class = nil, rank = 0 }
 	local readyAt: { [string]: number } = {}
-	local cdLength: { [string]: number } = {}
 	local manaSeen = { value = 0, max = 0, regen = 0, t = os.clock() }
 	local function elColor(element: string?, which: string?): Color3
 		local c = Abilities.colorOf(element, which)
@@ -756,74 +730,60 @@ function HunterLive.start(opts: any?)
 		local id = barState.slots[slot] or (ch and ch:GetAttribute("AbilityId" .. slot))
 		return id and Abilities.byId[id]
 	end
+	-- the bar the HUD shows: the server's own view of it, or what the character carries
+	local function barSlots(): any
+		local slots = {}
+		local ch = player.Character
+		for _, slot in Abilities.SLOTS do
+			slots[slot] = barState.slots[slot] or (ch and ch:GetAttribute("AbilityId" .. slot))
+		end
+		return slots
+	end
 
-	local barFrame = make("Frame", { Name = "SkillBar", Visible = false, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -156), Size = UDim2.fromOffset(5 * 74 + 4 * 8, 84), BackgroundTransparency = 1 }, gui)
-	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, barFrame)
-	local slotUi: { [string]: any } = {}
+	local nearest: any = nil -- the Gate nearest you in the city
+	local dungeon: any = nil -- the server's last dungeon message, while you're in one
+	local target: any = nil -- { model, locked }: what your next blow goes at
 	local useAbility: (string) -> ()
-	for i, slot in Abilities.SLOTS do
-		local b = make("TextButton", { Name = "Slot" .. slot, LayoutOrder = i, Size = UDim2.fromOffset(74, 84), BackgroundColor3 = C.panel, BackgroundTransparency = 0.06, AutoButtonColor = true, Text = "", ClipsDescendants = true }, barFrame)
-		make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
-		local stroke = make("UIStroke", { Color = C.stroke, Thickness = if slot == "G" then 2 else 1.4, Transparency = 0.1 }, b)
-		local icon = make("Frame", { Position = UDim2.fromOffset(5, 5), Size = UDim2.new(1, -10, 0, 44), BackgroundColor3 = C.panelHi, BorderSizePixel = 0 }, b)
-		make("UICorner", { CornerRadius = UDim.new(0, 6) }, icon)
-		local glyph = make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 24 }, icon)
-		local tier = make("TextLabel", { Position = UDim2.fromOffset(3, 1), Size = UDim2.fromOffset(16, 14), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left }, icon)
-		make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -3, 0, 1), Size = UDim2.fromOffset(16, 14), BackgroundTransparency = 1, Text = slot, TextColor3 = C.accentHi, FontFace = F.display, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Right }, icon)
-		local name = make("TextLabel", { Position = UDim2.fromOffset(3, 50), Size = UDim2.new(1, -6, 0, 16), BackgroundTransparency = 1, Text = "", TextColor3 = C.text, FontFace = F.uiBold, TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd }, b)
-		local cost = make("TextLabel", { Position = UDim2.fromOffset(3, 66), Size = UDim2.new(1, -6, 0, 14), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(120, 180, 255), FontFace = F.uiMedium, TextSize = 10 }, b)
-		-- the cooldown sweep: a shade over the icon that drains from the top as it comes back
-		local sweep = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 3 }, icon)
-		local count = make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 20, ZIndex = 4 }, icon)
-		b.Activated:Connect(function()
-			useAbility(slot)
+	local toggleLock: () -> ()
+	local hudAction: (string, any?) -> ()
+	local hud = CombatHud.new(combatGui, {
+		input = "keys",
+		moveOf = function(id: string)
+			return Abilities.byId[id]
+		end,
+		elementColor = function(element: string?)
+			return elColor(element, "core")
+		end,
+		onAction = function(action: string, data: any?)
+			hudAction(action, data)
+		end,
+	})
+	local function relayout()
+		local ok, size = pcall(function()
+			return combatGui.AbsoluteSize
 		end)
-		slotUi[slot] = { button = b, stroke = stroke, icon = icon, glyph = glyph, tier = tier, name = name, cost = cost, sweep = sweep, count = count }
+		hud:layout(if ok and typeof(size) == "Vector2" and size.X > 50 then size else nil, CombatInput.kind())
 	end
-	local function paintBar()
-		for _, slot in Abilities.SLOTS do
-			local u = slotUi[slot]
-			local ab = slotMove(slot)
-			if ab then
-				local col = elColor(ab.element, "core")
-				u.stroke.Color = col
-				u.icon.BackgroundColor3 = col:Lerp(Color3.new(0, 0, 0), 0.45)
-				u.glyph.Text = string.upper(string.sub(ab.name, 1, 1)) .. string.lower(string.sub(ab.name, 2, 2))
-				u.tier.Text = Abilities.TIER_LETTER[ab.tier] or ""
-				u.name.Text = ab.name
-				u.cost.Text = string.format("%d MP%s", ab.mana, if ab.cast > 0 then string.format(" · %.1fs", ab.cast) else "")
-			else
-				u.stroke.Color = C.stroke
-				u.icon.BackgroundColor3 = C.panelHi
-				u.glyph.Text = ""
-				u.tier.Text = ""
-				u.name.Text = if slot == "G" then "Ultimate" else "Empty"
-				u.cost.Text = ""
-			end
-		end
-	end
-	local function stepBar()
-		local now = os.clock()
-		local mana = manaNow()
-		for _, slot in Abilities.SLOTS do
-			local u = slotUi[slot]
-			local ab = slotMove(slot)
-			local left = (readyAt[slot] or 0) - now
-			if left > 0 and ab then
-				u.sweep.Size = UDim2.fromScale(1, math.clamp(left / math.max(0.1, cdLength[slot] or ab.cd), 0, 1))
-				u.count.Text = if left >= 10 then string.format("%d", math.ceil(left)) else string.format("%.1f", left)
-			else
-				u.sweep.Size = UDim2.fromScale(1, 0)
-				u.count.Text = ""
-			end
-			u.cost.TextColor3 = if ab and mana < ab.mana then C.crimsonHi else Color3.fromRGB(120, 180, 255)
-		end
-	end
+	pcall(function()
+		combatGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
+	end)
 
-	-- where the player is aiming (the mouse; on touch, the server aims ahead of you)
+	-- where the player is aiming: what they're locked on to; else the mouse; on touch or a
+	-- controller, whatever their next blow would go at (or the server aims ahead of them)
 	local aimParams = RaycastParams.new()
 	aimParams.FilterType = Enum.RaycastFilterType.Exclude
+	local function targetRoot(): BasePart?
+		local m = target and target.model
+		if not m or not m.Parent then
+			return nil
+		end
+		return m.PrimaryPart or m:FindFirstChild("HumanoidRootPart") :: BasePart?
+	end
 	local function aimPoint(): { number }?
+		local troot = targetRoot()
+		if troot and (target.locked or not UserInputService.MouseEnabled) then
+			return { troot.Position.X, troot.Position.Y, troot.Position.Z }
+		end
 		local cam = Workspace.CurrentCamera
 		if not cam or not UserInputService.MouseEnabled then
 			return nil
@@ -848,16 +808,165 @@ function HunterLive.start(opts: any?)
 		if manaNow() < ab.mana then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough mana for %s (%d MP).", ab.name, ab.mana), C.crimsonHi)
+				toast(string.format("Not enough MP for %s (%d MP).", ab.name, ab.mana), C.crimsonHi)
 			end
 			return
 		end
 		-- a guess until the server answers with the real cooldown
-		readyAt[slot] = os.clock() + math.max(0.4, ab.cd * 0.5)
-		cdLength[slot] = ab.cd
+		local guess = math.max(0.4, ab.cd * 0.5)
+		readyAt[slot] = os.clock() + guess
+		hud:setCooldown(slot, guess, ab.cd)
 		Event:FireServer("skill", { slot = slot, aim = aimPoint() })
 	end
 	HunterLive.useAbility = useAbility
+
+	-- which way a dodge goes: the way you're moving, else the way you face
+	local function dodgeDir(): Vector3
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local okDir, dir = pcall(function()
+			return hum and hum.MoveDirection
+		end)
+		if not okDir or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.1 then
+			dir = if hrp then hrp.CFrame.LookVector else Vector3.new(0, 0, -1)
+		end
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		return if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(0, 0, -1)
+	end
+	-- THE DODGE. The server decides whether it counted (two charges, one back every 2.4 s, a
+	-- third of a second between two, none with a guard up) and makes you untouchable for a
+	-- moment; moving the character is this client's job, so the same rules are kept here and
+	-- the dash starts the instant the button goes down.
+	local DASH_TIME, DASH_SPEED, DODGE_GAP, DODGE_BACK = 0.2, 68, 0.35, 2.4
+	local dodgeState = { last = 0, back = {} :: { number }, dash = nil :: any }
+	local function dodgesLeft(): (number, number)
+		local ch = player.Character
+		local max = (ch and tonumber(ch:GetAttribute("DodgeMax"))) or 2
+		local said = (ch and tonumber(ch:GetAttribute("Dodges"))) or max
+		local now = os.clock()
+		for k = #dodgeState.back, 1, -1 do
+			if dodgeState.back[k] <= now then
+				table.remove(dodgeState.back, k)
+			end
+		end
+		return math.clamp(math.min(said, max - #dodgeState.back), 0, max), max
+	end
+	local function dash(dir: Vector3)
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not hrp then
+			return
+		end
+		if dodgeState.dash then
+			pcall(function()
+				dodgeState.dash.mover:Destroy()
+			end)
+		end
+		-- (a constraint on the root part: it carries the character along the ground and leaves
+		-- falling to gravity; where one can't be made, the root's own velocity is set each frame)
+		local mover = nil
+		pcall(function()
+			local att = hrp:FindFirstChild("DodgeAttachment") or make("Attachment", { Name = "DodgeAttachment" }, hrp)
+			local lv = Instance.new("LinearVelocity")
+			lv.Name = "Dodge"
+			lv.Attachment0 = att
+			lv.RelativeTo = Enum.ActuatorRelativeTo.World
+			lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+			lv.PrimaryTangentAxis = Vector3.xAxis
+			lv.SecondaryTangentAxis = Vector3.zAxis
+			lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * DASH_SPEED
+			lv.MaxForce = 1e6
+			lv.Parent = hrp
+			mover = lv
+			Debris:AddItem(lv, DASH_TIME + 0.1)
+		end)
+		dodgeState.dash = { dir = dir, left = DASH_TIME, mover = mover, root = hrp }
+	end
+	local function stepDash(dt: number)
+		local d = dodgeState.dash
+		if not d then
+			return
+		end
+		d.left -= dt
+		if d.left <= 0 or not d.root.Parent then
+			pcall(function()
+				if d.mover then
+					d.mover:Destroy()
+				end
+			end)
+			dodgeState.dash = nil
+		elseif not d.mover then
+			pcall(function()
+				local v = d.root.AssemblyLinearVelocity
+				d.root.AssemblyLinearVelocity = Vector3.new(d.dir.X * DASH_SPEED, v.Y, d.dir.Z * DASH_SPEED)
+			end)
+		end
+	end
+	local function tryDodge()
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if not ch or not hum or hum.Health <= 0 or ch:GetAttribute("Blocking") == true then
+			return
+		end
+		local now = os.clock()
+		local left = dodgesLeft()
+		if left <= 0 or now - dodgeState.last < DODGE_GAP then
+			return
+		end
+		dodgeState.last = now
+		table.insert(dodgeState.back, now + DODGE_BACK)
+		local dir = dodgeDir()
+		dash(dir)
+		Event:FireServer("dodge", { dir = { x = dir.X, y = 0, z = dir.Z } })
+	end
+
+	-- every control, whatever it was pressed with (the HUD's buttons, a key, a controller)
+	hudAction = function(action: string, data: any?)
+		local ch = player.Character
+		local hunter = ch ~= nil and (ch:GetAttribute("Rank") or 0) > 0
+		if action == "skill" then
+			if type(data) == "table" and type(data.slot) == "string" then
+				useAbility(data.slot)
+			end
+		elseif action == "attack" or action == "heavy" then
+			if hunter then
+				Event:FireServer(action)
+			end
+		elseif action == "dodge" then
+			tryDodge()
+		elseif action == "block" then
+			-- (a guard that is up always comes down; only a Hunter raises one)
+			local on = type(data) == "table" and data.on == true
+			if hunter or not on then
+				Event:FireServer("block", { on = on })
+			end
+		elseif action == "potion" then
+			Event:FireServer("potion")
+		elseif action == "lock" then
+			toggleLock()
+		elseif action == "leave" then
+			Event:FireServer("leaveDungeon")
+		elseif action == "respond" then
+			if nearest then
+				local res = call("hwRespond", { id = nearest.id })
+				if res and res.ok == false and res.error then
+					toast(res.error, C.crimsonHi)
+				end
+			end
+		elseif action == "help" then
+			local res = call("hwHelp")
+			if res and (res.toast or res.error) then
+				toast(res.toast or res.error, if res.ok then C.good else C.sub)
+			end
+		elseif action == "loadout" then
+			if HunterLive.openLoadout then
+				HunterLive.openLoadout()
+			end
+		elseif action == "back" then
+			call("hwWalk", { on = false })
+		end
+	end
 
 	-- ── the loadout panel: pick any unlocked move for each slot; search, and filter by group ──
 	local panel = make("Frame", { Name = "Loadout", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.new(1, -24, 0.78, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, ZIndex = 20 }, gui)
@@ -1077,22 +1186,22 @@ function HunterLive.start(opts: any?)
 		rebuild()
 	end
 	HunterLive.openLoadout = openLoadout
-	local _skillsBtn = hudButton("SKILLS [K]", Color3.fromRGB(110, 70, 180), openLoadout)
 
 	-- what the server says: the bar, a cooldown it started, mana, a cast it refused
 	function HunterLive.onBar(d: any)
 		if type(d.bar) == "table" then
 			barState = d.bar
 			barState.slots = barState.slots or {}
-			paintBar()
+			hud:setBar({ slots = barSlots() })
 			if panel.Visible then
 				refreshChips()
 				rebuild()
 			end
 		end
 		if type(d.cooldown) == "table" and type(d.cooldown.slot) == "string" then
-			readyAt[d.cooldown.slot] = os.clock() + (tonumber(d.cooldown.left) or 0)
-			cdLength[d.cooldown.slot] = tonumber(d.cooldown.left) or 1
+			local left = tonumber(d.cooldown.left) or 0
+			readyAt[d.cooldown.slot] = os.clock() + left
+			hud:setCooldown(d.cooldown.slot, left, math.max(0.1, left))
 		end
 		if type(d.mana) == "table" then
 			seeMana(d.mana.cur, d.mana.max, d.mana.regen)
@@ -1101,29 +1210,379 @@ function HunterLive.start(opts: any?)
 			local slot = d.noMana.slot
 			if type(slot) == "string" then
 				readyAt[slot] = 0
+				hud:setCooldown(slot, 0, 1)
 			end
 			seeMana(d.noMana.have, nil, nil)
 		end
 	end
-	hudButton("BACK TO LIFE", C.panelHi, function()
-		call("hwWalk", { on = false })
-	end)
+
+	-- ── the fight's own messages: the dungeon you're in, and what happens in it ──
+	-- (server/HunterLive/init.luau and Dungeon.luau say what each carries)
+	local lastPhase = { id = nil :: any, phase = 0, at = 0 }
+	local lastClear = 0
+	local K = CombatHud.COLORS
+	local function mine(d: any): boolean
+		return d.player == player.UserId
+	end
+	-- (every client hears of every blow in the city: one too far off to see isn't drawn)
+	local function near(at: any, reach: number?): boolean
+		local cam = Workspace.CurrentCamera
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local from = if hrp then hrp.Position elseif cam then cam.CFrame.Position else nil
+		if not from or type(at) ~= "table" then
+			return from == nil
+		end
+		return (v3(at) - from).Magnitude < (reach or 220)
+	end
+	local COMBAT_FX: { [string]: (any) -> () } = {}
+	-- a blow that is coming, marked on the floor: { id, shape, at, time, source, radius, inner,
+	-- length, width, angle, dir }
+	function COMBAT_FX.telegraph(d: any)
+		CombatWorld.telegraph(d)
+	end
+	function COMBAT_FX.telegraphEnd(d: any)
+		CombatWorld.telegraphEnd(d)
+	end
+	-- how hard a blow landed: on a monster { at, amount, kind = "monster", crit }, on a player
+	-- { at, amount, kind = "player", player, saved }
+	function COMBAT_FX.dmg(d: any)
+		if not near(d.at) then
+			return
+		end
+		if d.kind == "player" then
+			if d.saved then
+				-- (the blow that would have ended it: a potion was drunk instead)
+				CombatWorld.word(d.at, "SAVED", K.heal)
+				return
+			end
+			if mine(d) then
+				local ch = player.Character
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				hud:hurt((tonumber(d.amount) or 0) / math.max(1, if hum then hum.MaxHealth else 100))
+			end
+		end
+		CombatWorld.damage({ at = d.at, amount = d.amount, crit = d.crit, kind = d.kind })
+	end
+	-- a blow of yours that landed counts (the chain's own step is on the character: Combo)
+	function COMBAT_FX.swing(d: any)
+		if mine(d) and type(d.targets) == "table" and #d.targets > 0 then
+			hud:hit(#d.targets)
+			if d.heavy then
+				shake = math.max(shake, 0.7)
+			end
+		end
+	end
+	-- a heavy blow being wound up: { player, at, time, element }
+	function COMBAT_FX.windup(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at) + Vector3.new(0, 2.5, 0)
+			local color = if type(d.element) == "string" and d.element ~= "none" then elColor(d.element, "core") else K.warn
+			local ring = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(9, 9, 9), CFrame = CFrame.new(at), Color = color, Material = Enum.Material.Neon, Transparency = 0.82 }, fxRoot)
+			TweenService:Create(ring, TweenInfo.new(tonumber(d.time) or 0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(1.5, 1.5, 1.5), Transparency = 0.25 }):Play()
+			Debris:AddItem(ring, (tonumber(d.time) or 0.45) + 0.05)
+		end
+	end
+	function COMBAT_FX.dodge(d: any)
+		if d.at and near(d.at) then
+			-- where they were: a pale shape left behind
+			local at = v3(d.at)
+			local ghost = fxPart({ Size = Vector3.new(2.2, 5, 1.2), CFrame = CFrame.new(at), Color = Color3.fromRGB(170, 210, 255), Material = Enum.Material.Neon, Transparency = 0.55 }, fxRoot)
+			TweenService:Create(ghost, TweenInfo.new(0.3), { Transparency = 1, Size = Vector3.new(1.2, 5.6, 0.6) }):Play()
+			Debris:AddItem(ghost, 0.35)
+			sound("weapon.dagger.swing", at, 0.5, 1.3)
+		end
+	end
+	-- a blow that passed through a dodge: { player, at }
+	function COMBAT_FX.dodged(d: any)
+		if d.at and near(d.at) then
+			CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0), "DODGED", C.accentHi)
+		end
+	end
+	function COMBAT_FX.block(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at) + Vector3.new(0, 3, 0)
+			CombatWorld.word(at, "BLOCKED", K.guard)
+			flash(at, K.guard, 4, 0.2)
+			sound("weapon.blunt.hit", at, 0.7, 1.2)
+		end
+	end
+	function COMBAT_FX.parry(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at) + Vector3.new(0, 3, 0)
+			CombatWorld.word(at, "PARRY", K.gold)
+			flash(at, K.gold, 6, 0.3)
+			sound("weapon.sword.hit", at, 1)
+			if mine(d) then
+				shake = math.max(shake, 0.5)
+			end
+		end
+	end
+	function COMBAT_FX.stagger(d: any)
+		if d.at and near(d.at) then
+			CombatWorld.word(v3(d.at) + Vector3.new(0, 4, 0), "STAGGERED", K.gold)
+		end
+	end
+	function COMBAT_FX.door(d: any)
+		if d.at then
+			flash(v3(d.at) + Vector3.new(0, 4, 0), BLUE, 10, 0.6)
+			sound("gate.enter", v3(d.at), 0.8)
+		end
+	end
+	function COMBAT_FX.roomClear(_d: any)
+		-- (the dungeon message says it too: one line, whichever comes first)
+		if os.clock() - lastClear > 2 then
+			lastClear = os.clock()
+			hud:moment({ title = "ROOM CLEARED", sub = "The way on is open.", color = K.heal, hold = 1.8 })
+		end
+	end
+	-- the boss changes: { phase, name, line }
+	function COMBAT_FX.bossPhase(d: any)
+		local phase = tonumber(d.phase) or 0
+		if lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
+			lastPhase.phase, lastPhase.at = phase, os.clock()
+			hud:moment({ title = string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
+			shake = math.max(shake, 1)
+		end
+	end
+	-- a potion drunk: { player, at, amount, saved }
+	function COMBAT_FX.potion(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at) + Vector3.new(0, 3, 0)
+			CombatWorld.damage({ at = at, amount = d.amount, kind = "heal" })
+			flash(at, K.heal, 5, 0.4)
+			sound("city.crystal", at, 0.7, 1.2)
+		end
+		if d.saved and mine(d) then
+			hud:moment({ title = "A POTION SAVED YOU", sub = "That blow would have been the end.", color = K.heal, hold = 1.6 })
+		end
+	end
+	function HunterLive.onCombat(d: any)
+		-- a duel fought for real (server/HunterLive/Arena: { arena = ... }) is shown the way a
+		-- dungeon is, with the other Hunter as the one to bring down
+		if d.arena ~= nil then
+			local a = d.arena
+			local view: any = false
+			if type(a) == "table" then
+				local them = type(a.them) == "table" and a.them or {}
+				local letters = { "E", "D", "C", "B", "A", "S" }
+				local state = if a.state == "count" then "enter" elseif a.state == "won" or a.state == "lost" then a.state else "fight"
+				view = {
+					id = 100000 + (tonumber(a.id) or 0),
+					kind = "duel",
+					state = state,
+					title = if a.blood then "Blood duel" else "Duel",
+					rank = them.rank,
+					objective = if a.state == "count" then string.format("Ready... %d", tonumber(a.count) or 0) elseif a.blood then "To the end." else "First real blood ends it.",
+					opponent = { name = them.name, title = if them.rank then (letters[math.clamp(tonumber(them.rank) or 1, 1, 6)] .. "-rank Hunter") else nil, hp = them.hp, maxHp = them.max, phase = 1, phases = 1 },
+					summary = if type(a.summary) == "table" then { kills = 0, seconds = a.summary.seconds, dealt = a.summary.dealt, taken = a.summary.taken } else nil,
+				}
+			end
+			d = table.clone(d)
+			d.arena = nil
+			d.dungeon = view
+		end
+		if d.dungeon ~= nil then
+			local was = dungeon
+			dungeon = if type(d.dungeon) == "table" then d.dungeon else nil
+			-- (a room cleared or a new phase is said once: by this message or by its fx,
+			-- whichever comes first)
+			local silent = false
+			if dungeon then
+				local now = os.clock()
+				local boss, wasBoss = dungeon.boss, was and was.boss
+				if dungeon.state == "cleared" and (not was or was.state ~= "cleared") then
+					silent = now - lastClear < 2
+					lastClear = now
+				elseif boss and wasBoss and (boss.phase or 1) > (wasBoss.phase or 1) then
+					silent = lastPhase.phase == boss.phase and now - lastPhase.at < 2
+					lastPhase.phase, lastPhase.at = boss.phase, now
+				end
+			end
+			hud:setDungeon(dungeon or false, silent)
+			if not dungeon then
+				CombatWorld.clear()
+			end
+		end
+		local fx = type(d.fx) == "string" and COMBAT_FX[d.fx]
+		if fx then
+			fx(d)
+		end
+	end
+
+	-- ── what your next blow goes at, and locking on to it ──
+	-- Monsters are Models with a Kind (Hunter/Monsters); in a duel, the other Hunter.
+	local monsters: { [any]: boolean } = {}
+	local watching = false
+	local function watchWorld()
+		if watching then
+			return
+		end
+		watching = true
+		pcall(function()
+			local function add(inst: Instance)
+				if inst:IsA("Model") and inst:GetAttribute("Kind") ~= nil then
+					monsters[inst] = true
+				end
+			end
+			for _, inst in Workspace:GetDescendants() do
+				add(inst)
+			end
+			Workspace.DescendantAdded:Connect(add)
+			Workspace.DescendantRemoving:Connect(function(inst)
+				monsters[inst] = nil
+			end)
+		end)
+	end
+	local function alive(model: any): (Humanoid?, BasePart?)
+		if not model or not model.Parent then
+			return nil, nil
+		end
+		local hum = model:FindFirstChildOfClass("Humanoid")
+		local rootPart = model.PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+		if hum and rootPart and hum.Health > 0 then
+			return hum, rootPart :: BasePart
+		end
+		return nil, nil
+	end
+	-- the nearest thing in front of you (`skip`: not this one)
+	local function pickTarget(skip: any?): any
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local cam = Workspace.CurrentCamera
+		if not hrp then
+			return nil
+		end
+		local look = if cam then cam.CFrame.LookVector else hrp.CFrame.LookVector
+		local best, bestScore = nil, math.huge
+		local function consider(model: any)
+			if model == skip or model == ch then
+				return
+			end
+			local _, rootPart = alive(model)
+			if rootPart then
+				local to = rootPart.Position - hrp.Position
+				local dist = to.Magnitude
+				if dist < 70 then
+					-- nearer is better; in front of the camera is better still
+					local facing = if dist > 0.5 then look:Dot(to.Unit) else 1
+					local score = dist - facing * 28
+					if score < bestScore then
+						best, bestScore = model, score
+					end
+				end
+			end
+		end
+		for model in monsters do
+			consider(model)
+		end
+		if dungeon and dungeon.kind == "duel" then
+			for _, other in Players:GetPlayers() do
+				if other ~= player and other.Character then
+					consider(other.Character)
+				end
+			end
+		end
+		return best
+	end
+	local function setTarget(model: any, locked: boolean)
+		target = if model then { model = model, locked = locked } else nil
+		CombatWorld.mark(model, locked)
+	end
+	toggleLock = function()
+		local cand = pickTarget(nil)
+		if target and target.locked then
+			-- looking at another one: switch to it; otherwise let go
+			local other = pickTarget(target.model)
+			if cand and cand ~= target.model then
+				setTarget(cand, true)
+			elseif other and cand ~= target.model then
+				setTarget(other, true)
+			else
+				setTarget(target.model, false)
+			end
+		elseif cand then
+			setTarget(cand, true)
+		end
+	end
+	local function refreshTarget()
+		if target and target.locked then
+			local _, rootPart = alive(target.model)
+			local ch = player.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not rootPart or not hrp or (rootPart.Position - hrp.Position).Magnitude > 110 then
+				setTarget(nil, false)
+			end
+		end
+		if not (target and target.locked) then
+			local cand = pickTarget(nil)
+			if (target and target.model) ~= cand then
+				setTarget(cand, false)
+			end
+		end
+		local hum = target and alive(target.model)
+		if target and hum then
+			local m = target.model
+			-- (a boss has its own bar across the top: its plate here is only the lock's mark)
+			local isBoss = m:GetAttribute("Boss") == true
+			local bossName = m:GetAttribute("BossName")
+			local name = if isBoss and type(bossName) == "string" then bossName elseif hum.DisplayName ~= "" then hum.DisplayName else m.Name
+			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss })
+		else
+			hud:setTarget(nil)
+		end
+	end
+	-- locked on, you keep facing it while you move
+	local turned = false
+	local function faceTarget(dt: number)
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local troot = if target and target.locked then targetRoot() else nil
+		if hum and hrp and troot then
+			local to = Vector3.new(troot.Position.X - hrp.Position.X, 0, troot.Position.Z - hrp.Position.Z)
+			if to.Magnitude > 1 then
+				hum.AutoRotate = false
+				turned = true
+				local want = CFrame.new(hrp.Position) * CFrame.Angles(0, math.atan2(-to.X, -to.Z), 0)
+				hrp.CFrame = hrp.CFrame:Lerp(want, math.min(1, dt * 12))
+			end
+		elseif turned and hum then
+			turned = false
+			hum.AutoRotate = true
+		end
+	end
 
 	local hidden: { ScreenGui } = {}
 	local savedLighting: any = nil
+	local playerList: boolean? = nil
 	function HunterLive.setWalking(on: boolean)
 		if on == HunterLive.walking then
 			return
 		end
 		HunterLive.walking = on
-		hud.Visible = on
-		barFrame.Visible = on
+		relayout()
+		hud:setVisible(on)
 		if not on then
 			panel.Visible = false
+			setTarget(nil, false)
+			CombatWorld.clear()
+		else
+			watchWorld()
 		end
 		for _, b in Backdrops do
 			b.paused = on
 		end
+		-- (Tab is the lock-on key while you walk: Roblox's player list gives it up for that long)
+		pcall(function()
+			local StarterGui = game:GetService("StarterGui")
+			if on then
+				playerList = StarterGui:GetCoreGuiEnabled(Enum.CoreGuiType.PlayerList)
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+			elseif playerList ~= nil then
+				StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, playerList)
+			end
+		end)
 		if on then
 			table.clear(hidden)
 			for _, g in playerGui:GetChildren() do
@@ -1152,7 +1611,13 @@ function HunterLive.start(opts: any?)
 				end
 				cam.FieldOfView = 70
 			end
-			toast("You're in the city. Gates can open anywhere, at any time.", C.accentHi)
+			-- (going into a Gate also starts walking: the dungeon says where you are, a moment later)
+			task.delay(0.5, function()
+				local ch2 = player.Character
+				if HunterLive.walking and not dungeon and not (ch2 and ch2:GetAttribute("Dungeon")) then
+					toast("You're in the city. Gates can open anywhere, at any time.", C.accentHi)
+				end
+			end)
 		else
 			for _, g in hidden do
 				g.Enabled = true
@@ -1171,38 +1636,60 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
-	-- the cooldown sweeps, every frame
-	RunService.RenderStepped:Connect(function()
-		if HunterLive.walking and barFrame.Visible then
-			stepBar()
+	-- every frame: the sweeps and fades, the telegraphs filling, the lock
+	RunService.RenderStepped:Connect(function(dt)
+		if HunterLive.walking then
+			CombatInput.step(dt)
+			hud:step(dt)
+			CombatWorld.step(dt)
+			faceTarget(dt)
 		end
+		stepDash(dt)
 	end)
 	-- a bar the character carries (set by the server on spawn) until the server's own view comes
 	player.CharacterAdded:Connect(function(ch)
+		local function carried()
+			hud:setBar({ slots = barSlots() })
+		end
 		task.defer(function()
 			if ch:GetAttribute("HunterLive") then
-				paintBar()
+				carried()
 			end
 		end)
-		ch:GetAttributeChangedSignal("AbilityIdQ"):Connect(paintBar)
+		ch:GetAttributeChangedSignal("AbilityIdQ"):Connect(carried)
 	end)
 
-	-- the HUD keeps up with you
+	-- the HUD keeps up with you: who you are, your Health and MP, what's near, your target
+	local okWeapons, Weapons = pcall(function()
+		return require(Hunter:WaitForChild("Weapons"))
+	end)
 	local lastManaAttr: number? = nil
+	local lastIdentity = ""
 	task.spawn(function()
 		while true do
-			task.wait(0.25)
+			task.wait(0.1)
 			if HunterLive.walking then
 				local ch = player.Character
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if hum and hrp then
 					local rank = ch:GetAttribute("Rank") or 0
-					rankLabel.Text = if rank > 0 then (({ "E", "D", "C", "B", "A", "S" })[rank] .. "-RANK HUNTER") else "UNAWAKENED CIVILIAN"
-					attackBtn.Visible = rank > 0
 					local cls = ch:GetAttribute("Class")
-					barFrame.Visible = cls ~= nil
-					_skillsBtn.Visible = cls ~= nil
+					-- who you are: rank, class, the weapon in your hand
+					local base = ch:GetAttribute("WeaponBase")
+					local key = string.format("%s|%s|%s|%s", tostring(rank), tostring(cls), tostring(base), tostring(ch:GetAttribute("WeaponStars")))
+					if key ~= lastIdentity then
+						lastIdentity = key
+						local weapon = nil
+						if okWeapons and type(base) == "string" then
+							pcall(function()
+								local element = ch:GetAttribute("WeaponElement")
+								weapon = Weapons.label(base, ch:GetAttribute("WeaponStars") or 1, ch:GetAttribute("WeaponShiny") == true) .. (if type(element) == "string" and element ~= "none" then "  ·  " .. element else "")
+							end)
+						end
+						hud:setIdentity({ rank = rank, class = cls, name = player.DisplayName, weapon = weapon })
+						hud:setBar({ slots = barSlots() })
+					end
 					-- mana: what the server last said, refilling at its rate
 					local mv, mm = ch:GetAttribute("Mana"), ch:GetAttribute("ManaMax")
 					if type(mv) == "number" and mv ~= lastManaAttr then
@@ -1211,14 +1698,32 @@ function HunterLive.start(opts: any?)
 					elseif type(mm) == "number" then
 						seeMana(nil, mm, ch:GetAttribute("ManaRegen"))
 					end
-					manaBack.Visible = cls ~= nil
-					manaLabel.Visible = cls ~= nil
-					if cls and manaSeen.max > 0 then
-						local m = manaNow()
-						manaFill.Size = UDim2.fromScale(math.clamp(m / manaSeen.max, 0, 1), 1)
-						manaLabel.Text = string.format("MANA %d / %d", math.floor(m), manaSeen.max)
+					hud:setVitals({
+						hp = hum.Health,
+						maxHp = math.max(1, hum.MaxHealth),
+						mana = if cls and manaSeen.max > 0 then manaNow() else nil,
+						manaMax = if cls and manaSeen.max > 0 then manaSeen.max else nil,
+						potions = if dungeon and dungeon.potions ~= nil then dungeon.potions else ch:GetAttribute("Potions"),
+						dodges = if ch:GetAttribute("DodgeMax") ~= nil then (dodgesLeft()) else nil,
+						dodgeMax = ch:GetAttribute("DodgeMax"),
+						blocking = ch:GetAttribute("Blocking"),
+						combo = ch:GetAttribute("Combo"),
+					})
+					-- who is in there with you: the other Hunters whose characters are in this dungeon
+					local party = nil
+					local inside = ch:GetAttribute("Dungeon")
+					if dungeon and inside ~= nil then
+						for _, other in Players:GetPlayers() do
+							local och = if other ~= player then other.Character else nil
+							if och and och:GetAttribute("Dungeon") == inside then
+								local oh = och:FindFirstChildOfClass("Humanoid")
+								party = party or {}
+								table.insert(party, { name = other.DisplayName, rank = och:GetAttribute("Rank"), class = och:GetAttribute("Class"), hp = if oh then oh.Health else 0, maxHp = if oh then oh.MaxHealth else 1, down = oh == nil or oh.Health <= 0 })
+							end
+						end
 					end
-					hpFill.Size = UDim2.fromScale(math.clamp(hum.Health / math.max(1, hum.MaxHealth), 0, 1), 1)
+					hud:setParty(party)
+					-- the Gate nearest you, when you're not inside one
 					local best, bd = nil, 160
 					for _, snap in incidents do
 						local d = (v3(snap.pos) - hrp.Position).Magnitude
@@ -1227,29 +1732,28 @@ function HunterLive.start(opts: any?)
 						end
 					end
 					nearest = best
-					respondBtn.Visible = best ~= nil
 					if best then
-						local what = if best.broke then "DUNGEON BREAK" elseif best.red then "RED GATE" else "Gate"
-						nearLabel.Text = string.format("%s · %s-rank reading · %s · %dm away · %s", what, ({ "E", "D", "C", "B", "A", "S" })[best.rank] or "?", best.label or "", math.floor(bd), best.headline or "")
-						nearLabel.TextColor3 = if best.broke or best.red then C.crimsonHi else C.text
+						local letter = ({ "E", "D", "C", "B", "A", "S" })[best.rank] or "?"
+						hud:setNearby({
+							title = if best.broke then "Dungeon Break" elseif best.red then "Red Gate" else "A Gate near you",
+							kind = string.format("%s-RANK  ·  %d m", letter, math.floor(bd)),
+							rank = best.rank,
+							red = best.red == true,
+							danger = best.broke == true or best.red == true,
+							canRespond = true,
+							text = string.format("%s%s", tostring(best.label or ""), if best.headline then ". " .. tostring(best.headline) else ""),
+						})
 					else
-						nearLabel.Text = "The city is quiet. Gates can open anywhere."
-						nearLabel.TextColor3 = C.sub
+						hud:setNearby(nil)
 					end
+					refreshTarget()
 				end
 			end
 		end
 	end)
 
-	local KEY_SLOT = { { Enum.KeyCode.Q, "Q" }, { Enum.KeyCode.E, "E" }, { Enum.KeyCode.R, "R" }, { Enum.KeyCode.T, "T" }, { Enum.KeyCode.G, "G" } }
-	local function slotForKey(key: Enum.KeyCode): string?
-		for _, k in KEY_SLOT do
-			if k[1] == key then
-				return k[2]
-			end
-		end
-		return nil
-	end
+	-- keys, the mouse, a controller (client/CombatInput); the HUD shows the binds of whichever
+	-- the player is using
 	local promptsShown = 0
 	ProximityPromptService.PromptShown:Connect(function()
 		promptsShown += 1
@@ -1257,31 +1761,21 @@ function HunterLive.start(opts: any?)
 	ProximityPromptService.PromptHidden:Connect(function()
 		promptsShown = math.max(0, promptsShown - 1)
 	end)
-	UserInputService.InputBegan:Connect(function(input, processed)
-		if processed or not HunterLive.walking then
-			return
-		end
-		if input.KeyCode == Enum.KeyCode.F or input.UserInputType == Enum.UserInputType.MouseButton1 then
-			local ch = player.Character
-			if ch and (ch:GetAttribute("Rank") or 0) > 0 then
-				Event:FireServer("attack")
-			end
-		elseif slotForKey(input.KeyCode) then
-			local slot = slotForKey(input.KeyCode) :: string
-			-- (E also collects a crystal or opens a cache: while a prompt is up, E is the prompt's)
-			if slot == "E" and promptsShown > 0 then
-				return
-			end
-			useAbility(slot)
-		elseif input.KeyCode == Enum.KeyCode.H then
-			local res = call("hwHelp")
-			if res and (res.toast or res.error) then
-				toast(res.toast or res.error, if res.ok then C.good else C.sub)
-			end
-		elseif input.KeyCode == Enum.KeyCode.K then
-			openLoadout()
-		end
-	end)
+	CombatInput.start({
+		active = function()
+			return HunterLive.walking
+		end,
+		onAction = function(action: string, data: any?)
+			hudAction(action, data)
+		end,
+		onInput = function()
+			relayout()
+		end,
+		promptOpen = function()
+			return promptsShown > 0
+		end,
+	})
+	relayout()
 
 	-- ── the dock ──
 	local Board = require(script.Parent:WaitForChild("UI"):WaitForChild("HunterBoard"))

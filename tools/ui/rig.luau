@@ -514,6 +514,35 @@ function Rig.guis(h, root: any?)
 	return guis, defaults, count
 end
 
+-- the 3D world behind the GUI, when a state has one to show (h.world = { root = an Instance
+-- holding parts, camera = CFrame, fov = number?, clock = hour? }): the renderer draws its parts
+-- (blocks, balls, cylinders) from that camera, under the GUI
+function Rig.world(spec: any): any
+	if type(spec) ~= "table" or not spec.root or not spec.camera then
+		return nil
+	end
+	local parts = {}
+	for _, d in spec.root:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.98 then
+			local ok, part = pcall(function()
+				return {
+					class = d.ClassName,
+					shape = if d:IsA("Part") then d.Shape.Name else "Block",
+					size = ENCODE.Vector3(d.Size),
+					cframe = ENCODE.CFrame(d.CFrame),
+					color = ENCODE.Color3(d.Color),
+					material = d.Material.Name,
+					transparency = num(d.Transparency),
+				}
+			end)
+			if ok then
+				table.insert(parts, part)
+			end
+		end
+	end
+	return { camera = { cframe = ENCODE.CFrame(spec.camera), fov = spec.fov or 60 }, lighting = { clock = spec.clock or 21, ambient = spec.ambient }, parts = parts }
+end
+
 function Rig.dump(h, name: string, note: string?): (string, number)
 	-- ViewportFrames: the sheet renderer draws a camera looking along an axis reliably
 	local guis, defaults, count = Rig.guis(h)
@@ -527,6 +556,7 @@ function Rig.dump(h, name: string, note: string?): (string, number)
 		time = num(h.now()),
 		defaults = defaults,
 		guis = guis,
+		world = Rig.world(h.world),
 	}
 	return serde.encode("json", doc, false), count
 end
