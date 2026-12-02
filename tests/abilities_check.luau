@@ -1477,6 +1477,43 @@ do
 					end
 				end
 				check(wound and before - target.hum.Health > light * 1.8, string.format("a heavy blow winds up and lands far harder (%.0f against %.0f)", before - target.hum.Health, light))
+				-- a plunge: struck in mid-air, it lands all round where they come down, even behind
+				do
+					local myRoot = ch:FindFirstChild("HumanoidRootPart")
+					local turned = myRoot.CFrame
+					myRoot.CFrame = myRoot.CFrame * roblox.CFrame.Angles(0, math.pi, 0)
+					hum.FloorMaterial = roblox.Enum.Material.Air
+					fakeNow += 3
+					local was = target.hum.Health
+					local nP = #serverLog.all
+					serverLog.onServer(serverPlayer, "attack", { air = true })
+					flush()
+					local slam = nil
+					for k = nP + 1, #serverLog.all do
+						if serverLog.all[k].fx == "plunge" then
+							slam = serverLog.all[k]
+						end
+					end
+					check(slam ~= nil and slam.hit == true and target.hum.Health < was, string.format("struck from the air, a plunge lands all round where they come down, even behind them (%.0f)", was - target.hum.Health))
+					local nQ = #serverLog.all
+					serverLog.onServer(serverPlayer, "attack", { air = true })
+					flush()
+					local again = false
+					for k = nQ + 1, #serverLog.all do
+						again = again or serverLog.all[k].fx == "plunge"
+					end
+					check(not again, "and there's a moment before the next one")
+					hum.FloorMaterial = roblox.Enum.Material.Plastic
+					fakeNow += 3
+					local nR = #serverLog.all
+					serverLog.onServer(serverPlayer, "attack", { air = true })
+					local ground = false
+					for k = nR + 1, #serverLog.all do
+						ground = ground or serverLog.all[k].fx == "plunge"
+					end
+					check(not ground, "on the ground, it's an ordinary blow")
+					myRoot.CFrame = turned
+				end
 				-- a dodge: for a moment nothing can touch them; two charges
 				hum.Health = hum.MaxHealth
 				fakeNow += 5

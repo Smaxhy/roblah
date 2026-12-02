@@ -902,6 +902,7 @@ function HunterLive.start(opts: any?)
 	-- the dash starts the instant the button goes down.
 	local DASH_TIME, DASH_SPEED, DODGE_GAP, DODGE_BACK = 0.2, 68, 0.35, 2.4
 	local dodgeState = { last = 0, back = {} :: { number }, dash = nil :: any }
+	local plungeAt = 0
 	local function dodgesLeft(): (number, number)
 		local ch = player.Character
 		local max = (ch and tonumber(ch:GetAttribute("DodgeMax"))) or 2
@@ -998,6 +999,22 @@ function HunterLive.start(opts: any?)
 			end
 		elseif action == "attack" or action == "heavy" then
 			if hunter then
+				-- struck in mid-air, high enough: a plunge (down hard, the blow lands with you)
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+				if action == "attack" and hum and hrp and hum.FloorMaterial == Enum.Material.Air and os.clock() - (plungeAt or 0) > 1.2 then
+					local params = RaycastParams.new()
+					params.FilterType = Enum.RaycastFilterType.Exclude
+					params.FilterDescendantsInstances = { ch }
+					local below = workspace:Raycast(hrp.Position, Vector3.new(0, -60, 0), params)
+					if not below or hrp.Position.Y - below.Position.Y > 6 then
+						plungeAt = os.clock()
+						local v = hrp.AssemblyLinearVelocity
+						hrp.AssemblyLinearVelocity = Vector3.new(v.X * 0.25, -95, v.Z * 0.25)
+						Event:FireServer("attack", { air = true })
+						return
+					end
+				end
 				Event:FireServer(action)
 			end
 		elseif action == "dodge" then
@@ -1525,6 +1542,24 @@ function HunterLive.start(opts: any?)
 			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
 			pcall(CombatFx.parry, at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, mine(d))
 			sound("weapon.sword.hit", at, 1)
+		end
+	end
+	function COMBAT_FX.plunge(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at)
+			local pal = CombatFx.palette(d.element)
+			local color = (pal and pal.core) or Color3.fromRGB(255, 220, 160)
+			pcall(CombatFx.slam, at, tonumber(d.radius) or 10, color, true)
+			pcall(CombatFx.impact, at + Vector3.new(0, 1, 0), { element = d.element, weight = 2 })
+			if d.player == player.UserId then
+				pcall(CombatFx.shake, 0.9)
+				if d.hit then
+					pcall(CombatFx.hitstop, 0.07)
+				end
+			end
+			for _, t in d.targets or {} do
+				pcall(CombatFx.sparks, v3(t), color, 8, Vector3.new(0, 1, 0))
+			end
 		end
 	end
 	function COMBAT_FX.stagger(d: any)

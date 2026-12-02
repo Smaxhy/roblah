@@ -2154,16 +2154,24 @@ function HunterLive.install(S)
 			cs = Prog.combat(player, session, cs)
 		end
 		local heavy = action == "heavy"
+		-- A PLUNGE: struck from the air, the Hunter drives down and the blow lands with them, all
+		-- round where they come down (the client pulls them down; the body must be off the ground)
+		local plunge = not heavy and type(data) == "table" and data.air == true and h.FloorMaterial == Enum.Material.Air
 		-- THE CHAIN: four blows, each a little harder, the last one staggering; a pause breaks it.
 		-- A HEAVY blow takes a moment to wind up, hits far harder and wider, and staggers.
 		local STEP_WAIT = { 0.36, 0.36, 0.42, 0.62 }
 		local STEP_MULT = { 1, 1.1, 1.3, 1.8 }
-		local wait = (if heavy then 1.5 else STEP_WAIT[math.clamp((w.combo or 0), 1, 4)] or 0.36) * cs.haste
-		if now - w.lastAttack < wait then
+		local wait = (if heavy then 1.5 elseif plunge then 0.3 else STEP_WAIT[math.clamp((w.combo or 0), 1, 4)] or 0.36) * cs.haste
+		if now - w.lastAttack < wait or (plunge and now - (w.lastPlunge or 0) < 1.2) then
 			return
 		end
+		if plunge then
+			w.lastPlunge = now
+		end
 		local step = 1
-		if not heavy then
+		if plunge then
+			w.combo = 0
+		elseif not heavy then
 			step = if now - w.lastAttack <= 1.05 and (w.combo or 0) < cs.chain then (w.combo or 0) + 1 else 1
 			w.combo = step
 		else
@@ -2175,7 +2183,7 @@ function HunterLive.install(S)
 		-- the weapon in your hand: its power (stars and shine included) adds to every blow, and
 		-- a War Cry or an Eagle Eye adds to it
 		local base = RANK_DMG[prank] * (1 + str / 200) * weaponMult(life) * dmgBuffOf(player) * cs.attack
-		local mult = if heavy then 2.6 else STEP_MULT[math.clamp(step, 1, 4)] * (if step > 4 then 1.15 else 1)
+		local mult = if heavy then 2.6 elseif plunge then 2.2 else STEP_MULT[math.clamp(step, 1, 4)] * (if step > 4 then 1.15 else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
 		local element, power = "none", 1
 		local Weapons = HW.weapons()
@@ -2193,13 +2201,13 @@ function HunterLive.install(S)
 			local look = root.CFrame.LookVector
 			local hitAny = false
 			local struck = {}
-			local last = heavy or step >= math.min(4, cs.chain)
+			local last = heavy or plunge or step >= math.min(4, cs.chain)
 			for _, m in hittable() do
 				local mr = m.model.PrimaryPart
 				if mr and m.hum.Health > 0 and not (m.rival and m.player == player) then
 					local off = mr.Position - root.Position
-					local reach = (if heavy then 12 else 9) + m.def.size * 2
-					if off.Magnitude < reach and (off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25)) then
+					local reach = (if heavy then 12 elseif plunge then 10 else 9) + m.def.size * 2
+					if off.Magnitude < reach and (plunge or off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25)) then
 						local crit = math.random() < cs.crit
 						-- (a heavy blow breaks through an armored elite's plating)
 						m.armorOpen = heavy or nil
@@ -2209,8 +2217,8 @@ function HunterLive.install(S)
 						if last and m.hum.Health > 0 and not m.boss and (landed or not m.rival) then
 							-- the last blow of a chain, and any heavy one, staggers what it lands on
 							-- (a Hunter, less: they're quicker on their feet than a monster)
-							stunMonster(m, (if heavy then 1.0 else 0.5) * (if m.rival then 0.6 else 1))
-							push(m, root.Position, { knock = if heavy then 30 else 18 })
+							stunMonster(m, (if heavy then 1.0 elseif plunge then 0.8 else 0.5) * (if m.rival then 0.6 else 1))
+							push(m, root.Position, { knock = if heavy then 30 elseif plunge then 26 else 18 })
 							fx("stagger", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z } })
 						end
 						if #struck < 6 then
@@ -2218,6 +2226,11 @@ function HunterLive.install(S)
 						end
 					end
 				end
+			end
+			if plunge then
+				local g = root.Position - Vector3.new(0, 3, 0)
+				fx("plunge", { at = { g.X, g.Y, g.Z }, radius = 10, rank = prank, hit = hitAny, player = player.UserId, element = element, power = power, targets = struck })
+				return
 			end
 			local a = root.Position + look * 4
 			fx("swing", { at = { a.X, a.Y, a.Z }, dir = { look.X, look.Y, look.Z }, rank = prank, hit = hitAny, player = player.UserId, element = element, power = power * (if heavy then 1.6 else 1), targets = struck, combo = if heavy then nil else step, heavy = heavy or nil })
@@ -2227,6 +2240,16 @@ function HunterLive.install(S)
 			local a = root.Position
 			fx("windup", { player = player.UserId, at = { a.X, a.Y, a.Z }, time = 0.45, element = element })
 			task.delay(0.45, land)
+		elseif plunge then
+			-- (it lands when they do: on the ground, or after a moment whatever happens)
+			local function down(t: number)
+				if t >= 1.2 or not h.Parent or h.FloorMaterial ~= Enum.Material.Air then
+					land()
+				else
+					task.delay(0.05, down, t + 0.05)
+				end
+			end
+			down(0)
 		else
 			land()
 		end

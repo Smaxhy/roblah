@@ -99,6 +99,21 @@ def png_rgba(path):
     return w, h, bytes(out)
 
 
+def kit_data(kit):
+    """The kit's data as JSON bytes: out/<kit>_mesh.json, or the copy kept in git (.json.gz)."""
+    import gzip
+    path = DATA.get(kit)
+    if not path:
+        return None
+    if os.path.isfile(path):
+        with open(path, "rb") as f:
+            return f.read()
+    if os.path.isfile(path + ".gz"):
+        with gzip.open(path + ".gz", "rb") as f:
+            return f.read()
+    return None
+
+
 def vfx_names():
     return sorted(f[:-4] for f in os.listdir(VFX_DIR) if f.endswith(".png")) if os.path.isdir(VFX_DIR) else []
 
@@ -159,12 +174,10 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(204)
         elif self.path.startswith("/data/") and self._allowed("X-Bridge-Plugin"):
-            path = DATA.get(self.path[len("/data/"):])
-            if not path or not os.path.isfile(path):
+            body = kit_data(self.path[len("/data/"):])
+            if body is None:
                 self._json(404, {"error": "no such kit data (run tools/blender first)"})
                 return
-            with open(path, "rb") as f:
-                body = f.read()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(body)))
@@ -333,7 +346,7 @@ def standalone(port, what, limit, upload):
 
 def run_import(port, kits, upload, limit):
     for kit in kits:
-        if not os.path.isfile(DATA[kit]):
+        if not (os.path.isfile(DATA[kit]) or os.path.isfile(DATA[kit] + ".gz")):
             sys.exit(f"{DATA[kit]} isn't there: make it with tools/blender first")
         print(f"== the {kit} kit")
         while True:
