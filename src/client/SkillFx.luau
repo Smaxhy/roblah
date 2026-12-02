@@ -308,7 +308,7 @@ local function beamPair(p: BasePart, a0: Attachment, a1: Attachment, color: Colo
 		b.LightEmission = 1
 		b.LightInfluence = 0
 		b.Brightness = if i == 1 then 3 else 6
-		b.Color = if i == 1 then ColorSequence.new(color:Lerp(WHITE, 0.25), color) else ColorSequence.new(WHITE)
+		b.Color = if i == 1 then ColorSequence.new(color) else ColorSequence.new(WHITE)
 		b.Width0 = if i == 1 then width else width * 0.3
 		b.Width1 = b.Width0
 		b.Transparency = if i == 1 then ns2({ { 0, 0.5 }, { 0.2, 0.1 }, { 0.8, 0.1 }, { 1, 0.5 } }) else ns2({ { 0, 0.4 }, { 0.3, 0 }, { 0.7, 0 }, { 1, 0.4 } })

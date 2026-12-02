@@ -311,8 +311,8 @@ function CombatWorld.telegraphEnd(d: any)
 	t.done = 0
 	for _, p in t.folder:GetChildren() do
 		if p:IsA("BasePart") and p.Name == "Fill" then
-			p.Color = if d.hit then WHITE else t.color:Lerp(WHITE, 0.5)
-			p.Transparency = 0.15
+			p.Color = if d.hit then t.color:Lerp(WHITE, 0.55) else t.color:Lerp(WHITE, 0.3)
+			p.Transparency = if d.hit then 0.3 else 0.45
 		end
 	end
 	if t.embers then

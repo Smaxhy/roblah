@@ -507,7 +507,7 @@ PRESET.ring = function(c, s)
 end
 PRESET.streaks = function(c, s)
 	local gen = has("streak")
-	return { tex = "streak", color = cs(WHITE:Lerp(c, 0.2), c), life = { 0.16, 0.3 }, speed = { 45 * s, 110 * s }, spread = 180, drag = 11,
+	return { tex = "streak", color = cs(c:Lerp(WHITE, 0.4), c), life = { 0.16, 0.3 }, speed = { 45 * s, 110 * s }, spread = 180, drag = 11,
 		orient = "vpar", bright = 6, z = 2, squash = if gen then nil else { { 0, 3.2 }, { 1, 1.4 } },
 		size = if gen then { { 0, s * 1.6 }, { 1, 0 } } else { { 0, s * 0.42 }, { 1, 0 } } }
 end
@@ -518,7 +518,7 @@ PRESET.jet = function(c, s) -- streaks thrown one way (the attachment's front), 
 	return o
 end
 PRESET.sparks = function(c, s)
-	return { tex = "spark", color = cs(Color3.fromRGB(255, 244, 214), c), life = { 0.4, 0.85 }, speed = { 12 * s, 38 * s }, spread = 180, drag = 4,
+	return { tex = "spark", color = cs(c:Lerp(Color3.fromRGB(255, 244, 214), 0.5), c), life = { 0.4, 0.85 }, speed = { 12 * s, 38 * s }, spread = 180, drag = 4,
 		accel = Vector3.new(0, -30, 0), bright = 3.5, z = 1, size = { { 0, 0.32 * math.sqrt(s) }, { 1, 0 } } }
 end
 PRESET.metal = function(c, s) -- a guard's sparks: fast, bright, falling
@@ -873,7 +873,8 @@ function CombatFx.slashArc(cf: CFrame, o: any?)
 	for i = 1, 2 do
 		local g, c = r.glows[i], r.cores[i]
 		g.CurveSize0, g.CurveSize1, c.CurveSize0, c.CurveSize1 = ctl, ctl, ctl, ctl
-		g.Color = cs(color:Lerp(WHITE, 0.25), color)
+		-- (a saturated glow round a white-hot core: the anime cut)
+		g.Color = cs(color)
 		c.Color = cs(core)
 		g.Texture = tex1 or ""
 		g.TextureMode = Enum.TextureMode.Stretch
