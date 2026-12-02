@@ -154,17 +154,17 @@ def door_slab():
     rings = merge(ring(5.0, 0.42, 0, 0.6, -1.05, axis="z", seg=28, sides=6), ring(5.0, 0.42, 0, 0.6, 1.05, axis="z", seg=28, sides=6),
                   ring(2.4, 0.3, 0, 0.6, -1.12, axis="z", seg=20, sides=5), ring(2.4, 0.3, 0, 0.6, 1.12, axis="z", seg=20, sides=5))
     bands = merge(box(0.9, H - 3.2, 2.7, 0, 0, 0), box(W - 3.2, 0.9, 2.7, 0, 0.6, 0))
-    studs = merge(*[lathe_at([(0, 0.32), (0.25, 0.0)], 6, x, y, 0) for x in (-10.2, 10.2) for y in (-6, -2, 2, 6)])
-    studs = merge(rot(studs, "x", 90), rot(studs, "x", -90))
+    studs = merge(*[lathe_at([(s * 1.45, 0.34), (s * 1.75, 0.0)][:: s], 6, x, y, 0, axis="z") for x in (-10.2, 10.2) for y in (-6, -2, 2, 6) for s in (-1, 1)])
     return [("self", merge(border, panel, rings, bands, studs))]
 
 
 @role("bar_post", (1, 17, 2.2), smooth=30)
 def bar_post():
-    shaft = rot(box(0.62, 16.0, 0.62), "y", 45)
-    tip = at(rot(lathe_at([(0, 0.6), (1.4, 0.0)], 4), "y", 45), 0, 8.0, 0)
-    foot = at(rot(lathe_at([(0, 0.5), (-0.8, 0.0)], 4), "y", 45), 0, -8.0, 0)
-    collars = merge(*[box(0.95, 0.4, 1.0, 0, y, 0, r=0.06) for y in (-5.5, -1.5, 2.5, 6.0)])
+    # (deeper than the glowing door it stands in, so it shows on both faces)
+    shaft = box(0.66, 16.0, 2.0, r=0.12)
+    tip = at(scaled(rot(lathe_at([(0, 0.6), (1.4, 0.0)], 4), "y", 45), 1.0, 1.0, 2.6), 0, 8.0, 0)
+    foot = at(scaled(rot(lathe_at([(0, 0.5), (-0.8, 0.0)], 4), "y", 45), 1.0, 1.0, 2.6), 0, -8.0, 0)
+    collars = merge(*[box(0.95, 0.4, 2.2, 0, y, 0, r=0.06) for y in (-5.5, -1.5, 2.5, 6.0)])
     return [("self", merge(shaft, tip, foot, collars))]
 
 
@@ -315,7 +315,7 @@ def dais_step():
 
 # ── rock, crystal, ice ─────────────────────────────────────────────────────────────────
 for k in range(3):
-    entry(f"rock_mass_{k + 1}", (12, 14, 6), (lambda s=k: [("self", rock(12, 14, 6, seed=1.7 + s * 2.9, amp=0.17, chunks=3))]), smooth=24)
+    entry(f"rock_mass_{k + 1}", (12, 14, 6), (lambda s=k: [("self", rock(12, 14, 6, seed=1.7 + s * 2.9, amp=0.24, chunks=3, nu=11, nv=7))]), smooth=18)
 variants("rock_mass", "hash", ["rock_mass_1", "rock_mass_2", "rock_mass_3"])
 
 
@@ -1112,7 +1112,7 @@ def ingot_stack():
     return [("self", merge(*bars, *top))]
 
 
-@role("gear", (1.2, 11, 11), smooth=25)
+@role("gear", (1.2, 11, 11), covers=True, smooth=25)
 def gear():
     rim = lathe_at([(-0.6, 4.4), (0.6, 4.4), (0.6, 3.6), (-0.6, 3.6)], 32)
     teeth = merge(*[rot(box(1.1, 1.2, 1.3, 4.9, 0, 0), "y", 360 * k / 16) for k in range(16)])

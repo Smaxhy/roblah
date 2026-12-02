@@ -16,3 +16,8 @@ tools/blender/out/dungeon.json
 tools/blender/out/dungeon/
 tools/blender/out/raid.json
 tools/blender/out/raid/
+tools/blender/out/world.fbx
+tools/blender/out/world_mesh.json
+tools/blender/out/world_layout.json
+tools/blender/out/world.blend
+tools/blender/out/world/

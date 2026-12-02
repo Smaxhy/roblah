@@ -34,6 +34,7 @@
 		WorldKit.dress(model)    -- lay the kit over a built place (no kit: nothing); -> meshes laid
 		WorldKit.ready()         -- is a kit here?
 		WorldKit.load()          -- server: fetch the kit by asset id if it isn't here; listen for one
+		WorldKit.refresh()       -- dress every watched place again (the kit's arrival does this)
 		WorldKit.pieces(part)    -- the pieces a part gets ({ mesh, look, c, s }) or nil
 ]]
 
@@ -273,7 +274,7 @@ local function pick(entry: any, p: BasePart, size: Vector3): string?
 		return nil
 	end
 	if entry.by == "hash" then
-		local at = p.Position
+		local at = p.CFrame.Position
 		local h = math.abs(math.floor(at.X + 0.5) * 31 + math.floor(at.Y + 0.5) * 17 + math.floor(at.Z + 0.5) * 7)
 		return list[h % #list + 1]
 	end
@@ -416,7 +417,10 @@ function WorldKit.dress(root: Instance): number
 		return 0
 	end
 	local done = 0
-	local boxes: { [Instance]: { any } } = {}
+	-- (the boxes of the roles that draw what's around them, by their parent: a WorldCover part is
+	-- hidden by a box of its own parent's. Bucketed by the parent's name and matched with ==,
+	-- which holds wherever an Instance is handed back as a fresh reference)
+	local boxes: { [string]: { any } } = {}
 	local covers = {}
 	local all = root:GetDescendants()
 	if root:IsA("BasePart") then
@@ -427,9 +431,11 @@ function WorldKit.dress(root: Instance): number
 			local ok, n, box = pcall(dressPart, p, kit)
 			if ok then
 				done += n
-				if box and p.Parent then
-					local list = boxes[p.Parent] or {}
-					boxes[p.Parent] = list
+				local parent = p.Parent
+				if box and parent then
+					box.parent = parent
+					local list = boxes[parent.Name] or {}
+					boxes[parent.Name] = list
 					table.insert(list, box)
 				end
 			end
@@ -439,8 +445,9 @@ function WorldKit.dress(root: Instance): number
 		end
 	end
 	for _, p in covers do
-		for _, box in (p.Parent and boxes[p.Parent]) or {} do
-			if inside(box, p.Position) then
+		local parent = p.Parent
+		for _, box in (parent and boxes[parent.Name]) or {} do
+			if box.parent == parent and inside(box, p.CFrame.Position) then
 				if p:GetAttribute("WorldAlpha") == nil then
 					p:SetAttribute("WorldAlpha", p.Transparency)
 				end
@@ -481,6 +488,12 @@ local function soon()
 	if not ok then
 		redressAll()
 	end
+end
+
+-- dress every place still standing again (what the kit's arrival does; a Studio script that has
+-- just put meshes in the kit can call it too)
+function WorldKit.refresh()
+	redressAll()
 end
 
 -- a built place (the city, a dungeon, a sparring hall): dressed now if the kit is here, and again

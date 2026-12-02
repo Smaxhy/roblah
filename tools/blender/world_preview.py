@@ -278,6 +278,11 @@ def render(place, view, use_kit, kit_data, path, samples):
         data.energy = l["brightness"] * (l["range"] ** 2) * mood["lightScale"] * (0.25 if mood.get("sun") else 1.0)
         data.color = tuple(l["color"])
         data.shadow_soft_size = 1.2
+        # (the game's lights are shadowless: Builder:light, the lamps' SpotLights, Shadows = false)
+        try:
+            data.use_shadow = False
+        except Exception:
+            pass
         ob = bpy.data.objects.new(f"l{i}", data)
         ob.location = TO_BLENDER @ Vector(l["pos"])
         coll.objects.link(ob)
