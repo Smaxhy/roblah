@@ -457,11 +457,19 @@ function Hud.build(ctx, parent)
 	self.sanityRow = sanityRow
 	-- hover (or tap) a stat to read what it does
 	self:attachStatTips(grid)
-	Tip.attach(sanityRow, "Sanity", "Tilts every coin you flip: heads chance is 50% plus your Sanity. At the bottom, you break.")
+	-- (a game with no Sanity meter, info.noSanity, shows MP in this row instead: how much mana
+	-- the life holds, and how fast it comes back)
+	local noSanity = self.info.noSanity == true
+	self.noSanity = noSanity
+	if noSanity then
+		Tip.attach(sanityRow, "MP", "Mana. Every skill and spell is paid from it. The pool grows with your rank, Intelligence and Mana, and it comes back on its own.")
+	else
+		Tip.attach(sanityRow, "Sanity", "Tilts every coin you flip: heads chance is 50% plus your Sanity. At the bottom, you break.")
+	end
 	self.sanityLabel = new("TextLabel", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(0.55, 0, 0, 15),
-		Text = "SANITY",
+		Text = if noSanity then "MP" else "SANITY",
 		RichText = true,
 		FontFace = F.displayMed,
 		TextSize = 12,
@@ -488,7 +496,7 @@ function Hud.build(ctx, parent)
 		Size = UDim2.new(1, 0, 0, 7),
 		Parent = sanityRow,
 	})
-	for i = 1, 9 do
+	for i = 1, if noSanity then 0 else 9 do
 		new("Frame", {
 			BackgroundColor3 = if i == 5 then C.strokeHi else C.stroke,
 			BorderSizePixel = 0,
@@ -500,9 +508,9 @@ function Hud.build(ctx, parent)
 		})
 	end
 	self.sanityFill = new("Frame", {
-		BackgroundColor3 = C.strange,
+		BackgroundColor3 = if noSanity then Color3.fromRGB(86, 146, 255) else C.strange,
 		BorderSizePixel = 0,
-		Position = UDim2.new(0.5, 0, 0, 0),
+		Position = UDim2.new(if noSanity then 0 else 0.5, 0, 0, 0),
 		Size = UDim2.new(0, 0, 1, 0),
 		Parent = track,
 	})
@@ -1125,19 +1133,29 @@ function Hud:setLife(life)
 		bar.set(life.stats[key] or 0, if isVital and life.maxHealth then life.maxHealth elseif cap and cap > 100 then cap else nil, not isVital)
 	end
 
-	local s = life.sanity
-	local range = math.max(1, info.stats.sanity.max - info.stats.sanity.min)
-	local w = math.abs(s) / range
-	if s >= 0 then
-		Kit.tween(self.sanityFill, 0.3, { Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(w, 0, 1, 0) })
-		self.sanityFill.BackgroundColor3 = C.strange
+	if self.noSanity then
+		-- MP: out of a fight the pool is full; the row says how deep it is and how fast it refills
+		local mp = life.mp
+		local max = (type(mp) == "table" and tonumber(mp.max)) or 0
+		local regen = (type(mp) == "table" and tonumber(mp.regen)) or 0
+		Kit.tween(self.sanityFill, 0.3, { Size = UDim2.new(if max > 0 then 1 else 0, 0, 1, 0) })
+		self.sanityLabel.Text = "MP  " .. Format.color(tostring(max), Color3.fromRGB(140, 184, 255))
+		self.headsLabel.Text = string.format("+%.1f / s", regen)
 	else
-		Kit.tween(self.sanityFill, 0.3, { Position = UDim2.new(0.5 - w, 0, 0, 0), Size = UDim2.new(w, 0, 1, 0) })
-		self.sanityFill.BackgroundColor3 = C.crimsonHi
+		local s = life.sanity or 0
+		local range = math.max(1, info.stats.sanity.max - info.stats.sanity.min)
+		local w = math.abs(s) / range
+		if s >= 0 then
+			Kit.tween(self.sanityFill, 0.3, { Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.new(w, 0, 1, 0) })
+			self.sanityFill.BackgroundColor3 = C.strange
+		else
+			Kit.tween(self.sanityFill, 0.3, { Position = UDim2.new(0.5 - w, 0, 0, 0), Size = UDim2.new(w, 0, 1, 0) })
+			self.sanityFill.BackgroundColor3 = C.crimsonHi
+		end
+		self.sanityLabel.Text = "SANITY  " .. Format.color(Format.signed(s), if s >= 0 then C.strange else C.crimsonHi)
+		local heads = math.clamp(50 + s, 5, 95)
+		self.headsLabel.Text = "HEADS " .. heads .. "%"
 	end
-	self.sanityLabel.Text = "SANITY  " .. Format.color(Format.signed(s), if s >= 0 then C.strange else C.crimsonHi)
-	local heads = math.clamp(50 + s, 5, 95)
-	self.headsLabel.Text = "HEADS " .. heads .. "%"
 
 	-- the story strip: "YOUR STORY  Collateral · The loan comes due when you turn sixteen."
 	local story = life.story
@@ -1183,7 +1201,13 @@ function Hud:setLife(life)
 		for key, bar in self.statBars do
 			popup(bar.anchor, (life.stats[key] or 0) - (previous.stats[key] or 0))
 		end
-		popup(self.headsLabel, life.sanity - previous.sanity, C.strange, C.crimsonHi)
+		if self.noSanity then
+			local was = type(previous.mp) == "table" and tonumber(previous.mp.max) or 0
+			local is = type(life.mp) == "table" and tonumber(life.mp.max) or 0
+			popup(self.sanityLabel, is - was, Color3.fromRGB(140, 184, 255), C.crimsonHi)
+		else
+			popup(self.headsLabel, (life.sanity or 0) - (previous.sanity or 0), C.strange, C.crimsonHi)
+		end
 		popup(self.moneyLabel, life.money - previous.money, C.money, C.bad)
 		local fx = self.ctx.fx
 		if fx then
@@ -1193,8 +1217,8 @@ function Hud:setLife(life)
 				fx.flash(C.crimson, math.clamp(hurt / 30, 0.15, 0.45))
 				Kit.shake(self.root, math.clamp(hurt // 2, 3, 10), 0.25)
 			end
-			local shaken = previous.sanity - life.sanity
-			if shaken >= 4 or (life.sanity <= -25 and shaken > 0) then
+			local shaken = (previous.sanity or 0) - (life.sanity or 0)
+			if shaken >= 4 or ((life.sanity or 0) <= -25 and shaken > 0) then
 				fx.static(math.clamp(shaken / 12, 0.3, 1))
 			end
 		end

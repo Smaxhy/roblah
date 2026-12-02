@@ -50,7 +50,9 @@ function View.view(self: any, life: any): any
 		-- grown (a mode), the one the City is in on its first day
 		openingEra = life.bornEra or (pack.calendar.openingByWorld and pack.calendar.openingByWorld[life.world.era]) or nil,
 		money = life.money,
-		sanity = life.sanity,
+		sanity = if pack.noSanity then nil else life.sanity,
+		-- (a game with a mana pool: sim.mpOf says how much this life holds)
+		mp = if self.mpOf then self.mpOf(self, life) else nil,
 		stats = Util.deepCopy(life.stats),
 		actionsLeft = life.actionsLeft,
 		actionsPerYear = self:actionsPerYear(life),

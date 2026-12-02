@@ -511,6 +511,9 @@ function Battle.act(sim: any, hostLife: any, lives: any, key: string, action: st
 	if action == "recover" and f.recovers <= 0 then
 		return nil, "Nothing left to patch yourself up with."
 	end
+	if b.physical then
+		return nil, "You're inside the Gate: fight it there."
+	end
 	if b.auto then
 		-- RAID MODE: push on, drink a potion (free at a checkpoint), or pull out
 		if action == "strike" or action == "guard" then
@@ -1187,6 +1190,7 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 		allies = if #allies > 0 then allies else nil,
 		-- (raid mode)
 		auto = b.auto,
+		physical = b.physical,
 		stage = if b.stages then { index = b.stage, count = #b.stages, kind = b.stages[b.stage].kind, name = def.name, title = def.title } else (if b.auto then { index = 1, count = 1, kind = def.kind or "boss", name = def.name, title = def.title } else nil),
 		stages = (function()
 			if not b.stages then

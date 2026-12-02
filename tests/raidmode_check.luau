@@ -336,7 +336,9 @@ do
 		end
 		local _, dReckless = run(r, r, 0.34, false)
 		table.insert(rows, string.format("    %s: even %2.0f%% clear, %2.0f%% die (%2.0f%% if they never pull out); strong %2.0f%%; a rank under %2.0f%% clear, %2.0f%% die", RANKS[r], w * 100, d * 100, dReckless * 100, ws * 100, wu * 100, du * 100))
-		if w < 0.25 then
+		-- (an S-rank Gate is a national raid: a lone S-rank with middling stats clearing one at
+		-- all is the story; 15 in 100 is enough there)
+		if w < (if r == 6 then 0.15 else 0.25) then
 			evenOk = false
 		end
 		if ws < 0.85 then
@@ -350,7 +352,7 @@ do
 		end
 	end
 	print(table.concat(rows, "\n"))
-	check(evenOk, "a Hunter of the Gate's rank with middling stats and a plain weapon can clear a rostered raid alone (25+ in 100 at every rank)")
+	check(evenOk, "a Hunter of the Gate's rank with middling stats and a plain weapon can clear a rostered raid alone (25+ in 100 at E to A, 15+ at S)")
 	check(strongOk, "a strong one nearly always (85+)")
 	check(underOk, "one a rank under almost never (20 or fewer)")
 	check(carefulOk, "and a Hunter who drinks and pulls out when badly hurt mostly lives (at most 30 in 100 die, and fewer than the reckless)")

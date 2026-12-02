@@ -123,7 +123,7 @@ return {
 		},
 	},
 
-	-- THE SEVEN STATS (generic life-sim stats; the System's stat window is Jinwoo's alone)
+	-- THE STATS: Health and MP, and five more (the System's stat window is Jinwoo's alone)
 	stats = {
 		health = { id = "vitality", name = "Vitality", short = "VIT", color = { 214, 96, 88 }, desc = "Your body. At zero, you die. Awakening makes a body much harder to break: the higher your rank, the more it holds." },
 		fight = { id = "strength", name = "Strength", short = "STR", color = { 232, 142, 70 }, desc = "How hard you hit. Your power in every fight, and how far a Hunter's mana takes it." },
@@ -131,7 +131,9 @@ return {
 		work = { id = "intelligence", name = "Intelligence", short = "INT", color = { 120, 170, 226 }, desc = "Study, skill and work. For a Mage, how well mana answers." },
 		charm = { id = "charisma", name = "Charisma", short = "CHA", color = { 226, 126, 178 }, desc = "How people take to you. Raid parties follow a voice they trust." },
 		luck = { id = "luck", name = "Luck", short = "LCK", color = { 136, 204, 110 }, desc = "Dealt at birth, hard to change. Tilts every exchange a little your way, and leans an awakening a little higher.", birth = { 1, 22 } },
-		will = { id = "willpower", name = "Willpower", short = "WIL", color = { 168, 120, 222 }, desc = "How much fear your mind can carry. Hunters freeze in front of things that are stronger than them; the strong-willed freeze less." },
+		-- MANA (id "willpower": the stat every card that trained the mind still trains). There is no
+		-- Willpower and no Composure in this game: a Hunter has Health and MP (Mana.luau).
+		will = { id = "willpower", name = "Mana", short = "MP", color = { 96, 150, 255 }, desc = "The well every skill and spell draws from. More Mana is a deeper pool of MP, and holding your ground against a stronger Hunter's pressure." },
 		mood = { name = "Composure" },
 	},
 
@@ -489,6 +491,8 @@ return {
 		-- list. A Hunter goes in, the fight plays out, and at its pauses they push on, drink a
 		-- potion or pull out. The engine fights each exchange the way that Hunter fights best.
 		raid = { auto = true },
+		-- no Sanity meter: nothing moves one, shows one, or leans a fight on one (Engine/Sim)
+		noSanity = true,
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,

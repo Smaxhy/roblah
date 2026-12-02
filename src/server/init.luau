@@ -202,6 +202,8 @@ function Server.start()
 		city = sim:cityInfo(),
 		categories = Content.activityCategories,
 		approaches = {},
+		-- (a game with no Sanity meter: nothing on screen should show one)
+		noSanity = Content.noSanity == true or nil,
 	}
 	for _, id in (Content.approaches and Content.approaches.order) or {} do
 		info.approaches[id] = Content.approaches[id].name
