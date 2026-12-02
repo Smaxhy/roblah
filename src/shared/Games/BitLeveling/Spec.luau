@@ -493,6 +493,8 @@ return {
 		raid = { auto = true },
 		-- no Sanity meter: nothing moves one, shows one, or leans a fight on one (Engine/Sim)
 		noSanity = true,
+		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)
+		noFlatArt = true,
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,

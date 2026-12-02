@@ -358,6 +358,12 @@ function App.start()
 	-- (blueprint) the 2D banner of a card set in one of the game's places draws that place's scene
 	pcall(function()
 		local SceneArt = require(script.Parent:WaitForChild("SceneArt")) :: any
+		-- (a game that doesn't draw its places as flat pictures builds them from parts instead)
+		SceneArt.diorama = if hello.info.noFlatArt
+			then function(parent, scene, seed, opts)
+				return Stage.diorama(ctx, parent, SceneArt.alias and SceneArt.alias[scene] or scene, seed, opts)
+			end
+			else nil
 		SceneArt.alias = SceneArt.alias or {}
 		for _, place in hello.info.places or {} do
 			if type(place) == "table" and type(place.id) == "string" then
