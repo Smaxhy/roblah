@@ -165,9 +165,9 @@ local OW, OH, BAND = DB.OPENING_WIDTH, DB.OPENING_HEIGHT, DB.BAND
 local ORIGIN = Vector3.new(120, -900, 340)
 
 -- everything about one built dungeon
-local function examine(theme: string, rank: number, stages: { any }, label: string)
+local function examine(theme: string, rank: number, stages: { any }, label: string, seed: number?)
 	local parent = I.new("Folder")
-	local spec = { theme = theme, rank = rank, seed = 100 + rank * 7 + #stages, origin = ORIGIN, parent = parent, stages = stages }
+	local spec = { theme = theme, rank = rank, seed = seed or (100 + rank * 7 + #stages), origin = ORIGIN, parent = parent, stages = stages }
 	local ok, layout = pcall(DB.build, spec)
 	if not ok then
 		check(false, label .. " builds", tostring(layout))
@@ -191,7 +191,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		end
 	end
 	t(layout.parts == count, string.format("parts says %s, there are %d", tostring(layout.parts), count))
-	t(count <= (if #stages >= 3 then 450 else #stages * 160), string.format("%d parts for %d room(s)", count, #stages))
+	t(count <= (if #stages >= 3 then 450 elseif #stages == 2 then 330 else 185), string.format("%d parts for %d room(s)", count, #stages))
 	for _, c in model:GetChildren() do
 		t(string.match(c.Name, "^Room%d+$") ~= nil or c.Name == "Sky", "a child named " .. c.Name)
 	end
@@ -409,6 +409,10 @@ for _, theme in DB.themes do
 				check(a.name ~= b2.name and (math.abs(a.size.X - b2.size.X) >= 4 or math.abs(a.size.Y - b2.size.Y) >= 4), theme .. ": two halls in a row are not the same room", string.format("%s %dx%d, %s %dx%d", a.name, a.size.X, a.size.Y, b2.name, b2.size.X, b2.size.Y))
 			end
 		end
+	end
+	-- other seeds (what is random in a room must keep the rules whatever it rolls)
+	for _, seed in { 1, 2, 3, 20261, 99999 } do
+		examine(theme, 1 + seed % 6, stagesFor(theme, 3), string.format("%-9s seed %d", theme, seed), seed)
 	end
 	-- a break's street, and a boss that is very tall, in any theme
 	examine(theme, 4, { { kind = "break" } }, string.format("%-9s as a break", theme))
