@@ -924,6 +924,9 @@ function Dungeon.install(L: any)
 		end)
 		local name = (def and def.name) or "The Keeper"
 		local title = (def and def.title) or "It holds the middle of the Gate"
+		-- (the camera finds a boss by these: Boss, and its monster Kind)
+		m.model:SetAttribute("Boss", true)
+		m.model:SetAttribute("Kind", kind)
 		m.model:SetAttribute("MidBoss", true)
 		m.model:SetAttribute("BossName", name)
 		pcall(function()
@@ -969,6 +972,7 @@ function Dungeon.install(L: any)
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
 		m.model:SetAttribute("Boss", true)
+		m.model:SetAttribute("Kind", kind)
 		m.model:SetAttribute("BossName", name)
 		local phases = math.max(2, 1 + #((def and def.phases) or {}))
 		if inst.raid then
