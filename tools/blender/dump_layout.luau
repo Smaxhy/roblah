@@ -151,7 +151,7 @@ if table.find(require("@lune/process").args, "dungeon") then
 				})
 			elseif p:IsA("PointLight") or p:IsA("SpotLight") or p:IsA("SurfaceLight") then
 				local host = p.Parent
-				if host and host:IsA("BasePart") and p.Enabled and p.Brightness > 0.01 and not (skip and skip(host)) then
+				if host and host:IsA("BasePart") and p.Enabled and p.Brightness > 0.01 then
 					local at = host.CFrame.Position
 					table.insert(lights, { pos = { at.X, at.Y, at.Z }, color = { p.Color.R, p.Color.G, p.Color.B }, range = p.Range, brightness = p.Brightness })
 				end

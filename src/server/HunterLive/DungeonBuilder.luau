@@ -48,6 +48,7 @@ DungeonBuilder.OPENING_HEIGHT = 16
 local OW, OH = DungeonBuilder.OPENING_WIDTH, DungeonBuilder.OPENING_HEIGHT
 local WT = 6 -- the side walls' thickness
 local T = 8 -- the wall between two rooms, and at both ends
+local GAIN = 1.3 -- how much lighter than written everything unlit is made
 local BAND = 10 -- how far from a wall anything may stand
 local INSET = 18 -- how far from a wall a monster may be put
 DungeonBuilder.BAND = BAND
@@ -106,7 +107,9 @@ local function make(self: any, class: string, size: Vector3, cf: CFrame, color: 
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.Size = size
 	p.CFrame = cf
-	p.Color = color
+	-- (a dungeon has no light but its own lamps: what they fall on is kept a shade lighter than it
+	-- would be under a sun, or a lit floor would still read as black)
+	p.Color = if material == M.Neon then color else Color3.new(math.min(1, color.R * GAIN), math.min(1, color.G * GAIN), math.min(1, color.B * GAIN))
 	p.Material = material or M.SmoothPlastic
 	if o then
 		if o.shape then
@@ -434,8 +437,8 @@ local function skybox(b: any, rooms: { any }, color: Color3, horizon: Color3?): 
 	local hz = horizon or pale(color, 0.12)
 	local hgt = 74
 	for side = -1, 1, 2 do
-		b:deco(V3(2, hgt, size.Z), CFrame.new(mid.X + side * size.X / 2, mid.Y - hgt / 2, mid.Z), hz, M.Neon, { name = "Sky" })
-		b:deco(V3(size.X, hgt, 2), CFrame.new(mid.X, mid.Y - hgt / 2, mid.Z + side * size.Z / 2), hz, M.Neon, { name = "Sky" })
+		b:deco(V3(2, hgt, size.Z), CFrame.new(mid.X + side * size.X / 2, mid.Y - hgt / 2, mid.Z), hz, M.Neon, { shadow = true, name = "Sky" })
+		b:deco(V3(size.X, hgt, 2), CFrame.new(mid.X, mid.Y - hgt / 2, mid.Z + side * size.Z / 2), hz, M.Neon, { shadow = true, name = "Sky" })
 	end
 	return mid, size
 end
@@ -1502,48 +1505,71 @@ THEMES.street = {
 	end,
 	dress = function(b: any, room: any)
 		local r = b.rand
-		-- pavements either side (level with the road: nothing to trip a charge), the road's lines
+		-- a kerb and a strip of pavement under each row of shopfronts (real ones, a hand high: they are
+		-- against the walls, where nothing charges), and the road's own lines
 		for side = -1, 1, 2 do
-			b:flat(room, side * (room.W / 2 - 5.5), room.D / 2, 11, room.D, rgb(124, 124, 122), M.Pavement)
-			b:flat(room, side * (room.W / 2 - 11.2), room.D / 2, 0.5, room.D, rgb(176, 176, 170), M.Concrete)
+			b:solid(V3(4, 1.4, room.D), room:cf(side * (room.W / 2 - 2), -0.3, room.D / 2), rgb(124, 124, 122), M.Pavement, { shadow = false, name = "Pavement" })
+			b:flat(room, side * (room.W / 2 - 11.6), room.D / 2, 0.5, room.D - 4, rgb(226, 226, 214), M.SmoothPlastic)
 		end
 		for k = 1, math.floor(room.D / 22) do
 			b:flat(room, 0, k * 22 - 8, 0.8, 9, rgb(226, 226, 214), M.SmoothPlastic)
 		end
-		-- street lamps and parked cars, turn about, along both kerbs
+		-- street lamps on the pavement and cars parked at the kerb, turn about, down both sides
 		b:sides(room, 21, function(base, i)
 			if (i + room.index) % 2 == 0 then
-				local at = base * CFrame.new(0, 0, -9)
+				local at = base * CFrame.new(0, 0.4, -2.6)
 				b:post(at.Position, 17, 0.9, rgb(34, 36, 40), M.Metal, { name = "Lamp" })
-				b:deco(V3(0.6, 0.6, 5), at * CFrame.new(0, 16.8, -2.2), rgb(34, 36, 40), M.Metal, { name = "Lamp" })
-				b:glow((at * CFrame.new(0, 16.2, -4.4)).Position, 1.6, room.S.light, 46, 2.2)
+				b:deco(V3(0.6, 0.6, 8), at * CFrame.new(0, 16.8, -3.6), rgb(34, 36, 40), M.Metal, { name = "Lamp" })
+				b:glow((at * CFrame.new(0, 16.2, -7.4)).Position, 1.6, room.S.light, 46, 2.2)
+				-- an awning over the shop behind it
+				b:deco(V3(13, 0.5, 4.4), base * CFrame.new(r(-3, 3), 9.4, -2) * CFrame.Angles(math.rad(-14), 0, 0), SIGNS[(i + room.index) % #SIGNS + 1]:Lerp(BLACK, 0.45), M.Fabric, { name = "Awning" })
 			else
-				local car = base * CFrame.new(r(-2, 2), 0, -5.2)
+				local car = base * CFrame.new(r(-2, 2), 0, -7.7)
 				local paint = FACADES[(i * 3 + room.index) % #FACADES + 1]:Lerp(SIGNS[i % #SIGNS + 1], 0.35)
-				b:solid(V3(14, 3, 6.6), car * CFrame.new(0, 2.1, 0), paint, M.SmoothPlastic, { name = "Car" })
-				b:solid(V3(7.4, 2.4, 6), car * CFrame.new(-0.6, 4.7, 0), rgb(24, 28, 36), M.Glass, { shadow = false, name = "Car" })
+				b:solid(V3(14, 2.9, 6.4), car * CFrame.new(0, 2.05, 0), paint, M.SmoothPlastic, { name = "Car" })
+				b:solid(V3(7.4, 2.4, 5.8), car * CFrame.new(-0.6, 4.7, 0), rgb(24, 28, 36), M.Glass, { shadow = false, name = "Car" })
+				b:deco(V3(10, 1.5, 6.8), car * CFrame.new(0, 0.8, 0), rgb(18, 18, 20), M.SmoothPlastic, { name = "Car" })
 			end
 		end)
-		-- the cordon behind the Hunters: barriers, tape, a patrol car's lights going
-		for side = -1, 1, 2 do
-			for k = 0, 1 do
-				b:solid(V3(7, 3.4, 1.2), room:cf(side * (16 + k * 9), 1.7, 4 + k * 1.5) * CFrame.Angles(0, r(-0.1, 0.1), 0), if k == 0 then rgb(240, 130, 30) else rgb(236, 236, 236), M.SmoothPlastic, { shadow = false, name = "Barrier" })
+		if room.index == 1 then
+			-- the cordon behind the Hunters: the Association's wall (steel, striped, floodlit), barriers,
+			-- tape, a patrol car with its lights going
+			b:deco(V3(room.W, 3, 0.3), room:cf(0, 7, 0.2), rgb(240, 196, 40), M.SmoothPlastic, { name = "Barricade" })
+			b:deco(V3(room.W, 1.2, 0.3), room:cf(0, 20, 0.2), rgb(30, 32, 38), M.Metal, { name = "Barricade" })
+			for side = -1, 1, 2 do
+				b:glow(room:at(side * 26, 30, 1.2), 2.4, rgb(236, 244, 255), 56, 2.4)
+				b:solid(V3(7, 3.4, 1.2), room:cf(side * 16.5, 1.7, 9.4) * CFrame.Angles(0, r(-0.1, 0.1), 0), rgb(240, 130, 30), M.SmoothPlastic, { shadow = false, name = "Barrier" })
+				b:deco(V3(13, 0.5, 0.15), room:cf(side * 23.5, 4, 9.4), rgb(250, 220, 40), M.Neon, { name = "Tape" })
 			end
-			b:deco(V3(20, 0.5, 0.15), room:cf(side * 22, 4.2, 4.6), rgb(250, 220, 40), M.Neon, { name = "Tape" })
+			local car = room:cf(-25, 0, 5.2)
+			b:solid(V3(13, 2.9, 6.4), car * CFrame.new(0, 2.05, 0), rgb(236, 238, 242), M.SmoothPlastic, { name = "PatrolCar" })
+			b:solid(V3(7, 2.4, 5.8), car * CFrame.new(0.5, 4.7, 0), rgb(24, 28, 36), M.Glass, { shadow = false, name = "PatrolCar" })
+			b:deco(V3(13.1, 0.9, 6.5), car * CFrame.new(0, 2.2, 0), rgb(28, 60, 150), M.SmoothPlastic, { name = "PatrolCar" })
+			b:glow((car * CFrame.new(0.5, 6.2, -1.4)).Position, 1, rgb(255, 50, 50), 30, 2)
+			b:glow((car * CFrame.new(0.5, 6.2, 1.4)).Position, 1, rgb(50, 100, 255), 30, 2)
 		end
-		-- the Gate itself, torn open at the far end, and what it has done to the road
-		local gy = 15
-		local gate = room:cf(0, gy, room.D - 1)
-		b:deco(V3(1, 24, 24), gate * CFrame.Angles(0, math.rad(90), 0), rgb(16, 8, 30), M.Neon, { shape = CYL, name = "Gate" })
-		for k = 0, 9 do
-			local a = k / 10 * math.pi * 2
-			local len = r(7, 12)
-			b:deco(V3(3.4, len, 1.2), gate * CFrame.new(math.cos(a) * 12.6, math.sin(a) * 12.6, -0.4) * CFrame.Angles(0, 0, a + math.pi / 2 + r(-0.3, 0.3)), pale(b.accent, r(0, 0.4)), M.Neon, { name = "Gate" })
-		end
-		local heart = b:deco(V3(1, 1, 1), room:cf(0, gy, room.D - 8), WHITE, M.SmoothPlastic, { transparency = 1, name = "GateLight" })
-		b:light(heart, b.accent, 60, 2.6)
-		for k = -2, 2 do
-			b:flat(room, k * 6, room.D - 16 - math.abs(k) * 2, 0.9, r(18, 30), b.accent, M.Neon, 0.1, k * 0.32)
+		if room.last then
+			-- the Gate itself, torn open at the far end, and what it has done to the road
+			local gy = 15
+			local gate = room:cf(0, gy, room.D - 1)
+			b:deco(V3(1, 24, 24), gate * CFrame.Angles(0, math.rad(90), 0), rgb(16, 8, 30), M.Neon, { shape = CYL, name = "Gate" })
+			for k = 0, 9 do
+				local a = k / 10 * math.pi * 2
+				local len = r(7, 12)
+				b:deco(V3(3.4, len, r(1, 2.4)), gate * CFrame.new(math.cos(a) * 12.6, math.sin(a) * 12.6, -r(0.3, 1.6)) * CFrame.Angles(0, 0, a + math.pi / 2 + r(-0.3, 0.3)), pale(b.accent, r(0, 0.4)), M.Neon, { name = "Gate" })
+			end
+			local heart = b:deco(V3(1, 1, 1), room:cf(0, gy, room.D - 8), WHITE, M.SmoothPlastic, { transparency = 1, name = "GateLight" })
+			b:light(heart, b.accent, 60, 2.6)
+			for k = -2, 2 do
+				b:flat(room, k * 6, room.D - 16 - math.abs(k) * 2, 0.9, r(18, 30), b.accent, M.Neon, 0.1, k * 0.32)
+				-- the road it broke, heaped at its foot
+				local w = r(5, 8)
+				b:solid(V3(w, r(2, 4.4), r(3.4, 5)), room:cf(k * 6.4 + r(-1, 1), 0.6, room.D - r(3.4, 5.6)) * CFrame.Angles(r(-0.3, 0.3), r(0, 3), r(-0.3, 0.3)), if k % 2 == 0 then rgb(46, 48, 54) else rgb(124, 124, 122), if k % 2 == 0 then M.Asphalt else M.Concrete, { name = "Rubble" })
+			end
+		else
+			for k = -1, 1, 2 do
+				b:deco(V3(room.W * 0.24, 3.6, 0.4), room:cf(k * room.W * 0.31, 30, room.D - 0.25), rgb(255, 226, 170), M.Neon, { name = "Windows" })
+			end
 		end
 	end,
 	boss = function(b: any, room: any)
