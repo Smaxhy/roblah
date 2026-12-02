@@ -413,6 +413,64 @@ for _, kind in { "burn", "poison", "bleed", "chill", "root", "blind", "stun", "w
 		CombatFx.statusHit(V(0, 3, 0), kind)
 	end)
 end
+monster:SetAttribute("Elite", "volatile")
+monster:SetAttribute("Boss", true)
+try("elites, traps, chests, boss moves, seals", function()
+	for _, affix in { "armored", "swift", "vampiric", "volatile" } do
+		CombatFx.elite(V(5, 3, -10), affix)
+		CombatFx.combat({ fx = "elite", affix = affix, name = "Elite", at = { 5, 3, -10 } })
+	end
+	CombatFx.trapSpikes(V(0, 0, -6), 5, true)
+	CombatFx.volatileBurst(V(0, 0, -6), 10)
+	CombatFx.slam(V(0, 0, -6), 12, nil, true)
+	CombatFx.combat({ fx = "chest", player = 1, big = true, at = { 0, 1, -4 }, pay = 3, weapon = true, potion = true })
+	CombatFx.combat({ fx = "chest", player = 2, at = { 0, 1, -4 }, pay = 1 })
+	CombatFx.combat({ fx = "bossSummon", n = 3, at = { 0, 8, -20 } })
+	CombatFx.bossOpen(V(5, 3, -10), 2, wmonster)
+	CombatFx.combat({ fx = "bossOpen", at = { 0, 8, -20 }, time = 2 })
+	CombatFx.combat({ fx = "sealed", at = { 0, 3, 0 } })
+	CombatFx.combat({ fx = "status", player = 1, kind = "burn", at = { 0, 3, 0 } })
+	CombatFx.combat({ fx = "allyDown", at = { 2, 3, 2 }, name = "Han" })
+	CombatFx.combat({ fx = "duelCount", n = 2 })
+	CombatFx.combat({ fx = "duelGo" })
+	CombatFx.combat({ fx = "duelEnd", winner = 1 })
+	assert(CombatFx.combat({ fx = "parry" }) == false, "a message it doesn't draw is left to its caller")
+end)
+-- the elite's aura, built on the model (through the watcher's own builder)
+try("elite aura", function()
+	for _, affix in { "armored", "swift", "vampiric", "volatile" } do
+		monster:SetAttribute("Elite", affix)
+		local okE, err = pcall(function()
+			-- (the watcher runs on Heartbeat; here its rig is built directly)
+			local rigFn = CombatFx._eliteRig
+			if rigFn then
+				local r = rigFn(wmonster, affix)
+				assert(r and #r.made > 0, "no aura for " .. affix)
+				if r.step then
+					r.step(1.3)
+				end
+				for _, inst in r.made do
+					unwrap(inst):Destroy()
+				end
+			end
+		end)
+		if not okE then
+			error(err)
+		end
+	end
+end)
+-- statuses worn: every kind builds on a character and comes off again
+try("statuses worn", function()
+	local rigFn = CombatFx._statusRig
+	for _, kind in { "burn", "poison", "bleed", "chill", "root", "blind", "stun", "weaken" } do
+		local r = rigFn(wrapped, kind)
+		assert(r and #r.made > 0, "nothing worn for " .. kind)
+		if r.spin then
+			r.spin(2.1)
+		end
+		CombatFx._dropRig(r)
+	end
+end)
 try("duel", function()
 	CombatFx.duelCount(3)
 	CombatFx.duelCount(1)

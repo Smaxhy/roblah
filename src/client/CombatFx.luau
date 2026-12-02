@@ -22,6 +22,14 @@
 	Applied after Roblox's camera and taken off again before its next update, so it never drifts.
 	All of them, and every screen flash, follow the "Screen shake and flashes" setting (Kit.effects).
 
+	THE FIGHT'S OWN MOMENTS (CombatFx.combat(d) draws the server's fx it knows): an elite's
+	arrival and its aura by affix while it lives (armored glints, swift speed lines, vampiric red
+	mist, volatile flicker: CombatFx.watchElites), chests bursting with coins and crystals, a
+	boss calling its adds and lying open after a big move, a sealed Gate's red barrier, statuses
+	taking hold (and worn: CombatFx.watchStatuses), a party member down, the duel's count-in.
+	Traps' spikes, a volatile elite's burst and a boss's slam land where their marks were
+	(CombatFx.trapSpikes, volatileBurst, slam: client/CombatWorld calls them).
+
 	BUDGETS (phones first): the "3D fight effects" setting (Fx3D.scale / Fx3D.lights: Lite draws
 	fewer particles and no flashing lights); particles emitted in the last half second are counted
 	and every count shrinks as that climbs past ~1800 a second (700 on a phone); effects past 250
@@ -2067,6 +2075,9 @@ local function statusRig(ch: Model, kind: string): any?
 	return { made = made, spin = spin, kind = kind }
 end
 
+CombatFx._statusRig = function(...)
+	return statusRig(...)
+end
 local function dropRig(r: any)
 	for _, inst in r.made do
 		pcall(function()
@@ -2078,6 +2089,9 @@ local function dropRig(r: any)
 			end
 		end)
 	end
+end
+CombatFx._dropRig = function(r)
+	dropRig(r)
 end
 local function clearCarrier(ch: Instance)
 	local c = carried[ch]
@@ -2333,6 +2347,505 @@ function CombatFx.duelEnd(won: boolean)
 	elseif not won then
 		CombatFx.tint(Color3.fromRGB(150, 160, 190), 1.2)
 	end
+end
+
+-- ── ELITES: an aura by affix while it lives (the server marks the model: Elite = affix) ─────
+-- armored: a metallic sheen (glints running over it); swift: speed lines (a trail behind it,
+-- streaks); vampiric: a red mist and motes drawn into it; volatile: an unstable orange flicker
+-- (its light stutters, embers crackle off it)
+local AFFIX_COLOR = {
+	armored = Color3.fromRGB(205, 212, 224), swift = Color3.fromRGB(120, 230, 255),
+	vampiric = Color3.fromRGB(220, 50, 80), volatile = Color3.fromRGB(255, 150, 40),
+}
+CombatFx.AFFIX_COLOR = AFFIX_COLOR
+local elites: { [Instance]: any } = {}
+local function bodyOf(model: Instance): (BasePart?, Vector3)
+	local root = (model :: any).PrimaryPart or model:FindFirstChild("HumanoidRootPart")
+	local size = Vector3.new(3, 5, 3)
+	pcall(function()
+		local _, s = (model :: Model):GetBoundingBox()
+		size = s
+	end)
+	return if root and root:IsA("BasePart") then root else nil, size
+end
+local function eliteRig(model: Instance, affix: string): any?
+	local root, size = bodyOf(model)
+	if not root then
+		return nil
+	end
+	local c = AFFIX_COLOR[affix] or WHITE
+	local q = quality()
+	local rate = q.scale * (if q.mobile then 0.6 else 1)
+	local made: { Instance } = {}
+	local function att(pos: Vector3): Attachment
+		local a = Instance.new("Attachment")
+		a.Name = "CombatFxElite"
+		a.Position = pos
+		a.Parent = root
+		table.insert(made, a)
+		return a
+	end
+	-- (a box the size of the body, carried with it, for particles all over it)
+	local shell = newPart({ Name = "EliteShell", Transparency = 1, Size = Vector3.new(size.X * 0.7, size.Y * 0.8, size.Z * 0.7), CFrame = (root :: BasePart).CFrame, Massless = true }, nil)
+	shell.Anchored = false
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0, weld.Part1 = root, shell
+	weld.Parent = shell
+	shell.Parent = model
+	table.insert(made, shell)
+	local function em(parent: Instance, o: any, r: number): ParticleEmitter
+		o.rate = math.max(1, r * rate)
+		local pe = makeEmitter(parent, o)
+		table.insert(made, pe)
+		return pe
+	end
+	local box = { shape = Enum.ParticleEmitterShape.Box, shapeStyle = Enum.ParticleEmitterShapeStyle.Surface }
+	local function boxed(o: any): any
+		for k, v in box do
+			o[k] = v
+		end
+		return o
+	end
+	local step: any = nil
+	if affix == "armored" then
+		em(shell, boxed({ tex = "flare", color = cs(WHITE, c), life = { 0.25, 0.4 }, bright = 5, spin = { -60, 60 }, size = { { 0, 0 }, { 0.4, 0.9 }, { 1, 0 } } }), 5)
+		em(shell, boxed({ tex = "spark", color = cs(WHITE, c), life = { 0.3, 0.6 }, speed = { 1, 3 }, spread = 180, accel = Vector3.new(0, -12, 0), bright = 3, size = { { 0, 0.2 }, { 1, 0 } } }), 3)
+	elseif affix == "swift" then
+		local top = att(Vector3.new(0, size.Y * 0.35, 0))
+		local bottom = att(Vector3.new(0, -size.Y * 0.35, 0))
+		local tr = Instance.new("Trail")
+		tr.Attachment0, tr.Attachment1 = top, bottom
+		tr.Lifetime = 0.28
+		tr.MinLength = 0.2
+		tr.LightEmission = 1
+		tr.Brightness = 2
+		tr.FaceCamera = false
+		tr.Color = cs(WHITE, c)
+		tr.Transparency = ns({ { 0, 0.45 }, { 1, 1 } })
+		tr.WidthScale = ns({ { 0, 1 }, { 1, 0.3 } })
+		tr.Parent = root
+		table.insert(made, tr)
+		em(shell, boxed({ tex = "streak", color = cs(WHITE, c), life = { 0.15, 0.25 }, speed = { 0.5, 1 }, orient = "up", bright = 3, size = { { 0, size.Y * 0.35 }, { 1, 0 } }, transp = { { 0, 0.3 }, { 1, 1 } } }), 10)
+	elseif affix == "vampiric" then
+		em(shell, boxed({ tex = "smoke", color = c:Lerp(BLACK, 0.35), light = 0.3, lit = 0.4, life = { 1, 1.6 }, speed = { 0.5, 1.5 }, spread = 180, spin = { -30, 30 }, size = { { 0, 1.5 }, { 1, 3.5 } }, transp = { { 0, 0.7 }, { 1, 1 } } }), 6)
+		local pull = em(shell, { tex = "dot", color = cs(WHITE:Lerp(c, 0.5), c), life = { 0.5, 0.7 }, speed = { 4, 6 }, bright = 3, size = { { 0, 0.35 }, { 1, 0.05 } },
+			shape = Enum.ParticleEmitterShape.Sphere, shapeStyle = Enum.ParticleEmitterShapeStyle.Surface, inward = true }, 8)
+		local _ = pull
+	elseif affix == "volatile" then
+		em(shell, boxed({ tex = "ember", color = cs(Color3.fromRGB(255, 230, 160), c), life = { 0.4, 0.8 }, speed = { 3, 7 }, spread = 180, drag = 2, accel = Vector3.new(0, 5, 0), bright = 4, size = { { 0, 0.35 }, { 1, 0 } } }), 12)
+		local crackle = em(shell, boxed({ tex = "flare", color = cs(WHITE, c), life = { 0.06, 0.1 }, bright = 6, size = { { 0, 0.6 }, { 1, 1.6 } } }), 0)
+		crackle.Enabled = false
+		if q.lights then
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness, l.Shadows = c, 12 + size.Y, 2, false
+			l.Parent = root
+			table.insert(made, l)
+			local last = 0
+			step = function(t)
+				local n1 = math.noise(t * 9, 3.3)
+				l.Brightness = math.max(0, 1.8 + n1 * 3)
+				if t - last > 0.35 and n1 > 0.2 then
+					last = t
+					pcall(function()
+						crackle:Emit(1)
+					end)
+				end
+			end
+		end
+	end
+	return { made = made, step = step, affix = affix }
+end
+CombatFx._eliteRig = eliteRig -- (tests)
+local function dropElite(model: Instance)
+	local e = elites[model]
+	if not e then
+		return
+	end
+	elites[model] = nil
+	for _, inst in e.made do
+		pcall(function()
+			if inst:IsA("ParticleEmitter") then
+				inst.Enabled = false
+				inst.Parent = nil
+			else
+				inst:Destroy()
+			end
+		end)
+	end
+end
+local watchingElites = false
+-- every half second, the elites near the camera get their aura; the dead and the far lose it
+function CombatFx.watchElites(folderOf: (() -> Instance?)?)
+	if watchingElites then
+		return
+	end
+	watchingElites = true
+	local acc, t = 0, 0
+	local find = folderOf or function(): Instance?
+		local world = Workspace:FindFirstChild("BitLevelingLive")
+		return world and world:FindFirstChild("LiveNPCs")
+	end
+	pcall(function()
+		RunService.Heartbeat:Connect(function(dt)
+			t += dt
+			for _, e in elites do
+				if e.step then
+					pcall(e.step, t)
+				end
+			end
+			acc += dt
+			if acc < 0.5 then
+				return
+			end
+			acc = 0
+			local ok, folder = pcall(find)
+			local eye = camPos()
+			local seen = {}
+			if ok and folder then
+				for _, m in folder:GetChildren() do
+					local affix = m:GetAttribute("Elite")
+					if type(affix) == "string" and AFFIX_COLOR[affix] then
+						local hum = m:FindFirstChildOfClass("Humanoid")
+						local root = (m :: any).PrimaryPart
+						local alive = hum == nil or hum.Health > 0
+						local close = not (eye and root) or (root.Position - eye).Magnitude < 200
+						if alive and close then
+							seen[m] = true
+							if not elites[m] then
+								local okR, r = pcall(eliteRig, m, affix)
+								if okR and r then
+									elites[m] = r
+								end
+							end
+						end
+					end
+				end
+			end
+			for m in elites do
+				if not seen[m] or not m.Parent then
+					dropElite(m)
+				end
+			end
+		end)
+	end)
+end
+-- an elite steps out: a pillar in its colour, a ring, a flare, its name over it
+function CombatFx.elite(pos: Vector3, affix: string?)
+	local c = AFFIX_COLOR[affix or ""] or Color3.fromRGB(255, 200, 120)
+	local k = share(pos)
+	if k <= 0 then
+		return
+	end
+	local feet = pos - Vector3.new(0, 2.8, 0)
+	CombatFx.groundRing(feet, c, 7, { dust = true })
+	emitAt("flare", pos, 1, c, 2.4)
+	emitAt("burst", pos, 1, c, 1.8)
+	puff("streaks", pos, 14, c, 1.4, k)
+	livePart(Enum.PartType.Cylinder, { Size = Vector3.new(30, 4, 4), Color = c, CFrame = CFrame.new(feet + Vector3.new(0, 15, 0)) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.2 }, 0.8, function(p, t)
+		p.Size = Vector3.new(30, 4 * (1 - t) + 0.1, 4 * (1 - t) + 0.1)
+		p.Transparency = 0.2 + 0.8 * t
+	end)
+	CombatFx.light(pos, c, 7, 8, 24, 0.9)
+	CombatFx.shakeAt(pos, 0.35, 60)
+end
+
+-- ── TRAPS, BURSTS, SLAMS: what lands when a marked blow comes down ──────────────────────
+-- a spike plate: spikes burst up through the floor across the circle, dust, and they sink
+function CombatFx.trapSpikes(center: Vector3, radius: number, hit: boolean?)
+	local k = share(center)
+	if k <= 0 then
+		return
+	end
+	local r = math.max(2, radius)
+	local count = n(math.clamp(math.floor(r * 1.4), 6, 16), k)
+	local steel = Color3.fromRGB(150, 150, 160)
+	for i = 1, count do
+		local a = (i / count) * math.pi * 2 + math.random() * 0.5
+		local d = math.sqrt(math.random()) * r * 0.9
+		local base = center + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		local h = 2.4 + math.random() * 1.8
+		local w = 0.35 + math.random() * 0.25
+		local tilt = CFrame.Angles((math.random() - 0.5) * 0.4, math.random() * 6, (math.random() - 0.5) * 0.4)
+		livePart(Enum.PartType.Block, { Size = Vector3.new(w, h, w), Color = steel, Material = Enum.Material.Metal, CFrame = CFrame.new(base - Vector3.new(0, h / 2, 0)) * tilt }, 0.9, function(p, t)
+			-- up fast, hold, back down
+			local up = if t < 0.12 then t / 0.12 elseif t < 0.6 then 1 else 1 - (t - 0.6) / 0.4
+			local e = 1 - (1 - up) * (1 - up)
+			p.CFrame = CFrame.new(base + Vector3.new(0, -h / 2 + h * 0.95 * e, 0)) * tilt
+			p.Transparency = if t > 0.85 then (t - 0.85) * 6.6 else 0
+		end)
+	end
+	CombatFx.dust(center, r * 0.25, 10, Color3.fromRGB(140, 128, 116))
+	puff("sparks", center + Vector3.new(0, 0.5, 0), 10, Color3.fromRGB(255, 220, 170), 1, k)
+	if hit then
+		emitAt("flare", center + Vector3.new(0, 1.5, 0), 1, Color3.fromRGB(255, 120, 90), 1.4)
+	end
+end
+-- a volatile elite bursts: a fireball, a ring as wide as the mark, smoke, rocks
+function CombatFx.volatileBurst(center: Vector3, radius: number)
+	local c = AFFIX_COLOR.volatile
+	local k = share(center)
+	if k <= 0 then
+		return
+	end
+	local at = center + Vector3.new(0, 1.5, 0)
+	CombatFx.impact(at, { color = c, element = "fire", weight = 3, scale = 1.4 })
+	CombatFx.groundRing(center, c, radius, { dust = true })
+	puff("fireball", at, 4, c, 2.2, k)
+	puff("smoke", at, 6, Color3.fromRGB(60, 50, 46), 2.2, k)
+	CombatFx.debris(center, 6, Color3.fromRGB(80, 60, 50), radius * 0.6, 0.7)
+	CombatFx.shakeAt(center, 0.7, 70)
+end
+-- a boss's marked blow comes down: a slam across the mark, dust off its edge, a crack of light
+function CombatFx.slam(center: Vector3, radius: number, color: Color3?, hit: boolean?)
+	local c = color or Color3.fromRGB(255, 80, 70)
+	local k = share(center)
+	if k <= 0 then
+		return
+	end
+	CombatFx.groundRing(center, c, radius, { dust = true })
+	emitAt("flare", center + Vector3.new(0, 1, 0), 1, c, math.min(4, radius * 0.3))
+	puff("dust", center, 8, Color3.fromRGB(150, 140, 128), math.min(3, radius * 0.25), k)
+	if radius > 6 then
+		CombatFx.debris(center, 4, nil, radius * 0.5, 0.7)
+	end
+	CombatFx.light(center + Vector3.new(0, 2, 0), c, 5, radius * 0.6, radius * 1.6, 0.45)
+	if hit then
+		CombatFx.shakeAt(center, 0.5, radius + 30)
+	end
+end
+
+-- ── CHESTS, BOSS MOVES, SEALS ─────────────────────────────────────────────────────────
+-- a chest opened: a burst of light from inside, coins and crystals arcing out (a boss's hoard:
+-- gold, more of it)
+function CombatFx.chest(pos: Vector3, big: boolean?, weapon: boolean?, potion: boolean?, mine: boolean?)
+	local k = share(pos)
+	if k <= 0 then
+		return
+	end
+	local gold = Color3.fromRGB(255, 206, 90)
+	local blue = Color3.fromRGB(110, 190, 255)
+	local at = pos + Vector3.new(0, 1, 0)
+	emitAt("flare", at, 1, if big then gold else WHITE:Lerp(gold, 0.5), if big then 3 else 2)
+	emitAt("rays", at, 1, gold, if big then 2.2 else 1.4)
+	puff("motes", at, if big then 30 else 14, gold, 1.2, k)
+	puff("streaks", at, 10, gold, 0.9, k)
+	local coins = n(if big then 16 else 8, k)
+	for i = 1, coins do
+		local crystal = i % 3 == 0
+		local a = math.random() * math.pi * 2
+		local d = 2 + math.random() * (if big then 6 else 4)
+		local up = 4 + math.random() * 4
+		local to = pos + Vector3.new(math.cos(a) * d, -0.8, math.sin(a) * d)
+		local spin = math.random() * 10
+		livePart(if crystal then Enum.PartType.Block else Enum.PartType.Cylinder, {
+			Size = if crystal then Vector3.new(0.35, 0.6, 0.35) else Vector3.new(0.08, 0.45, 0.45),
+			Color = if crystal then blue else gold,
+			Material = if crystal then Enum.Material.Neon else Enum.Material.Metal,
+			CFrame = CFrame.new(at),
+		}, 0.9 + math.random() * 0.3, function(p, t)
+			local here = at:Lerp(to, t) + Vector3.new(0, math.sin(t * math.pi) * up, 0)
+			p.CFrame = CFrame.new(here) * CFrame.Angles(spin * t, spin * t * 1.3, 0)
+			p.Transparency = if t > 0.8 then (t - 0.8) * 5 else 0
+		end)
+	end
+	if weapon then
+		emitAt("star", at + Vector3.new(0, 1.5, 0), 1, Color3.fromRGB(255, 240, 200), 1.4)
+	end
+	if potion then
+		puff("plus", at, 5, Color3.fromRGB(110, 240, 150), 0.9, k)
+	end
+	CombatFx.light(at, gold, if big then 8 else 5, 6, if big then 26 else 16, 1)
+	if mine then
+		CombatFx.shake(if big then 0.3 else 0.12)
+	end
+end
+-- the boss calls its own: a summoning circle under it, a pillar, a flare where each comes
+function CombatFx.bossSummon(pos: Vector3, count: number?)
+	local purple = Color3.fromRGB(170, 90, 255)
+	local k = share(pos)
+	if k <= 0 then
+		return
+	end
+	local feet = pos - Vector3.new(0, 3, 0)
+	emitAt("runes", CFrame.new(feet + Vector3.new(0, 0.2, 0)), 1, purple, 3)
+	CombatFx.groundRing(feet, purple, 10)
+	puff("inward", CFrame.new(pos), 20, purple, 2, k)
+	livePart(Enum.PartType.Cylinder, { Size = Vector3.new(40, 3, 3), Color = purple, CFrame = CFrame.new(feet + Vector3.new(0, 20, 0)) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.3 }, 1, function(p, t)
+		p.Size = Vector3.new(40, 3 + 4 * math.sin(t * math.pi), 3 + 4 * math.sin(t * math.pi))
+		p.Transparency = 0.3 + 0.7 * t
+	end)
+	for i = 1, math.clamp(tonumber(count) or 2, 1, 4) do
+		later(0.1 * i, function()
+			local a = math.random() * math.pi * 2
+			emitAt("flare", pos + Vector3.new(math.cos(a) * 6, 1, math.sin(a) * 6), 1, purple, 1.6)
+		end)
+	end
+	CombatFx.light(pos, purple, 6, 10, 28, 1)
+	CombatFx.shakeAt(pos, 0.4, 90)
+end
+-- the boss is open to blows for a moment: its armour's cracks glow, a ring pulses at its feet
+function CombatFx.bossOpen(pos: Vector3, time: number?, model: Instance?)
+	local gold = Color3.fromRGB(255, 214, 110)
+	local t = math.clamp(tonumber(time) or 2, 0.5, 5)
+	local k = share(pos)
+	if k <= 0 then
+		return
+	end
+	local feet = pos - Vector3.new(0, 3, 0)
+	if model then
+		local _, size = bodyOf(model)
+		feet = Vector3.new(pos.X, pos.Y - size.Y * 0.45, pos.Z)
+		pcall(function()
+			local h = Instance.new("Highlight")
+			h.Name = "CombatFxOpen"
+			h.FillColor = gold
+			h.OutlineColor = WHITE
+			h.DepthMode = Enum.HighlightDepthMode.Occluded
+			h.FillTransparency = 0.6
+			h.OutlineTransparency = 0
+			h.Parent = model
+			animate(t, function(a)
+				local pulse = 0.5 + 0.5 * math.sin(a * t * 14)
+				h.FillTransparency = 0.55 + 0.35 * pulse
+				h.OutlineTransparency = a * 0.8
+			end, function()
+				h:Destroy()
+			end)
+			Debris:AddItem(h, t + 0.5)
+		end)
+	end
+	for i = 0, math.floor(t / 0.5) - 1 do
+		later(i * 0.5, function()
+			CombatFx.groundRing(feet, gold, 6 + i, { glow = i == 0 })
+			emitAt("star", pos + Vector3.new((math.random() - 0.5) * 3, math.random() * 3, (math.random() - 0.5) * 3), 1, gold, 0.9)
+			puff("sparks", pos, 6, gold, 1, k)
+		end)
+	end
+	CombatFx.light(pos, gold, 5, 8, 18, t)
+end
+-- a sealed Gate turns you back: a red barrier flares where you stand
+function CombatFx.sealed(pos: Vector3, mine: boolean?)
+	local red = Color3.fromRGB(255, 50, 60)
+	local k = share(pos)
+	if k > 0 then
+		CombatFx.sphere(pos, red, 3, 5.5, 0.6, Enum.Material.ForceField, 0.05)
+		emitAt("hex", pos, 1, red, 2)
+		emitAt("flare", pos, 1, red, 1.6)
+		CombatFx.groundRing(pos - Vector3.new(0, 2.8, 0), red, 5)
+		CombatFx.light(pos, red, 6, 6, 16, 0.6)
+	end
+	if mine then
+		CombatFx.vignette(red, 0.45)
+		CombatFx.shake(0.25)
+	end
+end
+
+-- ── the fight's messages CombatFx draws on its own (client/HunterLive hands it every one) ────
+local function v3t(t: any): Vector3?
+	if typeof(t) == "Vector3" then
+		return t
+	end
+	if type(t) == "table" and type(t[1]) == "number" then
+		return Vector3.new(t[1], t[2] or 0, t[3] or 0)
+	end
+	return nil
+end
+local function nearestModel(pos: Vector3, attr: string?): Instance?
+	local best, bd = nil, 30
+	pcall(function()
+		local world = Workspace:FindFirstChild("BitLevelingLive")
+		local folder = world and world:FindFirstChild("LiveNPCs")
+		if not folder then
+			return
+		end
+		for _, m in folder:GetChildren() do
+			local root = (m :: any).PrimaryPart
+			if root and (not attr or m:GetAttribute(attr)) then
+				local d = (root.Position - pos).Magnitude
+				if d < bd then
+					best, bd = m, d
+				end
+			end
+		end
+	end)
+	return best
+end
+CombatFx.nearestModel = nearestModel
+local ON: { [string]: (any) -> () } = {}
+function ON.elite(d)
+	local at = v3t(d.at)
+	if at then
+		CombatFx.elite(at, d.affix)
+		local CW = sibling("CombatWorld")
+		if CW and CW.word then
+			pcall(CW.word, at + Vector3.new(0, 4, 0), string.upper(tostring(d.name or d.affix or "ELITE")), AFFIX_COLOR[d.affix or ""])
+		end
+	end
+end
+function ON.chest(d)
+	local at = v3t(d.at)
+	if at then
+		CombatFx.chest(at, d.big == true, d.weapon == true, d.potion == true, d.player ~= nil and d.player == ctx.me)
+	end
+end
+function ON.bossSummon(d)
+	local at = v3t(d.at)
+	if at then
+		CombatFx.bossSummon(at, d.n)
+	end
+end
+function ON.bossOpen(d)
+	local at = v3t(d.at)
+	if at then
+		CombatFx.bossOpen(at, d.time, nearestModel(at, "Boss"))
+		local CW = sibling("CombatWorld")
+		if CW and CW.word then
+			pcall(CW.word, at + Vector3.new(0, 6, 0), "OPEN!", Color3.fromRGB(255, 214, 110))
+		end
+	end
+end
+function ON.sealed(d)
+	local at = v3t(d.at)
+	if at then
+		CombatFx.sealed(at, true)
+	end
+end
+function ON.status(d)
+	local at = v3t(d.at)
+	if at then
+		CombatFx.statusHit(at + Vector3.new(0, 0.5, 0), d.kind)
+		if d.player == ctx.me then
+			CombatFx.vignette(STATUS_COLOR[d.kind or ""] or WHITE, 0.25)
+		end
+	end
+end
+function ON.allyDown(d)
+	local at = v3t(d.at)
+	if at then
+		CombatFx.allyDown(at)
+	end
+end
+function ON.duelCount(d)
+	CombatFx.duelCount(d.n)
+end
+function ON.duelGo(_d)
+	CombatFx.duelGo()
+end
+function ON.duelEnd(d)
+	CombatFx.duelEnd(d.winner ~= nil and d.winner == ctx.me)
+end
+CombatFx.ON = ON
+-- draw a fight message, if it's one of these (true if it was)
+function CombatFx.combat(d: any): boolean
+	if type(d) ~= "table" or type(d.fx) ~= "string" then
+		return false
+	end
+	local f = ON[d.fx]
+	if not f then
+		return false
+	end
+	local ok = pcall(f, d)
+	return ok
 end
 
 -- (tests, and the contact sheets)
