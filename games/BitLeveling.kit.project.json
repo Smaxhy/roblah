@@ -12,6 +12,7 @@
         "$className": "Folder",
         "BitLeveling": { "$path": "../src/shared/Games/BitLeveling" }
       },
+      "Wire": { "$path": "../src/shared/Wire.luau" },
       "Pack": { "$path": "../src/shared/Pack.luau" },
       "Config": { "$path": "../src/shared/Config.luau" }
     },

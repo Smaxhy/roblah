@@ -6,11 +6,13 @@
     "Shared": {
       "$className": "Folder",
       "Engine": { "$path": "../src/shared/Engine" },
+      "Hunter": { "$path": "../src/shared/Hunter" },
       "Base": { "$path": "../src/shared/Base" },
       "Games": {
         "$className": "Folder",
         "Emberhold": { "$path": "../src/shared/Games/Emberhold" }
       },
+      "Wire": { "$path": "../src/shared/Wire.luau" },
       "Pack": { "$path": "../src/shared/Pack.luau" },
       "Config": { "$path": "../src/shared/Config.luau" }
     },

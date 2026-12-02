@@ -1,0 +1,46 @@
+--[[
+	EVERY GAME'S BUILD CARRIES THE WHOLE KIT. games/<Id>.project.json (and its .kit twin) list the
+	shared code piece by piece; a module added to src/shared and left off a list is simply missing
+	in the built place (and anything waiting on it waits forever). Each list must name every
+	module and folder in src/shared, except the other games and the legacy packs.
+		lune run tests/project_check
+]]
+local fs = require("@lune/fs")
+local serde = require("@lune/serde")
+local process = require("@lune/process")
+
+local SKIP = { City = true, Content = true, Games = true }
+local want = {}
+for _, entry in fs.readDir("src/shared") do
+	local name = string.gsub(entry, "%.luau$", "")
+	if not SKIP[name] and not string.find(entry, "^%.") then
+		table.insert(want, name)
+	end
+end
+table.sort(want)
+
+local failures = 0
+for _, file in fs.readDir("games") do
+	if string.find(file, "%.project%.json$") then
+		local tree = serde.decode("json", fs.readFile("games/" .. file)).tree
+		local shared = (tree.ServerScriptService and tree.ServerScriptService.LifeSimKit and tree.ServerScriptService.LifeSimKit.Shared) or tree.Shared
+		if shared then
+			local missing = {}
+			for _, name in want do
+				if shared[name] == nil then
+					table.insert(missing, name)
+				end
+			end
+			if #missing > 0 then
+				failures += 1
+				print(string.format("  FAIL  games/%s leaves out: %s", file, table.concat(missing, ", ")))
+			else
+				print(string.format("  ok    games/%s carries all %d shared modules", file, #want))
+			end
+		end
+	end
+end
+if failures > 0 then
+	process.exit(1)
+end
+print("Every game's build carries the whole shared kit.")

@@ -289,7 +289,8 @@ function Server.start()
 	-- (blueprint) the game's look (Base.build: spec.theme, spec.places, spec.vfx, spec.backdrop)
 	info.theme = Content.theme
 	-- (a scene's parts mix a list with named fields: packed to cross the remote whole, Wire.luau)
-	info.places = require(Shared:WaitForChild("Wire")).pack(Content.places)
+	local wire = Shared:FindFirstChild("Wire")
+	info.places = if wire then require(wire :: ModuleScript).pack(Content.places) else Content.places
 	info.vfx = Content.vfx
 	info.backdrop = Content.backdrop
 	info.tutorial = Content.tutorial

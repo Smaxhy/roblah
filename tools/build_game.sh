@@ -15,6 +15,8 @@ ID="${1:?usage: bash tools/build_game.sh <Id> [--no-test] [--shots]}"
 
 # the build bakes Config.luau in: point it at this game (and rewrite the project files)
 lune run tools/newgame --use "$ID"
+# every shared module is in the build (one left off a list is missing in the place)
+lune run tests/project_check
 
 if [[ " $* " != *" --no-test "* ]]; then
 	echo "== $ID: validate, lint, headless lives =="

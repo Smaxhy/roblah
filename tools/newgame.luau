@@ -91,6 +91,7 @@ local function projectFor(id: string): string
             "$className": "Folder",
             "%s": { "$path": "../src/shared/Games/%s" }
           },
+          "Wire": { "$path": "../src/shared/Wire.luau" },
           "Pack": { "$path": "../src/shared/Pack.luau" },
           "Config": { "$path": "../src/shared/Config.luau" }
         },
@@ -128,6 +129,7 @@ local function kitFor(id: string): string
         "$className": "Folder",
         "%s": { "$path": "../src/shared/Games/%s" }
       },
+      "Wire": { "$path": "../src/shared/Wire.luau" },
       "Pack": { "$path": "../src/shared/Pack.luau" },
       "Config": { "$path": "../src/shared/Config.luau" }
     },
