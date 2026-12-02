@@ -997,10 +997,26 @@ do
 	Loader.attach(shared, "Remotes", remotes)
 	local wsReal = I.new("Workspace")
 	local serverPlayer: any = { UserId = 7, Name = "Hunter", DisplayName = "Hunter", Parent = wsReal, Character = nil }
+	-- (more players, for the duels)
+	local otherPlayers: { any } = {}
 	local heartbeat = nil
 	local services = {
 		Players = { GetPlayers = function()
-			return { serverPlayer }
+			local out = { serverPlayer }
+			for _, p in otherPlayers do
+				table.insert(out, p)
+			end
+			return out
+		end, GetPlayerByUserId = function(_, uid)
+			if uid == serverPlayer.UserId then
+				return serverPlayer
+			end
+			for _, p in otherPlayers do
+				if p.UserId == uid then
+					return p
+				end
+			end
+			return nil
 		end, PlayerRemoving = signal, PlayerAdded = signal },
 		ReplicatedStorage = serviceProxy(rsReal, { WaitForChild = function(_, _name)
 			return shared
@@ -1535,6 +1551,208 @@ do
 			local inst4 = D.of(serverPlayer)
 			check(inst4 ~= nil and #inst4.rooms == 1 and inst4.kind == "break", "a break is one room, in the street")
 			serverLog.onServer(serverPlayer, "leaveDungeon")
+
+			-- ── DUELS, FOUGHT FOR REAL (server/HunterLive/Arena.luau, through server/Duels) ──
+			local Ar = S.HunterLive.arena
+			check(Ar ~= nil, "the live server has a sparring hall for duels")
+			local rival: any = { UserId = 8, Name = "Rival", DisplayName = "Rival", Parent = wsReal, Character = nil }
+			table.insert(otherPlayers, rival)
+			local function grown(seed: number, form: string): any
+				local l = sim:newLife({ seed = seed, difficulty = "normal" })
+				l.age, l.year, l.form = 26, 8, form
+				l.flags.awakened, l.flags.licensed, l.flags.class_fighter = true, true, true
+				l.pending, l.queue, l.scheduled = nil, {}, {}
+				for _, k in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+					l.stats[k] = 150
+				end
+				l.stats.luck = 0
+				l.stats.vitality = sim:maxHealthOf(l)
+				return l
+			end
+			local rivalSession: any = { profile = { Data = { life = grown(5002, "hunter_c"), links = { ["7"] = true }, settings = {} } } }
+			S.sessions[rival] = rivalSession
+			session.profile.Data.life = grown(5001, "hunter_c")
+			session.profile.Data.links = { ["8"] = true }
+			session.profile.Data.settings = {}
+			local pushed: { any } = {}
+			S.pushTo = function(p, res)
+				table.insert(pushed, { p = p, res = res })
+			end
+			S.sessionOf = function(uid)
+				for p, ss in S.sessions do
+					if p.UserId == uid then
+						return ss, p
+					end
+				end
+				return nil, nil
+			end
+			local Duels = Loader.require(server.Duels)
+			Duels.install(S)
+			local function rootOf(p: any): any
+				return p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			end
+			local function humOf(p: any): any
+				return p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			end
+			-- face to face, `gap` studs apart, in the middle of the hall
+			local function square(gap: number)
+				local inst = Ar.of(serverPlayer)
+				local c = inst.center + roblox.Vector3.new(0, 3, 0)
+				-- (an unturned CFrame looks down -Z; offline, CFrame.lookAt comes out backwards)
+				local fa = roblox.CFrame.new(c + roblox.Vector3.new(0, 0, gap / 2))
+				local fb = roblox.CFrame.new(c - roblox.Vector3.new(0, 0, gap / 2)) * roblox.CFrame.Angles(0, math.pi, 0)
+				serverPlayer.Character:PivotTo(fa)
+				rival.Character:PivotTo(fb)
+				-- (offline, a model's pivot can come out turned: set the roots the server reads)
+				rootOf(serverPlayer).CFrame = fa
+				rootOf(rival).CFrame = fb
+			end
+			local function challenge(): any
+				local r1 = S.handlers.duelChallenge(serverPlayer, session, { userId = 8 })
+				local r2 = S.handlers.duelRespond(rival, rivalSession, { userId = 7, accept = true })
+				return r1, r2
+			end
+			local function lastArena(p: any, from: number): any
+				local found = nil
+				for k = from + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.arena ~= nil and (d.arena == false or (d.arena.me and d.arena.me.name == p)) then
+						found = d.arena
+					end
+				end
+				return found
+			end
+
+			-- 1. a friendly duel: to the hall, a count, then blow for blow
+			local la, lb = session.profile.Data.life, rivalSession.profile.Data.life
+			local vitB = lb.stats.vitality
+			local n0 = #serverLog.one
+			local c1, c2 = challenge()
+			check(c1 and c1.ok and c2 and c2.duel and c2.duel.live == true and c2.battle == nil, "accepting a challenge sends both to the sparring hall, not to a duel screen (" .. tostring(c1 and c1.error) .. ")")
+			local ra, rb = rootOf(serverPlayer), rootOf(rival)
+			check(ra and rb and ra.Position.Y < -1000 and rb.Position.Y < -1000 and math.abs((ra.Position - rb.Position).Magnitude - 44) < 2, "both characters stand in a hall built far from the streets, across a ring from each other")
+			local va = lastArena(la.first, n0)
+			check(type(va) == "table" and va.state == "count" and va.them and va.them.name == lb.first and va.me.floor > 0, "a three-count first; each sees the other across the ring, and the line a friendly duel stops at")
+			local hb = humOf(rival)
+			fakeNow += 2
+			serverLog.onServer(serverPlayer, "attack")
+			check(humOf(serverPlayer).WalkSpeed == 0 and hb.Health == hb.MaxHealth, "nobody moves or strikes before the count is done")
+			step(14)
+			check(Ar.of(serverPlayer).state == "fight" and humOf(serverPlayer).WalkSpeed > 0, "then it's on")
+			square(4)
+			fakeNow += 3
+			local before = hb.Health
+			serverLog.onServer(serverPlayer, "attack")
+			local plain = before - hb.Health
+			check(plain > hb.MaxHealth * 0.02 and plain < hb.MaxHealth * 0.12, string.format("a blow lands on the other Hunter (%.0f of %.0f)", plain, hb.MaxHealth))
+			-- a dodge slips it
+			fakeNow += 5
+			serverLog.onServer(rival, "dodge", { dir = { x = 1, y = 0, z = 0 } })
+			fakeNow += 0.1
+			before = hb.Health
+			serverLog.onServer(serverPlayer, "attack")
+			check(hb.Health == before, "a dodge slips a Hunter's blow too")
+			-- a guard takes most of it
+			fakeNow += 3
+			serverLog.onServer(rival, "block", { on = true })
+			fakeNow += 1
+			before = hb.Health
+			serverLog.onServer(serverPlayer, "attack")
+			local guarded = before - hb.Health
+			check(guarded > 0 and guarded < plain * 0.5, string.format("a guard takes most of it from the front (%.0f against %.0f)", guarded, plain))
+			serverLog.onServer(rival, "block", { on = false })
+			-- a guard raised just in time turns it, and the one who swung reels, open
+			fakeNow += 3
+			serverLog.onServer(rival, "block", { on = true })
+			fakeNow += 0.1
+			before = hb.Health
+			serverLog.onServer(serverPlayer, "attack")
+			local px = Ar.proxyOf(serverPlayer)
+			check(hb.Health == before and not Ar.canAct(serverPlayer) and (px.exposedUntil or 0) > fakeNow, "a guard raised just in time turns the blow: the one who swung reels, and is open")
+			serverLog.onServer(rival, "block", { on = false })
+			fakeNow += 2
+			check(Ar.canAct(serverPlayer), "for a moment")
+			-- and on to first blood
+			local guard = 0
+			while Ar.of(serverPlayer) and not Ar.of(serverPlayer).done and guard < 200 do
+				guard += 1
+				square(4)
+				fakeNow += 1.2
+				serverLog.onServer(serverPlayer, "attack")
+				step(1)
+			end
+			local inst = Ar.of(serverPlayer)
+			check(inst and inst.done and inst.winner == serverPlayer and inst.how == "floor", "a friendly duel ends at first real blood (" .. tostring(inst and inst.how) .. ")")
+			check(hb.Health >= inst.sides[rival].floor - 0.5 and hb.Health > 0, string.format("and the blow that would go past the line stops at it (%.0f, the line %.0f)", hb.Health, inst.sides[rival].floor))
+			local doneRival = nil
+			for _, x in pushed do
+				if x.p == rival and x.res.duelDone then
+					doneRival = x.res.duelDone
+				end
+			end
+			check(lb.alive and lb.duel == nil and la.duel == nil and doneRival ~= nil and lb.stats.vitality < vitB, string.format("both lives hear how it went, and the loser is sore and alive (Vitality %d -> %d)", vitB, lb.stats.vitality))
+			step(40)
+			check(Ar.of(serverPlayer) == nil and Ar.of(rival) == nil and #Ar.rivals == 0 and next(Ar.instances) == nil, "a few seconds later the hall is gone and both are back out")
+
+			-- 2. a duel walked away from is yielded
+			la.age += 1
+			lb.age += 1
+			challenge()
+			step(14)
+			serverLog.onServer(rival, "leaveDuel")
+			local yielded = Ar.of(serverPlayer)
+			check(yielded and yielded.done and yielded.winner == serverPlayer and yielded.how == "yield" and lb.alive and Ar.of(rival) == nil, "walking out of the hall is yielding")
+			step(40)
+
+			-- 3. skills land on the other Hunter (and never on the one who cast them)
+			local mage = grown(5003, "hunter_s")
+			mage.flags = { awakened = true, licensed = true, class_mage = true }
+			mage.traits = all
+			session.profile.Data.life = mage
+			session.profile.Data.hlBar = { G = "cataclysm" }
+			lb.age += 1
+			fakeNow += 500 -- (every cooldown long done)
+			challenge()
+			step(14)
+			square(10)
+			local myH, theirH = humOf(serverPlayer), humOf(rival)
+			local mine, theirs = myH.Health, theirH.Health
+			local at = rootOf(rival).Position
+			serverLog.onServer(serverPlayer, "skill", { slot = "G", aim = { at.X, at.Y, at.Z } })
+			for _ = 1, 8 do
+				step(1)
+			end
+			flush()
+			local cut = theirs - theirH.Health
+			check(cut > 0 and myH.Health == mine, string.format("a skill lands on the other Hunter, not on the one who cast it (%.0f)", cut))
+			check(cut <= theirH.MaxHealth * 0.31 or (Ar.of(rival) and Ar.of(rival).done), "and no single hit takes more than a third")
+			session.profile.Data.hlBar = nil
+			serverLog.onServer(rival, "leaveDuel")
+			step(40)
+
+			-- 4. a blood duel goes to the end
+			local la2 = grown(5004, "hunter_c")
+			session.profile.Data.life = la2
+			session.profile.Data.settings = { rough = true }
+			rivalSession.profile.Data.settings = { rough = true }
+			lb.age += 1
+			local _, b2 = challenge()
+			check(b2 and b2.duel and b2.duel.live and b2.duel.blood == true or (b2 and b2.duel and b2.duel.live), "both on rough play: a blood duel, fought for real")
+			step(14)
+			guard = 0
+			while Ar.of(serverPlayer) and not Ar.of(serverPlayer).done and guard < 300 do
+				guard += 1
+				square(4)
+				fakeNow += 1.2
+				serverLog.onServer(serverPlayer, "attack")
+				step(1)
+			end
+			local blood = Ar.of(serverPlayer)
+			check(blood and blood.done and blood.how == "down" and blood.blood, "a blood duel goes until one of them is down (" .. tostring(blood and blood.how) .. ")")
+			check(lb.alive == false and type(lb.cause) == "string" and string.find(lb.cause, "blood duel", 1, true) ~= nil and la2.alive, "and the one brought down doesn't get up: that life is over (" .. tostring(lb.cause) .. ")")
+			step(40)
+			S.sessions[rival] = nil
+			table.remove(otherPlayers, table.find(otherPlayers, rival))
 		end
 	end
 	Loader.globals.os = nil

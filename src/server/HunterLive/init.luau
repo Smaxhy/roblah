@@ -45,6 +45,7 @@ local Map = require(script:WaitForChild("Map"))
 local Npcs = require(script:WaitForChild("Npcs"))
 -- dungeons a Hunter walks into and fights through (a raid is not a menu)
 local Dungeon = require(script:WaitForChild("Dungeon"))
+local Arena = require(script:WaitForChild("Arena"))
 
 local HunterLive = {}
 
@@ -743,6 +744,10 @@ function HunterLive.install(S)
 	local walking: { [Player]: any } = {}
 	-- the dungeons (server/HunterLive/Dungeon.luau), set up further down
 	local D: any = nil
+	-- (duels, fought for real: server/HunterLive/Arena.luau; installed below)
+	local Ar: any = nil
+	-- (who is casting right now: heals and buffs never land on the caster's duel opponent)
+	local casterNow: Player? = nil
 	local function injure(player: Player, session: any, rank: number, label: string)
 		local life = lifeOf(session)
 		if not life or life.pending then
@@ -820,6 +825,9 @@ function HunterLive.install(S)
 		hum.Died:Connect(function()
 			-- (inside a dungeon, falling is the dungeon's business: no street, no paramedics)
 			if D and D.onDown(player) then
+				return
+			end
+			if Ar and Ar.onDown(player) then
 				return
 			end
 			local by = model:GetAttribute("LastHitRank")
@@ -957,9 +965,21 @@ function HunterLive.install(S)
 		return if mr and m.hum.Health > 0 then mr.Position else nil
 	end
 	-- monsters within a radius of a point (flat distance, with some height for flyers)
+	-- everything a blow or a skill can land on: the monsters, and (in a duel) the Hunter across
+	-- the ring (Arena.rivals: stand-ins with the same fields a monster has)
+	local function hittable(): { any }
+		if not Ar or #Ar.rivals == 0 then
+			return Npcs.monsters
+		end
+		local out = table.clone(Npcs.monsters)
+		for _, r in Ar.rivals do
+			table.insert(out, r)
+		end
+		return out
+	end
 	local function monstersIn(center: Vector3, radius: number): { any }
 		local out = {}
-		for _, m in Npcs.monsters do
+		for _, m in hittable() do
 			local mp = monsterPos(m)
 			if mp then
 				local off = mp - center
@@ -973,7 +993,7 @@ function HunterLive.install(S)
 	-- the nearest monster ahead (within a cone), or nil
 	local function nearestAhead(pos: Vector3, look: Vector3, range: number, dot: number, skip: { [any]: boolean }?): any
 		local best, bd = nil, math.huge
-		for _, m in Npcs.monsters do
+		for _, m in hittable() do
 			local mp = monsterPos(m)
 			if mp and not (skip and skip[m]) then
 				local off = mp - pos
@@ -988,7 +1008,7 @@ function HunterLive.install(S)
 	-- monsters along a line from pos (within width of it)
 	local function along(pos: Vector3, dir: Vector3, length: number, width: number): { any }
 		local out = {}
-		for _, m in Npcs.monsters do
+		for _, m in hittable() do
 			local mp = monsterPos(m)
 			if mp then
 				local rel = Vector3.new(mp.X - pos.X, 0, mp.Z - pos.Z)
@@ -1003,7 +1023,11 @@ function HunterLive.install(S)
 	-- walking players (alive) within a radius: { player, hum, root }
 	local function playersIn(center: Vector3, radius: number): { any }
 		local out = {}
+		local foe = Ar and casterNow and Ar.foeOf(casterNow)
 		for _, other in Players:GetPlayers() do
+			if other == foe then
+				continue
+			end
 			local och = other.Character
 			local oh = och and och:FindFirstChildOfClass("Humanoid")
 			local orp = och and och:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -1047,6 +1071,9 @@ function HunterLive.install(S)
 
 	-- the hit itself, and the kill on the life's record (once a monster)
 	local function hurt(m: any, amount: number, life: any, crit: boolean?): boolean
+		if m.rival then
+			return Ar ~= nil and Ar.hit(m, amount, life, crit)
+		end
 		if m.hum.Health <= 0 or amount <= 0 then
 			return false
 		end
@@ -1112,7 +1139,9 @@ function HunterLive.install(S)
 				end
 			elseif now >= e.nextT then
 				e.nextT = now + e.tick
+				casterNow = e.owner
 				local ok, err = pcall(e.step, e, now)
+				casterNow = nil
 				if not ok then
 					warn("[BitLeveling] ability " .. tostring(e.id) .. " failed: " .. tostring(err))
 					table.remove(active, i)
@@ -1174,6 +1203,9 @@ function HunterLive.install(S)
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		if not life or not class or prank <= 0 or not ch or not root or not h or h.Health <= 0 then
 			return
+		end
+		if Ar and not Ar.canAct(player) then
+			return -- (the count isn't done, the duel is over, or they're reeling from a parry)
 		end
 		-- off cooldown (checked first: it's cheap), not spammed, then the move in that slot, if
 		-- this Hunter can use it (class, skill, rank), with the mana for it
@@ -1711,6 +1743,23 @@ function HunterLive.install(S)
 		})
 	end
 
+	-- ── DUELS (server/HunterLive/Arena.luau): fought for real, in a sparring hall ──
+	if liveCfg.duels ~= false then
+		Ar = Arena.install({
+			S = S,
+			sim = sim,
+			event = event,
+			walking = walking,
+			lifeOf = lifeOf,
+			rankOf = rankOf,
+			spawnCharacter = spawnCharacter,
+			stopWalking = stopWalking,
+			strikePlayer = strikePlayer,
+			fx = fx,
+			RANK_DMG = RANK_DMG,
+		})
+	end
+
 	-- a Hunter player's attack and abilities (client asks; server decides)
 	event.OnServerEvent:Connect(function(player: Player, action: any, data: any)
 		local w = walking[player]
@@ -1721,7 +1770,9 @@ function HunterLive.install(S)
 		if action == "skill" then
 			local slot = type(data) == "table" and data.slot
 			if type(slot) == "string" and Abilities.SLOT_INFO[slot] then
+				casterNow = player
 				castAbility(player, session, slot, type(data) == "table" and data.aim or nil)
+				casterNow = nil
 			end
 			return
 		end
@@ -1730,6 +1781,13 @@ function HunterLive.install(S)
 		if action == "leaveDungeon" then
 			if D then
 				D.leave(player)
+			end
+			return
+		end
+		if action == "leaveDuel" then
+			-- (walking out of the hall before it's done is yielding)
+			if Ar then
+				Ar.leave(player)
 			end
 			return
 		end
@@ -1809,6 +1867,14 @@ function HunterLive.install(S)
 			return
 		end
 		local prank = rankOf(session)
+		local dueling = Ar ~= nil and Ar.of(player) ~= nil
+		if dueling then
+			if not Ar.canAct(player) then
+				return
+			end
+			-- (two people who never awakened can still have it out: with their fists)
+			prank = math.max(1, prank)
+		end
 		if prank <= 0 or w.blocking then
 			return
 		end
@@ -1861,18 +1927,19 @@ function HunterLive.install(S)
 			local hitAny = false
 			local struck = {}
 			local last = heavy or step >= math.min(4, cs.chain)
-			for _, m in table.clone(Npcs.monsters) do
+			for _, m in hittable() do
 				local mr = m.model.PrimaryPart
-				if mr and m.hum.Health > 0 then
+				if mr and m.hum.Health > 0 and not (m.rival and m.player == player) then
 					local off = mr.Position - root.Position
 					local reach = (if heavy then 12 else 9) + m.def.size * 2
 					if off.Magnitude < reach and (off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25)) then
 						local crit = math.random() < cs.crit
-						hurt(m, base * mult * (if crit then cs.critMult else 1), life, crit)
-						hitAny = true
-						if last and m.hum.Health > 0 and not m.boss then
+						local landed = hurt(m, base * mult * (if crit then cs.critMult else 1), life, crit)
+						hitAny = hitAny or landed or not m.rival
+						if last and m.hum.Health > 0 and not m.boss and (landed or not m.rival) then
 							-- the last blow of a chain, and any heavy one, staggers what it lands on
-							stunMonster(m, if heavy then 1.0 else 0.5)
+							-- (a Hunter, less: they're quicker on their feet than a monster)
+							stunMonster(m, (if heavy then 1.0 else 0.5) * (if m.rival then 0.6 else 1))
 							push(m, root.Position, { knock = if heavy then 30 else 18 })
 							fx("stagger", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z } })
 						end
@@ -2152,7 +2219,7 @@ function HunterLive.install(S)
 		return { ok = false, error = "The Gate won't open." }
 	end
 
-	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D }
+	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar }
 
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)
 	if RunService:IsStudio() then
@@ -2172,6 +2239,9 @@ function HunterLive.install(S)
 	Players.PlayerRemoving:Connect(function(player)
 		if D then
 			D.left(player)
+		end
+		if Ar then
+			Ar.left(player)
 		end
 		walking[player] = nil
 		guardUntil[player] = nil
@@ -2198,6 +2268,12 @@ function HunterLive.install(S)
 				local okD, errD = pcall(D.step, now)
 				if not okD then
 					warn("[HunterLive] dungeons: " .. tostring(errD))
+				end
+			end
+			if Ar then
+				local okA, errA = pcall(Ar.step, now)
+				if not okA then
+					warn("[HunterLive] duels: " .. tostring(errA))
 				end
 			end
 			-- walking responders (police, staff) stand their ground

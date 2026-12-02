@@ -1041,6 +1041,16 @@ function App.start()
 	-- turn (your move, or theirs pushed to you), finished with its end
 	local duelView = nil
 	local function openDuel(view)
+		-- (a duel fought for real has no screen of its own: both characters are in the sparring
+		-- hall, server/HunterLive/Arena.luau, and the live HUD shows it)
+		if view and view.live then
+			if duelView then
+				duelView:close()
+				duelView = nil
+				state.duelOpen = false
+			end
+			return
+		end
 		if not duelView then
 			local places = (Config.music and Config.music.places) or {}
 			Music.moment(places.fight or "battle", 600)
