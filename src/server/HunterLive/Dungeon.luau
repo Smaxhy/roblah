@@ -528,7 +528,7 @@ function Dungeon.install(L: any)
 		-- an elite, now and then (not on the way into a break, and not in an E-rank Gate)
 		if room.kind ~= "boss" and inst.kind ~= "break" and inst.rank >= 2 and #room.monsters >= 3 then
 			local roll = ((inst.id * 13 + room.index * 7) % 100) / 100
-			if roll < 0.55 or inst.kind == "red" then
+			if roll < 0.55 or inst.kind == "red" or inst.kind == "double" then
 				local m = room.monsters[((inst.id + room.index) % #room.monsters) + 1]
 				makeElite(inst, m, AFFIX_ORDER[((inst.id * 3 + room.index) % #AFFIX_ORDER) + 1])
 			end
@@ -1047,6 +1047,8 @@ function Dungeon.install(L: any)
 		local event = b.eventId and sim.eventsById[b.eventId]
 		if event and string.match(event.id, "^hw_red_") then
 			kind = "red"
+		elseif event and string.match(event.id, "^hw_double_") then
+			kind = "double" -- (a dungeon inside the dungeon: sealed too)
 		end
 		local origin = Vector3.new(6000 + (serial % 6) * 1400, -1600, 6000 + math.floor(serial / 6) % 6 * 1400)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0), origin = origin, parent = folder, stages = stages, red = kind == "red" }
@@ -1206,9 +1208,9 @@ function Dungeon.install(L: any)
 			return
 		end
 		-- a Red Gate has sealed behind them: the only way out is through
-		if inst.kind == "red" then
+		if inst.kind == "red" or inst.kind == "double" then
 			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
-			L.event:FireClient(player, { fx = "story", who = "", line = "The Gate has sealed behind you. The only way out is through its boss.", tone = "danger" })
+			L.event:FireClient(player, { fx = "story", who = "", line = if inst.kind == "double" then "The door you came through has closed. It doesn't open from this side." else "The Gate has sealed behind you. The only way out is through its boss.", tone = "danger" })
 			if root then
 				L.event:FireClient(player, { fx = "sealed", at = { root.Position.X, root.Position.Y, root.Position.Z } })
 			end

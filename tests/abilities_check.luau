@@ -1905,6 +1905,17 @@ do
 				step(40)
 				check(chest.model.Parent == nil, "and the chest goes with the Gate")
 			end
+			-- 7. a Double Dungeon is walked into too, and its door closes behind you
+			do
+				local life8 = raider(4250)
+				check(goIn(life8, "hw_double_C"), "a Double Dungeon can be gone into")
+				local inst8 = D.of(serverPlayer)
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				check(inst8 and inst8.kind == "double" and D.of(serverPlayer) == inst8 and not inst8.done and inst8.rank >= 4, "it is sealed, and stronger than the Gate it was inside (rank " .. tostring(inst8 and inst8.rank) .. ")")
+				D.finish(inst8, "fled")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+			end
 
 			-- ── DUELS, FOUGHT FOR REAL (server/HunterLive/Arena.luau, through server/Duels) ──
 			do

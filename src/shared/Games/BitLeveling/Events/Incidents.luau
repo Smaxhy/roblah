@@ -395,8 +395,14 @@ for r = 1, 6 do
 		choices = {
 			{
 				label = "Go through",
-				hint = "The others are going. What's inside reads like {gTrueRank}.",
+				hint = "The others are going. What's inside reads like {gTrueRank}, and the door will close behind you.",
 				hw = "entered",
+				-- (walked into: a sealed second dungeon, its halls a rank above the first, its keeper two)
+				go = true,
+				halls = "halls_" .. string.lower(RANKS[math.min(6, r + 2)]),
+				stageName = "{gMonster}",
+				battle = RED_BOSS[math.min(6, r + 3)],
+				fled = { sanity = -10, log = "You found the seam in the wall and pulled the others through it. Behind you, the second dungeon closed like a mouth." },
 				clash = monster(math.min(6, r + 3), 0.7, { party = { rank = math.min(6, r + 3), kind = "double" } }),
 				win = { strength = 3, willpower = 4, intelligence = 2, luck = 2, money = share(PAY[math.min(6, r + 2)], 1), sanity = -12, loot = { rank = math.min(6, r + 2), chance = 1, minStars = 2, shinyBoost = 6 }, meet = { role = "the only other one who came back out of the Double Dungeon", hunter = true, rank = { r, hi(r) }, chance = 0.5, bond = { 46, 60 }, age = { 20, 50 } }, log = "You came out. Most of them didn't. You don't talk about the room at the end, even to the Association's investigators." },
 				lose = { vitality = hurt(math.min(6, r + 3), 1), sanity = -14, log = "Nobody who went through that door with you came back to say what happened.", cause = "Killed in a Double Dungeon" },
