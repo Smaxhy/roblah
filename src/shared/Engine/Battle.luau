@@ -371,6 +371,8 @@ function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, s
 		choice = origin.choice,
 		art = origin.art or def.art,
 		title = origin.title,
+		-- (a story Gate: pack.storyDungeons[story] says what the walked dungeon is, and what's said in it)
+		story = origin.story,
 		hp = def.hp,
 		maxHp = def.hp,
 		phase = 1,

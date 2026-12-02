@@ -3,8 +3,14 @@
 UPLOAD THE MESH KIT TO ROBLOX (Open Cloud Assets API), then point the game at it.
 
     python3 tools/blender/upload.py --user <your Roblox user id>        # or --group <group id>
+    python3 tools/blender/upload.py --user 123 --kit world               # the world kit (out/world.fbx)
     python3 tools/blender/upload.py --user 123 --update <asset id>        # a new version of it
     python3 tools/blender/upload.py --user 123 --dry-run                  # show the request only
+
+There are two kits: "kit" (characters, monsters, weapons, gear: out/kit.fbx, laid on by
+Hunter/MeshLibrary) and "world" (buildings, street props, dungeons, the sparring hall:
+out/world.fbx, laid on by Hunter/WorldKit). Each is its own Model asset and its own id in
+MeshAssets.luau. tools/upload_all.sh does both and the effect textures in one go.
 
 Needs an Open Cloud API key with the Assets API's write permission (create it at
 create.roblox.com > Open Cloud > API Keys, for your account or the group that owns the game),
@@ -22,7 +28,10 @@ import urllib.request, urllib.error
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-KIT = os.path.join(HERE, "out", "kit.fbx")
+KITS = {
+    "kit": ("BitLeveling Mesh Kit", "Blender-made meshes for BitLeveling's characters, monsters, weapons and gear (one MeshPart per role)."),
+    "world": ("BitLeveling World Kit", "Blender-made meshes for BitLeveling's city, street props, dungeons and sparring hall (one MeshPart per role)."),
+}
 ASSETS_LUAU = os.path.join(ROOT, "src", "shared", "Hunter", "MeshAssets.luau")
 API = "https://apis.roblox.com/assets/v1"
 
@@ -56,11 +65,15 @@ def call(method, url, key, body=None, ctype=None):
             return e.code, {"message": text[:400]}
 
 
-def write_id(asset_id):
+def write_id(kit, asset_id):
     src = open(ASSETS_LUAU).read()
-    new = re.sub(r"kit = \d+,", f"kit = {asset_id},", src)
+    pattern = rf"(\n\s*){kit} = \d+,"
+    if re.search(pattern, src):
+        new = re.sub(pattern, rf"\g<1>{kit} = {asset_id},", src)
+    else:
+        new = src.replace("return {", "return {\n\t" + f"{kit} = {asset_id},", 1)
     open(ASSETS_LUAU, "w").write(new)
-    print(f"wrote kit = {asset_id} into src/shared/Hunter/MeshAssets.luau")
+    print(f"wrote {kit} = {asset_id} into src/shared/Hunter/MeshAssets.luau")
 
 
 def main():
@@ -69,10 +82,12 @@ def main():
     who.add_argument("--user", type=int, help="your Roblox user id (the asset's owner)")
     who.add_argument("--group", type=int, help="a group id (the asset's owner)")
     ap.add_argument("--update", type=int, help="upload a new version of this asset id instead")
-    ap.add_argument("--file", default=KIT)
+    ap.add_argument("--kit", choices=sorted(KITS), default="kit", help="which kit: kit (characters and creatures) or world")
+    ap.add_argument("--file", default=None, help="the FBX (default tools/blender/out/<kit>.fbx)")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
+    args.file = args.file or os.path.join(HERE, "out", args.kit + ".fbx")
     if not os.path.exists(args.file):
         sys.exit(f"{args.file} doesn't exist: run tools/blender/run.sh first")
     key = os.environ.get("ROBLOX_API_KEY") or ""
@@ -81,8 +96,8 @@ def main():
     creator = {"userId": str(args.user)} if args.user else {"groupId": str(args.group)}
     request = {
         "assetType": "Model",
-        "displayName": "BitLeveling Mesh Kit",
-        "description": "Blender-made meshes for BitLeveling's monsters, weapons and gear (one MeshPart per role).",
+        "displayName": KITS[args.kit][0],
+        "description": KITS[args.kit][1],
         "creationContext": {"creator": creator},
     }
     if args.update:
@@ -113,7 +128,7 @@ def main():
     if not asset_id:
         sys.exit(f"Roblox didn't finish processing the kit in time; last answer: {res}")
     print(f"uploaded: asset {asset_id}  (https://create.roblox.com/store/asset/{asset_id})")
-    write_id(asset_id if not args.update else args.update)
+    write_id(args.kit, asset_id if not args.update else args.update)
 
 
 if __name__ == "__main__":

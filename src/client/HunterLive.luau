@@ -1236,6 +1236,12 @@ function HunterLive.start(opts: any?)
 		return (v3(at) - from).Magnitude < (reach or 220)
 	end
 	local COMBAT_FX: { [string]: (any) -> () } = {}
+	-- a line spoken in a story Gate (server/HunterLive/Dungeon: fx "story" { who, line, tone })
+	function COMBAT_FX.story(d: any)
+		if hud and hud.say then
+			hud:say(d)
+		end
+	end
 	-- a blow that is coming, marked on the floor: { id, shape, at, time, source, radius, inner,
 	-- length, width, angle, dir }
 	function COMBAT_FX.telegraph(d: any)
@@ -1526,7 +1532,8 @@ function HunterLive.start(opts: any?)
 			-- (a boss has its own bar across the top: its plate here is only the lock's mark)
 			local isBoss = m:GetAttribute("Boss") == true
 			local bossName = m:GetAttribute("BossName")
-			local name = if isBoss and type(bossName) == "string" then bossName elseif hum.DisplayName ~= "" then hum.DisplayName else m.Name
+			local eliteName = m:GetAttribute("EliteName")
+			local name = if isBoss and type(bossName) == "string" then bossName elseif type(eliteName) == "string" then eliteName elseif hum.DisplayName ~= "" then hum.DisplayName else m.Name
 			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss })
 		else
 			hud:setTarget(nil)

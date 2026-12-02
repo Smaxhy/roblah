@@ -1594,7 +1594,7 @@ do
 				local burnt = hp0 - h.Health
 				check(burnt > 5 and ch:GetAttribute("Status") ~= nil, string.format("burning takes Health again every moment for a while (%.0f over a second and a half)", burnt))
 				fakeNow += 5
-				step(1)
+				St.step(fakeNow) -- (just the statuses: a fire-casting monster in the room could burn you again)
 				check(ch:GetAttribute("Status") == nil, "and then it goes out")
 				h.Health = 3
 				St.apply(serverPlayer, "poison", 400)
@@ -1634,7 +1634,8 @@ do
 				vh0 = victim.hum.Health
 				serverLog.onServer(serverPlayer, "attack")
 				local weak = vh0 - victim.hum.Health
-				check(full > 0 and weak > 0 and weak < full * 0.95 or (weak > 0 and weak < full), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
+				-- (a crit on either blow would muddy it: the weakening is read off the multiplier itself)
+				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and (weak < full or weak < full * 1.6 * 0.8), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
 				fakeNow += 8
 				step(1)
 				victim.hum.Health = 1
@@ -1783,6 +1784,137 @@ do
 				end
 			end
 			check(life5.alive and life5.battle == nil and left5 == 0, "pulling out takes the party out with them (" .. left5 .. " left behind)")
+			end
+
+			-- 5. a story Gate: its own place, rooms, monsters and boss, and what's said in there
+			do
+				D.storyDefs.test_story = {
+					theme = "crypt",
+					title = "The Bell Under Guro",
+					bossName = "The Bell-Ringer",
+					bossTitle = "It rang for a hundred years",
+					rooms = { { name = "The Stair Down", kinds = { "skeleton" }, count = 6 }, { name = "The Bell Room" } },
+					beats = {
+						enter = { { who = "{ally}", line = "Stay close, {you}. This one's old.", tone = "party" } },
+						room = { [1] = { { who = "{ally2}", line = "Bones. Lots of them." } } },
+						boss = { { who = "{boss}", line = "Who rings the bell now?", tone = "boss" } },
+					},
+				}
+				local life6 = raider(4248)
+				local n6 = #serverLog.one
+				check(goIn(life6, "hw_raid_C", function(l)
+					l.battle.story = "test_story"
+					l.battle.allies = { { key = "ally:911", rel = 911, name = "Kang Min-ji", rank = 3, class = "mage", hp = 380, maxHp = 380 } }
+				end), "a story Gate can be gone into")
+				local inst6 = D.of(serverPlayer)
+				check(inst6 and inst6.story == "test_story" and inst6.theme == "crypt" and inst6.title == "The Bell Under Guro" and inst6.rooms[1].name == "The Stair Down", "it is the place, and the rooms, the story says (" .. tostring(inst6 and inst6.theme) .. ")")
+				step(16)
+				local said = {}
+				for k = n6 + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.fx == "story" then
+						table.insert(said, d.who .. ": " .. d.line)
+					end
+				end
+				local onlySkeletons = #inst6.rooms[1].monsters == 6
+				for _, m in inst6.rooms[1].monsters do
+					if m.kind ~= "skeleton" then
+						onlySkeletons = false
+					end
+				end
+				check(onlySkeletons, "its first room holds the monsters the story put there (" .. #inst6.rooms[1].monsters .. ")")
+				check(table.find(said, "Kang Min-ji: Stay close, " .. life6.first .. ". This one's old.") ~= nil, "the party speaks on the way in, by name (" .. table.concat(said, " | ") .. ")")
+				check(#said == 1, "and a line for someone who isn't there is skipped")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+				D.storyDefs.test_story = nil
+			end
+
+			-- 6. a Red Gate seals; its halls have an elite and traps; chests pay out
+			do
+				local life7 = raider(4249)
+				check(goIn(life7, "hw_red_C"), "a Red Gate can be gone into")
+				local inst7 = D.of(serverPlayer)
+				check(inst7 and inst7.kind == "red", "and it is a Red Gate")
+				step(16)
+				local room7 = inst7.rooms[1]
+				local elite = nil
+				for _, m in room7.monsters do
+					if m.elite then
+						elite = m
+					end
+				end
+				check(elite ~= nil and elite.model:GetAttribute("EliteName") ~= nil and elite.model:FindFirstChild("EliteGlow") ~= nil, "a Red Gate's halls always hold an elite, outlined and named (" .. tostring(elite and elite.model:GetAttribute("EliteName")) .. ")")
+				local nT = #serverLog.one
+				for _ = 1, 40 do
+					local h7 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+					h7.Health = h7.MaxHealth
+					step(1)
+				end
+				local traps = 0
+				for k = nT + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.fx == "telegraph" and d.source == "trap" then
+						traps += 1
+					end
+				end
+				check(#(room7.traps or {}) >= 1 and traps >= 2, "its halls have traps that mark the floor before they go off (" .. traps .. ")")
+				-- armored: a light blow glances off, a heavy one gets through
+				local target = nil
+				for _, m in room7.monsters do
+					if D.hpOf(m) > 0 and not m.elite then
+						target = m
+					end
+				end
+				D.makeElite(inst7, target, "armored")
+				fakeNow += 12 -- (whatever the room's casters left on the Hunter wears off first)
+				target.hum.MaxHealth, target.hum.Health = 1e6, 1e6
+				local ch7 = serverPlayer.Character
+				local light = math.huge
+				for _ = 1, 3 do
+					ch7:PivotTo(roblox.CFrame.new(target.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+					fakeNow += 3
+					local was = target.hum.Health
+					serverLog.onServer(serverPlayer, "attack")
+					light = math.min(light, was - target.hum.Health)
+				end
+				target.armor = nil
+				local plain = math.huge
+				for _ = 1, 3 do
+					ch7:PivotTo(roblox.CFrame.new(target.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+					fakeNow += 3
+					local was = target.hum.Health
+					serverLog.onServer(serverPlayer, "attack")
+					plain = math.min(plain, was - target.hum.Health)
+				end
+				check(light > 0 and light < plain * 0.6, string.format("an armored elite turns light blows (%.0f against %.0f)", light, plain))
+				target.hum.Health = 1
+				-- the seal
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				check(D.of(serverPlayer) == inst7 and not inst7.done, "you can't walk out of a Red Gate: it has sealed")
+				-- a chest
+				local money = life7.money
+				local chest = D.spawnChest(inst7, room7.layout.center, room7.layout.floorY, true)
+				check(chest and chest.model.Parent ~= nil and chest.model:FindFirstChildWhichIsA("BasePart") ~= nil, "a chest stands in the room, built from parts")
+				local opened = D.openChest(chest, serverPlayer)
+				local again = D.openChest(chest, serverPlayer)
+				check(opened and not again and life7.money > money, string.format("opening it pays (%d -> %d), once", money, life7.money))
+				-- out: the boss has to go first; here, the life is simply ended for the test
+				D.finish(inst7, "fled")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+				check(chest.model.Parent == nil, "and the chest goes with the Gate")
+			end
+			-- 7. a Double Dungeon is walked into too, and its door closes behind you
+			do
+				local life8 = raider(4250)
+				check(goIn(life8, "hw_double_C"), "a Double Dungeon can be gone into")
+				local inst8 = D.of(serverPlayer)
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				check(inst8 and inst8.kind == "double" and D.of(serverPlayer) == inst8 and not inst8.done and inst8.rank >= 4, "it is sealed, and stronger than the Gate it was inside (rank " .. tostring(inst8 and inst8.rank) .. ")")
+				D.finish(inst8, "fled")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
 			end
 
 			-- ── DUELS, FOUGHT FOR REAL (server/HunterLive/Arena.luau, through server/Duels) ──

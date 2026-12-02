@@ -229,6 +229,9 @@ local function windOf(m: any): number
 	if m.enraged then
 		w *= B.enraged
 	end
+	if m.swift then
+		w *= 0.75 -- (a swift elite gives less warning)
+	end
 	return w
 end
 MonsterAI.windOf = windOf
