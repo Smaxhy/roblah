@@ -16,7 +16,7 @@
 
 	Each path: opener (_01) > the trial (_02) > the temptation (_03) > the crown (_04):
 		take it          fate_monarch_<name>, then sg_mon_epilogue a year later
-		refuse it        a willpower clash: win = fate_refused_crown
+		refuse it        a Mana clash: win = fate_refused_crown
 		                 lose = consumed (fate_fallen_vessel; the life ends)
 	A life walks one path at most (sgm_any / sg_kept_arc).
 ]]

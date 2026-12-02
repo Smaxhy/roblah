@@ -1237,6 +1237,242 @@ do
 		check(ch3 ~= nil and ch3:GetAttribute("WeaponFamily") == fire.family and ch3:GetAttribute("WeaponElement") == "fire", "the rig carries the weapon the swing effect reads")
 		check(ch3 ~= nil and string.find(ch3:GetAttribute("Accessories") or "", charm.id, 1, true) ~= nil, "the life's charm is drawn on the rig")
 		local _ = root3
+
+		-- ── WALKING INTO A GATE (server/HunterLive/Dungeon.luau): a raid is a dungeon the Hunter's
+		-- own character is put into and fights through, room by room, to its boss ──
+		do
+			local HW = Engine.HunterWorld
+			local D = S.HunterLive and S.HunterLive.dungeons
+			check(D ~= nil and S.HunterLive.enterDungeon ~= nil, "the live server has dungeons")
+			local function step(n: number)
+				for _ = 1, n do
+					fakeNow += 0.25
+					heartbeat(0.25)
+					flush()
+				end
+			end
+			-- a real life this time (a raid card, a fight on record), a C-rank Fighter
+			local function raider(seed: number): any
+				local l = sim:newLife({ seed = seed, difficulty = "normal" })
+				l.age, l.year, l.form = 26, 8, "hunter_c"
+				l.flags.awakened, l.flags.licensed, l.flags.class_fighter = true, true, true
+				l.pending, l.queue, l.scheduled = nil, {}, {}
+				for _, k in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+					l.stats[k] = 150
+				end
+				l.stats.vitality = sim:maxHealthOf(l)
+				HW.state(l).mode = "normal"
+				session.profile.Data.life = l
+				return l
+			end
+			local function goIn(l: any, id: string): boolean
+				local cfg = HW.config(pack)
+				local _, mode = HW.modeOf(sim, l)
+				local inc = HW.spawn(l, { cfg = cfg, mode = mode, year = l.year, district = sim:districtDef(l), districtId = l.district, rank = 3 })
+				inc.n = (HW.state(l).serial or 0) + 1
+				HW.queueCard(sim, l, id, inc, "raider")
+				sim:advance(l, sim.newReport())
+				local go = nil
+				for i, c in sim.eventsById[id].choices do
+					if c.go then
+						go = i
+					end
+				end
+				sim:choose(l, go, nil)
+				return l.battle ~= nil and S.HunterLive.enterDungeon(serverPlayer, session)
+			end
+			local function lastDungeon(from: number): any
+				local found = nil
+				for k = from + 1, #serverLog.one do
+					if type(serverLog.one[k]) == "table" and serverLog.one[k].dungeon ~= nil then
+						found = serverLog.one[k].dungeon
+					end
+				end
+				return found
+			end
+
+			-- 1. going in, and fighting it through
+			local life1 = raider(4242)
+			local money = life1.money
+			local n0 = #serverLog.one
+			local entered = goIn(life1, "hw_raid_C")
+			local ch = serverPlayer.Character
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			local root = ch and ch:FindFirstChild("HumanoidRootPart")
+			check(entered and ch ~= nil and ch:GetAttribute("Dungeon") ~= nil and life1.battle ~= nil and life1.battle.physical == true, "going in puts the Hunter's own character in a dungeon")
+			check(root ~= nil and root.Position.Y < -1000, "built well away from the city's streets")
+			local v = lastDungeon(n0)
+			check(type(v) == "table" and v.state == "enter" and v.room and v.room.count == 2 and v.rank == 3 and v.potions == 2, "and tells the player where they are: the room, the rank, the potions")
+			local _, why = sim:battleAct(life1, "push", nil)
+			check(life1.battle ~= nil and why ~= nil, "a raid being walked isn't played as turns")
+			local inst = D.of(serverPlayer)
+			step(14)
+			check(inst.rooms[1].state == "active" and #inst.rooms[1].monsters >= 6, "a moment after they arrive, the first room's monsters come out (" .. tostring(inst.rooms[1].monsters and #inst.rooms[1].monsters) .. ")")
+			-- the chain: four blows in quick succession, each its own step, the last staggering
+			do
+				local target = inst.rooms[1].monsters[1]
+				target.hum.MaxHealth = 1e6
+				target.hum.Health = 1e6
+				local mp = target.model.PrimaryPart.Position
+				ch:PivotTo(roblox.CFrame.new(mp + roblox.Vector3.new(0, 0, 2)))
+				fakeNow += 3
+				local steps, staggered, numbers = {}, false, 0
+				for _ = 1, 4 do
+					local nA = #serverLog.all
+					serverLog.onServer(serverPlayer, "attack")
+					for k = nA + 1, #serverLog.all do
+						local d = serverLog.all[k]
+						if d.fx == "swing" then
+							table.insert(steps, d.combo)
+						elseif d.fx == "stagger" then
+							staggered = true
+						elseif d.fx == "dmg" and d.kind == "monster" then
+							numbers += 1
+						end
+					end
+					fakeNow += 0.66
+				end
+				check(table.concat(steps, ",") == "1,2,3,4" and staggered, "blows in quick succession are a chain of four, and the last one staggers (" .. table.concat(steps, ",") .. ")")
+				check(numbers >= 4, "every blow that lands says how hard")
+				-- a heavy blow: it winds up, then lands far harder
+				fakeNow += 3
+				local before = target.hum.Health
+				serverLog.onServer(serverPlayer, "attack")
+				local light = before - target.hum.Health
+				fakeNow += 3
+				before = target.hum.Health
+				local nA = #serverLog.all
+				serverLog.onServer(serverPlayer, "heavy")
+				flush()
+				local wound = false
+				for k = nA + 1, #serverLog.all do
+					if serverLog.all[k].fx == "windup" then
+						wound = true
+					end
+				end
+				check(wound and before - target.hum.Health > light * 1.8, string.format("a heavy blow winds up and lands far harder (%.0f against %.0f)", before - target.hum.Health, light))
+				-- a dodge: for a moment nothing can touch them; two charges
+				hum.Health = hum.MaxHealth
+				fakeNow += 5
+				serverLog.onServer(serverPlayer, "dodge", { dir = { x = 1, y = 0, z = 0 } })
+				local charges = ch:GetAttribute("Dodges") -- (before the stubbed clock gives it back)
+				local here = ch:FindFirstChild("HumanoidRootPart").Position
+				D.telegraph(inst, "circle", here, { radius = 10 }, 0.1, 50, target)
+				flush()
+				check(hum.Health == hum.MaxHealth and charges == 1, "a dodge slips a blow, and uses one of two charges (" .. tostring(charges) .. ")")
+				fakeNow += 1
+				D.telegraph(inst, "circle", here, { radius = 10 }, 0.1, 50, target)
+				flush()
+				local plain = hum.MaxHealth - hum.Health
+				check(plain > 0, "a blow marked on the floor lands on whoever is still standing in it")
+				-- a guard: a third of it, from the front; raised just in time, it turns the blow
+				target.model:PivotTo(roblox.CFrame.new(here + roblox.Vector3.new(0, 0, -6)))
+				hum.Health = hum.MaxHealth
+				fakeNow += 2
+				serverLog.onServer(serverPlayer, "block", { on = true })
+				fakeNow += 1
+				D.telegraph(inst, "circle", here, { radius = 10 }, 0.1, 50, target)
+				flush()
+				local guarded = hum.MaxHealth - hum.Health
+				check(guarded > 0 and guarded < plain * 0.5 and ch:GetAttribute("Blocking") == true, string.format("a guard takes most of a blow from the front (%.0f against %.0f)", guarded, plain))
+				serverLog.onServer(serverPlayer, "block", { on = false })
+				fakeNow += 2
+				hum.Health = hum.MaxHealth
+				serverLog.onServer(serverPlayer, "block", { on = true })
+				fakeNow += 0.1
+				local nB = #serverLog.all
+				D.telegraph(inst, "circle", here, { radius = 10 }, 0.1, 50, target)
+				flush()
+				local parried = false
+				for k = nB + 1, #serverLog.all do
+					if serverLog.all[k].fx == "parry" then
+						parried = true
+					end
+				end
+				check(parried and hum.Health == hum.MaxHealth and (target.busyUntil or 0) > fakeNow, "a guard raised just in time turns the blow, and the monster reels")
+				serverLog.onServer(serverPlayer, "block", { on = false })
+				target.hum.Health = 1
+			end
+			-- fight it through: room, door, room, boss
+			local doors, bossSeen, phases, marked = 0, false, 0, 0
+			local guard = 0
+			local nF = #serverLog.one
+			while not inst.done and guard < 900 do
+				guard += 1
+				hum.Health = hum.MaxHealth -- (this isn't about surviving)
+				local room = inst.rooms[inst.at]
+				if room.state == "wait" then
+					ch:PivotTo(roblox.CFrame.new(room.layout.center + roblox.Vector3.new(0, 4, 0)))
+				elseif room.state == "active" then
+					for _, m in room.monsters do
+						if D.hpOf(m) > 0 and m.model.PrimaryPart then
+							ch:PivotTo(roblox.CFrame.new(m.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+							fakeNow += 1.2
+							serverLog.onServer(serverPlayer, "attack")
+							break
+						end
+					end
+				end
+				if inst.boss then
+					bossSeen = true
+				end
+				step(1)
+			end
+			for k = nF + 1, #serverLog.one do
+				local d = serverLog.one[k]
+				if type(d) == "table" then
+					if d.fx == "door" then
+						doors += 1
+					elseif d.fx == "bossPhase" then
+						phases += 1
+					elseif d.fx == "telegraph" then
+						marked += 1
+					end
+				end
+			end
+			check(doors == 1, "clearing the halls opens the way to the boss room (" .. doors .. " door)")
+			check(bossSeen and marked > 0, "the boss room holds the boss, and its heavy blows are marked on the floor before they land (" .. marked .. ")")
+			check(phases >= 1, "hurt enough, the boss changes")
+			check(inst.done and inst.state == "won" and life1.battle == nil and life1.battleDone and life1.battleDone.outcome == "won" and life1.money > money, "bringing the boss down clears the Gate, and the raid pays the life")
+			local endView = lastDungeon(nF)
+			check(type(endView) == "table" and endView.state == "won" and endView.summary and endView.summary.kills >= 8, "the end says how it went (" .. tostring(endView and endView.summary and endView.summary.kills) .. " kills)")
+			local nL = #serverLog.one
+			serverLog.onServer(serverPlayer, "leaveDungeon")
+			check(D.of(serverPlayer) == nil and lastDungeon(nL) == false and serverPlayer.Character ~= nil and serverPlayer.Character:GetAttribute("Dungeon") == nil, "leaving by the way out puts them back on the street")
+
+			-- 2. a potion in the pack is drunk at the last moment, twice; then falling alone is the end
+			local life2 = raider(4243)
+			check(goIn(life2, "hw_raid_C"), "a second raid can be gone into")
+			local inst2 = D.of(serverPlayer)
+			step(14)
+			check(D.lethal(serverPlayer, 9999) and D.lethal(serverPlayer, 9999) and not D.lethal(serverPlayer, 9999), "two potions a dungeon: each saves them once")
+			local hum2 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+			hum2.Health = 0
+			D.onDown(serverPlayer)
+			check(inst2.done and inst2.state == "lost" and life2.alive == false and type(life2.cause) == "string", "falling alone inside a Gate is the end of that life (" .. tostring(life2.cause) .. ")")
+
+			-- 3. pulling out
+			local life3 = raider(4244)
+			check(goIn(life3, "hw_raid_C"), "a third raid can be gone into")
+			local inst3 = D.of(serverPlayer)
+			step(14)
+			serverLog.onServer(serverPlayer, "leaveDungeon")
+			check(inst3.done and inst3.state == "fled" and life3.alive and life3.battle == nil and life3.battleDone and life3.battleDone.outcome == "fled", "leaving before it's done is pulling out: the life goes on (" .. tostring(inst3.done) .. " " .. tostring(inst3.state) .. " " .. tostring(life3.alive) .. " " .. tostring(life3.battle == nil) .. " " .. tostring(life3.battleDone and life3.battleDone.outcome) .. " " .. tostring(life3.cause) .. ")")
+			step(40)
+			local leftover = 0
+			for _, m in Npcs.monsters do
+				if m.dungeon then
+					leftover += 1
+				end
+			end
+			check(leftover == 0, "a dungeon that is over takes its monsters with it (" .. leftover .. " left)")
+			-- an emergency call is one room, in a street
+			local life4 = raider(4245)
+			check(goIn(life4, "hw_break_C_h"), "an emergency call can be answered by going in")
+			local inst4 = D.of(serverPlayer)
+			check(inst4 ~= nil and #inst4.rooms == 1 and inst4.kind == "break", "a break is one room, in the street")
+			serverLog.onServer(serverPlayer, "leaveDungeon")
+		end
 	end
 	Loader.globals.os = nil
 end

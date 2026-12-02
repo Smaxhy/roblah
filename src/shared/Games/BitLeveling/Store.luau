@@ -7,6 +7,6 @@
 return {
 	note = "Crystals buy small boosts. Nothing here changes your Hunter rank: rank is rolled, never sold.",
 	items = {
-		{ key = "boost_heal", lunacy = 50, tier = "Boosts", consumable = true, name = "Healer's Visit", desc = "+40 Vitality, +15 Composure, and every treatable injury gone.", grants = { "boost:heal" } },
+		{ key = "boost_heal", lunacy = 50, tier = "Boosts", consumable = true, name = "Healer's Visit", desc = "+40 Vitality, and every treatable injury gone.", grants = { "boost:heal" } },
 	},
 }

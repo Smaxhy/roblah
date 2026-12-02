@@ -1253,6 +1253,50 @@ local function weapons(): any
 end
 HW.weapons = weapons
 
+-- MP: how much mana a life holds and how fast it comes back. The pool is the rank's, grown by
+-- Intelligence and Mana (the stat in the pack's `will` role), plus whatever the life's traits
+-- and gear add (`mana` = max MP, `manaRegen` = that much faster). A life that isn't a Hunter
+-- holds a little: everyone has some.
+local abilitiesModule: any = nil
+function HW.mana(sim: any, life: any): { max: number, regen: number }
+	if abilitiesModule == nil then
+		local shared = script.Parent.Parent
+		local hunter = shared and shared:FindFirstChild("Hunter")
+		local m = hunter and hunter:FindFirstChild("Abilities")
+		abilitiesModule = if m then require(m :: any) else false
+	end
+	local A = abilitiesModule
+	local rank = math.max(0, HW.playerRank(sim, life) or 0)
+	local will = sim.roles and sim.roles.will
+	local wit = sim.roles and sim.roles.work
+	local max, regen = 60, 1.2
+	if A and A.manaPool then
+		max, regen = A.manaPool(math.max(1, rank), (wit and life.stats[wit]) or 0, (will and life.stats[will]) or 0)
+		if rank <= 0 then
+			max = math.floor(max * 0.4)
+		end
+	end
+	local flat, faster = 0, 0
+	local function add(def: any)
+		if type(def) == "table" then
+			flat += tonumber(def.mana) or 0
+			faster += tonumber(def.manaRegen) or 0
+		end
+	end
+	for _, id in life.traits or {} do
+		add(sim:traitDef(id))
+	end
+	local gear = sim.pack.gear
+	for _, id in life.gear or {} do
+		if type(id) == "string" and gear then
+			add(gear[id])
+		end
+	end
+	max = math.max(20, math.floor(max + flat))
+	local per = (A and A.MANA and A.MANA.regen) or 0.02
+	return { max = max, regen = max * per * (1 + math.max(-0.8, faster)) }
+end
+
 -- spec: { rank = 1..6 (what grade it leans to), chance = 0..1, minStars, shinyBoost }
 function HW.loot(sim: any, life: any, spec: any, extra: any)
 	local Weapons = weapons()
