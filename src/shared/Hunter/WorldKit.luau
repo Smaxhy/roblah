@@ -55,6 +55,33 @@ WorldKit.ROLES = {
 	"tree_trunk", "foliage",
 	-- the yard, the site, the station
 	"shipping_container", "scaffold_pole", "crane_mast", "crane_jib", "barrier_panel", "subway_entrance",
+	-- every dungeon: the arch over each way through (by place), its door, what burns and hangs
+	"arch_rock", "arch_timber", "arch_stone", "arch_shrine", "arch_ice", "arch_organic", "arch_steel",
+	"door_slab", "bar_post", "bar_rail", "brazier", "flame", "ember", "torch_sconce", "candle", "chain", "rope_strand",
+	"banner_cloth", "banner_pole", "crate", "barrel", "plinth", "capital_block", "dais_step",
+	-- rock, crystal and ice (the cavern, the mine, the nest, the snowfield, the eyrie, the lair)
+	"rock_mass", "rock_spire", "stalactite", "crystal_shard", "ice_mass", "ice_pillar", "icicle", "ice_fall", "ice_monolith",
+	"snow_cap", "basalt_column", "horn_rock", "mushroom_stem", "mushroom_cap",
+	-- the mine and the fort
+	"timber_post", "timber_beam", "plank_deck", "mine_cart", "ore_heap", "lantern_cage", "palisade_log", "log_wall",
+	"weapon_rack", "shield_round", "fire_basket", "tusk", "war_drum", "hide_seat",
+	-- the spider nest and the hive
+	"egg_sac", "web_sheet", "web_canopy", "cocoon", "hive_cell", "resin_rib", "resin_beam", "wax_swell", "larva_pod",
+	"resin_stalk", "resin_drop", "royal_cell",
+	-- the crypt, the drowned ruin, the throne hall
+	"pier_stone", "vault_rib", "coffin", "coffin_lid", "niche", "skull", "bone_pile", "candle_ring", "flame_ring",
+	"sarcophagus", "statue_guardian", "rose_window", "column_round", "column_broken", "column_drum", "moss_hang",
+	"relief_panel", "ruin_block", "glow_bloom", "altar_block", "colossus_leg", "pillar_marble", "window_lancet",
+	"chandelier", "throne", "throne_back", "throne_spire",
+	-- the forest shrine, the dwarves' forge
+	"tree_giant", "foliage_mass", "shimenawa", "shide", "stone_lantern", "paper_lantern", "shrine", "torii",
+	"pillar_dwarf", "anvil", "ingot_stack", "gear", "pipe", "crucible", "furnace_lintel",
+	-- the snowfield, the eyrie, the dragon's lair
+	"pine_dead", "branch_bare", "tree_dead", "stick_bundle", "egg", "hoard_pile", "treasure_chest",
+	-- the city street of a break
+	"facade_street", "shopfront", "sign_box", "lamp_post", "lamp_arm", "lamp_head", "car_wheels", "barrier_jersey", "rubble_chunk",
+	-- the sparring hall
+	"gym_mat", "bench_gym", "weapon_rack_wall", "practice_sword", "lamp_shade", "truss_steel", "mullion_steel", "scoreboard_frame",
 }
 
 -- the meshes (written by tools/blender/world.py; a place without them still builds)

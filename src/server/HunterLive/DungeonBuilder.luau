@@ -60,7 +60,13 @@ pcall(function()
 	BossScenes = require(shared:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossScenes"))
 end)
 
-local RANK_LIGHT = { rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
+-- the world kit (Hunter/WorldKit): Blender meshes over the parts, now or when the kit arrives
+local WorldKit: any = nil
+pcall(function()
+	WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+end)
+
+local RANK_LIGHT ={ rgb(170, 180, 205), rgb(96, 214, 136), rgb(92, 164, 255), rgb(172, 116, 255), rgb(255, 152, 64), rgb(255, 84, 72) }
 local RED_LIGHT = rgb(255, 52, 58)
 
 -- the same numbers for the same seed, everywhere
@@ -83,6 +89,40 @@ local function dark(c: Color3, k: number): Color3
 end
 local function pale(c: Color3, k: number): Color3
 	return c:Lerp(WHITE, k)
+end
+
+-- ── the world kit's roles (Hunter/WorldKit lays a Blender mesh over each part that has one) ──
+-- By a part's name, unless the builder asks for one (o.role; false for none). A role on a
+-- cylinder or a post is modelled along the part's own X, the way Roblox draws a cylinder. A part
+-- with o.cover is drawn by the mesh of a role around it (a brazier's bowl, an arch's jambs).
+local ROLE_BY_NAME: { [string]: string } = {
+	RoofRock = "rock_mass", Crystal = "crystal_shard", RoofCrystal = "crystal_shard", GreatCrystal = "crystal_shard", Seam = "crystal_shard",
+	Stalactite = "stalactite", Crate = "crate", EggSac = "egg_sac", GlowSac = "egg_sac", Strand = "rope_strand", Cocoon = "cocoon",
+	Log = "palisade_log", Torch = "torch_sconce", Truss = "timber_beam", Barrel = "barrel", Rack = "weapon_rack", Shield = "shield_round",
+	Chain = "chain", Tusk = "tusk", Pier = "pier_stone", Niche = "niche", Skull = "skull", Bones = "bone_pile", Moss = "moss_hang",
+	Relief = "relief_panel", RoofBlock = "ruin_block", GlowBloom = "glow_bloom", Trunk = "tree_giant", Canopy = "foliage_mass", Charm = "shide",
+	IcePillar = "ice_pillar", Icicle = "icicle", Ingots = "ingot_stack", Pipe = "pipe", Chimney = "pipe", Grate = "bar_post", Cell = "hive_cell",
+	RoofSwell = "wax_swell", Pod = "larva_pod", Stalk = "resin_stalk", ResinDrop = "resin_drop", RoyalCell = "royal_cell", Dais = "dais_step",
+	SnowCap = "snow_cap", Spire = "rock_spire", Nest = "stick_bundle", GreatNest = "stick_bundle", Egg = "egg", Basalt = "basalt_column",
+	Horn = "horn_rock", Pavement = "curb", Awning = "awning", Barrier = "barrier_jersey", Rubble = "rubble_chunk", Anvil = "anvil",
+	Crucible = "crucible", Glowcap = "mushroom_stem",
+}
+local ROLE_BY_THEME: { [string]: { [string]: string } } = {
+	fort = { Drum = "war_drum" }, ruin = { Drum = "column_drum" }, crypt = { Rib = "vault_rib" }, hive = { Rib = "resin_rib" },
+	throne = { Window = "window_lancet" }, grove = { Rope = "shimenawa" },
+}
+-- each place's arch over the way through its walls (the DoorFrame and the EntryFrame)
+local ARCH = {
+	cavern = "arch_rock", mine = "arch_timber", nest = "arch_rock", fort = "arch_timber", crypt = "arch_stone", ruin = "arch_stone",
+	grove = "arch_shrine", ice = "arch_ice", forge = "arch_stone", hive = "arch_organic", throne = "arch_stone", snowfield = "arch_ice",
+	ridge = "arch_rock", lair = "arch_rock", street = "arch_steel",
+}
+local function roleOf(name: string, material: Enum.Material, theme: string?): string?
+	if name == "Rock" then
+		return if material == M.Glacier or material == M.Ice then "ice_mass" elseif material == M.Sandstone then "ruin_block" else "rock_mass"
+	end
+	local own = theme and ROLE_BY_THEME[theme]
+	return (own and own[name]) or ROLE_BY_NAME[name]
 end
 
 -- ── a room ──────────────────────────────────────────────────────────────────
@@ -121,6 +161,17 @@ local function make(self: any, class: string, size: Vector3, cf: CFrame, color: 
 		if o.name then
 			p.Name = o.name
 		end
+		if o.turn then
+			p:SetAttribute("WorldTurn", o.turn)
+		end
+		if o.cover then
+			p:SetAttribute("WorldCover", true)
+		end
+	end
+	-- what the world kit draws it as (Hunter/WorldKit): asked for, or by its name and material
+	local role = if o and o.role ~= nil then o.role else roleOf(p.Name, p.Material, self.theme)
+	if role then
+		p:SetAttribute("WorldRole", role)
 	end
 	p.Parent = (o and o.parent) or self.into
 	self.count += 1
@@ -178,8 +229,8 @@ function Builder:light(holder: BasePart, color: Color3, range: number, brightnes
 end
 
 -- a small glowing thing with a light in it (a flame, a lamp, a crystal's heart)
-function Builder:glow(at: Vector3, size: number, color: Color3, range: number, brightness: number?, shape: Enum.PartType?): BasePart
-	local p = self:deco(V3(size, size * (if shape then 1 else 1.3), size), CFrame.new(at), color, M.Neon, { shape = shape, name = "Light" })
+function Builder:glow(at: Vector3, size: number, color: Color3, range: number, brightness: number?, shape: Enum.PartType?, role: string?): BasePart
+	local p = self:deco(V3(size, size * (if shape then 1 else 1.3), size), CFrame.new(at), color, M.Neon, { shape = shape, name = "Light", role = role })
 	self:light(p, pale(color, 0.25), range, brightness)
 	return p
 end
@@ -259,29 +310,29 @@ end
 function Builder:brazier(base: CFrame, color: Color3, inset: number?, height: number?)
 	local h = height or 5
 	local at = (base * CFrame.new(0, 0, -(inset or 4))).Position
-	self:post(at, h, 0.9, rgb(34, 32, 34), M.Metal, { name = "Brazier" })
-	self:solid(V3(1.2, 3.2, 3.2), CFrame.new(at + V3(0, h + 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(40, 36, 36), M.Metal, { shape = CYL, shadow = false, name = "Brazier" })
-	self:glow(at + V3(0, h + 1.9, 0), 1.9, color, 38, 1.7, BALL)
+	self:post(at, h, 0.9, rgb(34, 32, 34), M.Metal, { name = "Brazier", role = "brazier" })
+	self:solid(V3(1.2, 3.2, 3.2), CFrame.new(at + V3(0, h + 0.3, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(40, 36, 36), M.Metal, { shape = CYL, shadow = false, name = "Brazier", cover = true })
+	self:glow(at + V3(0, h + 1.9, 0), 1.9, color, 38, 1.7, BALL, "flame")
 end
 
 -- a torch on the wall (two parts, one light)
 function Builder:torch(base: CFrame, color: Color3, y: number?, out: number?)
 	local cf = base * CFrame.new(0, y or 11, -(out or 0.9))
 	self:deco(V3(0.7, 2.6, 0.7), cf * CFrame.Angles(math.rad(-20), 0, 0), rgb(40, 34, 30), M.Wood, { name = "Torch" })
-	self:glow((cf * CFrame.new(0, 1.9, -0.6)).Position, 1.3, color, 36, 1.5, BALL)
+	self:glow((cf * CFrame.new(0, 1.9, -0.6)).Position, 1.3, color, 36, 1.5, BALL, "flame")
 end
 
 -- cloth hung on a wall, with a mark on it
 function Builder:banner(base: CFrame, width: number, length: number, color: Color3, y: number, mark: Color3?, out: number?)
-	self:deco(V3(width, length, 0.3), base * CFrame.new(0, y - length / 2, -(out or 0.5)), color, M.Fabric, { name = "Banner" })
+	self:deco(V3(width, length, 0.3), base * CFrame.new(0, y - length / 2, -(out or 0.5)), color, M.Fabric, { name = "Banner", role = "banner_cloth" })
 	if mark then
 		self:deco(V3(width * 0.5, width * 0.5, 0.2), base * CFrame.new(0, y - length * 0.4, -(out or 0.5) - 0.22) * CFrame.Angles(0, 0, math.rad(45)), mark, M.Neon, { name = "Banner" })
 	end
 end
 
 -- a box of something against a wall (a crate, a block of stone, an anvil's foot)
-function Builder:box(base: CFrame, w: number, h: number, d: number, color: Color3, material: Enum.Material?, inset: number?, yaw: number?, name: string?): BasePart
-	return self:solid(V3(w, h, d), base * CFrame.new(0, h / 2, -(inset or (d / 2 + 0.6))) * CFrame.Angles(0, yaw or 0, 0), color, material, { name = name or "Crate" })
+function Builder:box(base: CFrame, w: number, h: number, d: number, color: Color3, material: Enum.Material?, inset: number?, yaw: number?, name: string?, role: string?): BasePart
+	return self:solid(V3(w, h, d), base * CFrame.new(0, h / 2, -(inset or (d / 2 + 0.6))) * CFrame.Angles(0, yaw or 0, 0), color, material, { name = name or "Crate", role = role })
 end
 
 -- ── the shell: floor, walls, roof, the way on ───────────────────────────────
@@ -319,9 +370,9 @@ local function shell(b: any, room: any, S: any, nextRoom: any?)
 		-- its frame, standing proud of the wall on both faces
 		local color, mat = trimOf(S)
 		for side = -1, 1, 2 do
-			b:solid(V3(3, OH + 3, T + 2), room:cf(side * (OW / 2 + 1.5), (OH + 3) / 2, D + T / 2), color, mat, { name = "DoorFrame" })
+			b:solid(V3(3, OH + 3, T + 2), room:cf(side * (OW / 2 + 1.5), (OH + 3) / 2, D + T / 2), color, mat, { name = "DoorFrame", cover = true })
 		end
-		b:solid(V3(OW + 6, 3, T + 2), room:cf(0, OH + 1.5, D + T / 2), color, mat, { name = "DoorFrame" })
+		b:solid(V3(OW + 6, 3, T + 2), room:cf(0, OH + 1.5, D + T / 2), color, mat, { name = "DoorFrame", role = ARCH[b.theme] or "arch_stone" })
 	else
 		b:solid(V3(W + WT * 2, H + 2, T), room:cf(0, H / 2 - 1, D + T / 2), S.wall[1], S.wall[2], { name = "Wall" })
 	end
@@ -361,7 +412,7 @@ local function door(b: any, room: any, S: any): BasePart
 	local style = S.door or "bars"
 	local cf = room:cf(0, (OH + 1) / 2, room.D + T / 2)
 	local slab = style == "slab"
-	local d = b:solid(V3(OW + 2, OH + 1, if slab then 3 else 1.6), cf, if slab then (S.doorColor or rgb(52, 50, 56)) else color, if slab then (S.doorMaterial or M.Slate) else M.Neon, { transparency = if slab then (S.doorTransparency or 0) else 0.4, name = "Door" })
+	local d = b:solid(V3(OW + 2, OH + 1, if slab then 3 else 1.6), cf, if slab then (S.doorColor or rgb(52, 50, 56)) else color, if slab then (S.doorMaterial or M.Slate) else M.Neon, { transparency = if slab then (S.doorTransparency or 0) else 0.4, name = "Door", role = if slab then "door_slab" else false })
 	d:SetAttribute("Door", true)
 	local into = b.into
 	b.into = d
@@ -373,9 +424,9 @@ local function door(b: any, room: any, S: any): BasePart
 	elseif style == "bars" then
 		local bar, mat = S.doorColor or rgb(26, 26, 30), S.doorMaterial or M.Metal
 		for k = -2, 2 do
-			b:deco(V3(1, OH + 1, 2.2), cf * CFrame.new(k * 4.2, 0, 0), bar, mat, { name = "Bar" })
+			b:deco(V3(1, OH + 1, 2.2), cf * CFrame.new(k * 4.2, 0, 0), bar, mat, { name = "Bar", role = "bar_post" })
 		end
-		b:deco(V3(OW + 2, 1, 2.4), cf * CFrame.new(0, 2.5, 0), bar, mat, { name = "Bar" })
+		b:deco(V3(OW + 2, 1, 2.4), cf * CFrame.new(0, 2.5, 0), bar, mat, { name = "Bar", role = "bar_rail" })
 	else
 		b:deco(V3(OW + 2, 0.5, 2), cf * CFrame.new(0, -(OH + 1) / 2 + 0.3, 0), pale(color, 0.5), M.Neon, { name = "Seal" })
 		b:deco(V3(OW + 2, 0.5, 2), cf * CFrame.new(0, (OH + 1) / 2 - 0.3, 0), pale(color, 0.5), M.Neon, { name = "Seal" })
@@ -389,9 +440,9 @@ end
 local function entryDressing(b: any, room: any, S: any)
 	local color, mat = trimOf(S)
 	for side = -1, 1, 2 do
-		b:solid(V3(3, OH + 3, 2), room:cf(side * (OW / 2 + 1.5), (OH + 3) / 2, 1), color, mat, { name = "EntryFrame" })
+		b:solid(V3(3, OH + 3, 2), room:cf(side * (OW / 2 + 1.5), (OH + 3) / 2, 1), color, mat, { name = "EntryFrame", cover = true })
 	end
-	b:solid(V3(OW + 6, 3, 2), room:cf(0, OH + 1.5, 1), color, mat, { name = "EntryFrame" })
+	b:solid(V3(OW + 6, 3, 2), room:cf(0, OH + 1.5, 1), color, mat, { name = "EntryFrame", role = ARCH[b.theme] or "arch_stone" })
 	b:deco(V3(OW, OH, 0.4), room:cf(0, OH / 2, 0.25), rgb(8, 8, 12), M.SmoothPlastic, { name = "EntryDark" })
 	b:disc(room:at(0, 0, 7), 12, b.accent, M.Neon, 0.55)
 end
@@ -517,7 +568,7 @@ THEMES.cavern = {
 			local at = (base * CFrame.new(r(-7, 7), 0, -r(8, 9.4))).Position
 			local h = r(2.4, 4.4)
 			b:post(at, h, 0.9, rgb(214, 200, 180), M.SmoothPlastic, { deco = true, name = "Glowcap" })
-			b:glow(at + V3(0, h + 0.5, 0), 3, rgb(255, 120, 170), 30, 1.3, BALL)
+			b:glow(at + V3(0, h + 0.5, 0), 3, rgb(255, 120, 170), 30, 1.3, BALL, "mushroom_cap")
 		end)
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
@@ -558,10 +609,10 @@ THEMES.mine = {
 		b:along(room, "left", 18, function(base)
 			local z = room.zNear - base.Position.Z
 			for side = -1, 1, 2 do
-				b:solid(V3(2.6, room.H, 2.6), room:cf(side * (room.W / 2 - 1.8), room.H / 2, z), wood, M.Wood, { name = "Timber" })
-				b:deco(V3(9, 2, 2), room:cf(side * (room.W / 2 - 5), room.H - 5, z) * CFrame.Angles(0, 0, side * 0.7), dark(wood, 0.15), M.Wood, { name = "Timber" })
+				b:solid(V3(2.6, room.H, 2.6), room:cf(side * (room.W / 2 - 1.8), room.H / 2, z), wood, M.Wood, { name = "Timber", role = "timber_post" })
+				b:deco(V3(9, 2, 2), room:cf(side * (room.W / 2 - 5), room.H - 5, z) * CFrame.Angles(0, 0, side * 0.7), dark(wood, 0.15), M.Wood, { name = "Timber", role = "timber_beam" })
 			end
-			b:deco(V3(room.W, 2.6, 2.6), room:cf(0, room.H - 1.3, z), dark(wood, 0.1), M.Wood, { name = "Timber" })
+			b:deco(V3(room.W, 2.6, 2.6), room:cf(0, room.H - 1.3, z), dark(wood, 0.1), M.Wood, { name = "Timber", role = "timber_beam" })
 		end)
 		-- the rock between the frames, ore in some of it
 		b:sides(room, 18, function(base, i, n)
@@ -588,15 +639,15 @@ THEMES.mine = {
 		end
 		for side = -1, 1, 2 do
 			local base = room:cf(side * (room.W / 2 - 5.5), 0, room.D * (if side < 0 then 0.3 else 0.68))
-			b:solid(V3(5, 3.4, 8), base * CFrame.new(0, 2.5, 0), rgb(70, 62, 58), M.CorrodedMetal, { name = "Cart" })
-			b:deco(V3(4, 1.6, 7), base * CFrame.new(0, 4.6, 0), seam, M.Neon, { transparency = 0.1, name = "Cart" })
+			b:solid(V3(5, 3.4, 8), base * CFrame.new(0, 2.5, 0), rgb(70, 62, 58), M.CorrodedMetal, { name = "Cart", role = "mine_cart" })
+			b:deco(V3(4, 1.6, 7), base * CFrame.new(0, 4.6, 0), seam, M.Neon, { transparency = 0.1, name = "Cart", role = "ore_heap" })
 		end
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		local top = room.floorY + room.H
 		b:deco(V3(0.4, top - at.Y, 0.4), CFrame.new(at.X, (top + at.Y) / 2, at.Z), rgb(30, 28, 28), M.Metal, { name = "Chain" })
-		b:deco(V3(3.4, 0.6, 3.4), CFrame.new(at + V3(0, 2, 0)), rgb(40, 34, 30), M.Metal, { name = "Lantern" })
-		return b:deco(V3(2.4, 3.4, 2.4), CFrame.new(at), pale(room.S.light, 0.2), M.Neon, { name = "Lantern" })
+		b:deco(V3(3.4, 0.6, 3.4), CFrame.new(at + V3(0, 2, 0)), rgb(40, 34, 30), M.Metal, { name = "Lantern", cover = true })
+		return b:deco(V3(2.4, 3.4, 2.4), CFrame.new(at), pale(room.S.light, 0.2), M.Neon, { name = "Lantern", role = "lantern_cage" })
 	end,
 	boss = function(b: any, room: any)
 		local r = b.rand
@@ -607,9 +658,9 @@ THEMES.mine = {
 			b:solid(V3(5, h, 3), room:cf(k * 7 + r(-1, 1), h / 2, room.D - 2.5) * CFrame.Angles(0, r(-0.3, 0.3), k * 0.06), seam:Lerp(b.accent, 0.2), M.Neon, { transparency = 0.08, name = "Seam" })
 		end
 		for side = -1, 1, 2 do
-			b:solid(V3(2, 20, 2), room:cf(side * 24, 10, room.D - 8), wood, M.Wood, { name = "Scaffold" })
-			b:solid(V3(2, 20, 2), room:cf(side * 24, 10, room.D - 2), wood, M.Wood, { name = "Scaffold" })
-			b:solid(V3(12, 1, 8.5), room:cf(side * 24, 20, room.D - 5), dark(wood, 0.1), M.WoodPlanks, { name = "Scaffold" })
+			b:solid(V3(2, 20, 2), room:cf(side * 24, 10, room.D - 8), wood, M.Wood, { name = "Scaffold", role = "timber_post" })
+			b:solid(V3(2, 20, 2), room:cf(side * 24, 10, room.D - 2), wood, M.Wood, { name = "Scaffold", role = "timber_post" })
+			b:solid(V3(12, 1, 8.5), room:cf(side * 24, 20, room.D - 5), dark(wood, 0.1), M.WoodPlanks, { name = "Scaffold", role = "plank_deck" })
 		end
 		local heart = b:deco(V3(1, 1, 1), room:cf(0, 12, room.D - 11), WHITE, M.SmoothPlastic, { transparency = 1, name = "HeartLight" })
 		b:light(heart, seam, 56, 2)
@@ -637,20 +688,20 @@ THEMES.nest = {
 				local at = base * CFrame.new(r(-5, 5), 0, -r(6.2, 7.6))
 				b:solid(V3(4.4, 4.4, 4.4), at * CFrame.new(0, 1.6, 0), sac, M.SmoothPlastic, { shape = BALL, name = "EggSac" })
 				b:deco(V3(3, 3, 3), at * CFrame.new(2.6, 1.1, 0.8), dark(sac, 0.15), M.SmoothPlastic, { shape = BALL, name = "EggSac" })
-				b:glow((at * CFrame.new(-0.4, 2.2, -0.2)).Position, 2.2, room.S.light, 30, 1.3, BALL)
+				b:glow((at * CFrame.new(-0.4, 2.2, -0.2)).Position, 2.2, room.S.light, 30, 1.3, BALL, "egg_sac")
 			end
 		end)
 		-- sheets of web across the corners, floor to roof
 		for sx = -1, 1, 2 do
 			for sz = 0, 1 do
 				local z = if sz == 0 then 4.6 else room.D - 4.6
-				b:deco(V3(12.4, room.H, 0.3), room:cf(sx * (room.W / 2 - 4.6), room.H / 2, z) * CFrame.Angles(0, sx * (if sz == 0 then -1 else 1) * math.rad(45), 0), web, M.Fabric, { transparency = 0.45, name = "Web" })
+				b:deco(V3(12.4, room.H, 0.3), room:cf(sx * (room.W / 2 - 4.6), room.H / 2, z) * CFrame.Angles(0, sx * (if sz == 0 then -1 else 1) * math.rad(45), 0), web, M.Fabric, { transparency = 0.45, name = "Web", role = "web_sheet" })
 			end
 		end
 		-- a canopy of it overhead, strands down to the walls, and what the brood has wrapped
 		for k = 1, 3 do
 			local z = room.D * (k - 0.5) / 3
-			b:deco(V3(room.W * r(0.5, 0.8), 0.3, room.D * 0.26), room:cf(r(-8, 8), room.H - r(7, 11), z) * CFrame.Angles(r(-0.08, 0.08), r(-0.3, 0.3), r(-0.1, 0.1)), web, M.Fabric, { transparency = 0.6, name = "Web" })
+			b:deco(V3(room.W * r(0.5, 0.8), 0.3, room.D * 0.26), room:cf(r(-8, 8), room.H - r(7, 11), z) * CFrame.Angles(r(-0.08, 0.08), r(-0.3, 0.3), r(-0.1, 0.1)), web, M.Fabric, { transparency = 0.6, name = "Web", role = "web_canopy" })
 			for side = -1, 1, 2 do
 				b:deco(V3(0.35, room.W * 0.4, 0.35), room:cf(side * room.W * 0.3, room.H - 14, z + r(-6, 6)) * CFrame.Angles(0, 0, side * 1.05), web, M.Fabric, { transparency = 0.3, name = "Strand" })
 			end
@@ -684,7 +735,7 @@ THEMES.nest = {
 			local s = 7 - math.abs(k) * 1.1
 			b:solid(V3(s, s, s), room:cf(k * 5.4, s * 0.3, room.D - 4.6), if k % 2 == 0 then sac else dark(sac, 0.14), M.SmoothPlastic, { shape = BALL, name = "EggSac" })
 		end
-		b:glow(room:at(0, 9, room.D - 5), 3, room.S.light, 56, 2, BALL)
+		b:glow(room:at(0, 9, room.D - 5), 3, room.S.light, 56, 2, BALL, "egg_sac")
 		bossRing(b, room)
 	end,
 }
@@ -743,8 +794,8 @@ THEMES.fort = {
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		-- a fire basket on a chain
 		local top = room.floorY + room.H
-		b:deco(V3(1.6, 5.4, 5.4), CFrame.new(at + V3(0, -0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(36, 32, 30), M.Metal, { shape = CYL, name = "FireBasket" })
-		local flame = b:deco(V3(3.6, 3.6, 3.6), CFrame.new(at + V3(0, 1.4, 0)), pale(room.S.light, 0.2), M.Neon, { shape = BALL, name = "FireBasket" })
+		b:deco(V3(1.6, 5.4, 5.4), CFrame.new(at + V3(0, -0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(36, 32, 30), M.Metal, { shape = CYL, name = "FireBasket", role = "fire_basket" })
+		local flame = b:deco(V3(3.6, 3.6, 3.6), CFrame.new(at + V3(0, 1.4, 0)), pale(room.S.light, 0.2), M.Neon, { shape = BALL, name = "FireBasket", role = "flame" })
 		-- (its chain is the flame's own child: one fewer thing to count for the same look)
 		local chain = Instance.new("Part")
 		chain.Name = "Chain"
@@ -760,13 +811,13 @@ THEMES.fort = {
 	boss = function(b: any, room: any)
 		local log, cloth, hide = rgb(90, 60, 36), rgb(150, 36, 30), rgb(120, 96, 70)
 		-- the war seat: a platform of logs, a high back of timbers, tusks, standards and drums
-		b:solid(V3(32, 2.4, 9), room:cf(0, 1.2, room.D - 5), dark(log, 0.15), M.WoodPlanks, { name = "WarSeat" })
-		b:solid(V3(11, 7, 5), room:cf(0, 5.9, room.D - 4), hide, M.Fabric, { name = "WarSeat" })
-		b:solid(V3(13, 24, 2.4), room:cf(0, 14, room.D - 1.6), dark(log, 0.25), M.Wood, { name = "WarSeat" })
+		b:solid(V3(32, 2.4, 9), room:cf(0, 1.2, room.D - 5), dark(log, 0.15), M.WoodPlanks, { name = "WarSeat", role = "plank_deck" })
+		b:solid(V3(11, 7, 5), room:cf(0, 5.9, room.D - 4), hide, M.Fabric, { name = "WarSeat", role = "hide_seat" })
+		b:solid(V3(13, 24, 2.4), room:cf(0, 14, room.D - 1.6), dark(log, 0.25), M.Wood, { name = "WarSeat", role = "log_wall" })
 		for side = -1, 1, 2 do
 			b:deco(V3(2.2, 16, 2.2), room:cf(side * 8.5, 16, room.D - 2.4) * CFrame.Angles(0, 0, side * -0.42), rgb(226, 214, 190), M.SmoothPlastic, { name = "Tusk" })
-			b:post(room:at(side * 20, 0, room.D - 3.5), 30, 1.2, dark(log, 0.2), M.Wood, { name = "Standard" })
-			b:deco(V3(7, 13, 0.3), room:cf(side * 20, 22, room.D - 4.4), cloth, M.Fabric, { name = "Standard" })
+			b:post(room:at(side * 20, 0, room.D - 3.5), 30, 1.2, dark(log, 0.2), M.Wood, { name = "Standard", role = "banner_pole" })
+			b:deco(V3(7, 13, 0.3), room:cf(side * 20, 22, room.D - 4.4), cloth, M.Fabric, { name = "Standard", role = "banner_cloth" })
 			b:deco(V3(3.4, 3.4, 0.25), room:cf(side * 20, 23, room.D - 4.6) * CFrame.Angles(0, 0, math.rad(45)), b.accent, M.Neon, { name = "Standard" })
 			b:post(room:at(side * 29, 0, room.D - 5), 4.4, 6.4, hide, M.Fabric, { name = "Drum" })
 			b:brazier(room:cf(side * 38, 0, room.D) * CFrame.Angles(0, math.pi, 0), room.S.light, 5, 6)
@@ -806,13 +857,13 @@ THEMES.crypt = {
 			if math.abs((room.zNear - off.Position.Z) - room.D / 2) < room.D / 2 - 4 then
 				local kind = (i + room.index) % 3
 				if kind == 0 then
-					b:solid(V3(11, 3.2, 5), off * CFrame.new(0, 1.6, -4.5), dark(stone, 0.15), M.Slate, { name = "Coffin" })
-					b:solid(V3(11.6, 0.9, 5.6), off * CFrame.new(r(-0.6, 0.6), 3.6, -4.5) * CFrame.Angles(0, r(-0.08, 0.08), 0), bone:Lerp(stone, 0.5), M.Slate, { shadow = false, name = "Coffin" })
-					b:glow((off * CFrame.new(r(-3, 3), 4.8, -4.5)).Position, 0.8, candle, 26, 1.3)
+					b:solid(V3(11, 3.2, 5), off * CFrame.new(0, 1.6, -4.5), dark(stone, 0.15), M.Slate, { name = "Coffin", role = "coffin" })
+					b:solid(V3(11.6, 0.9, 5.6), off * CFrame.new(r(-0.6, 0.6), 3.6, -4.5) * CFrame.Angles(0, r(-0.08, 0.08), 0), bone:Lerp(stone, 0.5), M.Slate, { shadow = false, name = "Coffin", role = "coffin_lid" })
+					b:glow((off * CFrame.new(r(-3, 3), 4.8, -4.5)).Position, 0.8, candle, 26, 1.3, nil, "candle")
 				elseif kind == 1 then
 					b:deco(V3(8, 13, 0.5), off * CFrame.new(0, 8.5, -0.3), rgb(20, 22, 28), M.Slate, { name = "Niche" })
 					b:deco(V3(2.6, 2.6, 2.6), off * CFrame.new(0, 4.2, -1.4), bone, M.SmoothPlastic, { shape = BALL, name = "Skull" })
-					b:glow((off * CFrame.new(0, 9, -1)).Position, 0.9, room.S.light, 28, 1.4)
+					b:glow((off * CFrame.new(0, 9, -1)).Position, 0.9, room.S.light, 28, 1.4, nil, "candle")
 				else
 					for _ = 1, 3 do
 						local s = r(1.8, 2.9)
@@ -824,7 +875,7 @@ THEMES.crypt = {
 		-- a way of worn flags down the middle
 		b:flat(room, 0, room.D / 2, 14, room.D - 4, rgb(92, 96, 108), M.Slate)
 		b:ends(room, 22, function(base)
-			b:glow((base * CFrame.new(0, 10, -1)).Position, 1, candle, 28, 1.3)
+			b:glow((base * CFrame.new(0, 10, -1)).Position, 1, candle, 28, 1.3, nil, "candle")
 			b:deco(V3(8, 13, 0.5), base * CFrame.new(0, 9, -0.3), rgb(20, 22, 28), M.Slate, { name = "Niche" })
 		end)
 	end,
@@ -832,22 +883,22 @@ THEMES.crypt = {
 		-- an iron ring of candles on a chain
 		local top = room.floorY + room.H
 		b:deco(V3(0.5, top - at.Y, 0.5), CFrame.new(at.X, (top + at.Y) / 2, at.Z), rgb(30, 30, 34), M.Metal, { name = "Chain" })
-		b:deco(V3(0.8, 9, 9), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), rgb(30, 30, 34), M.Metal, { shape = CYL, name = "CandleRing" })
-		return b:deco(V3(0.9, 6.4, 6.4), CFrame.new(at + V3(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), pale(room.S.light, 0.3), M.Neon, { shape = CYL, transparency = 0.15, name = "CandleRing" })
+		b:deco(V3(0.8, 9, 9), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), rgb(30, 30, 34), M.Metal, { shape = CYL, name = "CandleRing", role = "candle_ring" })
+		return b:deco(V3(0.9, 6.4, 6.4), CFrame.new(at + V3(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), pale(room.S.light, 0.3), M.Neon, { shape = CYL, transparency = 0.15, name = "CandleRing", role = "flame_ring" })
 	end,
 	boss = function(b: any, room: any)
 		local stone, bone = rgb(72, 76, 90), rgb(178, 180, 170)
 		-- the great tomb against the far wall, two watchers of stone, a round window of cold light
-		b:solid(V3(22, 5, 9), room:cf(0, 2.5, room.D - 5), dark(stone, 0.2), M.Slate, { name = "Tomb" })
-		b:solid(V3(18, 3, 6.5), room:cf(0, 6.5, room.D - 5), bone:Lerp(stone, 0.4), M.Slate, { name = "Tomb" })
+		b:solid(V3(22, 5, 9), room:cf(0, 2.5, room.D - 5), dark(stone, 0.2), M.Slate, { name = "Tomb", role = "sarcophagus" })
+		b:solid(V3(18, 3, 6.5), room:cf(0, 6.5, room.D - 5), bone:Lerp(stone, 0.4), M.Slate, { name = "Tomb", cover = true })
 		for side = -1, 1, 2 do
-			b:solid(V3(7, 4, 7), room:cf(side * 22, 2, room.D - 5), stone, M.Slate, { name = "Watcher" })
-			b:solid(V3(5, 17, 4.4), room:cf(side * 22, 12.5, room.D - 5), bone:Lerp(stone, 0.55), M.Slate, { name = "Watcher" })
-			b:deco(V3(3.6, 3.6, 3.6), room:cf(side * 22, 22.6, room.D - 5.4), bone:Lerp(stone, 0.4), M.Slate, { shape = BALL, shadow = true, name = "Watcher" })
+			b:solid(V3(7, 4, 7), room:cf(side * 22, 2, room.D - 5), stone, M.Slate, { name = "Watcher", role = "plinth" })
+			b:solid(V3(5, 17, 4.4), room:cf(side * 22, 12.5, room.D - 5), bone:Lerp(stone, 0.55), M.Slate, { name = "Watcher", role = "statue_guardian" })
+			b:deco(V3(3.6, 3.6, 3.6), room:cf(side * 22, 22.6, room.D - 5.4), bone:Lerp(stone, 0.4), M.Slate, { shape = BALL, shadow = true, name = "Watcher", cover = true })
 		end
 		local y = math.min(room.H - 9, 27)
-		b:deco(V3(0.6, 15, 15), room:cf(0, y, room.D - 0.4) * CFrame.Angles(0, math.rad(90), 0), room.S.light, M.Neon, { shape = CYL, name = "Window" })
-		local glass = b:deco(V3(0.8, 11, 11), room:cf(0, y, room.D - 0.6) * CFrame.Angles(0, math.rad(90), 0), b.accent, M.Neon, { shape = CYL, transparency = 0.2, name = "Window" })
+		b:deco(V3(0.6, 15, 15), room:cf(0, y, room.D - 0.4) * CFrame.Angles(0, math.rad(90), 0), room.S.light, M.Neon, { shape = CYL, name = "Window", role = "rose_window" })
+		local glass = b:deco(V3(0.8, 11, 11), room:cf(0, y, room.D - 0.6) * CFrame.Angles(0, math.rad(90), 0), b.accent, M.Neon, { shape = CYL, transparency = 0.2, name = "Window", role = false })
 		b:light(glass, room.S.light, 60, 2)
 		bossRing(b, room)
 	end,
@@ -875,12 +926,12 @@ THEMES.ruin = {
 		b:sides(room, 16, function(base, i)
 			local whole = (i + room.index) % 3 ~= 0
 			local h = if whole then room.H else r(7, 18)
-			b:post((base * CFrame.new(0, 0, -4.4)).Position, h, 5.4, stone:Lerp(BLACK, r(0, 0.18)), M.Sandstone, { name = "Column" })
-			b:solid(V3(7.4, 1.6, 7.4), base * CFrame.new(0, 0.8, -4.4), dark(stone, 0.12), M.Sandstone, { shadow = false, name = "Column" })
+			b:post((base * CFrame.new(0, 0, -4.4)).Position, h, 5.4, stone:Lerp(BLACK, r(0, 0.18)), M.Sandstone, { name = "Column", role = if whole then "column_round" else "column_broken" })
+			b:solid(V3(7.4, 1.6, 7.4), base * CFrame.new(0, 0.8, -4.4), dark(stone, 0.12), M.Sandstone, { shadow = false, name = "Column", role = "plinth" })
 			if not whole then
 				b:solid(V3(7, 4.6, 4.6), base * CFrame.new(r(4, 6), 2.3, -r(3.4, 5)) * CFrame.Angles(0, r(-0.4, 0.4), 0), stone:Lerp(BLACK, 0.1), M.Sandstone, { shape = CYL, name = "Drum" })
 				-- something that glows has grown where the stone broke
-				b:glow((base * CFrame.new(0, h + 1.2, -4.4)).Position, 2, water, 34, 1.6, BALL)
+				b:glow((base * CFrame.new(0, h + 1.2, -4.4)).Position, 2, water, 34, 1.6, BALL, "glow_bloom")
 			elseif i % 2 == 0 then
 				b:deco(V3(5.6, r(6, 12), 0.5), base * CFrame.new(0, room.H - 6, -7.2), moss, M.Grass, { name = "Moss" })
 			end
@@ -907,13 +958,13 @@ THEMES.ruin = {
 	boss = function(b: any, room: any)
 		local stone = rgb(140, 138, 118)
 		-- the altar on its stair against the far wall, the feet of two colossi, the great seal
-		b:solid(V3(42, 1.6, 10), room:cf(0, 0.8, room.D - 5), dark(stone, 0.15), M.Sandstone, { name = "Altar" })
-		b:solid(V3(30, 1.6, 7), room:cf(0, 2.4, room.D - 3.5), dark(stone, 0.08), M.Sandstone, { name = "Altar" })
-		b:solid(V3(12, 4.4, 4), room:cf(0, 5.4, room.D - 2.6), stone, M.Sandstone, { name = "Altar" })
-		b:glow(room:at(0, 8.6, room.D - 2.6), 2.4, room.S.light, 50, 2, BALL)
+		b:solid(V3(42, 1.6, 10), room:cf(0, 0.8, room.D - 5), dark(stone, 0.15), M.Sandstone, { name = "Altar", role = "dais_step" })
+		b:solid(V3(30, 1.6, 7), room:cf(0, 2.4, room.D - 3.5), dark(stone, 0.08), M.Sandstone, { name = "Altar", role = "dais_step" })
+		b:solid(V3(12, 4.4, 4), room:cf(0, 5.4, room.D - 2.6), stone, M.Sandstone, { name = "Altar", role = "altar_block" })
+		b:glow(room:at(0, 8.6, room.D - 2.6), 2.4, room.S.light, 50, 2, BALL, "glow_bloom")
 		for side = -1, 1, 2 do
-			b:solid(V3(9, 26, 8), room:cf(side * 30, 13, room.D - 4.6), stone:Lerp(BLACK, 0.12), M.Sandstone, { name = "Colossus" })
-			b:solid(V3(11, 3, 9.6), room:cf(side * 30, 1.5, room.D - 5), dark(stone, 0.2), M.Sandstone, { name = "Colossus" })
+			b:solid(V3(9, 26, 8), room:cf(side * 30, 13, room.D - 4.6), stone:Lerp(BLACK, 0.12), M.Sandstone, { name = "Colossus", role = "colossus_leg" })
+			b:solid(V3(11, 3, 9.6), room:cf(side * 30, 1.5, room.D - 5), dark(stone, 0.2), M.Sandstone, { name = "Colossus", role = "plinth" })
 		end
 		local y = math.min(room.H - 10, 28)
 		b:deco(V3(0.6, 17, 17), room:cf(0, y, room.D - 0.4) * CFrame.Angles(0, math.rad(90), 0), dark(stone, 0.3), M.Sandstone, { shape = CYL, name = "Seal" })
@@ -941,9 +992,9 @@ THEMES.grove = {
 			if (side == "left" or side == "right") and (i + room.index) % 3 == 1 then
 				-- a stone lantern between two of them
 				local at = base * CFrame.new(6.5, 0, -8.2)
-				b:solid(V3(2.2, 4.4, 2.2), at * CFrame.new(0, 2.2, 0), stone, M.Slate, { name = "Lantern" })
+				b:solid(V3(2.2, 4.4, 2.2), at * CFrame.new(0, 2.2, 0), stone, M.Slate, { name = "Lantern", role = "stone_lantern" })
 				b:glow((at * CFrame.new(0, 5.6, 0)).Position, 2, room.S.light, 34, 1.6)
-				b:deco(V3(3.8, 0.8, 3.8), at * CFrame.new(0, 7.2, 0), dark(stone, 0.2), M.Slate, { name = "Lantern" })
+				b:deco(V3(3.8, 0.8, 3.8), at * CFrame.new(0, 7.2, 0), dark(stone, 0.2), M.Slate, { name = "Lantern", cover = true })
 			end
 		end)
 		-- the canopy: masses of leaf under the dark, light coming down between them
@@ -968,25 +1019,25 @@ THEMES.grove = {
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		-- a paper lantern on a line from the canopy
 		local top = room.floorY + room.H
-		b:deco(V3(0.3, top - at.Y, 0.3), CFrame.new(at.X, (top + at.Y) / 2, at.Z), rgb(214, 200, 160), M.Fabric, { name = "Rope" })
-		b:deco(V3(3.2, 0.6, 3.2), CFrame.new(at + V3(0, 2.4, 0)), rgb(60, 30, 26), M.Wood, { name = "PaperLantern" })
-		return b:deco(V3(4.4, 3, 3), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 150, 90), M.Neon, { shape = CYL, transparency = 0.1, name = "PaperLantern" })
+		b:deco(V3(0.3, top - at.Y, 0.3), CFrame.new(at.X, (top + at.Y) / 2, at.Z), rgb(214, 200, 160), M.Fabric, { name = "Rope", role = "rope_strand" })
+		b:deco(V3(3.2, 0.6, 3.2), CFrame.new(at + V3(0, 2.4, 0)), rgb(60, 30, 26), M.Wood, { name = "PaperLantern", cover = true })
+		return b:deco(V3(4.4, 3, 3), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 150, 90), M.Neon, { shape = CYL, transparency = 0.1, name = "PaperLantern", role = "paper_lantern" })
 	end,
 	boss = function(b: any, room: any)
 		local red, wood, stone = rgb(176, 44, 36), rgb(60, 40, 30), rgb(128, 130, 124)
 		-- the shrine itself under its roof, and the great red gate in front of it
-		b:solid(V3(24, 2, 9), room:cf(0, 1, room.D - 5), stone, M.Slate, { name = "Shrine" })
-		b:solid(V3(14, 9, 6), room:cf(0, 6.5, room.D - 4), wood, M.Wood, { name = "Shrine" })
-		b:deco(V3(22, 1.4, 11), room:cf(0, 12, room.D - 5), dark(red, 0.25), M.Wood, { shadow = true, name = "Shrine" })
-		b:deco(V3(16, 1.2, 8), room:cf(0, 13.6, room.D - 5), dark(red, 0.4), M.Wood, { name = "Shrine" })
+		b:solid(V3(24, 2, 9), room:cf(0, 1, room.D - 5), stone, M.Slate, { name = "Shrine", role = "dais_step" })
+		b:solid(V3(14, 9, 6), room:cf(0, 6.5, room.D - 4), wood, M.Wood, { name = "Shrine", role = "shrine" })
+		b:deco(V3(22, 1.4, 11), room:cf(0, 12, room.D - 5), dark(red, 0.25), M.Wood, { shadow = true, name = "Shrine", cover = true })
+		b:deco(V3(16, 1.2, 8), room:cf(0, 13.6, room.D - 5), dark(red, 0.4), M.Wood, { name = "Shrine", cover = true })
 		b:deco(V3(5, 5, 0.3), room:cf(0, 6.5, room.D - 7.2), b.accent, M.Neon, { transparency = 0.1, name = "Shrine" })
 		for side = -1, 1, 2 do
-			b:post(room:at(side * 19, 0, room.D - 8.6), 24, 2.8, red, M.Wood, { name = "ShrineGate" })
+			b:post(room:at(side * 19, 0, room.D - 8.6), 24, 2.8, red, M.Wood, { name = "ShrineGate", cover = true })
 			b:glow(room:at(side * 30, 5.6, room.D - 6), 2.2, room.S.light, 40, 1.8)
-			b:solid(V3(2.4, 4.4, 2.4), room:cf(side * 30, 2.2, room.D - 6), stone, M.Slate, { name = "Lantern" })
+			b:solid(V3(2.4, 4.4, 2.4), room:cf(side * 30, 2.2, room.D - 6), stone, M.Slate, { name = "Lantern", role = "stone_lantern" })
 		end
-		b:deco(V3(48, 2.2, 3.2), room:cf(0, 24.6, room.D - 8.6), red, M.Wood, { shadow = true, name = "ShrineGate" })
-		b:deco(V3(40, 1.6, 2.4), room:cf(0, 20, room.D - 8.6), red, M.Wood, { name = "ShrineGate" })
+		b:deco(V3(48, 2.2, 3.2), room:cf(0, 24.6, room.D - 8.6), red, M.Wood, { shadow = true, name = "ShrineGate", role = "torii" })
+		b:deco(V3(40, 1.6, 2.4), room:cf(0, 20, room.D - 8.6), red, M.Wood, { name = "ShrineGate", cover = true })
 		bossRing(b, room)
 	end,
 }
@@ -1046,7 +1097,7 @@ THEMES.ice = {
 		-- the fall: sheets of ice down the far wall, light behind them, the pool frozen under it
 		for k = -3, 3 do
 			local h = room.H - r(0, 6)
-			b:solid(V3(7.4, h, r(2, 4.5)), room:cf(k * 7, h / 2, room.D - 2.4) * CFrame.Angles(r(-0.03, 0.03), r(-0.15, 0.15), 0), pale(ice, r(0, 0.4)), M.Ice, { transparency = 0.25, name = "Fall" })
+			b:solid(V3(7.4, h, r(2, 4.5)), room:cf(k * 7, h / 2, room.D - 2.4) * CFrame.Angles(r(-0.03, 0.03), r(-0.15, 0.15), 0), pale(ice, r(0, 0.4)), M.Ice, { transparency = 0.25, name = "Fall", role = "ice_fall" })
 		end
 		local core = b:deco(V3(40, room.H - 6, 0.4), room:cf(0, room.H / 2, room.D - 0.4), pale(room.S.light, 0.2), M.Neon, { transparency = 0.2, name = "Fall" })
 		b:light(core, room.S.light, 60, 2)
@@ -1080,27 +1131,27 @@ THEMES.forge = {
 		end
 		-- rune pillars, and a dwarf's tools between them
 		b:sides(room, 21, function(base, i, n)
-			b:solid(V3(5, room.H, 4.6), base * CFrame.new(0, room.H / 2, -2.3), iron, M.Metal, { name = "RunePillar" })
+			b:solid(V3(5, room.H, 4.6), base * CFrame.new(0, room.H / 2, -2.3), iron, M.Metal, { name = "RunePillar", role = "pillar_dwarf" })
 			b:deco(V3(1.2, room.H * 0.5, 0.3), base * CFrame.new(0, room.H * 0.42, -4.75), molten, M.Neon, { name = "Rune" })
-			b:deco(V3(6.2, 1.6, 5.6), base * CFrame.new(0, room.H * 0.74, -2.4), bronze, M.Metal, { name = "RunePillar" })
+			b:deco(V3(6.2, 1.6, 5.6), base * CFrame.new(0, room.H * 0.74, -2.4), bronze, M.Metal, { name = "RunePillar", role = "capital_block" })
 			local off = base * CFrame.new(room.D / n / 2, 0, 0)
 			if math.abs((room.zNear - off.Position.Z) - room.D / 2) < room.D / 2 - 5 then
 				local kind = (i + room.index) % 3
 				if kind == 0 then
 					b:box(off, 4.4, 2.6, 3.4, iron, M.Metal, 3, 0, "Anvil")
-					b:solid(V3(7, 1.8, 3), off * CFrame.new(0, 3.5, -3), dark(iron, 0.2), M.Metal, { shadow = false, name = "Anvil" })
+					b:solid(V3(7, 1.8, 3), off * CFrame.new(0, 3.5, -3), dark(iron, 0.2), M.Metal, { shadow = false, name = "Anvil", role = false, cover = true })
 				elseif kind == 1 then
 					b:box(off, 6, 3, 4, rgb(86, 62, 40), M.WoodPlanks, 3.2, r(-0.15, 0.15))
 					b:deco(V3(5, 0.8, 3), off * CFrame.new(0, 3.4, -3.2), bronze, M.Foil, { name = "Ingots" })
 				else
 					-- a great gear on the wall
-					b:deco(V3(1.2, 11, 11), off * CFrame.new(0, 14, -0.8) * CFrame.Angles(0, math.rad(90), 0), dark(bronze, 0.3), M.Metal, { shape = CYL, name = "Gear" })
-					b:deco(V3(1.6, 4, 4), off * CFrame.new(0, 14, -0.9) * CFrame.Angles(0, math.rad(90), 0), iron, M.Metal, { shape = CYL, name = "Gear" })
+					b:deco(V3(1.2, 11, 11), off * CFrame.new(0, 14, -0.8) * CFrame.Angles(0, math.rad(90), 0), dark(bronze, 0.3), M.Metal, { shape = CYL, name = "Gear", role = "gear" })
+					b:deco(V3(1.6, 4, 4), off * CFrame.new(0, 14, -0.9) * CFrame.Angles(0, math.rad(90), 0), iron, M.Metal, { shape = CYL, name = "Gear", cover = true })
 				end
 			end
 		end)
 		b:ends(room, 24, function(base)
-			b:solid(V3(5, room.H, 4.6), base * CFrame.new(0, room.H / 2, -2.3), iron, M.Metal, { name = "RunePillar" })
+			b:solid(V3(5, room.H, 4.6), base * CFrame.new(0, room.H / 2, -2.3), iron, M.Metal, { name = "RunePillar", role = "pillar_dwarf" })
 			b:deco(V3(1.2, room.H * 0.5, 0.3), base * CFrame.new(0, room.H * 0.42, -4.75), molten, M.Neon, { name = "Rune" })
 		end)
 		-- chains from the roof, a pipe along each wall
@@ -1117,7 +1168,7 @@ THEMES.forge = {
 		local top = room.floorY + room.H
 		b:deco(V3(0.6, top - at.Y, 0.6), CFrame.new(at.X, (top + at.Y) / 2, at.Z), rgb(40, 38, 42), M.Metal, { name = "Chain" })
 		b:deco(V3(3.4, 7, 7), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), rgb(40, 38, 42), M.Metal, { shape = CYL, name = "Crucible" })
-		return b:deco(V3(0.5, 5.6, 5.6), CFrame.new(at + V3(0, 1.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 170, 70), M.Neon, { shape = CYL, name = "Crucible" })
+		return b:deco(V3(0.5, 5.6, 5.6), CFrame.new(at + V3(0, 1.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 170, 70), M.Neon, { shape = CYL, name = "Crucible", role = false })
 	end,
 	boss = function(b: any, room: any)
 		local iron, bronze, molten = rgb(48, 46, 50), rgb(136, 100, 52), rgb(255, 120, 36)
@@ -1126,12 +1177,12 @@ THEMES.forge = {
 		local fire = b:deco(V3(26, h, 0.5), room:cf(0, h / 2, room.D - 0.4), molten, M.Neon, { name = "Furnace" })
 		b:light(fire, molten, 60, 2.4)
 		for side = -1, 1, 2 do
-			b:solid(V3(6, h + 4, 6), room:cf(side * 16, (h + 4) / 2, room.D - 3), iron, M.Metal, { name = "Furnace" })
+			b:solid(V3(6, h + 4, 6), room:cf(side * 16, (h + 4) / 2, room.D - 3), iron, M.Metal, { name = "Furnace", role = "pillar_dwarf" })
 			b:deco(V3(room.H - h, 5, 5), room:cf(side * 16, (room.H + h) / 2 + 2, room.D - 3) * CFrame.Angles(0, 0, math.rad(90)), dark(bronze, 0.3), M.Metal, { shape = CYL, name = "Chimney" })
 			b:post(room:at(side * 27, 0, room.D - 5), 6, 7, iron, M.Metal, { name = "Crucible" })
-			b:deco(V3(0.4, 5.6, 5.6), room:cf(side * 27, 6, room.D - 5) * CFrame.Angles(0, 0, math.rad(90)), molten, M.Neon, { shape = CYL, name = "Crucible" })
+			b:deco(V3(0.4, 5.6, 5.6), room:cf(side * 27, 6, room.D - 5) * CFrame.Angles(0, 0, math.rad(90)), molten, M.Neon, { shape = CYL, name = "Crucible", role = false })
 		end
-		b:solid(V3(38, 5, 6.4), room:cf(0, h + 4.5, room.D - 3), bronze, M.Metal, { name = "Furnace" })
+		b:solid(V3(38, 5, 6.4), room:cf(0, h + 4.5, room.D - 3), bronze, M.Metal, { name = "Furnace", role = "furnace_lintel" })
 		for k = -2, 2 do
 			b:solid(V3(1.4, h, 1.4), room:cf(k * 4.6, h / 2, room.D - 1.6), iron, M.Metal, { shadow = false, name = "Grate" })
 		end
@@ -1169,7 +1220,7 @@ THEMES.hive = {
 			local z = room.zNear - base.Position.Z
 			for side = -1, 1, 2 do
 				b:solid(V3(4.4, room.H * 0.8, 5), room:cf(side * (room.W / 2 - 4), room.H * 0.38, z) * CFrame.Angles(0, 0, side * 0.2), resin, M.Wood, { name = "Rib" })
-				b:deco(V3(room.W * 0.5, 4, 4.4), room:cf(side * room.W * 0.235, room.H - 5.5, z) * CFrame.Angles(0, 0, side * -0.24), dark(resin, 0.1), M.Wood, { name = "Rib" })
+				b:deco(V3(room.W * 0.5, 4, 4.4), room:cf(side * room.W * 0.235, room.H - 5.5, z) * CFrame.Angles(0, 0, side * -0.24), dark(resin, 0.1), M.Wood, { name = "Rib", role = "resin_beam" })
 			end
 		end)
 		-- the roof swells; pods along the foot of the walls; honey pooled on the floor
@@ -1226,9 +1277,9 @@ THEMES.throne = {
 		local cloth = dark(b.accent, 0.55)
 		-- pillars down both sides to the roof, a banner and a tall light between each pair
 		b:sides(room, 20, function(base, i, n)
-			b:solid(V3(7, room.H, 7), base * CFrame.new(0, room.H / 2, -3.5), marble, M.Marble, { name = "Pillar" })
-			b:solid(V3(8.6, 2.2, 8.6), base * CFrame.new(0, 1.1, -3.6), gold, M.Metal, { shadow = false, name = "Pillar" })
-			b:deco(V3(8.6, 1.8, 8.6), base * CFrame.new(0, room.H - 4, -3.6), gold, M.Metal, { name = "Pillar" })
+			b:solid(V3(7, room.H, 7), base * CFrame.new(0, room.H / 2, -3.5), marble, M.Marble, { name = "Pillar", role = "pillar_marble" })
+			b:solid(V3(8.6, 2.2, 8.6), base * CFrame.new(0, 1.1, -3.6), gold, M.Metal, { shadow = false, name = "Pillar", role = "plinth" })
+			b:deco(V3(8.6, 1.8, 8.6), base * CFrame.new(0, room.H - 4, -3.6), gold, M.Metal, { name = "Pillar", role = "capital_block" })
 			local off = base * CFrame.new(room.D / n / 2, 0, 0)
 			if math.abs((room.zNear - off.Position.Z) - room.D / 2) < room.D / 2 - 5 then
 				if (i + room.index) % 2 == 0 then
@@ -1239,7 +1290,7 @@ THEMES.throne = {
 			end
 		end)
 		b:ends(room, 26, function(base)
-			b:solid(V3(7, room.H, 5), base * CFrame.new(0, room.H / 2, -2.5), marble, M.Marble, { name = "Pillar" })
+			b:solid(V3(7, room.H, 5), base * CFrame.new(0, room.H / 2, -2.5), marble, M.Marble, { name = "Pillar", role = "pillar_marble" })
 			b:brazier(base * CFrame.new(7, 0, 0), room.S.light, 5, 6)
 		end)
 		-- the carpet, edged with gold
@@ -1253,19 +1304,19 @@ THEMES.throne = {
 		-- a wheel of lights on a chain
 		local top = room.floorY + room.H
 		b:deco(V3(0.6, top - at.Y, 0.6), CFrame.new(at.X, (top + at.Y) / 2, at.Z), rgb(196, 154, 70), M.Metal, { name = "Chain" })
-		b:deco(V3(1, 11, 11), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), rgb(196, 154, 70), M.Metal, { shape = CYL, name = "Chandelier" })
-		return b:deco(V3(1.2, 8, 8), CFrame.new(at + V3(0, 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90)), pale(room.S.light, 0.35), M.Neon, { shape = CYL, transparency = 0.1, name = "Chandelier" })
+		b:deco(V3(1, 11, 11), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), rgb(196, 154, 70), M.Metal, { shape = CYL, name = "Chandelier", role = "chandelier" })
+		return b:deco(V3(1.2, 8, 8), CFrame.new(at + V3(0, 0.4, 0)) * CFrame.Angles(0, 0, math.rad(90)), pale(room.S.light, 0.35), M.Neon, { shape = CYL, transparency = 0.1, name = "Chandelier", role = "flame_ring" })
 	end,
 	boss = function(b: any, room: any)
 		local marble, gold = rgb(34, 32, 44), rgb(196, 154, 70)
 		-- the throne on its stair against the far wall, a window of the Gate's light behind it
 		b:solid(V3(38, 1.6, 10), room:cf(0, 0.8, room.D - 5), marble, M.Marble, { name = "Dais" })
 		b:solid(V3(28, 1.6, 7), room:cf(0, 2.4, room.D - 3.5), dark(marble, 0.1), M.Marble, { name = "Dais" })
-		b:solid(V3(9, 5, 5), room:cf(0, 5.7, room.D - 3), gold, M.Metal, { name = "Throne" })
-		b:solid(V3(11, 24, 1.8), room:cf(0, 15, room.D - 1.2), marble, M.Marble, { name = "Throne" })
+		b:solid(V3(9, 5, 5), room:cf(0, 5.7, room.D - 3), gold, M.Metal, { name = "Throne", role = "throne" })
+		b:solid(V3(11, 24, 1.8), room:cf(0, 15, room.D - 1.2), marble, M.Marble, { name = "Throne", role = "throne_back" })
 		b:deco(V3(7, 16, 0.3), room:cf(0, 17, room.D - 2.2), dark(b.accent, 0.3), M.Fabric, { name = "Throne" })
 		for side = -1, 1, 2 do
-			b:solid(V3(3, 30, 3), room:cf(side * 7.6, 15, room.D - 1.8), gold, M.Metal, { name = "Throne" })
+			b:solid(V3(3, 30, 3), room:cf(side * 7.6, 15, room.D - 1.8), gold, M.Metal, { name = "Throne", role = "throne_spire" })
 			b:banner(room:cf(side * 24, 0, room.D) * CFrame.Angles(0, math.pi, 0), 9, 26, dark(b.accent, 0.5), room.H - 4, b.accent, 0.6)
 		end
 		local glass = b:deco(V3(16, room.H - 14, 0.4), room:cf(0, room.H / 2 + 5, room.D - 0.3), b.accent, M.Neon, { transparency = 0.25, name = "Window" })
@@ -1316,9 +1367,9 @@ THEMES.snowfield = {
 			if (side == "left" or side == "right") and (i + room.index) % 3 == 1 then
 				local at = base * CFrame.new(7, 0, -r(5.6, 6.6))
 				local th = r(18, 26)
-				b:post(at.Position, th, 1.6, bark, M.Wood, { name = "Pine" })
-				b:deco(V3(8, 0.5, 0.5), at * CFrame.new(0, th * 0.62, 0) * CFrame.Angles(0, r(0, 3), 0.16), bark, M.Wood, { name = "Pine" })
-				b:deco(V3(6, 0.5, 0.5), at * CFrame.new(0, th * 0.82, 0) * CFrame.Angles(0, r(0, 3), -0.16), bark, M.Wood, { name = "Pine" })
+				b:post(at.Position, th, 1.6, bark, M.Wood, { name = "Pine", role = "pine_dead" })
+				b:deco(V3(8, 0.5, 0.5), at * CFrame.new(0, th * 0.62, 0) * CFrame.Angles(0, r(0, 3), 0.16), bark, M.Wood, { name = "Pine", role = "branch_bare" })
+				b:deco(V3(6, 0.5, 0.5), at * CFrame.new(0, th * 0.82, 0) * CFrame.Angles(0, r(0, 3), -0.16), bark, M.Wood, { name = "Pine", role = "branch_bare" })
 			end
 		end)
 		-- fires where someone made camp, standing ice with the Gate's light in it, drifts
@@ -1338,14 +1389,14 @@ THEMES.snowfield = {
 		for k = -4, 4 do
 			if k ~= 0 then
 				local h = (room.H + 4) * (1 - math.abs(k) * 0.14) + r(-2, 2)
-				b:solid(V3(5, h, 3.4), room:cf(k * 7.4, h / 2 - 1, room.D - 3.6 - math.abs(k) * 0.4) * CFrame.Angles(r(-0.05, 0.05), -k * 0.1, k * 0.03), pale(ice, r(0, 0.4)), M.Ice, { transparency = 0.2, name = "StandingIce" })
+				b:solid(V3(5, h, 3.4), room:cf(k * 7.4, h / 2 - 1, room.D - 3.6 - math.abs(k) * 0.4) * CFrame.Angles(r(-0.05, 0.05), -k * 0.1, k * 0.03), pale(ice, r(0, 0.4)), M.Ice, { transparency = 0.2, name = "StandingIce", role = "ice_monolith" })
 			end
 		end
 		local seal = b:deco(V3(7, room.H * 0.7, 0.5), room:cf(0, room.H * 0.4, room.D - 0.5), b.accent, M.Neon, { transparency = 0.15, name = "StandingIce" })
 		b:light(seal, b.accent, 60, 2)
 		for side = -1, 1, 2 do
-			b:post(room:at(side * 40, 0, room.D - 6), 26, 1.2, rgb(52, 44, 44), M.Wood, { name = "Standard" })
-			b:deco(V3(6, 12, 0.3), room:cf(side * 40, 19, room.D - 6.9), dark(b.accent, 0.4), M.Fabric, { name = "Standard" })
+			b:post(room:at(side * 40, 0, room.D - 6), 26, 1.2, rgb(52, 44, 44), M.Wood, { name = "Standard", role = "banner_pole" })
+			b:deco(V3(6, 12, 0.3), room:cf(side * 40, 19, room.D - 6.9), dark(b.accent, 0.4), M.Fabric, { name = "Standard", role = "banner_cloth" })
 		end
 		bossRing(b, room, 46)
 	end,
@@ -1384,7 +1435,7 @@ THEMES.ridge = {
 				for k = 0, 2 do
 					b:solid(V3(8, 1.3, 1.3), at * CFrame.new(0, 0.7 + k * 0.5, 0) * CFrame.Angles(0, k * 1.05, 0), wood:Lerp(BLACK, k * 0.12), M.Wood, { shadow = false, name = "Nest" })
 				end
-				b:glow((at * CFrame.new(0, 2.6, 0)).Position, 2.4, rgb(255, 214, 170), 34, 1.6, BALL)
+				b:glow((at * CFrame.new(0, 2.6, 0)).Position, 2.4, rgb(255, 214, 170), 34, 1.6, BALL, "egg")
 			end
 		end)
 		-- the wind's own marks: scoured stone, a dead tree bent over
@@ -1393,8 +1444,8 @@ THEMES.ridge = {
 		end
 		for sx = -1, 1, 2 do
 			local at = room:cf(sx * (room.W / 2 - 5.5), 0, room.D * (if sx < 0 then 0.42 else 0.62))
-			b:solid(V3(1.8, 17, 1.8), at * CFrame.Angles(0, 0, sx * 0.2) * CFrame.new(0, 8, 0), wood, M.Wood, { name = "DeadTree" })
-			b:deco(V3(8, 0.7, 0.7), at * CFrame.new(sx * -3.6, 17.5, 0) * CFrame.Angles(0, 0.4, sx * 0.4), wood, M.Wood, { name = "DeadTree" })
+			b:solid(V3(1.8, 17, 1.8), at * CFrame.Angles(0, 0, sx * 0.2) * CFrame.new(0, 8, 0), wood, M.Wood, { name = "DeadTree", role = "tree_dead" })
+			b:deco(V3(8, 0.7, 0.7), at * CFrame.new(sx * -3.6, 17.5, 0) * CFrame.Angles(0, 0.4, sx * 0.4), wood, M.Wood, { name = "DeadTree", role = "branch_bare" })
 		end
 	end,
 	boss = function(b: any, room: any)
@@ -1435,7 +1486,7 @@ THEMES.lair = {
 				local h2 = r(4, h * 0.5)
 				b:post((base * CFrame.new(3.4, -1, -6.6)).Position, h2, 4.6, basalt:Lerp(BLACK, r(0, 0.3)), M.Basalt, { name = "Basalt" })
 				if (i + room.index) % 3 == 0 then
-					b:glow((base * CFrame.new(3.4, h2 + 0.2, -6.6)).Position, 1.8, fire, 34, 1.7, BALL)
+					b:glow((base * CFrame.new(3.4, h2 + 0.2, -6.6)).Position, 1.8, fire, 34, 1.7, BALL, "ember")
 				end
 			end
 		end)
@@ -1453,8 +1504,8 @@ THEMES.lair = {
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		-- a tooth of the roof with fire at its tip
 		local top = room.floorY + room.H
-		b:deco(V3(5, top - at.Y, 5), CFrame.new(at.X, (top + at.Y) / 2, at.Z) * CFrame.Angles(0, 0.78, 0), rgb(34, 28, 30), M.Basalt, { name = "RoofTooth" })
-		return b:deco(V3(3, 3, 3), CFrame.new(at + V3(0, -0.6, 0)), rgb(255, 130, 50), M.Neon, { shape = BALL, name = "RoofTooth" })
+		b:deco(V3(5, top - at.Y, 5), CFrame.new(at.X, (top + at.Y) / 2, at.Z) * CFrame.Angles(0, 0.78, 0), rgb(34, 28, 30), M.Basalt, { name = "RoofTooth", role = "stalactite" })
+		return b:deco(V3(3, 3, 3), CFrame.new(at + V3(0, -0.6, 0)), rgb(255, 130, 50), M.Neon, { shape = BALL, name = "RoofTooth", role = "ember" })
 	end,
 	boss = function(b: any, room: any)
 		local r = b.rand
@@ -1464,10 +1515,10 @@ THEMES.lair = {
 		b:light(fall, fire, 60, 2.2)
 		for k = -2, 2 do
 			local s = 12 - math.abs(k) * 2
-			b:solid(V3(s, s, s), room:cf(k * 8.6, -s * 0.12, room.D - 4.4), gold:Lerp(BLACK, r(0, 0.15)), M.Foil, { shape = BALL, name = "Hoard" })
+			b:solid(V3(s, s, s), room:cf(k * 8.6, -s * 0.12, room.D - 4.4), gold:Lerp(BLACK, r(0, 0.15)), M.Foil, { shape = BALL, name = "Hoard", role = "hoard_pile" })
 		end
 		for _ = 1, 4 do
-			b:box(room:cf(r(-22, 22), 0, room.D) * CFrame.Angles(0, math.pi, 0), r(2, 3.4), r(1.4, 2.4), r(2, 3.4), gold, M.Foil, r(6, 8), r(0, 1.5), "Hoard")
+			b:box(room:cf(r(-22, 22), 0, room.D) * CFrame.Angles(0, math.pi, 0), r(2, 3.4), r(1.4, 2.4), r(2, 3.4), gold, M.Foil, r(6, 8), r(0, 1.5), "Hoard", "treasure_chest")
 		end
 		for side = -1, 1, 2 do
 			b:solid(V3(7, room.H * 0.9, 6), room:cf(side * 34, room.H * 0.42, room.D - 4.5) * CFrame.Angles(0, 0, side * -0.22), basalt, M.Basalt, { name = "Horn" })
@@ -1480,6 +1531,7 @@ THEMES.lair = {
 -- parked cars along the kerbs, the Gate at the far end
 local FACADES = { rgb(120, 112, 104), rgb(92, 96, 106), rgb(132, 104, 88), rgb(84, 80, 86), rgb(110, 116, 120), rgb(70, 76, 90) }
 local SIGNS = { rgb(255, 70, 110), rgb(70, 200, 255), rgb(255, 190, 60), rgb(150, 110, 255), rgb(80, 255, 170) }
+local CAR_STYLES = { "car_sedan", "car_hatch", "car_suv", "car_van" }
 local function streetSky(b: any, rooms: { any })
 	local mid, size = skybox(b, rooms, rgb(10, 12, 26), rgb(26, 30, 52))
 	local r = b.rand
@@ -1519,17 +1571,17 @@ THEMES.street = {
 				local h = room.H + 2 + r(4, 34)
 				local deep = 14
 				local face = FACADES[(k + (if side < 0 then 0 else 3) + room.index) % #FACADES + 1]
-				b:solid(V3(deep, h, len), room:cf(side * (room.W / 2 + deep / 2), h / 2 - 1, z + len / 2), face, if k % 2 == 0 then M.Brick else M.Concrete, { name = "Wall" })
+				b:solid(V3(deep, h, len), room:cf(side * (room.W / 2 + deep / 2), h / 2 - 1, z + len / 2), face, if k % 2 == 0 then M.Brick else M.Concrete, { name = "Wall", role = "facade_street", turn = side * 90 })
 				-- its shop window, its sign, the floors above with their lights on
 				local mid = z + len / 2
 				if mid > 4 and mid < room.D - 4 then
 					local x = side * (room.W / 2 - 0.25)
-					b:deco(V3(0.4, 7.5, len - 6), room:cf(x, 4.6, mid), rgb(30, 40, 56), M.Glass, { name = "ShopWindow" })
-					local sign = b:deco(V3(0.5, 2.4, math.min(len - 10, 16)), room:cf(x, 10.6, mid), SIGNS[(k + room.index + (if side < 0 then 0 else 2)) % #SIGNS + 1], M.Neon, { name = "Sign" })
+					b:deco(V3(0.4, 7.5, len - 6), room:cf(x, 4.6, mid), rgb(30, 40, 56), M.Glass, { name = "ShopWindow", role = "shopfront", turn = side * 90 })
+					local sign = b:deco(V3(0.5, 2.4, math.min(len - 10, 16)), room:cf(x, 10.6, mid), SIGNS[(k + room.index + (if side < 0 then 0 else 2)) % #SIGNS + 1], M.Neon, { name = "Sign", role = "sign_box", turn = side * 90 })
 					if k % 2 == 0 then
 						b:light(sign, sign.Color, 30, 1.2)
 					end
-					b:deco(V3(0.4, 3.4, len - 8), room:cf(x, 20 + r(0, 3), mid), if k % 3 == 0 then rgb(255, 226, 170) else rgb(60, 80, 110), if k % 3 == 0 then M.Neon else M.Glass, { name = "Windows" })
+					b:deco(V3(0.4, 3.4, len - 8), room:cf(x, 20 + r(0, 3), mid), if k % 3 == 0 then rgb(255, 226, 170) else rgb(60, 80, 110), if k % 3 == 0 then M.Neon else M.Glass, { name = "Windows", role = "windows_apartment", turn = side * 90 })
 				end
 				z += len
 			end
@@ -1540,7 +1592,7 @@ THEMES.street = {
 		-- a kerb and a strip of pavement under each row of shopfronts (real ones, a hand high: they are
 		-- against the walls, where nothing charges), and the road's own lines
 		for side = -1, 1, 2 do
-			b:solid(V3(4, 1.4, room.D), room:cf(side * (room.W / 2 - 2), -0.3, room.D / 2), rgb(124, 124, 122), M.Pavement, { shadow = false, name = "Pavement" })
+			b:solid(V3(4, 1.4, room.D), room:cf(side * (room.W / 2 - 2), -0.3, room.D / 2), rgb(124, 124, 122), M.Pavement, { shadow = false, name = "Pavement", turn = side * 90 })
 			b:flat(room, side * (room.W / 2 - 11.6), room.D / 2, 0.5, room.D - 4, rgb(226, 226, 214), M.SmoothPlastic)
 		end
 		for k = 1, math.floor(room.D / 22) do
@@ -1550,17 +1602,17 @@ THEMES.street = {
 		b:sides(room, 21, function(base, i)
 			if (i + room.index) % 2 == 0 then
 				local at = base * CFrame.new(0, 0.4, -2.6)
-				b:post(at.Position, 17, 0.9, rgb(34, 36, 40), M.Metal, { name = "Lamp" })
-				b:deco(V3(0.6, 0.6, 8), at * CFrame.new(0, 16.8, -3.6), rgb(34, 36, 40), M.Metal, { name = "Lamp" })
-				b:glow((at * CFrame.new(0, 16.2, -7.4)).Position, 1.6, room.S.light, 46, 2.2)
+				b:post(at.Position, 17, 0.9, rgb(34, 36, 40), M.Metal, { name = "Lamp", role = "lamp_post" })
+				b:deco(V3(0.6, 0.6, 8), at * CFrame.new(0, 16.8, -3.6), rgb(34, 36, 40), M.Metal, { name = "Lamp", role = "lamp_arm" })
+				b:glow((at * CFrame.new(0, 16.2, -7.4)).Position, 1.6, room.S.light, 46, 2.2, nil, "lamp_head")
 				-- an awning over the shop behind it
 				b:deco(V3(13, 0.5, 4.4), base * CFrame.new(r(-3, 3), 9.4, -2) * CFrame.Angles(math.rad(-14), 0, 0), SIGNS[(i + room.index) % #SIGNS + 1]:Lerp(BLACK, 0.45), M.Fabric, { name = "Awning" })
 			else
 				local car = base * CFrame.new(r(-2, 2), 0, -7.7)
 				local paint = FACADES[(i * 3 + room.index) % #FACADES + 1]:Lerp(SIGNS[i % #SIGNS + 1], 0.35)
-				b:solid(V3(14, 2.9, 6.4), car * CFrame.new(0, 2.05, 0), paint, M.SmoothPlastic, { name = "Car" })
-				b:solid(V3(7.4, 2.4, 5.8), car * CFrame.new(-0.6, 4.7, 0), rgb(24, 28, 36), M.Glass, { shadow = false, name = "Car" })
-				b:deco(V3(10, 1.5, 6.8), car * CFrame.new(0, 0.8, 0), rgb(18, 18, 20), M.SmoothPlastic, { name = "Car" })
+				b:solid(V3(14, 2.9, 6.4), car * CFrame.new(0, 2.05, 0), paint, M.SmoothPlastic, { name = "Car", role = CAR_STYLES[(i + room.index) % #CAR_STYLES + 1], turn = 90 })
+				b:solid(V3(7.4, 2.4, 5.8), car * CFrame.new(-0.6, 4.7, 0), rgb(24, 28, 36), M.Glass, { shadow = false, name = "Car", cover = true })
+				b:deco(V3(10, 1.5, 6.8), car * CFrame.new(0, 0.8, 0), rgb(18, 18, 20), M.SmoothPlastic, { name = "Car", role = "car_wheels", turn = 90 })
 			end
 		end)
 		if room.index == 1 then
@@ -1574,9 +1626,9 @@ THEMES.street = {
 				b:deco(V3(13, 0.5, 0.15), room:cf(side * 23.5, 4, 9.4), rgb(250, 220, 40), M.Neon, { name = "Tape" })
 			end
 			local car = room:cf(-25, 0, 5.2)
-			b:solid(V3(13, 2.9, 6.4), car * CFrame.new(0, 2.05, 0), rgb(236, 238, 242), M.SmoothPlastic, { name = "PatrolCar" })
-			b:solid(V3(7, 2.4, 5.8), car * CFrame.new(0.5, 4.7, 0), rgb(24, 28, 36), M.Glass, { shadow = false, name = "PatrolCar" })
-			b:deco(V3(13.1, 0.9, 6.5), car * CFrame.new(0, 2.2, 0), rgb(28, 60, 150), M.SmoothPlastic, { name = "PatrolCar" })
+			b:solid(V3(13, 2.9, 6.4), car * CFrame.new(0, 2.05, 0), rgb(236, 238, 242), M.SmoothPlastic, { name = "PatrolCar", role = "car_police", turn = 90 })
+			b:solid(V3(7, 2.4, 5.8), car * CFrame.new(0.5, 4.7, 0), rgb(24, 28, 36), M.Glass, { shadow = false, name = "PatrolCar", cover = true })
+			b:deco(V3(13.1, 0.9, 6.5), car * CFrame.new(0, 2.2, 0), rgb(28, 60, 150), M.SmoothPlastic, { name = "PatrolCar", cover = true })
 			b:glow((car * CFrame.new(0.5, 6.2, -1.4)).Position, 1, rgb(255, 50, 50), 30, 2)
 			b:glow((car * CFrame.new(0.5, 6.2, 1.4)).Position, 1, rgb(50, 100, 255), 30, 2)
 		end
@@ -1600,7 +1652,7 @@ THEMES.street = {
 			end
 		else
 			for k = -1, 1, 2 do
-				b:deco(V3(room.W * 0.24, 3.6, 0.4), room:cf(k * room.W * 0.31, 30, room.D - 0.25), rgb(255, 226, 170), M.Neon, { name = "Windows" })
+				b:deco(V3(room.W * 0.24, 3.6, 0.4), room:cf(k * room.W * 0.31, 30, room.D - 0.25), rgb(255, 226, 170), M.Neon, { name = "Windows", role = "windows_office", turn = 180 })
 			end
 		end
 	end,
@@ -1824,6 +1876,10 @@ function DungeonBuilder.build(spec: any): any
 	}
 	if spec.parent then
 		model.Parent = spec.parent
+	end
+	-- the world kit over it, now or whenever it arrives (no kit: nothing changes)
+	if WorldKit then
+		pcall(WorldKit.watch, model)
 	end
 	return layout
 end
