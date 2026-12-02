@@ -547,12 +547,17 @@ function Progress.install(L: any): any
 	function P.gateEnd(inst: any, outcome: string)
 		local rank = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
 		local red = inst.kind == "red"
-		local worth = XP.gate[rank] * (if red then XP.red else 1)
+		-- (the Association's practice Gate is safe, and worth less: a Gate of its own, not a raid)
+		local practice = type(inst.story) == "string" and S.Content and type(S.Content.practiceGates) == "table" and S.Content.practiceGates[inst.story] ~= nil
+		local worth = XP.gate[rank] * (if red then XP.red else 1) * (if practice then XP.practice else 1)
 		for player, st0 in inst.players or {} do
 			local session = S.sessions[player]
 			if session then
 				local st = stateOf(session)
-				if outcome == "won" and st0 ~= "fled" then
+				if practice and outcome == "won" and st0 ~= "fled" then
+					bump(st, "practice")
+					grant(player, session, worth, "practice")
+				elseif outcome == "won" and st0 ~= "fled" then
 					bump(st, "gates")
 					if inst.kind == "break" then
 						bump(st, "breaks")

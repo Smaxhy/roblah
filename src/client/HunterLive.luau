@@ -1319,7 +1319,7 @@ function HunterLive.start(opts: any?)
 	local WHY = {
 		gate = "a Gate cleared", boss = "a Gate's boss put down", fled = "out of a Gate alive", lost = "a raid that went down fighting",
 		held = "a Dungeon Break held", watch = "a Gate stood by to the end", respond = "an incident answered", help = "someone got moving",
-		cache = "a weapon cache", crystal = "a mana crystal",
+		cache = "a weapon cache", crystal = "a mana crystal", practice = "the practice Gate's construct down",
 	}
 	function HunterLive.onProg(msg: any)
 		if type(msg.view) == "table" then

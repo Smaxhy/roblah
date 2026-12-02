@@ -311,7 +311,13 @@ function Dungeon.install(L: any)
 	-- boss's phases, and the end. A line is { who, line, tone? }: who is a name, or "{ally}" (the
 	-- first of the party who came in), "{ally2}", "{boss}" (the boss's name) or "{you}" (the
 	-- Hunter's first name). The lines go to everyone inside (fx "story"), one after another.
-	local storyDefs = (S.Content and S.Content.storyDungeons) or {}
+	-- (the game's story Gates and its practice Gates, in one table)
+	local storyDefs = {}
+	for _, src in { (S.Content and S.Content.storyDungeons) or {}, (S.Content and S.Content.practiceGates) or {} } do
+		for id, def in src do
+			storyDefs[id] = def
+		end
+	end
 	D.storyDefs = storyDefs
 	local function storyOf(inst: any): any
 		return inst.story and storyDefs[inst.story]
@@ -944,11 +950,21 @@ function Dungeon.install(L: any)
 		if inst.done then
 			return
 		end
+		-- (a SAFE Gate, the practice Gate: falling there is being pulled out, never the end)
+		if outcome == "lost" and storyOf(inst) and storyOf(inst).safe then
+			for player, st in inst.players do
+				if st == "down" then
+					inst.players[player] = "fled"
+				end
+			end
+			inst.pulledOut = true
+			outcome = "fled"
+		end
 		do
 			local st = storyOf(inst)
-			if st and st.beats and st.beats[outcome] then
+			if st and st.beats and st.beats[if inst.pulledOut then "lost" else outcome] then
 				local lines = {}
-				for _, l in st.beats[outcome] do
+				for _, l in st.beats[if inst.pulledOut then "lost" else outcome] do
 					if type(l) == "table" then
 						local c = table.clone(l)
 						c.after = true -- (said after it's over)

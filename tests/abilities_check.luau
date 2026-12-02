@@ -1905,6 +1905,20 @@ do
 				step(40)
 				check(chest.model.Parent == nil, "and the chest goes with the Gate")
 			end
+			-- 8. the practice Gate: a real fight, but nobody dies in there
+			do
+				local life9 = raider(4251)
+				check(goIn(life9, "bl_practice_C"), "the practice Gate can be gone into")
+				local inst9 = D.of(serverPlayer)
+				check(inst9 and inst9.story == "practice_C" and inst9.rooms[#inst9.rooms].name == "The proving floor", "it is the Association's practice Gate of your rank")
+				step(14)
+				local h9 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+				h9.Health = 0
+				D.onDown(serverPlayer)
+				check(inst9.done and life9.alive and life9.battle == nil and life9.battleDone and life9.battleDone.outcome == "fled", "falling in there means being pulled out, never the end (" .. tostring(life9.battleDone and life9.battleDone.outcome) .. ")")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+			end
 			-- 7. a Double Dungeon is walked into too, and its door closes behind you
 			do
 				local life8 = raider(4250)
