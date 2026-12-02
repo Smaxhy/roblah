@@ -114,15 +114,17 @@ added at all.
 
 ![The 22 bosses with their extra detail](images/blender_bosses.jpg)
 
-**The kit as data (`out/kit_mesh.json`, `Hunter/MeshData`).** The same meshes as numbers, for
-Studio to build each with an `EditableMesh` (no upload needed): per role, `v` positions and `n`
-normals (flat arrays, the role's unit box, Roblox axes), `t` triangles (0-based, counter-
+**The kit as data (`out/kit_mesh.json`, `out/kit_mesh.json.gz`, `Hunter/MeshData`).** The same
+meshes as numbers, for Studio to build each with an `EditableMesh`: per role, `v` positions and
+`n` normals (flat arrays, the role's unit box, Roblox axes), `t` triangles (0-based, counter-
 clockwise from outside), and bones and weights for the two cloth roles. No UVs: the kit's
-meshes take their part's colour and material. `MeshData.arrays(entry, scale?)` gives plain
-1-based arrays, `MeshData.fill(editableMesh, entry)` builds one (vertices, triangles, corner
-normals); name the MeshPart it makes by its role and put it in the kit model.
-`tests/kit_mesh_check` checks every role in the file is in `MeshLibrary.ROLES` (and back), and
-every triangle index is in range.
+meshes take their part's colour and material. `kit.py` writes it plain and gzipped (the bridge
+reads the `.gz`). `MeshData.arrays(entry, scale?)` gives plain 1-based arrays,
+`MeshData.fill(editableMesh, entry)` builds one (vertices, triangles, corner normals). A
+MeshPart made from an in-memory `EditableMesh` is not saved with a place, so each mesh is then
+published and the kit remade from the ids: see "Getting the meshes and textures into the game".
+`tests/kit_mesh_check` checks every role in the file is in `MeshLibrary.ROLES` (and back), every
+triangle index is in range, and the gzipped copy holds the same.
 
 ### The characters: smooth R6 bodies, fists, hair and clothes (the fourth set)
 

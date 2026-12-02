@@ -2,7 +2,7 @@
 	THE MESH KIT AS DATA (tools/blender/out/kit_mesh.json, Hunter/MeshData), for Studio to build
 	each role mesh with an EditableMesh:
 		lune run tests/kit_mesh_check
-	  1. the file is there and reads as JSON
+	  1. the file is there (and its gzipped copy, the same) and reads as JSON
 	  2. every role in it is one MeshLibrary.ROLES knows, and every role MeshLibrary knows is in it
 	  3. every entry is sound: whole positions and normals, every triangle index in range, no
 	     triangle that uses a vertex twice, positions in the unit box, unit-length normals
@@ -39,6 +39,14 @@ if not present then
 	process.exit(1)
 end
 local text = fs.readFile(PATH)
+-- (the gzipped copy the Studio bridge reads holds the same text)
+local gzPresent = fs.isFile(PATH .. ".gz")
+local gzSame = false
+if gzPresent then
+	local okGz, plain = pcall(serde.decompress, "gzip", fs.readFile(PATH .. ".gz"))
+	gzSame = okGz and plain == text
+end
+check(gzPresent and gzSame, PATH .. ".gz is there and holds the same meshes")
 local ok, data = pcall(serde.decode, "json", text)
 check(ok and type(data) == "table" and type(data.roles) == "table", "it reads as JSON with a roles table")
 if not ok then

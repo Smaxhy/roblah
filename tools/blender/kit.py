@@ -3333,11 +3333,18 @@ def main():
     r6 = r6_constants()
     json.dump({"roles": stats, "r6": r6}, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
     # the same meshes as data, for Studio to build each with an EditableMesh (Hunter/MeshData)
+    # (and gzipped, what the Studio bridge reads: kit_mesh.json.gz; mtime 0, so the same meshes
+    # make the same bytes)
+    import gzip
     mesh_path = os.path.join(OUT, "kit_mesh.json")
+    text = json.dumps({"format": 1, "axes": "roblox: X right, Y up, -Z forward; each role in its unit box", "winding": "ccw",
+                       "roles": data}, separators=(",", ":"))
     with open(mesh_path, "w") as fh:
-        json.dump({"format": 1, "axes": "roblox: X right, Y up, -Z forward; each role in its unit box", "winding": "ccw",
-                   "roles": data}, fh, separators=(",", ":"))
-    print(f"kit_mesh.json: {len(data)} roles, {os.path.getsize(mesh_path) / 1e6:.1f} MB")
+        fh.write(text)
+    with open(mesh_path + ".gz", "wb") as raw:
+        with gzip.GzipFile(filename="kit_mesh.json", mode="wb", fileobj=raw, mtime=0, compresslevel=9) as gz:
+            gz.write(text.encode("utf-8"))
+    print(f"kit_mesh.json: {len(data)} roles, {os.path.getsize(mesh_path) / 1e6:.1f} MB ({os.path.getsize(mesh_path + '.gz') / 1e6:.1f} MB gzipped)")
     print("the boxes R6Rig must use (R6Rig.FIST, R6Rig.HAIR):\n" + r6_luau(r6))
     total = sum(s["tris"] for s in stats.values())
     bones = sum(s["bones"] for s in stats.values())

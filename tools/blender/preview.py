@@ -713,8 +713,8 @@ def monsters_pages(layout, per=30, prefix="monsters_p", use_kit=True):
 def kit_items(layout):
     # each role at the proportions of a part that really plays it (a wing is long and thin)
     sizes = {}
-    for group in ("monsters", "weapons", "rigs"):
-        for m in layout[group]:
+    for group in ("monsters", "weapons", "rigs", "bosses"):
+        for m in layout.get(group, []):
             for p in m["parts"]:
                 r = p.get("role")
                 if r and r not in sizes:

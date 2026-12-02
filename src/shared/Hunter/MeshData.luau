@@ -1,9 +1,11 @@
 --[[
 	THE MESH KIT AS DATA (BitLeveling): tools/blender/kit.py writes every role mesh it puts in
-	tools/blender/out/kit.fbx also as plain numbers, in tools/blender/out/kit_mesh.json, so Studio
-	can rebuild each one with an EditableMesh (no upload, no Open Cloud key) and save it as the
-	kit's MeshPart for that role (Hunter/MeshLibrary: a Model named BitLevelingMeshKit of MeshParts
-	named by role, in ReplicatedStorage).
+	tools/blender/out/kit.fbx also as plain numbers, in tools/blender/out/kit_mesh.json (and
+	gzipped, kit_mesh.json.gz, what the Studio bridge reads), so Studio can rebuild each one with
+	an EditableMesh. A MeshPart made from an in-memory EditableMesh is not saved with a place, so
+	each mesh must then be published (AssetService:CreateAssetAsync) and the kit remade from the
+	ids: docs/STUDIO_AND_BLENDER.md, "Getting the meshes and textures into the game". The kit is
+	a Model named BitLevelingMeshKit of MeshParts named by role (Hunter/MeshLibrary).
 
 	kit_mesh.json = { format = 1, roles = { [role] = entry } }, an entry:
 		v   positions, flat (x, y, z, x, y, z...), in the role's unit box ([-0.5, 0.5] each way),
@@ -23,8 +25,8 @@
 		local a = MeshData.arrays(data.roles.hand_beast)          -- { positions, normals, triangles }
 		local em = AssetService:CreateEditableMesh()
 		MeshData.fill(em, data.roles.hand_beast)                  -- vertices, triangles, normals
-		local part = AssetService:CreateMeshPartAsync(Content.fromObject(em))
-		part.Name = "hand_beast"                                  -- MeshLibrary finds it by name
+		-- then publish it (AssetService:CreateAssetAsync) and make the kit's MeshPart from the
+		-- id, named by its role ("hand_beast"): MeshLibrary finds it by name
 ]]
 
 local MeshData = {}
