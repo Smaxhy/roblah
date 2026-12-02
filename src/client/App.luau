@@ -354,6 +354,10 @@ function App.start()
 	state.talent = hello.talent
 	-- (blueprint) the game's look: its colors, its places to fight, its effects, its backdrop
 	pcall(Theme.apply, hello.info.theme)
+	-- (the places' parts came packed to cross the remote whole: Shared/Wire.luau)
+	pcall(function()
+		hello.info.places = require(Shared:WaitForChild("Wire")).unpack(hello.info.places)
+	end)
 	pcall(Stage.usePlaces, hello.info.places)
 	-- (blueprint) the 2D banner of a card set in one of the game's places draws that place's scene
 	pcall(function()

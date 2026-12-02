@@ -288,7 +288,8 @@ function Server.start()
 	info.intro = Content.intro
 	-- (blueprint) the game's look (Base.build: spec.theme, spec.places, spec.vfx, spec.backdrop)
 	info.theme = Content.theme
-	info.places = Content.places
+	-- (a scene's parts mix a list with named fields: packed to cross the remote whole, Wire.luau)
+	info.places = require(Shared:WaitForChild("Wire")).pack(Content.places)
 	info.vfx = Content.vfx
 	info.backdrop = Content.backdrop
 	info.tutorial = Content.tutorial

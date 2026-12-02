@@ -241,11 +241,38 @@ end
 -- ── instance proxies ────────────────────────────────────────────────────────
 -- (all strong: a proxy that got collected would lose the signals connected to it)
 local realOf = {}
-local proxyOf = {}
+-- Lune (0.10) hands out a new userdata each time an instance is reached (a FindFirstChild, a
+-- property), so a table keyed by the userdata never finds it again. Tables keyed by an instance
+-- go through its own stable id instead: a hidden attribute set the first time it's seen.
+local nextKey = 0
+local function keyOf(real: any): any
+	if luneTypeof(real) ~= "Instance" then
+		return real
+	end
+	local k = real:GetAttribute("__harnessKey")
+	if k == nil then
+		nextKey += 1
+		k = nextKey
+		real:SetAttribute("__harnessKey", k)
+	end
+	return k
+end
+local function byInstance(): any
+	local store = {}
+	return setmetatable({}, {
+		__index = function(_, real)
+			return store[keyOf(real)]
+		end,
+		__newindex = function(_, real, v)
+			store[keyOf(real)] = v
+		end,
+	})
+end
+local proxyOf = byInstance()
 local signalsOf = {}
 local propSignals = {}
-local vpCamera = {} -- ViewportFrame (real) -> Camera (real)
-local avatarOf = {} -- ViewportFrame (real) -> { framing, appearance, ... }
+local vpCamera = byInstance() -- ViewportFrame (real) -> Camera (real)
+local avatarOf = byInstance() -- ViewportFrame (real) -> { framing, appearance, ... }
 
 local EVENTS = {
 	Players = { "PlayerAdded", "PlayerRemoving" },
@@ -283,7 +310,7 @@ end
 
 local device = nil -- set by Harness.boot
 local localPlayer, realPlayers -- assigned in boot
-local userIds = {}
+local userIds = byInstance()
 local callbacks = {}
 local pushes = {}
 local kicked = {}
@@ -748,6 +775,12 @@ meta.__newindex = function(p, key, value)
 		callbacks[p] = value
 		return
 	end
+	if key == "OnInvoke" then
+		-- (a BindableFunction's callback: kept here, offline has no engine to call it)
+		assert(real:IsA("BindableFunction"), "OnInvoke on a non-BindableFunction")
+		callbacks[p] = value
+		return
+	end
 	if key == "Parent" and Loader.isNode(value) then
 		Loader.attach(value, real.Name, p)
 		return
@@ -1189,7 +1222,23 @@ function Harness.boot(dev, opts)
 		UDim2 = roblox.UDim2,
 		Vector2 = roblox.Vector2,
 		Vector3 = roblox.Vector3,
-		CFrame = roblox.CFrame,
+		-- (Lune's CFrame.lookAt can face the wrong way: this one is Roblox's, built from its axes)
+		CFrame = setmetatable({
+			lookAt = function(at, target, up)
+				up = up or roblox.Vector3.new(0, 1, 0)
+				local d = target - at
+				if d.Magnitude < 1e-6 then
+					return roblox.CFrame.new(at)
+				end
+				local look = d.Unit
+				local right = look:Cross(up)
+				if right.Magnitude < 1e-6 then
+					right = look:Cross(roblox.Vector3.new(0, 0, 1))
+				end
+				right = right.Unit
+				return roblox.CFrame.fromMatrix(at, right, right:Cross(look), -look)
+			end,
+		}, { __index = roblox.CFrame }),
 		Color3 = roblox.Color3,
 		ColorSequence = roblox.ColorSequence,
 		ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
@@ -1197,6 +1246,13 @@ function Harness.boot(dev, opts)
 		NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 		NumberRange = roblox.NumberRange,
 		Rect = roblox.Rect,
+		-- (physics queries: the city's server code builds these; nothing here is solid)
+		RaycastParams = { new = function()
+			return {}
+		end },
+		OverlapParams = { new = function()
+			return {}
+		end },
 		Enum = roblox.Enum,
 		Font = roblox.Font,
 		Random = RandomStub,
@@ -1295,6 +1351,11 @@ function Harness.boot(dev, opts)
 	Config.devModes = true
 	if type(Config.worldEvents) == "table" then
 		Config.worldEvents.enabled = false
+	end
+	-- the walkable 3D city (server/HunterLive) needs physics this harness doesn't have; its own
+	-- checks (tests/abilities_check, live_build_check, city_check) stand it up with stubs instead
+	if type(Config.hunterLive) == "table" and not opts.live then
+		Config.hunterLive.enabled = false
 	end
 	for k, v in opts.config or {} do
 		Config[k] = v

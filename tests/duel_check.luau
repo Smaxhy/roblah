@@ -83,7 +83,9 @@ local function driver()
 	wait(0.3)
 	local acc = ann("duelRespond", { userId = 9101, accept = true })
 	check(acc.ok and type(acc.duel) == "table" and acc.duel.me ~= nil, "accepting should start a duel in turns: " .. tostring(acc.error))
-	check(acc.duel and acc.duel.options and #acc.duel.options >= 6, "Ann should have her moves")
+	-- (a game in raid mode fights one Strike its own way, with the guard and the feint: fewer moves)
+	local fewest = if pack.raid and pack.raid.auto then 3 else 6
+	check(acc.duel and acc.duel.options and #acc.duel.options >= fewest, "Ann should have her moves (" .. tostring(acc.duel and acc.duel.options and #acc.duel.options) .. ")")
 	local pushed = false
 	for _, p in h.pushes do
 		if p.payload and type(p.payload.duel) == "table" and p.payload.duel.me then

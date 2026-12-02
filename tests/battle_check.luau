@@ -15,7 +15,9 @@ local Harness = require("./harness")
 local vtask = Harness.task
 
 local DEVICE = { name = "pc", width = 1440, height = 900, inset = 58, touch = false, keyboard = true, mouse = true }
-local h = Harness.boot(DEVICE, { seed = 31 })
+-- (boss fights in turns, chosen move by move, with friends: the kit's own sample game has them;
+-- BitLeveling walks its raids instead, in its live city, and tests/abilities_check holds those)
+local h = Harness.boot(DEVICE, { seed = 31, config = { pack = "Emberhold" } })
 
 local failures = {}
 local function check(cond, msg: string)
@@ -79,15 +81,19 @@ local function driver()
 	check(hello.ok ~= false, "hello failed")
 
 	-- the host opens a boss card and picks its battle
-	local opened = host("admin", { op = "event", target = 9101, id = "b15_middle_big" })
-	check(opened.ok ~= false, "the admin couldn't open the boss card: " .. tostring(opened.error))
-	wait(0.3)
+	-- (any card of the game's with a boss fight on it: the first, by id)
 	local def = nil
 	for _, e in pack.events do
-		if e.id == "b15_middle_big" then
-			def = e
+		for _, c in e.choices or {} do
+			if c.battle and not e.trigger and (not def or e.id < def.id) then
+				def = e
+			end
 		end
 	end
+	check(def ~= nil, "the game has no boss card")
+	local opened = host("admin", { op = "event", target = 9101, id = def.id })
+	check(opened.ok ~= false, "the admin couldn't open the boss card " .. def.id .. ": " .. tostring(opened.error))
+	wait(0.3)
 	local idx = nil
 	for i, c in def.choices do
 		if c.battle then

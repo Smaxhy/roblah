@@ -82,6 +82,10 @@ for _, id in pack.expeditions.order do
 			for _, f in when.flags or {} do
 				l.flags[f] = true
 			end
+			-- (a game where only some can go: a Hunter of the right rank, say)
+			if when.form then
+				l.form = if type(when.form) == "table" then when.form[#when.form] else when.form
+			end
 			if when.district then
 				l.district = if type(when.district) == "table" then when.district[1] else when.district
 			end
@@ -160,13 +164,27 @@ print(string.format("expeditions: %d kinds played solo and in crews; outcomes: s
 do
 	local l = adult(777, 30)
 	local pickId = nil
-	for _, id in pack.expeditions.order do
-		local _, enabled = Expedition.state(sim, l, id)
-		if enabled and not pickId and ((pack.expeditions[id].crew and pack.expeditions[id].crew.min) or 1) <= 1 then
-			pickId = id
+	local function pick()
+		for _, id in pack.expeditions.order do
+			local _, enabled = Expedition.state(sim, l, id)
+			if enabled and not pickId and ((pack.expeditions[id].crew and pack.expeditions[id].crew.min) or 1) <= 1 then
+				pickId = id
+			end
 		end
 	end
-	assert(pickId, "no expedition open to a plain adult")
+	pick()
+	if not pickId then
+		-- (a game where only some can go, a licensed Hunter say: this adult is one of them)
+		local when = pack.expeditions[pack.expeditions.order[1]].when or {}
+		for _, f in when.flags or {} do
+			l.flags[f] = true
+		end
+		if when.form then
+			l.form = if type(when.form) == "table" then when.form[#when.form] else when.form
+		end
+		pick()
+	end
+	assert(pickId, "no expedition open to a plain adult (or one who meets the first one's requirements)")
 	local rep, err = sim:startExpedition(l, pickId)
 	assert(rep, "solo start failed: " .. tostring(err))
 	local v = sim:view(l)

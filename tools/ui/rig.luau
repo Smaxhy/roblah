@@ -129,17 +129,21 @@ local function loadHarness()
 		return Harness
 	end
 	local src = fs.readFile("tests/harness.luau")
-	local function patch(from: string, to: string)
+	-- (`done`: text that shows the harness already does this itself; then the patch is skipped)
+	local function patch(from: string, to: string, done: string?)
 		local a, b = string.find(src, from, 1, true)
+		if not a and done and string.find(src, done, 1, true) then
+			return
+		end
 		assert(a, "tools/ui/rig: the harness changed; can't find: " .. from)
 		assert(not string.find(src, from, b + 1, true), "tools/ui/rig: more than one: " .. from)
 		src = string.sub(src, 1, a - 1) .. to .. string.sub(src, b + 1)
 	end
 	patch('local Loader = require("./loader")', "local Loader = __rig.Loader")
-	patch("local proxyOf = {}", "local proxyOf = __rig.byInstance()")
-	patch("local vpCamera = {}", "local vpCamera = __rig.byInstance()")
-	patch("local avatarOf = {}", "local avatarOf = __rig.byInstance()")
-	patch("local userIds = {}", "local userIds = __rig.byInstance()")
+	patch("local proxyOf = {}", "local proxyOf = __rig.byInstance()", "local proxyOf = byInstance()")
+	patch("local vpCamera = {}", "local vpCamera = __rig.byInstance()", "local vpCamera = byInstance()")
+	patch("local avatarOf = {}", "local avatarOf = __rig.byInstance()", "local avatarOf = byInstance()")
+	patch("local userIds = {}", "local userIds = __rig.byInstance()", "local userIds = byInstance()")
 	patch("return wrap(realOf[p]:Clone())", "return wrap(__rig.fresh(realOf[p]:Clone()))")
 	-- a mixed table over a remote: Roblox passes only its array part; so does the rig (and it
 	-- says so in Rig.remoteWarnings, once per path)
@@ -151,11 +155,13 @@ local function loadHarness()
 	-- still hands out the shared tree as LifeSim
 	patch(
 		'			s = {\n				WaitForChild = function(_, child)\n					assert(child == "LifeSim", "unexpected ReplicatedStorage child " .. tostring(child))',
-		'			s = wrap(dm:GetService("ReplicatedStorage")) if false then s = {\n				WaitForChild = function(_, child)\n					assert(child == "LifeSim", "unexpected ReplicatedStorage child " .. tostring(child))'
+		'			s = wrap(dm:GetService("ReplicatedStorage")) if false then s = {\n				WaitForChild = function(_, child)\n					assert(child == "LifeSim", "unexpected ReplicatedStorage child " .. tostring(child))',
+		"local realRS = dm:GetService(\"ReplicatedStorage\")"
 	)
 	patch(
 		"				FindFirstChild = function(_, child)\n					return if child == \"LifeSim\" then sharedRoot else nil\n				end,\n			}",
-		"				FindFirstChild = function(_, child)\n					return if child == \"LifeSim\" then sharedRoot else nil\n				end,\n			} end"
+		"				FindFirstChild = function(_, child)\n					return if child == \"LifeSim\" then sharedRoot else nil\n				end,\n			} end",
+		"local realRS = dm:GetService(\"ReplicatedStorage\")"
 	)
 	patch(
 		'sharedRoot = Loader.preload(Loader.node("src/shared", "LifeSim", nil))',
@@ -200,7 +206,7 @@ function Rig.boot(device: any, opts: any?)
 	for k, v in opts.config or {} do
 		config[k] = v
 	end
-	local h = H.boot(dev, { seed = opts.seed or 7, verbose = opts.verbose == true, config = config })
+	local h = H.boot(dev, { seed = opts.seed or 7, verbose = opts.verbose == true, config = config, live = opts.liveCity ~= false })
 	-- globals the live city's server uses that the harness doesn't give (a ray never hits here)
 	Loader.globals.RaycastParams = { new = function()
 		return { FilterType = roblox.Enum.RaycastFilterType.Exclude, FilterDescendantsInstances = {}, IgnoreWater = true }

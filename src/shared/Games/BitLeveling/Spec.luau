@@ -360,7 +360,8 @@ return {
 	},
 	backdrop = "city",
 
-	-- the 3D sets fights and cutscenes happen in (client/UI/Stage.luau)
+	-- the 3D sets fights and cutscenes happen in (client/UI/Stage.luau). Fights with monsters
+	-- (fights = "nest") are dealt among these; a scuffle in the street stays on the stock streets.
 	places = {
 		{
 			id = "gate_street",
@@ -368,37 +369,83 @@ return {
 			ground = { color = { 70, 72, 78 }, material = "asphalt" },
 			skyline = true,
 			parts = {
-				{ "row", "building", from = -40, to = 40, step = 10, z = -16, jitter = 2 },
-				{ "row", "lamp", from = -20, to = 20, step = 10, z = -4 },
-				{ "glow", 0, 4, 14, { 80, 150, 255 } },
-				{ "cyl", 0, 6, 16, 9, 0.6, { 60, 130, 255 }, "neon" },
+				{ "row", "building", from = -40, to = 40, step = 10, z = -20, jitter = 2 },
+				{ "row", "lamp", from = -20, to = 20, step = 10, z = -5 },
+				-- the Gate itself, standing open in the road: its blue face, its dark heart, its halo
+				{ "ball", 0, 7, -14, 11, { 40, 110, 255 }, "neon", 0.35 },
+				{ "ball", 0, 7, -14.3, 7.5, { 8, 16, 52 }, "neon", 0.1 },
+				{ "ball", 0, 7, -14, 15, { 90, 160, 255 }, "neon", 0.86 },
+				{ "glow", 0, -11, 18, { 80, 150, 255 } },
+				-- the cordon, a patrol car, the road torn up where it opened
+				{ "box", -10, 0.6, -7, 5, 1.2, 0.5, { 232, 196, 60 }, "plastic" },
+				{ "box", 10, 0.6, -7, 5, 1.2, 0.5, { 232, 196, 60 }, "plastic" },
+				{ "box", -17, 1.1, -3, 4.6, 1.4, 2.2, { 30, 40, 72 }, "metal" },
+				{ "box", -17, 2.2, -3, 2.6, 0.9, 2, { 22, 26, 40 }, "glass" },
+				{ "box", -17, 2.75, -3, 1.2, 0.25, 0.6, { 255, 50, 50 }, "neon" },
+				{ "ball", 4, 0.4, -9.5, 1.3, { 84, 84, 90 }, "slate" },
+				{ "ball", -3.5, 0.3, -11, 0.9, { 84, 84, 90 }, "slate" },
+				{ "box", 6, 0.2, -12, 2.2, 0.4, 1.4, { 58, 58, 64 }, "concrete" },
+				{ "box", -5, 0.03, -12.5, 7, 0.06, 0.8, { 18, 18, 24 }, "slate" },
 			},
-			words = { "gate", "street", "crossing", "dungeon break" },
-			fights = "street",
+			-- (a plain "street" card keeps the stock street: this is the street with a Gate in it)
+			words = { "gate", "crossing", "dungeon break" },
+			fights = "nest",
 		},
 		{
 			id = "gate_cave",
 			time = "inside",
 			ground = { color = { 60, 56, 52 }, material = "slate" },
 			parts = {
-				{ "row", "pillar", from = -24, to = 24, step = 8, z = -10 },
-				{ "glow", -6, 2, -6, { 120, 200, 255 } },
-				{ "glow", 6, 2, -8, { 120, 200, 255 } },
-				{ "ball", 0, 1, -12, 3, { 90, 170, 255 }, "neon" },
+				{ "row", "pillar", from = -24, to = 24, step = 8, z = -13, color = { 92, 86, 80 } },
+				-- the back wall, and the boss room's door in it, lit from the far side
+				{ "box", 0, 6, -21, 70, 14, 2, { 50, 46, 42 }, "slate" },
+				{ "box", -4, 4, -19.8, 1.5, 8, 1.5, { 64, 58, 52 }, "slate" },
+				{ "box", 4, 4, -19.8, 1.5, 8, 1.5, { 64, 58, 52 }, "slate" },
+				{ "box", 0, 8.6, -19.8, 9.5, 1.4, 1.5, { 64, 58, 52 }, "slate" },
+				{ "box", 0, 4, -20, 6.5, 7, 0.3, { 255, 120, 60 }, "neon", 0.5 },
+				-- the crystals the Gate grows, in clusters, and the light they throw on the floor
+				{ "box", -8, 1.5, -9, 1, 3, 1, { 90, 170, 255 }, "neon" },
+				{ "box", -7, 1, -8.4, 0.7, 2, 0.7, { 120, 200, 255 }, "neon" },
+				{ "box", 9, 2, -10, 1.2, 4, 1.2, { 90, 170, 255 }, "neon" },
+				{ "box", 10.1, 1, -9.3, 0.8, 2, 0.8, { 120, 200, 255 }, "neon" },
+				{ "ball", 0, 1.5, -15, 3, { 90, 170, 255 }, "neon" },
+				{ "glow", -8, -9, 7, { 120, 200, 255 } },
+				{ "glow", 9, -10, 8, { 120, 200, 255 } },
+				-- fallen rock, and the roof's teeth
+				{ "ball", -14, 1, -6, 3, { 72, 68, 62 }, "slate" },
+				{ "ball", 15, 1.2, -7, 3.6, { 72, 68, 62 }, "slate" },
+				{ "ball", 3, 0.5, -7, 1.4, { 72, 68, 62 }, "slate" },
+				{ "cyl", -5, 9.5, -10, 1, 3, { 70, 66, 60 }, "slate" },
+				{ "cyl", 5, 9.8, -12, 0.8, 2.5, { 70, 66, 60 }, "slate" },
+				{ "cyl", 0, 10, -8, 0.6, 2, { 70, 66, 60 }, "slate" },
 			},
 			words = { "raid", "dungeon", "cave", "crystal", "boss room" },
-			fights = "street",
+			fights = "nest",
 		},
 		{
 			id = "red_gate",
 			time = "night",
 			ground = { color = { 210, 220, 232 }, material = "ice" },
 			parts = {
-				{ "row", "tree", from = -36, to = 36, step = 9, z = -14, jitter = 3 },
-				{ "glow", 0, 10, -20, { 255, 60, 60 } },
+				{ "row", "tree", from = -36, to = 36, step = 9, z = -18, jitter = 3, color = { 60, 74, 70 } },
+				-- the Gate gone red, and the light it bleeds on the snow
+				{ "ball", 0, 7, -15, 11, { 220, 30, 40 }, "neon", 0.3 },
+				{ "ball", 0, 7, -15.3, 7.5, { 40, 0, 6 }, "neon", 0.05 },
+				{ "ball", 0, 7, -15, 15, { 255, 60, 60 }, "neon", 0.86 },
+				{ "glow", 0, -12, 18, { 255, 60, 60 } },
+				-- drifts, ice that grew where it shouldn't, red crystal, rock
+				{ "ball", -10, -0.5, -8, 5, { 236, 242, 250 }, "ice" },
+				{ "ball", 12, -0.6, -10, 6, { 236, 242, 250 }, "ice" },
+				{ "ball", 4, -0.8, -5, 3, { 236, 242, 250 }, "ice" },
+				{ "box", -6, 1.5, -11, 1, 3, 1, { 200, 230, 255 }, "ice", 0.2 },
+				{ "box", 7, 2, -12, 1.2, 4, 1.2, { 200, 230, 255 }, "ice", 0.2 },
+				{ "box", -3, 1, -12.5, 0.6, 2, 0.6, { 255, 60, 70 }, "neon" },
+				{ "box", 3, 0.8, -13, 0.5, 1.6, 0.5, { 255, 60, 70 }, "neon" },
+				{ "ball", -16, 1, -12, 3, { 80, 84, 96 }, "slate" },
+				{ "ball", 16, 1, -13, 3.5, { 80, 84, 96 }, "slate" },
 			},
 			words = { "red gate", "snow", "ice" },
-			fights = "street",
+			fights = "nest",
 		},
 	},
 
