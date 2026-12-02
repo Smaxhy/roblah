@@ -125,4 +125,96 @@ return {
 			},
 		},
 	},
+
+	-- ══ D ═══════════════════════════════════════════════════════════════════════
+	hc_03 = {
+		theme = "nest",
+		title = "The Silk Rooms",
+		bossName = "The Silk Widow",
+		bossTitle = "Mother of the warehouse web",
+		bossKind = "weaver_spider",
+		bossScale = 2.6,
+		rooms = {
+			{ name = "The Grey Sheets", kinds = { "spiderling", "spider" }, count = 8 },
+			{ name = "The Cocoon Gallery", kinds = { "spider", "weaver_spider" }, count = 6 },
+			{ name = "The Widow's Loom" },
+		},
+		beats = {
+			enter = {
+				{ who = "Areum", line = "Chalk arrows. The porters marked their way in. Follow the arrows, {you}." },
+				{ who = "{ally}", line = "It sounds like knitting. Why does it sound like knitting?", tone = "party" },
+			},
+			room = {
+				[1] = {
+					{ who = "{ally}", line = "Little ones! Hundreds of little ones!", tone = "party" },
+					{ who = "Areum", line = "Cut the sheets, not the cocoons. The cocoons might be ours." },
+				},
+				[2] = { { who = "Areum", line = "Big ones in the gallery. Stay off the threads: they feel where you are." } },
+			},
+			cleared = {
+				[1] = { { who = "{ally2}", line = "The arrows go on through there. And someone's shouting. Someone's alive!", tone = "party" } },
+				[2] = { { who = "{ally}", line = "Four cocoons at the back, {you}. One of them is complaining very loudly. That's good, right?", tone = "party" } },
+			},
+			boss = {
+				{ who = "{boss}", line = "*a sound like knitting, very fast, from every thread at once*", tone = "boss" },
+				{ who = "{ally}", line = "The roof. Look at the roof. That isn't a roof.", tone = "party" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "*the whole web goes taut, and she climbs*", tone = "boss" },
+					{ who = "Areum", line = "She's going up! Watch above you, she'll drop!" },
+				},
+			},
+			won = {
+				{ who = "Areum", line = "Porters! Kestrel's here! Everyone talk to me!" },
+				{ who = "{ally}", line = "Four of them. All four, {you}. All four!", tone = "party" },
+			},
+			lost = { { who = "Areum", line = "I've got you. Out along the arrows. Don't look up." } },
+			fled = { { who = "{ally}", line = "Back along the chalk. Steady. The strike team's coming in behind us.", tone = "party" } },
+		},
+	},
+
+	hc_04 = {
+		theme = "crypt",
+		title = "The Low Crypt",
+		bossName = "The Bell-Warden",
+		bossTitle = "Keeper of the bell under the market",
+		bossKind = "grave_knight",
+		bossScale = 1.8,
+		rooms = {
+			{ name = "The Candle Stair", kinds = { "skeleton", "skeleton_archer" }, count = 8 },
+			{ name = "The Vaults", kinds = { "skeleton_mage", "ghoul" }, count = 6 },
+			{ name = "The Bell Room" },
+		},
+		beats = {
+			enter = {
+				{ who = "Doyeon", line = "I'm at the mouth. Listen for the bell, {you}. Count between the rings." },
+				{ who = "{ally}", line = "The candles are already lit. Who lit the candles?", tone = "party" },
+			},
+			room = {
+				[1] = { { who = "{ally2}", line = "They're standing up. They're all standing up at once!", tone = "party" } },
+				[2] = { { who = "{ally}", line = "Mages at the back! Something's been teaching the dead.", tone = "party" } },
+			},
+			cleared = {
+				[1] = { { who = "{ally}", line = "Down another level. The bell's louder. I can feel it in my teeth.", tone = "party" } },
+				[2] = { { who = "{ally2}", line = "Every time it rings, the flames lean toward it. Like they're listening.", tone = "party" } },
+			},
+			boss = {
+				{ who = "{boss}", line = "Who rings for the living, down here?", tone = "boss" },
+				{ who = "{boss}", line = "Seven came down my stair. Seven went into my wall. Now you.", tone = "boss" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "Rise. The bell rings for you.", tone = "boss" },
+					{ who = "{ally}", line = "It's calling them back up! Break the bell, {you}!", tone = "party" },
+				},
+			},
+			won = {
+				{ who = "{boss}", line = "The seven... wrote on my wall. Tell them... I minded it for them.", tone = "boss" },
+				{ who = "{ally}", line = "There's writing behind its seat. {you}, come and look at this.", tone = "party" },
+			},
+			lost = { { who = "Doyeon", line = "Up the stairs! Follow the candles up! I'm here, I'm at the mouth!" } },
+			fled = { { who = "{ally}", line = "Up, up, up. The candles are leaning the wrong way now.", tone = "party" } },
+		},
+	},
 }
