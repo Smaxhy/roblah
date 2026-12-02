@@ -107,24 +107,75 @@ place on the strike list**, or **Go to the licence desk** (each also in a "Gate 
 form). Each puts a real Gate's card in front of you at once: it is on the incident board like any
 other, and it can still turn red behind you.
 
-**Going in** (`Engine/Battle.luau`, raid mode). A raid is a run of stages: the Gate's **halls** (a
-pack of its own monsters, by name), then the **boss room**; a break is one stage, in the street.
-The fight plays itself: every exchange, your Hunter fights the way they fight best, your party
-acts beside them, and the monsters answer. It pauses at **checkpoints**: at the doors, when a
-stage is cleared (the party catches its breath), when the boss changes, and when you're badly hurt.
-At a checkpoint there are three things you can do:
+**Going in: you walk in and fight it yourself** (`server/HunterLive/Dungeon.luau`). Press GO IN
+on a raid card and your own R6 character is put at the entry of a real dungeon, built from parts
+far from the city's streets (`server/HunterLive/DungeonBuilder.luau`: fifteen places, from the
+crystal cavern and the kobolds' mine to the dwarves' forge, the tower's throne hall and the
+dragon's lair; a Dungeon Break is a block of the city's street with the Gate torn open in it).
+A raid is a chain of rooms: the Gate's **halls**, then the **boss room**.
 
-- **Go in / Push on**
-- **Potion** (two a raid; free at a checkpoint)
-- **Pull out** (free at the doors; later it costs a parting blow, and the raid's `fled` result)
+- Each room wakes when you step into it; its monsters are the ones that live in that kind of place
+  (`DungeonBuilder.monstersFor`). Clear it and the door to the next one opens (you catch your breath).
+- The boss is the boss's own monster, big, with **phases** (harder, faster, enraged) and heavy
+  attacks **marked on the floor before they land**: circles, lines, cones, rings, falling stones.
+- **Your party** (the friends you raid with) comes in behind you as Hunters of their own. They fight
+  beside you, follow you from room to room, and can be brought down.
+- Two **potions**: one is drunk for you at the last moment, if a blow would finish you.
+- Walking out before it's done is **pulling out**. Falling alone in there is the end of that life;
+  with a party, they carry you out.
 
-Instead of percentages a fight shows a **threat rating** for your Hunter and party: Low, Even,
-High, Deadly, Suicide. Friends on the server can still join a raid; it waits for everyone's push.
+What happened in there goes back to your life (`Battle.finish`): the haul, the wounds, the party's.
+The old headless raid (stages and checkpoints, `Engine/Battle.luau`'s raid mode) is only a fallback
+for when the live city isn't running.
 
-There are no coins and no "heads" anywhere. A Hunter's numbers are **Attack**, **strikes** (how
-many they make in an exchange), **power per strike**, and **hit chance**.
+**How you fight** (the same in the street, in a Gate and in a duel):
 
-`tests/raidmode_check.luau` holds all of it, and prints how hard each rank is.
+| | Keyboard / mouse | Controller | Touch |
+|---|---|---|---|
+| **The chain**: four blows in quick succession, each harder, the last staggers | left click | RB | ATTACK |
+| **Heavy blow**: winds up, lands far harder and wider, staggers | right click, or hold left click | RT | hold ATTACK |
+| **Dodge**: a dash; for a moment nothing can touch you; two charges | Shift | B | DODGE |
+| **Guard**: a third of a blow from the front; raised just as it lands, it **turns** the blow and the monster reels, open | hold F | hold LB | BLOCK |
+| **Skills**, paid from **MP** | Q E R T G | hold LT + a face button | the skill buttons |
+| **Lock on** | Tab or middle click | R3 | LOCK |
+| **Potion** | X | D-pad up | the potion button |
+
+Monsters draw their blows back before they land (a lean you can read), so you can step out, dodge
+through it, guard, or parry; stagger one mid-wind-up and its blow never comes. Their specials
+leave **statuses** on you: burning, poisoned, bleeding (Health again every moment, never the last
+point), chilled or webbed (slower), stunned (no moving, striking or dodging for a moment), weakened
+(softer blows). Crits come from your Luck and your perks.
+
+**Duels are fought for real too** (`server/HunterLive/Arena.luau`). Accept a challenge and both of
+you are put in an Association sparring hall built from parts, across a painted ring; after a
+three-count you have it out with everything above. A friendly duel ends at first real blood (40% of
+the Health you came in with); a blood duel (both on rough play) goes to the end, and the life
+brought down is over. Walking out is yielding. What it cost goes back to both lives.
+
+There are no coins and no "heads" anywhere. Small fights on a card (a schoolyard scuffle, a
+standoff at a cordon) are settled with a short result card in plain numbers.
+
+`tests/abilities_check.luau` walks a Hunter through a whole dungeon and a whole duel on a stubbed
+live server: rooms, doors, the boss's marked blows and phases, the chain, heavy blows, dodges,
+guards and parries, wind-ups, statuses, potions, the party, winning, falling and pulling out.
+`tests/dungeon_build_check.luau` builds every place at every rank. `tests/raidmode_check.luau`
+still holds the cards: licences, the roster, the call.
+
+## Health and MP
+
+A Hunter has **Health** (Vitality) and **MP** (mana), and nothing else to watch: there is no
+Willpower and no Sanity meter in this game. The stat that feeds the pool is **Mana**
+(`Games/BitLeveling/Mana.luau`); your MP is your rank's pool, grown by Intelligence and Mana, plus
+what your skills, talents, house and gear add (`HunterWorld.mana`). Every perk that used to steady
+your nerve now gives max MP or MP back faster, and says so. `tests/mana_check.luau` holds it.
+
+## No flat pictures
+
+Nothing in this game is drawn as a flat picture. A card's place (a classroom, a street with a Gate
+in it, a gym, the docks) is built from real parts in a frame (`client/UI/Stage.diorama`, the same
+part-built sets the fight scenes use), with your own R6 figure standing in it. The combat HUD's
+floor telegraphs, damage numbers and lock-on marker are parts in the world. `docs/GUI_RESEARCH.md`
+is what the HUD was designed from.
 
 ## The live city (server/HunterLive)
 
@@ -271,7 +322,7 @@ classes add 78 more ([`MONARCHS.md`](MONARCHS.md)).
   - By default each slot takes the best move you have.
   - **SKILLS** (or **K**) opens the loadout: search, filter by class, school, art or craft, and
     see why a locked move is locked.
-- **Mana:** your pool grows from 100 at E-rank to 680 at S, plus Intelligence and Willpower, and
+- **MP:** your pool grows from 100 at E-rank to 680 at S, plus Intelligence and Mana, and
   refills over time.
 - **Effects:** every move has its own effect (`client/SkillFx.luau`): 81 made by hand, the rest
   composed from 34 shapes (projectiles, novas, beams, meteors, pillars, walls, domes, chains,
@@ -556,12 +607,14 @@ lune run tests/party_check 60                   # bonds, asking, accept/refuse o
 lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
 lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
 lune run tests/ui_check                         # every screen builds at desktop and phone size
-lune run tests/raidmode_check 40                # licences, the roster, the call; going in; stages, checkpoints, potions, pulling out; how hard each rank is
+lune run tests/raidmode_check 40                # licences, the roster, the call; the headless fallback raid; how hard each rank is
+lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
+lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
 python3 tools/sfx/verify_ids.py                 # every sound and music id against the Creator Store
-lune run tests/abilities_check                  # all 329 moves: data, scaling, effects, sounds, HUD, loadout, real casts on a live server
+lune run tests/abilities_check                  # all 329 moves on a live server; a whole dungeon and a whole duel, fought for real
 lune run tests/weapons_check                    # weapons, stars, Shiny, drops, the market's value
 lune run tests/weaponfx_check                   # every weapon at every rarity builds; every swing and hit draws
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
@@ -595,7 +648,7 @@ buttons on the dock.
 - The canon brief was gathered from search summaries, not by reading chapters; items marked LIKELY or lower should be checked against the chapter.
 - The rewritten world doesn't turn your years back.
 - The live city is one shared city: it's "your city" for whoever walks it, whatever their life's city is.
-- NPC monsters and Hunters use simple chase-and-strike AI (no pathfinding around buildings).
+- NPC monsters and Hunters use simple chase-and-strike AI (no pathfinding around buildings); dungeon rooms are open floors, so it holds there.
 - The Robux store is off (`fanWork = true`): Solo Leveling is someone else's IP.
 - The kit's full-server harness tests (`tests/battle_check` and the others built on
   `tests/harness.luau`) don't boot under this Lune version, on the kit as imported too; the
