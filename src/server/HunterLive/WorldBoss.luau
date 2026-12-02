@@ -1,0 +1,652 @@
+--[[
+	THE WORLD BOSS (BitLeveling, server): a colossal monster rises at one of the city's
+	landmarks every 20-30 minutes (Config.hunterLive.events.worldBoss), for the whole server.
+	It is the event director's (server/HunterLive/Events.luau) "worldBoss" kind.
+
+	  RISING   the "cine" worldBoss goes to every Hunter in the city ({ at, look, title, sub,
+	           rank, hold }); for the hold (4 s) it climbs out of the street, anchored, and it
+	           is not in the city's list of monsters: nothing can touch it, it touches nothing.
+	  BODY     an original monster of the kit (Hunter/Monsters: a frost giant, a rock colossus,
+	           a stone giant, a cinder golem, an ember wyrm, a sand wyrm) scaled to 30-60 studs
+	           (Model:ScaleTo). Hunters' blows find it through a stand-in at the street under it
+	           (WorldBossCore), which carries the giant's own Humanoid: every blow, move, curse,
+	           burn, parry and kill credit of the live city works on it unchanged.
+	  HEALTH   set when it has risen, from the Hunters in the city (Config hpPerDmg x each one's
+	           rank's blow, summed), and more for each Hunter who joins the fight later.
+	  BLOWS    its own, all marked on the floor first (fx "telegraph", drawn by client/
+	           CombatWorld like a dungeon boss's): a stomp where you stand, a sweep in front of
+	           it, a quake down a line, falling rock, a shockwave that leaves the middle safe, and
+	           in the last phase a cataclysm. What one takes is a share of THE HUNTER IT LANDS
+	           ON's own Health, so an E-rank crowd is never one-shot and an S-rank still feels it;
+	           guards, dodges and parries work (a parry exposes it).
+	  ROARS    at each new phase (66%, 33%) and now and then: everything near is staggered, and
+	           ADDS come (its own family, at the crowd's rank).
+	  ENDS     when it falls (everyone who took part is paid by their part: XP, money, shards,
+	           the Boss bounty's count, the world boss titles) or when its time is up (it sinks
+	           back under the street; a small share is paid).
+]]
+
+local WorldBoss = {}
+
+-- the colossi (original monsters of the kit, scaled up): kind, scale, name, title, the
+-- status its blows leave once it's angry, and a line for each new phase
+WorldBoss.ROSTER = {
+	{ id = "rimeheart", kind = "frost_giant", scale = 1.6, name = "Rimeheart", title = "the Frost Giant", status = "chill", lines = { "Frost spreads across the street from its feet.", "Its breath turns the air to falling ice." } },
+	{ id = "bastion", kind = "colossus", scale = 2, name = "Bastion", title = "the Rock Colossus", status = "stun", lines = { "The runes on its body burn brighter.", "It tears up the road to throw at you." } },
+	{ id = "oldcairn", kind = "stone_giant", scale = 1.8, name = "Old Cairn", title = "the Mountain That Walks", status = "stun", lines = { "Boulders break loose from its shoulders.", "The ground shakes with every step it takes." } },
+	{ id = "cinderjaw", kind = "magma_golem", scale = 3, name = "Cinderjaw", title = "the Cinder Colossus", status = "burn", lines = { "Its cracks pour out heat.", "The street under it starts to glow." } },
+	{ id = "ashmaw", kind = "dragonkin", scale = 2.2, name = "Ashmaw", title = "the Ember Wyrm", status = "burn", lines = { "It spreads its wings over the rooftops.", "Embers rain down on the whole block." } },
+	{ id = "hollowcoil", kind = "sand_wyrm", scale = 3, name = "Hollowcoil", title = "the Wyrm Under the Street", status = "stun", lines = { "It coils through the broken road.", "The street buckles in waves around it." } },
+}
+
+-- its blows: the shape on the floor, how long it shows, and what share of the Health of the
+-- Hunter it lands on it takes (before their guard and toughness)
+WorldBoss.MOVES = {
+	stomp = { shape = "circle", radius = 14, after = 1.3, share = 0.26 },
+	sweep = { shape = "cone", radius = 44, angle = 120, after = 1.15, share = 0.24 },
+	quake = { shape = "line", length = 95, width = 12, after = 1.25, share = 0.3, status = "stun" },
+	rockfall = { shape = "circle", radius = 9, after = 1.2, share = 0.18 },
+	shockwave = { shape = "ring", radius = 60, inner = 18, after = 1.6, share = 0.3 },
+	cataclysm = { shape = "line", length = 130, width = 12, after = 1.5, share = 0.32 },
+}
+WorldBoss.PHASES = { 0.66, 0.33 } -- the next phase starts below these shares of its Health
+
+local function v3t(v: Vector3): { number }
+	return { math.floor(v.X * 10 + 0.5) / 10, math.floor(v.Y * 10 + 0.5) / 10, math.floor(v.Z * 10 + 0.5) / 10 }
+end
+local function flat(v: Vector3): Vector3
+	local f = Vector3.new(v.X, 0, v.Z)
+	return if f.Magnitude > 1e-3 then f.Unit else Vector3.new(0, 0, -1)
+end
+local function flatDist(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+local function yawTo(d: Vector3): number
+	return math.atan2(-d.X, -d.Z)
+end
+-- the lowest and highest point of what a model shows
+local function extents(model: Model): (number, number)
+	local lo, hi = math.huge, -math.huge
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.95 then
+			local h = p.Size / 2
+			local cf = p.CFrame
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						local y = (cf * Vector3.new(h.X * sx, h.Y * sy, h.Z * sz)).Y
+						lo = math.min(lo, y)
+						hi = math.max(hi, y)
+					end
+				end
+			end
+		end
+	end
+	if lo == math.huge then
+		return 0, 10
+	end
+	return lo, hi
+end
+WorldBoss.extents = extents
+
+-- is a point inside a marked shape (flat)?
+local function inside(shape: string, at: Vector3, o: any, pos: Vector3): boolean
+	local off = Vector3.new(pos.X - at.X, 0, pos.Z - at.Z)
+	if shape == "circle" then
+		return off.Magnitude <= o.radius
+	elseif shape == "ring" then
+		return off.Magnitude <= o.radius and off.Magnitude >= (o.inner or 0)
+	elseif shape == "line" then
+		local along = off:Dot(o.dir)
+		local across = (off - o.dir * along).Magnitude
+		return along >= 0 and along <= o.length and across <= o.width / 2
+	elseif shape == "cone" then
+		return off.Magnitude <= o.radius and (off.Magnitude < 2 or off.Unit:Dot(o.dir) >= math.cos(math.rad((o.angle or 60) / 2)))
+	end
+	return false
+end
+WorldBoss.inside = inside
+
+function WorldBoss.kind(E: any, L: any): any
+	local S, Npcs, Map = L.S, L.Npcs, L.Map
+	local Monsters = Npcs.Monsters
+	local cfg = E.cfg.worldBoss
+	local RANK_DMG = L.RANK_DMG or { 14, 26, 50, 95, 170, 380 }
+	local rng = Random.new(os.time() % 100000 + 101)
+	local teleSerial = 0
+	local K: any = {}
+
+	local function bossPos(ev: any): Vector3
+		local r = ev.root
+		return if r and r.Parent then r.Position else ev.home
+	end
+	local function placeAt(ev: any, feetY: number)
+		local cf = CFrame.new(ev.home.X, feetY + ev.rootUp, ev.home.Z) * CFrame.Angles(0, ev.yaw, 0)
+		pcall(function()
+			ev.model:PivotTo(cf)
+		end)
+	end
+	local function face(ev: any, there: Vector3)
+		local r = ev.root
+		if r and r.Parent then
+			local d = Vector3.new(there.X - r.Position.X, 0, there.Z - r.Position.Z)
+			if d.Magnitude > 1 then
+				ev.yaw = yawTo(d.Unit)
+				pcall(function()
+					r.CFrame = CFrame.new(r.Position) * CFrame.Angles(0, ev.yaw, 0)
+				end)
+			end
+		end
+	end
+	local function setAttr(ev: any, name: string, value: any)
+		pcall(function()
+			ev.model:SetAttribute(name, value)
+		end)
+	end
+	-- what comes with it: its own family at the crowd's rank (or the rank's first kind)
+	local function addKind(ev: any): string
+		local d0 = Monsters.DEFS[ev.boss.kind]
+		local best, br = nil, -1
+		for _, id in (d0 and Monsters.FAMILIES[d0.family]) or {} do
+			local d = Monsters.DEFS[id]
+			if d.rank <= ev.addRank and d.rank > br and id ~= ev.boss.kind then
+				best, br = id, d.rank
+			end
+		end
+		if best and br >= ev.addRank - 1 then
+			return best
+		end
+		return Monsters.KINDS[ev.addRank][1]
+	end
+	local function spawnAdds(ev: any, n: number)
+		local live = E.alive(ev.monsters)
+		n = math.min(n, 8 - live)
+		if n <= 0 then
+			return
+		end
+		local kind = addKind(ev)
+		local here = bossPos(ev)
+		for k = 1, n do
+			local a = (k / n) * math.pi * 2 + rng:NextNumber() * 0.5
+			local at = Vector3.new(here.X + math.cos(a) * 28, ev.floorY, here.Z + math.sin(a) * 28)
+			local m = Npcs.spawnMonster(ev.addRank, at, ev.incident, kind, true)
+			E.trackMonster(ev, m)
+		end
+	end
+
+	-- a blow that's coming: marked on the floor, then it lands on whoever is still in it
+	local function telegraph(ev: any, shape: string, at: Vector3, o: any, after: number, share: number, status: string?)
+		teleSerial += 1
+		local id = 6000000 + teleSerial
+		local ground = Vector3.new(at.X, ev.floorY, at.Z)
+		local msg: any = { fx = "telegraph", id = id, shape = shape, at = v3t(ground), time = after, source = "boss", radius = o.radius, length = o.length, width = o.width, angle = o.angle, inner = o.inner }
+		if o.dir then
+			msg.dir = { o.dir.X, 0, o.dir.Z }
+		end
+		for _, p in E.near(ev.home, 420) do
+			E.send(p, msg)
+		end
+		task.delay(after, function()
+			local hit = false
+			if ev.state == "running" and ev.active then
+				local now = os.clock()
+				local mult = (1 + 0.12 * (ev.phase - 1)) * (if (ev.proxy.weakUntil or 0) > now then (ev.proxy.weakMult or 1) else 1)
+				for _, p in E.cityPlayers() do
+					local r = E.rootOf(p)
+					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+					if r and h and h.Health > 0 and inside(shape, ground, o, r.Position) then
+						local took = L.strikePlayer(ev.proxy, p, h.MaxHealth * share * mult)
+						if took > 0 then
+							hit = true
+							if status and L.applyStatus then
+								pcall(L.applyStatus, p, status, took)
+							end
+						end
+					end
+				end
+				-- (anyone else caught in it: a civilian is knocked flat, a Hunter of the
+				-- Association takes the blow)
+				for _, c in Npcs.civilians do
+					local cr = c.model.PrimaryPart
+					if cr and c.state ~= "down" and c.state ~= "shelter" and inside(shape, ground, o, cr.Position) then
+						Npcs.knockDown(c)
+					end
+				end
+				for _, r in Npcs.responders do
+					local rr = r.model.PrimaryPart
+					if rr and r.kind == "hunter" and r.hum.Health > 0 and inside(shape, ground, o, rr.Position) then
+						r.hum:TakeDamage(r.hum.MaxHealth * share)
+					end
+				end
+				if hit then
+					setAttr(ev, "Attacking", (ev.model:GetAttribute("Attacking") or 0) + 1)
+				end
+			end
+			for _, p in E.near(ev.home, 420) do
+				E.send(p, { fx = "telegraphEnd", id = id, hit = hit })
+			end
+		end)
+		return id
+	end
+	K.telegraph = telegraph
+
+	-- a roar: everything near is staggered, the street panics, and (often) its kin come
+	local function roar(ev: any, stun: boolean)
+		local here = bossPos(ev)
+		E.liveFx(E.near(ev.home, 600), { kind = "roar", at = v3t(here), radius = 45 })
+		setAttr(ev, "Casting", "roar")
+		task.delay(1.2, function()
+			setAttr(ev, "Casting", nil)
+		end)
+		if stun and L.applyStatus then
+			for _, p in E.near(here, 40) do
+				pcall(L.applyStatus, p, "stun", 0)
+			end
+		end
+		Npcs.react(ev.home, 220, Map.shelters, Map.waypoints)
+	end
+	K.roar = roar
+
+	-- one of its moves, at one of the Hunters near it
+	local function pattern(ev: any, now: number)
+		local here = bossPos(ev)
+		local targets = E.near(here, 200)
+		if #targets == 0 then
+			return
+		end
+		local t = targets[rng:NextInteger(1, #targets)]
+		local tr = E.rootOf(t)
+		if not tr then
+			return
+		end
+		local there = tr.Position
+		local dir = flat(there - here)
+		face(ev, there)
+		local phase = ev.phase
+		local pool = { "stomp", "sweep", "quake", "rockfall" }
+		if phase >= 2 then
+			table.insert(pool, "shockwave")
+			table.insert(pool, "adds")
+		end
+		if phase >= 3 then
+			table.insert(pool, "cataclysm")
+		end
+		local pick = pool[rng:NextInteger(1, #pool)]
+		if pick == ev.lastMove then
+			pick = pool[(table.find(pool, pick) :: number % #pool) + 1]
+		end
+		ev.lastMove = pick
+		local M = WorldBoss.MOVES
+		local speed = math.max(0.75, 1 - 0.1 * (phase - 1))
+		local angry = if phase >= 2 then ev.boss.status else nil
+		setAttr(ev, "Charging", pick)
+		local function calm(after: number)
+			task.delay(after, function()
+				setAttr(ev, "Charging", nil)
+			end)
+		end
+		if pick == "stomp" then
+			local o = M.stomp
+			telegraph(ev, "circle", there, { radius = o.radius + 2 * phase }, o.after * speed, o.share, angry)
+			calm(o.after * speed)
+		elseif pick == "sweep" then
+			local o = M.sweep
+			telegraph(ev, "cone", here, { radius = o.radius, angle = o.angle, dir = dir }, o.after * speed, o.share, angry)
+			calm(o.after * speed)
+		elseif pick == "quake" then
+			local o = M.quake
+			telegraph(ev, "line", here, { length = o.length, width = o.width, dir = dir }, o.after * speed, o.share, o.status)
+			calm(o.after * speed)
+		elseif pick == "rockfall" then
+			local o = M.rockfall
+			for k = 1, 3 + phase do
+				local p = targets[((k - 1) % #targets) + 1]
+				local r = E.rootOf(p)
+				if r then
+					local spot = r.Position + Vector3.new(rng:NextNumber(-16, 16), 0, rng:NextNumber(-16, 16))
+					telegraph(ev, "circle", spot, { radius = o.radius }, (o.after + k * 0.25) * speed, o.share, angry)
+				end
+			end
+			calm(o.after * speed + 1)
+		elseif pick == "shockwave" then
+			local o = M.shockwave
+			telegraph(ev, "ring", here, { radius = o.radius, inner = o.inner }, o.after * speed, o.share, angry)
+			calm(o.after * speed)
+		elseif pick == "cataclysm" then
+			local o = M.cataclysm
+			local perp = Vector3.new(-dir.Z, 0, dir.X)
+			telegraph(ev, "line", here - dir * o.length / 2, { length = o.length, width = o.width, dir = dir }, o.after * speed, o.share, angry)
+			telegraph(ev, "line", here - perp * o.length / 2, { length = o.length, width = o.width, dir = perp }, o.after * speed, o.share, angry)
+			telegraph(ev, "circle", there, { radius = 12 }, (o.after + 0.6) * speed, M.stomp.share, angry)
+			calm(o.after * speed + 0.6)
+		elseif pick == "adds" then
+			roar(ev, false)
+			spawnAdds(ev, math.clamp(1 + #E.cityPlayers(), 2, 4))
+			calm(1)
+		end
+		ev.nextMove = now + math.max(2.2, 4.4 - 0.7 * phase)
+	end
+	K.pattern = pattern
+
+	-- ── the event ──
+	function K.start(ev: any, opts: any)
+		local now = os.clock()
+		-- which one (one the kit has), and where (a landmark no Gate stands on)
+		local roster = {}
+		for _, b in WorldBoss.ROSTER do
+			if Monsters.DEFS[b.kind] and (opts.boss == nil or opts.boss == b.id) then
+				table.insert(roster, b)
+			end
+		end
+		if #roster == 0 then
+			error("no world boss the kit can build")
+		end
+		local pick = roster[rng:NextInteger(1, #roster)]
+		local spots = E.landmarks()
+		local spot = if typeof(opts.at) == "Vector3" then { label = opts.label or "the city", pos = opts.at } else nil
+		if not spot then
+			local free = {}
+			for _, s in spots do
+				local clear = true
+				for _, inc in L.incidents do
+					if flatDist(inc.pos, s.pos) < 60 then
+						clear = false
+					end
+				end
+				if clear then
+					table.insert(free, s)
+				end
+			end
+			local list = if #free > 0 then free else spots
+			spot = list[rng:NextInteger(1, #list)]
+		end
+		if not spot then
+			error("nowhere for it to rise")
+		end
+		ev.boss = pick
+		ev.home = spot.pos
+		ev.label = spot.label
+		ev.floorY = spot.pos.Y
+		ev.at = spot.pos
+		ev.title = string.upper(pick.name)
+		ev.sub = string.format("%s, at %s", pick.title, spot.label)
+		ev.objective = "It's rising. Get ready."
+		ev.presence = 160
+		ev.phase, ev.phases = 1, 1 + #WorldBoss.PHASES
+		ev.holdUntil = now + cfg.hold
+		ev.endsAt = ev.holdUntil + cfg.maxSeconds
+		ev.counted = {}
+		local city = E.cityPlayers()
+		ev.addRank = E.crowdRank(city)
+		-- facing the crowd
+		local c, n = Vector3.zero, 0
+		for _, p in city do
+			local r = E.rootOf(p)
+			if r then
+				c += r.Position
+				n += 1
+			end
+		end
+		ev.yaw = if n > 0 then yawTo(flat(c / n - ev.home)) else rng:NextNumber(0, math.pi * 2)
+		-- the body: the kit's monster, scaled up to a colossus
+		local model, hum = Monsters.build(pick.kind)
+		model.Name = pick.name
+		pcall(function()
+			model:ScaleTo(pick.scale)
+		end)
+		local lo, hi = extents(model)
+		local root = model.PrimaryPart :: BasePart
+		ev.height = hi - lo
+		ev.rootUp = root.Position.Y - lo
+		root.Anchored = true
+		model:SetAttribute("Boss", true)
+		model:SetAttribute("BossName", pick.name)
+		model:SetAttribute("WorldBoss", true)
+		model:SetAttribute("LiveEvent", ev.id)
+		model:SetAttribute("Rank", ev.rank)
+		hum.DisplayName = pick.name
+		hum.WalkSpeed = 0
+		pcall(function()
+			hum.NameDisplayDistance = 500
+			hum.HealthDisplayDistance = 500
+		end)
+		ev.model, ev.hum, ev.root = model, hum, root
+		placeAt(ev, ev.floorY - ev.height - 1)
+		model.Parent = Npcs.folder
+		pcall(function()
+			root:SetNetworkOwner(nil)
+		end)
+		table.insert(ev.parts, model)
+		-- what Hunters' blows find: a stand-in at the street under it, with its Humanoid
+		local coreModel = Instance.new("Model")
+		coreModel.Name = "WorldBossCore"
+		local core = Instance.new("Part")
+		core.Name = "Core"
+		core.Anchored = true
+		core.CanCollide = false
+		core.CanQuery = false
+		core.CanTouch = false
+		core.Transparency = 1
+		core.Size = Vector3.new(4, 6, 4)
+		core.CFrame = CFrame.new(ev.home.X, ev.floorY + 3, ev.home.Z)
+		core.Parent = coreModel
+		coreModel.PrimaryPart = core
+		coreModel:SetAttribute("LiveEvent", ev.id)
+		coreModel.Parent = Npcs.folder
+		table.insert(ev.parts, coreModel)
+		ev.core = core
+		local def = Monsters.DEFS[pick.kind]
+		local size = math.clamp(ev.height / 5.5, 5, 10)
+		ev.proxy = {
+			model = coreModel, hum = hum, rank = ev.rank, kind = pick.kind, incident = ev.incident, eventId = ev.id,
+			boss = true, worldBoss = true, cool = 0, busyUntil = math.huge, home = ev.home,
+			def = { name = pick.name, family = def.family, size = size, dmg = RANK_DMG[ev.rank], speed = cfg.speed or 9, reach = 5 + size * 2, aggro = 200, sp = {}, beh = "brute", cd = 2, range = 0 },
+		}
+		-- the cutscene: everyone in the city
+		local look = ev.home + Vector3.new(0, math.max(10, ev.height * 0.75), 0)
+		E.cine(city, { kind = "worldBoss", kind2 = "worldBoss", at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold })
+		Npcs.react(ev.home, 260, Map.shelters, Map.waypoints)
+		ev.startText = string.format("WORLD BOSS: %s, %s, is rising at %s. Every Hunter in the city, bring it down together!", pick.name, pick.title, spot.label)
+	end
+
+	-- risen: it can fight, and be fought
+	local function activate(ev: any, now: number)
+		placeAt(ev, ev.floorY)
+		ev.root.Anchored = false
+		ev.hum.WalkSpeed = ev.proxy.def.speed
+		local hp = 0
+		for _, p in E.cityPlayers() do
+			local r = math.clamp(math.max(1, E.rankOfPlayer(p)), 1, 6)
+			hp += cfg.hpPerDmg * RANK_DMG[r]
+			ev.counted[p] = true
+		end
+		hp = math.max(hp, cfg.hpPerDmg * RANK_DMG[1])
+		ev.hum.MaxHealth = hp
+		ev.hum.Health = hp
+		ev.maxHp = hp
+		table.insert(Npcs.monsters, ev.proxy)
+		ev.active = true
+		ev.nextMove = now + 2.5
+		ev.nextRoar = now + 24
+		ev.nextWalk = now
+		ev.objective = "Bring it down together. Get out of the marked ground."
+		roar(ev, false)
+	end
+
+	function K.step(ev: any, now: number)
+		E.sweep(ev)
+		if not ev.active then
+			-- climbing out of the street
+			local f = math.clamp((now - ev.t0) / math.max(0.1, cfg.hold), 0, 1)
+			local ease = 1 - (1 - f) * (1 - f)
+			placeAt(ev, ev.floorY - (ev.height + 1) * (1 - ease))
+			if now >= ev.holdUntil then
+				activate(ev, now)
+			end
+			return
+		end
+		local hum = ev.hum
+		if hum.Health <= 0 or not ev.model.Parent then
+			E.finish(ev, "won", string.format("%s has fallen at %s! Every Hunter who stood against it is being paid.", ev.boss.name, ev.label))
+			return
+		end
+		if now >= ev.endsAt then
+			E.finish(ev, "over", string.format("%s sank back under %s before it could be brought down.", ev.boss.name, ev.label))
+			return
+		end
+		local here = bossPos(ev)
+		ev.at = here
+		pcall(function()
+			ev.core.CFrame = CFrame.new(here.X, ev.floorY + 3, here.Z)
+		end)
+		-- a new phase: a roar, its kin, and harder blows
+		local share = hum.Health / math.max(1, hum.MaxHealth)
+		local want = 1
+		for i, at in WorldBoss.PHASES do
+			if share <= at then
+				want = i + 1
+			end
+		end
+		if want > ev.phase then
+			ev.phase = want
+			roar(ev, true)
+			spawnAdds(ev, math.clamp(2 + #E.cityPlayers(), 3, 6))
+			local line = ev.boss.lines[want - 1] or "It's angry now."
+			for _, p in E.near(ev.home, 600) do
+				E.send(p, { fx = "bossPhase", phase = want, name = ev.boss.name, line = line })
+			end
+			E.announce(string.format("%s is enraged at %s. %s", ev.boss.name, ev.label, line), "danger", false)
+			ev.nextMove = now + 2
+		end
+		-- walking to the Hunters (never far from where it rose)
+		if now >= ev.nextWalk then
+			ev.nextWalk = now + 1
+			local best, bd = nil, math.huge
+			for _, p in E.near(here, 260) do
+				local r = E.rootOf(p)
+				if r then
+					local d = flatDist(r.Position, here)
+					if d < bd then
+						best, bd = r.Position, d
+					end
+				end
+			end
+			local goal = here
+			if best and bd > 34 then
+				goal = best
+				local off = Vector3.new(goal.X - ev.home.X, 0, goal.Z - ev.home.Z)
+				if off.Magnitude > cfg.leash then
+					goal = ev.home + off.Unit * cfg.leash
+				end
+			end
+			pcall(function()
+				hum:MoveTo(Vector3.new(goal.X, ev.floorY, goal.Z))
+			end)
+		end
+		if now >= ev.nextRoar then
+			ev.nextRoar = now + 24
+			roar(ev, true)
+			if E.alive(ev.monsters) < 3 then
+				spawnAdds(ev, 2)
+			end
+		end
+		if now >= ev.nextMove then
+			pattern(ev, now)
+		end
+	end
+
+	function K.hurt(ev: any, m: any, _amount: number, player: Player)
+		-- (a Hunter who joins the fight late makes it that much tougher)
+		if m == ev.proxy and ev.active and not ev.counted[player] then
+			ev.counted[player] = true
+			local r = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
+			local add = cfg.hpPerDmg * RANK_DMG[r] * 0.6
+			local hum = ev.hum
+			if hum.Health > 0 then
+				local share = hum.Health / math.max(1, hum.MaxHealth)
+				hum.MaxHealth += add
+				hum.Health = math.min(hum.MaxHealth, hum.Health + add * share)
+			end
+		end
+	end
+
+	function K.finish(ev: any, outcome: string)
+		ev.active = false
+		if ev.proxy then
+			Npcs.removeMonster(ev.proxy)
+		end
+		local model = ev.model
+		local i = model and table.find(ev.parts, model)
+		if i then
+			table.remove(ev.parts, i)
+		end
+		if not model then
+			return
+		end
+		if outcome == "won" then
+			-- it falls; the crystals it carried scatter across the street
+			local here = bossPos(ev)
+			L.fx("kill", { at = { here.X, here.Y, here.Z }, rank = ev.rank, kind = ev.boss.kind })
+			local fought = 0
+			for _ in ev.scores do
+				fought += 1
+			end
+			for k = 1, math.clamp(6 + fought * 2, 6, 16) do
+				local a = k * 2.399
+				local c = L.dropCrystal(Vector3.new(here.X + math.cos(a) * (6 + k * 1.5), 0, here.Z + math.sin(a) * (6 + k * 1.5)), ev.rank, ev.floorY)
+				if c then
+					c:SetAttribute("Event", ev.id)
+				end
+			end
+			task.delay(3, function()
+				model:Destroy()
+			end)
+		else
+			-- it sinks back under the street
+			pcall(function()
+				ev.root.Anchored = true
+			end)
+			local lo = ev.floorY
+			for k = 1, 8 do
+				task.delay(k * 0.25, function()
+					if model.Parent then
+						placeAt(ev, lo - (ev.height + 1) * k / 8)
+					end
+				end)
+			end
+			task.delay(2.3, function()
+				model:Destroy()
+			end)
+		end
+	end
+
+	function K.view(ev: any, player: Player, v: any)
+		local hum = ev.hum
+		v.boss = { name = ev.boss.name, title = ev.boss.title, hp = math.floor(math.max(0, hum.Health)), maxHp = math.floor(hum.MaxHealth), phase = ev.phase, phases = ev.phases, rising = (not ev.active) or nil }
+		local list = {}
+		for p, c in ev.scores do
+			if c.dealt > 0 then
+				table.insert(list, { name = p.DisplayName or p.Name, dealt = math.floor(c.dealt), uid = p.UserId })
+			end
+		end
+		table.sort(list, function(a, b)
+			if a.dealt ~= b.dealt then
+				return a.dealt > b.dealt
+			end
+			return a.uid < b.uid
+		end)
+		local top = {}
+		for i = 1, math.min(5, #list) do
+			table.insert(top, { name = list[i].name, dealt = list[i].dealt, me = list[i].uid == player.UserId or nil })
+		end
+		v.top = top
+		local own = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
+		local R = E.REWARD or {}
+		v.bounty = math.floor((R.money and R.money[own] or 10) * (R.worldBoss and R.worldBoss.money or 3) + 0.5)
+	end
+
+	local _ = S
+	return K
+end
+
+return WorldBoss
