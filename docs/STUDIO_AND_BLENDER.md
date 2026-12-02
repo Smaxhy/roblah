@@ -285,6 +285,8 @@ hides the part and keeps its collision; a dungeon door's meshes go when the door
 built is watched, so a kit that arrives later (Studio's import, `Hunter/KitFromIds` at start) dresses
 the city and every dungeon still standing when it comes. `tests/world_kit_check` holds all of this.
 
+![The places as parts, and with the world kit, from the same cameras](images/world_kit.jpg)
+
 ## Getting the meshes and textures into the game
 
 The meshes and effect textures are made here, in the repo. Roblox has to host them before a game
