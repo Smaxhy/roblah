@@ -458,6 +458,9 @@ function WorldBoss.kind(E: any, L: any): any
 	local function activate(ev: any, now: number)
 		placeAt(ev, ev.floorY)
 		ev.root.Anchored = false
+		pcall(function()
+			ev.root:SetNetworkOwner(nil) -- (the server walks it, not whoever stands nearest)
+		end)
 		ev.hum.WalkSpeed = ev.proxy.def.speed
 		local hp = 0
 		for _, p in E.cityPlayers() do
