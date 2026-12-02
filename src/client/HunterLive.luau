@@ -1532,7 +1532,8 @@ function HunterLive.start(opts: any?)
 			-- (a boss has its own bar across the top: its plate here is only the lock's mark)
 			local isBoss = m:GetAttribute("Boss") == true
 			local bossName = m:GetAttribute("BossName")
-			local name = if isBoss and type(bossName) == "string" then bossName elseif hum.DisplayName ~= "" then hum.DisplayName else m.Name
+			local eliteName = m:GetAttribute("EliteName")
+			local name = if isBoss and type(bossName) == "string" then bossName elseif type(eliteName) == "string" then eliteName elseif hum.DisplayName ~= "" then hum.DisplayName else m.Name
 			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss })
 		else
 			hud:setTarget(nil)
