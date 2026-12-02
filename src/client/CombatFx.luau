@@ -1745,21 +1745,34 @@ local function bindCamera()
 	end
 	cam.bound = true
 	pcall(function()
+		-- (last on, first off: client/PlayerCamera's framing and client/Cinematics' shots go on
+		-- between Roblox's camera and this, and come off after it)
 		local base = Enum.RenderPriority.Camera.Value
-		RunService:BindToRenderStep("CombatFxCameraUndo", base - 1, function()
+		RunService:BindToRenderStep("CombatFxCameraUndo", base - 3, function()
 			pcall(camUndo)
 		end)
-		RunService:BindToRenderStep("CombatFxCamera", base + 2, function(dt)
+		RunService:BindToRenderStep("CombatFxCamera", base + 3, function(dt)
 			pcall(CombatFx._camStep, dt)
 		end)
 	end)
 end
+-- the "Camera shake" choice (client/UI/Settings: Kit.shakeScale, 1 full, 0.45 gentle, 0 off)
+local function shakeScale(): number
+	local Kit = ui("Kit")
+	local s = Kit and tonumber(Kit.shakeScale)
+	return if s then math.clamp(s, 0, 1.5) else 1
+end
+CombatFx.shakeScale = shakeScale
 function CombatFx.shake(amount: number)
 	if not quality().effects or worldStageUp() then
 		return
 	end
+	local k = shakeScale()
+	if k <= 0 then
+		return
+	end
 	bindCamera()
-	cam.trauma = math.min(1.3, math.max(cam.trauma, 0) + amount)
+	cam.trauma = math.min(1.3, math.max(cam.trauma, 0) + amount * k)
 end
 function CombatFx.shakeAt(pos: Vector3, amount: number, radius: number)
 	local ok, hrp = pcall(function()

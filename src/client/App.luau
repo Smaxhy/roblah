@@ -56,6 +56,10 @@ local BackdropMere = require(script.Parent:WaitForChild("Backdrop"))
 local BackdropCity = require(script.Parent:WaitForChild("BackdropCity"))
 local Music = require(script.Parent:WaitForChild("Music"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
+-- (BitLeveling) a Hunter rank that rises (an awakening, a re-awakening) is a moment in the city
+local okCine, Cinematics = pcall(function()
+	return require(script.Parent:WaitForChild("Cinematics", 2))
+end)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -1137,6 +1141,9 @@ function App.start()
 			loreFound(res.codexNew)
 		end
 		if res.life and not staleLife(res.life) then
+			if okCine and Cinematics then
+				pcall(Cinematics.lifeChanged, state.life, res.life)
+			end
 			state.life = res.life
 		end
 		-- (v0.16) a boss battle: its end, or this turn of it

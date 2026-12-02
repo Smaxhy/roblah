@@ -193,6 +193,25 @@ function Settings.open(ctx, layer: Instance)
 	Settings.choice(content, nextOrder(), "Cutscenes", { { id = "full", name = "All" }, { id = "fights", name = "Fights only" }, { id = "off", name = "Off" } }, settings.cutscenes or "full", function(id)
 		ctx.actions.setSetting("cutscenes", id)
 	end)
+	-- (BitLeveling) the live city's cutscenes and camera (client/Cinematics, client/PlayerCamera):
+	-- kept on Kit for the session, and offered to the server quietly (kept if it keeps them)
+	local function quietSave(key: string, value: any)
+		task.spawn(function()
+			pcall(function()
+				local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim"):FindFirstChild("Remotes")
+				remotes:FindFirstChild("Request"):InvokeServer("setSetting", { key = key, value = value })
+			end)
+		end)
+	end
+	Settings.choice(content, nextOrder(), "Cutscene length", { { id = "full", name = "Full" }, { id = "short", name = "Short" } }, Kit.cineLength or settings.cineLength or "full", function(id)
+		Kit.cineLength = id
+		quietSave("cineLength", id)
+	end)
+	Settings.choice(content, nextOrder(), "Camera shake", { { id = "full", name = "Full" }, { id = "gentle", name = "Gentle" }, { id = "off", name = "Off" } }, Kit.cameraShake or settings.camShake or "full", function(id)
+		Kit.cameraShake = id
+		Kit.shakeScale = ({ full = 1, gentle = 0.45, off = 0 })[id] or 1
+		quietSave("camShake", id)
+	end)
 	Kit.text({
 		Text = "Playing on " .. Layout.kind() .. ".",
 		FontFace = F.ui,
