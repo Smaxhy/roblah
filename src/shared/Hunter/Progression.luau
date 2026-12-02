@@ -414,7 +414,7 @@ local function polar(r: number, deg: number): { number }
 	local a = math.rad(deg)
 	return { math.cos(a) * r, math.sin(a) * r }
 end
-local function mirror(points: { { number } }): { { number } }
+local function _mirror(points: { { number } }): { { number } }
 	local out = {}
 	for i, p in points do
 		out[i] = { -p[1], p[2] }
@@ -1118,14 +1118,16 @@ do
 			end
 			if not pick then
 				local n = 2
-				pick = ab.name .. " Awakened"
-				while taken[string.lower(pick :: string)] do
-					pick = ab.name .. " Awakened " .. n
+				local made: string = ab.name .. " Awakened"
+				while taken[string.lower(made)] do
+					made = ab.name .. " Awakened " .. n
 					n += 1
 				end
+				pick = made
 			end
-			taken[string.lower(pick :: string)] = true
-			evolvedNames[ab.id] = pick :: string
+			local name: string = pick or ab.name
+			taken[string.lower(name)] = true
+			evolvedNames[ab.id] = name
 		end
 	end
 end
@@ -1222,7 +1224,8 @@ function Progression.effective(ab: any, B: any?, mods: { any }?, rank: number?, 
 	local v = table.clone(if r >= M.ranks then Progression.evolved(ab) else ab)
 	v.rank = r
 	-- what the stars change about how it works
-	for _, m in mods or {} do
+	local list: { any } = mods or {}
+	for _, m in list do
 		if matches(m.match, v, class) then
 			for key, f in m.mul or {} do
 				if type(v[key]) == "number" then

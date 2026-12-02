@@ -444,7 +444,8 @@ function Progress.install(L: any): any
 		end
 		-- the others who hurt it badly enough
 		local max = math.max(1, m.hum and m.hum.MaxHealth or 1)
-		for p, dealt in hurtBy[m] or {} do
+		local by: { [Player]: number } = hurtBy[m] or {}
+		for p, dealt in by do
 			local s2 = S.sessions[p]
 			if p ~= killer and s2 and walking[p] and dealt >= max * XP.assistShare then
 				bump(stateOf(s2), "assists")
