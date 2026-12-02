@@ -365,7 +365,9 @@ function App.start()
 		-- (a game that doesn't draw its places as flat pictures builds them from parts instead)
 		SceneArt.diorama = if hello.info.noFlatArt
 			then function(parent, scene, seed, opts)
-				return Stage.diorama(ctx, parent, SceneArt.alias and SceneArt.alias[scene] or scene, seed, opts)
+				-- (a place of the game's own is built as itself; the alias is only for flat art)
+				local own = table.find(Stage.setIds(), scene) ~= nil
+				return Stage.diorama(ctx, parent, if own then scene elseif SceneArt.alias and SceneArt.alias[scene] then SceneArt.alias[scene] else scene, seed, opts)
 			end
 			else nil
 		SceneArt.alias = SceneArt.alias or {}

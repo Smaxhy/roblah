@@ -1218,7 +1218,7 @@ local THREAT = {
 	{ 0.5, "Even", "A fair fight." },
 	{ 0.3, "High", "Stronger than you. It can be done." },
 	{ 0.12, "Deadly", "Far stronger than you. People don't come back from this." },
-	{ -1, "Suicide", "Nothing you have will stop it." },
+	{ -1, "Hopeless", "Nothing you have will stop it." },
 }
 function Battle.threat(odds: number): any
 	for level, t in THREAT do
@@ -1226,7 +1226,7 @@ function Battle.threat(odds: number): any
 			return { level = level, word = t[2], line = t[3], odds = odds }
 		end
 	end
-	return { level = 5, word = "Suicide", line = THREAT[5][3], odds = odds }
+	return { level = 5, word = "Hopeless", line = THREAT[5][3], odds = odds }
 end
 
 function Battle.checkpointLine(b: any, def: any): string

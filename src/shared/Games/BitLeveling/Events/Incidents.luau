@@ -189,7 +189,7 @@ for r = 1, 6 do
 			id = "hw_city_" .. L .. v.suffix,
 			title = "{gARank} Gate in {gCity}",
 			text = "{gTime} {gScene} {gCrowd} {gWarn}",
-			art = "street",
+			art = "gate_street",
 			tags = if r >= 4 then { "danger", "gate" } else { "gate" },
 			choices = v.choices,
 		})
@@ -261,7 +261,7 @@ for r = 1, 6 do
 			id = "hw_break_" .. L .. v.suffix,
 			title = if v.suffix == "_h" then "Emergency Call: Dungeon Break at {gPlace}" else "Dungeon Break: {gPlace}",
 			text = "{gTime} {gScene} {gCrowd} {gWarn}",
-			art = "street",
+			art = "gate_street",
 			tags = { "danger", "gate" },
 			choices = v.choices,
 		})
@@ -339,7 +339,7 @@ for r = 1, 6 do
 			id = "hw_raid_" .. L .. v.suffix,
 			title = v.title,
 			text = "{gTime} {gScene} {gCrowd} {gWarn}",
-			art = "underpass",
+			art = "gate_cave",
 			tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 			choices = v.choices,
 		})
@@ -350,7 +350,7 @@ for r = 1, 6 do
 		id = "hw_red_" .. L,
 		title = "Red Gate",
 		text = "{gScene} {gCrowd} Nobody outside can come in. The way out won't open until the boss is dead. The reading said {gRank}. It was wrong.",
-		art = "hall",
+		art = "red_gate",
 		tags = { "danger", "gate", "strange" },
 		choices = {
 			{
@@ -390,7 +390,7 @@ for r = 1, 6 do
 		id = "hw_double_" .. L,
 		title = "Double Dungeon",
 		text = "{gScene} {gCrowd} The reading was {gRank}. Whatever is through that second entrance is not.",
-		art = "hall",
+		art = "gate_cave",
 		tags = { "danger", "gate", "strange" },
 		choices = {
 			{

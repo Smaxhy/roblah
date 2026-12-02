@@ -61,7 +61,7 @@ Looks.PALETTE = {
 	{ id = "gold", name = "Gold", color = { 214, 172, 72 } },
 	{ id = "red", name = "Red", color = { 214, 52, 52 } },
 	{ id = "crimson", name = "Crimson", color = { 160, 28, 36 } },
-	{ id = "wine", name = "Wine", color = { 102, 22, 40 } },
+	{ id = "wine", name = "Burgundy", color = { 102, 22, 40 } },
 	{ id = "pink", name = "Pink", color = { 232, 140, 176 } },
 	{ id = "lavender", name = "Lavender", color = { 176, 156, 226 } },
 	{ id = "violet", name = "Violet", color = { 110, 60, 170 } },
@@ -587,7 +587,7 @@ Looks.PRESETS = {
 	-- ICONIC: original looks
 	{ id = "gate_breaker", acc = { "acc_gatebreaker_mantle", "acc_blood_ruby_ring" }, cat = "iconic", rank = "S", name = "Gate Breaker", desc = "Black fur coat, a greatsword on the back, red eyes. The break stops here.", look = { top = "fur_coat", topColor = "black", trim = "crimson", bottom = "leather_pants", bottomColor = "black", shoes = "boots", gloves = "leather", armor = "spiked", armorColor = "charcoal", back = "greatsword", backColor = "black", weapon = "none", eyeGlow = "red", aura = "crimson", marks = "scar_eye" } },
 	{ id = "frost_empress", acc = { "acc_frostglass_pendant", "acc_twin_orbs" }, cat = "iconic", rank = "S", name = "Frost Empress", desc = "White archmage robes, a crown of ice-light, winter in the air.", look = { top = "archmage", topColor = "white", trim = "sky", bottom = "long_robe", bottomColor = "sky", shoes = "curled", armor = "none", headwear = "spectral_crown", back = "mana_wings", backColor = "sky", weapon = "focus_orb", aura = "frost", eyeGlow = "white" } },
-	{ id = "crimson_duelist", acc = { "acc_warlord_brooch", "acc_blood_ruby_ring" }, cat = "iconic", rank = "A", name = "Crimson Duelist", desc = "A sorcerer's cut in wine and gold, a half cape, a rapier.", look = { top = "sorcerer", topColor = "wine", trim = "gold", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "silk", armor = "breastplate", armorColor = "gold", back = "half_cape", backColor = "crimson", weapon = "duelist_rapier", extra = "earrings" } },
+	{ id = "crimson_duelist", acc = { "acc_warlord_brooch", "acc_blood_ruby_ring" }, cat = "iconic", rank = "A", name = "Crimson Duelist", desc = "A sorcerer's cut in burgundy and gold, a half cape, a rapier.", look = { top = "sorcerer", topColor = "wine", trim = "gold", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "silk", armor = "breastplate", armorColor = "gold", back = "half_cape", backColor = "crimson", weapon = "duelist_rapier", extra = "earrings" } },
 	{ id = "ashen_wanderer", acc = { "acc_red_tassel", "acc_lucky_coin" }, cat = "iconic", rank = "B", name = "Ashen Wanderer", desc = "Grey travelling robe, a straw hat, a katana nobody's seen drawn.", look = { top = "travel_robe", topColor = "ash", trim = "charcoal", bottom = "baji", bottomColor = "charcoal", shoes = "sandals", gloves = "wraps", armor = "none", headwear = "sedge_hat", back = "sheath", backColor = "charcoal", weapon = "plain_katana" } },
 	{ id = "summoner_queen", acc = { "acc_ninth_circle", "acc_archmage_seal" }, cat = "iconic", rank = "S", name = "Summoner of the Deep", desc = "Plum summoner's robes, demon horns, a circle of runes.", look = { top = "summoner", topColor = "plum", trim = "lavender", bottom = "long_robe", bottomColor = "shadow", shoes = "curled", gloves = "long", armor = "none", headwear = "horns", back = "rune_ring", backColor = "lavender", weapon = "focus_orb", aura = "void", eyeGlow = "violet" } },
 }
