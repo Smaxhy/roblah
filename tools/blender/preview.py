@@ -955,6 +955,11 @@ def main():
     if what == "dungeon":
         dungeon(sys.argv[sys.argv.index("dungeon") + 1:])
         return
+    if what == "world":
+        # the world kit on the city, the dungeons and the sparring hall, before and after (world_preview.py)
+        import world_preview
+        world_preview.main(sys.argv[sys.argv.index("world") + 1:])
+        return
     layout = json.load(open(LAYOUT))
     rank = "EDCBAS"
     if what in ("monsters", "all"):

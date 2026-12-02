@@ -39,6 +39,11 @@
 ]]
 
 local Workspace = game:GetService("Workspace")
+-- the world kit (Hunter/WorldKit): Blender meshes over the hall's parts, when the place has them
+local WorldKit: any = nil
+pcall(function()
+	WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+end)
 
 local Arena = {}
 
@@ -75,6 +80,19 @@ local function part(parent: Instance, name: string, size: Vector3, cf: CFrame, c
 	p.Parent = parent
 	return p
 end
+-- what the world kit draws a part as (WorldRole; WorldTurn turns the mesh; cover: drawn by the mesh around it)
+local function role(p: BasePart, name: string?, turn: number?, cover: boolean?): BasePart
+	if name then
+		p:SetAttribute("WorldRole", name)
+	end
+	if turn then
+		p:SetAttribute("WorldTurn", turn)
+	end
+	if cover then
+		p:SetAttribute("WorldCover", true)
+	end
+	return p
+end
 
 function Arena.build(origin: Vector3, blood: boolean): (Model, Vector3)
 	local model = Instance.new("Model")
@@ -94,7 +112,7 @@ function Arena.build(origin: Vector3, blood: boolean): (Model, Vector3)
 	for i = 0, 3 do
 		local a = i * math.pi / 2
 		local out = Vector3.new(math.sin(a), 0, math.cos(a))
-		part(model, "Mat", Vector3.new(S - 8, 0.4, 8), CFrame.new(c + out * (S / 2 - 6) + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, a, 0), MAT, Enum.Material.Fabric)
+		role(part(model, "Mat", Vector3.new(S - 8, 0.4, 8), CFrame.new(c + out * (S / 2 - 6) + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, a, 0), MAT, Enum.Material.Fabric), "gym_mat")
 	end
 	-- the ring: a painted circle in 24 strokes, a centre line and two starting marks
 	local R = HALL.ring
@@ -116,13 +134,13 @@ function Arena.build(origin: Vector3, blood: boolean): (Model, Vector3)
 			part(model, "Wall", Vector3.new(S + 4, W, 2), cf, WALL, Enum.Material.Concrete)
 			-- a scoreboard frame on the end walls (the numbers are the HUD's)
 			part(model, "Board", Vector3.new(26, 9, 0.6), cf * CFrame.new(0, W * 0.18, -1.3), Color3.fromRGB(22, 24, 28), Enum.Material.SmoothPlastic)
-			part(model, "BoardRim", Vector3.new(27.4, 10.4, 0.4), cf * CFrame.new(0, W * 0.18, -1.05), STEEL, Enum.Material.Metal)
+			role(part(model, "BoardRim", Vector3.new(27.4, 10.4, 0.4), cf * CFrame.new(0, W * 0.18, -1.05), STEEL, Enum.Material.Metal), "scoreboard_frame")
 		else
 			part(model, "WallLow", Vector3.new(S + 4, 8, 2), cf * CFrame.new(0, -W / 2 + 4, 0), WALL, Enum.Material.Concrete)
 			part(model, "WallHigh", Vector3.new(S + 4, 5, 2), cf * CFrame.new(0, W / 2 - 2.5, 0), WALL, Enum.Material.Concrete)
 			part(model, "Windows", Vector3.new(S + 4, W - 13, 0.6), cf * CFrame.new(0, 1.5, 0), Color3.fromRGB(150, 190, 220), Enum.Material.Glass, { Transparency = 0.55 })
 			for k = -2, 2 do
-				part(model, "Mullion", Vector3.new(1, W - 13, 1.4), cf * CFrame.new(k * (S / 5), 1.5, 0), STEEL, Enum.Material.Metal)
+				role(part(model, "Mullion", Vector3.new(1, W - 13, 1.4), cf * CFrame.new(k * (S / 5), 1.5, 0), STEEL, Enum.Material.Metal), "mullion_steel")
 			end
 		end
 	end
@@ -130,10 +148,10 @@ function Arena.build(origin: Vector3, blood: boolean): (Model, Vector3)
 	part(model, "Roof", Vector3.new(S + 4, 2, S + 4), CFrame.new(c + Vector3.new(0, W + 1, 0)), Color3.fromRGB(90, 92, 98), Enum.Material.Metal)
 	for k = -2, 2 do
 		local z = k * (S / 5)
-		part(model, "Truss", Vector3.new(S, 2, 1.4), CFrame.new(c + Vector3.new(0, W - 2, z)), STEEL, Enum.Material.Metal)
+		role(part(model, "Truss", Vector3.new(S, 2, 1.4), CFrame.new(c + Vector3.new(0, W - 2, z)), STEEL, Enum.Material.Metal), "truss_steel")
 		for _, x in { -S / 4, S / 4 } do
 			part(model, "Cable", Vector3.new(0.2, 5, 0.2), CFrame.new(c + Vector3.new(x, W - 5.5, z)), STEEL, Enum.Material.Metal, { CanCollide = false })
-			local lamp = part(model, "Lamp", Vector3.new(4, 1, 4), CFrame.new(c + Vector3.new(x, W - 8.5, z)), Color3.fromRGB(40, 42, 46), Enum.Material.Metal, { CanCollide = false })
+			local lamp = role(part(model, "Lamp", Vector3.new(4, 1, 4), CFrame.new(c + Vector3.new(x, W - 8.5, z)), Color3.fromRGB(40, 42, 46), Enum.Material.Metal, { CanCollide = false }), "lamp_shade")
 			part(model, "Bulb", Vector3.new(3.2, 0.3, 3.2), CFrame.new(c + Vector3.new(x, W - 9.1, z)), LAMP, Enum.Material.Neon, { CanCollide = false })
 			local light = Instance.new("PointLight")
 			light.Color = LAMP
@@ -146,18 +164,22 @@ function Arena.build(origin: Vector3, blood: boolean): (Model, Vector3)
 	for _, side in { -1, 1 } do
 		for k = -1, 1 do
 			local at = c + Vector3.new(side * (S / 2 - 3), 0, k * 30)
-			part(model, "BenchSeat", Vector3.new(2.6, 0.6, 14), CFrame.new(at + Vector3.new(0, 2.2, 0)), Color3.fromRGB(120, 86, 56), Enum.Material.Wood)
-			part(model, "BenchLeg", Vector3.new(2.2, 2, 0.6), CFrame.new(at + Vector3.new(0, 1, 6)), STEEL, Enum.Material.Metal)
-			part(model, "BenchLeg", Vector3.new(2.2, 2, 0.6), CFrame.new(at + Vector3.new(0, 1, -6)), STEEL, Enum.Material.Metal)
+			role(part(model, "BenchSeat", Vector3.new(2.6, 0.6, 14), CFrame.new(at + Vector3.new(0, 2.2, 0)), Color3.fromRGB(120, 86, 56), Enum.Material.Wood), "bench_gym", 90)
+			role(part(model, "BenchLeg", Vector3.new(2.2, 2, 0.6), CFrame.new(at + Vector3.new(0, 1, 6)), STEEL, Enum.Material.Metal), nil, nil, true)
+			role(part(model, "BenchLeg", Vector3.new(2.2, 2, 0.6), CFrame.new(at + Vector3.new(0, 1, -6)), STEEL, Enum.Material.Metal), nil, nil, true)
 		end
 	end
 	local rackAt = c + Vector3.new(S / 2 - 26, 0, -(S / 2 - 3))
-	part(model, "Rack", Vector3.new(14, 0.6, 1.4), CFrame.new(rackAt + Vector3.new(0, 4.5, 0)), Color3.fromRGB(110, 80, 52), Enum.Material.Wood)
-	part(model, "Rack", Vector3.new(14, 0.6, 1.4), CFrame.new(rackAt + Vector3.new(0, 1.2, 0)), Color3.fromRGB(110, 80, 52), Enum.Material.Wood)
+	role(part(model, "Rack", Vector3.new(14, 0.6, 1.4), CFrame.new(rackAt + Vector3.new(0, 4.5, 0)), Color3.fromRGB(110, 80, 52), Enum.Material.Wood), "weapon_rack_wall")
+	role(part(model, "Rack", Vector3.new(14, 0.6, 1.4), CFrame.new(rackAt + Vector3.new(0, 1.2, 0)), Color3.fromRGB(110, 80, 52), Enum.Material.Wood), nil, nil, true)
 	for k = -2, 2 do
-		part(model, "PracticeBlade", Vector3.new(0.35, 6, 0.9), CFrame.new(rackAt + Vector3.new(k * 2.6, 3.6, 0.3)) * CFrame.Angles(0, 0, 0.12), Color3.fromRGB(150, 128, 96), Enum.Material.Wood, { CanCollide = false })
+		role(part(model, "PracticeBlade", Vector3.new(0.35, 6, 0.9), CFrame.new(rackAt + Vector3.new(k * 2.6, 3.6, 0.3)) * CFrame.Angles(0, 0, 0.12), Color3.fromRGB(150, 128, 96), Enum.Material.Wood, { CanCollide = false }), "practice_sword")
 	end
 	model.Parent = Workspace
+	-- the world kit over it, now or whenever it arrives (no kit: nothing changes)
+	if WorldKit then
+		pcall(WorldKit.watch, model)
+	end
 	return model, Vector3.new(c.X, floorY, c.Z)
 end
 

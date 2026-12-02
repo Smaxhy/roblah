@@ -87,6 +87,12 @@ function HunterLive.install(S)
 			local loaded = MeshLibrary.load()
 			print(if loaded then "[BitLeveling] mesh kit ready: monsters, weapons and gear use the Blender meshes" else "[BitLeveling] no mesh kit: monsters, weapons and gear are built from parts")
 		end
+		-- the world kit (the city, dungeons, the sparring hall: Hunter/WorldKit), now or when it arrives
+		local okWorld, WorldKit = pcall(require, Shared:WaitForChild("Hunter"):WaitForChild("WorldKit"))
+		if okWorld then
+			local ready = WorldKit.load()
+			print(if ready then "[BitLeveling] world kit ready: the city and the dungeons use the Blender meshes" else "[BitLeveling] no world kit yet: the places are parts until one arrives")
+		end
 	end)
 	local hunter = Shared:WaitForChild("Hunter")
 	local Looks = require(hunter:WaitForChild("Looks"))
