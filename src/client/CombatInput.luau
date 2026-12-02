@@ -38,10 +38,12 @@ local opts: any = nil
 local leftHeld: number? = nil
 local rightDown: any = nil
 local padLayer = false
+local guardUp = false -- the guard was raised from here (so letting go lowers it, and only then)
 
-local KEY_SLOT = { [Enum.KeyCode.Q] = "Q", [Enum.KeyCode.E] = "E", [Enum.KeyCode.R] = "R", [Enum.KeyCode.T] = "T", [Enum.KeyCode.G] = "G" }
+-- (by the key's name: the same key is always the same word)
+local KEY_SLOT = { Q = "Q", E = "E", R = "R", T = "T", G = "G" }
 -- with LT held, these are the moves
-local PAD_SLOT = { [Enum.KeyCode.ButtonX] = "Q", [Enum.KeyCode.ButtonY] = "E", [Enum.KeyCode.ButtonB] = "R", [Enum.KeyCode.ButtonR1] = "T", [Enum.KeyCode.ButtonR2] = "G" }
+local PAD_SLOT = { ButtonX = "Q", ButtonY = "E", ButtonB = "R", ButtonR1 = "T", ButtonR2 = "G" }
 
 local function isPad(t: Enum.UserInputType): boolean
 	return string.sub(t.Name, 1, 7) == "Gamepad"
@@ -109,11 +111,12 @@ local function began(input: any, processed: boolean?)
 		return
 	end
 	local key, t = input.KeyCode, input.UserInputType
+	local name = if typeof(key) == "EnumItem" then key.Name else ""
 	-- the controller
 	if key == Enum.KeyCode.ButtonL2 then
 		padLayer = true
-	elseif padLayer and PAD_SLOT[key] then
-		act("skill", { slot = PAD_SLOT[key] })
+	elseif padLayer and PAD_SLOT[name] then
+		act("skill", { slot = PAD_SLOT[name] })
 	elseif key == Enum.KeyCode.ButtonR1 then
 		act("attack")
 	elseif key == Enum.KeyCode.ButtonR2 then
@@ -121,6 +124,7 @@ local function began(input: any, processed: boolean?)
 	elseif key == Enum.KeyCode.ButtonB then
 		act("dodge")
 	elseif key == Enum.KeyCode.ButtonL1 then
+		guardUp = true
 		act("block", { on = true })
 	elseif key == Enum.KeyCode.DPadUp then
 		act("potion")
@@ -136,15 +140,16 @@ local function began(input: any, processed: boolean?)
 	elseif t == Enum.UserInputType.MouseButton3 then
 		act("lock")
 	-- the keyboard
-	elseif KEY_SLOT[key] then
+	elseif t == Enum.UserInputType.Keyboard and KEY_SLOT[name] then
 		-- (E also collects a crystal or opens a cache: while a prompt is up, E is the prompt's)
 		if key == Enum.KeyCode.E and opts.promptOpen and opts.promptOpen() then
 			return
 		end
-		act("skill", { slot = KEY_SLOT[key] })
+		act("skill", { slot = KEY_SLOT[name] })
 	elseif key == Enum.KeyCode.LeftShift then
 		act("dodge")
 	elseif key == Enum.KeyCode.F then
+		guardUp = true
 		act("block", { on = true })
 	elseif key == Enum.KeyCode.X then
 		act("potion")
@@ -165,8 +170,11 @@ local function ended(input: any)
 	if key == Enum.KeyCode.ButtonL2 then
 		padLayer = false
 	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonL1 then
-		-- (a guard always comes down, walking or not)
-		act("block", { on = false })
+		-- (a guard that went up always comes down, walking or not)
+		if guardUp then
+			guardUp = false
+			act("block", { on = false })
+		end
 	elseif t == Enum.UserInputType.MouseButton1 then
 		leftHeld = nil
 	elseif t == Enum.UserInputType.MouseButton2 then

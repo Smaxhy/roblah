@@ -13,7 +13,7 @@
 
 		CombatWorld.init({ root = Folder })              where its parts go
 		CombatWorld.telegraph(d)      { id, shape = "circle" | "cone" | "line" | "ring", at, dir?,
-		                                radius?, length?, width?, angle? (degrees), time, source }
+		                                radius?, inner?, length?, width?, angle? (degrees), time, source }
 		CombatWorld.telegraphEnd(d)   { id, hit }
 		CombatWorld.damage(d)         { at, amount, crit?, kind = "monster" | "player" | "heal", color? }
 		CombatWorld.word(at, text, color)
@@ -178,7 +178,9 @@ end
 function SHAPES.ring(d: any, f: Instance, color: Color3, heavy: boolean)
 	local at = v3(d.at) + Vector3.new(0, LIFT, 0)
 	local outer = math.max(2, tonumber(d.radius) or 14)
-	local band = math.clamp(tonumber(d.width) or outer * 0.4, 0.5, outer)
+	-- (the server gives the hole in the middle; an older feed gave the band's width)
+	local hole = tonumber(d.inner)
+	local band = math.clamp(if hole then outer - hole else tonumber(d.width) or outer * 0.4, 0.5, outer)
 	local inner = outer - band
 	local n = math.clamp(math.ceil(outer * 1.4), 14, 30)
 	local pieces = {}
@@ -503,15 +505,18 @@ function CombatWorld.demoRoom(make: any, unwrap: any, scene: string, dev: any): 
 		figure(Vector3.new(0, 0, -12), 1, Color3.fromRGB(120, 60, 150), nil)
 	elseif boss then
 		figure(Vector3.new(0, 0, -22), 2.8, if scene == "red" then Color3.fromRGB(64, 70, 96) else Color3.fromRGB(66, 84, 52), Color3.fromRGB(255, 80, 60))
-		CombatWorld.telegraph({ id = "demo1", shape = "cone", at = { 0, 0, -18 }, dir = { 0.2, 0, 1 }, length = 30, angle = 66, time = 1, source = "boss" }).grow(0.6)
+		-- (a boss's heavy blows, as the server marks them: a cone in front of it, a circle where
+		-- someone stood, a ring further out)
+		CombatWorld.telegraph({ id = "demo1", shape = "cone", at = { 0, 0, -18 }, dir = { 0.2, 0, 1 }, radius = 30, angle = 66, time = 1, source = "boss" }).grow(0.6)
 		CombatWorld.telegraph({ id = "demo2", shape = "circle", at = { -24, 0, 0 }, radius = 8, time = 1, source = "boss" }).grow(0.3)
+		if scene == "red" then
+			CombatWorld.telegraph({ id = "demo3", shape = "ring", at = { 0, 0, -18 }, radius = 44, inner = 34, time = 1, source = "boss" }).grow(0.2)
+		end
 	else
 		figure(Vector3.new(-4, 0, -12), 1.5, Color3.fromRGB(66, 84, 52), Color3.fromRGB(255, 150, 60))
 		figure(Vector3.new(16, 0, -20), 1.3, Color3.fromRGB(70, 80, 50), Color3.fromRGB(255, 150, 60))
 		figure(Vector3.new(-22, 0, -26), 1.3, Color3.fromRGB(60, 78, 56), Color3.fromRGB(255, 150, 60))
-		CombatWorld.telegraph({ id = "demo1", shape = "line", at = { 16, 0, -18 }, dir = { -0.7, 0, 1 }, length = 28, width = 5, time = 1, source = "monster" }).grow(0.55)
-		CombatWorld.telegraph({ id = "demo2", shape = "ring", at = { -22, 0, -24 }, radius = 12, width = 5, time = 1, source = "monster" }).grow(0.4)
-		-- the locked target's marker
+		-- the locked target's marker (the halls' monsters don't mark the floor: only a boss does)
 		for i = 0, 11 do
 			local a = i / 12 * math.pi * 2
 			block(Vector3.new(2.1, 0.14, 0.45), CFrame.new(-4 + math.cos(a) * 4.6, 0.16, -12 + math.sin(a) * 4.6) * CFrame.Angles(0, -a + math.pi / 2, 0), WARN, Enum.Material.Neon)

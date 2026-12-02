@@ -166,28 +166,7 @@ local hud = CombatHud.new(gui, {
 		return roblox.Color3.fromRGB(c[1], c[2], c[3])
 	end,
 })
-hud:setVisible(true)
-hud:setIdentity(scene.identity)
-hud:setVitals(scene.vitals)
-hud:setBar(scene.bar)
-for slot, cd in scene.cooldowns or {} do
-	hud:setCooldown(slot, cd.left, cd.length)
-end
-hud:setNearby(scene.nearby)
-if scene.dungeon then
-	hud:setDungeon(scene.dungeon)
-end
-hud:setTarget(scene.target)
-if (scene.hits or 0) > 0 then
-	hud:hit(scene.hits)
-end
-if scene.moment then
-	hud:moment({ title = scene.moment.title, sub = scene.moment.sub, color = if scene.moment.danger then CombatHud.COLORS.danger else nil, hold = 2 })
-end
--- half a second in: sweeps drawn, the line across the middle fully there
-for _ = 1, 30 do
-	hud:step(1 / 60)
-end
+CombatDemo.show(hud, scene, CombatHud.COLORS.danger)
 
 local h: any = { realPlayerGui = playerGui, device = dev, now = function()
 	return 0

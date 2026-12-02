@@ -821,15 +821,104 @@ function HunterLive.start(opts: any?)
 	HunterLive.useAbility = useAbility
 
 	-- which way a dodge goes: the way you're moving, else the way you face
-	local function dodgeDir(): { number }
+	local function dodgeDir(): Vector3
 		local ch = player.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-		local dir = hum and hum.MoveDirection
-		if not dir or dir.Magnitude < 0.1 then
+		local okDir, dir = pcall(function()
+			return hum and hum.MoveDirection
+		end)
+		if not okDir or typeof(dir) ~= "Vector3" or dir.Magnitude < 0.1 then
 			dir = if hrp then hrp.CFrame.LookVector else Vector3.new(0, 0, -1)
 		end
-		return { dir.X, 0, dir.Z }
+		local flat = Vector3.new(dir.X, 0, dir.Z)
+		return if flat.Magnitude > 0.05 then flat.Unit else Vector3.new(0, 0, -1)
+	end
+	-- THE DODGE. The server decides whether it counted (two charges, one back every 2.4 s, a
+	-- third of a second between two, none with a guard up) and makes you untouchable for a
+	-- moment; moving the character is this client's job, so the same rules are kept here and
+	-- the dash starts the instant the button goes down.
+	local DASH_TIME, DASH_SPEED, DODGE_GAP, DODGE_BACK = 0.2, 68, 0.35, 2.4
+	local dodgeState = { last = 0, back = {} :: { number }, dash = nil :: any }
+	local function dodgesLeft(): (number, number)
+		local ch = player.Character
+		local max = (ch and tonumber(ch:GetAttribute("DodgeMax"))) or 2
+		local said = (ch and tonumber(ch:GetAttribute("Dodges"))) or max
+		local now = os.clock()
+		for k = #dodgeState.back, 1, -1 do
+			if dodgeState.back[k] <= now then
+				table.remove(dodgeState.back, k)
+			end
+		end
+		return math.clamp(math.min(said, max - #dodgeState.back), 0, max), max
+	end
+	local function dash(dir: Vector3)
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not hrp then
+			return
+		end
+		if dodgeState.dash then
+			pcall(function()
+				dodgeState.dash.mover:Destroy()
+			end)
+		end
+		-- (a constraint on the root part: it carries the character along the ground and leaves
+		-- falling to gravity; where one can't be made, the root's own velocity is set each frame)
+		local mover = nil
+		pcall(function()
+			local att = hrp:FindFirstChild("DodgeAttachment") or make("Attachment", { Name = "DodgeAttachment" }, hrp)
+			local lv = Instance.new("LinearVelocity")
+			lv.Name = "Dodge"
+			lv.Attachment0 = att
+			lv.RelativeTo = Enum.ActuatorRelativeTo.World
+			lv.VelocityConstraintMode = Enum.VelocityConstraintMode.Plane
+			lv.PrimaryTangentAxis = Vector3.xAxis
+			lv.SecondaryTangentAxis = Vector3.zAxis
+			lv.PlaneVelocity = Vector2.new(dir.X, dir.Z) * DASH_SPEED
+			lv.MaxForce = 1e6
+			lv.Parent = hrp
+			mover = lv
+			Debris:AddItem(lv, DASH_TIME + 0.1)
+		end)
+		dodgeState.dash = { dir = dir, left = DASH_TIME, mover = mover, root = hrp }
+	end
+	local function stepDash(dt: number)
+		local d = dodgeState.dash
+		if not d then
+			return
+		end
+		d.left -= dt
+		if d.left <= 0 or not d.root.Parent then
+			pcall(function()
+				if d.mover then
+					d.mover:Destroy()
+				end
+			end)
+			dodgeState.dash = nil
+		elseif not d.mover then
+			pcall(function()
+				local v = d.root.AssemblyLinearVelocity
+				d.root.AssemblyLinearVelocity = Vector3.new(d.dir.X * DASH_SPEED, v.Y, d.dir.Z * DASH_SPEED)
+			end)
+		end
+	end
+	local function tryDodge()
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if not ch or not hum or hum.Health <= 0 or ch:GetAttribute("Blocking") == true then
+			return
+		end
+		local now = os.clock()
+		local left = dodgesLeft()
+		if left <= 0 or now - dodgeState.last < DODGE_GAP then
+			return
+		end
+		dodgeState.last = now
+		table.insert(dodgeState.back, now + DODGE_BACK)
+		local dir = dodgeDir()
+		dash(dir)
+		Event:FireServer("dodge", { dir = { x = dir.X, y = 0, z = dir.Z } })
 	end
 
 	-- every control, whatever it was pressed with (the HUD's buttons, a key, a controller)
@@ -845,12 +934,12 @@ function HunterLive.start(opts: any?)
 				Event:FireServer(action)
 			end
 		elseif action == "dodge" then
-			if hunter then
-				Event:FireServer("dodge", { dir = dodgeDir() })
-			end
+			tryDodge()
 		elseif action == "block" then
-			if hunter then
-				Event:FireServer("block", { on = type(data) == "table" and data.on == true })
+			-- (a guard that is up always comes down; only a Hunter raises one)
+			local on = type(data) == "table" and data.on == true
+			if hunter or not on then
+				Event:FireServer("block", { on = on })
 			end
 		elseif action == "potion" then
 			Event:FireServer("potion")
@@ -1128,48 +1217,98 @@ function HunterLive.start(opts: any?)
 	end
 
 	-- ── the fight's own messages: the dungeon you're in, and what happens in it ──
+	-- (server/HunterLive/init.luau and Dungeon.luau say what each carries)
 	local lastPhase = { id = nil :: any, phase = 0, at = 0 }
 	local lastClear = 0
 	local K = CombatHud.COLORS
 	local function mine(d: any): boolean
-		return d.player == nil or d.player == player.UserId
+		return d.player == player.UserId
+	end
+	-- (every client hears of every blow in the city: one too far off to see isn't drawn)
+	local function near(at: any, reach: number?): boolean
+		local cam = Workspace.CurrentCamera
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local from = if hrp then hrp.Position elseif cam then cam.CFrame.Position else nil
+		if not from or type(at) ~= "table" then
+			return from == nil
+		end
+		return (v3(at) - from).Magnitude < (reach or 220)
 	end
 	local COMBAT_FX: { [string]: (any) -> () } = {}
+	-- a blow that is coming, marked on the floor: { id, shape, at, time, source, radius, inner,
+	-- length, width, angle, dir }
 	function COMBAT_FX.telegraph(d: any)
 		CombatWorld.telegraph(d)
 	end
 	function COMBAT_FX.telegraphEnd(d: any)
 		CombatWorld.telegraphEnd(d)
 	end
+	-- how hard a blow landed: on a monster { at, amount, kind = "monster", crit }, on a player
+	-- { at, amount, kind = "player", player, saved }
 	function COMBAT_FX.dmg(d: any)
-		-- (a blow of yours is in your weapon's colour)
-		local color = nil
-		if d.kind == "monster" and d.player == player.UserId then
-			local ch = player.Character
-			local element = d.element or (ch and ch:GetAttribute("WeaponElement"))
-			if type(element) == "string" and element ~= "none" then
-				color = elColor(element, "core")
-			end
-			hud:hit(1)
-		elseif d.kind == "player" and mine(d) then
-			local ch = player.Character
-			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-			hud:hurt((tonumber(d.amount) or 0) / math.max(1, if hum then hum.MaxHealth else 100))
+		if not near(d.at) then
+			return
 		end
-		CombatWorld.damage({ at = d.at, amount = d.amount, crit = d.crit, kind = d.kind, color = color })
+		if d.kind == "player" then
+			if d.saved then
+				-- (the blow that would have ended it: a potion was drunk instead)
+				CombatWorld.word(d.at, "SAVED", K.heal)
+				return
+			end
+			if mine(d) then
+				local ch = player.Character
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				hud:hurt((tonumber(d.amount) or 0) / math.max(1, if hum then hum.MaxHealth else 100))
+			end
+		end
+		CombatWorld.damage({ at = d.at, amount = d.amount, crit = d.crit, kind = d.kind })
+	end
+	-- a blow of yours that landed counts (the chain's own step is on the character: Combo)
+	function COMBAT_FX.swing(d: any)
+		if mine(d) and type(d.targets) == "table" and #d.targets > 0 then
+			hud:hit(#d.targets)
+			if d.heavy then
+				shake = math.max(shake, 0.7)
+			end
+		end
+	end
+	-- a heavy blow being wound up: { player, at, time, element }
+	function COMBAT_FX.windup(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at) + Vector3.new(0, 2.5, 0)
+			local color = if type(d.element) == "string" and d.element ~= "none" then elColor(d.element, "core") else K.warn
+			local ring = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(9, 9, 9), CFrame = CFrame.new(at), Color = color, Material = Enum.Material.Neon, Transparency = 0.82 }, fxRoot)
+			TweenService:Create(ring, TweenInfo.new(tonumber(d.time) or 0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(1.5, 1.5, 1.5), Transparency = 0.25 }):Play()
+			Debris:AddItem(ring, (tonumber(d.time) or 0.45) + 0.05)
+		end
 	end
 	function COMBAT_FX.dodge(d: any)
-		if d.at then
-			flash(v3(d.at) + Vector3.new(0, 2.5, 0), Color3.fromRGB(170, 210, 255), 5, 0.25)
+		if d.at and near(d.at) then
+			-- where they were: a pale shape left behind
+			local at = v3(d.at)
+			local ghost = fxPart({ Size = Vector3.new(2.2, 5, 1.2), CFrame = CFrame.new(at), Color = Color3.fromRGB(170, 210, 255), Material = Enum.Material.Neon, Transparency = 0.55 }, fxRoot)
+			TweenService:Create(ghost, TweenInfo.new(0.3), { Transparency = 1, Size = Vector3.new(1.2, 5.6, 0.6) }):Play()
+			Debris:AddItem(ghost, 0.35)
+			sound("weapon.dagger.swing", at, 0.5, 1.3)
+		end
+	end
+	-- a blow that passed through a dodge: { player, at }
+	function COMBAT_FX.dodged(d: any)
+		if d.at and near(d.at) then
+			CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0), "DODGED", C.accentHi)
 		end
 	end
 	function COMBAT_FX.block(d: any)
-		if d.at then
-			CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0), "BLOCK", K.guard)
+		if d.at and near(d.at) then
+			local at = v3(d.at) + Vector3.new(0, 3, 0)
+			CombatWorld.word(at, "BLOCKED", K.guard)
+			flash(at, K.guard, 4, 0.2)
+			sound("weapon.blunt.hit", at, 0.7, 1.2)
 		end
 	end
 	function COMBAT_FX.parry(d: any)
-		if d.at then
+		if d.at and near(d.at) then
 			local at = v3(d.at) + Vector3.new(0, 3, 0)
 			CombatWorld.word(at, "PARRY", K.gold)
 			flash(at, K.gold, 6, 0.3)
@@ -1180,7 +1319,7 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	function COMBAT_FX.stagger(d: any)
-		if d.at then
+		if d.at and near(d.at) then
 			CombatWorld.word(v3(d.at) + Vector3.new(0, 4, 0), "STAGGERED", K.gold)
 		end
 	end
@@ -1197,18 +1336,25 @@ function HunterLive.start(opts: any?)
 			hud:moment({ title = "ROOM CLEARED", sub = "The way on is open.", color = K.heal, hold = 1.8 })
 		end
 	end
+	-- the boss changes: { phase, name, line }
 	function COMBAT_FX.bossPhase(d: any)
 		local phase = tonumber(d.phase) or 0
 		if lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
 			lastPhase.phase, lastPhase.at = phase, os.clock()
-			hud:moment({ title = string.format("PHASE %d", phase), sub = d.name, color = K.danger, hold = 1.6 })
+			hud:moment({ title = string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
 			shake = math.max(shake, 1)
 		end
 	end
+	-- a potion drunk: { player, at, amount, saved }
 	function COMBAT_FX.potion(d: any)
-		if d.at then
-			CombatWorld.damage({ at = v3(d.at) + Vector3.new(0, 3, 0), amount = d.amount, kind = "heal" })
-			flash(v3(d.at) + Vector3.new(0, 3, 0), K.heal, 5, 0.4)
+		if d.at and near(d.at) then
+			local at = v3(d.at) + Vector3.new(0, 3, 0)
+			CombatWorld.damage({ at = at, amount = d.amount, kind = "heal" })
+			flash(at, K.heal, 5, 0.4)
+			sound("city.crystal", at, 0.7, 1.2)
+		end
+		if d.saved and mine(d) then
+			hud:moment({ title = "A POTION SAVED YOU", sub = "That blow would have been the end.", color = K.heal, hold = 1.6 })
 		end
 	end
 	function HunterLive.onCombat(d: any)
@@ -1353,9 +1499,11 @@ function HunterLive.start(opts: any?)
 		local hum = target and alive(target.model)
 		if target and hum then
 			local m = target.model
-			local name = if hum.DisplayName ~= "" then hum.DisplayName else m.Name
-			local boss = dungeon and dungeon.boss
-			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = boss ~= nil and boss.name == name })
+			-- (a boss has its own bar across the top: its plate here is only the lock's mark)
+			local isBoss = m:GetAttribute("Boss") == true
+			local bossName = m:GetAttribute("BossName")
+			local name = if isBoss and type(bossName) == "string" then bossName elseif hum.DisplayName ~= "" then hum.DisplayName else m.Name
+			hud:setTarget({ name = name, rank = m:GetAttribute("Rank"), hp = hum.Health, maxHp = hum.MaxHealth, locked = target.locked, boss = isBoss })
 		else
 			hud:setTarget(nil)
 		end
@@ -1439,7 +1587,13 @@ function HunterLive.start(opts: any?)
 				end
 				cam.FieldOfView = 70
 			end
-			toast("You're in the city. Gates can open anywhere, at any time.", C.accentHi)
+			-- (going into a Gate also starts walking: the dungeon says where you are, a moment later)
+			task.delay(0.5, function()
+				local ch2 = player.Character
+				if HunterLive.walking and not dungeon and not (ch2 and ch2:GetAttribute("Dungeon")) then
+					toast("You're in the city. Gates can open anywhere, at any time.", C.accentHi)
+				end
+			end)
 		else
 			for _, g in hidden do
 				g.Enabled = true
@@ -1466,6 +1620,7 @@ function HunterLive.start(opts: any?)
 			CombatWorld.step(dt)
 			faceTarget(dt)
 		end
+		stepDash(dt)
 	end)
 	-- a bar the character carries (set by the server on spawn) until the server's own view comes
 	player.CharacterAdded:Connect(function(ch)
@@ -1525,11 +1680,25 @@ function HunterLive.start(opts: any?)
 						mana = if cls and manaSeen.max > 0 then manaNow() else nil,
 						manaMax = if cls and manaSeen.max > 0 then manaSeen.max else nil,
 						potions = if dungeon and dungeon.potions ~= nil then dungeon.potions else ch:GetAttribute("Potions"),
-						dodges = ch:GetAttribute("Dodges"),
+						dodges = if ch:GetAttribute("DodgeMax") ~= nil then (dodgesLeft()) else nil,
 						dodgeMax = ch:GetAttribute("DodgeMax"),
 						blocking = ch:GetAttribute("Blocking"),
 						combo = ch:GetAttribute("Combo"),
 					})
+					-- who is in there with you: the other Hunters whose characters are in this dungeon
+					local party = nil
+					local inside = ch:GetAttribute("Dungeon")
+					if dungeon and inside ~= nil then
+						for _, other in Players:GetPlayers() do
+							local och = if other ~= player then other.Character else nil
+							if och and och:GetAttribute("Dungeon") == inside then
+								local oh = och:FindFirstChildOfClass("Humanoid")
+								party = party or {}
+								table.insert(party, { name = other.DisplayName, rank = och:GetAttribute("Rank"), class = och:GetAttribute("Class"), hp = if oh then oh.Health else 0, maxHp = if oh then oh.MaxHealth else 1, down = oh == nil or oh.Health <= 0 })
+							end
+						end
+					end
+					hud:setParty(party)
 					-- the Gate nearest you, when you're not inside one
 					local best, bd = nil, 160
 					for _, snap in incidents do

@@ -885,13 +885,29 @@ do
 			end
 		end
 		check(rSweep, "a slot on cooldown shows its sweep")
+		-- (the pool is MP now: a bar named Mana, tagged MP, with what's in it and what it holds)
 		local manaText = false
-		for _, d in playerGui:GetDescendants() do
-			if d:IsA("TextLabel") and string.find(d.Text, "MANA %d+ / 320") then
+		local manaBar = playerGui:FindFirstChild("Mana", true)
+		for _, d in (manaBar and manaBar:GetDescendants()) or {} do
+			if d:IsA("TextLabel") and string.find(d.Text, "^%d+ / 320$") then
 				manaText = true
 			end
 		end
-		check(manaText, "the walk HUD shows a mana bar")
+		local mpTag = manaBar and manaBar:FindFirstChild("Tag")
+		check(manaText and mpTag ~= nil and mpTag.Text == "MP", "the walk HUD shows an MP bar (what's in it, of what it holds)")
+		-- nothing on the HUD speaks of the old stats
+		local old = {}
+		for _, d in playerGui:GetDescendants() do
+			if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then
+				local t = string.upper(d.Text)
+				for _, word in { "SANITY", "WILLPOWER", "HEADS", "COMPOSURE", "MANA " } do
+					if string.find(t, word, 1, true) then
+						table.insert(old, d.Text)
+					end
+				end
+			end
+		end
+		check(#old == 0, "the walk HUD says nothing of Sanity, Willpower, Composure or heads", table.concat(old, "; ", 1, math.min(#old, 4)))
 		-- the loadout panel
 		local okOpen, errOpen = pcall(function()
 			HunterLive.openLoadout()
@@ -942,6 +958,73 @@ do
 			end
 		end
 		check(not again, "a slot on cooldown doesn't fire again")
+		-- the fight's other controls go to the server as it expects them
+		local function press(keyName: string): any
+			fired = {}
+			local okP, errP = pcall(function()
+				captured.input({ KeyCode = roblox.Enum.KeyCode[keyName], UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
+			end)
+			return if okP then fired else errP
+		end
+		local function sentAction(list: any, action: string): any
+			for _, f in (if type(list) == "table" then list else {}) do
+				if f.action == action then
+					return f.data or true
+				end
+			end
+			return nil
+		end
+		local dodgeSent = press("LeftShift")
+		local dodgeData = sentAction(dodgeSent, "dodge")
+		check(type(dodgeData) == "table" and type(dodgeData.dir) == "table" and type(dodgeData.dir.x) == "number" and type(dodgeData.dir.z) == "number", "Left Shift is a dodge, sent with the way it goes ({ dir = { x, y, z } })", if type(dodgeSent) ~= "table" then tostring(dodgeSent) else nil)
+		local dodgeAgain = sentAction(press("LeftShift"), "dodge")
+		check(dodgeAgain == nil, "a second dodge a moment later waits its third of a second")
+		local blockData = sentAction(press("F"), "block")
+		check(type(blockData) == "table" and blockData.on == true, "F raises the guard ({ on = true })")
+		check(sentAction(press("X"), "potion") ~= nil, "X drinks a potion")
+		-- the server's own words for a dungeon: where you are, the boss, a blow marked on the floor
+		local CombatWorld = Loader.require(client.CombatWorld)
+		local okDungeon, errDungeon = pcall(function()
+			captured.client({ dungeon = { id = 7, state = "boss", title = "The Sunken Hall", rank = 3, kind = "raid", theme = "plain", room = { index = 3, count = 3, kind = "boss", name = "The boss room", left = 3, total = 3 }, objective = "Bring down Kargalgan", boss = { name = "Kargalgan", title = "High Orc Shaman", hp = 9000, maxHp = 12000, phase = 1, phases = 3 }, potions = 2 } })
+			captured.client({ fx = "telegraph", id = 41, shape = "ring", at = { 0, 0, -20 }, time = 1.2, source = "boss", radius = 22, inner = 9 })
+			captured.client({ fx = "telegraph", id = 42, shape = "cone", at = { 0, 0, 0 }, time = 0.9, source = "boss", radius = 26, angle = 70, dir = { 0, 0, -1 } })
+			captured.client({ fx = "telegraph", id = 43, shape = "line", at = { 0, 0, 0 }, time = 0.9, source = "boss", length = 60, width = 10, dir = { 1, 0, 0 } })
+			captured.client({ fx = "dmg", at = { 0, 6, -8 }, amount = 212, kind = "monster", crit = true })
+			captured.client({ fx = "dmg", at = { 0, 6, 0 }, amount = 40, kind = "player", player = 1 })
+			captured.client({ fx = "swing", at = { 0, 3, -4 }, dir = { 0, 0, -1 }, rank = 4, hit = true, player = 1, element = "none", power = 1, targets = { { 0, 3, -8 }, { 2, 3, -8 } }, combo = 2 })
+			captured.client({ fx = "windup", player = 1, at = { 0, 3, 0 }, time = 0.45, element = "fire" })
+			captured.client({ fx = "dodged", player = 1, at = { 0, 3, 0 } })
+			captured.client({ fx = "block", player = 1, at = { 0, 3, 0 } })
+			captured.client({ fx = "parry", player = 1, at = { 0, 3, 0 } })
+			captured.client({ fx = "stagger", at = { 0, 3, -8 } })
+			captured.client({ fx = "potion", player = 1, at = { 0, 3, 0 }, amount = 150, saved = true })
+			captured.client({ fx = "bossPhase", phase = 2, name = "Kargalgan", line = "The shaman's chant turns to a scream." })
+			for _, fn in captured.rendered do
+				fn(1 / 60)
+			end
+		end)
+		check(okDungeon, "inside a Gate: the dungeon's own messages and every kind of blow are taken as the server sends them", errDungeon)
+		local tracker = playerGui:FindFirstChild("Tracker", true)
+		local trackerTitle = tracker and tracker:FindFirstChild("Title", true)
+		local bossBar = playerGui:FindFirstChild("Boss", true)
+		local bossName = bossBar and bossBar:FindFirstChild("Name")
+		check(trackerTitle ~= nil and string.find(trackerTitle.Text, "SUNKEN HALL", 1, true) ~= nil, "the tracker names the Gate you're in")
+		check(bossBar ~= nil and bossBar.Visible and bossName ~= nil and bossName.Text == "KARGALGAN", "the boss has its bar across the top")
+		check(CombatWorld.count() >= 3, string.format("blows that are coming are marked on the floor (%d marks)", CombatWorld.count()))
+		local combo = playerGui:FindFirstChild("Combo", true)
+		local comboText = ""
+		for _, d in (combo and combo:GetDescendants()) or {} do
+			if d:IsA("TextLabel") and string.find(d.Text, "%d") then
+				comboText = d.Text
+			end
+		end
+		check(combo ~= nil and string.find(comboText, "2", 1, true) ~= nil, "a swing of yours that lands on two counts two (" .. comboText .. ")")
+		local okEnd, errEnd = pcall(function()
+			captured.client({ dungeon = { id = 7, state = "won", title = "The Sunken Hall", rank = 3, kind = "raid", room = { index = 3, count = 3, kind = "boss", left = 0, total = 3 }, objective = "The Gate is cleared.", potions = 1, summary = { kills = 12, seconds = 184, dealt = 20400, taken = 310 } } })
+			captured.client({ dungeon = false })
+		end)
+		local summary = playerGui:FindFirstChild("Summary", true)
+		check(okEnd and summary ~= nil, "the end of a dungeon shows how it went, and leaving clears the HUD back to the city", errEnd)
 	end
 end
 
