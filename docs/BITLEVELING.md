@@ -112,28 +112,83 @@ on a raid card and your own R6 character is put at the entry of a real dungeon, 
 far from the city's streets (`server/HunterLive/DungeonBuilder.luau`: fifteen places, from the
 crystal cavern and the kobolds' mine to the dwarves' forge, the tower's throne hall and the
 dragon's lair; a Dungeon Break is a block of the city's street with the Gate torn open in it).
-A raid is a chain of rooms: the Gate's **halls**, then the **boss room**.
+A raid is a chain of rooms: the Gate's **halls**, then the **boss room**. The camera shows you the
+way in, and every boss and mid-boss as its room wakes (the `cine` sends: see Cutscenes below).
 
-- Each room wakes when you step into it; its monsters are the ones that live in that kind of place
-  (`DungeonBuilder.monstersFor`). Clear it and the door to the next one opens (you catch your breath).
-- The boss is the boss's own monster, big, with **phases** (harder, faster, enraged) and heavy
-  attacks **marked on the floor before they land**: circles, lines, cones, rings, falling stones.
+**The higher the rank, the bigger, longer and harder** (`DungeonBuilder.plan`, the tables at the
+top of `Dungeon.luau`; `tests/dungeon_scale_check` prints them all):
+
+| Rank | Halls (+ the boss room) | A hall | A boss room | First wave + waves | Monsters' Health, blows | Elites in a hall | Boss phases |
+|---|---|---|---|---|---|---|---|
+| E | 3 | about 155 x 175 | about 200 | 6 + 3 | x1, x1 | none | 2 |
+| D | 4 | 165 x 190 | 220 | 7 + 4 | x1.1, x1 | up to 1 | 2 |
+| C | 5 | 180 x 205 | 240 | 8 + 4 | x1.3, x1.04 | up to 1 | 3 |
+| B | 6, a **mid-boss** half way | 195 x 220 | 260 | 10 + 6 | x1.65, x1.12 | up to 2 | 3 |
+| A | 8, a mid-boss | 215 x 245 | 285 | 11 + 6 + 4 | x2.2, x1.22 | up to 2 | 4 |
+| S | 10, **two** mid-bosses | 240 x 275 | 320 | 13 + 8 + 6 | x3.2, x1.36 | up to 3, each with **two** affixes | 4 |
+
+A Red Gate and a Double Dungeon have one hall more, and always an elite. The HUD counts the rooms
+as walked (a C-rank Gate is six rooms, whatever its card says). Story and practice Gates are
+walked exactly as their chapters wrote them: their rooms, their monsters and counts, no waves.
+
+- **The rooms are places, not boxes**: plain halls (one wide, the next long), long galleries, wide
+  caverns with outcrops to fight round, halls of **pillars** with low cover between them, a hall with
+  a **raised ledge** down one side (ramps up to it; the archers and casters start up there), halls
+  with deep piers that make **alcoves** of both walls, the narrow **trap corridor**, a small **vault**,
+  a quiet **rest room**. Monsters steer round pillars and climb the ramps to reach you.
+- **Each room wakes when you step into it**; its monsters are the ones that live in that kind of
+  place (`DungeonBuilder.monstersFor`), a fighter or two with, from D up, their archers and casters.
+  **Half of a wave down and the next pours in** from the far end (a third wave at A and S). Clear
+  the last and the door to the next room opens, and you catch your breath (18% of your Health at E,
+  30% at S).
+- **What happens in a room** (more of it, and worse, the higher the rank; every bit of it marked on
+  the floor before it lands):
+  - **Ambush**: the way back slams shut and the room's monsters drop in from above.
+  - **The place's hazard**: lava cracks erupt in the forge and the lair, ice slicks freeze you in the
+    ice halls and on the snowfield, poison pools in the nest and the hive, rocks fall where you stand
+    in the mine and the caves, grave-cold in the crypt, void glyphs in the tower, thorns in the grove.
+  - **The trap corridor**: blade slots across the floor go off one after another, end to end.
+  - **A collapsing hall** (B and up): the way on opens at once and the roof starts coming down. Get
+    through before the countdown ends; what's left in there is buried.
+  - **A mana surge** (C and up): your mana flows three times as fast in there, and the monsters are
+    driven on by it.
+  - **A vault** now and then: a hoard and its keepers, every one an elite; chests when they're down.
+  - **A quiet room** before the boss (from C, always at S): Health back and a potion for the road.
+  - **A caged Hunter** (C and up, sometimes): clear the room and they fight on beside you to the end.
+- **A mid-boss** (B and up) holds a room half way down: the place's own named elite (`Bosses.luau`
+  `mid_<theme>`: Old Gristle in the caves, Sir Ashlow in the crypt, Brannoc Cinderjaw at the forge...),
+  half a boss, with its own short introduction, a bar across the top and a chest when it falls.
+- **The boss** is the boss's own monster, big, with **phases** (more of them the higher the rank:
+  harder, faster, enraged) and heavy attacks **marked on the floor before they land**. While the
+  camera has it (3.5 seconds; a mid-boss 2.5) it and its pack neither move nor can be hurt.
 - **Your party** (the friends you raid with) comes in behind you as Hunters of their own. They fight
   beside you, follow you from room to room, and can be brought down.
 - Two **potions**: one is drunk for you at the last moment, if a blow would finish you.
 - Walking out before it's done is **pulling out**. Falling alone in there is the end of that life;
   with a party, they carry you out.
 
-- **Elites** now and then (always in a Red Gate or a Double Dungeon): one monster more than the
-  rest, outlined in its colour and named for what it is. *Armored* (light blows glance off: a heavy
-  blow, a crit or a skill gets through), *Swift* (faster, less warning), *Vampiric* (mends with each
-  blow it lands), *Volatile* (bursts when it falls: get out of the ring).
+- **Elites** (from D up, more of them the higher the rank, always in a Red Gate or a Double
+  Dungeon): a monster more than the rest, outlined in its colour and named for what it is. *Armored*
+  (light blows glance off: a heavy blow, a crit or a skill gets through), *Swift* (faster, less
+  warning), *Vampiric* (mends with each blow it lands), *Volatile* (bursts when it falls: get out of
+  the ring), *Regenerating* (mends all the time unless you keep hitting it; a heavy blow, a crit or a
+  skill stops it longer), *Shielded* (a bubble soaks up blows until it breaks, then it's open for a
+  moment; it comes back once, weaker), *Berserk* (the more it's hurt, the faster it moves and strikes)
+  and *Summoner* (calls up its kin, a pair at a time, a ring on the floor first). At S, two at once.
+- **Monsters fight harder by rank**: they notice you from further off, a pack spreads round you (at
+  A and S all the way round), strikes again sooner with company on you, the badly hurt fall back to
+  the pack and come again, and archers and casters keep running.
 - **Traps**: pressure plates in the halls send spikes up every few seconds, marked on the floor first.
-- **Chests** (built from parts): a cleared hall sometimes leaves one, the boss always leaves its
-  hoard. Each Hunter opens it once: mana stones' worth of money, sometimes a potion, sometimes a weapon.
+- **Chests** (built from parts): a hall sometimes leaves one (about as many in a long Gate as in a
+  short one), a vault leaves its hoard, a mid-boss a chest, the boss always its own. Each Hunter
+  opens each once: mana stones' worth of money, sometimes a potion, sometimes a weapon. A long Gate's
+  crystals come a little less often per kill, so its haul is about a third more than a short one's.
 - **Bosses** gain moves with each phase: a slam, a charge, a sweep, a cross; then a ring, falling
   stones and adds called in from the walls; then a spinning sweep and *find the light* (the room goes
-  dark but one circle). After a big move a boss is open for two seconds and takes more.
+  dark but one circle). A raid's boss at B and up also **chases** you with three slams; at A and S it
+  sends **rings outward** one after another and a **lattice** of lines across the room (stand in a
+  gap); at S, in its last phase, the **roof comes down** all over the room. After a big move a boss is
+  open for two seconds and takes more.
 - **A Red Gate seals** behind you, and so does a **Double Dungeon** (walked into from its card: its
   halls a rank above the Gate, its keeper two): there is no walking out, only through.
 - **Story Gates** (`pack.storyDungeons`): a chapter's own dungeon, with its place, its rooms' names
@@ -146,6 +201,10 @@ A raid is a chain of rooms: the Gate's **halls**, then the **boss room**.
   asked "Go in with them?"; saying yes puts their own character through the same Gate (`server/Battles.luau`).
 
 What happened in there goes back to your life (`Battle.finish`): the haul, the wounds, the party's.
+The life's raid follows you room by room (each walked room stands for a stage of the card), so it
+records where you were: the boss's name when it falls, the halls' cause if you fall in them. Inside a
+Gate only its boss, its mid-bosses and its elites each go on the life's record; the Gate itself goes
+on once.
 The old headless raid (stages and checkpoints, `Engine/Battle.luau`'s raid mode) is only a fallback
 for when the live city isn't running.
 
@@ -197,8 +256,10 @@ standoff at a cordon) are settled with a short result card in plain numbers.
 `tests/abilities_check.luau` walks a Hunter through a whole dungeon and a whole duel on a stubbed
 live server: rooms, doors, the boss's marked blows and phases, the chain, heavy blows, dodges,
 guards and parries, wind-ups, statuses, potions, the party, winning, falling and pulling out.
-`tests/dungeon_build_check.luau` builds every place at every rank. `tests/raidmode_check.luau`
-still holds the cards: licences, the roster, the call.
+`tests/dungeon_build_check.luau` builds every place at every rank, and the walked raids of ranks 2, 4
+and 6. `tests/dungeon_scale_check.luau` holds the walk by rank, the waves, the mid-bosses, the held
+introductions and their camera sends, every affix and room event, story Gates as written, and prints
+the scaling. `tests/raidmode_check.luau` still holds the cards: licences, the roster, the call.
 
 ## Health and MP
 

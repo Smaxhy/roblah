@@ -9,18 +9,38 @@ fight is walked and fought there (`src/server/HunterLive/Dungeon.luau` runs what
 
 ## What gets built
 
-Rooms run in a chain away from the way in, one room per stage of the raid:
+Rooms run in a chain away from the way in. A raid's card has its halls and its boss room; walked,
+its halls become as many rooms as its rank asks for (`DungeonBuilder.plan`, below), each with a
+shape and, often, something that happens in it:
 
 | Stage | Room | Size (studs) | Walls |
 |---|---|---|---|
-| `halls` | a hall of the Gate | about 90 x 110, a little bigger with rank; one wide, the next long | 35 to 41 high |
-| `boss` | the boss room | 130 x 132 or more | 40 to 50: 14 over the boss's own height |
+| `halls` | a hall of the Gate: its shape's size times the rank's scale (1.6 at E to 2.5 at S): a plain hall about 155 x 175 at E, 240 x 275 at S | 34 + 3 a rank, and more for a cavern or a hall of pillars |
+| `boss` | the boss room | 130 x 132 times 1.5 (E) to 2.2 (S): about 200 to 320 across | 44 + 4 a rank, and 18 over the boss's own height |
 | `break` | a street (a Dungeon Break is fought in the city) | 80 x 160 | shopfronts, 40 and up |
 
-Every room is **one flat, open rectangle of floor**. Monsters steer in straight lines, so
-nothing stands in a room but along its walls (within 10 studs of them): no steps, no pits, no
-pillars in the middle. What hangs from a roof hangs 14 studs up or more; what lies on a floor
-(a carpet, rails, a pool of light, shallow water) is a mark that can be walked through.
+The shapes a hall can be (`stage.shape`):
+
+| Shape | What it is |
+|---|---|
+| `hall` | the plain one: one wide, the next long (a hall with no shape asked for alternates the same way) |
+| `gallery` | long and narrow (about 100 x 270 at E, 160 x 420 at S); from B up, outcrops to fight round |
+| `cavern` | wide and shallow, taller, with outcrops of the floor itself as cover |
+| `pillars` | two files of pillars each side of the way through (the place's own: rock, piers, marble, trunks, basalt, ice...), low cover between them, a torch on every other |
+| `ledge` | a raised ledge down one side (7 to 10 high, 21 to 26 deep), two ramps up to it; the archers and casters start up there |
+| `alcoves` | deep piers out from both walls: the bays between them are alcoves, each lit |
+| `corridor` | the trap corridor: 48 to 72 wide, very long, blade slots across it end to end |
+| `vault`, `rest` | small rooms: a hoard, a quiet spring |
+
+Every room has one flat floor. What stands in its open floor (more than BAND studs from the walls)
+is its **terrain**: pillars, cover, a ledge and its ramps, piers, a cage. It is solid, marked
+`Terrain`, never across the way through (12 studs either side of the room's middle, end to end), and
+listed for the monsters, who walk straight at what they want: `obstacles` (circles they steer round)
+and `ledge` (the high ground and its ramps: someone up there is reached by the nearest ramp,
+`MonsterAI.steer`). Everything else stands along the walls; along a ledge's wall it stands on the
+ledge, and where a pier juts out, nothing does. What hangs from a roof hangs 14 studs up or more;
+what lies on a floor (a carpet, rails, a pool of light, shallow water, a hazard's marks) is a mark
+that can be walked through.
 
 Between two rooms is one wall 8 studs thick with a straight opening **20 wide and 16 high**, and
 in the opening the **door**: one solid Part (bars, a slab with the Gate's seal, or a wall of the
@@ -31,13 +51,50 @@ Walls are solid all round, and every room has a roof: a ceiling, or, for the pla
 60 studs above it. That sky is a dark box round the whole dungeon that glows by itself: the
 server's own sky is never seen from inside, and its sun never reaches the floor.
 
-**Light** is the place's own: lamps hung on an even grid over every room (unseen ones under a
-sky), plus its torches, crystals, fires, windows and glowing things, all PointLights; and neon.
-The Lighting service is never touched (it is everyone's). Because a dungeon has no light but
-these, every surface is made a shade lighter than it would be under a sun.
+**Light** is the place's own: lamps hung on an even grid over every room (a lamp every 42 studs,
+a little further apart and brighter in a bigger room; unseen ones under a sky), plus its torches,
+crystals, fires, windows and glowing things, all PointLights (a room keeps to 30 of those little
+lights; past that what glows still glows); and neon. The Lighting service is never touched (it is
+everyone's). Because a dungeon has no light but these, every surface is made a shade lighter than it
+would be under a sun.
 
-A three-room dungeon is 250 to 420 Parts (the budget is 450), all anchored. Decoration nobody
-can reach has `CanCollide`, `CanQuery` and `CanTouch` off.
+**The part budget** is by room and rank (`DungeonBuilder.ROOM_BUDGET`: a hall 225 parts at E to 350
+at S, a boss room 225 to 300, a street 185; `DungeonBuilder.budget(stages, rank)` is a Gate's). The
+longest Gates, a Red Gate's (a hall more than a raid's), come to about 870 parts at E, 1,060 at D,
+1,320 at C, 1,620 at B, 2,170 at A and 2,830 at S, with 120 to 450 PointLights. All anchored.
+Decoration nobody can reach has `CanCollide`, `CanQuery` and `CanTouch` off.
+
+## The walk: rooms by rank, and what happens in them
+
+`DungeonBuilder.plan({ rank, kind, seed, stages })` turns a raid's card (its halls, then its boss
+room) into the rooms that are walked:
+
+| Rank | Halls | Mid-boss | Events (besides a vault, a rest room, a caged Hunter) |
+|---|---|---|---|
+| E | 3 | | at most one: an ambush or the place's hazard |
+| D | 4 | | one, and the trap corridor among them |
+| C | 5 | | two, and a mana surge among them |
+| B | 6 | half way | three, and a collapsing hall among them |
+| A | 8 | half way | four |
+| S | 10 | a third and two thirds of the way | five |
+
+A Red Gate or a Double Dungeon has one hall more. The first hall is always a plain one. Now and
+then there is a **vault** (from D, after the mid-boss if there is one), a **rest room** right before
+the boss (from C, likelier with rank, always at S) and a **caged Hunter** (from C). No two rooms in a
+row have the same shape or the same event, and each kind of event comes once before any comes
+round again. A break is one room, its street; a story Gate and a practice Gate are walked as
+written (the caller doesn't plan them). Each planned room says which of the card's stages it
+stands for (`card`), so the life's raid follows its Hunter.
+
+The events (`stage.event`; `server/HunterLive/Dungeon.luau` makes them happen; the builder
+dresses for them): `hazard` (the place's own, `DungeonBuilder.HAZARDS`, marked on its floor:
+lava cracks in the forge and the lair, ice slicks, poison and acid pools in the nest and the hive,
+grave-cold in the crypt, void glyphs in the tower, thorn beds in the grove, spike pits in the
+fort, whirlpools in the ruin, rocks falling where you stand in the mine, the caves and the eyrie),
+`corridor` (blade slots), `ambush`, `collapse` (cracks in the roof, rubble by the walls), `surge`
+(mana crystal grown out of the walls), `vault` (hoards along the walls, chest spots), `rest` (a
+spring of light and four lanterns), `rescue` (a cage by the far wall, off the way on). A room with
+`stage.mid` has a ring where its mid-boss stands (`midSpot`).
 
 ## The places
 
@@ -77,10 +134,14 @@ local DungeonBuilder = require(script.Parent.DungeonBuilder)
 DungeonBuilder.themes                        -- every theme id
 DungeonBuilder.themeFor({ boss = bossId?, family = monsterFamily?, kind = "raid" | "break" | "red" | "double", rank = 1..6 })
 DungeonBuilder.monstersFor(theme, rank)      -- the monster kinds that live in a place (empty for the street)
+DungeonBuilder.describe(theme)               -- { id, names, outdoors, title = "The Deep Forge" }
+DungeonBuilder.plan({ rank, kind, seed, stages = card })   -- the rooms walked (above)
+DungeonBuilder.budget(stages, rank)          -- the most parts they may take
+DungeonBuilder.SCALE, .BOSS_SCALE, .HALLS, .SHAPES, .EVENTS, .HAZARDS, .ROOM_BUDGET
 
 local layout = DungeonBuilder.build({
     theme = "crypt", rank = 3, seed = 1234, origin = Vector3.new(6000, -1600, 6000), parent = folder,
-    stages = { { kind = "halls" }, { kind = "boss", boss = "bone_captain" } },
+    stages = { { kind = "halls", shape = "pillars", event = "hazard" }, { kind = "boss", boss = "bone_captain" } },
     red = false,                             -- optional: a Red Gate's light (also read off the boss)
 })
 layout.model      -- the Model, under spec.parent; its children are Room1, Room2... (and Sky)
@@ -91,9 +152,16 @@ layout.rooms[i] = {
     index, kind, name,                       -- "halls" | "break" | "boss"; what a HUD calls it
     center = Vector3, size = Vector2,        -- the floor's middle; its width (X) and depth (Z)
     floorY, height,                          -- the floor's top; how high the walls go
-    spawns = { Vector3 },                    -- 12 to 18, on the floor, 18+ studs from every wall
+    spawns = { Vector3 },                    -- 10 or more, on the floor, 18+ studs from every wall, clear of terrain
     bossSpot = Vector3?,                     -- boss rooms: on the floor, toward the far end
     door = BasePart?,                        -- every room but the last: Destroy it to open the way
+    shape, event?, mid?, midSpot = Vector3?, -- what it is, what happens in it, a mid-boss's spot
+    near, far = Vector3,                     -- the middle of the way in and of the way on, on the floor
+    obstacles = { { x, z, r } },             -- the terrain, as circles to steer round
+    ledge = { side, x0, x1, z0, z1, y, ramps = { { foot, top } } }?,
+    highSpawns = { Vector3 }?,               -- on the ledge
+    hazards = { { shape = "circle", at, radius } | { shape = "line", at, dir, length, width, order? } | { shape = "drop" } }?,
+    chestSpots = { Vector3 }?, restSpot = Vector3?, cage = Model?, cageSpot = Vector3?,
 }
 ```
 
@@ -108,16 +176,25 @@ and `red` for a Red Gate's boss.
 
 ```
 lune run tests/dungeon_build_check            # every theme; or: ... dungeon_build_check crypt
+lune run tests/dungeon_scale_check            # the walk by rank, the live rooms, the scaling
 ```
 
-builds every theme at ranks 1, 3 and 6 with one, two and three rooms, as a break's street, with
-the tallest boss, and with five more seeds, on real Roblox instance types, and checks: the
-interface above; the sizes; rooms in a line and never overlapping; one flat floor per room with
-nothing solid in it and nothing hanging low over it; every spawn and boss spot on the floor, 18
-studs from the walls, 6 from anything solid, lit, and spread out; the way on clear but for its
-door, and the door spanning it; rays cast out from each room's middle at three heights all
-hitting something solid; a roof over every spawn; lamps in every room; the part budget; the same
-seed giving the same dungeon; every boss standing as tall as it says in a room it fits. The
+`dungeon_build_check` builds every theme at ranks 1, 3 and 6 with one, two and three rooms, as a
+break's street, with the tallest boss, with five more seeds, and as raids walked at ranks 2, 4 and
+6 (every shape and event among them), on real Roblox instance types, and checks: the interface
+above; the sizes; rooms in a line and never overlapping; one flat floor per room with nothing solid
+in it but its terrain and nothing hanging low over it; the terrain never across the way through,
+every piece of it listed for the monsters, a ledge's ramps from the floor up to it; every spawn and
+boss spot on the floor, 18 studs from the walls, 6 from anything solid, lit, and spread out; the way
+on clear but for its door, and the door spanning it; rays cast out from each room's middle at three
+heights all hitting something solid; a roof over every spawn; lamps in every room; the part budget;
+the same seed giving the same dungeon; every boss standing as tall as it says in a room it fits.
+
+`dungeon_scale_check` holds the walk by rank (the halls, the mid-bosses, every room standing for a
+card stage), the sizes and budgets by rank (and prints them), and walks Gates on a stand-in live
+city: waves, the mid-boss and the boss with their camera sends and their holds (no harm in or out
+while the camera has them), the end, every affix and every room event, story and practice Gates as
+written, steering round pillars and up ramps, the tactics by rank; and prints the scaling. The
 integration test is `tests/abilities_check` ("walking into a Gate").
 
 ## Looking at it
@@ -129,7 +206,9 @@ lune run tools/blender/dump_layout.luau -- dungeon [themes]      # -> tools/blen
 tools/blender/run.sh preview.py dungeon [themes] [top,entry,hall,boss]
 ```
 
-The dump builds each theme as three rooms (two halls and its boss room), stands the game's own
+`-- dungeon [themes] rank=N walk` builds each theme as the raid of that rank is walked
+(every hall and the boss room), and the top view shows it all. Without them, the dump builds each
+theme as three rooms (two halls and its boss room), stands the game's own
 models in it for scale (a Hunter by the entry, a few of the place's monsters, the boss at its
 size), and writes every Part and light with four cameras: from above with the roofs off, and from
 a character's eye at the entry, in the second hall and in the boss room. The preview renders them
