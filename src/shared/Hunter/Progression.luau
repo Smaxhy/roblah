@@ -10,13 +10,14 @@
 	(that is one man's, and he isn't you): a Hunter Level is the Association's own measure of
 	field experience, the number on a licence's renewal stamp.
 
-	1. HUNTER LEVEL  1 to 100. XP from monsters put down (by their rank), Gates seen through to
-	   the end, Dungeon Breaks held, civilians helped, crystals collected, incidents answered and
+	1. HUNTER LEVEL  1 to 100. XP from monsters put down (by their rank; a Gate's boss is worth
+	   three), Gates walked into and cleared (or pulled out of, or lost), Gates stood by to the
+	   end, Dungeon Breaks held, civilians helped, crystals collected, incidents answered and
 	   moves used in a fight (Progression.XP). Progression.xpFor(level) is the XP from one level
 	   to the next; it grows smoothly, and the whole road is about 131,000 XP.
 
-	2. THE CONSTELLATION  a passive tree drawn as a night sky: 267 stars in seven constellations.
-	   THE GATE (51 stars) is for everyone; each class has its own (36 stars): the Fighter's
+	2. THE CONSTELLATION  a passive tree drawn as a night sky: 269 stars in seven constellations.
+	   THE GATE (52 stars) is for everyone; each class has its own (36, the Lantern 37): the Fighter's
 	   GREATSWORD, the Mage's STAFF, the Assassin's TWIN FANGS, the Tanker's KITE SHIELD, the
 	   Ranger's DRAWN BOW, the Healer's LANTERN. A star is small (1 point: a little damage, mana,
 	   cooldown, guard, healing, speed...), notable (2 points: it changes how a kind of move
@@ -33,7 +34,7 @@
 	   the move AWAKENS into an evolved form with its own name, bigger and stronger
 	   (Progression.evolvedName, Progression.evolved).
 
-	4. TITLES  63 of them, earned by feats in the city and in the life. One is worn under the
+	4. TITLES  67 of them, earned by feats in the city, in Gates and in the life. One is worn under the
 	   Hunter's name; each has a small bonus, and each earned adds to the constellation's points.
 
 	Progression.effective(move, bonuses, mods, rank, class) is the one place where all of that
@@ -89,6 +90,10 @@ Progression.XP = {
 	cache = 30, -- a weapon cache opened
 	help = 30, -- a frozen bystander got moving
 	respond = 35, -- an incident answered (it became a card in the life)
+	gate = { 120, 170, 240, 340, 480, 700 }, -- a Gate walked into and cleared from the inside (server/HunterLive/Dungeon)
+	gateFled = 0.25, -- of that, for pulling out alive
+	gateLost = 0.35, -- of that, for a raid that went down fighting
+	boss = 3, -- x a kill's, for a Gate's boss
 	watch = { 50, 65, 85, 115, 160, 220 }, -- stood by a Gate until the raid closed it
 	held = { 110, 150, 210, 300, 420, 600 }, -- fought in a Dungeon Break that was put down
 	red = 1.5, -- x for a Red Gate seen through
@@ -121,7 +126,7 @@ local function num(x: number): string
 	return tostring(v)
 end
 -- what an effect does, in words (so a star's description can never disagree with its numbers)
-local EFFECT_ORDER = { "dmg", "attack", "dmgOwn", "dmgTech", "dmgKind", "dmgElement", "dmgSlot", "dmgLow", "dmgFull", "mana", "regen", "cost", "costSlot", "cd", "cdSlot", "cdKind", "tough", "toughLow", "guard", "guardTime", "heal", "buff", "curse", "burn", "speed", "health", "crystal", "xp", "mastery" }
+local EFFECT_ORDER = { "dmg", "attack", "dmgOwn", "dmgTech", "dmgKind", "dmgElement", "dmgSlot", "dmgLow", "dmgFull", "crit", "mana", "regen", "cost", "costSlot", "cd", "cdSlot", "cdKind", "tough", "toughLow", "guard", "guardTime", "heal", "buff", "curse", "burn", "speed", "health", "crystal", "xp", "mastery" }
 local function line(key: string, v: number, sub: string?): string
 	local up = v >= 0
 	local n = num(v)
@@ -144,6 +149,8 @@ local function line(key: string, v: number, sub: string?): string
 		return "+" .. n .. "% damage while below 35% health"
 	elseif key == "dmgFull" then
 		return "+" .. n .. "% damage while above 80% mana"
+	elseif key == "crit" then
+		return (if up then "+" else "-") .. n .. "% chance of a telling blow"
 	elseif key == "mana" then
 		return (if up then "+" else "-") .. n .. "% mana"
 	elseif key == "regen" then
@@ -305,7 +312,7 @@ local BIG = {
 		iron_lungs = { "Iron Lungs", { health = 0.06, tough = 0.03 } },
 		follow_through = { "Follow-Through", nil, { { match = { shape = { "slash", "cone", "wave" } }, mul = { range = 1.2 }, text = "Cuts, sweeps and waves reach 20% further" } } },
 		heavy_hands = { "Heavy Hands", nil, { { match = { kind = "strike" }, add = { stun = 0.2 }, default = { stun = 0.3 }, text = "Strikes stun for a moment (longer, if they already did)" } } },
-		whetstone = { "Whetstone", { dmgKind = { strike = 0.06, aoe = 0.04 } } },
+		whetstone = { "Whetstone", { dmgKind = { strike = 0.06, aoe = 0.04 }, crit = 0.02 } },
 		blood_up = { "Blood Up", { dmgLow = 0.12 } },
 		shockfront = { "Shockfront", nil, { { match = { shape = { "shockwave", "nova" } }, mul = { radius = 1.15, knock = 1.3 }, text = "Shockwaves and novas are 15% wider and throw things further" } } },
 		carry_the_charge = { "Carry the Charge", nil, { { match = { kind = "dash" }, mul = { range = 1.2 }, default = { radius = 7 }, text = "Dashes and leaps go 20% further and burst where they end" } } },
@@ -328,7 +335,7 @@ local BIG = {
 		mana_tide = { "Mana Tide", { regen = 0.60, mana = -0.20 } },
 	},
 	assassin = {
-		twist_the_knife = { "Twist the Knife", { dmgKind = { strike = 0.06 } }, { { match = { kind = "strike", lacks = "slow" }, default = { slow = 0.6, slowFor = 2 }, text = "Strikes that didn't slow now leave their target limping" } } },
+		twist_the_knife = { "Twist the Knife", { dmgKind = { strike = 0.06 }, crit = 0.03 }, { { match = { kind = "strike", lacks = "slow" }, default = { slow = 0.6, slowFor = 2 }, text = "Strikes that didn't slow now leave their target limping" } } },
 		gone_again = { "Gone Again", { cdKind = { dash = 0.12, blink = 0.12 } } },
 		lingering_venom = { "Lingering Venom", nil, { { match = { element = "venom", has = "burn" }, mul = { burn = 1.3 }, text = "Venom works 30% harder" }, { match = { element = "venom", lacks = "burn", kind = { "projectile", "beam", "aoe", "strike", "chain", "dash" } }, default = { burn = 0.15 }, text = "Venom moves that didn't linger now do" } } },
 		afterimages = { "Afterimages", nil, { { match = { kind = "chain" }, add = { chains = 2 }, mul = { jump = 1.2 }, text = "Chains jump two more times, and further" } } },
@@ -336,7 +343,7 @@ local BIG = {
 		open_wound = { "Open Wound", { curse = 0.25 } },
 		ambusher = { "Ambusher", { dmgKind = { dash = 0.08 }, dmgFull = 0.06 } },
 		cold_blood = { "Cold Blood", { dmgLow = 0.10, tough = 0.02 } },
-		one_perfect_cut = { "One Perfect Cut", { dmgKind = { strike = 0.28, aoe = -0.15, zone = -0.15 } } },
+		one_perfect_cut = { "One Perfect Cut", { dmgKind = { strike = 0.28, aoe = -0.15, zone = -0.15 }, crit = 0.05 } },
 		never_there = { "Never There", { speed = 0.10, cdKind = { dash = 0.2, blink = 0.2 }, health = -0.12 } },
 		nights_edge = { "Night's Edge", { dmgElement = { void = 0.22, venom = 0.22 }, dmg = -0.05 } },
 	},
@@ -354,7 +361,7 @@ local BIG = {
 		juggernaut = { "Juggernaut", { dmgKind = { dash = 0.20, aoe = 0.20 }, cost = -0.15 } },
 	},
 	ranger = {
-		fletcher = { "Fletcher", { dmgKind = { projectile = 0.07 } } },
+		fletcher = { "Fletcher", { dmgKind = { projectile = 0.07 }, crit = 0.02 } },
 		far_sight = { "Far Sight", { dmgKind = { beam = 0.04 } }, { { match = { kind = { "projectile", "beam" } }, mul = { range = 1.2 }, text = "Arrows and lines reach 20% further" } } },
 		killing_ground = { "Killing Ground", nil, { { match = { kind = "zone" }, mul = { radius = 1.15, duration = 1.2 }, text = "Rains and fields are 15% wider and last 20% longer" } } },
 		trapper = { "Trapper", nil, { { match = { kind = "zone", has = "slow" }, mul = { slow = 0.8 }, add = { slowFor = 0.5 }, text = "Traps and fields hold 20% harder, for longer" } } },
@@ -362,7 +369,7 @@ local BIG = {
 		bodkin = { "Bodkin", nil, { { match = { kind = "beam" }, mul = { width = 1.25, range = 1.1 }, text = "Piercing shots are 25% wider and go 10% further" } } },
 		falconer = { "Falconer", nil, { { match = { kind = "construct" }, mul = { duration = 1.3 }, construct = { speed = 1.25 }, text = "Constructs last 30% longer and move a quarter faster" } } },
 		skirmisher = { "Skirmisher", { speed = 0.05, cdSlot = { Q = 0.08 } } },
-		deadeye = { "Deadeye", { dmgKind = { projectile = 0.22, beam = 0.22, aoe = -0.12 } } },
+		deadeye = { "Deadeye", { dmgKind = { projectile = 0.22, beam = 0.22, aoe = -0.12 }, crit = 0.05 } },
 		rain_caller = { "Rain Caller", { dmgKind = { zone = 0.25 }, dmgSlot = { Q = -0.10 } } },
 		wind_at_back = { "Wind at Your Back", { speed = 0.12, tough = -0.08 } },
 	},
@@ -423,8 +430,8 @@ SHAPES.fighter = {
 		{ at = pts(0, 3.9), stars = { "s:atk@hub" }, from = "grip" },
 		{ at = pts(-1.4, 3.9, -2.8, 3.9, -4.2, 3.9), stars = { "s:tough", "n:follow_through@gl", "k:last_stand" }, from = "hub" },
 		{ at = pts(1.4, 3.9, 2.8, 3.9, 4.2, 3.9), stars = { "s:tough", "n:heavy_hands@gr", "k:earthshaker" }, from = "hub" },
-		{ at = lineTo(-1.15, 5.2, -0.6, 12.5, 7), stars = { "s:strike", "s:own", "s:aoe@l3", "s:strike", "s:own", "s:dash@l6", "n:whetstone@ltop" }, from = "hub" },
-		{ at = lineTo(1.15, 5.2, 0.6, 12.5, 7), stars = { "s:dash", "s:own", "s:aoe@r3", "s:strike", "s:own", "s:strike@r6", "n:blood_up@rtop" }, from = "hub" },
+		{ at = lineTo(-1.7, 5.2, -1.2, 12.3, 7), stars = { "s:strike", "s:own", "s:aoe@l3", "s:strike", "s:own", "s:dash@l6", "n:whetstone@ltop" }, from = "hub" },
+		{ at = lineTo(1.7, 5.2, 1.2, 12.3, 7), stars = { "s:dash", "s:own", "s:aoe@r3", "s:strike", "s:own", "s:strike@r6", "n:blood_up@rtop" }, from = "hub" },
 		{ at = lineTo(0, 6.4, 0, 12.8, 6), stars = { "s:cdQ", "n:shockfront@f2", "s:atk", "n:carry_the_charge@f4", "s:aoe", "s:own@f6" }, from = "hub" },
 		{ at = pts(0, 14.3), stars = { "k:edge_alone@tip" }, from = "f6" },
 		{ at = pts(-2.8, 2.6), stars = { "s:health" }, from = "gl" },
@@ -433,13 +440,13 @@ SHAPES.fighter = {
 		{ at = pts(-1.3, 0.3), stars = { "s:atk" }, from = "root" },
 		{ at = pts(1.3, 0.3), stars = { "s:cdQ" }, from = "root" },
 	},
-	links = { { "ltop", "tip" }, { "rtop", "tip" }, { "f2", "l3" }, { "f2", "r3" }, { "f4", "l6" }, { "f4", "r6" } },
+	links = { { "ltop", "f6" }, { "rtop", "f6" }, { "f2", "l3" }, { "f2", "r3" }, { "f4", "l6" }, { "f4", "r6" } },
 }
 SHAPES.mage = {
 	name = "The Staff", title = "Mage",
 	blurb = "A staff with a lit orb at its head and five rays beyond it.",
 	parts = {
-		{ at = lineTo(0, 0, 0, 7.8, 7), stars = { "s:own@root", "s:mana@s2", "s:cost", "n:deep_reserves", "s:regen@s5", "s:own", "s:mana@neck" } },
+		{ at = lineTo(0, 0, 0, 7.0, 7), stars = { "s:own@root", "s:mana@s2", "s:cost", "n:deep_reserves", "s:regen@s5", "s:own", "s:mana@neck" } },
 		{ at = pts(-1.5, 2.2, -2.9, 3.0), stars = { "s:zone", "n:standing_wave" }, from = "s2" },
 		{ at = pts(1.5, 2.2, 2.9, 3.0), stars = { "s:proj", "n:split_bolt" }, from = "s2" },
 		{ at = pts(-1.5, 6.0, -2.9, 6.7), stars = { "s:beam", "n:forked_path" }, from = "s5" },
@@ -499,7 +506,7 @@ SHAPES.ranger = {
 		{ at = lineTo(0, 0, 0, 11.7, 10), stars = { "s:own@root", "s:speed", "s:proj", "s:own@grip", "s:cdQ", "n:fletcher@s6", "s:proj@s7", "s:own", "s:beam@s9", "n:far_sight@neck" } },
 		{ at = pts(-1.15, 12.7), stars = { "s:proj@bl" }, from = "neck" },
 		{ at = pts(1.15, 12.7), stars = { "s:beam@br" }, from = "neck" },
-		{ at = pts(0, 12.95, 0, 14.3), stars = { "s:own", "k:deadeye@tip" }, from = "neck" },
+		{ at = pts(0, 12.95, 0, 14.3), stars = { "s:own@pre", "k:deadeye@tip" }, from = "neck" },
 		{ at = pts(-1.5, 4.3, -2.9, 4.4, -4.1, 4.0, -5.0, 3.1, -5.5, 1.9), stars = { "s:atk", "s:zone", "n:killing_ground", "s:speed", "k:rain_caller@tl" }, from = "grip" },
 		{ at = pts(1.5, 4.3, 2.9, 4.4, 4.1, 4.0, 5.0, 3.1, 5.5, 1.9), stars = { "s:atk", "s:zone", "n:trapper", "s:speed", "k:wind_at_back@tr" }, from = "grip" },
 		{ at = pts(-3.7, 1.1, -1.9, 0.5), stars = { "s:cdQ", "s:own" }, from = "tl", to = "root" },
@@ -513,7 +520,7 @@ SHAPES.ranger = {
 		{ at = pts(-1.4, 6.5), stars = { "s:zone" }, from = "s6" },
 		{ at = pts(1.4, 6.5), stars = { "s:cdQ" }, from = "s6" },
 	},
-	links = { { "bl", "tip" }, { "br", "tip" } },
+	links = { { "bl", "pre" }, { "br", "pre" } },
 }
 SHAPES.healer = {
 	name = "The Lantern", title = "Healer",
@@ -865,7 +872,7 @@ end
 -- everything a chart gives: the summed numbers, and the mods, for the class being lived (and the
 -- title worn). { dmg, attack, ..., dmgKind = {}, dmgElement = {}, dmgSlot = {}, cdSlot = {}, cdKind = {}, costSlot = {} }, { mods }
 local NESTED = { dmgKind = true, dmgElement = true, dmgSlot = true, cdSlot = true, cdKind = true, costSlot = true }
-local FLAT = { "dmg", "attack", "dmgOwn", "dmgTech", "dmgLow", "dmgFull", "mana", "regen", "cost", "cd", "tough", "toughLow", "guard", "guardTime", "heal", "buff", "curse", "burn", "speed", "health", "crystal", "xp", "mastery" }
+local FLAT = { "dmg", "attack", "dmgOwn", "dmgTech", "dmgLow", "dmgFull", "crit", "mana", "regen", "cost", "cd", "tough", "toughLow", "guard", "guardTime", "heal", "buff", "curse", "burn", "speed", "health", "crystal", "xp", "mastery" }
 Progression.EFFECT_KEYS = { flat = FLAT, nested = NESTED }
 local function addEffect(B: any, effect: any)
 	for key, v in effect or {} do
@@ -1254,34 +1261,53 @@ function Progression.effective(ab: any, B: any?, mods: { any }?, rank: number?, 
 	if v.technique then
 		dm += b.dmgTech
 	end
+	-- (a number whose factor comes to exactly 1 is left as it was: a Hunter with nothing charted,
+	-- no mastery and no title casts every move exactly as Hunter/Abilities wrote it)
 	dm = math.max(0.25, dm)
-	if (v.mult or 0) > 0 then
-		v.mult = round(v.mult * dm * power, 3)
+	local hit = dm * power
+	if (v.mult or 0) > 0 and hit ~= 1 then
+		v.mult = round(v.mult * hit, 4)
 	end
 	if type(v.burn) == "number" then
-		v.burn = round(v.burn * math.max(0.25, 1 + b.burn + (b.dmgElement[v.element] or 0)) * power, 3)
+		local f = math.max(0.25, 1 + b.burn + (b.dmgElement[v.element] or 0)) * power
+		if f ~= 1 then
+			v.burn = round(v.burn * f, 4)
+		end
 	end
-	v.mana = math.max(1, math.floor(v.mana * math.clamp(1 - b.cost - (b.costSlot[v.slot] or 0), 0.5, 1.6) + 0.5))
-	v.cd = round(v.cd * math.clamp(1 - b.cd - (b.cdSlot[v.slot] or 0) - (b.cdKind[v.kind] or 0), 0.5, 1.6) * M.cd[r], 1)
+	local costF = math.clamp(1 - b.cost - (b.costSlot[v.slot] or 0), 0.5, 1.6)
+	if costF ~= 1 then
+		v.mana = math.max(1, math.floor(v.mana * costF + 0.5))
+	end
+	local cdF = math.clamp(1 - b.cd - (b.cdSlot[v.slot] or 0) - (b.cdKind[v.kind] or 0), 0.5, 1.6) * M.cd[r]
+	if cdF ~= 1 then
+		v.cd = round(v.cd * cdF, 2)
+	end
 	if type(v.heal) == "number" then
-		v.heal = math.min(1, round(v.heal * math.max(0.25, 1 + b.heal) * power, 3))
+		local f = math.max(0.25, 1 + b.heal) * power
+		if f ~= 1 then
+			v.heal = math.min(1, round(v.heal * f, 3))
+		end
 	end
 	if type(v.guard) == "number" then
 		-- guard is the share of a blow still taken: what it turns aside grows
-		local aside = (1 - v.guard) * math.max(0.25, 1 + b.guard) * (1 + (power - 1) * 0.5)
-		v.guard = round(1 - math.min(0.8, aside), 3)
-		if v.kind == "shield" and type(v.duration) == "number" then
+		local f = math.max(0.25, 1 + b.guard) * (1 + (power - 1) * 0.5)
+		if f ~= 1 then
+			v.guard = round(1 - math.min(0.8, (1 - v.guard) * f), 3)
+		end
+		if v.kind == "shield" and type(v.duration) == "number" and b.guardTime ~= 0 then
 			v.duration = round(v.duration * math.max(0.5, 1 + b.guardTime), 2)
 		end
 	end
-	if type(v.buff) == "table" and type(v.buff.dmg) == "number" then
-		v.buff = { dmg = round(1 + (v.buff.dmg - 1) * math.max(0.25, 1 + b.buff) * power, 3), speed = v.buff.speed }
+	local auraF = math.max(0.25, 1 + b.buff) * power
+	if type(v.buff) == "table" and type(v.buff.dmg) == "number" and auraF ~= 1 then
+		v.buff = { dmg = round(1 + (v.buff.dmg - 1) * auraF, 3), speed = v.buff.speed }
 	end
-	if type(v.expose) == "number" then
-		v.expose = round(1 + (v.expose - 1) * math.max(0.25, 1 + b.curse) * power, 3)
+	local curseF = math.max(0.25, 1 + b.curse) * power
+	if type(v.expose) == "number" and curseF ~= 1 then
+		v.expose = round(1 + (v.expose - 1) * curseF, 3)
 	end
-	if type(v.weaken) == "number" then
-		v.weaken = round(math.max(0.3, 1 - (1 - v.weaken) * math.max(0.25, 1 + b.curse) * power), 3)
+	if type(v.weaken) == "number" and curseF ~= 1 then
+		v.weaken = round(math.max(0.3, 1 - (1 - v.weaken) * curseF), 3)
 	end
 	return v
 end
@@ -1289,8 +1315,9 @@ end
 -- ══ 4. TITLES ══════════════════════════════════════════════════════════════
 --[[ { id, name, how it's earned, need = { fact = at least }, bonus (worn), points (1) }.
 	FACTS a title can wait on. From the record: kills, k1..k6 (kills by the monster's rank),
-	assists, helped, civHelped (helped as an unawakened civilian), crystals, caches, casts,
-	clears (Gates stood by to the end), breaks (Dungeon Breaks held), reds, responds, downs.
+	bosses, assists, helped, civHelped (helped as an unawakened civilian), crystals, caches,
+	casts, gates (Gates cleared from the inside), clears (Gates stood by to the end), breaks
+	(Dungeon Breaks held), reds, responds, downs.
 	Worked out: level, stars, keystones, fullChart, awakened, barAwakened, techs, ranksSlain.
 	From the life being lived: lifeRank (1..6), lifeAge, lifeRaids, lifeRed, lifeDouble,
 	lifeSaved, lifeY10, lifeY20 (the licence's years, 1 or 0), lifeMentors, lifeSchools, lowVet. ]]
@@ -1328,6 +1355,10 @@ Progression.TITLES = {
 	{ id = "break_1", name = "Held the Street", how = "Fight in a Dungeon Break that is put down.", need = { breaks = 1 }, bonus = { tough = 0.02 } },
 	{ id = "break_10", name = "Breakwall", how = "Fight in 10 Dungeon Breaks that are put down.", need = { breaks = 10 }, bonus = { tough = 0.03 } },
 	{ id = "break_50", name = "The Line", how = "Fight in 50 Dungeon Breaks that are put down.", need = { breaks = 50 }, bonus = { tough = 0.05 }, points = 2 },
+	{ id = "gate_1", name = "Through the Gate", how = "Walk into a Gate and see it cleared from the inside.", need = { gates = 1 }, bonus = { dmg = 0.01, tough = 0.01 } },
+	{ id = "gate_10", name = "Raid Regular", how = "Clear 10 Gates from the inside.", need = { gates = 10 }, bonus = { dmg = 0.02, tough = 0.01 } },
+	{ id = "gate_50", name = "Fifty Doors", how = "Clear 50 Gates from the inside.", need = { gates = 50 }, bonus = { dmg = 0.03, tough = 0.02 }, points = 2 },
+	{ id = "boss_1", name = "Head of the Room", how = "Put down a Gate's boss.", need = { bosses = 1 }, bonus = { dmg = 0.015, crit = 0.01 } },
 	{ id = "red_1", name = "Red Sky", how = "Stand by a Red Gate until it opens again.", need = { reds = 1 }, bonus = { tough = 0.02, dmg = 0.01 } },
 	{ id = "respond_10", name = "First on Scene", how = "Answer 10 incidents in the city.", need = { responds = 10 }, bonus = { speed = 0.02, xp = 0.01 } },
 	{ id = "downs_10", name = "Gets Back Up", how = "Be brought down in the city 10 times, and come back.", need = { downs = 10 }, bonus = { health = 0.04 } },

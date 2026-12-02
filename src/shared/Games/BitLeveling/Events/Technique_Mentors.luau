@@ -67,7 +67,7 @@ return T.cards({
 		when = { minAge = 18, form = T.from(3), flags = { "licensed" }, noTrait = T.id("dawn_set") },
 		text = "The public gym by the river opens at five. At that hour it belongs to an old man with a walking stick and a ruined knee, who stands at the edge of the mat and corrects the footing of anyone foolish enough to train where he can see them. Muyeol Eom was an A-rank Fighter. He looks at your stance for one second and makes a noise of real pain.",
 		choices = {
-			learnClash("dawn_set", "Come back tomorrow at five. And the day after.", "Willpower, against five in the morning, every morning.", chk("willpower", 2, 5, 3, "Five in the morning, every morning"),
+			learnClash("dawn_set", "Come back tomorrow at five. And the day after.", "Mana, against five in the morning, every morning.", chk("willpower", 2, 5, 3, "Five in the morning, every morning"),
 				teach("dawn_set", { strength = 1, willpower = 1, setFlags = { "tq_eom" }, schedule = nxt("tq_eom_mountain", 2), log = "Forty mornings. Four blows, the same four, with his stick tapping your ankle every time your weight was wrong. On the forty-first he didn't tap. He said, 'Tea,' which you learned was his word for 'well done'." }),
 				{ sanity = -1, log = "You made four mornings out of the first seven. On the eighth he wasn't looking at you any more. The gym still opens at five." }),
 			learnClash("dawn_set", "Hit the bag the way he says, until he stops making that noise", "Strength, against a retired A-rank's standards.", chk("strength", 2, 6, 3, "A retired A-rank's standards"),

@@ -32,10 +32,11 @@
 	teach each other.
 ]]
 
+local Mana = require(script.Parent:WaitForChild("Mana"))
 local STAT_ORDER = { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" }
 local STAT_NAME = {
 	strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality",
-	willpower = "Willpower", charisma = "Charisma", luck = "Luck",
+	willpower = "Mana", charisma = "Charisma", luck = "Luck",
 }
 local RANK_LETTER = { "E", "D", "C", "B", "A", "S" }
 
@@ -61,7 +62,8 @@ do
 	end
 end
 
--- ── what a technique's numbers do, in words (as Skills.luau's summary) ──
+-- ── what a technique's numbers do, in words (Skills.luau's own words: a fight in plain terms,
+-- Attack, strikes, power per strike, hit chance; old calm perks give MP, by Mana.convert) ──
 local function signed(n: number): string
 	return (if n >= 0 then "+" else "") .. tostring(n)
 end
@@ -69,35 +71,36 @@ local function pct(x: number): number
 	return math.floor(x * 100 + 0.5)
 end
 local function summary(e: any): string
+	Mana.convert(e)
 	local parts = {}
 	local f = e.fight
 	if f then
 		if f.coins then
-			table.insert(parts, signed(f.coins) .. (if math.abs(f.coins) == 1 then " coin" else " coins") .. " in fights")
+			table.insert(parts, signed(f.coins) .. (if math.abs(f.coins) == 1 then " strike" else " strikes") .. " in every exchange")
 		end
 		if f.base then
-			table.insert(parts, signed(f.base) .. " base in fights")
+			table.insert(parts, signed(f.base) .. " Attack")
 		end
 		if f.coinPower then
-			table.insert(parts, signed(f.coinPower) .. " power per heads in fights")
+			table.insert(parts, signed(f.coinPower) .. " power per strike")
 		end
 	end
 	for _, stat in STAT_ORDER do
 		local c = e.clash and e.clash[stat]
 		if c then
 			if c.coins then
-				table.insert(parts, signed(c.coins) .. (if math.abs(c.coins) == 1 then " coin" else " coins") .. " in " .. STAT_NAME[stat] .. " checks")
+				table.insert(parts, signed(c.coins) .. (if math.abs(c.coins) == 1 then " strike" else " strikes") .. " with " .. STAT_NAME[stat])
 			end
 			if c.base then
-				table.insert(parts, signed(c.base) .. " base in " .. STAT_NAME[stat] .. " checks")
+				table.insert(parts, signed(c.base) .. " to " .. STAT_NAME[stat] .. " checks")
 			end
 			if c.coinPower then
-				table.insert(parts, signed(c.coinPower) .. " power per heads in " .. STAT_NAME[stat] .. " checks")
+				table.insert(parts, signed(c.coinPower) .. " power per strike with " .. STAT_NAME[stat])
 			end
 		end
 	end
 	if e.heads then
-		table.insert(parts, signed(e.heads) .. "% heads in every clash")
+		table.insert(parts, signed(e.heads) .. "% hit chance")
 	end
 	if e.toughness then
 		table.insert(parts, pct(1 - e.toughness) .. "% less damage taken")
@@ -108,13 +111,8 @@ local function summary(e: any): string
 				table.insert(parts, signed(e.yearly[stat]) .. " " .. STAT_NAME[stat] .. " a year")
 			end
 		end
-		if e.yearly.sanity then
-			table.insert(parts, signed(e.yearly.sanity) .. " Composure a year")
-		end
 	end
-	if e.sanity then
-		table.insert(parts, signed(e.sanity) .. " Composure now")
-	end
+	Mana.words(e, parts)
 	if #parts == 0 then
 		return ""
 	end
