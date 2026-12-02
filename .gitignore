@@ -14,3 +14,5 @@ tools/blender/out/*.blend1
 tools/blender/out/*.gif
 tools/blender/out/raid.json
 tools/blender/out/raid/
+tools/blender/out/dungeon.json
+tools/blender/out/dungeon/

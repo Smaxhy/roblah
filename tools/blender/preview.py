@@ -786,7 +786,7 @@ def raid_render(scene, device, path, samples=16):
     kit.reset()
     _mats.clear()
     _meshes.clear()
-    W, H = RAID_SIZES[device]
+    W, H = scene.get("size") or RAID_SIZES[device]
     mood = scene.get("mood") or {}
     fog = mood.get("fog") or [14, 14, 20]
     amb = mood.get("ambient") or [74, 70, 80]
@@ -842,14 +842,14 @@ def raid_render(scene, device, path, samples=16):
         coll.objects.link(ob)
     for i, l in enumerate(scene["lights"]):
         data = bpy.data.lights.new(f"l{i}", "POINT")
-        data.energy = l["brightness"] * (l["range"] ** 2) * 2.4
+        data.energy = l["brightness"] * (l["range"] ** 2) * (mood.get("lightScale") or 2.4)
         data.color = tuple(l["color"])
         data.shadow_soft_size = 1.2
         ob = bpy.data.objects.new(f"l{i}", data)
         x, y, z = l["pos"]
         ob.location = TO_BLENDER @ Vector((x, y, z))
         coll.objects.link(ob)
-    c = scene[device]
+    c = scene.get("cam") or scene[device]
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.type = "PERSP"
     cam.data.sensor_fit = "VERTICAL"
@@ -910,8 +910,40 @@ def raid(args):
                 raid_sheet(paths[n:n + per], labels[n:n + per], cols, os.path.join(out, f"sheet_{device}_{n // per + 1}.jpg"), 480 if device == "pc" else 180)
 
 
+def dungeon(args):
+    """preview.py dungeon [themes,comma|all] [views,comma|all]: the server's dungeons (dump_layout.luau --
+    dungeon) from above with the roofs off and from a character's eye, lit only by their own lights
+    (a dungeon gets none of the server's sun), and contact sheets of them (out/dungeon/)."""
+    data = json.load(open(os.path.join(OUT, "dungeon.json")))
+    themes = None if not args or args[0] == "all" else set(args[0].split(","))
+    views = None if len(args) < 2 or args[1] == "all" else set(args[1].split(","))
+    out = os.path.join(OUT, "dungeon")
+    os.makedirs(out, exist_ok=True)
+    samples = int(os.environ.get("RAID_SAMPLES", "16"))
+    by_view = {}
+    for scene in data["scenes"]:
+        if (themes and scene["theme"] not in themes) or (views and scene["view"] not in views):
+            continue
+        # nothing but its own lights and glow: a little grey so the unlit isn't a hole in the picture
+        scene["mood"] = {"ambient": [10, 10, 12], "fog": [2, 2, 3], "density": 0.05, "lightScale": float(os.environ.get("DUNGEON_LIGHT", "4"))}
+        path = os.path.join(out, scene["id"] + ".png")
+        raid_render(scene, "pc", path, samples)
+        by_view.setdefault(scene["view"], []).append((path, scene["title"]))
+        print("wrote", path, flush=True)
+    for view, items in by_view.items():
+        if len(items) > 1:
+            cols = 2 if view == "top" else 3
+            per = cols * (5 if view == "top" else 3)
+            for n in range(0, len(items), per):
+                chunk = items[n:n + per]
+                raid_sheet([p for p, _ in chunk], [t for _, t in chunk], cols, os.path.join(out, f"sheet_{view}_{n // per + 1}.jpg"), 720 if view == "top" else 480)
+
+
 def main():
     what = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else (sys.argv[1] if len(sys.argv) > 1 else "all")
+    if what == "dungeon":
+        dungeon(sys.argv[sys.argv.index("dungeon") + 1:])
+        return
     if what == "raid":
         rest = sys.argv[sys.argv.index("raid") + 1:]
         raid(rest)

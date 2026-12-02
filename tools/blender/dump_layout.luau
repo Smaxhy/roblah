@@ -101,6 +101,163 @@ local function partsOf(model, origin, gait, filter)
 	return out
 end
 
+-- `-- dungeon [themes]`: the dungeons the server builds (server/HunterLive/DungeonBuilder), each as
+-- three rooms with its boss standing in the last and a few of its monsters in the first, every
+-- part and light in the world, with cameras: from above (roofs off), from a character's eye at
+-- the entry, in the second room and in the boss room -> out/dungeon.json (preview.py dungeon).
+if table.find(require("@lune/process").args, "dungeon") then
+	local argv = require("@lune/process").args
+	Monsters.MESH_LAYOUT = false
+	Loader.require(shared.Hunter.WeaponModels).MESH_LAYOUT = false
+	Loader.globals.task = { spawn = function(f, ...)
+		f(...)
+	end, delay = function() end, defer = function() end, wait = function()
+		return 0
+	end }
+	Loader.globals.warn = print
+	Loader.globals.typeof = function(v)
+		return typeof(v)
+	end
+	local client = Loader.preload(Loader.node("src/client", "Client", nil))
+	local Actors = Loader.require(client.UI.RaidActors)
+	local DB = Loader.require(server.HunterLive.DungeonBuilder)
+	local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
+	Actors.offline = true
+	local V3, CF = roblox.Vector3, roblox.CFrame
+	local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
+	local PACK = { cavern = "goblin", mine = "kobold", nest = "spider", fort = "orc", crypt = "skeleton", ruin = "lizardman", grove = "dire_wolf", ice = "frost_wolf", forge = "dwarf_axeguard", hive = "ant_soldier", throne = "demon_soldier", snowfield = "ice_elf_hunter", ridge = "harpy", lair = "dragonkin_drakeling", street = "dire_wolf" }
+	local wanted = {}
+	for _, a in argv do
+		if a ~= "dungeon" and a ~= "--" then
+			for id in string.gmatch(a, "[^,%s]+") do
+				table.insert(wanted, id)
+			end
+		end
+	end
+	if #wanted == 0 then
+		wanted = table.clone(DB.themes)
+	end
+	local function dumpParts(root, skip)
+		local out, lights = {}, {}
+		for _, p in root:GetDescendants() do
+			local sm = if p:IsA("BasePart") then p:FindFirstChildOfClass("SpecialMesh") else nil
+			if p:IsA("BasePart") and p.Transparency < 0.97 and p.Name ~= "HumanoidRootPart" and not (sm and sm.Scale.Magnitude < 0.02) and not (skip and skip(p)) then
+				table.insert(out, {
+					name = p.Name,
+					mesh = if sm then sm.MeshType.Name else nil,
+					size = { p.Size.X, p.Size.Y, p.Size.Z },
+					cf = { p.CFrame:GetComponents() },
+					color = { math.floor(p.Color.R * 255 + 0.5), math.floor(p.Color.G * 255 + 0.5), math.floor(p.Color.B * 255 + 0.5) },
+					material = p.Material.Name,
+					shape = shapeOf(p),
+					transparency = p.Transparency,
+				})
+			elseif p:IsA("PointLight") or p:IsA("SpotLight") or p:IsA("SurfaceLight") then
+				local host = p.Parent
+				if host and host:IsA("BasePart") and p.Enabled and p.Brightness > 0.01 and not (skip and skip(host)) then
+					local at = host.CFrame.Position
+					table.insert(lights, { pos = { at.X, at.Y, at.Z }, color = { p.Color.R, p.Color.G, p.Color.B }, range = p.Range, brightness = p.Brightness })
+				end
+			end
+		end
+		return out, lights
+	end
+	local scenes = {}
+	for _, theme in wanted do
+		local world = I.new("Model")
+		local street = theme == "street"
+		local stages = if street then { { kind = "break" } } else { { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = BOSS[theme] } }
+		local rank = if BOSS[theme] and BossScenes.bosses[BOSS[theme]] then BossScenes.bosses[BOSS[theme]].rank else 4
+		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
+		-- who's in it: a Hunter at the entry, a few of its monsters in the first room, the boss
+		local actors = I.new("Model")
+		actors.Name = "Actors"
+		actors.Parent = world
+		local function stand(a, pos, yaw)
+			a.model.Parent = actors
+			a:put(pos, yaw)
+			for step = 1, 20 do
+				a:update(1 / 30, step / 30)
+			end
+		end
+		local e = layout.entry.Position
+		stand(Actors.hunter({ key = "me", name = "You", class = "fighter", rank = rank }), V3.new(e.X - 3, e.Y - 3, e.Z - 14), 0)
+		local first = layout.rooms[1]
+		for k = 1, math.min(5, #first.spawns) do
+			local ok, m = pcall(Actors.monster, PACK[theme] or "goblin", {})
+			if ok and m then
+				stand(m, first.spawns[k * 2], math.pi)
+			end
+		end
+		local last = layout.rooms[#layout.rooms]
+		local scene = BossScenes.bosses[BOSS[theme] or ""]
+		if last.bossSpot and scene then
+			local ok, m = pcall(Actors.monster, scene.kind, { tall = scene.tall, hover = scene.hover })
+			if ok and m then
+				stand(m, last.bossSpot, math.pi)
+			end
+			stand(Actors.hunter({ key = "ally", name = "Ally", class = "mage", rank = rank }), last.bossSpot + V3.new(9, 0, 34), 0)
+		end
+		local function cam(from, to)
+			-- (built from its axes: lune's own CFrame.lookAt turns some directions the wrong way)
+			local back = (from - to).Unit
+			local right = V3.new(0, 1, 0):Cross(back).Unit
+			return { cf = { CF.fromMatrix(from, right, back:Cross(right), back):GetComponents() }, fov = 70 }
+		end
+		local function entryView(room, x)
+			local z = room.center.Z + room.size.Y / 2
+			return cam(V3.new(x, room.floorY + 6, z - 9), V3.new(0, room.floorY + 7, z - room.size.Y * 0.75))
+		end
+		-- from above: the whole chain, the way on to the right
+		local zNear = first.center.Z + first.size.Y / 2
+		local zFar = last.center.Z - last.size.Y / 2
+		local mid = V3.new(0, 0, (zNear + zFar) / 2)
+		local length = zNear - zFar + 30
+		local high = length / 2 / math.tan(math.rad(25)) / (1500 / 560) * 1.02
+		local widest = 0
+		for _, room in layout.rooms do
+			widest = math.max(widest, room.size.X)
+		end
+		high = math.max(high, (widest + 30) / 2 / math.tan(math.rad(25)))
+		local topCf = CF.fromMatrix(mid + V3.new(0, high, 0), V3.new(0, 0, -1), V3.new(-1, 0, 0), V3.new(0, 1, 0))
+		local views = {
+			{ id = "top", cam = { cf = { topCf:GetComponents() }, fov = 50 }, size = { 1500, 560 }, top = true },
+			{ id = "entry", cam = entryView(first, 5), size = { 960, 540 } },
+		}
+		if #layout.rooms >= 3 then
+			table.insert(views, { id = "hall", cam = entryView(layout.rooms[2], -6), size = { 960, 540 } })
+		end
+		if last.bossSpot then
+			local z = last.center.Z + last.size.Y / 2
+			table.insert(views, { id = "boss", cam = cam(V3.new(7, last.floorY + 6, z - 8), last.bossSpot + V3.new(0, (scene and scene.tall or 14) * 0.55, 0)), size = { 960, 540 } })
+		elseif street then
+			table.insert(views, { id = "boss", cam = cam(V3.new(-8, 6, last.center.Z + 10), V3.new(0, 12, last.center.Z - last.size.Y / 2)), size = { 960, 540 } })
+		end
+		for _, v in views do
+			local parts, lights = dumpParts(world, if v.top then function(p)
+				local sky = p:FindFirstAncestor("Sky") ~= nil
+				local low = p.CFrame.Position.Y - p.Size.Y / 2
+				return sky or p:GetAttribute("Roof") == true or (low > 19 and p.Name ~= "Wall" and p.Size.Y < 30)
+			end else nil)
+			table.insert(scenes, { id = theme .. "_" .. v.id, theme = theme, view = v.id, title = string.format("%s: %s (%d parts, %d lights)", theme, v.id, layout.parts, layout.lights), cam = v.cam, size = v.size, parts = parts, lights = lights, count = layout.parts })
+		end
+		print(string.format("  %-10s %3d parts %2d lights  rooms: %s", theme, layout.parts, layout.lights, (function()
+			local names = {}
+			for _, room in layout.rooms do
+				table.insert(names, string.format("%s %dx%d", room.name, room.size.X, room.size.Y))
+			end
+			return table.concat(names, " | ")
+		end)()))
+		world:Destroy()
+	end
+	if not fs.isDir("tools/blender/out") then
+		fs.writeDir("tools/blender/out")
+	end
+	fs.writeFile("tools/blender/out/dungeon.json", serde.encode("json", { scenes = scenes }, false))
+	print(string.format("wrote tools/blender/out/dungeon.json: %d views", #scenes))
+	return
+end
+
 -- `-- raid [ids]`: BitLeveling's raid scenes as the game stages them (UI/RaidChambers builds the
 -- place, UI/RaidActors the party and the monsters, UI/RaidStage solves the camera), every part in
 -- stage space with the lights and the two cameras (PC, phone) -> out/raid.json. preview.py's

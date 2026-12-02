@@ -5,8 +5,9 @@
 
 	  BossScenes.bosses[bossId] = {
 	    kind      the monster it is (Hunter/Monsters kind id: the game's own model)
-	    tall      how tall it stands, in studs (a Hunter is about five and a half: a boss towers;
-	              `scale` instead multiplies the kind's own size)
+	    tall      how tall it stands, in studs (a Hunter is about five and a half: a boss towers)
+	    scale     the same thing as a multiple of the kind's own model (what a spawner passes on:
+	              tall / the model's own height, measured on the built models)
 	    rank      the Gate's real rank, 1 (E) to 6 (S)          red  a Red Gate's boss
 	    theme     its chamber (BossScenes.themes; built from parts by client/UI/RaidChambers)
 	    variant   a turn on the theme (optional)                light  { r, g, b } to override the
@@ -63,96 +64,96 @@ BossScenes.themes = {
 BossScenes.bosses = {
 	-- E
 	goblin_chief = {
-		kind = "goblin_warboss", tall = 14, rank = 1, theme = "cavern", variant = "warren", entrance = "stride", dais = 1.2, minion = "goblin",
+		kind = "goblin_warboss", tall = 14, scale = 2.15, rank = 1, theme = "cavern", variant = "warren", entrance = "stride", dais = 1.2, minion = "goblin",
 		moves = { stab = { style = "strike" }, call = { style = "summon", minion = "goblin" } },
 	},
 	bat_matriarch = {
-		kind = "shriek_bat", tall = 10.5, rank = 1, red = true, theme = "cavern", variant = "roost", entrance = "drop", hover = 7, minion = "cave_bat",
+		kind = "shriek_bat", tall = 10.5, scale = 3.62, rank = 1, red = true, theme = "cavern", variant = "roost", entrance = "drop", hover = 7, minion = "cave_bat",
 		moves = { dive = { style = "dive" }, shriek = { style = "roar", element = "sound" }, swarm = { style = "summon", minion = "cave_bat" } },
 	},
 	kobold_tunnel_boss = {
-		kind = "kobold_foreman", tall = 13.5, rank = 1, theme = "mine", entrance = "stride", dais = 1.0, minion = "kobold",
+		kind = "kobold_foreman", tall = 13.5, scale = 3.14, rank = 1, theme = "mine", entrance = "stride", dais = 1.0, minion = "kobold",
 		moves = { pick = { style = "strike", element = "earth" }, cave_in = { style = "collapse", element = "earth" }, swarm = { style = "summon", minion = "kobold" } },
 	},
 	-- D
 	brood_mother = {
-		kind = "weaver_spider", tall = 12, rank = 2, theme = "nest", entrance = "drop", minion = "spiderling",
+		kind = "weaver_spider", tall = 12, scale = 2.67, rank = 2, theme = "nest", entrance = "drop", minion = "spiderling",
 		moves = { fangs = { style = "strike", element = "venom" }, web = { style = "web" }, brood = { style = "summon", minion = "spiderling" } },
 	},
 	hob_captain = {
-		kind = "hobgoblin", tall = 15, rank = 2, red = true, theme = "fort", entrance = "stride", dais = 1.4, minion = "goblin",
+		kind = "hobgoblin", tall = 15, scale = 2.94, rank = 2, red = true, theme = "fort", entrance = "stride", dais = 1.4, minion = "goblin",
 		moves = { pike = { style = "strike" }, drill = { style = "summon", minion = "goblin" } },
 	},
 	bone_captain = {
-		kind = "skeleton", tall = 15.5, rank = 2, theme = "crypt", entrance = "wake", dais = 1.4, minion = "skeleton",
+		kind = "skeleton", tall = 15.5, scale = 3.3, rank = 2, theme = "crypt", entrance = "wake", dais = 1.4, minion = "skeleton",
 		moves = { blade = { style = "strike" }, rank = { style = "summon", minion = "skeleton" } },
 	},
 	-- C
 	orc_warlord = {
-		kind = "orc_warchief", tall = 17.5, rank = 3, theme = "fort", variant = "warcamp", entrance = "stride", dais = 1.6, minion = "orc",
+		kind = "orc_warchief", tall = 17.5, scale = 1.72, rank = 3, theme = "fort", variant = "warcamp", entrance = "stride", dais = 1.6, minion = "orc",
 		moves = { cleave = { style = "slam" }, roar = { style = "roar" } },
 	},
 	naga_matriarch = {
-		kind = "naga_tidecaller", tall = 16.5, rank = 3, red = true, theme = "ruin", entrance = "rise", dais = 1.6,
+		kind = "naga_tidecaller", tall = 16.5, scale = 2.17, rank = 3, red = true, theme = "ruin", entrance = "rise", dais = 1.6,
 		moves = { trident = { style = "strike", element = "water" }, coil = { style = "sweep", element = "water" }, tide = { style = "wave", element = "water" } },
 	},
 	elf_huntmaster = {
-		kind = "forest_elf_ranger", tall = 16, rank = 3, theme = "grove", entrance = "stand", dais = 1.8, minion = "forest_elf_scout",
+		kind = "forest_elf_ranger", tall = 16, scale = 2.58, rank = 3, theme = "grove", entrance = "stand", dais = 1.8, minion = "forest_elf_scout",
 		moves = { arrow = { style = "shot", element = "wind" }, volley = { style = "rain", element = "wind" }, twin = { style = "sweep", element = "wind" } },
 	},
 	-- B
 	frost_bear = {
-		kind = "ice_bear_alpha", tall = 16, rank = 4, theme = "ice", entrance = "stride", dais = 0.8,
+		kind = "ice_bear_alpha", tall = 16, scale = 1.67, rank = 4, theme = "ice", entrance = "stride", dais = 0.8,
 		moves = { maul = { style = "slam", element = "frost" }, blizzard = { style = "rain", element = "frost" } },
 	},
 	wraith_lord = {
-		kind = "wraith", tall = 18, rank = 4, red = true, theme = "crypt", variant = "catacomb", entrance = "rise", hover = 1.2,
+		kind = "wraith", tall = 18, scale = 2.2, rank = 4, red = true, theme = "crypt", variant = "catacomb", entrance = "rise", hover = 1.2,
 		moves = { scythe = { style = "sweep", element = "void" }, dread = { style = "gaze", element = "void" }, phantoms = { style = "phantoms", element = "void" } },
 	},
 	forge_lord = {
-		kind = "dwarf_forgelord", tall = 18, rank = 4, theme = "forge", entrance = "stand", dais = 1.8, minion = "dwarf_axeguard",
+		kind = "dwarf_forgelord", tall = 18, scale = 2.47, rank = 4, theme = "forge", entrance = "stand", dais = 1.8, minion = "dwarf_axeguard",
 		moves = { hammer = { style = "slam", element = "fire" }, wall = { style = "summon", minion = "dwarf_axeguard" }, fire = { style = "nova", element = "fire" } },
 	},
 	-- A
 	golem_lord = {
-		kind = "stone_golem", tall = 22, rank = 5, theme = "ruin", variant = "sanctum", entrance = "wake", dais = 0.8,
+		kind = "stone_golem", tall = 22, scale = 1.55, rank = 5, theme = "ruin", variant = "sanctum", entrance = "wake", dais = 0.8,
 		moves = { slam = { style = "slam", element = "earth" }, shards = { style = "storm", element = "earth" } },
 	},
 	wyvern_queen = {
-		kind = "wyvern", tall = 13, rank = 5, red = true, theme = "ridge", entrance = "drop", hover = 8,
+		kind = "wyvern", tall = 13, scale = 1.57, rank = 5, red = true, theme = "ridge", entrance = "drop", hover = 8,
 		moves = { talons = { style = "dive" }, sting = { style = "sweep", element = "venom" }, breath = { style = "breath", element = "fire" } },
 	},
 	ice_elf_warchief = {
-		kind = "ice_elf_warchief", tall = 20, rank = 5, theme = "snowfield", entrance = "stride", dais = 1.4, minion = "ice_elf_hunter",
+		kind = "ice_elf_warchief", tall = 20, scale = 2.15, rank = 5, theme = "snowfield", entrance = "stride", dais = 1.4, minion = "ice_elf_hunter",
 		moves = { axe = { style = "sweep", element = "frost" }, hunt = { style = "summon", minion = "ice_elf_hunter" }, nova = { style = "nova", element = "frost" } },
 	},
 	hive_matron = {
-		kind = "ant_royal_guard", tall = 17, rank = 5, theme = "hive", entrance = "stand", dais = 0.8, minion = "ant_soldier",
+		kind = "ant_royal_guard", tall = 17, scale = 3.86, rank = 5, theme = "hive", entrance = "stand", dais = 0.8, minion = "ant_soldier",
 		moves = { mandibles = { style = "strike" }, acid = { style = "rain", element = "venom" }, guards = { style = "summon", minion = "ant_soldier" } },
 	},
 	dark_matriarch = {
-		kind = "dark_elf_matriarch", tall = 19.5, rank = 5, red = true, theme = "throne", variant = "obsidian", entrance = "stand", dais = 3.2, minion = "phase_spider",
+		kind = "dark_elf_matriarch", tall = 19.5, scale = 2.1, rank = 5, red = true, theme = "throne", variant = "obsidian", entrance = "stand", dais = 3.2, minion = "phase_spider",
 		moves = { drain = { style = "shot", element = "void" }, spiders = { style = "summon", minion = "phase_spider" } },
 	},
 	-- S
 	dragonkin_tyrant = {
-		kind = "dragonkin", tall = 23, rank = 6, theme = "lair", entrance = "wake", dais = 1.0,
+		kind = "dragonkin", tall = 23, scale = 1.41, rank = 6, theme = "lair", entrance = "wake", dais = 1.0,
 		moves = { jaws = { style = "strike", element = "fire" }, flame = { style = "breath", element = "void" }, wing = { style = "nova", element = "wind" }, inferno = { style = "rain", element = "fire" } },
 	},
 	hollow_king = {
-		kind = "hollow_king", tall = 23, rank = 6, red = true, theme = "throne", entrance = "wake", dais = 3.4, hover = 0.6, minion = "grave_knight",
+		kind = "hollow_king", tall = 23, scale = 1.48, rank = 6, red = true, theme = "throne", entrance = "wake", dais = 3.4, hover = 0.6, minion = "grave_knight",
 		moves = { decree = { style = "shot", element = "void" }, court = { style = "summon", minion = "grave_knight" }, collapse = { style = "collapse", element = "earth" } },
 	},
 	frost_jarl = {
-		kind = "frost_giant_jarl", tall = 30, rank = 6, theme = "snowfield", variant = "glacier", entrance = "stride",
+		kind = "frost_giant_jarl", tall = 30, scale = 0.88, rank = 6, theme = "snowfield", variant = "glacier", entrance = "stride",
 		moves = { axe = { style = "slam", element = "frost" }, breath = { style = "breath", element = "frost" }, avalanche = { style = "collapse", element = "frost" } },
 	},
 	lich_archivist = {
-		kind = "lich", tall = 21, rank = 6, theme = "ruin", variant = "archive", entrance = "rise", dais = 2.2, hover = 1.4, minion = "grave_knight",
+		kind = "lich", tall = 21, scale = 1.86, rank = 6, theme = "ruin", variant = "archive", entrance = "rise", dais = 2.2, hover = 1.4, minion = "grave_knight",
 		moves = { word = { style = "gaze", element = "void" }, raise = { style = "summon", minion = "grave_knight" }, frost = { style = "wave", element = "frost" } },
 	},
 	demon_noble = {
-		kind = "demon_noble", tall = 25, rank = 6, theme = "throne", variant = "infernal", entrance = "stride", dais = 3.0, minion = "demon_soldier",
+		kind = "demon_noble", tall = 25, scale = 1.56, rank = 6, theme = "throne", variant = "infernal", entrance = "stride", dais = 3.0, minion = "demon_soldier",
 		moves = { sword = { style = "slam", element = "fire" }, host = { style = "summon", minion = "demon_soldier" }, meteor = { style = "rain", element = "fire" } },
 	},
 }
@@ -168,7 +169,7 @@ function BossScenes.forBoss(bossId: string?, boss: any?): any
 	local title = string.lower(tostring(boss and boss.title or ""))
 	local letter = string.match(title, "(%a)%-rank")
 	local rank = letter and string.find("edcbas", letter, 1, true) or 3
-	return { kind = RANK_KIND[rank], tall = 12 + rank * 2, rank = rank, red = string.find(title, "red gate", 1, true) ~= nil, theme = "cavern", entrance = "stride", moves = {} }
+	return { kind = RANK_KIND[rank], tall = 12 + rank * 2, scale = 1.5, rank = rank, red = string.find(title, "red gate", 1, true) ~= nil, theme = "cavern", entrance = "stride", moves = {} }
 end
 
 -- the Gate rank's own light (E grey, D green, C blue, B violet, A orange, S red and gold), and a
@@ -365,5 +366,11 @@ function BossScenes.placeFor(enemy: any, family: string?, art: string?): string
 	end
 	return ART_PLACE[art or ""] or "alley"
 end
+
+-- BossScenes[bossId] is the boss's own entry (kind, tall, scale, theme...): the server's dungeon
+-- reads it to stand the boss up
+setmetatable(BossScenes, { __index = function(_, key)
+	return BossScenes.bosses[key]
+end })
 
 return BossScenes
