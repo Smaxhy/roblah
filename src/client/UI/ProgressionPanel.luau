@@ -11,6 +11,9 @@
 			tab = "sky" | "mastery" | "titles"?,
 			view = <the server's view>?,               (else it asks: hwProg)
 			focus = starId?,
+			onView = function(view)?,                  the record changed by the player's hand
+			                                             (the HUD's moves are recosted)
+			onClose = function()?,
 		})
 		ProgressionPanel.close()
 		ProgressionPanel.isOpen() -> boolean

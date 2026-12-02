@@ -244,12 +244,23 @@ function Progress.install(L: any): any
 		local t = st.title and Progression.titleById[st.title]
 		return t and t.name
 	end
+	-- the level and the title worn, on the character (and the title under the name over its head)
 	local function badge(player: Player, session: any)
 		local ch = player.Character
 		if ch and ch:GetAttribute("HunterLive") then
 			local st = stateOf(session)
+			local title = titleName(st)
 			ch:SetAttribute("HunterLevel", (Progression.levelOf(st.xp)))
-			ch:SetAttribute("HunterTitle", titleName(st))
+			ch:SetAttribute("HunterTitle", title)
+			local hum = ch:FindFirstChildOfClass("Humanoid")
+			if hum then
+				local base = ch:GetAttribute("NameBase")
+				if type(base) ~= "string" then
+					base = hum.DisplayName
+					ch:SetAttribute("NameBase", base)
+				end
+				hum.DisplayName = if title then base .. " · " .. title else base
+			end
 		end
 	end
 

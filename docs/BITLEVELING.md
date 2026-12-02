@@ -344,6 +344,30 @@ classes add 78 more ([`MONARCHS.md`](MONARCHS.md)).
   storms, constructs of mana...) in the element's colours.
 - **On the server:** every hit is decided there, from your rank, weapon, main stat and buffs.
 
+## The long game: Hunter Level, the sky, mastery, titles
+
+What keeps growing over many hours belongs to the **player**, not to one life
+(`profile.Data.hlProg`), and goes on from life to life. `Hunter/Progression.luau` is the data
+and the rules, `server/HunterLive/Progress.luau` alone grants and keeps it, and
+`client/UI/ProgressionPanel.luau` draws it (the **HUNTER LV** dock button, or **J** / a
+controller's View button while you walk).
+- **Hunter Level** 1 to 100 (about 131,000 XP): monsters put down, by rank (a boss three times,
+  an elite twice), Gates cleared from the inside (pulled out of, or lost: a share), Gates stood
+  by to the end, Dungeon Breaks held, crystals, caches, bystanders helped, incidents answered,
+  and moves used in a fight.
+- **The constellation**: 269 stars in seven constellations drawn as a night sky. The Gate (52)
+  is everyone's; each class has its own (the Greatsword, the Staff, the Twin Fangs, the Kite
+  Shield, the Drawn Bow, the Lantern). A point a level and one or two a title; a star is charted
+  from its constellation's first or beside one already charted; the Gate is shared, a class's
+  chart counts only in a life of that class. Releasing one costs mana shards (from crystals) or
+  the life's money.
+- **Mastery**: every move gains it when used in a fight, I to V, each rank a little stronger
+  and quicker; at V it **awakens** into a form of its own (Cleave becomes Sundering Cleave).
+- **Titles**: 67, one worn under the Hunter's name for a small bonus.
+- **In the fight**: `Progression.effective` is the one place a move meets all of it; the server
+  casts that, never the bare move. A player with nothing charted casts every move exactly as
+  written.
+
 ## Monsters and bosses
 
 The bestiary has **172 kinds of monster in 40 families**, E to S (`Hunter/Monsters.luau` builds
@@ -625,6 +649,7 @@ lune run tests/ui_check                         # every screen builds at desktop
 lune run tests/raidmode_check 40                # licences, the roster, the call; the headless fallback raid; how hard each rank is
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
+lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
