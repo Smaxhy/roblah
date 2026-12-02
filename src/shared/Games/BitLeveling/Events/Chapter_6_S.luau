@@ -23,7 +23,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Where They Went In",
-				text = "The Gate opens on the street where the Wren Team went in, years ago, on the same patch of road between the crossing and the bus stop. The Association measures it three times and gets S three times. Stand close to it and you can hear something behind it, faint and regular: a knock. Three, then two. The Association is putting together the biggest raid the city has ever seen, in two parts: the outer door first, then whatever is behind it.",
+				text = "The Gate opens on the street where the Wren Team went in, on the same patch of road between the crossing and the bus stop. The Association measures it three times and gets S three times. Stand close and you can hear something behind it, faint and regular: a knock. Three, then two. The Association is raising the city's biggest raid ever, in two parts: the outer door, then whatever is behind it.",
 				dialogue = { { who = "Doyeon", line = "That's a knock. Somebody's knocking. Do you hear it? That's our knock." } },
 				choices = {
 					{
@@ -53,7 +53,7 @@ return C.join(
 				title = "The Outer Door",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Through the Gate: open snow under a sky the colour of a bruise, dead pines, standing stones of ice. Ice elves watch from the treeline and do nothing, as if waiting to see who wins. At the far end of the snowfield stands a door as tall as an apartment block, and in front of it, sitting on a boulder and sharpening an axe, a giant. 'I keep the outer door,' he says. 'I have kept it a very long time. Nobody has ever wanted to go in.'",
+				text = "Through the Gate: open snow under a sky the colour of a bruise, dead pines, standing stones of ice. Ice elves watch from the treeline, waiting to see who wins. At the far end stands a door as tall as an apartment block, and before it, sharpening an axe on a boulder, a giant. 'I keep the outer door,' he says. 'I have kept it a very long time. Nobody has ever wanted to go in.'",
 				choices = {
 					C.goIn({
 						n = 11,
@@ -166,7 +166,7 @@ return C.join(
 				title = "The Long Hall",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "A hall so long its far end is a rumour, lined both sides with shelves to the ceiling, and on the shelves everything every closing Gate has ever left behind: pickaxes, jackets, lunchboxes, a child's shoe, a bicycle, a whole ambulance. Things made of keys stand guard between the shelves and turn to watch you. At the end, in a cage of keys, seven people sit very still. In front of the cage, the Warden turns round.",
+				text = "A hall so long its far end is a rumour, shelved to the ceiling on both sides, and on the shelves everything the closing Gates ever left behind: pickaxes, jackets, lunchboxes, a school bag, a bicycle, a whole ambulance. Things made of keys stand guard between the shelves and turn to watch you. At the end, in a cage of keys, seven people sit very still. Before the cage, the Warden turns round.",
 				choices = {
 					C.goIn({
 						n = 12,

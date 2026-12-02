@@ -176,7 +176,7 @@ return C.join(
 				title = "The Ember Hall",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Basalt columns round a lake of fire, and embers drifting upward like snow falling the wrong way. Hounds of smoke and cinder pace the shore. On an island of black glass in the middle of the lake waits the Steward: a dragon-kin in a scholar's robe, wearing spectacles. 'The Warden of the Long Hall is my employer,' it says. 'I find it tiresome. Let us talk while you deal with my hounds. Then, I'm afraid, we must fight. It's in my contract.'",
+				text = "Basalt columns round a lake of fire, embers drifting upward like snow falling the wrong way, hounds of smoke and cinder on the shore. On an island of black glass waits the Steward: a dragon-kin in a scholar's robe and spectacles. 'The Warden of the Long Hall employs me,' it says. 'I find it tiresome. Let us talk while you deal with my hounds. Then we must fight. It's in my contract.'",
 				choices = {
 					C.goIn({
 						n = 10,
@@ -209,7 +209,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Terms of Employment",
-				text = "'The seven have found the Hall's own door,' the Steward says from its island, cleaning its cracked spectacles on its robe. 'They push on it every day. Soon it will open on your side, where they went in: a Gate, and your Association will call it S. My employer will be standing in it, to put them back on their shelf. You will want to be there.' It puts the spectacles back on. 'Do give the Warden my notice.'",
+				text = "'The seven have found the Hall's own door,' the Steward says, cleaning its cracked spectacles on its robe. 'They push on it every day. Soon it will open on your side, where they went in: a Gate your Association will call S. My employer will be standing in it, to put them back on their shelf. You will want to be there.' It puts the spectacles back on. 'Do give the Warden my notice.'",
 				choices = {
 					{
 						label = "Ask where",

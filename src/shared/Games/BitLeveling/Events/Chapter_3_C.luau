@@ -22,7 +22,7 @@ return C.join(
 			{
 				key = "open",
 				title = "A Fort With a Map in It",
-				text = "A C-rank Gate has opened on a ring-road verge: an orc fort, the reading says, a timber palisade around a hill. The licence went to the Kestrel Guild, the only bidder, because Hyeongjun Seonu paid more than it was worth. Kestrel can't field a full strike team on its own, so the Association has lent it one more spear: Taeri Dokgo, whose sponsor wants a fort on her highlight reel. Kestrel wants you on it too, member or not.",
+				text = "A C-rank Gate has opened on a ring-road verge: an orc fort, a timber palisade round a hill. The licence went to the Kestrel Guild, because Hyeongjun Seonu paid more than it was worth. Kestrel can't field a full strike team alone, so the Association has lent it one more spear: Taeri Dokgo, whose sponsor wants a fort on her highlight reel. Kestrel wants you on it too, member or not.",
 				dialogue = { { who = "Hyeongjun", line = "Areum thinks there's something of my sister's in that fort. I think she's wrong. I paid for it anyway." } },
 				choices = {
 					{

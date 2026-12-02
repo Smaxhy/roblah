@@ -153,7 +153,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Hyeongjun Says Stop",
-				text = "Hyeongjun Seonu comes to see you himself, which he has never done, and asks you to stop. 'Every pin on Doyeon's map is a Gate somebody nearly didn't walk out of. I lost my sister to that hall. I won't lose my niece to it, and I won't lose you.' Two days later a B-rank Gate opens in a foundry, and the scouts come out carrying an iron plate the dwarves inside gave them. Stamped into it: SEVEN OWE US. WHO PAYS?",
+				text = "Hyeongjun Seonu comes to see you himself, which he has never done, and asks you to stop. 'Every pin on Doyeon's map is a Gate somebody nearly didn't walk out of. I lost my sister to that hall. I won't lose my niece to it, or you.' Two days later a B-rank Gate opens in a foundry, and the scouts come out with an iron plate from the dwarves inside: SEVEN OWE US. WHO PAYS?",
 				choices = {
 					{
 						label = "Promise him this is the last one",
@@ -174,7 +174,7 @@ return C.join(
 				title = "The Deep Forge",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Rune pillars, channels of molten metal, and an anvil ringing somewhere below like a slow heart. The dwarves wait in ranks behind their shields. Beyond them, on a chair of iron with a ledger across his knee, sits their forge-lord. 'Seven came through,' he calls. 'They worked my forge a month for passage and a key, and the key was never paid for. Will you settle their account, Hunter, or fight me for it?'",
+				text = "Rune pillars, channels of molten metal, and an anvil ringing below like a slow heart. The dwarves wait in ranks behind their shields. Beyond them, on an iron chair with a ledger on his knee, sits their forge-lord. 'Seven came through,' he calls. 'They worked my forge a month for passage and a key, and the key was never paid for. Will you settle their account, Hunter, or fight me for it?'",
 				choices = {
 					C.goIn({
 						n = 8,

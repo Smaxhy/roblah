@@ -22,7 +22,7 @@ return C.join(
 			{
 				key = "open",
 				title = "The Crew Under the Web",
-				text = "A D-rank Gate in an old textile warehouse closed its first raid badly: the strike team came out, and the collection crew behind them didn't. Four porters are still in there, somewhere in a nest the reading calls spiders, and the break clock is running. The Kestrel Guild, a small old guild with a bird on its patch, has offered to pay for a rescue party. Its vice-master is at the tape, asking for you by name.",
+				text = "A D-rank Gate in an old textile warehouse ended its first raid badly: the strike team came out, and the collection crew behind them didn't. Four porters are still in a nest the reading calls spiders, and the break clock is running. The Kestrel Guild, a small old guild with a bird on its patch, will pay for a rescue party. Its vice-master is at the tape, asking for you by name.",
 				dialogue = { { who = "Areum", line = "Doyeon says you find things. Find me four porters, and the Kestrel Guild owes you." } },
 				choices = {
 					{
@@ -78,7 +78,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Four Porters and a Letter",
-				text = "The porters come out blinking into the floodlights, and the last one presses something into your hand: a folded letter in a waxed envelope, found in the cocoon beside her. 'It's dry,' she says. 'Everything in there is damp. How is it dry?' A kestrel is drawn on the envelope, and a wren. Inside, in tired handwriting: To whoever finds this. We are the Wren Team of the Kestrel Guild. Day nine. The halls keep changing.",
+				text = "The porters come out blinking into the floodlights, and the last one presses a waxed envelope into your hand, found in the cocoon beside her. 'It's dry,' she says. 'How is it dry?' A kestrel is drawn on it, and a wren. Inside, in tired handwriting: To whoever finds this. We are the Wren Team of the Kestrel Guild. Day nine. The halls keep changing.",
 				dialogue = { { who = "Areum", line = "That's my aunt's writing. That's Jiwon's writing." } },
 				choices = {
 					{
@@ -128,7 +128,7 @@ return C.join(
 			{
 				key = "offer",
 				title = "The Kestrel Guild",
-				text = "The Kestrel Guild's hall is two floors above a noodle shop: a trophy case with very few trophies, a long table, and on the wall seven photographs with a black ribbon across one corner. The guild master, Hyeongjun Seonu, is a Tanker with hands like shovels, and he doesn't stand up when you come in. Areum puts a contract on the long table. 'A place on our strike team. We're small. We don't leave people behind.'",
+				text = "The Kestrel Guild's hall is two floors above a noodle shop: a trophy case with few trophies, a long table, and seven photographs on the wall with a black ribbon across one corner. The guild master, Hyeongjun Seonu, a Tanker with hands like shovels, doesn't stand up when you come in. Areum puts a contract on the table. 'A place on our strike team. We're small. We don't leave people behind.'",
 				dialogue = { { who = "Hyeongjun", line = "She wants you because of the letter. I want you because the porters say you went back for the last one." } },
 				choices = {
 					{
@@ -159,7 +159,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Doyeon's Kitchen Table",
-				text = "Doyeon has turned her kitchen table into a map: every Gate in the country where a small bird and seven marks have ever been found, each one pinned in red. There are eleven pins, and some of them are yours. 'They're walking,' she says. 'Somewhere underneath all of it, they're walking.' The twelfth pin went in this morning: a D-rank crypt Gate under a night market, where a cleaner swears she heard a bell.",
+				text = "Doyeon has turned her kitchen table into a map: every Gate in the country where a small bird and seven marks have been found, each pinned in red. Eleven pins, some of them yours. 'They're walking,' she says. 'Somewhere underneath all of it, they're walking.' The twelfth went in this morning: a D-rank crypt Gate under a night market, where a cleaner swears she heard a bell.",
 				choices = {
 					{
 						label = "Ask why she never looked for them herself",
