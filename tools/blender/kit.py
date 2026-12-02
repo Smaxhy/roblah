@@ -177,6 +177,50 @@ def fit_unit(verts):
     return out
 
 
+# ── sculpted shapes: signed distance solids (tools/blender/sdf.py), skinned and decimated ─────
+sys.path.insert(0, HERE)
+import sdf  # noqa: E402
+from sdf import Sphere, Ellipsoid, Cone, Capsule, Box, Torus, Union, Carve, Warp, Displace, Mirror, Intersect, HalfSpace  # noqa: E402,F401
+
+_skins = {}
+
+
+def skin(shape, res=64, tris=1200, key=None):
+    """A signed-distance solid as (verts, faces): its surface drawn on a grid of `res` cells along
+    its longest side, then decimated to about `tris` triangles (Blender's collapse decimate keeps
+    the shape and the silhouette, and drops the flat parts' triangles first)."""
+    if key is not None and key in _skins:
+        return _skins[key]
+    v, q = sdf.mesh(shape, res)
+    me = bpy.data.meshes.new("_skin")
+    me.from_pydata(v.tolist(), [], q.tolist())
+    me.validate(clean_customdata=False)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.dissolve_degenerate(bm, edges=bm.edges, dist=1e-6)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    have = sum(len(p.vertices) - 2 for p in me.polygons)
+    ob = bpy.data.objects.new("_skin", me)
+    bpy.context.scene.collection.objects.link(ob)
+    if have > tris:
+        mod = ob.modifiers.new("decimate", "DECIMATE")
+        mod.ratio = tris / have
+        mod.use_collapse_triangulate = True
+    dg = bpy.context.evaluated_depsgraph_get()
+    out = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    verts = [list(p.co) for p in out.vertices]
+    faces = [list(p.vertices) for p in out.polygons]
+    bpy.data.objects.remove(ob)
+    bpy.data.meshes.remove(me)
+    bpy.data.meshes.remove(out)
+    if key is not None:
+        _skins[key] = (verts, faces)
+    return verts, faces
+
+
 # ── the roles ──────────────────────────────────────────────────────────────────────
 def head_biped():
     v, f = superq(0.55, 0.6)
