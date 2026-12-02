@@ -393,7 +393,8 @@ function roleByName(part: BasePart, gait: string?): string?
 		elseif n == "Crescent" then
 			return "scythe_blade"
 		end
-		return nil
+		-- (any other piece: a soft mesh by its shape, a wrap, a rivet, a rib, a flange)
+		return byShape(part, size)
 	end
 	local n = string.gsub(raw, "%d+$", "")
 	if gait == nil then

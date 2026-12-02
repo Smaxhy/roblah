@@ -946,7 +946,10 @@ HEADS.dwarf = { size = V(1.2, 1.15, 1.15), deco = function(ctx, h, sz, pal)
 			deco(ctx, h, "Bead", V(0.24, 0.16, 0.24), V(sd * 0.38, -1.82, -0.52), GOLD, METAL)
 		end
 	end
-end, mesh = "head_dwarf", meshSize = V(1.25, 2.1, 1.3) }
+end }
+-- (a dwarf keeps its beard, moustache and braids as their own parts, in its hair's colour: the
+-- kit's beard and moustache meshes draw them; head_dwarf, a head that holds them all, would take
+-- the skin's)
 HEADS.demon = { size = V(1.1, 1.15, 1.1), deco = function(ctx, h, sz, pal)
 	local y0 = if ctx.meshHead then -sz.Y / 2 + 0.55 else 0
 	if not ctx.meshHead then
@@ -2552,6 +2555,10 @@ function Monsters.bossDetail(model: Model, force: boolean?): number
 	local torso = find("Torso", "Ribs", "Robe", "Thorax", "Chest")
 	local body = find("Body", "Carapace", "Shell")
 	local beast = gait == "quad" or gait == "flyer" or gait == "spider" or gait == "crawler" or gait == "hexapod" or gait == "slither" or gait == "centaur"
+	-- (horns for a helm, or a beast that has none of its own: a drake's, a bat's; an insect or a
+	-- bear gets a crown or nothing)
+	local horned = model:FindFirstChild("Horn") ~= nil
+	local hornBeast = beast and not horned and (gait == "flyer" or d.family == "dragonkin" or d.family == "drakes" or d.family == "demons")
 	-- the head: a crown made grand, horns on a helm or a beast's skull, or a crown where there was none
 	local crowned = false
 	for _, p in model:GetChildren() do
@@ -2563,7 +2570,7 @@ function Monsters.bossDetail(model: Model, force: boolean?): number
 	if head then
 		local hs = head.Size
 		local helm = model:FindFirstChild("Helm") :: BasePart?
-		if helm or beast then
+		if helm or hornBeast then
 			local on = helm or head
 			local s = on.Size
 			for _, sd in { 1, -1 } do
@@ -2571,7 +2578,7 @@ function Monsters.bossDetail(model: Model, force: boolean?): number
 					CFrame.new(sd * s.X * 0.5, s.Y * 0.45, s.Z * 0.12) * CFrame.Angles(0, 0, math.rad(-sd * 30)) * (if sd < 0 then CFrame.Angles(0, math.pi, 0) else CFrame.identity),
 					rgb(60, 50, 46), Enum.Material.Slate, "horn_ram")
 			end
-		elseif not crowned then
+		elseif not crowned and (not beast or gait == "hexapod" or gait == "spider" or gait == "serpent") then
 			piece(head, "BossCrown", V(hs.X * 0.92, hs.Y * 0.5, hs.Z * 0.92), CFrame.new(0, hs.Y * 0.55, 0), gold, METAL, "crown_spiked")
 		end
 	end

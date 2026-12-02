@@ -1403,79 +1403,22 @@ def mirror_x(vf):
 
 
 # ── the body ──
-def body_head():
-    """A rounded head on a short neck: a skull rounder at the back, a flat front where the face
-    is drawn (R6Rig's FacePlate: the eyes at about y 0, the mouth at -0.29), cheeks, a jaw and a
-    chin. The box is the head part (1.25 a side); the neck sits on the torso."""
-    keys = [  # y: (half width, front, back, front squareness, back squareness, z centre)
-        (-0.625, (0.245, 0.235, 0.255, 2.0, 2.0, 0.07)),
-        (-0.53, (0.255, 0.245, 0.265, 2.0, 2.0, 0.07)),
-        (-0.47, (0.33, 0.37, 0.29, 2.2, 2.0, 0.05)),
-        (-0.425, (0.43, 0.53, 0.35, 2.5, 2.1, 0.02)),
-        (-0.36, (0.505, 0.6, 0.44, 3.0, 2.2, 0.0)),
-        (-0.27, (0.56, 0.62, 0.52, 3.6, 2.3, 0.0)),
-        (-0.13, (0.598, 0.625, 0.585, 4.2, 2.4, 0.0)),
-        (0.03, (0.617, 0.625, 0.615, 4.4, 2.5, 0.0)),
-        (0.2, (0.625, 0.62, 0.625, 3.8, 2.6, 0.0)),
-        (0.35, (0.612, 0.6, 0.618, 3.2, 2.6, 0.0)),
-        (0.47, (0.56, 0.55, 0.57, 2.8, 2.5, 0.0)),
-        (0.555, (0.465, 0.45, 0.475, 2.5, 2.4, 0.0)),
-        (0.6, (0.34, 0.33, 0.35, 2.3, 2.3, 0.0)),
-        (0.622, (0.17, 0.16, 0.17, 2.2, 2.2, 0.0)),
-    ]
-    ys = [-0.625, -0.53, -0.49, -0.455, -0.425, -0.38, -0.3, -0.2, -0.09, 0.03, 0.16, 0.29, 0.4, 0.48, 0.545, 0.59, 0.616]
-    rings = []
-    for y in ys:
-        w, zf, zb, nf, nb, cz = cubic(keys, y)
-        rings.append(se_ring(y, w, w, zf, zb, nf, nb, seg=24, cz=cz))
-    v, f = loft(rings, True, True)
-    # (the crown of the head: the top cap's centre is its highest point)
-    for p in v:
-        if p[1] > 0.615 and abs(p[0]) < 0.05 and abs(p[2]) < 0.05:
-            p[1] = 0.625
-    return v, f
-
-
-def body_torso():
-    """The R6 torso (2 x 2 x 1): a chest, a slight waist, shoulder blades, sloped shoulders up to
-    the neck; its bottom goes under the hips piece."""
-    v, f = rbox(0.985, 1.0, 0.47, (0.2, 0.2, 0.1, 0.26, 0.2, 0.2), k=2)
-
-    def d(x, y, z):
-        ax = abs(x)
-        # the waist: a little narrower between the chest and the hips
-        x *= 1.0 - 0.055 * math.exp(-((y + 0.42) / 0.32) ** 2)
-        # the chest (front) and the shoulder blades (back) reach the box
-        if z < 0:
-            z -= 0.03 * math.exp(-((y - 0.38) / 0.3) ** 2) * (1 - 0.6 * smoothstep(0.55, 0.95, ax))
-            z -= 0.012 * math.exp(-((y + 0.75) / 0.2) ** 2)
-        else:
-            z += 0.03 * math.exp(-((y - 0.5) / 0.28) ** 2) * math.exp(-((ax - 0.48) / 0.4) ** 2)
-        # the shoulders slope from the neck
-        if y > 0.55:
-            y -= 0.075 * smoothstep(0.3, 0.98, ax) * smoothstep(0.55, 1.0, y)
-        # a soft groove down the spine and the centre of the chest
-        z += 0.008 * math.exp(-(x / 0.07) ** 2) * (1 if z < 0 else -1) * smoothstep(-0.6, 0.4, y)
-        return x * 1.0152, y, z
-
-    return remap(v, d), f
-
-
 def body_arm(right=True):
     """An R6 arm (1 x 2 x 1): a shoulder that is a surface of revolution about the shoulder joint
     (X through y 0.5), a deltoid, an upper arm, an elbow at the back, a forearm and a wrist that
     goes into the fist. Modelled as the right arm (+X outside); the left is its mirror."""
-    seg = 20
+    seg = 24
     keys = [  # y: (half width, front, back, squareness inside, outside, x centre)
-        (-1.0, (0.25, 0.26, 0.26, 2.4, 2.4, 0.0)),
-        (-0.88, (0.3, 0.31, 0.31, 2.6, 2.6, 0.0)),
-        (-0.74, (0.38, 0.39, 0.39, 3.0, 3.0, 0.0)),
-        (-0.62, (0.44, 0.445, 0.445, 3.4, 3.2, 0.0)),
-        (-0.45, (0.465, 0.46, 0.46, 3.6, 3.2, 0.0)),
-        (-0.22, (0.47, 0.455, 0.475, 3.7, 3.1, 0.0)),
-        (0.05, (0.485, 0.47, 0.485, 3.9, 3.0, 0.0)),
-        (0.3, (0.5, 0.49, 0.495, 4.1, 2.8, 0.0)),
-        (0.5, (0.5, 0.5, 0.5, 4.2, 2.6, 0.0)),
+        (-1.0, (0.23, 0.24, 0.24, 2.3, 2.3, 0.0)),
+        (-0.88, (0.27, 0.28, 0.28, 2.4, 2.4, 0.0)),
+        (-0.74, (0.32, 0.33, 0.33, 2.5, 2.5, 0.0)),
+        (-0.6, (0.36, 0.36, 0.365, 2.6, 2.6, 0.0)),
+        (-0.42, (0.4, 0.395, 0.4, 2.8, 2.7, 0.0)),
+        (-0.24, (0.385, 0.375, 0.42, 2.8, 2.7, 0.0)),
+        (-0.08, (0.39, 0.385, 0.41, 2.9, 2.7, 0.0)),
+        (0.12, (0.43, 0.45, 0.42, 3.1, 2.6, 0.0)),
+        (0.32, (0.48, 0.485, 0.47, 3.5, 2.5, 0.0)),
+        (0.5, (0.5, 0.5, 0.5, 3.9, 2.5, 0.0)),
     ]
 
     def ring_at(y):
@@ -1490,7 +1433,7 @@ def body_arm(right=True):
             pts.append([x, y, z])
         return pts
 
-    rings = [ring_at(y) for y in (-1.0, -0.94, -0.84, -0.72, -0.6, -0.42, -0.2, 0.05, 0.3, 0.5)]
+    rings = [ring_at(y) for y in (-1.0, -0.94, -0.84, -0.72, -0.6, -0.5, -0.42, -0.33, -0.24, -0.16, -0.08, 0.02, 0.12, 0.22, 0.32, 0.42, 0.5)]
     top = rings[-1]
     # the shoulder: every point of the top ring turned about the joint axis up over the top
     for k in range(1, 6):
@@ -1513,24 +1456,25 @@ def body_arm(right=True):
 def body_leg(right=True):
     """An R6 leg (1 x 2 x 1): a hip that goes under the hips piece, a thigh, a knee cap, a calf, an
     ankle and a trouser hem over the shoe. The right leg (+X outside); the left is its mirror."""
-    seg = 20
+    seg = 24
     keys = [  # y: (half width, front, back, squareness inside, outside)
-        (-1.0, (0.36, 0.35, 0.35, 3.0, 3.0)),
-        (-0.97, (0.43, 0.43, 0.42, 3.4, 3.2)),
-        (-0.88, (0.445, 0.445, 0.44, 3.6, 3.2)),
-        (-0.76, (0.42, 0.41, 0.4, 3.6, 3.0)),
-        (-0.55, (0.44, 0.425, 0.44, 3.8, 3.0)),
-        (-0.3, (0.465, 0.45, 0.49, 4.0, 3.0)),
-        (-0.06, (0.47, 0.485, 0.455, 4.2, 3.1)),
-        (0.15, (0.48, 0.47, 0.46, 4.4, 3.1)),
-        (0.45, (0.5, 0.5, 0.48, 4.6, 3.2)),
-        (0.75, (0.5, 0.5, 0.5, 4.6, 3.3)),
-        (0.9, (0.5, 0.47, 0.47, 4.6, 3.3)),
+        (-1.0, (0.36, 0.35, 0.35, 2.8, 2.8)),
+        (-0.97, (0.42, 0.42, 0.41, 3.0, 2.9)),
+        (-0.88, (0.43, 0.43, 0.42, 3.0, 2.9)),
+        (-0.76, (0.41, 0.4, 0.39, 3.0, 2.8)),
+        (-0.55, (0.43, 0.41, 0.44, 3.1, 2.8)),
+        (-0.32, (0.455, 0.43, 0.5, 3.2, 2.8)),
+        (-0.12, (0.45, 0.47, 0.44, 3.3, 2.9)),
+        (-0.02, (0.455, 0.495, 0.43, 3.4, 2.9)),
+        (0.12, (0.46, 0.465, 0.445, 3.6, 3.0)),
+        (0.45, (0.49, 0.5, 0.48, 4.0, 3.1)),
+        (0.75, (0.5, 0.5, 0.5, 4.3, 3.3)),
+        (0.9, (0.5, 0.47, 0.47, 4.4, 3.3)),
         (0.97, (0.48, 0.38, 0.38, 4.2, 3.0)),
         (1.0, (0.44, 0.24, 0.24, 3.6, 2.8)),
     ]
     rings = []
-    for y in (-1.0, -0.98, -0.92, -0.8, -0.6, -0.36, -0.1, 0.15, 0.45, 0.75, 0.92, 1.0):
+    for y in (-1.0, -0.98, -0.92, -0.8, -0.68, -0.55, -0.43, -0.32, -0.21, -0.12, -0.04, 0.04, 0.15, 0.3, 0.45, 0.6, 0.75, 0.92, 1.0):
         w, zf, zb, n_in, n_out = cubic(keys, y)
         pts = []
         for i in range(seg):
@@ -1775,23 +1719,32 @@ def band_roll():
 def tube():
     """A sleeve or a trouser leg over a limb, a sock, a glove's cuff up the arm: soft cloth with a
     rim at each end and a few folds."""
-    prof = [(0.93, 0.5), (0.98, 0.46), (1.0, 0.38), (0.985, 0.18), (0.995, 0.0), (0.98, -0.2), (0.995, -0.38),
-            (0.98, -0.46), (0.93, -0.5), (0.8, -0.5), (0.8, 0.5)]
-    return sweep_ring(prof, 3.3, 20, wobble=lambda a, k, y: 0.012 * math.sin(a * 5 + y * 6) * (k > 0.95) * (abs(y) < 0.4))
+    prof = [(0.93, 0.5), (0.98, 0.46), (1.0, 0.38)] + [(0.985 + 0.01 * math.cos(i * 1.7), 0.3 - i * 0.06) for i in range(12)] + [
+        (0.98, -0.46), (0.93, -0.5), (0.8, -0.5), (0.8, 0.5)]
+
+    def folds(a, k, y):
+        if k < 0.95 or abs(y) > 0.42:
+            return 0.0
+        # long folds down it, and the cloth bunching in rings toward its lower end
+        return 0.016 * math.sin(a * 5 + y * 6) + 0.012 * math.sin(y * 34 + math.sin(a * 3) * 1.5) * smoothstep(0.1, -0.35, y)
+
+    return sweep_ring(prof + [], 3.0, 24, wobble=folds)
 
 
 def tube_plate():
     """Armour round a limb (a vambrace, a cuisse): a rolled rim at each end and a ridge down the
     front."""
-    prof = [(0.9, 0.5), (0.99, 0.46), (1.0, 0.38), (0.955, 0.3), (0.955, -0.3), (1.0, -0.38), (0.99, -0.46),
-            (0.9, -0.5), (0.78, -0.5), (0.78, 0.5)]
+    # (rounder than the limb's box, wider at the top, two lames stepping in toward the bottom)
+    prof = [(0.88, 0.5), (0.975, 0.485), (1.0, 0.44), (0.985, 0.38), (0.955, 0.34), (0.955, 0.12), (0.97, 0.1),
+            (0.94, 0.06), (0.935, -0.14), (0.95, -0.16), (0.915, -0.2), (0.9, -0.34), (0.93, -0.38), (0.935, -0.45),
+            (0.9, -0.5), (0.74, -0.5), (0.76, 0.5)]
 
     def ridge(a, k, y):
         # the front is at a = 270 degrees (-Z)
         d = abs(((a - 1.5 * math.pi) + math.pi) % (2 * math.pi) - math.pi)
-        return 0.045 * math.exp(-(d / 0.22) ** 2) * (k > 0.94) * (abs(y) < 0.36)
+        return 0.05 * math.exp(-(d / 0.2) ** 2) * (k > 0.9) * (abs(y) < 0.36)
 
-    return sweep_ring(prof, 3.0, 24, wobble=ridge)
+    return sweep_ring(prof, 2.5, 28, wobble=ridge)
 
 
 def bracer():
@@ -1845,8 +1798,29 @@ def sleeve_long():
 
 def torso_shell():
     """Cloth or mail over the whole torso (a jacket's body, a vest, a mail shirt, a brigandine):
-    the torso's own shape, a little hem at the bottom."""
-    v, f = body_torso()
+    the torso's own shape, with a placket down the front, seams over the shoulders, folds from
+    under the arms to the waist, front and back, and a rolled hem at the bottom."""
+    def detail(P):
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        out = np.zeros(len(P))
+        front = (z < 0).astype(float)
+        # the placket: a raised strip down the front, a seam beside it
+        out += 0.014 * np.exp(-(x / 0.05) ** 2) * front * (y < 0.82) - 0.01 * np.exp(-((np.abs(x) - 0.08) / 0.018) ** 2) * front * (y < 0.82)
+        # the hem: rolled at the bottom
+        out += 0.02 * np.exp(-((y + 0.9) / 0.05) ** 2)
+        out -= 0.012 * np.exp(-((y + 0.8) / 0.02) ** 2)
+        # the shoulder seams
+        out -= 0.01 * np.exp(-(z / 0.03) ** 2) * (y > 0.7)
+        # folds from under each arm down to the waist, front and back
+        ax = np.abs(x)
+        for k0 in (0.0, 0.16):
+            t = np.clip((0.35 - y) / 0.95, 0, 1)
+            line = 0.88 - k0 - 0.3 * t
+            out -= 0.012 * np.exp(-((ax - line) / 0.03) ** 2) * (y < 0.3) * (y > -0.7)
+        return out
+
+    v, f = skin(Displace(torso_shape(), detail, 0.03), 120, 2600)
+    v = fit_torso(v)
 
     def d(x, y, z):
         if y < -0.88:
@@ -1880,17 +1854,20 @@ def collar():
 
 
 def hood_down():
-    """A hood down on the back, bunched below the neck: a soft scoop."""
-    v, f = superq(0.7, 0.7, 18, 11)
-
-    def d(x, y, z):
-        # the scoop: the front half (against the neck) pressed in, the folds round its rim
-        if z < 0.05:
-            z = 0.05 + (z - 0.05) * (0.35 + 0.65 * smoothstep(0.2, 0.5, abs(x) + max(0, -y) * 0.6))
-        y += 0.04 * math.sin(x * 14) * smoothstep(0.1, 0.45, y)
-        return x, y, z
-
-    return remap(v, d), f
+    """A hood down on the back (1.4 x 0.74 x 0.44 behind the neck): a thick roll of cloth round the
+    back of the neck, its point hanging down the back between the shoulders, folds in it."""
+    arc = []
+    for i in range(9):
+        a = math.radians(195 + 150 * i / 8)
+        arc.append(((0.5 * math.cos(a), 0.32 + 0.45 * math.sin(a), 0.0), 0.12 + 0.05 * math.sin(math.pi * i / 8)))
+    roll = Union([Cone(arc[i][0], arc[i + 1][0], arc[i][1], arc[i + 1][1]) for i in range(8)], k=0.02)
+    s = Union([
+        roll,
+        Ellipsoid((0, -0.08, 0.03), (0.34, 0.24, 0.15)),
+        Cone((0, -0.12, 0.05), (0, -0.36, 0.09), 0.13, 0.02),
+    ], k=0.08)
+    s = Displace(s, lambda P: 0.012 * np.sin(np.arctan2(P[:, 1] - 0.3, P[:, 0]) * 9) * (P[:, 1] < 0.25), 0.015)
+    return skin(s, 96, 1100)
 
 
 def skirt_pleat():
@@ -2991,6 +2968,61 @@ def leg_golem():
     ], k=0.06)
     s = groove(s, 1, 0.12, 0.05, 0.03)
     return unitf(skin(rough(s, 0.04, 3.5, 4.0), 72, 1000))
+
+
+# ── the R6 body, sculpted (the fourth set's body_head and body_torso, remade) ───────────────────
+def body_head():
+    """A Hunter's head (the R6 head part, 1.25 a side): still the R6 head's rounded block, now a
+    skull rounder at the back, a jaw, a chin and cheeks, ears, and a neck down into the torso. The
+    front is flat where the face is drawn (R6Rig's FacePlate: the eyes at about y 0, the mouth at
+    -0.29; MeshLibrary settles the plate onto it), and the crown stays inside the haircuts' shell
+    (kit.head_radius)."""
+    skull = Union([
+        Box((0, 0.1, 0.02), (0.56, 0.49, 0.57), r=0.4),          # the cranium: R6's rounded block
+        Ellipsoid((0, 0.12, 0.1), (0.56, 0.49, 0.51)),           # the back of the skull, rounder
+        Box((0, -0.05, -0.2), (0.53, 0.41, 0.42), r=0.3),        # the face (its front flat)
+        Box((0, -0.3, -0.17), (0.43, 0.17, 0.41), r=0.17),       # the jaw
+        Ellipsoid((0, -0.43, -0.44), (0.2, 0.09, 0.15)),         # the chin
+        M(Ellipsoid((0.37, -0.15, -0.37), (0.2, 0.18, 0.22))),   # cheeks
+        Cone((0, -0.32, 0.1), (0, -0.72, 0.06), 0.27, 0.3),      # the neck
+    ], k=0.13)
+    ears = M(Ellipsoid((0.555, -0.03, 0.08), (0.08, 0.17, 0.12), R=sdf.rot(0, -12, 0)))
+    s = Union([skull, ears], k=0.035)
+    s = Carve(s, M(Ellipsoid((0.625, -0.03, 0.07), (0.035, 0.1, 0.06))), k=0.02)  # the bowl of the ear
+    s = Intersect(s, HalfSpace((0, -0.625, 0), (0, -1, 0)))  # the neck's foot on the torso
+    return skin(s, 96, 2000)
+
+
+def torso_shape():
+    """The torso's solid (body_torso; torso_shell is cut from the same)."""
+    s = Union([
+        Box((0, 0.2, 0.0), (0.93, 0.7, 0.45), r=0.3),            # the ribcage
+        Box((0, -0.3, 0.0), (0.84, 0.5, 0.44), r=0.3),           # the flanks, narrowing to the waist
+        M(Ellipsoid((0.7, 0.66, 0.0), (0.32, 0.3, 0.45))),       # the shoulders
+        M(Cone((0.12, 0.93, 0.04), (0.72, 0.8, 0.02), 0.16, 0.12)),  # the trapezius
+        M(Ellipsoid((0.42, 0.42, -0.27), (0.44, 0.31, 0.22))),   # pectorals
+        Ellipsoid((0, -0.42, -0.04), (0.74, 0.55, 0.44)),        # the belly
+        Box((0, -0.82, 0.0), (0.87, 0.2, 0.46), r=0.18),         # the waist, under the hips
+        M(Ellipsoid((0.47, 0.42, 0.25), (0.34, 0.36, 0.2))),     # shoulder blades
+        Cone((0, 0.8, 0.04), (0, 1.1, 0.04), 0.31, 0.29),        # the base of the neck
+    ], k=0.18)
+    s = Carve(s, Capsule((0, 0.72, 0.53), (0, -0.65, 0.5), 0.04), k=0.06)   # the spine
+    s = Carve(s, Capsule((0, 0.62, -0.5), (0, 0.2, -0.5), 0.025), k=0.05)   # the sternum
+    return Intersect(s, Box((0, 0, 0), (1.2, 1.0, 0.8)))
+
+
+def fit_torso(v):
+    v = fit_unit(v)
+    return [[p[0] * 2.0, p[1] * 2.0, p[2] * 1.0] for p in v]
+
+
+def body_torso():
+    """The R6 torso (2 x 2 x 1): a chest with pectorals and a groove down the sternum, collar
+    muscles rising from the shoulders to the base of the neck, shoulder blades and a groove down
+    the spine, a belly over a waist a little narrower than the chest (its foot under the hips
+    piece). Its sides are where the arms turn: they stay full."""
+    v, f = skin(torso_shape(), 110, 2200)
+    return fit_torso(v), f
 
 
 SKINNED = {"cape_skinned": (3, 4), "scarf_skinned": (1, 4)}  # columns of bones, bones per column

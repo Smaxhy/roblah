@@ -1699,9 +1699,10 @@ local function headwearOn(ctx: any)
 		local hc = shade(cloth, if deep then 0.7 else 0.9)
 		role(openShell("Hood", hc, FAB, if deep then 0.4 else 0.3, if deep then 0.9 else 0.8), "hood_cowl")
 		local z = if deep then -H + 0.1 else -H + 0.2
-		K("HoodLip", V(HEAD + 0.42, 0.2, 0.26), at(0, H + 0.08, z), shade(hc, 0.85), FAB)
+		-- (the lip round the face: the kit's hood has its own rolled edge)
+		covered(K("HoodLip", V(HEAD + 0.42, 0.2, 0.26), at(0, H + 0.08, z), shade(hc, 0.85), FAB), "Hood")
 		for _, x in { -1, 1 } do
-			K("HoodLip", V(0.2, HEAD + 0.1, 0.26), at(x * (H + 0.12), -0.02, z), shade(hc, 0.85), FAB)
+			covered(K("HoodLip", V(0.2, HEAD + 0.1, 0.26), at(x * (H + 0.12), -0.02, z), shade(hc, 0.85), FAB), "Hood")
 		end
 		if deep then
 			K("CowlShade", V(HEAD + 0.2, 0.14, 0.06), at(0, H - 0.02, -H - 0.02), shade(hc, 0.4), FAB)
