@@ -56,12 +56,17 @@ tools/blender/run.sh                 # sets up Blender on first run, then does a
    writes each part's size, position, colour and **role** to `out/layout.json`. A role is a
    monster's head, a beast's leg, a wing, a blade, a crossguard, a pauldron, a cape...
    (`Hunter/MeshLibrary.roleOf`).
-2. `kit.py` models **one mesh per role (168)** in the part's own space, fitted to its box. Each
+2. `kit.py` models **one mesh per role (212)** in the part's own space, fitted to its box. Each
    shape is built from code: rounded boxes bent, tapered and roughened; shapes turned on an axis
    for limbs, horns, tails and crystals; flat outlines for wings, blades, axe heads, shields and
-   capes. It writes:
+   capes; and **sculpted solids** (`sdf.py`): spheres, ellipsoids, tapered capsules, rounded
+   boxes and rings blended smoothly together and carved, skinned by surface nets and decimated
+   to the role's triangle budget, for everything organic (heads, torsos, limbs, hands, paws,
+   claws, golems, hoods, armour). It writes:
    - `out/kit.fbx`: one object per role, named by role
    - `out/kit.blend`: the same meshes, to open in Blender's own window
+   - `out/kit.json`: each role's triangles and vertices, and the R6 boxes (below)
+   - `out/kit_mesh.json`: the same meshes as data (below), for Studio to build them itself
 3. `preview.py` lays the kit over the real layouts and renders contact sheets with Cycles.
    These are the images in `docs/images/blender_*.jpg`.
 
@@ -84,7 +89,40 @@ weapons do. Those meshes are:
 - two pieces of cloth with bones
 
 A third set models 31 monster families (elves, dwarves, insects, undead, demons, plants,
-elementals), and a fourth set models the R6 characters themselves (below): 168 meshes in all.
+elementals), a fourth set models the R6 characters themselves (below), a fifth sculpts every
+other part of a monster, and a sixth is a boss's extra detail: 212 meshes in all.
+
+**The fifth set: every monster part.** The humanoid head, torso, arms and legs, a beast's body,
+legs, skull and muzzle, the golems, hoods and plate armour are sculpted solids, and every other
+part a monster is built from has a mesh: hands (fists), feet, paws, hooves, claws, fangs, spikes,
+jaws with teeth, noses, brows, feathers, loincloths, moustaches, crests of hair, wing bones,
+beaks, boulders, moss, branches, roots, petals, a flower, a treasure chest and its lid, a tongue,
+a spine, a pelvis, wrapped grips. `MeshLibrary` gives them by the part's name
+(`CREATURE_NAMES`, a few by gait); a block no name places gets a soft mesh by its shape (the
+rig's `byShape`), so only balls (eyes, orbs, knees) are left as parts. Where a kit mesh already
+has what a few parts drew (a beast's chest and belly, a hood's top, back and sides), those parts
+are `CoveredBy` it.
+
+**The sixth set: a boss's extra detail (`Monsters.bossDetail`).** A boss is an ordinary kind
+stood up 10 to 30 studs tall in its own room. When the server marks the model a boss (its `Boss`
+attribute, after scaling it), it gets more than the kind wears in a pack: a spiked crown (or
+great curled horns on a helm, a drake's or a bat's head), layered spiked pauldrons, a glowing
+rune-core on its chest, a ridge of spines down a beast's back, torn wings; a crown or pauldrons
+it already wears are given the grander mesh. They are unseen `KitOnly` parts asked for with
+`MeshRole`, so ordinary monsters of the kind carry nothing extra, and with no kit nothing is
+added at all.
+
+![The 22 bosses with their extra detail](images/blender_bosses.jpg)
+
+**The kit as data (`out/kit_mesh.json`, `Hunter/MeshData`).** The same meshes as numbers, for
+Studio to build each with an `EditableMesh` (no upload needed): per role, `v` positions and `n`
+normals (flat arrays, the role's unit box, Roblox axes), `t` triangles (0-based, counter-
+clockwise from outside), and bones and weights for the two cloth roles. No UVs: the kit's
+meshes take their part's colour and material. `MeshData.arrays(entry, scale?)` gives plain
+1-based arrays, `MeshData.fill(editableMesh, entry)` builds one (vertices, triangles, corner
+normals); name the MeshPart it makes by its role and put it in the kit model.
+`tests/kit_mesh_check` checks every role in the file is in `MeshLibrary.ROLES` (and back), and
+every triangle index is in range.
 
 ### The characters: smooth R6 bodies, fists, hair and clothes (the fourth set)
 
@@ -166,10 +204,11 @@ left.
 | Parts, dressed | 56 | 144 |
 | Parts, without the kit | 32 | |
 | Dressed against undressed | 1.8x | 2.0x |
-| Mesh triangles per character | ~11,000 | 27,000 |
+| Mesh triangles per character | ~13,000 | 28,200 |
 
 The parts count includes the invisible part under each mesh. The roles are low-poly: a few
-hundred triangles each, with about 800 for the head and the haircut and 600 for the torso. The
+hundred triangles each, with about 1,150 for the sculpted head and 1,100 for the torso (a
+jacket's shell, cut from the same solid with its placket, seams, folds and hem, 1,150). The
 live city's civilians use the same rigs. Roblox lowers a MeshPart's detail with distance on its
 own.
 

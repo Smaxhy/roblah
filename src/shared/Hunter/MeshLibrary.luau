@@ -80,6 +80,8 @@ MeshLibrary.ROLES = {
 	-- a boss's extra detail (Hunter/Monsters.bossDetail: unseen parts the kit draws, and the richer
 	-- meshes for the pieces a boss has already)
 	"crown_spiked", "pauldron_boss", "core_rune", "spine_ridge", "wing_ragged_r", "wing_ragged_l", "horn_ram",
+	-- (and the trail of mist under a floating wraith)
+	"wisp",
 }
 -- a newer role's stand-in in an older kit that hasn't got it (the part keeps the mesh it had)
 MeshLibrary.FALLBACK = { grip_x = "rod_x", grip_y = "rod_y", grip_z = "rod_z" }
@@ -577,7 +579,7 @@ local CREATURE_NAMES: { [string]: string | (BasePart, Vector3, string) -> string
 	end,
 	Pelvis = "pelvis", SegLeg = "leg_insect", Shin = "leg_insect", TalonLeg = "leg_insect", BatLeg = "leg_insect",
 	DrakeLeg = "leg_quad", HindLeg = "leg_quad", FrontLeg = "leg_quad", RiderLeg = "leg", Waist = "segment",
-	Pronotum = "shell_dome", Barding = "armor_plate",
+	Pronotum = "shell_dome", Barding = "armor_plate", Wisp = "wisp",
 	-- what it wears (the rig's clothes' meshes, where the piece has their shape)
 	Bracer = "bracer", Greave = "tube_plate", FurBoot = "tube", Tasset = "plate", Gorget = "collar", Kilt = "skirt_pleat",
 	Hem = "band_flare", Mantle = "mantle", Rib = "band_cord", Belt = "band", Necklace = "band_cord", Beads = "band_cord",

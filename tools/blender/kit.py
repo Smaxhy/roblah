@@ -330,12 +330,6 @@ def leg_insect():
     return lathe(prof, 10, "y")
 
 
-def sleeve():
-    prof = [(0.5, 0.3), (0.35, 0.34), (0.0, 0.38), (-0.3, 0.44), (-0.5, 0.5)]
-    v, f = lathe(prof, 16, "y", caps=True)
-    return remap(v, lambda x, y, z: (x * (1 + 0.05 * math.sin(math.atan2(z, x) * 5)), y, z)), f
-
-
 def tail():
     prof = []
     for i in range(14):
@@ -377,26 +371,6 @@ def neck():
     prof = [(-0.5, 0.5), (-0.2, 0.44), (0.2, 0.4), (0.5, 0.36)]
     v, f = lathe(prof, 14, "y")
     return remap(v, lambda x, y, z: (x, y, z - 0.18 * math.sin((y + 0.5) * math.pi))), f
-
-
-def robe():
-    prof = [(0.5, 0.3), (0.3, 0.36), (0.0, 0.42), (-0.3, 0.47), (-0.5, 0.5)]
-    v, f = lathe(prof, 32, "y")
-    return remap(v, lambda x, y, z: (x * (1 + 0.06 * math.sin(math.atan2(z, x) * 8) * (0.5 - y)), y, z * (1 + 0.06 * math.sin(math.atan2(z, x) * 8) * (0.5 - y)))), f
-
-
-def hood_open():
-    v, f = superq(0.7, 0.7)
-
-    def d(x, y, z):
-        if z < -0.15:
-            k = smoothstep(0.32, 0.1, abs(x)) * smoothstep(0.34, 0.05, abs(y + 0.05))
-            z += 0.55 * k * smoothstep(-0.15, -0.5, z)  # the opening, deep and dark
-        if y > 0.3 and z > 0.1:
-            z += 0.08 * smoothstep(0.3, 0.5, y)  # the point at the back
-        return x, y, z
-
-    return remap(v, d), f
 
 
 def crystal(axis):
@@ -2377,11 +2351,11 @@ def leg_quad():
     """A beast's leg (a wolf's 0.42 x 2.15 x 0.46), hanging from its hip or shoulder: a muscled
     top, a slim lower leg, the hock (or the wrist) behind it, down to the paw (its own part)."""
     s = Union([
-        Ellipsoid((0, 0.62, 0.0), (0.21, 0.46, 0.23)),
-        Cone((0, 0.45, 0.0), (0, -0.35, 0.03), 0.16, 0.1),
-        Sphere((0, -0.4, 0.06), 0.105),
-        Cone((0, -0.45, 0.04), (0, -1.02, -0.02), 0.095, 0.085),
-    ], k=0.09)
+        Ellipsoid((0, 0.56, 0.0), (0.21, 0.5, 0.23)),
+        Cone((0, 0.45, 0.0), (0, -0.38, 0.03), 0.18, 0.14),
+        Sphere((0, -0.42, 0.06), 0.135),
+        Cone((0, -0.45, 0.04), (0, -1.0, -0.01), 0.135, 0.125),
+    ], k=0.12)
     return unitf(skin(s, 96, 800))
 
 
@@ -3052,6 +3026,64 @@ def body_torso():
     return fit_torso(v), f
 
 
+# ── the fifth set, continued: the floating dead (wraiths, liches, the Hollow King) ───────────
+def robe():
+    """A floating robe (a wraith's 2 x 3.2 x 1.6): narrow at the shoulders, falling to a wide
+    hem in deep folds, the hem torn into ragged tongues."""
+    def fn(P):
+        x, y, z = P[:, 0], P[:, 1], P[:, 2]
+        a = np.arctan2(z, x)
+        t = np.clip((0.5 - y), 0, 1)  # 0 at the shoulders, 1 at the hem
+        return 0.05 * np.sin(a * 9 + y * 1.5) * (0.2 + 0.8 * t) + 0.02 * np.sin(a * 17) * t
+
+    body = Union([
+        Cone((0, 0.38, 0.02), (0, -0.44, 0.0), 0.31, 0.5),
+        M(Ellipsoid((0.26, 0.36, 0.0), (0.22, 0.14, 0.28))),
+    ], k=0.08)
+    body = Displace(body, fn, 0.08)
+    body = Intersect(body, HalfSpace((0, 0.48, 0), (0, 1, 0)), k=0.04)
+
+    def hem(P):
+        a = np.arctan2(P[:, 2], P[:, 0])
+        return 0.07 * np.abs(np.sin(a * 5.5)) + 0.03 * np.sin(a * 13 + 1.0)
+
+    cut = Displace(HalfSpace((0, -0.47, 0), (0, -1, 0)), lambda P: -hem(P), 0.1)
+    return unitf(skin(Intersect(body, cut, k=0.01), 96, 1600))
+
+
+def sleeve():
+    """A robe's hanging sleeve (a wraith's 0.6 x 2.2 x 0.6): narrow at the shoulder, widening to
+    a deep open cuff, folds down it."""
+    s = Union([
+        Cone((0, 0.42, 0), (0, -0.38, -0.02), 0.2, 0.29),
+        Ellipsoid((0, -0.4, -0.02), (0.3, 0.1, 0.3)),
+    ], k=0.08)
+    s = Displace(s, lambda P: 0.018 * np.sin(np.arctan2(P[:, 2], P[:, 0]) * 6 + P[:, 1] * 3) * (0.5 - P[:, 1]), 0.03)
+    s = Carve(s, Cone((0, -0.25, -0.02), (0, -0.6, -0.04), 0.15, 0.25), k=0.03)
+    return unitf(skin(s, 96, 900))
+
+
+def hood_open():
+    """A wraith's deep hood (1.5 x 1.4 x 1.5): a peaked cowl over a dark hollow (the Void part and
+    the eyes sit in it), its edge drawn forward round the face, falling onto the shoulders."""
+    outer = Union([
+        Ellipsoid((0, 0.02, 0.06), (0.47, 0.47, 0.46)),
+        Cone((0, 0.3, 0.12), (0, 0.5, 0.32), 0.18, 0.03),
+        Ellipsoid((0, -0.3, 0.12), (0.48, 0.22, 0.34)),
+    ], k=0.1)
+    s = Carve(outer, Ellipsoid((0, -0.12, -0.06), (0.37, 0.42, 0.4)), k=0.03)
+    s = Carve(s, Ellipsoid((0, -0.04, -0.5), (0.3, 0.36, 0.3)), k=0.06)
+    s = Intersect(s, HalfSpace((0, -0.47, 0), (0, -1, 0)), k=0.03)
+    return unitf(skin(s, 96, 1300))
+
+
+def wisp():
+    """The ghostly trail under a wraith (1.6 x 0.8 x 1.4): a twisting tail of mist narrowing
+    to a point, the tongues of it trailing back."""
+    v, f = flame_core()
+    return [[p[0], -p[1], p[2]] for p in v], [list(reversed(face)) for face in f]
+
+
 SKINNED = {"cape_skinned": (3, 4), "scarf_skinned": (1, 4)}  # columns of bones, bones per column
 
 ROLES = {
@@ -3107,6 +3139,7 @@ ROLES = {
     # a boss's extra detail (Hunter/Monsters.bossDetail)
     "crown_spiked": crown_spiked, "pauldron_boss": pauldron_boss, "core_rune": core_rune, "spine_ridge": spine_ridge,
     "wing_ragged_r": lambda: wing_ragged(True), "wing_ragged_l": lambda: wing_ragged(False), "horn_ram": horn_ram,
+    "wisp": wisp,
 }
 FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster", "gem"}
 

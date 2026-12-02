@@ -679,7 +679,11 @@ def bosses_sheet(layout, name="bosses", use_kit=True):
     (Monsters.bossDetail), three-quarter from the front, larger."""
     rank = "EDCBAS"
     cells = []
+    plain = os.environ.get("BL_NO_BOSS_DETAIL")  # (the kind as an ordinary monster: a before picture)
+    back = {"crown_spiked": "crown", "pauldron_boss": "pauldron", "wing_ragged_r": "wing_r", "wing_ragged_l": "wing_l"}
     for b in layout.get("bosses", []):
+        if plain:
+            b = dict(b, parts=[dict(p, role=back.get(p.get("role"), p.get("role"))) for p in b["parts"] if not p["name"].startswith("Boss")])
         cells.append((b, 32, None, f"{rank[b['rank'] - 1]} · {b['id']} ({b['name']}, {b['tall']} studs)", None, 8))
     return grid(name, cells, 6, 9.0, 1.0, "BITLEVELING · THE BOSSES WITH THE MESH KIT AND A BOSS'S EXTRA DETAIL (crowns, horns, pauldrons, cores, spines, torn wings)", 1800, use_kit, samples=28)
 
