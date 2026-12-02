@@ -217,4 +217,98 @@ return {
 			fled = { { who = "{ally}", line = "Up, up, up. The candles are leaning the wrong way now.", tone = "party" } },
 		},
 	},
+
+	-- ══ C ═══════════════════════════════════════════════════════════════════════
+	hc_05 = {
+		theme = "fort",
+		title = "The Red Palisade",
+		bossName = "Gral Red-Palisade",
+		bossTitle = "Warchief of the fort on the ring road",
+		bossKind = "orc_warchief",
+		bossScale = 1.8,
+		rooms = {
+			{ name = "The Outer Yard", kinds = { "orc_scout", "orc", "orc_archer" }, count = 8 },
+			{ name = "The Second Yard", kinds = { "orc_berserker", "orc_shaman" }, count = 7 },
+			{ name = "The Warchief's Platform" },
+		},
+		beats = {
+			enter = {
+				{ who = "Areum", line = "Two yards, then the platform. Kestrel, stay together. {you}, you're with me." },
+				{ who = "Taeri", line = "I'm going on ahead. Don't wait for me." },
+			},
+			room = {
+				[1] = { { who = "{ally}", line = "Drums! They know we're here!", tone = "party" } },
+				[2] = {
+					{ who = "Taeri", line = "Took your time! They've got me pinned. Left side!" },
+					{ who = "{ally}", line = "Berserkers! Get between them and her!", tone = "party" },
+				},
+			},
+			cleared = {
+				[1] = {
+					{ who = "Areum", line = "The second yard's through that gate. That's where Taeri went." },
+					{ who = "{ally2}", line = "I can hear a spear. I can hear a spear breaking.", tone = "party" },
+				},
+				[2] = { { who = "Taeri", line = "I had it handled. I had it... Thank you. Don't make it a thing." } },
+			},
+			boss = {
+				{ who = "{boss}", line = "Small Hunters. You want the bird-map? Come and take it.", tone = "boss" },
+				{ who = "{boss}", line = "Seven walked past my fort and left this. Gral wears it for luck.", tone = "boss" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "Enough talk. Drums! DRUMS!", tone = "boss" },
+					{ who = "Areum", line = "He's tearing the map off! Don't let it go in the mud!" },
+				},
+			},
+			won = {
+				{ who = "Taeri", line = "Fine. You were good. Write that down, because nobody will believe it." },
+				{ who = "Areum", line = "The map. {you}, the map!" },
+			},
+			lost = { { who = "Taeri", line = "Up. Get up. Lean on me. I've got you." } },
+			fled = { { who = "Areum", line = "Fall back to the palisade! Kestrel brings everyone home!" } },
+		},
+	},
+
+	hc_06 = {
+		theme = "grove",
+		title = "The Quiet Wood",
+		bossName = "Ilvaren",
+		bossTitle = "Heart of the wood in the glasshouses",
+		bossKind = "forest_elf_druid",
+		bossScale = 2.4,
+		rooms = {
+			{ name = "The Lantern Glade", kinds = { "forest_elf_scout", "dire_wolf" }, count = 8 },
+			{ name = "The Wolf Path", kinds = { "wolf_alpha", "forest_elf_ranger" }, count = 6 },
+			{ name = "The Shrine Gate" },
+		},
+		beats = {
+			enter = {
+				{ who = "Doyeon", line = "Elves remember, {you}. Ask about the seven. Ask before it's too late to ask." },
+				{ who = "{ally}", line = "Arrows in the bark, right by my head. That's a warning, isn't it?", tone = "party" },
+			},
+			room = {
+				[1] = { { who = "{ally2}", line = "Wolves on the left! Elves in the branches!", tone = "party" } },
+				[2] = { { who = "{boss}", line = "Turn back, walkers. Or come to the shrine and ask me your question.", tone = "boss" } },
+			},
+			cleared = {
+				[1] = { { who = "{ally}", line = "The lanterns all turned toward us. Something at the shrine is watching.", tone = "party" } },
+				[2] = { { who = "{ally}", line = "The shrine gate's open. She's waiting. She's just... waiting.", tone = "party" } },
+			},
+			boss = {
+				{ who = "{boss}", line = "You walk like them. Like people looking for a door.", tone = "boss" },
+				{ who = "{boss}", line = "Seven came through my wood, following a bell. Do you hear it too?", tone = "boss" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "Then let the wood decide.", tone = "boss" },
+					{ who = "{ally}", line = "The trees are moving! The actual trees!", tone = "party" },
+				},
+			},
+			won = {
+				{ who = "{boss}", line = "Well fought. Sit with me a moment, before the doors forget us both.", tone = "boss" },
+			},
+			lost = { { who = "Doyeon", line = "Bring them out through the glass! Mind the glass!" } },
+			fled = { { who = "{ally}", line = "Back through the trees. Don't run. Wolves chase what runs.", tone = "party" } },
+		},
+	},
 }
