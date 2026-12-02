@@ -137,7 +137,7 @@ section maps every piece of the shipped HUD back to a decision.
     | Block (hold; timed just before a blow, a parry) | F | LB | Block button |
     | Potion | X | D-pad up | Potion button |
     | Lock on / let go | Tab, or middle click | R3 | Tap the target's plate, or the lock button |
-    | Moves | Q E R T, and G | LT + X Y B A, and LT + RB | The five slots |
+    | Moves | Q E R T, and G | LT + X Y B RB, and LT + RT | The five slots |
     | Jump, move, camera | Roblox's own | Roblox's own | Roblox's own |
 
 19. **Roblox's controls are left alone.** No move pad of ours; Space stays jump; the camera stays

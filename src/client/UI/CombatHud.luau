@@ -22,7 +22,8 @@
 		hud:setVitals({ hp, maxHp, mana, manaMax, potions, dodges, dodgeMax, blocking, combo })
 		hud:setBar({ slots = { Q = moveId, ... } })
 		hud:setCooldown(slot, secondsLeft, length?)
-		hud:setDungeon(d | false)        the server's dungeon message, as it comes
+		hud:setDungeon(d | false, silent?)   the server's dungeon message, as it comes (silent:
+		                                 this change was already announced)
 		hud:setNearby({ text, danger, canRespond } | nil)      out of a dungeon: the nearest Gate
 		hud:setTarget({ name, rank, hp, maxHp, locked } | nil)
 		hud:hit(n?)                      a blow of yours landed (the running count)
@@ -78,7 +79,7 @@ local K = CombatHud.COLORS
 -- what each control is bound to, by the input in use (touch: the button is the bind) [18, 20]
 CombatHud.BINDS = {
 	keys = { attack = "LMB", heavy = "RMB", dodge = "SHIFT", block = "F", potion = "X", lock = "TAB", loadout = "K", help = "H", Q = "Q", E = "E", R = "R", T = "T", G = "G" },
-	pad = { attack = "RB", heavy = "RT", dodge = "B", block = "LB", potion = "D-UP", lock = "R3", loadout = "", help = "", Q = "LT+X", E = "LT+Y", R = "LT+B", T = "LT+A", G = "LT+RB" },
+	pad = { attack = "RB", heavy = "RT", dodge = "B", block = "LB", potion = "D-UP", lock = "R3", loadout = "", help = "", Q = "LT+X", E = "LT+Y", R = "LT+B", T = "LT+RB", G = "LT+RT" },
 	touch = {},
 }
 
@@ -501,7 +502,7 @@ function CombatHud:buildTracker()
 	self.tracker = f
 end
 
-function CombatHud:setDungeon(d: any)
+function CombatHud:setDungeon(d: any, silent: boolean?)
 	local before = self.s.dungeon
 	if type(d) ~= "table" then
 		self.s.dungeon = nil
@@ -523,6 +524,9 @@ function CombatHud:setDungeon(d: any)
 	local was = before and before.id == d.id and before.state or nil
 	local rank = Theme.rankIndex(d.rank) or 0
 	local rankWord = if rank >= 1 then RANKS[rank] .. "-RANK " else ""
+	if silent and state ~= "won" and state ~= "lost" and state ~= "fled" then
+		return
+	end
 	if state ~= was then
 		if state == "enter" then
 			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.objective then "  ·  " .. d.objective else ""), color = if d.kind == "red" then K.danger else C.accentHi, hold = 2.4 })
