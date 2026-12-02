@@ -198,7 +198,7 @@ return {
 		war_drum = { p = { { "war_drum", "self", 0, 0, 0, 1, 1, 0.9848 }, { "war_drum__rims", "wood", 0, 0, 0, 1.0269, 1.0219, 1.0219 }, { "war_drum__lacing", "rope", 0, 0, 0, 0.8716, 0.9985, 0.9907 } } },
 		wax_swell = { p = { { "wax_swell", "self", -0.0152, 0.0015, -0.0021, 1.0232, 1.0171, 1.0416 } } },
 		weapon_rack = { p = { { "weapon_rack", "self", 0, 0.1836, -0.0292, 1, 1.3672, 0.8917 }, { "weapon_rack__iron", "iron", 0.0075, 0.658, -0.5542, 0.639, 0.7507, 0.6417 } } },
-		weapon_rack_wall = { p = { { "weapon_rack_wall", "self", 0, -3.0833, 0.0179, 1.0286, 9.8333, 1.1786 }, { "weapon_rack_wall__slots", "dark", 0, -2.3375, -0.1429, 0.9714, 5.6583, 0.6429 }, { "weapon_rack_wall__brackets", "iron", 0, -1.6667, 0.5357, 1.0071, 1, 0.3571 } }, covers = true },
+		weapon_rack_wall = { p = { { "weapon_rack_wall", "self", 0, -3.0833, -0.0179, 1.0286, 9.8333, 1.1786 }, { "weapon_rack_wall__slots", "dark", 0, -2.3375, 0.1429, 0.9714, 5.6583, 0.6429 }, { "weapon_rack_wall__brackets", "iron", 0, -1.6667, -0.5357, 1.0071, 1, 0.3571 } }, covers = true },
 		web_canopy = { p = { { "web_canopy", "solid", 0, -4, 0, 0.98, 8.8332, 0.988 } } },
 		web_sheet = { p = { { "web_sheet", "solid", 0, 0.15, 0, 0.9891, 0.98, 0.4333 } } },
 		wheel = { p = { { "wheel", "self", 0, 0, 0, 1, 1, 0.9848 }, { "wheel__rim", "chrome", 0, 0, 0, 1.12, 0.7, 0.6824 } } },

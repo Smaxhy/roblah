@@ -80,18 +80,18 @@ def facade_shell(w, h, d, style):
                 while y < top - 2.4:
                     big = i % 2 == 0
                     lw = 2.6 if big else 1.8
-                    trims.append(box(lw, 1.15, 1.0, sx * (w / 2 - lw / 2 + 0.25), y + 0.6, sz * (d / 2 + 0.2)))
-                    trims.append(box(1.0, 1.15, lw, sx * (w / 2 + 0.2), y + 0.6, sz * (d / 2 - lw / 2 + 0.25)))
-                    y += 1.3
+                    trims.append(box(lw, 1.75, 1.0, sx * (w / 2 - lw / 2 + 0.25), y + 0.9, sz * (d / 2 + 0.2)))
+                    trims.append(box(1.0, 1.75, lw, sx * (w / 2 + 0.2), y + 0.9, sz * (d / 2 - lw / 2 + 0.25)))
+                    y += 1.95
                     i += 1
             else:
                 trims.append(box(k, h - 2.2, k, sx * (w / 2 - k / 2 + 0.35), -0.6, sz * (d / 2 - k / 2 + 0.35)))
     trims.append(box(w + 2.0, 1.0, d + 2.0, 0, top - 0.5, 0))
     trims.append(box(w + 1.2, 0.7, d + 1.2, 0, top - 1.35, 0))
     if style == "brick":
-        for i in range(14):
-            u = -w / 2 + 1.5 + (w - 3) * i / 13
-            v = -d / 2 + 1.5 + (d - 3) * i / 13
+        for i in range(10):
+            u = -w / 2 + 1.5 + (w - 3) * i / 9
+            v = -d / 2 + 1.5 + (d - 3) * i / 9
             for s in (-1, 1):
                 trims.append(box(0.6, 0.6, 0.7, u, top - 2.0, s * (d / 2 + 0.3)))
                 trims.append(box(0.7, 0.6, 0.6, s * (w / 2 + 0.3), top - 2.0, v))
@@ -821,7 +821,7 @@ def rubble_chunk():
 def gym_mat():
     n = 14
     L = 112
-    pads = [box(L / n - 0.12, 0.4, 8, -L / 2 + L * (i + 0.5) / n, 0, 0, r=0.14, k=2) for i in range(n)]
+    pads = [box(L / n - 0.12, 0.4, 8, -L / 2 + L * (i + 0.5) / n, 0, 0, r=0.14, k=1) for i in range(n)]
     return [("self", merge(*pads))]
 
 
@@ -840,13 +840,14 @@ def bench_gym():
 
 @role("weapon_rack_wall", (14, 0.6, 1.4), covers=True, smooth=30)
 def weapon_rack_wall():
-    uprights = merge(box(0.6, 5.9, 0.7, -6.9, -1.85, 0.3, r=0.08), box(0.6, 5.9, 0.7, 6.9, -1.85, 0.3, r=0.08))
+    uprights = merge(box(0.6, 5.9, 0.7, -6.9, -1.85, -0.3, r=0.08), box(0.6, 5.9, 0.7, 6.9, -1.85, -0.3, r=0.08))
     top = box(14.2, 0.5, 1.3, 0, 0, 0, r=0.1)
-    slots = merge(*[box(0.6, 0.55, 0.9, x * 2.6, 0.02, -0.2) for x in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5)])
+    slots = merge(*[box(0.6, 0.55, 0.9, x * 2.6, 0.02, 0.2) for x in (-2.5, -1.5, -0.5, 0.5, 1.5, 2.5)])
     low = box(14.2, 0.5, 1.6, 0, -3.3, 0, r=0.1)
-    cups = merge(*[cyl(0.3, 0.3, x * 2.6, -2.95, -0.1, seg=8) for x in range(-2, 3)])
-    back = box(14.2, 4.6, 0.2, 0, -1.5, 0.75)
-    brackets = merge(*[box(0.3, 0.6, 0.5, x, -1.0, 0.75) for x in (-6.9, 6.9)])
+    cups = merge(*[cyl(0.3, 0.3, x * 2.6, -2.95, 0.1, seg=8) for x in range(-2, 3)])
+    # (the hall's wall is behind it, at -Z; the practice swords stand in front)
+    back = box(14.2, 4.6, 0.2, 0, -1.5, -0.75)
+    brackets = merge(*[box(0.3, 0.6, 0.5, x, -1.0, -0.75) for x in (-6.9, 6.9)])
     return [("self", merge(uprights, top, low, back)), ("dark", merge(slots, cups), "slots"), ("iron", brackets, "brackets")]
 
 

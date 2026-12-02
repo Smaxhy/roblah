@@ -344,6 +344,20 @@ local function trimOf(S: any): (Color3, Enum.Material)
 	return dark(S.wall[1], 0.35), S.wall[2]
 end
 
+-- an arch's look in parts alone: an impost block on each jamb under the lintel, and a keystone
+-- standing proud of it (three untouchable parts; the world kit's arch draws them itself). At z,
+-- `depth` deep. The street (its walls are shopfronts) has none.
+local function archTrim(b: any, room: any, S: any, z: number, depth: number)
+	if S.sideWalls then
+		return
+	end
+	local color, mat = trimOf(S)
+	for side = -1, 1, 2 do
+		b:deco(V3(4.4, 1.2, depth + 0.6), room:cf(side * (OW / 2 + 1.5), OH - 0.6, z), dark(color, 0.12), mat, { name = "Impost", cover = true, shadow = true })
+	end
+	b:deco(V3(3.2, 4.4, depth + 0.8), room:cf(0, OH + 1.3, z), dark(color, 0.08), mat, { name = "Keystone", cover = true, shadow = true })
+end
+
 local function shell(b: any, room: any, S: any, nextRoom: any?)
 	local W, D, H = room.W, room.D, room.H
 	local floor = b:solid(V3(W + WT * 2, 4, D + T), room:cf(0, -2, D / 2), S.floor[1], S.floor[2], { name = "Floor" })
@@ -373,6 +387,7 @@ local function shell(b: any, room: any, S: any, nextRoom: any?)
 			b:solid(V3(3, OH + 3, T + 2), room:cf(side * (OW / 2 + 1.5), (OH + 3) / 2, D + T / 2), color, mat, { name = "DoorFrame", cover = true })
 		end
 		b:solid(V3(OW + 6, 3, T + 2), room:cf(0, OH + 1.5, D + T / 2), color, mat, { name = "DoorFrame", role = ARCH[b.theme] or "arch_stone" })
+		archTrim(b, room, S, D + T / 2, T + 2)
 	else
 		b:solid(V3(W + WT * 2, H + 2, T), room:cf(0, H / 2 - 1, D + T / 2), S.wall[1], S.wall[2], { name = "Wall" })
 	end
@@ -443,6 +458,7 @@ local function entryDressing(b: any, room: any, S: any)
 		b:solid(V3(3, OH + 3, 2), room:cf(side * (OW / 2 + 1.5), (OH + 3) / 2, 1), color, mat, { name = "EntryFrame", cover = true })
 	end
 	b:solid(V3(OW + 6, 3, 2), room:cf(0, OH + 1.5, 1), color, mat, { name = "EntryFrame", role = ARCH[b.theme] or "arch_stone" })
+	archTrim(b, room, S, 1, 2)
 	b:deco(V3(OW, OH, 0.4), room:cf(0, OH / 2, 0.25), rgb(8, 8, 12), M.SmoothPlastic, { name = "EntryDark" })
 	b:disc(room:at(0, 0, 7), 12, b.accent, M.Neon, 0.55)
 end
