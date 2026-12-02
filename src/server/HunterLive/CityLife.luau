@@ -482,7 +482,11 @@ function CityLife.start(world: Instance, Map: any, liveCfg: any?, opts: any?): a
 		task.spawn(function()
 			while S do
 				local dt = task.wait(0.2)
-				CityLife.step(tonumber(dt) or 0.2)
+				-- (a stand-in task.wait that doesn't wait, in a test: no loop)
+				if type(dt) ~= "number" or dt <= 0 then
+					break
+				end
+				CityLife.step(dt)
 			end
 		end)
 	end

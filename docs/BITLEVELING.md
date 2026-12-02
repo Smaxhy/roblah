@@ -218,10 +218,58 @@ is what the HUD was designed from.
 
 ## The live city (server/HunterLive)
 
-A walkable city built on the server (so everyone shares it): blocks of buildings, roads,
-crosswalks, street lamps, a plaza with a news screen, a park, a parking lot, an industrial yard, a
-construction site, a subway entrance, a Hunter Association branch and a guild tower. Two dozen
-civilians walk its sidewalks.
+A walkable city built on the server (so everyone shares it), big enough to get lost in: a grid of
+17 by 17 blocks, about 2,550 studs across (more than ten times the five-block city it replaced),
+built by `server/HunterLive/Map.luau`. It has nine districts:
+
+| District | What's there |
+|---|---|
+| **Downtown** | Dense glass towers round the big plaza with its fountain and the news screen. The Hunter Association HQ fronts the plaza. Players spawn here. |
+| **Guild Quarter** | Six guild towers (Skyforge, Azure Tide, Ironvale, Silver Lynx, Morning Star, Crimson Kite: this game's own guilds, none from canon), each with a lit crown, its crest and banners. |
+| **Hillside** | Apartment slabs, brick walk-ups on little lanes, a playground and a station. |
+| **Market Street** | A pedestrian street of stalls and awnings under strings of banners, through rows of shops, with a gate at the downtown end. |
+| **Harbor Yards** | Warehouses, a container yard with gantry cranes, and quay cranes over the river. |
+| **Riverside** | The river across the city, three bridges (the cable-stayed **Grand Bridge** is a landmark) and the embankment walk down by the water, with stairs from the street. |
+| **South Bank** | Homes, a school with its sports field, a playground and quiet streets. |
+| **Grand Park** | Lawns, paths, a pond and the **TV tower** on its mound (the tallest thing in the city). |
+| **New Town** | A big construction site (a tower frame going up, two tower cranes) and new apartment towers. |
+
+An **expressway** runs over the city on pillars east to west, with a spur north through the Guild
+Quarter. Subway entrances stand in five districts, and signposts name each district where you walk
+into it. Beyond the city's (invisible) wall stands a skyline of distant towers.
+
+**Gate sites** (`Map.sites`): about ninety, in every district, each `{ id, kind, pos, label,
+district }`. Most new Gates open near someone walking the city (`Map.pickSite`). The other
+modules can ask the city where things are: `Map.districts` (name, centre, size), `Map.landmarks`
+(name to position: the TV tower, the HQ, the plaza and its screen, the bridges, the expressway's
+junction, the market gate, the guild towers, the subway entrances...), `Map.districtAt(pos)`,
+`Map.sitesIn(id)` and `Map.waypointsIn(id)`.
+
+**The city lives** (`server/HunterLive/CityLife.luau`):
+- **Day and night:** a slow day (`Config.hunterLive.cityLife.dayMinutes`, 24 real minutes). At
+  dusk the street lamps, the signs and the towers' crowns come on. Gates glow brighter at night.
+- **Weather:** now and then it rains, or the fog comes in.
+- **Traffic:** cars drive the streets in their lanes. They stop at red lights (the signals turn,
+  north-south then east-west) and for people on the crossing. More cars run the expressway.
+  The budget is `Config.hunterLive.traffic` (`cars`, `highway`); `traffic = false` turns it off.
+- **People:** civilians walk the city's walking graph: round the blocks' sidewalks, over the
+  crosswalks, along the river walk and over the bridges. There are 72 of them
+  (`Config.hunterLive.civilians`, at most 120), more downtown and in the market. Someone nobody
+  is near stands still. When a Gate opens they run down the streets away from it.
+
+**On your screen** (`client/CityHud.luau`): the district you walk into is named across the top of
+the screen, and the sky follows the city's clock and weather. The server publishes the
+districts, the landmarks, the clock and the weather in `ReplicatedStorage.BitLevelingCity`.
+
+**Streaming.** The place streams (Workspace `StreamingEnabled`, a 1,024-stud target radius and a
+160-stud minimum, in `games/BitLeveling.project.json` and `tools/newgame.luau`'s template).
+Every client always has the landmarks: the HQ, the guild towers, the TV tower, the Grand Bridge
+and the skyline are `Persistent` models. Tall buildings ask for a streaming mesh, so they still
+stand on the skyline when they're streamed out. Every NPC and monster rig streams whole
+(`Atomic`). Before the server moves a character far (into a dungeon, the sparring hall, or back),
+it asks for the world there first (`RequestStreamAroundAsync`). The city is about 27,000 parts on
+the server; the world kit lays about 38,000 meshes over them. `tests/city_scale_check.luau`
+checks all of this.
 
 Every few minutes (about twice as often if anyone on the server is living a High-Danger life),
 a Gate opens at one of its sites, running the same engine on a clock:
