@@ -495,6 +495,8 @@ return {
 		noSanity = true,
 		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)
 		noFlatArt = true,
+		-- the Association's practice Gates: safe story Gates (server/HunterLive/Dungeon)
+		practiceGates = require(script.Parent:WaitForChild("PracticeGates")),
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,

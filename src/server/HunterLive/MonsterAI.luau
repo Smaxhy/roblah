@@ -229,6 +229,9 @@ local function windOf(m: any): number
 	if m.enraged then
 		w *= B.enraged
 	end
+	if m.swift then
+		w *= 0.75 -- (a swift elite gives less warning)
+	end
 	return w
 end
 MonsterAI.windOf = windOf
@@ -864,6 +867,32 @@ end
 -- ── one step of one monster ───────────────────────────────────────────────────────
 -- target: who it's after (a Player, or a responder/civilian table), kind: "player" |
 -- "responder" | "civilian", pos: where they are, dist: how far
+-- TACTICS (on top of each kind's way of fighting):
+--   a Hunter with their guard up is guarded from the front only: melee monsters circle round
+--   behind them (the pack spreads to both sides);
+--   a swarm strikes and darts back out of reach, then comes in again;
+--   a beast badly hurt backs off for a few seconds to lick its wounds (a little Health back),
+--   then returns; a boss or an elite never does.
+MonsterAI.TACTICS = { flankWhenGuarded = true, hitAndRun = { swarm = true }, retreatAt = 0.2, retreatFor = 3.5, retreatHeal = 0.08 }
+local RETREATS = { beast = true, swarm = true, flier = true }
+local function guardedFront(kind: string?, victim: any): (boolean, Vector3?)
+	if kind ~= "player" or victim == nil then
+		return false, nil
+	end
+	local ok, ch = pcall(function()
+		return (victim :: any).Character
+	end)
+	if not ok then
+		return false, nil
+	end
+	local root = ch and ch:FindFirstChild("HumanoidRootPart")
+	if not ch or not root or ch:GetAttribute("Blocking") ~= true then
+		return false, nil
+	end
+	return true, root.CFrame.LookVector
+end
+MonsterAI.guardedFront = guardedFront
+
 function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist: number, ctx: any)
 	local now = ctx.now
 	local def = m.def
@@ -887,6 +916,29 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	end
 	if not target or not pos then
 		ctx.move(m, m.home or root.CFrame.Position)
+		return
+	end
+	-- a badly hurt beast backs off for a moment (never a boss, an elite or a summoned thing)
+	local T = MonsterAI.TACTICS
+	local fam = tostring(def.family or "")
+	if RETREATS[def.beh] or string.find(fam, "beast", 1, true) or string.find(fam, "wolves", 1, true) then
+		if not m.boss and not m.elite and not m.retreated and m.hum.Health > 0 and m.hum.Health < m.hum.MaxHealth * T.retreatAt then
+			m.retreated = true
+			m.retreatUntil = now + T.retreatFor
+			m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * T.retreatHeal)
+		end
+	end
+	if (m.retreatUntil or 0) > now then
+		local away = Vector3.new(root.CFrame.Position.X - pos.X, 0, root.CFrame.Position.Z - pos.Z)
+		away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
+		ctx.move(m, root.CFrame.Position + away * 16)
+		return
+	end
+	-- a swarm that has just struck darts back out
+	if T.hitAndRun[def.beh] and (m.dartUntil or 0) > now then
+		local away = Vector3.new(root.CFrame.Position.X - pos.X, 0, root.CFrame.Position.Z - pos.Z)
+		away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
+		ctx.move(m, pos + away * (def.reach + 8))
 		return
 	end
 	local tgt = {
@@ -955,8 +1007,25 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	if beh == "leader" and dist < 16 and dist > def.reach and m.hum.Health > m.hum.MaxHealth * 0.6 and #ctx.allies(m, 25) >= 2 and math.floor(now) % 6 < 2 then
 		goal = pos + away * 12
 	end
+	-- (a Hunter with their guard up: go round behind them, the pack to both sides)
+	if T.flankWhenGuarded then
+		local guarded, look = guardedFront(kind, target)
+		if guarded and look then
+			local side = if m.flank > 0 then 1 else -1
+			local behind = -Vector3.new(look.X, 0, look.Z)
+			behind = if behind.Magnitude > 0.1 then behind.Unit else Vector3.new(0, 0, 1)
+			local lateral = Vector3.new(-behind.Z, 0, behind.X) * side
+			goal = pos + (behind + lateral * 0.6).Unit * math.max(3, def.reach * 0.7)
+			m.flanking = true
+		else
+			m.flanking = nil
+		end
+	end
 	ctx.move(m, goal)
 	if dist < def.reach and now > m.cool then
+		if T.hitAndRun[def.beh] then
+			m.dartUntil = now + def.cd * 0.7 + 0.5
+		end
 		m.cool = now + def.cd
 		if m.ambushNext then
 			-- (out of hiding there's no wind-up: that's the point of an ambush)

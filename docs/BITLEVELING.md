@@ -124,6 +124,27 @@ A raid is a chain of rooms: the Gate's **halls**, then the **boss room**.
 - Walking out before it's done is **pulling out**. Falling alone in there is the end of that life;
   with a party, they carry you out.
 
+- **Elites** now and then (always in a Red Gate or a Double Dungeon): one monster more than the
+  rest, outlined in its colour and named for what it is. *Armored* (light blows glance off: a heavy
+  blow, a crit or a skill gets through), *Swift* (faster, less warning), *Vampiric* (mends with each
+  blow it lands), *Volatile* (bursts when it falls: get out of the ring).
+- **Traps**: pressure plates in the halls send spikes up every few seconds, marked on the floor first.
+- **Chests** (built from parts): a cleared hall sometimes leaves one, the boss always leaves its
+  hoard. Each Hunter opens it once: mana stones' worth of money, sometimes a potion, sometimes a weapon.
+- **Bosses** gain moves with each phase: a slam, a charge, a sweep, a cross; then a ring, falling
+  stones and adds called in from the walls; then a spinning sweep and *find the light* (the room goes
+  dark but one circle). After a big move a boss is open for two seconds and takes more.
+- **A Red Gate seals** behind you, and so does a **Double Dungeon** (walked into from its card: its
+  halls a rank above the Gate, its keeper two): there is no walking out, only through.
+- **Story Gates** (`pack.storyDungeons`): a chapter's own dungeon, with its place, its rooms' names
+  and monsters, its boss, and what's said in there (your party by name, the boss), shown as subtitles.
+- **Practice Gates** (`Games/BitLeveling/PracticeGates.luau`, on the DO tab once you're licensed):
+  the Association's training halls, one per rank from E to S, held by its constructs (golems) with
+  Proctor Ha talking you through it. Fall in there and you're pulled out, not killed: a place to
+  learn the chain, the parry and a boss's marks before they cost a life.
+- **Your crew comes through after you.** When you go into a raid, every crewmate who's free is
+  asked "Go in with them?"; saying yes puts their own character through the same Gate (`server/Battles.luau`).
+
 What happened in there goes back to your life (`Battle.finish`): the haul, the wounds, the party's.
 The old headless raid (stages and checkpoints, `Engine/Battle.luau`'s raid mode) is only a fallback
 for when the live city isn't running.
@@ -141,7 +162,10 @@ for when the live city isn't running.
 | **Potion** | X | D-pad up | the potion button |
 
 Monsters draw their blows back before they land (a lean you can read), so you can step out, dodge
-through it, guard, or parry; stagger one mid-wind-up and its blow never comes. Their specials
+through it, guard, or parry; stagger one mid-wind-up and its blow never comes. They fight like what
+they are (`server/HunterLive/MonsterAI.luau`): one that finds your guard up circles round to your
+side, a swarm darts in, strikes and darts out, and a hurt beast, swarm or flier backs off to lick its
+wounds before it comes again. Their specials
 leave **statuses** on you: burning, poisoned, bleeding (Health again every moment, never the last
 point), chilled or webbed (slower), stunned (no moving, striking or dodging for a moment), weakened
 (softer blows). Crits come from your Luck and your perks.
@@ -151,6 +175,20 @@ you are put in an Association sparring hall built from parts, across a painted r
 three-count you have it out with everything above. A friendly duel ends at first real blood (40% of
 the Health you came in with); a blood duel (both on rough play) goes to the end, and the life
 brought down is over. Walking out is yielding. What it cost goes back to both lives.
+You don't need a menu to start one either: walk up to any Hunter in the city and hold **V** (Y on a
+controller, or the prompt on touch) to call them out, friends or not. (Not inside a Gate.)
+
+**The bounty board** (`server/HunterLive/Progress.luau`, the BOUNTIES tab of the progression panel):
+the Association posts three bounties a day for you (kill so many, fell an elite, clear a Gate,
+bring crystals in, open chests, finish a practice hall...), each paid in Hunter XP, shards and
+money the moment it's done.
+
+**How it looks** (`client/CombatFx.luau` and the `client/*Fx` modules): every blow is layered,
+with a white-hot core, a glow in the weapon's element, streaks and sparks, and a camera kick
+scaled to how hard it hit; a parry rings, statuses tint the body, an elite glows in its colour,
+floor marks fill before they land. The textures are drawn by `tools/vfx/make_textures.py`
+(`tools/vfx/out`); until they're on Roblox (`VfxAssets.luau`) the effects use Roblox's own.
+`tools/vfx/fx_sheet.luau` plays moments through the real client code for a picture.
 
 There are no coins and no "heads" anywhere. Small fights on a card (a schoolyard scuffle, a
 standoff at a cordon) are settled with a short result card in plain numbers.
@@ -328,6 +366,30 @@ classes add 78 more ([`MONARCHS.md`](MONARCHS.md)).
   composed from 34 shapes (projectiles, novas, beams, meteors, pillars, walls, domes, chains,
   storms, constructs of mana...) in the element's colours.
 - **On the server:** every hit is decided there, from your rank, weapon, main stat and buffs.
+
+## The long game: Hunter Level, the sky, mastery, titles
+
+What keeps growing over many hours belongs to the **player**, not to one life
+(`profile.Data.hlProg`), and goes on from life to life. `Hunter/Progression.luau` is the data
+and the rules, `server/HunterLive/Progress.luau` alone grants and keeps it, and
+`client/UI/ProgressionPanel.luau` draws it (the **HUNTER LV** dock button, or **J** / a
+controller's View button while you walk).
+- **Hunter Level** 1 to 100 (about 131,000 XP): monsters put down, by rank (a boss three times,
+  an elite twice), Gates cleared from the inside (pulled out of, or lost: a share), Gates stood
+  by to the end, Dungeon Breaks held, crystals, caches, bystanders helped, incidents answered,
+  and moves used in a fight.
+- **The constellation**: 269 stars in seven constellations drawn as a night sky. The Gate (52)
+  is everyone's; each class has its own (the Greatsword, the Staff, the Twin Fangs, the Kite
+  Shield, the Drawn Bow, the Lantern). A point a level and one or two a title; a star is charted
+  from its constellation's first or beside one already charted; the Gate is shared, a class's
+  chart counts only in a life of that class. Releasing one costs mana shards (from crystals) or
+  the life's money.
+- **Mastery**: every move gains it when used in a fight, I to V, each rank a little stronger
+  and quicker; at V it **awakens** into a form of its own (Cleave becomes Sundering Cleave).
+- **Titles**: 67, one worn under the Hunter's name for a small bonus.
+- **In the fight**: `Progression.effective` is the one place a move meets all of it; the server
+  casts that, never the bare move. A player with nothing charted casts every move exactly as
+  written.
 
 ## Monsters and bosses
 
@@ -610,6 +672,7 @@ lune run tests/ui_check                         # every screen builds at desktop
 lune run tests/raidmode_check 40                # licences, the roster, the call; the headless fallback raid; how hard each rank is
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
+lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet

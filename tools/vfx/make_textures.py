@@ -1,0 +1,821 @@
+#!/usr/bin/env python3
+"""
+DRAW THE COMBAT EFFECT TEXTURES (BitLeveling).
+
+    python3 tools/vfx/make_textures.py            # every texture into tools/vfx/out/*.png
+    python3 tools/vfx/make_textures.py --sheet    # and a contact sheet of them (tools/vfx/shots/)
+    python3 tools/vfx/make_textures.py ring smoke # only these
+
+Procedural, deterministic (fixed seeds), Pillow + numpy only. Every texture is white (or a
+grey shade) on transparent: the game tints it with the ParticleEmitter's / Beam's / Decal's
+Color, so one texture serves every element. Flipbooks are 4x4 grids of 256 px frames on a
+1024 px sheet, played with ParticleEmitter.FlipbookLayout = Grid4x4.
+
+The names here are the keys of src/shared/Hunter/VfxAssets.luau. Until a texture is uploaded
+(tools/vfx/upload_textures.py) its id there is 0 and the game draws that effect with Roblox's
+own built-in particle texture (or with parts and beams) instead: see client/CombatFx.luau TEX.
+
+  glow         soft round glow                         flare      a four-point flare, hot core
+  burst        an anime hit-spark: jagged spikes        ring       a crisp shock ring
+  ring_soft    a wide dusty ring (ground shockwaves)    slash      a sword crescent (particles)
+  slash_trail  a blade trail's cross-section (beams)    trail      a weapon swing trail (Trail)
+  streak       a spark streak (velocity-aligned)        spark      a hot spark with a glint
+  ember        a soft ember                             dot        a tiny mote
+  smoke        smoke puff flipbook (4x4)                dust       a single dust puff
+  fire         flame flipbook (4x4)                     explosion  fireball-to-smoke flipbook (4x4)
+  lightning    a jagged bolt (beams)                    arc        a small electric arc
+  shard        an ice / crystal shard                   flake      a snowflake
+  magic_circle a runic circle (decals, particles)       glyph_ring a ring of runes
+  crack        ground cracks (decals)                   scorch     a scorch mark (decals)
+  swirl        wind swirl arcs                          vortex     a spiral with a dark eye
+  rays         radial god rays                          bubble     a bubble
+  drip         a falling drop of light                  leaf       a leaf
+  plus         a soft plus (healing)                    hex        a hex-shield flash
+  web          a spider's web                           star       a cartoon star (stunned)
+  beam_energy  a flowing energy beam (tiles along U)
+"""
+
+import math, os, sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "out")
+SHOTS = os.path.join(HERE, "shots")
+
+# ── helpers ──────────────────────────────────────────────────────────────────
+
+def grid(w, h=None):
+    """x, y in [-1, 1] (y up), pixel centres"""
+    h = h or w
+    xs = (np.arange(w) + 0.5) / w * 2 - 1
+    ys = 1 - (np.arange(h) + 0.5) / h * 2
+    return np.meshgrid(xs, ys)
+
+
+def smooth(e0, e1, x):
+    t = np.clip((x - e0) / (e1 - e0), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def noise(n, scale, seed, octaves=4, persist=0.5, m=None):
+    """fractal value noise in [0, 1], n x m"""
+    m = m or n
+    rng = np.random.default_rng(seed)
+    out = np.zeros((m, n))
+    amp, total = 1.0, 0.0
+    for o in range(octaves):
+        cells = max(2, int(scale * 2 ** o))
+        cw = max(2, int(round(cells * n / max(n, m))))
+        ch = max(2, int(round(cells * m / max(n, m))))
+        small = rng.random((ch, cw)).astype(np.float32)
+        img = Image.fromarray((small * 255).astype(np.uint8)).resize((n, m), Image.BICUBIC)
+        out += np.asarray(img, dtype=np.float64) / 255 * amp
+        total += amp
+        amp *= persist
+    out /= total
+    lo, hi = out.min(), out.max()
+    return (out - lo) / max(1e-6, hi - lo)
+
+
+def periodic_noise(n, m, freqs, seed, axis_periodic=True):
+    """noise that wraps along x (a sum of sines with whole periods), in [0, 1]"""
+    rng = np.random.default_rng(seed)
+    x = np.linspace(0, 1, n, endpoint=False)[None, :]
+    y = np.linspace(0, 1, m)[:, None]
+    out = np.zeros((m, n))
+    for k in range(1, freqs + 1):
+        for _ in range(3):
+            ky = rng.uniform(0.5, 6)
+            out += math.pow(k, -0.8) * np.sin(2 * math.pi * (k * x + rng.random()) + ky * y * 2 * math.pi * rng.uniform(-0.3, 0.3) + rng.random() * 6)
+    lo, hi = out.min(), out.max()
+    return (out - lo) / (hi - lo)
+
+
+def blur(a, r):
+    if r <= 0:
+        return a
+    img = Image.fromarray(np.clip(a * 255, 0, 255).astype(np.uint8))
+    img = img.filter(ImageFilter.GaussianBlur(r))
+    return np.asarray(img, dtype=np.float64) / 255
+
+
+def blurf(a, r):
+    """a blur that keeps the float range (16-bit precision)"""
+    if r <= 0:
+        return a
+    # a separable Gaussian, in floats (edges clamp)
+    k = int(math.ceil(r * 3))
+    xs = np.arange(-k, k + 1)
+    g = np.exp(-(xs ** 2) / (2 * r * r))
+    g /= g.sum()
+    pad = np.pad(a, k, mode="edge")
+    tmp = sum(g[i] * pad[:, i:i + a.shape[1]] for i in range(2 * k + 1))
+    out = sum(g[i] * tmp[i:i + a.shape[0], :] for i in range(2 * k + 1))
+    return out[:, k:k + a.shape[1]] if out.shape[1] != a.shape[1] else out
+
+
+def rgba(alpha, rgb=None):
+    """an RGBA image: rgb (grey 0..1, or (h, w, 3)) over alpha 0..1"""
+    a = np.clip(alpha, 0, 1)
+    h, w = a.shape
+    if rgb is None:
+        col = np.ones((h, w, 3))
+    elif np.ndim(rgb) == 2:
+        col = np.repeat(np.clip(rgb, 0, 1)[:, :, None], 3, axis=2)
+    else:
+        col = np.clip(rgb, 0, 1)
+    out = np.dstack([col, a[:, :, None]])
+    return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
+
+
+def lines_mask(size, segments, width, supersample=4):
+    """draw polylines [(points, width)] white on black at `size` (w, h), anti-aliased"""
+    w, h = size
+    img = Image.new("L", (w * supersample, h * supersample), 0)
+    d = ImageDraw.Draw(img)
+    for pts, wd in segments:
+        sp = [(x * supersample, y * supersample) for x, y in pts]
+        ww = max(1, int(wd * supersample))
+        d.line(sp, fill=255, width=ww, joint="curve")
+        r = ww / 2
+        for x, y in (sp[0], sp[-1]):
+            d.ellipse((x - r, y - r, x + r, y + r), fill=255)
+    img = img.resize((w, h), Image.LANCZOS)
+    return np.asarray(img, dtype=np.float64) / 255
+
+
+def poly_mask(size, polys, supersample=4):
+    w, h = size
+    img = Image.new("L", (w * supersample, h * supersample), 0)
+    d = ImageDraw.Draw(img)
+    for pts, val in polys:
+        d.polygon([(x * supersample, y * supersample) for x, y in pts], fill=int(255 * val))
+    img = img.resize((w, h), Image.LANCZOS)
+    return np.asarray(img, dtype=np.float64) / 255
+
+
+def sheet(frames):
+    """16 square frames into a 4x4 flipbook (left to right, top to bottom)"""
+    s = frames[0].size[0]
+    out = Image.new("RGBA", (s * 4, s * 4), (255, 255, 255, 0))
+    for i, f in enumerate(frames):
+        out.paste(f, ((i % 4) * s, (i // 4) * s))
+    return out
+
+
+# ── the textures ─────────────────────────────────────────────────────────────
+T = {}
+
+
+def tex(fn):
+    T[fn.__name__] = fn
+    return fn
+
+
+@tex
+def glow():
+    x, y = grid(256)
+    r = np.hypot(x, y)
+    a = np.exp(-(r / 0.42) ** 2 * 2.2) * 0.85 + np.clip(1 - r, 0, 1) ** 3 * 0.35
+    a *= smooth(1.0, 0.86, r)
+    return rgba(a / a.max())
+
+
+@tex
+def dot():
+    x, y = grid(64)
+    r = np.hypot(x, y)
+    a = np.exp(-(r / 0.35) ** 2 * 2) + smooth(0.5, 0.2, r) * 0.4
+    return rgba(np.clip(a, 0, 1) * smooth(1, 0.8, r))
+
+
+@tex
+def flare():
+    n = 512
+    x, y = grid(n)
+    r = np.hypot(x, y)
+    core = np.exp(-(r / 0.09) ** 2) + 0.55 * np.exp(-(r / 0.22) ** 2) + 0.18 * np.exp(-(r / 0.55) ** 2)
+
+    def spike(u, v, length, width):
+        # a spike along u, thin across v, tapering to its tip
+        along = np.clip(1 - np.abs(u) / length, 0, 1)
+        return np.exp(-(v / (width * (0.25 + along))) ** 2) * along ** 2.2
+
+    s = spike(x, y, 1.0, 0.018) + spike(y, x, 0.95, 0.018)
+    d1, d2 = (x + y) / math.sqrt(2), (x - y) / math.sqrt(2)
+    s += 0.45 * (spike(d1, d2, 0.5, 0.012) + spike(d2, d1, 0.5, 0.012))
+    a = core + s * 0.95
+    a *= smooth(1.0, 0.9, r)
+    return rgba(np.clip(a, 0, 1))
+
+
+@tex
+def burst():
+    n = 512
+    x, y = grid(n)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    rng = np.random.default_rng(7)
+    k = 18
+    # spikes spread evenly round the circle (a little jitter), long and short in turn
+    angles = (np.arange(k) / k + rng.uniform(-0.15, 0.15, k) / k) * 2 * math.pi
+    lengths = np.where(np.arange(k) % 2 == 0, rng.uniform(0.82, 0.97, k), rng.uniform(0.5, 0.7, k))
+    widths = rng.uniform(0.13, 0.19, k)
+    reach = np.full_like(r, 0.22)
+    for a0, L, w in zip(angles, lengths, widths):
+        d = np.angle(np.exp(1j * (th - a0)))
+        tri = np.clip(1 - np.abs(d) / w, 0, 1)
+        reach = np.maximum(reach, 0.22 + (L - 0.22) * tri ** 1.35)
+    inside = smooth(reach + 0.012, reach - 0.012, r)
+    # the hot inner star, a ring of lighter body, a bright rim along the spikes' edges
+    body = 0.78 + 0.22 * smooth(0.45, 0.0, r / np.maximum(reach, 1e-3))
+    rim = smooth(reach - 0.06, reach - 0.012, r) * inside
+    a = np.clip(inside * body + rim * 0.2, 0, 1)
+    # a soft glow outside
+    a = np.maximum(a, 0.35 * np.exp(-(r / 0.5) ** 2) * smooth(1, 0.8, r))
+    return rgba(a)
+
+
+@tex
+def ring():
+    x, y = grid(512)
+    r = np.hypot(x, y)
+    a = np.exp(-((r - 0.82) / 0.028) ** 2) + 0.45 * np.exp(-((r - 0.76) / 0.08) ** 2) + 0.12 * smooth(0.2, 0.78, r) * smooth(0.86, 0.8, r)
+    a *= smooth(0.99, 0.9, r)
+    return rgba(np.clip(a, 0, 1))
+
+
+@tex
+def ring_soft():
+    n = 512
+    x, y = grid(n)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    nz = noise(n, 6, 11)
+    band = smooth(0.38, 0.8, r) * smooth(0.97, 0.82, r)
+    a = band * (0.55 + 0.45 * nz) ** 1.4
+    shade = 0.75 + 0.25 * nz
+    return rgba(np.clip(a * 1.2, 0, 1), shade)
+
+
+@tex
+def slash():
+    n = 512
+    x, y = grid(n)
+    # a crescent: inside a circle, outside another one dropped below it; the arc sweeps over the top
+    ro = np.hypot(x, y + 0.25)
+    ri = np.hypot(x * 1.04, y + 0.5)
+    outer = smooth(0.92, 0.9, ro)
+    inner = smooth(0.95, 0.99, ri)
+    # thickness tapers to a point at both ends (by angle along the arc)
+    ang = np.arctan2(y + 0.25, x)
+    along = np.clip(1 - np.abs(ang - math.pi / 2) / 1.35, 0, 1)
+    shape = outer * inner * smooth(0, 0.25, along)
+    # bright leading edge, streaks running along the arc, a soft trailing body
+    edge = np.exp(-((ro - 0.9) / 0.03) ** 2)
+    rr = (ro - 0.55) / 0.4
+    streaks = periodic_noise(n, n, 6, 3)
+    st = 0.55 + 0.45 * np.interp(np.clip(rr, 0, 1), np.linspace(0, 1, n), streaks[n // 2])
+    a = shape * (0.35 + 0.65 * smooth(0.0, 1.0, rr) * st) + edge * outer * smooth(0, 0.35, along) * 0.9
+    return rgba(np.clip(a, 0, 1))
+
+
+@tex
+def slash_trail():
+    w, h = 512, 128
+    x, y = grid(w, h)
+    v = (1 - y) / 2  # 0 at the top edge, 1 at the bottom
+    edge = np.exp(-((v - 0.1) / 0.035) ** 2)
+    body = np.exp(-np.clip(v - 0.1, 0, None) * 3.2) * smooth(0.0, 0.1, v)
+    # streaks: noise along v, stretched along u (they run the length of the trail)
+    st = noise(w, 3, 21, octaves=3, m=h)
+    st = np.repeat(st.mean(axis=1, keepdims=True), w, axis=1)
+    st2 = periodic_noise(w, h, 4, 5)
+    a = edge * 1.0 + body * (0.45 + 0.4 * st) * (0.75 + 0.25 * st2)
+    return rgba(np.clip(a, 0, 1))
+
+
+@tex
+def trail():
+    w, h = 256, 64
+    x, y = grid(w, h)
+    v = (1 - y) / 2
+    edge = np.exp(-((v - 0.08) / 0.05) ** 2)
+    body = np.exp(-np.clip(v - 0.08, 0, None) * 2.6) * smooth(0.0, 0.08, v)
+    st = periodic_noise(w, h, 5, 9)
+    a = edge + body * (0.5 + 0.5 * st)
+    return rgba(np.clip(a, 0, 1))
+
+
+@tex
+def streak():
+    x, y = grid(256)
+    along = np.clip(1 - np.abs(y), 0, 1)
+    a = np.exp(-(x / 0.035) ** 2) * along ** 1.2 + 0.35 * np.exp(-(x / 0.14) ** 2) * along ** 2.5
+    return rgba(np.clip(a, 0, 1))
+
+
+@tex
+def spark():
+    x, y = grid(128)
+    r = np.hypot(x, y)
+    a = np.exp(-(r / 0.16) ** 2) + 0.3 * np.exp(-(r / 0.45) ** 2)
+    a += 0.6 * np.exp(-(y / 0.03) ** 2) * np.clip(1 - np.abs(x), 0, 1) ** 3
+    a += 0.6 * np.exp(-(x / 0.03) ** 2) * np.clip(1 - np.abs(y), 0, 1) ** 3
+    return rgba(np.clip(a, 0, 1) * smooth(1, 0.85, r))
+
+
+@tex
+def ember():
+    x, y = grid(128)
+    rng = np.random.default_rng(3)
+    r = np.hypot(x * 1.15, y)
+    nz = noise(128, 4, 31)
+    a = np.exp(-(r / (0.3 + 0.08 * nz)) ** 2 * 1.6) + 0.25 * np.exp(-(r / 0.7) ** 2)
+    _ = rng
+    return rgba(np.clip(a, 0, 1) * smooth(1, 0.8, np.hypot(x, y)))
+
+
+def puff_frame(n, t, seed, grow=(0.45, 0.98), fade=1.0, churn=0.0, dark=False):
+    x, y = grid(n)
+    rad = grow[0] + (grow[1] - grow[0]) * (1 - (1 - t) ** 2)
+    nz = noise(n, 3, seed, octaves=5, persist=0.55)
+    nz2 = noise(n, 6, seed + 100, octaves=4)
+    # lumpy edge: the radius wobbles with the noise
+    r = np.hypot(x, y) / rad
+    lump = 0.75 + 0.35 * nz
+    dens = smooth(1.0, 0.45, r / lump)
+    # holes open up as it thins out
+    thin = np.clip(nz2 - (t * 0.75) + 0.25, 0, 1)
+    dens = dens * (0.35 + 0.65 * thin) * (1 - t) ** fade
+    # lit from above-left: lighter on that side, darker below
+    shade = 0.62 + 0.28 * np.clip(0.5 + 0.6 * (y * 0.6 - x * 0.3), 0, 1) + 0.15 * (nz - 0.5)
+    if dark:
+        shade = shade * 0.75
+    return rgba(np.clip(dens * 1.25, 0, 1), np.clip(shade, 0, 1))
+
+
+@tex
+def smoke():
+    frames = [puff_frame(256, i / 15, 40 + i * 0 + (i // 3), fade=0.9) for i in range(16)]
+    return sheet(frames)
+
+
+@tex
+def dust():
+    return puff_frame(256, 0.25, 77, grow=(0.7, 0.9), fade=0.4)
+
+
+@tex
+def fire():
+    n = 256
+    frames = []
+    base = noise(n, 4, 501, octaves=5, m=n * 4)
+    for i in range(16):
+        x, y = grid(n)
+        t = i / 16
+        # noise scrolling upward, so the tongues climb
+        off = int(t * n * 3)
+        nz = base[off:off + n, :]
+        h = (y + 1) / 2  # 0 bottom, 1 top
+        width = 0.62 * (1 - h) ** 0.9 + 0.05
+        wob = (nz - 0.5) * 0.55 * h
+        d = np.abs(x + wob) / np.maximum(width, 1e-3)
+        flame = smooth(1.0, 0.35, d) * smooth(1.0, 0.25, h + (nz - 0.5) * 0.45)
+        flame *= smooth(-0.02, 0.12, h)
+        core = smooth(0.55, 0.0, d) * smooth(0.65, 0.1, h)
+        a = np.clip(flame * (0.65 + 0.5 * nz) + core * 0.4, 0, 1)
+        shade = np.clip(0.82 + 0.18 * core, 0, 1)
+        frames.append(rgba(a, shade))
+    return sheet(frames)
+
+
+@tex
+def explosion():
+    n = 256
+    frames = []
+    for i in range(16):
+        t = i / 15
+        x, y = grid(n)
+        nz = noise(n, 3, 900 + i // 2, octaves=5, persist=0.55)
+        rad = 0.35 + 0.6 * (1 - (1 - min(1, t * 1.6)) ** 2)
+        r = np.hypot(x, y - t * 0.12) / rad
+        lump = 0.78 + 0.32 * nz
+        body = smooth(1.0, 0.5, r / lump)
+        heat = max(0.0, 1 - t * 2.2)  # white-hot early, smoke late
+        thin = np.clip(nz - t * 0.65 + 0.3, 0, 1)
+        a = body * (0.45 + 0.55 * thin) * (1 - t) ** 0.7
+        core = smooth(0.7, 0.0, r) * heat
+        a = np.clip(a + core * 0.6, 0, 1)
+        shade = 0.42 + 0.58 * heat + 0.2 * (nz - 0.5) + 0.15 * np.clip(y, -1, 1)
+        frames.append(rgba(a, np.clip(shade, 0, 1)))
+    return sheet(frames)
+
+
+def bolt_path(rng, a, b, depth, rough):
+    pts = [a, b]
+    for _ in range(depth):
+        nxt = [pts[0]]
+        for p, q in zip(pts[:-1], pts[1:]):
+            mx, my = (p[0] + q[0]) / 2, (p[1] + q[1]) / 2
+            L = math.hypot(q[0] - p[0], q[1] - p[1])
+            nx, ny = -(q[1] - p[1]) / max(L, 1e-6), (q[0] - p[0]) / max(L, 1e-6)
+            o = rng.normal(0, rough) * L
+            nxt += [(mx + nx * o, my + ny * o), q]
+        pts = nxt
+    return pts
+
+
+@tex
+def lightning():
+    w, h = 1024, 128
+    rng = np.random.default_rng(12)
+    main = bolt_path(rng, (0, h / 2), (w, h / 2), 7, 0.22)
+    main = [(px, min(h - 14, max(14, py))) for px, py in main]
+    segs = [(main, 5.0)]
+    for _ in range(4):
+        i = int(rng.integers(len(main) // 6, len(main) * 5 // 6))
+        sx, sy = main[i]
+        ex = sx + rng.uniform(80, 200)
+        ey = sy + rng.choice([-1, 1]) * rng.uniform(20, 45)
+        br = bolt_path(rng, (sx, sy), (ex, max(6, min(h - 6, ey))), 5, 0.25)
+        segs.append((br, 2.2))
+    core = lines_mask((w, h), segs, 1.0)
+    glow1 = blurf(core, 3) * 2.2
+    glow2 = blurf(core, 10) * 2.5
+    a = np.clip(core + glow1 * 0.7 + glow2 * 0.5, 0, 1)
+    x, _ = grid(w, h)
+    a *= smooth(1.0, 0.96, np.abs(x))
+    return rgba(a)
+
+
+@tex
+def arc():
+    n = 256
+    rng = np.random.default_rng(5)
+    segs = []
+    for k in range(3):
+        a0 = rng.uniform(0, 2 * math.pi)
+        p = (n / 2 + math.cos(a0) * 30, n / 2 + math.sin(a0) * 30)
+        q = (n / 2 + math.cos(a0 + 2.4) * 110, n / 2 + math.sin(a0 + 2.4) * 110)
+        segs.append((bolt_path(rng, p, q, 5, 0.3), 2.2 if k == 0 else 1.4))
+    core = lines_mask((n, n), segs, 1.0)
+    a = np.clip(core + blurf(core, 3) * 1.6 + blurf(core, 9) * 1.2, 0, 1)
+    x, y = grid(n)
+    a *= smooth(1, 0.85, np.hypot(x, y))
+    return rgba(a)
+
+
+@tex
+def shard():
+    n = 256
+    s = n
+    # a long crystal: point at the top, a short point at the bottom, two facets
+    top, bot, left, right, mid = (s * 0.5, s * 0.03), (s * 0.5, s * 0.97), (s * 0.36, s * 0.62), (s * 0.64, s * 0.6), (s * 0.52, s * 0.58)
+    lit = poly_mask((s, s), [([top, left, bot, mid], 1.0)])
+    dark = poly_mask((s, s), [([top, mid, bot, right], 1.0)])
+    shape = np.clip(lit + dark, 0, 1)
+    edges = lines_mask((s, s), [([top, left, bot, right, top], 2.0), ([top, mid, bot], 1.2)], 1.0)
+    shade = 0.95 * lit + 0.6 * dark + 0.3 * edges
+    a = np.clip(shape * 0.92 + blurf(shape, 6) * 0.25 + edges * 0.3, 0, 1)
+    return rgba(a, np.clip(shade + (1 - shape), 0, 1))
+
+
+@tex
+def flake():
+    n = 128
+    c = n / 2
+    segs = []
+    for k in range(6):
+        a = k / 6 * 2 * math.pi
+        e = (c + math.cos(a) * 56, c + math.sin(a) * 56)
+        segs.append(([(c, c), e], 4))
+        for t, L in ((0.45, 16), (0.7, 11)):
+            p = (c + math.cos(a) * 56 * t, c + math.sin(a) * 56 * t)
+            for s in (-1, 1):
+                b = a + s * 0.75
+                segs.append(([p, (p[0] + math.cos(b) * L, p[1] + math.sin(b) * L)], 3))
+    m = lines_mask((n, n), segs, 1.0)
+    return rgba(np.clip(m + blurf(m, 3) * 0.8, 0, 1))
+
+
+def circle_pts(c, r, n=180, a0=0.0, a1=2 * math.pi):
+    return [(c[0] + math.cos(a0 + (a1 - a0) * i / n) * r, c[1] + math.sin(a0 + (a1 - a0) * i / n) * r) for i in range(n + 1)]
+
+
+def rune_glyphs(rng, c, r, count, size, wd):
+    segs = []
+    for k in range(count):
+        a = k / count * 2 * math.pi
+        cx, cy = c[0] + math.cos(a) * r, c[1] + math.sin(a) * r
+        # a glyph: 2-4 strokes on a little 3x3 lattice, turned to face out
+        ux, uy = math.cos(a), math.sin(a)
+        vx, vy = -uy, ux
+        lat = [(i - 1, j - 1) for i in range(3) for j in range(3)]
+        for _ in range(int(rng.integers(2, 5))):
+            p, q = rng.choice(len(lat), 2, replace=False)
+            P = lat[p]
+            Q = lat[q]
+            segs.append(([(cx + (P[0] * vx + P[1] * ux) * size, cy + (P[0] * vy + P[1] * uy) * size), (cx + (Q[0] * vx + Q[1] * ux) * size, cy + (Q[0] * vy + Q[1] * uy) * size)], wd))
+    return segs
+
+
+@tex
+def magic_circle():
+    n = 1024
+    c = (n / 2, n / 2)
+    rng = np.random.default_rng(42)
+    segs = []
+    for r, wd in ((496, 7), (470, 3), (380, 5), (360, 2), (250, 4), (120, 3), (96, 2)):
+        segs.append((circle_pts(c, r, 360), wd))
+    segs += rune_glyphs(rng, c, 425, 28, 14, 4)
+    # a hexagram between the inner rings, small circles at its points
+    for off in (0, math.pi / 3):
+        tri = [(c[0] + math.cos(off + k * 2 * math.pi / 3 - math.pi / 2) * 360, c[1] + math.sin(off + k * 2 * math.pi / 3 - math.pi / 2) * 360) for k in range(4)]
+        segs.append((tri, 4))
+    for k in range(6):
+        a = k * math.pi / 3 - math.pi / 2
+        p = (c[0] + math.cos(a) * 360, c[1] + math.sin(a) * 360)
+        segs.append((circle_pts(p, 26, 60), 3))
+    # ticks on the inner ring, spokes in the core
+    for k in range(48):
+        a = k / 48 * 2 * math.pi
+        r0, r1 = (250, 270) if k % 4 else (240, 290)
+        segs.append(([(c[0] + math.cos(a) * r0, c[1] + math.sin(a) * r0), (c[0] + math.cos(a) * r1, c[1] + math.sin(a) * r1)], 3))
+    for k in range(8):
+        a = k / 8 * 2 * math.pi
+        segs.append(([(c[0] + math.cos(a) * 120, c[1] + math.sin(a) * 120), (c[0] + math.cos(a) * 250, c[1] + math.sin(a) * 250)], 2))
+    m = lines_mask((n, n), segs, 1.0, supersample=2)
+    a = np.clip(m + blurf(m, 6) * 0.9 + blurf(m, 18) * 0.5, 0, 1)
+    return rgba(a)
+
+
+@tex
+def glyph_ring():
+    n = 512
+    c = (n / 2, n / 2)
+    rng = np.random.default_rng(8)
+    segs = [(circle_pts(c, 240, 240), 4), (circle_pts(c, 186, 240), 3)]
+    segs += rune_glyphs(rng, c, 213, 16, 10, 3.5)
+    m = lines_mask((n, n), segs, 1.0, supersample=3)
+    return rgba(np.clip(m + blurf(m, 5) * 0.9, 0, 1))
+
+
+@tex
+def crack():
+    n = 512
+    rng = np.random.default_rng(19)
+    c = (n / 2, n / 2)
+    segs = []
+
+    def walk(p, ang, length, wd, depth):
+        pts = [p]
+        steps = int(length / 14)
+        for i in range(steps):
+            ang += rng.normal(0, 0.35)
+            p = (p[0] + math.cos(ang) * 14, p[1] + math.sin(ang) * 14)
+            pts.append(p)
+            if depth > 0 and rng.random() < 0.12:
+                walk(p, ang + rng.choice([-1, 1]) * rng.uniform(0.5, 1.1), length * 0.45, wd * 0.6, depth - 1)
+        segs.append((pts, wd))
+
+    for k in range(8):
+        walk(c, k / 8 * 2 * math.pi + rng.normal(0, 0.2), rng.uniform(150, 235), 7, 2)
+    m = lines_mask((n, n), segs, 1.0, supersample=2)
+    x, y = grid(n)
+    a = np.clip(m, 0, 1) * smooth(1.0, 0.6, np.hypot(x, y))
+    return rgba(a)
+
+
+@tex
+def scorch():
+    n = 512
+    x, y = grid(n)
+    nz = noise(n, 5, 61, octaves=5)
+    r = np.hypot(x, y) / (0.8 + 0.25 * nz)
+    a = smooth(1.0, 0.2, r) * (0.7 + 0.3 * nz)
+    return rgba(np.clip(a, 0, 1), np.zeros_like(a) + 0.08)
+
+
+@tex
+def swirl():
+    n = 512
+    c = (n / 2, n / 2)
+    segs = []
+    for k in range(3):
+        a0 = k * 2 * math.pi / 3
+        pts = []
+        for i in range(120):
+            t = i / 119
+            ang = a0 + t * 3.4
+            rr = 40 + t * 200
+            pts.append((c[0] + math.cos(ang) * rr, c[1] + math.sin(ang) * rr))
+        # taper: draw in pieces, thicker in the middle
+        for j in range(0, 118, 6):
+            t = j / 118
+            segs.append((pts[j:j + 8], 3 + 12 * math.sin(t * math.pi)))
+    m = lines_mask((n, n), segs, 1.0, supersample=2)
+    a = np.clip(m * 0.9 + blurf(m, 6) * 0.6, 0, 1)
+    return rgba(a)
+
+
+@tex
+def vortex():
+    n = 512
+    x, y = grid(n)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    arms = 0.5 + 0.5 * np.cos(5 * (th + np.log(np.maximum(r, 1e-3)) * 2.6))
+    nz = noise(n, 5, 23)
+    bright = arms ** 3 * smooth(0.08, 0.45, r) * smooth(1.0, 0.6, r) * (0.6 + 0.4 * nz)
+    eye = smooth(0.26, 0.12, r)
+    halo = np.exp(-((r - 0.2) / 0.05) ** 2)
+    a = np.clip(bright + eye * 0.95 + halo * 0.8, 0, 1)
+    shade = np.clip(bright * 1.4 + halo, 0, 1) * (1 - eye) + eye * 0.0
+    return rgba(a, shade)
+
+
+@tex
+def rays():
+    n = 512
+    x, y = grid(n)
+    r = np.hypot(x, y)
+    th = np.arctan2(y, x)
+    rng = np.random.default_rng(4)
+    k = np.zeros_like(r)
+    for _ in range(26):
+        a0 = rng.uniform(0, 2 * math.pi)
+        w = rng.uniform(0.015, 0.06)
+        L = rng.uniform(0.5, 1.0)
+        d = np.angle(np.exp(1j * (th - a0)))
+        k = np.maximum(k, np.exp(-(d / w) ** 2) * smooth(L, L * 0.3, r))
+    a = k * 0.85 + np.exp(-(r / 0.18) ** 2) + 0.2 * np.exp(-(r / 0.5) ** 2)
+    return rgba(np.clip(a, 0, 1) * smooth(1, 0.9, r))
+
+
+@tex
+def bubble():
+    x, y = grid(256)
+    r = np.hypot(x, y)
+    rim = np.exp(-((r - 0.86) / 0.05) ** 2)
+    fill = 0.12 * smooth(0.9, 0.3, r)
+    spec = np.exp(-(np.hypot(x + 0.38, y - 0.4) / 0.13) ** 2)
+    a = np.clip(rim + fill + spec * 0.9, 0, 1) * smooth(1, 0.94, r)
+    return rgba(a)
+
+
+@tex
+def drip():
+    n = 256
+    x, y = grid(n)
+    # a teardrop: (sin t * sin(t/2)^1.4, cos t), the point at the top
+    pts = []
+    for i in range(121):
+        t = i / 120 * 2 * math.pi
+        px = 0.62 * math.sin(t) * abs(math.sin(t / 2)) ** 1.4
+        py = 0.92 * math.cos(t)
+        pts.append(((px + 1) / 2 * n, (1 - (py - 0.02)) / 2 * n))
+    shape = poly_mask((n, n), [(pts, 1.0)])
+    a = np.clip(shape * 0.85 + blurf(shape, 5) * 0.3, 0, 1)
+    spec = np.exp(-(np.hypot(x + 0.12, y + 0.25) / 0.07) ** 2)
+    return rgba(np.clip(a + spec * 0.3, 0, 1))
+
+
+@tex
+def leaf():
+    n = 128
+    x, y = grid(n)
+    w = 0.42 * np.clip(1 - y ** 2, 0, 1) ** 0.8
+    shape = smooth(1.0, 0.85, np.abs(x + 0.08 * y ** 2) / np.maximum(w, 1e-3)) * (np.abs(y) < 0.98)
+    rib = np.exp(-((x + 0.08 * y ** 2) / 0.03) ** 2) * (np.abs(y) < 0.9)
+    shade = 0.72 + 0.25 * rib + 0.1 * np.sign(x)
+    return rgba(np.clip(shape, 0, 1), np.clip(shade, 0, 1))
+
+
+@tex
+def plus():
+    x, y = grid(128)
+    bar1 = smooth(0.24, 0.18, np.abs(x)) * smooth(0.82, 0.7, np.abs(y))
+    bar2 = smooth(0.24, 0.18, np.abs(y)) * smooth(0.82, 0.7, np.abs(x))
+    m = np.clip(bar1 + bar2, 0, 1)
+    return rgba(np.clip(m + blurf(m, 6) * 0.6, 0, 1))
+
+
+@tex
+def hex():
+    n = 512
+    x, y = grid(n)
+    r = np.hypot(x, y)
+    # a hex lattice's edges
+    s = 0.16
+    q = (x * math.sqrt(3) / 3 - y / 3) / s
+    rr = (2 * y / 3) / s
+    cx, cz = q, rr
+    cy = -cx - cz
+    rx, ry, rz = np.round(cx), np.round(cy), np.round(cz)
+    dx, dy, dz = np.abs(rx - cx), np.abs(ry - cy), np.abs(rz - cz)
+    edge = np.maximum(np.maximum(dx, dy), dz)
+    lines = smooth(0.34, 0.45, edge)
+    a = lines * (0.35 + 0.65 * smooth(0.2, 0.95, r)) * smooth(1.0, 0.94, r)
+    a += np.exp(-((r - 0.95) / 0.03) ** 2) * 0.9
+    return rgba(np.clip(a, 0, 1))
+
+
+@tex
+def web():
+    n = 512
+    c = (n / 2, n / 2)
+    rng = np.random.default_rng(14)
+    segs = []
+    spokes = 12
+    angs = [k / spokes * 2 * math.pi + rng.normal(0, 0.05) for k in range(spokes)]
+    for a in angs:
+        segs.append(([c, (c[0] + math.cos(a) * 250, c[1] + math.sin(a) * 250)], 2.2))
+    for ring_i in range(1, 9):
+        rr = ring_i * 28
+        pts = []
+        for k in range(spokes + 1):
+            a = angs[k % spokes]
+            # threads sag a little between spokes
+            pts.append((c[0] + math.cos(a) * rr, c[1] + math.sin(a) * rr))
+            if k < spokes:
+                a2 = (angs[k] + angs[(k + 1) % spokes] + (2 * math.pi if k == spokes - 1 else 0)) / 2
+                pts.append((c[0] + math.cos(a2) * rr * 0.93, c[1] + math.sin(a2) * rr * 0.93))
+        segs.append((pts, 1.6))
+    m = lines_mask((n, n), segs, 1.0, supersample=2)
+    return rgba(np.clip(m + blurf(m, 2) * 0.5, 0, 1))
+
+
+@tex
+def star():
+    n = 128
+    c = n / 2
+    pts = []
+    for k in range(10):
+        a = -math.pi / 2 + k * math.pi / 5
+        rr = 58 if k % 2 == 0 else 24
+        pts.append((c + math.cos(a) * rr, c + math.sin(a) * rr))
+    m = poly_mask((n, n), [(pts, 1.0)])
+    return rgba(np.clip(m + blurf(m, 5) * 0.6, 0, 1))
+
+
+@tex
+def beam_energy():
+    w, h = 512, 128
+    x, y = grid(w, h)
+    core = np.exp(-(y / 0.18) ** 2)
+    body = np.exp(-(y / 0.55) ** 2)
+    flow = periodic_noise(w, h, 7, 31)
+    flow2 = periodic_noise(w, h, 3, 32)
+    a = core * 0.9 + body * (0.25 + 0.55 * flow * flow2)
+    a *= smooth(1.0, 0.85, np.abs(y))
+    return rgba(np.clip(a, 0, 1))
+
+
+# ── run ──────────────────────────────────────────────────────────────────────
+
+def contact_sheet(names):
+    cell, pad = 200, 14
+    cols = 6
+    rows = (len(names) + cols - 1) // cols
+    W, H = cols * (cell + pad) + pad, rows * (cell + pad + 18) + pad
+    out = Image.new("RGB", (W, H), (18, 18, 24))
+    d = ImageDraw.Draw(out)
+    tints = [(255, 170, 80), (120, 200, 255), (255, 240, 200), (180, 120, 255), (140, 255, 160), (255, 110, 110)]
+    for i, name in enumerate(names):
+        img = Image.open(os.path.join(OUT, name + ".png")).convert("RGBA")
+        img.thumbnail((cell, cell))
+        tint = tints[i % len(tints)]
+        arr = np.asarray(img, dtype=np.float64) / 255
+        rgb = arr[:, :, :3] * np.array(tint) / 255
+        a = arr[:, :, 3:]
+        bg = np.full_like(rgb, 18 / 255)
+        comp = Image.fromarray((np.clip(bg * (1 - a) + rgb * a + rgb * a * 0.35, 0, 1) * 255).astype(np.uint8), "RGB")
+        x = pad + (i % cols) * (cell + pad)
+        y = pad + (i // cols) * (cell + pad + 18)
+        out.paste(comp, (x + (cell - comp.size[0]) // 2, y + (cell - comp.size[1]) // 2))
+        d.text((x, y + cell + 2), name, fill=(220, 220, 230))
+    os.makedirs(SHOTS, exist_ok=True)
+    path = os.path.join(SHOTS, "textures_sheet.png")
+    out.save(path)
+    print("contact sheet:", path)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    names = args or list(T.keys())
+    os.makedirs(OUT, exist_ok=True)
+    for name in names:
+        if name not in T:
+            sys.exit(f"no texture called {name}: {', '.join(T)}")
+        img = T[name]()
+        path = os.path.join(OUT, name + ".png")
+        img.save(path, optimize=True)
+        print(f"{name:13s} {img.size[0]}x{img.size[1]}  {os.path.getsize(path) // 1024} KB")
+    if "--sheet" in sys.argv:
+        contact_sheet(list(T.keys()))
+
+
+if __name__ == "__main__":
+    main()

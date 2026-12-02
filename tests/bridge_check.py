@@ -79,6 +79,10 @@ try:
     check(st == 403, "a page can't pretend to be the plugin")
     st, s = http("GET", "/status", headers={"X-Bridge-Client": "1"})
     check(st == 200 and s and s.get("pluginConnected") is True, "status says the plugin is connected")
+    st, _ = http("GET", "/data/../../etc/passwd", headers={"X-Bridge-Plugin": "1"})
+    check(st == 404, "the kit data endpoint hands out only the kits' own files")
+    st, _ = http("GET", "/data/world", headers={"Origin": "https://evil.example", "X-Bridge-Plugin": "1"})
+    check(st == 403, "and never to a web page")
 
     stop.set()
     t.join(timeout=30)

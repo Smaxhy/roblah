@@ -24,6 +24,7 @@ local Previews = require(Lib:WaitForChild("Previews"))
 local Checks = require(Lib:WaitForChild("Checks"))
 local Kit = require(Lib:WaitForChild("Kit"))
 local Bridge = require(Lib:WaitForChild("Bridge"))
+local MeshImport = require(Lib:WaitForChild("MeshImport"))
 
 local App = {}
 
@@ -204,6 +205,141 @@ function App.build(container: Instance, plugin: any, bundled: Instance?): any
 		end)
 		log(string.format("Mesh kit %d loaded: %d of %d roles.", id, res.found, #roles))
 		refreshKit()
+	end)
+	-- the kits as data (tools/blender/out/kit_mesh.json, world_mesh.json): each mesh built here,
+	-- published to Roblox from Studio, and kept in the place (MeshImport.luau). The bridge and AI
+	-- tools reach the same thing through _G.BitLevelingImport.
+	_G.BitLevelingImport = MeshImport
+	local importing = false
+	local function fromData(upload: boolean)
+		if importing then
+			log("A kit is already being built; it says here when it's done.")
+			return
+		end
+		local okFile, file = pcall(function()
+			return game_:GetService("StudioService"):PromptImportFileAsync({ "json" })
+		end)
+		if not okFile or not file then
+			log("No file picked. Pick tools/blender/out/kit_mesh.json or world_mesh.json.")
+			return
+		end
+		importing = true
+		task.spawn(function()
+			local ok, err = pcall(function()
+				local kitName, entries, order = MeshImport.decode(file:GetBinaryContents())
+				log(string.format("Building the %s kit: %d meshes%s. This takes a while.", kitName, #order, if upload then ", each published to your account" else " for this session only"))
+				local res = MeshImport.build(game_, kitName, entries, { order = order, upload = upload, log = log })
+				local nf, first = 0, nil
+				for name, why in res.failed do
+					nf += 1
+					first = first or (name .. ": " .. why)
+				end
+				if nf > 0 then
+					log(string.format("%d couldn't be made (first: %s).", nf, tostring(first)))
+				end
+				if upload and res.published > 0 then
+					log("Press \"Ids -> MeshIds\" to keep them for builds from the repo.")
+				end
+			end)
+			importing = false
+			if not ok then
+				log("Building from data failed: " .. tostring(err))
+			end
+			refreshKit()
+		end)
+	end
+	-- what the game reads at run time, in this place: ReplicatedStorage.LifeSim.Hunter.<name>
+	local function installedModule(name: string): ModuleScript?
+		local ls = game_:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
+		local h = ls and ls:FindFirstChild("Hunter")
+		local m = h and h:FindFirstChild(name)
+		return if m and m:IsA("ModuleScript") then m else nil
+	end
+	local kd = row()
+	btn(kd, "Build from data + publish", 0.4, function()
+		fromData(true)
+	end)
+	btn(kd, "Preview from data", 0.3, function()
+		fromData(false)
+	end)
+	btn(kd, "Ids -> MeshIds", 0.3, function()
+		local src = MeshImport.idsSource(game_)
+		local m = ServerStorage:FindFirstChild("MeshIds")
+		if not m then
+			m = Instance.new("ModuleScript")
+			m.Name = "MeshIds"
+			m.Parent = ServerStorage
+		end
+		m.Source = src
+		local live = installedModule("MeshIds")
+		if live then
+			live.Source = src
+		end
+		Selection:Set({ m })
+		local ids = MeshImport.ids(game_)
+		local nk, nw = 0, 0
+		for _ in ids.kit do
+			nk += 1
+		end
+		for _ in ids.world do
+			nw += 1
+		end
+		log(string.format("ServerStorage.MeshIds: %d character and %d world mesh ids. Copy it over src/shared/Hunter/MeshIds.luau.", nk, nw))
+	end)
+	local kv = row()
+	btn(kv, "Effect textures (pick the PNGs)", 1, function()
+		if importing then
+			log("A kit is being built; wait for it to finish.")
+			return
+		end
+		local okFiles, files = pcall(function()
+			return game_:GetService("StudioService"):PromptImportFilesAsync({ "png" })
+		end)
+		if not okFiles or not files or #files == 0 then
+			log("No pictures picked. Pick everything in tools/vfx/out.")
+			return
+		end
+		importing = true
+		task.spawn(function()
+			local ok, err = pcall(function()
+				-- the texture names, in the module's own order, and the ids it already has
+				local names, old = {}, {}
+				local vfx = installedModule("VfxAssets")
+				if vfx then
+					for name, id in string.gmatch(vfx.Source, "\n\t\t([%w_]+) = (%d+),") do
+						table.insert(names, name)
+						old[name] = tonumber(id)
+					end
+				end
+				local list = {}
+				for _, f in files do
+					local name = string.gsub(f.Name, "%.[Pp][Nn][Gg]$", "")
+					if not old[name] then
+						table.insert(names, name)
+					end
+					table.insert(list, { name = name, src = { temp = f:GetTemporaryId() } })
+				end
+				log(string.format("Publishing %d effect textures to your account...", #list))
+				local res = MeshImport.publishImages(game_, list, { log = log, done = old })
+				local src = MeshImport.vfxSource(names, old, res.ids)
+				if vfx then
+					vfx.Source = src
+				end
+				local copy = ServerStorage:FindFirstChild("VfxAssets") or Instance.new("ModuleScript")
+				copy.Name = "VfxAssets"
+				copy.Source = src
+				copy.Parent = ServerStorage
+				local nf = 0
+				for _ in res.failed do
+					nf += 1
+				end
+				log(string.format("Effect textures: %d published, %d failed. The game in this place uses them now; copy ServerStorage.VfxAssets over src/shared/Hunter/VfxAssets.luau to keep them.", res.published, nf))
+			end)
+			importing = false
+			if not ok then
+				log("Publishing the textures failed: " .. tostring(err))
+			end
+		end)
 	end)
 	local kr2 = row()
 	btn(kr2, "Remove kit (use parts)", 1, function()

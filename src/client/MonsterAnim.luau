@@ -36,6 +36,13 @@
 
 	Nothing here touches the server: Transform is local, so it costs no network. Monsters further
 	than ~260 studs from the camera are left still, and past ~110 they update every other frame.
+
+	(v-fx) A monster struck flashes white for a moment; one you hit hard holds its pose for a few
+	frames (MonsterAnim.hold, client/CombatFx's hit-stop); one that falls comes apart in its own
+	glow's colour, flecks rising, as it sinks and fades (CombatFx.dissolve: light and ash, no
+	gore). The specials are drawn in layers (client/CombatFx): breath is a stream of flame or
+	frost mist or poison, bolts are jagged beams, meteors trail fire, bursts land as blows in
+	their element, dust and clouds are real smoke, summonings open rune circles.
 ]]
 
 local RunService = game:GetService("RunService")
@@ -59,7 +66,20 @@ local function voice(model: Instance, event: string, opts: any?)
 end
 MonsterAnim.voice = voice
 
+-- (v-fx) the layers the specials, deaths and hits are drawn with: client/CombatFx
+local CFx: any = nil
+local function cfx(): any
+	if CFx == nil then
+		local ok, mod = pcall(function()
+			return require(script.Parent:FindFirstChild("CombatFx") :: any)
+		end)
+		CFx = if ok and mod then mod else false
+	end
+	return CFx or nil
+end
+
 local FAR, NEAR = 260, 110
+local flashing = 0 -- (hit flashes showing now)
 local tracked: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
 local IDENT = CFrame.identity
 
@@ -191,9 +211,41 @@ local function readState(r: any, t: number)
 		local hp = hum.Health
 		if r.hp and hp < r.hp - 0.01 and hp > 0 then
 			r.hurtT = t
+			-- (v-fx) struck: a white flash over it (a few at once: Roblox draws only so many Highlights)
+			if (not r.flash or not r.flash.Parent) and flashing < 8 then
+				flashing += 1
+				task.delay(0.17, function()
+					flashing -= 1
+				end)
+				pcall(function()
+					local h = Instance.new("Highlight")
+					h.Name = "HitFlash"
+					h.FillColor = Color3.new(1, 1, 1)
+					h.OutlineColor = Color3.new(1, 1, 1)
+					h.FillTransparency = 0.25
+					h.OutlineTransparency = 0.3
+					h.DepthMode = Enum.HighlightDepthMode.Occluded
+					h.Parent = m
+					r.flash = h
+					task.delay(0.09, function()
+						pcall(function()
+							h.FillTransparency, h.OutlineTransparency = 0.7, 0.7
+						end)
+					end)
+					task.delay(0.16, function()
+						pcall(h.Destroy, h)
+					end)
+				end)
+			end
 		end
 		if hp <= 0 and not r.deathT then
 			r.deathT = t
+			-- (v-fx) it comes apart in its own glow's colour
+			local F = cfx()
+			if F then
+				local c = if r.light then r.light.Color else nil
+				pcall(F.dissolve, m, c)
+			end
 		end
 		r.hp = hp
 	end
@@ -206,6 +258,10 @@ end
 
 local function animate(r: any, dt: number, t: number)
 	readState(r, t)
+	-- (a hit-stop: it holds its pose for a few frames)
+	if r.holdUntil and os.clock() < r.holdUntil then
+		return
+	end
 	local j = r.joints
 	local s = r.size
 	local gait = r.gait
@@ -644,10 +700,19 @@ local function animate(r: any, dt: number, t: number)
 end
 MonsterAnim.animate = animate
 
+-- (v-fx) hold a monster's pose for a moment (client/CombatFx's hit-stop on a blow that lands hard)
+function MonsterAnim.hold(model: Instance, seconds: number)
+	local r = tracked[model :: any]
+	if r then
+		r.holdUntil = os.clock() + math.clamp(seconds, 0, 0.25)
+	end
+end
+
 -- ══ the monsters' special attacks, drawn from what the server announces ══════════════
 -- d = { fx = "monster", what, at, to?, dir?, r?, len?, angle?, t?, c?, rank?, points? }
 local effects: { any } = {}
 MonsterAnim.effects = effects
+MonsterAnim.layered = 0 -- (specials drawn wholly by client/CombatFx; tests read it)
 MonsterAnim.fxParent = nil :: Instance?
 local MAX_FX_PARTS = 120
 local fxParts = 0
@@ -775,6 +840,51 @@ DRAW.shot = function(d)
 	local shape = if kind == "arrow" then nil else Enum.PartType.Ball
 	local mat = if kind == "boulder" then Enum.Material.Slate elseif kind == "arrow" then Enum.Material.SmoothPlastic else Enum.Material.Neon
 	local p = fxPart(if kind == "arrow" then Vector3.new(0.18, 0.18, 2.6) else Vector3.one * size, CFrame.new(a0), c, mat, shape)
+	-- (v-fx) a tapered trail behind it, a glow round a spell, its element's particles shed
+	if p then
+		pcall(function()
+			local w = if kind == "arrow" then 0.12 else size * 0.45
+			local t0 = Instance.new("Attachment")
+			t0.Position = Vector3.new(0, w, 0)
+			t0.Parent = p
+			local t1 = Instance.new("Attachment")
+			t1.Position = Vector3.new(0, -w, 0)
+			t1.Parent = p
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = t0, t1
+			tr.Lifetime = if kind == "arrow" then 0.12 else 0.25
+			tr.FaceCamera = true
+			tr.LightEmission = if kind == "boulder" then 0 else 1
+			tr.Color = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.4), c)
+			tr.Transparency = NumberSequence.new(if kind == "boulder" then 0.6 else 0.2, 1)
+			tr.WidthScale = NumberSequence.new(1, 0)
+			tr.Parent = p
+			if kind == "ball" then
+				local F = cfx()
+				local el = if F then F.elementOfColor(c) else "physical"
+				local pe = Instance.new("ParticleEmitter")
+				pe.Texture = if el == "fire" then "rbxasset://textures/particles/fire_main.dds" elseif el == "venom" then "rbxasset://textures/particles/smoke_main.dds" else "rbxasset://textures/particles/sparkles_main.dds"
+				pe.Color = ColorSequence.new(c:Lerp(Color3.new(1, 1, 1), 0.3), c)
+				pe.LightEmission = 1
+				pe.Rate = 40
+				pe.Lifetime = NumberRange.new(0.2, 0.4)
+				pe.Speed = NumberRange.new(0, 1)
+				pe.Size = NumberSequence.new(size * 0.9, 0)
+				pe.Parent = p
+				local glow = Instance.new("ParticleEmitter")
+				glow.Texture = "rbxasset://textures/particles/explosion01_implosion_main.dds"
+				glow.Color = ColorSequence.new(c)
+				glow.LightEmission = 1
+				glow.LockedToPart = true
+				glow.Rate = 20
+				glow.Lifetime = NumberRange.new(0.1, 0.15)
+				glow.Speed = NumberRange.new(0)
+				glow.Size = NumberSequence.new(size * 2.6, size * 3)
+				glow.Transparency = NumberSequence.new(0.4, 1)
+				glow.Parent = p
+			end
+		end)
+	end
 	effect(life, { p }, function(a, ps)
 		local h = if d.lob then math.sin(a * math.pi) * math.max(6, (b0 - a0).Magnitude * 0.35) else 0
 		local here = a0:Lerp(b0, a) + Vector3.new(0, h, 0)
@@ -785,20 +895,29 @@ DRAW.shot = function(d)
 			ps[1].CFrame = CFrame.new(here) * CFrame.Angles(a * 6, a * 4, 0)
 		end
 	end)
+	task.delay(life, function()
+		local F = cfx()
+		if F then
+			pcall(F.sparks, b0, c, if kind == "arrow" then 6 else 10)
+		end
+	end)
 end
 -- a burst where something landed
 DRAW.burst = function(d)
 	local at, r = v3(d.at), d.r or 5
 	local c = col(d.c, Color3.fromRGB(255, 160, 80))
+	local F = cfx()
+	if F then
+		-- (v-fx) a blow in its element, a ring across the floor as wide as it reached
+		local el = F.elementOfColor(c)
+		pcall(F.impact, at, { color = c, element = el, weight = math.clamp(r / 5, 0.6, 2.6), scale = math.clamp(r / 6, 0.7, 2) })
+		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), c, r, { dust = r >= 6 })
+		return
+	end
 	local ball = fxPart(Vector3.one, CFrame.new(at), c, Enum.Material.Neon, Enum.PartType.Ball, 0.2)
-	local ring = fxPart(Vector3.new(0.3, 1, 1), CFrame.new(ground(at) + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.3)
-	effect(0.45, { ball, ring }, function(a, ps)
+	effect(0.45, { ball }, function(a, ps)
 		ps[1].Size = Vector3.one * (0.5 + a * r * 1.2)
 		ps[1].Transparency = 0.2 + a * 0.8
-		if ps[2] then
-			ps[2].Size = Vector3.new(0.3, 1 + a * r * 2.2, 1 + a * r * 2.2)
-			ps[2].Transparency = 0.3 + a * 0.7
-		end
 	end)
 end
 -- a stream from the mouth: fire, frost, a gaze
@@ -810,6 +929,29 @@ DRAW.cone = function(d)
 	dir = dir.Unit
 	local len, ang, life = d.len or 16, math.rad(d.angle or 30), d.t or 0.7
 	local c = col(d.c, Color3.fromRGB(255, 130, 40))
+	local F = cfx()
+	if F then
+		-- (v-fx) a stream from the mouth: flame, frost mist or a gaze's glare, thrown out in
+		-- pulses that widen as they go
+		local el = F.elementOfColor(c)
+		local preset = if el == "fire" then "flame" elseif el == "frost" then "mist" elseif el == "venom" then "mist" else "core"
+		local ticks = math.max(3, math.floor(life / 0.06))
+		for i = 0, ticks - 1 do
+			task.delay(i * life / ticks, function()
+				for _, u in { 0.2, 0.45, 0.7, 0.95 } do
+					local yaw = (math.random() * 2 - 1) * ang * 0.6
+					local dd = CFrame.fromAxisAngle(Vector3.yAxis, yaw):VectorToWorldSpace(dir)
+					local p = at + dd * len * u
+					pcall(F.puff, preset, CFrame.new(p), 2, c, 0.5 + u * len * 0.12)
+				end
+				if i % 3 == 0 then
+					pcall(F.puff, "jet", CFrame.lookAt(at, at + dir), 4, c:Lerp(Color3.new(1, 1, 1), 0.3), 1.2)
+				end
+			end)
+		end
+		pcall(F.light, at + dir * len * 0.4, c, 4, len * 0.5, len * 0.9, life)
+		return
+	end
 	local parts, dirs = {}, {}
 	for k = 1, 9 do
 		local yaw = (math.random() * 2 - 1) * ang
@@ -831,6 +973,14 @@ end
 DRAW.beam = function(d)
 	local a0, b0, life = v3(d.at), v3(d.to), d.t or 0.8
 	local c = col(d.c, Color3.fromRGB(170, 120, 255))
+	local F = cfx()
+	if F then
+		-- (v-fx) a beam of light with a white-hot core, sparks where it touches
+		pcall(F.streak, a0, b0, c, 0.9, life)
+		pcall(F.sparks, b0, c, 8)
+		pcall(F.emitAt, "flare", CFrame.new(a0), 1, c, 0.9)
+		return
+	end
 	local len = math.max(0.5, (b0 - a0).Magnitude)
 	local p = fxPart(Vector3.new(0.5, 0.5, len), CFrame.lookAt((a0 + b0) / 2, b0), c, Enum.Material.Neon, nil, 0.2)
 	effect(life, { p }, function(a, ps)
@@ -863,21 +1013,30 @@ end
 DRAW.bolt = function(d)
 	local at = v3(d.at)
 	local c = col(d.c, Color3.fromRGB(190, 230, 255))
-	local parts = {}
-	local prev = at + Vector3.new(0, 60, 0)
-	for k = 1, 6 do
-		local nxt = at + Vector3.new((math.random() - 0.5) * 6, 60 - k * 10, (math.random() - 0.5) * 6)
-		if k == 6 then
-			nxt = at
+	local F = cfx()
+	if F then
+		-- (v-fx) a jagged bolt out of the sky, struck twice, and the blow where it lands
+		pcall(F.bolt, at + Vector3.new((math.random() - 0.5) * 8, 55, (math.random() - 0.5) * 8), at, { color = c, width = 0.6, life = 0.35, jitter = 0.08 })
+		task.delay(0.06, function()
+			pcall(F.bolt, at + Vector3.new((math.random() - 0.5) * 8, 55, (math.random() - 0.5) * 8), at, { color = Color3.new(1, 1, 1):Lerp(c, 0.4), width = 0.3, life = 0.25, jitter = 0.1 })
+		end)
+	else
+		local parts = {}
+		local prev = at + Vector3.new(0, 60, 0)
+		for k = 1, 6 do
+			local nxt = at + Vector3.new((math.random() - 0.5) * 6, 60 - k * 10, (math.random() - 0.5) * 6)
+			if k == 6 then
+				nxt = at
+			end
+			table.insert(parts, fxPart(Vector3.new(0.6, 0.6, (nxt - prev).Magnitude), CFrame.lookAt((prev + nxt) / 2, nxt), c, Enum.Material.Neon))
+			prev = nxt
 		end
-		table.insert(parts, fxPart(Vector3.new(0.6, 0.6, (nxt - prev).Magnitude), CFrame.lookAt((prev + nxt) / 2, nxt), c, Enum.Material.Neon))
-		prev = nxt
+		effect(0.35, parts, function(a, ps)
+			for _, p in ps do
+				p.Transparency = if a < 0.5 then (math.sin(a * 60) > 0 and 0 or 0.5) else a
+			end
+		end)
 	end
-	effect(0.35, parts, function(a, ps)
-		for _, p in ps do
-			p.Transparency = if a < 0.5 then (math.sin(a * 60) > 0 and 0 or 0.5) else a
-		end
-	end)
 	DRAW.burst({ at = at, r = d.r or 5, c = d.c })
 end
 -- a meteor falling onto the spot
@@ -887,6 +1046,23 @@ DRAW.meteor = function(d)
 	local from = at + Vector3.new(18, 70, 10)
 	local rock = fxPart(Vector3.one * 3.5, CFrame.new(from), Color3.fromRGB(60, 40, 30), Enum.Material.CrackedLava, Enum.PartType.Ball)
 	local glow = fxPart(Vector3.one * 5, CFrame.new(from), c, Enum.Material.Neon, Enum.PartType.Ball, 0.5)
+	-- (v-fx) a tail of fire and smoke behind it
+	if glow then
+		pcall(function()
+			for _, spec in { { "rbxasset://textures/particles/fire_main.dds", 60, 1, 4 }, { "rbxasset://textures/particles/smoke_main.dds", 25, 0, 6 } } do
+				local pe = Instance.new("ParticleEmitter")
+				pe.Texture = spec[1]
+				pe.Color = if spec[3] == 1 then ColorSequence.new(Color3.fromRGB(255, 230, 160), c) else ColorSequence.new(Color3.fromRGB(70, 56, 50))
+				pe.LightEmission = spec[3]
+				pe.Rate = spec[2]
+				pe.Lifetime = NumberRange.new(0.4, 0.8)
+				pe.Speed = NumberRange.new(1, 3)
+				pe.Size = NumberSequence.new(spec[4], spec[4] * 1.6)
+				pe.Transparency = NumberSequence.new(0.2, 1)
+				pe.Parent = glow
+			end
+		end)
+	end
 	effect(life, { rock, glow }, function(a, ps)
 		local here = from:Lerp(at, a * a)
 		for _, p in ps do
@@ -911,22 +1087,40 @@ DRAW.quake = function(d)
 			p.Transparency = if a > 0.8 then (a - 0.8) * 5 else 0
 		end
 	end)
+	-- (v-fx) dust thrown up along it as the rocks break through, a glowing crack down its length
+	local F = cfx()
+	if F then
+		for k = 1, 7 do
+			task.delay(k * 0.05, function()
+				pcall(F.dust, a0:Lerp(b0, k / 7), 1.6, 4)
+			end)
+		end
+		pcall(F.streak, a0 + Vector3.new(0, 0.15, 0), b0 + Vector3.new(0, 0.15, 0), Color3.fromRGB(255, 150, 80), 0.5, 0.9)
+	end
 end
 -- green motes rising where an ally was mended, and a thread back to the healer
 DRAW.heal = function(d)
 	local c = col(d.c, Color3.fromRGB(120, 255, 170))
+	local F = cfx()
 	for _, pt in d.points or { d.to or d.at } do
 		local at = v3(pt)
-		local parts = {}
-		for k = 1, 5 do
-			table.insert(parts, fxPart(Vector3.one * 0.5, CFrame.new(at + Vector3.new(math.cos(k * 1.3) * 1.5, -1, math.sin(k * 1.3) * 1.5)), c, Enum.Material.Neon, Enum.PartType.Ball, 0.1))
-		end
-		effect(0.9, parts, function(a, ps)
-			for i, p in ps do
-				p.CFrame = CFrame.new(at + Vector3.new(math.cos(i * 1.3 + a * 3) * 1.5, -1 + a * 5, math.sin(i * 1.3 + a * 3) * 1.5))
-				p.Transparency = a
+		if F then
+			-- (v-fx) motes and pluses rising, a ring at its feet
+			pcall(F.puff, "motes", CFrame.new(at - Vector3.new(0, 1, 0)), 12, c, 1)
+			pcall(F.puff, "plus", CFrame.new(at), 4, c, 0.8)
+			pcall(F.groundRing, ground(at), c, 3)
+		else
+			local parts = {}
+			for k = 1, 5 do
+				table.insert(parts, fxPart(Vector3.one * 0.5, CFrame.new(at + Vector3.new(math.cos(k * 1.3) * 1.5, -1, math.sin(k * 1.3) * 1.5)), c, Enum.Material.Neon, Enum.PartType.Ball, 0.1))
 			end
-		end)
+			effect(0.9, parts, function(a, ps)
+				for i, p in ps do
+					p.CFrame = CFrame.new(at + Vector3.new(math.cos(i * 1.3 + a * 3) * 1.5, -1 + a * 5, math.sin(i * 1.3 + a * 3) * 1.5))
+					p.Transparency = a
+				end
+			end)
+		end
 	end
 	if d.to and d.at then
 		DRAW.beam({ at = d.at, to = d.to, c = d.c or { 120, 255, 170 }, t = 0.5 })
@@ -936,24 +1130,35 @@ end
 DRAW.buff = function(d)
 	local at, r = v3(d.at), d.r or 30
 	local c = col(d.c, Color3.fromRGB(255, 110, 60))
-	local ring = fxPart(Vector3.new(0.4, 2, 2), CFrame.new(ground(at) + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.2)
-	effect(0.8, { ring }, function(a, ps)
-		ps[1].Size = Vector3.new(0.4, 2 + a * r * 2, 2 + a * r * 2)
-		ps[1].Transparency = 0.2 + a * 0.8
-	end)
+	local F = cfx()
+	if F then
+		-- (v-fx) a roar's ring across the floor, a flare, an air-ring off it
+		pcall(F.groundRing, ground(at) + Vector3.new(0, 0.1, 0), c, r * 0.6, { dust = true })
+		pcall(F.emitAt, "flare", CFrame.new(at), 1, c, 1.6)
+		pcall(F.emitAt, "ring", CFrame.new(at), 1, c, 2)
+	else
+		local ring = fxPart(Vector3.new(0.4, 2, 2), CFrame.new(ground(at) + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.2)
+		effect(0.8, { ring }, function(a, ps)
+			ps[1].Size = Vector3.new(0.4, 2 + a * r * 2, 2 + a * r * 2)
+			ps[1].Transparency = 0.2 + a * 0.8
+		end)
+	end
 	for _, pt in d.points or {} do
 		local p = v3(pt)
 		local pillar = fxPart(Vector3.new(3, 6, 3), CFrame.new(p + Vector3.new(0, 1, 0)), c, Enum.Material.ForceField, Enum.PartType.Ball, 0.3)
 		effect(0.7, { pillar }, function(a, ps)
 			ps[1].Transparency = 0.3 + a * 0.7
 		end)
+		if F then
+			pcall(F.puff, "embers", CFrame.new(p), 6, c, 1)
+		end
 	end
 end
 -- a summoning circle where something is called up
 DRAW.summon = function(d)
 	local at = ground(v3(d.at))
 	local c = col(d.c, Color3.fromRGB(170, 90, 255))
-	local disc = fxPart(Vector3.new(0.15, 1, 1), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.3)
+	local disc = fxPart(Vector3.new(0.15, 1, 1), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.55)
 	local col_ = fxPart(Vector3.new(2, 1, 2), CFrame.new(at), c, Enum.Material.ForceField, Enum.PartType.Cylinder, 0.4)
 	effect(d.t or 1.2, { disc, col_ }, function(a, ps)
 		local r = (d.r or 6) * math.min(1, a * 3)
@@ -965,40 +1170,78 @@ DRAW.summon = function(d)
 			ps[2].Transparency = 0.4 + a * 0.6
 		end
 	end)
+	-- (v-fx) turning rings of runes over it, motes drawn up into the circle
+	local F = cfx()
+	if F then
+		pcall(F.emitAt, "runes", CFrame.new(at + Vector3.new(0, 0.2, 0)), 1, c, (d.r or 6) * 0.45)
+		pcall(F.puff, "inward", CFrame.new(at + Vector3.new(0, 2, 0)), 14, c, 1.2)
+	end
 end
 -- dust where something charged, burrowed, landed
 DRAW.dust = function(d)
 	local pts = d.points or { d.at }
 	local c = col(d.c, Color3.fromRGB(170, 150, 120))
+	local F = cfx()
 	for _, pt in pts do
 		local at = ground(v3(pt)) + Vector3.new(0, 0.6, 0)
-		local puff = fxPart(Vector3.one * 2, CFrame.new(at), c, Enum.Material.SmoothPlastic, Enum.PartType.Ball, 0.3)
-		effect(0.7, { puff }, function(a, ps)
-			ps[1].Size = Vector3.one * (2 + a * (d.r or 4))
-			ps[1].Transparency = 0.3 + a * 0.7
-		end)
+		if F then
+			-- (v-fx) real dust: a puff that rolls out, a dusty ring along the floor
+			pcall(F.dust, at - Vector3.new(0, 0.5, 0), math.max(1, (d.r or 4) * 0.35), 8, c)
+			pcall(F.groundRing, at - Vector3.new(0, 0.5, 0), c, d.r or 4, { dust = true, glow = false })
+		else
+			local puff = fxPart(Vector3.one * 2, CFrame.new(at), c, Enum.Material.SmoothPlastic, Enum.PartType.Ball, 0.3)
+			effect(0.7, { puff }, function(a, ps)
+				ps[1].Size = Vector3.one * (2 + a * (d.r or 4))
+				ps[1].Transparency = 0.3 + a * 0.7
+			end)
+		end
 	end
 end
 -- a lingering cloud: spores, ink
 DRAW.cloud = function(d)
 	local at, r, life = ground(v3(d.at)) + Vector3.new(0, 2, 0), d.r or 7, d.t or 2
 	local c = col(d.c, Color3.fromRGB(150, 200, 90))
-	local parts = {}
-	for k = 1, 5 do
-		local o = Vector3.new(math.cos(k * 1.26) * r * 0.5, math.sin(k) * 0.8, math.sin(k * 1.26) * r * 0.5)
-		table.insert(parts, fxPart(Vector3.one * r * 0.9, CFrame.new(at + o), c, Enum.Material.SmoothPlastic, Enum.PartType.Ball, 0.55))
+	-- (v-fx) a cloud of real smoke that hangs over the spot and thins away
+	local holder = fxPart(Vector3.new(r * 1.6, 2.5, r * 1.6), CFrame.new(at), c, Enum.Material.SmoothPlastic, nil, 1)
+	local pe = nil
+	if holder then
+		pcall(function()
+			pe = Instance.new("ParticleEmitter")
+			pe.Texture = "rbxasset://textures/particles/smoke_main.dds"
+			pe.Color = ColorSequence.new(c)
+			pe.LightEmission = if c.R + c.G + c.B < 0.6 then 0 else 0.25
+			pe.LightInfluence = 0.5
+			pe.Rate = math.clamp(r * 2.2, 8, 30)
+			pe.Lifetime = NumberRange.new(1.2, 1.8)
+			pe.Speed = NumberRange.new(0.3, 1.2)
+			pe.SpreadAngle = Vector2.new(180, 180)
+			pe.RotSpeed = NumberRange.new(-25, 25)
+			pe.Rotation = NumberRange.new(0, 360)
+			pe.Size = NumberSequence.new(r * 0.5, r * 0.85)
+			pe.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.35), NumberSequenceKeypoint.new(1, 1) })
+			pe.Parent = holder
+			pe:Emit(math.clamp(math.floor(r), 4, 12))
+		end)
 	end
-	effect(life, parts, function(a, ps)
-		for _, p in ps do
-			p.Transparency = 0.55 + a * 0.45
+	effect(life + 1.6, { holder }, function(a, _ps)
+		if pe and a * (life + 1.6) > life then
+			pe.Enabled = false
 		end
 	end)
 end
 -- a vanishing and an arrival
 DRAW.blink = function(d)
+	local F = cfx()
 	for _, pt in { d.at, d.to } do
 		if pt then
-			DRAW.burst({ at = pt, r = 3, c = d.c or { 170, 120, 255 } })
+			if F then
+				local c = col(d.c, Color3.fromRGB(170, 120, 255))
+				pcall(F.emitAt, "vortex", CFrame.new(v3(pt)), 1, c, 1.2)
+				pcall(F.emitAt, "flare", CFrame.new(v3(pt)), 1, c, 1.2)
+				pcall(F.puff, "inward", CFrame.new(v3(pt)), 10, c, 0.8)
+			else
+				DRAW.burst({ at = pt, r = 3, c = d.c or { 170, 120, 255 } })
+			end
 		end
 	end
 end
@@ -1010,8 +1253,11 @@ DRAW.shield = function(d)
 	effect(d.t or 1, { bubble }, function(a, ps)
 		ps[1].Transparency = if a > 0.7 then 0.2 + (a - 0.7) * 2.6 else 0.2
 	end)
+	local F = cfx()
+	if F then
+		pcall(F.emitAt, "hex", CFrame.new(at), 1, c, r * 0.45)
+	end
 end
-
 function MonsterAnim.fx(d: any)
 	if type(d) ~= "table" or type(d.what) ~= "string" then
 		return
@@ -1029,7 +1275,12 @@ function MonsterAnim.fx(d: any)
 			return
 		end
 	end
-	pcall(draw, d)
+	local before = #effects
+	local ok = pcall(draw, d)
+	if ok and #effects == before then
+		-- (drawn wholly in client/CombatFx's pooled layers: nothing of its own to step)
+		MonsterAnim.layered += 1
+	end
 end
 
 function MonsterAnim.stepFx(dt: number)

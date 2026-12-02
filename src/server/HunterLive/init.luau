@@ -13,10 +13,13 @@
 	on the server; clients only draw it (client/HunterLive.luau) and ask (handlers below).
 
 	Handlers (Request remote): hwLive, hwBoard, hwWalk, hwRespond, hwHelp, hwPickup,
-	                           hwSkillBar, r6Get, r6Save, r6Hair
+	                           hwSkillBar, r6Get, r6Save, r6Hair; and the long game's (Hunter
+	                           Level, the constellation, mastery, titles: server/HunterLive/
+	                           Progress.luau) hwProg, hwProgChart, hwProgRelease, hwProgTitle
 	Remote event Remotes.HunterLive: server -> client { incidents }, { fx }, { walk }, { bar },
 	                                                  { cooldown = { slot, left, id }, mana = { cur, max, regen } },
-	                                                  { noMana = { slot, need, have } }
+	                                                  { noMana = { slot, need, have } },
+	                                                  { prog = { level, xp, gain, levelUp, titles, mastery, view } }
 	                                 client -> server "attack", "skill" { slot, aim? = { x, y, z } }
 	A walking Hunter's character carries Mana, ManaMax, ManaRegen (refreshed every second) and
 	Ability<slot>, AbilityId<slot>, Cooldown<slot>, Element<slot> for each slot.
@@ -47,6 +50,8 @@ local MonsterAI = require(script:WaitForChild("MonsterAI"))
 -- dungeons a Hunter walks into and fights through (a raid is not a menu)
 local Dungeon = require(script:WaitForChild("Dungeon"))
 local Arena = require(script:WaitForChild("Arena"))
+-- the long game: XP and Hunter Level, the constellation, mastery, titles (it alone grants them)
+local Progress = require(script:WaitForChild("Progress"))
 
 local HunterLive = {}
 
@@ -71,6 +76,12 @@ function HunterLive.install(S)
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
 	-- the Blender mesh kit: in the place already, or fetched by its asset id (Hunter/MeshLibrary)
 	task.spawn(function()
+		-- (published from Studio by the plugin's MeshImport: made from their ids, Hunter/KitFromIds)
+		local okIds, KitFromIds = pcall(require, Shared:WaitForChild("Hunter"):WaitForChild("KitFromIds"))
+		if okIds then
+			task.spawn(KitFromIds.ensure, "world")
+			KitFromIds.ensure("kit")
+		end
 		local okLib, MeshLibrary = pcall(require, Shared:WaitForChild("Hunter"):WaitForChild("MeshLibrary"))
 		if okLib then
 			local loaded = MeshLibrary.load()
@@ -337,6 +348,8 @@ function HunterLive.install(S)
 			guardUntil[player] = math.max(guardUntil[player] or 0, now + seconds)
 		end
 	end
+	-- (the long game, server/HunterLive/Progress.luau: installed below, asked by the fight)
+	local Prog: any = nil
 	-- a Hunter's mana: the pool grows with rank (and Intelligence and Mana), and refills
 	local function manaOf(player: Player, session: any): any
 		local life = lifeOf(session)
@@ -345,6 +358,9 @@ function HunterLive.install(S)
 		if life then
 			local pool = HW.mana(sim, life)
 			max, regen = pool.max, pool.regen
+		end
+		if Prog then
+			max, regen = Prog.mana(session, max, regen)
 		end
 		local m = manas[player]
 		local now = os.clock()
@@ -538,6 +554,10 @@ function HunterLive.install(S)
 	end
 
 	local function endIncident(inc: any)
+		-- (who stood by it to the end, who held its break: the long game's XP)
+		if Prog then
+			pcall(Prog.incidentEnd, inc)
+		end
 		for _, r in inc.responders do
 			Npcs.removeResponder(r)
 		end
@@ -846,6 +866,9 @@ function HunterLive.install(S)
 			if Ar and Ar.onDown(player) then
 				return
 			end
+			if Prog then
+				Prog.down(player)
+			end
 			local by = model:GetAttribute("LastHitRank")
 			if by then
 				injure(player, session, by, tostring(model:GetAttribute("LastHitAt") or "the street"))
@@ -856,6 +879,40 @@ function HunterLive.install(S)
 				end
 			end)
 		end)
+		-- (the stars' Health and pace, the life's titles, the record to the client)
+		if Prog then
+			Prog.joined(player, session, model)
+		end
+		-- (a challenge, face to face: anyone else walking the city can hold this to call them out to
+		-- the sparring hall; they're asked, and it's theirs to accept. The owner's own client hides it.)
+		do
+			local root0 = model:FindFirstChild("HumanoidRootPart")
+			if root0 then
+				local prompt = Instance.new("ProximityPrompt")
+				prompt.Name = "DuelPrompt"
+				prompt.ActionText = "Challenge to a duel"
+				prompt.ObjectText = player.DisplayName
+				prompt.HoldDuration = 0.8
+				prompt.MaxActivationDistance = 10
+				prompt.RequiresLineOfSight = false
+				prompt.KeyboardKeyCode = Enum.KeyCode.V
+				prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+				prompt.Parent = root0
+				prompt.Triggered:Connect(function(from: Player)
+					if from == player or not walking[from] or not walking[player] or not S.Duels then
+						return
+					end
+					-- (not from inside a Gate or the hall)
+					if (D and (D.of(from) or D.of(player))) or (Ar and (Ar.of(from) or Ar.of(player))) then
+						return
+					end
+					local res = S.Duels.challengeInWorld(from, player)
+					if type(res) == "table" then
+						S.pushTo(from, { toast = res.toast or res.error })
+					end
+				end)
+			end
+		end
 		-- (what a Hunter carries from one body to the next: their dodges and the dungeon they are in)
 		local before = walking[player]
 		walking[player] = { at = os.clock(), lastAttack = 0, picked = 0, combo = 0, dodges = 2, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
@@ -1023,6 +1080,7 @@ function HunterLive.install(S)
 			return 0
 		end
 		local mroot = m and m.model and m.model.PrimaryPart
+		local blocked = false
 		if w and w.blocking and mroot then
 			local to = Vector3.new(mroot.Position.X - hp.X, 0, mroot.Position.Z - hp.Z)
 			local facing = to.Magnitude < 1 or root.CFrame.LookVector:Dot(to.Unit) > 0.1
@@ -1043,13 +1101,14 @@ function HunterLive.install(S)
 					return 0
 				end
 				amount *= 0.3
+				blocked = true
 				fx("block", { player = victim.UserId, at = { hp.X, hp.Y, hp.Z } })
 			end
 		end
 		amount *= guardOf(victim)
 		local vs = S.sessions[victim]
 		if vs then
-			amount *= combatOf(lifeOf(vs)).tough
+			amount *= combatOf(lifeOf(vs)).tough * (if Prog then Prog.taken(victim, vs, blocked) else 1)
 		end
 		-- a blow that would end it: inside a dungeon, a potion left in the pack is drunk for them
 		if amount >= h.Health and D and D.lethal(victim, amount) then
@@ -1084,6 +1143,10 @@ function HunterLive.install(S)
 				-- (a special that landed leaves what it leaves: a burn, poison, a chill, a stun...)
 				if took > 0 and m.hitWith then
 					applyStatus(victim, MonsterAI.STATUS[m.hitWith], took)
+				end
+				-- (a vampiric elite mends itself with every blow that lands)
+				if took > 0 and m.vampiric and m.hum.Health > 0 then
+					m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * m.vampiric)
 				end
 				local hp = (ch.HumanoidRootPart :: BasePart).Position
 				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
@@ -1227,6 +1290,10 @@ function HunterLive.install(S)
 		if (m.exposedUntil or 0) > os.clock() then
 			amount *= m.exposeMult or 1
 		end
+		-- (an armored elite: a light blow glances off; a crit, a heavy blow or a skill gets through)
+		if m.armor and not crit and not m.armorOpen then
+			amount *= m.armor
+		end
 		m.hum:TakeDamage(amount)
 		local mr = m.model.PrimaryPart
 		if mr then
@@ -1241,9 +1308,15 @@ function HunterLive.install(S)
 				end
 			end
 		end
+		if Prog and life then
+			Prog.hurt(m, amount, life)
+		end
 		if m.hum.Health <= 0 and life and not m.credited then
 			m.credited = true
 			HW.addHistory(life, { kind = "break", rank = m.rank, role = "fought", won = true, live = true, alive = true })
+			if Prog then
+				Prog.kill(m, life)
+			end
 		end
 		return true
 	end
@@ -1372,6 +1445,10 @@ function HunterLive.install(S)
 		if not ab or not Abilities.usable(ab, class, set, prank) then
 			return
 		end
+		-- (the move as this Hunter casts it: charted stars, its mastery, the title worn)
+		if Prog then
+			ab = Prog.moveFor(player, session, ab, class)
+		end
 		local mana = manaOf(player, session)
 		if mana.cur < ab.mana then
 			event:FireClient(player, { noMana = { slot = slot, need = ab.mana, have = math.floor(mana.cur) } })
@@ -1385,12 +1462,16 @@ function HunterLive.install(S)
 		local cd = ab.cd * (1 - math.min(0.3, learned * 0.02 + school * 0.03))
 		cool[slot] = now0 + cd + cast
 		event:FireClient(player, { cooldown = { slot = slot, left = cd + cast, id = ab.id }, mana = { cur = math.floor(mana.cur), max = mana.max, regen = mana.regen } })
+		if Prog then
+			Prog.used(player, session, ab)
+		end
 
 		-- the Hunter's base damage: rank, the weapon (as the attack), the class's main stat,
 		-- a damage buff, and the skills behind it; the move's own multiplier (Hunter/Abilities)
 		-- carries its tier
 		local stat = life.stats[CLASS_STAT[class] or "strength"] or 10
 		local base = RANK_DMG[prank] * weaponMult(life) * (1 + stat / 250) * dmgBuffOf(player) * (1 + learned * 0.04 + school * 0.06)
+			* (if Prog then Prog.edge(player, session, (mana.cur + ab.mana) / math.max(1, mana.max)) else 1)
 		local function perform()
 			local ch = player.Character
 			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -1410,7 +1491,11 @@ function HunterLive.install(S)
 				radius = ab.radius, range = ab.range, duration = ab.duration,
 			}
 			local function apply(m: any, amount: number, from: Vector3)
-				if hurt(m, amount, life) then
+				-- (a skill gets through an armored elite's plating)
+				m.armorOpen = true
+				local hit = hurt(m, amount, life)
+				m.armorOpen = nil
+				if hit then
 					hits += 1
 				end
 				if ab.slow then
@@ -1890,6 +1975,18 @@ function HunterLive.install(S)
 			strikePlayer = strikePlayer,
 			dropCrystal = dropCrystal,
 			fx = fx,
+			-- (a Gate cleared, pulled out of or lost: the long game's XP)
+			onFinish = function(inst: any, outcome: string)
+				if Prog then
+					Prog.gateEnd(inst, outcome)
+				end
+			end,
+			-- (a chest opened in a Gate: the bounty board counts it)
+			onChest = function(player: Player, session: any)
+				if Prog and Prog.chest then
+					Prog.chest(player, session)
+				end
+			end,
 		})
 	end
 
@@ -1907,6 +2004,30 @@ function HunterLive.install(S)
 			strikePlayer = strikePlayer,
 			fx = fx,
 			RANK_DMG = RANK_DMG,
+		})
+	end
+
+	-- ── THE LONG GAME (server/HunterLive/Progress.luau): XP, Hunter Level, the constellation,
+	-- mastery and titles; the fight above asks it what this Hunter's moves and blows are worth ──
+	if liveCfg.progression ~= false then
+		Prog = Progress.install({
+			S = S,
+			sim = sim,
+			HW = HW,
+			event = event,
+			Npcs = Npcs,
+			walking = walking,
+			lifeOf = lifeOf,
+			rankOf = rankOf,
+			classOf = classOf,
+			barOf = barOf,
+			manaOf = manaOf,
+			RANK_HP = RANK_HP,
+			RANK_SPEED = RANK_SPEED,
+			Progression = require(hunter:WaitForChild("Progression")),
+			inDuel = function(p: Player): boolean
+				return Ar ~= nil and Ar.of(p) ~= nil
+			end,
 		})
 	end
 
@@ -2035,17 +2156,28 @@ function HunterLive.install(S)
 		end
 		local life = lifeOf(session)
 		local cs = combatOf(life)
+		if Prog then
+			cs = Prog.combat(player, session, cs)
+		end
 		local heavy = action == "heavy"
+		-- A PLUNGE: struck from the air, the Hunter drives down and the blow lands with them, all
+		-- round where they come down (the client pulls them down; the body must be off the ground)
+		local plunge = not heavy and type(data) == "table" and data.air == true and h.FloorMaterial == Enum.Material.Air
 		-- THE CHAIN: four blows, each a little harder, the last one staggering; a pause breaks it.
 		-- A HEAVY blow takes a moment to wind up, hits far harder and wider, and staggers.
 		local STEP_WAIT = { 0.36, 0.36, 0.42, 0.62 }
 		local STEP_MULT = { 1, 1.1, 1.3, 1.8 }
-		local wait = (if heavy then 1.5 else STEP_WAIT[math.clamp((w.combo or 0), 1, 4)] or 0.36) * cs.haste
-		if now - w.lastAttack < wait then
+		local wait = (if heavy then 1.5 elseif plunge then 0.3 else STEP_WAIT[math.clamp((w.combo or 0), 1, 4)] or 0.36) * cs.haste
+		if now - w.lastAttack < wait or (plunge and now - (w.lastPlunge or 0) < 1.2) then
 			return
 		end
+		if plunge then
+			w.lastPlunge = now
+		end
 		local step = 1
-		if not heavy then
+		if plunge then
+			w.combo = 0
+		elseif not heavy then
 			step = if now - w.lastAttack <= 1.05 and (w.combo or 0) < cs.chain then (w.combo or 0) + 1 else 1
 			w.combo = step
 		else
@@ -2057,7 +2189,7 @@ function HunterLive.install(S)
 		-- the weapon in your hand: its power (stars and shine included) adds to every blow, and
 		-- a War Cry or an Eagle Eye adds to it
 		local base = RANK_DMG[prank] * (1 + str / 200) * weaponMult(life) * dmgBuffOf(player) * cs.attack
-		local mult = if heavy then 2.6 else STEP_MULT[math.clamp(step, 1, 4)] * (if step > 4 then 1.15 else 1)
+		local mult = if heavy then 2.6 elseif plunge then 2.2 else STEP_MULT[math.clamp(step, 1, 4)] * (if step > 4 then 1.15 else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
 		local element, power = "none", 1
 		local Weapons = HW.weapons()
@@ -2075,21 +2207,24 @@ function HunterLive.install(S)
 			local look = root.CFrame.LookVector
 			local hitAny = false
 			local struck = {}
-			local last = heavy or step >= math.min(4, cs.chain)
+			local last = heavy or plunge or step >= math.min(4, cs.chain)
 			for _, m in hittable() do
 				local mr = m.model.PrimaryPart
 				if mr and m.hum.Health > 0 and not (m.rival and m.player == player) then
 					local off = mr.Position - root.Position
-					local reach = (if heavy then 12 else 9) + m.def.size * 2
-					if off.Magnitude < reach and (off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25)) then
+					local reach = (if heavy then 12 elseif plunge then 10 else 9) + m.def.size * 2
+					if off.Magnitude < reach and (plunge or off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25)) then
 						local crit = math.random() < cs.crit
+						-- (a heavy blow breaks through an armored elite's plating)
+						m.armorOpen = heavy or nil
 						local landed = hurt(m, base * mult * (if crit then cs.critMult else 1), life, crit)
+						m.armorOpen = nil
 						hitAny = hitAny or landed or not m.rival
 						if last and m.hum.Health > 0 and not m.boss and (landed or not m.rival) then
 							-- the last blow of a chain, and any heavy one, staggers what it lands on
 							-- (a Hunter, less: they're quicker on their feet than a monster)
-							stunMonster(m, (if heavy then 1.0 else 0.5) * (if m.rival then 0.6 else 1))
-							push(m, root.Position, { knock = if heavy then 30 else 18 })
+							stunMonster(m, (if heavy then 1.0 elseif plunge then 0.8 else 0.5) * (if m.rival then 0.6 else 1))
+							push(m, root.Position, { knock = if heavy then 30 elseif plunge then 26 else 18 })
 							fx("stagger", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z } })
 						end
 						if #struck < 6 then
@@ -2097,6 +2232,11 @@ function HunterLive.install(S)
 						end
 					end
 				end
+			end
+			if plunge then
+				local g = root.Position - Vector3.new(0, 3, 0)
+				fx("plunge", { at = { g.X, g.Y, g.Z }, radius = 10, rank = prank, hit = hitAny, player = player.UserId, element = element, power = power, targets = struck })
+				return
 			end
 			local a = root.Position + look * 4
 			fx("swing", { at = { a.X, a.Y, a.Z }, dir = { look.X, look.Y, look.Z }, rank = prank, hit = hitAny, player = player.UserId, element = element, power = power * (if heavy then 1.6 else 1), targets = struck, combo = if heavy then nil else step, heavy = heavy or nil })
@@ -2106,41 +2246,58 @@ function HunterLive.install(S)
 			local a = root.Position
 			fx("windup", { player = player.UserId, at = { a.X, a.Y, a.Z }, time = 0.45, element = element })
 			task.delay(0.45, land)
+		elseif plunge then
+			-- (it lands when they do: on the ground, or after a moment whatever happens)
+			local function down(t: number)
+				if t >= 1.2 or not h.Parent or h.FloorMaterial ~= Enum.Material.Air then
+					land()
+				else
+					task.delay(0.05, down, t + 0.05)
+				end
+			end
+			down(0)
 		else
 			land()
 		end
 	end)
 
 	-- picking up a mana crystal
+	local function pickUp(player: Player, c: BasePart?)
+		local session = S.sessions[player]
+		local life = lifeOf(session)
+		if not c or not c.Parent or not life or not walking[player] then
+			return
+		end
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or (root.Position - c.Position).Magnitude > 12 then
+			return
+		end
+		local rank = c:GetAttribute("Rank") or 1
+		local isWeapon = c:GetAttribute("Weapon") == true
+		c:Destroy()
+		local report = sim.newReport and sim.newReport() or { entries = {} }
+		if isWeapon then
+			if Prog then
+				Prog.cache(player, session, rank)
+			end
+			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
+			local res = S.lifeResponse(session, report)
+			res.toast = "A weapon! (check your life's log)"
+			S.pushTo(player, res)
+			return
+		end
+		-- (a collector's eye on the chart sells it for more)
+		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) + 0.5))
+		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
+		local res = S.lifeResponse(session, report)
+		res.toast = string.format("+%d million won: a %s mana crystal", pay, HW.rankWord(rank))
+		S.pushTo(player, res)
+	end
 	crystals.DescendantAdded:Connect(function(d)
 		if d:IsA("ProximityPrompt") then
 			d.Triggered:Connect(function(player: Player)
-				local c = d.Parent :: BasePart
-				local session = S.sessions[player]
-				local life = lifeOf(session)
-				if not c or not c.Parent or not life or not walking[player] then
-					return
-				end
-				local ch = player.Character
-				local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if not root or (root.Position - c.Position).Magnitude > 12 then
-					return
-				end
-				local rank = c:GetAttribute("Rank") or 1
-				local isWeapon = c:GetAttribute("Weapon") == true
-				c:Destroy()
-				local report = sim.newReport and sim.newReport() or { entries = {} }
-				if isWeapon then
-					sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
-					local res = S.lifeResponse(session, report)
-					res.toast = "A weapon! (check your life's log)"
-					S.pushTo(player, res)
-					return
-				end
-				sim:applyResult(life, { money = CRYSTAL_PAY[rank] or 1, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
-				local res = S.lifeResponse(session, report)
-				res.toast = string.format("+%d million won: a %s mana crystal", CRYSTAL_PAY[rank] or 1, HW.rankWord(rank))
-				S.pushTo(player, res)
+				pickUp(player, d.Parent :: BasePart)
 			end)
 		end
 	end)
@@ -2248,6 +2405,9 @@ function HunterLive.install(S)
 		copy.district = life.district
 		copy.country = d.country or "home"
 		HW.queueCard(sim, life, eventId, copy, if prank > 0 then "hunter" else "civilian")
+		if Prog then
+			Prog.respond(player, session)
+		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
 		sim:advance(life, report)
 		stopWalking(player)
@@ -2266,6 +2426,9 @@ function HunterLive.install(S)
 			local cr = c.model.PrimaryPart
 			if cr and c.state == "freeze" and (cr.Position - root.Position).Magnitude < 10 then
 				if Npcs.unfreeze(c) then
+					if Prog then
+						Prog.help(player, session)
+					end
 					local report = sim.newReport and sim.newReport() or { entries = {} }
 					sim:applyResult(life, { charisma = 1, sanity = 1, log = "You took a frozen stranger by the arm and got them moving, away from the Gate." }, report)
 					local res = S.lifeResponse(session, report)
@@ -2368,7 +2531,7 @@ function HunterLive.install(S)
 		return { ok = false, error = "The Gate won't open." }
 	end
 
-	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS } }
+	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals } }
 
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)
 	if RunService:IsStudio() then

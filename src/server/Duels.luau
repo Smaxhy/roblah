@@ -57,7 +57,9 @@ function Duels.install(S)
 	end
 
 	-- why these two can't duel right now (nil = they can)
-	local function blocked(aId: number, aSession, bId: number, bSession): string?
+	-- (inWorld: a challenge made face to face in the live city, by walking up to someone: no need
+	-- to be linked friends or crewmates for that)
+	local function blocked(aId: number, aSession, bId: number, bSession, inWorld: boolean?): string?
 		if aId == bId then
 			return "You can't duel yourself."
 		end
@@ -66,7 +68,7 @@ function Duels.install(S)
 		end
 		local aData, bData = aSession.profile.Data, bSession.profile.Data
 		local linked = aData.links[tostring(bId)] ~= nil and bData.links[tostring(aId)] ~= nil
-		if not linked and not sameCrew(aId, bId) then
+		if not linked and not sameCrew(aId, bId) and not inWorld then
 			return "You can only duel linked friends and crewmates."
 		end
 		local a, b = aData.life, bData.life
@@ -99,8 +101,7 @@ function Duels.install(S)
 		return nil
 	end
 
-	function handlers.duelChallenge(player, session, payload)
-		local targetId = type(payload) == "table" and tonumber(payload.userId)
+	local function challenge(player, session, targetId: number?, inWorld: boolean?)
 		if not targetId then
 			return { ok = false, error = "Who do you want to duel?" }
 		end
@@ -108,7 +109,7 @@ function Duels.install(S)
 			return { ok = false, error = "Catch your breath first." }
 		end
 		local target, targetPlayer = S.sessionOf(targetId)
-		local why = blocked(player.UserId, session, targetId, target)
+		local why = blocked(player.UserId, session, targetId, target, inWorld)
 		if why then
 			return { ok = false, error = why }
 		end
@@ -128,6 +129,19 @@ function Duels.install(S)
 		})
 		return { ok = true, toast = "Challenge sent to " .. targetPlayer.DisplayName .. "." }
 	end
+	function handlers.duelChallenge(player, session, payload)
+		return challenge(player, session, type(payload) == "table" and tonumber(payload.userId) or nil, false)
+	end
+	-- face to face in the live city (server/HunterLive: the prompt on a Hunter's character)
+	S.Duels = {
+		challengeInWorld = function(fromPlayer: Player, toPlayer: Player): any
+			local session = S.sessions and S.sessions[fromPlayer]
+			if not session then
+				return { ok = false, error = "Not now." }
+			end
+			return challenge(fromPlayer, session, toPlayer.UserId, true)
+		end,
+	}
 
 	-- (v0.17) A DUEL IN TURNS: who's in it, what each sees, and how it ends
 	local function livesOf(entry)
