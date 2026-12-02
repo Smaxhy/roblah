@@ -118,7 +118,7 @@ function WorldBoss.kind(E: any, L: any): any
 
 	local function bossPos(ev: any): Vector3
 		local r = ev.root
-		return if r and r.Parent then r.Position else ev.home
+		return if r and not E.gone(r) then r.Position else ev.home
 	end
 	local function placeAt(ev: any, feetY: number)
 		local cf = CFrame.new(ev.home.X, feetY + ev.rootUp, ev.home.Z) * CFrame.Angles(0, ev.yaw, 0)
@@ -128,7 +128,7 @@ function WorldBoss.kind(E: any, L: any): any
 	end
 	local function face(ev: any, there: Vector3)
 		local r = ev.root
-		if r and r.Parent then
+		if r and not E.gone(r) then
 			local d = Vector3.new(there.X - r.Position.X, 0, there.Z - r.Position.Z)
 			if d.Magnitude > 1 then
 				ev.yaw = yawTo(d.Unit)
@@ -486,7 +486,7 @@ function WorldBoss.kind(E: any, L: any): any
 			return
 		end
 		local hum = ev.hum
-		if hum.Health <= 0 or not ev.model.Parent then
+		if hum.Health <= 0 or E.gone(ev.model) then
 			E.finish(ev, "won", string.format("%s has fallen at %s! Every Hunter who stood against it is being paid.", ev.boss.name, ev.label))
 			return
 		end
@@ -599,7 +599,9 @@ function WorldBoss.kind(E: any, L: any): any
 				end
 			end
 			task.delay(3, function()
-				model:Destroy()
+				pcall(function()
+					model:Destroy()
+				end)
 			end)
 		else
 			-- it sinks back under the street
@@ -609,13 +611,15 @@ function WorldBoss.kind(E: any, L: any): any
 			local lo = ev.floorY
 			for k = 1, 8 do
 				task.delay(k * 0.25, function()
-					if model.Parent then
+					if not E.gone(model) then
 						placeAt(ev, lo - (ev.height + 1) * k / 8)
 					end
 				end)
 			end
 			task.delay(2.3, function()
-				model:Destroy()
+				pcall(function()
+					model:Destroy()
+				end)
 			end)
 		end
 	end

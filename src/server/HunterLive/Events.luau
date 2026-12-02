@@ -115,6 +115,14 @@ end
 local function flatDist(a: Vector3, b: Vector3): number
 	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
 end
+-- (an instance that's been destroyed, or taken out of the world)
+local function gone(inst: any): boolean
+	local ok, parent = pcall(function()
+		return inst.Parent
+	end)
+	return not ok or parent == nil
+end
+Events.gone = gone
 
 function Events.install(L: any): any
 	local S, sim, HW, Npcs, Map = L.S, L.sim, L.HW, L.Npcs, L.Map
@@ -367,6 +375,13 @@ function Events.install(L: any): any
 		end
 		local mult = Events.REWARD.outcome[outcome] or 0.35
 		local list = standings(ev)
+		-- (the top damage: the most dealt, whatever the rank)
+		local topDealer, topDealt = nil, 0
+		for _, e in list do
+			if e.c.dealt > topDealt then
+				topDealer, topDealt = e.player, e.c.dealt
+			end
+		end
 		for _, e in list do
 			local session = S.sessions[e.player]
 			local own = math.clamp(math.max(1, rankOfPlayer(e.player)), 1, 6)
@@ -381,7 +396,7 @@ function Events.install(L: any): any
 			if ev.kind == "worldBoss" and outcome == "won" then
 				r.stats.worldBosses = 1
 				r.stats.bosses = 1 -- (the bounty board's Boss bounty counts it)
-				if e.place == 1 and #list > 1 then
+				if e.player == topDealer and #list > 1 then
 					r.stats.wbossTop = 1
 				end
 			end
@@ -414,9 +429,9 @@ function Events.install(L: any): any
 	local function sweep(ev: any)
 		for i = #ev.monsters, 1, -1 do
 			local m = ev.monsters[i]
-			if m.hum.Health <= 0 or not m.model.Parent then
+			if m.hum.Health <= 0 or gone(m.model) then
 				table.remove(ev.monsters, i)
-				local pos = m.model.Parent and m.model.PrimaryPart and m.model.PrimaryPart.Position
+				local pos = not gone(m.model) and m.model.PrimaryPart and m.model.PrimaryPart.Position
 				if pos and not m.summoned then
 					L.fx("kill", { at = { pos.X, pos.Y, pos.Z }, rank = m.rank, kind = m.kind })
 					local c = L.dropCrystal(pos, m.rank)
@@ -434,7 +449,7 @@ function Events.install(L: any): any
 	local function alive(list: { any }): number
 		local n = 0
 		for _, m in list do
-			if m.hum.Health > 0 and m.model.Parent then
+			if m.hum.Health > 0 and not gone(m.model) then
 				n += 1
 			end
 		end
@@ -582,7 +597,7 @@ function Events.install(L: any): any
 			end)
 		end
 		ev.parts = {}
-		if L.crystals and L.crystals.folder then
+		if L.crystals and L.crystals.folder and not gone(L.crystals.folder) then
 			for _, c in L.crystals.folder:GetChildren() do
 				if c:GetAttribute("LiveEvent") == ev.id then
 					c:Destroy()
@@ -778,7 +793,7 @@ function Events.install(L: any): any
 		for i = #ev.evac.list, 1, -1 do
 			local c = ev.evac.list[i]
 			local cr = c.model.PrimaryPart
-			if not cr or not c.model.Parent or c.state == "down" then
+			if not cr or gone(c.model) or c.state == "down" then
 				-- (knocked down: paramedics take them; not this Hunter's to bring in)
 				table.remove(ev.evac.list, i)
 				ev.evac.lost += 1
@@ -946,7 +961,7 @@ function Events.install(L: any): any
 			end
 			local live = alive(inc.monsters)
 			if ev.keeper then
-				if ev.keeper.hum.Health <= 0 or not ev.keeper.model.Parent then
+				if ev.keeper.hum.Health <= 0 or gone(ev.keeper.model) then
 					ev.keeperDown = true
 					inc.outcome = "break_contained"
 					inc.breakEnd = now - inc.t0 -- (the street's own clock ends it now)
@@ -1204,6 +1219,7 @@ function Events.install(L: any): any
 
 	-- ════════════════════════════ CRYSTAL RAIN ════════════════════════════
 	local RA = cfg.rain
+	local rainOf: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
 	KINDS.crystalRain = {
 		start = function(ev: any, opts: any)
 			local now = os.clock()
@@ -1240,7 +1256,7 @@ function Events.install(L: any): any
 		end,
 		step = function(ev: any, now: number)
 			for i = #ev.drops, 1, -1 do
-				if not ev.drops[i].Parent then
+				if gone(ev.drops[i]) then
 					table.remove(ev.drops, i)
 				end
 			end
@@ -1259,6 +1275,7 @@ function Events.install(L: any): any
 						c:SetAttribute("LiveEvent", ev.id)
 						c:SetAttribute("Expires", math.max(c:GetAttribute("Expires") or 0, ev.endsAt + 5))
 						table.insert(ev.drops, c)
+						rainOf[c] = ev
 						table.insert(fell, v3t(c.Position))
 						local pp = c:FindFirstChildOfClass("ProximityPrompt")
 						if pp then
@@ -1291,12 +1308,11 @@ function Events.install(L: any): any
 	}
 	-- a crystal of the rain was picked up (its prompt; tests call it after pickUp)
 	function E.picked(player: Player, c: any)
-		local id = c and c:GetAttribute("LiveEvent")
-		local ev = id and byId[id]
-		if not ev or ev.state ~= "running" or c.Parent ~= nil or c:GetAttribute("Counted") then
+		local ev = c and rainOf[c]
+		if not ev or ev.state ~= "running" or not gone(c) then
 			return
 		end
-		c:SetAttribute("Counted", true)
+		rainOf[c] = nil
 		local sc = scoreOf(ev, player)
 		sc.crystals += 1
 		sc.pts += 0.5
@@ -1589,6 +1605,8 @@ function Events.install(L: any): any
 		end
 	end
 	E.byId = byId
+	E.endIncident = L.endIncident
+	E.gone = gone
 	return E
 end
 

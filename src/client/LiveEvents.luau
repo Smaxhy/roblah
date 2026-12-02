@@ -1,0 +1,489 @@
+--[[
+	THE EVENTS HUD (BitLeveling, client): what a Hunter walking the city sees of its live events
+	(server/HunterLive/Events.luau and WorldBoss.luau). client/HunterLive.luau hands it every
+	message on Remotes.HunterLive (one line); it takes the ones that are its own:
+
+		{ liveEvents = { view } }     every second while something is running (none: clears)
+		{ liveEventEnd = { id, kind, title, outcome, text, reward? } }
+		{ liveFx = { kind = "crystalFall" | "roar", at, points?, radius? } }
+
+	For each event running, a card on the right of the screen:
+		the event's name (and what kind it is), a timer, the line under it, the objective,
+		its progress (the waves, the Gates sealed), the people waiting to be led out, the boss's
+		Health and phase, the top damage list (a world boss), the Association's bounty, and
+		YOUR PART: your place, your points, your damage, who you led out, what you sealed
+	and over its place in the city, a BEAM of light up into the sky with its name and how far it
+	is (one over each of a Gate storm's open Gates; a green one over the nearest shelter while
+	you're leading someone there), so it can be found from anywhere in a big city. A new event
+	slides a banner in at the top for a few seconds; one that's over shows what you earned.
+
+		LiveEvents.init(opts?)   opts: gui (the ScreenGui's parent), world (the markers'),
+		                         character() -> Model?, me (UserId); left out: the local player's
+		LiveEvents.on(message)
+	The cutscenes (the "cine" fx: gateOpen, worldBoss, eventStart) are the cinematics' to play.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+local C, F = Theme.colors, Theme.fonts
+
+local LiveEvents = {}
+
+-- how each kind is named and coloured
+LiveEvents.KINDS = {
+	["break"] = { word = "DUNGEON BREAK", color = Color3.fromRGB(255, 120, 70) },
+	worldBoss = { word = "WORLD BOSS", color = Color3.fromRGB(255, 64, 76) },
+	gateStorm = { word = "GATE STORM", color = Color3.fromRGB(90, 160, 255) },
+	crystalRain = { word = "MANA SURGE", color = Color3.fromRGB(120, 200, 255) },
+	redAlarm = { word = "RED GATE ALARM", color = Color3.fromRGB(255, 40, 40) },
+}
+local SHELTER = Color3.fromRGB(104, 222, 150)
+local WHITE = Color3.new(1, 1, 1)
+
+local function make(className: string, props: any, parent: Instance?): any
+	local inst = Instance.new(className)
+	for k, v in props do
+		(inst :: any)[k] = v
+	end
+	if parent then
+		inst.Parent = parent
+	end
+	return inst
+end
+local function v3(t: any): Vector3?
+	if type(t) == "table" and type(t[1]) == "number" and type(t[2]) == "number" and type(t[3]) == "number" then
+		return Vector3.new(t[1], t[2], t[3])
+	end
+	return nil
+end
+-- 18200 -> "18,200"
+local function commas(n: number): string
+	local s = tostring(math.floor(math.abs(n) + 0.5))
+	local out = s
+	while true do
+		local k
+		out, k = string.gsub(out, "^(%d+)(%d%d%d)", "%1,%2")
+		if k == 0 then
+			break
+		end
+	end
+	return (if n < 0 then "-" else "") .. out
+end
+LiveEvents.commas = commas
+local function clock(seconds: number): string
+	local s = math.max(0, math.floor(seconds + 0.5))
+	return string.format("%d:%02d", math.floor(s / 60), s % 60)
+end
+LiveEvents.clock = clock
+
+local st: any = nil
+
+local function label(props: any, parent: Instance): TextLabel
+	props.BackgroundTransparency = 1
+	props.TextColor3 = props.TextColor3 or C.text
+	props.FontFace = props.FontFace or F.ui
+	props.TextSize = props.TextSize or 13
+	props.TextXAlignment = props.TextXAlignment or Enum.TextXAlignment.Left
+	props.TextWrapped = if props.TextWrapped == nil then true else props.TextWrapped
+	props.AutomaticSize = props.AutomaticSize or Enum.AutomaticSize.Y
+	props.Size = props.Size or UDim2.new(1, 0, 0, 0)
+	return make("TextLabel", props, parent)
+end
+
+function LiveEvents.init(opts: any?)
+	opts = opts or {}
+	local lp = Players.LocalPlayer
+	local gui = opts.gui or (lp and lp:WaitForChild("PlayerGui"))
+	local world = opts.world or Workspace
+	st = {
+		me = opts.me or (lp and lp.UserId) or 0,
+		character = opts.character or function(): Model?
+			return lp and lp.Character
+		end,
+		cards = {}, -- [id] = { frame, parts..., view, got }
+		markers = {}, -- [key] = { parts, at, label }
+		seen = {}, -- event ids a banner was shown for
+		fx = {}, -- { part, untilT }
+		results = {}, -- { frame, untilT }
+	}
+	local screen = make("ScreenGui", { Name = "LiveEvents", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 6, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, gui)
+	st.screen = screen
+	local panel = make("Frame", {
+		Name = "Panel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 236), Size = UDim2.fromOffset(284, 0),
+		AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
+	}, screen)
+	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, panel)
+	st.panel = panel
+	local banner = make("Frame", {
+		Name = "Banner", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 104), Size = UDim2.fromOffset(460, 58),
+		BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, Visible = false,
+	}, screen)
+	make("UIStroke", { Color = C.crimson, Thickness = 2 }, banner)
+	st.bannerTag = label({ Name = "Tag", Text = "", FontFace = F.display, TextSize = 13, TextColor3 = C.crimsonHi, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 6) }, banner)
+	st.bannerTitle = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 22) }, banner)
+	st.banner = banner
+	local markers = make("Folder", { Name = "LiveEventMarkers" }, world)
+	st.world = markers
+	-- every frame: the timers count down, the distances change, banners and results fade
+	RunService.RenderStepped:Connect(function()
+		LiveEvents.frame()
+	end)
+	return st
+end
+
+-- ── a marker: a beam into the sky over a place, with a name and how far it is ──
+local function marker(key: string, id: number, at: Vector3, color: Color3, text: string)
+	local mk = st.markers[key]
+	if mk and (mk.at - at).Magnitude < 0.5 and mk.text == text then
+		mk.alive = true
+		return
+	end
+	if mk then
+		for _, p in mk.parts do
+			p:Destroy()
+		end
+	end
+	local beam = make("Part", {
+		Name = "EventBeam", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+		Material = Enum.Material.Neon, Color = color, Transparency = 0.55, Size = Vector3.new(2.5, 700, 2.5),
+		CFrame = CFrame.new(at + Vector3.new(0, 350, 0)),
+	}, st.world)
+	beam:SetAttribute("EventMarker", id)
+	local pin = make("Part", {
+		Name = "EventPin", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+		Transparency = 1, Size = Vector3.new(1, 1, 1), CFrame = CFrame.new(at + Vector3.new(0, 26, 0)),
+	}, st.world)
+	pin:SetAttribute("EventMarker", id)
+	local bb = make("BillboardGui", { Name = "Tag", AlwaysOnTop = true, MaxDistance = 5000, Size = UDim2.fromOffset(220, 46), LightInfluence = 0, Adornee = pin }, pin)
+	local name = label({ Name = "Name", Text = text, FontFace = F.display, TextSize = 16, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4 }, bb)
+	local far = label({ Name = "Far", Text = "", FontFace = F.uiBold, TextSize = 13, TextColor3 = WHITE, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Position = UDim2.fromOffset(0, 20) }, bb)
+	local _ = name
+	st.markers[key] = { parts = { beam, pin }, at = at, text = text, far = far, id = id, alive = true }
+end
+
+-- ── one event's card ──
+local function card(v: any): any
+	local c = st.cards[v.id]
+	if c then
+		return c
+	end
+	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
+	local f = make("Frame", { Name = "Event" .. tostring(v.id), Size = UDim2.fromOffset(284, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, LayoutOrder = v.id }, st.panel)
+	make("UIStroke", { Color = K.color, Thickness = 1.5, Transparency = 0.2 }, f)
+	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
+	make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, f)
+	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 1 }, f)
+	local tag = label({ Name = "Kind", Text = K.word, FontFace = F.display, TextSize = 12, TextColor3 = K.color, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 14) }, head)
+	local title = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = 20, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }, head)
+	local timer = label({ Name = "Timer", Text = "", FontFace = F.mono, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0, 60, 0, 34), Position = UDim2.new(1, -60, 0, 0) }, head)
+	local _ = tag
+	local sub = label({ Name = "Sub", Text = "", TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2 }, f)
+	local objective = label({ Name = "Objective", Text = "", FontFace = F.uiBold, TextSize = 13, LayoutOrder = 3 }, f)
+	local progress = label({ Name = "Progress", Text = "", TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 4, Visible = false }, f)
+	local evac = label({ Name = "Evacuation", Text = "", TextSize = 12, TextColor3 = SHELTER, LayoutOrder = 5, Visible = false }, f)
+	-- the boss
+	local bossBox = make("Frame", { Name = "Boss", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 6, Visible = false }, f)
+	local bossName = label({ Name = "BossName", Text = "", FontFace = F.display, TextSize = 13, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 14) }, bossBox)
+	local track = make("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 8), Position = UDim2.fromOffset(0, 16), BorderSizePixel = 0 }, bossBox)
+	local fill = make("Frame", { Name = "Fill", BackgroundColor3 = K.color, Size = UDim2.fromScale(1, 1), BorderSizePixel = 0 }, track)
+	local bossHp = label({ Name = "BossHealth", Text = "", FontFace = F.mono, TextSize = 11, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 10), Position = UDim2.fromOffset(0, 25) }, bossBox)
+	-- the top damage
+	local top = make("Frame", { Name = "TopDamage", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 7, Visible = false }, f)
+	make("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }, top)
+	label({ Name = "Header", Text = "TOP DAMAGE", FontFace = F.display, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 0 }, top)
+	local rows = {}
+	for i = 1, 5 do
+		local row = make("Frame", { Name = "Row" .. i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, Visible = false }, top)
+		local who = label({ Name = "Who", Text = "", TextSize = 12, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -80, 1, 0), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }, row)
+		local dealt = label({ Name = "Dealt", Text = "", FontFace = F.mono, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0, 80, 1, 0), Position = UDim2.new(1, -80, 0, 0) }, row)
+		rows[i] = { frame = row, who = who, dealt = dealt }
+	end
+	local bounty = label({ Name = "Bounty", Text = "", TextSize = 12, TextColor3 = C.money, LayoutOrder = 8, Visible = false }, f)
+	local mine = label({ Name = "Mine", Text = "", FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.accentHi, LayoutOrder = 9 }, f)
+	local far = label({ Name = "Far", Text = "", TextSize = 11, TextColor3 = C.faint, LayoutOrder = 10 }, f)
+	c = { frame = f, title = title, timer = timer, sub = sub, objective = objective, progress = progress, evac = evac, bossBox = bossBox, bossName = bossName, fill = fill, bossHp = bossHp, top = top, rows = rows, bounty = bounty, mine = mine, far = far, color = K.color }
+	st.cards[v.id] = c
+	return c
+end
+
+local function paint(c: any, v: any)
+	c.view = v
+	c.got = os.clock()
+	c.title.Text = tostring(v.title or "")
+	c.sub.Text = tostring(v.sub or "")
+	c.objective.Text = tostring(v.objective or "")
+	c.timer.Text = if type(v.left) == "number" then clock(v.left) else ""
+	local p = v.progress
+	c.progress.Visible = type(p) == "table"
+	if type(p) == "table" then
+		c.progress.Text = string.format("%s %d of %d", tostring(p.label or "Progress"), tonumber(p.have) or 0, tonumber(p.need) or 0)
+	end
+	local e = v.evac
+	c.evac.Visible = type(e) == "table"
+	if type(e) == "table" then
+		c.evac.Text = string.format("Civilians safe: %d · waiting to be led out: %d", tonumber(e.safe) or 0, tonumber(e.waiting) or 0)
+	end
+	local b = v.boss
+	c.bossBox.Visible = type(b) == "table"
+	if type(b) == "table" then
+		local hp, max = tonumber(b.hp) or 0, math.max(1, tonumber(b.maxHp) or 1)
+		c.bossName.Text = string.upper(tostring(b.name or "")) .. (if (tonumber(b.phases) or 1) > 1 then string.format("  ·  PHASE %d/%d", tonumber(b.phase) or 1, tonumber(b.phases) or 1) else "") .. (if b.rising then "  ·  RISING" else "")
+		c.fill.Size = UDim2.fromScale(math.clamp(hp / max, 0, 1), 1)
+		c.bossHp.Text = string.format("%s / %s  (%d%%)", commas(hp), commas(max), math.floor(hp / max * 100 + 0.5))
+	end
+	local top = v.top
+	c.top.Visible = type(top) == "table" and #top > 0
+	for i, row in c.rows do
+		local t = type(top) == "table" and top[i]
+		row.frame.Visible = t ~= nil and t ~= false
+		if t then
+			row.who.Text = string.format("%d. %s", i, tostring(t.name or "?"))
+			row.who.TextColor3 = if t.me then C.accentHi else C.text
+			row.dealt.Text = commas(tonumber(t.dealt) or 0)
+		end
+	end
+	c.bounty.Visible = type(v.bounty) == "number"
+	if type(v.bounty) == "number" then
+		c.bounty.Text = string.format("Association bounty: about %s million won for a fair share", commas(v.bounty))
+	end
+	local m = type(v.mine) == "table" and v.mine or {}
+	local bits = {}
+	if m.place and m.of then
+		table.insert(bits, string.format("#%d of %d", m.place, m.of))
+	end
+	if (tonumber(m.points) or 0) > 0 then
+		table.insert(bits, string.format("%.1f pts", tonumber(m.points) or 0))
+	end
+	if (tonumber(m.dealt) or 0) > 0 then
+		table.insert(bits, commas(tonumber(m.dealt) or 0) .. " dmg")
+	end
+	if (tonumber(m.escorted) or 0) > 0 then
+		table.insert(bits, tostring(m.escorted) .. " led out")
+	end
+	if (tonumber(m.sealed) or 0) > 0 then
+		table.insert(bits, tostring(m.sealed) .. " sealed")
+	end
+	if (tonumber(m.crystals) or 0) > 0 then
+		table.insert(bits, tostring(m.crystals) .. " crystals")
+	end
+	c.mine.Text = "YOUR PART: " .. (if #bits > 0 then table.concat(bits, " · ") else "get there and help")
+end
+
+-- a few seconds of banner when something starts
+local function bannerFor(v: any)
+	if st.seen[v.id] then
+		return
+	end
+	st.seen[v.id] = true
+	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
+	st.bannerTag.Text = K.word
+	st.bannerTag.TextColor3 = K.color
+	st.bannerTitle.Text = tostring(v.title or "") .. (if v.sub then "  ·  " .. tostring(v.sub) else "")
+	st.banner.Visible = true
+	st.bannerUntil = os.clock() + 4.5
+end
+
+local function setEvents(list: { any })
+	local live, marks = {}, {}
+	for _, v in list do
+		if type(v) == "table" and type(v.id) == "number" then
+			live[v.id] = true
+			bannerFor(v)
+			local c = card(v)
+			paint(c, v)
+			local K = LiveEvents.KINDS[v.kind] or { color = C.accent, word = "EVENT" }
+			-- the beams: one over a storm's every open Gate, else one over the event
+			if type(v.marks) == "table" and #v.marks > 0 then
+				for i, at in v.marks do
+					local p = v3(at)
+					if p then
+						local key = v.id .. ":" .. i
+						marks[key] = true
+						marker(key, v.id, p, K.color, tostring(v.title or K.word))
+					end
+				end
+			else
+				local p = v3(v.at)
+				if p then
+					local key = tostring(v.id)
+					marks[key] = true
+					marker(key, v.id, p, K.color, tostring(v.title or K.word))
+				end
+			end
+			-- (leading someone out: the nearest shelter, in green)
+			local sh = type(v.mine) == "table" and v3(v.mine.shelter)
+			if sh then
+				local key = v.id .. ":shelter"
+				marks[key] = true
+				marker(key, v.id, sh, SHELTER, "SHELTER")
+			end
+		end
+	end
+	for id, c in st.cards do
+		if not live[id] then
+			c.frame:Destroy()
+			st.cards[id] = nil
+		end
+	end
+	for key, mk in st.markers do
+		if not marks[key] then
+			for _, p in mk.parts do
+				p:Destroy()
+			end
+			st.markers[key] = nil
+		end
+	end
+end
+
+-- an event is over: its card and marker go, and what you earned shows for a while
+local function ended(e: any)
+	local id = e.id
+	local c = id and st.cards[id]
+	if c then
+		c.frame:Destroy()
+		st.cards[id] = nil
+	end
+	for key, mk in st.markers do
+		if mk.id == id then
+			for _, p in mk.parts do
+				p:Destroy()
+			end
+			st.markers[key] = nil
+		end
+	end
+	local K = LiveEvents.KINDS[e.kind] or { word = "EVENT", color = C.accent }
+	local f = make("Frame", { Name = "Result", Size = UDim2.fromOffset(284, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.08, LayoutOrder = -1 }, st.panel)
+	make("UIStroke", { Color = if e.outcome == "won" then C.good else K.color, Thickness = 1.5 }, f)
+	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
+	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, f)
+	label({ Name = "Title", Text = string.format("%s · %s", tostring(e.title or K.word), if e.outcome == "won" then "DONE" else "OVER"), FontFace = F.display, TextSize = 16, TextColor3 = if e.outcome == "won" then C.good else C.text, LayoutOrder = 1 }, f)
+	label({ Name = "Text", Text = tostring(e.text or ""), TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2 }, f)
+	local r = e.reward
+	if type(r) == "table" then
+		local line = string.format("+%s XP  ·  +%s million won  ·  +%s shards", commas(tonumber(r.xp) or 0), commas(tonumber(r.money) or 0), commas(tonumber(r.shards) or 0))
+		if r.place and r.of then
+			line ..= string.format("  ·  your part: #%d of %d", r.place, r.of)
+		end
+		label({ Name = "Reward", Text = line, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.money, LayoutOrder = 3 }, f)
+	end
+	table.insert(st.results, { frame = f, untilT = os.clock() + 9 })
+end
+
+-- a moment of something seen in the world (the client's own parts; they go by themselves)
+local function fleeting(part: BasePart, life: number)
+	table.insert(st.fx, { part = part, untilT = os.clock() + life })
+end
+local function crystalFall(d: any)
+	for _, t in (type(d.points) == "table" and d.points) or {} do
+		local p = v3(t)
+		if p then
+			local streak = make("Part", {
+				Name = "CrystalFall", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+				Material = Enum.Material.Neon, Color = Color3.fromRGB(130, 200, 255), Transparency = 0.2,
+				Size = Vector3.new(0.4, 60, 0.4), CFrame = CFrame.new(p + Vector3.new(0, 32, 0)),
+			}, st.world)
+			pcall(function()
+				TweenService:Create(streak, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1, Size = Vector3.new(0.15, 4, 0.15), CFrame = CFrame.new(p + Vector3.new(0, 2, 0)) }):Play()
+			end)
+			fleeting(streak, 0.8)
+		end
+	end
+end
+local function roarRing(d: any)
+	local p = v3(d.at)
+	if not p then
+		return
+	end
+	local r = tonumber(d.radius) or 40
+	local ring = make("Part", {
+		Name = "Roar", Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false,
+		Material = Enum.Material.Neon, Color = Color3.fromRGB(255, 210, 170), Transparency = 0.35, Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.4, 6, 6), CFrame = CFrame.new(Vector3.new(p.X, 1, p.Z)) * CFrame.Angles(0, 0, math.rad(90)),
+	}, st.world)
+	pcall(function()
+		TweenService:Create(ring, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.new(0.4, r * 2, r * 2), Transparency = 1 }):Play()
+	end)
+	fleeting(ring, 1)
+end
+
+function LiveEvents.on(d: any)
+	if type(d) ~= "table" or (d.liveEvents == nil and d.liveEventEnd == nil and d.liveFx == nil) then
+		return
+	end
+	if not st then
+		LiveEvents.init()
+	end
+	if type(d.liveEvents) == "table" then
+		setEvents(d.liveEvents)
+	end
+	if type(d.liveEventEnd) == "table" then
+		ended(d.liveEventEnd)
+	end
+	if type(d.liveFx) == "table" then
+		if d.liveFx.kind == "crystalFall" then
+			crystalFall(d.liveFx)
+		elseif d.liveFx.kind == "roar" then
+			roarRing(d.liveFx)
+		end
+	end
+end
+
+-- every frame
+function LiveEvents.frame()
+	if not st then
+		return
+	end
+	local now = os.clock()
+	local ch = st.character()
+	local walking = ch ~= nil and ch:GetAttribute("HunterLive") == true
+	st.panel.Visible = walking
+	local root = ch and (ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart)
+	local here = root and root.Position
+	for _, c in st.cards do
+		local v = c.view
+		if v and type(v.left) == "number" then
+			c.timer.Text = clock(v.left - (now - c.got))
+		end
+		local at = v and v3(v.at)
+		if here and at then
+			c.far.Text = string.format("%s studs away", commas(Vector3.new(at.X - here.X, 0, at.Z - here.Z).Magnitude))
+		end
+	end
+	for _, mk in st.markers do
+		for _, p in mk.parts do
+			p.Transparency = if p.Name == "EventBeam" then (if walking then 0.55 else 1) else 1
+		end
+		if here and mk.far then
+			mk.far.Text = string.format("%s studs", commas(Vector3.new(mk.at.X - here.X, 0, mk.at.Z - here.Z).Magnitude))
+		end
+		local bb = mk.parts[2] and mk.parts[2]:FindFirstChild("Tag")
+		if bb then
+			bb.Enabled = walking
+		end
+	end
+	if st.bannerUntil and now >= st.bannerUntil then
+		st.banner.Visible = false
+		st.bannerUntil = nil
+	end
+	st.banner.Visible = st.banner.Visible and walking
+	for i = #st.results, 1, -1 do
+		local r = st.results[i]
+		if now >= r.untilT then
+			r.frame:Destroy()
+			table.remove(st.results, i)
+		end
+	end
+	for i = #st.fx, 1, -1 do
+		local e = st.fx[i]
+		if now >= e.untilT then
+			e.part:Destroy()
+			table.remove(st.fx, i)
+		end
+	end
+end
+
+return LiveEvents
