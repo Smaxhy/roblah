@@ -1,0 +1,487 @@
+--[[
+	THE DUNGEONS THE SERVER BUILDS (server/HunterLive/DungeonBuilder.luau), on @lune/roblox
+	instances: every class and property is checked against Roblox's real API, without Studio.
+		lune run tests/dungeon_build_check [theme]
+	For every theme, at ranks 1, 3 and 6, with one, two and three stages (and a break's street):
+	  1. the interface the dungeon's rules are written against holds exactly: the model under the
+	     parent, entry (CFrame), exit (Vector3), one room per stage in order with index, kind,
+	     center, size (Vector2), floorY, 10+ spawns, a bossSpot in boss rooms only, a door (a
+	     BasePart) on every room but the last, a name; parts counted right; children named by room
+	  2. rooms are the sizes asked for, in a chain, never overlapping; the entry and the exit are
+	     inside the first
+	  3. every room is one flat open floor: nothing solid stands in it but along its walls,
+	     nothing hangs low over it; spawns and the boss's spot are on the floor, inside their room,
+	     6 studs or more from anything solid, and spread out
+	  4. the way between two rooms is 16 wide and 14 high or more, clear but for its door, and the
+	     door spans it
+	  5. the walls enclose: rays out from each room's middle at three heights hit something solid
+	     every way; the roof is 34 studs up or more
+	  6. it is lit by its own lights: every room has lamps, and no spawn is far from one; the
+	     Lighting service is never touched
+	  7. the part budget (450 for three rooms), everything anchored, decoration untouchable
+	  8. the same spec builds the same dungeon; another seed, another; halls in a row differ
+	And: the themes are a dozen or more, no two with the same floor and walls; themeFor answers
+	for every boss, every monster family and every kind of Gate with a theme that exists.
+	Exit code 1 on any failure.
+]]
+
+local roblox = require("@lune/roblox")
+local process = require("@lune/process")
+local Loader = require("./loader")
+local I = roblox.Instance
+local Vector3, Vector2, CFrame = roblox.Vector3, roblox.Vector2, roblox.CFrame
+
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+local lightingTouched = false
+local lighting = setmetatable({}, { __newindex = function()
+	lightingTouched = true
+end, __index = function(_, k)
+	if k ~= "IsA" and k ~= "FindFirstChild" then
+		lightingTouched = true
+	end
+	return nil
+end })
+Loader.globals = {
+	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = Vector2, Vector3 = Vector3,
+	CFrame = CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
+	game = { GetService = function(_, name)
+		if name == "ReplicatedStorage" then
+			return { WaitForChild = function()
+				return shared
+			end }
+		elseif name == "Lighting" then
+			return lighting
+		end
+		return {}
+	end },
+}
+local server = Loader.preload(Loader.node("src/server", "Server", nil))
+local DB = Loader.require(server.HunterLive.DungeonBuilder)
+local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
+local Bosses = Loader.require(shared.Games.BitLeveling.Bosses)
+local Monsters = Loader.require(shared.Hunter.Monsters)
+
+local ONLY = process.args[1]
+local failures = 0
+local function check(ok: any, msg: string, detail: string?)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if not ok and detail and detail ~= "" then ": " .. detail else ""))
+	if not ok then
+		failures += 1
+	end
+end
+-- many small checks under one line: the first few that fail are named
+local function tally(title: string)
+	local bad, n = {}, 0
+	return function(ok: any, what: string)
+		n += 1
+		if not ok and #bad < 4 then
+			table.insert(bad, what)
+		elseif not ok then
+			bad.more = (bad.more or 0) + 1
+		end
+	end, function()
+		check(#bad == 0, string.format("%s (%d checks)", title, n), table.concat(bad, "; ") .. (if bad.more then string.format(" (+%d more)", bad.more) else ""))
+	end
+end
+
+-- ── boxes ───────────────────────────────────────────────────────────────────
+local function solids(model: Instance): { any }
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.CanCollide then
+			table.insert(out, { part = d, cf = d.CFrame, half = d.Size / 2, floor = d:GetAttribute("Floor") == true, roof = d:GetAttribute("Roof") == true, door = d:GetAttribute("Door") == true })
+		end
+	end
+	return out
+end
+local function distToBox(box: any, p: Vector3): number
+	local l = box.cf:PointToObjectSpace(p)
+	local dx = math.max(math.abs(l.X) - box.half.X, 0)
+	local dy = math.max(math.abs(l.Y) - box.half.Y, 0)
+	local dz = math.max(math.abs(l.Z) - box.half.Z, 0)
+	return math.sqrt(dx * dx + dy * dy + dz * dz)
+end
+-- how far along a ray a box is (nil: it misses)
+local function rayBox(box: any, origin: Vector3, dir: Vector3): number?
+	local o = box.cf:PointToObjectSpace(origin)
+	local d = box.cf:VectorToObjectSpace(dir)
+	local tMin, tMax = 0, math.huge
+	for _, axis in { "X", "Y", "Z" } do
+		local oa, da, ha = (o :: any)[axis], (d :: any)[axis], (box.half :: any)[axis]
+		if math.abs(da) < 1e-9 then
+			if math.abs(oa) > ha then
+				return nil
+			end
+		else
+			local t1, t2 = (-ha - oa) / da, (ha - oa) / da
+			if t1 > t2 then
+				t1, t2 = t2, t1
+			end
+			tMin, tMax = math.max(tMin, t1), math.min(tMax, t2)
+			if tMin > tMax then
+				return nil
+			end
+		end
+	end
+	return tMin
+end
+local function cast(boxes: { any }, origin: Vector3, dir: Vector3): (number?, any)
+	local best, hit = nil, nil
+	for _, b in boxes do
+		local t = rayBox(b, origin, dir)
+		if t and (not best or t < best) then
+			best, hit = t, b
+		end
+	end
+	return best, hit
+end
+-- the corners, edge middles and middle of a box, in the world
+local function samples(box: any): { Vector3 }
+	local out = {}
+	for x = -1, 1 do
+		for y = -1, 1 do
+			for z = -1, 1 do
+				table.insert(out, box.cf * Vector3.new(x * box.half.X, y * box.half.Y, z * box.half.Z))
+			end
+		end
+	end
+	return out
+end
+
+local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
+local function stagesFor(theme: string, n: number): { any }
+	local boss = BOSS[theme] or "orc_warlord"
+	if n == 1 then
+		return if theme == "street" then { { kind = "break" } } else { { kind = "boss", boss = boss } }
+	elseif n == 2 then
+		return { { kind = "halls" }, { kind = "boss", boss = boss } }
+	end
+	return { { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = boss } }
+end
+
+local OW, OH, BAND = DB.OPENING_WIDTH, DB.OPENING_HEIGHT, DB.BAND
+local ORIGIN = Vector3.new(120, -900, 340)
+
+-- everything about one built dungeon
+local function examine(theme: string, rank: number, stages: { any }, label: string)
+	local parent = I.new("Folder")
+	local spec = { theme = theme, rank = rank, seed = 100 + rank * 7 + #stages, origin = ORIGIN, parent = parent, stages = stages }
+	local ok, layout = pcall(DB.build, spec)
+	if not ok then
+		check(false, label .. " builds", tostring(layout))
+		return nil
+	end
+	local t, done = tally(label)
+	local model = layout.model
+	-- 1. the interface
+	t(typeof(model) == "Instance" and model:IsA("Model") and model.Parent == parent, "model: a Model under spec.parent")
+	t(typeof(layout.entry) == "CFrame", "entry: a CFrame")
+	t(typeof(layout.exit) == "Vector3", "exit: a Vector3")
+	t(type(layout.rooms) == "table" and #layout.rooms == #stages, "one room per stage")
+	local count = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			count += 1
+			t(d.Anchored, d.Name .. " is anchored")
+			if not d.CanCollide then
+				t(not d.CanQuery and not d.CanTouch, d.Name .. ": decoration that can still be queried or touched")
+			end
+		end
+	end
+	t(layout.parts == count, string.format("parts says %s, there are %d", tostring(layout.parts), count))
+	t(count <= (if #stages >= 3 then 450 else #stages * 160), string.format("%d parts for %d room(s)", count, #stages))
+	for _, c in model:GetChildren() do
+		t(string.match(c.Name, "^Room%d+$") ~= nil or c.Name == "Sky", "a child named " .. c.Name)
+	end
+	local boxes = solids(model)
+	local lights = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
+			table.insert(lights, { at = (d.Parent :: any).CFrame.Position, range = d.Range, brightness = d.Brightness })
+			t(d.Range <= 60, "a light's range is 60 or less")
+		end
+	end
+	local prev = nil
+	for i, room in layout.rooms do
+		local st = stages[i]
+		local tag = string.format("room %d", i)
+		t(room.index == i and room.kind == st.kind, tag .. ": index and kind")
+		t(typeof(room.center) == "Vector3" and typeof(room.size) == "Vector2" and type(room.floorY) == "number", tag .. ": center, size, floorY")
+		t(type(room.name) == "string" and #room.name > 2, tag .. ": a name")
+		t(type(room.spawns) == "table" and #room.spawns >= 10, tag .. ": 10 or more spawns (" .. tostring(room.spawns and #room.spawns) .. ")")
+		t((room.bossSpot ~= nil) == (st.kind == "boss") and (room.bossSpot == nil or typeof(room.bossSpot) == "Vector3"), tag .. ": a bossSpot in a boss room only")
+		t((room.door ~= nil) == (i < #stages) and (room.door == nil or (typeof(room.door) == "Instance" and room.door:IsA("BasePart"))), tag .. ": a door on every room but the last")
+		t(model:FindFirstChild("Room" .. i) ~= nil, tag .. ": its Model")
+		if typeof(room.center) ~= "Vector3" or typeof(room.size) ~= "Vector2" then
+			continue
+		end
+		local W, D, c, y0 = room.size.X, room.size.Y, room.center, room.floorY
+		-- 2. sizes and the chain
+		if st.kind == "boss" then
+			t(W >= 130 and D >= 130, string.format("%s: a boss room %dx%d", tag, W, D))
+		elseif st.kind == "break" then
+			t(W >= 76 and W <= 90 and D >= 150, string.format("%s: a street %dx%d", tag, W, D))
+		else
+			t(W >= 84 and W <= 120 and D >= 100 and D <= 140, string.format("%s: halls %dx%d", tag, W, D))
+		end
+		t(type(room.height) == "number" and room.height >= 34, tag .. ": walls 34 or more")
+		t(math.abs(c.Y - y0) < 1e-3, tag .. ": its center is on its floor")
+		if prev then
+			t(c.Z + D / 2 < prev.center.Z - prev.size.Y / 2 - 3, tag .. ": comes after the room before it, clear of it")
+			t(math.abs(c.X - prev.center.X) < 1e-3, tag .. ": in line with the room before it")
+		end
+		local function inside(p: Vector3, margin: number): boolean
+			return math.abs(p.X - c.X) <= W / 2 - margin and math.abs(p.Z - c.Z) <= D / 2 - margin
+		end
+		if i == 1 then
+			t(inside(layout.entry.Position, 6) and layout.entry.Position.Y > y0 and layout.entry.Position.Y < y0 + 6, "the entry is inside room 1, just over its floor")
+			t(layout.entry.LookVector.Z < -0.9, "the entry looks into the room")
+			t(inside(layout.exit, 2) and (layout.exit - layout.entry.Position).Magnitude < 40, "the exit is in room 1, by the entry")
+			for _, s in room.spawns do
+				t((s - layout.entry.Position).Magnitude >= 20, "no monster starts on top of the entry")
+			end
+		end
+		-- 3. a flat open floor
+		local floorTop = nil
+		for _, b in boxes do
+			if b.floor and math.abs(b.cf.Position.X - c.X) < 1 and math.abs(b.cf.Position.Z - c.Z) < 6 then
+				floorTop = b.cf.Position.Y + b.half.Y
+				t(b.half.X >= W / 2 and b.half.Z >= D / 2, tag .. ": the floor covers the room")
+			end
+		end
+		t(floorTop ~= nil and math.abs(floorTop - y0) < 1e-3, tag .. ": one floor, its top at floorY")
+		local spots = table.clone(room.spawns)
+		if room.bossSpot then
+			table.insert(spots, room.bossSpot)
+		end
+		for k, s in spots do
+			t(math.abs(s.Y - y0) < 1e-3 and inside(s, 12), string.format("%s: spot %d on the floor, well inside", tag, k))
+			for _, b in boxes do
+				if not b.floor and distToBox(b, s) < 6 then
+					t(false, string.format("%s: spot %d is %.1f studs from %s", tag, k, distToBox(b, s), b.part.Name))
+				end
+			end
+			for k2 = k + 1, #room.spawns do
+				t((s - room.spawns[k2]).Magnitude >= 8, tag .. ": spawns spread out")
+			end
+		end
+		-- (nothing solid in the open floor below 14 studs; nothing at all hanging low over it)
+		local inner = BAND + 1.5
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("Floor") ~= true and d:GetAttribute("Door") ~= true and not (d.Parent and d.Parent:IsA("BasePart")) then
+				local box = { cf = d.CFrame, half = d.Size / 2 }
+				local lo, hi = math.huge, -math.huge
+				local pts = samples(box)
+				for _, p in pts do
+					lo, hi = math.min(lo, p.Y), math.max(hi, p.Y)
+				end
+				local flat = hi <= y0 + 0.4
+				local overhead = lo >= y0 + 14
+				local faint = (not d.CanCollide) and d.Transparency >= 0.6
+				if not flat and not overhead and not faint then
+					for _, p in pts do
+						if inside(p, inner) and p.Y < y0 + 14 then
+							t(false, string.format("%s: %s stands in the open floor (%.0f, %.0f from the middle)", tag, d.Name, p.X - c.X, p.Z - c.Z))
+							break
+						end
+					end
+				end
+			end
+		end
+		-- 4. the way on
+		if room.door and typeof(room.door) == "Instance" then
+			local door = room.door
+			local dz = c.Z - D / 2
+			t(door.CanCollide and door.Anchored, tag .. ": its door is solid")
+			t(door.Size.X >= OW and door.Size.Y >= OH and OW >= 16 and OH >= 14, tag .. ": its door spans the opening")
+			t(math.abs(door.CFrame.Position.X - c.X) < 0.01 and door.CFrame.Position.Z < dz and door.CFrame.Position.Z > dz - 12, tag .. ": its door stands in the wall beyond the room")
+			t(door.CFrame.Position.Y - door.Size.Y / 2 <= y0 + 0.3, tag .. ": its door reaches the floor")
+			-- (with the door gone, the way through is clear: 16 wide, 14 high)
+			for _, x in { -7.9, -4, 0, 4, 7.9 } do
+				for _, h in { 0.6, 7, 13.9 } do
+					local from = Vector3.new(c.X + x, y0 + h, dz + 14)
+					local open = {}
+					for _, b in boxes do
+						if not b.door and not b.floor then
+							table.insert(open, b)
+						end
+					end
+					local hit = cast(open, from, Vector3.new(0, 0, -1))
+					t(hit == nil or hit > 30, string.format("%s: the way on is blocked at x %.0f, height %.0f (%.1f studs in)", tag, x, h, hit or 0))
+				end
+			end
+		end
+		-- 5. the walls enclose
+		local leaks = 0
+		for _, h in { 3, 12, 31 } do
+			local from = Vector3.new(c.X, y0 + h, c.Z)
+			for k = 0, 63 do
+				local a = k / 64 * math.pi * 2
+				local hit = cast(boxes, from, Vector3.new(math.cos(a), 0, math.sin(a)))
+				if not hit or hit > math.max(W, D) then
+					leaks += 1
+				end
+			end
+		end
+		t(leaks == 0, string.format("%s: %d rays from its middle get out", tag, leaks))
+		for _, s in room.spawns do
+			local up = cast(boxes, s + Vector3.new(0, 3, 0), Vector3.new(0, 1, 0))
+			t(up ~= nil and up >= 31, tag .. ": a roof over every spawn, 34 up or more")
+			if not up then
+				break
+			end
+		end
+		-- 6. its own light
+		local lamps = 0
+		for _, l in lights do
+			if inside(l.at, -8) then
+				lamps += 1
+			end
+		end
+		t(lamps >= 6, string.format("%s: %d lamps", tag, lamps))
+		for k, s in spots do
+			local lit = 0
+			for _, l in lights do
+				local dist = (l.at - (s + Vector3.new(0, 3, 0))).Magnitude
+				if dist < l.range then
+					lit += l.brightness * (1 - dist / l.range) ^ 2
+				end
+			end
+			t(lit >= 0.45, string.format("%s: spot %d is in the dark (%.2f)", tag, k, lit))
+		end
+		prev = room
+	end
+	done()
+	return layout, parent
+end
+
+-- a dungeon as numbers, to compare two builds
+local function fingerprint(model: Instance): string
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			local p = d.CFrame.Position
+			table.insert(out, string.format("%s %.2f %.2f %.2f %.2f %.2f %.2f %d %d %d", d.Name, d.Size.X, d.Size.Y, d.Size.Z, p.X, p.Y, p.Z, math.floor(d.Color.R * 255), math.floor(d.Color.G * 255), math.floor(d.Color.B * 255)))
+		end
+	end
+	return table.concat(out, "|")
+end
+
+print("the themes")
+check(type(DB.themes) == "table" and #DB.themes >= 10, string.format("%d themes", #DB.themes))
+do
+	local have = {}
+	for _, id in DB.themes do
+		have[id] = true
+	end
+	local missing = {}
+	for _, id in { "cavern", "nest", "fort", "ruin", "ice", "crypt", "forge", "hive", "grove", "throne", "snowfield", "street" } do
+		if not have[id] then
+			table.insert(missing, id)
+		end
+	end
+	check(#missing == 0, "the twelve asked for are all there", table.concat(missing, ", "))
+end
+
+print("every theme, at ranks 1, 3 and 6, with one, two and three rooms")
+local looks = {}
+for _, theme in DB.themes do
+	if ONLY and ONLY ~= theme then
+		continue
+	end
+	for _, rank in { 1, 3, 6 } do
+		for n = 1, 3 do
+			local layout = examine(theme, rank, stagesFor(theme, n), string.format("%-9s rank %d, %d room(s)", theme, rank, n))
+			if layout and rank == 3 and n == 3 then
+				-- what it is made of, to tell it from the others
+				local floor, wall = nil, nil
+				for _, d in layout.model:GetDescendants() do
+					if d:IsA("BasePart") and d.Name == "Floor" and not floor then
+						floor = d
+					elseif d:IsA("BasePart") and d.Name == "Wall" and not wall then
+						wall = d
+					end
+				end
+				looks[theme] = string.format("%s %d,%d,%d / %s %d,%d,%d", floor and floor.Material.Name or "?", floor and floor.Color.R * 255 or 0, floor and floor.Color.G * 255 or 0, floor and floor.Color.B * 255 or 0, wall and wall.Material.Name or "?", wall and wall.Color.R * 255 or 0, wall and wall.Color.G * 255 or 0, wall and wall.Color.B * 255 or 0)
+				local a, b2 = layout.rooms[1], layout.rooms[2]
+				check(a.name ~= b2.name and (math.abs(a.size.X - b2.size.X) >= 4 or math.abs(a.size.Y - b2.size.Y) >= 4), theme .. ": two halls in a row are not the same room", string.format("%s %dx%d, %s %dx%d", a.name, a.size.X, a.size.Y, b2.name, b2.size.X, b2.size.Y))
+			end
+		end
+	end
+	-- a break's street, and a boss that is very tall, in any theme
+	examine(theme, 4, { { kind = "break" } }, string.format("%-9s as a break", theme))
+	local tall = examine(theme, 6, { { kind = "halls" }, { kind = "boss", boss = "frost_jarl" } }, string.format("%-9s with the tallest boss", theme))
+	if tall then
+		local room = tall.rooms[2]
+		check(room.height >= (BossScenes.bosses.frost_jarl.tall or 30) + 8, theme .. ": its boss room is tall enough for the boss", tostring(room.height))
+	end
+	-- the same spec, the same dungeon
+	local function build(seed: number): any
+		return DB.build({ theme = theme, rank = 3, seed = seed, origin = ORIGIN, parent = I.new("Folder"), stages = stagesFor(theme, 3) })
+	end
+	local ok, same = pcall(function()
+		local one, two, other = fingerprint(build(5).model), fingerprint(build(5).model), fingerprint(build(6).model)
+		return { one == two, one ~= other }
+	end)
+	check(ok and same[1], theme .. ": the same seed builds the same dungeon", if ok then "" else tostring(same))
+	check(ok and same[2], theme .. ": another seed builds another")
+end
+if not ONLY then
+	local seen, twins = {}, {}
+	for theme, look in looks do
+		if seen[look] then
+			table.insert(twins, theme .. " = " .. seen[look])
+		end
+		seen[look] = theme
+	end
+	check(#twins == 0, "no two themes have the same floor and walls", table.concat(twins, ", "))
+end
+check(not lightingTouched, "the Lighting service is never touched")
+
+print("which theme")
+do
+	local have = {}
+	for _, id in DB.themes do
+		have[id] = true
+	end
+	local bad, n = {}, 0
+	for id, def in Bosses do
+		if type(def) == "table" and def.kind ~= "halls" and def.kind ~= "break" then
+			n += 1
+			local scene = BossScenes[id]
+			local theme = DB.themeFor({ boss = id, kind = "raid", rank = scene and scene.rank or 3 })
+			if not (scene and type(scene.kind) == "string" and Monsters.DEFS[scene.kind] and type(scene.scale) == "number" and scene.scale > 0.3 and have[theme]) then
+				table.insert(bad, id)
+			end
+		end
+	end
+	check(#bad == 0, string.format("all %d bosses have a monster, a scale and a theme (BossScenes[bossId])", n), table.concat(bad, ", "))
+	local famBad = {}
+	for fam in Monsters.FAMILIES do
+		if not have[DB.themeFor({ family = fam, kind = "raid", rank = 3 })] then
+			table.insert(famBad, tostring(fam))
+		end
+	end
+	check(#famBad == 0, "every monster family has a place", table.concat(famBad, ", "))
+	check(DB.themeFor({ kind = "break", rank = 2 }) == "street", "a break is in the street")
+	check(DB.themeFor({ kind = "red", rank = 3 }) == "snowfield", "a Red Gate with no boss named is the snowfield")
+	local kinds = {}
+	for r = 1, 6 do
+		kinds[DB.themeFor({ kind = "raid", rank = r })] = true
+	end
+	local distinct = 0
+	for id in kinds do
+		distinct += 1
+		check(have[id], "rank alone gives a theme that exists (" .. id .. ")")
+	end
+	check(distinct >= 4, "ranks alone give different places")
+	check(have[DB.themeFor(nil)] and have[DB.themeFor({ boss = "nobody", family = "nothing", kind = "double" })], "nonsense still gets a place")
+end
+
+if failures > 0 then
+	print(string.format("\n%d check(s) failed.", failures))
+	process.exit(1)
+end
+print("\nEvery dungeon builds: flat open rooms in a chain, walled, roofed, lit, within budget.")
