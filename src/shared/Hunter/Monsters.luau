@@ -747,16 +747,16 @@ local function headgear(ctx: Ctx, head: BasePart, sz: Vector3, pal: any)
 	local helm = b.helm
 	local metal = b.metal or IRON
 	if helm == "dwarf" or helm == "horned" or helm == "miner" or helm == "crest" then
-		deco(ctx, head, "Helm", V(sz.X * 1.12, 0.55, sz.Z * 1.12), V(0, top + 0.02, 0.02), metal, METAL, nil, nil, roleFor("helm"))
-		deco(ctx, head, "HelmRim", V(sz.X * 1.2, 0.12, sz.Z * 1.2), V(0, top - 0.22, 0.02), shade(metal, 0.8), METAL)
+		deco(ctx, head, "Helm", V(hx * 1.12, 0.55, sz.Z * 1.12), V(0, top + 0.02, 0.02), metal, METAL, nil, nil, roleFor("helm"))
+		deco(ctx, head, "HelmRim", V(hx * 1.2, 0.12, sz.Z * 1.2), V(0, top - 0.22, 0.02), shade(metal, 0.8), METAL)
 		if helm == "dwarf" then
 			deco(ctx, head, "NoseGuard", V(0.12, 0.42, 0.1), V(0, top - 0.42, -sz.Z / 2 - 0.06), shade(metal, 0.8), METAL)
 			for _, sd in { 1, -1 } do
-				deco(ctx, head, "Horn", V(0.16, 0.5, 0.16), V(sd * sz.X * 0.58, top + 0.12, 0.05), BONE, nil, nil, A(0, 0, -sd * 55))
+				deco(ctx, head, "Horn", V(0.16, 0.5, 0.16), V(sd * hx * 0.58, top + 0.12, 0.05), BONE, nil, nil, A(0, 0, -sd * 55))
 			end
 		elseif helm == "horned" then
 			for _, sd in { 1, -1 } do
-				deco(ctx, head, "Horn", V(0.24, 1.0, 0.24), V(sd * sz.X * 0.62, top + 0.35, 0.05), BONE, nil, nil, A(-10, 0, -sd * 42))
+				deco(ctx, head, "Horn", V(0.24, 1.0, 0.24), V(sd * hx * 0.62, top + 0.35, 0.05), BONE, nil, nil, A(-10, 0, -sd * 42))
 			end
 		elseif helm == "miner" then
 			deco(ctx, head, "Lamp", V(0.32, 0.3, 0.14), V(0, top + 0.02, -sz.Z / 2 - 0.1), rgb(255, 236, 160), NEON)
@@ -765,12 +765,12 @@ local function headgear(ctx: Ctx, head: BasePart, sz: Vector3, pal: any)
 		end
 	end
 	if b.crown then
-		deco(ctx, head, "Crown", V(sz.X * 1.02, 0.36, sz.Z * 1.02), V(0, top + 0.16, 0), GOLD, METAL, nil, nil, roleFor("crown"))
+		deco(ctx, head, "Crown", V(hx * 1.02, 0.36, sz.Z * 1.02), V(0, top + 0.16, 0), GOLD, METAL, nil, nil, roleFor("crown"))
 		for k = -1, 1 do
-			deco(ctx, head, "Spike", V(0.12, 0.4, 0.12), V(k * sz.X * 0.32, top + 0.45, -sz.Z * 0.45), GOLD, METAL)
+			deco(ctx, head, "Spike", V(0.12, 0.4, 0.12), V(k * hx * 0.32, top + 0.45, -sz.Z * 0.45), GOLD, METAL)
 		end
 	elseif b.circlet then
-		deco(ctx, head, "Circlet", V(sz.X * 1.05, 0.1, sz.Z * 1.05), V(0, sz.Y * 0.22, 0), rgb(220, 226, 236), METAL)
+		deco(ctx, head, "Circlet", V(hx * 1.05, 0.1, sz.Z * 1.05), V(0, sz.Y * 0.22, 0), rgb(220, 226, 236), METAL)
 		deco(ctx, head, "Gem", V(0.16, 0.16, 0.16), V(0, sz.Y * 0.22, -sz.Z / 2 - 0.04), d.eye, NEON, "ball")
 	end
 	if b.feathers then
@@ -1228,7 +1228,9 @@ local function upperBody(ctx: Ctx, parent: BasePart, waist: Vector3, P: any, pal
 		deco(ctx, torso, "Paint", V(0.25, th * 0.7, 0.04), V(-tw * 0.22, th * 0.05, -td / 2 - 0.02), b.paint, nil, nil, A(0, 0, -15))
 	end
 	if b.belly and (o == "rags" or o == "none") then
-		deco(ctx, torso, "Belly", V(tw * 0.62, th * 0.78, 0.06), V(0, -th * 0.05, -td / 2 - 0.02), b.belly)
+		-- (with the kit, a belly of scales that lies on the sculpted chest, a little behind the box's front)
+		local scaled = kitHas("belly_scales")
+		deco(ctx, torso, "Belly", V(tw * 0.62, th * 0.78, 0.06), V(0, -th * 0.05, -td / 2 - (if scaled then -0.035 else 0.02)), b.belly, nil, nil, nil, roleFor("belly_scales"))
 	end
 	if b.jewels then
 		deco(ctx, torso, "Necklace", V(tw * 0.7, 0.14, td * 1.08), V(0, th * 0.34, 0), GOLD, METAL)

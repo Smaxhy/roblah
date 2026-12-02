@@ -80,8 +80,8 @@ MeshLibrary.ROLES = {
 	-- a boss's extra detail (Hunter/Monsters.bossDetail: unseen parts the kit draws, and the richer
 	-- meshes for the pieces a boss has already)
 	"crown_spiked", "pauldron_boss", "core_rune", "spine_ridge", "wing_ragged_r", "wing_ragged_l", "horn_ram",
-	-- (and the trail of mist under a floating wraith)
-	"wisp",
+	-- (and the trail of mist under a floating wraith, a lizard's scaled belly)
+	"wisp", "belly_scales",
 }
 -- a newer role's stand-in in an older kit that hasn't got it (the part keeps the mesh it had)
 MeshLibrary.FALLBACK = { grip_x = "rod_x", grip_y = "rod_y", grip_z = "rod_z" }

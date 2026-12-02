@@ -3077,6 +3077,22 @@ def hood_open():
     return unitf(skin(s, 96, 1300))
 
 
+def belly_scales():
+    """A lizard's or a kobold's belly (0.47 x 0.79 x 0.05, thin along Z): an oval plate of broad
+    scales in rows, each row's lower edge standing proud."""
+    def outline(u):
+        x = -0.5 + u
+        h = 0.5 * math.sqrt(max(0.0, 1 - (2 * x) ** 2)) ** 0.6
+        return x, -max(0.02, h * 0.95), max(0.02, h)
+
+    def thick(x, y, v):
+        rows = (v * 7) % 1.0
+        return 0.3 + 0.2 * rows ** 2
+
+    v, f = slab(outline, 14, 28, thick)
+    return v, f
+
+
 def wisp():
     """The ghostly trail under a wraith (1.6 x 0.8 x 1.4): a twisting tail of mist narrowing
     to a point, the tongues of it trailing back."""
@@ -3139,7 +3155,7 @@ ROLES = {
     # a boss's extra detail (Hunter/Monsters.bossDetail)
     "crown_spiked": crown_spiked, "pauldron_boss": pauldron_boss, "core_rune": core_rune, "spine_ridge": spine_ridge,
     "wing_ragged_r": lambda: wing_ragged(True), "wing_ragged_l": lambda: wing_ragged(False), "horn_ram": horn_ram,
-    "wisp": wisp,
+    "wisp": wisp, "belly_scales": belly_scales,
 }
 FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster", "gem"}
 
