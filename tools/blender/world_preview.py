@@ -229,7 +229,7 @@ def render(place, view, use_kit, kit_data, path, samples):
     elif kind == "hall":
         mood = {"ambient": [70, 74, 84], "fog": [20, 22, 28], "density": 0.05, "lightScale": 3.0}
     else:
-        mood = {"ambient": [10, 10, 12], "fog": [2, 2, 3], "density": 0.05, "lightScale": float(os.environ.get("DUNGEON_LIGHT", "4"))}
+        mood = {"ambient": [10, 10, 12], "fog": [2, 2, 3], "density": 0.05, "lightScale": float(os.environ.get("DUNGEON_LIGHT", "2"))}
     scale = float(os.environ.get("WORLD_SCALE", "1.0"))
     W, H = view.get("size") or (960, 540)
     W, H = int(W * scale), int(H * scale)
