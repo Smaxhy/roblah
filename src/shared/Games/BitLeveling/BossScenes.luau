@@ -1,34 +1,25 @@
 --[[
-	BOSS SCENES (BitLeveling, ORIGINAL staging): where each boss of Bosses.luau is fought, what it
-	is on the stage, and how its moves look. Pure data: the client's own raid scenes read it
-	(client/UI/RaidScenes, RaidChambers, RaidActors, RaidFx); the engine never does.
+	BOSS SCENES (BitLeveling, ORIGINAL staging): what each boss of Bosses.luau is in the world, and
+	where it is fought. Pure data. The server's dungeons read it: HunterLive/Dungeon stands the
+	boss up from `kind` and `scale`; HunterLive/DungeonBuilder builds its place from `theme` (and
+	makes the boss room tall enough for `tall` and `hover`, and lights a `red` Gate red).
 
-	  BossScenes.bosses[bossId] = {
+	  BossScenes[bossId] (the same as BossScenes.bosses[bossId]) = {
 	    kind      the monster it is (Hunter/Monsters kind id: the game's own model)
 	    tall      how tall it stands, in studs (a Hunter is about five and a half: a boss towers)
 	    scale     the same thing as a multiple of the kind's own model (what a spawner passes on:
 	              tall / the model's own height, measured on the built models)
 	    rank      the Gate's real rank, 1 (E) to 6 (S)          red  a Red Gate's boss
-	    theme     its chamber (BossScenes.themes; built from parts by client/UI/RaidChambers)
-	    variant   a turn on the theme (optional)                light  { r, g, b } to override the
-	              rank's own colour (a Red Gate is always lit red)
-	    hover     how high its body rides (fliers, wraiths)     dais   how high it stands
-	    entrance  how it is revealed: "stand" (it's there when the lights reach it), "stride" (it
-	              walks out of the dark), "drop" (from above), "rise" (out of the floor or the
-	              water), "wake" (still as stone, then the eyes)
-	    minion    the kin it calls (a Monsters kind), for its summoning moves
-	    moves     [move id] = { style, element?, minion? }: how the move is drawn
+	    theme     its dungeon (BossScenes.themes; built from parts by server/HunterLive/DungeonBuilder)
+	    variant   a turn on the theme, hover (how high a flier or a wraith rides), dais, entrance
+	              ("stand" | "stride" | "drop" | "rise" | "wake": how it could be revealed), minion (its
+	              kin, a Monsters kind) and moves ([move id] = { style, element?, minion? }: how each
+	              of its moves could be drawn) are notes for whoever stages its fight; nothing reads
+	              them yet
 	  }
-	  Move styles (client/UI/RaidFx): strike (a blow at one of you), slam (a blow that breaks the
-	  floor), sweep (an arc across the party), breath (a cone from its mouth), nova (a ring off
-	  it), rain (things falling on everyone), summon (its kin rush you), wave (a wall of water or
-	  cold rolling over you), web, gaze (a pulse that takes the light), collapse (the roof), storm
-	  (shards flung round it), shot (something loosed at one of you), dive (from the air),
-	  phantoms (from three sides), roar.
-
-	  BossScenes.foes[foeId]: an ordinary fight's foe (Foes.luau) as a monster kind and a place.
-	  BossScenes.kindFor(enemy, name, Monsters) and BossScenes.placeFor(...) work it out for any
-	  fight the engine sends.
+	  BossScenes.familyTheme[family]: where a monster family lives (its dungeon's theme).
+	  BossScenes.foes[foeId], BossScenes.kindFor(enemy, name, Monsters) and BossScenes.placeFor(...)
+	  work out a monster kind and a place for any other foe the engine names.
 
 	Nothing here is a canon individual or a canon place: the bosses are the game's own, and so are
 	their rooms.
@@ -37,7 +28,7 @@
 local BossScenes = {}
 
 -- ── the chambers ─────────────────────────────────────────────────────────────
--- (what a theme is called on the HUD, and a line for the docs; the parts are RaidChambers')
+-- (what a theme is called, and a line for the docs; the parts are server/HunterLive/DungeonBuilder's)
 BossScenes.themes = {
 	cavern = { name = "Limestone Cavern", line = "Stalactites, a rough stone floor, mana crystals in the walls." },
 	mine = { name = "Crystal Mine", line = "Timber frames down a tunnel, rails, a cart, seams of crystal." },
@@ -53,7 +44,7 @@ BossScenes.themes = {
 	snowfield = { name = "Snowfield", line = "Open snow under a strange sky, dead pines, standing ice." },
 	ridge = { name = "Sky Ridge", line = "A ledge above the clouds, rock spires, a nest of branches." },
 	lair = { name = "Volcanic Lair", line = "Basalt columns round a lake of fire, a hoard, embers." },
-	-- (ordinary fights and duels: smaller places)
+	-- (a Dungeon Break, and places a fight outside a Gate could be: only the street has a dungeon)
 	street = { name = "The Street", line = "Asphalt, lamps, shopfronts; a Gate's light down the road." },
 	alley = { name = "Back Alley", line = "Brick walls, a fire escape, one lamp." },
 	dojo = { name = "Training Hall", line = "A sparring ring on a wooden floor, racks, banners." },
@@ -94,7 +85,7 @@ BossScenes.bosses = {
 		moves = { cleave = { style = "slam" }, roar = { style = "roar" } },
 	},
 	naga_matriarch = {
-		kind = "naga_tidecaller", tall = 16.5, scale = 2.17, rank = 3, red = true, theme = "ruin", entrance = "rise", dais = 1.6,
+		kind = "naga_tidecaller", tall = 15, scale = 1.97, rank = 3, red = true, theme = "ruin", entrance = "rise", dais = 1.6,
 		moves = { trident = { style = "strike", element = "water" }, coil = { style = "sweep", element = "water" }, tide = { style = "wave", element = "water" } },
 	},
 	elf_huntmaster = {

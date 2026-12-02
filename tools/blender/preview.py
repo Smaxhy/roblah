@@ -708,7 +708,7 @@ def kit_items(layout):
     return items
 
 
-# ── the raid scenes (dump_layout.luau -- raid): the place, the party, the enemy, the game's camera ──
+# ── whole places (dump_layout.luau -- dungeon): every part and light in the world, a camera in it ──
 RAID_SIZES = {"pc": (960, 600), "phone": (390, 844)}
 
 
@@ -884,32 +884,6 @@ def raid_sheet(paths, labels, cols, path, cell_w):
     print("wrote", path)
 
 
-def raid(args):
-    """preview.py raid [ids,comma|all] [pc|phone|both] [sheet columns]: a still of every raid scene from
-    the game's own camera, and contact sheets of them (out/raid/)."""
-    data = json.load(open(os.path.join(OUT, "raid.json")))
-    ids = None if not args or args[0] == "all" else set(args[0].split(","))
-    devices = ["pc", "phone"] if len(args) < 2 or args[1] == "both" else [args[1]]
-    out = os.path.join(OUT, "raid")
-    os.makedirs(out, exist_ok=True)
-    samples = int(os.environ.get("RAID_SAMPLES", "16"))
-    for device in devices:
-        paths, labels = [], []
-        for scene in data["scenes"]:
-            if ids and scene["id"] not in ids:
-                continue
-            path = os.path.join(out, f"{scene['id']}_{device}.png")
-            raid_render(scene, device, path, samples)
-            paths.append(path)
-            labels.append(f"{scene.get('title') or scene['id']} [{scene['count']} parts]")
-            print("wrote", path, flush=True)
-        if len(paths) > 1:
-            cols = int(args[2]) if len(args) > 2 else (3 if device == "pc" else 8)
-            per = cols * (3 if device == "pc" else 2)
-            for n in range(0, len(paths), per):
-                raid_sheet(paths[n:n + per], labels[n:n + per], cols, os.path.join(out, f"sheet_{device}_{n // per + 1}.jpg"), 480 if device == "pc" else 180)
-
-
 def dungeon(args):
     """preview.py dungeon [themes,comma|all] [views,comma|all]: the server's dungeons (dump_layout.luau --
     dungeon) from above with the roofs off and from a character's eye, lit only by their own lights
@@ -943,10 +917,6 @@ def main():
     what = sys.argv[sys.argv.index("--") + 1] if "--" in sys.argv else (sys.argv[1] if len(sys.argv) > 1 else "all")
     if what == "dungeon":
         dungeon(sys.argv[sys.argv.index("dungeon") + 1:])
-        return
-    if what == "raid":
-        rest = sys.argv[sys.argv.index("raid") + 1:]
-        raid(rest)
         return
     layout = json.load(open(LAYOUT))
     rank = "EDCBAS"

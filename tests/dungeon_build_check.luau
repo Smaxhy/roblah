@@ -257,7 +257,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			table.insert(spots, room.bossSpot)
 		end
 		for k, s in spots do
-			t(math.abs(s.Y - y0) < 1e-3 and inside(s, 12), string.format("%s: spot %d on the floor, well inside", tag, k))
+			t(math.abs(s.Y - y0) < 1e-3 and inside(s, 18 - 1e-3), string.format("%s: spot %d on the floor, 18 studs or more from the walls", tag, k))
 			for _, b in boxes do
 				if not b.floor and distToBox(b, s) < 6 then
 					t(false, string.format("%s: spot %d is %.1f studs from %s", tag, k, distToBox(b, s), b.part.Name))
@@ -482,6 +482,46 @@ do
 	end
 	check(distinct >= 4, "ranks alone give different places")
 	check(have[DB.themeFor(nil)] and have[DB.themeFor({ boss = "nobody", family = "nothing", kind = "double" })], "nonsense still gets a place")
+	-- the monsters that belong in each place
+	local empty, unknown = {}, {}
+	for _, id in DB.themes do
+		for r = 1, 6 do
+			local kinds = DB.monstersFor(id, r)
+			if id ~= "street" and #kinds == 0 then
+				table.insert(empty, id .. " " .. r)
+			end
+			for _, kind in kinds do
+				if not Monsters.DEFS[kind] then
+					table.insert(unknown, tostring(kind))
+				end
+			end
+		end
+	end
+	check(#empty == 0 and #unknown == 0, "every place but the street names the monsters that live in it, at every rank", table.concat(empty, ", ") .. " " .. table.concat(unknown, ", "))
+	check(#DB.monstersFor("street", 3) == 0, "the street holds whatever came out of the Gate")
+	-- every boss fits its own room at its own size
+	local tight = {}
+	for id, scene in BossScenes.bosses do
+		local layout = DB.build({ theme = DB.themeFor({ boss = id }), rank = scene.rank, seed = 3, origin = ORIGIN, parent = I.new("Folder"), stages = { { kind = "halls" }, { kind = "boss", boss = id } } })
+		local room = layout.rooms[2]
+		local model = Monsters.build(scene.kind)
+		local lo, hi, wide = math.huge, -math.huge, 0
+		local root = model.PrimaryPart.CFrame
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.95 then
+				local rel = root:ToObjectSpace(d.CFrame)
+				local reach = d.Size.Magnitude / 2
+				lo, hi = math.min(lo, rel.Position.Y - d.Size.Y / 2), math.max(hi, rel.Position.Y + d.Size.Y / 2)
+				wide = math.max(wide, math.sqrt(rel.Position.X ^ 2 + rel.Position.Z ^ 2) + reach)
+			end
+		end
+		local tall = (hi - lo) * scene.scale + (scene.hover or 0)
+		local clear = math.min(room.size.X / 2, room.size.Y * 0.3) - 12
+		if not (math.abs((hi - lo) * scene.scale - scene.tall) < scene.tall * 0.12 and room.height >= tall + 6 and wide * scene.scale <= clear) then
+			table.insert(tight, string.format("%s (%.0f tall, %.0f round, in a room %d high with %.0f clear)", id, tall, wide * scene.scale, room.height, clear))
+		end
+	end
+	check(#tight == 0, "every boss, at its scale, stands as tall as it says and fits its room", table.concat(tight, "; "))
 end
 
 if failures > 0 then

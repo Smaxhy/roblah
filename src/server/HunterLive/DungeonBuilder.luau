@@ -1597,6 +1597,44 @@ function DungeonBuilder.describe(id: string): any
 	return { id = known(id), names = S.names, outdoors = S.sky == true }
 end
 
+-- the monsters that live in a place: the kinds (Hunter/Monsters) of the families whose home it
+-- is (BossScenes.familyTheme), of the Gate's rank or the one under it, so a spider nest can be
+-- full of spiders. Empty when there is nothing to say (a break's street holds whatever came out).
+function DungeonBuilder.monstersFor(theme: string, rank: number?): { string }
+	local out = {}
+	local Monsters: any = nil
+	pcall(function()
+		Monsters = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Monsters"))
+	end)
+	if not (Monsters and Monsters.DEFS and BossScenes and BossScenes.familyTheme) then
+		return out
+	end
+	local want = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
+	local byGap: { [number]: { string } } = {}
+	for _, kind in Monsters.ORDER or {} do
+		local def = Monsters.DEFS[kind]
+		if def and BossScenes.familyTheme[def.family] == theme and type(def.rank) == "number" then
+			local gap = if def.rank <= want then want - def.rank else (def.rank - want) + 10
+			byGap[gap] = byGap[gap] or {}
+			table.insert(byGap[gap], kind)
+		end
+	end
+	-- its own rank and the one under it; failing those, the nearest rank it has
+	for gap = 0, 1 do
+		for _, kind in byGap[gap] or {} do
+			table.insert(out, kind)
+		end
+	end
+	if #out == 0 then
+		for gap = 2, 16 do
+			if byGap[gap] then
+				return byGap[gap]
+			end
+		end
+	end
+	return out
+end
+
 -- ── build ───────────────────────────────────────────────────────────────────
 -- how big a room is: halls about 90 by 110, a break's street 80 by 160, a boss room 130 square
 -- or more; each a little bigger with rank, no two in a row the same shape
