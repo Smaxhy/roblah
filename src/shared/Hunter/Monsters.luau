@@ -710,23 +710,25 @@ local function headgear(ctx: Ctx, head: BasePart, sz: Vector3, pal: any)
 	local b, d = ctx.b, ctx.d
 	local top = sz.Y / 2
 	local hair = b.hair
+	-- (the skull's width: a head mesh that holds its ears is wider than the skull)
+	local hx = math.min(sz.X, sz.Z * 1.2)
 	if hair and not b.hood and (b.helm == nil or b.helm == "none") then
 		local st = b.hairStyle or "short"
 		if st == "long" then
-			deco(ctx, head, "Hair", V(sz.X * 1.06, 0.28, sz.Z * 1.06), V(0, top + 0.06, 0.03), hair)
-			deco(ctx, head, "Hair", V(sz.X * 1.0, sz.Y * 1.45, 0.24), V(0, -0.22, sz.Z / 2 + 0.06), hair)
+			deco(ctx, head, "Hair", V(hx * 1.06, 0.28, sz.Z * 1.06), V(0, top + 0.06, 0.03), hair)
+			deco(ctx, head, "Hair", V(hx * 1.0, sz.Y * 1.45, 0.24), V(0, -0.22, sz.Z / 2 + 0.06), hair)
 		elseif st == "topknot" then
-			deco(ctx, head, "Hair", V(sz.X * 1.02, 0.18, sz.Z * 1.02), V(0, top + 0.04, 0), hair)
+			deco(ctx, head, "Hair", V(hx * 1.02, 0.18, sz.Z * 1.02), V(0, top + 0.04, 0), hair)
 			deco(ctx, head, "Hair", V(0.45, 0.45, 0.45), V(0, top + 0.32, 0.12), hair, nil, "ball")
 		elseif st == "mohawk" then
 			deco(ctx, head, "Hair", V(0.22, 0.5, sz.Z * 1.1), V(0, top + 0.2, 0.05), hair)
 		elseif st == "wild" then
 			for k = 0, 4 do
 				local a = k / 5 * math.pi * 2
-				deco(ctx, head, "Hair", V(0.6, 0.6, 0.6), V(math.cos(a) * sz.X * 0.36, top + 0.08 - (k % 2) * 0.15, math.sin(a) * sz.Z * 0.3 + 0.12), hair, nil, "ball")
+				deco(ctx, head, "Hair", V(0.6, 0.6, 0.6), V(math.cos(a) * hx * 0.36, top + 0.08 - (k % 2) * 0.15, math.sin(a) * sz.Z * 0.3 + 0.12), hair, nil, "ball")
 			end
 		else
-			deco(ctx, head, "Hair", V(sz.X * 1.04, 0.22, sz.Z * 1.04), V(0, top + 0.04, 0.02), hair)
+			deco(ctx, head, "Hair", V(hx * 1.04, 0.22, sz.Z * 1.04), V(0, top + 0.04, 0.02), hair)
 		end
 	end
 	if b.hood then
@@ -2178,7 +2180,9 @@ PLANS.elemental = function(ctx)
 	if el ~= "mana" then
 		for _, sd in { 1, -1 } do
 			local nm = if sd > 0 then "ArmR" else "ArmL"
-			local fist = joint(ctx, core, "Fist", V(0.9, 1.0, 0.9) * big, V(sd * (coreSz.X / 2 + 0.9), 0.0, -0.2), V(0, -0.6, 0), if el == "earth" then shade(d.c, 0.9) else d.a, if el == "earth" then ROCK elseif el == "frost" then ICE else NEON, nil, nil, nil, nm)
+			-- (a fist of what it is made of: rock, a lick of flame, ice, a knot of cloud)
+			local fistRole = if el == "fire" then roleFor("flame_core") elseif el == "frost" then roleFor("crystal_cluster") elseif el == "storm" then roleFor("boulder") else nil
+			local fist = joint(ctx, core, "Fist", V(0.9, 1.0, 0.9) * big, V(sd * (coreSz.X / 2 + 0.9), 0.0, -0.2), V(0, -0.6, 0), if el == "earth" then shade(d.c, 0.9) else d.a, if el == "earth" then ROCK elseif el == "frost" then ICE else NEON, nil, nil, fistRole, nm)
 			local _ = fist
 		end
 	end
