@@ -731,6 +731,12 @@ THEMES.nest = {
 		for _ = 1, 3 do
 			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(20, room.D - 20)), r(14, 26), web, M.Fabric, 0.72)
 		end
+		-- what the brood caught, picked clean, by the end walls
+		b:ends(room, 30, function(base)
+			local at = base * CFrame.new(r(-6, 6), 0, -r(6, 7.6))
+			b:deco(V3(2.4, 2.4, 2.4), at * CFrame.new(0, 1.0, 0), rgb(214, 206, 186), M.SmoothPlastic, { shape = BALL, name = "Skull" })
+			b:deco(V3(2.6, 2.6, 2.6), at * CFrame.new(2.0, 0.8, 0.4), rgb(196, 188, 168), M.SmoothPlastic, { shape = BALL, name = "Bones" })
+		end, 22)
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		local top = room.floorY + room.H
@@ -1031,6 +1037,13 @@ THEMES.grove = {
 				b:deco(V3(0.2, 2.4, 1.6), room:cf(side * (room.W / 2 - 4.5), 9.6, room.D * k / 4), rgb(240, 240, 232), M.SmoothPlastic, { name = "Charm" })
 			end
 		end
+		-- glowcaps at the roots of the trunks
+		b:sides(room, 48, function(base)
+			local at = (base * CFrame.new(r(-6, 6), 0, -r(7, 8.4))).Position
+			local h = r(1.6, 2.8)
+			b:post(at, h, 0.6, rgb(220, 206, 186), M.SmoothPlastic, { deco = true, name = "Glowcap" })
+			b:deco(V3(2.2, 2.2, 2.2), CFrame.new(at + V3(0, h + 0.3, 0)), rgb(255, 170, 110), M.Neon, { shape = BALL, name = "Cap", role = "mushroom_cap" })
+		end)
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		-- a paper lantern on a line from the canopy
@@ -1099,6 +1112,10 @@ THEMES.ice = {
 			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 28), rgb(232, 240, 248), M.Snow, 0)
 		end
 		b:deco(V3(room.W, 0.1, room.D), room:cf(0, 0.34, room.D / 2), WHITE, M.Neon, { transparency = 0.93, name = "Frost" })
+		-- frost grown in clusters at the foot of the walls
+		b:sides(room, 46, function(base)
+			b:crystals((base * CFrame.new(r(-6, 6), 0, -r(5.5, 6.5))).Position, r(4, 6), pale(room.S.light, 0.4), nil, false)
+		end)
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		local top = room.floorY + room.H
@@ -1397,6 +1414,13 @@ THEMES.snowfield = {
 		for _ = 1, 5 do
 			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 30), rgb(196, 208, 226), M.Snow, 0)
 		end
+		-- more dead pines along the walls, shorter ones
+		b:sides(room, 52, function(base)
+			local at = base * CFrame.new(r(-8, 8), 0, -r(6, 7))
+			local th = r(12, 18)
+			b:post(at.Position, th, 1.3, rgb(52, 44, 44), M.Wood, { name = "Pine", role = "pine_dead" })
+			b:deco(V3(5, 0.45, 0.45), at * CFrame.new(0, th * 0.7, 0) * CFrame.Angles(0, r(0, 3), 0.2), rgb(52, 44, 44), M.Wood, { name = "Pine", role = "branch_bare" })
+		end)
 	end,
 	boss = function(b: any, room: any)
 		local r = b.rand
@@ -1463,6 +1487,12 @@ THEMES.ridge = {
 			b:solid(V3(1.8, 17, 1.8), at * CFrame.Angles(0, 0, sx * 0.2) * CFrame.new(0, 8, 0), wood, M.Wood, { name = "DeadTree", role = "tree_dead" })
 			b:deco(V3(8, 0.7, 0.7), at * CFrame.new(sx * -3.6, 17.5, 0) * CFrame.Angles(0, 0.4, sx * 0.4), wood, M.Wood, { name = "DeadTree", role = "branch_bare" })
 		end
+		-- what its hunters left: the bones and skulls of their prey at the foot of the rock
+		b:sides(room, 40, function(base)
+			local at = base * CFrame.new(r(-6, 6), 0, -r(6, 7.6))
+			b:deco(V3(2.4, 2.4, 2.4), at * CFrame.new(0, 1.0, 0), rgb(214, 206, 186), M.SmoothPlastic, { shape = BALL, name = "Skull" })
+			b:solid(V3(2.8, 2.8, 2.8), at * CFrame.new(2.2, 0.9, 0.6), rgb(196, 188, 168), M.SmoothPlastic, { shape = BALL, name = "Bones" })
+		end)
 	end,
 	boss = function(b: any, room: any)
 		local wood = rgb(74, 58, 46)
@@ -1516,6 +1546,15 @@ THEMES.lair = {
 			b:flat(room, r(-room.W / 4, room.W / 4), z, r(20, 44), 0.9, fire, M.Neon, 0.1, r(-0.5, 0.5))
 			b:flat(room, r(-room.W / 3, room.W / 3), z + r(-8, 8), r(16, 26), r(12, 20), rgb(90, 34, 26), M.CrackedLava, 0, r(0, 1.5))
 		end
+		-- gold spilled along the walls, and the skulls of what came for it
+		b:sides(room, 36, function(base, i)
+			local at = base * CFrame.new(r(-5, 5), 0, -r(7, 8.2))
+			if (i + room.index) % 2 == 0 then
+				b:solid(V3(3.6, 3.6, 3.6), at * CFrame.new(0, 0.4, 0), rgb(236, 186, 70), M.Foil, { shape = BALL, name = "Hoard", role = "hoard_pile" })
+			else
+				b:deco(V3(2.4, 2.4, 2.4), at * CFrame.new(0, 1.0, 0), rgb(200, 190, 170), M.SmoothPlastic, { shape = BALL, name = "Skull" })
+			end
+		end)
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		-- a tooth of the roof with fire at its tip
