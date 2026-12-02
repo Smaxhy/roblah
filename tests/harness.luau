@@ -685,6 +685,40 @@ meta.__index = function(p, key)
 	if key == "TextFits" then
 		return true
 	end
+	-- (lune has no PivotTo / GetPivot: a model is moved by its root, and every part with it)
+	if key == "PivotTo" or key == "GetPivot" then
+		local function rootOf(): any
+			local ok, primary = pcall(function()
+				return real.PrimaryPart
+			end)
+			if ok and primary then
+				return primary
+			end
+			if real:IsA("BasePart") then
+				return real
+			end
+			return real:FindFirstChildWhichIsA("BasePart", true)
+		end
+		if key == "GetPivot" then
+			return function()
+				local root = rootOf()
+				return if root then root.CFrame else roblox.CFrame.new()
+			end
+		end
+		return function(_self, cf)
+			local root = rootOf()
+			local from = if root then root.CFrame else nil
+			local parts = real:GetDescendants()
+			if real:IsA("BasePart") then
+				table.insert(parts, real)
+			end
+			for _, d in parts do
+				if d:IsA("BasePart") then
+					d.CFrame = if from then cf * from:ToObjectSpace(d.CFrame) else cf
+				end
+			end
+		end
+	end
 	local v = real[key]
 	if type(v) == "function" then
 		-- a method this harness doesn't special-case: call it on the real instance

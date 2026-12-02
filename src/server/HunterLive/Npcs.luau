@@ -237,7 +237,18 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 			if now > c.until_ then
 				c.hum.Health = c.hum.MaxHealth
 				c.state = "walk"
-				c.model:PivotTo(CFrame.new(waypoints[rng:NextInteger(1, #waypoints)] + Vector3.new(0, 3, 0)))
+				-- (no PivotTo offline: the tests' models are moved part by part)
+				local to = CFrame.new(waypoints[rng:NextInteger(1, #waypoints)] + Vector3.new(0, 3, 0))
+				if not pcall(function()
+					c.model:PivotTo(to)
+				end) then
+					local from = root.CFrame
+					for _, d in c.model:GetDescendants() do
+						if d:IsA("BasePart") then
+							d.CFrame = to * from:ToObjectSpace(d.CFrame)
+						end
+					end
+				end
 				for _, p in c.model:GetDescendants() do
 					if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
 						-- back to what it was (a lens stays see-through; a part under a mesh stays hidden)

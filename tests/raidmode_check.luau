@@ -17,6 +17,8 @@
 	     can clear a rostered raid alone (a quarter of the time or better at every rank: the low
 	     ranks are kind, S is not), a strong one nearly always, one a rank under almost never;
 	     and pulling out when badly hurt keeps most of the others alive
+	  7. going to get one: the roster desk, a guild's strike list and the licence desk each
+	     put a real Gate's card in front of their own Hunters, at once
 	Exit code 1 on any failure.
 ]]
 
@@ -352,6 +354,82 @@ do
 	check(strongOk, "a strong one nearly always (85+)")
 	check(underOk, "one a rank under almost never (20 or fewer)")
 	check(carefulOk, "and a Hunter who drinks and pulls out when badly hurt mostly lives (at most 30 in 100 die, and fewer than the reckless)")
+end
+
+-- 7. going to get one
+print("7. going to get a raid")
+do
+	local kinds = {
+		{ aff = "roster", career = "freelance_hunter", act = "bl_roster", up = "bl_roster_up", card = "^hw_raid_%a$" },
+		{ aff = "guild", career = "guild_hunter", act = "bl_guild_raid", up = "bl_guild_raid_up", card = "^hw_raid_%a_guild$" },
+		{ aff = "own", career = nil, act = "bl_licence", up = "bl_licence_up", card = "^hw_raid_%a_own$" },
+	}
+	local function make(seed: number, k: any): any
+		local life = hunter(seed, 3, 0.5, k.career)
+		if k.aff == "own" then
+			life.flags.sgg_own = true
+		end
+		for _, id in { k.act, k.up } do
+			life[sim:budgetOf(sim.activitiesById[id])] = 6
+		end
+		return life
+	end
+	local offered, wrongly = 0, {}
+	for _, k in kinds do
+		local life = make(700, k)
+		for _, other in kinds do
+			local visible, enabled = sim:activityState(life, sim.activitiesById[other.act])
+			if other == k then
+				if visible and enabled then
+					offered += 1
+				end
+			elseif visible and enabled then
+				table.insert(wrongly, k.aff .. " is offered " .. other.act)
+			end
+		end
+	end
+	check(offered == 3 and #wrongly == 0, "the roster desk, the guild's strike list and the licence desk are each open to their own Hunters only" .. (if #wrongly > 0 then ": " .. table.concat(wrongly, "; ") else ""))
+	local up, right, strange, upRank, total = 0, 0, 0, 0, 0
+	for i, k in kinds do
+		for seed = 1, 30 do
+			local life = make(7000 + i * 100 + seed, k)
+			local rep = sim:doActivity(life, k.act)
+			total += 1
+			if rep and life.pending then
+				up += 1
+				if string.match(life.pending, k.card) then
+					right += 1
+					if string.sub(life.pending, 9, 9) ~= "C" then
+						strange += 100
+					end
+				elseif string.match(life.pending, "^hw_red_") or string.match(life.pending, "^hw_double_") then
+					strange += 1
+				end
+			end
+			local reach = make(7500 + i * 100 + seed, k)
+			sim:doActivity(reach, k.up)
+			if reach.pending and string.match(reach.pending, "^hw_%a+_B") then
+				upRank += 1
+			end
+		end
+	end
+	check(up == total and right + strange == total and right > total * 0.7, string.format("asking puts a Gate of your rank in front of you at once: your own kind of raid card (%d of %d), or a Gate that turned out to be more than it read (%d)", right, total, strange))
+	check(upRank >= total * 0.7, string.format("and asking above your rank gets a Gate a rank up (%d of %d read B)", upRank, total))
+	-- it is a real Gate: on the board, and going in is a raid like any other
+	local life = make(7900, kinds[2])
+	local board = #(HW.state(life).recent or {})
+	sim:doActivity(life, "bl_guild_raid")
+	check(#(HW.state(life).recent or {}) == board + 1, "the Gate is on the incident board")
+	local go = life.pending and goChoice(life.pending)
+	if go then
+		sim:choose(life, go, nil)
+	end
+	check(life.battle ~= nil and life.battle.auto == true, "and going in is a raid")
+	-- a world without Gates has nothing on the board
+	local after = make(7901, kinds[1])
+	after.flags.world_rewritten = true
+	local rep = sim:doActivity(after, "bl_roster")
+	check(rep ~= nil and after.pending == nil, "where there are no Gates, there is nothing to sign up for")
 end
 
 if failures > 0 then
