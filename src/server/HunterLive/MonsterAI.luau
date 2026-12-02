@@ -232,6 +232,10 @@ local function windOf(m: any): number
 	if m.swift then
 		w *= 0.75 -- (a swift elite gives less warning)
 	end
+	if m.berserkK then
+		-- (a berserk one, less the more it's hurt; never under a fifth of a second)
+		w = math.max(0.2, w * (1 - 0.3 * m.berserkK))
+	end
 	return w
 end
 MonsterAI.windOf = windOf
@@ -873,7 +877,78 @@ end
 --   a swarm strikes and darts back out of reach, then comes in again;
 --   a beast badly hurt backs off for a few seconds to lick its wounds (a little Health back),
 --   then returns; a boss or an elite never does.
+--   and a Gate's own (m.tactics, set by server/HunterLive/Dungeon by the Gate's rank): an
+--   ordinary monster aggroes from further off (aggro), a pack spreads further round a Hunter
+--   (flank: at 1 it surrounds them), strikes quicker when it has company on the same Hunter
+--   (pressure), the badly hurt fall back to the rest of the pack once (regroup), and those
+--   that keep their distance back off sooner and quicker (kite).
 MonsterAI.TACTICS = { flankWhenGuarded = true, hitAndRun = { swarm = true }, retreatAt = 0.2, retreatFor = 3.5, retreatHeal = 0.08 }
+
+-- STEERING (a room with things standing in it: server/HunterLive/DungeonBuilder's pillars, cover
+-- and ledges, given to each of its monsters as m.obstacles and m.ledge). A monster walks
+-- straight at where it's going, so: someone up on a ledge is reached by its nearest ramp (its
+-- foot, then up it), and a pillar or cover in the way is walked round (aim past its near side).
+local function flatOf(v: Vector3): Vector3
+	return Vector3.new(v.X, 0, v.Z)
+end
+function MonsterAI.steer(m: any, from: Vector3, goal: Vector3): Vector3
+	local L = m.ledge
+	if L then
+		local function onLedge(p: Vector3): boolean
+			return p.X >= L.x0 - 0.5 and p.X <= L.x1 + 0.5 and p.Z >= L.z0 - 0.5 and p.Z <= L.z1 + 0.5
+		end
+		if onLedge(goal) and not onLedge(from) then
+			local best, bd = nil, math.huge
+			for _, r in L.ramps or {} do
+				local d = flatOf(r.foot - from).Magnitude + flatOf(goal - r.top).Magnitude
+				if d < bd then
+					best, bd = r, d
+				end
+			end
+			if best then
+				-- (at the foot, or already on the way up: up it)
+				local up = flatOf(best.top - best.foot)
+				local len = up.Magnitude
+				local rel = flatOf(from - best.foot)
+				local along = if len > 0 then rel:Dot(up / len) else 0
+				local across = if len > 0 then (rel - (up / len) * along).Magnitude else rel.Magnitude
+				if rel.Magnitude < 5 or (along > -1 and along < len + 2 and across < 6.5) then
+					return best.top
+				end
+				goal = best.foot
+			end
+		end
+	end
+	local obs = m.obstacles
+	if obs and #obs > 0 then
+		local d = flatOf(goal - from)
+		local len = d.Magnitude
+		if len > 1 then
+			local dir = d / len
+			local pad = 1.5 + (m.def.size or 1) * 1.6
+			local best, bt = nil, math.huge
+			for _, o in obs do
+				local rel = Vector3.new(o.x - from.X, 0, o.z - from.Z)
+				local t = rel:Dot(dir)
+				if t > -2 and t < len + o.r and rel.Magnitude < 80 then
+					local off = (rel - dir * t).Magnitude
+					if off < o.r + pad and t < bt and rel.Magnitude > 0.5 then
+						best, bt = o, t
+					end
+				end
+			end
+			if best then
+				-- (round its near side: the one the line to the goal is already on)
+				local rel = Vector3.new(best.x - from.X, 0, best.z - from.Z)
+				local side = Vector3.new(-dir.Z, 0, dir.X)
+				local s = if rel:Dot(side) > 0 then -1 else 1
+				local past = Vector3.new(best.x, goal.Y, best.z) + side * s * (best.r + pad + 2.5) + dir * 2
+				return past
+			end
+		end
+	end
+	return goal
+end
 local RETREATS = { beast = true, swarm = true, flier = true }
 local function guardedFront(kind: string?, victim: any): (boolean, Vector3?)
 	if kind ~= "player" or victim == nil then
@@ -928,17 +1003,50 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 			m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * T.retreatHeal)
 		end
 	end
+	-- (a Gate's monsters, from B up: an ordinary one badly hurt falls back to the rest of the pack,
+	-- once, and comes again)
+	local tac = m.tactics
+	if tac and tac.regroup and not m.retreated and not m.boss and not m.elite and not m.mid and not m.summoned and m.hum.Health > 0 and m.hum.Health < m.hum.MaxHealth * 0.3 then
+		local kin = ctx.allies(m, 60)
+		local far, fd = nil, 0
+		for _, a in kin do
+			local ar = a.model.PrimaryPart
+			if ar then
+				local d = (ar.CFrame.Position - pos).Magnitude
+				if d > fd then
+					far, fd = ar.CFrame.Position, d
+				end
+			end
+		end
+		if far and fd > 14 then
+			m.retreated = true
+			m.retreatUntil = now + 2.5
+			m.regroupTo = far
+		end
+	end
+	-- the one place a monster's path goes round what stands in a room (MonsterAI.steer)
+	local function go(p: Vector3)
+		if m.obstacles or m.ledge then
+			p = MonsterAI.steer(m, root.CFrame.Position, p)
+		end
+		ctx.move(m, p)
+	end
 	if (m.retreatUntil or 0) > now then
+		if m.regroupTo then
+			go(m.regroupTo)
+			return
+		end
 		local away = Vector3.new(root.CFrame.Position.X - pos.X, 0, root.CFrame.Position.Z - pos.Z)
 		away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
-		ctx.move(m, root.CFrame.Position + away * 16)
+		go(root.CFrame.Position + away * 16)
 		return
 	end
+	m.regroupTo = nil
 	-- a swarm that has just struck darts back out
 	if T.hitAndRun[def.beh] and (m.dartUntil or 0) > now then
 		local away = Vector3.new(root.CFrame.Position.X - pos.X, 0, root.CFrame.Position.Z - pos.Z)
 		away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)
-		ctx.move(m, pos + away * (def.reach + 8))
+		go(pos + away * (def.reach + 8))
 		return
 	end
 	local tgt = {
@@ -972,14 +1080,16 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	if KEEP_AWAY[beh] then
 		local band = math.max(14, def.range)
 		local basic = def.basic and S[def.basic]
-		if dist < band * 0.45 then
-			ctx.move(m, root.CFrame.Position + away * 14)
+		-- (a Gate's, at A and S, keep running: they back off sooner, and further)
+		local kite = tac and tac.kite
+		if dist < band * (if kite then 0.6 else 0.45) then
+			go(root.CFrame.Position + away * (if kite then 20 else 14))
 		elseif dist > band then
-			ctx.move(m, pos + away * band * 0.8)
+			go(pos + away * band * 0.8)
 		else
 			-- (drifting sideways around you while it holds the range)
 			local side = Vector3.new(-away.Z, 0, away.X) * (if m.flank > 0 then 1 else -1)
-			ctx.move(m, root.CFrame.Position + side * 4)
+			go(root.CFrame.Position + side * 4)
 		end
 		if basic and dist <= basic.range and now > m.cool then
 			m.cool = now + def.cd * 1.8
@@ -999,7 +1109,8 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	-- the rest close in; near the target, a pack spreads around it
 	local goal = pos
 	if dist < 30 and dist > def.reach * 0.6 then
-		local a = m.flank
+		-- (a Gate's pack from C up spreads further round, at A and S all the way round)
+		local a = m.flank * (1 + (if tac then tac.flank or 0 else 0) * 1.4)
 		local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
 		goal = pos + dir * def.reach * 0.6
 	end
@@ -1021,12 +1132,27 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 			m.flanking = nil
 		end
 	end
-	ctx.move(m, goal)
+	go(goal)
 	if dist < def.reach and now > m.cool then
 		if T.hitAndRun[def.beh] then
 			m.dartUntil = now + def.cd * 0.7 + 0.5
 		end
-		m.cool = now + def.cd
+		-- (pressure: with company on the same Hunter, it strikes again sooner)
+		local cd = def.cd
+		if tac and (tac.pressure or 0) > 0 then
+			local near = 0
+			for _, a in ctx.allies(m, 22) do
+				local ar = a.model.PrimaryPart
+				if ar and (ar.CFrame.Position - pos).Magnitude < 14 then
+					near += 1
+				end
+			end
+			if near >= 2 then
+				cd *= 1 - tac.pressure
+				m.pressed = (m.pressed or 0) + 1
+			end
+		end
+		m.cool = now + cd
 		if m.ambushNext then
 			-- (out of hiding there's no wind-up: that's the point of an ambush)
 			m.ambushNext = nil

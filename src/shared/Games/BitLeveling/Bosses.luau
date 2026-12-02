@@ -503,4 +503,40 @@ for r = 1, 6 do
 	}
 end
 
+-- ── MID-BOSSES (the walked Gate: server/HunterLive/Dungeon.luau) ──────────────
+-- From B-rank up, a raid walked into has a room half way down (two, at S) held by a named elite
+-- of the place: mid_<theme>, kind "midboss". It isn't on any card: the walked Gate reads its name,
+-- its title and the monster that stands for it (`monster`, a Hunter/Monsters kind; `scale`), and
+-- makes it half a boss of the Gate's rank. The numbers below are only there so that anything
+-- that reads a boss can read one (a B-rank Gate's halls, a little tougher).
+local MID = {
+	cavern = { "Old Gristle", "Keeper of the Warren's middle deep", "troll_elder", "brute", "Brought down by an old troll in the middle of a cave" },
+	mine = { "Foreman Skrit", "Boss of the night shift", "kobold_foreman", "quick", "Brought down by a kobold foreman who wanted the shift finished" },
+	nest = { "The Weaver Below", "Spinner of the brood's larder", "weaver_spider", "cunning", "Caught in the larder of a spider nest" },
+	fort = { "Grukk Twice-Scarred", "Captain of the gate watch", "orc_warchief", "brute", "Brought down by the captain of an orc war camp's watch" },
+	crypt = { "Sir Ashlow, Who Kept Watch", "Knight of the long vigil", "grave_knight", "cunning", "Brought down by a knight who never stopped standing guard" },
+	ruin = { "Sethra of the Colonnade", "Guardian of the drowned stair", "naga_myrmidon", "cunning", "Pulled under in a drowned temple" },
+	grove = { "Greymane", "Alpha of the lantern wood", "wolf_alpha", "quick", "Run down by a wolf pack in a forest with no sky" },
+	ice = { "Old Frostback", "The bear in the ice wall", "ice_bear_alpha", "brute", "Mauled by a great bear in a hall of ice" },
+	forge = { "Brannoc Cinderjaw", "Champion of the anvil gate", "dwarf_berserker", "brute", "Brought down by a dwarf champion at a forge's gate" },
+	hive = { "The Amber Sentinel", "Warden of the brood cells", "ant_royal_guard", "brute", "Brought down by a hive's royal guard" },
+	throne = { "Vael the Unsleeping", "Sworn blade of the black tower", "demon_knight", "cunning", "Cut down by a demon knight halfway up a tower" },
+	snowfield = { "Hrava Whitestep", "First hunter of the white waste", "ice_elf_hunter", "quick", "Hunted down on a snowfield by an ice elf" },
+	ridge = { "Stormcall", "Herald of the eyrie", "thunderbird", "quick", "Struck down by a storm bird over an eyrie" },
+	lair = { "Ember-Sworn Kaldra", "Knight of the hoard", "dragonkin_knight", "brute", "Burned down by a dragon-kin knight guarding a hoard" },
+}
+for theme, m in MID do
+	BOSSES["mid_" .. theme] = {
+		name = m[1], title = m[2], kind = "midboss", enemy = "gate_b", monster = m[3], scale = 1.55,
+		hp = math.floor(BOSS_HP[4] * 0.6), coins = 3, base = 17, coinPower = 6, temper = m[4],
+		cause = m[5],
+		moves = {
+			{ id = "strike", name = "Heavy Blow", text = "puts everything it has into one blow", power = 16, weight = 10, heavy = true },
+			{ id = "rally", name = "Rally", text = "calls the room's pack in around it", power = 8, weight = 5, target = "all" },
+		},
+		phases = { { at = 0.5, line = m[1] .. " stops testing you.", base = 2, power = 2 } },
+		barks = { start = { "*it steps out to meet you*" }, hurt = { "*a snarl*" }, phase = { "*it comes on harder*" } },
+	}
+end
+
 return BOSSES

@@ -9,19 +9,24 @@
 	     BasePart) on every room but the last, a name; parts counted right; children named by room
 	  2. rooms are the sizes asked for, in a chain, never overlapping; the entry and the exit are
 	     inside the first
-	  3. every room is one flat open floor: nothing solid stands in it but along its walls,
-	     nothing hangs low over it; spawns and the boss's spot are on the floor, inside their room,
-	     6 studs or more from anything solid, and spread out
+	  3. every room is one flat floor, open but for its terrain: nothing solid stands in it but along
+	     its walls or as terrain (pillars, cover, a ledge and its ramps, piers: marked Terrain,
+	     listed for monsters to steer round, never across the way through), nothing hangs low
+	     over it but what a pillar carries; spawns and the boss's spot are on the floor, inside
+	     their room, 6 studs or more from anything solid, and spread out
 	  4. the way between two rooms is 16 wide and 14 high or more, clear but for its door, and the
 	     door spans it
 	  5. the walls enclose: rays out from each room's middle at three heights hit something solid
 	     every way; the roof is 34 studs up or more
 	  6. it is lit by its own lights: every room has lamps, and no spawn is far from one; the
 	     Lighting service is never touched
-	  7. the part budget (450 for three rooms), everything anchored, decoration untouchable
+	  7. the part budget (DungeonBuilder.budget: a room's by its kind and rank), everything
+	     anchored, decoration untouchable
 	  8. the same spec builds the same dungeon; another seed, another; halls in a row differ
-	And: the themes are a dozen or more, no two with the same floor and walls; themeFor answers
-	for every boss, every monster family and every kind of Gate with a theme that exists.
+	And the walked raids (DungeonBuilder.plan) at ranks 2, 4 and 6 in every theme, every shape
+	and event among them. And: the themes are a dozen or more, no two with the same floor and
+	walls; themeFor answers for every boss, every monster family and every kind of Gate with a
+	theme that exists.
 	Exit code 1 on any failure.
 ]]
 
@@ -191,16 +196,37 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		end
 	end
 	t(layout.parts == count, string.format("parts says %s, there are %d", tostring(layout.parts), count))
-	t(count <= (if #stages >= 3 then 450 elseif #stages == 2 then 330 else 185), string.format("%d parts for %d room(s)", count, #stages))
+	t(count <= DB.budget(stages, rank), string.format("%d parts for %d room(s) (budget %d)", count, #stages, DB.budget(stages, rank)))
 	for _, c in model:GetChildren() do
 		t(string.match(c.Name, "^Room%d+$") ~= nil or c.Name == "Sky", "a child named " .. c.Name)
 	end
 	local boxes = solids(model)
+	-- (what stands in a room's open floor on purpose: its terrain)
+	local terrain = {}
+	for _, b in boxes do
+		if b.part:GetAttribute("Terrain") == true then
+			table.insert(terrain, b)
+		end
+	end
 	local lights = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
 			table.insert(lights, { at = (d.Parent :: any).CFrame.Position, range = d.Range, brightness = d.Brightness })
 			t(d.Range <= 60, "a light's range is 60 or less")
+		end
+	end
+	-- (every part once: its box, its corners and edge middles, how low and high it reaches; each
+	-- room's checks then keep to what stands near it, so a long Gate checks as fast as a short one)
+	local everyPart = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d:GetAttribute("Floor") ~= true and d:GetAttribute("Door") ~= true and not (d.Parent and d.Parent:IsA("BasePart")) then
+			local box = { cf = d.CFrame, half = d.Size / 2 }
+			local pts = samples(box)
+			local lo, hi = math.huge, -math.huge
+			for _, p in pts do
+				lo, hi = math.min(lo, p.Y), math.max(hi, p.Y)
+			end
+			table.insert(everyPart, { d = d, box = box, pts = pts, lo = lo, hi = hi, at = d.CFrame.Position, reach = (d.Size / 2).Magnitude })
 		end
 	end
 	local prev = nil
@@ -218,13 +244,38 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			continue
 		end
 		local W, D, c, y0 = room.size.X, room.size.Y, room.center, room.floorY
+		-- (what stands near this room: its own boxes, lights and parts)
+		local function nearRoom(p: Vector3, reach: number, margin: number): boolean
+			return math.abs(p.X - c.X) - reach <= W / 2 + margin and math.abs(p.Z - c.Z) - reach <= D / 2 + margin
+		end
+		local roomBoxes, roomLights, roomParts = {}, {}, {}
+		for _, b in boxes do
+			if nearRoom(b.cf.Position, b.half.Magnitude, 20) then
+				table.insert(roomBoxes, b)
+			end
+		end
+		for _, l in lights do
+			if nearRoom(l.at, 0, 64) then
+				table.insert(roomLights, l)
+			end
+		end
+		for _, e in everyPart do
+			if nearRoom(e.at, e.reach, 2) then
+				table.insert(roomParts, e)
+			end
+		end
 		-- 2. sizes and the chain
+		local k = DB.SCALE[rank]
 		if st.kind == "boss" then
-			t(W >= 130 and D >= 130, string.format("%s: a boss room %dx%d", tag, W, D))
+			t(W >= 130 * DB.BOSS_SCALE[rank] - 1 and D >= 132 * DB.BOSS_SCALE[rank] - 1 and W <= 360 and D <= 360, string.format("%s: a boss room %dx%d", tag, W, D))
 		elseif st.kind == "break" then
 			t(W >= 76 and W <= 90 and D >= 150, string.format("%s: a street %dx%d", tag, W, D))
+		elseif st.shape == nil then
+			-- (no shape asked for: one hall wide, the next long, the rank's scale)
+			t(W >= 86 * k - 1 and W <= (96 + 7) * k + 1 and D >= 104 * k - 1 and D <= (118 + 9) * k + 1, string.format("%s: halls %dx%d", tag, W, D))
 		else
-			t(W >= 84 and W <= 120 and D >= 100 and D <= 140, string.format("%s: halls %dx%d", tag, W, D))
+			t(W >= 44 and W <= 380 and D >= 100 and D <= 470, string.format("%s: halls (%s) %dx%d", tag, st.shape, W, D))
+			t(room.shape == st.shape, string.format("%s: the shape asked for (%s, built %s)", tag, st.shape, tostring(room.shape)))
 		end
 		t(type(room.height) == "number" and room.height >= 34, tag .. ": walls 34 or more")
 		t(math.abs(c.Y - y0) < 1e-3, tag .. ": its center is on its floor")
@@ -258,7 +309,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		end
 		for k, s in spots do
 			t(math.abs(s.Y - y0) < 1e-3 and inside(s, 18 - 1e-3), string.format("%s: spot %d on the floor, 18 studs or more from the walls", tag, k))
-			for _, b in boxes do
+			for _, b in roomBoxes do
 				if not b.floor and distToBox(b, s) < 6 then
 					t(false, string.format("%s: spot %d is %.1f studs from %s", tag, k, distToBox(b, s), b.part.Name))
 				end
@@ -267,16 +318,27 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				t((s - room.spawns[k2]).Magnitude >= 8, tag .. ": spawns spread out")
 			end
 		end
-		-- (nothing solid in the open floor below 14 studs; nothing at all hanging low over it)
+		-- (nothing solid in the open floor below 14 studs but its terrain; nothing at all hanging low
+		-- over it but what its terrain carries)
 		local inner = BAND + 1.5
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and d:GetAttribute("Floor") ~= true and d:GetAttribute("Door") ~= true and not (d.Parent and d.Parent:IsA("BasePart")) then
-				local box = { cf = d.CFrame, half = d.Size / 2 }
-				local lo, hi = math.huge, -math.huge
-				local pts = samples(box)
-				for _, p in pts do
-					lo, hi = math.min(lo, p.Y), math.max(hi, p.Y)
+		local function byTerrain(d: BasePart): boolean
+			if d:GetAttribute("Terrain") == true then
+				return true
+			end
+			if d.CanCollide then
+				return false
+			end
+			for _, b in terrain do
+				if distToBox(b, d.CFrame.Position) <= 7 then
+					return true
 				end
+			end
+			return false
+		end
+		for _, e in roomParts do
+			local d = e.d
+			if not byTerrain(d) then
+				local lo, hi, pts = e.lo, e.hi, e.pts
 				local flat = hi <= y0 + 0.4
 				local overhead = lo >= y0 + 14
 				local faint = (not d.CanCollide) and d.Transparency >= 0.6
@@ -288,6 +350,43 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 						end
 					end
 				end
+			end
+		end
+		-- (its terrain: inside the room, never across the way through, every piece of it listed for
+		-- the monsters to steer round, or the ledge they climb by its ramps)
+		local mine = {}
+		for _, b in terrain do
+			local p = b.cf.Position
+			if math.abs(p.X - c.X) <= W / 2 + 1 and math.abs(p.Z - c.Z) <= D / 2 + 1 then
+				table.insert(mine, b)
+			end
+		end
+		for _, b in mine do
+			local name = b.part.Name
+			for z = 4, D - 4, 4 do
+				local q = Vector3.new(c.X, y0 + 3, c.Z + D / 2 - z)
+				if distToBox(b, q) < 4 then
+					t(false, string.format("%s: %s stands across the way through (%.0f in)", tag, name, z))
+					break
+				end
+			end
+			if name == "Ledge" or name == "Ramp" then
+				t(room.ledge ~= nil, tag .. ": a ledge is listed as one")
+			else
+				local listed = false
+				for _, o in room.obstacles or {} do
+					if math.abs(o.x - b.cf.Position.X) < 1 and math.abs(o.z - b.cf.Position.Z) < 1 and o.r >= math.min(b.half.X, b.half.Z) then
+						listed = true
+					end
+				end
+				t(listed, string.format("%s: %s is listed for monsters to steer round", tag, name))
+			end
+		end
+		if room.ledge then
+			local L = room.ledge
+			t(L.y > y0 + 4 and #L.ramps >= 1, tag .. ": a ledge stands above the floor, with ramps")
+			for _, r in L.ramps do
+				t(math.abs(r.foot.Y - y0) < 1e-3 and math.abs(r.top.Y - L.y) < 1e-3 and inside(r.foot, 2), tag .. ": a ramp runs from the floor to the ledge")
 			end
 		end
 		-- 4. the way on
@@ -303,7 +402,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 				for _, h in { 0.6, 7, 13.9 } do
 					local from = Vector3.new(c.X + x, y0 + h, dz + 14)
 					local open = {}
-					for _, b in boxes do
+					for _, b in roomBoxes do
 						if not b.door and not b.floor then
 							table.insert(open, b)
 						end
@@ -319,7 +418,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 			local from = Vector3.new(c.X, y0 + h, c.Z)
 			for k = 0, 63 do
 				local a = k / 64 * math.pi * 2
-				local hit = cast(boxes, from, Vector3.new(math.cos(a), 0, math.sin(a)))
+				local hit = cast(roomBoxes, from, Vector3.new(math.cos(a), 0, math.sin(a)))
 				if not hit or hit > math.max(W, D) then
 					leaks += 1
 				end
@@ -327,7 +426,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		end
 		t(leaks == 0, string.format("%s: %d rays from its middle get out", tag, leaks))
 		for _, s in room.spawns do
-			local up = cast(boxes, s + Vector3.new(0, 3, 0), Vector3.new(0, 1, 0))
+			local up = cast(roomBoxes, s + Vector3.new(0, 3, 0), Vector3.new(0, 1, 0))
 			t(up ~= nil and up >= 31, tag .. ": a roof over every spawn, 34 up or more")
 			if not up then
 				break
@@ -335,7 +434,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		end
 		-- 6. its own light
 		local lamps = 0
-		for _, l in lights do
+		for _, l in roomLights do
 			if inside(l.at, -8) then
 				lamps += 1
 			end
@@ -343,7 +442,7 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		t(lamps >= 6, string.format("%s: %d lamps", tag, lamps))
 		for k, s in spots do
 			local lit = 0
-			for _, l in lights do
+			for _, l in roomLights do
 				local dist = (l.at - (s + Vector3.new(0, 3, 0))).Magnitude
 				if dist < l.range then
 					lit += l.brightness * (1 - dist / l.range) ^ 2
@@ -385,8 +484,9 @@ do
 	check(#missing == 0, "the twelve asked for are all there", table.concat(missing, ", "))
 end
 
-print("every theme, at ranks 1, 3 and 6, with one, two and three rooms")
+print("every theme, at ranks 1, 3 and 6, with one, two and three rooms; and walked at 2, 4 and 6")
 local looks = {}
+local planned = {}
 for _, theme in DB.themes do
 	if ONLY and ONLY ~= theme then
 		continue
@@ -421,6 +521,26 @@ for _, theme in DB.themes do
 		local room = tall.rooms[2]
 		check(room.height >= (BossScenes.bosses.frost_jarl.tall or 30) + 8, theme .. ": its boss room is tall enough for the boss", tostring(room.height))
 	end
+	-- the raids as they're walked: every shape and event among them, the high ground, a mid-boss
+	if theme ~= "street" then
+		for _, rank in { 2, 4, 6 } do
+			local plan = DB.plan({ rank = rank, kind = if rank == 6 and #theme % 2 == 0 then "red" else "raid", seed = #theme * 37 + rank, stages = stagesFor(theme, 2) })
+			local walked = examine(theme, rank, plan, string.format("%-9s rank %d, walked (%d rooms)", theme, rank, #plan), #theme * 11 + rank)
+			if walked then
+				for i, st in plan do
+					planned[(st.shape or st.kind) .. "/" .. tostring(st.event)] = true
+					planned["shape:" .. tostring(st.shape or st.kind)] = true
+					if st.event then
+						planned["event:" .. st.event] = true
+					end
+					if st.mid then
+						planned.mid = true
+						check(walked.rooms[i].midSpot ~= nil, theme .. ": a mid-boss's room has its spot")
+					end
+				end
+			end
+		end
+	end
 	-- the same spec, the same dungeon
 	local function build(seed: number): any
 		return DB.build({ theme = theme, rank = 3, seed = seed, origin = ORIGIN, parent = I.new("Folder"), stages = stagesFor(theme, 3) })
@@ -433,6 +553,21 @@ for _, theme in DB.themes do
 	check(ok and same[2], theme .. ": another seed builds another")
 end
 if not ONLY then
+	local missing = {}
+	for _, shape in DB.SHAPES do
+		if not planned["shape:" .. shape] then
+			table.insert(missing, shape)
+		end
+	end
+	for _, ev in DB.EVENTS do
+		if not planned["event:" .. ev] then
+			table.insert(missing, ev)
+		end
+	end
+	if not planned.mid then
+		table.insert(missing, "a mid-boss")
+	end
+	check(#missing == 0, "the walked raids built here have every shape and every event among them", table.concat(missing, ", "))
 	local seen, twins = {}, {}
 	for theme, look in looks do
 		if seen[look] then
@@ -452,7 +587,7 @@ do
 	end
 	local bad, n = {}, 0
 	for id, def in Bosses do
-		if type(def) == "table" and def.kind ~= "halls" and def.kind ~= "break" then
+		if type(def) == "table" and def.kind ~= "halls" and def.kind ~= "break" and def.kind ~= "midboss" then
 			n += 1
 			local scene = BossScenes[id]
 			local theme = DB.themeFor({ boss = id, kind = "raid", rank = scene and scene.rank or 3 })
