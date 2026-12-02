@@ -100,7 +100,7 @@ function CombatDemo.scene(name: string, Abilities: any?): any
 		s.hits = 27
 		s.moment = { title = "PHASE 2", sub = "Orc Warlord", danger = true }
 	elseif name == "red" then
-		s.vitals = { hp = 72, maxHp = 420, mana = 12, manaMax = 320, potions = 0, dodges = 2, dodgeMax = 2, blocking = false, combo = 1 }
+		s.vitals = { hp = 72, maxHp = 420, mana = 12, manaMax = 320, potions = 0, dodges = 2, dodgeMax = 2, blocking = false, combo = 1, status = "burn,chill" }
 		s.dungeon = dungeon({ id = 77, state = "boss", title = "A Red Gate", rank = 4, kind = "red", room = { index = 4, count = 4, kind = "boss", name = "The throne in the snow", left = 1, total = 1 }, objective = "Bring down Wraith Lord", boss = { name = "Wraith Lord", title = "What the reading missed", hp = 1340, maxHp = 14200, phase = 3, phases = 3 }, potions = 0 })
 		s.party = { PARTY[1] }
 		s.cooldowns = {}

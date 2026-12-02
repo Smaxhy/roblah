@@ -351,6 +351,8 @@ function CombatHud:buildVitals()
 	self.dodgeTag = label({ Name = "DodgeTag", Text = "DODGE", Size = UDim2.fromOffset(42, 16), FontFace = F.title, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, LayoutOrder = 1, Parent = row })
 	self.dodgePips = new("Frame", { Name = "Dodges", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = row }, { Kit.list(2, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
 	self.potionLabel = label({ Name = "Potions", Text = "", Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, FontFace = F.title, TextSize = 11, TextColor3 = K.heal, TextStrokeTransparency = 0.6, LayoutOrder = 3, Parent = row })
+	-- what's on you: burning, poisoned, chilled... (the server's Status attribute), one word each
+	self.statusLabel = label({ Name = "Status", Text = "", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.title, TextSize = 11, TextColor3 = K.danger, TextStrokeTransparency = 0.5, LayoutOrder = 5, Parent = f })
 	self.vitals = f
 end
 
@@ -426,6 +428,12 @@ function CombatHud:paintVitals()
 	end
 	self.potionLabel.Text = if v.potions ~= nil then string.format("POTIONS  %d", v.potions) else ""
 	self.potionLabel.TextColor3 = if (tonumber(v.potions) or 0) > 0 then K.heal else C.faint
+	local STATUS_WORD = { burn = "BURNING", poison = "POISONED", bleed = "BLEEDING", chill = "CHILLED", root = "WEBBED", blind = "BLINDED", stun = "STUNNED", weaken = "WEAKENED" }
+	local words = {}
+	for kind in string.gmatch(tostring(v.status or ""), "[^,]+") do
+		table.insert(words, STATUS_WORD[kind] or string.upper(kind))
+	end
+	self.statusLabel.Text = table.concat(words, "  ·  ")
 	self:paintActions()
 	self:paintCosts()
 end

@@ -1573,6 +1573,74 @@ do
 				check((m.interrupted or 0) == i0 + 1, "a heavy blow that staggers it while it draws back means its blow never comes")
 				Npcs.removeMonster(m)
 			end
+			-- what a monster's special leaves on a Hunter (MonsterAI.STATUS, applied by the live server)
+			do
+				local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
+				local St = S.HunterLive.status
+				local seen = nil
+				local fakeM = { def = { dmg = 10 }, model = {} }
+				MonsterAI.strike(fakeM, { kind = "player", victim = serverPlayer }, 1, { now = fakeNow, onHit = function(m)
+					seen = m.hitWith
+				end }, { id = "firebolt", mult = MonsterAI.SPECIALS.firebolt.mult })
+				check(seen == "firebolt" and MonsterAI.STATUS.firebolt == "burn" and fakeM.hitWith == nil, "a special that lands says which it was, and a firebolt burns")
+				local h = hum
+				h.Health = h.MaxHealth
+				local speed0 = h.WalkSpeed
+				St.apply(serverPlayer, "burn", 60)
+				local hp0 = h.Health
+				for _ = 1, 6 do
+					step(1)
+				end
+				local burnt = hp0 - h.Health
+				check(burnt > 5 and ch:GetAttribute("Status") ~= nil, string.format("burning takes Health again every moment for a while (%.0f over a second and a half)", burnt))
+				fakeNow += 5
+				step(1)
+				check(ch:GetAttribute("Status") == nil, "and then it goes out")
+				h.Health = 3
+				St.apply(serverPlayer, "poison", 400)
+				for _ = 1, 8 do
+					fakeNow += 0.25
+					St.step(fakeNow) -- (just the poison: the room's monsters are another matter)
+				end
+				check(h.Health >= 1 and h.Health <= 3, "poison wears you down but never takes the last point of Health")
+				h.Health = h.MaxHealth
+				fakeNow += 10
+				step(1)
+				St.apply(serverPlayer, "chill", 30)
+				check(h.WalkSpeed < speed0 * 0.7, string.format("a chill slows you (%.1f from %.1f)", h.WalkSpeed, speed0))
+				fakeNow += 4
+				step(1)
+				check(math.abs(h.WalkSpeed - speed0) < 0.01, "until it wears off")
+				-- a stun: no blows, no dodges, no moving
+				local victim = target
+				victim.hum.MaxHealth, victim.hum.Health = 1e6, 1e6
+				ch:PivotTo(roblox.CFrame.new(victim.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+				fakeNow += 3
+				St.apply(serverPlayer, "stun", 30)
+				local vh0 = victim.hum.Health
+				serverLog.onServer(serverPlayer, "attack")
+				local d0 = ch:GetAttribute("Dodges")
+				serverLog.onServer(serverPlayer, "dodge", { dir = { x = 1, y = 0, z = 0 } })
+				check(victim.hum.Health == vh0 and ch:GetAttribute("Dodges") == d0 and h.WalkSpeed == 0, "a stun stops you striking, dodging and moving")
+				fakeNow += 2
+				step(1)
+				-- a weakening curse: a quarter off your blows
+				fakeNow += 3
+				vh0 = victim.hum.Health
+				serverLog.onServer(serverPlayer, "attack")
+				local full = vh0 - victim.hum.Health
+				St.apply(serverPlayer, "weaken", 30)
+				fakeNow += 3
+				vh0 = victim.hum.Health
+				serverLog.onServer(serverPlayer, "attack")
+				local weak = vh0 - victim.hum.Health
+				check(full > 0 and weak > 0 and weak < full * 0.95 or (weak > 0 and weak < full), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
+				fakeNow += 8
+				step(1)
+				victim.hum.Health = 1
+				h.Health = h.MaxHealth
+			end
+
 			-- fight it through: room, door, room, boss
 			local doors, bossSeen, phases, marked = 0, false, 0, 0
 			local guard = 0

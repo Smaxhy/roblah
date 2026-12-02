@@ -1708,6 +1708,7 @@ function HunterLive.start(opts: any?)
 						dodgeMax = ch:GetAttribute("DodgeMax"),
 						blocking = ch:GetAttribute("Blocking"),
 						combo = ch:GetAttribute("Combo"),
+						status = ch:GetAttribute("Status"),
 					})
 					-- who is in there with you: the other Hunters whose characters are in this dungeon
 					local party = nil

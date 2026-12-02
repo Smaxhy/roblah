@@ -43,6 +43,7 @@ local Workspace = game:GetService("Workspace")
 
 local Map = require(script:WaitForChild("Map"))
 local Npcs = require(script:WaitForChild("Npcs"))
+local MonsterAI = require(script:WaitForChild("MonsterAI"))
 -- dungeons a Hunter walks into and fights through (a raid is not a menu)
 local Dungeon = require(script:WaitForChild("Dungeon"))
 local Arena = require(script:WaitForChild("Arena"))
@@ -358,9 +359,13 @@ function HunterLive.install(S)
 			ch:SetAttribute("ManaRegen", math.floor(m.regen * 10) / 10)
 		end
 	end
+	-- (a weakening curse, set by applyStatus below: { untilT, mult })
+	local weakened: { [Player]: any } = {}
 	local function dmgBuffOf(player: Player): number
 		local b = buffs[player]
-		return if b and (b.dmgUntil or 0) > os.clock() then (b.dmg or 1) else 1
+		local wk = weakened[player]
+		local weak = if wk and wk.untilT > os.clock() then wk.mult else 1
+		return (if b and (b.dmgUntil or 0) > os.clock() then (b.dmg or 1) else 1) * weak
 	end
 	-- WHAT A LIFE BRINGS TO A FIGHT IT FIGHTS ITSELF. The numbers its skills, talents, house and
 	-- gear give for a fight (Attack, strikes, power per strike, hit chance, toughness) become:
@@ -847,7 +852,7 @@ function HunterLive.install(S)
 		end)
 		-- (what a Hunter carries from one body to the next: their dodges and the dungeon they are in)
 		local before = walking[player]
-		walking[player] = { at = os.clock(), lastAttack = 0, picked = 0, combo = 0, dodges = 2, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon }
+		walking[player] = { at = os.clock(), lastAttack = 0, picked = 0, combo = 0, dodges = 2, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
 		model:SetAttribute("Dodges", 2)
 		model:SetAttribute("DodgeMax", 2)
 		model:SetAttribute("Combo", 0)
@@ -870,6 +875,133 @@ function HunterLive.install(S)
 	-- dodge isn't there; one with their guard up takes a third of it, from the front; a guard
 	-- raised in the last quarter second TURNS the blow, and the monster reels. Returns what it took.
 	local PARRY = 0.28
+	-- STATUSES a monster's special leaves on a Hunter (MonsterAI.STATUS): burning, poisoned and
+	-- bleeding take a share of the hit again every second for a while (never the last point of
+	-- Health: they wear you down, they don't finish you); chilled and webbed slow you; a stun
+	-- (petrified, knocked flat) stops you moving, striking, casting and dodging for a moment; a
+	-- weakening curse takes a quarter off your blows. The same kind again only renews it.
+	local STATUS = {
+		burn = { dur = 3, dot = 0.16, name = "Burning" },
+		poison = { dur = 5, dot = 0.08, name = "Poisoned" },
+		bleed = { dur = 4, dot = 0.1, name = "Bleeding" },
+		chill = { dur = 3, slow = 0.6, name = "Chilled" },
+		root = { dur = 2.2, slow = 0.15, name = "Webbed" },
+		blind = { dur = 3, slow = 0.85, name = "Blinded" },
+		stun = { dur = 0.9, stun = true, name = "Stunned" },
+		weaken = { dur = 5, weak = 0.75, name = "Weakened" },
+	}
+	-- how fast a Hunter can move right now: their pace, a guard, a slow, a stun
+	local function refreshSpeed(player: Player)
+		local w = walking[player]
+		local ch = player.Character
+		local h = ch and ch:FindFirstChildOfClass("Humanoid")
+		if not w or not h then
+			return
+		end
+		local now = os.clock()
+		local f = 1
+		for kind, st in w.status or {} do
+			local def = STATUS[kind]
+			if def and st.untilT > now then
+				if def.stun then
+					f = 0
+				elseif def.slow then
+					f = math.min(f, def.slow)
+				end
+			end
+		end
+		if w.blocking then
+			f = math.min(f, 0.45)
+		end
+		w.baseSpeed = w.baseSpeed or h.WalkSpeed
+		h.WalkSpeed = w.baseSpeed * f
+	end
+	local function showStatus(player: Player)
+		local w = walking[player]
+		local ch = player.Character
+		if not w or not ch then
+			return
+		end
+		local now = os.clock()
+		local list = {}
+		for kind, st in w.status or {} do
+			if st.untilT > now then
+				table.insert(list, kind)
+			end
+		end
+		table.sort(list)
+		ch:SetAttribute("Status", if #list > 0 then table.concat(list, ",") else nil)
+	end
+	local function applyStatus(player: Player, kind: string?, hit: number)
+		local def = kind and STATUS[kind]
+		local w = walking[player]
+		if not def or not w then
+			return
+		end
+		local now = os.clock()
+		w.status = w.status or {}
+		local st = w.status[kind :: string]
+		local dps = if def.dot then hit * def.dot else 0
+		if st and st.untilT > now then
+			st.untilT = now + def.dur
+			st.dps = math.max(st.dps, dps)
+		else
+			w.status[kind :: string] = { untilT = now + def.dur, dps = dps, acc = 0, shown = 0 }
+		end
+		if def.stun then
+			w.stunUntil = math.max(w.stunUntil or 0, now + def.dur)
+		end
+		if def.weak then
+			weakened[player] = { untilT = now + def.dur, mult = def.weak }
+		end
+		refreshSpeed(player)
+		showStatus(player)
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
+			fx("status", { player = player.UserId, kind = kind, name = def.name, dur = def.dur, at = { root.Position.X, root.Position.Y, root.Position.Z } })
+		end
+	end
+	local function stepStatuses(now: number)
+		for player, w in walking do
+			if w.status then
+				local ch = player.Character
+				local h = ch and ch:FindFirstChildOfClass("Humanoid")
+				local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local changed = false
+				for kind, st in w.status do
+					if now >= st.untilT then
+						w.status[kind] = nil
+						changed = true
+					elseif st.dps > 0 and h and h.Health > 1 then
+						local d = math.min(st.dps * 0.25, h.Health - 1)
+						h:TakeDamage(d)
+						if D then
+							D.took(player, d)
+						end
+						st.acc += d
+						if root and now - st.shown >= 1 and st.acc >= 1 then
+							st.shown = now
+							fx("dmg", { at = { root.Position.X, root.Position.Y + 3, root.Position.Z }, amount = math.floor(st.acc + 0.5), kind = "player", player = player.UserId, status = kind })
+							st.acc = 0
+						end
+					end
+				end
+				if changed then
+					refreshSpeed(player)
+					showStatus(player)
+				end
+				if next(w.status) == nil then
+					w.status = nil
+				end
+			end
+		end
+	end
+	local function canMove(player: Player): boolean
+		local w = walking[player]
+		return not (w and (w.stunUntil or 0) > os.clock())
+	end
+
 	local function strikePlayer(m: any, victim: Player, amount: number): number
 		local ch = victim.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -942,7 +1074,11 @@ function HunterLive.install(S)
 				end
 				ch:SetAttribute("LastHitRank", m.rank)
 				ch:SetAttribute("LastHitAt", inc and inc.label or "the street")
-				strikePlayer(m, victim, m.def.dmg * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1))
+				local took = strikePlayer(m, victim, m.def.dmg * (if (m.weakUntil or 0) > os.clock() then (m.weakMult or 1) else 1))
+				-- (a special that landed leaves what it leaves: a burn, poison, a chill, a stun...)
+				if took > 0 and m.hitWith then
+					applyStatus(victim, MonsterAI.STATUS[m.hitWith], took)
+				end
 				local hp = (ch.HumanoidRootPart :: BasePart).Position
 				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
 			end
@@ -1211,6 +1347,9 @@ function HunterLive.install(S)
 		end
 		if Ar and not Ar.canAct(player) then
 			return -- (the count isn't done, the duel is over, or they're reeling from a parry)
+		end
+		if not canMove(player) then
+			return -- (stunned)
 		end
 		-- off cooldown (checked first: it's cheap), not spammed, then the move in that slot, if
 		-- this Hunter can use it (class, skill, rank), with the mana for it
@@ -1807,24 +1946,23 @@ function HunterLive.install(S)
 			local on = type(data) == "table" and data.on == true
 			local ch0 = player.Character
 			local h0 = ch0 and ch0:FindFirstChildOfClass("Humanoid")
-			if on and not w.blocking and now >= (w.blockReady or 0) then
+			if on and not w.blocking and now >= (w.blockReady or 0) and canMove(player) then
 				w.blocking = true
 				w.blockSince = now
-				if h0 then
-					w.speedBefore = h0.WalkSpeed
-					h0.WalkSpeed = h0.WalkSpeed * 0.45
-				end
+				refreshSpeed(player)
 			elseif not on and w.blocking then
 				w.blocking = false
 				w.blockReady = now + 0.35 -- (no tapping it every frame for a free parry)
-				if h0 and w.speedBefore then
-					h0.WalkSpeed = w.speedBefore
-				end
+				refreshSpeed(player)
 			end
+			local _ = h0
 			if ch0 then
 				ch0:SetAttribute("Blocking", w.blocking == true)
 			end
 			return
+		end
+		if (action == "dodge" or action == "attack" or action == "heavy") and not canMove(player) then
+			return -- (stunned: petrified, knocked flat)
 		end
 		if action == "dodge" then
 			-- a dash (the client moves its own character); for a moment nothing can touch them
@@ -2224,7 +2362,7 @@ function HunterLive.install(S)
 		return { ok = false, error = "The Gate won't open." }
 	end
 
-	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar }
+	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS } }
 
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)
 	if RunService:IsStudio() then
@@ -2269,6 +2407,7 @@ function HunterLive.install(S)
 			Npcs.stepMonsters(onHit)
 			stepResponders(now)
 			stepActive(now) -- zones, burns, heals over time, constructs
+			stepStatuses(now) -- what monsters' specials left on Hunters
 			if D then
 				local okD, errD = pcall(D.step, now)
 				if not okD then

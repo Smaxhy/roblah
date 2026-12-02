@@ -93,6 +93,17 @@ S.enrage = { name = "Frenzy", mech = "passive", at = 0.4 }
 S.regen = { name = "Regeneration", mech = "passive", rate = 0.015 }
 S.ambush = { name = "Ambush", mech = "passive", mult = 2 }
 
+-- WHAT A SPECIAL LEAVES ON A HUNTER IT LANDS ON (server/HunterLive applies it: the damage over
+-- time, the slow, the stun, the curse; the HUD shows it)
+MonsterAI.STATUS = {
+	firebolt = "burn", firepot = "burn", fire_breath = "burn", fire_nova = "burn", meteor = "burn", scald = "burn",
+	spit = "poison", spores = "poison", sting = "poison",
+	cleave = "bleed", lash = "bleed", leap = "bleed",
+	frostbolt = "chill", frost_nova = "chill", frost_breath = "chill",
+	web = "root", ink = "blind",
+	gaze = "stun", stomp = "stun", quake = "stun", boulder = "stun", charge = "stun",
+	shadowbolt = "weaken", drain = "weaken", scream = "weaken",
+}
 MonsterAI.MECHS = { "shot", "lob", "mark", "line", "aoe", "cone", "dash", "jump", "burrow", "blink", "drain", "reach", "buff", "heal", "ward", "shield", "summon", "passive" }
 MonsterAI.BEHAVIOURS = {
 	melee = "closes in and strikes; pack-mates fan out around its target",
@@ -149,20 +160,23 @@ function MonsterAI.prepare(m: any, now: number)
 end
 
 -- a blow (or a special's hit) on one victim, through the director's onHit, scaled
-local function strike(m: any, v: any, mult: number, ctx: any)
+local function strike(m: any, v: any, mult: number, ctx: any, sp: any?)
 	local base = m.def.dmg
 	local boost = (if m.empoweredUntil and m.empoweredUntil > ctx.now then 1.3 else 1) * (if m.enraged then 1.35 else 1)
 	m.def.dmg = base * mult * boost
+	-- (which special it was, if any: what it leaves on a Hunter it lands on, MonsterAI.STATUS)
+	m.hitWith = sp and sp.id or nil
 	local ok, err = pcall(ctx.onHit, m, v.kind, v.victim)
+	m.hitWith = nil
 	m.def.dmg = base
 	if not ok then
 		warn("[MonsterAI] a hit failed: " .. tostring(err))
 	end
 end
-local function area(m: any, center: Vector3, radius: number, mult: number, ctx: any): number
+local function area(m: any, center: Vector3, radius: number, mult: number, ctx: any, sp: any?): number
 	local n = 0
 	for _, v in ctx.targets(center, radius) do
-		strike(m, v, mult, ctx)
+		strike(m, v, mult, ctx, sp)
 		n += 1
 	end
 	return n
@@ -284,7 +298,7 @@ START.shot = function(m, sp, tgt, ctx)
 		done(m, sp)
 		schedule(ctx.now + windup + travel, function()
 			if m.model.Parent then
-				area(m, aim, sp.radius, sp.mult, ctx)
+				area(m, aim, sp.radius, sp.mult, ctx, sp)
 				fx(ctx, { what = "burst", at = v3(aim), r = sp.radius * 0.6, c = sp.c })
 			end
 		end)
@@ -323,7 +337,7 @@ START.mark = function(m, sp, tgt, ctx)
 				elseif k == 1 and sp.draw ~= "cloud" then
 					fx(ctx, { what = "burst", at = v3(aim), r = sp.radius, c = sp.c })
 				end
-				area(m, aim, sp.radius, sp.mult, ctx)
+				area(m, aim, sp.radius, sp.mult, ctx, sp)
 			end)
 		end
 	end)
@@ -353,7 +367,7 @@ START.line = function(m, sp, tgt, ctx)
 			local along = math.clamp(rel:Dot(dir), 0, sp.len)
 			local off = flat(rel - dir * along).Magnitude
 			if off <= sp.width then
-				strike(m, v, sp.mult, ctx)
+				strike(m, v, sp.mult, ctx, sp)
 			end
 		end
 	end)
@@ -382,7 +396,7 @@ START.aoe = function(m, sp, tgt, ctx)
 		else
 			fx(ctx, { what = "burst", at = v3(at), r = r, c = sp.c })
 		end
-		area(m, at, r, sp.mult, ctx)
+		area(m, at, r, sp.mult, ctx, sp)
 	end)
 end
 
@@ -415,7 +429,7 @@ START.cone = function(m, sp, tgt, ctx)
 		for _, v in ctx.targets(from + dir * len * 0.5, len * 0.75) do
 			local rel = flat(v.pos - from)
 			if rel.Magnitude <= len and (rel.Magnitude < 2 or rel.Unit:Dot(dir) >= cosA) then
-				strike(m, v, sp.mult, ctx)
+				strike(m, v, sp.mult, ctx, sp)
 			end
 		end
 	end)
@@ -452,7 +466,7 @@ START.dash = function(m, sp, tgt, ctx)
 			for _, v in ctx.targets(here, 4 + m.def.size * 1.5) do
 				if not hit[v.victim] then
 					hit[v.victim] = true
-					strike(m, v, sp.mult, ctx)
+					strike(m, v, sp.mult, ctx, sp)
 				end
 			end
 			fx(ctx, { what = "dust", at = v3(here), r = 2 + m.def.size, c = sp.c })
@@ -505,7 +519,7 @@ START.jump = function(m, sp, tgt, ctx)
 			done(m, sp)
 			local land = (m.model.PrimaryPart :: BasePart).CFrame.Position
 			fx(ctx, { what = "dust", at = v3(land), r = sp.radius, c = sp.c })
-			area(m, land, sp.radius + m.def.size, sp.mult, ctx)
+			area(m, land, sp.radius + m.def.size, sp.mult, ctx, sp)
 			if sp.flier then
 				schedule(ctx.now + 0.6, function()
 					if alive(m) then
@@ -552,7 +566,7 @@ START.burrow = function(m, sp, tgt, ctx)
 				done(m, sp)
 				fx(ctx, { what = "burst", at = v3(here), r = sp.radius, c = sp.c })
 				fx(ctx, { what = "dust", at = v3(here), r = sp.radius, c = sp.c })
-				area(m, here, sp.radius + m.def.size, sp.mult, ctx)
+				area(m, here, sp.radius + m.def.size, sp.mult, ctx, sp)
 			end
 		end
 		follow()
@@ -579,7 +593,7 @@ START.blink = function(m, sp, tgt, ctx)
 		fx(ctx, { what = "blink", at = v3(from), to = v3(dest), c = sp.c })
 		done(m, sp)
 		if (flat(p - dest)).Magnitude < 8 then
-			strike(m, tgt, sp.mult, ctx)
+			strike(m, tgt, sp.mult, ctx, sp)
 		end
 	end)
 end
@@ -600,7 +614,7 @@ START.drain = function(m, sp, tgt, ctx)
 			return
 		end
 		fx(ctx, { what = "beam", at = v3(headPos(m)), to = v3(p), t = 0.9, c = sp.c })
-		strike(m, tgt, sp.mult, ctx)
+		strike(m, tgt, sp.mult, ctx, sp)
 		m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.def.dmg * sp.mult * sp.heal)
 		fx(ctx, { what = "heal", at = v3((m.model.PrimaryPart :: BasePart).CFrame.Position), c = sp.c })
 		done(m, sp)
@@ -627,7 +641,7 @@ START.reach = function(m, sp, tgt, ctx)
 			else
 				fx(ctx, { what = "burst", at = v3(p), r = 2, c = sp.c })
 			end
-			strike(m, tgt, sp.mult, ctx)
+			strike(m, tgt, sp.mult, ctx, sp)
 		end
 	end)
 end
