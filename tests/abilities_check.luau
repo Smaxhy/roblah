@@ -1517,6 +1517,7 @@ do
 				end
 				check(parried and hum.Health == hum.MaxHealth and (target.busyUntil or 0) > fakeNow, "a guard raised just in time turns the blow, and the monster reels")
 				serverLog.onServer(serverPlayer, "block", { on = false })
+				target.hum.MaxHealth = 100 -- (back to an ordinary monster: a retreat heals a share of its maximum)
 				target.hum.Health = 1
 			end
 			-- a monster's plain blow is drawn back first (MonsterAI.blow): step out of reach and
@@ -1571,6 +1572,23 @@ do
 				flush()
 				past()
 				check((m.interrupted or 0) == i0 + 1, "a heavy blow that staggers it while it draws back means its blow never comes")
+				-- tactics: a guard is only good from the front, so they go round
+				m.cool, m.busyUntil = fakeNow + 50, 0
+				serverLog.onServer(serverPlayer, "block", { on = true })
+				pin(8)
+				step(1)
+				check(m.flanking == true, "a Hunter with their guard up gets flanked")
+				serverLog.onServer(serverPlayer, "block", { on = false })
+				fakeNow += 1
+				-- a badly hurt beast backs off for a moment
+				local wolfAt = inst.rooms[1].layout.center + roblox.Vector3.new(-14, 3, 0)
+				local wolf = Npcs.spawnMonster(3, wolfAt, inst.incident, "dire_wolf", true)
+				if wolf then
+					wolf.hum.Health = wolf.hum.MaxHealth * 0.1
+					step(1)
+					check((wolf.retreatUntil or 0) > fakeNow and wolf.hum.Health > wolf.hum.MaxHealth * 0.1, "a badly hurt beast backs off to lick its wounds")
+					Npcs.removeMonster(wolf)
+				end
 				Npcs.removeMonster(m)
 			end
 			-- what a monster's special leaves on a Hunter (MonsterAI.STATUS, applied by the live server)
@@ -1638,6 +1656,7 @@ do
 				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and (weak < full or weak < full * 1.6 * 0.8), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
 				fakeNow += 8
 				step(1)
+				victim.hum.MaxHealth = 100 -- (back to an ordinary monster: a retreat heals a share of its maximum)
 				victim.hum.Health = 1
 				h.Health = h.MaxHealth
 			end
@@ -1888,6 +1907,7 @@ do
 					plain = math.min(plain, was - target.hum.Health)
 				end
 				check(light > 0 and light < plain * 0.6, string.format("an armored elite turns light blows (%.0f against %.0f)", light, plain))
+				target.hum.MaxHealth = 100 -- (back to an ordinary monster: a retreat heals a share of its maximum)
 				target.hum.Health = 1
 				-- the seal
 				serverLog.onServer(serverPlayer, "leaveDungeon")
