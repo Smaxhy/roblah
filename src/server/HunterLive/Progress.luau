@@ -1,0 +1,651 @@
+--[[
+	THE LONG GAME, ON THE SERVER (BitLeveling). Hunter/Progression.luau is the data and the
+	rules; this is the one place that applies them to a player. It alone grants XP, levels a
+	Hunter up and gives the points, counts a move's mastery when it is used in a fight, hands out
+	titles for what was done, and keeps all of it in profile.Data.hlProg: the player's, not a
+	life's, so it goes on from life to life.
+
+	server/HunterLive/init.luau installs it (L: the live city's own tools) and calls it at the
+	moments that matter; the fight asks it what this Hunter's moves and blows are worth now:
+
+		P.moveFor(player, session, ab, class) -> move   the move as this Hunter casts it (charted
+		                                                stars, its mastery, the title worn)
+		P.edge(player, session, manaShare) -> x         damage that depends on the moment (low on
+		                                                Health, full of MP)
+		P.combat(player, session, cs) -> cs             a blow's numbers (init's combatOf) with the
+		                                                stars' and the title's damage and telling blows
+		P.taken(player, session, blocked) -> x          how much of a blow still lands on this Hunter
+		P.mana(session, max, regen) -> max, regen       the pool, with the stars'
+		P.joined(player, session, model)                a body in the city: its Health and pace, the
+		                                                life's titles, the record to the client
+		P.used(player, session, ab)                     a move went off (mastery and XP, in a fight)
+		P.hurt(m, amount, life) / P.kill(m, life)       a blow on a monster / the one that ended it
+		P.crystal(player, session, rank) -> x           a crystal picked up (XP, shards; what it sells for, x)
+		P.cache(player, session, rank)                  a weapon cache opened
+		P.help(player, session)                         a frozen bystander got moving
+		P.respond(player, session)                      an incident answered
+		P.down(player)                                  brought down in the street
+		P.incidentEnd(inc)                              a Gate in the street closed (stood by it, held its break)
+		P.gateEnd(inst, outcome)                        a Gate walked into ended (Dungeon.finish: won, fled, lost)
+
+	Handlers (the Request remote), every payload checked here:
+		hwProg                        -> { ok, prog = view }
+		hwProgChart { star }          chart a star: the Gate's, or the life's own class's
+		hwProgRelease { tree, pay }   release a constellation; pay "shards" (mana shards) or "money"
+		hwProgTitle { id? }           wear an earned title (none: take it off)
+
+	To the player (Remotes.HunterLive): { prog = { level, xp, into, need, available, gain?, why?,
+	levelUp?, titles? = { ids just earned }, mastery? = { id, pts, rank, up, awakened }, view? } }.
+	`view` (the whole record, as hwProg's) comes when a body walks out and after every change the
+	player makes; the rest are what just happened.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Progress = {}
+
+function Progress.install(L: any): any
+	local S, sim, HW = L.S, L.sim, L.HW
+	local event = L.event
+	local walking = L.walking
+	local lifeOf, rankOf, classOf, barOf = L.lifeOf, L.rankOf, L.classOf, L.barOf
+	local Npcs = L.Npcs
+	local Progression = L.Progression or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Progression"))
+	local XP = Progression.XP
+	local M = Progression.MASTERY
+	local P = {}
+
+	-- ── the record, made safe once a session, and what it gives (worked out again on a change) ──
+	local cache: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+	local function entry(session: any): any
+		local data = session.profile.Data
+		local c = cache[session]
+		if not c or c.state ~= data.hlProg then
+			local st = Progression.clean(data.hlProg)
+			data.hlProg = st
+			c = { state = st }
+			cache[session] = c
+		end
+		return c
+	end
+	local function stateOf(session: any): any
+		return entry(session).state
+	end
+	local function classKeyOf(session: any): string
+		local life = lifeOf(session)
+		return Progression.classKey(if life and rankOf(session) > 0 then classOf(life) else nil)
+	end
+	local function plainOf(B: any, mods: { any }): boolean
+		if #mods > 0 then
+			return false
+		end
+		for _, key in Progression.EFFECT_KEYS.flat do
+			if (B[key] or 0) ~= 0 then
+				return false
+			end
+		end
+		for key in Progression.EFFECT_KEYS.nested do
+			if next(B[key]) ~= nil then
+				return false
+			end
+		end
+		return true
+	end
+	-- (B, mods, plain: a Hunter with nothing that changes a number)
+	local function bonusesOf(session: any): (any, { any }, boolean)
+		local c = entry(session)
+		local key = classKeyOf(session)
+		if c.B == nil or c.key ~= key or c.dirty then
+			-- a class's chart that no longer fits beside the Gate gives its newest stars back first
+			Progression.fit(c.state, key)
+			c.B, c.mods = Progression.bonuses(c.state, key)
+			c.key, c.dirty = key, false
+			c.plain = plainOf(c.B, c.mods)
+		end
+		return c.B, c.mods, c.plain
+	end
+	local function changed(session: any)
+		entry(session).dirty = true
+	end
+	local function bump(st: any, key: string, n: number?)
+		st.stats[key] = math.min(1e9, (st.stats[key] or 0) + (n or 1))
+	end
+
+	local function playerOfLife(life: any): (Player?, any)
+		if not life then
+			return nil, nil
+		end
+		for player in walking do
+			local session = S.sessions[player]
+			if session and lifeOf(session) == life then
+				return player, session
+			end
+		end
+		return nil, nil
+	end
+	local function rootOf(player: Player): BasePart?
+		local ch = player.Character
+		return ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	end
+	local function healthShare(player: Player): number
+		local ch = player.Character
+		local h = ch and ch:FindFirstChildOfClass("Humanoid")
+		return if h and h.MaxHealth > 0 then h.Health / h.MaxHealth else 1
+	end
+	local function monsterNear(pos: Vector3, radius: number): boolean
+		for _, m in Npcs.monsters do
+			local mr = m.model and m.model.PrimaryPart
+			if mr and m.hum.Health > 0 and (mr.Position - pos).Magnitude <= radius then
+				return true
+			end
+		end
+		return false
+	end
+
+	-- ── what a record has done, for titles (the record's own facts, and the life's) ──
+	local function factsOf(session: any, st: any): any
+		local key = classKeyOf(session)
+		local life = lifeOf(session)
+		-- (techniques this life knows join the record's list, found across lives)
+		for _, id in (life and life.traits) or {} do
+			if type(id) == "string" and string.sub(id, 1, 6) == "sk_tq_" and #id <= 48 then
+				st.seen[id] = true
+			end
+		end
+		local f = Progression.facts(st, key)
+		if life then
+			local rank = rankOf(session)
+			local flags = life.flags or {}
+			local counts = (HW.state(life) or {}).counts or {}
+			f.lifeRank = rank
+			f.lifeAge = life.age or 0
+			f.lifeRaids = counts.raids or 0
+			f.lifeSaved = counts.saved or 0
+			f.lifeRed = if flags.hw_was_red or (counts.red or 0) > 0 then 1 else 0
+			f.lifeDouble = if flags.hw_was_double or (counts.double or 0) > 0 then 1 else 0
+			f.lifeY10 = if flags.tq_y10 then 1 else 0
+			f.lifeY20 = if flags.tq_y20 then 1 else 0
+			f.lowVet = if rank == 1 and flags.tq_y10 then 1 else 0
+			local mentors, schools = 0, 0
+			for _, flag in { "tq_paeng", "tq_eom", "tq_bae" } do
+				if flags[flag] then
+					mentors += 1
+				end
+			end
+			for _, flag in { "tq_ex_japan", "tq_ex_usa", "tq_ex_china", "tq_ex_india", "tq_ex_europe" } do
+				if flags[flag] then
+					schools += 1
+				end
+			end
+			f.lifeMentors, f.lifeSchools = mentors, schools
+			-- five awakened moves on the bar
+			local class = classOf(life)
+			if class and rank > 0 then
+				local n = 0
+				for _, id in barOf(session, life, class) do
+					if Progression.masteryRank(st.mastery[id]) >= M.ranks then
+						n += 1
+					end
+				end
+				f.barAwakened = n
+			end
+		end
+		return f
+	end
+	-- the titles just earned (the first one is worn at once, if none is)
+	local function earnTitles(session: any): { string }
+		local st = stateOf(session)
+		local new = Progression.earnTitles(st, factsOf(session, st), os.time())
+		if #new > 0 and not st.title then
+			st.title = new[1]
+			changed(session)
+		end
+		return new
+	end
+
+	-- ── what the client is told ──
+	local function summary(session: any): any
+		local st = stateOf(session)
+		local level, into, need = Progression.levelOf(st.xp)
+		return { level = level, xp = st.xp, into = into, need = need, available = Progression.available(st, classKeyOf(session)), shards = st.shards }
+	end
+	local function view(session: any): any
+		local st = stateOf(session)
+		bonusesOf(session) -- (fits the class's chart first)
+		local key = classKeyOf(session)
+		local out = summary(session)
+		out.max = Progression.MAX_LEVEL
+		out.points = Progression.points(st)
+		out.classKey = key
+		out.rank = rankOf(session)
+		local spent, respec = {}, {}
+		for _, id in Progression.TREE_ORDER do
+			spent[id] = Progression.spent(st, id)
+			if spent[id] > 0 then
+				respec[id] = Progression.respecCost(st, id)
+			end
+		end
+		out.spent, out.respec = spent, respec
+		out.state = { xp = st.xp, shards = st.shards, alloc = st.alloc, mastery = st.mastery, titles = st.titles, title = st.title, stats = st.stats }
+		out.facts = factsOf(session, st)
+		local life = lifeOf(session)
+		out.money = if life then math.floor(tonumber(life.money) or 0) else nil
+		local class = life and classOf(life)
+		out.bar = if class and out.rank > 0 then barOf(session, life, class) else nil
+		return out
+	end
+	local function push(player: Player, msg: any)
+		pcall(function()
+			event:FireClient(player, { prog = msg })
+		end)
+	end
+	local function titleName(st: any): string?
+		local t = st.title and Progression.titleById[st.title]
+		return t and t.name
+	end
+	local function badge(player: Player, session: any)
+		local ch = player.Character
+		if ch and ch:GetAttribute("HunterLive") then
+			local st = stateOf(session)
+			ch:SetAttribute("HunterLevel", (Progression.levelOf(st.xp)))
+			ch:SetAttribute("HunterTitle", titleName(st))
+		end
+	end
+
+	-- XP: the stars' and the title's share on top; a level up, and the titles it brought, in the
+	-- same message. `extra` rides along (a mastery rank). Returns what was given.
+	local function grant(player: Player, session: any, amount: number, why: string, extra: any?): number
+		local st = stateOf(session)
+		local B = bonusesOf(session)
+		local gain = math.max(0, math.floor(amount * math.max(0, 1 + (B.xp or 0)) + 0.5))
+		local before = Progression.levelOf(st.xp)
+		st.xp = math.min(Progression.totalFor(Progression.MAX_LEVEL), st.xp + gain)
+		local msg = summary(session)
+		msg.gain, msg.why = gain, why
+		if msg.level > before then
+			msg.levelUp = msg.level
+		end
+		local new = earnTitles(session)
+		if #new > 0 then
+			msg.titles = new
+			msg.available = Progression.available(st, classKeyOf(session))
+			msg.title = st.title
+			badge(player, session)
+		elseif msg.levelUp then
+			badge(player, session)
+		end
+		for k, v in extra or {} do
+			msg[k] = v
+		end
+		if gain > 0 or msg.titles or extra then
+			push(player, msg)
+		end
+		return gain
+	end
+	P.grant = grant
+	P.stateOf = stateOf
+	P.view = view
+
+	-- ── the fight asks ──
+	function P.moveFor(_player: Player, session: any, ab: any, class: string?): any
+		local st = stateOf(session)
+		local B, mods, plain = bonusesOf(session)
+		local rank = Progression.masteryRank(st.mastery[ab.id])
+		if plain and rank <= 1 then
+			return ab
+		end
+		return Progression.effective(ab, B, mods, rank, class)
+	end
+	function P.edge(player: Player, session: any, manaShare: number?): number
+		local B, _, plain = bonusesOf(session)
+		if plain then
+			return 1
+		end
+		local x = 1
+		if B.dmgLow ~= 0 and healthShare(player) < 0.35 then
+			x += B.dmgLow
+		end
+		if B.dmgFull ~= 0 and (manaShare or 0) >= 0.8 then
+			x += B.dmgFull
+		end
+		return math.max(0.25, x)
+	end
+	function P.combat(player: Player, session: any, cs: any): any
+		local B, _, plain = bonusesOf(session)
+		if plain then
+			return cs
+		end
+		local out = table.clone(cs)
+		local share = 0
+		if L.manaOf then
+			local m = L.manaOf(player, session)
+			share = if m and m.max > 0 then m.cur / m.max else 0
+		end
+		out.attack = cs.attack * math.max(0.25, 1 + B.dmg + B.attack) * P.edge(player, session, share)
+		out.crit = math.clamp(cs.crit + B.crit, 0, 0.75)
+		return out
+	end
+	function P.taken(player: Player, session: any, blocked: boolean?): number
+		local B, _, plain = bonusesOf(session)
+		if plain then
+			return 1
+		end
+		local x = 1 - B.tough
+		if B.toughLow ~= 0 and healthShare(player) < 0.35 then
+			x -= B.toughLow
+		end
+		x = math.max(0.2, x)
+		-- a raised guard turns aside 70% of a blow from the front; the stars' guard, more
+		if blocked and B.guard ~= 0 then
+			local aside = math.clamp(0.7 * (1 + B.guard), 0.3, 0.9)
+			x *= (1 - aside) / 0.3
+		end
+		return x
+	end
+	function P.mana(session: any, max: number, regen: number): (number, number)
+		local B, _, plain = bonusesOf(session)
+		if plain or (B.mana == 0 and B.regen == 0) then
+			return max, regen
+		end
+		return math.max(1, math.floor(max * math.max(0.25, 1 + B.mana) + 0.5)), regen * math.max(0.25, 1 + B.regen)
+	end
+
+	-- a body's Health and pace, with the stars' (spawn: at once; after a change: keeping the share)
+	local function body(player: Player, session: any, fresh: boolean)
+		local ch = player.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		if not ch or not hum or not ch:GetAttribute("HunterLive") then
+			return
+		end
+		local B = bonusesOf(session)
+		local prank = rankOf(session)
+		local maxHp = math.max(1, math.floor((L.RANK_HP[prank] or 100) * math.max(0.25, 1 + B.health) + 0.5))
+		local pace = (L.RANK_SPEED[prank] or 16) * math.clamp(1 + B.speed, 0.5, 1.5)
+		if fresh then
+			hum.MaxHealth = maxHp
+			hum.Health = maxHp
+			hum.WalkSpeed = pace
+		elseif math.abs(hum.MaxHealth - maxHp) >= 1 then
+			local share = if hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
+			hum.MaxHealth = maxHp
+			hum.Health = math.max(1, maxHp * share)
+		end
+		local w = walking[player]
+		if w and not fresh and w.baseSpeed and math.abs(w.baseSpeed - pace) > 0.01 then
+			local f = if w.baseSpeed > 0 then hum.WalkSpeed / w.baseSpeed else 1
+			w.baseSpeed = pace
+			hum.WalkSpeed = pace * f
+		end
+	end
+
+	function P.joined(player: Player, session: any, model: Model)
+		local _, _, plain = bonusesOf(session)
+		if not plain then
+			body(player, session, true)
+		end
+		local _ = model
+		local new = earnTitles(session)
+		badge(player, session)
+		local msg = summary(session)
+		msg.view = view(session)
+		if #new > 0 then
+			msg.titles = new
+			msg.title = stateOf(session).title
+		end
+		push(player, msg)
+	end
+
+	-- ── what earns it ──
+	local hurtBy: { [any]: { [Player]: number } } = setmetatable({}, { __mode = "k" }) :: any
+	local lastLanded: { [Player]: number } = {}
+	local fought: { [number]: { [Player]: boolean } } = {}
+	function P.hurt(m: any, amount: number, life: any)
+		local player = playerOfLife(life)
+		if not player or amount <= 0 then
+			return
+		end
+		local t = hurtBy[m]
+		if not t then
+			t = {}
+			hurtBy[m] = t
+		end
+		t[player] = (t[player] or 0) + amount
+		lastLanded[player] = os.clock()
+		local inc = tonumber(m.incident)
+		if inc and inc < 900000 then
+			fought[inc] = fought[inc] or {}
+			fought[inc][player] = true
+		end
+	end
+	function P.kill(m: any, life: any)
+		local killer, session = playerOfLife(life)
+		local rank = math.clamp(math.floor(tonumber(m.rank) or 1), 1, 6)
+		local worth = XP.kill[rank] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss else 1)
+		if killer and session then
+			local st = stateOf(session)
+			bump(st, "kills")
+			bump(st, "k" .. rank)
+			if m.boss then
+				bump(st, "bosses")
+			end
+			grant(killer, session, worth, if m.boss then "boss" else "kill")
+		end
+		-- the others who hurt it badly enough
+		local max = math.max(1, m.hum and m.hum.MaxHealth or 1)
+		for p, dealt in hurtBy[m] or {} do
+			local s2 = S.sessions[p]
+			if p ~= killer and s2 and walking[p] and dealt >= max * XP.assistShare then
+				bump(stateOf(s2), "assists")
+				grant(p, s2, worth * XP.assist, "assist")
+			end
+		end
+		hurtBy[m] = nil
+	end
+	function P.used(player: Player, session: any, ab: any)
+		local root = rootOf(player)
+		if not root then
+			return
+		end
+		local inFight = (L.inDuel and L.inDuel(player)) or monsterNear(root.Position, XP.fightRadius)
+		if not inFight then
+			return
+		end
+		bump(stateOf(session), "casts")
+		local t0 = os.clock()
+		-- (whether it landed is known a moment later: a bolt has to get there)
+		task.delay(1.4, function()
+			if not player.Parent or S.sessions[player] ~= session then
+				return
+			end
+			local st = stateOf(session)
+			local B = bonusesOf(session)
+			local landed = (ab.mult or 0) <= 0 or (lastLanded[player] or 0) >= t0
+			local before = st.mastery[ab.id] or 0
+			local add = (M.perCast[ab.slot] or 1) * (if landed then M.landed else 1) * math.max(0, 1 + B.mastery)
+			local now = math.floor(math.min(1e6, before + add) * 10 + 0.5) / 10
+			st.mastery[ab.id] = now
+			local r0, r1 = Progression.masteryRank(before), Progression.masteryRank(now)
+			local info = { id = ab.id, pts = now, rank = r1, up = r1 > r0, awakened = r1 >= M.ranks and r0 < M.ranks }
+			if info.awakened then
+				info.name = Progression.evolvedName(ab.id)
+			end
+			grant(player, session, (XP.cast[ab.slot] or 2) * (if landed then 2 else 1), "cast", { mastery = info })
+		end)
+	end
+	function P.crystal(player: Player, session: any, rank: number): number
+		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
+		local st = stateOf(session)
+		bump(st, "crystals")
+		st.shards = math.min(1e7, st.shards + (Progression.SHARDS.crystal[r] or 1))
+		grant(player, session, XP.crystal[r], "crystal")
+		local B = bonusesOf(session)
+		return math.max(0, 1 + B.crystal)
+	end
+	function P.cache(player: Player, session: any, _rank: number)
+		local st = stateOf(session)
+		bump(st, "caches")
+		st.shards = math.min(1e7, st.shards + Progression.SHARDS.cache)
+		grant(player, session, XP.cache, "cache")
+	end
+	function P.help(player: Player, session: any)
+		local st = stateOf(session)
+		bump(st, "helped")
+		if rankOf(session) <= 0 then
+			bump(st, "civHelped")
+		end
+		grant(player, session, XP.help, "help")
+	end
+	function P.respond(player: Player, session: any)
+		bump(stateOf(session), "responds")
+		grant(player, session, XP.respond, "respond")
+	end
+	function P.down(player: Player)
+		local session = S.sessions[player]
+		if session then
+			bump(stateOf(session), "downs")
+			earnTitles(session)
+		end
+	end
+	-- a Gate in the street has closed: who stood by it to the end, who held its break
+	function P.incidentEnd(inc: any)
+		local who = fought[inc.id]
+		fought[inc.id] = nil
+		local rank = math.clamp(math.floor(tonumber(inc.rank) or 1), 1, 6)
+		local red = inc.kind == "red"
+		for player in walking do
+			local session = S.sessions[player]
+			local root = rootOf(player)
+			if session and root then
+				local st = stateOf(session)
+				if inc.breakOut and who and who[player] and inc.outcome ~= "zone_lost" then
+					bump(st, "breaks")
+					grant(player, session, XP.held[rank] * (if red then XP.red else 1), "held")
+				elseif inc.resolved and not inc.breakOut and inc.pos and (root.Position - inc.pos).Magnitude <= XP.watchRadius then
+					bump(st, "clears")
+					if red then
+						bump(st, "reds")
+					end
+					grant(player, session, XP.watch[rank] * (if red then XP.red else 1), "watch")
+				end
+			end
+		end
+	end
+	-- a Gate walked into has ended (Dungeon.finish): cleared, pulled out of, or lost
+	function P.gateEnd(inst: any, outcome: string)
+		local rank = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+		local red = inst.kind == "red"
+		local worth = XP.gate[rank] * (if red then XP.red else 1)
+		for player, st0 in inst.players or {} do
+			local session = S.sessions[player]
+			if session then
+				local st = stateOf(session)
+				if outcome == "won" and st0 ~= "fled" then
+					bump(st, "gates")
+					if inst.kind == "break" then
+						bump(st, "breaks")
+					end
+					if red then
+						bump(st, "reds")
+					end
+					grant(player, session, worth, "gate")
+				elseif st0 == "fled" or outcome == "fled" then
+					grant(player, session, worth * XP.gateFled, "fled")
+				else
+					grant(player, session, worth * XP.gateLost, "lost")
+				end
+			end
+		end
+	end
+
+	-- ── the player's own choices (every payload checked) ──
+	local handlers = S.handlers
+	local function answer(session: any, extra: any?): any
+		local out = { ok = true, prog = view(session) }
+		for k, v in extra or {} do
+			out[k] = v
+		end
+		return out
+	end
+	local function after(player: Player, session: any)
+		changed(session)
+		body(player, session, false)
+		badge(player, session)
+	end
+	function handlers.hwProg(_player, session)
+		return answer(session)
+	end
+	function handlers.hwProgChart(player, session, payload)
+		local id = type(payload) == "table" and payload.star or nil
+		if type(id) ~= "string" or #id > 16 then
+			return { ok = false, error = "No such star." }
+		end
+		local st = stateOf(session)
+		bonusesOf(session)
+		local ok, why = Progression.allocate(st, classKeyOf(session), id)
+		if not ok then
+			return { ok = false, error = why or "You can't chart that star." }
+		end
+		after(player, session)
+		local new = earnTitles(session)
+		local node = Progression.nodes[id]
+		return answer(session, { toast = string.format("Charted: %s.", node.name), titles = if #new > 0 then new else nil })
+	end
+	function handlers.hwProgRelease(player, session, payload)
+		local tree = type(payload) == "table" and payload.tree or nil
+		local pay = type(payload) == "table" and payload.pay or nil
+		if type(tree) ~= "string" or not Progression.trees[tree] then
+			return { ok = false, error = "No such constellation." }
+		end
+		if pay ~= "shards" and pay ~= "money" then
+			return { ok = false, error = "Pay with mana shards or with money." }
+		end
+		local st = stateOf(session)
+		if Progression.spent(st, tree) <= 0 then
+			return { ok = false, error = "Nothing is charted there." }
+		end
+		local cost = Progression.respecCost(st, tree)
+		if pay == "shards" then
+			if st.shards < cost.shards then
+				return { ok = false, error = string.format("That takes %d mana shards; you have %d.", cost.shards, st.shards) }
+			end
+			st.shards -= cost.shards
+		else
+			local life = lifeOf(session)
+			if not life or life.pending or life.battle then
+				return { ok = false, error = "Your life can't pay for it right now." }
+			end
+			if (tonumber(life.money) or 0) < cost.money then
+				return { ok = false, error = string.format("That takes %d million won.", cost.money) }
+			end
+			local report = sim.newReport and sim.newReport() or { entries = {} }
+			sim:applyResult(life, { money = -cost.money, log = "You paid the Association's assessors to redraw your field chart from the beginning." }, report)
+			if S.pushTo and S.lifeResponse then
+				S.pushTo(player, S.lifeResponse(session, report))
+			end
+		end
+		local n = Progression.respec(st, tree)
+		after(player, session)
+		return answer(session, { toast = string.format("%s released: %d point%s back.", Progression.trees[tree].name, n, if n == 1 then "" else "s") })
+	end
+	function handlers.hwProgTitle(player, session, payload)
+		local id = type(payload) == "table" and payload.id or nil
+		local st = stateOf(session)
+		if id == nil then
+			st.title = nil
+		elseif type(id) ~= "string" or not st.titles[id] or not Progression.titleById[id] then
+			return { ok = false, error = "You haven't earned that title." }
+		else
+			st.title = id
+		end
+		after(player, session)
+		return answer(session)
+	end
+
+	Players.PlayerRemoving:Connect(function(player)
+		lastLanded[player] = nil
+	end)
+	return P
+end
+
+return Progress
