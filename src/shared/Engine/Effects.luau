@@ -492,6 +492,12 @@ function Effects.apply(engine, life, result, report, extraCtx)
 	if result.loot and engine.lootHook then
 		engine.lootHook(engine, life, result.loot, extra)
 	end
+	-- (BitLeveling) a Hunter goes looking for a raid (Engine/HunterWorld.seekRaid): { offset }
+	if result.raidCall and engine.raidHook then
+		if not engine.raidHook(engine, life, result.raidCall, extra) then
+			table.insert(extra, { kind = "system", text = "Nothing on the board for you this week." })
+		end
+	end
 	if result.loseGear then
 		engine:loseGear(life, result.loseGear, extra)
 	end

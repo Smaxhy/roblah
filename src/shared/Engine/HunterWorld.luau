@@ -833,6 +833,53 @@ local function guildFor(sim: any, life: any, cfg: any, inc: any, district: any):
 	return country.association or "a raid team"
 end
 
+-- A HUNTER GOES LOOKING FOR A RAID (an activity's result: raidCall = { offset = 0 }): a Gate
+-- near their rank, measured this week where they live, and the raid card of their own kind
+-- for it (the roster, their guild's list, the licence desk). The Gate is as real as any the
+-- year brings: it is on the board, and it can turn red behind the raid, or have a second
+-- dungeon in it. Returns false when there is nothing to find (no Gates in this world, or
+-- this life isn't a Hunter).
+function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
+	local cfg = cfgOf(sim.pack)
+	if not cfg or not life.alive or life.year < cfg.firstYear or life.flags.world_rewritten then
+		return false
+	end
+	local prank = HW.playerRank(sim, life)
+	if prank <= 0 then
+		return false
+	end
+	local gw = HW.state(life)
+	local _, mode = HW.modeOf(sim, life)
+	local district = sim:districtDef(life)
+	local rank = math.clamp(prank + ((type(spec) == "table" and spec.offset) or 0), 1, 6)
+	gw.serial += 1
+	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district, rank = rank })
+	inc.n = gw.serial
+	inc.guild = guildFor(sim, life, cfg, inc, district)
+	inc.sought = true
+	HW.lifecycle(life, inc, { mode = mode, breakDays = cfg.breakDays, capacity = capacityFor(cfg, mode, district, 0) })
+	local cards = cfg.cards
+	local id: string? = nil
+	if inc.kind == "red" then
+		id = cardFor(cfg, sim, cards.red, inc.readRank)
+	elseif inc.kind == "double" then
+		id = cardFor(cfg, sim, cards.double, inc.readRank)
+	end
+	if not id then
+		local base = cards.raid .. HW.rankLetter(inc.readRank)
+		local aff = if cfg.affiliation then cfg.affiliation(sim, life) else nil
+		id = if aff and sim.eventsById[base .. "_" .. aff] then base .. "_" .. aff else cardFor(cfg, sim, cards.raid, inc.readRank)
+	end
+	remember(gw, inc)
+	if not id or table.find(life.queue, id) or life.flags["hw_on_" .. id] then
+		-- (the same card is already waiting: one Gate at a time)
+		return false
+	end
+	inc.player = { role = "raider" }
+	queueCard(sim, life, id, inc, "raider")
+	return true
+end
+
 function HW.year(sim: any, life: any, report: any)
 	local cfg = cfgOf(sim.pack)
 	if not cfg or not life.alive then

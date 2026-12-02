@@ -53,7 +53,7 @@ Houses.pityTier = "rare"
 
 -- how much a house's perk may be worth at each tier (tests/houses_check.luau adds a perk up:
 -- 1 a stat point or a Composure point, 2 a million won of a start... see `worth` below)
-Houses.budget = { uncommon = { 2, 4.5 }, rare = { 4, 7 }, epic = { 6.5, 10 }, legendary = { 10, 15 }, mythic = { 15, 21 } }
+Houses.budget = { uncommon = { 2, 4.5 }, rare = { 4, 7 }, epic = { 6.5, 11.5 }, legendary = { 11, 16 }, mythic = { 16, 22 } }
 
 Houses.kinds = {
 	scholar = "A house of scholars",
