@@ -423,7 +423,9 @@ do
 		for _, w in kinds do
 			MonsterAnim.fx({ fx = "monster", what = w, at = { 0, 3, 0 }, to = { 10, 3, 4 }, dir = { 0, 0, -1 }, r = 6, len = 14, angle = 30, t = 0.5, c = { 255, 120, 40 }, points = { { 2, 3, 2 } }, lob = true, kind = "boulder" })
 		end
-		assert(#MonsterAnim.effects >= #kinds, "effects weren't made")
+		-- (a special drawn wholly in client/CombatFx's pooled layers has nothing of its own here:
+		-- tests/combatfx_check holds those to account)
+		assert(#MonsterAnim.effects + MonsterAnim.layered >= #kinds, "effects weren't made")
 		for _ = 1, 120 do
 			MonsterAnim.stepFx(1 / 30)
 		end

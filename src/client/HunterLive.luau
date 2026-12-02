@@ -410,6 +410,12 @@ function HunterLive.start(opts: any?)
 		end,
 	})
 
+	-- (vfx) the layers every blow is drawn with, the camera's answer to them (shake, punch,
+	-- hit-stop, impact frames), statuses worn on characters and elites' auras: client/CombatFx
+	local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
+	CombatFx.init({ root = fxRoot, me = player.UserId })
+	CombatFx.watchStatuses()
+	CombatFx.watchElites()
 	local function onFx(d: any)
 		local kind = d.fx
 		if kind == "ability" then
@@ -423,23 +429,28 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		if kind == "slash" then
-			arc(v3(d.from) + Vector3.new(0, 3, 0), v3(d.to) + Vector3.new(0, 3, 0), Color3.fromRGB(160, 220, 255), 0.5)
+			-- (vfx) a Hunter's cut: a crescent across the blow and the hit where it lands
+			local from, to = v3(d.from) + Vector3.new(0, 3, 0), v3(d.to) + Vector3.new(0, 3, 0)
+			local way = if (to - from).Magnitude > 0.1 then (to - from).Unit else Vector3.new(0, 0, -1)
+			pcall(CombatFx.slashArc, CFrame.lookAt(to - way * 3, to) * CFrame.Angles(0, 0, math.rad(math.random(-35, 35))), { radius = 3.5, color = Color3.fromRGB(160, 220, 255) })
+			pcall(CombatFx.impact, to, { color = Color3.fromRGB(160, 220, 255), weight = 1, dir = to - from })
 			sound("weapon.sword.swing", v3(d.from), 0.8, nil, { rank = d.rank })
 			sound("weapon.sword.hit", v3(d.to), 0.9, nil, { rank = d.rank, delay = 0.06 })
 			sound("monster." .. monsterFamily(d) .. ".hurt", v3(d.to), 0.6, nil, { rank = d.rank, delay = 0.1 })
 		elseif kind == "hit" then
-			flash(v3(d.to) + Vector3.new(0, 3, 0), Color3.fromRGB(255, 90, 70), 4 + (d.rank or 1), 0.3)
+			-- (vfx) a monster's blow lands: red-hot, and if it's on you, the screen knows
+			pcall(CombatFx.playerHit, v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId)
 			sound("monster." .. monsterFamily(d) .. ".attack", v3(d.from), 1, nil, { rank = d.rank })
 			sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank, delay = 0.05 })
 			if d.player == player.UserId then
-				shake = math.max(shake, 0.6 + (d.rank or 1) * 0.25)
 				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.fromRGB(255, 150, 150) }):Play()
 				task.delay(0.15, function()
 					TweenService:Create(tint, TweenInfo.new(0.4), { TintColor = Color3.new(1, 1, 1) }):Play()
 				end)
 			end
 		elseif kind == "kill" then
-			flash(v3(d.at) + Vector3.new(0, 2, 0), BLUE, 8 + (d.rank or 1) * 2, 0.5)
+			-- (vfx) the last blow: a burst and the crystal's blue motes (the body dissolves: MonsterAnim)
+			pcall(CombatFx.kill, v3(d.at) + Vector3.new(0, 2, 0), d.rank)
 			sound("monster." .. monsterFamily(d) .. ".death", v3(d.at), 1, nil, { rank = d.rank })
 			sound("city.crystal", v3(d.at), 0.8, nil, { delay = 0.35 })
 		elseif kind == "swing" then
@@ -451,7 +462,8 @@ function HunterLive.start(opts: any?)
 			local drawn = false
 			if ch and ch:GetAttribute("WeaponFamily") then
 				local first = type(d.targets) == "table" and d.targets[1]
-				drawn = pcall(WeaponFx.swing, ch, { direction = dir, power = d.power, target = if first then v3(first) else nil, parent = fxRoot })
+				-- (vfx) whose blow, how heavy, which of the chain, and whether it landed
+				drawn = pcall(WeaponFx.swing, ch, { direction = dir, power = d.power, target = if first then v3(first) else nil, parent = fxRoot, me = d.player == player.UserId, heavy = d.heavy == true, combo = d.combo, hit = d.hit == true })
 			end
 			if not drawn then
 				local col = if d.hit then Color3.fromRGB(190, 230, 255) else Color3.fromRGB(120, 160, 220)
@@ -461,7 +473,7 @@ function HunterLive.start(opts: any?)
 			-- and where it landed, the element's impact
 			if type(d.targets) == "table" then
 				for _, t in d.targets do
-					pcall(WeaponFx.hit, v3(t) + Vector3.new(0, 1, 0), d.element, d.power, { parent = fxRoot })
+					pcall(WeaponFx.hit, v3(t) + Vector3.new(0, 1, 0), d.element, d.power, { parent = fxRoot, dir = dir, heavy = d.heavy == true, me = d.player == player.UserId }) -- (vfx)
 				end
 			end
 			local family = ch and ch:GetAttribute("WeaponFamily")
@@ -511,6 +523,9 @@ function HunterLive.start(opts: any?)
 			local g = gates[d.id]
 			if g then
 				cracks(g)
+				-- (vfx) the street heaves: a ring and dust running out from the Gate's foot, rubble
+				pcall(CombatFx.groundRing, g.pos + Vector3.new(0, 0.2, 0), Color3.fromRGB(255, 110, 60), g.size * 2.2, { dust = true })
+				pcall(CombatFx.debris, g.pos, 8, Color3.fromRGB(90, 84, 80), g.size, 1.2)
 				flash(g.core.Position, Color3.fromRGB(255, 110, 60), g.size * 2.4, 1.1)
 				g.vfx:surge(2)
 				shakeNear(g.pos, 2 + g.rank * 0.4, 220)
@@ -600,12 +615,13 @@ function HunterLive.start(opts: any?)
 		local target = if nearRed then Color3.fromRGB(255, 170, 170) elseif nearBreak then Color3.fromRGB(255, 220, 200) else Color3.new(1, 1, 1)
 		tint.TintColor = tint.TintColor:Lerp(target, math.min(1, dt * 2))
 		tint.Saturation = if nearRed then -0.15 else 0
-		if shake > 0.02 and cam and HunterLive.walking then
-			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
-			if hum then
-				hum.CameraOffset = Vector3.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake, 0)
+		if shake > 0.02 and cam then
+			-- (vfx) the shake asked for here is client/CombatFx's camera shake now (drift-free, and
+			-- it follows the "Screen shake and flashes" setting); only while you walk
+			if HunterLive.walking then
+				CombatFx.shake(math.min(1, shake * 0.4))
 			end
-			shake *= math.exp(-dt * 5)
+			shake = 0
 		elseif ch then
 			local hum = ch:FindFirstChildOfClass("Humanoid")
 			if hum and hum.CameraOffset.Magnitude > 0 then
@@ -963,6 +979,11 @@ function HunterLive.start(opts: any?)
 		dodgeState.last = now
 		table.insert(dodgeState.back, now + DODGE_BACK)
 		local dir = dodgeDir()
+		-- (vfx) your own dodge is drawn the instant you press it, where you stood
+		local hrp0 = ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if hrp0 then
+			pcall(CombatFx.dash, hrp0.Position, hrp0.Position + dir * 13, Color3.fromRGB(170, 210, 255), ch)
+		end
 		dash(dir)
 		Event:FireServer("dodge", { dir = { x = dir.X, y = 0, z = dir.Z } })
 	end
@@ -1453,9 +1474,6 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.swing(d: any)
 		if mine(d) and type(d.targets) == "table" and #d.targets > 0 then
 			hud:hit(#d.targets)
-			if d.heavy then
-				shake = math.max(shake, 0.7)
-			end
 		end
 	end
 	-- a heavy blow being wound up: { player, at, time, element }
@@ -1463,18 +1481,20 @@ function HunterLive.start(opts: any?)
 		if d.at and near(d.at) then
 			local at = v3(d.at) + Vector3.new(0, 2.5, 0)
 			local color = if type(d.element) == "string" and d.element ~= "none" then elColor(d.element, "core") else K.warn
-			local ring = fxPart({ Shape = Enum.PartType.Ball, Size = Vector3.new(9, 9, 9), CFrame = CFrame.new(at), Color = color, Material = Enum.Material.Neon, Transparency = 0.82 }, fxRoot)
-			TweenService:Create(ring, TweenInfo.new(tonumber(d.time) or 0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Size = Vector3.new(1.5, 1.5, 1.5), Transparency = 0.25 }):Play()
-			Debris:AddItem(ring, (tonumber(d.time) or 0.45) + 0.05)
+			-- (vfx) motes drawn in, a ring tightening on the floor, a light swelling
+			pcall(CombatFx.windup, at, color, tonumber(d.time) or 0.45, v3(d.at).Y - 2.9)
 		end
 	end
 	function COMBAT_FX.dodge(d: any)
 		if d.at and near(d.at) then
 			-- where they were: a pale shape left behind
 			local at = v3(d.at)
-			local ghost = fxPart({ Size = Vector3.new(2.2, 5, 1.2), CFrame = CFrame.new(at), Color = Color3.fromRGB(170, 210, 255), Material = Enum.Material.Neon, Transparency = 0.55 }, fxRoot)
-			TweenService:Create(ghost, TweenInfo.new(0.3), { Transparency = 1, Size = Vector3.new(1.2, 5.6, 0.6) }):Play()
-			Debris:AddItem(ghost, 0.35)
+			-- (vfx) an afterimage of the body where it was, streaks the way it went, dust
+			local who = Players:GetPlayerByUserId(d.player or 0)
+			local dirV = if type(d.dir) == "table" then v3(d.dir) else Vector3.zero
+			if not mine(d) then
+				pcall(CombatFx.dash, at, at + (if dirV.Magnitude > 0.1 then dirV.Unit else Vector3.new(0, 0, -1)) * 13, Color3.fromRGB(170, 210, 255), who and who.Character)
+			end
 			sound("weapon.dagger.swing", at, 0.5, 1.3)
 		end
 	end
@@ -1482,13 +1502,17 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.dodged(d: any)
 		if d.at and near(d.at) then
 			CombatWorld.word(v3(d.at) + Vector3.new(0, 3, 0), "DODGED", C.accentHi)
+			pcall(CombatFx.emitAt, "ring", CFrame.new(v3(d.at) + Vector3.new(0, 1, 0)), 1, C.accentHi, 0.8) -- (vfx)
 		end
 	end
 	function COMBAT_FX.block(d: any)
 		if d.at and near(d.at) then
 			local at = v3(d.at) + Vector3.new(0, 3, 0)
 			CombatWorld.word(at, "BLOCKED", K.guard)
-			flash(at, K.guard, 4, 0.2)
+			-- (vfx) sparks spray off the guard, a shield flares
+			local who = Players:GetPlayerByUserId(d.player or 0)
+			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+			pcall(CombatFx.guard, at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, K.guard)
 			sound("weapon.blunt.hit", at, 0.7, 1.2)
 		end
 	end
@@ -1496,21 +1520,22 @@ function HunterLive.start(opts: any?)
 		if d.at and near(d.at) then
 			local at = v3(d.at) + Vector3.new(0, 3, 0)
 			CombatWorld.word(at, "PARRY", K.gold)
-			flash(at, K.gold, 6, 0.3)
+			-- (vfx) a gold flash, a star, two rings; yours: an impact frame and the moment holds
+			local who = Players:GetPlayerByUserId(d.player or 0)
+			local hrp = who and who.Character and who.Character:FindFirstChild("HumanoidRootPart")
+			pcall(CombatFx.parry, at - Vector3.new(0, 1, 0), if hrp then hrp.CFrame.LookVector else nil, mine(d))
 			sound("weapon.sword.hit", at, 1)
-			if mine(d) then
-				shake = math.max(shake, 0.5)
-			end
 		end
 	end
 	function COMBAT_FX.stagger(d: any)
 		if d.at and near(d.at) then
 			CombatWorld.word(v3(d.at) + Vector3.new(0, 4, 0), "STAGGERED", K.gold)
+			pcall(CombatFx.stagger, v3(d.at), CombatFx.nearestModel(v3(d.at)), 1) -- (vfx) stars over its head
 		end
 	end
 	function COMBAT_FX.door(d: any)
 		if d.at then
-			flash(v3(d.at) + Vector3.new(0, 4, 0), BLUE, 10, 0.6)
+			pcall(CombatFx.door, v3(d.at) + Vector3.new(0, 4, 0)) -- (vfx) light pouring through it
 			sound("gate.enter", v3(d.at), 0.8)
 		end
 	end
@@ -1519,6 +1544,11 @@ function HunterLive.start(opts: any?)
 		if os.clock() - lastClear > 2 then
 			lastClear = os.clock()
 			hud:moment({ title = "ROOM CLEARED", sub = "The way on is open.", color = K.heal, hold = 1.8 })
+			-- (vfx) a golden wave out from you
+			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			if hrp then
+				pcall(CombatFx.roomClear, hrp.Position)
+			end
 		end
 	end
 	-- the boss changes: { phase, name, line }
@@ -1527,7 +1557,15 @@ function HunterLive.start(opts: any?)
 		if lastPhase.phase ~= phase or os.clock() - lastPhase.at > 2 then
 			lastPhase.phase, lastPhase.at = phase, os.clock()
 			hud:moment({ title = string.format("PHASE %d", phase), sub = d.line or d.name, color = K.danger, hold = 2 })
-			shake = math.max(shake, 1)
+			-- (vfx) an impact frame, a red burst and pillar at the boss, a wave across the floor
+			local boss = CombatFx.findModel("Boss")
+			local broot = boss and (boss :: any).PrimaryPart
+			if broot then
+				pcall(CombatFx.bossPhase, broot.Position, nil, broot.Position.Y - broot.Size.Y / 2 - 3)
+			else
+				pcall(CombatFx.impactFrame, "black")
+				pcall(CombatFx.shake, 1)
+			end
 		end
 	end
 	-- a potion drunk: { player, at, amount, saved }
@@ -1535,7 +1573,8 @@ function HunterLive.start(opts: any?)
 		if d.at and near(d.at) then
 			local at = v3(d.at) + Vector3.new(0, 3, 0)
 			CombatWorld.damage({ at = at, amount = d.amount, kind = "heal" })
-			flash(at, K.heal, 5, 0.4)
+			local who = Players:GetPlayerByUserId(d.player or 0)
+			pcall(CombatFx.potion, at, who and who.Character) -- (vfx) a green swirl rising round you
 			sound("city.crystal", at, 0.7, 1.2)
 		end
 		if d.saved and mine(d) then
@@ -1592,6 +1631,11 @@ function HunterLive.start(opts: any?)
 		local fx = type(d.fx) == "string" and COMBAT_FX[d.fx]
 		if fx then
 			fx(d)
+		end
+		-- (vfx) elites, chests, a boss's summons and openings, sealed Gates, statuses taking hold, a
+		-- party member down, the duel's count-in: client/CombatFx draws those itself
+		if type(d.fx) == "string" and (d.at == nil or near(d.at)) then
+			CombatFx.combat(d)
 		end
 	end
 

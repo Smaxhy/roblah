@@ -27,11 +27,29 @@
 
 local CombatWorld = {}
 
+-- (v-fx) the layers where a marked blow lands, and the pooled light under a boss's mark
+local CombatFx: any = nil
+local function fx(): any
+	if CombatFx == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("CombatFx") :: any)
+		end)
+		CombatFx = if ok and m then m else false
+	end
+	return CombatFx or nil
+end
+
 local WARN = Color3.fromRGB(255, 160, 60)
 local DANGER = Color3.fromRGB(255, 64, 76)
 local GOLD = Color3.fromRGB(255, 206, 110)
 local HEAL = Color3.fromRGB(104, 222, 150)
 local WHITE = Color3.new(1, 1, 1)
+local TRAP = Color3.fromRGB(255, 186, 90)
+local ELITE = Color3.fromRGB(255, 130, 40)
+local STATUS_DMG = {
+	burn = Color3.fromRGB(255, 140, 50), poison = Color3.fromRGB(150, 235, 80), bleed = Color3.fromRGB(220, 50, 70),
+	chill = Color3.fromRGB(160, 215, 255), weaken = Color3.fromRGB(180, 120, 240),
+}
 
 local root: Instance? = nil
 local telegraphs: { [any]: any } = {}
@@ -204,13 +222,27 @@ function SHAPES.ring(d: any, f: Instance, color: Color3, heavy: boolean)
 	end
 end
 
+-- the middle of a mark and how far it reaches (where it lands, and how big)
+local function extent(d: any): (Vector3, number)
+	local at = v3(d.at)
+	local shape = d.shape or "circle"
+	if shape == "line" then
+		local len = math.max(1, tonumber(d.length) or 20)
+		return at + flat(v3(d.dir)) * len / 2, math.max(len / 2, (tonumber(d.width) or 4) / 2)
+	elseif shape == "cone" then
+		local len = math.max(1, tonumber(d.length) or tonumber(d.radius) or 12)
+		return at + flat(v3(d.dir)) * len * 0.45, len * 0.55
+	end
+	return at, math.max(1, tonumber(d.radius) or 6)
+end
 function CombatWorld.telegraph(d: any): any
 	if not root or type(d) ~= "table" then
 		return nil
 	end
 	local build = SHAPES[d.shape or "circle"] or SHAPES.circle
-	local heavy = d.source == "boss"
-	local color = if heavy or d.unblockable then DANGER else WARN
+	local source = d.source or "monster"
+	local heavy = source == "boss" or source == "elite"
+	local color = if source == "trap" then TRAP elseif source == "elite" then ELITE elseif heavy or d.unblockable then DANGER else WARN
 	local id = d.id or (#numbers + 1) * 1000 + math.random(1, 999)
 	if telegraphs[id] then
 		telegraphs[id].folder:Destroy()
@@ -221,7 +253,49 @@ function CombatWorld.telegraph(d: any): any
 		f:Destroy()
 		return nil
 	end
-	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color }
+	-- (v-fx) the ground inside goes dark, so the rim and the fill burn against it
+	local rims = {}
+	for _, p in f:GetChildren() do
+		if p:IsA("BasePart") then
+			if p.Name == "Outline" then
+				p.Color = color:Lerp(Color3.new(0, 0, 0), 0.72)
+				p.Material = Enum.Material.SmoothPlastic
+				p.Transparency = if heavy then 0.38 else 0.5
+			elseif p.Name == "Rim" then
+				table.insert(rims, { part = p, base = p.Transparency })
+			end
+		end
+	end
+	local center, reach = extent(d)
+	local t = { id = id, folder = f, grow = grow, age = 0, time = math.max(0.05, tonumber(d.time) or 1), done = nil, color = color, rims = rims, source = source, center = center, reach = reach, heavy = heavy }
+	-- embers rising off a heavy mark, and a light swelling under it
+	if heavy or source == "trap" then
+		pcall(function()
+			local holder = part({ Name = "Embers", Size = Vector3.new(reach * 1.6, 0.2, reach * 1.6), CFrame = CFrame.new(center + Vector3.new(0, 0.3, 0)), Transparency = 1 }, f)
+			local pe = Instance.new("ParticleEmitter")
+			pe.Texture = "rbxasset://textures/particles/fire_sparks_main.dds"
+			pe.Color = ColorSequence.new(color:Lerp(WHITE, 0.4), color)
+			pe.LightEmission = 1
+			pe.Brightness = 3
+			pe.Size = NumberSequence.new(0.3, 0)
+			pe.Lifetime = NumberRange.new(0.6, 1.1)
+			pe.Speed = NumberRange.new(2, 5)
+			pe.SpreadAngle = Vector2.new(15, 15)
+			pe.Acceleration = Vector3.new(0, 3, 0)
+			pe.Rate = math.clamp(reach * reach * 0.12, 6, if heavy then 40 else 14)
+			pe.Parent = holder
+			t.embers = pe
+			if heavy then
+				local light = Instance.new("PointLight")
+				light.Color = color
+				light.Brightness = 0
+				light.Range = reach * 1.4 + 6
+				light.Shadows = false
+				light.Parent = holder
+				t.light = light
+			end
+		end)
+	end
 	telegraphs[id] = t
 	grow(0)
 	return t
@@ -237,42 +311,72 @@ function CombatWorld.telegraphEnd(d: any)
 	t.done = 0
 	for _, p in t.folder:GetChildren() do
 		if p:IsA("BasePart") and p.Name == "Fill" then
-			p.Color = if d.hit then WHITE else t.color:Lerp(WHITE, 0.5)
-			p.Transparency = 0.15
+			p.Color = if d.hit then t.color:Lerp(WHITE, 0.55) else t.color:Lerp(WHITE, 0.3)
+			p.Transparency = if d.hit then 0.3 else 0.45
+		end
+	end
+	if t.embers then
+		t.embers.Enabled = false
+	end
+	-- (v-fx) it lands as what it was
+	local F = fx()
+	if F then
+		local ground = t.center + Vector3.new(0, 0.1, 0)
+		if t.source == "trap" then
+			pcall(F.trapSpikes, ground, t.reach, d.hit)
+		elseif t.source == "elite" then
+			pcall(F.volatileBurst, ground, t.reach)
+		else
+			pcall(F.slam, ground, t.reach, t.color, d.hit)
 		end
 	end
 end
 
 -- ── numbers and words ──────────────────────────────────────────────────────────
-local function floater(at: Vector3, text: string, color: Color3, size: number, life: number, drift: number)
+local spare: { any } = {}
+local function floater(at: Vector3, text: string, color: Color3, size: number, life: number, drift: number, pop: number?)
 	if not root then
 		return
 	end
 	if #numbers >= MAX_NUMBERS then
 		local old = table.remove(numbers, 1)
-		old.anchor:Destroy()
+		old.gui.Enabled = false
+		table.insert(spare, old)
 	end
-	local anchor = part({ Name = "Number", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(at) }, root :: Instance)
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "Float"
-	gui.AlwaysOnTop = true
-	gui.LightInfluence = 0
-	gui.Size = UDim2.fromOffset(160, 44)
-	gui.StudsOffset = Vector3.new(drift, 0, 0)
-	gui.MaxDistance = 220
-	gui.Adornee = anchor
-	gui.Parent = anchor
-	local label = Instance.new("TextLabel")
-	label.BackgroundTransparency = 1
-	label.Size = UDim2.fromScale(1, 1)
-	label.Text = text
-	label.Font = Enum.Font.GothamBlack
-	label.TextSize = size
-	label.TextColor3 = color
-	label.TextStrokeColor3 = Color3.new(0, 0, 0)
-	label.TextStrokeTransparency = 0.25
-	label.Parent = gui
-	table.insert(numbers, { anchor = anchor, gui = gui, label = label, age = 0, life = life, drift = drift })
+	-- (a billboard from the pool, or a new one)
+	local n = table.remove(spare)
+	if not n or not n.anchor.Parent then
+		local anchor = part({ Name = "Number", Size = Vector3.new(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(at) }, root :: Instance)
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "Float"
+		gui.AlwaysOnTop = true
+		gui.LightInfluence = 0
+		gui.Size = UDim2.fromOffset(180, 50)
+		gui.MaxDistance = 220
+		gui.Adornee = anchor
+		gui.Parent = anchor
+		local label = Instance.new("TextLabel")
+		label.BackgroundTransparency = 1
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.GothamBlack
+		label.TextStrokeColor3 = Color3.new(0, 0, 0)
+		label.Parent = gui
+		local scale = Instance.new("UIScale")
+		scale.Parent = label
+		n = { anchor = anchor, gui = gui, label = label, scale = scale }
+	end
+	n.anchor.CFrame = CFrame.new(at)
+	n.gui.Enabled = true
+	n.gui.StudsOffset = Vector3.new(drift, 0, 0)
+	n.label.Text = text
+	n.label.TextSize = size
+	n.label.TextColor3 = color
+	n.label.TextTransparency = 0
+	n.label.TextStrokeTransparency = 0.15
+	n.scale.Scale = pop or 1.7
+	n.age, n.life, n.drift, n.pop = 0, life, drift, pop or 1.7
+	n.swing = (math.random() - 0.5) * 1.2
+	table.insert(numbers, n)
 end
 
 function CombatWorld.damage(d: any)
@@ -284,12 +388,21 @@ function CombatWorld.damage(d: any)
 	-- (never two exactly on each other)
 	local drift = (math.random() - 0.5) * 2.4
 	if d.kind == "heal" then
-		floater(at, "+" .. amount, HEAL, 22, 0.9, drift)
+		floater(at, "+" .. amount, HEAL, 22, 0.9, drift, 1.5)
 	elseif d.kind == "player" then
-		floater(at, "-" .. amount, DANGER, 26, 0.9, drift)
+		local sc = d.status and STATUS_DMG[d.status]
+		floater(at, "-" .. amount, sc or DANGER, if sc then 20 else 26, 0.9, drift, if sc then 1.3 else 1.9)
 	else
 		local color = if d.crit then GOLD elseif typeof(d.color) == "Color3" then (d.color :: Color3):Lerp(WHITE, 0.45) else WHITE
-		floater(at, if d.crit then amount .. "!" else tostring(amount), color, if d.crit then 30 else 20, if d.crit then 1 else 0.75, drift)
+		floater(at, if d.crit then amount .. "!" else tostring(amount), color, if d.crit then 34 else 20, if d.crit then 1.05 else 0.75, drift, if d.crit then 2.6 else 1.7)
+		-- (a crit: a golden star bursts behind the number)
+		if d.crit then
+			local F = fx()
+			if F then
+				pcall(F.emitAt, "star", CFrame.new(at), 1, GOLD, 1.1)
+				pcall(F.emitAt, "ring", CFrame.new(at), 1, GOLD, 0.9)
+			end
+		end
 	end
 end
 
@@ -357,7 +470,17 @@ function CombatWorld.step(dt: number)
 			end
 		else
 			t.age += dt
-			t.grow(math.clamp(t.age / t.time, 0, 1))
+			local p = math.clamp(t.age / t.time, 0, 1)
+			t.grow(p)
+			-- (the rim beats, faster and whiter as the blow nears)
+			local beat = 0.5 + 0.5 * math.sin(t.age * (7 + 26 * p * p))
+			for _, r in t.rims do
+				r.part.Transparency = math.clamp(r.base + beat * 0.35 * (1 - p * 0.6), 0, 1)
+				r.part.Color = t.color:Lerp(WHITE, 0.2 + 0.5 * p * beat)
+			end
+			if t.light then
+				t.light.Brightness = 0.4 + 3 * p * p
+			end
 			-- (a blow nobody called off still ends)
 			if t.age > t.time + 0.6 then
 				CombatWorld.telegraphEnd({ id = id, hit = false })
@@ -369,14 +492,22 @@ function CombatWorld.step(dt: number)
 		n.age += dt
 		local u = n.age / n.life
 		if u >= 1 then
-			n.anchor:Destroy()
+			n.gui.Enabled = false
 			table.remove(numbers, i)
+			if #spare < MAX_NUMBERS then
+				table.insert(spare, n)
+			else
+				n.anchor:Destroy()
+			end
 		else
-			-- up fast, then slower; gone at the end
-			n.gui.StudsOffset = Vector3.new(n.drift, 3.2 * (1 - (1 - u) * (1 - u)), 0)
+			-- pops in big and settles; up fast, then slower, leaning off to a side; gone at the end
+			local inK = math.clamp(n.age / 0.12, 0, 1)
+			n.scale.Scale = 1 + (n.pop - 1) * (1 - inK) * (1 - inK)
+			local rise = 1 - (1 - u) * (1 - u)
+			n.gui.StudsOffset = Vector3.new(n.drift + n.swing * rise, 3.2 * rise, 0)
 			local fade = math.clamp((u - 0.6) / 0.4, 0, 1)
 			n.label.TextTransparency = fade
-			n.label.TextStrokeTransparency = 0.25 + 0.75 * fade
+			n.label.TextStrokeTransparency = 0.15 + 0.85 * fade
 		end
 	end
 	local m = marker
@@ -411,6 +542,10 @@ function CombatWorld.clear()
 		n.anchor:Destroy()
 	end
 	table.clear(numbers)
+	for _, n in spare do
+		n.anchor:Destroy()
+	end
+	table.clear(spare)
 	if marker then
 		marker.folder:Destroy()
 		marker = nil

@@ -200,6 +200,33 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	motes.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 	motes.Parent = core
 	self.motes = motes
+	-- (v-fx) a swirl laid over its face, turning (the core turns with the arms; its Z is the
+	-- Gate's facing): Roblox's ring-of-light texture, or the generated vortex once published
+	local okFx, CombatFx = pcall(function()
+		return require(script.Parent:FindFirstChild("CombatFx") :: any)
+	end)
+	self.fx = if okFx then CombatFx else nil
+	for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+		local swirl = Instance.new("ParticleEmitter")
+		swirl.Texture = (okFx and CombatFx and CombatFx.has("vortex") and CombatFx.tex("vortex")) or "rbxasset://textures/particles/forcefield_vortex_main.dds"
+		swirl.Color = ColorSequence.new(pal.armInner, pal.rim)
+		swirl.LightEmission = 1
+		swirl.Brightness = 2
+		swirl.LockedToPart = true
+		swirl.EmissionDirection = face
+		swirl.Orientation = Enum.ParticleOrientation.VelocityPerpendicular
+		swirl.Speed = NumberRange.new(0.01)
+		swirl.Lifetime = NumberRange.new(2.4, 2.4)
+		swirl.Rate = if lite then 0.8 else 1.4
+		swirl.Rotation = NumberRange.new(0, 360)
+		swirl.RotSpeed = NumberRange.new(-70, -40)
+		swirl.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, radius * 2.3), NumberSequenceKeypoint.new(1, radius * 0.6) })
+		swirl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.55), NumberSequenceKeypoint.new(1, 1) })
+		swirl.Parent = core
+		self.swirls = self.swirls or {}
+		table.insert(self.swirls, swirl)
+	end
+	self.crackleAt = 0
 
 	self.parts = {}
 	for _, s in self.segs do
@@ -240,6 +267,9 @@ function GateVfx:setRed(on: boolean)
 	end
 	self.motes.Color = ColorSequence.new(pal.rim)
 	self.mist.Color = ColorSequence.new(pal.halo:Lerp(Color3.new(1, 1, 1), 0.5))
+	for _, sw in self.swirls or {} do
+		sw.Color = ColorSequence.new(pal.armInner, pal.rim)
+	end
 	self:surge(1.2)
 end
 
@@ -357,6 +387,15 @@ function GateVfx:step(dt: number)
 	self.world = world
 	world:BulkMoveTo(self.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	self.light.Brightness = (2.6 + self.rank * 0.35) * pulse * (1 + self.surgeAmt) * s
+	-- (v-fx) a Red Gate, or one surging, crackles: arcs of light jump across its rim
+	if self.fx and world == Workspace and (self.red or self.surgeAmt > 0.4) and self.scale > 0.5 and self.time > self.crackleAt then
+		self.crackleAt = self.time + (if self.red then 0.5 else 0.25) + math.random() * 0.6
+		local a = math.random() * math.pi * 2
+		local b = a + (math.random() - 0.5) * 1.6
+		local r = self.radius * self.scale
+		local pal = PALETTES[if self.red then "red" else "blue"]
+		pcall(self.fx.bolt, (C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0)).Position, (C * CFrame.new(math.cos(b) * r * 0.55, math.sin(b) * r * 0.55, 0)).Position, { color = pal.rim, width = 0.2 + self.rank * 0.04, life = 0.22, jitter = 0.18 })
+	end
 end
 
 function GateVfx.stepAll(dt: number)

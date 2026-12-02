@@ -34,7 +34,9 @@ local Fx3D = {}
 -- see World3D.available)
 Fx3D.scale = 1
 Fx3D.lights = true
+Fx3D.quality = "full" -- (the setting as chosen: "full", "lite" or "flat"; client/CombatFx reads it)
 function Fx3D.setQuality(q: string?)
+	Fx3D.quality = q or "full"
 	if q == "lite" then
 		Fx3D.scale, Fx3D.lights = 0.45, false
 	else
