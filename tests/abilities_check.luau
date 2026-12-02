@@ -2175,6 +2175,18 @@ do
 			check(blood and blood.done and blood.how == "down" and blood.blood, "a blood duel goes until one of them is down (" .. tostring(blood and blood.how) .. ")")
 			check(lb.alive == false and type(lb.cause) == "string" and string.find(lb.cause, "blood duel", 1, true) ~= nil and la2.alive, "and the one brought down doesn't get up: that life is over (" .. tostring(lb.cause) .. ")")
 			step(40)
+			-- 5. face to face: a Hunter's character carries a prompt anyone else in the city can hold
+			-- to challenge them, friends or not
+			do
+				local root = serverPlayer.Character and serverPlayer.Character:FindFirstChild("HumanoidRootPart")
+				check(root ~= nil and root:FindFirstChild("DuelPrompt") ~= nil, "every Hunter in the city can be challenged where they stand")
+				session.profile.Data.links = {}
+				rivalSession.profile.Data.links = {}
+				rivalSession.profile.Data.life = grown(5005, "hunter_c")
+				fakeNow += 30
+				local r = S.Duels.challengeInWorld(serverPlayer, rival)
+				check(type(r) == "table" and r.ok == true, "face to face, there's no need to be friends first (" .. tostring(r and (r.toast or r.error)) .. ")")
+			end
 			S.sessions[rival] = nil
 			table.remove(otherPlayers, table.find(otherPlayers, rival))
 			end

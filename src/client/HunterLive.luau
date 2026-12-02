@@ -1834,6 +1834,16 @@ function HunterLive.start(opts: any?)
 	end)
 	-- a bar the character carries (set by the server on spawn) until the server's own view comes
 	player.CharacterAdded:Connect(function(ch)
+		-- (the duel prompt on your own character is for everyone else: hidden here)
+		task.defer(function()
+			pcall(function()
+				local root = ch:FindFirstChild("HumanoidRootPart")
+				local prompt = root and root:FindFirstChild("DuelPrompt")
+				if prompt and prompt:IsA("ProximityPrompt") then
+					prompt.Enabled = false
+				end
+			end)
+		end)
 		local function carried()
 			hud:setBar({ slots = barSlots() })
 		end

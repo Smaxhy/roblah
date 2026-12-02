@@ -871,6 +871,36 @@ function HunterLive.install(S)
 		if Prog then
 			Prog.joined(player, session, model)
 		end
+		-- (a challenge, face to face: anyone else walking the city can hold this to call them out to
+		-- the sparring hall; they're asked, and it's theirs to accept. The owner's own client hides it.)
+		do
+			local root0 = model:FindFirstChild("HumanoidRootPart")
+			if root0 then
+				local prompt = Instance.new("ProximityPrompt")
+				prompt.Name = "DuelPrompt"
+				prompt.ActionText = "Challenge to a duel"
+				prompt.ObjectText = player.DisplayName
+				prompt.HoldDuration = 0.8
+				prompt.MaxActivationDistance = 10
+				prompt.RequiresLineOfSight = false
+				prompt.KeyboardKeyCode = Enum.KeyCode.V
+				prompt.GamepadKeyCode = Enum.KeyCode.ButtonY
+				prompt.Parent = root0
+				prompt.Triggered:Connect(function(from: Player)
+					if from == player or not walking[from] or not walking[player] or not S.Duels then
+						return
+					end
+					-- (not from inside a Gate or the hall)
+					if (D and (D.of(from) or D.of(player))) or (Ar and (Ar.of(from) or Ar.of(player))) then
+						return
+					end
+					local res = S.Duels.challengeInWorld(from, player)
+					if type(res) == "table" then
+						S.pushTo(from, { toast = res.toast or res.error })
+					end
+				end)
+			end
+		end
 		-- (what a Hunter carries from one body to the next: their dodges and the dungeon they are in)
 		local before = walking[player]
 		walking[player] = { at = os.clock(), lastAttack = 0, picked = 0, combo = 0, dodges = 2, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
