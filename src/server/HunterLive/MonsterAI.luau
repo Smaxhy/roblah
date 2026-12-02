@@ -200,6 +200,61 @@ local function headPos(m: any): Vector3
 	return root.CFrame.Position + Vector3.new(0, root.Size.Y * 0.5 + m.def.size * 0.8, 0)
 end
 
+-- A PLAIN BLOW is drawn back before it lands (Charging = "blow": the client leans the monster
+-- into it), long enough to see coming: step out of reach, dodge through it, raise a guard, or
+-- raise it right as the blow lands to turn it (server/HunterLive strikePlayer). Big things wind
+-- up longer; a swarm barely at all; an enraged one quicker. It lands only if the target is
+-- still in reach when it does.
+MonsterAI.BLOW = { min = 0.3, max = 0.62, perSize = 0.05, swarm = 0.72, enraged = 0.85, slack = 2.5 }
+local function windOf(m: any): number
+	local B = MonsterAI.BLOW
+	local w = math.clamp(B.min + (m.def.size or 1) * B.perSize, B.min, B.max)
+	if m.def.beh == "swarm" then
+		w *= B.swarm
+	end
+	if m.enraged then
+		w *= B.enraged
+	end
+	return w
+end
+MonsterAI.windOf = windOf
+local function blow(m: any, tgt: any, mult: number, ctx: any)
+	local root = m.model.PrimaryPart :: BasePart
+	if not root then
+		return
+	end
+	local wind = windOf(m)
+	face(m, tgt.pos)
+	ctx.move(m, root.CFrame.Position)
+	setTele(m, "Charging", "blow")
+	m.busyUntil = ctx.now + wind + 0.12
+	m.blows = (m.blows or 0) + 1
+	local reach = m.def.reach + MonsterAI.BLOW.slack
+	local started = ctx.now
+	schedule(ctx.now + wind, function()
+		if m.model and m.model.Parent then
+			setTele(m, "Charging", nil)
+		end
+		if not alive(m) then
+			return
+		end
+		-- (staggered or turned while it drew back: the blow never comes)
+		if (m.interruptAt or -1) >= started then
+			m.interrupted = (m.interrupted or 0) + 1
+			return
+		end
+		local r = m.model.PrimaryPart :: BasePart
+		local p = tgt.live and tgt.live() or tgt.pos
+		if r and p and (flat(p - r.CFrame.Position)).Magnitude <= reach then
+			m.landed = (m.landed or 0) + 1
+			strike(m, tgt, mult, ctx)
+		else
+			m.whiffs = (m.whiffs or 0) + 1
+		end
+	end)
+end
+MonsterAI.blow = blow
+
 -- ── starting a special ───────────────────────────────────────────────────────────
 local START: { [string]: (any, any, any, any) -> () } = {}
 
@@ -871,7 +926,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		-- (and a blow, if you've come right up to it)
 		if dist < def.reach and now > m.cool then
 			m.cool = now + def.cd
-			strike(m, tgt, 0.8, ctx)
+			blow(m, tgt, 0.8, ctx)
 		end
 		return
 	end
@@ -889,9 +944,13 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	ctx.move(m, goal)
 	if dist < def.reach and now > m.cool then
 		m.cool = now + def.cd
-		local mult = if m.ambushNext then S.ambush.mult else 1
-		m.ambushNext = nil
-		strike(m, tgt, mult, ctx)
+		if m.ambushNext then
+			-- (out of hiding there's no wind-up: that's the point of an ambush)
+			m.ambushNext = nil
+			strike(m, tgt, S.ambush.mult, ctx)
+		else
+			blow(m, tgt, 1, ctx)
+		end
 	end
 end
 

@@ -877,6 +877,7 @@ function HunterLive.install(S)
 			local facing = to.Magnitude < 1 or root.CFrame.LookVector:Dot(to.Unit) > 0.1
 			if facing then
 				if now - (w.blockSince or 0) <= PARRY then
+					m.interruptAt = now
 					m.busyUntil = math.max(m.busyUntil or 0, now + 1.6)
 					m.cool = math.max(m.cool or 0, now + 1.6)
 					m.exposedUntil, m.exposeMult = now + 2.2, math.max(m.exposeMult or 1, 1.5)
@@ -1085,6 +1086,7 @@ function HunterLive.install(S)
 	local function stunMonster(m: any, seconds: number)
 		slowMonster(m, 0, seconds)
 		m.cool = math.max(m.cool or 0, os.clock() + seconds) -- a stunned monster can't hit either
+		m.interruptAt = os.clock() -- (and a blow it was drawing back never lands: MonsterAI.blow)
 	end
 	local function push(m: any, from: Vector3, ab: any)
 		local mr = m.model.PrimaryPart

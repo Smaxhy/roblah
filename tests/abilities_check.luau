@@ -1171,6 +1171,9 @@ do
 		-- mana: an E-rank Mage using every slot as fast as the cooldowns allow runs dry, and is told
 		life.form = "hunter_e"
 		life.stats.intelligence, life.stats.willpower = 0, 0
+		-- (a bare E-rank: none of the skills, talents and houses that add MP)
+		local allTraits = life.traits
+		life.traits = {}
 		session.profile.Data.hlBar = nil
 		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 		fakeNow += 500
@@ -1193,6 +1196,7 @@ do
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
 		check(ch2 and type(ch2:GetAttribute("ManaMax")) == "number" and ch2:GetAttribute("ManaMax") == Abilities.manaPool(1, 0, 0), "the character carries its mana pool for the HUD")
+		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot
 		life.form = "hunter_e"
@@ -1335,10 +1339,15 @@ do
 				check(table.concat(steps, ",") == "1,2,3,4" and staggered, "blows in quick succession are a chain of four, and the last one staggers (" .. table.concat(steps, ",") .. ")")
 				check(numbers >= 4, "every blow that lands says how hard")
 				-- a heavy blow: it winds up, then lands far harder
-				fakeNow += 3
-				local before = target.hum.Health
-				serverLog.onServer(serverPlayer, "attack")
-				local light = before - target.hum.Health
+				-- (the lightest of three single blows: one of them might be a crit)
+				local light = math.huge
+				for _ = 1, 3 do
+					fakeNow += 3
+					local was = target.hum.Health
+					serverLog.onServer(serverPlayer, "attack")
+					light = math.min(light, was - target.hum.Health)
+				end
+				local before
 				fakeNow += 3
 				before = target.hum.Health
 				local nA = #serverLog.all
@@ -1392,6 +1401,60 @@ do
 				check(parried and hum.Health == hum.MaxHealth and (target.busyUntil or 0) > fakeNow, "a guard raised just in time turns the blow, and the monster reels")
 				serverLog.onServer(serverPlayer, "block", { on = false })
 				target.hum.Health = 1
+			end
+			-- a monster's plain blow is drawn back first (MonsterAI.blow): step out of reach and
+			-- it misses; stay and it lands; stagger it while it draws back and it never comes
+			do
+				local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
+				-- (one that fights up close: an orc, set down in the room for this)
+				local spot = inst.rooms[1].layout.center + roblox.Vector3.new(14, 3, 0)
+				local m = Npcs.spawnMonster(3, spot, inst.incident, "orc", true)
+				m.def.sp = {}
+				m.hum.MaxHealth, m.hum.Health = 1e6, 1e6
+				local function pin(dist: number)
+					hum.Health = hum.MaxHealth
+					local mp = m.model.PrimaryPart.Position
+					ch:PivotTo(roblox.CFrame.lookAt(mp + roblox.Vector3.new(0, 0, dist), mp))
+				end
+				local function drawBack(): boolean
+					m.cool, m.busyUntil, m.nextSpecial = 0, 0, fakeNow + 1000
+					local b0 = m.blows or 0
+					for _ = 1, 24 do
+						pin(2)
+						step(1)
+						if (m.blows or 0) > b0 then
+							return true
+						end
+					end
+					return false
+				end
+				local function past()
+					fakeNow += MonsterAI.windOf(m) - 0.2
+					step(1)
+				end
+				local landed = function()
+					return m.landed or 0
+				end
+				local drew = drawBack()
+				check(drew and m.model:GetAttribute("Charging") == "blow" and MonsterAI.windOf(m) >= 0.2, string.format("a monster draws a blow back before it lands (%.2f s to see it coming)", MonsterAI.windOf(m)))
+				local l0 = landed()
+				pin(40)
+				past()
+				check((m.whiffs or 0) >= 1 and landed() == l0 and m.model:GetAttribute("Charging") == nil, "step out of reach while it draws back, and it misses")
+				drawBack()
+				l0 = landed()
+				pin(2)
+				past()
+				check(landed() == l0 + 1, "stay in reach, and it lands")
+				drawBack()
+				local i0 = m.interrupted or 0
+				pin(2)
+				fakeNow += 3
+				serverLog.onServer(serverPlayer, "heavy")
+				flush()
+				past()
+				check((m.interrupted or 0) == i0 + 1, "a heavy blow that staggers it while it draws back means its blow never comes")
+				Npcs.removeMonster(m)
 			end
 			-- fight it through: room, door, room, boss
 			local doors, bossSeen, phases, marked = 0, false, 0, 0
