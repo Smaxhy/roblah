@@ -633,22 +633,47 @@ function Dungeon.install(L: any)
 		local dir = there - here
 		dir = if dir.Magnitude > 0.5 then dir.Unit else Vector3.new(0, 0, -1)
 		local phase = boss.phase
-		local pick = math.random(1, if phase >= 2 then 5 else 3)
+		-- what it can do grows with its phases: three moves at first, then more, then all of them
+		local pool = { "slam", "charge", "sweep", "cross" }
+		if phase >= 2 then
+			table.insert(pool, "ring")
+			table.insert(pool, "stones")
+			table.insert(pool, "summon")
+		end
+		if phase >= 3 then
+			table.insert(pool, "light")
+			table.insert(pool, "spin")
+		end
+		local pick = pool[math.random(1, #pool)]
+		-- (never the same move twice running)
+		if pick == boss.lastMove then
+			pick = pool[(table.find(pool, pick) :: number % #pool) + 1]
+		end
+		boss.lastMove = pick
 		local wait = math.max(0.7, 1.25 - 0.12 * phase)
-		if pick == 1 then
+		local big = false
+		local function perp(v: Vector3): Vector3
+			return Vector3.new(-v.Z, 0, v.X)
+		end
+		if pick == "slam" then
 			-- a slam where you stand
 			telegraph(inst, "circle", there, { radius = 12 + phase * 2 }, wait, base * 1.4, m)
-		elseif pick == 2 then
+		elseif pick == "charge" then
 			-- a charge down a line
 			telegraph(inst, "line", here, { dir = dir, length = 70, width = 12 }, wait, base * 1.6, m)
-		elseif pick == 3 then
+		elseif pick == "sweep" then
 			-- a sweep in front of it
 			telegraph(inst, "cone", here, { dir = dir, radius = 30, angle = 110 }, wait * 0.85, base * 1.2, m)
-		elseif pick == 4 then
+		elseif pick == "cross" then
+			-- two lines through it at once: stand between the arms
+			telegraph(inst, "line", here - dir * 35, { dir = dir, length = 70, width = 10 }, wait * 1.1, base * 1.4, m)
+			telegraph(inst, "line", here - perp(dir) * 35, { dir = perp(dir), length = 70, width = 10 }, wait * 1.1, base * 1.4, m)
+		elseif pick == "ring" then
 			-- a ring that leaves the middle safe: get close
 			telegraph(inst, "ring", here, { radius = 46, inner = 14 }, wait * 1.3, base * 1.5, m)
-		else
-			-- stones from the roof: five places at once
+			big = true
+		elseif pick == "stones" then
+			-- stones from the roof: several places at once
 			for k = 1, 3 + phase do
 				local t = targets[((k - 1) % #targets) + 1]
 				local r = t.Character and t.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -657,6 +682,67 @@ function Dungeon.install(L: any)
 					telegraph(inst, "circle", spot, { radius = 9 }, wait + k * 0.25, base * 1.1, m)
 				end
 			end
+		elseif pick == "spin" then
+			-- three sweeps, each a third of the way round from the last: keep moving with it
+			for k = 0, 2 do
+				local a = k * (math.pi * 2 / 3)
+				local d = Vector3.new(dir.X * math.cos(a) - dir.Z * math.sin(a), 0, dir.X * math.sin(a) + dir.Z * math.cos(a))
+				telegraph(inst, "cone", here, { dir = d, radius = 34, angle = 100 }, wait + k * 0.55, base * 1.2, m)
+			end
+			big = true
+		elseif pick == "light" then
+			-- everything goes dark but one circle of light: get into it
+			local layout = inst.rooms[inst.at].layout
+			local half = Vector3.new(layout.size.X * 0.3, 0, layout.size.Y * 0.3)
+			local safe = Vector3.new(layout.center.X + (math.random() * 2 - 1) * half.X, floorY, layout.center.Z + (math.random() * 2 - 1) * half.Z)
+			telegraph(inst, "ring", safe, { radius = math.max(layout.size.X, layout.size.Y) * 1.2, inner = 11 }, wait * 2.2, base * 2.2, m)
+			fxTo(inst, "story", { who = "", line = "Find the light.", tone = "danger" })
+			big = true
+		elseif pick == "summon" then
+			-- it calls its own out of the walls
+			local room = inst.rooms[inst.at]
+			local kinds = inst.kinds or {}
+			local alive = 0
+			for _, x in room.monsters do
+				if hpOf(x) > 0 and not x.boss then
+					alive += 1
+				end
+			end
+			local n = math.clamp(2 + phase - alive, 0, 4)
+			for k = 1, n do
+				local at = room.layout.spawns[((boss.summons or 0) + k) % math.max(1, #room.layout.spawns) + 1]
+				if at then
+					local kind = if #kinds > 0 then kinds[((boss.summons or 0) + k) % #kinds + 1] else nil
+					local ok, add = pcall(function()
+						return if kind then Npcs.spawnMonster(inst.rank, at, inst.incident, kind, true) else Npcs.spawnMonster(inst.rank, at, inst.incident)
+					end)
+					if ok and add then
+						add.dungeon = inst.id
+						add.home = at
+						add.summoned = true
+						add.leash = { center = room.layout.center, size = room.layout.size }
+						table.insert(room.monsters, add)
+						room.total = (room.total or 0) + 1
+					end
+				end
+			end
+			boss.summons = (boss.summons or 0) + n
+			if n > 0 then
+				fxTo(inst, "bossSummon", { n = n, at = { here.X, here.Y, here.Z } })
+				tell(inst)
+			end
+		end
+		-- after a big move it's open for a moment: the time to hit it
+		if big then
+			task.delay(wait * 1.4, function()
+				if not inst.done and hpOf(m) > 0 then
+					m.exposedUntil, m.exposeMult = os.clock() + 2, math.max(m.exposeMult or 1, 1.35)
+					local r = m.model.PrimaryPart
+					if r then
+						fxTo(inst, "bossOpen", { at = { r.Position.X, r.Position.Y, r.Position.Z }, time = 2 })
+					end
+				end
+			end)
 		end
 		boss.nextPattern = now + math.max(3.2, 7 - phase * 1.2) + math.random() * 1.5
 	end

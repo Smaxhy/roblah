@@ -1594,7 +1594,7 @@ do
 				local burnt = hp0 - h.Health
 				check(burnt > 5 and ch:GetAttribute("Status") ~= nil, string.format("burning takes Health again every moment for a while (%.0f over a second and a half)", burnt))
 				fakeNow += 5
-				step(1)
+				St.step(fakeNow) -- (just the statuses: a fire-casting monster in the room could burn you again)
 				check(ch:GetAttribute("Status") == nil, "and then it goes out")
 				h.Health = 3
 				St.apply(serverPlayer, "poison", 400)
