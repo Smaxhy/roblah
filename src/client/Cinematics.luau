@@ -1479,6 +1479,10 @@ function Cinematics.play(data: any): (boolean, string)
 	if mode == "fights" and not K.fight then
 		return false, "off"
 	end
+	-- (living the life, not walking: the camera is the app's backdrop, not ours to take)
+	if cfg.walking and not cfg.walking() then
+		return false, "not walking"
+	end
 	-- the city's spectacles: nothing inside a Gate, the banner alone in a fight
 	if K.city then
 		local where = if cfg.where then cfg.where() else "city"
@@ -1585,9 +1589,11 @@ function Cinematics.abort()
 	end
 	back = nil
 	unbind()
+	table.clear(anims)
 	if ui then
 		setBars(0)
 		ui.flash.BackgroundTransparency = 1
+		ui.flashState = nil
 		ui.gui.Enabled = false
 	end
 end

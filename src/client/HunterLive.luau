@@ -1889,9 +1889,29 @@ function HunterLive.start(opts: any?)
 		target = function()
 			return if target and target.locked and alive(target.model) then target.model else nil
 		end,
-		boss = function()
-			return if dungeon and dungeon.boss then CombatFx.findModel("Boss") else nil
-		end,
+		-- the boss near you in a dungeon (looked for twice a second, wherever it was built)
+		boss = (function()
+			local found, at = nil, -10
+			return function()
+				if os.clock() - at > 0.5 then
+					at = os.clock()
+					found = nil
+					local ch = player.Character
+					local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if dungeon and hrp then
+						for m in monsters do
+							local _, r = alive(m)
+							if r and m:GetAttribute("Boss") and (r.Position - hrp.Position).Magnitude < 160 then
+								found = m
+								break
+							end
+						end
+						found = found or CombatFx.findModel("Boss")
+					end
+				end
+				return found
+			end
+		end)(),
 		inDungeon = function()
 			local ch = player.Character
 			return dungeon ~= nil or (ch ~= nil and ch:GetAttribute("Dungeon") ~= nil)

@@ -682,7 +682,7 @@ for _, c in fxRoot:GetChildren() do
 end
 check(#left == 0, "every cutscene's world pieces are gone afterwards", table.concat(left, ", "))
 
--- the client's own: the duel's count-in, a rank up
+print("8. (with 1-2) the client's own: the duel's count-in, a rank up")
 do
 	place, where = "room", "city"
 	local foe = rig("Rival", V(0, 3, -36))
@@ -910,6 +910,13 @@ do
 	busy = false
 	run(4)
 	check(not Cinematics.ui().enabled, "  and goes")
+	-- living the life (not walking): the camera is the app's, nothing plays
+	walking = false
+	cam.CameraType = Enum.CameraType.Scriptable
+	local okW, whyW = Cinematics.play({ kind = "gateOpen", at = { 60, 0, -80 }, rank = 2 })
+	frame(DT)
+	check(not okW and whyW == "not walking" and cam.CameraType == Enum.CameraType.Scriptable and not hudHidden, "not walking (living the life): nothing plays and the app's camera is left alone")
+	walking = true
 end
 
 print("7. nothing leaves the player stuck")
