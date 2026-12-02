@@ -1322,7 +1322,8 @@ end
 	FACTS a title can wait on. From the record: kills, k1..k6 (kills by the monster's rank),
 	bosses, assists, helped, civHelped (helped as an unawakened civilian), crystals, caches,
 	casts, gates (Gates cleared from the inside), clears (Gates stood by to the end), breaks
-	(Dungeon Breaks held), reds, responds, downs.
+	(Dungeon Breaks held), reds, responds, downs; and the city events' (server/HunterLive/
+	Events): events, worldBosses, wbossTop (the most damage on one), escorted, sealed, patrols.
 	Worked out: level, stars, keystones, fullChart, awakened, barAwakened, techs, ranksSlain.
 	From the life being lived: lifeRank (1..6), lifeAge, lifeRaids, lifeRed, lifeDouble,
 	lifeSaved, lifeY10, lifeY20 (the licence's years, 1 or 0), lifeMentors, lifeSchools, lowVet. ]]
@@ -1367,6 +1368,15 @@ Progression.TITLES = {
 	{ id = "red_1", name = "Red Sky", how = "Stand by a Red Gate until it opens again.", need = { reds = 1 }, bonus = { tough = 0.02, dmg = 0.01 } },
 	{ id = "respond_10", name = "First on Scene", how = "Answer 10 incidents in the city.", need = { responds = 10 }, bonus = { speed = 0.02, xp = 0.01 } },
 	{ id = "downs_10", name = "Gets Back Up", how = "Be brought down in the city 10 times, and come back.", need = { downs = 10 }, bonus = { health = 0.04 } },
+	-- city events (server/HunterLive/Events: breaks in waves, world bosses, Gate storms...)
+	{ id = "events_1", name = "Answered the Call", how = "Take part in a city event.", need = { events = 1 }, bonus = { xp = 0.01 } },
+	{ id = "events_25", name = "Always There", how = "Take part in 25 city events.", need = { events = 25 }, bonus = { xp = 0.03, tough = 0.01 } },
+	{ id = "wboss_1", name = "Colossus Breaker", how = "Help bring down a world boss.", need = { worldBosses = 1 }, bonus = { dmg = 0.02 } },
+	{ id = "wboss_10", name = "Skyline Guardian", how = "Help bring down 10 world bosses.", need = { worldBosses = 10 }, bonus = { dmg = 0.03, tough = 0.02 }, points = 2 },
+	{ id = "wboss_top", name = "Tip of the Spear", how = "Deal the most damage to a world boss.", need = { wbossTop = 1 }, bonus = { dmg = 0.02, crit = 0.01 } },
+	{ id = "escort_10", name = "Safe Passage", how = "Lead 10 civilians out of Dungeon Breaks to a shelter.", need = { escorted = 10 }, bonus = { speed = 0.02, tough = 0.01 } },
+	{ id = "sealed_10", name = "Stormbreaker", how = "Seal 10 Gates in Gate storms.", need = { sealed = 10 }, bonus = { cd = 0.02 } },
+	{ id = "patrol_10", name = "On the Beat", how = "Walk 10 of the Association's patrols to the end.", need = { patrols = 10 }, bonus = { speed = 0.02 } },
 	-- moves
 	{ id = "cast_100", name = "Practised", how = "Use moves 100 times in fights.", need = { casts = 100 }, bonus = { cd = 0.01 } },
 	{ id = "cast_2000", name = "Fluent", how = "Use moves 2,000 times in fights.", need = { casts = 2000 }, bonus = { cd = 0.02 } },

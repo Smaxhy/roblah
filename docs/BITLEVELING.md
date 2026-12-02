@@ -244,6 +244,145 @@ If a monster brings you down, your life takes the injury, and it can kill you.
 Admins (and anyone in Studio) get **TEST GATE**, **TEST BREAK** and **TEST RED GATE** buttons on
 the dock, which open one at the site nearest them.
 
+## Cutscenes and the camera
+
+Two client modules film the live city and its dungeons. `client/Cinematics.luau` plays the
+cutscenes, and `client/PlayerCamera.luau` is the camera you drive the rest of the time. Neither
+sends anything to the server, so a cutscene pauses nothing there.
+
+### The contract
+
+The server sends this on the HunterLive remote:
+
+```
+{ fx = "cine", kind, at = {x,y,z}?, look = {x,y,z}?, title?, sub?, rank = 1..6?, red?, hold?, ... }
+```
+
+`client/HunterLive` hands it to `Cinematics.play` (its `COMBAT_FX.cine`). The dungeons send
+`gateEnter`, `bossIntro`, `midBoss`, `gateCleared` and `gateFailed`. The city's events send
+`gateOpen`, `worldBoss` and `eventStart`. Any other kind gets a generic shot: the camera flies
+to `at` and a title card shows `title` and `sub`. The client also plays two of its own:
+- **rankUp**, when the life's Hunter rank goes up (an awakening or a re-awakening).
+  `Cinematics.seeRank` hears every rank the client learns: client/App's life after each turn,
+  and the walking character's `Rank`. The scene plays the next time your character stands in
+  the city.
+- **duel**, from the arena's first `duelCount`. The arena's `duelGo` cuts it.
+
+### The cutscenes
+
+Lengths are the full cut. Short (below) plays each in about 60% of the time, never under 2 seconds.
+
+| Kind | Length | Shots |
+|---|---|---|
+| gateEnter | 3.95 s | A white-out, then the camera is inside the Gate's swirl (a real `GateVfx` behind you), rolling as it rushes out through it. It sweeps from over your shoulder up into a high three-quarter view of the first room, which it measures with rays first: rooms come in every size. "C-RANK GATE · title" slams in, and the camera drifts over the room. |
+| gateEnter, Red Gate | 5.82 s | The same, then a whip pan back to the portal behind you. It bleeds red and seals (`CombatFx.sealed`, an impact frame), "SEALED IN" slams in, and the camera whips forward over your shoulder. |
+| bossIntro | the boss's `hold` (3.5 s by default), minus a quarter second | Low and close on its feet, creeping in (depth of field on the claws, a dutch angle). A crane up its body to its face as it roars: its `Casting` pose set locally, its voice, a ring off it, a shake. A fast pull back to frame it against the room as the name card slams in, then a held wide. The camera hands back facing it. A tall model (18+ studs) or `scale` ≥ 2 gets a wider frame. |
+| midBoss | `hold` (2.5 s) | A whip pan to it, a push in on its face as it roars and its card slams in, then out over your shoulder with it in front of you. |
+| gateCleared | 3.6 s | A beat of slow motion (your animations at a fifth of their speed, a hit-stop, a white impact frame, the view narrowing), then the camera orbits you as gold rises. "GATE CLEARED". |
+| gateFailed | 4.0 s | The colour drains (saturation to -0.9) and a vignette closes in. A slow push out and up from you, "RAID FAILED", then a fade to black that lifts as the camera comes back. |
+| gateOpen | 2.75 s | A whip pan (blurred) to the rift. From street level it pushes in as the Gate surges and the street rings, and a few people run from it past the camera. "GATE DETECTED", then back. |
+| worldBoss | `hold` (4.5 s) | A whip pan to it. The street cracks in glowing lines, rubble flies and the camera shakes hard, four times, in a low wide shot looking up as it rises. The "WORLD BOSS" banner, hazard-striped, runs across the lower third. |
+| eventStart | 3.4 s | A flyover past `at` with the "CITY EVENT" banner. Without `at`, the banner alone. |
+| rankUp | 4.0 s | A low orbit as a pillar of light in the rank's colour rises round you, with a ring and motes. A flash, and the new rank's badge forms on the right ("AWAKENED", "RE-AWAKENING" or "RANK UP" · "B-RANK HUNTER") while the camera rises to your face. |
+| duel | 2.6 s (inside the 3 s count) | Between the two Hunters, low, on them, with their name plate. A whip pan to you and your plate. Out to both side-on, and VS. |
+| generic | 2.8 s | It flies to `at` and orbits it, with a title card from `title` and `sub`. |
+
+![Keyframes of every cutscene](images/cutscenes_sheet.jpg)
+
+### How they play
+
+- **A shot system.** A cutscene is a plan: shots on a timeline, each a camera move eased over its
+  length. The moves are `Cinematics.MOVES`: dolly, orbit, crane, push in or out, a whip pan
+  that swings round rather than through the eye, and hold. The easing curves are in
+  `Cinematics.EASE`. Cues fire at set times (effects, sounds, the card), and the plan says which
+  way the camera hands back.
+- **What's on the screen.**
+  - Letterbox bars (thinner on a phone).
+  - The title card in the Hunter look: the Gate's or rank's badge, the kicker in the rank's
+    colour, the title slamming in from twice its size with a white hit and a jolt, a rule drawn
+    under it, and the sub. Other card styles: a soft fade, a banner, a forming badge, and the
+    duel's name plates.
+  - A flash, a vignette, and the skip hint ("any key", "B or Start", "tap").
+- **The lens.** Depth of field on the subject, the field of view per shot, ColorCorrection
+  grading, and a blur on whip pans. `CombatFx`'s shake still lands on top and follows its setting.
+- **No walls.** Every shot's camera is checked with a ray from its subject and pulled in front of
+  anything in the way.
+- **One at a time.** Another one waits its turn, the fight's beats first, and plays straight on:
+  the camera and HUD aren't handed back in between. If the same one arrives twice, it plays once.
+  A boss's intro cuts in on anything lesser. One that had to wait is cut to what's left of its
+  hold, or dropped if too little is left. A city one that waited 8 s is dropped.
+- **The city's spectacles** (a Gate opening, a world boss, an event) play nothing inside a Gate.
+  If something hostile is within 45 studs, they show only a quiet card at the top. Nothing plays
+  unless you're walking: the life's own screens keep their camera.
+- **Skip.** Any key, a click, a tap, or a controller's B or Start skips (A doesn't, and neither
+  does typing in chat). Nothing skips in the first 0.35 s, so a held attack doesn't. The key that
+  skipped does nothing else, because the fight's controls are held while a cutscene plays and for
+  a moment after (`Cinematics.blocking`, read by `CombatInput`'s `active`).
+- **Everything comes back.** The combat HUD and the dock (hidden through HunterLive's hook), the
+  controls (the PlayerModule's, disabled while it plays), and the camera. The camera becomes
+  Roblox's Custom camera on your Humanoid, facing what the cutscene was about, with the field of
+  view it had. It eases there from where the shot ended. If your character respawns, a cutscene
+  about you ends. An error anywhere puts everything back at once, and so does walking out
+  (`Cinematics.abort`).
+
+### The settings
+
+- **Cutscenes** (saved): All; Fights only (the Gates' and the duel's beats, not the city's
+  spectacles or a rank up); Off.
+- **Cutscene length**: Full or Short.
+- **Camera shake**: Full, Gentle (0.45) or Off. It scales every `CombatFx.shake`.
+
+The last two live on `Kit` for the session. They're offered to the server as `cineLength` and
+`camShake` (quietly, nothing shows if refused), and are read back from `meta.settings` if the
+server keeps them. Today `setSetting` only knows `cutscenes`.
+
+### The camera you drive (client/PlayerCamera)
+
+Roblox's own third-person camera does the driving and its popper keeps it out of walls. This
+module adds to it, after it, and never takes the camera from you:
+- **Zoom by place.** The city lets you pull out to 42 studs. A dungeon room is measured with eight
+  rays round you and one up, and the limit follows it: 12 studs in a tight room, 30 in a big
+  hall, less under a low ceiling. A lowered limit draws a far camera in at walking pace. You
+  can't zoom nearer than 4.5 studs while you walk.
+- **Locked on.** The camera slides over your right shoulder (1.7 studs, 1 on a phone). When you
+  aren't turning it yourself (the mouse while dragging, a right stick, a drag on a phone, the
+  wheel), it turns gently to keep the target in view, and lets go the moment you touch it.
+- **Big bosses.** Near a boss taller than 10 studs, the view tilts up (up to 12°) and draws back
+  (up to 10 studs), so its head and its blows stay in frame. The draw back is checked against
+  walls.
+- **Kicks.** The field of view widens on a dodge (-6°) and a plunge (-8°), and punches in (+5°)
+  as the plunge lands.
+
+The shoulder, the tilt and the draw back are put on after Roblox's camera each frame and taken
+off before its next update, so your own heading and zoom are untouched. Only the lock's assist
+turns the heading. The order round `Enum.RenderPriority.Camera`:
+
+| Priority | Before Roblox's camera | After Roblox's camera |
+|---|---|---|
+| ±1 | PlayerCamera's framing off (-1) | PlayerCamera's framing on (+1) |
+| ±2 | Cinematics' ease back off (-2) | Cinematics, a cutscene or its ease back (+2) |
+| ±3 | CombatFx's shake off (-3) | CombatFx's shake on (+3) |
+
+Roblox's camera runs at 0.
+
+### Checks
+
+- `tests/cinematics_check` plays every kind on a stubbed client, on a fake clock, round a
+  stand-in for Roblox's camera. It checks:
+  - the letterbox, the card's words, the HUD hidden, the controls held, and the camera moving;
+  - that each lasts 2 to 6 s;
+  - that everything is back afterwards, facing the right way;
+  - skipping;
+  - the settings;
+  - queueing, merging, cutting in and stale bosses;
+  - the city's spectacles;
+  - errors and respawns;
+  - the rank;
+  - the player camera;
+  - HunterLive taking `{ fx = "cine" }` off its remote.
+- `tools/vfx/cine_sheet.luau` and `render_cine.py` render four keyframes of each cutscene through
+  the real client code (`docs/images/cutscenes_sheet.jpg`).
+
 ## The opening, the title and the menu
 
 **The opening** (`client/OpeningCutscene.luau`, about 52 seconds, Skip ends it) plays when you
@@ -391,6 +530,77 @@ controller's View button while you walk).
 - **In the fight**: `Progression.effective` is the one place a move meets all of it; the server
   casts that, never the bare move. A player with nothing charted casts every move exactly as
   written.
+
+## Live events
+
+The big shared moments of the live city, run by an **event director**
+(`server/HunterLive/Events.luau`, the world boss in `WorldBoss.luau`) on the city's own clock.
+It starts one every 4 to 7 minutes (sooner the more Hunters are walking, never before the city's
+first Gate is due), picks it by how many are walking and how strong they are (a rank under D
+rarely gets a Red Gate), and sizes it to the crowd's middle rank. Every event is announced with
+a toast, a LIVE line in each walking life's news, a line on the plaza screen and the `"cine"`
+**eventStart** for the cinematics; one at a time is the director's own, while breaks and red
+Gates from the street run alongside. The numbers are `Config.hunterLive.events` (anything left
+out takes `Events.DEFAULTS`).
+
+| Event | How it starts | How it plays | How it ends |
+|---|---|---|---|
+| **Dungeon Break** | Every Gate that breaks in the street; or an *unstable Gate* the director opens, which breaks after 14 s | Its monsters pour out in **waves** (3-6 by rank, one more with 4+ Hunters; a wave when the street is nearly clear or every 28 s, up to 14 alive), the Gate's own family through `Npcs.spawnMonster` and `MonsterAI`. Then its **keeper** comes out: the family's leader, scaled 1.35x, 7x its Health (more per Hunter), a boss. Civilians flee; up to 5 near it **cower** and can be led to a shelter (hold E, *Lead to safety*) for a bonus | The keeper falls (won). Nobody landing a blow for 50 s: it **escalates** (twice at most): one more wave, bigger waves, and a second street it pours into. After 5 minutes the Association contains it |
+| **World boss** | Every 20-30 minutes (the first after 8), at a landmark (`Map.landmarks`, else the plaza, park, lot, yard or site) | See below | It falls (won), or after 10 minutes it sinks back under the street |
+| **Gate storm** | The director | 3-5 Gates tear open across the city a second apart. Stand within 30 studs of one to **seal** it: 6 + 2 x its rank seconds, faster with more Hunters and for one of its rank or higher | After 100 s the least-sealed one **breaks** (a Dungeon Break). After 170 s the Association closes the rest. Won if Hunters sealed half |
+| **Mana surge** | The director | Crystals fall over a district (`Map.districts`, else round a landmark) on its sidewalks: 2 every 3 s, up to 24 lying there, at the crowd's rank (sometimes one higher). They are the city's own crystals: pick them up as usual | After 150 s; what's left fades |
+| **Red Gate alarm** | A Gate in the street turns red (the director can open one that will) | The Association calls every Hunter to it. Monsters force their way out every 14 s (2-4, up to 8) while the raid is sealed inside | The Gate opens again |
+| **Hunter's patrol** | The director | The Association posts 4 checkpoints across the city; each Hunter walks them in order (their beam shows the next one), and something waits at the third. The first patrol a Hunter finishes each day (UTC) pays a bonus | After 4 minutes, or when everyone walking it is done |
+
+**The world boss.** An original colossus of the kit's monsters, scaled to 30-60 studs:
+Rimeheart the Frost Giant, Bastion the Rock Colossus, Old Cairn the Mountain That Walks, Cinderjaw
+the Cinder Colossus, Ashmaw the Ember Wyrm, Hollowcoil the Wyrm Under the Street. Everyone in the
+city gets the `"cine"` **worldBoss**; for its hold (4 s) it climbs out of the street and is
+inert: it isn't among the city's monsters, so nothing touches it. Then its Health is set by who
+is there (700 x each Hunter's rank blow, summed: a C-rank alone 35,000, a C and an E 44,800, an
+S-rank 266,000) and grows for every Hunter who joins late (at the same share). Hunters hit it
+through a stand-in at the street under it that carries its Humanoid, so every blow, move, curse,
+burn, parry and kill credit works unchanged; a parry exposes it. Its blows are all marked on
+the floor first (fx `telegraph`, drawn like a dungeon boss's): a **stomp** where you stand, a
+**sweep** in front of it, a **quake** down a line, **falling rock**, a **shockwave** that leaves
+the middle safe, and in the last phase a **cataclysm**. What one takes is a share of the Health
+*of the Hunter it lands on* (a fifth to a third, a little more in later phases, before guard and
+toughness), so an
+E-rank crowd is never one-shot and an S-rank still feels it. At two thirds and one third it
+**roars** (everyone near is staggered) and its **kin** come (its own family at the crowd's rank).
+
+**Contribution and rewards.** Every blow on an event's monsters counts (20 blows of your own
+rank's weight is a point, so an E-rank's effort counts as much as an S-rank's), and so does
+being there, every civilian led out (2 points), every Gate sealed (3) and every crystal (0.5).
+Everyone with half a point is paid when it ends, by their share of the average:
+XP by the event's rank, money in the life by their own rank, mana shards, the record's counts
+(`events`, `escorted`, `sealed`, `worldBosses`, `wbossTop`, and a world boss counts for the
+bounty board's **Boss bounty**), all through `server/HunterLive/Progress` (`grant`). An event
+the Association had to finish pays a third. The world boss's titles: **Colossus Breaker** (one
+down), **Skyline Guardian** (ten), **Tip of the Spear** (the most damage on one); and **Answered
+the Call**, **Always There**, **Safe Passage** (ten led out), **Stormbreaker** (ten sealed),
+**On the Beat** (ten patrols).
+
+**The events HUD** (`client/LiveEvents.luau`, fed by one line in `client/HunterLive.luau`): a card
+per event on the right (its name and kind, a timer, the line under it, the objective, the waves or
+Gates sealed, the people waiting to be led out, the boss's Health and phase, the **top damage**
+list and the Association's bounty for a world boss, and **your part**), a banner when one starts,
+what you earned when it's over, and a **beam** of light into the sky over its place with its name
+and distance (one per open Gate in a storm; a green one over the nearest shelter while you're
+leading someone there). The server sends `{ liveEvents }` every second to each Hunter in the city,
+`{ liveEventEnd }` and `{ liveFx }` (crystals falling, a roar).
+
+**The cutscenes** (`{ fx = "cine", kind, ... }` on `Remotes.HunterLive`, played by the
+cinematics): **gateOpen** (`at, rank, red, title, sub`) to the Hunters within 250 studs who are in
+the city (not in a Gate or a duel) whenever a Gate opens, breaks or turns red (one a Hunter every
+6 s unless it's red or a break); **worldBoss** (`at, look, title, sub, rank, hold, scale`; the model carries `Boss` and `Kind`) to everyone in
+the city when one rises (instead of eventStart); **eventStart** (`at, title, sub, rank, kind2` =
+the event's id, `red`) to everyone in the city when any other event starts.
+
+Admins can start one with the `hwEventStart { kind }` handler (`break`, `worldBoss`,
+`gateStorm`, `crystalRain`, `redAlarm`, `patrol`); `hwEvents` lists what's running. When an event ends,
+everything it made goes with it: its monsters, the boss and its stand-in, its crystals, the
+escort prompts (the crystals its fallen monsters dropped stay as loot, and fade as usual).
 
 ## Monsters and bosses
 
@@ -725,6 +935,7 @@ lune run tests/raidmode_check 40                # licences, the roster, the call
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
+lune run tests/events_check                     # every live event start to end on a live server: waves, the world boss, storms, surges, red alarms, the cines, the events HUD
 lune run tests/chapters_check 16                # the Hunter's Chapters: every Gate whole, every line said, world lines, words; lives meet them in order
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
@@ -736,6 +947,8 @@ lune run tests/weaponfx_check                   # every weapon at every rarity b
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
 lune run tests/monsters_check                   # 172 kinds: builds, rank scaling, packs, gaits, every special, packs fighting
 lune run tests/live_ui_check                    # the news board, the R6 creator and the market build
+lune run tests/cinematics_check                 # every cutscene plays, skips, queues and gives everything back; the player camera
+lune run tools/vfx/cine_sheet.luau && python3 tools/vfx/render_cine.py   # keyframes of every cutscene (tools/vfx/shots/cine_sheet.png)
 lune run tests/outfits_check                    # every outfit option, preset and accessory builds; old saves load
 lune run tests/plugin_check                     # the Studio plugin (after bash tools/build_plugin.sh)
 python3 tests/bridge_check.py                   # the Studio bridge
