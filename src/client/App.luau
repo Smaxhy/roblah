@@ -931,7 +931,13 @@ function App.start()
 				Stage.fightIntro(ctx, cinemaGui, clash, { art = state.lastArt, fallbackSet = fallback, kicker = place })
 				state.cinema = false
 			end
-			ClashView.play(ctx, clashColumn, clash)
+			-- (a game whose fights are fought for real, in the world, settles a card's small fight
+			-- with the short result card: no rounds of numbers)
+			if state.info and state.info.plainFights then
+				ClashView.check(ctx, clashColumn, clash)
+			else
+				ClashView.play(ctx, clashColumn, clash)
+			end
 			if acted then
 				state.cinema = true
 				Stage.fightOutro(ctx, cinemaGui, clash, { art = state.lastArt, fallbackSet = fallback })

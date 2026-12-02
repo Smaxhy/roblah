@@ -599,7 +599,10 @@ local function placeBuilder(recipe: any)
 		local size = g.size or { 70, 30 }
 		b.box(0, -0.5, 0, size[1], 1, size[2], g.color or { 60, 58, 56 }, g.material or "concrete")
 		local sk = recipe.skyline
-		if sk then
+		if sk == true then
+			sk = {} -- (skyline = true: the plain skyline)
+		end
+		if type(sk) == "table" then
 			for row = 0, (sk.rows or 1) - 1 do
 				for i = -12, 12 do
 					local hh = r(14, 40) + row * 10
@@ -854,14 +857,14 @@ function Stage.diorama(ctx: any, parent: Instance, scene: string?, seed: number?
 		BorderSizePixel = 0,
 		ZIndex = (parent :: any).ZIndex or 1,
 	})
-	vf:SetAttribute("Scene", scene or "street")
+	vf:SetAttribute("Scene", tostring(scene or "street"))
 	vf:SetAttribute("Diorama", setId)
 	local world = Instance.new("WorldModel")
 	world.Parent = vf
 	local ok, _meta, light = pcall(Stage.buildSet, world, setId, time, nil, (scene or "street") .. ":" .. tostring(seed or 0))
 	if not ok then
 		vf:Destroy()
-		return nil
+		error("the set " .. tostring(setId) .. " did not build: " .. tostring(_meta))
 	end
 	light = light or TIMES[time]
 	vf.Ambient = rgb(light and light.ambient, Color3.fromRGB(150, 150, 160))

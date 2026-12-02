@@ -239,12 +239,21 @@ local function build(ctx: Ctx, ops, parent: Instance, uw: number, uh: number)
 end
 
 function SceneArt.draw(parent: Instance, scene: string, seed: number?, opts: { fade: Color3? }?): Frame
-	-- (a game that builds its places from parts, not pictures: client/UI/Stage.diorama, set by App)
+	-- (a game that builds its places from parts, not pictures: client/UI/Stage.diorama, set by App.
+	-- In such a game a place that won't build is left dark: never a picture.)
 	if SceneArt.diorama then
 		local ok, built = pcall(SceneArt.diorama, parent, scene, seed, opts)
 		if ok and built then
 			return built :: any
 		end
+		local blank = Instance.new("Frame")
+		blank.Name = "SceneArt"
+		blank.Size = UDim2.fromScale(1, 1)
+		blank.BackgroundColor3 = Color3.fromRGB(10, 12, 18)
+		blank.BorderSizePixel = 0
+		blank:SetAttribute("Failed", tostring(built))
+		blank.Parent = parent
+		return blank
 	end
 	local id = if DATA[scene] then scene elseif SceneArt.alias and DATA[SceneArt.alias[scene]] then SceneArt.alias[scene] else "street"
 	local def = DATA[id]
