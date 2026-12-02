@@ -468,16 +468,21 @@ def spear_point():
 
 
 def blade():
-    # thin along X, width along Y, length along Z: a diamond section, a touch of taper
+    """A blade's length (thin along X, its width along Y, its length along Z): bevelled edges
+    ground to a thin line on both sides, a flat between them with a fuller (a groove) down the
+    middle, a touch of taper."""
     def outline(u):
         z = 0.5 - u
         w = 0.5 * (1 - 0.1 * u)
         return z, -w, w
 
     def thick(z, y, v):
-        return 0.5 * (1 - abs(v - 0.5) * 2) ** 0.85 + 0.03
+        c = abs(v - 0.5) * 2  # 0 on the spine, 1 at an edge
+        flat = 1.0 - 0.55 * smoothstep(0.55, 1.0, c) - 0.4 * smoothstep(0.85, 1.0, c)  # the bevel to the edge
+        fuller = 1.0 - 0.38 * math.exp(-(c / 0.16) ** 2) * smoothstep(0.48, 0.38, abs(z))
+        return 0.5 * flat * fuller * (1 - 0.15 * c) + 0.025
 
-    v, f = slab(outline, 6, 12, thick)
+    v, f = slab(outline, 7, 12, thick)
     v = swap_axes(v, "zyx")
     return v, f
 
@@ -512,6 +517,28 @@ def guard():
 def rod(axis):
     prof = [(-0.5, 0.36), (-0.47, 0.48), (0.47, 0.48), (0.5, 0.36)]
     v, f = lathe(prof, 12, axis)
+    return v, f
+
+
+def grip(axis):
+    """A wrapped grip (a sword's, an axe's, a bow's): a cord or leather strip wound round it in
+    a crossing spiral, a collar at each end."""
+    prof = [(-0.5, 0.4), (-0.48, 0.5), (-0.42, 0.5), (-0.4, 0.44)] + [(-0.38 + 0.76 * i / 15, 0.44) for i in range(16)] + [
+        (0.4, 0.44), (0.42, 0.5), (0.48, 0.5), (0.5, 0.4)]
+    v, f = lathe(prof, 12, "y")
+
+    def wrap(x, y, z):
+        if abs(y) > 0.39:
+            return x, y, z
+        a = math.atan2(z, x)
+        k = 1.0 + 0.09 * max(math.cos(a - y * 2 * math.pi * 5), math.cos(a + y * 2 * math.pi * 5)) ** 3
+        return x * k, y, z * k
+
+    v = remap(v, wrap)
+    if axis == "x":
+        v = swap_axes(v, "yxz")
+    elif axis == "z":
+        v = swap_axes(v, "xzy")
     return v, f
 
 
@@ -566,7 +593,7 @@ def cloth(thin):
 
 
 def pauldron():
-    v, f = superq(0.55, 0.55)
+    v, f = superq(0.55, 0.55, 22, 14)
 
     def d(x, y, z):
         if y < -0.1:
@@ -892,7 +919,7 @@ def cloth_skinned():
         hem = -0.5 + 0.04 * math.sin(u * math.pi * 6)
         return x, hem, 0.5
 
-    v, f = slab(outline, 18, 16, lambda x, y, v: 0.25)
+    v, f = slab(outline, 15, 12, lambda x, y, v: 0.25)
     return remap(v, lambda x, y, z: (x, y, z + 0.3 * math.sin((x + 0.5) * math.pi * 4) * (0.3 + 0.7 * (0.5 - y)))), f
 
 
@@ -1407,7 +1434,7 @@ def body_arm(right=True):
     """An R6 arm (1 x 2 x 1): a shoulder that is a surface of revolution about the shoulder joint
     (X through y 0.5), a deltoid, an upper arm, an elbow at the back, a forearm and a wrist that
     goes into the fist. Modelled as the right arm (+X outside); the left is its mirror."""
-    seg = 24
+    seg = 20
     keys = [  # y: (half width, front, back, squareness inside, outside, x centre)
         (-1.0, (0.23, 0.24, 0.24, 2.3, 2.3, 0.0)),
         (-0.88, (0.27, 0.28, 0.28, 2.4, 2.4, 0.0)),
@@ -1433,7 +1460,7 @@ def body_arm(right=True):
             pts.append([x, y, z])
         return pts
 
-    rings = [ring_at(y) for y in (-1.0, -0.94, -0.84, -0.72, -0.6, -0.5, -0.42, -0.33, -0.24, -0.16, -0.08, 0.02, 0.12, 0.22, 0.32, 0.42, 0.5)]
+    rings = [ring_at(y) for y in (-1.0, -0.92, -0.8, -0.66, -0.52, -0.38, -0.24, -0.1, 0.04, 0.2, 0.36, 0.5)]
     top = rings[-1]
     # the shoulder: every point of the top ring turned about the joint axis up over the top
     for k in range(1, 6):
@@ -1456,7 +1483,7 @@ def body_arm(right=True):
 def body_leg(right=True):
     """An R6 leg (1 x 2 x 1): a hip that goes under the hips piece, a thigh, a knee cap, a calf, an
     ankle and a trouser hem over the shoe. The right leg (+X outside); the left is its mirror."""
-    seg = 24
+    seg = 20
     keys = [  # y: (half width, front, back, squareness inside, outside)
         (-1.0, (0.36, 0.35, 0.35, 2.8, 2.8)),
         (-0.97, (0.42, 0.42, 0.41, 3.0, 2.9)),
@@ -1474,7 +1501,7 @@ def body_leg(right=True):
         (1.0, (0.44, 0.24, 0.24, 3.6, 2.8)),
     ]
     rings = []
-    for y in (-1.0, -0.98, -0.92, -0.8, -0.68, -0.55, -0.43, -0.32, -0.21, -0.12, -0.04, 0.04, 0.15, 0.3, 0.45, 0.6, 0.75, 0.92, 1.0):
+    for y in (-1.0, -0.98, -0.92, -0.8, -0.62, -0.44, -0.28, -0.14, -0.02, 0.12, 0.3, 0.5, 0.75, 0.92, 1.0):
         w, zf, zb, n_in, n_out = cubic(keys, y)
         pts = []
         for i in range(seg):
@@ -1744,7 +1771,7 @@ def tube_plate():
         d = abs(((a - 1.5 * math.pi) + math.pi) % (2 * math.pi) - math.pi)
         return 0.05 * math.exp(-(d / 0.2) ** 2) * (k > 0.9) * (abs(y) < 0.36)
 
-    return sweep_ring(prof, 2.5, 28, wobble=ridge)
+    return sweep_ring(prof, 2.5, 20, wobble=ridge)
 
 
 def bracer():
@@ -1819,7 +1846,7 @@ def torso_shell():
             out -= 0.012 * np.exp(-((ax - line) / 0.03) ** 2) * (y < 0.3) * (y > -0.7)
         return out
 
-    v, f = skin(Displace(torso_shape(), detail, 0.03), 120, 2600)
+    v, f = skin(Displace(torso_shape(), detail, 0.03), 120, 1150)
     v = fit_torso(v)
 
     def d(x, y, z):
@@ -2479,7 +2506,7 @@ def feather_mesh():
         quill = math.exp(-((v - 0.5) / 0.07) ** 2)
         return 0.12 + 0.38 * quill
 
-    v, f = slab(outline, 30, 10, thick)  # slab X = length (here Y), Y = width (here X), thin Z
+    v, f = slab(outline, 18, 6, thick)  # slab X = length (here Y), Y = width (here X), thin Z
     return [[p[1], p[0], p[2]] for p in v], f
 
 
@@ -2544,7 +2571,7 @@ def loincloth():
         hem = -0.5 + 0.09 * abs(math.sin(u * math.pi * 5.0)) + 0.05 * math.sin(u * math.pi * 13.0 + 1.0)
         return x, hem, 0.5
 
-    v, f = slab(outline, 30, 14, lambda x, y, v: 0.22)
+    v, f = slab(outline, 22, 8, lambda x, y, v: 0.22)
 
     def shape(x, y, z):
         narrow = 1.0 - 0.12 * smoothstep(0.1, 0.5, y)
@@ -2597,7 +2624,7 @@ def hood_flare():
         rib = 0.5 + 0.5 * math.cos((x + 0.5) * math.pi * 9)
         return 0.18 + 0.12 * rib
 
-    v, f = slab(outline, 40, 12, thick)
+    v, f = slab(outline, 28, 8, thick)
     return remap(v, lambda x, y, z: (x, y, z - 0.4 * (2 * x) ** 2 + 0.2)), f
 
 
@@ -2692,7 +2719,7 @@ def petal():
     def thick(z, x, v):
         return 0.15 + 0.3 * math.exp(-((v - 0.5) / 0.08) ** 2)
 
-    v, f = slab(outline, 24, 10, thick)  # slab X = along (here Z), Y = across (here X), thin (here Y)
+    v, f = slab(outline, 16, 6, thick)  # slab X = along (here Z), Y = across (here X), thin (here Y)
     return [[p[1], p[2] + 0.35 * (2 * p[1]) ** 2, p[0]] for p in v], f
 
 
@@ -2741,7 +2768,7 @@ def spine_z():
         parts.append(M(Cone((0.1, 0, z), (0.42, 0.05, z), 0.035, 0.015)))
     parts.append(Capsule((0, 0, -0.5), (0, 0, 0.5), 0.14))
     s = Union(parts, k=0.02)
-    return unitf(skin(s, 96, 1400))
+    return unitf(skin(s, 96, 900))
 
 
 def spine_y():
@@ -2818,7 +2845,7 @@ def spine_ridge():
         h = 0.55 * (0.45 + 0.55 * math.sin(math.pi * (0.15 + 0.7 * t)))
         parts.append(Cone((0, -0.28, z), (0, -0.28 + h, z + 0.22), 0.13, 0.008))
     s = Warp(Union(parts, k=0.04), lambda P: P * np.array([1.0 / 0.55, 1.0, 1.0]), pad=0.05, scale=0.55)
-    return unitf(skin(s, 110, 1400))
+    return unitf(skin(s, 110, 900))
 
 
 def wing_ragged(right=True):
@@ -2838,7 +2865,7 @@ def wing_ragged(right=True):
         finger = max(0.0, 1.0 - abs(math.sin(((x + 0.5) * math.pi * 4.0))) * 7) * 0.6
         return 0.14 + 0.36 * max(bone, finger)
 
-    v, f = slab(outline, 72, 12, thick)
+    v, f = slab(outline, 52, 8, thick)
     v = swap_axes(v, "xzy")
     if not right:
         v = [[-p[0], p[1], p[2]] for p in v]
@@ -2874,7 +2901,7 @@ def hood_cowl():
     s = Carve(s, Ellipsoid((0, -0.04, -0.52), (0.33, 0.36, 0.3)), k=0.06)
     s = Intersect(s, HalfSpace((0, -0.47, 0), (0, -1, 0)), k=0.03)
     s = Displace(s, lambda P: 0.008 * np.sin(np.arctan2(P[:, 0], P[:, 2] + 0.2) * 9) * np.clip(0.2 - P[:, 1], 0, 1), 0.01)
-    return unitf(skin(s, 104, 1600))
+    return unitf(skin(s, 104, 1100))
 
 
 def groove(s, axis, at, depth=0.03, width=0.025):
@@ -2990,7 +3017,7 @@ def body_head():
     s = Union([skull, ears], k=0.035)
     s = Carve(s, M(Ellipsoid((0.625, -0.03, 0.07), (0.035, 0.1, 0.06))), k=0.02)  # the bowl of the ear
     s = Intersect(s, HalfSpace((0, -0.625, 0), (0, -1, 0)))  # the neck's foot on the torso
-    return skin(s, 96, 2000)
+    return skin(s, 96, 1150)
 
 
 def torso_shape():
@@ -3021,7 +3048,7 @@ def body_torso():
     muscles rising from the shoulders to the base of the neck, shoulder blades and a groove down
     the spine, a belly over a waist a little narrower than the chest (its foot under the hips
     piece). Its sides are where the arms turn: they stay full."""
-    v, f = skin(torso_shape(), 110, 2200)
+    v, f = skin(torso_shape(), 110, 1100)
     return fit_torso(v), f
 
 
@@ -3037,6 +3064,7 @@ ROLES = {
     "robe": robe, "hood_open": hood_open, "crystal_x": lambda: crystal("x"), "crystal_y": lambda: crystal("y"), "crystal_z": lambda: crystal("z"),
     "core_gem": core_gem, "armor_plate": armor_plate, "club_head": club_head, "axe_head": axe_head, "scythe_blade": scythe_blade, "spear_point": spear_point,
     "blade": blade, "blade_tip": blade_tip, "guard": guard, "rod_x": lambda: rod("x"), "rod_y": lambda: rod("y"), "rod_z": lambda: rod("z"),
+    "grip_x": lambda: grip("x"), "grip_y": lambda: grip("y"), "grip_z": lambda: grip("z"),
     "hammer_head": hammer_head, "shield_x": lambda: shield("x"), "shield_z": lambda: shield("z"),
     "cloth_x": lambda: cloth("x"), "cloth_z": lambda: cloth("z"), "pauldron": pauldron, "cuirass": cuirass, "helm": helm,
     # the second set: asked for by a part's MeshRole attribute (weapons and outfits)

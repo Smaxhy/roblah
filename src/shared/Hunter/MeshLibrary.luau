@@ -76,11 +76,13 @@ MeshLibrary.ROLES = {
 	-- creatureRole below)
 	"hand_beast", "foot_beast", "paw", "hoof", "claw", "fang", "spike", "feather_y", "feather_x", "jaw_beast", "nose", "brow",
 	"loincloth", "boulder", "moss", "fist_golem", "hood_flare", "beak", "bone_x", "bone_z", "hair_crest", "moustache",
-	"pick_head", "bow_limb", "branch", "root_z", "petal", "bloom", "chest_box", "chest_lid", "tongue", "spine_z", "spine_y", "pelvis",
+	"grip_x", "grip_y", "grip_z", "pick_head", "bow_limb", "branch", "root_z", "petal", "bloom", "chest_box", "chest_lid", "tongue", "spine_z", "spine_y", "pelvis",
 	-- a boss's extra detail (Hunter/Monsters.bossDetail: unseen parts the kit draws, and the richer
 	-- meshes for the pieces a boss has already)
 	"crown_spiked", "pauldron_boss", "core_rune", "spine_ridge", "wing_ragged_r", "wing_ragged_l", "horn_ram",
 }
+-- a newer role's stand-in in an older kit that hasn't got it (the part keeps the mesh it had)
+MeshLibrary.FALLBACK = { grip_x = "rod_x", grip_y = "rod_y", grip_z = "rod_z" }
 -- the roles whose meshes carry Bones (cloth): tagged for physics when they're laid on
 MeshLibrary.SKINNED = { cape_skinned = true, scarf_skinned = true }
 MeshLibrary.PHYSICS_TAG = "SmartBone" -- the tag SmartBone uses, so either it or ours can drive them
@@ -381,7 +383,9 @@ function roleByName(part: BasePart, gait: string?): string?
 			return "blade_tip"
 		elseif n == "Guard" or n == "Tsuba" then
 			return if n == "Guard" then "guard" else nil
-		elseif n == "Grip" or n == "Shaft" or n == "Haft" or n == "Handle" or n == "Wand" or n == "Baton" or n == "Limb" then
+		elseif n == "Grip" then
+			return "grip_" .. longest(size)
+		elseif n == "Shaft" or n == "Haft" or n == "Handle" or n == "Wand" or n == "Baton" or n == "Limb" then
 			return "rod_" .. longest(size)
 		elseif n == "Head" then
 			return "hammer_head"
@@ -557,7 +561,7 @@ local CREATURE_NAMES: { [string]: string | (BasePart, Vector3, string) -> string
 	end,
 	Comb = "fin", Flare = "hood_flare", BirdHead = "head_beast", BatHead = "head_beast", ToadHead = "head_beast",
 	Grip = function(_, s)
-		return longAxis("rod", s)
+		return longAxis("grip", s)
 	end,
 	BowGrip = function(_, s)
 		return longAxis("rod", s)
@@ -809,6 +813,10 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			-- an older kit without the asked-for mesh: the part's name still finds one
 			role = roleByName(p, gait)
 			t = role and template(role)
+		end
+		if role and not t and MeshLibrary.FALLBACK[role] then
+			role = MeshLibrary.FALLBACK[role]
+			t = template(role :: string)
 		end
 		if t then
 			local m = t:Clone()
