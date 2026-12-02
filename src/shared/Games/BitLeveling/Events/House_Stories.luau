@@ -6,7 +6,8 @@
 	A house's card comes once, in the year the life reaches its age (`always`: nothing random
 	about it), and only to a life with the house's flag (house_<slug>, set by the house's trait).
 	A choice is { "label", { result } } or { "label", { stat, coins, base, power, "against" },
-	{ win }, { lose } }, with optional req = { conditions } and hint = "...".
+	{ win }, { lose } }; who may take it and a hint go in a table of their own after the label:
+	{ "label", { req = { conditions }, hint = "..." }, ... }.
 	A card marked era = "gates" needs the Gates' world, and is built twice like every Gate-world
 	card (Events/Npc_Kit.luau): the canon years, and a "(non-canon)" twin for a life that kept
 	the Gates. The two share a flag, so a life sees the story once. The first card opens the
@@ -33,16 +34,23 @@ for _, c in Houses.cards do
 			end
 			return res
 		end
-		-- (a choice can say who may take it, `req`, and carry a `hint`)
-		local choice: any
-		if type(ch[2]) == "table" and type(ch[2][1]) == "string" then
-			local k = ch[2]
-			choice = { label = ch[1], clash = K.check(k[1], k[2], k[3], k[4], k[5]), win = mark(ch[3]), lose = mark(ch[4]) }
-		else
-			choice = { label = ch[1], result = mark(ch[2]) }
+		-- (a choice can say who may take it, `req`, and carry a `hint`: as named fields, or in
+		-- a table of their own right after the label)
+		local at = 2
+		local opts: any = ch
+		if type(ch[2]) == "table" and (ch[2].req ~= nil or ch[2].hint ~= nil) then
+			opts = ch[2]
+			at = 3
 		end
-		choice.requires = ch.req
-		choice.hint = ch.hint
+		local choice: any
+		if type(ch[at]) == "table" and type(ch[at][1]) == "string" then
+			local k = ch[at]
+			choice = { label = ch[1], clash = K.check(k[1], k[2], k[3], k[4], k[5]), win = mark(ch[at + 1]), lose = mark(ch[at + 2]) }
+		else
+			choice = { label = ch[1], result = mark(ch[at]) }
+		end
+		choice.requires = opts.req
+		choice.hint = opts.hint
 		table.insert(choices, choice)
 	end
 	local age = spec.age or (if c.n == 1 then 11 else 22)
