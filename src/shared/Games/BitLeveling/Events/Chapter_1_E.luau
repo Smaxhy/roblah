@@ -10,7 +10,7 @@
 
 local C = require(script.Parent:WaitForChild("Chapter_Kit"))
 local hurt, share = C.HURT, C.share
-local UJIN, TAERI = C.CAST.ujin.id, C.CAST.taeri.id
+local UJIN = C.CAST.ujin.id
 local UJIN_HERE = { flags = { "met_" .. UJIN }, notFlags = { "gone_" .. UJIN } }
 
 return C.join(

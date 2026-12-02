@@ -402,4 +402,191 @@ return {
 			fled = { { who = "{boss}", line = "Come back with your purse, then. The ledger waits.", tone = "boss" } },
 		},
 	},
+
+	-- ══ A ═══════════════════════════════════════════════════════════════════════
+	hc_09 = {
+		theme = "ruin",
+		title = "The Sunken Stair",
+		bossName = "Sivhra of the Sunken Stair",
+		bossTitle = "Matriarch of the drowned temple, coiled round the green door",
+		bossKind = "naga_tidecaller",
+		bossScale = 1.9,
+		rooms = {
+			{ name = "The Black Water", kinds = { "naga", "lizardman_crocguard" }, count = 7 },
+			{ name = "The Singing Stair", kinds = { "naga_siren", "naga_myrmidon" }, count = 6 },
+			{ name = "The Green Door" },
+		},
+		beats = {
+			enter = {
+				{ who = "Taeri", line = "Stay on my left. It's waist-deep by the stair. Don't let them pull you under." },
+				{ who = "{ally}", line = "It's singing. The whole place is singing. I hate that it's beautiful.", tone = "party" },
+			},
+			room = {
+				[1] = { { who = "{ally2}", line = "Under the water! They're coming from under the water!", tone = "party" } },
+				[2] = { { who = "{ally}", line = "Sirens! Don't listen to them! Listen to me! Listen to my voice!", tone = "party" } },
+			},
+			cleared = {
+				[1] = { { who = "Taeri", line = "The stair's ahead. Down. Of course it's down." } },
+				[2] = { { who = "{ally}", line = "There's a door at the bottom. Green, covered in keys. And something coiled round it.", tone = "party" } },
+			},
+			boss = {
+				{ who = "{boss}", line = "Another one with a stone that points. How tiresome.", tone = "boss" },
+				{ who = "{boss}", line = "The seven left this sword with me. I have grown fond of it. Come and take it.", tone = "boss" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "Then drown, little walker, the way the door wants you to.", tone = "boss" },
+					{ who = "Taeri", line = "She's flooding it! Get above the waterline, {you}!" },
+				},
+			},
+			won = {
+				{ who = "Taeri", line = "The sword. And a door. {you}... it's a door that only opens from the other side." },
+				{ who = "{ally}", line = "I can't feel my legs. Is that the water or the singing?", tone = "party" },
+			},
+			lost = { { who = "Taeri", line = "I've got you. Breathe. I've got you. Breathe!" } },
+			fled = { { who = "{ally}", line = "Up the stair! Before the water's over our heads!", tone = "party" } },
+		},
+	},
+
+	hc_10 = {
+		theme = "lair",
+		title = "The Ember Hall",
+		bossName = "Vathrek",
+		bossTitle = "Steward of the Ember Hall, in the Warden's employ",
+		bossKind = "dragonkin_flamecaller",
+		bossScale = 1.9,
+		rooms = {
+			{ name = "The Cinder Shore", kinds = { "ember_hound", "fire_elemental" }, count = 8 },
+			{ name = "The Glass Causeway", kinds = { "twinhead_hound", "dragonkin_drakeling" }, count = 5 },
+			{ name = "The Steward's Island" },
+		},
+		beats = {
+			enter = {
+				{ who = "{boss}", line = "Do come in. Mind the hounds. They aren't mine, strictly; they came with the job.", tone = "boss" },
+				{ who = "{ally}", line = "The embers are falling upward. Why are they falling upward?", tone = "party" },
+			},
+			room = {
+				[1] = { { who = "{ally2}", line = "Hounds! Made of smoke! How do you hit smoke?", tone = "party" } },
+				[2] = { { who = "{ally}", line = "The causeway's glass! Don't let them knock you into the lake!", tone = "party" } },
+			},
+			cleared = {
+				[1] = { { who = "{boss}", line = "Very good. Do carry on. I've put the kettle on, so to speak.", tone = "boss" } },
+				[2] = { { who = "{ally}", line = "There it is, on the island. It's... reading a book?", tone = "party" } },
+			},
+			boss = {
+				{ who = "{boss}", line = "My employer keeps what the doors forget. I keep my employer's accounts. Tedious work.", tone = "boss" },
+				{ who = "{boss}", line = "Now. Shall we get the unpleasant part over with?", tone = "boss" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "Apologies in advance. The lake is part of the contract.", tone = "boss" },
+					{ who = "{ally}", line = "The lake's coming up! Get to the high glass!", tone = "party" },
+				},
+			},
+			won = {
+				{ who = "{boss}", line = "Thank you. Truly. Nine hundred years is a long time to work for a filing cabinet.", tone = "boss" },
+			},
+			lost = { { who = "{ally}", line = "Back across the glass! Carry them! Go!", tone = "party" } },
+			fled = { { who = "{boss}", line = "Quite right. Send someone else. I'll tell them everything anyway.", tone = "boss" } },
+		},
+	},
+
+	-- ══ S ═══════════════════════════════════════════════════════════════════════
+	hc_11 = {
+		theme = "snowfield",
+		title = "The Outer Door",
+		bossName = "Hrimgar of the Outer Door",
+		bossTitle = "Keeper of the door nobody ever wanted to open",
+		bossKind = "giant_youngling",
+		bossScale = 1.8,
+		rooms = {
+			{ name = "The Bruised Field", kinds = { "ice_elf_hunter", "ice_elf_archer" }, count = 8 },
+			{ name = "The Standing Stones", kinds = { "giant_youngling", "ice_elf_frostmage" }, count = 5 },
+			{ name = "The Outer Door" },
+		},
+		beats = {
+			enter = {
+				{ who = "Taeri", line = "Snow. Of course it's snow. The door's at the far end, {you}. Don't stop walking." },
+				{ who = "{ally}", line = "The sky's the wrong colour. Like a bruise. Like something hit it.", tone = "party" },
+			},
+			room = {
+				[1] = { { who = "{ally2}", line = "Hunters in the snow! White on white, I can't see them!", tone = "party" } },
+				[2] = { { who = "{ally}", line = "Those standing stones are getting up! Those aren't stones!", tone = "party" } },
+			},
+			cleared = {
+				[1] = { { who = "{ally}", line = "The elves on the treeline aren't moving. They're just watching us.", tone = "party" } },
+				[2] = { { who = "Taeri", line = "There's the door. And there's him, sharpening an axe. Of course he is." } },
+			},
+			boss = {
+				{ who = "{boss}", line = "I keep the outer door. I have kept it a very long time.", tone = "boss" },
+				{ who = "{boss}", line = "Nobody has ever wanted to go in. Why do you?", tone = "boss" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "Then I shall stand. I have not stood up in a thousand winters.", tone = "boss" },
+					{ who = "{ally}", line = "He's standing up. Oh, he's so much bigger standing up.", tone = "party" },
+				},
+				[3] = {
+					{ who = "{boss}", line = "You will not move me from this door.", tone = "boss" },
+					{ who = "Taeri", line = "Everyone at once! Now! All of us, at once!" },
+				},
+			},
+			won = {
+				{ who = "{boss}", line = "Seven came to my door from the other side, once. They knocked. I did not answer. I am sorry for it.", tone = "boss" },
+			},
+			lost = { { who = "Taeri", line = "Pull them back! Shields on the sled! Move!" } },
+			fled = { { who = "{ally}", line = "Back to the Gate! Don't look at the sky, just run!", tone = "party" } },
+		},
+	},
+
+	hc_12 = {
+		theme = "throne",
+		title = "The Long Hall",
+		bossName = "The Warden",
+		bossTitle = "Keeper of everything the closing Gates leave behind",
+		bossKind = "rune_sentinel",
+		bossScale = 2.4,
+		rooms = {
+			{ name = "The Shelves", kinds = { "living_armor", "gargoyle" }, count = 8 },
+			{ name = "The Catalogue", kinds = { "rune_sentinel", "grave_knight" }, count = 5 },
+			{ name = "The Cage of Keys" },
+		},
+		beats = {
+			enter = {
+				{ who = "Taeri", line = "Together. Just this once. Don't make it weird." },
+				{ who = "{ally}", line = "Is that a whole ambulance? On a shelf?", tone = "party" },
+				{ who = "{ally2}", line = "Somebody's lunchbox. With a name on it. Oh, {you}.", tone = "party" },
+			},
+			room = {
+				[1] = { { who = "{ally2}", line = "The armour's moving! There's nothing inside it!", tone = "party" } },
+				[2] = { { who = "{boss}", line = "You are not on my list. Everything in this hall is on my list.", tone = "boss" } },
+			},
+			cleared = {
+				[1] = { { who = "{ally}", line = "Every shelf has a label. Every single thing in here has a label.", tone = "party" } },
+				[2] = { { who = "Taeri", line = "I can see them. {you}, I can see them. In a cage at the end. Seven." } },
+			},
+			boss = {
+				{ who = "{boss}", line = "These items are filed. Filed things stay filed.", tone = "boss" },
+				{ who = "{boss}", line = "You will be filed also. Under: came looking.", tone = "boss" },
+				{ who = "Jiwon", line = "Whoever you are, don't let it touch you with the keys!" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "The shelves will close.", tone = "boss" },
+					{ who = "{ally}", line = "The shelves are moving! Stay in the aisle!", tone = "party" },
+				},
+				[3] = {
+					{ who = "{boss}", line = "Lockdown.", tone = "boss" },
+					{ who = "Taeri", line = "It's locking everything! Hit it before it locks us!" },
+				},
+			},
+			won = {
+				{ who = "{boss}", line = "Item... unfiled.", tone = "boss" },
+				{ who = "Taeri", line = "The cage. {you}, the cage is open!" },
+				{ who = "Jiwon", line = "Who are you? ...Never mind. Never mind. Is that Doyeon at the door?" },
+			},
+			lost = { { who = "Taeri", line = "Get them out! I'm going back in for the seven. Go!" } },
+			fled = { { who = "{ally}", line = "Down the hall! Don't touch the shelves! Don't touch anything!", tone = "party" } },
+		},
+	},
 }
