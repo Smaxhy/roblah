@@ -311,4 +311,95 @@ return {
 			fled = { { who = "{ally}", line = "Back through the trees. Don't run. Wolves chase what runs.", tone = "party" } },
 		},
 	},
+
+	-- ══ B ═══════════════════════════════════════════════════════════════════════
+	hc_07 = {
+		theme = "ice",
+		title = "The Frozen Camp",
+		bossName = "The White Sow",
+		bossTitle = "Matriarch of the cavern under the docks",
+		bossKind = "ice_bear_alpha",
+		bossScale = 1.8,
+		rooms = {
+			{ name = "The Cold Hall", kinds = { "cave_bear", "frost_wolf" }, count = 7 },
+			{ name = "The Camp", kinds = { "ice_bear", "frost_elemental" }, count = 6 },
+			{ name = "The Frozen Fall" },
+		},
+		beats = {
+			enter = {
+				{ who = "Areum", line = "Keep your hands moving or they'll freeze. The camp's in the second hall, {you}." },
+				{ who = "{ally}", line = "My breath isn't moving. Why isn't my breath moving?", tone = "party" },
+			},
+			room = {
+				[1] = { { who = "{ally2}", line = "Bears! Coming out of the walls! Out of the actual walls!", tone = "party" } },
+				[2] = {
+					{ who = "Areum", line = "Don't touch the camp! Fight round it! Nobody touches the camp!" },
+					{ who = "{ally}", line = "They're guarding it. Why are the bears guarding it?", tone = "party" },
+				},
+			},
+			cleared = {
+				[1] = { { who = "{ally}", line = "Through there. Sleeping bags. {you}... seven sleeping bags.", tone = "party" } },
+				[2] = { { who = "Areum", line = "A tin of biscuits. My aunt hated those biscuits. She bought them anyway, every time." } },
+			},
+			boss = {
+				{ who = "{boss}", line = "*a roar that cracks the frozen waterfall from top to bottom*", tone = "boss" },
+				{ who = "{ally}", line = "That is the biggest bear I have ever seen, and I've seen a lot of bears today.", tone = "party" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "*frost climbs over her like armour, and she rears*", tone = "boss" },
+					{ who = "Areum", line = "Keep moving! If you stop, the cold gets you before she does!" },
+				},
+			},
+			won = {
+				{ who = "Areum", line = "Get the stove going. I don't care if it's pointless. Get it going." },
+				{ who = "{ally}", line = "The notebook, {you}. It's frozen shut. Careful with it.", tone = "party" },
+			},
+			lost = { { who = "Areum", line = "Wrap them up! Out, before the cold takes the rest!" } },
+			fled = { { who = "{ally}", line = "Back to the first hall. Hands in your armpits. I'm serious.", tone = "party" } },
+		},
+	},
+
+	hc_08 = {
+		theme = "forge",
+		title = "The Deep Forge",
+		bossName = "Hrodmar Ashbeard",
+		bossTitle = "Forge-lord, and keeper of accounts",
+		bossKind = "dwarf_forgelord",
+		bossScale = 2.4,
+		rooms = {
+			{ name = "The Shield Hall", kinds = { "dwarf_axeguard", "dwarf_miner" }, count = 7 },
+			{ name = "The Rune Gallery", kinds = { "dwarf_thunderer", "dwarf_berserker" }, count = 6 },
+			{ name = "The Anvil Seat" },
+		},
+		beats = {
+			enter = {
+				{ who = "{ally}", line = "It's warm. After the last one, I'm not complaining. I'm not complaining at all.", tone = "party" },
+				{ who = "{boss}", line = "Come down, Hunter. Bring your purse or your hammer. Hrodmar takes both.", tone = "boss" },
+			},
+			room = {
+				[1] = { { who = "{ally2}", line = "Shield wall! They're locking shields!", tone = "party" } },
+				[2] = {
+					{ who = "{boss}", line = "My best axes. The seven never got past them either. They worked instead.", tone = "boss" },
+					{ who = "{ally}", line = "Thunderers! Get behind the pillars!", tone = "party" },
+				},
+			},
+			cleared = {
+				[1] = { { who = "{ally}", line = "They're stepping back. Not running. Just stepping back, very politely.", tone = "party" } },
+				[2] = { { who = "{ally2}", line = "The anvil's still ringing. Like a heartbeat. {you}, is it a heartbeat?", tone = "party" } },
+			},
+			boss = {
+				{ who = "{boss}", line = "Accounts are accounts, Hunter. Let's see what you're worth.", tone = "boss" },
+			},
+			phase = {
+				[2] = {
+					{ who = "{boss}", line = "Rune-fire! Let the forge see who stands in it!", tone = "boss" },
+					{ who = "{ally}", line = "The writing on the walls is on fire!", tone = "party" },
+				},
+			},
+			won = { { who = "{boss}", line = "Paid in full. Ha! Paid in full. Somebody write it down.", tone = "boss" } },
+			lost = { { who = "{ally}", line = "I've got you. Past the anvil. Mind the channels, they're molten.", tone = "party" } },
+			fled = { { who = "{boss}", line = "Come back with your purse, then. The ledger waits.", tone = "boss" } },
+		},
+	},
 }
