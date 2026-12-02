@@ -349,7 +349,8 @@ twice.
 
 **1. With the plugin** (nothing else running):
 - **MESH KIT > Build from data + publish**, then pick `tools/blender/out/kit_mesh.json`. Do it
-  again with `world_mesh.json`. This takes a while; the LOG shows progress.
+  again with `world_mesh.json` (the repo keeps it gzipped: unzip `world_mesh.json.gz` first;
+  any archive tool opens a `.gz`). This takes a while; the LOG shows progress.
 - **Ids -> MeshIds** writes `ServerStorage.MeshIds`. Copy it over
   `src/shared/Hunter/MeshIds.luau`.
 - **Effect textures (pick the PNGs)**: select everything in `tools/vfx/out`. The game in the
