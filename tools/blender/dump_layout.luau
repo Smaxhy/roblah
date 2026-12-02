@@ -395,7 +395,31 @@ for r = 1, 6 do
 	for _, kind in Monsters.KINDS[r] do
 		local model = Monsters.build(kind)
 		local d = Monsters.DEFS[kind]
-		table.insert(layout.monsters, { kind = kind, name = d.name, rank = r, gait = d.gait, parts = partsOf(model, model.PrimaryPart.CFrame, d.gait) })
+		table.insert(layout.monsters, { kind = kind, name = d.name, rank = r, gait = d.gait, family = d.family, parts = partsOf(model, model.PrimaryPart.CFrame, d.gait) })
+	end
+end
+-- the bosses (BossScenes: a monster kind stood up 10 to 30 studs tall in its own room), each with
+-- the extra detail a boss wears (Monsters.bossDetail), and how tall it stands
+layout.bosses = {}
+do
+	local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
+	local ids = {}
+	for id in BossScenes.bosses do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		local sa, sb = BossScenes.bosses[a], BossScenes.bosses[b]
+		if sa.rank ~= sb.rank then
+			return sa.rank < sb.rank
+		end
+		return a < b
+	end)
+	for _, id in ids do
+		local scene = BossScenes.bosses[id]
+		local model = Monsters.build(scene.kind)
+		Monsters.bossDetail(model, true)
+		local d = Monsters.DEFS[scene.kind]
+		table.insert(layout.bosses, { id = id, kind = scene.kind, name = d.name, rank = scene.rank, tall = scene.tall, gait = d.gait, parts = partsOf(model, model.PrimaryPart.CFrame, d.gait) })
 	end
 end
 for _, w in Weapons.list do

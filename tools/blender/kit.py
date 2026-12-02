@@ -180,7 +180,8 @@ def fit_unit(verts):
 # ── sculpted shapes: signed distance solids (tools/blender/sdf.py), skinned and decimated ─────
 sys.path.insert(0, HERE)
 import sdf  # noqa: E402
-from sdf import Sphere, Ellipsoid, Cone, Capsule, Box, Torus, Union, Carve, Warp, Displace, Mirror, Intersect, HalfSpace  # noqa: E402,F401
+from sdf import Sphere, Ellipsoid, Cone, Capsule, Box, Cylinder, Torus, Union, Carve, Warp, Displace, Mirror, Intersect, HalfSpace  # noqa: E402,F401
+import numpy as np  # noqa: E402
 
 _skins = {}
 
@@ -222,37 +223,6 @@ def skin(shape, res=64, tris=1200, key=None):
 
 
 # ── the roles ──────────────────────────────────────────────────────────────────────
-def head_biped():
-    v, f = superq(0.55, 0.6)
-
-    def d(x, y, z):
-        # a heavy brow, a jaw that juts, a skull that narrows to the back
-        if z < -0.2 and 0.05 < y < 0.28:
-            z -= 0.07 * smoothstep(-0.2, -0.45, z)
-        if y < -0.1:
-            x *= 1.0 - 0.18 * smoothstep(-0.1, -0.5, y) * (0.5 + 0.5 * smoothstep(0.5, -0.5, z))
-            z -= 0.05 * smoothstep(-0.1, -0.4, y) * smoothstep(0.0, -0.5, z)
-        if z > 0.1:
-            x *= 1.0 - 0.12 * smoothstep(0.1, 0.5, z)
-        return x, y, z
-
-    return remap(v, d), f
-
-
-def head_beast():
-    v, f = superq(0.6, 0.6)
-
-    def d(x, y, z):
-        k = smoothstep(0.1, -0.5, z)  # the muzzle narrows to the front
-        x *= 1.0 - 0.38 * k
-        y = y * (1.0 - 0.3 * k) - 0.08 * k
-        if y < -0.3:
-            y = -0.3 - (-0.3 - y) * 0.6  # a flatter jaw
-        return x, y, z
-
-    return remap(v, d), f
-
-
 def head_serpent():
     v, f = superq(0.5, 0.75)
 
@@ -275,16 +245,6 @@ def rocky(v, amp=0.05, freq=6.0, seed=0.0):
         k = 1.0 + amp * n / max(0.25, r)
         out.append([x * k, y * k, z * k])
     return out
-
-
-def head_golem():
-    v, f = superq(0.25, 0.25, 22, 14)
-    return rocky(v, 0.06, 7, 1.0), f
-
-
-def snout():
-    v, f = superq(0.6, 0.6)
-    return remap(v, lambda x, y, z: (x * (1 - 0.35 * smoothstep(0.3, -0.5, z)), y * (1 - 0.3 * smoothstep(0.3, -0.5, z)), z)), f
 
 
 def ear():
@@ -317,41 +277,6 @@ def horn(axis):
     elif axis == "z":
         v = swap_axes(v, "xzy")
     return v, f
-
-
-def torso_biped():
-    v, f = superq(0.45, 0.6)
-
-    def d(x, y, z):
-        x *= 0.78 + 0.27 * smoothstep(-0.5, 0.35, y)  # broad shoulders to a waist
-        if z < 0 and y > -0.05:
-            z -= 0.07 * smoothstep(-0.05, 0.25, y) * (1 - smoothstep(0.25, 0.5, y))  # the chest
-        if y > 0.38:
-            x *= 1.0 - 0.15 * smoothstep(0.38, 0.5, y)  # sloped shoulders
-        return x, y, z
-
-    return remap(v, d), f
-
-
-def torso_golem():
-    v, f = superq(0.22, 0.22, 24, 16)
-    v = remap(v, lambda x, y, z: (x * (0.85 + 0.2 * smoothstep(-0.5, 0.4, y)), y, z))
-    return rocky(v, 0.05, 6, 2.0), f
-
-
-def body_quad():
-    v, f = superq(0.55, 0.55, 30, 18)
-
-    def d(x, y, z):
-        chest = smoothstep(0.4, -0.3, z)  # deep at the chest, tucked at the belly
-        if y < 0:
-            y *= 0.75 + 0.35 * chest
-        if y > 0.2:
-            y += 0.05 * smoothstep(-0.1, -0.35, z)  # shoulder hump
-        x *= 0.88 + 0.12 * chest
-        return x, y, z
-
-    return remap(v, d), f
 
 
 def body_flyer():
@@ -398,49 +323,6 @@ def slime():
 def limb_profile(points, segs=14):
     v, f = lathe(points, segs, "y")
     return v, f
-
-
-def arm():
-    prof = [(0.5, 0.36), (0.42, 0.48), (0.3, 0.5), (0.12, 0.42), (0.0, 0.36), (-0.12, 0.4), (-0.28, 0.36), (-0.36, 0.32), (-0.42, 0.42), (-0.48, 0.38), (-0.5, 0.2)]
-    v, f = limb_profile(prof)
-    return remap(v, lambda x, y, z: (x, y, z * (1.0 if y > -0.36 else 1.15))), f
-
-
-def leg():
-    prof = [(0.5, 0.4), (0.4, 0.5), (0.2, 0.46), (0.02, 0.36), (-0.06, 0.38), (-0.2, 0.42), (-0.34, 0.32), (-0.42, 0.3), (-0.5, 0.3)]
-    v, f = limb_profile(prof)
-
-    def d(x, y, z):
-        if y < -0.38:
-            z -= 0.22 * smoothstep(-0.38, -0.5, y) * (1 if z < 0.05 else 0.3)  # the foot
-        return x, y, z
-
-    return remap(v, d), f
-
-
-def arm_golem():
-    v, f = superq(0.25, 0.25, 20, 18)
-    v = remap(v, lambda x, y, z: (x * (0.9 + 0.12 * smoothstep(-0.1, -0.5, y)), y, z * (0.9 + 0.12 * smoothstep(-0.1, -0.5, y))))
-    return rocky(v, 0.07, 7, 3.0), f
-
-
-def leg_golem():
-    v, f = superq(0.25, 0.25, 20, 14)
-    return rocky(v, 0.06, 6, 4.0), f
-
-
-def leg_quad():
-    prof = [(0.5, 0.42), (0.35, 0.5), (0.15, 0.4), (0.0, 0.3), (-0.2, 0.26), (-0.36, 0.24), (-0.44, 0.3), (-0.5, 0.26)]
-    v, f = limb_profile(prof)
-
-    def d(x, y, z):
-        if y > 0.2:
-            z *= 1.2  # a deep thigh
-        if y < -0.4:
-            z -= 0.12  # the paw sits forward
-        return x, y, z
-
-    return remap(v, d), f
 
 
 def leg_insect():
@@ -530,11 +412,6 @@ def crystal(axis):
 def core_gem():
     prof = [(-0.5, 0.0), (-0.15, 0.5), (0.15, 0.5), (0.5, 0.0)]
     return lathe(prof, 8, "z", caps=False)
-
-
-def armor_plate():
-    v, f = superq(0.3, 0.35)
-    return remap(v, lambda x, y, z: (x * (1 - 0.04 * abs(math.sin(y * math.pi * 3))), y, z * (1 - 0.04 * abs(math.sin(y * math.pi * 3))))), f
 
 
 def club_head():
@@ -967,22 +844,6 @@ def robe_sleeve():
     return remap(v, lambda x, y, z: (x * (1 + 0.05 * math.sin(math.atan2(z, x) * 5) * (0.5 - y)), y - (0.08 * (z + 0.5) if y < -0.3 else 0), z)), f
 
 
-def hood_cowl():
-    v, f = superq(0.7, 0.7, 30, 20)
-
-    def d(x, y, z):
-        if z < -0.1:
-            k = smoothstep(0.34, 0.12, abs(x)) * smoothstep(0.36, 0.05, abs(y + 0.08))
-            z += 0.6 * k * smoothstep(-0.1, -0.5, z)  # the opening
-        if z > 0.0 and y < 0.0:
-            y -= 0.25 * smoothstep(0.0, 0.5, z) * smoothstep(0.0, -0.5, y)  # drapes down the back
-        if y > 0.3:
-            z += 0.1 * smoothstep(0.3, 0.5, y)
-        return x, y, z
-
-    return remap(v, d), f
-
-
 def pauldron_spiked():
     base = pauldron()
     spikes = [moved(cone(0.5, 1.0, 8, "y"), dx=dx, dy=0.35, sx=0.14, sy=0.45, sz=0.14) for dx in (-0.25, 0.0, 0.25)]
@@ -1282,16 +1143,6 @@ def hoof_leg():
     leg = lathe([(0.5, 0.4), (0.3, 0.46), (0.0, 0.32), (-0.25, 0.24), (-0.32, 0.28)], 12, "y")
     hoof = moved(lathe([(-0.5, 0.45), (-0.32, 0.4)], 12, "y"), dz=-0.02)
     return merge(leg, hoof)
-
-
-def claw_hand():
-    arm = moved(lathe([(0.5, 0.42), (0.2, 0.46), (0.0, 0.36), (-0.25, 0.34), (-0.32, 0.42)], 12, "y"), dy=0.08, sy=0.84)
-    claws = []
-    for dx in (-0.22, 0.0, 0.22):
-        c = moved(cone(0.5, 1.0, 6, "y"), dx=dx, dy=-0.38, dz=-0.12, sx=0.14, sy=-0.26, sz=0.14)
-        c = remap(c[0], lambda x, y, z: (x, y, z - 0.25 * max(0, -y - 0.3))), c[1]
-        claws.append(c)
-    return merge(arm, *claws)
 
 
 def trunk_bark():
@@ -2424,6 +2275,724 @@ def hair_puff():
     return remap(v, d), f
 
 
+# ── the fifth set: sculpted creatures (signed distance solids, tools/blender/sdf.py) ───────────
+# Every monster's parts, sculpted as blends of simple solids and fitted to the part's box. Each is
+# modelled at the size of a typical part that plays it (Hunter/Monsters), so the stretch to any
+# one part is small. Front is -Z, up +Y; a limb's joint is at its top.
+def M(shape):
+    return Mirror(shape)
+
+
+def unitf(vf):
+    return fit_unit(vf[0]), vf[1]
+
+
+def head_biped():
+    """A humanoid monster's head (goblin, orc, ogre, troll, human, ghoul...): a skull rounder at
+    the back, a brow over sunken eyes (Monsters puts its eyes at about (+-0.45, +0.26) of the
+    box's front), cheekbones, a heavy jaw and chin."""
+    s = Union([
+        Ellipsoid((0, 0.09, 0.07), (0.57, 0.46, 0.46)),           # the cranium
+        Ellipsoid((0, -0.05, -0.12), (0.47, 0.4, 0.38)),          # the face
+        Box((0, -0.3, -0.13), (0.36, 0.17, 0.33), r=0.15),        # the jaw
+        M(Ellipsoid((0.28, -0.05, -0.27), (0.17, 0.14, 0.16))),   # cheekbones
+        M(Cone((0.05, 0.22, -0.43), (0.38, 0.19, -0.33), 0.085, 0.07)),  # the brow
+        Ellipsoid((0, -0.25, -0.36), (0.25, 0.13, 0.14)),         # the mouth's mound
+        Cone((0, 0.14, -0.45), (0, -0.07, -0.5), 0.06, 0.07),     # the bridge of the nose
+        Ellipsoid((0, -0.43, -0.36), (0.15, 0.07, 0.09)),         # the chin
+    ], k=0.11)
+    s = Carve(s, M(Ellipsoid((0.27, 0.11, -0.48), (0.13, 0.085, 0.12))), k=0.05)  # eye sockets
+    s = Carve(s, Box((0, -0.3, -0.5), (0.17, 0.012, 0.07), r=0.01), k=0.025)       # the mouth
+    return unitf(skin(s, 60, 1400))
+
+
+def torso_biped():
+    """A humanoid monster's chest and belly (normal build 2.0 x 2.2 x 1.1): a chest, pectorals,
+    shoulders for the arms at its top corners, a trapezius up to the neck, shoulder blades and a
+    groove down the back, a belly over a waist a little narrower than the chest."""
+    s = Union([
+        Ellipsoid((0, 0.28, 0.0), (0.86, 0.72, 0.5)),            # the ribcage
+        M(Ellipsoid((0.66, 0.72, 0.02), (0.36, 0.33, 0.44))),    # shoulders
+        M(Cone((0.12, 0.98, 0.1), (0.62, 0.8, 0.06), 0.2, 0.16)),  # the trapezius
+        M(Ellipsoid((0.38, 0.45, -0.3), (0.38, 0.28, 0.22))),    # pectorals
+        Ellipsoid((0, -0.42, -0.04), (0.74, 0.58, 0.45)),        # the belly
+        Ellipsoid((0, -0.82, 0.0), (0.86, 0.32, 0.47)),          # the waist
+        M(Ellipsoid((0.42, 0.3, 0.2), (0.4, 0.58, 0.3))),        # the back's broad muscles
+    ], k=0.28)
+    s = Carve(s, Capsule((0, 0.75, 0.56), (0, -0.7, 0.53), 0.06), k=0.08)    # the spine
+    s = Carve(s, Capsule((0, 0.2, -0.56), (0, -0.85, -0.52), 0.035), k=0.06)  # down the belly
+    return unitf(skin(s, 64, 1500))
+
+
+def arm():
+    """A monster's arm (normal build 0.72 x 2.2 x 0.72), hanging from the shoulder at its top: a
+    deltoid, biceps and triceps, an elbow, a forearm thick below the elbow, a narrow wrist (the
+    hand is its own part below)."""
+    s = Union([
+        Ellipsoid((0, 0.76, 0), (0.36, 0.38, 0.36)),
+        Cone((0, 0.7, 0), (0, 0.0, 0.03), 0.3, 0.235),
+        Ellipsoid((0, 0.36, -0.04), (0.27, 0.42, 0.26)),
+        Sphere((0, -0.02, 0.06), 0.215),
+        Cone((0, -0.02, 0.02), (0, -0.98, -0.02), 0.255, 0.165),
+        Ellipsoid((0, -0.32, -0.01), (0.285, 0.46, 0.265)),
+    ], k=0.22)
+    return unitf(skin(s, 72, 1100))
+
+
+def leg():
+    """A monster's leg (normal build 0.8 x 2.0 x 0.84), hanging from the hip: a thigh, a knee
+    with its cap, a calf, the ankle above the foot (its own part)."""
+    s = Union([
+        Ellipsoid((0, 0.58, 0), (0.4, 0.48, 0.42)),
+        Cone((0, 0.7, 0), (0, -0.02, -0.03), 0.37, 0.26),
+        Ellipsoid((0, -0.04, -0.2), (0.17, 0.17, 0.12)),
+        Cone((0, -0.04, -0.02), (0, -0.96, 0.0), 0.25, 0.18),
+        Ellipsoid((0, -0.3, 0.09), (0.26, 0.4, 0.27)),
+    ], k=0.2)
+    return unitf(skin(s, 72, 1100))
+
+
+def body_quad():
+    """A four-legged beast's body (a wolf's 1.4 x 1.3 x 3.4; front -Z): a deep ribcage, the
+    shoulder blades and withers, a tucked belly behind the ribs, the haunches, a ridge down the
+    spine."""
+    s = Union([
+        Ellipsoid((0, 0.02, -0.5), (0.68, 0.62, 1.0)),          # ribs
+        Ellipsoid((0, -0.12, -1.18), (0.54, 0.56, 0.48)),       # the chest
+        M(Ellipsoid((0.38, 0.22, -1.05), (0.3, 0.44, 0.46))),   # shoulder blades
+        Ellipsoid((0, 0.45, -0.95), (0.34, 0.2, 0.46)),         # the withers
+        Ellipsoid((0, 0.16, 0.42), (0.5, 0.42, 0.72)),          # the loins, the belly tucked
+        Ellipsoid((0, 0.1, 1.1), (0.6, 0.54, 0.58)),            # the rump
+        M(Ellipsoid((0.3, 0.02, 1.12), (0.36, 0.52, 0.5))),     # haunches
+        Capsule((0, 0.5, -1.0), (0, 0.48, 1.2), 0.15),          # the spine
+    ], k=0.36)
+    return unitf(skin(s, 80, 1500))
+
+
+def leg_quad():
+    """A beast's leg (a wolf's 0.42 x 2.15 x 0.46), hanging from its hip or shoulder: a muscled
+    top, a slim lower leg, the hock (or the wrist) behind it, down to the paw (its own part)."""
+    s = Union([
+        Ellipsoid((0, 0.62, 0.0), (0.21, 0.46, 0.23)),
+        Cone((0, 0.45, 0.0), (0, -0.35, 0.03), 0.16, 0.1),
+        Sphere((0, -0.4, 0.06), 0.105),
+        Cone((0, -0.45, 0.04), (0, -1.02, -0.02), 0.095, 0.085),
+    ], k=0.09)
+    return unitf(skin(s, 96, 800))
+
+
+def head_beast():
+    """A beast's skull (a wolf's 1.0 x 0.95 x 1.15; its snout, jaw and nose are their own parts in
+    front): the cranium, a crest down its top, cheekbones, a brow over each eye, the jaw's muscle
+    behind the cheek."""
+    s = Union([
+        Ellipsoid((0, 0.08, 0.1), (0.44, 0.4, 0.48)),
+        M(Ellipsoid((0.3, -0.08, -0.05), (0.2, 0.22, 0.3))),
+        M(Ellipsoid((0.2, 0.15, -0.3), (0.18, 0.12, 0.2))),
+        Ellipsoid((0, -0.13, -0.33), (0.3, 0.28, 0.26)),
+        Ellipsoid((0, -0.24, 0.12), (0.38, 0.22, 0.36)),
+        Capsule((0, 0.4, -0.12), (0, 0.38, 0.36), 0.09),
+    ], k=0.13)
+    s = Carve(s, M(Ellipsoid((0.3, 0.14, -0.44), (0.12, 0.08, 0.1))), k=0.05)
+    return unitf(skin(s, 60, 1100))
+
+
+def snout():
+    """A beast's muzzle (a wolf's 0.55 x 0.45 x 0.85; front -Z): the bridge sloping to the nose,
+    the upper lips hanging over the jaw, a rounded tip (the nose is its own dark part)."""
+    s = Union([
+        Ellipsoid((0, 0.03, 0.17), (0.27, 0.22, 0.3)),
+        Cone((0, 0.06, 0.2), (0, -0.0, -0.3), 0.2, 0.14),
+        M(Ellipsoid((0.12, -0.1, -0.12), (0.13, 0.11, 0.3))),
+        Sphere((0, -0.02, -0.3), 0.13),
+    ], k=0.08)
+    return unitf(skin(s, 64, 800))
+
+
+def hand_beast():
+    """A monster's hand (a goblin's 0.38 x 0.32 x 0.38, a giant's 2.5 x 2.1 x 2.5) below its arm:
+    a fist, the knuckles along its front, the fingers curled under it, the thumb across them."""
+    s = Union([
+        Box((0, -0.01, 0.0), (0.17, 0.14, 0.16), r=0.085),
+        Cone((0, 0.1, 0.02), (0, 0.19, 0.03), 0.12, 0.12),
+    ] + [Sphere((x, 0.03 - abs(x) * 0.1, -0.13), 0.058) for x in (-0.12, -0.04, 0.04, 0.12)], k=0.03)
+    s = Carve(s, Union([Box((x, -0.09, -0.08), (0.006, 0.09, 0.12), r=0.004) for x in (-0.08, 0.0, 0.08)]), k=0.012)
+    s = Union([s, Capsule((0.165, -0.0, -0.07), (0.05, -0.11, -0.165), 0.05)], k=0.02)
+    return unitf(skin(s, 72, 900))
+
+
+def foot_beast():
+    """A monster's foot or boot (a goblin's 0.44 x 0.2 x 0.62; toes at -Z): a heel, an arch, a
+    round top where the leg comes in, three toes, a flat sole."""
+    s = Union([
+        Ellipsoid((0, 0.0, 0.02), (0.2, 0.09, 0.3)),
+        Sphere((0, -0.01, 0.2), 0.1),
+        Ellipsoid((0, 0.05, 0.1), (0.16, 0.07, 0.16)),
+        Sphere((-0.11, -0.04, -0.24), 0.06),
+        Sphere((0.0, -0.035, -0.27), 0.065),
+        Sphere((0.11, -0.04, -0.24), 0.06),
+    ], k=0.05)
+    s = Intersect(s, HalfSpace((0, -0.085, 0), (0, -1, 0)))
+    return unitf(skin(s, 64, 700))
+
+
+def paw():
+    """A beast's paw (a rat's 0.26 x 0.15 x 0.31; toes at -Z): a pad, four toes, a flat sole."""
+    s = Union([
+        Ellipsoid((0, -0.005, 0.03), (0.12, 0.065, 0.12)),
+        Sphere((-0.085, -0.03, -0.085), 0.042),
+        Sphere((-0.03, -0.025, -0.115), 0.045),
+        Sphere((0.03, -0.025, -0.115), 0.045),
+        Sphere((0.085, -0.03, -0.085), 0.042),
+    ], k=0.035)
+    s = Intersect(s, HalfSpace((0, -0.07, 0), (0, -1, 0)))
+    return unitf(skin(s, 64, 600))
+
+
+def hoof():
+    """A hoof (0.65 x 0.4 x 0.72): a cloven horn shell, a tuft of hair round its top."""
+    s = Union([
+        Cone((0, -0.17, 0.01), (0, 0.12, 0.03), 0.33, 0.25),
+        Torus((0, 0.13, 0.03), 0.22, 0.07),
+    ], k=0.06)
+    s = Intersect(s, HalfSpace((0, -0.19, 0), (0, -1, 0)))
+    return unitf(skin(s, 64, 700))
+
+
+def curved_point(length=1.0, base=0.12, bend=0.25, flat=1.0, down=True, steps=10):
+    """A tapered, bent point (a claw, a fang, a spike) along Y: from its root to its tip, bending
+    toward -Z by `bend`; `down` puts the root at the top. Blended tapered capsules."""
+    pts = []
+    for i in range(steps + 1):
+        t = i / steps
+        y = 0.5 - t if down else -0.5 + t
+        pts.append(((0.0, y * length, -bend * t * t), base * (1 - 0.92 * t) + 0.004))
+    parts = [Cone(pts[i][0], pts[i + 1][0], pts[i][1], pts[i + 1][1]) for i in range(steps)]
+    s = Union(parts, k=0.01)
+    if flat != 1.0:
+        s = Warp(s, lambda P, f=flat: P * np.array([1.0 / f, 1.0, 1.0]), pad=0.05, scale=min(1.0, flat))
+    return s
+
+
+def claw():
+    """A claw or a talon (0.11 x 0.46 x 0.11): a hooked point, root at the top, hooking forward."""
+    return unitf(skin(curved_point(1.0, 0.16, 0.42, flat=0.75), 64, 400))
+
+
+def fang():
+    """A fang or a tooth (0.15 x 0.38 x 0.15): root at the top, a slight curve back."""
+    return unitf(skin(curved_point(1.0, 0.2, -0.12), 64, 300))
+
+
+def spike():
+    """A spike, a thorn, a crown's point (0.13 x 0.38 x 0.19): root at the bottom, straight up."""
+    return unitf(skin(curved_point(1.0, 0.24, 0.04, down=False), 64, 300))
+
+
+def feather_mesh():
+    """A feather in the X-Y plane (long along Y, thin along Z): a quill, a vane that widens and
+    rounds off at the tip, notched barbs along its edge."""
+    def outline(u):
+        y = -0.5 + u
+        w = 0.5 * math.sin(math.pi * clamp(0.08 + u * 0.95, 0, 1)) ** 0.7 * (0.4 + 0.6 * smoothstep(0.0, 0.35, u))
+        w *= 1 - 0.12 * abs(math.sin(u * math.pi * 7)) * smoothstep(0.2, 0.9, u)
+        return y, -max(0.02, w * 0.95), max(0.02, w)
+
+    def thick(y, x, v):
+        quill = math.exp(-((v - 0.5) / 0.07) ** 2)
+        return 0.12 + 0.38 * quill
+
+    v, f = slab(outline, 30, 10, thick)  # slab X = length (here Y), Y = width (here X), thin Z
+    return [[p[1], p[0], p[2]] for p in v], f
+
+
+def feather_y():
+    """A feather standing up (0.05 x 0.49 x 0.15: long along Y, thin along X)."""
+    v, f = feather_mesh()
+    v = [[p[2], p[1], p[0] + 0.12 * (p[1] + 0.5) ** 2] for p in v]
+    return v, f
+
+
+def feather_x():
+    """A feather lying out (1.45 x 0.09 x 0.48: long along X, thin along Y; a crow's wing)."""
+    v, f = feather_mesh()
+    v = [[p[1], p[2] - 0.1 * (p[1] + 0.5) ** 2, p[0]] for p in v]
+    return v, f
+
+
+def jaw_beast():
+    """A lower jaw (a wolf's 0.47 x 0.14 x 0.8, an orc's 1.05 x 0.42 x 0.55; front -Z): a bony
+    U, a chin, a row of teeth up its rim."""
+    s = Union([
+        Box((0, -0.02, 0.0), (0.22, 0.05, 0.4), r=0.045),
+        Ellipsoid((0, -0.03, -0.3), (0.17, 0.055, 0.12)),
+    ], k=0.04)
+    s = Carve(s, Box((0, 0.04, 0.08), (0.12, 0.05, 0.36), r=0.04), k=0.02)  # the tongue's hollow
+    teeth = []
+    for i in range(6):
+        t = i / 5
+        z = -0.34 + t * 0.6
+        x = 0.07 + 0.13 * smoothstep(0.0, 0.6, t)
+        for sd in (-1, 1):
+            teeth.append(Cone((sd * x, 0.02, z), (sd * x, 0.1 - 0.02 * t, z), 0.024, 0.004))
+    return unitf(skin(Union([s] + teeth, k=0.008), 80, 900))
+
+
+def nose():
+    """A nose (a goblin's long 0.15 x 0.17 x 0.38; a rat's tip; front -Z): a bridge, a round
+    tip, the nostrils' flare."""
+    s = Union([
+        Cone((0, 0.05, 0.16), (0, -0.01, -0.1), 0.06, 0.07),
+        Sphere((0, -0.03, -0.12), 0.075),
+        M(Sphere((0.05, -0.06, -0.07), 0.045)),
+    ], k=0.04)
+    s = Carve(s, M(Sphere((0.035, -0.1, -0.12), 0.022)), k=0.01)
+    return unitf(skin(s, 64, 500))
+
+
+def brow():
+    """A heavy brow ridge (1.31 x 0.23 x 0.32): two arches over the eyes, a dip between."""
+    s = Union([
+        M(Cone((0.06, -0.02, -0.04), (0.55, 0.02, 0.06), 0.1, 0.08)),
+        M(Ellipsoid((0.28, 0.0, -0.02), (0.22, 0.09, 0.12))),
+    ], k=0.06)
+    return unitf(skin(s, 80, 600))
+
+
+def loincloth():
+    """A loincloth or a tattered flap hanging from the belt (0.56 x 0.7 x 0.08, thin along Z):
+    gathered at the top, folds, a ragged hem."""
+    def outline(u):
+        x = -0.5 + u
+        hem = -0.5 + 0.09 * abs(math.sin(u * math.pi * 5.0)) + 0.05 * math.sin(u * math.pi * 13.0 + 1.0)
+        return x, hem, 0.5
+
+    v, f = slab(outline, 30, 14, lambda x, y, v: 0.22)
+
+    def shape(x, y, z):
+        narrow = 1.0 - 0.12 * smoothstep(0.1, 0.5, y)
+        z += 0.35 * math.sin((x + 0.5) * math.pi * 4) * (0.25 + 0.75 * (0.5 - y)) * 0.5
+        z -= 0.3 * (0.5 - y) * 0.4
+        return x * narrow, y, z
+
+    return remap(v, shape), f
+
+
+def boulder():
+    """A boulder grown into a giant's shoulder, a rock an elemental is made of: a rough lump."""
+    s = Union([Ellipsoid((0, 0, 0), (0.5, 0.46, 0.48)), Ellipsoid((0.15, 0.12, -0.1), (0.34, 0.3, 0.34)), Ellipsoid((-0.18, -0.12, 0.1), (0.3, 0.3, 0.3))], k=0.12)
+    s = Displace(s, lambda P: 0.04 * sdf.noise3(P, 5.0, 1.3) + 0.015 * sdf.noise3(P, 13.0, 4.1), 0.06)
+    return unitf(skin(s, 56, 900))
+
+
+def moss():
+    """A mat of moss, leaves or rubble over a shoulder or a back (6 x 0.75 x 3.5): low lumps."""
+    lumps = []
+    for i, (x, z, r) in enumerate(((0, 0, 0.5), (-0.55, 0.15, 0.35), (0.55, -0.1, 0.38), (0.25, 0.3, 0.3), (-0.3, -0.3, 0.32), (0.75, 0.25, 0.22), (-0.8, -0.1, 0.24))):
+        lumps.append(Ellipsoid((x, 0, z), (r * 1.3, 0.16 + 0.05 * (i % 2), r)))
+    s = Displace(Union(lumps, k=0.18), lambda P: 0.02 * sdf.noise3(P, 9.0, 2.0), 0.03)
+    s = Intersect(s, HalfSpace((0, -0.04, 0), (0, -1, 0)))
+    return unitf(skin(s, 80, 900))
+
+
+def fist_golem():
+    """A golem's or an elemental's fist (1.33 x 1.04 x 1.33): a block of stone, knuckles."""
+    parts = [Box((0, 0.08, 0.04), (0.6, 0.4, 0.56), r=0.18)]
+    for x in (-0.36, -0.12, 0.12, 0.36):
+        parts.append(Box((x, -0.25, -0.38), (0.11, 0.17, 0.16), r=0.08))
+    parts.append(Box((0.55, -0.05, -0.25), (0.11, 0.22, 0.2), r=0.08))
+    s = Union(parts, k=0.07)
+    s = Displace(s, lambda P: 0.025 * sdf.noise3(P, 6.0, 0.7), 0.03)
+    return unitf(skin(s, 56, 900))
+
+
+def hood_flare():
+    """A cobra's hood behind a naga's head (2.28 x 2.04 x 0.19, thin along Z): a broad fan, cupped
+    forward, ribbed."""
+    def outline(u):
+        x = -0.5 + u
+        k = abs(x) * 2
+        top = 0.5 - 0.35 * k ** 2.2
+        bottom = -0.5 + 0.6 * k ** 1.5
+        return x, bottom, top
+
+    def thick(x, y, v):
+        rib = 0.5 + 0.5 * math.cos((x + 0.5) * math.pi * 9)
+        return 0.18 + 0.12 * rib
+
+    v, f = slab(outline, 40, 12, thick)
+    return remap(v, lambda x, y, z: (x, y, z - 0.4 * (2 * x) ** 2 + 0.2)), f
+
+
+def beak():
+    """A bird's beak (0.3 x 0.26 x 0.6; front -Z): a hooked upper bill over the lower."""
+    s = Union([
+        Cone((0, 0.03, 0.25), (0, -0.0, -0.22), 0.12, 0.035),
+        Cone((0, -0.0, -0.22), (0, -0.07, -0.3), 0.035, 0.012),
+        Cone((0, -0.06, 0.22), (0, -0.07, -0.12), 0.09, 0.02),
+    ], k=0.03)
+    s = Carve(s, Box((0, -0.035, 0.0), (0.2, 0.006, 0.2), r=0.0), k=0.005)
+    return unitf(skin(s, 72, 600))
+
+
+def bone_axis(axis):
+    v, f = bone_limb()
+    if axis == "x":
+        v = swap_axes(v, "yxz")
+    elif axis == "z":
+        v = swap_axes(v, "xzy")
+    return v, f
+
+
+def hair_crest():
+    """A mohawk or a crest of hair (0.22 x 0.5 x 1.2: thin along X): spiky locks in a row."""
+    parts = []
+    for i in range(7):
+        t = i / 6
+        z = -0.5 + t
+        h = 0.32 + 0.18 * math.sin(math.pi * t)
+        parts.append(Cone((0, -0.25, z * 0.9), (0, -0.25 + h + 0.1, z * 0.9 + 0.18), 0.09, 0.01))
+    parts.append(Box((0, -0.3, 0), (0.08, 0.06, 0.5), r=0.05))
+    return unitf(skin(Union(parts, k=0.05), 72, 700))
+
+
+def moustache():
+    """A moustache (2.6 x 0.6 x 0.66 on a giant): two drooping lobes from under the nose."""
+    s = Union([
+        M(Cone((0.04, 0.12, 0.0), (0.42, -0.2, 0.06), 0.14, 0.05)),
+        Ellipsoid((0, 0.12, 0.0), (0.16, 0.1, 0.12)),
+    ], k=0.06)
+    s = Displace(s, lambda P: 0.008 * np.sin(P[:, 1] * 80), 0.01)
+    return unitf(skin(s, 64, 600))
+
+
+def pick_head():
+    """A pick's head (0.09 x 0.87 x 0.13: along Y): two points curving the same way from a socket."""
+    s = curved_point(0.5, 0.06, -0.1, down=False, steps=6)
+    a = Warp(s, lambda P: (P - np.array([0, 0.25, 0])), pad=0.1)
+    b = Warp(s, lambda P: (P * np.array([1, -1, 1]) - np.array([0, 0.25, 0])), pad=0.1)
+    s = Union([a, b, Box((0, 0, 0), (0.06, 0.08, 0.07), r=0.02)], k=0.02)
+    return unitf(skin(s, 64, 500))
+
+
+def bow_limb():
+    """A bow's limb (0.12 x 0.14 x 1.45: along Z): flat, tapering to both ends, a nock at each."""
+    s = Union([
+        Cone((0, 0, 0.0), (0, 0.0, 0.66), 0.06, 0.03),
+        Cone((0, 0, 0.0), (0, 0.0, -0.66), 0.06, 0.03),
+        Sphere((0, 0.0, 0.68), 0.035),
+        Sphere((0, 0.0, -0.68), 0.035),
+    ], k=0.02)
+    return unitf(skin(s, 96, 400))
+
+
+def branch():
+    """A branch, a twig, a root (0.55 x 2.42 x 0.55: along Y, its tip up): gnarled, tapering,
+    a knot and a side twig."""
+    pts = [(0, -1.2, 0), (0.06, -0.6, 0.04), (-0.04, 0.0, -0.03), (0.07, 0.6, 0.05), (0.0, 1.2, 0.0)]
+    rad = [0.27, 0.22, 0.17, 0.11, 0.03]
+    parts = [Cone(pts[i], pts[i + 1], rad[i], rad[i + 1]) for i in range(4)]
+    parts.append(Cone((0.0, 0.1, 0.0), (0.3, 0.55, -0.05), 0.08, 0.02))
+    parts.append(Sphere((0.12, -0.4, 0.05), 0.12))
+    s = Union(parts, k=0.06)
+    s = Displace(s, lambda P: 0.012 * np.sin(np.arctan2(P[:, 2], P[:, 0]) * 7 + P[:, 1] * 9), 0.015)
+    return unitf(skin(s, 80, 700))
+
+
+def root_z():
+    """A root along the ground (0.77 x 0.66 x 2.64: along Z, tip at -Z)."""
+    v, f = branch()
+    return swap_axes([[p[0], p[1], p[2]] for p in v], "xzy"), f
+
+
+def petal():
+    """A petal or a leaf (0.6 x 0.12 x 1.1: thin along Y, tip at -Z): cupped, a midrib."""
+    def outline(u):
+        z = 0.5 - u
+        w = 0.5 * math.sin(math.pi * clamp(u * 1.05, 0, 1)) ** 0.8
+        return z, -max(0.01, w), max(0.01, w)
+
+    def thick(z, x, v):
+        return 0.15 + 0.3 * math.exp(-((v - 0.5) / 0.08) ** 2)
+
+    v, f = slab(outline, 24, 10, thick)  # slab X = along (here Z), Y = across (here X), thin (here Y)
+    return [[p[1], p[2] + 0.35 * (2 * p[1]) ** 2, p[0]] for p in v], f
+
+
+def bloom():
+    """A flower's head (1.2 x 0.9 x 1.2): petals round a deep throat, open upward."""
+    parts = [Sphere((0, -0.2, 0), 0.25)]
+    for k in range(6):
+        a = 2 * math.pi * k / 6
+        parts.append(Ellipsoid((math.cos(a) * 0.3, 0.05, math.sin(a) * 0.3), (0.26, 0.1, 0.16), R=sdf.rot(0, -math.degrees(a), 35)))
+    s = Union(parts, k=0.08)
+    s = Carve(s, Sphere((0, 0.25, 0), 0.22), k=0.06)
+    return unitf(skin(s, 64, 900))
+
+
+def chest_box():
+    """A treasure chest's body (a mimic's 2.2 x 1.21 x 1.54): planks, iron bands, a lip."""
+    s = Box((0, 0, 0), (1.1, 0.6, 0.77), r=0.06)
+    bands = [Box((x, 0, 0), (0.08, 0.62, 0.79), r=0.03) for x in (-0.8, 0.8)]
+    s = Union([s] + bands, k=0.0)
+    s = Carve(s, Union([Box((0, y, -0.78), (1.05, 0.006, 0.02)) for y in (-0.3, 0.0, 0.3)]), k=0.0)
+    return unitf(skin(s, 72, 700))
+
+
+def chest_lid():
+    """A chest's lid (2.26 x 0.6 x 1.6): a barrel vault, iron bands over it."""
+    vault = Intersect(Capsule((-1.08, -0.2, 0), (1.08, -0.2, 0), 0.78), HalfSpace((0, -0.22, 0), (0, -1, 0)))
+    bands = [Intersect(Capsule((x - 0.08, -0.2, 0), (x + 0.08, -0.2, 0), 0.81), HalfSpace((0, -0.22, 0), (0, -1, 0))) for x in (-0.8, 0.8)]
+    return unitf(skin(Union([vault] + bands), 72, 700))
+
+
+def tongue():
+    """A long tongue (0.55 x 0.16 x 1.43: along Z, tip at -Z): flat, a groove, a rounded tip."""
+    s = Union([Ellipsoid((0, 0, 0.1), (0.27, 0.07, 0.6)), Sphere((0, 0, -0.5), 0.2)], k=0.15)
+    s = Carve(s, Capsule((0, 0.08, 0.6), (0, 0.08, -0.5), 0.03), k=0.02)
+    return unitf(skin(s, 72, 500))
+
+
+def spine_z():
+    """A backbone (0.81 x 0.81 x 8.1: along Z): vertebrae with their spines up."""
+    parts = []
+    n = 12
+    for i in range(n):
+        z = -0.5 + (i + 0.5) / n
+        parts.append(Ellipsoid((0, 0, z), (0.3, 0.26, 0.032)))
+        parts.append(Cone((0, 0.1, z), (0, 0.48, z + 0.02), 0.05, 0.015))
+        parts.append(M(Cone((0.1, 0, z), (0.42, 0.05, z), 0.035, 0.015)))
+    parts.append(Capsule((0, 0, -0.5), (0, 0, 0.5), 0.14))
+    s = Union(parts, k=0.02)
+    return unitf(skin(s, 96, 1400))
+
+
+def spine_y():
+    v, f = spine_z()
+    return swap_axes(v, "xzy"), f
+
+
+def pelvis():
+    """A skeleton's pelvis (0.89 x 0.3 x 0.43): two wings of bone round the base of the spine."""
+    s = Union([
+        M(Ellipsoid((0.25, 0.02, 0.02), (0.2, 0.14, 0.17), R=sdf.rot(0, 0, 25))),
+        Torus((0, -0.05, -0.02), 0.13, 0.04, "y"),
+        Capsule((0, 0.12, 0.1), (0, -0.1, 0.12), 0.06),
+    ], k=0.06)
+    s = Carve(s, M(Sphere((0.25, 0.02, -0.12), 0.07)), k=0.03)
+    return unitf(skin(s, 72, 600))
+
+
+# ── a boss's extra detail (Hunter/Monsters.bossDetail asks for these with MeshRole) ──────────
+def crown_spiked():
+    """A boss's crown (about 1.0 x 0.55 x 1.0): a heavy open band with a rolled rim at its foot and
+    a bead along its top, tall jagged points of three heights all round, a gem set in front."""
+    band = Carve(Cylinder((0, -0.3, 0), 0.5, 0.1, e=0.02), Cylinder((0, -0.3, 0), 0.43, 0.2))
+    parts = [band, Torus((0, -0.39, 0), 0.47, 0.04, "y"), Torus((0, -0.2, 0), 0.47, 0.025, "y")]
+    n = 9
+    for k in range(n):
+        a = 2 * math.pi * k / n - math.pi / 2
+        h = (0.6, 0.38, 0.48)[k % 3] + (0.1 if k == 0 else 0.0)
+        c, sn = math.cos(a), math.sin(a)
+        parts.append(Cone((c * 0.465, -0.24, sn * 0.465), (c * 0.5, -0.24 + h, sn * 0.5), 0.07, 0.006))
+        parts.append(Sphere((c * 0.5, -0.17, sn * 0.5), 0.045))
+    parts.append(Ellipsoid((0, -0.29, -0.5), (0.065, 0.075, 0.045)))
+    return unitf(skin(Union(parts, k=0.015), 96, 1600))
+
+
+def pauldron_boss():
+    """A boss's pauldron (about 1.4 x 0.75 x 1.4, on the arm's top): three layered lames over the
+    shoulder, a rolled rim, a row of spikes along its crest; hollow underneath."""
+    shell = Union([
+        Ellipsoid((0, 0.0, 0), (0.66, 0.42, 0.66)),
+        Ellipsoid((0, -0.12, 0), (0.7, 0.3, 0.7)),
+        Ellipsoid((0, -0.24, 0), (0.72, 0.22, 0.72)),
+    ], k=0.015)
+    shell = Intersect(shell, HalfSpace((0, -0.3, 0), (0, -1, 0)))
+    shell = Carve(shell, Ellipsoid((0, -0.32, 0), (0.58, 0.48, 0.58)), k=0.02)
+    rim = Torus((0, -0.29, 0), 0.68, 0.045, "y")
+    spikes = [Cone((x, 0.18 - abs(x) * 0.3, 0.02), (x * 1.25, 0.78 - abs(x) * 0.5, 0.08), 0.11, 0.006) for x in (-0.32, 0.0, 0.32)]
+    return unitf(skin(Union([shell, rim] + spikes, k=0.02), 84, 1500))
+
+
+def core_rune():
+    """A glowing rune-core set in a boss's chest (about 0.7 x 0.7 x 0.3, thin along Z): a cut
+    stone in a ring, four points round it."""
+    parts = [
+        Torus((0, 0, 0), 0.36, 0.07, "z"),
+        Ellipsoid((0, 0, -0.04), (0.24, 0.24, 0.16)),
+    ]
+    for k in range(4):
+        a = math.pi / 4 + k * math.pi / 2
+        parts.append(Cone((math.cos(a) * 0.4, math.sin(a) * 0.4, 0), (math.cos(a) * 0.6, math.sin(a) * 0.6, 0), 0.07, 0.008))
+    s = Union(parts, k=0.02)
+    s = Intersect(s, Box((0, 0, 0), (0.7, 0.7, 0.12), r=0.04))
+    return unitf(skin(s, 84, 900))
+
+
+def spine_ridge():
+    """A ridge of spines down a boss beast's back (about 0.6 x 0.7 x 3.0, along Z, the front at
+    -Z): back-swept blades on a ridge, tallest over the shoulders."""
+    parts = [Ellipsoid((0, -0.3, 0), (0.22, 0.1, 1.5))]
+    n = 8
+    for i in range(n):
+        t = i / (n - 1)
+        z = -1.35 + 2.7 * t
+        h = 0.55 * (0.45 + 0.55 * math.sin(math.pi * (0.15 + 0.7 * t)))
+        parts.append(Cone((0, -0.28, z), (0, -0.28 + h, z + 0.22), 0.13, 0.008))
+    s = Warp(Union(parts, k=0.04), lambda P: P * np.array([1.0 / 0.55, 1.0, 1.0]), pad=0.05, scale=0.55)
+    return unitf(skin(s, 110, 1400))
+
+
+def wing_ragged(right=True):
+    """A boss's torn wing (as wing_r/wing_l: in the X-Z plane, the root at -X, the leading edge at
+    -Z): finger bones to claws, the membrane between them torn into ragged tongues."""
+    def outline(u):
+        x = -0.5 + u
+        front = -0.5 + 0.06 * u
+        span = 1.0 - 0.72 * u ** 1.3
+        lobes = 0.3 * abs(math.sin(u * math.pi * 4.0)) * (1 - 0.6 * u)
+        tears = 0.1 * max(0.0, math.sin(u * 41.0)) + 0.06 * max(0.0, math.sin(u * 23.0 + 1.3))
+        back = front + span - lobes - tears * (1 - u * 0.5)
+        return x, front, max(front + 0.04, back)
+
+    def thick(x, z, v):
+        bone = 1.0 - smoothstep(0.0, 0.14, v)
+        finger = max(0.0, 1.0 - abs(math.sin(((x + 0.5) * math.pi * 4.0))) * 7) * 0.6
+        return 0.14 + 0.36 * max(bone, finger)
+
+    v, f = slab(outline, 72, 12, thick)
+    v = swap_axes(v, "xzy")
+    if not right:
+        v = [[-p[0], p[1], p[2]] for p in v]
+        f = [list(reversed(face)) for face in f]
+    return v, f
+
+
+def horn_ram():
+    """A great horn (about 0.6 x 1.2 x 0.6): from its root at the bottom it sweeps up and out (+X)
+    and curls over and down, ridged with growth rings (the left one is the right turned round)."""
+    path = []
+    n = 30
+    for i in range(n + 1):
+        t = i / n
+        a = math.radians(220 - 330 * t)
+        r = 0.5 * (1 - 0.62 * t)
+        path.append((0.08 + r * math.cos(a), 0.02 + r * math.sin(a), 0.16 * t))
+    rad = lambda t: (0.19 * (1 - t) ** 0.85 + 0.012) * (1 + 0.07 * math.sin(t * 70))
+    return sweep_tube(path, rad, seg=12, up=(0, 0, 1))
+
+
+# ── the fifth set, continued: hoods, armour, clawed arms, golems ───────────────────────────
+def hood_cowl():
+    """A hood up over the head (a monster's 1.3 x 1.4 x 1.3 head-box; a Hunter's hood 1.55 x 1.5 x
+    1.0 over the back of the head): a cloth shell with thickness, the face's opening at the front
+    with a soft rolled edge, a peak at the crown, the fall of cloth to the shoulders at the back."""
+    outer = Union([
+        Ellipsoid((0, 0.02, 0.04), (0.5, 0.5, 0.47)),
+        Cone((0, 0.36, -0.12), (0, 0.5, 0.08), 0.1, 0.03),
+        Ellipsoid((0, -0.3, 0.2), (0.46, 0.22, 0.3)),
+    ], k=0.08)
+    s = Carve(outer, Ellipsoid((0, -0.1, -0.02), (0.4, 0.46, 0.39)), k=0.03)
+    s = Carve(s, Ellipsoid((0, -0.04, -0.52), (0.33, 0.36, 0.3)), k=0.06)
+    s = Intersect(s, HalfSpace((0, -0.47, 0), (0, -1, 0)), k=0.03)
+    s = Displace(s, lambda P: 0.008 * np.sin(np.arctan2(P[:, 0], P[:, 2] + 0.2) * 9) * np.clip(0.2 - P[:, 1], 0, 1), 0.01)
+    return unitf(skin(s, 104, 1600))
+
+
+def groove(s, axis, at, depth=0.03, width=0.025):
+    """A seam cut round a solid where `axis` (0, 1, 2) is `at`: shallow, it never cuts through."""
+    return Displace(s, lambda P: -depth * np.exp(-((P[:, axis] - at) / width) ** 2), depth)
+
+
+def armor_plate():
+    """Plate armour round a chest or a beast's back (an orc chief's 2.2 x 1.4 x 1.3): a shell with
+    rolled rims at top and bottom following its curve, a ridge down its front over the chest's two
+    plates, lames below, rivets along the top."""
+    shell = Box((0, 0, 0), (1.0, 0.6, 0.6), r=0.42)
+    lip = Box((0, 0, 0), (1.035, 0.64, 0.635), r=0.44)
+    rims = Union([Intersect(lip, Box((0, y, 0), (2, 0.05, 2))) for y in (0.55, -0.56)])
+    s = Union([
+        shell, rims,
+        M(Ellipsoid((0.4, 0.12, -0.44), (0.44, 0.36, 0.2))),
+        Capsule((0, 0.46, -0.61), (0, -0.48, -0.62), 0.045),
+    ] + [Sphere((x, 0.5, -0.6 + abs(x) * 0.12), 0.04) for x in (-0.6, -0.3, 0.3, 0.6)], k=0.03)
+    for y in (-0.2, -0.37):
+        s = groove(s, 1, y, 0.02, 0.012)
+    return unitf(skin(s, 96, 1500))
+
+
+def claw_hand():
+    """A clawed arm (a lycan's, a troll's, a ghoul's: 0.55 x 2.2 x 0.55): the arm down to a big
+    knuckled hand and three long hooked claws."""
+    parts = [
+        Ellipsoid((0, 0.82, 0), (0.27, 0.28, 0.27)),
+        Cone((0, 0.78, 0), (0, 0.12, 0.02), 0.22, 0.17),
+        Ellipsoid((0, 0.45, -0.03), (0.2, 0.32, 0.19)),
+        Cone((0, 0.1, 0.02), (0, -0.55, -0.02), 0.19, 0.13),
+        Ellipsoid((0, -0.15, 0.0), (0.21, 0.35, 0.2)),
+        Box((0, -0.7, -0.02), (0.2, 0.15, 0.16), r=0.1),
+    ]
+    body = Union(parts, k=0.16)
+    claws = []
+    for x in (-0.12, 0.0, 0.12):
+        pts = [(x, -0.78, -0.08), (x * 1.15, -0.95, -0.14), (x * 1.25, -1.07, -0.24), (x * 1.3, -1.1, -0.33)]
+        rad = [0.06, 0.045, 0.025, 0.004]
+        claws += [Cone(pts[i], pts[i + 1], rad[i], rad[i + 1]) for i in range(3)]
+    return unitf(skin(Union([body] + claws, k=0.02), 96, 1300))
+
+
+def rough(s, amp=0.035, freq=5.0, seed=0.0):
+    return Displace(s, lambda P: amp * sdf.noise3(P, freq, seed) + amp * 0.4 * sdf.noise3(P, freq * 2.7, seed + 3.1), amp * 1.5)
+
+
+def head_golem():
+    """A golem's head (1.14 x 0.95 x 1.04): a block of rough stone, a heavy brow, a jaw slab."""
+    s = Union([
+        Box((0, 0.05, 0.02), (0.5, 0.38, 0.46), r=0.16),
+        Box((0, 0.2, -0.36), (0.52, 0.09, 0.12), r=0.06),
+        Box((0, -0.3, -0.08), (0.4, 0.13, 0.38), r=0.08),
+    ], k=0.04)
+    s = Carve(s, M(Box((0.22, 0.06, -0.5), (0.13, 0.06, 0.1), r=0.04)), k=0.02)
+    return unitf(skin(rough(s, 0.03, 6.0, 1.0), 64, 1000))
+
+
+def torso_golem():
+    """A golem's body (2.85 x 2.47 x 1.71): a great chest of stone, shoulder boulders at its top
+    corners, a narrower block below, cracks across it."""
+    s = Union([
+        Box((0, 0.25, 0), (1.25, 0.85, 0.8), r=0.35),
+        M(Ellipsoid((1.0, 0.78, 0.05), (0.45, 0.45, 0.62))),
+        Box((0, -0.75, 0.0), (0.95, 0.45, 0.7), r=0.3),
+        Ellipsoid((0, 0.35, -0.55), (0.85, 0.55, 0.3)),
+    ], k=0.12)
+    s = Carve(s, Union([Box((0.3, 0.1, -0.8), (0.02, 0.5, 0.2), R=sdf.rot(0, 0, 20)), Box((-0.5, -0.5, -0.75), (0.4, 0.02, 0.2), R=sdf.rot(0, 0, -10))]), k=0.02)
+    return unitf(skin(rough(s, 0.06, 2.4, 2.0), 72, 1500))
+
+
+def arm_golem():
+    """A golem's arm (1.14 x 2.85 x 1.14): a shoulder boulder, a stone upper arm, a forearm that
+    swells toward the fist (its own part), seams between the stones."""
+    s = Union([
+        Ellipsoid((0, 1.05, 0), (0.55, 0.42, 0.55)),
+        Box((0, 0.45, 0), (0.4, 0.5, 0.4), r=0.15),
+        Box((0, -0.65, 0), (0.52, 0.72, 0.52), r=0.2),
+    ], k=0.06)
+    s = groove(s, 1, -0.02, 0.05, 0.03)
+    return unitf(skin(rough(s, 0.04, 3.5, 3.0), 72, 1100))
+
+
+def leg_golem():
+    """A golem's leg (1.14 x 1.9 x 1.14): a pillar of stone, a knee stone, a broad foot."""
+    s = Union([
+        Box((0, 0.45, 0), (0.48, 0.5, 0.48), r=0.18),
+        Ellipsoid((0, 0.0, -0.1), (0.42, 0.3, 0.42)),
+        Box((0, -0.55, -0.06), (0.56, 0.4, 0.6), r=0.18),
+    ], k=0.06)
+    s = groove(s, 1, 0.12, 0.05, 0.03)
+    return unitf(skin(rough(s, 0.04, 3.5, 4.0), 72, 1000))
+
+
 SKINNED = {"cape_skinned": (3, 4), "scarf_skinned": (1, 4)}  # columns of bones, bones per column
 
 ROLES = {
@@ -2468,6 +3037,16 @@ ROLES = {
     "hair_cap": hair_cap, "hair_back": hair_back, "hair_fringe": hair_fringe, "hair_side": hair_side, "hair_fall": hair_fall,
     "hair_spike": hair_spike, "hair_lock": hair_lock, "hair_puff": hair_puff, "hair_shell": hair_shell, "hair_tied": hair_tied,
     "dome": dome, "brim": brim, "soft_box": soft_box, "soft_disc": soft_disc,
+    # the fifth set: sculpted creature parts (Hunter/MeshLibrary gives monsters' parts these by name)
+    "hand_beast": hand_beast, "foot_beast": foot_beast, "paw": paw, "hoof": hoof, "claw": claw, "fang": fang, "spike": spike,
+    "feather_y": feather_y, "feather_x": feather_x, "jaw_beast": jaw_beast, "nose": nose, "brow": brow, "loincloth": loincloth,
+    "boulder": boulder, "moss": moss, "fist_golem": fist_golem, "hood_flare": hood_flare, "beak": beak,
+    "bone_x": lambda: bone_axis("x"), "bone_z": lambda: bone_axis("z"), "hair_crest": hair_crest, "moustache": moustache,
+    "pick_head": pick_head, "bow_limb": bow_limb, "branch": branch, "root_z": root_z, "petal": petal, "bloom": bloom,
+    "chest_box": chest_box, "chest_lid": chest_lid, "tongue": tongue, "spine_z": spine_z, "spine_y": spine_y, "pelvis": pelvis,
+    # a boss's extra detail (Hunter/Monsters.bossDetail)
+    "crown_spiked": crown_spiked, "pauldron_boss": pauldron_boss, "core_rune": core_rune, "spine_ridge": spine_ridge,
+    "wing_ragged_r": lambda: wing_ragged(True), "wing_ragged_l": lambda: wing_ragged(False), "horn_ram": horn_ram,
 }
 FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster", "gem"}
 

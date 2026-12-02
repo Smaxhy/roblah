@@ -674,6 +674,38 @@ def body_sheet(layout, name="body", use_kit=True, colors=True):
     return grid(name, cells, 4, 8.0, 1.05, "BITLEVELING · THE R6 BODY MESHES (and in stride)", 1800, use_kit, samples=24)
 
 
+def bosses_sheet(layout, name="bosses", use_kit=True):
+    """The bosses (BossScenes) as they stand in their rooms, each with a boss's extra detail
+    (Monsters.bossDetail), three-quarter from the front, larger."""
+    rank = "EDCBAS"
+    cells = []
+    for b in layout.get("bosses", []):
+        cells.append((b, 32, None, f"{rank[b['rank'] - 1]} · {b['id']} ({b['name']}, {b['tall']} studs)", None, 8))
+    return grid(name, cells, 6, 9.0, 1.0, "BITLEVELING · THE BOSSES WITH THE MESH KIT AND A BOSS'S EXTRA DETAIL (crowns, horns, pauldrons, cores, spines, torn wings)", 1800, use_kit, samples=28)
+
+
+def monster_grid(layout, kinds, name, title=None, cols=6, use_kit=True, width=1800):
+    """Some monsters, larger (kinds: their ids, in the order given)."""
+    by = {m["kind"]: m for m in layout["monsters"]}
+    rank = "EDCBAS"
+    cells = [(by[k], 32, None, f"{rank[by[k]['rank'] - 1]} · {by[k]['name']}", None, 8) for k in kinds if k in by]
+    return grid(name, cells, cols, 9.0, 1.0, title or "BITLEVELING · MONSTERS WITH THE MESH KIT", width, use_kit, samples=24)
+
+
+def monsters_pages(layout, per=30, prefix="monsters_p", use_kit=True):
+    """Every monster, family by family, larger than the one-sheet bestiary: pages of `per`."""
+    fam = {}
+    for m in layout["monsters"]:
+        fam.setdefault(m.get("family") or m["gait"], []).append(m)
+    order = sorted(layout["monsters"], key=lambda m: (m.get("family") or "", m["rank"], m["kind"]))
+    kinds = [m["kind"] for m in order]
+    paths = []
+    for i in range(0, len(kinds), per):
+        page = i // per + 1
+        paths.append(monster_grid(layout, kinds[i:i + per], f"{prefix}{page}", f"BITLEVELING · THE BESTIARY WITH THE MESH KIT, FAMILY BY FAMILY ({page}/{math.ceil(len(kinds) / per)})", use_kit=use_kit))
+    return paths
+
+
 def kit_items(layout):
     # each role at the proportions of a part that really plays it (a wing is long and thin)
     sizes = {}
@@ -952,6 +984,14 @@ def main():
         walk_sheet(layout, ["fighter_a", "streetwear", "ranger_a"])
     if what in ("body", "all"):
         body_sheet(layout)
+    if what in ("bosses", "all"):
+        bosses_sheet(layout)
+    if what == "bosses-parts":
+        bosses_sheet(layout, "bosses_parts", use_kit=False)
+    if what in ("pages", "all"):
+        monsters_pages(layout)
+    if what.startswith("mon:"):
+        monster_grid(layout, what[4:].split(","), "mon_some")
 
 
 if __name__ == "__main__":

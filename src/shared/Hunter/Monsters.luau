@@ -731,10 +731,15 @@ local function headgear(ctx: Ctx, head: BasePart, sz: Vector3, pal: any)
 	end
 	if b.hood then
 		local hc = if b.cloak then b.cloak elseif pal.o == "robe" or pal.o == "robe_tatters" then pal.cloth else shade(pal.leather, 0.85)
-		deco(ctx, head, "HoodTop", V(sz.X * 1.22, 0.28, sz.Z * 1.2), V(0, top + 0.1, 0.04), hc, FABRIC)
-		deco(ctx, head, "HoodBack", V(sz.X * 1.22, sz.Y * 1.15, 0.22), V(0, -0.02, sz.Z / 2 + 0.1), hc, FABRIC)
+		-- (with the mesh kit, one cowl over the head: an unseen part its mesh draws; the top, the
+		-- back and the sides stand in for it as parts)
+		local cowl = deco(ctx, head, "Cowl", V(math.min(sz.X, sz.Z * 1.15) * 1.3, sz.Y * 1.4, sz.Z * 1.32), V(0, 0.02, 0.1), hc, FABRIC, nil, nil, roleFor("hood_cowl"))
+		cowl.Transparency = 1
+		cowl:SetAttribute("KitOnly", true)
+		deco(ctx, head, "HoodTop", V(sz.X * 1.22, 0.28, sz.Z * 1.2), V(0, top + 0.1, 0.04), hc, FABRIC):SetAttribute("CoveredBy", "Cowl")
+		deco(ctx, head, "HoodBack", V(sz.X * 1.22, sz.Y * 1.15, 0.22), V(0, -0.02, sz.Z / 2 + 0.1), hc, FABRIC):SetAttribute("CoveredBy", "Cowl")
 		for _, sd in { 1, -1 } do
-			deco(ctx, head, "HoodSide", V(0.16, sz.Y * 1.05, sz.Z * 1.0), V(sd * (sz.X / 2 + 0.08), 0, 0.06), hc, FABRIC)
+			deco(ctx, head, "HoodSide", V(0.16, sz.Y * 1.05, sz.Z * 1.0), V(sd * (sz.X / 2 + 0.08), 0, 0.06), hc, FABRIC):SetAttribute("CoveredBy", "Cowl")
 		end
 	end
 	local helm = b.helm
@@ -1425,8 +1430,9 @@ PLANS.quad = function(ctx)
 	makeRoot(ctx, V(q.bw, q.bh, q.bl), q.leg + q.bh / 2)
 	local root = ctx.root
 	local body = joint(ctx, root, "Body", V(q.bw, q.bh, q.bl), V(0, 0, 0), V(0, 0, 0), d.c, if b.kind == "drake" or b.kind == "lizard" then SLATE else SMOOTH, nil, nil, nil, "Body")
-	deco(ctx, body, "Chest", V(q.bw * 1.08, q.bh * 1.08, q.bl * 0.42), V(0, 0.05, -q.bl * 0.27), d.c)
-	deco(ctx, body, "Belly", V(q.bw * 0.82, 0.2, q.bl * 0.82), V(0, -q.bh / 2 + 0.05, 0), mix(d.c, d.a, 0.4))
+	-- (the kit's body has the chest and the belly in it: these stand in for them as parts)
+	deco(ctx, body, "Chest", V(q.bw * 1.08, q.bh * 1.08, q.bl * 0.42), V(0, 0.05, -q.bl * 0.27), d.c):SetAttribute("CoveredBy", "Body")
+	deco(ctx, body, "Belly", V(q.bw * 0.82, 0.2, q.bl * 0.82), V(0, -q.bh / 2 + 0.05, 0), mix(d.c, d.a, 0.4)):SetAttribute("CoveredBy", "Body")
 	-- legs
 	for k = 1, legPairs do
 		local z = -q.bl / 2 + 0.55 + (k - 1) * (q.bl - 1.1) / math.max(1, legPairs - 1)
@@ -2394,7 +2400,7 @@ PLANS.centaur = function(ctx)
 	makeRoot(ctx, V(q.bw, q.bh, q.bl), q.leg + q.bh / 2)
 	local root = ctx.root
 	local body = joint(ctx, root, "Body", V(q.bw, q.bh, q.bl), V(0, 0, 0), V(0, 0, 0), b.coat or d.a, nil, nil, nil, nil, "Body")
-	deco(ctx, body, "Chest", V(q.bw * 1.06, q.bh * 1.05, q.bl * 0.35), V(0, 0.05, -q.bl * 0.3), b.coat or d.a)
+	deco(ctx, body, "Chest", V(q.bw * 1.06, q.bh * 1.05, q.bl * 0.35), V(0, 0.05, -q.bl * 0.3), b.coat or d.a):SetAttribute("CoveredBy", "Body")
 	for k = 1, 2 do
 		local z = if k == 1 then -q.bl / 2 + 0.5 else q.bl / 2 - 0.5
 		for _, sd in { 1, -1 } do
@@ -2421,7 +2427,7 @@ PLANS.rider = function(ctx)
 	local root = ctx.root
 	local wolfC = b.mountC or rgb(84, 80, 86)
 	local body = joint(ctx, root, "Body", V(q.bw, q.bh, q.bl), V(0, 0, 0), V(0, 0, 0), wolfC, nil, nil, nil, nil, "Body")
-	deco(ctx, body, "Chest", V(q.bw * 1.08, q.bh * 1.08, q.bl * 0.42), V(0, 0.05, -q.bl * 0.27), wolfC)
+	deco(ctx, body, "Chest", V(q.bw * 1.08, q.bh * 1.08, q.bl * 0.42), V(0, 0.05, -q.bl * 0.27), wolfC):SetAttribute("CoveredBy", "Body")
 	deco(ctx, body, "Saddle", V(q.bw * 1.1, 0.25, 1.2), V(0, q.bh / 2 + 0.05, 0.1), LEATHER, FABRIC)
 	for k = 1, 2 do
 		local z = -q.bl / 2 + 0.55 + (k - 1) * (q.bl - 1.1)
@@ -2473,6 +2479,147 @@ Monsters.PLANS = PLANS
 
 -- build a kind: its body from its plan, a Humanoid that carries it, and its attributes
 -- (Gait, Kind, Rank, Family, Behaviour, Attack, Size) for the client's animation
+--[[ A BOSS'S EXTRA DETAIL (the kit only). A boss is an ordinary kind stood up two to four times
+	its size (BossScenes, HunterLive/Dungeon), seen up close in its own room, so it wears more
+	than the kind does in a pack: a spiked crown (or great curled horns on a helm or a beast's
+	skull), layered pauldrons, a glowing rune-core on its chest, a ridge of spines down a beast's
+	back, torn wings. They are unseen parts (KitOnly) drawn only by the kit's meshes, asked for with
+	MeshRole, and pieces it has already (a crown, a pauldron, its wings) are given the richer mesh:
+	ordinary monsters of the kind are never burdened, and with no kit nothing changes at all.
+	Monsters.build calls it when the server marks the model a boss (its Boss attribute), after the
+	model has been scaled, so everything is sized from the parts as they are; call it yourself on
+	a model you stand up as a boss. `force` adds the parts with no kit (the Blender layouts). ]]
+local BOSS_ROLES = { "crown_spiked", "pauldron_boss", "core_rune", "spine_ridge", "wing_ragged_r", "wing_ragged_l", "horn_ram" }
+Monsters.BOSS_ROLES = BOSS_ROLES
+function Monsters.bossDetail(model: Model, force: boolean?): number
+	if model:GetAttribute("BossDetail") or not (force or MeshLibrary.ready()) then
+		return 0
+	end
+	model:SetAttribute("BossDetail", true)
+	local kind = model:GetAttribute("Kind")
+	local d = Monsters.DEFS[kind or ""] or Monsters.DEFS.goblin
+	local gait = (model:GetAttribute("Gait") :: string?) or d.gait
+	local added = 0
+	local function find(...: string): BasePart?
+		for _, n in { ... } do
+			local p = model:FindFirstChild(n)
+			if p and p:IsA("BasePart") and (p.Transparency < 0.95 or p:GetAttribute("Dressed")) then
+				return p
+			end
+		end
+		return nil
+	end
+	-- an unseen piece on `host` (offset in its space), drawn by the kit's `role`
+	local function piece(host: BasePart, name: string, size: Vector3, offset: CFrame, color: Color3, mat: Enum.Material, role: string): BasePart
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = V(math.max(size.X, 0.05), math.max(size.Y, 0.05), math.max(size.Z, 0.05))
+		p.CFrame = host.CFrame * offset
+		p.Color = color
+		p.Material = mat
+		p.Transparency = 1
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.Massless = true
+		p.Anchored = false
+		p:SetAttribute("KitOnly", true)
+		p:SetAttribute("MeshRole", role)
+		weld(host, p)
+		p.Parent = model
+		added += 1
+		return p
+	end
+	-- a piece it has already, given the richer mesh (its old mesh comes off; dress lays the new)
+	local function rerole(p: BasePart, role: string)
+		for _, m in model:GetChildren() do
+			if m:IsA("MeshPart") then
+				local w = m:FindFirstChildOfClass("WeldConstraint")
+				if w and w.Part0 == p then
+					p.Transparency = m.Transparency
+					m:Destroy()
+				end
+			end
+		end
+		p:SetAttribute("Dressed", nil)
+		p:SetAttribute("MeshRole", role)
+		added += 1
+	end
+	local metal = rgb(70, 64, 72)
+	local gold = GOLD
+	local glow = d.eye
+	local head = find("Head", "Skull", "InsectHead", "WyrmHead", "Hood")
+	local torso = find("Torso", "Ribs", "Robe", "Thorax", "Chest")
+	local body = find("Body", "Carapace", "Shell")
+	local beast = gait == "quad" or gait == "flyer" or gait == "spider" or gait == "crawler" or gait == "hexapod" or gait == "slither" or gait == "centaur"
+	-- the head: a crown made grand, horns on a helm or a beast's skull, or a crown where there was none
+	local crowned = false
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "Crown" and p.Size.X >= p.Size.Y then
+			rerole(p, "crown_spiked")
+			crowned = true
+		end
+	end
+	if head then
+		local hs = head.Size
+		local helm = model:FindFirstChild("Helm") :: BasePart?
+		if helm or beast then
+			local on = helm or head
+			local s = on.Size
+			for _, sd in { 1, -1 } do
+				piece(on, "BossHorn", V(math.max(s.X, s.Z) * 0.55, s.Y * (if helm then 1.9 else 1.1), math.max(s.X, s.Z) * 0.55),
+					CFrame.new(sd * s.X * 0.5, s.Y * 0.45, s.Z * 0.12) * CFrame.Angles(0, 0, math.rad(-sd * 30)) * (if sd < 0 then CFrame.Angles(0, math.pi, 0) else CFrame.identity),
+					rgb(60, 50, 46), Enum.Material.Slate, "horn_ram")
+			end
+		elseif not crowned then
+			piece(head, "BossCrown", V(hs.X * 0.92, hs.Y * 0.5, hs.Z * 0.92), CFrame.new(0, hs.Y * 0.55, 0), gold, METAL, "crown_spiked")
+		end
+	end
+	-- the shoulders: layered pauldrons (the ones it wears made grander)
+	local shoulders = 0
+	for _, p in model:GetChildren() do
+		if p:IsA("BasePart") and p.Name == "Pauldron" then
+			rerole(p, "pauldron_boss")
+			shoulders += 1
+		end
+	end
+	if shoulders == 0 and not beast then
+		for _, nm in { "ArmR", "ArmL", "BoneArmR", "BoneArmL" } do
+			local arm = find(nm)
+			if arm then
+				local s = arm.Size
+				local w = math.max(s.X, s.Z)
+				piece(arm, "BossPauldron", V(w * 1.95, w * 1.05, w * 1.95), CFrame.new(0, s.Y / 2 - w * 0.2, 0), metal, METAL, "pauldron_boss")
+			end
+		end
+	end
+	-- the chest: a glowing rune-core
+	if torso and not beast then
+		local s = torso.Size
+		piece(torso, "BossCore", V(s.X * 0.34, s.X * 0.34, math.max(0.2, s.Z * 0.16)), CFrame.new(0, s.Y * 0.12, -s.Z / 2 - s.Z * 0.03), glow, NEON, "core_rune")
+	end
+	-- a beast's back: a ridge of spines (and a rune-core in a flier's chest)
+	local back = body or (if beast then torso else nil)
+	if back and (gait == "quad" or gait == "flyer" or gait == "centaur" or gait == "spider" or gait == "hexapod" or gait == "crawler") then
+		local s = back.Size
+		piece(back, "BossSpines", V(s.X * 0.42, math.max(s.Y * 0.55, 0.5), s.Z * 0.88), CFrame.new(0, s.Y * 0.5 + math.max(s.Y * 0.55, 0.5) * 0.3, 0), shade(d.a, 0.8), Enum.Material.Slate, "spine_ridge")
+	end
+	-- torn wings
+	for _, nm in { "WingR", "WingL" } do
+		local w = model:FindFirstChild(nm)
+		if w and w:IsA("BasePart") and w.Size.Y < math.min(w.Size.X, w.Size.Z) * 0.3 then
+			local mr = w:GetAttribute("MeshRole")
+			if mr == nil or mr == "wing_r" or mr == "wing_l" then
+				rerole(w, if nm == "WingR" then "wing_ragged_r" else "wing_ragged_l")
+			end
+		end
+	end
+	if not force then
+		MeshLibrary.dress(model, gait)
+	end
+	return added
+end
+
 function Monsters.build(kind: string): (Model, Humanoid)
 	local d0 = Monsters.DEFS[kind] or Monsters.DEFS.goblin
 	local d = table.clone(d0)
@@ -2538,6 +2685,14 @@ function Monsters.build(kind: string): (Model, Humanoid)
 	model:SetAttribute("Size", s)
 	-- smooth Blender meshes over the parts, if the place has the kit (Hunter/MeshLibrary)
 	MeshLibrary.dress(model, d.gait)
+	-- (stood up as a boss: the boss's extra detail, once the server marks it and has scaled it)
+	pcall(function()
+		model:GetAttributeChangedSignal("Boss"):Connect(function()
+			if model:GetAttribute("Boss") then
+				Monsters.bossDetail(model)
+			end
+		end)
+	end)
 	return model, hum
 end
 

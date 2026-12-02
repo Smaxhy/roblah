@@ -146,6 +146,29 @@ class Box(Shape):
         return self.c - e, self.c + e
 
 
+class Cylinder(Shape):
+    """An upright cylinder (radius r, half height h) about c, its rims rounded by e; turned by R."""
+
+    def __init__(self, c, r, h, e=0.0, R=None):
+        self.c, self.r, self.h, self.e = _v(c), float(r), float(h), float(e)
+        self.R = None if R is None else _v(R)
+
+    def d(self, P):
+        Q = P - self.c
+        if self.R is not None:
+            Q = Q @ self.R
+        dx = np.sqrt(Q[:, 0] ** 2 + Q[:, 2] ** 2) - (self.r - self.e)
+        dy = np.abs(Q[:, 1]) - (self.h - self.e)
+        out = np.minimum(np.maximum(dx, dy), 0.0) + np.sqrt(np.maximum(dx, 0) ** 2 + np.maximum(dy, 0) ** 2)
+        return out - self.e
+
+    def bounds(self):
+        e = max(self.r, self.h) * (1.5 if self.R is not None else 1.0)
+        if self.R is not None:
+            return self.c - e, self.c + e
+        return self.c - np.array([self.r, self.h, self.r]), self.c + np.array([self.r, self.h, self.r])
+
+
 class Torus(Shape):
     """A ring of radius R (tube radius r) about c, its hole along `axis`."""
 
