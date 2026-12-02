@@ -1,33 +1,333 @@
 --[[
-	THE WALKABLE CITY (server-built, so every player and NPC shares it): a grid of city blocks
-	with roads, crossings, street lamps, a plaza with a news screen, a park, a parking lot, an
-	industrial yard, a construction site, a subway entrance, a Hunter Association branch and a
-	guild tower. Live Gate incidents happen at its SITES (Map.sites); civilians walk its
-	sidewalk WAYPOINTS and run to its SHELTERS.
+	THE WALKABLE CITY (server-built, so every player and NPC shares it): a whole city you can get
+	lost in, about 2,600 studs across (more than ten times the five blocks it replaced), on a grid
+	of 17 x 17 blocks with a river through it. Nine districts:
+
+		Downtown        dense glass towers round a big plaza with the news screen; the Hunter
+		                Association HQ fronts it. Players spawn here (the plaza is the origin).
+		Guild Quarter   the guilds' towers (original guilds only), with crowns, crests and banners
+		Hillside        apartment slabs, brick walk-ups on small lanes, a playground, a station
+		Market Street   a pedestrian street of stalls and awnings through rows of shops
+		Harbor Yards    warehouses, a container yard, gantry and quay cranes on the river
+		Riverside       the river, its three bridges (the Grand Bridge is a landmark) and the
+		                embankment walk down by the water
+		South Bank      homes, a school, a playground, quiet streets
+		Grand Park      lawns, paths, a pond and the TV tower
+		New Town        a city still being built: a big construction site and new towers
+	An expressway runs over the city on pillars (east-west, with a spur north through the Guild
+	Quarter), subway entrances sit in five districts, signposts name each district at its edges,
+	and a skyline of distant towers stands beyond the city's wall.
 
 	Everything is plain Parts (no assets to go missing), anchored, and built once. Each part a
 	Blender mesh can draw carries WorldRole (and WorldTurn, WorldCover): Hunter/WorldKit lays the
 	world kit over them when the place has it, now or whenever it arrives; without it the parts
-	are the city.
+	are the city. Streaming: the landmarks (HQ, guild towers, TV tower, the Grand Bridge, the
+	skyline) are Persistent models every client always has; tall buildings ask for a streaming
+	mesh (Model.LevelOfDetail) so they stand on the skyline when they are streamed out.
+
 		local Map = require(script.Map)
 		local city = Map.build(parent)        -- the Model, built at Map.ORIGIN
-		Map.sites, Map.waypoints, Map.shelters, Map.spawns, Map.screen (the plaza's SurfaceGui label)
+		Map.sites      { id, kind, pos, label, district } where Gates open (kind: a place the engine knows)
+		Map.waypoints  sidewalk points civilians walk; Map.links[i] = the points they can walk to next
+		Map.shelters, Map.spawns, Map.screen (the plaza's SurfaceGui label)
+		Map.districts  { id, name, center, size, tagline, color, i0, i1, j0, j1 } (size: Vector3 w, 400, d)
+		Map.landmarks  name -> Vector3 (tv_tower, hq, plaza, news_screen, grand_bridge, ...)
+		Map.roads      the street grid cars drive: nodes[key] = { pos, links = { [key] = dir }, signal }
+		Map.highways   the expressway's lanes ({ points }), Map.signals, Map.lights (lit at night)
+		Map.districtAt(pos), Map.district(id), Map.sitesIn(id), Map.waypointsIn(id), Map.pickSite()
 ]]
 
 local Map = {}
 
+-- ── the plan ──────────────────────────────────────────────────────────────────
 Map.ORIGIN = Vector3.new(0, 0, 0)
-Map.BLOCKS = 5
+Map.N = 17 -- blocks a side
+Map.BLOCKS = Map.N -- (its old name)
 Map.BLOCK = 110
 Map.ROAD = 38
 Map.SIDEWALK = 7
-local EXTENT = Map.BLOCKS * Map.BLOCK + (Map.BLOCKS + 1) * Map.ROAD
+Map.PITCH = Map.BLOCK + Map.ROAD
+Map.LANE = 8 -- a driving lane's centre, out from its road's centre line (right-hand traffic)
+local N, BLOCK, ROAD, PITCH = Map.N, Map.BLOCK, Map.ROAD, Map.PITCH
+local EXTENT = N * BLOCK + (N + 1) * ROAD
+Map.EXTENT = EXTENT
+Map.HALF = EXTENT / 2
+Map.WALL = EXTENT / 2 + 30 -- the invisible wall round the city
+Map.OUTER = EXTENT / 2 + 620 -- the ground (and the skyline) beyond it
+Map.OLD_EXTENT = 5 * 110 + 6 * 38 -- the five-block city this replaced (778 studs)
+local HALF, OUTER = Map.HALF, Map.OUTER
 
+-- a road's centre line (road k of the N-S ones is at x = line(k); road l of the E-W ones at z = line(l))
+local function line(k: number): number
+	return -EXTENT / 2 + ROAD / 2 + k * PITCH
+end
+Map.line = line
+-- the centre of block (i, j), 0-based
+function Map.blockCenter(i: number, j: number): Vector3
+	local start = -EXTENT / 2 + ROAD + BLOCK / 2
+	return Map.ORIGIN + Vector3.new(start + i * PITCH, 0, start + j * PITCH)
+end
+-- the centre of the road crossing west/north of block (k, l)
+function Map.crossing(k: number, l: number): Vector3
+	return Map.ORIGIN + Vector3.new(line(k), 0, line(l))
+end
+
+-- the river: block rows 11 and 12 (and the road between them) are water, banks and the walk
+Map.RIVER = { j0 = 11, j1 = 12, walk = 10, promenade = 18, promY = -10, waterY = -13, bedY = -15.5 }
+local R = Map.RIVER
+R.z0 = line(R.j0) + ROAD / 2 -- the north bank's kerb
+R.z1 = line(R.j1 + 1) - ROAD / 2 -- the south bank's
+R.wall0 = R.z0 + R.walk -- where the upper walk drops to the promenade
+R.wall1 = R.z1 - R.walk
+R.water0 = R.wall0 + R.promenade
+R.water1 = R.wall1 - R.promenade
+Map.BRIDGES = { 3, 9, 14 } -- the N-S roads that cross it (9: the Grand Bridge)
+Map.EXPRESSWAY = { row = 4, spur = 11, y = 40, width = 36 }
+local XW = Map.EXPRESSWAY
+
+Map.DISTRICTS = {
+	{ id = "downtown", name = "Downtown", i0 = 6, i1 = 10, j0 = 4, j1 = 10, busy = 3, tagline = "The Association HQ, the plaza and the towers", color = Color3.fromRGB(96, 176, 255) },
+	{ id = "guild", name = "Guild Quarter", i0 = 8, i1 = 16, j0 = 0, j1 = 3, busy = 2, tagline = "Guild towers, crests and banners", color = Color3.fromRGB(255, 200, 96) },
+	{ id = "hillside", name = "Hillside", i0 = 0, i1 = 7, j0 = 0, j1 = 3, busy = 1.2, tagline = "Apartment blocks, walk-ups and lanes", color = Color3.fromRGB(150, 224, 170) },
+	{ id = "market", name = "Market Street", i0 = 0, i1 = 5, j0 = 4, j1 = 10, busy = 3, tagline = "Shops, stalls and awnings", color = Color3.fromRGB(255, 146, 96) },
+	{ id = "harbor", name = "Harbor Yards", i0 = 11, i1 = 16, j0 = 4, j1 = 10, busy = 1, tagline = "Containers, cranes and warehouses", color = Color3.fromRGB(236, 186, 70) },
+	{ id = "river", name = "Riverside", i0 = 0, i1 = 16, j0 = 11, j1 = 12, busy = 1.4, tagline = "Three bridges and the embankment walk", color = Color3.fromRGB(86, 206, 236) },
+	{ id = "southbank", name = "South Bank", i0 = 0, i1 = 6, j0 = 13, j1 = 16, busy = 1.4, tagline = "Homes, a school and quiet streets", color = Color3.fromRGB(186, 166, 255) },
+	{ id = "park", name = "Grand Park", i0 = 7, i1 = 12, j0 = 13, j1 = 16, busy = 1.4, tagline = "The pond, the paths and the TV tower", color = Color3.fromRGB(120, 214, 120) },
+	{ id = "newtown", name = "New Town", i0 = 13, i1 = 16, j0 = 13, j1 = 16, busy = 1, tagline = "A city still being built", color = Color3.fromRGB(244, 156, 70) },
+}
+-- blocks joined into one place (the roads inside are paved over): no cars, one slab
+Map.GROUPS = {
+	{ id = "plaza", kind = "plaza", i0 = 7, i1 = 9, j0 = 7, j1 = 8 },
+	{ id = "yard", kind = "yard", i0 = 12, i1 = 16, j0 = 8, j1 = 10 },
+	{ id = "school", kind = "school", i0 = 2, i1 = 3, j0 = 14, j1 = 14 },
+	{ id = "park", kind = "park", i0 = 7, i1 = 12, j0 = 13, j1 = 16 },
+	{ id = "works", kind = "works", i0 = 14, i1 = 15, j0 = 14, j1 = 15 },
+}
+-- the market street: the E-W road on row 7, from road 0 to road 6, is a pedestrian street
+Map.MARKET = { row = 7, k0 = 0, k1 = 6 }
+-- the guilds (ORIGINAL: none of them is a guild from canon)
+Map.GUILDS = {
+	{ id = "skyforge", name = "SKYFORGE", initial = "S", i = 9, j = 1, h = 300, color = Color3.fromRGB(255, 150, 60) },
+	{ id = "azure_tide", name = "AZURE TIDE", initial = "A", i = 12, j = 0, h = 260, color = Color3.fromRGB(70, 170, 255) },
+	{ id = "ironvale", name = "IRONVALE", initial = "I", i = 13, j = 2, h = 240, color = Color3.fromRGB(196, 202, 214) },
+	{ id = "silver_lynx", name = "SILVER LYNX", initial = "L", i = 15, j = 1, h = 280, color = Color3.fromRGB(200, 232, 255) },
+	{ id = "morning_star", name = "MORNING STAR", initial = "M", i = 10, j = 3, h = 220, color = Color3.fromRGB(255, 222, 96) },
+	{ id = "crimson_kite", name = "CRIMSON KITE", initial = "K", i = 16, j = 3, h = 250, color = Color3.fromRGB(232, 64, 84) },
+}
+-- blocks that are one particular thing
+Map.SPECIAL = {
+	["8_9"] = "hq", ["6_5"] = "construction", ["10_8"] = "station", ["6_10"] = "parking",
+	["14_3"] = "station", ["2_1"] = "playground", ["5_2"] = "station", ["2_9"] = "parking", ["4_5"] = "station",
+	["11_9"] = "parking", ["5_15"] = "playground", ["1_13"] = "station", ["13_13"] = "station", ["16_16"] = "parking",
+}
+for _, g in Map.GUILDS do
+	Map.SPECIAL[g.i .. "_" .. g.j] = "guild"
+end
+
+-- ── the plan, cell by cell ──────────────────────────────────────────────────────
+local function key(i: number, j: number): string
+	return i .. "_" .. j
+end
+-- (a fixed roll per place: the city is the same every time it's built)
+local function hash(i: number, j: number, salt: number?): number
+	return ((i * 7919 + j * 104729 + (salt or 0) * 15485) % 9973) / 9973
+end
+local DISTRICT = {} :: { [string]: any }
+local CELL_DISTRICT = {} :: { [string]: any }
+for _, d in Map.DISTRICTS do
+	DISTRICT[d.id] = d
+	for i = d.i0, d.i1 do
+		for j = d.j0, d.j1 do
+			CELL_DISTRICT[key(i, j)] = d
+		end
+	end
+end
+local CELL_GROUP = {} :: { [string]: any }
+for _, g in Map.GROUPS do
+	for i = g.i0, g.i1 do
+		for j = g.j0, g.j1 do
+			CELL_GROUP[key(i, j)] = g
+		end
+	end
+end
+local function isRiver(i: number, j: number): boolean
+	return j >= R.j0 and j <= R.j1
+end
+local function isBridge(k: number): boolean
+	return table.find(Map.BRIDGES, k) ~= nil
+end
+
+-- what a block is
+local function kindOf(i: number, j: number): string
+	if isRiver(i, j) then
+		return "river"
+	end
+	local g = CELL_GROUP[key(i, j)]
+	if g then
+		return g.kind
+	end
+	local s = Map.SPECIAL[key(i, j)]
+	if s then
+		return s
+	end
+	local d = CELL_DISTRICT[key(i, j)]
+	local r = hash(i, j, 1)
+	local id = d and d.id or "downtown"
+	if id == "downtown" then
+		return if (math.abs(i - 8) <= 1 and j >= 6) or r < 0.5 then "tower" else "office"
+	elseif id == "guild" then
+		return if r < 0.3 then "tower" else "office"
+	elseif id == "hillside" then
+		return if r < 0.45 then "apartments" else "lowrise"
+	elseif id == "market" then
+		if j == Map.MARKET.row - 1 or j == Map.MARKET.row then
+			return "shops"
+		end
+		return if r < 0.5 then "shops" elseif r < 0.75 then "lowrise" else "office"
+	elseif id == "harbor" then
+		return "warehouse"
+	elseif id == "southbank" then
+		if j == R.j1 + 1 then
+			return "shops"
+		end
+		return if r < 0.6 then "apartments" else "lowrise"
+	elseif id == "newtown" then
+		return "highrise"
+	end
+	return "office"
+end
+Map.kindOf = kindOf
+
+-- which block a point is in (road centre lines are the edges), and its district
+function Map.cellAt(pos: Vector3): (number, number)
+	local p = pos - Map.ORIGIN
+	local i = math.clamp(math.floor((p.X + HALF - ROAD / 2) / PITCH), 0, N - 1)
+	local j = math.clamp(math.floor((p.Z + HALF - ROAD / 2) / PITCH), 0, N - 1)
+	return i, j
+end
+function Map.districtAt(pos: Vector3): any
+	local p = pos - Map.ORIGIN
+	if math.abs(p.X) > Map.WALL or math.abs(p.Z) > Map.WALL then
+		return nil
+	end
+	local i, j = Map.cellAt(pos)
+	return CELL_DISTRICT[key(i, j)]
+end
+function Map.district(id: string): any
+	return DISTRICT[id]
+end
+
+-- ── the street grid cars drive ───────────────────────────────────────────────────
+-- nodes are the crossings (k, l), 0..N each way; a segment is gone where it's water, paved over
+-- (inside a group, the market street) or where its crossing is.
+local function groupOf(i: number, j: number): any
+	if i < 0 or j < 0 or i >= N or j >= N then
+		return nil
+	end
+	return CELL_GROUP[key(i, j)]
+end
+local function marketPaved(k: number, l: number): boolean
+	-- the E-W segment from crossing k to k+1 on row l
+	return l == Map.MARKET.row and k >= Map.MARKET.k0 and k < Map.MARKET.k1
+end
+local function nodeOpen(k: number, l: number): boolean
+	if l == R.j1 then
+		-- (the road between the river's two rows is water, but where a bridge crosses it)
+		return isBridge(k)
+	end
+	local g = groupOf(k - 1, l - 1)
+	if g and g == groupOf(k, l) and g == groupOf(k - 1, l) and g == groupOf(k, l - 1) then
+		return false
+	end
+	if l == Map.MARKET.row and k > Map.MARKET.k0 and k < Map.MARKET.k1 then
+		return false
+	end
+	return true
+end
+-- the segment from (k, l) to (k+1, l): "road", "paved" or "water"
+local function ewSegment(k: number, l: number): string
+	if l == R.j1 then
+		return "water"
+	end
+	local north, south = groupOf(k, l - 1), groupOf(k, l)
+	if north and north == south then
+		return "paved"
+	end
+	if marketPaved(k, l) then
+		return "paved"
+	end
+	return "road"
+end
+-- the segment from (k, l) to (k, l+1)
+local function nsSegment(k: number, l: number): string
+	if l >= R.j0 and l <= R.j1 then
+		return if isBridge(k) then "bridge" else "water"
+	end
+	local west, east = groupOf(k - 1, l), groupOf(k, l)
+	if west and west == east then
+		return "paved"
+	end
+	return "road"
+end
+Map.ewSegment, Map.nsSegment, Map.nodeOpen = ewSegment, nsSegment, nodeOpen
+
+local function planRoads(): any
+	local nodes = {}
+	for k = 0, N do
+		for l = 0, N do
+			if nodeOpen(k, l) then
+				nodes[key(k, l)] = { key = key(k, l), k = k, l = l, pos = Map.crossing(k, l), links = {}, degree = 0 }
+			end
+		end
+	end
+	local function join(a: string, b: string, dir: Vector3)
+		local na, nb = nodes[a], nodes[b]
+		if na and nb then
+			na.links[b] = dir
+			nb.links[a] = -dir
+			na.degree += 1
+			nb.degree += 1
+		end
+	end
+	for k = 0, N do
+		for l = 0, N do
+			if k < N and ewSegment(k, l) == "road" then
+				join(key(k, l), key(k + 1, l), Vector3.new(1, 0, 0))
+			end
+			if l < N then
+				local s = nsSegment(k, l)
+				if s == "road" or s == "bridge" then
+					join(key(k, l), key(k, l + 1), Vector3.new(0, 0, 1))
+				end
+			end
+		end
+	end
+	-- (a crossing nothing reaches isn't one)
+	for id, n in nodes do
+		if n.degree == 0 then
+			nodes[id] = nil
+		end
+	end
+	return nodes
+end
+
+-- ── the city's tables ─────────────────────────────────────────────────────────
 Map.sites = {}
 Map.waypoints = {}
+Map.links = {} :: { { number } }
+Map.wpDistrict = {} :: { string }
 Map.shelters = {}
 Map.spawns = {}
 Map.screen = nil :: TextLabel?
+Map.districts = {}
+Map.landmarks = {} :: { [string]: Vector3 }
+Map.roads = { nodes = {} :: { [string]: any } }
+Map.highways = {} :: { { points: { Vector3 } } }
+Map.signals = {} :: { any }
+Map.lights = {} :: { Light }
+Map.buildings = {} :: { any }
+Map.obstacles = {} :: { any } -- round things the paths go round ({ pos, r }: the fountain, the pond)
 
 local rng = Random.new(20261127)
 
@@ -50,14 +350,22 @@ local function covered(p: BasePart): BasePart
 	return p
 end
 
+local V = Vector3.new
 local ASPHALT = Color3.fromRGB(46, 48, 52)
 local CONCRETE = Color3.fromRGB(150, 150, 146)
 local CURB = Color3.fromRGB(176, 176, 170)
+local DARK = Color3.fromRGB(36, 38, 42)
+local METAL = Enum.Material.Metal
 local GLASS_TINTS = { Color3.fromRGB(70, 96, 130), Color3.fromRGB(56, 70, 92), Color3.fromRGB(88, 110, 136), Color3.fromRGB(42, 52, 70) }
 local WALLS = { Color3.fromRGB(196, 190, 178), Color3.fromRGB(150, 146, 140), Color3.fromRGB(120, 118, 122), Color3.fromRGB(176, 160, 140), Color3.fromRGB(96, 100, 108), Color3.fromRGB(214, 210, 200) }
 local NEON = { Color3.fromRGB(255, 70, 110), Color3.fromRGB(70, 200, 255), Color3.fromRGB(255, 190, 60), Color3.fromRGB(150, 110, 255), Color3.fromRGB(80, 255, 170) }
 
 local folder: Model
+local serial = 0
+local function uid(name: string): string
+	serial += 1
+	return name .. serial
+end
 local function part(props: any, parent: Instance?): BasePart
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -77,154 +385,44 @@ local function deco(props: any, parent: Instance?): BasePart
 	props.CastShadow = if props.CastShadow == nil then false else props.CastShadow
 	return part(props, parent)
 end
-
--- the centre of block (i, j), 0-based
-function Map.blockCenter(i: number, j: number): Vector3
-	local start = -EXTENT / 2 + Map.ROAD + Map.BLOCK / 2
-	return Map.ORIGIN + Vector3.new(start + i * (Map.BLOCK + Map.ROAD), 0, start + j * (Map.BLOCK + Map.ROAD))
-end
--- the centre of the road crossing west/north of block (i, j)
-function Map.crossing(i: number, j: number): Vector3
-	local start = -EXTENT / 2 + Map.ROAD / 2
-	return Map.ORIGIN + Vector3.new(start + i * (Map.BLOCK + Map.ROAD), 0, start + j * (Map.BLOCK + Map.ROAD))
-end
-
-local function addSite(name: string, kind: string, pos: Vector3, label: string)
-	table.insert(Map.sites, { id = name, kind = kind, pos = pos, label = label })
-end
-
--- ── pieces ────────────────────────────────────────────────────────────────
-local function streetLamp(pos: Vector3, facing: number)
+local function model(name: string, parent: Instance?): Model
 	local m = Instance.new("Model")
-	m.Name = "StreetLamp"
-	-- (the whole lamp is one mesh laid on the pole, turned the way the arm reaches)
-	role(deco({ Name = "Pole", Size = Vector3.new(0.5, 16, 0.5), Position = pos + Vector3.new(0, 8.6, 0), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal }, m), "lamp_street", math.deg(facing))
-	covered(deco({ Name = "Base", Size = Vector3.new(0.9, 1.4, 0.9), Position = pos + Vector3.new(0, 1.3, 0), Color = Color3.fromRGB(34, 36, 40), Material = Enum.Material.Metal }, m))
-	local arm = covered(deco({ Name = "Arm", Size = Vector3.new(0.4, 0.4, 4), CFrame = CFrame.new(pos + Vector3.new(0, 16.4, 0)) * CFrame.Angles(0, facing, 0) * CFrame.new(0, 0, -2), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal }, m))
-	local head = covered(deco({ Name = "Lamp", Size = Vector3.new(1.4, 0.4, 2), CFrame = arm.CFrame * CFrame.new(0, -0.3, -1.8), Color = Color3.fromRGB(255, 236, 200), Material = Enum.Material.Neon }, m))
-	covered(deco({ Name = "Hood", Size = Vector3.new(1.6, 0.35, 2.3), CFrame = arm.CFrame * CFrame.new(0, 0.05, -1.75), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal }, m))
-	local light = Instance.new("SpotLight")
-	light.Face = Enum.NormalId.Bottom
-	light.Angle = 110
-	light.Range = 34
-	light.Brightness = 2.2
-	light.Color = Color3.fromRGB(255, 226, 180)
-	light.Shadows = false
-	light.Parent = head
-	m.Parent = folder
-end
-
-local function tree(pos: Vector3, scale: number)
-	role(deco({ Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = Vector3.new(6 * scale, 1.1 * scale, 1.1 * scale), CFrame = CFrame.new(pos + Vector3.new(0, 3 * scale, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(90, 66, 46), Material = Enum.Material.Wood, CastShadow = true }), "tree_trunk")
-	for k = 0, 2 do
-		role(deco({ Name = "Leaves", Shape = Enum.PartType.Ball, Size = Vector3.one * (5.5 - k) * scale, Position = pos + Vector3.new(rng:NextNumber(-1, 1), (6.5 + k * 1.6) * scale, rng:NextNumber(-1, 1)), Color = Color3.fromRGB(60 + k * 10, 120 + k * 12, 60), Material = Enum.Material.Grass, CastShadow = true }), "foliage")
-	end
-end
-
--- (cars take turns at the body styles the world kit has; a police car is asked for by name)
-local CAR_STYLES = { "car_sedan", "car_hatch", "car_suv", "car_sedan", "car_van", "car_hatch" }
-local carCount = 0
-local function car(pos: Vector3, yaw: number, color: Color3?, style: string?)
-	local m = Instance.new("Model")
-	m.Name = "Car"
-	local c = color or Color3.fromHSV(rng:NextNumber(), rng:NextNumber(0.1, 0.6), rng:NextNumber(0.3, 0.9))
-	local base = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
-	carCount += 1
-	local police = style == "police"
-	local kind = if police then "car_police" else (if style then "car_" .. style else CAR_STYLES[carCount % #CAR_STYLES + 1])
-	role(part({ Name = "Body", Size = Vector3.new(6.4, 2.4, 13), CFrame = base * CFrame.new(0, 2, 0), Color = c, Material = Enum.Material.SmoothPlastic }, m), kind)
-	covered(deco({ Name = "Cabin", Size = Vector3.new(5.8, 2, 7), CFrame = base * CFrame.new(0, 4.1, 0.6), Color = Color3.fromRGB(40, 50, 64), Material = Enum.Material.Glass, Transparency = 0.2 }, m))
-	for _, x in { -2.9, 2.9 } do
-		for _, z in { -4, 4 } do
-			role(deco({ Name = "Wheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.4, 2.4), CFrame = base * CFrame.new(x, 1.2, z), Color = Color3.fromRGB(20, 20, 22) }, m), "wheel")
-		end
-	end
-	covered(deco({ Name = "Lights", Size = Vector3.new(5, 0.4, 0.1), CFrame = base * CFrame.new(0, 2.4, -6.55), Color = Color3.fromRGB(255, 250, 230), Material = Enum.Material.Neon }, m))
-	covered(deco({ Name = "Tail", Size = Vector3.new(5, 0.4, 0.1), CFrame = base * CFrame.new(0, 2.4, 6.55), Color = Color3.fromRGB(200, 30, 30), Material = Enum.Material.Neon }, m))
-	if police then
-		-- the light bar and the Association-blue stripe
-		covered(deco({ Name = "LightBar", Size = Vector3.new(4.2, 0.5, 1), CFrame = base * CFrame.new(0, 5.35, 0.4), Color = Color3.fromRGB(60, 90, 255), Material = Enum.Material.Neon }, m))
-		covered(deco({ Name = "Stripe", Size = Vector3.new(6.5, 0.7, 13.1), CFrame = base * CFrame.new(0, 2.2, 0), Color = Color3.fromRGB(28, 60, 150) }, m))
-	end
-	m.Parent = folder
+	m.Name = name
+	m.Parent = parent or folder
 	return m
 end
-Map.car = car
-
--- a building on a footprint: walls, window bands, a roof, maybe a vertical neon sign. `look` is
--- the kind of building for the world kit's facades ("office", "apartment", "brick", "shops",
--- "warehouse"); a glass building is an office.
-local WINDOWS = { office = "windows_office", apartment = "windows_apartment", brick = "windows_brick", shops = "windows_apartment", warehouse = "windows_brick" }
-local function building(center: Vector3, w: number, d: number, h: number, style: string?, look: string?)
-	local m = Instance.new("Model")
-	m.Name = "Building"
-	local glass = style == "glass"
-	look = look or (if glass then "office" else "apartment")
-	local wall = if glass then GLASS_TINTS[rng:NextInteger(1, #GLASS_TINTS)] else WALLS[rng:NextInteger(1, #WALLS)]
-	local mass = role(part({ Name = "Mass", Size = Vector3.new(w, h, d), Position = center + Vector3.new(0, h / 2 + 0.6, 0), Color = wall, Material = if glass then Enum.Material.Glass else Enum.Material.Concrete, Reflectance = if glass then 0.15 else 0, CastShadow = true }, m), "facade_" .. (look :: string))
-	mass:SetAttribute("WorldHost", true)
-	-- window bands on all four faces (the street floor of a shop, a walk-up or an apartment block is
-	-- its shopfront; each band's mesh is turned to look out of its face)
-	local floors = math.floor(h / 9)
-	for f = 1, floors do
-		local y = 0.6 + f * 9 - 4
-		local lit = rng:NextNumber() < 0.55
-		local col = if lit then Color3.fromRGB(255, 226, 160) else Color3.fromRGB(30, 38, 50)
-		local mat = if lit then Enum.Material.Neon else Enum.Material.Glass
-		local kind = if f == 1 and (look == "shops" or look == "apartment" or look == "brick") then "windows_shop" else WINDOWS[look :: string] or "windows_apartment"
-		role(deco({ Name = "Band", Size = Vector3.new(w + 0.2, 2.6, 0.2), Position = center + Vector3.new(0, y, d / 2), Color = col, Material = mat, Transparency = if lit then 0.25 else 0 }, m), kind, 180)
-		role(deco({ Name = "Band", Size = Vector3.new(w + 0.2, 2.6, 0.2), Position = center + Vector3.new(0, y, -d / 2), Color = col, Material = mat, Transparency = if lit then 0.25 else 0 }, m), kind)
-		role(deco({ Name = "Band", Size = Vector3.new(0.2, 2.6, d + 0.2), Position = center + Vector3.new(w / 2, y, 0), Color = col, Material = mat, Transparency = if lit then 0.25 else 0 }, m), kind, -90)
-		role(deco({ Name = "Band", Size = Vector3.new(0.2, 2.6, d + 0.2), Position = center + Vector3.new(-w / 2, y, 0), Color = col, Material = mat, Transparency = if lit then 0.25 else 0 }, m), kind, 90)
-	end
-	role(deco({ Name = "Roof", Size = Vector3.new(w + 1, 1, d + 1), Position = center + Vector3.new(0, h + 1.1, 0), Color = Color3.fromRGB(70, 70, 74), Material = Enum.Material.Slate }, m), "roof_parapet")
-	if rng:NextNumber() < 0.5 then
-		role(deco({ Name = "Unit", Size = Vector3.new(6, 4, 6), Position = center + Vector3.new(rng:NextNumber(-w / 4, w / 4), h + 3.6, rng:NextNumber(-d / 4, d / 4)), Color = Color3.fromRGB(150, 150, 154), Material = Enum.Material.Metal }, m), "roof_unit")
-	end
-	if not glass and rng:NextNumber() < 0.6 and h > 30 then
-		local c = NEON[rng:NextInteger(1, #NEON)]
-		local face = if rng:NextNumber() < 0.5 then 1 else -1
-		local sign = role(deco({ Name = "Sign", Size = Vector3.new(2.6, math.min(h * 0.45, 26), 0.6), Position = center + Vector3.new(w / 2 - 3, h * 0.55, face * (d / 2 + 1.3)), Color = c, Material = Enum.Material.Neon }, m), "sign_blade", if face > 0 then 180 else 0)
-		local light = Instance.new("PointLight")
-		light.Color = c
-		light.Range = 16
-		light.Brightness = 1.2
-		light.Parent = sign
-	end
-	-- a shop front with a door at street level (a shelter for civilians)
-	role(deco({ Name = "Awning", Size = Vector3.new(math.min(w - 4, 18), 0.4, 4), Position = center + Vector3.new(0, 9, -d / 2 - 2), Color = NEON[rng:NextInteger(1, #NEON)], Material = Enum.Material.Fabric }, m), "awning")
-	role(deco({ Name = "Door", Size = Vector3.new(5, 7.5, 0.3), Position = center + Vector3.new(0, 4.4, -d / 2 - 0.1), Color = Color3.fromRGB(60, 80, 96), Material = Enum.Material.Glass, Transparency = 0.3 }, m), "door_shop")
-	-- what the parts alone draw of a facade (the kit's facade draws them itself): a cornice under
-	-- the roof, the corners, and piers up each face that part the window bands into windows
-	local trim = if glass then Color3.fromRGB(84, 90, 100) else wall:Lerp(Color3.new(0, 0, 0), 0.2)
-	local trimMat = if glass then Enum.Material.Metal else Enum.Material.Concrete
-	covered(deco({ Name = "Cornice", Size = Vector3.new(w + 1.6, 1.2, d + 1.6), Position = center + Vector3.new(0, h, 0), Color = trim, Material = trimMat, CastShadow = true }, m))
-	for _, sx in { -1, 1 } do
-		for _, sz in { -1, 1 } do
-			covered(deco({ Name = "Corner", Size = Vector3.new(1.4, h - 1.2, 1.4), Position = center + Vector3.new(sx * w / 2, h / 2, sz * d / 2), Color = trim, Material = trimMat }, m))
-		end
-	end
-	for _, face in { { 0, 1, w }, { 0, -1, w }, { 1, 0, d }, { -1, 0, d } } do
-		local len = face[3]
-		local n = math.floor(len / 11)
-		for k = 1, n do
-			local along = (k / (n + 1) - 0.5) * len
-			-- (not across the door, under the awning)
-			if not (face[2] == -1 and math.abs(along) < 4) then
-				local pos = if face[1] ~= 0 then Vector3.new(face[1] * (w / 2 + 0.2), h / 2, along) else Vector3.new(along, h / 2, face[2] * (d / 2 + 0.2))
-				covered(deco({ Name = "Pier", Size = if face[1] ~= 0 then Vector3.new(0.6, h - 1.2, 0.9) else Vector3.new(0.9, h - 1.2, 0.6), Position = center + pos, Color = trim, Material = trimMat }, m))
-			end
-		end
-	end
-	table.insert(Map.shelters, center + Vector3.new(0, 0, -d / 2 - 3))
-	m.Parent = folder
-	return m
+-- streaming: a model every client always has (a landmark), or one drawn far off as a mesh
+local function persistent(m: Model)
+	pcall(function()
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+	end)
+end
+local function farMesh(m: Model)
+	pcall(function()
+		m.LevelOfDetail = Enum.ModelLevelOfDetail.StreamingMesh
+	end)
+end
+local function night(light: Light)
+	table.insert(Map.lights, light)
 end
 
-local function signText(parentPart: BasePart, face: Enum.NormalId, text: string, color: Color3, bg: Color3?)
+local function addSite(id: string, kind: string, pos: Vector3, label: string)
+	local d = Map.districtAt(pos)
+	table.insert(Map.sites, { id = id, kind = kind, pos = pos, label = label, district = d and d.id or "downtown" })
+end
+local function ordinal(n: number): string
+	local suffix = if n % 100 >= 11 and n % 100 <= 13 then "th" else ({ "st", "nd", "rd" })[n % 10] or "th"
+	return n .. suffix
+end
+-- the crossing's name, for a Gate's headline
+local function crossingName(k: number, l: number): string
+	return string.format("the %s Ave and %s St crossing", ordinal(k + 1), ordinal(l + 1))
+end
+
+local function signText(parentPart: BasePart, face: Enum.NormalId, text: string, color: Color3, bg: Color3?, canvas: Vector2?)
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = face
-	gui.CanvasSize = Vector2.new(600, 140)
+	gui.CanvasSize = canvas or Vector2.new(600, 140)
 	gui.LightInfluence = 0
 	gui.Parent = parentPart
 	local label = Instance.new("TextLabel")
@@ -238,32 +436,226 @@ local function signText(parentPart: BasePart, face: Enum.NormalId, text: string,
 	label.Parent = gui
 	return label
 end
+Map.signText = signText
+
+-- ── pieces ────────────────────────────────────────────────────────────────────
+-- a street lamp (the kit draws the whole lamp from its pole, turned the way the arm reaches)
+local function streetLamp(pos: Vector3, facing: number, parent: Instance?, tall: number?)
+	local m = model(uid("Lamp"), parent)
+	local h = tall or 16
+	role(deco({ Name = "Pole", Size = V(0.5, h, 0.5), Position = pos + V(0, h / 2 + 0.6, 0), Color = Color3.fromRGB(40, 42, 46), Material = METAL }, m), "lamp_street", math.deg(facing))
+	local arm = covered(deco({ Name = "Arm", Size = V(0.4, 0.4, 4), CFrame = CFrame.new(pos + V(0, h + 0.4, 0)) * CFrame.Angles(0, facing, 0) * CFrame.new(0, 0, -2), Color = Color3.fromRGB(40, 42, 46), Material = METAL }, m))
+	local head = covered(deco({ Name = "Lamp", Size = V(1.4, 0.4, 2), CFrame = arm.CFrame * CFrame.new(0, -0.3, -1.8), Color = Color3.fromRGB(255, 236, 200), Material = Enum.Material.Neon }, m))
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Angle = 110
+	light.Range = 34
+	light.Brightness = 2.2
+	light.Color = Color3.fromRGB(255, 226, 180)
+	light.Shadows = false
+	light.Parent = head
+	night(light)
+	return m
+end
+
+local function tree(pos: Vector3, scale: number, parent: Instance?)
+	role(deco({ Name = "Trunk", Shape = Enum.PartType.Cylinder, Size = V(6 * scale, 1.1 * scale, 1.1 * scale), CFrame = CFrame.new(pos + V(0, 3 * scale, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(90, 66, 46), Material = Enum.Material.Wood, CastShadow = true }, parent), "tree_trunk")
+	for k = 0, 2 do
+		role(deco({ Name = "Leaves", Shape = Enum.PartType.Ball, Size = Vector3.one * (5.5 - k) * scale, Position = pos + V(rng:NextNumber(-1, 1), (6.5 + k * 1.6) * scale, rng:NextNumber(-1, 1)), Color = Color3.fromRGB(60 + k * 10, 120 + k * 12, 60), Material = Enum.Material.Grass, CastShadow = true }, parent), "foliage")
+	end
+end
+
+-- (cars take turns at the body styles the world kit has; a police car is asked for by name)
+local CAR_STYLES = { "car_sedan", "car_hatch", "car_suv", "car_sedan", "car_van", "car_hatch" }
+local carCount = 0
+local function car(pos: Vector3, yaw: number, color: Color3?, style: string?, parent: Instance?): Model
+	local m = Instance.new("Model")
+	m.Name = "Car"
+	local c = color or Color3.fromHSV(rng:NextNumber(), rng:NextNumber(0.1, 0.6), rng:NextNumber(0.3, 0.9))
+	local base = CFrame.new(pos) * CFrame.Angles(0, yaw, 0)
+	carCount += 1
+	local police = style == "police"
+	local kind = if police then "car_police" else (if style then "car_" .. style else CAR_STYLES[carCount % #CAR_STYLES + 1])
+	role(part({ Name = "Body", Size = V(6.4, 2.4, 13), CFrame = base * CFrame.new(0, 2, 0), Color = c, Material = Enum.Material.SmoothPlastic }, m), kind)
+	covered(deco({ Name = "Cabin", Size = V(5.8, 2, 7), CFrame = base * CFrame.new(0, 4.1, 0.6), Color = Color3.fromRGB(40, 50, 64), Material = Enum.Material.Glass, Transparency = 0.2 }, m))
+	for _, x in { -2.9, 2.9 } do
+		for _, z in { -4, 4 } do
+			role(deco({ Name = "Wheel", Shape = Enum.PartType.Cylinder, Size = V(1, 2.4, 2.4), CFrame = base * CFrame.new(x, 1.2, z), Color = Color3.fromRGB(20, 20, 22) }, m), "wheel")
+		end
+	end
+	covered(deco({ Name = "Lights", Size = V(5, 0.4, 0.1), CFrame = base * CFrame.new(0, 2.4, -6.55), Color = Color3.fromRGB(255, 250, 230), Material = Enum.Material.Neon }, m))
+	covered(deco({ Name = "Tail", Size = V(5, 0.4, 0.1), CFrame = base * CFrame.new(0, 2.4, 6.55), Color = Color3.fromRGB(200, 30, 30), Material = Enum.Material.Neon }, m))
+	if police then
+		-- the light bar and the Association-blue stripe
+		covered(deco({ Name = "LightBar", Size = V(4.2, 0.5, 1), CFrame = base * CFrame.new(0, 5.35, 0.4), Color = Color3.fromRGB(60, 90, 255), Material = Enum.Material.Neon }, m))
+		covered(deco({ Name = "Stripe", Size = V(6.5, 0.7, 13.1), CFrame = base * CFrame.new(0, 2.2, 0), Color = Color3.fromRGB(28, 60, 150) }, m))
+	end
+	m.Parent = parent or folder
+	return m
+end
+Map.car = car
+
+-- ── buildings ──────────────────────────────────────────────────────────────────
+-- A building on a footprint: walls, window bands on every floor, a roof, maybe a vertical neon
+-- sign, a shopfront with a door. `look` is the kind of building for the world kit's facades
+-- ("office", "apartment", "brick", "shops", "warehouse"); a glass building is an office.
+-- opts: style ("glass"), look, front ("n" -Z, "s", "e", "w": where its door is), hide (faces
+-- that look into an alley a few studs wide: no windows there), floor (storey height), color,
+-- shopfront (false: no awning and door), name.
+local FACES = {
+	n = { dir = V(0, 0, -1), turn = 0 },
+	s = { dir = V(0, 0, 1), turn = 180 },
+	e = { dir = V(1, 0, 0), turn = -90 },
+	w = { dir = V(-1, 0, 0), turn = 90 },
+}
+local FACE_ORDER = { "n", "e", "s", "w" }
+local WINDOWS = { office = "windows_office", apartment = "windows_apartment", brick = "windows_brick", shops = "windows_apartment", warehouse = "windows_brick" }
+local PIER_CAP = 2
+local function building(parent: Instance, center: Vector3, w: number, d: number, h: number, opts: any?): (Model, BasePart)
+	local o = opts or {}
+	local m = model(uid(o.name or "Building"), parent)
+	local glass = o.style == "glass"
+	local look = o.look or (if glass then "office" else "apartment")
+	local wall = o.color or (if glass then GLASS_TINTS[rng:NextInteger(1, #GLASS_TINTS)] else WALLS[rng:NextInteger(1, #WALLS)])
+	local mass = role(part({ Name = "Mass", Size = V(w, h, d), Position = center + V(0, h / 2 + 0.6, 0), Color = wall, Material = if glass then Enum.Material.Glass else Enum.Material.Concrete, Reflectance = if glass then 0.15 else 0, CastShadow = true }, m), "facade_" .. look)
+	mass:SetAttribute("WorldHost", true)
+	local hide = o.hide or {}
+	local front = o.front or "n"
+	-- window bands on every face that isn't an alley (the street floor of a shop, a walk-up or an
+	-- apartment block is its shopfront; each band's mesh is turned to look out of its face)
+	local storey = o.floor or 9
+	local floors = math.floor(h / storey)
+	for f = 1, floors do
+		local y = 0.6 + f * storey - 4
+		local lit = rng:NextNumber() < 0.55
+		local col = if lit then Color3.fromRGB(255, 226, 160) else Color3.fromRGB(30, 38, 50)
+		local mat = if lit then Enum.Material.Neon else Enum.Material.Glass
+		local kind = if f == 1 and (look == "shops" or look == "apartment" or look == "brick") then "windows_shop" else WINDOWS[look] or "windows_apartment"
+		for _, fk in FACE_ORDER do
+			if not hide[fk] then
+				local F = FACES[fk]
+				local ns = fk == "n" or fk == "s"
+				local size = if ns then V(w + 0.2, 2.6, 0.2) else V(0.2, 2.6, d + 0.2)
+				local out = F.dir * (if ns then d / 2 else w / 2)
+				role(deco({ Name = "Band", Size = size, Position = center + out + V(0, y, 0), Color = col, Material = mat, Transparency = if lit then 0.25 else 0 }, m), kind, F.turn)
+			end
+		end
+	end
+	role(deco({ Name = "Roof", Size = V(w + 1, 1, d + 1), Position = center + V(0, h + 1.1, 0), Color = Color3.fromRGB(70, 70, 74), Material = Enum.Material.Slate }, m), "roof_parapet")
+	if rng:NextNumber() < 0.5 then
+		role(deco({ Name = "Unit", Size = V(6, 4, 6), Position = center + V(rng:NextNumber(-w / 4, w / 4), h + 3.6, rng:NextNumber(-d / 4, d / 4)), Color = Color3.fromRGB(150, 150, 154), Material = METAL }, m), "roof_unit")
+	end
+	-- a blade sign up a face that isn't the alley's
+	if not glass and h > 30 and rng:NextNumber() < 0.55 then
+		local fk = if not hide.s then "s" elseif not hide.n then "n" elseif not hide.e then "e" else "w"
+		if not hide[fk] then
+			local c = NEON[rng:NextInteger(1, #NEON)]
+			local F = FACES[fk]
+			local ns = fk == "n" or fk == "s"
+			local tall = math.min(h * 0.45, 26)
+			local at = center + F.dir * ((if ns then d / 2 else w / 2) + 1.3) + (if ns then V(w / 2 - 3, h * 0.55, 0) else V(0, h * 0.55, d / 2 - 3))
+			local sign = role(deco({ Name = "Sign", Size = if ns then V(2.6, tall, 0.6) else V(0.6, tall, 2.6), Position = at, Color = c, Material = Enum.Material.Neon }, m), "sign_blade", F.turn)
+			local light = Instance.new("PointLight")
+			light.Color = c
+			light.Range = 16
+			light.Brightness = 1.2
+			light.Parent = sign
+			night(light)
+		end
+	end
+	-- a shop front with a door at street level (a shelter for civilians)
+	local F = FACES[front]
+	local nsFront = front == "n" or front == "s"
+	local faceLen = if nsFront then w else d
+	local depth = if nsFront then d / 2 else w / 2
+	if o.shopfront ~= false then
+		local aw = math.min(faceLen - 4, 18)
+		role(deco({ Name = "Awning", Size = if nsFront then V(aw, 0.4, 4) else V(4, 0.4, aw), Position = center + F.dir * (depth + 2) + V(0, 9, 0), Color = o.awning or NEON[rng:NextInteger(1, #NEON)], Material = Enum.Material.Fabric }, m), "awning", F.turn)
+		role(deco({ Name = "Door", Size = if nsFront then V(5, 7.5, 0.3) else V(0.3, 7.5, 5), Position = center + F.dir * (depth + 0.1) + V(0, 4.4, 0), Color = Color3.fromRGB(60, 80, 96), Material = Enum.Material.Glass, Transparency = 0.3 }, m), "door_shop", F.turn)
+		table.insert(Map.shelters, center + F.dir * (depth + 3) + V(0, 0.7, 0))
+	end
+	-- what the parts alone draw of a facade (the kit's facade draws them itself): a cornice under
+	-- the roof, the corners, and piers up each face that part the window bands into windows
+	local trim = if glass then Color3.fromRGB(84, 90, 100) else wall:Lerp(Color3.new(0, 0, 0), 0.2)
+	local trimMat = if glass then METAL else Enum.Material.Concrete
+	covered(deco({ Name = "Cornice", Size = V(w + 1.6, 1.2, d + 1.6), Position = center + V(0, h, 0), Color = trim, Material = trimMat, CastShadow = true }, m))
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			covered(deco({ Name = "Corner", Size = V(1.4, h - 1.2, 1.4), Position = center + V(sx * w / 2, h / 2, sz * d / 2), Color = trim, Material = trimMat }, m))
+		end
+	end
+	for _, fk in FACE_ORDER do
+		if not hide[fk] then
+			local ns = fk == "n" or fk == "s"
+			local len = if ns then w else d
+			local n = math.min(PIER_CAP, math.floor(len / 11))
+			local dir = FACES[fk].dir
+			for k = 1, n do
+				local along = (k / (n + 1) - 0.5) * len
+				-- (not across the door, under the awning)
+				if not (fk == front and math.abs(along) < 4) then
+					local pos = dir * ((if ns then d / 2 else w / 2) + 0.2) + (if ns then V(along, h / 2, 0) else V(0, h / 2, along))
+					covered(deco({ Name = "Pier", Size = if ns then V(0.9, h - 1.2, 0.6) else V(0.6, h - 1.2, 0.9), Position = center + pos, Color = trim, Material = trimMat }, m))
+				end
+			end
+		end
+	end
+	if h >= 60 then
+		farMesh(m)
+	end
+	table.insert(Map.buildings, { center = center, w = w, d = d, h = h, model = m })
+	return m, mass
+end
+Map.building = building
 
 -- ── the street furniture ──────────────────────────────────────────────────────
 -- Traffic signals at the crossings, bus stops (a bus at some), hydrants, bins, vending machines,
 -- planters, cones, the Association's queue posts and its patrol car. Each is a few parts (the
 -- world kit draws each as one mesh: the parts behind it are WorldCover). Placed by the block's
--- place in the grid, never by the city's random rolls, so the city is the one it always was.
--- Nothing here stands on the sidewalk's walking line (3 studs in from the kerb).
-local V = Vector3.new
-local DARK = Color3.fromRGB(36, 38, 42)
-local METAL = Enum.Material.Metal
+-- place in the grid, never by the city's random rolls. Nothing here stands on the sidewalk's
+-- walking line (3 studs in from the kerb).
 
--- a signal on a block's corner, its arm reaching `out` (+1 or -1) along Z over the road
-local function trafficSignal(pos: Vector3, out: number, green: boolean)
-	local m = Instance.new("Model")
-	m.Name = "TrafficSignal"
-	role(deco({ Name = "Pole", Size = V(0.55, 17, 0.55), Position = pos + V(0, 8.5, 0), Color = DARK, Material = METAL }, m), if green then "traffic_signal_green" else "traffic_signal_red", if out < 0 then 0 else 180)
-	covered(deco({ Name = "Arm", Size = V(0.35, 0.35, 9), Position = pos + V(0, 16.6, out * 4.5), Color = DARK, Material = METAL }, m))
-	covered(deco({ Name = "Head", Size = V(1.2, 3.4, 1.1), Position = pos + V(0, 14.6, out * 8.2), Color = Color3.fromRGB(28, 30, 34), Material = METAL }, m))
-	covered(deco({ Name = "Lens", Size = V(1.25, 0.75, 0.75), Position = pos + V(0, if green then 13.55 else 15.65, out * 8.2), Color = if green then Color3.fromRGB(60, 255, 130) else Color3.fromRGB(255, 50, 40), Material = Enum.Material.Neon }, m))
-	m.Parent = folder
+-- a signal on a crossing's corner, its arm reaching `out` (a unit X or Z) over the road whose
+-- traffic it holds; `axis` "ns" or "ew" says which traffic that is (CityLife changes its colour)
+local RED_LENS, GREEN_LENS = Color3.fromRGB(255, 50, 40), Color3.fromRGB(60, 255, 130)
+local function trafficSignal(pos: Vector3, out: Vector3, green: boolean, axis: string, node: string, parent: Instance)
+	local m = model(uid("Signal"), parent)
+	local turn = if out.Z < -0.5 then 0 elseif out.Z > 0.5 then 180 elseif out.X > 0.5 then -90 else 90
+	local pole = role(deco({ Name = "Pole", Size = V(0.55, 17, 0.55), Position = pos + V(0, 8.5, 0), Color = DARK, Material = METAL }, m), if green then "traffic_signal_green" else "traffic_signal_red", turn)
+	local along = math.abs(out.X) > 0.5
+	covered(deco({ Name = "Arm", Size = if along then V(9, 0.35, 0.35) else V(0.35, 0.35, 9), Position = pos + V(0, 16.6, 0) + out * 4.5, Color = DARK, Material = METAL }, m))
+	local lens = covered(deco({ Name = "Lens", Size = if along then V(0.75, 0.75, 1.25) else V(1.25, 0.75, 0.75), Position = pos + V(0, if green then 13.55 else 15.65, 0) + out * 8.2, Color = if green then GREEN_LENS else RED_LENS, Material = Enum.Material.Neon }, m))
+	m:SetAttribute("SignalAxis", axis)
+	m:SetAttribute("Node", node)
+	table.insert(Map.signals, { model = m, pole = pole, lens = lens, axis = axis, node = node, base = pos, out = out, green = green })
+end
+-- (CityLife: a signal turns; its lens moves and changes colour, and the kit's lenses with it)
+function Map.setSignal(s: any, green: boolean)
+	if s.green == green then
+		return
+	end
+	s.green = green
+	pcall(function()
+		s.pole:SetAttribute("WorldRole", if green then "traffic_signal_green" else "traffic_signal_red")
+		s.lens.Color = if green then GREEN_LENS else RED_LENS
+		s.lens.Position = s.base + V(0, if green then 13.55 else 15.65, 0) + s.out * 8.2
+		local top = s.pole:FindFirstChild("traffic_signal__top")
+		local bottom = s.pole:FindFirstChild("traffic_signal__bottom")
+		local unlit, unlitMat = Color3.fromRGB(46, 34, 34), Enum.Material.SmoothPlastic
+		if top and top:IsA("BasePart") then
+			top.Color = if green then unlit else RED_LENS
+			top.Material = if green then unlitMat else Enum.Material.Neon
+		end
+		if bottom and bottom:IsA("BasePart") then
+			bottom.Color = if green then GREEN_LENS else unlit
+			bottom.Material = if green then Enum.Material.Neon else unlitMat
+		end
+	end)
 end
 
 -- a bus shelter on a block's -X side (open to the road), and maybe its bus at the kerb
-local function busStop(at: Vector3, withBus: boolean)
-	local m = Instance.new("Model")
-	m.Name = "BusStop"
+local function busStop(at: Vector3, withBus: boolean, parent: Instance)
+	local m = model(uid("BusStop"), parent)
 	role(deco({ Name = "Roof", Size = V(4.6, 0.5, 12), Position = at + V(0, 7.4, 0), Color = Color3.fromRGB(70, 76, 86), Material = METAL, CastShadow = true }, m), "bus_shelter", 90)
 	covered(deco({ Name = "Back", Size = V(0.2, 6.2, 11.6), Position = at + V(2.0, 3.6, 0), Color = Color3.fromRGB(150, 180, 200), Material = Enum.Material.Glass, Transparency = 0.45 }, m))
 	for _, z in { -5.7, 5.7 } do
@@ -272,321 +664,1168 @@ local function busStop(at: Vector3, withBus: boolean)
 	covered(deco({ Name = "Seat", Size = V(1.2, 0.35, 7), Position = at + V(1.3, 1.6, 0), Color = Color3.fromRGB(120, 86, 56), Material = Enum.Material.Wood }, m))
 	covered(deco({ Name = "SignPost", Size = V(0.3, 9, 0.3), Position = at + V(-2.0, 4.5, 7.4), Color = Color3.fromRGB(70, 76, 86), Material = METAL }, m))
 	covered(deco({ Name = "SignPlate", Size = V(0.15, 1.6, 1.6), Position = at + V(-2.0, 8.6, 7.4), Color = Color3.fromRGB(40, 120, 220) }, m))
-	m.Parent = folder
+	table.insert(Map.shelters, at + V(0.5, 0.1, 0))
 	if withBus then
-		local b = Instance.new("Model")
-		b.Name = "Bus"
+		local b = model(uid("Bus"), parent)
 		local c = at + V(-10.9, 0, 0)
 		c = V(c.X, 0, c.Z)
 		role(part({ Name = "Body", Size = V(7, 6.6, 30), Position = c + V(0, 4.7, 0), Color = Color3.fromRGB(40, 150, 110), Material = Enum.Material.SmoothPlastic, CastShadow = true }, b), "bus")
 		covered(deco({ Name = "Windows", Size = V(7.1, 2.4, 25), Position = c + V(0, 6.0, 1), Color = Color3.fromRGB(34, 44, 58), Material = Enum.Material.Glass }, b))
 		covered(deco({ Name = "Windshield", Size = V(6.4, 3.4, 0.2), Position = c + V(0, 5.6, -15.05), Color = Color3.fromRGB(34, 44, 58), Material = Enum.Material.Glass }, b))
-		covered(deco({ Name = "Lights", Size = V(5.6, 0.5, 0.1), Position = c + V(0, 2.4, -15.05), Color = Color3.fromRGB(255, 250, 230), Material = Enum.Material.Neon }, b))
-		covered(deco({ Name = "Tail", Size = V(5.6, 0.5, 0.1), Position = c + V(0, 2.4, 15.05), Color = Color3.fromRGB(200, 30, 30), Material = Enum.Material.Neon }, b))
 		covered(deco({ Name = "Destination", Size = V(5, 0.8, 0.1), Position = c + V(0, 7.6, -15.06), Color = Color3.fromRGB(255, 170, 40), Material = Enum.Material.Neon }, b))
 		for _, x in { -3.1, 3.1 } do
 			for _, z in { -9.5, 9.5 } do
 				role(deco({ Name = "Wheel", Shape = Enum.PartType.Cylinder, Size = V(1.2, 3.2, 3.2), Position = c + V(x, 1.6, z), Color = Color3.fromRGB(20, 20, 22) }, b), "wheel")
 			end
 		end
-		b.Parent = folder
 	end
 end
 
-local function hydrant(at: Vector3)
-	role(deco({ Name = "Hydrant", Size = V(0.9, 2.2, 0.9), Position = at + V(0, 1.1, 0), Color = Color3.fromRGB(200, 40, 34), CastShadow = true }), "hydrant")
-	covered(deco({ Name = "HydrantCap", Shape = Enum.PartType.Ball, Size = V(1, 1, 1), Position = at + V(0, 2.25, 0), Color = Color3.fromRGB(200, 40, 34) }))
+local function hydrant(at: Vector3, parent: Instance)
+	role(deco({ Name = "Hydrant", Size = V(0.9, 2.2, 0.9), Position = at + V(0, 1.1, 0), Color = Color3.fromRGB(200, 40, 34), CastShadow = true }, parent), "hydrant")
+	covered(deco({ Name = "HydrantCap", Shape = Enum.PartType.Ball, Size = V(1, 1, 1), Position = at + V(0, 2.25, 0), Color = Color3.fromRGB(200, 40, 34) }, parent))
 end
 
-local function bin(at: Vector3)
-	role(deco({ Name = "Bin", Size = V(1.5, 2.5, 1.5), Position = at + V(0, 1.25, 0), Color = Color3.fromRGB(46, 84, 64), Material = METAL, CastShadow = true }), "trash_bin")
-	covered(deco({ Name = "BinLid", Size = V(1.7, 0.3, 1.7), Position = at + V(0, 2.6, 0), Color = Color3.fromRGB(36, 64, 50), Material = METAL }))
+local function bin(at: Vector3, parent: Instance)
+	role(deco({ Name = "Bin", Size = V(1.5, 2.5, 1.5), Position = at + V(0, 1.25, 0), Color = Color3.fromRGB(46, 84, 64), Material = METAL, CastShadow = true }, parent), "trash_bin")
+	covered(deco({ Name = "BinLid", Size = V(1.7, 0.3, 1.7), Position = at + V(0, 2.6, 0), Color = Color3.fromRGB(36, 64, 50), Material = METAL }, parent))
 end
 
 -- a vending machine with its back to a wall; `turn` faces it (0: its front looks down -Z)
-local function vending(at: Vector3, turn: number, tint: Color3)
-	local m = Instance.new("Model")
-	m.Name = "Vending"
+local function vending(at: Vector3, turn: number, tint: Color3, parent: Instance)
+	local m = model(uid("Vending"), parent)
 	role(part({ Name = "Body", Size = V(3.2, 6.2, 2.4), CFrame = CFrame.new(at + V(0, 3.1, 0)) * CFrame.Angles(0, math.rad(turn), 0), Color = tint, Material = Enum.Material.SmoothPlastic, CastShadow = true }, m), "vending_machine")
 	covered(deco({ Name = "Panel", Size = V(2.2, 3.8, 0.15), CFrame = CFrame.new(at + V(0, 3.9, 0)) * CFrame.Angles(0, math.rad(turn), 0) * CFrame.new(-0.3, 0, -1.2), Color = Color3.fromRGB(220, 240, 255), Material = Enum.Material.Neon }, m))
-	m.Parent = folder
 end
 
-local function planter(at: Vector3, solid: boolean)
+local function planter(at: Vector3, solid: boolean, parent: Instance)
 	local box = { Name = "Planter", Size = V(5, 2, 5), Position = at + V(0, 1, 0), Color = Color3.fromRGB(150, 146, 138), Material = Enum.Material.Concrete, CastShadow = true }
-	role(if solid then part(box) else deco(box), "planter")
-	role(deco({ Name = "Shrub", Shape = Enum.PartType.Ball, Size = V(4.4, 4.4, 4.4), Position = at + V(0, 3.4, 0), Color = Color3.fromRGB(64, 116, 58), Material = Enum.Material.Grass, CastShadow = true }), "shrub")
+	role(if solid then part(box, parent) else deco(box, parent), "planter")
+	role(deco({ Name = "Shrub", Shape = Enum.PartType.Ball, Size = V(4.4, 4.4, 4.4), Position = at + V(0, 3.4, 0), Color = Color3.fromRGB(64, 116, 58), Material = Enum.Material.Grass, CastShadow = true }, parent), "shrub")
 end
 
-local function cone(at: Vector3)
-	role(deco({ Name = "Cone", Size = V(1.1, 1.7, 1.1), Position = at + V(0, 0.85, 0), Color = Color3.fromRGB(250, 120, 30), CastShadow = true }), "traffic_cone")
+local function cone(at: Vector3, parent: Instance)
+	role(deco({ Name = "Cone", Size = V(1.1, 1.7, 1.1), Position = at + V(0, 0.85, 0), Color = Color3.fromRGB(250, 120, 30), CastShadow = true }, parent), "traffic_cone")
+end
+
+local function bench(at: Vector3, alongX: boolean, parent: Instance)
+	role(part({ Name = "Bench", Size = if alongX then V(10, 1.6, 3) else V(3, 1.6, 10), Position = at + V(0, 0.8, 0), Color = Color3.fromRGB(110, 80, 56), Material = Enum.Material.Wood }, parent), "bench_park", if alongX then 0 else 90)
 end
 
 -- the posts of a queue line, a belt between each two
-local function cordon(from: Vector3, to: Vector3, n: number)
+local function cordon(from: Vector3, to: Vector3, n: number, parent: Instance)
 	local prev = nil
 	for k = 0, n - 1 do
 		local at = from:Lerp(to, k / (n - 1))
-		role(deco({ Name = "CordonPost", Size = V(0.45, 3.2, 0.45), Position = at + V(0, 1.6, 0), Color = Color3.fromRGB(196, 198, 204), Material = METAL }), "cordon_post")
+		role(deco({ Name = "CordonPost", Size = V(0.45, 3.2, 0.45), Position = at + V(0, 1.6, 0), Color = Color3.fromRGB(196, 198, 204), Material = METAL }, parent), "cordon_post")
 		if prev then
 			local mid = (prev + at) / 2
 			local len = (at - prev).Magnitude
-			role(deco({ Name = "CordonBelt", Size = V(0.12, 0.3, len - 0.4), CFrame = CFrame.new(mid + V(0, 2.7, 0)) * CFrame.Angles(0, math.atan2(-(at - prev).X, -(at - prev).Z), 0), Color = Color3.fromRGB(180, 30, 40), Material = Enum.Material.Fabric }), "cordon_belt")
+			role(deco({ Name = "CordonBelt", Size = V(0.12, 0.3, len - 0.4), CFrame = CFrame.new(mid + V(0, 2.7, 0)) * CFrame.Angles(0, math.atan2(-(at - prev).X, -(at - prev).Z), 0), Color = Color3.fromRGB(180, 30, 40), Material = Enum.Material.Fabric }, parent), "cordon_belt")
 		end
 		prev = at
 	end
 end
 
-local ORDINARY = { commercial = true, residential_tall = true, residential = true }
+-- a banner on a pole (the guilds' colours, the market's strings of flags)
+local function banner(at: Vector3, height: number, color: Color3, facing: string, parent: Instance)
+	role(deco({ Name = "BannerPole", Shape = Enum.PartType.Cylinder, Size = V(height, 1.2, 1.2), CFrame = CFrame.new(at + V(0, height / 2 + 0.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(52, 48, 50), Material = METAL }, parent), "banner_pole")
+	local F = FACES[facing]
+	local ns = facing == "n" or facing == "s"
+	role(deco({ Name = "Banner", Size = if ns then V(6, 13, 0.3) else V(0.3, 13, 6), Position = at + F.dir * 0.9 + V(0, height - 7.5, 0), Color = color, Material = Enum.Material.Fabric }, parent), "banner_cloth", F.turn)
+end
+
+-- a shipping container (stacked: `level` 0, 1, 2)
+local function container(at: Vector3, yaw: number, level: number, parent: Instance)
+	role(part({ Name = "Container", Size = V(8, 8.5, 20), CFrame = CFrame.new(at + V(0, 4.85 + level * 8.6, 0)) * CFrame.Angles(0, yaw, 0), Color = NEON[rng:NextInteger(1, #NEON)]:Lerp(Color3.new(0.3, 0.3, 0.3), 0.5), Material = Enum.Material.CorrodedMetal }, parent), "shipping_container")
+end
+
+-- a crane: a mast and a jib (a quay crane's jib reaches out over the water along `out`)
+local function crane(at: Vector3, height: number, jib: number, out: Vector3, parent: Instance, color: Color3?)
+	local m = model(uid("Crane"), parent)
+	local c = color or Color3.fromRGB(230, 180, 40)
+	role(deco({ Name = "CraneMast", Size = V(3, height, 3), Position = at + V(0, height / 2 + 0.6, 0), Color = c, Material = METAL }, m), "crane_mast")
+	local alongX = math.abs(out.X) > 0.5
+	local turn = if alongX then (if out.X > 0 then 0 else 180) else (if out.Z > 0 then -90 else 90)
+	role(deco({ Name = "CraneJib", Size = if alongX then V(jib, 3, 3) else V(3, 3, jib), Position = at + out * (jib * 0.3) + V(0, height, 0), Color = c, Material = METAL }, m), "crane_jib", turn)
+	return m
+end
+
+-- a signpost: a district's name, at its edge (each face says where you're walking into)
+local function signpost(at: Vector3, facing: string, front: string, back: string, color: Color3, parent: Instance)
+	local m = model(uid("Signpost"), parent)
+	part({ Name = "Post", Size = V(0.8, 15, 0.8), Position = at + V(0, 8.1, 0), Color = DARK, Material = METAL }, m)
+	local F = FACES[facing]
+	local ns = facing == "n" or facing == "s"
+	local plate = role(deco({ Name = "DistrictSign", Size = if ns then V(16, 4.4, 0.4) else V(0.4, 4.4, 16), Position = at + V(0, 17.4, 0) + F.dir * 0.6, Color = Color3.fromRGB(16, 20, 30) }, m), "sign_frame", F.turn)
+	-- (Front is -Z; the face looking out along `facing`, and the one behind it)
+	local faceOut = ({ n = Enum.NormalId.Front, s = Enum.NormalId.Back, e = Enum.NormalId.Right, w = Enum.NormalId.Left })[facing]
+	local faceIn = ({ n = Enum.NormalId.Back, s = Enum.NormalId.Front, e = Enum.NormalId.Left, w = Enum.NormalId.Right })[facing]
+	signText(plate, faceOut, front, color)
+	signText(plate, faceIn, back, Color3.fromRGB(230, 236, 250))
+	return m
+end
+
 local VENDING = { Color3.fromRGB(200, 40, 46), Color3.fromRGB(40, 110, 200), Color3.fromRGB(230, 230, 226), Color3.fromRGB(240, 150, 30) }
-local function furnish(center: Vector3, kind: string, i: number, j: number)
-	local ground = center + V(0, 0.6, 0)
-	local edge = Map.BLOCK / 2
-	-- a signal on the two corners the lamps leave free, red one way and green the other
-	trafficSignal(ground + V(edge - 1.6, 0, -(edge - 1.6)), -1, (i + j) % 2 == 0)
-	trafficSignal(ground + V(-(edge - 1.6), 0, edge - 1.6), 1, (i + j) % 2 == 1)
-	-- between the walking line and the kerb: a hydrant and two bins
-	hydrant(ground + V(edge - 1, 0, 30))
-	bin(ground + V(30, 0, -(edge - 1)))
-	bin(ground + V(-(edge - 1), 0, -30))
-	if ORDINARY[kind] then
-		-- a vending machine against the first building's front, a bus stop on some blocks
-		vending(ground + V(-38, 0, -46.3), 0, VENDING[(i * 2 + j) % #VENDING + 1])
-		if (i * 3 + j) % 5 == 2 then
-			busStop(ground + V(-48.6, 0, -18), (i + j) % 2 == 0)
+
+-- ── the blocks ─────────────────────────────────────────────────────────────────
+-- each fills its block (inside the sidewalk) and may name a Gate site
+local INNER = BLOCK - 2 * Map.SIDEWALK - 6 -- 90: what's inside the sidewalk
+local BUILD = {} :: { [string]: (Model, Vector3, any) -> () }
+
+local function heights(lo: number, hi: number): number
+	return rng:NextInteger(lo, hi)
+end
+
+-- four buildings with alleys between them (offices, shops, flats over shops)
+local function fourUp(m: Model, center: Vector3, c: any, opts: any)
+	local w = INNER / 2 - 2
+	for b = 1, 4 do
+		local east = b % 2 == 0
+		local south = b > 2
+		local dx = if east then w / 2 + 2 else -w / 2 - 2
+		local dz = if south then w / 2 + 2 else -w / 2 - 2
+		local h = heights(opts.lo, opts.hi)
+		local glass = rng:NextNumber() < (opts.glass or 0)
+		local look = if glass then "office" else opts.look(b)
+		building(m, center + V(dx, 0, dz), w, w, h, {
+			style = if glass then "glass" else nil,
+			look = look,
+			front = if south then "s" else "n",
+			hide = { [if east then "w" else "e"] = true, [if south then "n" else "s"] = true },
+			floor = if glass and h > 100 then 12 else nil,
+		})
+	end
+	local _ = c
+end
+
+function BUILD.office(m, center, c)
+	local hi = if c.district.id == "downtown" then 120 elseif c.district.id == "guild" then 110 else 80
+	fourUp(m, center, c, { lo = 40, hi = hi, glass = 0.45, look = function(b)
+		return if b % 2 == 0 then "brick" else "apartment"
+	end })
+end
+
+function BUILD.shops(m, center, c)
+	fourUp(m, center, c, { lo = 24, hi = 48, glass = 0.08, look = function()
+		return "shops"
+	end })
+	vending(center + V(-38, 0.6, -46.3), 0, VENDING[(c.i * 2 + c.j) % #VENDING + 1], m)
+	vending(center + V(38, 0.6, 46.3), 180, VENDING[(c.i + c.j * 3) % #VENDING + 1], m)
+end
+
+function BUILD.tower(m, center, c)
+	if hash(c.i, c.j, 2) < 0.55 then
+		-- one tower on its block, glass, with planters at its feet
+		local h = heights(150, if c.district.id == "downtown" then 250 else 170)
+		building(m, center, 66, 66, h, { style = "glass", front = if c.j % 2 == 0 then "n" else "s", floor = 12 })
+		for _, s in { V(-38, 0, -38), V(38, 0, 38) } do
+			planter(center + V(0, 0.6, 0) + s, false, m)
 		end
-	elseif kind == "plaza" then
-		for _, at in { V(-42, 0, 18), V(42, 0, 18), V(-42, 0, -22), V(42, 0, -22) } do
-			planter(ground + at, true)
-		end
-	elseif kind == "association" then
-		local front = 8 - (Map.BLOCK - 2 * Map.SIDEWALK - 6) * 0.35
+	else
+		-- two slabs, back to back across an alley
 		for side = -1, 1, 2 do
-			planter(ground + V(side * 16, 0, front - 4), false)
-			cordon(ground + V(side * 11, 0, front - 6), ground + V(side * 11, 0, front - 16), 3)
-		end
-		car(center + V(24, 0, -(edge + 4.5)), math.pi / 2, Color3.fromRGB(236, 238, 242), "police")
-	elseif kind == "construction" then
-		for k = -2, 2 do
-			cone(ground + V(k * 11, 0, -(edge - 1.4)))
+			local h = heights(90, 170)
+			building(m, center + V(side * 23, 0, 0), 42, INNER - 4, h, { style = if rng:NextNumber() < 0.7 then "glass" else nil, look = "office", front = if side < 0 then "w" else "e", hide = { [if side < 0 then "e" else "w"] = true }, floor = 12 })
 		end
 	end
 end
 
--- ── the city ──────────────────────────────────────────────────────────────
+-- Korean apartment slabs: two long blocks, blank end walls with their numbers, a courtyard
+function BUILD.apartments(m, center, c, tall: boolean?)
+	local lo, hi = if tall then 110 else 60, if tall then 170 else 110
+	for side = -1, 1, 2 do
+		local h = heights(lo, hi)
+		local at = center + V(0, 0, side * 24)
+		local _, mass = building(m, at, 84, 28, h, { look = "apartment", front = if side < 0 then "n" else "s", hide = { e = true, w = true }, color = if tall then Color3.fromRGB(226, 224, 218) else nil })
+		local plate = role(deco({ Name = "BlockNumber", Size = V(0.4, 9, 14), Position = at + V(42 + 1.2, h - 8, 0), Color = Color3.fromRGB(230, 230, 226) }, mass.Parent), "sign_frame", -90)
+		signText(plate, Enum.NormalId.Right, tostring(100 + (c.i * 7 + c.j * 3) % 40 * 2 + (if side < 0 then 1 else 2)), Color3.fromRGB(40, 60, 110), nil, Vector2.new(240, 160))
+	end
+	-- the courtyard between: trees and benches
+	for _, x in { -30, 0, 30 } do
+		tree(center + V(x, 0.6, 0), 0.9 + hash(c.i, c.j, x) * 0.4, m)
+	end
+	bench(center + V(-15, 0.6, 0), true, m)
+	bench(center + V(15, 0.6, 0), true, m)
+	if hash(c.i, c.j, 5) < 0.35 then
+		addSite("courtyard_" .. c.key, "residential", center + V(0, 0.6, 0), "an apartment courtyard in " .. c.district.name)
+	end
+end
+
+function BUILD.highrise(m, center, c)
+	BUILD.apartments(m, center, c, true)
+end
+
+-- walk-ups on a little cross of lanes (small streets)
+function BUILD.lowrise(m, center, c)
+	local w = 36
+	for b = 1, 4 do
+		local east = b % 2 == 0
+		local south = b > 2
+		local at = center + V(if east then 27 else -27, 0, if south then 27 else -27)
+		local h = heights(20, 36)
+		building(m, at, w, w, h, { look = if (b + c.i) % 2 == 0 then "brick" else "apartment", front = if south then "s" else "n" })
+	end
+	-- the lanes
+	local lane = Color3.fromRGB(122, 120, 116)
+	deco({ Name = "Lane", Size = V(INNER, 0.1, 12), Position = center + V(0, 0.64, 0), Color = lane, Material = Enum.Material.Concrete }, m)
+	deco({ Name = "Lane", Size = V(12, 0.1, INNER), Position = center + V(0, 0.64, 0), Color = lane, Material = Enum.Material.Concrete }, m)
+	c.lanes = true
+	if hash(c.i, c.j, 6) < 0.3 then
+		vending(center + V(-16, 0.6, -7.5), 180, VENDING[(c.i + c.j) % #VENDING + 1], m)
+	end
+end
+
+function BUILD.warehouse(m, center, c)
+	for side = -1, 1, 2 do
+		local h = heights(24, 32)
+		local w = building(m, center + V(side * 23, 0, 0), 42, INNER - 6, h, { look = "warehouse", front = if side < 0 then "w" else "e", hide = { [if side < 0 then "e" else "w"] = true }, awning = Color3.fromRGB(80, 84, 90) })
+		local _ = w
+	end
+	container(center + V(0, 0.6, -38), 0, 0, m)
+	if hash(c.i, c.j, 3) < 0.4 then
+		addSite("warehouse_" .. c.key, "industrial", center + V(0, 0.6, 46), "a warehouse row in " .. c.district.name)
+	end
+end
+
+function BUILD.station(m, center, c)
+	building(m, center + V(0, 0, 18), INNER, INNER * 0.55, 46, { look = "brick" })
+	local entrance = role(part({ Name = "SubwayEntrance", Size = V(16, 8, 10), Position = center + V(0, 4.6, -24), Color = Color3.fromRGB(40, 44, 52), Material = METAL }, m), "subway_entrance")
+	local plate = role(deco({ Name = "SubwaySign", Size = V(14, 2.6, 0.3), Position = center + V(0, 10, -29.2), Color = Color3.fromRGB(30, 120, 70) }, m), "sign_frame")
+	signText(plate, Enum.NormalId.Front, "SUBWAY", Color3.new(1, 1, 1), Color3.fromRGB(30, 120, 70))
+	table.insert(Map.shelters, center + V(0, 0.7, -30))
+	local _ = entrance
+	addSite("station_" .. c.key, "station", center + V(0, 0.6, -40), "the subway entrance in " .. c.district.name)
+	Map.landmarks["subway_" .. c.district.id] = center + V(0, 4, -24)
+end
+
+function BUILD.parking(m, center, c)
+	deco({ Name = "Lot", Size = V(BLOCK - 6, 0.1, BLOCK - 6), Position = center + V(0, 0.62, 0), Color = Color3.fromRGB(56, 58, 62), Material = Enum.Material.Asphalt }, m)
+	for row = -2, 2 do
+		for col = -3, 3 do
+			if hash(c.i * 7 + col, c.j * 5 + row, 4) < 0.45 then
+				car(center + V(col * 12, 0.6, row * 18), if row % 2 == 0 then 0 else math.pi, nil, nil, m)
+			end
+			deco({ Name = "Line", Size = V(0.4, 0.05, 14), Position = center + V(col * 12 + 6, 0.68, row * 18), Color = Color3.fromRGB(230, 230, 230) }, m)
+		end
+	end
+	addSite("parking_" .. c.key, "parking", center + V(0, 0.6, 0), "the parking lot in " .. c.district.name)
+end
+
+function BUILD.construction(m, center, c)
+	for x = -1, 1 do
+		role(deco({ Name = "Scaffold", Size = V(1, 50, 1), Position = center + V(x * 20, 25.6, 20), Color = Color3.fromRGB(200, 160, 40), Material = METAL }, m), "scaffold_pole")
+	end
+	crane(center + V(-30, 0, 30), 90, 70, V(1, 0, 0), m)
+	part({ Name = "Pit", Size = V(60, 1, 40), Position = center + V(0, 0.7, -10), Color = Color3.fromRGB(120, 96, 70), Material = Enum.Material.Ground }, m)
+	for k = -2, 2 do
+		role(deco({ Name = "Barrier", Size = V(10, 3, 0.5), Position = center + V(k * 11, 2, -BLOCK / 2 + 4), Color = if k % 2 == 0 then Color3.fromRGB(240, 140, 30) else Color3.fromRGB(240, 240, 240) }, m), "barrier_panel")
+		cone(center + V(k * 11, 0.6, -(BLOCK / 2 - 1.4)), m)
+	end
+	addSite("construction_" .. c.key, "construction", center + V(0, 1.2, -10), "the construction site in " .. c.district.name)
+end
+
+-- a playground: a slide, swings, a sandpit, benches and trees (no one small is ever put in harm's
+-- way: the live city has no child NPCs)
+function BUILD.playground(m, center, c)
+	part({ Name = "Grass", Size = V(INNER + 6, 0.1, INNER + 6), Position = center + V(0, 0.65, 0), Color = Color3.fromRGB(78, 132, 70), Material = Enum.Material.Grass, CanCollide = false }, m)
+	local soft = Color3.fromRGB(196, 110, 80)
+	-- the slide
+	part({ Name = "SlideDeck", Size = V(6, 0.6, 6), Position = center + V(-24, 6.6, -32), Color = Color3.fromRGB(60, 140, 220) }, m)
+	for _, s in { V(-2.6, 0, -2.6), V(2.6, 0, -2.6), V(-2.6, 0, 2.6), V(2.6, 0, 2.6) } do
+		deco({ Name = "SlidePost", Size = V(0.6, 6.4, 0.6), Position = center + V(-24, 3.6, -32) + s, Color = Color3.fromRGB(240, 200, 60), Material = METAL }, m)
+	end
+	part({ Name = "Slide", Size = V(3.4, 0.4, 14), CFrame = CFrame.new(center + V(-24, 3.8, -22)) * CFrame.Angles(math.rad(-26), 0, 0), Color = Color3.fromRGB(240, 70, 60) }, m)
+	-- the swings
+	for _, sx in { -1, 1 } do
+		deco({ Name = "SwingLeg", Size = V(0.5, 9, 0.5), Position = center + V(18 + sx * 7, 5.1, 14), Color = Color3.fromRGB(70, 140, 200), Material = METAL }, m)
+	end
+	deco({ Name = "SwingBar", Size = V(15, 0.5, 0.5), Position = center + V(18, 9.6, 14), Color = Color3.fromRGB(70, 140, 200), Material = METAL }, m)
+	for _, sx in { -3, 3 } do
+		deco({ Name = "SwingSeat", Size = V(2.4, 0.3, 1.2), Position = center + V(18 + sx, 3, 14), Color = soft }, m)
+		deco({ Name = "SwingChain", Size = V(0.12, 6.4, 0.12), Position = center + V(18 + sx, 6.3, 14), Color = Color3.fromRGB(150, 150, 154), Material = METAL }, m)
+	end
+	-- the sandpit
+	part({ Name = "Sandpit", Size = V(16, 0.8, 16), Position = center + V(20, 1, -18), Color = Color3.fromRGB(226, 206, 150), Material = Enum.Material.Sand }, m)
+	bench(center + V(-24, 0.6, 22), true, m)
+	bench(center + V(24, 0.6, 30), true, m)
+	for _, t in { V(-36, 0, 36), V(36, 0, -36), V(-36, 0, -36), V(36, 0, 36) } do
+		tree(center + V(0, 0.6, 0) + t, 1.1, m)
+	end
+	c.center = true
+	addSite("playground_" .. c.key, "park", center + V(0, 0.6, 0), "the playground in " .. c.district.name)
+end
+
+-- the Hunter Association's headquarters: a glass tower on the plaza, its queue and its patrol car
+function BUILD.hq(m, center, c)
+	local hq = model("AssociationHQ", m)
+	persistent(hq)
+	local w, d, h = INNER, INNER * 0.72, 190
+	local at = center + V(0, 0, 6)
+	local b = building(hq, at, w, d, h, { style = "glass", front = "n", floor = 12, name = "HQTower" })
+	local face = at.Z - d / 2
+	local plate = role(deco({ Name = "AssocSign", Size = V(48, 7, 0.4), Position = V(at.X, 16, face - 0.6), Color = Color3.fromRGB(240, 244, 255), Material = Enum.Material.SmoothPlastic }, b), "sign_frame")
+	signText(plate, Enum.NormalId.Front, "HUNTER ASSOCIATION", Color3.fromRGB(28, 70, 160), Color3.fromRGB(240, 244, 255))
+	signText(plate, Enum.NormalId.Back, "HUNTER ASSOCIATION", Color3.fromRGB(28, 70, 160), Color3.fromRGB(240, 244, 255))
+	-- the crown: the Association's blue, lit
+	local crown = role(deco({ Name = "Crown", Size = V(w + 0.8, 6, d + 0.8), Position = at + V(0, h + 3.6, 0), Color = Color3.fromRGB(60, 120, 255), Material = Enum.Material.Neon }, b), "tower_crown")
+	local light = Instance.new("PointLight")
+	light.Color = Color3.fromRGB(80, 140, 255)
+	light.Range = 50
+	light.Parent = crown
+	night(light)
+	-- its entrance: the awning is a portico on two columns
+	local awning = b:FindFirstChild("Awning")
+	if awning and awning:IsA("BasePart") then
+		role(awning, "entrance_canopy")
+		for side = -1, 1, 2 do
+			covered(deco({ Name = "Column", Size = V(0.9, 8.4, 0.9), Position = awning.Position + V(side * 8.4, -4.2, -1.6), Color = Color3.fromRGB(200, 204, 212), Material = METAL }, b))
+		end
+	end
+	local ground = center + V(0, 0.6, 0)
+	local front = face - center.Z
+	for side = -1, 1, 2 do
+		planter(ground + V(side * 18, 0, front - 5), false, hq)
+		cordon(ground + V(side * 12, 0, front - 7), ground + V(side * 12, 0, front - 17), 3, hq)
+		banner(ground + V(side * 30, 0, front - 3), 26, Color3.fromRGB(28, 70, 160), "n", hq)
+	end
+	car(center + V(30, 0, -(BLOCK / 2 + 3.5)), math.pi / 2, Color3.fromRGB(236, 238, 242), "police", m)
+	table.insert(Map.spawns, center + V(0, 3, front - 24))
+	Map.landmarks.hq = at + V(0, h / 2, 0)
+	Map.landmarks.hq_entrance = V(at.X, 0.6, face - 6)
+	local _ = c
+end
+
+-- a guild's tower: its colour lit at the crown, its crest high on the front, its banners at
+-- the door, its name over the entrance
+function BUILD.guild(m, center, c)
+	local g = c.guild
+	local tm = model("GuildTower_" .. g.id, m)
+	persistent(tm)
+	local side = INNER * 0.7
+	local b, mass = building(tm, center, side, side, g.h, { style = "glass", front = "n", floor = 12, name = "Tower", color = GLASS_TINTS[(c.i + c.j) % #GLASS_TINTS + 1] })
+	local crown = role(deco({ Name = "Crown", Size = V(side + 1.4, 6, side + 1.4), Position = center + V(0, g.h + 3.6, 0), Color = g.color, Material = Enum.Material.Neon }, b), "tower_crown")
+	local light = Instance.new("PointLight")
+	light.Color = g.color
+	light.Range = 48
+	light.Parent = crown
+	night(light)
+	-- the crest: the guild's mark, high on the front and the back
+	local crest = role(deco({ Name = "Crest", Size = V(side * 0.5, side * 0.5, 0.4), Position = center + V(0, g.h - side * 0.45, -(side / 2 + 1.2)), Color = Color3.fromRGB(12, 14, 20) }, b), "sign_frame")
+	signText(crest, Enum.NormalId.Front, g.initial, g.color, nil, Vector2.new(200, 200))
+	local back = role(deco({ Name = "Crest", Size = V(side * 0.5, side * 0.5, 0.4), Position = center + V(0, g.h - side * 0.45, side / 2 + 1.2), Color = Color3.fromRGB(12, 14, 20) }, b), "sign_frame", 180)
+	signText(back, Enum.NormalId.Back, g.initial, g.color, nil, Vector2.new(200, 200))
+	local plate = role(deco({ Name = "GuildSign", Size = V(32, 5, 0.4), Position = center + V(0, 13, -(side / 2 + 0.6)), Color = Color3.fromRGB(16, 20, 30) }, b), "sign_frame")
+	signText(plate, Enum.NormalId.Front, g.name .. " GUILD", g.color)
+	local ground = center + V(0, 0.6, 0)
+	for s = -1, 1, 2 do
+		banner(ground + V(s * 14, 0, -(side / 2 + 6)), 24, g.color, "n", tm)
+		banner(ground + V(s * (side / 2 + 6), 0, 0), 24, g.color, if s < 0 then "w" else "e", tm)
+		planter(ground + V(s * 26, 0, -(side / 2 + 10)), false, tm)
+	end
+	Map.landmarks["guild_" .. g.id] = center + V(0, g.h, 0)
+	addSite("guild_" .. g.id, "plaza", center + V(0, 0.6, -(side / 2 + 14)), "the forecourt of the " .. string.lower(g.name) .. " guild tower")
+	local _ = mass
+end
+
+-- ── the places that are more than one block ─────────────────────────────────────
+local GROUP_BUILD = {} :: { [string]: (Model, any) -> () }
+
+-- the plaza: the fountain, the news screen, benches and planters; players spawn by the HQ
+function GROUP_BUILD.plaza(m, g)
+	local c = g.center
+	local ground = c + V(0, 0.6, 0)
+	part({ Name = "Paving", Size = V(g.w - 4, 0.1, g.d - 4), Position = c + V(0, 0.65, 0), Color = Color3.fromRGB(190, 182, 168), Material = Enum.Material.Pavement, CanCollide = false }, m)
+	-- the fountain in the middle (a bigger one than a block could hold)
+	table.insert(Map.obstacles, { pos = c, r = 19 })
+	role(part({ Name = "Fountain", Shape = Enum.PartType.Cylinder, Size = V(2, 34, 34), CFrame = CFrame.new(c + V(0, 1.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(170, 170, 176), Material = Enum.Material.Marble }, m), "fountain")
+	deco({ Name = "Water", Shape = Enum.PartType.Cylinder, Size = V(0.4, 30, 30), CFrame = CFrame.new(c + V(0, 2.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(80, 150, 200), Material = Enum.Material.Glass, Transparency = 0.3 }, m)
+	-- the news screen: a big billboard on the plaza's north side, facing the HQ
+	local sz = c.Z - g.d / 2 + 30
+	role(part({ Name = "ScreenFrame", Size = V(66, 38, 2), Position = V(c.X, 34, sz), Color = Color3.fromRGB(20, 22, 26), Material = METAL }, m), "screen_frame")
+	for side = -1, 1, 2 do
+		role(part({ Name = "ScreenPost", Size = V(3, 16, 3), Position = V(c.X + side * 22, 8.6, sz), Color = Color3.fromRGB(30, 32, 36), Material = METAL }, m), "screen_post")
+	end
+	local screen = deco({ Name = "Screen", Size = V(64, 36, 0.2), Position = V(c.X, 34, sz + 1.1), Color = Color3.fromRGB(10, 14, 22), Material = Enum.Material.Neon }, m)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.CanvasSize = Vector2.new(840, 480)
+	gui.LightInfluence = 0
+	gui.Parent = screen
+	local head = Instance.new("TextLabel")
+	head.Size = UDim2.new(1, 0, 0, 90)
+	head.BackgroundColor3 = Color3.fromRGB(28, 70, 160)
+	head.Text = "HUNTER NEWS · LIVE"
+	head.TextColor3 = Color3.new(1, 1, 1)
+	head.Font = Enum.Font.GothamBlack
+	head.TextScaled = true
+	head.Parent = gui
+	local body = Instance.new("TextLabel")
+	body.Name = "Headlines"
+	body.Position = UDim2.fromOffset(20, 100)
+	body.Size = UDim2.new(1, -40, 1, -110)
+	body.BackgroundTransparency = 1
+	body.TextColor3 = Color3.fromRGB(230, 236, 255)
+	body.Font = Enum.Font.GothamMedium
+	body.TextScaled = true
+	body.TextWrapped = true
+	body.TextXAlignment = Enum.TextXAlignment.Left
+	body.TextYAlignment = Enum.TextYAlignment.Top
+	body.Text = "No incidents reported."
+	body.Parent = gui
+	Map.screen = body
+	Map.landmarks.news_screen = V(c.X, 34, sz + 1.1)
+	-- benches round the fountain, planters along the sides, trees in the corners
+	-- (off the lines people walk: the paths cross the plaza at x = 0, +-52, +-96... from the blocks)
+	for _, s in { V(-28, 0, -30), V(28, 0, -30), V(-28, 0, 30), V(28, 0, 30) } do
+		bench(ground + s, true, m)
+	end
+	for _, x in { -120, -72, 72, 120 } do
+		for _, z in { -40, 40 } do
+			planter(ground + V(x, 0, z), true, m)
+		end
+	end
+	for _, x in { -180, 180 } do
+		for _, z in { -100, 100 } do
+			tree(ground + V(x, 0, z), 1.3, m)
+		end
+	end
+	addSite("plaza", "plaza", c + V(0, 0.6, -50), "the central plaza")
+	addSite("plaza_west", "plaza", c + V(-120, 0.6, 30), "the plaza's west steps")
+	Map.landmarks.plaza = c + V(0, 0.6, 0)
+	table.insert(Map.spawns, c + V(-30, 3, 60))
+	table.insert(Map.spawns, c + V(30, 3, 60))
+end
+
+-- the container yard on the river: stacks, gantry cranes, quay cranes over the water
+function GROUP_BUILD.yard(m, g)
+	part({ Name = "YardPaving", Size = V(g.w - 4, 0.1, g.d - 4), Position = g.center + V(0, 0.65, 0), Color = Color3.fromRGB(120, 118, 112), Material = Enum.Material.Concrete, CanCollide = false }, m)
+	for i = g.i0, g.i1 do
+		for j = g.j0, g.j1 do
+			local c = Map.blockCenter(i, j) + V(0, 0.6, 0)
+			-- two rows of stacks per block (inside the walking line)
+			for row = -1, 1, 2 do
+				for col = -1, 1 do
+					local h = math.floor(hash(i * 3 + col, j * 3 + row, 9) * 3)
+					for level = 0, h do
+						container(c + V(col * 13, 0, row * 22), 0, level, m)
+					end
+				end
+			end
+		end
+	end
+	-- the gantry cranes over the stacks
+	for _, i in { g.i0 + 1, g.i1 - 1 } do
+		local c = Map.blockCenter(i, g.j0 + 1)
+		crane(c + V(-40, 0.6, 0), 46, 90, V(1, 0, 0), m, Color3.fromRGB(220, 90, 40))
+	end
+	-- the quay cranes on the river bank, their jibs out over the water
+	for n = 0, 2 do
+		local x = Map.blockCenter(g.i0 + 1 + n * 2, g.j1).X
+		crane(V(x, 0.6, line(g.j1 + 1) - ROAD / 2 - 16), 96, 150, V(0, 0, 1), m, Color3.fromRGB(70, 130, 210))
+	end
+	addSite("yard_stacks", "industrial", Map.blockCenter(g.i0 + 1, g.j0) + V(0, 0.6, -40), "the container yard")
+	addSite("yard_quay", "industrial", Map.blockCenter(g.i0 + 3, g.j1) + V(0, 0.6, 44), "the quay by the cranes")
+	addSite("yard_gate", "industrial", Map.blockCenter(g.i1 - 1, g.j0 + 1) + V(52, 0.6, 0), "the yard's east gate")
+	Map.landmarks.harbor_cranes = V(Map.blockCenter(g.i0 + 3, g.j1).X, 96, line(g.j1 + 1))
+end
+
+-- the school: its building, a sports field with a track, a sign (no child NPCs: the city has none)
+function GROUP_BUILD.school(m, g)
+	local c = g.center
+	local left = Map.blockCenter(g.i0, g.j0)
+	building(m, left + V(-4, 0, 10), 82, 40, 40, { look = "brick", front = "n", color = Color3.fromRGB(196, 170, 140), name = "School" })
+	building(m, left + V(30, 0, -26), 22, 30, 30, { look = "brick", front = "e", shopfront = false, color = Color3.fromRGB(196, 170, 140), name = "SchoolWing" })
+	local right = Map.blockCenter(g.i1, g.j0)
+	part({ Name = "Field", Size = V(96, 0.1, 84), Position = right + V(0, 0.65, 0), Color = Color3.fromRGB(84, 140, 72), Material = Enum.Material.Grass, CanCollide = false }, m)
+	local track = Color3.fromRGB(176, 84, 64)
+	for _, s in { { V(0, 0, -42), V(96, 0.12, 4) }, { V(0, 0, 42), V(96, 0.12, 4) }, { V(-48, 0, 0), V(4, 0.12, 84) }, { V(48, 0, 0), V(4, 0.12, 84) } } do
+		deco({ Name = "Track", Size = s[2], Position = right + V(0, 0.7, 0) + s[1], Color = track, Material = Enum.Material.Ground }, m)
+	end
+	for side = -1, 1, 2 do
+		deco({ Name = "Goal", Size = V(0.5, 6, 14), Position = right + V(side * 40, 3.6, 0), Color = Color3.fromRGB(240, 240, 240), Material = METAL }, m)
+	end
+	local plate = role(deco({ Name = "SchoolSign", Size = V(20, 3.4, 0.4), Position = left + V(-4, 18, 10 - 20 - 0.6), Color = Color3.fromRGB(240, 236, 226) }, m), "sign_frame")
+	signText(plate, Enum.NormalId.Front, "SOUTH BANK SCHOOL", Color3.fromRGB(40, 60, 110), Color3.fromRGB(240, 236, 226))
+	addSite("school_gates", "residential", left + V(-4, 0.6, -32), "the school gates on the South Bank")
+	Map.landmarks.school = left + V(-4, 20, 10)
+	local _ = c
+end
+
+-- the big park: lawns, paths, a pond, trees, benches, lamps, and the TV tower on its mound
+function GROUP_BUILD.park(m, g)
+	local c = g.center
+	local grass = Color3.fromRGB(74, 128, 66)
+	part({ Name = "Lawn", Size = V(g.w - 2, 0.1, g.d - 2), Position = c + V(0, 0.65, 0), Color = grass, Material = Enum.Material.Grass, CanCollide = false }, m)
+	local path = Color3.fromRGB(176, 158, 126)
+	-- the paths: a loop round the park and a cross through it (along the old roads)
+	for _, l in { g.j0 + 1, g.j1 } do
+		deco({ Name = "Path", Size = V(g.w - 40, 0.1, 10), Position = V(c.X, 0.68, line(l)), Color = path, Material = Enum.Material.Ground }, m)
+	end
+	for _, k in { g.i0 + 1, g.i0 + 3, g.i1 } do
+		deco({ Name = "Path", Size = V(10, 0.1, g.d - 40), Position = V(line(k), 0.68, c.Z), Color = path, Material = Enum.Material.Ground }, m)
+	end
+	-- the pond
+	local pond = Map.blockCenter(g.i0 + 2, g.j0 + 1) + V(0, 0, 0)
+	part({ Name = "PondRim", Shape = Enum.PartType.Cylinder, Size = V(1.2, 76, 76), CFrame = CFrame.new(pond + V(0, 0.8, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(150, 146, 136), Material = Enum.Material.Cobblestone }, m)
+	deco({ Name = "Pond", Shape = Enum.PartType.Cylinder, Size = V(0.4, 72, 72), CFrame = CFrame.new(pond + V(0, 1.45, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(60, 120, 150), Material = Enum.Material.Glass, Transparency = 0.15 }, m)
+	Map.landmarks.pond = pond + V(0, 1.5, 0)
+	table.insert(Map.obstacles, { pos = pond, r = 41 })
+	-- trees: clumps in every block of the park, but on the paths and the pond
+	for i = g.i0, g.i1 do
+		for j = g.j0, g.j1 do
+			local bc = Map.blockCenter(i, j)
+			local n = 3 + math.floor(hash(i, j, 7) * 3)
+			for t = 1, n do
+				local a = (t / n + hash(i, j, t)) * math.pi * 2
+				local r = 22 + hash(i, t, j) * 20
+				local at = bc + V(math.cos(a) * r, 0.6, math.sin(a) * r)
+				if (at - pond).Magnitude > 46 then
+					tree(at, 1 + hash(j, i, t) * 0.6, m)
+				end
+			end
+		end
+	end
+	-- benches and lamps along the paths
+	for n = 0, 5 do
+		local x = c.X - g.w / 2 + 70 + n * (g.w - 140) / 5
+		bench(V(x, 0.6, line(g.j0 + 1) - 9), true, m)
+		streetLamp(V(x + 20, 0.6, line(g.j0 + 1) + 7), math.pi, m)
+	end
+	-- the TV tower on its mound: the tallest thing in the city
+	local tv = model("TVTower", m)
+	persistent(tv)
+	local at = Map.blockCenter(g.i1 - 1, g.j1 - 1)
+	table.insert(Map.obstacles, { pos = at, r = 24 })
+	part({ Name = "Mound", Shape = Enum.PartType.Cylinder, Size = V(4, 44, 44), CFrame = CFrame.new(at + V(0, 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(70, 120, 62), Material = Enum.Material.Grass }, tv)
+	for _, a in { 0, 120, 240 } do
+		local r = math.rad(a)
+		part({ Name = "Leg", Size = V(3, 60, 3), CFrame = CFrame.new(at + V(math.cos(r) * 9, 32, math.sin(r) * 9)) * CFrame.Angles(math.sin(r) * math.rad(8), 0, -math.cos(r) * math.rad(8)), Color = Color3.fromRGB(210, 212, 218), Material = Enum.Material.Concrete }, tv)
+	end
+	part({ Name = "Shaft", Shape = Enum.PartType.Cylinder, Size = V(300, 9, 9), CFrame = CFrame.new(at + V(0, 154, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(224, 226, 232), Material = Enum.Material.Concrete }, tv)
+	part({ Name = "Deck", Shape = Enum.PartType.Cylinder, Size = V(14, 34, 34), CFrame = CFrame.new(at + V(0, 300, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(196, 200, 210), Material = METAL }, tv)
+	local ring = deco({ Name = "DeckWindows", Shape = Enum.PartType.Cylinder, Size = V(4, 34.6, 34.6), CFrame = CFrame.new(at + V(0, 300, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(255, 226, 160), Material = Enum.Material.Neon, Transparency = 0.2 }, tv)
+	local glow = Instance.new("PointLight")
+	glow.Color = Color3.fromRGB(255, 226, 160)
+	glow.Range = 40
+	glow.Parent = ring
+	night(glow)
+	part({ Name = "Mast", Shape = Enum.PartType.Cylinder, Size = V(110, 2.4, 2.4), CFrame = CFrame.new(at + V(0, 362, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(230, 60, 50), Material = METAL }, tv)
+	local beacon = deco({ Name = "Beacon", Shape = Enum.PartType.Ball, Size = V(4, 4, 4), Position = at + V(0, 418, 0), Color = Color3.fromRGB(255, 50, 40), Material = Enum.Material.Neon }, tv)
+	local bl = Instance.new("PointLight")
+	bl.Color = Color3.fromRGB(255, 60, 50)
+	bl.Range = 30
+	bl.Parent = beacon
+	Map.landmarks.tv_tower = at + V(0, 4, 0)
+	Map.landmarks.tv_tower_top = at + V(0, 300, 0)
+	addSite("park_pond", "park", pond + V(0, 0.6, -50), "the pond in Grand Park")
+	addSite("park_tower", "park", at + V(0, 0.6, -46), "the lawn under the TV tower")
+	addSite("park_gate", "park", Map.blockCenter(g.i0, g.j0) + V(0, 0.6, -40), "Grand Park's west gate")
+	addSite("park_east", "park", Map.blockCenter(g.i1, g.j0 + 1) + V(0, 0.6, 0), "the east lawns of Grand Park")
+end
+
+-- New Town's big site: a tower going up, two tower cranes, the pit, the fence, the site offices
+function GROUP_BUILD.works(m, g)
+	local c = g.center
+	part({ Name = "Dirt", Size = V(g.w - 10, 0.1, g.d - 10), Position = c + V(0, 0.66, 0), Color = Color3.fromRGB(132, 108, 80), Material = Enum.Material.Ground, CanCollide = false }, m)
+	part({ Name = "Pit", Size = V(90, 1, 70), Position = Map.blockCenter(g.i0, g.j1) + V(0, 0.7, 0), Color = Color3.fromRGB(110, 88, 64), Material = Enum.Material.Ground }, m)
+	-- the frame of the tower going up: columns and floor slabs
+	local frame = Map.blockCenter(g.i1, g.j0)
+	local steel = Color3.fromRGB(150, 110, 70)
+	for _, x in { -30, -10, 10, 30 } do
+		for _, z in { -30, -10, 10, 30 } do
+			part({ Name = "Column", Size = V(2, 120, 2), Position = frame + V(x, 60.6, z), Color = steel, Material = METAL }, m)
+		end
+	end
+	for f = 1, 6 do
+		part({ Name = "FloorSlab", Size = V(64, 1.2, 64), Position = frame + V(0, f * 20, 0), Color = Color3.fromRGB(160, 158, 152), Material = Enum.Material.Concrete }, m)
+	end
+	crane(frame + V(44, 0.6, -44), 170, 120, V(-1, 0, 0), m)
+	crane(Map.blockCenter(g.i0, g.j0) + V(-30, 0.6, 30), 130, 100, V(1, 0, 0), m)
+	for k = 0, 2 do
+		container(Map.blockCenter(g.i0, g.j0) + V(-30 + k * 10, 0.6, -36), 0, 0, m)
+	end
+	for k = -3, 3 do
+		role(deco({ Name = "Barrier", Size = V(10, 3, 0.5), Position = Map.blockCenter(g.i0, g.j0) + V(k * 11, 2, -BLOCK / 2 + 4), Color = if k % 2 == 0 then Color3.fromRGB(240, 140, 30) else Color3.fromRGB(240, 240, 240) }, m), "barrier_panel")
+	end
+	local plate = role(deco({ Name = "Hoarding", Size = V(40, 6, 0.4), Position = Map.blockCenter(g.i0, g.j0) + V(30, 6, -BLOCK / 2 + 4), Color = Color3.fromRGB(240, 156, 60) }, m), "sign_frame")
+	signText(plate, Enum.NormalId.Front, "NEW TOWN: BUILDING TOMORROW", Color3.fromRGB(30, 30, 34), Color3.fromRGB(240, 156, 60))
+	addSite("works_pit", "construction", Map.blockCenter(g.i0, g.j1) + V(0, 1.2, 0), "the New Town building site")
+	addSite("works_frame", "construction", frame + V(0, 0.6, -46), "the tower frame in New Town")
+	Map.landmarks.new_town_site = frame + V(0, 60, 0)
+	local _ = c
+end
+
+-- ── the river, its walk and its bridges ──────────────────────────────────────────
+local function buildRiver(root: Model)
+	local m = model("River", root)
+	local waterColor = Color3.fromRGB(58, 104, 132)
+	local stone = Color3.fromRGB(140, 136, 128)
+	local zMid = (R.z0 + R.z1) / 2
+	-- the bed and the water, out past the city's walls on both sides
+	for side = -1, 1, 2 do
+		local xMid = side * OUTER / 2
+		part({ Name = "RiverBed", Size = V(OUTER, 2, R.z1 - R.z0), Position = V(xMid, R.bedY - 1, zMid), Color = Color3.fromRGB(70, 66, 58), Material = Enum.Material.Mud }, m)
+		deco({ Name = "Water", Size = V(OUTER, 0.6, R.water1 - R.water0), Position = V(xMid, R.waterY - 0.3, zMid), Color = waterColor, Material = Enum.Material.Glass, Transparency = 0.25, Reflectance = 0.1 }, m)
+		-- (beyond the walls the banks are just ground)
+		local far = side * (Map.WALL + (OUTER - Map.WALL) / 2)
+		for _, bank in { { R.z0, R.water0 }, { R.water1, R.z1 } } do
+			part({ Name = "FarBank", Size = V(OUTER - Map.WALL, 1, bank[2] - bank[1]), Position = V(far, -0.5, (bank[1] + bank[2]) / 2), Color = Color3.fromRGB(96, 120, 80), Material = Enum.Material.Grass }, m)
+		end
+	end
+	-- the promenades down by the water (one long walk each side, under the bridges)
+	local spanX = Map.WALL
+	for _, z in { { R.wall0, R.water0 }, { R.water1, R.wall1 } } do
+		for side = -1, 1, 2 do
+			local h = R.promY - (R.bedY - 1)
+			part({ Name = "Promenade", Size = V(spanX, h, z[2] - z[1]), Position = V(side * spanX / 2, R.promY - h / 2, (z[1] + z[2]) / 2), Color = Color3.fromRGB(172, 160, 140), Material = Enum.Material.Pavement }, m)
+		end
+	end
+	-- the embankments up to the street (the upper walk is their top), lower under each bridge
+	local cuts = {}
+	for _, k in Map.BRIDGES do
+		table.insert(cuts, { line(k) - ROAD / 2 - 6, line(k) + ROAD / 2 + 6 })
+	end
+	table.sort(cuts, function(a, b)
+		return a[1] < b[1]
+	end)
+	local spans = {}
+	local x0 = -Map.WALL
+	for _, cut in cuts do
+		table.insert(spans, { x0, cut[1], true })
+		table.insert(spans, { cut[1], cut[2], false })
+		x0 = cut[2]
+	end
+	table.insert(spans, { x0, Map.WALL, true })
+	local stairs = {}
+	for _, s in spans do
+		local len = s[2] - s[1]
+		local mid = (s[1] + s[2]) / 2
+		local top = if s[3] then 0.6 else -2.6
+		local h = top - (R.bedY - 1)
+		for _, bank in { { R.z0, R.wall0, 1 }, { R.wall1, R.z1, -1 } } do
+			part({ Name = if s[3] then "UpperWalk" else "Abutment", Size = V(len, h, bank[2] - bank[1]), Position = V(mid, top - h / 2, (bank[1] + bank[2]) / 2), Color = if s[3] then CONCRETE else stone, Material = if s[3] then Enum.Material.Concrete else Enum.Material.Slate }, m)
+		end
+		if s[3] then
+			-- stairs down to the promenade: one every few blocks, along the wall
+			local n = math.max(1, math.floor(len / 360))
+			for t = 1, n do
+				table.insert(stairs, s[1] + t * len / (n + 1) - 11)
+			end
+		end
+	end
+	-- the stairs (a ramp along the wall) and the railings (with a gap at each stair's top)
+	local run, drop = 22, 0.6 - R.promY
+	for _, x in stairs do
+		for _, b in { { R.wall0 + 3.5, 1 }, { R.wall1 - 3.5, -1 } } do
+			local len = math.sqrt(run * run + drop * drop)
+			part({ Name = "Ramp", Size = V(len, 1, 7), CFrame = CFrame.new(V(x + run / 2, (0.6 + R.promY) / 2 - 0.5, b[1])) * CFrame.Angles(0, 0, -math.atan2(drop, run)), Color = Color3.fromRGB(160, 150, 134), Material = Enum.Material.Pavement }, m)
+		end
+	end
+	table.sort(stairs)
+	for _, s in spans do
+		if s[3] then
+			local a = s[1]
+			for _, x in stairs do
+				if x > s[1] and x < s[2] then
+					for _, z in { R.wall0 - 0.4, R.wall1 + 0.4 } do
+						part({ Name = "Railing", Size = V(x - 1 - a, 3.2, 0.4), Position = V((a + x - 1) / 2, 2.2, z), Color = Color3.fromRGB(70, 76, 86), Material = METAL }, m)
+					end
+					a = x + 7
+				end
+			end
+			for _, z in { R.wall0 - 0.4, R.wall1 + 0.4 } do
+				part({ Name = "Railing", Size = V(s[2] - a, 3.2, 0.4), Position = V((a + s[2]) / 2, 2.2, z), Color = Color3.fromRGB(70, 76, 86), Material = METAL }, m)
+			end
+		end
+	end
+	for side = -1, 1, 2 do
+		for _, z in { R.water0 - 0.4, R.water1 + 0.4 } do
+			part({ Name = "WaterRail", Size = V(spanX, 2.6, 0.4), Position = V(side * spanX / 2, R.promY + 1.3, z), Color = Color3.fromRGB(70, 76, 86), Material = METAL }, m)
+		end
+	end
+	-- lamps down on the promenade
+	for x = -HALF + 120, HALF - 120, 296 do
+		streetLamp(V(x, R.promY, R.water0 - 3), math.pi, m, 12)
+		streetLamp(V(x + 148, R.promY, R.water1 + 3), 0, m, 12)
+	end
+	Map.stairs = stairs
+	return m
+end
+
+local function bridge(root: Model, k: number, grand: boolean)
+	local x = line(k)
+	local m = model(if grand then "GrandBridge" else "Bridge" .. k, root)
+	if grand then
+		persistent(m)
+	end
+	local len = R.z1 - R.z0
+	local zMid = (R.z0 + R.z1) / 2
+	part({ Name = "Deck", Size = V(ROAD, 2.5, len), Position = V(x, -1.25, zMid), Color = ASPHALT, Material = Enum.Material.Asphalt }, m)
+	deco({ Name = "Lane", Size = V(0.6, 0.05, len - 8), Position = V(x, 0.03, zMid), Color = Color3.fromRGB(230, 210, 120), Material = Enum.Material.Neon, Transparency = 0.35 }, m)
+	for side = -1, 1, 2 do
+		part({ Name = "BridgeWalk", Size = V(6, 3.1, len), Position = V(x + side * (ROAD / 2 + 3), -0.95, zMid), Color = CONCRETE, Material = Enum.Material.Concrete }, m)
+		part({ Name = "Parapet", Size = V(0.8, 3.4, len), Position = V(x + side * (ROAD / 2 + 6.4), 2.3, zMid), Color = Color3.fromRGB(196, 196, 190), Material = Enum.Material.Concrete }, m)
+		deco({ Name = "Fascia", Size = V(1, 2, len), Position = V(x + side * (ROAD / 2 + 6.4), -1.6, zMid), Color = if grand then Color3.fromRGB(200, 70, 60) else Color3.fromRGB(120, 124, 132), Material = METAL }, m)
+	end
+	-- the piers in the water
+	for _, z in { R.water0 + (R.water1 - R.water0) * 0.3, R.water0 + (R.water1 - R.water0) * 0.7 } do
+		local h = -2.5 - (R.bedY - 1)
+		part({ Name = "Pier", Size = V(if grand then 64 else ROAD + 6, h, 8), Position = V(x, -2.5 - h / 2, z), Color = Color3.fromRGB(150, 146, 140), Material = Enum.Material.Concrete }, m)
+		if grand then
+			-- the pylons and their cable stays: the Grand Bridge, seen from everywhere on the river
+			for side = -1, 1, 2 do
+				local px = x + side * 28
+				part({ Name = "Pylon", Size = V(4, 112, 5), Position = V(px, 54, z), Color = Color3.fromRGB(220, 222, 228), Material = Enum.Material.Concrete }, m)
+				for n = 1, 4 do
+					for dirZ = -1, 1, 2 do
+						local top = V(px, 104 - n * 6, z)
+						local foot = V(x + side * (ROAD / 2 + 6.4), 3.6, z + dirZ * (10 + n * 14))
+						local mid = (top + foot) / 2
+						local span = (foot - top)
+						local c = deco({ Name = "Cable", Size = V(0.4, 0.4, span.Magnitude), CFrame = CFrame.new(mid) * CFrame.Angles(math.atan2(-span.Y, math.sqrt(span.X * span.X + span.Z * span.Z)) * dirZ, 0, 0), Color = Color3.fromRGB(236, 236, 240), Material = METAL }, m)
+						local _ = c
+					end
+				end
+			end
+			deco({ Name = "PylonBeam", Size = V(60, 4, 5), Position = V(x, 108, z), Color = Color3.fromRGB(220, 222, 228), Material = Enum.Material.Concrete }, m)
+		end
+	end
+	for _, z in { R.z0 + 30, R.z1 - 30 } do
+		streetLamp(V(x - ROAD / 2 - 4, 0.6, z), math.pi / 2, m)
+		streetLamp(V(x + ROAD / 2 + 4, 0.6, z + 20), -math.pi / 2, m)
+	end
+	local name = if grand then "the Grand Bridge" elseif k < N / 2 then "the West Bridge" else "the East Bridge"
+	Map.landmarks[if grand then "grand_bridge" elseif k < N / 2 then "west_bridge" else "east_bridge"] = V(x, 0.6, zMid)
+	addSite("bridge_" .. k, "riverside", V(x, 0.6, R.z0 + 12), "the north end of " .. name)
+	table.insert(Map.shelters, V(x + ROAD / 2, R.promY + 0.7, (R.wall0 + R.water0) / 2))
+	table.insert(Map.shelters, V(x - ROAD / 2, R.promY + 0.7, (R.wall1 + R.water1) / 2))
+	return m
+end
+
+-- ── the expressway on its pillars ───────────────────────────────────────────────
+local function expressway(root: Model)
+	local m = model("Expressway", root)
+	local y, wid = XW.y, XW.width
+	local concrete = Color3.fromRGB(168, 166, 160)
+	-- (a barrier along a deck, from a to b, offset to one side)
+	local function barrier(a: Vector3, b: Vector3, off: Vector3, alongX: boolean)
+		local len = (b - a).Magnitude
+		if len < 1 then
+			return
+		end
+		local mid = (a + b) / 2
+		part({ Name = "Barrier", Size = if alongX then V(len, 3.2, 1) else V(1, 3.2, len), Position = V(mid.X, y + 1.6, mid.Z) + off, Color = concrete, Material = Enum.Material.Concrete }, m)
+	end
+	local sx = line(XW.spur)
+	local function deck(a: Vector3, b: Vector3)
+		local alongX = math.abs(b.X - a.X) > math.abs(b.Z - a.Z)
+		local len = (b - a).Magnitude
+		local mid = (a + b) / 2
+		part({ Name = "Deck", Size = if alongX then V(len, 3, wid) else V(wid, 3, len), Position = V(mid.X, y - 1.5, mid.Z), Color = concrete, Material = Enum.Material.Concrete, CastShadow = true }, m)
+		deco({ Name = "Tarmac", Size = if alongX then V(len, 0.1, wid - 4) else V(wid - 4, 0.1, len), Position = V(mid.X, y + 0.04, mid.Z), Color = ASPHALT, Material = Enum.Material.Asphalt }, m)
+		deco({ Name = "Lane", Size = if alongX then V(len, 0.05, 0.6) else V(0.6, 0.05, len), Position = V(mid.X, y + 0.12, mid.Z), Color = Color3.fromRGB(240, 240, 236), Material = Enum.Material.Neon, Transparency = 0.4 }, m)
+		for side = -1, 1, 2 do
+			local off = if alongX then V(0, 0, side * (wid / 2 - 0.5)) else V(side * (wid / 2 - 0.5), 0, 0)
+			-- (the spur joins the east-west deck from the north: an opening in its north barrier)
+			if alongX and side < 0 and sx > math.min(a.X, b.X) and sx < math.max(a.X, b.X) then
+				barrier(V(math.min(a.X, b.X), 0, a.Z), V(sx - wid / 2, 0, a.Z), off, true)
+				barrier(V(sx + wid / 2, 0, a.Z), V(math.max(a.X, b.X), 0, a.Z), off, true)
+			else
+				barrier(a, b, off, alongX)
+			end
+		end
+	end
+	local function pillar(at: Vector3, alongX: boolean)
+		part({ Name = "Pillar", Size = V(5, y - 4.4, 5), Position = V(at.X, (y - 4.4) / 2 + 0.6, at.Z), Color = concrete, Material = Enum.Material.Concrete, CastShadow = true }, m)
+		part({ Name = "PillarCap", Size = if alongX then V(6, 2.4, wid - 2) else V(wid - 2, 2.4, 6), Position = V(at.X, y - 4.2, at.Z), Color = concrete, Material = Enum.Material.Concrete }, m)
+	end
+	-- east-west over row 4's road, out past both walls
+	local z = line(XW.row)
+	local far = Map.WALL + 80
+	local x = -far
+	while x < far do
+		local x2 = math.min(far, x + 2 * PITCH)
+		deck(V(x, 0, z), V(x2, 0, z))
+		x = x2
+	end
+	for i = 0, N - 1 do
+		pillar(V(Map.blockCenter(i, 0).X, 0, z), true)
+	end
+	-- the spur north through the Guild Quarter
+	local zz = -far
+	while zz < z - wid / 2 do
+		local z2 = math.min(z - wid / 2, zz + 2 * PITCH)
+		deck(V(sx, 0, zz), V(sx, 0, z2))
+		zz = z2
+	end
+	for j = 0, XW.row - 1 do
+		pillar(V(sx, 0, Map.blockCenter(0, j).Z), false)
+	end
+	-- lamps on the barriers
+	for i = 0, N - 1, 2 do
+		local px = Map.blockCenter(i, 0).X
+		streetLamp(V(px, y, z - wid / 2 + 1.6), 0, m, 12)
+		streetLamp(V(px + PITCH, y, z + wid / 2 - 1.6), math.pi, m, 12)
+	end
+	-- its lanes, for the cars on it (right-hand traffic; the spur's lanes turn onto the main deck)
+	local L = Map.LANE
+	table.insert(Map.highways, { points = { V(-far, y, z + L), V(far, y, z + L) } })
+	table.insert(Map.highways, { points = { V(far, y, z - L), V(-far, y, z - L) } })
+	table.insert(Map.highways, { points = { V(sx - L, y, -far), V(sx - L, y, z - L), V(-far, y, z - L) } })
+	table.insert(Map.highways, { points = { V(far, y, z - L), V(sx + L, y, z - L), V(sx + L, y, -far) } })
+	Map.landmarks.expressway_junction = V(sx, y, z)
+	return m
+end
+
+-- ── the skyline: the rest of the city, beyond the wall (big plain towers, always there) ──
+local function skyline(root: Model)
+	local m = model("Skyline", root)
+	persistent(m)
+	local count = 0
+	for side = 1, 4 do
+		local t = -OUTER + 60
+		while t < OUTER - 60 do
+			for row = 1, 2 do
+				local dist = Map.WALL + 90 + (row - 1) * 190 + hash(side, math.floor(t), row) * 70
+				local along = t + (row - 1) * 50
+				local pos = if side == 1 then V(along, 0, -dist) elseif side == 2 then V(along, 0, dist) elseif side == 3 then V(-dist, 0, along) else V(dist, 0, along)
+				local riverGap = (side >= 3) and pos.Z > R.z0 - 60 and pos.Z < R.z1 + 60
+				if not riverGap then
+					local h = 60 + math.floor(hash(side * 13, math.floor(along), row) * 220)
+					local w = 50 + math.floor(hash(side, row, math.floor(along)) * 40)
+					local glass = hash(math.floor(along), side, row + 3) < 0.5
+					local mass = role(part({ Name = "Far", Size = V(w, h, w), Position = pos + V(0, h / 2, 0), Color = if glass then GLASS_TINTS[(count % #GLASS_TINTS) + 1] else WALLS[(count % #WALLS) + 1], Material = if glass then Enum.Material.Glass else Enum.Material.Concrete, CanCollide = false, CanQuery = false, CanTouch = false }, m), if glass then "facade_office" else "facade_apartment")
+					mass:SetAttribute("WorldHost", true)
+					count += 1
+					if h > 220 then
+						deco({ Name = "FarCrown", Size = V(w + 1, 3, w + 1), Position = pos + V(0, h + 1.5, 0), Color = NEON[count % #NEON + 1], Material = Enum.Material.Neon }, m)
+					end
+				end
+			end
+			t += 120
+		end
+	end
+	return m
+end
+
+-- ── the city ──────────────────────────────────────────────────────────────────
+-- the city's road grid: lanes, crossings, signals, crosswalks
+local function buildRoads(root: Model, nodes: any)
+	local m = model("Roads", root)
+	local yellow = Color3.fromRGB(230, 210, 120)
+	for k = 0, N do
+		for l = 0, N do
+			-- one centre line per segment
+			if k < N and ewSegment(k, l) == "road" and nodes[key(k, l)] and nodes[key(k + 1, l)] then
+				deco({ Name = "Lane", Size = V(PITCH - ROAD - 18, 0.05, 0.6), Position = V((line(k) + line(k + 1)) / 2, 0.02, line(l)), Color = yellow, Material = Enum.Material.Neon, Transparency = 0.35 }, m)
+			end
+			if l < N and nsSegment(k, l) == "road" and nodes[key(k, l)] and nodes[key(k, l + 1)] then
+				deco({ Name = "Lane", Size = V(0.6, 0.05, PITCH - ROAD - 18), Position = V(line(k), 0.02, (line(l) + line(l + 1)) / 2), Color = yellow, Material = Enum.Material.Neon, Transparency = 0.35 }, m)
+			end
+		end
+	end
+	local signalled = {}
+	for id, n in nodes do
+		local k, l = n.k, n.l
+		local edge = k == 0 or k == N or l == 0 or l == N
+		if n.degree >= 3 and not edge then
+			local c = n.pos
+			-- crosswalks on the south and east arms
+			local south, east = n.links[key(k, l + 1)], n.links[key(k + 1, l)]
+			for _, st in { -1.5, -0.5, 0.5, 1.5 } do
+				if south then
+					deco({ Name = "Zebra", Size = V(3.2, 0.05, 8), Position = c + V(st * 7.5, 0.03, ROAD / 2 + 5), Color = Color3.fromRGB(235, 235, 230) }, m)
+				end
+				if east then
+					deco({ Name = "Zebra", Size = V(8, 0.05, 3.2), Position = c + V(ROAD / 2 + 5, 0.03, st * 7.5), Color = Color3.fromRGB(235, 235, 230) }, m)
+				end
+			end
+			-- the signals: one for the N-S traffic (its arm over the N-S road), one for the E-W
+			local d = Map.districtAt(c + V(1, 0, 1))
+			local busy = d and (d.busy or 1) >= 1.2
+			if busy or n.degree == 4 then
+				local corner = ROAD / 2 + 1.6
+				local ewGreen = (k + l) % 2 == 0
+				trafficSignal(c + V(-corner, 0.6, -corner), V(1, 0, 0), not ewGreen, "ns", id, m)
+				trafficSignal(c + V(corner, 0.6, corner), V(0, 0, -1), ewGreen, "ew", id, m)
+				n.signal = true
+				table.insert(signalled, n)
+			end
+		end
+	end
+	return signalled
+end
+
+-- a block's slab, curbs, lamps and furniture (`rect`: a group's, else the block's own)
+local function slab(m: Model, center: Vector3, w: number, d: number, color: Color3, material: Enum.Material)
+	part({ Name = "Block", Size = V(w, 1.2, d), Position = center, Color = color, Material = material }, m)
+	for _, e in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+		-- (the kerb's mesh runs along its X: turned for the kerbs that run along Z; its outer face to the road)
+		local turn = if e[1] > 0 then -90 elseif e[1] < 0 then 90 elseif e[2] > 0 then 180 else 0
+		role(deco({ Name = "Curb", Size = if e[1] ~= 0 then V(0.8, 1.4, d) else V(w, 1.4, 0.8), Position = center + V(e[1] * w / 2, 0.1, e[2] * d / 2), Color = CURB }, m), "curb", turn)
+	end
+end
+
+local function furnish(m: Model, center: Vector3, c: any)
+	local ground = center + V(0, 0.6, 0)
+	local edge = BLOCK / 2
+	-- lamps on the two corners the signals leave free
+	streetLamp(center + V(edge - 2, 0.6, -(edge - 2)), math.atan2(1, -1), m)
+	streetLamp(center + V(-(edge - 2), 0.6, edge - 2), math.atan2(-1, 1), m)
+	-- between the walking line and the kerb: a hydrant and a bin
+	if (c.i + c.j) % 2 == 0 then
+		hydrant(ground + V(edge - 1, 0, 30), m)
+	end
+	bin(ground + V(30, 0, -(edge - 1)), m)
+	local ordinary = c.kind == "office" or c.kind == "shops" or c.kind == "apartments" or c.kind == "tower" or c.kind == "lowrise" or c.kind == "highrise"
+	if ordinary and (c.i * 3 + c.j) % 8 == 2 and nsSegment(c.i, c.j) == "road" then
+		busStop(ground + V(-48.6, 0, -18), (c.i + c.j) % 2 == 0, m)
+	end
+	-- a car parked at the east kerb, now and then
+	if ordinary and hash(c.i, c.j, 8) < 0.16 and nsSegment(c.i + 1, c.j) == "road" then
+		car(center + V(edge + 3.6, 0, -20 + hash(c.j, c.i, 8) * 40), 0, nil, nil, m)
+	end
+end
+
 function Map.build(parent: Instance): Model
 	if folder and folder.Parent then
 		return folder
 	end
+	rng = Random.new(20261127)
+	serial = 0
+	carCount = 0
 	folder = Instance.new("Model")
 	folder.Name = "BitLevelingCity"
-	table.clear(Map.sites)
-	table.clear(Map.waypoints)
-	table.clear(Map.shelters)
-	table.clear(Map.spawns)
+	for _, t in { Map.sites, Map.waypoints, Map.links, Map.wpDistrict, Map.shelters, Map.spawns, Map.districts, Map.highways, Map.signals, Map.lights, Map.buildings, Map.obstacles } do
+		table.clear(t)
+	end
+	table.clear(Map.landmarks)
+	local nodes = planRoads()
+	Map.roads.nodes = nodes
 
-	-- ground: asphalt everywhere, then the blocks on top as sidewalk slabs
-	part({ Name = "Asphalt", Size = Vector3.new(EXTENT + 200, 1, EXTENT + 200), Position = Map.ORIGIN + Vector3.new(0, -0.5, 0), Color = ASPHALT, Material = Enum.Material.Asphalt })
-	-- an invisible wall round the edge so nobody walks off the world
+	-- the districts, with their places in the world
+	for order, d in Map.DISTRICTS do
+		local x0, x1 = line(d.i0), line(d.i1 + 1)
+		local z0, z1 = line(d.j0), line(d.j1 + 1)
+		if d.i0 == 0 then
+			x0 = -Map.WALL
+		end
+		if d.i1 == N - 1 then
+			x1 = Map.WALL
+		end
+		if d.j0 == 0 then
+			z0 = -Map.WALL
+		end
+		if d.j1 == N - 1 then
+			z1 = Map.WALL
+		end
+		table.insert(Map.districts, { id = d.id, name = d.name, tagline = d.tagline, color = d.color, busy = d.busy, order = order, i0 = d.i0, i1 = d.i1, j0 = d.j0, j1 = d.j1, center = Map.ORIGIN + V((x0 + x1) / 2, 0, (z0 + z1) / 2), size = V(x1 - x0, 400, z1 - z0) })
+	end
+
+	-- ground: asphalt under every road (north and south of the river), ground beyond the wall
+	local ground = model("Ground", folder)
+	local function plate(name: string, x0: number, x1: number, z0: number, z1: number, color: Color3, material: Enum.Material)
+		-- (no part may be longer than 2048 studs: split)
+		local nx = math.ceil((x1 - x0) / 2000)
+		local nz = math.ceil((z1 - z0) / 2000)
+		for a = 0, nx - 1 do
+			for b = 0, nz - 1 do
+				local ax, bx = x0 + (x1 - x0) * a / nx, x0 + (x1 - x0) * (a + 1) / nx
+				local az, bz = z0 + (z1 - z0) * b / nz, z0 + (z1 - z0) * (b + 1) / nz
+				part({ Name = name, Size = V(bx - ax, 1, bz - az), Position = V((ax + bx) / 2, -0.5, (az + bz) / 2), Color = color, Material = material }, ground)
+			end
+		end
+	end
+	plate("Asphalt", -Map.WALL, Map.WALL, -Map.WALL, R.z0, ASPHALT, Enum.Material.Asphalt)
+	plate("Asphalt", -Map.WALL, Map.WALL, R.z1, Map.WALL, ASPHALT, Enum.Material.Asphalt)
+	local outside = Color3.fromRGB(92, 96, 92)
+	plate("Outskirts", -OUTER, OUTER, -OUTER, -Map.WALL, outside, Enum.Material.Concrete)
+	plate("Outskirts", -OUTER, OUTER, Map.WALL, OUTER, outside, Enum.Material.Concrete)
+	plate("Outskirts", -OUTER, -Map.WALL, -Map.WALL, R.z0, outside, Enum.Material.Concrete)
+	plate("Outskirts", -OUTER, -Map.WALL, R.z1, Map.WALL, outside, Enum.Material.Concrete)
+	plate("Outskirts", Map.WALL, OUTER, -Map.WALL, R.z0, outside, Enum.Material.Concrete)
+	plate("Outskirts", Map.WALL, OUTER, R.z1, Map.WALL, outside, Enum.Material.Concrete)
+	-- the sidewalk round the outside of the edge roads, and the invisible wall past it
 	for _, side in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-		local len = EXTENT + 200
-		part({ Name = "Edge", Size = if side[1] ~= 0 then Vector3.new(2, 60, len) else Vector3.new(len, 60, 2), Position = Map.ORIGIN + Vector3.new(side[1] * (EXTENT / 2 + 60), 30, side[2] * (EXTENT / 2 + 60)), Transparency = 1, CanQuery = false })
+		for half = -1, 1, 2 do
+			local len = Map.WALL
+			local along = half * len / 2
+			local pos = if side[1] ~= 0 then V(side[1] * (HALF + 15), 0, along) else V(along, 0, side[2] * (HALF + 15))
+			if side[1] ~= 0 then
+				-- (the river cuts the east and west sidewalks: two pieces either side of it)
+				local zs = if half < 0 then { -Map.WALL, R.z0 } else { R.z1, Map.WALL }
+				part({ Name = "EdgeWalk", Size = V(30, 1.2, zs[2] - zs[1]), Position = V(pos.X, 0, (zs[1] + zs[2]) / 2), Color = CONCRETE, Material = Enum.Material.Concrete }, ground)
+			else
+				part({ Name = "EdgeWalk", Size = V(len, 1.2, 30), Position = pos, Color = CONCRETE, Material = Enum.Material.Concrete }, ground)
+			end
+			local wallPos = if side[1] ~= 0 then V(side[1] * Map.WALL, 64, along) else V(along, 64, side[2] * Map.WALL)
+			part({ Name = "Edge", Size = if side[1] ~= 0 then V(2, 160, len) else V(len, 160, 2), Position = wallPos, Transparency = 1, CanQuery = false, CastShadow = false }, ground)
+		end
 	end
-	-- lane markings and crosswalks
-	for k = 0, Map.BLOCKS do
-		local c = Map.crossing(k, 0)
-		for _, axis in { "x", "z" } do
-			for s = -EXTENT / 2, EXTENT / 2, 14 do
-				local pos = if axis == "x" then Vector3.new(c.X, 0.02, s) else Vector3.new(s, 0.02, Map.crossing(0, k).Z)
-				deco({ Name = "Lane", Size = if axis == "x" then Vector3.new(0.6, 0.05, 6) else Vector3.new(6, 0.05, 0.6), Position = pos, Color = Color3.fromRGB(230, 210, 120), Material = Enum.Material.Neon, Transparency = 0.35 })
+
+	buildRiver(folder)
+	for _, k in Map.BRIDGES do
+		bridge(folder, k, k == 9)
+	end
+	expressway(folder)
+	skyline(folder)
+	local signalled = buildRoads(folder, nodes)
+	local _ = signalled
+
+	-- the blocks
+	local cellInfo = {} :: { [string]: any }
+	for i = 0, N - 1 do
+		for j = 0, N - 1 do
+			local kind = kindOf(i, j)
+			local c = { i = i, j = j, key = key(i, j), kind = kind, district = CELL_DISTRICT[key(i, j)], group = CELL_GROUP[key(i, j)] }
+			for _, g in Map.GUILDS do
+				if g.i == i and g.j == j then
+					c.guild = g
+				end
+			end
+			cellInfo[c.key] = c
+			if kind ~= "river" and not c.group then
+				local center = Map.blockCenter(i, j)
+				local m = model("Block_" .. c.key, folder)
+				slab(m, center, BLOCK, BLOCK, CONCRETE, Enum.Material.Concrete)
+				local build = BUILD[kind]
+				if build then
+					build(m, center, c)
+				end
+				furnish(m, center, c)
 			end
 		end
 	end
-	for i = 0, Map.BLOCKS do
-		for j = 0, Map.BLOCKS do
-			local c = Map.crossing(i, j)
-			for st = -3, 3 do
-				deco({ Name = "Zebra", Size = Vector3.new(2, 0.05, 9), Position = c + Vector3.new(st * 4, 0.03, Map.ROAD / 2 + 6), Color = Color3.fromRGB(235, 235, 230) })
-				deco({ Name = "Zebra", Size = Vector3.new(9, 0.05, 2), Position = c + Vector3.new(Map.ROAD / 2 + 6, 0.03, st * 4), Color = Color3.fromRGB(235, 235, 230) })
+	Map.cells = cellInfo
+	-- the places more than one block big
+	for _, g in Map.GROUPS do
+		local x0, x1 = line(g.i0) + ROAD / 2, line(g.i1 + 1) - ROAD / 2
+		local z0, z1 = line(g.j0) + ROAD / 2, line(g.j1 + 1) - ROAD / 2
+		g.center = V((x0 + x1) / 2, 0, (z0 + z1) / 2)
+		g.w, g.d = x1 - x0, z1 - z0
+		local m = model("Place_" .. g.id, folder)
+		local isPark = g.kind == "park"
+		slab(m, g.center, g.w, g.d, if isPark then Color3.fromRGB(70, 120, 64) else CONCRETE, if isPark then Enum.Material.Grass else Enum.Material.Concrete)
+		GROUP_BUILD[g.kind](m, g)
+		-- lamps at its corners
+		streetLamp(g.center + V(g.w / 2 - 2, 0.6, -(g.d / 2 - 2)), math.atan2(1, -1), m)
+		streetLamp(g.center + V(-(g.w / 2 - 2), 0.6, g.d / 2 - 2), math.atan2(-1, 1), m)
+	end
+	-- the market street: a pedestrian street of stalls under strings of banners, a gate at its end
+	do
+		local mk = Map.MARKET
+		local m = model("MarketStreet", folder)
+		local x0, x1 = line(mk.k0) + ROAD / 2, line(mk.k1) - ROAD / 2
+		local z = line(mk.row)
+		part({ Name = "Paving", Size = V(x1 - x0, 1.2, ROAD), Position = V((x0 + x1) / 2, 0, z), Color = Color3.fromRGB(184, 160, 132), Material = Enum.Material.Pavement }, m)
+		local stalls = { Color3.fromRGB(220, 60, 60), Color3.fromRGB(60, 140, 220), Color3.fromRGB(240, 180, 50), Color3.fromRGB(70, 170, 90), Color3.fromRGB(230, 120, 40) }
+		local n = 0
+		for k = mk.k0, mk.k1 - 1 do
+			local a = line(k) + ROAD / 2 + 10
+			for s = 0, 3 do
+				local x = a + s * 25 + 6
+				for side = -1, 1, 2 do
+					n += 1
+					local zz = z + side * 13
+					local st = model(uid("Stall"), m)
+					part({ Name = "Counter", Size = V(10, 3.4, 5), Position = V(x, 2.3, zz), Color = Color3.fromRGB(130, 96, 64), Material = Enum.Material.Wood }, st)
+					role(deco({ Name = "Canopy", Size = V(12, 0.4, 6), Position = V(x, 8.6, zz), Color = stalls[n % #stalls + 1], Material = Enum.Material.Fabric }, st), "awning", if side < 0 then 180 else 0)
+					role(deco({ Name = "Goods", Size = V(3.6, 3, 3.6), Position = V(x + 2.4, 5.5, zz), Color = Color3.fromRGB(150, 112, 70), Material = Enum.Material.Wood }, st), "crate")
+				end
 			end
-			if (i + j) % 2 == 0 then
-				addSite("crossing_" .. i .. "_" .. j, "street", c + Vector3.new(0, 0, 0), "the crossing at block " .. i .. "-" .. j)
+			-- banners strung across, and lamps
+			role(deco({ Name = "Pennants", Size = V(0.3, 3, ROAD - 4), Position = V(line(k + 1) - ROAD / 2 - 6, 13, z), Color = stalls[k % #stalls + 1], Material = Enum.Material.Fabric }, m), "banner_cloth", 90)
+			if k > mk.k0 then
+				addSite("market_" .. k, "street", V(line(k), 0.6, z), string.format("Market Street, by the %s Ave stalls", ordinal(k + 1)))
+			end
+		end
+		-- the gate at the downtown end
+		local gx = x1 - 10
+		for side = -1, 1, 2 do
+			part({ Name = "GatePillar", Size = V(3, 22, 3), Position = V(gx, 11.6, z + side * (ROAD / 2 - 2)), Color = Color3.fromRGB(150, 40, 40), Material = Enum.Material.Wood }, m)
+		end
+		local beam = role(deco({ Name = "GateSign", Size = V(0.6, 5, ROAD), Position = V(gx, 20, z), Color = Color3.fromRGB(150, 40, 40) }, m), "sign_frame", -90)
+		signText(beam, Enum.NormalId.Right, "MARKET STREET", Color3.fromRGB(255, 220, 140), Color3.fromRGB(120, 30, 30))
+		signText(beam, Enum.NormalId.Left, "MARKET STREET", Color3.fromRGB(255, 220, 140), Color3.fromRGB(120, 30, 30))
+		Map.landmarks.market_gate = V(gx, 0.6, z)
+		for k = mk.k0, mk.k1 - 1 do
+			streetLamp(V(line(k) + ROAD / 2 + 4, 0.6, z), math.pi / 2, m)
+		end
+	end
+	-- signposts: each district's name at its edges
+	do
+		local m = model("Signposts", folder)
+		for _, d in Map.DISTRICTS do
+			for _, side in { "n", "s", "e", "w" } do
+				local i, j
+				local mi, mj = math.floor((d.i0 + d.i1) / 2), math.floor((d.j0 + d.j1) / 2)
+				if side == "n" then
+					i, j = mi, d.j0
+				elseif side == "s" then
+					i, j = mi, d.j1
+				elseif side == "e" then
+					i, j = d.i1, mj
+				else
+					i, j = d.i0, mj
+				end
+				local F = FACES[side]
+				local ni, nj = i + (if side == "e" then 1 elseif side == "w" then -1 else 0), j + (if side == "s" then 1 elseif side == "n" then -1 else 0)
+				local other = CELL_DISTRICT[key(ni, nj)]
+				if other and other ~= d then
+					local bc = Map.blockCenter(i, j)
+					local ns = side == "n" or side == "s"
+					-- (between the walking line and the kerb)
+					local at = bc + F.dir * (BLOCK / 2 - 1.2) + (if ns then V(-22, 0.6, 0) else V(0, 0.6, -22))
+					if d.id == "river" then
+						at = V(bc.X - 30, 0.6, if side == "n" then R.z0 + 1.5 else R.z1 - 1.5)
+					end
+					signpost(at, side, string.upper(d.name), "TO " .. string.upper(other.name), d.color, m)
+				end
 			end
 		end
 	end
 
-	-- the blocks: what each one is
-	local special = {
-		["2_2"] = "plaza", ["1_2"] = "association", ["3_2"] = "guild", ["2_1"] = "park", ["2_3"] = "parking",
-		["0_0"] = "industrial", ["4_0"] = "construction", ["0_4"] = "station", ["4_4"] = "residential",
-	}
-	for i = 0, Map.BLOCKS - 1 do
-		for j = 0, Map.BLOCKS - 1 do
-			local center = Map.blockCenter(i, j)
-			local kind = special[i .. "_" .. j] or (if rng:NextNumber() < 0.5 then "commercial" else "residential_tall")
-			local slabColor = if kind == "park" then Color3.fromRGB(70, 120, 64) else CONCRETE
-			part({ Name = "Block", Size = Vector3.new(Map.BLOCK, 1.2, Map.BLOCK), Position = center + Vector3.new(0, 0, 0), Color = slabColor, Material = if kind == "park" then Enum.Material.Grass else Enum.Material.Concrete })
-			-- curbs
-			for _, e in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
-				-- (the kerb's mesh runs along its X: turned for the kerbs that run along Z; its outer face to the road)
-				local turn = if e[1] > 0 then -90 elseif e[1] < 0 then 90 elseif e[2] > 0 then 180 else 0
-				role(deco({ Name = "Curb", Size = if e[1] ~= 0 then Vector3.new(0.8, 1.4, Map.BLOCK) else Vector3.new(Map.BLOCK, 1.4, 0.8), Position = center + Vector3.new(e[1] * Map.BLOCK / 2, 0.1, e[2] * Map.BLOCK / 2), Color = CURB }), "curb", turn)
+	-- the street sites: a few signalled crossings in every district
+	do
+		local per = {}
+		local list = {}
+		for _, n in nodes do
+			table.insert(list, n)
+		end
+		table.sort(list, function(a, b)
+			return a.key < b.key
+		end)
+		for _, n in list do
+			if n.signal then
+				local d = Map.districtAt(n.pos + V(1, 0, 1))
+				if d and (per[d.id] or 0) < 3 and hash(n.k, n.l, 11) < 0.4 then
+					per[d.id] = (per[d.id] or 0) + 1
+					addSite("crossing_" .. n.key, "street", n.pos, crossingName(n.k, n.l) .. " in " .. d.name)
+				end
 			end
-			-- sidewalk waypoints: the four corners and the middle of each side
-			local r = Map.BLOCK / 2 - 3
-			for _, off in { { -r, -r }, { 0, -r }, { r, -r }, { r, 0 }, { r, r }, { 0, r }, { -r, r }, { -r, 0 } } do
-				table.insert(Map.waypoints, center + Vector3.new(off[1], 0.7, off[2]))
-			end
-			-- lamps at the corners
-			for _, off in { { -1, -1 }, { 1, 1 } } do
-				streetLamp(center + Vector3.new(off[1] * (Map.BLOCK / 2 - 2), 0.6, off[2] * (Map.BLOCK / 2 - 2)), math.atan2(off[1], off[2]))
-			end
-			local inner = Map.BLOCK - 2 * Map.SIDEWALK - 6
-			if kind == "plaza" then
-				deco({ Name = "Paving", Size = Vector3.new(Map.BLOCK - 4, 0.1, Map.BLOCK - 4), Position = center + Vector3.new(0, 0.62, 0), Color = Color3.fromRGB(190, 182, 168), Material = Enum.Material.Pavement })
-				role(part({ Name = "Fountain", Shape = Enum.PartType.Cylinder, Size = Vector3.new(2, 22, 22), CFrame = CFrame.new(center + Vector3.new(0, 1.6, 22)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(170, 170, 176), Material = Enum.Material.Marble }), "fountain")
-				deco({ Name = "Water", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 19, 19), CFrame = CFrame.new(center + Vector3.new(0, 2.5, 22)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(80, 150, 200), Material = Enum.Material.Glass, Transparency = 0.3 })
-				-- the news screen: a big billboard the server writes headlines on
-				local frame = role(part({ Name = "ScreenFrame", Size = Vector3.new(44, 26, 2), Position = center + Vector3.new(0, 26, 46), Color = Color3.fromRGB(20, 22, 26), Material = Enum.Material.Metal }), "screen_frame")
-				role(part({ Name = "ScreenPost", Size = Vector3.new(3, 14, 3), Position = center + Vector3.new(0, 7, 46), Color = Color3.fromRGB(30, 32, 36), Material = Enum.Material.Metal }), "screen_post")
-				local screen = deco({ Name = "Screen", Size = Vector3.new(42, 24, 0.2), Position = center + Vector3.new(0, 26, 44.9), Color = Color3.fromRGB(10, 14, 22), Material = Enum.Material.Neon })
-				local gui = Instance.new("SurfaceGui")
-				gui.Face = Enum.NormalId.Front
-				gui.CanvasSize = Vector2.new(840, 480)
-				gui.LightInfluence = 0
-				gui.Parent = screen
-				local head = Instance.new("TextLabel")
-				head.Size = UDim2.new(1, 0, 0, 90)
-				head.BackgroundColor3 = Color3.fromRGB(28, 70, 160)
-				head.Text = "HUNTER NEWS · LIVE"
-				head.TextColor3 = Color3.new(1, 1, 1)
-				head.Font = Enum.Font.GothamBlack
-				head.TextScaled = true
-				head.Parent = gui
-				local body = Instance.new("TextLabel")
-				body.Name = "Headlines"
-				body.Position = UDim2.fromOffset(20, 100)
-				body.Size = UDim2.new(1, -40, 1, -110)
-				body.BackgroundTransparency = 1
-				body.TextColor3 = Color3.fromRGB(230, 236, 255)
-				body.Font = Enum.Font.GothamMedium
-				body.TextScaled = true
-				body.TextWrapped = true
-				body.TextXAlignment = Enum.TextXAlignment.Left
-				body.TextYAlignment = Enum.TextYAlignment.Top
-				body.Text = "No incidents reported."
-				body.Parent = gui
-				Map.screen = body
-				local _ = frame
-				for b = -1, 1, 2 do
-					role(part({ Name = "Bench", Size = Vector3.new(10, 1.6, 3), Position = center + Vector3.new(b * 30, 1.4, -10), Color = Color3.fromRGB(110, 80, 56), Material = Enum.Material.Wood }), "bench_park")
-				end
-				addSite("plaza", "plaza", center + Vector3.new(0, 0.6, -6), "the central plaza")
-				table.insert(Map.spawns, center + Vector3.new(-30, 3, -38))
-				table.insert(Map.spawns, center + Vector3.new(30, 3, -38))
-			elseif kind == "association" then
-				local b = building(center + Vector3.new(0, 0, 8), inner, inner * 0.7, 70, "glass")
-				local plate = role(deco({ Name = "AssocSign", Size = Vector3.new(40, 6, 0.4), Position = center + Vector3.new(0, 14, 8 - inner * 0.35 - 0.6), Color = Color3.fromRGB(240, 244, 255), Material = Enum.Material.SmoothPlastic }, b), "sign_frame")
-				signText(plate, Enum.NormalId.Front, "HUNTER ASSOCIATION", Color3.fromRGB(28, 70, 160), Color3.fromRGB(240, 244, 255))
-				signText(plate, Enum.NormalId.Back, "HUNTER ASSOCIATION", Color3.fromRGB(28, 70, 160), Color3.fromRGB(240, 244, 255))
-				table.insert(Map.spawns, center + Vector3.new(0, 3, -inner * 0.35 - 6))
-				-- the Association's entrance: its awning is a portico on two columns
-				local awning = b:FindFirstChild("Awning")
-				if awning and awning:IsA("BasePart") then
-					role(awning, "entrance_canopy")
-					for side = -1, 1, 2 do
-						covered(deco({ Name = "Column", Size = Vector3.new(0.9, 8.4, 0.9), Position = awning.Position + Vector3.new(side * 8.4, -4.2, -1.6), Color = Color3.fromRGB(200, 204, 212), Material = Enum.Material.Metal }, b))
-					end
-				end
-			elseif kind == "guild" then
-				local b = building(center, inner * 0.7, inner * 0.7, 160, "glass")
-				local crown = role(deco({ Name = "Crown", Size = Vector3.new(inner * 0.72, 6, inner * 0.72), Position = center + Vector3.new(0, 163, 0), Color = Color3.fromRGB(90, 160, 255), Material = Enum.Material.Neon }, b), "tower_crown")
-				local light = Instance.new("PointLight")
-				light.Color = Color3.fromRGB(90, 160, 255)
-				light.Range = 40
-				light.Parent = crown
-				local plate = role(deco({ Name = "GuildSign", Size = Vector3.new(30, 5, 0.4), Position = center + Vector3.new(0, 12, -inner * 0.35 - 0.6), Color = Color3.fromRGB(16, 20, 30) }, b), "sign_frame")
-				signText(plate, Enum.NormalId.Front, "GUILD TOWER", Color3.fromRGB(120, 190, 255))
-			elseif kind == "park" then
-				for _ = 1, 16 do
-					tree(center + Vector3.new(rng:NextNumber(-40, 40), 0.6, rng:NextNumber(-40, 40)), rng:NextNumber(0.9, 1.5))
-				end
-				deco({ Name = "Path", Size = Vector3.new(8, 0.1, Map.BLOCK - 6), Position = center + Vector3.new(0, 0.64, 0), Color = Color3.fromRGB(170, 150, 120), Material = Enum.Material.Ground })
-				addSite("park", "park", center + Vector3.new(0, 0.6, 0), "the park")
-			elseif kind == "parking" then
-				deco({ Name = "Lot", Size = Vector3.new(Map.BLOCK - 6, 0.1, Map.BLOCK - 6), Position = center + Vector3.new(0, 0.62, 0), Color = Color3.fromRGB(56, 58, 62), Material = Enum.Material.Asphalt })
-				for row = -2, 2 do
-					for col = -3, 3 do
-						if rng:NextNumber() < 0.6 then
-							car(center + Vector3.new(col * 12, 0.6, row * 18), if row % 2 == 0 then 0 else math.pi)
-						end
-						deco({ Name = "Line", Size = Vector3.new(0.4, 0.05, 14), Position = center + Vector3.new(col * 12 + 6, 0.68, row * 18), Color = Color3.fromRGB(230, 230, 230) })
-					end
-				end
-				addSite("parking", "parking", center + Vector3.new(0, 0.6, 0), "the parking lot")
-			elseif kind == "industrial" then
-				for k = -1, 1, 2 do
-					local w = building(center + Vector3.new(k * 24, 0, 10), 36, 50, 26, nil, "warehouse")
-					w.Name = "Warehouse"
-				end
-				for _ = 1, 10 do
-					local cont = role(part({ Name = "Container", Size = Vector3.new(8, 8.5, 20), CFrame = CFrame.new(center + Vector3.new(rng:NextNumber(-40, 40), 4.9, rng:NextNumber(-48, -24))) * CFrame.Angles(0, rng:NextInteger(0, 1) * math.pi / 2, 0), Color = NEON[rng:NextInteger(1, #NEON)]:Lerp(Color3.new(0.3, 0.3, 0.3), 0.5), Material = Enum.Material.CorrodedMetal }), "shipping_container")
-					local _ = cont
-				end
-				addSite("industrial", "industrial", center + Vector3.new(0, 0.6, -36), "the industrial yard")
-			elseif kind == "construction" then
-				for x = -1, 1 do
-					role(deco({ Name = "Scaffold", Size = Vector3.new(1, 50, 1), Position = center + Vector3.new(x * 20, 25.6, 20), Color = Color3.fromRGB(200, 160, 40), Material = Enum.Material.Metal }), "scaffold_pole")
-				end
-				role(deco({ Name = "CraneMast", Size = Vector3.new(3, 90, 3), Position = center + Vector3.new(-30, 45.6, 30), Color = Color3.fromRGB(230, 180, 40), Material = Enum.Material.Metal }), "crane_mast")
-				role(deco({ Name = "CraneJib", Size = Vector3.new(70, 3, 3), Position = center + Vector3.new(0, 90, 30), Color = Color3.fromRGB(230, 180, 40), Material = Enum.Material.Metal }), "crane_jib")
-				part({ Name = "Pit", Size = Vector3.new(60, 1, 40), Position = center + Vector3.new(0, 0.7, -10), Color = Color3.fromRGB(120, 96, 70), Material = Enum.Material.Ground })
-				for k = -2, 2 do
-					role(deco({ Name = "Barrier", Size = Vector3.new(10, 3, 0.5), Position = center + Vector3.new(k * 11, 2, -Map.BLOCK / 2 + 4), Color = if k % 2 == 0 then Color3.fromRGB(240, 140, 30) else Color3.fromRGB(240, 240, 240) }), "barrier_panel")
-				end
-				addSite("construction", "construction", center + Vector3.new(0, 1.2, -10), "the construction site")
-			elseif kind == "station" then
-				building(center + Vector3.new(0, 0, 18), inner, inner * 0.55, 46, nil, "brick")
-				local entrance = role(part({ Name = "SubwayEntrance", Size = Vector3.new(16, 8, 10), Position = center + Vector3.new(0, 4.6, -24), Color = Color3.fromRGB(40, 44, 52), Material = Enum.Material.Metal }), "subway_entrance")
-				local plate = role(deco({ Name = "SubwaySign", Size = Vector3.new(14, 2.6, 0.3), Position = center + Vector3.new(0, 10, -29.2), Color = Color3.fromRGB(30, 120, 70) }), "sign_frame")
-				signText(plate, Enum.NormalId.Front, "SUBWAY", Color3.new(1, 1, 1), Color3.fromRGB(30, 120, 70))
-				table.insert(Map.shelters, center + Vector3.new(0, 0.7, -30))
-				local _ = entrance
-				addSite("station", "station", center + Vector3.new(0, 0.6, -40), "the subway entrance")
+		end
+		-- the river walk
+		for t, x in Map.stairs or {} do
+			if t % 2 == 1 then
+				addSite("promenade_n" .. t, "riverside", V(x + 40, R.promY, (R.wall0 + R.water0) / 2), "the riverside walk")
 			else
-				-- ordinary blocks: two to four buildings
-				local tall = kind == "residential_tall" or kind == "residential"
-				local n = rng:NextInteger(2, 4)
-				for b = 1, n do
-					local w = inner / 2 - 2
-					local dx = if b % 2 == 0 then w / 2 + 2 else -w / 2 - 2
-					local dz = if b > 2 then w / 2 + 2 else -w / 2 - 2
-					local h = if tall then rng:NextInteger(40, 110) else rng:NextInteger(24, 70)
-					-- (a shop row with flats over it, or an apartment block, or a brick walk-up; glass is an office)
-					local look = if tall then (if b % 2 == 0 then "brick" else "apartment") else "shops"
-					building(center + Vector3.new(dx, 0, dz), w, w, h, if rng:NextNumber() < 0.3 then "glass" else nil, look)
-				end
-				if kind == "residential" then
-					addSite("residential_" .. i .. "_" .. j, "residential", center + Vector3.new(0, 0.6, 0), "an apartment courtyard")
-				end
+				addSite("promenade_s" .. t, "riverside", V(x + 40, R.promY, (R.wall1 + R.water1) / 2), "the south bank's riverside walk")
 			end
-			furnish(center, kind, i, j)
 		end
 	end
-	-- parked cars along some kerbs
-	for _ = 1, 24 do
-		local i, j = rng:NextInteger(0, Map.BLOCKS - 1), rng:NextInteger(0, Map.BLOCKS - 1)
-		local c = Map.blockCenter(i, j)
-		car(c + Vector3.new(Map.BLOCK / 2 + 4, 0, rng:NextNumber(-40, 40)), 0)
-	end
+
+	-- ── where people walk ──────────────────────────────────────────────────────
+	Map.buildWalks(cellInfo)
+
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "CitySpawn"
 	spawn.Anchored = true
 	spawn.Neutral = true
-	spawn.Size = Vector3.new(8, 1, 8)
+	spawn.Size = V(8, 1, 8)
 	spawn.Transparency = 1
 	spawn.CanCollide = false
-	spawn.Position = Map.spawns[1] or Map.ORIGIN + Vector3.new(0, 2, 0)
+	spawn.Position = Map.spawns[1] or Map.ORIGIN + V(0, 2, 0)
 	spawn.Parent = folder
 	folder.Parent = parent
 	-- the world kit over it: now if the place has it, else whenever it arrives (Hunter/WorldKit)
@@ -594,6 +1833,228 @@ function Map.build(parent: Instance): Model
 		pcall(WorldKit.watch, folder)
 	end
 	return folder
+end
+
+-- the walking graph: a ring round every block's sidewalk, crosswalks between blocks, the lanes
+-- through walk-up blocks, straight over the paved places, the river walks, the bridges
+function Map.buildWalks(cells: { [string]: any })
+	local W, L, D = Map.waypoints, Map.links, Map.wpDistrict
+	local function add(pos: Vector3): number
+		table.insert(W, pos)
+		table.insert(L, {})
+		local d = Map.districtAt(pos)
+		table.insert(D, d and d.id or "downtown")
+		return #W
+	end
+	-- (no path runs through the fountain, the pond or the tower's mound)
+	local function clear(a: Vector3, b: Vector3): boolean
+		for _, o in Map.obstacles do
+			local ab = V(b.X - a.X, 0, b.Z - a.Z)
+			local ao = V(o.pos.X - a.X, 0, o.pos.Z - a.Z)
+			local t = if ab.Magnitude > 1e-6 then math.clamp(ao:Dot(ab) / ab:Dot(ab), 0, 1) else 0
+			if (ao - ab * t).Magnitude < o.r + 2 then
+				return false
+			end
+		end
+		return true
+	end
+	local function join(a: number?, b: number?)
+		if a and b and a ~= b and not table.find(L[a], b) and clear(W[a], W[b]) then
+			table.insert(L[a], b)
+			table.insert(L[b], a)
+		end
+	end
+	local r = BLOCK / 2 - 3
+	local rings = {} :: { [string]: { number } }
+	-- (order: nw, n, ne, e, se, s, sw, w)
+	local OFF = { { -r, -r }, { 0, -r }, { r, -r }, { r, 0 }, { r, r }, { 0, r }, { -r, r }, { -r, 0 } }
+	for i = 0, N - 1 do
+		for j = 0, N - 1 do
+			local c = cells[key(i, j)]
+			if c and c.kind ~= "river" then
+				local center = Map.blockCenter(i, j)
+				local ring = {}
+				for t, o in OFF do
+					ring[t] = add(center + V(o[1], 0.7, o[2]))
+				end
+				for t = 1, 8 do
+					join(ring[t], ring[t % 8 + 1])
+				end
+				rings[c.key] = ring
+				-- through the middle: walk-up lanes, playgrounds, the open places (but where
+				-- something stands in the middle: the fountain, the pond, the TV tower, a tower frame)
+				local open = c.lanes or c.center or (c.group and (c.group.kind == "plaza" or c.group.kind == "park" or c.group.kind == "school"))
+				if open then
+					local mid = center + V(0, 0.7, 0)
+					local blocked = false
+					for _, lm in { Map.landmarks.pond, Map.landmarks.tv_tower, Map.landmarks.plaza } do
+						if lm and V(lm.X - mid.X, 0, lm.Z - mid.Z).Magnitude < 46 then
+							blocked = true
+						end
+					end
+					if c.group and c.group.kind == "school" then
+						blocked = i == c.group.i0 -- (the school building)
+					end
+					if not blocked then
+						local hub = add(mid)
+						for _, t in { 2, 4, 6, 8 } do
+							join(hub, ring[t])
+						end
+					end
+				end
+			end
+		end
+	end
+	-- across the roads (at the crossings: corner to corner), and straight over paved ones
+	for i = 0, N - 1 do
+		for j = 0, N - 1 do
+			local a = rings[key(i, j)]
+			if a then
+				local east = rings[key(i + 1, j)]
+				if east and nsSegment(i + 1, j) ~= "water" then
+					join(a[3], east[1])
+					join(a[5], east[7])
+					if nsSegment(i + 1, j) == "paved" then
+						join(a[4], east[8])
+					end
+				end
+				local south = rings[key(i, j + 1)]
+				if south and ewSegment(i, j + 1) ~= "water" then
+					join(a[7], south[1])
+					join(a[5], south[3])
+					if ewSegment(i, j + 1) == "paved" then
+						join(a[6], south[2])
+					end
+				end
+			end
+		end
+	end
+	-- the river: the upper walks and the promenades along each bank, the stairs between them,
+	-- the bridges across, and the blocks on the riverside roads across to the walk
+	local walkN, walkS, promN, promS = {}, {}, {}, {}
+	local cuts = {}
+	for _, k in Map.BRIDGES do
+		cuts[k] = true
+	end
+	for m = 0, 2 * N do
+		local x = line(0) + m * PITCH / 2
+		local onBridge = m % 2 == 0 and cuts[m / 2]
+		if onBridge then
+			-- (the walk crosses the bridge's head on its sidewalks)
+			walkN[m] = add(V(x + ROAD / 2 + 3, 0.7, R.z0 + 5))
+			walkS[m] = add(V(x + ROAD / 2 + 3, 0.7, R.z1 - 5))
+		else
+			walkN[m] = add(V(x, 0.7, R.z0 + 5))
+			walkS[m] = add(V(x, 0.7, R.z1 - 5))
+		end
+		promN[m] = add(V(x, R.promY + 0.1, (R.wall0 + R.water0) / 2))
+		promS[m] = add(V(x, R.promY + 0.1, (R.wall1 + R.water1) / 2))
+		if m > 0 then
+			join(walkN[m - 1], walkN[m])
+			join(walkS[m - 1], walkS[m])
+			join(promN[m - 1], promN[m])
+			join(promS[m - 1], promS[m])
+		end
+	end
+	-- the stairs (down the ramp: its top on the walk, onto its head, down it, its foot on the
+	-- promenade; the ramp drops 10.6 studs over 22)
+	for _, x in Map.stairs or {} do
+		local run = 22
+		local slope = (0.6 - R.promY) / run
+		for _, b in { { walkN, promN, R.wall0 + 3.5, (R.wall0 + R.water0) / 2, R.z0 + 7 }, { walkS, promS, R.wall1 - 3.5, (R.wall1 + R.water1) / 2, R.z1 - 7 } } do
+			local top = add(V(x + 1, 0.7, b[5]))
+			local head = add(V(x + 2, 0.6 - 2 * slope + 0.1, b[3]))
+			local mid = add(V(x + run / 2, 0.6 - run / 2 * slope + 0.1, b[3]))
+			local foot = add(V(x + run + 4, R.promY + 0.1, b[4]))
+			join(top, head)
+			join(head, mid)
+			join(mid, foot)
+			local m = math.clamp(math.floor((x - line(0)) / (PITCH / 2) + 0.5), 0, 2 * N)
+			join(top, b[1][m])
+			join(foot, b[2][m])
+			join(foot, b[2][math.min(2 * N, m + 1)])
+		end
+	end
+	-- the bridges' sidewalks
+	for _, k in Map.BRIDGES do
+		local x = line(k) + ROAD / 2 + 3
+		local prev = walkN[2 * k]
+		for t = 1, 3 do
+			local p = add(V(x, 0.7, R.z0 + (R.z1 - R.z0) * t / 4))
+			join(prev, p)
+			prev = p
+		end
+		join(prev, walkS[2 * k])
+	end
+	-- the blocks on the riverside roads, across to the walk
+	for i = 0, N - 1 do
+		local north = rings[key(i, R.j0 - 1)]
+		local south = rings[key(i, R.j1 + 1)]
+		if north then
+			join(north[7], walkN[2 * i])
+			join(north[5], walkN[2 * i + 2])
+		end
+		if south then
+			join(south[1], walkS[2 * i])
+			join(south[3], walkS[2 * i + 2])
+		end
+	end
+	-- (the busier the district, the more people start there)
+	Map.rings = rings
+end
+
+-- ── asking the city ─────────────────────────────────────────────────────────────
+function Map.sitesIn(id: string): { any }
+	local out = {}
+	for _, s in Map.sites do
+		if s.district == id then
+			table.insert(out, s)
+		end
+	end
+	return out
+end
+function Map.waypointsIn(id: string): { Vector3 }
+	local out = {}
+	for i, p in Map.waypoints do
+		if Map.wpDistrict[i] == id then
+			table.insert(out, p)
+		end
+	end
+	return out
+end
+function Map.sitesNear(pos: Vector3, radius: number): { any }
+	local out = {}
+	for _, s in Map.sites do
+		if (s.pos - pos).Magnitude <= radius then
+			table.insert(out, s)
+		end
+	end
+	return out
+end
+-- where the next Gate opens: most often near someone walking the city (the city is big: a Gate
+-- across town is one nobody sees), else anywhere
+function Map.pickSite(roll: number?): any
+	local r = roll or math.random()
+	if r < 0.75 then
+		local near = {}
+		pcall(function()
+			for _, player in game:GetService("Players"):GetPlayers() do
+				local ch = player.Character
+				local root = ch and ch:GetAttribute("HunterLive") and ch:FindFirstChild("HumanoidRootPart")
+				if root and root:IsA("BasePart") and root.Position.Y > -200 then
+					table.insert(near, root.Position)
+				end
+			end
+		end)
+		if #near > 0 then
+			local at = near[math.random(1, #near)]
+			local list = Map.sitesNear(at, 520)
+			if #list > 0 then
+				return list[math.random(1, #list)]
+			end
+		end
+	end
+	return Map.sites[math.random(1, #Map.sites)]
 end
 
 return Map
