@@ -548,9 +548,14 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		Parent = btn,
 	}, { Kit.list(3) })
 	Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 15, TextColor3 = C.ink, TextTransparency = fade, LayoutOrder = 1, ZIndex = 3, Parent = mid })
-	-- what kind of thing this is, in three words
+	-- what kind of thing this is, in three words (a way into a Gate: GO IN, what's in there, how
+	-- many rooms; it's walked into and fought for real)
+	local goIn = choice.go == true and clash ~= nil and clash.threat ~= nil
 	if clash then
-		local kindText = if clash.fight
+		local rooms = if type(choice.stages) == "table" then #choice.stages else 0
+		local kindText = if goIn
+			then "GO IN" .. (if clash.foe and clash.foe.name then "  ·  " .. string.upper(clash.foe.name) else "") .. (if rooms > 1 then string.format("  ·  %d ROOMS", rooms) elseif rooms == 1 then "  ·  ONE ROOM" else "")
+			elseif clash.fight
 			then "FIGHT" .. (if clash.foe and clash.foe.name then "  ·  " .. string.upper(clash.foe.name) else "")
 			else string.upper((sdef and sdef.name) or tostring(clash.stat)) .. " CHECK"
 		if sdef and ctx.state and ctx.state.life and ctx.state.life.stats and statKey then
@@ -572,8 +577,25 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		Tip.attach(btn, choice.label, choice.hint)
 	end
 
+	-- a way into a Gate shows how dangerous it is for you (and your party), in a word and five
+	-- steps, never a percentage
+	if goIn then
+		local t = clash.threat
+		local level = math.clamp(tonumber(t.level) or 3, 1, 5)
+		local THREAT_COLOR = { C.good or Color3.fromRGB(90, 200, 120), Color3.fromRGB(120, 190, 255), Color3.fromRGB(255, 190, 80), Color3.fromRGB(255, 110, 80), Color3.fromRGB(220, 40, 60) }
+		local color = THREAT_COLOR[level]
+		local box = new("Frame", { Name = "Threat", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(oddsW, 48), ZIndex = 3, Parent = btn })
+		Kit.caps({ Name = "ThreatWord", Text = string.upper(tostring(t.word or "?")), FontFace = F.display, TextSize = if level == 5 then 15 else 17, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.new(1, 0, 0, 22), ZIndex = 3, Parent = box })
+		local steps = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 6), ZIndex = 3, Parent = box }, { Kit.list(3, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right) })
+		for i = 1, 5 do
+			new("Frame", { BackgroundColor3 = if i <= level then color else (if dark then C.panelLo else C.paperEdge), BackgroundTransparency = fade, BorderSizePixel = 0, Size = UDim2.new(0.2, -3, 1, 0), LayoutOrder = i, ZIndex = 4, Parent = steps }, { Kit.corner(2) })
+		end
+		Kit.caps({ Name = "ThreatTag", Text = "THREAT", Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 12), TextSize = 9, TextColor3 = C.inkSub, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = box })
+		if t.line then
+			Tip.attach(box, string.upper(tostring(t.word)), tostring(t.line))
+		end
 	-- the odds: a number and a meter. A fight shows your best way in.
-	if clash then
+	elseif clash then
 		local p = clash.bestOdds or clash.odds or 0
 		local color = oddsColor(p)
 		local box = new("Frame", {
