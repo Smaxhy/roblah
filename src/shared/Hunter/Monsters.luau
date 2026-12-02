@@ -2557,7 +2557,8 @@ function Monsters.bossDetail(model: Model, force: boolean?): number
 	local metal = rgb(70, 64, 72)
 	local gold = GOLD
 	local glow = d.eye
-	local head = find("Head", "Skull", "InsectHead", "WyrmHead", "Hood")
+	-- (a floating one's head is its hood: a lich's skull sits inside it)
+	local head = if gait == "float" then find("Hood", "Head") else find("Head", "Skull", "InsectHead", "WyrmHead", "Hood")
 	local torso = find("Torso", "Ribs", "Robe", "Thorax", "Chest")
 	local body = find("Body", "Carapace", "Shell")
 	local beast = gait == "quad" or gait == "flyer" or gait == "spider" or gait == "crawler" or gait == "hexapod" or gait == "slither" or gait == "centaur"
