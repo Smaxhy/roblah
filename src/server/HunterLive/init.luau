@@ -717,10 +717,12 @@ function HunterLive.install(S)
 		for _, r in Npcs.responders do
 			if r.kind == "hunter" and r.fighter and r.model.Parent and r.hum.Health > 0 then
 				local root = r.model.PrimaryPart
-				local best, bd = nil, 160
+				-- (a raid ally fights the monsters of its own dungeon, close by; a Hunter in the
+				-- street, anything within a block)
+				local best, bd = nil, if r.dungeon then 70 else 160
 				for _, m in Npcs.monsters do
 					local mr = m.model.PrimaryPart
-					if mr and m.hum.Health > 0 then
+					if mr and m.hum.Health > 0 and (r.dungeon == nil or m.dungeon == r.dungeon) then
 						local d = (mr.Position - root.Position).Magnitude
 						if d < bd then
 							best, bd = m, d
@@ -729,12 +731,15 @@ function HunterLive.install(S)
 				end
 				if best then
 					r.hum:MoveTo(best.model.PrimaryPart.Position)
-					if bd < 8 and now > r.cool then
+					if bd < 8 + (best.def.size or 1) * 2 and now > r.cool then
 						r.cool = now + 0.9
-						best.hum:TakeDamage(RANK_DMG[math.clamp(best.rank, 1, 6)] * 0.8)
+						-- (an ally hits as hard as its own rank; a passing Hunter, as hard as the monster's)
+						best.hum:TakeDamage(RANK_DMG[math.clamp(r.rank or best.rank, 1, 6)] * 0.8)
 						local a, b = root.Position, best.model.PrimaryPart.Position
 						fx("slash", { from = { a.X, a.Y, a.Z }, to = { b.X, b.Y, b.Z }, rank = best.rank, kind = best.kind })
 					end
+				elseif r.follow then
+					r.hum:MoveTo(r.follow)
 				end
 			end
 		end

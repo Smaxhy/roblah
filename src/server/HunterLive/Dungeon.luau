@@ -182,6 +182,105 @@ function Dungeon.install(L: any)
 			end
 		end
 	end
+	-- THE PARTY (Engine/Party: the raid's allies, b.allies): the friends a Hunter raids with come
+	-- in with them as Hunters of their own (an NPC each, dressed by a look seeded from who they
+	-- are), fight the room's monsters beside them, follow them from room to room, and can be
+	-- brought down. What they took goes back to the raid (a.hp, a.down) for Party.afterBattle.
+	local Looks: any = nil
+	pcall(function()
+		Looks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Looks"))
+	end)
+	local ALLY_HP = { 160, 260, 420, 700, 1100, 2000 }
+	local MAX_ALLIES = 4
+	local function lookFor(a: any): any
+		if not Looks or not Looks.random then
+			return nil
+		end
+		local seed = 7
+		for i = 1, #tostring(a.key or a.name or "") do
+			seed = (seed * 31 + string.byte(tostring(a.key or a.name), i)) % 2147483647
+		end
+		local r = Random.new(seed)
+		return Looks.random(function(lo, hi)
+			return r:NextInteger(lo, hi)
+		end)
+	end
+	local function bringAllies(inst: any)
+		local b = inst.hostLife and inst.hostLife.battle
+		if inst.alliesIn or not b or type(b.allies) ~= "table" or #b.allies == 0 or not Npcs.responder then
+			return
+		end
+		inst.alliesIn = true
+		inst.allies = {}
+		local entry: CFrame = inst.layout.entry
+		for i, a in b.allies do
+			if i > MAX_ALLIES then
+				break
+			end
+			local side = (if i % 2 == 0 then 1 else -1) * (4 + math.floor((i - 1) / 2) * 4)
+			local at = (entry * CFrame.new(side, -3, 5 + math.floor((i - 1) / 2) * 3)).Position
+			local ok, r = pcall(Npcs.responder, "hunter", at, at + entry.LookVector * 20, lookFor(a))
+			if ok and r then
+				local rank = math.clamp(tonumber(a.rank) or 1, 1, 6)
+				r.fighter = true
+				r.dungeon = inst.id
+				r.ally = a
+				r.rank = rank
+				r.hum.MaxHealth = ALLY_HP[rank]
+				r.hum.Health = ALLY_HP[rank] * math.clamp((tonumber(a.hp) or 1) / math.max(1, tonumber(a.maxHp) or 1), 0.1, 1)
+				-- (what the HUD is told: kept here, so a body that is gone can still be described)
+				r.hpNow, r.maxNow = r.hum.Health, r.hum.MaxHealth
+				r.model.Name = tostring(a.name or "Hunter")
+				r.model:SetAttribute("Ally", tostring(a.name or "Hunter"))
+				r.model:SetAttribute("Rank", rank)
+				r.model:SetAttribute("Class", a.class)
+				r.slot = side
+				table.insert(inst.allies, r)
+			end
+		end
+	end
+	-- (each step) the allies' Health goes back to the raid; when nothing is left to fight in
+	-- reach, they come after the host
+	local function stepAllies(inst: any): boolean
+		local changed = false
+		for _, r in inst.allies or {} do
+			local a = r.ally
+			local alive = r.model ~= nil and r.model.Parent ~= nil and r.hum.Health > 0
+			r.hpNow = if alive then r.hum.Health else 0
+			if a then
+				a.hp = if alive then math.floor((tonumber(a.maxHp) or 1) * r.hum.Health / math.max(1, r.hum.MaxHealth)) else 0
+				if not alive and not a.down then
+					a.down = true
+					changed = true
+					local root = r.model and r.model.PrimaryPart
+					if root then
+						L.fx("allyDown", { at = { root.Position.X, root.Position.Y, root.Position.Z }, name = a.name })
+					end
+					task.delay(3, function()
+						pcall(Npcs.removeResponder, r)
+					end)
+				end
+			end
+			if alive then
+				local host = inst.host
+				local hroot = host and host.Character and host.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+				local root = r.model.PrimaryPart
+				if hroot and root then
+					local far = (hroot.Position - root.Position).Magnitude
+					r.follow = if far > 14 then hroot.Position + hroot.CFrame.RightVector * (r.slot or 4) - hroot.CFrame.LookVector * 4 else nil
+				end
+			end
+		end
+		-- (their Health on the HUD, about once a second)
+		local now = os.clock()
+		if #(inst.allies or {}) > 0 and now - (inst.alliesToldAt or 0) >= 1 then
+			inst.alliesToldAt = now
+			changed = true
+		end
+		return changed
+	end
+	D.allyHp = ALLY_HP
+
 	-- which monster stands for each boss, and how big (Games/<pack>/BossScenes, when there is one)
 	local BossScenes: any = nil
 	do
@@ -276,6 +375,17 @@ function Dungeon.install(L: any)
 			objective = objective,
 			boss = boss,
 			potions = if w then (w.potions or 0) else nil,
+			party = (function()
+				local list = nil
+				for _, r in inst.allies or {} do
+					local a = r.ally
+					if a then
+						list = list or {}
+						table.insert(list, { name = a.name, rank = a.rank, class = a.class, hp = if a.down then 0 else math.max(0, math.floor(r.hpNow or 0)), maxHp = math.floor(r.maxNow or 1), down = a.down == true or nil, npc = true })
+					end
+				end
+				return list
+			end)(),
 			summary = if inst.done then { kills = inst.kills, seconds = math.floor((inst.endedAt or os.clock()) - inst.startedAt), dealt = math.floor(inst.dealt), taken = math.floor(inst.taken) } else nil,
 		}
 	end
@@ -594,6 +704,10 @@ function Dungeon.install(L: any)
 				pcall(Npcs.removeMonster, m)
 			end
 		end
+		for _, r in inst.allies or {} do
+			pcall(Npcs.removeResponder, r)
+		end
+		inst.allies = {}
 		for player in inst.players do
 			if byPlayer[player] == inst then
 				putOutside(player)
@@ -724,6 +838,10 @@ function Dungeon.install(L: any)
 		inst.players[player] = "in"
 		byPlayer[player] = inst
 		L.event:FireClient(player, { walk = true })
+		-- (the host's raid party comes in behind them)
+		if player == inst.host then
+			bringAllies(inst)
+		end
 		tell(inst)
 	end
 
@@ -899,6 +1017,9 @@ function Dungeon.install(L: any)
 
 	function D.step(now: number)
 		for _, inst in instances do
+			if not inst.done and stepAllies(inst) then
+				tell(inst)
+			end
 			if inst.done then
 				if now >= (inst.closeAt or 0) then
 					destroy(inst)

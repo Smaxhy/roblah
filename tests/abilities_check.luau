@@ -1368,7 +1368,7 @@ do
 				session.profile.Data.life = l
 				return l
 			end
-			local function goIn(l: any, id: string): boolean
+			local function goIn(l: any, id: string, before: ((any) -> ())?): boolean
 				local cfg = HW.config(pack)
 				local _, mode = HW.modeOf(sim, l)
 				local inc = HW.spawn(l, { cfg = cfg, mode = mode, year = l.year, district = sim:districtDef(l), districtId = l.district, rank = 3 })
@@ -1382,6 +1382,9 @@ do
 					end
 				end
 				sim:choose(l, go, nil)
+				if before and l.battle then
+					before(l)
+				end
 				return l.battle ~= nil and S.HunterLive.enterDungeon(serverPlayer, session)
 			end
 			local function lastDungeon(from: number): any
@@ -1650,7 +1653,72 @@ do
 			check(inst4 ~= nil and #inst4.rooms == 1 and inst4.kind == "break", "a break is one room, in the street")
 			serverLog.onServer(serverPlayer, "leaveDungeon")
 
+			-- 4. the raid party comes in too, fights, follows, and can fall
+			do
+			local life5 = raider(4247)
+			local nP = #serverLog.one
+			check(goIn(life5, "hw_raid_C", function(l)
+				l.battle.allies = {
+					{ key = "ally:901", rel = 901, name = "Han Jae-won", rank = 3, class = "tanker", hp = 420, maxHp = 420 },
+					{ key = "ally:902", rel = 902, name = "Seo Ye-rin", rank = 3, class = "healer", hp = 380, maxHp = 380 },
+				}
+			end), "a raid with a party can be gone into")
+			local inst5 = D.of(serverPlayer)
+			local allies = inst5 and inst5.allies or {}
+			local entryAt = inst5.layout.entry.Position
+			local near = #allies == 2
+			for _, r in allies do
+				local rp = r.model.PrimaryPart.Position
+				if (rp - entryAt).Magnitude > 20 or r.model:GetAttribute("Ally") == nil then
+					near = false
+				end
+			end
+			check(near, "the party comes in behind the Hunter, each a Hunter of their own (" .. #allies .. ")")
+			local v5 = lastDungeon(nP)
+			check(type(v5) == "table" and type(v5.party) == "table" and #v5.party == 2 and v5.party[1].name == "Han Jae-won", "and the HUD hears who is in there with them")
+			-- the host stands back; the party goes at the room
+			step(14)
+			local room5 = inst5.rooms[1]
+			local pool0 = 0
+			for _, m in room5.monsters do
+				pool0 += D.hpOf(m)
+			end
+			for _, r in allies do
+				r.model:PivotTo(roblox.CFrame.new(room5.monsters[1].model.PrimaryPart.Position + roblox.Vector3.new(3, 0, 0)))
+			end
+			for _ = 1, 12 do
+				local hum5 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+				hum5.Health = hum5.MaxHealth
+				step(1)
+			end
+			local pool1 = 0
+			for _, m in room5.monsters do
+				pool1 += D.hpOf(m)
+			end
+			check(pool1 < pool0, string.format("the party fights the room's monsters (%.0f of %.0f left)", pool1, pool0))
+			allies[1].hum.Health = 0
+			step(2)
+			local v6 = lastDungeon(nP)
+			local downSeen = false
+			for _, a in (v6 and v6.party) or {} do
+				if a.name == "Han Jae-won" and a.down then
+					downSeen = true
+				end
+			end
+			check(life5.battle and life5.battle.allies[1].down == true and life5.battle.allies[1].hp == 0 and downSeen, "an ally brought down stays down, and the raid knows it (" .. tostring(life5.battle ~= nil) .. " " .. tostring(life5.battle and life5.battle.allies[1].down) .. " " .. tostring(life5.battle and life5.battle.allies[1].hp) .. " " .. tostring(downSeen) .. " " .. tostring(inst5.done) .. " " .. tostring(inst5.state) .. ")")
+			serverLog.onServer(serverPlayer, "leaveDungeon")
+			step(40)
+			local left5 = 0
+			for _, r in Npcs.responders do
+				if r.dungeon == inst5.id then
+					left5 += 1
+				end
+			end
+			check(life5.alive and life5.battle == nil and left5 == 0, "pulling out takes the party out with them (" .. left5 .. " left behind)")
+			end
+
 			-- ── DUELS, FOUGHT FOR REAL (server/HunterLive/Arena.luau, through server/Duels) ──
+			do
 			local Ar = S.HunterLive.arena
 			check(Ar ~= nil, "the live server has a sparring hall for duels")
 			local rival: any = { UserId = 8, Name = "Rival", DisplayName = "Rival", Parent = wsReal, Character = nil }
@@ -1851,6 +1919,7 @@ do
 			step(40)
 			S.sessions[rival] = nil
 			table.remove(otherPlayers, table.find(otherPlayers, rival))
+			end
 		end
 	end
 	Loader.globals.os = nil

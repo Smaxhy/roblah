@@ -1722,6 +1722,13 @@ function HunterLive.start(opts: any?)
 							end
 						end
 					end
+					-- (and the raid party that came in with you: dungeon.party, from the server)
+					if dungeon and type(dungeon.party) == "table" then
+						for _, a in dungeon.party do
+							party = party or {}
+							table.insert(party, a)
+						end
+					end
 					hud:setParty(party)
 					-- the Gate nearest you, when you're not inside one
 					local best, bd = nil, 160
