@@ -50,6 +50,10 @@ local GateVfx = require(script.Parent:WaitForChild("GateVfx"))
 local MonsterAnim = require(script.Parent:WaitForChild("MonsterAnim"))
 local SkillFx = require(script.Parent:WaitForChild("SkillFx"))
 local WeaponFx = require(script.Parent:WaitForChild("WeaponFx"))
+-- the cutscenes (the server's fx "cine", the duel's count-in, a rank up) and the camera you
+-- drive while you walk: client/Cinematics, client/PlayerCamera
+local Cinematics = require(script.Parent:WaitForChild("Cinematics"))
+local PlayerCamera = require(script.Parent:WaitForChild("PlayerCamera"))
 local C, F = Theme.colors, Theme.fonts
 
 local HunterLive = {
@@ -575,6 +579,7 @@ function HunterLive.start(opts: any?)
 		if type(d.prog) == "table" and HunterLive.onProg then
 			HunterLive.onProg(d.prog)
 		end
+		pcall(function() require(script.Parent:FindFirstChild("LiveEvents") :: any).on(d) end) -- (city events: client/LiveEvents, the events HUD)
 	end)
 	task.spawn(function()
 		local res = call("hwLive")
@@ -986,6 +991,7 @@ function HunterLive.start(opts: any?)
 		if hrp0 then
 			pcall(CombatFx.dash, hrp0.Position, hrp0.Position + dir * 13, Color3.fromRGB(170, 210, 255), ch)
 		end
+		PlayerCamera.kick("dodge")
 		dash(dir)
 		Event:FireServer("dodge", { dir = { x = dir.X, y = 0, z = dir.Z } })
 	end
@@ -1012,6 +1018,7 @@ function HunterLive.start(opts: any?)
 						plungeAt = os.clock()
 						local v = hrp.AssemblyLinearVelocity
 						hrp.AssemblyLinearVelocity = Vector3.new(v.X * 0.25, -95, v.Z * 0.25)
+						PlayerCamera.kick("plunge")
 						Event:FireServer("attack", { air = true })
 						return
 					end
@@ -1460,6 +1467,10 @@ function HunterLive.start(opts: any?)
 			hud:say(d)
 		end
 	end
+	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
+	function COMBAT_FX.cine(d: any)
+		Cinematics.play(d)
+	end
 	-- a blow that is coming, marked on the floor: { id, shape, at, time, source, radius, inner,
 	-- length, width, angle, dir }
 	function COMBAT_FX.telegraph(d: any)
@@ -1554,6 +1565,7 @@ function HunterLive.start(opts: any?)
 			pcall(CombatFx.impact, at + Vector3.new(0, 1, 0), { element = d.element, weight = 2 })
 			if d.player == player.UserId then
 				pcall(CombatFx.shake, 0.9)
+				PlayerCamera.kick("land")
 				if d.hit then
 					pcall(CombatFx.hitstop, 0.07)
 				end
@@ -1624,6 +1636,7 @@ function HunterLive.start(opts: any?)
 			local a = d.arena
 			local view: any = false
 			if type(a) == "table" then
+				Cinematics.duelInfo(a)
 				local them = type(a.them) == "table" and a.them or {}
 				local letters = { "E", "D", "C", "B", "A", "S" }
 				local state = if a.state == "count" then "enter" elseif a.state == "won" or a.state == "lost" then a.state else "fight"
@@ -1667,6 +1680,12 @@ function HunterLive.start(opts: any?)
 		local fx = type(d.fx) == "string" and COMBAT_FX[d.fx]
 		if fx then
 			fx(d)
+		end
+		-- (the duel's count-in is filmed: between the two of you, until "duelGo")
+		if d.fx == "duelCount" then
+			Cinematics.duelCount(d)
+		elseif d.fx == "duelGo" then
+			Cinematics.cut("duel")
 		end
 		-- (vfx) elites, chests, a boss's summons and openings, sealed Gates, statuses taking hold, a
 		-- party member down, the duel's count-in: client/CombatFx draws those itself
@@ -1819,6 +1838,95 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
+	-- ── cutscenes and the camera: what they need to know of this client ──
+	Cinematics.configure({
+		root = fxRoot,
+		-- the HUD and the dock step aside while one plays (and come back as they were)
+		hud = function()
+			local was = { combatGui.Enabled, gui.Enabled }
+			combatGui.Enabled = false
+			gui.Enabled = false
+			return function()
+				combatGui.Enabled = was[1]
+				gui.Enabled = was[2]
+			end
+		end,
+		walking = function()
+			return HunterLive.walking
+		end,
+		where = function()
+			local ch = player.Character
+			return if dungeon or (ch and ch:GetAttribute("Dungeon") ~= nil) then "dungeon" else "city"
+		end,
+		-- in a fight: something alive and close (the city's spectacles leave you to it)
+		busy = function()
+			local ch = player.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not hrp then
+				return false
+			end
+			for m in monsters do
+				local _, r = alive(m)
+				if r and (r.Position - hrp.Position).Magnitude < 45 then
+					return true
+				end
+			end
+			return false
+		end,
+		models = function()
+			return monsters
+		end,
+		gateNear = function(at: Vector3)
+			local best, bd = nil, 70
+			for _, g in gates do
+				if (g.pos - at).Magnitude < bd then
+					best, bd = g, (g.pos - at).Magnitude
+				end
+			end
+			return best and { core = best.core, size = best.size, vfx = best.vfx, center = best.center, red = best.snap.red == true }
+		end,
+	})
+	PlayerCamera.start({
+		root = fxRoot,
+		target = function()
+			return if target and target.locked and alive(target.model) then target.model else nil
+		end,
+		-- the boss near you in a dungeon (looked for twice a second, wherever it was built)
+		boss = (function()
+			local found, at = nil, -10
+			return function()
+				if os.clock() - at > 0.5 then
+					at = os.clock()
+					found = nil
+					local ch = player.Character
+					local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+					if dungeon and hrp then
+						for m in monsters do
+							local _, r = alive(m)
+							if r and m:GetAttribute("Boss") and (r.Position - hrp.Position).Magnitude < 160 then
+								found = m
+								break
+							end
+						end
+						found = found or CombatFx.findModel("Boss")
+					end
+				end
+				return found
+			end
+		end)(),
+		inDungeon = function()
+			local ch = player.Character
+			return dungeon ~= nil or (ch ~= nil and ch:GetAttribute("Dungeon") ~= nil)
+		end,
+		blocked = function()
+			return Cinematics.active()
+		end,
+		input = function()
+			return CombatInput.kind()
+		end,
+		sync = Cinematics.syncPrefs,
+	})
+
 	local hidden: { ScreenGui } = {}
 	local savedLighting: any = nil
 	local playerList: boolean? = nil
@@ -1830,11 +1938,16 @@ function HunterLive.start(opts: any?)
 		relayout()
 		hud:setVisible(on)
 		if not on then
+			Cinematics.abort()
+			PlayerCamera.setActive(false)
 			panel.Visible = false
 			setTarget(nil, false)
 			CombatWorld.clear()
 		else
 			watchWorld()
+			PlayerCamera.setActive(true)
+			-- (a rank that rose while you were living your life is celebrated as you step out)
+			task.delay(1.5, Cinematics.tryPending)
 		end
 		for _, b in Backdrops do
 			b.paused = on
@@ -1956,6 +2069,8 @@ function HunterLive.start(opts: any?)
 					local key = string.format("%s|%s|%s|%s", tostring(rank), tostring(cls), tostring(base), tostring(ch:GetAttribute("WeaponStars")))
 					if key ~= lastIdentity then
 						lastIdentity = key
+						-- (a rank that went up is a moment: client/Cinematics)
+						Cinematics.seeRank(rank)
 						local weapon = nil
 						if okWeapons and type(base) == "string" then
 							pcall(function()
@@ -2047,8 +2162,8 @@ function HunterLive.start(opts: any?)
 	end)
 	CombatInput.start({
 		active = function()
-			-- (the long game's panel has the controls while it's open)
-			return HunterLive.walking and not ProgressionPanel.isOpen()
+			-- (the long game's panel has the controls while it's open; a cutscene, while it plays)
+			return HunterLive.walking and not ProgressionPanel.isOpen() and not Cinematics.blocking()
 		end,
 		onAction = function(action: string, data: any?)
 			hudAction(action, data)

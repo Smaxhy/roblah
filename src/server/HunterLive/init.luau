@@ -52,6 +52,8 @@ local Dungeon = require(script:WaitForChild("Dungeon"))
 local Arena = require(script:WaitForChild("Arena"))
 -- the long game: XP and Hunter Level, the constellation, mastery, titles (it alone grants them)
 local Progress = require(script:WaitForChild("Progress"))
+-- (city events: breaks in waves, world bosses, Gate storms, mana surges, Red Gate alarms)
+local Events = require(script:WaitForChild("Events"))
 
 local HunterLive = {}
 
@@ -163,6 +165,7 @@ function HunterLive.install(S)
 			pp.Parent = box
 			box.Parent = crystals
 		end
+		return c
 	end
 
 	-- ── hair accessories (Roblox's own, loaded once, kept for previews) ──
@@ -445,6 +448,9 @@ function HunterLive.install(S)
 	-- ── incidents ──
 	local incidents: { any } = {}
 	local serial = 0
+	-- (city events: server/HunterLive/Events.luau, installed further down; the hooks it needs are
+	-- marked "(city events)": a Gate opening, a break beginning and ending, a blow, the screen)
+	local Ev: any = nil
 	local live = { rng = S.Engine.Rng.seed(os.time()) }
 	local cityDistrict = { name = liveCfg.cityName or "the city", city = liveCfg.cityName or "the city", country = liveCfg.country or "korea", population = 1, hunters = 1, places = {} }
 
@@ -486,6 +492,9 @@ function HunterLive.install(S)
 		for i = #incidents, math.max(1, #incidents - 3), -1 do
 			local inc = incidents[i]
 			table.insert(lines, "• " .. (inc.headline or ("A " .. HW.rankWord(inc.readRank) .. " Gate at " .. inc.label .. ".")))
+		end
+		if Ev then
+			Ev.screenLines(lines) -- (city events)
 		end
 		Map.screen.Text = if #lines > 0 then table.concat(lines, "\n") else "No incidents reported. Gate alerts are on."
 	end
@@ -538,6 +547,9 @@ function HunterLive.install(S)
 		local rw = HW.rankWord(inc.readRank)
 		stage(inc, "appeared", string.format("A Gate has opened at %s.", inc.label))
 		fx("gateOpen", { id = inc.id })
+		if Ev then
+			Ev.gateOpened(inc) -- (city events: the Hunters near it see it open)
+		end
 		Npcs.react(inc.pos, if inc.urban then 140 else 90, Map.shelters, Map.waypoints)
 		toastAll(string.format("LIVE: A Gate has opened at %s (%s reading pending).", inc.label, rw), true)
 		return inc
@@ -685,6 +697,9 @@ function HunterLive.install(S)
 			local _, mode = worldMode()
 			inc.reliefAt = t + 18 / math.max(0.3, mode.capacity or 1)
 			inc.breakEnd = t + (if inc.outcome == "zone_lost" then 200 elseif inc.outcome == "break_spread" then 140 else 95)
+			if Ev then
+				Ev.breakBegan(inc) -- (city events: waves, the keeper, the evacuation)
+			end
 		end
 		if inc.reliefAt and t >= inc.reliefAt and not inc.relief then
 			inc.relief = true
@@ -717,7 +732,8 @@ function HunterLive.install(S)
 				end
 			end
 			inc.monstersLeft = alive
-			if (alive == 0 and inc.relief) or t >= (inc.breakEnd or math.huge) then
+			-- (city events: an event's break is over when the event says so)
+			if ((alive == 0 and inc.relief) or t >= (inc.breakEnd or math.huge)) and not (Ev and Ev.holdsBreak(inc, t)) then
 				for _, m in table.clone(inc.monsters) do
 					Npcs.removeMonster(m)
 				end
@@ -1311,6 +1327,9 @@ function HunterLive.install(S)
 		end
 		if Prog and life then
 			Prog.hurt(m, amount, life)
+		end
+		if Ev and life then
+			Ev.hurt(m, amount, life) -- (city events: who did what)
 		end
 		if m.hum.Health <= 0 and life and not m.credited then
 			m.credited = true
@@ -2534,6 +2553,23 @@ function HunterLive.install(S)
 
 	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals } }
 
+	-- ── CITY EVENTS (server/HunterLive/Events.luau): the director, and what it needs of the city ──
+	if liveCfg.events ~= false and not (type(liveCfg.events) == "table" and liveCfg.events.enabled == false) then
+		local okEv, resEv = pcall(Events.install, {
+			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking,
+			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
+			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
+			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
+			applyStatus = applyStatus, dungeons = D, arena = Ar, progress = Prog, RANK_DMG = RANK_DMG,
+		})
+		if okEv then
+			Ev = resEv
+		else
+			warn("[HunterLive] city events: " .. tostring(resEv))
+		end
+		S.HunterLive.events = Ev
+	end
+
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)
 	if RunService:IsStudio() then
 		local hook = Instance.new("BindableFunction")
@@ -2588,6 +2624,12 @@ function HunterLive.install(S)
 				local okA, errA = pcall(Ar.step, now)
 				if not okA then
 					warn("[HunterLive] duels: " .. tostring(errA))
+				end
+			end
+			if Ev then
+				local okE, errE = pcall(Ev.step, now) -- (city events)
+				if not okE then
+					warn("[HunterLive] city events: " .. tostring(errE))
 				end
 			end
 			-- walking responders (police, staff) stand their ground

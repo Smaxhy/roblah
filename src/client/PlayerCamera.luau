@@ -1,0 +1,423 @@
+--[[
+	THE PLAYER'S CAMERA IN THE CITY AND ITS DUNGEONS (BitLeveling), where players spend their
+	time. Roblox's own third-person camera does the driving (the mouse, a right stick, a drag on
+	a phone, the wheel and pinch to zoom) and its popper keeps it out of walls; this adds what a
+	fight wants, after it, and never takes the camera from the player:
+
+	  zoom by place    the city lets you pull out wide (PlayerCamera.CITY_MAX); a dungeon room is
+	                   measured with rays a few times a second (the walls round you and the
+	                   ceiling: rooms come in every size) and the zoom limit follows it, closer in a
+	                   tight one; a lowered limit draws the camera in smoothly, never snaps. You
+	                   can't zoom into your own head (MIN) while you walk.
+	  over the shoulder  locked on, the camera slides a little to the right and up, so you and
+	                   what you're fighting are both clear (less on a phone)
+	  the lock's assist  locked on and not turning the camera yourself, it turns gently to keep
+	                   the target in view; touch the camera and it lets go at once
+	  big bosses       a boss taller than you by far: the view tilts up and draws back a little
+	                   while you're near it, so its head and its blows stay in frame
+	  out of walls     the shoulder and the draw back are checked with a ray from your head, and
+	                   pulled in front of anything in the way (Roblox's popper only knows its own
+	                   distance)
+	  kicks            the field of view widens on a dodge and a plunge, and punches in as the
+	                   plunge lands (client/CombatFx.punch: it follows "Screen shake and flashes")
+	The shoulder, the tilt and the draw back are put on after Roblox's camera each frame and taken
+	off again before its next update (as client/CombatFx's shake is), so the player's own heading
+	and zoom are never changed by them; only the lock's assist turns the heading, and only while
+	the player isn't. Render order round Roblox's camera (Enum.RenderPriority.Camera):
+		-3 CombatFx's shake off   -2 Cinematics' ease off   -1 this off
+		 0 Roblox's camera
+		+1 this on                 +2 Cinematics (a cutscene, or its ease back)   +3 CombatFx's shake on
+
+		PlayerCamera.start({ target, boss, inDungeon, blocked, input, sync })
+		PlayerCamera.setActive(on)      walking the city (or in a Gate): on; back to the life: off
+		PlayerCamera.kick("dodge" | "plunge" | "land")
+		PlayerCamera.pre() / PlayerCamera.post(dt)   the two render steps (tests drive them)
+		PlayerCamera.st                 what it's doing (tests)
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local PlayerCamera = {}
+
+PlayerCamera.CITY_MAX = 42 -- the farthest the camera pulls out in the city
+PlayerCamera.MIN = 4.5 -- the nearest it comes while you walk (third person, always)
+PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX = 12, 30 -- a dungeon room's limit, tight to open
+PlayerCamera.SHOULDER = 1.7
+PlayerCamera.SHOULDER_TOUCH = 1.0
+
+local UP = Vector3.new(0, 1, 0)
+local opts: any = {}
+local st: any = {
+	active = false,
+	saved = nil,
+	shoulder = 0,
+	lift = 0,
+	tilt = 0,
+	pull = 0,
+	lastInput = -10,
+	base = nil,
+	wrote = nil,
+	maxZoom = nil,
+	wantMax = nil,
+	probeAt = -10,
+	room = nil,
+	bound = false,
+	started = false,
+	assisted = 0,
+}
+PlayerCamera.st = st
+
+local function clock(): number
+	return (opts.clock and opts.clock()) or os.clock()
+end
+local function flat(v: Vector3?): Vector3?
+	if not v then
+		return nil
+	end
+	local f = Vector3.new(v.X, 0, v.Z)
+	return if f.Magnitude > 1e-3 then f.Unit else nil
+end
+local function cast(from: Vector3, dir: Vector3, ignore: { Instance }?): number?
+	if opts.cast then
+		local ok, d = pcall(opts.cast, from, dir)
+		return if ok and type(d) == "number" then d else nil
+	end
+	local ok, hit = pcall(function()
+		local p = RaycastParams.new()
+		p.FilterType = Enum.RaycastFilterType.Exclude
+		p.FilterDescendantsInstances = ignore or {}
+		pcall(function()
+			p.RespectCanCollide = true
+		end)
+		return Workspace:Raycast(from, dir, p)
+	end)
+	if ok and hit then
+		return (hit.Position - from).Magnitude
+	end
+	return nil
+end
+local function ignoreList(): { Instance }
+	local list = {}
+	pcall(function()
+		for _, p in Players:GetPlayers() do
+			if p.Character then
+				table.insert(list, p.Character)
+			end
+		end
+	end)
+	if opts.root then
+		table.insert(list, opts.root)
+	end
+	return list
+end
+-- a model's height and middle (cached a moment: a boss doesn't change size every frame)
+local sizes = setmetatable({}, { __mode = "k" })
+local function heightOf(model: Instance): (number, Vector3?)
+	local c = sizes[model]
+	if c and clock() - c.at < 2 then
+		return c.h, c.mid
+	end
+	local lo, hi, sum, n = math.huge, -math.huge, Vector3.zero, 0
+	pcall(function()
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.98 then
+				n += 1
+				if n > 300 then
+					break
+				end
+				local p = d.CFrame.Position
+				local half = d.Size.Magnitude * 0.35
+				lo = math.min(lo, p.Y - half)
+				hi = math.max(hi, p.Y + half)
+				sum += p
+			end
+		end
+	end)
+	local h = if n > 0 then hi - lo else 0
+	local mid = if n > 0 then Vector3.new(sum.X / n, (lo + hi) / 2, sum.Z / n) else nil
+	sizes[model] = { at = clock(), h = h, mid = mid, top = hi }
+	return h, mid
+end
+
+-- ── the zoom by place ──────────────────────────────────────────────────────────────────
+local function measure(head: Vector3): (number, number)
+	local ignore = ignoreList()
+	local d = {}
+	for i = 0, 7 do
+		local a = i / 8 * math.pi * 2
+		d[i + 1] = cast(head, Vector3.new(math.cos(a), 0, math.sin(a)) * 120, ignore) or 120
+	end
+	table.sort(d)
+	-- (the middle of them: a doorway or a pillar beside you doesn't decide it)
+	local around = (d[3] + d[4] + d[5] + d[6]) / 4
+	local up = cast(head, UP * 120, ignore) or 120
+	return around, up
+end
+function PlayerCamera.zoomFor(inDungeon: boolean, around: number?, up: number?): number
+	if not inDungeon then
+		return PlayerCamera.CITY_MAX
+	end
+	local z = math.clamp((around or 60) * 0.6, PlayerCamera.ROOM_MIN, PlayerCamera.ROOM_MAX)
+	if up and up < 22 then
+		z = math.min(z, math.max(PlayerCamera.ROOM_MIN - 2, up * 1.6))
+	end
+	return z
+end
+local function stepZoom(dt: number, head: Vector3, actual: number)
+	local p = Players.LocalPlayer
+	if not p then
+		return
+	end
+	local inside = opts.inDungeon and opts.inDungeon() or false
+	if clock() - st.probeAt > 0.4 then
+		st.probeAt = clock()
+		if inside then
+			local around, up = measure(head)
+			st.room = { around = around, up = up }
+		else
+			st.room = nil
+		end
+		st.wantMax = PlayerCamera.zoomFor(inside, st.room and st.room.around, st.room and st.room.up)
+	end
+	local want = st.wantMax or PlayerCamera.CITY_MAX
+	-- (a camera further out than the new limit is drawn in at a walking pace, never snapped;
+	-- one already inside it isn't touched; a higher limit is let out at once)
+	local curMax = math.min(st.maxZoom or p.CameraMaxZoomDistance, actual + 0.5)
+	local nextMax = if want < curMax then math.max(want, curMax - 20 * dt) else want
+	if math.abs(nextMax - (st.maxZoom or -1)) > 1e-3 then
+		st.maxZoom = nextMax
+		pcall(function()
+			p.CameraMinZoomDistance = math.min(PlayerCamera.MIN, nextMax - 1)
+			p.CameraMaxZoomDistance = nextMax
+		end)
+	end
+end
+
+-- ── the two steps round Roblox's camera ────────────────────────────────────────────────
+function PlayerCamera.pre()
+	local c = Workspace.CurrentCamera
+	if c and st.wrote and st.base then
+		local now = c.CFrame
+		local w = st.wrote
+		if (now.Position - w.Position).Magnitude < 1e-3 and now.LookVector:Dot(w.LookVector) > 0.99999 then
+			c.CFrame = st.base
+		end
+	end
+	st.wrote, st.base = nil, nil
+end
+local function approach(cur: number, want: number, rate: number, dt: number): number
+	return cur + (want - cur) * math.min(1, dt * rate)
+end
+function PlayerCamera.post(dt: number)
+	dt = math.min(dt, 0.1)
+	local c = Workspace.CurrentCamera
+	if not c or not st.active then
+		return
+	end
+	local blocked = (opts.blocked and opts.blocked()) or c.CameraType ~= Enum.CameraType.Custom
+	local p = Players.LocalPlayer
+	local ch = p and p.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if blocked or not root then
+		st.shoulder, st.lift, st.tilt, st.pull = 0, 0, 0, 0
+		return
+	end
+	local head = root.CFrame.Position + UP * 1.5
+	local okF, focus = pcall(function()
+		return c.Focus.Position
+	end)
+	if not okF or typeof(focus) ~= "Vector3" or (focus - head).Magnitude > 12 then
+		focus = head
+	end
+	stepZoom(dt, head, (c.CFrame.Position - focus).Magnitude)
+	local touch = opts.input and opts.input() == "touch"
+	local target = opts.target and opts.target()
+	local troot = target and (target.PrimaryPart or target:FindFirstChild("HumanoidRootPart"))
+	-- 1. the lock's assist: turns the heading (the player's own, kept), only while they don't
+	if troot and clock() - st.lastInput > 0.8 then
+		local cf = c.CFrame
+		local look = flat(cf.LookVector)
+		local to = flat(troot.CFrame.Position - cf.Position)
+		if look and to then
+			local ang = math.atan2(look:Cross(to).Y, look:Dot(to))
+			local dead = math.rad(16)
+			if math.abs(ang) > dead then
+				local excess = ang - dead * math.sign(ang)
+				local turn = math.clamp(excess * math.min(1, dt * 3.5), -math.rad(150) * dt, math.rad(150) * dt)
+				c.CFrame = CFrame.new(focus) * CFrame.Angles(0, turn, 0) * CFrame.new(-focus) * c.CFrame
+				st.assisted += 1
+			end
+		end
+	end
+	-- 2. the framing, wanted: the shoulder when locked, a big boss's tilt and draw back
+	local wantShoulder = if troot then (if touch then PlayerCamera.SHOULDER_TOUCH else PlayerCamera.SHOULDER) else 0
+	local wantTilt, wantPull = 0, 0
+	local boss = opts.boss and opts.boss()
+	if not boss and target and target:GetAttribute("Boss") then
+		boss = target
+	end
+	if boss then
+		local h, mid = heightOf(boss)
+		local info = sizes[boss]
+		if mid and h >= 10 then
+			local d = (Vector3.new(mid.X, 0, mid.Z) - Vector3.new(root.CFrame.Position.X, 0, root.CFrame.Position.Z)).Magnitude
+			local near = math.clamp(1 - (d - h * 1.5) / (h * 1.5 + 40), 0, 1)
+			if near > 0 then
+				local top = Vector3.new(mid.X, info.top, mid.Z)
+				local rel = c.CFrame:PointToObjectSpace(top)
+				if rel.Z < 0 then
+					local angUp = math.atan2(rel.Y, -rel.Z)
+					local half = math.rad(c.FieldOfView / 2)
+					local over = angUp - half * 0.8
+					if over > 0 then
+						wantTilt = math.min(math.rad(12), over * 0.8) * near
+					end
+				end
+				wantPull = math.clamp((h - 8) * 0.3, 0, 10) * near
+			end
+		end
+	end
+	-- (never past looking straight up)
+	local pitch = math.asin(math.clamp(c.CFrame.LookVector.Y, -1, 1))
+	wantTilt = math.min(wantTilt, math.max(0, math.rad(75) - pitch))
+	st.shoulder = approach(st.shoulder, wantShoulder, 5, dt)
+	st.lift = approach(st.lift, if troot then 0.35 else 0, 5, dt)
+	st.tilt = approach(st.tilt, wantTilt, 2.5, dt)
+	st.pull = approach(st.pull, wantPull, 2, dt)
+	if st.shoulder < 0.01 and st.tilt < 1e-3 and st.pull < 0.01 then
+		return
+	end
+	-- 3. put on (and taken off before Roblox's next update), out of walls
+	local base = c.CFrame
+	local want = base * CFrame.new(st.shoulder, st.lift, st.pull) * CFrame.Angles(st.tilt, 0, 0)
+	local d = want.Position - focus
+	if d.Magnitude > 0.5 then
+		local hit = cast(focus, d, ignoreList())
+		if hit and hit < d.Magnitude then
+			local pos = focus + d.Unit * math.max(0.5, hit - 0.7)
+			want = want - want.Position + pos
+		end
+	end
+	c.CFrame = want
+	st.base, st.wrote = base, want
+end
+
+-- ── the player's own hand on the camera (the assist lets go) ─────────────────────────────
+local function watchInput()
+	pcall(function()
+		UserInputService.InputChanged:Connect(function(input, gp)
+			local t = input.UserInputType
+			if t == Enum.UserInputType.MouseWheel then
+				st.lastInput = clock()
+			elseif t == Enum.UserInputType.MouseMovement then
+				if UserInputService.MouseBehavior ~= Enum.MouseBehavior.Default then
+					st.lastInput = clock()
+				end
+			elseif t == Enum.UserInputType.Touch then
+				if not gp then
+					st.lastInput = clock()
+				end
+			elseif input.KeyCode == Enum.KeyCode.Thumbstick2 then
+				if input.Position.Magnitude > 0.2 then
+					st.lastInput = clock()
+				end
+			end
+		end)
+	end)
+end
+-- (tests: the player turned the camera)
+function PlayerCamera.touched()
+	st.lastInput = clock()
+end
+
+function PlayerCamera.start(o: any)
+	for k, v in o or {} do
+		opts[k] = v
+	end
+	if st.started then
+		return
+	end
+	st.started = true
+	watchInput()
+end
+local function bind()
+	if st.bound then
+		return
+	end
+	st.bound = true
+	pcall(function()
+		local base = Enum.RenderPriority.Camera.Value
+		RunService:BindToRenderStep("PlayerCameraOff", base - 1, function()
+			pcall(PlayerCamera.pre)
+		end)
+		RunService:BindToRenderStep("PlayerCameraOn", base + 1, function(dt)
+			local ok, err = pcall(PlayerCamera.post, dt)
+			if not ok then
+				st.wrote, st.base = nil, nil
+				warn("[PlayerCamera] " .. tostring(err))
+			end
+		end)
+	end)
+end
+local function unbind()
+	if not st.bound then
+		return
+	end
+	st.bound = false
+	pcall(function()
+		RunService:UnbindFromRenderStep("PlayerCameraOff")
+		RunService:UnbindFromRenderStep("PlayerCameraOn")
+	end)
+end
+function PlayerCamera.setActive(on: boolean)
+	if on == st.active then
+		return
+	end
+	st.active = on
+	local p = Players.LocalPlayer
+	if on then
+		if opts.sync then
+			pcall(opts.sync)
+		end
+		pcall(function()
+			st.saved = { min = p.CameraMinZoomDistance, max = p.CameraMaxZoomDistance }
+		end)
+		st.maxZoom, st.wantMax, st.probeAt = nil, nil, -10
+		bind()
+	else
+		PlayerCamera.pre()
+		unbind()
+		st.shoulder, st.lift, st.tilt, st.pull = 0, 0, 0, 0
+		local s = st.saved
+		st.saved = nil
+		if s and p then
+			pcall(function()
+				p.CameraMaxZoomDistance = s.max
+				p.CameraMinZoomDistance = s.min
+			end)
+		end
+	end
+end
+
+-- the field of view answers your own moves (client/CombatFx.punch: negative widens)
+local CombatFx: any = nil
+function PlayerCamera.kick(kind: string)
+	if CombatFx == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("CombatFx") :: any)
+		end)
+		CombatFx = if ok and m then m else false
+	end
+	if not CombatFx then
+		return
+	end
+	local deg = ({ dodge = -6, plunge = -8, land = 5 })[kind]
+	if deg then
+		pcall(CombatFx.punch, deg)
+	end
+end
+
+return PlayerCamera

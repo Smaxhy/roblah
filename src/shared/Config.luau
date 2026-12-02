@@ -502,6 +502,20 @@ return {
 		cityLife = { dayMinutes = 24, weather = true }, -- a day of the city in real minutes; rain and fog now and then
 		cityName = "Seoul",
 		country = "korea",
+		-- CITY EVENTS (server/HunterLive/Events.luau and WorldBoss.luau): the big shared moments.
+		-- Seconds unless said otherwise; anything left out takes Events.DEFAULTS.
+		events = {
+			enabled = true,
+			first = 180, -- the first event, after someone walks into the city
+			every = { 240, 420 }, -- between events (shorter the more Hunters are walking)
+			breaks = { waves = { 3, 3, 4, 4, 5, 6 }, waveEvery = 28, escalateAfter = 50, maxSeconds = 300 },
+			worldBoss = { first = 480, every = { 1200, 1800 }, hold = 4, hpPerDmg = 700, maxSeconds = 600 },
+			storm = { gates = { 3, 5 }, seconds = 170, breakAfter = 100 },
+			rain = { seconds = 150, every = 3, per = 2, cap = 24 },
+			red = { leakEvery = 14 },
+			patrol = { checkpoints = 4, seconds = 240 },
+			evacuation = { civilians = 5 },
+		},
 	},
 
 	-- The store: Robux purchases that are looks only. Nothing here changes stats,
