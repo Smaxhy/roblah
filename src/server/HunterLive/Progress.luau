@@ -210,11 +210,13 @@ function Progress.install(L: any): any
 		local level, into, need = Progression.levelOf(st.xp)
 		return { level = level, xp = st.xp, into = into, need = need, available = Progression.available(st, classKeyOf(session)), shards = st.shards }
 	end
+	local bountyView: (Player?, any) -> { any } -- (the bounty board, further down)
 	local function view(session: any): any
 		local st = stateOf(session)
 		bonusesOf(session) -- (fits the class's chart first)
 		local key = classKeyOf(session)
 		local out = summary(session)
+		out.bounties = bountyView(nil, session)
 		out.max = Progression.MAX_LEVEL
 		out.points = Progression.points(st)
 		out.classKey = key
@@ -266,7 +268,115 @@ function Progress.install(L: any): any
 
 	-- XP: the stars' and the title's share on top; a level up, and the titles it brought, in the
 	-- same message. `extra` rides along (a mastery rank). Returns what was given.
-	local function grant(player: Player, session: any, amount: number, why: string, extra: any?): number
+	-- THE BOUNTY BOARD: the Association posts three bounties a day (UTC), the same three for a
+	-- Hunter all day, different tomorrow; each is counted from the moment it's posted, and pays
+	-- XP, mana shards and money the moment it's done. Kept in profile.Data.hlBounty.
+	local BOUNTIES = {
+		{ id = "kills", name = "Clear the streets", how = "Put down %d monsters, anywhere.", stat = "kills", need = { 20, 30, 45 } },
+		{ id = "elites", name = "The marked ones", how = "Bring down %d elites in Gates.", stat = "elites", need = { 1, 2, 3 } },
+		{ id = "boss", name = "Boss bounty", how = "Bring down %d Gate bosses.", stat = "bosses", need = { 1, 1, 2 } },
+		{ id = "gates", name = "Close a Gate", how = "Clear %d Gates you walk into.", stat = "gates", need = { 1, 2, 3 } },
+		{ id = "crystals", name = "Collection run", how = "Gather %d mana crystals.", stat = "crystals", need = { 6, 10, 15 } },
+		{ id = "helped", name = "Good citizen", how = "Get %d frozen bystanders moving.", stat = "helped", need = { 2, 3, 5 } },
+		{ id = "chests", name = "Treasure hunter", how = "Open %d chests in Gates.", stat = "chests", need = { 1, 2, 3 } },
+		{ id = "practice", name = "Keep sharp", how = "Clear the practice Gate %d time(s).", stat = "practice", need = { 1, 1, 2 } },
+	}
+	P.BOUNTIES = BOUNTIES
+	local BOUNTY_PAY = { xp = { 400, 700, 1100 }, shards = { 3, 5, 8 }, money = { 1, 3, 8, 20, 50, 140 } }
+	local paying = false
+	local function today(): number
+		return math.floor(os.time() / 86400)
+	end
+	-- today's board for this Hunter (made when first asked for, each day)
+	local function board(player: Player?, session: any): any
+		local data = session.profile.Data
+		local b = data.hlBounty
+		local day = today()
+		if type(b) ~= "table" or b.day ~= day or type(b.list) ~= "table" then
+			local st = stateOf(session)
+			local uid = if player then player.UserId else 0
+			local picks, order = {}, {}
+			for i = 1, #BOUNTIES do
+				order[i] = i
+			end
+			-- (a shuffle seeded by the day and the Hunter: the same three all day)
+			local seed = (day * 7919 + uid * 104729) % 2147483647
+			for i = #order, 2, -1 do
+				seed = (seed * 48271) % 2147483647
+				local j = (seed % i) + 1
+				order[i], order[j] = order[j], order[i]
+			end
+			for k = 1, 3 do
+				local def = BOUNTIES[order[k]]
+				local tier = ((seed + k * 31) % 3) + 1
+				table.insert(picks, { id = def.id, tier = tier, need = def.need[tier], base = st.stats[def.stat] or 0 })
+			end
+			b = { day = day, list = picks }
+			data.hlBounty = b
+		end
+		return b
+	end
+	bountyView = function(player: Player?, session: any): { any }
+		local b = board(player, session)
+		local st = stateOf(session)
+		local out = {}
+		for _, e in b.list do
+			local def
+			for _, d in BOUNTIES do
+				if d.id == e.id then
+					def = d
+				end
+			end
+			if def then
+				local have = math.clamp((st.stats[def.stat] or 0) - (e.base or 0), 0, e.need)
+				table.insert(out, { id = e.id, name = def.name, how = string.format(def.how, e.need), have = have, need = e.need, done = e.paid == true, tier = e.tier, xp = BOUNTY_PAY.xp[e.tier], shards = BOUNTY_PAY.shards[e.tier] })
+			end
+		end
+		return out
+	end
+	P.bountyView = bountyView
+	local grant: (Player, any, number, string, any?) -> number
+	-- pays any bounty that's done (from grant, after every counted thing)
+	local function checkBounties(player: Player, session: any)
+		if paying then
+			return
+		end
+		local b = board(player, session)
+		local st = stateOf(session)
+		for _, e in b.list do
+			if not e.paid then
+				local def
+				for _, d in BOUNTIES do
+					if d.id == e.id then
+						def = d
+					end
+				end
+				if def and (st.stats[def.stat] or 0) - (e.base or 0) >= e.need then
+					e.paid = true
+					paying = true
+					st.shards = (st.shards or 0) + BOUNTY_PAY.shards[e.tier]
+					local life = lifeOf(session)
+					local pay = BOUNTY_PAY.money[math.clamp(rankOf(session), 1, 6)] * e.tier
+					if life and sim.applyResult then
+						local report = sim.newReport and sim.newReport() or { entries = {} }
+						pcall(function()
+							sim:applyResult(life, { money = pay, log = string.format("The Association paid out a bounty: %s (%d million won).", def.name, pay) }, report)
+						end)
+					end
+					grant(player, session, BOUNTY_PAY.xp[e.tier], "bounty", { bounty = { id = e.id, name = def.name, money = pay, shards = BOUNTY_PAY.shards[e.tier] }, bounties = bountyView(player, session) })
+					paying = false
+				end
+			end
+		end
+	end
+	P.checkBounties = checkBounties
+	-- a chest opened in a Gate (server/HunterLive/Dungeon, through init)
+	function P.chest(player: Player, session: any)
+		bump(stateOf(session), "chests")
+		checkBounties(player, session)
+	end
+
+	grant = function(player: Player, session: any, amount: number, why: string, extra: any?): number
 		local st = stateOf(session)
 		local B = bonusesOf(session)
 		local gain = math.max(0, math.floor(amount * math.max(0, 1 + (B.xp or 0)) + 0.5))
@@ -291,6 +401,10 @@ function Progress.install(L: any): any
 		end
 		if gain > 0 or msg.titles or extra then
 			push(player, msg)
+		end
+		-- (every counted thing comes through here: a bounty may be done now)
+		if not paying then
+			checkBounties(player, session)
 		end
 		return gain
 	end
@@ -439,6 +553,9 @@ function Progress.install(L: any): any
 			bump(st, "k" .. rank)
 			if m.boss then
 				bump(st, "bosses")
+			end
+			if m.elite then
+				bump(st, "elites")
 			end
 			grant(killer, session, worth, if m.boss then "boss" else "kill")
 		end

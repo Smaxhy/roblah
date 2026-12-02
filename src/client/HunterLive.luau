@@ -1355,6 +1355,18 @@ function HunterLive.start(opts: any?)
 			ProgressionPanel.apply(msg)
 		end
 		local P = if okProgression then Progression else nil
+		-- a bounty off the Association's board, paid
+		if type(msg.bounty) == "table" then
+			moment({
+				title = "BOUNTY: " .. string.upper(tostring(msg.bounty.name or "")),
+				sub = string.format("Paid: %d million won, %d mana shards", tonumber(msg.bounty.money) or 0, tonumber(msg.bounty.shards) or 0),
+				color = GOLD,
+				hold = 2.4,
+			})
+		end
+		if type(prog) == "table" and type(msg.bounties) == "table" then
+			prog.bounties = msg.bounties
+		end
 		if msg.levelUp then
 			moment({
 				title = "HUNTER LEVEL " .. tostring(msg.levelUp),

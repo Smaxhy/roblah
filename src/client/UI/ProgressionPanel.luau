@@ -316,8 +316,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local tabBtns: { [string]: any } = {}
 	local body = make("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY + (if narrow then 40 else 44)), Size = UDim2.new(1, -M * 2, 1, -(tabsY + (if narrow then 40 else 44)) - M), ZIndex = Z + 2 }, frame)
 	local setTab: (string) -> ()
-	for i, t in { { "sky", "THE SKY" }, { "mastery", "MASTERY" }, { "titles", "TITLES" } } do
-		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / 3, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
+	for i, t in { { "sky", "THE SKY" }, { "mastery", "MASTERY" }, { "titles", "TITLES" }, { "bounties", "BOUNTIES" } } do
+		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / 4, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
 		Kit.corner(b, 6)
 		local st = Kit.stroke(b, C.stroke, 1.2, 0.2)
 		b.Activated:Connect(function()
@@ -329,7 +329,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	if hint ~= "" and not narrow then
 		Kit.label(tabs, { Name = "Hint", Text = hint, LayoutOrder = 9, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, ZIndex = Z + 3 })
 		for _, tb in tabBtns do
-			tb.button.Size = UDim2.new(1 / 3, -40, 1, 0)
+			tb.button.Size = UDim2.new(1 / 4, -30, 1, 0)
 		end
 	end
 
@@ -978,6 +978,32 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		return list, count
 	end
 
+	-- ── THE BOUNTY BOARD: today's three (server/HunterLive/Progress: they pay when done) ──
+	local function buildBounties(parent: Instance)
+		local list = make("ScrollingFrame", { Name = "BountyList", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 5, ScrollBarImageColor3 = C.mana, ZIndex = Z + 3 }, parent)
+		Kit.padding(list, 4, 8, 6, 2)
+		Kit.list(list, 10)
+		Kit.label(list, { Name = "Head", LayoutOrder = 0, Text = "THE ASSOCIATION'S BOARD  ·  THREE BOUNTIES A DAY, NEW EACH MORNING (UTC). EACH PAYS THE MOMENT IT'S DONE.", FontFace = F.display, TextSize = if narrow then 11 else 12, TextColor3 = C.sub, TextWrapped = true, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 4 })
+		local rows = view.bounties or {}
+		if #rows == 0 then
+			Kit.label(list, { Name = "None", LayoutOrder = 1, Text = "The board is empty for now. Walk the city and come back.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 24), ZIndex = Z + 4 })
+		end
+		for i, b in rows do
+			local col = if b.done then C.good else GOLD
+			local f = make("Frame", { Name = "Bounty_" .. tostring(b.id), LayoutOrder = i, BackgroundColor3 = if b.done then C.panelHi else C.panelLo, Size = UDim2.new(1, 0, 0, if narrow then 92 else 78), ZIndex = Z + 4 }, list)
+			Kit.corner(f, 7)
+			Kit.stroke(f, col, if b.done then 2 else 1, 0.25)
+			Kit.label(f, { Name = "Name", Text = string.upper(tostring(b.name)) .. (if b.done then "  ·  PAID" else ""), FontFace = F.display, TextSize = 15, TextColor3 = col:Lerp(WHITE, 0.2), Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -150, 0, 20), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 5 })
+			Kit.label(f, { Name = "How", Text = tostring(b.how), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 30), Size = UDim2.new(1, -150, 0, 20), ZIndex = Z + 5 })
+			Kit.label(f, { Name = "Pays", Text = string.format("+%s XP  ·  +%d shards  ·  money", fmt(b.xp or 0), b.shards or 0), FontFace = F.uiBold, TextSize = 11, TextColor3 = if b.done then C.good else C.faint, Position = UDim2.new(0, 12, 1, -24), Size = UDim2.new(1, -150, 0, 16), ZIndex = Z + 5 })
+			local back = make("Frame", { Name = "Progress", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.fromOffset(122, 22), BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = Z + 5 }, f)
+			Kit.corner(back, 4)
+			make("Frame", { Name = "Fill", BackgroundColor3 = col, BackgroundTransparency = 0.2, BorderSizePixel = 0, Size = UDim2.fromScale(math.clamp((b.have or 0) / math.max(1, b.need or 1), 0, 1), 1), ZIndex = Z + 6 }, back)
+			Kit.label(back, { Name = "Text", Text = if b.done then "DONE" else string.format("%d / %d", b.have or 0, b.need or 1), FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
+		end
+		return list
+	end
+
 	-- ── the body, by tab ─────────────────────────────────────────────────────
 	local page: Instance? = nil
 	setTab = function(id: string)
@@ -1043,6 +1069,8 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			end
 		elseif id == "mastery" then
 			buildMastery(holder)
+		elseif id == "bounties" then
+			buildBounties(holder)
 		else
 			buildTitles(holder)
 		end
@@ -1055,6 +1083,12 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			paintHeader()
 			setTab(tab)
 			return
+		end
+		if type(msg.bounties) == "table" then
+			view.bounties = msg.bounties
+			if tab == "bounties" then
+				setTab("bounties")
+			end
 		end
 		for _, k in { "level", "xp", "into", "need", "available", "shards" } do
 			if msg[k] ~= nil then
@@ -1102,7 +1136,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		elseif key == Enum.KeyCode.ButtonX and tab == "sky" then
 			chartFocused()
 		elseif key == Enum.KeyCode.ButtonY then
-			setTab(if tab == "sky" then "mastery" elseif tab == "mastery" then "titles" else "sky")
+			setTab(if tab == "sky" then "mastery" elseif tab == "mastery" then "titles" elseif tab == "titles" then "bounties" else "sky")
 		elseif (key == Enum.KeyCode.ButtonL1 or key == Enum.KeyCode.ButtonR1) and tab == "sky" and card.order then
 			local i = table.find(card.order, showTree) or 1
 			i = (i + (if key == Enum.KeyCode.ButtonR1 then 1 else -1) - 1) % #card.order + 1

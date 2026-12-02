@@ -1939,6 +1939,12 @@ function HunterLive.install(S)
 					Prog.gateEnd(inst, outcome)
 				end
 			end,
+			-- (a chest opened in a Gate: the bounty board counts it)
+			onChest = function(player: Player, session: any)
+				if Prog and Prog.chest then
+					Prog.chest(player, session)
+				end
+			end,
 		})
 	end
 

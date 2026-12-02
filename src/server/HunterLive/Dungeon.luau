@@ -918,6 +918,9 @@ function Dungeon.install(L: any)
 			result.log ..= " And a weapon."
 		end
 		sim:applyResult(life, result, report)
+		if L.onChest then
+			pcall(L.onChest, player, session)
+		end
 		local gotPotion = false
 		if w and not inst.done and (w.potions or 0) < 3 and math.random() < (if big then 1 else 0.35) then
 			w.potions = (w.potions or 0) + 1

@@ -1939,6 +1939,30 @@ do
 				serverLog.onServer(serverPlayer, "leaveDungeon")
 				step(40)
 			end
+			-- 9. the Association's bounty board: three a day, paid when done
+			do
+				local Prog = S.HunterLive.progress
+				local life10 = raider(4252)
+				local board = Prog.bountyView(serverPlayer, session)
+				check(#board == 3 and board[1].name ~= nil and board[1].need >= 1, "the Association posts three bounties a day (" .. tostring(board[1] and board[1].name) .. ", ...)")
+				-- (today's first bounty made a chest bounty, for the test)
+				local st = Prog.stateOf(session)
+				local data = session.profile.Data
+				data.hlBounty.list[1] = { id = "chests", tier = 1, need = 1, base = st.stats.chests or 0 }
+				local shards, money = st.shards or 0, life10.money
+				local nB = #serverLog.one
+				Prog.chest(serverPlayer, session)
+				local paid = nil
+				for k = nB + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and type(d.prog) == "table" and d.prog.bounty then
+						paid = d.prog.bounty
+					end
+				end
+				check(paid ~= nil and paid.id == "chests" and (st.shards or 0) > shards and life10.money > money, string.format("a bounty pays the moment it's done: shards %d -> %d, money %d -> %d", shards, st.shards or 0, money, life10.money))
+				local again = Prog.bountyView(serverPlayer, session)
+				check(again[1].done == true, "and it shows as paid")
+			end
 			-- 7. a Double Dungeon is walked into too, and its door closes behind you
 			do
 				local life8 = raider(4250)
