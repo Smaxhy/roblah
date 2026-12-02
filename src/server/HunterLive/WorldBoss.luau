@@ -391,9 +391,14 @@ function WorldBoss.kind(E: any, L: any): any
 		-- the body: the kit's monster, scaled up to a colossus
 		local model, hum = Monsters.build(pick.kind)
 		model.Name = pick.name
-		pcall(function()
+		local hip = hum.HipHeight
+		local scaled = pcall(function()
 			model:ScaleTo(pick.scale)
 		end)
+		-- (its legs carry the new height: if the scaling left the hip where it was, it's set here)
+		if scaled and math.abs(hum.HipHeight - hip) < 1e-3 then
+			hum.HipHeight = hip * pick.scale
+		end
 		local lo, hi = extents(model)
 		local root = model.PrimaryPart :: BasePart
 		ev.height = hi - lo

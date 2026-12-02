@@ -244,7 +244,6 @@ function Events.install(L: any): any
 		cine(who, data)
 		return who
 	end
-	local headlines: { string } = {}
 	local function announce(text: string, tone: string?, toast: boolean?)
 		if toast ~= false then
 			for player in walking do
@@ -255,10 +254,6 @@ function Events.install(L: any): any
 		end
 		if L.lifeNews then
 			pcall(L.lifeNews, nil, "LIVE: " .. text, tone or "plain")
-		end
-		table.insert(headlines, 1, text)
-		while #headlines > 3 do
-			table.remove(headlines)
 		end
 		if L.newsToScreen then
 			pcall(L.newsToScreen)
@@ -398,11 +393,6 @@ function Events.install(L: any): any
 				r.stats.bosses = 1 -- (the bounty board's Boss bounty counts it)
 				if e.player == topDealer and #list > 1 then
 					r.stats.wbossTop = 1
-				end
-			end
-			if ev.extraStats then
-				for k, v in ev.extraStats(e.player, e.c) do
-					r.stats[k] = (r.stats[k] or 0) + v
 				end
 			end
 			r.summary = { id = ev.id, kind = ev.kind, title = ev.title, outcome = outcome, money = r.money, shards = r.shards, place = e.place, of = #list }
@@ -612,6 +602,9 @@ function Events.install(L: any): any
 		if i then
 			table.remove(E.list, i)
 		end
+		if ev.silent then
+			return -- (it never really started: nothing to tell, nobody to pay)
+		end
 		local paid = payout(ev, outcome)
 		local line = text or ev.endText or string.format("%s is over.", ev.title)
 		announce(line, if outcome == "won" then "good" else "danger", false)
@@ -651,7 +644,8 @@ function Events.install(L: any): any
 			local ok, err = pcall(K.start, ev, opts or {})
 			if not ok then
 				warn("[Events] " .. kind .. " didn't start: " .. tostring(err))
-				finish(ev, "over", ev.title .. " was called off.")
+				ev.silent = true
+				finish(ev, "over")
 				return nil
 			end
 		end
@@ -886,9 +880,14 @@ function Events.install(L: any): any
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
 		m.def.dmg *= B.keeperDmg
-		pcall(function()
+		local hip = m.hum.HipHeight
+		local scaled = pcall(function()
 			m.model:ScaleTo(B.keeperScale)
 		end)
+		if scaled and math.abs(m.hum.HipHeight - hip) < 1e-3 then
+			m.hum.HipHeight = hip * B.keeperScale
+		end
+		m.baseHip = m.hum.HipHeight
 		m.def.size *= B.keeperScale
 		m.def.reach = (m.def.reach or 6) * B.keeperScale
 		m.model:SetAttribute("Boss", true)
@@ -978,7 +977,13 @@ function Events.install(L: any): any
 			if not ev.keeper then
 				ev.objective = string.format("Wave %d of %d: hold the street.", math.min(ev.wave, ev.waves), ev.waves)
 			end
-			if ev.level < 2 and now - ev.lastAnswered >= B.escalateAfter then
+			-- (nobody in the city at all: no more waves can come, so the Association's Hunters
+			-- finish it the way they always did)
+			if live == 0 and inc.relief and not ev.keeper and #cityPlayers() == 0 then
+				finish(ev, "over", string.format("The Association's Hunters have contained the Dungeon Break at %s.", inc.label))
+				return
+			end
+			if ev.level < 2 and now - ev.lastAnswered >= B.escalateAfter and #cityPlayers() > 0 then
 				escalate(ev, now)
 			end
 			if ev.evac then
@@ -1520,7 +1525,7 @@ function Events.install(L: any): any
 				local ok, err = pcall(K.step, ev, now, dt)
 				if not ok then
 					warn("[Events] " .. ev.kind .. ": " .. tostring(err))
-					finish(ev, "over", ev.title .. " was called off.")
+					finish(ev, "over", tostring(ev.title or ev.kind) .. " was called off.")
 				end
 			end
 		end
