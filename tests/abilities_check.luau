@@ -1328,6 +1328,21 @@ do
 			local inst = D.of(serverPlayer)
 			step(14)
 			check(inst.rooms[1].state == "active" and #inst.rooms[1].monsters >= 6, "a moment after they arrive, the first room's monsters come out (" .. tostring(inst.rooms[1].monsters and #inst.rooms[1].monsters) .. ")")
+			do
+				local fits = #(inst.kinds or {}) > 0
+				local seen = {}
+				for _, m in inst.rooms[1].monsters do
+					seen[m.kind] = true
+					if not table.find(inst.kinds or {}, m.kind) then
+						fits = false
+					end
+				end
+				local names = {}
+				for k in seen do
+					table.insert(names, k)
+				end
+				check(fits, string.format("they're the monsters that live in that kind of place (%s: %s)", tostring(inst.theme), table.concat(names, ", ")))
+			end
 			-- the chain: four blows in quick succession, each its own step, the last staggering
 			do
 				local target = inst.rooms[1].monsters[1]

@@ -335,9 +335,16 @@ function Dungeon.install(L: any)
 		if room.kind == "boss" then
 			n = math.max(2, math.floor(n * 0.4))
 		end
+		-- the monsters that live in this kind of place (DungeonBuilder.monstersFor): a room is
+		-- mostly one of them, with one or two of a second; a place with no list of its own (the
+		-- street: whatever came out of the Gate) keeps the Gate's own pack
+		local kinds = inst.kinds or {}
+		local first = if #kinds > 0 then kinds[((inst.id + room.index * 3) % #kinds) + 1] else nil
+		local second = if #kinds > 1 then kinds[((inst.id + room.index * 3 + 1) % #kinds) + 1] else nil
 		for i = 1, n do
 			local at = room.layout.spawns[((i - 1) % #room.layout.spawns) + 1]
-			local m = Npcs.spawnMonster(inst.rank, at, inst.incident)
+			local kind = if second and i % 4 == 0 then second else first
+			local m = if kind then Npcs.spawnMonster(inst.rank, at, inst.incident, kind, true) else Npcs.spawnMonster(inst.rank, at, inst.incident)
 			m.dungeon = inst.id
 			m.home = at
 			m.leash = { center = room.layout.center, size = room.layout.size }
@@ -668,6 +675,10 @@ function Dungeon.install(L: any)
 			rank = rank,
 			kind = kind,
 			theme = spec.theme or "plain",
+			kinds = (Builder and spec.theme and Builder.monstersFor and (function()
+				local ok, list = pcall(Builder.monstersFor, spec.theme, rank)
+				return if ok and type(list) == "table" then list else nil
+			end)()) or {},
 			title = b.title or (lastDef and lastDef.title) or "A Gate",
 			layout = layout,
 			rooms = {},
