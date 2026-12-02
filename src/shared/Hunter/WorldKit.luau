@@ -155,6 +155,10 @@ WorldKit.LOOKS = {
 		local glassy = h.Material == M.Glass
 		return if glassy then rgb(176, 182, 190) else h.Color:Lerp(WHITE, 0.35), if glassy then M.Metal else M.Concrete, 0
 	end,
+	-- (a walk-up's wall: its own colour warmed toward brick, in brick)
+	brick = function(p: BasePart)
+		return p.Color:Lerp(rgb(150, 80, 60), 0.6), M.Brick, 0
+	end,
 	glass = fixed(rgb(40, 52, 66), M.Glass, 0.15),
 	window = fixed(rgb(30, 38, 50), M.Glass, 0),
 	iron = fixed(rgb(42, 42, 46), M.Metal),
@@ -184,6 +188,11 @@ WorldKit.LOOKS = {
 	blue = fixed(rgb(60, 110, 255), M.Neon),
 	unlit = fixed(rgb(46, 34, 34), M.SmoothPlastic),
 	police = fixed(rgb(28, 60, 150), M.SmoothPlastic),
+	street_sign = fixed(rgb(30, 110, 64), M.SmoothPlastic),
+	sign_blue = fixed(rgb(40, 120, 220), M.SmoothPlastic),
+	lacquer = fixed(rgb(132, 36, 30), M.Wood),
+	velvet = fixed(rgb(112, 22, 34), M.Fabric),
+	wax_rim = fixed(rgb(150, 100, 38), M.Sandstone),
 }
 
 -- ── the kit ──────────────────────────────────────────────────────────────────

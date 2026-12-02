@@ -81,6 +81,18 @@ local function shapeOf(p): string
 	end
 	return "Block"
 end
+-- a part's CFrame (in Roblox, setting Position moves the CFrame; @lune/roblox keeps them apart,
+-- and the city places many parts by Position)
+local function cframeOf(p)
+	local cf = p.CFrame
+	local ok, pos = pcall(function()
+		return p.Position
+	end)
+	if ok and typeof(pos) == "Vector3" and pos.Magnitude > 1e-6 and cf.Position.Magnitude < 1e-6 then
+		return CF.new(pos) * (cf - cf.Position)
+	end
+	return cf
+end
 local function rgb(c)
 	return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
 end
@@ -125,7 +137,7 @@ local function dumpParts(root)
 					name = p.Name,
 					mesh = if sm then sm.MeshType.Name else nil,
 					size = { p.Size.X, p.Size.Y, p.Size.Z },
-					cf = { p.CFrame:GetComponents() },
+					cf = { cframeOf(p):GetComponents() },
 					color = rgb(p.Color),
 					material = p.Material.Name,
 					shape = shapeOf(p),
@@ -143,7 +155,7 @@ local function dumpParts(root)
 		elseif p:IsA("PointLight") or p:IsA("SpotLight") or p:IsA("SurfaceLight") then
 			local host = p.Parent
 			if host and host:IsA("BasePart") and p.Enabled and p.Brightness > 0.01 then
-				local at = host.CFrame.Position
+				local at = cframeOf(host).Position
 				table.insert(lights, { pos = { at.X, at.Y, at.Z }, color = { p.Color.R, p.Color.G, p.Color.B }, range = p.Range, brightness = p.Brightness, spot = p:IsA("SpotLight") or nil })
 			end
 		end
