@@ -296,6 +296,10 @@ function Dungeon.install(L: any)
 	end
 
 	local function rankOfDef(def: any): number
+		-- (a boss of a monster family names its rank; a Gate's boss is its Gate's monster)
+		if def and type(def.rank) == "number" then
+			return math.clamp(math.floor(def.rank), 1, #RANK_LETTER)
+		end
 		local letter = def and type(def.enemy) == "string" and string.match(def.enemy, "^gate_(%a)$")
 		for i, l in RANK_LETTER do
 			if letter and string.upper(letter) == l then

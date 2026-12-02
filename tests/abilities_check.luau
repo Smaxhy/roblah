@@ -2012,6 +2012,45 @@ do
 				step(40)
 			end
 
+			-- 8. one of the Hunter's Chapters (Events/Chapter_*.luau) goes into its own Gate, from the
+			-- pack's StoryDungeons: its place, title, rooms and monsters, and its people talking
+			;(function()
+				local life7 = raider(4249)
+				life7.flags.hc_on_5, life7.flags.hc_at_5_raid = true, true
+				local n7 = #serverLog.one
+				sim:forceEvent(life7, "hc_05_raid")
+				local go7 = nil
+				for i, c in sim.eventsById.hc_05_raid.choices do
+					if c.go then
+						go7 = i
+					end
+				end
+				check(life7.pending == "hc_05_raid" and go7 ~= nil, "a chapter's raid card comes up with its GO IN")
+				sim:choose(life7, go7 :: number, nil)
+				check(life7.battle ~= nil and life7.battle.story == "hc_05" and S.HunterLive.enterDungeon(serverPlayer, session), "and going in walks the chapter's own Gate")
+				local inst7 = D.of(serverPlayer)
+				local st7 = D.storyDefs.hc_05
+				check(inst7 and st7 and inst7.story == "hc_05" and inst7.theme == st7.theme and inst7.title == st7.title and #inst7.rooms == #st7.rooms and inst7.rooms[1].name == st7.rooms[1].name, "its place, title and rooms are the chapter's (" .. tostring(inst7 and inst7.theme) .. ", " .. tostring(inst7 and #inst7.rooms) .. " rooms)")
+				step(16)
+				local said7 = {}
+				for k = n7 + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.fx == "story" then
+						table.insert(said7, d.who .. ": " .. d.line)
+					end
+				end
+				check(table.find(said7, "Taeri: I'm going on ahead. Don't wait for me.") ~= nil, "and the chapter's people speak in it (" .. table.concat(said7, " | ") .. ")")
+				local orcs = #((inst7 and inst7.rooms[1].monsters) or {}) > 0
+				for _, m in (inst7 and inst7.rooms[1].monsters) or {} do
+					if not table.find(st7.rooms[1].kinds, m.kind) then
+						orcs = false
+					end
+				end
+				check(orcs, "and its first room holds the chapter's monsters")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+			end)()
+
 			-- ── DUELS, FOUGHT FOR REAL (server/HunterLive/Arena.luau, through server/Duels) ──
 			do
 			local Ar = S.HunterLive.arena

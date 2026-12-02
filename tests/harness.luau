@@ -987,15 +987,35 @@ function Harness.boot(dev, opts)
 		end
 		local s
 		if name == "ReplicatedStorage" then
-			s = {
+			-- LifeSim is the game's shared code (loader nodes); anything else the game puts in
+			-- ReplicatedStorage (a hair cache, a mesh kit) lives in a real one
+			local realRS = dm:GetService("ReplicatedStorage")
+			local rsProxy = wrap(realRS)
+			s = setmetatable({
 				WaitForChild = function(_, child)
-					assert(child == "LifeSim", "unexpected ReplicatedStorage child " .. tostring(child))
-					return sharedRoot
+					if child == "LifeSim" then
+						return sharedRoot
+					end
+					local found = rsProxy:FindFirstChild(child)
+					assert(found, "unexpected ReplicatedStorage child " .. tostring(child))
+					return found
 				end,
 				FindFirstChild = function(_, child)
-					return if child == "LifeSim" then sharedRoot else nil
+					if child == "LifeSim" then
+						return sharedRoot
+					end
+					return rsProxy:FindFirstChild(child)
 				end,
-			}
+			}, { __index = function(_, k)
+				local v = rsProxy[k]
+				if type(v) == "function" then
+					return function(_self, ...)
+						return v(rsProxy, ...)
+					end
+				end
+				return v
+			end })
+			realOf[s] = realRS
 		elseif name == "TextService" then
 			s = {
 				FilterStringAsync = function(_, text, userId, context)

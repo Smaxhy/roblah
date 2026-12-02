@@ -175,7 +175,7 @@ local BOSSES = {
 
 	-- ── E ──
 	kobold_tunnel_boss = {
-		name = "Kobold Tunnel-Boss", title = "Boss of a kobold mine", enemy = "foe_kobolds",
+		name = "Kobold Tunnel-Boss", title = "Boss of a kobold mine", enemy = "foe_kobolds", rank = 1,
 		hp = 100, coins = 2, base = 5, coinPower = 3, temper = "quick",
 		cause = "Killed by a kobold tunnel-boss",
 		moves = {
@@ -188,7 +188,7 @@ local BOSSES = {
 
 	-- ── D ──
 	bone_captain = {
-		name = "Bone Captain", title = "What a crypt Gate's guardroom keeps", enemy = "foe_undead_low",
+		name = "Bone Captain", title = "What a crypt Gate's guardroom keeps", enemy = "foe_undead_low", rank = 2,
 		hp = 160, coins = 2, base = 9, coinPower = 4, temper = "cunning",
 		cause = "Killed by a bone captain",
 		moves = {
@@ -201,7 +201,7 @@ local BOSSES = {
 
 	-- ── C ──
 	elf_huntmaster = {
-		name = "Forest Elf Huntmaster", title = "Boss of a forest Gate", enemy = "foe_forest_elves",
+		name = "Forest Elf Huntmaster", title = "Boss of a forest Gate", enemy = "foe_forest_elves", rank = 3,
 		hp = 230, coins = 3, base = 14, coinPower = 5, temper = "quick",
 		cause = "Killed by a forest elf huntmaster",
 		moves = {
@@ -214,7 +214,7 @@ local BOSSES = {
 
 	-- ── B ──
 	forge_lord = {
-		name = "Forge-Lord of the Deep Hall", title = "Boss of a dwarven hall", enemy = "foe_dwarves",
+		name = "Forge-Lord of the Deep Hall", title = "Boss of a dwarven hall", enemy = "foe_dwarves", rank = 4,
 		hp = 370, coins = 3, base = 24, coinPower = 6, temper = "brute",
 		cause = "Killed by a dwarf forge-lord",
 		moves = {
@@ -227,7 +227,7 @@ local BOSSES = {
 
 	-- ── A ──
 	ice_elf_warchief = {
-		name = "Ice Elf Warchief", title = "What leads the hunt in a frozen Gate", enemy = "foe_ice_elves",
+		name = "Ice Elf Warchief", title = "What leads the hunt in a frozen Gate", enemy = "foe_ice_elves", rank = 5,
 		hp = 620, coins = 4, base = 27, coinPower = 8, temper = "quick",
 		cause = "Killed by an ice elf warchief",
 		moves = {
@@ -238,7 +238,7 @@ local BOSSES = {
 		barks = { start = { "*the snow goes quiet*" }, hurt = { "*a word you don't know*" }, phase = { "*the cold deepens*" } },
 	},
 	hive_matron = {
-		name = "Hive Matron", title = "What sits at the heart of an ant Gate", enemy = "foe_ants",
+		name = "Hive Matron", title = "What sits at the heart of an ant Gate", enemy = "foe_ants", rank = 5,
 		hp = 640, coins = 4, base = 26, coinPower = 8, temper = "brute",
 		cause = "Killed by a hive matron",
 		moves = {
@@ -249,7 +249,7 @@ local BOSSES = {
 		barks = { start = { "*a sound like a thousand legs on stone*" }, hurt = { "*a shrill clicking*" }, phase = { "*the nest answers*" } },
 	},
 	dark_matriarch = {
-		name = "Dark Elf Matriarch", title = "What rules a lightless Red Gate", enemy = "foe_dark_elves",
+		name = "Dark Elf Matriarch", title = "What rules a lightless Red Gate", enemy = "foe_dark_elves", rank = 5,
 		hp = 600, coins = 4, base = 26, coinPower = 8, temper = "cunning",
 		cause = "Taken by a dark elf matriarch in a Red Gate",
 		moves = {
@@ -262,7 +262,7 @@ local BOSSES = {
 
 	-- ── S ──
 	frost_jarl = {
-		name = "Frost Giant Jarl", title = "Boss of a frozen S-rank Gate", enemy = "foe_giants",
+		name = "Frost Giant Jarl", title = "Boss of a frozen S-rank Gate", enemy = "foe_giants", rank = 6,
 		hp = 1080, coins = 4, base = 55, coinPower = 11, temper = "brute",
 		cause = "Killed by a frost giant jarl",
 		moves = {
@@ -276,7 +276,7 @@ local BOSSES = {
 		barks = { start = { "*footsteps you feel through the floor*" }, hurt = { "*a bellow that cracks the ice*" }, phase = { "*it stands taller*" } },
 	},
 	lich_archivist = {
-		name = "The Lich of the Sunken Archive", title = "What waits at the bottom of a drowned crypt", enemy = "foe_undead_high",
+		name = "The Lich of the Sunken Archive", title = "What waits at the bottom of a drowned crypt", enemy = "foe_undead_high", rank = 6,
 		hp = 1000, coins = 4, base = 54, coinPower = 11, temper = "cunning",
 		cause = "Unmade by a lich",
 		moves = {
@@ -290,7 +290,7 @@ local BOSSES = {
 		barks = { start = { "*pages turning, in the dark*" }, hurt = { "*a dry, cold laugh*" }, phase = { "*the crown burns*" } },
 	},
 	demon_noble = {
-		name = "Demon Noble", title = "What commands a demon Gate's host", enemy = "foe_demons",
+		name = "Demon Noble", title = "What commands a demon Gate's host", enemy = "foe_demons", rank = 6,
 		hp = 1100, coins = 4, base = 55, coinPower = 11, temper = "brute",
 		cause = "Killed by a demon noble",
 		moves = {
@@ -304,6 +304,160 @@ local BOSSES = {
 		barks = { start = { "*iron, fire, and a horn*" }, hurt = { "*a roar of pure contempt*" }, phase = { "*the sky goes red*" } },
 	},
 }
+
+-- ══ THE HUNTER'S CHAPTERS (Events/Chapter_*.luau): each chapter's Gate has a boss of its own
+-- (ORIGINAL), tuned with its rank's others above. Walked, the dungeon is StoryDungeons[hc_<n>]
+-- (its monster, size, rooms and what's said in there); these are the boss's numbers, and the
+-- whole fight when the live city isn't running. None is a canon individual.
+local CHAPTER_BOSSES = {
+	-- E: the probation Gate, and the kobold seam
+	hc_brassjaw = {
+		name = "Brassjaw", title = "Chieftain of an E-rank goblin warren", enemy = "gate_e",
+		hp = 100, coins = 2, base = 6, coinPower = 3, temper = "quick",
+		cause = "Killed by a goblin chieftain on a probation raid",
+		moves = {
+			{ id = "club", name = "Trinket Club", text = "swings a club studded with stolen buttons", power = 6, weight = 10 },
+			{ id = "hoard", name = "Throw the Hoard", text = "flings a fistful of stolen trinkets at everyone", power = 4, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = { { at = 0.4, line = "Brassjaw stuffs the brightest of its trinkets into its cheek and starts to bounce.", base = 1, power = 2 } },
+		barks = { start = { "*a shriek, and the jingle of stolen things*" }, hurt = { "*an outraged squeal*" }, phase = { "*it rattles its necklace*" } },
+	},
+	hc_skrit = {
+		name = "Foreman Skrit", title = "Tunnel-boss of an E-rank kobold seam", enemy = "gate_e",
+		hp = 105, coins = 2, base = 5, coinPower = 3, temper = "cunning",
+		cause = "Killed by a kobold foreman under a car park",
+		moves = {
+			{ id = "pick", name = "Seam Pick", text = "swings a pick with a crystal point at your knees", power = 6, weight = 10 },
+			{ id = "props", name = "Kick the Props", text = "kicks out a timber prop, and the gallery roof comes down", power = 5, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = { { at = 0.4, line = "Skrit blows a whistle. Every kobold in the seam drops its pick and comes running.", base = 1, power = 2, moves = { { id = "shift", name = "The Night Shift", text = "sends the whole shift at you", power = 6, weight = 8, target = "all" } } } },
+		barks = { start = { "*a whistle, and picks going quiet*" }, hurt = { "*a furious yip*" }, phase = { "*the tunnels answer*" } },
+	},
+	-- D: the silk rooms, and the low crypt
+	hc_silk_widow = {
+		name = "The Silk Widow", title = "Mother of a D-rank web", enemy = "gate_d",
+		hp = 160, coins = 2, base = 10, coinPower = 4, temper = "cunning",
+		cause = "Killed by a giant spider in a web of silk",
+		moves = {
+			{ id = "fangs", name = "Fangs", text = "comes down a thread at you, fangs first", power = 9, weight = 10, status = "bleed" },
+			{ id = "wrap", name = "Wrap", text = "throws a sheet of silk across the room", power = 5, weight = 6, target = "all", status = "sinking" },
+		},
+		phases = { { at = 0.4, line = "The Widow climbs into the roof and the whole web starts to shake.", base = 2, power = 2, moves = { { id = "drop", name = "Drop", text = "drops out of the roof onto the middle of you all", power = 8, weight = 8, target = "all" } } } },
+		barks = { start = { "*a sound like knitting, very fast*" }, hurt = { "*a hiss from every thread*" }, phase = { "*the web goes taut*" } },
+	},
+	hc_bell_warden = {
+		name = "The Bell-Warden", title = "Keeper of a D-rank crypt's bell", enemy = "gate_d",
+		hp = 165, coins = 2, base = 10, coinPower = 4, temper = "brute",
+		cause = "Killed by the Bell-Warden in a crypt under a market",
+		moves = {
+			{ id = "blade", name = "Grave Blade", text = "brings down a long blade gone green with age", power = 10, weight = 10 },
+			{ id = "toll", name = "The Toll", text = "rings its bell, and the sound knocks you off your feet", power = 5, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = { { at = 0.4, line = "The Bell-Warden rings its bell for the dead, and the dead get up.", base = 2, power = 2 } },
+		barks = { start = { "Who rings for the living, down here?" }, hurt = { "*a crack like old bone*" }, phase = { "*the bell tolls*" } },
+	},
+	-- C: the red palisade, and the quiet wood
+	hc_gral = {
+		name = "Gral Red-Palisade", title = "Warchief of a C-rank orc fort", enemy = "gate_c",
+		hp = 235, coins = 3, base = 14, coinPower = 5, temper = "brute",
+		cause = "Killed by an orc warchief in a C-rank fort",
+		moves = {
+			{ id = "axe", name = "Drum-Axe", text = "brings down an axe with a drum hanging off the haft", power = 14, weight = 10, heavy = true },
+			{ id = "drums", name = "War Drums", text = "beats the drum, and the whole fort roars at you", power = 7, weight = 6, target = "all" },
+		},
+		phases = { { at = 0.35, line = "Gral tears the map from his neck and stamps it into the mud. He's done talking.", base = 3, power = 3 } },
+		barks = { start = { "Small Hunter. Big mistake." }, hurt = { "*a grunt like a door slamming*" }, phase = { "*the drums go faster*" } },
+	},
+	hc_ilvaren = {
+		name = "Ilvaren of the Quiet Wood", title = "Warden of a C-rank elven wood", enemy = "gate_c",
+		hp = 230, coins = 3, base = 14, coinPower = 5, temper = "quick",
+		cause = "Killed by an elf warden in a C-rank wood",
+		moves = {
+			{ id = "thorn", name = "Thornshot", text = "looses an arrow of living thorn", power = 13, weight = 10, status = "bleed" },
+			{ id = "roots", name = "Roots", text = "and the roots of the wood come up through the floor around you", power = 7, weight = 6, target = "all", status = "sinking" },
+		},
+		phases = { { at = 0.4, line = "Ilvaren breaks her bow over her knee and the wood itself answers her.", base = 3, power = 3, moves = { { id = "wood", name = "The Wood Wakes", text = "turns every tree in the clearing against you", power = 11, weight = 8, target = "all" } } } },
+		barks = { start = { "You walk like them. Like people looking for a door." }, hurt = { "*a hiss through her teeth*" }, phase = { "*leaves falling, all at once*" } },
+	},
+	-- B: the frozen camp, and the deep forge
+	hc_white_sow = {
+		name = "The White Sow", title = "Matriarch of a B-rank ice cavern", enemy = "gate_b",
+		hp = 375, coins = 3, base = 23, coinPower = 6, temper = "brute",
+		cause = "Killed by a great white bear in a cavern of ice",
+		moves = {
+			{ id = "maul", name = "Maul", text = "rears up out of the ice and comes down on you", power = 20, weight = 10, heavy = true },
+			{ id = "quake", name = "Ice Quake", text = "slams the floor, and the cavern's icicles come down", power = 10, weight = 5, target = "all", status = "tremor" },
+		},
+		phases = { { at = 0.4, line = "The Sow roars, and frost climbs over her like armour.", base = 4, power = 4 } },
+		barks = { start = { "*a roar that cracks the ice*" }, hurt = { "*a pained bellow*" }, phase = { "*the cold deepens*" } },
+	},
+	hc_hrodmar = {
+		name = "Hrodmar Ashbeard", title = "Forge-lord of a B-rank deep hall", enemy = "gate_b",
+		hp = 370, coins = 3, base = 24, coinPower = 6, temper = "brute",
+		cause = "Killed by a dwarf forge-lord settling an old account",
+		moves = {
+			{ id = "hammer", name = "Ledger Hammer", text = "brings down a hammer that glows like a furnace", power = 20, weight = 10, heavy = true, status = "burn" },
+			{ id = "guard", name = "Shield Line", text = "and his axe-guards lock shields and drive forward", power = 10, weight = 6, target = "all", status = "tremor" },
+		},
+		phases = { { at = 0.4, line = "Hrodmar strikes his anvil. The runes along the walls catch fire.", base = 4, power = 4, moves = { { id = "runes", name = "Rune-fire", text = "sets the whole forge burning", power = 13, weight = 7, target = "all", status = "burn" } } } },
+		barks = { start = { "Accounts are accounts, Hunter." }, hurt = { "*a grunt behind the beard*" }, phase = { "*the forge roars*" } },
+	},
+	-- A: the sunken stair, and the ember hall
+	hc_sivhra = {
+		name = "Sivhra of the Sunken Stair", title = "Matriarch of an A-rank drowned temple", enemy = "gate_a",
+		hp = 620, coins = 4, base = 26, coinPower = 8, temper = "cunning",
+		cause = "Drowned by a naga matriarch at the bottom of a stair",
+		moves = {
+			{ id = "trident", name = "Black Trident", text = "strikes with a trident of black coral", power = 28, weight = 10 },
+			{ id = "tide", name = "The Tide", text = "sings, and the water in the temple rises to your chest", power = 15, weight = 6, target = "all", status = "sinking" },
+		},
+		phases = { { at = 0.4, line = "Sivhra coils round the green door and the whole temple starts to flood.", base = 6, power = 6, moves = { { id = "flood", name = "Flood", text = "drags the black water through the temple", power = 20, weight = 8, target = "all", status = "sinking" } } } },
+		barks = { start = { "Another one with a stone that points. How tiresome." }, hurt = { "*a hiss like a kettle*" }, phase = { "*the song changes key*" } },
+	},
+	hc_vathrek = {
+		name = "Vathrek, Steward of the Ember Hall", title = "The Warden's steward, in an A-rank lair", enemy = "gate_a",
+		hp = 630, coins = 4, base = 27, coinPower = 8, temper = "cunning",
+		cause = "Burned by a dragon-kin steward who was only doing its job",
+		moves = {
+			{ id = "quill", name = "Burning Quill", text = "writes a line of fire in the air, and it lands on you", power = 28, weight = 10, status = "burn" },
+			{ id = "audit", name = "The Audit", text = "breathes a slow fire across everyone it hasn't counted yet", power = 15, weight = 6, target = "all", status = "burn" },
+		},
+		phases = { { at = 0.4, line = "Vathrek takes off its spectacles and folds them carefully. Its eyes are furnaces.", base = 6, power = 6, moves = { { id = "lake", name = "The Lake Rises", text = "lifts the lake of fire over the island", power = 21, weight = 8, target = "all", status = "burn" } } } },
+		barks = { start = { "Shall we get the unpleasant part over with?" }, hurt = { "*a polite cough of smoke*" }, phase = { "*the lake brightens*" } },
+	},
+	-- S: the outer door, and the Long Hall
+	hc_hrimgar = {
+		name = "Hrimgar of the Outer Door", title = "Keeper of an S-rank Gate's outer door", enemy = "gate_s",
+		hp = 1080, coins = 4, base = 55, coinPower = 11, temper = "brute",
+		cause = "Killed by the giant who kept the outer door",
+		moves = {
+			{ id = "axe", name = "Door-Axe", text = "brings down an axe the size of a bus", power = 44, weight = 10, heavy = true, status = "tremor" },
+			{ id = "snow", name = "Snowfall", text = "shakes the snow off the standing stones onto all of you", power = 25, weight = 6, target = "all", status = "sinking" },
+		},
+		phases = {
+			{ at = 0.55, line = "Hrimgar stands up off his boulder for the first time in a very long time.", base = 6, power = 6 },
+			{ at = 0.25, line = "Hrimgar puts his back against the door and dares you to move him.", base = 8, power = 8, moves = { { id = "avalanche", name = "Avalanche", text = "brings the whole snowfield down on the raid", power = 33, weight = 9, target = "all", status = "tremor" } } },
+		},
+		barks = { start = { "Nobody has ever wanted to go in." }, hurt = { "*a bellow that cracks the ice*" }, phase = { "*he stands taller*" } },
+	},
+	hc_warden = {
+		name = "The Warden of the Long Hall", title = "What keeps everything an S-rank Gate's closing leaves behind", enemy = "gate_s",
+		hp = 1100, coins = 4, base = 55, coinPower = 11, temper = "cunning",
+		cause = "Filed away by the Warden of the Long Hall",
+		moves = {
+			{ id = "keys", name = "Ten Thousand Keys", text = "throws a storm of keys that lock wherever they land", power = 44, weight = 10, heavy = true },
+			{ id = "file", name = "File Away", text = "reaches for everyone it hasn't catalogued yet", power = 25, weight = 6, target = "all", status = "sinking" },
+		},
+		phases = {
+			{ at = 0.55, line = "The shelves of the Long Hall start to move, closing in like the pages of a book.", base = 6, power = 6 },
+			{ at = 0.25, line = "The Warden opens its chest. Inside is nothing but locks.", base = 8, power = 8, moves = { { id = "lockdown", name = "Lockdown", text = "locks the hall, and everything in it, all at once", power = 34, weight = 9, target = "all", status = "sinking" } } },
+		},
+		barks = { start = { "You are not on my list." }, hurt = { "*a sound of keys falling*" }, phase = { "*every lock in the hall turns*" } },
+	},
+}
+for id, b in CHAPTER_BOSSES do
+	BOSSES[id] = b
+end
 
 -- ── THE STAGES OF A RAID (Engine/Battle's raid mode) ─────────────────────────
 -- Before a boss room there are the Gate's halls, and a Dungeon Break is fought in a street.

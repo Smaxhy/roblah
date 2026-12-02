@@ -533,6 +533,57 @@ them are the ways a reign can end.
 - The **ENDINGS** tab on the news board lists the ones you've found and a hint for each one you
   haven't.
 
+## The Hunter's Chapters
+
+A campaign for your own Hunter, from the probation raid every new licence starts with to an
+S-rank Gate (`Events/Chapter_*.luau`, built by `Events/Chapter_Kit.luau`): twelve chapters, two
+to a Gate rank, with a mystery of the game's own running through them. In the second year of
+the Gates, the Wren Team, seven Hunters of the small Kestrel Guild, went into a C-rank Gate.
+An hour later it closed, so its boss was dead, but nobody came out. Years on, a rookie finds a
+brass pin under a goblin's hoard, and then a bird and seven marks scratched into a kobold seam.
+
+| # | Rank | Chapter | Its Gate | Boss |
+|---|---|---|---|---|
+| 1 | E | The Probation Gate: the instructor at the mouth, a partner for the halls, a brass pin | cavern | Brassjaw |
+| 2 | E | Seven Marks: a kobold seam under a car park, a spear prodigy who doesn't wait | mine | Foreman Skrit |
+| 3 | D | The Silk Rooms: four porters in a web, a letter that shouldn't be dry, Kestrel's offer | nest | The Silk Widow |
+| 4 | D | Still Walking: a bell under a night market, words cut into a wall, the truth about a wrist | crypt | The Bell-Warden |
+| 5 | C | The Red Palisade: your rival pinned in the second yard, a map drawn on hide | fort | Gral Red-Palisade |
+| 6 | C | The Quiet Wood: an elf who remembers seven walkers (talk first, if you practised) | grove | Ilvaren |
+| 7 | B | The Frozen Camp: seven sleeping bags round a dead stove, the team's notebook | ice | The White Sow |
+| 8 | B | Accounts: the guild master asks you to stop; dwarves who sold the seven a key | forge | Hrodmar Ashbeard |
+| 9 | A | The Sunken Stair: Jiwon's sword, and a door that only opens from the other side | ruin | Sivhra |
+| 10 | A | The Ember Steward: the Warden's own steward asks to talk | lair | Vathrek |
+| 11 | S | The Outer Door: an S-rank Gate where the team went in, and a knock behind it | snowfield | Hrimgar |
+| 12 | S | The Long Hall: everything the closing Gates leave behind, and a cage of keys | throne | The Warden |
+
+- **Who plays how far.** Rank is fixed at awakening (canon), and the Association never sends a
+  Hunter more than one rank above their licence, so a Hunter plays every chapter up to one rank
+  above their own: an E-rank four, a D six, a C eight, a B ten, an A or an S all twelve. Where a
+  rank stops, a coda (`Chapter_Coda.luau`) brings the news of how it ended, years later.
+- **When.** Chapter 1 comes to a licensed Hunter of 17 or more in a Korean city (Kestrel is a
+  Korean guild), from Gate Year 3; each chapter after comes by itself a year or two after the
+  one before, at its rank and an age. On canon's line they run in Gate Years 3 to 11 (12 is the
+  war); on the kept world line from Gate Year 13, every card a twin that says (non-canon).
+  Nothing comes in the rewritten world but one card, the Wren Club.
+- **A chapter** is a setup (who asks, why this Gate matters, and how you go about it), the raid
+  card, and what came of it: won, lost, pulled out, or there another way (the collection team,
+  the door, the stair). The raid's GO IN walks the chapter's own Gate (`StoryDungeons.luau`, in
+  the pack as `storyDungeons`; `server/HunterLive/Dungeon.luau` reads it): its place, its
+  rooms and their monsters, its boss, and what's said in there, a line at a time: your party by
+  name, the chapter's people, and the bosses that would talk (the crypt's warden, the orc, the
+  elf, the dwarf, the naga, the steward, the giant, the Warden; beasts only make their noises).
+  Each boss is in `Bosses.luau` (and `BossScenes.luau`) for the fight without the live city.
+- **The people** are all original, in `Interactions.luau`'s cast (`npc_sg_hc_*`): anyone you can
+  bond with and ask into your party. Doyeon Maeng, the probation instructor, was the Wren Team's
+  eighth and stayed outside that day; Ujin Seong is a rookie Tanker from your probation raid;
+  Taeri Dokgo, the spear prodigy, is your rival; Areum and Hyeongjun Seonu run the Kestrel
+  Guild; Jiwon Seonu led the Wren Team. Your own mother and father come in when the life has them.
+- **What carries.** Signing with Kestrel makes you a Guild Hunter. The pin kept or given, Taeri
+  got out or the warchief taken, the elf's greeting practised, the lodestone worn or given away,
+  the promise to the guild master kept or not: each opens or closes choices later, to the last card.
+- The Archive gets an entry a chapter (`LoreExtra.luau`, `lx_hc_*`).
+
 ## People, their stories and the world's events
 
 A life is not the same cards twice (`Games/BitLeveling/Roster.luau`, `Events/Npc_*.luau`,
@@ -673,6 +724,7 @@ lune run tests/raidmode_check 40                # licences, the roster, the call
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
+lune run tests/chapters_check 16                # the Hunter's Chapters: every Gate whole, every line said, world lines, words; lives meet them in order
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
