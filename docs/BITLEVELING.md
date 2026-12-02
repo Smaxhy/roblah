@@ -138,6 +138,12 @@ A raid is a chain of rooms: the Gate's **halls**, then the **boss room**.
   halls a rank above the Gate, its keeper two): there is no walking out, only through.
 - **Story Gates** (`pack.storyDungeons`): a chapter's own dungeon, with its place, its rooms' names
   and monsters, its boss, and what's said in there (your party by name, the boss), shown as subtitles.
+- **Practice Gates** (`Games/BitLeveling/PracticeGates.luau`, on the DO tab once you're licensed):
+  the Association's training halls, one per rank from E to S, held by its constructs (golems) with
+  Proctor Ha talking you through it. Fall in there and you're pulled out, not killed: a place to
+  learn the chain, the parry and a boss's marks before they cost a life.
+- **Your crew comes through after you.** When you go into a raid, every crewmate who's free is
+  asked "Go in with them?"; saying yes puts their own character through the same Gate (`server/Battles.luau`).
 
 What happened in there goes back to your life (`Battle.finish`): the haul, the wounds, the party's.
 The old headless raid (stages and checkpoints, `Engine/Battle.luau`'s raid mode) is only a fallback
@@ -156,7 +162,10 @@ for when the live city isn't running.
 | **Potion** | X | D-pad up | the potion button |
 
 Monsters draw their blows back before they land (a lean you can read), so you can step out, dodge
-through it, guard, or parry; stagger one mid-wind-up and its blow never comes. Their specials
+through it, guard, or parry; stagger one mid-wind-up and its blow never comes. They fight like what
+they are (`server/HunterLive/MonsterAI.luau`): one that finds your guard up circles round to your
+side, a swarm darts in, strikes and darts out, and a hurt beast, swarm or flier backs off to lick its
+wounds before it comes again. Their specials
 leave **statuses** on you: burning, poisoned, bleeding (Health again every moment, never the last
 point), chilled or webbed (slower), stunned (no moving, striking or dodging for a moment), weakened
 (softer blows). Crits come from your Luck and your perks.
@@ -166,6 +175,20 @@ you are put in an Association sparring hall built from parts, across a painted r
 three-count you have it out with everything above. A friendly duel ends at first real blood (40% of
 the Health you came in with); a blood duel (both on rough play) goes to the end, and the life
 brought down is over. Walking out is yielding. What it cost goes back to both lives.
+You don't need a menu to start one either: walk up to any Hunter in the city and hold **V** (Y on a
+controller, or the prompt on touch) to call them out, friends or not. (Not inside a Gate.)
+
+**The bounty board** (`server/HunterLive/Progress.luau`, the BOUNTIES tab of the progression panel):
+the Association posts three bounties a day for you (kill so many, fell an elite, clear a Gate,
+bring crystals in, open chests, finish a practice hall...), each paid in Hunter XP, shards and
+money the moment it's done.
+
+**How it looks** (`client/CombatFx.luau` and the `client/*Fx` modules): every blow is layered,
+with a white-hot core, a glow in the weapon's element, streaks and sparks, and a camera kick
+scaled to how hard it hit; a parry rings, statuses tint the body, an elite glows in its colour,
+floor marks fill before they land. The textures are drawn by `tools/vfx/make_textures.py`
+(`tools/vfx/out`); until they're on Roblox (`VfxAssets.luau`) the effects use Roblox's own.
+`tools/vfx/fx_sheet.luau` plays moments through the real client code for a picture.
 
 There are no coins and no "heads" anywhere. Small fights on a card (a schoolyard scuffle, a
 standoff at a cordon) are settled with a short result card in plain numbers.
