@@ -371,6 +371,8 @@ function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, s
 		choice = origin.choice,
 		art = origin.art or def.art,
 		title = origin.title,
+		-- (a story Gate: pack.storyDungeons[story] says what the walked dungeon is, and what's said in it)
+		story = origin.story,
 		hp = def.hp,
 		maxHp = def.hp,
 		phase = 1,
@@ -662,9 +664,10 @@ function Battle.resolve(sim: any, hostLife: any, lives: any, into: any?): (any, 
 				entry.rounds = #(res.rounds or {})
 				if res.won then
 					struck[f.key] = true
-					addLog(b, f.name .. " wins the clash with " .. a.name .. ": " .. d .. " damage.", "good")
+					-- (raid mode: no clashes and no named ways of fighting, just the blow)
+					addLog(b, if b.auto then (f.name .. " gets through: " .. d .. " damage.") else (f.name .. " wins the clash with " .. a.name .. ": " .. d .. " damage."), "good")
 				else
-					addLog(b, f.name .. " loses the clash" .. (if d > 0 then " (" .. d .. " damage)" else "") .. ".", "danger")
+					addLog(b, f.name .. (if b.auto then " is beaten back" else " loses the clash") .. (if d > 0 then " (" .. d .. " damage)" else "") .. ".", "danger")
 				end
 			else
 				-- unopposed: the boss is busy with someone else

@@ -94,6 +94,7 @@ Progression.XP = {
 	gateFled = 0.25, -- of that, for pulling out alive
 	gateLost = 0.35, -- of that, for a raid that went down fighting
 	boss = 3, -- x a kill's, for a Gate's boss
+	elite = 2, -- x a kill's, for an elite (a monster with an affix: armored, vampiric, volatile...)
 	watch = { 50, 65, 85, 115, 160, 220 }, -- stood by a Gate until the raid closed it
 	held = { 110, 150, 210, 300, 420, 600 }, -- fought in a Dungeon Break that was put down
 	red = 1.5, -- x for a Red Gate seen through

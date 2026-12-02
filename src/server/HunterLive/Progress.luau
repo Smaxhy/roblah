@@ -421,7 +421,7 @@ function Progress.install(L: any): any
 	function P.kill(m: any, life: any)
 		local killer, session = playerOfLife(life)
 		local rank = math.clamp(math.floor(tonumber(m.rank) or 1), 1, 6)
-		local worth = XP.kill[rank] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss else 1)
+		local worth = XP.kill[rank] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss elseif m.elite then XP.elite else 1)
 		if killer and session then
 			local st = stateOf(session)
 			bump(st, "kills")

@@ -5822,7 +5822,7 @@ function Sim:choose(life: any, index: number, approachId: string?)
 		elseif stageName then
 			stages = { stageOf(battleId) }
 		end
-		Battle.begin(self, life, battleId, { eventId = event.id, choice = index, art = event.art, title = title, stages = stages })
+		Battle.begin(self, life, battleId, { eventId = event.id, choice = index, art = event.art, title = title, stages = stages, story = choice.story })
 		report.battle = true
 		life.sceneRel = nil
 		life.scene = nil
