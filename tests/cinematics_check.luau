@@ -947,7 +947,7 @@ do
 	-- the character respawns mid-way
 	where = "dungeon"
 	resetCamera()
-	Cinematics.play({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 })
+	Cinematics.play({ kind = "gateCleared", title = "A Gate", rank = 2 })
 	run(0.5)
 	local old = player.Character
 	local fresh = rig("Tester", V(0, 3, 0))
@@ -959,6 +959,20 @@ do
 	check(cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == myHum and not hudHidden and controlsOn, "  the camera goes to the new one")
 	old:Destroy()
 	me = fresh
+	-- going into a Gate: the server may put a fresh character at the entry as it plays
+	resetCamera()
+	Cinematics.play({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 })
+	run(0.5)
+	local placed = rig("Tester", V(0, 3, 0))
+	local was = player.Character
+	player.Character = placed
+	myHum = placed:FindFirstChildOfClass("Humanoid")
+	run(0.2)
+	local still = Cinematics.active()
+	run(6)
+	check(still and cam.CameraSubject == myHum and (restored()), "  a Gate's entry plays on through a fresh character, and hands back to it")
+	was:Destroy()
+	me = placed
 	-- walking ends mid-way
 	resetCamera()
 	Cinematics.play({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 })

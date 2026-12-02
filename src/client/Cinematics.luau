@@ -1969,6 +1969,8 @@ DIRECT.gateEnter = function(d, S, P)
 	}
 	P.linger = 2
 	P.handBack = { face = mid }
+	-- (about the room, not you: the server may put a fresh character at the entry as it plays)
+	P.followsMe = false
 	P.cardSpec = { style = "slam", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub }
 end
 
