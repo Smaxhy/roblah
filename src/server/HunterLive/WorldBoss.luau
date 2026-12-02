@@ -449,7 +449,8 @@ function WorldBoss.kind(E: any, L: any): any
 		}
 		-- the cutscene: everyone in the city
 		local look = ev.home + Vector3.new(0, math.max(10, ev.height * 0.75), 0)
-		E.cine(city, { kind = "worldBoss", kind2 = "worldBoss", at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold })
+		-- (the model carries Boss and the kit's Kind, so the camera frames it; scale for when it can't)
+		E.cine(city, { kind = "worldBoss", kind2 = "worldBoss", at = v3t(ev.home), look = v3t(look), title = pick.name, sub = ev.sub, rank = ev.rank, hold = cfg.hold, scale = pick.scale })
 		Npcs.react(ev.home, 260, Map.shelters, Map.waypoints)
 		ev.startText = string.format("WORLD BOSS: %s, %s, is rising at %s. Every Hunter in the city, bring it down together!", pick.name, pick.title, spot.label)
 	end

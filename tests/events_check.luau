@@ -19,6 +19,7 @@
 	  5. MANA SURGE drops crystals over a district; picking one up counts; what's left fades
 	  6. RED GATE ALARM: a Gate turns red, the alarm goes out, monsters leak, it ends when the Gate
 	     opens again
+	 6b. HUNTER'S PATROL: checkpoints walked in order, an ambush at one, the day's bonus once
 	  7. the director starts events on its own clock
 	  8. nothing is left behind: no monsters, no parts, no prompts
 	  9. client/LiveEvents: the banner, the timer, the objective, your part, the top damage list
@@ -612,7 +613,8 @@ do
 	local cA, cB, cC = cines(A, n0, "worldBoss"), cines(B, n0, "worldBoss"), cines(C, n0, "worldBoss")
 	local c = cA[1]
 	check(#cA == 1 and #cB == 1 and #cC == 0, "the cine worldBoss goes to every Hunter in the city, not to C")
-	check(c and type(c.at) == "table" and type(c.look) == "table" and c.title == ev.boss.name and type(c.sub) == "string" and c.rank == ev.rank and c.hold == E.cfg.worldBoss.hold, "with where it rises, where to look, its name, a line, its rank and the hold")
+	check(c and type(c.at) == "table" and #c.at == 3 and type(c.look) == "table" and #c.look == 3 and c.title == ev.boss.name and type(c.sub) == "string" and c.rank == ev.rank and c.hold == E.cfg.worldBoss.hold and c.scale == ev.boss.scale, "with where it rises, where to look, its name, a line, its rank, the hold and its scale")
+	check(ev.model:GetAttribute("Boss") == true and ev.model:GetAttribute("Kind") == ev.boss.kind and math.abs(ev.root.Position.X - c.at[1]) < 1 and math.abs(ev.root.Position.Z - c.at[3]) < 1, "the model carries Boss and its Kind, right where the cutscene looks")
 	check(ev.boss.scale * (Monsters.DEFS[ev.boss.kind] and 1 or 0) >= 1.5, "it's an original monster of the kit, scaled up (" .. ev.boss.name .. ", " .. ev.boss.title .. ")")
 	-- in the hold it can't be touched
 	check(table.find(Npcs.monsters, ev.proxy) == nil and ev.root.Anchored == true, "while it rises it isn't among the monsters (nothing can touch it)")
@@ -873,6 +875,47 @@ do
 	check(ev and ev.state == "won" and find("redAlarm") == nil and #ev.monsters == 0, "the Gate opens again: the alarm is over and the leakers are gone")
 	step(20)
 	check(table.find(incidents, inc) == nil and tagged(ev and ev.id or -1) == 0, "and the Gate closes")
+end
+
+-- ── 6b. HUNTER'S PATROL ──
+do
+	local n0 = #log.to
+	local ev = E.start("patrol")
+	check(ev ~= nil and ev.kind == "patrol" and #ev.points >= 3, string.format("a Hunter's patrol is posted (%d checkpoints)", ev and #ev.points or 0))
+	local hud = {}
+	local seen = {}
+	local monstersMet = 0
+	for i, pt in ev.points do
+		place(A, pt + roblox.Vector3.new(3, 0, 0))
+		step(1.1)
+		seen[i] = ev.progress[A]
+		monstersMet = math.max(monstersMet, #ev.monsters)
+		local h = sentTo(A, n0, function(d)
+			return type(d.liveEvents) == "table" and #d.liveEvents > 0
+		end)
+		hud[i] = h[#h] and h[#h].liveEvents[1]
+		killAll(ev.monsters)
+	end
+	check(seen[1] == 2 and seen[#ev.points] == #ev.points + 1, "each checkpoint reached in order moves the Hunter on (" .. table.concat(seen, ",") .. ")")
+	check(monstersMet >= 1 and ev.ambushed, "something was waiting at one of them")
+	local v = hud[1]
+	check(v and v.progress and v.progress.label == "Checkpoint" and v.marks and #v.marks == 1, "the HUD points each Hunter at their own next checkpoint")
+	check(ev.finished[A] and (rec(sessA).stats.patrols or 0) == 1 and sessA.profile.Data.hlPatrolDay ~= nil, "walked to the end: done, with the day's bonus")
+	check(ev.state == "running", "it goes on while others are still walking it")
+	ev.endsAt = fakeNow
+	step(0.5)
+	check(ev.state == "won" and find("patrol") == nil and tagged(ev.id) == 0 and #ev.monsters == 0, "when its time is up it ends, and nothing of it is left")
+	-- a second one the same day: no second bonus
+	local again = E.start("patrol")
+	local m0 = money(sessA)
+	for _, pt in again.points do
+		place(A, pt + roblox.Vector3.new(3, 0, 0))
+		step(1.1)
+		killAll(again.monsters)
+	end
+	check(again.finished[A] and money(sessA) == m0 and rec(sessA).stats.patrols == 2, "a second patrol the same day counts, without the bonus")
+	again.endsAt = fakeNow
+	step(0.5)
 end
 
 -- ── 7. the director ──

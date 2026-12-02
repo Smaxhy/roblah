@@ -1323,7 +1323,7 @@ end
 	bosses, assists, helped, civHelped (helped as an unawakened civilian), crystals, caches,
 	casts, gates (Gates cleared from the inside), clears (Gates stood by to the end), breaks
 	(Dungeon Breaks held), reds, responds, downs; and the city events' (server/HunterLive/
-	Events): events, worldBosses, wbossTop (the most damage on one), escorted, sealed.
+	Events): events, worldBosses, wbossTop (the most damage on one), escorted, sealed, patrols.
 	Worked out: level, stars, keystones, fullChart, awakened, barAwakened, techs, ranksSlain.
 	From the life being lived: lifeRank (1..6), lifeAge, lifeRaids, lifeRed, lifeDouble,
 	lifeSaved, lifeY10, lifeY20 (the licence's years, 1 or 0), lifeMentors, lifeSchools, lowVet. ]]
@@ -1376,6 +1376,7 @@ Progression.TITLES = {
 	{ id = "wboss_top", name = "Tip of the Spear", how = "Deal the most damage to a world boss.", need = { wbossTop = 1 }, bonus = { dmg = 0.02, crit = 0.01 } },
 	{ id = "escort_10", name = "Safe Passage", how = "Lead 10 civilians out of Dungeon Breaks to a shelter.", need = { escorted = 10 }, bonus = { speed = 0.02, tough = 0.01 } },
 	{ id = "sealed_10", name = "Stormbreaker", how = "Seal 10 Gates in Gate storms.", need = { sealed = 10 }, bonus = { cd = 0.02 } },
+	{ id = "patrol_10", name = "On the Beat", how = "Walk 10 of the Association's patrols to the end.", need = { patrols = 10 }, bonus = { speed = 0.02 } },
 	-- moves
 	{ id = "cast_100", name = "Practised", how = "Use moves 100 times in fights.", need = { casts = 100 }, bonus = { cd = 0.01 } },
 	{ id = "cast_2000", name = "Fluent", how = "Use moves 2,000 times in fights.", need = { casts = 2000 }, bonus = { cd = 0.02 } },

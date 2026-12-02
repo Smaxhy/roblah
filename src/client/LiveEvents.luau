@@ -40,6 +40,7 @@ LiveEvents.KINDS = {
 	gateStorm = { word = "GATE STORM", color = Color3.fromRGB(90, 160, 255) },
 	crystalRain = { word = "MANA SURGE", color = Color3.fromRGB(120, 200, 255) },
 	redAlarm = { word = "RED GATE ALARM", color = Color3.fromRGB(255, 40, 40) },
+	patrol = { word = "HUNTER'S PATROL", color = Color3.fromRGB(237, 196, 114) },
 }
 local SHELTER = Color3.fromRGB(104, 222, 150)
 local WHITE = Color3.new(1, 1, 1)

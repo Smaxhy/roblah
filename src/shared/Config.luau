@@ -511,6 +511,7 @@ return {
 			storm = { gates = { 3, 5 }, seconds = 170, breakAfter = 100 },
 			rain = { seconds = 150, every = 3, per = 2, cap = 24 },
 			red = { leakEvery = 14 },
+			patrol = { checkpoints = 4, seconds = 240 },
 			evacuation = { civilians = 5 },
 		},
 	},

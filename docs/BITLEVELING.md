@@ -263,6 +263,7 @@ out takes `Events.DEFAULTS`).
 | **Gate storm** | The director | 3-5 Gates tear open across the city a second apart. Stand within 30 studs of one to **seal** it: 6 + 2 x its rank seconds, faster with more Hunters and for one of its rank or higher | After 100 s the least-sealed one **breaks** (a Dungeon Break). After 170 s the Association closes the rest. Won if Hunters sealed half |
 | **Mana surge** | The director | Crystals fall over a district (`Map.districts`, else round a landmark) on its sidewalks: 2 every 3 s, up to 24 lying there, at the crowd's rank (sometimes one higher). They are the city's own crystals: pick them up as usual | After 150 s; what's left fades |
 | **Red Gate alarm** | A Gate in the street turns red (the director can open one that will) | The Association calls every Hunter to it. Monsters force their way out every 14 s (2-4, up to 8) while the raid is sealed inside | The Gate opens again |
+| **Hunter's patrol** | The director | The Association posts 4 checkpoints across the city; each Hunter walks them in order (their beam shows the next one), and something waits at the third. The first patrol a Hunter finishes each day (UTC) pays a bonus | After 4 minutes, or when everyone walking it is done |
 
 **The world boss.** An original colossus of the kit's monsters, scaled to 30-60 studs:
 Rimeheart the Frost Giant, Bastion the Rock Colossus, Old Cairn the Mountain That Walks, Cinderjaw
@@ -290,7 +291,8 @@ XP by the event's rank, money in the life by their own rank, mana shards, the re
 bounty board's **Boss bounty**), all through `server/HunterLive/Progress` (`grant`). An event
 the Association had to finish pays a third. The world boss's titles: **Colossus Breaker** (one
 down), **Skyline Guardian** (ten), **Tip of the Spear** (the most damage on one); and **Answered
-the Call**, **Always There**, **Safe Passage** (ten led out), **Stormbreaker** (ten sealed).
+the Call**, **Always There**, **Safe Passage** (ten led out), **Stormbreaker** (ten sealed),
+**On the Beat** (ten patrols).
 
 **The events HUD** (`client/LiveEvents.luau`, fed by one line in `client/HunterLive.luau`): a card
 per event on the right (its name and kind, a timer, the line under it, the objective, the waves or
@@ -304,12 +306,12 @@ leading someone there). The server sends `{ liveEvents }` every second to each H
 **The cutscenes** (`{ fx = "cine", kind, ... }` on `Remotes.HunterLive`, played by the
 cinematics): **gateOpen** (`at, rank, red, title, sub`) to the Hunters within 250 studs who are in
 the city (not in a Gate or a duel) whenever a Gate opens, breaks or turns red (one a Hunter every
-6 s unless it's red or a break); **worldBoss** (`at, look, title, sub, rank, hold`) to everyone in
+6 s unless it's red or a break); **worldBoss** (`at, look, title, sub, rank, hold, scale`; the model carries `Boss` and `Kind`) to everyone in
 the city when one rises (instead of eventStart); **eventStart** (`at, title, sub, rank, kind2` =
 the event's id, `red`) to everyone in the city when any other event starts.
 
 Admins can start one with the `hwEventStart { kind }` handler (`break`, `worldBoss`,
-`gateStorm`, `crystalRain`, `redAlarm`); `hwEvents` lists what's running. When an event ends,
+`gateStorm`, `crystalRain`, `redAlarm`, `patrol`); `hwEvents` lists what's running. When an event ends,
 everything it made goes with it: its monsters, the boss and its stand-in, its crystals, the
 escort prompts (the crystals its fallen monsters dropped stay as loot, and fade as usual).
 

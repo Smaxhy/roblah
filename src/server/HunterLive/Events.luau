@@ -23,6 +23,8 @@
 	               own crystals: pick them up as usual).
 	  redAlarm     A Gate turned RED (a live incident's, or one the director opens): the
 	               Association calls every Hunter to it; monsters leak out while it's sealed.
+	  patrol       THE HUNTER'S PATROL: a route of checkpoints across the city, walked in order;
+	               something waits at one; the first a Hunter finishes each day pays a bonus.
 
 	Installed by server/HunterLive/init.luau (L: the live city's own tools), which calls:
 		E.step(now)               every quarter second (the clock)
@@ -77,7 +79,8 @@ Events.DEFAULTS = {
 	storm = { gates = { 3, 5 }, seconds = 170, breakAfter = 100, sealRadius = 30, sealBase = 6, sealPerRank = 2 },
 	rain = { seconds = 150, every = 3, per = 2, cap = 24, radius = 75 },
 	red = { leakEvery = 14, cap = 8, maxSeconds = 160 },
-	weights = { ["break"] = 30, gateStorm = 25, crystalRain = 25, redAlarm = 12 },
+	patrol = { checkpoints = 4, seconds = 240, reach = 14, bonusXp = 150, bonusMoney = 0.5 },
+	weights = { ["break"] = 30, gateStorm = 25, crystalRain = 25, redAlarm = 12, patrol = 15 },
 }
 
 -- what taking part pays: XP by the event's rank, money (million won) by the Hunter's own rank
@@ -89,6 +92,7 @@ Events.REWARD = {
 	gateStorm = { xp = { 100, 140, 200, 280, 400, 560 }, money = 0.8, shards = 3 },
 	crystalRain = { xp = { 40, 55, 80, 110, 160, 230 }, money = 0.3, shards = 1 },
 	redAlarm = { xp = { 160, 230, 320, 450, 640, 900 }, money = 1.2, shards = 5 },
+	patrol = { xp = { 60, 85, 120, 170, 240, 340 }, money = 0.4, shards = 2 },
 	outcome = { won = 1, over = 0.35, lost = 0.2 },
 }
 
@@ -1402,6 +1406,124 @@ function Events.install(L: any): any
 		return inc
 	end
 
+	-- ════════════════════════════ HUNTER'S PATROL ════════════════════════════
+	-- The Association posts a route of checkpoints across the city; each Hunter walks it in
+	-- order (the beam shows their next one), and something is waiting at one of them. The first
+	-- patrol a Hunter finishes each day (UTC) pays a bonus on top.
+	local PA = cfg.patrol
+	local function today(): number
+		return math.floor(os.time() / 86400)
+	end
+	KINDS.patrol = {
+		start = function(ev: any, opts: any)
+			local now = os.clock()
+			local picks = {}
+			for _, s in shuffle(table.clone(Map.sites)) do
+				local ok = true
+				for _, o in picks do
+					if flatDist(o.pos, s.pos) < 100 then
+						ok = false
+					end
+				end
+				if ok then
+					table.insert(picks, s)
+				end
+				if #picks >= (opts.count or PA.checkpoints) then
+					break
+				end
+			end
+			if #picks < 2 then
+				error("not enough places for a patrol")
+			end
+			ev.points, ev.labels = {}, {}
+			for _, s in picks do
+				table.insert(ev.points, s.pos)
+				table.insert(ev.labels, s.label)
+			end
+			ev.at = ev.points[1]
+			ev.progress = {}
+			ev.finished = {}
+			ev.ambushAt = math.min(#ev.points, 3)
+			ev.ambushed = false
+			ev.endsAt = now + PA.seconds
+			ev.title = "HUNTER'S PATROL"
+			ev.sub = string.format("The Association wants eyes on %d streets", #ev.points)
+			ev.objective = "Walk the patrol: reach each checkpoint in order."
+			ev.director = true
+			ev.tone = "plain"
+			ev.startText = string.format("HUNTER'S PATROL: the Association is posting a %d-stop patrol across the city. The first one you finish today pays a bonus.", #ev.points)
+		end,
+		step = function(ev: any, now: number)
+			sweep(ev)
+			local city = cityPlayers()
+			local n = #ev.points
+			for _, p in city do
+				local i = ev.progress[p] or 1
+				local r = rootOf(p)
+				if i <= n and r and flatDist(r.Position, ev.points[i]) <= PA.reach then
+					ev.progress[p] = i + 1
+					local sc = scoreOf(ev, p)
+					sc.pts += 1
+					if i == ev.ambushAt and not ev.ambushed then
+						-- (something was waiting there)
+						ev.ambushed = true
+						for k = 1, 2 do
+							local a = k * math.pi
+							local m = Npcs.spawnMonster(crowdRank(city), ev.points[i] + Vector3.new(math.cos(a) * 10, 0, math.sin(a) * 10), ownIncident())
+							trackMonster(ev, m)
+						end
+						send(p, { toast = string.format("Checkpoint %d of %d: something was waiting at %s!", i, n, ev.labels[i]) })
+					elseif i < n then
+						send(p, { toast = string.format("Checkpoint %d of %d: %s. On to %s.", i, n, ev.labels[i], ev.labels[i + 1]) })
+					end
+					if i == n then
+						ev.finished[p] = true
+						local session = S.sessions[p]
+						local data = session and session.profile and session.profile.Data
+						if data and data.hlPatrolDay ~= today() then
+							-- the day's first patrol: the bonus
+							data.hlPatrolDay = today()
+							local own = math.clamp(math.max(1, rankOfPlayer(p)), 1, 6)
+							local money = math.max(1, math.floor(Events.REWARD.money[own] * PA.bonusMoney + 0.5))
+							pcall(give, p, session, {
+								xp = PA.bonusXp, money = money, shards = 2, why = "patrol", stats = { patrols = 1 },
+								log = "You walked the Association's patrol from end to end. The day's first one comes with a bonus.",
+								toast = string.format("Patrol done! Today's bonus: +%d million won", money),
+								summary = { id = ev.id, kind = "patrol", title = ev.title },
+							})
+						else
+							pcall(give, p, session, { xp = 0, money = 0, shards = 0, why = "patrol", stats = { patrols = 1 }, toast = "Patrol done!", summary = { id = ev.id, kind = "patrol", title = ev.title } })
+						end
+					end
+				end
+			end
+			-- over: the time is up, or everyone walking it has finished
+			local all = #city > 0
+			for _, p in city do
+				if not ev.finished[p] then
+					all = false
+				end
+			end
+			if now >= ev.endsAt or all then
+				local any = next(ev.finished) ~= nil
+				finish(ev, if any then "won" else "over", "The Association's patrol is over. Thanks for walking it.")
+			end
+		end,
+		view = function(ev: any, player: Player, v: any)
+			local n = #ev.points
+			local i = math.min(ev.progress[player] or 1, n + 1)
+			v.progress = { have = i - 1, need = n, label = "Checkpoint" }
+			if i <= n then
+				v.at = v3t(ev.points[i])
+				v.marks = { v3t(ev.points[i]) }
+				v.objective = string.format("Next checkpoint: %s.", ev.labels[i])
+			else
+				v.marks = nil
+				v.objective = "Patrol done. Thanks, Hunter."
+			end
+		end,
+	}
+
 	-- ════════════════════════════ WORLD BOSS ════════════════════════════
 	local okWB, WB = pcall(function()
 		return require(script.Parent:WaitForChild("WorldBoss"))
@@ -1454,7 +1576,7 @@ function Events.install(L: any): any
 			total += v
 		end
 		local roll = rng:NextNumber() * total
-		for _, k in { "break", "gateStorm", "crystalRain", "redAlarm" } do
+		for _, k in { "break", "gateStorm", "crystalRain", "redAlarm", "patrol" } do
 			roll -= w[k] or 0
 			if roll <= 0 then
 				return k
