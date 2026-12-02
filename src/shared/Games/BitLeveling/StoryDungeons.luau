@@ -444,7 +444,7 @@ return {
 				{ who = "{ally}", line = "I can't feel my legs. Is that the water or the singing?", tone = "party" },
 			},
 			lost = { { who = "Taeri", line = "I've got you. Breathe. I've got you. Breathe!" } },
-			fled = { { who = "{ally}", line = "Up the stair! Before the water's over our heads!", tone = "party" } },
+			fled = { { who = "{ally}", line = "Up the stair! Before the water closes over us!", tone = "party" } },
 		},
 	},
 

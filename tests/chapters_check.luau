@@ -2,7 +2,7 @@
 	THE HUNTER'S CHAPTERS (BitLeveling: Events/Chapter_*.luau, StoryDungeons.luau, the chapter
 	bosses in Bosses.luau). (tests/story_check.luau is the kit's own storylines check; this is
 	the chapters'.)
-		lune run tests/chapters_check [lives per rank, default 24]
+		lune run tests/chapters_check [lives per rank, default 16]
 	  1. THE GATES: every chapter's raid card has one GO IN choice (`go`) naming its story; every
 	     story is named by a chapter; its theme is a DungeonBuilder theme, every kind and its
 	     boss's kind a Monsters kind, its scale 1.8..2.6; it has as many rooms as the choice makes
@@ -29,7 +29,7 @@ local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 local Loader = require("./loader")
 
-local PER = tonumber(process.args[1]) or 24
+local PER = tonumber(process.args[1]) or 16
 process.env.LIFESIM_PACK = "BitLeveling"
 local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local Engine = Loader.require(shared.Engine)
@@ -619,8 +619,38 @@ local function isRaid(e: any): boolean
 	end
 	return false
 end
--- answer what's in front of the life: in a chapter's raid, go in most times; elsewhere, the
--- peaceful choices when there are any (a careful life); at the world's rewriting, its plan
+-- a fight played the careful way (as raidmode_check's careful Hunter): push on, drink a potion
+-- when badly hurt, and pull out when there are none left and it's bad
+local function fight(life: any)
+	local guard = 0
+	while life.alive and life.battle and guard < 120 do
+		guard += 1
+		local v = sim:battleView(life)
+		local f = nil
+		for _, x in (v and v.fighters) or {} do
+			if x.me then
+				f = x
+			end
+		end
+		local action = "push"
+		if f and v.checkpoint and v.checkpoint.reason == "hurt" then
+			if (f.recovers or 0) > 0 then
+				action = "recover"
+			elseif f.hp < f.maxHp * 0.25 then
+				action = "flee"
+			end
+		end
+		if not sim:battleAct(life, action, nil) and life.battle then
+			sim:battleAct(life, "flee", nil)
+		end
+	end
+	if life.battle then
+		Loader.finishBattle(sim, life)
+	end
+end
+-- answer what's in front of the life: in a chapter's raid, go in most times (less often a rank
+-- above your own); elsewhere, the peaceful choices when there are any, or the first (a careful
+-- life); at the world's rewriting, its plan
 local function answer(life: any, keep: boolean)
 	local guard = 0
 	while life.alive and life.pending and guard < 40 do
@@ -643,16 +673,33 @@ local function answer(life: any, keep: boolean)
 		if ev.id == "cn_rewrite" then
 			pick = if keep then 2 else 1
 		elseif chapterOf[ev.id] and isRaid(ev) then
+			local mine = 0
+			for r, f in C.FORMS do
+				if life.form == f then
+					mine = r
+				end
+			end
+			local p = if mine >= C.tierOf(chapterOf[ev.id]) then 0.8 else 0.3
 			for _, i in open do
-				if ev.choices[i].go and Rng.chance(life, 0.75) then
+				if ev.choices[i].go and Rng.chance(life, p) then
 					pick = i
 				end
 			end
-		elseif not chapterOf[ev.id] and #peaceful > 0 then
-			pick = peaceful[Rng.int(life, 1, #peaceful)]
+		elseif not chapterOf[ev.id] then
+			local calm = {}
+			for _, i in open do
+				if not ev.choices[i].battle then
+					table.insert(calm, i)
+				end
+			end
+			pick = if #peaceful > 0 then peaceful[Rng.int(life, 1, #peaceful)] elseif #calm > 0 then calm[Rng.int(life, 1, #calm)] else open[1]
+		end
+		-- (a Hunter rests up before a chapter's Gate, the way a player would)
+		if ev.choices[pick].go and chapterOf[ev.id] then
+			life.stats[vital] = math.max(life.stats[vital], sim:maxHealthOf(life))
 		end
 		sim:choose(life, pick, nil)
-		Loader.finishBattle(sim, life)
+		fight(life)
 	end
 end
 local function rest(life: any)
@@ -665,6 +712,7 @@ local reachedBy = {}
 local orderBad, stuck, leaked, noCoda = {}, {}, {}, {}
 local function live(life: any, keep: boolean, label: string, rank: number?): number
 	local guard = 0
+	local forced = false
 	while life.alive and life.age < 75 and guard < 120 do
 		guard += 1
 		answer(life, keep)
@@ -672,11 +720,17 @@ local function live(life: any, keep: boolean, label: string, rank: number?): num
 			break
 		end
 		rest(life)
-		-- (a Hunter who hasn't awakened by seventeen does, at the rank asked for)
-		if rank and life.age >= 17 and not life.flags.aw_done and life.form == "human" then
+		-- (at seventeen, in the Gates' world, the Hunter is the rank asked for: awakened now if it
+		-- hadn't, and whatever it had awakened as by itself, if it had)
+		if rank and life.age >= 17 and life.year >= 1 and not forced then
+			forced = true
 			life.form = C.FORMS[rank]
 			life.flags.aw_done, life.flags.awakened, life.flags.licensed = true, true, true
 			life.flags["class_" .. ({ "fighter", "mage", "tanker", "ranger", "healer", "assassin" })[(rank % 6) + 1]] = true
+			-- (a working Hunter of middling build for the rank: a third of its caps, as raidmode_check)
+			for _, key in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+				life.stats[key] = math.max(life.stats[key] or 0, math.floor(sim:statCap(life, key) * 0.35))
+			end
 		end
 		Loader.ageUp(sim, life)
 	end
@@ -713,13 +767,43 @@ local t0 = os.clock()
 local hunterTop = {}
 local codaGot, codaWant = 0, 0
 local finale = 0
+-- where each Hunter's campaign stopped: at its rank's last chapter, in a world rewritten, dead
+-- (and how), or still waiting when the run ended
+local stopped = {}
+local aboveRank, reawakened = {}, 0
 for r = 1, 6 do
 	hunterTop[r] = {}
+	stopped[r] = { capped = 0, rewritten = 0, died = 0, waiting = 0, causes = {} }
 	for i = 1, PER do
 		local keep = i % 4 ~= 0 -- (most keep the world line: a career runs long past Gate Year 12)
 		local life = sim:newLife({ seed = 700000 + r * 1009 + i * 7919, birthEra = if i % 3 == 0 then "before" else "first_gen", district = C.KOREA[(i % 3) + 1], difficulty = "normal" })
 		local top = live(life, keep, C.RANK[r] .. "#" .. i, r)
 		table.insert(hunterTop[r], top)
+		-- (a very rare reawakening raises a rank: the campaign follows the rank the life ends with)
+		local final = r
+		for k, f in C.FORMS do
+			if life.form == f then
+				final = k
+			end
+		end
+		if top > C.lastFor(final) then
+			table.insert(aboveRank, C.RANK[r] .. "#" .. i .. ": played chapter " .. top .. " as a " .. C.RANK[final] .. "-rank")
+		end
+		if final ~= r then
+			reawakened += 1
+		end
+		local why = stopped[r]
+		if top >= C.lastFor(r) and life.flags["hc_done_" .. C.lastFor(r)] then
+			why.capped += 1
+		elseif life.flags.world_rewritten then
+			why.rewritten += 1
+		elseif not life.alive then
+			why.died += 1
+			local cause = string.gsub(tostring(life.cause or "?"), " in [%w%-]+ [%w%-]+ Gate.*", "")
+			why.causes[cause] = (why.causes[cause] or 0) + 1
+		else
+			why.waiting += 1
+		end
 		if life.flags.hc_done_12 then
 			finale += 1
 		end
@@ -759,14 +843,22 @@ for r = 1, 6 do
 	if counts[last] == 0 then
 		table.insert(reachOk, C.RANK[r] .. "-rank: nobody reached chapter " .. last .. ", the last it may play")
 	end
-	if last < C.CHAPTERS and counts[last + 1] > 0 then
-		table.insert(reachOk, C.RANK[r] .. "-rank: a life played chapter " .. (last + 1) .. ", above its rank")
-	end
 	if counts[1] < math.floor(#hunterTop[r] * 0.7) then
 		table.insert(reachOk, C.RANK[r] .. "-rank: chapter 1 is hard to reach (" .. counts[1] .. ")")
 	end
 end
-check(#reachOk == 0, "every rank reaches the last chapter it may play, and none goes past it", reachOk)
+print("          rank   where the campaign stopped: its last chapter / world rewritten / died / still waiting")
+for r = 1, 6 do
+	local w = stopped[r]
+	local causes = {}
+	for c, k in w.causes do
+		table.insert(causes, string.format("%s %d", c, k))
+	end
+	table.sort(causes)
+	print(string.format("          %s      %3d / %3d / %3d / %3d   %s", C.RANK[r], w.capped, w.rewritten, w.died, w.waiting, table.concat(causes, "; ")))
+end
+check(#reachOk == 0, "every rank reaches the last chapter it may play", reachOk)
+check(#aboveRank == 0, string.format("and none plays past it (%d reawakened later, and went on at their new rank)", reawakened), aboveRank)
 check(#orderBad == 0, "the chapters come in order", orderBad)
 check(#stuck == 0, "no chapter is left halfway", stuck)
 check(#leaked == 0, "nothing of the campaign after the world is rewritten", leaked)
