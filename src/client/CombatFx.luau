@@ -2771,6 +2771,24 @@ local function nearestModel(pos: Vector3, attr: string?): Instance?
 	return best
 end
 CombatFx.nearestModel = nearestModel
+-- the first monster carrying an attribute (the boss: "Boss")
+function CombatFx.findModel(attr: string): Instance?
+	local found = nil
+	pcall(function()
+		local world = Workspace:FindFirstChild("BitLevelingLive")
+		local folder = world and world:FindFirstChild("LiveNPCs")
+		for _, m in (if folder then folder:GetChildren() else {}) do
+			if m:GetAttribute(attr) then
+				local hum = m:FindFirstChildOfClass("Humanoid")
+				if not hum or hum.Health > 0 then
+					found = m
+					break
+				end
+			end
+		end
+	end)
+	return found
+end
 local ON: { [string]: (any) -> () } = {}
 function ON.elite(d)
 	local at = v3t(d.at)
