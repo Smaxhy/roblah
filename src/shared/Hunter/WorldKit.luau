@@ -22,8 +22,9 @@
 
 	Where the kit comes from (the first that's there wins, and it can come at any time):
 	  1. ReplicatedStorage.BitLevelingWorldKit: a Folder or Model of MeshParts named by mesh. Studio
-	     can put it there (an import of tools/blender/out/world.fbx, or meshes built from
-	     out/world_mesh.json with EditableMesh) before or while the game runs.
+	     can put it there (an import of tools/blender/out/world.fbx, or the plugin's MeshImport
+	     building out/world_mesh.json) before or while the game runs, and Hunter/KitFromIds
+	     makes it at start from the published ids in Hunter/MeshIds.
 	  2. MeshAssets.world, an asset id (tools/blender/upload.py --kit world): load() fetches it
 	     with InsertService into (1).
 	  3. Nothing: the parts are the places, as before.
