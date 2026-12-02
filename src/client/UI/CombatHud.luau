@@ -1242,6 +1242,28 @@ function CombatHud:moment(m: any)
 	self.live = { frame = f, shade = shade, title = title, rule = rule, sub = sub, age = 0, hold = m.hold or 1.8 }
 end
 
+-- A LINE SPOKEN (a story Gate's beats: your party, the boss): a subtitle low in the middle,
+-- the speaker's name over it, one at a time; a new line replaces the one showing
+function CombatHud:say(d: any)
+	if self.spoken then
+		self.spoken.frame:Destroy()
+		self.spoken = nil
+	end
+	local tone = d.tone
+	local color: Color3 = if tone == "boss" or tone == "danger" then K.danger elseif tone == "party" then K.heal else C.accentHi
+	local w = math.min(if self.wide then 620 else 360, self.w - 2 * self.m)
+	local f = new("Frame", { Name = "Spoken", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, if self.touch then -250 else -150), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 15, Parent = self.root }, {
+		Kit.corner(6),
+		Kit.padding(8, 12, 9, 12),
+		Kit.list(2),
+	})
+	local who = label({ Name = "Who", Text = string.upper(tostring(d.who or "")), Size = UDim2.new(1, 0, 0, 14), FontFace = F.title, TextSize = 12, TextColor3 = color:Lerp(WHITE, 0.2), TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 16, Parent = f })
+	who.Visible = (d.who or "") ~= ""
+	local line = label({ Name = "Line", Text = tostring(d.line or ""), Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, FontFace = F.uiMedium, TextSize = if self.wide then 16 else 14, TextColor3 = WHITE, TextStrokeTransparency = 0.6, LayoutOrder = 2, ZIndex = 16, Parent = f })
+	local hold = math.clamp(#tostring(d.line or "") / 18, 2.2, 6)
+	self.spoken = { frame = f, who = who, line = line, age = 0, hold = hold }
+end
+
 -- the end of a dungeon: what it was, how it went, the numbers; it stays until answered
 local END = {
 	won = { "GATE CLEARED", "The boss is dead. The Gate will close within the hour.", "heal" },
@@ -1380,6 +1402,20 @@ function CombatHud:step(dt: number)
 	if self.leaveArmed and self.clock - self.leaveArmed >= 3 then
 		self.leaveArmed = nil
 		self:paintTracker()
+	end
+	-- a spoken line fades in, holds as long as it takes to read, fades
+	local sp = self.spoken
+	if sp then
+		sp.age += dt
+		local a = if sp.age < 0.15 then 1 - sp.age / 0.15 elseif sp.age > sp.hold then (sp.age - sp.hold) / 0.35 else 0
+		a = math.clamp(a, 0, 1)
+		sp.frame.BackgroundTransparency = 0.35 + 0.65 * a
+		sp.who.TextTransparency = a
+		sp.line.TextTransparency = a
+		if sp.age > sp.hold + 0.35 then
+			sp.frame:Destroy()
+			self.spoken = nil
+		end
 	end
 	-- the line across the middle comes in, holds, goes
 	local m = self.live

@@ -305,6 +305,55 @@ function Dungeon.install(L: any)
 		return 1
 	end
 
+	-- A STORY GATE (pack.storyDungeons[b.story], written by the game's chapters): the place it is
+	-- (theme), each room's name and its monsters, the boss's monster and size, and what is SAID in
+	-- there, at each moment: going in, a room waking, a room cleared, the boss room, each of the
+	-- boss's phases, and the end. A line is { who, line, tone? }: who is a name, or "{ally}" (the
+	-- first of the party who came in), "{ally2}", "{boss}" (the boss's name) or "{you}" (the
+	-- Hunter's first name). The lines go to everyone inside (fx "story"), one after another.
+	local storyDefs = (S.Content and S.Content.storyDungeons) or {}
+	D.storyDefs = storyDefs
+	local function storyOf(inst: any): any
+		return inst.story and storyDefs[inst.story]
+	end
+	local function sayLines(inst: any, lines: any)
+		if type(lines) ~= "table" or #lines == 0 then
+			return
+		end
+		local names = {}
+		for i, r in inst.allies or {} do
+			names[i] = r.ally and r.ally.name
+		end
+		local you = inst.hostLife and inst.hostLife.first or "you"
+		local bossName = (inst.boss and inst.boss.name) or (storyOf(inst) and storyOf(inst).bossName) or "the boss"
+		local function fill(text: string): string
+			text = string.gsub(text, "{ally2}", names[2] or names[1] or "your partner")
+			text = string.gsub(text, "{ally}", names[1] or "your partner")
+			text = string.gsub(text, "{boss}", bossName)
+			text = string.gsub(text, "{you}", you)
+			return text
+		end
+		local delay = 0
+		for _, l in lines do
+			if type(l) == "table" and type(l.line) == "string" then
+				local who = fill(tostring(l.who or ""))
+				-- (a line from a party member who isn't there is skipped)
+				local missing = (l.who == "{ally}" and not names[1]) or (l.who == "{ally2}" and not names[2])
+				if not missing then
+					local line, tone = fill(l.line), l.tone
+					local at = delay
+					task.delay(at, function()
+						if not inst.done or l.after then
+							D.fxTo(inst, "story", { who = who, line = line, tone = tone, story = inst.story })
+						end
+					end)
+					delay += math.clamp(#line / 22, 1.8, 5)
+				end
+			end
+		end
+	end
+	D.sayLines = sayLines
+
 	-- the monster that stands for a boss
 	local function bossKind(bossId: string, rank: number): (string, number)
 		local scene = BossScenes and (BossScenes[bossId] or (type(BossScenes.scenes) == "table" and BossScenes.scenes[bossId]))
@@ -449,8 +498,19 @@ function Dungeon.install(L: any)
 		-- mostly one of them, with one or two of a second; a place with no list of its own (the
 		-- street: whatever came out of the Gate) keeps the Gate's own pack
 		local kinds = inst.kinds or {}
+		local story = storyOf(inst)
+		local sroom = story and story.rooms and story.rooms[index]
+		if type(sroom) == "table" and type(sroom.kinds) == "table" and #sroom.kinds > 0 then
+			kinds = sroom.kinds
+		end
+		if type(sroom) == "table" and tonumber(sroom.count) then
+			n = math.clamp(math.floor(tonumber(sroom.count) :: number), 1, #room.layout.spawns)
+		end
 		local first = if #kinds > 0 then kinds[((inst.id + room.index * 3) % #kinds) + 1] else nil
 		local second = if #kinds > 1 then kinds[((inst.id + room.index * 3 + 1) % #kinds) + 1] else nil
+		if type(sroom) == "table" and type(sroom.kinds) == "table" and #sroom.kinds > 0 then
+			first, second = sroom.kinds[1], sroom.kinds[2]
+		end
 		for i = 1, n do
 			local at = room.layout.spawns[((i - 1) % #room.layout.spawns) + 1]
 			local kind = if second and i % 4 == 0 then second else first
@@ -464,6 +524,9 @@ function Dungeon.install(L: any)
 		if room.kind == "boss" and room.bossId then
 			local def = Battle.def(sim, room.bossId)
 			local kind, scale = bossKind(room.bossId, inst.rank)
+			if story and type(story.bossKind) == "string" and Monsters.DEFS[story.bossKind] then
+				kind, scale = story.bossKind, tonumber(story.bossScale) or scale
+			end
 			local at = room.layout.bossSpot or room.layout.center
 			local m = Npcs.spawnMonster(inst.rank, at, inst.incident, kind, true)
 			m.dungeon = inst.id
@@ -479,16 +542,19 @@ function Dungeon.install(L: any)
 				m.model:ScaleTo(scale)
 			end)
 			m.model:SetAttribute("Boss", true)
-			m.model:SetAttribute("BossName", (def and def.name) or "The boss")
+			m.model:SetAttribute("BossName", (story and story.bossName) or (def and def.name) or "The boss")
 			table.insert(room.monsters, m)
 			room.total += 1
 			local phases = 1 + #((def and def.phases) or {})
-			inst.boss = { m = m, def = def, name = (def and def.name) or "The boss", title = def and def.title, phase = 1, phases = math.max(2, phases), nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth) }
+			inst.boss = { m = m, def = def, name = (story and story.bossName) or (def and def.name) or "The boss", title = (story and story.bossTitle) or (def and def.title), phase = 1, phases = math.max(2, phases), nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth) }
 			inst.state = "boss"
 		else
 			inst.state = "fight"
 		end
 		tell(inst)
+		if story and story.beats then
+			sayLines(inst, if room.kind == "boss" and story.beats.boss then story.beats.boss else story.beats.room and story.beats.room[index])
+		end
 	end
 
 	-- a blow that is coming: marked on the floor, then it lands on whoever is still in it
@@ -595,6 +661,20 @@ function Dungeon.install(L: any)
 	local function finish(inst: any, outcome: string)
 		if inst.done then
 			return
+		end
+		do
+			local st = storyOf(inst)
+			if st and st.beats and st.beats[outcome] then
+				local lines = {}
+				for _, l in st.beats[outcome] do
+					if type(l) == "table" then
+						local c = table.clone(l)
+						c.after = true -- (said after it's over)
+						table.insert(lines, c)
+					end
+				end
+				sayLines(inst, lines)
+			end
 		end
 		inst.done = true
 		inst.state = outcome
@@ -768,10 +848,11 @@ function Dungeon.install(L: any)
 		end
 		local origin = Vector3.new(6000 + (serial % 6) * 1400, -1600, 6000 + math.floor(serial / 6) % 6 * 1400)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0), origin = origin, parent = folder, stages = stages, red = kind == "red" }
+		local story = b.story and storyDefs[b.story]
 		local layout = nil
 		if Builder then
 			local ok, res = pcall(function()
-				spec.theme = Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank })
+				spec.theme = (story and type(Builder.themes) == "table" and table.find(Builder.themes, story.theme) and story.theme) or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank })
 				return Builder.build(spec)
 			end)
 			if ok and type(res) == "table" and res.rooms and #res.rooms == #stages then
@@ -793,7 +874,8 @@ function Dungeon.install(L: any)
 				local ok, list = pcall(Builder.monstersFor, spec.theme, rank)
 				return if ok and type(list) == "table" then list else nil
 			end)()) or {},
-			title = b.title or (lastDef and lastDef.title) or "A Gate",
+			title = (story and story.title) or b.title or (lastDef and lastDef.title) or "A Gate",
+			story = if story then b.story else nil,
 			layout = layout,
 			rooms = {},
 			at = 1,
@@ -809,6 +891,10 @@ function Dungeon.install(L: any)
 			local st = stages[i]
 			table.insert(inst.rooms, { index = i, kind = st.kind, bossId = if st.kind == "boss" then st.boss else nil, layout = r, door = r.door, state = "wait", name = if st.kind ~= "boss" and st.name then st.name else r.name })
 			inst.rooms[i].name = r.name or inst.rooms[i].name
+			local sr = story and story.rooms and story.rooms[i]
+			if type(sr) == "table" and type(sr.name) == "string" then
+				inst.rooms[i].name = sr.name
+			end
 		end
 		b.physical = true
 		b.checkpoint = nil
@@ -841,6 +927,12 @@ function Dungeon.install(L: any)
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
 			bringAllies(inst)
+			-- (a story Gate: what's said on the way in)
+			local st = storyOf(inst)
+			if st and st.beats and not inst.enterSaid then
+				inst.enterSaid = true
+				sayLines(inst, st.beats.enter)
+			end
 		end
 		tell(inst)
 	end
@@ -1110,6 +1202,10 @@ function Dungeon.install(L: any)
 							m.hum.WalkSpeed *= 1.12
 							local line = boss.def and boss.def.phases and boss.def.phases[want - 1] and boss.def.phases[want - 1].line
 							fxTo(inst, "bossPhase", { phase = want, name = boss.name, line = line })
+							local st = storyOf(inst)
+							if st and st.beats and st.beats.phase then
+								sayLines(inst, st.beats.phase[want])
+							end
 							boss.nextPattern = now + 1.5
 						end
 						if now >= boss.nextPattern then
@@ -1129,6 +1225,10 @@ function Dungeon.install(L: any)
 					room.state = "cleared"
 					local at = room.layout.center
 					fxTo(inst, "roomClear", { room = inst.at, at = { at.X, at.Y, at.Z } })
+					local st = storyOf(inst)
+					if st and st.beats and st.beats.cleared then
+						sayLines(inst, st.beats.cleared[inst.at])
+					end
 					if room.kind == "boss" or inst.at >= #inst.rooms then
 						rewardCrystals(inst, room.layout.bossSpot or at, 3 + inst.rank, room.layout.floorY)
 						finish(inst, "won")

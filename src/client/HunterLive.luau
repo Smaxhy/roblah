@@ -1236,6 +1236,12 @@ function HunterLive.start(opts: any?)
 		return (v3(at) - from).Magnitude < (reach or 220)
 	end
 	local COMBAT_FX: { [string]: (any) -> () } = {}
+	-- a line spoken in a story Gate (server/HunterLive/Dungeon: fx "story" { who, line, tone })
+	function COMBAT_FX.story(d: any)
+		if hud and hud.say then
+			hud:say(d)
+		end
+	end
 	-- a blow that is coming, marked on the floor: { id, shape, at, time, source, radius, inner,
 	-- length, width, angle, dir }
 	function COMBAT_FX.telegraph(d: any)

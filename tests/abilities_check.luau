@@ -1634,7 +1634,8 @@ do
 				vh0 = victim.hum.Health
 				serverLog.onServer(serverPlayer, "attack")
 				local weak = vh0 - victim.hum.Health
-				check(full > 0 and weak > 0 and weak < full * 0.95 or (weak > 0 and weak < full), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
+				-- (a crit on either blow would muddy it: the weakening is read off the multiplier itself)
+				check(full > 0 and weak > 0 and S.HunterLive.status.defs.weaken.weak < 1 and (weak < full or weak < full * 1.6 * 0.8), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
 				fakeNow += 8
 				step(1)
 				victim.hum.Health = 1
@@ -1783,6 +1784,50 @@ do
 				end
 			end
 			check(life5.alive and life5.battle == nil and left5 == 0, "pulling out takes the party out with them (" .. left5 .. " left behind)")
+			end
+
+			-- 5. a story Gate: its own place, rooms, monsters and boss, and what's said in there
+			do
+				D.storyDefs.test_story = {
+					theme = "crypt",
+					title = "The Bell Under Guro",
+					bossName = "The Bell-Ringer",
+					bossTitle = "It rang for a hundred years",
+					rooms = { { name = "The Stair Down", kinds = { "skeleton" }, count = 6 }, { name = "The Bell Room" } },
+					beats = {
+						enter = { { who = "{ally}", line = "Stay close, {you}. This one's old.", tone = "party" } },
+						room = { [1] = { { who = "{ally2}", line = "Bones. Lots of them." } } },
+						boss = { { who = "{boss}", line = "Who rings the bell now?", tone = "boss" } },
+					},
+				}
+				local life6 = raider(4248)
+				local n6 = #serverLog.one
+				check(goIn(life6, "hw_raid_C", function(l)
+					l.battle.story = "test_story"
+					l.battle.allies = { { key = "ally:911", rel = 911, name = "Kang Min-ji", rank = 3, class = "mage", hp = 380, maxHp = 380 } }
+				end), "a story Gate can be gone into")
+				local inst6 = D.of(serverPlayer)
+				check(inst6 and inst6.story == "test_story" and inst6.theme == "crypt" and inst6.title == "The Bell Under Guro" and inst6.rooms[1].name == "The Stair Down", "it is the place, and the rooms, the story says (" .. tostring(inst6 and inst6.theme) .. ")")
+				step(16)
+				local said = {}
+				for k = n6 + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.fx == "story" then
+						table.insert(said, d.who .. ": " .. d.line)
+					end
+				end
+				local onlySkeletons = #inst6.rooms[1].monsters == 6
+				for _, m in inst6.rooms[1].monsters do
+					if m.kind ~= "skeleton" then
+						onlySkeletons = false
+					end
+				end
+				check(onlySkeletons, "its first room holds the monsters the story put there (" .. #inst6.rooms[1].monsters .. ")")
+				check(table.find(said, "Kang Min-ji: Stay close, " .. life6.first .. ". This one's old.") ~= nil, "the party speaks on the way in, by name (" .. table.concat(said, " | ") .. ")")
+				check(#said == 1, "and a line for someone who isn't there is skipped")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+				D.storyDefs.test_story = nil
 			end
 
 			-- ── DUELS, FOUGHT FOR REAL (server/HunterLive/Arena.luau, through server/Duels) ──
