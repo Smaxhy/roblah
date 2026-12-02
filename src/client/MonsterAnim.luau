@@ -79,6 +79,7 @@ local function cfx(): any
 end
 
 local FAR, NEAR = 260, 110
+local flashing = 0 -- (hit flashes showing now)
 local tracked: { [Model]: any } = setmetatable({}, { __mode = "k" }) :: any
 local IDENT = CFrame.identity
 
@@ -210,8 +211,12 @@ local function readState(r: any, t: number)
 		local hp = hum.Health
 		if r.hp and hp < r.hp - 0.01 and hp > 0 then
 			r.hurtT = t
-			-- (v-fx) struck: a white flash over it
-			if not r.flash or not r.flash.Parent then
+			-- (v-fx) struck: a white flash over it (a few at once: Roblox draws only so many Highlights)
+			if (not r.flash or not r.flash.Parent) and flashing < 8 then
+				flashing += 1
+				task.delay(0.17, function()
+					flashing -= 1
+				end)
 				pcall(function()
 					local h = Instance.new("Highlight")
 					h.Name = "HitFlash"
