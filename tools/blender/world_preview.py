@@ -303,21 +303,20 @@ def render(place, view, use_kit, kit_data, path, samples):
 def pair_sheet(rows, path, cell_w=720):
     from PIL import Image, ImageDraw, ImageFont
     imgs = [(Image.open(a).convert("RGB"), Image.open(b).convert("RGB"), label) for (a, b, label) in rows]
-    w, h = imgs[0][0].size
-    k = cell_w / w
-    cw, ch = int(w * k), int(h * k)
-    canvas = Image.new("RGB", (cw * 2 + 6, len(imgs) * (ch + 22)), (8, 10, 16))
+    heights = [int(a.size[1] * cell_w / a.size[0]) for (a, _, _) in imgs]
+    canvas = Image.new("RGB", (cell_w * 2 + 6, sum(h + 22 for h in heights)), (8, 10, 16))
     d = ImageDraw.Draw(canvas)
     try:
         font = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 13)
     except Exception:
         font = ImageFont.load_default()
-    for i, (a, b, label) in enumerate(imgs):
-        y = i * (ch + 22)
-        canvas.paste(a.resize((cw, int(a.size[1] * k))), (0, y + 22))
-        canvas.paste(b.resize((cw, int(b.size[1] * k))), (cw + 6, y + 22))
+    y = 0
+    for (a, b, label), h in zip(imgs, heights):
+        canvas.paste(a.resize((cell_w, h)), (0, y + 22))
+        canvas.paste(b.resize((cell_w, h)), (cell_w + 6, y + 22))
         d.text((6, y + 4), label + "  ·  parts", fill=(225, 225, 235), font=font)
-        d.text((cw + 12, y + 4), label + "  ·  with the world kit", fill=(255, 226, 160), font=font)
+        d.text((cell_w + 12, y + 4), label + "  ·  with the world kit", fill=(255, 226, 160), font=font)
+        y += h + 22
     canvas.save(path, quality=88)
     print("wrote", path, flush=True)
 

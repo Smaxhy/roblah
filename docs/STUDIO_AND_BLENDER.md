@@ -254,6 +254,37 @@ because the joints are untouched. With no kit, everything stays parts.
 
 To change a shape in code instead, edit its function in `kit.py`.
 
+## The world kit: the city, the dungeons, the sparring hall
+
+The places are built from parts on the server (`server/HunterLive/Map`, `DungeonBuilder`,
+`Arena.build`), and the parts are the game until a kit is in. Each part a mesh can draw carries
+attributes its builder sets:
+
+| Attribute | Means |
+|---|---|
+| `WorldRole` | what it is: `facade_brick`, `windows_office`, `lamp_street`, `car_suv`, `arch_stone`, `brazier`, `rock_mass`... (179 roles, listed in `Hunter/WorldKit.ROLES`) |
+| `WorldTurn` | degrees about the part's Y: a facade's windows look out of their face, a car runs along the part's X |
+| `WorldCover` | a part only there for the parts-built look (a car's cabin, a lamp's arm, a brazier's bowl, an arch's jambs): the mesh of the role around it draws it, and it's hidden |
+
+```
+lune run tools/blender/world_layout.luau        # every part of every place, with its role -> out/world_layout.json
+tools/blender/run.sh world.py                   # the meshes -> out/world.fbx, out/world_mesh.json(.gz), out/world.json,
+                                                #   src/shared/Hunter/WorldKitMeshes.luau (the piece table)
+tools/blender/run.sh preview.py world all       # before and after, from the same cameras -> out/world/
+tools/blender/run.sh preview.py world sheet     # every mesh on its own -> out/world/sheet_*.png
+```
+
+`world.py` (shapes in `world_geo.py`, roles in `world_city.py` and `world_dungeon.py`) models each
+role in studs, in the part's own space, at the size the builders make it. A role is one or more
+**pieces**, each a mesh with a **look** (the part's own colour and material, a shade of it, its
+building's, or a fixed one: glass, iron, a lit lens) and a box in the part's size, so a lamp's arm
+or a car's roof can reach outside the part. Window rows and a few other roles come in variants
+picked by the part's width (as many bays as fit) or by where it stands (rocks, rooftop units).
+`Hunter/WorldKit` lays the pieces as MeshParts under each part (anchored, no collision, no query),
+hides the part and keeps its collision; a dungeon door's meshes go when the door does. Every place
+built is watched, so a kit that arrives later (Studio's import, `Hunter/KitFromIds` at start) dresses
+the city and every dungeon still standing when it comes. `tests/world_kit_check` holds all of this.
+
 ## Getting the meshes and textures into the game
 
 The meshes and effect textures are made here, in the repo. Roblox has to host them before a game
