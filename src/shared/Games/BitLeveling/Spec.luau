@@ -25,6 +25,8 @@
 ]]
 
 local Skills = require(script.Parent:WaitForChild("Skills"))
+-- the Hunter's Chapters' own Gates (Events/Chapter_*.luau; server/HunterLive/Dungeon reads them)
+local StoryDungeons = require(script.Parent:WaitForChild("StoryDungeons"))
 
 -- ── family names (the Family Name spin; server/Surnames.luau) and the HOUSES behind them
 -- (Houses.luau: six tiers, hundreds of names; every name above Common is a house with its own
@@ -493,6 +495,8 @@ return {
 		raid = { auto = true },
 		-- no Sanity meter: nothing moves one, shows one, or leans a fight on one (Engine/Sim)
 		noSanity = true,
+		-- the walked dungeon of a chapter's Gate, and what's said in it (a raid choice's `story`)
+		storyDungeons = StoryDungeons,
 		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)
 		noFlatArt = true,
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes

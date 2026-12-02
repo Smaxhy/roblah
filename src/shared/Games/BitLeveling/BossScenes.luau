@@ -147,6 +147,56 @@ BossScenes.bosses = {
 		kind = "demon_noble", tall = 25, scale = 1.56, rank = 6, theme = "throne", variant = "infernal", entrance = "stride", dais = 3.0, minion = "demon_soldier",
 		moves = { sword = { style = "slam", element = "fire" }, host = { style = "summon", minion = "demon_soldier" }, meteor = { style = "rain", element = "fire" } },
 	},
+	-- the Hunter's Chapters (Events/Chapter_*.luau): the same monster, size and place as the
+	-- chapter's own Gate (StoryDungeons.luau), for the fallback fight and the boss room's height
+	hc_brassjaw = {
+		kind = "goblin_warboss", tall = 14.4, scale = 2.2, rank = 1, theme = "cavern", variant = "warren", entrance = "stride", dais = 1.2, minion = "goblin",
+		moves = { club = { style = "strike" }, hoard = { style = "rain" } },
+	},
+	hc_skrit = {
+		kind = "kobold_foreman", tall = 11.3, scale = 2.6, rank = 1, theme = "mine", entrance = "stride", dais = 1.0, minion = "kobold",
+		moves = { pick = { style = "strike", element = "earth" }, props = { style = "collapse", element = "earth" }, shift = { style = "summon", minion = "kobold" } },
+	},
+	hc_silk_widow = {
+		kind = "weaver_spider", tall = 11.6, scale = 2.6, rank = 2, theme = "nest", entrance = "drop", minion = "spiderling",
+		moves = { fangs = { style = "strike", element = "venom" }, wrap = { style = "web" }, drop = { style = "dive" } },
+	},
+	hc_bell_warden = {
+		kind = "grave_knight", tall = 17.7, scale = 1.8, rank = 2, theme = "crypt", entrance = "wake", dais = 1.4, minion = "skeleton",
+		moves = { blade = { style = "strike" }, toll = { style = "roar", element = "sound" } },
+	},
+	hc_gral = {
+		kind = "orc_warchief", tall = 18.4, scale = 1.8, rank = 3, theme = "fort", variant = "warcamp", entrance = "stride", dais = 1.6, minion = "orc",
+		moves = { axe = { style = "slam" }, drums = { style = "roar" } },
+	},
+	hc_ilvaren = {
+		kind = "forest_elf_druid", tall = 16.6, scale = 2.4, rank = 3, theme = "grove", entrance = "stand", dais = 1.8, minion = "forest_elf_scout",
+		moves = { thorn = { style = "shot", element = "wind" }, roots = { style = "web", element = "earth" }, wood = { style = "storm", element = "earth" } },
+	},
+	hc_white_sow = {
+		kind = "ice_bear_alpha", tall = 17.3, scale = 1.8, rank = 4, theme = "ice", entrance = "stride", dais = 0.8,
+		moves = { maul = { style = "slam", element = "frost" }, quake = { style = "rain", element = "frost" } },
+	},
+	hc_hrodmar = {
+		kind = "dwarf_forgelord", tall = 17.5, scale = 2.4, rank = 4, theme = "forge", entrance = "stand", dais = 1.8, minion = "dwarf_axeguard",
+		moves = { hammer = { style = "slam", element = "fire" }, guard = { style = "summon", minion = "dwarf_axeguard" }, runes = { style = "nova", element = "fire" } },
+	},
+	hc_sivhra = {
+		kind = "naga_tidecaller", tall = 14.5, scale = 1.9, rank = 5, theme = "ruin", entrance = "rise", dais = 1.6,
+		moves = { trident = { style = "strike", element = "water" }, tide = { style = "wave", element = "water" }, flood = { style = "wave", element = "water" } },
+	},
+	hc_vathrek = {
+		kind = "dragonkin_flamecaller", tall = 22, scale = 1.9, rank = 5, theme = "lair", entrance = "stand", dais = 1.0,
+		moves = { quill = { style = "shot", element = "fire" }, audit = { style = "breath", element = "fire" }, lake = { style = "rain", element = "fire" } },
+	},
+	hc_hrimgar = {
+		kind = "giant_youngling", tall = 34.1, scale = 1.8, rank = 6, theme = "snowfield", variant = "glacier", entrance = "stride",
+		moves = { axe = { style = "slam", element = "frost" }, snow = { style = "rain", element = "frost" }, avalanche = { style = "collapse", element = "frost" } },
+	},
+	hc_warden = {
+		kind = "rune_sentinel", tall = 30.1, scale = 2.4, rank = 6, theme = "throne", entrance = "wake", dais = 2.0, minion = "living_armor",
+		moves = { keys = { style = "storm" }, file = { style = "gaze", element = "void" }, lockdown = { style = "collapse", element = "void" } },
+	},
 }
 
 -- a boss nobody wrote a scene for (a new one added to Bosses.luau): its Gate's rank from its
