@@ -1595,7 +1595,8 @@ do
 				check(burnt > 5 and ch:GetAttribute("Status") ~= nil, string.format("burning takes Health again every moment for a while (%.0f over a second and a half)", burnt))
 				fakeNow += 5
 				step(1)
-				check(ch:GetAttribute("Status") == nil, "and then it goes out")
+				-- (the room's monsters are still about: one of their specials may leave something else)
+				check(string.find(tostring(ch:GetAttribute("Status") or ""), "burn", 1, true) == nil, "and then it goes out")
 				h.Health = 3
 				St.apply(serverPlayer, "poison", 400)
 				for _ = 1, 8 do
@@ -1624,16 +1625,22 @@ do
 				check(victim.hum.Health == vh0 and ch:GetAttribute("Dodges") == d0 and h.WalkSpeed == 0, "a stun stops you striking, dodging and moving")
 				fakeNow += 2
 				step(1)
-				-- a weakening curse: a quarter off your blows
+				-- a weakening curse: a quarter off your blows (the lightest of three each way: any one
+				-- blow might be a telling one; each a chain's first, a pause apart)
+				local function lightest(): number
+					local best = math.huge
+					for _ = 1, 3 do
+						fakeNow += 1.2
+						local h0 = victim.hum.Health
+						serverLog.onServer(serverPlayer, "attack")
+						best = math.min(best, h0 - victim.hum.Health)
+					end
+					return best
+				end
 				fakeNow += 3
-				vh0 = victim.hum.Health
-				serverLog.onServer(serverPlayer, "attack")
-				local full = vh0 - victim.hum.Health
+				local full = lightest()
 				St.apply(serverPlayer, "weaken", 30)
-				fakeNow += 3
-				vh0 = victim.hum.Health
-				serverLog.onServer(serverPlayer, "attack")
-				local weak = vh0 - victim.hum.Health
+				local weak = lightest()
 				check(full > 0 and weak > 0 and weak < full * 0.95 or (weak > 0 and weak < full), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
 				fakeNow += 8
 				step(1)
