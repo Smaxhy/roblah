@@ -195,6 +195,160 @@ check(st.present and dm:GetService("ReplicatedStorage"):FindFirstChild("BitLevel
 Kit.remove(dm)
 check(not Kit.status(dm, MeshLibrary.ROLES).present, "and it can be removed")
 
+-- 3b. the kits as data (MeshImport): built into EditableMeshes, published, kept in the place by
+-- name with their ids; MeshIds.luau from them; and the game making them again from the ids
+do
+	local serde = require("@lune/serde")
+	Loader.globals.Content = {
+		fromUri = function(u)
+			return { uri = u }
+		end,
+		fromObject = function(o)
+			return { object = o }
+		end,
+	}
+	local MeshImport = Loader.require(plug.Lib.MeshImport)
+	local KitFromIds = Loader.require(shared.Hunter.KitFromIds)
+	local http = { JSONDecode = function(_, t)
+		return serde.decode("json", t)
+	end }
+	local function cube(scale: number, uv: boolean): any
+		local v = { -0.5, -0.5, -0.5, 0.5, -0.5, -0.5, 0.5, 0.5, -0.5, -0.5, 0.5, -0.5 }
+		for i, x in v do
+			v[i] = x * scale
+		end
+		local e: any = { v = v, n = { 0, 0, -1, 0, 0, -1, 0, 0, -1, 0, 0, -1 }, t = { 0, 2, 1, 0, 3, 2 } }
+		if uv then
+			e.uv = { 0, 0, 1000, 0, 1000, 1000, 0, 1000 }
+		end
+		return e
+	end
+	local worldText = serde.encode("json", { format = "v/10000", meshes = {
+		facade_office = cube(10000, true), lamp_street = cube(10000, true), arch_rock = cube(10000, true),
+		broken = { v = { 0, 0, 0 }, t = { 0, 1, 2 } },
+	}, roles = {} })
+	local kitText = serde.encode("json", { format = 1, roles = { hand_beast = cube(1, false), cape_skinned = (function()
+		local c = cube(1, false)
+		c.bones = { { name = "root" } }
+		return c
+	end)() } })
+	local kitName, entries, order = MeshImport.decode(worldText, http)
+	check(kitName == "world" and #order == 4 and math.abs(entries.facade_office.v[1] + 0.5) < 1e-9 and math.abs(entries.facade_office.uv[3] - 1) < 1e-9, "world_mesh.json decodes (its packed numbers unpacked)")
+	local made, fails, built = 0, 0, {}
+	local assets = {
+		CreateEditableMesh = function()
+			local em = { verts = 0, tris = 0, normals = 0, uvs = 0 }
+			function em:AddVertex(_p)
+				self.verts += 1
+				return self.verts
+			end
+			function em:AddNormal(_n)
+				self.normals += 1
+				return self.normals
+			end
+			function em:AddUV(_u)
+				self.uvs += 1
+				return self.uvs
+			end
+			function em:AddTriangle(a, b, c)
+				assert(a and b and c, "a triangle with a missing corner")
+				self.tris += 1
+				return self.tris
+			end
+			function em:SetFaceNormals() end
+			function em:SetFaceUVs() end
+			function em:Destroy() end
+			table.insert(built, em)
+			return em
+		end,
+		CreateAssetAsync = function(_, em, assetType, params)
+			assert(assetType == roblox.Enum.AssetType.Mesh and em.tris > 0 and params.CreatorId == 99, "published as a mesh, by its creator")
+			if params.Name == "BitLeveling lamp_street" and fails == 0 then
+				fails += 1
+				error("too many requests")
+			end
+			made += 1
+			return roblox.Enum.CreateAssetResult.Success, 5000 + made
+		end,
+		CreateMeshPartAsync = function(_, content, _opts)
+			assert(type(content) == "table" and (content.uri or content.object), "a MeshPart from a mesh's content")
+			return I.new("MeshPart")
+		end,
+	}
+	local noWait = function() end
+	local r1 = MeshImport.build(dm, kitName, entries, { order = order, limit = 2, assets = assets, creatorId = 99, wait = noWait })
+	local wkit = dm:GetService("ReplicatedStorage"):FindFirstChild("BitLevelingWorldKit")
+	check(r1.made == 2 and r1.left == 1 and r1.failed.broken ~= nil and wkit ~= nil and #wkit:GetChildren() == 2, string.format("a run builds and publishes up to its limit (%d made, %d left) and names what it can't build", r1.made, r1.left))
+	local r2 = MeshImport.build(dm, kitName, entries, { order = order, assets = assets, creatorId = 99, wait = noWait })
+	check(fails == 1 and r2.ids.lamp_street ~= nil, "a publish that fails a moment is tried again")
+	check(r2.made == 1 and r2.skipped == 2 and r2.left == 0 and made == 3, "the next run picks up where it left off (nothing published twice)")
+	local fo = wkit:FindFirstChild("facade_office")
+	check(fo ~= nil and fo:IsA("MeshPart") and type(fo:GetAttribute("MeshAsset")) == "number" and fo.Anchored and not fo.CanCollide, "each mesh is a MeshPart named by its role, with its id")
+	check(built[1].verts == 4 and built[1].tris == 2 and built[1].uvs == 4 and built[1].normals == 4, "built with its vertices, triangles, normals and uvs")
+	local kName, kEntries, kOrder = MeshImport.decode(kitText, http)
+	local r3 = MeshImport.build(dm, kName, kEntries, { order = kOrder, assets = assets, creatorId = 99, wait = noWait })
+	check(kName == "kit" and r3.made == 1 and r3.failed.cape_skinned ~= nil and dm:GetService("ReplicatedStorage"):FindFirstChild("BitLevelingMeshKit"):FindFirstChild("hand_beast") ~= nil, "kit_mesh.json goes to the character kit (a skinned cloth mesh is left to kit.fbx)")
+	local src = MeshImport.idsSource(dm)
+	local okSrc, ids = pcall(function()
+		return (require("@lune/luau").load(src))()
+	end)
+	check(okSrc and type(ids) == "table" and ids.world.facade_office == fo:GetAttribute("MeshAsset") and ids.kit.hand_beast ~= nil, "MeshIds.luau is written from the place's kits, and loads")
+	local preview = MeshImport.build(dm, "world", { extra = cube(1, false) }, { assets = assets, upload = false, wait = noWait })
+	check(preview.preview == 1 and preview.published == 0 and wkit:FindFirstChild("extra"):GetAttribute("Preview") == true, "a preview builds without publishing")
+	-- the game, from ids: a place without the kit makes it at start
+	local rs = dm:GetService("ReplicatedStorage")
+	local had = rs:FindFirstChild("BitLevelingWorldKit")
+	if had then
+		had.Parent = nil
+	end
+	local m1, f1 = KitFromIds.ensure("world", { ids = ids.world, assets = assets, storage = rs })
+	local back = rs:FindFirstChild("BitLevelingWorldKit")
+	check(m1 == 3 and f1 == 0 and back ~= nil and back:FindFirstChild("lamp_street") ~= nil, "the server makes the kit again from MeshIds when the place doesn't have it")
+	local m2 = KitFromIds.ensure("world", { ids = ids.world, assets = assets, storage = rs })
+	check(m2 == 0, "and leaves a kit that's already there alone")
+	if back then
+		back.Parent = nil
+	end
+	if had then
+		had.Parent = rs
+	end
+	check(KitFromIds.ensure("kit", { ids = {}, assets = assets, storage = rs }) == 0, "no ids: nothing happens (parts)")
+
+	-- the effect textures: pictures into EditableImages, published as Images, ids into VfxAssets
+	local wrote, published = {}, 0
+	local imgAssets = {
+		CreateEditableImage = function(_, o)
+			local img = { size = o.Size }
+			function img:WritePixelsBuffer(_at, size, buf)
+				assert(buffer.len(buf) == size.X * size.Y * 4, "four bytes a pixel")
+				table.insert(wrote, size)
+			end
+			function img:Destroy() end
+			return img
+		end,
+		CreateEditableImageAsync = function(_, content)
+			assert(type(content) == "table" and content.uri == "rbxtemp://7", "a picked file by its temporary id")
+			return { Destroy = function() end }
+		end,
+		CreateAssetAsync = function(_, _img, assetType, params)
+			assert(assetType == roblox.Enum.AssetType.Image and params.CreatorId == 99, "published as an Image (not a Decal)")
+			published += 1
+			return roblox.Enum.CreateAssetResult.Success, 8000 + published
+		end,
+	}
+	local pics = MeshImport.publishImages(dm, {
+		{ name = "glow", src = { w = 2, h = 2, raw = string.rep("\255", 16) } },
+		{ name = "smoke", src = { temp = "rbxtemp://7" } },
+		{ name = "ring", src = { w = 1, h = 1, raw = "\0\0\0\0" } },
+	}, { assets = imgAssets, creatorId = 99, wait = noWait, done = { ring = 4242 } })
+	check(published == 2 and pics.ids.glow == 8001 and pics.ids.smoke == 8002 and pics.ids.ring == 4242 and #wrote == 1, "effect textures publish as Images (a raw picture, a picked file), skipping ones already done")
+	local vsrc = MeshImport.vfxSource({ "glow", "smoke", "ring", "dot" }, { dot = 77, ring = 4242 }, pics.ids)
+	local okV, vfx = pcall(function()
+		return (require("@lune/luau").load(vsrc))()
+	end)
+	check(okV and vfx.textures.glow == 8001 and vfx.textures.dot == 77 and vfx.textures.ring == 4242 and string.find(vsrc, "glow = 8001,\n\t\tsmoke", 1, true) ~= nil, "VfxAssets.luau is written in its own order, keeping ids already there")
+end
+
 -- 4. galleries
 -- (as many as the game has: every monster kind, preset, weapon and accessory, and the Gates)
 local function countOf(t)

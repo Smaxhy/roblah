@@ -76,6 +76,12 @@ function HunterLive.install(S)
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
 	-- the Blender mesh kit: in the place already, or fetched by its asset id (Hunter/MeshLibrary)
 	task.spawn(function()
+		-- (published from Studio by the plugin's MeshImport: made from their ids, Hunter/KitFromIds)
+		local okIds, KitFromIds = pcall(require, Shared:WaitForChild("Hunter"):WaitForChild("KitFromIds"))
+		if okIds then
+			task.spawn(KitFromIds.ensure, "world")
+			KitFromIds.ensure("kit")
+		end
 		local okLib, MeshLibrary = pcall(require, Shared:WaitForChild("Hunter"):WaitForChild("MeshLibrary"))
 		if okLib then
 			local loaded = MeshLibrary.load()

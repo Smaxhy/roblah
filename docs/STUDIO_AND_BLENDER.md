@@ -30,7 +30,7 @@ The panel has these sections:
 | Section | What it does |
 |---|---|
 | **GAME** | **Install / Update game** puts the whole game (the plugin carries a copy) in `ServerScriptService.LifeSimKit` and sets the place up the way the game expects. Press Play and it runs. Updating replaces it. |
-| **MESH KIT** | Shows whether the place has the Blender meshes. **Register selected** turns a model imported from `kit.fbx` into the kit, and **Load by id** loads an uploaded one. **Remove kit** goes back to parts. |
+| **MESH KIT** | Shows whether the place has the Blender meshes. **Register selected** turns a model imported from `kit.fbx` into the kit, and **Load by id** loads an uploaded one. **Build from data + publish** builds the meshes from `kit_mesh.json` or `world_mesh.json` (see *Getting the meshes and textures into the game* below). **Effect textures** publishes the PNGs in `tools/vfx/out`. **Remove kit** goes back to parts. |
 | **PREVIEW** | Builds galleries in front of the camera, in `Workspace.BitLevelingPreview`, with the mesh kit if the place has it. **Monsters**: every kind, by rank. **Outfits**: all 59 presets, a row per shelf. **Weapons**: all 202, a row per family, grouped by class, with star ratings, Shiny ones and their elements. **Accessories**: all 106, a row per class. **Gates**: every rank and a Red Gate, swirling. **Clear previews** removes them. |
 | **CHECKS** | **Validate content** checks every card, id and reference. **Simulate 20 lives** runs headless lives and reports median age, awakenings, fates and crashes. Both run on the game installed in the place, so an edit made in Studio is checked in Studio. |
 | **PLAY TEST** | While the game runs (Play or Run, Server view): pick a rank, then open a **Gate**, a **Break** or a **Red Gate** at a free site in the live city. |
@@ -253,6 +253,52 @@ because the joints are untouched. With no kit, everything stays parts.
 3. Re-import, then **Register selected** again.
 
 To change a shape in code instead, edit its function in `kit.py`.
+
+## Getting the meshes and textures into the game
+
+The meshes and effect textures are made here, in the repo. Roblox has to host them before a game
+can use them: every mesh and picture is an asset on a Roblox account. You don't need an Open Cloud
+key. Studio publishes them as you, the person signed in to Studio, through
+`AssetService:CreateAssetAsync` (`src/plugin/Lib/MeshImport.luau`).
+
+| What | Made by | Becomes | The game finds it in |
+|---|---|---|---|
+| Characters, monsters, weapons, gear (214 meshes) | `tools/blender/kit.py` -> `out/kit_mesh.json` | MeshParts in `ReplicatedStorage.BitLevelingMeshKit` | `Hunter/MeshLibrary` |
+| City, dungeons, sparring hall (413 meshes) | `tools/blender/world.py` -> `out/world_mesh.json` | MeshParts in `ReplicatedStorage.BitLevelingWorldKit` | `Hunter/WorldKit` |
+| Effect textures (35) | `tools/vfx/make_textures.py` -> `tools/vfx/out/*.png` | Image ids in `Hunter/VfxAssets.luau` | `client/CombatFx` and the other effects modules |
+
+Each published mesh's id is also written to `src/shared/Hunter/MeshIds.luau`. When a place
+doesn't already have a kit, the server makes its MeshParts again from those ids at start
+(`Hunter/KitFromIds`). So once the ids are committed, a place built fresh from the repo with Rojo
+has every mesh, with no import. Every route picks up where it left off, and nothing is published
+twice.
+
+**1. With the plugin** (nothing else running):
+- **MESH KIT > Build from data + publish**, then pick `tools/blender/out/kit_mesh.json`. Do it
+  again with `world_mesh.json`. This takes a while; the LOG shows progress.
+- **Ids -> MeshIds** writes `ServerStorage.MeshIds`. Copy it over
+  `src/shared/Hunter/MeshIds.luau`.
+- **Effect textures (pick the PNGs)**: select everything in `tools/vfx/out`. The game in the
+  place uses them at once. Copy `ServerStorage.VfxAssets` over
+  `src/shared/Hunter/VfxAssets.luau`.
+- **Preview from data** builds the meshes for this Studio session only, without publishing,
+  for a quick look.
+
+**2. With the bridge** (writes the id files in the repo for you):
+
+```
+python3 tools/studio_bridge/bridge.py serve      # leave running; Studio: BRIDGE > Connect
+python3 tools/studio_bridge/bridge.py import all # kit, world, then vfx
+```
+
+**3. From an AI tool's "run code" in Studio, or the Command Bar** (no plugin): with `serve` running,
+`python3 tools/studio_bridge/bridge.py chunk kit|world|vfx` prints one self-contained chunk of
+Luau. Run it until it reports 0 left. It fetches the data from the bridge on `127.0.0.1`, so if
+Studio says HTTP requests are off, turn on **Game Settings > Security > Allow HTTP Requests**.
+
+The two cloth meshes, `cape_skinned` and `scarf_skinned`, swing on Bones, and Bones only come in
+through `kit.fbx`. For those two, use Studio's **Import 3D** with **Register selected**. Until then,
+hanging capes and scarves stay as parts.
 
 ## Connecting an AI tool or a terminal to Studio
 
