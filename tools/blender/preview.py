@@ -733,8 +733,9 @@ def raid_material(rgb, kind, transparency, fog, density):
     bsdf.inputs["Roughness"].default_value = rough
     bsdf.inputs["Metallic"].default_value = metal
     if kind == "Neon":
+        # (a faint neon, a shaft of light or a mist, glows faintly: Roblox's does)
         bsdf.inputs["Emission Color"].default_value = lin
-        bsdf.inputs["Emission Strength"].default_value = 5.0
+        bsdf.inputs["Emission Strength"].default_value = 5.0 * max(0.08, 1 - transparency)
     if transparency > 0.01:
         bsdf.inputs["Alpha"].default_value = max(0.04, 1 - transparency)
     out = nt.nodes["Material Output"]

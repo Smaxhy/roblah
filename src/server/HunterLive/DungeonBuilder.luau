@@ -325,6 +325,24 @@ local function shell(b: any, room: any, S: any, nextRoom: any?)
 	else
 		b:solid(V3(W + WT * 2, H + 2, T), room:cf(0, H / 2 - 1, D + T / 2), S.wall[1], S.wall[2], { name = "Wall" })
 	end
+	-- a course of another stone (or of metal) round the walls of a built place: { y (from the roof
+	-- when negative), height, color, material }
+	for _, band in S.bands or {} do
+		local y = if band[1] < 0 then H + band[1] else band[1]
+		for side = -1, 1, 2 do
+			b:deco(V3(0.6, band[2], D), room:cf(side * (W / 2 - 0.3), y, D / 2), band[3], band[4], { name = "Course" })
+		end
+		for _, z in { 0.3, D - 0.3 } do
+			if y - band[2] / 2 > OH + 3.2 then
+				b:deco(V3(W, band[2], 0.6), room:cf(0, y, z), band[3], band[4], { name = "Course" })
+			else
+				local piece = (W - OW - 8) / 2
+				for side = -1, 1, 2 do
+					b:deco(V3(piece, band[2], 0.6), room:cf(side * (OW / 2 + 4 + piece / 2), y, z), band[3], band[4], { name = "Course" })
+				end
+			end
+		end
+	end
 	if S.sky then
 		-- under a sky: an unseen lid at the walls' height (the sky itself is one box for the whole dungeon)
 		local lid = b:solid(V3(W + WT * 2, 2, D + T), room:cf(0, H + 1, D / 2), BLACK, M.SmoothPlastic, { transparency = 1, shadow = false, name = "Lid" })
@@ -494,6 +512,13 @@ THEMES.cavern = {
 		for _ = 1, 3 do
 			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(20, room.D - 20)), r(16, 30), dark(room.S.floor[1], 0.22), M.Slate, 0)
 		end
+		-- and something warm growing among the crystal
+		b:sides(room, 44, function(base)
+			local at = (base * CFrame.new(r(-7, 7), 0, -r(8, 9.4))).Position
+			local h = r(2.4, 4.4)
+			b:post(at, h, 0.9, rgb(214, 200, 180), M.SmoothPlastic, { deco = true, name = "Glowcap" })
+			b:glow(at + V3(0, h + 0.5, 0), 3, rgb(255, 120, 170), 30, 1.3, BALL)
+		end)
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		-- a growth of crystal in the roof
@@ -757,11 +782,15 @@ THEMES.crypt = {
 	wall = { rgb(98, 102, 116), M.Brick },
 	roof = { rgb(50, 52, 64), M.Slate },
 	trim = { rgb(58, 60, 72), M.Slate },
+	bands = { { 17, 1.6, rgb(62, 64, 78), M.Slate } },
 	light = rgb(130, 232, 204),
 	door = "slab",
 	dress = function(b: any, room: any)
 		local r = b.rand
 		local stone, bone = rgb(84, 88, 102), rgb(178, 180, 170)
+		for side = -1, 1, 2 do
+			b:brazier(room:cf(side * 21, 0, room.D) * CFrame.Angles(0, math.pi, 0), room.S.light, 5, 6)
+		end
 		local candle = rgb(255, 190, 110)
 		-- piers down both sides, a rib across the vault between each pair
 		b:along(room, "left", 19, function(base)
@@ -831,6 +860,7 @@ THEMES.ruin = {
 	wall = { rgb(126, 124, 106), M.Sandstone },
 	roof = { rgb(54, 62, 62), M.Slate },
 	trim = { rgb(92, 92, 80), M.Sandstone },
+	bands = { { -7, 3, rgb(88, 86, 72), M.Sandstone } },
 	light = rgb(90, 232, 214),
 	door = "slab",
 	doorColor = rgb(108, 108, 94),
@@ -926,7 +956,7 @@ THEMES.grove = {
 		end
 		-- the shrine's path of stone, and its rope from trunk to trunk
 		for k = 1, math.floor(room.D / 11) do
-			b:flat(room, r(-1.5, 1.5), k * 11 - 4, r(7, 9), r(5.5, 7), stone:Lerp(rgb(70, 96, 70), r(0, 0.4)), M.Slate, 0, r(-0.12, 0.12))
+			b:flat(room, r(-1.5, 1.5), k * 11 - 4, r(7, 9), r(5.5, 7), rgb(92, 98, 90):Lerp(rgb(58, 84, 58), r(0, 0.5)), M.Slate, 0, r(-0.12, 0.12))
 		end
 		for side = -1, 1, 2 do
 			b:deco(V3(0.5, 0.5, room.D - 16), room:cf(side * (room.W / 2 - 4.5), 11, room.D / 2), rgb(214, 200, 160), M.Fabric, { name = "Rope" })
@@ -1036,6 +1066,7 @@ THEMES.forge = {
 	wall = { rgb(76, 60, 56), M.Brick },
 	roof = { rgb(30, 27, 30), M.Basalt },
 	trim = { rgb(136, 100, 52), M.Metal },
+	bands = { { 13, 1.2, rgb(110, 80, 42), M.Metal } },
 	light = rgb(255, 142, 60),
 	doorColor = rgb(60, 46, 36),
 	dress = function(b: any, room: any)
@@ -1184,6 +1215,7 @@ THEMES.throne = {
 	wall = { rgb(56, 50, 68), M.Marble },
 	roof = { rgb(24, 22, 32), M.Slate },
 	trim = { rgb(196, 154, 70), M.Metal },
+	bands = { { -8, 1.2, rgb(160, 126, 58), M.Metal } },
 	light = rgb(196, 160, 255),
 	door = "slab",
 	doorColor = rgb(36, 32, 46),

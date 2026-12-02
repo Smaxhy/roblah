@@ -262,7 +262,8 @@ if table.find(require("@lune/process").args, "dungeon") then
 		local zFar = last.center.Z - last.size.Y / 2
 		local mid = V3.new(0, 0, (zNear + zFar) / 2)
 		local length = zNear - zFar + 30
-		local high = length / 2 / math.tan(math.rad(25)) / (1500 / 560) * 1.02
+		-- (high enough that the tops of the end walls, nearer the camera than the floor, are in the picture)
+		local high = length / 2 / math.tan(math.rad(25)) / (1500 / 560) * 1.06 + 46
 		local widest = 0
 		for _, room in layout.rooms do
 			widest = math.max(widest, room.size.X)
