@@ -750,7 +750,7 @@ local function card(spec: any)
 	local fades = {}
 	local root = new("Frame", { Name = "Card", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 5 }, ui.gui)
 	ui.card = root
-	ui.cardState = { style = style, kicker = spec.kicker, title = spec.title, sub = spec.sub, color = color, rank = rank, red = spec.red == true, alpha = 0, scale = 1 }
+	ui.cardState = { style = style, kicker = spec.kicker, title = spec.title, sub = spec.sub, color = color, rank = rank, red = spec.red == true, alpha = 0, scale = 1, top = spec.top == true, danger = spec.danger == true, aside = spec.right == true }
 	local state = ui.cardState
 	local body = new("Frame", { Name = "Body", BackgroundTransparency = 1, ZIndex = 5 }, root)
 	local scale = new("UIScale", { Scale = s }, body)
@@ -820,7 +820,8 @@ local function card(spec: any)
 	elseif style == "banner" then
 		-- a band across the screen, slid in from the left, hazard-striped for danger
 		body.AnchorPoint = Vector2.new(0.5, 0.5)
-		body.Position = UDim2.fromScale(-0.6, 0.34)
+		local bandY = 0.7 - bars * 0.5
+		body.Position = UDim2.fromScale(-0.6, bandY)
 		body.Size = UDim2.new(1, 0, 0, 128)
 		scale.Scale = 1
 		local band = new("Frame", { Name = "Band", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(8, 12, 22), BackgroundTransparency = 0.18, BorderSizePixel = 0, ZIndex = 5 }, body)
@@ -839,7 +840,7 @@ local function card(spec: any)
 		inK = 0.4
 		fader(fades, 0)
 		anim(inK, function(k)
-			body.Position = UDim2.fromScale(lerp(-0.6, 0.5, ease("outExpo", k)), 0.34)
+			body.Position = UDim2.fromScale(lerp(-0.6, 0.5, ease("outExpo", k)), bandY)
 			state.alpha = math.min(1, k * 2)
 			fader(fades, state.alpha)
 		end)
@@ -847,7 +848,7 @@ local function card(spec: any)
 	elseif style == "badge" then
 		-- the new rank's badge forms: it scales in out of a flash, rings run off it
 		body.AnchorPoint = Vector2.new(0.5, 0.5)
-		body.Position = UDim2.fromScale(0.5, 0.4)
+		body.Position = if spec.right then UDim2.fromScale(0.68, 0.42) else UDim2.fromScale(0.5, 0.4)
 		body.Size = UDim2.fromOffset(520, 300)
 		local holder = new("Frame", { Name = "BadgeAt", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.36), Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1, ZIndex = 6 }, body)
 		local bs = new("UIScale", { Scale = 3 }, holder)
@@ -911,10 +912,13 @@ local function card(spec: any)
 				t = k * (delay + 0.35)
 				local e = ease("outExpo", math.clamp((t - delay) / 0.35, 0, 1))
 				p.Position = UDim2.fromScale(if left then lerp(-0.5, 0.05, e) else lerp(1.5, 0.95, e), y)
+				if state[side] then
+					state[side].k = e
+				end
 			end, function()
 				call("UiSounds", "play", "card")
 			end)
-			state[side] = { name = who.name, rank = r, y = y }
+			state[side] = { name = who.name, rank = r, y = y, k = 0 }
 		end
 		plate("right", spec.right, 0.26, spec.rightAt or 0)
 		plate("left", spec.left, 0.72, spec.leftAt or 1.1)
@@ -1779,8 +1783,9 @@ local function cracks(folder: Instance?, at: Vector3, color: Color3, reach: numb
 end
 -- a pillar of light rising round a spot (a rank up)
 local function pillar(folder: Instance?, feet: Vector3, color: Color3, height: number, life: number)
-	local col = part({ Name = "Pillar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 5, 5), CFrame = CFrame.new(feet + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), Color = color, Material = Enum.Material.Neon, Transparency = 0.35 }, folder)
-	local core = part({ Name = "PillarCore", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.6, 1.6), CFrame = CFrame.new(feet + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), Color = color:Lerp(WHITE, 0.6), Material = Enum.Material.Neon, Transparency = 0.1 }, folder)
+	-- (a thin veil round you and a bright core through you: you stay in sight inside it)
+	local col = part({ Name = "Pillar", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 6, 6), CFrame = CFrame.new(feet + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), Color = color, Material = Enum.Material.Neon, Transparency = 0.74 }, folder)
+	local core = part({ Name = "PillarCore", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.2, 1.2, 1.2), CFrame = CFrame.new(feet + UP * 0.1) * CFrame.Angles(0, 0, math.pi / 2), Color = color:Lerp(WHITE, 0.6), Material = Enum.Material.Neon, Transparency = 0.5 }, folder)
 	local light = nil
 	pcall(function()
 		if col then
@@ -1791,19 +1796,19 @@ local function pillar(folder: Instance?, feet: Vector3, color: Color3, height: n
 		local rise = ease("outExpo", math.min(1, k * 2.2))
 		local fade = if k > 0.7 then (k - 0.7) / 0.3 else 0
 		local h = math.max(0.2, height * rise)
-		local w = 5 * (1 - 0.35 * k)
+		local w = 6 * (1 - 0.35 * k)
 		for _, pp in { col, core } do
 			if pp then
-				local thick = if pp == core then w * 0.32 else w
+				local thick = if pp == core then w * 0.2 else w
 				pp.Size = Vector3.new(h, thick, thick)
 				pp.CFrame = CFrame.new(feet + UP * (h / 2)) * CFrame.Angles(0, 0, math.pi / 2)
 			end
 		end
 		if col then
-			col.Transparency = 0.35 + 0.65 * fade
+			col.Transparency = 0.74 + 0.26 * fade
 		end
 		if core then
-			core.Transparency = 0.1 + 0.9 * fade
+			core.Transparency = 0.5 + 0.5 * fade
 		end
 		if light then
 			light.Brightness = 5 * rise * (1 - fade)
@@ -1886,25 +1891,26 @@ DIRECT.gateEnter = function(d, S, P)
 	local hi = math.clamp(ceil * 0.62, 7, 40)
 	local backD = math.clamp(reach * 0.1, 6, 22)
 	local portalR = 6.5
-	local portalC = base + UP * (portalR + 0.5) - look * 4.5
+	local portalC = base + UP * (portalR + 0.5) - look * 8.5
 	P.ignore = S.ignore
 	-- 1. the tunnel: inside the swirl, out through it
-	P:shot(0.9, MOVES.dolly(portalC - look * 2.4, portalC + look * 3, portalC + look * 40, mid), { ease = "out", fov = { 108, 76 }, roll = { 30, 0 }, collide = false })
+	P:shot(0.9, MOVES.dolly(portalC - look * 2.6, portalC + look * 4, portalC + look * 40, mid), { ease = "in", fov = { 108, 76 }, roll = { 40, 0 }, collide = false })
 	-- 2. the reveal: from over your shoulder, up and across into a high three-quarter view
-	local over0 = head - look * 5.5 + side * 2.3 + UP * 0.5
+	local over0 = head - look * 4.5 + side * 2.3 + UP * 0.5
 	local over1 = base - look * backD + side * math.min(wide * 0.55, 16) + UP * hi
 	P:shot(1.75, MOVES.dolly(over0, over1, head + look * 8, mid), { ease = "inOut", fov = { 72, 62 }, roll = { 0, -4 }, dof = { radius = 30, far = 0.22 } })
 	-- 3. it hangs over the room a moment
 	P:shot(1.3, MOVES.dolly(over1, over1 + look * 5 + UP * 1, mid, mid + look * 6), { ease = "smooth", fov = { 62, 59 }, roll = { -4, -2 } })
 	local portal: any = nil
 	P:at(0, function()
-		flash(WHITE, 1, 0.55, 0.06)
+		flash(WHITE, 1, 0.3, 0.04)
 		sound("gate.enter", nil, { rank = rank })
 		local G = mod("GateVfx")
 		if G then
 			local ok, g = pcall(G.new, S.folder or cfg.root, aim(portalC, portalC + look), portalR, { red = false, rank = rank })
 			if ok and g then
 				portal = g
+				pcall(g.open, g, 0.08)
 				pcall(g.surge, g, 1.5)
 			end
 		end
@@ -1946,17 +1952,16 @@ DIRECT.gateEnter = function(d, S, P)
 	end
 	P.cleanup = {
 		function()
-			-- (an ordinary Gate stays open behind you for a little; a sealed one is already gone)
+			-- (the swirl behind you collapses as the camera comes back: the dungeon's own way out is
+			-- the dungeon's; a sealed one is already gone)
 			local g = portal
 			portal = nil
 			if g then
-				task.delay(6, function()
-					pcall(g.close, g, 1.6)
-				end)
+				pcall(g.close, g, 1.2)
 			end
 		end,
 	}
-	P.linger = 9
+	P.linger = 2
 	P.handBack = { face = mid }
 	P.cardSpec = { style = "slam", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub }
 end
@@ -1987,9 +1992,9 @@ local function bossShots(d: any, S: any, P: any, mid: boolean)
 	P.handBack = { face = c }
 	P.followsMe = false
 	P.subject = model
-	local back = (R + H * 1.5 + 12) * wideK
-	local e3 = clearEye(foot + UP * (H * 0.55), foot + front * back + side * (back * 0.28) + UP * (H * 0.42 + 3), ignore)
-	local at3 = foot + UP * (H * 0.55)
+	local back = (R + H * 1.25 + 9) * wideK
+	local e3 = clearEye(foot + UP * (H * 0.6), foot + front * back + side * (back * 0.26) + UP * (H * 0.22 + 2), ignore)
+	local at3 = foot + UP * (H * 0.6)
 	if not mid then
 		-- 1. low and close on its feet (its claws), creeping in
 		local dist1 = R + math.max(3.5, H * 0.32)
@@ -2058,8 +2063,8 @@ DIRECT.gateCleared = function(d, S, P)
 	local a0 = math.atan2(from.Z, from.X)
 	local rank = rankOf(d.rank)
 	P.ignore = S.ignore
-	P:shot(0.8, MOVES.orbit(feet, a0, a0 + 0.25, 9, 6.2, 3.6, 3.2, head, head), { ease = "out", fov = { S.camFov, 44 }, focus = head, dof = { at = head, radius = 3, far = 0.5 } })
-	P:shot(2.8, MOVES.orbit(feet, a0 + 0.25, a0 + 2.5, 6.2, 11, 3.2, 5.6, head, chest + UP * 0.6), { ease = "inOut", fov = { 44, 60 }, focus = chest })
+	P:shot(0.8, MOVES.orbit(feet, a0, a0 + 0.25, 10, 8.5, 3.8, 3.4, chest + UP * 0.6, chest + UP * 0.6), { ease = "out", fov = { S.camFov, 48 }, focus = chest, dof = { at = chest, radius = 3, far = 0.5 } })
+	P:shot(2.8, MOVES.orbit(feet, a0 + 0.25, a0 + 2.5, 8.5, 12, 3.4, 5.8, chest + UP * 0.6, chest + UP * 0.4), { ease = "inOut", fov = { 48, 60 }, focus = chest })
 	local slowed: { [any]: number } = {}
 	local function slow(on: boolean)
 		pcall(function()
@@ -2133,10 +2138,10 @@ DIRECT.gateFailed = function(d, S, P)
 	end)
 	P.grade = function(t: number)
 		local k = ease("smooth", t / 1.4)
-		return { sat = -0.9 * k, con = 0.05 + 0.15 * k, bri = -0.06 * k, tint = WHITE:Lerp(Color3.fromRGB(205, 215, 235), k) }
+		return { sat = -0.9 * k, con = 0.05 + 0.15 * k, bri = -0.03 * k, tint = WHITE:Lerp(Color3.fromRGB(205, 215, 235), k) }
 	end
 	P.vignette = function(t: number)
-		return 0.6 * ease("smooth", t / 1.5)
+		return 0.45 * ease("smooth", t / 1.5)
 	end
 	P.handBack = { keep = true }
 	P.cardSpec = { style = "soft", gate = true, rank = rank, color = GREY, kicker = gateLabel(d, rank), title = "RAID FAILED", sub = d.title }
@@ -2192,7 +2197,7 @@ DIRECT.worldBoss = function(d, S, P)
 	local side = toMe:Cross(UP).Unit
 	local ignore = ignoreList({ S.folder, model })
 	P.ignore = ignore
-	local D = math.clamp(H * 2, 45, 170)
+	local D = math.clamp(H * 1.45, 32, 150)
 	local e0 = clearEye(base + UP * (H * 0.4), base + toMe * D + side * (D * 0.25) + UP * 2, ignore)
 	local e1 = e0 + UP * 4 - toMe * (D * 0.05)
 	local e2 = clearEye(base + UP * (H * 0.6), e1 - toMe * (D * 0.1) + UP * 3, ignore)
@@ -2238,11 +2243,11 @@ DIRECT.eventStart = function(d, S, P)
 	end
 	local dir = flat(at - S.me) or S.facing
 	local side = dir:Cross(UP).Unit
-	local h = math.clamp(probe(at + UP * 2, UP, 300, S.ignore) * 0.6, 30, 70)
+	local h = math.clamp(probe(at + UP * 2, UP, 300, S.ignore) * 0.6, 24, 40)
 	P.ignore = S.ignore
 	local e0 = at - dir * 70 + side * 22 + UP * h
 	local e1 = at + dir * 24 + side * 14 + UP * (h * 0.75)
-	P:shot(3.4, MOVES.dolly(e0, e1, at, at + UP * 2), { ease = "inOut", fov = { 58, 64 }, roll = { -6, 4 }, collide = false })
+	P:shot(3.4, MOVES.dolly(e0, e1, at, at + UP * 2), { ease = "inOut", fov = { 60, 64 }, roll = { -3, 2 }, collide = false })
 	P:at(0.35, function()
 		card(spec)
 	end)
@@ -2259,8 +2264,14 @@ DIRECT.rankUp = function(d, S, P)
 	local was = tonumber(d.from) or 0
 	local kicker = if was <= 0 then "AWAKENED" elseif d.reawaken or was >= 1 then "RE-AWAKENING" else "RANK UP"
 	P.ignore = S.ignore
-	P:shot(1.6, MOVES.orbit(feet, a0, a0 + 1.1, 7.5, 6.2, 0.9, 1.9, feet + UP * 1.6, feet + UP * 3.2), { ease = "inOut", fov = { 60, 54 }, dof = { radius = 3, far = 0.45 } })
-	P:shot(2.4, MOVES.orbit(feet, a0 + 1.1, a0 + 1.6, 6.2, 5.3, 1.9, 4.3, feet + UP * 3.2, feet + UP * 4.4), { ease = "out", fov = { 54, 50 }, dof = { radius = 3, far = 0.45 } })
+	P:shot(1.6, MOVES.orbit(feet, a0, a0 + 1.1, 11, 10, 0.9, 1.9, feet + UP * 2, feet + UP * 3), { ease = "inOut", fov = { 62, 56 }, dof = { radius = 3, far = 0.45 } })
+	-- (up to your face, and you drift to the left third: the badge forms on the right)
+	local rise = MOVES.orbit(feet, a0 + 1.1, a0 + 1.6, 10, 10.5, 1.9, 3.6, feet + UP * 3, feet + UP * 3.2)
+	P:shot(2.4, function(k: number)
+		local eye, at = rise(k)
+		local fwd = flat(at - eye) or Vector3.new(0, 0, -1)
+		return eye, at + fwd:Cross(UP) * (3 * k)
+	end, { ease = "out", fov = { 54, 50 }, dof = { radius = 3, far = 0.45 } })
 	P:at(0, function()
 		pillar(S.folder, feet, color, 46, 3.8)
 		call("CombatFx", "groundRing", feet + UP * 0.15, color, 7, { dust = true })
@@ -2272,7 +2283,7 @@ DIRECT.rankUp = function(d, S, P)
 		flash(WHITE, 0.6, 0.45)
 		call("CombatFx", "emitAt", "rays", CFrame.new(feet + UP * 3), 1, color, 2.4)
 		call("CombatFx", "shake", 0.45)
-		card({ style = "badge", rank = rank, color = color, kicker = kicker, title = LETTERS[rank] .. "-RANK HUNTER", sub = if was <= 0 then "The world just got bigger." elseif d.reawaken or was >= 1 then "A second awakening. Almost unheard of." else "Stronger than you were.", hold = 1.7 })
+		card({ style = "badge", right = true, rank = rank, color = color, kicker = kicker, title = LETTERS[rank] .. "-RANK HUNTER", sub = if was <= 0 then "The world just got bigger." elseif d.reawaken or was >= 1 then "A second awakening. Almost unheard of." else "Stronger than you were.", hold = 1.7 })
 	end)
 	P.grade = function(t: number)
 		local k = math.clamp(t / 0.6, 0, 1)
