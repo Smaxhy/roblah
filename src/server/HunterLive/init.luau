@@ -2176,40 +2176,42 @@ function HunterLive.install(S)
 	end)
 
 	-- picking up a mana crystal
+	local function pickUp(player: Player, c: BasePart?)
+		local session = S.sessions[player]
+		local life = lifeOf(session)
+		if not c or not c.Parent or not life or not walking[player] then
+			return
+		end
+		local ch = player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root or (root.Position - c.Position).Magnitude > 12 then
+			return
+		end
+		local rank = c:GetAttribute("Rank") or 1
+		local isWeapon = c:GetAttribute("Weapon") == true
+		c:Destroy()
+		local report = sim.newReport and sim.newReport() or { entries = {} }
+		if isWeapon then
+			if Prog then
+				Prog.cache(player, session, rank)
+			end
+			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
+			local res = S.lifeResponse(session, report)
+			res.toast = "A weapon! (check your life's log)"
+			S.pushTo(player, res)
+			return
+		end
+		-- (a collector's eye on the chart sells it for more)
+		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) + 0.5))
+		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
+		local res = S.lifeResponse(session, report)
+		res.toast = string.format("+%d million won: a %s mana crystal", pay, HW.rankWord(rank))
+		S.pushTo(player, res)
+	end
 	crystals.DescendantAdded:Connect(function(d)
 		if d:IsA("ProximityPrompt") then
 			d.Triggered:Connect(function(player: Player)
-				local c = d.Parent :: BasePart
-				local session = S.sessions[player]
-				local life = lifeOf(session)
-				if not c or not c.Parent or not life or not walking[player] then
-					return
-				end
-				local ch = player.Character
-				local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-				if not root or (root.Position - c.Position).Magnitude > 12 then
-					return
-				end
-				local rank = c:GetAttribute("Rank") or 1
-				local isWeapon = c:GetAttribute("Weapon") == true
-				c:Destroy()
-				local report = sim.newReport and sim.newReport() or { entries = {} }
-				if isWeapon then
-					if Prog then
-						Prog.cache(player, session, rank)
-					end
-					sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
-					local res = S.lifeResponse(session, report)
-					res.toast = "A weapon! (check your life's log)"
-					S.pushTo(player, res)
-					return
-				end
-				-- (a collector's eye on the chart sells it for more)
-				local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) + 0.5))
-				sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
-				local res = S.lifeResponse(session, report)
-				res.toast = string.format("+%d million won: a %s mana crystal", pay, HW.rankWord(rank))
-				S.pushTo(player, res)
+				pickUp(player, d.Parent :: BasePart)
 			end)
 		end
 	end)
@@ -2443,7 +2445,7 @@ function HunterLive.install(S)
 		return { ok = false, error = "The Gate won't open." }
 	end
 
-	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS } }
+	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals } }
 
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)
 	if RunService:IsStudio() then
