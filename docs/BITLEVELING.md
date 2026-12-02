@@ -155,6 +155,7 @@ for when the live city isn't running.
 |---|---|---|---|
 | **The chain**: four blows in quick succession, each harder, the last staggers | left click | RB | ATTACK |
 | **Heavy blow**: winds up, lands far harder and wider, staggers | right click, or hold left click | RT | hold ATTACK |
+| **Plunge**: attack in mid-air (jump first) and you drive down; the blow lands all round where you come down, a shockwave in your weapon's colour | Space, then left click | A, then RB | JUMP, then ATTACK |
 | **Dodge**: a dash; for a moment nothing can touch you; two charges | Shift | B | DODGE |
 | **Guard**: a third of a blow from the front; raised just as it lands, it **turns** the blow and the monster reels, open | hold F | hold LB | BLOCK |
 | **Skills**, paid from **MP** | Q E R T G | hold LT + a face button | the skill buttons |
