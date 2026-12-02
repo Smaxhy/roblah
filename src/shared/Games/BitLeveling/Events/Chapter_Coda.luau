@@ -22,7 +22,7 @@ for r = 1, 4 do
 		choices = {
 			{
 				label = "Go to the street",
-				result = { charisma = 2, sanity = 6, setFlags = { "hc_told" }, meet = { who = "jiwon", kind = "friend", bond = 50, age = { 26, 27 } }, codex = { "lx_hc_wren_home" }, log = "You got there before the helicopters left. Jiwon shook your hand with both of hers. 'Everyone keeps telling me what you did,' she said. 'Tell me yourself. Slowly. I've got time now.'" },
+				result = { charisma = 2, sanity = 6, setFlags = { "hc_told" }, meet = { who = "jiwon", kind = "friend", bond = 50, age = { 28, 28 } }, codex = { "lx_hc_wren_home" }, log = "You got there before the helicopters left. Jiwon shook your hand with both of hers. 'Everyone keeps telling me what you did,' she said. 'Tell me yourself. Slowly. I've got time now.'" },
 			},
 			{
 				label = "Just listen to her voice",

@@ -25,7 +25,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Probation",
-				text = "Every new licence comes with a probation raid: an E-rank Gate the Association keeps back for rookies, and an instructor at its mouth who has seen everything a rookie can do wrong. Yours is Doyeon Maeng, a retired Ranger with a brass pin on her collar and a clipboard she never writes on. Six rookies wait at the tape. One of them, a Tanker as broad as a door, is trying very hard not to look nervous.",
+				text = "Every licence comes with a probation raid, sooner or later: an E-rank Gate the Association keeps back for its newest Hunters, and an instructor at its mouth who has seen everything a rookie can do wrong. Yours is Doyeon Maeng, a Ranger who stopped going into Gates years ago, with a brass pin on her collar and a clipboard she never writes on. Six others wait at the tape. One of them, a Tanker as broad as a door, is trying very hard not to look nervous.",
 				dialogue = { { who = "Doyeon", line = "Rule one: nobody here is a hero today. Rule two: whatever you find in there, you show me." } },
 				choices = {
 					{
@@ -146,7 +146,7 @@ return C.join(
 			{
 				key = "open",
 				title = "The Mine Under the Car Park",
-				text = "A Gate has opened on the lowest level of a car park: an E-rank, a kobold mine, the reading says. Doyeon calls you herself. 'There's something I want looked at in there, and I'm too old to crawl.' She sends a sketch: a small bird, seven marks beside it, an arrow. 'If you see this on a wall, remember where.'",
+				text = "A Gate has opened on the lowest level of a car park: an E-rank, a kobold mine, the reading says. Doyeon calls you herself. 'There's something I want looked at in there, and I don't go into Gates any more.' She sends a sketch: a small bird, seven marks beside it, an arrow. 'If you see this on a wall, remember where.'",
 				choices = {
 					{
 						label = "Call Ujin",

@@ -923,13 +923,13 @@ local CAST = {
 	-- the Long Hall forty-one days older than she went in, are as old as their card says.
 	{
 		id = "npc_sg_hc_doyeon_maeng", first = "Doyeon", last = "Maeng", born = -20, rank = "C", class = "ranger",
-		role = "the Association's probation instructor, a retired Ranger with a brass pin on her collar",
+		role = "the Association's probation instructor, a Ranger with a brass pin on her collar",
 		personality = { "cautious", "honest", "loyal" },
 		likes = { "noodles", "maps", "quiet mornings" },
 		dislikes = { "being pitied", "the dark" },
 		backstory = {
-			"I awakened in the first year, carrying shopping up four flights of stairs. C-rank, Ranger. I was a surveyor before. I still measure everything by eye.",
-			"The Kestrel Guild was eight of us and a kettle. Jiwon Seonu ran it like a big sister who had never once been late.",
+			"I awakened in the first year, carrying shopping up four flights of stairs. C-rank, Ranger. I was training to be a surveyor. I still measure everything by eye.",
+			"The Kestrel Guild was eight of us and a kettle. I was the youngest. Jiwon Seonu ran it like a big sister who had never once been late.",
 			"The day the Wren Team went into that Gate, in the second year, I stayed at the tape. I told everyone it was my wrist.",
 			"It wasn't my wrist. I had a bad feeling, I was ashamed of it, and I let seven people go in without me.",
 			"I teach rookies now. Rule one: nobody's a hero. Rule two: whatever you find, show me. I've waited a long time for someone to find something.",
@@ -994,15 +994,15 @@ local CAST = {
 		recruit = { difficulty = 4, minRank = "C" },
 	},
 	{
-		id = "npc_sg_hc_areum_seonu", first = "Areum", last = "Seonu", born = -6, rank = "B", class = "mage",
+		id = "npc_sg_hc_areum_seonu", first = "Areum", last = "Seonu", born = -16, rank = "B", class = "mage",
 		role = "the Kestrel Guild's vice-master, who wants you on its strike team",
 		personality = { "brave", "kind", "ambitious" },
 		likes = { "books", "coffee", "maps" },
 		dislikes = { "guild politics", "being late" },
 		backstory = {
-			"I was eight when my aunt's team went into a Gate and didn't come out. I remember the kettle in the guild hall going cold.",
-			"I awakened at sixteen. B-rank, a wind Mage. My father made me promise never to raid with Kestrel.",
-			"I broke the promise at twenty. He made me vice-master at twenty-four. That's how arguments end in our family.",
+			"I was eighteen when my aunt's team went into a Gate and didn't come out. I wasn't allowed to go. I remember the kettle in the guild hall going cold.",
+			"I awakened at sixteen. B-rank, a wind Mage. My uncle made me promise never to raid with Kestrel.",
+			"I broke the promise at twenty. He made me vice-master at twenty-two. That's how arguments end in our family.",
 			"Kestrel is the smallest guild in the city that still buys licences. We buy the ones nobody wants, and we bring everyone home.",
 			"I read my aunt's letter every night. Day nine. The halls keep changing. I know it by heart.",
 		},
@@ -1018,13 +1018,13 @@ local CAST = {
 		recruit = { difficulty = 3 },
 	},
 	{
-		id = "npc_sg_hc_hyeongjun_seonu", first = "Hyeongjun", last = "Seonu", born = -26, rank = "A", class = "tanker",
+		id = "npc_sg_hc_hyeongjun_seonu", first = "Hyeongjun", last = "Seonu", born = -30, rank = "A", class = "tanker",
 		role = "the Kestrel Guild's master, the Wren Team leader's older brother",
 		personality = { "cautious", "loyal", "cold" },
 		likes = { "green tea", "fishing", "old things" },
 		dislikes = { "loud crowds", "being pitied" },
 		backstory = {
-			"Our parents ran a bakery. Jiwon was the one who climbed things. I was the one who caught her.",
+			"Our parents ran a bakery. There were three of us: our eldest brother, who was Areum's father, then me, then Jiwon. Jiwon climbed things. I caught her.",
 			"I founded Kestrel with her in the first year: a kettle, eight Hunters and a borrowed van.",
 			"The day her team went in, I was across the city at a licence auction. I bought a Gate for a team that never came out.",
 			"I kept the guild going because closing it would have meant writing down that she was gone.",

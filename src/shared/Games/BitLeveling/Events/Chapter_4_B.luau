@@ -144,7 +144,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Hyeongjun Says Stop",
-				text = "Hyeongjun Seonu comes to see you himself, which he has never done, and asks you to stop. 'Every pin on Doyeon's map is a Gate somebody nearly didn't walk out of. I lost my sister to that hall. I won't lose my daughter to it, and I won't lose you.' Two days later a B-rank Gate opens in a foundry, and the scouts come out carrying an iron plate the dwarves inside gave them. Stamped into it: SEVEN OWE US. WHO PAYS?",
+				text = "Hyeongjun Seonu comes to see you himself, which he has never done, and asks you to stop. 'Every pin on Doyeon's map is a Gate somebody nearly didn't walk out of. I lost my sister to that hall. I won't lose my niece to it, and I won't lose you.' Two days later a B-rank Gate opens in a foundry, and the scouts come out carrying an iron plate the dwarves inside gave them. Stamped into it: SEVEN OWE US. WHO PAYS?",
 				choices = {
 					{
 						label = "Promise him this is the last one",
@@ -156,7 +156,7 @@ return C.join(
 					},
 					{
 						label = "Ask him to come in with you",
-						result = { setFlags = { "hc_08_hyeongjun_in", "close_" .. HYEONGJUN }, next = "raid", log = "'I'm an old man who holds shields,' he said. Then, after a long while: 'All right. Once. For Jiwon.'" },
+						result = { setFlags = { "hc_08_hyeongjun_in", "close_" .. HYEONGJUN }, next = "raid", log = "'I hold shields,' he said. 'I'm not a hero.' Then, after a long while: 'All right. Once. For Jiwon.'" },
 					},
 				},
 			},

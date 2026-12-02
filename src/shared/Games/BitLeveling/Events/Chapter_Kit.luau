@@ -33,7 +33,7 @@
 	Nothing comes in the rewritten world but its own coda card.
 
 	THE PEOPLE (all ORIGINAL; their profiles are in Interactions.luau's cast, ids npc_sg_hc_*):
-		Doyeon Maeng      the Association's probation instructor, a retired Ranger: the Wren
+		Doyeon Maeng      the Association's probation instructor, a Ranger who stopped: the Wren
 		                  Team's eighth member, who didn't go in that day          (mentor)
 		Ujin Seong        a rookie Tanker on the same probation raid as you         (your party)
 		Taeri Dokgo       the spear prodigy the big guilds fought over              (rival)

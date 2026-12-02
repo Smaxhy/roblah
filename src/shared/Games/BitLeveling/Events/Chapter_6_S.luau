@@ -141,7 +141,7 @@ return C.join(
 				choices = {
 					{
 						label = "Promise Doyeon you'll bring them out",
-						result = { setFlags = { "hc_12_promise", "close_" .. DOYEON }, next = "raid", log = "She held your face in both hands for a second, like a grandmother. 'Don't promise,' she said. 'Just go.'" },
+						result = { setFlags = { "hc_12_promise", "close_" .. DOYEON }, next = "raid", log = "She held your face in both hands for a second, the way family does. 'Don't promise,' she said. 'Just go.'" },
 					},
 					{
 						label = "Wear the brass pin",
@@ -189,21 +189,21 @@ return C.join(
 				choices = {
 					{
 						label = "Walk them out",
-						result = { charisma = 3, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 50, age = { 26, 27 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Seven people walked out of the Gate into a street they didn't recognise, under a sky full of news helicopters. The people from the door got to them first, and for a long time nobody said anything at all." },
+						result = { charisma = 3, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 50, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Seven people walked out of the Gate into a street they didn't recognise, under a sky full of news helicopters. The people from the door got to them first, and for a long time nobody said anything at all." },
 					},
 					{
 						label = "Give Jiwon her pin",
 						requires = { flags = { "hc_pin_kept" } },
-						result = { charisma = 2, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 62, age = { 26, 27 } }, done = true, codex = { "lx_hc_wren_home" }, log = "She turned it over and laughed at her own initials. 'I dropped this in a goblin cave,' she said. 'Day two. I was so annoyed.' She pinned it back on her collar, crooked, and walked out." },
+						result = { charisma = 2, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 62, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "She turned it over and laughed at her own initials. 'I dropped this in a goblin cave,' she said. 'Day two. I was so annoyed.' She pinned it back on her collar, crooked, and walked out." },
 					},
 					{
 						label = "Tell her how long it's been",
-						result = { willpower = 2, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 54, age = { 26, 27 } }, done = true, codex = { "lx_hc_wren_home" }, log = "You told her. She sat down on the floor of the Long Hall and was quiet for a long time. Then she said, 'Right. The next one, then,' and stood up." },
+						result = { willpower = 2, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 54, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "You told her. She sat down on the floor of the Long Hall and was quiet for a long time. Then she said, 'Right. The next one, then,' and stood up." },
 					},
 					{
 						label = "Walk her to Doyeon",
 						requires = { flags = { "met_" .. DOYEON }, notFlags = { "gone_" .. DOYEON } },
-						result = { sanity = 8, setFlags = { "hc_wren_home", "close_" .. DOYEON }, meet = { who = "jiwon", kind = "friend", bond = 56, age = { 26, 27 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Doyeon was halfway down the hall already, in her jacket that didn't close. Jiwon looked at her for a long moment, at the years on her face. 'You got old,' she said. 'You waited.' Doyeon couldn't answer, so she didn't." },
+						result = { sanity = 8, setFlags = { "hc_wren_home", "close_" .. DOYEON }, meet = { who = "jiwon", kind = "friend", bond = 56, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Doyeon was halfway down the hall already, in her jacket that didn't close. Jiwon looked at her for a long moment, at the years on her face. 'You got older,' she said. 'You waited.' Doyeon couldn't answer, so she didn't." },
 					},
 				},
 			},
@@ -214,12 +214,12 @@ return C.join(
 				choices = {
 					{
 						label = "Get up",
-						result = { willpower = 2, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 50, age = { 26, 27 } }, done = true, codex = { "lx_hc_wren_home" }, log = "You got up. The woman at the front of the seven, Jiwon Seonu, looked at you on the stretcher. 'You're the one who kept finding our marks,' she said. 'They told us. Thank you.'" },
+						result = { willpower = 2, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 50, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "You got up. The woman at the front of the seven, Jiwon Seonu, looked at you on the stretcher. 'You're the one who kept finding our marks,' she said. 'They told us. Thank you.'" },
 					},
 					{
 						label = "Ask who brought them out",
 						requires = TAERI_HERE,
-						result = { setFlags = { "hc_wren_home", "close_" .. TAERI }, meet = { who = "jiwon", kind = "friend", bond = 48, age = { 26, 27 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Taeri walked straight past the cameras to your stretcher and dropped the ring of keys on your chest. 'Yours,' she said. 'You found the door. I only kicked it.' Behind her, Jiwon Seonu was laughing at something, as if she'd forgotten how." },
+						result = { setFlags = { "hc_wren_home", "close_" .. TAERI }, meet = { who = "jiwon", kind = "friend", bond = 48, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Taeri walked straight past the cameras to your stretcher and dropped the ring of keys on your chest. 'Yours,' she said. 'You found the door. I only kicked it.' Behind her, Jiwon Seonu was laughing at something, as if she'd forgotten how." },
 					},
 				},
 			},
@@ -230,11 +230,11 @@ return C.join(
 				choices = {
 					{
 						label = "Walk them out",
-						result = { charisma = 3, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 54, age = { 26, 27 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Seven people walked out of the Gate into a street they didn't recognise, under a sky full of news helicopters. Jiwon held on to your sleeve the whole length of the Long Hall, and only let go at the door." },
+						result = { charisma = 3, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 54, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "Seven people walked out of the Gate into a street they didn't recognise, under a sky full of news helicopters. Jiwon held on to your sleeve the whole length of the Long Hall, and only let go at the door." },
 					},
 					{
 						label = "Tell her how long it's been",
-						result = { willpower = 2, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 52, age = { 26, 27 } }, done = true, codex = { "lx_hc_wren_home" }, log = "You told her. She sat down on the floor of the cage and was quiet for a long time. Then she said, 'Right. The next one, then,' and stood up." },
+						result = { willpower = 2, setFlags = { "hc_wren_home" }, meet = { who = "jiwon", kind = "friend", bond = 52, age = { 28, 28 } }, done = true, codex = { "lx_hc_wren_home" }, log = "You told her. She sat down on the floor of the cage and was quiet for a long time. Then she said, 'Right. The next one, then,' and stood up." },
 					},
 				},
 			},
