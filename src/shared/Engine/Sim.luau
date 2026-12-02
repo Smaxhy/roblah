@@ -273,6 +273,8 @@ function Sim.new(pack)
 	-- (BitLeveling) weapons out of Gates (result.loot)
 	if pack.hunterWorld then
 		self.lootHook = HunterWorld.loot
+		self.raidHook = HunterWorld.seekRaid
+		self.mpOf = HunterWorld.mana
 		self.fatesById = {}
 		for _, f in HunterWorld.fatesOf(pack) do
 			self.fatesById[f.id] = f
@@ -719,7 +721,8 @@ function Sim:sanityDelta(life, delta: number, guardNow: number?): number
 end
 
 function Sim:changeSanity(life, delta: number, deltas, exact: boolean?)
-	if delta == 0 then
+	-- (pack.noSanity: a game with no such meter. Nothing moves it and nothing reports it.)
+	if delta == 0 or self.pack.noSanity then
 		return
 	end
 	local cfg = self.pack.stats.sanity
@@ -1895,7 +1898,7 @@ function Sim:friendSheet(life: any): any
 	return {
 		stats = stats,
 		maxHealth = self:maxHealthOf(life),
-		sanity = math.floor((life.sanity or 0) + 0.5),
+		sanity = if self.pack.noSanity then nil else math.floor((life.sanity or 0) + 0.5),
 		job = if life.career then (self:rankName(life) .. ", " .. self:careerName(life)) else nil,
 		renown = if rn and rn.rank > 0 then rn.name else nil,
 		form = if formDef then formDef.name else nil,
@@ -2170,7 +2173,7 @@ end
 -- stronger the mind (the `will` stat), the less. E.G.O is paid for like this.
 function Sim:approachCost(life, approach): number
 	local c = approach and approach.sanityCost
-	if type(c) ~= "table" then
+	if type(c) ~= "table" or self.pack.noSanity then
 		return 0
 	end
 	if self:perkFlag(life, "egoMin") then
@@ -2255,7 +2258,7 @@ function Sim:addTrait(life, id: string, extra): boolean
 			life.stats[key] = Util.clamp(life.stats[key] + n, 0, math.max(life.stats[key], self:statCap(life, key)))
 		end
 	end
-	if def.sanity then
+	if def.sanity and not self.pack.noSanity then
 		local sc = self.pack.stats.sanity
 		life.sanity = Util.clamp(life.sanity + def.sanity, sc.min, sc.max)
 	end
@@ -5231,7 +5234,7 @@ function Sim:clashSides(life: any, spec: any, approachId: string?)
 		-- Health past 100 is more to lose, not a stronger check
 		statValue = math.min(100, statValue)
 	end
-	local player = Clash.playerSide(life.first, statValue, life.sanity, form, spec.ignoreSanity, self.pack.clash)
+	local player = Clash.playerSide(life.first, statValue, if self.pack.noSanity then (self.pack.stats.sanity.start or 0) else life.sanity, form, spec.ignoreSanity, self.pack.clash)
 	local bonus = self:statBonus(life, statKey)
 	local headsBonus = 0
 	-- your nature: +1 on the stat you lean on
@@ -5518,7 +5521,10 @@ function Sim:clash(life, spec, approachId: string?)
 end
 
 
-function Sim:clashPreview(life: any, spec: any): any
+-- (raid mode: pack.raid.auto) nobody picks a way of fighting, so the preview a player sees is
+-- the Hunter's best way into it, as a threat rating, with the ways themselves left out.
+-- `full` keeps them (the engine's own callers: Battle.pick, Battle.view).
+function Sim:clashPreview(life: any, spec: any, full: boolean?): any
 	local player, foe = self:clashSides(life, spec)
 	local stat = self.pack.stats[spec.stat]
 	local preview = {
@@ -5585,19 +5591,47 @@ function Sim:clashPreview(life: any, spec: any): any
 					natural = p.natural,
 				})
 				-- a fight is as good as your best way into it
-				if spec.fight and a.stat and (preview.bestOdds == nil or odds > preview.bestOdds) then
+				-- (even odds: the way that hits hardest)
+				local reach = (p.base or 0) + (p.coins or 0) * (p.coinPower or 0)
+				if spec.fight and a.stat and (preview.bestOdds == nil or odds > preview.bestOdds or (odds == preview.bestOdds and reach > (preview.bestReach or 0))) then
 					preview.bestOdds = odds
 					preview.best = id
+					preview.bestReach = reach
 				end
 			end
 		end
 	end
+	if self.pack.raid and self.pack.raid.auto and not full then
+		preview.auto = true
+		if spec.fight then
+			preview.odds = preview.bestOdds or preview.odds
+			preview.threat = Battle.threat(preview.odds)
+		end
+		preview.approaches = nil
+		preview.temper = nil
+		preview.first = nil
+		preview.abilities = nil
+		preview.foeAbilities = nil
+	end
 	return preview
+end
+
+-- (raid mode) the way of fighting a Hunter takes into a fight by themselves: the best odds
+function Sim:bestApproach(life: any, spec: any): string?
+	if not (spec and spec.fight) then
+		return nil
+	end
+	return self:clashPreview(life, spec, true).best
 end
 
 
 function Sim:resolveOption(life: any, option: any, report: any, approachId: string?, extraCtx: any?)
 	local approaches = self.pack.approaches
+	-- (raid mode) nobody picks a way of fighting: the Hunter fights the way that gives them
+	-- the best chance, and a plain check is just the check
+	if self.pack.raid and self.pack.raid.auto and option.clash then
+		approachId = self:bestApproach(life, option.clash)
+	end
 	if approachId and not (approaches and approaches[approachId]) then
 		approachId = nil
 	end
@@ -5764,7 +5798,31 @@ function Sim:choose(life: any, index: number, approachId: string?)
 		battleId = if #battleId > 0 then Rng.pick(life, battleId) else nil
 	end
 	if battleId and Battle.def(self, battleId) then
-		Battle.begin(self, life, battleId, { eventId = event.id, choice = index, art = event.art, title = title })
+		-- (raid mode) a raid's stages: the Gate's halls first (choice.halls: a stage's def, or a
+		-- list), then the boss. choice.stageName names the stages that aren't a boss (the Gate's
+		-- own monsters).
+		local stages = nil
+		local stageName = if choice.stageName then self:render(life, choice.stageName) else nil
+		if stageName then
+			stageName = string.upper(string.sub(stageName, 1, 1)) .. string.sub(stageName, 2)
+		end
+		local function stageOf(id: string): any
+			local d = Battle.def(self, id)
+			local kind = (d and d.kind) or "boss"
+			return { boss = id, kind = kind, name = if kind ~= "boss" then stageName else nil }
+		end
+		if choice.halls then
+			stages = {}
+			for _, id in Util.asList(choice.halls) do
+				if Battle.def(self, id) then
+					table.insert(stages, stageOf(id))
+				end
+			end
+			table.insert(stages, stageOf(battleId))
+		elseif stageName then
+			stages = { stageOf(battleId) }
+		end
+		Battle.begin(self, life, battleId, { eventId = event.id, choice = index, art = event.art, title = title, stages = stages })
 		report.battle = true
 		life.sceneRel = nil
 		life.scene = nil

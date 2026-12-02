@@ -387,10 +387,13 @@ function ClashView.play(ctx, layer: Instance, clash)
 			Parent = col,
 		}, { Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center) })
 		local coins = {}
+		-- (a game that doesn't fight with coins: each strike is a diamond that lights when it lands)
+		local plain = ctx.info and ctx.info.plainFights
 		for i = 1, sideData.coins do
 			local coin = new("TextLabel", {
-				Size = UDim2.fromOffset(COIN, COIN),
+				Size = UDim2.fromOffset(if plain then math.floor(COIN * 0.62) else COIN, if plain then math.floor(COIN * 0.62) else COIN),
 				BackgroundColor3 = C.coinTails,
+				Rotation = if plain then 45 else 0,
 				Text = "",
 				FontFace = F.display,
 				TextSize = 15,
@@ -398,7 +401,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 				LayoutOrder = i,
 				ZIndex = Z,
 				Parent = coinBar,
-			}, { Kit.round() })
+			}, { if plain then Kit.corner(2) else Kit.round() })
 			local st = Kit.stroke(C.accentLo, 2, 0)
 			st.Parent = coin
 			table.insert(coins, { label = coin, stroke = st, broken = false })
@@ -607,14 +610,24 @@ function ClashView.play(ctx, layer: Instance, clash)
 	local function wait(t: number)
 		task.wait(t * speed)
 	end
+	local plainFight = ctx.info and ctx.info.plainFights
 	local function flipCoin(coin, heads: boolean)
 		local label = coin.label
-		Kit.tween(label, 0.07 * speed, { Size = UDim2.fromOffset(4, COIN) })
-		wait(0.07)
-		label.BackgroundColor3 = if heads then C.coinHeads else C.coinTails
-		label.Text = if heads then "H" else ""
-		label.TextColor3 = coinText(heads)
-		Kit.tween(label, 0.09 * speed, { Size = UDim2.fromOffset(COIN, COIN) })
+		if plainFight then
+			-- a strike that lands lights up; one that misses stays dark
+			local s = math.floor(COIN * 0.62)
+			label.BackgroundColor3 = if heads then C.coinHeads else C.panelLo
+			Kit.tween(label, 0.06 * speed, { Size = UDim2.fromOffset(s + 6, s + 6) })
+			wait(0.06)
+			Kit.tween(label, 0.1 * speed, { Size = UDim2.fromOffset(s, s) })
+		else
+			Kit.tween(label, 0.07 * speed, { Size = UDim2.fromOffset(4, COIN) })
+			wait(0.07)
+			label.BackgroundColor3 = if heads then C.coinHeads else C.coinTails
+			label.Text = if heads then "H" else ""
+			label.TextColor3 = coinText(heads)
+			Kit.tween(label, 0.09 * speed, { Size = UDim2.fromOffset(COIN, COIN) })
+		end
 		if heads then
 			sfx("coin", { volume = 0.6 })
 		else
@@ -628,7 +641,7 @@ function ClashView.play(ctx, layer: Instance, clash)
 				coin.broken = true
 				coin.stroke.Color = C.crimsonHi
 				Kit.tween(coin.label, 0.25 * speed, { BackgroundTransparency = 0.8 })
-				coin.label.Text = "X"
+				coin.label.Text = if plainFight then "" else "X"
 				coin.label.TextColor3 = C.crimsonHi
 				return
 			end
@@ -936,7 +949,7 @@ function ClashView.check(ctx, layer: Instance, clash)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.ZIndex = Z + 1
 	icon.Parent = tile
-	Kit.caps({ Text = statName .. " check", FontFace = F.display, TextSize = 19, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), Position = UDim2.fromOffset(54, 8), Size = UDim2.new(1, -66, 0, 22), ZIndex = Z, Parent = head })
+	Kit.caps({ Text = if clash.fight then "Fight  ·  " .. statName else statName .. " check", FontFace = F.display, TextSize = 19, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), Position = UDim2.fromOffset(54, 8), Size = UDim2.new(1, -66, 0, 22), ZIndex = Z, Parent = head })
 	Kit.caps({ Text = "against " .. tostring(clash.foe and clash.foe.name or "the odds"), FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(54, 30), Size = UDim2.new(1, -66, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z, Parent = head })
 
 	-- the two sides: coins over a total
@@ -998,18 +1011,20 @@ function ClashView.check(ctx, layer: Instance, clash)
 		end
 	end)
 
+	local plainCheck = ctx.info and ctx.info.plainFights
 	local function coin(parent: Instance, heads: boolean, order: number)
 		local c = new("TextLabel", {
-			Size = UDim2.fromOffset(26, 26),
-			BackgroundColor3 = if heads then C.coinHeads else C.coinTails,
-			Text = if heads then "H" else "",
+			Size = if plainCheck then UDim2.fromOffset(16, 16) else UDim2.fromOffset(26, 26),
+			Rotation = if plainCheck then 45 else 0,
+			BackgroundColor3 = if heads then (if plainCheck then color else C.coinHeads) else (if plainCheck then C.panelLo else C.coinTails),
+			Text = if heads and not plainCheck then "H" else "",
 			FontFace = F.display,
 			TextSize = 12,
 			TextColor3 = coinText(heads),
 			LayoutOrder = order,
 			ZIndex = Z,
 			Parent = parent,
-		}, { Kit.round(), Kit.stroke(if heads then C.accentHi else C.strokeHi, 2, 0) })
+		}, { if plainCheck then Kit.corner(2) else Kit.round(), Kit.stroke(if heads then (if plainCheck then color else C.accentHi) else C.strokeHi, 2, 0) })
 		local csc = new("UIScale", { Scale = 0.2, Parent = c })
 		Kit.tween(csc, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
 	end

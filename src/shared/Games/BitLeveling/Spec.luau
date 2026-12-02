@@ -26,68 +26,18 @@
 
 local Skills = require(script.Parent:WaitForChild("Skills"))
 
--- ── family names (the Family Name spin; server/Surnames.luau). A rolled name goes on every new
--- life; the rarer tiers carry a small trait. Rolls are earned by playing, never sold. Every name
--- is an ordinary surname or this game's own house: none is a canon character's family. ──
-local FAMILY_TRAITS = {
-	fam_known = { name = "A Known Name", desc = "A family the neighbourhood knows. +2 Charisma, and +1 base in Charisma checks.", stats = { charisma = 2 }, clash = { charisma = { base = 1 } } },
-	fam_old = { name = "An Old House", desc = "Raised on an old house's discipline. +4 Composure, and +1% heads in every clash.", sanity = 4, heads = 1 },
-	fam_hunter = { name = "A Hunter Family", desc = "There were Hunters in the family before you. Start with 8 million won, and +1 base in fights.", money = 8, fight = { base = 1 } },
-	fam_storied = { name = "A Storied Name", desc = "A name the news already knows. +3% heads in every clash, +3 Charisma, and you start with 15 million won.", heads = 3, stats = { charisma = 3 }, money = 15 },
-}
-for id, def in FAMILY_TRAITS do
+-- ── family names (the Family Name spin; server/Surnames.luau) and the HOUSES behind them
+-- (Houses.luau: six tiers, hundreds of names; every name above Common is a house with its own
+-- crest, words, history, perk and stories). A rolled name goes on every new life. Rolls are
+-- earned by playing, never sold. No house is a canon character's family. ──
+local Houses = require(script.Parent:WaitForChild("Houses"))
+for id, def in Houses.traits do
 	if Skills.traits[id] == nil then
 		Skills.traits[id] = def
 		table.insert(Skills.traits.order, id)
 	end
 end
-local SURNAMES = {
-	pityAt = 10,
-	pityTier = "rare",
-	tiers = {
-		{ id = "common", name = "Common", weight = 62, color = { 190, 190, 196 }, desc = "An ordinary family name. No trait." },
-		{ id = "uncommon", name = "Known", weight = 24, color = { 120, 200, 140 }, trait = "fam_known" },
-		{ id = "rare", name = "Old House", weight = 9.5, color = { 100, 160, 240 }, trait = "fam_old" },
-		{ id = "epic", name = "Hunter Family", weight = 3.6, color = { 180, 110, 240 }, trait = "fam_hunter" },
-		{ id = "legendary", name = "Storied", weight = 0.9, color = { 255, 196, 80 }, trait = "fam_storied" },
-	},
-	names = {
-		common = {
-			"Kim", "Lee", "Park", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Ahn", "Song", "Jeon",
-			"Hong", "Moon", "Yang", "Bae", "Heo", "Nam", "Sato", "Tanaka", "Walker", "Reyes", "Chen", "Wang", "Sharma", "Patel",
-		},
-		uncommon = {
-			"Bang", "Byun", "Chae", "Eom", "Gil", "Ha", "Bok", "Sun", "Na", "Noh", "Ok", "Pyo", "Ra", "Seok", "Tak", "Wi", "Yeo", "Bong", "Do",
-			"Kondo", "Okafor", "Lindqvist", "Moreau",
-		},
-		rare = { "Namgung", "Hwangbo", "Jegal", "Sagong", "Seonu", "Dokgo", "Dongbang", "Seomun", "Mochizuki", "Ashworth" },
-		epic = { "Eogeum", "Mangjeol", "Sobong", "Janggok", "Hwangmok", "Kurogane", "Valdris" },
-		legendary = { "Cheonmu", "Mugung", "Taeul", "Seorabeol" },
-	},
-	flavor = {
-		Namgung = "Scholars for three hundred years. The house still keeps its own library.",
-		Hwangbo = "A general's line, long ago. The family still rises before dawn.",
-		Jegal = "Strategists, the story goes. Every child learns the board games first.",
-		Sagong = "Builders of bridges and, lately, of shelters.",
-		Seonu = "A quiet house in the hills that sends one child to the city every generation.",
-		Dokgo = "They say a Dokgo never asks for help twice.",
-		Dongbang = "Traders who went east and came back with everyone else's recipes.",
-		Seomun = "Gatekeepers of an old town's west gate. The joke writes itself now.",
-		Mochizuki = "A house from across the sea that keeps the full moon as a holiday.",
-		Ashworth = "Came for a contract twenty years ago and never left.",
-		Eogeum = "Two of the first Hunters this city ever licensed were Eogeums.",
-		Mangjeol = "Raid porters, then raid leaders: the family has never missed a Gate season.",
-		Sobong = "Healers for four generations, Hunters for one, and proud of both.",
-		Janggok = "A valley family. Every one of them tests above average, and nobody knows why.",
-		Hwangmok = "Their grandmother held a street against a break with a kitchen knife and a licence two days old.",
-		Kurogane = "Smiths who started forging for Hunters the year the Gates opened.",
-		Valdris = "A guild founder's name, abroad. Here it only opens some doors.",
-		Cheonmu = "A name on the first page of the Association's own history.",
-		Mugung = "Every school in the country has a hall named after one of them.",
-		Taeul = "The news says the name before it says the rank.",
-		Seorabeol = "An old capital's name, and a family that has stood in front of every break in its city.",
-	},
-}
+local SURNAMES = Houses.surnames
 -- (v0.19) bonds with everyone you meet, and a party of NPCs (Interactions.luau, Engine/Party)
 local Interactions = require(script.Parent:WaitForChild("Interactions"))
 -- the game's named NPCs (Roster.luau), when the game has one: an empty list until then
@@ -173,15 +123,17 @@ return {
 		},
 	},
 
-	-- THE SEVEN STATS (generic life-sim stats; the System's stat window is Jinwoo's alone)
+	-- THE STATS: Health and MP, and five more (the System's stat window is Jinwoo's alone)
 	stats = {
 		health = { id = "vitality", name = "Vitality", short = "VIT", color = { 214, 96, 88 }, desc = "Your body. At zero, you die. Awakening makes a body much harder to break: the higher your rank, the more it holds." },
 		fight = { id = "strength", name = "Strength", short = "STR", color = { 232, 142, 70 }, desc = "How hard you hit. Your power in every fight, and how far a Hunter's mana takes it." },
-		speed = { id = "agility", name = "Agility", short = "AGI", color = { 96, 206, 196 }, desc = "How fast you move: the clashes you can afford to lose in a fight, and who strikes first." },
+		speed = { id = "agility", name = "Agility", short = "AGI", color = { 96, 206, 196 }, desc = "How fast you move: the exchanges you can afford to lose in a fight, and who strikes first." },
 		work = { id = "intelligence", name = "Intelligence", short = "INT", color = { 120, 170, 226 }, desc = "Study, skill and work. For a Mage, how well mana answers." },
 		charm = { id = "charisma", name = "Charisma", short = "CHA", color = { 226, 126, 178 }, desc = "How people take to you. Raid parties follow a voice they trust." },
-		luck = { id = "luck", name = "Luck", short = "LCK", color = { 136, 204, 110 }, desc = "Dealt at birth, hard to change. Tilts every coin, and leans an awakening a little higher.", birth = { 1, 22 } },
-		will = { id = "willpower", name = "Willpower", short = "WIL", color = { 168, 120, 222 }, desc = "How much fear your mind can carry. Hunters freeze in front of things that are stronger than them; the strong-willed freeze less." },
+		luck = { id = "luck", name = "Luck", short = "LCK", color = { 136, 204, 110 }, desc = "Dealt at birth, hard to change. Tilts every exchange a little your way, and leans an awakening a little higher.", birth = { 1, 22 } },
+		-- MANA (id "willpower": the stat every card that trained the mind still trains). There is no
+		-- Willpower and no Composure in this game: a Hunter has Health and MP (Mana.luau).
+		will = { id = "willpower", name = "Mana", short = "MP", color = { 96, 150, 255 }, desc = "The well every skill and spell draws from. More Mana is a deeper pool of MP, and holding your ground against a stronger Hunter's pressure." },
 		mood = { name = "Composure" },
 	},
 
@@ -535,6 +487,14 @@ return {
 		roster = Roster,
 		-- the Family Name spin (server/Surnames.luau)
 		surnames = SURNAMES,
+		-- fights are raids (Engine/Battle's raid mode): nobody picks a way of fighting off a
+		-- list. A Hunter goes in, the fight plays out, and at its pauses they push on, drink a
+		-- potion or pull out. The engine fights each exchange the way that Hunter fights best.
+		raid = { auto = true },
+		-- no Sanity meter: nothing moves one, shows one, or leans a fight on one (Engine/Sim)
+		noSanity = true,
+		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)
+		noFlatArt = true,
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes
 		traits = Skills.traits,
 		talents = Skills.talents,
@@ -554,6 +514,7 @@ return {
 				{ id = "history", name = "What Happened" },
 				{ id = "beyond", name = "Beyond the Gates" },
 				{ id = "bestiary", name = "Bestiary" },
+				{ id = "houses", name = "The Houses" },
 				{ id = "game", name = "How This World Works (game)" },
 			},
 			-- Lore.luau, and the Archive's further entries (LoreExtra.luau: history, the Association,
@@ -562,6 +523,10 @@ return {
 				local list = table.clone(require(script.Parent:WaitForChild("Lore")))
 				local extra = script.Parent:FindFirstChild("LoreExtra")
 				for _, e in (if extra then require(extra :: any) else {}) do
+					table.insert(list, e)
+				end
+				-- every house's page (Houses.luau), opened by living a life under its name
+				for _, e in Houses.codex do
 					table.insert(list, e)
 				end
 				return list
@@ -584,6 +549,21 @@ return {
 			-- but canon's Tokyo Gate broke in about three. Seven is typical here, not fixed
 			-- (ORIGINAL: the spread is this game's).
 			breakDays = 7,
+			-- how a Hunter gets into Gates (Events/Incidents.luau: the three kinds of raid card).
+			-- A guild master buys licences; a guild's Hunters go where the guild bought; everyone
+			-- else signs the Association's roster.
+			affiliation = function(_sim: any, life: any): string
+				if life.flags.sgg_own then
+					return "own"
+				end
+				local career = life.career and life.career.id
+				if career == "guild_hunter" or career == "elite_guild" then
+					return "guild"
+				end
+				return "roster"
+			end,
+			-- what the Association asks for a Gate's licence, by rank (million won)
+			licence = { 1, 2, 8, 30, 150, 1800 },
 			defaultMode = "normal",
 			rewriteForm = "human",
 			minCardAge = 13, -- nobody younger is put in an incident card (Roblox: children are never shown hurt)
@@ -797,6 +777,24 @@ return {
 					},
 				},
 				raid = {
+					-- who called, by how the Hunter gets into Gates (hunterWorld.affiliation)
+					byCall = {
+						roster = {
+							"{gAssoc} posted {gARank} Gate at {gPlace} on the open roster: nobody bought the licence, so it's theirs to clear. Twelve names by morning. Yours could be one.",
+							"a text from {gAssoc}'s roster desk: {gARank} Gate, {gPlace}, opened yesterday, no guild wants it. Licensed Hunters, assembly at six.",
+							"the roster board at {gAssoc}'s branch has a new card pinned to it: {gPlace}, {gRank}. Under it, in marker, the names of the people going. There's room at the bottom.",
+						},
+						guild = {
+							"your guild bought the licence for {gARank} Gate at {gPlace}. The strike list went up in the hall this morning, and your name is on it.",
+							"the guild master outbid {gGuild} for a Gate in {gPlace}: {gRank}, opened two days ago. The briefing is at seven. Attendance is not a question.",
+							"a licence came through overnight, {gARank} Gate at {gPlace}, and the guild wants it cleared before the fee looks like a mistake. You're on the strike team.",
+						},
+						own = {
+							"{gAssoc}'s licence desk has {gARank} Gate at {gPlace} going for {gFee} million won. {gGuild} is circling it. Your people are looking at you.",
+							"a Gate in {gPlace}, {gRank}, measured this morning. The licence is {gFee} million won and the auction closes at noon. It's your signature, and your money.",
+							"your vice-master puts a printout on the desk: {gPlace}, {gRank}, {gFee} million for the licence. 'We can clear it,' she says. She says that about all of them.",
+						},
+					},
 					scenes = {
 						"{gGuild} needs Hunters for {gARank} Gate in {gPlace}. Your phone buzzes: you're on the list.",
 						"the Association posted a public raid: {gARank} Gate at {gPlace}, opened yesterday. They want licensed Hunters by morning.",

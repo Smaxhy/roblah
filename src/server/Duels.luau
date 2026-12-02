@@ -1,5 +1,10 @@
 --[[
-	Duels: fight a friend. (v0.17) A duel is fought in turns (Engine/Pvp.luau): every turn both
+	Duels: fight a friend. Where the live city runs (server/HunterLive), a duel is FOUGHT FOR REAL:
+	both players' own characters are put in a sparring hall and have it out with every move they
+	have (server/HunterLive/Arena.luau); when it's over, what it cost each of them goes back to
+	their lives through Engine/Pvp.finish, the same way a duel in turns does.
+
+	(v0.17) Without the live city, a duel is fought in turns (Engine/Pvp.luau): every turn both
 	players choose (a way of fighting, Guard, Feint, Patch up, Yield), the choices stay hidden
 	until both are in, and the turn plays out on both screens. After DUEL_WAIT seconds, a
 	player who has chosen can go ahead (the other guards). Leaving the server mid-duel yields.
@@ -148,8 +153,10 @@ function Duels.install(S)
 		local v = Pvp.view(sim, entry.d, lives, tostring(life.id))
 		if v then
 			local waited = os.clock() - entry.since
-			v.canGo = v.me.chosen and not v.them.chosen and waited >= DUEL_WAIT and not v.done
+			v.canGo = v.me.chosen and not v.them.chosen and waited >= DUEL_WAIT and not v.done and not entry.d.live
 			v.goIn = math.max(0, math.ceil(DUEL_WAIT - waited))
+			-- (fought for real: no duel screen, the fight is in the hall)
+			v.live = entry.d.live or nil
 		end
 		return v
 	end
@@ -177,7 +184,7 @@ function Duels.install(S)
 			local winner = if entry.d.winner == tostring(la.id) then la else lb
 			local loser = if winner == la then lb else la
 			if S.City and S.City.news then
-				pcall(S.City.news, string.format("%s %s %s %s in a %sduel, in %d turns.", winner.first, winner.last, if entry.d.blood and not loser.alive then "killed" else "beat", loser.first .. " " .. loser.last, if entry.d.blood then "blood " else "", entry.d.turn - 1), if entry.d.blood then "danger" else "good")
+				pcall(S.City.news, string.format("%s %s %s %s in a %sduel, in %s.", winner.first, winner.last, if entry.d.blood and not loser.alive then "killed" else "beat", loser.first .. " " .. loser.last, if entry.d.blood then "blood " else "", Pvp.length(entry.d)), if entry.d.blood then "danger" else "good")
 			end
 		end
 		forget(entry)
@@ -212,6 +219,35 @@ function Duels.install(S)
 		return mine
 	end
 
+	-- a duel fought for real is over (server/HunterLive/Arena): what it cost each of them, in
+	-- their own Health, and Pvp.finish does the rest
+	local function liveEnd(entry, r)
+		if entry.d.done then
+			return
+		end
+		local _, la, lb = livesOf(entry)
+		local vital = sim.vital
+		for _, pair in { { entry.a, la }, { entry.b, lb } } do
+			local uid, life = pair[1], pair[2]
+			if life then
+				local side = entry.d.sides[tostring(life.id)]
+				local p = Players:GetPlayerByUserId(uid)
+				local share = (p and r.share and r.share[p]) or (if r.loser and r.loser.UserId == uid then 1 else 0)
+				if side then
+					side.taken = math.floor(share * (life.stats[vital] or 0) + 0.5)
+					side.hp = math.max(0, side.start - side.taken)
+				end
+				if r.winner and r.winner.UserId == uid then
+					entry.d.winner = tostring(life.id)
+				end
+			end
+		end
+		entry.d.done = true
+		entry.d.seconds = r.seconds
+		local reports = finish(entry)
+		broadcast(entry, nil, reports)
+	end
+
 	local function startDuel(aPlayer: Player, aSession, bPlayer: Player, bSession, blood: boolean)
 		local a, b = aSession.profile.Data.life, bSession.profile.Data.life
 		local entry = { d = Pvp.start(sim, a, b, blood), a = aPlayer.UserId, b = bPlayer.UserId, since = os.clock() }
@@ -221,10 +257,25 @@ function Duels.install(S)
 		duelOf[entry.b] = key
 		a.duel = { with = entry.b }
 		b.duel = { with = entry.a }
-		-- each side sees the other's real figure across the duel screen
+		-- where the live city runs, it's fought for real: both are put in a sparring hall
+		local arena = S.HunterLive and S.HunterLive.arena
+		if arena then
+			entry.d.live = true
+			local ok = arena.start(aPlayer, aSession, bPlayer, bSession, {
+				blood = blood,
+				onEnd = function(r)
+					liveEnd(entry, r)
+				end,
+			})
+			if not ok then
+				entry.d.live = nil
+			end
+		end
+		-- each side sees the other's real figure across the duel screen (or, fought for real,
+		-- across the ring)
 		local resA = S.lifeResponse(aSession, nil)
 		resA.duel = viewFor(entry, entry.a)
-		resA.toast = bPlayer.DisplayName .. " accepted. Choose your move."
+		resA.toast = bPlayer.DisplayName .. " accepted. " .. (if entry.d.live then "To the hall." else "Choose your move.")
 		local resB = S.lifeResponse(bSession, nil)
 		resB.duel = viewFor(entry, entry.b)
 		return resA, resB
@@ -248,6 +299,9 @@ function Duels.install(S)
 		local entry, life = entryFor(player, session)
 		if not entry or not life then
 			return { ok = false, error = "There's no duel going on." }
+		end
+		if entry.d.live then
+			return { ok = false, error = "Fight it out in the hall." }
 		end
 		local lives = livesOf(entry)
 		local approach = if type(payload.approach) == "string" then payload.approach else nil

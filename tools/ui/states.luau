@@ -50,6 +50,66 @@ local function overlay(h)
 	return gui
 end
 
+-- THE COMBAT HUD (client/UI/CombatHud.luau), the way the live client shows it while you walk the
+-- city or a Gate: the life's own screens are put away, the HUD is drawn from one of
+-- client/CombatDemo.luau's scenes (the server's message shapes, with made-up numbers), and
+-- behind it a room of parts with the marks on its floor (client/CombatWorld.luau). `input`:
+-- "keys" | "pad" | "touch" (default: what the device has).
+local function combat(h, sceneName: string, input: string?)
+	local Abilities = h.require(h.sharedRoot.Hunter.Abilities)
+	local CombatHud = h.ui("CombatHud")
+	local CombatDemo = h.require(h.clientRoot.CombatDemo)
+	local CombatWorld = h.require(h.clientRoot.CombatWorld)
+	States.combatOff(h)
+	h.combatHidden = {}
+	for _, g in h.realPlayerGui:GetChildren() do
+		if g:IsA("ScreenGui") and g.Enabled then
+			g.Enabled = false
+			table.insert(h.combatHidden, g)
+		end
+	end
+	local gui = h.wrap(h.roblox.Instance.new("ScreenGui"))
+	gui.Name = "HunterCombatHud"
+	gui.DisplayOrder = 39
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	gui.Parent = h.gui
+	local dev = h.device
+	local kind = input or (if dev.touch then "touch" else "keys")
+	local hud = CombatHud.new(gui, {
+		screen = Vector2.new(dev.width, dev.height - dev.inset),
+		input = kind,
+		moveOf = function(id)
+			return Abilities.byId[id]
+		end,
+		elementColor = function(element)
+			local c = Abilities.colorOf(element, "core")
+			return h.roblox.Color3.fromRGB(c[1], c[2], c[3])
+		end,
+	})
+	CombatDemo.show(hud, CombatDemo.scene(sceneName, Abilities), CombatHud.COLORS.danger)
+	local make = { new = function(className)
+		return h.wrap(h.roblox.Instance.new(className))
+	end }
+	h.world = CombatWorld.demoRoom(make, function(proxy)
+		return h.realOf[proxy]
+	end, sceneName, dev)
+	h.combatHud = hud
+	return hud
+end
+-- (and back to the life's own screens)
+function States.combatOff(h)
+	local old = h.realPlayerGui:FindFirstChild("HunterCombatHud")
+	if old then
+		old:Destroy()
+	end
+	for _, g in h.combatHidden or {} do
+		g.Enabled = true
+	end
+	h.combatHidden = nil
+	h.world = nil
+	h.combatHud = nil
+end
+
 local STATES = {
 	{
 		name = "title",
@@ -189,6 +249,75 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-city",
+		note = "Walking the city (the combat HUD): Health and MP, the five moves, the other controls and their binds, a Dungeon Break near you.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			h.clearPending()
+			h.closeSheets()
+			combat(h, "city")
+		end,
+	},
+	{
+		name = "combat-raid",
+		note = "Inside a C-rank Gate: the dungeon tracker (room 2 of 3, monsters left), a locked target, the party, the count of hits.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "raid")
+		end,
+	},
+	{
+		name = "combat-boss",
+		note = "The boss room: the boss's bar with its phases, blows marked on the floor, a move coming back, the guard up.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "boss")
+		end,
+	},
+	{
+		name = "combat-pad",
+		note = "The same fight on a controller: the binds change to its buttons (on a phone: the Red Gate's boss, low on Health).",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			if h.device.touch then
+				combat(h, "red")
+			else
+				combat(h, "boss", "pad")
+			end
+		end,
+	},
+	{
+		name = "combat-duel",
+		note = "A duel with another Hunter, fought in the open: the opponent's plate across the top.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "duel")
+		end,
+	},
+	{
+		name = "combat-won",
+		note = "GATE CLEARED: how the raid went (time, kills, damage dealt and taken) and the way on.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "won")
+		end,
+	},
+	{
+		name = "combat-lost",
+		note = "Fallen inside a Gate: the end of the raid.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "lost")
+		end,
+	},
+	{
 		name = "incident-city",
 		note = "A Gate opens in the street in front of you: a B-rank Gate card.",
 		pack = "BitLeveling",
@@ -224,12 +353,13 @@ local STATES = {
 	},
 	{
 		name = "approach",
-		note = "The fight choice tapped: how do you fight? Each way in with its odds.",
+		note = "A fight choice tapped: nobody picks a way of fighting (raid mode), the fight simply starts.",
 		pack = "BitLeveling",
+		settle = 0,
 		run = function(h)
-			h.assert(h.choice("Fight") or h.choice("Hold the line"), "no fight on the card")
+			h.assert(h.choice("Hold the line"), "no fight on the card")
 			h.wait(0.4)
-			h.assert(h.has("Approach"), "no approach picker under the fight")
+			h.assert(not h.has("Approach"), "a list of ways to fight was offered")
 		end,
 	},
 	{
@@ -238,16 +368,7 @@ local STATES = {
 		pack = "BitLeveling",
 		settle = 0,
 		run = function(h)
-			if h.has("Approach") then
-				h.approach(1)
-			else
-				h.assert(h.choice("Fight") or h.choice("Hold the line"), "no fight on the card")
-				h.wait(0.2)
-				if h.has("Approach") then
-					h.approach(1)
-				end
-			end
-			h.wait(2.6)
+			h.wait(2.2)
 		end,
 	},
 	{
@@ -664,6 +785,44 @@ local STATES = {
 			h.quiet()
 			h.actions.openSurnames()
 			h.wait(0.8)
+		end,
+	},
+	{
+		name = "surnames-house",
+		pack = "BitLeveling",
+		note = "The family name spin with a house rolled: its kind and seat, its words, its history, what it hands down, its perk.",
+		run = function(h)
+			h.quiet()
+			h.closeSheets()
+			local data = h.session().profile.Data
+			data.surname = { name = "Namgung", tier = "rare" }
+			data.pendingSurname = nil
+			data.rolls = 4
+			data.namesSeen = { Namgung = true, Kim = true, Bang = true, Hwangbo = true, Okafor = true, Seomun = true, Walker = true, Eo = true }
+			h.actions.loadSurnames()
+			h.wait(0.3)
+			h.actions.openSurnames()
+			h.wait(0.8)
+			h.assert(h.findText("Copy it out and it is yours.") ~= nil or h.findPattern("Copy it out") ~= nil, "the house's words aren't on the sheet")
+		end,
+	},
+	{
+		name = "surnames-album",
+		pack = "BitLeveling",
+		note = "Every name there is, tier by tier; the ones you've rolled can be read.",
+		run = function(h)
+			h.quiet()
+			h.assert(h.press(h.find("Album")), "the sheet has no album button")
+			h.wait(0.8)
+			h.assert(h.find("Names_common") ~= nil, "the album didn't open")
+			for _, b in h.findAll("Name") do
+				if b.Text == "Seomun" then
+					h.press(b)
+					break
+				end
+			end
+			h.wait(0.5)
+			h.assert(h.find("NamePage") ~= nil, "a rolled name's page didn't open")
 		end,
 	},
 	{

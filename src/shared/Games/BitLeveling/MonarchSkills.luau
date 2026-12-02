@@ -35,19 +35,20 @@
 
 	WHAT ONE DOES: like a class skill (Skills.luau), its numbers are its effects and its
 	description says them: clash bonuses, fight coins and base, heads, toughness, stats, growth,
-	and yearly effects (Vitality, Composure: some authorities cost Composure every year, the
+	and yearly effects (Vitality, MP: some authorities slow a Monarch's MP, the
 	power pressing in; the inner paths give it back; a Monarch's tribute is money a year).
 	In the live city each one opens moves (Hunter/MonarchMoves.luau).
 
 	PRACTICE (the DO tab too): every path has a way to practise it once its first authority is
-	claimed (stats, Composure, sometimes a fight), and every Monarch has a way to hold the power
-	still (Composure back).
+	claimed (stats, sometimes a fight), and every Monarch has a way to hold the power
+	still.
 ]]
 
+local Mana = require(script.Parent:WaitForChild("Mana"))
 local STAT_ORDER = { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" }
 local STAT_NAME = {
 	strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality",
-	willpower = "Willpower", charisma = "Charisma", luck = "Luck",
+	willpower = "Mana", charisma = "Charisma", luck = "Luck",
 }
 
 -- the live-city moves each authority opens (Hunter/MonarchMoves.luau), found without waiting
@@ -81,17 +82,18 @@ local function pct(x: number): number
 	return math.floor(x * 100 + 0.5)
 end
 local function summary(e: any): string
+	Mana.convert(e)
 	local parts = {}
 	local f = e.fight
 	if f then
 		if f.coins then
-			table.insert(parts, signed(f.coins) .. (if math.abs(f.coins) == 1 then " coin" else " coins") .. " in fights")
+			table.insert(parts, signed(f.coins) .. (if math.abs(f.coins) == 1 then " strike" else " strikes") .. " in every exchange")
 		end
 		if f.base then
-			table.insert(parts, signed(f.base) .. " base in fights")
+			table.insert(parts, signed(f.base) .. " Attack")
 		end
 		if f.coinPower then
-			table.insert(parts, signed(f.coinPower) .. " power per heads in fights")
+			table.insert(parts, signed(f.coinPower) .. " power per strike")
 		end
 	end
 	local keys = table.clone(STAT_ORDER)
@@ -101,18 +103,18 @@ local function summary(e: any): string
 		if c then
 			local where = if stat == "any" then "every check" else STAT_NAME[stat] .. " checks"
 			if c.coins then
-				table.insert(parts, signed(c.coins) .. (if math.abs(c.coins) == 1 then " coin" else " coins") .. " in " .. where)
+				table.insert(parts, signed(c.coins) .. (if math.abs(c.coins) == 1 then " strike" else " strikes") .. " in " .. where)
 			end
 			if c.base then
-				table.insert(parts, signed(c.base) .. " base in " .. where)
+				table.insert(parts, signed(c.base) .. " to " .. where)
 			end
 			if c.coinPower then
-				table.insert(parts, signed(c.coinPower) .. " power per heads in " .. where)
+				table.insert(parts, signed(c.coinPower) .. " power per strike in " .. where)
 			end
 		end
 	end
 	if e.heads then
-		table.insert(parts, signed(e.heads) .. "% heads in every clash")
+		table.insert(parts, signed(e.heads) .. "% hit chance")
 	end
 	if e.toughness then
 		table.insert(parts, pct(1 - e.toughness) .. "% less damage taken")
@@ -135,16 +137,11 @@ local function summary(e: any): string
 				table.insert(parts, signed(e.yearly[stat]) .. " " .. STAT_NAME[stat] .. " a year")
 			end
 		end
-		if e.yearly.sanity then
-			table.insert(parts, signed(e.yearly.sanity) .. " Composure a year")
-		end
 		if e.yearly.money then
 			table.insert(parts, signed(e.yearly.money) .. " million won a year in tribute")
 		end
 	end
-	if e.sanity then
-		table.insert(parts, signed(e.sanity) .. " Composure now")
-	end
+	Mana.words(e, parts)
 	if #parts == 0 then
 		return ""
 	end
@@ -525,6 +522,7 @@ for _, m in MONARCHS do
 				step = i,
 				reignYear = years,
 			}
+			Mana.convert(effects)
 			for k, v in effects do
 				def[k] = v
 			end

@@ -93,6 +93,17 @@ S.enrage = { name = "Frenzy", mech = "passive", at = 0.4 }
 S.regen = { name = "Regeneration", mech = "passive", rate = 0.015 }
 S.ambush = { name = "Ambush", mech = "passive", mult = 2 }
 
+-- WHAT A SPECIAL LEAVES ON A HUNTER IT LANDS ON (server/HunterLive applies it: the damage over
+-- time, the slow, the stun, the curse; the HUD shows it)
+MonsterAI.STATUS = {
+	firebolt = "burn", firepot = "burn", fire_breath = "burn", fire_nova = "burn", meteor = "burn", scald = "burn",
+	spit = "poison", spores = "poison", sting = "poison",
+	cleave = "bleed", lash = "bleed", leap = "bleed",
+	frostbolt = "chill", frost_nova = "chill", frost_breath = "chill",
+	web = "root", ink = "blind",
+	gaze = "stun", stomp = "stun", quake = "stun", boulder = "stun", charge = "stun",
+	shadowbolt = "weaken", drain = "weaken", scream = "weaken",
+}
 MonsterAI.MECHS = { "shot", "lob", "mark", "line", "aoe", "cone", "dash", "jump", "burrow", "blink", "drain", "reach", "buff", "heal", "ward", "shield", "summon", "passive" }
 MonsterAI.BEHAVIOURS = {
 	melee = "closes in and strikes; pack-mates fan out around its target",
@@ -149,20 +160,23 @@ function MonsterAI.prepare(m: any, now: number)
 end
 
 -- a blow (or a special's hit) on one victim, through the director's onHit, scaled
-local function strike(m: any, v: any, mult: number, ctx: any)
+local function strike(m: any, v: any, mult: number, ctx: any, sp: any?)
 	local base = m.def.dmg
 	local boost = (if m.empoweredUntil and m.empoweredUntil > ctx.now then 1.3 else 1) * (if m.enraged then 1.35 else 1)
 	m.def.dmg = base * mult * boost
+	-- (which special it was, if any: what it leaves on a Hunter it lands on, MonsterAI.STATUS)
+	m.hitWith = sp and sp.id or nil
 	local ok, err = pcall(ctx.onHit, m, v.kind, v.victim)
+	m.hitWith = nil
 	m.def.dmg = base
 	if not ok then
 		warn("[MonsterAI] a hit failed: " .. tostring(err))
 	end
 end
-local function area(m: any, center: Vector3, radius: number, mult: number, ctx: any): number
+local function area(m: any, center: Vector3, radius: number, mult: number, ctx: any, sp: any?): number
 	local n = 0
 	for _, v in ctx.targets(center, radius) do
-		strike(m, v, mult, ctx)
+		strike(m, v, mult, ctx, sp)
 		n += 1
 	end
 	return n
@@ -200,6 +214,61 @@ local function headPos(m: any): Vector3
 	return root.CFrame.Position + Vector3.new(0, root.Size.Y * 0.5 + m.def.size * 0.8, 0)
 end
 
+-- A PLAIN BLOW is drawn back before it lands (Charging = "blow": the client leans the monster
+-- into it), long enough to see coming: step out of reach, dodge through it, raise a guard, or
+-- raise it right as the blow lands to turn it (server/HunterLive strikePlayer). Big things wind
+-- up longer; a swarm barely at all; an enraged one quicker. It lands only if the target is
+-- still in reach when it does.
+MonsterAI.BLOW = { min = 0.3, max = 0.62, perSize = 0.05, swarm = 0.72, enraged = 0.85, slack = 2.5 }
+local function windOf(m: any): number
+	local B = MonsterAI.BLOW
+	local w = math.clamp(B.min + (m.def.size or 1) * B.perSize, B.min, B.max)
+	if m.def.beh == "swarm" then
+		w *= B.swarm
+	end
+	if m.enraged then
+		w *= B.enraged
+	end
+	return w
+end
+MonsterAI.windOf = windOf
+local function blow(m: any, tgt: any, mult: number, ctx: any)
+	local root = m.model.PrimaryPart :: BasePart
+	if not root then
+		return
+	end
+	local wind = windOf(m)
+	face(m, tgt.pos)
+	ctx.move(m, root.CFrame.Position)
+	setTele(m, "Charging", "blow")
+	m.busyUntil = ctx.now + wind + 0.12
+	m.blows = (m.blows or 0) + 1
+	local reach = m.def.reach + MonsterAI.BLOW.slack
+	local started = ctx.now
+	schedule(ctx.now + wind, function()
+		if m.model and m.model.Parent then
+			setTele(m, "Charging", nil)
+		end
+		if not alive(m) then
+			return
+		end
+		-- (staggered or turned while it drew back: the blow never comes)
+		if (m.interruptAt or -1) >= started then
+			m.interrupted = (m.interrupted or 0) + 1
+			return
+		end
+		local r = m.model.PrimaryPart :: BasePart
+		local p = tgt.live and tgt.live() or tgt.pos
+		if r and p and (flat(p - r.CFrame.Position)).Magnitude <= reach then
+			m.landed = (m.landed or 0) + 1
+			strike(m, tgt, mult, ctx)
+		else
+			m.whiffs = (m.whiffs or 0) + 1
+		end
+	end)
+end
+MonsterAI.blow = blow
+
 -- ── starting a special ───────────────────────────────────────────────────────────
 local START: { [string]: (any, any, any, any) -> () } = {}
 
@@ -229,7 +298,7 @@ START.shot = function(m, sp, tgt, ctx)
 		done(m, sp)
 		schedule(ctx.now + windup + travel, function()
 			if m.model.Parent then
-				area(m, aim, sp.radius, sp.mult, ctx)
+				area(m, aim, sp.radius, sp.mult, ctx, sp)
 				fx(ctx, { what = "burst", at = v3(aim), r = sp.radius * 0.6, c = sp.c })
 			end
 		end)
@@ -268,7 +337,7 @@ START.mark = function(m, sp, tgt, ctx)
 				elseif k == 1 and sp.draw ~= "cloud" then
 					fx(ctx, { what = "burst", at = v3(aim), r = sp.radius, c = sp.c })
 				end
-				area(m, aim, sp.radius, sp.mult, ctx)
+				area(m, aim, sp.radius, sp.mult, ctx, sp)
 			end)
 		end
 	end)
@@ -298,7 +367,7 @@ START.line = function(m, sp, tgt, ctx)
 			local along = math.clamp(rel:Dot(dir), 0, sp.len)
 			local off = flat(rel - dir * along).Magnitude
 			if off <= sp.width then
-				strike(m, v, sp.mult, ctx)
+				strike(m, v, sp.mult, ctx, sp)
 			end
 		end
 	end)
@@ -327,7 +396,7 @@ START.aoe = function(m, sp, tgt, ctx)
 		else
 			fx(ctx, { what = "burst", at = v3(at), r = r, c = sp.c })
 		end
-		area(m, at, r, sp.mult, ctx)
+		area(m, at, r, sp.mult, ctx, sp)
 	end)
 end
 
@@ -360,7 +429,7 @@ START.cone = function(m, sp, tgt, ctx)
 		for _, v in ctx.targets(from + dir * len * 0.5, len * 0.75) do
 			local rel = flat(v.pos - from)
 			if rel.Magnitude <= len and (rel.Magnitude < 2 or rel.Unit:Dot(dir) >= cosA) then
-				strike(m, v, sp.mult, ctx)
+				strike(m, v, sp.mult, ctx, sp)
 			end
 		end
 	end)
@@ -397,7 +466,7 @@ START.dash = function(m, sp, tgt, ctx)
 			for _, v in ctx.targets(here, 4 + m.def.size * 1.5) do
 				if not hit[v.victim] then
 					hit[v.victim] = true
-					strike(m, v, sp.mult, ctx)
+					strike(m, v, sp.mult, ctx, sp)
 				end
 			end
 			fx(ctx, { what = "dust", at = v3(here), r = 2 + m.def.size, c = sp.c })
@@ -450,7 +519,7 @@ START.jump = function(m, sp, tgt, ctx)
 			done(m, sp)
 			local land = (m.model.PrimaryPart :: BasePart).CFrame.Position
 			fx(ctx, { what = "dust", at = v3(land), r = sp.radius, c = sp.c })
-			area(m, land, sp.radius + m.def.size, sp.mult, ctx)
+			area(m, land, sp.radius + m.def.size, sp.mult, ctx, sp)
 			if sp.flier then
 				schedule(ctx.now + 0.6, function()
 					if alive(m) then
@@ -497,7 +566,7 @@ START.burrow = function(m, sp, tgt, ctx)
 				done(m, sp)
 				fx(ctx, { what = "burst", at = v3(here), r = sp.radius, c = sp.c })
 				fx(ctx, { what = "dust", at = v3(here), r = sp.radius, c = sp.c })
-				area(m, here, sp.radius + m.def.size, sp.mult, ctx)
+				area(m, here, sp.radius + m.def.size, sp.mult, ctx, sp)
 			end
 		end
 		follow()
@@ -524,7 +593,7 @@ START.blink = function(m, sp, tgt, ctx)
 		fx(ctx, { what = "blink", at = v3(from), to = v3(dest), c = sp.c })
 		done(m, sp)
 		if (flat(p - dest)).Magnitude < 8 then
-			strike(m, tgt, sp.mult, ctx)
+			strike(m, tgt, sp.mult, ctx, sp)
 		end
 	end)
 end
@@ -545,7 +614,7 @@ START.drain = function(m, sp, tgt, ctx)
 			return
 		end
 		fx(ctx, { what = "beam", at = v3(headPos(m)), to = v3(p), t = 0.9, c = sp.c })
-		strike(m, tgt, sp.mult, ctx)
+		strike(m, tgt, sp.mult, ctx, sp)
 		m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.def.dmg * sp.mult * sp.heal)
 		fx(ctx, { what = "heal", at = v3((m.model.PrimaryPart :: BasePart).CFrame.Position), c = sp.c })
 		done(m, sp)
@@ -572,7 +641,7 @@ START.reach = function(m, sp, tgt, ctx)
 			else
 				fx(ctx, { what = "burst", at = v3(p), r = 2, c = sp.c })
 			end
-			strike(m, tgt, sp.mult, ctx)
+			strike(m, tgt, sp.mult, ctx, sp)
 		end
 	end)
 end
@@ -871,7 +940,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		-- (and a blow, if you've come right up to it)
 		if dist < def.reach and now > m.cool then
 			m.cool = now + def.cd
-			strike(m, tgt, 0.8, ctx)
+			blow(m, tgt, 0.8, ctx)
 		end
 		return
 	end
@@ -889,9 +958,13 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	ctx.move(m, goal)
 	if dist < def.reach and now > m.cool then
 		m.cool = now + def.cd
-		local mult = if m.ambushNext then S.ambush.mult else 1
-		m.ambushNext = nil
-		strike(m, tgt, mult, ctx)
+		if m.ambushNext then
+			-- (out of hiding there's no wind-up: that's the point of an ambush)
+			m.ambushNext = nil
+			strike(m, tgt, S.ambush.mult, ctx)
+		else
+			blow(m, tgt, 1, ctx)
+		end
 	end
 end
 

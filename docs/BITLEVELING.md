@@ -88,6 +88,44 @@ with a warning line when the rank is above yours.
 events. Open **NEWS** on the dock: News, Incidents (what came of each Gate near you, and what you
 did), Record (your awakening, raids, breaks, evacuations...), Live.
 
+## Getting into a Gate: licences, the roster, the call, and going in
+
+Nobody strolls into a Gate, and nobody picks a "way of fighting" off a list. A Hunter gets in the
+way canon has it, and then simply **goes in**.
+
+**Who lets you in** (`Events/Incidents.luau`; which one you get is by who you are):
+
+| You are | Your raid card | How it works |
+|---|---|---|
+| Unaffiliated (freelance, collection crew, Association, a day job) | **Association Raid** | A Gate nobody bought goes on the Association's roster. You sign, you get a flat share. |
+| In a guild (Guild Hunter, Major Guild Strike Team) | **Guild Raid** | Your guild bought the licence and put you on the strike list. Your share is by contribution. |
+| A guild master (your own guild) | **Gate Licence** | The card names the fee (1, 2, 8, 30, 150, 1,800 million won, E to S). You pay it win or lose; every crystal is the guild's. Or you buy it and send the team without you. |
+| Any Hunter, when a Gate breaks near them | **Emergency Call** | The Association's call goes to every Hunter in range. Answer it, hold the line, guide the evacuation, or don't. |
+
+You don't have to wait to be called. On the DO tab: **Sign the Association's roster**, **Ask for a
+place on the strike list**, or **Go to the licence desk** (each also in a "Gate above your rank"
+form). Each puts a real Gate's card in front of you at once: it is on the incident board like any
+other, and it can still turn red behind you.
+
+**Going in** (`Engine/Battle.luau`, raid mode). A raid is a run of stages: the Gate's **halls** (a
+pack of its own monsters, by name), then the **boss room**; a break is one stage, in the street.
+The fight plays itself: every exchange, your Hunter fights the way they fight best, your party
+acts beside them, and the monsters answer. It pauses at **checkpoints**: at the doors, when a
+stage is cleared (the party catches its breath), when the boss changes, and when you're badly hurt.
+At a checkpoint there are three things you can do:
+
+- **Go in / Push on**
+- **Potion** (two a raid; free at a checkpoint)
+- **Pull out** (free at the doors; later it costs a parting blow, and the raid's `fled` result)
+
+Instead of percentages a fight shows a **threat rating** for your Hunter and party: Low, Even,
+High, Deadly, Suicide. Friends on the server can still join a raid; it waits for everyone's push.
+
+There are no coins and no "heads" anywhere. A Hunter's numbers are **Attack**, **strikes** (how
+many they make in an exchange), **power per strike**, and **hit chance**.
+
+`tests/raidmode_check.luau` holds all of it, and prints how hard each rank is.
+
 ## The live city (server/HunterLive)
 
 A walkable city built on the server (so everyone shares it): blocks of buildings, roads,
@@ -190,7 +228,7 @@ Each weapon has an **element**: none, fire, frost, lightning, venom, void, holy,
 - **Names:** every weapon name is the game's own; none is a canon item.
 
 Every weapon that drops is rolled for **stars**: ★ (70%), ★★ (24%, x1.35 power, glowing edges),
-★★★ (6%, x1.8, a light of its own). On top of that, 1 in 60 is **Shiny** (x1.45 more, +6% heads
+★★★ (6%, x1.8, a light of its own). On top of that, 1 in 60 is **Shiny** (x1.45 more, +6% hit chance
 in every fight, gold trim and sparkles). Raids, breaks, Red Gates and Double Dungeons drop them;
 harder places drop better ones. A better weapon goes in your hand, the rest to your stash.
 
@@ -290,11 +328,10 @@ The renders, by rank: `docs/images/bestiary_e.png` through `bestiary_s.png`
 
 ![The S-rank bestiary](images/bestiary_s.png)
 
-In a life, raids have a **boss room** and Red Gates a throne: **22 bosses fought in turns**
-(`Games/BitLeveling/Bosses.luau`, several a rank), with phases, moves telegraphed a turn ahead, and
-friends on the server able to join. They're tuned by headless fights: a Hunter at the boss's rank
-with middling stats wins about half the time alone, a strong one nearly always; a Red Gate's boss
-is a rank above the reading, so run if you must.
+In a life, raids end in a **boss room** and Red Gates in a throne: **32 bosses**
+(`Games/BitLeveling/Bosses.luau`, several a rank), with phases and their own moves, reached
+through the Gate's halls (see "Getting into a Gate"), and friends on the server able to join. A
+Red Gate's boss is a rank above the reading, so pull out if you must.
 
 ## Bonds and your party
 
@@ -318,7 +355,7 @@ Association staff, neighbours, the saga cast, and the game's roster of original 
   - how full your party already is
 - **The party (up to four):** members help in Gate fights. A Tanker takes hits, a Healer cuts
   what you take, and the others add damage. All of it shows in the odds.
-  - **Boss rooms:** they act every turn: strike, guard, heal.
+  - **Raids:** they go in with you and act in every exchange: strike, guard, heal.
   - **Risks:** they can be hurt or killed, more in Red Gates and Gates above their rank.
   - **Pay and loyalty:** they take a share. Loyalty rises with shared wins and gifts and falls
     with losses and unpaid shares.
@@ -519,7 +556,9 @@ lune run tests/party_check 60                   # bonds, asking, accept/refuse o
 lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
 lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
 lune run tests/ui_check                         # every screen builds at desktop and phone size
+lune run tests/raidmode_check 40                # licences, the roster, the call; going in; stages, checkpoints, potions, pulling out; how hard each rank is
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
+lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
 python3 tools/sfx/verify_ids.py                 # every sound and music id against the Creator Store
 lune run tests/abilities_check                  # all 329 moves: data, scaling, effects, sounds, HUD, loadout, real casts on a live server
@@ -543,8 +582,7 @@ High-Danger World breaks more, kills more, answers later and opens more Gates in
 Gates are rare and Double Dungeons rarer; canon headlines land in their years; no secret canon
 reaches the news; Jeju falls, its residents are evacuated, and it's restored after the fourth
 raid; Korea has no S-rank before its canon 10th; lives are only pulled into incidents in their
-own city; every life saves; raid and Red Gate boss rooms start fights in turns and are recorded
-when they end.
+own city; every life saves; raids and Red Gates are recorded when they end.
 
 What can't be tested here is the live game itself (Roblox Studio isn't available in this
 environment): the Roblox-side code is syntax-checked, type-checked against Roblox's API

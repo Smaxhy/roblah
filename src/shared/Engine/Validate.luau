@@ -14,7 +14,7 @@ local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown
 -- (v0.14) an event's cutscene: client/UI/Stage.luau
 local SCENE_KEYS = { set = 1, time = 1, title = 1, kicker = 1, line = 1, voice = 1, reply = 1, color = 1, stand = 1, other = 1 }
 local SCENE_SETS = { street = 1, alley = 1, facility = 1, rooftop = 1, room = 1, nest = 1, underpass = 1, hall = 1, lake = 1, stairs = 1, gym = 1 }
-local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, win = 1, lose = 1, battle = 1, fled = 1, hw = 1, hwRewrite = 1 }
+local CHOICE_KEYS = { label = 1, hint = 1, requires = 1, result = 1, clash = 1, win = 1, lose = 1, battle = 1, fled = 1, hw = 1, hwRewrite = 1, halls = 1, stageName = 1, go = 1 }
 -- (BitLeveling) the tokens a Gate incident card fills (Engine/HunterWorld.luau: HW.tokens)
 local GATE_TOKENS = { gRank = 1, gARank = 1, gTrueRank = 1, gPlace = 1, gCity = 1, gCountry = 1, gAssoc = 1, gGuild = 1, gMonster = 1, gEnv = 1, gDead = 1, gScene = 1, gCrowd = 1, gTime = 1, gWarn = 1, gClass = 1 }
 local ACTIVITY_KEYS = {
@@ -57,7 +57,7 @@ local BASE_RESULT_KEYS = {
 	book = 1, readBook = 1, dialogue = 1, goal = 1, storyEnd = 1, school = 1, rep = 1, cutscene = 1,
 	careerRank = 1, overheal = 1, maxHealth = 1, renown = 1, foundOffice = 1, officeSize = 1, impact = 1,
 	home = 1, sellHome = 1, becomePartner = 1, endPartner = 1, meet = 1, befriend = 1,
-	expedition = 1, episodeEnd = 1, loot = 1,
+	expedition = 1, episodeEnd = 1, loot = 1, raidCall = 1,
 	turfJoin = 1, turfTake = 1, turfLose = 1, turfGuard = 1, turfLeave = 1,
 	caseOpen = 1, caseClue = 1, caseClose = 1, limitBreak = 1, marry = 1, reconcile = 1,
 	lifespan = 1, train = 1, -- (v0.17)

@@ -32,6 +32,8 @@ Weapons.STARS = {
 	{ stars = 2, label = "★★", mult = 1.35, rarity = "rare" },
 	{ stars = 3, label = "★★★", mult = 1.8, rarity = "epic" },
 }
+-- what a stat is called where a weapon's numbers are written out (the stat with id "willpower" is Mana)
+Weapons.STAT_NAMES = { strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality", willpower = "Mana", charisma = "Charisma", luck = "Luck" }
 Weapons.SHINY = { mult = 1.45, heads = 6, rarity = "legendary" }
 -- what comes out of a Gate: the stars (weights), and the chance it's shiny
 Weapons.ODDS = { stars = { 70, 24, 6 }, shiny = 1 / 60 }
@@ -499,44 +501,46 @@ function Weapons.gearList(): { any }
 				end
 				if shiny then
 					item.heads = Weapons.SHINY.heads
-					table.insert(extra, "+" .. Weapons.SHINY.heads .. "% heads")
+					table.insert(extra, "+" .. Weapons.SHINY.heads .. "% hit chance")
 					if fam.perk == "coins" then
 						item.fight = item.fight or {}
 						item.fight.coins = (item.fight.coins or 0) + 1
-						table.insert(extra, "+1 coin in fights")
+						table.insert(extra, "+1 strike in every exchange")
 					elseif fam.perk == "power" then
 						item.fight = item.fight or {}
 						item.fight.coinPower = (item.fight.coinPower or 0) + 2
-						table.insert(extra, "+2 power per heads in fights")
+						table.insert(extra, "+2 power per strike")
 					elseif fam.perk == "guard" then
 						item.toughness = (item.toughness or 1) * 0.85
 						table.insert(extra, "15% less damage")
 					elseif fam.perk == "mind" then
-						item.yearly = { sanity = 3, intelligence = 1 }
-						table.insert(extra, "+3 Composure and +1 Intelligence a year")
+						item.yearly = { intelligence = 1 }
+						item.manaRegen = 0.18
+						table.insert(extra, "+1 Intelligence a year, MP comes back 18% faster")
 					elseif fam.perk == "life" then
-						item.yearly = { vitality = 6, sanity = 2 }
-						table.insert(extra, "+6 Vitality and +2 Composure a year")
+						item.yearly = { vitality = 6 }
+						item.manaRegen = 0.12
+						table.insert(extra, "+6 Vitality a year, MP comes back 12% faster")
 					else
 						item.heads += 4
-						extra[#extra] = "+" .. (Weapons.SHINY.heads + 4) .. "% heads"
+						extra[#extra] = "+" .. (Weapons.SHINY.heads + 4) .. "% hit chance"
 					end
 				end
 				local parts = {}
 				for s, v in clash do
 					local bits = {}
 					if (v.base or 0) > 0 then
-						table.insert(bits, "+" .. v.base .. " base")
+						table.insert(bits, "+" .. v.base .. " Attack")
 					end
 					if (v.coinPower or 0) > 0 then
-						table.insert(bits, "+" .. v.coinPower .. " a heads")
+						table.insert(bits, "+" .. v.coinPower .. " power per strike")
 					end
 					if #bits > 0 then
-						table.insert(parts, table.concat(bits, ", ") .. " (" .. s .. ")")
+						table.insert(parts, table.concat(bits, ", ") .. " with " .. (Weapons.STAT_NAMES[s] or s))
 					end
 				end
 				if item.fight and item.fight.coins and not shiny then
-					table.insert(parts, "+1 coin in fights")
+					table.insert(parts, "+1 strike in every exchange")
 				end
 				for _, e in extra do
 					table.insert(parts, e)

@@ -305,4 +305,48 @@ local BOSSES = {
 	},
 }
 
+-- ── THE STAGES OF A RAID (Engine/Battle's raid mode) ─────────────────────────
+-- Before a boss room there are the Gate's halls, and a Dungeon Break is fought in a street.
+-- Each is fought like a boss (Health, moves, a second wind) under the name of the Gate's own
+-- monsters (the incident's {gMonster}: the card's `stageName`). These are their numbers by
+-- rank: a rank's ordinary monsters (Engine/HunterWorld.FOE), with less Health than its boss.
+local RANK = { "e", "d", "c", "b", "a", "s" }
+local BOSS_HP = { 100, 160, 230, 370, 620, 1050 }
+local BOSS_HIT = { 6, 9, 14, 20, 28, 44 }
+local FOE = { { 4, 2, 3 }, { 8, 2, 4 }, { 13, 3, 5 }, { 19, 3, 6 }, { 28, 4, 8 }, { 42, 4, 11 } } -- base, coins, coin power
+-- how long and how hard a rank's halls are, against its boss (tests/raidmode_check prints what
+-- that comes to: how often a Hunter of the rank with middling stats and a plain weapon clears
+-- the raid alone)
+local HALLS = { 1.3, 1.3, 1.0, 1.0, 1.4, 0.66 }
+for r = 1, 6 do
+	local L = RANK[r]
+	local base, coins, coinPower = FOE[r][1], FOE[r][2], FOE[r][3]
+	local hf = HALLS[r]
+	local word = (if r == 1 or r == 5 or r == 6 then "an " else "a ") .. string.upper(L) .. "-rank Gate"
+	BOSSES["halls_" .. L] = {
+		name = "The Gate's monsters", title = "The halls of " .. word, kind = "halls", enemy = "gate_" .. L,
+		hp = math.floor(BOSS_HP[r] * 0.45 * hf), coins = coins, base = math.max(1, math.floor(base * 0.75 * math.sqrt(hf) + 0.5)), coinPower = coinPower, temper = "quick",
+		cause = "Killed in the halls of a Gate",
+		moves = {
+			{ id = "rush", name = "Rush", text = "come at you in a rush", power = math.ceil(BOSS_HIT[r] * 0.55 * hf), weight = 10 },
+			{ id = "swarm", name = "From Both Sides", text = "pour in from both sides", power = math.ceil(BOSS_HIT[r] * 0.35 * hf), weight = 5, target = "all" },
+			{ id = "ambush", name = "Ambush", text = "drop out of the dark behind the line", power = math.ceil(BOSS_HIT[r] * 0.8 * hf), weight = 3, heavy = true },
+		},
+		phases = { { at = 0.5, line = "The noise has brought the rest of the nest.", base = 1, power = 1 } },
+		barks = { start = { "*movement in the dark ahead*" }, hurt = { "*shrieks, falling back*" }, phase = { "*more of them*" } },
+	}
+	BOSSES["break_" .. L] = {
+		name = "The Gate's monsters", title = "A Dungeon Break", kind = "break", enemy = "gate_" .. L,
+		hp = math.floor(BOSS_HP[r] * 0.6), coins = coins, base = base, coinPower = coinPower, temper = "brute",
+		cause = "Killed fighting a Dungeon Break",
+		moves = {
+			{ id = "charge", name = "Charge", text = "come down the street at you", power = math.ceil(BOSS_HIT[r] * 0.7), weight = 10 },
+			{ id = "scatter", name = "Everywhere at Once", text = "go for everyone at once", power = math.ceil(BOSS_HIT[r] * 0.4), weight = 5, target = "all" },
+			{ id = "pounce", name = "Over the Cars", text = "come over a parked car at you", power = math.ceil(BOSS_HIT[r] * 0.95), weight = 3, heavy = true },
+		},
+		phases = { { at = 0.45, line = "More of them come out of the Gate behind the first.", base = 1, power = 2 } },
+		barks = { start = { "*sirens, and something answering them*" }, hurt = { "*a howl, down the block*" }, phase = { "*the Gate flares*" } },
+	}
+end
+
 return BOSSES

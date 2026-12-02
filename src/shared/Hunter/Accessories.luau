@@ -14,12 +14,12 @@
 		guard   3% less damage taken                                  1 point
 		growth  +1 of the class's stat a year                         2 points
 		vigor   +2 Vitality a year                                    1 point
-		calm    +1 Composure a year                                   1 point
+		calm    MP comes back 6% faster                               1 point
 		ward    bad years 4% less likely                              1 point
 		charm   +1 base in Charisma (rallying)                         1 point
 	so a higher grade is always worth more, and a class's accessory pays most to that class:
 	its bonuses are in the stat the class fights with (Fighter Strength, Mage Intelligence,
-	Assassin and Ranger Agility, Tanker Vitality, Healer Willpower).
+	Assassin and Ranger Agility, Tanker Vitality, Healer Mana).
 
 	In the life sim an accessory is a "charm" gear item (Accessories.gearList, merged into the
 	game's Gear list): bought with money, higher grades only for higher-ranked Hunters.
@@ -43,7 +43,7 @@ Accessories.COST = { power = 1, edge = 3, coins = 5, heads = 1, guard = 1, growt
 Accessories.CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer", "any" }
 Accessories.CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tanker", ranger = "Ranger", healer = "Healer", any = "Anyone" }
 Accessories.CLASS_STAT = { fighter = "strength", mage = "intelligence", assassin = "agility", tanker = "vitality", ranger = "agility", healer = "willpower" }
-Accessories.STAT_NAMES = { strength = "Strength", intelligence = "Intelligence", agility = "Agility", vitality = "Vitality", willpower = "Willpower" }
+Accessories.STAT_NAMES = { strength = "Strength", intelligence = "Intelligence", agility = "Agility", vitality = "Vitality", willpower = "Mana" }
 -- where on the body (one accessory per slot)
 Accessories.SLOTS = {
 	{ id = "head", name = "Brow" },
@@ -292,8 +292,8 @@ function Accessories.stats(a: any): any
 				out.yearly = out.yearly or {}
 				out.yearly.vitality = (out.yearly.vitality or 0) + 2 * u
 			elseif k == "calm" then
-				out.yearly = out.yearly or {}
-				out.yearly.sanity = (out.yearly.sanity or 0) + u
+				-- (this game has no Composure: a calming piece is one that lets mana settle)
+				out.manaRegen = (out.manaRegen or 0) + 0.06 * u
 			end
 		end
 	end
@@ -307,17 +307,17 @@ function Accessories.effect(a: any): string
 	for stat, v in s.clash or {} do
 		local name = Accessories.STAT_NAMES[stat] or "Charisma"
 		if (v.base or 0) > 0 then
-			table.insert(parts, "+" .. v.base .. " base in " .. name .. " fights")
+			table.insert(parts, "+" .. v.base .. " Attack with " .. name)
 		end
 		if (v.coinPower or 0) > 0 then
-			table.insert(parts, "+" .. v.coinPower .. " a heads in " .. name .. " fights")
+			table.insert(parts, "+" .. v.coinPower .. " power per strike with " .. name)
 		end
 	end
 	if s.fight then
-		table.insert(parts, "+" .. s.fight.coins .. " coin in fights")
+		table.insert(parts, "+" .. s.fight.coins .. " strike in every exchange")
 	end
 	if s.heads then
-		table.insert(parts, "+" .. s.heads .. "% heads")
+		table.insert(parts, "+" .. s.heads .. "% hit chance")
 	end
 	if s.toughness then
 		table.insert(parts, math.floor((1 - s.toughness) * 100 + 0.5) .. "% less damage taken")
@@ -326,8 +326,10 @@ function Accessories.effect(a: any): string
 		table.insert(parts, "bad years " .. math.floor((1 - s.hazardGuard) * 100 + 0.5) .. "% less likely")
 	end
 	for stat, n in s.yearly or {} do
-		local name = if stat == "sanity" then "Composure" else (Accessories.STAT_NAMES[stat] or stat)
-		table.insert(parts, "+" .. n .. " " .. name .. " a year")
+		table.insert(parts, "+" .. n .. " " .. (Accessories.STAT_NAMES[stat] or stat) .. " a year")
+	end
+	if s.manaRegen then
+		table.insert(parts, "MP comes back " .. math.floor(s.manaRegen * 100 + 0.5) .. "% faster")
 	end
 	table.sort(parts)
 	local line = table.concat(parts, "; ")
@@ -374,6 +376,7 @@ function Accessories.gearList(): { any }
 			toughness = s.toughness,
 			hazardGuard = s.hazardGuard,
 			yearly = s.yearly,
+			manaRegen = s.manaRegen,
 			requires = Accessories.requires(a),
 			look = { kind = LOOK_KIND[a.kind] or "token", color = a.glow or a.color },
 			accessory = { id = a.id, class = a.class, grade = a.grade, slot = a.slot },

@@ -599,7 +599,10 @@ local function placeBuilder(recipe: any)
 		local size = g.size or { 70, 30 }
 		b.box(0, -0.5, 0, size[1], 1, size[2], g.color or { 60, 58, 56 }, g.material or "concrete")
 		local sk = recipe.skyline
-		if sk then
+		if sk == true then
+			sk = {} -- (skyline = true: the plain skyline)
+		end
+		if type(sk) == "table" then
 			for row = 0, (sk.rows or 1) - 1 do
 				for i = -12, 12 do
 					local hh = r(14, 40) + row * 10
@@ -836,6 +839,63 @@ function Stage.buildSet(world: Instance, setId: string?, time: string?, variant:
 	local b = builder(world)
 	local meta = SETS[id](b, r, time or "night", variant) or {}
 	return meta, meta.time or TIMES[time or "night"] or TIMES.night
+end
+
+-- A PLACE BUILT FROM PARTS, IN A FRAME (for a game that doesn't draw its places as flat
+-- pictures: SceneArt hands its banners here). The set the scene names (Stage.setFor) is built
+-- into a ViewportFrame, the player's own figure stands in it when there is one, and the camera
+-- drifts slowly across it unless effects are off. Returns the ViewportFrame (named "SceneArt",
+-- like the picture it replaces).
+local NIGHT_SCENES = { night = true, alley = true, syndicate = true, nest = true, wing = true, distortion = true, underpass = true, ruins = true, sewer = true, red = true, gate = true }
+function Stage.diorama(ctx: any, parent: Instance, scene: string?, seed: number?, opts: any?): ViewportFrame?
+	local setId = Stage.setFor(scene, "street")
+	local time = if (scene and NIGHT_SCENES[scene]) or INSIDE_PLACES[setId] == nil and (seed or 0) % 3 == 0 then "night" else "day"
+	local vf = new("ViewportFrame", {
+		Name = "SceneArt",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(10, 12, 18),
+		BorderSizePixel = 0,
+		ZIndex = (parent :: any).ZIndex or 1,
+	})
+	vf:SetAttribute("Scene", tostring(scene or "street"))
+	vf:SetAttribute("Diorama", setId)
+	local world = Instance.new("WorldModel")
+	world.Parent = vf
+	local ok, _meta, light = pcall(Stage.buildSet, world, setId, time, nil, (scene or "street") .. ":" .. tostring(seed or 0))
+	if not ok then
+		vf:Destroy()
+		error("the set " .. tostring(setId) .. " did not build: " .. tostring(_meta))
+	end
+	light = light or TIMES[time]
+	vf.Ambient = rgb(light and light.ambient, Color3.fromRGB(150, 150, 160))
+	vf.LightColor = rgb(light and light.light, Color3.fromRGB(255, 246, 232))
+	local dir = light and light.dir or { -0.5, -1, -0.3 }
+	vf.LightDirection = Vector3.new(dir[1], dir[2], dir[3])
+	-- you, standing in it
+	local life = ctx and ctx.state and ctx.state.life
+	if life and life.appearance and not (opts and opts.empty) then
+		pcall(function()
+			local you = newActor(ctx, world, { appearance = life.appearance, name = "", x = -3.2 + ((seed or 0) % 5) * 0.9, z = 1 })
+			you.yaw = FACE.camera + (((seed or 0) % 7) - 3) * 0.12
+			you:place()
+		end)
+	end
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 34
+	local eye, at = Vector3.new(1.5, 5.4, 19), Vector3.new(0, 3.6, 0)
+	cam.CFrame = CFrame.lookAt(eye, at)
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+	if Kit.effects then
+		-- (a slow drift, so it reads as a place and not a picture)
+		pcall(function()
+			local TweenService = game:GetService("TweenService")
+			local to = CFrame.lookAt(eye + Vector3.new(-3, 0.4, -1.2), at + Vector3.new(-0.6, 0, 0))
+			TweenService:Create(cam, TweenInfo.new(14, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = to }):Play()
+		end)
+	end
+	vf.Parent = parent
+	return vf
 end
 
 -- the light a set is lit by, as a World3D mood

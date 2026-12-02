@@ -12,3 +12,7 @@ tools/ui/shots/
 .claude/worktrees/
 tools/blender/out/*.blend1
 tools/blender/out/*.gif
+tools/blender/out/dungeon.json
+tools/blender/out/dungeon/
+tools/blender/out/raid.json
+tools/blender/out/raid/

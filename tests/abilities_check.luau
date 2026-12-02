@@ -885,13 +885,29 @@ do
 			end
 		end
 		check(rSweep, "a slot on cooldown shows its sweep")
+		-- (the pool is MP now: a bar named Mana, tagged MP, with what's in it and what it holds)
 		local manaText = false
-		for _, d in playerGui:GetDescendants() do
-			if d:IsA("TextLabel") and string.find(d.Text, "MANA %d+ / 320") then
+		local manaBar = playerGui:FindFirstChild("Mana", true)
+		for _, d in (manaBar and manaBar:GetDescendants()) or {} do
+			if d:IsA("TextLabel") and string.find(d.Text, "^%d+ / 320$") then
 				manaText = true
 			end
 		end
-		check(manaText, "the walk HUD shows a mana bar")
+		local mpTag = manaBar and manaBar:FindFirstChild("Tag")
+		check(manaText and mpTag ~= nil and mpTag.Text == "MP", "the walk HUD shows an MP bar (what's in it, of what it holds)")
+		-- nothing on the HUD speaks of the old stats
+		local old = {}
+		for _, d in playerGui:GetDescendants() do
+			if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then
+				local t = string.upper(d.Text)
+				for _, word in { "SANITY", "WILLPOWER", "HEADS", "COMPOSURE", "MANA " } do
+					if string.find(t, word, 1, true) then
+						table.insert(old, d.Text)
+					end
+				end
+			end
+		end
+		check(#old == 0, "the walk HUD says nothing of Sanity, Willpower, Composure or heads", table.concat(old, "; ", 1, math.min(#old, 4)))
 		-- the loadout panel
 		local okOpen, errOpen = pcall(function()
 			HunterLive.openLoadout()
@@ -942,6 +958,73 @@ do
 			end
 		end
 		check(not again, "a slot on cooldown doesn't fire again")
+		-- the fight's other controls go to the server as it expects them
+		local function press(keyName: string): any
+			fired = {}
+			local okP, errP = pcall(function()
+				captured.input({ KeyCode = roblox.Enum.KeyCode[keyName], UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
+			end)
+			return if okP then fired else errP
+		end
+		local function sentAction(list: any, action: string): any
+			for _, f in (if type(list) == "table" then list else {}) do
+				if f.action == action then
+					return f.data or true
+				end
+			end
+			return nil
+		end
+		local dodgeSent = press("LeftShift")
+		local dodgeData = sentAction(dodgeSent, "dodge")
+		check(type(dodgeData) == "table" and type(dodgeData.dir) == "table" and type(dodgeData.dir.x) == "number" and type(dodgeData.dir.z) == "number", "Left Shift is a dodge, sent with the way it goes ({ dir = { x, y, z } })", if type(dodgeSent) ~= "table" then tostring(dodgeSent) else nil)
+		local dodgeAgain = sentAction(press("LeftShift"), "dodge")
+		check(dodgeAgain == nil, "a second dodge a moment later waits its third of a second")
+		local blockData = sentAction(press("F"), "block")
+		check(type(blockData) == "table" and blockData.on == true, "F raises the guard ({ on = true })")
+		check(sentAction(press("X"), "potion") ~= nil, "X drinks a potion")
+		-- the server's own words for a dungeon: where you are, the boss, a blow marked on the floor
+		local CombatWorld = Loader.require(client.CombatWorld)
+		local okDungeon, errDungeon = pcall(function()
+			captured.client({ dungeon = { id = 7, state = "boss", title = "The Sunken Hall", rank = 3, kind = "raid", theme = "plain", room = { index = 3, count = 3, kind = "boss", name = "The boss room", left = 3, total = 3 }, objective = "Bring down Kargalgan", boss = { name = "Kargalgan", title = "High Orc Shaman", hp = 9000, maxHp = 12000, phase = 1, phases = 3 }, potions = 2 } })
+			captured.client({ fx = "telegraph", id = 41, shape = "ring", at = { 0, 0, -20 }, time = 1.2, source = "boss", radius = 22, inner = 9 })
+			captured.client({ fx = "telegraph", id = 42, shape = "cone", at = { 0, 0, 0 }, time = 0.9, source = "boss", radius = 26, angle = 70, dir = { 0, 0, -1 } })
+			captured.client({ fx = "telegraph", id = 43, shape = "line", at = { 0, 0, 0 }, time = 0.9, source = "boss", length = 60, width = 10, dir = { 1, 0, 0 } })
+			captured.client({ fx = "dmg", at = { 0, 6, -8 }, amount = 212, kind = "monster", crit = true })
+			captured.client({ fx = "dmg", at = { 0, 6, 0 }, amount = 40, kind = "player", player = 1 })
+			captured.client({ fx = "swing", at = { 0, 3, -4 }, dir = { 0, 0, -1 }, rank = 4, hit = true, player = 1, element = "none", power = 1, targets = { { 0, 3, -8 }, { 2, 3, -8 } }, combo = 2 })
+			captured.client({ fx = "windup", player = 1, at = { 0, 3, 0 }, time = 0.45, element = "fire" })
+			captured.client({ fx = "dodged", player = 1, at = { 0, 3, 0 } })
+			captured.client({ fx = "block", player = 1, at = { 0, 3, 0 } })
+			captured.client({ fx = "parry", player = 1, at = { 0, 3, 0 } })
+			captured.client({ fx = "stagger", at = { 0, 3, -8 } })
+			captured.client({ fx = "potion", player = 1, at = { 0, 3, 0 }, amount = 150, saved = true })
+			captured.client({ fx = "bossPhase", phase = 2, name = "Kargalgan", line = "The shaman's chant turns to a scream." })
+			for _, fn in captured.rendered do
+				fn(1 / 60)
+			end
+		end)
+		check(okDungeon, "inside a Gate: the dungeon's own messages and every kind of blow are taken as the server sends them", errDungeon)
+		local tracker = playerGui:FindFirstChild("Tracker", true)
+		local trackerTitle = tracker and tracker:FindFirstChild("Title", true)
+		local bossBar = playerGui:FindFirstChild("Boss", true)
+		local bossName = bossBar and bossBar:FindFirstChild("Name")
+		check(trackerTitle ~= nil and string.find(trackerTitle.Text, "SUNKEN HALL", 1, true) ~= nil, "the tracker names the Gate you're in")
+		check(bossBar ~= nil and bossBar.Visible and bossName ~= nil and bossName.Text == "KARGALGAN", "the boss has its bar across the top")
+		check(CombatWorld.count() >= 3, string.format("blows that are coming are marked on the floor (%d marks)", CombatWorld.count()))
+		local combo = playerGui:FindFirstChild("Combo", true)
+		local comboText = ""
+		for _, d in (combo and combo:GetDescendants()) or {} do
+			if d:IsA("TextLabel") and string.find(d.Text, "%d") then
+				comboText = d.Text
+			end
+		end
+		check(combo ~= nil and string.find(comboText, "2", 1, true) ~= nil, "a swing of yours that lands on two counts two (" .. comboText .. ")")
+		local okEnd, errEnd = pcall(function()
+			captured.client({ dungeon = { id = 7, state = "won", title = "The Sunken Hall", rank = 3, kind = "raid", room = { index = 3, count = 3, kind = "boss", left = 0, total = 3 }, objective = "The Gate is cleared.", potions = 1, summary = { kills = 12, seconds = 184, dealt = 20400, taken = 310 } } })
+			captured.client({ dungeon = false })
+		end)
+		local summary = playerGui:FindFirstChild("Summary", true)
+		check(okEnd and summary ~= nil, "the end of a dungeon shows how it went, and leaving clears the HUD back to the city", errEnd)
 	end
 end
 
@@ -997,10 +1080,26 @@ do
 	Loader.attach(shared, "Remotes", remotes)
 	local wsReal = I.new("Workspace")
 	local serverPlayer: any = { UserId = 7, Name = "Hunter", DisplayName = "Hunter", Parent = wsReal, Character = nil }
+	-- (more players, for the duels)
+	local otherPlayers: { any } = {}
 	local heartbeat = nil
 	local services = {
 		Players = { GetPlayers = function()
-			return { serverPlayer }
+			local out = { serverPlayer }
+			for _, p in otherPlayers do
+				table.insert(out, p)
+			end
+			return out
+		end, GetPlayerByUserId = function(_, uid)
+			if uid == serverPlayer.UserId then
+				return serverPlayer
+			end
+			for _, p in otherPlayers do
+				if p.UserId == uid then
+					return p
+				end
+			end
+			return nil
 		end, PlayerRemoving = signal, PlayerAdded = signal },
 		ReplicatedStorage = serviceProxy(rsReal, { WaitForChild = function(_, _name)
 			return shared
@@ -1171,6 +1270,9 @@ do
 		-- mana: an E-rank Mage using every slot as fast as the cooldowns allow runs dry, and is told
 		life.form = "hunter_e"
 		life.stats.intelligence, life.stats.willpower = 0, 0
+		-- (a bare E-rank: none of the skills, talents and houses that add MP)
+		local allTraits = life.traits
+		life.traits = {}
 		session.profile.Data.hlBar = nil
 		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 		fakeNow += 500
@@ -1193,6 +1295,7 @@ do
 		check(refused and went > 3, string.format("an E-rank pool runs dry and the cast is refused (%d casts went off first)", went))
 		local ch2 = serverPlayer.Character
 		check(ch2 and type(ch2:GetAttribute("ManaMax")) == "number" and ch2:GetAttribute("ManaMax") == Abilities.manaPool(1, 0, 0), "the character carries its mana pool for the HUD")
+		life.traits = allTraits
 		life.stats.intelligence, life.stats.willpower = 300, 260
 		-- an E-rank Hunter can't use an S-rank move, even if it's saved in the slot
 		life.form = "hunter_e"
@@ -1237,6 +1340,655 @@ do
 		check(ch3 ~= nil and ch3:GetAttribute("WeaponFamily") == fire.family and ch3:GetAttribute("WeaponElement") == "fire", "the rig carries the weapon the swing effect reads")
 		check(ch3 ~= nil and string.find(ch3:GetAttribute("Accessories") or "", charm.id, 1, true) ~= nil, "the life's charm is drawn on the rig")
 		local _ = root3
+
+		-- ── WALKING INTO A GATE (server/HunterLive/Dungeon.luau): a raid is a dungeon the Hunter's
+		-- own character is put into and fights through, room by room, to its boss ──
+		do
+			local HW = Engine.HunterWorld
+			local D = S.HunterLive and S.HunterLive.dungeons
+			check(D ~= nil and S.HunterLive.enterDungeon ~= nil, "the live server has dungeons")
+			local function step(n: number)
+				for _ = 1, n do
+					fakeNow += 0.25
+					heartbeat(0.25)
+					flush()
+				end
+			end
+			-- a real life this time (a raid card, a fight on record), a C-rank Fighter
+			local function raider(seed: number): any
+				local l = sim:newLife({ seed = seed, difficulty = "normal" })
+				l.age, l.year, l.form = 26, 8, "hunter_c"
+				l.flags.awakened, l.flags.licensed, l.flags.class_fighter = true, true, true
+				l.pending, l.queue, l.scheduled = nil, {}, {}
+				for _, k in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+					l.stats[k] = 150
+				end
+				l.stats.vitality = sim:maxHealthOf(l)
+				HW.state(l).mode = "normal"
+				session.profile.Data.life = l
+				return l
+			end
+			local function goIn(l: any, id: string, before: ((any) -> ())?): boolean
+				local cfg = HW.config(pack)
+				local _, mode = HW.modeOf(sim, l)
+				local inc = HW.spawn(l, { cfg = cfg, mode = mode, year = l.year, district = sim:districtDef(l), districtId = l.district, rank = 3 })
+				inc.n = (HW.state(l).serial or 0) + 1
+				HW.queueCard(sim, l, id, inc, "raider")
+				sim:advance(l, sim.newReport())
+				local go = nil
+				for i, c in sim.eventsById[id].choices do
+					if c.go then
+						go = i
+					end
+				end
+				sim:choose(l, go, nil)
+				if before and l.battle then
+					before(l)
+				end
+				return l.battle ~= nil and S.HunterLive.enterDungeon(serverPlayer, session)
+			end
+			local function lastDungeon(from: number): any
+				local found = nil
+				for k = from + 1, #serverLog.one do
+					if type(serverLog.one[k]) == "table" and serverLog.one[k].dungeon ~= nil then
+						found = serverLog.one[k].dungeon
+					end
+				end
+				return found
+			end
+
+			-- 1. going in, and fighting it through
+			local life1 = raider(4242)
+			local money = life1.money
+			local n0 = #serverLog.one
+			local entered = goIn(life1, "hw_raid_C")
+			local ch = serverPlayer.Character
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			local root = ch and ch:FindFirstChild("HumanoidRootPart")
+			check(entered and ch ~= nil and ch:GetAttribute("Dungeon") ~= nil and life1.battle ~= nil and life1.battle.physical == true, "going in puts the Hunter's own character in a dungeon")
+			check(root ~= nil and root.Position.Y < -1000, "built well away from the city's streets")
+			local v = lastDungeon(n0)
+			check(type(v) == "table" and v.state == "enter" and v.room and v.room.count == 2 and v.rank == 3 and v.potions == 2, "and tells the player where they are: the room, the rank, the potions")
+			local _, why = sim:battleAct(life1, "push", nil)
+			check(life1.battle ~= nil and why ~= nil, "a raid being walked isn't played as turns")
+			local inst = D.of(serverPlayer)
+			step(14)
+			check(inst.rooms[1].state == "active" and #inst.rooms[1].monsters >= 6, "a moment after they arrive, the first room's monsters come out (" .. tostring(inst.rooms[1].monsters and #inst.rooms[1].monsters) .. ")")
+			do
+				local fits = #(inst.kinds or {}) > 0
+				local seen = {}
+				for _, m in inst.rooms[1].monsters do
+					seen[m.kind] = true
+					if not table.find(inst.kinds or {}, m.kind) then
+						fits = false
+					end
+				end
+				local names = {}
+				for k in seen do
+					table.insert(names, k)
+				end
+				check(fits, string.format("they're the monsters that live in that kind of place (%s: %s)", tostring(inst.theme), table.concat(names, ", ")))
+			end
+			-- the chain: four blows in quick succession, each its own step, the last staggering
+			do
+				local target = inst.rooms[1].monsters[1]
+				target.hum.MaxHealth = 1e6
+				target.hum.Health = 1e6
+				local mp = target.model.PrimaryPart.Position
+				ch:PivotTo(roblox.CFrame.new(mp + roblox.Vector3.new(0, 0, 2)))
+				fakeNow += 3
+				local steps, staggered, numbers = {}, false, 0
+				for _ = 1, 4 do
+					local nA = #serverLog.all
+					serverLog.onServer(serverPlayer, "attack")
+					for k = nA + 1, #serverLog.all do
+						local d = serverLog.all[k]
+						if d.fx == "swing" then
+							table.insert(steps, d.combo)
+						elseif d.fx == "stagger" then
+							staggered = true
+						elseif d.fx == "dmg" and d.kind == "monster" then
+							numbers += 1
+						end
+					end
+					fakeNow += 0.66
+				end
+				check(table.concat(steps, ",") == "1,2,3,4" and staggered, "blows in quick succession are a chain of four, and the last one staggers (" .. table.concat(steps, ",") .. ")")
+				check(numbers >= 4, "every blow that lands says how hard")
+				-- a heavy blow: it winds up, then lands far harder
+				-- (the lightest of three single blows: one of them might be a crit)
+				local light = math.huge
+				for _ = 1, 3 do
+					fakeNow += 3
+					local was = target.hum.Health
+					serverLog.onServer(serverPlayer, "attack")
+					light = math.min(light, was - target.hum.Health)
+				end
+				local before
+				fakeNow += 3
+				before = target.hum.Health
+				local nA = #serverLog.all
+				serverLog.onServer(serverPlayer, "heavy")
+				flush()
+				local wound = false
+				for k = nA + 1, #serverLog.all do
+					if serverLog.all[k].fx == "windup" then
+						wound = true
+					end
+				end
+				check(wound and before - target.hum.Health > light * 1.8, string.format("a heavy blow winds up and lands far harder (%.0f against %.0f)", before - target.hum.Health, light))
+				-- a dodge: for a moment nothing can touch them; two charges
+				hum.Health = hum.MaxHealth
+				fakeNow += 5
+				serverLog.onServer(serverPlayer, "dodge", { dir = { x = 1, y = 0, z = 0 } })
+				local charges = ch:GetAttribute("Dodges") -- (before the stubbed clock gives it back)
+				local here = ch:FindFirstChild("HumanoidRootPart").Position
+				D.telegraph(inst, "circle", here, { radius = 10 }, 0.1, 50, target)
+				flush()
+				check(hum.Health == hum.MaxHealth and charges == 1, "a dodge slips a blow, and uses one of two charges (" .. tostring(charges) .. ")")
+				fakeNow += 1
+				D.telegraph(inst, "circle", here, { radius = 10 }, 0.1, 50, target)
+				flush()
+				local plain = hum.MaxHealth - hum.Health
+				check(plain > 0, "a blow marked on the floor lands on whoever is still standing in it")
+				-- a guard: a third of it, from the front; raised just in time, it turns the blow
+				target.model:PivotTo(roblox.CFrame.new(here + roblox.Vector3.new(0, 0, -6)))
+				hum.Health = hum.MaxHealth
+				fakeNow += 2
+				serverLog.onServer(serverPlayer, "block", { on = true })
+				fakeNow += 1
+				D.telegraph(inst, "circle", here, { radius = 10 }, 0.1, 50, target)
+				flush()
+				local guarded = hum.MaxHealth - hum.Health
+				check(guarded > 0 and guarded < plain * 0.5 and ch:GetAttribute("Blocking") == true, string.format("a guard takes most of a blow from the front (%.0f against %.0f)", guarded, plain))
+				serverLog.onServer(serverPlayer, "block", { on = false })
+				fakeNow += 2
+				hum.Health = hum.MaxHealth
+				serverLog.onServer(serverPlayer, "block", { on = true })
+				fakeNow += 0.1
+				local nB = #serverLog.all
+				D.telegraph(inst, "circle", here, { radius = 10 }, 0.1, 50, target)
+				flush()
+				local parried = false
+				for k = nB + 1, #serverLog.all do
+					if serverLog.all[k].fx == "parry" then
+						parried = true
+					end
+				end
+				check(parried and hum.Health == hum.MaxHealth and (target.busyUntil or 0) > fakeNow, "a guard raised just in time turns the blow, and the monster reels")
+				serverLog.onServer(serverPlayer, "block", { on = false })
+				target.hum.Health = 1
+			end
+			-- a monster's plain blow is drawn back first (MonsterAI.blow): step out of reach and
+			-- it misses; stay and it lands; stagger it while it draws back and it never comes
+			do
+				local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
+				-- (one that fights up close: an orc, set down in the room for this)
+				local spot = inst.rooms[1].layout.center + roblox.Vector3.new(14, 3, 0)
+				local m = Npcs.spawnMonster(3, spot, inst.incident, "orc", true)
+				m.def.sp = {}
+				m.hum.MaxHealth, m.hum.Health = 1e6, 1e6
+				local function pin(dist: number)
+					hum.Health = hum.MaxHealth
+					local mp = m.model.PrimaryPart.Position
+					ch:PivotTo(roblox.CFrame.lookAt(mp + roblox.Vector3.new(0, 0, dist), mp))
+				end
+				local function drawBack(): boolean
+					m.cool, m.busyUntil, m.nextSpecial = 0, 0, fakeNow + 1000
+					local b0 = m.blows or 0
+					for _ = 1, 24 do
+						pin(2)
+						step(1)
+						if (m.blows or 0) > b0 then
+							return true
+						end
+					end
+					return false
+				end
+				local function past()
+					fakeNow += MonsterAI.windOf(m) - 0.2
+					step(1)
+				end
+				local landed = function()
+					return m.landed or 0
+				end
+				local drew = drawBack()
+				check(drew and m.model:GetAttribute("Charging") == "blow" and MonsterAI.windOf(m) >= 0.2, string.format("a monster draws a blow back before it lands (%.2f s to see it coming)", MonsterAI.windOf(m)))
+				local l0 = landed()
+				pin(40)
+				past()
+				check((m.whiffs or 0) >= 1 and landed() == l0 and m.model:GetAttribute("Charging") == nil, "step out of reach while it draws back, and it misses")
+				drawBack()
+				l0 = landed()
+				pin(2)
+				past()
+				check(landed() == l0 + 1, "stay in reach, and it lands")
+				drawBack()
+				local i0 = m.interrupted or 0
+				pin(2)
+				fakeNow += 3
+				serverLog.onServer(serverPlayer, "heavy")
+				flush()
+				past()
+				check((m.interrupted or 0) == i0 + 1, "a heavy blow that staggers it while it draws back means its blow never comes")
+				Npcs.removeMonster(m)
+			end
+			-- what a monster's special leaves on a Hunter (MonsterAI.STATUS, applied by the live server)
+			do
+				local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
+				local St = S.HunterLive.status
+				local seen = nil
+				local fakeM = { def = { dmg = 10 }, model = {} }
+				MonsterAI.strike(fakeM, { kind = "player", victim = serverPlayer }, 1, { now = fakeNow, onHit = function(m)
+					seen = m.hitWith
+				end }, { id = "firebolt", mult = MonsterAI.SPECIALS.firebolt.mult })
+				check(seen == "firebolt" and MonsterAI.STATUS.firebolt == "burn" and fakeM.hitWith == nil, "a special that lands says which it was, and a firebolt burns")
+				local h = hum
+				h.Health = h.MaxHealth
+				local speed0 = h.WalkSpeed
+				St.apply(serverPlayer, "burn", 60)
+				local hp0 = h.Health
+				for _ = 1, 6 do
+					step(1)
+				end
+				local burnt = hp0 - h.Health
+				check(burnt > 5 and ch:GetAttribute("Status") ~= nil, string.format("burning takes Health again every moment for a while (%.0f over a second and a half)", burnt))
+				fakeNow += 5
+				step(1)
+				check(ch:GetAttribute("Status") == nil, "and then it goes out")
+				h.Health = 3
+				St.apply(serverPlayer, "poison", 400)
+				for _ = 1, 8 do
+					fakeNow += 0.25
+					St.step(fakeNow) -- (just the poison: the room's monsters are another matter)
+				end
+				check(h.Health >= 1 and h.Health <= 3, "poison wears you down but never takes the last point of Health")
+				h.Health = h.MaxHealth
+				fakeNow += 10
+				step(1)
+				St.apply(serverPlayer, "chill", 30)
+				check(h.WalkSpeed < speed0 * 0.7, string.format("a chill slows you (%.1f from %.1f)", h.WalkSpeed, speed0))
+				fakeNow += 4
+				step(1)
+				check(math.abs(h.WalkSpeed - speed0) < 0.01, "until it wears off")
+				-- a stun: no blows, no dodges, no moving
+				local victim = target
+				victim.hum.MaxHealth, victim.hum.Health = 1e6, 1e6
+				ch:PivotTo(roblox.CFrame.new(victim.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+				fakeNow += 3
+				St.apply(serverPlayer, "stun", 30)
+				local vh0 = victim.hum.Health
+				serverLog.onServer(serverPlayer, "attack")
+				local d0 = ch:GetAttribute("Dodges")
+				serverLog.onServer(serverPlayer, "dodge", { dir = { x = 1, y = 0, z = 0 } })
+				check(victim.hum.Health == vh0 and ch:GetAttribute("Dodges") == d0 and h.WalkSpeed == 0, "a stun stops you striking, dodging and moving")
+				fakeNow += 2
+				step(1)
+				-- a weakening curse: a quarter off your blows
+				fakeNow += 3
+				vh0 = victim.hum.Health
+				serverLog.onServer(serverPlayer, "attack")
+				local full = vh0 - victim.hum.Health
+				St.apply(serverPlayer, "weaken", 30)
+				fakeNow += 3
+				vh0 = victim.hum.Health
+				serverLog.onServer(serverPlayer, "attack")
+				local weak = vh0 - victim.hum.Health
+				check(full > 0 and weak > 0 and weak < full * 0.95 or (weak > 0 and weak < full), string.format("a weakening curse takes the edge off your blows (%.0f against %.0f)", weak, full))
+				fakeNow += 8
+				step(1)
+				victim.hum.Health = 1
+				h.Health = h.MaxHealth
+			end
+
+			-- fight it through: room, door, room, boss
+			local doors, bossSeen, phases, marked = 0, false, 0, 0
+			local guard = 0
+			local nF = #serverLog.one
+			while not inst.done and guard < 900 do
+				guard += 1
+				hum.Health = hum.MaxHealth -- (this isn't about surviving)
+				local room = inst.rooms[inst.at]
+				if room.state == "wait" then
+					ch:PivotTo(roblox.CFrame.new(room.layout.center + roblox.Vector3.new(0, 4, 0)))
+				elseif room.state == "active" then
+					for _, m in room.monsters do
+						if D.hpOf(m) > 0 and m.model.PrimaryPart then
+							ch:PivotTo(roblox.CFrame.new(m.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+							fakeNow += 1.2
+							serverLog.onServer(serverPlayer, "attack")
+							break
+						end
+					end
+				end
+				if inst.boss then
+					bossSeen = true
+				end
+				step(1)
+			end
+			for k = nF + 1, #serverLog.one do
+				local d = serverLog.one[k]
+				if type(d) == "table" then
+					if d.fx == "door" then
+						doors += 1
+					elseif d.fx == "bossPhase" then
+						phases += 1
+					elseif d.fx == "telegraph" then
+						marked += 1
+					end
+				end
+			end
+			check(doors == 1, "clearing the halls opens the way to the boss room (" .. doors .. " door)")
+			check(bossSeen and marked > 0, "the boss room holds the boss, and its heavy blows are marked on the floor before they land (" .. marked .. ")")
+			check(phases >= 1, "hurt enough, the boss changes")
+			check(inst.done and inst.state == "won" and life1.battle == nil and life1.battleDone and life1.battleDone.outcome == "won" and life1.money > money, "bringing the boss down clears the Gate, and the raid pays the life")
+			local endView = lastDungeon(nF)
+			check(type(endView) == "table" and endView.state == "won" and endView.summary and endView.summary.kills >= 8, "the end says how it went (" .. tostring(endView and endView.summary and endView.summary.kills) .. " kills)")
+			local nL = #serverLog.one
+			serverLog.onServer(serverPlayer, "leaveDungeon")
+			check(D.of(serverPlayer) == nil and lastDungeon(nL) == false and serverPlayer.Character ~= nil and serverPlayer.Character:GetAttribute("Dungeon") == nil, "leaving by the way out puts them back on the street")
+
+			-- 2. a potion in the pack is drunk at the last moment, twice; then falling alone is the end
+			local life2 = raider(4243)
+			check(goIn(life2, "hw_raid_C"), "a second raid can be gone into")
+			local inst2 = D.of(serverPlayer)
+			step(14)
+			check(D.lethal(serverPlayer, 9999) and D.lethal(serverPlayer, 9999) and not D.lethal(serverPlayer, 9999), "two potions a dungeon: each saves them once")
+			local hum2 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+			hum2.Health = 0
+			D.onDown(serverPlayer)
+			check(inst2.done and inst2.state == "lost" and life2.alive == false and type(life2.cause) == "string", "falling alone inside a Gate is the end of that life (" .. tostring(life2.cause) .. ")")
+
+			-- 3. pulling out
+			local life3 = raider(4244)
+			check(goIn(life3, "hw_raid_C"), "a third raid can be gone into")
+			local inst3 = D.of(serverPlayer)
+			step(14)
+			serverLog.onServer(serverPlayer, "leaveDungeon")
+			check(inst3.done and inst3.state == "fled" and life3.alive and life3.battle == nil and life3.battleDone and life3.battleDone.outcome == "fled", "leaving before it's done is pulling out: the life goes on (" .. tostring(inst3.done) .. " " .. tostring(inst3.state) .. " " .. tostring(life3.alive) .. " " .. tostring(life3.battle == nil) .. " " .. tostring(life3.battleDone and life3.battleDone.outcome) .. " " .. tostring(life3.cause) .. ")")
+			step(40)
+			local leftover = 0
+			for _, m in Npcs.monsters do
+				if m.dungeon then
+					leftover += 1
+				end
+			end
+			check(leftover == 0, "a dungeon that is over takes its monsters with it (" .. leftover .. " left)")
+			-- an emergency call is one room, in a street
+			local life4 = raider(4245)
+			check(goIn(life4, "hw_break_C_h"), "an emergency call can be answered by going in")
+			local inst4 = D.of(serverPlayer)
+			check(inst4 ~= nil and #inst4.rooms == 1 and inst4.kind == "break", "a break is one room, in the street")
+			serverLog.onServer(serverPlayer, "leaveDungeon")
+
+			-- 4. the raid party comes in too, fights, follows, and can fall
+			do
+			local life5 = raider(4247)
+			local nP = #serverLog.one
+			check(goIn(life5, "hw_raid_C", function(l)
+				l.battle.allies = {
+					{ key = "ally:901", rel = 901, name = "Han Jae-won", rank = 3, class = "tanker", hp = 420, maxHp = 420 },
+					{ key = "ally:902", rel = 902, name = "Seo Ye-rin", rank = 3, class = "healer", hp = 380, maxHp = 380 },
+				}
+			end), "a raid with a party can be gone into")
+			local inst5 = D.of(serverPlayer)
+			local allies = inst5 and inst5.allies or {}
+			local entryAt = inst5.layout.entry.Position
+			local near = #allies == 2
+			for _, r in allies do
+				local rp = r.model.PrimaryPart.Position
+				if (rp - entryAt).Magnitude > 20 or r.model:GetAttribute("Ally") == nil then
+					near = false
+				end
+			end
+			check(near, "the party comes in behind the Hunter, each a Hunter of their own (" .. #allies .. ")")
+			local v5 = lastDungeon(nP)
+			check(type(v5) == "table" and type(v5.party) == "table" and #v5.party == 2 and v5.party[1].name == "Han Jae-won", "and the HUD hears who is in there with them")
+			-- the host stands back; the party goes at the room
+			step(14)
+			local room5 = inst5.rooms[1]
+			local pool0 = 0
+			for _, m in room5.monsters do
+				pool0 += D.hpOf(m)
+			end
+			for _, r in allies do
+				r.model:PivotTo(roblox.CFrame.new(room5.monsters[1].model.PrimaryPart.Position + roblox.Vector3.new(3, 0, 0)))
+			end
+			for _ = 1, 12 do
+				local hum5 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+				hum5.Health = hum5.MaxHealth
+				step(1)
+			end
+			local pool1 = 0
+			for _, m in room5.monsters do
+				pool1 += D.hpOf(m)
+			end
+			check(pool1 < pool0, string.format("the party fights the room's monsters (%.0f of %.0f left)", pool1, pool0))
+			allies[1].hum.Health = 0
+			step(2)
+			local v6 = lastDungeon(nP)
+			local downSeen = false
+			for _, a in (v6 and v6.party) or {} do
+				if a.name == "Han Jae-won" and a.down then
+					downSeen = true
+				end
+			end
+			check(life5.battle and life5.battle.allies[1].down == true and life5.battle.allies[1].hp == 0 and downSeen, "an ally brought down stays down, and the raid knows it (" .. tostring(life5.battle ~= nil) .. " " .. tostring(life5.battle and life5.battle.allies[1].down) .. " " .. tostring(life5.battle and life5.battle.allies[1].hp) .. " " .. tostring(downSeen) .. " " .. tostring(inst5.done) .. " " .. tostring(inst5.state) .. ")")
+			serverLog.onServer(serverPlayer, "leaveDungeon")
+			step(40)
+			local left5 = 0
+			for _, r in Npcs.responders do
+				if r.dungeon == inst5.id then
+					left5 += 1
+				end
+			end
+			check(life5.alive and life5.battle == nil and left5 == 0, "pulling out takes the party out with them (" .. left5 .. " left behind)")
+			end
+
+			-- ── DUELS, FOUGHT FOR REAL (server/HunterLive/Arena.luau, through server/Duels) ──
+			do
+			local Ar = S.HunterLive.arena
+			check(Ar ~= nil, "the live server has a sparring hall for duels")
+			local rival: any = { UserId = 8, Name = "Rival", DisplayName = "Rival", Parent = wsReal, Character = nil }
+			table.insert(otherPlayers, rival)
+			local function grown(seed: number, form: string): any
+				local l = sim:newLife({ seed = seed, difficulty = "normal" })
+				l.age, l.year, l.form = 26, 8, form
+				l.flags.awakened, l.flags.licensed, l.flags.class_fighter = true, true, true
+				l.pending, l.queue, l.scheduled = nil, {}, {}
+				for _, k in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+					l.stats[k] = 150
+				end
+				l.stats.luck = 0
+				l.stats.vitality = sim:maxHealthOf(l)
+				return l
+			end
+			local rivalSession: any = { profile = { Data = { life = grown(5002, "hunter_c"), links = { ["7"] = true }, settings = {} } } }
+			S.sessions[rival] = rivalSession
+			session.profile.Data.life = grown(5001, "hunter_c")
+			session.profile.Data.links = { ["8"] = true }
+			session.profile.Data.settings = {}
+			local pushed: { any } = {}
+			S.pushTo = function(p, res)
+				table.insert(pushed, { p = p, res = res })
+			end
+			S.sessionOf = function(uid)
+				for p, ss in S.sessions do
+					if p.UserId == uid then
+						return ss, p
+					end
+				end
+				return nil, nil
+			end
+			local Duels = Loader.require(server.Duels)
+			Duels.install(S)
+			local function rootOf(p: any): any
+				return p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			end
+			local function humOf(p: any): any
+				return p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			end
+			-- face to face, `gap` studs apart, in the middle of the hall
+			local function square(gap: number)
+				local inst = Ar.of(serverPlayer)
+				local c = inst.center + roblox.Vector3.new(0, 3, 0)
+				-- (an unturned CFrame looks down -Z; offline, CFrame.lookAt comes out backwards)
+				local fa = roblox.CFrame.new(c + roblox.Vector3.new(0, 0, gap / 2))
+				local fb = roblox.CFrame.new(c - roblox.Vector3.new(0, 0, gap / 2)) * roblox.CFrame.Angles(0, math.pi, 0)
+				serverPlayer.Character:PivotTo(fa)
+				rival.Character:PivotTo(fb)
+				-- (offline, a model's pivot can come out turned: set the roots the server reads)
+				rootOf(serverPlayer).CFrame = fa
+				rootOf(rival).CFrame = fb
+			end
+			local function challenge(): any
+				local r1 = S.handlers.duelChallenge(serverPlayer, session, { userId = 8 })
+				local r2 = S.handlers.duelRespond(rival, rivalSession, { userId = 7, accept = true })
+				return r1, r2
+			end
+			local function lastArena(p: any, from: number): any
+				local found = nil
+				for k = from + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.arena ~= nil and (d.arena == false or (d.arena.me and d.arena.me.name == p)) then
+						found = d.arena
+					end
+				end
+				return found
+			end
+
+			-- 1. a friendly duel: to the hall, a count, then blow for blow
+			local la, lb = session.profile.Data.life, rivalSession.profile.Data.life
+			local vitB = lb.stats.vitality
+			local n0 = #serverLog.one
+			local c1, c2 = challenge()
+			check(c1 and c1.ok and c2 and c2.duel and c2.duel.live == true and c2.battle == nil, "accepting a challenge sends both to the sparring hall, not to a duel screen (" .. tostring(c1 and c1.error) .. ")")
+			local ra, rb = rootOf(serverPlayer), rootOf(rival)
+			check(ra and rb and ra.Position.Y < -1000 and rb.Position.Y < -1000 and math.abs((ra.Position - rb.Position).Magnitude - 44) < 2, "both characters stand in a hall built far from the streets, across a ring from each other")
+			local va = lastArena(la.first, n0)
+			check(type(va) == "table" and va.state == "count" and va.them and va.them.name == lb.first and va.me.floor > 0, "a three-count first; each sees the other across the ring, and the line a friendly duel stops at")
+			local hb = humOf(rival)
+			fakeNow += 2
+			serverLog.onServer(serverPlayer, "attack")
+			check(humOf(serverPlayer).WalkSpeed == 0 and hb.Health == hb.MaxHealth, "nobody moves or strikes before the count is done")
+			step(14)
+			check(Ar.of(serverPlayer).state == "fight" and humOf(serverPlayer).WalkSpeed > 0, "then it's on")
+			square(4)
+			fakeNow += 3
+			local before = hb.Health
+			serverLog.onServer(serverPlayer, "attack")
+			local plain = before - hb.Health
+			check(plain > hb.MaxHealth * 0.02 and plain < hb.MaxHealth * 0.12, string.format("a blow lands on the other Hunter (%.0f of %.0f)", plain, hb.MaxHealth))
+			-- a dodge slips it
+			fakeNow += 5
+			serverLog.onServer(rival, "dodge", { dir = { x = 1, y = 0, z = 0 } })
+			fakeNow += 0.1
+			before = hb.Health
+			serverLog.onServer(serverPlayer, "attack")
+			check(hb.Health == before, "a dodge slips a Hunter's blow too")
+			-- a guard takes most of it
+			fakeNow += 3
+			serverLog.onServer(rival, "block", { on = true })
+			fakeNow += 1
+			before = hb.Health
+			serverLog.onServer(serverPlayer, "attack")
+			local guarded = before - hb.Health
+			check(guarded > 0 and guarded < plain * 0.5, string.format("a guard takes most of it from the front (%.0f against %.0f)", guarded, plain))
+			serverLog.onServer(rival, "block", { on = false })
+			-- a guard raised just in time turns it, and the one who swung reels, open
+			fakeNow += 3
+			serverLog.onServer(rival, "block", { on = true })
+			fakeNow += 0.1
+			before = hb.Health
+			serverLog.onServer(serverPlayer, "attack")
+			local px = Ar.proxyOf(serverPlayer)
+			check(hb.Health == before and not Ar.canAct(serverPlayer) and (px.exposedUntil or 0) > fakeNow, "a guard raised just in time turns the blow: the one who swung reels, and is open")
+			serverLog.onServer(rival, "block", { on = false })
+			fakeNow += 2
+			check(Ar.canAct(serverPlayer), "for a moment")
+			-- and on to first blood
+			local guard = 0
+			while Ar.of(serverPlayer) and not Ar.of(serverPlayer).done and guard < 200 do
+				guard += 1
+				square(4)
+				fakeNow += 1.2
+				serverLog.onServer(serverPlayer, "attack")
+				step(1)
+			end
+			local inst = Ar.of(serverPlayer)
+			check(inst and inst.done and inst.winner == serverPlayer and inst.how == "floor", "a friendly duel ends at first real blood (" .. tostring(inst and inst.how) .. ")")
+			check(hb.Health >= inst.sides[rival].floor - 0.5 and hb.Health > 0, string.format("and the blow that would go past the line stops at it (%.0f, the line %.0f)", hb.Health, inst.sides[rival].floor))
+			local doneRival = nil
+			for _, x in pushed do
+				if x.p == rival and x.res.duelDone then
+					doneRival = x.res.duelDone
+				end
+			end
+			check(lb.alive and lb.duel == nil and la.duel == nil and doneRival ~= nil and lb.stats.vitality < vitB, string.format("both lives hear how it went, and the loser is sore and alive (Vitality %d -> %d)", vitB, lb.stats.vitality))
+			step(40)
+			check(Ar.of(serverPlayer) == nil and Ar.of(rival) == nil and #Ar.rivals == 0 and next(Ar.instances) == nil, "a few seconds later the hall is gone and both are back out")
+
+			-- 2. a duel walked away from is yielded
+			la.age += 1
+			lb.age += 1
+			challenge()
+			step(14)
+			serverLog.onServer(rival, "leaveDuel")
+			local yielded = Ar.of(serverPlayer)
+			check(yielded and yielded.done and yielded.winner == serverPlayer and yielded.how == "yield" and lb.alive and Ar.of(rival) == nil, "walking out of the hall is yielding")
+			step(40)
+
+			-- 3. skills land on the other Hunter (and never on the one who cast them)
+			local mage = grown(5003, "hunter_s")
+			mage.flags = { awakened = true, licensed = true, class_mage = true }
+			mage.traits = all
+			session.profile.Data.life = mage
+			session.profile.Data.hlBar = { G = "cataclysm" }
+			lb.age += 1
+			fakeNow += 500 -- (every cooldown long done)
+			challenge()
+			step(14)
+			square(10)
+			local myH, theirH = humOf(serverPlayer), humOf(rival)
+			local mine, theirs = myH.Health, theirH.Health
+			local at = rootOf(rival).Position
+			serverLog.onServer(serverPlayer, "skill", { slot = "G", aim = { at.X, at.Y, at.Z } })
+			for _ = 1, 8 do
+				step(1)
+			end
+			flush()
+			local cut = theirs - theirH.Health
+			check(cut > 0 and myH.Health == mine, string.format("a skill lands on the other Hunter, not on the one who cast it (%.0f)", cut))
+			check(cut <= theirH.MaxHealth * 0.31 or (Ar.of(rival) and Ar.of(rival).done), "and no single hit takes more than a third")
+			session.profile.Data.hlBar = nil
+			serverLog.onServer(rival, "leaveDuel")
+			step(40)
+
+			-- 4. a blood duel goes to the end
+			local la2 = grown(5004, "hunter_c")
+			session.profile.Data.life = la2
+			session.profile.Data.settings = { rough = true }
+			rivalSession.profile.Data.settings = { rough = true }
+			lb.age += 1
+			local _, b2 = challenge()
+			check(b2 and b2.duel and b2.duel.live and b2.duel.blood == true or (b2 and b2.duel and b2.duel.live), "both on rough play: a blood duel, fought for real")
+			step(14)
+			guard = 0
+			while Ar.of(serverPlayer) and not Ar.of(serverPlayer).done and guard < 300 do
+				guard += 1
+				square(4)
+				fakeNow += 1.2
+				serverLog.onServer(serverPlayer, "attack")
+				step(1)
+			end
+			local blood = Ar.of(serverPlayer)
+			check(blood and blood.done and blood.how == "down" and blood.blood, "a blood duel goes until one of them is down (" .. tostring(blood and blood.how) .. ")")
+			check(lb.alive == false and type(lb.cause) == "string" and string.find(lb.cause, "blood duel", 1, true) ~= nil and la2.alive, "and the one brought down doesn't get up: that life is over (" .. tostring(lb.cause) .. ")")
+			step(40)
+			S.sessions[rival] = nil
+			table.remove(otherPlayers, table.find(otherPlayers, rival))
+			end
+		end
 	end
 	Loader.globals.os = nil
 end

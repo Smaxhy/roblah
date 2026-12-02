@@ -176,7 +176,16 @@ function Battles.install(S)
 			fightersOf[player.UserId] = { player.UserId }
 			hostOf[player.UserId] = player.UserId
 			turnSince[player.UserId] = os.clock()
-			res.battle = viewFor(player.UserId, player.UserId)
+			-- (BitLeveling) a raid is a place: the player's own character is put in its dungeon
+			-- and fights it there (server/HunterLive/Dungeon.luau). Where there is no live world
+			-- to walk in, the fight plays out as Engine/Battle's raid instead.
+			local live = S.HunterLive
+			if live and live.enterDungeon and live.enterDungeon(player, session) then
+				res.dungeon = true
+				res.battle = nil
+			else
+				res.battle = viewFor(player.UserId, player.UserId)
+			end
 			task.defer(invite, player, life)
 		end
 		return res
@@ -250,7 +259,13 @@ function Battles.install(S)
 			return { ok = false, error = "Give them a moment." }
 		end
 		local hostLife, lives = gather(hostId)
-		local reports, why = Battle.resolve(sim, hostLife, lives)
+		-- (raid mode: going ahead plays on to the next checkpoint; whoever hasn't pressed fights on)
+		local reports, why
+		if hostLife and hostLife.battle and hostLife.battle.auto then
+			reports, why = Battle.run(sim, hostLife, lives)
+		else
+			reports, why = Battle.resolve(sim, hostLife, lives)
+		end
 		if not reports then
 			return { ok = false, error = why }
 		end

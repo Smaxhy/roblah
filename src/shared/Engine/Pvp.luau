@@ -138,7 +138,20 @@ function Pvp.options(sim: any, d: any, lives: any, key: string): any
 	end
 	local list = {}
 	local theirs = foeLife and sideFor(sim, foeLife, bestApproach(sim, foeLife))
-	for _, id in (sim.pack.approaches and sim.pack.approaches.order) or {} do
+	-- (raid mode: nobody picks a way of fighting off a list. One Strike, fought the way this
+	-- duellist fights best; the duel is in the strike, the guard and the feint.)
+	local auto = sim.pack.raid ~= nil and sim.pack.raid.auto == true
+	if auto then
+		local id = bestApproach(sim, life)
+		local a = id and sim.pack.approaches[id]
+		if a then
+			local stat = strikeStat(sim, a) :: string
+			local mine = sideFor(sim, life, id)
+			local odds = if theirs then Clash.estimate(mine, theirs, 160) else nil
+			table.insert(list, { action = "strike", approach = id, name = "Strike", stat = stat, odds = odds, hit = blow(life, stat, me.steady, 1), desc = "Meets their strike head on; catches a feint. A guard blunts it." })
+		end
+	end
+	for _, id in (if auto then {} else (sim.pack.approaches and sim.pack.approaches.order) or {}) :: { any } do
 		local a = sim.pack.approaches[id]
 		if canStrike(sim, life, a) then
 			local stat = strikeStat(sim, a) :: string
@@ -165,6 +178,9 @@ function Pvp.choose(sim: any, d: any, lives: any, key: string, action: string, a
 		return false, "You've already chosen this turn."
 	end
 	local life = lives[key]
+	if action == "strike" and sim.pack.raid and sim.pack.raid.auto then
+		approach = bestApproach(sim, life)
+	end
 	if action == "strike" then
 		local a = approach and sim.pack.approaches[approach]
 		if not canStrike(sim, life, a) then
@@ -334,6 +350,16 @@ end
 
 -- the end: what each life takes away. A friendly duel costs a share of what you took (never
 -- below 1 Health); a blood duel costs all of it, and can end a life.
+-- how long it took, in words: turns, or (a duel fought for real, d.live) seconds
+function Pvp.length(d: any): string
+	if d.live then
+		local n = math.max(1, math.floor(d.seconds or 0))
+		return string.format("%d second%s", n, if n == 1 then "" else "s")
+	end
+	local n = math.max(1, d.turn - 1)
+	return string.format("%d turn%s", n, if n == 1 then "" else "s")
+end
+
 function Pvp.finish(sim: any, d: any, lives: any): any
 	local reports = {}
 	for _, key in d.order do
@@ -352,22 +378,25 @@ function Pvp.finish(sim: any, d: any, lives: any): any
 				-- the City's lethality isn't applied twice); a body taken all the way down dies
 				local before = life.stats[vital] or 0
 				life.stats[vital] = math.max(0, before - s.taken)
-				local result: any = { sanity = if won then -3 else -6, log = if won then string.format("You won the blood duel with %s, in %d turns.", foeName, d.turn - 1) else string.format("%s won the blood duel.", foeName) }
-				if won then
-					result[sim.roles.fight] = 2
-				end
-				Effects.apply(sim, life, result, report)
-				sim:push(life, report, { kind = "log", text = string.format("The duel cost you %d Health.", before - life.stats[vital]), deltas = { [vital] = life.stats[vital] - before } })
-				if life.stats[vital] <= 0 and life.alive then
+				if life.stats[vital] <= 0 then
+					-- (brought all the way down: that's how this life ends, and it says so)
+					sim:push(life, report, { kind = "log", text = string.format("%s won the blood duel.", foeName) })
 					sim:kill(life, report, "Killed in a blood duel by " .. foeName)
+				else
+					local result: any = { sanity = if won then -3 else -6, log = if won then string.format("You won the blood duel with %s, in %s.", foeName, Pvp.length(d)) else string.format("%s won the blood duel.", foeName) }
+					if won then
+						result[sim.roles.fight] = 2
+					end
+					Effects.apply(sim, life, result, report)
+					sim:push(life, report, { kind = "log", text = string.format("The duel cost you %d Health.", before - life.stats[vital]), deltas = { [vital] = life.stats[vital] - before } })
 				end
 			else
 				local loss = math.min(math.floor(s.taken * 0.3), math.max(0, (life.stats[vital] or 1) - 1))
 				life.stats[vital] = (life.stats[vital] or 0) - loss
 				if won then
-					Effects.apply(sim, life, { [sim.roles.fight] = 1, sanity = 2, log = string.format("You beat %s in a duel: %d turns, and a handshake after.", foeName, d.turn - 1) }, report)
+					Effects.apply(sim, life, { [sim.roles.fight] = 1, sanity = 2, log = string.format("You beat %s in a duel: %s, and a handshake after.", foeName, Pvp.length(d)) }, report)
 				else
-					sim:push(life, report, { kind = "log", text = string.format("%s beat you in a duel, in %d turns. You'll feel it tomorrow.", foeName, d.turn - 1), deltas = { [vital] = -loss } })
+					sim:push(life, report, { kind = "log", text = string.format("%s beat you in a duel, in %s. You'll feel it tomorrow.", foeName, Pvp.length(d)), deltas = { [vital] = -loss } })
 				end
 			end
 			sim:highlight(life, string.format("%s a %sduel with %s.", if won then "Won" else "Lost", if d.blood then "blood " else "", foeName))

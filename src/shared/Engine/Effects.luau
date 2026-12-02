@@ -162,7 +162,7 @@ function Effects.preview(engine, life, result, extraCtx)
 				note(key, Util.clamp(before + d, 0, math.max(cap, if d > 0 then before else 0)) - before)
 			end
 		end
-		if result.sanity ~= nil then
+		if result.sanity ~= nil and not engine.pack.noSanity then
 			local cfg = engine.pack.stats.sanity
 			local d = engine:sanityDelta(life, pick(result.sanity))
 			note("sanity", Util.clamp(life.sanity + d, cfg.min, cfg.max) - life.sanity)
@@ -491,6 +491,12 @@ function Effects.apply(engine, life, result, report, extraCtx)
 	-- (BitLeveling) a roll for a weapon (Engine/HunterWorld.loot): { rank, chance, minStars, shinyBoost }
 	if result.loot and engine.lootHook then
 		engine.lootHook(engine, life, result.loot, extra)
+	end
+	-- (BitLeveling) a Hunter goes looking for a raid (Engine/HunterWorld.seekRaid): { offset }
+	if result.raidCall and engine.raidHook then
+		if not engine.raidHook(engine, life, result.raidCall, extra) then
+			table.insert(extra, { kind = "system", text = "Nothing on the board for you this week." })
+		end
 	end
 	if result.loseGear then
 		engine:loseGear(life, result.loseGear, extra)

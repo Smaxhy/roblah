@@ -202,6 +202,12 @@ function Server.start()
 		city = sim:cityInfo(),
 		categories = Content.activityCategories,
 		approaches = {},
+		-- (a game with no Sanity meter: nothing on screen should show one)
+		noSanity = Content.noSanity == true or nil,
+		-- (a game whose places are built from parts, never drawn as flat pictures)
+		noFlatArt = Content.noFlatArt == true or nil,
+		-- (fights in plain numbers, no coins: Engine/Battle's raid mode)
+		plainFights = (Content.raid ~= nil and Content.raid.auto == true) or nil,
 	}
 	for _, id in (Content.approaches and Content.approaches.order) or {} do
 		info.approaches[id] = Content.approaches[id].name

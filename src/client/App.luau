@@ -358,6 +358,12 @@ function App.start()
 	-- (blueprint) the 2D banner of a card set in one of the game's places draws that place's scene
 	pcall(function()
 		local SceneArt = require(script.Parent:WaitForChild("SceneArt")) :: any
+		-- (a game that doesn't draw its places as flat pictures builds them from parts instead)
+		SceneArt.diorama = if hello.info.noFlatArt
+			then function(parent, scene, seed, opts)
+				return Stage.diorama(ctx, parent, SceneArt.alias and SceneArt.alias[scene] or scene, seed, opts)
+			end
+			else nil
 		SceneArt.alias = SceneArt.alias or {}
 		for _, place in hello.info.places or {} do
 			if type(place) == "table" and type(place.id) == "string" then
@@ -925,7 +931,13 @@ function App.start()
 				Stage.fightIntro(ctx, cinemaGui, clash, { art = state.lastArt, fallbackSet = fallback, kicker = place })
 				state.cinema = false
 			end
-			ClashView.play(ctx, clashColumn, clash)
+			-- (a game whose fights are fought for real, in the world, settles a card's small fight
+			-- with the short result card: no rounds of numbers)
+			if state.info and state.info.plainFights then
+				ClashView.check(ctx, clashColumn, clash)
+			else
+				ClashView.play(ctx, clashColumn, clash)
+			end
 			if acted then
 				state.cinema = true
 				Stage.fightOutro(ctx, cinemaGui, clash, { art = state.lastArt, fallbackSet = fallback })
@@ -958,7 +970,26 @@ function App.start()
 	-- push, for a fight you joined), updated every turn, closed with its end
 	local battleView = nil
 	local bossIntroSeen = {}
+	local dungeonAsked = 0
 	local function openBattle(view)
+		-- (BitLeveling) a raid that is WALKED has no fight screen: the Hunter's own character is
+		-- inside the Gate (server/HunterLive/Dungeon.luau). If this player isn't in there (they
+		-- came back mid-raid), ask to be put back in.
+		if view and view.physical then
+			if battleView then
+				battleView:close()
+				battleView = nil
+				state.battleOpen = false
+			end
+			local ch = Players.LocalPlayer.Character
+			if not (ch and ch:GetAttribute("Dungeon")) and os.clock() - dungeonAsked > 4 then
+				dungeonAsked = os.clock()
+				task.spawn(function()
+					call("dungeonEnter", {})
+				end)
+			end
+			return
+		end
 		if not battleView then
 			local places = (Config.music and Config.music.places) or {}
 			Music.moment(places.boss or places.fight or "battle", 600)
@@ -1022,6 +1053,16 @@ function App.start()
 	-- turn (your move, or theirs pushed to you), finished with its end
 	local duelView = nil
 	local function openDuel(view)
+		-- (a duel fought for real has no screen of its own: both characters are in the sparring
+		-- hall, server/HunterLive/Arena.luau, and the live HUD shows it)
+		if view and view.live then
+			if duelView then
+				duelView:close()
+				duelView = nil
+				state.duelOpen = false
+			end
+			return
+		end
 		if not duelView then
 			local places = (Config.music and Config.music.places) or {}
 			Music.moment(places.fight or "battle", 600)
@@ -2544,6 +2585,14 @@ function App.start()
 		after(res or { ok = false })
 	end
 
+	function actions.surnameAlbum(after)
+		task.spawn(function()
+			local res = call("surnameAlbum", {})
+			if after then
+				after(res and res.album)
+			end
+		end)
+	end
 	function actions.surnameKeep(keep: boolean, after)
 		local res = call("surnameKeep", { keep = keep })
 		if res then

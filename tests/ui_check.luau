@@ -156,6 +156,195 @@ EXPECT["hunter-hud"] = function(h)
 		check(#named(h, "RankBadge") > 0, "the HUD wears the licence's rank badge")
 	end
 end
+-- THE COMBAT HUD (client/UI/CombatHud.luau), fed by client/CombatDemo's scenes: what a Hunter
+-- sees walking the city and inside a Gate, on a keyboard, a controller and a phone
+local OLD_WORDS = { "SANITY", "WILLPOWER", "COMPOSURE", "HEADS", "COINS", " SAN " }
+local function noOldWords(h, what: string)
+	local found = {}
+	for _, d in all(h) do
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then
+			local t = " " .. string.upper(d.Text) .. " "
+			for _, word in OLD_WORDS do
+				if string.find(t, word, 1, true) then
+					table.insert(found, d.Text)
+				end
+			end
+		end
+	end
+	check(#found == 0, what .. " says nothing of Sanity, Willpower, Composure, coins or heads" .. (if #found > 0 then ": " .. string.sub(found[1], 1, 80) else ""))
+end
+local function combatHud(h): Instance?
+	local gui = h.realPlayerGui:FindFirstChild("HunterCombatHud")
+	return gui and gui:FindFirstChild("CombatHud")
+end
+local function combatBasics(h)
+	local gui = h.realPlayerGui:FindFirstChild("HunterCombatHud")
+	local root = combatHud(h)
+	check(root ~= nil and (root :: any).Visible, "the combat HUD is up")
+	if not root or not gui then
+		return
+	end
+	local vitals = root:FindFirstChild("Vitals")
+	local hp = vitals and vitals:FindFirstChild("Health")
+	local mp = vitals and vitals:FindFirstChild("Mana")
+	check(hp ~= nil and under(hp, "Fill") ~= nil, "Health is a bar")
+	local mpTag = mp and mp:FindFirstChild("Tag") :: any
+	local mpValue = mp and mp:FindFirstChild("Value") :: any
+	check(mp ~= nil and mpTag and mpTag.Text == "MP" and mpValue and string.find(mpValue.Text, "^%d+ / %d+$") ~= nil, "MP is a bar with what's in it and what it holds")
+	local bar = gui:FindFirstChild("SkillBar", true)
+	local slots = 0
+	for _, slot in { "Q", "E", "R", "T", "G" } do
+		if bar and bar:FindFirstChild("Slot" .. slot) then
+			slots += 1
+		end
+	end
+	check(slots == 5, "five moves (Q E R T G)")
+	local costs = 0
+	for _, d in (bar and bar:GetDescendants()) or {} do
+		if d:IsA("TextLabel") and string.find(d.Text, "^%d+ MP$") then
+			costs += 1
+		end
+	end
+	check(costs >= 3, string.format("each move shows what it costs in MP (%d)", costs))
+	local touch = gui:FindFirstChild("Touch")
+	if h.device.touch then
+		check(touch ~= nil and touch:FindFirstChild("Do_attack") ~= nil and touch:FindFirstChild("Do_dodge") ~= nil and touch:FindFirstChild("Do_block") ~= nil, "a phone has its thumb buttons: attack, dodge, block")
+		-- they stand round Roblox's own jump button, never on it, and inside the screen
+		local CombatHud = h.ui("CombatHud")
+		local screen = h.roblox.Vector2.new(h.device.width, h.device.height - h.device.inset)
+		local jump, mid = CombatHud.jumpButton(screen)
+		local jx, jy = screen.X + mid.X, screen.Y + mid.Y
+		local bad = {}
+		local small = 999
+		for _, b in (touch and touch:GetDescendants()) or {} do
+			if b:IsA("TextButton") and b.Visible then
+				local size = b.Size.X.Offset
+				local x, y = screen.X * b.Position.X.Scale + b.Position.X.Offset, screen.Y * b.Position.Y.Scale + b.Position.Y.Offset
+				small = math.min(small, size)
+				if x - size / 2 < 0 or x + size / 2 > screen.X or y - size / 2 < 0 or y + size / 2 > screen.Y then
+					table.insert(bad, b.Name .. " is off the screen")
+				end
+				local dist = math.sqrt((x - jx) ^ 2 + (y - jy) ^ 2)
+				if dist < jump / 2 + size / 2 then
+					table.insert(bad, b.Name .. " is on the jump button")
+				end
+				-- (and never where the left thumb steers: Roblox's stick has the left 40%)
+				if x - size / 2 < screen.X * 0.3 then
+					table.insert(bad, b.Name .. " is in the move stick's half")
+				end
+			end
+		end
+		check(#bad == 0, "the thumb buttons stand clear of Roblox's jump button and move stick" .. (if #bad > 0 then ": " .. table.concat(bad, ", ", 1, math.min(#bad, 3)) else ""))
+		check(small >= 44, string.format("no thumb button is smaller than 44 px (%d)", small))
+	else
+		local strip = root:FindFirstChild("Actions")
+		local caps = {}
+		for _, d in (strip and strip:GetDescendants()) or {} do
+			if d.Name == "Key" and d:IsA("TextLabel") and d.Visible then
+				caps[d.Text] = true
+			end
+		end
+		check(strip ~= nil and (caps.LMB or caps.RB) and (caps.SHIFT or caps.B), "the other controls show the bind they answer to")
+	end
+	noOldWords(h, "the combat HUD")
+end
+EXPECT["combat-city"] = function(h)
+	if not HUNTER then
+		return
+	end
+	combatBasics(h)
+	local root = combatHud(h)
+	local tracker = root and root:FindFirstChild("Tracker")
+	local respond = tracker and tracker:FindFirstChild("Respond", true) :: any
+	check(respond ~= nil and respond.Visible, "in the city the tracker offers RESPOND to the Gate near you")
+	check(root ~= nil and not (root :: any).Boss.Visible and not (root :: any).Party.Visible, "no boss bar and no party out of a Gate")
+end
+EXPECT["combat-raid"] = function(h)
+	if not HUNTER then
+		return
+	end
+	combatBasics(h)
+	local root = combatHud(h) :: any
+	local tracker = root and root:FindFirstChild("Tracker")
+	local leave = tracker and tracker:FindFirstChild("Leave", true) :: any
+	check(leave ~= nil and leave.Visible, "inside a Gate the tracker has the way out")
+	check(tracker ~= nil and #textsIn(tracker, "%d+ LEFT") == 1, "and counts the monsters left in the room")
+	check(root ~= nil and root.Target.Visible and #textsIn(root.Target, "^LOCKED$") == 1, "the locked target has its plate")
+	local members = 0
+	for _, c in (root and root.Party:GetChildren()) or {} do
+		if c.Name == "Member" then
+			members += 1
+		end
+	end
+	check(root ~= nil and root.Party.Visible and members == 3, "the party's frames (3)")
+	check(root ~= nil and root.Combo.Visible, "the count of hits is up")
+end
+EXPECT["combat-boss"] = function(h)
+	if not HUNTER then
+		return
+	end
+	combatBasics(h)
+	local root = combatHud(h) :: any
+	local boss = root and root:FindFirstChild("Boss") :: any
+	check(boss ~= nil and boss.Visible and boss.Name ~= nil and #textsIn(boss, "^ORC WARLORD$") == 1, "the boss bar names the boss")
+	local ticks = 0
+	for _, d in (boss and boss:GetDescendants()) or {} do
+		if d.Name == "Tick" then
+			ticks += 1
+		end
+	end
+	check(ticks == 2 and boss ~= nil and #textsIn(boss, "PHASE 2 / 3") == 1, "its three phases are marked on the bar")
+	local bar = h.realPlayerGui:FindFirstChild("SkillBar", true)
+	local cooling = 0
+	for _, d in (bar and bar:GetDescendants()) or {} do
+		if d.Name == "Sweep" and d.Visible then
+			cooling += 1
+		end
+	end
+	check(cooling >= 2, string.format("moves coming back show their sweep (%d)", cooling))
+	local marks = 0
+	for _, d in (h.world and h.world.root:GetChildren()) or {} do
+		if string.find(d.Name, "Telegraph", 1, true) then
+			marks += 1
+		end
+	end
+	check(marks >= 2, string.format("its blows are marked on the floor, built from parts (%d)", marks))
+end
+EXPECT["combat-pad"] = function(h)
+	if not HUNTER or h.device.touch then
+		return
+	end
+	local root = combatHud(h)
+	local caps = {}
+	for _, d in (root and root:GetDescendants()) or {} do
+		if d.Name == "Key" and d:IsA("TextLabel") and d.Visible then
+			caps[d.Text] = true
+		end
+	end
+	check(caps.RB and caps.RT and caps.LB and caps["LT+X"], "on a controller the binds are its buttons")
+end
+EXPECT["combat-duel"] = function(h)
+	if not HUNTER then
+		return
+	end
+	local root = combatHud(h) :: any
+	local boss = root and root:FindFirstChild("Boss") :: any
+	check(boss ~= nil and boss.Visible and #textsIn(boss, "^KWON JI%-HO$") == 1 and #textsIn(boss, "DUEL") >= 1, "a duel shows the opponent's plate")
+	local leave = root and root.Tracker:FindFirstChild("Leave", true) :: any
+	check(leave ~= nil and not leave.Visible, "and no way out of it")
+	check(not h.has("DuelView"), "no menu of moves: it is fought")
+end
+EXPECT["combat-won"] = function(h)
+	if not HUNTER then
+		return
+	end
+	local root = combatHud(h) :: any
+	local summary = root and root:FindFirstChild("Summary") :: any
+	check(summary ~= nil and summary.Visible and #textsIn(summary, "^GATE CLEARED$") == 1, "GATE CLEARED")
+	check(summary ~= nil and #textsIn(summary, "^KILLS$") == 1 and #textsIn(summary, "^TIME$") == 1 and #textsIn(summary, "^DEALT$") == 1 and #textsIn(summary, "^TAKEN$") == 1, "with the kills, the time, the damage dealt and taken")
+	check(summary ~= nil and #textsIn(summary, "^CONTINUE$") == 1, "and one way on")
+end
+
 local function gateCard(kind: string?, rank: string?)
 	return function(h)
 		local badges = named(h, "GateBadge")
@@ -216,9 +405,9 @@ EXPECT.battle = function(h)
 		check(#withAttr(h, "Ally", true) >= 2, "the party stands in the fight (allies)")
 		check(#textsIn(real, "^ALLY$") >= 2, "and each ally is labelled ALLY")
 		check(#textsIn(real, "^YOU$") == 1, "you are labelled YOU")
+		-- (raid mode: nobody picks a way of fighting; the moves are push on, a potion and pull out)
 		local strikes = withAttr(h, "Action", "strike")
-		check(#strikes >= 2, "every way of fighting is a move card")
-		check(#named(h, "Odds") >= 1, "with its odds")
+		check(#strikes == 0 and #withAttr(h, "Action", "push") == 1 and #withAttr(h, "Action", "flee") == 1, "no ways of fighting to pick: one way on, a potion, a way out")
 		check(#texts(h, "^TARGET") >= 1, "the telegraph says who it's aimed at")
 	end
 end
@@ -377,6 +566,9 @@ Rig.run(h, function()
 					check(false, "checking it: " .. tostring(errE))
 				end
 			end
+		end
+		if s.after then
+			pcall(s.after, h)
 		end
 		local errs = newErrors()
 		check(#errs == 0, "no UI errors" .. (if #errs > 0 then ": " .. string.sub(string.gsub(errs[1], "\n", " "), 1, 400) else ""))
