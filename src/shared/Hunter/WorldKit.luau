@@ -1,0 +1,550 @@
+--[[
+	THE WORLD KIT (BitLeveling): Blender-made meshes (tools/blender/world.py) laid over the
+	part-built city, dungeons and sparring hall, the way Hunter/MeshLibrary dresses characters.
+
+	The places are built from Parts (server/HunterLive Map, DungeonBuilder, Arena), so they always
+	work. A part the kit can draw carries attributes its builder sets:
+		WorldRole  = "<role>"   what it is (a facade, a street lamp, a rock, a brazier, an arch...)
+		WorldTurn  = degrees    the mesh turned about the part's Y (a facade's windows look out of
+		                        its face; a car runs along the part's X); a quarter turn swaps the
+		                        part's X and Z sizes for the mesh's
+		WorldCover = true       a part only there for the parts-built look: the mesh of a role
+		                        around it draws it, and it's hidden once that mesh is on (a car's
+		                        cabin, a lamp's arm, a brazier's bowl, an arch's jambs)
+		WorldHost  = true       the part a building's other pieces take the "host" look from
+	With the kit, each role's mesh pieces (WorldKitMeshes, written by world.py: a piece is a mesh
+	of the kit, a look and a box in the part's own size) become MeshParts the part's children,
+	stretched to their boxes, anchored, with no collision, query or touch: the part keeps its
+	collision and goes invisible (unless the role keeps it seen: a sign's plate, its SurfaceGui).
+	A role can be a choice of variants: by the part's width (window rows with more or fewer
+	bays) or by where it stands (rooftop units, rocks), the same everywhere the game draws them.
+	Destroying a part (a dungeon's Door) takes its meshes with it.
+
+	Where the kit comes from (the first that's there wins, and it can come at any time):
+	  1. ReplicatedStorage.BitLevelingWorldKit: a Folder or Model of MeshParts named by mesh. Studio
+	     can put it there (an import of tools/blender/out/world.fbx, or meshes built from
+	     out/world_mesh.json with EditableMesh) before or while the game runs.
+	  2. MeshAssets.world, an asset id (tools/blender/upload.py --kit world): load() fetches it
+	     with InsertService into (1).
+	  3. Nothing: the parts are the places, as before.
+	Every place built is watched: when the kit arrives later, or more meshes land in it, the
+	city and every dungeon and hall still standing are dressed then.
+
+		WorldKit.watch(model)    -- dress a built place now and whenever the kit (or more of it) arrives
+		WorldKit.dress(model)    -- lay the kit over a built place (no kit: nothing); -> meshes laid
+		WorldKit.ready()         -- is a kit here?
+		WorldKit.load()          -- server: fetch the kit by asset id if it isn't here; listen for one
+		WorldKit.pieces(part)    -- the pieces a part gets ({ mesh, look, c, s }) or nil
+]]
+
+local WorldKit = {}
+
+WorldKit.KIT_NAME = "BitLevelingWorldKit"
+
+-- every role a builder may set (tools/blender/world.py makes a mesh, or a set of variants, for each)
+WorldKit.ROLES = {
+	-- the city: facades, window rows (by width), rooftops, shopfronts, signs
+	"facade_office", "facade_apartment", "facade_brick", "facade_shops", "facade_warehouse",
+	"windows_office", "windows_apartment", "windows_brick", "windows_shop",
+	"roof_parapet", "roof_unit", "sign_blade", "sign_frame", "awning", "door_shop", "entrance_canopy",
+	"tower_crown", "screen_frame", "screen_post", "fountain", "bench_park", "curb",
+	-- the street: lamps, signals, cars, the bus, furniture
+	"lamp_street", "traffic_signal_red", "traffic_signal_green", "bus_shelter", "bus",
+	"car_sedan", "car_hatch", "car_suv", "car_van", "car_police", "wheel",
+	"hydrant", "trash_bin", "vending_machine", "planter", "shrub", "traffic_cone", "cordon_post", "cordon_belt",
+	"tree_trunk", "foliage",
+	-- the yard, the site, the station
+	"shipping_container", "scaffold_pole", "crane_mast", "crane_jib", "barrier_panel", "subway_entrance",
+}
+
+-- the meshes (written by tools/blender/world.py; a place without them still builds)
+local Data: any = { roles = {} }
+pcall(function()
+	local mod = script.Parent:FindFirstChild("WorldKitMeshes")
+	if mod then
+		Data = require(mod :: any)
+	end
+end)
+WorldKit.DATA = Data
+
+local BLACK, WHITE = Color3.new(0, 0, 0), Color3.new(1, 1, 1)
+local M = Enum.Material
+local rgb = Color3.fromRGB
+
+-- ── looks: a piece's colour, material and transparency ──────────────────────
+-- "self" is the part's own; the others are a shade of it, its building's (WorldHost), or a fixed
+-- material of the kind the piece is made of (glass, iron, a lens that's lit).
+local function alpha(p: BasePart): number
+	local a = p:GetAttribute("WorldAlpha")
+	return if type(a) == "number" then a else p.Transparency
+end
+local function host(p: BasePart): BasePart
+	local parent = p.Parent
+	if parent then
+		for _, s in parent:GetChildren() do
+			if s:IsA("BasePart") and s:GetAttribute("WorldHost") == true then
+				return s
+			end
+		end
+	end
+	return p
+end
+local function fixed(color: Color3, material: Enum.Material, transparency: number?): (BasePart) -> (Color3, Enum.Material, number)
+	return function()
+		return color, material, transparency or 0
+	end
+end
+WorldKit.LOOKS = {
+	self = function(p: BasePart)
+		return p.Color, p.Material, alpha(p)
+	end,
+	solid = function(p: BasePart)
+		return p.Color, p.Material, 0
+	end,
+	trim = function(p: BasePart)
+		return p.Color:Lerp(BLACK, 0.22), p.Material, 0
+	end,
+	dark = function(p: BasePart)
+		return p.Color:Lerp(BLACK, 0.5), p.Material, 0
+	end,
+	pale = function(p: BasePart)
+		return p.Color:Lerp(WHITE, 0.3), p.Material, 0
+	end,
+	-- (a glow that's the part's own colour, never see-through: a lens, a sign's face)
+	glow = function(p: BasePart)
+		return p.Color, M.Neon, 0
+	end,
+	host = function(p: BasePart)
+		local h = host(p)
+		return h.Color, h.Material, 0
+	end,
+	host_trim = function(p: BasePart)
+		local h = host(p)
+		local glassy = h.Material == M.Glass
+		return if glassy then rgb(84, 90, 100) else h.Color:Lerp(BLACK, 0.22), if glassy then M.Metal else h.Material, 0
+	end,
+	host_pale = function(p: BasePart)
+		local h = host(p)
+		local glassy = h.Material == M.Glass
+		return if glassy then rgb(176, 182, 190) else h.Color:Lerp(WHITE, 0.35), if glassy then M.Metal else M.Concrete, 0
+	end,
+	glass = fixed(rgb(40, 52, 66), M.Glass, 0.15),
+	window = fixed(rgb(30, 38, 50), M.Glass, 0),
+	iron = fixed(rgb(42, 42, 46), M.Metal),
+	steel = fixed(rgb(118, 122, 130), M.Metal),
+	chrome = fixed(rgb(196, 198, 204), M.Metal),
+	rubber = fixed(rgb(24, 24, 26), M.SmoothPlastic),
+	concrete = fixed(rgb(164, 162, 156), M.Concrete),
+	stone = fixed(rgb(132, 128, 120), M.Slate),
+	wood = fixed(rgb(106, 76, 50), M.Wood),
+	gold = fixed(rgb(206, 166, 76), M.Metal),
+	bone = fixed(rgb(220, 212, 192), M.SmoothPlastic),
+	wax = fixed(rgb(236, 226, 200), M.SmoothPlastic),
+	paper = fixed(rgb(244, 240, 228), M.SmoothPlastic),
+	rope = fixed(rgb(196, 176, 128), M.Fabric),
+	leaf = fixed(rgb(58, 104, 52), M.Grass),
+	soil = fixed(rgb(72, 54, 40), M.Ground),
+	white = fixed(rgb(236, 236, 232), M.SmoothPlastic),
+	black = fixed(rgb(30, 30, 34), M.SmoothPlastic),
+	hazard = fixed(rgb(240, 180, 30), M.SmoothPlastic),
+	flame = fixed(rgb(255, 168, 72), M.Neon),
+	ember = fixed(rgb(255, 104, 36), M.Neon),
+	lamp = fixed(rgb(255, 236, 200), M.Neon),
+	screen = fixed(rgb(220, 240, 255), M.Neon),
+	red = fixed(rgb(255, 50, 40), M.Neon),
+	amber = fixed(rgb(255, 170, 40), M.Neon),
+	green = fixed(rgb(60, 255, 130), M.Neon),
+	blue = fixed(rgb(60, 110, 255), M.Neon),
+	unlit = fixed(rgb(46, 34, 34), M.SmoothPlastic),
+	police = fixed(rgb(28, 60, 150), M.SmoothPlastic),
+}
+
+-- ── the kit ──────────────────────────────────────────────────────────────────
+local handed: Instance? = nil
+local cache: Instance? = nil
+local index: { [string]: MeshPart }? = nil
+local function services(name: string): any
+	local ok, s = pcall(function()
+		return game:GetService(name)
+	end)
+	return if ok then s else nil
+end
+
+function WorldKit.kit(): Instance?
+	if handed then
+		return handed
+	end
+	if cache and cache.Parent then
+		return cache
+	end
+	local rs = services("ReplicatedStorage")
+	local ok, k = pcall(function()
+		return rs and rs:FindFirstChild(WorldKit.KIT_NAME)
+	end)
+	local found = if ok and typeof(k) == "Instance" then k else nil
+	if found ~= cache then
+		index = nil
+	end
+	cache = found
+	return cache
+end
+
+-- use this kit (the tests, a Studio preview); nil goes back to the place's own
+function WorldKit.setKit(kit: Instance?)
+	handed = kit
+	index = nil
+end
+
+function WorldKit.ready(): boolean
+	return WorldKit.kit() ~= nil
+end
+
+-- the kit's MeshParts by name (the importer may nest them: every descendant counts)
+local function meshes(): { [string]: MeshPart }
+	if index then
+		return index
+	end
+	local out = {}
+	local kit = WorldKit.kit()
+	if kit then
+		for _, d in kit:GetDescendants() do
+			if d:IsA("MeshPart") and out[d.Name] == nil then
+				out[d.Name] = d
+			end
+		end
+	end
+	index = out
+	return out
+end
+
+-- ── which pieces a part gets ─────────────────────────────────────────────────
+-- the part's size as the mesh sees it (turned), and the mesh's frame
+local function frameOf(p: BasePart): (CFrame, Vector3)
+	local turn = p:GetAttribute("WorldTurn")
+	local s = p.Size
+	if type(turn) ~= "number" or turn == 0 then
+		return p.CFrame, s
+	end
+	local quarter = math.floor(turn / 90 + 0.5) % 2 == 1
+	return p.CFrame * CFrame.Angles(0, math.rad(turn), 0), if quarter then Vector3.new(s.Z, s.Y, s.X) else s
+end
+WorldKit.frameOf = frameOf
+
+-- (the same pick everywhere: the Blender previews make it too)
+local function pick(entry: any, p: BasePart, size: Vector3): string?
+	local list = entry.list
+	if type(list) ~= "table" or #list == 0 then
+		return nil
+	end
+	if entry.by == "hash" then
+		local at = p.Position
+		local h = math.abs(math.floor(at.X + 0.5) * 31 + math.floor(at.Y + 0.5) * 17 + math.floor(at.Z + 0.5) * 7)
+		return list[h % #list + 1]
+	end
+	-- by the part's width along an axis: the variant whose count of bays is nearest
+	local along = if entry.by == "z" then size.Z elseif entry.by == "y" then size.Y else size.X
+	local want = along / (tonumber(entry.bay) or 1)
+	local best, gap = nil, math.huge
+	for _, opt in list do
+		local d = math.abs(opt[1] - want)
+		if d < gap - 1e-6 then
+			best, gap = opt[2], d
+		end
+	end
+	return best
+end
+
+-- a role's entry (variants followed): { p = pieces, covers, keep } or nil
+local function resolve(role: string, p: BasePart, size: Vector3): (any, string?)
+	local roles = Data.roles or {}
+	local entry = roles[role]
+	if entry and entry.list then
+		local name = pick(entry, p, size)
+		return name and roles[name], name
+	end
+	return entry, role
+end
+
+function WorldKit.pieces(p: BasePart): { any }?
+	local role = p:GetAttribute("WorldRole")
+	if type(role) ~= "string" then
+		return nil
+	end
+	local _, size = frameOf(p)
+	local entry = resolve(role, p, size)
+	if not entry or not entry.p then
+		return nil
+	end
+	local out = {}
+	for _, piece in entry.p do
+		table.insert(out, { mesh = piece[1], look = piece[2], c = Vector3.new(piece[3], piece[4], piece[5]), s = Vector3.new(piece[6], piece[7], piece[8]) })
+	end
+	return out
+end
+
+-- ── dressing ────────────────────────────────────────────────────────────────
+local function lay(p: BasePart, template: MeshPart, piece: any, frame: CFrame, size: Vector3)
+	local look = WorldKit.LOOKS[piece[2]] or WorldKit.LOOKS.self
+	local color, material, transparency = look(p)
+	local m = template:Clone()
+	m.Name = piece[1]
+	m:SetAttribute("WorldPiece", true)
+	for _, c in m:GetChildren() do
+		c:Destroy()
+	end
+	m.Anchored = p.Anchored
+	m.CanCollide = false
+	m.CanTouch = false
+	m.CanQuery = false
+	m.Massless = true
+	m.Size = Vector3.new(math.max(0.01, size.X * piece[6]), math.max(0.01, size.Y * piece[7]), math.max(0.01, size.Z * piece[8]))
+	m.CFrame = frame * CFrame.new(size.X * piece[3], size.Y * piece[4], size.Z * piece[5])
+	m.Color = color
+	m.Material = material
+	m.Transparency = transparency
+	m.Reflectance = if material == M.Glass then 0.12 else 0
+	m.CastShadow = p.CastShadow and material ~= M.Neon and material ~= M.Glass and transparency < 0.3
+	if not p.Anchored then
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = p
+		w.Part1 = m
+		w.Parent = m
+	end
+	m.Parent = p
+end
+
+-- the meshes on one part (only those it hasn't got yet); -> how many laid, and its box when the
+-- role draws what's around it (WorldCover parts inside it are hidden)
+local function dressPart(p: BasePart, kit: { [string]: MeshPart }): (number, any)
+	local role = p:GetAttribute("WorldRole")
+	if type(role) ~= "string" then
+		return 0, nil
+	end
+	local frame, size = frameOf(p)
+	local entry = resolve(role, p, size)
+	if not entry or type(entry.p) ~= "table" or #entry.p == 0 then
+		return 0, nil
+	end
+	if p:GetAttribute("WorldAlpha") == nil then
+		p:SetAttribute("WorldAlpha", p.Transparency)
+	end
+	local laid = 0
+	local main = false
+	for i, piece in entry.p do
+		local have = p:FindFirstChild(piece[1])
+		if have and have:IsA("MeshPart") then
+			main = main or i == 1
+			continue
+		end
+		local t = kit[piece[1]]
+		if t then
+			lay(p, t, piece, frame, size)
+			laid += 1
+			main = main or i == 1
+		end
+	end
+	if not main then
+		return laid, nil
+	end
+	if not entry.keep then
+		p.Transparency = 1
+	end
+	p:SetAttribute("WorldDressed", true)
+	if entry.covers then
+		local lo, hi = { math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
+		for _, piece in entry.p do
+			for k = 1, 3 do
+				lo[k] = math.min(lo[k], piece[2 + k] - piece[5 + k] / 2)
+				hi[k] = math.max(hi[k], piece[2 + k] + piece[5 + k] / 2)
+			end
+		end
+		local mid = Vector3.new((lo[1] + hi[1]) / 2 * size.X, (lo[2] + hi[2]) / 2 * size.Y, (lo[3] + hi[3]) / 2 * size.Z)
+		local half = Vector3.new((hi[1] - lo[1]) / 2 * size.X, (hi[2] - lo[2]) / 2 * size.Y, (hi[3] - lo[3]) / 2 * size.Z)
+		return laid, { cf = frame * CFrame.new(mid), half = half + Vector3.one * 0.35 }
+	end
+	return laid, nil
+end
+
+local function inside(box: any, at: Vector3): boolean
+	local l = box.cf:PointToObjectSpace(at)
+	return math.abs(l.X) <= box.half.X and math.abs(l.Y) <= box.half.Y and math.abs(l.Z) <= box.half.Z
+end
+
+-- lay the kit over a built place: every part with a WorldRole gets its pieces; -> meshes laid
+function WorldKit.dress(root: Instance): number
+	if not WorldKit.ready() then
+		return 0
+	end
+	local kit = meshes()
+	if next(kit) == nil then
+		return 0
+	end
+	local done = 0
+	local boxes: { [Instance]: { any } } = {}
+	local covers = {}
+	local all = root:GetDescendants()
+	if root:IsA("BasePart") then
+		table.insert(all, root)
+	end
+	for _, p in all do
+		if p:IsA("BasePart") and not p:IsA("MeshPart") then
+			local ok, n, box = pcall(dressPart, p, kit)
+			if ok then
+				done += n
+				if box and p.Parent then
+					local list = boxes[p.Parent] or {}
+					boxes[p.Parent] = list
+					table.insert(list, box)
+				end
+			end
+			if p:GetAttribute("WorldCover") == true and not p:GetAttribute("WorldDressed") then
+				table.insert(covers, p)
+			end
+		end
+	end
+	for _, p in covers do
+		for _, box in (p.Parent and boxes[p.Parent]) or {} do
+			if inside(box, p.Position) then
+				if p:GetAttribute("WorldAlpha") == nil then
+					p:SetAttribute("WorldAlpha", p.Transparency)
+				end
+				p.Transparency = 1
+				p:SetAttribute("WorldDressed", true)
+				break
+			end
+		end
+	end
+	return done
+end
+
+-- ── places that wait for the kit ────────────────────────────────────────────
+local watched: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local pending = false
+local function redressAll()
+	pending = false
+	index = nil
+	if not WorldKit.ready() then
+		return
+	end
+	for m in watched do
+		if m.Parent then
+			pcall(WorldKit.dress, m)
+		else
+			watched[m] = nil
+		end
+	end
+end
+local function soon()
+	if pending then
+		return
+	end
+	pending = true
+	local ok = pcall(function()
+		task.delay(0.5, redressAll)
+	end)
+	if not ok then
+		redressAll()
+	end
+end
+
+-- a built place (the city, a dungeon, a sparring hall): dressed now if the kit is here, and again
+-- whenever it arrives or grows
+function WorldKit.watch(model: Instance)
+	watched[model] = true
+	if WorldKit.ready() then
+		WorldKit.dress(model)
+	end
+end
+
+local listening = false
+local hooked: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function hook(kit: Instance)
+	if hooked[kit] then
+		return
+	end
+	hooked[kit] = true
+	pcall(function()
+		kit.DescendantAdded:Connect(function(d)
+			if d:IsA("MeshPart") then
+				index = nil
+				soon()
+			end
+		end)
+	end)
+end
+-- watch ReplicatedStorage for the kit (Studio may put it there while the game runs)
+function WorldKit.listen()
+	if listening then
+		return
+	end
+	listening = true
+	local rs = services("ReplicatedStorage")
+	pcall(function()
+		rs.ChildAdded:Connect(function(c)
+			if c.Name == WorldKit.KIT_NAME then
+				cache = nil
+				index = nil
+				hook(c)
+				soon()
+			end
+		end)
+		local k = rs:FindFirstChild(WorldKit.KIT_NAME)
+		if k then
+			hook(k)
+		end
+	end)
+end
+
+-- the mesh names the kit is made of (what load() keeps of a fetched asset)
+local function knownMeshes(): { [string]: boolean }
+	local out = {}
+	for _, entry in Data.roles or {} do
+		for _, piece in entry.p or {} do
+			out[piece[1]] = true
+		end
+	end
+	return out
+end
+
+-- server: listen for a kit, and fetch it by asset id (MeshAssets.world) if the place hasn't one
+function WorldKit.load(): boolean
+	WorldKit.listen()
+	if WorldKit.ready() then
+		redressAll()
+		return true
+	end
+	local okIds, ids = pcall(function()
+		return require(script.Parent:WaitForChild("MeshAssets", 2) :: ModuleScript)
+	end)
+	local id = okIds and type(ids) == "table" and tonumber(ids.world) or 0
+	if not id or id <= 0 then
+		return false
+	end
+	local ok, asset = pcall(function()
+		return game:GetService("InsertService"):LoadAsset(id)
+	end)
+	if not ok or not asset then
+		warn("[BitLeveling] the world kit (asset " .. tostring(id) .. ") didn't load; the places stay parts: " .. tostring(asset))
+		return false
+	end
+	local known = knownMeshes()
+	local kit = Instance.new("Folder")
+	kit.Name = WorldKit.KIT_NAME
+	for _, d in asset:GetDescendants() do
+		if d:IsA("MeshPart") and (known[d.Name] or next(known) == nil) then
+			d.Anchored = true
+			d.Parent = kit
+		end
+	end
+	asset:Destroy()
+	local rs = services("ReplicatedStorage")
+	if rs then
+		kit.Parent = rs
+	end
+	cache = kit
+	index = nil
+	redressAll()
+	return true
+end
+
+return WorldKit
