@@ -497,7 +497,9 @@ return {
 		firstDelay = 45,
 		every = { 150, 320 },
 		maxIncidents = 2,
-		civilians = 24,
+		civilians = 72, -- (the city is big: at most 120; those nobody is near stand still)
+		traffic = { cars = 28, highway = 10, signalSeconds = 14 }, -- cars on the streets and the expressway (false: none)
+		cityLife = { dayMinutes = 24, weather = true }, -- a day of the city in real minutes; rain and fog now and then
 		cityName = "Seoul",
 		country = "korea",
 	},

@@ -129,7 +129,8 @@ function HunterLive.start(opts: any?)
 
 	local fxRoot = make("Folder", { Name = "HunterLiveFx" }, Workspace)
 	GateVfx.autoStep()
-	local tint = Lighting:FindFirstChild("HunterLiveTint") or make("ColorCorrectionEffect", { Name = "HunterLiveTint", Enabled = true }, Lighting)
+	pcall(function() require(script.Parent:WaitForChild("CityHud")).start(function() return HunterLive.walking == true end) end) -- (the city: district names, its sky)
+	local tint =Lighting:FindFirstChild("HunterLiveTint") or make("ColorCorrectionEffect", { Name = "HunterLiveTint", Enabled = true }, Lighting)
 
 	-- ── the GUI: a dock on the left, the walk HUD, toasts ──
 	local gui = make("ScreenGui", { Name = "HunterLiveGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 40, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, playerGui)

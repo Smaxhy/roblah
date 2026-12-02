@@ -386,7 +386,7 @@ function GateVfx:step(dt: number)
 	local world = self.world or self.model:FindFirstAncestorWhichIsA("WorldRoot") or Workspace
 	self.world = world
 	world:BulkMoveTo(self.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
-	self.light.Brightness = (2.6 + self.rank * 0.35) * pulse * (1 + self.surgeAmt) * s
+	self.light.Brightness = (2.6 + self.rank * 0.35) * pulse * (1 + self.surgeAmt) * s * (GateVfx.night or 1) -- (brighter at night: client/CityHud)
 	-- (v-fx) a Red Gate, or one surging, crackles: arcs of light jump across its rim
 	if self.fx and world == Workspace and (self.red or self.surgeAmt > 0.4) and self.scale > 0.5 and self.time > self.crackleAt then
 		self.crackleAt = self.time + (if self.red then 0.5 else 0.25) + math.random() * 0.6

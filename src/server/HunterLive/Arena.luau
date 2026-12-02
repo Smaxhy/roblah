@@ -299,6 +299,7 @@ function Arena.install(L: any): any
 		if p.Parent and session then
 			local life = L.lifeOf(session)
 			if side.wasWalking and life and life.alive then
+				task.spawn(pcall, function() p:RequestStreamAroundAsync((side.from or CFrame.new()).Position) end) -- (streaming: the street you left, as you come back)
 				L.spawnCharacter(p, session, side.from)
 			else
 				L.stopWalking(p)
@@ -399,6 +400,7 @@ function Arena.install(L: any): any
 			local from = if wasW and root0 then root0.CFrame else nil
 			local z = if i == 1 then HALL.gap else -HALL.gap
 			local at = CFrame.lookAt(center + Vector3.new(0, 3, z), center + Vector3.new(0, 3, 0))
+			pcall(function() p:RequestStreamAroundAsync(at.Position, 3) end) -- (streaming: the hall is there before you are)
 			L.spawnCharacter(p, session, at)
 			local h = humOf(p)
 			inst.sides[p] = {

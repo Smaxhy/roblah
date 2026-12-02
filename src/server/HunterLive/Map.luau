@@ -1498,8 +1498,9 @@ local function skyline(root: Model)
 					local mass = role(part({ Name = "Far", Size = V(w, h, w), Position = pos + V(0, h / 2, 0), Color = if glass then GLASS_TINTS[(count % #GLASS_TINTS) + 1] else WALLS[(count % #WALLS) + 1], Material = if glass then Enum.Material.Glass else Enum.Material.Concrete, CanCollide = false, CanQuery = false, CanTouch = false }, m), if glass then "facade_office" else "facade_apartment")
 					mass:SetAttribute("WorldHost", true)
 					count += 1
-					if h > 220 then
-						deco({ Name = "FarCrown", Size = V(w + 1, 3, w + 1), Position = pos + V(0, h + 1.5, 0), Color = NEON[count % #NEON + 1], Material = Enum.Material.Neon }, m)
+					-- (the tallest carry a red aviation light)
+					if h > 200 then
+						deco({ Name = "FarBeacon", Shape = Enum.PartType.Ball, Size = V(2.4, 2.4, 2.4), Position = pos + V(0, h + 1.2, 0), Color = Color3.fromRGB(255, 50, 40), Material = Enum.Material.Neon }, m)
 					end
 				end
 			end

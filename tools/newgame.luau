@@ -102,7 +102,16 @@ local function projectFor(id: string): string
     "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false } },
     "ReplicatedStorage": { "$className": "ReplicatedStorage" },
     "Lighting": { "$className": "Lighting" },
-    "Workspace": { "$className": "Workspace" }
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": {
+        "StreamingEnabled": true,
+        "StreamingMinRadius": 160,
+        "StreamingTargetRadius": 1024,
+        "StreamingIntegrityMode": "MinimumRadiusPause",
+        "StreamOutBehavior": "Opportunistic"
+      }
+    }
   }
 }
 ]],

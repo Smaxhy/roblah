@@ -111,6 +111,7 @@ function HunterLive.install(S)
 	Map.build(world)
 	Npcs.init(world)
 	Npcs.spawnCivilians(liveCfg.civilians or 24, Map.waypoints)
+	pcall(function() require(script:WaitForChild("CityLife")).start(world, Map, liveCfg) end) -- (the city's clock, weather, lights and traffic)
 	local hairCache = ReplicatedStorage:FindFirstChild("HunterHairCache") or Instance.new("Folder")
 	hairCache.Name = "HunterHairCache"
 	hairCache.Parent = ReplicatedStorage
@@ -500,7 +501,7 @@ function HunterLive.install(S)
 
 	local function spawnIncident(force: any?)
 		local modeId, mode = worldMode()
-		local site = (force and force.site) or Map.sites[math.random(1, #Map.sites)]
+		local site = (force and force.site) or Map.pickSite() -- (mostly near someone walking: the city is big)
 		-- no two Gates on one spot
 		for _, other in incidents do
 			if other.site == site then
