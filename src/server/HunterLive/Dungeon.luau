@@ -977,6 +977,10 @@ function Dungeon.install(L: any)
 		inst.done = true
 		inst.state = outcome
 		inst.endedAt = os.clock()
+		-- (the live city's long game: XP for a Gate cleared, pulled out of or lost)
+		if L.onFinish then
+			pcall(L.onFinish, inst, outcome)
+		end
 		local hostLife = inst.hostLife
 		local b = hostLife and hostLife.battle
 		if b then

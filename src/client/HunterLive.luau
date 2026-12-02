@@ -26,7 +26,13 @@
 	              can be equipped (server: hwSkillBar).
 	  Moves       every move's effect is client/SkillFx (fx "ability", "abilityTick",
 	              "abilityCast" from the server).
-	  Dock        NEWS (the Hunter news board), WALK THE CITY, R6 LOOK (the creator).
+	  Dock        NEWS (the Hunter news board), WALK THE CITY, R6 LOOK (the creator), and
+	              HUNTER LV n: the long game (client/UI/ProgressionPanel.luau; J or a controller's
+	              View button while you walk): the level, the constellation, mastery, titles.
+	  Long game   the server's { prog } messages (server/HunterLive/Progress.luau): a level up,
+	              a title earned and a move awakening are moments across the HUD; a big gain is
+	              a toast; the moves on the bar are shown as this Hunter casts them (charted
+	              stars, mastery, the title worn: Hunter/Progression.effective).
 ]]
 
 local Players = game:GetService("Players")
@@ -52,6 +58,8 @@ local HunterLive = {
 	onBar = nil :: ((any) -> ())?,
 	onCombat = nil :: ((any) -> ())?,
 	openLoadout = nil :: (() -> ())?,
+	openProgress = nil :: (() -> ())?,
+	onProg = nil :: ((any) -> ())?,
 	setWalking = nil :: ((boolean) -> ())?,
 	call = nil :: any,
 	toast = nil :: any,
@@ -547,6 +555,10 @@ function HunterLive.start(opts: any?)
 		if HunterLive.onCombat then
 			HunterLive.onCombat(d)
 		end
+		-- the long game: XP, a level, a title, a move's mastery
+		if type(d.prog) == "table" and HunterLive.onProg then
+			HunterLive.onProg(d.prog)
+		end
 	end)
 	task.spawn(function()
 		local res = call("hwLive")
@@ -725,10 +737,44 @@ function HunterLive.start(opts: any?)
 			manaSeen.regen = regen
 		end
 	end
+	-- THE LONG GAME's side of a move: the record the server last sent (server/HunterLive/
+	-- Progress.luau), and each move as this Hunter casts it (Hunter/Progression.effective: the
+	-- charted stars, the move's mastery, the title worn), worked out once a change
+	local okProgression, Progression = pcall(function()
+		return require(Hunter:WaitForChild("Progression"))
+	end)
+	local prog: any = nil
+	local progMoves: { [string]: any } = {}
+	local progBonus: any = nil
+	local function progChanged()
+		table.clear(progMoves)
+		progBonus = nil
+	end
+	local function effMove(id: string): any
+		local ab = Abilities.byId[id]
+		if not ab or not okProgression or type(prog) ~= "table" or type(prog.state) ~= "table" then
+			return ab
+		end
+		local hit = progMoves[id]
+		if hit then
+			return hit
+		end
+		if not progBonus then
+			local st = { xp = prog.xp or 0, alloc = prog.state.alloc or {}, titles = prog.state.titles or {}, title = prog.state.title }
+			local okB, B, mods = pcall(Progression.bonuses, st, prog.classKey or "none")
+			progBonus = if okB then { B = B, mods = mods } else { B = nil, mods = nil }
+		end
+		local rank = Progression.masteryRank((prog.state.mastery or {})[id])
+		local ch = player.Character
+		local okE, v = pcall(Progression.effective, ab, progBonus.B, progBonus.mods, rank, barState.class or (ch and ch:GetAttribute("Class")))
+		local move = if okE and v then v else ab
+		progMoves[id] = move
+		return move
+	end
 	local function slotMove(slot: string): any
 		local ch = player.Character
 		local id = barState.slots[slot] or (ch and ch:GetAttribute("AbilityId" .. slot))
-		return id and Abilities.byId[id]
+		return id and effMove(id)
 	end
 	-- the bar the HUD shows: the server's own view of it, or what the character carries
 	local function barSlots(): any
@@ -749,7 +795,7 @@ function HunterLive.start(opts: any?)
 	local hud = CombatHud.new(combatGui, {
 		input = "keys",
 		moveOf = function(id: string)
-			return Abilities.byId[id]
+			return effMove(id)
 		end,
 		elementColor = function(element: string?)
 			return elColor(element, "core")
@@ -963,6 +1009,10 @@ function HunterLive.start(opts: any?)
 			if HunterLive.openLoadout then
 				HunterLive.openLoadout()
 			end
+		elseif action == "progress" then
+			if HunterLive.openProgress then
+				HunterLive.openProgress()
+			end
 		elseif action == "back" then
 			call("hwWalk", { on = false })
 		end
@@ -1150,7 +1200,7 @@ function HunterLive.start(opts: any?)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, rowF)
 			make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -130, 0, 18), BackgroundTransparency = 1, Text = string.format("%s  [%s]  %s", ab.name, Abilities.TIER_LETTER[ab.tier], string.upper(ab.group)), TextColor3 = if r.unlocked then C.text else C.faint, FontFace = F.uiBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
-			make("TextLabel", { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -130, 0, 16), BackgroundTransparency = 1, Text = statLine(ab), TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35), FontFace = F.uiMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
+			make("TextLabel", { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -130, 0, 16), BackgroundTransparency = 1, Text = statLine(effMove(ab.id) or ab), TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35), FontFace = F.uiMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 20), BackgroundTransparency = 1, Text = ab.desc, TextColor3 = C.sub, FontFace = F.serif, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
 			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "EQUIPPED" elseif r.unlocked then "EQUIP" else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.ink else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 10, TextWrapped = true, ZIndex = 23 }, rowF)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, act)
@@ -1213,6 +1263,123 @@ function HunterLive.start(opts: any?)
 				hud:setCooldown(slot, 0, 1)
 			end
 			seeMana(d.noMana.have, nil, nil)
+		end
+	end
+
+	-- ── THE LONG GAME: the panel (client/UI/ProgressionPanel), and what the server says ──
+	local ProgressionPanel = require(script.Parent:WaitForChild("UI"):WaitForChild("ProgressionPanel"))
+	local progDock: TextButton? = nil
+	local GOLD = Color3.fromRGB(255, 206, 110)
+	local function paintProgDock()
+		if progDock and type(prog) == "table" and prog.level then
+			progDock.Text = string.format("HUNTER LV %d", prog.level)
+		end
+	end
+	-- (the record changed: the moves on the bar are recosted and renamed)
+	local function seeRecord(v: any)
+		if type(v) == "table" then
+			prog = v
+			progChanged()
+			hud:setBar({ slots = barSlots() })
+			paintProgDock()
+		end
+	end
+	local function openProgress()
+		if ProgressionPanel.isOpen() then
+			ProgressionPanel.close()
+			return
+		end
+		panel.Visible = false
+		ProgressionPanel.open(gui, { call = call, toast = toast, input = CombatInput.kind(), onView = seeRecord })
+	end
+	HunterLive.openProgress = openProgress
+	-- one moment at a time across the middle of the HUD
+	local moments: { any } = {}
+	local showing = false
+	local function nextMoment()
+		local m = table.remove(moments, 1)
+		if not m then
+			showing = false
+			return
+		end
+		showing = true
+		hud:moment(m)
+		task.delay((m.hold or 1.8) + 0.5, nextMoment)
+	end
+	local function moment(m: any)
+		if not HunterLive.walking then
+			toast(m.title .. (if m.sub and m.sub ~= "" then ": " .. m.sub else ""), m.color)
+			return
+		end
+		table.insert(moments, m)
+		if not showing then
+			nextMoment()
+		end
+	end
+	local WHY = {
+		gate = "a Gate cleared", boss = "a Gate's boss put down", fled = "out of a Gate alive", lost = "a raid that went down fighting",
+		held = "a Dungeon Break held", watch = "a Gate stood by to the end", respond = "an incident answered", help = "someone got moving",
+		cache = "a weapon cache", crystal = "a mana crystal", practice = "the practice Gate's construct down",
+	}
+	function HunterLive.onProg(msg: any)
+		if type(msg.view) == "table" then
+			seeRecord(msg.view)
+		elseif type(prog) == "table" then
+			for _, k in { "level", "xp", "into", "need", "available", "shards" } do
+				if msg[k] ~= nil then
+					prog[k] = msg[k]
+				end
+			end
+			prog.state = prog.state or {}
+			prog.state.xp = msg.xp or prog.state.xp
+			if type(msg.mastery) == "table" and type(msg.mastery.id) == "string" then
+				prog.state.mastery = prog.state.mastery or {}
+				prog.state.mastery[msg.mastery.id] = msg.mastery.pts
+			end
+			if type(msg.titles) == "table" then
+				prog.state.titles = prog.state.titles or {}
+				for _, id in msg.titles do
+					prog.state.titles[id] = prog.state.titles[id] or 1
+				end
+				if msg.title then
+					prog.state.title = msg.title
+				end
+			end
+			if (type(msg.mastery) == "table" and msg.mastery.up) or msg.titles then
+				progChanged()
+				hud:setBar({ slots = barSlots() })
+			end
+			paintProgDock()
+		end
+		if ProgressionPanel.isOpen() then
+			ProgressionPanel.apply(msg)
+		end
+		local P = if okProgression then Progression else nil
+		if msg.levelUp then
+			moment({
+				title = "HUNTER LEVEL " .. tostring(msg.levelUp),
+				sub = string.format("A star to chart: %d point%s free%s", msg.available or 1, if (msg.available or 1) == 1 then "" else "s", if CombatInput.kind() == "keys" then "  [J]" else ""),
+				color = GOLD,
+				hold = 2.4,
+			})
+		end
+		for _, id in (type(msg.titles) == "table" and msg.titles) or {} do
+			local t = P and P.titleById[id]
+			if t then
+				moment({ title = "TITLE: " .. t.name, sub = t.how .. "  " .. t.desc, color = C.good, hold = 2.6 })
+			end
+		end
+		local mm = msg.mastery
+		if type(mm) == "table" and mm.up and type(mm.id) == "string" then
+			local ab = Abilities.byId[mm.id]
+			if ab and mm.awakened then
+				moment({ title = string.upper(tostring(mm.name or ab.name)), sub = ab.name .. " has AWAKENED (mastery V)", color = GOLD, hold = 2.6 })
+			elseif ab then
+				toast(string.format("%s: mastery %s", ab.name, ({ "I", "II", "III", "IV", "V" })[mm.rank] or tostring(mm.rank)), GOLD)
+			end
+		end
+		if (msg.gain or 0) >= 40 and WHY[msg.why] then
+			toast(string.format("+%d XP: %s", msg.gain, WHY[msg.why]), Color3.fromRGB(190, 170, 255))
 		end
 	end
 
@@ -1778,7 +1945,8 @@ function HunterLive.start(opts: any?)
 	end)
 	CombatInput.start({
 		active = function()
-			return HunterLive.walking
+			-- (the long game's panel has the controls while it's open)
+			return HunterLive.walking and not ProgressionPanel.isOpen()
 		end,
 		onAction = function(action: string, data: any?)
 			hudAction(action, data)
@@ -1815,6 +1983,9 @@ function HunterLive.start(opts: any?)
 	dockButton("MARKET", 4, Color3.fromRGB(255, 200, 90), function()
 		Market.open(gui, call, toast)
 	end)
+	-- the long game: the Hunter Level, the constellation, mastery, titles (client/UI/ProgressionPanel)
+	progDock = dockButton("HUNTER LV", 6, GOLD, openProgress)
+	paintProgDock()
 	-- your party: who's with you, who you could ask, their odds (client/UI/PartySheet)
 	local okParty, PartySheet = pcall(function()
 		return require(script.Parent:WaitForChild("UI"):WaitForChild("PartySheet"))

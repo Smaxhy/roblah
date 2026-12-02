@@ -110,6 +110,42 @@ function States.combatOff(h)
 	h.combatHud = nil
 end
 
+-- THE LONG GAME (client/UI/ProgressionPanel.luau): a Fighter some way in (the panel's own demo
+-- record, put on the server's profile so the real handlers answer: server/HunterLive/
+-- Progress.luau), on its own layer, at a tab. With no live server, the panel's own stand-in.
+local function progress(h, tab: string, input: string?)
+	States.progressOff(h)
+	h.closeSheets()
+	local Panel = h.ui("ProgressionPanel")
+	local call = nil
+	local ok = pcall(function()
+		local session = h.session()
+		local record = Panel.demoRecord(24, "fighter")
+		session.profile.Data.hlProg = record
+		local res = h.call("hwProg")
+		assert(res and res.ok and res.prog and res.prog.level >= 20, "the server didn't read the record")
+		call = function(action, payload)
+			return h.call(action, payload)
+		end
+	end)
+	if not ok then
+		call = Panel.demoCall(24, "fighter")
+	end
+	local dev = h.device
+	Panel.open(overlay(h), { call = call, input = input or (if dev.touch then "touch" else "keys"), tab = tab })
+	h.wait(0.4)
+	h.assert(h.has("ProgressionPanel"), "the panel didn't open")
+end
+function States.progressOff(h)
+	pcall(function()
+		h.ui("ProgressionPanel").close()
+	end)
+	local real = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+	if real then
+		real:Destroy()
+	end
+end
+
 local STATES = {
 	{
 		name = "title",
@@ -315,6 +351,59 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			combat(h, "lost")
+		end,
+	},
+	{
+		name = "progress-sky",
+		note = "The long game: Hunter Level and XP, points and shards, the title worn; the constellation as a night sky (the Gate and a Fighter's Greatsword charted in part, the stars you can chart ringed in gold), a star read on its card.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky")
+		end,
+	},
+	{
+		name = "progress-pad",
+		note = "The sky on a controller: the binds it answers to under the sky (on a phone: the sky charted one star further, by a tap).",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			if h.device.touch then
+				progress(h, "sky")
+				h.assert(h.press("Chart"), "no CHART on the star's card")
+				h.wait(0.3)
+			else
+				progress(h, "sky", "pad")
+			end
+		end,
+	},
+	{
+		name = "progress-mastery",
+		note = "Mastery: the moves on the bar, rank I to V as five marks, how far to the next, the name each awakens into.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "mastery")
+		end,
+	},
+	{
+		name = "progress-titles",
+		note = "Titles: the one worn, the earned ones with WEAR, how far along the rest are, and what each gives.",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "titles")
+		end,
+	},
+	{
+		name = "progress-levelup",
+		note = "A level up across the combat HUD while you walk the city (the next star to chart, and its key).",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "city")
+			hud:moment({ title = "HUNTER LEVEL 25", sub = "A star to chart: 2 points free" .. (if h.device.touch then "" else "  [J]"), color = h.roblox.Color3.fromRGB(255, 206, 110), hold = 30 })
+			hud:step(0.3)
 		end,
 	},
 	{
