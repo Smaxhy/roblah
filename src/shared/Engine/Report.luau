@@ -180,7 +180,7 @@ function Report.stakesOf(self: any, result: any, gain: any, loss: any, life: any
 			if (h.safety or 0) > 0 then
 				table.insert(bits, string.format("%d%% safer", math.floor(h.safety * 100 + 0.5)))
 			end
-			if (h.sanity or 0) ~= 0 then
+			if (h.sanity or 0) ~= 0 and not self.pack.noSanity then
 				table.insert(bits, string.format("%s%d Sanity a year", if h.sanity > 0 then "+" else "", h.sanity))
 			end
 			note("home", "Home" .. (if #bits > 0 then ": " .. table.concat(bits, ", ") else ""), "good")
@@ -230,12 +230,19 @@ function Report.deathReport(self: any, life: any, cause: any)
 		else
 			table.insert(d.lines, string.format("You tried a %s check against %s and %s.", c.statName, c.foe, if c.won then "passed" else "failed"))
 		end
-		table.insert(d.lines, string.format("Your side: %d coin%s, %d base, +%d a heads, %d%% heads. Theirs: %d coin%s, %d base, +%d a heads.", c.pCoins, if c.pCoins == 1 then "" else "s", c.pBase, c.pCoinPower, c.pHeads, c.fCoins, if c.fCoins == 1 then "" else "s", c.fBase, c.fCoinPower))
-		if c.first == "foe" then
-			table.insert(d.lines, string.format("They were faster (Speed %d against your %d) and struck first.", c.fSpeed or 0, c.pSpeed or 0))
-			table.insert(d.tips, "Train Speed. The faster side strikes first, one-sided, and Speed is how many coins you bring to a fight.")
+		-- (raid mode: a game that doesn't talk in coins says it in plain numbers)
+		local plain = pack.raid ~= nil and pack.raid.auto == true
+		local speedName = (pack.stats[self.roles.speed] and pack.stats[self.roles.speed].name) or "Speed"
+		if plain then
+			table.insert(d.lines, string.format("You: Attack %d, %d strike%s of +%d, %d%% to land. Them: Attack %d, %d strike%s of +%d.", c.pBase, c.pCoins, if c.pCoins == 1 then "" else "s", c.pCoinPower, c.pHeads, c.fBase, c.fCoins, if c.fCoins == 1 then "" else "s", c.fCoinPower))
+		else
+			table.insert(d.lines, string.format("Your side: %d coin%s, %d base, +%d a heads, %d%% heads. Theirs: %d coin%s, %d base, +%d a heads.", c.pCoins, if c.pCoins == 1 then "" else "s", c.pBase, c.pCoinPower, c.pHeads, c.fCoins, if c.fCoins == 1 then "" else "s", c.fBase, c.fCoinPower))
 		end
-		if c.pHeads < 40 then
+		if c.first == "foe" then
+			table.insert(d.lines, string.format("They were faster (%s %d against your %d) and struck first.", if plain then speedName else "Speed", c.fSpeed or 0, c.pSpeed or 0))
+			table.insert(d.tips, if plain then "Train " .. speedName .. ". The faster side strikes first, and it is how many strikes you get." else "Train Speed. The faster side strikes first, one-sided, and Speed is how many coins you bring to a fight.")
+		end
+		if c.pHeads < 40 and not self.pack.noSanity then
 			table.insert(d.tips, string.format("Your Sanity was %d, so your coins came up heads only %d%% of the time. Rest, eat, see people.", life.sanity, c.pHeads))
 		end
 		if c.approach == "reckless" then

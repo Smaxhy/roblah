@@ -13,7 +13,7 @@
 	Mage for most; a Healer for holy and life; an Assassin for venom); other classes that fit a
 	school can learn its first two spells once they have their own class's third skill (a
 	Fighter's fire, earth and sound, a Tanker's frost, earth, holy, life and sound...). Schools
-	need Intelligence (holy and life: Willpower; venom: Agility). Each spell opens that school's
+	need Intelligence (holy and life: Mana; venom: Agility). Each spell opens that school's
 	moves in the city, by rank.
 
 	HUNTER CRAFT: six skills any awakened Hunter can learn, whatever the class (Mana Sensing,
@@ -42,10 +42,11 @@ local function from(r: number)
 	return out
 end
 
+local Mana = require(script.Parent:WaitForChild("Mana"))
 local STAT_ORDER = { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" }
 local STAT_NAME = {
 	strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality",
-	willpower = "Willpower", charisma = "Charisma", luck = "Luck",
+	willpower = "Mana", charisma = "Charisma", luck = "Luck",
 }
 
 -- the live-city abilities (Hunter/Abilities.luau), to say what a skill unlocks there. Found
@@ -76,6 +77,7 @@ local function pct(x: number): number
 	return math.floor(x * 100 + 0.5)
 end
 local function summary(e: any, born: boolean?): string
+	Mana.convert(e)
 	local parts = {}
 	local f = e.fight
 	if f then
@@ -129,13 +131,8 @@ local function summary(e: any, born: boolean?): string
 				table.insert(parts, signed(e.yearly[stat]) .. " " .. STAT_NAME[stat] .. " a year")
 			end
 		end
-		if e.yearly.sanity then
-			table.insert(parts, signed(e.yearly.sanity) .. " Composure a year")
-		end
 	end
-	if e.sanity then
-		table.insert(parts, signed(e.sanity) .. (if born then " Composure" else " Composure now"))
-	end
+	Mana.words(e, parts)
 	if e.money then
 		table.insert(parts, "start with " .. tostring(e.money) .. " million won")
 	end
@@ -432,6 +429,7 @@ local CRAFT = {
 local traits: any = { order = {} }
 local activities = {}
 local function addSkill(id: string, def: any, effects: any)
+	Mana.convert(effects)
 	for k, v in effects do
 		def[k] = v
 	end
@@ -554,10 +552,10 @@ local T = {
 		{ "Light Feet", "assassin", { growth = { agility = 1.25 } }, "Agility grows 25% faster." },
 		{ "Sturdy", "tanker", { toughness = 0.92 }, "8% less damage taken." },
 		{ "Good Eyes", "ranger", { heads = 2 }, "+2% hit chance." },
-		{ "Gentle Hands", "healer", { growth = { willpower = 1.25 } }, "Willpower grows 25% faster." },
+		{ "Gentle Hands", "healer", { growth = { willpower = 1.25 } }, "Mana grows 25% faster." },
 		{ "Scrapper", "fighter", { fight = { base = 1 } }, "+1 Attack." },
 		{ "Savings", "healer", { money = 6 }, "Start with 6 million won." },
-		{ "Calm Breather", "mage", { sanity = 4, heads = 1 }, "+4 Composure, +1% hit chance." },
+		{ "Calm Breather", "mage", { sanity = 4, heads = 1 }, "+16 max MP, +1% hit chance." },
 		{ "Street Smart", "assassin", { clash = { charisma = { base = 1 } } }, "+1 to Charisma checks." },
 		{ "Early Riser", "healer", { yearly = { sanity = 1 } } },
 		{ "Steady Hands", "ranger", { clash = { agility = { base = 1 } }, heads = 1 } },
@@ -569,7 +567,7 @@ local T = {
 		{ "Hard to Kill", "tanker", { toughness = 0.85 }, "15% less damage taken." },
 		{ "Short Fuse", "fighter", { fight = { coinPower = 1 } }, "+1 power per strike." },
 		{ "Sharpshooter", "ranger", { clash = { agility = { base = 2 } } }, "+2 to Agility checks." },
-		{ "Unshaken", "healer", { heads = 3, sanity = 5 }, "+3% hit chance, +5 Composure." },
+		{ "Unshaken", "healer", { heads = 3, sanity = 5 }, "+3% hit chance, +20 max MP." },
 		{ "Silent Steps", "assassin", { heads = 3 }, "+3% hit chance." },
 		{ "Big Frame", "tanker", { stats = { vitality = 10 } }, "+10 Vitality." },
 		{ "Hunter's Instinct", "ranger", { clash = { intelligence = { base = 1 }, agility = { base = 1 } } }, "+1 to Intelligence and Agility checks." },
@@ -586,10 +584,10 @@ local T = {
 		{ "Arcane Prodigy", "mage", { clash = { intelligence = { base = 2, coinPower = 1 } } }, "+2 Attack and +1 power per strike in Intelligence." },
 		{ "Ghost", "assassin", { fight = { coins = 1 } }, "+1 strike in every exchange." },
 		{ "Hawkeye", "ranger", { heads = 5 }, "+5% hit chance." },
-		{ "Warm Light", "healer", { yearly = { vitality = 4, sanity = 1 } }, "+4 Vitality and +1 Composure a year." },
-		{ "Steel Nerves", "tanker", { heads = 3, sanity = 8 }, "+3% hit chance, +8 Composure." },
+		{ "Warm Light", "healer", { yearly = { vitality = 4, sanity = 1 } }, "+4 Vitality a year, MP comes back 6% faster." },
+		{ "Steel Nerves", "tanker", { heads = 3, sanity = 8 }, "+3% hit chance, +32 max MP." },
 		{ "Duelist", "assassin", { fight = { coinPower = 1, base = 1 } }, "+1 Attack and +1 power per strike." },
-		{ "Old Soul", "healer", { growth = { willpower = 1.5, intelligence = 1.2 } }, "Willpower grows 50% faster, Intelligence 20%." },
+		{ "Old Soul", "healer", { growth = { willpower = 1.5, intelligence = 1.2 } }, "Mana grows 50% faster, Intelligence 20%." },
 		{ "Born Raider", "ranger", { money = 15, clash = { luck = { base = 2 } } }, "Start with 15 million won; +2 to Luck checks." },
 		{ "Ember Heart", "mage", { clash = { intelligence = { base = 2 } }, fight = { base = 1 } } },
 		{ "Cold Focus", "assassin", { clash = { agility = { coinPower = 1 } }, sanity = 5 } },
@@ -603,7 +601,7 @@ local T = {
 		{ "Mountain", "tanker", { toughness = 0.75, stats = { vitality = 15 } }, "25% less damage, +15 Vitality." },
 		{ "True Aim", "ranger", { fight = { coinPower = 2 } }, "+2 power per strike." },
 		{ "Lifebinder", "healer", { yearly = { vitality = 8 }, toughness = 0.9 }, "+8 Vitality a year, 10% less damage." },
-		{ "Fearless", "fighter", { heads = 5, sanity = 10 }, "+5% hit chance, +10 Composure." },
+		{ "Fearless", "fighter", { heads = 5, sanity = 10 }, "+5% hit chance, +40 max MP." },
 		{ "Twin Souls", "mage", { growth = 1.35 }, "Every stat grows 35% faster." },
 		{ "Storm-Touched", "mage", { clash = { intelligence = { coinPower = 2 } }, heads = 2 } },
 		{ "Wolf's Patience", "ranger", { heads = 4, fight = { base = 2 } } },
@@ -616,7 +614,7 @@ local T = {
 		{ "Shadowborn", "assassin", { fight = { coins = 1, coinPower = 2 }, heads = 4 }, "+1 strike, +2 power per strike, +4% hit chance." },
 		{ "Unbreaking", "tanker", { toughness = 0.65, stats = { vitality = 25 } }, "35% less damage, +25 Vitality." },
 		{ "Starseeker", "ranger", { heads = 8, fight = { base = 3 } }, "+8% hit chance, +3 Attack." },
-		{ "Miracle Hands", "healer", { yearly = { vitality = 12, sanity = 3 }, heads = 3 }, "+12 Vitality and +3 Composure a year, +3% hit chance." },
+		{ "Miracle Hands", "healer", { yearly = { vitality = 12, sanity = 3 }, heads = 3 }, "+12 Vitality a year, MP comes back 18% faster, +3% hit chance." },
 		{ "Blade Saint", "fighter", { fight = { base = 4, coinPower = 1 }, heads = 3 } },
 		{ "Moonlit Step", "assassin", { fight = { coins = 1, base = 2 }, toughness = 0.9 } },
 		{ "Eye of the Hawk", "ranger", { fight = { coinPower = 2, base = 2 }, heads = 3 } },
@@ -627,7 +625,7 @@ local T = {
 		{ "The One Nobody Sees", "assassin", { fight = { coins = 2, base = 3 }, heads = 8 }, "+2 strikes, +3 Attack, +8% hit chance." },
 		{ "A Wall for a Country", "tanker", { toughness = 0.55, stats = { vitality = 40 }, heads = 4 }, "45% less damage, +40 Vitality, +4% hit chance." },
 		{ "Arrow of Dawn", "ranger", { fight = { coins = 1, coinPower = 3 }, heads = 6 }, "+1 strike, +3 power per strike, +6% hit chance." },
-		{ "Breath of Life", "healer", { yearly = { vitality = 18, sanity = 5 }, toughness = 0.8 }, "+18 Vitality and +5 Composure a year, 20% less damage." },
+		{ "Breath of Life", "healer", { yearly = { vitality = 18, sanity = 5 }, toughness = 0.8 }, "+18 Vitality a year, MP comes back 30% faster, 20% less damage." },
 		{ "Living Element", "mage", { clash = { intelligence = { coins = 1, base = 5, coinPower = 2 } }, toughness = 0.85, heads = 3 } },
 	},
 }
@@ -638,6 +636,7 @@ end
 for _, tier in TIER_ORDER do
 	for _, t in T[tier] do
 		local id = "tal_" .. slug(t[1])
+		Mana.convert(t[3])
 		local def: any = { name = t[1], desc = t[4] or summary(t[3], true), talent = tier, affinity = t[2] }
 		for k, v in t[3] do
 			def[k] = v
@@ -720,7 +719,7 @@ return {
 		},
 		healer = {
 			name = "Healer", color = { 120, 240, 200 }, stat = "willpower", role = "Healing, support",
-			desc = "Willpower. The reason the raid comes home: heals, barriers, holy and life magic.",
+			desc = "Mana. The reason the raid comes home: heals, barriers, holy and life magic.",
 			about = "Healers keep everyone else standing: they close wounds, raise barriers, calm frozen people, and at the top raise a warden of light over the wounded. Twelve skills on the Mending and Light paths, the holy and life schools all the way through (light that mends people and burns monsters; green light that grows), and the first spells of water and arcane.",
 			schools = { "holy", "life", "water", "arcane" },
 		},

@@ -52,7 +52,7 @@ Houses.pityAt = 10
 Houses.pityTier = "rare"
 
 -- how much a house's perk may be worth at each tier (tests/houses_check.luau adds a perk up:
--- 1 a stat point or a Composure point, 2 a million won of a start... see `worth` below)
+-- 1 a stat point, 2 a million won of a start... see `worth` below)
 Houses.budget = { uncommon = { 2, 4.5 }, rare = { 4, 7 }, epic = { 6.5, 11.5 }, legendary = { 11, 16 }, mythic = { 16, 22 } }
 
 Houses.kinds = {
@@ -357,8 +357,9 @@ local function slugOf(name: string): string
 end
 Houses.slug = slugOf
 
+local Mana = require(script.Parent:WaitForChild("Mana"))
 local STAT_ORDER = { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" }
-local STAT_NAME = { strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality", willpower = "Willpower", charisma = "Charisma", luck = "Luck" }
+local STAT_NAME = { strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality", willpower = "Mana", charisma = "Charisma", luck = "Luck" }
 local function signed(n: number): string
 	return (if n >= 0 then "+" else "") .. tostring(n)
 end
@@ -368,15 +369,14 @@ end
 
 -- a perk's numbers in words (so a house's description can never disagree with what it does)
 function Houses.words(e: any): string
+	Mana.convert(e)
 	local parts = {}
 	for _, stat in STAT_ORDER do
 		if e.stats and e.stats[stat] then
 			table.insert(parts, signed(e.stats[stat]) .. " " .. STAT_NAME[stat])
 		end
 	end
-	if e.sanity then
-		table.insert(parts, signed(e.sanity) .. " Composure")
-	end
+	Mana.words(e, parts)
 	if e.money then
 		table.insert(parts, "start with " .. tostring(e.money) .. " million won")
 	end
@@ -418,9 +418,6 @@ function Houses.words(e: any): string
 				table.insert(parts, signed(e.yearly[stat]) .. " " .. STAT_NAME[stat] .. " a year")
 			end
 		end
-		if e.yearly.sanity then
-			table.insert(parts, signed(e.yearly.sanity) .. " Composure a year")
-		end
 		if e.yearly.money then
 			table.insert(parts, signed(e.yearly.money) .. " million won a year")
 		end
@@ -431,12 +428,13 @@ end
 
 -- what a perk is worth, for the tier budgets: a rough common scale
 function Houses.worth(e: any): number
+	Mana.convert(e)
 	local w = 0
 	for key, n in e.stats or {} do
 		-- (Vitality is the Health pool: a point of it is worth far less than a point of a stat)
 		w += if key == "vitality" then n * 0.35 else n
 	end
-	w += (e.sanity or 0) * 0.5
+	w += Mana.worth(e)
 	w += (e.money or 0) * 0.3
 	if e.fight then
 		w += (e.fight.base or 0) * 3 + (e.fight.coins or 0) * 6 + (e.fight.coinPower or 0) * 4
@@ -456,7 +454,7 @@ function Houses.worth(e: any): number
 		end
 	end
 	for key, n in e.yearly or {} do
-		w += if key == "money" then n * 2.5 elseif key == "sanity" then n * 4 else n * 6
+		w += if key == "money" then n * 2.5 else n * 6
 	end
 	return w
 end
@@ -538,6 +536,7 @@ for _, f in FILES do
 			family = true,
 			flags = { "house", "house_" .. slug, "house_t_" .. tierId, "house_k_" .. kind },
 		}
+		Mana.convert(effects)
 		for k, v in effects do
 			def[k] = v
 		end

@@ -72,7 +72,7 @@ function Mood.roll(self: any, life: any, report: any, yearEntry: any)
 			self:push(life, report, e)
 		end
 	end
-	if type(m.sanity) == "number" and m.sanity ~= 0 then
+	if type(m.sanity) == "number" and m.sanity ~= 0 and not self.pack.noSanity then
 		local sc = self.pack.stats.sanity
 		local before = life.sanity
 		life.sanity = math.clamp(life.sanity + m.sanity, sc.min, sc.max)

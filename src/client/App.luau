@@ -958,7 +958,26 @@ function App.start()
 	-- push, for a fight you joined), updated every turn, closed with its end
 	local battleView = nil
 	local bossIntroSeen = {}
+	local dungeonAsked = 0
 	local function openBattle(view)
+		-- (BitLeveling) a raid that is WALKED has no fight screen: the Hunter's own character is
+		-- inside the Gate (server/HunterLive/Dungeon.luau). If this player isn't in there (they
+		-- came back mid-raid), ask to be put back in.
+		if view and view.physical then
+			if battleView then
+				battleView:close()
+				battleView = nil
+				state.battleOpen = false
+			end
+			local ch = Players.LocalPlayer.Character
+			if not (ch and ch:GetAttribute("Dungeon")) and os.clock() - dungeonAsked > 4 then
+				dungeonAsked = os.clock()
+				task.spawn(function()
+					call("dungeonEnter", {})
+				end)
+			end
+			return
+		end
 		if not battleView then
 			local places = (Config.music and Config.music.places) or {}
 			Music.moment(places.boss or places.fight or "battle", 600)

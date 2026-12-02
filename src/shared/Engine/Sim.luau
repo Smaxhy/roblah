@@ -274,6 +274,7 @@ function Sim.new(pack)
 	if pack.hunterWorld then
 		self.lootHook = HunterWorld.loot
 		self.raidHook = HunterWorld.seekRaid
+		self.mpOf = HunterWorld.mana
 		self.fatesById = {}
 		for _, f in HunterWorld.fatesOf(pack) do
 			self.fatesById[f.id] = f
@@ -720,7 +721,8 @@ function Sim:sanityDelta(life, delta: number, guardNow: number?): number
 end
 
 function Sim:changeSanity(life, delta: number, deltas, exact: boolean?)
-	if delta == 0 then
+	-- (pack.noSanity: a game with no such meter. Nothing moves it and nothing reports it.)
+	if delta == 0 or self.pack.noSanity then
 		return
 	end
 	local cfg = self.pack.stats.sanity
@@ -1896,7 +1898,7 @@ function Sim:friendSheet(life: any): any
 	return {
 		stats = stats,
 		maxHealth = self:maxHealthOf(life),
-		sanity = math.floor((life.sanity or 0) + 0.5),
+		sanity = if self.pack.noSanity then nil else math.floor((life.sanity or 0) + 0.5),
 		job = if life.career then (self:rankName(life) .. ", " .. self:careerName(life)) else nil,
 		renown = if rn and rn.rank > 0 then rn.name else nil,
 		form = if formDef then formDef.name else nil,
@@ -2171,7 +2173,7 @@ end
 -- stronger the mind (the `will` stat), the less. E.G.O is paid for like this.
 function Sim:approachCost(life, approach): number
 	local c = approach and approach.sanityCost
-	if type(c) ~= "table" then
+	if type(c) ~= "table" or self.pack.noSanity then
 		return 0
 	end
 	if self:perkFlag(life, "egoMin") then
@@ -2256,7 +2258,7 @@ function Sim:addTrait(life, id: string, extra): boolean
 			life.stats[key] = Util.clamp(life.stats[key] + n, 0, math.max(life.stats[key], self:statCap(life, key)))
 		end
 	end
-	if def.sanity then
+	if def.sanity and not self.pack.noSanity then
 		local sc = self.pack.stats.sanity
 		life.sanity = Util.clamp(life.sanity + def.sanity, sc.min, sc.max)
 	end
@@ -5232,7 +5234,7 @@ function Sim:clashSides(life: any, spec: any, approachId: string?)
 		-- Health past 100 is more to lose, not a stronger check
 		statValue = math.min(100, statValue)
 	end
-	local player = Clash.playerSide(life.first, statValue, life.sanity, form, spec.ignoreSanity, self.pack.clash)
+	local player = Clash.playerSide(life.first, statValue, if self.pack.noSanity then (self.pack.stats.sanity.start or 0) else life.sanity, form, spec.ignoreSanity, self.pack.clash)
 	local bonus = self:statBonus(life, statKey)
 	local headsBonus = 0
 	-- your nature: +1 on the stat you lean on

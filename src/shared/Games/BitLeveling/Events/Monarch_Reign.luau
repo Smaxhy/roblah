@@ -587,7 +587,7 @@ for _, m in REIGNS do
 		choices = {
 			{
 				label = c.hold.label,
-				hint = "(non-canon) Willpower against the power you took.",
+				hint = "(non-canon) Mana against the power you took.",
 				clash = { stat = "willpower", foe = "The power, wanting out", coins = 3, base = 20, coinPower = 6, fixed = true },
 				win = { willpower = 4, sanity = 2, setFlags = flags(held), schedule = nxt(2, 1), log = c.hold.win },
 				lose = { sanity = -6, setFlags = flags(held, "mr_hold_1"), schedule = nxt(2, 1), log = c.hold.lose },

@@ -162,7 +162,7 @@ function Effects.preview(engine, life, result, extraCtx)
 				note(key, Util.clamp(before + d, 0, math.max(cap, if d > 0 then before else 0)) - before)
 			end
 		end
-		if result.sanity ~= nil then
+		if result.sanity ~= nil and not engine.pack.noSanity then
 			local cfg = engine.pack.stats.sanity
 			local d = engine:sanityDelta(life, pick(result.sanity))
 			note("sanity", Util.clamp(life.sanity + d, cfg.min, cfg.max) - life.sanity)

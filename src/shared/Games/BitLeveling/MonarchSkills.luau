@@ -35,19 +35,20 @@
 
 	WHAT ONE DOES: like a class skill (Skills.luau), its numbers are its effects and its
 	description says them: clash bonuses, fight coins and base, heads, toughness, stats, growth,
-	and yearly effects (Vitality, Composure: some authorities cost Composure every year, the
+	and yearly effects (Vitality, MP: some authorities slow a Monarch's MP, the
 	power pressing in; the inner paths give it back; a Monarch's tribute is money a year).
 	In the live city each one opens moves (Hunter/MonarchMoves.luau).
 
 	PRACTICE (the DO tab too): every path has a way to practise it once its first authority is
-	claimed (stats, Composure, sometimes a fight), and every Monarch has a way to hold the power
-	still (Composure back).
+	claimed (stats, sometimes a fight), and every Monarch has a way to hold the power
+	still.
 ]]
 
+local Mana = require(script.Parent:WaitForChild("Mana"))
 local STAT_ORDER = { "strength", "agility", "intelligence", "vitality", "willpower", "charisma", "luck" }
 local STAT_NAME = {
 	strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality",
-	willpower = "Willpower", charisma = "Charisma", luck = "Luck",
+	willpower = "Mana", charisma = "Charisma", luck = "Luck",
 }
 
 -- the live-city moves each authority opens (Hunter/MonarchMoves.luau), found without waiting
@@ -81,6 +82,7 @@ local function pct(x: number): number
 	return math.floor(x * 100 + 0.5)
 end
 local function summary(e: any): string
+	Mana.convert(e)
 	local parts = {}
 	local f = e.fight
 	if f then
@@ -135,16 +137,11 @@ local function summary(e: any): string
 				table.insert(parts, signed(e.yearly[stat]) .. " " .. STAT_NAME[stat] .. " a year")
 			end
 		end
-		if e.yearly.sanity then
-			table.insert(parts, signed(e.yearly.sanity) .. " Composure a year")
-		end
 		if e.yearly.money then
 			table.insert(parts, signed(e.yearly.money) .. " million won a year in tribute")
 		end
 	end
-	if e.sanity then
-		table.insert(parts, signed(e.sanity) .. " Composure now")
-	end
+	Mana.words(e, parts)
 	if #parts == 0 then
 		return ""
 	end
@@ -525,6 +522,7 @@ for _, m in MONARCHS do
 				step = i,
 				reignYear = years,
 			}
+			Mana.convert(effects)
 			for k, v in effects do
 				def[k] = v
 			end

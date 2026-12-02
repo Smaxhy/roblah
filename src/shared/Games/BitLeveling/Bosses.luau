@@ -317,7 +317,7 @@ local FOE = { { 4, 2, 3 }, { 8, 2, 4 }, { 13, 3, 5 }, { 19, 3, 6 }, { 28, 4, 8 }
 -- how long and how hard a rank's halls are, against its boss (tests/raidmode_check prints what
 -- that comes to: how often a Hunter of the rank with middling stats and a plain weapon clears
 -- the raid alone)
-local HALLS = { 1.3, 1.3, 1.0, 1.0, 1.4, 0.8 }
+local HALLS = { 1.3, 1.3, 1.0, 1.0, 1.4, 0.66 }
 for r = 1, 6 do
 	local L = RANK[r]
 	local base, coins, coinPower = FOE[r][1], FOE[r][2], FOE[r][3]

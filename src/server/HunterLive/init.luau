@@ -329,11 +329,15 @@ function HunterLive.install(S)
 			guardUntil[player] = math.max(guardUntil[player] or 0, now + seconds)
 		end
 	end
-	-- a Hunter's mana: the pool grows with rank (and Intelligence and Willpower), and refills
+	-- a Hunter's mana: the pool grows with rank (and Intelligence and Mana), and refills
 	local function manaOf(player: Player, session: any): any
 		local life = lifeOf(session)
-		local rank = rankOf(session)
-		local max, regen = Abilities.manaPool(math.max(1, rank), life and life.stats.intelligence or 0, life and life.stats.willpower or 0)
+		-- (rank, Intelligence, Mana, and what the life's skills, talents, house and gear add)
+		local max, regen = Abilities.manaPool(math.max(1, rankOf(session)), 0, 0)
+		if life then
+			local pool = HW.mana(sim, life)
+			max, regen = pool.max, pool.regen
+		end
 		local m = manas[player]
 		local now = os.clock()
 		if not m then
