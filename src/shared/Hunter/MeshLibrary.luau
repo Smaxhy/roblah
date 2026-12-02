@@ -72,7 +72,19 @@ MeshLibrary.ROLES = {
 	"strip", "plaque", "stud", "gem", "buckle", "knot", "seam", "loop_x",
 	"hair_cap", "hair_back", "hair_fringe", "hair_side", "hair_fall", "hair_spike", "hair_lock", "hair_puff", "hair_shell", "hair_tied",
 	"dome", "brim", "soft_box", "soft_disc",
+	-- the fifth set: sculpted creature parts (a monster's hands, feet, paws, claws, jaws... by name:
+	-- creatureRole below)
+	"hand_beast", "foot_beast", "paw", "hoof", "claw", "fang", "spike", "feather_y", "feather_x", "jaw_beast", "nose", "brow",
+	"loincloth", "boulder", "moss", "fist_golem", "hood_flare", "beak", "bone_x", "bone_z", "hair_crest", "moustache",
+	"grip_x", "grip_y", "grip_z", "pick_head", "bow_limb", "branch", "root_z", "petal", "bloom", "chest_box", "chest_lid", "tongue", "spine_z", "spine_y", "pelvis",
+	-- a boss's extra detail (Hunter/Monsters.bossDetail: unseen parts the kit draws, and the richer
+	-- meshes for the pieces a boss has already)
+	"crown_spiked", "pauldron_boss", "core_rune", "spine_ridge", "wing_ragged_r", "wing_ragged_l", "horn_ram",
+	-- (and the trail of mist under a floating wraith, a lizard's scaled belly)
+	"wisp", "belly_scales",
 }
+-- a newer role's stand-in in an older kit that hasn't got it (the part keeps the mesh it had)
+MeshLibrary.FALLBACK = { grip_x = "rod_x", grip_y = "rod_y", grip_z = "rod_z" }
 -- the roles whose meshes carry Bones (cloth): tagged for physics when they're laid on
 MeshLibrary.SKINNED = { cape_skinned = true, scarf_skinned = true }
 MeshLibrary.PHYSICS_TAG = "SmartBone" -- the tag SmartBone uses, so either it or ours can drive them
@@ -100,6 +112,7 @@ end
 
 -- the role a part plays. `gait` is the monster's (nil on a rig). Weapon parts are "Weapon<Name>".
 local roleByName
+local creatureRole
 local settleFace
 -- an R6 rig's six body parts
 local BODY_ROLES = {
@@ -372,7 +385,9 @@ function roleByName(part: BasePart, gait: string?): string?
 			return "blade_tip"
 		elseif n == "Guard" or n == "Tsuba" then
 			return if n == "Guard" then "guard" else nil
-		elseif n == "Grip" or n == "Shaft" or n == "Haft" or n == "Handle" or n == "Wand" or n == "Baton" or n == "Limb" then
+		elseif n == "Grip" then
+			return "grip_" .. longest(size)
+		elseif n == "Shaft" or n == "Haft" or n == "Handle" or n == "Wand" or n == "Baton" or n == "Limb" then
 			return "rod_" .. longest(size)
 		elseif n == "Head" then
 			return "hammer_head"
@@ -384,7 +399,8 @@ function roleByName(part: BasePart, gait: string?): string?
 		elseif n == "Crescent" then
 			return "scythe_blade"
 		end
-		return nil
+		-- (any other piece: a soft mesh by its shape, a wrap, a rivet, a rib, a flange)
+		return byShape(part, size)
 	end
 	local n = string.gsub(raw, "%d+$", "")
 	if gait == nil then
@@ -445,7 +461,7 @@ function roleByName(part: BasePart, gait: string?): string?
 		elseif gait == "blob" then
 			return "slime"
 		end
-		return nil
+		return creatureRole(part, n, size, gait)
 	elseif n == "Snout" then
 		return "snout"
 	elseif n == "Ear" then
@@ -497,7 +513,111 @@ function roleByName(part: BasePart, gait: string?): string?
 	elseif n == "Point" then
 		return "spear_point"
 	end
-	return nil
+	return creatureRole(part, n, size, gait)
+end
+
+--[[ A MONSTER'S OTHER PARTS: hands, feet, paws, hooves, claws, fangs, spikes, jaws, noses,
+	feathers, belts, bracers, hair, the gear in its hands... by name (CREATURE_NAMES: a role, or a
+	function of the part's size and shape), and whatever no name places, by its shape alone (a soft
+	slab, strip, band, stud: the rig's byShape), so no hard box is left on a dressed monster. A
+	ball stays a ball (eyes, knees, orbs are round already). ]]
+local function isBall(part: BasePart): boolean
+	return part:IsA("Part") and (part :: Part).Shape == Enum.PartType.Ball
+end
+local function longAxis(role: string, size: Vector3): string
+	return role .. "_" .. longest(size)
+end
+local CREATURE_NAMES: { [string]: string | (BasePart, Vector3, string) -> string? } = {
+	Hand = "hand_beast", Fist = "fist_golem", Foot = "foot_beast", Paw = "paw", Talon = "paw", Hoof = "hoof",
+	Claw = "claw", Fang = "fang", Tooth = "fang", Spike = "spike", Thorn = "spike", Spark = function(_, s)
+		return if s.Y >= math.max(s.X, s.Z) * 2 then "spike" else nil
+	end,
+	Jaw = "jaw_beast", Brow = "brow", Loin = "loincloth", Moustache = "moustache", Beak = "beak",
+	Nose = function(part)
+		return if isBall(part) then nil else "nose"
+	end,
+	Feather = function(_, s)
+		return if s.X >= s.Y and s.X >= s.Z then "feather_x" elseif s.Y >= s.Z then "feather_y" else nil
+	end,
+	Finger = function(_, s)
+		local l = longest(s)
+		return if l == "x" then "bone_x" elseif l == "z" and s.Z >= math.max(s.X, s.Y) * 4 then "bone_z" else nil
+	end,
+	WingBone = function(_, s)
+		return if longest(s) == "x" then "bone_x" elseif longest(s) == "z" then "bone_z" else nil
+	end,
+	Hair = function(part, s)
+		if isBall(part) then
+			return "hair_puff"
+		elseif thinX(s) and s.Z > s.Y then
+			return "hair_crest"
+		elseif thinZ(s) then
+			return "hair_fall"
+		elseif thinY(s) then
+			return "hair_cap"
+		end
+		return "hair_puff"
+	end,
+	Crest = function(_, s)
+		return if thinX(s) then "fin" else nil
+	end,
+	Comb = "fin", Flare = "hood_flare", BirdHead = "head_beast", BatHead = "head_beast", ToadHead = "head_beast",
+	Grip = function(_, s)
+		return longAxis("grip", s)
+	end,
+	BowGrip = function(_, s)
+		return longAxis("rod", s)
+	end,
+	Guard = function(part, s)
+		return if not part:IsA("Part") or (part :: Part).Shape ~= Enum.PartType.Cylinder then (if longest(s) == "x" then "guard" else nil) else nil
+	end,
+	BowLimb = "bow_limb", Whip = "tentacle", Quiver = "rod_y", Prod = "rod_x", Bolt = "rod_z", PickHead = "pick_head",
+	StaffSkull = "skull", Leaves = "leaf_crown", Boulder = "boulder", Lump = "boulder", Moss = "moss", RootMat = "moss",
+	Rootlet = "root_z", Twig = "branch", Sprout = "branch", Petal = "petal", Bloom = "bloom",
+	Spine = function(_, s)
+		return if longest(s) == "z" then "spine_z" elseif longest(s) == "y" then "spine_y" else nil
+	end,
+	Pelvis = "pelvis", SegLeg = "leg_insect", Shin = "leg_insect", TalonLeg = "leg_insect", BatLeg = "leg_insect",
+	DrakeLeg = "leg_quad", HindLeg = "leg_quad", FrontLeg = "leg_quad", RiderLeg = "leg", Waist = "segment",
+	Pronotum = "shell_dome", Barding = "armor_plate", Wisp = "wisp",
+	-- what it wears (the rig's clothes' meshes, where the piece has their shape)
+	Bracer = "bracer", Greave = "tube_plate", FurBoot = "tube", Tasset = "plate", Gorget = "collar", Kilt = "skirt_pleat",
+	Hem = "band_flare", Mantle = "mantle", Rib = "band_cord", Belt = "band", Necklace = "band_cord", Beads = "band_cord",
+	Band = "band", Circlet = "band", HelmRim = "band", Sash = "band_wide",
+}
+-- (a mimic's chest and its lid; a toad's or a cockatrice's body; a fire elemental's tongues)
+local GAIT_NAMES: { [string]: { [string]: string } } = {
+	hop = { Chest = "chest_box", Lid = "chest_lid", Tongue = "tongue", Body = "body_quad" },
+	biped = { Body = "body_flyer" },
+	orbit = { Tongue = "flame_core", Trail = "flame_core" },
+	centaur = { Body = "body_quad" },
+}
+function creatureRole(part: BasePart, n: string, size: Vector3, gait: string?): string?
+	local g = GAIT_NAMES[gait or ""]
+	if g and g[n] then
+		return g[n]
+	end
+	local named = CREATURE_NAMES[n]
+	local role: string? = nil
+	if type(named) == "function" then
+		role = named(part, size, n)
+	elseif type(named) == "string" then
+		role = named
+	end
+	if role then
+		-- (a worn piece only where it has the shape its mesh needs: a belt that is a ring...)
+		local fits = SHAPE_OF[role]
+		if fits == nil or fits(size) then
+			return role
+		end
+	end
+	if isBall(part) then
+		return nil
+	end
+	return byShape(part, size)
+end
+MeshLibrary.creatureRole = function(part: BasePart, gait: string?): string?
+	return creatureRole(part, string.gsub(part.Name, "%d+$", ""), part.Size, gait)
 end
 
 -- ── the kit ──────────────────────────────────────────────────────────────────
@@ -695,6 +815,10 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			-- an older kit without the asked-for mesh: the part's name still finds one
 			role = roleByName(p, gait)
 			t = role and template(role)
+		end
+		if role and not t and MeshLibrary.FALLBACK[role] then
+			role = MeshLibrary.FALLBACK[role]
+			t = template(role :: string)
 		end
 		if t then
 			local m = t:Clone()
