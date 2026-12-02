@@ -578,6 +578,7 @@ function HunterLive.start(opts: any?)
 		if type(d.prog) == "table" and HunterLive.onProg then
 			HunterLive.onProg(d.prog)
 		end
+		pcall(function() require(script.Parent:FindFirstChild("LiveEvents") :: any).on(d) end) -- (city events: client/LiveEvents, the events HUD)
 	end)
 	task.spawn(function()
 		local res = call("hwLive")

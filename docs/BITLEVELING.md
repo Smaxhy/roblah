@@ -531,6 +531,77 @@ controller's View button while you walk).
   casts that, never the bare move. A player with nothing charted casts every move exactly as
   written.
 
+## Live events
+
+The big shared moments of the live city, run by an **event director**
+(`server/HunterLive/Events.luau`, the world boss in `WorldBoss.luau`) on the city's own clock.
+It starts one every 4 to 7 minutes (sooner the more Hunters are walking, never before the city's
+first Gate is due), picks it by how many are walking and how strong they are (a rank under D
+rarely gets a Red Gate), and sizes it to the crowd's middle rank. Every event is announced with
+a toast, a LIVE line in each walking life's news, a line on the plaza screen and the `"cine"`
+**eventStart** for the cinematics; one at a time is the director's own, while breaks and red
+Gates from the street run alongside. The numbers are `Config.hunterLive.events` (anything left
+out takes `Events.DEFAULTS`).
+
+| Event | How it starts | How it plays | How it ends |
+|---|---|---|---|
+| **Dungeon Break** | Every Gate that breaks in the street; or an *unstable Gate* the director opens, which breaks after 14 s | Its monsters pour out in **waves** (3-6 by rank, one more with 4+ Hunters; a wave when the street is nearly clear or every 28 s, up to 14 alive), the Gate's own family through `Npcs.spawnMonster` and `MonsterAI`. Then its **keeper** comes out: the family's leader, scaled 1.35x, 7x its Health (more per Hunter), a boss. Civilians flee; up to 5 near it **cower** and can be led to a shelter (hold E, *Lead to safety*) for a bonus | The keeper falls (won). Nobody landing a blow for 50 s: it **escalates** (twice at most): one more wave, bigger waves, and a second street it pours into. After 5 minutes the Association contains it |
+| **World boss** | Every 20-30 minutes (the first after 8), at a landmark (`Map.landmarks`, else the plaza, park, lot, yard or site) | See below | It falls (won), or after 10 minutes it sinks back under the street |
+| **Gate storm** | The director | 3-5 Gates tear open across the city a second apart. Stand within 30 studs of one to **seal** it: 6 + 2 x its rank seconds, faster with more Hunters and for one of its rank or higher | After 100 s the least-sealed one **breaks** (a Dungeon Break). After 170 s the Association closes the rest. Won if Hunters sealed half |
+| **Mana surge** | The director | Crystals fall over a district (`Map.districts`, else round a landmark) on its sidewalks: 2 every 3 s, up to 24 lying there, at the crowd's rank (sometimes one higher). They are the city's own crystals: pick them up as usual | After 150 s; what's left fades |
+| **Red Gate alarm** | A Gate in the street turns red (the director can open one that will) | The Association calls every Hunter to it. Monsters force their way out every 14 s (2-4, up to 8) while the raid is sealed inside | The Gate opens again |
+| **Hunter's patrol** | The director | The Association posts 4 checkpoints across the city; each Hunter walks them in order (their beam shows the next one), and something waits at the third. The first patrol a Hunter finishes each day (UTC) pays a bonus | After 4 minutes, or when everyone walking it is done |
+
+**The world boss.** An original colossus of the kit's monsters, scaled to 30-60 studs:
+Rimeheart the Frost Giant, Bastion the Rock Colossus, Old Cairn the Mountain That Walks, Cinderjaw
+the Cinder Colossus, Ashmaw the Ember Wyrm, Hollowcoil the Wyrm Under the Street. Everyone in the
+city gets the `"cine"` **worldBoss**; for its hold (4 s) it climbs out of the street and is
+inert: it isn't among the city's monsters, so nothing touches it. Then its Health is set by who
+is there (700 x each Hunter's rank blow, summed: a C-rank alone 35,000, a C and an E 44,800, an
+S-rank 266,000) and grows for every Hunter who joins late (at the same share). Hunters hit it
+through a stand-in at the street under it that carries its Humanoid, so every blow, move, curse,
+burn, parry and kill credit works unchanged; a parry exposes it. Its blows are all marked on
+the floor first (fx `telegraph`, drawn like a dungeon boss's): a **stomp** where you stand, a
+**sweep** in front of it, a **quake** down a line, **falling rock**, a **shockwave** that leaves
+the middle safe, and in the last phase a **cataclysm**. What one takes is a share of the Health
+*of the Hunter it lands on* (a fifth to a third, a little more in later phases, before guard and
+toughness), so an
+E-rank crowd is never one-shot and an S-rank still feels it. At two thirds and one third it
+**roars** (everyone near is staggered) and its **kin** come (its own family at the crowd's rank).
+
+**Contribution and rewards.** Every blow on an event's monsters counts (20 blows of your own
+rank's weight is a point, so an E-rank's effort counts as much as an S-rank's), and so does
+being there, every civilian led out (2 points), every Gate sealed (3) and every crystal (0.5).
+Everyone with half a point is paid when it ends, by their share of the average:
+XP by the event's rank, money in the life by their own rank, mana shards, the record's counts
+(`events`, `escorted`, `sealed`, `worldBosses`, `wbossTop`, and a world boss counts for the
+bounty board's **Boss bounty**), all through `server/HunterLive/Progress` (`grant`). An event
+the Association had to finish pays a third. The world boss's titles: **Colossus Breaker** (one
+down), **Skyline Guardian** (ten), **Tip of the Spear** (the most damage on one); and **Answered
+the Call**, **Always There**, **Safe Passage** (ten led out), **Stormbreaker** (ten sealed),
+**On the Beat** (ten patrols).
+
+**The events HUD** (`client/LiveEvents.luau`, fed by one line in `client/HunterLive.luau`): a card
+per event on the right (its name and kind, a timer, the line under it, the objective, the waves or
+Gates sealed, the people waiting to be led out, the boss's Health and phase, the **top damage**
+list and the Association's bounty for a world boss, and **your part**), a banner when one starts,
+what you earned when it's over, and a **beam** of light into the sky over its place with its name
+and distance (one per open Gate in a storm; a green one over the nearest shelter while you're
+leading someone there). The server sends `{ liveEvents }` every second to each Hunter in the city,
+`{ liveEventEnd }` and `{ liveFx }` (crystals falling, a roar).
+
+**The cutscenes** (`{ fx = "cine", kind, ... }` on `Remotes.HunterLive`, played by the
+cinematics): **gateOpen** (`at, rank, red, title, sub`) to the Hunters within 250 studs who are in
+the city (not in a Gate or a duel) whenever a Gate opens, breaks or turns red (one a Hunter every
+6 s unless it's red or a break); **worldBoss** (`at, look, title, sub, rank, hold, scale`; the model carries `Boss` and `Kind`) to everyone in
+the city when one rises (instead of eventStart); **eventStart** (`at, title, sub, rank, kind2` =
+the event's id, `red`) to everyone in the city when any other event starts.
+
+Admins can start one with the `hwEventStart { kind }` handler (`break`, `worldBoss`,
+`gateStorm`, `crystalRain`, `redAlarm`, `patrol`); `hwEvents` lists what's running. When an event ends,
+everything it made goes with it: its monsters, the boss and its stand-in, its crystals, the
+escort prompts (the crystals its fallen monsters dropped stay as loot, and fade as usual).
+
 ## Monsters and bosses
 
 The bestiary has **172 kinds of monster in 40 families**, E to S (`Hunter/Monsters.luau` builds
@@ -864,6 +935,7 @@ lune run tests/raidmode_check 40                # licences, the roster, the call
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
+lune run tests/events_check                     # every live event start to end on a live server: waves, the world boss, storms, surges, red alarms, the cines, the events HUD
 lune run tests/chapters_check 16                # the Hunter's Chapters: every Gate whole, every line said, world lines, words; lives meet them in order
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
