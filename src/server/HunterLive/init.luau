@@ -1079,6 +1079,10 @@ function HunterLive.install(S)
 				if took > 0 and m.hitWith then
 					applyStatus(victim, MonsterAI.STATUS[m.hitWith], took)
 				end
+				-- (a vampiric elite mends itself with every blow that lands)
+				if took > 0 and m.vampiric and m.hum.Health > 0 then
+					m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * m.vampiric)
+				end
 				local hp = (ch.HumanoidRootPart :: BasePart).Position
 				fx("hit", { from = { pos.X, pos.Y, pos.Z }, to = { hp.X, hp.Y, hp.Z }, rank = m.rank, player = victim.UserId, kind = m.kind })
 			end
@@ -1220,6 +1224,10 @@ function HunterLive.install(S)
 		end
 		if (m.exposedUntil or 0) > os.clock() then
 			amount *= m.exposeMult or 1
+		end
+		-- (an armored elite: a light blow glances off; a crit, a heavy blow or a skill gets through)
+		if m.armor and not crit and not m.armorOpen then
+			amount *= m.armor
 		end
 		m.hum:TakeDamage(amount)
 		local mr = m.model.PrimaryPart
@@ -1404,7 +1412,11 @@ function HunterLive.install(S)
 				radius = ab.radius, range = ab.range, duration = ab.duration,
 			}
 			local function apply(m: any, amount: number, from: Vector3)
-				if hurt(m, amount, life) then
+				-- (a skill gets through an armored elite's plating)
+				m.armorOpen = true
+				local hit = hurt(m, amount, life)
+				m.armorOpen = nil
+				if hit then
 					hits += 1
 				end
 				if ab.slow then
@@ -2077,7 +2089,10 @@ function HunterLive.install(S)
 					local reach = (if heavy then 12 else 9) + m.def.size * 2
 					if off.Magnitude < reach and (off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25)) then
 						local crit = math.random() < cs.crit
+						-- (a heavy blow breaks through an armored elite's plating)
+						m.armorOpen = heavy or nil
 						local landed = hurt(m, base * mult * (if crit then cs.critMult else 1), life, crit)
+						m.armorOpen = nil
 						hitAny = hitAny or landed or not m.rival
 						if last and m.hum.Health > 0 and not m.boss and (landed or not m.rival) then
 							-- the last blow of a chain, and any heavy one, staggers what it lands on

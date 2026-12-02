@@ -476,6 +476,10 @@ function Dungeon.install(L: any)
 	end
 
 	-- a room's monsters come out
+	-- (elites and traps: defined further down, with the telegraphs they use)
+	local makeElite: (any, any, string) -> ()
+	local setTraps: (any, any) -> ()
+	local AFFIX_ORDER = { "armored", "swift", "vampiric", "volatile" }
 	local function wake(inst: any, index: number)
 		local room = inst.rooms[index]
 		if not room or room.state ~= "wait" then
@@ -521,6 +525,15 @@ function Dungeon.install(L: any)
 			table.insert(room.monsters, m)
 		end
 		room.total = #room.monsters
+		-- an elite, now and then (not on the way into a break, and not in an E-rank Gate)
+		if room.kind ~= "boss" and inst.kind ~= "break" and inst.rank >= 2 and #room.monsters >= 3 then
+			local roll = ((inst.id * 13 + room.index * 7) % 100) / 100
+			if roll < 0.55 or inst.kind == "red" then
+				local m = room.monsters[((inst.id + room.index) % #room.monsters) + 1]
+				makeElite(inst, m, AFFIX_ORDER[((inst.id * 3 + room.index) % #AFFIX_ORDER) + 1])
+			end
+		end
+		setTraps(inst, room)
 		if room.kind == "boss" and room.bossId then
 			local def = Battle.def(sim, room.bossId)
 			local kind, scale = bossKind(room.bossId, inst.rank)
@@ -561,7 +574,7 @@ function Dungeon.install(L: any)
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
 		teleId += 1
 		local id = teleId
-		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner }
+		local msg = { id = id, shape = shape, at = { at.X, at.Y, at.Z }, time = after, source = opts.source or "boss", radius = opts.radius, length = opts.length, width = opts.width, angle = opts.angle, inner = opts.inner }
 		if opts.dir then
 			msg.dir = { opts.dir.X, opts.dir.Y, opts.dir.Z }
 		end
@@ -655,6 +668,189 @@ function Dungeon.install(L: any)
 				L.dropCrystal(at + Vector3.new(math.cos(ang) * 6, 0, math.sin(ang) * 6), inst.rank, floorY)
 			end
 		end
+	end
+
+	-- ELITES: now and then a room has one monster that is more than the rest, outlined in its
+	-- colour and named for what it is: ARMORED (light blows glance off it: a heavy blow, a crit or
+	-- a skill gets through), SWIFT (faster, and its blows come with less warning), VAMPIRIC (every
+	-- blow it lands mends it), VOLATILE (when it falls it bursts: get clear of the ring). Three
+	-- times the Health, a little bigger, harder hitting.
+	local AFFIX = {
+		armored = { name = "Armored", color = Color3.fromRGB(200, 205, 215) },
+		swift = { name = "Swift", color = Color3.fromRGB(120, 230, 255) },
+		vampiric = { name = "Vampiric", color = Color3.fromRGB(220, 60, 90) },
+		volatile = { name = "Volatile", color = Color3.fromRGB(255, 150, 40) },
+	}
+	D.AFFIX = AFFIX
+	makeElite = function(inst: any, m: any, affix: string)
+		local a = AFFIX[affix]
+		if not a or m.elite then
+			return
+		end
+		m.elite = affix
+		m.hum.MaxHealth *= 3
+		m.hum.Health = m.hum.MaxHealth
+		m.def.dmg *= 1.4
+		if affix == "armored" then
+			m.armor = 0.4
+		elseif affix == "swift" then
+			m.swift = true
+			m.hum.WalkSpeed *= 1.35
+			m.def.speed = (m.def.speed or m.hum.WalkSpeed) * 1.35
+		elseif affix == "vampiric" then
+			m.vampiric = 0.06
+		end
+		pcall(function()
+			m.model:ScaleTo(1.25)
+		end)
+		local hl = Instance.new("Highlight")
+		hl.Name = "EliteGlow"
+		hl.FillColor = a.color
+		hl.OutlineColor = a.color
+		hl.FillTransparency = 0.82
+		hl.OutlineTransparency = 0.1
+		hl.DepthMode = Enum.HighlightDepthMode.Occluded
+		hl.Parent = m.model
+		local def = Monsters.DEFS[m.kind]
+		m.model:SetAttribute("Elite", affix)
+		m.model:SetAttribute("EliteName", a.name .. " " .. tostring((def and def.name) or m.kind))
+		local root = m.model.PrimaryPart
+		if root then
+			fxTo(inst, "elite", { affix = affix, name = a.name, at = { root.Position.X, root.Position.Y, root.Position.Z } })
+		end
+	end
+	D.makeElite = makeElite
+
+	-- TRAPS: a hall can have pressure plates that send spikes up through the floor every few
+	-- seconds while its monsters are awake: the ring shows where, a moment before
+	local TRAP_DMG = { 14, 24, 40, 70, 120, 220 }
+	setTraps = function(inst: any, room: any)
+		if room.kind == "boss" or inst.kind == "break" then
+			return
+		end
+		local spawns = room.layout.spawns or {}
+		local n = if inst.rank >= 3 then 2 else 1
+		room.traps = {}
+		for i = 1, n do
+			local at = spawns[((inst.id * 7 + room.index * 5 + i * 3) % math.max(1, #spawns)) + 1]
+			if at then
+				table.insert(room.traps, { at = at, radius = 6, every = 6.5 + i * 1.3, nextT = os.clock() + 3 + i * 1.7 })
+			end
+		end
+	end
+	local function stepTraps(inst: any, room: any, now: number)
+		for _, t in room.traps or {} do
+			if now >= t.nextT then
+				t.nextT = now + t.every
+				telegraph(inst, "circle", t.at, { radius = t.radius, source = "trap" }, 1.1, TRAP_DMG[math.clamp(inst.rank, 1, 6)], nil)
+			end
+		end
+	end
+
+	-- CHESTS: a cleared hall sometimes leaves one, and the boss always does (a bigger one). Each
+	-- Hunter in there can open it once: mana crystals' worth of money, sometimes a potion for
+	-- the road, sometimes a weapon (a boss's chest, often).
+	local CHEST_PAY = { 1, 2, 4, 8, 16, 40 }
+	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean)
+		local model = Instance.new("Model")
+		model.Name = if big then "BossChest" else "Chest"
+		local s = if big then 1.6 else 1
+		local base = Vector3.new(at.X, floorY, at.Z)
+		local function part(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material): BasePart
+			local p = Instance.new("Part")
+			p.Name = name
+			p.Anchored = true
+			p.Size = size * s
+			p.CFrame = cf
+			p.Color = color
+			p.Material = material
+			p.TopSurface = Enum.SurfaceType.Smooth
+			p.BottomSurface = Enum.SurfaceType.Smooth
+			p.Parent = model
+			return p
+		end
+		local wood = Color3.fromRGB(110, 70, 42)
+		local metal = if big then Color3.fromRGB(214, 172, 70) else Color3.fromRGB(120, 124, 132)
+		local body = part("Body", Vector3.new(4, 2.2, 2.6), CFrame.new(base + Vector3.new(0, 1.1 * s, 0)), wood, Enum.Material.Wood)
+		model.PrimaryPart = body
+		local lid = part("Lid", Vector3.new(4.1, 0.9, 2.7), CFrame.new(base + Vector3.new(0, 2.65 * s, 0)), wood:Lerp(Color3.new(0, 0, 0), 0.1), Enum.Material.Wood)
+		for _, x in { -1.4, 0, 1.4 } do
+			part("Band", Vector3.new(0.3, 3.2, 2.8), CFrame.new(base + Vector3.new(x * s, 1.6 * s, 0)), metal, Enum.Material.Metal).CanCollide = false
+		end
+		part("Lock", Vector3.new(0.6, 0.7, 0.3), CFrame.new(base + Vector3.new(0, 2.1 * s, 1.4 * s)), metal, Enum.Material.Metal).CanCollide = false
+		local glow = part("Glow", Vector3.new(3.6, 0.2, 2.2), CFrame.new(base + Vector3.new(0, 2.25 * s, 0)), if big then Color3.fromRGB(255, 210, 120) else Color3.fromRGB(140, 200, 255), Enum.Material.Neon)
+		glow.CanCollide = false
+		glow.Transparency = 0.35
+		local light = Instance.new("PointLight")
+		light.Color = glow.Color
+		light.Range = if big then 16 else 10
+		light.Brightness = 1.4
+		light.Parent = glow
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "Open"
+		prompt.ObjectText = if big then "The boss's hoard" else "A chest"
+		prompt.HoldDuration = 0.6
+		prompt.MaxActivationDistance = 10
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = body
+		model:SetAttribute("Chest", if big then "boss" else "room")
+		model.Parent = folder
+		local chest = { model = model, opened = {}, big = big, body = body, lid = lid, scale = s, inst = inst }
+		inst.chests = inst.chests or {}
+		table.insert(inst.chests, chest)
+		prompt.Triggered:Connect(function(player: Player)
+			D.openChest(chest, player)
+		end)
+		return chest
+	end
+	D.spawnChest = spawnChest
+	-- a Hunter opens a chest (each once): money, sometimes a weapon, sometimes a potion
+	function D.openChest(chest: any, player: Player): boolean
+		local inst = chest.inst
+		local big = chest.big
+		if byPlayer[player] ~= inst or chest.opened[player] then
+			return false
+		end
+		chest.opened[player] = true
+		local session = S.sessions[player]
+		local life = session and L.lifeOf(session)
+		if not life then
+			return false
+		end
+		local w = L.walking[player]
+		local report = sim.newReport and sim.newReport() or { entries = {} }
+		local pay = CHEST_PAY[math.clamp(inst.rank, 1, 6)] * (if big then 3 else 1)
+		local result: any = { money = pay, log = if big then string.format("You opened the boss's hoard: %d million won in mana stones.", pay) else string.format("You found a chest in the Gate: %d million won in mana stones.", pay) }
+		if math.random() < (if big then 0.55 else 0.12) then
+			result.loot = { rank = inst.rank, chance = 1 }
+			result.log ..= " And a weapon."
+		end
+		sim:applyResult(life, result, report)
+		local gotPotion = false
+		if w and not inst.done and (w.potions or 0) < 3 and math.random() < (if big then 1 else 0.35) then
+			w.potions = (w.potions or 0) + 1
+			gotPotion = true
+			if player.Character then
+				player.Character:SetAttribute("Potions", w.potions)
+			end
+		end
+		local res = S.lifeResponse(session, report)
+		if gotPotion then
+			res.toast = "A potion, too."
+		end
+		S.pushTo(player, res)
+		local p = chest.body.Position
+		fxTo(inst, "chest", { player = player.UserId, big = big or nil, at = { p.X, p.Y, p.Z }, pay = pay, weapon = result.loot ~= nil or nil, potion = gotPotion or nil })
+		-- (the lid swings back for whoever looks)
+		if not chest.lidOpen then
+			chest.lidOpen = true
+			local sc = chest.scale
+			pcall(function()
+				chest.lid.CFrame = chest.lid.CFrame * CFrame.new(0, 0.6 * sc, -1.2 * sc) * CFrame.Angles(math.rad(-70), 0, 0)
+			end)
+		end
+		tell(inst)
+		return true
 	end
 
 	-- the end: what the raid gives or costs lands on every life in it (Engine/Battle.finish)
@@ -788,6 +984,12 @@ function Dungeon.install(L: any)
 			pcall(Npcs.removeResponder, r)
 		end
 		inst.allies = {}
+		for _, c in inst.chests or {} do
+			pcall(function()
+				c.model:Destroy()
+			end)
+		end
+		inst.chests = {}
 		for player in inst.players do
 			if byPlayer[player] == inst then
 				putOutside(player)
@@ -1003,6 +1205,15 @@ function Dungeon.install(L: any)
 			end
 			return
 		end
+		-- a Red Gate has sealed behind them: the only way out is through
+		if inst.kind == "red" then
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			L.event:FireClient(player, { fx = "story", who = "", line = "The Gate has sealed behind you. The only way out is through its boss.", tone = "danger" })
+			if root then
+				L.event:FireClient(player, { fx = "sealed", at = { root.Position.X, root.Position.Y, root.Position.Z } })
+			end
+			return
+		end
 		inst.players[player] = "fled"
 		local life = lifeOfPlayer(player)
 		if #standing(inst) == 0 then
@@ -1151,11 +1362,16 @@ function Dungeon.install(L: any)
 				end
 			elseif room and room.state == "active" then
 				local left = 0
+				stepTraps(inst, room, now)
 				for _, m in room.monsters do
 					if not m.fallen and hpOf(m) <= 0 then
 						-- it comes apart where it fell; sometimes it leaves a crystal
 						m.fallen = true
 						local root = m.model.PrimaryPart
+						if root and m.elite == "volatile" then
+							-- (a volatile elite bursts: the ring shows how far)
+							telegraph(inst, "circle", root.Position, { radius = 10, source = "elite" }, 1.1, m.def.dmg * 2, nil)
+						end
 						if root then
 							local p = root.Position
 							L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
@@ -1232,7 +1448,12 @@ function Dungeon.install(L: any)
 					if room.kind == "boss" or inst.at >= #inst.rooms then
 						rewardCrystals(inst, room.layout.bossSpot or at, 3 + inst.rank, room.layout.floorY)
 						finish(inst, "won")
+						pcall(spawnChest, inst, room.layout.bossSpot or at, room.layout.floorY, true)
 					else
+						-- sometimes a hall leaves a chest
+						if ((inst.id * 11 + inst.at * 17) % 100) < 40 then
+							pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), room.layout.floorY, false)
+						end
 						inst.state = "cleared"
 						if room.door then
 							local dp = room.door.Position

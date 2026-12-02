@@ -355,7 +355,7 @@ for r = 1, 6 do
 		choices = {
 			{
 				label = "Push for the boss",
-				hint = "The only way out is through it, in turns, with whoever's left. This is {gTrueRank} now.",
+				hint = "The Gate has sealed: the only way out is through its boss, with whoever's left. This is {gTrueRank} now.",
 				hw = "fought",
 				go = true,
 				halls = "halls_" .. string.lower(RANKS[math.min(6, r + 1)]),

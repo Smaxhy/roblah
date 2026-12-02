@@ -1830,6 +1830,82 @@ do
 				D.storyDefs.test_story = nil
 			end
 
+			-- 6. a Red Gate seals; its halls have an elite and traps; chests pay out
+			do
+				local life7 = raider(4249)
+				check(goIn(life7, "hw_red_C"), "a Red Gate can be gone into")
+				local inst7 = D.of(serverPlayer)
+				check(inst7 and inst7.kind == "red", "and it is a Red Gate")
+				step(16)
+				local room7 = inst7.rooms[1]
+				local elite = nil
+				for _, m in room7.monsters do
+					if m.elite then
+						elite = m
+					end
+				end
+				check(elite ~= nil and elite.model:GetAttribute("EliteName") ~= nil and elite.model:FindFirstChild("EliteGlow") ~= nil, "a Red Gate's halls always hold an elite, outlined and named (" .. tostring(elite and elite.model:GetAttribute("EliteName")) .. ")")
+				local nT = #serverLog.one
+				for _ = 1, 40 do
+					local h7 = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+					h7.Health = h7.MaxHealth
+					step(1)
+				end
+				local traps = 0
+				for k = nT + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.fx == "telegraph" and d.source == "trap" then
+						traps += 1
+					end
+				end
+				check(#(room7.traps or {}) >= 1 and traps >= 2, "its halls have traps that mark the floor before they go off (" .. traps .. ")")
+				-- armored: a light blow glances off, a heavy one gets through
+				local target = nil
+				for _, m in room7.monsters do
+					if D.hpOf(m) > 0 and not m.elite then
+						target = m
+					end
+				end
+				D.makeElite(inst7, target, "armored")
+				fakeNow += 12 -- (whatever the room's casters left on the Hunter wears off first)
+				target.hum.MaxHealth, target.hum.Health = 1e6, 1e6
+				local ch7 = serverPlayer.Character
+				local light = math.huge
+				for _ = 1, 3 do
+					ch7:PivotTo(roblox.CFrame.new(target.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+					fakeNow += 3
+					local was = target.hum.Health
+					serverLog.onServer(serverPlayer, "attack")
+					light = math.min(light, was - target.hum.Health)
+				end
+				target.armor = nil
+				local plain = math.huge
+				for _ = 1, 3 do
+					ch7:PivotTo(roblox.CFrame.new(target.model.PrimaryPart.Position + roblox.Vector3.new(0, 0, 2)))
+					fakeNow += 3
+					local was = target.hum.Health
+					serverLog.onServer(serverPlayer, "attack")
+					plain = math.min(plain, was - target.hum.Health)
+				end
+				check(light > 0 and light < plain * 0.6, string.format("an armored elite turns light blows (%.0f against %.0f)", light, plain))
+				target.hum.Health = 1
+				-- the seal
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				check(D.of(serverPlayer) == inst7 and not inst7.done, "you can't walk out of a Red Gate: it has sealed")
+				-- a chest
+				local money = life7.money
+				local chest = D.spawnChest(inst7, room7.layout.center, room7.layout.floorY, true)
+				check(chest and chest.model.Parent ~= nil and chest.model:FindFirstChildWhichIsA("BasePart") ~= nil, "a chest stands in the room, built from parts")
+				local opened = D.openChest(chest, serverPlayer)
+				local again = D.openChest(chest, serverPlayer)
+				check(opened and not again and life7.money > money, string.format("opening it pays (%d -> %d), once", money, life7.money))
+				-- out: the boss has to go first; here, the life is simply ended for the test
+				D.finish(inst7, "fled")
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				step(40)
+				check(chest.model.Parent == nil, "and the chest goes with the Gate")
+			end
+
 			-- ── DUELS, FOUGHT FOR REAL (server/HunterLive/Arena.luau, through server/Duels) ──
 			do
 			local Ar = S.HunterLive.arena
