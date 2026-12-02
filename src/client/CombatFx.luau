@@ -982,7 +982,7 @@ function CombatFx.bolt(a: Vector3, b: Vector3, o: any?)
 			if i > 1 and i < BOLT_POINTS then
 				p += side * (math.random() - 0.5) * 2 * jitter + up * (math.random() - 0.5) * 2 * jitter
 			end
-			r.atts[i].WorldPosition = p
+			r.atts[i].Position = r.part.CFrame:PointToObjectSpace(p)
 		end
 	end
 	r.part.CFrame = CFrame.new(a)

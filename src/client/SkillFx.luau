@@ -22,7 +22,12 @@
 
 	Everything is client-side: anchored, non-colliding, never queried or touched, cleaned up
 	with Debris, animated with TweenService (and short task loops for things that orbit or walk).
-	Particles use Roblox's own textures (sparkles_main, fire_main, smoke_main and friends).
+	(v-fx) The primitives are layered (client/CombatFx): flashes are a flare, a core and a ring
+	with a pooled light; shockwaves a crisp flat ring over a floor-flash; slashes, crescents,
+	lances and lightning are Beams with white-hot cores; projectiles carry glows and tapered
+	trails; implosions pull motes in; glyphs are turning rings of runes (the generated magic
+	circle once published). Particles use Roblox's own textures (sparkles_main, fire_main,
+	smoke_main and friends) until the generated ones (tools/vfx, Hunter/VfxAssets) are in.
 	An effect stays under SkillFx.MAX_PARTS parts; when the folder is already crowded every
 	effect draws about half as much. Big ones shake the camera (the caller's shake code).
 
@@ -36,6 +41,7 @@ local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Abilities = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities"))
+local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
 
 local SkillFx = {}
 SkillFx.MAX_PARTS = 90
@@ -86,6 +92,11 @@ end
 local WHITE = Color3.new(1, 1, 1)
 
 -- ── primitives ──
+-- (v-fx) Each primitive is built from layers: ParticleEmitters with size/transparency curves,
+-- Beams with colour and width gradients, a light that flares (client/CombatFx's pooled lights),
+-- and parts only where something is solid. Roblox's own textures until the generated ones
+-- (tools/vfx, Hunter/VfxAssets) are published; then those (CombatFx.tex). Every part here is
+-- anchored, non-colliding and handed to Debris; nothing is left behind.
 local function root(): Instance
 	return ctx.root
 end
@@ -93,8 +104,14 @@ local function crowded(): boolean
 	local r = ctx.root
 	return r ~= nil and #r:GetChildren() > 450
 end
+-- how many of something to draw: half in a crowded folder, and less on Lite or a phone
 local function Q(n: number): number
-	return if crowded() then math.max(1, math.ceil(n / 2)) else n
+	local k = if crowded() then 0.5 else 1
+	local okQ, q = pcall(CombatFx.quality)
+	if okQ and q then
+		k *= math.clamp(q.scale * (if q.mobile then 0.8 else 1), 0.35, 1)
+	end
+	return math.max(1, math.ceil(n * k - 0.001))
 end
 local function v3(t: any, fallback: Vector3?): Vector3
 	if type(t) == "table" and type(t[1]) == "number" then
@@ -146,23 +163,68 @@ local function light(p: Instance, color: Color3, range: number, brightness: numb
 	end
 	return l
 end
+-- a flare of light at a point: CombatFx's pooled lights (a few at once, none on Lite); a part's
+-- own PointLight where the pool can't be had
+local function flare(p: BasePart?, at: Vector3, color: Color3, range: number, brightness: number, life: number)
+	local ok = pcall(CombatFx.light, at, color, brightness * 1.6, range * 0.5, range * 1.2, life)
+	if not ok and p then
+		light(p, color, range, brightness, life)
+	end
+end
+-- the generated texture for one of Roblox's built-ins, once it's published (and its flipbook)
+local UPGRADE = { [FIRE] = "fire", [SMOKE] = "smoke", [SPARKS] = "spark", [GLOW] = "glow", [SHOCK] = "ring", [SPARKLE] = "flare" }
+local function texOf(t: string?): (string, string?)
+	local want = UPGRADE[t or SPARKLE]
+	if want and CombatFx.has(want) then
+		local id = CombatFx.tex(want)
+		local spec = CombatFx.TEX[want]
+		return id :: string, if spec and spec.flip then want else nil
+	end
+	return t or SPARKLE, nil
+end
 local function emitter(parent: Instance, o: any): ParticleEmitter
 	local pe = Instance.new("ParticleEmitter")
-	pe.Texture = o.tex or SPARKLE
+	local tex, flip = texOf(o.tex)
+	pe.Texture = tex
+	if flip then
+		pcall(function()
+			pe.FlipbookLayout = Enum.ParticleFlipbookLayout.Grid4x4
+			pe.FlipbookMode = if flip == "fire" then Enum.ParticleFlipbookMode.Loop else Enum.ParticleFlipbookMode.OneShot
+			pe.FlipbookFramerate = NumberRange.new(if flip == "fire" then 24 else 16)
+			pe.FlipbookStartRandom = flip == "fire"
+		end)
+	end
 	pe.Color = o.seq or ColorSequence.new(o.color or WHITE)
+	local glowing = (o.light or 1) > 0.4
 	pe.LightEmission = o.light or 1
-	pe.Size = if type(o.size) == "number" then NumberSequence.new(o.size, 0) else (o.size or NumberSequence.new(1, 0))
-	pe.Transparency = o.transp or NumberSequence.new(0.1, 1)
+	pe.LightInfluence = if glowing then 0 else 0.6
+	pe.Brightness = o.bright or (if glowing then 2 else 1)
+	if type(o.size) == "number" then
+		-- a pop: swells a little, then shrinks away
+		pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, o.size * 0.7), NumberSequenceKeypoint.new(0.15, o.size), NumberSequenceKeypoint.new(1, 0) })
+	else
+		pe.Size = o.size or NumberSequence.new(1, 0)
+	end
+	pe.Transparency = o.transp or NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.65, 0.25), NumberSequenceKeypoint.new(1, 1) })
 	pe.Lifetime = NumberRange.new((o.life or { 0.4, 0.8 })[1], (o.life or { 0.4, 0.8 })[2])
-	pe.Speed = NumberRange.new((o.speed or { 4, 10 })[1], (o.speed or { 4, 10 })[2])
+	local speed = o.speed or { 4, 10 }
+	pe.Speed = NumberRange.new(speed[1], speed[2])
 	pe.SpreadAngle = Vector2.new(o.spread or 180, o.spread or 180)
 	pe.Rate = o.rate or 0
 	pe.Acceleration = o.accel or Vector3.zero
-	pe.Drag = o.drag or 0
+	-- (fast things slow down: sparks shoot out and hang)
+	pe.Drag = o.drag or (if speed[2] > 12 then 3 else 0)
 	pe.Rotation = NumberRange.new(0, 360)
 	pe.RotSpeed = NumberRange.new(-120, 120)
 	pe.EmissionDirection = o.dirn or Enum.NormalId.Top
 	pe.LockedToPart = o.locked == true
+	pe.ZOffset = o.z or 0
+	if o.orient then
+		pe.Orientation = o.orient
+	end
+	if o.squash then
+		pe.Squash = o.squash
+	end
 	pe.Parent = parent
 	return pe
 end
@@ -174,53 +236,162 @@ local function burst(at: Vector3, o: any, n: number)
 	local holder = part({ Size = Vector3.one * (o.box or 1), CFrame = CFrame.new(at), Transparency = 1 }, ((o.life or { 0.4, 0.8 })[2]) + 0.4)
 	emit(emitter(holder, o), n)
 end
--- a ball of light that swells and fades
+local function ns2(points: { { number } }): NumberSequence
+	local kps = {}
+	for _, p in points do
+		table.insert(kps, NumberSequenceKeypoint.new(p[1], p[2]))
+	end
+	return NumberSequence.new(kps)
+end
+-- a flash: a flare that blinks, a coloured core, a ring that runs out, and the light
 local function flash(at: Vector3, color: Color3, size: number, life: number, withLight: boolean?)
-	local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * size * 0.3, CFrame = CFrame.new(at), Color = color, Transparency = 0.1 }, life + 0.1)
+	local p = part({ Size = Vector3.one * 0.4, CFrame = CFrame.new(at), Transparency = 1 }, life + 0.5)
+	local s = size * 0.55
+	emitter(p, { tex = SPARKLE, color = WHITE:Lerp(color, 0.2), light = 1, bright = 6, z = 2, speed = { 0, 0 }, life = { 0.07, 0.1 }, locked = true,
+		size = ns2({ { 0, s * 0.5 }, { 0.3, s * 1.6 }, { 1, s * 1.9 } }), transp = ns2({ { 0, 0 }, { 1, 1 } }) }):Emit(1)
+	emitter(p, { tex = GLOW, color = color, light = 1, bright = 3.5, z = 1, speed = { 0, 0 }, life = { life * 0.5, life * 0.6 }, locked = true,
+		size = ns2({ { 0, s * 0.7 }, { 0.25, s * 1.3 }, { 1, s * 1.4 } }), transp = ns2({ { 0, 0 }, { 0.6, 0.2 }, { 1, 1 } }) }):Emit(1)
+	emitter(p, { tex = SHOCK, color = color, light = 1, bright = 2, z = 0.5, speed = { 0, 0 }, life = { life * 0.7, life * 0.8 }, locked = true,
+		size = ns2({ { 0, s * 0.4 }, { 0.4, s * 1.6 }, { 1, s * 2 } }), transp = ns2({ { 0, 0.1 }, { 1, 1 } }) }):Emit(1)
 	if withLight ~= false then
-		light(p, color, size * 3, 4, life)
+		flare(p, at, color, size * 3, 4, life)
 	end
-	tween(p, life, { Size = Vector3.one * size, Transparency = 1 })
 end
--- a flat disc of light along the ground that grows and fades (a shockwave)
+-- a shockwave along the ground: a crisp ring running out over a flash of light on the floor
+-- (an ice or glass one leaves a sheet of its material for a moment)
 local function disc(at: Vector3, radius: number, color: Color3, life: number, thick: number?, material: Enum.Material?)
-	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(thick or 0.3, 2, 2), CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = 0.2, Material = material or Enum.Material.Neon }, life + 0.1)
-	tween(p, life, { Size = Vector3.new(thick or 0.3, radius * 2, radius * 2), Transparency = 1 })
-end
--- a ring of segments that flies outward along the ground
-local function ring(at: Vector3, r0: number, r1: number, color: Color3, life: number, n: number?, height: number?)
-	n = Q(n or 14)
-	local seg = (2 * math.pi * r1) / (n :: number) * 0.9
-	for k = 0, (n :: number) - 1 do
-		local a = k / (n :: number) * math.pi * 2
-		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
-		local p = part({ Size = Vector3.new(seg * r0 / r1 + 0.2, height or 0.5, 0.35), CFrame = CFrame.lookAt(at + dir * r0, at + dir * (r0 + 1)) * CFrame.Angles(0, math.rad(90), 0), Color = color, Transparency = 0.05 }, life + 0.1)
-		tween(p, life, { CFrame = CFrame.lookAt(at + dir * r1, at + dir * (r1 + 1)) * CFrame.Angles(0, math.rad(90), 0), Size = Vector3.new(seg, (height or 0.5) * 0.4, 0.2), Transparency = 1 })
+	local solid = material ~= nil and material ~= Enum.Material.Neon
+	local p = part({ Shape = Enum.PartType.Cylinder, Size = if solid then Vector3.new(thick or 0.3, 2, 2) else Vector3.new(0.1, 0.4, 0.4), CFrame = CFrame.new(at + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = if solid then 0.25 else 1, Material = material or Enum.Material.Neon }, life + 0.6)
+	if solid then
+		tween(p, life, { Size = Vector3.new(thick or 0.3, radius * 2, radius * 2), Transparency = 1 })
 	end
+	-- (the cylinder lies on its side: its X is up, so the flat particles face its +X, "Right";
+	-- they come from an attachment at its centre, not from anywhere in its box)
+	local d = radius * 2
+	local mid = Instance.new("Attachment")
+	mid.Parent = p
+	emitter(mid, { tex = SHOCK, color = color, light = 1, bright = 3, z = 0.3, speed = { 0.01, 0.01 }, spread = 0, life = { life, life }, dirn = Enum.NormalId.Right,
+		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, d * 0.12 }, { 0.5, d * 0.85 }, { 1, d } }), transp = ns2({ { 0, 0 }, { 0.6, 0.25 }, { 1, 1 } }) }):Emit(1)
+	emitter(mid, { tex = GLOW, color = color, light = 1, bright = 2, speed = { 0.01, 0.01 }, spread = 0, life = { life * 0.7, life * 0.8 }, dirn = Enum.NormalId.Right,
+		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, d * 0.3 }, { 1, d * 0.9 } }), transp = ns2({ { 0, 0.35 }, { 1, 1 } }) }):Emit(1)
 end
--- a thin neon slash from a to b, tilted, that flares and fades
+-- a ring that flies outward (or closes in) along the ground: a crisp flat ring, and for a tall
+-- one a second, softer ring standing round it
+local function ring(at: Vector3, r0: number, r1: number, color: Color3, life: number, n: number?, height: number?)
+	local p = part({ Size = Vector3.one * 0.4, CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0)), Transparency = 1 }, life + 0.6)
+	local a, b = r0 * 2, r1 * 2
+	emitter(p, { tex = SHOCK, color = color, light = 1, bright = 3, z = 0.3, speed = { 0.01, 0.01 }, spread = 0, life = { life, life },
+		orient = Enum.ParticleOrientation.VelocityPerpendicular, size = ns2({ { 0, math.max(0.2, a) }, { 0.6, a + (b - a) * 0.85 }, { 1, math.max(0.2, b) } }), transp = ns2({ { 0, 0 }, { 0.7, 0.2 }, { 1, 1 } }) }):Emit(1)
+	if (height or 0.5) >= 0.45 then
+		emitter(p, { tex = SHOCK, color = color:Lerp(WHITE, 0.3), light = 1, bright = 1.5, z = 0.2, speed = { 0.01, 0.01 }, spread = 0, life = { life * 0.8, life * 0.8 },
+			size = ns2({ { 0, math.max(0.2, a * 0.8) }, { 1, math.max(0.2, b * 0.9) } }), transp = ns2({ { 0, 0.45 }, { 1, 1 } }) }):Emit(1)
+	end
+	-- sparks thrown off the edge as it goes
+	emitter(p, { tex = SPARKS, color = color, light = 1, bright = 3, size = 0.35, life = { 0.25, 0.45 }, speed = { math.abs(r1 - r0) * 2, math.abs(r1 - r0) * 2.6 }, spread = 85, drag = 4 }):Emit(Q(math.clamp(n or 10, 4, 16)))
+end
+-- an attachment on a holder at a point in the world
+local function pin(p: BasePart, world: Vector3): Attachment
+	local a = Instance.new("Attachment")
+	a.Position = p.CFrame:PointToObjectSpace(world)
+	a.Parent = p
+	return a
+end
+-- beams between two attachments on a holder: a glowing outer ribbon and a white-hot core
+local function beamPair(p: BasePart, a0: Attachment, a1: Attachment, color: Color3, width: number, curve0: number?, curve1: number?): (Beam, Beam)
+	local out = {}
+	for i = 1, 2 do
+		local b = Instance.new("Beam")
+		b.Attachment0, b.Attachment1 = a0, a1
+		b.FaceCamera = true
+		b.Segments = if curve0 then 18 else 2
+		b.CurveSize0, b.CurveSize1 = curve0 or 0, curve1 or 0
+		b.LightEmission = 1
+		b.LightInfluence = 0
+		b.Brightness = if i == 1 then 3 else 6
+		b.Color = if i == 1 then ColorSequence.new(color:Lerp(WHITE, 0.25), color) else ColorSequence.new(WHITE)
+		b.Width0 = if i == 1 then width else width * 0.3
+		b.Width1 = b.Width0
+		b.Transparency = if i == 1 then ns2({ { 0, 0.5 }, { 0.2, 0.1 }, { 0.8, 0.1 }, { 1, 0.5 } }) else ns2({ { 0, 0.4 }, { 0.3, 0 }, { 0.7, 0 }, { 1, 0.4 } })
+		b.ZOffset = if i == 1 then 0 else 0.1
+		b.Parent = p
+		out[i] = b
+	end
+	return out[1], out[2]
+end
+local function fadeBeam(b: Beam, life: number, delay: number?)
+	tween(b, life, { Width0 = 0, Width1 = 0, Brightness = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, delay)
+end
+-- a cut of light from a to b: a beam with a white-hot core, flaring and thinning away
 local function slash(a: Vector3, b: Vector3, color: Color3, width: number, life: number?, tilt: number?)
 	local len = (b - a).Magnitude
 	if len < 0.1 then
 		return
 	end
-	local p = part({ Size = Vector3.new(width, 0.15, len), CFrame = CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, 0, math.rad(tilt or math.random(-50, 50))), Color = color, Transparency = 0.05 }, (life or 0.3) + 0.05)
-	tween(p, life or 0.3, { Transparency = 1, Size = Vector3.new(width * 2.4, 0.04, len * 1.1) })
+	local l = life or 0.3
+	local p = part({ Size = Vector3.one * 0.4, CFrame = CFrame.new((a + b) / 2), Transparency = 1 }, l + 0.15)
+	local a0, a1 = pin(p, a), pin(p, b)
+	local glow, core = beamPair(p, a0, a1, color, width * 1.6)
+	glow.Width0, glow.Width1 = width * 0.5, width * 1.8
+	core.Width0, core.Width1 = width * 0.15, width * 0.6
+	fadeBeam(glow, l)
+	fadeBeam(core, l * 0.7)
+	local _ = tilt
 end
--- a crescent of light (a blade's swing) centred at cf, facing its look
+-- a crescent of light (a blade's swing) centred at cf, facing its look: two curved beams
+-- meeting in the middle, widest there, drawn across in a blink and then thinning away
 local function crescent(cf: CFrame, radius: number, color: Color3, life: number, pieces: number?, width: number?)
-	pieces = pieces or 7
-	for k = 0, (pieces :: number) - 1 do
-		local a = math.rad(-70 + 140 * k / ((pieces :: number) - 1))
-		local p0 = (cf * CFrame.new(math.sin(a) * radius, 0, -math.cos(a) * radius)).Position
-		local a2 = math.rad(-70 + 140 * (k + 1) / ((pieces :: number) - 1))
-		local p1 = (cf * CFrame.new(math.sin(a2) * radius, 0, -math.cos(a2) * radius)).Position
-		local thin = 1 - math.abs(k - ((pieces :: number) - 1) / 2) / (pieces :: number)
-		local p = part({ Size = Vector3.new((width or 0.9) * thin, 0.12, (p1 - p0).Magnitude + 0.3), CFrame = CFrame.lookAt(p0, p1) * CFrame.new(0, 0, -(p1 - p0).Magnitude / 2), Color = color, Transparency = 0.05 }, life + 0.1)
-		tween(p, life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.02 * k)
+	local w = (width or 0.9) * 1.5
+	local p = part({ Size = Vector3.one * 0.4, CFrame = cf, Transparency = 1 }, life + 0.2)
+	local span = math.rad(140)
+	local half = span / 2
+	local ctl = 4 / 3 * math.tan(half / 4) * radius
+	local atts = {}
+	for i, a in { -half, 0, half } do
+		local at = Instance.new("Attachment")
+		at.CFrame = CFrame.fromMatrix(Vector3.new(math.sin(a) * radius, 0, -math.cos(a) * radius), Vector3.new(math.cos(a), 0, math.sin(a)), Vector3.yAxis)
+		at.Parent = p
+		atts[i] = at
 	end
+	local beams = {}
+	for i = 1, 2 do
+		local glow, core = beamPair(p, atts[i], atts[i + 1], color, w, ctl, ctl)
+		glow.Width0, glow.Width1 = if i == 1 then w * 0.1 else w, if i == 1 then w else w * 0.1
+		core.Width0, core.Width1 = if i == 1 then w * 0.03 else w * 0.3, if i == 1 then w * 0.3 else w * 0.03
+		glow.Transparency, core.Transparency = ns2({ { 0, 1 }, { 1, 1 } }), ns2({ { 0, 1 }, { 1, 1 } })
+		local tex = CombatFx.tex("slash_trail")
+		if tex and CombatFx.has("slash_trail") then
+			glow.Texture = tex
+			glow.TextureMode = Enum.TextureMode.Stretch
+		end
+		table.insert(beams, glow)
+		table.insert(beams, core)
+		fadeBeam(glow, life * 0.8, life * 0.2)
+		fadeBeam(core, life * 0.6, life * 0.15)
+	end
+	-- (the arc draws itself across from one tip to the other)
+	local okA = pcall(CombatFx.animate, math.min(0.09, life * 0.4), function(k)
+		local head = k * 2
+		for i = 1, 2 do
+			local hh = math.clamp(head - (i - 1), 0, 1)
+			local tr = if hh >= 1 then nil elseif hh <= 0 then ns2({ { 0, 1 }, { 1, 1 } }) else ns2({ { 0, 0.1 }, { math.max(0.002, hh - 0.001), 0.1 }, { math.min(0.999, hh + 0.001), 1 }, { 1, 1 } })
+			if tr then
+				beams[(i - 1) * 2 + 1].Transparency = tr
+				beams[(i - 1) * 2 + 2].Transparency = tr
+			else
+				beams[(i - 1) * 2 + 1].Transparency = ns2({ { 0, 0.1 }, { 1, 0.1 } })
+				beams[(i - 1) * 2 + 2].Transparency = ns2({ { 0, 0 }, { 1, 0 } })
+			end
+		end
+	end)
+	if not okA then
+		for i, bm in beams do
+			bm.Transparency = ns2({ { 0, if i % 2 == 1 then 0.1 else 0 }, { 1, if i % 2 == 1 then 0.1 else 0 } })
+		end
+	end
+	local _ = pieces
 end
--- a projectile: a glowing ball (or a shaped part) with a trail, flying a to b, then onLand
+-- a projectile: a glowing body (a ball, or a shaped part) with a tapered trail and its element's
+-- particles, flying a to b, then onLand
 local function projectile(a: Vector3, b: Vector3, color: Color3, glow: Color3, size: number, speed: number, onLand: (() -> ())?, o: any?)
 	o = o or {}
 	local t = math.clamp((b - a).Magnitude / speed, 0.06, 1.6)
@@ -235,20 +406,28 @@ local function projectile(a: Vector3, b: Vector3, color: Color3, glow: Color3, s
 	}, t + 0.6)
 	light(p, glow, size * 6 + 4, 3)
 	local a0 = Instance.new("Attachment")
-	a0.Position = Vector3.new(0, size * 0.4, 0)
+	a0.Position = Vector3.new(0, size * 0.45, 0)
 	a0.Parent = p
 	local a1 = Instance.new("Attachment")
-	a1.Position = Vector3.new(0, -size * 0.4, 0)
+	a1.Position = Vector3.new(0, -size * 0.45, 0)
 	a1.Parent = p
 	local trail = Instance.new("Trail")
 	trail.Attachment0 = a0
 	trail.Attachment1 = a1
-	trail.Color = ColorSequence.new(glow, color)
-	trail.Transparency = NumberSequence.new(0.1, 1)
+	trail.Color = ColorSequence.new(WHITE:Lerp(glow, 0.4), color)
+	trail.Transparency = ns2({ { 0, 0 }, { 0.4, 0.3 }, { 1, 1 } })
+	trail.WidthScale = ns2({ { 0, 1 }, { 1, 0 } })
 	trail.Lifetime = (o :: any).trail or 0.25
 	trail.LightEmission = 1
+	trail.Brightness = 2.5
 	trail.FaceCamera = true
+	local ttex = CombatFx.tex("trail")
+	if ttex and CombatFx.has("trail") then
+		trail.Texture = ttex
+	end
 	trail.Parent = p
+	-- a glow carried round it, and its element's particles shed behind
+	emitter(p, { tex = GLOW, color = glow, light = 1, bright = 3, rate = 30, locked = true, speed = { 0, 0 }, life = { 0.08, 0.12 }, size = NumberSequence.new(size * 2.4, size * 2.8), transp = NumberSequence.new(0.4, 1) })
 	emitter(p, { tex = (o :: any).tex or SPARKLE, color = glow, rate = (o :: any).rate or 50, size = size * 0.7, life = { 0.2, 0.45 }, speed = { 0, 2 }, locked = false })
 	tween(p, t, { CFrame = CFrame.lookAt(b, b + (b - a).Unit) * ((o :: any).spin or CFrame.identity) }, Enum.EasingStyle.Linear)
 	task.delay(t, function()
@@ -266,13 +445,18 @@ local function projectile(a: Vector3, b: Vector3, color: Color3, glow: Color3, s
 	end)
 	return t
 end
--- lightning: zig-zag neon segments from a to b
+-- lightning: a jagged bolt of beams from a to b (glowing ribbon, white-hot core) that flickers
 local function zigzag(a: Vector3, b: Vector3, color: Color3, width: number, life: number, segs: number?, jitter: number?)
 	segs = segs or math.clamp(math.floor((b - a).Magnitude / 4), 3, 9)
 	local dir = b - a
+	if dir.Magnitude < 0.05 then
+		return
+	end
 	local side = if math.abs(dir.Unit.Y) > 0.9 then Vector3.xAxis else dir.Unit:Cross(Vector3.yAxis).Unit
 	local up = side:Cross(dir.Unit)
-	local prev = a
+	local p = part({ Size = Vector3.one * 0.4, CFrame = CFrame.new(a), Transparency = 1 }, life + 0.15)
+	local prev = pin(p, a)
+	local beams = {}
 	for k = 1, segs :: number do
 		local t = k / (segs :: number)
 		local pnt = a + dir * t
@@ -280,13 +464,25 @@ local function zigzag(a: Vector3, b: Vector3, color: Color3, width: number, life
 			local j = (jitter or 1.6)
 			pnt += side * (math.random() - 0.5) * 2 * j + up * (math.random() - 0.5) * 2 * j
 		end
-		local len = (pnt - prev).Magnitude
-		local p = part({ Size = Vector3.new(width, width, len + width), CFrame = CFrame.lookAt((prev + pnt) / 2, pnt), Color = color, Transparency = 0 }, life + 0.05)
-		tween(p, life, { Transparency = 1, Size = Vector3.new(width * 0.3, width * 0.3, len) })
-		prev = pnt
+		local at = pin(p, pnt)
+		local glow, core = beamPair(p, prev, at, color, width * 3)
+		glow.Transparency, core.Transparency = ns2({ { 0, 0.3 }, { 1, 0.3 } }), ns2({ { 0, 0 }, { 1, 0 } })
+		core.Width0, core.Width1 = width * 0.8, width * 0.8
+		fadeBeam(glow, life)
+		fadeBeam(core, life * 0.8)
+		table.insert(beams, glow)
+		table.insert(beams, core)
+		prev = at
 	end
+	-- (it flickers as it strikes)
+	pcall(CombatFx.animate, life, function(k)
+		local on = k > 0.45 or math.floor(k * 30) % 2 == 0
+		for i, bm in beams do
+			bm.Transparency = ns2({ { 0, if on then (if i % 2 == 1 then 0.3 else 0) else 0.7 }, { 1, if on then (if i % 2 == 1 then 0.3 else 0) else 0.7 } })
+		end
+	end)
 end
--- a spike that erupts from the ground and sinks again
+-- a spike that erupts from the ground and sinks again, kicking up dust where it breaks through
 local function spike(base: Vector3, height: number, width: number, color: Color3, material: Enum.Material, hold: number, tilt: Vector3?, delay: number?)
 	local dir = (tilt or Vector3.zero) + Vector3.yAxis
 	local up = dir.Unit
@@ -295,12 +491,24 @@ local function spike(base: Vector3, height: number, width: number, color: Color3
 	local p = part({ Size = Vector3.new(width, height, width), CFrame = cfDown, Color = color, Material = material, Transparency = 0.05 }, (delay or 0) + hold + 0.9)
 	tween(p, 0.12, { CFrame = cfUp }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, delay)
 	tween(p, 0.5, { CFrame = cfDown, Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, (delay or 0) + hold)
+	local dust = emitter(p, { tex = SMOKE, color = Color3.fromRGB(150, 138, 124), light = 0, size = NumberSequence.new(width * 1.2, width * 2.4), life = { 0.4, 0.7 }, speed = { 3, 6 }, spread = 70, transp = NumberSequence.new(0.45, 1) })
+	task.delay(delay or 0, function()
+		pcall(function()
+			dust:Emit(Q(3))
+		end)
+	end)
 end
--- a vertical column of light (cylinder) that rises and widens
+-- a vertical column of light (cylinder) that rises and widens, motes climbing inside it
 local function pillar(at: Vector3, radius: number, height: number, color: Color3, life: number, delay: number?)
 	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, radius * 0.3, radius * 0.3), CFrame = CFrame.new(at + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = 0.15 }, (delay or 0) + life + 0.1)
 	tween(p, life * 0.3, { Size = Vector3.new(height, radius * 2, radius * 2) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, delay)
 	tween(p, life * 0.7, { Transparency = 1, Size = Vector3.new(height, radius * 0.2, radius * 0.2) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, (delay or 0) + life * 0.3)
+	local motes = emitter(p, { tex = GLOW, color = WHITE:Lerp(color, 0.5), light = 1, bright = 3, size = NumberSequence.new(radius * 0.25, 0), life = { 0.4, 0.7 }, speed = { height * 0.8, height * 1.2 }, spread = 8, dirn = Enum.NormalId.Right })
+	task.delay(delay or 0, function()
+		pcall(function()
+			motes:Emit(Q(10))
+		end)
+	end)
 	return p
 end
 -- a see-through copy of an R6 body (an afterimage), at a root CFrame
@@ -315,14 +523,21 @@ local GHOST = {
 local function ghost(cf: CFrame, color: Color3, life: number, transparency: number?, material: Enum.Material?)
 	for _, g in GHOST do
 		local p = part({ Size = g[1], CFrame = cf * g[2], Color = color, Material = material or Enum.Material.ForceField, Transparency = transparency or 0.25 }, life + 0.1)
-		tween(p, life, { Transparency = 1 })
+		tween(p, life, { Transparency = 1, Size = g[1] * 1.08 })
 	end
 end
--- a bubble (shield, dome) that swells to a size, stays, then fades
+-- a bubble (shield, dome) that swells to a size, stays, then fades; a hex flash as it forms
 local function bubble(at: Vector3, size: number, color: Color3, stay: number, material: Enum.Material?)
 	local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * 1, CFrame = CFrame.new(at), Color = color, Material = material or Enum.Material.ForceField, Transparency = 0.15 }, stay + 1.2)
 	tween(p, 0.35, { Size = Vector3.one * size }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 	tween(p, 0.8, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, stay)
+	local hexTex = CombatFx.tex("hex")
+	local pe = emitter(p, { tex = SHOCK, color = color, light = 1, bright = 2.5, speed = { 0, 0 }, life = { 0.35, 0.4 }, locked = true, z = 1,
+		size = NumberSequence.new(size * 0.6, size * 1.1), transp = NumberSequence.new(0.1, 1) })
+	if hexTex and CombatFx.has("hex") then
+		pe.Texture = hexTex
+	end
+	pe:Emit(1)
 	return p
 end
 -- chunks of rock (or ice) thrown out from a point
@@ -339,28 +554,59 @@ local function chunks(at: Vector3, n: number, color: Color3, material: Enum.Mate
 		tween(p, 0.4, { CFrame = CFrame.new(land), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0.3)
 	end
 end
--- a glyph on the ground: a ring of runes and an inner disc that stays for a while
+-- a glyph on the ground: the magic circle (once published), or turning rings of runes over a
+-- faint disc, that stays for a while
 local function rune(at: Vector3, radius: number, color: Color3, stay: number, n: number?)
-	n = Q(n or 12)
-	local spin = math.random() * math.pi
-	for k = 0, (n :: number) - 1 do
-		local a = spin + k / (n :: number) * math.pi * 2
-		local p = part({ Size = Vector3.new(radius * 0.42, 0.12, 0.4), CFrame = CFrame.new(at + Vector3.new(math.cos(a) * radius, 0.08, math.sin(a) * radius)) * CFrame.Angles(0, -a + math.pi / 2, 0), Color = color, Transparency = 1 }, stay + 0.8)
-		tween(p, 0.25, { Transparency = 0.1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0.02 * k)
-		tween(p, 0.5, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, stay)
-	end
 	local inner = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, radius * 1.6, radius * 1.6), CFrame = CFrame.new(at + Vector3.new(0, 0.05, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = 1 }, stay + 0.8)
-	tween(inner, 0.3, { Transparency = 0.7 })
+	tween(inner, 0.3, { Transparency = 0.78 })
 	tween(inner, 0.5, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, stay)
+	local d = radius * 2.1
+	local mid = Instance.new("Attachment")
+	mid.Parent = inner
+	local circle = CombatFx.has("magic_circle")
+	local tex = if circle then CombatFx.tex("magic_circle") else CombatFx.tex("glyph_ring")
+	for i, spec in { { d, 30, 0.05 }, { d * 0.62, -55, 0.25 } } do
+		if i == 2 and circle then
+			break
+		end
+		local pe = emitter(mid, { tex = SPARKLE, color = color, light = 1, bright = 3, speed = { 0.01, 0.01 }, spread = 0, life = { stay + 0.4, stay + 0.4 }, dirn = Enum.NormalId.Right, locked = true,
+			orient = Enum.ParticleOrientation.VelocityPerpendicular, z = 0.1,
+			size = ns2({ { 0, spec[1] * 0.6 }, { 0.08, spec[1] }, { 1, spec[1] } }), transp = ns2({ { 0, 1 }, { 0.06, spec[3] }, { 0.85, spec[3] }, { 1, 1 } }) })
+		pe.Texture = tex or GLOW
+		pe.RotSpeed = NumberRange.new(spec[2])
+		pe.Rotation = NumberRange.new(0, 360)
+		pe:Emit(1)
+	end
+	local _ = n
 	return inner
 end
--- parts that orbit a (possibly moving) centre for a while: swirls, cyclones, wells
+-- parts that orbit a (possibly moving) centre for a while: swirls, cyclones, wells (each with a
+-- short trail of light)
 local function orbit(centerOf: () -> Vector3, n: number, radius: number, height: number, color: Color3, seconds: number, o: any?)
 	o = o or {}
 	n = Q(n)
 	local parts = {}
 	for k = 1, n do
-		parts[k] = part({ Size = (o :: any).size or Vector3.new(0.4, 0.4, 2.2), CFrame = CFrame.new(centerOf()), Color = color, Material = (o :: any).material or Enum.Material.Neon, Transparency = (o :: any).transparency or 0.15 }, seconds + 0.6)
+		local size = (o :: any).size or Vector3.new(0.4, 0.4, 2.2)
+		local p = part({ Size = size, CFrame = CFrame.new(centerOf()), Color = color, Material = (o :: any).material or Enum.Material.Neon, Transparency = (o :: any).transparency or 0.15 }, seconds + 0.6)
+		if ((o :: any).material or Enum.Material.Neon) == Enum.Material.Neon then
+			local a0 = Instance.new("Attachment")
+			a0.Position = Vector3.new(0, 0, size.Z * 0.5)
+			a0.Parent = p
+			local a1 = Instance.new("Attachment")
+			a1.Position = Vector3.new(0, 0, -size.Z * 0.5)
+			a1.Parent = p
+			local tr = Instance.new("Trail")
+			tr.Attachment0, tr.Attachment1 = a0, a1
+			tr.Lifetime = 0.18
+			tr.FaceCamera = true
+			tr.LightEmission = 1
+			tr.Color = ColorSequence.new(color)
+			tr.Transparency = ns2({ { 0, 0.4 }, { 1, 1 } })
+			tr.WidthScale = ns2({ { 0, 1 }, { 1, 0.2 } })
+			tr.Parent = p
+		end
+		parts[k] = p
 	end
 	local steps = math.max(1, math.floor(seconds * 20))
 	task.spawn(function()
@@ -391,20 +637,34 @@ local function areaEmitter(at: Vector3, size: Vector3, o: any, seconds: number)
 	end)
 	return holder
 end
--- a long bright line (beams, lances)
+-- a long bright line (beams, lances): a wide coloured ribbon, a white-hot core, particles
+-- streaming along it, a flare at its mouth
 local function lance(a: Vector3, b: Vector3, color: Color3, glow: Color3, width: number, life: number)
 	local len = (b - a).Magnitude
 	if len < 0.5 then
 		return
 	end
 	local cf = CFrame.lookAt((a + b) / 2, b)
-	local core = part({ Size = Vector3.new(width * 0.35, width * 0.35, len), CFrame = cf, Color = glow, Transparency = 0 }, life + 0.1)
-	local outer = part({ Size = Vector3.new(width, width, len), CFrame = cf, Color = color, Transparency = 0.45 }, life + 0.1)
-	tween(core, life, { Transparency = 1, Size = Vector3.new(0.05, 0.05, len) })
-	tween(outer, life * 0.8, { Transparency = 1, Size = Vector3.new(width * 1.8, width * 1.8, len) })
 	local holder = part({ Size = Vector3.new(width, width, len), CFrame = cf, Transparency = 1 }, life + 0.9)
+	local a0, a1 = pin(holder, a), pin(holder, b)
+	local outer, core = beamPair(holder, a0, a1, color, width * 1.4)
+	outer.Color = ColorSequence.new(glow, color)
+	outer.Transparency = ns2({ { 0, 0.1 }, { 0.85, 0.2 }, { 1, 0.7 } })
+	core.Width0, core.Width1 = width * 0.45, width * 0.35
+	core.Transparency = ns2({ { 0, 0 }, { 0.9, 0.1 }, { 1, 0.6 } })
+	local energy = CombatFx.tex("beam_energy")
+	if energy and CombatFx.has("beam_energy") then
+		outer.Texture = energy
+		outer.TextureMode = Enum.TextureMode.Wrap
+		outer.TextureLength = width * 4
+		outer.TextureSpeed = 2
+	end
+	fadeBeam(outer, life * 0.8, life * 0.2)
+	fadeBeam(core, life, 0)
 	emit(emitter(holder, { color = glow, size = width * 0.5, life = { 0.3, 0.7 }, speed = { 1, 4 } }), math.clamp(math.floor(len / 2), 8, 40))
-	light(core, color, math.min(60, width * 8), 3, life)
+	local mouth = emitter(a0, { tex = SPARKLE, color = WHITE:Lerp(glow, 0.3), light = 1, bright = 6, speed = { 0, 0 }, life = { 0.1, 0.14 }, size = NumberSequence.new(width * 2.2, width * 3), transp = NumberSequence.new(0, 1) })
+	mouth:Emit(1)
+	flare(holder, a, color, math.min(60, width * 8), 3, life)
 end
 
 -- what a message says, worked out: positions, the ground, the colours
@@ -1602,12 +1862,14 @@ E.thunderclap = function(_d, I)
 	sound(THUD, I.at, 1, 1.4)
 end
 local function cloud(c: Vector3, r: number, seconds: number, color: Color3)
-	for k = 0, 4 do
-		local a = k / 5 * math.pi * 2
-		local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.new(r * 0.9, r * 0.9, r * 0.9), CFrame = CFrame.new(c + Vector3.new(math.cos(a) * r * 0.45, 40 + (k % 2) * 3, math.sin(a) * r * 0.45)), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1 }, seconds + 1.6)
-		tween(p, 0.6, { Transparency = 0.45 })
+	-- a few heavy masses, and a churning underside of smoke
+	for k = 0, 2 do
+		local a = k / 3 * math.pi * 2
+		local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.new(r * 1.1, r * 0.55, r * 1.1), CFrame = CFrame.new(c + Vector3.new(math.cos(a) * r * 0.4, 40 + (k % 2) * 3, math.sin(a) * r * 0.4)), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1 }, seconds + 1.6)
+		tween(p, 0.6, { Transparency = 0.5 })
 		tween(p, 0.8, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, seconds)
 	end
+	areaEmitter(c + Vector3.new(0, 38, 0), Vector3.new(r * 1.8, 2, r * 1.8), { tex = SMOKE, color = color, light = 0, size = NumberSequence.new(r * 0.35, r * 0.6), life = { 1.6, 2.4 }, speed = { 0.5, 1.5 }, rate = 10, transp = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(1, 1) }) }, seconds)
 end
 E.thunderstorm = function(_d, I)
 	local c = I.ground(I.to)
@@ -1758,17 +2020,18 @@ end
 
 -- VOID
 local function implode(at: Vector3, pal: any, radius: number, big: boolean?)
-	local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * radius * 2, CFrame = CFrame.new(at), Color = pal.core, Material = Enum.Material.ForceField, Transparency = 0.2 }, 0.6)
+	local shell = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * radius * 2, CFrame = CFrame.new(at), Color = pal.core, Material = Enum.Material.ForceField, Transparency = 0.2 }, 0.9)
+	-- motes pulled in from all round (born on the shell, falling to its heart)
+	local pull = emitter(shell, { tex = GLOW, color = pal.glow, light = 1, bright = 4, life = { 0.32, 0.36 }, speed = { radius * 2.6, radius * 2.9 }, spread = 0,
+		size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.1) }), transp = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.3, 0), NumberSequenceKeypoint.new(1, 0.2) }) })
+	pull.Shape = Enum.ParticleEmitterShape.Sphere
+	pull.ShapeStyle = Enum.ParticleEmitterShapeStyle.Surface
+	pull.ShapeInOut = Enum.ParticleEmitterShapeInOut.Inward
+	pull.Orientation = Enum.ParticleOrientation.VelocityParallel
+	pull.Squash = NumberSequence.new(1.5)
+	emit(pull, if big then 40 else 24)
 	tween(shell, 0.35, { Size = Vector3.one * 0.5, Transparency = 0.6 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-	-- motes pulled in from all round
-	local n = Q(if big then 16 else 10)
-	for k = 1, n do
-		local dir = Vector3.new(math.random() - 0.5, math.random() - 0.3, math.random() - 0.5)
-		dir = if dir.Magnitude > 0.01 then dir.Unit else Vector3.yAxis
-		local p = part({ Size = Vector3.new(0.3, 0.3, 1.6), CFrame = CFrame.lookAt(at + dir * radius, at), Color = pal.glow, Transparency = 0.05 }, 0.6)
-		tween(p, 0.35, { CFrame = CFrame.lookAt(at + dir * 0.4, at), Transparency = 0.8 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		local _ = k
-	end
+	pcall(CombatFx.emitAt, "vortex", CFrame.new(at), 1, pal.core, radius * 0.3)
 	task.delay(0.36, function()
 		flash(at, pal.glow, radius * (if big then 1.5 else 1), 0.4)
 		burst(at, { color = pal.glow, size = 0.8, life = { 0.4, 0.8 }, speed = { 14, 26 } }, if big then 40 else 20)
@@ -1860,6 +2123,7 @@ local function many(I: any, n: number): number
 end
 
 -- the element's flourish at a point
+local FLOURISH_EXTRA = { fire = "flame", frost = "flakes", lightning = "streaks", void = "inward", venom = "drips", wind = "swirl", mana = "runes", life = "leaves", holy = "motes", water = "drips", earth = "dust", physical = "sparks" }
 local function flourish(I: any, at: Vector3, strength: number?)
 	local L = langOf(I)
 	local pal = I.pal
@@ -1917,6 +2181,12 @@ local function flourish(I: any, at: Vector3, strength: number?)
 		end
 	else
 		burst(at, { tex = SPARKS, color = pal.glow, size = 0.4, life = { 0.2, 0.4 }, speed = { 8, 16 } }, 10)
+	end
+	-- (and the element's pooled layers: fire's licking flames, frost's flakes, lightning's
+	-- streaks, the void's pull, venom's drips, wind's swirl, mana's runes, life's leaves)
+	local extra = FLOURISH_EXTRA[I.def.element or "mana"]
+	if extra then
+		pcall(CombatFx.puff, extra, CFrame.new(at), if extra == "swirl" or extra == "runes" then 1 else 8, if extra == "dust" then Color3.fromRGB(160, 140, 116) else pal.core, k)
 	end
 end
 local function landSound(I: any, at: Vector3, volume: number?)
@@ -3360,8 +3630,16 @@ function SkillFx.cast(d: any)
 		local holder = part({ Size = Vector3.new(3, 0.5, 3), CFrame = CFrame.new(g + Vector3.new(0, 0.3, 0)), Transparency = 1 }, t + 1)
 		local pe = emitter(holder, { tex = langOf(I).tex, color = I.pal.glow, size = NumberSequence.new(0.6, 0), life = { 0.4, 0.7 }, speed = { 3, 6 }, rate = 30 + I.tier * 8, spread = 15, accel = Vector3.new(0, 4, 0) })
 		light(holder, I.pal.glow, 10 + I.tier * 2, 2)
+		-- (mana drawn in to the hands as it gathers)
+		local hands = I.at + Vector3.new(0, 1, 0)
+		for k = 0, math.max(1, math.floor(t / 0.15)) - 1 do
+			task.delay(k * 0.15, function()
+				pcall(CombatFx.puff, "inward", CFrame.new(hands), 4 + I.tier, I.pal.glow, 0.6 + I.tier * 0.08)
+			end)
+		end
 		task.delay(t, function()
 			pe.Enabled = false
+			pcall(CombatFx.emitAt, "flare", CFrame.new(hands), 1, I.pal.glow, 0.8 + I.tier * 0.15)
 		end)
 	end)
 	if not ok then
@@ -3390,6 +3668,17 @@ function SkillFx.play(d: any): boolean
 	soundNow = now
 	local ok, err = pcall(draw, d, I)
 	soundNow = nil
+	if ok and I.me then
+		-- (your own big moves: the camera answers; an S-rank ultimate gets its impact frame)
+		pcall(function()
+			if I.tier >= 4 then
+				CombatFx.punch(1.2 + (I.tier - 3) * 1.1)
+			end
+			if I.tier >= 6 and (I.def.slot == "G" or d.slot == "G") then
+				CombatFx.impactFrame("white")
+			end
+		end)
+	end
 	if not ok then
 		warn("[SkillFx] " .. d.ability .. ": " .. tostring(err))
 	elseif now.count == 0 then
