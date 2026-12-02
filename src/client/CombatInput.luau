@@ -13,13 +13,14 @@
 	  lock         Tab, or middle click                            R3
 	  moves        Q E R T, and G                                  LT + X Y B RB, and LT + RT
 	  help, skills H, K
+	  the long game J (a controller: the View button)
 	Jumping, moving and the camera are Roblox's own, on every input: Space still jumps, and a
 	right click held and dragged still turns the camera.
 
 		CombatInput.start({
 			active = function() -> boolean,        only while walking the city or in a dungeon
 			onAction = function(action, data),     "attack" "heavy" "dodge" "block" { on } "potion"
-			                                       "lock" "skill" { slot } "help" "loadout"
+			                                       "lock" "skill" { slot } "help" "loadout" "progress"
 			onInput = function(kind),              "keys" | "pad" | "touch", when it changes
 			promptOpen = function() -> boolean,    E belongs to a ProximityPrompt while one shows
 		})
@@ -159,6 +160,9 @@ local function began(input: any, processed: boolean?)
 		act("help")
 	elseif key == Enum.KeyCode.K then
 		act("loadout")
+	elseif key == Enum.KeyCode.J or key == Enum.KeyCode.ButtonSelect then
+		-- the long game: level, the constellation, mastery, titles (client/UI/ProgressionPanel)
+		act("progress")
 	end
 end
 

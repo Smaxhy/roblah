@@ -572,7 +572,11 @@ function Progress.install(L: any): any
 		body(player, session, false)
 		badge(player, session)
 	end
-	function handlers.hwProg(_player, session)
+	function handlers.hwProg(player, session)
+		-- (anything the record has already done that it hasn't been given yet)
+		if #earnTitles(session) > 0 then
+			after(player, session)
+		end
 		return answer(session)
 	end
 	function handlers.hwProgChart(player, session, payload)
