@@ -57,8 +57,17 @@ return C.join(
 						fled = { sanity = -4, next = "lost", log = "You pulled your party back to the palisade gate. Behind you Kestrel's strike team pushed on, and Taeri, with half a spear, held the second yard until they got there." },
 					}),
 					{
+						label = "Get Taeri out the way you planned it",
+						hint = "She argued with the plan, then learned it. She'll know where you're coming from.",
+						requires = { flags = { "hc_05_with_taeri" } },
+						clash = C.check("agility", 3, 5, "An orc warcamp in uproar"),
+						win = { agility = 2, charisma = 1, setFlags = { "hc_saved_taeri", "hc_rival_respect" }, clearFlags = { "hc_rival_grudge" }, next = "aside", log = "She was exactly where the plan said she'd fall back to, and she came over the wall the moment you got there. 'Your plan,' she panted. 'Fine. It worked. Don't look at me like that.'" },
+						lose = { vitality = { -34, -14 }, setFlags = { "hc_saved_taeri" }, next = "aside", log = "The plan held. Your ribs didn't. You both got out." },
+					},
+					{
 						label = "Get Taeri out, and leave the warchief to Kestrel",
 						hint = "She won't thank you for it.",
+						requires = { notFlags = { "hc_05_with_taeri" } },
 						clash = C.check("agility", 3, 7, "An orc warcamp in uproar"),
 						win = { agility = 2, charisma = 1, setFlags = { "hc_saved_taeri" }, next = "aside", log = "You went over the wall of the second yard and came back with Taeri over your shoulder, protesting. Kestrel's strike team took the warchief while she was still telling you she'd had it handled." },
 						lose = { vitality = { -34, -14 }, setFlags = { "hc_saved_taeri" }, next = "aside", log = "You got her out. It cost you a cracked rib and most of your dignity." },

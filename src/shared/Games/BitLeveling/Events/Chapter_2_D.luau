@@ -58,8 +58,17 @@ return C.join(
 						fled = { sanity = -3, next = "lost", log = "You pulled back through the web with your party. The strike team behind you went on, following your chalk." },
 					}),
 					{
+						label = "Cut the porters free while Ujin draws the spiders",
+						hint = "He came for this. He'll stand in front of anything for the crews.",
+						requires = { flags = { "hc_03_ujin" } },
+						clash = C.check("agility", 2, 3, "Webs that tighten when you pull"),
+						win = { agility = 2, setFlags = { "close_" .. UJIN }, next = "aside", log = "Ujin stood in the middle of the web and shouted at the spiders until every one of them came for him. You cut four porters free behind his back, one after another." },
+						lose = { vitality = { -18, -8 }, next = "aside", log = "A thread caught your arm and the web pulled. Ujin cut you loose with the edge of his shield. The porters came out anyway." },
+					},
+					{
 						label = "Cut the porters free while the strikers draw the spiders",
 						hint = "Knife work, in the dark, on threads that tighten when you pull.",
+						requires = { notFlags = { "hc_03_ujin" } },
 						clash = C.check("agility", 2, 5, "Webs that tighten when you pull"),
 						win = { agility = 2, next = "aside", log = "You went from cocoon to cocoon with a knife while the strike team made noise. Four porters, every one of them, cut free and passed back along the line." },
 						lose = { vitality = { -18, -8 }, next = "aside", log = "A thread caught your arm and the web pulled. Two strikers cut you loose. The porters came out anyway." },

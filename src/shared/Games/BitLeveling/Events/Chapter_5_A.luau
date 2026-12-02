@@ -189,8 +189,17 @@ return C.join(
 						fled = { sanity = -5, next = "lost", log = "You pulled back to the shore. 'Quite right,' the Steward called after you. 'Send someone else. I'll tell them everything anyway.'" },
 					}),
 					{
+						label = "Hold the shore with Ujin while the raid crosses",
+						hint = "He's a Tanker. Holding a shore is what he's for, he says.",
+						requires = { flags = { "hc_10_ujin" }, notFlags = { "gone_" .. UJIN } },
+						clash = C.check("vitality", 5, 9, "Hounds of smoke and cinder"),
+						win = { willpower = 3, strength = 2, setFlags = { "close_" .. UJIN }, next = "aside", log = "Ujin planted his shield in the sand and the hounds broke on it like weather. 'Told you,' he said, every time one did. Eleven times." },
+						lose = { vitality = { -90, -40 }, next = "aside", log = "A hound went through you both like smoke, because it was smoke. Ujin got up first and stood over you until the Healer came." },
+					},
+					{
 						label = "Hold the shore while the raid crosses",
 						hint = "The hounds go for whoever is on the sand.",
+						requires = { notFlags = { "hc_10_ujin" } },
 						clash = C.check("vitality", 5, 12, "Hounds of smoke and cinder"),
 						win = { willpower = 3, strength = 2, next = "aside", log = "You held the shore while the raid crossed the causeway. The hounds tried you eleven times. You counted." },
 						lose = { vitality = { -90, -40 }, next = "aside", log = "A hound went through your guard like smoke, because it was smoke. The raid's Healer sorted you out on the sand." },

@@ -40,6 +40,12 @@ return C.join(
 						requires = { flags = { "met_" .. AREUM }, notFlags = { "gone_" .. AREUM, "hc_kestrel_no" } },
 						result = { setFlags = { "hc_11_kestrel", "close_" .. AREUM }, next = "raid", log = "Areum sewed the Kestrel patch onto your sleeve herself. Her hands were shaking. 'For luck,' she said. 'And so they know you're ours.'" },
 					},
+					{
+						label = "Knock back: three, then two",
+						hint = "The green door at the bottom of the stair answered you that way once.",
+						requires = { flags = { "hc_knock" } },
+						result = { willpower = 3, charisma = 2, setFlags = { "hc_11_knocked" }, next = "raid", log = "You put your knuckles to the surface of the Gate and knocked: three, then two. For a long moment nothing happened. Then someone behind it knocked back, faster, over and over, as if they were laughing." },
+					},
 				},
 			},
 			{
