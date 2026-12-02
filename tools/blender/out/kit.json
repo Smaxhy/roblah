@@ -1,13 +1,13 @@
 {
  "roles": {
   "head_biped": {
-   "verts": 478,
-   "tris": 952,
+   "verts": 702,
+   "tris": 1400,
    "bones": 0
   },
   "head_beast": {
-   "verts": 478,
-   "tris": 952,
+   "verts": 552,
+   "tris": 1100,
    "bones": 0
   },
   "head_serpent": {
@@ -16,13 +16,13 @@
    "bones": 0
   },
   "head_golem": {
-   "verts": 288,
-   "tris": 572,
+   "verts": 502,
+   "tris": 1000,
    "bones": 0
   },
   "snout": {
-   "verts": 478,
-   "tris": 952,
+   "verts": 402,
+   "tris": 800,
    "bones": 0
   },
   "ear": {
@@ -46,18 +46,18 @@
    "bones": 0
   },
   "torso_biped": {
-   "verts": 478,
-   "tris": 952,
+   "verts": 752,
+   "tris": 1500,
    "bones": 0
   },
   "torso_golem": {
-   "verts": 362,
-   "tris": 720,
+   "verts": 742,
+   "tris": 1500,
    "bones": 0
   },
   "body_quad": {
-   "verts": 512,
-   "tris": 1020,
+   "verts": 752,
+   "tris": 1500,
    "bones": 0
   },
   "body_flyer": {
@@ -86,28 +86,28 @@
    "bones": 0
   },
   "arm": {
-   "verts": 156,
-   "tris": 308,
+   "verts": 552,
+   "tris": 1100,
    "bones": 0
   },
   "leg": {
-   "verts": 128,
-   "tris": 252,
+   "verts": 552,
+   "tris": 1100,
    "bones": 0
   },
   "arm_golem": {
-   "verts": 342,
-   "tris": 680,
+   "verts": 550,
+   "tris": 1096,
    "bones": 0
   },
   "leg_golem": {
-   "verts": 262,
-   "tris": 520,
+   "verts": 502,
+   "tris": 1000,
    "bones": 0
   },
   "leg_quad": {
-   "verts": 114,
-   "tris": 224,
+   "verts": 402,
+   "tris": 800,
    "bones": 0
   },
   "leg_insect": {
@@ -116,8 +116,8 @@
    "bones": 0
   },
   "sleeve": {
-   "verts": 82,
-   "tris": 160,
+   "verts": 448,
+   "tris": 900,
    "bones": 0
   },
   "tail": {
@@ -146,13 +146,13 @@
    "bones": 0
   },
   "robe": {
-   "verts": 162,
-   "tris": 320,
+   "verts": 732,
+   "tris": 1598,
    "bones": 0
   },
   "hood_open": {
-   "verts": 478,
-   "tris": 952,
+   "verts": 649,
+   "tris": 1300,
    "bones": 0
   },
   "crystal_x": {
@@ -176,8 +176,8 @@
    "bones": 0
   },
   "armor_plate": {
-   "verts": 478,
-   "tris": 952,
+   "verts": 754,
+   "tris": 1500,
    "bones": 0
   },
   "club_head": {
@@ -201,8 +201,8 @@
    "bones": 0
   },
   "blade": {
-   "verts": 182,
-   "tris": 360,
+   "verts": 208,
+   "tris": 412,
    "bones": 0
   },
   "blade_tip": {
@@ -228,6 +228,21 @@
   "rod_z": {
    "verts": 50,
    "tris": 96,
+   "bones": 0
+  },
+  "grip_x": {
+   "verts": 290,
+   "tris": 576,
+   "bones": 0
+  },
+  "grip_y": {
+   "verts": 290,
+   "tris": 576,
+   "bones": 0
+  },
+  "grip_z": {
+   "verts": 290,
+   "tris": 576,
    "bones": 0
   },
   "hammer_head": {
@@ -256,8 +271,8 @@
    "bones": 0
   },
   "pauldron": {
-   "verts": 478,
-   "tris": 952,
+   "verts": 288,
+   "tris": 572,
    "bones": 0
   },
   "cuirass": {
@@ -346,13 +361,13 @@
    "bones": 0
   },
   "hood_cowl": {
-   "verts": 572,
-   "tris": 1140,
+   "verts": 544,
+   "tris": 1100,
    "bones": 0
   },
   "pauldron_spiked": {
-   "verts": 508,
-   "tris": 1000,
+   "verts": 318,
+   "tris": 620,
    "bones": 0
   },
   "helm_winged": {
@@ -386,8 +401,8 @@
    "bones": 0
   },
   "cape_skinned": {
-   "verts": 646,
-   "tris": 1288,
+   "verts": 416,
+   "tris": 828,
    "bones": 12
   },
   "scarf_skinned": {
@@ -471,13 +486,13 @@
    "bones": 0
   },
   "wing_feather_r": {
-   "verts": 1606,
-   "tris": 3208,
+   "verts": 990,
+   "tris": 1976,
    "bones": 0
   },
   "wing_feather_l": {
-   "verts": 1606,
-   "tris": 3208,
+   "verts": 990,
+   "tris": 1976,
    "bones": 0
   },
   "wing_insect_r": {
@@ -511,8 +526,8 @@
    "bones": 0
   },
   "claw_hand": {
-   "verts": 86,
-   "tris": 156,
+   "verts": 651,
+   "tris": 1300,
    "bones": 0
   },
   "trunk_bark": {
@@ -541,43 +556,43 @@
    "bones": 0
   },
   "head_demon": {
-   "verts": 808,
-   "tris": 1596,
+   "verts": 1032,
+   "tris": 2044,
    "bones": 0
   },
   "head_beast_maned": {
-   "verts": 838,
-   "tris": 1672,
+   "verts": 912,
+   "tris": 1820,
    "bones": 0
   },
   "body_head": {
-   "verts": 410,
-   "tris": 816,
+   "verts": 573,
+   "tris": 1150,
    "bones": 0
   },
   "body_torso": {
-   "verts": 296,
-   "tris": 588,
+   "verts": 552,
+   "tris": 1100,
    "bones": 0
   },
   "body_arm_r": {
-   "verts": 300,
-   "tris": 596,
+   "verts": 340,
+   "tris": 676,
    "bones": 0
   },
   "body_arm_l": {
-   "verts": 300,
-   "tris": 596,
+   "verts": 340,
+   "tris": 676,
    "bones": 0
   },
   "body_leg_r": {
-   "verts": 242,
-   "tris": 480,
+   "verts": 302,
+   "tris": 600,
    "bones": 0
   },
   "body_leg_l": {
-   "verts": 242,
-   "tris": 480,
+   "verts": 302,
+   "tris": 600,
    "bones": 0
   },
   "body_hips": {
@@ -646,13 +661,13 @@
    "bones": 0
   },
   "tube": {
-   "verts": 220,
-   "tris": 440,
+   "verts": 456,
+   "tris": 912,
    "bones": 0
   },
   "tube_plate": {
-   "verts": 240,
-   "tris": 480,
+   "verts": 340,
+   "tris": 680,
    "bones": 0
   },
   "bracer": {
@@ -676,8 +691,8 @@
    "bones": 0
   },
   "torso_shell": {
-   "verts": 296,
-   "tris": 588,
+   "verts": 577,
+   "tris": 1150,
    "bones": 0
   },
   "mantle": {
@@ -691,8 +706,8 @@
    "bones": 0
   },
   "hood_down": {
-   "verts": 182,
-   "tris": 360,
+   "verts": 552,
+   "tris": 1100,
    "bones": 0
   },
   "skirt_pleat": {
@@ -838,6 +853,221 @@
   "soft_disc": {
    "verts": 146,
    "tris": 288,
+   "bones": 0
+  },
+  "hand_beast": {
+   "verts": 448,
+   "tris": 900,
+   "bones": 0
+  },
+  "foot_beast": {
+   "verts": 352,
+   "tris": 700,
+   "bones": 0
+  },
+  "paw": {
+   "verts": 302,
+   "tris": 600,
+   "bones": 0
+  },
+  "hoof": {
+   "verts": 352,
+   "tris": 700,
+   "bones": 0
+  },
+  "claw": {
+   "verts": 202,
+   "tris": 400,
+   "bones": 0
+  },
+  "fang": {
+   "verts": 152,
+   "tris": 300,
+   "bones": 0
+  },
+  "spike": {
+   "verts": 152,
+   "tris": 300,
+   "bones": 0
+  },
+  "feather_y": {
+   "verts": 266,
+   "tris": 528,
+   "bones": 0
+  },
+  "feather_x": {
+   "verts": 266,
+   "tris": 528,
+   "bones": 0
+  },
+  "jaw_beast": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "nose": {
+   "verts": 251,
+   "tris": 500,
+   "bones": 0
+  },
+  "brow": {
+   "verts": 302,
+   "tris": 600,
+   "bones": 0
+  },
+  "loincloth": {
+   "verts": 414,
+   "tris": 824,
+   "bones": 0
+  },
+  "boulder": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "moss": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "fist_golem": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "hood_flare": {
+   "verts": 522,
+   "tris": 1040,
+   "bones": 0
+  },
+  "beak": {
+   "verts": 302,
+   "tris": 600,
+   "bones": 0
+  },
+  "bone_x": {
+   "verts": 82,
+   "tris": 160,
+   "bones": 0
+  },
+  "bone_z": {
+   "verts": 82,
+   "tris": 160,
+   "bones": 0
+  },
+  "hair_crest": {
+   "verts": 352,
+   "tris": 698,
+   "bones": 0
+  },
+  "moustache": {
+   "verts": 302,
+   "tris": 600,
+   "bones": 0
+  },
+  "pick_head": {
+   "verts": 252,
+   "tris": 500,
+   "bones": 0
+  },
+  "bow_limb": {
+   "verts": 202,
+   "tris": 400,
+   "bones": 0
+  },
+  "branch": {
+   "verts": 346,
+   "tris": 696,
+   "bones": 0
+  },
+  "root_z": {
+   "verts": 346,
+   "tris": 696,
+   "bones": 0
+  },
+  "petal": {
+   "verts": 238,
+   "tris": 472,
+   "bones": 0
+  },
+  "bloom": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "chest_box": {
+   "verts": 352,
+   "tris": 700,
+   "bones": 0
+  },
+  "chest_lid": {
+   "verts": 352,
+   "tris": 700,
+   "bones": 0
+  },
+  "tongue": {
+   "verts": 252,
+   "tris": 500,
+   "bones": 0
+  },
+  "spine_z": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "spine_y": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "pelvis": {
+   "verts": 298,
+   "tris": 600,
+   "bones": 0
+  },
+  "crown_spiked": {
+   "verts": 800,
+   "tris": 1600,
+   "bones": 0
+  },
+  "pauldron_boss": {
+   "verts": 749,
+   "tris": 1500,
+   "bones": 0
+  },
+  "core_rune": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "spine_ridge": {
+   "verts": 452,
+   "tris": 900,
+   "bones": 0
+  },
+  "wing_ragged_r": {
+   "verts": 954,
+   "tris": 1904,
+   "bones": 0
+  },
+  "wing_ragged_l": {
+   "verts": 954,
+   "tris": 1904,
+   "bones": 0
+  },
+  "horn_ram": {
+   "verts": 374,
+   "tris": 744,
+   "bones": 0
+  },
+  "wisp": {
+   "verts": 362,
+   "tris": 720,
+   "bones": 0
+  },
+  "belly_scales": {
+   "verts": 870,
+   "tris": 1736,
    "bones": 0
   }
  },

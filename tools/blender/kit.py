@@ -1072,7 +1072,7 @@ def wing_feather(right=True):
     def thick(x, z, v):
         return 0.2 + 0.3 * (1 - smoothstep(0.0, 0.3, v))
 
-    v, f = slab(outline, 72, 10, thick)
+    v, f = slab(outline, 54, 8, thick)
     v = swap_axes(v, "xzy")
     if not right:
         v = [[-p[0], p[1], p[2]] for p in v]
@@ -2856,7 +2856,7 @@ def horn_ram():
         t = i / n
         a = math.radians(220 - 330 * t)
         r = 0.5 * (1 - 0.62 * t)
-        path.append((0.08 + r * math.cos(a), 0.02 + r * math.sin(a), 0.16 * t))
+        path.append((0.08 + r * math.cos(a), 0.02 + r * math.sin(a), 0.0))  # (flat: the left horn is the right turned round)
     rad = lambda t: (0.19 * (1 - t) ** 0.85 + 0.012) * (1 + 0.07 * math.sin(t * 70))
     return sweep_tube(path, rad, seg=12, up=(0, 0, 1))
 
