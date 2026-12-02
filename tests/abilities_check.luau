@@ -2187,6 +2187,57 @@ do
 				local r = S.Duels.challengeInWorld(serverPlayer, rival)
 				check(type(r) == "table" and r.ok == true, "face to face, there's no need to be friends first (" .. tostring(r and (r.toast or r.error)) .. ")")
 			end
+			step(40)
+			-- 6. a crew raid: the host walks into a Gate, the crewmate is asked to come too, and
+			-- joining puts them through the same Gate in person (server/Battles.luau)
+			;(function()
+				local HW = Engine.HunterWorld
+				local D = S.HunterLive.dungeons
+				local host = grown(5010, "hunter_c")
+				HW.state(host).mode = "normal"
+				session.profile.Data.life = host
+				rivalSession.profile.Data.life = grown(5011, "hunter_c")
+				S.Crews = { crewOf = function(_uid)
+					return { members = { 7, 8 } }
+				end }
+				S.handlers.choose = function(_p, sess, _payload)
+					local l = sess.profile.Data.life
+					local inc = HW.spawn(l, { cfg = HW.config(pack), mode = select(2, HW.modeOf(sim, l)), year = l.year, district = sim:districtDef(l), districtId = l.district, rank = 3 })
+					inc.n = (HW.state(l).serial or 0) + 1
+					HW.queueCard(sim, l, "hw_raid_C", inc, "raider")
+					sim:advance(l, sim.newReport())
+					local go = nil
+					for i, c in sim.eventsById.hw_raid_C.choices do
+						if c.go then
+							go = i
+						end
+					end
+					sim:choose(l, go, nil)
+					return { ok = true }
+				end
+				local Battles = Loader.require(server.Battles)
+				Battles.install(S)
+				table.clear(pushed)
+				local res = S.handlers.choose(serverPlayer, session, {})
+				flush()
+				local inv = nil
+				for _, e in pushed do
+					if e.p == rival and type(e.res) == "table" and e.res.battleInvite then
+						inv = e.res.battleInvite
+					end
+				end
+				check(type(res) == "table" and res.dungeon == true and D.of(serverPlayer) ~= nil, "the host walks into the Gate")
+				check(inv ~= nil and inv.walk == true and inv.host == 7, "their crewmate is asked to come through after them")
+				local joined = S.handlers.battleJoin(rival, rivalSession, { host = 7 })
+				check(type(joined) == "table" and joined.dungeon == true and D.of(rival) ~= nil and D.of(rival) == D.of(serverPlayer), "and joining puts them in the same Gate, in person (" .. tostring(joined and (joined.toast or joined.error)) .. ")")
+				local hostInst = D.of(serverPlayer)
+				if hostInst then
+					D.finish(hostInst, "fled")
+				end
+				serverLog.onServer(serverPlayer, "leaveDungeon")
+				serverLog.onServer(rival, "leaveDungeon")
+				step(40)
+			end)()
 			S.sessions[rival] = nil
 			table.remove(otherPlayers, table.find(otherPlayers, rival))
 			end

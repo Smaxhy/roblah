@@ -161,7 +161,7 @@ function Battles.install(S)
 				local other = lifeOfUser(uid)
 				local p = Players:GetPlayerByUserId(uid)
 				if p and other and other.alive and not other.pending and not other.run and not other.battle and not other.battleWith and not other.duel then
-					S.pushTo(p, { battleInvite = { host = player.UserId, hostName = player.DisplayName, boss = def and def.name or "a boss", title = life.battle.title } })
+					S.pushTo(p, { battleInvite = { host = player.UserId, hostName = player.DisplayName, boss = def and def.name or "a boss", title = life.battle.title, walk = life.battle.physical == true } })
 				end
 			end
 		end
@@ -217,6 +217,13 @@ function Battles.install(S)
 		end
 		table.insert(fightersOf[hostId], player.UserId)
 		hostOf[player.UserId] = hostId
+		-- (BitLeveling) a walked raid: the crewmate goes through the same Gate in person
+		if hostLife.battle.physical then
+			local live = S.HunterLive
+			if live and live.enterDungeon and live.enterDungeon(player, session) then
+				return { ok = true, dungeon = true, toast = "You go through the Gate after them." }
+			end
+		end
 		local mine = broadcast(hostId, nil, player.UserId, nil)
 		mine = mine or { ok = true }
 		mine.toast = "You step into the fight."

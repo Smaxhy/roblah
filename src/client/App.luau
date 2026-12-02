@@ -2811,11 +2811,13 @@ function App.start()
 		if payload.battleInvite then
 			local inv = payload.battleInvite
 			Prompt.show(modalColumn, {
-				title = "Join the fight?",
-				text = string.format("%s is fighting %s. Every fighter chooses their own move, every turn.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "a boss")),
+				title = if inv.walk then "Go in with them?" else "Join the fight?",
+				text = if inv.walk
+					then string.format("%s has gone into a Gate after %s. Go through after them and fight beside them in there.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "its boss"))
+					else string.format("%s is fighting %s. Every fighter chooses their own move, every turn.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "a boss")),
 				buttons = {
 					{ label = "Not this time", style = "ghost", onClick = function() end },
-					{ label = "Join", style = "danger", onClick = function()
+					{ label = if inv.walk then "Go in" else "Join", style = "danger", onClick = function()
 						task.spawn(function()
 							local res = call("battleJoin", { host = inv.host })
 							if res then
