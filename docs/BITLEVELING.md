@@ -240,10 +240,15 @@ into it. Beyond the city's (invisible) wall stands a skyline of distant towers.
 
 **Gate sites** (`Map.sites`): about ninety, in every district, each `{ id, kind, pos, label,
 district }`. Most new Gates open near someone walking the city (`Map.pickSite`). The other
-modules can ask the city where things are: `Map.districts` (name, centre, size), `Map.landmarks`
-(name to position: the TV tower, the HQ, the plaza and its screen, the bridges, the expressway's
-junction, the market gate, the guild towers, the subway entrances...), `Map.districtAt(pos)`,
-`Map.sitesIn(id)` and `Map.waypointsIn(id)`.
+modules can ask the city where things are:
+- `Map.districts`: each district's name, centre and size.
+- `Map.landmarks`: a name you can read in a headline ("the TV tower", "the Grand Bridge", "the
+  Skyforge tower") to open ground by that landmark, where a crowd gathers or a world boss rises.
+  There are 23, and every district has at least one.
+- `Map.marks`: an id (`tv_tower`, `tv_tower_top`, `hq`, `news_screen`, `grand_bridge`,
+  `expressway_junction`, `guild_<id>`, `subway_<district>`...) to the landmark itself, for
+  cameras.
+- `Map.districtAt(pos)`, `Map.sitesIn(id)` and `Map.waypointsIn(id)`.
 
 **The city lives** (`server/HunterLive/CityLife.luau`):
 - **Day and night:** a slow day (`Config.hunterLive.cityLife.dayMinutes`, 24 real minutes). At

@@ -306,20 +306,66 @@ print("landmarks")
 local LANDMARKS = { "tv_tower", "tv_tower_top", "hq", "hq_entrance", "plaza", "news_screen", "grand_bridge", "west_bridge", "east_bridge", "expressway_junction", "market_gate", "harbor_cranes", "school", "new_town_site", "pond" }
 local noMark = {}
 for _, n in LANDMARKS do
-	local p = Map.landmarks[n]
+	local p = Map.marks[n]
 	if typeof(p) ~= "Vector3" or math.abs(p.X) > Map.WALL or math.abs(p.Z) > Map.WALL then
 		table.insert(noMark, n)
 	end
 end
 local guilds, subways = 0, 0
-for n in Map.landmarks do
+for n in Map.marks do
 	if string.sub(n, 1, 6) == "guild_" then
 		guilds += 1
 	elseif string.sub(n, 1, 7) == "subway_" then
 		subways += 1
 	end
 end
-check(#noMark == 0, string.format("the landmarks to navigate (and point cameras) by are named, inside the city (%d)", #LANDMARKS), list(noMark))
+check(#noMark == 0, string.format("the landmarks to point cameras at (Map.marks) are there, inside the city (%d)", #LANDMARKS), list(noMark))
+-- Map.landmarks: open ground by each landmark, named to read in a headline (server/HunterLive/
+-- Events raises world bosses there and names the place: "rising at the TV tower")
+local named, badGround = 0, {}
+for name, p in Map.landmarks do
+	named += 1
+	if type(name) ~= "string" or string.sub(name, 1, 4) ~= "the " or string.find(name, "_", 1, true) then
+		table.insert(badGround, tostring(name) .. ": not a name to read")
+	elseif typeof(p) ~= "Vector3" or math.abs(p.X) > Map.HALF or math.abs(p.Z) > Map.HALF then
+		table.insert(badGround, name .. ": not in the city")
+	elseif not groundUnder(p) then
+		table.insert(badGround, name .. ": not on the ground " .. tostring(p))
+	elseif insideSolid(p + V3.new(0, 2.5, 0)) then
+		table.insert(badGround, name .. ": inside " .. insideSolid(p + V3.new(0, 2.5, 0)):GetFullName())
+	end
+end
+if table.find(process.args, "census") then
+	local names = {}
+	for name, p in Map.landmarks do
+		local d = Map.districtAt(p)
+		table.insert(names, string.format("    %-34s %-10s %s", name, d and d.id or "?", tostring(p)))
+	end
+	table.sort(names)
+	print(table.concat(names, "\n"))
+end
+check(named >= 15 and #badGround == 0,string.format("%d landmarks by name, each on open ground a world boss can rise from", named), list(badGround))
+local landmarkDistricts = {}
+for _, p in Map.landmarks do
+	local d = Map.districtAt(p)
+	if d then
+		landmarkDistricts[d.id] = true
+	end
+end
+local noLandmark = {}
+for _, id in WANT do
+	if not landmarkDistricts[id] then
+		table.insert(noLandmark, id)
+	end
+end
+check(#noLandmark == 0, "every district has a landmark", list(noLandmark))
+local noCentre = {}
+for _, d in Map.districts do
+	if not (typeof(d.centre) == "Vector3" and d.centre == d.center and type(d.name) == "string") then
+		table.insert(noCentre, d.id)
+	end
+end
+check(#noCentre == 0, "each district gives its name, its centre (centre and center) and its size", list(noCentre))
 check(guilds == #Map.GUILDS and guilds >= 5 and subways >= 4, string.format("%d guild towers and %d subway entrances are landmarks", guilds, subways))
 local guildNames = {}
 for _, g in Map.GUILDS do
@@ -386,7 +432,7 @@ local tallest = 0
 for _, b in Map.buildings do
 	tallest = math.max(tallest, b.h)
 end
-check(tallest >= 250 and (Map.landmarks.tv_tower_top.Y >= 290), string.format("a skyline: towers up to %d studs, the TV tower's deck at %d", tallest, Map.landmarks.tv_tower_top.Y))
+check(tallest >= 250 and (Map.marks.tv_tower_top.Y >= 290), string.format("a skyline: towers up to %d studs, the TV tower's deck at %d", tallest, Map.marks.tv_tower_top.Y))
 
 -- ── the street grid ────────────────────────────────────────────────────────────
 print("roads")
@@ -733,7 +779,7 @@ for _, c in Npcs.civilians do
 	end
 end
 check(strays == 0, "a walking civilian goes on to a neighbouring point of the walking graph")
-local danger = Map.landmarks.plaza
+local danger = Map.marks.plaza
 local refuge = Npcs.refugeFrom(Map.waypoints, danger + V3.new(20, 0, 0), danger)
 check(refuge and (refuge - danger).Magnitude > 110 and (refuge - danger).Magnitude < 400, "people run from a Gate down the streets, well away from it")
 local unstreamed = 0
@@ -754,7 +800,7 @@ if okHud then
 	check(#dlist == #Map.districts, "it reads the districts the server published")
 	local wrong = {}
 	for name, want in { plaza = "downtown", tv_tower = "park", grand_bridge = "river", market_gate = "market", school = "southbank", new_town_site = "newtown", guild_skyforge = "guild" } do
-		local d = CityHud.districtAt(dlist, Map.landmarks[name])
+		local d = CityHud.districtAt(dlist, Map.marks[name])
 		if not d or d.id ~= want then
 			table.insert(wrong, name .. " -> " .. (d and d.id or "nothing"))
 		end

@@ -15,7 +15,7 @@
 	For the clients (client/CityHud) it publishes ReplicatedStorage.BitLevelingCity:
 		attributes  Clock (hours), Night, Weather ("clear" | "rain" | "fog"), DayMinutes
 		Districts   a Configuration per district: Name, Tagline, Center, Size, Color, Order
-		Landmarks   a Configuration: <name> = Vector3 (Map.landmarks)
+		Landmarks   a Configuration: <id> = Vector3 (Map.marks: the landmarks, for cameras)
 
 		CityLife.start(world, Map, liveCfg, opts?)   -- once, after Map.build (opts.loop = false: no loop)
 		CityLife.step(dt)                           -- its loop calls it (the tests call it themselves)
@@ -79,7 +79,7 @@ local function publish()
 			districts.Parent = f
 			local marks = Instance.new("Configuration")
 			marks.Name = "Landmarks"
-			for name, at in S.map.landmarks do
+			for name, at in S.map.marks do
 				marks:SetAttribute(name, at)
 			end
 			marks.Parent = f

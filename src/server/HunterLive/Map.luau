@@ -30,8 +30,11 @@
 		Map.sites      { id, kind, pos, label, district } where Gates open (kind: a place the engine knows)
 		Map.waypoints  sidewalk points civilians walk; Map.links[i] = the points they can walk to next
 		Map.shelters, Map.spawns, Map.screen (the plaza's SurfaceGui label)
-		Map.districts  { id, name, center, size, tagline, color, i0, i1, j0, j1 } (size: Vector3 w, 400, d)
-		Map.landmarks  name -> Vector3 (tv_tower, hq, plaza, news_screen, grand_bridge, ...)
+		Map.districts  { id, name, centre, center, size, tagline, color, i0, i1, j0, j1 } (size: Vector3 w, 400, d)
+		Map.landmarks  name -> Vector3: open ground by each landmark, where something (a world boss,
+		               a crowd) can stand; the name reads in a headline ("the TV tower", "the Grand Bridge")
+		Map.marks      id -> Vector3: the landmarks themselves, for cameras (tv_tower, tv_tower_top, hq,
+		               news_screen, grand_bridge, expressway_junction, guild_<id>, subway_<district>, ...)
 		Map.roads      the street grid cars drive: nodes[key] = { pos, links = { [key] = dir }, signal }
 		Map.highways   the expressway's lanes ({ points }), Map.signals, Map.lights (lit at night)
 		Map.districtAt(pos), Map.district(id), Map.sitesIn(id), Map.waypointsIn(id), Map.pickSite()
@@ -321,6 +324,7 @@ Map.shelters = {}
 Map.spawns = {}
 Map.screen = nil :: TextLabel?
 Map.districts = {}
+Map.marks = {} :: { [string]: Vector3 }
 Map.landmarks = {} :: { [string]: Vector3 }
 Map.roads = { nodes = {} :: { [string]: any } }
 Map.highways = {} :: { { points: { Vector3 } } }
@@ -896,7 +900,7 @@ function BUILD.station(m, center, c)
 	table.insert(Map.shelters, center + V(0, 0.7, -30))
 	local _ = entrance
 	addSite("station_" .. c.key, "station", center + V(0, 0.6, -40), "the subway entrance in " .. c.district.name)
-	Map.landmarks["subway_" .. c.district.id] = center + V(0, 4, -24)
+	Map.marks["subway_" .. c.district.id] = center + V(0, 4, -24)
 end
 
 function BUILD.parking(m, center, c)
@@ -991,8 +995,8 @@ function BUILD.hq(m, center, c)
 	end
 	car(center + V(30, 0, -(BLOCK / 2 + 3.5)), math.pi / 2, Color3.fromRGB(236, 238, 242), "police", m)
 	table.insert(Map.spawns, center + V(0, 3, front - 24))
-	Map.landmarks.hq = at + V(0, h / 2, 0)
-	Map.landmarks.hq_entrance = V(at.X, 0.6, face - 6)
+	Map.marks.hq = at + V(0, h / 2, 0)
+	Map.marks.hq_entrance = V(at.X, 0.6, face - 6)
 	local _ = c
 end
 
@@ -1023,7 +1027,7 @@ function BUILD.guild(m, center, c)
 		banner(ground + V(s * (side / 2 + 6), 0, 0), 24, g.color, if s < 0 then "w" else "e", tm)
 		planter(ground + V(s * 26, 0, -(side / 2 + 10)), false, tm)
 	end
-	Map.landmarks["guild_" .. g.id] = center + V(0, g.h, 0)
+	Map.marks["guild_" .. g.id] = center + V(0, g.h, 0)
 	addSite("guild_" .. g.id, "plaza", center + V(0, 0.6, -(side / 2 + 14)), "the forecourt of the " .. string.lower(g.name) .. " guild tower")
 	local _ = mass
 end
@@ -1074,7 +1078,7 @@ function GROUP_BUILD.plaza(m, g)
 	body.Text = "No incidents reported."
 	body.Parent = gui
 	Map.screen = body
-	Map.landmarks.news_screen = V(c.X, 34, sz + 1.1)
+	Map.marks.news_screen = V(c.X, 34, sz + 1.1)
 	-- benches round the fountain, planters along the sides, trees in the corners
 	-- (off the lines people walk: the paths cross the plaza at x = 0, +-52, +-96... from the blocks)
 	for _, s in { V(-28, 0, -30), V(28, 0, -30), V(-28, 0, 30), V(28, 0, 30) } do
@@ -1092,7 +1096,7 @@ function GROUP_BUILD.plaza(m, g)
 	end
 	addSite("plaza", "plaza", c + V(0, 0.6, -50), "the central plaza")
 	addSite("plaza_west", "plaza", c + V(-120, 0.6, 30), "the plaza's west steps")
-	Map.landmarks.plaza = c + V(0, 0.6, 0)
+	Map.marks.plaza = c + V(0, 0.6, 0)
 	table.insert(Map.spawns, c + V(-30, 3, 60))
 	table.insert(Map.spawns, c + V(30, 3, 60))
 end
@@ -1127,7 +1131,7 @@ function GROUP_BUILD.yard(m, g)
 	addSite("yard_stacks", "industrial", Map.blockCenter(g.i0 + 1, g.j0) + V(0, 0.6, -40), "the container yard")
 	addSite("yard_quay", "industrial", Map.blockCenter(g.i0 + 3, g.j1) + V(0, 0.6, 44), "the quay by the cranes")
 	addSite("yard_gate", "industrial", Map.blockCenter(g.i1 - 1, g.j0 + 1) + V(52, 0.6, 0), "the yard's east gate")
-	Map.landmarks.harbor_cranes = V(Map.blockCenter(g.i0 + 3, g.j1).X, 96, line(g.j1 + 1))
+	Map.marks.harbor_cranes = V(Map.blockCenter(g.i0 + 3, g.j1).X, 96, line(g.j1 + 1))
 end
 
 -- the school: its building, a sports field with a track, a sign (no child NPCs: the city has none)
@@ -1148,7 +1152,7 @@ function GROUP_BUILD.school(m, g)
 	local plate = role(deco({ Name = "SchoolSign", Size = V(20, 3.4, 0.4), Position = left + V(-4, 18, 10 - 20 - 0.6), Color = Color3.fromRGB(240, 236, 226) }, m), "sign_frame")
 	signText(plate, Enum.NormalId.Front, "SOUTH BANK SCHOOL", Color3.fromRGB(40, 60, 110), Color3.fromRGB(240, 236, 226))
 	addSite("school_gates", "residential", left + V(-4, 0.6, -32), "the school gates on the South Bank")
-	Map.landmarks.school = left + V(-4, 20, 10)
+	Map.marks.school = left + V(-4, 20, 10)
 	local _ = c
 end
 
@@ -1169,7 +1173,7 @@ function GROUP_BUILD.park(m, g)
 	local pond = Map.blockCenter(g.i0 + 2, g.j0 + 1) + V(0, 0, 0)
 	part({ Name = "PondRim", Shape = Enum.PartType.Cylinder, Size = V(1.2, 76, 76), CFrame = CFrame.new(pond + V(0, 0.8, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(150, 146, 136), Material = Enum.Material.Cobblestone }, m)
 	deco({ Name = "Pond", Shape = Enum.PartType.Cylinder, Size = V(0.4, 72, 72), CFrame = CFrame.new(pond + V(0, 1.45, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(60, 120, 150), Material = Enum.Material.Glass, Transparency = 0.15 }, m)
-	Map.landmarks.pond = pond + V(0, 1.5, 0)
+	Map.marks.pond = pond + V(0, 1.5, 0)
 	table.insert(Map.obstacles, { pos = pond, r = 41 })
 	-- trees: clumps in every block of the park, but on the paths and the pond
 	for i = g.i0, g.i1 do
@@ -1216,8 +1220,8 @@ function GROUP_BUILD.park(m, g)
 	bl.Color = Color3.fromRGB(255, 60, 50)
 	bl.Range = 30
 	bl.Parent = beacon
-	Map.landmarks.tv_tower = at + V(0, 4, 0)
-	Map.landmarks.tv_tower_top = at + V(0, 300, 0)
+	Map.marks.tv_tower = at + V(0, 4, 0)
+	Map.marks.tv_tower_top = at + V(0, 300, 0)
 	addSite("park_pond", "park", pond + V(0, 0.6, -50), "the pond in Grand Park")
 	addSite("park_tower", "park", at + V(0, 0.6, -46), "the lawn under the TV tower")
 	addSite("park_gate", "park", Map.blockCenter(g.i0, g.j0) + V(0, 0.6, -40), "Grand Park's west gate")
@@ -1252,7 +1256,7 @@ function GROUP_BUILD.works(m, g)
 	signText(plate, Enum.NormalId.Front, "NEW TOWN: BUILDING TOMORROW", Color3.fromRGB(30, 30, 34), Color3.fromRGB(240, 156, 60))
 	addSite("works_pit", "construction", Map.blockCenter(g.i0, g.j1) + V(0, 1.2, 0), "the New Town building site")
 	addSite("works_frame", "construction", frame + V(0, 0.6, -46), "the tower frame in New Town")
-	Map.landmarks.new_town_site = frame + V(0, 60, 0)
+	Map.marks.new_town_site = frame + V(0, 60, 0)
 	local _ = c
 end
 
@@ -1396,7 +1400,7 @@ local function bridge(root: Model, k: number, grand: boolean)
 		streetLamp(V(x + ROAD / 2 + 4, 0.6, z + 20), -math.pi / 2, m)
 	end
 	local name = if grand then "the Grand Bridge" elseif k < N / 2 then "the West Bridge" else "the East Bridge"
-	Map.landmarks[if grand then "grand_bridge" elseif k < N / 2 then "west_bridge" else "east_bridge"] = V(x, 0.6, zMid)
+	Map.marks[if grand then "grand_bridge" elseif k < N / 2 then "west_bridge" else "east_bridge"] = V(x, 0.6, zMid)
 	addSite("bridge_" .. k, "riverside", V(x, 0.6, R.z0 + 12), "the north end of " .. name)
 	table.insert(Map.shelters, V(x + ROAD / 2, R.promY + 0.7, (R.wall0 + R.water0) / 2))
 	table.insert(Map.shelters, V(x - ROAD / 2, R.promY + 0.7, (R.wall1 + R.water1) / 2))
@@ -1474,7 +1478,7 @@ local function expressway(root: Model)
 	table.insert(Map.highways, { points = { V(far, y, z - L), V(-far, y, z - L) } })
 	table.insert(Map.highways, { points = { V(sx - L, y, -far), V(sx - L, y, z - L), V(-far, y, z - L) } })
 	table.insert(Map.highways, { points = { V(far, y, z - L), V(sx + L, y, z - L), V(sx + L, y, -far) } })
-	Map.landmarks.expressway_junction = V(sx, y, z)
+	Map.marks.expressway_junction = V(sx, y, z)
 	return m
 end
 
@@ -1601,6 +1605,7 @@ function Map.build(parent: Instance): Model
 	for _, t in { Map.sites, Map.waypoints, Map.links, Map.wpDistrict, Map.shelters, Map.spawns, Map.districts, Map.highways, Map.signals, Map.lights, Map.buildings, Map.obstacles } do
 		table.clear(t)
 	end
+	table.clear(Map.marks)
 	table.clear(Map.landmarks)
 	local nodes = planRoads()
 	Map.roads.nodes = nodes
@@ -1621,7 +1626,8 @@ function Map.build(parent: Instance): Model
 		if d.j1 == N - 1 then
 			z1 = Map.WALL
 		end
-		table.insert(Map.districts, { id = d.id, name = d.name, tagline = d.tagline, color = d.color, busy = d.busy, order = order, i0 = d.i0, i1 = d.i1, j0 = d.j0, j1 = d.j1, center = Map.ORIGIN + V((x0 + x1) / 2, 0, (z0 + z1) / 2), size = V(x1 - x0, 400, z1 - z0) })
+		local center = Map.ORIGIN + V((x0 + x1) / 2, 0, (z0 + z1) / 2)
+		table.insert(Map.districts, { id = d.id, name = d.name, tagline = d.tagline, color = d.color, busy = d.busy, order = order, i0 = d.i0, i1 = d.i1, j0 = d.j0, j1 = d.j1, center = center, centre = center, size = V(x1 - x0, 400, z1 - z0) })
 	end
 
 	-- ground: asphalt under every road (north and south of the river), ground beyond the wall
@@ -1749,7 +1755,7 @@ function Map.build(parent: Instance): Model
 		local beam = role(deco({ Name = "GateSign", Size = V(0.6, 5, ROAD), Position = V(gx, 20, z), Color = Color3.fromRGB(150, 40, 40) }, m), "sign_frame", -90)
 		signText(beam, Enum.NormalId.Right, "MARKET STREET", Color3.fromRGB(255, 220, 140), Color3.fromRGB(120, 30, 30))
 		signText(beam, Enum.NormalId.Left, "MARKET STREET", Color3.fromRGB(255, 220, 140), Color3.fromRGB(120, 30, 30))
-		Map.landmarks.market_gate = V(gx, 0.6, z)
+		Map.marks.market_gate = V(gx, 0.6, z)
 		for k = mk.k0, mk.k1 - 1 do
 			streetLamp(V(line(k) + ROAD / 2 + 4, 0.6, z), math.pi / 2, m)
 		end
@@ -1818,6 +1824,7 @@ function Map.build(parent: Instance): Model
 
 	-- ── where people walk ──────────────────────────────────────────────────────
 	Map.buildWalks(cellInfo)
+	Map.buildLandmarks()
 
 	local spawn = Instance.new("SpawnLocation")
 	spawn.Name = "CitySpawn"
@@ -1888,7 +1895,7 @@ function Map.buildWalks(cells: { [string]: any })
 				if open then
 					local mid = center + V(0, 0.7, 0)
 					local blocked = false
-					for _, lm in { Map.landmarks.pond, Map.landmarks.tv_tower, Map.landmarks.plaza } do
+					for _, lm in { Map.marks.pond, Map.marks.tv_tower, Map.marks.plaza } do
 						if lm and V(lm.X - mid.X, 0, lm.Z - mid.Z).Magnitude < 46 then
 							blocked = true
 						end
@@ -2002,6 +2009,40 @@ function Map.buildWalks(cells: { [string]: any })
 	end
 	-- (the busier the district, the more people start there)
 	Map.rings = rings
+end
+
+-- the landmarks by name: open ground by each one (on a street, a lawn, a forecourt, a bridge),
+-- never inside a building or on the water: where a crowd gathers or a world boss rises
+function Map.buildLandmarks()
+	local M, out = Map.marks, Map.landmarks
+	local function at(name: string, pos: Vector3?)
+		if pos then
+			out[name] = V(pos.X, 0.6, pos.Z)
+		end
+	end
+	at("the central plaza", M.plaza and M.plaza + V(0, 0, 60))
+	at("the Hunter Association HQ", M.hq_entrance and M.hq_entrance + V(0, 0, -24))
+	at("the TV tower", M.tv_tower and M.tv_tower + V(0, 0, -50))
+	at("the pond in Grand Park", M.pond and M.pond + V(0, 0, -52))
+	at("the Grand Bridge", M.grand_bridge)
+	at("the West Bridge", M.west_bridge)
+	at("the East Bridge", M.east_bridge)
+	at("the market gate", M.market_gate and M.market_gate + V(-30, 0, 0))
+	at("the harbor cranes", M.harbor_cranes and V(M.harbor_cranes.X, 0, line(R.j0) - ROAD / 2 - 12))
+	at("the school on the South Bank", M.school and Map.blockCenter(2, 14) + V(-4, 0, -32))
+	at("the New Town building site", M.new_town_site and Map.blockCenter(14, 15))
+	for _, g in Map.GUILDS do
+		local nice = string.gsub(string.lower(g.name), "(%a)(%a*)", function(first: string, rest: string)
+			return string.upper(first) .. rest
+		end)
+		at("the " .. nice .. " tower", Map.blockCenter(g.i, g.j) + V(0, 0, -(INNER * 0.35 + 14)))
+	end
+	for _, d in Map.DISTRICTS do
+		local sub = M["subway_" .. d.id]
+		if sub then
+			at("the " .. d.name .. " subway", sub + V(0, 0, -16))
+		end
+	end
 end
 
 -- ── asking the city ─────────────────────────────────────────────────────────────

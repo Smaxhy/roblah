@@ -177,9 +177,9 @@ do
 	local root = I.new("Folder")
 	local city = Map.build(root)
 	local parts, lights = dumpParts(city)
-	-- (the big city: Map.landmarks and the districts say where things are; `density` thins the
+	-- (the big city: Map.marks and the districts say where things are; `density` thins the
 	-- haze for the views that look across the whole city)
-	local L = Map.landmarks
+	local L = Map.marks
 	local plaza = L.plaza
 	local hq = L.hq_entrance
 	local edge = Map.BLOCK / 2
