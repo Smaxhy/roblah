@@ -1093,6 +1093,12 @@ function Server.start()
 		elseif payload.key == "cutscenes" and (payload.value == "full" or payload.value == "fights" or payload.value == "off") then
 			-- (v0.14) the 3D cutscenes: all of them, fights only, or none
 			data.settings.cutscenes = payload.value
+		elseif payload.key == "cineLength" and (payload.value == "full" or payload.value == "short") then
+			-- (BitLeveling) the live cutscenes: whole, or cut short
+			data.settings.cineLength = payload.value
+		elseif payload.key == "camShake" and (payload.value == "full" or payload.value == "gentle" or payload.value == "off") then
+			-- (BitLeveling) how hard the camera shakes
+			data.settings.camShake = payload.value
 		elseif payload.key == "vfx" and (payload.value == "full" or payload.value == "lite" or payload.value == "flat") then
 			-- (v0.18) the 3D stage under fights: everything, fewer particles, or the flat screens
 			data.settings.vfx = payload.value
