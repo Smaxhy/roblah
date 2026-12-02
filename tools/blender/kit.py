@@ -3147,6 +3147,47 @@ def r6_luau(c):
     return "\n".join(lines)
 
 
+def mesh_data(role, me, weights=None):
+    """One role's mesh as data a Studio EditableMesh can be built from (tools/blender/out/
+    kit_mesh.json, read by Hunter/MeshData.luau): in the role's unit box in Roblox axes (X right,
+    Y up, -Z forward), flat arrays: "v" positions (x, y, z...), "n" a normal per vertex, "t"
+    triangles as 0-based vertex indices, wound counter-clockwise seen from outside. A flat-shaded
+    role's vertices are split per triangle, so each corner carries its face's normal. A cloth role
+    also has its "bones" (name, parent, head, tail) and per-vertex "w" (bone index, weight pairs)."""
+    me.calc_loop_triangles()
+    flat = role in FLAT
+    v, n, t = [], [], []
+    r4 = lambda x: round(x, 4) + 0.0
+    r3 = lambda x: round(x, 3) + 0.0
+    if flat:
+        for tri in me.loop_triangles:
+            no = tri.normal
+            for vi in tri.vertices:
+                co = me.vertices[vi].co
+                v += [r4(co.x), r4(co.y), r4(co.z)]
+                n += [r3(no.x), r3(no.y), r3(no.z)]
+            k = len(v) // 3
+            t += [k - 3, k - 2, k - 1]
+    else:
+        for vert in me.vertices:
+            co, no = vert.co, vert.normal
+            v += [r4(co.x), r4(co.y), r4(co.z)]
+            n += [r3(no.x), r3(no.y), r3(no.z)]
+        for tri in me.loop_triangles:
+            t += list(tri.vertices)
+    entry = {"v": v, "n": n, "t": t}
+    if weights and not flat:
+        names = [b["name"] for b in weights["bones"]]
+        entry["bones"] = [{"name": b["name"], "parent": b["parent"], "head": [r4(x) for x in b["head"]], "tail": [r4(x) for x in b["tail"]]} for b in weights["bones"]]
+        w = []
+        for per in weights["verts"]:
+            best = sorted(per.items(), key=lambda kv: -kv[1])[:2]
+            tot = sum(x for _, x in best) or 1.0
+            w.append([[names.index(name), r3(x / tot)] for name, x in best if x > 0.01])
+        entry["w"] = w
+    return entry
+
+
 def main():
     reset()
     known = None
@@ -3158,10 +3199,12 @@ def main():
         print("ERROR: roles with no Blender model:", missing)
         sys.exit(1)
     stats = {}
+    data = {}
     coll = bpy.context.scene.collection
     for i, role in enumerate(ROLES):
         me = build_mesh(role)
         weights = skin_weights(role, me) if role in SKINNED else None
+        data[role] = mesh_data(role, me, weights)
         me.transform(TO_BLENDER)  # model in Roblox space, store in Blender's
         ob = bpy.data.objects.new(role, me)
         coll.objects.link(ob)
@@ -3180,6 +3223,12 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "kit.blend"))
     r6 = r6_constants()
     json.dump({"roles": stats, "r6": r6}, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
+    # the same meshes as data, for Studio to build each with an EditableMesh (Hunter/MeshData)
+    mesh_path = os.path.join(OUT, "kit_mesh.json")
+    with open(mesh_path, "w") as fh:
+        json.dump({"format": 1, "axes": "roblox: X right, Y up, -Z forward; each role in its unit box", "winding": "ccw",
+                   "roles": data}, fh, separators=(",", ":"))
+    print(f"kit_mesh.json: {len(data)} roles, {os.path.getsize(mesh_path) / 1e6:.1f} MB")
     print("the boxes R6Rig must use (R6Rig.FIST, R6Rig.HAIR):\n" + r6_luau(r6))
     total = sum(s["tris"] for s in stats.values())
     bones = sum(s["bones"] for s in stats.values())
