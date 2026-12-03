@@ -990,11 +990,21 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 	if hostLife.party then
 		hostLife.party.on = nil
 	end
-	hostLife.battleDone = { outcome = outcome, boss = def.name, last = b.last, log = b.log }
+	-- (the Hunter's Journal) which boss, and how many potions the host drank: a clean clear is none
+	local potions = 0
+	for _, f in b.fighters do
+		if lives[f.key] == hostLife then
+			potions = math.max(0, RECOVERS - (f.recovers or RECOVERS))
+		end
+	end
+	hostLife.battleDone = { outcome = outcome, boss = def.name, id = b.boss, potions = potions, last = b.last, log = b.log }
 	hostLife.battle = nil
 	-- (BitLeveling) the card the fight came from learns how it went (Engine/HunterWorld.afterChoice)
 	if sim.battleHook and event and choice then
 		sim.battleHook(sim, hostLife, event, choice, outcome)
+	end
+	if sim.pack.journey and sim.pack.journey.afterBattle then
+		sim.pack.journey.afterBattle(sim, hostLife, hostLife.battleDone, event)
 	end
 	-- the host's year goes on (anything queued behind the fight)
 	if hostLife.alive then

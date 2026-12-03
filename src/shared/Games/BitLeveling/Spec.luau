@@ -39,6 +39,13 @@ for id, def in Houses.traits do
 		table.insert(Skills.traits.order, id)
 	end
 end
+-- (the Hunter's Journey) every relic a quest gives is a trait (JourneyQuests.luau)
+for id, def in require(script.Parent:WaitForChild("JourneyQuests")).traits do
+	if Skills.traits[id] == nil then
+		Skills.traits[id] = def
+		table.insert(Skills.traits.order, id)
+	end
+end
 local SURNAMES = Houses.surnames
 -- (v0.19) bonds with everyone you meet, and a party of NPCs (Interactions.luau, Engine/Party)
 local Interactions = require(script.Parent:WaitForChild("Interactions"))
