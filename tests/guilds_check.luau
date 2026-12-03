@@ -2,9 +2,11 @@
 	GUILDS, GATE ALERTS, ACCESS AND THE GATE-RIGHTS AUCTION (BitLeveling: Games/BitLeveling/
 	Guilds.luau, GuildList.luau, Events/Guild_*.luau, Engine/HunterWorld's guild hooks).
 		lune run tests/guilds_check [lives, default 40]
-	  1. the guilds load and are original: 16-24 of them, ids and names unique, every tier and
-	     the pack's countries, the live city's six by their tower names, masters and officers,
-	     nobody S-rank, no canon guild or person, roster people who exist; the pack validates
+	  1. the guilds load and are original: about 120 of them as a pyramid (a few top, more
+	     major, more mid, most small), ids and names unique, every tier and the pack's countries,
+	     the live city's six by their tower names, masters and officers, nobody named S-rank and
+	     S-rank Hunters (sRanks) only on a few top guilds' books, no canon guild or person,
+	     roster people who exist, the made ones' words clean; the pack validates
 	  2. Gates get owners by the rules: most are bought before the public hears, a tier buys
 	     only its ranks, a guild buys its own specialty more, unseen Gates are nobody's, the big
 	     and odd ones go to auction, the news names original guilds that raided them
@@ -134,7 +136,7 @@ end
 print("1. the guilds load and are original")
 do
 	local list = Guilds.list
-	check(#list >= 16 and #list <= 24, string.format("16 to 24 guilds (%d)", #list))
+	check(#list >= 100 and #list <= 140, string.format("about 120 guilds (%d)", #list))
 	local ids, names, tiers, countries = {}, {}, {}, {}
 	local dupes = 0
 	for _, g in list do
@@ -147,6 +149,45 @@ do
 	end
 	check(dupes == 0, "ids and names are unique")
 	check(tiers.small and tiers.mid and tiers.major and tiers.top, string.format("every tier (small %d, mid %d, major %d, top %d)", tiers.small or 0, tiers.mid or 0, tiers.major or 0, tiers.top or 0))
+	-- a pyramid: a handful at the top, then more at each tier down, and most of them small
+	check((tiers.top or 0) <= 8 and (tiers.top or 0) < (tiers.major or 0) and (tiers.major or 0) < (tiers.mid or 0) and (tiers.mid or 0) < (tiers.small or 0) and (tiers.small or 0) * 2 >= #list,
+		"a pyramid: a handful of top guilds, more major, more mid, and over half of them small")
+	-- S-rank Hunters on the books: only a few top guilds, never Korea's (canon counts Korea's S-ranks)
+	local withS, sOff = {}, {}
+	for _, g in list do
+		if g.sRanks and g.sRanks > 0 then
+			table.insert(withS, g.id)
+			if g.tier ~= "top" or g.country == "korea" then
+				table.insert(sOff, g.id)
+			end
+		end
+	end
+	check(#withS >= 2 and #withS <= 6 and #sOff == 0, string.format("S-rank Hunters on only a few top guilds' books, none in Korea (%s%s)", table.concat(withS, ", "), if #sOff > 0 then "; wrong: " .. table.concat(sOff, ", ") else ""))
+	-- every city has small guilds, and the big cities a few of each size
+	local smallIn, made = {}, 0
+	for _, g in list do
+		if g.tier == "small" then
+			smallIn[g.home] = (smallIn[g.home] or 0) + 1
+		end
+		if g.generated then
+			made += 1
+		end
+	end
+	local noSmall = {}
+	for id in pack.districts do
+		if smallIn[id] then
+			continue
+		end
+		local any = false
+		for _, g in list do
+			any = any or g.home == id
+		end
+		if any then
+			table.insert(noSmall, id)
+		end
+	end
+	check(#noSmall == 0, "every guild city has small guilds" .. (if #noSmall > 0 then " (none in " .. table.concat(noSmall, ", ") .. ")" else ""))
+	check(made >= 80, string.format("the rest are made from rows (%d made, %d by hand)", made, #list - made))
 	local missing = {}
 	for id, c in cfg.countries do
 		if not countries[id] then
@@ -235,6 +276,36 @@ do
 		end
 	end
 	check(#hits == 0, "no canon guild or person in the guilds or their cards" .. (if #hits > 0 then " (" .. table.concat(hits, "; ") .. ")" else ""))
+	-- the made guilds' words are put together from pieces (tests/safety_scan.py reads the pieces);
+	-- the whole sentences are checked here, word by word, for the scan's plainest banned words
+	local BANNED = {}
+	for _, w in {
+		"alcohol", "beer", "wine", "whisky", "whiskey", "vodka", "booze", "liquor", "drunk", "bartender", "cocktail", "soju", "rum", "gin",
+		"tavern", "pub", "cigar", "cigarette", "tobacco", "vape", "nicotine", "drug", "drugs", "cocaine", "heroin", "meth", "opium", "gamble",
+		"gambling", "casino", "bet", "bets", "betting", "wager", "poker", "roulette", "lottery", "sex", "nude", "naked", "kiss", "dating",
+		"girlfriend", "boyfriend", "romance", "romantic", "lover", "lovers", "flirt", "husband", "wife", "bride", "suicide", "gore", "gory",
+		"entrails", "cannibal", "damn", "crap", "bastard", "hell",
+	} do
+		BANNED[w] = true
+	end
+	local badWords = {}
+	for _, g in list do
+		if g.generated then
+			local all = { g.name, g.motto, g.history, g.hq, g.master.name, g.master.role }
+			for _, o in g.officers do
+				table.insert(all, o.name)
+				table.insert(all, o.role)
+			end
+			for _, text in all do
+				for word in string.gmatch(string.lower(text), "%a+") do
+					if BANNED[word] then
+						table.insert(badWords, g.id .. ": " .. word)
+					end
+				end
+			end
+		end
+	end
+	check(#badWords == 0, "the made guilds' words are clean" .. (if #badWords > 0 then " (" .. table.concat(badWords, "; ") .. ")" else ""))
 	local v = Validate.run(pack)
 	check(#v.errors == 0, string.format("the pack validates (%d errors%s)", #v.errors, if #v.errors > 0 then ": " .. v.errors[1] else ""))
 	local cards = 0
