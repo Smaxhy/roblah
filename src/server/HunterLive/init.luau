@@ -2118,6 +2118,10 @@ function HunterLive.install(S)
 			manaOf = manaOf,
 			RANK_HP = RANK_HP,
 			RANK_SPEED = RANK_SPEED,
+			-- (enchants: Vigor's share of max Health, which the stars' Health builds on)
+			hpMult = function(session: any): number
+				return enchantsOf(lifeOf(session)).hp
+			end,
 			Progression = require(hunter:WaitForChild("Progression")),
 			inDuel = function(p: Player): boolean
 				return Ar ~= nil and Ar.of(p) ~= nil

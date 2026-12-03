@@ -485,7 +485,7 @@ function Progress.install(L: any): any
 		end
 		local B = bonusesOf(session)
 		local prank = rankOf(session)
-		local maxHp = math.max(1, math.floor((L.RANK_HP[prank] or 100) * math.max(0.25, 1 + B.health) + 0.5))
+		local maxHp = math.max(1, math.floor((L.RANK_HP[prank] or 100) * math.max(0.25, 1 + B.health) * (if L.hpMult then L.hpMult(session) else 1) + 0.5))
 		local pace = (L.RANK_SPEED[prank] or 16) * math.clamp(1 + B.speed, 0.5, 1.5)
 		if fresh then
 			hum.MaxHealth = maxHp
