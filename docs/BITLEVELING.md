@@ -486,18 +486,25 @@ when it closes.
 
 ## Weapons, rarities and the market
 
-`Hunter/Weapons.luau` has **202 weapons in 53 families**, graded E to S, each with its own 3D
-model (`Hunter/WeaponModels.luau`). The families, by class:
-- **Fighter (14):** swords, katanas, odachi, twin swords, greatswords, cleavers, scythes, spears,
-  tridents, axes, twin axes, greataxes, warhammers, gauntlets
-- **Tanker (9):** shields, bucklers, tower shields, maces, hammers, flails, halberds, glaives,
-  lances
-- **Assassin (9):** daggers, twin daggers, rapiers, sai, katars, claws, whips, chain-blades,
-  kusarigama
-- **Ranger (7):** bows, longbows, crossbows, arbalests, javelins, throwing knives, chakrams
-- **Mage (8):** staffs, wands, focus orbs, caged crystals, grimoires, floating grimoires, rune
-  tablets, war fans
-- **Healer (6):** lanterns, thuribles, handbells, rods, scepters, crescent staffs
+`Hunter/Weapons.luau` has **373 weapons in 90 families: fifteen for every class**, graded E to S,
+each with its own 3D model (`Hunter/WeaponModels.luau`). Every family has a weapon at every grade
+or the one next to it, so a Gate of any rank can drop any family. The families, by class (the
+ones added in v0.20 after the semicolon):
+- **Fighter:** swords, katanas, odachi, twin swords, greatswords, cleavers, scythes, spears,
+  tridents, axes, twin axes, greataxes, warhammers, gauntlets; falchions
+- **Tanker:** shields, bucklers, tower shields, maces, hammers, flails, halberds, glaives, lances;
+  war picks, bardiches, spiked arm-shields (and a push dagger), round shields and axes, war
+  clubs, shield and spear
+- **Assassin:** daggers, twin daggers, rapiers, sai, katars, claws, whips, chain-blades,
+  kusarigama; tanto, karambits, hook swords, twin sickles, shuriken, blade tonfas
+- **Ranger:** bows, longbows, crossbows, arbalests, javelins, throwing knives, chakrams; recurve
+  bows, compound bows, paired crossbows, slings, boomerangs, throwing axes, blowguns, bolas
+- **Mage:** staffs, wands, focus orbs, caged crystals, grimoires, floating grimoires, rune
+  tablets, war fans; spellblades, twin orbs, prisms, hourglasses, rune quills, rune gauntlets,
+  runestones
+- **Healer:** lanterns, thuribles, handbells, rods, scepters, crescent staffs; lotus staves, sun
+  discs, mending beads, light vessels, dew wands, healing harps, feather fans, moon mirrors,
+  parasols
 
 Each weapon has an **element**: none, fire, frost, lightning, venom, void, holy, wind or earth.
 - **On the rig:** the element gives the weapon its glow, its particles and the colour of its
@@ -512,12 +519,86 @@ Each weapon has an **element**: none, fire, frost, lightning, venom, void, holy,
 Every weapon that drops is rolled for **stars**: ★ (70%), ★★ (24%, x1.35 power, glowing edges),
 ★★★ (6%, x1.8, a light of its own). On top of that, 1 in 60 is **Shiny** (x1.45 more, +6% hit chance
 in every fight, gold trim and sparkles). Raids, breaks, Red Gates and Double Dungeons drop them;
-harder places drop better ones. A better weapon goes in your hand, the rest to your stash.
+harder places drop better ones. A better weapon goes in your hand, the rest to your stash. These
+odds are shown in game (the Market's header); nothing changes them.
+
+### The Forge: stars and enchants (v0.20)
+
+**FORGE** (the dock in the city, the title menu next to MARKET, the gear page's weapon tile and a
+"Visit the Forge" button under the stash) opens `client/UI/ForgeUI`. The server does every check
+and takes every cost (`server/HunterForge.luau`); the numbers live in `Hunter/Forge.luau`.
+**Nothing at the Forge is left to chance**: the cost is shown before the button, and paying it is
+the result, every time. No failures, no breaks, nothing sold for Robux.
+- **Forging a star:** ★ to ★★, ★★ to ★★★ (★★★ is the top). A Shiny weapon costs half as much again.
+- **Enchant slots:** ★ 1, ★★ 2, ★★★ 3, Shiny +1. One of each enchant a weapon; levels I to V.
+- **Removing an enchant** costs (twice a level-I enchant of that grade) and nothing comes back.
+- **Materials** (`life.mats`): **mana crystals** (a shard of every crystal picked up in the city,
+  every chest in a walked Gate, every cleared Gate, every raid's spoils) and **monster cores**
+  graded E to S (a walked Gate's boss, a raid's boss room). A step on a grade-g weapon takes cores
+  of grade g or better, the lowest first.
+- **The look:** an enchanted weapon glows and throws motes in its strongest enchant's colour, carries
+  a glowing rune for each enchant, and its swing leaves a streak in that colour
+  (`WeaponModels.enchant`, `client/WeaponFx`). An Infusion turns the weapon's element: its glow,
+  particles, trail, light and swings all follow.
+- **Where they live:** a weapon's enchants are in its gear id (`w_<base>_<stars>[_s]+keen3+infuse_fire1`),
+  so they go wherever the weapon goes: the hand, the stash, the market's escrow, an heir, a save.
+  `Forge.installGear` gives the pack's gear table an `__index` that builds an enchanted weapon's
+  gear def on demand (a copy of the plain one with the enchants' clash effects added).
+
+The enchants (`Hunter/Enchants.luau`), each a real effect in both fights:
+
+| Enchant | In the live city, a level | In a life-sim clash, a level |
+|---|---|---|
+| Keen | +6% damage | +1 Attack (the weapon's stat) |
+| Swift | blows 4% quicker | +3 speed (strike first) |
+| Leech | 2% of damage dealt back as Health (at most 2% of max Health a blow) | Drink (potency = level) |
+| Precision | +2.4% crit chance | +2% hit chance |
+| Ruin | crits 10% harder | +1 power per strike every 2 levels |
+| Bulwark | 3% less damage taken | the same |
+| Mana Flow | MP back 8% faster | the same |
+| Vigor | +4% max Health | +5 max Health |
+| Executioner | +8% damage to foes under 35% Health | Crush |
+| Gatebreaker | +8% damage to bosses and elites | Pierce (level) |
+| Bane of (a group) | +10% damage to one of 9 monster groups | Rupture |
+| Fortune | crystals pay 6% more, and keep an extra shard | +3 Luck |
+| Thorns | 6% of a monster's blow goes back to it | Riposte |
+| Momentum | each blow of a chain +3% more than the last | Charge |
+| (Element) Infusion | the element; +3% damage; the last blow of a chain carries it (fire and venom burn, frost slows, lightning and earth stun, void exposes, holy heals, wind throws back) | the element's status |
+
+### The economy (v0.20): pricey at the top, reachable at the bottom
+
+All prices in million won (`Forge.ECONOMY`):
+- **Worth** of a ★ weapon by grade E..S: 3, 12, 45, 180, 800, 4000; x3.5 at ★★, x12 at ★★★, x4 Shiny.
+  It's the Market's suggested price (enchants add 60% of what they cost).
+- **Workshops** sell only the plain E..C weapons, at ★ and ★★, at their worth (an E ★ is 3), and buy
+  any weapon back for 35% of its worth and a quarter of what its enchants cost.
+- **The Market keeps 10% of every sale** (a money sink); the seller is paid the rest and told so.
+- **Forging** by grade (★→★★ / ★★→★★★): E 10 / 35, D 40 / 140, C 150 / 520, B 600 / 2,100,
+  A 2,500 / 9,000, S 12,000 / 45,000, plus crystals and cores.
+- **Enchanting** by grade (level I): E 5, D 20, C 75, B 300, A 1,250, S 6,000; each level costs
+  more: I x1, II x2, III x4, IV x9, V x20, plus crystals (and cores from level III).
+
+What `tests/enchant_check` prints: each step's cost against an hour of good play (half the walked
+city: 40 crystals, 3 Gates, 2 events, 2 bounties; half the life's raids: 4 at the rank's pay):
+
+| Rank | Income / h | Enchant I | ★→★★ | ★★→★★★ | I→V, one enchant | Top build* | Hours for the top build |
+|---|---|---|---|---|---|---|---|
+| E | 39 | 5 | 10 | 35 | 180 | 585 | 15 |
+| D | 84 | 20 | 40 | 140 | 720 | 2,340 | 28 |
+| C | 190 | 75 | 150 | 520 | 2,700 | 8,770 | 46 |
+| B | 492 | 300 | 600 | 2,100 | 10,800 | 35,100 | 71 |
+| A | 1,533 | 1,250 | 2,500 | 9,000 | 45,000 | 146,500 | 96 |
+| S | 12,070 | 6,000 | 12,000 | 45,000 | 216,000 | 705,000 | 58 |
+
+*Top build: a weapon of that grade forged from ★ to ★★★ with three enchants raised to V. A Shiny
+one with four costs about a third more again. A first enchant takes well under an hour at any
+rank; an S-grade ★★★ with high enchants is weeks of good play, and a status symbol.
 
 **MARKET** on the dock is the Hunters' Market (`server/HunterMarket.luau`): list a weapon for
 other players on the server to buy (up to six at once). A listed weapon is held in escrow on your
 profile, so nothing is lost if the server closes; a sale made after your life ended waits in your
-market wallet for the next one.
+market wallet for the next one. An enchanted weapon is listed with its enchants (chips in their
+colours, on every weapon card: the Market, the Forge, the gear page).
 
 ## Classes, skills and talents
 
@@ -997,6 +1078,7 @@ python3 tools/sfx/verify_ids.py                 # every sound and music id again
 lune run tests/abilities_check                  # all 329 moves on a live server; a whole dungeon and a whole duel, fought for real
 lune run tests/weapons_check                    # weapons, stars, Shiny, drops, the market's value
 lune run tests/weaponfx_check                   # every weapon at every rarity builds; every swing and hit draws
+lune run tests/enchant_check                    # 15 families a class, the Forge, enchants in both fights, the market fee, the economy table
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
 lune run tests/monsters_check                   # 172 kinds: builds, rank scaling, packs, gaits, every special, packs fighting
 lune run tests/live_ui_check                    # the news board, the R6 creator and the market build

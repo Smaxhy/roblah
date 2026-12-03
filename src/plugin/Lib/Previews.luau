@@ -177,11 +177,18 @@ function Previews.build(game: any, what: string, shared: Instance, server: Insta
 					local stars = (i % 3) + 1
 					local shiny = i % 9 == 0
 					local model = R6Rig.build({ top = "tactical", topColor = "charcoal", bottom = "cargo" }, { name = w.name, weapon = { base = w.id, stars = stars, shiny = shiny } })
+					-- (v0.20) every seventh one enchanted, to see the look: an Infusion and Keen
+					local enchanted = i % 7 == 0
+					if enchanted then
+						local WeaponModels = require(hunter:WaitForChild("WeaponModels") :: ModuleScript) :: any
+						local els = Weapons.Enchants.ELEMENTS
+						pcall(WeaponModels.enchant, model, { { id = "infuse", param = els[(i % #els) + 1], lv = 3 }, { id = "keen", lv = 2 } })
+					end
 					anchor(model)
 					model.Parent = into
 					stand(model, origin + Vector3.new((col - 3) * 8, 0, -(row - 1) * 9))
 					local fname = Weapons.FAMILIES[fam] and Weapons.FAMILIES[fam].name or fam
-					label(model, Weapons.STARS[stars].label .. " " .. w.name .. " · " .. tostring(w.grade) .. " " .. fname .. (if w.element and w.element ~= "none" then " · " .. w.element else "") .. (if shiny then " (Shiny)" else ""), if shiny then Color3.fromRGB(255, 214, 110) else nil)
+					label(model, Weapons.STARS[stars].label .. " " .. w.name .. " · " .. tostring(w.grade) .. " " .. fname .. (if w.element and w.element ~= "none" then " · " .. w.element else "") .. (if shiny then " (Shiny)" else "") .. (if enchanted then " (enchanted)" else ""), if shiny then Color3.fromRGB(255, 214, 110) else nil)
 					count += 1
 				end
 			end
