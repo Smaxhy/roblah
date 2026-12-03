@@ -34,7 +34,7 @@ return function(K)
 			b:allWalls(room, 15, function(base, i, _n, side)
 				local tall = side == "left" or side == "right"
 				local h = if tall then r(room.H * 0.6, room.H) else r(10, 20)
-				b:solid(V3(r(5, 8), h, r(4, 6)), base * CFrame.new(r(-2, 2), h / 2 - 1, -3) * CFrame.Angles(r(-0.05, 0.05), 0, r(-0.15, 0.15)), ROOT:Lerp(EARTH, r(0, 0.4)), M.Wood, { name = "Root", role = "root_coil" })
+				b:solid(V3(r(5, 8), h, r(4, 6)), base * CFrame.new(r(-2, 2), h / 2 - 1, -3) * CFrame.Angles(r(-0.05, 0.05), 0, r(-0.15, 0.15)), ROOT:Lerp(EARTH, r(0, 0.4)), M.Wood, { name = "Root", role = "root_column" })
 				if i % 2 == 0 then
 					b:deco(V3(0.6, r(6, 12), 1), base * CFrame.new(r(-1, 1), r(6, 14), -5.6), SAP, M.Neon, { name = "Sap" })
 				end
@@ -66,11 +66,11 @@ return function(K)
 		boss = function(b: any, room: any)
 			local D = room.D
 			-- the heartwood: the main root, wider than a house, splitting open on a core of light
-			b:solid(V3(24, room.H, 9), room:cf(0, room.H / 2, D - 4.5), ROOT, M.Wood, { name = "Heartwood", role = "root_coil" })
+			b:solid(V3(24, room.H, 9), room:cf(0, room.H / 2, D - 4.5), ROOT, M.Wood, { name = "Heartwood", role = "root_column" })
 			local core = b:deco(V3(5, room.H * 0.6, 0.6), room:cf(0, room.H * 0.4, D - 9.2), SAP, M.Neon, { name = "Heart" })
 			b:light(core, SAP, 60, 2.4)
 			for side = -1, 1, 2 do
-				b:solid(V3(8, room.H * 0.8, 6), room:cf(side * 18, room.H * 0.4, D - 4) * CFrame.Angles(0, 0, side * 0.2), dark(ROOT, 0.1), M.Wood, { name = "Root", role = "root_coil" })
+				b:solid(V3(8, room.H * 0.8, 6), room:cf(side * 18, room.H * 0.4, D - 4) * CFrame.Angles(0, 0, side * 0.2), dark(ROOT, 0.1), M.Wood, { name = "Root", role = "root_column" })
 				b:glow(room:at(side * 30, 8, D - 4), 1.6, rgb(255, 230, 160), 44, 1.8, BALL, "glow_bloom")
 			end
 			K.bossRing(b, room)

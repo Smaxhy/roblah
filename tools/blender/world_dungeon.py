@@ -1216,3 +1216,192 @@ def treasure_chest():
 # ── the hall pieces that are dungeon-like ─────────────────────────────────────────────
 def frame_ring_xy(w, h, t, d):
     return merge(box(w, t, d, 0, h / 2 - t / 2, 0), box(w, t, d, 0, -h / 2 + t / 2, 0), box(t, h - 2 * t, d, w / 2 - t / 2, 0, 0), box(t, h - 2 * t, d, -w / 2 + t / 2, 0, 0))
+
+
+# ── the new places' set pieces (server/HunterLive/Themes/*.luau) ──────────────────────
+@role("bamboo_stalk", (28, 1.3, 1.3), smooth=40)
+def bamboo_stalk():
+    # a stalk Y-up in segments, a swelling ring at every node, a sprig of leaves at the top
+    L, R = 28.0, 0.62
+    prof = []
+    nodes = 7
+    for k in range(nodes + 1):
+        y = -L / 2 + L * k / nodes
+        prof += [(y - 0.12, R), (y, R * 1.12), (y + 0.12, R)]
+    prof = [(max(-L / 2, min(L / 2, y)), r) for (y, r) in prof]
+    clean = []
+    for p in prof:
+        if not clean or p[0] > clean[-1][0] + 1e-4:
+            clean.append(p)
+    stalk = lathe_at(clean, 10)
+    leaves = merge(*[at(rot(rot(scaled(blob(2.6, 0.08, 0.5, 0.8, 0.8, 8, 4), 1, 1, 1), "z", -25), "y", 72 * k), 1.2 * math.cos(math.radians(72 * k)), L / 2 - 1.6 - 0.6 * (k % 2), -1.2 * math.sin(math.radians(72 * k))) for k in range(5)])
+    return [("self", xup(stalk)), ("leaf", xup(leaves), "leaves")]
+
+
+@role("kelp_strand", (20, 0.6, 0.6), smooth=45)
+def kelp_strand():
+    pts = [(0.5 * math.sin(t * 2.2), -10 + 20 * t / 4, 0.4 * math.cos(t * 1.7)) for t in [i * 0.5 for i in range(9)]]
+    stem = tube(pts, 0.22, 6)
+    blades = merge(*[at(rot(blob(0.18, 1.8, 0.9, 0.8, 0.8, 6, 6), "z", 25 * (1 if k % 2 else -1)), pts[k][0] + 0.5 * (1 if k % 2 else -1), pts[k][1], pts[k][2]) for k in range(1, 9)])
+    return [("self", xup(merge(stem, blades)))]
+
+
+@role("coral_branch", (1.4, 6, 1.4), smooth=40)
+def coral_branch():
+    # a limb of coral, Y-up, budding into knobbed tips
+    trunk = tube([(0, -3, 0), (0.1, -1, 0.05), (-0.05, 1.2, 0), (0, 2.6, 0)], lambda t: 0.62 - 0.25 * t, 7)
+    arms = merge(tube([(0, -0.6, 0), (0.45, 0.6, 0.1), (0.62, 1.8, 0.2)], lambda t: 0.36 - 0.12 * t, 6),
+                 tube([(0, 0.4, 0), (-0.5, 1.3, -0.1), (-0.6, 2.3, -0.2)], lambda t: 0.32 - 0.1 * t, 6))
+    knobs = merge(*[at(blob(0.48, 0.48, 0.48, 0.9, 0.9, 8, 5), x, y, z) for (x, y, z) in ((0, 2.85, 0), (0.64, 2.0, 0.22), (-0.62, 2.45, -0.2))])
+    return [("self", merge(trunk, arms)), ("pale", knobs, "tips")]
+
+
+@role("root_coil", (40, 8, 8), smooth=40)
+def root_coil():
+    # a root along its own X (a post's: up; a fallen one's: along it), gnarled, a root or two off it
+    v, f = lathe_at([(-20, 3.9), (-16, 3.4), (-6, 3.6), (6, 3.3), (16, 3.5), (20, 3.8)], 14)
+    v = [[x * (1 + 0.14 * math.sin(math.atan2(z, x) * 5 + y * 0.2)), y, z * (1 + 0.14 * math.cos(math.atan2(z, x) * 4 + y * 0.17))] for (x, y, z) in v]
+    off = merge(*[tube([(2.8 * math.cos(a), y, 2.8 * math.sin(a)), (4.6 * math.cos(a), y + 3, 4.6 * math.sin(a)), (5.6 * math.cos(a), y + 7, 5.6 * math.sin(a))], lambda t: 1.0 * (1 - t) + 0.25, 6) for (a, y) in ((0.6, -14), (2.6, -2), (4.4, 9))])
+    return [("self", xup(merge((v, f), off)))]
+
+
+@role("root_column", (6, 40, 5), smooth=40)
+def root_column():
+    # a root climbing a wall, Y-up: flattened, twisting, knotted
+    pts = [(0.6 * math.sin(i * 0.9), -20 + i * 4, 0.3 * math.cos(i * 0.7)) for i in range(11)]
+    body = tube(pts, lambda t: 2.4 - 0.4 * math.sin(t * 6), 8)
+    body = scaled(body, 1.0, 1.0, 0.78)
+    knots = merge(*[at(blob(1.6, 2.2, 1.2, 0.8, 0.8, 8, 6), pts[k][0] + 0.8, pts[k][1], pts[k][2] - 0.4) for k in (2, 6, 9)])
+    return [("self", merge(body, knots))]
+
+
+@role("bookshelf", (12, 20, 3.4), covers=True, smooth=30)
+def bookshelf():
+    W, H, D = 12.0, 20.0, 3.4
+    case = merge(box(W, 0.6, D, 0, H / 2 - 0.3, 0), box(W, 0.6, D, 0, -H / 2 + 0.3, 0), box(0.6, H, D, -W / 2 + 0.3, 0, 0), box(0.6, H, D, W / 2 - 0.3, 0, 0), box(W, H, 0.3, 0, 0, D / 2 - 0.15))
+    shelves = merge(*[box(W - 1.2, 0.4, D - 0.3, 0, -H / 2 + H * k / 5, 0) for k in range(1, 5)])
+    books, dark = [], []
+    for k in range(5):
+        y0 = -H / 2 + H * k / 5 + 0.25
+        x = -W / 2 + 0.8
+        i = 0
+        while x < W / 2 - 1.2:
+            w = 0.45 + 0.25 * ((i * 7 + k * 3) % 4) / 3
+            h = H / 5 * (0.6 + 0.25 * ((i * 5 + k) % 3) / 2)
+            (books if (i + k) % 3 else dark).append(box(w - 0.05, h, D * 0.72, x + w / 2, y0 + h / 2, -0.25))
+            x += w
+            i += 1
+    return [("self", merge(case, shelves)), ("velvet", merge(*books), "books"), ("paper", merge(*dark), "pages")]
+
+
+@role("gravestone", (3.6, 5.2, 0.9), smooth=30)
+def gravestone():
+    W, H, D = 3.6, 5.2, 0.9
+    outline = [(-W / 2, -H / 2), (W / 2, -H / 2), (W / 2, H / 2 - W / 2)] + [(W / 2 * math.cos(a), H / 2 - W / 2 + W / 2 * math.sin(a)) for a in [math.pi * i / 10 for i in range(1, 10)]] + [(-W / 2, H / 2 - W / 2)]
+    slab = slab_xy(outline, D, 0)
+    inner = [(x * 0.78, y * 0.86 - 0.1) for (x, y) in outline]
+    panel = slab_xy(inner, 0.12, -D / 2 - 0.03)
+    base = box(W + 0.6, 0.5, D + 0.6, 0, -H / 2 + 0.25, 0, r=0.08)
+    return [("self", merge(slab, base)), ("dark", panel, "panel")]
+
+
+def frame_mold(w, h, t, d):
+    # a moulded frame: an outer ring and a raised inner lip
+    return merge(frame_ring_xy(w, h, t, d), frame_ring_xy(w - t * 0.8, h - t * 0.8, t * 0.35, d + 0.25))
+
+
+@role("mirror_frame", (11.4, 20, 0.6), covers=False, smooth=30)
+def mirror_frame():
+    W, H = 11.4, 20.0
+    ring = frame_mold(W, H, 0.9, 0.6)
+    crest = merge(at(blob(2.4, 1.2, 0.6, 0.7, 0.7, 10, 6), 0, H / 2 + 0.3, 0), *[at(blob(0.9, 0.9, 0.5, 0.8, 0.8, 8, 5), s * (W / 2), s2 * (H / 2), 0) for s in (-1, 1) for s2 in (-1, 1)])
+    return [("self", merge(ring, crest))]
+
+
+@role("portrait_frame", (8.4, 10.4, 0.6), smooth=30)
+def portrait_frame():
+    W, H = 8.4, 10.4
+    ring = frame_mold(W, H, 1.0, 0.6)
+    plate = box(2.2, 0.5, 0.2, 0, -H / 2 + 0.25, -0.35)
+    return [("gold", ring), ("self", plate, "plate")]
+
+
+@role("clock_tall", (4, 12, 3), smooth=30)
+def clock_tall():
+    base = box(4, 2.4, 3, 0, -4.8, 0, r=0.08)
+    waist = box(3.2, 6, 2.5, 0, -0.6, 0, r=0.06)
+    hood = box(4, 3.2, 3, 0, 4.4, 0, r=0.08)
+    pediment = slab_xy([(-2.1, 0), (2.1, 0), (0, 1.0)], 3.1, 0)
+    pediment = at(pediment, 0, 6.0, 0)
+    window = box(1.4, 3.6, 0.1, 0, -0.6, -1.3)
+    face = at(rot(cyl(1.25, 0.12, seg=20), "x", 90), 0, 4.4, -1.55)
+    return [("self", merge(base, waist, hood, pediment)), ("glass", window, "pendulum"), ("paper", face, "face")]
+
+
+@role("piston", (40, 6, 6), smooth=40)
+def piston():
+    # a cylinder and its rod, Y-up (laid on a post: its X is up), banded, bolted
+    cylb = lathe_at([(-20, 3.0), (-18.5, 3.0), (-18.3, 2.7), (2, 2.7), (2.2, 3.0), (3.4, 3.0), (3.6, 2.6)], 18)
+    rod = lathe_at([(3.6, 1.1), (18, 1.1), (18.2, 2.4), (20, 2.4)], 14)
+    bands = merge(*[ring(2.75, 0.18, 0, y, 0, seg=24, sides=5) for y in (-12, -4)])
+    bolts = merge(*[cyl(0.22, 0.5, 2.95 * math.cos(a), 3.2, 2.95 * math.sin(a), seg=5) for a in [math.pi / 4 * k for k in range(8)]])
+    return [("self", xup(merge(cylb, bands, bolts))), ("steel", xup(rod), "rod")]
+
+
+@role("seat_tier", (27, 3, 6), smooth=30)
+def seat_tier():
+    # two steps of stone seats along X, worn at the front edge, a drain every so often
+    lower = box(27, 1.5, 6, 0, -0.75, 0, r=0.12)
+    upper = box(27, 1.5, 3, 0, 0.75, 1.5, r=0.12)
+    lips = merge(box(27, 0.3, 0.4, 0, -0.05, -2.9, r=0.06), box(27, 0.3, 0.4, 0, 1.45, -0.1, r=0.06))
+    cuts = merge(*[box(0.3, 1.6, 6.2, x, -0.1, 0) for x in (-9, 0, 9)])
+    return [("self", merge(lower, upper, lips)), ("dark", cuts, "joints")]
+
+
+@role("spike_barricade", (10, 4.4, 3), smooth=30)
+def spike_barricade():
+    # sharpened stakes crossed in a row along X, lashed to a rail
+    stakes = []
+    for k in range(6):
+        x = -4.2 + k * 1.68
+        lean = 30 if k % 2 else -30
+        stakes.append(at(rot(lathe_at([(-2.6, 0.3), (1.6, 0.28), (2.6, 0.0)], 6), "x", lean), x, 0.2, 0))
+    rail = box(10, 0.5, 0.5, 0, -0.6, 0, r=0.1)
+    rope = merge(*[ring(0.42, 0.08, -4.2 + k * 1.68, -0.6, 0, axis="x", seg=8, sides=4) for k in range(6)])
+    return [("wood", merge(*stakes, rail)), ("rope", rope, "lashings")]
+
+
+@role("tent_hide", (5, 1, 9), smooth=35)
+def tent_hide():
+    # one side of a ridge tent: a hide sheet sagging between its seams, stitched
+    v, f = box(5, 0.3, 9, 0, 0, 0)
+    v = [[x, y - 0.25 * math.cos(z / 9 * math.pi) * (1 - abs(x) / 2.5), z] for (x, y, z) in v]
+    seams = merge(*[box(0.12, 0.35, 9.1, x, 0.05, 0) for x in (-1.6, 1.6)])
+    return [("self", (v, f)), ("dark", seams, "seams")]
+
+
+@role("lightning_rod", (26, 1.6, 1.6), smooth=35)
+def lightning_rod():
+    # an iron rod Y-up (on a post: its X is up), a coil round it, fins, a spike of a tip
+    rod = lathe_at([(-13, 0.8), (-12, 0.55), (10, 0.45), (11, 0.7), (11.4, 0.4), (13, 0.0)], 8)
+    coil = tube([(0.9 * math.cos(t), -6 + t * 0.45, 0.9 * math.sin(t)) for t in [i * 0.5 for i in range(30)]], 0.15, 5)
+    fins = merge(*[rot(box(0.12, 2.4, 1.6, 0.9, 8.6, 0), "y", 90 * k) for k in range(4)])
+    return [("self", xup(merge(rod, fins))), ("gold", xup(coil), "coil")]
+
+
+@role("meteorite", (8, 8, 8), smooth=28)
+def meteorite():
+    # a lump of fallen star: pitted, glassy, veins of its own light in it
+    body = rock(8, 8, 8, seed=7.3, amp=0.2, chunks=2, flat_back=None)
+    veins = merge(*[tube([(3.6 * math.cos(a), y, 3.6 * math.sin(a)), (3.9 * math.cos(a + 0.6), y + 1.6, 3.9 * math.sin(a + 0.6)), (3.5 * math.cos(a + 1.1), y + 2.8, 3.5 * math.sin(a + 1.1))], 0.2, 5) for (a, y) in ((0.3, -2.6), (2.4, -0.6), (4.3, -1.8))])
+    return [("self", body), ("glow", veins, "veins")]
+
+
+@role("toy_block", (8, 8, 8), smooth=28)
+def toy_block():
+    # a painted wooden block: bevelled, a raised letter-panel on each side face
+    s = 8.0
+    core = box(s, s, s, r=0.5)
+    panels = merge(*[rot(box(5.2, 5.2, 0.3, 0, 0, -s / 2 - 0.1, r=0.2), "y", 90 * k) for k in range(4)])
+    glyphs = merge(*[rot(merge(box(0.7, 3.2, 0.3, -1.1, 0, -s / 2 - 0.3), box(0.7, 3.2, 0.3, 1.1, 0, -s / 2 - 0.3), box(2.9, 0.7, 0.3, 0, 0.2, -s / 2 - 0.3)), "y", 90 * k) for k in range(4)])
+    return [("self", core), ("pale", panels, "panels"), ("white", glyphs, "letters")]

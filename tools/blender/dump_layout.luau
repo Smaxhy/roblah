@@ -123,6 +123,23 @@ if table.find(require("@lune/process").args, "dungeon") then
 	local V3, CF = roblox.Vector3, roblox.CFrame
 	local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
 	local PACK = { cavern = "goblin", mine = "kobold", nest = "spider", fort = "orc", crypt = "skeleton", ruin = "lizardman", grove = "dire_wolf", ice = "frost_wolf", forge = "dwarf_axeguard", hive = "ant_soldier", throne = "demon_soldier", snowfield = "ice_elf_hunter", ridge = "harpy", lair = "dragonkin_drakeling", street = "dire_wolf" }
+	-- (the other places, DungeonTypes: their own boss at the lowest rank they open at, their monsters)
+	for _, t in DB.Types.list do
+		if not BOSS[t.id] and t.ranks and t.ranks[1] then
+			BOSS[t.id] = DB.Types.bossFor(t.id, t.ranks[1], false)
+		end
+		if not PACK[t.id] and t.ranks and t.ranks[1] then
+			PACK[t.id] = DB.monstersFor(t.id, t.ranks[1])[1]
+		end
+	end
+	-- (layout=<kind>: the walked raid laid out that way)
+	local askLayout = nil
+	for _, a in argv do
+		local l = string.match(a, "^layout=(%a+)$")
+		if l then
+			askLayout = l
+		end
+	end
 	local wanted = {}
 	-- (rank=N: that rank's rooms; walk: the raid as it's walked, every hall and the boss room)
 	local askRank, walk = nil, false
@@ -131,7 +148,7 @@ if table.find(require("@lune/process").args, "dungeon") then
 			askRank = tonumber(string.sub(a, 6))
 		elseif a == "walk" then
 			walk = true
-		elseif a ~= "dungeon" and a ~= "--" then
+		elseif a ~= "dungeon" and a ~= "--" and not string.find(a, "=", 1, true) then
 			for id in string.gmatch(a, "[^,%s]+") do
 				table.insert(wanted, id)
 			end
@@ -172,7 +189,7 @@ if table.find(require("@lune/process").args, "dungeon") then
 		local stages = if street then { { kind = "break" } } else { { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = BOSS[theme] } }
 		local rank = askRank or (if BOSS[theme] and BossScenes.bosses[BOSS[theme]] then BossScenes.bosses[BOSS[theme]].rank else 4)
 		if walk and not street then
-			stages = DB.plan({ rank = rank, kind = "raid", seed = 7 + rank + #theme * 5, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = BOSS[theme] } } })
+			stages = DB.plan({ rank = rank, kind = "raid", seed = 7 + rank + #theme * 5, theme = theme, layout = askLayout, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = BOSS[theme] } } })
 		end
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		-- who's in it, for scale: a Hunter at the entry, a few of its monsters in the first room, the

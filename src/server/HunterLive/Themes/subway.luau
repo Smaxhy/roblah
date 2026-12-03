@@ -76,7 +76,7 @@ return function(K)
 			for s = -1, 1, 2 do
 				b:deco(V3(0.3, top - at.Y, 0.3), CFrame.new(at.X + s * 5, (top + at.Y) / 2, at.Z), rgb(60, 60, 64), M.Metal, { name = "Rod" })
 			end
-			b:deco(V3(13, 0.8, 2), CFrame.new(at + V3(0, 0.6, 0)), rgb(70, 72, 76), M.Metal, { name = "Housing", cover = true })
+			b:deco(V3(13, 0.8, 2), CFrame.new(at + V3(0, 0.6, 0)), rgb(70, 72, 76), M.Metal, { name = "Housing" })
 			return b:deco(V3(12, 0.6, 1.2), CFrame.new(at), room.S.light, M.Neon, { name = "Tube", role = "lamp_shade" })
 		end,
 		boss = function(b: any, room: any)

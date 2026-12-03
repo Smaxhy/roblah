@@ -65,7 +65,7 @@ return function(K)
 			-- a lantern of white glass, a crescent over it
 			local top = room.floorY + room.H
 			b:deco(V3(0.3, top - at.Y, 0.3), CFrame.new(at.X, (top + at.Y) / 2, at.Z), SILVER, M.Metal, { name = "Chain" })
-			b:deco(V3(0.5, 5, 5), CFrame.new(at + V3(0, 2.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), SILVER, M.Metal, { shape = CYL, name = "Crescent", cover = true })
+			b:deco(V3(0.5, 5, 5), CFrame.new(at + V3(0, 2.6, 0)) * CFrame.Angles(0, 0, math.rad(90)), SILVER, M.Metal, { shape = CYL, name = "Crescent" })
 			return b:deco(V3(2.6, 3.6, 2.6), CFrame.new(at), pale(room.S.light, 0.3), M.Neon, { name = "Lantern", role = "paper_lantern" })
 		end,
 		boss = function(b: any, room: any)
