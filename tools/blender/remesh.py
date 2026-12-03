@@ -34,6 +34,13 @@ else against the shipped mesh): mean and 95th-percentile surface distance (% of 
 diagonal), mean normal error in degrees (how true the shading is), the share of sliver
 triangles (smallest angle under 20 degrees) and the mean smallest angle.
 
+Creases (--sharp): with --source kit, edges creased more than 30 degrees become feature lines the
+quads follow (the mouth, the brows). Creases fix patch corners, so on some roles they hold the quad
+count over the budget, and the decimate that would follow undoes the quad flow. Then it tries again
+at 50 degrees, then with none, and keeps the closest run under budget. The method column says which
+ran: quadwild/30, quadwild/50 or quadwild/off. With --source json the default is off: every edge
+of a decimated mesh reads as a crease.
+
 As a module (inside bpy):
 
     import remesh
@@ -234,7 +241,7 @@ def triangulate(obj, tris=None):
     bmesh.ops.triangulate(bm, faces=bm.faces, quad_method="SHORT_EDGE", ngon_method="BEAUTY")
     bm.to_mesh(obj.data)
     bm.free()
-    if tris and len(obj.data.polygons) > tris * 1.01:
+    if tris and len(obj.data.polygons) > tris:  # (a budget is a ceiling)
         mod = obj.modifiers.new("dec", "DECIMATE")
         mod.ratio = tris / len(obj.data.polygons)
         mod.use_collapse_triangulate = True
@@ -252,6 +259,21 @@ def remesh_object(obj, tris, method="auto", symmetry="", sharp_angle=None, verbo
     if method in ("auto", "quadwild") and quadwild() is not None:
         try:
             out, info = quad_remesh(obj, quads=quads, symmetry=symmetry, sharp_angle=sharp_angle, verbose=verbose)
+            info["sharp"] = sharp_angle
+            # sharp creases pin patch corners, which can hold the count over the budget (the
+            # decimate that would follow undoes the quad flow and brings slivers back): let the
+            # creases go a step at a time, and keep the run closest to the budget from under it
+            for relaxed in ([50.0, None] if sharp_angle is not None and sharp_angle < 50 else [None] if sharp_angle else []):
+                if info["quads"] <= quads * 1.02:
+                    break
+                out2, info2 = quad_remesh(obj, quads=quads, symmetry=symmetry, sharp_angle=relaxed, verbose=verbose)
+                info2["sharp"] = relaxed
+                info2["sharp_relaxed_from"] = sharp_angle
+                if info2["quads"] < info["quads"]:
+                    bpy.data.objects.remove(out)
+                    out, info = out2, info2
+                else:
+                    bpy.data.objects.remove(out2)
         except Exception as e:
             if method == "quadwild":
                 raise
@@ -581,13 +603,17 @@ def main(argv=None):
     ap.add_argument("--method", default="auto", choices=["auto", "quadwild", "blender"])
     ap.add_argument("--source", default="json", choices=["json", "kit"])
     ap.add_argument("--symmetry", default="x", help="axes to keep symmetric (Roblox axes), '' for none")
-    ap.add_argument("--sharp", type=float, default=30.0,
-                    help="creases sharper than this many degrees become feature lines the quads follow (a mouth, a brow); 0 = off")
+    ap.add_argument("--sharp", type=float, default=None,
+                    help="creases sharper than this many degrees become feature lines the quads follow (a mouth, a brow); "
+                         "0 = off. Default: 30 with --source kit; off with json, whose decimated edges would all read as creases")
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--render", action="store_true")
     ap.add_argument("--no-reference", action="store_true", help="skip making the full-resolution sculpt to measure against")
     ap.add_argument("--verbose", action="store_true")
     a = ap.parse_args(argv)
+    if a.sharp is None:
+        a.sharp = 30.0 if a.source == "kit" else 0.0
+    sharp = a.sharp if a.sharp > 0 else None
     bpy.ops.wm.read_factory_settings(use_empty=True)
     os.makedirs(a.out, exist_ok=True)
     roles = load_kit(a.kit)
@@ -607,7 +633,7 @@ def main(argv=None):
         src_vf = hi if (a.source == "kit" and hi) else None
         aspect = hi[2] if hi else None
         t0 = time.time()
-        new_entry, info = remesh_entry(entry, tris, a.method, a.symmetry, a.sharp if a.sharp > 0 else None, src_vf, aspect, keep_quads=a.render)
+        new_entry, info = remesh_entry(entry, tris, a.method, a.symmetry, sharp, src_vf, aspect, keep_quads=a.render)
         quads_obj = info.pop("_quads", None)
         info["source"] = "kit (full resolution)" if src_vf else "kit_mesh.json"
         info["aspect"] = aspect
@@ -621,7 +647,10 @@ def main(argv=None):
         info["before"], info["after"] = qa, qb
         report[role] = info
         f = lambda q, k: "-" if q.get(k) is None else f"{q[k]:.2f}" if isinstance(q[k], float) else str(q[k])
-        print(f"{role:14s} {n_in:7d} {qb['tris']:8d} {info['method']:>18s} {info['seconds_total']:6.1f}   "
+        shown = info["method"]
+        if shown == "quadwild":  # with the crease angle that ran (off: none)
+            shown += "/" + ("off" if info.get("sharp") is None else f"{info['sharp']:g}")
+        print(f"{role:14s} {n_in:7d} {qb['tris']:8d} {shown:>18s} {info['seconds_total']:6.1f}   "
               f"{f(qa, 'dist_mean_pct'):>6s}/{f(qb, 'dist_mean_pct'):<6s} {f(qa, 'dist_p95_pct'):>6s}/{f(qb, 'dist_p95_pct'):<6s} "
               f"{f(qa, 'normal_err_deg'):>7s}/{f(qb, 'normal_err_deg'):<7s} {f(qa, 'slivers_pct'):>7s}/{f(qb, 'slivers_pct'):<8s}")
         if a.render:

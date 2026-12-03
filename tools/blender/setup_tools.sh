@@ -210,7 +210,9 @@ step_blenderproc() {
 	# BlenderProc itself runs from the checkout (its PyPI 2.8.0 predates the external-bpy mode)
 	"$bv/bin/python" -c "import site; print(site.getsitepackages()[0])" |
 		{ read -r sp; echo "$tools/BlenderProc" > "$sp/blenderproc_checkout.pth"; }
-	USE_EXTERNAL_BPY_MODULE=1 "$bv/bin/python" -c "import blenderproc, bpy; print('  ok: BlenderProc with bpy', bpy.app.version_string)"
+	# (os._exit: bpy 4.2 can crash while the interpreter shuts down, after the check has passed)
+	USE_EXTERNAL_BPY_MODULE=1 "$bv/bin/python" -c \
+		"import os, sys, blenderproc, bpy; print('  ok: BlenderProc with bpy', bpy.app.version_string); sys.stdout.flush(); os._exit(0)"
 	echo "$want" > "$bv/.bitleveling"
 }
 
