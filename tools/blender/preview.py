@@ -751,7 +751,7 @@ def lineup_sheets(looks, prefix="lineup", classes=None, use_kit=True):
     for row in looks["lineups"]:
         if classes and row["class"] not in classes:
             continue
-        fixed = (1.55, (0.0, 0.1, 0.0))
+        fixed = (1.45, (0.0, -0.45, 0.0))
         cells = []
         for m in row["rigs"]:
             cells.append((m, 24, fixed, f"{RANK_LETTERS[m['rank'] - 1]} · {m['name']}", None, 4))
