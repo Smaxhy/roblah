@@ -296,9 +296,9 @@ function PlayerFx.runes(model: Model, color: Color3?, time: number?): boolean
 		end)
 	end
 	local fy = feetY(model)
-	livePart(Enum.PartType.Cylinder, { Color = c, Size = Vector3.new(0.06, 6, 6), CFrame = CFrame.new(r.CFrame.Position.X, fy + 0.1, r.CFrame.Position.Z) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.5 }, t * 0.8, function(p, kk)
+	livePart(Enum.PartType.Cylinder, { Color = c, Size = Vector3.new(0.06, 6, 6), CFrame = CFrame.new(r.CFrame.Position.X, fy + 0.1, r.CFrame.Position.Z) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.65 }, t * 0.8, function(p, kk)
 		p.Size = Vector3.new(0.06, 6 + 2 * kk, 6 + 2 * kk)
-		p.Transparency = 0.5 + 0.5 * kk
+		p.Transparency = 0.65 + 0.35 * kk
 	end)
 	return true
 end
@@ -381,7 +381,7 @@ function PlayerFx.footstep(model: Model, side: string?, splash: boolean?): boole
 	local foot = (leg.CFrame * CFrame.new(0, -1, 0)).Position
 	foot = Vector3.new(foot.X, feetY(model) + 0.1, foot.Z)
 	if splash then
-		livePart(Enum.PartType.Cylinder, { Color = Color3.fromRGB(200, 225, 255), Material = Enum.Material.Glass, Size = Vector3.new(0.05, 0.6, 0.6), CFrame = CFrame.new(foot) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.3 }, 0.45, function(p, k)
+		livePart(Enum.PartType.Cylinder, { Color = Color3.fromRGB(215, 235, 255), Material = Enum.Material.Neon, Size = Vector3.new(0.05, 0.6, 0.6), CFrame = CFrame.new(foot) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.45 }, 0.45, function(p, k)
 			p.Size = Vector3.new(0.05, 0.6 + 2.4 * k, 0.6 + 2.4 * k)
 			p.Transparency = 0.3 + 0.7 * k
 		end)
@@ -398,10 +398,10 @@ function PlayerFx.footstep(model: Model, side: string?, splash: boolean?): boole
 	end
 	for i = 1, many(3, 1) do
 		local off = Vector3.new((math.random() - 0.5) * 0.8, 0, (math.random() - 0.5) * 0.8)
-		livePart(Enum.PartType.Ball, { Color = Color3.fromRGB(160, 150, 136), Material = Enum.Material.SmoothPlastic, Size = Vector3.one * 0.35, CFrame = CFrame.new(foot + off), Transparency = 0.45 }, 0.5, function(p, k)
-			p.Size = Vector3.one * (0.35 + 1.1 * ease(k))
+		livePart(Enum.PartType.Ball, { Color = Color3.fromRGB(196, 186, 168), Material = Enum.Material.SmoothPlastic, Size = Vector3.one * 0.5, CFrame = CFrame.new(foot + off), Transparency = 0.45 }, 0.5, function(p, k)
+			p.Size = Vector3.one * (0.5 + 1.5 * ease(k))
 			p.CFrame = CFrame.new(foot + off * (1 + k) + Vector3.new(0, 0.5 * k, 0))
-			p.Transparency = 0.45 + 0.55 * k
+			p.Transparency = 0.35 + 0.65 * k
 		end)
 	end
 	return true
@@ -441,7 +441,7 @@ function PlayerFx.levelUp(model: Model, color: Color3?): boolean
 		p.CFrame = CFrame.new(r.CFrame.Position.X, fy + 7 + 5 * k, r.CFrame.Position.Z) * CFrame.Angles(0, 0, math.rad(90))
 		p.Transparency = 0.3 + 0.7 * k
 	end)
-	livePart(Enum.PartType.Cylinder, { Color = c, Size = Vector3.new(0.08, 2, 2), CFrame = CFrame.new(at.X, fy + 0.12, at.Z) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.2 }, 0.9, function(p, k)
+	livePart(Enum.PartType.Cylinder, { Color = c, Size = Vector3.new(0.08, 2, 2), CFrame = CFrame.new(at.X, fy + 0.12, at.Z) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.4 }, 0.9, function(p, k)
 		p.Size = Vector3.new(0.08, 2 + 20 * ease(k), 2 + 20 * ease(k))
 		p.Transparency = 0.2 + 0.8 * k
 	end)
@@ -481,10 +481,10 @@ function PlayerFx.awaken(model: Model, color: Color3?): boolean
 		p.Transparency = 0.2 + 0.8 * k
 	end)
 	for wave = 0, many(1, 0) do
-		livePart(Enum.PartType.Cylinder, { Color = c, Size = Vector3.new(0.1, 2, 2), CFrame = CFrame.new(at.X, fy + 0.15, at.Z) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.1 }, 1.4 + wave * 0.4, function(p, k)
+		livePart(Enum.PartType.Cylinder, { Color = c, Size = Vector3.new(0.1, 2, 2), CFrame = CFrame.new(at.X, fy + 0.15, at.Z) * CFrame.Angles(0, 0, math.rad(90)), Transparency = 0.35 }, 1.4 + wave * 0.4, function(p, k)
 			local s = 2 + 34 * ease(k)
 			p.Size = Vector3.new(0.1, s, s)
-			p.Transparency = 0.1 + 0.9 * k
+			p.Transparency = 0.35 + 0.65 * k
 		end)
 	end
 	for i = 1, many(16, 6) do
