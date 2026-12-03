@@ -22,6 +22,12 @@
 
 	Each variant is a gear item in the life sim (id "w_<base>_<stars>" or "..._s" for shiny:
 	Weapons.gearList builds them all) and a 3D model on the R6 rig (Hunter/WeaponModels).
+
+	(v0.20) FIFTEEN FAMILIES A CLASS (90), every family with a weapon at every grade or the next
+	one. A weapon can be ENCHANTED at the Forge (Hunter/Enchants, Hunter/Forge): its enchants ride
+	in its gear id after the rarity, "w_<base>_<stars>[_s]+keen3+infuse_fire1", so they go
+	wherever the weapon goes. Weapons.parse gives them back as a 4th value (a sorted list);
+	Weapons.gearId and Weapons.label take one; Weapons.elementFor is the element an Infusion gave.
 ]]
 
 local Enchants = require(script.Parent:WaitForChild("Enchants"))

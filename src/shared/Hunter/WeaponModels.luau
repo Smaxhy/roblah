@@ -6,6 +6,9 @@
 	own. Every part is named "Weapon<Piece>".
 
 		WeaponModels.attach(model, base, stars, shiny)   -- on a rig built by R6Rig; returns the parts
+		WeaponModels.enchant(model, enchants)             -- (v0.20) the enchanted look over it: a glow,
+		                                                  -- motes and a rune per enchant in their colours;
+		                                                  -- an Infusion turns its element (Hunter/Enchants)
 		WeaponModels.detach(model)                        -- take a weapon (and its effects) off again
 		WeaponModels.FAMILY_LIST                          -- the families it can draw
 		WeaponModels.MESH_ROLES                           -- the MeshRole values it asks the mesh kit for
