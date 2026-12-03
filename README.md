@@ -17,6 +17,7 @@ its own sound, all of it Roblox's own or its licensed libraries.
 
 - **Play:** open `build/BitLeveling.rbxlx` in Roblox Studio and press Play (build it with
   `bash tools/build_game.sh BitLeveling --no-test`).
+- **Picking it up / what's left:** [`docs/HANDOFF.md`](docs/HANDOFF.md) (recap, file map, how to build and test, work in progress, what still needs doing).
 - **Everything about it:** [`docs/BITLEVELING.md`](docs/BITLEVELING.md) (systems, canon vs.
   original content, the two worlds, the live city, weapons and the market, classes and skills,
   monsters and bosses, stories and endings, R6 customization, testing).

@@ -1,0 +1,300 @@
+# BitLeveling: handoff and how to keep going
+
+This is the one page to read if you pick the project up yourself, or start a new Claude Code
+session on it. It is kept up to date after every merge, so whatever is on the branch matches it.
+
+- **Branch:** `claude/ecstatic-davinci-cwtaud` on `smaxhy/roblah`. Everything finished is pushed
+  there. No pull request has been opened.
+- **Last updated at commit:** see `git log -1 -- docs/HANDOFF.md`.
+- **Deep docs:** [`BITLEVELING.md`](BITLEVELING.md) (every system), [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md)
+  (plugin, Blender, meshes, bridge), [`BITLEVELING_CANON.md`](BITLEVELING_CANON.md) (the canon research),
+  [`CONTENT_GUIDE.md`](CONTENT_GUIDE.md) (how to write cards and events).
+
+---
+
+## 1. What the game is
+
+BitLeveling is a Roblox **BitLife-style life sim in the Solo Leveling world**, with a **live,
+walkable 3D city** on top.
+
+- **The life sim (menus, a year at a time):** you are born, grow up, awaken (or don't), get a
+  licence, join a guild, climb E to S, fight Gates in turn-based clashes, and end in one of 47
+  fates. Leveling happens through the menus, like BitLife.
+- **The live city (real time):** your own R6 character walks a multi-district city. Gates open,
+  break, and spill monsters; you fight them with combos, dodges, blocks, skills and lock-on.
+  If your guild holds a Gate, you get an alert and a cutscene, then walk into the dungeon and
+  fight through it yourself.
+- **Canon rules:** the player is never Sung Jinwoo, the System or the Shadow Monarch. No canon
+  named characters or guilds are party members, rivals or bosses. Canon events play in the
+  background on the news. Everything else is original.
+- **Roblox rules:** no gore, romance, alcohol, gambling, drugs, profanity or self-harm words. No
+  chance-based purchases. `python3 tests/safety_scan.py src/shared/Games/BitLeveling` must show 0 hits.
+- **Fan work:** the Robux store is off (`fanWork = true`). Solo Leveling is someone else's IP.
+
+## 2. Get it running
+
+### Build and play
+
+```
+bash tools/build_game.sh BitLeveling --no-test   # -> build/BitLeveling.rbxlx (the place)
+bash tools/build_plugin.sh                       # -> build/BitLevelingStudio.rbxmx (the Studio plugin)
+```
+
+Open `build/BitLeveling.rbxlx` in Roblox Studio and press **Play**. `build/` is not in git, so
+build it yourself (or use the copies you were sent).
+
+Install the plugin by copying `BitLevelingStudio.rbxmx` into Studio's Plugins folder
+(Plugins tab > Plugins Folder), then restart Studio. Its PLAY TEST buttons open Gates and start
+events (world boss, break waves, Gate storm, crystal rain, red alarm, patrol) while you play.
+
+### Tools
+
+The basics are below. Section 3 lists everything by area: Blender, OpenCV, QRemeshify,
+GarmentCode, BlenderProc, the MCP servers and the Claude Code skill.
+
+| Tool | Version used | For |
+|---|---|---|
+| [Lune](https://github.com/lune-org/lune) | 0.10.4 | every test, the offline UI renderer, the build scripts |
+| [Rojo](https://rojo.space) | 7.4.4 | building the place, the kit and the plugin |
+| Python 3 | 3.11+ | the safety scan, the Studio bridge, texture tools |
+| Blender (or the `bpy` pip module) | 5.3 | `tools/blender` meshes (only to change meshes) |
+| Node + Chromium | 22 | the HTML screenshot renderer (`--shots`, optional) |
+
+### Checks (run before every commit)
+
+```
+lune run tests/compile_check                     # every .luau parses
+lune run tests/project_check                     # every shared module is in every project file
+lune run tools/checkgame BitLeveling --quick     # validate, lint, a few headless lives
+python3 tests/safety_scan.py src/shared/Games/BitLeveling   # must be 0 hits
+```
+
+Then the checks for what you touched. The full list, with what each covers, is under **Testing**
+in [`BITLEVELING.md`](BITLEVELING.md). The ones used most:
+
+```
+ui_check  live_ui_check  lobby_check  abilities_check  enchant_check  weapons_check  auction_check
+guilds_check  events_check  cinematics_check  dungeon_build_check  dungeon_scale_check  city_scale_check
+raidmode_check  chapters_check  progression_check  party_check  plugin_check  lore_check 60
+```
+
+Each runs as `lune run tests/<name>`. `city_check` is for the old City pack and times out; it's not
+part of BitLeveling.
+
+### See the screens without Studio
+
+```
+lune run tools/ui/screens -- --list                              # every UI state
+lune run tools/ui/screens -- --states hud,market --png --out /tmp/shots   # PC and phone PNGs
+```
+
+This renders the real client UI offline (ViewportFrames included). States live in
+`tools/ui/states.luau`.
+
+---
+
+## 3. Skills and tools, by area
+
+What you (or a new session) need for each part of the project: the Claude Code skills and MCP
+servers, the software, and the know-how.
+
+### Claude Code skills and MCP servers
+
+| Name | What it's for | How to use it |
+|---|---|---|
+| `new-life-game` (this repo's skill) | makes a whole new life-sim game from a prompt with this blueprint, then checks and builds it | `.claude/skills/new-life-game/SKILL.md`; type `/new-life-game` in a Claude Code session on this repo |
+| Roblox Studio MCP (built into Studio) | lets a Claude Code session on your computer run Luau in your open place and read the output: play-testing, importing meshes, checking things live | Studio: **Assistant > Manage MCP Servers**, turn it on, **Quick Connect** for Claude Code ([Roblox's guide](https://create.roblox.com/docs/studio/mcp)) |
+| This repo's Studio bridge | the same from any terminal, with no MCP; it writes the mesh id files back into the repo | `python3 tools/studio_bridge/bridge.py serve`, then the plugin's **BRIDGE > Connect** |
+| Blender MCP ([ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)) | lets an AI drive Blender's window for hands-on modelling (the `tools/blender` scripts don't need it) | install its add-on in Blender and connect it; the MCP server runs with `uv`. `.mcp.json` in the repo starts it with `uvx mcp-for-blender@2.4.1` (safe mode, no telemetry); `tools/blender/setup_tools.sh mcp` installs uv and the add-on |
+| Subagents in git worktrees | how the big streams were run side by side | Claude Code's Agent tool with worktree isolation. In a cloud session, worktrees vanish with the session: merge each stream as soon as it's done |
+
+A cloud Claude Code session can't open Roblox Studio or Blender's window. It runs everything
+headless (Lune, Rojo, the `bpy` module) and needs you, or an MCP connection on your computer, for
+anything inside Studio.
+
+### Software by area
+
+| Area | Install | Notes |
+|---|---|---|
+| Code, tests, builds | Lune 0.10.4, Rojo 7.4.4, Python 3.11+ | Lune and Rojo are single binaries from their GitHub releases (or a toolchain manager such as Rokit) |
+| Playing and publishing | Roblox Studio | Game Settings > Security: turn on **Enable Studio Access to API Services** (DataStores, MemoryStore). The bridge also needs **Allow HTTP Requests** |
+| The Studio plugin | built by `bash tools/build_plugin.sh` | copy `build/BitLevelingStudio.rbxmx` into Studio's Plugins folder |
+| UI screenshots | nothing extra for `lune run tools/ui/screens`; Node 22 + Chromium only for `build_game.sh --shots` | |
+| Blender meshes | `bpy` 5.3 and Pillow, which `tools/blender/run.sh` puts in a venv on first run (or Blender 5.x desktop) | Python 3.11+ (3.13 works). Headless: no Blender window needed |
+| OpenCV: render checks, contact sheets, the `--cv` texture pass | `opencv-python-headless` and `numpy` in the Blender venv | `tools/blender/setup_tools.sh pip` |
+| QRemeshify: quad remeshing | the QRemeshify add-on and QuadWild's native libraries, built from source | needs `cmake` and a C++ compiler; without them `tools/blender/remesh.py` uses Blender's QuadriFlow. `tools/blender/setup_tools.sh quadwild` builds it (about 12 minutes, Linux only) |
+| GarmentCode: clothes from sewing patterns | `pygarment` (pip) | `tools/blender/garments.py` sews patterns and drapes them on an R6 body. `tools/blender/setup_tools.sh garmentcode` |
+| BlenderProc: dataset-style showcase renders | `blenderproc` 2.8 in its own Python 3.11 venv with `bpy==4.2.0` and `USE_EXTERNAL_BPY_MODULE=1` | optional. BlenderProc wants Blender 4.2, so it can't share the Blender 5 venv. `tools/blender/setup_tools.sh blenderproc` makes that venv (about 2 GB). `tools/blender/beauty.py` does Cycles beauty renders in the normal venv |
+| Effect textures | Python + Pillow (numpy and OpenCV for `--cv`) | `tools/vfx/make_textures.py` writes `tools/vfx/out/*.png` |
+| Sound ids | Python, internet | `python3 tools/sfx/verify_ids.py` checks every id against the Creator Store |
+| Publishing meshes from a terminal | a Roblox Open Cloud API key with asset write access | only for `tools/upload_all.sh`; the plugin and the bridge don't need one |
+
+### Know-how by area
+
+| Area | What helps to know |
+|---|---|
+| Game code | Luau and its types; Roblox's client/server split; RemoteEvents and RemoteFunctions; DataStores (the game uses ProfileStore); MemoryStore; StreamingEnabled; CFrame math |
+| Screens | Roblox GUI objects (Frames, UIListLayout, UIScale, ViewportFrame), TweenService, layouts that hold at phone width (390 px) |
+| Writing content | the canon rules (`BITLEVELING_CANON.md`), Roblox's Community Standards, the card and condition format (`CONTENT_GUIDE.md`) |
+| 3D and meshes | Blender's Python API (`bpy`, `bmesh`); clean topology and UVs; FBX export; Roblox's per-mesh triangle limits and MeshPart import; EditableMesh and `AssetService:CreateAssetAsync` (how the plugin publishes) |
+| Effects and cutscenes | ParticleEmitters, Beams, Trails, textures with alpha; the cutscene contract in `BITLEVELING.md` (Cutscenes and the camera) |
+| Economy and auctions | DataStore `UpdateAsync`, idempotent operations, two-phase escrow (`BITLEVELING.md`, How a sale stays whole) |
+| Testing | Lune; the fake Roblox server in `tests/harness.luau`; the offline UI renderer |
+| Publishing | publishing from Studio, Team Test (two players, two servers for the Auction House), the Creator Dashboard (meshes and images go through moderation), the experience questionnaire for the age rating |
+
+---
+
+## 4. What's built (recap)
+
+| Area | What it has | Main files |
+|---|---|---|
+| Engine | the life sim: years, stats, careers, cards, conditions, effects, saves | `src/shared/Engine/*` |
+| World sim | Gates discovered, raided, broken; Red Gates, Double Dungeons; Normal and High-Danger worlds; canon timeline on the news | `Engine/HunterWorld.luau`, `Games/BitLeveling/Events/Incidents.luau` |
+| Content | 58 event files: chapters, saga, world events, NPC meetings and stories, guild life, raids | `Games/BitLeveling/Events/*` |
+| Story | 12 Hunter's Chapters (E to S), each with its own walked story Gate; 47 fates and an endings book | `Events/Chapter_*.luau`, `StoryDungeons.luau`, `Fates.luau` |
+| People | 128 original NPCs with voices and 45 personal stories; bonds; a party of up to four | `Roster.luau`, `Engine/Party.luau`, `server/HunterParty.luau` |
+| Houses | family names in six tiers, each with a crest, words, perk and story; the Family Name spin | `Houses*.luau`, `server/Surnames.luau` |
+| Classes | six classes, 72 skills, 12 magic schools, 329 live moves, 70 birth talents; five non-canon Monarch classes | `Skills.luau`, `MonarchSkills.luau`, `Hunter/Abilities.luau` |
+| Health and MP | MP replaces Willpower and Sanity everywhere | `tests/mana_check.luau` |
+| Weapons | 15 families per class (90), ★1-3 and Shiny, nine elements, enchants, the Forge (deterministic, no chance), a pricey economy | `Hunter/Weapons.luau`, `Enchants.luau`, `Forge.luau`, `server/HunterForge.luau`, `client/UI/ForgeUI.luau` |
+| Auction House | worldwide, across servers: listings, bids, buyouts, escrow, 10% fee, history | `server/AuctionHouse/*`, `client/UI/AuctionUI.luau` |
+| Guilds | 22 guilds in tiers, six with towers; guilds pre-buy Gates; Gate alerts with access; the Gate-rights auction | `GuildList.luau`, `Guilds.luau`, `server/HunterLive/GateAccess.luau`, `client/UI/GuildUi.luau` |
+| Live city | multi-district city, streaming, day/night, crowds and traffic | `server/HunterLive/Map.luau`, `CityLife.luau` |
+| Dungeons | 54 kinds of place (Crystal Warren to Celestial Palace), each with its own look, monsters, hazard, mid-boss, bosses by rank, lore and Gate colour; 9 walked layouts (linear, branch, descent, tower climb, arena, maze, gauntlet, islands, rush); 3-10 halls by rank; affixes and dungeon events | `Games/BitLeveling/DungeonTypes.luau`, `server/HunterLive/Dungeon.luau`, `DungeonBuilder.luau`, `Themes/*`, `MonsterAI.luau`; [`DUNGEONS.md`](DUNGEONS.md) |
+| Monsters | 172 kinds in 40 families, 47 special attacks, 22 turn-based bosses | `Hunter/Monsters.luau`, `Bosses.luau` |
+| Combat | combos, heavy, plunge, dodge, block, lock-on, telegraphs, statuses; real-time duels | `server/HunterLive/init.luau`, `client/HunterLive.luau`, `CombatFx.luau` |
+| Events | world bosses, break waves, Gate storms, crystal rain, red alarms, patrols | `server/HunterLive/Events.luau`, `WorldBoss.luau`, `client/LiveEvents.luau` |
+| Cutscenes | Gate enter, boss intro, mid-boss, cleared, failed, Gate open, world boss, event start; the player camera | `client/Cinematics.luau`, `PlayerCamera.luau` |
+| Long game | Hunter Level, the star chart, move mastery, titles, the daily bounty board | `Hunter/Progression.luau`, `server/HunterLive/Progress.luau` |
+| Characters | R6 creator, 106 accessories, outfits, hair, a smooth-body mesh kit | `Hunter/Looks.luau`, `R6Rig.luau`, `Accessories.luau`, `client/UI/R6Creator.luau` |
+| UI | pack-aware Hunter theme, HUD, cards, sheets, all screens checked at PC and phone | `client/UI/*` |
+| Buttons and motion | every button lifts, presses, ripples, shows focus and can't be sent twice; the +1 YEAR button breathes, rolls the age like an odometer, and holds to age 2 or 5 years (stopping at any card); Space/Enter/pad X age a year; a Reduced motion setting | `client/UI/Motion.luau`, `Kit.luau`, `Hud.luau`, `tests/buttons_check.luau`; GIFs with `tools/ui/frames.luau` |
+| Sound | every button, swing, spell, monster and Gate has a sound (Roblox's own library) | `client/Sfx.luau`, `docs/SFX.md` |
+| Studio plugin | install the game, preview everything, play-test buttons, the mesh importer, the bridge | `src/plugin/*`, `tools/studio_bridge/bridge.py` |
+| Blender | 214 character/monster/weapon meshes and 413 world meshes, made from scripts | `tools/blender/kit.py`, `world.py` |
+| VFX | 35 effect textures (an OpenCV finishing pass, `--cv`, and six normal maps) | `tools/vfx/make_textures.py` |
+| Blender tools | render QA and contact sheets (OpenCV), quad remeshing (QuadWild via QRemeshify), garments sewn from GarmentCode patterns and draped on R6, Cycles beauty renders, a BlenderProc dataset, blender-mcp | `tools/blender/{render_qa,contact_sheet,remesh,garments,beauty,bproc_dataset}.py`, `setup_tools.sh`, `.mcp.json`; [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md) "More tools" (every dependency and licence) |
+
+---
+
+## 5. Where things are
+
+```
+src/shared/Engine/          the life-sim engine (any pack)
+src/shared/Games/BitLeveling/   this game's content: Spec, events, guilds, houses, skills, store
+src/shared/Hunter/          the Hunter systems both worlds share: weapons, forge, monsters, looks, rig, meshes
+src/shared/Wire.luau        packs mixed tables so they survive a RemoteEvent
+src/server/init.luau        the life-sim server
+src/server/HunterLive/      the live city: map, dungeons, monsters, NPCs, events, combat
+src/server/AuctionHouse/    the worldwide auction house
+src/client/App.luau         the life-sim client
+src/client/UI/              every screen
+src/client/*.luau           the live city client: combat, camera, cutscenes, effects, sound
+src/plugin/                 the BitLeveling Studio plugin
+games/*.project.json        Rojo projects (BitLeveling, its kit, the plugin)
+tests/                      every check (lune); tests/harness.luau fakes a Roblox server
+tools/                      build scripts, the UI renderer, Blender, VFX, the Studio bridge
+```
+
+Games other than BitLeveling in the repo (City, Undermere, Emberhold) are the kit's older packs.
+
+---
+
+## 6. Work in progress when this page was written
+
+Each of these runs in its own git worktree under `.claude/worktrees/` and only reaches the
+branch once it's reviewed, merged and checked. **If the session ends before a stream merges, that
+stream's work is lost** (the worktrees live only in the cloud container). A new session can start
+it again from the brief below.
+
+| Stream | Status | Brief (enough to restart it) |
+|---|---|---|
+| Group dungeons and carries | running | In a group run each player keeps their own loadout, target and choices: forks split the party (or vote), personal loot, leave on your own, revive a teammate, healer and tank work on teammates. Carries: a lower rank can enter a higher Gate with a party, marked "carried", protected a little, with a capped share of XP and loot, no rank-up from being carried, a daily cap, and a carry bonus for the carrier. A group results screen. Files: `Dungeon.luau`, `Battles.luau`, `HunterParty.luau`, `client/HunterLive.luau`, a new `client/UI/GroupResults.luau`, `tests/group_dungeon_check.luau`. |
+| Player models and accessories | running | A smooth, un-blocky look from built-in shapes (no mesh kit needed); a better character creator; wearable accessories with stable ids by slot (head, face, neck, ears, wrists, hands, waist, back); rank gear, auras, stances. Files: `Looks`, `R6Rig`, `Accessories`, `R6Creator`. |
+| Shop, auction and guild screens; ~120 guilds | running | A 3D `ItemPreview` everywhere items are bought or sold; an auction storefront with grid, detail view, compare-with-equipped, a clear confirm with the fee, a "bought" moment; guild invites as letters with the crest and a 3D master; a wall-of-crests directory; a visual Gate-rights board; ~120 guilds (about 70 small, 30 mid, 14 major, 5-6 top, only the top with S-ranks). |
+| Builds and wearables | running | One or two dominant stats (faster growth) and one weak one, drawn at birth and awakening; 18-24 named archetypes from class x dominant stat, each with a small real perk; 150+ wearables in 10 slots with rarity, grade and stats; 12-20 sets with 2/3/5-piece bonuses; drops (odds shown), an outfitter shop, an `accessory` kind in the Auction House; the gear page. |
+| The Hunter's Journey | running | A journal of 150+ main and side quests gated by rank; rank trials; rewards that build (unique weapons, wearables, relics, titles, codex); a legacy across lives (heirlooms, house renown unlocks, a collection book, Hunter Records); a pacing table from headless lives. |
+
+---
+
+## 7. What still needs doing
+
+In order of what matters most for a real launch.
+
+1. **Publish the meshes and effect textures to Roblox.** Until this happens, the game falls back
+   to the part-built models (the "blocky" look in Studio). Only you can do it, because it needs
+   your Roblox account. Pick one:
+   - **The plugin:** MESH KIT > *Build from data + publish*, pick `tools/blender/out/kit_mesh.json`,
+     then again with `world_mesh.json` (unzip `world_mesh.json.gz` first). Then *Ids -> MeshIds*,
+     and copy `ServerStorage.MeshIds` over `src/shared/Hunter/MeshIds.luau`. *Effect textures*:
+     select everything in `tools/vfx/out`, then copy `ServerStorage.VfxAssets` over
+     `src/shared/Hunter/VfxAssets.luau`.
+   - **The bridge:** `python3 tools/studio_bridge/bridge.py serve`, connect in Studio (BRIDGE >
+     Connect), then `python3 tools/studio_bridge/bridge.py import all`. It writes the id files for you.
+   - **Open Cloud:** give a Claude session an API key through the environment's Network secrets
+     (host `apis.roblox.com`, header `x-api-key`; never paste it in chat), and it can run
+     `tools/upload_all.sh`.
+   Commit the two id files afterwards. The world kit has 17 new set pieces from the dungeon kinds
+   (446 meshes now), so publish `world_mesh.json` again even if you published it before. The two cloth meshes (`cape_skinned`, `scarf_skinned`) need
+   Studio's Import 3D on `kit.fbx` because they have bones.
+2. **The first real play-test in Studio.** Nothing here can run Roblox itself; the code is
+   compiled, type-checked and tested on a fake server, but the first true run is yours. If you
+   set the place up by hand (not from `build/BitLeveling.rbxlx` or the plugin's install), set
+   **Workspace > FallenPartsDestroyHeight** to `-5000` first: Gates are built at Y = -1600, and
+   Roblox's default of -500 would remove your character as you walk in. Then check:
+   the title and creator; aging up; awakening; a Gate alert and its cutscene; walking into a
+   dungeon and clearing it; a world boss; the Forge stall (press J); the Auction House with two
+   servers (Team Test); a duel; the phone layout (Studio's device emulator). Write down anything
+   odd and hand it to a session.
+3. **Check the walked dungeons live.** The 54 kinds and 9 layouts are tested on the fake server
+   and rendered in Blender, but these need a real server: brightness of the pale and open-sky
+   kinds (Salt Mirage, Celestial Palace, Wyvern Roost, Overgrown Ziggurat); monsters climbing
+   tower ramps and being put back after falling off platforms; the frame rate in an S-rank tower
+   (the heaviest build). Also: a raid fought on a card still uses the card's boss; only walked
+   Gates use the kind's own boss.
+4. **Merge the streams above as they finish** (review the diff, merge, run every check, push).
+5. **Garments on the characters.** `tools/blender/out/garments.json` holds a long robe, a hooded
+   cloak, a coat skirt, a draped cape and loose sleeves, which look far better than the kit's robe
+   and cape. They still have to be merged into `kit_mesh.json` (kit.py's writer) and drawn by
+   `R6Rig` (a `GARMENT` table like `R6Rig.HAIR`); the player-models stream was asked to do it.
+   They cost 3-7x the triangles of the old pieces, and a long robe's legs cut through it when
+   walking. The effect textures were regenerated with `--cv`, so upload them again too.
+6. **Polish passes after the merges:** re-render every screen at PC and phone and fix what looks
+   off; a balance pass on the economy with the wearables in (Forge's economy table); pacing of
+   the Journey against the chapters; performance with many players (the city streams, but big
+   events and many monsters are the risk).
+7. **Before publishing to the public:** set the place's DataStore and MemoryStore access in Game
+   Settings; decide on the fan-work question (the store stays off); age rating questionnaire;
+   a thumbnail and icon.
+
+### Known limits (from BITLEVELING.md)
+
+- NPCs and monsters chase and strike without pathfinding around buildings (dungeon rooms are open,
+  so it holds there).
+- The live city is one shared city, whatever each player's life city is.
+- The Auction House search sees the 500 listings ending soonest (MemoryStore limits); past that it
+  needs an index split by kind and grade.
+- The offline renderer doesn't draw particles, lights or SurfaceGuis on parts, so glows and auras
+  are checked by structure, not by eye.
+
+---
+
+## 8. Continuing with Claude Code
+
+Open a session on `smaxhy/roblah`, branch `claude/ecstatic-davinci-cwtaud`, and start with:
+
+> Read docs/HANDOFF.md, then docs/BITLEVELING.md. Continue BitLeveling from sections 6 and 7 of
+> the handoff. Keep the canon and Roblox-safety rules, set up the tools in section 3 for the area
+> you work on, run the checks in section 2 before every commit, and update docs/HANDOFF.md as
+> things finish.
+
+Things that bit before, worth telling a new session:
+
+- `lune run tests/project_check` must pass: a shared module left off a `games/*.project.json`
+  makes the built place hang on start.
+- Mixed tables (a list and keys together) lose data over a RemoteEvent; pack them with
+  `src/shared/Wire.luau`.
+- Lune hands out a new userdata on every access; the test harness keys instances by an attribute
+  (`tests/harness.luau`, `keyOf`). Don't compare instances by identity in tests.
+- Luau functions have a 200-local limit; long checks wrap blocks in `(function() ... end)()`.
+- Never use `git stash` in this repo's workflow; commit work in progress instead.

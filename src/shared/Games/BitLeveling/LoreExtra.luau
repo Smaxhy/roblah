@@ -16,7 +16,7 @@
 	Categories are Spec's own (gates, hunters, orgs, history, beyond, game).
 ]]
 
-return {
+local entries = {
 	-- ══ Gates and Dungeons ══════════════════════════════════════════════════════
 	{ id = "lx_gates_science", category = "gates", title = "What the Labs Say", text = "[CANON] Gates give off mana, and the Association ranks them by measuring it with equipment. That's close to all canon says about how they work. Nobody in the story's world knows where Gates come from, and the people who do know never tell the public.\n\n[GAME] So the public has theories. A Gate is a fold, a puncture, a door; mana is a field, a substance, a kind of weather. University labs publish papers on 'reading drift' (a Gate's reading creeping up over its first hours) and on why Gates open in crowded places more often than chance says they should. None of it predicts a single Gate. The honest scientists say so in the first line of every paper. The rest sell early-warning boxes." },
 	{ id = "lx_gates_reading", category = "gates", title = "Taking a Reading", text = "[CANON] The Association measures a Gate's mana and gives it a rank, E to S. A Red Gate's reading is wrong, because what you measure from outside is the disguise.\n\n[GAME] A reading is taken from a van with a sensor array on a boom, by a technician who has calibrated the device against reference crystals that morning. The number goes to the branch, the branch assigns a rank, and the rank goes on the raid-rights listing. A good technician takes three readings and keeps the highest. A tired one takes one. Most of the Gates that kill people were read correctly: rank is a measure of mana, not of luck." },
@@ -107,6 +107,7 @@ return {
 	{ id = "lx_jr_bosses", category = "gates", title = "Knowing Your Boss (game)", text = "[CANON] Every Gate has a boss, and the Gate closes about an hour after the boss dies.\n\n[GAME] Hunters who have fought many different bosses keep notebooks of how each one fights: who it goes for, what it does when it's hurt, what it does just before it does something worse. The Archive asks for copies." },
 	{ id = "lx_jr_rivals", category = "orgs", title = "Rivalries at Auction (game)", text = "[GAME] Gate rights are sold at auction, and every guild remembers who outbid it. Most rivalries between guilds start in the auction room, over a Gate one of them wanted badly, and end the same way: years later, when one of them wins a Gate back at a loss just to make a point." },
 	{ id = "lx_jr_legacy", category = "game", title = "The Legacy (game)", text = "[GAME] What a life leaves behind, its house keeps: renown, the legendary arms in its vault, the perks its people unlocked, the records they set, and the collection book of everything ever found. A house's renown opens the next life's starting options: a starting perk, a birthplace, an heirloom handed down on licence day, more perks, the house banner. Keep one family name and build one house, or roll a new one and start another line." },
+	{ id = "lx_jr_atlas", category = "game", title = "The Deep Atlas (game)", text = "[GAME] Hunters who keep a Journal often keep an atlas in the back of it: one page for every kind of place a Gate has opened onto, drawn from memory on the way home. Caves, flooded halls, forests under a ceiling, a library with no end. No two Hunters' atlases agree, and the Association's mapping office copies all of them." },
 	{ id = "lx_jr_cr_sevenbridge", category = "history", title = "The Seven-Bridge Freeze", text = "[GAME] An A-rank Gate that opened under a river in winter and froze it solid within the hour. Seven bridges iced over with traffic still on them; the region's A-rank and B-rank Hunters held the banks while the ice was broken and the cars were walked off one by one. One bridge never fell, and the ice of it was forged into a greatsword. It is not part of the manhwa's story." },
 	{ id = "lx_jr_cr_irontide", category = "history", title = "The Iron Tide", text = "[GAME] A Gate in an industrial port broke, and what came out was a tide of iron-shelled beetles rolling inland. The line was drawn at the ring road and held by Hunters standing shoulder to shoulder with construction crews and their machines. The beetles' plates were later hammered into a tower shield. It is not part of the manhwa's story." },
 	{ id = "lx_jr_cr_tidewall", category = "history", title = "The Tidewall Flood", text = "[GAME] A flood Gate that poured seawater into a harbour town faster than it could drain, with a winged thing nesting above it. The town needed eleven hours to get out; the Hunters who answered gave it twelve. A trident that held the water back is kept by whoever earned it. It is not part of the manhwa's story." },
@@ -114,3 +115,40 @@ return {
 	{ id = "lx_jr_cr_glasswood", category = "history", title = "The Glasswood Bloom", text = "[GAME] A forest Gate that spread: every tree it touched turned to glass, and something old and scaled circled over the canopy. The Association drew a line on the map and asked who would stand on it. A bow cut from a glass tree still rings when it is drawn. It is not part of the manhwa's story." },
 	{ id = "lx_jr_cr_hollowcourt", category = "history", title = "The Hollow Court", text = "[GAME] A palace inside a Gate in a capital's old quarter, and a king on an empty throne. Every Hunter who went in came out unable to remember the way, until a few came out with it. The court fell; its throne is a shard in a museum, and its codex, blank until then, now holds the way it was undone. It is not part of the manhwa's story." },
 }
+
+-- ══ The kinds of dungeon (DungeonTypes.luau): a page each, opened by going into one ═══════════
+-- (Engine/HunterWorld.afterChoice opens it for a raid you went into; server/HunterLive/Dungeon for a
+-- Gate you walked into)
+do
+	local Types = require(script.Parent:WaitForChild("DungeonTypes"))
+	local LETTERS = { "E", "D", "C", "B", "A", "S" }
+	local WORDS = { linear = "a chain of halls", branch = "a fork", descent = "a descent", climb = "a tower climb", arena = "an arena", maze = "a maze", gauntlet = "a gauntlet", islands = "floating platforms", rush = "a run of champions" }
+	local function lowerFirst(s: string): string
+		return string.lower(string.sub(s, 1, 1)) .. string.sub(s, 2)
+	end
+	for _, t in Types.list do
+		if not t.breakOnly then
+			local ranks = {}
+			for _, r in t.ranks or {} do
+				table.insert(ranks, LETTERS[r])
+			end
+			local ways = {}
+			for _, l in t.layouts or {} do
+				table.insert(ways, WORDS[l] or l)
+			end
+			local text = string.format("[GAME] %s\n\nThe Association's file: %s Gates. Inside: %s. Laid out as %s. What the place does to you: %s.", t.lore, table.concat(ranks, ", "), t.foes or "monsters", table.concat(ways, ", or "), string.lower(t.hazard or "nothing kind"))
+			if t.mid then
+				text ..= string.format(" Half way in, %s: %s.", t.mid.name, lowerFirst(t.mid.title))
+			end
+			if t.boss then
+				text ..= string.format(" At the end, %s: %s.", t.boss.name, lowerFirst(t.boss.title))
+			end
+			if t.red then
+				text ..= " Red Gates have opened onto it."
+			end
+			table.insert(entries, { id = "lx_dg_" .. t.id, category = "gates", title = t.name, text = text })
+		end
+	end
+end
+
+return entries

@@ -155,6 +155,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			}, { Kit.corner(8), Kit.stroke(color, if p.chosen then 1.5 else 1, if p.unlocked then 0.3 else 0.7), Kit.padding(6, 10, 6, 10), new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }) })
 			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", p.name, if p.chosen then "  ·  CHOSEN" elseif not p.unlocked then "  ·  not yet found" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = color, LayoutOrder = 1, Parent = b })
 			Kit.text({ Name = "Desc", Text = p.desc or "", FontFace = F.ui, TextSize = 11, TextColor3 = if p.unlocked then C.sub else C.faint, LayoutOrder = 2, Parent = b })
+			Journal.motion(b)
 			b.Activated:Connect(function()
 				if not p.unlocked or slots <= 0 then
 					return
@@ -223,6 +224,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 					LayoutOrder = order,
 					Parent = row,
 				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(if on then GOLD else C.stroke, 1, 0.4) })
+				Journal.motion(b)
 				b.Activated:Connect(function()
 					choose({ birthplace = id or "" })
 				end)
@@ -414,6 +416,11 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			section = nil
 			render()
 		end)
+	end
+	for _, b in m.tabsBar:GetChildren() do
+		if b:IsA("TextButton") then
+			Journal.motion(b)
+		end
 	end
 	render()
 

@@ -26,6 +26,13 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
+local Motion: any = nil
+pcall(function()
+	local mod = script.Parent:FindFirstChild("Motion")
+	if mod then
+		Motion = require(mod :: any)
+	end
+end)
 
 local Journal = {}
 local open: Frame? = nil
@@ -144,7 +151,7 @@ function Journal.chipRow(parent: Instance, order: number, name: string?): Frame
 	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
 end
 -- a button in the Hunter style (enabled: filled with its color)
-function Journal.button(parent: Instance, name: string, text: string, color: Color3, enabled: boolean, onClick: () -> (), order: number?): TextButton
+function Journal.button(parent: Instance, name: string, text: string, color: Color3, enabled: boolean, onClick: () -> (), order: number?, sound: string?): TextButton
 	local b = new("TextButton", {
 		Name = name,
 		AutoButtonColor = false,
@@ -166,12 +173,29 @@ function Journal.button(parent: Instance, name: string, text: string, color: Col
 			b.BackgroundColor3 = color
 		end)
 	end
+	-- (UI/Motion) the lift, the squash, the ripple and the click every button has; a press runs
+	-- once (no double claim), and a disabled one says no
+	if Motion then
+		Motion.attach(b, { sound = sound or "confirm" })
+		Motion.setEnabled(b, enabled)
+	end
 	b.Activated:Connect(function()
-		if enabled then
+		if not enabled then
+			return
+		end
+		if Motion then
+			Motion.run(b, onClick)
+		else
 			onClick()
 		end
 	end)
 	return b
+end
+-- a button made elsewhere (a tab, a pill, a filter) moves like the rest
+function Journal.motion(b: GuiButton, sound: string?)
+	if Motion then
+		pcall(Motion.attach, b, { sound = sound or "confirm" })
+	end
 end
 -- the tile a reward shows as: a weapon's live model (or its grade badge and stars), a relic's
 -- stone, a wearable's slot. nil for a reward with nothing to show.
@@ -370,7 +394,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				scrim:Destroy()
 			end
 		end
-		local cont = Journal.button(foot, "Continue", "CONTINUE", GOLD, true, dismiss)
+		local cont = Journal.button(foot, "Continue", "CONTINUE", GOLD, true, dismiss, 1, "back")
 		cont.ZIndex = Z + 3
 		scrim.Activated:Connect(dismiss)
 		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -54, 0, 18) })
@@ -606,6 +630,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 					LayoutOrder = order,
 					Parent = bar,
 				}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(if on then INK else C.stroke, 1, 0.4) })
+				Journal.motion(b)
 				b.Activated:Connect(function()
 					arcFilter[kind] = id
 					render()
@@ -821,6 +846,11 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		tab = "legacy"
 		render()
 	end)
+	for _, b in m.tabsBar:GetChildren() do
+		if b:IsA("TextButton") then
+			Journal.motion(b)
+		end
+	end
 	render()
 
 	return {
@@ -884,6 +914,7 @@ function Journal.attach(o: any)
 		Visible = false,
 		Parent = hud.yearStrip,
 	}, { Kit.corner(3), Kit.stroke(INK, 1, 0.25), Kit.padding(0, 10, 0, 10) })
+	Journal.motion(pill)
 	pill.Activated:Connect(function()
 		openJournal()
 	end)
@@ -934,6 +965,7 @@ function Journal.attach(o: any)
 			Visible = false,
 			Parent = bar,
 		}, { Kit.corner(16), Kit.stroke(INK, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+		Journal.motion(b)
 		b.Activated:Connect(function()
 			openJournal()
 		end)

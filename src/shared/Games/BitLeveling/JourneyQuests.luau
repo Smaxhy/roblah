@@ -56,8 +56,9 @@ D.ARCS = {
 	city = { name = "The Live City", kind = "side" },
 	chapters = { name = "The Hunter's Chapters", kind = "side" },
 	training = { name = "Training", kind = "side" },
+	atlas = { name = "The Deep Atlas", kind = "side" },
 }
-D.ARC_ORDER = { "youth", "licence", "trials", "second", "guild", "fame", "crisis", "civilian", "twilight", "class", "themes", "people", "places", "archive", "arms", "gates", "bosses", "auction", "forge", "fortune", "city", "chapters", "training" }
+D.ARC_ORDER = { "youth", "licence", "trials", "second", "guild", "fame", "crisis", "civilian", "twilight", "class", "themes", "people", "places", "archive", "arms", "gates", "bosses", "auction", "forge", "fortune", "city", "chapters", "training", "atlas" }
 
 -- ── RELICS: story items with an effect (each is a trait, "relic_<id>", merged in Spec) ─────
 D.RELICS = {
@@ -88,6 +89,10 @@ D.RELICS = {
 	hollow_shard = { name = "Shard of the Hollow Court", desc = "What was left of the Hollow Court's throne. Empty, and finally quiet.", color = { 150, 110, 220 }, effect = { fight = { base = 1 }, stats = { intelligence = 4, strength = 4 } } },
 	keeper_quill = { name = "The Journal Keeper's Pen", desc = "The pen that filled the last page. Your house will want it.", color = { 230, 200, 140 }, effect = { stats = { intelligence = 3, willpower = 3, charisma = 3 } } },
 	breaker_chain = { name = "The Breaker's Chain", desc = "A length of chain from a Dungeon Break barricade. You held the line it was part of.", color = { 200, 100, 80 }, effect = { stats = { strength = 3, vitality = 8 } } },
+	strike_order = { name = "The First Strike Order", desc = "The paper order that sent your guild's strike team in first, with your name typed at the top.", color = { 230, 120, 90 }, effect = { stats = { strength = 3, willpower = 2 } } },
+	red_stone = { name = "A Red Gate Stone", desc = "A pebble from a Red Gate, where the sky was the wrong colour. It is still warm, years later.", color = { 235, 80, 80 }, effect = { stats = { willpower = 4 }, toughness = 0.98 } },
+	armoury_key = { name = "The Armoury Key", desc = "The key to the glass case that holds your house's legendary arms. It has never been lost, though it has been looked for.", color = { 200, 200, 220 }, effect = { stats = { strength = 2, agility = 2, luck = 2 } } },
+	atlas_page = { name = "A Page of the Deep Atlas", desc = "One page of a hand-drawn atlas of the places behind Gates. You drew half of it yourself.", color = { 120, 200, 170 }, effect = { stats = { intelligence = 4, luck = 2 } } },
 	nine_keys = { name = "The Ring of Nine Keys", desc = "One key for every kind of Gate you've closed. None of them open anything. All of them mean something.", color = { 210, 190, 120 }, effect = { stats = { luck = 5 }, heads = 1 } },
 }
 D.RELIC_ORDER = {}
@@ -149,9 +154,10 @@ D.PERKS = {
 	perk_archive_key = { name = "The Archive Key", desc = "The next life starts with the Journal's own Archive pages open.", start = { codex = { "lx_jr_journal", "lx_jr_trials", "lx_jr_legacy" } } },
 	perk_guild_letter = { name = "A Letter of Introduction", desc = "When the next life joins a guild, it starts with 15 more favour.", start = { flags = { "lg_guild_letter" } } },
 	perk_house_stories = { name = "House Stories", desc = "The next life grows up on the house's stories: +2 to every stat.", start = { stats = { strength = 2, agility = 2, intelligence = 2, willpower = 2, charisma = 2, luck = 2 } } },
+	perk_atlas = { name = "The House Atlas", desc = "The next life starts with the Deep Atlas's first pages and a page of it as a relic: +4 Intelligence, +2 Luck.", start = { relic = "atlas_page", codex = { "lx_jr_atlas" } } },
 	perk_steady_hands = { name = "Steady Hands", desc = "The next life starts with The Untouched Vial, a relic: +6 Vitality, and a little harder to hurt.", start = { relic = "full_vial" } },
 }
-D.PERK_ORDER = { "perk_early_drills", "perk_book_learning", "perk_quiet_mind", "perk_family_savings", "perk_hunter_blood", "perk_known_name", "perk_lucky_star", "perk_crystal_trust", "perk_archive_key", "perk_guild_letter", "perk_house_stories", "perk_steady_hands" }
+D.PERK_ORDER = { "perk_early_drills", "perk_book_learning", "perk_quiet_mind", "perk_family_savings", "perk_hunter_blood", "perk_known_name", "perk_lucky_star", "perk_crystal_trust", "perk_archive_key", "perk_guild_letter", "perk_atlas", "perk_house_stories", "perk_steady_hands" }
 
 -- a class's legendary arm (the "@class" weapon reward)
 D.CLASS_ARMS = {
@@ -348,7 +354,7 @@ Q({ id = "m_g_member", kind = "main", arc = "guild", band = 2, title = "Full Mem
 Q({ id = "m_g_strike", kind = "main", arc = "guild", band = 3, title = "The Strike Team",
 	text = "The strike team goes in first. Get picked.",
 	goals = { G("grank", nil, 3, "Join your guild's strike team") }, open = { after = { "m_g_member" } },
-	reward = { stats = { strength = 2, agility = 2 }, favour = 10, relic = "strike_badge" } })
+	reward = { stats = { strength = 2, agility = 2 }, favour = 10, relic = "strike_order" } })
 Q({ id = "m_g_favour", kind = "main", arc = "guild", band = 3, title = "In Good Standing",
 	text = "A guild remembers who turned up when it counted.",
 	goals = { G("favour", nil, 60, "Reach 60 favour with your guild") }, open = { after = { "m_g_find" } },
@@ -599,11 +605,11 @@ Q({ id = "s_w_unique1", kind = "side", arc = "arms", band = 2, title = "One of a
 Q({ id = "s_w_unique3", kind = "side", arc = "arms", band = 4, title = "A Hall of Legends", text = "Three legendary arms on the wall. Visitors stop talking when they see them.",
 	goals = { G("uniques", nil, 3, "Own three legendary arms") }, open = { after = { "s_w_unique1" } }, reward = { houseRep = 15, title = "Collector of Legends" } })
 Q({ id = "s_w_unique6", kind = "side", arc = "arms", band = 6, title = "The House Armoury", text = "Six legendary arms in one life. The museum has written to ask.",
-	goals = { G("uniques", nil, 6, "Own six legendary arms") }, open = { after = { "s_w_unique3" } }, reward = { houseRep = 40, relic = "nine_keys" } })
+	goals = { G("uniques", nil, 6, "Own six legendary arms") }, open = { after = { "s_w_unique3" } }, reward = { houseRep = 40, relic = "armoury_key" } })
 
 -- ══ STRANGE GATES ════════════════════════════════════════════════════════════════════════
 Q({ id = "s_g_red1", kind = "side", arc = "gates", band = 3, title = "Into the Red", text = "A Red Gate closes behind you and won't open until its boss is dead. Go in anyway, and come out.",
-	goals = { G("red", nil, 1, "Come out of a Red Gate") }, open = { licensed = true, rank = 2 }, reward = { relic = "red_lantern" } })
+	goals = { G("red", nil, 1, "Come out of a Red Gate") }, open = { licensed = true, rank = 2 }, reward = { relic = "red_stone" } })
 Q({ id = "s_g_red3", kind = "side", arc = "gates", band = 4, title = "Red Three Times", text = "Most Hunters never see one. You've walked out of three.",
 	goals = { G("red", nil, 3, "Come out of three Red Gates") }, open = { after = { "s_g_red1" } }, reward = { title = "Red-Gate Survivor", houseRep = 10 } })
 Q({ id = "s_g_double", kind = "side", arc = "gates", band = 3, title = "A Gate Inside a Gate", text = "Past the boss room, another door. Through it, another Gate. Come back from one.",
@@ -622,6 +628,29 @@ Q({ id = "s_g_raids60", kind = "side", arc = "gates", band = 5, title = "Sixty G
 	goals = { G("raids", nil, 60, "Go on 60 raids") }, open = { after = { "s_g_raids25" } }, reward = { money = 60, title = "Old Hand" } })
 Q({ id = "s_g_kinds", kind = "side", arc = "gates", band = 5, title = "Every Kind of Gate", text = "Mazes, crypts, hives, forges, forests. Clear one of every kind the Archive lists.",
 	goals = { G("themes", nil, 13, "Clear a Gate of all thirteen kinds") }, open = { licensed = true, rank = 2 }, reward = { relic = "nine_keys", houseRep = 20, title = "Gate Cartographer" } })
+
+-- ══ THE DEEP ATLAS: the kinds of dungeon behind the Gates (DungeonTypes: every place a Gate
+-- can open onto). A Gate cleared counts its place; so does a walked Gate in the live city.
+for i, n in { 3, 8, 15, 25, 40 } do
+	Q({ id = "s_dg_" .. n, kind = "side", arc = "atlas", band = ({ 1, 2, 3, 4, 5 })[i],
+		title = ({ "Three Kinds of Dark", "The Atlas Opens", "Fifteen Places", "A Wider World Inside", "The Deep Atlas" })[i],
+		text = ({
+			"Caves, cellars, a forest under a ceiling. Every Gate opens onto somewhere. Clear Gates in three different places.",
+			"Eight places behind Gates, each with its own air. Start drawing them.",
+			"Fifteen. The Association's mapping office asks to copy your notes.",
+			"Twenty-five places nobody had a word for before the Gates. You do now.",
+			"Forty. There are places in the atlas only you have drawn.",
+		})[i],
+		goals = { G("dungeonKinds", nil, n, string.format("Clear Gates in %d kinds of dungeon", n)) },
+		open = if i == 1 then { licensed = true } else { after = { "s_dg_" .. ({ 3, 8, 15, 25, 40 })[i - 1] } },
+		reward = ({
+			{ money = 4, codex = { "lx_jr_atlas" } },
+			{ mats = { crystals = 60 }, stats = { intelligence = 2 } },
+			{ relic = "atlas_page", houseRep = 10 },
+			{ money = 300, mats = { crystals = 400, core = 4, cores = 2 }, houseRep = 15 },
+			{ title = "Atlas Keeper", houseRep = 35, perk = "perk_atlas" },
+		})[i] })
+end
 
 -- ══ BOSS ROOMS ═══════════════════════════════════════════════════════════════════════════
 for i, n in { 5, 20, 50, 100 } do

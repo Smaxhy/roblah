@@ -12,6 +12,9 @@
 
 	A button picks its own sounds with attributes:
 		UiSound = "confirm"   what pressing it plays (any name below); "none" (or false) = silent
+		UiKind = "back"       its click, by kind ("confirm", "back", "danger"): played like the
+		                      plain click, only when the app doesn't play its own (UI/Motion sets
+		                      it on every Kit.button by its style)
 		UiHover = "tile"      what hovering it plays; "none" = silent
 		Disabled = true       pressing it plays "deny" (a greyed-out button)
 	and a whole panel can opt out: UiSoundsOff = true on any ancestor of its buttons (a screen
@@ -22,7 +25,7 @@
 	The named sounds:
 		click hover tile select slider back open close tab confirm purchase deny error toast
 		notify notifyLow rankUp tick spinWin ending unlock play begin card letter slam shimmer
-		whoosh equip pickup sell pop
+		whoosh equip pickup sell pop danger yearTick yearLand holdStep holdGo cancel
 	and the app's own older names, layered (Sfx.play("confirm") anywhere plays these):
 		click confirm tab transition reroll intro resonance bossStart death defeat shatter ego
 
@@ -125,6 +128,19 @@ local CUES: { [string]: any } = {
 	pickup = { layers = { L("ui_pickup", 0.32, { 0.98, 1.05 }), L("ct_crystal", 0.1, 1.2, { delay = 0.04 }) } },
 	sell = { layers = { L("ui_coins", 0.3, 1, { len = 1.4, fade = 0.4 }) } },
 	pop = { layers = { L("ui_pop", 0.3, { 0.98, 1.04 }) } },
+	-- (UI/Motion) a button that warns: a firmer, lower click
+	danger = { layers = { L("ui_select", 0.3, { 0.8, 0.84 }), L("mg_deepboom", 0.08, 1.6, { len = 0.6, fade = 0.4 }) } },
+	-- the year turning (UI/Hud): the numbers roll, the new age lands
+	yearTick = { layers = { A({ "ui_tick", "ui_tick2" }, 0.16, { 1.05, 1.15 }, { len = 0.12, fade = 0.03 }) }, gap = 0.03 },
+	yearLand = { layers = {
+		L("ui_pop", 0.3, { 1, 1.04 }),
+		L("ho_bell", 0.06, { 1.6, 1.7 }, { delay = 0.03, len = 0.8, fade = 0.5 }),
+		L("rb_checkpoint", 0.05, 1.5, { len = 0.5, fade = 0.3 }),
+	} },
+	-- holding the year button: a step for each mark the fill passes, and the go when you let go
+	holdStep = { layers = { L("ui_tick", 0.28, 1), L("ct_crystal", 0.08, 1.3, { delay = 0.01 }) }, gap = 0.05 },
+	holdGo = { layers = { L("ui_select", 0.3, 1.05), L("ui_sweep", 0.12, 1.2) } },
+	cancel = { layers = { L("ui_back", 0.24, 0.9) } },
 	-- ── the app's older names, layered ──
 	transition = { layers = { L("ui_sweep", 0.3, { 0.95, 1.05 }), A(WHOOSHES, 0.12, { 0.8, 0.9 }, { delay = 0.05 }) } },
 	reroll = { layers = {
@@ -230,6 +246,9 @@ local function pressed(b: Instance)
 		UiSounds.play(cue)
 		return
 	end
+	-- (UI/Motion) a button's kind picks its click: UiKind = "confirm", "back" or "danger"
+	local kind = attr(b, "UiKind")
+	local click = if type(kind) == "string" and CUES[kind] then kind else "click"
 	-- the app may play its own sound for this press (its handler can run before or after this
 	-- one): it leads, and the click stays out of its way
 	local stamp = os.clock()
@@ -237,7 +256,7 @@ local function pressed(b: Instance)
 		if Sfx.lastAny() >= stamp - 0.03 then
 			return
 		end
-		UiSounds.play("click")
+		UiSounds.play(click)
 	end)
 end
 

@@ -605,6 +605,9 @@ return {
 			firstYear = 0,
 			-- the 40 endings a life can be filed under (Fates.luau; Engine/HunterWorld.fateOf)
 			fates = require(script.Parent:WaitForChild("Fates")),
+			-- the kinds of place behind a Gate (DungeonTypes.luau: 50 and more; Engine/HunterWorld picks
+			-- one for every incident, and the walked dungeon is built as that place)
+			dungeons = require(script.Parent:WaitForChild("DungeonTypes")),
 			-- canon: an uncleared Gate breaks; the figure usually cited is about seven days,
 			-- but canon's Tokyo Gate broke in about three. Seven is typical here, not fixed
 			-- (ORIGINAL: the spread is this game's).

@@ -141,6 +141,11 @@ local function fold(life: any, jr: any)
 				if h.kind == "break" then
 					c.brk += 1
 				end
+				-- the kind of dungeon behind it (DungeonTypes), for the Deep Atlas and the book
+				if type(h.dungeon) == "string" then
+					c.dt = c.dt or {}
+					c.dt[h.dungeon] = true
+				end
 			end
 		end
 	end
@@ -241,6 +246,11 @@ function Journey.measure(sim: any, life: any, jr: any): any
 		end
 	end
 	ctx.themes = themes
+	local dkinds = 0
+	for _ in jr.c.dt or {} do
+		dkinds += 1
+	end
+	ctx.dungeonKinds = dkinds
 	-- people
 	local friends, best, people = 0, 0, 0
 	for _, rel in life.relations or {} do
