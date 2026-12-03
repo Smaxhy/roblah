@@ -489,10 +489,11 @@ function Builder:shelf(base: CFrame, w: number, h: number, color: Color3, spines
 	local d = 3.4
 	local into = inset or 0
 	self:solid(V3(w, h, d), base * CFrame.new(0, h / 2, -(d / 2 + into)), color, M.Wood, { name = "Shelf", role = "bookshelf" })
-	local rows = math.max(2, math.floor(h / 4.2))
+	-- (a few broad bands of spines: a tall case is not a part a book)
+	local rows = math.clamp(math.floor(h / 12), 2, 3)
 	for k = 1, rows do
 		local c = (spines or { rgb(120, 40, 36), rgb(40, 60, 90), rgb(110, 90, 40) })[(k % 3) + 1]
-		self:deco(V3(w - 1, 2.4, 0.3), base * CFrame.new(0, (k - 0.5) * h / rows, -(d + into + 0.1)), c, M.Fabric, { name = "Books", cover = true })
+		self:deco(V3(w - 1, h / rows * 0.7, 0.3), base * CFrame.new(0, (k - 0.5) * h / rows, -(d + into + 0.1)), c, M.Fabric, { name = "Books", cover = true })
 	end
 end
 -- a headstone and the mound in front of it
