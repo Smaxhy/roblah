@@ -197,7 +197,7 @@ do
 		{ id = "association", cam = cam(hq + V3.new(40, 6, -70), hq + V3.new(-6, 30, 10), 70), size = { 960, 540 } },
 		{ id = "market", cam = cam(market + V3.new(30, 7, 4), market + V3.new(-200, 10, 0), 70), size = { 960, 540 } },
 		{ id = "street", cam = cam(shops + V3.new(edge + 19, 6, edge + 30), shops + V3.new(edge - 6, 22, -30), 70), size = { 960, 540 } },
-		{ id = "guild", cam = cam(guild + V3.new(-120, 8, 150), guild + V3.new(20, 160, -20), 72), size = { 960, 540 }, density = 0.03 },
+		{ id = "guild", cam = cam(Map.crossing(12, 3) + V3.new(-8, 7, 34), guild + V3.new(10, 150, 0), 72), size = { 960, 540 }, density = 0.03 },
 		{ id = "bridge", cam = cam(V3.new(bridge.X - 150, R.promY + 6, (R.wall0 + R.water0) / 2), V3.new(bridge.X, 40, bridge.Z + 20), 70), size = { 960, 540 }, density = 0.03 },
 		{ id = "harbor", cam = cam(L.harbor_cranes + V3.new(-260, -50, 260), L.harbor_cranes + V3.new(60, -40, -160), 66), size = { 960, 540 }, density = 0.03 },
 		{ id = "park", cam = cam(tv + V3.new(-260, 14, -170), tv + V3.new(0, 150, 0), 70), size = { 960, 540 }, density = 0.03 },
