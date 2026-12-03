@@ -150,7 +150,7 @@ function LiveEvents.init(opts: any?)
 	local markers = make("Folder", { Name = "LiveEventMarkers" }, world)
 	st.world = markers
 	-- every frame: the timers count down, the distances change, banners and results fade
-	RunService.RenderStepped:Connect(function()
+	st.conn = RunService.RenderStepped:Connect(function()
 		LiveEvents.frame()
 	end)
 	return st
@@ -458,6 +458,26 @@ function LiveEvents.on(d: any)
 			roarRing(d.liveFx)
 		end
 	end
+end
+
+-- take it all down (a new init builds it again)
+function LiveEvents.reset()
+	if not st then
+		return
+	end
+	local old = st
+	st = nil
+	pcall(function()
+		if old.conn then
+			old.conn:Disconnect()
+		end
+	end)
+	pcall(function()
+		old.world:Destroy()
+	end)
+	pcall(function()
+		old.screen:Destroy()
+	end)
 end
 
 -- every frame
