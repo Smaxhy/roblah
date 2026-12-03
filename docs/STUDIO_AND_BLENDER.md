@@ -1,14 +1,17 @@
 # Studio and Blender: the BitLeveling tools
 
-Three tools for working on BitLeveling outside the code:
+Tools for working on BitLeveling outside the code:
 
 - **The BitLeveling Studio plugin**: install the game into any place, preview every monster,
   outfit, weapon and Gate in the editor, check the content, open Gates while play-testing, and
   register the Blender mesh kit.
 - **The Blender pipeline**: Blender, driven from scripts, models smooth meshes for the monsters,
   weapons and gear. The game puts them over its part-built models.
+- **More tools for the pipeline**: OpenCV render QA and contact sheets, quad remeshing
+  (QuadWild), sewn and draped garments (GarmentCode), beauty and dataset renders (BlenderProc),
+  installed by `tools/blender/setup_tools.sh`.
 - **Connecting an AI or a terminal to Studio**: Studio's own MCP server, or this repo's small
-  bridge.
+  bridge. Also blender-mcp, for driving Blender's own window.
 
 ![All 172 monsters with the mesh kit, E to S](images/blender_monsters.jpg)
 
@@ -436,6 +439,330 @@ The two cloth meshes, `cape_skinned` and `scarf_skinned`, swing on Bones, and Bo
 through `kit.fbx`. For those two, use Studio's **Import 3D** with **Register selected**. Until then,
 hanging capes and scarves stay as parts.
 
+## More tools: render QA, remeshing, garments, beauty shots
+
+Five outside projects add to the Blender pipeline:
+- **OpenCV**: checks renders and finishes the effect textures.
+- **QRemeshify/QuadWild**: quad remeshing.
+- **GarmentCode**: sewing patterns draped as cloth.
+- **BlenderProc**: dataset-style renders.
+- **blender-mcp**: an AI tool driving Blender's window. Its guide is under
+  [Connecting an AI tool](#connecting-an-ai-tool-or-a-terminal-to-studio).
+
+None of their code is in this repo. One idempotent script fetches each at a pinned commit or
+version into `tools/blender/.tools/`, which git ignores. It installs Python packages as wheels
+only, so no downloaded `setup.py` runs.
+
+```
+tools/blender/run.sh kit.py           # first: the bpy venv and the kit (if you have not already)
+tools/blender/setup_tools.sh          # everything below; again later only checks
+tools/blender/setup_tools.sh check    # what is installed; changes nothing
+tools/blender/setup_tools.sh pip      # or one step: pip, garmentcode, quadwild, blenderproc, mcp
+python3 tests/blender_tools_check.py  # runs every tool on small inputs (about 10 s)
+```
+
+A first full run downloads and builds everything:
+- about 15 minutes on 3 cores, 12 of them for the QuadWild build
+- about 2.5 GB, 2 GB of it the BlenderProc venv
+
+A second run only checks, in a few seconds.
+
+Settings, through environment variables:
+- `BLENDER_VENV`: the bpy venv. Default `tools/blender/.venv`, the one `run.sh` makes.
+- `BL_TOOLS`: where the tools go. Default `tools/blender/.tools`.
+- `BPROC_PYTHON`: the Python 3.11 for BlenderProc.
+- `JOBS`: compile jobs.
+
+Every tool still runs without the optional parts:
+- `remesh.py` falls back to Blender's QuadriFlow when QuadWild is not built.
+- `garments.py` says to run the script when GarmentCode is missing.
+
+### What it installs (the dependency list)
+
+| What | Where | Version (tested) | Needed by |
+|---|---|---|---|
+| `bpy` (Blender as a module) and Pillow | bpy venv | bpy 5.3.0, Pillow 13.0.0, Python 3.13 (3.11+ works) | everything; `run.sh` installs them |
+| `opencv-python-headless` | bpy venv | 5.1.0.95 (script asks >= 4.10) | `render_qa`, `contact_sheet`, `make_textures --cv`, `beauty` |
+| `scipy`, `svgpathtools`, `svgwrite`, `PyYAML`, `psutil`, `matplotlib` | bpy venv | 1.18.1, 1.8.0, 1.4.3, 6.0.4, 7.2.2, 3.11.2 | GarmentCode's `pygarment` |
+| `cairosvg` (optional) | bpy venv | 2.9.1 | not needed: `garments.py` stands in for it (we never draw pattern SVGs) |
+| QRemeshify add-on (Python package, loaded into bpy, not installed in a Blender window) | `.tools/QRemeshify` | ksami/QRemeshify `e5e5679` | `remesh.py` |
+| QuadWild Bi-MDF native libraries `liblib_quadwild.so`, `liblib_quadpatches.so` | `.tools/QRemeshify/lib` | ksami/quadwild-bimdf `feature/lib` `b2f985b`, built from source | `remesh.py` |
+| CoMISo (source, for the build) | `.tools/src/quadwild` | nicopietroni/quadwild `9d1f27a` (its vendored `libs/CoMISo`) | the QuadWild build |
+| OpenMesh (source, for the build) | `.tools/src/dl` | PyPI `openmesh-1.2.1.tar.gz`, sha256 checked, unpacked only | the QuadWild build |
+| GarmentCode (`pygarment`, `assets/garment_programs`) | `.tools/GarmentCode` | maria-korosteleva/GarmentCode `d449629` | `garments.py` |
+| BlenderProc | `.tools/BlenderProc`, on the BlenderProc venv's path | DLR-RM/BlenderProc `76bd8b8` (2.8 with external bpy) | `bproc_dataset.py` |
+| BlenderProc venv | `.tools/bproc-venv` | Python 3.11, `bpy==4.2.0`, `numpy==2.2.6`, `imageio==2.34.1`, `opencv-python-headless==4.10.0.84`, `h5py==3.16.0`, `trimesh==5.2.2`, `scikit-image==0.26.0`, `scikit-learn==1.9.1`, `scipy==1.17.1`, `matplotlib==3.11.2`, `pillow==13.0.0`, `PyYAML==6.0.4`, `requests==2.34.2`, `pypng==0.20220715.0`, `rich==15.0.0`, `python-dateutil==4.0.0`, `pytz==2026.6`, `GitPython==3.2.1` | `bproc_dataset.py` |
+| uv / `uvx` | already on PATH, or `.tools/uv-venv` linked into `~/.local/bin` | uv 0.11.32 | blender-mcp |
+| MCP for Blender add-on | desktop Blender's user add-ons (on the computer with Blender's window) | `mcp-for-blender` 2.4.1, via `uvx mcp-for-blender@2.4.1 install-addon` | blender-mcp |
+| `.mcp.json` (repo root) | committed | `uvx mcp-for-blender@2.4.1`, telemetry off, safe mode on | blender-mcp |
+
+System packages:
+- **Always:** `git`, `curl`, `tar` and `python3` (3.11+) with `venv`.
+- **For bpy:** its X libraries `libxi6`, `libxrender1`, `libxkbcommon0`, `libsm6` and `libgl1`, even
+  headless.
+- **For QuadWild:** `cmake` 3.16+ (tested 3.28), `make`, and a C++20 compiler (tested g++ 13.3).
+  The build needs no BLAS, LAPACK, Boost or Qt. It takes several minutes.
+- **For BlenderProc:** `python3.11` with `python3.11-venv`.
+
+On Debian or Ubuntu:
+
+```
+sudo apt-get install -y git curl cmake make g++ python3-venv python3.11 python3.11-venv \
+    libxi6 libxrender1 libxkbcommon0 libsm6 libgl1
+```
+
+**How QuadWild is built.** QRemeshify ships no libraries, and QuadWild's own release assets and its
+RWTH GitLab submodules (CoMISo, OpenMesh) are often unreachable. The script builds the fork's two
+library targets itself:
+- It fetches the reachable submodules: vcglib, xfield_tracer, satsuma, lemon, json, libigl,
+  timekeeper and eigen.
+- It takes CoMISo from the original QuadWild repo. A small CMake shim builds only the solvers
+  libigl's `comiso::nrosy` uses: GMM and Eigen, with `INCLUDE_TEMPLATES`, and
+  `GMM_USES_LAPACK` turned off.
+- It takes OpenMesh from its PyPI source release, which is only unpacked, never run.
+- It configures with:
+  - `-DSATSUMA_ENABLE_BLOSSOM5=OFF`
+  - `-DCMAKE_POSITION_INDEPENDENT_CODE=ON`
+  - `-DFETCHCONTENT_FULLY_DISCONNECTED=ON`
+  - `-Wl,--no-undefined`
+- It copies the two `.so` files into the add-on.
+
+### The tools
+
+**`tools/blender/render_qa.py`: is every render worth looking at?** (OpenCV)
+
+```
+tools/blender/.venv/bin/python tools/blender/render_qa.py tools/blender/out -r
+tools/blender/.venv/bin/python tools/blender/render_qa.py shots/ --sheet flagged.jpg --json qa.json
+```
+
+It prints a table: size, mean, 1st-99th percentile range, subject share, edge share, noise and
+flags. It exits 1 when a frame fails.
+
+Failures:
+- **BLACK:** the 99th percentile is under 24.
+- **BLANK:** one flat colour with no subject or edges, or a fully transparent frame.
+- **WASHED:** a mean over 235, or over 60% clipped.
+- **FLAT:** a range under 40.
+- **DUP:** a near-duplicate of another frame in the same folder. The perceptual hash and a pixel
+  check must both agree. `--dups-across` also compares across folders, and `--warn-dups` makes
+  duplicates only a warning.
+
+Warnings: noisy (Immerkaer's noise estimate), fireflies, a small subject, clipped.
+
+`--sheet` draws the flagged frames with their flags.
+
+It found the black expressway frame in the city renders, and 66 of 112 gallery captures stuck on
+one screen.
+
+**`tools/blender/contact_sheet.py`: sheets under a size budget** (OpenCV)
+
+```
+tools/blender/.venv/bin/python tools/blender/contact_sheet.py sheet.jpg a.png b.png --labels A,B --max-kb 400
+tools/blender/.venv/bin/python tools/blender/contact_sheet.py pairs.jpg --pairs before/ after/ --cols 2
+```
+
+It makes a labelled grid, or before/after pairs, which it matches by name: `_before`/`_after`,
+`_old`/`_new` and `_orig`/`_fixed`. Transparent images go over a checker. With `--max-kb`, the
+JPEG quality steps down to 50, then the sheet shrinks, until it fits.
+
+**`tools/vfx/make_textures.py --cv`: finishing the effect textures** (OpenCV)
+
+```
+python3 tools/vfx/make_textures.py --cv              # the textures in tools/vfx/out, plus out/normals/
+python3 tools/vfx/make_textures.py --cv --compare    # the before/after table and tools/vfx/shots/cv_before_after.jpg
+```
+
+Without `--cv` the output is byte-for-byte what it was. With it:
+- Faint tails are dithered, not rounded. Glows and flares no longer show rings once bloom
+  brightens them. The longest run of one grey level drops:
+  - glow: 14 px to 8 px
+  - flare: 18 px to 9 px
+  - rays: 22 px to 10 px
+  - beam_energy: 44 px to 10 px
+  - slash_trail: 109 px to 13 px
+- Flipbook cells fade to zero alpha at their borders, so no cell's edge draws as a line. Fire
+  went from 121 to 2, lightning from 255 to 5, and explosion and magic_circle to 0.
+- Textures that tile along U are checked for a seam and blended if they have one. beam_energy
+  was already seamless, at 0.85.
+- Six decals get a tangent-space normal map from their alpha (Sobel, OpenGL Y+). The decals are
+  crack, scorch, magic_circle, glyph_ring, hex and web.
+
+The textures in `tools/vfx/out` are now the `--cv` ones. They have to be uploaded again before the
+game shows them. The normal maps are new files, and nothing uses them yet.
+
+**`tools/blender/remesh.py`: quad remeshing to a triangle budget** (QRemeshify + QuadWild Bi-MDF, or
+Blender's QuadriFlow)
+
+```
+tools/blender/.venv/bin/python tools/blender/remesh.py                       # the organic roles, auto method
+tools/blender/.venv/bin/python tools/blender/remesh.py --roles head_biped --source kit --render
+tools/blender/.venv/bin/python tools/blender/remesh.py --method blender --budget 0.8
+```
+
+It reads roles from `out/kit_mesh.json.gz` and never writes it. It rebuilds each role as clean
+quads with QuadWild, symmetric in X. With `--source kit`, creases sharper than 30° become lines the
+quads follow, which keeps the brows and the mouth.
+Then it triangulates to the role's own triangle count, which is a hard ceiling.
+
+Creases: with `--source json` the default is no creases at all. Every edge of a decimated mesh
+reads as a crease, so creases there only make slivers. When creases hold QuadWild over budget, it
+retries at 50°, then with no creases.
+
+The method that ran is in the output and in `report.json`:
+- QuadWild runs when it is built.
+- Otherwise QuadriFlow runs, then a voxel remesh.
+
+`--source kit` takes the role from `kit.py`'s sculpt before decimation, which is a much better
+input. `kit.py` is imported read-only.
+
+It writes, under `--out`, default `tools/blender/out/remesh/`:
+- `remeshed_roles.json`, in kit_mesh format
+- `report.json`, with triangles, time, method, and quality against the full-resolution sculpt:
+  mean and 95th-percentile distance, normal error, sliver share and valence
+- with `--render`, one before/after picture per role, with its wireframe
+
+From Python:
+- `remesh.retopo(verts, faces, tris, symmetry="x")` returns `(verts, triangles, info)`.
+- `remesh.remesh_entry(entry, ...)` takes a kit_mesh entry and returns one.
+
+How each organic role came out, from the full sculpt, at about the role's own triangle count:
+- **distance:** the mean distance to the sculpt, in % of the box diagonal
+- **slivers:** the share of triangles whose smallest angle is under 20°
+
+| Role (budget) | Kit now: distance / slivers | QuadWild (crease angle that ran) | QuadriFlow |
+|---|---|---|---|
+| body_head (1150) | 0.06 / 13.1% | 0.17 / 0.0% (off) | 0.21 / 8.6% (voxel fallback) |
+| head_biped (1400) | 0.04 / 10.6% | 0.12 / 0.8% (30°) | 0.10 / 0.0% |
+| torso_biped (1500) | 0.07 / 9.3% | 0.16 / 10.3% (30°) | 0.18 / 3.7% (voxel fallback) |
+| body_quad (1500) | 0.07 / 8.9% | 0.11 / 0.8% (30°) | 0.17 / 0.0% |
+| hood_open (1300) | 0.08 / 9.6% | 0.21 / 10.1% (off) | 0.59 / 6.5% (voxel fallback) |
+| head_beast (1100) | 0.07 / 6.5% | 0.10 / 1.6% (50°) | 0.10 / 0.0% |
+
+Run times:
+- QuadWild from the sculpt: 5-78 s per role, including retries with a relaxed crease angle.
+- QuadWild from the shipped mesh: under 1 s, but it lands at 0.20-0.47%.
+- QuadriFlow: under 1 s.
+
+Neither remesher beats the kit on accuracy per triangle. Collapse decimation puts triangles where
+the surface curves, while a remesher spreads them evenly. At the same count, remeshed roles sit
+1.5-3x further from the sculpt, and the normal error is 1-1.5° higher. What remeshing does improve
+is triangle shape: on four of the six roles, slivers drop from 7-13% to under 2%, and the edges
+run in clean loops (see the pictures).
+
+So keep the decimated roles for static MeshParts. Remesh where topology matters: meshes that bend
+(the skinned cape and scarf, the garments) and anything that gets painted or unwrapped.
+
+QuadriFlow is about as good on closed meshes and needs no build. QuadWild also handles the open or
+non-manifold ones (hood_open, body_head), where QuadriFlow falls back to a voxel remesh.
+
+**`tools/blender/garments.py`: sewn garments draped on an R6 body** (GarmentCode + Blender cloth)
+
+```
+tools/blender/.venv/bin/python tools/blender/garments.py                   # all five, with pictures
+tools/blender/.venv/bin/python tools/blender/garments.py cape sleeve_loose --no-render
+tools/blender/.venv/bin/python tools/blender/garments.py --compare          # the sheet against the kit's roles
+```
+
+There are five garments, each a GarmentCode pattern of panels and stitches:
+- **long robe:** front and back panels.
+- **hooded cloak:** back, two fronts and a two-panel hood. The cloak drapes first, then the hood.
+- **coat skirt:** a circle skirt.
+- **cape:** a panel gathered into a shoulder band.
+- **loose sleeve:** a bell sleeve, plus its mirror.
+
+Each panel is triangulated and sewn with springs on the stitches. Then Blender's cloth solver
+drapes it on an R6 body made of collision boxes, with gravity ramped in. After that, the seams are
+welded and splinters dropped, and the cloth is relaxed, decimated and given a thickness, all within
+the garment's triangle budget.
+
+It writes `tools/blender/out/garments.json` in the kit's unit-box format. Each role adds:
+- `part`: the R6 part it hangs from
+- `box`: its size and centre in that part's space, in studs
+
+GarmentCode's own simulator, NvidiaWarp-GarmentCode, needs a CUDA/LLVM build with no wheel. So the
+drape is always Blender's cloth, and `report.json` says so.
+
+The five garments, as drawn by `garments.py` (all `GARMENT[...]["budget"]`, all in `garments.json`):
+
+| Garment | Panels, seams | Cloth vertices | Drape | Triangles (budget) | Box in studs, on |
+|---|---|---|---|---|---|
+| robe_long | 2, 6 | 3567 | 17.6 s, 110 frames | 2548 (2600) | 2.62 x 4.28 x 1.88, Torso |
+| cloak_hooded | 5, 6 | 5556 | 40.3 s, 120 frames, cloak then hood | 3340 (3400) | 4.86 x 5.24 x 2.40, Torso |
+| coat_skirt | 1, 0 | 1404 | 5.2 s, 90 frames | 1772 (1800) | 2.85 x 1.79 x 1.81, Torso |
+| cape | 2, 1 | 1518 | 2.7 s, 100 frames | 1772 (1800) | 2.77 x 3.95 x 0.66, Torso |
+| sleeve_loose_r / _l | 1, 1 | 1461 | 2.2 s, 80 frames | 888 each (900) | 1.99 x 2.01 x 1.83, each arm |
+
+How they compare with the kit (`--compare` draws them side by side on the R6 body):
+- **Robe:** the kit's `robe_skirt` is a round bell, 360 triangles. In R6Rig's box it mostly sinks
+  into blocky legs, and it only reads as a skirt over the kit's rounded legs. The draped robe hangs
+  from the shoulders and folds over the body.
+- **Cape:** the kit's `cape_skinned` is a flat slab with a cut hem. The new cape falls from a
+  gathered shoulder band.
+- **Sleeves:** `robe_sleeve` is a small bell at the forearm, 160 triangles. The loose sleeve hangs
+  from the shoulder.
+
+The new garments are heavier, so lower their budgets for crowds.
+
+**`tools/blender/beauty.py`: presentation renders**
+
+```
+tools/blender/.venv/bin/python tools/blender/beauty.py heroes monsters bosses
+tools/blender/.venv/bin/python tools/blender/beauty.py city dungeon        # --world PATH: another world_layout.json
+tools/blender/.venv/bin/python tools/blender/beauty.py heroes --orbit 12       # a turntable sheet and GIF
+```
+
+For figures:
+- a sky-gradient world with a sun glow, or `--hdri file.hdr`
+- three-point area lights and a cyclorama floor
+- a long lens framed to the subject, with depth of field focused on it
+- Cycles with OIDN denoising and AgX
+
+For the city block and dungeon hall, it lays them out with `world_preview`, read-only, and lights
+them by the sun or by the place's own lamps. It runs `render_qa` on what it made.
+
+The subjects:
+- `heroes`: four outfits
+- `monsters`: the top rank of each family
+- `bosses`: the tallest
+- `city`: a street view
+- `dungeon`: the crypt hall
+
+**`tools/blender/bproc_dataset.py`: a BlenderProc dataset showcase** (BlenderProc, in its own venv)
+
+```
+USE_EXTERNAL_BPY_MODULE=1 tools/blender/.tools/bproc-venv/bin/python tools/blender/bproc_dataset.py --views 4
+```
+
+BlenderProc 2.8 is built for Blender 4.2, so it runs in its own Python 3.11 venv with pip's
+`bpy==4.2.0`. It does not download Blender.
+
+What it does:
+- It drops kit roles in random colours at random poses, using uniform SO(3) rotations.
+- Rigid-body physics settles them.
+- It samples cameras on a shell around the pile.
+- For each view it writes colour, depth and instance segmentation, the kind of frames used as
+  training data.
+
+It took 251 s for 4 views on 4 CPU cores.
+
+### Licences
+
+| Tool | Licence | Here |
+|---|---|---|
+| OpenCV (`opencv-python-headless`) | Apache-2.0 (the wheel's packaging MIT) | pip, at setup |
+| QRemeshify | GPL-3.0 | fetched at setup, not committed |
+| QuadWild Bi-MDF (ksami fork) | GPL-3.0; inside it vcglib GPL-3.0, libigl MPL-2.0, Eigen MPL-2.0 | built at setup, not committed |
+| CoMISo | GPL-3.0 | built at setup, not committed |
+| OpenMesh | BSD-3-Clause | built at setup, not committed |
+| GarmentCode | MIT | fetched at setup, not committed |
+| BlenderProc | GPL-3.0 | fetched at setup, not committed |
+| blender-mcp (`mcp-for-blender`) | GPL-3.0-or-later from 2.4.0, MIT up to 2.3.4; also its Terms of Use (telemetry) | run by `uvx`; only `.mcp.json` is committed |
+
+The GPL tools are run, not copied. Our scripts call them at run time on your machine, and the
+meshes and images they make are ours to ship. Never paste their source into this repo; keep it in
+`.tools/`.
+
 ## Connecting an AI tool or a terminal to Studio
 
 **Studio's built-in MCP server** is the standard way to connect AI tools, Claude Code included.
@@ -464,10 +791,70 @@ python3 tools/studio_bridge/bridge.py run --file tools/studio_bridge/smoke.luau
 Only programs on your own computer can reach the bridge. It refuses requests from web pages,
 and it only runs code while you have **Connect** switched on.
 
-**Blender's window (optional):** to drive Blender's window from an AI tool (rather than headless
-scripts like `tools/blender`), there is
-[ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp), now published as
-`mcp-for-blender`: a Blender add-on plus an MCP server.
+### Blender's window from an AI tool: blender-mcp
+
+[blender-mcp](https://github.com/ahujasid/blender-mcp), now published as `mcp-for-blender`, lets an AI
+tool such as Claude Code drive the desktop Blender you have open. It can run Python in your scene,
+look through the viewport or camera, and read the scene. It has two halves:
+- an **add-on** inside Blender, which listens on `localhost:9876`
+- an **MCP server** your AI tool starts with `uvx`
+
+Use it for looking and hand-tuning, such as opening `out/kit.blend` and asking for a better pose or
+light. The pipeline itself stays the headless scripts in `tools/blender`.
+
+1. **Install uv and the add-on:**
+   - `tools/blender/setup_tools.sh mcp` does both. It installs uv if `uvx` is missing, then runs
+     `uvx mcp-for-blender@2.4.1 install-addon` when it finds a desktop Blender.
+   - Or by hand: `uvx mcp-for-blender@2.4.1 install-addon`. Or, in Blender, use
+     **Edit > Preferences > Add-ons > Install from Disk** and pick the repo's `addon.py`.
+2. **Enable the add-on:** in Blender, **Edit > Preferences > Add-ons**, enable **Interface: MCP for
+   Blender**.
+3. **Start the server in Blender:** in the 3D viewport, press `N`, open the **MCP for Blender**
+   tab and click **Start MCP Server** (or **Connect**). Leave every integration checkbox off; see
+   below.
+4. **Approve the MCP server:** this repo's `.mcp.json` registers it as `blender`:
+
+   ```json
+   { "mcpServers": { "blender": { "command": "uvx", "args": ["mcp-for-blender@2.4.1"],
+       "env": { "DISABLE_TELEMETRY": "true", "BLENDER_MCP_SAFE_MODE": "1" } } } }
+   ```
+
+   Claude Code asks once whether to use a project's MCP servers. Approve `blender`, or check it
+   with `/mcp`. Other clients take the same `command` and `args`. If a client started from the
+   Dock or Start menu cannot find `uvx`, put its full path (`which uvx`) in `command`.
+
+Only one MCP server should talk to one Blender at a time.
+
+The older name, `uvx blender-mcp`, still starts the same server. The pin keeps everyone on the
+version these steps describe; to move it, update both `.mcp.json` and `MCP_PACKAGE` in
+`setup_tools.sh`.
+
+**Settings we keep:**
+- **Telemetry is off.** By default it sends an anonymous usage record: tool names, versions, OS,
+  timings. Opting in also sends prompts, code, screenshots and scene data.
+  `DISABLE_TELEMETRY=true` stops all of it. Don't tick the add-on's telemetry consent box.
+- **Safe mode is on.** `BLENDER_MCP_SAFE_MODE=1` checks each script before Blender runs it. It
+  blocks reading or writing files directly, running programs, network access, and code that keeps
+  running. Modelling, materials, rendering, saving and import/export still work. Turn it off only
+  for a session that needs more, and watch what it runs.
+
+**Integrations to leave off.** Enable none of them by default:
+- **Asset sites:** Poly Haven, Sketchfab and Poly Pizza (`search_assets`, `import_asset`). They
+  pull third-party models and textures, each with its own licence, into the scene. Our meshes are
+  made from code, and kit roles must stay ours.
+- **AI model generation:** Meshy, Tripo, Hyper3D Rodin and Hunyuan3D (`generate_3d`).
+- **Other generators:** World Labs Gaussian worlds, fal.ai images and video (Nano Banana, H3), and
+  the paid "Premium" generators.
+
+These need accounts or API keys and send your scene or prompts to outside services. Their output's
+licence and quality are outside our control.
+
+**Not tested here:** a cloud or headless session has no Blender window, so the add-on and server
+can't be run here. `tests/blender_tools_check.py` checks only that `.mcp.json` is valid and has
+telemetry off.
+
+**Licence:** GPL-3.0-or-later from 2.4.0 (MIT up to 2.3.4), plus the project's Terms of Use for
+telemetry. Nothing from it is committed here.
 
 ## Testing
 
@@ -476,6 +863,7 @@ lune run tests/plugin_check          # needs build/BitLevelingStudio.rbxmx (bash
 lune run tests/cloth_check           # the cloth physics and skinned kit meshes
 python3 tests/bridge_check.py
 lune run tests/live_build_check      # includes the mesh kit dressing every monster, weapon and outfit
+python3 tests/blender_tools_check.py # the extra Blender tools on small inputs (needs the bpy venv)
 ```
 
 What these cover:
@@ -498,6 +886,18 @@ What these cover:
   - it prints parts and triangles per character
 - **outfits_check**: every option builds, part budgets, faces stay visible, and every MeshRole
   (the kit-only roles included) is on a part shaped for it.
+- **blender_tools_check**: runs the extra tools on small inputs.
+  - **render_qa:** six synthetic frames (black, blank, washed-out, low-contrast, a copy and a good
+    one). Each gets exactly its flag, and the CLI exits 1.
+  - **contact_sheet:** the sheet stays under its size budget, and before/after pairs match.
+  - **make_textures --cv:** less banding, faded cell edges, a seamless beam and a normal map. The
+    plain build is unchanged.
+  - **remesh:** a lumpy sphere comes out within its triangle budget, with QuadWild when it is
+    built and with QuadriFlow.
+  - **garments:** a sleeve drapes into a valid unit-box entry within its budget.
+  - **setup_tools.sh** parses and `check` runs; **.mcp.json** is valid with telemetry off.
+
+  Without the venv it says SKIP.
 
 What none of this can do is run Studio itself (Studio runs only on Windows and macOS). The first
 real run of the plugin is in your Studio.
