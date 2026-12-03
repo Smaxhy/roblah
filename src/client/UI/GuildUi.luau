@@ -416,7 +416,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 		if view and (view.unread or 0) > 0 then
 			local r2 = call("gdRead")
 			if r2 and r2.guilds and opts.apply then
-				opts.apply({ guilds = r2.guilds })
+				opts.apply(r2)
 			end
 		end
 	end)

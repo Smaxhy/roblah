@@ -878,11 +878,20 @@ local STATES = {
 		end,
 	},
 	{
+		name = "guild-hud",
+		note = "The life screen of a Skyforge Hunter: ALERTS (with the unread count) at the top right beside STORE, and the guild beside PARTY where the strip has room.",
+		pack = "BitLeveling",
+		run = function(h)
+			guildLife(h)
+			h.wait(1.2)
+			h.assert(h.has("QuickAlerts"), "no ALERTS pill in the quick bar")
+		end,
+	},
+	{
 		name = "guild-alerts",
 		note = "The Hunter app: Gate alerts of every kind (your guild's, the roster's, another guild's, a Red Gate, a contract, an auction, a live Gate), each with its access and its way in.",
 		pack = "BitLeveling",
 		run = function(h)
-			guildLife(h)
 			h.assert(h.actions.openAlerts ~= nil, "the app has no openAlerts action")
 			h.actions.openAlerts()
 			h.wait(0.8)

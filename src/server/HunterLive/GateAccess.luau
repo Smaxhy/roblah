@@ -175,7 +175,7 @@ function GateAccess.install(S: any): any
 			return bad
 		end
 		G.markRead(life)
-		return { ok = true, guilds = view(player, life) }
+		return respond(player, session, nil) -- (with the life: the ALERTS count goes to 0)
 	end
 
 	function handlers.gdSet(player, session, payload)
