@@ -2596,6 +2596,23 @@ function HunterLive.install(S)
 				return adminOpen(if type(payload) == "table" then payload else {}, nil, "Studio")
 			elseif action == "status" then
 				return { ok = true, incidents = #incidents, players = #Players:GetPlayers() }
+			elseif action == "event" then
+				-- (the plugin's PLAY TEST: start a city event now: break, worldBoss, gateStorm, crystalRain, redAlarm, patrol)
+				if not Ev then
+					return { ok = false, error = "the city events aren't running" }
+				end
+				local kind = type(payload) == "table" and payload.kind or nil
+				local opts = {}
+				for k, v in (if type(payload) == "table" then payload else {}) do
+					if k ~= "kind" then
+						opts[k] = v
+					end
+				end
+				local ok, a, b = pcall(Ev.start, tostring(kind), opts)
+				if not ok then
+					return { ok = false, error = tostring(a) }
+				end
+				return { ok = a ~= nil or b ~= nil, toast = "Event started: " .. tostring(kind), error = if a == nil and b == nil then "couldn't start " .. tostring(kind) else nil }
 			end
 			return { ok = false, error = "unknown action " .. tostring(action) }
 		end
