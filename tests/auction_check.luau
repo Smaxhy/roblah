@@ -1375,7 +1375,7 @@ Sched.run()
 local listedN = 0
 for i, uid in sellers do
 	for j = i, #catalog, #sellers do
-		Sched.advance(1.5)
+		Sched.advance(2.5)
 		local gear = catalog[j]
 		local price = 100 + j * 10
 		local r = ask(uid, "mkSell", { item = { kind = "weapon", gear = gear }, mode = if j % 2 == 0 then "auction" else "fixed", price = price, hours = if j % 3 == 0 then 12 else 48 })
@@ -1465,10 +1465,11 @@ end
 check(mine.total >= 1 and allMine, "my own, in BROWSE")
 local lim = ask(201, "mkOpen", {}).market.limits
 check(lim.listed >= 1 and lim.listings == CFG.maxListings, "limits shown")
--- the per-player listing limit
+-- the per-player listing limit (a minute on, so the write limit doesn't speak first)
+Sched.advance(61)
 local overflow = nil
 for k = 1, 12 do
-	Sched.advance(1.5)
+	Sched.advance(2.5)
 	overflow = ask(202, "mkSell", { item = { kind = "crystals", qty = 1 }, mode = "fixed", price = 5, hours = 12 })
 	if not overflow.ok then
 		break
@@ -1477,7 +1478,7 @@ end
 check(overflow and not overflow.ok and string.find(overflow.error or "", tostring(CFG.maxListings), 1, true) ~= nil, string.format("at most %d listings a player", CFG.maxListings), overflow and overflow.error)
 local fast = ask(203, "mkSell", { item = { kind = "crystals", qty = 1 }, mode = "fixed", price = 5, hours = 12 })
 local fast2 = ask(203, "mkSell", { item = { kind = "crystals", qty = 1 }, mode = "fixed", price = 5, hours = 12 })
-check(fast.ok and not fast2.ok and fast2.error == "One moment...", "one write a second")
+check(fast.ok and not fast2.ok and fast2.error == "One moment...", "a write every couple of seconds (and a dozen a minute) a player")
 local bad = {
 	ask(203, "mkSell", { item = { kind = "crystals", qty = 99999 }, mode = "fixed", price = 5 }),
 	ask(203, "mkSell", { item = { kind = "weapon", gear = "w_nothing_9" }, price = 5 }),

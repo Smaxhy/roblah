@@ -610,6 +610,13 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		else
 			note(string.format("%s for sale%s · page %d of %d", num(b.total), if market.worldwide then " on every server" else "", b.page or 1, b.pages or 1))
 		end
+		-- (what comes out of a Gate is rolled: its odds are shown here, as the market always has)
+		local odds = market.odds
+		if type(odds) == "table" and type(odds.stars) == "table" then
+			local sw = odds.stars
+			local total = math.max(1, (sw[1] or 0) + (sw[2] or 0) + (sw[3] or 0))
+			note(string.format("A drop's odds out of a Gate: ★ %d%%, ★★ %d%%, ★★★ %d%%, Shiny 1 in %d. Nothing here changes them.", math.floor((sw[1] or 0) / total * 100 + 0.5), math.floor((sw[2] or 0) / total * 100 + 0.5), math.floor((sw[3] or 0) / total * 100 + 0.5), math.floor(1 / (odds.shiny or (1 / 60)) + 0.5)), C.faint)
+		end
 		for _, v in b.rows or {} do
 			local status = nil
 			if v.mine then
@@ -1034,9 +1041,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	render()
 	-- the timers count down between fetches; a fetch now and then keeps the list fresh
 	task.spawn(function()
-		local ticks = 0
-		while open == frame and frame.Parent do
+		local ticks, idle = 0, 0
+		while open == frame and frame.Parent and idle < 3 do
+			local t0 = os.clock()
 			task.wait(1)
+			-- (a test's task.wait that doesn't wait would spin this forever)
+			idle = if os.clock() - t0 < 0.25 then idle + 1 else 0
 			ticks += 1
 			for _, t in timers do
 				if t.label.Parent then

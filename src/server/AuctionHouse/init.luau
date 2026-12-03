@@ -18,7 +18,7 @@
 	          money sink: Hunter/Forge ECONOMY.marketFee) and the deposit back. No bids: the item
 	          goes back to the seller. Whoever is offline is settled when they next play.
 	LIMITS    8 listings and 20 bids a player at once; prices 1..10,000,000 million won; 200 bids
-	          a listing; a player acts at most once a second.
+	          a listing; a player writes at most every 2 seconds and 12 times a minute.
 
 	──────────────────────────────── HOW IT STAYS CORRECT ────────────────────────────────
 	THE TRUTH is the DataStore (Stores: "<name>", Config.auctionStoreName), keyed by id and only
@@ -123,7 +123,8 @@ AuctionHouse.CONFIG = {
 	hours = { 12, 24, 48 },
 	fixedHours = 48, -- a fixed-price listing (the old market's sell) stays up two days
 	auctionHours = 24,
-	actionGap = 1, -- seconds between a player's writes
+	actionGap = 2, -- seconds between a player's writes
+	actionsPerMinute = 12, -- (each write is about five DataStore requests: a minute's budget is 60 + 10 a player)
 	saveWait = 20, -- seconds to wait for a profile save
 	pendingGrace = 5, -- a pending op this old (and not in flight) is reconciled
 	pageSize = 20,
@@ -1114,13 +1115,23 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 	local CLOSED = "The Auction House can't reach Roblox's stores right now. Nothing of yours is lost: try again in a minute."
 
-	-- one write a second a player
+	-- the write limits, per player
+	-- a write every couple of seconds, a dozen a minute, a player (the DataStore's budget is the
+	-- server's, shared with every save)
 	local function tooSoon(uid: number): boolean
 		local st = stateOf(uid)
 		local t = clock()
 		if t - st.lastAct < CFG.actionGap then
 			return true
 		end
+		st.recent = st.recent or {}
+		while #st.recent > 0 and t - st.recent[1] >= 60 do
+			table.remove(st.recent, 1)
+		end
+		if #st.recent >= CFG.actionsPerMinute then
+			return true
+		end
+		table.insert(st.recent, t)
 		st.lastAct = t
 		return false
 	end

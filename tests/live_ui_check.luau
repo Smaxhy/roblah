@@ -17,7 +17,7 @@ local REAL = setmetatable({}, { __mode = "k" })
 local function unwrap(v)
 	return REAL[v] or v
 end
-local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true, Running = true, StateChanged = true, ChildAdded = true, ChildRemoved = true }
+local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true, Running = true, StateChanged = true, ChildAdded = true, ChildRemoved = true, FocusLost = true }
 local function wrap(real)
 	local proxy = {}
 	REAL[proxy] = real
@@ -133,18 +133,56 @@ local okC, eC = pcall(Creator.open, gui, function(action)
 	return { ok = true }
 end, R6Rig)
 check(okC, "the R6 creator opens, builds its preview and every option tab", eC)
-local sampleMarket = {
-	money = 120, alive = true, odds = { stars = { 70, 24, 6 }, shiny = 1 / 60 },
-	listings = { { id = 1, gear = "w_frostbite_saber_2", name = "★★ Frostbite Saber", base = "frostbite_saber", stars = 2, shiny = false, grade = "B", family = "Sword", power = 9.5, effect = "+9 base (strength).", rarity = "rare", price = 80, seller = "Someone", mine = false } },
-	mine = { { gear = "w_shortsword_1", name = "★ Hunter's Shortsword", grade = "E", family = "Sword", power = 2, effect = "+2 base (strength).", rarity = "common", value = 6, equipped = true } },
-}
-local okM, eM = pcall(MarketUI.open, gui, function(action)
-	if action == "mkOpen" then
-		return { ok = true, market = sampleMarket }
+-- the Auction House (client/UI/AuctionUI under the market's name): a view the way the server
+-- sends it (server/AuctionHouse), and every tab, the bid box and the sell form
+local saber = { kind = "weapon", gear = "w_frostbite_saber_2+keen3", name = "★★ Frostbite Saber (Keen III)", label = "★★ Frostbite Saber", base = "frostbite_saber", stars = 2, shiny = false, grade = "B", family = "Sword", class = "fighter", element = "frost", power = 9.5, effect = "+9 base (strength).", rarity = "rare", value = 630, enchants = { { key = "keen", id = "keen", lv = 3, name = "Keen III", color = { 225, 235, 255 } } } }
+local function listing(base: any, extra: any): any
+	local v = table.clone(base)
+	for k, x in extra do
+		v[k] = x
 	end
-	return { ok = true }
-end, function() end)
-check(okM, "the Hunters' Market opens and lists weapons", eM)
+	return v
+end
+local rows = {
+	listing(saber, { id = "L1", mode = "auction", price = 300, minBid = 315, buyout = 900, left = 3600 * 5, bids = 2, seller = "Someone" }),
+	listing(saber, { id = "L2", mode = "fixed", price = 800, buyout = 800, left = 600, bids = 0, seller = "Someone" }),
+	{ id = "L3", kind = "crystals", name = "250 mana crystals", qty = 250, unit = 2, grade = "E", enchants = {}, rarity = "rare", mode = "fixed", price = 480, buyout = 480, left = 400, bids = 0, seller = "Someone" },
+	listing(saber, { id = "L4", mode = "auction", price = 120, minBid = 120, left = 90, bids = 0, seller = "You", mine = true }),
+}
+local sampleMarket = {
+	mode = "worldwide", worldwide = true, alive = true, money = 1200, wallet = 0, held = 315, fee = 0.1, deposit = 0.01, hours = { 12, 24, 48 },
+	limits = { listings = 8, bids = 20, listed = 1, bidding = 1 },
+	browse = { rows = rows, page = 1, pages = 2, total = 24, sort = "ending" },
+	listings = rows,
+	sellables = { weapons = { listing(saber, { equipped = true, suggest = { worth = 630, recent = 700, sales = 4, prefill = 700 } }) }, crystals = 40, cores = { 2, 0, 1, 0, 0, 0 }, crystalSuggest = { worth = 2 }, coreSuggest = { { worth = 10 }, { worth = 21 }, { worth = 48 }, { worth = 123 }, { worth = 383 }, { worth = 3018 } } },
+	myListings = { listing(rows[4], { status = "live", deposit = 13, canCancel = true }) },
+	myBids = { listing(rows[1], { status = "live", myBid = 300, leading = true }), listing(rows[2], { status = "live", myBid = 200, outbid = true, mode = "auction" }) },
+	history = { { why = "won", ago = 30, text = "You won a saber for 300 million won.", item = saber }, { why = "outbid", ago = 4000, text = "Outbid: your 200 came back." } },
+	locker = { listing(saber, {}) },
+	catalog = { classes = { { id = "fighter", name = "Fighter" } }, families = { fighter = { { id = "sword", name = "Sword" } } }, elements = { { id = "frost", name = "Frost" } }, enchants = { { id = "keen", name = "Keen" } }, grades = { "E", "D", "C", "B", "A", "S" } },
+}
+local okM, eM = pcall(function()
+	local handle = MarketUI.open(gui, function(action)
+		if action == "mkOpen" or action == "mkSearch" then
+			return { ok = true, market = sampleMarket }
+		end
+		return { ok = true }
+	end, function() end)
+	handle.bid()
+	handle.sell(1, "auction")
+	handle.filter("class", "fighter")
+	for _, t in { "listings", "bids", "history", "sell", "browse" } do
+		handle.tab(t)
+	end
+	local closed = table.clone(sampleMarket)
+	closed.closed, closed.mode = true, "closed"
+	MarketUI.close()
+	MarketUI.open(gui, function()
+		return { ok = true, market = closed }
+	end, function() end)
+	MarketUI.close()
+end)
+check(okM, "the Auction House opens: browse, a bid, sell (an auction), filters, my listings, my bids, history, and closed", eM)
 -- (v0.20) the Forge: a weapon in hand with an Infusion and Keen, a stash, materials
 local ForgeUI = Loader.require(client.UI.ForgeUI)
 local Forge = Loader.require(shared.Hunter.Forge)
