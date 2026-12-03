@@ -186,7 +186,7 @@ SEQUENCES["age-hold"] = function(seq)
 	pointerDown(btn, 0.5, 0.55)
 	film(seq, 1.7) -- the fill: HOLD, 2 YEARS, 5 YEARS
 	pointerUp(btn, 0.5, 0.55)
-	film(seq, 5.2) -- YEAR 1 OF 5, 2 OF 5, 3 OF 5: the card, and DECIDE
+	film(seq, 5.2) -- YEAR 1/5, 2/5, 3/5: the card, and DECIDE
 	unarrange()
 	h.clearPending()
 end

@@ -469,7 +469,7 @@ local function drive()
 	check(hud.chain ~= nil and hud.chain.want == 5, "let go: a run of five starts")
 	check(not Motion.clockRunning(), "the hold's clock stopped with it")
 	h.wait(0.3)
-	check(string.find(hud.ageLabel.Text, "OF 5", 1, true) ~= nil, "it counts the years (" .. hud.ageLabel.Text .. ")")
+	check(string.find(hud.ageLabel.Text, "/5", 1, true) ~= nil, "it counts the years (" .. hud.ageLabel.Text .. ")")
 	waitChain(hud, 30)
 	local last = hud.lastChain or {}
 	check(age() == a0 + 3, string.format("three years passed, then the card (%d -> %d)", a0, age()))
@@ -565,7 +565,7 @@ local function drive()
 		return hud.chain ~= nil and hud.chain.done >= 1
 	end, 10, "the run didn't start")
 	h.wait(0.45) -- (a press straight after letting go is the release's own)
-	check(string.find(hud.ageLabel.Text, "STOP", 1, true) ~= nil or string.find(hud.ageLabel.Text, "OF 5", 1, true) ~= nil, "the button offers to stop")
+	check(string.find(hud.ageLabel.Text, "STOP", 1, true) ~= nil or string.find(hud.ageLabel.Text, "/5", 1, true) ~= nil, "the button offers to stop")
 	h.fire(ageBtn, "Activated")
 	waitChain(hud, 20)
 	local stopped = hud.lastChain or {}
@@ -690,10 +690,16 @@ local function drive()
 		check(ind ~= nil, "the dock has its light")
 		if ind then
 			local before = ind.Position
-			h.press("Tab_story")
+			local tab = h.find("Tab_story")
+			-- (in, press, straight off again: the way a quick click goes)
+			h.fire(tab, "MouseEnter")
+			h.press(tab)
+			h.fire(tab, "MouseLeave")
 			h.wait(0.5)
 			check(ind.Position ~= before, "it slides to the tab pressed")
-			h.press("Tab_story")
+			local lit, want = h.realOf[tab].BackgroundColor3, h.ui("Theme").colors.accent
+			check(near(lit.R, want.R) and near(lit.G, want.G) and near(lit.B, want.B), "the picked tab stays lit when the pointer leaves at once")
+			h.press("Tab_activities")
 			h.wait(0.4)
 		end
 		h.closeSheets()

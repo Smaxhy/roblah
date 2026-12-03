@@ -1622,7 +1622,7 @@ function Hud:refreshButtons()
 	local mood = "busy"
 	if chain then
 		-- years passing: which one, and how to stop
-		self.ageLabel.Text = two(string.format("YEAR %d OF %d", chain.step or 1, chain.want), if chain.stop then "STOPPING" else "TAP TO STOP")
+		self.ageLabel.Text = two(string.format("YEAR %d/%d", chain.step or 1, chain.want), if chain.stop then "STOPPING" else "TAP TO STOP")
 		mood = "hold"
 	elseif hold and hold.shown and not hold.cancelled then
 		self.ageLabel.Text = two(if hold.level >= 2 then string.format("%d YEARS", hold.level) else "HOLD", if hold.level >= 5 then "LET GO" elseif hold.level >= 2 then "LET GO, OR HOLD FOR 5" else "HOLD FOR 2 OR 5")

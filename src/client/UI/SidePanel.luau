@@ -263,13 +263,14 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 		end)
 		-- (UI/Motion) a tab lifts under the pointer and squashes when pressed
 		Motion.attach(b, { hover = 1.05, press = 0.92 })
+		-- (the lit tab is marked, not read off its colour: that is mid-tween just after a press)
 		b.MouseEnter:Connect(function()
-			if b.BackgroundTransparency < 1 and b.BackgroundColor3 ~= C.accent then
+			if b.BackgroundTransparency < 1 and not b:GetAttribute("Lit") then
 				Kit.tween(b, 0.1, { BackgroundColor3 = C.panelHi })
 			end
 		end)
 		b.MouseLeave:Connect(function()
-			if b.BackgroundColor3 ~= C.accent then
+			if not b:GetAttribute("Lit") then
 				Kit.tween(b, 0.14, { BackgroundColor3 = C.panelLo })
 			end
 		end)
@@ -506,6 +507,7 @@ function SidePanel:render(...)
 			local changed = wasLit ~= nil and wasLit ~= lit
 			for t, b in panel.buttons do
 				local on = t == lit
+				b:SetAttribute("Lit", on)
 				if wasLit == nil then
 					b.BackgroundColor3 = if on then C.accent else C.panelLo
 				else
