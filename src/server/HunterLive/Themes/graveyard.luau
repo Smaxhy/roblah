@@ -18,7 +18,7 @@ return function(K)
 		end
 	end
 	return {
-		names = { halls = { "The Old Rows", "The Railings", "The Yew Walk", "The Sexton's Field" }, boss = "The Moon Gate", ["break"] = "The Opened Rows" },
+		names = { halls = { "The Old Rows", "The Railings", "The Yew Walk", "The Gravedigger's Field" }, boss = "The Moon Gate", ["break"] = "The Opened Rows" },
 		floor = { rgb(62, 74, 60), M.Grass },
 		wall = { rgb(92, 96, 90), M.Cobblestone },
 		trim = { rgb(70, 74, 70), M.Slate },

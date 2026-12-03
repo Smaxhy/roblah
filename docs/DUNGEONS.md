@@ -285,7 +285,7 @@ a boss rush draws its champions from the mid-bosses of the places that share its
 
 **The Endless Line** (`subway`). Tiled platforms, a timetable for trains that never came, fluorescent tubes flickering over rails that run on past the end of the map. An urban Gate, opened under a station. Rooms: Platform Two, The Interchange, The Down Tunnel, The Last Stop; the boss room, The Depot. Likeliest near: station. Only in the city.
 
-**The Moonlit Graveyard** (`graveyard`). Leaning stones in rows, iron railings, dead trees and a mist that comes up to the knee, under a moon three times the size of ours. Nobody is buried here. Rooms: The Old Rows, The Railings, The Yew Walk, The Sexton's Field; the boss room, The Moon Gate. Can be one of Red Gates and Double Dungeons.
+**The Moonlit Graveyard** (`graveyard`). Leaning stones in rows, iron railings, dead trees and a mist that comes up to the knee, under a moon three times the size of ours. Nobody is buried here. Rooms: The Old Rows, The Railings, The Yew Walk, The Gravedigger's Field; the boss room, The Moon Gate. Can be one of Red Gates and Double Dungeons.
 
 **The Mire** (`bog`). Islands of moss in water the colour of tea, dead trees hung with grey beards, and little lights out over the water that move when you do. Between the islands, the mud has no bottom. Rooms: The Black Water, The Drowned Trees, The Reed Beds, The Wisp Lights; the boss room, The Hag's Pool. Likeliest near: riverside. Never in the city.
 
