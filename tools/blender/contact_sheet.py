@@ -30,6 +30,7 @@ Pictures with alpha are laid over a grey checkerboard, so a transparent render s
 OpenCV does the resizing (area filter) and the JPEG search; Pillow draws the text (DejaVu).
 """
 
+import functools
 import math, os, re, sys
 
 import numpy as np
@@ -45,6 +46,7 @@ IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff")
 FONT_DIRS = ["/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/dejavu", "/Library/Fonts", "C:/Windows/Fonts"]
 
 
+@functools.lru_cache(maxsize=64)
 def font(size, bold=False):
     names = ["DejaVuSans-Bold.ttf", "Arial Bold.ttf", "arialbd.ttf"] if bold else ["DejaVuSans.ttf", "Arial.ttf", "arial.ttf"]
     for d in FONT_DIRS:
@@ -101,6 +103,18 @@ def _text(canvas, items):
     return cv2.cvtColor(np.asarray(pil), cv2.COLOR_RGB2BGR)
 
 
+def fit_text(text, size, bold, width, smallest=11):
+    """(text, size) that fits in width pixels: a smaller font first, then cut with an ellipsis"""
+    text = str(text)
+    while size > smallest and font(size, bold).getlength(text) > width:
+        size -= 1
+    if font(size, bold).getlength(text) > width:
+        while len(text) > 1 and font(size, bold).getlength(text + "...") > width:
+            text = text[:-1]
+        text += "..."
+    return text, size
+
+
 def sheet(images, labels=None, cols=None, cell_w=360, title=None, bg=(14, 16, 22), pad=10, label_h=22,
           badges=None, outlines=None):
     """images (BGR arrays) on a grid. labels: one per image (or None). badges: one short text per
@@ -120,7 +134,8 @@ def sheet(images, labels=None, cols=None, cell_w=360, title=None, bg=(14, 16, 22
     canvas[:] = bg[::-1]
     texts = []
     if title:
-        texts.append((pad, 9, title, 20, True, (255, 160, 110)))
+        t, size = fit_text(title, 20, True, W - 2 * pad)
+        texts.append((pad, 9 + (20 - size) // 2, t, size, True, (255, 160, 110)))
     for i, im in enumerate(scaled):
         c, r = i % cols, i // cols
         x = pad + c * (cell_w + pad)
@@ -131,7 +146,8 @@ def sheet(images, labels=None, cols=None, cell_w=360, title=None, bg=(14, 16, 22
         if outlines and outlines[i] is not None:
             cv2.rectangle(canvas, (ox - 2, oy - 2), (ox + im.shape[1] + 1, oy + im.shape[0] + 1), outlines[i], 3)
         if labels and labels[i]:
-            texts.append((x + 2, y + 3, str(labels[i]), 14, False, (225, 228, 236)))
+            t, size = fit_text(labels[i], 14, False, cell_w - 4)
+            texts.append((x + 2, y + 3, t, size, False, (225, 228, 236)))
         if badges and badges[i]:
             b = str(badges[i])
             texts.append((x + cell_w - 8 - 8 * len(b), oy + 6, b, 13, True, (255, 90, 80)))
