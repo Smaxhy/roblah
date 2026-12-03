@@ -261,6 +261,295 @@ and 6. `tests/dungeon_scale_check.luau` holds the walk by rank, the waves, the m
 introductions and their camera sends, every affix and room event, story Gates as written, and prints
 the scaling. `tests/raidmode_check.luau` still holds the cards: licences, the roster, the call.
 
+## Guilds, alerts and the Gate auction
+
+It's still a BitLife: you live a year at a time through the menus and the cards. The guilds sit
+on top of that. They buy most Gates before the public hears of them, and you join them through
+menus and cards. Your phone tells you when a Gate opens, and whether you're allowed in. The big
+Gates' licences go to auction. All of it is this game's own, built on canon's rules: the
+Association measures a Gate and sells the right to raid it, guilds buy those rights, Gates
+nobody bought go on its roster, and a break is everyone's.
+
+The rules are pure Luau in `Games/BitLeveling/Guilds.luau` (the guilds themselves are in
+`GuildList.luau`). The engine reads them through `pack.hunterWorld.guilds`: Engine/HunterWorld
+calls `claim`, `sought`, `year`, `after`, `op` and `ownerLine`. A life's guild decisions run on
+an RNG stream of their own (`life.gd.rng`), so the life's own dice are never shifted.
+`server/HunterLive/GateAccess.luau` serves the rules to players, in the menus and in the live city.
+
+### The guilds
+
+There are 22, all original. Nobody in them is S-rank (Korea's S-ranks are canon's to count).
+The six guilds of the live city's Guild Quarter are Seoul's, with the same names, colours and
+towers (`Map.marks.guild_<id>`). The others are the guilds Roster.luau's people already belong
+to, the Hunter's Chapters' Kestrel Guild, and three more abroad.
+
+| Guild | Tier | Home | Good at | Master |
+|---|---|---|---|---|
+| Skyforge | top | Gangnam | mines, golems, dwarves; fire | Taegyun Seok (A Tanker) |
+| Ironvale | top | Gangnam | orcs, trolls, giants; beasts | Seungwoo Baek (A Fighter) |
+| Azure Tide | major | Mapo | water; ice | Jiah Pyeon (A Mage) |
+| Silver Lynx | major | Gangnam | beasts; elves and forests | Narae Gu (A Assassin) |
+| Crimson Kite | major | Guro | fliers; strange places | Junseo Tak (A Ranger) |
+| Morning Star | mid | Mapo | undead; demons | Eunbi Ha (B Healer) |
+| Gold Thread | mid | Gangnam | elves; fliers (streamed raids) | Mina Cheon (B Mage) |
+| Lantern Row | small | Mapo | goblins and vermin; insects | Okja Bong (roster) |
+| Red Kite Collection | small | Guro | mines; insects (collection crews) | Gyeongsu Han |
+| Kestrel | small | Mapo | insects; strange (story only) | Hyeongjun Seonu (chapters) |
+| Saltgrass | mid | Incheon | water; insects | Gayoung Pi |
+| Harbour Crane | mid | Busan | water; mines | Kiho Dong (roster) |
+| Granite Bell | mid | Gwangju | mines; orcs | Sungmin Gwak |
+| Nine Wells | small | Daegu | beasts; orcs | Sujin Ko (roster) |
+| Tangerine | small | Jeju (Busan in exile) | water; elves | Haeun Bu |
+| Kawasemi | major | Tokyo | water; ice | Daichi Hayashi (roster) |
+| Tsubame Line | mid | Tokyo | insects; strange (subway Gates) | Haruka Kise |
+| Pacific Salvage | major | Los Angeles | water; fliers | Renata Cole |
+| Hudson Line | major | New York | undead; insects | Celeste Marlow |
+| Brightwater Company | top | New York, LA | demons; fire | August Hale |
+| Western Hills Brigade | top | Beijing | orcs; demons | Wei Jiang |
+| Monsoon | major | Mumbai | water; beasts | Kavya Iyer |
+
+Each guild has:
+- a tier, members, reputation and wealth (0 to 100);
+- a specialty (`Guilds.THEMES`: a Gate's theme comes from its monsters, then its place);
+- colours and a crest (a shape and a letter);
+- a headquarters, a motto and a history;
+- a master and officers, who can meet you (a relation in your life) and appear in its cards;
+- entry requirements: a rank, sometimes a stat, and a test Gate or an interview;
+- rivals.
+
+### Who holds a Gate's licence
+
+Every Gate the world makes near a life (and every one in the national and world headlines) is
+claimed in `Guilds.claim`:
+- A guild buys it before the public hears, with this chance by rank: E 50%, D 62%, C 72%, B
+  80%, A 86%, S 95%.
+- Only guilds that work that city can buy it. A top guild also buys B and up anywhere in its
+  country.
+- A tier buys only its own ranks:
+
+  | Tier | Ranks it buys |
+  |---|---|
+  | small | E to C |
+  | mid | E to B |
+  | major | D to A |
+  | top | C to S |
+
+- Which guild buys it is weighted by its wealth and its tier's appetite. Its own specialty
+  counts 2.2 times, and its top two ranks 1.4 times.
+- A Gate nobody saw (it was found only when it broke) is nobody's.
+- The big and the odd ones go to auction instead. The chance is A 38%, S 60% and C/B a few
+  percent. An odd reading (a Double Dungeon the instruments half-see) adds 85%, and a rare
+  theme at C or above adds 20%.
+- Nobody's Gate is the Association's roster's ("Association roster (unclaimed)").
+
+**Where the owner shows:**
+- The news names the original guild that raided each Gate, never a canon one.
+- Hunter News' INCIDENTS tab says who held each licence (a guild, the auction, or the roster).
+- Every raid card ends with its licence line (`Guilds.ownerLine`, at the end of `{gWarn}`, so a
+  card saved before the guilds keeps its own words): "Licensed to the Ironvale Guild. Raid in 2
+  days." The Hunter News LIVE tab says who holds each live Gate too.
+- A raid you're called to (or go looking for) matches who you are. A guild member's raid is
+  their guild's Gate, and its lines name the rival it outbid. A freelancer's raid is the
+  roster's.
+
+**In the live city:**
+- Each Gate is one of the six city guilds', or the roster's (`Guilds.claimLive`). Big ones
+  (B and up, or odd) go to the live auction about half the time.
+- A banner stands beside the Gate in its owner's colours, with its crest letter and "LICENSED
+  TO SKYFORGE", "ASSOCIATION ROSTER" or "LICENCE AT AUCTION".
+- The incident's snapshot carries `owner`, `ownerName` and `auction`.
+- The guild's NPC raid team walks in wearing the guild's name.
+
+### Getting in: access
+
+`Guilds.access(sim, life, inc)` returns `{ ok, route, label, how }`:
+
+| Route | You're in when... | The card |
+|---|---|---|
+| emergency | it broke: the Association's emergency call | `hw_break_<L>_h` |
+| licence | you hold its licence (won at auction, or your own guild bought it at the desk) | `hw_raid_<L>_lic` (`_own` for your own guild) |
+| contract | a guild that holds it hired you: a fee to go in, and a share | `hw_raid_<L>_contract` |
+| crew | a crewmate with access asked you in (`gdInvite`, or a live licence's winner's crew) | `hw_raid_<L>_crew` |
+| guild | it's your guild's Gate and you're on its strike list (Strike Team and up, or a Member with favour 40+ for a Gate their rank fits) | `hw_raid_<L>_guild` |
+| roster | nobody bought it, and it reads at most one rank above your licence | `hw_raid_<L>` |
+
+Without access, the answer says how to get it:
+- a civilian: keep clear;
+- unregistered: register;
+- not on the strike list: reach Strike Team, or earn favour;
+- another guild's Gate: join it, take one of its contracts, or win the next one at auction;
+- at auction: bid;
+- too far above your licence for the roster: a guild or the auction.
+
+A Red Gate or a Double Dungeon goes in by its own card.
+
+### The Hunter app: Gate alerts
+
+The life screen has **ALERTS** (with the unread count) and **GUILD** beside PARTY. Each year's
+Gates near you make alerts (`Guilds.year`). Each alert says what it is, where, who holds the
+licence, and whether you have access and how.
+
+**The kinds of alert:**
+- your guild's Gate ("GATE ALERT · B-rank · Seoul... licensed to Skyforge (your guild): the
+  strike team musters in 2 days");
+- a roster Gate you can sign;
+- another guild's Gate;
+- your licence;
+- a contract;
+- an auction;
+- a Red Gate warning, or a Dungeon Break;
+- a crew invite;
+- won or lost at auction;
+- a civilian's "Gate near you" (warnings only).
+
+**They never spam:**
+- At most 4 Gate alerts a year, the most urgent first: your licence, invites, your guild,
+  warnings, contracts, the roster, auctions, others.
+- The app keeps 12.
+- The live city sends at most one alert every 40 seconds to each Hunter.
+- SETTINGS turns each kind off: your guild's Gates, roster Gates, contracts, auctions, Red Gates
+  and breaks, other guilds' Gates. Other guilds' Gates are off by default. Your licences and
+  crew invites always come.
+- An alert can be acted on in its own year only.
+
+**Acting on an alert:**
+- **GO IN** (an alert with access) puts the Gate's raid card up. Its GO IN walks your
+  character into the dungeon, or plays the headless raid where there's no live city.
+- A live Gate's alert has **GO TO IT** and **TAKE ME THERE**. Both play the `gateOpen`
+  cutscene at the Gate, and TAKE ME THERE also walks you to the banner. Walking up to the banner
+  (its prompt **Enter the Gate**) checks your access and takes GO IN at once, so the dungeon's
+  entry plays `gateEnter`. Without access, a toast says how to get in.
+- **AUCTION BOARD** opens the board.
+
+### Joining a guild
+
+**The directory** (GUILD, then DIRECTORY) lists every guild: yours first, then your city's,
+then your country's, then abroad. Each shows its tier, crest, specialty, reputation, what it
+takes, and **APPLY**.
+
+**Applying** uses an action and puts up a card:
+- the guild's test Gate (`gd_trial_<tier>`: a fight, or the group test), or
+- an interview with its master (`gd_interview_<tier>`).
+
+Both get harder with the guild's tier. Accepted, you join it. Refused, you can try again next
+year. Kestrel takes only people it knows, so its door opens in the chapters.
+
+**Your rank is your career's.** Small and mid guilds put you on Guild Hunter; major and top
+guilds put a B-rank or higher on Major Guild Strike Team. Their ladders read as the guild's
+ranks:
+
+| Guild rank | Guild Hunter | Major Guild Strike Team |
+|---|---|---|
+| Recruit | Trainee | |
+| Member | Member | |
+| Strike Team | Strike Team, Squad Leader | Strike Member, Strike Lead |
+| Officer | Guild Officer | Assault Captain, Executive |
+| Vice Master | (the guild's own card) | Vice Guild Master |
+
+A B-rank joining a small guild starts on its strike team. You also meet one of its officers.
+
+**Inside a guild:**
+- Favour grows each year and with its raids. It drops if you ask off its strike list.
+- Loyalty grows with the years and drops with rivals' contracts.
+- Its cards come up (`Events/Guild_Life.luau`): a good quarter's bonus, the strike board's
+  promotion, the vice master's chair, the training camp, its rival outbidding it, supper with the
+  master, an officer who read your report, a longer contract, the open day.
+- A strong Hunter gets poached now and then: sign with them (you keep your rank), stay, or use
+  the offer.
+- **LEAVE** (pressed twice) ends the guild and its career.
+
+**The existing careers agree with this:**
+- A Guild Hunter or Major Guild Strike Team job taken from the jobs list, or a life saved before
+  guilds were people, is given one of its city's guilds of the right tier.
+- A life with the Hunter's Chapters' Kestrel contract is Kestrel's.
+- A life that leaves the career leaves the guild.
+- `life.gd` is made the first time it's needed, so old saves load as they are.
+
+### The Gate-rights auction
+
+The Association auctions the licences of the big Gates (A and S), the odd readings and the
+strange ones. Each lot shows:
+- the Gate's rank, theme and place;
+- its likely yield: a raid party's pay times 2.8, the whole Gate's crystals and drops (an odd
+  reading's is two ranks up, times 3.4);
+- its risk, Low to Extreme (by rank, a rare theme, an odd reading);
+- the top bid and who holds it;
+- the NPC guilds bidding: keen when it's their specialty, out when it's past what they'd pay,
+  and against their rival;
+- the last bids and the time left.
+
+| Rank | Licence fee | Reserve (2 x fee) | Likely yield (million won) |
+|---|---|---|---|
+| E | 1 | 2 | 2 to 8 |
+| D | 2 | 4 | 8 to 25 |
+| C | 8 | 16 | 28 to 84 |
+| B | 30 | 60 | 112 to 336 |
+| A | 150 | 300 | 560 to 1,680 |
+| S | 1,800 | 3,600 | 5,600 to 22,400 |
+
+**How the guilds bid:**
+- Each NPC guild values a lot at 34 to 62% of its likely yield, times 0.85 + wealth/400.
+- Its specialty adds 30%, and bidding against its rival adds 12%.
+- It never goes past its purse: 60, 420, 2,600 or 16,000 million won (small, mid, major, top),
+  times its wealth/100.
+- A raise is at least 6% (and at least 1 million won). A keen guild well under its limit
+  sometimes jumps 18%.
+- At the close, every guild that would still pay more gets a last call.
+
+In practice an A-rank Gate goes for a few hundred million won, a B-rank for 100 to 200, and an
+S-rank costs thousands.
+
+**Your bid:**
+- Only licensed adult Hunters bid.
+- The whole bid is held as a deposit, and it comes back the moment you're outbid.
+- If you win, the deposit is the price. You hold the licence, and a LICENCE WON alert's GO IN
+  raids it with your crew.
+- If an NPC guild wins, its team raids it, and the news says who won, for how much, and how the
+  raid went.
+- If nobody meets the reserve, the Gate goes to the roster.
+
+**The life's own board (YOUR CITY):**
+- At most 3 lots a year, each running 3 to 5 days of the life's auction clock.
+- The guilds bid as the days pass; **WAIT A DAY** moves the clock.
+- Whatever is still open closes at the next year.
+
+**The live city's board (LIVE):**
+- The same for everyone on the server, on a real clock: 90 seconds.
+- A bid in the last 15 seconds buys 15 more.
+- The guilds bid every 5 to 12 seconds.
+- It opens from the GATE-RIGHTS AUCTION board's prompt at the Association HQ (`Map.marks.hq_entrance`).
+- The Gate's NPC raid waits for the auction. A player's licence holds the Gate for four minutes
+  before the Association sends its own team.
+- A live deposit is kept in `life.gd.escrow`. If you leave the server mid-auction, it comes back
+  the next time your life is seen.
+- Cross-server auctions are not part of this.
+
+### Screens and handlers
+
+**The screens:**
+- `client/UI/GuildUi` (the Hunter app, crests, the pills, what the server pushes);
+- `client/UI/GuildSheet` (MY GUILD, DIRECTORY);
+- `client/UI/AuctionBoard` (YOUR CITY, LIVE).
+
+**The handlers:** `gdView`, `gdApply`, `gdLeave`, `gdAct { id, bring? }`, `gdRead`,
+`gdSet { key, on }`, `gdBid { lot, amount }`, `gdWait`, `gdInvite { userId, alert }`.
+
+**The pushes:** `{ gateAlert }`, `{ gateAuction = true }`, `{ guilds }`.
+
+**The renders:** `tools/ui/states.luau` has guild-alerts, guild-alerts-settings, guild-sheet,
+guild-directory, auction, auction-live, gate-card-owner and board-owner, at pc and phone.
+
+**The tests:** `tests/guilds_check.luau` holds all of it:
+- the guilds load and are original;
+- Gates get owners by the rules;
+- access by every route, and the refusals;
+- alerts with the right access, capped, with settings;
+- an auction start to finish (NPC bids, a held bid, refunds, the winner's licence and its card,
+  an NPC winner's raid in the news, an unsold lot);
+- joining, ranks, poaching and leaving;
+- lives saved before guilds;
+- 40 headless lives, with how often each route happens.
+
 ## Health and MP
 
 A Hunter has **Health** (Vitality) and **MP** (mana), and nothing else to watch: there is no

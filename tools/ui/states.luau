@@ -35,6 +35,106 @@ local function hunterLife(h, rankForm: string?, class: string?)
 	h.clearPending()
 end
 
+-- THE GUILDS (Games/BitLeveling/Guilds.luau, server/HunterLive/GateAccess): a B-rank Skyforge
+-- Hunter in Gangnam with a year of Gates behind them, the Hunter app holding an alert of every
+-- kind (their guild's Gate, the roster's, another guild's, a Red Gate warning, a contract, a
+-- live Gate), and two licences at auction, one they hold and one they were outbid on
+local function guildLife(h)
+	local S = h.S
+	local sim = S.sim
+	local HW = S.Engine.HunterWorld
+	local G = S.Content.hunterWorld.guilds
+	h.closeSheets()
+	h.closeEvent()
+	h.clearPending()
+	-- (a boss fight left open by an earlier state is put away: battle = false closes its view)
+	do
+		local l0 = h.serverLife()
+		if l0 then
+			l0.battle, l0.battleWith, l0.battleDone = nil, nil, nil
+		end
+		local res = S.lifeResponse(h.session(), sim.newReport())
+		res.battle = false
+		res.applyAll = true
+		for p in S.sessions do
+			S.pushTo(p, res)
+		end
+		h.wait(0.3)
+	end
+	hunterLife(h, "hunter_b", "fighter")
+	h.admin({ op = "flag", id = "licensed" })
+	local life = h.serverLife()
+	life.district = "seoul_gangnam"
+	life.money = 1400
+	life.queue = {}
+	-- (a world with Gates in it for these pictures: the rig's life may have lived past the
+	-- rewrite; guild-closed puts it back)
+	h.guildRewritten = life.flags.world_rewritten
+	life.flags.world_rewritten = nil
+	local extra = {}
+	G.join(sim, life, "skyforge", extra)
+	if life.career then
+		life.career.rank = 2
+	end
+	local gd = G.state(life)
+	gd.favour, gd.loyalty = 46, 58
+	gd.set.other = true
+	G.meet(sim, life, G.byId.skyforge, G.byId.skyforge.master, extra, 41)
+	-- a year of Gates: the incident board fills with their owners
+	HW.year(sim, life, sim.newReport())
+	life.queue = {}
+	life.pending = nil
+	gd.alerts = {}
+	gd.lots = {}
+	local cfg = HW.config(S.Content)
+	local _, mode = HW.modeOf(sim, life)
+	local d = sim:districtDef(life)
+	local function gate(rank: number, set: any)
+		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = d, districtId = life.district, rank = rank, kind = set.kind, place = "street" })
+		HW.lifecycle(life, inc, { mode = mode, breakDays = cfg.breakDays, capacity = 1 })
+		local gw = HW.state(life)
+		gw.serial += 1
+		inc.n = gw.serial
+		inc.readRank = rank
+		inc.unseen = nil
+		inc.theme = nil
+		for k, v in set do
+			inc[k] = v
+		end
+		return inc
+	end
+	local mine = gate(4, { outcome = "cleared" })
+	G.setOwner(mine, G.byId.skyforge)
+	local roster = gate(3, { outcome = "cleared" })
+	local theirs = gate(4, { outcome = "cleared" })
+	G.setOwner(theirs, G.byId.ironvale)
+	local red = gate(3, { kind = "red", outcome = "red_lost" })
+	G.year(sim, life, sim.newReport(), { mine, roster, theirs, red })
+	local a5 = gate(5, { auction = true, outcome = "cleared", monster = "wyverns" })
+	local odd = gate(2, { kind = "double", auction = true, odd = true, outcome = "double_lost", monster = "something nobody had a name for" })
+	G.year(sim, life, sim.newReport(), { a5, odd })
+	-- a contract from a guild that isn't yours, and a live Gate's alert
+	local c = gate(4, { outcome = "cleared" })
+	G.setOwner(c, G.byId.azure_tide)
+	gd.contracts[G.keyOf(c)] = { guild = "azure_tide", guildName = "the Azure Tide Guild", short = "Azure Tide", fee = 22, year = life.year }
+	local cacc = G.access(sim, life, c)
+	G.addAlert(life, { kind = "contract", title = "CONTRACT · Azure Tide · B-rank", text = "The Azure Tide Guild needs a B-rank Hunter for the Gate at " .. tostring(c.placeName) .. ", Seoul: 22 million won to go in, and a share of the crystals.", tone = "good", action = "raid", access = cacc, inc = G.compact(c), rank = 4, owner = "the Azure Tide Guild" })
+	G.addAlert(life, { kind = "guild", live = true, title = "GATE ALERT · C-rank · LIVE", text = "C-rank Gate at Market Street: licensed to Skyforge. Your guild holds the licence, and you're on the strike list.", tone = "good", action = "go", access = { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and you're on the strike list." }, rank = 3 })
+	life.queue = {}
+	life.pending = nil
+	-- the auction: a generous bid on the odd one (held), a fair one on the A-rank (the guilds answer)
+	for _, lot in gd.lots do
+		local amount = if lot.odd then G.minBid(lot) * 3 else G.minBid(lot)
+		pcall(h.call, "gdBid", { lot = lot.id, amount = amount })
+	end
+	-- (the alerts read once: two left new)
+	for i, a in gd.alerts do
+		a.read = i > 2
+	end
+	h.pushLife()
+	return life
+end
+
 -- a full-screen layer of its own (the live city opens the news board and the market on one)
 local function overlay(h)
 	local real = h.realPlayerGui:FindFirstChild("UiShotOverlay")
@@ -875,6 +975,151 @@ local STATES = {
 		pack = "BitLeveling",
 		run = function(h)
 			h.actions.closeParty()
+			h.wait(0.2)
+		end,
+	},
+	{
+		name = "guild-hud",
+		note = "The life screen of a Skyforge Hunter: ALERTS (with the unread count) at the top right beside STORE, and the guild beside PARTY where the strip has room.",
+		pack = "BitLeveling",
+		run = function(h)
+			guildLife(h)
+			h.wait(1.2)
+			h.assert(h.has("QuickAlerts"), "no ALERTS pill in the quick bar")
+		end,
+	},
+	{
+		name = "guild-alerts",
+		note = "The Hunter app: Gate alerts of every kind (your guild's, the roster's, another guild's, a Red Gate, a contract, an auction, a live Gate), each with its access and its way in.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.actions.openAlerts ~= nil, "the app has no openAlerts action")
+			h.actions.openAlerts()
+			h.wait(0.8)
+			h.assert(h.has("HunterApp"), "the Hunter app didn't open")
+		end,
+	},
+	{
+		name = "guild-alerts-settings",
+		note = "The Hunter app's SETTINGS: which kinds of alert reach you.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.pressText("SETTINGS"), "no SETTINGS tab")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "guild-sheet",
+		note = "MY GUILD: Skyforge's crest, your rank on its ladder, favour and loyalty, its Gates near you, its people, its story.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildUi").close()
+			h.actions.openGuild()
+			h.wait(0.8)
+			h.assert(h.has("GuildSheet"), "the guild sheet didn't open")
+		end,
+	},
+	{
+		name = "guild-directory",
+		note = "The guild DIRECTORY: every guild, yours first, with tier, crest, specialty, what it takes, and APPLY.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.pressText("DIRECTORY"), "no DIRECTORY tab")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "auction",
+		note = "The Gate-rights auction (YOUR CITY): lots with rank, theme, yield and risk, the top bid and its holder, the guilds bidding, the days left, BID.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("GuildSheet").close()
+			h.actions.openAuction("city")
+			h.wait(0.8)
+			h.assert(h.has("AuctionBoard"), "the auction board didn't open")
+		end,
+	},
+	{
+		name = "auction-live",
+		note = "The live auction (LIVE): the live city's licence on a clock, the same for everyone on the server, with your bid held.",
+		pack = "BitLeveling",
+		run = function(h)
+			local S = h.S
+			local GA = S.HunterLive and S.HunterLive.gates
+			if GA and GA.openLot and S.HunterLive.spawn then
+				local inc = S.HunterLive.spawn({ rank = 5 })
+				if inc then
+					inc.owner, inc.ownerName, inc.ownerShort = nil, nil, nil
+					-- (held still for the picture: no police, no measurement team, no raid yet)
+					inc.at = { raid = 600 }
+					GA.openLot(inc)
+					local lot = GA.liveLots["live:" .. tostring(inc.id)]
+					if lot then
+						pcall(h.call, "gdBid", { lot = lot.id, amount = lot.reserve })
+					end
+				end
+			end
+			h.ui("AuctionBoard").close()
+			h.actions.openAuction("live")
+			h.wait(0.8)
+			h.assert(h.has("AuctionBoard"), "the auction board didn't open")
+		end,
+	},
+	{
+		name = "gate-card-owner",
+		note = "A guild raid card from the Hunter app: your guild's Gate, with its licence line (Licensed to Skyforge. Raid in N days).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.ui("AuctionBoard").close()
+			local life = h.serverLife()
+			local id = nil
+			for _, a in life.gd.alerts do
+				if a.kind == "guild" and not a.live and a.action == "raid" then
+					id = a.id
+				end
+			end
+			h.assert(id ~= nil, "no guild alert to act on")
+			local res = h.call("gdAct", { id = id })
+			h.assert(res and res.ok, "acting on the alert failed: " .. tostring(res and res.error))
+			h.pushLife()
+			h.wait(0.8)
+			h.quiet()
+			h.assert(h.state.life.pending, "no raid card")
+		end,
+	},
+	{
+		name = "board-owner",
+		note = "Hunter News, INCIDENTS: each Gate near you with who held its licence (a guild, the auction, the Association roster).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeEvent()
+			h.clearPending()
+			local Board = h.ui("HunterBoard")
+			Board.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, nil)
+			h.wait(0.8)
+			h.assert(h.pressText("INCIDENTS"), "no INCIDENTS tab")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "guild-closed",
+		note = "(closes the guild screens before the next state)",
+		pack = "BitLeveling",
+		run = function(h)
+			pcall(function()
+				h.ui("HunterBoard").close()
+				h.ui("GuildUi").close()
+				h.ui("GuildSheet").close()
+				h.ui("AuctionBoard").close()
+			end)
+			local life = h.serverLife()
+			if life and h.guildRewritten then
+				life.flags.world_rewritten = h.guildRewritten
+				h.guildRewritten = nil
+				h.pushLife()
+			end
 			h.wait(0.2)
 		end,
 	},

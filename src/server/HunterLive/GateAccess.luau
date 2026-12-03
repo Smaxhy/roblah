@@ -1,0 +1,1003 @@
+--[[
+	GATE ACCESS (BitLeveling, server): the guilds, the Hunter app, getting into a Gate and the
+	Gate-rights auction, for the menus and for the live city. The rules are
+	Games/BitLeveling/Guilds.luau's (pure, shared with the headless tests); this module serves
+	them to players.
+
+	THE MENUS (GateAccess.install(S), with or without the live city). Request handlers:
+		gdView                    -> { ok, guilds = Guilds.view + live = { lots, now } }
+		gdApply { id }            apply to a guild: its test or interview card comes up
+		gdLeave                   leave your guild
+		gdAct { id }              act on a Hunter-app alert: with access, the Gate's raid card
+		                          (GO IN walks into its dungeon, or plays the raid where there's
+		                          no live city); a live Gate's alert takes you to it
+		gdRead                    every alert read
+		gdSet { key, on }         which alerts you get (Guilds.SETTINGS)
+		gdBid { lot, amount }     a bid: the life's own auction, or the live board's ("live..." lots)
+		gdWait                    the life's auction clock moves a day
+		gdInvite { userId, alert } a crewmate with access asks a crewmate in (route "crew")
+	Each answers like a life action (S.lifeResponse) with `guilds` (the view) on it.
+
+	THE LIVE CITY (GateAccess.live(L), from server/HunterLive/init.luau, L its tools):
+	  - every Gate that opens is claimed: one of the city's six guilds (Map.GUILDS) or the
+	    roster (Guilds.claimLive), and the big or odd ones go to the live auction;
+	  - a banner stands beside it in its owner's colours with its crest letter and "LICENSED TO
+	    SKYFORGE" / "ASSOCIATION ROSTER" / "LICENCE AT AUCTION" (and the incident carries Owner,
+	    OwnerName and OwnerColor in its snapshot: init.luau's snapshot);
+	  - its NPC raid team walks in under the owner's name tag;
+	  - when the Association measures it, every Hunter walking the city gets an alert with their
+	    access (a toast and the Hunter app: { gateAlert = alert }), at most one every 40 s;
+	  - the banner's prompt ENTER THE GATE (and gaGo { id, bring }) checks access: with it, the
+	    "cine" gateOpen at the Gate (for gaGo), then the Gate's raid card is put up and its GO IN
+	    taken at once (handlers.choose: server/Battles puts your character in the dungeon, whose
+	    entry plays gateEnter); without it, a toast says how to get in;
+	  - THE LIVE AUCTION: lots for the city's big Gates, on a clock (Guilds.AUCTION.live), NPC
+	    guilds bidding as it runs, players bidding with their life's money (held in full in
+	    life.gd.escrow, refunded when outbid; a deposit left on a lot this server no longer has is
+	    refunded the next time the life is seen). The winner holds the licence (their crew is
+	    asked in), and the NPC raid waits for them; an NPC winner's team raids it and the news
+	    says so. Everyone on the server sees the same board: gdView's `live`, and the prompt at
+	    the Association HQ (Map.marks.hq_entrance) opens it: { gateAuction = true }.
+	To clients: { gateAlert = alert }, { gateAuction = true }, toasts, and life responses.
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local GateAccess = {}
+
+local LETTERS = { "E", "D", "C", "B", "A", "S" }
+local LIVE_ALERT_GAP = 40 -- seconds between live alerts to one Hunter
+local LICENCE_HOLD = 240 -- seconds a live licence holds the Gate before the Association's team goes in
+
+function GateAccess.install(S: any): any
+	local Content = S.Content
+	local hw = Content and Content.hunterWorld
+	local G = hw and hw.guilds
+	if not G or not S.handlers then
+		return nil
+	end
+	local sim = S.sim
+	local handlers = S.handlers
+	local GA: any = { G = G, liveLots = {}, livePlace = nil }
+
+	local function lifeOf(session: any): any
+		local life = session and session.profile and session.profile.Data.life
+		return if life and life.alive then life else nil
+	end
+	GA.lifeOf = lifeOf
+
+	-- a deposit on a live lot this server no longer runs comes back (the player left mid-auction,
+	-- or the server it was on is gone)
+	local function settleEscrow(life: any)
+		local gd = life.gd
+		if not gd or not gd.escrow then
+			return
+		end
+		for key, e in gd.escrow do
+			local lot = GA.liveLots[key]
+			local mine = lot and lot.state == "open" and e.job == game.JobId
+			if not mine then
+				life.money += e.amount or 0
+				gd.escrow[key] = nil
+			end
+		end
+	end
+	GA.settleEscrow = settleEscrow
+
+	local function liveView(): any
+		local list = {}
+		for _, lot in GA.liveLots do
+			if lot.state == "open" or (lot.closedAt and os.time() - lot.closedAt < 60) then
+				table.insert(list, lot)
+			end
+		end
+		table.sort(list, function(a, b)
+			return (a.ends or 0) < (b.ends or 0)
+		end)
+		return list
+	end
+
+	local function view(player: Player?, life: any): any
+		local v = G.view(sim, life)
+		local live = {}
+		for _, lot in liveView() do
+			local lv = G.lotView(lot, if player then ("u" .. player.UserId) else nil)
+			lv.live = true
+			local e = life.gd and life.gd.escrow and life.gd.escrow[lot.key]
+			lv.held = if e and lot.state == "open" then e.amount or 0 else 0
+			lv.secondsLeft = if lot.state == "open" then math.max(0, (lot.ends or os.time()) - os.time()) else 0
+			table.insert(live, lv)
+		end
+		v.live = { lots = live, running = GA.livePlace ~= nil }
+		return v
+	end
+	GA.view = view
+
+	local function respond(player: Player, session: any, report: any?): any
+		local life = lifeOf(session)
+		local res = if S.lifeResponse then S.lifeResponse(session, report) else { ok = true }
+		if life then
+			res.guilds = view(player, life)
+		end
+		return res
+	end
+	GA.respond = respond
+
+	local function needLife(session: any): (any?, any?)
+		local life = lifeOf(session)
+		if not life then
+			return nil, { ok = false, error = "Start a life first." }
+		end
+		settleEscrow(life)
+		return life, nil
+	end
+
+	function handlers.gdView(player, session)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		return { ok = true, guilds = view(player, life) }
+	end
+
+	function handlers.gdApply(player, session, payload)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local id = type(payload) == "table" and payload.id
+		if type(id) ~= "string" then
+			return { ok = false, error = "Bad request." }
+		end
+		local report, err = G.apply(sim, life, id)
+		if not report then
+			return { ok = false, error = err }
+		end
+		return respond(player, session, report)
+	end
+
+	function handlers.gdLeave(player, session)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local report, err = G.quit(sim, life)
+		if not report then
+			return { ok = false, error = err }
+		end
+		return respond(player, session, report)
+	end
+
+	function handlers.gdRead(player, session)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		G.markRead(life)
+		return respond(player, session, nil) -- (with the life: the ALERTS count goes to 0)
+	end
+
+	function handlers.gdSet(player, session, payload)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		if type(payload) ~= "table" or type(payload.key) ~= "string" then
+			return { ok = false, error = "Bad request." }
+		end
+		if not G.setAlert(life, payload.key, payload.on == true) then
+			return { ok = false, error = "No such setting." }
+		end
+		return { ok = true, guilds = view(player, life) }
+	end
+
+	function handlers.gdAct(player, session, payload)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local id = type(payload) == "table" and tonumber(payload.id) or nil
+		if not id then
+			return { ok = false, error = "Bad request." }
+		end
+		local a = G.alertById(life, id)
+		-- a live Gate's alert: go to it (the live city's part)
+		if a and a.live and GA.goLive then
+			return GA.goLive(player, session, a, payload.bring == true)
+		end
+		local report, err = G.act(sim, life, id)
+		if not report then
+			return { ok = false, error = err, guilds = view(player, life) }
+		end
+		return respond(player, session, report)
+	end
+
+	function handlers.gdBid(player, session, payload)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		if type(payload) ~= "table" or type(payload.lot) ~= "string" then
+			return { ok = false, error = "Bad request." }
+		end
+		local amount = math.floor(tonumber(payload.amount) or 0)
+		if string.sub(payload.lot, 1, 4) == "live" then
+			if not GA.liveBid then
+				return { ok = false, error = "The live auction isn't running." }
+			end
+			return GA.liveBid(player, session, life, payload.lot, amount)
+		end
+		local report, err = G.bid(sim, life, payload.lot, amount)
+		if not report then
+			return { ok = false, error = err, guilds = view(player, life) }
+		end
+		return respond(player, session, report)
+	end
+
+	function handlers.gdWait(player, session)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local report, err = G.wait(sim, life)
+		if not report then
+			return { ok = false, error = err }
+		end
+		return respond(player, session, report)
+	end
+
+	-- a Hunter with access asks their crew in on it: one crewmate ({ userId }) or all of them here
+	function handlers.gdInvite(player, session, payload)
+		local life, bad = needLife(session)
+		if not life then
+			return bad
+		end
+		local uid = type(payload) == "table" and tonumber(payload.userId) or nil
+		local aid = type(payload) == "table" and tonumber(payload.alert) or nil
+		local a = aid and G.alertById(life, aid)
+		if not a or not a.inc then
+			return { ok = false, error = "Bad request." }
+		end
+		local acc = G.access(sim, life, a.inc)
+		if not acc.ok or (acc.route ~= "licence" and acc.route ~= "guild" and acc.route ~= "contract") then
+			return { ok = false, error = "You can only ask your crew into a Gate you hold the licence to, or your guild's." }
+		end
+		local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(player.UserId)
+		if not crew then
+			return { ok = false, error = "You're not in a crew." }
+		end
+		local targets = {}
+		for _, m in crew.members do
+			if m ~= player.UserId and (uid == nil or uid == m) then
+				table.insert(targets, m)
+			end
+		end
+		if uid and #targets == 0 then
+			return { ok = false, error = "You can only ask your own crew." }
+		end
+		local asked = {}
+		for _, m in targets do
+			local other = Players:GetPlayerByUserId(m)
+			local otherSession = other and S.sessions[other]
+			local otherLife = otherSession and lifeOf(otherSession)
+			if other and otherLife then
+				local inc = table.clone(a.inc)
+				-- (a live Gate keeps its key: everyone's is the same Gate; any other is this crew's)
+				if not a.live then
+					inc.key = "crew:" .. tostring(player.UserId) .. ":" .. tostring(a.inc.key or a.inc.n)
+					inc.n = -math.abs((tonumber(a.inc.n) or 0) + player.UserId % 100000)
+				end
+				local ogd = G.state(otherLife)
+				ogd.invites[G.keyOf(inc)] = { from = player.DisplayName, year = otherLife.year }
+				inc.owner, inc.ownerName, inc.ownerShort, inc.auction = nil, player.DisplayName .. "'s licence", nil, nil
+				local oacc = G.access(sim, otherLife, inc)
+				local alert = G.addAlert(otherLife, {
+					kind = "invite",
+					title = string.format("CREW INVITE · %s-rank", LETTERS[math.clamp(inc.readRank or 1, 1, 6)]),
+					text = string.format("%s asked you in on the Gate at %s, %s.", player.DisplayName, tostring(inc.placeName), tostring(inc.city)),
+					tone = "good", action = if not oacc.ok then "none" elseif a.live then "go" else "raid", access = oacc, inc = inc,
+					rank = inc.readRank, gateKind = inc.kind, live = a.live,
+				})
+				pcall(S.pushTo, other, { toast = alert.title .. ": " .. alert.text, gateAlert = { id = alert.id, title = alert.title, text = alert.text, tone = alert.tone, action = alert.action, live = a.live }, guilds = view(other, otherLife) })
+				table.insert(asked, other.DisplayName)
+			end
+		end
+		if #asked == 0 then
+			return { ok = false, error = "Nobody from your crew is here, or living a life right now." }
+		end
+		return { ok = true, toast = "Asked " .. table.concat(asked, ", ") .. " in." }
+	end
+
+	return GA
+end
+
+-- ── the live city ───────────────────────────────────────────────────────────
+function GateAccess.live(GA: any, L: any)
+	if not GA then
+		return
+	end
+	local G = GA.G
+	local S = L.S
+	local sim = L.sim
+	local HW = L.HW
+	local Map = L.Map
+	local Rng = S.Engine.Rng
+	local rng = { rng = Rng.seed(os.time() + 77) }
+	local cityIds = {}
+	for _, g in Map.GUILDS or {} do
+		if G.byId[g.id] then
+			table.insert(cityIds, g.id)
+		end
+	end
+	GA.livePlace = true
+	local lastAlert: { [Player]: number } = setmetatable({}, { __mode = "k" }) :: any
+	local banners: { [number]: Model } = {}
+	local seen: { [number]: boolean } = {}
+	local alerted: { [number]: boolean } = {}
+	local folder = Instance.new("Folder")
+	folder.Name = "GuildBanners"
+	folder.Parent = L.world
+
+	local function colorOf(id: string?): Color3
+		local g = id and G.byId[id]
+		if g then
+			return Color3.fromRGB(g.color[1], g.color[2], g.color[3])
+		end
+		return Color3.fromRGB(150, 196, 255)
+	end
+	local function color2Of(id: string?): Color3
+		local g = id and G.byId[id]
+		if g then
+			return Color3.fromRGB(g.color2[1], g.color2[2], g.color2[3])
+		end
+		return Color3.fromRGB(20, 30, 52)
+	end
+
+	local function walkingPlayer(p: Player): boolean
+		local ch = p.Character
+		return ch ~= nil and ch:GetAttribute("HunterLive") == true and ch:GetAttribute("Dungeon") == nil
+	end
+
+	-- the life-side copy of a live Gate (what access and the cards read)
+	local function lifeInc(life: any, inc: any): any
+		local d = sim:districtDef(life)
+		local c = G.compact(inc)
+		c.key = "live:" .. tostring(inc.id)
+		c.n = -inc.id
+		c.live = true
+		c.placeName = inc.label or inc.placeName
+		c.city = d.city or d.name or "the city"
+		c.district = life.district
+		c.country = d.country or "home"
+		-- (what the street can see: a break that's out, not the engine's plan)
+		c.broke = inc.breakOut == true
+		c.pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }
+		c.owner = inc.owner
+		c.ownerName = inc.ownerName
+		c.ownerShort = inc.ownerShort
+		c.auction = inc.auction
+		if inc.owner == "player" and inc.holderLife == life.id then
+			c.holder = life.id
+		end
+		return c
+	end
+
+	local function ownerText(inc: any): string
+		if inc.owner == "player" then
+			return "LICENSED TO " .. string.upper(tostring(inc.ownerName or "A HUNTER"))
+		elseif inc.ownerShort then
+			return "LICENSED TO " .. string.upper(inc.ownerShort)
+		elseif inc.auction then
+			return "LICENCE AT AUCTION"
+		end
+		return "ASSOCIATION ROSTER"
+	end
+
+	-- ── the banner beside a Gate: a pole, a flag in the owner's colours, the crest letter ──
+	local function paintBanner(inc: any)
+		local model = banners[inc.id]
+		if not model then
+			return
+		end
+		local id = if inc.owner ~= "player" then inc.owner else nil
+		local c1, c2 = colorOf(id), color2Of(id)
+		local flag = model:FindFirstChild("Flag") :: BasePart?
+		if flag then
+			flag.Color = c2
+			local sg = flag:FindFirstChild("Crest")
+			local letter = sg and sg:FindFirstChild("Letter") :: TextLabel?
+			if letter then
+				local g = id and G.byId[id]
+				letter.Text = if g then g.crest.mark elseif inc.owner == "player" then "★" else "A"
+				letter.TextColor3 = c1
+			end
+		end
+		local trim = model:FindFirstChild("Trim") :: BasePart?
+		if trim then
+			trim.Color = c1
+		end
+		local bb = model:FindFirstChild("Label", true) :: TextLabel?
+		if bb then
+			bb.Text = ownerText(inc)
+			bb.TextColor3 = c1
+		end
+		model:SetAttribute("Owner", inc.owner)
+		model:SetAttribute("OwnerName", inc.ownerName)
+		local prompt = model:FindFirstChild("EnterGate", true) :: ProximityPrompt?
+		if prompt then
+			prompt.ObjectText = ownerText(inc)
+		end
+	end
+
+	local enterLive: (Player, any) -> () = nil :: any
+	local function makeBanner(inc: any)
+		local model = Instance.new("Model")
+		model.Name = "GuildBanner_" .. tostring(inc.id)
+		local base = inc.pos + Vector3.new(16, 0, 10)
+		local pole = Instance.new("Part")
+		pole.Name = "Pole"
+		pole.Anchored = true
+		pole.CanCollide = false
+		pole.Material = Enum.Material.Metal
+		pole.Color = Color3.fromRGB(60, 64, 72)
+		pole.Size = Vector3.new(0.6, 16, 0.6)
+		pole.CFrame = CFrame.new(base + Vector3.new(0, 8, 0))
+		pole.Parent = model
+		local flag = Instance.new("Part")
+		flag.Name = "Flag"
+		flag.Anchored = true
+		flag.CanCollide = false
+		flag.Material = Enum.Material.Fabric
+		flag.Size = Vector3.new(0.2, 6, 4.5)
+		flag.CFrame = CFrame.new(base + Vector3.new(0, 12.5, 2.5))
+		flag.Parent = model
+		local trim = Instance.new("Part")
+		trim.Name = "Trim"
+		trim.Anchored = true
+		trim.CanCollide = false
+		trim.Material = Enum.Material.Neon
+		trim.Size = Vector3.new(0.25, 0.4, 4.5)
+		trim.CFrame = CFrame.new(base + Vector3.new(0, 15.3, 2.5))
+		trim.Parent = model
+		for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+			local sg = Instance.new("SurfaceGui")
+			sg.Name = "Crest"
+			sg.Face = face
+			sg.CanvasSize = Vector2.new(160, 210)
+			sg.LightInfluence = 0
+			sg.Parent = flag
+			local letter = Instance.new("TextLabel")
+			letter.Name = "Letter"
+			letter.BackgroundTransparency = 1
+			letter.Size = UDim2.fromScale(1, 1)
+			letter.Font = Enum.Font.GothamBlack
+			letter.TextScaled = true
+			letter.Text = "A"
+			letter.Parent = sg
+		end
+		local anchor = Instance.new("Attachment")
+		anchor.Name = "Top"
+		anchor.Position = Vector3.new(0, 9.5, 0)
+		anchor.Parent = pole
+		local bb = Instance.new("BillboardGui")
+		bb.Name = "OwnerTag"
+		bb.Adornee = pole
+		bb.Size = UDim2.fromOffset(220, 30)
+		bb.StudsOffset = Vector3.new(0, 10.5, 0)
+		bb.MaxDistance = 220
+		bb.AlwaysOnTop = false
+		bb.Parent = pole
+		local label = Instance.new("TextLabel")
+		label.Name = "Label"
+		label.BackgroundTransparency = 0.35
+		label.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
+		label.Size = UDim2.fromScale(1, 1)
+		label.Font = Enum.Font.GothamBold
+		label.TextScaled = true
+		label.Text = ""
+		label.Parent = bb
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 6)
+		corner.Parent = label
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "EnterGate"
+		prompt.ActionText = "Enter the Gate"
+		prompt.ObjectText = ownerText(inc)
+		prompt.HoldDuration = 0.6
+		prompt.MaxActivationDistance = 16
+		prompt.RequiresLineOfSight = false
+		prompt.KeyboardKeyCode = Enum.KeyCode.E
+		prompt.Parent = pole
+		pcall(function()
+			prompt.Triggered:Connect(function(player)
+				enterLive(player, inc)
+			end)
+		end)
+		model.PrimaryPart = pole
+		model:SetAttribute("Incident", inc.id)
+		model.Parent = folder
+		banners[inc.id] = model
+		paintBanner(inc)
+	end
+
+	-- the raid team walks in under its guild's name
+	local function tagRaiders(inc: any)
+		if inc._gaTagged or not inc.raiders then
+			return
+		end
+		inc._gaTagged = true
+		local name = inc.ownerShort or (if inc.owner == "player" then nil else "ASSOCIATION")
+		if not name then
+			return
+		end
+		for _, r in inc.raiders do
+			local model = r.model
+			local head = model and (model:FindFirstChild("Head") or model.PrimaryPart)
+			if head then
+				local bb = Instance.new("BillboardGui")
+				bb.Name = "GuildTag"
+				bb.Adornee = head :: any
+				bb.Size = UDim2.fromOffset(120, 18)
+				bb.StudsOffset = Vector3.new(0, 2.6, 0)
+				bb.MaxDistance = 120
+				bb.Parent = model
+				local t = Instance.new("TextLabel")
+				t.BackgroundTransparency = 1
+				t.Size = UDim2.fromScale(1, 1)
+				t.Font = Enum.Font.GothamBold
+				t.TextScaled = true
+				t.Text = string.upper(name)
+				t.TextColor3 = colorOf(inc.owner)
+				t.TextStrokeTransparency = 0.4
+				t.Parent = bb
+				model:SetAttribute("Guild", inc.owner)
+			end
+		end
+	end
+
+	local function news(text: string, tone: string?)
+		if L.lifeNews then
+			pcall(L.lifeNews, nil, "LIVE: " .. text, tone or "plain")
+		end
+		for player in L.walking do
+			if player.Parent then
+				pcall(S.pushTo, player, { toast = text })
+			end
+		end
+	end
+
+	-- ── the live auction ──
+	local function lotFor(inc: any): any?
+		return GA.liveLots["live:" .. tostring(inc.id)]
+	end
+	local function openLot(inc: any)
+		local cfgA = G.AUCTION.live
+		local c = G.compact(inc)
+		c.n = inc.id
+		c.key = "live:" .. tostring(inc.id)
+		c.placeName = inc.label
+		c.city = "the city"
+		local lot = G.newLot(rng, c, { id = "live" .. tostring(inc.id), ids = cityIds, ends = os.time() + cfgA.seconds })
+		lot.key = c.key
+		lot.incId = inc.id
+		lot.nextNpc = os.clock() + cfgA.every[1] + math.random() * (cfgA.every[2] - cfgA.every[1])
+		GA.liveLots[lot.key] = lot
+		inc.auction = true
+		-- the raid waits for the auction
+		local t = os.clock() - inc.t0
+		if inc.at and inc.at.raid then
+			inc.at.raid = math.max(inc.at.raid, t + cfgA.seconds + 8)
+		end
+		news(string.format("The Association is auctioning the licence for the %s-rank Gate at %s: bid at the HQ.", LETTERS[lot.rank], tostring(inc.label)), "plain")
+	end
+
+	GA.openLot = openLot -- (admins and the screen rig: put a live Gate's licence up now)
+
+	local function sessionOfUser(uid: number): (Player?, any?)
+		local p = Players:GetPlayerByUserId(uid)
+		return p, p and S.sessions[p]
+	end
+
+	-- someone's deposit on a lot comes back (if their life is here; else it waits in escrow)
+	local function refundLive(lot: any, holder: string?)
+		if not holder or string.sub(holder, 1, 1) ~= "u" then
+			return
+		end
+		local uid = tonumber(string.sub(holder, 2))
+		local p, session = sessionOfUser(uid or 0)
+		local life = session and GA.lifeOf(session)
+		local gd = life and life.gd
+		local e = gd and gd.escrow and gd.escrow[lot.key]
+		if e then
+			life.money += e.amount or 0
+			gd.escrow[lot.key] = nil
+			if p then
+				pcall(S.pushTo, p, { toast = string.format("Outbid on the Gate at %s: your %d million won deposit came back.", tostring(lot.place), e.amount or 0), guilds = GA.view(p, life) })
+			end
+		end
+	end
+
+	local function incById(id: number): any
+		for _, i in L.incidents do
+			if i.id == id then
+				return i
+			end
+		end
+		return nil
+	end
+
+	local function closeLive(lot: any)
+		local wasHolder = lot.holder
+		G.closeLot(rng, lot)
+		lot.closedAt = os.time()
+		if wasHolder ~= lot.winner then
+			refundLive(lot, wasHolder)
+		end
+		local inc = incById(lot.incId)
+		local rw = LETTERS[lot.rank] .. "-rank"
+		local winner = lot.winner
+		if winner and string.sub(winner, 1, 1) == "u" then
+			local uid = tonumber(string.sub(winner, 2)) or 0
+			local p, session = sessionOfUser(uid)
+			local life = session and GA.lifeOf(session)
+			if p and life and inc then
+				-- the deposit is the price
+				local gd = G.state(life)
+				local e = gd.escrow and gd.escrow[lot.key]
+				lot.paid = (e and e.amount) or lot.price
+				if gd.escrow then
+					gd.escrow[lot.key] = nil
+				end
+				gd.licences[lot.key] = { key = lot.key, rank = lot.rank, place = lot.place, year = life.year, from = "auction", paid = lot.paid, live = true }
+				inc.owner = "player"
+				inc.ownerName = p.DisplayName
+				inc.ownerShort = nil
+				inc.holderLife = life.id
+				inc.holderUser = uid
+				inc.auction = nil
+				-- the Association's team waits for the licence holder a while
+				if inc.at and inc.at.raid then
+					inc.at.raid = math.max(inc.at.raid, (os.clock() - inc.t0) + LICENCE_HOLD)
+				end
+				paintBanner(inc)
+				local li = lifeInc(life, inc)
+				local acc = G.access(sim, life, li)
+				local a = G.addAlert(life, {
+					kind = "licence", live = true, title = string.format("LICENCE WON · %s", rw),
+					text = string.format("You hold the licence for the Gate at %s (%d million won). Go to it and walk in; your crew can come too.", tostring(lot.place), lot.paid),
+					tone = "good", action = if acc.ok then "go" else "none", access = acc, inc = li, rank = lot.rank, gateKind = inc.kind, owner = "you",
+				})
+				pcall(S.pushTo, p, { toast = a.title .. ": " .. a.text, gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true }, guilds = GA.view(p, life) })
+				-- the crew is asked in
+				local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(uid)
+				for _, other in (crew and crew.members) or {} do
+					local op, osession = sessionOfUser(other)
+					local olife = osession and GA.lifeOf(osession)
+					if op and olife and other ~= uid then
+						local ogd = G.state(olife)
+						local oi = lifeInc(olife, inc)
+						ogd.invites[oi.key] = { from = p.DisplayName, year = olife.year }
+						local oacc = G.access(sim, olife, oi)
+						local oa = G.addAlert(olife, { kind = "invite", live = true, title = "CREW INVITE · " .. rw, text = string.format("%s won the licence for the Gate at %s and asked the crew in.", p.DisplayName, tostring(lot.place)), tone = "good", action = if oacc.ok then "go" else "none", access = oacc, inc = oi, rank = lot.rank, gateKind = inc.kind })
+						pcall(S.pushTo, op, { toast = oa.title .. ": " .. oa.text, gateAlert = { id = oa.id, title = oa.title, text = oa.text, tone = oa.tone, action = oa.action, live = true } })
+					end
+				end
+				news(string.format("%s won the licence for the %s Gate at %s for %d million won.", p.DisplayName, rw, tostring(lot.place), lot.paid), "good")
+				return
+			end
+			-- (the winner left: their deposit waits in escrow and comes back, and the guilds that
+			-- were bidding settle it among themselves)
+			lot.state, lot.holder, lot.holderName, lot.price = "open", nil, nil, 0
+			G.closeLot(rng, lot)
+		end
+		local g = lot.winner and G.byId[lot.winner]
+		if inc then
+			inc.auction = nil
+			if g then
+				G.setOwner(inc, g)
+			else
+				G.setOwner(inc, nil)
+			end
+			paintBanner(inc)
+		end
+		if g then
+			news(string.format("%s won the licence for the %s Gate at %s for %d million won. Its strike team is on the way.", g.name, rw, tostring(lot.place), lot.price), "plain")
+		else
+			news(string.format("Nobody met the reserve for the Gate at %s: it goes on the Association's roster.", tostring(lot.place)), "plain")
+		end
+	end
+
+	function GA.liveBid(player: Player, session: any, life: any, lotId: string, amount: number): any
+		local lot = nil
+		for _, l in GA.liveLots do
+			if l.id == lotId then
+				lot = l
+			end
+		end
+		if not lot or lot.state ~= "open" then
+			return { ok = false, error = "That auction is closed." }
+		end
+		if G.prankOf(sim, life) <= 0 or not life.flags.licensed or life.age < 18 then
+			return { ok = false, error = "Only licensed adult Hunters can bid for a Gate's licence." }
+		end
+		local who = "u" .. tostring(player.UserId)
+		local gd = G.state(life)
+		gd.escrow = gd.escrow or {}
+		local held = (gd.escrow[lot.key] and gd.escrow[lot.key].amount) or 0
+		if amount < G.minBid(lot) then
+			return { ok = false, error = string.format("The bid has to be at least %d million won.", G.minBid(lot)) }
+		end
+		if amount - held > life.money then
+			return { ok = false, error = string.format("You'd need %d million won on hand: the whole bid is held as a deposit.", amount) }
+		end
+		local prev = lot.holder
+		local ok, why = G.place(lot, who, player.DisplayName, amount)
+		if not ok then
+			return { ok = false, error = why }
+		end
+		life.money -= amount - held
+		gd.escrow[lot.key] = { amount = amount, job = game.JobId, place = lot.place }
+		if prev and prev ~= who then
+			refundLive(lot, prev)
+		end
+		-- anti-sniping: a bid in the last moments buys everyone a little more time
+		local cfgA = G.AUCTION.live
+		if (lot.ends or 0) - os.time() < cfgA.snipe then
+			lot.ends = os.time() + cfgA.snipe
+		end
+		lot.nextNpc = os.clock() + 2 + math.random() * 3
+		for p in L.walking do
+			if p ~= player and p.Parent then
+				pcall(S.pushTo, p, { toast = string.format("%s bid %d million won for the Gate at %s.", player.DisplayName, amount, tostring(lot.place)) })
+			end
+		end
+		local res = GA.respond(player, session, nil)
+		res.toast = string.format("You hold the top bid: %d million won (held as a deposit).", amount)
+		return res
+	end
+
+	-- ── going to a live Gate, and walking in ──
+	enterLive = function(player: Player, inc: any)
+		local session = S.sessions[player]
+		local life = session and GA.lifeOf(session)
+		if not life then
+			return
+		end
+		GA.settleEscrow(life)
+		if not table.find(L.incidents, inc) or inc.closing then
+			pcall(S.pushTo, player, { toast = "That Gate is closing." })
+			return
+		end
+		local li = lifeInc(life, inc)
+		local acc = G.access(sim, life, li)
+		if not acc.ok then
+			pcall(S.pushTo, player, { toast = acc.label .. ": " .. acc.how })
+			return
+		end
+		if life.pending or life.battle or life.battleWith or life.duel or life.run then
+			pcall(S.pushTo, player, { toast = "Finish what's in front of you first." })
+			return
+		end
+		local id, why = G.raidCard(sim, life, li, acc)
+		if not id then
+			pcall(S.pushTo, player, { toast = why })
+			return
+		end
+		local report = sim.newReport and sim.newReport() or { entries = {} }
+		sim:advance(life, report)
+		-- GO IN at once: you walked up to it (server/Battles takes you into the dungeon)
+		local goIndex = nil
+		local ev = sim.eventsById[id]
+		for i, c in (ev and ev.choices) or {} do
+			if c.go then
+				goIndex = i
+				break
+			end
+		end
+		local res = nil
+		if life.pending == id and goIndex and S.handlers.choose then
+			local ok, out = pcall(S.handlers.choose, player, session, { index = goIndex })
+			res = if ok then out else nil
+		end
+		res = res or (if S.lifeResponse then S.lifeResponse(session, report) else { ok = true })
+		if type(res) == "table" then
+			res.applyAll = true
+			res.toast = acc.label .. ": you go through."
+			pcall(S.pushTo, player, res)
+		end
+	end
+
+	function GA.goLive(player: Player, session: any, a: any, bring: boolean): any
+		local life = GA.lifeOf(session)
+		local id = a.inc and tonumber(string.match(tostring(a.inc.key or ""), "^live:(%d+)$"))
+		local inc = id and incById(id)
+		if not inc or inc.closing then
+			return { ok = false, error = "That Gate has closed." }
+		end
+		local li = lifeInc(life, inc)
+		local acc = G.access(sim, life, li)
+		a.read = true
+		if not acc.ok then
+			return { ok = false, error = acc.how }
+		end
+		-- the Gate tearing open, filmed for you
+		pcall(function()
+			L.event:FireClient(player, { fx = "cine", kind = "gateOpen", at = { inc.pos.X, inc.pos.Y, inc.pos.Z }, rank = inc.readRank, red = inc.red == true or nil, title = "GATE ALERT", sub = tostring(inc.label) })
+		end)
+		-- brought to it: walking, a few steps from the banner
+		if bring then
+			local ch = player.Character
+			if not (ch and ch:GetAttribute("HunterLive")) and S.handlers.hwWalk then
+				pcall(S.handlers.hwWalk, player, session, { on = true })
+				ch = player.Character
+			end
+			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				local at = inc.pos + Vector3.new(22, 3, 18)
+				pcall(function()
+					player:RequestStreamAroundAsync(at)
+				end)
+				ch:PivotTo(CFrame.lookAt(at, Vector3.new(inc.pos.X, at.Y, inc.pos.Z)))
+			end
+		end
+		local res = GA.respond(player, session, nil)
+		res.toast = if bring then "You're at the Gate. Walk up to the banner to go in." else string.format("The Gate at %s: walk up to its banner to go in.", tostring(inc.label))
+		return res
+	end
+
+	-- ── a Gate opened, was measured, got its raid: the city's step ──
+	local function alertWalkers(inc: any)
+		local now = os.clock()
+		for player in L.walking do
+			local session = S.sessions[player]
+			local life = session and GA.lifeOf(session)
+			if life and life.age >= 13 and player.Parent and walkingPlayer(player) and now - (lastAlert[player] or -1e9) >= LIVE_ALERT_GAP then
+				local gd = G.state(life)
+				local li = lifeInc(life, inc)
+				local acc = G.access(sim, life, li)
+				local kind = if acc.route == "guild" then "guild" elseif acc.route == "roster" then "roster" elseif acc.route == "auction" then "auction" elseif acc.route == "owned" then "owned" elseif acc.route == "licence" then "licence" else "near"
+				if G.wants(gd, kind) then
+					lastAlert[player] = now
+					local rw = LETTERS[math.clamp(inc.readRank or 1, 1, 6)] .. "-rank"
+					local text = string.format("%s Gate at %s: %s. %s", rw, tostring(inc.label), if inc.ownerShort then ("licensed to " .. inc.ownerShort) elseif inc.auction then "licence at auction" else "on the Association roster", acc.how)
+					local a = G.addAlert(life, {
+						kind = kind, live = true, title = string.format("GATE ALERT · %s · LIVE", rw), text = text,
+						tone = if acc.ok then "good" elseif kind == "near" then "danger" else "plain",
+						action = if acc.ok then "go" elseif kind == "auction" then "bid" else "none",
+						access = acc, inc = li, rank = inc.readRank, gateKind = inc.kind, owner = inc.ownerName,
+					})
+					pcall(S.pushTo, player, { gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true, ok = acc.ok, route = acc.route } })
+				end
+			end
+		end
+	end
+
+	local function step()
+		for _, inc in L.incidents do
+			if not seen[inc.id] then
+				seen[inc.id] = true
+				inc.key = "live:" .. tostring(inc.id)
+				-- the big and the odd ones go to auction (when there's a raid to wait for); the rest
+				-- are a city guild's, or the roster's
+				local big = (inc.readRank or 1) >= 4 or inc.kind == "double"
+				if big and not inc.broke and not inc.unseen and inc.at and inc.at.raid and math.random() < 0.55 then
+					G.setOwner(inc, nil)
+					inc.auction = true
+				else
+					G.claimLive(rng, inc, cityIds)
+				end
+				makeBanner(inc)
+			end
+			if inc.assoc and not alerted[inc.id] then
+				alerted[inc.id] = true
+				if inc.auction and not lotFor(inc) then
+					openLot(inc)
+					paintBanner(inc)
+				end
+				alertWalkers(inc)
+			end
+			if inc.raidSent then
+				tagRaiders(inc)
+			end
+		end
+		-- banners of Gates that are gone
+		for id, model in banners do
+			local live = false
+			for _, inc in L.incidents do
+				if inc.id == id then
+					live = true
+				end
+			end
+			if not live then
+				model:Destroy()
+				banners[id] = nil
+				seen[id] = nil
+				alerted[id] = nil
+			end
+		end
+		-- the live auction's clock
+		local now = os.clock()
+		for key, lot in GA.liveLots do
+			if lot.state == "open" then
+				if os.time() >= (lot.ends or 0) or not incById(lot.incId) then
+					closeLive(lot)
+				elseif now >= (lot.nextNpc or 0) then
+					local cfgA = G.AUCTION.live
+					lot.nextNpc = now + cfgA.every[1] + math.random() * (cfgA.every[2] - cfgA.every[1])
+					local before = lot.holder
+					G.npcRound(rng, lot, 0.5)
+					if before ~= lot.holder then
+						refundLive(lot, before)
+					end
+				end
+			elseif lot.closedAt and os.time() - lot.closedAt > 120 then
+				GA.liveLots[key] = nil
+			end
+		end
+	end
+
+	-- the Association HQ's auction board: a prompt at its door opens the live board
+	task.spawn(function()
+		local at = Map.marks and (Map.marks.hq_entrance or Map.marks.plaza)
+		if not at then
+			return
+		end
+		local post = Instance.new("Part")
+		post.Name = "AuctionBoard"
+		post.Anchored = true
+		post.CanCollide = false
+		post.Size = Vector3.new(6, 4, 0.5)
+		post.Color = Color3.fromRGB(18, 22, 36)
+		post.Material = Enum.Material.SmoothPlastic
+		post.CFrame = CFrame.new(at + Vector3.new(10, 3, 0))
+		post.Parent = folder
+		local sg = Instance.new("SurfaceGui")
+		sg.Face = Enum.NormalId.Front
+		sg.CanvasSize = Vector2.new(300, 200)
+		sg.LightInfluence = 0
+		sg.Parent = post
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.Font = Enum.Font.GothamBlack
+		t.TextScaled = true
+		t.TextColor3 = Color3.fromRGB(255, 206, 110)
+		t.Text = "GATE-RIGHTS\nAUCTION"
+		t.Parent = sg
+		local back = sg:Clone()
+		back.Face = Enum.NormalId.Back
+		back.Parent = post
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "AuctionPrompt"
+		prompt.ActionText = "Gate-Rights Auction"
+		prompt.ObjectText = "The Association"
+		prompt.HoldDuration = 0.2
+		prompt.MaxActivationDistance = 14
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = post
+		pcall(function()
+			prompt.Triggered:Connect(function(player)
+				pcall(S.pushTo, player, { gateAuction = true })
+			end)
+		end)
+	end)
+
+	local acc = 0
+	RunService.Heartbeat:Connect(function(dt)
+		acc += dt
+		if acc < 1 then
+			return
+		end
+		acc = 0
+		local ok, err = pcall(step)
+		if not ok then
+			warn("[GateAccess] " .. tostring(err))
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(p)
+		lastAlert[p] = nil
+	end)
+end
+
+return GateAccess
