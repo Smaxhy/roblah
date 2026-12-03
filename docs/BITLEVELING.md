@@ -1592,9 +1592,10 @@ buttons on the dock.
 - The live city is one shared city: it's "your city" for whoever walks it, whatever their life's city is.
 - NPC monsters and Hunters use simple chase-and-strike AI (no pathfinding around buildings); dungeon rooms are open floors, so it holds there.
 - The Robux store is off (`fanWork = true`): Solo Leveling is someone else's IP.
-- The kit's full-server harness tests (`tests/battle_check` and the others built on
-  `tests/harness.luau`) don't boot under this Lune version, on the kit as imported too; the
-  engine pieces they cover are tested directly by the checks above.
+- Walked Gates and the sparring hall are built at Y = -1600. The place needs
+  `Workspace.FallenPartsDestroyHeight` at -5000 (Roblox's default, -500, would remove a
+  character walking in). `build/BitLeveling.rbxlx` and the plugin's install set it; scripts
+  can't, so a place set up by hand must set it in Studio, and the server warns if it's wrong.
 - The sheet renderer doesn't draw particles, lights or SurfaceGuis on parts, so auras and glows
   are checked structurally and the faces are rendered flat.
 - The Auction House's browse reads up to 500 listings (the ones ending soonest) into a server's

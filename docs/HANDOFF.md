@@ -160,7 +160,7 @@ anything inside Studio.
 | Auction House | worldwide, across servers: listings, bids, buyouts, escrow, 10% fee, history | `server/AuctionHouse/*`, `client/UI/AuctionUI.luau` |
 | Guilds | 22 guilds in tiers, six with towers; guilds pre-buy Gates; Gate alerts with access; the Gate-rights auction | `GuildList.luau`, `Guilds.luau`, `server/HunterLive/GateAccess.luau`, `client/UI/GuildUi.luau` |
 | Live city | multi-district city, streaming, day/night, crowds and traffic | `server/HunterLive/Map.luau`, `CityLife.luau` |
-| Dungeons | rooms by rank (3-10 halls), harder mobs, mid-bosses, affixes, dungeon events | `server/HunterLive/Dungeon.luau`, `DungeonBuilder.luau`, `MonsterAI.luau` |
+| Dungeons | 54 kinds of place (Crystal Warren to Celestial Palace), each with its own look, monsters, hazard, mid-boss, bosses by rank, lore and Gate colour; 9 walked layouts (linear, branch, descent, tower climb, arena, maze, gauntlet, islands, rush); 3-10 halls by rank; affixes and dungeon events | `Games/BitLeveling/DungeonTypes.luau`, `server/HunterLive/Dungeon.luau`, `DungeonBuilder.luau`, `Themes/*`, `MonsterAI.luau`; [`DUNGEONS.md`](DUNGEONS.md) |
 | Monsters | 172 kinds in 40 families, 47 special attacks, 22 turn-based bosses | `Hunter/Monsters.luau`, `Bosses.luau` |
 | Combat | combos, heavy, plunge, dodge, block, lock-on, telegraphs, statuses; real-time duels | `server/HunterLive/init.luau`, `client/HunterLive.luau`, `CombatFx.luau` |
 | Events | world bosses, break waves, Gate storms, crystal rain, red alarms, patrols | `server/HunterLive/Events.luau`, `WorldBoss.luau`, `client/LiveEvents.luau` |
@@ -207,7 +207,7 @@ it again from the brief below.
 
 | Stream | Status | Brief (enough to restart it) |
 |---|---|---|
-| 50+ dungeon types and stages | running | 50+ dungeon types with their own look, monsters, music and boss; stage layouts: branching, descent, tower climb, arena, maze, gauntlet; longer at higher ranks. Files: `Dungeon.luau`, `DungeonBuilder.luau`, `StoryDungeons.luau`, `tests/dungeon_*`. Make sure `Dungeon.place()` sends the `gateEnter` cine. |
+| Group dungeons and carries | running | In a group run each player keeps their own loadout, target and choices: forks split the party (or vote), personal loot, leave on your own, revive a teammate, healer and tank work on teammates. Carries: a lower rank can enter a higher Gate with a party, marked "carried", protected a little, with a capped share of XP and loot, no rank-up from being carried, a daily cap, and a carry bonus for the carrier. A group results screen. Files: `Dungeon.luau`, `Battles.luau`, `HunterParty.luau`, `client/HunterLive.luau`, a new `client/UI/GroupResults.luau`, `tests/group_dungeon_check.luau`. |
 | Player models and accessories | running | A smooth, un-blocky look from built-in shapes (no mesh kit needed); a better character creator; wearable accessories with stable ids by slot (head, face, neck, ears, wrists, hands, waist, back); rank gear, auras, stances. Files: `Looks`, `R6Rig`, `Accessories`, `R6Creator`. |
 | Age-up button and buttons | running | A big interactive +1 YEAR: hover, press, ripple, hold-to-age, a year-passing animation; the same feel on every button. Files: `client/UI/Motion.luau` (new), `Kit`, `Hud`, `EventCard`, `SidePanel`, `Sheets`, `Prompt`. |
 | Blender toolchain | running | OpenCV render QA and contact sheets; QRemeshify-style remesh; GarmentCode-style garments; BlenderProc-style beauty renders; a `.mcp.json` for blender-mcp. Files: `tools/blender/*`, `tools/vfx/make_textures.py`. Afterwards, wire remesh and garments into `kit.py`/`world.py`. |
@@ -234,19 +234,24 @@ In order of what matters most for a real launch.
    - **Open Cloud:** give a Claude session an API key through the environment's Network secrets
      (host `apis.roblox.com`, header `x-api-key`; never paste it in chat), and it can run
      `tools/upload_all.sh`.
-   Commit the two id files afterwards. The two cloth meshes (`cape_skinned`, `scarf_skinned`) need
+   Commit the two id files afterwards. The world kit has 17 new set pieces from the dungeon kinds
+   (446 meshes now), so publish `world_mesh.json` again even if you published it before. The two cloth meshes (`cape_skinned`, `scarf_skinned`) need
    Studio's Import 3D on `kit.fbx` because they have bones.
 2. **The first real play-test in Studio.** Nothing here can run Roblox itself; the code is
-   compiled, type-checked and tested on a fake server, but the first true run is yours. Check:
+   compiled, type-checked and tested on a fake server, but the first true run is yours. If you
+   set the place up by hand (not from `build/BitLeveling.rbxlx` or the plugin's install), set
+   **Workspace > FallenPartsDestroyHeight** to `-5000` first: Gates are built at Y = -1600, and
+   Roblox's default of -500 would remove your character as you walk in. Then check:
    the title and creator; aging up; awakening; a Gate alert and its cutscene; walking into a
    dungeon and clearing it; a world boss; the Forge stall (press J); the Auction House with two
    servers (Team Test); a duel; the phone layout (Studio's device emulator). Write down anything
    odd and hand it to a session.
-3. **Group dungeons and carries** (queued; starts once the dungeon-types stream merges). In a
-   party run, each player gets their own choices (route, skills, targets) and fights their own
-   way; a low rank can enter with a high-rank party and be carried, with a fair loot and XP share
-   and a cap so carrying isn't a shortcut to S. Files: `server/HunterLive/Dungeon.luau`,
-   `server/HunterParty.luau`, `server/Battles.luau`, `client/HunterLive.luau`, `tests/party_check`.
+3. **Check the walked dungeons live.** The 54 kinds and 9 layouts are tested on the fake server
+   and rendered in Blender, but these need a real server: brightness of the pale and open-sky
+   kinds (Salt Mirage, Celestial Palace, Wyvern Roost, Overgrown Ziggurat); monsters climbing
+   tower ramps and being put back after falling off platforms; the frame rate in an S-rank tower
+   (the heaviest build). Also: a raid fought on a card still uses the card's boss; only walked
+   Gates use the kind's own boss.
 4. **Merge the streams above as they finish** (review the diff, merge, run every check, push).
 5. **Polish passes after the merges:** re-render every screen at PC and phone and fix what looks
    off; a balance pass on the economy with the wearables in (Forge's economy table); pacing of
