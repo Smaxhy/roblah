@@ -68,6 +68,10 @@ function HunterLive.install(S)
 	if not Content.hunterWorld then
 		return
 	end
+	-- (guilds) the Hunter app, joining a guild, getting into a Gate and the licence auction
+	-- (server/HunterLive/GateAccess): the menus' part runs with or without the live city
+	local GateAccess = require(script:WaitForChild("GateAccess"))
+	local GA = GateAccess.install(S)
 	local sim = S.sim
 	local HW = S.Engine.HunterWorld
 	local cfg = HW.config(Content)
@@ -489,6 +493,8 @@ function HunterLive.install(S)
 			monsters = inc.monstersLeft or 0, startedAt = inc.wallStart, outcome = inc.outcome,
 			police = inc.police == true, assoc = inc.assoc == true, raid = inc.raidSent == true, inside = inc.inside == true,
 			headline = inc.headline,
+			-- (guilds) who holds the licence: a city guild's id, "player", or nil (the roster); at auction
+			owner = inc.owner, ownerName = inc.ownerShort or inc.ownerName, auction = inc.auction == true,
 		}
 	end
 	local function broadcast()
@@ -2696,6 +2702,19 @@ function HunterLive.install(S)
 			warn("[HunterLive] city events: " .. tostring(resEv))
 		end
 		S.HunterLive.events = Ev
+	end
+
+	-- (guilds) the live city's Gates get their owners, banners, alerts, walk-in prompts and the
+	-- live licence auction (server/HunterLive/GateAccess.luau)
+	if GA then
+		local okGA, errGA = pcall(GateAccess.live, GA, {
+			S = S, sim = sim, HW = HW, Map = Map, event = event, walking = walking, incidents = incidents,
+			lifeNews = lifeNews, world = world,
+		})
+		if not okGA then
+			warn("[HunterLive] guilds: " .. tostring(errGA))
+		end
+		S.HunterLive.gates = GA
 	end
 
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)

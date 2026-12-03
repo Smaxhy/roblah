@@ -49,6 +49,10 @@ local OfficeSheet = require(UI:WaitForChild("OfficeSheet"))
 -- (v0.19) the party and the people in your life (BitLeveling: Engine/Party, server/HunterParty)
 local PartySheet = require(UI:WaitForChild("PartySheet"))
 local NpcProfile = require(UI:WaitForChild("NpcProfile"))
+-- (guilds) the Hunter app's Gate alerts, your guild, the directory and the licence auction
+local okGuild, GuildUi = pcall(function()
+	return require(UI:WaitForChild("GuildUi", 2))
+end)
 local DeathScene = require(UI:WaitForChild("DeathScene"))
 local ChapterCard = require(UI:WaitForChild("ChapterCard"))
 local Tutorial = require(UI:WaitForChild("Tutorial"))
@@ -1808,6 +1812,12 @@ function App.start()
 		PartySheet.close()
 		NpcProfile.close()
 	end
+	-- (guilds) ALERTS and GUILD beside PARTY, and actions.openAlerts / openGuild / openAuction
+	if okGuild and GuildUi then
+		GuildUi.attach({ ctx = ctx, hud = hud, gui = partyGui, call = call, toast = toast, apply = function(res: any)
+			applyResponse(res)
+		end })
+	end
 
 	function actions.interact(relId: number, id: string, approach: string?)
 		local res = call("interact", { relId = relId, id = id, approach = approach })
@@ -2857,6 +2867,10 @@ function App.start()
 			pcall(function()
 				(require(UI:WaitForChild("MarketUI", 2)) :: any).refresh()
 			end)
+		end
+		-- (guilds) a Gate alert, the HQ's auction board, a fresh guild view (UI/GuildUi)
+		if okGuild and GuildUi and (payload.gateAlert or payload.gateAuction or payload.guilds) then
+			pcall(GuildUi.onPush, payload)
 		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then
