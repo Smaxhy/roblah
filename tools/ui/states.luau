@@ -11,7 +11,7 @@
 ]]
 
 local roblox = require("@lune/roblox")
-local Vector2, UDim2, Enum = roblox.Vector2, roblox.UDim2, roblox.Enum
+local Vector2, Vector3, UDim2, Enum = roblox.Vector2, roblox.Vector3, roblox.UDim2, roblox.Enum
 
 local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
@@ -340,10 +340,8 @@ local STATES = {
 		note = "A world boss in the city (server/HunterLive/WorldBoss.luau): the events card (its Health and phase, the top damage, your part, the bounty) over the walking HUD, and a Dungeon Break's card under it.",
 		pack = "BitLeveling",
 		after = function(h)
-			if h.liveEventsGui then
-				h.liveEventsGui:Destroy()
-				h.liveEventsGui = nil
-			end
+			h.require(h.clientRoot.LiveEvents).reset()
+			h.liveEventsGui = nil
 			States.combatOff(h)
 		end,
 		run = function(h)
