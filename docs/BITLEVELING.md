@@ -1027,7 +1027,8 @@ OrderedDataStore of end times) and the index, each under a short MemoryStore lea
 same UpdateAsync (whoever is first ends it; the rest see it ended).
 
 The **index** is a copy: a MemoryStore SortedMap (one short summary a listing, by end time) that
-each server reads into a cache for browsing, plus recent sale prices and the sweep leases.
+each server reads into a cache while someone there is browsing, plus recent sale prices and the
+sweep leases.
 MessagingService only says "something waits for player X" or "the index changed"; every server
 also looks in its players' inboxes every two minutes, so a lost message only delays. Nothing trusts
 the index or the messages.
@@ -1571,7 +1572,10 @@ buttons on the dock.
   engine pieces they cover are tested directly by the checks above.
 - The sheet renderer doesn't draw particles, lights or SurfaceGuis on parts, so auras and glows
   are checked structurally and the faces are rendered flat.
-- The Auction House's browse reads up to 2,000 listings into each server's cache; past that, the
-  ones ending soonest are searched. The MemoryStore quota (64 KB + 1 KB a player online) holds
-  roughly a thousand listing summaries; a listing the index can't hold is still real (it settles
-  on time, and the seller's next join puts it back in the index).
+- The Auction House's browse reads up to 500 listings (the ones ending soonest) into a server's
+  cache, only while someone there has it open, at most every 30 seconds: a MemoryStore range read
+  costs a request unit for each entry, out of the experience's 1,000 + 100 a player a minute.
+  Past 500 live listings, search sees the 500 ending soonest; growing past that means an index
+  split by kind and grade (one range read per filter). The MemoryStore's memory (64 KB + 1 KB a
+  player online) holds roughly a thousand listing summaries; a listing the index can't hold is
+  still real (it settles on time, and the seller's next join puts it back in the index).

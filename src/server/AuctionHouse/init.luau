@@ -128,9 +128,14 @@ AuctionHouse.CONFIG = {
 	saveWait = 20, -- seconds to wait for a profile save
 	pendingGrace = 5, -- a pending op this old (and not in flight) is reconciled
 	pageSize = 20,
-	maxScan = 2000, -- listings the browse cache reads (pages of 200)
-	browseFresh = 10, -- seconds a cache is good for while someone browses
-	cacheEvery = 60,
+	-- the browse cache: read from the MemoryStore index only while someone on this server has
+	-- the house open (a range read costs a request unit for every entry it returns, out of the
+	-- experience's 1000 + 100 a player a minute), at most every browseFresh seconds (staleFresh
+	-- after another server said the index changed), and at most maxScan entries (the ones
+	-- ending soonest)
+	maxScan = 500,
+	browseFresh = 30,
+	staleFresh = 15,
 	sweepEvery = 30,
 	sweepBatch = 20,
 	sweepReserve = 30, -- UpdateAsync budget left for players before sweeping
@@ -437,15 +442,22 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 
 	-- ── the index and its cache ──
-	local cache = { list = {}, byId = {}, at = -1e9, complete = true }
+	local cache = { list = {}, byId = {}, at = -1e9, complete = true, stale = false }
+	local function cacheOld(): boolean
+		local age = clock() - cache.at
+		return age > CFG.browseFresh or (cache.stale and age > CFG.staleFresh)
+	end
 	local salesCache: { [string]: { number } } = {}
 	local salesAt = -1e9
-	local function cacheSet(id: string, s: any)
+	-- (indexed: the MemoryStore took it; a listing this server made whose index write failed is
+	-- in the cache all the same, but its seller's next join writes it again)
+	local function cacheSet(id: string, s: any, indexed: boolean)
 		local e = cache.byId[id]
 		if e then
 			e.v = s
+			e.indexed = indexed
 		else
-			e = { id = id, v = s }
+			e = { id = id, v = s, indexed = indexed }
 			table.insert(cache.list, e)
 			cache.byId[id] = e
 		end
@@ -474,11 +486,12 @@ function AuctionHouse.new(S: any, opts: any?): any
 		local keep = {}
 		for _, e in list do
 			if type(e.id) == "string" and type(e.v) == "table" then
+				e.indexed = true
 				byId[e.id] = e
 				table.insert(keep, e)
 			end
 		end
-		cache = { list = keep, byId = byId, at = clock(), complete = complete }
+		cache = { list = keep, byId = byId, at = clock(), complete = complete, stale = false }
 	end
 	local lastPing = -1e9
 	local function pingIndex()
@@ -489,8 +502,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 	local function indexLive(L: any)
 		local s = Ledger.summary(L, items.code(L.item))
-		store:indexPut(L.id, s, L.ends)
-		cacheSet(L.id, s)
+		cacheSet(L.id, s, store:indexPut(L.id, s, L.ends))
 	end
 	local function recordSale(L: any)
 		if not (L and L.item and L.price and items.valid(L.item)) then
@@ -718,7 +730,8 @@ function AuctionHouse.new(S: any, opts: any?): any
 						touch(L.id)
 					elseif L.st == "listed" and isList then
 						-- (the index lost it, or never had it: put it back)
-						if not cache.byId[L.id] then
+						local e = cache.byId[L.id]
+						if not (e and e.indexed) then
 							indexLive(L)
 							store:schedulePut(L.id, L.ends)
 							pingIndex()
@@ -1319,6 +1332,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 			if not amount or amount < least then
 				return done({ ok = false, error = string.format("The least you can bid is %d million won.", least) })
 			end
+			if amount > CFG.maxPrice then
+				return done({ ok = false, error = "A bid is at most 10,000,000 million won." })
+			end
 			if L.buyout and amount >= L.buyout then
 				return done({ ok = false, error = REFUSED.over })
 			end
@@ -1460,7 +1476,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 			unlock(uid)
 		end
 		lastBrowse = clock()
-		if clock() - cache.at > CFG.browseFresh then
+		if cacheOld() then
 			refreshCache()
 		end
 		if clock() - salesAt > CFG.salesEvery then
@@ -1474,7 +1490,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 			return { ok = true, market = closedView(player, session) }
 		end
 		lastBrowse = clock()
-		if clock() - cache.at > CFG.browseFresh then
+		if cacheOld() then
 			refreshCache()
 		end
 		return { ok = true, market = view(player, session, payload) }
@@ -1498,7 +1514,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 
 	-- ── the background: sweeps, the cache, claims ──
-	local lastSweep, lastCache = -1e9, -1e9
+	local lastSweep = -1e9
 	local function sweep()
 		if not store or store:budget() < CFG.sweepReserve then
 			return
@@ -1578,9 +1594,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 			lastSweep = t
 			sweep()
 		end
-		local fresh = if t - lastBrowse < 60 then CFG.browseFresh else CFG.cacheEvery
-		if t - lastCache > fresh then
-			lastCache = t
+		if t - lastBrowse < 60 and cacheOld() then
 			refreshCache()
 		end
 		if t - salesAt > CFG.salesEvery then
@@ -1597,9 +1611,8 @@ function AuctionHouse.new(S: any, opts: any?): any
 		if msg.k == "d" and type(msg.u) == "number" and sessionFor(msg.u) then
 			wantClaim[msg.u] = true
 		elseif msg.k == "i" then
-			-- (another server changed the index: the next look reads it again)
-			lastCache = -1e9
-			cache.at = math.min(cache.at, clock() - CFG.browseFresh + 2)
+			-- (another server changed the index: the next look reads it again, soon)
+			cache.stale = true
 		end
 	end
 	if store then
