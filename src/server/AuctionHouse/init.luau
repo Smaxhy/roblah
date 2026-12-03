@@ -1633,27 +1633,24 @@ function AuctionHouse.install(S: any): any?
 		return nil
 	end
 	local name = (S.Config and S.Config.auctionStoreName) or AuctionHouse.CONFIG.storeName
-	local store, mode = Stores.open(name)
-	local ah = AuctionHouse.new(S, { store = store })
-	if mode == "closed" then
-		-- (a live server whose DataStore didn't answer: open the house when it does)
-		task.spawn(function()
-			for _ = 1, 60 do
-				local t0 = os.clock()
-				task.wait(60)
-				if os.clock() - t0 < 1 then
-					return
-				end
-				local s2, m2 = Stores.open(name)
-				if s2 and m2 ~= "closed" then
-					ah = AuctionHouse.new(S, { store = s2 })
-					S.AuctionHouse = ah
-					return
-				end
-			end
-		end)
-	end
+	-- closed until the stores answer: probing them yields, and the server's start doesn't wait
+	-- for it (a live server whose DataStore doesn't answer tries again every minute)
+	local ah = AuctionHouse.new(S, { store = nil })
 	S.AuctionHouse = ah
+	task.spawn(function()
+		for _ = 1, 60 do
+			local store, mode = Stores.open(name)
+			if store and mode ~= "closed" then
+				S.AuctionHouse = AuctionHouse.new(S, { store = store })
+				return
+			end
+			local t0 = os.clock()
+			task.wait(60)
+			if os.clock() - t0 < 1 then
+				return
+			end
+		end
+	end)
 	local handlers = S.handlers
 	function handlers.mkOpen(player, session, payload)
 		return S.AuctionHouse.open(player, session, payload)
@@ -1707,7 +1704,7 @@ function AuctionHouse.install(S: any): any?
 			end)
 		end
 	end)
-	return ah
+	return S.AuctionHouse
 end
 
 return AuctionHouse

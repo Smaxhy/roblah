@@ -956,7 +956,7 @@ the rules and the handlers, `Ledger` the records and their transforms, `Stores` 
 `Items` what's traded, `Stand` the city's stand; `client/UI/AuctionUI.luau` the screen, which
 `MarketUI` still opens). It's a plain auction and buyout for the life's own money: no chance in
 it, nothing for Robux, no Robux traded. (This is the house for items. The Gate-rights auction for
-dungeon licences is the guilds' own.)
+dungeon licences is the guilds' own: see "The Gate-rights auction" above.)
 
 **Ways in:** the MARKET button on the dock, MARKET in the title menu, and, in the walked city, the
 **AUCTION HOUSE stand** just outside Market Street's red gate (a notice board reading AUCTION
