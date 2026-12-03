@@ -14,6 +14,9 @@
 ]]
 
 local MEMBER = { "gd_member" }
+-- (a member's cards need the guild career too, and a world that still has Gates)
+local CAREERS = { "guild_hunter", "elite_guild" }
+local NOT = { "world_rewritten" }
 
 local cards = {}
 local function add(e)
@@ -103,7 +106,7 @@ add({
 	text = "{gdShort} cleared every Gate it bought this quarter, and the master splits the bonus pool the way the guild always has: by contribution, posted on the board for everyone to read. Your name is on it.",
 	weight = 3,
 	cooldown = 3,
-	when = { minAge = 17, flags = MEMBER },
+	when = { minAge = 17, flags = MEMBER, career = CAREERS, notFlags = NOT },
 	choices = {
 		{ label = "Take your share", result = { money = { 2, 10 }, raidCall = { guild = "favour", n = 2 }, log = "A bonus in your account, and your name on the board in the hall." } },
 		{ label = "Put it toward the porters' fund", hint = "The collection crews get the smallest share.", result = { charisma = 2, raidCall = { guild = "favour", n = 8 }, log = "You signed your share over to the porters' fund. Nobody said anything, but the crews started saving you the good coffee." } },
@@ -115,7 +118,7 @@ add({
 	text = "{gdMaster} calls you up to the office. Your favour with the guild is the talk of the strike board, and there's a place open: {gdNext}. 'It's more Gates and more paperwork,' they say. 'Mostly paperwork.'",
 	weight = 3,
 	cooldown = 2,
-	when = { minAge = 18, flags = { "gd_member", "gd_favoured" } },
+	when = { minAge = 18, flags = { "gd_member", "gd_favoured" }, career = CAREERS, notFlags = NOT },
 	choices = {
 		{ label = "Take it", result = { promote = true, raidCall = { guild = "favour", n = -20 }, log = "A new badge, a new desk, and a stack of raid reports to sign by Friday." } },
 		{ label = "Ask to stay where you are", hint = "Some people would rather be in the Gates.", result = { raidCall = { guild = "loyalty", n = 6 }, log = "{gdMaster} nodded slowly. 'The board will still be here.'" } },
@@ -127,7 +130,7 @@ add({
 	text = "{gdShort}'s vice master is stepping down. {gdMaster} closes the office door and says the guild wants you in the chair: the licence bids, the strike lists, the late nights when a Gate goes wrong. '{gdMotto} You've lived it longer than most.'",
 	weight = 2,
 	once = true,
-	when = { minAge = 24, flags = { "gd_member", "gd_officer", "gd_favoured", "gd_loyal" } },
+	when = { minAge = 24, flags = { "gd_member", "gd_officer", "gd_favoured", "gd_loyal" }, career = CAREERS, notFlags = NOT },
 	choices = {
 		{ label = "Accept", result = { charisma = 3, raidCall = { guild = "vice" }, log = "The guild stood up when you came into the hall the next morning. You didn't know where to look." } },
 		{ label = "Decline", hint = "You'd rather lead in a Gate than from a desk.", result = { raidCall = { guild = "loyalty", n = 10 }, log = "You said no, and {gdMaster} said they'd half expected it." } },
@@ -139,7 +142,7 @@ add({
 	text = "Once a year {gdShort} takes its strike teams to the mountains for a week: drills at dawn, sparring at noon, and {gdOfficer} running everyone up the same hill until they stop complaining.",
 	weight = 3,
 	cooldown = 2,
-	when = { minAge = 17, flags = MEMBER },
+	when = { minAge = 17, flags = MEMBER, career = CAREERS, notFlags = NOT },
 	choices = {
 		{ label = "Run the hill until you're first up it", clash = { stat = "agility", foe = "The hill, and {gdOfficer}", coins = 2, base = 8, coinPower = 3 }, win = { agility = 2, strength = 1, raidCall = { guild = "favour", n = 6 }, log = "First up the hill on the last morning. {gdOfficer} handed you the water bottle first, which in this guild is a medal." }, lose = { vitality = { -6, -2 }, agility = 1, log = "You were sick behind a tree on day two and first up the hill never. You came home fitter anyway." } },
 		{ label = "Spend the week sparring with the officers", result = { strength = 2, willpower = 1, raidCall = { guild = "meet", who = "officer" }, log = "A week of losing to people better than you. By Friday you were losing more slowly." } },
@@ -151,7 +154,7 @@ add({
 	text = "{gdRival} outbid {gdShort} on three licences this month, each by exactly one step. The guild hall is in a mood. Somebody has pinned a {gdRival} badge to the dartboard.",
 	weight = 2,
 	cooldown = 3,
-	when = { minAge = 18, flags = MEMBER },
+	when = { minAge = 18, flags = MEMBER, career = CAREERS, notFlags = NOT },
 	choices = {
 		{ label = "Volunteer for the next contested Gate", hint = "Show them what the licence was worth.", clash = { stat = "strength", foe = "A Gate {gdRival} wanted", coins = 2, base = 9, coinPower = 4, fight = true }, win = { strength = 1, money = { 2, 8 }, raidCall = { guild = "favour", n = 10 }, log = "You cleared it faster than {gdRival}'s team clears anything. The guild hall was in a much better mood." }, lose = { vitality = { -14, -5 }, raidCall = { guild = "favour", n = 2 }, log = "It went badly, but you went. The guild remembered that part." } },
 		{ label = "Find out how they keep knowing the bids", hint = "Three times by one step isn't luck.", clash = { stat = "intelligence", foe = "A leak in the guild", coins = 2, base = 8, coinPower = 3 }, win = { intelligence = 2, raidCall = { guild = "favour", n = 12 }, log = "A clerk at the auction desk had been talking to the wrong people. {gdMaster} thanked you quietly and changed how the guild sends its bids." }, lose = { log = "You couldn't find it. The bids kept losing by one step." } },
@@ -164,7 +167,7 @@ add({
 	text = "{gdMaster} eats with the strike teams once a month, a different table each time. Tonight it's yours. They ask about your family, your last Gate, and the thing you're worst at, in that order.",
 	weight = 3,
 	cooldown = 4,
-	when = { minAge = 17, flags = MEMBER, notFlags = { "gd_met_master" } },
+	when = { minAge = 17, flags = MEMBER, career = CAREERS, notFlags = { "gd_met_master", "world_rewritten" } },
 	choices = {
 		{ label = "Answer honestly", result = { charisma = 1, raidCall = { guild = "meet", who = "master", bond = 38 }, log = "You told the truth about the thing you're worst at. {gdMaster} laughed and told you theirs." } },
 		{ label = "Talk about the guild's Gates", result = { intelligence = 1, raidCall = { guild = "meet", who = "master", bond = 32 }, log = "You talked shop for an hour. {gdMaster} remembered your name the next time, and the time after." } },
@@ -176,7 +179,7 @@ add({
 	text = "{gdOfficer} runs the strike lists and reads every raid report the guild files. Today they've read yours, and they've come down to the hall to say so.",
 	weight = 3,
 	cooldown = 4,
-	when = { minAge = 17, flags = MEMBER, notFlags = { "gd_met_officer" } },
+	when = { minAge = 17, flags = MEMBER, career = CAREERS, notFlags = { "gd_met_officer", "world_rewritten" } },
 	choices = {
 		{ label = "Ask what you did wrong", result = { intelligence = 1, raidCall = { guild = "meet", who = "officer", bond = 36 }, log = "'Nothing,' they said. 'That's why I came down.' They walked you through the report line by line anyway." } },
 		{ label = "Ask for a harder Gate", result = { strength = 1, raidCall = { guild = "meet", who = "officer", bond = 30 }, log = "They looked at you for a long moment and wrote your name on the next one." } },
@@ -188,7 +191,7 @@ add({
 	text = "{gdShort} offers you a three-year contract: a signing bonus, the guild's Healers on call for your family, and your name on the guild's licence bids. It also means saying no to anyone else who asks.",
 	weight = 2,
 	cooldown = 3,
-	when = { minAge = 19, flags = MEMBER },
+	when = { minAge = 19, flags = MEMBER, career = CAREERS, notFlags = NOT },
 	choices = {
 		{ label = "Sign it", result = { money = { 5, 15 }, raidCall = { guild = "loyalty", n = 25 }, log = "You signed. {gdMaster} framed the first page, which is apparently a guild custom." } },
 		{ label = "Keep your options open", result = { raidCall = { guild = "loyalty", n = -5 }, log = "You said you'd think about it. The offer stayed on the table, a little cooler." } },
@@ -200,7 +203,7 @@ add({
 	text = "Once a year {gdShort} opens its doors to newly licensed Hunters. The guild needs someone to show the rookies round: the gear room, the Healers' ward, the strike board, the wall of names.",
 	weight = 2,
 	cooldown = 3,
-	when = { minAge = 19, flags = MEMBER },
+	when = { minAge = 19, flags = MEMBER, career = CAREERS, notFlags = NOT },
 	choices = {
 		{ label = "Show the rookies round", result = { charisma = 2, raidCall = { guild = "favour", n = 5 }, log = "You answered the same nine questions forty times. Two of the rookies applied that afternoon because of you." } },
 		{ label = "Skip it and train", result = { strength = 1, log = "You spent the day in the gym. The rookies found the wall of names without you." } },

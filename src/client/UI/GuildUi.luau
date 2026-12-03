@@ -475,22 +475,77 @@ function GuildUi.attach(o: any)
 		p.Activated:Connect(onClick)
 		return p
 	end
-	local alertsPill = pill("Alerts", "ALERTS", Color3.fromRGB(255, 206, 110), 4, function()
-		acts.openAlerts()
-	end)
+	-- GUILD beside PARTY (where the strip has room: a phone's is full, and the Hunter app has a
+	-- GUILD tab)
 	local guildPill = pill("Guild", "GUILD", Color3.fromRGB(200, 232, 255), 5, function()
 		GuildUi.openGuild()
+	end)
+	-- ALERTS at the top right, beside STORE (client/App's quick bar), on every screen of a life
+	local alertsPill: TextButton? = nil
+	local ALERT_COLOR = Color3.fromRGB(255, 206, 110)
+	local shown, count = false, 0
+	local function paint()
+		if alertsPill then
+			alertsPill.Visible = shown
+			alertsPill.Text = if count > 0 then string.format('ALERTS <font color="#FF6E6E">%d</font>', count) else "ALERTS"
+		end
+	end
+	task.spawn(function()
+		-- (the app builds its quick bar a moment after this: look for it a few times)
+		local pg = o.gui and o.gui.Parent
+		local bar = nil
+		for _ = 1, 40 do
+			local quick = pg and pg:FindFirstChild("LifeSimQuickBar")
+			bar = quick and quick:FindFirstChild("QuickBar")
+			if bar then
+				break
+			end
+			task.wait(0.25)
+		end
+		if not bar then
+			return
+		end
+		local b = new("TextButton", {
+			Name = "QuickAlerts",
+			AutoButtonColor = true,
+			BackgroundColor3 = Color3.fromRGB(14, 12, 16),
+			BackgroundTransparency = 0.1,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = "ALERTS",
+			RichText = true,
+			FontFace = F.display,
+			TextSize = 14,
+			TextColor3 = ALERT_COLOR,
+			LayoutOrder = 0,
+			Visible = false,
+			Parent = bar,
+		}, { Kit.corner(16), Kit.stroke(ALERT_COLOR, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+		b.Activated:Connect(function()
+			acts.openAlerts()
+		end)
+		alertsPill = b
+		paint()
+	end)
+	local function roomy(): boolean
+		return hud.yearStrip.AbsoluteSize.X >= 560
+	end
+	local lastShow = false
+	hud.yearStrip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		guildPill.Visible = lastShow and roomy()
 	end)
 	local baseSetLife = hud.setLife
 	hud.setLife = function(self: any, life: any)
 		baseSetLife(self, life)
 		local hw = life and life.hw
 		local show = hw ~= nil and life.alive == true and (life.age or 0) >= 13 and not hw.beforeGates and not hw.rewritten
-		alertsPill.Visible = show
-		guildPill.Visible = show and (life.age or 0) >= 16
+		shown = show
+		count = if show then (hw.alerts or 0) else 0
+		paint()
+		lastShow = show and (life.age or 0) >= 16
+		guildPill.Visible = lastShow and roomy()
 		if show then
-			local n = hw.alerts or 0
-			alertsPill.Text = if n > 0 then string.format('ALERTS <font color="#FF6E6E">%d</font>', n) else "ALERTS"
 			guildPill.Text = if hw.guild then string.upper(hw.guild) else "GUILDS"
 		end
 	end

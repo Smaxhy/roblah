@@ -104,6 +104,8 @@ function GateAccess.install(S: any): any
 		for _, lot in liveView() do
 			local lv = G.lotView(lot, if player then ("u" .. player.UserId) else nil)
 			lv.live = true
+			local e = life.gd and life.gd.escrow and life.gd.escrow[lot.key]
+			lv.held = if e and lot.state == "open" then e.amount or 0 else 0
 			lv.secondsLeft = if lot.state == "open" then math.max(0, (lot.ends or os.time()) - os.time()) else 0
 			table.insert(live, lv)
 		end
