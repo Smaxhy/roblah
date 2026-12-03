@@ -4,9 +4,12 @@
 ]]
 
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
+local Sheets = require(script.Parent.Sheets)
 local Format = require(script.Parent.Format)
 local AvatarView = require(script.Parent.AvatarView)
 local Celebrate = require(script.Parent.Celebrate)
@@ -49,6 +52,64 @@ end
 local function fileText(life: any): string
 	return string.upper(Theme.word("fileNo", "File")) .. " " .. string.format("%04d", life.fileNo or 0)
 end
+
+-- "Gate Year 13" -> "GATE YEAR ", 13 (a label without a number at the end has no dial)
+local function splitYear(life: any): (string, number?)
+	local label = life.yearLabel or ("Year " .. tostring(life.year))
+	local word, num = string.match(label, "^(.-)(%-?%d+)$")
+	if word and num then
+		return string.upper(word), tonumber(num)
+	end
+	return string.upper(label), nil
+end
+
+-- AGE 9 · GATE YEAR 13 · NO WORK, in one row, its two numbers on odometers (UI/Motion) that roll
+-- when a year passes
+local function dialRow(props: any): any
+	local size = props.textSize or 13
+	local row = new("Frame", {
+		Name = props.name or "Dials",
+		BackgroundTransparency = 1,
+		Position = props.position,
+		Size = props.size,
+		ClipsDescendants = true,
+		Parent = props.parent,
+	}, { Kit.list(0, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
+	local function word(name: string, order: number, color: Color3?): TextLabel
+		return Kit.caps({ Name = name, Text = "", Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, TextSize = size, TextColor3 = color or C.sub, LayoutOrder = order, Parent = row })
+	end
+	local o: any = { frame = row }
+	word("AgeWord", 1).Text = "AGE "
+	o.age = Motion.odometer({ name = "AgeDial", textSize = size, font = F.display, color = props.ageColor or C.text, layoutOrder = 2, height = size + 3 })
+	o.age.frame.Parent = row
+	word("Sep", 3).Text = "  ·  "
+	o.yearWord = word("YearWord", 4)
+	o.year = Motion.odometer({ name = "YearDial", textSize = size, font = F.displayMed, color = C.sub, layoutOrder = 5, height = size + 3 })
+	o.year.frame.Parent = row
+	o.rest = word("Rest", 6)
+	function o.set(_, life: any, rest: string?, animate: boolean?)
+		o.age:set(life.age or 0, animate)
+		local yw, yn = splitYear(life)
+		o.yearWord.Text = yw
+		o.year.frame.Visible = yn ~= nil
+		if yn then
+			o.year:set(yn, animate)
+		end
+		o.rest.Text = if rest and rest ~= "" then "  ·  " .. string.upper(rest) else ""
+	end
+	return o
+end
+
+-- the birthdays a year button celebrates: grown up, and every new decade from twenty
+local function milestone(age: number): (string?, string?)
+	if age == 18 then
+		return "Eighteen", "You're an adult now."
+	elseif age >= 20 and age % 10 == 0 then
+		return "Age " .. tostring(age), "A new decade begins."
+	end
+	return nil, nil
+end
+Hud.milestone = milestone
 
 -- a stat's level: I to V, then (v0.13) VI at 100 and VII at 120, for a life whose limits broke,
 -- and (v0.17) on to XXI at 400
@@ -256,13 +317,14 @@ function Hud.build(ctx, parent)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = header,
 	}, { new("UITextSizeConstraint", { MaxTextSize = 28, MinTextSize = 16 }) })
-	self.subLabel = Kit.caps({
-		Position = UDim2.new(0, TEXT_X, 0, 48),
-		Size = UDim2.new(1, -96 - TEXT_X, 0, 16),
-		TextSize = 13,
-		TextColor3 = C.sub,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Parent = header,
+	-- AGE 9 · GATE YEAR 13 · NO WORK (the numbers roll when a year passes)
+	self.subDials = dialRow({
+		name = "SubLabel",
+		position = UDim2.new(0, TEXT_X, 0, 48),
+		size = UDim2.new(1, -96 - TEXT_X, 0, 16),
+		textSize = 13,
+		ageColor = C.accentHi,
+		parent = header,
 	})
 	self.moneyLabel = new("TextLabel", {
 		BackgroundTransparency = 1,
@@ -570,44 +632,578 @@ function Hud.build(ctx, parent)
 	self.lifeButton = menu
 	self.setMenuEnabled = setMenu
 
+	self.actionBar = bar
+	self:buildAgeButton(bar)
+	self:buildLeft()
+	-- (UI/Motion) the PARTY and GUILD pills that land in the year strip answer like buttons too
+	self.yearStrip.ChildAdded:Connect(function(child)
+		if child:IsA("GuiButton") then
+			Motion.attach(child, { hover = 1.05 })
+		end
+	end)
+	-- the actions badge bumps when its count changes
+	self.actionsBadge:GetPropertyChangedSignal("Text"):Connect(function()
+		if self.actionsBadge.Visible then
+			Motion.bump(self.actionsBadge)
+		end
+	end)
+	return self
+end
+
+-- ── THE YEAR BUTTON ──────────────────────────────────────────────────────────
+-- The most pressed button in the game, so it's the best one (UI/Motion):
+--   - lit and breathing while a year can pass; DECIDE pulses while a card waits (and brings it)
+--   - hover lifts it and brightens its edge; a press squashes it, with a ripple from the finger
+--   - a tap is a year. HOLD it (or Space, Enter, a pad's X) and a fill runs: let go at 2 or 5
+--     and that many years pass, one at a time, stopping the moment a card needs an answer.
+--     Sliding off it (or Esc, or a pad's B) cancels; a tap while they pass stops them.
+--   - the year turning: the age and year roll like an odometer, a light sweeps the life
+--     column, the new age lands with a pop; birthdays that matter and rank ups are celebrated
+-- How long a hold takes: nothing for a moment (a tap), then the fill; 2 years at the first
+-- mark, 5 at the end.
+Hud.HOLD = { start = 0.28, two = 0.45, five = 1.15, steps = { 2, 5 } }
+
+function Hud:buildAgeButton(bar: any)
+	-- the holder is where the button sits; behind the button inside it, a soft aura that breathes
+	local holder = new("Frame", {
+		Name = "AgeHolder",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 0),
+		Size = UDim2.new(0.4, -4, 0, 70),
+		Parent = bar,
+	})
+	self.ageHolder = holder
+	-- (two rings of light hugging it, a tight one and a wide soft one: a glow without an image)
+	local function ring(name: string, grow: number, thick: number, alpha: number, radius: number): UIStroke
+		local f = new("Frame", {
+			Name = name,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, grow, 1, grow),
+			BackgroundTransparency = 1,
+			ZIndex = 1,
+			Parent = holder,
+		}, { Kit.corner(radius) })
+		return new("UIStroke", { Color = C.accentHi, Thickness = thick, Transparency = alpha, Parent = f })
+	end
+	self.ageAura = ring("AgeAura", 4, 3, 0.6, 7)
+	self.ageAuraWide = ring("AgeAuraWide", 14, 7, 0.88, 12)
 	local age, setAge = Kit.button({
 		name = "AgeUp",
 		text = "",
 		style = "primary",
-		size = UDim2.new(0.4, -4, 0, 66),
-		position = UDim2.new(0.5, 0, 0.5, 0),
+		size = UDim2.fromScale(1, 1),
+		position = UDim2.fromScale(0.5, 0.5),
 		anchor = Vector2.new(0.5, 0.5),
+		hoverScale = 1.04,
+		pressScale = 0.93,
+		zIndex = 2,
+		-- (actions.ageUp plays the year's own sound)
+		sound = false,
 		onClick = function()
-			ctx.actions.ageUp()
+			self:ageActivated()
 		end,
 	})
-	age.Parent = bar
+	age.Parent = holder
 	self.ageButton = age
-	self.actionBar = bar
+	self.setAgeEnabled = function(on: boolean)
+		self.ageEnabled = on
+		setAge(on)
+	end
+	self.ageEnabled = true
 	-- (lit from above by Kit.button itself)
 	Kit.brackets(age, C.ink, 8, 2, 3)
 	-- crimson top edge
-	new("Frame", {
+	self.ageEdge = new("Frame", {
+		Name = "Edge",
 		BackgroundColor3 = C.crimson,
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 3),
-		ZIndex = 2,
+		ZIndex = 3,
 		Parent = age,
 	})
-	self.setAgeEnabled = setAge
-	self:buildLeft()
+	-- a glint that crosses the face now and then (a looped gradient: nothing runs per frame)
+	self.ageGlint = new("Frame", {
+		Name = "Glint",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = 3,
+		Parent = age,
+	}, { Kit.corner(Theme.sizes.corner) })
+	self.ageGlintGradient = new("UIGradient", {
+		Rotation = 18,
+		Offset = Vector2.new(-1.6, 0),
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.42, 1),
+			NumberSequenceKeypoint.new(0.5, 0.78),
+			NumberSequenceKeypoint.new(0.58, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+		Parent = self.ageGlint,
+	})
+	-- the hold fill: it runs across the face while you hold, with a mark at 2 years
+	self.ageFill = new("Frame", {
+		Name = "HoldFill",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundTransparency = 0.7,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(0, 1),
+		Visible = false,
+		ZIndex = 3,
+		Parent = age,
+	}, { Kit.corner(Theme.sizes.corner) })
+	local h = Hud.HOLD
+	self.ageMarks = new("Frame", { Name = "HoldMarks", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false, ZIndex = 4, Parent = age })
+	for _, at in { h.two / h.five } do
+		new("Frame", { Name = "Mark", BackgroundColor3 = C.onAccent or C.ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(at, 0, 1, -3), Size = UDim2.fromOffset(2, 12), ZIndex = 4, Parent = self.ageMarks })
+	end
+	-- the words: +1 YEAR (or DECIDE, or the count you're holding for) and the preview under it
 	self.ageLabel = new("TextLabel", {
+		Name = "AgeLabel",
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
 		Text = "",
 		RichText = true,
 		FontFace = F.display,
-		TextSize = 24,
-		TextColor3 = C.ink,
-		ZIndex = 3,
+		TextSize = 25,
+		TextColor3 = C.onAccent or C.ink,
+		ZIndex = 5,
 		Parent = age,
 	})
-	return self
+	self.ageLabelScale = new("UIScale", { Parent = self.ageLabel })
+	-- the key that does it, on a computer (a pad's X with a pad)
+	self.ageKey = new("TextLabel", {
+		Name = "KeyHint",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -7, 0, 7),
+		Size = UDim2.fromOffset(0, 14),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = C.onAccent or C.ink,
+		BackgroundTransparency = 0.82,
+		Text = "SPACE",
+		FontFace = F.mono,
+		TextSize = 9,
+		TextColor3 = C.onAccent or C.ink,
+		TextTransparency = 0.2,
+		Visible = false,
+		ZIndex = 5,
+		Parent = age,
+	}, { Kit.corner(3), Kit.padding(0, 4, 0, 4) })
+	self:showKeyHint()
+	pcall(function()
+		UserInputService.LastInputTypeChanged:Connect(function()
+			self:showKeyHint()
+		end)
+	end)
+
+	-- holding it: the pointer (a mouse or a finger) down on it, and up
+	age.InputBegan:Connect(function(input)
+		local t = input.UserInputType
+		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+			self:holdBegin("pointer")
+		end
+	end)
+	age.InputEnded:Connect(function(input)
+		local t = input.UserInputType
+		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+			self:holdEnd("pointer")
+		end
+	end)
+	age.MouseButton1Down:Connect(function()
+		self:holdBegin("pointer")
+	end)
+	age.MouseButton1Up:Connect(function()
+		self:holdEnd("pointer")
+	end)
+	-- sliding off it cancels a hold
+	age.MouseLeave:Connect(function()
+		Tip.hide(age)
+		if self.hold and self.hold.source == "pointer" then
+			self:holdCancel()
+		end
+	end)
+	-- on a computer, hovering it says what the next year holds
+	age.MouseEnter:Connect(function()
+		local ok, mouse = pcall(function()
+			return UserInputService.MouseEnabled
+		end)
+		if ok and mouse and self.life and self.life.alive then
+			Tip.show(age, if self.life.pending then "A card is waiting" else "Live a year", self:previewText(true))
+		end
+	end)
+	self.ageMood = nil
+	Motion.onLevel(function()
+		-- a new motion setting: the idle loops start again as that level has them
+		local mood = self.ageMood
+		self.ageMood = nil
+		if mood then
+			self:setAgeMood(mood)
+		end
+	end)
+end
+
+-- SPACE on a computer, X with a pad, nothing on a phone (the whole button is the target there)
+function Hud:showKeyHint()
+	local key = self.ageKey
+	if not key then
+		return
+	end
+	local ok, text = pcall(function()
+		local last = UserInputService:GetLastInputType()
+		if string.sub(last.Name, 1, 7) == "Gamepad" then
+			return "X"
+		end
+		if UserInputService.KeyboardEnabled and not (UserInputService.TouchEnabled and not UserInputService.MouseEnabled) then
+			return "SPACE"
+		end
+		return nil
+	end)
+	key.Visible = ok and text ~= nil
+	if ok and text then
+		key.Text = text
+	end
+end
+
+-- what the next press does, in a line: "AGE 26 NEXT · GATE SEASON · 2 ALERTS"
+function Hud:previewText(long: boolean?): string
+	local life = self.life
+	if not life then
+		return ""
+	end
+	if life.pending then
+		return if long then "Decide it to go on. The year waits for you." else "A CARD IS WAITING"
+	end
+	local parts = { string.format("AGE %d NEXT", (life.age or 0) + 1) }
+	local mood = (life.crisis and life.crisis.name) or (life.mood and life.mood.name)
+	if mood and long then
+		table.insert(parts, string.upper(mood))
+	end
+	local hw = life.hw
+	local alerts = if type(hw) == "table" then tonumber(hw.alerts) or 0 else 0
+	if alerts > 0 then
+		table.insert(parts, string.format("%d ALERT%s", alerts, if alerts == 1 then "" else "S"))
+	end
+	if long then
+		local text = table.concat(parts, "  ·  ")
+		local crew = self.crewAge
+		if crew then
+			return text .. "\nYour crew ages together: everyone presses, then the year turns."
+		end
+		return text .. "\nTap for a year. Hold to live 2 or 5, stopping at any card."
+	end
+	return table.concat(parts, " · ")
+end
+
+-- the button's mood: its color and what loops on it while it waits for you
+--   idle    a year can pass: the aura breathes, a glint crosses now and then
+--   decide  a card waits: warm, and DECIDE pulses
+--   busy    working, or nothing to do: still
+--   hold    held down / years passing: bright and still
+function Hud:setAgeMood(mood: string)
+	if self.ageMood == mood then
+		return
+	end
+	self.ageMood = mood
+	for _, h in self.ageLoops or {} do
+		h.stop()
+	end
+	self.ageLoops = {}
+	local function loop(inst, t, props, style, reverses)
+		local h = Motion.own(self.ageButton, Motion.loop(inst, t, props, style, reverses))
+		if h then
+			table.insert(self.ageLoops, h)
+		end
+	end
+	local warm = C.money or C.accentHi
+	local aura, wide, glint, labelScale = self.ageAura, self.ageAuraWide, self.ageGlintGradient, self.ageLabelScale
+	labelScale.Scale = 1
+	glint.Offset = Vector2.new(-1.6, 0)
+	if mood == "idle" then
+		aura.Color, wide.Color = C.accentHi, C.accent
+		aura.Transparency, wide.Transparency = 0.6, 0.88
+		self.ageEdge.BackgroundColor3 = C.crimson
+		loop(aura, 1.7, { Transparency = 0.15 }, Enum.EasingStyle.Sine)
+		loop(wide, 1.7, { Transparency = 0.62 }, Enum.EasingStyle.Sine)
+		loop(glint, 4.2, { Offset = Vector2.new(1.6, 0) }, Enum.EasingStyle.Linear, false)
+	elseif mood == "decide" then
+		aura.Color, wide.Color = warm, warm
+		aura.Transparency, wide.Transparency = if Motion.reduced() then 0.1 else 0.45, if Motion.reduced() then 0.6 else 0.85
+		self.ageEdge.BackgroundColor3 = warm
+		loop(aura, 0.6, { Transparency = 0 }, Enum.EasingStyle.Sine)
+		loop(wide, 0.6, { Transparency = 0.5 }, Enum.EasingStyle.Sine)
+		loop(labelScale, 0.6, { Scale = 1.07 }, Enum.EasingStyle.Sine)
+	elseif mood == "hold" then
+		aura.Color, wide.Color = Color3.new(1, 1, 1), C.accentHi
+		aura.Transparency, wide.Transparency = 0.1, 0.55
+		self.ageEdge.BackgroundColor3 = C.accentHi
+	else
+		aura.Transparency, wide.Transparency = 1, 1
+		self.ageEdge.BackgroundColor3 = C.crimson
+	end
+end
+
+-- ── pressing it ──
+-- (a tap is Activated; a hold is the pointer or a key held past HOLD.start)
+function Hud:ageActivated()
+	-- the release that ended a hold (or a cancel) also sends Activated: it's the hold's
+	if os.clock() - (self.holdUsedAt or -10) < 0.35 then
+		return
+	end
+	self:tap()
+end
+
+function Hud:tap()
+	if self.chain then
+		-- a tap while years pass stops them after the one in hand
+		self.chain.stop = true
+		self:refreshButtons()
+		return
+	end
+	if not self.ageEnabled then
+		return
+	end
+	self.ctx.actions.ageUp()
+end
+
+-- a hold can live several years when a year could pass now and nobody else decides when (a crew
+-- that ages together takes each year to a ready check)
+function Hud:canHold(): boolean
+	local life = self.life
+	return life ~= nil and life.alive == true and life.pending == nil and not self.busy and self.crewAge == nil and self.ageEnabled == true
+end
+
+function Hud:holdBegin(source: string)
+	if self.hold or self.chain then
+		return
+	end
+	if not self.ageEnabled then
+		return
+	end
+	local hold = { source = source, t0 = os.clock(), level = 1, can = self:canHold() }
+	self.hold = hold
+	if source == "key" then
+		Motion.setPressed(self.ageButton, true)
+	end
+	if hold.can then
+		hold.stopClock = Motion.onClock(function()
+			self:holdStep()
+		end)
+	end
+end
+
+function Hud:holdProgress(): number
+	local hold = self.hold
+	if not hold then
+		return 0
+	end
+	local h = Hud.HOLD
+	return math.clamp((os.clock() - hold.t0 - h.start) / h.five, 0, 1)
+end
+
+function Hud:holdStep()
+	local hold = self.hold
+	if not hold or hold.cancelled then
+		return
+	end
+	local h = Hud.HOLD
+	local elapsed = os.clock() - hold.t0
+	if elapsed < h.start then
+		return
+	end
+	local p = self:holdProgress()
+	if not hold.shown then
+		hold.shown = true
+		self.ageFill.Visible = true
+		self.ageMarks.Visible = true
+		self:setAgeMood("hold")
+	end
+	self.ageFill.Size = UDim2.fromScale(p, 1)
+	local level = if p >= 1 then 5 elseif p >= h.two / h.five then 2 else 1
+	if level ~= hold.level then
+		hold.level = level
+		Motion.bump(self.ageLabel)
+		Motion.sound("holdStep", { pitch = if level >= 5 then 1.25 else 1 })
+		Motion.haptic("step")
+		self:refreshButtons()
+	end
+	if level >= 5 and hold.stopClock then
+		-- full: nothing more to fill
+		hold.stopClock()
+		hold.stopClock = nil
+	end
+end
+
+local function endHoldVisuals(self)
+	local fill = self.ageFill
+	if fill.Visible then
+		Motion.tween(fill, 0.18, { Size = UDim2.fromScale(0, 1) })
+		task.delay(Motion.time(0.2, true), function()
+			if not self.hold then
+				fill.Visible = false
+				self.ageMarks.Visible = false
+			end
+		end)
+	end
+end
+
+function Hud:holdEnd(source: string)
+	local hold = self.hold
+	if not hold or hold.source ~= source then
+		return
+	end
+	self.hold = nil
+	if hold.stopClock then
+		hold.stopClock()
+	end
+	if source == "key" then
+		Motion.setPressed(self.ageButton, false)
+	end
+	endHoldVisuals(self)
+	if hold.cancelled then
+		self:refreshButtons()
+		return
+	end
+	if hold.level >= 2 then
+		self.holdUsedAt = os.clock()
+		Motion.sound("holdGo")
+		Motion.haptic("land")
+		self:ageYears(hold.level)
+	else
+		self:refreshButtons()
+		if source == "key" then
+			-- (a key's tap: a pointer's comes as Activated, straight after this)
+			Motion.ripple(self.ageButton, nil)
+			Motion.run(self.ageButton, function()
+				self:tap()
+			end)
+		end
+	end
+end
+
+function Hud:holdCancel()
+	local hold = self.hold
+	if not hold then
+		return
+	end
+	hold.cancelled = true
+	self.hold = nil
+	if hold.stopClock then
+		hold.stopClock()
+	end
+	if hold.source == "key" then
+		Motion.setPressed(self.ageButton, false)
+	end
+	self.holdUsedAt = os.clock()
+	if hold.shown then
+		Motion.sound("cancel")
+	end
+	endHoldVisuals(self)
+	self:refreshButtons()
+end
+
+-- what keeps a run of years going: a life that can take another year, nothing on screen waiting
+-- for an answer, nothing running over the HUD. Returns false and why not.
+function Hud:canAgeOn(): (boolean, string?)
+	local ctx = self.ctx
+	local st = ctx.state or {}
+	local life = st.life
+	if not life or not life.alive then
+		return false, "life"
+	end
+	if life.pending then
+		return false, "card"
+	end
+	if st.crew and st.crew.age then
+		return false, "crew"
+	end
+	if (ctx.battleOpen and ctx.battleOpen()) or (ctx.duelOpen and ctx.duelOpen()) then
+		return false, "fight"
+	end
+	if life.run and life.run.stage then
+		return false, "run"
+	end
+	local ok, ds = pcall(function()
+		return ctx.actions.decisionState and ctx.actions.decisionState()
+	end)
+	if ok and type(ds) == "table" and (ds.screen ~= "hud" or ds.cardOnScreen) then
+		return false, "screen"
+	end
+	if #Sheets.stack > 0 then
+		return false, "sheet"
+	end
+	if not self.root.Visible then
+		return false, "hidden"
+	end
+	return true, nil
+end
+
+-- several years, one at a time: each is a real +1 YEAR, and the run stops the moment a card
+-- needs an answer (or anything else takes the screen), or when you tap to stop it
+function Hud:ageYears(n: number): boolean
+	if self.chain then
+		return false
+	end
+	local ctx = self.ctx
+	local chain = { want = math.max(1, math.floor(n)), done = 0, step = 1, stop = false }
+	self.chain = chain
+	self:refreshButtons()
+	task.spawn(function()
+		local st = ctx.state
+		for i = 1, chain.want do
+			-- (wait out whatever the last year set off: its report, a cutscene, a fight's screen)
+			for _ = 1, 400 do
+				if not (st.busy or st.applying or st.cinema) then
+					break
+				end
+				task.wait(0.05)
+			end
+			if chain.stop then
+				chain.why = "stopped"
+				break
+			end
+			local ok, why = self:canAgeOn()
+			if not ok then
+				chain.why = why
+				break
+			end
+			chain.step = i
+			self:refreshButtons()
+			local before = st.life and st.life.age
+			ctx.actions.ageUp()
+			for _ = 1, 400 do
+				if not (st.busy or st.applying) then
+					break
+				end
+				task.wait(0.05)
+			end
+			local after = st.life
+			if not after or after.age == before then
+				chain.why = "stalled" -- (the server said no, or the crew holds the year)
+				break
+			end
+			chain.done += 1
+			if after.pending then
+				chain.why = "card"
+				break
+			end
+			if i < chain.want then
+				-- a beat to see the year land before the next
+				task.wait(if Motion.level == "reduced" then 0.25 elseif Motion.level == "lite" then 0.4 else 0.6)
+			end
+		end
+		self.lastChain = chain
+		self.chain = nil
+		self:refreshButtons()
+		if chain.why == "card" then
+			-- (the card is up: the button, now DECIDE, gives a nudge)
+			Motion.pop(self.ageButton, 1.06)
+		end
+	end)
+	return true
 end
 
 -- ── pieces of the life screen, each built by its own function ───────────────
@@ -867,10 +1463,26 @@ function Hud:buildLeft()
 		ZIndex = 3,
 		Parent = stage,
 	})
+	-- the age, big, in the corner of the stage: it rolls over when a year passes
+	local dial = new("Frame", {
+		Name = "StageAge",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 10, 1, -6),
+		Size = UDim2.fromOffset(0, 0),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		ZIndex = 3,
+		Parent = stage,
+	}, { Kit.list(-4) })
+	Kit.caps({ Name = "Word", Text = "AGE", Size = UDim2.fromOffset(40, 12), TextSize = 10, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 3, Parent = dial })
+	self.stageAge = Motion.odometer({ name = "StageDial", textSize = 32, font = F.display, color = C.text, layoutOrder = 2, height = 36, zIndex = 3 })
+	self.stageAge.frame.Parent = dial
+	self.stageDial = dial
 	local stageTap = new("TextButton", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 4, Parent = stage })
 	stageTap.Activated:Connect(function()
 		ctx.actions.openLife()
 	end)
+	self.stage = stage
 	self.leftName = new("TextLabel", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(0, 240),
@@ -883,7 +1495,7 @@ function Hud:buildLeft()
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = left,
 	})
-	self.leftSub = Kit.caps({ Position = UDim2.fromOffset(0, 272), Size = UDim2.new(1, -110, 0, 16), TextSize = 13, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Parent = left })
+	self.leftDials = dialRow({ name = "LeftSub", position = UDim2.fromOffset(0, 272), size = UDim2.new(1, -110, 0, 16), textSize = 13, ageColor = C.accentHi, parent = left })
 	self.leftWork = Kit.caps({ Position = UDim2.fromOffset(0, 290), Size = UDim2.new(1, -110, 0, 16), TextSize = 12, TextColor3 = C.accent, TextTruncate = Enum.TextTruncate.AtEnd, Parent = left })
 	-- your nature: the stat you lean on
 	self.leftNature = new("TextLabel", {
@@ -978,23 +1590,41 @@ function Hud:refreshButtons()
 	local pending = life and life.pending ~= nil
 	local alive = life and life.alive
 	local canAct = alive and not pending and not self.busy
-	-- with a card waiting, the button says DECIDE and brings the card back
-	self.setAgeEnabled(canAct == true or (alive == true and pending and not self.busy))
+	-- with a card waiting, the button says DECIDE and brings the card back; while years pass, a
+	-- tap stops them (so it stays pressable while each one is fetched)
+	self.setAgeEnabled(canAct == true or (alive == true and pending and not self.busy) or self.chain ~= nil)
 	self.setActivitiesEnabled(canAct == true)
 	self.setMenuEnabled(not self.busy)
 	local crewAge = self.crewAge
-	if pending then
-		self.ageLabel.Text = "DECIDE"
+	local function two(title: string, sub: string): string
+		return title .. '\n<font size="11" face="RobotoMono">' .. sub .. "</font>"
+	end
+	local chain, hold = self.chain, self.hold
+	local mood = "busy"
+	if chain then
+		-- years passing: which one, and how to stop
+		self.ageLabel.Text = two(string.format("YEAR %d OF %d", chain.step or 1, chain.want), if chain.stop then "STOPPING" else "TAP TO STOP")
+		mood = "hold"
+	elseif hold and hold.shown and not hold.cancelled then
+		self.ageLabel.Text = two(if hold.level >= 2 then string.format("%d YEARS", hold.level) else "HOLD", if hold.level >= 5 then "LET GO" elseif hold.level >= 2 then "LET GO, OR HOLD FOR 5" else "HOLD FOR 2 OR 5")
+		mood = "hold"
+	elseif pending then
+		self.ageLabel.Text = two("DECIDE", "A CARD IS WAITING")
+		mood = if alive and not self.busy then "decide" else "busy"
 	elseif life and crewAge and crewAge.youReady then
 		-- waiting on the crew: press again to take it back
 		self.ageLabel.Text = string.format('READY %d/%d\n<font size="11" face="RobotoMono">WAITING FOR YOUR CREW</font>', crewAge.ready or 0, crewAge.total or 0)
+		mood = "busy"
 	elseif life and crewAge then
 		self.ageLabel.Text = string.format('+1 YEAR\n<font size="11" face="RobotoMono">CREW READY %d/%d</font>', crewAge.ready or 0, crewAge.total or 0)
+		mood = if canAct then "idle" else "busy"
 	elseif life then
-		self.ageLabel.Text = '+1 YEAR\n<font size="11" face="RobotoMono">TURN ' .. (life.age + 1) .. "</font>"
+		self.ageLabel.Text = two("+1 YEAR", self:previewText(false))
+		mood = if canAct then "idle" else "busy"
 	else
 		self.ageLabel.Text = "+1 YEAR"
 	end
+	self:setAgeMood(mood)
 end
 
 function Hud:setLife(life)
@@ -1018,13 +1648,17 @@ function Hud:setLife(life)
 	end
 	self.nameLabel.Text = string.upper(life.first .. " " .. life.last)
 	local work = if life.career then (life.career.rank .. ", " .. life.career.name) else "No work"
-	self.subLabel.Text = string.upper(string.format("Age %d  ·  %s  ·  %s", life.age, life.yearLabel or ("Year " .. tostring(life.year)), work))
+	-- the same life a year (or more) on: the numbers roll and the year is marked (Hud:yearPassed)
+	local sameLife = previous ~= nil and previous.id == life.id
+	local aged = sameLife and (life.age or 0) > (previous.age or 0)
+	self.subDials:set(life, work, aged)
 	self.moneyLabel.Text = Format.number(life.money)
 	self.moneyLabel.TextColor3 = if life.money < 0 then C.bad else C.money
 	if self.left then
 		self.leftFile.Text = self.fileLabel.Text
 		self.leftName.Text = self.nameLabel.Text
-		self.leftSub.Text = string.upper(string.format("Age %d  ·  %s", life.age, life.yearLabel or ("Year " .. tostring(life.year))))
+		self.leftDials:set(life, nil, aged)
+		self.stageAge:set(life.age or 0, aged)
 		self.leftWork.Text = string.upper(work)
 		self.leftPlace.Text = self.placeLabel.Text
 		self.leftMoney.Text = self.moneyLabel.Text
@@ -1197,6 +1831,16 @@ function Hud:setLife(life)
 	end
 
 	-- feedback for the same life (not when a new one starts)
+	if aged then
+		self:yearPassed(previous, life)
+	end
+	if sameLife and hunter then
+		-- a rank up while living your life (an awakening has a scene of its own)
+		local was = Hud.rankOf(previous)
+		if rank and was and was >= 1 and rank > was then
+			self:celebrate("Rank up", string.format("%s-rank Hunter", Theme.rankLetters[rank] or "?"), Theme.rankColor(rank), "rankUp")
+		end
+	end
 	if previous and previous.id == life.id then
 		for key, bar in self.statBars do
 			popup(bar.anchor, (life.stats[key] or 0) - (previous.stats[key] or 0))
@@ -1281,7 +1925,8 @@ function Hud:setWide(wide: boolean, leftW: number?)
 	if self.activitiesButton then
 		self.activitiesButton.Visible = not wide
 	end
-	local age, life = self.ageButton, self.lifeButton
+	-- (the year button moves with its holder: the aura behind it comes along)
+	local age, life = self.ageHolder, self.lifeButton
 	if age and life then
 		if wide then
 			life.AnchorPoint = Vector2.new(0, 0.5)
@@ -1289,14 +1934,14 @@ function Hud:setWide(wide: boolean, leftW: number?)
 			life.Size = UDim2.new(0.3, -6, 0, 56)
 			age.AnchorPoint = Vector2.new(1, 0.5)
 			age.Position = UDim2.new(1, 0, 0.5, 0)
-			age.Size = UDim2.new(0.7, -6, 0, 66)
+			age.Size = UDim2.new(0.7, -6, 0, 70)
 		else
 			life.AnchorPoint = Vector2.new(1, 0.5)
 			life.Position = UDim2.new(1, 0, 0.5, 0)
 			life.Size = UDim2.new(0.3, -6, 0, 56)
 			age.AnchorPoint = Vector2.new(0.5, 0.5)
 			age.Position = UDim2.new(0.5, 0, 0.5, 0)
-			age.Size = UDim2.new(0.4, -4, 0, 66)
+			age.Size = UDim2.new(0.4, -4, 0, 70)
 		end
 	end
 	self:layout()
@@ -1422,14 +2067,10 @@ function Hud:nextOrder()
 	return self.order
 end
 
-local function fadeIn(inst: Instance)
-	for _, d in inst:GetDescendants() do
-		if d:IsA("TextLabel") then
-			local target = d.TextTransparency
-			d.TextTransparency = 1
-			Kit.tween(d, 0.35, { TextTransparency = target })
-		end
-	end
+-- a new line of the report arrives: it fades in as it slides the last few pixels into place, a
+-- beat after the line before it (UI/Motion)
+local function fadeIn(inst: Instance, delay: number?)
+	Motion.slideIn(inst, delay, 18)
 end
 
 -- an entry with a colored rule down its left edge: the frame's own background,
@@ -1709,15 +2350,33 @@ function Hud:entryView(entry)
 	return frame
 end
 
-function Hud:addEntry(entry, animate: boolean?)
+-- animate: false (the log as it was), true, or the delay (seconds) before it arrives: the year's
+-- report comes in a line at a time (Hud:appendEntries)
+function Hud:addEntry(entry, animate: any)
 	-- THE FEED (UI/Feed): a scene, something you did, or a year turning is a card; what followed
 	-- from it lands on that card as chips and notes
 	local kind = entry.kind
 	if kind == "cutscene" then
 		return -- played full-screen (UI/Cutscene), not listed
 	end
+	local delay = if type(animate) == "number" then animate else 0
 	if Feed.ATTACH[kind] and self.card and self.card.frame.Parent then
+		if not animate then
+			self.card:add(entry)
+			return
+		end
+		-- what it added to the card fades in in its turn (chips and notes don't slide: they sit
+		-- in rows that would jiggle)
+		local seen = {}
+		for _, d in self.card.frame:GetDescendants() do
+			seen[d] = true
+		end
 		self.card:add(entry)
+		for _, d in self.card.frame:GetDescendants() do
+			if not seen[d] and d:IsA("GuiObject") and d.Parent and (seen[d.Parent] or d.Parent == self.card.frame) then
+				Motion.slideIn(d, delay, 0)
+			end
+		end
 		return
 	end
 	local view
@@ -1750,7 +2409,7 @@ function Hud:addEntry(entry, animate: boolean?)
 		end
 	end
 	if animate then
-		fadeIn(view)
+		fadeIn(view, delay)
 	end
 end
 
@@ -1775,10 +2434,88 @@ function Hud:resetLog(entries)
 end
 
 function Hud:appendEntries(entries)
-	for _, e in entries do
-		self:addEntry(e, true)
+	-- a line at a time: each a beat after the last (the whole report in under a second)
+	local step = if Motion.level == "reduced" then 0 else 0.07
+	for i, e in entries do
+		self:addEntry(e, math.min(i - 1, 12) * step)
 	end
 	self:scrollToEnd(true)
+end
+
+-- ── the year turning ─────────────────────────────────────────────────────────
+-- (the odometers rolled in setLife) a light sweeps the life column, the new age lands with a pop
+-- and a sound, and a birthday that matters is celebrated
+function Hud:yearPassed(previous: any, life: any)
+	local warm = C.accentHi
+	if self.logPanel then
+		Motion.sweep(self.logPanel, warm)
+	end
+	if self.full and self.stage then
+		Motion.sweep(self.stage, warm, 0.6)
+	elseif self.header and self.header.Visible then
+		Motion.sweep(self.header, warm, 0.6)
+	end
+	task.delay(Motion.time(0.3, true), function()
+		local dial = if self.full and self.stageDial then self.stageDial else self.subDials.age.frame
+		Motion.pop(dial, 1.22)
+		Motion.sound("yearLand")
+		Motion.haptic("land")
+	end)
+	-- (a run of years celebrates the birthdays it passes, each in its turn)
+	for a = (previous.age or 0) + 1, life.age or 0 do
+		local title, sub = milestone(a)
+		if title then
+			self:celebrate(title, sub, C.money or warm, "unlock")
+		end
+	end
+end
+
+-- a banner over the screen (UI/Celebrate, through the app); sound: the cue it plays
+function Hud:celebrate(title: string, sub: string?, color: Color3?, sound: string?)
+	local ctx = self.ctx
+	self.celebrated = self.celebrated or {}
+	table.insert(self.celebrated, title)
+	if ctx.celebrate then
+		pcall(ctx.celebrate, title, sub, color, { sound = sound })
+	end
+end
+
+-- ── the phone's tabs: a dot (or a count) on one with something new (UI/SidePanel says what) ──
+function Hud:setNavBadge(id: string, count: number?)
+	local b = self.navButtons and self.navButtons[id]
+	if not b then
+		return
+	end
+	local badge = b:FindFirstChild("NewBadge")
+	local n = count or 0
+	if n <= 0 then
+		if badge then
+			badge.Visible = false
+		end
+		return
+	end
+	if not badge then
+		badge = new("TextLabel", {
+			Name = "NewBadge",
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 4, 0, -5),
+			Size = UDim2.fromOffset(16, 16),
+			BackgroundColor3 = C.crimson,
+			Text = "",
+			FontFace = F.display,
+			TextSize = 11,
+			TextColor3 = C.text,
+			ZIndex = (b.ZIndex or 1) + 3,
+			Parent = b,
+		}, { Kit.round() })
+	end
+	local was = if badge.Visible then badge.Text else nil
+	badge.Text = if n > 1 then tostring(math.min(n, 99)) else ""
+	badge.Size = if n > 1 then UDim2.fromOffset(18, 18) else UDim2.fromOffset(12, 12)
+	if not badge.Visible or was ~= badge.Text then
+		badge.Visible = true
+		Motion.pulse(badge, 3)
+	end
 end
 
 return Hud

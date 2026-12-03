@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local UI = script.Parent:WaitForChild("UI")
 local Theme = require(UI:WaitForChild("Theme"))
 local Kit = require(UI:WaitForChild("Kit"))
+local Motion = require(UI:WaitForChild("Motion"))
 local Hud = require(UI:WaitForChild("Hud"))
 local EventCard = require(UI:WaitForChild("EventCard"))
 local ClashView = require(UI:WaitForChild("ClashView"))
@@ -293,7 +294,10 @@ function App.start()
 			TextColor3 = C.text,
 			Parent = toastBox,
 		}, { Kit.corner(2), Kit.padding(0, 16, 0, 16), Kit.stroke(C.accent, 1, 0.3) })
+		-- (UI/Motion) in with a little pop, out the same way as everything else
+		Motion.enter(t, 0.9)
 		task.delay(2.4, function()
+			Motion.exit(t, 0.94)
 			Kit.tween(t, 0.3, { BackgroundTransparency = 1, TextTransparency = 1 })
 			task.wait(0.3)
 			t:Destroy()
@@ -468,6 +472,7 @@ function App.start()
 		hud:setMusicLabel(on)
 		Sfx.setVolume(settings.sfxVolume or 0.8)
 		Kit.effects = settings.effects ~= false
+		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
 		Layout.setPref(settings.uiScale or "auto")
 	end
@@ -499,8 +504,12 @@ function App.start()
 	side:setDaily(hello.dailyEvent)
 	side:setWorld(state.world)
 
-	ctx.celebrate = function(title: string, sub: string?, color: Color3?)
-		Celebrate.banner(ctx, toastColumn, { title = title, sub = sub, color = color or C.accentHi })
+	ctx.celebrate = function(title: string, sub: string?, color: Color3?, extra: any?)
+		local opts = { title = title, sub = sub, color = color or C.accentHi }
+		for k, v in extra or {} do
+			opts[k] = v -- (sound: the cue it plays, hold: how long it stays)
+		end
+		Celebrate.banner(ctx, toastColumn, opts)
 	end
 	-- UI modules play sound effects through ctx.sfx("parry") (Config.sfx)
 	ctx.sfx = function(name: string, opts: any?)
@@ -1323,6 +1332,50 @@ function App.start()
 			end
 		end
 	end
+
+	-- (UI/Hud) THE YEAR BUTTON'S KEYS: Space, or Enter when no button is selected, or a pad's X,
+	-- on the life screen with nothing over it and nothing typed into. Tapped, a year; held, the
+	-- button's hold (2 or 5 years); Esc or a pad's B lets a hold go.
+	local AGE_KEYS = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.KeypadEnter] = true, [Enum.KeyCode.ButtonX] = true }
+	function actions.ageKeyAllowed(input: any, processed: boolean?): boolean
+		if processed or not AGE_KEYS[input.KeyCode] then
+			return false
+		end
+		local okBox, box = pcall(function()
+			return UserInputService:GetFocusedTextBox()
+		end)
+		if okBox and box ~= nil then
+			return false
+		end
+		local gui = mainColumn.Parent
+		if currentScreen ~= "hud" or not hud.root.Visible or (gui and gui:IsA("ScreenGui") and not gui.Enabled) then
+			return false -- (walking the city turns the menus off: Space is a jump there)
+		end
+		if #Sheets.stack > 0 or closeEvent ~= nil or state.cinema or (side.drawer and side.drawer.isOpen) then
+			return false
+		end
+		if input.KeyCode ~= Enum.KeyCode.Space and input.KeyCode ~= Enum.KeyCode.ButtonX then
+			local okSel, selected = pcall(function()
+				return GuiService.SelectedObject
+			end)
+			if okSel and selected ~= nil then
+				return false -- (Enter presses the selected button)
+			end
+		end
+		return true
+	end
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB) and hud.hold and hud.hold.source == "key" then
+			hud:holdCancel()
+		elseif actions.ageKeyAllowed(input, processed) then
+			hud:holdBegin("key")
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if AGE_KEYS[input.KeyCode] then
+			hud:holdEnd("key")
+		end
+	end)
 
 	-- ── duels ──
 	function actions.duelChallenge(userId: number)
@@ -2716,6 +2769,20 @@ function App.start()
 		}, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
+		-- (UI/Motion) every pill here, ours and the ones others add (ALERTS), lifts and squashes
+		-- like a button, and bumps when what it says changes (a count going up)
+		local function livePill(b: Instance)
+			if not b:IsA("GuiButton") then
+				return
+			end
+			Motion.attach(b :: any, { hover = 1.06, press = 0.92 })
+			b:GetPropertyChangedSignal("Text"):Connect(function()
+				if (b :: any).Visible then
+					Motion.bump(b)
+				end
+			end)
+		end
+		bar.ChildAdded:Connect(livePill)
 		local function pill(name: string, text: string, color: Color3, order: number, onClick)
 			local b = new("TextButton", {
 				Name = name,
