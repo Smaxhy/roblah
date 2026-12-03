@@ -4,8 +4,8 @@ A BLENDERPROC SHOWCASE (BitLeveling): kit meshes dropped at random, dataset-styl
 Runs inside BlenderProc (GPL-3, DLR-RM/BlenderProc) with an external bpy, not our Blender 5 venv:
 BlenderProc 2.8 wants Blender 4.2 and normally downloads it from download.blender.org; with
 USE_EXTERNAL_BPY_MODULE=1 it uses the pip `bpy==4.2.0` module instead (Python 3.11).
-tools/blender/setup_tools.sh makes that venv (tools/blender/.tools/bproc-venv); beauty.py's
-`dataset` subject runs this file in it:
+`tools/blender/setup_tools.sh blenderproc` makes that venv (tools/blender/.tools/bproc-venv), with
+the BlenderProc checkout on its path; run this file in it:
 
     USE_EXTERNAL_BPY_MODULE=1 tools/blender/.tools/bproc-venv/bin/python tools/blender/bproc_dataset.py \
         --out tools/blender/out/beauty/dataset --roles head_beast,body_quad,claw,horn --count 14 --views 4
