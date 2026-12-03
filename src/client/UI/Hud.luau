@@ -661,6 +661,8 @@ end
 --     column, the new age lands with a pop; birthdays that matter and rank ups are celebrated
 -- How long a hold takes: nothing for a moment (a tap), then the fill; 2 years at the first
 -- mark, 5 at the end.
+-- how long the pointer rests on the year button before its tip comes up
+Hud.TIP_DELAY = 0.6
 Hud.HOLD = { start = 0.28, two = 0.45, five = 1.15, steps = { 2, 5 } }
 
 function Hud:buildAgeButton(bar: any)
@@ -804,6 +806,9 @@ function Hud:buildAgeButton(bar: any)
 	age.InputBegan:Connect(function(input)
 		local t = input.UserInputType
 		if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+			-- a press puts the hover tip away (it would sit over the count)
+			self.ageTipToken = (self.ageTipToken or 0) + 1
+			Tip.hide(age)
 			self:holdBegin("pointer")
 		end
 	end)
@@ -821,19 +826,31 @@ function Hud:buildAgeButton(bar: any)
 	end)
 	-- sliding off it cancels a hold
 	age.MouseLeave:Connect(function()
+		self.ageTipToken = (self.ageTipToken or 0) + 1
 		Tip.hide(age)
 		if self.hold and self.hold.source == "pointer" then
 			self:holdCancel()
 		end
 	end)
-	-- on a computer, hovering it says what the next year holds
+	-- on a computer, resting on it a moment says what the next year holds (not at once: a quick
+	-- tap shouldn't flash a tip over the button)
 	age.MouseEnter:Connect(function()
 		local ok, mouse = pcall(function()
 			return UserInputService.MouseEnabled
 		end)
-		if ok and mouse and self.life and self.life.alive then
-			Tip.show(age, if self.life.pending then "A card is waiting" else "Live a year", self:previewText(true))
+		if not (ok and mouse) then
+			return
 		end
+		self.ageTipToken = (self.ageTipToken or 0) + 1
+		local mine = self.ageTipToken
+		task.delay(Hud.TIP_DELAY, function()
+			if self.ageTipToken ~= mine or self.hold or self.chain or not age.Parent then
+				return
+			end
+			if self.life and self.life.alive then
+				Tip.show(age, if self.life.pending then "A card is waiting" else "Live a year", self:previewText(true))
+			end
+		end)
 	end)
 	self.ageMood = nil
 	Motion.onLevel(function()

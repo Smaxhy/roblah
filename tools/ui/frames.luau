@@ -82,7 +82,7 @@ local function realOf(p)
 	return h.realOf[p]
 end
 local function input(kind: string, btn: any, fx: number?, fy: number?): any
-	local real = realOf(btn)
+	local real = btn -- (the proxy: it works out where things are on screen)
 	local pos, size = real.AbsolutePosition, real.AbsoluteSize
 	return {
 		UserInputType = Enum.UserInputType[kind],
