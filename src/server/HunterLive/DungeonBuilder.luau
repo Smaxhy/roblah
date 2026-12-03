@@ -3225,7 +3225,7 @@ function DungeonBuilder.build(spec: any): any
 	end
 
 	-- the rooms, in walking order (rooms[i] is stage i), and every room to build (units)
-	local rooms, units = {}, {}
+	local rooms, units, extras = {}, {}, {}
 	local arenaRoom = nil
 	if kindOf == "arena" then
 		-- ONE great room: every stage of the raid is fought in it, its boss at its far end
@@ -3397,7 +3397,7 @@ function DungeonBuilder.build(spec: any): any
 				room.enterFrom = { side = sideB, off = offB }
 				room.gaps.centred = false
 				from.gaps.centred = false
-				table.insert(units, room)
+				table.insert(extras, room)
 				from.annexes = from.annexes or {}
 				table.insert(from.annexes, room)
 			end
@@ -3433,7 +3433,7 @@ function DungeonBuilder.build(spec: any): any
 				pair[1].alt = pair[2]
 				pair[2].isAlt = true
 				units[i] = pair[1]
-				table.insert(units, pair[2])
+				table.insert(extras, pair[2])
 				zNear -= Dw + WT * 2
 				i += 1
 				-- (where they meet)
@@ -3480,6 +3480,9 @@ function DungeonBuilder.build(spec: any): any
 		table.insert(rooms[1].gaps.near, 0)
 		rooms[1].sealedEntry = true
 		for _, room in units do
+			planTerrain(room, rand)
+		end
+		for _, room in extras do
 			planTerrain(room, rand)
 		end
 	end
@@ -3691,7 +3694,7 @@ function DungeonBuilder.build(spec: any): any
 		for i, room in rooms do
 			layoutRooms[i] = buildRoom(room, i, "Room" .. tostring(i))
 		end
-		for k, room in units do
+		for k, room in extras do
 			if not built[room] then
 				local tag = if room.isAlt then "Room" .. room.index .. "b" else "Room" .. room.index .. "x" .. tostring(room.annex or k)
 				local e = buildRoom(room, room.index, tag)
@@ -3742,6 +3745,9 @@ function DungeonBuilder.build(spec: any): any
 		b.into = holder
 		local all = {}
 		for _, r in units do
+			table.insert(all, r)
+		end
+		for _, r in extras do
 			table.insert(all, r)
 		end
 		table.sort(all, function(x: any, y: any): boolean
