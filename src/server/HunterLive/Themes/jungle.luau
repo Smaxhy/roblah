@@ -7,7 +7,7 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local STONE, MOSS, VINE, LEAF = rgb(128, 132, 106), rgb(70, 110, 56), rgb(54, 90, 40), rgb(60, 130, 60)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(70, 16, 16) else rgb(40, 90, 60), if b.red then rgb(130, 40, 30) else rgb(120, 180, 120))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(70, 16, 16) else rgb(24, 56, 40), if b.red then rgb(130, 40, 30) else rgb(80, 120, 80))
 		local r = b.rand
 		for _ = 1, 8 do
 			local s = r(40, 70)

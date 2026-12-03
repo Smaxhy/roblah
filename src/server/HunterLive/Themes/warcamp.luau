@@ -7,7 +7,7 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local HIDE, WOOD, IRON, CLOTH = rgb(150, 116, 84), rgb(96, 68, 44), rgb(70, 66, 66), rgb(140, 30, 26)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(90, 14, 16) else rgb(120, 60, 40), if b.red then rgb(160, 40, 30) else rgb(210, 130, 80))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(90, 14, 16) else rgb(70, 34, 24), if b.red then rgb(160, 40, 30) else rgb(140, 80, 50))
 		local r = b.rand
 		-- smoke from the camp's fires, rising in columns far off
 		for _ = 1, 6 do

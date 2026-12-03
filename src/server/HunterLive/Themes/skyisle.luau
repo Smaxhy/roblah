@@ -6,9 +6,9 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local GRASS, ROCK, CLOUD, WATER = rgb(110, 170, 90), rgb(130, 120, 110), rgb(240, 244, 250), rgb(170, 220, 255)
+	local GRASS, ROCK, CLOUD, WATER = rgb(90, 140, 76), rgb(120, 110, 100), rgb(150, 156, 170), rgb(120, 180, 220)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(100, 160, 240), if b.red then rgb(200, 90, 80) else rgb(200, 230, 255))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(50, 80, 130), if b.red then rgb(200, 90, 80) else rgb(110, 130, 160))
 		local r = b.rand
 		-- the sea of cloud far below, other islands floating far off
 		b:deco(V3(size.X, 2, size.Z), CFrame.new(mid.X, rooms[1].floorY - 70, mid.Z), CLOUD, M.Neon, { transparency = 0.15, name = "CloudSea" })

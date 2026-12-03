@@ -7,7 +7,7 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local STONE, CUT, WOOD = rgb(186, 180, 168), rgb(214, 208, 196), rgb(120, 90, 60)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(80, 20, 20) else rgb(150, 160, 170), if b.red then rgb(140, 50, 40) else rgb(210, 210, 200))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(80, 20, 20) else rgb(70, 76, 84), if b.red then rgb(140, 50, 40) else rgb(130, 126, 116))
 		local r = b.rand
 		-- the quarry's rim, cut cliffs far off
 		for side = -1, 1, 2 do
@@ -19,8 +19,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Cutting Floor", "The Crane Terrace", "The Unfinished", "The Spoil Heap" }, boss = "The Foreman's Pit", ["break"] = "The Slipped Face" },
-		floor = { rgb(170, 164, 150), M.Limestone },
-		wall = { rgb(196, 190, 176), M.Limestone },
+		floor = { rgb(150, 144, 132), M.Limestone },
+		wall = { rgb(168, 162, 150), M.Limestone },
 		trim = { rgb(130, 100, 70), M.Wood },
 		light = rgb(255, 236, 200),
 		bright = 3.5,

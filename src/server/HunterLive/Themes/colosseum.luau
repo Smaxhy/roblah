@@ -7,7 +7,7 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local STONE, TIER, CLOTH = rgb(206, 190, 160), rgb(180, 164, 136), rgb(170, 40, 40)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(110, 20, 20) else rgb(110, 170, 230), if b.red then rgb(170, 60, 50) else rgb(230, 220, 190))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(110, 20, 20) else rgb(50, 80, 120), if b.red then rgb(170, 60, 50) else rgb(130, 120, 100))
 		-- the sun, high over the far end
 		local sun = b:deco(V3(1, 40, 40), CFrame.new(mid.X - size.X * 0.15, mid.Y - 10, mid.Z - size.Z * 0.35) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 250, 220), M.Neon, { shape = CYL, name = "Sun" })
 		sun.CastShadow = false
@@ -18,8 +18,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Holding Pens", "The Practice Sand", "The Champions' Tunnel", "The Lower Ring" }, boss = "The Great Arena", ["break"] = "The Broken Stands" },
-		floor = { rgb(224, 200, 150), M.Sand },
-		wall = { rgb(196, 180, 150), M.Sandstone },
+		floor = { rgb(190, 166, 120), M.Sand },
+		wall = { rgb(170, 154, 126), M.Sandstone },
 		trim = { rgb(150, 136, 110), M.Sandstone },
 		light = rgb(255, 240, 210),
 		bright = 3.4,

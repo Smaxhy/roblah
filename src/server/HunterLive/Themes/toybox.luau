@@ -14,13 +14,13 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Block Pile", "The Tin Parade", "The Rug Road", "The Shelf Below" }, boss = "The Wind-Up Stage", ["break"] = "The Spilled Box" },
-		floor = { rgb(200, 170, 120), M.WoodPlanks },
-		wall = { rgb(240, 214, 160), M.SmoothPlastic },
-		roof = { rgb(120, 170, 230), M.SmoothPlastic },
+		floor = { rgb(150, 116, 80), M.WoodPlanks },
+		wall = { rgb(186, 160, 120), M.SmoothPlastic },
+		roof = { rgb(80, 120, 180), M.SmoothPlastic },
 		trim = { rgb(230, 80, 90), M.SmoothPlastic },
 		bands = { { 9, 2.2, rgb(90, 160, 220), M.SmoothPlastic } },
 		light = rgb(255, 236, 190),
-		bright = 2.8,
+		bright = 2.2,
 		door = "slab",
 		doorColor = rgb(250, 200, 60),
 		doorMaterial = M.SmoothPlastic,

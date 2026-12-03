@@ -8,7 +8,7 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local SAND, BAND, WOOD, EGG = rgb(196, 110, 76), rgb(220, 150, 100), rgb(110, 84, 60), rgb(230, 214, 190)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(110, 20, 20) else rgb(140, 190, 230), if b.red then rgb(180, 60, 40) else rgb(255, 200, 150))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(110, 20, 20) else rgb(60, 90, 120), if b.red then rgb(180, 60, 40) else rgb(150, 110, 80))
 		local r = b.rand
 		-- the far canyon walls, banded, and wyverns wheeling high up
 		for side = -1, 1, 2 do

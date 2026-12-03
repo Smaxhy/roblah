@@ -7,7 +7,7 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local STALK, LEAF, STONE = rgb(150, 190, 110), rgb(90, 150, 80), rgb(150, 150, 140)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 14, 18) else rgb(40, 70, 50), if b.red then rgb(110, 40, 40) else rgb(110, 150, 110))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 14, 18) else rgb(24, 44, 32), if b.red then rgb(110, 40, 40) else rgb(70, 100, 74))
 		local r = b.rand
 		-- leaves overhead, so thick the sky is only glimpsed
 		for _ = 1, 10 do

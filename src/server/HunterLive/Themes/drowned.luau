@@ -8,7 +8,7 @@ return function(K)
 	local FRONTS = { rgb(150, 160, 150), rgb(120, 130, 140), rgb(160, 140, 120), rgb(110, 120, 110) }
 	local WATER = rgb(40, 100, 90)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(70, 16, 18) else rgb(70, 90, 96), if b.red then rgb(120, 40, 40) else rgb(130, 150, 150))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(70, 16, 18) else rgb(44, 58, 62), if b.red then rgb(120, 40, 40) else rgb(90, 104, 104))
 		local r = b.rand
 		-- drowned towers far off, up to their shoulders in the water
 		for side = -1, 1, 2 do

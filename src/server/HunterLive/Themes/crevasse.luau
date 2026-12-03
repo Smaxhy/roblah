@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local ICE, DEEP, SNOW = rgb(110, 170, 220), rgb(40, 80, 150), rgb(236, 244, 252)
+	local ICE, DEEP, SNOW = rgb(100, 156, 204), rgb(40, 80, 150), rgb(200, 210, 222)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(40, 8, 14) else rgb(14, 30, 60), if b.red then rgb(90, 20, 30) else rgb(30, 70, 120))
 		-- the slit of sky far above, down the middle of everything
@@ -17,7 +17,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Blue Drop", "The Snow Bridge", "The Serac Hall", "The Bottom of the Crack" }, boss = "The Glacier's Heart", ["break"] = "The Icefall" },
-		floor = { rgb(200, 220, 236), M.Snow },
+		floor = { rgb(170, 188, 204), M.Snow },
 		wall = { rgb(70, 120, 180), M.Glacier },
 		trim = { rgb(170, 210, 240), M.Ice },
 		light = rgb(170, 220, 255),

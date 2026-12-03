@@ -8,8 +8,8 @@ return function(K)
 	local STONE, BLUE, GOLD = rgb(214, 182, 128), rgb(50, 90, 160), rgb(230, 186, 80)
 	return {
 		names = { halls = { "The Hall of Pictures", "The Bearers' Walk", "The Golden Antechamber", "The Sand Stair" }, boss = "The King's Rest", ["break"] = "The Robbed Chamber" },
-		floor = { rgb(196, 168, 118), M.Sandstone },
-		wall = { rgb(210, 180, 126), M.Sandstone },
+		floor = { rgb(170, 144, 100), M.Sandstone },
+		wall = { rgb(184, 156, 108), M.Sandstone },
 		roof = { rgb(150, 124, 84), M.Sandstone },
 		trim = { rgb(60, 90, 150), M.Sandstone },
 		bands = { { 14, 2, BLUE, M.SmoothPlastic }, { 16.6, 1, GOLD, M.Metal } },

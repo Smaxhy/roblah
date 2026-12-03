@@ -8,7 +8,7 @@ return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
 	local ROCK, SULPHUR, LAVA, ASH = rgb(44, 38, 38), rgb(220, 200, 70), rgb(255, 90, 20), rgb(120, 110, 106)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, rgb(90, 24, 16), rgb(180, 70, 30))
+		local mid, size = K.skybox(b, rooms, rgb(70, 18, 12), rgb(140, 50, 24))
 		local r = b.rand
 		-- the crater's rim far off, and the plume over it
 		for side = -1, 1, 2 do

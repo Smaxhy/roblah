@@ -5,11 +5,11 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local WHITE_STONE, SILVER, LEAF, RUNE = rgb(232, 232, 226), rgb(200, 206, 214), rgb(200, 236, 255), rgb(150, 210, 255)
+	local WHITE_STONE, SILVER, LEAF, RUNE = rgb(196, 196, 190), rgb(200, 206, 214), rgb(200, 236, 255), rgb(150, 210, 255)
 	return {
 		names = { halls = { "The Silver Walk", "The Moon Pools", "The Hall of Leaves", "The Quiet Arches" }, boss = "The Oracle's Glade", ["break"] = "The Broken Arch" },
-		floor = { rgb(210, 214, 210), M.Marble },
-		wall = { rgb(226, 228, 222), M.Limestone },
+		floor = { rgb(176, 180, 178), M.Marble },
+		wall = { rgb(190, 192, 186), M.Limestone },
 		roof = { rgb(40, 50, 80), M.Glass },
 		trim = { rgb(190, 196, 206), M.Marble },
 		bands = { { 18, 0.8, RUNE, M.Neon } },

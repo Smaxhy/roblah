@@ -5,9 +5,9 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local MARBLE, GOLD, CLOUD, WHITEFIRE = rgb(240, 238, 232), rgb(230, 190, 90), rgb(250, 246, 236), rgb(255, 250, 230)
+	local MARBLE, GOLD, CLOUD, WHITEFIRE = rgb(196, 192, 184), rgb(210, 170, 80), rgb(150, 146, 140), rgb(255, 250, 230)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 40, 30) else rgb(60, 80, 150), if b.red then rgb(220, 120, 90) else rgb(250, 220, 170))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 40, 30) else rgb(36, 48, 96), if b.red then rgb(220, 120, 90) else rgb(140, 120, 90))
 		local r = b.rand
 		-- stars at noon, a golden ring of light, cloud below
 		for _ = 1, 16 do
@@ -20,8 +20,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Colonnade", "The Hall of Statues", "The Golden Bridge", "The Starlit Court" }, boss = "The Throne of Light", ["break"] = "The Fallen Colonnade" },
-		floor = { rgb(244, 240, 230), M.Marble },
-		wall = { rgb(236, 232, 222), M.Marble },
+		floor = { rgb(200, 196, 186), M.Marble },
+		wall = { rgb(188, 184, 174), M.Marble },
 		trim = { rgb(220, 180, 90), M.Metal },
 		bands = { { 2, 1.2, GOLD, M.Metal } },
 		light = rgb(255, 246, 220),

@@ -5,9 +5,9 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local SALT, CRUST, BONE = rgb(240, 238, 232), rgb(214, 210, 200), rgb(236, 230, 214)
+	local SALT, CRUST, BONE = rgb(200, 198, 192), rgb(176, 172, 162), rgb(196, 190, 176)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(190, 210, 230), if b.red then rgb(200, 80, 70) else rgb(240, 236, 226))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(80, 92, 110), if b.red then rgb(200, 80, 70) else rgb(140, 136, 126))
 		local sun = b:deco(V3(1, 30, 30), CFrame.new(mid.X + size.X * 0.2, mid.Y - 6, mid.Z + size.Z * 0.1) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 255, 250), M.Neon, { shape = CYL, name = "Sun" })
 		sun.CastShadow = false
 		-- mirages on the horizon: floating bands of a lake that isn't there
@@ -17,8 +17,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The White Crust", "The Mirror Pan", "The Bone Field", "The Shimmer" }, boss = "The Basilisk's Pan", ["break"] = "The Cracked Pan" },
-		floor = { rgb(236, 234, 226), M.Salt },
-		wall = { rgb(220, 214, 200), M.Salt },
+		floor = { rgb(196, 192, 182), M.Salt },
+		wall = { rgb(172, 166, 152), M.Salt },
 		trim = { rgb(180, 176, 166), M.Limestone },
 		light = rgb(255, 252, 240),
 		bright = 3.6,
