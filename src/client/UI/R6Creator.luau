@@ -2,9 +2,12 @@
 	THE R6 CREATOR (BitLeveling): your character for walking the live city, built on the real
 	R6 rig (Hunter/R6Rig.luau).
 
-	Left, a lit stage: the rig on a glowing dais, turning slowly; drag to turn it, scroll or
-	pinch to zoom, BODY / FACE to frame it. Under it, the class dice: roll an outfit for any
-	class (or a civilian) and keep your face, skin and hair.
+	Left, a lit stage: the rig on a glowing dais before a curved backdrop, turning slowly; drag
+	to turn it, scroll or pinch to zoom, BODY / FACE to frame it. Along its top: RANK E..S
+	previews any rank (its presence as a ring and motes; the class's gear at it with TRY GEAR or a
+	look that follows its rank), STANCE holds the weapon in its fighting stance (client/PlayerAnim).
+	Under it, the class dice: roll an outfit for any class (or a civilian) and keep your face,
+	skin and hair.
 	Right, the tabs (Looks.TABS):
 		Presets      whole outfits on class shelves (Fighter .. Healer from E-rank to S-rank,
 		             Association, Guild, Civilian, Iconic), each card a little live preview
