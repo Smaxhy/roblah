@@ -16,7 +16,7 @@
 	Categories are Spec's own (gates, hunters, orgs, history, beyond, game).
 ]]
 
-return {
+local entries = {
 	-- ══ Gates and Dungeons ══════════════════════════════════════════════════════
 	{ id = "lx_gates_science", category = "gates", title = "What the Labs Say", text = "[CANON] Gates give off mana, and the Association ranks them by measuring it with equipment. That's close to all canon says about how they work. Nobody in the story's world knows where Gates come from, and the people who do know never tell the public.\n\n[GAME] So the public has theories. A Gate is a fold, a puncture, a door; mana is a field, a substance, a kind of weather. University labs publish papers on 'reading drift' (a Gate's reading creeping up over its first hours) and on why Gates open in crowded places more often than chance says they should. None of it predicts a single Gate. The honest scientists say so in the first line of every paper. The rest sell early-warning boxes." },
 	{ id = "lx_gates_reading", category = "gates", title = "Taking a Reading", text = "[CANON] The Association measures a Gate's mana and gives it a rank, E to S. A Red Gate's reading is wrong, because what you measure from outside is the disguise.\n\n[GAME] A reading is taken from a van with a sensor array on a boom, by a technician who has calibrated the device against reference crystals that morning. The number goes to the branch, the branch assigns a rank, and the rank goes on the raid-rights listing. A good technician takes three readings and keeps the highest. A tired one takes one. Most of the Gates that kill people were read correctly: rank is a measure of mana, not of luck." },
@@ -97,3 +97,40 @@ return {
 	{ id = "lx_game_lines", category = "game", title = "Canon and the Kept Line (game)", text = "[GAME] The story's ending is canon's: the world is rewritten, the Gates never open, and nobody remembers. A life can let that happen, and go on in an ordinary world, or refuse it, and stay on a world line where the Gates go on. That second line is not canon. Everything on it is this game's own, and every card on it says '(non-canon)'." },
 	{ id = "lx_game_people", category = "game", title = "The People You Meet (game)", text = "[GAME] Everyone a life meets here is this game's own: the clerk at counter three, the E-rank with the tally notebook, the Healer who works for half the going rate. None of them is anyone the story names. The story's people are on the news, at a distance, the way famous people are. The ones you meet can become friends, party members, rivals, or strangers again; some of them have a story of their own, and it goes differently depending on what you do." },
 }
+
+-- ══ The kinds of dungeon (DungeonTypes.luau): a page each, opened by going into one ═══════════
+-- (Engine/HunterWorld.afterChoice opens it for a raid you went into; server/HunterLive/Dungeon for a
+-- Gate you walked into)
+do
+	local Types = require(script.Parent:WaitForChild("DungeonTypes"))
+	local LETTERS = { "E", "D", "C", "B", "A", "S" }
+	local WORDS = { linear = "a chain of halls", branch = "a fork", descent = "a descent", climb = "a tower climb", arena = "an arena", maze = "a maze", gauntlet = "a gauntlet", islands = "floating platforms", rush = "a run of champions" }
+	local function lowerFirst(s: string): string
+		return string.lower(string.sub(s, 1, 1)) .. string.sub(s, 2)
+	end
+	for _, t in Types.list do
+		if not t.breakOnly then
+			local ranks = {}
+			for _, r in t.ranks or {} do
+				table.insert(ranks, LETTERS[r])
+			end
+			local ways = {}
+			for _, l in t.layouts or {} do
+				table.insert(ways, WORDS[l] or l)
+			end
+			local text = string.format("[GAME] %s\n\nThe Association's file: %s Gates. Inside: %s. Laid out as %s. What the place does to you: %s.", t.lore, table.concat(ranks, ", "), t.foes or "monsters", table.concat(ways, ", or "), string.lower(t.hazard or "nothing kind"))
+			if t.mid then
+				text ..= string.format(" Half way in, %s: %s.", t.mid.name, lowerFirst(t.mid.title))
+			end
+			if t.boss then
+				text ..= string.format(" At the end, %s: %s.", t.boss.name, lowerFirst(t.boss.title))
+			end
+			if t.red then
+				text ..= " Red Gates have opened onto it."
+			end
+			table.insert(entries, { id = "lx_dg_" .. t.id, category = "gates", title = t.name, text = text })
+		end
+	end
+end
+
+return entries

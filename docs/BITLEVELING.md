@@ -109,11 +109,34 @@ other, and it can still turn red behind you.
 
 **Going in: you walk in and fight it yourself** (`server/HunterLive/Dungeon.luau`). Press GO IN
 on a raid card and your own R6 character is put at the entry of a real dungeon, built from parts
-far from the city's streets (`server/HunterLive/DungeonBuilder.luau`: fifteen places, from the
-crystal cavern and the kobolds' mine to the dwarves' forge, the tower's throne hall and the
-dragon's lair; a Dungeon Break is a block of the city's street with the Gate torn open in it).
-A raid is a chain of rooms: the Gate's **halls**, then the **boss room**. The camera shows you the
-way in, and every boss and mid-boss as its room wakes (the `cine` sends: see Cutscenes below).
+far from the city's streets (`server/HunterLive/DungeonBuilder.luau`; a Dungeon Break is a block
+of the city's street with the Gate torn open in it). A raid is the Gate's **halls**, then the
+**boss room**. The camera shows you the way in, and every boss and mid-boss as its room wakes (the
+`cine` sends: see Cutscenes below).
+
+**What's behind the Gate** (`Games/BitLeveling/DungeonTypes.luau`, the catalogue in
+`docs/DUNGEONS.md`). Every Gate opens onto one of **54 kinds of place**, picked when it opens by its
+rank, whether it is a Red Gate or a Double Dungeon, where it opened and how rare the place is
+(`HW.pickDungeon`): at E a toy box, a slime cave, a goblin bazaar or a subway line that never ends;
+by C a moonlit graveyard, a mire, a coral grotto, a bamboo forest, a haunted manor or a clockwork
+works; at B and A a colosseum, a drowned city, a glacier crevasse, a sunken library, a crystal
+cathedral, a wyvern roost or islands in the sky; at S a storm peak, a lich's tower, a void rift or a
+celestial palace. Each has its own walls, light, set pieces, monsters, **hazard**, mid-boss and
+boss (the place's own at the Gate's rank, or an original boss who lives there), a name and a line
+of lore the raid card, a Red Gate's card and the Hunter News carry ("The scouts' sketch of the
+inside: The Coral Grotto..."), a codex page that opens when you go in or fight it, and its own
+colour and something clinging to the rim of the Gate in the city (snow, flames, gears, pages,
+bubbles, stars...).
+
+**How its rooms are laid out** is the place's too (`DungeonBuilder.plan`, one of the layouts it
+knows, by the Gate's seed): a **chain** of halls; a **fork** where you choose a side and the other
+seals (one side is often a hoard); a **descent**, every hall lower than the last down walled stairs;
+a **tower climb** up ramps round the outside, floor over floor; an **arena**, every hall a round on
+one floor before the boss comes down into it; a **maze** of small rooms whose right way out is found
+by trying, its dead ends some with a chest; a **gauntlet**, where some halls are long blade-slot runs
+against a clock; **floating platforms** over nothing, where a fall costs 15% of your Health and puts
+you back where you stood; and at A and S a **boss rush**, a champion every other hall. Story and
+practice Gates are always walked as written.
 
 **The higher the rank, the bigger, longer and harder** (`DungeonBuilder.plan`, the tables at the
 top of `Dungeon.luau`; `tests/dungeon_scale_check` prints them all):
@@ -146,7 +169,9 @@ walked exactly as their chapters wrote them: their rooms, their monsters and cou
   - **Ambush**: the way back slams shut and the room's monsters drop in from above.
   - **The place's hazard**: lava cracks erupt in the forge and the lair, ice slicks freeze you in the
     ice halls and on the snowfield, poison pools in the nest and the hive, rocks fall where you stand
-    in the mine and the caves, grave-cold in the crypt, void glyphs in the tower, thorns in the grove.
+    in the mine and the caves, grave-cold in the crypt, void glyphs in the tower, thorns in the grove;
+    live rails on the subway, spore clouds in the mycelium wood, prism beams in the cathedral,
+    lightning on the storm peak... every kind has its own.
   - **The trap corridor**: blade slots across the floor go off one after another, end to end.
   - **A collapsing hall** (B and up): the way on opens at once and the roof starts coming down. Get
     through before the countdown ends; what's left in there is buried.
@@ -1627,9 +1652,10 @@ buttons on the dock.
 - The live city is one shared city: it's "your city" for whoever walks it, whatever their life's city is.
 - NPC monsters and Hunters use simple chase-and-strike AI (no pathfinding around buildings); dungeon rooms are open floors, so it holds there.
 - The Robux store is off (`fanWork = true`): Solo Leveling is someone else's IP.
-- The kit's full-server harness tests (`tests/battle_check` and the others built on
-  `tests/harness.luau`) don't boot under this Lune version, on the kit as imported too; the
-  engine pieces they cover are tested directly by the checks above.
+- Walked Gates and the sparring hall are built at Y = -1600. The place needs
+  `Workspace.FallenPartsDestroyHeight` at -5000 (Roblox's default, -500, would remove a
+  character walking in). `build/BitLeveling.rbxlx` and the plugin's install set it; scripts
+  can't, so a place set up by hand must set it in Studio, and the server warns if it's wrong.
 - The sheet renderer doesn't draw particles, lights or SurfaceGuis on parts, so auras and glows
   are checked structurally and the faces are rendered flat.
 - The Auction House's browse reads up to 500 listings (the ones ending soonest) into a server's

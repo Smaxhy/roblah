@@ -525,6 +525,57 @@ local MID = {
 	ridge = { "Stormcall", "Herald of the eyrie", "thunderbird", "quick", "Struck down by a storm bird over an eyrie" },
 	lair = { "Ember-Sworn Kaldra", "Knight of the hoard", "dragonkin_knight", "brute", "Burned down by a dragon-kin knight guarding a hoard" },
 }
+-- (every other kind of place's: DungeonTypes.luau names its mid-boss and the monster for it)
+local Types = require(script.Parent:WaitForChild("DungeonTypes"))
+local TEMPER = { "brute", "cunning", "quick" }
+for i, t in Types.list do
+	if t.mid and not MID[t.id] then
+		local place = string.gsub(t.name, "^The ", "the ")
+		MID[t.id] = { t.mid.name, t.mid.title, t.mid.monster, TEMPER[i % 3 + 1], string.format("Brought down by %s in %s", t.mid.name, place) }
+	end
+end
+
+-- ── THE PLACES' OWN BOSSES (tb_<place>_<rank letter>) ─────────────────────────
+-- Every kind of place in DungeonTypes.luau has its own boss, at every rank it opens at that none
+-- of the bosses above already lives at: the walked Gate of that place meets it (server/HunterLive/
+-- Dungeon swaps the card's boss for the place's), and a Gate fought in turns can name it. The
+-- numbers are the rank's, with its others' (tests/monsters_check holds the band).
+local TB = {
+	{ hp = 100, coins = 2, base = 6, coinPower = 3, p1 = 6, p2 = 4, pb = 1, pp = 2 },
+	{ hp = 160, coins = 2, base = 9, coinPower = 4, p1 = 9, p2 = 5, pb = 2, pp = 2 },
+	{ hp = 235, coins = 3, base = 14, coinPower = 5, p1 = 14, p2 = 7, pb = 3, pp = 3 },
+	{ hp = 370, coins = 3, base = 24, coinPower = 6, p1 = 20, p2 = 10, pb = 4, pp = 4 },
+	{ hp = 620, coins = 4, base = 26, coinPower = 8, p1 = 28, p2 = 15, pb = 6, pp = 6 },
+	{ hp = 1050, coins = 4, base = 55, coinPower = 11, p1 = 44, p2 = 25, pb = 6, pp = 6 },
+}
+for i, t in Types.list do
+	local tb = t.boss
+	if tb then
+		for _, r in Types.ownBossRanks(t) do
+			local n = TB[r]
+			local m1, m2 = tb.moves[1], tb.moves[2]
+			local phases = { { at = 0.4, line = tb.phase, base = n.pb, power = n.pp } }
+			if r >= 6 then
+				phases = {
+					{ at = 0.55, line = tb.phase, base = n.pb, power = n.pp },
+					{ at = 0.25, line = tb.name .. " stops holding anything back.", base = 8, power = 8, moves = { { id = m2.id .. "_all", name = m2.name .. ", Unleashed", text = m2.text, power = 33, weight = 9, target = "all", status = m2.status } } },
+				}
+			end
+			BOSSES[Types.bossId(t.id, r)] = {
+				name = tb.name, title = tb.title, enemy = "gate_" .. RANK[r],
+				hp = n.hp, coins = n.coins, base = n.base, coinPower = n.coinPower, temper = TEMPER[(i + r) % 3 + 1],
+				cause = tb.cause, place = t.id,
+				moves = {
+					{ id = m1.id, name = m1.name, text = m1.text, power = n.p1, weight = 10, status = m1.status, heavy = if r >= 3 then true else nil },
+					{ id = m2.id, name = m2.name, text = m2.text, power = n.p2, weight = 6, target = "all", status = m2.status },
+				},
+				phases = phases,
+				barks = { start = { tb.start or "*it turns to face you*" }, hurt = { tb.hurt or "*a snarl*" }, phase = { "*it comes on harder*" } },
+			}
+		end
+	end
+end
+
 for theme, m in MID do
 	BOSSES["mid_" .. theme] = {
 		name = m[1], title = m[2], kind = "midboss", enemy = "gate_b", monster = m[3], scale = 1.55,
