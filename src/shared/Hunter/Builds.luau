@@ -14,8 +14,8 @@
 		              and the profile moves its ceiling (+12%, +6%, -5% max Vitality)
 	When a Hunter AWAKENS the profile is drawn again from what it was: the class leans to the
 	profile (a class whose main stat is the primary is twice as likely), then the profile leans
-	to the class (55% it stays, 30% the class's main stat takes over as primary, 15% the mana
-	reshapes it from scratch).
+	to the class (65% it stays, 15% the class's main stat takes over as primary, 20% the mana
+	reshapes it, leaning to the class's stats).
 
 	THE ARCHETYPE. An awakened Hunter's class and profile make an archetype: 24 of them, four a
 	class (three keyed to a stat, one for everything else). The class's archetype for the
@@ -49,7 +49,7 @@ Builds.NUDGE = { primary = 6, solo = 8, secondary = 3, weak = -3 }
 Builds.SECONDARY_CHANCE = 0.75
 Builds.SURPRISE = 0.15
 -- what an awakening does to the profile: keep it, the class's stat takes over, reshaped
-Builds.AWAKEN = { keep = 0.55, class = 0.30 }
+Builds.AWAKEN = { keep = 0.65, class = 0.15 }
 -- the stats each class leans on (main stat first, weighted)
 Builds.CLASS_STATS = {
 	fighter = { strength = 3, vitality = 1 },

@@ -1398,6 +1398,7 @@ end
 -- the walked city's numbers from what's worn, the sets, the synergies and the archetype
 -- (server/HunterLive/init.luau buildLive applies them)
 local LIVE_CAP = { dmg = 0.5, attack = 0.5, skill = 0.5, crit = 0.3, critMult = 1, haste = 0.3, cool = 0.3, hp = 0.6, speed = 0.25, heal = 0.6, rage = 0.5, execute = 0.6, reflect = 0.4, dodge = 2, fortune = 0.5 }
+Wearables.LIVE_CAP = LIVE_CAP
 function hooks.liveOf(sim: any, life: any): any
 	local out: any = { resist = {}, stats = {} }
 	local function addWear(W: any)
