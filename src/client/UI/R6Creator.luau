@@ -150,8 +150,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	stroke(rankChip, ACCENT, 0.5)
 
 	-- ── the stage ──
-	local LEFT = 0.42
-	local STAGE_H = 214 -- (narrow)
+	local LEFT = 0.5
+	local STAGE_H = 300 -- (narrow)
 	local stage = make("Frame", { Name = "Stage", Position = if narrow then UDim2.fromOffset(M, 40) else UDim2.fromOffset(18, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, STAGE_H) else UDim2.new(LEFT, -26, 1, -190), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, frame)
 	corner(stage, 10)
 	stroke(stage, ACCENT, 0.55)
@@ -172,6 +172,23 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	make("Part", { Name = "Dais", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.3, 7.4, 7.4), CFrame = CFrame.new(0, -0.18, 0) * up, Color = Color3.fromRGB(26, 26, 36), Material = Enum.Material.Metal }, worldModel)
 	local ring = make("Part", { Name = "DaisRing", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.34, 6.5, 6.5), CFrame = CFrame.new(0, -0.14, 0) * up, Color = ACCENT, Material = Enum.Material.Neon }, worldModel)
 	make("Part", { Name = "DaisTop", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.38, 6.1, 6.1), CFrame = CFrame.new(0, -0.12, 0) * up, Color = Color3.fromRGB(18, 18, 26), Material = Enum.Material.Glass }, worldModel)
+	-- the backdrop: a curved wall of dark panels behind the dais, lines of light along it, a floor
+	make("Part", { Name = "Floor", Anchored = true, Size = Vector3.new(60, 0.2, 60), CFrame = CFrame.new(0, -0.45, 0), Color = Color3.fromRGB(14, 14, 22), Material = Enum.Material.SmoothPlastic }, worldModel)
+	local wallLines = {}
+	for k = -5, 5 do
+		local a = math.rad(k * 13)
+		local at = CFrame.Angles(0, a, 0) * CFrame.new(0, 5, 13)
+		make("Part", { Name = "Wall", Anchored = true, Size = Vector3.new(3.1, 11, 0.4), CFrame = at, Color = Color3.fromRGB(22, 20, 34), Material = Enum.Material.SmoothPlastic }, worldModel)
+		table.insert(wallLines, make("Part", { Name = "WallLine", Anchored = true, Size = Vector3.new(0.12, 9, 0.1), CFrame = at * CFrame.new(1.55, 0, -0.22), Color = ACCENT, Material = Enum.Material.Neon, Transparency = 0.35 }, worldModel))
+	end
+	-- the rank's presence, previewed (particles don't show in a viewport: a ring of light at the
+	-- feet and motes circling, in the class's colour, as many as the rank)
+	local auraRing = make("Part", { Name = "AuraRing", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, 4.2, 4.2), CFrame = CFrame.new(0, 0.06, 0) * up, Color = ACCENT, Material = Enum.Material.Neon, Transparency = 1 }, worldModel)
+	local motes: { BasePart } = {}
+	for k = 1, 14 do
+		table.insert(motes, make("Part", { Name = "AuraMote", Anchored = true, Shape = Enum.PartType.Ball, Size = Vector3.one * 0.22, CFrame = CFrame.new(0, -5, 0), Color = ACCENT, Material = Enum.Material.Neon, Transparency = 1 }, worldModel))
+	end
+	local auraRank, auraColor = 0, ACCENT
 	local hint = make("TextLabel", { Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -24, 0, 16), BackgroundTransparency = 1, Text = "DRAG TO TURN  ·  SCROLL OR PINCH TO ZOOM", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(190, 180, 230), TextTransparency = 0.2, FontFace = F.displayMed, TextSize = 12 }, stage)
 	local _ = hint
 	local outfitName = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -50), Size = UDim2.new(1, -24, 0, 22), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 20, TextStrokeTransparency = 0.6 }, stage)
@@ -209,6 +226,51 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	camButton("BACK", function()
 		angleGoal = math.rad(20) + math.floor(angleGoal / (2 * math.pi)) * 2 * math.pi
 	end)
+	-- (along the top of the stage: preview a rank, try the class's gear at it, hold the stance)
+	local rankBar = make("Frame", { Name = "RankBar", Position = UDim2.fromOffset(10, 28), Size = UDim2.new(1, -20, 0, 26), BackgroundTransparency = 1 }, stage)
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, rankBar)
+	local rankButtons: { [number]: TextButton } = {}
+	local toggles: { [string]: TextButton } = {}
+	local stageRebuild: () -> () = function() end
+	local function paintStage()
+		local r = previewRank or myRank
+		for i, b in rankButtons do
+			local on = i == r
+			local col = c3(Looks.RANK_COLORS[i])
+			b.BackgroundColor3 = if on then col:Lerp(Color3.new(0, 0, 0), 0.25) else CARD
+			b.TextColor3 = if on then Color3.new(1, 1, 1) else col
+		end
+		for key, b in toggles do
+			local on = (key == "gear" and tryGear) or (key == "pose" and posing)
+			b.BackgroundColor3 = if on then ACCENT_DEEP else CARD
+		end
+	end
+	make("TextLabel", { LayoutOrder = 0, Size = UDim2.fromOffset(if narrow then 36 else 44, 22), BackgroundTransparency = 1, Text = "RANK", TextColor3 = Color3.fromRGB(190, 180, 230), FontFace = F.displayMed, TextSize = 11 }, rankBar)
+	for i, letter in { "E", "D", "C", "B", "A", "S" } do
+		local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(if narrow then 24 else 26, 22), BackgroundColor3 = CARD, Text = letter, TextColor3 = C.text, FontFace = F.display, TextSize = 13, AutoButtonColor = true }, rankBar)
+		corner(b, 100)
+		rankButtons[i] = b
+		b.Activated:Connect(function()
+			previewRank = if previewRank == i then nil else i
+			paintStage()
+			stageRebuild()
+		end)
+	end
+	for k, t in { { "gear", "TRY GEAR" }, { "pose", "STANCE" } } do
+		local b = make("TextButton", { LayoutOrder = 10 + k, Size = UDim2.fromOffset(if narrow then 64 else 76, 22), BackgroundColor3 = CARD, Text = t[2], TextColor3 = C.text, FontFace = F.display, TextSize = 11, AutoButtonColor = true }, rankBar)
+		corner(b, 100)
+		stroke(b, ACCENT, 0.5)
+		toggles[t[1]] = b
+		b.Activated:Connect(function()
+			if t[1] == "gear" then
+				tryGear = not tryGear
+			else
+				posing = not posing
+			end
+			paintStage()
+			stageRebuild()
+		end)
+	end
 	connect(RunService, "RenderStepped", function(dt: number)
 		if not dragging and os.clock() - lastTouch > 2.5 then
 			angleGoal += dt * 0.35 -- (a slow idle turn)
@@ -219,6 +281,20 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local dist = (if focus == "face" then 6.4 else 17) * zoom
 		local lift = if focus == "face" then 0.25 else 2.2
 		cam.CFrame = lookAt(target + Vector3.new(math.sin(angle) * dist, lift, math.cos(angle) * dist), target)
+		-- (the rank's motes circle and rise)
+		local t = os.clock()
+		for k, mo in motes do
+			if k <= auraRank * 2 + 2 and auraRank > 0 then
+				local ph = (t * (0.35 + k * 0.03) + k / #motes) % 1
+				local a = k * 2.4 + t * 0.6
+				local r = 1.6 + 0.4 * math.sin(k)
+				mo.CFrame = CFrame.new(math.cos(a) * r, 0.2 + ph * 5.2, math.sin(a) * r)
+				mo.Transparency = 0.15 + 0.85 * ph
+				mo.Color = auraColor
+			else
+				mo.Transparency = 1
+			end
+		end
 	end)
 	connect(view, "InputBegan", function(input: InputObject)
 		local t = input.UserInputType
@@ -277,6 +353,16 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 	end
 	local building = false
+	local previewRank: number? = nil -- (the rank chips on the stage: nil is your own)
+	local tryGear = false -- (TRY GEAR: the class's set at that rank, over your look, to see it)
+	local posing = false -- (STANCE: the weapon's fighting stance, client/PlayerAnim)
+	local function stageClass(): string
+		return myClass or (if Looks.find("CLASSES", presetCat) then presetCat else "fighter")
+	end
+	local Anim: any = nil
+	pcall(function()
+		Anim = require(script.Parent.Parent:FindFirstChild("PlayerAnim") :: any)
+	end)
 	local function rebuild()
 		if building then
 			return
@@ -286,7 +372,15 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			rig:Destroy()
 			rig = nil
 		end
-		local ok, m = pcall(R6Rig.build, look, { name = "Preview", hair = hairFor(look.hair), rank = myRank, class = myClass })
+		local rank = previewRank or myRank
+		local shown = look
+		if tryGear then
+			local g = Looks.gearSet(stageClass(), math.max(rank, 1))
+			if g then
+				shown = Looks.wearSet(look, g)
+			end
+		end
+		local ok, m = pcall(R6Rig.build, shown, { name = "Preview", hair = hairFor(look.hair), rank = rank, class = myClass or stageClass() })
 		if ok and m then
 			-- (the root holds still; the rest stays free for the idle animation)
 			for _, d in m:GetDescendants() do
@@ -296,6 +390,31 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			end
 			m.Parent = worldModel
 			rig = m
+			-- (the weapon's fighting stance, held: the joints turned the way client/PlayerAnim turns them)
+			if posing and Anim and Anim.STANCES then
+				pcall(function()
+					local kind = Anim.kindOf(m:GetAttribute("WeaponFamily"))
+					local c0 = Anim.toC0((function()
+						local p = Anim.blank()
+						for key, v in Anim.STANCES[kind] do
+							for i, x in v do
+								p[key][i] = x
+							end
+						end
+						return p
+					end)())
+					for _, d in m:GetDescendants() do
+						if d:IsA("Motor6D") and c0[d.Name] then
+							d.C0 = d.C0 * c0[d.Name]
+						end
+					end
+				end)
+			end
+			-- (the presence at this rank, as the stage can show it)
+			auraRank = if look.presence ~= "plain" then rank else 0
+			auraColor = R6Rig.presence and select(1, R6Rig.presence(myClass or stageClass(), math.max(rank, 1))) or ACCENT
+			auraRing.Color = auraColor
+			auraRing.Transparency = if auraRank > 0 then 0.75 - auraRank * 0.08 else 1
 			pcall(function()
 				local hum = m:FindFirstChildOfClass("Humanoid")
 				local animator = hum and hum:FindFirstChildOfClass("Animator")
@@ -313,6 +432,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		describe()
 		building = false
 	end
+
+	stageRebuild = rebuild
+	paintStage()
 
 	-- ── the layout on the right ──
 	local TABS_Y = 40 + STAGE_H + 54 -- (narrow: under the stage and the dice)
@@ -560,9 +682,16 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local list = Looks.presetsIn(presetCat)
 		local isClass = Looks.find("CLASSES", presetCat) ~= nil
 		header(body, (cat and cat.name or "") .. (if isClass then " · E-rank to S-rank" else ""), 1, #list .. " outfits · a click wears it, then change anything")
-		local cards = grid(body, 2, UDim2.fromOffset(176, 232), 8)
+		-- (a carousel: the shelf's cards in a row that scrolls sideways, E-rank first)
+		local cards = make("ScrollingFrame", { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 252), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 5, ScrollBarImageColor3 = ACCENT }, body)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, cards)
 		for i, p in list do
-			presetCard(cards, i, p)
+			local slot = make("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(176, 240), BackgroundTransparency = 1 }, cards)
+			make("UIGridLayout", { CellSize = UDim2.fromOffset(176, 232) }, slot)
+			presetCard(slot, i, p)
+		end
+		if isClass then
+			make("TextLabel", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Scroll the shelf: E-rank on the left, S-rank on the right. RANK on the stage previews any rank.", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
 		end
 	end
 
@@ -745,6 +874,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 		local letter = Looks.RANK_LETTERS[myRank] or "-"
 		rankChip.Text = (if myRank > 0 then letter .. "-RANK" else "UNAWAKENED") .. (if myClass then " · " .. string.upper((Looks.find("CLASSES", myClass) or {}).name or myClass) else "")
+		paintStage()
 		local glow = if myClass then classColor(myClass) else ACCENT
 		for _, sp in spots do
 			sp.BackgroundColor3 = glow

@@ -697,9 +697,19 @@ local STATES = {
 				h.ui("MarketUI").close()
 			end)
 			h.closeSheets()
+			-- (a boss battle an earlier state left open sits in the cinema layer, over the overlay:
+			-- it's put away while the creator is up, as the game never shows both)
+			for _, g in h.realPlayerGui:GetChildren() do
+				if g:IsA("ScreenGui") and (g.Name == "LifeSimCinema" or g:FindFirstChild("BattleView", true)) then
+					g.Enabled = false
+					g:SetAttribute("HiddenForCreator", true)
+				end
+			end
 			local Creator = h.ui("R6Creator")
 			local R6Rig = h.require(h.sharedRoot.Hunter.R6Rig)
-			Creator.open(overlay(h), function(action, payload)
+			local gui = overlay(h)
+			gui.DisplayOrder = 45
+			Creator.open(gui, function(action, payload)
 				return h.call(action, payload)
 			end, R6Rig)
 			h.wait(1)
@@ -714,6 +724,12 @@ local STATES = {
 			pcall(function()
 				h.ui("R6Creator").close()
 			end)
+			for _, g in h.realPlayerGui:GetChildren() do
+				if g:GetAttribute("HiddenForCreator") then
+					g.Enabled = true
+					g:SetAttribute("HiddenForCreator", nil)
+				end
+			end
 			h.wait(0.2)
 		end,
 	},

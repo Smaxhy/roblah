@@ -862,13 +862,12 @@ Looks.FIELDS = {
 -- the order the creator shows them in, with their tab (each piece is followed by its colour)
 Looks.TABS = {
 	{ id = "presets", name = "Presets", presets = true, fields = {} },
-	{ id = "body", name = "Body", fields = { "skin", "build", "presence", "aura" } },
-	{ id = "face", name = "Face", fields = { "face", "eyes", "eyeGlow", "brows", "marks", "extra" } },
-	{ id = "hair", name = "Head", fields = { "hair", "hairDye", "headwear" } },
+	{ id = "body", name = "Body & Face", fields = { "skin", "build", "face", "eyes", "eyeGlow", "brows", "marks", "extra" } },
+	{ id = "hair", name = "Hair", fields = { "hair", "hairDye", "headwear" } },
 	{ id = "clothes", name = "Outfit", fields = { "top", "topColor", "trim", "bottom", "bottomColor", "shoes", "gloves" } },
-	{ id = "gear", name = "Gear", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon" } },
-	{ id = "accessories", name = "Accessories", accessories = true, fields = {} },
+	{ id = "gear", name = "Gear by Class", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon", "presence", "aura" } },
 	{ id = "colors", name = "Colours", fields = { "topColor", "trim", "bottomColor", "armorColor", "backColor", "hairDye" } },
+	{ id = "accessories", name = "Accessories", accessories = true, fields = {} },
 }
 Looks.LABELS = {
 	skin = "Skin tone", build = "Build", face = "Expression", eyes = "Eye color", brows = "Brows", extra = "Face and neck",
