@@ -580,6 +580,7 @@ function HunterLive.start(opts: any?)
 			HunterLive.onProg(d.prog)
 		end
 		pcall(function() require(script.Parent:FindFirstChild("LiveEvents") :: any).on(d) end) -- (city events: client/LiveEvents, the events HUD)
+		pcall(function() require(script.Parent:FindFirstChild("PlayerFx") :: any).on(d) end) -- (on the Hunters' own bodies: client/PlayerFx, which hands the moves to client/PlayerAnim)
 	end)
 	task.spawn(function()
 		local res = call("hwLive")
@@ -590,6 +591,7 @@ function HunterLive.start(opts: any?)
 
 	-- the monsters' legs, wings, tails and coils move on this client (client/MonsterAnim)
 	MonsterAnim.start()
+	pcall(function() require(script.Parent:WaitForChild("PlayerAnim")).start() require(script.Parent:WaitForChild("PlayerFx")).start() end) -- (the Hunters' stances, moves and the effects on them: client/PlayerAnim, client/PlayerFx)
 
 	-- animate: spin the swirls, flash the light bars, wail the sirens, shake, tint near danger
 	local clock = 0
@@ -1772,6 +1774,7 @@ function HunterLive.start(opts: any?)
 	local function setTarget(model: any, locked: boolean)
 		target = if model then { model = model, locked = locked } else nil
 		CombatWorld.mark(model, locked)
+		pcall(function() require(script.Parent:FindFirstChild("PlayerAnim") :: any).lockOn(model ~= nil and locked) end) -- (your stance while locked on: client/PlayerAnim)
 	end
 	toggleLock = function()
 		local cand = pickTarget(nil)

@@ -286,7 +286,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			rig:Destroy()
 			rig = nil
 		end
-		local ok, m = pcall(R6Rig.build, look, { name = "Preview", hair = hairFor(look.hair), rank = myRank })
+		local ok, m = pcall(R6Rig.build, look, { name = "Preview", hair = hairFor(look.hair), rank = myRank, class = myClass })
 		if ok and m then
 			-- (the root holds still; the rest stays free for the idle animation)
 			for _, d in m:GetDescendants() do
@@ -460,10 +460,55 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 					end
 				end
 			end
+		elseif field == "hair" or field == "armor" then
+			-- (by group: the kit's sculpted haircuts first, then Roblox's own; everyday armour,
+			-- then each class's gear tiers, E to S)
+			local groups, seen = {}, {}
+			for _, o in list do
+				local gname = o.group or (if field == "hair" then "Roblox hair" else "Everyday armour")
+				if not seen[gname] then
+					seen[gname] = true
+					table.insert(groups, gname)
+				end
+			end
+			if field == "hair" then
+				table.sort(groups, function(a, b)
+					return (a == "Sculpted" and 0 or 1) < (b == "Sculpted" and 0 or 1)
+				end)
+			end
+			for gi, gname in groups do
+				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = if gname == "Sculpted" then "Sculpted haircuts (they never fail to load)" else gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 11 }, section)
+				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 30))
+				for i, o in list do
+					if (o.group or (if field == "hair" then "Roblox hair" else "Everyday armour")) == gname then
+						option(g, i, o, field)
+					end
+				end
+			end
 		else
 			local g = grid(section, 1, UDim2.fromOffset(160, 30))
 			for i, o in list do
 				option(g, i, o, field)
+			end
+			if field == "gear" then
+				-- every class's gear from E-rank to S-rank: a click wears that set (then change
+				-- anything); "my class's gear at my rank" wears the set that grows as you rank up
+				local g2 = grid(section, 2, UDim2.fromOffset(46, 28), 5)
+				for ci, cls in Looks.CLASSES do
+					make("TextLabel", { LayoutOrder = ci * 10, BackgroundTransparency = 1, Text = string.upper(string.sub(cls.name, 1, 4)), TextColor3 = classColor(cls.id), FontFace = F.display, TextSize = 12 }, g2)
+					for r, letter in { "E", "D", "C", "B", "A", "S" } do
+						local gs = Looks.gearSet(cls.id, r)
+						if gs then
+							chip(g2, letter, wornPreset == gs.id, rankColor(letter), function()
+								applyPreset(gs.id)
+							end, ci * 10 + r)
+						end
+					end
+				end
+				if look.gear == "rank" then
+					local gs = myClass and Looks.gearSet(myClass, math.max(myRank, 1))
+					make("TextLabel", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = if gs then ("At your rank: " .. gs.name .. ". It changes as you rank up.") elseif myClass then "Awaken first: your class's gear comes with a rank." else "Your class's gear comes when you awaken as a Hunter.", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, section)
+				end
 			end
 		end
 	end
@@ -479,7 +524,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(col:Lerp(Color3.fromRGB(20, 20, 30), 0.72), Color3.fromRGB(12, 12, 20)) }, vp)
 		local tcam = make("Camera", { FieldOfView = 30, CFrame = lookAt(Vector3.new(-4.6, 3.9, -13.2), Vector3.new(0, 2.75, 0)) }, vp)
 		vp.CurrentCamera = tcam
-		local okT, m = pcall(R6Rig.build, Looks.applyPreset(look, p.id), { name = "Thumb", hair = hairFor(look.hair), rank = myRank })
+		local okT, m = pcall(R6Rig.build, Looks.applyPreset(look, p.id), { name = "Thumb", hair = hairFor(look.hair), rank = myRank, class = myClass })
 		if okT and m then
 			for _, d in m:GetDescendants() do
 				if d:IsA("BasePart") then

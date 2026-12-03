@@ -849,7 +849,9 @@ function HunterLive.install(S)
 			worn = { charm }
 		end
 		local prank = rankOf(session)
-		local model = R6Rig.build(look, { name = player.Name, hair = hair, weapon = item, rank = prank, accessories = worn })
+		-- (the class and the weapon's element: the gear tier a look can wear at this rank, and the
+		-- colour the rank shows in: Hunter/R6Rig presence)
+		local model = R6Rig.build(look, { name = player.Name, hair = hair, weapon = item, rank = prank, accessories = worn, class = classOf(life), element = if item and Weapons then Weapons.elementOf(item.base) else nil })
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 		hum.MaxHealth = RANK_HP[prank]
 		hum.Health = hum.MaxHealth
