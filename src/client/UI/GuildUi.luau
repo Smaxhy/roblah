@@ -317,6 +317,19 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 					end
 				end)
 			end
+			-- a Gate you hold the licence to (or your guild's): ask the crew in on it
+			local crew = hooked and hooked.ctx and hooked.ctx.state and hooked.ctx.state.crew
+			local acc = a.access
+			if crew and not a.done and not a.expired and acc and acc.ok and (acc.route == "licence" or acc.route == "guild" or acc.route == "contract") then
+				GuildUi.button(buttons, "Ask my crew", "secondary", 5, function()
+					task.spawn(function()
+						local res = call("gdInvite", { alert = a.id })
+						if res and res.toast and opts.toast then
+							opts.toast(res.toast)
+						end
+					end)
+				end)
+			end
 			if a.live then
 				GuildUi.pill(buttons, "Live city", RED, 9)
 			end

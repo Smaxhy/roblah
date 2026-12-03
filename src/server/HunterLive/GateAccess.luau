@@ -247,7 +247,7 @@ function GateAccess.install(S: any): any
 		return respond(player, session, report)
 	end
 
-	-- a crewmate with access asks another in on it
+	-- a Hunter with access asks their crew in on it: one crewmate ({ userId }) or all of them here
 	function handlers.gdInvite(player, session, payload)
 		local life, bad = needLife(session)
 		if not life then
@@ -256,7 +256,7 @@ function GateAccess.install(S: any): any
 		local uid = type(payload) == "table" and tonumber(payload.userId) or nil
 		local aid = type(payload) == "table" and tonumber(payload.alert) or nil
 		local a = aid and G.alertById(life, aid)
-		if not uid or not a or not a.inc then
+		if not a or not a.inc then
 			return { ok = false, error = "Bad request." }
 		end
 		local acc = G.access(sim, life, a.inc)
@@ -264,32 +264,49 @@ function GateAccess.install(S: any): any
 			return { ok = false, error = "You can only ask your crew into a Gate you hold the licence to, or your guild's." }
 		end
 		local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(player.UserId)
-		if not crew or not table.find(crew.members, uid) or uid == player.UserId then
+		if not crew then
+			return { ok = false, error = "You're not in a crew." }
+		end
+		local targets = {}
+		for _, m in crew.members do
+			if m ~= player.UserId and (uid == nil or uid == m) then
+				table.insert(targets, m)
+			end
+		end
+		if uid and #targets == 0 then
 			return { ok = false, error = "You can only ask your own crew." }
 		end
-		local other = Players:GetPlayerByUserId(uid)
-		local otherSession = other and S.sessions[other]
-		local otherLife = otherSession and lifeOf(otherSession)
-		if not otherLife then
-			return { ok = false, error = "They're not here, or not living a life right now." }
+		local asked = {}
+		for _, m in targets do
+			local other = Players:GetPlayerByUserId(m)
+			local otherSession = other and S.sessions[other]
+			local otherLife = otherSession and lifeOf(otherSession)
+			if other and otherLife then
+				local inc = table.clone(a.inc)
+				-- (a live Gate keeps its key: everyone's is the same Gate; any other is this crew's)
+				if not a.live then
+					inc.key = "crew:" .. tostring(player.UserId) .. ":" .. tostring(a.inc.key or a.inc.n)
+					inc.n = -math.abs((tonumber(a.inc.n) or 0) + player.UserId % 100000)
+				end
+				local ogd = G.state(otherLife)
+				ogd.invites[G.keyOf(inc)] = { from = player.DisplayName, year = otherLife.year }
+				inc.owner, inc.ownerName, inc.ownerShort, inc.auction = nil, player.DisplayName .. "'s licence", nil, nil
+				local oacc = G.access(sim, otherLife, inc)
+				local alert = G.addAlert(otherLife, {
+					kind = "invite",
+					title = string.format("CREW INVITE · %s-rank", LETTERS[math.clamp(inc.readRank or 1, 1, 6)]),
+					text = string.format("%s asked you in on the Gate at %s, %s.", player.DisplayName, tostring(inc.placeName), tostring(inc.city)),
+					tone = "good", action = if not oacc.ok then "none" elseif a.live then "go" else "raid", access = oacc, inc = inc,
+					rank = inc.readRank, gateKind = inc.kind, live = a.live,
+				})
+				pcall(S.pushTo, other, { toast = alert.title .. ": " .. alert.text, gateAlert = { id = alert.id, title = alert.title, text = alert.text, tone = alert.tone, action = alert.action, live = a.live }, guilds = view(other, otherLife) })
+				table.insert(asked, other.DisplayName)
+			end
 		end
-		local inc = table.clone(a.inc)
-		inc.key = "crew:" .. tostring(player.UserId) .. ":" .. tostring(a.inc.key or a.inc.n)
-		-- (their life's own serials are theirs: the crew's Gate gets a number of its own)
-		inc.n = -math.abs((tonumber(a.inc.n) or 0) + player.UserId % 100000)
-		local ogd = G.state(otherLife)
-		ogd.invites[inc.key] = { from = player.DisplayName, year = otherLife.year }
-		inc.owner, inc.ownerName = nil, player.DisplayName .. "'s licence"
-		local oacc = G.access(sim, otherLife, inc)
-		local alert = G.addAlert(otherLife, {
-			kind = "invite",
-			title = string.format("CREW INVITE · %s-rank", LETTERS[math.clamp(inc.readRank or 1, 1, 6)]),
-			text = string.format("%s asked you in on the Gate at %s, %s.", player.DisplayName, tostring(inc.placeName), tostring(inc.city)),
-			tone = "good", action = if oacc.ok then "raid" else "none", access = oacc, inc = inc, rank = inc.readRank, gateKind = inc.kind,
-			live = a.live,
-		})
-		S.pushTo(other, { toast = alert.title .. ": " .. alert.text, gateAlert = { id = alert.id, title = alert.title, text = alert.text, tone = alert.tone, action = alert.action }, guilds = view(other, otherLife) })
-		return { ok = true, toast = "Asked " .. other.DisplayName .. " in." }
+		if #asked == 0 then
+			return { ok = false, error = "Nobody from your crew is here, or living a life right now." }
+		end
+		return { ok = true, toast = "Asked " .. table.concat(asked, ", ") .. " in." }
 	end
 
 	return GA
