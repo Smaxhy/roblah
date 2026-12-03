@@ -1756,6 +1756,25 @@ function Map.build(parent: Instance): Model
 		signText(beam, Enum.NormalId.Right, "MARKET STREET", Color3.fromRGB(255, 220, 140), Color3.fromRGB(120, 30, 30))
 		signText(beam, Enum.NormalId.Left, "MARKET STREET", Color3.fromRGB(255, 220, 140), Color3.fromRGB(120, 30, 30))
 		Map.marks.market_gate = V(gx, 0.6, z)
+		-- the weaponsmith's stall: the one nearest the gate keeps a forge (server/HunterForge
+		-- puts its anvil, fire and prompt on it)
+		do
+			local best, bestD = nil, math.huge
+			for _, st in m:GetChildren() do
+				local counter = st:IsA("Model") and st:FindFirstChild("Counter")
+				if counter then
+					local d = (counter.Position - V(gx, counter.Position.Y, z)).Magnitude
+					if d < bestD then
+						best, bestD = st, d
+					end
+				end
+			end
+			if best then
+				best:SetAttribute("Forge", true)
+				best.Name = "ForgeStall"
+				Map.marks.forge = best.Counter.Position
+			end
+		end
 		for k = mk.k0, mk.k1 - 1 do
 			streetLamp(V(line(k) + ROAD / 2 + 4, 0.6, z), math.pi / 2, m)
 		end

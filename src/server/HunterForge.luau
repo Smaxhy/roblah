@@ -135,6 +135,67 @@ function HunterForge.install(S)
 		S.pushTo(player, { openForge = true, forge = answer(lifeOf(session)).forge })
 	end
 	S.HunterForge = HunterForge
+
+	-- the weaponsmith on Market Street (server/HunterLive/Map marks the stall): an anvil on the
+	-- counter, a fire beside it, a sign, and the prompt that opens the Forge
+	task.defer(pcall, function()
+		local okWs, ws = pcall(function()
+			return game:GetService("Workspace")
+		end)
+		local world = okWs and ws and ws:FindFirstChild("BitLevelingLive")
+		local stall = world and world:FindFirstChild("ForgeStall", true)
+		local counter = stall and stall:FindFirstChild("Counter")
+		if not (stall and counter and counter:IsA("BasePart")) then
+			return
+		end
+		local function piece(props: any): Part
+			local p = Instance.new("Part")
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+			p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			for k, v in props do
+				(p :: any)[k] = v
+			end
+			p.Parent = stall
+			return p
+		end
+		local top = counter.Position + Vector3.new(0, counter.Size.Y / 2, 0)
+		local anvil = piece({ Name = "Anvil", Size = Vector3.new(2.6, 1.4, 1.2), Position = top + Vector3.new(-2, 0.7, 0), Color = Color3.fromRGB(58, 60, 66), Material = Enum.Material.Metal })
+		anvil:SetAttribute("WorldRole", "anvil")
+		local fire = piece({ Name = "ForgeFire", Shape = Enum.PartType.Ball, Size = Vector3.new(1.6, 1.6, 1.6), Position = top + Vector3.new(2.6, 0.8, 0), Color = Color3.fromRGB(255, 130, 40), Material = Enum.Material.Neon })
+		local light = Instance.new("PointLight")
+		light.Color, light.Brightness, light.Range = Color3.fromRGB(255, 150, 70), 2.5, 16
+		light.Parent = fire
+		local sign = piece({ Name = "ForgeSign", Size = Vector3.new(8, 2, 0.3), Position = counter.Position + Vector3.new(0, 7, 0), Color = Color3.fromRGB(40, 30, 24), Material = Enum.Material.Wood })
+		sign:SetAttribute("WorldRole", "sign_frame")
+		for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			local g = Instance.new("SurfaceGui")
+			g.Face = face
+			g.CanvasSize = Vector2.new(400, 100)
+			local t = Instance.new("TextLabel")
+			t.Size = UDim2.fromScale(1, 1)
+			t.BackgroundTransparency = 1
+			t.Text = "FORGE · STARS & ENCHANTS"
+			t.TextScaled = true
+			t.Font = Enum.Font.GothamBold
+			t.TextColor3 = Color3.fromRGB(255, 196, 120)
+			t.Parent = g
+			g.Parent = sign
+		end
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "ForgePrompt"
+		prompt.ActionText = "Forge"
+		prompt.ObjectText = "Weaponsmith"
+		prompt.HoldDuration = 0.25
+		prompt.MaxActivationDistance = 12
+		prompt.RequiresLineOfSight = false
+		-- (clear of the fight's keys: E is a skill, F the guard, V a duel)
+		prompt.KeyboardKeyCode = Enum.KeyCode.J
+		prompt.GamepadKeyCode = Enum.KeyCode.DPadRight
+		prompt.Triggered:Connect(function(player: Player)
+			HunterForge.openFor(player)
+		end)
+		prompt.Parent = anvil
+	end)
 end
 
 return HunterForge
