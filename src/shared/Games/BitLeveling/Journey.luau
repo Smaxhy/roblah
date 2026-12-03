@@ -40,6 +40,8 @@ local Journey = {}
 Journey.D = D
 Journey.AUTO_CLAIM_YEARS = 2
 Journey.WIN_ROLES = { raided = true, fought = true, held = true, helped = true, entered = true }
+-- (the server sets this: the live city's records for a life, data.hlProg.stats)
+Journey.liveStats = nil :: ((any) -> any)?
 Journey.CLEAR_KINDS = { raid = true, red = true, double = true, ["break"] = true, city = true, incident = true }
 
 -- ── the wearables catalog (another helper's): a reward id it doesn't hold yet is PENDING ──
@@ -307,6 +309,18 @@ function Journey.measure(sim: any, life: any, jr: any): any
 	ctx.quests = done
 	ctx.houseRep = jr.c.rep or 0
 	ctx.rewritten = life.flags.world_rewritten == true
+	-- the live city's records (the server's Journey.liveStats): what they grew by in this life
+	local st = Journey.liveStats and Journey.liveStats(life)
+	if type(st) == "table" then
+		jr.liveBase = jr.liveBase or table.clone(st)
+		local live = {}
+		for k, v in st do
+			if type(v) == "number" then
+				live[k] = math.max(0, v - (tonumber(jr.liveBase[k]) or 0))
+			end
+		end
+		jr.live = live
+	end
 	ctx.jr = jr
 	ctx.life = life
 	return ctx
@@ -691,9 +705,10 @@ function Journey.check(sim: any, life: any, report: any)
 				if report then
 					sim:push(life, report, { kind = "system", tone = "good", text = "Journal: " .. q.title .. " complete. Claim it in your Journal.", celebrate = if q.kind == "main" then "ambition" else nil })
 				end
-			elseif q.open and q.open.maxAge and ctx.age > q.open.maxAge then
+			elseif (q.open and q.open.maxAge and ctx.age > q.open.maxAge) or (q.lapse and life.flags[q.lapse]) then
 				jr.st[id] = "x"
 				jr.at[id] = life.age
+				life.flags["jr_on_" .. id] = nil
 			end
 		elseif s == "r" and life.age - (jr.at[id] or life.age) >= Journey.AUTO_CLAIM_YEARS then
 			Journey.claim(sim, life, id, 1, report)

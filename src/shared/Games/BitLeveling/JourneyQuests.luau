@@ -21,6 +21,7 @@
 		    ({ crystals, core = rank, cores = n }), choice ({ { label, reward } ... }),
 		    bonus ({ flag, label, reward }: more when that flag is set)
 		card = true                           its own story card waits on flag jr_on_<id>
+		lapse = "<flag>"                      an active quest lapses when this flag is set
 
 	REWARDS GROW WITH THE LIFE: youth and E-rank give small things (a stat point, some won, a
 	codex page, a title); the middle ranks give choices (a class's legendary arm, or a relic, or
@@ -146,7 +147,7 @@ D.PERKS = {
 	perk_archive_key = { name = "The Archive Key", desc = "The next life starts with the Journal's own Archive pages open.", start = { codex = { "lx_jr_journal", "lx_jr_trials", "lx_jr_legacy" } } },
 	perk_guild_letter = { name = "A Letter of Introduction", desc = "When the next life joins a guild, it starts with 15 more favour.", start = { flags = { "lg_guild_letter" } } },
 	perk_house_stories = { name = "House Stories", desc = "The next life grows up on the house's stories: +2 to every stat.", start = { stats = { strength = 2, agility = 2, intelligence = 2, willpower = 2, charisma = 2, luck = 2 } } },
-	perk_steady_hands = { name = "Steady Hands", desc = "The next life starts with the Steady Hands relic: one more heads in every clash.", start = { relic = "full_vial" } },
+	perk_steady_hands = { name = "Steady Hands", desc = "The next life starts with The Untouched Vial, a relic: +6 Vitality, and a little harder to hurt.", start = { relic = "full_vial" } },
 }
 D.PERK_ORDER = { "perk_early_drills", "perk_book_learning", "perk_quiet_mind", "perk_family_savings", "perk_hunter_blood", "perk_known_name", "perk_lucky_star", "perk_crystal_trust", "perk_archive_key", "perk_guild_letter", "perk_house_stories", "perk_steady_hands" }
 
@@ -413,6 +414,7 @@ for _, c in CRISES do
 		goals = { G("flag", "jra_" .. c.id, 1, "Answer the call") },
 		open = { licensed = true, rank = c.minRank, gateYear = c.gateYear, notRewritten = true, after = if c.after then { "m_cr_" .. c.after } else nil },
 		card = true,
+		lapse = "jrx_" .. c.id,
 		reward = c.reward,
 		bonus = { flag = "jrw_" .. c.id, label = "Win the boss room", reward = c.bonus } })
 end

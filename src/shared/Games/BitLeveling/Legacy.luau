@@ -268,6 +268,11 @@ function Legacy.onLifeStart(sim: any, life: any, data: any, report: any): { stri
 	local jr = Journey.state(life)
 	local lines = {}
 	jr.house = { name = life.last, renown = h.renown, tier = tier.name }
+	-- the live city's records as this life begins (the Journal counts what they grow by)
+	local prog = data.hlProg
+	if type(prog) == "table" and type(prog.stats) == "table" then
+		jr.liveBase = table.clone(prog.stats)
+	end
 	for _, id in Legacy.chosenPerks(lg, h.renown) do
 		local p = D.PERKS[id]
 		local s = p.start or {}
