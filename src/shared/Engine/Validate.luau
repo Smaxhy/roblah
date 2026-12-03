@@ -360,6 +360,8 @@ function Validate.run(pack)
 
 	local allowRelTokens = false -- {rel}, {relName}, {relKind}: only inside interactions
 	local allowCrewTokens = false -- {crew}, {crewNames}, {champion}: only inside expeditions
+	-- (BitLeveling) a pack's own Gate tokens on top of HW.tokens' (pack.hunterWorld.tokens: the guilds')
+	local packTokens = (type(pack.hunterWorld) == "table" and type(pack.hunterWorld.tokens) == "table" and pack.hunterWorld.tokens) or {}
 	local function checkTokens(where, text, cond)
 		if type(text) == "table" then
 			-- variants: the same line written several ways
@@ -379,7 +381,7 @@ function Validate.run(pack)
 			if (token == "actor" or token == "actorDistrict") and not (cond and cond.chronicle) then
 				warn(where, "uses {" .. token .. "} without when.chronicle (it will read \"someone\")")
 			end
-			if not BASE_TOKENS[token] and not GATE_TOKENS[token] and not (allowRelTokens and REL_TOKENS[token]) and not (allowCrewTokens and CREW_TOKENS[token]) then
+			if not BASE_TOKENS[token] and not GATE_TOKENS[token] and not packTokens[token] and not (allowRelTokens and REL_TOKENS[token]) and not (allowCrewTokens and CREW_TOKENS[token]) then
 				if pack.relationKinds[token] then
 					local gated = false
 					for _, k in asList(cond and cond.hasRelation) do

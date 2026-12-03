@@ -4,8 +4,13 @@
 ]]
 local HUNTERS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
 
--- every weapon at every rarity (Hunter/Weapons.luau: 202 weapons x 3 stars x shiny or not)
-local Weapons = require(script.Parent.Parent.Parent:WaitForChild("Hunter"):WaitForChild("Weapons"))
+-- every weapon at every rarity (Hunter/Weapons.luau: every weapon x 3 stars x shiny or not),
+-- priced by the economy (Hunter/Forge: workshops sell the plain E..C ones at ★ and ★★, and buy
+-- any weapon back for part of its worth). Enchanted weapons ("...+keen3") get their gear defs on
+-- demand: Forge.installGear, from Games/BitLeveling/init.luau.
+local hunter = script.Parent.Parent.Parent:WaitForChild("Hunter")
+local Weapons = require(hunter:WaitForChild("Weapons"))
+local Forge = require(hunter:WaitForChild("Forge"))
 
 local list = {
 	{ id = "gw_raid_vest", name = "Raid Vest", slot = "armor", price = 4, minAge = 16, rarity = "common", desc = "Kevlar, pouches, an Association patch. Stops a goblin's knife.", effect = "15% less damage taken.", toughness = 0.85, requires = { form = HUNTERS }, look = { kind = "jacket", color = { 60, 66, 76 } } },
@@ -16,7 +21,9 @@ local list = {
 	{ id = "gw_crystal_charm", name = "Crystal Charm", slot = "charm", price = 6, minAge = 14, rarity = "uncommon", desc = "A sliver of mana crystal on a cord. It hums, faintly, when its wearer is running low.", effect = "MP comes back 12% faster, +3% hit chance.", manaRegen = 0.12, heads = 3, look = { kind = "stone", color = { 90, 170, 255 } } },
 	{ id = "gw_healing_potion", name = "Healer's Draught", slot = "charm", price = 10, minAge = 16, rarity = "rare", desc = "A Healer's work in a bottle: one emergency, once a year.", effect = "+6 Vitality a year.", yearly = { vitality = 6 }, look = { kind = "bell" } },
 }
-for _, item in Weapons.gearList() do
+local weaponItems = Weapons.gearList()
+Forge.priceGear(weaponItems)
+for _, item in weaponItems do
 	table.insert(list, item)
 end
 -- every accessory, as a charm (Hunter/Accessories.luau: 15+ per class and a general set)

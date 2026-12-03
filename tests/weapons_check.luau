@@ -1,7 +1,8 @@
 --[[
 	WEAPONS (Hunter/Weapons.luau and the loot in Engine/HunterWorld.luau):
 		lune run tests/weapons_check
-	every weapon at every rarity is a gear item; ids round-trip; drop odds match what the game
+	every weapon at every rarity is a gear item; ids round-trip (enchanted ones too: tests/enchant_check
+	has the Forge); 15 families a class; drop odds match what the game
 	shows (stars 70/24/6, Shiny about 1 in 60); a higher rarity is always stronger; loot equips
 	an upgrade and stashes the rest; a life with loot still saves.
 	The list itself: ids and names unique and original (no canon item names); every weapon has a
@@ -160,6 +161,28 @@ for _, e in Weapons.ELEMENT_LIST do
 end
 print(string.format("        %d families; per element: %s", nFamilies, table.concat(elementLine, ", ")))
 check(#Weapons.list >= 150 and nFamilies >= 40, "at least 150 weapons in at least 40 families")
+-- (v0.20) fifteen families a class, four or more weapons in each new one
+local famPerClass = {}
+for _, fam in Weapons.FAMILIES do
+	famPerClass[fam.class] = (famPerClass[fam.class] or 0) + 1
+end
+local not15 = {}
+for _, c in Weapons.CLASSES do
+	if famPerClass[c] ~= 15 then
+		table.insert(not15, c .. " " .. tostring(famPerClass[c]))
+	end
+end
+check(#not15 == 0 and nFamilies == 90, "fifteen weapon families for every class (90 in all)", table.concat(not15, ", "))
+local fewIn = {}
+for f in Weapons.FAMILIES do
+	if (perFamily[f] or 0) < 2 then
+		table.insert(fewIn, f)
+	end
+end
+check(#fewIn == 0, "every family has at least two weapons", table.concat(fewIn, ", "))
+-- an enchanted weapon (Hunter/Enchants) is a weapon with the same base, stars and shine, and gear
+local eb, es, esh, elist = Weapons.parse("w_starfall_edge_3_s+infuse_void2+keen5")
+check(eb == "starfall_edge" and es == 3 and esh == true and elist and #elist == 2 and pack.gear["w_starfall_edge_3_s+infuse_void2+keen5"] ~= nil and Weapons.elementFor(eb, elist) == "void", "an enchanted weapon reads back (base, stars, shine, enchants), is gear, and takes its Infusion's element")
 local thin = {}
 for _, c in Weapons.CLASSES do
 	local g = grid[c]

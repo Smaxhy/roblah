@@ -1,0 +1,1869 @@
+--[[
+	GUILDS, GATE ALERTS, ACCESS AND THE GATE-RIGHTS AUCTION (BitLeveling, ORIGINAL GAME CONTENT
+	on canon's rules: the Association measures a Gate and sells the licence to raid it; guilds
+	buy them; Gates nobody bought go on its roster; a break is everyone's).
+
+	Pure Luau (no Roblox services), read by the engine through pack.hunterWorld.guilds
+	(Engine/HunterWorld.luau calls claim, sought, year, after, op, ownerLine). Deterministic: a
+	life's guild decisions run on a stream of their own (life.gd.rng), so they never shift the
+	life's own dice.
+
+	THE GUILDS (GuildList.luau): 22 original guilds in four tiers (small, mid, major, top), each
+	with a master and officers, members, a specialty (Guilds.THEMES), reputation and wealth,
+	colours and a crest, a headquarters (the live city's six have towers: Map.marks.guild_<id>),
+	a motto, a history and what it takes to get in.
+
+	1 CLAIMS. When the world makes a Gate (HW.year), the guilds that work that city buy most
+	  licences before the public hears: by the Gate's rank (each tier has the ranks it buys), the
+	  guild's wealth and its specialty. inc.owner = guild id, or nil (the Association's roster).
+	  The rare and high ones (A and S, an odd reading, a strange theme) go to AUCTION instead.
+	2 ACCESS. Guilds.access(sim, life, inc) -> { ok, route, label, how }. Routes: emergency (a
+	  break), licence (yours: won at auction, or your own guild's at the desk), contract (a
+	  guild hired you), crew (a crewmate with access invited you), guild (your guild's Gate and
+	  you're on its strike list), roster (nobody bought it, and your rank is near enough).
+	  Without access, `how` says how to get it.
+	3 ALERTS. The Hunter app (life.gd.alerts): a few a year (Guilds.ALERTS_PER_YEAR), the most
+	  urgent first, kept to Guilds.ALERT_MAX, each with its access; settings pick which kinds.
+	  Acting on one with access puts the Gate's raid card up (GO IN walks into its dungeon).
+	4 MEMBERSHIP. Apply (a test or an interview card), accepted or refused; ranks Recruit,
+	  Member, Strike Team, Officer, Vice Master (the guild careers' ladders: Careers.luau);
+	  favour and loyalty; leave, or be poached; the guild's own cards (Events/Guild_Life.luau).
+	  A life in a guild career with no guild (an old save, or a job taken off the jobs list) is
+	  given one of its city's guilds of the right tier, and a life that leaves the career leaves.
+	5 THE AUCTION. Lots: rank, theme, yield, risk, the bid and who holds it, the NPC guilds
+	  bidding (each values it by its wealth, specialty and rivalries), days left. A player's bid
+	  is held in full (escrow) and refunded when outbid; the winner holds the licence. An NPC
+	  winner raids it and the news says so. server/HunterLive/GateAccess.luau runs the same lots
+	  on a clock for the live city's Gates.
+]]
+
+local Engine = script.Parent.Parent.Parent:WaitForChild("Engine")
+local Rng = require(Engine:WaitForChild("Rng"))
+-- (HunterWorld reads the guilds from the pack, never requires this module: no cycle)
+local HW = require(Engine:WaitForChild("HunterWorld"))
+local LIST = require(script.Parent:WaitForChild("GuildList"))
+
+local G = {}
+
+G.list = LIST
+G.byId = {}
+for i, g in LIST do
+	g.order = i
+	G.byId[g.id] = g
+end
+
+local function cap(text: string): string
+	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
+end
+G.cap = cap
+
+-- the ranks letters, and what a Gate of each rank pays one Hunter (million won: the raid
+-- cards' own numbers, Events/Incidents.luau)
+local LETTERS = { "E", "D", "C", "B", "A", "S" }
+G.PAY = { { 1, 3 }, { 3, 9 }, { 10, 30 }, { 40, 120 }, { 200, 600 }, { 2000, 8000 } }
+-- the Association's licence fee by rank (Spec: hunterWorld.licence)
+G.FEE = { 1, 2, 8, 30, 150, 1800 }
+
+-- ── tiers ───────────────────────────────────────────────────────────────────
+-- minRank..maxRank: the Gates a tier buys; appetite: how keen; purse: what its richest can
+-- pay at auction (million won, x wealth/100); career: the ladder its Hunters are on
+G.TIERS = {
+	small = { id = "small", name = "Small guild", order = 1, minRank = 1, maxRank = 3, appetite = 0.8, purse = 60 },
+	mid = { id = "mid", name = "Mid-size guild", order = 2, minRank = 1, maxRank = 4, appetite = 1, purse = 420 },
+	major = { id = "major", name = "Major guild", order = 3, minRank = 2, maxRank = 5, appetite = 1.35, purse = 2600 },
+	top = { id = "top", name = "Top guild", order = 4, minRank = 3, maxRank = 6, appetite = 1.8, purse = 16000 },
+}
+G.TIER_ORDER = { "top", "major", "mid", "small" }
+
+-- the ranks inside a guild, and how each guild career's ladder reads as them
+G.RANK_NAMES = { "Recruit", "Member", "Strike Team", "Officer", "Vice Master" }
+G.CAREER_RANKS = {
+	guild_hunter = { 1, 2, 3, 3, 4 }, -- Trainee, Member, Strike Team, Squad Leader, Guild Officer
+	elite_guild = { 3, 3, 4, 4, 5 }, -- Strike Member, Strike Lead, Assault Captain, Executive, Vice Guild Master
+}
+
+-- ── themes: what's inside a Gate, from its monsters (then its place) ───────────
+G.THEMES = {
+	strange = { name = "Strange places", words = { "labyrinth", "floating", "maze", "mimic", "nobody had a name", "spoke" }, rare = true },
+	demons = { name = "Demons and dark elves", words = { "demon", "dark", "black iron", "abyss" }, rare = true },
+	undead = { name = "The undead", words = { "skeleton", "ghoul", "wraith", "grave", "lich", "crypt", "dead kingdom" } },
+	frost = { name = "Ice and snow", words = { "ice", "frost", "frozen", "snow" } },
+	fire = { name = "Fire and ash", words = { "fire", "volcanic", "red sand", "desert", "ember" } },
+	fliers = { name = "Wings: harpies, wyverns, drakes", words = { "harp", "wyvern", "drake", "dragon" } },
+	water = { name = "Water and swamp", words = { "naga", "kraken", "siren", "lizard", "serpent", "flooded", "swamp", "sunken", "aquatic" } },
+	insects = { name = "Insects and crawlers", words = { "spider", "beetle", "mantis", "mantises", "scorpion", "crawler", "centipede", "ant", "hive" } },
+	mines = { name = "Mines, golems and dwarves", words = { "dwarf", "golem", "mine", "crystal", "rune", "construct", "forge", "iron" } },
+	vermin = { name = "Goblins and vermin", words = { "goblin", "hobgoblin", "kobold", "rat", "bat", "slime", "wisp", "mandrake" } },
+	orcs = { name = "Orcs, trolls and giants", words = { "orc", "troll", "ogre", "giant", "minotaur", "colossus" } },
+	beasts = { name = "Beasts", words = { "wolf", "wolves", "boar", "bear", "lycan", "hound", "warhound", "tiger", "basilisk", "centaur" } },
+	elves = { name = "Elves and old forests", words = { "elf", "elves", "treant", "mushroom", "jungle", "forest" } },
+}
+G.THEME_ORDER = { "strange", "demons", "undead", "frost", "fire", "fliers", "water", "insects", "mines", "vermin", "orcs", "beasts", "elves" }
+
+local function matches(text: string, words: { string }): boolean
+	for _, w in words do
+		if string.find(text, "%f[%a]" .. w) then
+			return true
+		end
+	end
+	return false
+end
+
+function G.themeOf(inc: any): string
+	if type(inc.theme) == "string" and G.THEMES[inc.theme] then
+		return inc.theme
+	end
+	local mon = string.lower(tostring(inc.monster or ""))
+	local env = string.lower(tostring(inc.env or ""))
+	for _, id in G.THEME_ORDER do
+		if matches(mon, G.THEMES[id].words) then
+			return id
+		end
+	end
+	for _, id in G.THEME_ORDER do
+		if matches(env, G.THEMES[id].words) then
+			return id
+		end
+	end
+	return "orcs"
+end
+
+-- what the whole Gate is likely to yield (crystals and drops, million won): a raid party's
+-- pay times what a guild master's haul is (Incidents: haul = pay x 2.8)
+function G.yieldOf(rank: number, odd: boolean?): { number }
+	local r = math.clamp(math.floor(rank), 1, 6)
+	if odd then
+		r = math.min(6, r + 2)
+	end
+	local p = G.PAY[r]
+	local f = if odd then 3.4 else 2.8
+	return { math.floor(p[1] * f), math.floor(p[2] * f) }
+end
+
+G.RISK_NAMES = { "Low", "Moderate", "High", "Severe", "Extreme" }
+function G.riskOf(inc: any): number
+	local r = inc.readRank or inc.rank or 1
+	local risk = 1 + (if r >= 3 then 1 else 0) + (if r >= 5 then 1 else 0)
+	local th = G.THEMES[G.themeOf(inc)]
+	if th and th.rare then
+		risk += 1
+	end
+	if inc.odd then
+		risk += 2
+	end
+	return math.clamp(risk, 1, 5)
+end
+
+-- days from the reading to the raid (what an alert says: "raid in 2 days")
+function G.raidIn(inc: any): number
+	local from = inc.responseDay or inc.foundDay or 0
+	local to = inc.raidDay or inc.breakDays or (from + 2)
+	return math.max(1, math.ceil(to - from))
+end
+
+-- ── a life's guild state (made the first time it's needed: old saves have none) ──
+function G.state(life: any): any
+	local gd = life.gd
+	if gd == nil then
+		gd = {
+			v = 1,
+			rng = Rng.seed((life.rng or 1) * 31 + 7919),
+			guild = nil,
+			favour = 0,
+			loyalty = 0,
+			applied = {},
+			refused = {},
+			met = {},
+			licences = {},
+			contracts = {},
+			invites = {},
+			alerts = {},
+			seq = 0,
+			set = { guild = true, roster = true, contract = true, auction = true, warn = true, other = false },
+			lots = {},
+			day = 0,
+			stats = {},
+		}
+		life.gd = gd
+	end
+	return gd
+end
+
+local function count(gd: any, key: string, n: number?)
+	gd.stats = gd.stats or {}
+	gd.stats[key] = (gd.stats[key] or 0) + (n or 1)
+end
+G.count = count
+
+function G.guildOf(life: any): any
+	local gd = life.gd
+	return gd and gd.guild and G.byId[gd.guild] or nil
+end
+
+-- your rank inside your guild (1 Recruit .. 5 Vice Master), from your career's ladder
+function G.rankOf(life: any): number
+	local gd = life.gd
+	if not gd or not gd.guild then
+		return 0
+	end
+	if gd.vice then
+		return 5
+	end
+	local c = life.career
+	local map = c and G.CAREER_RANKS[c.id]
+	if not map then
+		return 1
+	end
+	return map[math.clamp(c.rank or 1, 1, #map)]
+end
+
+function G.rankName(i: number): string
+	return G.RANK_NAMES[math.clamp(i, 1, 5)]
+end
+
+local function hwOf(sim: any): any
+	return sim.pack.hunterWorld
+end
+local function prankOf(sim: any, life: any): number
+	local form = sim.pack.forms and sim.pack.forms[life.form or ""]
+	return (form and form.hunterRank) or 0
+end
+G.prankOf = prankOf
+
+local function countryOfLife(sim: any, life: any): string
+	local d = sim:districtDef(life)
+	return d.country or "home"
+end
+
+local function works(g: any, district: string?, country: string?, rank: number): boolean
+	if district and table.find(g.districts, district) then
+		return true
+	end
+	-- a top guild buys the big Gates anywhere in its country
+	return g.tier == "top" and country == g.country and rank >= 4
+end
+
+-- the guilds of a place, by tier
+function G.guildsIn(district: string?, country: string?): { any }
+	local out = {}
+	for _, g in LIST do
+		if (district and table.find(g.districts, district)) or (district == nil and g.country == country) then
+			table.insert(out, g)
+		end
+	end
+	return out
+end
+
+-- which career a guild puts a Hunter of this rank on
+function G.careerFor(def: any, prank: number): string
+	if (def.tier == "major" or def.tier == "top") and prank >= 4 then
+		return "elite_guild"
+	end
+	return "guild_hunter"
+end
+
+-- ── membership kept in step with the careers ────────────────────────────────
+-- (a life in a guild career has a guild; a life that left the career has left it)
+function G.ensure(sim: any, life: any)
+	local gd = G.state(life)
+	local cid = life.career and life.career.id
+	local inCareer = cid ~= nil and G.CAREER_RANKS[cid] ~= nil
+	if inCareer and not gd.guild then
+		local pick = nil
+		if life.flags.hc_kestrel then
+			pick = "kestrel"
+		else
+			local d = sim:districtDef(life)
+			local wantHigh = cid == "elite_guild"
+			local options, ws = {}, {}
+			for _, g in G.guildsIn(life.district, nil) do
+				local high = g.tier == "major" or g.tier == "top"
+				if high == wantHigh and g.open ~= false then
+					table.insert(options, g.id)
+					table.insert(ws, g.wealth + 10)
+				end
+			end
+			if #options == 0 then
+				for _, g in G.guildsIn(nil, d.country) do
+					if g.open ~= false then
+						table.insert(options, g.id)
+						table.insert(ws, g.wealth + 10)
+					end
+				end
+			end
+			local i = Rng.weighted(gd, ws)
+			pick = i and options[i]
+		end
+		if pick then
+			gd.guild = pick
+			gd.joined = gd.joined or life.year
+			gd.favour = math.max(gd.favour or 0, 20)
+			gd.loyalty = math.max(gd.loyalty or 0, 30)
+			count(gd, "join_career")
+		end
+	elseif not inCareer and gd.guild then
+		gd.former = gd.former or {}
+		gd.former[gd.guild] = life.year
+		gd.guild = nil
+		gd.vice = nil
+		gd.favour = 0
+	end
+	life.flags.gd_member = if gd.guild then true else nil
+	for _, t in G.TIER_ORDER do
+		life.flags["gd_tier_" .. t] = nil
+	end
+	local def = G.guildOf(life)
+	if def then
+		life.flags["gd_tier_" .. def.tier] = true
+	end
+	-- (what the guild cards wait on: Events/Guild_Life.luau)
+	life.flags.gd_officer = if G.rankOf(life) >= 4 then true else nil
+	life.flags.gd_favoured = if def and (gd.favour or 0) >= 60 then true else nil
+	life.flags.gd_loyal = if def and (gd.loyalty or 0) >= 60 then true else nil
+	life.flags.gd_met_master = if def and gd.met[def.master.name] then true else nil
+	life.flags.gd_met_officer = if def and def.officers[1] and gd.met[def.officers[1].name] then true else nil
+end
+
+-- ── 1. CLAIMS: who holds a Gate's licence ──────────────────────────────────
+local CLAIM_P = { 0.5, 0.62, 0.72, 0.8, 0.86, 0.95 } -- that a guild buys it before the public hears
+local AUCTION_P = { 0, 0, 0.03, 0.1, 0.38, 0.6 } -- that the Association auctions it instead
+
+-- the guilds that would buy this Gate, and how much each wants it
+local function buyers(inc: any, district: string?, country: string?, lost: any?): ({ any }, { number })
+	local r = inc.readRank or 1
+	local theme = G.themeOf(inc)
+	local list, ws = {}, {}
+	for _, g in LIST do
+		local tier = G.TIERS[g.tier]
+		local displaced = lost and lost[g.home] and not (district and district ~= g.home and table.find(g.districts, district))
+		if not displaced and r >= tier.minRank and r <= tier.maxRank and works(g, district, country, r) then
+			local w = (g.wealth / 100) * tier.appetite
+			if table.find(g.specialty, theme) then
+				w *= 2.2
+			end
+			-- a guild sweet on its own ranks (a top guild hardly bothers with a C)
+			if r == tier.maxRank or r == tier.maxRank - 1 then
+				w *= 1.4
+			end
+			table.insert(list, g)
+			table.insert(ws, w)
+		end
+	end
+	return list, ws
+end
+
+local function setOwner(inc: any, g: any?)
+	if g then
+		inc.owner = g.id
+		inc.ownerName = g.name
+		inc.ownerShort = g.short
+		inc.guild = g.name
+	else
+		inc.owner = nil
+		inc.ownerName = nil
+		inc.ownerShort = nil
+	end
+end
+G.setOwner = setOwner
+
+-- (HW.year, for every Gate the world makes near this life; far = a headline from elsewhere)
+function G.claim(sim: any, life: any, inc: any, district: any, far: boolean?)
+	local gd = G.state(life)
+	local dId = inc.district
+	local country = (district and district.country) or inc.country
+	local gw = life.gw
+	inc.theme = G.themeOf(inc)
+	-- a Double Dungeon's reading looks low; now and then the instruments see something odd
+	if inc.kind == "double" and Rng.chance(gd, 0.6) then
+		inc.odd = true
+	end
+	if inc.unseen then
+		-- nobody bought what nobody saw
+		setOwner(inc, nil)
+		inc.guild = nil
+		return
+	end
+	local r = inc.readRank or 1
+	local theme = G.THEMES[inc.theme]
+	local list, ws = buyers(inc, dId, country, gw and gw.lost)
+	-- (an auction needs a raid to sell: not a Gate that broke before anyone went in)
+	if not far and #list > 0 and not inc.sought and inc.raidDay and not inc.broke then
+		local p = AUCTION_P[r] + (if inc.odd then 0.85 else 0) + (if theme and theme.rare and r >= 3 then 0.2 else 0)
+		if Rng.chance(gd, math.min(0.95, p)) then
+			inc.auction = true
+			setOwner(inc, nil)
+			inc.guild = "the licence auction's winner"
+			return
+		end
+	end
+	if #list > 0 and Rng.chance(gd, CLAIM_P[r]) then
+		local i = Rng.weighted(gd, ws)
+		setOwner(inc, list[i or 1])
+		count(gd, "claimed")
+	else
+		setOwner(inc, nil)
+		-- the roster: whoever signs up, or the Association's own team
+		inc.guild = if r >= 5 then "an Association-assembled strike team" else "an Association roster party"
+		count(gd, "roster")
+	end
+end
+
+-- a live city's Gate (server/HunterLive/GateAccess): one of the city's own guilds, or the roster
+function G.claimLive(st: any, inc: any, ids: { string }): boolean
+	inc.theme = G.themeOf(inc)
+	local r = inc.readRank or 1
+	if inc.unseen then
+		setOwner(inc, nil)
+		return false
+	end
+	local list, ws = {}, {}
+	for _, id in ids do
+		local g = G.byId[id]
+		local tier = g and G.TIERS[g.tier]
+		if tier and r <= tier.maxRank and r >= math.min(tier.minRank, 2) then
+			local w = (g.wealth / 100) * tier.appetite * (if table.find(g.specialty, inc.theme) then 2.2 else 1)
+			table.insert(list, g)
+			table.insert(ws, w)
+		end
+	end
+	if #list > 0 and Rng.chance(st, CLAIM_P[r]) then
+		setOwner(inc, list[Rng.weighted(st, ws) or 1])
+		return true
+	end
+	setOwner(inc, nil)
+	return false
+end
+
+-- the guild a licence was bought out from under: a rival of yours, or another guild of the city
+function G.rivalName(life: any): string
+	local gd = G.state(life)
+	local mine = gd.guild and G.byId[gd.guild]
+	local rival = mine and mine.rivals[1] and G.byId[mine.rivals[1]]
+	if not rival then
+		local others = {}
+		for _, g in G.guildsIn(life.district, nil) do
+			if g.id ~= gd.guild then
+				table.insert(others, g)
+			end
+		end
+		rival = Rng.pick(gd, others)
+	end
+	return if rival then rival.name else "a bigger guild"
+end
+
+-- (HW.seekRaid) the Gate a Hunter went looking for: the roster's, their guild's, their own
+function G.sought(sim: any, life: any, inc: any, aff: string?)
+	G.ensure(sim, life)
+	local gd = G.state(life)
+	inc.theme = G.themeOf(inc)
+	inc.auction = nil
+	inc.rival = G.rivalName(life)
+	if aff == "guild" and gd.guild then
+		setOwner(inc, G.byId[gd.guild])
+	elseif aff == "own" then
+		inc.owner = "own"
+		inc.ownerName = "the " .. tostring(life.last) .. " Guild"
+		inc.ownerShort = "your guild"
+		inc.guild = inc.ownerName
+	else
+		setOwner(inc, nil)
+	end
+end
+
+-- the line a Gate card carries about its licence ({gOwnerLine})
+function G.ownerLine(inc: any): string
+	if inc.owner == "own" then
+		return "Licence: at the Association's desk, for your guild to buy."
+	elseif inc.owner == "player" then
+		return "Licence: yours, won at auction."
+	elseif inc.ownerName then
+		return string.format("Licensed to %s. Raid in %d %s.", inc.ownerName, G.raidIn(inc), if G.raidIn(inc) == 1 then "day" else "days")
+	elseif inc.auction then
+		return "The licence is up for auction at the Association."
+	end
+	return "Association roster (unclaimed)."
+end
+
+-- ── 2. ACCESS ──────────────────────────────────────────────────────────────
+-- on the strike list: Strike Team and up, or a Member the guild trusts with a Gate their rank fits
+function G.onStrikeList(sim: any, life: any, inc: any): boolean
+	local gd = G.state(life)
+	local gr = G.rankOf(life)
+	if gr >= 3 then
+		return true
+	end
+	return gr == 2 and (gd.favour or 0) >= 40 and (inc.readRank or 1) <= prankOf(sim, life)
+end
+
+local function keyOf(inc: any): string
+	return if inc.key then tostring(inc.key) else tostring(inc.n)
+end
+G.keyOf = keyOf
+
+function G.access(sim: any, life: any, inc: any): any
+	local gd = G.state(life)
+	local prank = prankOf(sim, life)
+	local key = keyOf(inc)
+	if prank <= 0 then
+		return { ok = false, route = "none", label = "Civilian", how = "Only licensed Hunters go into Gates. Keep clear of the cordon." }
+	end
+	if not life.flags.licensed then
+		return { ok = false, route = "none", label = "Unregistered", how = "Register with the Association (the DO tab) for a Hunter licence first." }
+	end
+	if inc.broke or inc.breakOut then
+		return { ok = true, route = "emergency", label = "Emergency call", how = "It broke: the Association's emergency call goes to every Hunter in range." }
+	end
+	if gd.licences[key] or inc.owner == "own" or (inc.owner == "player" and inc.holder == life.id) then
+		return { ok = true, route = "licence", label = "Your licence", how = "You hold the licence: you lead the raid, and your crew can come in with you." }
+	end
+	local c = gd.contracts[key]
+	if c then
+		return { ok = true, route = "contract", label = "Contract: " .. tostring(c.short or c.guildName or "a guild"), how = cap(string.format("%s hired you: %d million won to go in, and a share of the crystals.", tostring(c.guildName or "A guild"), c.fee or 0)) }
+	end
+	local inv = gd.invites[key]
+	if inv then
+		return { ok = true, route = "crew", label = "Crew invite", how = string.format("%s holds this Gate and asked you in with the crew.", tostring(inv.from or "A crewmate")) }
+	end
+	if inc.owner and inc.owner == gd.guild then
+		if G.onStrikeList(sim, life, inc) then
+			return { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and you're on the strike list." }
+		end
+		return { ok = false, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, but you're not on the strike list: reach Strike Team, or earn the guild's favour (ask for a place on the strike list)." }
+	end
+	if inc.auction and not inc.owner then
+		return { ok = false, route = "auction", label = "At auction", how = "The Association is auctioning the licence: bid for it on the auction board. The winner and their crew go in." }
+	end
+	if inc.owner then
+		local name = inc.ownerShort or inc.ownerName or "another guild"
+		return { ok = false, route = "owned", label = "Licensed to " .. name, how = string.format("Licensed to %s. Join %s, take one of its contracts, or win the next licence at auction.", tostring(inc.ownerName or name), tostring(name)) }
+	end
+	local r = inc.readRank or 1
+	if r > prank + 1 then
+		return { ok = false, route = "roster", label = "Association roster", how = "It's on the Association's roster, but it reads two or more ranks above your licence: the roster won't take you. A guild could, or the auction." }
+	end
+	return { ok = true, route = "roster", label = "Association roster", how = "Nobody bought it: sign the Association's roster and go in with the party it assembles." }
+end
+
+-- the raid card a route goes in by (nil: no card for it)
+function G.cardFor(sim: any, inc: any, route: string): string?
+	local ev = sim.eventsById
+	local function has(id: string): string?
+		return if ev[id] then id else nil
+	end
+	if route == "emergency" then
+		local L = LETTERS[math.clamp(inc.rank or 1, 1, 6)]
+		return has("hw_break_" .. L .. "_h") or has("hw_break_" .. L)
+	end
+	local L = LETTERS[math.clamp(inc.readRank or 1, 1, 6)]
+	if inc.kind == "red" then
+		return has("hw_red_" .. L)
+	elseif inc.kind == "double" then
+		return has("hw_double_" .. L)
+	end
+	local suffix = ({ roster = "", guild = "_guild", licence = "_lic", contract = "_contract", crew = "_crew" })[route]
+	if suffix == nil then
+		return nil
+	end
+	if route == "licence" and inc.owner == "own" then
+		return has("hw_raid_" .. L .. "_own") or has("hw_raid_" .. L .. "_lic")
+	end
+	return has("hw_raid_" .. L .. suffix)
+end
+
+-- ── 3. ALERTS ──────────────────────────────────────────────────────────────
+G.ALERT_MAX = 12 -- kept in the app
+G.ALERTS_PER_YEAR = 4 -- new Gate alerts a year, at most (the most urgent)
+G.LIVE_ALERTS = 6 -- live-city alerts kept
+G.SETTINGS = {
+	{ id = "guild", name = "Your guild's Gates" },
+	{ id = "roster", name = "Roster Gates you can sign" },
+	{ id = "contract", name = "Guild contracts" },
+	{ id = "auction", name = "Licence auctions" },
+	{ id = "warn", name = "Red Gates and breaks" },
+	{ id = "other", name = "Other guilds' Gates" },
+}
+local SETTING_OF = { guild = "guild", roster = "roster", contract = "contract", auction = "auction", outbid = "auction", won = "auction", lost = "auction", red = "warn", ["break"] = "warn", near = "warn", owned = "other", licence = nil, invite = nil, live = nil }
+local PRIORITY = { licence = 100, invite = 95, guild = 90, red = 86, ["break"] = 84, contract = 70, roster = 60, auction = 50, owned = 30, near = 20 }
+
+local function compact(inc: any): any
+	return {
+		n = inc.n, key = inc.key, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.place, placeName = inc.placeName,
+		city = inc.city, country = inc.country, district = inc.district, env = inc.env, monster = inc.monster, outcome = inc.outcome,
+		casualties = inc.casualties, hunterLosses = inc.hunterLosses, year = inc.year, broke = inc.broke == true, urban = inc.urban,
+		owner = inc.owner, ownerName = inc.ownerName, ownerShort = inc.ownerShort, guild = inc.guild, theme = inc.theme, odd = inc.odd,
+		auction = inc.auction, raidDay = inc.raidDay, responseDay = inc.responseDay, foundDay = inc.foundDay, breakDays = inc.breakDays,
+		live = inc.live, pos = inc.pos, rival = inc.rival,
+	}
+end
+G.compact = compact
+
+local function where(inc: any): string
+	return tostring(inc.placeName or inc.place or "?") .. ", " .. tostring(inc.city or "?")
+end
+
+-- the words of an alert about a Gate, by its kind and your access
+local function gateAlert(kind: string, inc: any, acc: any): any
+	local rw = LETTERS[math.clamp(inc.readRank or 1, 1, 6)] .. "-rank"
+	local days = G.raidIn(inc)
+	local dayWord = if days == 1 then "1 day" else (days .. " days")
+	local title, text, tone, action = "GATE ALERT", "", "plain", "none"
+	if kind == "guild" then
+		title = string.format("GATE ALERT · %s · %s", rw, inc.city or "?")
+		text = string.format("%s, licensed to %s (your guild): the strike team musters in %s.", where(inc), inc.ownerShort or inc.ownerName or "your guild", dayWord)
+		tone = "good"
+	elseif kind == "roster" then
+		title = string.format("ROSTER · %s · %s", rw, inc.city or "?")
+		text = string.format("%s Gate on the Association roster near you, at %s: sign up.", rw, where(inc))
+	elseif kind == "licence" then
+		title = string.format("YOUR LICENCE · %s · %s", rw, inc.city or "?")
+		text = string.format("The licence for %s is yours. Lead the raid when you're ready.", where(inc))
+		tone = "good"
+	elseif kind == "red" then
+		title = "RED GATE WARNING · " .. tostring(inc.city or "?")
+		text = string.format("A raid at %s went in and the Gate turned red. Nobody else can go in; keep clear of the cordon.", where(inc))
+		tone = "danger"
+	elseif kind == "break" then
+		title = "DUNGEON BREAK · " .. tostring(inc.city or "?")
+		text = string.format("The Gate at %s broke. %s monsters are in the streets.", where(inc), LETTERS[math.clamp(inc.rank or 1, 1, 6)] .. "-rank")
+		tone = "danger"
+	elseif kind == "auction" then
+		title = string.format("AUCTION · %s · %s", rw, inc.city or "?")
+		text = string.format("The Association is auctioning the licence for the Gate at %s%s.", where(inc), if inc.odd then " (an unusual reading)" else "")
+		action = "bid"
+	elseif kind == "owned" then
+		title = string.format("GATE ALERT · %s · %s", rw, inc.city or "?")
+		text = string.format("%s: licensed to %s, raid in %s.", where(inc), inc.ownerShort or inc.ownerName or "another guild", dayWord)
+	elseif kind == "near" then
+		title = string.format("GATE NEAR YOU · %s", inc.city or "?")
+		text = string.format("A %s Gate opened at %s. The cordon is up: keep clear.", rw, where(inc))
+		tone = if (inc.readRank or 1) >= 4 then "danger" else "plain"
+	end
+	if acc and acc.ok and kind ~= "red" and kind ~= "near" then
+		action = "raid"
+	end
+	return { title = title, text = cap(text), tone = tone, action = action }
+end
+
+-- add an alert to the app (newest first; the oldest drop off)
+function G.addAlert(life: any, a: any): any
+	local gd = G.state(life)
+	gd.seq = (gd.seq or 0) + 1
+	a.id = gd.seq
+	a.year = a.year or life.year
+	a.read = false
+	table.insert(gd.alerts, 1, a)
+	while #gd.alerts > G.ALERT_MAX do
+		table.remove(gd.alerts)
+	end
+	count(gd, "alert_" .. tostring(a.kind))
+	return a
+end
+
+local function wants(gd: any, kind: string): boolean
+	local s = SETTING_OF[kind]
+	if s == nil then
+		return true
+	end
+	return gd.set[s] ~= false
+end
+G.wants = wants
+
+function G.unread(life: any): number
+	local gd = life.gd
+	if not gd then
+		return 0
+	end
+	local n = 0
+	for _, a in gd.alerts do
+		if not a.read and not a.done then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- the alerts the year's Gates make (HW.year: `incs`, every Gate near this life this year)
+local function yearAlerts(sim: any, life: any, incs: { any })
+	local gd = G.state(life)
+	local prank = prankOf(sim, life)
+	local cands = {}
+	-- (nobody gets the Hunter app's alerts before 13: the incident cards' own age)
+	local minAge = (sim.pack.hunterWorld and sim.pack.hunterWorld.minCardAge) or 13
+	if life.age < minAge then
+		return
+	end
+	for _, inc in incs do
+		-- (a Gate whose card is already in front of you needs no alert)
+		if inc.player == nil then
+			local acc = G.access(sim, life, inc)
+			local kind: string? = nil
+			if inc.kind == "red" and inc.outcome and string.sub(inc.outcome, 1, 3) == "red" then
+				kind = "red"
+			elseif inc.broke and inc.urban then
+				kind = "break"
+			elseif prank <= 0 or not life.flags.licensed then
+				if inc.urban and (inc.readRank or 1) >= 3 then
+					kind = "near"
+				end
+			elseif acc.route == "licence" then
+				kind = "licence"
+			elseif inc.auction then
+				kind = "auction"
+			elseif inc.owner and inc.owner == gd.guild then
+				kind = "guild"
+			elseif acc.route == "roster" and acc.ok and (inc.readRank or 1) >= prank - 1 then
+				kind = "roster"
+			elseif inc.owner and (inc.readRank or 1) >= prank - 1 and (inc.readRank or 1) <= prank + 1 then
+				kind = "owned"
+			end
+			if kind and wants(gd, kind) then
+				table.insert(cands, { inc = inc, kind = kind, acc = acc, p = (PRIORITY[kind] or 0) + (inc.readRank or 1) })
+			end
+		end
+	end
+	table.sort(cands, function(a, b)
+		return a.p > b.p
+	end)
+	local made = 0
+	for _, c in cands do
+		if made >= G.ALERTS_PER_YEAR then
+			count(gd, "alert_capped")
+		else
+			made += 1
+			local w = gateAlert(c.kind, c.inc, c.acc)
+			-- a break or a red Gate this year is already over by the time it's news: a warning
+			if c.kind == "break" then
+				w.action = "none"
+			end
+			G.addAlert(life, {
+				kind = c.kind, title = w.title, text = w.text, tone = w.tone, action = w.action,
+				access = c.acc, inc = compact(c.inc), rank = c.inc.readRank, gateKind = c.inc.kind,
+				owner = c.inc.ownerName, odd = c.inc.odd,
+			})
+		end
+	end
+end
+
+-- a guild offers a contract for one of its Gates near your rank (no guild, or a small one)
+local function contractOffer(sim: any, life: any, incs: { any })
+	local gd = G.state(life)
+	local prank = prankOf(sim, life)
+	if prank < 2 or not life.flags.licensed or not wants(gd, "contract") then
+		return
+	end
+	local mine = G.guildOf(life)
+	if mine and mine.tier ~= "small" then
+		return
+	end
+	if not Rng.chance(gd, 0.45) then
+		return
+	end
+	local pool = {}
+	for _, inc in incs do
+		if inc.owner and G.byId[inc.owner] and inc.owner ~= gd.guild and not inc.broke and inc.player == nil and math.abs((inc.readRank or 1) - prank) <= 1 then
+			table.insert(pool, inc)
+		end
+	end
+	local inc = Rng.pick(gd, pool)
+	if not inc then
+		return
+	end
+	local g = G.byId[inc.owner]
+	local p = G.PAY[math.clamp(inc.readRank or 1, 1, 6)]
+	local fee = math.max(1, math.floor((p[1] + p[2]) * 0.25))
+	local key = keyOf(inc)
+	gd.contracts[key] = { guild = g.id, guildName = g.name, short = g.short, fee = fee, year = life.year }
+	local acc = G.access(sim, life, inc)
+	local rw = LETTERS[math.clamp(inc.readRank or 1, 1, 6)] .. "-rank"
+	G.addAlert(life, {
+		kind = "contract",
+		title = string.format("CONTRACT · %s · %s", g.short, rw),
+		text = cap(string.format("%s needs a %s Hunter for the Gate at %s: %d million won to go in, and a share of the crystals.", g.name, LETTERS[math.clamp(prank, 1, 6)] .. "-rank", where(inc), fee)),
+		tone = "good", action = "raid", access = acc, inc = compact(inc), rank = inc.readRank, gateKind = inc.kind, owner = g.name,
+	})
+end
+
+-- ── 4. MEMBERSHIP ──────────────────────────────────────────────────────────
+-- what it takes to get in: { ok, why }
+function G.canApply(sim: any, life: any, id: string): (boolean, string?)
+	local def = G.byId[id]
+	if not def then
+		return false, "No such guild."
+	end
+	local gd = G.state(life)
+	if def.open == false then
+		return false, def.short .. " doesn't take applications. It takes people it knows."
+	end
+	if gd.guild == id then
+		return false, "You're already in " .. def.short .. "."
+	end
+	if life.age < 17 then
+		return false, "Guilds sign Hunters from 17."
+	end
+	local prank = prankOf(sim, life)
+	if prank <= 0 then
+		return false, "Guilds sign awakened Hunters."
+	end
+	if not life.flags.licensed then
+		return false, "Register with the Association first."
+	end
+	local need = def.entry and def.entry.rank or 1
+	if prank < need then
+		return false, string.format("%s takes %s-rank Hunters and up.", def.short, LETTERS[need])
+	end
+	for stat, n in (def.entry and def.entry.stats) or {} do
+		if (life.stats[stat] or 0) < n then
+			return false, string.format("%s wants %d %s.", def.short, n, string.upper(string.sub(stat, 1, 1)) .. string.sub(stat, 2))
+		end
+	end
+	if gd.applied[id] == life.year or gd.refused[id] == life.year then
+		return false, "You've applied this year. Try again next year."
+	end
+	if gd.app then
+		return false, "Your other application is still open."
+	end
+	if life.pending then
+		return false, "Decide what to do first."
+	end
+	if (life.actionsLeft or 0) <= 0 then
+		return false, "No actions left this year."
+	end
+	if life.battle or life.battleWith or life.duel or life.run then
+		return false, "Finish what you're doing first."
+	end
+	return true, nil
+end
+
+-- the guild's people, as a card's tokens (and the year's guild cards' tokens)
+local function guildTokens(life: any, def: any?): any
+	local t = {}
+	if def then
+		t.gdGuild = def.name
+		t.gdShort = def.short
+		t.gdMaster = def.master.name
+		t.gdOfficer = (def.officers[1] and def.officers[1].name) or def.master.name
+		t.gdMotto = def.motto
+		t.gdTier = string.lower(G.TIERS[def.tier].name)
+		t.gdRival = (def.rivals[1] and G.byId[def.rivals[1]] and G.byId[def.rivals[1]].short) or "a rival guild"
+		t.gdRank = G.rankName(math.max(1, G.rankOf(life)))
+		t.gdNext = G.rankName(math.min(5, math.max(1, G.rankOf(life)) + 1))
+		t.gdTest = if def.entry and def.entry.test == "interview" then "an interview" else "a test Gate"
+	end
+	return t
+end
+G.guildTokens = guildTokens
+
+-- the guild cards (Events/Guild_Life.luau): their tokens are your guild's, refreshed each year
+G.CARD_IDS = { "gd_payday", "gd_promotion", "gd_vice", "gd_camp", "gd_rivals", "gd_master", "gd_officer", "gd_loyalty", "gd_dues" }
+function G.refreshTokens(sim: any, life: any)
+	local gw = life.gw
+	if not gw then
+		return
+	end
+	local def = G.guildOf(life)
+	for _, id in G.CARD_IDS do
+		if sim.eventsById[id] then
+			if def then
+				local slot = gw.byEvent[id]
+				if slot == nil or slot.inc == nil then
+					gw.byEvent[id] = { tokens = guildTokens(life, def), guild = def.id }
+				end
+			elseif gw.byEvent[id] and gw.byEvent[id].inc == nil then
+				gw.byEvent[id] = nil
+			end
+		end
+	end
+end
+
+local function queueGuildCard(sim: any, life: any, id: string, tokens: any): boolean
+	if not sim.eventsById[id] or table.find(life.queue, id) then
+		return false
+	end
+	local gw = life.gw
+	if gw then
+		gw.byEvent[id] = { tokens = tokens }
+	end
+	table.insert(life.queue, id)
+	return true
+end
+
+-- apply: a test or an interview card comes up
+function G.apply(sim: any, life: any, id: string): (any?, string?)
+	local ok, why = G.canApply(sim, life, id)
+	if not ok then
+		return nil, why
+	end
+	local def = G.byId[id]
+	local gd = G.state(life)
+	local report = sim.newReport and sim.newReport() or { entries = {} }
+	life.actionsLeft -= 1
+	gd.applied[id] = life.year
+	gd.app = { id = id, year = life.year }
+	count(gd, "applied")
+	local card = (if def.entry and def.entry.test == "interview" then "gd_interview_" else "gd_trial_") .. def.tier
+	local tokens = guildTokens(life, def)
+	tokens.gdRank = "Recruit"
+	sim:push(life, report, { kind = "event", title = "You applied to " .. def.name, thread = "you" })
+	if not queueGuildCard(sim, life, card, tokens) then
+		gd.app = nil
+		return nil, "The guild couldn't see you this year."
+	end
+	sim:advance(life, report)
+	return report, nil
+end
+
+local function aOrAn(w: string): string
+	return (if string.find("AEIOU", string.upper(string.sub(w, 1, 1)), 1, true) then "an " else "a ") .. w
+end
+
+-- meet one of a guild's people (once): a relation in your life
+function G.meet(sim: any, life: any, def: any, who: any, extra: any, bond: number?): any
+	local gd = G.state(life)
+	if not who then
+		return nil
+	end
+	local known = gd.met[who.name]
+	if known then
+		for _, rel in life.relations do
+			if rel.id == known and rel.alive then
+				return rel
+			end
+		end
+	end
+	local spec: any = { kind = "acquaintance", name = who.name, bond = bond or 30 }
+	if who.roster then
+		spec.roster = who.roster
+	else
+		spec.age = math.max(18, (life.year or 0) - (who.born or -30))
+		spec.rank = who.rank
+		spec.class = who.class
+		spec.hunter = true
+		spec.work = who.role
+		spec.role = who.role
+	end
+	local rel = sim:addRelation(life, spec)
+	if rel then
+		rel.guild = def.id
+		rel.work = rel.work or who.role
+		if not who.roster then
+			rel.rank = rel.rank or who.rank
+			rel.class = rel.class or who.class
+		end
+		gd.met[who.name] = rel.id
+		if who.roster then
+			life.flags["met_" .. who.roster] = true
+		end
+		if extra then
+			table.insert(extra, { kind = "system", text = string.format("You met %s, %s.", who.name, who.role) })
+		end
+	end
+	return rel
+end
+
+function G.join(sim: any, life: any, id: string, extra: any, how: string?)
+	local def = G.byId[id]
+	if not def then
+		return
+	end
+	local gd = G.state(life)
+	local prank = prankOf(sim, life)
+	local career = G.careerFor(def, prank)
+	local was = gd.guild
+	local keepRank = nil
+	if life.career and life.career.id ~= career then
+		sim:quitCareer(life, extra, if was and G.byId[was] then ("You left " .. G.byId[was].name .. ".") else nil)
+	elseif life.career and life.career.id == career then
+		-- (the same ladder, another guild: a poached Hunter keeps their rank, anyone else starts again)
+		if how == "poached" then
+			keepRank = life.career.rank
+		end
+		life.career = nil
+	end
+	gd.guild = id
+	sim:setCareer(life, career, extra)
+	-- a Hunter well above a small guild's ranks starts on its strike team
+	if life.career and career == "guild_hunter" and prank >= 4 then
+		life.career.rank = math.max(life.career.rank, 3)
+	end
+	if life.career and keepRank then
+		life.career.rank = math.max(life.career.rank, keepRank)
+	end
+	gd.joined = life.year
+	gd.vice = nil
+	gd.favour = if how == "poached" then 40 else 20
+	gd.loyalty = if how == "poached" then 20 else 30
+	gd.app = nil
+	G.ensure(sim, life)
+	count(gd, "joined")
+	table.insert(extra, { kind = "system", tone = "good", text = string.format("You joined %s as %s. %s", def.name, aOrAn(G.rankName(G.rankOf(life))), def.motto) })
+	sim:news(life, string.format("%s signed with %s.", life.first, def.name))
+	G.meet(sim, life, def, def.officers[1] or def.master, extra, 32)
+	G.refreshTokens(sim, life)
+end
+
+function G.leave(sim: any, life: any, extra: any, why: string?)
+	local gd = G.state(life)
+	local def = G.guildOf(life)
+	if not def then
+		return
+	end
+	if life.career and G.CAREER_RANKS[life.career.id] then
+		sim:quitCareer(life, extra, why or ("You left " .. def.name .. "."))
+	end
+	gd.former = gd.former or {}
+	gd.former[def.id] = life.year
+	gd.guild = nil
+	gd.vice = nil
+	gd.favour = 0
+	gd.loyalty = 0
+	G.ensure(sim, life)
+	G.refreshTokens(sim, life)
+	count(gd, "left")
+end
+
+-- the guild menu's own LEAVE
+function G.quit(sim: any, life: any): (any?, string?)
+	local def = G.guildOf(life)
+	if not def then
+		return nil, "You're not in a guild."
+	end
+	if life.pending or life.battle or life.battleWith or life.duel or life.run then
+		return nil, "Finish what you're doing first."
+	end
+	local report = sim.newReport and sim.newReport() or { entries = {} }
+	local extra = {}
+	G.leave(sim, life, extra, "You handed back your " .. def.short .. " badge. The master shook your hand and didn't say much.")
+	for _, e in extra do
+		sim:push(life, report, e)
+	end
+	return report, nil
+end
+
+-- a year in a guild: favour, loyalty, being poached, the guild's cards
+local function memberYear(sim: any, life: any, report: any)
+	local gd = G.state(life)
+	local def = G.guildOf(life)
+	if not def then
+		return
+	end
+	local cha = life.stats.charisma or 0
+	gd.favour = math.clamp((gd.favour or 0) + 2 + math.floor(cha / 60), 0, 100)
+	gd.loyalty = math.clamp((gd.loyalty or 0) + 4, 0, 100)
+	-- a rival comes calling for a strong Hunter (now and then)
+	local prank = prankOf(sim, life)
+	if prank >= 3 and life.age >= 20 and not table.find(life.queue, "gd_poach") and Rng.chance(gd, 0.07 + math.max(0, prank - 3) * 0.04 - (gd.loyalty or 0) / 1000) then
+		local options = {}
+		for _, g in LIST do
+			if g.id ~= def.id and g.open ~= false and (G.TIERS[g.tier].order >= G.TIERS[def.tier].order) and (table.find(g.districts, life.district) or (g.tier == "top" and g.country == def.country)) then
+				table.insert(options, g)
+			end
+		end
+		local other = Rng.pick(gd, options)
+		if other then
+			local t = guildTokens(life, def)
+			t.gdOther = other.name
+			t.gdOtherShort = other.short
+			t.gdOtherMaster = other.master.name
+			gd.offer = { id = other.id, year = life.year }
+			if queueGuildCard(sim, life, "gd_poach", t) then
+				count(gd, "poach_offer")
+			end
+		end
+	end
+	G.refreshTokens(sim, life)
+end
+
+-- ── 5. THE AUCTION ─────────────────────────────────────────────────────────
+G.AUCTION = {
+	days = { 3, 5 }, -- a lot runs this many days of the life's auction clock
+	reserve = 2, -- the opening bid: the Association's licence fee times this
+	step = 0.06, -- a raise is at least this share of the bid (and at least 1 million won)
+	value = { 0.34, 0.62 }, -- an NPC guild values a licence at this share of its likely yield
+	specialty = 1.3,
+	rival = 1.12,
+	bidders = 4,
+	perYear = 3,
+	live = { seconds = 90, snipe = 15, every = { 5, 12 } },
+}
+
+function G.stepOf(price: number): number
+	return math.max(1, math.ceil(price * G.AUCTION.step))
+end
+function G.minBid(lot: any): number
+	if not lot.holder then
+		return lot.reserve
+	end
+	return lot.price + G.stepOf(lot.price)
+end
+
+-- the NPC guilds that bid on a lot, and (hidden) what each would pay
+local function biddersFor(st: any, inc: any, district: string?, country: string?, ids: { string }?): { any }
+	local r = inc.readRank or 1
+	local y = G.yieldOf(r, inc.odd)
+	local mid = (y[1] + y[2]) / 2
+	local theme = G.themeOf(inc)
+	local pool, ws = {}, {}
+	for _, g in LIST do
+		local tier = G.TIERS[g.tier]
+		local fits = if ids then table.find(ids, g.id) ~= nil else works(g, district, country, r)
+		local can = r <= tier.maxRank and (r + (if inc.odd then 1 else 0)) >= tier.minRank
+		if fits and can then
+			table.insert(pool, g)
+			table.insert(ws, g.wealth * (if table.find(g.specialty, theme) then 2 else 1))
+		end
+	end
+	local out = {}
+	while #out < G.AUCTION.bidders and #pool > 0 do
+		local i = Rng.weighted(st, ws) or 1
+		local g = table.remove(pool, i)
+		table.remove(ws, i)
+		local v = G.AUCTION.value
+		local share = v[1] + Rng.next(st) * (v[2] - v[1])
+		local cap = mid * share * (0.85 + g.wealth / 400)
+		if table.find(g.specialty, theme) then
+			cap *= G.AUCTION.specialty
+		end
+		cap = math.min(cap, G.TIERS[g.tier].purse * g.wealth / 100)
+		table.insert(out, { id = g.id, name = g.name, short = g.short, tier = g.tier, cap = math.floor(cap), keen = table.find(g.specialty, theme) ~= nil })
+	end
+	-- rivals push each other: a guild bidding against its rival will go a little further
+	for _, b in out do
+		local def = G.byId[b.id]
+		for _, o in out do
+			if o ~= b and table.find(def.rivals, o.id) then
+				b.cap = math.floor(b.cap * G.AUCTION.rival)
+				b.rival = o.short
+			end
+		end
+	end
+	return out
+end
+
+function G.newLot(st: any, inc: any, ctx: any): any
+	local r = inc.readRank or 1
+	local fee = G.FEE[math.clamp(r, 1, 6)]
+	local y = G.yieldOf(r, inc.odd)
+	local lot = {
+		id = ctx.id or ("L" .. tostring(inc.n)),
+		key = keyOf(inc),
+		n = inc.n,
+		rank = r,
+		kind = inc.kind,
+		odd = inc.odd == true,
+		theme = G.themeOf(inc),
+		themeName = G.THEMES[G.themeOf(inc)].name,
+		place = inc.placeName,
+		city = inc.city,
+		yield = y,
+		risk = G.riskOf(inc),
+		reserve = fee * G.AUCTION.reserve,
+		price = 0,
+		holder = nil,
+		holderName = nil,
+		bids = {},
+		bidders = biddersFor(st, inc, ctx.district, ctx.country, ctx.ids),
+		left = ctx.days,
+		ends = ctx.ends,
+		state = "open",
+		inc = compact(inc),
+	}
+	return lot
+end
+
+local function record(lot: any, who: string, name: string, amount: number)
+	table.insert(lot.bids, 1, { who = who, name = name, amount = amount })
+	while #lot.bids > 8 do
+		table.remove(lot.bids)
+	end
+end
+
+-- a bid: who ("player" or a guild id or a userId string), their shown name, the amount
+function G.place(lot: any, who: string, name: string, amount: number): (boolean, string?)
+	if lot.state ~= "open" then
+		return false, "That auction is closed."
+	end
+	if amount < G.minBid(lot) then
+		return false, string.format("The bid has to be at least %d million won.", G.minBid(lot))
+	end
+	if lot.holder == who then
+		return false, "You already hold the top bid."
+	end
+	lot.price = amount
+	lot.holder = who
+	lot.holderName = name
+	record(lot, who, name, amount)
+	return true, nil
+end
+
+-- the NPC guilds' turn: each that still wants it may raise (chance p each; `last`: the closing call)
+function G.npcRound(st: any, lot: any, p: number?): number
+	local raised = 0
+	local order = table.clone(lot.bidders)
+	-- (shuffled, so the same guild doesn't always answer first)
+	for i = #order, 2, -1 do
+		local j = Rng.int(st, 1, i)
+		order[i], order[j] = order[j], order[i]
+	end
+	for _, b in order do
+		local need = G.minBid(lot)
+		if lot.holder ~= b.id and b.cap >= need and Rng.chance(st, p or 0.55) then
+			-- a raise by the step, or a jump when it's keen and far under its limit
+			local amount = need
+			if b.keen and b.cap > need * 1.5 and Rng.chance(st, 0.35) then
+				amount = math.min(b.cap, math.floor(need * 1.18))
+			end
+			G.place(lot, b.id, b.short, amount)
+			raised += 1
+		end
+	end
+	return raised
+end
+
+-- close: the last call (every guild that would still pay more may answer), then the winner
+function G.closeLot(st: any, lot: any): any
+	local guard = 0
+	repeat
+		guard += 1
+	until G.npcRound(st, lot, 0.8) == 0 or guard > 40
+	lot.state = "closed"
+	lot.winner = lot.holder
+	lot.winnerName = lot.holderName
+	return lot
+end
+
+-- ── the life's own auction (the life sim: a lot runs a few days of its clock) ──
+local function lifeCtx(sim: any, life: any): any
+	local d = sim:districtDef(life)
+	return { district = life.district, country = d.country }
+end
+
+local function refund(life: any, lot: any, report: any?, extra: any?)
+	local held = lot.mine or 0
+	if held > 0 then
+		life.money += held
+		lot.mine = 0
+		local line = { kind = "system", text = string.format("Outbid on the %s-rank Gate at %s: your %d million won deposit came back.", LETTERS[lot.rank], tostring(lot.place), held) }
+		if extra then
+			table.insert(extra, line)
+		end
+	end
+end
+
+-- a lot ends: the licence is the winner's; an NPC winner raids it and the news says so
+local function settle(sim: any, life: any, lot: any, extra: any)
+	local gd = G.state(life)
+	local hw = hwOf(sim)
+	G.closeLot(gd, lot)
+	local inc = lot.inc
+	local rw = LETTERS[lot.rank] .. "-rank"
+	if lot.winner == "player" then
+		-- the deposit is the price: it's spent
+		lot.paid = lot.mine or lot.price
+		lot.mine = 0
+		gd.licences[lot.key] = { key = lot.key, rank = lot.rank, place = lot.place, city = lot.city, year = life.year, from = "auction", paid = lot.paid }
+		inc.owner = "player"
+		inc.ownerName = "you"
+		inc.holder = life.id
+		count(gd, "won")
+		local acc = G.access(sim, life, inc)
+		G.addAlert(life, {
+			kind = "licence", title = string.format("LICENCE WON · %s · %s", rw, tostring(lot.city)),
+			text = string.format("You won the licence for the Gate at %s for %d million won. Lead the raid when you're ready.", tostring(lot.place), lot.paid),
+			tone = "good", action = "raid", access = acc, inc = inc, rank = lot.rank, gateKind = inc.kind, owner = "you",
+		})
+		table.insert(extra, { kind = "system", tone = "good", text = string.format("AUCTION: you won the licence for the %s Gate at %s (%d million won).", rw, tostring(lot.place), lot.paid) })
+		sim:news(life, string.format("%s won a Gate licence at auction.", life.first))
+		if life.gw then
+			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "good", text = string.format("Auction: a %s Gate's licence at %s goes to %s %s for %d million won.", rw, tostring(lot.place), life.first, life.last, lot.paid) })
+		end
+	else
+		refund(life, lot, nil, extra)
+		local g = lot.winner and G.byId[lot.winner]
+		if g then
+			inc.owner = g.id
+			inc.ownerName = g.name
+			inc.ownerShort = g.short
+			inc.guild = g.name
+			count(gd, "npc_won")
+			if (lot.mineEver or 0) > 0 then
+				G.addAlert(life, { kind = "lost", title = "AUCTION LOST · " .. rw, text = string.format("%s won the licence for the Gate at %s, at %d million won.", g.name, tostring(lot.place), lot.price), tone = "plain", action = "none", rank = lot.rank, owner = g.name })
+			end
+		else
+			inc.guild = "an Association roster party"
+			count(gd, "unsold")
+		end
+		if life.gw and hw then
+			local text = if g then string.format("Auction: %s won the licence for the %s Gate at %s, %s, for %d million won.", g.name, rw, tostring(lot.place), tostring(lot.city), lot.price) else string.format("Nobody met the reserve for the %s Gate at %s: it goes on the Association's roster.", rw, tostring(lot.place))
+			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "plain", text = text })
+			-- how the raid went (the world already decided it: HW.lifecycle)
+			local line, tone = HW.headline(inc, hw)
+			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = tone, text = line })
+			while #life.gw.news > 48 do
+				table.remove(life.gw.news, 1)
+			end
+		end
+	end
+end
+
+-- the auction clock moves a day: each open lot's NPC round, and the lots whose time is up close
+function G.auctionDay(sim: any, life: any, extra: any)
+	local gd = G.state(life)
+	gd.day = (gd.day or 0) + 1
+	for _, lot in gd.lots do
+		if lot.state == "open" then
+			local wasMine = lot.holder == "player"
+			G.npcRound(gd, lot, if (lot.left or 1) <= 1 then 0.8 else 0.5)
+			if wasMine and lot.holder ~= "player" then
+				refund(life, lot, nil, extra)
+				count(gd, "outbid")
+			end
+			lot.left = (lot.left or 1) - 1
+			if lot.left <= 0 then
+				settle(sim, life, lot, extra)
+			end
+		end
+	end
+end
+
+-- a player's bid (the auction board): held in full, refunded if outbid
+function G.bid(sim: any, life: any, lotId: string, amount: number): (any?, string?)
+	local gd = G.state(life)
+	local lot = nil
+	for _, l in gd.lots do
+		if l.id == lotId then
+			lot = l
+		end
+	end
+	if not lot or lot.state ~= "open" then
+		return nil, "That auction is closed."
+	end
+	amount = math.floor(tonumber(amount) or 0)
+	if prankOf(sim, life) <= 0 or not life.flags.licensed then
+		return nil, "Only licensed Hunters (or their guilds) can bid for a Gate's licence."
+	end
+	if life.age < 18 then
+		return nil, "You have to be 18 to bid at the Association."
+	end
+	if life.pending or life.battle or life.battleWith or life.duel or life.run then
+		return nil, "Finish what you're doing first."
+	end
+	if amount < G.minBid(lot) then
+		return nil, string.format("The bid has to be at least %d million won.", G.minBid(lot))
+	end
+	local more = amount - (lot.mine or 0)
+	if more > life.money then
+		return nil, string.format("You'd need %d million won on hand: the whole bid is held as a deposit.", amount)
+	end
+	local ok, why = G.place(lot, "player", life.first .. " " .. life.last, amount)
+	if not ok then
+		return nil, why
+	end
+	life.money -= more
+	lot.mine = amount
+	lot.mineEver = math.max(lot.mineEver or 0, amount)
+	count(gd, "bids")
+	local report = sim.newReport and sim.newReport() or { entries = {} }
+	local extra = {}
+	table.insert(extra, { kind = "system", text = string.format("You bid %d million won for the %s-rank Gate at %s. The deposit is held.", amount, LETTERS[lot.rank], tostring(lot.place)) })
+	-- the guilds answer at once
+	G.npcRound(gd, lot, 0.5)
+	if lot.holder ~= "player" then
+		refund(life, lot, nil, extra)
+		count(gd, "outbid")
+		table.insert(extra, { kind = "system", tone = "bad", text = string.format("%s raised to %d million won.", tostring(lot.holderName), lot.price) })
+	end
+	for _, e in extra do
+		sim:push(life, report, e)
+	end
+	return report, nil
+end
+
+-- wait a day (the board's button): the clock moves
+function G.wait(sim: any, life: any): (any?, string?)
+	local gd = G.state(life)
+	local open = false
+	for _, l in gd.lots do
+		if l.state == "open" then
+			open = true
+		end
+	end
+	if not open then
+		return nil, "No auctions are open."
+	end
+	if life.pending or life.battle or life.battleWith or life.duel or life.run then
+		return nil, "Finish what you're doing first."
+	end
+	local report = sim.newReport and sim.newReport() or { entries = {} }
+	local extra = {}
+	G.auctionDay(sim, life, extra)
+	for _, e in extra do
+		sim:push(life, report, e)
+	end
+	sim:advance(life, report)
+	return report, nil
+end
+
+-- the year: last year's open lots close; this year's are listed
+local function yearAuction(sim: any, life: any, report: any, incs: { any })
+	local gd = G.state(life)
+	local extra = {}
+	for _, lot in gd.lots do
+		if lot.state == "open" then
+			settle(sim, life, lot, extra)
+		end
+	end
+	-- (closed lots stay on the board a year, then go)
+	local keep = {}
+	for _, lot in gd.lots do
+		if lot.state == "open" or (lot.closedYear or life.year) >= life.year - 1 then
+			lot.closedYear = lot.closedYear or (if lot.state == "closed" then life.year else nil)
+			table.insert(keep, lot)
+		end
+	end
+	gd.lots = keep
+	gd.day = 0
+	local ctx = lifeCtx(sim, life)
+	local made = 0
+	for _, inc in incs do
+		if inc.auction and made < G.AUCTION.perYear then
+			made += 1
+			local days = Rng.int(gd, G.AUCTION.days[1], G.AUCTION.days[2])
+			local lot = G.newLot(gd, inc, { district = ctx.district, country = ctx.country, days = days })
+			-- a first NPC bid or two before you hear of it
+			G.npcRound(gd, lot, 0.6)
+			table.insert(gd.lots, lot)
+			count(gd, "lots")
+		elseif inc.auction then
+			-- (more than the board holds: the Association sells it privately)
+			inc.auction = nil
+			G.claim(sim, life, inc, sim:districtDef(life), true)
+		end
+	end
+	for _, e in extra do
+		sim:push(life, report, e)
+	end
+end
+
+-- ── the year (HW.year calls it with every Gate near this life) ──
+function G.year(sim: any, life: any, report: any, incs: { any })
+	G.ensure(sim, life)
+	local gd = G.state(life)
+	-- last year's contracts, invites and unspent licences lapse (a licence lasts until the Gate's raid)
+	for k, v in gd.contracts do
+		if (v.year or 0) < life.year then
+			gd.contracts[k] = nil
+		end
+	end
+	for k, v in gd.invites do
+		if (v.year or 0) < life.year then
+			gd.invites[k] = nil
+		end
+	end
+	for k, v in gd.licences do
+		if (v.year or 0) < life.year - 1 then
+			gd.licences[k] = nil
+		end
+	end
+	-- an old alert can't be acted on (its Gate is long closed)
+	for _, a in gd.alerts do
+		if (a.year or 0) < life.year and a.action ~= "none" then
+			a.action = "none"
+			a.expired = true
+		end
+	end
+	if gd.app and gd.app.year < life.year then
+		gd.app = nil
+	end
+	yearAuction(sim, life, report, incs)
+	yearAlerts(sim, life, incs)
+	contractOffer(sim, life, incs)
+	if #gd.lots > 0 then
+		local open = 0
+		for _, l in gd.lots do
+			if l.state == "open" then
+				open += 1
+			end
+		end
+		if open > 0 and wants(gd, "auction") then
+			local seen = false
+			for _, a in gd.alerts do
+				if a.kind == "auction" and a.year == life.year then
+					seen = true
+				end
+			end
+			if not seen then
+				G.addAlert(life, { kind = "auction", title = "AUCTION BOARD", text = string.format("%d Gate licence%s under the hammer at the Association this week.", open, if open == 1 then " is" else "s are"), tone = "plain", action = "bid" })
+			end
+		end
+	end
+	memberYear(sim, life, report)
+	local n = G.unread(life)
+	if n > 0 and report then
+		sim:push(life, report, { kind = "system", text = string.format("HUNTER APP: %d new Gate alert%s.", n, if n == 1 then "" else "s") })
+	end
+end
+
+-- ── acting on an alert ──────────────────────────────────────────────────────
+function G.alertById(life: any, id: number): any
+	local gd = G.state(life)
+	for _, a in gd.alerts do
+		if a.id == id then
+			return a
+		end
+	end
+	return nil
+end
+
+-- go in (an alert with access): the Gate's raid card comes up
+function G.act(sim: any, life: any, id: number): (any?, string?)
+	local a = G.alertById(life, id)
+	if not a then
+		return nil, "That alert is gone."
+	end
+	a.read = true
+	if a.done then
+		return nil, "You've already answered that one."
+	end
+	if a.action == "bid" then
+		return nil, "Open the auction board to bid."
+	end
+	if a.action ~= "raid" or not a.inc then
+		return nil, a.access and a.access.how or "There's nothing to do about it but keep clear."
+	end
+	if a.year ~= life.year then
+		return nil, "That Gate closed long ago."
+	end
+	if life.pending or life.battle or life.battleWith or life.duel or life.run then
+		return nil, "Finish what you're doing first."
+	end
+	local acc = G.access(sim, life, a.inc)
+	a.access = acc
+	if not acc.ok then
+		return nil, acc.how
+	end
+	local id2, why = G.raidCard(sim, life, a.inc, acc)
+	if not id2 then
+		return nil, why
+	end
+	local report = sim.newReport and sim.newReport() or { entries = {} }
+	a.done = true
+	sim:push(life, report, { kind = "event", title = a.title, text = acc.label .. ". " .. acc.how, thread = "you" })
+	sim:advance(life, report)
+	return report, nil
+end
+
+-- put a Gate's raid card up by a route (an alert acted on, a live Gate walked up to): its id
+function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, string?)
+	local id2 = G.cardFor(sim, gateInc, acc.route)
+	if not id2 then
+		return nil, "There's no raid for that Gate."
+	end
+	if table.find(life.queue, id2) or life.flags["hw_on_" .. id2] then
+		return nil, "Another raid of that kind is already waiting for you."
+	end
+	local inc = table.clone(gateInc)
+	inc.player = { role = "raider" }
+	if acc.route == "guild" or inc.owner == "own" then
+		inc.rival = inc.rival or G.rivalName(life)
+	end
+	HW.queueCard(sim, life, id2, inc, "raider")
+	-- the card's opening says who you go in with
+	local slot = life.gw and life.gw.byEvent[id2]
+	if slot then
+		slot.route = acc.route
+		slot.key = keyOf(gateInc)
+		local c = life.gd.contracts[keyOf(gateInc)]
+		slot.tokens.gOwner = gateInc.ownerName or "the Association"
+		slot.tokens.gdFee = tostring((c and c.fee) or 0)
+		local line = G.SCENES[acc.route]
+		if line then
+			slot.tokens.gScene = (string.gsub(Rng.pick(G.state(life), line), "{(%w+)}", function(k)
+				return slot.tokens[k] or ("{" .. k .. "}")
+			end))
+		end
+	end
+	count(G.state(life), "route_" .. acc.route)
+	return id2, nil
+end
+
+-- the openings of the guild routes' raid cards ({gScene})
+G.SCENES = {
+	licence = {
+		"the licence for {gARank} Gate at {gPlace} is in your name. The Association's clerk stamps the entry permit and slides it back to you.",
+		"you won the licence for {gPlace}'s Gate ({gRank}). The cordon officers step aside when they see the permit.",
+	},
+	contract = {
+		"{gOwner} holds the licence for {gARank} Gate at {gPlace}, and it's short a Hunter. The contract on the table pays {gdFee} million won to go in, and a share of the crystals.",
+		"a recruiter from {gOwner} meets you at the tape: '{gRank}, {gPlace}. You go in on our licence, on our strike list, for {gdFee} million and a share.'",
+	},
+	crew = {
+		"your crewmate holds the licence for {gARank} Gate at {gPlace}, and the permit has room for your name on it.",
+		"the crew's chat lights up: a licence for {gPlace}, {gRank}, and a spot on the permit with your name.",
+	},
+}
+
+function G.markRead(life: any)
+	local gd = G.state(life)
+	for _, a in gd.alerts do
+		a.read = true
+	end
+end
+
+function G.setAlert(life: any, key: string, on: boolean): boolean
+	local gd = G.state(life)
+	for _, s in G.SETTINGS do
+		if s.id == key then
+			gd.set[key] = on == true
+			return true
+		end
+	end
+	return false
+end
+
+-- ── what a guild card's choice does (result.raidCall = { guild = "<op>" }) ──
+function G.op(sim: any, life: any, spec: any, extra: any): boolean
+	local gd = G.state(life)
+	local op = spec.guild
+	if op == "accept" then
+		local app = gd.app
+		if app and G.byId[app.id] then
+			G.join(sim, life, app.id, extra, "applied")
+		end
+		gd.app = nil
+	elseif op == "refuse" then
+		local app = gd.app
+		if app then
+			gd.refused[app.id] = life.year
+			count(gd, "refused")
+			local def = G.byId[app.id]
+			if def then
+				table.insert(extra, { kind = "system", text = string.format("%s turned you down this year. You can apply again next year.", def.name) })
+			end
+		end
+		gd.app = nil
+	elseif op == "withdraw" then
+		gd.app = nil
+	elseif op == "switch" then
+		local offer = gd.offer
+		if offer and G.byId[offer.id] then
+			G.join(sim, life, offer.id, extra, "poached")
+			count(gd, "poached")
+		end
+		gd.offer = nil
+	elseif op == "stay" then
+		gd.offer = nil
+		gd.loyalty = math.clamp((gd.loyalty or 0) + 15, 0, 100)
+		gd.favour = math.clamp((gd.favour or 0) + 8, 0, 100)
+	elseif op == "leave" then
+		G.leave(sim, life, extra)
+	elseif op == "favour" then
+		gd.favour = math.clamp((gd.favour or 0) + (tonumber(spec.n) or 5), 0, 100)
+	elseif op == "loyalty" then
+		gd.loyalty = math.clamp((gd.loyalty or 0) + (tonumber(spec.n) or 5), 0, 100)
+	elseif op == "vice" then
+		if G.guildOf(life) then
+			gd.vice = true
+			G.ensure(sim, life)
+			table.insert(extra, { kind = "system", tone = "good", text = "You're the guild's vice master now." })
+		end
+	elseif op == "meet" then
+		local def = G.guildOf(life)
+		if def then
+			local who = if spec.who == "master" then def.master else (def.officers[1] or def.master)
+			G.meet(sim, life, def, who, extra, tonumber(spec.bond) or 34)
+		end
+	end
+	G.ensure(sim, life)
+	return true
+end
+
+-- ── after a raid card (HW.afterChoice): favour, loyalty, a licence used up ──
+function G.after(sim: any, life: any, event: any, choice: any, slot: any, won: boolean?)
+	local gd = G.state(life)
+	local id = event.id
+	local role = choice and choice.hw
+	if string.match(id, "^hw_raid_%a_guild$") then
+		if role == "declined" then
+			gd.favour = math.max(0, (gd.favour or 0) - 6)
+		elseif won then
+			gd.favour = math.min(100, (gd.favour or 0) + 6)
+		else
+			gd.favour = math.min(100, (gd.favour or 0) + 2)
+		end
+	elseif string.match(id, "^hw_raid_%a_contract$") then
+		-- (a contract with someone else's guild: your own notices)
+		if gd.guild and role ~= "declined" then
+			gd.loyalty = math.max(0, (gd.loyalty or 0) - 4)
+		end
+	end
+	if slot and slot.key then
+		if slot.route == "licence" then
+			gd.licences[slot.key] = nil
+		elseif slot.route == "contract" then
+			gd.contracts[slot.key] = nil
+		elseif slot.route == "crew" then
+			gd.invites[slot.key] = nil
+		end
+	end
+	if slot and slot.route then
+		count(gd, "raided_" .. slot.route)
+	end
+end
+
+-- ── what the menus show ─────────────────────────────────────────────────────
+local function c3(t: { number }): { number }
+	return { t[1], t[2], t[3] }
+end
+
+function G.card(def: any, life: any?, sim: any?): any
+	local tier = G.TIERS[def.tier]
+	local ok, why = true, nil
+	if life and sim then
+		ok, why = G.canApply(sim, life, def.id)
+	end
+	local need = {}
+	if def.entry and def.entry.rank then
+		table.insert(need, LETTERS[def.entry.rank] .. "-rank+")
+	end
+	for stat, n in (def.entry and def.entry.stats) or {} do
+		table.insert(need, string.format("%d %s", n, string.upper(string.sub(stat, 1, 3))))
+	end
+	local themes = {}
+	for _, t in def.specialty do
+		table.insert(themes, G.THEMES[t] and G.THEMES[t].name or t)
+	end
+	return {
+		id = def.id, name = def.name, short = def.short, tier = def.tier, tierName = tier.name, country = def.country, home = def.home,
+		members = def.members, rep = def.rep, wealth = def.wealth, color = c3(def.color), color2 = c3(def.color2), crest = def.crest,
+		motto = def.motto, history = def.history, hq = def.hq, specialty = themes, founded = def.founded,
+		master = { name = def.master.name, role = def.master.role, rank = def.master.rank, class = def.master.class },
+		officers = (function()
+			local o = {}
+			for _, x in def.officers do
+				table.insert(o, { name = x.name, role = x.role, rank = x.rank, class = x.class })
+			end
+			return o
+		end)(),
+		entry = table.concat(need, " · "), test = def.entry and def.entry.test or "test", open = def.open ~= false,
+		canApply = ok, why = why,
+	}
+end
+
+local function lotView(lot: any, mine: string?): any
+	local bidders = {}
+	for _, b in lot.bidders or {} do
+		local mood = if b.cap <= lot.price then "out" elseif b.keen then "keen" else "steady"
+		table.insert(bidders, { id = b.id, name = b.short or b.name, tier = b.tier, mood = mood, rival = b.rival, holds = lot.holder == b.id })
+	end
+	return {
+		id = lot.id, rank = lot.rank, kind = if lot.odd then "double" else nil, odd = lot.odd, theme = lot.themeName, place = lot.place, city = lot.city,
+		yield = lot.yield, risk = lot.risk, riskName = G.RISK_NAMES[lot.risk], reserve = lot.reserve, price = lot.price,
+		holder = lot.holderName, mine = lot.holder == (mine or "player"), held = lot.mine or 0, minBid = G.minBid(lot),
+		bids = lot.bids, bidders = bidders, left = lot.left, ends = lot.ends, state = lot.state, winner = lot.winnerName,
+		won = lot.state == "closed" and lot.winner == (mine or "player"), paid = lot.paid,
+	}
+end
+G.lotView = lotView
+
+function G.view(sim: any, life: any): any
+	G.ensure(sim, life)
+	local gd = G.state(life)
+	local def = G.guildOf(life)
+	local prank = prankOf(sim, life)
+	local d = sim:districtDef(life)
+	local mine = nil
+	if def then
+		mine = G.card(def)
+		mine.rank = G.rankOf(life)
+		mine.rankName = G.rankName(mine.rank)
+		mine.ranks = G.RANK_NAMES
+		mine.favour = gd.favour or 0
+		mine.loyalty = gd.loyalty or 0
+		mine.joined = gd.joined
+		mine.salary = sim:salaryOf(life)
+		mine.title = life.career and sim:rankName(life) or nil
+		mine.strike = G.rankOf(life) >= 3 or ((gd.favour or 0) >= 40 and G.rankOf(life) == 2)
+		-- its Gates this year (from the incident board), and the people you've met
+		local gates = {}
+		for _, r in (life.gw and life.gw.recent) or {} do
+			if r.owner == def.id and r.year == life.year then
+				table.insert(gates, { rank = r.rank, kind = r.kind, place = r.place, city = r.city, outcome = r.outcome })
+			end
+		end
+		mine.gates = gates
+		local people = {}
+		for _, rel in life.relations do
+			if rel.alive and rel.userId == nil and (rel.guild == def.id) then
+				table.insert(people, { id = rel.id, name = rel.first .. (if rel.last ~= "" then " " .. rel.last else ""), rank = rel.rank, class = rel.class, bond = rel.bond, work = rel.work })
+			end
+		end
+		mine.people = people
+	end
+	local dir = {}
+	for _, g in LIST do
+		local c = G.card(g, life, sim)
+		c.local_ = g.country == d.country
+		c.here = table.find(g.districts, life.district) ~= nil
+		c.mine = gd.guild == g.id
+		table.insert(dir, c)
+	end
+	table.sort(dir, function(a, b)
+		if a.here ~= b.here then
+			return a.here
+		end
+		if a.local_ ~= b.local_ then
+			return a.local_
+		end
+		local ta, tb = G.TIERS[a.tier].order, G.TIERS[b.tier].order
+		if ta ~= tb then
+			return ta > tb
+		end
+		return a.name < b.name
+	end)
+	local alerts = {}
+	for _, a in gd.alerts do
+		table.insert(alerts, {
+			id = a.id, kind = a.kind, title = a.title, text = a.text, tone = a.tone, action = a.action, done = a.done == true, read = a.read == true,
+			year = a.year, rank = a.rank, gateKind = a.gateKind, owner = a.owner, odd = a.odd, expired = a.expired,
+			access = a.access and { ok = a.access.ok, route = a.access.route, label = a.access.label, how = a.access.how } or nil,
+			live = a.live,
+		})
+	end
+	local lots = {}
+	for _, lot in gd.lots do
+		table.insert(lots, lotView(lot))
+	end
+	local settings = {}
+	for _, s in G.SETTINGS do
+		table.insert(settings, { id = s.id, name = s.name, on = gd.set[s.id] ~= false })
+	end
+	return {
+		guild = mine,
+		directory = dir,
+		alerts = alerts,
+		unread = G.unread(life),
+		settings = settings,
+		lots = lots,
+		day = gd.day or 0,
+		money = life.money,
+		rank = if prank > 0 then LETTERS[prank] else nil,
+		licensed = life.flags.licensed == true,
+		former = gd.former,
+		applying = gd.app and G.byId[gd.app.id] and G.byId[gd.app.id].short or nil,
+		licences = (function()
+			local n = 0
+			for _ in gd.licences do
+				n += 1
+			end
+			return n
+		end)(),
+	}
+end
+
+-- the tokens the guild cards use (pack.hunterWorld.tokens: Engine/Validate accepts them)
+G.TOKENS = {
+	gOwner = 1, gOwnerLine = 1, gdGuild = 1, gdShort = 1, gdMaster = 1, gdOfficer = 1, gdMotto = 1, gdTier = 1, gdRival = 1,
+	gdRank = 1, gdNext = 1, gdTest = 1, gdOther = 1, gdOtherShort = 1, gdOtherMaster = 1, gdFee = 1,
+}
+
+return G

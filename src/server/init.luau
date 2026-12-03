@@ -27,6 +27,7 @@ local Duels = require(script.Duels)
 local Battles = require(script.Battles)
 local HunterLive = require(script.HunterLive)
 local HunterMarket = require(script.HunterMarket)
+local HunterForge = require(script.HunterForge)
 
 local Server = {}
 
@@ -245,6 +246,8 @@ function Server.start()
 	end
 	-- (v0.13) the names of the Workshop lines sold as sets
 	info.gearSets = {}
+	-- (v0.20) the gear slots this pack carries (BitLeveling: weapon, armor, charm)
+	info.gearSlots = Content.gear and Content.gear.slots
 	for id, s in (Content.gear and Content.gear.sets) or {} do
 		info.gearSets[id] = s.name
 	end
@@ -289,6 +292,14 @@ function Server.start()
 	-- (blueprint) the game's look (Base.build: spec.theme, spec.places, spec.vfx, spec.backdrop)
 	info.theme = Content.theme
 	-- (a scene's parts mix a list with named fields: packed to cross the remote whole, Wire.luau)
+	-- (BitLeveling) how many halls a walked Gate has by rank, so a raid card counts its rooms
+	pcall(function()
+		local hl = script:FindFirstChild("HunterLive")
+		local db = hl and hl:FindFirstChild("DungeonBuilder")
+		if db then
+			info.walkedHalls = (require(db :: ModuleScript) :: any).HALLS
+		end
+	end)
 	local wire = Shared:FindFirstChild("Wire")
 	info.places = if wire then require(wire :: ModuleScript).pack(Content.places) else Content.places
 	info.vfx = Content.vfx
@@ -1480,6 +1491,8 @@ function Server.start()
 	HunterLive.install(S)
 	-- (BitLeveling) the Hunters' Market: weapons between players (server/HunterMarket)
 	HunterMarket.install(S)
+	-- (BitLeveling) the Forge: stars and enchants for your weapons (server/HunterForge)
+	HunterForge.install(S)
 	-- (BitLeveling) bonds with everyone you meet, and a party of NPCs (server/HunterParty)
 	require(script.HunterParty).install(S)
 

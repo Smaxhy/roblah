@@ -6,6 +6,9 @@
 	own. Every part is named "Weapon<Piece>".
 
 		WeaponModels.attach(model, base, stars, shiny)   -- on a rig built by R6Rig; returns the parts
+		WeaponModels.enchant(model, enchants)             -- (v0.20) the enchanted look over it: a glow,
+		                                                  -- motes and a rune per enchant in their colours;
+		                                                  -- an Infusion turns its element (Hunter/Enchants)
 		WeaponModels.detach(model)                        -- take a weapon (and its effects) off again
 		WeaponModels.FAMILY_LIST                          -- the families it can draw
 		WeaponModels.MESH_ROLES                           -- the MeshRole values it asks the mesh kit for
@@ -40,6 +43,7 @@
 ]]
 
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
+local Enchants = require(script.Parent:WaitForChild("Enchants"))
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
 
 local WeaponModels = {}
@@ -1518,6 +1522,937 @@ BUILD.whip = function(ctx, w)
 	ctx.focus(first)
 end
 
+-- ══ (v0.20) THE NEW FAMILIES: fifteen a class ══════════════════════════════
+local V = Vector3.new
+-- a line between two points (in the limb's space): a cord, a string, a cable
+local function line(ctx, limb, name: string, a: Vector3, b: Vector3, d: number, color: Color3, mat: Enum.Material?): BasePart
+	return ctx.piece(limb, name, V(d, d, math.max(0.05, (b - a).Magnitude)), aim((a + b) / 2, b), color, mat)
+end
+
+-- fighter: the falchion, a broad single edge that widens toward a clipped point
+BUILD.falchion = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb, at = ctx.right, FORWARD
+	local len, wid = w.p.len or 2.8, w.p.width or 0.48
+	P(limb, "Grip", V(0.2, 0.2, 0.7), at * CFrame.new(0, 0, 0.2), c.grip, FABRIC)
+	wraps(ctx, limb, at, -0.1, 0.45, 2, 0.23, darker(c.grip, 0.35))
+	P(limb, "Pommel", V(0.28, 0.28, 0.28), at * CFrame.new(0, 0, 0.6), c.trim, METAL, "ball")
+	P(limb, "Guard", V(0.18, 0.62, 0.16), at * CFrame.new(0, -0.05, -0.2), c.trim, METAL)
+	local l1, l2 = len * 0.5, len * 0.36
+	local top = 0.1
+	local b1 = P(limb, "Blade", V(0.09, wid * 0.7, l1), at * CFrame.new(0, top - wid * 0.35, -0.28 - l1 / 2), c.blade, METAL)
+	P(limb, "Belly", V(0.09, wid, l2), at * CFrame.new(0, top - wid / 2, -0.28 - l1 - l2 / 2), c.blade, METAL)
+	-- the clipped point: the spine falls away to a point on the edge
+	P(limb, "Point", V(0.09, wid, len * 0.16), at * CFrame.new(0, top - wid / 2, -0.28 - l1 - l2 - len * 0.08), c.blade, METAL, "wedge")
+	P(limb, "Spine", V(0.11, 0.06, l1 + l2), at * CFrame.new(0, top, -0.28 - (l1 + l2) / 2), c.trim, METAL)
+	P(limb, "Edge", V(0.1, 0.05, l1), at * CFrame.new(0, top - wid * 0.7, -0.28 - l1 / 2), c.glow, NEON)
+	P(limb, "Edge2", V(0.1, 0.05, l2), at * CFrame.new(0, top - wid, -0.28 - l1 - l2 / 2), c.glow, NEON)
+	if w.p.gem then
+		P(limb, "Gem", V(0.22, 0.22, 0.22), at * CFrame.new(0, 0, -0.2), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, b1, at * CFrame.new(0, top - wid, -0.28 - l1 - l2), at * CFrame.new(0, top - wid * 0.5, -0.4))
+	ctx.focus(b1)
+end
+
+-- tanker: the war pick, a hammer's face behind and a long curved spike in front
+BUILD.warpick = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local len = w.p.len or 3
+	P(limb, "Haft", V(0.2, len, 0.2), UPRIGHT * CFrame.new(0, len / 2 - 0.6, 0), c.grip, WOOD)
+	disc(ctx, limb, "Wrap", UPRIGHT * CFrame.new(0, -0.2, 0), 0.25, 0.4, darker(c.grip, 0.4), LEATHER, "y")
+	local head = UPRIGHT * CFrame.new(0, len - 0.75, 0)
+	P(limb, "Socket", V(0.32, 0.55, 0.36), head, c.trim, METAL)
+	local cf = head * CFrame.new(0, 0, -0.18)
+	local first
+	for k = 1, 3 do
+		cf = cf * CFrame.Angles(math.rad(-9), 0, 0)
+		local h = 0.24 - k * 0.04
+		local seg = P(limb, "Pick" .. k, V(0.16 - k * 0.025, h, 0.42), cf * CFrame.new(0, 0, -0.21), c.blade, METAL)
+		first = first or seg
+		P(limb, "PickEdge" .. k, V(0.06, 0.04, 0.42), cf * CFrame.new(0, -h / 2, -0.21), c.glow, NEON)
+		cf = cf * CFrame.new(0, 0, -0.42)
+	end
+	point2(ctx, limb, "PickTip", cf * CFrame.Angles(math.rad(-9), 0, 0), 0.12, 0.34, 0.08, c.blade, METAL)
+	disc(ctx, limb, "Face", head * CFrame.new(0, 0, 0.32), 0.42, 0.34, c.blade, METAL)
+	disc(ctx, limb, "FaceRim", head * CFrame.new(0, 0, 0.5), 0.46, 0.06, c.trim, METAL)
+	spike(ctx, limb, "Crown", head * CFrame.new(0, 0.27, 0), 0.2, 0.3, 0.2, c.trim, METAL)
+	for _, s in { -1, 1 } do
+		P(limb, "Langet", V(0.05, 0.8, 0.22), head * CFrame.new(s * 0.12, -0.6, 0), c.trim, METAL)
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.22, 0.22, 0.22), head * CFrame.new(0.18, 0, 0), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, first, cf, head * CFrame.new(0, 0, -0.3))
+	ctx.focus(first)
+end
+-- the bardiche: a tall crescent axe-blade along the top of a long pole
+BUILD.bardiche = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local top = shaft(ctx, limb, w.p.len or 5.8, 1.1)
+	local h = 1.9
+	local mid = top * CFrame.new(0, -0.35, -0.5)
+	local main = P(limb, "Blade", V(0.09, h, 0.66), mid, c.blade, METAL)
+	P(limb, "Belly", V(0.09, h * 0.66, 0.34), mid * CFrame.new(0, 0, -0.48), c.blade, METAL)
+	spike(ctx, limb, "Tip", mid * CFrame.new(0, h / 2, -0.05), 0.76, 0.6, 0.09, c.blade, METAL)
+	spike(ctx, limb, "Heel", mid * CFrame.new(0, -h / 2, 0.1) * CFrame.Angles(math.pi, 0, 0), 0.46, 0.5, 0.09, c.blade, METAL)
+	P(limb, "Edge", V(0.1, h * 0.66, 0.05), mid * CFrame.new(0, 0, -0.66), c.glow, NEON)
+	P(limb, "EdgeTop", V(0.1, h * 0.3, 0.05), mid * CFrame.new(0, h * 0.42, -0.36) * CFrame.Angles(math.rad(-25), 0, 0), c.glow, NEON)
+	for k, y in { 0.45, -1.05 } do
+		P(limb, "Lug" .. k, V(0.14, 0.16, 0.24), top * CFrame.new(0, y, -0.1), c.trim, METAL)
+	end
+	spike(ctx, limb, "Spike", top, 0.18, 0.45, 0.16, c.trim, METAL)
+	if w.p.gem then
+		P(limb, "Gem", V(0.2, 0.2, 0.2), mid * CFrame.new(0.05, -0.2, 0.1), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, main, mid * CFrame.new(0, h / 2 + 0.4, -0.3), mid * CFrame.new(0, -h / 2, -0.3))
+	ctx.focus(main)
+end
+-- the spiked arm-shield: a plate strapped along the left forearm, a spike out of its boss, and a
+-- push dagger in the right fist
+BUILD.spikeshield = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local big = if w.p.big then 1.22 else 1
+	local face = CFrame.new(-0.62, -0.42, -0.05)
+	local main = P(ctx.left, "Shield", V(0.18, 1.7 * big, 1.05 * big), face, c.blade, METAL)
+	for _, z in { -1, 1 } do
+		P(ctx.left, "Rim" .. z, V(0.22, 1.74 * big, 0.1), face * CFrame.new(0, 0, z * 0.52 * big), c.trim, METAL)
+	end
+	for _, y in { -1, 1 } do
+		P(ctx.left, "Cap" .. y, V(0.22, 0.1, 1.05 * big), face * CFrame.new(0, y * 0.85 * big, 0), c.trim, METAL)
+	end
+	disc(ctx, ctx.left, "Boss", face * CFrame.new(-0.12, 0, 0), 0.6 * big, 0.12, c.trim, METAL, "x")
+	disc(ctx, ctx.left, "BossGlow", face * CFrame.new(-0.19, 0, 0), 0.42 * big, 0.03, c.glow, NEON, "x")
+	-- the spike, outward (-X): two crossed points
+	local out = face * CFrame.new(-0.18, 0, 0) * CFrame.Angles(0, R90, 0)
+	point2(ctx, ctx.left, "Spike", out, 0.32 * big, 0.85 * big, 0.12, c.trim, METAL)
+	point2(ctx, ctx.left, "SpikeB", out * CFrame.Angles(0, 0, R90), 0.32 * big, 0.85 * big, 0.12, c.trim, METAL)
+	if w.p.spikes then
+		for k = -2, 2 do
+			for _, y in { -1, 1 } do
+				P(ctx.left, "Quill" .. k .. y, V(0.07, 0.34, 0.07), face * CFrame.new(-0.02, y * (0.95 * big + 0.12), k * 0.2 * big) * CFrame.Angles(0, 0, math.rad(y * 8)), c.trim, METAL, "wedge")
+			end
+		end
+	end
+	for _, y in { -0.5, 0.5 } do
+		P(ctx.left, "Strap" .. y, V(1.12, 0.14, 1.12), CFrame.new(0, y * big - 0.42, 0), c.grip, LEATHER)
+	end
+	if w.p.gem then
+		P(ctx.left, "Gem", V(0.2, 0.2, 0.2), face * CFrame.new(-0.12, 0.5 * big, 0), c.glow, NEON, "ball")
+	end
+	-- the push dagger: a T grip in the fist, the blade straight out of the knuckles
+	local fist = HAND * CFrame.new(0, -0.05, -0.1)
+	P(ctx.right, "PunchGrip", V(0.5, 0.15, 0.15), fist, c.grip, LEATHER)
+	P(ctx.right, "PunchBase", V(0.2, 0.3, 0.12), fist * CFrame.new(0, 0, -0.14), c.trim, METAL)
+	point2(ctx, ctx.right, "Punch", fist * CFrame.new(0, 0, -0.2), 0.3, 0.6, 0.07, c.blade, METAL)
+	ctx.trail(ctx.left, main, face * CFrame.new(-0.9, 0, 0), face * CFrame.new(-0.2, -0.8, 0))
+	ctx.focus(main)
+end
+-- the round shield and axe: a planked round shield, painted, an iron rim and boss; a bearded axe
+BUILD.roundshield = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local d = 2.5
+	local r = d / 2
+	local face = CFrame.new(-0.66, -0.5, -0.1)
+	local main = P(ctx.left, "Shield", V(0.18, d, d), face, c.blade, WOOD, "cyl")
+	ctx.role(main, "shield_round")
+	-- the planks: dark seams across the face (each as long as the circle is wide there)
+	for k = -2, 2 do
+		local z = k * 0.42
+		local chord = 2 * math.sqrt(math.max(0, r * r - z * z)) * 0.96
+		P(ctx.left, "Seam" .. k, V(0.19, chord, 0.04), face * CFrame.new(-0.01, 0, z), darker(c.blade, 0.45), WOOD)
+	end
+	-- the paint: two bands crossing
+	for k, a in { 45, -45 } do
+		P(ctx.left, "Paint" .. k, V(0.195, d * 0.9, 0.24), face * CFrame.new(-0.015, 0, 0) * CFrame.Angles(math.rad(a), 0, 0), c.trim:Lerp(c.blade, 0.25), FABRIC)
+	end
+	disc(ctx, ctx.left, "Rim", face * CFrame.new(0.04, 0, 0), d + 0.14, 0.16, darker(c.trim, 0.2), METAL, "x")
+	P(ctx.left, "Boss", V(0.62, 0.62, 0.62), face * CFrame.new(-0.12, 0, 0), c.trim, METAL, "ball")
+	disc(ctx, ctx.left, "BossGlow", face * CFrame.new(-0.42, 0, 0), 0.28, 0.04, c.glow, NEON, "x")
+	if w.p.studs then
+		for k = 0, 11 do
+			local a = k / 12 * math.pi * 2
+			P(ctx.left, "Stud" .. k, V(0.12, 0.12, 0.12), face * CFrame.new(-0.08, math.sin(a) * r * 0.9, math.cos(a) * r * 0.9), c.trim, METAL, "ball")
+		end
+	end
+	if w.p.gem then
+		P(ctx.left, "Gem", V(0.2, 0.2, 0.2), face * CFrame.new(-0.44, 0, 0), c.glow, NEON, "ball")
+	end
+	BUILD.axe(ctx, { p = { len = 2.5, gem = w.p.gem } }, ctx.right, UPRIGHT)
+	ctx.trail(ctx.left, main, face * CFrame.new(-0.2, r, 0), face * CFrame.new(-0.2, -r, 0))
+	ctx.focus(main)
+end
+-- the war club: a long eight-sided club of wood or iron, thicker toward the top, studded
+BUILD.warclub = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local len = w.p.len or 3.4
+	P(limb, "Grip", V(0.2, 1, 0.2), UPRIGHT * CFrame.new(0, -0.35, 0), c.grip, LEATHER)
+	P(limb, "Pommel", V(0.32, 0.32, 0.32), UPRIGHT * CFrame.new(0, -0.9, 0), c.trim, METAL, "ball")
+	disc(ctx, limb, "Collar", UPRIGHT * CFrame.new(0, 0.18, 0), 0.34, 0.12, c.trim, METAL, "y")
+	local n = 4
+	local y0 = 0.22
+	local seg = (len - 1) / n
+	local top
+	for k = 0, n - 1 do
+		local d = 0.32 + k * 0.1
+		local y = y0 + seg * (k + 0.5)
+		top = rod(ctx, limb, "Body" .. k, UPRIGHT * CFrame.new(0, y, 0) * CFrame.Angles(0, math.rad(22.5), 0), seg + 0.02, d, c.blade, if w.p.studs then METAL else WOOD, "y")
+		if w.p.studs then
+			for j = 0, 5 do
+				local a = j / 6 * math.pi * 2 + k * 0.5
+				P(limb, "Stud" .. k .. j, V(0.13, 0.13, 0.13), UPRIGHT * CFrame.new(0, y, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -d / 2), c.trim, METAL, "ball")
+			end
+		end
+	end
+	local tip = UPRIGHT * CFrame.new(0, y0 + seg * n, 0)
+	disc(ctx, limb, "Cap", tip, 0.66, 0.1, c.trim, METAL, "y")
+	if ctx.edge then
+		for k = 0, 2 do
+			P(limb, "Crack" .. k, V(0.04, seg * 0.9, 0.04), UPRIGHT * CFrame.new(0, y0 + seg * (k + 1.5), 0) * CFrame.Angles(0, k * 2.1, 0) * CFrame.new(0, 0, -(0.36 + k * 0.1) / 2 - 0.01) * CFrame.Angles(0, 0, math.rad(12)), c.glow, NEON)
+		end
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.24, 0.24, 0.24), tip * CFrame.new(0, 0.14, 0), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, top, tip * CFrame.new(0, 0.1, 0), UPRIGHT * CFrame.new(0, y0 + seg, 0))
+	ctx.focus(top)
+end
+-- the shield and spear: a broad round bronze shield with a wide rim, and a spear held upright
+BUILD.shieldspear = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local d = 2.4
+	local face = CFrame.new(-0.68, -0.45, -0.1)
+	local main = P(ctx.left, "Shield", V(0.24, d, d), face, c.blade, METAL, "cyl")
+	ctx.role(main, "shield_round")
+	disc(ctx, ctx.left, "Rim", face * CFrame.new(0.02, 0, 0), d + 0.22, 0.2, c.trim, METAL, "x")
+	disc(ctx, ctx.left, "Dish", face * CFrame.new(-0.08, 0, 0), d * 0.7, 0.1, darker(c.blade, 0.12), METAL, "x")
+	-- the emblem: a glowing crescent and a star
+	hoop(ctx, ctx.left, "Emblem", face * CFrame.new(-0.16, 0, 0), 0.42, 0.06, 7, c.glow, NEON, 120, 420)
+	P(ctx.left, "Star", V(0.08, 0.26, 0.26), face * CFrame.new(-0.16, 0, 0) * CFrame.Angles(math.rad(45), 0, 0), c.glow, NEON)
+	if w.p.gem then
+		P(ctx.left, "Gem", V(0.2, 0.2, 0.2), face * CFrame.new(-0.2, 0.75, 0), c.glow, NEON, "ball")
+	end
+	local top = shaft(ctx, ctx.right, w.p.len or 5.4, 1.2)
+	leafHead(ctx, ctx.right, top, 0.34, 0.9)
+	spike(ctx, ctx.right, "Butt", UPRIGHT * CFrame.new(0, -1.2, 0) * CFrame.Angles(math.pi, 0, 0), 0.16, 0.3, 0.16, c.trim, METAL)
+	ctx.trail(ctx.left, main, face * CFrame.new(-0.2, d / 2, 0), face * CFrame.new(-0.2, -d / 2, 0))
+	ctx.focus(main)
+end
+
+-- assassin: the tanto, a short straight blade with a round guard
+BUILD.tanto = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local len = (w.p.len or 1.2) * 1.15
+	blade(ctx, ctx.right, FORWARD, len, 0.22, { grip = 0.62, noGuard = true, wrap = 2, thick = 0.1 })
+	disc(ctx, ctx.right, "Tsuba", FORWARD * CFrame.new(0, 0, -0.25), 0.44, 0.06, c.trim, METAL)
+	P(ctx.right, "Habaki", V(0.13, 0.26, 0.1), FORWARD * CFrame.new(0, 0, -0.32), c.trim, METAL)
+	P(ctx.right, "Spine", V(0.11, 0.04, len * 0.8), FORWARD * CFrame.new(0, 0.11, -0.32 - len * 0.4), darker(c.blade, 0.3), METAL)
+	if w.p.gem then
+		P(ctx.right, "Gem", V(0.14, 0.14, 0.14), FORWARD * CFrame.new(0, 0, 0.5), c.glow, NEON, "ball")
+	end
+end
+-- karambits: a curved claw of a blade out of the bottom of each fist, a ring at the back
+BUILD.karambit = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	for _, limb in { ctx.right, ctx.left } do
+		local at = HAND * CFrame.new(0, -0.05, -0.05)
+		P(limb, "Handle", V(0.15, 0.18, 0.5), at, c.grip, LEATHER)
+		disc(ctx, limb, "Ring", at * CFrame.new(0, 0, 0.36), 0.32, 0.06, c.trim, METAL, "x")
+		disc(ctx, limb, "RingHole", at * CFrame.new(0, 0, 0.36), 0.18, 0.07, darker(c.grip, 0.5), METAL, "x")
+		local cf = at * CFrame.new(0, 0, -0.25)
+		local first
+		for k = 1, 3 do
+			cf = cf * CFrame.Angles(math.rad(-26), 0, 0)
+			local h = 0.2 - k * 0.035
+			local seg = P(limb, "Blade" .. k, V(0.06, h, 0.3), cf * CFrame.new(0, 0, -0.15), c.blade, METAL)
+			first = first or seg
+			P(limb, "Edge" .. k, V(0.07, 0.035, 0.3), cf * CFrame.new(0, -h / 2, -0.15), c.glow, NEON)
+			cf = cf * CFrame.new(0, 0, -0.3)
+		end
+		point2(ctx, limb, "Tip", cf * CFrame.Angles(math.rad(-20), 0, 0), 0.1, 0.22, 0.06, c.blade, METAL)
+		if w.p.gem then
+			P(limb, "Gem", V(0.12, 0.12, 0.12), at * CFrame.new(0.09, 0, 0), c.glow, NEON, "ball")
+		end
+		ctx.trail(limb, first, cf, at * CFrame.new(0, 0, -0.25))
+		ctx.focus(first)
+	end
+end
+-- hook swords: straight blades that end in a hook, a crescent guard over each fist
+BUILD.hookswords = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local len = w.p.len or 2.6
+	for _, limb in { ctx.right, ctx.left } do
+		local at = FORWARD
+		P(limb, "Grip", V(0.17, 0.17, 0.6), at * CFrame.new(0, 0, 0.2), c.grip, FABRIC)
+		spike(ctx, limb, "Pommel", at * CFrame.new(0, 0, 0.5) * CFrame.Angles(-R90, 0, 0), 0.16, 0.3, 0.06, c.trim, METAL)
+		-- the crescent guard, an arc in front of the knuckles with a point at each end
+		hoop(ctx, limb, "Crescent", at * CFrame.new(0, -0.05, 0.05), 0.42, 0.06, 6, c.blade, METAL, 170, 370)
+		if ctx.edge then
+			hoop(ctx, limb, "CrescentGlow", at * CFrame.new(0, -0.05, 0.05), 0.48, 0.03, 6, c.glow, NEON, 175, 365)
+		end
+		local bl = len * 0.72
+		local body = P(limb, "Blade", V(0.08, 0.2, bl), at * CFrame.new(0, 0, -0.18 - bl / 2), c.blade, METAL)
+		P(limb, "Edge", V(0.09, 0.04, bl), at * CFrame.new(0, -0.1, -0.18 - bl / 2), c.glow, NEON)
+		-- the hook: turning up and back over the spine
+		local cf = at * CFrame.new(0, 0, -0.18 - bl)
+		for k = 1, 3 do
+			cf = cf * CFrame.Angles(math.rad(55), 0, 0)
+			P(limb, "Hook" .. k, V(0.08, 0.18, 0.22), cf * CFrame.new(0, 0, -0.11), c.blade, METAL)
+			cf = cf * CFrame.new(0, 0, -0.22)
+		end
+		if w.p.gem then
+			P(limb, "Gem", V(0.14, 0.14, 0.14), at * CFrame.new(0, 0, -0.12), c.glow, NEON, "ball")
+		end
+		ctx.trail(limb, body, at * CFrame.new(0, 0.2, -0.3 - bl), at * CFrame.new(0, 0, -0.3))
+		ctx.focus(body)
+	end
+end
+-- twin sickles: a short wooden handle and a blade bent down from its end, one in each hand
+BUILD.sickles = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	for _, limb in { ctx.right, ctx.left } do
+		local at = FORWARD
+		P(limb, "Handle", V(0.16, 0.16, 1.05), at * CFrame.new(0, 0, -0.18), c.grip, WOOD)
+		P(limb, "Cap", V(0.2, 0.2, 0.2), at * CFrame.new(0, 0, 0.36), c.trim, METAL, "ball")
+		local head = at * CFrame.new(0, 0, -0.72)
+		P(limb, "Collar", V(0.2, 0.24, 0.16), head, c.trim, METAL)
+		local cf = head * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.new(0, 0, -0.05)
+		local first
+		for k = 1, 4 do
+			cf = cf * CFrame.Angles(math.rad(22), 0, 0)
+			local h = 0.22 - k * 0.03
+			local seg = P(limb, "Blade" .. k, V(0.06, h, 0.24), cf * CFrame.new(0, 0, -0.12), c.blade, METAL)
+			first = first or seg
+			P(limb, "Edge" .. k, V(0.07, 0.035, 0.24), cf * CFrame.new(0, h / 2, -0.12), c.glow, NEON)
+			cf = cf * CFrame.new(0, 0, -0.24)
+		end
+		point2(ctx, limb, "Tip", cf * CFrame.Angles(math.rad(20), 0, 0), 0.1, 0.2, 0.06, c.blade, METAL)
+		if w.p.gem then
+			P(limb, "Gem", V(0.13, 0.13, 0.13), head * CFrame.new(0.1, 0, 0), c.glow, NEON, "ball")
+		end
+		ctx.trail(limb, first, cf, head)
+		ctx.focus(first)
+	end
+end
+-- shuriken: a four-pointed star between the fingers, a pouch of them at the hip
+local function star(ctx, limb, at: CFrame, s: number, w)
+	local P, c = ctx.piece, ctx.colors
+	local hub = disc(ctx, limb, "Hub", at, 0.34 * s, 0.06, c.blade, METAL, "x")
+	for k = 0, 3 do
+		point2(ctx, limb, "Point" .. k, at * CFrame.Angles(k * R90 + math.rad(45), 0, 0) * CFrame.new(0, 0, -0.1 * s), 0.22 * s, 0.42 * s, 0.05, c.blade, METAL)
+	end
+	disc(ctx, limb, "Hole", at, 0.12 * s, 0.07, darker(c.grip, 0.5), METAL, "x")
+	if ctx.edge then
+		hoop(ctx, limb, "Ring", at, 0.2 * s, 0.03, 8, c.glow, NEON)
+	end
+	return hub
+end
+BUILD.shuriken = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local s = if w.p.big then 1.7 else 1
+	local at = HAND * CFrame.new(0.05, -0.3, -0.38)
+	local hub = star(ctx, ctx.right, at, s, w)
+	if w.p.gem then
+		P(ctx.right, "Gem", V(0.14, 0.14, 0.14), at * CFrame.new(-0.05, 0, 0), c.glow, NEON, "ball")
+	end
+	if ctx.torso then
+		local pouch = CFrame.new(0.55, -0.82, -0.56)
+		P(ctx.torso, "Pouch", V(0.46, 0.4, 0.2), pouch, c.grip, LEATHER)
+		P(ctx.torso, "Flap", V(0.48, 0.14, 0.22), pouch * CFrame.new(0, 0.18, 0), darker(c.grip, 0.3), LEATHER)
+		for k = 0, 1 do
+			disc(ctx, ctx.torso, "Spare" .. k, pouch * CFrame.new(-0.1 + k * 0.2, 0.28, 0.02), 0.22, 0.04, c.blade, METAL, "z")
+		end
+	end
+	ctx.trail(ctx.right, hub, at * CFrame.new(0, 0.45 * s, 0), at * CFrame.new(0, -0.45 * s, 0))
+	ctx.focus(hub)
+end
+-- blade tonfas: a baton along each forearm, held by its side handle, a blade down its outer edge
+BUILD.tonfa = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	for _, limb in { ctx.right, ctx.left } do
+		local out = if limb == ctx.right then 1 else -1
+		local body = CFrame.new(out * 0.64, -0.5, -0.05)
+		local baton = P(limb, "Baton", V(0.2, 2, 0.24), body, c.grip, WOOD)
+		P(limb, "Handle", V(0.42, 0.16, 0.16), CFrame.new(out * 0.38, -1.15, -0.05), c.grip, LEATHER)
+		P(limb, "Knob", V(0.24, 0.24, 0.24), body * CFrame.new(0, -1.05, 0), c.trim, METAL, "ball")
+		local bl = P(limb, "Blade", V(0.2, 1.75, 0.06), body * CFrame.new(out * 0.18, 0.08, 0), c.blade, METAL)
+		spike(ctx, limb, "Tip", body * CFrame.new(out * 0.18, 0.95, 0), 0.06, 0.4, 0.2, c.blade, METAL)
+		P(limb, "Edge", V(0.05, 1.6, 0.07), body * CFrame.new(out * 0.29, 0.08, 0), c.glow, NEON)
+		for _, y in { -0.5, 0.5 } do
+			P(limb, "Band" .. y, V(0.24, 0.1, 0.28), body * CFrame.new(0, y, 0), c.trim, METAL)
+		end
+		if w.p.gem then
+			P(limb, "Gem", V(0.14, 0.14, 0.14), body * CFrame.new(0, 0, -0.14), c.glow, NEON, "ball")
+		end
+		ctx.trail(limb, bl, body * CFrame.new(out * 0.3, 1, 0), body * CFrame.new(out * 0.3, -0.8, 0))
+		ctx.focus(baton)
+	end
+end
+
+-- ranger: the recurve bow, its tips curling forward away from the string
+BUILD.recurve = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local len = w.p.len or 3.8
+	local limb = ctx.left
+	local grip = BOW
+	P(limb, "Grip", V(0.18, 0.5, 0.22), grip, c.grip, LEATHER)
+	P(limb, "Shelf", V(0.2, 0.06, 0.26), grip * CFrame.new(0, 0.28, 0), c.trim, METAL)
+	local tips = {}
+	for _, dir in { 1, -1 } do
+		local cf = grip * CFrame.new(0, dir * 0.25, 0)
+		local seg = (len / 2 - 0.45) / 3
+		for k = 1, 3 do
+			cf = cf * CFrame.Angles(math.rad(dir * 13), 0, 0)
+			P(limb, "Limb" .. dir .. k, V(0.12, seg + 0.04, 0.17 - k * 0.02), cf * CFrame.new(0, dir * seg / 2, 0), c.blade, WOOD)
+			cf = cf * CFrame.new(0, dir * seg, 0)
+		end
+		-- the recurve: the last part bends hard the other way
+		cf = cf * CFrame.Angles(math.rad(-dir * 48), 0, 0)
+		P(limb, "Curl" .. dir, V(0.11, 0.42, 0.12), cf * CFrame.new(0, dir * 0.2, 0), c.trim, METAL)
+		if ctx.edge then
+			P(limb, "CurlGlow" .. dir, V(0.12, 0.34, 0.04), cf * CFrame.new(0, dir * 0.2, -0.06), c.glow, NEON)
+		end
+		tips[dir] = cf * CFrame.new(0, dir * 0.38, 0)
+	end
+	local a, b = (tips[1] * CFrame.new(0, 0, 0.03)).Position, (tips[-1] * CFrame.new(0, 0, 0.03)).Position
+	local string = line(ctx, limb, "String", a, b, 0.03, c.glow, NEON)
+	if w.p.gem then
+		P(limb, "Gem", V(0.16, 0.16, 0.16), grip * CFrame.new(-0.1, 0, 0), c.glow, NEON, "ball")
+	end
+	quiver(ctx, w, 3)
+	ctx.trail(limb, string, tips[1], tips[-1])
+	ctx.focus(string)
+end
+-- the compound bow: a metal riser, short limbs, cams at their ends, cables, a sight
+BUILD.compound = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.left
+	local s = (w.p.len or 3.6) / 3.6
+	local grip = BOW
+	local riser = P(limb, "Riser", V(0.16, 1.7 * s, 0.24), grip * CFrame.new(0, 0, -0.04), c.blade, METAL)
+	P(limb, "Grip", V(0.2, 0.42, 0.26), grip * CFrame.new(0, -0.05, 0.04), c.grip, LEATHER)
+	local cams = {}
+	for _, dir in { 1, -1 } do
+		local cf = grip * CFrame.new(0, dir * 0.82 * s, -0.04) * CFrame.Angles(math.rad(dir * 32), 0, 0)
+		for side = -1, 1, 2 do
+			P(limb, "Limb" .. dir .. side, V(0.05, 0.95 * s, 0.14), cf * CFrame.new(side * 0.05, dir * 0.45 * s, 0), darker(c.blade, 0.4), METAL)
+		end
+		local camAt = cf * CFrame.new(0, dir * 0.95 * s, 0)
+		disc(ctx, limb, "Cam" .. dir, camAt, 0.34, 0.1, c.trim, METAL, "x")
+		cams[dir] = camAt
+	end
+	local a, b = (cams[1] * CFrame.new(0, 0, 0.16)).Position, (cams[-1] * CFrame.new(0, 0, 0.16)).Position
+	line(ctx, limb, "String", a, b, 0.03, c.glow, NEON)
+	local a2, b2 = (cams[1] * CFrame.new(0.04, 0, -0.1)).Position, (cams[-1] * CFrame.new(0.04, 0, -0.1)).Position
+	line(ctx, limb, "Cable", a2, b2, 0.025, darker(c.trim, 0.3), METAL)
+	P(limb, "Sight", V(0.06, 0.26, 0.3), grip * CFrame.new(-0.12, 0.34, -0.12), c.trim, METAL)
+	P(limb, "SightPin", V(0.05, 0.05, 0.05), grip * CFrame.new(-0.12, 0.34, -0.28), c.glow, NEON, "ball")
+	rod(ctx, limb, "Stabilizer", grip * CFrame.new(0, -0.32, -0.55), 0.8, 0.09, c.trim, METAL)
+	if w.p.gem then
+		P(limb, "Gem", V(0.16, 0.16, 0.16), grip * CFrame.new(-0.1, -0.35, -0.04), c.glow, NEON, "ball")
+	end
+	quiver(ctx, w, 4)
+	ctx.trail(limb, riser, cams[1], cams[-1])
+	ctx.focus(riser)
+end
+-- paired crossbows: a little crossbow in each hand
+local function smallCrossbow(ctx, limb, s: number, w)
+	local P, c = ctx.piece, ctx.colors
+	local at = FORWARD * CFrame.new(0, 0.1, -0.25)
+	P(limb, "Stock", V(0.18, 0.22, 1.5 * s), at * CFrame.new(0, 0, -0.35 * s), c.grip, WOOD)
+	P(limb, "Butt", V(0.2, 0.34, 0.3), at * CFrame.new(0, -0.08, 0.42 * s), c.grip, WOOD)
+	local prod = P(limb, "Prod", V(1.7 * s, 0.1, 0.12), at * CFrame.new(0, 0.05, -1 * s), c.blade, METAL)
+	for _, side in { -1, 1 } do
+		P(limb, "ProdTip" .. side, V(0.12, 0.16, 0.14), at * CFrame.new(side * 0.85 * s, 0.05, -0.96 * s), c.trim, METAL)
+		line(ctx, limb, "String" .. side, (at * CFrame.new(side * 0.85 * s, 0.07, -0.92 * s)).Position, (at * CFrame.new(0, 0.07, -0.55 * s)).Position, 0.025, c.glow, NEON)
+	end
+	P(limb, "Bolt", V(0.05, 0.05, 1.1 * s), at * CFrame.new(0, 0.15, -0.75 * s), c.trim, METAL)
+	point2(ctx, limb, "BoltHead", at * CFrame.new(0, 0.15, -1.3 * s), 0.12, 0.16, 0.04, c.glow, NEON)
+	if w.p.gem then
+		P(limb, "Gem", V(0.14, 0.14, 0.14), at * CFrame.new(0.11, 0, -0.3), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, prod, at * CFrame.new(0.85 * s, 0.05, -1 * s), at * CFrame.new(-0.85 * s, 0.05, -1 * s))
+	ctx.focus(prod)
+end
+BUILD.handbows = function(ctx, w)
+	smallCrossbow(ctx, ctx.right, 0.78, w)
+	smallCrossbow(ctx, ctx.left, 0.78, w)
+end
+-- the sling: two cords from the fist, a pouch with a stone swinging under it; a bag of stones
+BUILD.sling = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local hand = HAND * CFrame.new(0, -0.05, -0.12)
+	local pouchAt = HAND * CFrame.new(0, -1.55, -0.4)
+	disc(ctx, limb, "Loop", hand, 0.24, 0.05, c.trim, METAL, "x")
+	for _, side in { -1, 1 } do
+		line(ctx, limb, "Cord" .. side, (hand * CFrame.new(0, 0, side * 0.05)).Position, (pouchAt * CFrame.new(0, 0.1, side * 0.22)).Position, 0.04, c.grip, FABRIC)
+	end
+	local pouch = P(limb, "Pouch", V(0.14, 0.22, 0.48), pouchAt, c.grip, LEATHER)
+	local stone = P(limb, "Stone", V(0.32, 0.32, 0.32), pouchAt * CFrame.new(0, 0.1, 0), if w.p.gem then c.glow else c.blade, if w.p.gem then NEON else SLATE, "ball")
+	if ctx.edge then
+		P(limb, "StoneGlow", V(0.42, 0.42, 0.42), pouchAt * CFrame.new(0, 0.1, 0), c.glow, NEON, "ball").Transparency = 0.6
+	end
+	if ctx.torso then
+		local bag = CFrame.new(0.58, -0.85, -0.5)
+		P(ctx.torso, "Bag", V(0.42, 0.46, 0.3), bag, darker(c.grip, 0.1), LEATHER)
+		for k = 0, 2 do
+			P(ctx.torso, "Spare" .. k, V(0.16, 0.16, 0.16), bag * CFrame.new(-0.12 + k * 0.12, 0.26, 0), c.blade, SLATE, "ball")
+		end
+	end
+	ctx.trail(limb, pouch, pouchAt * CFrame.new(0, 0, -0.3), pouchAt * CFrame.new(0, 0, 0.3))
+	ctx.focus(stone)
+end
+-- the boomerang: a bent flat blade held by one wing, edged and polished
+BUILD.boomerang = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local at = HAND * CFrame.new(0, -0.2, -0.35)
+	local wings = {}
+	for k, a in { 52, -52 } do
+		local cf = at * CFrame.Angles(math.rad(a), 0, 0)
+		table.insert(wings, P(limb, "Wing" .. k, V(0.08, 0.28, 1.15), cf * CFrame.new(0, 0, -0.55), c.blade, if c.blade.R > 0.6 and c.blade.G > 0.6 and c.blade.B > 0.6 then METAL else WOOD))
+		disc(ctx, limb, "WingEnd" .. k, cf * CFrame.new(0, 0, -1.12), 0.28, 0.08, c.blade, WOOD, "x")
+		P(limb, "WingEdge" .. k, V(0.09, 0.05, 1), cf * CFrame.new(0, -0.14, -0.6), c.glow, NEON)
+	end
+	disc(ctx, limb, "Elbow", at, 0.34, 0.09, c.trim, METAL, "x")
+	if w.p.gem then
+		P(limb, "Gem", V(0.16, 0.16, 0.16), at * CFrame.new(-0.06, 0, 0), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, wings[1], at * CFrame.Angles(math.rad(52), 0, 0) * CFrame.new(0, 0, -1.1), at * CFrame.Angles(math.rad(-52), 0, 0) * CFrame.new(0, 0, -1.1))
+	ctx.focus(wings[1])
+end
+-- throwing axes: a hatchet in the hand, two more on the belt
+BUILD.throwingaxes = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	BUILD.axe(ctx, { p = { len = 1.9, gem = w.p.gem } }, ctx.right, UPRIGHT)
+	if ctx.torso then
+		for k, x in { -0.5, 0.5 } do
+			local hang = CFrame.new(x, -0.75, -0.56) * CFrame.Angles(0, 0, math.rad(x * 30))
+			P(ctx.torso, "SpareHaft" .. k, V(0.1, 0.85, 0.1), hang, c.grip, WOOD)
+			P(ctx.torso, "SpareBit" .. k, V(0.36, 0.3, 0.06), hang * CFrame.new(x * 0.25, 0.32, 0), c.blade, METAL)
+			if ctx.edge then
+				P(ctx.torso, "SpareEdge" .. k, V(0.05, 0.3, 0.07), hang * CFrame.new(x * 0.44, 0.32, 0), c.glow, NEON)
+			end
+		end
+	end
+end
+-- the blowgun: a long tube held forward, bands along it, darts in a case at the hip
+BUILD.blowgun = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local len = w.p.len or 3.2
+	local at = FORWARD * CFrame.new(0, 0.05, 0)
+	local tube = rod(ctx, limb, "Tube", at * CFrame.new(0, 0, -len / 2 + 0.55), len, 0.15, c.blade, WOOD)
+	disc(ctx, limb, "Mouth", at * CFrame.new(0, 0, 0.6), 0.22, 0.12, c.trim, METAL)
+	disc(ctx, limb, "Muzzle", at * CFrame.new(0, 0, -len + 0.55), 0.2, 0.1, c.trim, METAL)
+	for k = 1, 3 do
+		disc(ctx, limb, "Band" .. k, at * CFrame.new(0, 0, 0.55 - len * k / 4), 0.19, 0.07, if ctx.edge then c.glow else c.trim, if ctx.edge then NEON else METAL)
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.14, 0.14, 0.14), at * CFrame.new(0, 0.1, -len / 2 + 0.55), c.glow, NEON, "ball")
+	end
+	if ctx.torso then
+		local case = CFrame.new(-0.55, -0.7, -0.56) * CFrame.Angles(0, 0, math.rad(-15))
+		P(ctx.torso, "DartCase", V(0.22, 0.8, 0.22), case, c.grip, LEATHER)
+		for k = 0, 2 do
+			P(ctx.torso, "Dart" .. k, V(0.04, 0.3, 0.04), case * CFrame.new(-0.06 + k * 0.06, 0.5, 0), c.trim, METAL)
+			P(ctx.torso, "Fletch" .. k, V(0.07, 0.08, 0.07), case * CFrame.new(-0.06 + k * 0.06, 0.66, 0), c.glow, if ctx.edge then NEON else FABRIC, "ball")
+		end
+	end
+	ctx.trail(limb, tube, at * CFrame.new(0, 0, -len + 0.4), at * CFrame.new(0, 0, -0.2))
+	ctx.focus(tube)
+end
+-- bolas: three weights on three cords knotted in the fist
+BUILD.bolas = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local knot = HAND * CFrame.new(0, -0.1, -0.12)
+	P(limb, "Knot", V(0.2, 0.2, 0.2), knot, c.trim, METAL, "ball")
+	local ends = { V(0, -1.15, -0.55), V(0.42, -0.95, 0.12), V(-0.42, -1.05, 0.05) }
+	local first
+	for k, off in ends do
+		local pos = (knot * CFrame.new(off)).Position
+		line(ctx, limb, "Cord" .. k, knot.Position, pos, 0.04, c.grip, FABRIC)
+		local wgt = P(limb, "Weight" .. k, V(0.34, 0.34, 0.34), CFrame.new(pos), if w.p.gem then c.glow else c.blade, if w.p.gem then NEON else METAL, "ball")
+		first = first or wgt
+		if ctx.edge and not w.p.gem then
+			disc(ctx, limb, "WeightBand" .. k, CFrame.new(pos), 0.36, 0.05, c.glow, NEON, "y")
+		end
+	end
+	ctx.trail(limb, first, knot * CFrame.new(ends[1]), knot * CFrame.new(ends[2]))
+	ctx.focus(first)
+end
+
+-- mage: the spellblade, a straight sword with burning runes down the blade
+BUILD.spellblade = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local len = w.p.len or 2.8
+	blade(ctx, ctx.right, FORWARD, len, 0.28, { guard = 0.9, wrap = 2, fuller = true, gem = w.p.gem })
+	for k = 1, 4 do
+		P(ctx.right, "Sigil" .. k, V(0.11, 0.12, 0.1), FORWARD * CFrame.new(0, if k % 2 == 0 then 0.05 else -0.05, -0.45 - k * len * 0.17) * CFrame.Angles(0, 0, math.rad(45)), c.glow, NEON)
+	end
+	disc(ctx, ctx.right, "SigilRing", FORWARD * CFrame.new(0, 0, -0.36), 0.75, 0.025, c.glow, NEON).Transparency = 0.4
+end
+-- twin orbs: a sphere floating under each hand, ringed
+BUILD.twinorbs = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local s = w.p.size or 0.6
+	for _, limb in { ctx.right, ctx.left } do
+		local at = HAND * CFrame.new(0, -0.55, -0.45)
+		local orb = P(limb, "Orb", V(s, s, s), at, c.glow, NEON, "ball")
+		orb.Transparency = 0.1
+		P(limb, "Shell", V(s * 1.2, s * 1.2, s * 1.2), at, c.blade, GLASS, "ball").Transparency = 0.6
+		hoop(ctx, limb, "Halo", at * CFrame.Angles(0, 0, math.rad(65)), s * 0.85, 0.04, 10, c.trim, METAL)
+		if w.p.rings then
+			hoop(ctx, limb, "Orbit", at * CFrame.Angles(math.rad(40), math.rad(30), 0), s * 1.05, 0.035, 12, c.glow, NEON)
+		end
+		orbTrail(ctx, limb, orb, at, s * 0.6)
+	end
+end
+-- the prism: a three-sided crystal floating over a small plinth, rays fanning out of it
+BUILD.prism = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local s = w.p.size or 0.8
+	local at = HAND * CFrame.new(0, -0.75, -0.6)
+	local base = at * CFrame.new(0, -0.5 * s, 0)
+	spike(ctx, limb, "Crystal", base, 0.75 * s, 1.1 * s, 0.6 * s, c.blade, GLASS)
+	local core = P(limb, "Core", V(0.26 * s, 0.26 * s, 0.26 * s), at * CFrame.new(0, -0.1 * s, 0), c.glow, NEON, "ball")
+	disc(ctx, limb, "Plinth", base * CFrame.new(0, -0.08, 0), 0.7 * s, 0.08, c.trim, METAL, "y")
+	for k = -1, 1 do
+		local ray = P(limb, "SigilRay" .. k, V(0.04, 0.04, 0.8 * s), at * CFrame.new(0, -0.1 * s, 0) * CFrame.Angles(math.rad(-10 + k * 14), math.rad(k * 10), 0) * CFrame.new(0, 0, -0.65 * s), c.glow:Lerp(c.trim, 0.3 + k * 0.25), NEON)
+		ray.Transparency = 0.25
+	end
+	if w.p.rings then
+		hoop(ctx, limb, "Orbit", at * CFrame.Angles(0, 0, R90), 0.75 * s, 0.04, 12, c.trim, METAL)
+	end
+	orbTrail(ctx, limb, core, at, 0.5 * s)
+end
+-- the hourglass: two glass bulbs in a frame of three posts, glowing sand inside
+BUILD.hourglass = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local s = w.p.size or 0.85
+	local at = HAND * CFrame.new(0, -0.85, -0.5)
+	for _, y in { -1, 1 } do
+		disc(ctx, limb, "Plate" .. y, at * CFrame.new(0, y * 0.62 * s, 0), 0.72 * s, 0.1, c.trim, METAL, "y")
+		P(limb, "Bulb" .. y, V(0.5 * s, 0.5 * s, 0.5 * s), at * CFrame.new(0, y * 0.3 * s, 0), c.blade, GLASS, "ball").Transparency = 0.45
+	end
+	rod(ctx, limb, "Neck", at, 0.2 * s, 0.1 * s, c.blade, GLASS, "y").Transparency = 0.3
+	for k = 0, 2 do
+		local a = k / 3 * math.pi * 2
+		rod(ctx, limb, "Post" .. k, at * CFrame.new(math.cos(a) * 0.3 * s, 0, math.sin(a) * 0.3 * s), 1.2 * s, 0.06, c.trim, METAL, "y")
+	end
+	local sand = P(limb, "CoreSand", V(0.34 * s, 0.34 * s, 0.34 * s), at * CFrame.new(0, -0.34 * s, 0), c.glow, NEON, "ball")
+	P(limb, "CoreGrain", V(0.18 * s, 0.18 * s, 0.18 * s), at * CFrame.new(0, 0.24 * s, 0), c.glow, NEON, "ball")
+	P(limb, "CoreStream", V(0.03, 0.5 * s, 0.03), at, c.glow, NEON)
+	if w.p.gem then
+		P(limb, "Gem", V(0.16, 0.16, 0.16), at * CFrame.new(0, 0.72 * s, 0), c.glow, NEON, "ball")
+	end
+	P(limb, "Hook", V(0.05, 0.35, 0.05), at * CFrame.new(0, 0.62 * s + 0.2, 0), c.trim, METAL)
+	orbTrail(ctx, limb, sand, at, 0.6 * s)
+end
+-- the rune quill: a long feather pen, its nib burning, runes hanging in the air ahead of it
+BUILD.quill = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local len = w.p.len or 2
+	local at = FORWARD * CFrame.new(0, 0, 0.1)
+	local stem = rod(ctx, limb, "Stem", at * CFrame.new(0, 0, len * 0.05), len, 0.07, c.trim, METAL)
+	P(limb, "Vane", V(0.03, 0.34, len * 0.62), at * CFrame.new(0, 0.18, len * 0.22), c.blade, FABRIC)
+	P(limb, "VaneLow", V(0.03, 0.18, len * 0.5), at * CFrame.new(0, -0.1, len * 0.26), darker(c.blade, 0.1), FABRIC)
+	P(limb, "VaneTip", V(0.03, 0.34, 0.3), at * CFrame.new(0, 0.18, len * 0.53 + 0.15) * CFrame.Angles(0, math.pi, 0), c.blade, FABRIC, "wedge")
+	P(limb, "Ferrule", V(0.1, 0.1, 0.22), at * CFrame.new(0, 0, -len * 0.42), c.trim, METAL)
+	point2(ctx, limb, "SigilNib", at * CFrame.new(0, 0, -len * 0.5), 0.1, 0.28, 0.05, c.glow, NEON)
+	for k = 1, 3 do
+		P(limb, "SigilGlyph" .. k, V(0.04, 0.16, 0.16), at * CFrame.new(0, 0.1 * (k - 2), -len * 0.5 - 0.3 - k * 0.22) * CFrame.Angles(math.rad(k * 30), 0, 0), c.glow, NEON).Transparency = 0.2
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.14, 0.14, 0.14), at * CFrame.new(0, 0, -len * 0.3), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, stem, at * CFrame.new(0, 0, -len * 0.6), at * CFrame.new(0, 0, -len * 0.2))
+	ctx.focus(stem)
+end
+-- the rune gauntlet: one gauntlet, runes burning on the sleeve, a spell circle before the palm
+BUILD.runegauntlet = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	fist(ctx, ctx.right, w, false)
+	local big = if w.p.big then 1.2 else 1
+	for k = 0, 3 do
+		local a = k / 4 * math.pi * 2 + math.rad(45)
+		P(ctx.right, "SigilRune" .. k, V(0.16, 0.22, 0.06), CFrame.new(0, -0.5, 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -0.61 * big), c.glow, NEON)
+	end
+	local circle = disc(ctx, ctx.right, "SigilCircle", HAND * CFrame.new(0, -0.3, -0.8), 1 * big, 0.03, c.glow, NEON)
+	circle.Transparency = 0.35
+	hoop(ctx, ctx.right, "SigilInner", HAND * CFrame.new(0, -0.3, -0.81) * CFrame.Angles(0, R90, 0), 0.32 * big, 0.03, 8, c.trim, NEON)
+	if w.p.gem then
+		P(ctx.right, "Gem", V(0.16, 0.16, 0.16), HAND * CFrame.new(0, -0.3, -0.82), c.glow, NEON, "ball")
+	end
+end
+-- runestones: five carved stones circling the wrist like slow moons
+BUILD.runestones = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local center = HAND * CFrame.new(0, -0.45, -0.15) * CFrame.Angles(math.rad(14), 0, math.rad(-10))
+	local first
+	local n = 5
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local at = center * CFrame.Angles(0, a, 0) * CFrame.new(0, math.sin(a * 2) * 0.1, -0.95)
+		local st = P(limb, "Stone" .. k, V(0.2, 0.32, 0.26), at * CFrame.Angles(0.3, a, 0.2), c.blade, SLATE)
+		first = first or st
+		P(limb, "SigilRune" .. k, V(0.21, 0.16, 0.08), at * CFrame.Angles(0.3, a, 0.2), c.glow, NEON)
+	end
+	local ring = hoop(ctx, limb, "Orbit", center * CFrame.Angles(0, 0, R90), 0.95, 0.025, 16, c.glow, NEON)
+	for _, p in ring do
+		p.Transparency = 0.6
+	end
+	if w.p.gem then
+		P(limb, "Core", V(0.24, 0.24, 0.24), center, c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, first, center * CFrame.new(0, 0, -0.95), center * CFrame.new(0, 0, 0.95))
+	ctx.focus(first)
+end
+
+-- healer: the lotus staff, a carved lotus opening on top, leaves under it
+BUILD.lotus = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local top = shaft(ctx, limb, w.p.len or 5, 1.2)
+	local cup = top * CFrame.new(0, 0.18, 0)
+	disc(ctx, limb, "Calyx", cup, 0.36, 0.14, c.blade, WOOD, "y")
+	local first
+	for k = 0, 7 do
+		local a = k / 8 * math.pi * 2
+		local p = P(limb, "Petal" .. k, V(0.05, 0.46, 0.26), cup * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.18, -0.2) * CFrame.Angles(math.rad(-34), 0, 0), c.trim, Enum.Material.SmoothPlastic)
+		first = first or p
+	end
+	for k = 0, 5 do
+		local a = (k + 0.5) / 6 * math.pi * 2
+		P(limb, "Inner" .. k, V(0.05, 0.34, 0.18), cup * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.2, -0.1) * CFrame.Angles(math.rad(-16), 0, 0), c.trim:Lerp(Color3.new(1, 1, 1), 0.35), Enum.Material.SmoothPlastic)
+	end
+	local core = P(limb, "Core", V(0.22, 0.22, 0.22), cup * CFrame.new(0, 0.22, 0), c.glow, NEON, "ball")
+	for _, s in { -1, 1 } do
+		P(limb, "Leaf" .. s, V(0.04, 0.12, 0.5), top * CFrame.new(0, -0.35, s * 0.25) * CFrame.Angles(math.rad(s * 30), 0, 0), c.blade, Enum.Material.Grass)
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.16, 0.16, 0.16), top * CFrame.new(0, -0.1, -0.12), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, first, cup * CFrame.new(0, 0.6, 0), top * CFrame.new(0, -0.3, 0))
+	ctx.focus(core)
+end
+-- the sun disc: a polished round face on a short handle, rays around it, a light at its heart
+BUILD.sundisc = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local s = w.p.size or 1.2
+	rod(ctx, limb, "Handle", RAISED * CFrame.new(0, 0.2, 0), 0.9, 0.14, c.grip, LEATHER, "y")
+	P(limb, "Pommel", V(0.2, 0.2, 0.2), RAISED * CFrame.new(0, -0.28, 0), c.trim, METAL, "ball")
+	local head = CFrame.new((RAISED * CFrame.new(0, 0.7 + s * 0.5, 0)).Position)
+	local face = disc(ctx, limb, "Face", head, s, 0.1, c.blade, METAL)
+	disc(ctx, limb, "Rim", head * CFrame.new(0, 0, 0.02), s + 0.1, 0.08, c.trim, METAL)
+	disc(ctx, limb, "Sun", head * CFrame.new(0, 0, -0.06), s * 0.42, 0.04, c.glow, NEON)
+	local n = if w.p.rays then 12 else 8
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		P(limb, "Ray" .. k, V(0.07, if k % 2 == 0 then 0.32 else 0.2, 0.05), head * CFrame.Angles(0, 0, a) * CFrame.new(0, s / 2 + 0.16, 0), if w.p.rays then c.glow else c.trim, if w.p.rays then NEON else METAL)
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.16, 0.16, 0.16), head * CFrame.new(0, 0, -0.1), c.glow, NEON, "ball")
+	end
+	orbTrail(ctx, limb, face, head, s * 0.5)
+end
+-- mending beads: a loop of beads hanging from the fist, a big bead and a tassel at the bottom,
+-- a few turns of them around the wrist
+BUILD.beads = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local center = HAND * CFrame.new(0, -0.78, -0.25)
+	local n = 16
+	local r = 0.6
+	local first
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local pos = center * CFrame.new(0, math.cos(a) * r, math.sin(a) * r * 0.55)
+		local b = P(limb, "Bead" .. k, V(0.15, 0.15, 0.15), pos, if w.p.gem and k % 4 == 0 then c.glow else c.blade, if w.p.gem and k % 4 == 0 then NEON else Enum.Material.SmoothPlastic, "ball")
+		first = first or b
+	end
+	local bottom = center * CFrame.new(0, -r - 0.14, 0)
+	local big = P(limb, "Orb", V(0.3, 0.3, 0.3), bottom, c.glow, NEON, "ball")
+	P(limb, "Tassel", V(0.08, 0.45, 0.08), bottom * CFrame.new(0, -0.35, 0), c.trim, FABRIC)
+	P(limb, "TasselEnd", V(0.16, 0.12, 0.16), bottom * CFrame.new(0, -0.6, 0), c.trim, FABRIC)
+	for k = 0, 9 do
+		local a = k / 10 * math.pi * 2
+		P(limb, "Wrist" .. k, V(0.13, 0.13, 0.13), CFrame.new(math.cos(a) * 0.58, -0.62 + math.sin(a * 3) * 0.03, math.sin(a) * 0.58), c.blade, Enum.Material.SmoothPlastic, "ball")
+	end
+	ctx.trail(limb, first, center * CFrame.new(0, r, 0), bottom)
+	ctx.focus(big)
+end
+-- the light vessel: a lidded bowl held out, light spilling from under its lid
+BUILD.vessel = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local s = if w.p.big then 1.2 else 1
+	local at = HAND * CFrame.new(0, -0.78, -0.42)
+	disc(ctx, limb, "Foot", at * CFrame.new(0, -0.3 * s, 0), 0.42 * s, 0.1, c.trim, METAL, "y")
+	local body = rod(ctx, limb, "Body", at * CFrame.new(0, -0.12 * s, 0), 0.3 * s, 0.78 * s, c.blade, METAL, "y")
+	rod(ctx, limb, "Shoulder", at * CFrame.new(0, 0.08 * s, 0), 0.12 * s, 0.66 * s, c.blade, METAL, "y")
+	disc(ctx, limb, "Band", at * CFrame.new(0, -0.1 * s, 0), 0.82 * s, 0.06, c.trim, METAL, "y")
+	local light = disc(ctx, limb, "Core", at * CFrame.new(0, 0.17 * s, 0), 0.6 * s, 0.06, c.glow, NEON, "y")
+	disc(ctx, limb, "Lid", at * CFrame.new(0, 0.26 * s, 0), 0.7 * s, 0.08, c.trim, METAL, "y")
+	P(limb, "Knob", V(0.16, 0.16, 0.16) * s, at * CFrame.new(0, 0.36 * s, 0), c.trim, METAL, "ball")
+	for _, side in { -1, 1 } do
+		hoop(ctx, limb, "Handle" .. side, at * CFrame.new(side * 0.42 * s, -0.08 * s, 0) * CFrame.Angles(0, R90, 0) * CFrame.Angles(0, 0, 0), 0.12 * s, 0.04, 4, c.trim, METAL, 0, 180)
+	end
+	local glow = P(limb, "CoreGlow", V(0.7 * s, 0.7 * s, 0.7 * s), at * CFrame.new(0, 0.2 * s, 0), c.glow, NEON, "ball")
+	glow.Transparency = 0.82
+	if w.p.gem then
+		P(limb, "Gem", V(0.14, 0.14, 0.14), at * CFrame.new(0, -0.1 * s, -0.42 * s), c.glow, NEON, "ball")
+	end
+	orbTrail(ctx, limb, body, at, 0.4 * s)
+	ctx.focus(light)
+end
+-- the dew wand: a short rod topped with a pierced ball that scatters drops of light
+BUILD.dewwand = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local len = w.p.len or 1.8
+	local at = RAISED
+	rod(ctx, limb, "Shaft", at * CFrame.new(0, len / 2 - 0.5, 0), len, 0.12, c.grip, METAL, "y")
+	disc(ctx, limb, "Wrap", at * CFrame.new(0, -0.25, 0), 0.17, 0.35, darker(c.grip, 0.3), LEATHER, "y")
+	local top = at * CFrame.new(0, len - 0.4, 0)
+	disc(ctx, limb, "Collar", top, 0.2, 0.08, c.trim, METAL, "y")
+	local ball = P(limb, "Ball", V(0.46, 0.46, 0.46), top * CFrame.new(0, 0.26, 0), c.blade, METAL, "ball")
+	for k = 0, 7 do
+		local a = k / 8 * math.pi * 2
+		P(limb, "Vent" .. k, V(0.07, 0.07, 0.07), top * CFrame.new(0, 0.26 + (if k % 2 == 0 then 0.08 else -0.06), 0) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -0.22), c.glow, NEON, "ball")
+	end
+	for k = 1, 3 do
+		P(limb, "SigilDrop" .. k, V(0.08, 0.12, 0.08), top * CFrame.new((k - 2) * 0.16, 0.1 - k * 0.22, -0.3), c.glow, NEON, "ball").Transparency = 0.25
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.14, 0.14, 0.14), top * CFrame.new(0, 0.55, 0), c.glow, NEON, "ball")
+	end
+	orbTrail(ctx, limb, ball, top * CFrame.new(0, 0.26, 0), 0.3)
+end
+-- the healing harp: a lyre's frame held up, shining strings between its arms
+BUILD.harp = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local s = w.p.size or 1
+	local at = HAND * CFrame.new(0, -0.5, -0.5)
+	local base = P(limb, "Base", V(0.18, 0.2, 0.8 * s), at * CFrame.new(0, -0.45 * s, 0), c.blade, WOOD)
+	local tops = {}
+	for _, side in { -1, 1 } do
+		local cf = at * CFrame.new(0, -0.45 * s, side * 0.34 * s)
+		for k = 1, 3 do
+			cf = cf * CFrame.Angles(math.rad(side * (if k == 3 then -28 else 14)), 0, 0)
+			P(limb, "Arm" .. side .. k, V(0.12, 0.42 * s, 0.14), cf * CFrame.new(0, 0.21 * s, 0), c.blade, WOOD)
+			cf = cf * CFrame.new(0, 0.42 * s, 0)
+		end
+		P(limb, "Scroll" .. side, V(0.16, 0.16, 0.16), cf, c.trim, METAL, "ball")
+		tops[side] = cf
+	end
+	local yTop = 0.55 * s
+	P(limb, "Yoke", V(0.12, 0.1, 0.98 * s), at * CFrame.new(0, yTop, 0), c.trim, METAL)
+	for k = -2, 2 do
+		P(limb, "String" .. k, V(0.02, yTop + 0.38 * s, 0.02), at * CFrame.new(0, (yTop - 0.38 * s) / 2 - 0.04, k * 0.12 * s), c.glow, NEON)
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.16, 0.16, 0.16), at * CFrame.new(-0.08, -0.45 * s, 0), c.glow, NEON, "ball")
+	end
+	P(limb, "Grip", V(0.18, 0.4, 0.18), at * CFrame.new(0, -0.72 * s, 0), c.grip, LEATHER)
+	ctx.trail(limb, base, tops[1], tops[-1])
+	ctx.focus(base)
+end
+-- the feather fan: long feathers spread from a handle
+BUILD.featherfan = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local r = 1.0 * (w.p.size or 1.2)
+	local pivot = HAND * CFrame.new(0, 0.05, -0.18) * CFrame.Angles(math.rad(-18), 0, 0)
+	rod(ctx, limb, "Handle", pivot * CFrame.new(0, 0, 0.35), 0.7, 0.14, c.grip, WOOD)
+	P(limb, "Pommel", V(0.18, 0.18, 0.18), pivot * CFrame.new(0, 0, 0.72), c.trim, METAL, "ball")
+	local spread, n = 55, 7
+	local first
+	for k = 0, n - 1 do
+		local a = math.rad(-spread + 2 * spread * k / (n - 1))
+		local len = r * (if k == 0 or k == n - 1 then 0.85 else 1)
+		local cf = pivot * CFrame.Angles(a, 0, 0)
+		P(limb, "Quill" .. k, V(0.03, 0.03, len), cf * CFrame.new(0, 0, -len / 2), c.trim, METAL)
+		local f = P(limb, "Feather" .. k, V(0.025, 0.22, len * 0.7), cf * CFrame.new(0, 0, -len * 0.6), c.blade, FABRIC)
+		first = first or f
+		P(limb, "FeatherTip" .. k, V(0.025, 0.22, 0.2), cf * CFrame.new(0, 0, -len * 0.95 - 0.1), c.blade, FABRIC, "wedge")
+		if ctx.edge and k % 2 == 1 then
+			P(limb, "Eye" .. k, V(0.03, 0.1, 0.1), cf * CFrame.new(0, 0, -len * 0.8), c.glow, NEON, "ball")
+		end
+	end
+	disc(ctx, limb, "Collar", pivot, 0.3, 0.12, c.trim, METAL)
+	if w.p.gem then
+		P(limb, "Gem", V(0.15, 0.15, 0.15), pivot * CFrame.new(0.06, 0, 0), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, first, pivot * CFrame.Angles(math.rad(spread), 0, 0) * CFrame.new(0, 0, -r), pivot * CFrame.Angles(math.rad(-spread), 0, 0) * CFrame.new(0, 0, -r))
+	ctx.focus(first)
+end
+-- the moon mirror: a round mirror on a long handle, an ornate frame, a crescent on top
+BUILD.mirror = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local s = w.p.size or 1
+	rod(ctx, limb, "Handle", RAISED * CFrame.new(0, 0.15, 0), 1.1, 0.13, c.grip, METAL, "y")
+	disc(ctx, limb, "Wrap", RAISED * CFrame.new(0, -0.1, 0), 0.17, 0.4, darker(c.grip, 0.3), LEATHER, "y")
+	local head = CFrame.new((RAISED * CFrame.new(0, 0.75 + 0.45 * s, 0)).Position)
+	local glass = disc(ctx, limb, "Glass", head, 0.82 * s, 0.06, c.blade:Lerp(Color3.new(1, 1, 1), 0.5), GLASS)
+	glass.Transparency = 0.1
+	hoop(ctx, limb, "Frame", head * CFrame.Angles(0, R90, 0), 0.46 * s, 0.09, 14, c.trim, METAL)
+	local halo = disc(ctx, limb, "Halo", head * CFrame.new(0, 0, -0.04), 0.6 * s, 0.02, c.glow, NEON)
+	halo.Transparency = 0.55
+	-- a crescent moon on top, and little knots round the frame
+	hoop(ctx, limb, "Moon", head * CFrame.new(0, 0.62 * s, 0) * CFrame.Angles(0, R90, 0), 0.16 * s, 0.06, 5, c.glow, NEON, 200, 400)
+	for k = 0, 3 do
+		local a = k / 4 * math.pi * 2 + math.rad(45)
+		P(limb, "Knot" .. k, V(0.11, 0.11, 0.11), head * CFrame.new(math.cos(a) * 0.48 * s, math.sin(a) * 0.48 * s, 0), c.trim, METAL, "ball")
+	end
+	if w.p.gem then
+		P(limb, "Gem", V(0.15, 0.15, 0.15), head * CFrame.new(0, -0.5 * s, -0.04), c.glow, NEON, "ball")
+	end
+	orbTrail(ctx, limb, glass, head, 0.45 * s)
+end
+-- the parasol: an open canopy of panels on a long shaft, a crystal at its tip
+BUILD.parasol = function(ctx, w)
+	local P, c = ctx.piece, ctx.colors
+	local limb = ctx.right
+	local len = 3.3
+	rod(ctx, limb, "Shaft", UPRIGHT * CFrame.new(0, len / 2 - 0.8, 0), len, 0.1, c.grip, WOOD, "y")
+	P(limb, "Crook", V(0.12, 0.12, 0.36), UPRIGHT * CFrame.new(0, -0.85, 0.14), c.grip, WOOD)
+	local top = UPRIGHT * CFrame.new(0, len - 0.8, 0)
+	local R = 1.55
+	local n = 8
+	local first
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local cf = top * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(-24), 0, 0)
+		-- a triangle of the canopy: wide at the rim, to a point at the top (two wedges back to back)
+		local col = if k % 2 == 0 then c.blade else c.blade:Lerp(c.trim, 0.3)
+		point2(ctx, limb, "Canopy" .. k, cf * CFrame.new(0, 0, -R) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, R90), 2 * R * math.sin(math.pi / n) * 1.04, R, 0.05, col, FABRIC)
+		local panel = P(limb, "CanopyRim" .. k, V(2 * R * math.sin(math.pi / n) * 1.04, 0.06, 0.08), cf * CFrame.new(0, 0, -R + 0.04), c.trim, FABRIC)
+		first = first or panel
+		P(limb, "Rib" .. k, V(0.04, 0.05, R), top * CFrame.Angles(0, a + math.pi / n, 0) * CFrame.Angles(math.rad(-24), 0, 0) * CFrame.new(0, -0.03, -R / 2), c.trim, METAL)
+		if ctx.edge then
+			P(limb, "Tassel" .. k, V(0.06, 0.06, 0.06), top * CFrame.Angles(0, a + math.pi / n, 0) * CFrame.Angles(math.rad(-24), 0, 0) * CFrame.new(0, -0.06, -R), c.glow, NEON, "ball")
+		end
+	end
+	P(limb, "Crystal", V(0.16, 0.36, 0.16), top * CFrame.new(0, 0.2, 0), c.glow, NEON)
+	if w.p.gem then
+		P(limb, "Gem", V(0.16, 0.16, 0.16), top * CFrame.new(0, -0.08, 0), c.glow, NEON, "ball")
+	end
+	ctx.trail(limb, first, top * CFrame.new(0, -0.6, -R), top * CFrame.new(0, -0.6, R))
+	ctx.focus(first)
+end
+
 WeaponModels.FAMILY_LIST = {}
 for id in BUILD do
 	table.insert(WeaponModels.FAMILY_LIST, id)
@@ -1652,7 +2587,7 @@ function WeaponModels.detach(model: Model)
 			end
 		end
 	end
-	for _, key in { "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle" } do
+	for _, key in { "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle", "WeaponEnchant", "WeaponEnchantColor", "WeaponEnchantLevel" } do
 		model:SetAttribute(key, nil)
 	end
 	-- a fist that wore a gauntlet gets its own look back
@@ -1797,6 +2732,9 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 	if #foci == 0 and #made > 0 then
 		table.insert(foci, made[#made])
 	end
+	for _, f in foci do
+		f:SetAttribute("WeaponFocus", true)
+	end
 	local specs = (AURA[w.element] or AURA.none)(K_SIZE[nStars], K_RATE[nStars], elementColors)
 	local count = if w.element == "none" then (if nStars >= 2 then 1 else 0) else (if nStars >= 2 then 2 else 1)
 	for i = 1, math.min(count, #specs) do
@@ -1829,6 +2767,154 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 	model:SetAttribute("WeaponClass", w.class)
 	model:SetAttribute("WeaponGrade", w.grade)
 	model:SetAttribute("WeaponStyle", if fam then fam.fx else "slash")
+	return made
+end
+
+-- (v0.20) AN ENCHANTED WEAPON LOOKS IT (Hunter/Enchants). On a rig that already carries the weapon
+-- (attach, or R6Rig.build with a weapon), after the mesh kit has dressed it:
+--   an Infusion turns its element: the glowing parts, the element's particles, the trail, the light
+--   a glow and slow motes in the strongest enchant's colour, busier the more levels it carries
+--   a glowing rune chip on the weapon for every enchant, each in its own colour
+--   the trail takes on the enchant's colour; attributes WeaponEnchant (its key),
+--   WeaponEnchantColor, WeaponEnchantLevel (the levels together) for client/WeaponFx
+--	WeaponModels.enchant(model, enchants)   enchants: the list Weapons.parse gives (nil/{} clears)
+local function weaponParts(model: Model): { BasePart }
+	local out = {}
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") then
+			local weld = d:FindFirstChildOfClass("WeldConstraint")
+			local over = weld and weld.Part0
+			if d:GetAttribute("WeaponPiece") or (d:IsA("MeshPart") and over and over:GetAttribute("WeaponPiece")) then
+				table.insert(out, d)
+			end
+		end
+	end
+	return out
+end
+local function infuse(model: Model, el: string, stars: number, shiny: boolean)
+	local e = Weapons.ELEMENTS[el]
+	if not e then
+		return
+	end
+	local ec = { color = c3(e.color), deep = c3(e.deep), light = c3(e.light), glow = c3(e.color) }
+	local parts = weaponParts(model)
+	local foci = {}
+	for _, p in parts do
+		if p.Material == NEON then
+			p.Color = ec.color
+		end
+		if p:GetAttribute("WeaponFocus") then
+			table.insert(foci, p)
+		end
+		for _, d in p:GetChildren() do
+			if d:IsA("ParticleEmitter") and (d.Name == "WeaponAura" or d.Name == "WeaponAura2") then
+				d:Destroy()
+			elseif d:IsA("Trail") and d.Name == "WeaponTrail" and not shiny then
+				d.Color = cs(ec.light, ec.color)
+			elseif d:IsA("PointLight") and d.Name == "WeaponLight" then
+				d.Color = if shiny then ec.color:Lerp(Color3.fromRGB(255, 214, 110), 0.5) else ec.color
+			end
+		end
+	end
+	local specs = AURA[el](K_SIZE[stars], K_RATE[stars], ec)
+	local count = if stars >= 2 then 2 else 1
+	for i = 1, math.min(count, #specs) do
+		for _, f in foci do
+			local spec = table.clone(specs[i])
+			spec.rate = spec.rate / #foci
+			emitter(f, if i == 1 then "WeaponAura" else "WeaponAura2", spec)
+		end
+	end
+	model:SetAttribute("WeaponElement", el)
+end
+function WeaponModels.enchant(model: Model, list: { any }?): { BasePart }
+	-- (an earlier enchant's look comes off first)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("EnchantPiece") then
+			d:Destroy()
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("ParticleEmitter") and (d.Name == "EnchantGlow" or d.Name == "EnchantMotes") then
+			d:Destroy()
+		end
+	end
+	model:SetAttribute("WeaponEnchant", nil)
+	model:SetAttribute("WeaponEnchantColor", nil)
+	model:SetAttribute("WeaponEnchantLevel", nil)
+	local base = model:GetAttribute("WeaponBase")
+	if not list or #list == 0 or type(base) ~= "string" then
+		return {}
+	end
+	local stars = math.clamp(tonumber(model:GetAttribute("WeaponStars")) or 1, 1, 3)
+	local shiny = model:GetAttribute("WeaponShiny") == true
+	local el = Enchants.element(list)
+	if el and el ~= model:GetAttribute("WeaponElement") then
+		infuse(model, el, stars, shiny)
+	end
+	local prim = Enchants.primary(list)
+	local col = c3(Enchants.color(prim))
+	local total = Enchants.total(list)
+	local parts = weaponParts(model)
+	local foci = {}
+	for _, p in parts do
+		if p:GetAttribute("WeaponFocus") then
+			table.insert(foci, p)
+		end
+	end
+	if #foci == 0 and #parts > 0 then
+		table.insert(foci, parts[1])
+	end
+	local white = Color3.new(1, 1, 1)
+	for _, f in foci do
+		emitter(f, "EnchantGlow", { color = cs(col:Lerp(white, 0.35), col), size = ns(0.1 + total * 0.012, 0), life = { 0.5, 1.1 }, speed = { 0.2, 0.8 }, rate = (2 + total * 0.9) / #foci, spin = 160 })
+		emitter(f, "EnchantMotes", { color = cs(col, col:Lerp(white, 0.5)), size = ns(0.05, 0.16 + total * 0.008), life = { 1.2, 2 }, speed = { 0.05, 0.25 }, accel = Vector3.new(0, 0.5, 0), rate = (1 + total * 0.35) / #foci, transp = ns(0.3, 1), emission = 0.8 })
+		for _, d in f:GetChildren() do
+			if d:IsA("Trail") and d.Name == "WeaponTrail" then
+				d.Color = cs(col:Lerp(white, 0.3), d.Color.Keypoints[#d.Color.Keypoints].Value)
+			end
+		end
+	end
+	-- the rune chips: one an enchant, set along the first focus part's longest side
+	local made = {}
+	local host = foci[1]
+	if host then
+		local sz = host.Size
+		local long = math.max(sz.X, sz.Y, sz.Z)
+		for i, e in Enchants.sorted(list) do
+			local t = (i - 0.5) / #list - 0.5
+			local off
+			if long == sz.Z then
+				off = CFrame.new(sz.X / 2 + 0.03, 0, t * sz.Z * 0.8)
+			elseif long == sz.Y then
+				off = CFrame.new(sz.X / 2 + 0.03, t * sz.Y * 0.8, 0)
+			else
+				off = CFrame.new(t * sz.X * 0.8, sz.Y / 2 + 0.03, 0)
+			end
+			local chip = Instance.new("Part")
+			chip.Name = "WeaponEnchantRune" .. i
+			chip.Size = Vector3.new(0.05, 0.16 + 0.02 * e.lv, 0.16 + 0.02 * e.lv)
+			chip.Color = c3(Enchants.color(e))
+			chip.Material = NEON
+			chip.CanCollide = false
+			chip.CanTouch = false
+			chip.CanQuery = false
+			chip.Massless = true
+			chip.CastShadow = false
+			chip.CFrame = host.CFrame * off * CFrame.Angles(math.rad(45), 0, 0)
+			chip:SetAttribute("WeaponPiece", true)
+			chip:SetAttribute("EnchantPiece", true)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = host
+			weld.Part1 = chip
+			weld.Parent = chip
+			chip.Parent = model
+			table.insert(made, chip)
+		end
+	end
+	model:SetAttribute("WeaponEnchant", Enchants.key(prim))
+	model:SetAttribute("WeaponEnchantColor", col)
+	model:SetAttribute("WeaponEnchantLevel", total)
 	return made
 end
 

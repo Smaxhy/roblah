@@ -13,6 +13,10 @@ local Kit = require(script.Parent.Kit)
 local Format = require(script.Parent.Format)
 local Emblem = require(script.Parent.Emblem)
 local AvatarView = require(script.Parent.AvatarView)
+-- (v0.20) a weapon's stars, shine and enchants on its tile (BitLeveling)
+local okCard, WeaponCard = pcall(function()
+	return require(script.Parent.WeaponCard) :: any
+end)
 
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -34,6 +38,9 @@ local SLOT = {
 	coat = { name = "Coat", icon = "tab.you" },
 	charm = { name = "Charm", icon = "misc.star" },
 	arm = { name = "Augment arm", icon = "stat.strength" }, -- (v0.17)
+	-- (BitLeveling's slots)
+	weapon = { name = "Weapon", icon = "misc.fight" },
+	armor = { name = "Armour", icon = "tab.you" },
 }
 
 function Arsenal.rarity(id: string?): any
@@ -106,11 +113,19 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	-- rarity · slot · set
 	local tags = r.name .. "  ·  " .. slot.name .. (if item.set and item.setName then "  ·  " .. item.setName elseif item.set then "  ·  set" else "") .. (if item.unique then "  ·  one of a kind" else "")
 	Kit.caps({ Text = string.upper(tags), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = r.color, LayoutOrder = 2, ZIndex = 3, Parent = tile })
+	-- (v0.20) an enchanted weapon's enchants, as chips in their colours
+	local enchants = if okCard and WeaponCard then WeaponCard.enchantsOf(item.id) else {}
+	if #enchants > 0 then
+		local chips = WeaponCard.chips(tile, enchants, { order = 2, size = UDim2.new(1, 0, 0, 16), textSize = 10 })
+		if chips then
+			chips.ZIndex = 3
+		end
+	end
 	-- (fixed-height text areas, so every tile in a grid lines up and nothing spills)
 	if item.effect and item.effect ~= "" then
 		Kit.text({ Text = Format.escape(item.effect), FontFace = F.uiMedium, TextSize = 12, TextColor3 = if opts.dim then C.faint else C.accentHi, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 44), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
 	end
-	if opts.big and item.desc and item.desc ~= "" then
+	if opts.big and item.desc and item.desc ~= "" and #enchants == 0 then
 		Kit.text({ Text = Format.escape(item.desc), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 30), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 4, ZIndex = 3, Parent = tile })
 	end
 	if opts.note then
@@ -191,17 +206,24 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		bySlot[g.slot] = g
 	end
 	local slots = grid(content, nextOrder(), columnsFor(content), 204)
-	for i, slot in { "tool", "coat", "charm", "arm" } do
+	for i, slot in (ctx.info and ctx.info.gearSlots) or { "tool", "coat", "charm", "arm" } do
 		local g = bySlot[slot]
 		if g then
 			local item = table.clone(g)
 			item.setName = item.set and sets[item.set]
+			local buttons = { { text = "Take off", style = "ghost", onClick = function()
+				ctx.actions.dropGear(slot, refresh)
+			end } }
+			-- (v0.20) a weapon goes to the Forge from here
+			if slot == "weapon" and ctx.actions.openForge then
+				table.insert(buttons, 1, { text = "Forge", style = "primary", onClick = function()
+					ctx.actions.openForge()
+				end })
+			end
 			Arsenal.tile(slots, item, i, {
 				big = true,
 				carried = true,
-				buttons = { { text = "Take off", style = "ghost", onClick = function()
-					ctx.actions.dropGear(slot, refresh)
-				end } },
+				buttons = buttons,
 			})
 		else
 			local empty = new("Frame", { BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.4, BorderSizePixel = 0, LayoutOrder = i, ZIndex = 2, Parent = slots }, {
@@ -209,7 +231,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 				Kit.stroke(C.stroke, 1, 0.4),
 				Kit.padding(12, 12, 12, 12),
 			})
-			Kit.caps({ Text = string.upper(SLOT[slot].name) .. "  ·  EMPTY", Size = UDim2.new(1, 0, 0, 16), TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
+			Kit.caps({ Text = string.upper((SLOT[slot] or SLOT.tool).name) .. "  ·  EMPTY", Size = UDim2.new(1, 0, 0, 16), TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
 			Kit.text({ Text = if slot == "arm" then "Your own arm, for now. Workshops and clinics fit augment arms from 18: each brings its own way of fighting." else "Nothing here yet. A Workshop, a delve or a fight could change that.", Position = UDim2.fromOffset(0, 22), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
 		end
 	end
@@ -291,6 +313,20 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		end,
 	})
 	shopButton.Parent = content
+	-- (v0.20) the Forge: stars and enchants for your weapons
+	if ctx.actions.openForge then
+		local forgeButton = Kit.button({
+			text = "Visit the Forge",
+			style = "ghost",
+			size = UDim2.new(1, 0, 0, 40),
+			order = nextOrder(),
+			zIndex = 2,
+			onClick = function()
+				ctx.actions.openForge()
+			end,
+		})
+		forgeButton.Parent = content
+	end
 end
 
 -- ── the Workshop ───────────────────────────────────────────────────────────

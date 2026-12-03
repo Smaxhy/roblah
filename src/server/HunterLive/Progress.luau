@@ -485,7 +485,7 @@ function Progress.install(L: any): any
 		end
 		local B = bonusesOf(session)
 		local prank = rankOf(session)
-		local maxHp = math.max(1, math.floor((L.RANK_HP[prank] or 100) * math.max(0.25, 1 + B.health) + 0.5))
+		local maxHp = math.max(1, math.floor((L.RANK_HP[prank] or 100) * math.max(0.25, 1 + B.health) * (if L.hpMult then L.hpMult(session) else 1) + 0.5))
 		local pace = (L.RANK_SPEED[prank] or 16) * math.clamp(1 + B.speed, 0.5, 1.5)
 		if fresh then
 			hum.MaxHealth = maxHp
@@ -547,6 +547,9 @@ function Progress.install(L: any): any
 		local killer, session = playerOfLife(life)
 		local rank = math.clamp(math.floor(tonumber(m.rank) or 1), 1, 6)
 		local worth = XP.kill[rank] * (if m.summoned then XP.summon else 1) * (if m.boss then XP.boss elseif m.elite then XP.elite else 1)
+		if m.dungeon and not m.boss and not m.elite and XP.dungeonKill then
+			worth *= (XP.dungeonKill[rank] or 1) * (if (tonumber(m.wave) or 1) > 1 then XP.laterWave or 1 else 1)
+		end
 		if killer and session then
 			local st = stateOf(session)
 			bump(st, "kills")
