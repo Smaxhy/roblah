@@ -1059,14 +1059,19 @@ def main(argv=None):
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--data", default=DATA)
     ap.add_argument("--verbose", action="store_true")
+    ap.add_argument("--compare", action="store_true", help="only render the comparison sheet from the data already written")
     a = ap.parse_args(argv)
     sys.path.insert(0, HERE)
+    if a.compare:
+        print("comparison:", compare_sheet(a.out, a.data))
+        return
     names = a.names or FIVE
     bad = [n for n in names if n not in GARMENT]
     if bad:
         sys.exit(f"unknown garment {bad}: {', '.join(GARMENT)}")
     make(names, a.frames, a.h, not a.no_render, a.out, a.data, a.verbose)
-    if not a.no_render and set(GARMENT) <= set(json.load(open(a.data))["roles"]) | {"sleeve_loose"}:
+    have = set(json.load(open(a.data))["roles"])
+    if not a.no_render and {"robe_long", "cloak_hooded", "coat_skirt", "cape", "sleeve_loose_r", "sleeve_loose_l"} <= have:
         print("comparison:", compare_sheet(a.out, a.data))
     print("wrote", a.data)
 
