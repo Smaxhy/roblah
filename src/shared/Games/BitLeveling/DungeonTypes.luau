@@ -518,14 +518,14 @@ local list = {
 	},
 	{
 		id = "colosseum", name = "The Ancient Colosseum", kind = "an arena where something still holds games",
-		lore = "A floor of raked sand ringed by tiers of empty stone seats, arches, banners, iron gates in the walls. A crowd nobody can see roars when blood would have been drawn, if there were any.",
+		lore = "A floor of raked sand ringed by tiers of empty stone seats, arches, banners, iron gates in the walls. A crowd nobody can see roars at every good blow, and goes quiet when you look up.",
 		ranks = { 3, 4, 5, 6 }, rarity = 0.8, places = { plaza = 2, park = 1.4 }, red = true,
 		families = { "minotaurs", "centaurs", "lizardfolk", "constructs" }, foes = "minotaurs, centaurs and gladiator armour",
 		layouts = { "arena", "rush", "linear" }, hazard = "Spike traps",
 		mid = { name = "The Undefeated", title = "Champion of the sand", monster = "minotaur_raider" },
 		boss = {
 			name = "The Grand Champion", title = "It has never lost a bout", kind = "minotaur", tall = 17, cause = "Defeated in an ancient colosseum",
-			moves = { mv("gore", "Bull Rush", "lowers its horns and comes the length of the arena", "tremor"), mv("crowd", "The Crowd Roars", "and the unseen crowd hurls stones from the stands") },
+			moves = { mv("horns", "Bull Rush", "lowers its horns and comes the length of the arena", "tremor"), mv("crowd", "The Crowd Roars", "and the unseen crowd hurls stones from the stands") },
 			phase = "The crowd is on its feet. The Champion raises its axe to them.", start = "*an invisible crowd, roaring*", hurt = "*a bellow, and the crowd boos*",
 		},
 		gate = { swirl = { 210, 150, 80 }, rim = { 255, 230, 170 }, hint = "sand" },

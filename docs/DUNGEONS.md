@@ -5,6 +5,10 @@ out of real, solid Parts far under the city, puts the Hunter's own character in 
 fight is walked and fought there (`src/server/HunterLive/Dungeon.luau` runs what happens;
 `src/server/HunterLive/DungeonBuilder.luau`, described here, only builds the place).
 
+A Gate opens onto one of **54 kinds of place** (and a Dungeon Break is fought in the street), and its
+rooms are laid out one of **nine ways**: a chain, a fork, a descent, a tower climb, an arena, a
+maze, a gauntlet, floating platforms or a run of champions (below).
+
 ![Every dungeon, from a character's eye](images/dungeons_sheet.jpg)
 
 ## What gets built
@@ -96,55 +100,290 @@ fort, whirlpools in the ruin, rocks falling where you stand in the mine, the cav
 spring of light and four lanterns), `rescue` (a cage by the far wall, off the way on). A room with
 `stage.mid` has a ring where its mid-boss stands (`midSpot`).
 
-## The places
+## Layouts: how a Gate's rooms are laid out
 
-| Theme | What it is | Who lives there |
+The walk above is the same whatever the place; how its rooms stand is the place's own. Each kind
+of place (below) lists the layouts that suit it, the first the commonest, and
+`DungeonBuilder.plan({ ..., theme })` picks one of them by the Gate's seed (`DungeonBuilder.layoutFor`;
+`info.layout` forces one). Every stage of the plan carries it (`stage.layout`), and
+`DungeonBuilder.build` builds it. A story or practice Gate, a break, and a plan with no theme are
+always a chain.
+
+| Layout | What it is | What it does to the walk |
 |---|---|---|
-| `cavern` | Limestone, masses of rock for walls, stalactites, cyan crystal growing out of everything | goblins, vermin, ogres, trolls, beetles, slimes; the Goblin Chieftain, the Cave Bat Matriarch |
-| `mine` | The kobolds' diggings: timber frames, a cart road, carts of ore, lanterns | kobolds; the Kobold Tunnel-Boss |
-| `nest` | Sheets of web from wall to wall and overhead, egg sacs, things wrapped and hung | spiders; the Brood Mother |
-| `fort` | A timber hall: log palisade, roof trusses, banners, torches, racks of shields | orcs, high orcs, minotaurs; the Hobgoblin Captain, the Orc Warlord |
-| `crypt` | Vaults on square piers, stone coffins, niches, candles, a cold green light | the undead; the Bone Captain, the Wraith Lord |
-| `ruin` | A drowned temple: ankle-deep water, columns standing and broken, light coming up through it | naga, lizardfolk, golems; the Naga Matriarch, the Golem Overlord, the Lich |
-| `grove` | A shrine in a forest with no sky: trunks as thick as houses, stone lanterns, a red gate | forest elves, wolves, great cats, plants; the Forest Elf Huntmaster |
-| `ice` | Pillars of clear ice, icicles, a waterfall frozen as it fell | bears; the Alpha Ice Bear |
-| `forge` | The dwarves' deep hall: rune pillars, channels of molten metal, gears, a furnace mouth | dwarves; the Forge-Lord |
-| `hive` | Wax and resin: walls of cells, ribs meeting overhead, amber light | ants, mantises; the Hive Matron |
-| `throne` | Black marble at the top of a tower: pillars, banners, a carpet to a throne | dark elves, demons; the Dark Elf Matriarch, the Hollow King, the Demon Noble |
-| `snowfield` | Open snow under a sky that isn't ours (red for a Red Gate): ice cliffs, dead pines, standing ice | ice elves, giants; the Ice Elf Warchief, the Frost Giant Jarl |
-| `ridge` | An eyrie at dusk: spires of rock, nests, glowing eggs | harpies, drakes; the Wyvern Queen |
-| `lair` | A dragon's: basalt columns, fire running in the floor, a hoard | dragon-kin, elementals, hounds; the Dragon-kin Tyrant |
-| `street` | A city street with the cordon up: shopfronts, parked cars and lamps along the kerbs, the Gate torn open at the far end | whatever came out |
+| `linear` | a chain of halls down -Z, one wall between each two with the way through its middle | as above |
+| `branch` | one hall forks: two narrow halls ("The Left Way", "The Right Way") side by side, both leading to the hall where they meet. One side is often a **hoard** (a vault and its keepers) | walking into either side seals the other behind a wall of light; whichever is walked is the stage |
+| `descent` | every hall lower than the last (12 to 27 studs a time), a walled stair from each way on down to the next way in | |
+| `climb` | a tower: every floor the same footprint, stacked; out of each floor's far wall by its corner, a ramp up the outside of the side wall, in at the next floor's near corner, the side changing each floor | |
+| `arena` | one great room (a boss room 1.18 times as wide): every hall of the raid is a **round** on its floor, then its boss comes down into it | a few seconds' quiet between rounds ("Round 3 of 7"); a round can have the place's hazard or a mana surge; a mid-boss holds a round from B up |
+| `maze` | a grid of small rooms (three abreast, two at E): the way through runs across a row and on to the next; **dead ends** open off it, some with a chest | clearing a room opens every way out of it, the dead ends' too: the right one is found by trying; a dead end's chest is there when it opens |
+| `gauntlet` | a third of the halls become **runs**: narrow, very long, blade slots across them every 20 studs | the way on opens at once; the blades go off one after another, faster as the clock (22 to 52 s) runs down; a few monsters on your heels; whoever is still in it when it runs out is swept; done when everyone is through |
+| `islands` | the fight halls are **platforms over nothing**: a shore at each end, a strip along each wall, islands three abreast between, a jump (8 studs) apart, the middle file always there | a fall puts you back where you last stood, for 15% of your Health (never the last of it); a monster that falls climbs back to where it started; a hoard, a quiet room, a cage and a mid-boss keep solid ground |
+| `rush` | (A and S) a **champion** every other hall: the place's own mid-boss first, then the champions of the places that share its monsters, then of others; a quiet room or a hoard between | each champion is a mid-boss (its own name, title, monster and introduction) |
 
-Each theme has its own floor, walls, roof or sky, lamp, door and set dressing, its own names
-for its rooms ("The Ossuary", "The Hall of Lids", "The Captain's Tomb"), and its own set at the
-far end of its boss room (a fan of great crystals, a war seat, a furnace, a throne on its
-stair, a hoard...). The door, the mark where Hunters arrive and the ring where the boss stands
-are lit in the Gate's rank colour, or red for a Red Gate.
+![The layouts, from above](images/dungeon_layouts.jpg)
 
-`DungeonBuilder.themeFor(info)` picks the theme: a break is always the street; otherwise by the
-boss (`Games/BitLeveling/BossScenes.luau`), else by the monsters' family, else a Red Gate is
-the snowfield, a Double Dungeon the ruin, and failing all that by rank.
+What each layout builds (`DungeonBuilder.build`): a chain (`linear`, `gauntlet`, `rush`, `islands`)
+is the chain above, a platform hall having islands for a floor (`room.islands`, each marked
+`Floor`, a rock under each, an unseen catch 40 studs down and the place's void at 30); an `arena` is
+one room that every stage's entry in `layout.rooms` shares; the others (`descent`, `climb`, `maze`,
+`branch`) give every room its own four walls, a way through wherever the plan says (`room.gaps`),
+each framed in the place's own arch, a door in every way on, and the stairs, ramps and landings
+between. The dressing along a wall keeps clear of every way through in it (`Builder:along`,
+`Builder:freeWall`). The layouts cost a little more (`DungeonBuilder.LAYOUT_EXTRA` a room, the
+other side of a fork a hall's budget, a dead end `DungeonBuilder.ANNEX`); the heaviest of each,
+built at every rank of every place that has it (and as a Red Gate's), as `tests/dungeon_types_check`
+prints it:
+
+| Layout | Heaviest | Parts / budget |
+|---|---|---|
+| linear | the mine, E | 718 / 900 (80%) |
+| branch | the thorn maze, D, a Red Gate | 1,309 / 2,055 (64%) |
+| descent | the mine, E | 774 / 1,100 (70%) |
+| climb | the brass bastion, S | 3,283 / 4,460 (74%), 631 lights |
+| arena | the war camp, D | 249 / 490 (51%) |
+| maze | the mycelium wood, E | 793 / 1,360 (58%) |
+| gauntlet | the sand tomb, D | 974 / 1,240 (79%) |
+| islands | the mire, D | 920 / 1,465 (63%) |
+| rush | the black tower, A | 2,005 / 2,885 (69%) |
+
+## The kinds of dungeon
+
+There are **54 kinds of place** behind a Gate (`Games/BitLeveling/DungeonTypes.luau`), and the
+street a Dungeon Break is fought in. The first fifteen are the original places, built in
+`DungeonBuilder.luau` itself; the other forty are one module each in
+`src/server/HunterLive/Themes/<id>.luau` (`return function(K) return place end`: the same fields as
+the originals, plus `pieces`, `hazard` and `arch`), loaded by the builder. Each has its own
+architecture, palette and materials (no two have the same floor and walls), light and sky, set
+pieces along its walls and overhead, the set at the far end of its boss room, its hazard, the
+monsters that live there, a mid-boss and a boss of its own at every rank it opens at, its layouts,
+room names, a line of lore, a codex page and the colours of its Gate.
+
+![One hall of every kind, from the same camera, with the world kit](images/dungeon_types_1.jpg)
+![...continued](images/dungeon_types_2.jpg)
+
+**How a Gate gets one.** `Engine/HunterWorld.spawn` picks a kind for every incident
+(`HW.pickDungeon`: `pack.hunterWorld.dungeons.pick`), from the incident itself, never the life's
+dice: every kind that opens at the Gate's **true** rank, fits a Red Gate or a Double Dungeon if it
+is one (`red`, `double`; a Red Gate also opens onto a place at the rank of a red boss that lives
+there), and fits where it opened (`urban` kinds only in the city, `wild` ones never), weighed by
+how rare it is (`rarity`) and how much it likes the place (`places`: a coral grotto by the coast, a
+subway line under a station, a golem quarry by a construction site). The incident's `{gEnv}` and
+`{gMonster}` become the place and the ones who live there; the raid card, a Red Gate's and a Double
+Dungeon's say what the scouts saw inside (`{gInside}`: its name and lore); the news names it
+(`HW.headline`: "... Inside: The Coral Grotto."). The walked Gate is built as that place
+(`DungeonBuilder.themeFor({ dungeon })`), its boss is the place's own at the Gate's rank
+(`DungeonTypes.bossFor`; the life's raid is told), the codex's page on it opens
+(`lx_dg_<id>`, `LoreExtra`), and in the live city the Gate itself is tinted by it: its arms take
+the place's colour over the blue and something of the place clings to its rim (`client/GateVfx`,
+`opts.look` from `DungeonTypes.gateLook`: shards, snow, flames, leaves, bubbles, bones, gears,
+pages, stars...). Over 3,600 incidents every kind is reached (`tests/dungeon_types_check` prints the
+spread): the commonest are the drowned temple and the crystal warren, the rarest the wild places
+(the mire, the wyvern roost) and the S-rank rarities (the void rift, the celestial palace).
+
+**Bosses.** Every kind has a boss at every rank it opens at: an original boss that lives there
+(`bosses`), or the place's own (`Bosses.luau tb_<id>_<rank letter>`, generated from
+`DungeonTypes`: the rank's numbers, the place's names, moves, phase line and barks; its
+`BossScenes` entry is the monster it stands as, scaled to the height it says). A Red Gate meets the
+red boss that lives there when there is one (`redBosses`). Every kind has a mid-boss (`mid_<id>`), and
+a boss rush draws its champions from the mid-bosses of the places that share its monsters.
+
+| Kind | Ranks | Layouts | Monsters | Hazard | Mid-boss | Boss |
+|---|---|---|---|---|---|---|
+| **The Crystal Warren** `cavern` | E D | linear, descent | Goblin, Goblin Archer, Goblin Shaman, Giant Rat, Cave Bat | Falling rocks | Old Gristle | Goblin Chieftain; Gristlejaw; Cave Bat Matriarch (Red Gate, E) |
+| **The Kobold Diggings** `mine` | E D | linear, descent | Kobold, Kobold Slinger, Kobold Tunneler, Kobold Trapper, Kobold Foreman | Falling rocks | Foreman Skrit | Kobold Tunnel-Boss; The Spoil-Heap Golem |
+| **The Brood Caves** `nest` | D C | linear, descent | Giant Spider, Spiderling, Weaver Spider | Poison pools | The Weaver Below | Brood Mother; The Phase Weaver |
+| **The War Camp** `fort` | D C | linear, arena | Orc Scout, Orc, Orc Archer, Orc Shaman, Orc Berserker | Spike pits | Grukk Twice-Scarred | Quartermaster Grubb; Orc Warlord; Hobgoblin Captain (Red Gate, D) |
+| **The Bone Vaults** `crypt` | D C B | linear, descent | Skeleton Archer, Skeleton Mage, Skeleton Soldier, Ghoul, Wraith | Grave-cold | Sir Ashlow, Who Kept Watch | Bone Captain; The Ossuary Knight; Wraith Lord (Red Gate, B) |
+| **The Drowned Temple** `ruin` | C B A S | linear, descent | Lizardman, Lizardman Shaman, Naga, Merfolk Warrior, Mimic | Whirlpools | Sethra of the Colonnade | The Tide Priestess; Golem Overlord; The Lich of the Sunken Archive; Naga Matriarch (Red Gate, C) |
+| **The Lantern Wood** `grove` | C B | linear, branch | Forest Elf Warden, Forest Elf Ranger, Frost Wolf, Wolf Alpha, Ironhide Boar | Thorn beds | Greymane | Forest Elf Huntmaster; The Old Wood |
+| **The Frozen Halls** `ice` | C B | linear, descent | Cave Bear, Ice Bear | Ice slicks | Old Frostback | The Rime Troll; Alpha Ice Bear |
+| **The Deep Forge** `forge` | C B | linear, descent | Dwarf Axe-guard, Dwarf Thunderer, Dwarf Miner, Dwarf Runesmith, Dwarf Berserker | Lava cracks | Brannoc Cinderjaw | Runesmith Halvard; Forge-Lord of the Deep Hall |
+| **The Hive** `hive` | B A | linear, descent | Winged Ant, Ghost Mantis, Ant Soldier, Ant Spitter, Blade Mantis | Acid pools | The Amber Sentinel | The Winged Consort; Hive Matron |
+| **The Black Tower** `throne` | A S | linear, climb, rush | Dark Elf Spellblade, Dark Elf Sorceress, Demon Knight, Demon Warlock, Dark Elf Stalker | Void glyphs | Vael the Unsleeping | The Steward of the Tower; Demon Noble; Dark Elf Matriarch (Red Gate, A); The Hollow King (Red Gate, S) |
+| **The White Waste** `snowfield` | A S | linear, arena | Hill Giant, Stone Giant, Ice Elf Hunter, Ice Elf Archer, Ice Elf Frost-mage | Black ice | Hrava Whitestep | Ice Elf Warchief; Frost Giant Jarl |
+| **The Eyrie** `ridge` | B A | linear | Harpy Shrieker, Fire Drake, Harpy, Wyvern Hatchling, Thunderbird | Rockslides | Stormcall | The Storm-Crow; Wyvern Queen (Red Gate, A) |
+| **The Ember Lair** `lair` | A S | linear, descent | Dragon-kin Drakeling, Storm Elemental, Frost Elemental, Two-headed Hound, Dragon-kin | Fire in the floor | Ember-Sworn Kaldra | Flamecaller Ashkara; Dragon-kin Tyrant |
+| **The Toy Box** `toybox` | E | linear, maze | Mana Wisp, Mana Slime, Imp | Marble rolls | Captain Tinplate | The Wind-Up Colossus |
+| **The Slime Caverns** `slime` | E D | linear, maze, descent | Giant Rat, Cave Bat, Cave Crawler, Scarab, Mana Slime | Acid puddles | The Big Wobble | The Gelatinous Sovereign |
+| **The Goblin Bazaar** `market` | E D | maze, branch, linear | Goblin, Goblin Archer, Goblin Shaman, Kobold, Kobold Slinger | Snare traps | Haggler Nib | Grand Peddler Skivvet |
+| **The Mycelium Wood** `mushroom` | E D C | branch, linear, maze | Scarab, Mana Slime, Mandrake, Armoured Beetle, Bombardier Beetle | Spore clouds | Old Puffcap | The Mycelium Mother |
+| **The Beast Den** `den` | E D C | maze, linear, branch | Grey Wolf, Wild Boar, Dire Wolf, Razorback, Frost Wolf | Snares | Scar-Ear | The Den Mother |
+| **The Endless Line** `subway` | E D C | gauntlet, linear, descent | Giant Rat, Cave Bat, Cave Crawler, Mana Slime, Skeleton Soldier | Live rails | The Night Conductor | The Last Train |
+| **The Moonlit Graveyard** `graveyard` | D C B | maze, linear, branch | Shriek Bat, Skeleton Archer, Skeleton Mage, Giant Rat, Cave Bat | Grave mist | The Groundskeeper | The Moonwarden |
+| **The Mire** `bog` | D C | islands, linear, branch | Moss Troll, Lizardman Skirmisher, Bog Toad, Acid Slime, Mana Wisp | Sucking mud | Old Moss | The Mire Hag-Toad |
+| **The Coral Grotto** `coral` | D C B | linear, branch, islands | Reef Crab, Naga, Merfolk Warrior, Naga Siren, Naga Myrmidon | Stinging coral | Shellback | The Pearl Tyrant |
+| **The Bamboo Grove** `bamboo` | D C | maze, branch, linear | Razorback, Wild Boar, Blade Mantis, Ironhide Boar, Dusk Panther | Bamboo spikes | Silent Stripe | The Jade Mantis |
+| **The Thorn Maze** `thornmaze` | D C B | maze, branch | Dire Wolf, Vine Lasher, Spore Shambler, Grey Wolf, Mandrake | Briar snares | The Gardener | The Briar Queen |
+| **The Sandworm Burrows** `burrows` | D C B | descent, gauntlet, linear | Armoured Beetle, Bombardier Beetle, Tunnel Centipede, Scorpling, Scarab | Sinking sand | Stingtail | The Burrowing Maw |
+| **The Sand Tomb** `tomb` | D C B A | descent, maze, gauntlet, linear | Armoured Beetle, Bombardier Beetle, Scorpling, Skeleton Archer, Skeleton Mage | Sand traps | The Tomb Guardian | The Sun-Wrapped King |
+| **The Golem Quarry** `quarry` | D C B | descent, linear, arena | Kobold Foreman, Living Armour, Kobold, Kobold Slinger, Kobold Tunneler | Rockfall | Half-Carved | The Foreman Colossus |
+| **The Overgrown Ziggurat** `jungle` | C B | climb, branch, linear | Lizardman, Lizardman Shaman, Dusk Panther, Lizardman Skirmisher, Bog Toad | Snare vines | The Feathered Priest | The Jaguar King |
+| **The Hollow Manor** `manor` | C B | maze, branch, linear | Ghoul, Mimic, Shriek Bat, Skeleton Archer, Skeleton Mage | Cold spots | The Butler | The Lady of the House |
+| **The Clockwork Foundry** `clockwork` | C B A | climb, gauntlet, linear | Dwarf Axe-guard, Dwarf Thunderer, Mimic, Dwarf Miner, Living Armour | Steam vents | Unit Seven | The Grand Regulator |
+| **The World-Tree Roots** `roots` | C B A | descent, maze, linear | Forest Elf Warden, Forest Elf Ranger, Rhino Beetle, Forest Elf Scout, Armoured Beetle | Sap pools | Barkhide | The Rootwarden |
+| **The Iron Warcamp** `warcamp` | C B A | arena, linear, branch | Orc, Orc Archer, Orc Shaman, Orc Berserker, Orc Scout | Fire pots | Drill-Sergeant Ruk | Warlord Gorrath Ironhide |
+| **The Ancient Colosseum** `colosseum` | C B A S | arena, rush, linear | Lizardman, Lizardman Shaman, Mimic, Centaur Skirmisher, Lizardman Skirmisher | Spike traps | The Undefeated | The Grand Champion |
+| **The Drowned City** `drowned` | C B A | islands, branch, linear | Lizardman, Lizardman Shaman, Naga, Merfolk Warrior, Lizardman Skirmisher | Undertow | The Harbourmaster | The Kraken Regent |
+| **The Glacier Crevasse** `crevasse` | C B A | descent, islands, linear | Cave Troll, Frost Wolf, Wolf Alpha, Cave Bear, Earth Elemental | Crumbling ice | Bluetooth | The Glacier's Heart |
+| **The Moonleaf Sanctum** `sanctum` | C B | branch, climb, linear | Forest Elf Warden, Forest Elf Ranger, Centaur Skirmisher, Forest Elf Scout, Vine Lasher | Moonwells | Warden Ithriel | The Moonleaf Oracle |
+| **The Salt Mirage** `saltflat` | C B A | arena, linear | Sand Scorpion, Earth Elemental, Fire Elemental, Tunnel Centipede, Scorpling | Brine pits | The Mirage | The Salt Basilisk |
+| **The Ash Library** `library` | B A | maze, climb, linear | Frost Elemental, Wraith, Gargoyle, Earth Elemental, Fire Elemental | Burning pages | The Archivist's Clerk | The Ash Librarian |
+| **The Frozen Citadel** `citadel` | B A | climb, linear | Frost Troll, Troll Elder, Ice Elf Scout, Frost Elemental, Gargoyle | Frost glyphs | The Rime Knight | The Winter Regent |
+| **The Lava Tubes** `lavatube` | B A | gauntlet, descent, linear | Iron Golem, Crystal Golem, Frost Elemental, Crowned Slime, Two-headed Hound | Lava cracks | Cinderback | The Magma Wyrm-Golem |
+| **The Crystal Cathedral** `cathedral` | B A S | linear, climb, rush | Iron Golem, Crystal Golem, Frost Elemental, Gargoyle, Earth Elemental | Prism beams | The Prism Warden | The Choir of Facets |
+| **The Obsidian Labyrinth** `obsidian` | B A S | maze, gauntlet | Dark Elf Stalker, Dark Elf Arbalest, Minotaur Raider, Dark Elf Spellblade, Dark Elf Sorceress | Blade floors | The Horned Sentry | The Labyrinth Lord |
+| **The Mirror Halls** `mirror` | B A | maze, branch | Dark Elf Stalker, Dark Elf Arbalest, Phase Spider, Gargoyle, Weaver Spider | Reflected beams | Your Reflection | The Silvered Duchess |
+| **The Wyvern Roost** `roost` | B A | climb, islands, linear | Harpy Shrieker, Fire Drake, Harpy, Wyvern Hatchling, Thunderbird | Dive attacks | Redcrest | The Roost Matriarch |
+| **The Sky Islands** `skyisle` | B A S | islands, climb | Harpy Shrieker, Fire Drake, Frost Elemental, Centaur Archer, Harpy | Gusts | Windcaller | The Thunder Roc |
+| **The Giant's Hall** `giant` | A S | arena, linear | Ogre Warlord, Hill Giant, Stone Giant, Ogre, Ogre Mage | Tremors | The Scullion | Thane Hallgrund |
+| **The Caldera** `caldera` | A S | islands, descent, linear | Wyvern, Stone Golem, Magma Golem, Storm Elemental, Fire Drake | Lava geysers | Ashmaw | The Caldera Wrath |
+| **The Storm Peak** `stormpeak` | A S | climb, islands, linear | Thunder Tiger, Thunderbird, Wyvern, Storm Elemental, Sabre Cat | Lightning strikes | Static | The Storm Wyrm |
+| **The Lich's Spire** `lichtower` | A S | climb, rush, linear | Storm Elemental, Grave Knight, Rune Sentinel, Frost Elemental, Wraith | Soul fire | The Apprentice | Magister Vellcroft |
+| **The Brass Bastion** `bastion` | A S | climb, rush, gauntlet, linear | Demon Knight, Demon Warlock, Rune Sentinel, Demon Soldier, Two-headed Hound | Brimstone vents | Gatekeeper Marrow | The Brass Marquess |
+| **The Starfall Crater** `starfall` | A S | descent, arena, linear | Stone Golem, Magma Golem, Storm Elemental, Basilisk, Iron Golem | Falling stars | Shardling | The Fallen Star |
+| **The Void Rift** `rift` | S | islands, rush | Dark Elf Matriarch, Inferno Elemental, Dark Elf Spellblade, Dark Elf Sorceress, Storm Elemental | Void tears | The Unravelled | The Hollow Between |
+| **The Celestial Palace** `celestial` | S | islands, climb, rush | Inferno Elemental, Thunderbird, Storm Elemental, Rune Sentinel, Centaur Lancer | Sunlances | The Herald | The Seraph Engine |
+
+**The Crystal Warren** (`cavern`). Limestone that drips, stalactites like teeth, and crystal growing out of every wall: the commonest Gate there is, and the first most Hunters ever walk into. Rooms: The Lower Galleries, The Dripping Hall, The Crystal Vein, The Long Dark; the boss room, The Warren's Heart. Common. Likeliest near: mountain. Can be one of Red Gates and Double Dungeons.
+
+**The Kobold Diggings** (`mine`). Timber frames down a tunnel, rails and carts, lanterns, and seams of crystal the kobolds defend as if they were their young. Rooms: The Upper Drift, The Cart Road, The Timbered Gallery, The Ore Face; the boss room, The Deep Cut. Common. Likeliest near: construction, industrial. Can be one of Double Dungeons.
+
+**The Brood Caves** (`nest`). Sheets of web from wall to wall, egg sacs that glow green, and things wrapped and hung from the roof for later. Rooms: The Outer Web, The Larder, The Spinning Hall, The Egg Gallery; the boss room, The Brood Chamber. Likeliest near: forest. Can be one of Double Dungeons.
+
+**The War Camp** (`fort`). A palisade of logs, roof trusses black with smoke, banners and braziers: goblins and orcs build these inside their dungeons, and defend them like home. Rooms: The Outer Yard, The Barracks, The Mess Hall, The Armoury; the boss room, The War Hall. Can be one of Red Gates.
+
+**The Bone Vaults** (`crypt`). Vaults on square piers, stone coffins down the walls, candles that never burn down: the dead here keep the order they kept alive. Rooms: The Ossuary, The Hall of Lids, The Long Vault, The Quiet Rows; the boss room, The Captain's Tomb. Can be one of Red Gates and Double Dungeons.
+
+**The Drowned Temple** (`ruin`). Black water over the floor, broken columns, and a light coming up through it from somewhere much deeper. Rooms: The Sunken Court, The Drowned Stair, The Colonnade, The Tide Hall; the boss room, The Altar of the Deep. Likeliest near: coast, riverside. Can be one of Red Gates.
+
+**The Lantern Wood** (`grove`). Trunks as thick as houses, a red gate, stone lanterns on a path nobody laid: the forest elves hunt here, and the wolves hunt with them. Rooms: The Root Path, The Lantern Walk, The Hollow Wood, The Mossed Court; the boss room, The Shrine Clearing. Likeliest near: forest, park.
+
+**The Frozen Halls** (`ice`). Pillars of clear ice, icicles the length of a car, and a waterfall frozen as it fell. The great bears sleep in the walls. Rooms: The Blue Gallery, The Hall of Breath, The Frozen Stair, The Rime Vault; the boss room, The Frozen Fall. Likeliest near: mountain. Can be one of Red Gates.
+
+**The Deep Forge** (`forge`). Rune pillars, channels of molten metal down the floor, and a furnace that has never once gone out. Rooms: The Ingot Road, The Hammer Hall, The Quench, The Chain Gallery; the boss room, The Great Furnace. Likeliest near: industrial.
+
+**The Hive** (`hive`). Walls of amber cells, ribs of resin like the inside of something alive, and a royal chamber at the bottom of it all. Rooms: The Outer Comb, The Nursery, The Honey Vault, The Soldiers' Run; the boss room, The Royal Cell. Likeliest near: farmland.
+
+**The Black Tower** (`throne`). Pillars that go up into the dark, banners, a carpet edged in gold, and a throne someone is still sitting on. Rooms: The Antechamber, The Hall of Banners, The Long Gallery, The Court; the boss room, The Throne Room. Can be one of Red Gates and Double Dungeons.
+
+**The White Waste** (`snowfield`). Open snow, dead pines, standing ice with the Gate's light in it, and lights moving in a sky that has no stars. Rooms: The White Approach, The Dead Pines, The Wind Field, The Standing Ice; the boss room, The Jarl's Field. Likeliest near: mountain. Can be one of Red Gates.
+
+**The Eyrie** (`ridge`). Spires of rock leaning the way the wind goes, nests of whole branches, and cloud below the rim at dusk. Rooms: The Goat Path, The Wind Stair, The Bone Ledge, The High Shelf; the boss room, The Eyrie. Likeliest near: mountain. Can be one of Red Gates.
+
+**The Ember Lair** (`lair`). Columns of basalt round a floor veined with fire, and at the far end a hoard nobody has ever carried out. Rooms: The Ash Road, The Ember Gallery, The Glass Floor, The Cinder Vault; the boss room, The Hoard. Likeliest near: mountain. Can be one of Red Gates.
+
+**The Toy Box** (`toybox`). Building blocks the size of cars, tin soldiers in ranks, spinning tops and a painted sky: the Association rates it E and still sends Hunters in pairs. Rooms: The Block Pile, The Tin Parade, The Rug Road, The Shelf Below; the boss room, The Wind-Up Stage. Rare. Likeliest near: residential.
+
+**The Slime Caverns** (`slime`). Walls slick and green, pools that wobble when you look at them, and a steady drip from a roof you can't see. Everything sticks. Rooms: The Wet Gallery, The Drip, The Gloop Pools, The Green Throat; the boss room, The Jelly Throne.
+
+**The Goblin Bazaar** (`market`). Stalls of stolen cloth under strings of lanterns, piles of junk sorted by shine, and a hundred goblins haggling over a single spoon. Rooms: The Haggling Row, The Junk Stalls, The Lantern Lane, The Back Market; the boss room, The Peddler's Counting House. Can be one of Double Dungeons.
+
+**The Mycelium Wood** (`mushroom`). Stems as thick as towers, caps that glow violet and blue overhead, and spores drifting in the air like slow snow. It breathes. Rooms: The Stem Hall, The Spore Glade, The Gill Gallery, The Ring of Caps; the boss room, The Mother Ring. Likeliest near: forest, park. Can be one of Double Dungeons.
+
+**The Beast Den** (`den`). Burrows of packed earth, straw beds, gnawed bones and claw marks higher than a man: everything that lives here is hungry, and lives in packs. Rooms: The Scrape, The Bone Hollow, The Long Burrow, The Sleeping Den; the boss room, The Mother's Den. Likeliest near: farmland, forest.
+
+**The Endless Line** (`subway`). Tiled platforms, a timetable for trains that never came, fluorescent tubes flickering over rails that run on past the end of the map. An urban Gate, opened under a station. Rooms: Platform Two, The Interchange, The Down Tunnel, The Last Stop; the boss room, The Depot. Likeliest near: station. Only in the city.
+
+**The Moonlit Graveyard** (`graveyard`). Leaning stones in rows, iron railings, dead trees and a mist that comes up to the knee, under a moon three times the size of ours. Nobody is buried here. Rooms: The Old Rows, The Railings, The Yew Walk, The Sexton's Field; the boss room, The Moon Gate. Can be one of Red Gates and Double Dungeons.
+
+**The Mire** (`bog`). Islands of moss in water the colour of tea, dead trees hung with grey beards, and little lights out over the water that move when you do. Between the islands, the mud has no bottom. Rooms: The Black Water, The Drowned Trees, The Reed Beds, The Wisp Lights; the boss room, The Hag's Pool. Likeliest near: riverside. Never in the city.
+
+**The Coral Grotto** (`coral`). A sea cave with air in it somehow: coral in every colour, kelp standing up in the still water, bubbles rising from the floor. The roof is the sea. Rooms: The Reef Wall, The Kelp Forest, The Shell Beds, The Bubbling Sands; the boss room, The Pearl Chamber. Likeliest near: coast, riverside. Never in the city.
+
+**The Bamboo Grove** (`bamboo`). Bamboo grown so close it makes walls, stone paths through it, a pond with pale fish in it, mist at knee height. Something always moves just off the path. Rooms: The Whispering Stand, The Stone Path, The Koi Pond, The Lantern Turn; the boss room, The Moon-Viewing Clearing. Likeliest near: forest, park.
+
+**The Thorn Maze** (`thornmaze`). Walls of briar higher than a house, roses that glow red, topiary that wasn't cut into those shapes by anyone. The way through moves when nobody is looking. Rooms: The Briar Walk, The Rose Turn, The Topiary Court, The Dead End; the boss room, The Heart of the Maze. Likeliest near: park.
+
+**The Sandworm Burrows** (`burrows`). Round tunnels in packed sand, ribbed where something pushed through them, old bones half buried in the floor. Every so often the whole Gate shivers. Rooms: The Ribbed Tunnel, The Shed Skin, The Bone Drift, The Sinkhole; the boss room, The Maw's Chamber. Likeliest near: construction.
+
+**The Sand Tomb** (`tomb`). Sandstone halls cut with pictures of a people nobody has heard of, sand pouring from cracks in the roof, gold in the dark, and a long rest that does not want to be broken. Rooms: The Hall of Pictures, The Bearers' Walk, The Golden Antechamber, The Sand Stair; the boss room, The King's Rest. Can be one of Red Gates and Double Dungeons.
+
+**The Golem Quarry** (`quarry`). Terraces cut into a cliff, timber cranes, blocks half carved into shoulders and fists: someone used to quarry golems here. Some of them finished themselves. Rooms: The Cutting Floor, The Crane Terrace, The Unfinished, The Spoil Heap; the boss room, The Foreman's Pit. Likeliest near: construction, mountain.
+
+**The Overgrown Ziggurat** (`jungle`). A stepped temple under a green sky, vines thick as arms over carved stone, the jungle so loud you can't hear yourself. It goes up. Rooms: The First Step, The Serpent Stair, The Vine Court, The Altar Terrace; the boss room, The Summit Shrine. Likeliest near: forest. Never in the city. Can be one of Double Dungeons.
+
+**The Hollow Manor** (`manor`). Wallpaper peeling in long curls, portraits whose eyes have been painted over, chandeliers with dust on the candles, a clock that strikes thirteen. The doors lock themselves. Rooms: The Long Gallery, The Drawing Room, The Portrait Hall, The Servants' Passage; the boss room, The Ballroom. Likeliest near: residential. Can be one of Red Gates and Double Dungeons.
+
+**The Clockwork Foundry** (`clockwork`). Gears the size of houses turning in the walls, pistons, pipes hissing steam, conveyor floors: a factory that builds soldiers, still running, with nobody to switch it off. Rooms: The Gear Hall, The Piston Row, The Assembly Line, The Boiler Room; the boss room, The Mainspring. Likeliest near: industrial.
+
+**The World-Tree Roots** (`roots`). Roots as wide as roads, running up the walls and across the roof, sap glowing in their cracks, fungus lit like lamps. Far above, something drinks from the dark. Rooms: The Taproot, The Sap Run, The Fungus Shelf, The Root Gate; the boss room, The Heartwood. Likeliest near: forest, park. Never in the city.
+
+**The Iron Warcamp** (`warcamp`). Hide tents in rows, war banners on spears, spiked barricades, siege engines half built, and fires big enough to see from the next valley. An army waiting for its order. Rooms: The Tent Lines, The Muster Ground, The Siege Yard, The Banner Row; the boss room, The Warlord's Ground. Likeliest near: farmland. Can be one of Red Gates.
+
+**The Ancient Colosseum** (`colosseum`). A floor of raked sand ringed by tiers of empty stone seats, arches, banners, iron gates in the walls. A crowd nobody can see roars at every good blow, and goes quiet when you look up. Rooms: The Holding Pens, The Practice Sand, The Champions' Tunnel, The Lower Ring; the boss room, The Great Arena. Likeliest near: plaza. Can be one of Red Gates.
+
+**The Drowned City** (`drowned`). Rooftops and streets of a city nobody built, half under still green water, leaning towers, lamp posts standing in the flood. Fish swim through the shop windows. Rooms: The Flooded Street, The Bell Square, The Drowned Market, The Leaning Row; the boss room, The Harbour Gate. Likeliest near: coast, riverside. Can be one of Double Dungeons.
+
+**The Glacier Crevasse** (`crevasse`). Walls of blue ice going up out of sight to a slit of sky, snow bridges over drops with no bottom, and the glacier groaning as it moves. Rooms: The Blue Drop, The Snow Bridge, The Serac Hall, The Bottom of the Crack; the boss room, The Glacier's Heart. Likeliest near: mountain. Never in the city. Can be one of Red Gates.
+
+**The Moonleaf Sanctum** (`sanctum`). White stone arches under silver trees, still pools that hold the moon, runes that glow when you walk past them. Whoever built it meant it to be beautiful, and left it guarded. Rooms: The Silver Walk, The Moon Pools, The Hall of Leaves, The Quiet Arches; the boss room, The Oracle's Glade. Likeliest near: forest, park.
+
+**The Salt Mirage** (`saltflat`). White salt to every horizon, a skin of water on it that mirrors the sky perfectly, heat that bends the air, bones bleached white. Distances lie here. Rooms: The White Crust, The Mirror Pan, The Bone Field, The Shimmer; the boss room, The Basilisk's Pan. Likeliest near: coast.
+
+**The Ash Library** (`library`). Shelves up to a roof you can't see, every book ash and still legible, pages drifting in the air like falling leaves, candles that burn grey. The librarians are still at their desks. Rooms: The Reading Room, The Stacks, The Index, The Scriptorium; the boss room, The Librarian's Desk. Can be one of Double Dungeons.
+
+**The Frozen Citadel** (`citadel`). Battlements of blue ice, banners frozen stiff on their poles, a stair up through towers of frost, and a court of knights that stand very still until you pass. Rooms: The Gatehouse, The Frost Court, The Hall of Banners, The Rime Stair; the boss room, The Throne of Ice. Likeliest near: mountain. Can be one of Red Gates.
+
+**The Lava Tubes** (`lavatube`). Round tunnels of black glass, lava still running in channels down the floor, cracks in the walls glowing orange. It's hot enough to make a Hunter's armour tick. Rooms: The Glass Tube, The Running Channel, The Crust, The Vent Gallery; the boss room, The Magma Chamber. Likeliest near: mountain.
+
+**The Crystal Cathedral** (`cathedral`). Pillars of clear crystal holding up a vault of it, windows of coloured crystal throwing light in every colour across the floor, and a hum that never stops. Rooms: The Nave of Light, The Prism Aisle, The Choir, The Chapter House; the boss room, The Crystal Altar. Can be one of Double Dungeons.
+
+**The Obsidian Labyrinth** (`obsidian`). Walls of black volcanic glass, polished like mirrors, seams of red light in them, corners sharp enough to cut. Every corridor looks like the last one. Rooms: The Black Turn, The Blade Walk, The Hall That Repeats, The Red Seam; the boss room, The Labyrinth's Heart. Can be one of Red Gates and Double Dungeons.
+
+**The Mirror Halls** (`mirror`). Mirrors in silver frames from floor to roof, a checkered floor that goes on in every reflection, and in some of the mirrors you are a step behind. Rooms: The Long Reflection, The Second Room, The Hall of Faces, The Wrong Way; the boss room, The Duchess's Glass. Can be one of Double Dungeons.
+
+**The Wyvern Roost** (`roost`). A red sandstone canyon, its walls full of nest holes, ledges and perches all the way up, clutches of eggs as big as a person, and the beat of wings overhead at all hours. Rooms: The Canyon Floor, The Nest Wall, The Perch Ledges, The Hatching Shelf; the boss room, The Matriarch's Nest. Likeliest near: mountain. Never in the city. Can be one of Red Gates.
+
+**The Sky Islands** (`skyisle`). Islands of rock and grass floating over a sea of cloud, waterfalls pouring off their edges into nothing, chains between them that hold nothing up. Don't look down. Rooms: The First Isle, The Chain Crossing, The Falling Water, The Windward Isle; the boss room, The Roc's Crown. Likeliest near: mountain.
+
+**The Giant's Hall** (`giant`). A table leg like a tower, a bench you could live under, a hearth like a cave mouth and a bowl you could swim in. The giants are home. Rooms: The Boot Room, The Under-Table, The Long Bench, The Larder; the boss room, The Thane's Hearth. Likeliest near: mountain. Can be one of Red Gates.
+
+**The Caldera** (`caldera`). The inside of a volcano, open to an ash-red sky: a lake of lava, islands of black rock in it, ash falling like snow, fire fountaining from the vents. Rooms: The Ash Slope, The Sulphur Vents, The Lava Shore, The Rim Path; the boss room, The Throat. Likeliest near: mountain. Never in the city. Can be one of Red Gates.
+
+**The Storm Peak** (`stormpeak`). A peak of black rock inside a storm that never ends: lightning every few seconds, iron rods hammered into the rock by someone, rain going sideways, and the climb goes on above the clouds. Rooms: The Scoured Ledge, The Iron Rods, The Cairn Path, The Last Shelf; the boss room, The Summit. Likeliest near: mountain. Never in the city. Can be one of Red Gates.
+
+**The Lich's Spire** (`lichtower`). A tower of black stone, floor on floor of it: rings of green fire on the floors, shelves of skulls and jars, a stair that winds up the outside over a drop, and at the top, a study. Rooms: The Antechamber, The Specimen Room, The Circle Floor, The Observatory; the boss room, The Study. Can be one of Red Gates and Double Dungeons.
+
+**The Brass Bastion** (`bastion`). Walls of brass and black iron, chains thick as trees, fire pits in the courtyards, a red sky that rains ash. The demons here are an army, and this is their gate. Rooms: The Outer Gate, The Chain Yard, The Barracks of Brass, The Furnace Walk; the boss room, The Marquess's Gate. Can be one of Red Gates and Double Dungeons.
+
+**The Starfall Crater** (`starfall`). A crater of scorched glass under a sky packed with stars, pieces of the fallen star glowing in the slopes, and an aurora that sings faintly. It's still cooling. Rooms: The Glass Slope, The Shard Field, The Burn, The Singing Rim; the boss room, The Impact. Likeliest near: farmland. Never in the city.
+
+**The Void Rift** (`rift`). Floating shards of rock and buildings and things that might be either, over a void full of stars that are too close. Gravity has opinions here. Only S-rank Gates open onto it. Rooms: The First Tear, The Broken Stair, The Weightless Field, The Seam; the boss room, The Gap Between. Rare. Can be one of Red Gates and Double Dungeons.
+
+**The Celestial Palace** (`celestial`). White marble and gold on islands above the clouds, colonnades open to a sky of stars at noon, bridges of light, statues of no one in particular. It is very beautiful, and it does not want guests. Rooms: The Colonnade, The Hall of Statues, The Golden Bridge, The Starlit Court; the boss room, The Throne of Light. Rare. Can be one of Double Dungeons.
+
+`DungeonBuilder.themeFor(info)` picks the place: a break is always the street; then the kind the
+incident chose (`info.dungeon`); else by the boss (`Games/BitLeveling/BossScenes.luau`), else by
+the monsters' family, else a Red Gate is the snowfield, a Double Dungeon the ruin, and failing all
+that by rank. Every theme id that ever worked still does (the story and practice Gates name theirs).
+The door, the mark where Hunters arrive and the ring where the boss stands are lit in the Gate's
+rank colour, or red for a Red Gate.
 
 ## The interface
 
 ```lua
 local DungeonBuilder = require(script.Parent.DungeonBuilder)
 
-DungeonBuilder.themes                        -- every theme id
-DungeonBuilder.themeFor({ boss = bossId?, family = monsterFamily?, kind = "raid" | "break" | "red" | "double", rank = 1..6 })
+DungeonBuilder.themes                        -- every place's id (55: the 54 kinds and the street)
+DungeonBuilder.themeFor({ dungeon = id?, boss = bossId?, family = monsterFamily?, kind = "raid" | "break" | "red" | "double", rank = 1..6 })
 DungeonBuilder.monstersFor(theme, rank)      -- the monster kinds that live in a place (empty for the street)
-DungeonBuilder.describe(theme)               -- { id, names, outdoors, title = "The Deep Forge" }
-DungeonBuilder.plan({ rank, kind, seed, stages = card })   -- the rooms walked (above)
-DungeonBuilder.budget(stages, rank)          -- the most parts they may take
-DungeonBuilder.SCALE, .BOSS_SCALE, .HALLS, .SHAPES, .EVENTS, .HAZARDS, .ROOM_BUDGET
+DungeonBuilder.describe(theme)               -- { id, names, outdoors, title, lore, layouts, hazard, ranks }
+DungeonBuilder.plan({ rank, kind, seed, stages = card, theme?, layout? })   -- the rooms walked (above)
+DungeonBuilder.layoutFor(info, rank)         -- the layout a plan picks
+DungeonBuilder.budget(stages, rank)          -- the most parts they may take (a layout's too)
+DungeonBuilder.Types                         -- Games/BitLeveling/DungeonTypes
+DungeonBuilder.SCALE, .BOSS_SCALE, .HALLS, .SHAPES, .LAYOUT_SHAPES, .EVENTS, .LAYOUT_EVENTS, .HAZARDS,
+               .ROOM_BUDGET, .LAYOUT_EXTRA, .ANNEX, .LAYOUT_KINDS, .K (what Themes/ build with)
 
 local layout = DungeonBuilder.build({
     theme = "crypt", rank = 3, seed = 1234, origin = Vector3.new(6000, -1600, 6000), parent = folder,
     stages = { { kind = "halls", shape = "pillars", event = "hazard" }, { kind = "boss", boss = "bone_captain" } },
     red = false,                             -- optional: a Red Gate's light (also read off the boss)
 })
-layout.model      -- the Model, under spec.parent; its children are Room1, Room2... (and Sky)
+layout.model      -- the Model, under spec.parent; its children are Room1, Room2... (Room3b: a fork's
+                  -- other side; Room4x1: a dead end), and Sky
+layout.kind       -- the layout it was built as
 layout.entry      -- CFrame: 3 studs over the floor, 22 studs inside room 1, looking down -Z into it
 layout.exit       -- Vector3: on the floor by the wall behind the entry (a ring of the Gate's light marks it)
 layout.parts      -- how many Parts
@@ -152,34 +391,52 @@ layout.rooms[i] = {
     index, kind, name,                       -- "halls" | "break" | "boss"; what a HUD calls it
     center = Vector3, size = Vector2,        -- the floor's middle; its width (X) and depth (Z)
     floorY, height,                          -- the floor's top; how high the walls go
-    spawns = { Vector3 },                    -- 10 or more, on the floor, 18+ studs from every wall, clear of terrain
+    spawns = { Vector3 },                    -- on the floor (an island's, on platforms), 18+ studs from every wall, clear of terrain
     bossSpot = Vector3?,                     -- boss rooms: on the floor, toward the far end
     door = BasePart?,                        -- every room but the last: Destroy it to open the way
+    doors = { BasePart }?,                   -- every door out of it (a fork's two, a maze room's dead ends')
     shape, event?, mid?, midSpot = Vector3?, -- what it is, what happens in it, a mid-boss's spot
     near, far = Vector3,                     -- the middle of the way in and of the way on, on the floor
+    nearCF, exitCF = CFrame,                 -- the same, the way in looking into the room, the way on looking out
     obstacles = { { x, z, r } },             -- the terrain, as circles to steer round
     ledge = { side, x0, x1, z0, z1, y, ramps = { { foot, top } } }?,
     highSpawns = { Vector3 }?,               -- on the ledge
     hazards = { { shape = "circle", at, radius } | { shape = "line", at, dir, length, width, order? } | { shape = "drop" } }?,
     chestSpots = { Vector3 }?, restSpot = Vector3?, cage = Model?, cageSpot = Vector3?,
+    islands = { { x0, x1, z0, z1 } }?,       -- platforms (world X and Z): a fall below them is caught
+    alt = room?, entryDoor = BasePart?,      -- a fork: the other side (a room like this one), the doors into each
+    annexes = { { center, size, floorY, kind = "chest" | "empty", door, chestSpot? } }?,   -- a maze room's dead ends
+    arena = true?, round = number?,          -- an arena: every stage's entry is the one room
 }
 ```
 
 `spec.origin` is the floor under the entry; rooms run down -Z from it. The same spec builds the
 same dungeon, part for part.
 
+`server/HunterLive/Dungeon.luau` walks every layout: a room wakes when someone is inside its box
+(up to its roof: a tower's floors are stacked); a fork's side is chosen by walking into it and the
+other is sealed; clearing a room opens all its doors (a maze room's dead ends too, and spawns a dead
+end's chest); an arena's next round waits a few seconds; a collapsing hall and a run are done when
+everyone is through their way on (`exitCF`), or out of time; a Hunter who falls below a floor of
+platforms is put back where they last stood for 15% of their Health (`Dungeon.FALL_COST`), and a
+monster that falls is put back where it started; a champion of a boss rush is its room's mid-boss
+(`stage.champion`). The HUD's room count is the Gate's stages, whatever the layout.
+
 `BossScenes[bossId]` says what each boss is in the world: `kind` (the monster), `tall` (how tall
-it stands, 10 to 30 studs) and `scale` (that as a multiple of the monster's own model), `theme`,
-and `red` for a Red Gate's boss.
+it stands, in studs) and `scale` (that as a multiple of the monster's own model), `theme`,
+and `red` for a Red Gate's boss. `BossScenes.HEIGHT` holds the built models' heights the places'
+own bosses are scaled by.
 
 ## Checking it
 
 ```
-lune run tests/dungeon_build_check            # every theme; or: ... dungeon_build_check crypt
+lune run tests/dungeon_build_check            # every place; or: ... dungeon_build_check crypt
 lune run tests/dungeon_scale_check            # the walk by rank, the live rooms, the scaling
+lune run tests/dungeon_types_check            # the kinds of dungeon, every layout walked, the incidents
+lune run tools/dungeon_catalogue.luau         # the catalogue above, as Markdown
 ```
 
-`dungeon_build_check` builds every theme at ranks 1, 3 and 6 with one, two and three rooms, as a
+`dungeon_build_check` builds every place at ranks 1, 3 and 6 with one, two and three rooms, as a
 break's street, with the tallest boss, with five more seeds, and as raids walked at ranks 2, 4 and
 6 (every shape and event among them), on real Roblox instance types, and checks: the interface
 above; the sizes; rooms in a line and never overlapping; one flat floor per room with nothing solid
@@ -189,6 +446,18 @@ boss spot on the floor, 18 studs from the walls, 6 from anything solid, lit, and
 on clear but for its door, and the door spanning it; rays cast out from each room's middle at three
 heights all hitting something solid; a roof over every spawn; lamps in every room; the part budget;
 the same seed giving the same dungeon; every boss standing as tall as it says in a room it fits.
+
+`dungeon_types_check` holds the catalogue (50 or more kinds, each with its own name, lore, ranks,
+room names, hazard, monsters at every rank, a boss of its own at every rank in Bosses and BossScenes
+and as tall as it says, a mid-boss, a codex page, its Gate's colours and a rim client/GateVfx draws,
+layouts it knows; no two with the same floor and walls or the same Gate), builds every kind at every
+rank it opens at with every layout it has, as a raid and as a Red Gate, within budget (the heaviest
+printed by layout), walks every layout live from the way in to the boss's fall (the HUD's count, the
+doors, a fork sealed, an arena's rounds, a maze's dead ends, a run, a fall from the platforms, the
+champions, every floor of a tower above the last and every hall of a descent below it, the cine
+sends, the raid paid), checks story and practice Gates are still chains in their own places, and
+spawns 3,600 incidents over 120 lives (every kind reached, the spread printed; Red Gates and Double
+Dungeons only where they fit; the card's `{gInside}` and the news).
 
 `dungeon_scale_check` holds the walk by rank (the halls, the mid-bosses, every room standing for a
 card stage), the sizes and budgets by rank (and prints them), and walks Gates on a stand-in live
@@ -202,15 +471,18 @@ integration test is `tests/abilities_check` ("walking into a Gate").
 There is no Studio in the build, so the pictures are made in Blender from the same Parts:
 
 ```
-lune run tools/blender/dump_layout.luau -- dungeon [themes]      # -> tools/blender/out/dungeon.json
-tools/blender/run.sh preview.py dungeon [themes] [top,entry,hall,boss]
+lune run tools/blender/dump_layout.luau -- dungeon [places] [rank=N] [walk] [layout=<kind>]   # -> out/dungeon.json
+tools/blender/run.sh preview.py dungeon [places] [top,entry,hall,boss]
+lune run tools/blender/world_layout.luau                                    # every place, for the world kit
+tools/blender/run.sh world_preview.py [places] [top,entry,hall,boss] [before,after]   # with the kit on
 ```
 
-`-- dungeon [themes] rank=N walk` builds each theme as the raid of that rank is walked
-(every hall and the boss room), and the top view shows it all. Without them, the dump builds each
-theme as three rooms (two halls and its boss room), stands the game's own
-models in it for scale (a Hunter by the entry, a few of the place's monsters, the boss at its
-size), and writes every Part and light with four cameras: from above with the roofs off, and from
-a character's eye at the entry, in the second hall and in the boss room. The preview renders them
-lit by nothing but the dungeon's own lights. Blender's light is not Roblox's: the pictures show
-shape, scale and colour faithfully, brightness only roughly.
+`-- dungeon [places] rank=N walk` builds each place as the raid of that rank is walked (every hall
+and the boss room, laid out as the place lays them, or as `layout=` says), and the top view shows it
+all. Without them, the dump builds each place as three rooms (two halls and its boss room), stands
+the game's own models in it for scale (a Hunter by the entry, a few of the place's monsters, the boss
+at its size), and writes every Part and light with four cameras: from above with the roofs off, and
+from a character's eye at the entry, in the second hall and in the boss room. The preview renders
+them lit by nothing but the dungeon's own lights; `world_preview.py` lays the world kit over them
+first. Blender's light is not Roblox's: the pictures show shape, scale and colour faithfully,
+brightness only roughly.
