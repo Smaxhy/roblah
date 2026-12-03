@@ -8,7 +8,7 @@
 		  shoes, gloves, armor, armorColor, weapon, extra, build, marks, eyeGlow, headwear,
 		  back, backColor, aura, accessories }
 	Every field is an option id below (colors are palette ids); `accessories` is a list of up to
-	MAX_ACCESSORIES ids from Hunter/Accessories.luau, one per body slot. R6 has no body scaling,
+	MAX_ACCESSORIES ids from Hunter/Accessories.luau, in its eight slots. R6 has no body scaling,
 	so `build` only changes how thick the clothes sit, never the rig.
 	(Old saves had `gloves = true/false`: Looks.clean turns them into "gloves"/"none".)
 
@@ -447,7 +447,7 @@ end
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local Accessories = require(script.Parent:WaitForChild("Accessories"))
 Looks.Accessories = Accessories
-Looks.MAX_ACCESSORIES = 4
+Looks.MAX_ACCESSORIES = Accessories.MAX_WORN
 Looks.WEAPONS = { { id = "none", name = "Unarmed" } }
 for _, w in Weapons.list do
 	if w.price then
@@ -791,7 +791,7 @@ do
 		-- its accessories: the class's own of that grade (two at most)
 		local acc = {}
 		for _, a in Accessories.ofClass(g.cls) do
-			if a.grade == g.rank and #acc < (if RANK_NUM[g.rank] >= 4 then 1 else 2) then
+			if a.grade == g.rank and not a.wave and #acc < (if RANK_NUM[g.rank] >= 4 then 1 else 2) then
 				table.insert(acc, a.id)
 			end
 		end
@@ -925,46 +925,24 @@ function Looks.clean(raw: any): any
 	return out
 end
 
--- a list of accessories the server can trust: known ids, one per body slot, at most
--- MAX_ACCESSORIES (a later one in the same slot is dropped)
+-- a list of accessories the server can trust: known ids, each slot up to its max and each spot
+-- up to its cap (Accessories.fit: head, face, neck, ears, wrists, hands, waist, back), at most
+-- MAX_ACCESSORIES (a later one that doesn't fit is dropped)
 function Looks.cleanAccessories(raw: any): { string }
-	local out = {}
 	if type(raw) ~= "table" then
-		return out
+		return {}
 	end
-	local used = {}
+	local ids = {}
 	for i = 1, math.min(#raw, 16) do
-		local a = Accessories.find(raw[i])
-		if a and not used[a.slot] and #out < Looks.MAX_ACCESSORIES then
-			used[a.slot] = true
-			table.insert(out, a.id)
-		end
+		table.insert(ids, raw[i])
 	end
-	return out
+	return Accessories.fit(ids, Looks.MAX_ACCESSORIES)
 end
 
--- put an accessory on (taking off whatever's in its slot, and the oldest if all are full), or
--- take it off if it's on: a new list
+-- put an accessory on (making room in its spot and its slot, oldest first, and the oldest of all
+-- if all are full), or take it off if it's on: a new list
 function Looks.toggleAccessory(list: { string }?, id: string): { string }
-	local a = Accessories.find(id)
-	local out = {}
-	local had = false
-	local current: { string } = list or {}
-	for _, other in current do
-		local o = Accessories.find(other)
-		if other == id then
-			had = true
-		elseif o and not (a and o.slot == a.slot) then
-			table.insert(out, other)
-		end
-	end
-	if a and not had then
-		if #out >= Looks.MAX_ACCESSORIES then
-			table.remove(out, 1)
-		end
-		table.insert(out, id)
-	end
-	return out
+	return Accessories.toggle(list, id, Looks.MAX_ACCESSORIES)
 end
 
 -- a look with a preset laid over it: the preset's whole outfit (what it doesn't name comes

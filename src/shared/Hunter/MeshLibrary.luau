@@ -98,8 +98,13 @@ MeshLibrary.ROLES = {
 	"hair_pixie", "hair_spiky", "hair_messy", "hair_buzz", "hair_mohawk", "hair_ponytail_high", "hair_ponytail_low",
 	"hair_twin_buns", "hair_braid", "hair_hime", "hair_afro", "hair_locs", "hair_topknot", "hair_slick", "hair_twintails",
 	"hair_side_swept", "hair_shaggy",
+	-- the eighth set: wearable accessories (Hunter/Accessories): a ring's band, a drop, a round
+	-- medallion (lockets, holy suns, coins, brooches, medals), a necklace's chain, a torc, goggles,
+	-- an eye mask, a visor
+	"ring_band", "pendant_drop", "medallion", "chain_v", "torc", "goggles", "mask_domino", "visor_band",
 }
--- the seventh set's roles (the player's model): tests/player_look_check checks each has a mesh
+-- the seventh and eighth sets' roles (the player's model and what it wears): tests/player_look_check
+-- checks each has a mesh
 MeshLibrary.PLAYER_ROLES = {}
 do
 	local from = table.find(MeshLibrary.ROLES, "cuirass_muscle") :: number

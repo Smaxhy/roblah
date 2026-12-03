@@ -3570,6 +3570,126 @@ def halo_ring():
     return torus(0.44, 0.06, 40, 8, "y")
 
 
+# ── the eighth set: wearable accessories (Hunter/Accessories: rings, earrings, pendants, lockets,
+# brooches, chains, torcs, goggles, eye masks, visors). Small, so few triangles each. ──
+def cord(path, r=0.05, ring=6, closed=False):
+    """A round cord along a path of points (a chain, a torc): a ring of `ring` verts at each point,
+    square to the path."""
+    verts, faces = [], []
+    n = len(path)
+    for i, p in enumerate(path):
+        a = path[(i - 1) % n] if (closed or i > 0) else p
+        b = path[(i + 1) % n] if (closed or i < n - 1) else p
+        t = [b[k] - a[k] for k in range(3)]
+        tl = math.sqrt(sum(c * c for c in t)) or 1.0
+        t = [c / tl for c in t]
+        up = [0.0, 1.0, 0.0] if abs(t[1]) < 0.9 else [1.0, 0.0, 0.0]
+        u = [t[1] * up[2] - t[2] * up[1], t[2] * up[0] - t[0] * up[2], t[0] * up[1] - t[1] * up[0]]
+        ul = math.sqrt(sum(c * c for c in u)) or 1.0
+        u = [c / ul for c in u]
+        w = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]]
+        for j in range(ring):
+            g = 2 * math.pi * j / ring
+            verts.append([p[k] + r * (math.cos(g) * u[k] + math.sin(g) * w[k]) for k in range(3)])
+    for i in range(n if closed else n - 1):
+        for j in range(ring):
+            a = i * ring + j
+            b = ((i + 1) % n) * ring + j
+            c = ((i + 1) % n) * ring + (j + 1) % ring
+            d = i * ring + (j + 1) % ring
+            faces.append([a, b, c, d])
+    if not closed:
+        for end in (0, n - 1):
+            ci = len(verts)
+            verts.append(list(path[end]))
+            for j in range(ring):
+                a = end * ring + j
+                b = end * ring + (j + 1) % ring
+                faces.append([ci, b, a] if end == 0 else [ci, a, b])
+    return verts, faces
+
+
+def ring_band():
+    """A finger ring (its hole along X, as it sits across the fist): a band, and a raised bezel at
+    the front (-Z) for the stone."""
+    band = torus(0.4, 0.1, 18, 6, "x")
+    bezel = lathe([(-0.5, 0.0), (-0.5, 0.16), (-0.42, 0.2), (-0.3, 0.2)], 10, "z")
+    return merge(band, moved(bezel, dz=-0.05))
+
+
+def pendant_drop():
+    """A drop of crystal or metal (in Y): a teardrop, pointed at the top, round below, faceted."""
+    prof = [(0.5, 0.0), (0.32, 0.12), (0.1, 0.3), (-0.12, 0.42), (-0.32, 0.38), (-0.46, 0.2), (-0.5, 0.0)]
+    return lathe(prof, 8, "y", caps=False)
+
+
+def medallion():
+    """A round piece facing forward (thin along Z): a locket, a holy sun, a coin, a medal, a
+    brooch. A raised rim, a groove, a domed boss in the middle."""
+    prof = [(-0.5, 0.0), (-0.47, 0.18), (-0.36, 0.3), (-0.3, 0.36), (-0.38, 0.42), (-0.4, 0.48), (-0.2, 0.5), (0.5, 0.5), (0.5, 0.0)]
+    return lathe(prof, 20, "z", caps=False)
+
+
+def chain_v():
+    """A necklace's chain round the neck (the box round the neck and down the chest): a loop that
+    sits high at the back and dips to a point at the front (-Z), where a pendant hangs."""
+    pts = []
+    for i in range(28):
+        th = 2 * math.pi * i / 28
+        w = (th + math.pi) % (2 * math.pi) - math.pi  # 0 at the front
+        y = 0.5 - 1.0 * (1 - abs(w) / math.pi) ** 1.6
+        pts.append([0.5 * math.sin(th), y, -0.5 * math.cos(th)])
+    return cord(pts, 0.045, 6, closed=True)
+
+
+def torc():
+    """A torc (a rigid neck ring, open at the front): a twisted bar round the neck, its ends
+    knobbed, facing each other at the front (-Z)."""
+    pts = []
+    for i in range(23):
+        th = math.radians(24 + 312 * i / 22)
+        pts.append([0.44 * math.sin(th), 0.0, -0.44 * math.cos(th)])
+    bar = cord(pts, 0.06, 6)
+    ends = []
+    for s in (-1, 1):
+        th = math.radians(24) * s
+        ends.append(moved(superq(0.7, 0.7, 10, 6), dx=0.44 * math.sin(th), dz=-0.44 * math.cos(th), sx=0.13, sy=0.13, sz=0.13))
+    return merge(bar, *ends)
+
+
+def goggles():
+    """Goggles over the eyes (facing -Z): two round lens cups joined by a bridge."""
+    cup = lathe([(-0.5, 0.0), (-0.5, 0.17), (-0.45, 0.2), (0.3, 0.21), (0.5, 0.18), (0.5, 0.0)], 14, "z", caps=False)
+    bridge = moved(cylinder_x(0.05, 0.22, 6), dz=-0.05, dy=0.04)
+    return merge(moved(cup, dx=-0.26), moved(cup, dx=0.26), bridge)
+
+
+def cylinder_x(r, length, seg=8):
+    return lathe([(-length / 2, 0.0), (-length / 2, r), (length / 2, r), (length / 2, 0.0)], seg, "x", caps=False)
+
+
+def mask_domino():
+    """An eye mask (a domino: thin, curved round the face at the eyes): two eye holes, the edge
+    swept up to points at the temples."""
+    outer = Intersect(Ellipsoid((0, 0, 0.4), (0.56, 0.6, 0.62)), HalfSpace((0, 0, 0.12), (0, 0, 1)))
+    s = Carve(outer, Ellipsoid((0, 0, 0.4), (0.48, 0.7, 0.54)), k=0.01)
+    band = Union([Box((0, -0.02, -0.1), (0.62, 0.16, 0.5)), Ellipsoid((0.4, 0.14, -0.05), (0.18, 0.12, 0.4)), Ellipsoid((-0.4, 0.14, -0.05), (0.18, 0.12, 0.4))], k=0.06)
+    s = Intersect(s, band, k=0.02)
+    for x in (-0.2, 0.2):
+        s = Carve(s, Ellipsoid((x, -0.01, -0.2), (0.11, 0.07, 0.3)), k=0.02)
+    return unitf(skin_to(s, 56, 380))
+
+
+def visor_band():
+    """A visor across the eyes (thin, wrapped round the face from temple to temple): a band that
+    narrows at the sides, with a ridge along its top."""
+    outer = Intersect(Ellipsoid((0, 0, 0.42), (0.58, 0.6, 0.64)), HalfSpace((0, 0, 0.18), (0, 0, 1)))
+    s = Carve(outer, Ellipsoid((0, 0, 0.42), (0.5, 0.7, 0.56)), k=0.01)
+    s = Intersect(s, Box((0, 0, 0), (0.7, 0.13, 0.7)), k=0.03)
+    s = Union([s, Intersect(Carve(Ellipsoid((0, 0.12, 0.42), (0.6, 0.6, 0.66)), Ellipsoid((0, 0.12, 0.42), (0.54, 0.7, 0.6))), Box((0, 0.13, -0.1), (0.5, 0.025, 0.5)))], k=0.02)
+    return unitf(skin_to(s, 52, 300))
+
+
 # ── the sculpted haircuts (Looks.HAIR's kit entries; R6Rig places the kit-only HairShell with each
 # one's box, R6Rig.HAIR[role]) ──────────────────────────────────────────────────────────────
 # Every cut is sculpted in the head's own space (the R6 head: 1.25 a side, its centre at 0) as a
@@ -3943,6 +4063,9 @@ PLAYER_ROLES = {
     "hood_peaked": hood_peaked, "mask_half": mask_half, "circlet_ornate": circlet_ornate, "mitre": mitre,
     "hat_pointed": hat_pointed, "coat_skirt": coat_skirt, "crystal_pendant": crystal_pendant, "guild_badge": guild_badge,
     "licence_card": licence_card, "halo_ring": halo_ring,
+    # the eighth set: wearable accessories (Hunter/Accessories)
+    "ring_band": ring_band, "pendant_drop": pendant_drop, "medallion": medallion, "chain_v": chain_v, "torc": torc,
+    "goggles": goggles, "mask_domino": mask_domino, "visor_band": visor_band,
     "body_torso_slim": lambda: body_torso_build("slim"), "body_torso_athletic": lambda: body_torso_build("athletic"),
     "body_torso_broad": lambda: body_torso_build("broad"), "body_torso_heavy": lambda: body_torso_build("heavy"),
     "body_arm_r_thick": lambda: body_arm_thick(True), "body_arm_l_thick": lambda: body_arm_thick(False),

@@ -1,11 +1,10 @@
 --[[
 	ACCESSORIES (BitLeveling, ORIGINAL items): rings, amulets, earrings, bracers, belts, brooches,
 	circlets, mantles, charms, talismans, floating mana crystals, hip quivers, holy symbols...
-	Fifteen or more for each Hunter class and a general set anyone can wear.
+	Twenty or more for each Hunter class and a general set anyone can wear, in eight slots.
 
-	Each accessory has a CLASS ("any" for the general set), a GRADE E..S, a SLOT on the body
-	(where the R6 rig draws it: one per slot, Looks.MAX_ACCESSORIES at once) and a KIND (how
-	it's drawn). Its power is a point budget set by the grade alone (BUDGET: E 2 .. S 14),
+	Each accessory has a CLASS ("any" for the general set), a GRADE E..S, a SLOT (one of eight,
+	below), a SPOT on the body (where the R6 rig draws it) and a KIND (how it's drawn). Its power is a point budget set by the grade alone (BUDGET: E 2 .. S 14),
 	spent on the things in its `mix`, most on the first:
 		power   +1 base in the class's own stat in fights            1 point
 		edge    +1 power per heads in the class's stat               3 points
@@ -26,6 +25,11 @@
 
 		Accessories.list               every accessory
 		Accessories.find(id)           one (or nil)
+		Accessories.SLOTS              the eight slots: head, face, neck, ears, wrists, hands, waist, back
+		Accessories.inSlot(slot)       a slot's, by grade
+		Accessories.slot(id)           the slot it's worn in
+		Accessories.fit(ids)           what a list can wear together (slots, spots, MAX_WORN)
+		Accessories.toggle(ids, id)    on (making room) or off
 		Accessories.ofClass(class)     a class's, by grade
 		Accessories.points(a)          { kind = units } its budget, spent
 		Accessories.score(a)           the points it's worth (= BUDGET[grade])
@@ -44,30 +48,66 @@ Accessories.CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "heal
 Accessories.CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tanker", ranger = "Ranger", healer = "Healer", any = "Anyone" }
 Accessories.CLASS_STAT = { fighter = "strength", mage = "intelligence", assassin = "agility", tanker = "vitality", ranger = "agility", healer = "willpower" }
 Accessories.STAT_NAMES = { strength = "Strength", intelligence = "Intelligence", agility = "Agility", vitality = "Vitality", willpower = "Mana" }
--- where on the body (one accessory per slot)
+--[[ WHERE IT'S WORN. Eight slots (the creator's shelves, and the slots an item is equipped in):
+
+		head    circlets, diadems, hairpins, laurels, halos
+		face    masks, eye masks, visors, goggles, glasses, veils
+		neck    pendants, amulets, chains, torcs, lockets, talismans; brooches and badges on the chest
+		ears    studs, hoops, drops, cuffs, feathers (a pair: both ears)
+		wrists  bracers, vambraces, bracelets, beads, wraps (two: the right wrist, then the left)
+		hands   rings (two: the right hand, then the left) and gloves (both hands)
+		waist   belts and sashes round it; pouches, charms, books, quivers, vials at the hip
+		back    capes, cloaks, wings and things carried on the back; mantles and spaulders on the
+		        shoulder; crystals, orbs, runes and blades floating behind
+
+	Each accessory's `slot` is one of these, and its `spot` is the place on the body the rig draws
+	it (Accessories.SPOTS: a slot has one or more; a spot holds `cap` at once). A slot holds `max`
+	at once and a look wears MAX_WORN in all (Accessories.fit: what a list of ids can wear
+	together, first come first kept). A WARDROBE piece (`wear`) puts on a whole piece of the look
+	(gloves, a mask, a cape, wings) in place of the look's own: R6Rig draws it with that piece's
+	shapes and kit meshes. Ids never change: a save, a life's charm and the items that carry an
+	accessory's stats all point at them. ]]
 Accessories.SLOTS = {
-	{ id = "head", name = "Brow" },
-	{ id = "ear", name = "Ear" },
-	{ id = "neck", name = "Neck" },
-	{ id = "chest", name = "Chest" },
-	{ id = "shoulder", name = "Shoulder" },
-	{ id = "wrist", name = "Wrist" },
-	{ id = "hand", name = "Hand" },
-	{ id = "waist", name = "Waist" },
-	{ id = "float", name = "Floating" },
+	{ id = "head", name = "Head", max = 1, spots = { "head" } },
+	{ id = "face", name = "Face", max = 1, spots = { "face" } },
+	{ id = "neck", name = "Neck & chest", max = 2, spots = { "neck", "chest" } },
+	{ id = "ears", name = "Ears", max = 1, spots = { "ear" } },
+	{ id = "wrists", name = "Wrists", max = 2, spots = { "wrist" } },
+	{ id = "hands", name = "Hands", max = 2, spots = { "hand", "gloves" } },
+	{ id = "waist", name = "Waist", max = 2, spots = { "waist", "hip" } },
+	{ id = "back", name = "Back & shoulders", max = 2, spots = { "back", "shoulder", "float" } },
 }
--- the kinds the rig can draw, by slot
+Accessories.MAX_WORN = 6
+-- the places on the body the rig draws them (each in one slot; `cap` at once)
+Accessories.SPOTS = {
+	head = { slot = "head", cap = 1 }, face = { slot = "face", cap = 1 }, neck = { slot = "neck", cap = 1 },
+	chest = { slot = "neck", cap = 1 }, ear = { slot = "ears", cap = 1 }, wrist = { slot = "wrists", cap = 2 },
+	hand = { slot = "hands", cap = 2 }, gloves = { slot = "hands", cap = 1 }, waist = { slot = "waist", cap = 1 },
+	hip = { slot = "waist", cap = 1 }, back = { slot = "back", cap = 1 }, shoulder = { slot = "back", cap = 1 },
+	float = { slot = "back", cap = 1 },
+}
+local SLOT_BY_ID = {}
+for _, s in Accessories.SLOTS do
+	SLOT_BY_ID[s.id] = s
+end
+-- the kinds the rig can draw, by spot
 Accessories.KINDS = {
-	head = { circlet = true },
-	ear = { earring = true, stud = true, hoop = true, feather = true },
-	neck = { amulet = true, fang = true, talisman = true, holy = true, token = true, coin = true, chain = true, key = true, crystal = true },
+	head = { circlet = true, diadem = true, hairpin = true, laurel = true, halo = true },
+	face = { domino = true, goggles = true, visor = true, mask = true, glasses = true, veil = true },
+	ear = { earring = true, stud = true, hoop = true, feather = true, cuff = true },
+	neck = { amulet = true, fang = true, talisman = true, holy = true, token = true, coin = true, chain = true, key = true, crystal = true, torc = true, locket = true, choker = true },
 	chest = { brooch = true, badge = true, ribbon = true, leaf = true, sun = true, medal = true, guild = true },
 	shoulder = { spaulder = true, mantle = true, stole = true, fur = true, veil = true },
-	wrist = { bracer = true, bracelet = true, beads = true, wrap = true },
-	hand = { ring = true },
-	waist = { belt = true, pouch = true, charm = true, tassel = true, book = true, quiver = true, knives = true, vial = true, censer = true, sash = true, licence = true },
+	wrist = { bracer = true, bracelet = true, beads = true, wrap = true, vambrace = true },
+	hand = { ring = true, signet = true },
+	gloves = { gloves = true },
+	waist = { belt = true, knives = true, sash = true, chain = true },
+	hip = { pouch = true, charm = true, tassel = true, book = true, quiver = true, vial = true, censer = true, licence = true, dagger = true, lantern = true },
+	back = { cape = true, cloak = true, wings = true, carry = true },
 	float = { crystal = true, orbs = true, rune = true, blades = true, feather = true, orb = true },
 }
+-- (the waist's pieces that go round it; the rest hang at the hip)
+local ROUND_WAIST = { belt = true, knives = true, sash = true, chain = true }
 
 -- colours
 local STEEL, GOLD, SILVER, BONE = { 170, 176, 186 }, { 214, 180, 90 }, { 205, 210, 220 }, { 226, 216, 192 }
@@ -76,8 +116,17 @@ local MANA, VIOLET, CRIMSON, VENOM = { 90, 170, 255 }, { 170, 110, 255 }, { 220,
 local EMBER, JADE, SKY, TEAL, GREEN = { 255, 140, 60 }, { 90, 190, 140 }, { 150, 210, 255 }, { 60, 200, 190 }, { 110, 220, 120 }
 
 local list = {}
-local function A(id: string, name: string, class: string, grade: string, slot: string, kind: string, c: { number }, g: { number }?, mix: { string }, desc: string)
-	table.insert(list, { id = id, name = name, class = class, grade = grade, slot = slot, kind = kind, color = c, glow = g, mix = mix, desc = desc })
+local function A(id: string, name: string, class: string, grade: string, spot: string, kind: string, c: { number }, g: { number }?, mix: { string }, desc: string, wear: { [string]: string }?)
+	if spot == "waist" and not ROUND_WAIST[kind] then
+		spot = "hip"
+	end
+	local where = Accessories.SPOTS[spot]
+	table.insert(list, { id = id, name = name, class = class, grade = grade, slot = if where then where.slot else spot, spot = spot, kind = kind, color = c, glow = g, mix = mix, desc = desc, wear = wear })
+end
+-- a wardrobe piece: a whole piece of the look (gloves, a mask, a cape, wings), worn as an accessory
+local function W(id: string, name: string, class: string, grade: string, spot: string, kind: string, wear: { [string]: string }, c: { number }, g: { number }?, mix: { string }, desc: string)
+	A(id, name, class, grade, spot, kind, c, g, mix, desc, wear)
+	list[#list].wardrobe = true
 end
 
 -- ── FIGHTER (Strength) ──
@@ -210,6 +259,75 @@ A("acc_guild_badge", "Guild Badge", "any", "C", "chest", "guild", GOLD, MANA, { 
 A("acc_mana_pendant", "Mana Crystal Pendant", "any", "B", "neck", "crystal", SKY, MANA, { "calm", "heads", "ward" }, "A crystal from your first clear, caged in silver. It hums when a Gate is near.")
 A("acc_deep_pearl", "Pearl of the Deep Gate", "any", "S", "float", "orb", WHITE, SKY, { "heads", "charm", "calm", "ward" }, "A pearl the size of a fist, floating at your shoulder. The sea in it is still moving.")
 
+
+-- ── THE WARDROBE (wave 2): gloves, masks, eye masks, goggles, visors, capes, cloaks, wings and
+-- things on the back, and more jewellery (torcs, chokers, lockets, ear cuffs, vambraces, signets,
+-- diadems, hairpins, laurels, a halo, chain belts, hip daggers, lanterns). The gear tiers keep
+-- the first wave's pieces (Looks.GEAR_SETS), so their looks don't change. ──
+local WAVE2 = #list + 1
+-- fighter
+W("acc_brawler_wraps", "Brawler's Knuckle Wraps", "fighter", "E", "gloves", "gloves", { gloves = "wraps" }, WHITE, nil, { "power", "guard" }, "Tape over the knuckles, wound the way your first instructor showed you.")
+A("acc_steel_torc", "Steel Torc", "fighter", "D", "neck", "torc", STEEL, nil, { "power", "guard" }, "A twisted steel collar, open at the throat. Raiders wore one into their first Gate.")
+W("acc_duelist_half_cape", "Duelist's Red Half-Cape", "fighter", "C", "back", "cape", { back = "half_cape", backColor = "crimson" }, CRIMSON, nil, { "power", "heads" }, "One shoulder, one colour, one rule: never turn your back.")
+A("acc_victor_laurel", "Victor's Laurel", "fighter", "B", "head", "laurel", GOLD, nil, { "heads", "power", "guard" }, "Gold leaves from a tournament nobody else remembers winning.")
+A("acc_war_vambraces", "War Vambraces", "fighter", "B", "wrist", "vambrace", STEEL, EMBER, { "power", "guard", "edge" }, "Long steel guards from wrist to elbow, edged in heated brass.")
+W("acc_breach_gauntlets", "Rune Gauntlets of the Breach", "fighter", "A", "gloves", "gloves", { gloves = "rune_gauntlets" }, GOLD, EMBER, { "power", "edge", "guard" }, "Runes in the knuckle plates that light when the fist closes.")
+W("acc_warlord_cape", "Warlord's Layered Cape", "fighter", "S", "back", "cape", { back = "war_cape", backColor = "crimson" }, CRIMSON, GOLD, { "edge", "power", "guard", "coins" }, "Three layers of red over steel scale. Raid parties follow it in.")
+-- mage
+W("acc_rune_gloves", "Rune-Stitched Gloves", "mage", "E", "gloves", "gloves", { gloves = "mage" }, VIOLET, MANA, { "power", "calm" }, "Every finger stitched with a calming sigil.")
+W("acc_scholar_lenses", "Scholar's Round Lenses", "mage", "D", "face", "glasses", { extra = "round_glasses" }, GOLD, nil, { "power", "heads" }, "Brass-rimmed lenses for reading runes in poor light.")
+A("acc_star_hairpin", "Starlight Hairpin", "mage", "C", "head", "hairpin", SILVER, SKY, { "power", "calm" }, "A silver pin with a mana chip at its end that glows when you think hard.")
+A("acc_moonstone_locket", "Moonstone Locket", "mage", "B", "neck", "locket", SILVER, SKY, { "power", "growth", "calm" }, "A locket with a moonstone lid. Inside: the first rune you ever drew.")
+W("acc_starcloak", "Starcloak", "mage", "A", "back", "cloak", { back = "star_cloak", backColor = "midnight" }, { 30, 30, 80 }, SKY, { "edge", "power", "growth" }, "A night sky that moves with you. The stars in it are real, and very far away.")
+W("acc_rune_circle", "Floating Rune Circle", "mage", "S", "back", "carry", { back = "rune_ring" }, GOLD, VIOLET, { "power", "edge", "growth", "calm" }, "A ring of runes that turns behind you and finishes your spells' sentences.")
+-- assassin
+W("acc_raider_mask", "Raider's Half Mask", "assassin", "E", "face", "mask", { extra = "half_mask" }, DARK, nil, { "power", "heads" }, "Black cloth over the nose and mouth. Your breath stops giving you away.")
+W("acc_grip_gloves", "Fingerless Grip Gloves", "assassin", "D", "gloves", "gloves", { gloves = "fingerless" }, DARK, nil, { "power", "heads" }, "Leather palms for the grip, bare fingertips for the lock.")
+A("acc_shade_domino", "Shade Eye Mask", "assassin", "C", "face", "domino", DARK, VIOLET, { "heads", "power" }, "A black eye mask with violet edges. Faces are easy to forget; eyes aren't.")
+A("acc_hip_dagger", "Hidden Hip Dagger", "assassin", "C", "hip", "dagger", STEEL, nil, { "edge", "power" }, "A short blade in a plain sheath, worn where a coin purse would be.")
+A("acc_onyx_cuff", "Onyx Ear Cuff", "assassin", "B", "ear", "cuff", DARK, VIOLET, { "heads", "coins" }, "A black cuff up the curve of the ear.")
+W("acc_shade_shroud", "Shade Shroud", "assassin", "A", "back", "cloak", { back = "shade_shroud", backColor = "shadow" }, { 40, 24, 60 }, VIOLET, { "power", "edge", "coins" }, "Ragged black gauze that hangs in the air a moment after you've gone.")
+W("acc_long_shadow_wings", "Wings of Long Shadow", "assassin", "S", "back", "wings", { back = "shadow_wings" }, DARK, VIOLET, { "coins", "edge", "power", "heads" }, "Two sweeps of shadow at your back. They never quite touch the floor.")
+-- tanker
+W("acc_plate_gauntlets", "Plate Gauntlets", "tanker", "E", "gloves", "gloves", { gloves = "gauntlets" }, STEEL, nil, { "guard", "power" }, "Hinged steel fingers. Heavy enough to stop a goblin's knife.")
+A("acc_bulwark_vambraces", "Bulwark Vambraces", "tanker", "D", "wrist", "vambrace", { 120, 124, 132 }, nil, { "guard", "vigor" }, "Plate from wrist to elbow. Tankers block with their forearms.")
+W("acc_gate_respirator", "Gate-Air Respirator", "tanker", "C", "face", "mask", { extra = "respirator" }, { 80, 84, 90 }, nil, { "guard", "vigor", "ward" }, "Filters for the air in a dungeon that's been closed too long.")
+A("acc_bastion_torc", "Bastion Torc", "tanker", "B", "neck", "torc", GOLD, MANA, { "guard", "vigor", "power" }, "A heavy torc of gold over iron. It has stopped an arrow at the throat.")
+W("acc_commander_cape", "Commander's Cape", "tanker", "A", "back", "cape", { back = "long_cape", backColor = "navy" }, { 30, 40, 90 }, GOLD, { "guard", "power", "edge" }, "Floor-length navy with a gold hem. The line forms behind it.")
+W("acc_aegis_tower", "Aegis Tower Shield", "tanker", "S", "back", "carry", { back = "tower_shield" }, GOLD, MANA, { "guard", "edge", "power", "vigor" }, "A tower shield on the back, for when the one in front breaks.")
+-- ranger
+W("acc_archer_gloves", "Archer's Leather Gloves", "ranger", "E", "gloves", "gloves", { gloves = "leather" }, LEATHER, nil, { "heads", "power" }, "Worn soft at the drawing fingers.")
+A("acc_scout_goggles", "Scout's Goggles", "ranger", "D", "face", "goggles", { 110, 80, 50 }, SKY, { "heads", "ward" }, "Brass goggles with tinted lenses, for sandstorms and bright Gates.")
+A("acc_falcon_hairpin", "Falcon-Feather Hairpin", "ranger", "C", "head", "hairpin", { 150, 110, 70 }, nil, { "heads", "power" }, "A pin with a falcon's feather, tucked above the ear.")
+W("acc_feather_cloak", "Feather Cloak", "ranger", "B", "back", "cloak", { back = "feather_cloak", backColor = "forest" }, { 60, 90, 50 }, nil, { "heads", "edge", "ward" }, "Hundreds of feathers stitched in rows. It sheds rain and attention.")
+A("acc_tracker_visor", "Tracker's Visor", "ranger", "A", "face", "visor", { 60, 70, 90 }, GREEN, { "heads", "edge", "power" }, "A band across the eyes that marks every heartbeat in the trees.")
+W("acc_long_wind_quiver", "Quiver of the Long Wind", "ranger", "S", "back", "carry", { back = "quiver" }, { 60, 90, 50 }, GREEN, { "heads", "edge", "coins", "power" }, "It never seems to run out. Nobody counts.")
+-- healer
+W("acc_mender_gloves", "Mender's Warding Gloves", "healer", "E", "gloves", "gloves", { gloves = "ward_gloves" }, WHITE, nil, { "vigor", "calm" }, "White gloves stitched with a warding sigil, changed after every patient.")
+A("acc_pearl_drops", "Pearl Drop Earrings", "healer", "D", "ear", "earring", WHITE, { 255, 240, 220 }, { "calm", "vigor" }, "Two pearls from a lake Gate. They're always warm.")
+W("acc_healer_face_veil", "Healer's Face Veil", "healer", "C", "face", "veil", { extra = "face_veil" }, WHITE, nil, { "calm", "vigor", "ward" }, "A thin veil over the mouth, for the smoke and dust of a break.")
+A("acc_dawn_diadem", "Dawn Diadem", "healer", "B", "head", "diadem", GOLD, { 255, 230, 140 }, { "vigor", "power", "calm" }, "A gold diadem with three suns. The injured look for it in a crowd.")
+W("acc_dawn_cape", "Dawn Cape", "healer", "A", "back", "cape", { back = "dawn_cape", backColor = "ivory" }, WHITE, GOLD, { "vigor", "power", "growth" }, "White and gold, with a hem of light that never throws a shadow on the wounded.")
+W("acc_mana_wings", "Wings of Mana", "healer", "S", "back", "wings", { back = "mana_wings" }, { 255, 240, 200 }, { 255, 230, 160 }, { "vigor", "calm", "growth", "power" }, "Two wings of soft light. They open over anyone who falls.")
+-- anyone
+A("acc_silver_hoops", "Silver Hoops", "any", "E", "ear", "hoop", SILVER, nil, { "charm" }, "Plain silver hoops. They go with everything.")
+A("acc_cord_choker", "Cord Choker", "any", "E", "neck", "choker", DARK, nil, { "charm", "ward" }, "A black cord with one silver bead.")
+W("acc_city_shades", "City Sunglasses", "any", "E", "face", "glasses", { extra = "shades" }, DARK, nil, { "charm" }, "Dark lenses. Hunters wear them to the cordon so the cameras can't count their nerves.")
+A("acc_chain_belt", "Chain Belt", "any", "D", "waist", "chain", SILVER, nil, { "charm", "ward" }, "Loops of silver chain over the hips.")
+A("acc_gold_band", "Plain Gold Signet", "any", "D", "hand", "signet", GOLD, nil, { "charm", "heads" }, "A gold band with a flat face, engraved with your initial.")
+W("acc_raid_cape", "Association Raid Cape", "any", "C", "back", "cape", { back = "cape", backColor = "slate" }, { 80, 84, 96 }, nil, { "ward", "heads" }, "A plain grey cape issued at the Association's raid desk.")
+A("acc_hunter_goggles", "Hunter's Goggles", "any", "C", "face", "goggles", { 60, 60, 66 }, MANA, { "heads", "ward" }, "Association-issue goggles with a mana-sensitive tint.")
+A("acc_crystal_hairpin", "Crystal Hairpin", "any", "C", "head", "hairpin", SILVER, MANA, { "charm", "calm" }, "A hairpin with a chip of mana crystal at its end.")
+A("acc_gold_bangles", "Gold Bangles", "any", "B", "wrist", "bracelet", GOLD, nil, { "charm", "heads", "ward" }, "Two thin gold bangles that chime when you swing.")
+W("acc_wanderer_cloak", "Wanderer's Hooded Cloak", "any", "B", "back", "cloak", { back = "hooded_cloak", backColor = "forest" }, { 60, 90, 50 }, nil, { "ward", "heads", "calm" }, "Travel-worn, rain-proof, and full of pockets.")
+A("acc_wisp_lantern", "Wisp Lantern", "any", "B", "hip", "lantern", { 90, 70, 50 }, TEAL, { "ward", "heads", "calm" }, "A little lantern at the hip with a wisp inside that knows the way out.")
+A("acc_first_light_halo", "Halo of the First Light", "any", "A", "head", "halo", GOLD, { 255, 240, 200 }, { "charm", "calm", "heads" }, "A thin ring of light over the head. Nobody knows why it chose you.")
+A("acc_sun_locket", "Sun Locket", "any", "A", "neck", "locket", GOLD, { 255, 220, 140 }, { "heads", "charm", "ward" }, "A gold locket that opens on a tiny, warm light.")
+A("acc_star_glass_visor", "Star-Glass Visor", "any", "S", "face", "visor", { 40, 44, 60 }, SKY, { "heads", "charm", "calm", "ward" }, "A visor of black glass with stars in it. It shows you where a Gate's heart is.")
+for i = WAVE2, #list do
+	list[i].wave = 2
+end
+
 Accessories.list = list
 local byId = {}
 for _, a in list do
@@ -218,6 +336,98 @@ end
 
 function Accessories.find(id: any): any
 	return if type(id) == "string" then byId[id] else nil
+end
+
+-- the slot an accessory is worn in (Accessories.SLOTS: head, face, neck, ears, wrists, hands,
+-- waist, back)
+function Accessories.slot(id: string): string?
+	local a = byId[id]
+	return a and a.slot
+end
+function Accessories.slotInfo(slot: string): any
+	return SLOT_BY_ID[slot]
+end
+
+-- every accessory worn in a slot, lowest grade first
+function Accessories.inSlot(slot: string): { any }
+	local out = {}
+	for _, a in list do
+		if a.slot == slot then
+			table.insert(out, a)
+		end
+	end
+	table.sort(out, function(x, y)
+		local gx, gy = Accessories.GRADE_OF[x.grade], Accessories.GRADE_OF[y.grade]
+		if gx ~= gy then
+			return gx < gy
+		end
+		return x.name < y.name
+	end)
+	return out
+end
+
+-- what a list of ids can wear together: known ids, each slot up to its `max`, each spot up to its
+-- `cap`, `max` (MAX_WORN) in all; first come, first kept
+function Accessories.fit(ids: any, max: number?): { string }
+	local out = {}
+	if type(ids) ~= "table" then
+		return out
+	end
+	local inSlot, atSpot, seen = {}, {}, {}
+	for i = 1, math.min(#ids, 24) do
+		local a = byId[ids[i]]
+		if a and not seen[a.id] and #out < (max or Accessories.MAX_WORN) then
+			local slot, spot = SLOT_BY_ID[a.slot], Accessories.SPOTS[a.spot]
+			if slot and spot and (inSlot[a.slot] or 0) < slot.max and (atSpot[a.spot] or 0) < spot.cap then
+				inSlot[a.slot] = (inSlot[a.slot] or 0) + 1
+				atSpot[a.spot] = (atSpot[a.spot] or 0) + 1
+				seen[a.id] = true
+				table.insert(out, a.id)
+			end
+		end
+	end
+	return out
+end
+
+-- put one on (making room in its spot and its slot, oldest first, and under `max` in all), or
+-- take it off if it's on: a new list
+function Accessories.toggle(ids: { string }?, id: string, max: number?): { string }
+	local a = byId[id]
+	local out = {}
+	local had = false
+	for _, other in ids or {} do
+		if other == id then
+			had = true
+		elseif byId[other] then
+			table.insert(out, other)
+		end
+	end
+	if not a or had then
+		return out
+	end
+	local function count(field: string, value: string): (number, number?)
+		local n, first = 0, nil
+		for i, other in out do
+			if byId[other][field] == value then
+				n += 1
+				first = first or i
+			end
+		end
+		return n, first
+	end
+	local n, first = count("spot", a.spot)
+	if n >= Accessories.SPOTS[a.spot].cap and first then
+		table.remove(out, first)
+	end
+	n, first = count("slot", a.slot)
+	if n >= SLOT_BY_ID[a.slot].max and first then
+		table.remove(out, first)
+	end
+	if #out >= (max or Accessories.MAX_WORN) then
+		table.remove(out, 1)
+	end
+	table.insert(out, id)
+	return out
 end
 
 -- a class's accessories (or the general set: "any"), lowest grade first
@@ -389,7 +599,7 @@ function Accessories.gearList(): { any }
 			manaRegen = s.manaRegen,
 			requires = Accessories.requires(a),
 			look = { kind = LOOK_KIND[a.kind] or "token", color = a.glow or a.color },
-			accessory = { id = a.id, class = a.class, grade = a.grade, slot = a.slot },
+			accessory = { id = a.id, class = a.class, grade = a.grade, slot = a.slot, spot = a.spot },
 		})
 	end
 	return out

@@ -2621,75 +2621,177 @@ local function backOn(ctx: any)
 	end
 end
 
--- ── accessories (Hunter/Accessories.luau): one per body slot, a few parts each. Hands, wrists,
--- shoulders and hips on the right; earrings on the left ear ──
+-- ── accessories (Hunter/Accessories.luau): up to Accessories.MAX_WORN in eight slots (head, face,
+-- neck, ears, wrists, hands, waist, back), each drawn at its spot. A second ring or bracer goes on
+-- the left; earrings come in pairs. The main shape of each piece asks for a kit mesh (the eighth
+-- set: ring_band, pendant_drop, medallion, chain_v, torc, goggles, mask_domino, visor_band; or the
+-- gear's: circlet_ornate, leaf_crown, halo_ring, crystal_pendant, guild_badge...) and without the
+-- kit is drawn round: balls, discs, rings and ellipsoids. Wardrobe pieces (gloves, masks, capes,
+-- wings) are put on the look before it's dressed (R6Rig.build) and drawn with it. ──
 local Accessories = Looks.Accessories
-local function accessoryOn(ctx: any, a: any)
+local function mirrorX(cf: CFrame): CFrame
+	local x, y, z, r00, r01, r02, r10, r11, r12, r20, r21, r22 = cf:GetComponents()
+	return CFrame.new(-x, y, z, r00, -r01, -r02, -r10, r11, r12, -r20, r21, r22)
+end
+-- a maker for one limb that mirrors every place to the left when `left`
+local function onSide(ctx: any, limb: BasePart, left: boolean): (string, Vector3, CFrame, Color3, Enum.Material?, Enum.PartType?) -> BasePart
+	local make = on(ctx, limb)
+	return function(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: Enum.PartType?): BasePart
+		return make(name, size, if left then mirrorX(cf) else cf, color, material, shape)
+	end
+end
+-- an ellipsoid (a stand-in only: the kit hides it under its host's mesh)
+local function oval(p: BasePart, host: string): BasePart
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = Enum.MeshType.Sphere
+	m.Parent = p
+	return covered(p, host)
+end
+-- a cord between two points (in the limb's space): a thin rod, square to the line
+local function cordAt(p0: Vector3, p1: Vector3): (CFrame, number)
+	return CFrame.lookAt((p0 + p1) / 2, p1), (p1 - p0).Magnitude
+end
+local FACE_Y = -0.03 -- (the eyes' height on the head)
+local function accessoryOn(ctx: any, a: any, n: number)
+	if a.wear then
+		return -- (a piece of the look: drawn with it)
+	end
 	local parts, pad = ctx.parts, ctx.pad
 	local c = c3(a.color)
 	local glow = if a.glow then c3(a.glow) else nil
 	local gem = glow or shade(c, 1.2)
 	local gemMat = if glow then NEON else MET
+	local left = n > 1
+	local sfx = if left then "-2" else "" -- (the left one: MeshLibrary reads the name without it)
+	local side = if left then "Left" else "Right"
+	local mx = if left then -1 else 1
 	local T = on(ctx, parts.Torso)
-	local R = on(ctx, parts["Right Arm"])
+	local R = onSide(ctx, parts[side .. " Arm"], left)
 	local K = on(ctx, parts.Head)
 	local H = HEAD / 2
 	local FZ, BZ = -(0.5 + pad), 0.5 + pad
 	local cz = ctx.chestZ or (FZ - 0.05)
-	local k, s = a.kind, a.slot
+	local k, s = a.kind, a.spot
 	if s == "hand" then
-		local ring = R("Ring", V(0.34, 0.08, 0.06), at(0.12, -0.9, -0.53), c, MET)
-		local ringGem = R("RingGem", V(0.12, 0.12, 0.06), at(0.12, -0.9, -0.57) * rot(0, 0, 45), gem, gemMat)
-		-- (on the kit's fist: round the index finger, its gem at the front)
-		ring:SetAttribute("Rides", "RightFist")
-		ring:SetAttribute("RideAt", Vector3.new(0.02, -0.2, -0.22))
-		ring:SetAttribute("RideTurn", Vector3.new(0, 90, 0))
-		ringGem:SetAttribute("Rides", "RightFist")
-		ringGem:SetAttribute("RideAt", Vector3.new(0.21, -0.2, -0.22))
-		ringGem:SetAttribute("RideTurn", Vector3.new(0, 90, 45))
+		-- the ring (the kit's band rides the fist, round the index finger); as parts, a band
+		-- across the hand's knuckles and its stone in front
+		local host = kitPiece(ctx, parts[side .. " Arm"], "Ring" .. sfx, V(0.08, 0.17, 0.17), (if left then mirrorX(at(0.12, -0.9, -0.53)) else at(0.12, -0.9, -0.53)), c, MET, "ring_band")
+		host:SetAttribute("Rides", side .. "Fist")
+		host:SetAttribute("RideAt", Vector3.new(0.02 * mx, -0.2, -0.22))
+		local band = R("RingBand" .. sfx, V(0.38, 0.1, 0.1), at(0.1, -1.02, -0.43), c, MET, CYL)
+		covered(band, host.Name)
+		local stone = R("RingGem" .. sfx, V(0.14, 0.14, 0.14), at(0.12, -1.02, -0.49), gem, gemMat, BALL)
+		stone:SetAttribute("Rides", side .. "Fist")
+		stone:SetAttribute("RideAt", Vector3.new(0.02 * mx, -0.2, -0.3))
+		if k == "signet" then
+			covered(R("SignetFace" .. sfx, V(0.04, 0.2, 0.2), at(0.12, -1.02, -0.5) * rot(0, 90, 0), shade(c, 1.1), MET, CYL), host.Name)
+		end
 	elseif s == "ear" then
-		local x = -(H + 0.04)
-		if k == "stud" then
-			K("EarStud", V(0.12, 0.12, 0.12), at(x, -0.2, 0.04), c, MET, BALL)
-		elseif k == "hoop" then
-			K("EarHoop", V(0.03, 0.3, 0.3), at(x, -0.32, 0.04), c, MET, CYL)
-			if glow then
-				K("EarGem", V(0.08, 0.08, 0.08), at(x - 0.02, -0.46, 0.04), glow, NEON, BALL)
+		-- a pair, one on each ear
+		for _, o in { -1, 1 } do
+			local x = o * (H + 0.04)
+			local e = if o < 0 then "" else "R"
+			if k == "stud" then
+				K("EarStud" .. e, V(0.12, 0.12, 0.12), at(x, -0.2, 0.04), c, MET, BALL)
+			elseif k == "hoop" then
+				styled(K("EarHoop" .. e, V(0.03, 0.3, 0.3), at(x, -0.32, 0.04), c, MET, CYL), "loop_x")
+				if glow then
+					K("EarGem" .. e, V(0.08, 0.08, 0.08), at(x + o * 0.02, -0.46, 0.04), glow, NEON, BALL)
+				end
+			elseif k == "cuff" then
+				styled(K("EarCuff" .. e, V(0.06, 0.22, 0.22), at(x, -0.02, 0.08), c, MET, CYL), "loop_x")
+				K("EarGem" .. e, V(0.07, 0.07, 0.07), at(x + o * 0.03, -0.02, 0.0), gem, gemMat, BALL)
+			elseif k == "feather" then
+				K("EarFeather" .. e, V(0.04, 0.44, 0.14), at(x, -0.4, 0.1) * rot(14, 0, 6 * o), c)
+				K("EarStud" .. e, V(0.08, 0.08, 0.08), at(x, -0.2, 0.06), GOLD, MET, BALL)
+			else -- a drop on a hook
+				K("EarHook" .. e, V(0.05, 0.12, 0.05), at(x, -0.18, 0.04), GOLD, MET)
+				styled(K("EarDrop" .. e, V(0.11, 0.2, 0.11), at(x, -0.34, 0.04), gem, gemMat, BALL), "pendant_drop")
 			end
-		elseif k == "feather" then
-			K("EarFeather", V(0.04, 0.44, 0.14), at(x, -0.4, 0.1) * rot(14, 0, 6), c)
-		else
-			K("EarHook", V(0.05, 0.1, 0.05), at(x, -0.18, 0.04), GOLD, MET)
-			K("EarDrop", V(0.09, 0.26, 0.09), at(x, -0.36, 0.04) * rot(0, 45, 0), gem, gemMat)
+		end
+	elseif s == "face" then
+		local hz = function(x: number, y: number, out: number): CFrame
+			local r = H
+			local ang = math.asin(math.clamp(x / r, -0.95, 0.95))
+			return CFrame.new(x, y, -math.sqrt(math.max(0, r * r - x * x)) - out) * CFrame.Angles(0, -ang, 0)
+		end
+		if k == "goggles" then
+			local host = kitPiece(ctx, parts.Head, "Goggles", V(0.96, 0.32, 0.3), at(0, FACE_Y, -H - 0.06), c, MET, "goggles")
+			for _, o in { -1, 1 } do
+				covered(K("GoggleRim", V(0.12, 0.31, 0.31), hz(o * 0.235, FACE_Y, 0.04) * rot(0, 90, 0), c, MET, CYL), host.Name)
+				local lens = K("GoggleLens", V(0.04, 0.24, 0.24), hz(o * 0.235, FACE_Y, 0.1) * rot(0, 90, 0), gem, GLASS, CYL)
+				lens.Transparency = 0.35
+				covered(lens, host.Name)
+			end
+			covered(K("GoggleStrap", V(0.12, HEAD + 0.05, HEAD + 0.05), at(0, FACE_Y + 0.02, 0.02) * rot(0, 0, 90), shade(c, 0.6), LEA, CYL), host.Name)
+		elseif k == "visor" then
+			local host = kitPiece(ctx, parts.Head, "Visor", V(HEAD + 0.12, 0.24, H + 0.2), at(0, FACE_Y, -0.12), c, MET, "visor_band")
+			local band = K("VisorBand", V(0.22, HEAD + 0.1, HEAD + 0.1), at(0, FACE_Y, 0) * rot(0, 0, 90), gem, gemMat, CYL)
+			band.Transparency = if glow then 0.2 else 0
+			covered(band, host.Name)
+			covered(K("VisorRim", V(0.05, HEAD + 0.12, HEAD + 0.12), at(0, FACE_Y + 0.12, 0) * rot(0, 0, 90), c, MET, CYL), host.Name)
+		else -- domino: an eye mask (as parts, a ring round each eye and a bridge)
+			local host = kitPiece(ctx, parts.Head, "EyeMask", V(HEAD * 0.92, 0.36, H * 0.9), at(0, FACE_Y + 0.01, -H * 0.62), c, FAB, "mask_domino")
+			for _, o in { -1, 1 } do
+				oval(K("EyeMaskSide", V(0.4, 0.32, 0.05), hz(o * 0.25, FACE_Y + 0.01, -0.006) * rot(0, 0, o * -10), c, FAB), host.Name)
+			end
+			oval(K("EyeMaskBridge", V(0.2, 0.12, 0.06), hz(0, FACE_Y + 0.04, 0.0), c, FAB), host.Name)
+			if glow then
+				for _, o in { -1, 1 } do
+					covered(K("EyeMaskEdge", V(0.16, 0.03, 0.04), hz(o * 0.37, FACE_Y + 0.13, 0.01) * rot(0, 0, o * 24), glow, NEON), host.Name)
+				end
+			end
 		end
 	elseif s == "neck" then
-		if k == "chain" then
-			T("NeckChain", V(1.34, 0.1, 1.1), at(0, 0.94, 0.04) * rot(-14, 0, 0), c, MET)
-			T("Pendant", V(0.2, 0.2, 0.06), at(0, 0.56, cz - 0.04) * rot(0, 0, 45), c, MET)
+		local y = 0.42
+		if k == "torc" or k == "choker" then
+			-- a ring round the neck (as parts, a disc round the head's base whose rim shows) with
+			-- its knobbed ends at the front (a choker: thinner, and one stone)
+			local thick = if k == "torc" then 0.14 else 0.09
+			local host = kitPiece(ctx, parts.Torso, if k == "torc" then "Torc" else "Choker", V(1.34, thick, 1.24), at(0, 1.07, 0.02), c, MET, "torc")
+			covered(T(host.Name .. "Ring", V(thick, 1.34, 1.34), at(0, 1.07, 0.02) * rot(0, 0, 90), c, if k == "torc" then MET else FAB, CYL), host.Name)
+			if k == "torc" then
+				for _, o in { -1, 1 } do
+					covered(T("TorcEnd", V(0.16, 0.16, 0.16), at(o * 0.17, 1.07, -0.63), shade(c, 1.15), MET, BALL), host.Name)
+				end
+			end
+			if glow or k == "choker" then
+				T("ChokerGem", V(0.12, 0.12, 0.12), at(0, 1.0, -0.66), gem, gemMat, BALL)
+			end
 			return
 		end
-		T("Cord", V(1.22, 0.05, 1.12 + pad), at(0, 0.82, 0.04) * rot(-22, 0, 0), if k == "talisman" or k == "fang" or k == "token" then Color3.fromRGB(60, 40, 30) else c, if k == "amulet" or k == "holy" or k == "key" or k == "coin" then MET else FAB)
-		local y = 0.42
-		if k == "amulet" then
-			T("Pendant", V(0.3, 0.3, 0.05), at(0, y, cz - 0.04) * rot(0, 0, 45), c, MET)
-			T("PendantGem", V(0.18, 0.18, 0.06), at(0, y, cz - 0.07) * rot(0, 0, 45), gem, gemMat)
+		-- the chain round the neck and down the chest (as parts, two cords from the collar down to
+		-- the pendant)
+		local heavy = k == "chain"
+		local host = kitPiece(ctx, parts.Torso, "NeckChain", V(1.36, 0.62, 1.14 + pad), at(0, 0.73, 0.0), if heavy then c else shade(c, 0.85), MET, "chain_v")
+		local cordCol = if k == "talisman" or k == "fang" or k == "token" then Color3.fromRGB(60, 40, 30) else (if heavy then c else shade(c, 0.85))
+		local cordMat = if k == "talisman" or k == "fang" or k == "token" then FAB else MET
+		local w = if heavy then 0.08 else 0.045
+		for _, o in { -1, 1 } do
+			local cf, len = cordAt(Vector3.new(o * 0.36, 1.01, cz + 0.02), Vector3.new(o * 0.03, y + 0.17, cz - 0.01))
+			covered(T("Cord", V(w, w, len), cf, cordCol, cordMat), host.Name)
+		end
+		if k == "amulet" or k == "chain" then
+			styled(T("Pendant", V(0.32, 0.32, 0.07), at(0, y, cz - 0.04) * rot(0, 90, 0), c, MET, CYL), "medallion")
+			T("PendantGem", V(0.17, 0.17, 0.17), at(0, y, cz - 0.08), gem, gemMat, BALL)
 		elseif k == "fang" then
-			T("Fang", V(0.1, 0.34, 0.06), at(0, y - 0.02, cz - 0.04) * rot(0, 0, 10), c)
+			styled(T("Fang", V(0.1, 0.34, 0.08), at(0, y - 0.02, cz - 0.04) * rot(0, 0, 10), c), "fang")
 			if glow then
-				T("FangGlow", V(0.04, 0.2, 0.07), at(0, y, cz - 0.06) * rot(0, 0, 10), glow, NEON)
+				T("FangGlow", V(0.06, 0.06, 0.06), at(0, y + 0.14, cz - 0.07), glow, NEON, BALL)
 			end
 		elseif k == "talisman" then
 			T("Talisman", V(0.24, 0.4, 0.03), at(0, y - 0.04, cz - 0.04), Color3.fromRGB(236, 226, 196))
 			T("TalismanMark", V(0.06, 0.3, 0.035), at(0, y - 0.04, cz - 0.05), if glow then glow else c, if glow then NEON else nil)
-		elseif k == "holy" or k == "coin" or k == "token" then
-			T("Pendant", V(0.04, 0.34, 0.34), at(0, y, cz - 0.04) * rot(0, 90, 0), c, if k == "token" then WOOD else MET, CYL)
-			if k == "holy" then
-				T("PendantGem", V(0.05, 0.16, 0.16), at(0, y, cz - 0.07) * rot(0, 90, 0), gem, gemMat, CYL)
+		elseif k == "holy" or k == "coin" or k == "token" or k == "locket" then
+			styled(T("Pendant", V(if k == "locket" then 0.09 else 0.05, 0.34, 0.34), at(0, y, cz - 0.04) * rot(0, 90, 0), c, if k == "token" then WOOD else MET, CYL), "medallion")
+			if k == "holy" or k == "locket" then
+				T("PendantGem", V(0.12, 0.12, 0.12), at(0, y, cz - 0.1), gem, gemMat, BALL)
 			end
 		elseif k == "crystal" then
 			-- a mana crystal in a little cage of metal
-			styled(T("CrystalPendant", V(0.24, 0.4, 0.16), at(0, y - 0.04, cz - 0.07), gem, if glow then NEON else GLASS), "crystal_pendant")
-			T("PendantRim", V(0.2, 0.08, 0.06), at(0, y + 0.18, cz - 0.05), c, MET)
+			local cr = kitPiece(ctx, parts.Torso, "CrystalPendant", V(0.24, 0.4, 0.16), at(0, y - 0.04, cz - 0.07), gem, if glow then NEON else GLASS, "crystal_pendant")
+			oval(T("CrystalDrop", V(0.22, 0.4, 0.16), at(0, y - 0.04, cz - 0.07), gem, if glow then NEON else GLASS), cr.Name)
+			T("PendantRim", V(0.2, 0.08, 0.08), at(0, y + 0.18, cz - 0.05), c, MET, CYL)
 		elseif k == "key" then
 			T("KeyBow", V(0.04, 0.2, 0.2), at(0, y + 0.08, cz - 0.04) * rot(0, 90, 0), c, MET, CYL)
 			T("KeyShaft", V(0.05, 0.36, 0.04), at(0, y - 0.16, cz - 0.04), c, MET)
@@ -2699,9 +2801,9 @@ local function accessoryOn(ctx: any, a: any)
 		local x, y = 0.52, 0.5
 		if k == "badge" then
 			T("Badge", V(0.26, 0.32, 0.05), at(x, y, cz - 0.03), c, MET)
-			T("BadgeStar", V(0.1, 0.1, 0.06), at(x, y + 0.02, cz - 0.05) * rot(0, 0, 45), gem, gemMat)
+			T("BadgeStar", V(0.12, 0.12, 0.12), at(x, y + 0.02, cz - 0.06), gem, gemMat, BALL)
 		elseif k == "ribbon" then
-			T("RibbonKnot", V(0.14, 0.14, 0.06), at(x, y + 0.06, cz - 0.04), c)
+			T("RibbonKnot", V(0.15, 0.15, 0.15), at(x, y + 0.06, cz - 0.04), c, FAB, BALL)
 			for _, o in { -1, 1 } do
 				T("RibbonTail", V(0.1, 0.34, 0.04), at(x + o * 0.08, y - 0.12, cz - 0.03) * rot(0, 0, o * -18), c)
 			end
@@ -2716,13 +2818,13 @@ local function accessoryOn(ctx: any, a: any)
 		elseif k == "guild" then
 			-- a guild's shield-shaped badge with its gem
 			styled(T("GuildBadge", V(0.34, 0.4, 0.06), at(x, y, cz - 0.03), c, MET), "guild_badge")
-			T("BadgeStar", V(0.12, 0.12, 0.06), at(x, y + 0.04, cz - 0.07) * rot(0, 0, 45), gem, gemMat)
+			T("BadgeStar", V(0.13, 0.13, 0.13), at(x, y + 0.04, cz - 0.07), gem, gemMat, BALL)
 		elseif k == "medal" then
 			T("MedalRibbon", V(0.16, 0.3, 0.04), at(x, y + 0.1, cz - 0.03), Color3.fromRGB(190, 40, 50))
-			T("Medal", V(0.04, 0.24, 0.24), at(x, y - 0.14, cz - 0.04) * rot(0, 90, 0), c, MET, CYL)
-		else -- brooch
-			T("Brooch", V(0.28, 0.28, 0.05), at(x, y, cz - 0.03) * rot(0, 0, 45), c, MET)
-			T("BroochGem", V(0.16, 0.16, 0.06), at(x, y, cz - 0.06) * rot(0, 0, 45), gem, gemMat)
+			styled(T("Medal", V(0.04, 0.24, 0.24), at(x, y - 0.14, cz - 0.04) * rot(0, 90, 0), c, MET, CYL), "medallion")
+		else -- brooch: a round setting and its stone
+			styled(T("Brooch", V(0.06, 0.3, 0.3), at(x, y, cz - 0.03) * rot(0, 90, 0), c, MET, CYL), "medallion")
+			T("BroochGem", V(0.17, 0.17, 0.17), at(x, y, cz - 0.07), gem, gemMat, BALL)
 		end
 	elseif s == "shoulder" then
 		if k == "spaulder" then
@@ -2744,8 +2846,11 @@ local function accessoryOn(ctx: any, a: any)
 			T("FurStole", V(2.3 + pad * 2, 0.4, 1.34 + pad * 2), at(0, 0.96, 0.02), c)
 			T("FurPuff", V(0.7, 0.7, 0.7), at(0.95, 1.0, 0.1), c, FAB, BALL)
 		else -- veil
-			local v = R("Veil", V(1.26, 0.7, 1.26), at(0.04, 0.72, 0), c)
+			local v = styled(R("Veil", V(1.26, 0.7, 1.26), at(0.04, 0.72, 0), c), "pauldron_round")
 			v.Transparency = 0.35
+			local dome = Instance.new("SpecialMesh") -- (a dome of gauze over the shoulder)
+			dome.MeshType = Enum.MeshType.Sphere
+			dome.Parent = v
 			local d = T("VeilDrape", V(1.0, 1.5, 0.05), at(0.55, 0.1, BZ + 0.08), c)
 			d.Transparency = 0.4
 			if glow then
@@ -2753,52 +2858,67 @@ local function accessoryOn(ctx: any, a: any)
 			end
 		end
 	elseif s == "wrist" then
-		if k == "bracer" then
-			R("Bracer", V(1.15, 0.5, 1.15), at(0, -0.42, 0), c, if c.R > c.B * 1.4 and luma(c) < 0.45 then LEA else MET)
-			R("BracerGem", V(0.06, 0.18, 0.18), at(0.6, -0.42, 0) * rot(45, 0, 0), gem, gemMat)
+		if k == "bracer" or k == "vambrace" then
+			local long = k == "vambrace"
+			local bm = if c.R > c.B * 1.4 and luma(c) < 0.45 then LEA else MET
+			R("Bracer" .. sfx, V(1.15, if long then 0.84 else 0.5, 1.15), at(0, if long then -0.3 else -0.42, 0), c, bm)
+			if long then
+				for _, yy in { 0.1, -0.7 } do
+					R("Bracelet" .. sfx, V(1.2, 0.08, 1.2), at(0, yy, 0), shade(c, 1.2), MET)
+				end
+			end
+			R("BracerGem" .. sfx, V(0.17, 0.17, 0.17), at(0.6, if long then -0.3 else -0.42, 0), gem, gemMat, BALL)
 		elseif k == "beads" then
-			R("BeadCord", V(1.08, 0.05, 1.08), at(0, -0.6, 0), Color3.fromRGB(60, 40, 30))
+			R("BeadCord" .. sfx, V(1.08, 0.05, 1.08), at(0, -0.6, 0), Color3.fromRGB(60, 40, 30))
 			for i = -1, 1 do
-				R("Bead", V(0.14, 0.14, 0.14), at(0.24 * i, -0.6, -0.55), if i == 0 then gem else c, if i == 0 then gemMat else WOOD, BALL)
+				R("Bead" .. sfx, V(0.14, 0.14, 0.14), at(0.24 * i, -0.6, -0.55), if i == 0 then gem else c, if i == 0 then gemMat else WOOD, BALL)
 			end
 		elseif k == "wrap" then
 			for i = 0, 1 do
-				R("WristWrap", V(1.08, 0.08, 1.08), at(0, -0.5 - i * 0.14, 0) * rot(0, 0, if i == 0 then 8 else -8), c)
+				R("WristWrap" .. sfx, V(1.08, 0.08, 1.08), at(0, -0.5 - i * 0.14, 0) * rot(0, 0, if i == 0 then 8 else -8), c)
 			end
 		else -- bracelet
 			for i = 0, 1 do
-				R("Bracelet", V(1.09, 0.07, 1.09), at(0, -0.5 - i * 0.13, 0), if i == 0 then c else gem, if i == 0 then MET else gemMat)
+				R("Bracelet" .. sfx, V(1.09, 0.07, 1.09), at(0, -0.5 - i * 0.13, 0), if i == 0 then c else gem, if i == 0 then MET else gemMat)
 			end
 		end
-	elseif s == "waist" then
+	elseif s == "waist" or s == "hip" then
 		local y = -0.86
 		local hip = 1.06 + pad
 		if k == "belt" then
 			T("HipBelt", V(2.24 + pad * 2, 0.16, 1.24 + pad * 2), at(0, y, 0), c, if c.R > c.B * 1.4 and luma(c) < 0.45 then LEA else MET)
 			T("HipBuckle", V(0.28, 0.22, 0.06), at(0, y, -(0.62 + pad) - 0.04), shade(c, 1.2), MET)
 			if glow then
-				T("BuckleGem", V(0.1, 0.1, 0.06), at(0, y, -(0.62 + pad) - 0.07) * rot(0, 0, 45), glow, NEON)
+				T("BuckleGem", V(0.11, 0.11, 0.11), at(0, y, -(0.62 + pad) - 0.08), glow, NEON, BALL)
 			end
+		elseif k == "chain" then
+			-- a belt of chain, two loops hanging in front
+			T("HipChain", V(2.24 + pad * 2, 0.08, 1.24 + pad * 2), at(0, y + 0.04, 0), c, MET)
+			for _, o in { -1, 1 } do
+				local cf, len = cordAt(Vector3.new(o * 0.7, y + 0.02, FZ - 0.05), Vector3.new(o * 0.12, y - 0.2, FZ - 0.06))
+				T("ChainLoop", V(0.05, 0.05, len), cf, c, MET)
+			end
+			T("ChainLink", V(0.13, 0.13, 0.13), at(0, y - 0.2, FZ - 0.07), gem, gemMat, BALL)
 		elseif k == "pouch" then
 			role(T("BeltPouch", V(0.4, 0.4, 0.24), at(hip + 0.1, y - 0.12, 0) * rot(0, -90, 0), c, LEA), "belt_pouch")
 		elseif k == "charm" or k == "tassel" then
 			T("CharmCord", V(0.04, 0.4, 0.04), at(0.72, y - 0.18, FZ - 0.08), Color3.fromRGB(60, 40, 30))
 			if k == "tassel" then
-				T("Sash", V(0.14, 0.5, 0.14), at(0.72, y - 0.62, FZ - 0.08), c)
+				T("TasselCord", V(0.5, 0.14, 0.14), at(0.72, y - 0.62, FZ - 0.08) * rot(0, 0, 90), c, FAB, CYL)
 				T("TasselKnot", V(0.16, 0.16, 0.16), at(0.72, y - 0.38, FZ - 0.08), shade(c, 0.8), FAB, BALL)
 			else
-				T("Charm", V(0.05, 0.3, 0.3), at(0.72, y - 0.5, FZ - 0.08) * rot(0, 90, 0), c, MET, CYL)
+				styled(T("Charm", V(0.05, 0.3, 0.3), at(0.72, y - 0.5, FZ - 0.08) * rot(0, 90, 0), c, MET, CYL), "medallion")
 				if glow then
 					T("CharmGlow", V(0.06, 0.14, 0.14), at(0.72, y - 0.5, FZ - 0.11) * rot(0, 90, 0), glow, NEON, CYL)
 				end
 			end
 		elseif k == "book" then
-			T("HipBook", V(0.16, 0.52, 0.42), at(hip + 0.08, y - 0.3, 0.06), c, LEA)
+			T("HipBook", V(0.12, 0.52, 0.42), at(hip + 0.08, y - 0.3, 0.06), c, LEA)
 			T("HipBookChain", V(0.04, 0.3, 0.04), at(hip + 0.06, y + 0.04, 0.06), STEEL, MET)
 			T("HipBookSigil", V(0.04, 0.18, 0.18), at(hip + 0.17, y - 0.3, 0.06) * rot(45, 0, 0), gem, gemMat)
 		elseif k == "quiver" then
 			local q = at(hip + 0.06, y - 0.34, 0.3) * rot(0, 0, -16)
-			T("Quiver", V(0.3, 0.96, 0.3), q, c, LEA)
+			T("Quiver", V(0.96, 0.3, 0.3), q * rot(0, 0, 90), c, LEA, CYL)
 			for i = 0, 1 do
 				T("Fletch", V(0.04, 0.2, 0.1), q * at(-0.05 + i * 0.1, 0.56, 0), gem, if glow then NEON else FAB)
 			end
@@ -2807,6 +2927,20 @@ local function accessoryOn(ctx: any, a: any)
 			for i = 0, 2 do
 				T("Knife", V(0.06, 0.36, 0.06), at(-0.32 - i * 0.2, y - 0.04, -(0.61 + pad) - 0.03) * rot(0, 0, 10), c, MET)
 			end
+		elseif k == "dagger" then
+			-- a short blade in its sheath at the hip, the grip forward
+			local d = at(hip + 0.02, y - 0.3, -0.22) * rot(18, 0, -14)
+			T("Sheath", V(0.16, 0.62, 0.1), d, shade(LEATHER, 0.8), LEA)
+			T("DaggerGuard", V(0.3, 0.05, 0.12), d * at(0, 0.34, 0), c, MET)
+			styled(T("DaggerGrip", V(0.24, 0.08, 0.08), d * at(0, 0.48, 0) * rot(0, 0, 90), shade(LEATHER, 0.6), LEA, CYL), "rod_x")
+			T("DaggerPommel", V(0.12, 0.12, 0.12), d * at(0, 0.62, 0), gem, gemMat, BALL)
+		elseif k == "lantern" then
+			-- a little lantern on a chain at the hip, its light inside
+			T("LanternChain", V(0.04, 0.3, 0.04), at(hip + 0.06, y - 0.2, -0.1), GOLD, MET)
+			T("LanternCap", V(0.08, 0.26, 0.26), at(hip + 0.06, y - 0.38, -0.1) * rot(0, 0, 90), c, MET, CYL)
+			local cage = T("Lantern", V(0.32, 0.26, 0.26), at(hip + 0.06, y - 0.58, -0.1) * rot(0, 0, 90), c, GLASS, CYL)
+			cage.Transparency = 0.45
+			T("LanternLight", V(0.16, 0.16, 0.16), at(hip + 0.06, y - 0.58, -0.1), gem, NEON, BALL)
 		elseif k == "licence" then
 			-- the licence card, clipped to the belt at the hip (a Hunter shows it at the cordon)
 			styled(T("LicenceCard", V(0.4, 0.28, 0.05), at(0.66, y - 0.22, FZ - 0.09) * rot(0, 0, -6), c, SMOOTH), "licence_card")
@@ -2814,8 +2948,9 @@ local function accessoryOn(ctx: any, a: any)
 			T("IdStripe", V(0.3, 0.05, 0.055), at(0.66, y - 0.28, FZ - 0.115) * rot(0, 0, -6), gem, gemMat)
 		elseif k == "vial" then
 			for i = 0, 1 do
-				local v = T("Vial", V(0.12, 0.28, 0.12), at(0.56 + i * 0.2, y - 0.2, FZ - 0.08), gem, gemMat)
+				local v = T("Vial", V(0.28, 0.12, 0.12), at(0.56 + i * 0.2, y - 0.2, FZ - 0.08) * rot(0, 0, 90), gem, gemMat, CYL)
 				v.Transparency = 0.15
+				T("VialCork", V(0.08, 0.08, 0.08), at(0.56 + i * 0.2, y - 0.04, FZ - 0.08), Color3.fromRGB(150, 110, 70), WOOD, BALL)
 			end
 		elseif k == "censer" then
 			T("CenserChain", V(0.04, 0.46, 0.04), at(hip + 0.06, y - 0.26, -0.1), GOLD, MET)
@@ -2831,8 +2966,41 @@ local function accessoryOn(ctx: any, a: any)
 			end
 		end
 	elseif s == "head" then
-		K("Circlet", V(HEAD + 0.08, 0.07, HEAD + 0.08), at(0, 0.46, 0), c, MET)
-		K("CircletGem", V(0.13, 0.13, 0.05), at(0, 0.46, -H - 0.06) * rot(0, 0, 45), gem, gemMat)
+		if k == "hairpin" then
+			-- a pin through the hair above the right ear, a stone at its end
+			local pin = at(H * 0.72, 0.36, 0.12) * rot(0, 20, 28)
+			K("Pin", V(0.62, 0.05, 0.05), pin, c, MET, CYL)
+			K("PinGem", V(0.15, 0.15, 0.15), pin * at(0.33, 0, 0), gem, gemMat, BALL)
+			K("PinTassel", V(0.04, 0.26, 0.04), pin * at(0.33, -0.16, 0), gem, gemMat)
+		elseif k == "halo" then
+			-- a ring of light over the head (as parts, beads of it)
+			local host = kitPiece(ctx, parts.Head, "Halo", V(1.06, 0.08, 1.06), at(0, H + 0.42, 0.12) * rot(-12, 0, 0), gem, NEON, "halo_ring")
+			for i = 0, 9 do
+				local an = math.rad(i * 36)
+				covered(K("HaloBead", V(0.12, 0.12, 0.12), at(0, H + 0.42, 0.12) * rot(-12, 0, 0) * at(math.cos(an) * 0.5, 0, math.sin(an) * 0.5), gem, NEON, BALL), host.Name)
+			end
+		elseif k == "laurel" then
+			-- a crown of leaves (as parts, a band and leaves round it)
+			local host = kitPiece(ctx, parts.Head, "Laurel", V(HEAD + 0.14, 0.3, HEAD + 0.14), at(0, 0.42, 0.02), c, MET, "leaf_crown")
+			covered(K("LaurelBand", V(0.06, HEAD + 0.08, HEAD + 0.08), at(0, 0.38, 0.02) * rot(0, 0, 90), c, MET, CYL), host.Name)
+			for i = 0, 5 do
+				local an = math.rad(-150 + i * 60 + (if i >= 3 then 0 else 0))
+				local cf = at(math.sin(an) * (H + 0.06), 0.45, -math.cos(an) * (H + 0.06) + 0.02) * CFrame.Angles(0, -an, 0) * rot(0, 0, if i % 2 == 0 then 30 else -30)
+				oval(K("LaurelLeaf", V(0.24, 0.1, 0.06), cf, if glow and i % 2 == 0 then glow else c, if glow and i % 2 == 0 then NEON else MET), host.Name)
+			end
+		else -- circlet, diadem
+			K("Circlet", V(HEAD + 0.08, 0.07, HEAD + 0.08), at(0, 0.46, 0), c, MET)
+			if k == "diadem" then
+				local host = kitPiece(ctx, parts.Head, "Diadem", V(HEAD + 0.12, 0.34, HEAD + 0.12), at(0, 0.5, 0), c, MET, "circlet_ornate")
+				covered(K("DiademPeak", V(0.06, 0.3, 0.3), at(0, 0.56, -H - 0.04) * rot(0, 90, 0), c, MET, CYL), host.Name)
+				for _, o in { -1, 1 } do
+					K("DiademGem", V(0.1, 0.1, 0.1), at(o * 0.3, 0.48, -H - 0.01), gem, gemMat, BALL)
+				end
+				K("CircletGem", V(0.17, 0.17, 0.17), at(0, 0.56, -H - 0.1), gem, gemMat, BALL)
+			else
+				K("CircletGem", V(0.14, 0.14, 0.14), at(0, 0.46, -H - 0.06), gem, gemMat, BALL)
+			end
+		end
 	elseif s == "float" then
 		-- (floating: welded where they hover)
 		if k == "orbs" then
@@ -2858,26 +3026,32 @@ local function accessoryOn(ctx: any, a: any)
 			T("SpiritFeather", V(0.08, 0.8, 0.26), at(1.95, 1.7, 0.2) * rot(10, 0, -25), gem, gemMat)
 			T("SpiritQuill", V(0.04, 0.4, 0.04), at(1.85, 1.3, 0.2) * rot(10, 0, -25), c)
 		else -- crystal
-			T("FloatCrystal", V(0.26, 0.62, 0.26), at(1.95, 1.65, 0.25) * rot(0, 45, 10), gem, gemMat)
-			T("FloatShard", V(0.12, 0.3, 0.12), at(2.2, 1.25, 0.1) * rot(0, 20, -20), gem, gemMat)
+			local host = kitPiece(ctx, parts.Torso, "FloatCrystal", V(0.26, 0.62, 0.26), at(1.95, 1.65, 0.25) * rot(0, 45, 10), gem, gemMat, "crystal_pendant")
+			oval(T("FloatCrystalCore", V(0.26, 0.62, 0.26), at(1.95, 1.65, 0.25) * rot(0, 45, 10), gem, gemMat), host.Name)
+			T("FloatShard", V(0.17, 0.17, 0.17), at(2.2, 1.25, 0.1), gem, gemMat, BALL)
 		end
 	end
 end
-local function accessoriesOn(ctx: any, extra: { string }?)
-	local seen = {}
-	-- what the life wears (its charm, passed in) comes first, then the look's own picks; one per slot
-	local list: { string } = table.clone(extra or {})
-	for _, id in ctx.look.accessories or {} do
-		table.insert(list, id)
+-- what a list of ids wears together (Accessories.fit: each slot up to its max, each spot up to its
+-- cap, MAX_WORN in all), the life's own charm first
+local function wornList(look: any, extra: { string }?): { any }
+	local ids: { string } = table.clone(extra or {})
+	for _, id in look.accessories or {} do
+		table.insert(ids, id)
 	end
+	local out = {}
+	for _, id in Accessories.fit(ids) do
+		table.insert(out, Accessories.find(id))
+	end
+	return out
+end
+local function accessoriesOn(ctx: any)
+	local n: { [string]: number } = {}
 	local worn = {}
-	for _, id in list do
-		local a = Accessories.find(id)
-		if a and not seen[a.slot] then
-			seen[a.slot] = true
-			accessoryOn(ctx, a)
-			table.insert(worn, a.id)
-		end
+	for _, a in ctx.worn or {} do
+		n[a.spot] = (n[a.spot] or 0) + 1
+		accessoryOn(ctx, a, n[a.spot])
+		table.insert(worn, a.id)
 	end
 	if #worn > 0 then
 		ctx.model:SetAttribute("Accessories", table.concat(worn, ","))
@@ -3334,6 +3508,17 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 			look.gear = "rank"
 		end
 	end
+	-- the accessories it wears (the life's charm first); a wardrobe piece (gloves, a mask, a cape,
+	-- wings) puts its piece of the look on over the look's own
+	local worn = wornList(look, opts.accessories)
+	for _, acc in worn do
+		if acc.wear then
+			look = table.clone(look)
+			for field, value in acc.wear do
+				look[field] = value
+			end
+		end
+	end
 	-- what the rank shows (R6Rig.presence): the colour, and eyes that glow from B
 	local showRank = not opts.civilian and rank >= 1 and look.presence ~= "plain"
 	local presenceColor, presenceGlow = R6Rig.presence(opts.class, rank, opts.element)
@@ -3466,7 +3651,8 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		headwearOn(ctx)
 	end
 	backOn(ctx)
-	accessoriesOn(ctx, opts.accessories)
+	ctx.worn = worn
+	accessoriesOn(ctx)
 	if not opts.civilian then
 		auraOn(model, parts, look, opts.rank)
 	end

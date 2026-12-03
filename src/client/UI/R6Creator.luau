@@ -13,12 +13,14 @@
 		             Association, Guild, Civilian, Iconic), each card a little live preview
 		Body, Face, Head, Outfit, Gear
 		             every option; each piece is followed by its own colour swatches
-		Accessories  rings, amulets, bracers, belts... by class with their grade (one per slot,
-		             four at once)
+		Accessories  eight slots (head, face, neck, ears, wrists, hands, waist, back), by class with
+		             their grade: rings, earrings, pendants, belts, bracers, gloves, masks, goggles,
+		             circlets, capes, cloaks, wings (up to six at once; picking one looks at it,
+		             and a slot of head, face or ears frames the face)
 		Colours      every colour on one page
 	Along the bottom: WEAR MY CLASS (your class's outfit at your rank), UNDO, RANDOM, SAVE.
 
-		Creator.open(gui, call, R6Rig, opts?)   opts.tab / opts.cat open on a tab and a shelf
+		Creator.open(gui, call, R6Rig, opts?)   opts.tab / opts.cat / opts.slot open on a tab, a shelf, a slot
 		Creator.close()
 	Server calls (unchanged): r6Get -> { look, rank, class? }, r6Save { look }, r6Hair { id }.
 ]]
@@ -118,7 +120,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 	end
 	local presetCat = if opts.cat and Looks.find("CATEGORIES", opts.cat) then opts.cat else "fighter"
-	local accClass = if opts.cat and table.find(Accessories.CLASSES, opts.cat) then opts.cat else "fighter"
+	local accClass = if opts.cat and table.find(Accessories.CLASSES, opts.cat) then opts.cat else "all"
+	local accSlot: string? = if opts.slot and Accessories.slotInfo(opts.slot) then opts.slot else nil
 	local wornPreset: string? = nil
 	local function classColor(id: string?): Color3
 		local cls = id and Looks.find("CLASSES", id)
@@ -220,6 +223,10 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	camButton("+", function()
 		zoomGoal = math.clamp(zoomGoal - 0.15, 0.45, 1.6)
 	end)
+	local function setFocus(f: string)
+		focus, zoomGoal = f, 1
+		lastTouch = os.clock()
+	end
 	camButton("BODY", function()
 		focus, zoomGoal = "body", 1
 	end)
@@ -698,10 +705,19 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 	end
 
-	-- ── accessories: by class, with their grade; one per slot, four at once ──
+	-- ── accessories: eight slots (head, face, neck, ears, wrists, hands, waist, back), by class,
+	-- with their grade; up to MAX_ACCESSORIES at once ──
+	local SLOT_FOCUS = { head = "face", face = "face", ears = "face" }
 	local function renderAccessories()
 		local worn = look.accessories or {}
-		header(body, "Worn", 0, #worn .. " of " .. Looks.MAX_ACCESSORIES .. " · one per slot · click to take off")
+		local wornIn: { [string]: number } = {}
+		for _, id in worn do
+			local a = Accessories.find(id)
+			if a then
+				wornIn[a.slot] = (wornIn[a.slot] or 0) + 1
+			end
+		end
+		header(body, "Worn", 0, #worn .. " of " .. Looks.MAX_ACCESSORIES .. " · tap one to take it off")
 		local wornRow = grid(body, 1, UDim2.fromOffset(190, 30), 6)
 		for i, id in worn do
 			local a = Accessories.find(id)
@@ -712,18 +728,56 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			end
 		end
 		if #worn == 0 then
-			make("TextLabel", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Nothing yet. Pick from a class below: higher grades are stronger in a life.", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
+			make("TextLabel", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Nothing yet. Pick a slot, then a piece: higher grades are stronger in a life.", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
 		end
-		local shelves = grid(body, 2, UDim2.fromOffset(104, 28), 6)
+		-- the slots: what each holds, how many are on
+		header(body, "Slot", 2, "where it's worn")
+		local slots = grid(body, 3, UDim2.fromOffset(if narrow then 104 else 112, 30), 6)
+		chip(slots, "All", accSlot == nil, nil, function()
+			accSlot = nil
+			renderTab()
+		end, 0)
+		for i, s in Accessories.SLOTS do
+			local label = s.name:gsub(" &.*$", "") .. "  " .. (wornIn[s.id] or 0) .. "/" .. s.max
+			chip(slots, label, accSlot == s.id, if (wornIn[s.id] or 0) > 0 then ACCENT else nil, function()
+				accSlot = if accSlot == s.id then nil else s.id
+				-- (the stage looks at what's worn there)
+				setFocus(if accSlot and SLOT_FOCUS[accSlot] then SLOT_FOCUS[accSlot] else "body")
+				renderTab()
+			end, i)
+		end
+		-- whose: a class's pieces, or every class's
+		header(body, "Made for", 4, nil)
+		local shelves = grid(body, 5, UDim2.fromOffset(104, 28), 6)
+		chip(shelves, "Every class", accClass == "all", nil, function()
+			accClass = "all"
+			renderTab()
+		end, 0)
 		for i, cls in Accessories.CLASSES do
 			chip(shelves, Accessories.CLASS_NAMES[cls], accClass == cls, classColor(cls), function()
 				accClass = cls
 				renderTab()
 			end, i)
 		end
-		local list = Accessories.ofClass(accClass)
-		header(body, Accessories.CLASS_NAMES[accClass] .. (if accClass == "any" then "" else "'s accessories"), 3, #list .. " pieces · E to S")
-		local g = grid(body, 4, UDim2.fromOffset(236, 64), 6)
+		local list = {}
+		for _, a in (if accSlot then Accessories.inSlot(accSlot) else Accessories.list) do
+			if accClass == "all" or a.class == accClass then
+				table.insert(list, a)
+			end
+		end
+		if not accSlot then
+			table.sort(list, function(x, y)
+				local gx, gy = Accessories.GRADE_OF[x.grade], Accessories.GRADE_OF[y.grade]
+				if gx ~= gy then
+					return gx < gy
+				end
+				return x.name < y.name
+			end)
+		end
+		local slotInfo = accSlot and Accessories.slotInfo(accSlot)
+		local title = (if slotInfo then slotInfo.name else "Every slot") .. " · " .. (if accClass == "all" then "every class" else Accessories.CLASS_NAMES[accClass])
+		header(body, title, 6, #list .. " pieces · E to S" .. (if slotInfo then " · " .. slotInfo.max .. " at once" else ""))
+		local g = grid(body, 7, UDim2.fromOffset(236, 64), 6)
 		for i, a in list do
 			local on = table.find(worn, a.id) ~= nil
 			local b = make("TextButton", { LayoutOrder = i, BackgroundColor3 = if on then CARD_HI else CARD, Text = "", AutoButtonColor = true }, g)
@@ -731,18 +785,20 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			stroke(b, if on then Color3.new(1, 1, 1) else rankColor(a.grade), if on then 0 else 0.6, if on then 2 else 1)
 			local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = rankColor(a.grade):Lerp(Color3.new(0, 0, 0), 0.45), Text = a.grade, TextColor3 = rankColor(a.grade):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 15 }, b)
 			corner(badge, 100)
-			local gem = make("Frame", { Position = UDim2.fromOffset(15, 40), Size = UDim2.fromOffset(10, 10), Rotation = 45, BackgroundColor3 = c3(a.glow or a.color), BorderSizePixel = 0 }, b)
+			-- its colours: the piece and its stone
+			local sw = make("Frame", { Position = UDim2.fromOffset(10, 38), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = c3(a.color), BorderSizePixel = 0 }, b)
+			corner(sw, 100)
+			local gem = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(9, 9), Rotation = 45, BackgroundColor3 = c3(a.glow or a.color):Lerp(Color3.new(1, 1, 1), if a.glow then 0 else 0.3), BorderSizePixel = 0 }, sw)
 			local _ = gem
 			make("TextLabel", { Position = UDim2.fromOffset(40, 6), Size = UDim2.new(1, -46, 0, 18), BackgroundTransparency = 1, Text = a.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
-			local slotName = ""
-			for _, s in Accessories.SLOTS do
-				if s.id == a.slot then
-					slotName = s.name
-				end
-			end
-			make("TextLabel", { Position = UDim2.fromOffset(40, 24), Size = UDim2.new(1, -46, 0, 34), BackgroundTransparency = 1, Text = slotName .. " · " .. string.gsub(Accessories.effect(a), "%. Made for.*$", ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 10 }, b)
+			local si = Accessories.slotInfo(a.slot)
+			local slotName = if si then si.name:gsub(" &.*$", "") else a.slot
+			local who = if a.class == "any" then "" else Accessories.CLASS_NAMES[a.class] .. " · "
+			make("TextLabel", { Position = UDim2.fromOffset(40, 24), Size = UDim2.new(1, -46, 0, 34), BackgroundTransparency = 1, Text = who .. slotName .. " · " .. string.gsub(Accessories.effect(a), "%. Made for.*$", ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 10 }, b)
 			b.Activated:Connect(function()
 				pick("accessories", Looks.toggleAccessory(look.accessories, a.id))
+				local foc = SLOT_FOCUS[a.slot]
+				setFocus(foc or "body")
 			end)
 		end
 	end

@@ -1030,6 +1030,23 @@ local STATES = {
 		end,
 	},
 	{
+		name = "r6-creator-acc",
+		note = "R6 LOOK, Accessories: the eight slots (head, face, neck, ears, wrists, hands, waist, back) and every class's pieces for one.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Creator = h.ui("R6Creator")
+			pcall(Creator.close)
+			local R6Rig = h.require(h.sharedRoot.Hunter.R6Rig)
+			local gui = overlay(h)
+			gui.DisplayOrder = 45
+			Creator.open(gui, function(action, payload)
+				return h.call(action, payload)
+			end, R6Rig, { tab = "accessories", slot = "neck" })
+			h.wait(1)
+			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its accessories")
+		end,
+	},
+	{
 		name = "r6-creator-closed",
 		note = "(closes the creator before the next state)",
 		pack = "BitLeveling",

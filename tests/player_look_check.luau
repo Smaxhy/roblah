@@ -15,6 +15,9 @@
 	  6. every effect plays, honours the 3D effects setting, and cleans up after itself
 	  7. every weapon family has a stance and every weapon style a swing
 	  8. the animation layer moves the joints, never touches Transform, and puts every joint back
+	  9. what it wears: accessories in eight slots (head, face, neck, ears, wrists, hands, waist,
+	     back) with stable ids; rings, earrings, pendants, belts, bracers, gloves, masks, circlets,
+	     capes, mantles and back items; six at once; drawn round with no kit, kit meshes with it
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -220,7 +223,7 @@ do
 		table.insert(looks, { label = "build " .. b.id, look = { build = b.id } })
 	end
 	for _, a in Accessories.list do
-		if a.kind == "crystal" or a.kind == "guild" or a.kind == "licence" then
+		if not a.wear then -- (every accessory drawn of its own; a wardrobe piece is a look option above)
 			table.insert(looks, { label = a.id, look = { accessories = { a.id } } })
 		end
 	end
@@ -658,5 +661,187 @@ do
 	check(#bad == 0, "the animation layer moves the joints (every stance, swing, wind-up, roll, recoil, guard, victory), never writes Transform, and puts every joint back", first(bad))
 end
 
-print(if failures == 0 then "\nThe player's model, its gear tiers, its rank, its effects and its animation: all good." else string.format("\n%d check(s) failed.", failures))
+-- ── 9. what it wears: accessories in eight slots ──
+do
+	local SLOT_IDS = { "head", "face", "neck", "ears", "wrists", "hands", "waist", "back" }
+	local bad = {}
+	for i, id in SLOT_IDS do
+		local s = Accessories.SLOTS[i]
+		if not (s and s.id == id and type(s.name) == "string" and (s.max or 0) >= 1) then
+			table.insert(bad, "slot " .. i .. " isn't " .. id)
+		end
+	end
+	local inSlot, kinds, spots = {}, {}, {}
+	for _, a in Accessories.list do
+		local spot = Accessories.SPOTS[a.spot]
+		if not (spot and spot.slot == a.slot and table.find(SLOT_IDS, a.slot)) then
+			table.insert(bad, a.id .. " is worn in " .. tostring(a.slot) .. " at " .. tostring(a.spot))
+		end
+		if Accessories.slot(a.id) ~= a.slot then
+			table.insert(bad, "Accessories.slot(" .. a.id .. ")")
+		end
+		inSlot[a.slot] = (inSlot[a.slot] or 0) + 1
+		kinds[a.kind] = true
+		spots[a.spot .. ":" .. a.kind] = true
+		if a.wear then
+			for field, value in a.wear do
+				if not (Looks.FIELDS[field] and Looks.find(Looks.FIELDS[field], value)) then
+					table.insert(bad, a.id .. " puts on an unknown " .. field .. " " .. tostring(value))
+				end
+			end
+		end
+	end
+	local thin = {}
+	for _, id in SLOT_IDS do
+		if (inSlot[id] or 0) < 8 then
+			table.insert(thin, id .. " " .. tostring(inSlot[id] or 0))
+		end
+	end
+	check(#bad == 0 and #thin == 0, string.format("the eight slots (%s) are exposed, every accessory is worn in one at a spot of it, and each has eight pieces or more (%d in all)", table.concat(SLOT_IDS, ", "), #Accessories.list), first(bad) .. first(thin))
+	-- what people asked to wear: rings, earrings, necklaces and pendants, belts, bracers, gloves,
+	-- masks, circlets, capes and mantles, things on the back
+	local WANT = {
+		ring = "hand:ring", earring = "ear:earring", hoop = "ear:hoop", pendant = "neck:amulet", locket = "neck:locket", torc = "neck:torc",
+		belt = "waist:belt", bracer = "wrist:bracer", vambrace = "wrist:vambrace", gloves = "gloves:gloves", mask = "face:mask",
+		eyemask = "face:domino", goggles = "face:goggles", visor = "face:visor", circlet = "head:circlet", diadem = "head:diadem",
+		halo = "head:halo", cape = "back:cape", cloak = "back:cloak", mantle = "shoulder:mantle", wings = "back:wings", carry = "back:carry",
+	}
+	local lacking = {}
+	for name, key in WANT do
+		if not spots[key] then
+			table.insert(lacking, name)
+		end
+	end
+	check(#lacking == 0, "rings, earrings, pendants, lockets, torcs, belts, bracers, gloves, masks, goggles, visors, circlets, a halo, capes, cloaks, mantles, wings and things on the back are all there to wear", first(lacking))
+	-- the ids stay put: the first wave keeps its ids, every accessory is a gear item by its id
+	local KEEP = { "acc_iron_knuckle_ring", "acc_dragonheart", "acc_gatebreaker_mantle", "acc_ninth_circle", "acc_void_blades", "acc_fortress_sigil", "acc_greenwood_circlet", "acc_last_light_ring", "acc_licence_card", "acc_guild_badge", "acc_mana_pendant", "acc_deep_pearl" }
+	local gone = {}
+	for _, id in KEEP do
+		if not Accessories.find(id) then
+			table.insert(gone, id)
+		end
+	end
+	local gear = {}
+	for _, g in Accessories.gearList() do
+		gear[g.id] = g
+	end
+	for _, a in Accessories.list do
+		local g = gear[a.id]
+		if not (g and g.accessory and g.accessory.slot == a.slot) then
+			table.insert(gone, a.id .. " (gear item)")
+		end
+	end
+	check(#gone == 0, "accessory ids stay put, and every accessory is a gear item by its id with its slot", first(gone))
+
+	-- fitting: two rings on two hands, one per spot otherwise, six in all; toggling makes room
+	local fit = Accessories.fit({ "acc_iron_knuckle_ring", "acc_jade_ring", "acc_guild_signet", "acc_lucky_coin", "acc_dragonheart", "acc_guild_badge", "acc_brawler_wraps", "acc_sigil_circlet", "acc_halo_circlet", "acc_quartz_earring", "acc_raid_cape" })
+	local fitOk = #fit == 6 and fit[1] == "acc_iron_knuckle_ring" and fit[2] == "acc_jade_ring" and fit[3] == "acc_lucky_coin" and fit[4] == "acc_guild_badge" and fit[5] == "acc_sigil_circlet" and fit[6] == "acc_quartz_earring"
+	local t1 = Looks.toggleAccessory({ "acc_iron_knuckle_ring", "acc_jade_ring" }, "acc_guild_signet")
+	local t2 = Looks.toggleAccessory({ "acc_iron_knuckle_ring", "acc_brawler_wraps" }, "acc_jade_ring")
+	local togOk = #t1 == 2 and t1[1] == "acc_jade_ring" and t1[2] == "acc_guild_signet" and #t2 == 2 and t2[1] == "acc_brawler_wraps" and t2[2] == "acc_jade_ring"
+	check(fitOk and togOk, "a look wears six at once: a slot up to its max (two rings, one each hand), one per spot; a new ring makes room", table.concat(fit, ",") .. " | " .. table.concat(t1, ",") .. " | " .. table.concat(t2, ","))
+
+	-- drawn: a second ring or bracer on the left; earrings in pairs; a wardrobe piece puts its
+	-- piece of the look on
+	local drawn = {}
+	local twoRings = R6Rig.build({ accessories = { "acc_iron_knuckle_ring", "acc_jade_ring", "acc_brawler_bracer", "acc_ember_bracelet", "acc_silver_studs" } }, { rank = 3, smooth = false, weapon = false })
+	local function weldedTo(name: string, limb: string): boolean
+		local p = twoRings:FindFirstChild(name)
+		local w = p and p:FindFirstChildOfClass("WeldConstraint")
+		return w ~= nil and w.Part0 ~= nil and w.Part0.Name == limb
+	end
+	if not (weldedTo("Ring", "Right Arm") and weldedTo("Ring-2", "Left Arm") and weldedTo("Bracer", "Right Arm") and weldedTo("Bracelet-2", "Left Arm")) then
+		table.insert(drawn, "the second ring and bracer aren't on the left")
+	end
+	if not (twoRings:FindFirstChild("EarStud") and twoRings:FindFirstChild("EarStudR")) then
+		table.insert(drawn, "earrings aren't a pair")
+	end
+	for _, a in Accessories.list do
+		if a.wear then
+			local plain = R6Rig.build({ top = "tee" }, { rank = 3, weapon = false })
+			local worn = R6Rig.build({ top = "tee", accessories = { a.id } }, { rank = 3, weapon = false })
+			if extraParts(worn) <= extraParts(plain) then
+				table.insert(drawn, a.id .. " puts nothing on")
+			end
+		end
+	end
+	check(#drawn == 0, "a second ring or bracer goes on the left hand, earrings come in pairs, and every wardrobe piece (gloves, masks, capes, cloaks, wings) shows", first(drawn))
+
+	-- with no kit, every piece is drawn in shapes, not boxes: what it adds that's seen, and more
+	-- than a sliver thick, is a ball, a cylinder, a wedge or an ellipsoid (or a thin plate:
+	-- a card, a badge, a talisman, a feather, a cape)
+	local boxes = {}
+	local base = R6Rig.build({ top = "tee", skin = "light" }, { rank = 3, smooth = true, weapon = false })
+	local had = {}
+	for _, d in base:GetDescendants() do
+		if d:IsA("BasePart") then
+			had[d.Name] = true
+		end
+	end
+	for _, a in Accessories.list do
+		if not a.wear then
+			local m = R6Rig.build({ top = "tee", skin = "light", accessories = { a.id } }, { rank = 3, smooth = true, weapon = false })
+			for _, d in m:GetDescendants() do
+				if d:IsA("Part") and not had[d.Name] and d.Transparency < 0.5 and d.Shape == roblox.Enum.PartType.Block and not d:FindFirstChildOfClass("SpecialMesh") and not d:GetAttribute("Overlay") and not d:GetAttribute("OverlayExtra") then
+					local s = d.Size
+					if math.min(s.X, s.Y, s.Z) > 0.12 and math.max(s.X, s.Y, s.Z) > 0.3 then
+						table.insert(boxes, a.id .. " (" .. d.Name .. ")")
+					end
+				end
+			end
+		end
+	end
+	check(#boxes == 0, "with no kit, accessories are drawn round (balls, discs, rings, ellipsoids) or as thin plates, never a box", first(boxes, 40))
+
+	-- with the kit, every piece asks for a mesh the kit has; the eighth set's meshes are worn
+	local unknown, used = {}, {}
+	MeshLibrary.setKit(kit)
+	for _, a in Accessories.list do
+		local m = R6Rig.build({ top = "tee", accessories = { a.id } }, { rank = 3, weapon = false })
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") and not d:IsA("MeshPart") then
+				local style = d:GetAttribute("MeshStyle")
+				if type(style) == "string" then
+					used[style] = true
+					if not (kitJson and kitJson.roles[style]) then
+						table.insert(unknown, a.id .. " " .. d.Name .. " asks for " .. style)
+					end
+				end
+			end
+		end
+	end
+	MeshLibrary.setKit(nil)
+	for _, r in { "ring_band", "pendant_drop", "medallion", "chain_v", "torc", "goggles", "mask_domino", "visor_band" } do
+		if not used[r] then
+			table.insert(unknown, r .. " is never worn")
+		end
+	end
+	check(#unknown == 0, "every accessory's pieces ask for meshes the kit has, and every mesh of the eighth set is worn", first(unknown))
+
+	-- six at once on the heaviest gear set stays inside the budget (parts with no kit, triangles
+	-- with it)
+	local heavy = { "acc_mana_wings", "acc_dawn_diadem", "acc_moonstone_locket", "acc_pearl_drops", "acc_war_vambraces", "acc_last_light_ring" }
+	local look = Looks.applyPreset(Looks.DEFAULT, "tier_healer_s")
+	look.accessories = heavy
+	local rig = R6Rig.build(look, { rank = 6, class = "healer", weapon = false, smooth = true })
+	local shown = 0
+	for _, d in rig:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.99 and string.sub(d.Name, 1, 6) ~= "Weapon" then
+			shown += 1
+		end
+	end
+	MeshLibrary.setKit(kit)
+	local dressed = R6Rig.build(look, { rank = 6, class = "healer", weapon = false })
+	MeshLibrary.setKit(nil)
+	local tris = 0
+	for _, p in dressed:GetDescendants() do
+		if p:IsA("MeshPart") then
+			local role = p:GetAttribute("KitRole")
+			tris += if type(role) == "string" and kitJson and kitJson.roles[role] then kitJson.roles[role].tris else 0
+		end
+	end
+	check(shown <= 180 and tris <= 32000, string.format("six accessories on the heaviest set: %d parts with no kit (180 at most), %d triangles with it (32k at most)", shown, tris))
+end
+
+print(if failures == 0 then "\nThe player's model, its gear tiers, its rank, its effects, its animation and what it wears: all good." else string.format("\n%d check(s) failed.", failures))
 process.exit(if failures == 0 then 0 else 1)

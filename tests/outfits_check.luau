@@ -372,14 +372,9 @@ do
 		if type(look.accessories) ~= "table" or #look.accessories > Looks.MAX_ACCESSORIES then
 			table.insert(bad, "save " .. i .. ": accessories")
 		else
-			local slots = {}
-			for _, id in look.accessories do
-				local a = Accessories.find(id)
-				if not a or slots[a.slot] then
-					table.insert(bad, "save " .. i .. ": accessory " .. tostring(id))
-				elseif a then
-					slots[a.slot] = true
-				end
+			-- (each slot up to its max, each spot up to its cap: the cleaned list fits as it is)
+			if #Accessories.fit(look.accessories) ~= #look.accessories then
+				table.insert(bad, "save " .. i .. ": accessories " .. table.concat(look.accessories, ","))
 			end
 		end
 		local ok, err = pcall(build, raw)
@@ -390,7 +385,7 @@ do
 	check(#bad == 0, "old saves (gloves yes/no, missing fields, junk, too many accessories) clean to valid looks", first(bad))
 	check(Looks.clean({ gloves = true }).gloves == "gloves" and Looks.clean({ gloves = false }).gloves == "none" and Looks.clean({}).gloves == "none", "an old `gloves = true` is gloves, false or missing is none")
 	local five = Looks.clean(saves[5])
-	check(#five.accessories == 4 and five.accessories[1] == "acc_lucky_coin" and five.accessories[2] == "acc_jade_ring", "accessories: one per slot, at most four, first come first kept")
+	check(#five.accessories == 5 and five.accessories[1] == "acc_lucky_coin" and five.accessories[2] == "acc_jade_ring" and five.accessories[3] == "acc_guild_signet", "accessories: each slot up to its max (two rings, one on each hand), one per spot, at most six, first come first kept")
 	local a1 = Looks.toggleAccessory({ "acc_lucky_coin" }, "acc_dragonheart")
 	local a2 = Looks.toggleAccessory(a1, "acc_dragonheart")
 	check(#a1 == 1 and a1[1] == "acc_dragonheart" and #a2 == 0, "putting an accessory on swaps out its slot, twice takes it off")
@@ -413,8 +408,8 @@ do
 		if not Accessories.GRADE_OF[a.grade] then
 			table.insert(bad, a.id .. " has no grade")
 		end
-		if not (Accessories.KINDS[a.slot] and Accessories.KINDS[a.slot][a.kind]) then
-			table.insert(bad, a.id .. ": the rig can't draw a " .. tostring(a.kind) .. " on the " .. tostring(a.slot))
+		if not (Accessories.KINDS[a.spot] and Accessories.KINDS[a.spot][a.kind]) then
+			table.insert(bad, a.id .. ": the rig can't draw a " .. tostring(a.kind) .. " on the " .. tostring(a.spot))
 		end
 		local cheap = false
 		for _, k in a.mix do
@@ -686,7 +681,8 @@ do
 		end
 	end
 	for _, a in Accessories.list do
-		local hit = covers(build({ skin = "light", hair = 0, accessories = { a.id } }))
+		-- (a face piece: a mask, goggles, a visor, glasses is meant to)
+		local hit = if a.slot == "face" then nil else covers(build({ skin = "light", hair = 0, accessories = { a.id } }))
 		if hit then
 			table.insert(bad, a.id .. " (" .. hit .. ")")
 		end

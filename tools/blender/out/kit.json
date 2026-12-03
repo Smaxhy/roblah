@@ -1175,6 +1175,46 @@
    "tris": 640,
    "bones": 0
   },
+  "ring_band": {
+   "verts": 140,
+   "tris": 276,
+   "bones": 0
+  },
+  "pendant_drop": {
+   "verts": 42,
+   "tris": 80,
+   "bones": 0
+  },
+  "medallion": {
+   "verts": 142,
+   "tris": 280,
+   "bones": 0
+  },
+  "chain_v": {
+   "verts": 168,
+   "tris": 336,
+   "bones": 0
+  },
+  "torc": {
+   "verts": 244,
+   "tris": 476,
+   "bones": 0
+  },
+  "goggles": {
+   "verts": 130,
+   "tris": 248,
+   "bones": 0
+  },
+  "mask_domino": {
+   "verts": 188,
+   "tris": 380,
+   "bones": 0
+  },
+  "visor_band": {
+   "verts": 152,
+   "tris": 300,
+   "bones": 0
+  },
   "body_torso_slim": {
    "verts": 552,
    "tris": 1100,
