@@ -1845,6 +1845,17 @@ function App.start()
 			Forge.open(partyGui, call, toast, view)
 		end
 	end
+	-- the Auction House (client/UI/AuctionUI, under the market's name MarketUI): from the menu,
+	-- the MARKET button, or its stand on Market Street (the server pushes openAuction)
+	function actions.openAuction()
+		local okA, Auction = pcall(function()
+			return require(UI:WaitForChild("MarketUI", 2)) :: any
+		end)
+		if okA and Auction then
+			sound("click")
+			Auction.open(partyGui, call, toast)
+		end
+	end
 	function actions.openParty()
 		if state.life and state.life.party and state.life.alive and not state.busy then
 			sound("click")
@@ -2921,6 +2932,14 @@ function App.start()
 		-- (v0.20) a forge station in the city opened the Forge for us
 		if payload.openForge then
 			actions.openForge(payload.forge)
+		end
+		-- the Auction House: its stand in the city opens it; a sale, a win or an outbid refreshes it
+		if payload.openAuction then
+			actions.openAuction()
+		elseif type(payload.auction) == "table" then
+			pcall(function()
+				(require(UI:WaitForChild("MarketUI", 2)) :: any).refresh()
+			end)
 		end
 		-- (guilds) a Gate alert, the HQ's auction board, a fresh guild view (UI/GuildUi)
 		if okGuild and GuildUi and (payload.gateAlert or payload.gateAuction or payload.guilds) then

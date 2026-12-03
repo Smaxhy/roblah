@@ -870,7 +870,7 @@ Every weapon that drops is rolled for **stars**: ★ (70%), ★★ (24%, x1.35 p
 ★★★ (6%, x1.8, a light of its own). On top of that, 1 in 60 is **Shiny** (x1.45 more, +6% hit chance
 in every fight, gold trim and sparkles). Raids, breaks, Red Gates and Double Dungeons drop them;
 harder places drop better ones. A better weapon goes in your hand, the rest to your stash. These
-odds are shown in game (the Market's header); nothing changes them.
+odds are shown in game (the Auction House's BROWSE tab); nothing changes them.
 
 ### The Forge: stars and enchants (v0.20)
 
@@ -922,7 +922,8 @@ All prices in million won (`Forge.ECONOMY`):
   It's the Market's suggested price (enchants add 60% of what they cost).
 - **Workshops** sell only the plain E..C weapons, at ★ and ★★, at their worth (an E ★ is 3), and buy
   any weapon back for 35% of its worth and a quarter of what its enchants cost.
-- **The Market keeps 10% of every sale** (a money sink); the seller is paid the rest and told so.
+- **The Auction House keeps 10% of every sale** (a money sink); the seller is paid the rest and
+  told so. A listing's deposit (1% of the item's worth a 12 hours) is kept when it doesn't sell.
 - **Forging** by grade (★→★★ / ★★→★★★): E 10 / 35, D 40 / 140, C 150 / 520, B 600 / 2,100,
   A 2,500 / 9,000, S 12,000 / 45,000, plus crystals and cores.
 - **Enchanting** by grade (level I): E 5, D 20, C 75, B 300, A 1,250, S 6,000; each level costs
@@ -944,11 +945,112 @@ city: 40 crystals, 3 Gates, 2 events, 2 bounties; half the life's raids: 4 at th
 one with four costs about a third more again. A first enchant takes well under an hour at any
 rank; an S-grade ★★★ with high enchants is weeks of good play, and a status symbol.
 
-**MARKET** on the dock is the Hunters' Market (`server/HunterMarket.luau`): list a weapon for
-other players on the server to buy (up to six at once). A listed weapon is held in escrow on your
-profile, so nothing is lost if the server closes; a sale made after your life ended waits in your
-market wallet for the next one. An enchanted weapon is listed with its enchants (chips in their
-colours, on every weapon card: the Market, the Forge, the gear page).
+**MARKET** on the dock (and in the title menu) opens the Auction House, below: weapons and
+materials bought and sold on every server. An enchanted weapon is listed with its enchants (chips
+in their colours, on every weapon card: the Auction House, the Forge, the gear page).
+
+## Auction house
+
+The Hunters' Market grew into a **worldwide Auction House** (`server/AuctionHouse/`: `init`
+the rules and the handlers, `Ledger` the records and their transforms, `Stores` Roblox's services,
+`Items` what's traded, `Stand` the city's stand; `client/UI/AuctionUI.luau` the screen, which
+`MarketUI` still opens). It's a plain auction and buyout for the life's own money: no chance in
+it, nothing for Robux, no Robux traded. (This is the house for items. The Gate-rights auction for
+dungeon licences is the guilds' own: see "The Gate-rights auction" above.)
+
+**Ways in:** the MARKET button on the dock, MARKET in the title menu, and, in the walked city, the
+**AUCTION HOUSE stand** just outside Market Street's red gate (a notice board reading AUCTION
+HOUSE / EVERY SERVER, and a lectern with the prompt: **B**, or the d-pad's left). The weaponsmith's
+Forge is the stall nearest that gate.
+
+**Selling (SELL):** a weapon (any stars, Shiny, enchants: they're all in its gear id, so they
+travel with it) or materials (mana crystals; monster cores by grade). Either a **FIXED PRICE**, or
+an **AUCTION**: a starting bid, an optional buyout, and **12, 24 or 48 hours**. Before you list you
+see the suggested price (the item's worth from `Hunter/Forge`, enchants and all, and what the same
+weapon or material sold for lately, once there are three sales to go on), the **deposit**, the
+**10% fee** and what you'd get. Listing takes the item out of the life into escrow and takes the
+deposit. **TAKE BACK** while nobody has bid (the deposit is kept).
+
+**Bidding (BROWSE, MY BIDS):** the next bid beats the high bid by **5%** (at least 1); the box
+starts at the least you can bid. Your bid's money is held; when someone beats it, it comes straight
+back (to your life, or to your wallet if that life is over), and MY BIDS shows it as OUTBID with
+RAISE while the auction runs. A bid in an auction's last minute moves its end to a minute later.
+**BUY** buys out a fixed price or an auction's buyout, at once.
+
+**The end:** the high bidder gets the item; the seller gets the price less the 10% fee, and their
+deposit back. No bids: the item goes back to the seller. Whoever is offline is settled the next
+time they play, on any server. Items that can't go into the life yet (no life, a full stash, or
+that exact weapon already in hand) wait in the **auction locker** (MY LISTINGS, CLAIM).
+
+**Search:** what it is (weapons, crystals, cores), class, family, grade, stars, Shiny, an enchant,
+an element (an Infusion counts), a price range; sorted by ending soon, price either way, or newest;
+20 a page (on a phone the filters fold under FILTERS). MY LISTINGS, MY BIDS and HISTORY (won,
+sold, outbid, unsold, taken back) are yours.
+
+| The numbers | |
+|---|---|
+| Fee | 10% of the final price (`Forge.ECONOMY.marketFee`), a money sink |
+| Deposit | 1% of the item's worth a 12 hours: 1% (12h), 2% (24h), 4% (48h); back on a sale |
+| Durations | auctions 12 / 24 / 48 hours (24 by default); a fixed price 48 hours by default |
+| Bids | +5% over the high bid (at least 1); a bid in the last minute adds a minute |
+| Limits | 8 listings and 20 bids a player at once; 1..10,000,000 million won; 200 bids a listing; a write every 2 seconds and 12 a minute a player |
+| Materials' worth | a mana crystal about 2 (an hour of C-rank play over the crystals it brings); a core of grade g about an hour of rank-g play over the 4 cores it brings: E 10, D 21, C 48, B 123, A 383, S 3,018 |
+
+### How a sale stays whole
+
+The **truth** is a DataStore (`BitLeveling_AuctionHouse_v1`, `CONFIG.storeName`): `L_<id>` is a
+listing (its state, item, high bid, every bid it has seen, and the deliveries it owes), `U_<userId>`
+an inbox (deliveries waiting, and the ids already taken out). Both are only ever changed by
+UpdateAsync with one of `Ledger`'s pure, idempotent transforms, so a call that errored after it
+wrote can safely be made again. The player's profile holds their side: every escrow they have in
+the house (`data.auction.out`), the deliveries already taken in (`applied`), the locker, the
+history.
+
+A listing: **listed, (bids), then sold / expired / cancelled, then settled** (and `void`, a
+tombstone where a listing was never made). Every move between a profile and the DataStore is
+two-phase, and its first phase is a **saved profile**: the item or money leaves the life into a
+pending escrow, ProfileStore saves, and only once `OnAfterSave` shows the save holding that
+escrow's id does the listing change. Then:
+- a **crash before the listing took it** leaves a pending escrow: the player's next join asks the
+  listing (UpdateAsync) whether it went in, and if not, makes sure it never will (a tombstone, or
+  the bid marked void) and gives it back;
+- a **crash after** leaves the listing owing deliveries, written in it: whoever touches it next (the
+  buyer's or seller's next visit, any server's expiry sweep) delivers them into the inboxes, once,
+  by their fixed ids;
+- a **claim** applies an inbox to the profile, saves, and only then clears the inbox; `applied` and
+  the inbox's own memory of what it gave out keep anything from being taken twice.
+
+**Two servers buying the same listing**: UpdateAsync takes the two bids one after the other; the
+second finds it sold, writes nothing, and its money goes straight back. **Expiry has no owner**:
+every server sweeps ended listings every 30 seconds or so from the durable schedule (an
+OrderedDataStore of end times) and the index, each under a short MemoryStore lease, each with the
+same UpdateAsync (whoever is first ends it; the rest see it ended).
+
+The **index** is a copy: a MemoryStore SortedMap (one short summary a listing, by end time) that
+each server reads into a cache while someone there is browsing, plus recent sale prices and the
+sweep leases.
+MessagingService only says "something waits for player X" or "the index changed"; every server
+also looks in its players' inboxes every two minutes, so a lost message only delays. Nothing trusts
+the index or the messages.
+
+**Old escrow:** the per-server market's escrow (`data.marketEscrow`) goes into the player's locker
+on their first join (one profile, one save) and from there into the life; `data.marketWallet` is
+still the wallet a sale pays into when no life is alive.
+
+**Without the stores** (Studio without API access, the tests, the screen rig) the same API is kept
+in the server's memory and the screen says **THIS SERVER ONLY**; a live server never does that (its
+profiles are real): there the house says it's **closed for a moment** and opens when the DataStore
+answers. In Studio, turn on *Enable Studio Access to API Services* to try it worldwide (it then
+uses the real stores, as ProfileStore does).
+
+`tests/auction_check` runs several simulated servers on fake DataStore, OrderedDataStore,
+MemoryStore and MessagingService (Roblox's semantics: UpdateAsync re-runs on a conflict, JSON-only
+values, errors before and after a write, budgets, TTLs, a memory quota, dropped messages) and a fake
+ProfileStore (a crash loses what wasn't saved): every step above, two servers buying at once, a
+crash between every pair of steps, search, migration, and a fuzz of random lists, bids, buyouts,
+cancels, time jumps, players moving between servers, crashes and store faults (6 seeds of 1,000
+operations by default; `FUZZ=1500 SEEDS=40` held too). After it, every weapon exists exactly once,
+every crystal and core is there, and the money is what it was less the fees and the kept deposits.
 
 ## Classes, skills and talents
 
@@ -1457,9 +1559,10 @@ lune run tests/abilities_check                  # all 329 moves on a live server
 lune run tests/weapons_check                    # weapons, stars, Shiny, drops, the market's value
 lune run tests/weaponfx_check                   # every weapon at every rarity builds; every swing and hit draws
 lune run tests/enchant_check                    # 15 families a class, the Forge, enchants in both fights, the market fee, the economy table
+lune run tests/auction_check                    # the Auction House across simulated servers: crashes, races, the fuzz (FUZZ=n SEEDS=n)
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
 lune run tests/monsters_check                   # 172 kinds: builds, rank scaling, packs, gaits, every special, packs fighting
-lune run tests/live_ui_check                    # the news board, the R6 creator and the market build
+lune run tests/live_ui_check                    # the news board, the R6 creator, the Auction House and the Forge build
 lune run tests/cinematics_check                 # every cutscene plays, skips, queues and gives everything back; the player camera
 lune run tools/vfx/cine_sheet.luau && python3 tools/vfx/render_cine.py   # keyframes of every cutscene (tools/vfx/shots/cine_sheet.png)
 lune run tests/outfits_check                    # every outfit option, preset and accessory builds; old saves load
@@ -1497,3 +1600,10 @@ buttons on the dock.
   engine pieces they cover are tested directly by the checks above.
 - The sheet renderer doesn't draw particles, lights or SurfaceGuis on parts, so auras and glows
   are checked structurally and the faces are rendered flat.
+- The Auction House's browse reads up to 500 listings (the ones ending soonest) into a server's
+  cache, only while someone there has it open, at most every 30 seconds: a MemoryStore range read
+  costs a request unit for each entry, out of the experience's 1,000 + 100 a player a minute.
+  Past 500 live listings, search sees the 500 ending soonest; growing past that means an index
+  split by kind and grade (one range read per filter). The MemoryStore's memory (64 KB + 1 KB a
+  player online) holds roughly a thousand listing summaries; a listing the index can't hold is
+  still real (it settles on time, and the seller's next join puts it back in the index).

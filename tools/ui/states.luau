@@ -3,7 +3,8 @@
 	tests/ui_check.luau checks each one built). In the order a player gets there: the title, the
 	life creator, being born, the HUD a few years in, the cards (an everyday one, Gate incidents of
 	every kind), a check, a fight, a boss battle, the sheets and side panels, Hunter News, the
-	market, settings, the guide, a prompt, and the end of the life.
+	Auction House (browse, a bid, sell, my listings, my bids, history), settings, the guide, a
+	prompt, and the end of the life.
 
 		local States = require("./states")
 		for _, s in States.list do ... s.run(h) ... end      (s.pack: only for that pack; "other":
@@ -15,6 +16,7 @@ local Vector2, Vector3, UDim2, Enum = roblox.Vector2, roblox.Vector3, roblox.UDi
 
 local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
+local auctionSeed, auctionOutbid
 
 local function hunterLife(h, rankForm: string?, class: string?)
 	-- a grown-up awakened Hunter: the form is the licence (E to S), the flag the class
@@ -148,6 +150,61 @@ local function overlay(h)
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = h.gui
 	return gui
+end
+
+-- THE AUCTION HOUSE (server/AuctionHouse, in the rig's per-server store): listings from other
+-- Hunters, written into the store and its index the way a listing on another server would be
+local AUCTION_SELLERS = { { 9101, "Hunter Baek" }, { 9102, "Hunter Yoon" }, { 9103, "Hunter Seo" } }
+local function auctionCut(p: number): (number, number)
+	local f = math.floor(p * 0.1 + 0.5)
+	return f, p - f
+end
+auctionSeed = function(h)
+	local AH = h.require(h.serverRoot.AuctionHouse)
+	local Weapons = h.require(h.sharedRoot.Hunter.Weapons)
+	local ah = h.S.AuctionHouse
+	local Ledger = AH.Ledger
+	local t = ah.now()
+	local healer = "w_frostbite_saber_3"
+	for _, w in Weapons.list do
+		if w.class == "healer" and w.grade == 6 then
+			healer = Weapons.gearId(w.id, 3, false, { { id = "vigor", lv = 3 }, { id = "manaflow", lv = 2 } })
+			break
+		end
+	end
+	local specs = {
+		{ seller = 1, item = { k = "w", g = "w_starfall_edge_3_s+infuse_void5+keen5+leech4+precision5" }, mode = "auction", start = 400000, buyout = 900000, hours = 48, age = 3600 * 7, bids = { { 2, 420000 }, { 3, 441000 } } },
+		{ seller = 2, item = { k = "w", g = "w_frostbite_saber_2+keen3" }, mode = "fixed", start = 260, hours = 24, age = 3600 },
+		{ seller = 3, item = { k = "c", q = 250 }, mode = "fixed", start = 480, hours = 12, age = 600 },
+		{ seller = 1, item = { k = "o", r = 5, q = 3 }, mode = "auction", start = 900, hours = 12, age = 3600 * 11.5, bids = { { 2, 950 } } },
+		{ seller = 2, item = { k = "w", g = "w_ogre_greatsword_3" }, mode = "auction", start = 120, hours = 24, age = 1200 },
+		{ seller = 3, item = { k = "w", g = healer }, mode = "fixed", start = 5400, hours = 48, age = 200 },
+	}
+	for i, sp in specs do
+		local id = string.format("Lrig%04d", i)
+		local seller = AUCTION_SELLERS[sp.seller]
+		local L = Ledger.newListing({ id = id, seller = seller[1], sname = seller[2], item = sp.item, mode = sp.mode, start = sp.start, buyout = sp.buyout, dep = 1, now = t - sp.age, hours = sp.hours })
+		for j, b in sp.bids or {} do
+			L = Ledger.bid(L, { id = id .. "b" .. j, u = AUCTION_SELLERS[b[1]][1], n = AUCTION_SELLERS[b[1]][2], a = b[2] }, t - sp.age + 60 * j, auctionCut) or L
+		end
+		-- (the made-up bidders' refunds go nowhere)
+		L.dl, L.done = {}, {}
+		ah.store:update("L_" .. id, function(old)
+			return Ledger.create(old, L)
+		end)
+		ah.store:indexPut(id, Ledger.summary(L, ah.items.code(L.item)), L.ends)
+		ah.store:schedulePut(id, L.ends)
+	end
+	ah.refreshCache()
+end
+-- another Hunter outbids you: the listing takes their bid, and your money comes back
+auctionOutbid = function(h, id: string, amount: number)
+	local AH = h.require(h.serverRoot.AuctionHouse)
+	local ah = h.S.AuctionHouse
+	ah.store:update("L_" .. id, function(old)
+		return AH.Ledger.bid(old, { id = id .. "x", u = AUCTION_SELLERS[3][1], n = AUCTION_SELLERS[3][2], a = amount }, ah.now(), auctionCut)
+	end)
+	ah.touch(id)
 end
 
 -- THE COMBAT HUD (client/UI/CombatHud.luau), the way the live client shows it while you walk the
@@ -761,7 +818,7 @@ local STATES = {
 	},
 	{
 		name = "market",
-		note = "The Hunters' Market.",
+		note = "The Auction House, BROWSE: other Hunters' listings (an enchanted Shiny with bids, fixed prices, crystals, cores) and yours, filters, timers.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.ui("HunterBoard").close()
@@ -773,26 +830,81 @@ local STATES = {
 					bv.Visible = false
 				end
 			end)
-			-- something to sell and something listed: a frost saber in the stash, a shiny blade on
-			-- the market, and an enchanted one (v0.20: its enchants are chips under it)
+			-- something to sell, money for the deposits and the bids
 			for _, id in { "w_frostbite_saber_2", "w_warlord_blade_3_s", "w_crystal_longsword_1", "w_thousand_cut_2+infuse_lightning2+keen3" } do
 				pcall(h.admin, { op = "gear", id = id })
 			end
-			pcall(h.call, "mkSell", { gear = "w_warlord_blade_3_s", price = 240 })
-			pcall(h.call, "mkSell", { gear = "w_thousand_cut_2+infuse_lightning2+keen3", price = 5200 })
+			pcall(h.admin, { op = "stat", stat = "money", value = 60000 })
+			local life = h.serverLife()
+			if life then
+				life.mats = { crystals = 340, cores = { 6, 4, 3, 2, 1, 0 } }
+			end
+			auctionSeed(h)
+			-- yours: an auction and a fixed price; a bid you lead, a bid that's beaten, a buy
+			pcall(h.call, "mkSell", { item = { kind = "weapon", gear = "w_warlord_blade_3_s" }, mode = "auction", price = 240, buyout = 900, hours = 24 })
+			h.wait(2.2)
+			pcall(h.call, "mkSell", { item = { kind = "weapon", gear = "w_thousand_cut_2+infuse_lightning2+keen3" }, mode = "fixed", price = 5200, hours = 48 })
+			h.wait(2.2)
+			pcall(h.call, "mkBid", { id = "Lrig0005", amount = 130 })
+			h.wait(2.2)
+			pcall(h.call, "mkBid", { id = "Lrig0004", amount = 1000 })
+			h.wait(2.2)
+			auctionOutbid(h, "Lrig0004", 1100)
+			h.wait(2.2)
+			pcall(h.call, "mkBuy", { id = "Lrig0002" })
+			h.wait(2.5)
 			local Market = h.ui("MarketUI")
-			Market.open(overlay(h), function(action, payload)
+			h.auction = Market.open(overlay(h), function(action, payload)
 				return h.call(action, payload)
 			end, nil)
 			h.wait(0.8)
 		end,
 	},
 	{
-		name = "market-sell",
-		note = "The Hunters' Market, SELL: your weapons with a price box.",
+		name = "market-bid",
+		note = "The Auction House: PLACE A BID on an enchanted Shiny, the least you can bid filled in.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Tab_sell"), "no SELL tab")
+			h.auction.bid()
+			h.wait(0.4)
+			h.assert(h.find("BidBox") ~= nil, "no bid box")
+		end,
+	},
+	{
+		name = "market-sell",
+		note = "The Auction House, SELL: a weapon put up for auction: start, buyout, 12/24/48 hours, the suggestion, the deposit and the fee.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Back")
+			h.wait(0.2)
+			h.auction.sell(2, "auction")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "market-listings",
+		note = "The Auction House, MY LISTINGS: your auction and your fixed price, their timers, TAKE BACK.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.tab("listings")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "market-bids",
+		note = "The Auction House, MY BIDS: one you lead, one you were outbid on (RAISE).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.tab("bids")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "market-history",
+		note = "The Auction House, HISTORY: what you won, what came back.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.tab("history")
 			h.wait(0.4)
 		end,
 	},

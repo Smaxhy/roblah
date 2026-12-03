@@ -816,7 +816,8 @@ if okInstall and serverLog.onServer then
 	if okM then
 		local item = "w_starfall_edge_3_s+infuse_void5+keen5+leech4+precision5"
 		life.stash = { item }
-		life.money = 0
+		-- (the Auction House takes a listing deposit, and gives it back when it sells)
+		life.money = 50000
 		buyerLife.money = 3000000
 		local sold = S.handlers.mkSell(serverPlayer, session, { gear = item, price = 1000000 })
 		local listing = nil
@@ -829,7 +830,7 @@ if okInstall and serverLog.onServer then
 		local bought = listing and S.handlers.mkBuy(buyerPlayer, buyerSession, { id = listing.id })
 		local fee = Forge.marketCut(1000000)
 		check(bought and bought.ok and (buyerLife.gear.weapon == item or table.find(buyerLife.stash or {}, item) ~= nil) and buyerLife.money == 2000000, "the buyer gets the weapon whole, enchants and all, and pays the price", bought and bought.error)
-		check(life.money == 1000000 - fee and fee == 100000, string.format("the seller is paid the price less the market's %d%% fee (%d kept)", math.floor(Forge.ECONOMY.marketFee * 100), fee))
+		check(life.money == 50000 + 1000000 - fee and fee == 100000, string.format("the seller is paid the price less the market's %d%% fee (%d kept), and the deposit back", math.floor(Forge.ECONOMY.marketFee * 100), fee), life.money)
 	end
 end
 check(#warnings == 0, "nothing warned along the way", warnings[1])
