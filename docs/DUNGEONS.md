@@ -471,18 +471,23 @@ integration test is `tests/abilities_check` ("walking into a Gate").
 There is no Studio in the build, so the pictures are made in Blender from the same Parts:
 
 ```
-lune run tools/blender/dump_layout.luau -- dungeon [places] [rank=N] [walk] [layout=<kind>]   # -> out/dungeon.json
+lune run tools/blender/dump_layout.luau -- dungeon [places] [rank=N] [walk] [layout=<kind>] [seed=N]   # -> out/dungeon.json
 tools/blender/run.sh preview.py dungeon [places] [top,entry,hall,boss]
 lune run tools/blender/world_layout.luau                                    # every place, for the world kit
 tools/blender/run.sh world_preview.py [places] [top,entry,hall,boss] [before,after]   # with the kit on
 ```
 
 `-- dungeon [places] rank=N walk` builds each place as the raid of that rank is walked (every hall
-and the boss room, laid out as the place lays them, or as `layout=` says), and the top view shows it
-all. Without them, the dump builds each place as three rooms (two halls and its boss room), stands
+and the boss room, laid out as the place lays them, or as `layout=` says; `seed=` walks another),
+and the top view shows it all: a fork's other side and a maze's dead ends too, each room's overheads
+off above its own floor, and a tower from the side with its near wall off. Without them, the dump builds each place as three rooms (two halls and its boss room), stands
 the game's own models in it for scale (a Hunter by the entry, a few of the place's monsters, the boss
 at its size), and writes every Part and light with four cameras: from above with the roofs off, and
 from a character's eye at the entry, in the second hall and in the boss room. The preview renders
 them lit by nothing but the dungeon's own lights; `world_preview.py` lays the world kit over them
 first. Blender's light is not Roblox's: the pictures show shape, scale and colour faithfully,
-brightness only roughly.
+brightness only roughly (`DUNGEON_LIGHT` scales the dungeon's lamps, 4 by default: the open-sky
+places read better at 1; `WORLD_VIEW=AgX WORLD_EXPOSURE=-0.3` keeps their highlights in
+`world_preview.py`, as the sheets of every kind above were made).
+
+![Three raids as they are walked: a fork, a maze, platforms](images/dungeon_walks.jpg)
