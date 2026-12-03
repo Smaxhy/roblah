@@ -49,6 +49,9 @@ events (world boss, break waves, Gate storm, crystal rain, red alarm, patrol) wh
 
 ### Tools
 
+The basics are below. Section 3 lists everything by area: Blender, OpenCV, QRemeshify,
+GarmentCode, BlenderProc, the MCP servers and the Claude Code skill.
+
 | Tool | Version used | For |
 |---|---|---|
 | [Lune](https://github.com/lune-org/lune) | 0.10.4 | every test, the offline UI renderer, the build scripts |
@@ -90,7 +93,58 @@ This renders the real client UI offline (ViewportFrames included). States live i
 
 ---
 
-## 3. What's built (recap)
+## 3. Skills and tools, by area
+
+What you (or a new session) need for each part of the project: the Claude Code skills and MCP
+servers, the software, and the know-how.
+
+### Claude Code skills and MCP servers
+
+| Name | What it's for | How to use it |
+|---|---|---|
+| `new-life-game` (this repo's skill) | makes a whole new life-sim game from a prompt with this blueprint, then checks and builds it | `.claude/skills/new-life-game/SKILL.md`; type `/new-life-game` in a Claude Code session on this repo |
+| Roblox Studio MCP (built into Studio) | lets a Claude Code session on your computer run Luau in your open place and read the output: play-testing, importing meshes, checking things live | Studio: **Assistant > Manage MCP Servers**, turn it on, **Quick Connect** for Claude Code ([Roblox's guide](https://create.roblox.com/docs/studio/mcp)) |
+| This repo's Studio bridge | the same from any terminal, with no MCP; it writes the mesh id files back into the repo | `python3 tools/studio_bridge/bridge.py serve`, then the plugin's **BRIDGE > Connect** |
+| Blender MCP ([ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)) | lets an AI drive Blender's window for hands-on modelling (the `tools/blender` scripts don't need it) | install its add-on in Blender and connect it; the MCP server runs with `uv`. A `.mcp.json` for it arrives with the Blender toolchain stream (section 6) |
+| Subagents in git worktrees | how the big streams were run side by side | Claude Code's Agent tool with worktree isolation. In a cloud session, worktrees vanish with the session: merge each stream as soon as it's done |
+
+A cloud Claude Code session can't open Roblox Studio or Blender's window. It runs everything
+headless (Lune, Rojo, the `bpy` module) and needs you, or an MCP connection on your computer, for
+anything inside Studio.
+
+### Software by area
+
+| Area | Install | Notes |
+|---|---|---|
+| Code, tests, builds | Lune 0.10.4, Rojo 7.4.4, Python 3.11+ | Lune and Rojo are single binaries from their GitHub releases (or a toolchain manager such as Rokit) |
+| Playing and publishing | Roblox Studio | Game Settings > Security: turn on **Enable Studio Access to API Services** (DataStores, MemoryStore). The bridge also needs **Allow HTTP Requests** |
+| The Studio plugin | built by `bash tools/build_plugin.sh` | copy `build/BitLevelingStudio.rbxmx` into Studio's Plugins folder |
+| UI screenshots | nothing extra for `lune run tools/ui/screens`; Node 22 + Chromium only for `build_game.sh --shots` | |
+| Blender meshes | `bpy` 5.3 and Pillow, which `tools/blender/run.sh` puts in a venv on first run (or Blender 5.x desktop) | Python 3.11+ (3.13 works). Headless: no Blender window needed |
+| OpenCV: render checks, contact sheets, the `--cv` texture pass | `opencv-python-headless` and `numpy` in the Blender venv | arrives with the Blender toolchain stream; `tools/blender/setup_tools.sh` installs it |
+| QRemeshify: quad remeshing | the QRemeshify add-on and QuadWild's native libraries, built from source | needs `cmake` and a C++ compiler; without them `tools/blender/remesh.py` uses Blender's own remesher. Arrives with the Blender toolchain stream |
+| GarmentCode: clothes from sewing patterns | `pygarment` (pip) | `tools/blender/garments.py` sews patterns and drapes them on an R6 body. Arrives with the Blender toolchain stream |
+| BlenderProc: dataset-style showcase renders | `blenderproc` 2.8 in its own Python 3.11 venv with `bpy==4.2.0` and `USE_EXTERNAL_BPY_MODULE=1` | optional. BlenderProc wants Blender 4.2, so it can't share the Blender 5 venv. `tools/blender/beauty.py` does the same lighting in the normal venv |
+| Effect textures | Python + Pillow (numpy and OpenCV for `--cv`) | `tools/vfx/make_textures.py` writes `tools/vfx/out/*.png` |
+| Sound ids | Python, internet | `python3 tools/sfx/verify_ids.py` checks every id against the Creator Store |
+| Publishing meshes from a terminal | a Roblox Open Cloud API key with asset write access | only for `tools/upload_all.sh`; the plugin and the bridge don't need one |
+
+### Know-how by area
+
+| Area | What helps to know |
+|---|---|
+| Game code | Luau and its types; Roblox's client/server split; RemoteEvents and RemoteFunctions; DataStores (the game uses ProfileStore); MemoryStore; StreamingEnabled; CFrame math |
+| Screens | Roblox GUI objects (Frames, UIListLayout, UIScale, ViewportFrame), TweenService, layouts that hold at phone width (390 px) |
+| Writing content | the canon rules (`BITLEVELING_CANON.md`), Roblox's Community Standards, the card and condition format (`CONTENT_GUIDE.md`) |
+| 3D and meshes | Blender's Python API (`bpy`, `bmesh`); clean topology and UVs; FBX export; Roblox's per-mesh triangle limits and MeshPart import; EditableMesh and `AssetService:CreateAssetAsync` (how the plugin publishes) |
+| Effects and cutscenes | ParticleEmitters, Beams, Trails, textures with alpha; the cutscene contract in `BITLEVELING.md` (Cutscenes and the camera) |
+| Economy and auctions | DataStore `UpdateAsync`, idempotent operations, two-phase escrow (`BITLEVELING.md`, How a sale stays whole) |
+| Testing | Lune; the fake Roblox server in `tests/harness.luau`; the offline UI renderer |
+| Publishing | publishing from Studio, Team Test (two players, two servers for the Auction House), the Creator Dashboard (meshes and images go through moderation), the experience questionnaire for the age rating |
+
+---
+
+## 4. What's built (recap)
 
 | Area | What it has | Main files |
 |---|---|---|
@@ -121,7 +175,7 @@ This renders the real client UI offline (ViewportFrames included). States live i
 
 ---
 
-## 4. Where things are
+## 5. Where things are
 
 ```
 src/shared/Engine/          the life-sim engine (any pack)
@@ -144,7 +198,7 @@ Games other than BitLeveling in the repo (City, Undermere, Emberhold) are the ki
 
 ---
 
-## 5. Work in progress when this page was written
+## 6. Work in progress when this page was written
 
 Each of these runs in its own git worktree under `.claude/worktrees/` and only reaches the
 branch once it's reviewed, merged and checked. **If the session ends before a stream merges, that
@@ -163,7 +217,7 @@ it again from the brief below.
 
 ---
 
-## 6. What still needs doing
+## 7. What still needs doing
 
 In order of what matters most for a real launch.
 
@@ -214,13 +268,14 @@ In order of what matters most for a real launch.
 
 ---
 
-## 7. Continuing with Claude Code
+## 8. Continuing with Claude Code
 
 Open a session on `smaxhy/roblah`, branch `claude/ecstatic-davinci-cwtaud`, and start with:
 
-> Read docs/HANDOFF.md, then docs/BITLEVELING.md. Continue BitLeveling from section 5 and 6 of
-> the handoff. Keep the canon and Roblox-safety rules, run the checks in section 2 before every
-> commit, and update docs/HANDOFF.md as things finish.
+> Read docs/HANDOFF.md, then docs/BITLEVELING.md. Continue BitLeveling from sections 6 and 7 of
+> the handoff. Keep the canon and Roblox-safety rules, set up the tools in section 3 for the area
+> you work on, run the checks in section 2 before every commit, and update docs/HANDOFF.md as
+> things finish.
 
 Things that bit before, worth telling a new session:
 
