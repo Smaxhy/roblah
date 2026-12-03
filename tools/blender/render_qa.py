@@ -296,7 +296,9 @@ def main(argv=None):
         return 2
     fail_on = tuple(x.strip().upper() for x in a.fail_on.split(",") if x.strip())
     rows = run(paths, dups=not a.no_dups, fail_on=fail_on, dup_is_warning=a.warn_dups, dups_across=a.dups_across)
-    base = a.targets[0] if len(a.targets) == 1 and os.path.isdir(a.targets[0]) else None
+    # names relative to what the targets share, so frames of the same name in two folders differ
+    dirs = [os.path.abspath(t if os.path.isdir(t) else os.path.dirname(t) or ".") for t in a.targets]
+    base = os.path.commonpath(dirs) if dirs else None
     print(table(rows, base))
     if a.json:
         with open(a.json, "w") as fh:
