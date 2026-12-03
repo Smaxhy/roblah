@@ -398,8 +398,8 @@ function AuctionHouse.new(S: any, opts: any?): any
 		if type(d.money) == "number" and d.money > 0 then
 			payTo(data, math.floor(d.money))
 		end
-		if d.item ~= nil then
-			giveTo(data, a, d.item, d.id)
+		if d.give ~= nil then
+			giveTo(data, a, d.give, d.id)
 		end
 		if type(d.closes) == "string" then
 			a.out[d.closes] = nil
@@ -614,7 +614,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		local data = session.profile.Data
 		local a = book(data)
 		local uid = player.UserId
-		local ok, box = store:get("U_" .. uid)
+		local ok, box = store:fresh("U_" .. uid)
 		if not ok then
 			return false
 		end
@@ -713,6 +713,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 						if not cache.byId[L.id] then
 							indexLive(L)
 							store:schedulePut(L.id, L.ends)
+							pingIndex()
 						end
 					end
 				end
@@ -820,6 +821,10 @@ function AuctionHouse.new(S: any, opts: any?): any
 		local q = { sort = "ending", page = 1 }
 		if type(raw) ~= "table" then
 			return q
+		end
+		-- (an action carries the search it was made from, so its answer shows the same page)
+		if type(raw.query) == "table" then
+			raw = raw.query
 		end
 		if KINDS[raw.kind] then
 			q.kind = raw.kind
@@ -1090,9 +1095,8 @@ function AuctionHouse.new(S: any, opts: any?): any
 		return false
 	end
 
-	local function reply(player: any, session: any, extra: any): any
-		extra.market = view(player, session, extra.query)
-		extra.query = nil
+	local function reply(player: any, session: any, extra: any, payload: any?): any
+		extra.market = view(player, session, payload)
 		return extra
 	end
 
@@ -1157,9 +1161,14 @@ function AuctionHouse.new(S: any, opts: any?): any
 		if not lock(uid, true) then
 			return { ok = false, error = "Still working on your last move." }
 		end
+		-- (the lock may have waited: look again, then take it)
+		life = lifeOf(data)
+		if not life or not items.has(life, item) or (life.money or 0) < dep or not items.take(life, item) then
+			unlock(uid)
+			return reply(player, session, { ok = false, error = "That changed while you waited. Look again." }, payload)
+		end
 		-- 1) out of the life, into escrow
 		local id = newId("L")
-		items.take(life, item)
 		life.money -= dep
 		local op = { k = "list", L = id, item = item, dep = dep, st = "pending", t = now(), mode = if auction then "auction" else "fixed", start = price, buyout = if auction then buyout else price, hours = hours }
 		a.out[id] = op
@@ -1171,7 +1180,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 			payTo(data, dep)
 			inflight[id] = nil
 			unlock(uid)
-			return reply(player, session, { ok = false, error = "Your save didn't answer, so nothing was listed. Try again in a moment." })
+			return reply(player, session, { ok = false, error = "Your save didn't answer, so nothing was listed. Try again in a moment." }, payload)
 		end
 		-- 3) the listing, made once
 		local L = Ledger.newListing({ id = id, seller = uid, sname = player.DisplayName, item = item, mode = op.mode, start = price, buyout = buyout, dep = dep, now = now(), hours = hours })
@@ -1203,7 +1212,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 			res = { ok = false, error = "The Auction House is slow to answer. Your item is safe: it's listed, or it comes back to you shortly." }
 		end
 		unlock(uid)
-		return reply(player, session, res)
+		return reply(player, session, res, payload)
 	end
 
 	-- ── BID and BUY ──
@@ -1241,8 +1250,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		end
 		local function done(res: any): any
 			unlock(uid)
-			res.query = type(payload) == "table" and payload.query or nil
-			return reply(player, session, res)
+			return reply(player, session, res, payload)
 		end
 		local okGet, L = store:get("L_" .. id)
 		if not okGet then
@@ -1286,8 +1294,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 		if n >= CFG.maxBids then
 			return done({ ok = false, error = string.format("You can have %d bids out at once.", CFG.maxBids) })
 		end
-		if (life.money or 0) < amount then
-			return done({ ok = false, error = string.format("You need %d million won (you have %d).", amount, math.floor(life.money or 0)) })
+		life = lifeOf(data)
+		if not life or (life.money or 0) < amount then
+			return done({ ok = false, error = string.format("You need %d million won (you have %d).", amount, math.floor(life and life.money or 0)) })
 		end
 		-- 1) the money leaves the life, into escrow
 		local opId = newId("B")
@@ -1359,10 +1368,10 @@ function AuctionHouse.new(S: any, opts: any?): any
 		local id = type(payload) == "table" and payload.id
 		local op = type(id) == "string" and a.out[id]
 		if type(op) ~= "table" or op.k ~= "list" then
-			return reply(player, session, { ok = false, error = "That listing isn't yours, or it has ended." })
+			return reply(player, session, { ok = false, error = "That listing isn't yours, or it has ended." }, payload)
 		end
 		if op.st ~= "placed" then
-			return reply(player, session, { ok = false, error = "It's still being listed. Try again in a moment." })
+			return reply(player, session, { ok = false, error = "It's still being listed. Try again in a moment." }, payload)
 		end
 		if tooSoon(uid) then
 			return { ok = false, error = "One moment..." }
@@ -1391,7 +1400,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 			res = { ok = false, error = CLOSED }
 		end
 		unlock(uid)
-		return reply(player, session, res)
+		return reply(player, session, res, payload)
 	end
 
 	-- ── OPEN / SEARCH / CLAIM ──
@@ -1547,7 +1556,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 		if msg.k == "d" and type(msg.u) == "number" and sessionFor(msg.u) then
 			wantClaim[msg.u] = true
 		elseif msg.k == "i" then
+			-- (another server changed the index: the next look reads it again)
 			lastCache = -1e9
+			cache.at = math.min(cache.at, clock() - CFG.browseFresh + 2)
 		end
 	end
 	if store then
@@ -1586,7 +1597,11 @@ function AuctionHouse.install(S: any): any?
 		-- (a live server whose DataStore didn't answer: open the house when it does)
 		task.spawn(function()
 			for _ = 1, 60 do
+				local t0 = os.clock()
 				task.wait(60)
+				if os.clock() - t0 < 1 then
+					return
+				end
 				local s2, m2 = Stores.open(name)
 				if s2 and m2 ~= "closed" then
 					ah = AuctionHouse.new(S, { store = s2 })
@@ -1619,10 +1634,18 @@ function AuctionHouse.install(S: any): any?
 	function handlers.mkClaim(player, session, payload)
 		return S.AuctionHouse.claimNow(player, session, payload)
 	end
-	-- the background, every couple of seconds (joins, claims, sweeps, the cache)
+	-- the background, every couple of seconds (joins, claims, sweeps, the cache). (A test's
+	-- task.wait that doesn't wait would spin this forever: it stops if waiting takes no time)
 	task.spawn(function()
-		while true do
+		local idle = 0
+		while idle < 3 do
+			local t0 = os.clock()
 			task.wait(2)
+			if os.clock() - t0 < 0.5 then
+				idle += 1
+			else
+				idle = 0
+			end
 			local ok, err = pcall(function()
 				S.AuctionHouse.step()
 			end)

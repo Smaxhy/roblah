@@ -13,7 +13,9 @@
 		  settled? }
 		st: listed -> sold | expired | cancelled -> settled        (void: a tombstone, see below)
 	A DELIVERY  what a listing owes someone; it goes into their inbox
-		{ id, to, money?, item?, closes?, why, L, price?, fee?, dep?, t }
+		{ id, to, money?, give?, item, closes?, why, L, price?, fee?, dep?, t }
+		give: the item handed over (only an "i:" delivery has one); item: the item it's about
+		(for its line in the history: a seller's pay names what sold, and hands over money)
 		id is fixed by what it is: "i:<L>" the item (to the winner, or back to the seller),
 		"p:<L>" the seller's pay, "r:<bidOp>" an outbid bidder's money back. closes: the op in the
 		receiver's profile it settles (a seller's op is the listing id; a bidder's is the bid op).
@@ -123,7 +125,7 @@ local function sell(L: any, now: number, cut: (number) -> (number, number))
 	L.winner = h.u
 	L.wname = h.n
 	L.ended = now
-	table.insert(L.dl, { id = "i:" .. L.id, to = h.u, item = L.item, closes = h.op, why = "won", L = L.id, price = h.a, t = now })
+	table.insert(L.dl, { id = "i:" .. L.id, to = h.u, give = L.item, item = L.item, closes = h.op, why = "won", L = L.id, price = h.a, t = now })
 	table.insert(L.dl, { id = "p:" .. L.id, to = L.seller, money = paid + (L.dep or 0), closes = L.id, why = "sold", L = L.id, item = L.item, price = h.a, fee = fee, dep = L.dep, t = now })
 end
 
@@ -200,7 +202,7 @@ function Ledger.expire(old: any, now: number, cut: (number) -> (number, number))
 	end
 	old.st = "expired"
 	old.ended = now
-	table.insert(old.dl, { id = "i:" .. old.id, to = old.seller, item = old.item, closes = old.id, why = "expired", L = old.id, dep = old.dep, t = now })
+	table.insert(old.dl, { id = "i:" .. old.id, to = old.seller, give = old.item, item = old.item, closes = old.id, why = "expired", L = old.id, dep = old.dep, t = now })
 	return old, "expired"
 end
 
@@ -227,7 +229,7 @@ function Ledger.cancel(old: any, uid: number, now: number): (any?, string)
 	old.st = "cancelled"
 	old.why = "cancelled"
 	old.ended = now
-	table.insert(old.dl, { id = "i:" .. old.id, to = old.seller, item = old.item, closes = old.id, why = "cancelled", L = old.id, dep = old.dep, t = now })
+	table.insert(old.dl, { id = "i:" .. old.id, to = old.seller, give = old.item, item = old.item, closes = old.id, why = "cancelled", L = old.id, dep = old.dep, t = now })
 	return old, "cancelled"
 end
 

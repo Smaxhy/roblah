@@ -27,6 +27,7 @@
 	                                 might have written is safe). value: what was written, or
 	                                 what was there when nothing was
 	store:get(key)                -> ok, value            (GetAsync: may be up to 4s old)
+	store:fresh(key)              -> ok, value            (the latest: an UpdateAsync that writes nothing)
 	store:schedulePut(id, ends), store:scheduleRemove(id), store:scheduleDue(now, n) -> { id }
 	store:indexPut(id, summary, ends), store:indexRemove(id), store:indexScan(max) -> { {id, v} }
 	store:salesAdd(key, number), store:salesScan() -> { [key] = { numbers } }
@@ -381,6 +382,14 @@ function Stores.wrap(services: any, opts: any?): any
 			backoff *= 2
 		end
 		return false, nil, nil
+	end
+
+	-- a read past GetAsync's 4-second cache (an UpdateAsync that writes nothing)
+	function store:fresh(key: string): (boolean, any)
+		local ok, value = store:update(key, function(old: any)
+			return nil, "read"
+		end)
+		return ok, value
 	end
 
 	function store:get(key: string): (boolean, any)
