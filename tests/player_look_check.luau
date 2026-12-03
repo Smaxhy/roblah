@@ -72,7 +72,7 @@ local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] 
 local function extraParts(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and not BODY[d.Name] and string.sub(d.Name, 1, 4) ~= "Hair" and string.sub(d.Name, 1, 6) ~= "Weapon" and not d:GetAttribute("KitOnly") then
+		if d:IsA("BasePart") and not BODY[d.Name] and string.sub(d.Name, 1, 4) ~= "Hair" and string.sub(d.Name, 1, 6) ~= "Weapon" and not d:GetAttribute("KitOnly") and not d:GetAttribute("BodyDetail") and not d:GetAttribute("OverlayExtra") then
 			n += 1
 		end
 	end
@@ -92,7 +92,7 @@ local LETTERS = { "E", "D", "C", "B", "A", "S" }
 -- ── 1. the gear tiers ──
 do
 	local bad, budget, glow, grow = {}, {}, {}, {}
-	local count = 0
+	local count, worstShown, worstId = 0, 0, ""
 	for _, cls in Looks.CLASSES do
 		local parts = {}
 		for r = 1, 6 do
@@ -134,6 +134,20 @@ do
 			end
 			local n = extraParts(rig)
 			parts[r] = n
+			-- (everything drawn with no kit: the body's rounded stand-ins, the face, the hair, the
+			-- shapes each piece is drawn with)
+			local shown = 0
+			for _, d in rig:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 0.99 and string.sub(d.Name, 1, 6) ~= "Weapon" then
+					shown += 1
+				end
+			end
+			if shown > worstShown then
+				worstShown, worstId = shown, g.id
+			end
+			if shown > 160 then
+				table.insert(budget, g.id .. " draws " .. shown .. " parts with no kit")
+			end
 			if n > 62 then
 				table.insert(budget, g.id .. " " .. n)
 			end
@@ -147,7 +161,7 @@ do
 		end
 	end
 	check(count == 36 and #bad == 0, string.format("every class has a whole gear set at every rank, E to S (%d sets), that builds", count), first(bad))
-	check(#budget == 0, "every gear set stays within 62 parts over the body", first(budget))
+	check(#budget == 0, string.format("every gear set stays within 62 pieces over the body, and draws at most 160 parts with no kit (worst %s, %d)", worstId, worstShown), first(budget))
 	check(#glow == 0, "A and S sets glow (rune inlays, a core, trims: four lit pieces or more)", first(glow))
 	check(#grow == 0, "each class's gear grows from E to S (S has a dozen pieces more)", first(grow))
 end

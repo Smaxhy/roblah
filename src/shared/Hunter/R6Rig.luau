@@ -3234,7 +3234,7 @@ end
 
 -- ── the clothes and the gear ──
 local RING_ROLES = {
-	band = true, band_wide = true, band_flare = true, band_roll = true, tube = true, tube_plate = true, bracer = true,
+	band = true, band_cord = true, band_wide = true, band_flare = true, band_roll = true, tube = true, tube_plate = true, bracer = true,
 	tube_flare = true, sleeve_cap = true, sleeve_long = true, torso_shell = true, cuirass = true, cuirass_muscle = true,
 	cuirass_ornate = true, mantle = true, collar = true, skirt_pleat = true, robe_skirt = true, robe_sleeve = true,
 	gauntlet = true, tassets = true, belt_ornate = true, gorget = true, greave = true, coat_skirt = true, robe = true,
@@ -3305,7 +3305,7 @@ local function smoothPass(ctx: any)
 				wc.Parent = w
 				w.Parent = model
 			end
-		elseif role and RING_ROLES[role] and math.min(s.X, s.Z) >= 0.6 and s.Y >= 0.1 then
+		elseif role and RING_ROLES[role] and math.min(s.X, s.Z) >= 0.6 and s.Y >= 0.04 then
 			giveWay(p)
 			if math.abs(s.X - s.Z) <= 0.28 * math.max(s.X, s.Z) then
 				roundTube(model, p, math.max(s.X, s.Z), s.Y)

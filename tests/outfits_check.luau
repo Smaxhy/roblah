@@ -201,7 +201,9 @@ local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] 
 local function extraParts(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") and not BODY[d.Name] and string.sub(d.Name, 1, 4) ~= "Hair" and string.sub(d.Name, 1, 6) ~= "Weapon" and not d:GetAttribute("KitOnly") then
+		-- (with no kit: the body's rounded stand-ins and the face of parts are the body, and a piece drawn
+		-- as several shapes counts once: R6Rig smoothPass)
+		if d:IsA("BasePart") and not BODY[d.Name] and string.sub(d.Name, 1, 4) ~= "Hair" and string.sub(d.Name, 1, 6) ~= "Weapon" and not d:GetAttribute("KitOnly") and not d:GetAttribute("BodyDetail") and not d:GetAttribute("OverlayExtra") then
 			n += 1
 		end
 	end
@@ -643,7 +645,8 @@ do
 	local function covers(model): string?
 		local head = model:FindFirstChild("Head")
 		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") and not BODY[p.Name] and p.Transparency < 0.4 and string.sub(p.Name, 1, 6) ~= "Weapon" then
+			-- (the face of parts, with no kit, is the face itself: R6Rig faceParts)
+			if p:IsA("BasePart") and not BODY[p.Name] and not p:GetAttribute("BodyDetail") and p.Transparency < 0.4 and string.sub(p.Name, 1, 6) ~= "Weapon" then
 				local cf = head.CFrame:ToObjectSpace(p.CFrame)
 				local s = p.Size / 2
 				local lo, hi = roblox.Vector3.new(math.huge, math.huge, math.huge), roblox.Vector3.new(-math.huge, -math.huge, -math.huge)
