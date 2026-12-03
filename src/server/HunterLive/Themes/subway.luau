@@ -10,7 +10,7 @@ return function(K)
 	return {
 		names = { halls = { "Platform Two", "The Interchange", "The Down Tunnel", "The Last Stop" }, boss = "The Depot", ["break"] = "The Collapsed Concourse" },
 		floor = { rgb(118, 116, 112), M.Concrete },
-		wall = { rgb(204, 206, 198), M.CeramicTiles },
+		wall = { rgb(159, 161, 154), M.CeramicTiles },
 		roof = { rgb(70, 72, 74), M.Concrete },
 		trim = { rgb(60, 62, 66), M.Metal },
 		bands = { { 10, 2.6, STRIPE, M.SmoothPlastic } },

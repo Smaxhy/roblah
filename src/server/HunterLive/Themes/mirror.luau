@@ -8,7 +8,7 @@ return function(K)
 	local SILVER, GLASS, VELVET = rgb(200, 204, 214), rgb(170, 186, 200), rgb(110, 20, 40)
 	return {
 		names = { halls = { "The Long Reflection", "The Second Room", "The Hall of Faces", "The Wrong Way" }, boss = "The Duchess's Glass", ["break"] = "The Broken Glass" },
-		floor = { rgb(196, 196, 200), M.Marble },
+		floor = { rgb(153, 153, 156), M.Marble },
 		wall = { rgb(60, 56, 70), M.Fabric },
 		roof = { rgb(40, 36, 48), M.Marble },
 		trim = { rgb(200, 204, 214), M.Metal },

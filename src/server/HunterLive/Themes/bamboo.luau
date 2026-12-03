@@ -17,7 +17,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Whispering Stand", "The Stone Path", "The Koi Pond", "The Lantern Turn" }, boss = "The Moon-Viewing Clearing", ["break"] = "The Trampled Stand" },
-		floor = { rgb(176, 170, 150), M.Pebble },
+		floor = { rgb(137, 133, 117), M.Pebble },
 		wall = { rgb(110, 150, 80), M.Grass },
 		trim = { rgb(120, 92, 60), M.Wood },
 		light = rgb(220, 255, 190),

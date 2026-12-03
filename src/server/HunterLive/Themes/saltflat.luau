@@ -17,8 +17,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The White Crust", "The Mirror Pan", "The Bone Field", "The Shimmer" }, boss = "The Basilisk's Pan", ["break"] = "The Cracked Pan" },
-		floor = { rgb(196, 192, 182), M.Salt },
-		wall = { rgb(172, 166, 152), M.Salt },
+		floor = { rgb(153, 150, 142), M.Salt },
+		wall = { rgb(134, 129, 119), M.Salt },
 		trim = { rgb(180, 176, 166), M.Limestone },
 		light = rgb(255, 252, 240),
 		bright = 3.6,

@@ -20,8 +20,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Colonnade", "The Hall of Statues", "The Golden Bridge", "The Starlit Court" }, boss = "The Throne of Light", ["break"] = "The Fallen Colonnade" },
-		floor = { rgb(200, 196, 186), M.Marble },
-		wall = { rgb(188, 184, 174), M.Marble },
+		floor = { rgb(156, 153, 145), M.Marble },
+		wall = { rgb(147, 144, 136), M.Marble },
 		trim = { rgb(220, 180, 90), M.Metal },
 		bands = { { 2, 1.2, GOLD, M.Metal } },
 		light = rgb(255, 246, 220),

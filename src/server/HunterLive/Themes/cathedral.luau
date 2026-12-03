@@ -9,8 +9,8 @@ return function(K)
 	local PANES = { rgb(255, 90, 140), rgb(90, 180, 255), rgb(170, 110, 255), rgb(120, 255, 210), rgb(255, 210, 100) }
 	return {
 		names = { halls = { "The Nave of Light", "The Prism Aisle", "The Choir", "The Chapter House" }, boss = "The Crystal Altar", ["break"] = "The Shattered Nave" },
-		floor = { rgb(184, 184, 196), M.Marble },
-		wall = { rgb(190, 200, 224), M.Glass },
+		floor = { rgb(144, 144, 153), M.Marble },
+		wall = { rgb(148, 156, 175), M.Glass },
 		roof = { rgb(120, 110, 170), M.Glass },
 		trim = { rgb(230, 236, 250), M.Marble },
 		light = rgb(220, 200, 255),

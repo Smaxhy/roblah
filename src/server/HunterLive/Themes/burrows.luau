@@ -8,8 +8,8 @@ return function(K)
 	local SAND, RIB, BONE = rgb(196, 160, 104), rgb(170, 134, 86), rgb(226, 214, 186)
 	return {
 		names = { halls = { "The Ribbed Tunnel", "The Shed Skin", "The Bone Drift", "The Sinkhole" }, boss = "The Maw's Chamber", ["break"] = "The Cave-In" },
-		floor = { rgb(176, 146, 100), M.Sand },
-		wall = { rgb(178, 142, 92), M.Sandstone },
+		floor = { rgb(137, 114, 78), M.Sand },
+		wall = { rgb(139, 111, 72), M.Sandstone },
 		roof = { rgb(120, 94, 60), M.Sandstone },
 		trim = { rgb(150, 116, 76), M.Sandstone },
 		light = rgb(255, 214, 150),

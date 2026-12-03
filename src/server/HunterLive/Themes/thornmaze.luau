@@ -15,7 +15,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Briar Walk", "The Rose Turn", "The Topiary Court", "The Dead End" }, boss = "The Heart of the Maze", ["break"] = "The Torn Hedge" },
-		floor = { rgb(170, 160, 140), M.Pebble },
+		floor = { rgb(133, 125, 109), M.Pebble },
 		wall = { rgb(36, 70, 40), M.LeafyGrass },
 		trim = { rgb(60, 44, 36), M.Wood },
 		light = rgb(255, 200, 200),

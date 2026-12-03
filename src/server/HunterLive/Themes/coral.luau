@@ -9,7 +9,7 @@ return function(K)
 	local KELP = rgb(70, 130, 70)
 	return {
 		names = { halls = { "The Reef Wall", "The Kelp Forest", "The Shell Beds", "The Bubbling Sands" }, boss = "The Pearl Chamber", ["break"] = "The Tide Flat" },
-		floor = { rgb(176, 162, 124), M.Sand },
+		floor = { rgb(137, 126, 97), M.Sand },
 		wall = { rgb(110, 120, 130), M.Limestone },
 		roof = { rgb(30, 80, 130), M.Glass },
 		trim = { rgb(230, 200, 190), M.Limestone },
