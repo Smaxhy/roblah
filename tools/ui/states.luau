@@ -47,12 +47,30 @@ local function guildLife(h)
 	h.closeSheets()
 	h.closeEvent()
 	h.clearPending()
+	-- (a boss fight left open by an earlier state is put away: battle = false closes its view)
+	do
+		local l0 = h.serverLife()
+		if l0 then
+			l0.battle, l0.battleWith, l0.battleDone = nil, nil, nil
+		end
+		local res = S.lifeResponse(h.session(), sim.newReport())
+		res.battle = false
+		res.applyAll = true
+		for p in S.sessions do
+			S.pushTo(p, res)
+		end
+		h.wait(0.3)
+	end
 	hunterLife(h, "hunter_b", "fighter")
 	h.admin({ op = "flag", id = "licensed" })
 	local life = h.serverLife()
 	life.district = "seoul_gangnam"
 	life.money = 1400
 	life.queue = {}
+	-- (a world with Gates in it for these pictures: the rig's life may have lived past the
+	-- rewrite; guild-closed puts it back)
+	h.guildRewritten = life.flags.world_rewritten
+	life.flags.world_rewritten = nil
 	local extra = {}
 	G.join(sim, life, "skyforge", extra)
 	if life.career then
@@ -922,7 +940,8 @@ local STATES = {
 				local inc = S.HunterLive.spawn({ rank = 5 })
 				if inc then
 					inc.owner, inc.ownerName, inc.ownerShort = nil, nil, nil
-					inc.at.raid = inc.at.raid or 40
+					-- (held still for the picture: no police, no measurement team, no raid yet)
+					inc.at = { raid = 600 }
 					GA.openLot(inc)
 					local lot = GA.liveLots["live:" .. tostring(inc.id)]
 					if lot then
@@ -985,6 +1004,12 @@ local STATES = {
 				h.ui("GuildSheet").close()
 				h.ui("AuctionBoard").close()
 			end)
+			local life = h.serverLife()
+			if life and h.guildRewritten then
+				life.flags.world_rewritten = h.guildRewritten
+				h.guildRewritten = nil
+				h.pushLife()
+			end
 			h.wait(0.2)
 		end,
 	},

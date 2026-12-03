@@ -338,7 +338,8 @@ for r = 1, 6 do
 		add({
 			id = "hw_raid_" .. L .. v.suffix,
 			title = v.title,
-			text = "{gTime} {gScene} {gCrowd} {gWarn}",
+			-- ({gOwnerLine}: who holds the licence, Games/BitLeveling/Guilds.ownerLine)
+			text = "{gTime} {gScene} {gCrowd} {gWarn} {gOwnerLine}",
 			art = "gate_cave",
 			tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 			choices = v.choices,

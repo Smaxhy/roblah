@@ -52,6 +52,11 @@ for i, g in LIST do
 	G.byId[g.id] = g
 end
 
+local function cap(text: string): string
+	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
+end
+G.cap = cap
+
 -- the ranks letters, and what a Gate of each rank pays one Hunter (million won: the raid
 -- cards' own numbers, Events/Incidents.luau)
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
@@ -428,12 +433,30 @@ function G.claimLive(st: any, inc: any, ids: { string }): boolean
 	return false
 end
 
+-- the guild a licence was bought out from under: a rival of yours, or another guild of the city
+function G.rivalName(life: any): string
+	local gd = G.state(life)
+	local mine = gd.guild and G.byId[gd.guild]
+	local rival = mine and mine.rivals[1] and G.byId[mine.rivals[1]]
+	if not rival then
+		local others = {}
+		for _, g in G.guildsIn(life.district, nil) do
+			if g.id ~= gd.guild then
+				table.insert(others, g)
+			end
+		end
+		rival = Rng.pick(gd, others)
+	end
+	return if rival then rival.name else "a bigger guild"
+end
+
 -- (HW.seekRaid) the Gate a Hunter went looking for: the roster's, their guild's, their own
 function G.sought(sim: any, life: any, inc: any, aff: string?)
 	G.ensure(sim, life)
 	local gd = G.state(life)
 	inc.theme = G.themeOf(inc)
 	inc.auction = nil
+	inc.rival = G.rivalName(life)
 	if aff == "guild" and gd.guild then
 		setOwner(inc, G.byId[gd.guild])
 	elseif aff == "own" then
@@ -494,7 +517,7 @@ function G.access(sim: any, life: any, inc: any): any
 	end
 	local c = gd.contracts[key]
 	if c then
-		return { ok = true, route = "contract", label = "Contract: " .. tostring(c.short or c.guildName or "a guild"), how = string.format("%s hired you: %d million won to go in, and a share of the crystals.", tostring(c.guildName or "A guild"), c.fee or 0) }
+		return { ok = true, route = "contract", label = "Contract: " .. tostring(c.short or c.guildName or "a guild"), how = cap(string.format("%s hired you: %d million won to go in, and a share of the crystals.", tostring(c.guildName or "A guild"), c.fee or 0)) }
 	end
 	local inv = gd.invites[key]
 	if inv then
@@ -568,15 +591,10 @@ local function compact(inc: any): any
 		casualties = inc.casualties, hunterLosses = inc.hunterLosses, year = inc.year, broke = inc.broke == true, urban = inc.urban,
 		owner = inc.owner, ownerName = inc.ownerName, ownerShort = inc.ownerShort, guild = inc.guild, theme = inc.theme, odd = inc.odd,
 		auction = inc.auction, raidDay = inc.raidDay, responseDay = inc.responseDay, foundDay = inc.foundDay, breakDays = inc.breakDays,
-		live = inc.live, pos = inc.pos,
+		live = inc.live, pos = inc.pos, rival = inc.rival,
 	}
 end
 G.compact = compact
-
-local function cap(text: string): string
-	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
-end
-G.cap = cap
 
 local function where(inc: any): string
 	return tostring(inc.placeName or inc.place or "?") .. ", " .. tostring(inc.city or "?")
@@ -1539,6 +1557,9 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 	end
 	local inc = table.clone(gateInc)
 	inc.player = { role = "raider" }
+	if acc.route == "guild" or inc.owner == "own" then
+		inc.rival = inc.rival or G.rivalName(life)
+	end
 	HW.queueCard(sim, life, id2, inc, "raider")
 	-- the card's opening says who you go in with
 	local slot = life.gw and life.gw.byEvent[id2]

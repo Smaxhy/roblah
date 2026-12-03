@@ -490,8 +490,10 @@ function GateAccess.live(GA: any, L: any)
 		prompt.RequiresLineOfSight = false
 		prompt.KeyboardKeyCode = Enum.KeyCode.E
 		prompt.Parent = pole
-		prompt.Triggered:Connect(function(player)
-			enterLive(player, inc)
+		pcall(function()
+			prompt.Triggered:Connect(function(player)
+				enterLive(player, inc)
+			end)
 		end)
 		model.PrimaryPart = pole
 		model:SetAttribute("Incident", inc.id)
@@ -955,8 +957,10 @@ function GateAccess.live(GA: any, L: any)
 		prompt.MaxActivationDistance = 14
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = post
-		prompt.Triggered:Connect(function(player)
-			pcall(S.pushTo, player, { gateAuction = true })
+		pcall(function()
+			prompt.Triggered:Connect(function(player)
+				pcall(S.pushTo, player, { gateAuction = true })
+			end)
 		end)
 	end)
 

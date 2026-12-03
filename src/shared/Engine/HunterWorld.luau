@@ -669,6 +669,10 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	-- the Association asks for the Gate's licence
 	tokens.gFee = tostring((cfg.licence and cfg.licence[inc.readRank]) or 0)
 	local call = string.match(eventId, "^hw_raid_%a_(%a+)$") or "roster"
+	-- (guilds) your own guild's Gate: the guild in its lines is the rival it outbid (Guilds.sought)
+	if (call == "guild" or call == "own") and inc.rival then
+		tokens.gGuild = inc.rival
+	end
 	local byCall = situation == "raid" and cfg.lines and cfg.lines.raid and cfg.lines.raid.byCall
 	local pool = byCall and byCall[call]
 	if type(pool) == "table" and #pool > 0 then
