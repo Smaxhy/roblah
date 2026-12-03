@@ -68,6 +68,10 @@ function HunterLive.install(S)
 	if not Content.hunterWorld then
 		return
 	end
+	-- (guilds) the Hunter app, joining a guild, getting into a Gate and the licence auction
+	-- (server/HunterLive/GateAccess): the menus' part runs with or without the live city
+	local GateAccess = require(script:WaitForChild("GateAccess"))
+	local GA = GateAccess.install(S)
 	local sim = S.sim
 	local HW = S.Engine.HunterWorld
 	local cfg = HW.config(Content)
@@ -76,6 +80,21 @@ function HunterLive.install(S)
 		return
 	end
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+	-- walked Gates and the sparring hall sit at Y = -1600 (deeper with descents and platform
+	-- falls). Roblox removes unanchored parts, characters included, below the place's
+	-- FallenPartsDestroyHeight (-500 by default). The place file and the plugin's install set
+	-- it to -5000; a place set up any other way gets a loud warning (scripts can't change it).
+	pcall(function()
+		local ws = game:GetService("Workspace")
+		if ws.FallenPartsDestroyHeight > -2500 then
+			local okSet = pcall(function()
+				ws.FallenPartsDestroyHeight = -5000
+			end)
+			if not okSet or ws.FallenPartsDestroyHeight > -2500 then
+				warn("[BitLeveling] Workspace.FallenPartsDestroyHeight is " .. tostring(ws.FallenPartsDestroyHeight) .. ": set it to -5000 in Studio (Workspace properties), or players die on entering a Gate (dungeons are built at Y = -1600)")
+			end
+		end
+	end)
 	-- the Blender mesh kit: in the place already, or fetched by its asset id (Hunter/MeshLibrary)
 	task.spawn(function()
 		-- (published from Studio by the plugin's MeshImport: made from their ids, Hunter/KitFromIds)
@@ -484,11 +503,13 @@ function HunterLive.install(S)
 	local function snapshot(inc: any): any
 		return {
 			id = inc.id, rank = inc.readRank, trueRank = inc.rank, kind = inc.kind, stage = inc.stage,
-			pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }, label = inc.label, red = inc.red == true,
+			pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }, label = inc.label, red = inc.red == true, theme = inc.dungeon,
 			broke = inc.breakOut == true, closing = inc.closing == true, sealed = inc.sealed == true,
 			monsters = inc.monstersLeft or 0, startedAt = inc.wallStart, outcome = inc.outcome,
 			police = inc.police == true, assoc = inc.assoc == true, raid = inc.raidSent == true, inside = inc.inside == true,
 			headline = inc.headline,
+			-- (guilds) who holds the licence: a city guild's id, "player", or nil (the roster); at auction
+			owner = inc.owner, ownerName = inc.ownerShort or inc.ownerName, auction = inc.auction == true,
 		}
 	end
 	local function broadcast()
@@ -2696,6 +2717,19 @@ function HunterLive.install(S)
 			warn("[HunterLive] city events: " .. tostring(resEv))
 		end
 		S.HunterLive.events = Ev
+	end
+
+	-- (guilds) the live city's Gates get their owners, banners, alerts, walk-in prompts and the
+	-- live licence auction (server/HunterLive/GateAccess.luau)
+	if GA then
+		local okGA, errGA = pcall(GateAccess.live, GA, {
+			S = S, sim = sim, HW = HW, Map = Map, event = event, walking = walking, incidents = incidents,
+			lifeNews = lifeNews, world = world,
+		})
+		if not okGA then
+			warn("[HunterLive] guilds: " .. tostring(errGA))
+		end
+		S.HunterLive.gates = GA
 	end
 
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)

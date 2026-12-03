@@ -598,6 +598,9 @@ return {
 			firstYear = 0,
 			-- the 40 endings a life can be filed under (Fates.luau; Engine/HunterWorld.fateOf)
 			fates = require(script.Parent:WaitForChild("Fates")),
+			-- the kinds of place behind a Gate (DungeonTypes.luau: 50 and more; Engine/HunterWorld picks
+			-- one for every incident, and the walked dungeon is built as that place)
+			dungeons = require(script.Parent:WaitForChild("DungeonTypes")),
 			-- canon: an uncleared Gate breaks; the figure usually cited is about seven days,
 			-- but canon's Tokyo Gate broke in about three. Seven is typical here, not fixed
 			-- (ORIGINAL: the spread is this game's).
@@ -617,6 +620,10 @@ return {
 			end,
 			-- what the Association asks for a Gate's licence, by rank (million won)
 			licence = { 1, 2, 8, 30, 150, 1800 },
+			-- the NPC guilds: who holds each Gate's licence, access, the Hunter app's alerts, the
+			-- licence auction, joining a guild (Guilds.luau, GuildList.luau, Events/Guild_*.luau)
+			guilds = require(script.Parent:WaitForChild("Guilds")),
+			tokens = require(script.Parent:WaitForChild("Guilds")).TOKENS,
 			defaultMode = "normal",
 			rewriteForm = "human",
 			minCardAge = 13, -- nobody younger is put in an incident card (Roblox: children are never shown hurt)

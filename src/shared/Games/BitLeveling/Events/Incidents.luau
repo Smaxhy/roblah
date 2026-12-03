@@ -338,7 +338,8 @@ for r = 1, 6 do
 		add({
 			id = "hw_raid_" .. L .. v.suffix,
 			title = v.title,
-			text = "{gTime} {gScene} {gCrowd} {gWarn}",
+			-- ({gInside}: the kind of place the Gate opens onto, and a line about it: DungeonTypes)
+			text = "{gTime} {gScene} {gCrowd} {gWarn} {gInside}",
 			art = "gate_cave",
 			tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 			choices = v.choices,
@@ -349,7 +350,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_red_" .. L,
 		title = "Red Gate",
-		text = "{gScene} {gCrowd} Nobody outside can come in. The way out won't open until the boss is dead. The reading said {gRank}. It was wrong.",
+		text = "{gScene} {gCrowd} Nobody outside can come in. The way out won't open until the boss is dead. The reading said {gRank}. It was wrong. {gInside}",
 		art = "red_gate",
 		tags = { "danger", "gate", "strange" },
 		choices = {
@@ -389,7 +390,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_double_" .. L,
 		title = "Double Dungeon",
-		text = "{gScene} {gCrowd} The reading was {gRank}. Whatever is through that second entrance is not.",
+		text = "{gScene} {gCrowd} The reading was {gRank}. Whatever is through that second entrance is not. {gInside}",
 		art = "gate_cave",
 		tags = { "danger", "gate", "strange" },
 		choices = {

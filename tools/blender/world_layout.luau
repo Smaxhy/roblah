@@ -223,6 +223,15 @@ end
 -- ── the dungeons (the same builds and cameras as dump_layout.luau -- dungeon) ──
 local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
 local PACK = { cavern = "goblin", mine = "kobold", nest = "spider", fort = "orc", crypt = "skeleton", ruin = "lizardman", grove = "dire_wolf", ice = "frost_wolf", forge = "dwarf_axeguard", hive = "ant_soldier", throne = "demon_soldier", snowfield = "ice_elf_hunter", ridge = "harpy", lair = "dragonkin_drakeling", street = "dire_wolf" }
+-- (the other places, DungeonTypes: their own boss at the lowest rank they open at, their monsters)
+for _, t in DB.Types.list do
+	if not BOSS[t.id] and t.ranks and t.ranks[1] then
+		BOSS[t.id] = DB.Types.bossFor(t.id, t.ranks[1], false)
+	end
+	if not PACK[t.id] and t.ranks and t.ranks[1] then
+		PACK[t.id] = DB.monstersFor(t.id, t.ranks[1])[1]
+	end
+end
 Monsters.MESH_LAYOUT = false
 for _, theme in DB.themes do
 	local world = I.new("Model")

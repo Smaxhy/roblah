@@ -183,6 +183,11 @@ function Settings.open(ctx, layer: Instance)
 	Settings.choice(content, nextOrder(), "Screen shake and flashes", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.effects == false then "off" else "on", function(id)
 		ctx.actions.setSetting("effects", id == "on")
 	end)
+	-- (UI/Motion) Reduced: no idle glows or pulses, no rolling numbers, ripples or sweeps, no
+	-- screen shake; things change at once. (Lite fight effects also shorten the menus' motion.)
+	Settings.choice(content, nextOrder(), "Motion", { { id = "full", name = "Full" }, { id = "reduced", name = "Reduced" } }, if settings.motion == "reduced" then "reduced" else "full", function(id)
+		ctx.actions.setSetting("motion", id)
+	end)
 	Settings.choice(content, nextOrder(), "3D fight effects", { { id = "full", name = "Full" }, { id = "lite", name = "Lite" }, { id = "flat", name = "Off" } }, settings.vfx or "full", function(id)
 		-- (v0.18) Lite: fewer particles and no flashing lights; Off: the flat fight screens
 		ctx.actions.setSetting("vfx", id)

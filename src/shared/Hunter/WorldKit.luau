@@ -80,6 +80,12 @@ WorldKit.ROLES = {
 	"pillar_dwarf", "anvil", "ingot_stack", "gear", "pipe", "crucible", "furnace_lintel",
 	-- the snowfield, the eyrie, the dragon's lair
 	"pine_dead", "branch_bare", "tree_dead", "stick_bundle", "egg", "hoard_pile", "treasure_chest",
+	-- the other places (server/HunterLive/Themes): bamboo, kelp and coral, roots, the library's
+	-- shelves, the graveyard's stones, the manor's frames and clocks, the foundry's pistons, the
+	-- colosseum's seats, the warcamp's stakes and tents, the storm's rods, the star's shards, toys
+	"bamboo_stalk", "kelp_strand", "coral_branch", "root_coil", "root_column", "bookshelf", "gravestone",
+	"mirror_frame", "portrait_frame", "clock_tall", "piston", "seat_tier", "spike_barricade", "tent_hide",
+	"lightning_rod", "meteorite", "toy_block",
 	-- the city street of a break
 	"facade_street", "shopfront", "sign_box", "lamp_post", "lamp_arm", "lamp_head", "car_wheels", "barrier_jersey", "rubble_chunk",
 	-- the sparring hall

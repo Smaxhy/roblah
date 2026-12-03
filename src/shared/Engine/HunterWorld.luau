@@ -356,7 +356,37 @@ function HW.spawn(st: any, ctx: any): any
 		inc.rank = math.min(6, rank + 1) -- the red side is worse than the reading
 	end
 	table.insert(inc.timeline, { day = inc.day, stage = "appeared" })
+	HW.pickDungeon(cfg, inc)
 	return inc
+end
+
+-- (a pack with kinds of dungeon: pack.hunterWorld.dungeons, BitLeveling's Games/BitLeveling/
+-- DungeonTypes) what is behind the Gate: by what's really inside (its true rank), where it
+-- opened, how rare the place is, and whether it can be a Red Gate or a Double Dungeon. Picked
+-- from the incident itself, not the life's dice (nothing else the life rolls changes), and it
+-- says where the cards are: {gEnv} is the place, {gMonster} the ones who live there.
+function HW.pickDungeon(cfg: any, inc: any)
+	local DT = cfg and cfg.dungeons
+	if type(DT) ~= "table" or type(DT.pick) ~= "function" then
+		return
+	end
+	local key = table.concat({ tostring(inc.year), tostring(inc.day), tostring(inc.rank), tostring(inc.kind), tostring(inc.place), tostring(inc.placeName), tostring(inc.env), tostring(inc.monster), tostring(inc.district) }, "|")
+	local s = 7
+	for i = 1, #key do
+		s = (s * 31 + string.byte(key, i)) % 2147483647
+	end
+	s = s % 2147483646 + 1
+	local function rand(): number
+		s = (s * 48271) % 2147483647
+		return s / 2147483647
+	end
+	local id = DT.pick({ rank = inc.rank, kind = inc.kind, place = inc.place, urban = inc.urban }, rand)
+	local t = id and DT.byId and DT.byId[id]
+	if t then
+		inc.dungeon = id
+		inc.env = t.kind or inc.env
+		inc.monster = t.foes or inc.monster
+	end
 end
 
 -- ── stages 2-6: run it to the end ──────────────────────────────────────────
@@ -525,7 +555,19 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 		gCrowd = "",
 		gTime = "",
 		gWarn = "",
+		-- (a pack with kinds of dungeon: what the scouts saw inside, and its name)
+		gInside = "",
+		gDungeon = "",
 	}
+	local DT = cfg.dungeons
+	if inc.dungeon and type(DT) == "table" and type(DT.cardLine) == "function" then
+		t.gInside = DT.cardLine(inc.dungeon)
+		t.gDungeon = DT.title(inc.dungeon) or ""
+	end
+	-- (guilds) who holds the licence: pack.hunterWorld.guilds (Games/BitLeveling/Guilds.luau)
+	t.gOwner = inc.ownerName or t.gAssoc
+	t.gOwnerLine = if cfg.guilds and cfg.guilds.ownerLine then cfg.guilds.ownerLine(inc) else ""
+	t.gdFee = "0"
 	local lines = cfg.lines or {}
 	local function pickLine(pool: any): string
 		if type(pool) ~= "table" or #pool == 0 then
@@ -557,10 +599,15 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 			t.gWarn = pickLine(w.even)
 		end
 	end
+	-- (guilds) a raid card ends with who holds the licence (in {gWarn}: a card saved before the
+	-- guilds keeps its own words)
+	if situation == "raid" and t.gOwnerLine ~= "" then
+		t.gWarn = if t.gWarn ~= "" then t.gWarn .. " " .. t.gOwnerLine else t.gOwnerLine
+	end
 	return t
 end
 
-function HW.headline(inc: any, cfg: any, scope: string?): (string, string)
+local function headlineOf(inc: any, cfg: any, scope: string?): (string, string)
 	local rw = rankWord(inc.readRank)
 	local where = inc.placeName .. ", " .. inc.city
 	local country = cfg.countries[inc.country] or {}
@@ -587,6 +634,21 @@ function HW.headline(inc: any, cfg: any, scope: string?): (string, string)
 	return string.format("%s Gate at %s cleared by %s.", rw, where, inc.guild or "a raid team"), "plain"
 end
 
+-- the news's line on an incident (and, for a pack with kinds of dungeon, what was inside a Gate
+-- that was gone into)
+function HW.headline(inc: any, cfg: any, scope: string?): (string, string)
+	local text, tone = headlineOf(inc, cfg, scope)
+	local DT = cfg and cfg.dungeons
+	local o = inc.outcome
+	if inc.dungeon and type(DT) == "table" and type(DT.title) == "function" and o ~= "zone_lost" and o ~= "break_spread" and o ~= "break_contained" then
+		local name = DT.title(inc.dungeon)
+		if name then
+			text ..= " Inside: " .. name .. "."
+		end
+	end
+	return text, tone
+end
+
 -- ── news, history ──────────────────────────────────────────────────────────
 function HW.addNews(life: any, tag: string, text: string, tone: string?, extra: any?)
 	local gw = HW.state(life)
@@ -608,6 +670,7 @@ end
 
 local function remember(gw: any, inc: any)
 	table.insert(gw.recent, {
+		dungeon = inc.dungeon,
 		n = inc.n,
 		year = inc.year,
 		rank = inc.readRank,
@@ -622,6 +685,10 @@ local function remember(gw: any, inc: any)
 		unseen = inc.unseen == true,
 		stages = #inc.timeline,
 		player = inc.player,
+		owner = inc.owner, -- (guilds) the licence: a guild id, or nil (the roster)
+		ownerName = inc.ownerName,
+		auction = inc.auction,
+		claimed = inc.theme ~= nil or nil, -- (the guilds saw it: no owner means the roster's)
 	})
 	while #gw.recent > RECENT_LIMIT do
 		table.remove(gw.recent, 1)
@@ -661,6 +728,10 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	-- the Association asks for the Gate's licence
 	tokens.gFee = tostring((cfg.licence and cfg.licence[inc.readRank]) or 0)
 	local call = string.match(eventId, "^hw_raid_%a_(%a+)$") or "roster"
+	-- (guilds) your own guild's Gate: the guild in its lines is the rival it outbid (Guilds.sought)
+	if (call == "guild" or call == "own") and inc.rival then
+		tokens.gGuild = inc.rival
+	end
 	local byCall = situation == "raid" and cfg.lines and cfg.lines.raid and cfg.lines.raid.byCall
 	local pool = byCall and byCall[call]
 	if type(pool) == "table" and #pool > 0 then
@@ -669,6 +740,7 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	gw.byEvent[eventId] = { n = inc.n, role = role, tokens = tokens, inc = {
 		n = inc.n, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.placeName, city = inc.city,
 		outcome = inc.outcome, dead = inc.casualties, year = inc.year, district = inc.district, broke = inc.broke == true,
+		dungeon = inc.dungeon,
 	} }
 	life.flags["hw_on_" .. eventId] = true
 	table.insert(life.queue, eventId)
@@ -841,6 +913,10 @@ end
 -- this life isn't a Hunter).
 function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	local cfg = cfgOf(sim.pack)
+	-- (guilds) a guild card's own step (raidCall = { guild = "accept" | "leave" | ... }): Guilds.op
+	if cfg and cfg.guilds and type(spec) == "table" and spec.guild ~= nil then
+		return cfg.guilds.op(sim, life, spec, extra or {}) ~= false
+	end
 	if not cfg or not life.alive or life.year < cfg.firstYear or life.flags.world_rewritten then
 		return false
 	end
@@ -858,6 +934,10 @@ function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	inc.guild = guildFor(sim, life, cfg, inc, district)
 	inc.sought = true
 	HW.lifecycle(life, inc, { mode = mode, breakDays = cfg.breakDays, capacity = capacityFor(cfg, mode, district, 0) })
+	-- (guilds) the roster's Gate, your guild's, or the licence you bought
+	if cfg.guilds then
+		cfg.guilds.sought(sim, life, inc, if cfg.affiliation then cfg.affiliation(sim, life) else nil)
+	end
 	local cards = cfg.cards
 	local id: string? = nil
 	if inc.kind == "red" then
@@ -907,6 +987,7 @@ function HW.year(sim: any, life: any, report: any)
 	local mean = mode.localGates * (era.mult or 1) * (district.gates or 1)
 	local count = math.min(24, poisson(life, mean))
 	local picked = {}
+	local nearby = {} -- (guilds) every Gate near this life this year
 	for _ = 1, count do
 		gw.serial += 1
 		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district })
@@ -925,13 +1006,23 @@ function HW.year(sim: any, life: any, report: any)
 		if inc.outcome == "zone_lost" then
 			gw.lost[life.district] = true
 		end
+		-- (guilds) who holds the licence: a guild that bought it first, the roster, or the auction
+		if cfg.guilds then
+			cfg.guilds.claim(sim, life, inc, district)
+			table.insert(nearby, inc)
+		end
 		-- is this life there?
 		local eventId, role, priority = involvement(sim, life, inc, mode, prank)
 		if eventId then
 			table.insert(picked, { inc = inc, id = eventId, role = role, priority = priority })
+			-- (guilds) a raid you're called to is your guild's Gate, the roster's, or your licence
+			if role == "raider" and cfg.guilds then
+				cfg.guilds.sought(sim, life, inc, if cfg.affiliation then cfg.affiliation(sim, life) else nil)
+			end
 		end
-		-- the local news: anything that broke, anything big, anything strange
-		if inc.broke or inc.readRank >= cfg.headlineRank or inc.kind ~= "gate" or (inc.urban and inc.pop >= 0.8) then
+		-- the local news: anything that broke, anything big, anything strange (an auctioned
+		-- licence's raid is news when the auction closes: Guilds)
+		if not inc.auction and (inc.broke or inc.readRank >= cfg.headlineRank or inc.kind ~= "gate" or (inc.urban and inc.pop >= 0.8)) then
 			local text, tone = HW.headline(inc, cfg)
 			HW.addNews(life, "local", text, tone)
 			inc.reported = true
@@ -957,6 +1048,10 @@ function HW.year(sim: any, life: any, report: any)
 			queueCard(sim, life, p.id, p.inc, p.role)
 		end
 	end
+	-- (guilds) the year in the guilds: the auction, the Hunter app's alerts, membership
+	if cfg.guilds then
+		cfg.guilds.year(sim, life, report, nearby)
+	end
 	-- ── the rest of the country and the world, in headlines ──
 	local elsewhere = {}
 	for _, id in sim.pack.districts.order do
@@ -976,6 +1071,9 @@ function HW.year(sim: any, life: any, report: any)
 			inc.n = gw.serial
 			inc.guild = guildFor(sim, life, cfg, inc, pick.def)
 			HW.lifecycle(life, inc, { mode = mode, breakDays = cfg.breakDays, capacity = capacityFor(cfg, mode, pick.def, 0) })
+			if cfg.guilds then
+				cfg.guilds.claim(sim, life, inc, pick.def, true) -- (guilds: the news names who raided it)
+			end
 			if inc.outcome == "zone_lost" and pick.def.canLose == false then
 				inc.outcome = "break_spread"
 			end
@@ -1156,6 +1254,11 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 		return
 	end
 	local won = if report and report.clash then report.clash.won else nil
+	-- (guilds) favour, loyalty, a licence or contract used up: Guilds.after
+	local cfgG = cfgOf(sim.pack)
+	if cfgG and cfgG.guilds and choice then
+		cfgG.guilds.after(sim, life, event, choice, slot, won)
+	end
 	local role = choice.hw or "watched"
 	local inc = slot.inc
 	local entry = {
@@ -1204,6 +1307,10 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 	if fams and #fams > 0 and (role == "raided" or role == "fought" or role == "held" or role == "helped") then
 		local fam = fams[1 + ((inc.n or 0) * 7 + inc.rank) % #fams]
 		sim:unlockCodex(life, { "lore_beast_" .. fam }, report)
+	end
+	-- (a pack with kinds of dungeon: the codex's page on the place, for whoever went in)
+	if inc.dungeon and (role == "raided" or role == "fought" or role == "entered") then
+		sim:unlockCodex(life, { "lx_dg_" .. tostring(inc.dungeon) }, report)
 	end
 	-- the incident board shows what you did there
 	for _, r in gw.recent do
@@ -1447,6 +1554,9 @@ function HW.summary(sim: any, life: any): any
 		damage = gw.damage[life.district] or 0,
 		latest = latest,
 		counts = gw.counts,
+		-- (guilds) the Hunter app's unread alerts, and your guild's short name
+		alerts = if cfg.guilds and life.gd then cfg.guilds.unread(life) else nil,
+		guild = if cfg.guilds and life.gd and life.gd.guild and cfg.guilds.byId[life.gd.guild] then cfg.guilds.byId[life.gd.guild].short else nil,
 	}
 end
 

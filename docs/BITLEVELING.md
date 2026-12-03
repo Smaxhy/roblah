@@ -109,11 +109,34 @@ other, and it can still turn red behind you.
 
 **Going in: you walk in and fight it yourself** (`server/HunterLive/Dungeon.luau`). Press GO IN
 on a raid card and your own R6 character is put at the entry of a real dungeon, built from parts
-far from the city's streets (`server/HunterLive/DungeonBuilder.luau`: fifteen places, from the
-crystal cavern and the kobolds' mine to the dwarves' forge, the tower's throne hall and the
-dragon's lair; a Dungeon Break is a block of the city's street with the Gate torn open in it).
-A raid is a chain of rooms: the Gate's **halls**, then the **boss room**. The camera shows you the
-way in, and every boss and mid-boss as its room wakes (the `cine` sends: see Cutscenes below).
+far from the city's streets (`server/HunterLive/DungeonBuilder.luau`; a Dungeon Break is a block
+of the city's street with the Gate torn open in it). A raid is the Gate's **halls**, then the
+**boss room**. The camera shows you the way in, and every boss and mid-boss as its room wakes (the
+`cine` sends: see Cutscenes below).
+
+**What's behind the Gate** (`Games/BitLeveling/DungeonTypes.luau`, the catalogue in
+`docs/DUNGEONS.md`). Every Gate opens onto one of **54 kinds of place**, picked when it opens by its
+rank, whether it is a Red Gate or a Double Dungeon, where it opened and how rare the place is
+(`HW.pickDungeon`): at E a toy box, a slime cave, a goblin bazaar or a subway line that never ends;
+by C a moonlit graveyard, a mire, a coral grotto, a bamboo forest, a haunted manor or a clockwork
+works; at B and A a colosseum, a drowned city, a glacier crevasse, a sunken library, a crystal
+cathedral, a wyvern roost or islands in the sky; at S a storm peak, a lich's tower, a void rift or a
+celestial palace. Each has its own walls, light, set pieces, monsters, **hazard**, mid-boss and
+boss (the place's own at the Gate's rank, or an original boss who lives there), a name and a line
+of lore the raid card, a Red Gate's card and the Hunter News carry ("The scouts' sketch of the
+inside: The Coral Grotto..."), a codex page that opens when you go in or fight it, and its own
+colour and something clinging to the rim of the Gate in the city (snow, flames, gears, pages,
+bubbles, stars...).
+
+**How its rooms are laid out** is the place's too (`DungeonBuilder.plan`, one of the layouts it
+knows, by the Gate's seed): a **chain** of halls; a **fork** where you choose a side and the other
+seals (one side is often a hoard); a **descent**, every hall lower than the last down walled stairs;
+a **tower climb** up ramps round the outside, floor over floor; an **arena**, every hall a round on
+one floor before the boss comes down into it; a **maze** of small rooms whose right way out is found
+by trying, its dead ends some with a chest; a **gauntlet**, where some halls are long blade-slot runs
+against a clock; **floating platforms** over nothing, where a fall costs 15% of your Health and puts
+you back where you stood; and at A and S a **boss rush**, a champion every other hall. Story and
+practice Gates are always walked as written.
 
 **The higher the rank, the bigger, longer and harder** (`DungeonBuilder.plan`, the tables at the
 top of `Dungeon.luau`; `tests/dungeon_scale_check` prints them all):
@@ -146,7 +169,9 @@ walked exactly as their chapters wrote them: their rooms, their monsters and cou
   - **Ambush**: the way back slams shut and the room's monsters drop in from above.
   - **The place's hazard**: lava cracks erupt in the forge and the lair, ice slicks freeze you in the
     ice halls and on the snowfield, poison pools in the nest and the hive, rocks fall where you stand
-    in the mine and the caves, grave-cold in the crypt, void glyphs in the tower, thorns in the grove.
+    in the mine and the caves, grave-cold in the crypt, void glyphs in the tower, thorns in the grove;
+    live rails on the subway, spore clouds in the mycelium wood, prism beams in the cathedral,
+    lightning on the storm peak... every kind has its own.
   - **The trap corridor**: blade slots across the floor go off one after another, end to end.
   - **A collapsing hall** (B and up): the way on opens at once and the roof starts coming down. Get
     through before the countdown ends; what's left in there is buried.
@@ -260,6 +285,295 @@ guards and parries, wind-ups, statuses, potions, the party, winning, falling and
 and 6. `tests/dungeon_scale_check.luau` holds the walk by rank, the waves, the mid-bosses, the held
 introductions and their camera sends, every affix and room event, story Gates as written, and prints
 the scaling. `tests/raidmode_check.luau` still holds the cards: licences, the roster, the call.
+
+## Guilds, alerts and the Gate auction
+
+It's still a BitLife: you live a year at a time through the menus and the cards. The guilds sit
+on top of that. They buy most Gates before the public hears of them, and you join them through
+menus and cards. Your phone tells you when a Gate opens, and whether you're allowed in. The big
+Gates' licences go to auction. All of it is this game's own, built on canon's rules: the
+Association measures a Gate and sells the right to raid it, guilds buy those rights, Gates
+nobody bought go on its roster, and a break is everyone's.
+
+The rules are pure Luau in `Games/BitLeveling/Guilds.luau` (the guilds themselves are in
+`GuildList.luau`). The engine reads them through `pack.hunterWorld.guilds`: Engine/HunterWorld
+calls `claim`, `sought`, `year`, `after`, `op` and `ownerLine`. A life's guild decisions run on
+an RNG stream of their own (`life.gd.rng`), so the life's own dice are never shifted.
+`server/HunterLive/GateAccess.luau` serves the rules to players, in the menus and in the live city.
+
+### The guilds
+
+There are 22, all original. Nobody in them is S-rank (Korea's S-ranks are canon's to count).
+The six guilds of the live city's Guild Quarter are Seoul's, with the same names, colours and
+towers (`Map.marks.guild_<id>`). The others are the guilds Roster.luau's people already belong
+to, the Hunter's Chapters' Kestrel Guild, and three more abroad.
+
+| Guild | Tier | Home | Good at | Master |
+|---|---|---|---|---|
+| Skyforge | top | Gangnam | mines, golems, dwarves; fire | Taegyun Seok (A Tanker) |
+| Ironvale | top | Gangnam | orcs, trolls, giants; beasts | Seungwoo Baek (A Fighter) |
+| Azure Tide | major | Mapo | water; ice | Jiah Pyeon (A Mage) |
+| Silver Lynx | major | Gangnam | beasts; elves and forests | Narae Gu (A Assassin) |
+| Crimson Kite | major | Guro | fliers; strange places | Junseo Tak (A Ranger) |
+| Morning Star | mid | Mapo | undead; demons | Eunbi Ha (B Healer) |
+| Gold Thread | mid | Gangnam | elves; fliers (streamed raids) | Mina Cheon (B Mage) |
+| Lantern Row | small | Mapo | goblins and vermin; insects | Okja Bong (roster) |
+| Red Kite Collection | small | Guro | mines; insects (collection crews) | Gyeongsu Han |
+| Kestrel | small | Mapo | insects; strange (story only) | Hyeongjun Seonu (chapters) |
+| Saltgrass | mid | Incheon | water; insects | Gayoung Pi |
+| Harbour Crane | mid | Busan | water; mines | Kiho Dong (roster) |
+| Granite Bell | mid | Gwangju | mines; orcs | Sungmin Gwak |
+| Nine Wells | small | Daegu | beasts; orcs | Sujin Ko (roster) |
+| Tangerine | small | Jeju (Busan in exile) | water; elves | Haeun Bu |
+| Kawasemi | major | Tokyo | water; ice | Daichi Hayashi (roster) |
+| Tsubame Line | mid | Tokyo | insects; strange (subway Gates) | Haruka Kise |
+| Pacific Salvage | major | Los Angeles | water; fliers | Renata Cole |
+| Hudson Line | major | New York | undead; insects | Celeste Marlow |
+| Brightwater Company | top | New York, LA | demons; fire | August Hale |
+| Western Hills Brigade | top | Beijing | orcs; demons | Wei Jiang |
+| Monsoon | major | Mumbai | water; beasts | Kavya Iyer |
+
+Each guild has:
+- a tier, members, reputation and wealth (0 to 100);
+- a specialty (`Guilds.THEMES`: a Gate's theme comes from its monsters, then its place);
+- colours and a crest (a shape and a letter);
+- a headquarters, a motto and a history;
+- a master and officers, who can meet you (a relation in your life) and appear in its cards;
+- entry requirements: a rank, sometimes a stat, and a test Gate or an interview;
+- rivals.
+
+### Who holds a Gate's licence
+
+Every Gate the world makes near a life (and every one in the national and world headlines) is
+claimed in `Guilds.claim`:
+- A guild buys it before the public hears, with this chance by rank: E 50%, D 62%, C 72%, B
+  80%, A 86%, S 95%.
+- Only guilds that work that city can buy it. A top guild also buys B and up anywhere in its
+  country.
+- A tier buys only its own ranks:
+
+  | Tier | Ranks it buys |
+  |---|---|
+  | small | E to C |
+  | mid | E to B |
+  | major | D to A |
+  | top | C to S |
+
+- Which guild buys it is weighted by its wealth and its tier's appetite. Its own specialty
+  counts 2.2 times, and its top two ranks 1.4 times.
+- A Gate nobody saw (it was found only when it broke) is nobody's.
+- The big and the odd ones go to auction instead. The chance is A 38%, S 60% and C/B a few
+  percent. An odd reading (a Double Dungeon the instruments half-see) adds 85%, and a rare
+  theme at C or above adds 20%.
+- Nobody's Gate is the Association's roster's ("Association roster (unclaimed)").
+
+**Where the owner shows:**
+- The news names the original guild that raided each Gate, never a canon one.
+- Hunter News' INCIDENTS tab says who held each licence (a guild, the auction, or the roster).
+- Every raid card ends with its licence line (`Guilds.ownerLine`, at the end of `{gWarn}`, so a
+  card saved before the guilds keeps its own words): "Licensed to the Ironvale Guild. Raid in 2
+  days." The Hunter News LIVE tab says who holds each live Gate too.
+- A raid you're called to (or go looking for) matches who you are. A guild member's raid is
+  their guild's Gate, and its lines name the rival it outbid. A freelancer's raid is the
+  roster's.
+
+**In the live city:**
+- Each Gate is one of the six city guilds', or the roster's (`Guilds.claimLive`). Big ones
+  (B and up, or odd) go to the live auction about half the time.
+- A banner stands beside the Gate in its owner's colours, with its crest letter and "LICENSED
+  TO SKYFORGE", "ASSOCIATION ROSTER" or "LICENCE AT AUCTION".
+- The incident's snapshot carries `owner`, `ownerName` and `auction`.
+- The guild's NPC raid team walks in wearing the guild's name.
+
+### Getting in: access
+
+`Guilds.access(sim, life, inc)` returns `{ ok, route, label, how }`:
+
+| Route | You're in when... | The card |
+|---|---|---|
+| emergency | it broke: the Association's emergency call | `hw_break_<L>_h` |
+| licence | you hold its licence (won at auction, or your own guild bought it at the desk) | `hw_raid_<L>_lic` (`_own` for your own guild) |
+| contract | a guild that holds it hired you: a fee to go in, and a share | `hw_raid_<L>_contract` |
+| crew | a crewmate with access asked you in (`gdInvite`, or a live licence's winner's crew) | `hw_raid_<L>_crew` |
+| guild | it's your guild's Gate and you're on its strike list (Strike Team and up, or a Member with favour 40+ for a Gate their rank fits) | `hw_raid_<L>_guild` |
+| roster | nobody bought it, and it reads at most one rank above your licence | `hw_raid_<L>` |
+
+Without access, the answer says how to get it:
+- a civilian: keep clear;
+- unregistered: register;
+- not on the strike list: reach Strike Team, or earn favour;
+- another guild's Gate: join it, take one of its contracts, or win the next one at auction;
+- at auction: bid;
+- too far above your licence for the roster: a guild or the auction.
+
+A Red Gate or a Double Dungeon goes in by its own card.
+
+### The Hunter app: Gate alerts
+
+The life screen has **ALERTS** (with the unread count) and **GUILD** beside PARTY. Each year's
+Gates near you make alerts (`Guilds.year`). Each alert says what it is, where, who holds the
+licence, and whether you have access and how.
+
+**The kinds of alert:**
+- your guild's Gate ("GATE ALERT · B-rank · Seoul... licensed to Skyforge (your guild): the
+  strike team musters in 2 days");
+- a roster Gate you can sign;
+- another guild's Gate;
+- your licence;
+- a contract;
+- an auction;
+- a Red Gate warning, or a Dungeon Break;
+- a crew invite;
+- won or lost at auction;
+- a civilian's "Gate near you" (warnings only).
+
+**They never spam:**
+- At most 4 Gate alerts a year, the most urgent first: your licence, invites, your guild,
+  warnings, contracts, the roster, auctions, others.
+- The app keeps 12.
+- The live city sends at most one alert every 40 seconds to each Hunter.
+- SETTINGS turns each kind off: your guild's Gates, roster Gates, contracts, auctions, Red Gates
+  and breaks, other guilds' Gates. Other guilds' Gates are off by default. Your licences and
+  crew invites always come.
+- An alert can be acted on in its own year only.
+
+**Acting on an alert:**
+- **GO IN** (an alert with access) puts the Gate's raid card up. Its GO IN walks your
+  character into the dungeon, or plays the headless raid where there's no live city.
+- A live Gate's alert has **GO TO IT** and **TAKE ME THERE**. Both play the `gateOpen`
+  cutscene at the Gate, and TAKE ME THERE also walks you to the banner. Walking up to the banner
+  (its prompt **Enter the Gate**) checks your access and takes GO IN at once, so the dungeon's
+  entry plays `gateEnter`. Without access, a toast says how to get in.
+- **AUCTION BOARD** opens the board.
+
+### Joining a guild
+
+**The directory** (GUILD, then DIRECTORY) lists every guild: yours first, then your city's,
+then your country's, then abroad. Each shows its tier, crest, specialty, reputation, what it
+takes, and **APPLY**.
+
+**Applying** uses an action and puts up a card:
+- the guild's test Gate (`gd_trial_<tier>`: a fight, or the group test), or
+- an interview with its master (`gd_interview_<tier>`).
+
+Both get harder with the guild's tier. Accepted, you join it. Refused, you can try again next
+year. Kestrel takes only people it knows, so its door opens in the chapters.
+
+**Your rank is your career's.** Small and mid guilds put you on Guild Hunter; major and top
+guilds put a B-rank or higher on Major Guild Strike Team. Their ladders read as the guild's
+ranks:
+
+| Guild rank | Guild Hunter | Major Guild Strike Team |
+|---|---|---|
+| Recruit | Trainee | |
+| Member | Member | |
+| Strike Team | Strike Team, Squad Leader | Strike Member, Strike Lead |
+| Officer | Guild Officer | Assault Captain, Executive |
+| Vice Master | (the guild's own card) | Vice Guild Master |
+
+A B-rank joining a small guild starts on its strike team. You also meet one of its officers.
+
+**Inside a guild:**
+- Favour grows each year and with its raids. It drops if you ask off its strike list.
+- Loyalty grows with the years and drops with rivals' contracts.
+- Its cards come up (`Events/Guild_Life.luau`): a good quarter's bonus, the strike board's
+  promotion, the vice master's chair, the training camp, its rival outbidding it, supper with the
+  master, an officer who read your report, a longer contract, the open day.
+- A strong Hunter gets poached now and then: sign with them (you keep your rank), stay, or use
+  the offer.
+- **LEAVE** (pressed twice) ends the guild and its career.
+
+**The existing careers agree with this:**
+- A Guild Hunter or Major Guild Strike Team job taken from the jobs list, or a life saved before
+  guilds were people, is given one of its city's guilds of the right tier.
+- A life with the Hunter's Chapters' Kestrel contract is Kestrel's.
+- A life that leaves the career leaves the guild.
+- `life.gd` is made the first time it's needed, so old saves load as they are.
+
+### The Gate-rights auction
+
+The Association auctions the licences of the big Gates (A and S), the odd readings and the
+strange ones. Each lot shows:
+- the Gate's rank, theme and place;
+- its likely yield: a raid party's pay times 2.8, the whole Gate's crystals and drops (an odd
+  reading's is two ranks up, times 3.4);
+- its risk, Low to Extreme (by rank, a rare theme, an odd reading);
+- the top bid and who holds it;
+- the NPC guilds bidding: keen when it's their specialty, out when it's past what they'd pay,
+  and against their rival;
+- the last bids and the time left.
+
+| Rank | Licence fee | Reserve (2 x fee) | Likely yield (million won) |
+|---|---|---|---|
+| E | 1 | 2 | 2 to 8 |
+| D | 2 | 4 | 8 to 25 |
+| C | 8 | 16 | 28 to 84 |
+| B | 30 | 60 | 112 to 336 |
+| A | 150 | 300 | 560 to 1,680 |
+| S | 1,800 | 3,600 | 5,600 to 22,400 |
+
+**How the guilds bid:**
+- Each NPC guild values a lot at 34 to 62% of its likely yield, times 0.85 + wealth/400.
+- Its specialty adds 30%, and bidding against its rival adds 12%.
+- It never goes past its purse: 60, 420, 2,600 or 16,000 million won (small, mid, major, top),
+  times its wealth/100.
+- A raise is at least 6% (and at least 1 million won). A keen guild well under its limit
+  sometimes jumps 18%.
+- At the close, every guild that would still pay more gets a last call.
+
+In practice an A-rank Gate goes for a few hundred million won, a B-rank for 100 to 200, and an
+S-rank costs thousands.
+
+**Your bid:**
+- Only licensed adult Hunters bid.
+- The whole bid is held as a deposit, and it comes back the moment you're outbid.
+- If you win, the deposit is the price. You hold the licence, and a LICENCE WON alert's GO IN
+  raids it with your crew.
+- If an NPC guild wins, its team raids it, and the news says who won, for how much, and how the
+  raid went.
+- If nobody meets the reserve, the Gate goes to the roster.
+
+**The life's own board (YOUR CITY):**
+- At most 3 lots a year, each running 3 to 5 days of the life's auction clock.
+- The guilds bid as the days pass; **WAIT A DAY** moves the clock.
+- Whatever is still open closes at the next year.
+
+**The live city's board (LIVE):**
+- The same for everyone on the server, on a real clock: 90 seconds.
+- A bid in the last 15 seconds buys 15 more.
+- The guilds bid every 5 to 12 seconds.
+- It opens from the GATE-RIGHTS AUCTION board's prompt at the Association HQ (`Map.marks.hq_entrance`).
+- The Gate's NPC raid waits for the auction. A player's licence holds the Gate for four minutes
+  before the Association sends its own team.
+- A live deposit is kept in `life.gd.escrow`. If you leave the server mid-auction, it comes back
+  the next time your life is seen.
+- Cross-server auctions are not part of this.
+
+### Screens and handlers
+
+**The screens:**
+- `client/UI/GuildUi` (the Hunter app, crests, the pills, what the server pushes);
+- `client/UI/GuildSheet` (MY GUILD, DIRECTORY);
+- `client/UI/AuctionBoard` (YOUR CITY, LIVE).
+
+**The handlers:** `gdView`, `gdApply`, `gdLeave`, `gdAct { id, bring? }`, `gdRead`,
+`gdSet { key, on }`, `gdBid { lot, amount }`, `gdWait`, `gdInvite { userId, alert }`.
+
+**The pushes:** `{ gateAlert }`, `{ gateAuction = true }`, `{ guilds }`.
+
+**The renders:** `tools/ui/states.luau` has guild-alerts, guild-alerts-settings, guild-sheet,
+guild-directory, auction, auction-live, gate-card-owner and board-owner, at pc and phone.
+
+**The tests:** `tests/guilds_check.luau` holds all of it:
+- the guilds load and are original;
+- Gates get owners by the rules;
+- access by every route, and the refusals;
+- alerts with the right access, capped, with settings;
+- an auction start to finish (NPC bids, a held bid, refunds, the winner's licence and its card,
+  an NPC winner's raid in the news, an unsold lot);
+- joining, ranks, poaching and leaving;
+- lives saved before guilds;
+- 40 headless lives, with how often each route happens.
 
 ## Health and MP
 
@@ -581,7 +895,7 @@ Every weapon that drops is rolled for **stars**: ★ (70%), ★★ (24%, x1.35 p
 ★★★ (6%, x1.8, a light of its own). On top of that, 1 in 60 is **Shiny** (x1.45 more, +6% hit chance
 in every fight, gold trim and sparkles). Raids, breaks, Red Gates and Double Dungeons drop them;
 harder places drop better ones. A better weapon goes in your hand, the rest to your stash. These
-odds are shown in game (the Market's header); nothing changes them.
+odds are shown in game (the Auction House's BROWSE tab); nothing changes them.
 
 ### The Forge: stars and enchants (v0.20)
 
@@ -633,7 +947,8 @@ All prices in million won (`Forge.ECONOMY`):
   It's the Market's suggested price (enchants add 60% of what they cost).
 - **Workshops** sell only the plain E..C weapons, at ★ and ★★, at their worth (an E ★ is 3), and buy
   any weapon back for 35% of its worth and a quarter of what its enchants cost.
-- **The Market keeps 10% of every sale** (a money sink); the seller is paid the rest and told so.
+- **The Auction House keeps 10% of every sale** (a money sink); the seller is paid the rest and
+  told so. A listing's deposit (1% of the item's worth a 12 hours) is kept when it doesn't sell.
 - **Forging** by grade (★→★★ / ★★→★★★): E 10 / 35, D 40 / 140, C 150 / 520, B 600 / 2,100,
   A 2,500 / 9,000, S 12,000 / 45,000, plus crystals and cores.
 - **Enchanting** by grade (level I): E 5, D 20, C 75, B 300, A 1,250, S 6,000; each level costs
@@ -655,11 +970,112 @@ city: 40 crystals, 3 Gates, 2 events, 2 bounties; half the life's raids: 4 at th
 one with four costs about a third more again. A first enchant takes well under an hour at any
 rank; an S-grade ★★★ with high enchants is weeks of good play, and a status symbol.
 
-**MARKET** on the dock is the Hunters' Market (`server/HunterMarket.luau`): list a weapon for
-other players on the server to buy (up to six at once). A listed weapon is held in escrow on your
-profile, so nothing is lost if the server closes; a sale made after your life ended waits in your
-market wallet for the next one. An enchanted weapon is listed with its enchants (chips in their
-colours, on every weapon card: the Market, the Forge, the gear page).
+**MARKET** on the dock (and in the title menu) opens the Auction House, below: weapons and
+materials bought and sold on every server. An enchanted weapon is listed with its enchants (chips
+in their colours, on every weapon card: the Auction House, the Forge, the gear page).
+
+## Auction house
+
+The Hunters' Market grew into a **worldwide Auction House** (`server/AuctionHouse/`: `init`
+the rules and the handlers, `Ledger` the records and their transforms, `Stores` Roblox's services,
+`Items` what's traded, `Stand` the city's stand; `client/UI/AuctionUI.luau` the screen, which
+`MarketUI` still opens). It's a plain auction and buyout for the life's own money: no chance in
+it, nothing for Robux, no Robux traded. (This is the house for items. The Gate-rights auction for
+dungeon licences is the guilds' own: see "The Gate-rights auction" above.)
+
+**Ways in:** the MARKET button on the dock, MARKET in the title menu, and, in the walked city, the
+**AUCTION HOUSE stand** just outside Market Street's red gate (a notice board reading AUCTION
+HOUSE / EVERY SERVER, and a lectern with the prompt: **B**, or the d-pad's left). The weaponsmith's
+Forge is the stall nearest that gate.
+
+**Selling (SELL):** a weapon (any stars, Shiny, enchants: they're all in its gear id, so they
+travel with it) or materials (mana crystals; monster cores by grade). Either a **FIXED PRICE**, or
+an **AUCTION**: a starting bid, an optional buyout, and **12, 24 or 48 hours**. Before you list you
+see the suggested price (the item's worth from `Hunter/Forge`, enchants and all, and what the same
+weapon or material sold for lately, once there are three sales to go on), the **deposit**, the
+**10% fee** and what you'd get. Listing takes the item out of the life into escrow and takes the
+deposit. **TAKE BACK** while nobody has bid (the deposit is kept).
+
+**Bidding (BROWSE, MY BIDS):** the next bid beats the high bid by **5%** (at least 1); the box
+starts at the least you can bid. Your bid's money is held; when someone beats it, it comes straight
+back (to your life, or to your wallet if that life is over), and MY BIDS shows it as OUTBID with
+RAISE while the auction runs. A bid in an auction's last minute moves its end to a minute later.
+**BUY** buys out a fixed price or an auction's buyout, at once.
+
+**The end:** the high bidder gets the item; the seller gets the price less the 10% fee, and their
+deposit back. No bids: the item goes back to the seller. Whoever is offline is settled the next
+time they play, on any server. Items that can't go into the life yet (no life, a full stash, or
+that exact weapon already in hand) wait in the **auction locker** (MY LISTINGS, CLAIM).
+
+**Search:** what it is (weapons, crystals, cores), class, family, grade, stars, Shiny, an enchant,
+an element (an Infusion counts), a price range; sorted by ending soon, price either way, or newest;
+20 a page (on a phone the filters fold under FILTERS). MY LISTINGS, MY BIDS and HISTORY (won,
+sold, outbid, unsold, taken back) are yours.
+
+| The numbers | |
+|---|---|
+| Fee | 10% of the final price (`Forge.ECONOMY.marketFee`), a money sink |
+| Deposit | 1% of the item's worth a 12 hours: 1% (12h), 2% (24h), 4% (48h); back on a sale |
+| Durations | auctions 12 / 24 / 48 hours (24 by default); a fixed price 48 hours by default |
+| Bids | +5% over the high bid (at least 1); a bid in the last minute adds a minute |
+| Limits | 8 listings and 20 bids a player at once; 1..10,000,000 million won; 200 bids a listing; a write every 2 seconds and 12 a minute a player |
+| Materials' worth | a mana crystal about 2 (an hour of C-rank play over the crystals it brings); a core of grade g about an hour of rank-g play over the 4 cores it brings: E 10, D 21, C 48, B 123, A 383, S 3,018 |
+
+### How a sale stays whole
+
+The **truth** is a DataStore (`BitLeveling_AuctionHouse_v1`, `CONFIG.storeName`): `L_<id>` is a
+listing (its state, item, high bid, every bid it has seen, and the deliveries it owes), `U_<userId>`
+an inbox (deliveries waiting, and the ids already taken out). Both are only ever changed by
+UpdateAsync with one of `Ledger`'s pure, idempotent transforms, so a call that errored after it
+wrote can safely be made again. The player's profile holds their side: every escrow they have in
+the house (`data.auction.out`), the deliveries already taken in (`applied`), the locker, the
+history.
+
+A listing: **listed, (bids), then sold / expired / cancelled, then settled** (and `void`, a
+tombstone where a listing was never made). Every move between a profile and the DataStore is
+two-phase, and its first phase is a **saved profile**: the item or money leaves the life into a
+pending escrow, ProfileStore saves, and only once `OnAfterSave` shows the save holding that
+escrow's id does the listing change. Then:
+- a **crash before the listing took it** leaves a pending escrow: the player's next join asks the
+  listing (UpdateAsync) whether it went in, and if not, makes sure it never will (a tombstone, or
+  the bid marked void) and gives it back;
+- a **crash after** leaves the listing owing deliveries, written in it: whoever touches it next (the
+  buyer's or seller's next visit, any server's expiry sweep) delivers them into the inboxes, once,
+  by their fixed ids;
+- a **claim** applies an inbox to the profile, saves, and only then clears the inbox; `applied` and
+  the inbox's own memory of what it gave out keep anything from being taken twice.
+
+**Two servers buying the same listing**: UpdateAsync takes the two bids one after the other; the
+second finds it sold, writes nothing, and its money goes straight back. **Expiry has no owner**:
+every server sweeps ended listings every 30 seconds or so from the durable schedule (an
+OrderedDataStore of end times) and the index, each under a short MemoryStore lease, each with the
+same UpdateAsync (whoever is first ends it; the rest see it ended).
+
+The **index** is a copy: a MemoryStore SortedMap (one short summary a listing, by end time) that
+each server reads into a cache while someone there is browsing, plus recent sale prices and the
+sweep leases.
+MessagingService only says "something waits for player X" or "the index changed"; every server
+also looks in its players' inboxes every two minutes, so a lost message only delays. Nothing trusts
+the index or the messages.
+
+**Old escrow:** the per-server market's escrow (`data.marketEscrow`) goes into the player's locker
+on their first join (one profile, one save) and from there into the life; `data.marketWallet` is
+still the wallet a sale pays into when no life is alive.
+
+**Without the stores** (Studio without API access, the tests, the screen rig) the same API is kept
+in the server's memory and the screen says **THIS SERVER ONLY**; a live server never does that (its
+profiles are real): there the house says it's **closed for a moment** and opens when the DataStore
+answers. In Studio, turn on *Enable Studio Access to API Services* to try it worldwide (it then
+uses the real stores, as ProfileStore does).
+
+`tests/auction_check` runs several simulated servers on fake DataStore, OrderedDataStore,
+MemoryStore and MessagingService (Roblox's semantics: UpdateAsync re-runs on a conflict, JSON-only
+values, errors before and after a write, budgets, TTLs, a memory quota, dropped messages) and a fake
+ProfileStore (a crash loses what wasn't saved): every step above, two servers buying at once, a
+crash between every pair of steps, search, migration, and a fuzz of random lists, bids, buyouts,
+cancels, time jumps, players moving between servers, crashes and store faults (6 seeds of 1,000
+operations by default; `FUZZ=1500 SEEDS=40` held too). After it, every weapon exists exactly once,
+every crystal and core is there, and the money is what it was less the fees and the kept deposits.
 
 ## Classes, skills and talents
 
@@ -1039,6 +1455,33 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
 - **The Family Name spin** (SPINS on the menu): five tiers of family names with the odds shown,
   from Common to Storied. The rarer ones carry a small trait, a name within ten rolls is always
   an Old House or better, and rolls are earned by playing. Your name goes on every new life.
+- **Buttons** (`client/UI/Motion.luau`, one module for all of them, on one shared clock):
+  - every button lifts and brightens under the pointer, sinks when pressed with a ripple from
+    where it was pressed, and lifts with a gamepad's or a key's focus (a ring is drawn round it)
+  - a disabled one says no; one whose answer takes a while spins and drops further presses, so
+    nothing is sent twice
+  - sounds by kind: confirm, back, danger
+  - a card's choices come in one after another, their odds and threat bars fill, GO IN glows in
+    the threat's colour, and the choice you take stays lit while the others step back
+  - the dock's light slides to the tab you pick, and its tabs and the top pills pulse with
+    something new
+  - sheets, prompts, toasts and banners open and close with a quick scale and fade
+- **The year button** (`client/UI/Hud.luau`) breathes when idle and glows warm with DECIDE when
+  a card waits (DECIDE puts the card back up). Resting the pointer on it says what's next
+  ("Age 25 next · 2 alerts").
+  - **Tap** for a year. **Hold** and a fill runs past 2 to 5 years. Let go and the years pass
+    one at a time, each a real +1 YEAR, and the run stops the moment a card (or a fight, a
+    sheet, a scene) needs you. Tap to stop it sooner.
+  - **Keys:** Space, Enter (when no button is selected) or a pad's X, from the life screen and
+    never while typing. Held, they hold. Esc lets go.
+  - **A year passing:** the age and the year roll like an odometer, a light sweeps the life
+    column and the report comes in line by line. Eighteen, every new decade and a rank-up get a
+    banner.
+- **Reduced motion** (Settings → Motion): no idle loops, ripples, sweeps, rolls or shakes, and
+  changes land at once. Lite effects shorten everything.
+- **Films:** `lune run tools/ui/frames -- --device pc --seq age-tap,age-hold,card,dock` records
+  an interaction frame by frame. `node tools/ui/render_frames.js <dir>` draws the frames and
+  `python3 tools/ui/frames_gif.py <dir> <out.gif>` makes the GIF.
 
 ![A boss battle, before and after](images/ui_battle_turn.png)
 
@@ -1126,6 +1569,7 @@ lune run tests/party_check 60                   # bonds, asking, accept/refuse o
 lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
 lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
 lune run tests/ui_check                         # every screen builds at desktop and phone size
+lune run tests/buttons_check                    # every button's hover, press, focus, disabled and loading; no double submit; the year button's tap, hold, keys; reduced motion
 lune run tests/raidmode_check 40                # licences, the roster, the call; the headless fallback raid; how hard each rank is
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
@@ -1140,9 +1584,10 @@ lune run tests/abilities_check                  # all 329 moves on a live server
 lune run tests/weapons_check                    # weapons, stars, Shiny, drops, the market's value
 lune run tests/weaponfx_check                   # every weapon at every rarity builds; every swing and hit draws
 lune run tests/enchant_check                    # 15 families a class, the Forge, enchants in both fights, the market fee, the economy table
+lune run tests/auction_check                    # the Auction House across simulated servers: crashes, races, the fuzz (FUZZ=n SEEDS=n)
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
 lune run tests/monsters_check                   # 172 kinds: builds, rank scaling, packs, gaits, every special, packs fighting
-lune run tests/live_ui_check                    # the news board, the R6 creator and the market build
+lune run tests/live_ui_check                    # the news board, the R6 creator, the Auction House and the Forge build
 lune run tests/cinematics_check                 # every cutscene plays, skips, queues and gives everything back; the player camera
 lune run tools/vfx/cine_sheet.luau && python3 tools/vfx/render_cine.py   # keyframes of every cutscene (tools/vfx/shots/cine_sheet.png)
 lune run tests/outfits_check                    # every outfit option, preset and accessory builds; old saves load
@@ -1175,8 +1620,16 @@ buttons on the dock.
 - The live city is one shared city: it's "your city" for whoever walks it, whatever their life's city is.
 - NPC monsters and Hunters use simple chase-and-strike AI (no pathfinding around buildings); dungeon rooms are open floors, so it holds there.
 - The Robux store is off (`fanWork = true`): Solo Leveling is someone else's IP.
-- The kit's full-server harness tests (`tests/battle_check` and the others built on
-  `tests/harness.luau`) don't boot under this Lune version, on the kit as imported too; the
-  engine pieces they cover are tested directly by the checks above.
+- Walked Gates and the sparring hall are built at Y = -1600. The place needs
+  `Workspace.FallenPartsDestroyHeight` at -5000 (Roblox's default, -500, would remove a
+  character walking in). `build/BitLeveling.rbxlx` and the plugin's install set it; scripts
+  can't, so a place set up by hand must set it in Studio, and the server warns if it's wrong.
 - The sheet renderer doesn't draw particles, lights or SurfaceGuis on parts, so auras and glows
   are checked structurally and the faces are rendered flat.
+- The Auction House's browse reads up to 500 listings (the ones ending soonest) into a server's
+  cache, only while someone there has it open, at most every 30 seconds: a MemoryStore range read
+  costs a request unit for each entry, out of the experience's 1,000 + 100 a player a minute.
+  Past 500 live listings, search sees the 500 ending soonest; growing past that means an index
+  split by kind and grade (one range read per filter). The MemoryStore's memory (64 KB + 1 KB a
+  player online) holds roughly a thousand listing summaries; a listing the index can't hold is
+  still real (it settles on time, and the seller's next join puts it back in the index).

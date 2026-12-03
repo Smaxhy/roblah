@@ -15,6 +15,7 @@ local UserInputService = game:GetService("UserInputService")
 local UI = script.Parent:WaitForChild("UI")
 local Theme = require(UI:WaitForChild("Theme"))
 local Kit = require(UI:WaitForChild("Kit"))
+local Motion = require(UI:WaitForChild("Motion"))
 local Hud = require(UI:WaitForChild("Hud"))
 local EventCard = require(UI:WaitForChild("EventCard"))
 local ClashView = require(UI:WaitForChild("ClashView"))
@@ -49,6 +50,10 @@ local OfficeSheet = require(UI:WaitForChild("OfficeSheet"))
 -- (v0.19) the party and the people in your life (BitLeveling: Engine/Party, server/HunterParty)
 local PartySheet = require(UI:WaitForChild("PartySheet"))
 local NpcProfile = require(UI:WaitForChild("NpcProfile"))
+-- (guilds) the Hunter app's Gate alerts, your guild, the directory and the licence auction
+local okGuild, GuildUi = pcall(function()
+	return require(UI:WaitForChild("GuildUi", 2))
+end)
 local DeathScene = require(UI:WaitForChild("DeathScene"))
 local ChapterCard = require(UI:WaitForChild("ChapterCard"))
 local Tutorial = require(UI:WaitForChild("Tutorial"))
@@ -289,7 +294,10 @@ function App.start()
 			TextColor3 = C.text,
 			Parent = toastBox,
 		}, { Kit.corner(2), Kit.padding(0, 16, 0, 16), Kit.stroke(C.accent, 1, 0.3) })
+		-- (UI/Motion) in with a little pop, out the same way as everything else
+		Motion.enter(t, 0.9)
 		task.delay(2.4, function()
+			Motion.exit(t, 0.94)
 			Kit.tween(t, 0.3, { BackgroundTransparency = 1, TextTransparency = 1 })
 			task.wait(0.3)
 			t:Destroy()
@@ -464,6 +472,7 @@ function App.start()
 		hud:setMusicLabel(on)
 		Sfx.setVolume(settings.sfxVolume or 0.8)
 		Kit.effects = settings.effects ~= false
+		Motion.configure(settings) -- (UI/Motion) reduced motion, and Lite effects: less moves
 		Fx3D.setQuality(settings.vfx)
 		Layout.setPref(settings.uiScale or "auto")
 	end
@@ -495,8 +504,12 @@ function App.start()
 	side:setDaily(hello.dailyEvent)
 	side:setWorld(state.world)
 
-	ctx.celebrate = function(title: string, sub: string?, color: Color3?)
-		Celebrate.banner(ctx, toastColumn, { title = title, sub = sub, color = color or C.accentHi })
+	ctx.celebrate = function(title: string, sub: string?, color: Color3?, extra: any?)
+		local opts = { title = title, sub = sub, color = color or C.accentHi }
+		for k, v in extra or {} do
+			opts[k] = v -- (sound: the cue it plays, hold: how long it stays)
+		end
+		Celebrate.banner(ctx, toastColumn, opts)
 	end
 	-- UI modules play sound effects through ctx.sfx("parry") (Config.sfx)
 	ctx.sfx = function(name: string, opts: any?)
@@ -976,6 +989,7 @@ function App.start()
 		end
 		if #titles > 0 then
 			Celebrate.banner(ctx, toastColumn, { title = "Archive", sub = "Added: " .. table.concat(titles, ", "), color = C.strange, hold = 2.6 })
+			side:markNew("more", #titles) -- (the Archive lives under MORE: its tab gets a badge)
 		end
 	end
 
@@ -1319,6 +1333,69 @@ function App.start()
 			end
 		end
 	end
+
+	-- anything up over the life screen (a sheet, a card, a prompt, the party screen, the Auction
+	-- House, the Forge, a fight, a scene): the year keys wait for it, and so does a run of years
+	-- (UI/Hud). Returns the name of what's up, or nil.
+	local function overlayOpen(): string?
+		for _, layer in { sheetColumn, modalColumn, clashColumn, partyGui, cinemaGui, introGui } do
+			for _, c in layer:GetChildren() do
+				if c:IsA("GuiObject") and c.Visible then
+					return c.Name
+				end
+			end
+		end
+		return nil
+	end
+	actions.overlayOpen = overlayOpen
+	-- (UI/Hud) THE YEAR BUTTON'S KEYS: Space, or Enter when no button is selected, or a pad's X,
+	-- on the life screen with nothing over it and nothing typed into. Tapped, a year; held, the
+	-- button's hold (2 or 5 years); Esc or a pad's B lets a hold go.
+	-- (by name: an EnumItem as a table key only works where the engine keeps one of each)
+	local AGE_KEYS = { Space = true, Return = true, KeypadEnter = true, ButtonX = true }
+	local function ageKey(input: any): boolean
+		local code = input and input.KeyCode
+		return code ~= nil and AGE_KEYS[code.Name] == true
+	end
+	function actions.ageKeyAllowed(input: any, processed: boolean?): boolean
+		if processed or not ageKey(input) then
+			return false
+		end
+		local okBox, box = pcall(function()
+			return UserInputService:GetFocusedTextBox()
+		end)
+		if okBox and box ~= nil then
+			return false
+		end
+		local gui = mainColumn.Parent
+		if currentScreen ~= "hud" or not hud.root.Visible or (gui and gui:IsA("ScreenGui") and not gui.Enabled) then
+			return false -- (walking the city turns the menus off: Space is a jump there)
+		end
+		if #Sheets.stack > 0 or closeEvent ~= nil or state.cinema or (side.drawer and side.drawer.isOpen) or overlayOpen() then
+			return false
+		end
+		if input.KeyCode ~= Enum.KeyCode.Space and input.KeyCode ~= Enum.KeyCode.ButtonX then
+			local okSel, selected = pcall(function()
+				return GuiService.SelectedObject
+			end)
+			if okSel and selected ~= nil then
+				return false -- (Enter presses the selected button)
+			end
+		end
+		return true
+	end
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if (input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB) and hud.hold and hud.hold.source == "key" then
+			hud:holdCancel()
+		elseif actions.ageKeyAllowed(input, processed) then
+			hud:holdBegin("key")
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if ageKey(input) then
+			hud:holdEnd("key")
+		end
+	end)
 
 	-- ── duels ──
 	function actions.duelChallenge(userId: number)
@@ -1782,6 +1859,18 @@ function App.start()
 			Forge.open(partyGui, call, toast, view)
 		end
 	end
+	-- the Auction House (client/UI/AuctionUI, under the market's name MarketUI): from the menu,
+	-- the MARKET button, or its stand on Market Street (the server pushes openAuction)
+	-- (its own name: actions.openAuction is the guilds' Gate-rights board, set by UI/GuildUi)
+	function actions.openAuctionHouse()
+		local okA, Auction = pcall(function()
+			return require(UI:WaitForChild("MarketUI", 2)) :: any
+		end)
+		if okA and Auction then
+			sound("click")
+			Auction.open(partyGui, call, toast)
+		end
+	end
 	function actions.openParty()
 		if state.life and state.life.party and state.life.alive and not state.busy then
 			sound("click")
@@ -1796,6 +1885,12 @@ function App.start()
 	function actions.closeParty()
 		PartySheet.close()
 		NpcProfile.close()
+	end
+	-- (guilds) ALERTS and GUILD beside PARTY, and actions.openAlerts / openGuild / openAuction
+	if okGuild and GuildUi then
+		GuildUi.attach({ ctx = ctx, hud = hud, gui = partyGui, call = call, toast = toast, apply = function(res: any)
+			applyResponse(res)
+		end })
 	end
 
 	function actions.interact(relId: number, id: string, approach: string?)
@@ -2706,6 +2801,20 @@ function App.start()
 		}, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
+		-- (UI/Motion) every pill here, ours and the ones others add (ALERTS), lifts and squashes
+		-- like a button, and bumps when what it says changes (a count going up)
+		local function livePill(b: Instance)
+			if not b:IsA("GuiButton") then
+				return
+			end
+			Motion.attach(b :: any, { hover = 1.06, press = 0.92 })
+			b:GetPropertyChangedSignal("Text"):Connect(function()
+				if (b :: any).Visible then
+					Motion.bump(b)
+				end
+			end)
+		end
+		bar.ChildAdded:Connect(livePill)
 		local function pill(name: string, text: string, color: Color3, order: number, onClick)
 			local b = new("TextButton", {
 				Name = name,
@@ -2838,6 +2947,18 @@ function App.start()
 		-- (v0.20) a forge station in the city opened the Forge for us
 		if payload.openForge then
 			actions.openForge(payload.forge)
+		end
+		-- the Auction House: its stand in the city opens it; a sale, a win or an outbid refreshes it
+		if payload.openAuction then
+			actions.openAuctionHouse()
+		elseif type(payload.auction) == "table" then
+			pcall(function()
+				(require(UI:WaitForChild("MarketUI", 2)) :: any).refresh()
+			end)
+		end
+		-- (guilds) a Gate alert, the HQ's auction board, a fresh guild view (UI/GuildUi)
+		if okGuild and GuildUi and (payload.gateAlert or payload.gateAuction or payload.guilds) then
+			pcall(GuildUi.onPush, payload)
 		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then

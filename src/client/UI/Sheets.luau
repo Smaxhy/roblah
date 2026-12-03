@@ -5,6 +5,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
 local EventCard = require(script.Parent.EventCard)
 local DoTab = require(script.Parent.DoTab)
@@ -147,10 +148,14 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 			table.remove(Sheets.stack, at)
 		end
 		Kit.tween(scrim, 0.2, { BackgroundTransparency = 1 })
+		-- (UI/Motion) it gives a little as it drops away, the way it came
+		Motion.exit(panel, 0.96)
 		Kit.tween(panel, 0.22, { Position = UDim2.new(0.5, 0, 2, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		task.delay(0.24, function()
-			scrim:Destroy()
-			panel:Destroy()
+			pcall(function()
+				scrim:Destroy()
+				panel:Destroy()
+			end)
 			if onClosed then
 				onClosed()
 			end
@@ -190,6 +195,8 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 
 	-- (v0.18) a centered sheet stops in the middle of the screen, not at the bottom
 	Kit.tween(panel, 0.32, { Position = if opts and opts.center then UDim2.new(0.5, 0, 0.95, 0) else UDim2.new(0.5, 0, 1, 0) }, Enum.EasingStyle.Quint)
+	-- (UI/Motion) and it settles from a touch smaller as it rises: a quick scale with the scrim's fade
+	Motion.enter(panel, 0.96)
 	table.insert(Sheets.stack, close)
 	-- with a gamepad, put the selection inside the new sheet
 	if Sheets.focus then
@@ -289,21 +296,14 @@ local function row(parent, order: number, opts)
 	if opts.extra then
 		opts.extra(btn)
 	end
-	local s = new("UIScale", { Parent = btn })
-	btn.MouseButton1Down:Connect(function()
-		if enabled and opts.onClick then
-			Kit.tween(s, 0.07, { Scale = 0.98 })
-		end
-	end)
-	btn.MouseButton1Up:Connect(function()
-		Kit.tween(s, 0.1, { Scale = 1 })
-	end)
-	btn.MouseLeave:Connect(function()
-		Kit.tween(s, 0.1, { Scale = 1 })
-	end)
+	-- (UI/Motion) a row you can press lifts a touch, gives under a press with a ripple, and runs
+	-- once per press (no double submit)
+	if enabled and opts.onClick then
+		Motion.attach(btn, { hover = 1.01, press = 0.98 })
+	end
 	btn.Activated:Connect(function()
 		if enabled and opts.onClick then
-			opts.onClick()
+			Motion.run(btn, opts.onClick)
 		end
 	end)
 	return btn
@@ -1403,11 +1403,21 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 
 	local buttons = {}
 	local current = startTab or "Career"
+	local shownOnce = false
 	local function select(name: string)
+		local from = table.find(TABS, current) or 1
+		local to = table.find(TABS, name) or 1
 		current = name
+		-- (UI/Motion) the picked tab warms up and its underline grows as the old one's shrinks;
+		-- the page slides in from the side you moved toward
 		for tabName, b in buttons do
-			b.BackgroundColor3 = if tabName == name then C.accent else C.panelHi
-			b.TextColor3 = if tabName == name then C.ink else C.sub
+			local on = tabName == name
+			Kit.tween(b, 0.16, { BackgroundColor3 = if on then C.accent else C.panelHi })
+			b.TextColor3 = if on then C.ink else C.sub
+			local line = b:FindFirstChild("TabLine", true)
+			if line then
+				Motion.tween(line, 0.22, { Size = if on then UDim2.new(1, -16, 0, 2) else UDim2.new(0, 0, 0, 2) }, Enum.EasingStyle.Quint)
+			end
 		end
 		clear(body)
 		if name == "Career" then
@@ -1441,6 +1451,10 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 				select("Ledger")
 			end)
 		end
+		if shownOnce and to ~= from then
+			Motion.slideIn(body, 0, if to > from then 20 else -20, { fade = false })
+		end
+		shownOnce = true
 	end
 	for i, name in TABS do
 		local b = Kit.button({
@@ -1456,6 +1470,16 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 		})
 		b.Parent = tabs
 		buttons[name] = b
+		new("Frame", {
+			Name = "TabLine",
+			BackgroundColor3 = C.ink,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.new(0.5, 0, 1, -3),
+			Size = UDim2.new(0, 0, 0, 2),
+			ZIndex = 3,
+			Parent = new("Folder", { Name = "TabLineLayer", Parent = b }),
+		}, { Kit.round() })
 	end
 	select(current)
 	return sheet

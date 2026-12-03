@@ -52,6 +52,37 @@ local PALETTES = {
 	},
 }
 
+-- A Gate of a known kind of place (opts.look, from Games/BitLeveling/DungeonTypes.gateLook): its
+-- arms take the place's colour over the blue, and something of the place clings to its rim. Each
+-- hint: n pieces round the rim, their size (at a Gate of radius 10), how far out, shape, look.
+local NEON, GLASS = Enum.Material.Neon, Enum.Material.Glass
+local BALLP, CYLP = Enum.PartType.Ball, Enum.PartType.Cylinder
+GateVfx.HINTS = {
+	shards = { n = 10, size = Vector3.new(0.5, 2.4, 0.5), out = 1.08 },
+	snow = { n = 12, size = Vector3.new(0.7, 0.7, 0.7), out = 1.05, shape = BALLP, alpha = 0.1 },
+	flames = { n = 9, size = Vector3.new(0.9, 0.9, 0.9), out = 1.06, shape = BALLP },
+	sparks = { n = 12, size = Vector3.new(0.18, 1.6, 0.18), out = 1.1 },
+	leaves = { n = 9, size = Vector3.new(1.2, 0.8, 0.2), out = 1.05, material = Enum.Material.LeafyGrass },
+	bubbles = { n = 10, size = Vector3.new(0.8, 0.8, 0.8), out = 1.08, shape = BALLP, material = GLASS, alpha = 0.3 },
+	bones = { n = 8, size = Vector3.new(0.4, 1.8, 0.4), out = 1.06, material = Enum.Material.SmoothPlastic },
+	threads = { n = 10, size = Vector3.new(0.12, 2.6, 0.12), out = 1.12, material = Enum.Material.Fabric, alpha = 0.2 },
+	goo = { n = 9, size = Vector3.new(1, 1, 1), out = 1.03, shape = BALLP, material = GLASS, alpha = 0.2 },
+	runes = { n = 8, size = Vector3.new(0.9, 0.9, 0.12), out = 1.12 },
+	feathers = { n = 9, size = Vector3.new(0.3, 1.8, 0.15), out = 1.08, material = Enum.Material.Fabric },
+	blocks = { n = 8, size = Vector3.new(0.9, 0.9, 0.9), out = 1.08, material = Enum.Material.SmoothPlastic },
+	coins = { n = 9, size = Vector3.new(0.12, 0.8, 0.8), out = 1.07, shape = CYLP, material = Enum.Material.Foil },
+	spores = { n = 14, size = Vector3.new(0.45, 0.45, 0.45), out = 1.14, shape = BALLP },
+	claws = { n = 6, size = Vector3.new(0.3, 2, 0.3), out = 1.1, material = Enum.Material.SmoothPlastic },
+	sand = { n = 14, size = Vector3.new(0.4, 0.4, 0.4), out = 1.1, material = Enum.Material.Sand },
+	gears = { n = 6, size = Vector3.new(0.3, 1.6, 1.6), out = 1.08, shape = CYLP, material = Enum.Material.Metal },
+	thorns = { n = 12, size = Vector3.new(0.25, 1.6, 0.25), out = 1.08, material = Enum.Material.Wood },
+	candles = { n = 8, size = Vector3.new(0.5, 0.5, 0.5), out = 1.08, shape = BALLP },
+	pages = { n = 9, size = Vector3.new(0.9, 1.2, 0.08), out = 1.1, material = Enum.Material.SmoothPlastic },
+	mirror = { n = 8, size = Vector3.new(1, 1.4, 0.12), out = 1.08, material = GLASS, alpha = 0.2 },
+	chains = { n = 10, size = Vector3.new(0.5, 1, 0.5), out = 1.05, material = Enum.Material.Metal },
+	stars = { n = 12, size = Vector3.new(0.4, 0.4, 0.4), out = 1.16, shape = BALLP },
+}
+
 local live: { any } = {}
 
 local function part(props: any, parent: Instance): BasePart
@@ -85,6 +116,14 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	self.alive = true
 	local lite = opts.quality == "lite"
 	local pal = PALETTES[if self.red then "red" else "blue"]
+	-- (a known place's own colours over the blue; a Red Gate is red whatever it opened onto)
+	local look = opts.look
+	self.look = look
+	if look and not self.red then
+		pal = table.clone(PALETTES.blue)
+		pal.rim, pal.armOuter, pal.armInner, pal.halo, pal.light = look.rim or pal.rim, look.swirl or pal.armOuter, look.inner or pal.armInner, look.glow or pal.halo, look.glow or pal.light
+	end
+	self.pal = pal
 	local model = Instance.new("Model")
 	model.Name = "Gate"
 	model.Parent = parent
@@ -113,6 +152,23 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 		local a = i / rimN * math.pi * 2
 		local w = radius * 2 * math.pi / rimN * 1.25
 		seg("Rim", { a = a, r = radius * (0.97 + math.random() * 0.06), wob = math.random() * 6 }, Vector3.new(w, 0.35 + math.random() * 0.35, 0.4), pal.rim, 0.05)
+	end
+	-- what of the place clings to the rim (opts.look.hint: GateVfx.HINTS)
+	local hint = look and look.hint and GateVfx.HINTS[look.hint]
+	if hint then
+		local k = math.max(0.6, radius / 10)
+		for i = 0, (if lite then math.ceil(hint.n * 0.6) else hint.n) - 1 do
+			local a = i / hint.n * math.pi * 2 + 0.3
+			local size = hint.size * k
+			if hint.shape == BALLP then
+				size = Vector3.one * size.X
+			end
+			local p = seg("Hint", { a = a, r = radius * (hint.out + (i % 2) * 0.04), wob = i * 1.7 }, size, look.hintColor or pal.rim, hint.alpha or 0)
+			p.Material = hint.material or NEON
+			if hint.shape then
+				(p :: any).Shape = hint.shape
+			end
+		end
 	end
 	-- spiral arms: outer (slow) and inner (fast), winding in to the eye
 	local function arms(count: number, segments: number, r0: number, r1: number, twist: number, speed: number, layer: string)
@@ -247,10 +303,13 @@ function GateVfx:setRed(on: boolean)
 		return
 	end
 	self.red = on
-	local pal = PALETTES[if on then "red" else "blue"]
+	local pal = if on then PALETTES.red else (self.pal or PALETTES.blue)
 	for _, s in self.segs do
 		local p = s.part
-		if s.kind == "Rim" then
+		if s.kind == "Hint" then
+			-- (what clings to the rim keeps its own look)
+			continue
+		elseif s.kind == "Rim" then
 			p.Color = pal.rim
 		elseif s.kind == "Horizon" then
 			p.Color = pal.horizon
@@ -351,6 +410,11 @@ function GateVfx:step(dt: number)
 			local a = sg.a + t * 0.22 * spin
 			local r = sg.r * s * surge * (1 + math.sin(t * 3 + sg.wob) * 0.025)
 			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
+		elseif sg.kind == "Hint" then
+			-- (turning with the rim, each piece standing out from it, bobbing a little)
+			local a = sg.a + t * 0.22 * spin
+			local r = sg.r * s * surge * (1 + math.sin(t * 2 + sg.wob) * 0.03)
+			cf = C * CFrame.new(math.cos(a) * r, math.sin(a) * r, 0) * CFrame.Angles(0, 0, a - math.pi / 2)
 		elseif sg.kind == "Horizon" then
 			local a = sg.a + t * 2.4 * spin
 			local r = sg.r * s * (1 + math.sin(t * 7 + sg.a * 3) * 0.04)
