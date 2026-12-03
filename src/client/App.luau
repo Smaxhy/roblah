@@ -1334,12 +1334,9 @@ function App.start()
 		end
 	end
 
-	-- (UI/Hud) THE YEAR BUTTON'S KEYS: Space, or Enter when no button is selected, or a pad's X,
-	-- on the life screen with nothing over it and nothing typed into. Tapped, a year; held, the
-	-- button's hold (2 or 5 years); Esc or a pad's B lets a hold go.
 	-- anything up over the life screen (a sheet, a card, a prompt, the party screen, the Auction
-	-- House, the Forge, a fight, a scene): the year keys wait for it, and so does a run of years.
-	-- Returns the name of what's up, or nil.
+	-- House, the Forge, a fight, a scene): the year keys wait for it, and so does a run of years
+	-- (UI/Hud). Returns the name of what's up, or nil.
 	local function overlayOpen(): string?
 		for _, layer in { sheetColumn, modalColumn, clashColumn, partyGui, cinemaGui, introGui } do
 			for _, c in layer:GetChildren() do
@@ -1351,6 +1348,9 @@ function App.start()
 		return nil
 	end
 	actions.overlayOpen = overlayOpen
+	-- (UI/Hud) THE YEAR BUTTON'S KEYS: Space, or Enter when no button is selected, or a pad's X,
+	-- on the life screen with nothing over it and nothing typed into. Tapped, a year; held, the
+	-- button's hold (2 or 5 years); Esc or a pad's B lets a hold go.
 	-- (by name: an EnumItem as a table key only works where the engine keeps one of each)
 	local AGE_KEYS = { Space = true, Return = true, KeypadEnter = true, ButtonX = true }
 	local function ageKey(input: any): boolean
