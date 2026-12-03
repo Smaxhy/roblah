@@ -177,18 +177,31 @@ do
 	local root = I.new("Folder")
 	local city = Map.build(root)
 	local parts, lights = dumpParts(city)
-	local plaza = Map.blockCenter(2, 2)
-	local assoc = Map.blockCenter(1, 2)
-	local shops = Map.blockCenter(3, 1)
-	local site = Map.blockCenter(4, 0)
+	-- (the big city: Map.marks and the districts say where things are; `density` thins the
+	-- haze for the views that look across the whole city)
+	local L = Map.marks
+	local plaza = L.plaza
+	local hq = L.hq_entrance
 	local edge = Map.BLOCK / 2
+	local market = L.market_gate
+	local shops = Map.blockCenter(3, 5)
+	local guild = Map.blockCenter(12, 1)
+	local bridge = L.grand_bridge
+	local tv = L.tv_tower
+	local R = Map.RIVER
 	local views = {
-		{ id = "aerial", cam = cam(plaza + V3.new(-260, 230, 330), plaza + V3.new(10, 0, -20), 50), size = { 1280, 720 } },
-		{ id = "plaza", cam = cam(plaza + V3.new(-34, 9, -62), plaza + V3.new(6, 14, 30), 70), size = { 960, 540 } },
-		{ id = "association", cam = cam(assoc + V3.new(30, 7, -72), assoc + V3.new(-4, 18, -10), 70), size = { 960, 540 } },
+		{ id = "overview", cam = cam(V3.new(-160, 2300, 2050), V3.new(0, 0, 60), 55), size = { 1400, 1000 }, density = 0.012 },
+		{ id = "aerial", cam = cam(plaza + V3.new(-640, 420, 760), plaza + V3.new(60, 40, -140), 55), size = { 1280, 720 }, density = 0.02 },
+		{ id = "skyline", cam = cam(V3.new(bridge.X - 130, 6, R.z1 - 14), V3.new(bridge.X - 20, 130, plaza.Z - 200), 62), size = { 1280, 720 }, density = 0.025 },
+		{ id = "plaza", cam = cam(hq + V3.new(-60, 7, -22), plaza + V3.new(10, 26, -90), 70), size = { 960, 540 } },
+		{ id = "association", cam = cam(hq + V3.new(40, 6, -70), hq + V3.new(-6, 30, 10), 70), size = { 960, 540 } },
+		{ id = "market", cam = cam(market + V3.new(30, 7, 4), market + V3.new(-200, 10, 0), 70), size = { 960, 540 } },
 		{ id = "street", cam = cam(shops + V3.new(edge + 19, 6, edge + 30), shops + V3.new(edge - 6, 22, -30), 70), size = { 960, 540 } },
-		{ id = "corner", cam = cam(shops + V3.new(edge + 30, 30, -edge - 34), shops + V3.new(0, 8, 0), 60), size = { 960, 540 } },
-		{ id = "site", cam = cam(site + V3.new(-20, 14, -edge - 40), site + V3.new(0, 20, 10), 70), size = { 960, 540 } },
+		{ id = "guild", cam = cam(Map.crossing(12, 3) + V3.new(-8, 7, 34), guild + V3.new(10, 150, 0), 72), size = { 960, 540 }, density = 0.03 },
+		{ id = "bridge", cam = cam(V3.new(bridge.X - 150, R.promY + 6, (R.wall0 + R.water0) / 2), V3.new(bridge.X, 40, bridge.Z + 20), 70), size = { 960, 540 }, density = 0.03 },
+		{ id = "harbor", cam = cam(L.harbor_cranes + V3.new(-260, -50, 260), L.harbor_cranes + V3.new(60, -40, -160), 66), size = { 960, 540 }, density = 0.03 },
+		{ id = "park", cam = cam(tv + V3.new(-260, 14, -170), tv + V3.new(0, 150, 0), 70), size = { 960, 540 }, density = 0.03 },
+		{ id = "expressway", cam = cam(V3.new(-300, 8, Map.crossing(0, Map.EXPRESSWAY.row).Z + 60), V3.new(200, 36, Map.crossing(0, Map.EXPRESSWAY.row).Z), 70), size = { 960, 540 }, density = 0.03 },
 	}
 	table.insert(places, { id = "city", kind = "city", parts = parts, lights = lights, views = views, outdoor = true })
 	print(string.format("  city       %4d parts %3d lights", #parts, #lights))

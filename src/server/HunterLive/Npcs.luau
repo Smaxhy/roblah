@@ -9,6 +9,12 @@
 		            its own way (server/HunterLive/MonsterAI: specials with wind-ups the
 		            client draws, ranged kinds that keep their distance, healers, summoners)
 	Adults only: no child NPC is ever put in danger.
+
+	The city is big (server/HunterLive/Map): civilians walk its walking graph (Map.links: along a
+	block's sidewalk, over the crosswalks, the river walk, the bridges) from one point to the next,
+	more of them start where the city is busy (downtown, the market), there are never more than
+	Npcs.MAX_CIVILIANS, and one nobody is near (Npcs.AWAKE studs) stands still until someone is.
+	Every rig streams to the clients whole (ModelStreamingMode Atomic).
 ]]
 
 local Players = game:GetService("Players")
@@ -25,6 +31,44 @@ Npcs.civilians = {} :: { any }
 Npcs.monsters = {} :: { any }
 Npcs.responders = {} :: { any }
 Npcs.provoked = nil :: any -- [monster] = { player, untilT }: who it must chase (a Tanker's Provoke)
+Npcs.MAX_CIVILIANS = 120 -- however many Config.hunterLive.civilians asks for
+Npcs.AWAKE = 520 -- a civilian further than this from every player stands still
+
+-- the city's walking graph, when the waypoints are the city's (server/HunterLive/Map)
+local mapModule: any = nil
+local function cityMap(): any
+	if mapModule == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("Map") :: ModuleScript)
+		end)
+		mapModule = if ok and type(m) == "table" then m else false
+	end
+	return mapModule or nil
+end
+local function linksFor(waypoints: { Vector3 }): { { number } }?
+	local Map = cityMap()
+	if Map and Map.waypoints == waypoints and type(Map.links) == "table" and #Map.links == #waypoints then
+		return Map.links
+	end
+	return nil
+end
+-- the nearest waypoint (its index)
+local function nearestWaypoint(waypoints: { Vector3 }, at: Vector3): number
+	local best, bd = 1, math.huge
+	for i, p in waypoints do
+		local d = (p - at).Magnitude
+		if d < bd then
+			best, bd = i, d
+		end
+	end
+	return best
+end
+-- (streaming: a rig reaches a client whole, never an arm without its body)
+local function streamWhole(model: Model)
+	pcall(function()
+		model.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	end)
+end
 
 local TEMPERS = { flee = 55, freeze = 9, help = 10, shelter = 16, film = 10 }
 local function temper(): string
@@ -94,6 +138,7 @@ local function spawnRig(look: any, at: Vector3, name: string, civilian: boolean,
 	local model = R6Rig.build(look, { name = name, npc = true, civilian = civilian, weapon = weapon })
 	-- (the rig's pivot is its root, three studs above its feet)
 	R6Rig.pose(model, CFrame.new(at + Vector3.new(0, 3.2, 0)))
+	streamWhole(model)
 	model.Parent = folder
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart
 	pcall(function()
@@ -103,23 +148,75 @@ local function spawnRig(look: any, at: Vector3, name: string, civilian: boolean,
 end
 
 -- ── civilians ─────────────────────────────────────────────────────────────
+-- where a civilian starts: anywhere, but more often where the city is busy
+local function startPoint(waypoints: { Vector3 }): number
+	local Map = cityMap()
+	if Map and Map.waypoints == waypoints and Map.wpDistrict and #Map.wpDistrict == #waypoints then
+		for _ = 1, 8 do
+			local i = rng:NextInteger(1, #waypoints)
+			local d = Map.district and Map.district(Map.wpDistrict[i])
+			local busy = d and d.busy or 1
+			if rng:NextNumber() < busy / 3 then
+				return i
+			end
+		end
+	end
+	return rng:NextInteger(1, #waypoints)
+end
+
 function Npcs.spawnCivilians(n: number, waypoints: { Vector3 })
-	for i = 1, n do
+	if #waypoints == 0 then
+		return
+	end
+	for i = 1, math.clamp(n, 0, Npcs.MAX_CIVILIANS - #Npcs.civilians) do
 		local look = Looks.random(function(a, b)
 			return rng:NextInteger(a, b)
 		end, { civilian = true })
-		local at = waypoints[rng:NextInteger(1, #waypoints)]
+		local wp = startPoint(waypoints)
+		local at = waypoints[wp]
 		local model = spawnRig(look, at, "Citizen", true)
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 		hum.WalkSpeed = rng:NextNumber(6, 9)
 		hum.MaxHealth = 100
 		hum.Health = 100
-		local c = { model = model, hum = hum, temper = temper(), state = "walk", target = nil, until_ = 0, home = at }
+		local c = { model = model, hum = hum, temper = temper(), state = "walk", target = nil, until_ = 0, home = at, wp = wp }
 		table.insert(Npcs.civilians, c)
 		animate(model, "walk")
 		local _ = i
 	end
 end
+
+-- the next point a walking civilian heads for: a neighbour on the walking graph (not straight
+-- back where it came from, unless that's the only way), or anywhere when there's no graph
+local function nextWaypoint(c: any, waypoints: { Vector3 }, links: { { number } }?): number
+	if links and c.wp and links[c.wp] and #links[c.wp] > 0 then
+		local around = links[c.wp]
+		local pick = around[rng:NextInteger(1, #around)]
+		if pick == c.prevWp and #around > 1 then
+			pick = around[rng:NextInteger(1, #around)]
+		end
+		return pick
+	end
+	return rng:NextInteger(1, #waypoints)
+end
+Npcs.nextWaypoint = nextWaypoint
+
+-- somewhere to run to, away from `danger`: a point of the walking graph 110-240 studs from it
+local function refugeFrom(waypoints: { Vector3 }, from: Vector3, danger: Vector3): Vector3?
+	local best, score = nil, -math.huge
+	for _, p in waypoints do
+		local d = (p - danger).Magnitude
+		local me = (p - from).Magnitude
+		if d > 110 and me < 320 then
+			local s = math.min(d, 240) - me * 0.4
+			if s > score then
+				best, score = p, s
+			end
+		end
+	end
+	return best
+end
+Npcs.refugeFrom = refugeFrom
 
 -- a phone in the hand of someone filming (their arm comes up; raisedArm keeps where it was)
 local raisedArm: { [Model]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
@@ -165,7 +262,10 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 					away = Vector3.new(1, 0, 0)
 				end
 				c.state = c.temper
-				c.target = root.Position + away.Unit * rng:NextNumber(120, 200)
+				-- (down the streets: a point of the city's walking graph well away from it, or
+				-- straight away where there's no graph)
+				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil
+				c.target = refuge or root.Position + away.Unit * rng:NextNumber(120, 200)
 				c.hum.WalkSpeed = rng:NextNumber(16, 21)
 				animate(c.model, "run")
 			elseif c.temper == "freeze" then
@@ -210,7 +310,9 @@ function Npcs.unfreeze(c: any)
 	local away = (root.Position - c.danger)
 	away = Vector3.new(away.X, 0, away.Z)
 	c.state = "flee"
-	c.target = root.Position + (if away.Magnitude > 0 then away.Unit else Vector3.new(1, 0, 0)) * 160
+	local Map = cityMap()
+	local refuge = if Map and #Map.waypoints > 0 then refugeFrom(Map.waypoints, root.Position, c.danger) else nil
+	c.target = refuge or root.Position + (if away.Magnitude > 0 then away.Unit else Vector3.new(1, 0, 0)) * 160
 	c.hum.WalkSpeed = 18
 	animate(c.model, "run")
 	return true
@@ -224,9 +326,37 @@ function Npcs.calm()
 	end
 end
 
+-- where the players are (a civilian nobody is near stands still: the city is big)
+local function playersAt(): { Vector3 }
+	local out = {}
+	pcall(function()
+		for _, player in Players:GetPlayers() do
+			local ch = player.Character
+			local hrp = ch and ch:FindFirstChild("HumanoidRootPart")
+			if hrp and hrp:IsA("BasePart") then
+				table.insert(out, hrp.Position)
+			end
+		end
+	end)
+	return out
+end
+local function awake(at: Vector3, people: { Vector3 }): boolean
+	for _, p in people do
+		if (p - at).Magnitude < Npcs.AWAKE then
+			return true
+		end
+	end
+	return false
+end
+
 -- one step of every civilian (called ~4 times a second)
 function Npcs.stepCivilians(waypoints: { Vector3 })
+	if #waypoints == 0 then
+		return
+	end
 	local now = os.clock()
+	local links = linksFor(waypoints)
+	local people = playersAt()
 	for _, c in Npcs.civilians do
 		local root = c.model.PrimaryPart
 		if not root or not c.model.Parent then
@@ -238,7 +368,9 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 				c.hum.Health = c.hum.MaxHealth
 				c.state = "walk"
 				-- (no PivotTo offline: the tests' models are moved part by part)
-				local to = CFrame.new(waypoints[rng:NextInteger(1, #waypoints)] + Vector3.new(0, 3, 0))
+				c.wp = rng:NextInteger(1, #waypoints)
+				c.target = nil
+				local to = CFrame.new(waypoints[c.wp] + Vector3.new(0, 3, 0))
 				if not pcall(function()
 					c.model:PivotTo(to)
 				end) then
@@ -284,8 +416,26 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 			animate(c.model, "walk")
 		end
 		if c.state == "walk" then
-			if not c.target or (root.Position - c.target).Magnitude < 5 then
-				c.target = waypoints[rng:NextInteger(1, #waypoints)]
+			-- (nobody near: stand still, and save the server the walking)
+			if not awake(root.Position, people) then
+				if c.target and not c.resting then
+					c.resting = true
+					c.hum:MoveTo(root.Position)
+				end
+				continue
+			end
+			c.resting = false
+			if not c.target then
+				-- (back to the graph: from the point nearest where it stands)
+				if links and not (c.wp and (waypoints[c.wp] - root.Position).Magnitude < 40) then
+					c.wp = nearestWaypoint(waypoints, root.Position)
+				end
+				c.target = waypoints[c.wp or rng:NextInteger(1, #waypoints)]
+			elseif (Vector3.new(root.Position.X - c.target.X, 0, root.Position.Z - c.target.Z)).Magnitude < 4 then
+				local nxt = nextWaypoint(c, waypoints, links)
+				c.prevWp = c.wp
+				c.wp = nxt
+				c.target = waypoints[nxt]
 			end
 			c.hum:MoveTo(c.target)
 		elseif c.state == "flee" or c.state == "help" or c.state == "shelter" or c.state == "film" then
@@ -441,6 +591,7 @@ function Npcs.spawnMonster(rank: number, at: Vector3, incidentId: number, kind: 
 	local def = Monsters.DEFS[kind :: string]
 	local model, hum = Monsters.build(kind :: string)
 	place(model, at, def.size)
+	streamWhole(model)
 	model:SetAttribute("Incident", incidentId)
 	model.Parent = folder
 	pcall(function()
