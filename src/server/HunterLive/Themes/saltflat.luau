@@ -5,23 +5,23 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local SALT, CRUST, BONE = rgb(200, 198, 192), rgb(176, 172, 162), rgb(196, 190, 176)
+	local SALT, CRUST, BONE = rgb(150, 146, 140), rgb(118, 112, 104), rgb(176, 166, 148)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(80, 92, 110), if b.red then rgb(200, 80, 70) else rgb(140, 136, 126))
-		local sun = b:deco(V3(1, 30, 30), CFrame.new(mid.X + size.X * 0.2, mid.Y - 6, mid.Z + size.Z * 0.1) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 255, 250), M.Neon, { shape = CYL, name = "Sun" })
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(40, 48, 78), if b.red then rgb(200, 80, 70) else rgb(150, 92, 66))
+		local sun = b:deco(V3(1, 30, 30), CFrame.new(mid.X + size.X * 0.2, mid.Y - 6, mid.Z + size.Z * 0.1) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 214, 160), M.Neon, { shape = CYL, name = "Sun" })
 		sun.CastShadow = false
 		-- mirages on the horizon: floating bands of a lake that isn't there
 		for side = -1, 1, 2 do
-			b:deco(V3(6, 10, size.Z), CFrame.new(mid.X + side * (size.X / 2 - 30), rooms[1].floorY + 8, mid.Z), rgb(170, 200, 230), M.Neon, { transparency = 0.5, name = "Mirage" })
+			b:deco(V3(6, 10, size.Z), CFrame.new(mid.X + side * (size.X / 2 - 30), rooms[1].floorY + 8, mid.Z), rgb(130, 160, 204), M.Neon, { transparency = 0.6, name = "Mirage" })
 		end
 	end
 	return {
 		names = { halls = { "The White Crust", "The Mirror Pan", "The Bone Field", "The Shimmer" }, boss = "The Basilisk's Pan", ["break"] = "The Cracked Pan" },
-		floor = { rgb(153, 150, 142), M.Salt },
-		wall = { rgb(134, 129, 119), M.Salt },
-		trim = { rgb(180, 176, 166), M.Limestone },
-		light = rgb(255, 252, 240),
-		bright = 3.6,
+		floor = { rgb(96, 92, 88), M.Salt },
+		wall = { rgb(84, 78, 74), M.Salt },
+		trim = { rgb(156, 100, 72), M.Limestone },
+		light = rgb(255, 228, 190),
+		bright = 2.6,
 		sky = true,
 		skybox = sky,
 		door = "light",
@@ -53,13 +53,13 @@ return function(K)
 				end
 			end)
 			-- the mirror: a skin of water over the whole pan, hexagon cracks under it
-			b:deco(V3(room.W, 0.12, room.D), room:cf(0, 0.3, room.D / 2), rgb(200, 220, 240), M.Glass, { transparency = 0.55, name = "Mirror" })
+			b:deco(V3(room.W, 0.12, room.D), room:cf(0, 0.3, room.D / 2), rgb(54, 72, 104), M.Glass, { transparency = 0.6, name = "Mirror" })
 			for _ = 1, 7 do
 				local at = room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16))
 				b:deco(V3(0.1, r(10, 16), r(10, 16)), CFrame.new(at + V3(0, 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), dark(CRUST, 0.15), M.Salt, { shape = CYL, transparency = 0.4, name = "Crack" })
 			end
 			-- heat shimmer over everything
-			b:deco(V3(room.W, 6, room.D), room:cf(0, 3, room.D / 2), rgb(255, 250, 240), M.Glass, { transparency = 0.9, name = "Shimmer" })
+			b:deco(V3(room.W, 6, room.D), room:cf(0, 3, room.D / 2), rgb(255, 196, 150), M.Glass, { transparency = 0.95, name = "Shimmer" })
 			b:sides(room, 44, function(base)
 				b:crystals((base * CFrame.new(0, 0, -6)).Position, r(5, 7), rgb(200, 240, 255), 36, false)
 			end)

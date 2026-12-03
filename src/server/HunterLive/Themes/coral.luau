@@ -9,9 +9,9 @@ return function(K)
 	local KELP = rgb(70, 130, 70)
 	return {
 		names = { halls = { "The Reef Wall", "The Kelp Forest", "The Shell Beds", "The Bubbling Sands" }, boss = "The Pearl Chamber", ["break"] = "The Tide Flat" },
-		floor = { rgb(137, 126, 97), M.Sand },
-		wall = { rgb(110, 120, 130), M.Limestone },
-		roof = { rgb(30, 80, 130), M.Glass },
+		floor = { rgb(88, 80, 64), M.Sand },
+		wall = { rgb(60, 74, 92), M.Limestone },
+		roof = { rgb(12, 36, 66), M.Glass },
 		trim = { rgb(230, 200, 190), M.Limestone },
 		light = rgb(120, 230, 255),
 		door = "light",
@@ -38,7 +38,7 @@ return function(K)
 			-- reef up every wall: rock, coral fans on it, a kelp strand or two
 			b:allWalls(room, 19, function(base, i, _n, side)
 				local tall = side == "left" or side == "right"
-				b:mass(base, r(10, 13), if tall then r(8, room.H * 0.5) else r(6, 12), r(4, 6), rgb(130, 120, 130):Lerp(rgb(80, 90, 100), r()), M.Limestone)
+				b:mass(base, r(10, 13), if tall then r(8, room.H * 0.5) else r(6, 12), r(4, 6), rgb(92, 82, 98):Lerp(rgb(46, 58, 74), r()), M.Limestone)
 				local foot = (base * CFrame.new(r(-4, 4), 0, -r(5, 6.5))).Position
 				if (i + room.index) % 3 == 0 then
 					b:stalks(foot, 2, r(16, room.H * 0.7), 0.6, KELP, M.Grass, "kelp_strand")
@@ -52,13 +52,13 @@ return function(K)
 			end)
 			for _ = 1, 2 do
 				local at = room:at(r(-room.W / 3, room.W / 3), 0, r(20, room.D - 20))
-				b:disc(at, r(5, 8), rgb(240, 230, 200), M.Sand, 0)
+				b:disc(at, r(5, 8), rgb(150, 138, 108), M.Sand, 0)
 				for k = 1, 2 do
 					b:deco(V3(1.2, 1.2, 1.2), CFrame.new(at + V3(r(-1, 1), 14 + k * 5, r(-1, 1))), rgb(210, 245, 255), M.Glass, { shape = BALL, transparency = 0.4, name = "Bubble" })
 				end
 			end
 			-- the sea for a roof: a sheet of moving blue under the stone, light coming down in shafts
-			b:deco(V3(room.W, 0.6, room.D), room:cf(0, room.H - 0.6, room.D / 2), rgb(40, 140, 200), M.Neon, { transparency = 0.55, name = "SeaRoof" })
+			b:deco(V3(room.W, 0.6, room.D), room:cf(0, room.H - 0.6, room.D / 2), rgb(20, 90, 150), M.Neon, { transparency = 0.7, name = "SeaRoof" })
 			for _ = 1, 3 do
 				b:shaft(room:at(r(-room.W / 3, room.W / 3), 0, r(20, room.D - 20)), room.H, r(8, 14), rgb(160, 230, 255), r(-0.12, 0.12))
 			end

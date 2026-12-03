@@ -1340,9 +1340,9 @@ THEMES.grove = {
 -- ICE: a hall cut by nothing but cold: pillars of ice, icicles, a fall frozen as it fell
 THEMES.ice = {
 	names = { halls = { "The Blue Gallery", "The Hall of Breath", "The Frozen Stair", "The Rime Vault" }, boss = "The Frozen Fall", ["break"] = "The Ice Field" },
-	floor = { rgb(150, 188, 218), M.Glacier },
-	wall = { rgb(118, 164, 204), M.Glacier },
-	roof = { rgb(74, 112, 156), M.Glacier },
+	floor = { rgb(64, 92, 124), M.Glacier },
+	wall = { rgb(76, 110, 148), M.Glacier },
+	roof = { rgb(26, 38, 60), M.Glacier },
 	trim = { rgb(206, 230, 246), M.Ice },
 	light = rgb(150, 220, 255),
 	door = "slab",
@@ -1351,7 +1351,7 @@ THEMES.ice = {
 	doorTransparency = 0.25,
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local ice, deep = rgb(170, 212, 240), rgb(84, 130, 180)
+		local ice, deep = rgb(150, 196, 232), rgb(44, 74, 112)
 		-- pillars of clear ice down the sides, leaning as they froze; masses of it between
 		b:sides(room, 17, function(base, i)
 			if (i + room.index) % 2 == 0 then
@@ -1375,9 +1375,8 @@ THEMES.ice = {
 			b:deco(V3(1.8, len, 1.8), room:cf(r(-room.W / 2 + 6, room.W / 2 - 6), room.H - len / 2, r(6, room.D - 6)) * CFrame.Angles(r(-0.05, 0.05), 0.78, r(-0.05, 0.05)), pale(ice, 0.3), M.Ice, { transparency = 0.15, name = "Icicle" })
 		end
 		for _ = 1, 4 do
-			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 28), rgb(232, 240, 248), M.Snow, 0)
+			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 28), rgb(112, 136, 164), M.Snow, 0)
 		end
-		b:deco(V3(room.W, 0.1, room.D), room:cf(0, 0.34, room.D / 2), WHITE, M.Neon, { transparency = 0.93, name = "Frost" })
 		-- frost grown in clusters at the foot of the walls
 		b:sides(room, 46, function(base)
 			b:crystals((base * CFrame.new(r(-6, 6), 0, -r(5.5, 6.5))).Position, r(4, 6), pale(room.S.light, 0.4), nil, false)
@@ -1648,18 +1647,18 @@ local function snowSky(b: any, rooms: { any })
 end
 THEMES.snowfield = {
 	names = { halls = { "The White Approach", "The Dead Pines", "The Wind Field", "The Standing Ice" }, boss = "The Jarl's Field", ["break"] = "The Snowfield" },
-	floor = { rgb(214, 224, 238), M.Snow },
-	wall = { rgb(116, 148, 186), M.Glacier },
-	trim = { rgb(70, 92, 124), M.Slate },
-	light = rgb(196, 220, 255),
-	bright = 3,
+	floor = { rgb(92, 104, 128), M.Snow },
+	wall = { rgb(62, 82, 114), M.Glacier },
+	trim = { rgb(176, 204, 236), M.Ice },
+	light = rgb(176, 204, 255),
+	bright = 2.6,
 	sky = true,
 	skybox = snowSky,
 	door = "light",
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local ice, rock, bark = rgb(150, 190, 224), rgb(74, 86, 110), rgb(52, 44, 44)
-		local snow = rgb(236, 242, 250)
+		local ice, rock, bark = rgb(104, 140, 180), rgb(52, 60, 80), rgb(46, 38, 38)
+		local snow = rgb(168, 182, 204)
 		-- cliffs of ice and rock all round, snow on their shoulders
 		b:allWalls(room, 16, function(base, i, _n, side)
 			local h = r(14, room.H * 0.9)
@@ -1683,7 +1682,7 @@ THEMES.snowfield = {
 			b:crystals(room:at(sx * (room.W / 2 - 5), 0, room.D * 0.5), r(7, 10), b.accent, 40, true)
 		end
 		for _ = 1, 5 do
-			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 30), rgb(196, 208, 226), M.Snow, 0)
+			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 30), rgb(124, 138, 164), M.Snow, 0)
 		end
 		-- more dead pines along the walls, shorter ones
 		b:sides(room, 52, function(base)
@@ -1715,26 +1714,26 @@ THEMES.snowfield = {
 
 -- RIDGE: an eyrie on a mountain's shoulder at dusk: spires of rock, nests, cloud below the rim
 local function ridgeSky(b: any, rooms: { any })
-	local mid, size = skybox(b, rooms, rgb(54, 20, 44), rgb(150, 70, 70))
+	local mid, size = skybox(b, rooms, rgb(28, 12, 30), rgb(96, 44, 52))
 	local r = b.rand
 	for side = -1, 1, 2 do
 		for k = 1, 3 do
-			b:deco(V3(8, r(8, 14), size.Z * r(0.3, 0.5)), CFrame.new(mid.X + side * (size.X / 2 - 14 - k * 6), mid.Y - 30 - k * 9, mid.Z + r(-60, 60)), rgb(226, 170, 150), M.Neon, { transparency = 0.45, name = "Cloud" })
+			b:deco(V3(8, r(8, 14), size.Z * r(0.3, 0.5)), CFrame.new(mid.X + side * (size.X / 2 - 14 - k * 6), mid.Y - 30 - k * 9, mid.Z + r(-60, 60)), rgb(226, 170, 150), M.Neon, { transparency = 0.6, name = "Cloud" })
 		end
 	end
 end
 THEMES.ridge = {
 	names = { halls = { "The Goat Path", "The Wind Stair", "The Bone Ledge", "The High Shelf" }, boss = "The Eyrie", ["break"] = "The Ledge" },
-	floor = { rgb(104, 88, 84), M.Slate },
-	wall = { rgb(72, 60, 62), M.Rock },
-	trim = { rgb(50, 42, 44), M.Rock },
-	light = rgb(255, 196, 176),
-	bright = 3,
+	floor = { rgb(70, 58, 60), M.Slate },
+	wall = { rgb(52, 42, 48), M.Rock },
+	trim = { rgb(156, 112, 88), M.Rock },
+	light = rgb(255, 176, 150),
+	bright = 2.6,
 	sky = true,
 	skybox = ridgeSky,
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local rock, wood = rgb(86, 72, 72), rgb(74, 58, 46)
+		local rock, wood = rgb(70, 56, 60), rgb(74, 58, 46)
 		-- spires of rock all round, taller than the walls, leaning the way the wind goes
 		b:allWalls(room, 14, function(base, i, _n, side)
 			local h = r(room.H * 0.6, room.H + 14)
@@ -2857,6 +2856,475 @@ function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank:
 	end
 end
 
+-- ── FLOOR AND CEILING DETAIL (every place) ─────────────────────────────────
+-- What keeps a hall from being a bare plane with its dressing on the walls: a pattern laid in the
+-- floor (tiles, flagstones, planks, cracks, frost, moss, sand ripples, puddles, roots, glowing
+-- veins, a checker, rugs), low scatter at the foot of the walls (rubble, bones, leaves, shards,
+-- books, gears, candles...), a centrepiece in a hall's middle (a rune circle, a mosaic, a pool, a
+-- hearth, a grate), and depth overhead (beams, ribs, chains, hanging roots, pipes, drapes, points
+-- of rock or ice, shafts of light), with lanterns in the place's own colours throwing pools of
+-- light on the floor. Nothing on the open floor stands more than 0.4 above it and nothing of it
+-- is solid: no monster has anything new to steer round (they have no pathfinding). It takes what
+-- the room's part budget has left, never past DETAIL_SHARE of it, the pattern first, then the
+-- centrepiece, the scatter, what's overhead and the lanterns.
+local DETAIL_SHARE = 0.76
+DungeonBuilder.DETAIL_SHARE = DETAIL_SHARE
+local DETAIL: { [string]: any } = {
+	cavern = { floor = "cracks", scatter = { "rubble", "shards" }, ceiling = "points", shafts = 1 },
+	mine = { floor = "cracks", scatter = { "rubble", "crates" }, ceiling = "beams" },
+	nest = { floor = "strands", scatter = { "bones", "pebbles" }, ceiling = "webs" },
+	fort = { floor = "planks", centre = "hearth", scatter = { "crates", "pots" } },
+	crypt = { floor = "flags", centre = "runes", scatter = { "bones", "candles" }, ceiling = "chains" },
+	ruin = { floor = "tiles", centre = "mosaic", scatter = { "rubble", "kelp" }, shafts = 2 },
+	grove = { floor = "moss", scatter = { "leaves", "shrooms" }, ceiling = "roots", shafts = 2 },
+	ice = { floor = "frost", centre = "pool", scatter = { "shards", "drift" }, ceiling = "ribs", pool = Color3.fromRGB(90, 170, 255) },
+	forge = { floor = "grates", centre = "runes", scatter = { "scrap", "embers" }, ceiling = "chains" },
+	hive = { floor = "cells", scatter = { "shards", "pebbles" }, ceiling = "drapes" },
+	throne = { floor = "tiles", scatter = { "candles", "rubble" }, ceiling = "chains" },
+	snowfield = { floor = "drifts", scatter = { "shards", "drift" }, pool = Color3.fromRGB(120, 150, 255) },
+	ridge = { floor = "cracks", scatter = { "feathers", "pebbles" }, pool = Color3.fromRGB(255, 120, 90) },
+	lair = { floor = "veins", scatter = { "coins", "embers" }, ceiling = "points" },
+	toybox = { floor = "checker", centre = "mosaic", scatter = { "toys" }, ceiling = "drapes" },
+	slime = { floor = "puddles", scatter = { "pebbles", "shrooms" }, ceiling = "points" },
+	market = { floor = "rugs", scatter = { "crates", "pots" }, ceiling = "drapes" },
+	mushroom = { floor = "veins", scatter = { "shrooms" }, shafts = 1 },
+	den = { floor = "straw", centre = "hearth", scatter = { "bones", "pebbles" }, ceiling = "roots" },
+	subway = { floor = "tiles", scatter = { "scrap", "puddle" }, ceiling = "pipes", pool = Color3.fromRGB(120, 220, 170) },
+	graveyard = { floor = "flags", scatter = { "leaves", "candles" }, pool = Color3.fromRGB(140, 120, 255) },
+	bog = { floor = "puddles", scatter = { "kelp", "pebbles" } },
+	coral = { floor = "ripples", centre = "pool", scatter = { "kelp", "coins" }, shafts = 3, pool = Color3.fromRGB(60, 200, 220) },
+	bamboo = { floor = "leaves", scatter = { "pebbles", "leaves" }, pool = Color3.fromRGB(255, 170, 90) },
+	thornmaze = { floor = "roots", scatter = { "leaves", "pebbles" }, pool = Color3.fromRGB(255, 90, 130) },
+	burrows = { floor = "ripples", scatter = { "bones", "pebbles" }, ceiling = "roots", pool = Color3.fromRGB(255, 150, 60) },
+	tomb = { floor = "tiles", centre = "mosaic", scatter = { "pots", "rubble" }, ceiling = "beams", pool = Color3.fromRGB(80, 170, 255) },
+	quarry = { floor = "cracks", scatter = { "rubble", "pebbles" } },
+	jungle = { floor = "moss", centre = "mosaic", scatter = { "leaves", "rubble" } },
+	manor = { floor = "planks", scatter = { "candles", "books" }, ceiling = "beams" },
+	clockwork = { floor = "grates", scatter = { "gears", "scrap" }, ceiling = "pipes" },
+	roots = { floor = "roots", scatter = { "shrooms", "leaves" }, ceiling = "roots" },
+	warcamp = { floor = "straw", centre = "hearth", scatter = { "crates", "rubble" } },
+	colosseum = { floor = "ripples", centre = "compass", scatter = { "pebbles", "rubble" } },
+	drowned = { floor = "tiles", scatter = { "rubble", "kelp" } },
+	crevasse = { floor = "frost", scatter = { "shards", "drift" } },
+	sanctum = { floor = "tiles", centre = "runes", scatter = { "petals" }, ceiling = "ribs" },
+	saltflat = { floor = "salt", scatter = { "salt", "pebbles" }, pool = Color3.fromRGB(255, 150, 90) },
+	library = { floor = "planks", scatter = { "books", "candles" }, ceiling = "beams" },
+	citadel = { floor = "frost", centre = "runes", scatter = { "shards" }, ceiling = "ribs" },
+	lavatube = { floor = "veins", scatter = { "embers", "rubble" }, ceiling = "points" },
+	cathedral = { floor = "checker", centre = "mosaic", scatter = { "candles" } },
+	obsidian = { scatter = { "glass", "rubble" }, ceiling = "chains" },
+	mirror = { floor = "checker", scatter = { "glass", "candles" }, ceiling = "chains" },
+	roost = { floor = "cracks", scatter = { "feathers", "bones" } },
+	skyisle = { floor = "moss", scatter = { "pebbles", "feathers" } },
+	giant = { floor = "planks", centre = "hearth", scatter = { "crates", "pots" }, ceiling = "beams" },
+	caldera = { floor = "veins", scatter = { "embers", "rubble" } },
+	stormpeak = { floor = "puddles", scatter = { "pebbles", "rubble" } },
+	lichtower = { floor = "tiles", centre = "runes", scatter = { "candles", "bones" }, ceiling = "chains" },
+	bastion = { floor = "grates", scatter = { "scrap", "gears" }, ceiling = "chains" },
+	starfall = { floor = "veins", scatter = { "shards", "rubble" } },
+	rift = { floor = "stars", scatter = { "shards" } },
+	celestial = { floor = "tiles", centre = "compass", scatter = { "petals" }, pool = Color3.fromRGB(255, 200, 110) },
+}
+DungeonBuilder.DETAIL = DETAIL
+
+local SCATTER_COLORS = {
+	leaves = { rgb(96, 74, 40), rgb(120, 90, 46), rgb(70, 86, 40), rgb(138, 70, 36) },
+	books = { rgb(120, 40, 36), rgb(40, 60, 110), rgb(60, 90, 50), rgb(110, 84, 40), rgb(70, 50, 80) },
+	toys = { rgb(230, 70, 70), rgb(70, 140, 230), rgb(250, 200, 60), rgb(90, 200, 110), rgb(200, 100, 220) },
+	petals = { rgb(240, 200, 230), rgb(255, 230, 170), rgb(210, 220, 255) },
+	feathers = { rgb(70, 60, 56), rgb(150, 120, 90), rgb(190, 180, 170) },
+}
+
+local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> number, seed: number)
+	local d = S.detail or DETAIL[b.theme]
+	if not d or room.kind == "break" then
+		return
+	end
+	local r = stream(seed)
+	local function can(n: number): boolean
+		return used() + n <= cap
+	end
+	local W, D, H = room.W, room.D, room.H
+	local base = S.floor[1]
+	local trimColor = trimOf(S)
+	local accent = d.accent or pale(S.light, 0.15)
+	local onIslands = room.islands ~= nil
+	local open = not onIslands and room.annex == nil
+	local x0, x1, z0, z1 = -W / 2 + 13, W / 2 - 13, 12, D - 12
+	if room.kind == "boss" then
+		z1 = D - 26 -- (the far end is the boss's own set)
+	end
+	local function rx(): number
+		return r(x0, x1)
+	end
+	local function rz(): number
+		return r(z0, z1)
+	end
+	local mat = d.mat or S.floor[2]
+	local top = H
+	-- lanterns low over the floor (under an open sky, lamps at the foot of the walls) in the
+	-- place's own colour, each with its pool of coloured light on the floor below
+	if d.pool and not room.annex then
+		local n = if D >= 150 then 3 else 2
+		if can(n * 4) then
+			for k = 1, n do
+				local side = if k % 2 == 0 then -1 else 1
+				local z = (k - 0.5) / n * D + r(-8, 8)
+				if S.sky then
+					local x = side * (W / 2 - 3)
+					b:deco(V3(2.2, 3, 2.2), room:cf(x, 1.5, z), dark(S.wall[1], 0.45), S.wall[2], { name = "LampFoot", role = false })
+					local holder = b:deco(V3(1.6, 2.2, 1.6), room:cf(x, 4.1, z), d.pool, M.Neon, { transparency = 0.05, name = "Lamp", role = false })
+					b:light(holder, d.pool, 44, 3)
+					b:disc(room:at(side * (W / 2 - 10), 0, z), 22, d.pool, M.Neon, 0.86)
+				else
+					local x = side * (W / 2 - r(18, 26))
+					local hang = 16 + r(0, 3)
+					local len = math.max(3, top - hang - 2.2)
+					b:deco(V3(0.3, len, 0.3), room:cf(x, top - len / 2, z), rgb(60, 60, 66), M.Metal, { name = "Chain", role = "chain" })
+					local holder = b:deco(V3(1.8, 2.2, 1.8), room:cf(x, hang + 1.1, z), d.pool, M.Neon, { transparency = 0.05, name = "Lantern", role = false })
+					b:light(holder, d.pool, 46, 3)
+					b:disc(room:at(x, 0, z), 24, d.pool, M.Neon, 0.86)
+				end
+			end
+		end
+	end
+	-- ── the pattern in the floor ──
+	local kind = if open then d.floor else nil
+	if kind == "tiles" or kind == "checker" then
+		-- grout lines both ways (tiles); a checker of darker squares down the middle (checker)
+		local step = d.step or (if kind == "checker" then 16 else 24)
+		if kind == "tiles" then
+			local nx = math.floor((x1 - x0) / step)
+			local nz = math.floor((z1 - z0) / step)
+			if can(nx + nz + 2) then
+				local g = d.tint or dark(base, 0.35)
+				for i = 0, nx do
+					b:flat(room, -nx * step / 2 + i * step, (z0 + z1) / 2, 0.6, z1 - z0, g, mat)
+				end
+				for j = 0, nz do
+					b:flat(room, 0, (z0 + z1) / 2 - nz * step / 2 + j * step, x1 - x0, 0.6, g, mat)
+				end
+			end
+		else
+			local cols = math.min(6, math.floor((x1 - x0) / step))
+			local rows = math.min(8, math.floor((z1 - z0) / step))
+			if can(math.ceil(cols * rows / 2)) then
+				local g = d.tint or dark(base, 0.4)
+				for i = 0, cols - 1 do
+					for j = 0, rows - 1 do
+						if (i + j) % 2 == 0 then
+							b:flat(room, (i - (cols - 1) / 2) * step, (z0 + z1) / 2 + (j - (rows - 1) / 2) * step, step, step, g, mat)
+						end
+					end
+				end
+			end
+		end
+	elseif kind == "flags" or kind == "drifts" or kind == "salt" then
+		-- flagstones (or snowdrifts, or salt crusts): irregular slabs, a shade either side of the floor
+		local n = if kind == "flags" then 12 else 8
+		if can(n) then
+			for k = 1, n do
+				local c = if k % 2 == 0 then dark(base, r(0.12, 0.3)) else pale(base, r(0.04, 0.12))
+				if kind == "salt" then
+					c = pale(base, r(0.1, 0.25))
+				end
+				if kind == "drifts" then
+					b:disc(room:at(rx(), 0, rz()), r(14, 30), c, S.floor[2], 0)
+				else
+					local s = if kind == "salt" then r(14, 26) else r(8, 16)
+					b:flat(room, rx(), rz(), s, s * r(0.6, 1.2), c, mat, 0, r(-0.4, 0.4))
+				end
+			end
+			if kind == "salt" then
+				-- (the crust's cracks)
+				for _ = 1, 6 do
+					b:flat(room, rx(), rz(), 0.5, r(10, 22), dark(base, 0.35), mat, 0, r(0, math.pi))
+				end
+			end
+		end
+	elseif kind == "planks" then
+		local step = 9
+		local n = math.floor((x1 - x0) / step)
+		if can(n + 4) then
+			local g = d.tint or dark(base, 0.4)
+			for i = 0, n do
+				b:flat(room, -n * step / 2 + i * step, (z0 + z1) / 2, 0.5, z1 - z0, g, mat)
+			end
+			-- (a few boards a shade off)
+			for _ = 1, 4 do
+				b:flat(room, -n * step / 2 + math.floor(r(0, n)) * step + step / 2, rz(), step - 0.8, r(16, 30), pale(base, 0.08), mat)
+			end
+		end
+	elseif kind == "cracks" or kind == "veins" or kind == "roots" or kind == "strands" then
+		-- a few long lines that wander: cracks (dark), veins (glowing), roots (thick, brown),
+		-- strands of web (pale, faint)
+		local lines = 5
+		local segs = 3
+		if can(lines * segs) then
+			for _ = 1, lines do
+				local x, z, yaw = rx(), rz(), r(0, math.pi * 2)
+				for _ = 1, segs do
+					local len = if kind == "roots" then r(10, 18) else r(6, 14)
+					local mx, mz = x + math.sin(yaw) * len / 2, z + math.cos(yaw) * len / 2
+					if kind == "veins" then
+						b:flat(room, mx, mz, r(0.5, 0.9), len, accent, M.Neon, 0.35, yaw)
+					elseif kind == "roots" then
+						b:flat(room, mx, mz, r(1.2, 2.2), len, d.tint or rgb(70, 50, 34), M.Wood, 0, yaw)
+					elseif kind == "strands" then
+						b:flat(room, mx, mz, 0.3, len * 1.6, rgb(220, 220, 214), M.SmoothPlastic, 0.45, yaw)
+					else
+						b:flat(room, mx, mz, r(0.4, 0.7), len, d.tint or dark(base, 0.55), mat, 0, yaw)
+					end
+					x, z = x + math.sin(yaw) * len, z + math.cos(yaw) * len
+					x, z = math.clamp(x, x0, x1), math.clamp(z, z0, z1)
+					yaw += r(-0.8, 0.8)
+				end
+			end
+		end
+	elseif kind == "frost" or kind == "moss" or kind == "puddles" or kind == "cells" or kind == "leaves" or kind == "stars" then
+		-- patches: frost (pale, half-seen), moss (greens), puddles (dark, glossy), wax cells,
+		-- leaf litter, points of starlight
+		local n = if kind == "leaves" or kind == "stars" then 14 else 8
+		if can(n + 2) then
+			for k = 1, n do
+				local at = room:at(rx(), 0, rz())
+				if kind == "frost" then
+					b:disc(at, r(10, 24), rgb(190, 224, 250), M.Ice, 0.55)
+				elseif kind == "moss" then
+					b:disc(at, r(8, 22), rgb(54, 84, 40):Lerp(rgb(90, 110, 50), r(0, 1)), M.Grass, 0)
+				elseif kind == "puddles" then
+					b:disc(at, r(5, 16), d.tint or dark(base, 0.55), M.Glass, 0.2)
+				elseif kind == "cells" then
+					b:disc(at, r(6, 10), rgb(220, 150, 40), M.Neon, 0.7)
+				elseif kind == "leaves" then
+					local list = SCATTER_COLORS.leaves
+					b:disc(at, r(2.5, 6), list[k % #list + 1], M.Grass, 0)
+				else
+					b:disc(at, r(0.6, 1.6), accent, M.Neon, 0.1)
+				end
+			end
+			if kind == "frost" then
+				for _ = 1, 2 do
+					b:flat(room, rx(), rz(), 0.4, r(14, 26), rgb(220, 240, 255), M.Ice, 0.4, r(0, math.pi))
+				end
+			end
+		end
+	elseif kind == "ripples" then
+		local n = 10
+		if can(n) then
+			for k = 1, n do
+				local z = z0 + (k - 0.5) / n * (z1 - z0)
+				b:flat(room, r(-6, 6), z, (x1 - x0) * r(0.6, 0.95), 1.1, d.tint or dark(base, 0.22), mat, 0, r(-0.06, 0.06))
+			end
+		end
+	elseif kind == "grates" then
+		if can(10) then
+			for _ = 1, 5 do
+				local x, z = rx(), rz()
+				local w, l = r(8, 14), r(6, 10)
+				b:flat(room, x, z, w + 1.4, l + 1.4, rgb(54, 54, 60), M.Metal, 0)
+				b:flat(room, x, z, w, l, rgb(30, 30, 34), M.DiamondPlate, 0)
+			end
+		end
+	elseif kind == "rugs" then
+		local list = { rgb(150, 50, 40), rgb(50, 70, 130), rgb(170, 120, 40), rgb(60, 110, 70) }
+		if can(8) then
+			for k = 1, 4 do
+				local x, z, yaw = rx(), rz(), r(-0.3, 0.3)
+				local w, l = r(10, 16), r(14, 22)
+				b:flat(room, x, z, w + 1.6, l + 1.6, trimColor, M.Fabric, 0, yaw)
+				b:flat(room, x, z, w, l, list[k], M.Fabric, 0, yaw)
+			end
+		end
+	elseif kind == "straw" then
+		if can(14) then
+			for _ = 1, 14 do
+				b:flat(room, rx(), rz(), r(2, 5), r(3, 7), rgb(150, 124, 60):Lerp(rgb(110, 90, 50), r(0, 1)), M.Fabric, 0, r(0, math.pi))
+			end
+		end
+	end
+	-- ── a centrepiece in a hall's middle (flat, walked over) ──
+	local cz = D / 2
+	local centre = if open and room.kind == "halls" and W >= 90 and D >= 90 and room.event == nil then d.centre else nil
+	if centre == "runes" and can(8) then
+		local at = room:at(0, 0, cz)
+		b:disc(at, 30, accent, M.Neon, 0.5)
+		b:disc(at, 27, dark(base, 0.15), mat, 0)
+		b:disc(at, 15, accent, M.Neon, 0.5)
+		b:disc(at, 12.6, dark(base, 0.25), mat, 0)
+		for k = 0, 3 do
+			b:flat(room, 0, cz, 1, 24, accent, M.Neon, 0.45, k * math.pi / 4)
+		end
+	elseif centre == "mosaic" and can(8) then
+		local at = room:at(0, 0, cz)
+		b:disc(at, 34, trimColor, mat, 0)
+		b:disc(at, 29, dark(base, 0.3), mat, 0)
+		b:disc(at, 20, d.tint or pale(trimColor, 0.1), mat, 0)
+		b:disc(at, 9, accent, M.Neon, 0.35)
+		for k = 0, 3 do
+			b:flat(room, 0, cz, 1.4, 28, trimColor, mat, 0, k * math.pi / 4 + math.pi / 8)
+		end
+	elseif centre == "compass" and can(6) then
+		for k = 0, 3 do
+			b:flat(room, 0, cz, 2.4, if k % 2 == 0 then 40 else 26, trimColor, mat, 0, k * math.pi / 4)
+		end
+		b:disc(room:at(0, 0, cz), 10, trimColor, mat, 0)
+		b:disc(room:at(0, 0, cz), 5, accent, M.Neon, 0.3)
+	elseif centre == "pool" and can(3) then
+		local at = room:at(0, 0, cz)
+		b:disc(at, 30, trimColor, M.Slate, 0)
+		b:disc(at, 26, d.pool or dark(S.light, 0.55), M.Glass, 0.15)
+		b:disc(at, 12, pale(d.pool or S.light, 0.2), M.Neon, 0.8)
+	elseif centre == "hearth" and can(7) then
+		local at = room:at(0, 0, cz)
+		b:disc(at, 16, rgb(60, 56, 52), M.Slate, 0)
+		b:disc(at, 12, rgb(40, 36, 34), M.Basalt, 0)
+		for k = 1, 4 do
+			local a = k * math.pi / 2 + r(-0.3, 0.3)
+			b:disc(at + V3(math.cos(a) * 3, 0, math.sin(a) * 3), r(1.4, 2.4), rgb(255, 130, 50), M.Neon, 0.25)
+		end
+		b:disc(at, 3, rgb(255, 180, 80), M.Neon, 0.1)
+	end
+	-- ── overhead: depth in the ceiling (a roof's; the open sky keeps its own) ──
+	local ceil = if S.sky then nil else d.ceiling
+	local cc = d.ceilColor or dark(if S.roof then S.roof[1] else S.wall[1], 0.25)
+	local cm = d.ceilMat or (if S.roof then S.roof[2] else S.wall[2])
+	if ceil == "beams" then
+		local n = math.max(2, math.floor(D / 34))
+		if can(n + 2) then
+			for k = 1, n do
+				b:deco(V3(W, 2.4, 2.6), room:cf(0, top - 1.4, (k - 0.5) / n * D), cc, cm, { name = "Beam", role = if cm == M.Wood or cm == M.WoodPlanks then "timber_beam" else false })
+			end
+			for side = -1, 1, 2 do
+				b:deco(V3(2, 2, D), room:cf(side * W / 4, top - 3.6, D / 2), cc, cm, { name = "Beam", role = false })
+			end
+		end
+	elseif ceil == "ribs" then
+		local n = math.max(2, math.floor(D / 40))
+		if can(n * 2) then
+			for k = 1, n do
+				for side = -1, 1, 2 do
+					b:deco(V3(W * 0.56, 2, 2), room:cf(side * W * 0.24, top - 4, (k - 0.5) / n * D) * CFrame.Angles(0, 0, side * -0.28), cc, cm, { name = "Rib", role = false })
+				end
+			end
+		end
+	elseif ceil == "chains" or ceil == "roots" or ceil == "points" or ceil == "drapes" then
+		local n = if ceil == "chains" then 5 elseif ceil == "drapes" then 5 else 9
+		local each = if ceil == "chains" then 2 else 1
+		if can(n * each) then
+			for k = 1, n do
+				local x, z = r(-W / 2 + 10, W / 2 - 10), (k - 0.5) / n * D + r(-6, 6)
+				local maxLen = top - 17
+				if ceil == "chains" then
+					local len = math.min(maxLen, r(6, 14))
+					b:deco(V3(0.35, len, 0.35), room:cf(x, top - len / 2, z), rgb(60, 60, 66), M.Metal, { name = "Chain", role = "chain" })
+					b:deco(V3(1.6, 1.6, 1.6), room:cf(x, top - len - 0.8, z) * CFrame.Angles(0, 0.78, 0), rgb(80, 78, 84), M.Metal, { name = "Weight", role = false })
+				elseif ceil == "roots" then
+					local len = math.min(maxLen, r(5, 14))
+					b:deco(V3(r(0.6, 1.4), len, r(0.6, 1.4)), room:cf(x, top - len / 2, z) * CFrame.Angles(r(-0.15, 0.15), r(0, 3), r(-0.15, 0.15)), d.rootColor or rgb(84, 60, 40), M.Wood, { name = "Root", role = false })
+				elseif ceil == "points" then
+					local len = math.min(maxLen, r(4, 11))
+					b:deco(V3(r(1.4, 2.8), len, r(1.4, 2.8)), room:cf(x, top - len / 2, z) * CFrame.Angles(0, 0.78, 0), cc, cm, { name = "Point", role = if cm == M.Ice or cm == M.Glacier then "icicle" else "stalactite" })
+				else
+					local len = math.min(maxLen, r(6, 12))
+					local list = SCATTER_COLORS.toys
+					local c = if b.theme == "toybox" then list[k % #list + 1] else (d.drapeColor or dark(S.light, 0.45))
+					b:deco(V3(r(4, 7), len, 0.3), room:cf(x, top - len / 2, z) * CFrame.Angles(0, r(-0.5, 0.5), 0), c, M.Fabric, { name = "Drape", role = false })
+				end
+			end
+		end
+	elseif ceil == "pipes" then
+		if can(4) then
+			for k = -1, 1 do
+				b:deco(V3(D, 2.2, 2.2), room:cf(k * W / 3, top - 2.6, D / 2) * CFrame.Angles(0, math.rad(90), 0), rgb(84, 88, 92), M.Metal, { shape = CYL, name = "Pipe", role = "pipe" })
+			end
+			b:deco(V3(1.2, 1.2, D), room:cf(W / 6, top - 4.2, D / 2), rgb(150, 110, 60), M.Metal, { name = "Pipe", role = false })
+		end
+	elseif ceil == "webs" then
+		if can(4) then
+			for _ = 1, 4 do
+				b:deco(V3(r(14, 24), 0.1, r(14, 24)), room:cf(r(-W / 2 + 12, W / 2 - 12), top - r(2, 6), r(10, D - 10)) * CFrame.Angles(r(-0.4, 0.4), r(0, 3), r(-0.4, 0.4)), rgb(230, 230, 226), M.SmoothPlastic, { transparency = 0.7, name = "Web", role = false })
+			end
+		end
+	end
+	-- shafts of light down through the air (faint: they can be walked through)
+	if not onIslands and (d.shafts or 0) > 0 and can(d.shafts) then
+		for _ = 1, d.shafts do
+			b:shaft(room:at(rx() * 0.6, 0, rz()), H, r(8, 14), pale(S.light, 0.4), r(-0.12, 0.12))
+		end
+	end
+	-- ── low scatter at the foot of the walls (out of the way: never solid) ──
+	local kinds = if room.annex then nil else d.scatter
+	if kinds and not onIslands then
+		local count = 0
+		b:allWalls(room, d.every or 15, function(wall, i, _n, _side)
+			if r() < 0.3 then
+				return
+			end
+			local what = kinds[(i + count) % #kinds + 1]
+			local pieces = if what == "bones" or what == "candles" or what == "shrooms" then 2 else 1
+			if not can(pieces) then
+				return
+			end
+			count += 1
+			local at = wall * CFrame.new(r(-4, 4), 0, -r(2.5, 8))
+			local yaw = CFrame.Angles(0, r(0, math.pi * 2), 0)
+			if what == "rubble" then
+				local s = r(2, 4.4)
+				b:deco(V3(s, s * r(0.5, 0.9), s * r(0.7, 1.3)), at * CFrame.new(0, s * 0.25, 0) * yaw * CFrame.Angles(r(-0.3, 0.3), 0, r(-0.3, 0.3)), dark(S.wall[1], r(0.05, 0.35)), S.wall[2], { name = "Rubble", role = "rubble_chunk" })
+			elseif what == "pebbles" then
+				local s = r(1, 2.4)
+				b:deco(V3(s, s * 0.7, s), at * CFrame.new(0, s * 0.35, 0), dark(base, r(0.1, 0.4)), M.Slate, { shape = BALL, name = "Pebble", role = false })
+			elseif what == "bones" then
+				b:deco(V3(0.5, 0.5, r(2.6, 4)), at * CFrame.new(0, 0.25, 0) * yaw, rgb(212, 204, 182), M.SmoothPlastic, { name = "Bone", role = false })
+				b:deco(V3(1.3, 1.3, 1.3), at * CFrame.new(r(-1.5, 1.5), 0.6, r(-1.5, 1.5)), rgb(220, 212, 190), M.SmoothPlastic, { shape = BALL, name = "Skull", role = "skull" })
+			elseif what == "leaves" or what == "petals" or what == "feathers" or what == "coins" then
+				local list = SCATTER_COLORS[what] or { rgb(230, 190, 70) }
+				local c = if what == "coins" then rgb(236, 190, 70) else list[math.floor(r(1, #list + 0.99))]
+				local m = if what == "coins" then M.Foil else M.Fabric
+				if what == "feathers" then
+					b:deco(V3(0.6, 0.1, r(1.8, 3.2)), at * CFrame.new(0, 0.1, 0) * yaw, c, m, { name = "Feather", role = false })
+				else
+					b:disc(at.Position, r(1.2, if what == "coins" then 2.2 else 3.6), c, m, 0)
+				end
+			elseif what == "shards" or what == "glass" or what == "salt" then
+				local h = if what == "glass" then 0.3 else r(2, 5.5)
+				local c = if what == "salt" then rgb(214, 210, 200) elseif what == "glass" then dark(S.light, 0.2) else pale(S.light, 0.25)
+				b:deco(V3(r(0.8, 1.6), h, r(0.8, 1.6)), at * CFrame.new(0, h / 2 - 0.2, 0) * yaw * CFrame.Angles(r(-0.25, 0.25), 0, r(-0.25, 0.25)), c, if what == "salt" then M.Salt else M.Glass, { transparency = if what == "salt" then 0 else 0.2, name = "Shard", role = if what == "shards" then "crystal_shard" else false })
+			elseif what == "drift" then
+				b:disc(at.Position, r(6, 12), d.driftColor or pale(base, 0.12), S.floor[2], 0)
+			elseif what == "puddle" then
+				b:disc(at.Position, r(3, 7), dark(base, 0.55), M.Glass, 0.2)
+			elseif what == "books" or what == "toys" or what == "crates" or what == "scrap" then
+				local list = SCATTER_COLORS[what] or { rgb(110, 80, 50), rgb(90, 64, 40), rgb(80, 82, 90) }
+				local c = list[math.floor(r(1, #list + 0.99))]
+				local s = if what == "books" then V3(r(1.6, 2.4), r(0.5, 0.9), r(2.2, 3)) elseif what == "toys" then V3(1, 1, 1) * r(1.4, 2.6) elseif what == "scrap" then V3(r(1, 3), r(0.3, 0.8), r(1, 2.5)) else V3(1, 1, 1) * r(2.6, 4.2)
+				local m = if what == "scrap" then M.CorrodedMetal elseif what == "crates" then M.WoodPlanks else M.SmoothPlastic
+				b:deco(s, at * CFrame.new(0, s.Y / 2, 0) * yaw, c, m, { name = if what == "crates" then "Crate" else "Clutter", role = if what == "crates" then "crate" else false })
+			elseif what == "pots" then
+				local h = r(2, 3.4)
+				b:post(at.Position, h, r(1.8, 2.8), rgb(150, 90, 56):Lerp(rgb(110, 80, 60), r(0, 1)), M.Slate, { deco = true, name = "Pot", role = false })
+			elseif what == "candles" then
+				local h = r(1, 2.6)
+				b:post(at.Position, h, 0.5, rgb(226, 220, 196), M.SmoothPlastic, { deco = true, name = "Candle", role = false })
+				b:deco(V3(0.45, 0.6, 0.45), CFrame.new(at.Position + V3(0, h + 0.3, 0)), rgb(255, 200, 110), M.Neon, { name = "Flame", role = false })
+			elseif what == "shrooms" then
+				local h = r(1, 2.4)
+				b:post(at.Position, h, 0.5, rgb(214, 206, 190), M.SmoothPlastic, { deco = true, name = "Stem", role = false })
+				b:deco(V3(0.5, r(1.6, 3), r(1.6, 3)), CFrame.new(at.Position + V3(0, h, 0)) * CFrame.Angles(0, 0, math.rad(90)), pale(S.light, 0.1), M.Neon, { shape = CYL, transparency = 0.15, name = "Cap", role = false })
+			elseif what == "kelp" then
+				local h = r(3, 7)
+				b:deco(V3(0.6, h, 0.3), at * CFrame.new(0, h / 2, 0) * yaw * CFrame.Angles(r(-0.2, 0.2), 0, r(-0.2, 0.2)), rgb(60, 120, 70):Lerp(rgb(170, 70, 80), r(0, 0.4)), M.Grass, { name = "Weed", role = false })
+			elseif what == "gears" then
+				local s = r(2, 4.4)
+				b:deco(V3(0.5, s, s), at * CFrame.new(0, 0.3, 0) * yaw * CFrame.Angles(0, 0, math.rad(90)), rgb(150, 120, 70), M.Metal, { shape = CYL, name = "Gear", role = false })
+			elseif what == "embers" then
+				b:disc(at.Position, r(1, 2.4), rgb(255, 120, 40), M.Neon, 0.2)
+			end
+		end)
+	end
+end
+
 -- ── which place ─────────────────────────────────────────────────────────────
 local function known(id: any): string
 	if type(id) == "string" and THEMES[id] then
@@ -3602,6 +4070,7 @@ function DungeonBuilder.build(spec: any): any
 	-- build each one
 	local built: { [any]: any } = {}
 	local function buildRoom(room: any, i: number, holderName: string): any
+		local c0 = b.count
 		local holder = Instance.new("Model")
 		holder.Name = holderName
 		holder:SetAttribute("Kind", room.kind)
@@ -3657,6 +4126,18 @@ function DungeonBuilder.build(spec: any): any
 			S.boss(b, room)
 		end
 		local extra = if room.annex then {} else eventDress(b, room)
+		do
+			-- (its floor and ceiling detail: what's left of its part budget, to DETAIL_SHARE of it)
+			local B = DungeonBuilder.ROOM_BUDGET
+			local k = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
+			local budget = if room.annex
+				then DungeonBuilder.ANNEX
+				elseif arenaRoom then B.boss[rank] + B.halls[rank]
+				else B[k][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
+			floorDetail(b, room, S, math.floor(budget * DETAIL_SHARE), function(): number
+				return b.count - c0
+			end, seed * 977 + i * 131 + #id + (if room.annex then 17 elseif room.wing then 29 else 0))
+		end
 		if room.annex and room.annexKind == "chest" then
 			b:disc(room:at(0, 0, room.D / 2), 10, rgb(236, 190, 80), M.Neon, 0.6)
 		end
