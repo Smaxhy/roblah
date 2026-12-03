@@ -473,7 +473,7 @@ end
 -- the line a Gate card carries about its licence ({gOwnerLine})
 function G.ownerLine(inc: any): string
 	if inc.owner == "own" then
-		return "Licence: your own guild's."
+		return "Licence: at the Association's desk, for your guild to buy."
 	elseif inc.owner == "player" then
 		return "Licence: yours, won at auction."
 	elseif inc.ownerName then
@@ -687,6 +687,11 @@ local function yearAlerts(sim: any, life: any, incs: { any })
 	local gd = G.state(life)
 	local prank = prankOf(sim, life)
 	local cands = {}
+	-- (nobody gets the Hunter app's alerts before 13: the incident cards' own age)
+	local minAge = (sim.pack.hunterWorld and sim.pack.hunterWorld.minCardAge) or 13
+	if life.age < minAge then
+		return
+	end
 	for _, inc in incs do
 		-- (a Gate whose card is already in front of you needs no alert)
 		if inc.player == nil then
@@ -1569,7 +1574,6 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 		slot.key = keyOf(gateInc)
 		local c = life.gd.contracts[keyOf(gateInc)]
 		slot.tokens.gOwner = gateInc.ownerName or "the Association"
-		slot.tokens.gOwnerLine = G.ownerLine(gateInc)
 		slot.tokens.gdFee = tostring((c and c.fee) or 0)
 		local line = G.SCENES[acc.route]
 		if line then

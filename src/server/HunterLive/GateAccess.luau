@@ -852,7 +852,7 @@ function GateAccess.live(GA: any, L: any)
 		for player in L.walking do
 			local session = S.sessions[player]
 			local life = session and GA.lifeOf(session)
-			if life and player.Parent and walkingPlayer(player) and now - (lastAlert[player] or -1e9) >= LIVE_ALERT_GAP then
+			if life and life.age >= 13 and player.Parent and walkingPlayer(player) and now - (lastAlert[player] or -1e9) >= LIVE_ALERT_GAP then
 				local gd = G.state(life)
 				local li = lifeInc(life, inc)
 				local acc = G.access(sim, life, li)

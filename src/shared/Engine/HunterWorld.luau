@@ -561,6 +561,11 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 			t.gWarn = pickLine(w.even)
 		end
 	end
+	-- (guilds) a raid card ends with who holds the licence (in {gWarn}: a card saved before the
+	-- guilds keeps its own words)
+	if situation == "raid" and t.gOwnerLine ~= "" then
+		t.gWarn = if t.gWarn ~= "" then t.gWarn .. " " .. t.gOwnerLine else t.gOwnerLine
+	end
 	return t
 end
 

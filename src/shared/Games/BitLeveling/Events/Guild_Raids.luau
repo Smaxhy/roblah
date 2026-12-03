@@ -103,7 +103,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_raid_" .. L .. "_lic",
 		title = "Your Licence: {gRank} Gate at {gPlace}",
-		text = "{gTime} {gScene} {gCrowd} {gWarn} {gOwnerLine}",
+		text = "{gTime} {gScene} {gCrowd} {gWarn}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
@@ -128,7 +128,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_raid_" .. L .. "_contract",
 		title = "Guild Contract: {gRank} Gate at {gPlace}",
-		text = "{gTime} {gScene} {gCrowd} {gWarn} {gOwnerLine}",
+		text = "{gTime} {gScene} {gCrowd} {gWarn}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
@@ -146,7 +146,7 @@ for r = 1, 6 do
 	add({
 		id = "hw_raid_" .. L .. "_crew",
 		title = "Crew Raid: {gRank} Gate at {gPlace}",
-		text = "{gTime} {gScene} {gCrowd} {gWarn} {gOwnerLine}",
+		text = "{gTime} {gScene} {gCrowd} {gWarn}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {

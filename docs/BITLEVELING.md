@@ -284,8 +284,9 @@ claimed in `Guilds.claim`:
 **Where the owner shows:**
 - The news names the original guild that raided each Gate, never a canon one.
 - Hunter News' INCIDENTS tab says who held each licence (a guild, the auction, or the roster).
-- Every raid card ends with its licence line, `{gOwnerLine}`: "Licensed to the Ironvale Guild.
-  Raid in 2 days."
+- Every raid card ends with its licence line (`Guilds.ownerLine`, at the end of `{gWarn}`, so a
+  card saved before the guilds keeps its own words): "Licensed to the Ironvale Guild. Raid in 2
+  days." The Hunter News LIVE tab says who holds each live Gate too.
 - A raid you're called to (or go looking for) matches who you are. A guild member's raid is
   their guild's Gate, and its lines name the rival it outbid. A freelancer's raid is the
   roster's.
