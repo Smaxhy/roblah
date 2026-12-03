@@ -44,12 +44,29 @@ DungeonBuilder.ROOM_BUDGET = {
 	boss = { 225, 240, 255, 270, 285, 300 },
 	["break"] = { 185, 185, 185, 185, 185, 185 },
 }
+-- A laid-out Gate's rooms cost a little more (four walls each, a frame on every way through, the
+-- stairs and ramps between them): LAYOUT_EXTRA a room; the other side of a fork is a hall's
+-- budget again, a maze's dead end ANNEX; an arena is its one great room (a boss room's and a
+-- hall's budgets together).
+DungeonBuilder.LAYOUT_EXTRA = { descent = 50, climb = 60, maze = 40, branch = 45, islands = 45 }
+DungeonBuilder.ANNEX = 150
 function DungeonBuilder.budget(stages: { any }, rank: number): number
 	local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
+	local B = DungeonBuilder.ROOM_BUDGET
+	local kind = type(stages[1]) == "table" and type(stages[1].layout) == "string" and stages[1].layout or "linear"
+	if kind == "arena" then
+		return B.boss[r] + B.halls[r]
+	end
 	local total = 0
 	for _, st in stages do
-		local kind = if st.kind == "boss" or st.kind == "break" then st.kind else "halls"
-		total += DungeonBuilder.ROOM_BUDGET[kind][r]
+		local k = if st.kind == "boss" or st.kind == "break" then st.kind else "halls"
+		total += B[k][r] + (DungeonBuilder.LAYOUT_EXTRA[kind] or 0)
+		if type(st.branch) == "table" then
+			total += B.halls[r] + (DungeonBuilder.LAYOUT_EXTRA[kind] or 0)
+		end
+		if type(st.annexes) == "number" then
+			total += st.annexes * DungeonBuilder.ANNEX
+		end
 	end
 	return total
 end
@@ -84,11 +101,18 @@ local SPREAD = 0.4 -- of the scale over 1: how much further apart the same thing
 --   gallery  long and narrow       cavern   wide and shallow       pillars  a hall of pillars, with cover
 --   ledge    a raised ledge down one side, ramps up to it            alcoves  deep piers along both sides
 --   corridor the trap corridor: narrow, very long                   vault, rest   small rooms
+--   (a laid-out Gate's own: DungeonBuilder.plan's layouts)
+--   gauntlet a trapped run, narrow and longer still       cell  a room of a maze, small
+--   islands  floating platforms over nothing              wing  one side of a fork, narrow
+--   storey   a floor of a tower (every storey the same footprint)
 local SHAPES = {
 	hall = { 96, 104 }, long = { 86, 118 }, gallery = { 62, 168 }, cavern = { 136, 96 }, pillars = { 104, 116 },
 	ledge = { 108, 112 }, alcoves = { 104, 122 }, corridor = { 0, 150 }, vault = { 72, 76 }, rest = { 72, 74 },
+	gauntlet = { 0, 232 }, cell = { 62, 66 }, islands = { 108, 126 }, wing = { 58, 112 }, storey = { 100, 112 },
 }
 DungeonBuilder.SHAPES = { "hall", "gallery", "cavern", "pillars", "ledge", "alcoves", "corridor", "vault", "rest" }
+-- (and the layouts' own shapes, which only a laid-out plan asks for)
+DungeonBuilder.LAYOUT_SHAPES = { "gauntlet", "cell", "islands", "wing", "storey" }
 
 -- the pack's own table of bosses (their rooms, how tall they stand); a pack without one still builds
 local BossScenes: any = nil
@@ -171,6 +195,16 @@ function Room:at(x: number, y: number, z: number): Vector3
 end
 function Room:cf(x: number, y: number, z: number): CFrame
 	return CFrame.new(self.cx + x, self.floorY + y, self.zNear - z)
+end
+-- (a floor of platforms: is this point, x across and z in, on one, `margin` in from its edges?)
+function Room:onIsland(x: number, z: number, margin: number?): boolean
+	local m = margin or 0
+	for _, r in self.islands or {} do
+		if x >= r.x0 + m and x <= r.x1 - m and z >= r.z0 + m and z <= r.z1 - m then
+			return true
+		end
+	end
+	return false
 end
 
 -- ── the builder: parts, lights, the pieces places share ─────────────────────
@@ -315,7 +349,23 @@ function Builder:along(room: any, side: string, every: number, fn: (CFrame, numb
 			end
 			lift = at or 0
 		end
-		if (side == "left" or side == "right") or math.abs(s - W / 2) >= (clear or 17) then
+		-- (a room of a laid-out Gate can have ways through anywhere along its walls: nothing
+		-- stands in front of one)
+		local gaps = room.gaps and room.gaps[side]
+		if gaps then
+			local blocked = false
+			for _, g in gaps do
+				local along = if side == "left" or side == "right" then g else g + W / 2
+				if math.abs(s - along) < OW / 2 + 9 then
+					blocked = true
+				end
+			end
+			if blocked then
+				continue
+			end
+		end
+		local centred = room.gaps == nil or room.gaps.centred ~= false
+		if (side == "left" or side == "right") or not centred or math.abs(s - W / 2) >= (clear or 17) then
 			fn(CFrame.new(p + V3(0, lift, 0)) * CFrame.Angles(0, yaw, 0), i, n)
 		end
 	end
@@ -417,8 +467,10 @@ end
 
 local function shell(b: any, room: any, S: any, nextRoom: any?)
 	local W, D, H = room.W, room.D, room.H
-	local floor = b:solid(V3(W + WT * 2, 4, D + T), room:cf(0, -2, D / 2), S.floor[1], S.floor[2], { name = "Floor" })
-	floor:SetAttribute("Floor", true)
+	if not room.noFloor then
+		local floor = b:solid(V3(W + WT * 2, 4, D + T), room:cf(0, -2, D / 2), S.floor[1], S.floor[2], { name = "Floor" })
+		floor:SetAttribute("Floor", true)
+	end
 	if S.sideWalls then
 		S.sideWalls(b, room)
 	else
@@ -479,10 +531,11 @@ end
 -- the barrier across the way on. One part to destroy (what is on it and its light are its
 -- children). "bars": the Gate's light behind bars; "slab": a slab with the seal burning in it;
 -- "light": a wall of the Gate's light and nothing else.
-local function door(b: any, room: any, S: any): BasePart
+local function door(b: any, room: any, S: any, at: CFrame?): BasePart
 	local color = b.accent
 	local style = S.door or "bars"
-	local cf = room:cf(0, (OH + 1) / 2, room.D + T / 2)
+	-- (at: the floor in the middle of a way through, its X along the wall; else the far wall's)
+	local cf = if at then at * CFrame.new(0, (OH + 1) / 2, 0) else room:cf(0, (OH + 1) / 2, room.D + T / 2)
 	local slab = style == "slab"
 	local d = b:solid(V3(OW + 2, OH + 1, if slab then 3 else 1.6), cf, if slab then (S.doorColor or rgb(52, 50, 56)) else color, if slab then (S.doorMaterial or M.Slate) else M.Neon, { transparency = if slab then (S.doorTransparency or 0) else 0.4, name = "Door", role = if slab then "door_slab" else false })
 	d:SetAttribute("Door", true)
@@ -570,8 +623,13 @@ local function spawnsFor(room: any, rand: any): { Vector3 }
 	local out = {}
 	for j = 1, rows do
 		for i = 1, cols do
-			local p = room:at(x0 + (i - 0.5) * cw + rand(-1, 1) * jx, 0, z0 + (j - 0.5) * ch + rand(-1, 1) * jz)
+			local lx, lz = x0 + (i - 0.5) * cw + rand(-1, 1) * jx, z0 + (j - 0.5) * ch + rand(-1, 1) * jz
+			local p = room:at(lx, 0, lz)
 			local clear = not room.bossSpot or (p - room.bossSpot).Magnitude >= 16
+			-- (a floor of platforms: only on one, well in from its edge)
+			if clear and room.islands and not room:onIsland(lx, lz, 5) then
+				clear = false
+			end
 			if clear and room.midSpot and (p - room.midSpot).Magnitude < 12 then
 				clear = false
 			end
@@ -600,12 +658,26 @@ local function skybox(b: any, rooms: { any }, color: Color3, horizon: Color3?): 
 	end
 	local margin = 90
 	local y0 = first.floorY
-	local mid = V3(first.cx, y0 + top + 60, (zN + zF) / 2)
+	local cx = first.cx
+	local hang = 74
+	if b.laid then
+		-- (a laid-out Gate's rooms are anywhere: round them all, the tallest tower's top included)
+		local x0, x1, lo, hi = math.huge, -math.huge, math.huge, -math.huge
+		zN, zF = -math.huge, math.huge
+		for _, room in rooms do
+			x0, x1 = math.min(x0, room.cx - room.W / 2 - WT - 40), math.max(x1, room.cx + room.W / 2 + WT + 40)
+			zN, zF = math.max(zN, room.zNear + T + 40), math.min(zF, room.zNear - room.D - T - 40)
+			lo, hi = math.min(lo, room.floorY), math.max(hi, room.floorY + room.H)
+		end
+		cx, half, y0, top = (x0 + x1) / 2, (x1 - x0) / 2, lo, hi - lo
+		hang = math.max(74, top + 60 + 20)
+	end
+	local mid = V3(cx, y0 + top + 60, (zN + zF) / 2)
 	local size = V3(half * 2 + margin * 2, 2, (zN - zF) + margin * 2)
 	local plane = b:deco(size, CFrame.new(mid), color, M.Neon, { shadow = true, name = "Sky" })
 	plane:SetAttribute("Roof", true)
 	local hz = horizon or pale(color, 0.12)
-	local hgt = 74
+	local hgt = hang
 	for side = -1, 1, 2 do
 		b:deco(V3(2, hgt, size.Z), CFrame.new(mid.X + side * size.X / 2, mid.Y - hgt / 2, mid.Z), hz, M.Neon, { shadow = true, name = "Sky" })
 		b:deco(V3(size.X, hgt, 2), CFrame.new(mid.X, mid.Y - hgt / 2, mid.Z + side * size.Z / 2), hz, M.Neon, { shadow = true, name = "Sky" })
@@ -1837,7 +1909,9 @@ local function pillar(b: any, room: any, at: Vector3)
 	local r = b.rand
 	local stone, mat = trimOf(S)
 	local p: BasePart
-	if kind == "rock" then
+	if type(kind) == "function" then
+		p = kind(b, room, at)
+	elseif kind == "rock" then
 		p = b:solid(V3(9, H + 2, 9), CFrame.new(at + V3(0, H / 2, 0)) * CFrame.Angles(0, r(0, 1.5), 0), pale(S.wall[1], 0.06), S.wall[2], { name = "Rock" })
 	elseif kind == "log" then
 		p = b:post(at, H, 6, rgb(90, 60, 36), M.Wood, { name = "Log" })
@@ -1871,7 +1945,9 @@ local function cover(b: any, room: any, at: Vector3, yaw: number)
 	local kind = (PIECES[b.theme] or PIECES.cavern).cover
 	local cf = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
 	local p: BasePart
-	if kind == "crate" then
+	if type(kind) == "function" then
+		p = kind(b, room, cf)
+	elseif kind == "crate" then
 		p = b:solid(V3(8, 4.4, 4.4), cf * CFrame.new(0, 2.2, 0), rgb(112, 82, 50), M.WoodPlanks, { name = "Crate" })
 	elseif kind == "egg" then
 		p = b:solid(V3(5.4, 5.4, 5.4), cf * CFrame.new(0, 2.2, 0), rgb(214, 220, 190), M.SmoothPlastic, { shape = BALL, name = "EggSac" })
@@ -2055,7 +2131,9 @@ end
 -- and stage.mid: a mid-boss holds the room (a ring where it stands).
 DungeonBuilder.EVENTS = { "hazard", "corridor", "ambush", "collapse", "surge", "vault", "rest", "rescue" }
 -- (the rooms that have a name of their own, whatever the place)
-local EVENT_NAMES = { corridor = "The Gauntlet", vault = "The Hoard", rest = "The Still Room", collapse = "The Breaking Hall", surge = "The Wellspring" }
+local EVENT_NAMES = { corridor = "The Gauntlet", vault = "The Hoard", rest = "The Still Room", collapse = "The Breaking Hall", surge = "The Wellspring", gauntlet = "The Run" }
+-- (and what only a laid-out plan brings: a run against the clock)
+DungeonBuilder.LAYOUT_EVENTS = { "gauntlet" }
 -- shape: "circle" (marked spots), "line" (marked cracks), "drop" (wherever you stand: it falls)
 DungeonBuilder.HAZARDS = {
 	forge = { id = "lava", name = "Lava cracks", shape = "line", status = "burn", color = rgb(255, 110, 30) },
@@ -2086,7 +2164,7 @@ local function eventDress(b: any, room: any): any
 		for _ = 1, 40 do
 			local x, z = r(-W / 2 + 22 + margin, W / 2 - 22 - margin), r(32 + margin, D - 30 - margin)
 			local p = room:at(x, 0, z)
-			local ok = not (room.index == 1 and z < 56)
+			local ok = not (room.index == 1 and z < 56) and (not room.islands or room:onIsland(x, z, margin + 1))
 			for _, box in room.blocks do
 				if boxDist(box, p) < margin + 6 then
 					ok = false
@@ -2146,18 +2224,29 @@ local function eventDress(b: any, room: any): any
 				b:solid(V3(r(5, 8), r(2.4, 4), r(4, 6)), base * CFrame.new(r(-6, 6), 1.2, -r(4, 6)) * CFrame.Angles(r(-0.3, 0.3), r(0, 3), r(-0.3, 0.3)), dark(S.wall[1], 0.05), S.wall[2], { name = "Rubble" })
 			end)
 		end
-	elseif ev == "corridor" then
-		-- blade slots across the floor, end to end: they go off in turn, marked first
+	elseif ev == "corridor" or ev == "gauntlet" then
+		-- blade slots across the floor, end to end: they go off in turn, marked first (a gauntlet's
+		-- closer together, and the blades' housings stand along its walls)
 		out.hazards = {}
 		local k = 0
 		local z = 34
+		local every = if ev == "gauntlet" then 20 else 26
 		while z < D - 26 do
 			k += 1
 			local from = room:at(-W / 2, 0, z)
 			b:flat(room, 0, z, W, 2.2, rgb(28, 28, 32), M.Metal)
 			b:flat(room, 0, z, W, 0.5, b.accent, M.Neon, 0.2)
 			table.insert(out.hazards, { shape = "line", at = from, dir = V3(1, 0, 0), length = W, width = 6, order = k })
-			z += 26 + (if k % 2 == 0 then 4 else 0)
+			if ev == "gauntlet" and k % 2 == 1 then
+				for side = -1, 1, 2 do
+					b:solid(V3(2.4, 7, 4), room:cf(side * (W / 2 - 1.4), 3.5, z), rgb(40, 40, 46), M.DiamondPlate, { name = "BladeHousing", role = "bar_post" })
+				end
+			end
+			z += every + (if k % 2 == 0 then 4 else 0)
+		end
+		if ev == "gauntlet" then
+			-- (the clock: a light over the way on that burns down)
+			b:glow(room:at(0, OH + 6, D - 2), 2.2, rgb(255, 80, 60), 44, 2, BALL, "ember")
 		end
 	elseif ev == "vault" then
 		-- the hoard along the sides, a chest or two to open in the middle
@@ -2373,7 +2462,290 @@ function DungeonBuilder.plan(info: any): { any }
 	local b = table.clone(card[bossAt])
 	b.card = bossAt
 	table.insert(out, b)
+	-- how the rooms are laid out: as asked, or one of the place's own (DungeonTypes layouts)
+	-- (every stage says which: st.layout; a plan is a plain list)
+	local kind = DungeonBuilder.layoutFor(info, rank)
+	if kind ~= "linear" then
+		kind = DungeonBuilder.applyLayout(out, kind, info, rank, stream((tonumber(info.seed) or 1) * 29 + rank * 13 + 5)) or kind
+	end
+	if kind ~= "linear" then
+		for _, st in out do
+			st.layout = kind
+		end
+	end
 	return out
+end
+
+-- ── the other places: one module each in Themes/ (beside this one) ──────────
+-- Each is `return function(K) return theme end`: the same fields as the places above, and
+--   pieces   { pillar = kind or fn(b, room, at) -> part, cover = kind or fn(b, room, cf) -> part }
+--   hazard   { id, name, shape, status, color }        arch  the world kit's arch over its ways through
+-- K is what a place is built with (the builder's helpers, its sizes, its colours).
+local K = {
+	V3 = V3, rgb = rgb, M = M, BLACK = BLACK, WHITE = WHITE, BALL = BALL, CYL = CYL, dark = dark, pale = pale,
+	OW = OW, OH = OH, WT = WT, T = T, BAND = BAND, INSET = INSET, skybox = skybox, bossRing = bossRing, trimOf = trimOf,
+	LIGHTS_PER_ROOM = LIGHTS_PER_ROOM,
+}
+DungeonBuilder.K = K
+-- (the catalogue of places: names, lore, ranks, who lives there: Games/BitLeveling/DungeonTypes)
+local Types: any = nil
+pcall(function()
+	Types = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("DungeonTypes"))
+end)
+DungeonBuilder.Types = Types
+do
+	local folder = script.Parent and script.Parent:FindFirstChild("Themes")
+	for _, mod in (if folder then folder:GetChildren() else {}) do
+		if mod:IsA("ModuleScript") and not THEMES[mod.Name] then
+			local ok, made = pcall(function()
+				local fn = require(mod :: any)
+				return if type(fn) == "function" then fn(K) else fn
+			end)
+			if ok and type(made) == "table" and type(made.dress) == "function" then
+				THEMES[mod.Name] = made
+				if made.arch then
+					ARCH[mod.Name] = made.arch
+				end
+				if made.pieces then
+					PIECES[mod.Name] = made.pieces
+				end
+				if made.hazard then
+					DungeonBuilder.HAZARDS[mod.Name] = made.hazard
+				end
+				if made.roles then
+					ROLE_BY_THEME[mod.Name] = made.roles
+				end
+			else
+				warn("[DungeonBuilder] the place " .. mod.Name .. " didn't load: " .. tostring(made))
+			end
+		end
+	end
+end
+
+-- ── how a Gate's rooms are laid out (DungeonBuilder.plan) ──────────────────
+--   linear    a chain of halls to the boss (what every Gate was)
+--   branch    the way forks: two narrow halls side by side, one of them often a hoard; walking
+--             into one seals the other, and both lead to the hall where they meet
+--   descent   every hall lower than the last, a walled stair down between each
+--   climb     a tower: the floors stacked, a ramp up the outside of each to the next
+--   arena     one great room: every stage of the raid a round in it, its boss last
+--   maze      a grid of small rooms: the way through, and dead ends off it (a chest in some)
+--   gauntlet  long trapped runs against the clock between the fights
+--   islands   floors of platforms over nothing: falling costs Health and puts you back
+--   rush      a run of named champions, one a room, before the boss (A and S only)
+-- A story or practice Gate is walked as written (always a chain), and so is a break.
+local LAYOUT_OK = { linear = true, branch = true, descent = true, climb = true, arena = true, maze = true, gauntlet = true, islands = true, rush = true }
+function DungeonBuilder.layoutFor(info: any, rank: number): string
+	if type(info.layout) == "string" and LAYOUT_OK[info.layout] then
+		return if info.layout == "rush" and rank < 5 then "linear" else info.layout
+	end
+	local t = Types and type(info.theme) == "string" and Types.byId and Types.byId[info.theme]
+	if not t or type(t.layouts) ~= "table" then
+		return "linear"
+	end
+	local opts, ws, total = {}, {}, 0
+	for k, l in t.layouts do
+		if LAYOUT_OK[l] and not (l == "rush" and rank < 5) then
+			table.insert(opts, l)
+			-- (the first a place lists is the commonest)
+			local w = if k == 1 then 2 else 1
+			table.insert(ws, w)
+			total += w
+		end
+	end
+	if #opts == 0 then
+		return "linear"
+	end
+	local x = stream((tonumber(info.seed) or 1) * 61 + rank * 7 + #tostring(info.theme))() * total
+	for i, w in ws do
+		x -= w
+		if x <= 0 then
+			return opts[i]
+		end
+	end
+	return opts[#opts]
+end
+
+-- what a layout does to a planned walk (out: the rooms, the boss room last)
+function DungeonBuilder.applyLayout(out: { any }, kind: string, info: any, rank: number, rand: any): string?
+	local n = #out - 1
+	local halls = {}
+	for p = 1, n do
+		halls[p] = out[p]
+	end
+	local function plain(room: any): boolean
+		return not room.mid and room.event ~= "vault" and room.event ~= "rest" and room.event ~= "corridor"
+	end
+	if kind == "gauntlet" then
+		-- a third of the halls become runs against the clock (a trap corridor first)
+		local want = math.max(1, math.floor((n - 1) / 3 + 0.5))
+		local made = 0
+		for _, room in halls do
+			if room.event == "corridor" and made < want then
+				room.event, room.shape = "gauntlet", "gauntlet"
+				made += 1
+			end
+		end
+		for p = 2, n do
+			local room = halls[p]
+			if made < want and plain(room) and room.event ~= "gauntlet" and (p % 2 == 0) then
+				room.event, room.shape = "gauntlet", "gauntlet"
+				made += 1
+			end
+		end
+	elseif kind == "arena" then
+		-- every hall a round on the same floor: what needs a room of its own goes
+		for _, room in halls do
+			room.shape = "arena"
+			if room.event ~= "hazard" and room.event ~= "surge" then
+				room.event = nil
+			end
+		end
+	elseif kind == "islands" then
+		-- the fights are on platforms; a hoard, a quiet room, a cage and a mid-boss keep solid ground
+		for _, room in halls do
+			if room.event == "corridor" then
+				room.event = "hazard"
+			end
+			if not room.mid and room.event ~= "vault" and room.event ~= "rest" and room.event ~= "rescue" then
+				room.shape = "islands"
+			elseif room.shape == "vault" or room.shape == "rest" then
+				room.shape = room.event
+			else
+				room.shape = "hall"
+			end
+		end
+	elseif kind == "climb" then
+		for _, room in halls do
+			if room.shape ~= "pillars" and room.shape ~= "ledge" and room.shape ~= "alcoves" then
+				room.shape = "storey"
+			end
+		end
+	elseif kind == "maze" then
+		-- the grid: three abreast (two at E); the way through runs across a row, then on to the next
+		local cols = if rank <= 1 then 2 else 3
+		local path, used = {}, {}
+		local r, c = 1, math.floor(rand(1, cols + 0.999))
+		local left = n
+		local rows = {}
+		while left > 0 do
+			local dir = if c <= 1 then 1 elseif c >= cols then -1 else (if rand() < 0.5 then -1 else 1)
+			local room = if dir > 0 then cols - c + 1 else c
+			local run = math.clamp(math.floor(rand(1, math.min(room, left) + 0.999)), 1, math.min(room, left))
+			local cells = {}
+			for k = 0, run - 1 do
+				local cc = c + dir * k
+				table.insert(path, { r, cc })
+				table.insert(cells, cc)
+				used[r .. ":" .. cc] = true
+			end
+			rows[r] = { cells = cells, dir = dir }
+			left -= run
+			c = c + dir * (run - 1)
+			r += 1
+		end
+		local lastRow = r - 1
+		-- dead ends: beside a row's way through, and in front of a room the way turns away from
+		local annexes = {}
+		for p, pos in path do
+			local rr, cc = pos[1], pos[2]
+			local nextPos = path[p + 1]
+			local function free(r2: number, c2: number): boolean
+				return r2 >= 1 and r2 <= lastRow and c2 >= 1 and c2 <= cols and not used[r2 .. ":" .. c2]
+			end
+			for _, dc in { -1, 1 } do
+				if free(rr, cc + dc) and #annexes < 2 + math.floor(rank / 2) and rand() < 0.7 then
+					used[rr .. ":" .. (cc + dc)] = true
+					table.insert(annexes, { r = rr, c = cc + dc, from = p, side = if dc > 0 then "right" else "left", kind = if rand() < 0.5 then "chest" else "empty" })
+				end
+			end
+			if nextPos and nextPos[1] == rr and free(rr + 1, cc) and #annexes < 2 + math.floor(rank / 2) and rand() < 0.5 then
+				used[(rr + 1) .. ":" .. cc] = true
+				table.insert(annexes, { r = rr + 1, c = cc, from = p, side = "far", kind = if rand() < 0.4 then "chest" else "empty" })
+			end
+		end
+		for p, room in halls do
+			room.shape = "cell"
+			room.cell = path[p]
+			if room.event == "corridor" then
+				room.event = "hazard"
+			end
+			room.annexes = 0
+			for _, a in annexes do
+				if a.from == p then
+					room.annexes += 1
+				end
+			end
+		end
+		out[1].maze = { cols = cols, annexes = annexes }
+	elseif kind == "branch" then
+		-- one fork, as far in as it fits: a plain hall before it, one after it
+		local opts = {}
+		for p = 2, n - 1 do
+			if plain(halls[p - 1]) and plain(halls[p + 1]) and not halls[p].mid and halls[p].event ~= "corridor" then
+				table.insert(opts, p)
+			end
+		end
+		if #opts == 0 then
+			return "linear"
+		end
+		local p = opts[math.floor(rand(1, #opts + 0.999))]
+		local room = halls[p]
+		local mine = if room.event == "vault" or room.event == "rest" then nil else room.event
+		-- (one side a hoard, more often than not; the other whatever the hall had)
+		local other = if rand() < 0.65 then "vault" else (if mine == "hazard" then "surge" else "hazard")
+		room.branch = if rand() < 0.5 then { { event = mine }, { event = other } } else { { event = other }, { event = mine } }
+		room.event = room.branch[1].event
+		room.shape = "wing"
+		halls[p - 1].shape = "hall"
+		halls[p + 1].shape = "hall"
+	elseif kind == "rush" then
+		-- a champion every other hall (the place's own first), a quiet room or a hoard between
+		local pool = {}
+		local t = Types and Types.byId and Types.byId[info.theme or ""]
+		if t then
+			table.insert(pool, "mid_" .. t.id)
+		end
+		if Types and Types.list then
+			local fam = {}
+			for _, f in (t and t.families) or {} do
+				fam[f] = true
+			end
+			local near, rest = {}, {}
+			for _, o in Types.list do
+				if o ~= t and not o.breakOnly then
+					local shares = false
+					for _, f in o.families or {} do
+						if fam[f] then
+							shares = true
+						end
+					end
+					table.insert(if shares then near else rest, "mid_" .. o.id)
+				end
+			end
+			for _, list in { near, rest } do
+				for i = #list, 2, -1 do
+					local j = math.floor(rand(1, i + 0.999))
+					list[i], list[j] = list[j], list[i]
+				end
+				for _, id in list do
+					table.insert(pool, id)
+				end
+			end
+		end
+		local k = 0
+		for p = 1, n do
+			local room = halls[p]
+			if p % 2 == 0 or p == n then
+				k += 1
+				room.mid, room.champion, room.event = true, pool[k], nil
+				room.shape = if k % 2 == 0 then "cavern" else "hall"
+			elseif p > 1 and room.event ~= "vault" and room.event ~= "rest" then
+				room.event = if rand() < 0.35 then "rest" else nil
+				room.shape = if room.event == "rest" then "rest" else room.shape
+			end
+		end
+	end
 end
 
 -- ── which place ─────────────────────────────────────────────────────────────
@@ -2391,6 +2763,11 @@ function DungeonBuilder.themeFor(info: any): string
 	-- a break is in the city, whatever came out of it
 	if info.kind == "break" then
 		return "street"
+	end
+	-- the kind of place the Gate opened onto (Engine/HunterWorld picks one for every incident:
+	-- Games/BitLeveling/DungeonTypes)
+	if type(info.dungeon) == "string" and THEMES[info.dungeon] and info.dungeon ~= "street" then
+		return info.dungeon
 	end
 	local scene = BossScenes and type(info.boss) == "string" and BossScenes.bosses and BossScenes.bosses[info.boss]
 	if scene and scene.theme and THEMES[scene.theme] then
@@ -2424,7 +2801,12 @@ local PLACE = {
 }
 function DungeonBuilder.describe(id: string): any
 	local S = THEMES[known(id)]
-	return { id = known(id), names = S.names, outdoors = S.sky == true, title = PLACE[known(id)] or "The Gate" }
+	local t = Types and Types.byId and Types.byId[known(id)]
+	local hz = DungeonBuilder.HAZARDS[known(id)]
+	return {
+		id = known(id), names = S.names, outdoors = S.sky == true, title = PLACE[known(id)] or (t and t.name) or S.title or "The Gate",
+		lore = t and t.lore or nil, layouts = t and t.layouts or { "linear" }, hazard = hz and hz.name or nil, ranks = t and t.ranks or nil,
+	}
 end
 
 -- the monsters that live in a place: the kinds (Hunter/Monsters) of the families whose home it
@@ -2441,9 +2823,20 @@ function DungeonBuilder.monstersFor(theme: string, rank: number?): { string }
 	end
 	local want = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
 	local byGap: { [number]: { string } } = {}
+	-- (a place of the catalogue names its own families; the original places are their families'
+	-- home in BossScenes.familyTheme)
+	local t = Types and Types.byId and Types.byId[theme]
+	local fams: { [string]: boolean }? = nil
+	if t and type(t.families) == "table" then
+		fams = {}
+		for _, f in t.families do
+			(fams :: any)[f] = true
+		end
+	end
 	for _, kind in Monsters.ORDER or {} do
 		local def = Monsters.DEFS[kind]
-		if def and BossScenes.familyTheme[def.family] == theme and type(def.rank) == "number" then
+		local lives = if fams then fams[def and def.family or ""] == true else (def and BossScenes.familyTheme[def.family] == theme)
+		if def and lives and type(def.rank) == "number" then
 			local gap = if def.rank <= want then want - def.rank else (def.rank - want) + 10
 			byGap[gap] = byGap[gap] or {}
 			table.insert(byGap[gap], kind)
@@ -2487,6 +2880,13 @@ local function roomSize(kind: string, rank: number, rand: any, i: number, tall: 
 	if s == "corridor" then
 		w = 44 + rank * 4 + math.floor(rand(0, 4))
 		d = math.floor(base[2] * k + rand(0, 10))
+	elseif s == "gauntlet" then
+		w = 46 + rank * 3 + math.floor(rand(0, 4))
+		d = math.floor(base[2] * k + rand(0, 12))
+	elseif s == "storey" then
+		-- (every floor of a tower the same, whatever it holds)
+		w = math.floor(base[1] * k)
+		d = math.floor(base[2] * k)
 	elseif s == "vault" or s == "rest" then
 		local kk = math.min(k, if s == "vault" then 1.8 else 1.6)
 		w = math.floor(base[1] * kk + rand(0, 6))
@@ -2496,14 +2896,291 @@ local function roomSize(kind: string, rank: number, rand: any, i: number, tall: 
 		d = math.floor(base[2] * k + rand(0, 9 * k))
 	end
 	local h = 34 + rank * 3 + math.floor(rand(0, 6))
-	if s == "cavern" or s == "pillars" then
+	if s == "cavern" or s == "pillars" or s == "islands" then
 		h += 6
-	elseif s == "corridor" or s == "vault" or s == "rest" then
+	elseif s == "corridor" or s == "vault" or s == "rest" or s == "gauntlet" or s == "cell" then
 		h -= 4
 	end
 	return w, d, math.max(34, h)
 end
 DungeonBuilder.roomSize = roomSize
+
+-- ── laid-out Gates (DungeonBuilder.plan's layouts) ─────────────────────────
+-- A linear Gate is the chain above: one wall between two rooms, the way through its middle. A
+-- gauntlet, a boss rush and a floor of platforms are chains too (their rooms are what differs);
+-- an arena is one great room that every stage of the raid is fought in. The others place rooms
+-- where they like: a stair down between two halls (descent), the floors of a tower one above
+-- another with a ramp up the outside of each (climb), a grid of small rooms with dead ends
+-- (maze), two halls side by side (branch). Each of those rooms has its own four walls with
+-- ways through wherever its plan says (room.gaps: offsets along each wall), and a door in each
+-- way on.
+local PW = OW + 4 -- a stair's or a ramp's width, wall to wall
+
+-- the middle of a way through's floor, in the middle of its wall: X along the wall, looking out
+local function gapCF(room: any, side: string, off: number): CFrame
+	if side == "near" then
+		return room:cf(off, 0, -WT / 2) * CFrame.Angles(0, math.pi, 0)
+	elseif side == "far" then
+		return room:cf(off, 0, room.D + WT / 2)
+	elseif side == "left" then
+		return room:cf(-room.W / 2 - WT / 2, 0, off) * CFrame.Angles(0, math.pi / 2, 0)
+	end
+	return room:cf(room.W / 2 + WT / 2, 0, off) * CFrame.Angles(0, -math.pi / 2, 0)
+end
+
+-- the frame round a way through (its jambs, its arch and its trim), `at` from gapCF
+local function frameAt(b: any, S: any, at: CFrame)
+	if S.sideWalls then
+		return
+	end
+	local color, mat = trimOf(S)
+	local depth = WT + 2
+	for side = -1, 1, 2 do
+		b:solid(V3(3, OH + 3, depth), at * CFrame.new(side * (OW / 2 + 1.5), (OH + 3) / 2, 0), color, mat, { name = "DoorFrame", cover = true })
+		b:deco(V3(4.4, 1.2, depth + 0.6), at * CFrame.new(side * (OW / 2 + 1.5), OH - 0.6, 0), dark(color, 0.12), mat, { name = "Impost", cover = true, shadow = true })
+	end
+	b:solid(V3(OW + 6, 3, depth), at * CFrame.new(0, OH + 1.5, 0), color, mat, { name = "DoorFrame", role = ARCH[b.theme] or "arch_stone" })
+	b:deco(V3(3.2, 4.4, depth + 0.8), at * CFrame.new(0, OH + 1.3, 0), dark(color, 0.08), mat, { name = "Keystone", cover = true, shadow = true })
+end
+
+-- one wall of a room with its ways through, and a frame round each
+local function wallWithGaps(b: any, room: any, S: any, side: string, gaps: { number })
+	local W, D, H = room.W, room.D, room.H
+	local across = side == "near" or side == "far"
+	local lo, hi = if across then -W / 2 - WT else 0, if across then W / 2 + WT else D
+	local cuts = table.clone(gaps)
+	table.sort(cuts)
+	local function piece(a: number, c: number, y0: number, y1: number)
+		if c - a < 0.05 or y1 - y0 < 0.05 then
+			return
+		end
+		local mid = (a + c) / 2
+		if across then
+			b:solid(V3(c - a, y1 - y0, WT), room:cf(mid, (y0 + y1) / 2, if side == "near" then -WT / 2 else D + WT / 2), S.wall[1], S.wall[2], { name = "Wall" })
+		else
+			b:solid(V3(WT, y1 - y0, c - a), room:cf(if side == "left" then -W / 2 - WT / 2 else W / 2 + WT / 2, (y0 + y1) / 2, mid), S.wall[1], S.wall[2], { name = "Wall" })
+		end
+	end
+	local at = lo
+	for _, g in cuts do
+		piece(at, g - OW / 2, -1, H + 1)
+		piece(g - OW / 2, g + OW / 2, OH, H + 1)
+		at = g + OW / 2
+	end
+	piece(at, hi, -1, H + 1)
+	for _, g in cuts do
+		frameAt(b, S, gapCF(room, side, g))
+	end
+end
+
+-- a room of a laid-out Gate: its floor (unless it is platforms), its four walls with their ways
+-- through, its courses, its roof (or a sky's unseen lid)
+local function shellOpen(b: any, room: any, S: any)
+	local W, D, H = room.W, room.D, room.H
+	if not room.islands then
+		local floor = b:solid(V3(W + WT * 2, 4, D + WT * 2), room:cf(0, -2, D / 2), S.floor[1], S.floor[2], { name = "Floor" })
+		floor:SetAttribute("Floor", true)
+	end
+	local g = room.gaps or {}
+	for _, side in { "near", "far", "left", "right" } do
+		wallWithGaps(b, room, S, side, g[side] or {})
+	end
+	-- (a course round a built place: along the walls with no way through them)
+	for _, band in S.bands or {} do
+		local y = if band[1] < 0 then H + band[1] else band[1]
+		for _, side in { "left", "right" } do
+			if not g[side] or #g[side] == 0 or y - band[2] / 2 > OH + 3.2 then
+				b:deco(V3(0.6, band[2], D), room:cf((if side == "left" then -1 else 1) * (W / 2 - 0.3), y, D / 2), band[3], band[4], { name = "Course" })
+			end
+		end
+	end
+	if S.sky then
+		local lid = b:solid(V3(W + WT * 2, 2, D + WT * 2), room:cf(0, H + 1, D / 2), BLACK, M.SmoothPlastic, { transparency = 1, shadow = false, name = "Lid" })
+		lid:SetAttribute("Roof", true)
+	else
+		local roof = b:solid(V3(W + WT * 2, 3, D + WT * 2), room:cf(0, H + 1.5, D / 2), S.roof[1], S.roof[2], { name = "Ceiling" })
+		roof:SetAttribute("Roof", true)
+	end
+end
+
+-- a stair (or a ramp) straight down -Z from one way through to the next: x across, z0 > z1,
+-- the floor from y0 to y1 (world). Walled and roofed, lit.
+local function stair(b: any, S: any, x: number, z0: number, z1: number, y0: number, y1: number)
+	local len = z0 - z1
+	local rise = y1 - y0
+	local yLow, yHigh = math.min(y0, y1), math.max(y0, y1)
+	local mid = (z0 + z1) / 2
+	if math.abs(rise) > 0.5 then
+		-- (a wedge rises toward its own +Z: going down -Z, its high end is the near one)
+		local w = b:solid(V3(PW, math.abs(rise), len), CFrame.new(x, yLow + math.abs(rise) / 2, mid) * (if rise < 0 then CFrame.new() else CFrame.Angles(0, math.pi, 0)), S.floor[1], S.floor[2], { wedge = true, name = "Stair", role = false })
+		w:SetAttribute("Floor", true)
+		-- (the treads, drawn on it)
+		local n = math.max(3, math.floor(len / 9))
+		for k = 1, n - 1 do
+			local f = k / n
+			local y = y0 + rise * f
+			b:deco(V3(PW - 2, 0.3, 0.8), CFrame.new(x, y + 0.2, z0 - len * f), dark(S.floor[1], 0.3), S.floor[2], { name = "Tread" })
+		end
+	else
+		local f = b:solid(V3(PW, 4, len), CFrame.new(x, y0 - 2, mid), S.floor[1], S.floor[2], { name = "Stair", role = false })
+		f:SetAttribute("Floor", true)
+	end
+	local top = yHigh + OH + 5
+	for s = -1, 1, 2 do
+		b:solid(V3(WT, top - yLow + 1, len), CFrame.new(x + s * (PW / 2 + WT / 2), (yLow - 1 + top) / 2, mid), S.wall[1], S.wall[2], { name = "Wall" })
+	end
+	if S.sky then
+		b:solid(V3(PW + WT * 2, 2, len), CFrame.new(x, top + 1, mid), BLACK, M.SmoothPlastic, { transparency = 1, shadow = false, name = "Lid" })
+	else
+		b:solid(V3(PW + WT * 2, 2, len), CFrame.new(x, top + 1, mid), S.roof[1], S.roof[2], { name = "Ceiling" })
+	end
+	for k = 1, 2 do
+		local f = (k - 0.5) / 2
+		b:glow(V3(x + (if k == 1 then -1 else 1) * (PW / 2 - 0.8), y0 + rise * f + 9, z0 - len * f), 1.2, S.light, 34, 1.6, BALL, "flame")
+	end
+end
+
+-- the ramp up the outside of a tower's floor to the one above it (stacked, the same footprint):
+-- out of its far wall near the corner on side s, along the outside of that side wall rising
+-- the whole storey, and in at the next floor's near wall at the same corner
+local function spiral(b: any, S: any, room: any, rise: number, s: number, ex: number)
+	local W, D = room.W, room.D
+	local xIn, xOut = s * (ex - OW / 2 - 2), s * (W / 2 + WT + PW)
+	local a, c = math.min(xIn, xOut), math.max(xIn, xOut)
+	local xr = s * (W / 2 + WT + PW / 2)
+	local wallC, wallM = S.wall[1], S.wall[2]
+	local roofC, roofM = (S.roof or S.wall)[1], (S.roof or S.wall)[2]
+	local function lid(size: Vector3, cf: CFrame)
+		if S.sky then
+			b:solid(size, cf, BLACK, M.SmoothPlastic, { transparency = 1, shadow = false, name = "Lid" })
+		else
+			b:solid(size, cf, roofC, roofM, { name = "Ceiling" })
+		end
+	end
+	-- the landing outside the far wall, the ramp, the landing at the next floor's way in
+	local f1 = b:solid(V3(c - a, 4, PW), room:cf((a + c) / 2, -2, D + WT + PW / 2), S.floor[1], S.floor[2], { name = "Landing", role = false })
+	f1:SetAttribute("Floor", true)
+	local ramp = b:solid(V3(PW, rise, D + WT * 2), room:cf(xr, rise / 2, D / 2), S.floor[1], S.floor[2], { wedge = true, name = "Ramp", role = false })
+	ramp:SetAttribute("Floor", true)
+	local f2 = b:solid(V3(c - a, 4, PW), room:cf((a + c) / 2, rise - 2, -WT - PW / 2), S.floor[1], S.floor[2], { name = "Landing", role = false })
+	f2:SetAttribute("Floor", true)
+	-- (treads on the ramp)
+	local n = math.max(4, math.floor((D + WT * 2) / 10))
+	for k = 1, n - 1 do
+		local f = k / n
+		b:deco(V3(PW - 2, 0.3, 0.8), room:cf(xr, rise * f + 0.2, D + WT - (D + WT * 2) * f), dark(S.floor[1], 0.3), S.floor[2], { name = "Tread" })
+	end
+	-- its walls: the outer one the whole way, the ends of the landings
+	local top = rise + OH + 5
+	b:solid(V3(WT, top + 1, D + WT * 4 + PW * 2), room:cf(s * (W / 2 + WT + PW + WT / 2), top / 2 - 0.5, D / 2), wallC, wallM, { name = "Wall" })
+	b:solid(V3(c - a + WT, OH + 6, WT), room:cf((a + c) / 2 - s * WT / 2, (OH + 4) / 2, D + WT + PW + WT / 2), wallC, wallM, { name = "Wall" })
+	b:solid(V3(WT, OH + 6, PW), room:cf(xIn - s * WT / 2, (OH + 4) / 2, D + WT + PW / 2), wallC, wallM, { name = "Wall" })
+	b:solid(V3(c - a + WT, OH + 6, WT), room:cf((a + c) / 2 - s * WT / 2, rise + (OH + 4) / 2, -WT - PW - WT / 2), wallC, wallM, { name = "Wall" })
+	b:solid(V3(WT, OH + 6, PW), room:cf(xIn - s * WT / 2, rise + (OH + 4) / 2, -WT - PW / 2), wallC, wallM, { name = "Wall" })
+	lid(V3(c - a + WT, 2, PW + WT), room:cf((a + c) / 2, OH + 6, D + WT + PW / 2))
+	lid(V3(PW, 2, D + WT * 2), room:cf(xr, top + 1, D / 2))
+	lid(V3(c - a + WT, 2, PW + WT), room:cf((a + c) / 2, top + 1, -WT - PW / 2))
+	b:glow(room:at(xr + s * (PW / 2 - 1), 10, D + WT + PW / 2), 1.2, S.light, 36, 1.6, BALL, "flame")
+	b:glow(room:at(xr + s * (PW / 2 - 1), rise * 0.5 + 10, D / 2), 1.2, S.light, 40, 1.8, BALL, "flame")
+	b:glow(room:at(xr + s * (PW / 2 - 1), rise + 10, -WT - PW / 2), 1.2, S.light, 36, 1.6, BALL, "flame")
+end
+
+-- a floor of platforms: shores at both ends (the ways in and on), a strip along each wall (what
+-- stands by the walls stands on it), and islands between, three abreast in rows, a jump apart;
+-- the middle file always there (the way through). room.islands, in the room's own x and z.
+local GAPJUMP = 8
+local function planIslands(room: any, rand: any)
+	local W, D = room.W, room.D
+	local list = {}
+	local near = if room.index == 1 then 64 else 44
+	local far = D - 40
+	table.insert(list, { x0 = -W / 2, x1 = W / 2, z0 = -T / 2, z1 = near, shore = true })
+	table.insert(list, { x0 = -W / 2, x1 = W / 2, z0 = far, z1 = D + T / 2, shore = true })
+	for side = -1, 1, 2 do
+		local x0, x1 = side * (W / 2 - BAND), side * W / 2
+		table.insert(list, { x0 = math.min(x0, x1), x1 = math.max(x0, x1), z0 = near, z1 = far, strip = true })
+	end
+	local span = W - BAND * 2 - GAPJUMP * 2
+	local iw = (span - GAPJUMP * 2) / 3
+	local z0, z1 = near + GAPJUMP, far - GAPJUMP
+	local rows = math.max(2, math.floor((z1 - z0) / 42))
+	local id = ((z1 - z0) - (rows - 1) * GAPJUMP) / rows
+	for r = 1, rows do
+		local zz = z0 + (r - 1) * (id + GAPJUMP)
+		local drop = if rand() < 0.45 then (if rand() < 0.5 then -1 else 1) else 0
+		for c = -1, 1 do
+			if c ~= 0 and c == drop then
+				continue
+			end
+			local x = c * (iw + GAPJUMP)
+			-- (a little ragged: not every island is the same)
+			local shrink = if c == 0 then 0 else rand(0, 4)
+			table.insert(list, { x0 = x - iw / 2 + shrink, x1 = x + iw / 2 - shrink, z0 = zz + rand(0, 2), z1 = zz + id - rand(0, 2) })
+		end
+	end
+	room.islands = list
+end
+local function buildIslands(b: any, room: any, S: any)
+	local r = b.rand
+	local top, mat = S.floor[1], S.floor[2]
+	local under = S.islandRock or { dark(S.wall[1], 0.15), S.wall[2] }
+	for _, isl in room.islands do
+		local w, d = isl.x1 - isl.x0, isl.z1 - isl.z0
+		local cx, cz = (isl.x0 + isl.x1) / 2, (isl.z0 + isl.z1) / 2
+		local p = b:solid(V3(w, 4, d), room:cf(cx, -2, cz), top, mat, { name = "Floor" })
+		p:SetAttribute("Floor", true)
+		p:SetAttribute("Island", true)
+		-- (its underside: rock hanging down into the void, out of everyone's way)
+		if not isl.shore then
+			local deep = if isl.strip then 10 else r(12, 22)
+			b:deco(V3(w * 0.86, deep, d * 0.86), room:cf(cx, -4 - deep / 2, cz) * CFrame.Angles(r(-0.04, 0.04), 0, r(-0.04, 0.04)), under[1], under[2], { name = "IslandRock", role = "rock_mass" })
+		end
+	end
+	-- the void under it all (what a fall lands in: the catch is unseen, the void is seen)
+	local void = S.void or { rgb(10, 10, 18), M.Neon, 0.1 }
+	b:deco(V3(room.W + 120, 1, room.D + 120), room:cf(0, -30, room.D / 2), void[1], void[2], { transparency = void[3] or 0, name = "Void" })
+	local catch = b:solid(V3(room.W + WT * 2, 2, room.D + T), room:cf(0, -40, room.D / 2), BLACK, M.SmoothPlastic, { transparency = 1, shadow = false, name = "Catch" })
+	catch:SetAttribute("Catch", true)
+end
+
+-- ── where a laid-out Gate's rooms go ─────────────────────────────────────────
+-- each returns the rooms in walking order (one per stage) and the other rooms to build with
+-- them (the side of a fork not taken, a maze's dead ends): units = { room, ... }
+local function mkRoom(i: number, st: any, kind: string, W: number, D: number, H: number, cx: number, floorY: number, zNear: number, S: any, rank: number, spread: number, nStages: number, scene: any, tall: number?): any
+	local room = setmetatable({
+		index = i, kind = kind, W = W, D = D, H = H, cx = cx, floorY = floorY, zNear = zNear, tall = if kind == "boss" then (tall or 14) else nil,
+		boss = st.boss, scene = scene, S = S, last = i == nStages, rank = rank, spread = if kind == "break" then 1 else spread,
+		shape = st.shape or (if kind == "halls" then "hall" else kind),
+		event = if kind == "halls" and type(st.event) == "string" then st.event else nil, blocks = {}, gaps = { near = {}, far = {}, left = {}, right = {} }, doorGaps = {},
+	}, Room)
+	if kind == "boss" then
+		room.bossSpot = room:at(0, 0, D * 0.7)
+	elseif kind == "halls" and st.mid then
+		room.midSpot = room:at(0, 0, D * 0.62)
+	end
+	return room
+end
+-- a way through between two rooms: a gap in each one's wall, the door in the first's
+local function link(a: any, sideA: string, offA: number, bRoom: any, sideB: string, offB: number, withDoor: boolean?)
+	table.insert(a.gaps[sideA], offA)
+	table.insert(bRoom.gaps[sideB], offB)
+	if withDoor ~= false then
+		table.insert(a.doorGaps, { side = sideA, off = offA, to = bRoom })
+	end
+	a.exitTo = a.exitTo or { side = sideA, off = offA }
+	bRoom.enterFrom = bRoom.enterFrom or { side = sideB, off = offB }
+end
+
+-- ── build ───────────────────────────────────────────────────────────────────
+local LAID = { descent = true, climb = true, maze = true, branch = true }
+local CHAIN = { linear = true, gauntlet = true, rush = true, islands = true, arena = true }
+DungeonBuilder.LAYOUT_KINDS = { "linear", "branch", "descent", "climb", "arena", "maze", "gauntlet", "islands", "rush" }
+
+local function layoutOf(spec: any, stages: any): string
+	local first = type(stages) == "table" and stages[1] or nil
+	local k = (type(spec.layout) == "string" and spec.layout) or (type(first) == "table" and type(first.layout) == "string" and first.layout) or "linear"
+	return if LAID[k] or CHAIN[k] then k else "linear"
+end
 
 function DungeonBuilder.build(spec: any): any
 	assert(type(spec) == "table", "DungeonBuilder.build: a spec")
@@ -2516,6 +3193,7 @@ function DungeonBuilder.build(spec: any): any
 	if type(stages) ~= "table" or #stages == 0 then
 		stages = { { kind = "halls" }, { kind = "boss" } }
 	end
+	local kindOf = layoutOf(spec, stages)
 	local rand = stream(seed * 131 + rank * 7 + #id)
 
 	-- a Red Gate burns red, whatever its rank
@@ -2532,48 +3210,333 @@ function DungeonBuilder.build(spec: any): any
 	model.Name = "Dungeon_" .. id
 	model:SetAttribute("Theme", id)
 	model:SetAttribute("Rank", rank)
+	model:SetAttribute("Layout", kindOf)
 	local b = setmetatable({ rand = rand, count = 0, lights = 0, accent = accent, red = red, rank = rank, theme = id, into = model }, Builder)
-
-	-- the rooms, down -Z from the entry (which stands 22 studs inside the first)
-	local rooms = {}
-	local zNear = origin.Z + 22
 	local spread = 1 + (DungeonBuilder.SCALE[rank] - 1) * SPREAD
-	for i, st in stages do
-		local kind = if st.kind == "boss" or st.kind == "break" then st.kind else "halls"
+	local function sceneOf(st: any): (any, number?)
 		local scene = BossScenes and st.boss and BossScenes.bosses and BossScenes.bosses[st.boss]
-		local tall = scene and ((scene.tall or 14) + (scene.hover or 0)) or nil
-		local shape = if kind == "halls" and type(st.shape) == "string" and SHAPES[st.shape] then st.shape else nil
-		local W, D, H = roomSize(kind, rank, rand, i, tall, shape)
-		local room = setmetatable({
-			index = i, kind = kind, W = W, D = D, H = H, cx = origin.X, floorY = origin.Y, zNear = zNear, tall = if kind == "boss" then (tall or 14) else nil,
-			boss = st.boss, scene = scene, S = S, last = i == #stages, rank = rank, spread = if kind == "break" then 1 else spread,
-			shape = shape or (if kind == "halls" then (if (i % 2) == 1 then "hall" else "long") else kind),
-			event = if kind == "halls" and type(st.event) == "string" then st.event else nil, blocks = {},
-		}, Room)
-		if kind == "boss" then
-			room.bossSpot = room:at(0, 0, D * 0.7)
-		elseif kind == "halls" and st.mid then
-			room.midSpot = room:at(0, 0, D * 0.62)
-		end
-		planTerrain(room, rand)
-		rooms[i] = room
-		zNear -= D + T
+		return scene, scene and ((scene.tall or 14) + (scene.hover or 0)) or nil
+	end
+	local function kindOfStage(st: any): string
+		return if st.kind == "boss" or st.kind == "break" then st.kind else "halls"
+	end
+	local function shapeOf(kind: string, st: any): string?
+		return if kind == "halls" and type(st.shape) == "string" and SHAPES[st.shape] then st.shape else nil
 	end
 
-	local layoutRooms = {}
-	for i, room in rooms do
+	-- the rooms, in walking order (rooms[i] is stage i), and every room to build (units)
+	local rooms, units = {}, {}
+	local arenaRoom = nil
+	if kindOf == "arena" then
+		-- ONE great room: every stage of the raid is fought in it, its boss at its far end
+		local last = stages[#stages]
+		local scene, tall = sceneOf(last)
+		local W, D, H = roomSize("boss", rank, rand, #stages, tall, nil)
+		W, D = math.floor(W * 1.18), math.floor(D * 1.12)
+		H = math.max(H, 40 + rank * 4)
+		local room = setmetatable({
+			index = 1, kind = "boss", W = W, D = D, H = H, cx = origin.X, floorY = origin.Y, zNear = origin.Z + 22, tall = tall or 14,
+			boss = last.boss, scene = scene, S = S, last = true, rank = rank, spread = spread, shape = "arena", blocks = {}, arena = true,
+		}, Room)
+		room.bossSpot = room:at(0, 0, D * 0.7)
+		for i, st in stages do
+			if st.mid then
+				room.midSpot = room:at(0, 0, D * 0.4)
+			end
+			local _ = i
+		end
+		-- (the rounds' hazard, marked on its floor once, for every round that has one)
+		for _, st in stages do
+			if st.event == "hazard" then
+				room.event = "hazard"
+			end
+		end
+		arenaRoom = room
+		units = { room }
+	elseif not LAID[kindOf] then
+		-- a chain: rooms down -Z from the entry (which stands 22 studs inside the first)
+		local zNear = origin.Z + 22
+		for i, st in stages do
+			local kind = kindOfStage(st)
+			local scene, tall = sceneOf(st)
+			local shape = shapeOf(kind, st)
+			local W, D, H = roomSize(kind, rank, rand, i, tall, shape)
+			local room = setmetatable({
+				index = i, kind = kind, W = W, D = D, H = H, cx = origin.X, floorY = origin.Y, zNear = zNear, tall = if kind == "boss" then (tall or 14) else nil,
+				boss = st.boss, scene = scene, S = S, last = i == #stages, rank = rank, spread = if kind == "break" then 1 else spread,
+				shape = shape or (if kind == "halls" then (if (i % 2) == 1 then "hall" else "long") else kind),
+				event = if kind == "halls" and type(st.event) == "string" then st.event else nil, blocks = {},
+			}, Room)
+			if kind == "boss" then
+				room.bossSpot = room:at(0, 0, D * 0.7)
+			elseif kind == "halls" and st.mid then
+				room.midSpot = room:at(0, 0, D * 0.62)
+			end
+			if room.shape == "islands" then
+				planIslands(room, rand)
+			end
+			planTerrain(room, rand)
+			rooms[i] = room
+			units[i] = room
+			zNear -= D + T
+		end
+	elseif kindOf == "descent" then
+		-- down: a stair from each hall's far wall to the next one's near wall, every one lower
+		local zNear, y = origin.Z + 22, origin.Y
+		for i, st in stages do
+			local kind = kindOfStage(st)
+			local scene, tall = sceneOf(st)
+			local W, D, H = roomSize(kind, rank, rand, i, tall, shapeOf(kind, st))
+			local room = mkRoom(i, st, kind, W, D, H, origin.X, y, zNear, S, rank, spread, #stages, scene, tall)
+			rooms[i] = room
+			units[i] = room
+			if i > 1 then
+				local prev = rooms[i - 1]
+				link(prev, "far", 0, room, "near", 0)
+			end
+			if stages[i + 1] then
+				local drop = math.floor(12 + rank * 1.5 + rand(0, 6))
+				local run = math.floor(drop * 2.3 + 8)
+				room.stairAfter = { drop = drop, run = run }
+				zNear -= D + WT * 2 + run
+				y -= drop
+			end
+		end
+	elseif kindOf == "climb" then
+		-- up: a tower, every floor the same footprint, stacked; a ramp up the outside of each
+		local W0, D0 = roomSize("halls", rank, rand, 1, nil, "storey")
+		local y = origin.Y
+		local ex = W0 / 2 - OW / 2 - 8
+		for i, st in stages do
+			local kind = kindOfStage(st)
+			local scene, tall = sceneOf(st)
+			local _, _, H = roomSize(kind, rank, rand, i, tall, if kind == "halls" then "storey" else nil)
+			local room = mkRoom(i, st, kind, W0, D0, H, origin.X, y, origin.Z + 22, S, rank, spread, #stages, scene, tall)
+			room.shape = if kind == "halls" then (if st.shape == "pillars" or st.shape == "ledge" or st.shape == "alcoves" then st.shape else "storey") else kind
+			rooms[i] = room
+			units[i] = room
+			if i > 1 then
+				local prev = rooms[i - 1]
+				local s = if i % 2 == 0 then 1 else -1
+				table.insert(prev.gaps.far, s * ex)
+				table.insert(prev.doorGaps, { side = "far", off = s * ex, to = room })
+				prev.exitTo = { side = "far", off = s * ex }
+				table.insert(room.gaps.near, s * ex)
+				room.enterFrom = { side = "near", off = s * ex }
+				prev.climbAfter = { rise = prev.H + 4, s = s, ex = ex }
+				prev.gaps.centred = false
+				if room.kind ~= "boss" then
+					room.gaps.centred = false
+				end
+			end
+			y += H + 4
+		end
+	elseif kindOf == "maze" then
+		-- a grid of small rooms: the way through (one stage a room), and dead ends off it
+		local mz = stages[1].maze or {}
+		local cols = mz.cols or 3
+		local cw, cd, ch = roomSize("halls", rank, rand, 1, nil, "cell")
+		local pitchX, pitchZ = cw + WT * 2, cd + WT * 2
+		local function cellAt(r: number, c: number): (number, number)
+			return origin.X + (c - (cols + 1) / 2) * pitchX, origin.Z + 22 - (r - 1) * pitchZ
+		end
+		local lastRow, lastCol = 1, 1
+		for i, st in stages do
+			local kind = kindOfStage(st)
+			local scene, tall = sceneOf(st)
+			local pos = st.cell
+			local room
+			if kind == "boss" or not pos then
+				-- (the boss room: past the grid, in front of the last room of the way through)
+				local W, D, H = roomSize(kind, rank, rand, i, tall, shapeOf(kind, st))
+				local cx, z = cellAt(lastRow + 1, lastCol)
+				room = mkRoom(i, st, kind, W, D, H, cx, origin.Y, z, S, rank, spread, #stages, scene, tall)
+			else
+				local cx, z = cellAt(pos[1], pos[2])
+				local h = ch + (if st.mid then 8 else 0)
+				room = mkRoom(i, st, kind, cw, cd, h, cx, origin.Y, z, S, rank, spread, #stages, scene, tall)
+				room.shape = "cell"
+				room.cell = pos
+				lastRow, lastCol = pos[1], pos[2]
+			end
+			rooms[i] = room
+			units[i] = room
+			if i > 1 then
+				local prev = rooms[i - 1]
+				local pp, here = prev.cell, room.cell
+				if pp and here and pp[1] == here[1] then
+					local right = here[2] > pp[2]
+					link(prev, if right then "right" else "left", cd / 2, room, if right then "left" else "right", cd / 2)
+				else
+					link(prev, "far", 0, room, "near", 0)
+				end
+				prev.gaps.centred = false
+			end
+		end
+		-- the dead ends: a room off the way through, its door opening with the room it's off
+		for k, a in mz.annexes or {} do
+			local from = rooms[a.from]
+			if from and from.cell then
+				local cx, z = cellAt(a.r, a.c)
+				local room = mkRoom(a.from, { kind = "halls" }, "halls", cw, cd, ch - 4, cx, origin.Y, z, S, rank, spread, #stages, nil, nil)
+				room.shape = "cell"
+				room.annex = k
+				room.annexKind = a.kind or "empty"
+				room.last = false
+				local sideA, sideB, offA, offB
+				if a.side == "far" then
+					sideA, sideB, offA, offB = "far", "near", 0, 0
+				elseif a.side == "right" then
+					sideA, sideB, offA, offB = "right", "left", cd / 2, room.D / 2
+				else
+					sideA, sideB, offA, offB = "left", "right", cd / 2, room.D / 2
+				end
+				table.insert(from.gaps[sideA], offA)
+				table.insert(from.doorGaps, { side = sideA, off = offA, to = room, annex = k })
+				table.insert(room.gaps[sideB], offB)
+				room.enterFrom = { side = sideB, off = offB }
+				room.gaps.centred = false
+				from.gaps.centred = false
+				table.insert(units, room)
+				from.annexes = from.annexes or {}
+				table.insert(from.annexes, room)
+			end
+		end
+	elseif kindOf == "branch" then
+		-- a fork: two narrow halls side by side between a hall that forks and one where they meet
+		local zNear = origin.Z + 22
+		local i = 1
+		while i <= #stages do
+			local st = stages[i]
+			local kind = kindOfStage(st)
+			local scene, tall = sceneOf(st)
+			if type(st.branch) == "table" and rooms[i - 1] then
+				local prev = rooms[i - 1]
+				local nextSt = stages[i + 1]
+				local Wj = if nextSt then (roomSize("halls", rank, stream(seed + 9), i + 1, nil, "hall")) else prev.W
+				local wing = math.floor(math.clamp(math.min(prev.W, Wj) - 46, 66, math.min(prev.W, Wj) * 0.66))
+				local _, Dw, Hw = roomSize("halls", rank, rand, i, nil, "wing")
+				local ox = wing / 2 + WT
+				local pair = {}
+				for side = -1, 1, 2 do
+					local alt = st.branch[if side < 0 then 1 else 2] or {}
+					local sub = table.clone(st)
+					sub.event, sub.shape = alt.event, "wing"
+					local room = mkRoom(i, sub, "halls", wing, Dw, Hw, origin.X + side * ox, origin.Y, zNear, S, rank, spread, #stages, nil, nil)
+					room.shape = "wing"
+					room.wing = side
+					link(prev, "far", side * ox, room, "near", 0)
+					table.insert(pair, room)
+				end
+				prev.gaps.centred = false
+				rooms[i] = pair[1]
+				pair[1].alt = pair[2]
+				pair[2].isAlt = true
+				units[i] = pair[1]
+				table.insert(units, pair[2])
+				zNear -= Dw + WT * 2
+				i += 1
+				-- (where they meet)
+				if stages[i] then
+					local st2 = stages[i]
+					local kind2 = kindOfStage(st2)
+					local scene2, tall2 = sceneOf(st2)
+					local W2, D2, H2 = roomSize(kind2, rank, rand, i, tall2, if kind2 == "halls" then "hall" else nil)
+					W2 = math.max(W2, Wj)
+					local room = mkRoom(i, st2, kind2, W2, D2, H2, origin.X, origin.Y, zNear, S, rank, spread, #stages, scene2, tall2)
+					for k, side in { -1, 1 } do
+						link(pair[k], "far", 0, room, "near", side * ox)
+					end
+					if room.kind ~= "boss" then
+						room.gaps.centred = false
+					end
+					rooms[i] = room
+					units[i] = room
+					zNear -= D2 + WT * 2
+					i += 1
+				end
+			else
+				local shape = shapeOf(kind, st)
+				if stages[i + 1] and type(stages[i + 1].branch) == "table" and kind == "halls" then
+					shape = "hall"
+				end
+				local W, D, H = roomSize(kind, rank, rand, i, tall, shape)
+				local room = mkRoom(i, st, kind, W, D, H, origin.X, origin.Y, zNear, S, rank, spread, #stages, scene, tall)
+				if shape then
+					room.shape = shape
+				end
+				if rooms[i - 1] then
+					link(rooms[i - 1], "far", 0, room, "near", 0)
+				end
+				rooms[i] = room
+				units[i] = room
+				zNear -= D + WT * 2
+				i += 1
+			end
+		end
+	end
+	if LAID[kindOf] then
+		-- (the entry's way back, behind the Hunters: room 1's near wall, its middle)
+		table.insert(rooms[1].gaps.near, 0)
+		rooms[1].sealedEntry = true
+		for _, room in units do
+			planTerrain(room, rand)
+		end
+	end
+	if arenaRoom then
+		planTerrain(arenaRoom, rand)
+	end
+
+	-- build each one
+	local built: { [any]: any } = {}
+	local function buildRoom(room: any, i: number, holderName: string): any
 		local holder = Instance.new("Model")
-		holder.Name = "Room" .. tostring(i)
+		holder.Name = holderName
 		holder:SetAttribute("Kind", room.kind)
 		b.into = holder
 		b.glows = 0
-		shell(b, room, S, rooms[i + 1])
-		if i == 1 then
-			entryDressing(b, room, S)
-		end
-		local doorPart = nil
-		if rooms[i + 1] then
-			doorPart = door(b, room, S)
+		local doorPart, doorParts = nil, {}
+		if LAID[kindOf] then
+			shellOpen(b, room, S)
+			-- (room 1's way in is the Gate's way back: dark, sealed, the entry's own frame)
+			if room.sealedEntry then
+				b:deco(V3(OW, OH, 0.4), room:cf(0, OH / 2, -WT + 0.3), rgb(8, 8, 12), M.SmoothPlastic, { name = "EntryDark" })
+				b:solid(V3(OW + 2, OH + 1, 1), room:cf(0, (OH + 1) / 2, -WT - 0.6), S.wall[1], S.wall[2], { transparency = 1, shadow = false, name = "Wall" })
+				b:disc(room:at(0, 0, 7), 12, b.accent, M.Neon, 0.55)
+			end
+			for _, g in room.doorGaps do
+				local d = door(b, room, S, gapCF(room, g.side, g.off))
+				table.insert(doorParts, { part = d, to = g.to, annex = g.annex })
+				if not doorPart and not g.annex then
+					doorPart = d
+				end
+			end
+			if room.islands then
+				buildIslands(b, room, S)
+			end
+			if room.stairAfter and rooms[i + 1] then
+				local nxt = rooms[i + 1]
+				local z0 = room.zNear - room.D - WT
+				stair(b, S, room.cx, z0, nxt.zNear + WT, room.floorY, nxt.floorY)
+			end
+			if room.climbAfter then
+				spiral(b, S, room, room.climbAfter.rise, room.climbAfter.s, room.climbAfter.ex)
+			end
+		else
+			local nextRoom = if arenaRoom then nil else rooms[i + 1]
+			if room.islands then
+				room.noFloor = true
+			end
+			shell(b, room, S, nextRoom)
+			if i == 1 then
+				entryDressing(b, room, S)
+			end
+			if nextRoom then
+				doorPart = door(b, room, S)
+			end
+			if room.islands then
+				buildIslands(b, room, S)
+			end
 		end
 		overhead(b, room, S)
 		buildTerrain(b, room)
@@ -2581,11 +3544,16 @@ function DungeonBuilder.build(spec: any): any
 		if room.kind == "boss" and S.boss then
 			S.boss(b, room)
 		end
-		local extra = eventDress(b, room)
+		local extra = if room.annex then {} else eventDress(b, room)
+		if room.annex and room.annexKind == "chest" then
+			b:disc(room:at(0, 0, room.D / 2), 10, rgb(236, 190, 80), M.Neon, 0.6)
+		end
 		holder.Parent = model
 		local names = S.names or {}
 		local name
-		if room.kind == "boss" then
+		if room.annex then
+			name = "A Dead End"
+		elseif room.kind == "boss" then
 			name = names.boss or "The Boss Room"
 		elseif room.kind == "break" then
 			name = names["break"] or "The Street"
@@ -2595,9 +3563,11 @@ function DungeonBuilder.build(spec: any): any
 			local list = names.halls or { "The Halls" }
 			local k = (i - 1 + math.floor(seed)) % #list + 1
 			name = list[k]
-			-- (a long Gate comes back to a name: the second time, further in)
 			if i > #list then
 				name ..= ", further in"
+			end
+			if room.wing then
+				name = (if room.wing < 0 then "The Left Way" else "The Right Way") .. ": " .. list[k]
 			end
 		end
 		holder:SetAttribute("RoomName", name)
@@ -2607,7 +3577,6 @@ function DungeonBuilder.build(spec: any): any
 			local p = box.cf.Position
 			local reach = math.max(box.half.X, box.half.Z)
 			if box.part and box.part:IsA("Part") and (box.part :: Part).Shape == CYL then
-				-- (a post: its height is along its own X)
 				reach = math.max(box.half.Y, box.half.Z)
 			end
 			if p.Y - room.floorY < 40 then
@@ -2641,7 +3610,28 @@ function DungeonBuilder.build(spec: any): any
 				z += 22
 			end
 		end
-		table.insert(layoutRooms, {
+		-- (the way in and the way on, as the dungeon sees them: where, and which way out is)
+		local enter = room.enterFrom or { side = "near", off = 0 }
+		local exit = room.exitTo or { side = "far", off = 0 }
+		local nearCF = gapCF(room, enter.side, enter.off) * CFrame.new(0, 0, WT / 2) * CFrame.Angles(0, math.pi, 0)
+		local exitCF = gapCF(room, exit.side, exit.off) * CFrame.new(0, 0, -WT / 2)
+		if not LAID[kindOf] then
+			nearCF = CFrame.new(room:at(0, 0, 0))
+			exitCF = CFrame.new(room:at(0, 0, room.D))
+		end
+		local islands = nil
+		if room.islands then
+			islands = {}
+			for _, isl in room.islands do
+				local a, c = room:at(isl.x0, 0, isl.z0), room:at(isl.x1, 0, isl.z1)
+				table.insert(islands, { x0 = math.min(a.X, c.X), x1 = math.max(a.X, c.X), z0 = math.min(a.Z, c.Z), z1 = math.max(a.Z, c.Z) })
+			end
+		end
+		local doors = {}
+		for _, d in doorParts do
+			table.insert(doors, d.part)
+		end
+		local entry = {
 			index = i,
 			kind = room.kind,
 			center = room:at(0, 0, room.D / 2),
@@ -2651,13 +3641,16 @@ function DungeonBuilder.build(spec: any): any
 			spawns = spawnsFor(room, rand),
 			bossSpot = room.bossSpot,
 			door = doorPart,
+			doors = if #doors > 1 then doors else nil,
 			name = name,
 			shape = room.shape,
 			event = room.event,
 			mid = room.midSpot ~= nil or nil,
 			midSpot = room.midSpot,
-			near = room:at(0, 0, 0),
-			far = room:at(0, 0, room.D),
+			near = nearCF.Position,
+			far = exitCF.Position,
+			nearCF = nearCF,
+			exitCF = exitCF,
 			obstacles = obstacles,
 			ledge = ledge,
 			highSpawns = high,
@@ -2666,17 +3659,101 @@ function DungeonBuilder.build(spec: any): any
 			restSpot = extra.restSpot,
 			cage = extra.cage,
 			cageSpot = extra.cageSpot,
-		})
+			islands = islands,
+			holder = holder,
+		}
+		built[room] = { entry = entry, doors = doorParts }
+		return entry
+	end
+
+	local layoutRooms = {}
+	if arenaRoom then
+		-- every stage stands in the arena: the same floor, its own monsters, the boss's spot for the last
+		local entry = buildRoom(arenaRoom, 1, "Room1")
+		for i, st in stages do
+			local e = table.clone(entry)
+			e.index = i
+			e.kind = kindOfStage(st)
+			e.bossSpot = if i == #stages then entry.bossSpot else nil
+			e.door = nil
+			e.arena = true
+			e.round = i
+			e.mid = st.mid == true or nil
+			e.midSpot = if st.mid then entry.midSpot or entry.center else nil
+			e.event = if st.kind ~= "boss" then st.event else nil
+			if e.kind ~= "boss" then
+				-- (a round's monsters keep clear of the boss's own spot, as its pack will)
+				e.spawns = entry.spawns
+			end
+			layoutRooms[i] = e
+		end
+	else
+		for i, room in rooms do
+			layoutRooms[i] = buildRoom(room, i, "Room" .. tostring(i))
+		end
+		for k, room in units do
+			if not built[room] then
+				local tag = if room.isAlt then "Room" .. room.index .. "b" else "Room" .. room.index .. "x" .. tostring(room.annex or k)
+				local e = buildRoom(room, room.index, tag)
+				if room.isAlt then
+					-- (the other side of the fork: the dungeon chooses between them when it's walked into)
+					local main = rooms[room.index]
+					layoutRooms[room.index].alt = e
+					e.event = room.event
+					local _ = main
+				end
+			end
+		end
+		-- a dead end hangs off the room it opens from (its door opens with it)
+		for i, room in rooms do
+			if room.annexes then
+				local list = {}
+				for _, a in room.annexes do
+					local e = built[a].entry
+					local doorOf = nil
+					for _, d in built[room].doors do
+						if d.to == a then
+							doorOf = d.part
+						end
+					end
+					table.insert(list, { center = e.center, size = e.size, floorY = e.floorY, kind = a.annexKind, door = doorOf, chestSpot = if a.annexKind == "chest" then e.center else nil })
+				end
+				layoutRooms[i].annexes = list
+			end
+			-- (the fork: which door is whose)
+			if room.alt then
+				local prev = rooms[i - 1]
+				for _, d in built[prev].doors do
+					if d.to == room then
+						layoutRooms[i].entryDoor = d.part
+					elseif d.to == room.alt then
+						layoutRooms[i].alt.entryDoor = d.part
+					end
+				end
+				for _, d in built[room.alt].doors do
+					layoutRooms[i].alt.door = d.part
+				end
+			end
+		end
 	end
 	if S.sky and S.skybox then
 		local holder = Instance.new("Model")
 		holder.Name = "Sky"
 		b.into = holder
-		S.skybox(b, rooms)
+		local all = {}
+		for _, r in units do
+			table.insert(all, r)
+		end
+		table.sort(all, function(x: any, y: any): boolean
+			return x.zNear > y.zNear
+		end)
+		b.laid = LAID[kindOf] == true
+		S.skybox(b, if LAID[kindOf] then all else (if arenaRoom then { arenaRoom } else rooms))
+		b.laid = nil
 		holder.Parent = model
 	end
 
-	local first = rooms[1]
+	local first = if arenaRoom then arenaRoom else rooms[1]
 	local layout = {
 		model = model,
 		entry = CFrame.new(first:at(0, 3, 22)), -- (looking down -Z, into the room)
@@ -2686,6 +3763,7 @@ function DungeonBuilder.build(spec: any): any
 		lights = b.lights,
 		theme = id,
 		red = red,
+		kind = kindOf,
 	}
 	if spec.parent then
 		model.Parent = spec.parent
