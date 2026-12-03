@@ -7,6 +7,7 @@
 local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent.Theme)
+local Motion = require(script.Parent.Motion)
 local C = Theme.colors
 local F = Theme.fonts
 
@@ -40,6 +41,10 @@ end
 local new = Kit.new
 
 function Kit.tween(inst: Instance, time: number, props, style: Enum.EasingStyle?, dir: Enum.EasingDirection?)
+	-- (UI/Motion) with reduced motion things that move get there at once; Lite moves them faster
+	if Motion.level ~= "full" then
+		return Motion.tween(inst, time, props, style, dir)
+	end
 	local t = TweenService:Create(inst, TweenInfo.new(time, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props)
 	t:Play()
 	return t
@@ -382,8 +387,35 @@ local function styleOf(name: string?)
 end
 Kit.styleOf = styleOf
 
--- Button with press feedback. Returns the button and a setEnabled(bool) function.
--- Labels are set in condensed caps unless opts.plain is true.
+-- the click a button makes by what it does (client/UiSounds plays it unless the app's own sound
+-- for that press leads): a primary button confirms, a danger one warns, a way out goes back
+local BACK_WORDS = { X = true, BACK = true, CLOSE = true, CANCEL = true, ["NOT NOW"] = true, DONE = true }
+local function kindOf(opts): string?
+	if opts.sound ~= nil then
+		return if opts.sound == false then nil else opts.sound
+	end
+	local style = opts.style or "secondary"
+	if style == "primary" then
+		return "confirm"
+	elseif style == "danger" then
+		return "danger"
+	end
+	local word = string.upper(tostring(opts.text or ""))
+	if BACK_WORDS[word] or string.sub(word, 1, 4) == "BACK" or string.sub(word, 1, 3) == "‹" then
+		return "back"
+	end
+	return nil
+end
+Kit.soundKind = kindOf
+
+-- Button with press feedback. Returns the button, a setEnabled(bool) function and a
+-- setLoading(bool) function. Labels are set in condensed caps unless opts.plain is true.
+-- (UI/Motion) every one lifts and lights on hover, squashes on a press with a ripple from the
+-- press point, shows a focus ring when a pad or the keyboard selects it, clicks by its kind
+-- (opts.sound: "confirm" | "back" | "danger" | false), and runs its onClick once at a time: a
+-- second press while it runs is dropped, and one that takes a while shows a spinner.
+-- opts.hoverScale / opts.pressScale change how far it moves; opts.cooldown (seconds) keeps a
+-- submit from being pressed again straight after.
 function Kit.button(opts)
 	local style = styleOf(opts.style or "secondary")
 	-- (opts.bg / opts.strokeColor / opts.textColor: a button in a color of its own, a move card
@@ -425,11 +457,19 @@ function Kit.button(opts)
 	if opts.padding then
 		Kit.padding(opts.padding).Parent = btn
 	end
-	-- (glow) a press sinks the button a little
-	local scale = if glow then new("UIScale", { Name = "Press", Parent = btn }) else nil
+	-- the scale it lifts and sinks by (UI/Motion moves it)
+	local scale = new("UIScale", { Name = "Press", Parent = btn })
+	Motion.attach(btn, {
+		scale = scale,
+		sound = kindOf(opts),
+		hover = opts.hoverScale or (if glow then 1.03 else 1.02),
+		press = opts.pressScale or 0.95,
+		ripple = opts.ripple,
+	})
+	local loading = false
 	local function apply()
 		btn.BackgroundTransparency = if enabled then 0 else 0.5
-		btn.TextTransparency = if enabled then 0 else 0.5
+		btn.TextTransparency = if enabled and not loading then 0 elseif loading then 0.55 else 0.5
 		stroke.Transparency = if enabled then restStroke else 0.7
 	end
 	apply()
@@ -437,55 +477,72 @@ function Kit.button(opts)
 	local pressed = style.bg:Lerp(Color3.new(1, 1, 1), 0.16)
 	local hover = style.bg:Lerp(Color3.new(1, 1, 1), 0.07)
 	local over = false
-	btn.MouseEnter:Connect(function()
-		over = true
-		if enabled then
+	-- the face lightens and the edge brightens with the lift (hover, or a pad's or a key's focus)
+	local function lit(on: boolean)
+		if on and enabled then
 			Kit.tween(btn, 0.1, { BackgroundColor3 = hover })
 			stroke.Transparency = 0
 			if glow then
 				Kit.tween(stroke, 0.12, { Thickness = 2 })
 			end
+		else
+			Kit.tween(btn, 0.14, { BackgroundColor3 = style.bg })
+			stroke.Transparency = if enabled then restStroke else 0.7
+			if glow then
+				Kit.tween(stroke, 0.14, { Thickness = 1.4 })
+			end
+		end
+	end
+	btn.MouseEnter:Connect(function()
+		over = true
+		lit(true)
+	end)
+	btn.MouseLeave:Connect(function()
+		over = false
+		lit(false)
+	end)
+	btn.SelectionGained:Connect(function()
+		lit(true)
+	end)
+	btn.SelectionLost:Connect(function()
+		if not over then
+			lit(false)
 		end
 	end)
 	btn.MouseButton1Down:Connect(function()
-		if enabled then
+		if enabled and not loading then
 			Kit.tween(btn, 0.06, { BackgroundColor3 = pressed })
-			if scale then
-				Kit.tween(scale, 0.06, { Scale = 0.97 })
-			end
 		end
 	end)
 	btn.MouseButton1Up:Connect(function()
 		Kit.tween(btn, 0.14, { BackgroundColor3 = if over and enabled then hover else style.bg })
-		if scale then
-			Kit.tween(scale, 0.16, { Scale = 1 }, Enum.EasingStyle.Back)
-		end
-	end)
-	btn.MouseLeave:Connect(function()
-		over = false
-		Kit.tween(btn, 0.14, { BackgroundColor3 = style.bg })
-		stroke.Transparency = if enabled then restStroke else 0.7
-		if glow then
-			Kit.tween(stroke, 0.14, { Thickness = 1.4 })
-		end
-		if scale then
-			Kit.tween(scale, 0.12, { Scale = 1 })
-		end
 	end)
 	btn.Activated:Connect(function()
-		if enabled and opts.onClick then
-			opts.onClick()
+		if enabled and not loading and opts.onClick then
+			Motion.run(btn, opts.onClick, { cooldown = opts.cooldown })
 		end
 	end)
 
 	local function setEnabled(v: boolean)
 		enabled = v
 		apply()
+		Motion.setEnabled(btn, v)
+		if not v then
+			lit(false)
+		end
+	end
+	local function setLoading(v: boolean)
+		loading = v
+		Motion.setLoading(btn, v)
+		apply()
+	end
+	if not enabled then
+		Motion.setEnabled(btn, false)
 	end
 	if opts.parent then
 		btn.Parent = opts.parent
 	end
-	return btn, setEnabled
+	return btn, setEnabled, setLoading
 end
 
 -- Small hard-edged tag.
@@ -576,7 +633,8 @@ end
 Kit.effects = true -- the player can turn screen shake off in the menu
 
 function Kit.shake(obj: GuiObject, magnitude: number?, duration: number?)
-	if not Kit.effects then
+	-- (UI/Motion) reduced motion and Lite effects don't shake the screen at all
+	if not Kit.effects or Motion.level ~= "full" then
 		return
 	end
 	local origin = obj.Position

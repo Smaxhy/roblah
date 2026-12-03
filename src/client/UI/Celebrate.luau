@@ -7,6 +7,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
 
 local C = Theme.colors
@@ -19,7 +20,11 @@ local queue = {}
 local showing = false
 
 local function sparks(parent: Instance, color: Color3)
-	for i = 1, 14 do
+	-- (UI/Motion) fewer with Lite effects, none with reduced motion
+	if Motion.level == "reduced" then
+		return
+	end
+	for i = 1, if Motion.level == "lite" then 7 else 14 do
 		local a = (i / 14) * math.pi * 2 + math.random() * 0.4
 		local dist = 90 + math.random() * 70
 		local spark = new("Frame", {
@@ -54,12 +59,15 @@ local function showNext(ctx, layer)
 	local holder = new("Frame", {
 		Name = "Celebration",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 4),
+		Position = UDim2.new(0.5, 0, 0, -18),
 		Size = UDim2.new(1, -40, 0, 84),
 		BackgroundTransparency = 1,
 		ZIndex = 8,
 		Parent = layer,
 	})
+	-- (UI/Motion) it drops into place with a little scale, like a sheet or a prompt opening
+	Kit.tween(holder, 0.32, { Position = UDim2.new(0.5, 0, 0, 4) }, Enum.EasingStyle.Back)
+	Motion.enter(holder, 0.92)
 	local card = Kit.panel({
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
@@ -98,8 +106,16 @@ local function showNext(ctx, layer)
 		})
 	end
 	sparks(holder, color)
-	ctx.sound("win")
+	-- (opts.sound: a cue of client/UiSounds, a milestone's or a rank's; else the win sting)
+	if opts.sound then
+		Motion.sound(opts.sound)
+	else
+		ctx.sound("win")
+	end
 	task.delay(opts.hold or 2.2, function()
+		-- out the way it came: up a little, a touch smaller, fading
+		Kit.tween(holder, 0.25, { Position = UDim2.new(0.5, 0, 0, -10) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		Motion.exit(holder, 0.95)
 		Kit.tween(card, 0.25, { BackgroundTransparency = 1 })
 		for _, d in card:GetDescendants() do
 			if d:IsA("TextLabel") then
@@ -200,11 +216,24 @@ function Celebrate.daily(ctx, layer: Instance, daily)
 		end,
 	})
 	button.Parent = card
+	local done = false
 	function close()
+		if done then
+			return
+		end
+		done = true
 		ctx.sound("coin")
-		scrim:Destroy()
-		card:Destroy()
+		-- (UI/Motion) out like a prompt: a quick scale down as the shade lifts
+		Motion.exit(card, 0.94)
+		Kit.tween(scrim, 0.15, { BackgroundTransparency = 1 })
+		task.delay(0.16, function()
+			pcall(function()
+				scrim:Destroy()
+				card:Destroy()
+			end)
+		end)
 	end
+	Motion.enter(card, 0.92)
 	ctx.sound("win")
 	return close
 end
