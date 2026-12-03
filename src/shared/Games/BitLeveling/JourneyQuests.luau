@@ -111,24 +111,26 @@ end
 -- Games/BitLeveling/Wearables); until an id is in it, the reward is PENDING: the life keeps it
 -- and the collection book shows it with this name, marked "arrives soon". ───────────────
 D.WEARABLES = {
-	jr_roster_armband = { name = "Roster Armband", slot = "arm", desc = "The armband the Association hands out on raid mornings. You never gave yours back." },
-	jr_guild_pin = { name = "Guild Lapel Pin", slot = "chest", desc = "Your guild's crest, small enough to wear to dinner." },
-	jr_press_jacket = { name = "Press-Night Jacket", slot = "torso", desc = "What you wore the night the evening news ran your name. It still smells of camera flash." },
+	-- (slots as the wearables catalog names them: head, face, neck, ear, wrists, hands, waist,
+	-- back, ring)
+	jr_roster_armband = { name = "Roster Armband", slot = "wrists", desc = "The band the Association hands out on raid mornings. You never gave yours back." },
+	jr_guild_pin = { name = "Guild Collar Pin", slot = "neck", desc = "Your guild's crest, small enough to wear to dinner." },
+	jr_press_scarf = { name = "Press-Night Scarf", slot = "neck", desc = "What you wore the night the evening news ran your name. It still smells of camera flash." },
 	jr_vanguard_mantle = { name = "Vanguard Mantle", slot = "back", desc = "A short mantle in A-rank orange, given to those who passed the A-rank trial." },
 	jr_pillar_cloak = { name = "Pillar Cloak", slot = "back", desc = "A long cloak in S-rank red. The Association has made very few." },
-	jr_second_dawn_coat = { name = "Second-Dawn Coat", slot = "torso", desc = "Half plain, half bright, like the blade it was made to go with." },
+	jr_second_dawn_gloves = { name = "Second-Dawn Gloves", slot = "hands", desc = "One plain, one bright, like the blade they were made to go with." },
 	jr_elders_shawl = { name = "Elder's Shawl", slot = "back", desc = "Knitted by three generations. Each one added a row." },
-	jr_warden_vest = { name = "Warden's Vest", slot = "torso", desc = "Hi-vis and reinforced. The evacuation wardens' only uniform." },
+	jr_warden_belt = { name = "Warden's Belt", slot = "waist", desc = "Hi-vis webbing with a torch, a whistle and a first-aid pouch. The evacuation wardens' only uniform." },
 	jr_fighter_crest = { name = "Fighter's Crest", slot = "head", desc = "A plain headband with a steel plate. Fighters who reach the top wear it to train." },
 	jr_mage_circlet = { name = "Mage's Circlet", slot = "head", desc = "A thin silver circlet set with a cold blue crystal." },
 	jr_assassin_hood = { name = "Ghost-Step Hood", slot = "head", desc = "Grey, light, and quieter than it has any right to be." },
-	jr_tanker_pauldron = { name = "Door-Holder Pauldron", slot = "shoulder", desc = "One heavy pauldron. Tankers say the other shoulder is for leaning on doors." },
+	jr_tanker_bracers = { name = "Door-Holder Bracers", slot = "wrists", desc = "Two heavy bracers, scuffed flat on the outside. Tankers say they're for leaning on doors." },
 	jr_ranger_quiver = { name = "Long-Shot Quiver", slot = "back", desc = "A quiver with a tally carved down its side." },
-	jr_healer_sash = { name = "Mender's Sash", slot = "torso", desc = "White with one green stripe for every hundred people patched up." },
-	jr_crisis_medal = { name = "Crisis Ribbon Bar", slot = "chest", desc = "One ribbon for every national crisis you answered." },
+	jr_healer_sash = { name = "Mender's Sash", slot = "waist", desc = "White with one green stripe for every hundred people patched up." },
+	jr_crisis_medal = { name = "Crisis Medal", slot = "neck", desc = "A medal on a plain ribbon, with a bar for every national crisis you answered." },
 	jr_crown_circlet = { name = "Circlet of the Hollow Court", slot = "head", desc = "A circlet with no gem. The gem is in a museum. The circlet is yours." },
 	jr_house_banner = { name = "House Banner Cape", slot = "back", desc = "Your house's colours, worn on a raid. Your grandparents would be insufferable about it." },
-	jr_journal_satchel = { name = "Journal Satchel", slot = "hip", desc = "A worn satchel with your Journal in it, every page full." },
+	jr_journal_satchel = { name = "Journal Satchel", slot = "waist", desc = "A worn satchel with your Journal in it, every page full." },
 }
 
 -- ── TITLES are names a quest gives (the Journal shows the best you hold; the collection book
@@ -330,9 +332,9 @@ Q({ id = "m_r_proof", kind = "main", arc = "second", band = 4, title = "Proof Be
 	goals = { G("cleanMine", nil, 1, "Clear a Gate of your new rank without a potion") }, open = { reawakened = true, after = { "m_r_weight" } },
 	reward = { relic = "second_dawn" } })
 Q({ id = "m_r_dawn", kind = "main", arc = "second", band = 5, title = "The Second Dawn",
-	text = "Twice measured, twice proven. There is a blade the Association keeps for people like you, and a coat to go with it.",
+	text = "Twice measured, twice proven. There is a blade the Association keeps for people like you, and gloves to go with it.",
 	goals = { G("clearsMine", nil, 6, "Clear six Gates of your new rank"), G("bosses", nil, 25, "Beat 25 bosses in all") }, open = { reawakened = true, after = { "m_r_proof" } },
-	reward = { weapon = { "jr_second_dawn_odachi", 2 }, wearable = "jr_second_dawn_coat", houseRep = 25 } })
+	reward = { weapon = { "jr_second_dawn_odachi", 2 }, wearable = "jr_second_dawn_gloves", houseRep = 25 } })
 
 -- ══ GUILD RANKS ══════════════════════════════════════════════════════════════════════════
 Q({ id = "m_g_find", kind = "main", arc = "guild", band = 2, title = "A Guild of Your Own",
@@ -375,7 +377,7 @@ Q({ id = "m_f_local", kind = "main", arc = "fame", band = 2, title = "A Local Na
 Q({ id = "m_f_news", kind = "main", arc = "fame", band = 3, title = "On the Evening News",
 	text = "The same news you watched as a child, with your name in it.",
 	goals = { G("saved", nil, 8, "Save people at eight incidents"), G("rank", nil, 3, "Be C-rank or above") }, open = { after = { "m_f_local" }, rank = 2 },
-	reward = { wearable = "jr_press_jacket", houseRep = 10 } })
+	reward = { wearable = "jr_press_scarf", houseRep = 10 } })
 Q({ id = "m_f_country", kind = "main", arc = "fame", band = 5, title = "A Name the Country Knows",
 	text = "Taxi drivers recognise you. Your mother has started a scrapbook. It's getting heavy.",
 	goals = { G("saved", nil, 18, "Save people at eighteen incidents"), G("clearsUp", 4, 10, "Clear ten Gates of B-rank or above") }, open = { after = { "m_f_news" }, rank = 4 },
@@ -427,7 +429,7 @@ Q({ id = "m_c_life", kind = "main", arc = "civilian", band = 1, title = "A Life 
 Q({ id = "m_c_warden", kind = "main", arc = "civilian", band = 2, title = "Evacuation Warden",
 	text = "When the sirens go, someone has to open the shelter and count heads. Volunteer.",
 	goals = { G("witnessed", nil, 8, "Be there for eight Gate incidents") }, open = { civilian = true, after = { "m_c_life" } },
-	reward = { wearable = "jr_warden_vest", stats = { charisma = 2 } } })
+	reward = { wearable = "jr_warden_belt", stats = { charisma = 2 } } })
 Q({ id = "m_c_hero", kind = "main", arc = "civilian", band = 3, title = "Civilian Hero",
 	text = "No licence, no weapon, no Mana. Just you, going back in for someone.",
 	goals = { G("saved", nil, 3, "Save people at three incidents") }, open = { civilian = true, after = { "m_c_life" } },
@@ -488,7 +490,7 @@ local CLASS_Q = {
 	tanker = { stat = "vitality", word = "Vitality",
 		{ "Shoulders Like a Door", "Tankers take the hit so nobody else does. Get big enough to take it.", "relic", nil },
 		{ "Hold the Door", "Three clean clears of C-rank or above. Everybody walked out behind you.", "door_nail" },
-		{ "The Wall", "Strike teams ask for you by name when the Gate is ugly.", "jr_tanker_pauldron" } },
+		{ "The Wall", "Strike teams ask for you by name when the Gate is ugly.", "jr_tanker_bracers" } },
 	ranger = { stat = "agility", word = "Agility",
 		{ "Steady Aim", "Rangers shoot past their friends. Train until that never worries anyone.", "relic", nil },
 		{ "The Long Shot", "Three clean clears of C-rank or above. Nothing ever reached you.", "far_feather" },

@@ -258,7 +258,22 @@ function Collection.view(pack: any, lg: any): any
 		local marks = {}
 		for i, m in Collection.MILESTONES do
 			local r = (Collection.REWARDS[s.id] or {})[i] or {}
-			table.insert(marks, { at = m, reached = pct >= m, claimed = claimed[s.id .. "_" .. m] == true, reward = r })
+			-- (what it pays, in words, for the book's screen)
+			local bits = {}
+			if r.renown then
+				table.insert(bits, string.format("+%d renown", r.renown))
+			end
+			if r.perk then
+				table.insert(bits, "perk: " .. ((D.PERKS[r.perk] and D.PERKS[r.perk].name) or r.perk))
+			end
+			if r.wearable then
+				local def = Journey.wearable(r.wearable)
+				table.insert(bits, "wearable: " .. ((def and def.name) or r.wearable))
+			end
+			if r.title then
+				table.insert(bits, "title: " .. r.title)
+			end
+			table.insert(marks, { at = m, reached = pct >= m, claimed = claimed[s.id .. "_" .. m] == true, reward = r, text = table.concat(bits, ", ") })
 		end
 		table.insert(out.sections, { id = s.id, name = s.name, have = have, total = total, pct = pct, entries = entries, marks = marks })
 		out.have += have

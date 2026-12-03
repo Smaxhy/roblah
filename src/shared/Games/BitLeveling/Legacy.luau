@@ -467,6 +467,13 @@ function Legacy.view(sim: any, data: any, life: any?): any
 	for _, t in Legacy.TIERS do
 		table.insert(tiers, { name = t.name, at = t.at, unlock = t.unlock, reached = h.renown >= t.at })
 	end
+	-- where a house of standing may choose to be born (the cities of the world)
+	local districts = {}
+	local dd = sim.pack.districts
+	for _, id in (dd and dd.order) or {} do
+		local d = dd[id]
+		table.insert(districts, { id = id, name = (d and d.name) or id, chosen = lg.pick.birthplace == id })
+	end
 	return {
 		house = { name = name, renown = h.renown, tier = tier.name, next = nextTier and nextTier.name, nextAt = nextTier and nextTier.at, lives = h.lives or 0, perkSlots = tier.perks, birthplace = tier.birthplace == true, heirloom = tier.heirloom == true },
 		tiers = tiers,
@@ -474,6 +481,7 @@ function Legacy.view(sim: any, data: any, life: any?): any
 		perks = perks,
 		vault = vault,
 		birthplace = lg.pick.birthplace,
+		districts = districts,
 		records = records,
 		book = Collection.view(sim.pack, lg),
 		lives = lg.lives,

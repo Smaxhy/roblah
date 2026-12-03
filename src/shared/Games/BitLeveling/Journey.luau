@@ -67,7 +67,7 @@ end
 function Journey.wearable(id: string): (any, boolean)
 	local cat = catalog()
 	if cat then
-		local def = (type(cat.byId) == "table" and cat.byId[id]) or (type(cat.get) == "function" and cat.get(id)) or nil
+		local def = (type(cat.byId) == "table" and cat.byId[id]) or (type(cat.find) == "function" and cat.find(id)) or (type(cat.get) == "function" and cat.get(id)) or nil
 		if def == nil and type(cat.list) == "table" then
 			for _, w in cat.list do
 				if type(w) == "table" and w.id == id then
@@ -463,7 +463,7 @@ function Journey.rewardLines(sim: any, life: any, r: any): { any }
 		if r.weapon == "@class" and not (life and life.gw and life.gw.class) then
 			table.insert(out, { kind = "weapon", text = stars(2) .. " your class's legendary arm", base = base, stars = st })
 		else
-			table.insert(out, { kind = "weapon", text = stars(st) .. " " .. (if w then w.name else tostring(base)), base = base, stars = st, grade = w and Weapons.GRADES[w.grade], element = w and w.element, missing = w == nil })
+			table.insert(out, { kind = "weapon", text = stars(st) .. " " .. (if w then w.name else tostring(base)), base = base, stars = st, gear = if w then Weapons.gearId(base, st, false) else nil, grade = w and Weapons.GRADES[w.grade], element = w and w.element, missing = w == nil })
 		end
 	end
 	if r.relic then
@@ -595,6 +595,16 @@ function Journey.give(sim: any, life: any, r: any, report: any, pick: number?, l
 		jr.wearables[r.wearable] = jr.wearables[r.wearable] or life.age
 		local def, pending = Journey.wearable(r.wearable)
 		table.insert(lines, "Wearable: " .. ((def and def.name) or r.wearable) .. (if pending then " (it arrives in your wardrobe soon)" else "") .. ".")
+		-- a wearable the catalog holds is real gear: into the wardrobe (the catalog's own hook),
+		-- else worn like any gear. A pending one waits in the Journal and the collection book.
+		if not pending and sim.pack.gear and sim.pack.gear[r.wearable] then
+			local hooks = sim.pack.wearables
+			if type(hooks) == "table" and type(hooks.give) == "function" then
+				pcall(hooks.give, sim, life, r.wearable, extra)
+			else
+				sim:giveGear(life, r.wearable, extra)
+			end
+		end
 	end
 	if r.houseRep then
 		jr.c.rep = (jr.c.rep or 0) + r.houseRep
@@ -703,7 +713,7 @@ function Journey.check(sim: any, life: any, report: any)
 				ctx.quests += 1
 				life.flags["jr_on_" .. id] = nil
 				if report then
-					sim:push(life, report, { kind = "system", tone = "good", text = "Journal: " .. q.title .. " complete. Claim it in your Journal.", celebrate = if q.kind == "main" then "ambition" else nil })
+					sim:push(life, report, { kind = "system", tone = "good", text = "Journal: " .. q.title .. " complete. Claim it in your Journal.", celebrate = if q.kind == "main" then "quest" else nil })
 				end
 			elseif (q.open and q.open.maxAge and ctx.age > q.open.maxAge) or (q.lapse and life.flags[q.lapse]) then
 				jr.st[id] = "x"
