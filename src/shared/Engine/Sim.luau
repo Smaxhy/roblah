@@ -1497,6 +1497,11 @@ function Sim:giveGear(life, id: string, extra)
 	if not def then
 		return false
 	end
+	-- (builds) a wearable goes on, or into the wardrobe (pack.wearables)
+	local wear = self.pack.wearables
+	if wear and wear.isWearable(id) then
+		return wear.give(self, life, id, extra)
+	end
 	life.gear = life.gear or {}
 	local old = life.gear[def.slot]
 	if old == id then
@@ -1748,9 +1753,15 @@ function Sim:activeSets(life): { any }
 		return out
 	end
 	local count: { [string]: number } = {}
+	local seen: { [string]: boolean } = {}
 	for _, g in self:gearIn(life) do
 		if g.def.set then
-			count[g.def.set] = (count[g.def.set] or 0) + 1
+			-- (builds) a set with tiers counts different pieces: two of one ring are one
+			local tiered = sets[g.def.set] and sets[g.def.set].tiers
+			if not (tiered and seen[g.id]) then
+				seen[g.id] = true
+				count[g.def.set] = (count[g.def.set] or 0) + 1
+			end
 		end
 	end
 	for id, n in count do
@@ -1762,6 +1773,19 @@ function Sim:activeSets(life): { any }
 			if n >= 3 and def.three then
 				table.insert(out, { id = id, name = def.name, pieces = 3, bonus = def.three })
 			end
+			-- (builds) bonuses at any count: tiers = { { n = pieces, bonus = {...} } }
+			for _, t in def.tiers or {} do
+				if n >= t.n then
+					table.insert(out, { id = id, name = def.name, pieces = t.n, bonus = t.bonus })
+				end
+			end
+		end
+	end
+	-- (builds) a worn piece cut for the life's archetype (pack.wearables)
+	local wear = self.pack.wearables
+	if wear then
+		for _, syn in wear.synergies(self, life) do
+			table.insert(out, syn)
 		end
 	end
 	return out
@@ -2406,6 +2430,11 @@ function Sim:growthOf(life, key: string): number
 			mult *= g[key]
 		end
 	end
+	-- (builds) the life's profile: its dominant stats grow faster, its weak one slower
+	local builds = self.pack.builds
+	if builds then
+		mult *= builds.growth(self, life, key)
+	end
 	return mult
 end
 
@@ -2436,6 +2465,11 @@ function Sim:toughnessOf(life): number
 	end
 	-- a hardy body takes less (tier perks)
 	mult *= 1 - math.min(0.5, self:perkSum(life, "toughness"))
+	-- (builds) what's worn, and its sets (pack.wearables, capped as a whole)
+	local wear = self.pack.wearables
+	if wear then
+		mult *= wear.guard(self, life)
+	end
 	return mult
 end
 
@@ -3546,6 +3580,10 @@ function Sim:newLife(opts)
 	if talentEntry then
 		self:push(life, report, talentEntry)
 	end
+	-- (builds) the shape of this life's stats, dealt from dice of its own (pack.builds)
+	if pack.builds then
+		pack.builds.atBirth(self, life, report)
+	end
 	for _, line in perkLines do
 		self:push(life, report, { kind = "system", tone = "good", text = line })
 	end
@@ -4117,6 +4155,10 @@ function Sim:newLifeFromHeir(parent, relId: number, seed: number)
 	if #heirlooms > 0 then
 		self:push(life, report, { kind = "system", tone = "good", text = "Heirlooms: " .. table.concat(heirlooms, ", ") .. "." })
 	end
+	-- (builds) an heir's own build (pack.builds)
+	if pack.builds then
+		pack.builds.atBirth(self, life, report)
+	end
 	if (life.generation or 1) >= 2 then
 		self:push(life, report, { kind = "system", text = "Generation " .. life.generation .. " of the " .. life.last .. " line." })
 	end
@@ -4172,6 +4214,10 @@ function Sim:passive(life: any, report: any)
 			addStat(Rng.pick(life, self.growStats), Rng.int(life, 1, 2))
 		end
 		addStat(vital, Rng.int(life, 0, 2))
+		-- (builds) a child grows into its build (no dice: the same every time)
+		if pack.builds then
+			pack.builds.childYear(self, life, addStat)
+		end
 	end
 
 	-- the body heals when young and wears down when old (v0.17: from its own lifespan; an
@@ -5234,6 +5280,11 @@ function Sim:clashSides(life: any, spec: any, approachId: string?)
 		-- Health past 100 is more to lose, not a stronger check
 		statValue = math.min(100, statValue)
 	end
+	-- (builds) what's worn: its points of this stat, hit chance, a set's fight bonuses
+	local worn = self.pack.wearables and self.pack.wearables.clash(self, life, statKey, spec.fight == true)
+	if worn and statKey ~= self.vital then
+		statValue += worn.stat
+	end
 	local player = Clash.playerSide(life.first, statValue, if self.pack.noSanity then (self.pack.stats.sanity.start or 0) else life.sanity, form, spec.ignoreSanity, self.pack.clash)
 	local bonus = self:statBonus(life, statKey)
 	local headsBonus = 0
@@ -5303,6 +5354,12 @@ function Sim:clashSides(life: any, spec: any, approachId: string?)
 				bonus.coinPower += def.fight.coinPower or 0
 			end
 		end
+	end
+	if worn then
+		headsBonus += worn.heads
+		bonus.base += worn.base
+		bonus.coins += worn.coins
+		bonus.coinPower += worn.coinPower
 	end
 	-- (v0.18) your Office at your back: its Fixers, and the armory's kit
 	if spec.fight and life.office then
@@ -5386,6 +5443,7 @@ function Sim:clashSides(life: any, spec: any, approachId: string?)
 				resist += r
 			end
 		end
+		resist += (worn and worn.resist[foe.status.id]) or 0
 		if resist > 0 then
 			local left = foe.status.potency - resist
 			foe.status = if left >= 1 then { id = foe.status.id, potency = left } else nil

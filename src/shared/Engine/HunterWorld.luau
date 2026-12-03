@@ -1129,6 +1129,10 @@ function HW.awakening(sim: any, life: any, cfg: any)
 			-- the classes this life leans toward (the creator's pick) are three times as likely
 			local lean = life.affinities and table.find(life.affinities, c.id) ~= nil
 			ws[i] = (c.weight or 1) * (if lean then 3 else 1)
+			-- (builds) and the classes its build fits (pack.builds)
+			if sim.pack.builds then
+				ws[i] *= sim.pack.builds.classWeight(sim, life, c.id)
+			end
 		end
 		local ci = Rng.weighted(life, ws)
 		local class = ci and classes[ci]
@@ -1146,7 +1150,13 @@ function HW.awakening(sim: any, life: any, cfg: any)
 				end
 			end
 		end
-		gw.byEvent[id] = { tokens = { gRank = rankWord(rank), gARank = article(rankWord(rank)), gClass = (class and class.name) or "Fighter", gCity = district(sim, life) } }
+		-- (builds) the build is drawn again, and class and build make an archetype (pack.builds)
+		local gBuild, gArch = "", ""
+		if class and sim.pack.builds then
+			sim.pack.builds.atAwakening(sim, life, class.id, nil)
+			gBuild, gArch = sim.pack.builds.tokens(life)
+		end
+		gw.byEvent[id] = { tokens = { gRank = rankWord(rank), gARank = article(rankWord(rank)), gClass = (class and class.name) or "Fighter", gCity = district(sim, life), gBuild = gBuild, gArch = gArch } }
 		life.flags["hw_on_" .. id] = true
 		table.insert(life.queue, id)
 		HW.addHistory(life, { kind = "awakened", rank = rank, class = class and class.id })
@@ -1352,6 +1362,12 @@ function HW.mana(sim: any, life: any): { max: number, regen: number }
 			add(gear[id])
 		end
 	end
+	-- (builds) set bonuses and synergies (pack.wearables; the pieces' own are gear above)
+	local wear = sim.pack.wearables
+	if wear then
+		flat += wear.setSum(sim, life, "mana")
+		faster += wear.setSum(sim, life, "manaRegen")
+	end
 	max = math.max(20, math.floor(max + flat))
 	local per = (A and A.MANA and A.MANA.regen) or 0.02
 	return { max = max, regen = max * per * (1 + math.max(-0.8, faster)) }
@@ -1371,6 +1387,10 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		local boss = spec.chance == nil or spec.chance >= 0.75
 		F.gain(life, F.GAIN.gate[rank], rank, if boss then 1 else 0)
 		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", F.GAIN.gate[rank], if boss then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
+	end
+	-- (builds) maybe a wearable, on dice of its own (pack.wearables; the odds are on the gear page)
+	if sim.pack.wearables then
+		sim.pack.wearables.drop(sim, life, spec, rank, extra)
 	end
 	if spec.chance and not Rng.chance(life, spec.chance) then
 		return

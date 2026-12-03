@@ -22,7 +22,8 @@ for i, L in RANKS do
 	table.insert(cards, {
 		id = "aw_wake_" .. L,
 		title = "Awakening: {gRank}",
-		text = OPENINGS[L],
+		-- (builds) the reading shows the build too (Hunter/Builds: {gBuild}, {gArch})
+		text = OPENINGS[L] .. " The reading also showed the shape of your mana. {gBuild}. Archetype: {gArch}.",
 		weight = 0,
 		when = { flags = { "hw_on_aw_wake_" .. L } },
 		tags = { "awakening" },
@@ -30,7 +31,7 @@ for i, L in RANKS do
 			{
 				label = "Register with the Association",
 				hint = "A Hunter's licence: legal raids, guild work, and your rank on record.",
-				result = { form = FORMS[i], setFlags = { "licensed", "awakened" }, clearFlags = { "hw_on_aw_wake_" .. L }, sanity = 2, codex = { "lore_awakening", "lore_ranks", "lore_classes" }, log = "You were measured, photographed and licensed: a {gRank} Hunter, {gClass}. The card is heavier than it looks." },
+				result = { form = FORMS[i], setFlags = { "licensed", "awakened" }, clearFlags = { "hw_on_aw_wake_" .. L }, sanity = 2, codex = { "lore_awakening", "lore_ranks", "lore_classes" }, log = "You were measured, photographed and licensed: a {gRank} Hunter, {gClass}, archetype {gArch}. The card is heavier than it looks." },
 			},
 			{
 				label = "Keep it to yourself for now",
