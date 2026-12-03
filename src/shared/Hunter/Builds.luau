@@ -78,7 +78,7 @@ Builds.CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
 --        rage     up to this much more damage as your Health falls to nothing
 --        execute  this much more damage to a monster under 30% Health
 --        reflect  this share of a blow taken goes back into the monster
---        dodge    more dodge charges; fortune more crystals from every pickup and chest
+--        dodge    more dodge charges; fortune a share more crystals from pickups and chests
 -- party: what an NPC Hunter of this archetype adds to your fights beside the class's own
 --        (base: x(1 + base) of the class's power; heads: + points; absorb: + share)
 local LIST = {
@@ -124,7 +124,7 @@ local LIST = {
 	{ id = "tactician", class = "ranger", stats = { "intelligence" }, name = "Tactician", perk = "Snare Craft", line = "The fight was over before it started.",
 		trait = { clash = { intelligence = { base = 2 } } }, live = { cool = 0.1, skill = 0.06 }, party = { base = 0.15, heads = 2 } },
 	{ id = "wayfinder", class = "ranger", stats = { "luck" }, name = "Wayfinder", perk = "Found Paths", line = "Always finds the side passage, and what's in it.",
-		trait = { clash = { luck = { base = 2 } }, heads = 2 }, live = { fortune = 1, crit = 0.03 }, party = { heads = 3 } },
+		trait = { clash = { luck = { base = 2 } }, heads = 2 }, live = { fortune = 0.15, crit = 0.03 }, party = { heads = 3 } },
 	{ id = "pathfinder", class = "ranger", stats = { "vitality" }, default = true, name = "Pathfinder", perk = "Light Feet", line = "Covers ground nobody else can.",
 		trait = { heads = 2, fight = { base = 1 } }, live = { speed = 0.08, haste = 0.05 }, party = { heads = 3 } },
 	-- HEALER
@@ -233,7 +233,7 @@ function Builds.effectText(a: any): string
 		table.insert(live, string.format("+%d dodge", L.dodge))
 	end
 	if L.fortune then
-		table.insert(live, "more crystals from pickups and chests")
+		table.insert(live, "+" .. pct(L.fortune) .. " crystals from pickups and chests")
 	end
 	local s = ""
 	if #parts > 0 then
@@ -562,6 +562,28 @@ end
 -- changes after.
 local hooks = {}
 Builds.hooks = hooks
+hooks.Builds = Builds
+
+-- an NPC Hunter's build and archetype (Engine/Party): from who they are (a roster Hunter is the
+-- same in every life; anyone else, the same in this one), redrawn only if their class changes
+function hooks.npc(sim: any, life: any, rel: any): any
+	if type(rel) ~= "table" or (tonumber(rel.rank) or 0) <= 0 or type(rel.class) ~= "string" or not Builds.CLASS_STATS[rel.class] then
+		return nil
+	end
+	local b = rel.build
+	if type(b) == "table" and b.p and b.cls == rel.class then
+		return b
+	end
+	local key = if rel.roster then "roster:" .. tostring(rel.roster) else tostring(life.id) .. ":" .. tostring(rel.id)
+	b = Builds.forNpc(key, rel.class)
+	b.cls = rel.class
+	rel.build = b
+	return b
+end
+function hooks.npcArchetype(sim: any, life: any, rel: any): any
+	local b = hooks.npc(sim, life, rel)
+	return b and b.arch and byId[b.arch]
+end
 
 local function addLean(l: { [string]: number }, key: string?, n: number)
 	if key and BASE_WEIGHT[key] then

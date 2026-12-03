@@ -175,7 +175,7 @@ local SETS = {
 		} },
 	{ id = "night_market", name = "Night Market Charms", theme = "starter", class = "any", grade = 2, rarity = "uncommon", color = { 230, 120, 170 },
 		desc = "Trinkets from the stalls that open when the Gates close. Some of them even work.",
-		tiers = { [2] = { wear = { luck = 3, charisma = 2 } }, [3] = { heads = 3, live = { fortune = 1 } } },
+		tiers = { [2] = { wear = { luck = 3, charisma = 2 } }, [3] = { heads = 3, live = { fortune = 0.1 } } },
 		pieces = {
 			{ "ear", "Lantern-Paper Earring", { "lck", "cha" }, "Folded from a festival lantern, lacquered hard." },
 			{ "neck", "Lucky Cat Pendant", { "lck", "agi" }, "Its paw is raised. Its paw is always raised." },
@@ -314,7 +314,7 @@ local SETS = {
 		} },
 	{ id = "dragonkin", name = "Dragon-kin Matriarch's Hoard", theme = "boss", boss = 6, class = "any", grade = 6, rarity = "legendary", color = { 255, 190, 70 },
 		desc = "Three treasures from an S-rank dragon-kin's nest. Gold that remembers fire.",
-		tiers = { [2] = { wear = { luck = 10, charisma = 8 }, resistLive = { fire = 0.25 } }, [3] = { heads = 6, live = { crit = 0.08, critMult = 0.3, fortune = 1 } } },
+		tiers = { [2] = { wear = { luck = 10, charisma = 8 }, resistLive = { fire = 0.25 } }, [3] = { heads = 6, live = { crit = 0.08, critMult = 0.3, fortune = 0.15 } } },
 		pieces = {
 			{ "neck", "Matriarch's Gold Torc", { "cha", "rFire" }, "Heavy gold, worked with a thousand tiny scales." },
 			{ "ring", "Matriarch's Ember Ring", { "lck", "crit" }, "A scale-cut ruby that holds a flame.", "fortunes_edge" },
@@ -685,7 +685,7 @@ function Wearables.bonusText(b: any): string
 		table.insert(parts, pct(L.reflect) .. " of a blow taken goes back")
 	end
 	if L.fortune then
-		table.insert(parts, "more crystals from pickups and chests")
+		table.insert(parts, "+" .. pct(L.fortune) .. " crystals from pickups and chests")
 	end
 	return table.concat(parts, ", ")
 end
@@ -943,6 +943,52 @@ function Wearables.rollDrop(rand: () -> number, rank: number, kind: string, them
 	return Wearables.pieceOf(rand, grade, Wearables.rollRarity(rand))
 end
 
+-- the element a monster's blows carry (for a worn resist in the walked city): its own, or
+-- what its family, name and moves say; nil for plain blows
+local EL_WORDS = {
+	{ "fire", { "fire", "flame", "ember", "inferno", "magma", "lava", "meteor", "burn", "salamander", "firepot" } },
+	{ "frost", { "frost", "ice", "snow", "blizzard", "glacier", "cold", "yeti" } },
+	{ "lightning", { "lightning", "storm", "thunder", "shock", "spark", "static" } },
+	{ "venom", { "venom", "poison", "acid", "toxic", "spit", "sting", "spider", "naga", "serpent", "swamp", "lizard", "mire" } },
+	{ "void", { "void", "shadow", "dark", "curse", "wraith", "lich", "undead", "ghost", "bone", "crypt", "drain" } },
+}
+local elementCache: { [string]: any } = {}
+function Wearables.elementOfMonster(def: any): string?
+	if type(def) ~= "table" then
+		return nil
+	end
+	local key = tostring(def.id or def.name or "")
+	local hit = elementCache[key]
+	if hit ~= nil then
+		return hit or nil
+	end
+	local words = { tostring(def.b and def.b.element or ""), tostring(def.element or ""), tostring(def.family or ""), key }
+	for _, sp in def.sp or {} do
+		table.insert(words, tostring(sp))
+	end
+	table.insert(words, tostring(def.atk or ""))
+	local found: string? = nil
+	for _, row in EL_WORDS do
+		for _, w in words do
+			local lw = string.lower(w)
+			for _, word in row[2] do
+				if string.find(lw, word, 1, true) then
+					found = row[1]
+					break
+				end
+			end
+			if found then
+				break
+			end
+		end
+		if found then
+			break
+		end
+	end
+	elementCache[key] = found or false
+	return found
+end
+
 -- the odds, in words, for the gear page
 function Wearables.oddsLines(): { string }
 	local O = Wearables.ODDS
@@ -1168,6 +1214,65 @@ function hooks.buy(sim: any, life: any, id: string): (boolean, string?)
 	return true, tostring(price)
 end
 
+-- the gear page's buttons (server/init.luau: wearEquip, wearRemove, wearBuy, wearSell):
+-- what = "equip" { id, slot? } | "remove" { slot } | "buy" { id } | "sell" { id }
+-- returns a report, or nil and why
+function hooks.act(sim: any, life: any, what: string, payload: any): (any, string?)
+	if not life.alive then
+		return nil, "This life is over."
+	end
+	if life.pending or life.run then
+		return nil, "Not now."
+	end
+	local id = type(payload) == "table" and payload.id or nil
+	local slot = type(payload) == "table" and payload.slot or nil
+	local w = Wearables.find(id)
+	local text, tone = nil, nil
+	if what == "equip" then
+		if not w then
+			return nil, "Unknown item."
+		end
+		local ok, res = hooks.equip(sim, life, id, if type(slot) == "string" then slot else nil)
+		if not ok then
+			return nil, res
+		end
+		text, tone = "You put on the " .. w.name .. ".", "good"
+	elseif what == "remove" then
+		if type(slot) ~= "string" then
+			return nil, "Bad request."
+		end
+		local was = Wearables.find(life.gear and life.gear[slot])
+		local ok, why = hooks.remove(sim, life, slot)
+		if not ok then
+			return nil, why
+		end
+		text = "You took off the " .. (if was then was.name else "piece") .. ". It's in your wardrobe."
+	elseif what == "buy" then
+		if not w then
+			return nil, "Unknown item."
+		end
+		local ok, res = hooks.buy(sim, life, id)
+		if not ok then
+			return nil, res
+		end
+		text, tone = string.format("The Jeweller wrapped up the %s for %s million won.", w.name, tostring(res)), "good"
+	elseif what == "sell" then
+		if not w then
+			return nil, "Unknown item."
+		end
+		local pay, why = hooks.sell(sim, life, id)
+		if not pay then
+			return nil, why
+		end
+		text = string.format("The Jeweller bought the %s for %d million won.", w.name, pay)
+	else
+		return nil, "Bad request."
+	end
+	local report = sim.newReport()
+	sim:push(life, report, { kind = "system", tone = tone, text = text })
+	return report, nil
+end
+
 -- the archetype synergies that are on: one entry for each worn piece cut for this life's archetype
 function hooks.synergies(sim: any, life: any): { any }
 	local out = {}
@@ -1292,9 +1397,16 @@ end
 
 -- the walked city's numbers from what's worn, the sets, the synergies and the archetype
 -- (server/HunterLive/init.luau buildLive applies them)
-local LIVE_CAP = { dmg = 0.5, attack = 0.5, skill = 0.5, crit = 0.3, critMult = 1, haste = 0.3, cool = 0.3, hp = 0.6, speed = 0.25, heal = 0.6, rage = 0.5, execute = 0.6, reflect = 0.4, dodge = 2, fortune = 2 }
+local LIVE_CAP = { dmg = 0.5, attack = 0.5, skill = 0.5, crit = 0.3, critMult = 1, haste = 0.3, cool = 0.3, hp = 0.6, speed = 0.25, heal = 0.6, rage = 0.5, execute = 0.6, reflect = 0.4, dodge = 2, fortune = 0.5 }
 function hooks.liveOf(sim: any, life: any): any
-	local out: any = { resist = {} }
+	local out: any = { resist = {}, stats = {} }
+	local function addWear(W: any)
+		for k, v in W or {} do
+			if type(v) == "number" then
+				out.stats[k] = (out.stats[k] or 0) + v
+			end
+		end
+	end
 	local function addLive(L: any)
 		for k, v in L or {} do
 			if type(v) == "number" then
@@ -1314,11 +1426,13 @@ function hooks.liveOf(sim: any, life: any): any
 		if def then
 			addLive(def.live)
 			addResist(def.resistLive)
+			addWear(def.wear)
 		end
 	end
 	for _, st in sim:activeSets(life) do
 		addLive(st.bonus and st.bonus.live)
 		addResist(st.bonus and st.bonus.resistLive)
+		addWear(st.bonus and st.bonus.wear)
 	end
 	local b = life.build
 	local a = type(b) == "table" and b.arch and Builds.byId[b.arch]

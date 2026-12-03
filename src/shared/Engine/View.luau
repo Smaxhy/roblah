@@ -117,8 +117,19 @@ function View.view(self: any, life: any): any
 			table.insert(v.ambitions, { id = a.id, name = def.name, desc = def.desc, progress = self:ambitionProgress(life, def) })
 		end
 	end
+	local wear = pack.wearables
 	for _, g in self:gearIn(life) do
-		table.insert(v.gear, { slot = g.slot, id = g.id, name = g.def.name, desc = g.def.desc, effect = g.def.effect, rarity = g.def.rarity, unique = g.def.unique == true, look = g.def.look, set = g.def.set })
+		-- (builds) what's worn has a page of its own (v.wearables)
+		if not (wear and wear.isWearable(g.id)) then
+			table.insert(v.gear, { slot = g.slot, id = g.id, name = g.def.name, desc = g.def.desc, effect = g.def.effect, rarity = g.def.rarity, unique = g.def.unique == true, look = g.def.look, set = g.def.set })
+		end
+	end
+	-- (builds) the life's build and archetype (pack.builds), and what it wears (pack.wearables)
+	if pack.builds then
+		v.build = pack.builds.view(self, life)
+	end
+	if wear then
+		v.wearables = wear.view(self, life)
 	end
 	for _, c in life.conditions or {} do
 		local def = pack.conditions and pack.conditions[c.id]

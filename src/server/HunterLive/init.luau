@@ -121,6 +121,54 @@ function HunterLive.install(S)
 		local at = string.find(id, "+", 1, true)
 		return if at then Enchants.liveOf(string.sub(id, at)) else NO_ENCHANTS
 	end
+	-- (builds) BUILDS AND WEARABLES IN THE FIGHT (Hunter/Builds, Hunter/Wearables): the
+	-- archetype's live part and everything worn (pieces, sets, synergies). Grouped: buildLive and
+	-- wearFound below; combatOf (crits, haste, plain blows, damage taken); weaponMult (damage);
+	-- spawnCharacter (Health, pace, dodges, the worn look, the "Wearables" and "Archetype"
+	-- attributes); strikePlayer (a worn resist against the monster's element, reflect); hurt
+	-- (execute, rage); castAbility (skill damage, heals, cooldowns, the class stat worn); the
+	-- plain blow (Strength worn); pickUp and onChest (fortune, a chest's wearable); onFinish (a
+	-- boss room's wearable); stepResponders (the NPC Hunters' archetypes); Progress (hpMult,
+	-- speedMult)
+	local Wear = Content.wearables
+	local BuildsMod = Content.builds and Content.builds.Builds
+	local NO_BUILD = { resist = {}, stats = {}, guard = 1 }
+	local buildCache: any = setmetatable({}, { __mode = "k" })
+	local function buildLive(life: any): any
+		if not Wear or type(life) ~= "table" then
+			return NO_BUILD
+		end
+		local now = os.clock()
+		local hit = buildCache[life]
+		if hit and now - hit.at < 1 then
+			return hit.v
+		end
+		local ok, v = pcall(Wear.liveOf, sim, life)
+		v = if ok and type(v) == "table" then v else NO_BUILD
+		buildCache[life] = { at = now, v = v }
+		return v
+	end
+	-- a wearable found in a walked Gate (kind "chest" or "boss"; the odds are on the gear page)
+	local wearRng = Random.new()
+	local function wearFound(player: Player, session: any, life: any, kind: string, inst: any)
+		if not Wear or type(life) ~= "table" or not life.alive then
+			return
+		end
+		local rank = math.clamp(math.floor(tonumber(inst and inst.rank) or 1), 1, 6)
+		local id = Wear.Wearables.rollDrop(function(): number
+			return wearRng:NextNumber()
+		end, rank, kind, inst and inst.theme)
+		if not id then
+			return
+		end
+		local extra = {}
+		sim:giveGear(life, id, extra)
+		buildCache[life] = nil
+		local line = extra[1] and extra[1].text
+		if line then
+			S.pushTo(player, { toast = line })
+		end
+	end
 
 	local remotes = Shared:WaitForChild("Remotes")
 	local event = Instance.new("RemoteEvent")
@@ -461,6 +509,13 @@ function HunterLive.install(S)
 		local en = enchantsOf(life)
 		out.haste *= en.haste
 		out.critMult += en.critMult
+		-- (builds) the archetype and what's worn
+		local bl = buildLive(life)
+		out.attack *= 1 + (bl.attack or 0)
+		out.crit = math.clamp(out.crit + (bl.crit or 0), 0.05, 0.7)
+		out.critMult += bl.critMult or 0
+		out.haste *= 1 - math.min(0.3, bl.haste or 0)
+		out.tough *= bl.guard or 1
 		return out
 	end
 
@@ -469,11 +524,11 @@ function HunterLive.install(S)
 		if life and Weapons then
 			local base, stars, shiny = Weapons.parse(life.gear and life.gear.weapon)
 			if base then
-				-- (enchants: Keen, an Infusion)
-				return (1 + Weapons.power(base, stars, shiny) / 12) * enchantsOf(life).dmg
+				-- (enchants: Keen, an Infusion; builds: the archetype and what's worn)
+				return (1 + Weapons.power(base, stars, shiny) / 12) * enchantsOf(life).dmg * (1 + (buildLive(life).dmg or 0))
 			end
 		end
-		return 1
+		return 1 + (buildLive(life).dmg or 0)
 	end
 
 	-- ── incidents ──
@@ -793,6 +848,24 @@ function HunterLive.install(S)
 	end
 
 	Npcs.provoked = provoked
+	-- (builds) an NPC Hunter's archetype: dealt when they first fight, shown on them, and it
+	-- moves how hard and how often they hit
+	local function responderArch(r: any): any
+		if r.arch == nil then
+			local list = BuildsMod and BuildsMod.ARCHETYPES
+			local a = list and list[math.random(1, #list)]
+			local L = (a and a.live) or {}
+			r.arch = {
+				name = a and a.name,
+				dmg = 1 + (L.dmg or 0) + (L.attack or 0) + 0.5 * (L.skill or 0) + 0.3 * (L.execute or 0) + 0.3 * (L.rage or 0) + (L.crit or 0),
+				cd = 1 - math.min(0.3, (L.haste or 0) + 0.5 * (L.cool or 0)),
+			}
+			if a and r.model then
+				r.model:SetAttribute("Archetype", a.name)
+			end
+		end
+		return r.arch
+	end
 	-- Hunters (NPC) fight the monsters out in the street
 	local function stepResponders(now: number)
 		for _, r in Npcs.responders do
@@ -813,9 +886,10 @@ function HunterLive.install(S)
 				if best then
 					r.hum:MoveTo(best.model.PrimaryPart.Position)
 					if bd < 8 + (best.def.size or 1) * 2 and now > r.cool then
-						r.cool = now + 0.9
+						local am = responderArch(r)
+						r.cool = now + 0.9 * am.cd
 						-- (an ally hits as hard as its own rank; a passing Hunter, as hard as the monster's)
-						best.hum:TakeDamage(RANK_DMG[math.clamp(r.rank or best.rank, 1, 6)] * 0.8)
+						best.hum:TakeDamage(RANK_DMG[math.clamp(r.rank or best.rank, 1, 6)] * 0.8 * am.dmg)
 						local a, b = root.Position, best.model.PrimaryPart.Position
 						fx("slash", { from = { a.X, a.Y, a.Z }, to = { b.X, b.Y, b.Z }, rank = best.rank, kind = best.kind })
 					end
@@ -881,6 +955,30 @@ function HunterLive.install(S)
 		if type(charm) == "string" and Accessories.find(charm) then
 			worn = { charm }
 		end
+		-- (builds) and what's worn (Hunter/Wearables), one accessory a body slot
+		local wornAttr = ""
+		if Wear and life then
+			local ok, ids, attr = pcall(Wear.visuals, sim, life)
+			if ok then
+				local used = {}
+				for _, a in worn or {} do
+					local def = Accessories.find(a)
+					if def then
+						used[def.slot] = true
+					end
+				end
+				for _, a in ids do
+					local def = Accessories.find(a)
+					if def and not used[def.slot] then
+						used[def.slot] = true
+						worn = worn or {}
+						table.insert(worn :: any, a)
+					end
+				end
+				wornAttr = attr or ""
+			end
+		end
+		local bl = buildLive(life)
 		local prank = rankOf(session)
 		local model = R6Rig.build(look, { name = player.Name, hair = hair, weapon = item, rank = prank, accessories = worn })
 		-- (enchants: the weapon glows in the enchant's colour, an Infusion recolours it)
@@ -888,13 +986,16 @@ function HunterLive.install(S)
 			pcall(WeaponModels.enchant, model, item.enchants)
 		end
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-		hum.MaxHealth = math.floor(RANK_HP[prank] * enchantsOf(life).hp + 0.5)
+		hum.MaxHealth = math.floor(RANK_HP[prank] * enchantsOf(life).hp * (1 + (bl.hp or 0)) + 0.5)
 		hum.Health = hum.MaxHealth
-		hum.WalkSpeed = RANK_SPEED[prank]
+		hum.WalkSpeed = RANK_SPEED[prank] * (1 + (bl.speed or 0))
 		hum.JumpPower = 50 + prank * 6
 		hum.DisplayName = player.DisplayName .. (if prank > 0 then " [" .. HW.rankLetter(prank) .. "-rank]" else "")
 		model:SetAttribute("HunterLive", true)
 		model:SetAttribute("Rank", prank)
+		-- (builds) what's worn, by slot ("head=wr_...,ear=wr_..."), and the archetype
+		model:SetAttribute("Wearables", wornAttr)
+		model:SetAttribute("Archetype", bl.archetypeName)
 		local cls = classOf(life)
 		if cls and prank > 0 then
 			model:SetAttribute("Class", cls)
@@ -969,9 +1070,10 @@ function HunterLive.install(S)
 		end
 		-- (what a Hunter carries from one body to the next: their dodges and the dungeon they are in)
 		local before = walking[player]
-		walking[player] = { at = os.clock(), lastAttack = 0, picked = 0, combo = 0, dodges = 2, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
-		model:SetAttribute("Dodges", 2)
-		model:SetAttribute("DodgeMax", 2)
+		local dodgeMax = 2 + math.floor(bl.dodge or 0)
+		walking[player] = { at = os.clock(), lastAttack = 0, picked = 0, combo = 0, dodges = dodgeMax, dodgeMax = dodgeMax, dodgeAt = 0, potions = before and before.potions, dungeon = before and before.dungeon, baseSpeed = hum.WalkSpeed }
+		model:SetAttribute("Dodges", dodgeMax)
+		model:SetAttribute("DodgeMax", dodgeMax)
 		model:SetAttribute("Combo", 0)
 		-- the skill bar for the HUD (and the loadout panel)
 		event:FireClient(player, { bar = barView(session) })
@@ -1165,6 +1267,14 @@ function HunterLive.install(S)
 		local vs = S.sessions[victim]
 		if vs then
 			amount *= combatOf(lifeOf(vs)).tough * (if Prog then Prog.taken(victim, vs, blocked) else 1)
+			-- (builds) a worn resist against the monster's element
+			if Wear and m and not m.rival and m.def then
+				local el = Wear.Wearables.elementOfMonster(m.def)
+				local r = el and buildLive(lifeOf(vs)).resist[el]
+				if r and r > 0 then
+					amount *= 1 - r
+				end
+			end
 		end
 		-- a blow that would end it: inside a dungeon, a potion left in the pack is drunk for them
 		if amount >= h.Health and D and D.lethal(victim, amount) then
@@ -1180,6 +1290,11 @@ function HunterLive.install(S)
 			local en = enchantsOf(vlife)
 			if en.thorns > 0 then
 				thornsBack(m, amount * en.thorns, vlife)
+			end
+			-- (builds) a Siegebreaker's, or a set's, share of the blow goes back
+			local rf = buildLive(vlife).reflect or 0
+			if rf > 0 then
+				thornsBack(m, amount * rf, vlife)
 			end
 		end
 		fx("dmg", { at = { hp.X, hp.Y + 3, hp.Z }, amount = math.floor(amount + 0.5), kind = "player", player = victim.UserId })
@@ -1361,6 +1476,23 @@ function HunterLive.install(S)
 		local en = enchantsOf(life)
 		if en ~= NO_ENCHANTS then
 			amount *= Enchants.against(en, m.def and m.def.family, m.hum.Health / math.max(1, m.hum.MaxHealth), m.boss or m.elite ~= nil)
+		end
+		-- (builds) Last Cut on the nearly beaten; Red Rage as the striker's own Health falls
+		local bl = buildLive(life)
+		if (bl.execute or 0) > 0 and m.hum.Health / math.max(1, m.hum.MaxHealth) < 0.3 then
+			amount *= 1 + bl.execute
+		end
+		if (bl.rage or 0) > 0 and life then
+			for player in walking do
+				local session = S.sessions[player]
+				if session and lifeOf(session) == life then
+					local ph = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+					if ph and ph.MaxHealth > 0 then
+						amount *= 1 + bl.rage * math.clamp(1 - ph.Health / ph.MaxHealth, 0, 1)
+					end
+					break
+				end
+			end
 		end
 		-- (a Gate's own say, server/HunterLive/Dungeon: a boss being introduced takes nothing, a
 		-- shielded elite's bubble soaks the blow up)
@@ -1549,6 +1681,12 @@ function HunterLive.install(S)
 		if Prog then
 			ab = Prog.moveFor(player, session, ab, class)
 		end
+		-- (builds) the archetype and what's worn: heals, skill damage, cooldowns, the stat worn
+		local bl = buildLive(life)
+		if (bl.heal or 0) > 0 and ab.heal then
+			ab = table.clone(ab)
+			ab.heal *= 1 + bl.heal
+		end
 		local mana = manaOf(player, session)
 		if mana.cur < ab.mana then
 			event:FireClient(player, { noMana = { slot = slot, need = ab.mana, have = math.floor(mana.cur) } })
@@ -1559,7 +1697,7 @@ function HunterLive.install(S)
 		local learned = skillCount(life, class)
 		local school = if ab.school then schoolCount(life, ab.school) else 0
 		local cast = ab.cast or 0
-		local cd = ab.cd * (1 - math.min(0.3, learned * 0.02 + school * 0.03))
+		local cd = ab.cd * (1 - math.min(0.3, learned * 0.02 + school * 0.03)) * (1 - (bl.cool or 0))
 		cool[slot] = now0 + cd + cast
 		event:FireClient(player, { cooldown = { slot = slot, left = cd + cast, id = ab.id }, mana = { cur = math.floor(mana.cur), max = mana.max, regen = mana.regen } })
 		if Prog then
@@ -1569,8 +1707,8 @@ function HunterLive.install(S)
 		-- the Hunter's base damage: rank, the weapon (as the attack), the class's main stat,
 		-- a damage buff, and the skills behind it; the move's own multiplier (Hunter/Abilities)
 		-- carries its tier
-		local stat = life.stats[CLASS_STAT[class] or "strength"] or 10
-		local base = RANK_DMG[prank] * weaponMult(life) * (1 + stat / 250) * dmgBuffOf(player) * (1 + learned * 0.04 + school * 0.06)
+		local stat = (life.stats[CLASS_STAT[class] or "strength"] or 10) + (bl.stats[CLASS_STAT[class] or "strength"] or 0)
+		local base = RANK_DMG[prank] * weaponMult(life) * (1 + stat / 250) * dmgBuffOf(player) * (1 + learned * 0.04 + school * 0.06) * (1 + (bl.skill or 0))
 			* (if Prog then Prog.edge(player, session, (mana.cur + ab.mana) / math.max(1, mana.max)) else 1)
 		local function perform()
 			local ch = player.Character
@@ -2089,6 +2227,8 @@ function HunterLive.install(S)
 						if plife and st ~= "fled" then
 							Forge.gain(plife, Forge.GAIN.clear[r], r, 1)
 							S.pushTo(who, { toast = string.format("Forge spoils: %d mana crystals and %s-rank monster core.", Forge.GAIN.clear[r], HW.rankLetter(r)) })
+							-- (builds) the boss room's own chance of a wearable
+							wearFound(who, ps, plife, "boss", inst)
 						end
 					end
 				end
@@ -2102,7 +2242,9 @@ function HunterLive.install(S)
 				local clife = lifeOf(session)
 				if inst and clife then
 					local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
-					Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune > 0 then 1 else 0))
+					Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0))
+					-- (builds) and maybe a wearable
+					wearFound(player, session, clife, "chest", inst)
 				end
 			end,
 		})
@@ -2144,7 +2286,11 @@ function HunterLive.install(S)
 			RANK_SPEED = RANK_SPEED,
 			-- (enchants: Vigor's share of max Health, which the stars' Health builds on)
 			hpMult = function(session: any): number
-				return enchantsOf(lifeOf(session)).hp
+				return enchantsOf(lifeOf(session)).hp * (1 + (buildLive(lifeOf(session)).hp or 0))
+			end,
+			-- (builds: a Shadowstep's or a set's pace)
+			speedMult = function(session: any): number
+				return 1 + (buildLive(lifeOf(session)).speed or 0)
 			end,
 			Progression = require(hunter:WaitForChild("Progression")),
 			inDuel = function(p: Player): boolean
@@ -2216,14 +2362,15 @@ function HunterLive.install(S)
 		if action == "dodge" then
 			-- a dash (the client moves its own character); for a moment nothing can touch them
 			local charges = w.dodges or 0
+			local dodgeCap = w.dodgeMax or 2
 			-- (charges come back one at a time)
-			if charges < 2 and now - (w.dodgeAt or 0) >= 2.4 then
-				charges = math.min(2, charges + math.floor((now - (w.dodgeAt or 0)) / 2.4))
+			if charges < dodgeCap and now - (w.dodgeAt or 0) >= 2.4 then
+				charges = math.min(dodgeCap, charges + math.floor((now - (w.dodgeAt or 0)) / 2.4))
 			end
 			if charges <= 0 or now - (w.lastDodge or 0) < 0.35 or w.blocking then
 				return
 			end
-			if charges == 2 then
+			if charges == dodgeCap then
 				w.dodgeAt = now
 			end
 			w.dodges = charges - 1
@@ -2248,7 +2395,7 @@ function HunterLive.install(S)
 				local w2 = walking[player]
 				local ch2 = player.Character
 				if w2 == w and ch2 then
-					w.dodges = math.min(2, (w.dodges or 0) + 1)
+					w.dodges = math.min(w.dodgeMax or 2, (w.dodges or 0) + 1)
 					w.dodgeAt = os.clock()
 					ch2:SetAttribute("Dodges", w.dodges)
 				end
@@ -2307,7 +2454,7 @@ function HunterLive.install(S)
 		end
 		w.lastAttack = now
 		ch:SetAttribute("Combo", w.combo)
-		local str = (life and life.stats.strength) or 10
+		local str = ((life and life.stats.strength) or 10) + (buildLive(life).stats.strength or 0)
 		-- the weapon in your hand: its power (stars and shine included) adds to every blow, and
 		-- a War Cry or an Eagle Eye adds to it
 		local base = RANK_DMG[prank] * (1 + str / 200) * weaponMult(life) * dmgBuffOf(player) * cs.attack
@@ -2439,7 +2586,7 @@ function HunterLive.install(S)
 			return
 		end
 		-- (a collector's eye on the chart sells it for more)
-		local fortune = enchantsOf(life).fortune
+		local fortune = enchantsOf(life).fortune + (buildLive(life).fortune or 0)
 		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune) + 0.5))
 		-- (a shard of it is kept for the Forge; Fortune finds one more)
 		Forge.gain(life, (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0))
