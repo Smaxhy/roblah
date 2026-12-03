@@ -183,6 +183,16 @@ def quad_remesh(obj, quads=None, scale=1.0, sharp_angle=None, symmetry="", smoot
             bpy.data.objects.remove(out)
             out = _qw_run(obj, scale, sharp_angle, symmetry, smoothing, preprocess, True, time_limit, verbose)
             runs.append((scale, _faces(out)))
+        # (the count is not monotonic in the scale: if the last run is over budget, go back to the
+        # best run under it)
+        under = [r for r in runs if r[1] <= quads]
+        if _faces(out) > quads and under:
+            best = max(under, key=lambda r: r[1])
+            if best[1] >= 0.7 * quads:
+                scale = best[0]
+                bpy.data.objects.remove(out)
+                out = _qw_run(obj, scale, sharp_angle, symmetry, smoothing, preprocess, True, time_limit, verbose)
+                runs.append((scale, _faces(out)))
     obj.hide_set(False)
     info = {"method": "quadwild", "quads": _faces(out), "scale": round(scale, 3), "runs": runs, "seconds": round(time.time() - t0, 2),
             "all_quads": all(len(p.vertices) == 4 for p in out.data.polygons)}
@@ -436,7 +446,7 @@ def quality(obj, ref_obj=None, samples=4000, seed=7):
 
 
 # ── the drop-in API ────────────────────────────────────────────────────────────────────────
-def retopo(verts, faces, tris, symmetry="", method="auto", sharp_angle=None):
+def retopo(verts, faces, tris, symmetry="", method="auto", sharp_angle=30.0):
     """(verts, faces) -> (verts, triangles, info) at about `tris` triangles, clean quad flow"""
     ob = object_from_vf(verts, faces, "retopo_in")
     out, info = remesh_object(ob, tris, method, symmetry, sharp_angle)
@@ -457,7 +467,7 @@ def scale_object(obj, aspect):
     return obj
 
 
-def remesh_entry(entry, tris=None, method="auto", symmetry="x", sharp_angle=None, source_vf=None, aspect=None,
+def remesh_entry(entry, tris=None, method="auto", symmetry="x", sharp_angle=30.0, source_vf=None, aspect=None,
                  keep_quads=False):
     """a kit_mesh.json entry -> (a new entry, info). source_vf: a better input (the hi-res
     sculpt's verts and faces). aspect: the role's own proportions: the quads are made square in
@@ -473,22 +483,28 @@ def remesh_entry(entry, tris=None, method="auto", symmetry="x", sharp_angle=None
 
 
 # ── renders: before | after with the wireframe ────────────────────────────────────────────
-def _wire_material(name, base=(0.62, 0.64, 0.7), wire=(0.05, 0.06, 0.09), width=0.004):
+def _material(name, rgb, rough=0.55):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    nt = m.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = base + (1,)
-    bsdf.inputs["Roughness"].default_value = 0.55
-    wf = nt.nodes.new("ShaderNodeWireframe")
-    wf.use_pixel_size = False
-    wf.inputs[0].default_value = width
-    mix = nt.nodes.new("ShaderNodeMixRGB")
-    mix.inputs[1].default_value = base + (1,)
-    mix.inputs[2].default_value = wire + (1,)
-    nt.links.new(wf.outputs[0], mix.inputs[0])
-    nt.links.new(mix.outputs[0], bsdf.inputs["Base Color"])
+    bsdf = m.node_tree.nodes["Principled BSDF"]
+    bsdf.inputs["Base Color"].default_value = tuple(rgb) + (1,)
+    bsdf.inputs["Roughness"].default_value = rough
     return m
+
+
+def _wire_overlay(obj, thickness):
+    """a copy of obj drawn as its true polygon edges (Cycles' wireframe shader would show the
+    render triangles, hiding the quads)"""
+    w = obj.copy()
+    w.data = obj.data.copy()
+    mod = w.modifiers.new("wire", "WIREFRAME")
+    mod.thickness = thickness
+    mod.use_even_offset = True
+    mod.use_relative_offset = False
+    mod.use_replace = True
+    w.data.materials.clear()
+    w.data.materials.append(_material("wire", (0.03, 0.035, 0.05), 0.8))
+    return w
 
 
 def render_pair(objs, labels, path, size=(900, 460), samples=24):
@@ -520,16 +536,18 @@ def render_pair(objs, labels, path, size=(900, 460), samples=24):
         dup.data.transform(to_bl)
         for p in dup.data.polygons:
             p.use_smooth = True
-        dup.location = ((i - (len(objs) - 1) / 2) * gap, 0, 0)
-        dup.rotation_euler = (0, 0, math.radians(-28))
+        dup.location = (((len(objs) - 1) / 2 - i) * gap, 0, 0)  # (seen from +Y, screen-left is +X)
+        dup.rotation_euler = (0, 0, math.radians(28))
         dup.data.materials.clear()
-        dup.data.materials.append(_wire_material(f"wire{i}"))
+        dup.data.materials.append(_material(f"m{i}", (0.62, 0.64, 0.7)))
         sc.collection.objects.link(dup)
-        shown.append(dup)
+        wire = _wire_overlay(dup, 0.0035)
+        sc.collection.objects.link(wire)
+        shown += [dup, wire]
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     cam.data.type = "ORTHO"
     cam.data.ortho_scale = gap * len(objs) + 0.1
-    cam.location = (0, -6, 1.2)
+    cam.location = (0, 6, 1.2)  # the kit's front (Roblox -Z) is Blender +Y
     cam.rotation_euler = (Vector((0, 0, 0)) - Vector(cam.location)).to_track_quat("-Z", "Y").to_euler()
     sc.collection.objects.link(cam)
     sc.camera = cam
@@ -563,6 +581,8 @@ def main(argv=None):
     ap.add_argument("--method", default="auto", choices=["auto", "quadwild", "blender"])
     ap.add_argument("--source", default="json", choices=["json", "kit"])
     ap.add_argument("--symmetry", default="x", help="axes to keep symmetric (Roblox axes), '' for none")
+    ap.add_argument("--sharp", type=float, default=30.0,
+                    help="creases sharper than this many degrees become feature lines the quads follow (a mouth, a brow); 0 = off")
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--render", action="store_true")
     ap.add_argument("--no-reference", action="store_true", help="skip making the full-resolution sculpt to measure against")
@@ -587,7 +607,7 @@ def main(argv=None):
         src_vf = hi if (a.source == "kit" and hi) else None
         aspect = hi[2] if hi else None
         t0 = time.time()
-        new_entry, info = remesh_entry(entry, tris, a.method, a.symmetry, None, src_vf, aspect, keep_quads=a.render)
+        new_entry, info = remesh_entry(entry, tris, a.method, a.symmetry, a.sharp if a.sharp > 0 else None, src_vf, aspect, keep_quads=a.render)
         quads_obj = info.pop("_quads", None)
         info["source"] = "kit (full resolution)" if src_vf else "kit_mesh.json"
         info["aspect"] = aspect
