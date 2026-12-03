@@ -792,6 +792,32 @@ def faces_sheet(looks, name="faces", use_kit=True, per=None, which=None):
     return crops(name, shots, 9, 240, "BITLEVELING · FACES AND HAIR, CLOSE (front, three-quarter, back)", samples=16, use_kit=use_kit)
 
 
+# where each accessory is worn, in the rig's root space (the torso's centre at 0): (target, studs
+# across, turn)
+ACC_VIEW = {
+    "head": ((0.0, 1.75, 0.0), 2.6, 25), "face": ((0.0, 1.6, 0.0), 2.0, 18), "ear": ((0.0, 1.5, 0.0), 2.3, 300),
+    "neck": ((0.0, 0.6, 0.0), 2.8, 12), "chest": ((0.0, 0.5, 0.0), 2.8, 12), "wrist": ((1.5, -0.5, 0.0), 2.3, 35),
+    "hand": ((1.5, -0.85, -0.2), 1.7, 30), "gloves": ((0.0, -0.6, 0.0), 4.4, 15), "waist": ((0.0, -0.85, 0.0), 3.0, 15),
+    "hip": ((1.0, -1.1, -0.1), 2.6, 55), "shoulder": ((0.6, 0.6, 0.0), 3.4, 150), "float": ((0.6, 1.0, 0.3), 5.0, 160),
+    "back": ((0.0, -0.1, 0.0), 6.2, 160),
+}
+
+
+def accessories_sheets(acc, prefix="acc", use_kit=True):
+    """Every piece worn alone, close on where it's worn (dump_layout -- accessories), and each class
+    in six at once."""
+    shots = []
+    for m in acc["shots"]:
+        target, width, turn = ACC_VIEW.get(m.get("spot") or m.get("slot"), ((0.0, 3.0, 0.0), 5.0, 20))
+        shots.append((m, turn, target, width, f"{m['grade']} · {m['name']}"))
+    how = "with the mesh kit" if use_kit else "as parts, no kit"
+    out = [crops(prefix + "_pieces", shots, 8, 230, f"BITLEVELING · ACCESSORIES, EACH WHERE IT'S WORN ({how})", samples=14, use_kit=use_kit)]
+    for row in acc.get("sets", []):
+        cells = [(m, 24, (1.45, (0.0, -0.45, 0.0)), m["name"], None, 4) for m in row["rigs"]]
+        out.append(grid(prefix + "_sets", cells, 6, 7.0, 1.6, f"BITLEVELING · EACH CLASS IN SIX ACCESSORIES AT ONCE (head, face, neck, ears, wrists, hands, waist, back; {how})", 1800, use_kit, samples=20))
+    return out
+
+
 def bosses_sheet(layout, name="bosses", use_kit=True):
     """The bosses (BossScenes) as they stand in their rooms, each with a boss's extra detail
     (Monsters.bossDetail), three-quarter from the front, larger."""
@@ -1077,6 +1103,12 @@ def main():
         # the world kit on the city, the dungeons and the sparring hall, before and after (world_preview.py)
         import world_preview
         world_preview.main(sys.argv[sys.argv.index("world") + 1:])
+        return
+    if what == "accessories":
+        # (dump_layout -- accessories writes out/accessories.json; BL_NOKIT=1 as parts)
+        acc = json.load(open(os.environ.get("BL_ACC") or os.path.join(OUT, "accessories.json")))
+        use_kit = os.environ.get("BL_NOKIT") != "1"
+        accessories_sheets(acc, os.environ.get("BL_PREFIX", "") + ("" if use_kit else "nokit_") + "acc", use_kit=use_kit)
         return
     if what.startswith("lineups") or what.startswith("faces") or what.startswith("close:"):
         # (the class lineups and the heads: dump_layout -- looks writes out/looks.json)

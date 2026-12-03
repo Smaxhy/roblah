@@ -1464,7 +1464,40 @@ The tabs (`Looks.TABS`):
   growing as you rank up), a grid of every class's six sets to wear in a click, **57 armours**
   (the 21 old ones and the 36 tier recipes), **36 back items**, the weapon, the **rank presence**
   and the aura.
-- **Colours:** every colour on one page. **Accessories:** **115**, up to four at once.
+- **Colours:** every colour on one page.
+- **Accessories:** **167** pieces in **eight slots** (below), up to **six at once**: chips for
+  each slot (how many are on, of how many it holds), every class's pieces or one class's, each
+  card with its grade, its colours and what it does in a life. Picking a head, face or ear piece
+  turns the stage to the face.
+
+**What a Hunter wears (`Hunter/Accessories`).** Every accessory has a stable id (`acc_<slug>`:
+saves, a life's charm and the items that carry its stats point at it), a class ("any" for the
+general set), a grade E..S, a **slot** and a **spot** on the body:
+
+| Slot (`Accessories.SLOTS`) | At once | Pieces |
+|---|---|---|
+| `head` | 1 | circlets, diadems, hairpins, laurels, a halo |
+| `face` | 1 | masks, eye masks, goggles, visors, glasses, veils |
+| `neck` | 2 | pendants, amulets, chains, torcs, chokers, lockets, talismans; brooches and badges on the chest |
+| `ears` | 1 | studs, hoops, drops, cuffs, feathers (a pair) |
+| `wrists` | 2 | bracers, vambraces, bracelets, beads, wraps (right, then left) |
+| `hands` | 2 | rings and signets (right, then left), gloves |
+| `waist` | 2 | belts, chain belts, sashes, knife belts; pouches, charms, books, quivers, vials, daggers, lanterns, censers, a licence at the hip |
+| `back` | 2 | capes, cloaks, wings, shields and quivers carried on the back; mantles, stoles and spaulders on the shoulder; crystals, orbs, runes and blades floating |
+
+- `Accessories.fit(ids)` keeps what can be worn together (a slot up to its max, a spot up to its
+  cap, six in all, first come first kept); `Accessories.toggle` puts one on and makes room;
+  `Accessories.inSlot(slot)`, `Accessories.slot(id)`. `Looks.clean` and `R6Rig` use them.
+- **Wardrobe pieces** (`wear`): gloves, masks, capes, cloaks, wings and things on the back are
+  whole pieces of the look; wearing one puts that piece on in place of the look's own (R6Rig draws
+  it with the piece's own shapes and kit meshes). The gear sets keep the first wave's pieces, so
+  their looks don't change.
+- **Drawn:** a second ring or bracer goes on the left; earrings come in pairs; necklaces hang on
+  two cords to the pendant; torcs and chokers are rings round the neck; eye masks ring the eyes;
+  goggles have glass lenses; a halo floats as beads of light. Every piece asks for a kit mesh (the
+  kit's eighth set), and without the kit is drawn round.
+
+![Each class in six accessories at once, without the kit](images/player_accessories_sets_nokit.jpg)
 
 **The gear tiers (`Looks.GEAR_SETS`).** Every class has a whole set at every rank, E to S (36):
 - **E** is a rookie's practical kit, **D** adds leather and a first pauldron, **C** steel and a
@@ -1519,13 +1552,13 @@ smoothPass):
 
 ![No kit: the fighter, E to S, after (rounded parts)](images/player_nokit_lineup_fighter.jpg)
 
-Accessories, randomize and save work as before; the server checks every field (`Looks.clean`,
+Randomize and save work as before; the server checks every field (`Looks.clean`,
 with `gear` and `presence` defaulting to "none" and "grow" for old saves).
 
 **With the kit (`Hunter/MeshLibrary`, `tools/blender/kit.py`).** Every rig turns into a smooth
 R6 avatar: the body (one torso per build), closed fists round a grip and open hands at rest, a
 nose, the 24 haircuts, and every piece of clothing and gear (the seventh set of the kit: 55
-roles for the player's model). See [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
+roles for the player's model; the eighth: 8 for what it wears). See [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
 
 ![The fighter, E to S, with the kit](images/player_lineup_fighter.jpg)
 
@@ -1564,7 +1597,7 @@ lune run tests/live_ui_check                    # the news board, the R6 creator
 lune run tests/cinematics_check                 # every cutscene plays, skips, queues and gives everything back; the player camera
 lune run tools/vfx/cine_sheet.luau && python3 tools/vfx/render_cine.py   # keyframes of every cutscene (tools/vfx/shots/cine_sheet.png)
 lune run tests/outfits_check                    # every outfit option, preset and accessory builds; old saves load
-lune run tests/player_look_check                # the gear tiers, the kit's player roles, the rank's presence, the effects on a body, the stances
+lune run tests/player_look_check                # the gear tiers, the kit's player roles, the rank's presence, the effects on a body, the stances, accessories in eight slots
 lune run tests/plugin_check                     # the Studio plugin (after bash tools/build_plugin.sh)
 python3 tests/bridge_check.py                   # the Studio bridge
 tools/blender/run.sh                            # the Blender mesh kit and its previews

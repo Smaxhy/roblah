@@ -56,7 +56,7 @@ tools/blender/run.sh                 # sets up Blender on first run, then does a
    writes each part's size, position, colour and **role** to `out/layout.json`. A role is a
    monster's head, a beast's leg, a wing, a blade, a crossguard, a pauldron, a cape...
    (`Hunter/MeshLibrary.roleOf`).
-2. `kit.py` models **one mesh per role (268)** in the part's own space, fitted to its box. Each
+2. `kit.py` models **one mesh per role (276)** in the part's own space, fitted to its box. Each
    shape is built from code: rounded boxes bent, tapered and roughened; shapes turned on an axis
    for limbs, horns, tails and crystals; flat outlines for wings, blades, axe heads, shields and
    capes; and **sculpted solids** (`sdf.py`): spheres, ellipsoids, tapered capsules, rounded
@@ -262,8 +262,21 @@ works.
   `out/kit.json` (`tests/player_look_check` checks they agree).
 - Thin shells resist one decimation pass: `squeeze` decimates again to the role's budget.
 
+**The eighth set: what a Hunter wears (8 roles, also in `MeshLibrary.PLAYER_ROLES`).** Small, a
+few hundred triangles each: `ring_band` (a ring's band and bezel, riding the fist round the index
+finger), `pendant_drop` (a teardrop for crystal drops and earrings), `medallion` (a round piece
+with a rim and a boss: lockets, holy suns, coins, medals, brooches, charms), `chain_v` (a
+necklace's chain, high at the back and dipping to a point at the front), `torc` (a twisted neck
+ring open at the front, its ends knobbed), `goggles` (two lens cups and a bridge), `mask_domino`
+(an eye mask curved round the face, two eye holes, swept to points at the temples) and
+`visor_band` (a band wrapped across the eyes). The other accessories wear the gear's meshes
+(`circlet_ornate`, `leaf_crown`, `halo_ring`, `crystal_pendant`, `guild_badge`, `licence_card`,
+`pauldron_round`, `loop_x` for hoops and ear cuffs) or what their names give (bracers, belts,
+pouches, quivers). Without the kit every piece is drawn round: balls, discs, rings round the neck
+and head, ellipsoids (`tests/player_look_check` 9 checks no accessory is left a box).
+
 **The triangle budget.** The heaviest dressed character is now a gear set (ranger S, about
-28,600 triangles, under the 30k budget); the bands every rig wears many of are lighter (224
+28,600 triangles, under the 30k budget; six accessories on the healer's S set, about 28,200); the bands every rig wears many of are lighter (224
 triangles, from 440).
 
 ![The fighter, E to S, with the kit](images/player_lineup_fighter.jpg)
@@ -279,6 +292,11 @@ and lights; heads with every expression and haircut), then:
 - **without the kit:** `NOKIT=1 lune run tools/blender/dump_layout.luau -- looks` and
   `BL_NOKIT=1 preview.py lineups`: the characters as parts, as a place with no kit shows them.
   The dump records each part's SpecialMesh and the previews draw it (a sphere, the classic head).
+- **accessories:** `lune run tools/blender/dump_layout.luau -- accessories` (`NOKIT=1` as parts,
+  `ACC_IDS=a,b` some pieces) then `preview.py accessories` (`BL_NOKIT=1`): each piece close on
+  where it's worn (`out/acc_pieces.png`) and each class in six at once (`out/acc_sets.png`).
+
+![Accessories, each where it's worn, without the kit](images/player_accessories_nokit.jpg)
 
 **Effects on a Hunter's body.** `lune run tools/vfx/player_fx_sheet.luau && python3
 tools/vfx/render_fx.py player` draws client/PlayerFx's effects (`tools/vfx/shots/player_fx_sheet.png`).

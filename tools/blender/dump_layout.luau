@@ -492,6 +492,68 @@ local function glowOf(model, origin)
 	return out
 end
 
+-- `-- accessories`: pieces worn one at a time (close crops of where each is worn) and each class in
+-- six at once -> out/accessories.json (tools/blender/preview.py accessories; NOKIT=1 as parts;
+-- ACC_IDS=a,b,c picks the pieces)
+if table.find(process.args, "accessories") then
+	local Accessories = Loader.require(shared.Hunter.Accessories)
+	local NOKIT = process.env.NOKIT == "1"
+	local function rig(look: any, rank: number?, cls: string?)
+		local m = R6Rig.build(look, { rank = rank or 3, class = cls, weapon = false, smooth = NOKIT, face = if NOKIT then "parts" else "gui" })
+		return { parts = rigParts(m), face = faceOf(m, m.PrimaryPart.CFrame), glow = glowOf(m, m.PrimaryPart.CFrame) }
+	end
+	local out = { shots = {}, sets = {} }
+	local ids = {}
+	for id in string.gmatch(process.env.ACC_IDS or "", "[%w_]+") do
+		table.insert(ids, id)
+	end
+	if #ids == 0 then
+		for _, a in Accessories.list do
+			table.insert(ids, a.id)
+		end
+	end
+	local base = { skin = "light", hair = "k_wolf", hairDye = "black", top = "tee", topColor = "slate", bottom = "jeans", face = "calm" }
+	if not Looks.find("HAIR", base.hair) then
+		base.hair = Looks.DEFAULT.hair
+	end
+	for _, id in ids do
+		local a = Accessories.find(id)
+		if a then
+			local look = table.clone(base)
+			look.accessories = { a.id }
+			local r = rig(look)
+			r.id, r.name, r.grade, r.slot, r.spot, r.kind = a.id, a.name, a.grade, a.slot, a.spot or a.slot, a.kind
+			table.insert(out.shots, r)
+		end
+	end
+	-- each class in six at once: the most it can wear, its own pieces first, at A-rank
+	local SETS = {
+		fighter = { "acc_victor_laurel", "acc_steel_torc", "acc_war_vambraces", "acc_breach_gauntlets", "acc_champion_belt", "acc_warlord_cape" },
+		mage = { "acc_star_hairpin", "acc_moonstone_locket", "acc_quartz_earring", "acc_archmage_seal", "acc_pocket_grimoire", "acc_starcloak" },
+		assassin = { "acc_shade_domino", "acc_nightfall_eye", "acc_onyx_cuff", "acc_grip_gloves", "acc_hip_dagger", "acc_long_shadow_wings" },
+		tanker = { "acc_gate_respirator", "acc_bastion_torc", "acc_bulwark_vambraces", "acc_plate_gauntlets", "acc_iron_will_girdle", "acc_commander_cape" },
+		ranger = { "acc_tracker_visor", "acc_falcon_hairpin", "acc_starfall_pendant", "acc_sylvan_bracers", "acc_storm_quiver", "acc_feather_cloak" },
+		healer = { "acc_dawn_diadem", "acc_pearl_drops", "acc_heart_of_dawn", "acc_mender_gloves", "acc_wisp_lantern", "acc_mana_wings" },
+	}
+	local row = { name = "Six at once", rigs = {} }
+	for _, cls in Looks.CLASSES do
+		local list = SETS[cls.id]
+		if list then
+			local look = Looks.applyPreset(Looks.DEFAULT, Looks.classPreset(cls.id, 3))
+			look.skin = ({ fighter = "light", mage = "fair", assassin = "olive", tanker = "bronze", ranger = "warm", healer = "porcelain" })[cls.id]
+			look.accessories = list
+			local r = rig(look, 3, cls.id)
+			r.name, r.class = cls.name, cls.id
+			table.insert(row.rigs, r)
+		end
+	end
+	table.insert(out.sets, row)
+	local path = process.env.ACC_OUT or "tools/blender/out/accessories.json"
+	fs.writeFile(path, serde.encode("json", out, false))
+	print(string.format("wrote %s: %d pieces, %d sets", path, #out.shots, #row.rigs))
+	return
+end
+
 -- `-- looks`: the characters as the class lineups and the face close-ups show them -> out/looks.json
 -- (tools/blender/preview.py lineups | faces): every class from E-rank to S-rank in the outfit
 -- "wear my class" gives at that rank, weapon in hand; and heads with every expression and haircut

@@ -2831,7 +2831,7 @@ local function accessoryOn(ctx: any, a: any, n: number)
 			R("Pauldron", V(1.34, 0.48, 1.34), at(0.08, 0.9, 0) * rot(0, 0, -13), c, MET)
 			R("PauldronTrim", V(1.36, 0.07, 1.36), at(0.08, 0.68, 0) * rot(0, 0, -13), gem, gemMat)
 		elseif k == "mantle" then
-			R("MantleShoulder", V(1.24, 0.5, 1.24), at(0.04, 0.82, 0) * rot(0, 0, -8), c)
+			styled(R("MantleShoulder", V(1.24, 0.5, 1.24), at(0.04, 0.82, 0) * rot(0, 0, -8), c), "pauldron_round")
 			role(T("Cape", V(1.2, 2.3, 0.08), at(0.5, -0.15, BZ + 0.14) * rot(-5, 0, -3), c), "cape_skinned")
 			T("CapeHem", V(1.2, 0.08, 0.1), at(0.56, -1.3, BZ + 0.24) * rot(-5, 0, -3), gem, gemMat)
 		elseif k == "stole" then
