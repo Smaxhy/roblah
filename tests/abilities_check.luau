@@ -1408,7 +1408,8 @@ do
 			check(entered and ch ~= nil and ch:GetAttribute("Dungeon") ~= nil and life1.battle ~= nil and life1.battle.physical == true, "going in puts the Hunter's own character in a dungeon")
 			check(root ~= nil and root.Position.Y < -1000, "built well away from the city's streets")
 			local v = lastDungeon(n0)
-			check(type(v) == "table" and v.state == "enter" and v.room and v.room.count == 2 and v.rank == 3 and v.potions == 2, "and tells the player where they are: the room, the rank, the potions")
+			-- (a C-rank raid walked: its five halls and its boss room, DungeonBuilder.HALLS)
+			check(type(v) == "table" and v.state == "enter" and v.room and v.room.count == 6 and v.rank == 3 and v.potions == 2, "and tells the player where they are: the room (of " .. tostring(v and v.room and v.room.count) .. "), the rank, the potions")
 			local _, why = sim:battleAct(life1, "push", nil)
 			check(life1.battle ~= nil and why ~= nil, "a raid being walked isn't played as turns")
 			local inst = D.of(serverPlayer)
@@ -1735,7 +1736,7 @@ do
 					end
 				end
 			end
-			check(doors == 1, "clearing the halls opens the way to the boss room (" .. doors .. " door)")
+			check(doors == #inst.rooms - 1, "clearing each hall opens the way on, to the boss room at last (" .. doors .. " doors)")
 			check(bossSeen and marked > 0, "the boss room holds the boss, and its heavy blows are marked on the floor before they land (" .. marked .. ")")
 			check(phases >= 1, "hurt enough, the boss changes")
 			check(inst.done and inst.state == "won" and life1.battle == nil and life1.battleDone and life1.battleDone.outcome == "won" and life1.money > money, "bringing the boss down clears the Gate, and the raid pays the life")

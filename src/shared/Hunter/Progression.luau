@@ -94,6 +94,11 @@ Progression.XP = {
 	gateFled = 0.25, -- of that, for pulling out alive
 	gateLost = 0.35, -- of that, for a raid that went down fighting
 	practice = 0.5, -- x, for the Association's practice Gate (safe: nobody dies in practice)
+	-- (a walked Gate holds three to nine times the monsters a raid once did: its plain monsters
+	-- are worth a share of a kill, less the higher the rank, and a later wave less again;
+	-- bosses, mid-bosses, elites and the clear itself pay in full)
+	dungeonKill = { 0.6, 0.5, 0.42, 0.34, 0.28, 0.22 },
+	laterWave = 0.7,
 	boss = 3, -- x a kill's, for a Gate's boss
 	elite = 2, -- x a kill's, for an elite (a monster with an affix: armored, vampiric, volatile...)
 	watch = { 50, 65, 85, 115, 160, 220 }, -- stood by a Gate until the raid closed it

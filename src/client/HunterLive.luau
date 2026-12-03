@@ -1575,6 +1575,49 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end
+	-- (the dungeon's own moments: a new wave pouring in, an elite's shield, a quiet room, a
+	-- Hunter freed from a cage, a room coming down)
+	function COMBAT_FX.wave(d: any)
+		if d.at and near(d.at, 400) then
+			local at = v3(d.at)
+			CombatWorld.word(at + Vector3.new(0, 6, 0), string.format("WAVE %d / %d", tonumber(d.wave) or 2, tonumber(d.waves) or 2), K.danger)
+			pcall(CombatFx.slam, at, 14, Color3.fromRGB(255, 90, 80), true)
+		end
+	end
+	function COMBAT_FX.shield(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at)
+			if d.broke then
+				pcall(CombatFx.shards, at, 14, Color3.fromRGB(170, 210, 255), 6)
+				pcall(CombatFx.flash, at, Color3.fromRGB(200, 230, 255), 8)
+				CombatWorld.word(at + Vector3.new(0, 5, 0), "SHIELD BROKEN", K.gold)
+			else
+				pcall(CombatFx.sphere, at, Color3.fromRGB(150, 200, 255), 4, 7, 0.45, Enum.Material.ForceField)
+			end
+		end
+	end
+	function COMBAT_FX.rest(d: any)
+		if d.at and near(d.at, 400) then
+			local at = v3(d.at)
+			pcall(CombatFx.groundRing, at, Color3.fromRGB(110, 230, 150), 12, {})
+			pcall(CombatFx.light, at + Vector3.new(0, 3, 0), Color3.fromRGB(140, 255, 180), 2, 10, 24, 2.5)
+		end
+	end
+	function COMBAT_FX.rescued(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at)
+			pcall(CombatFx.flourish, at, "holy", 1.2)
+			CombatWorld.word(at + Vector3.new(0, 5, 0), "RESCUED: " .. string.upper(tostring(d.name or "A HUNTER")), K.heal)
+		end
+	end
+	function COMBAT_FX.collapse(d: any)
+		if d.at and near(d.at, 400) then
+			local at = v3(d.at)
+			pcall(CombatFx.shakeAt, at, 0.8, 200)
+			pcall(CombatFx.debris, at + Vector3.new(0, 20, 0), 12, Color3.fromRGB(110, 100, 90), 30, 1.2)
+			CombatWorld.word(at + Vector3.new(0, 8, 0), "THE ROOM IS COMING DOWN", K.danger)
+		end
+	end
 	function COMBAT_FX.stagger(d: any)
 		if d.at and near(d.at) then
 			CombatWorld.word(v3(d.at) + Vector3.new(0, 4, 0), "STAGGERED", K.gold)

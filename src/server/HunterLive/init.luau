@@ -383,6 +383,11 @@ function HunterLive.install(S)
 		if Prog then
 			max, regen = Prog.mana(session, max, regen)
 		end
+		-- (a mana surge in a Gate's room: server/HunterLive/Dungeon marks the character)
+		local surge = player.Character and player.Character:GetAttribute("ManaSurge")
+		if type(surge) == "number" and surge > 1 then
+			regen *= surge
+		end
 		local m = manas[player]
 		local now = os.clock()
 		if not m then
@@ -1351,6 +1356,15 @@ function HunterLive.install(S)
 		if en ~= NO_ENCHANTS then
 			amount *= Enchants.against(en, m.def and m.def.family, m.hum.Health / math.max(1, m.hum.MaxHealth), m.boss or m.elite ~= nil)
 		end
+		-- (a Gate's own say, server/HunterLive/Dungeon: a boss being introduced takes nothing, a
+		-- shielded elite's bubble soaks the blow up)
+		if m.guard then
+			local through, soaked = m.guard(m, amount, crit)
+			amount = through
+			if amount <= 0 then
+				return soaked == true
+			end
+		end
 		m.hum:TakeDamage(amount)
 		-- (enchants: Leech, a little Health back for the one who struck, at most 2% of theirs a blow)
 		if en.leech > 0 and life then
@@ -1386,7 +1400,11 @@ function HunterLive.install(S)
 		end
 		if m.hum.Health <= 0 and life and not m.credited then
 			m.credited = true
-			HW.addHistory(life, { kind = "break", rank = m.rank, role = "fought", won = true, live = true, alive = true })
+			-- (inside a Gate the Gate itself goes on the record, once: only its boss and its elites
+			-- each get a line of their own, or a long raid would push out everything else the life did)
+			if not m.dungeon or m.boss or m.mid or m.elite then
+				HW.addHistory(life, { kind = "break", rank = m.rank, role = "fought", won = true, live = true, alive = true })
+			end
 			if Prog then
 				Prog.kill(m, life)
 			end

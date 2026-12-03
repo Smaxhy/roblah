@@ -124,8 +124,14 @@ if table.find(require("@lune/process").args, "dungeon") then
 	local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
 	local PACK = { cavern = "goblin", mine = "kobold", nest = "spider", fort = "orc", crypt = "skeleton", ruin = "lizardman", grove = "dire_wolf", ice = "frost_wolf", forge = "dwarf_axeguard", hive = "ant_soldier", throne = "demon_soldier", snowfield = "ice_elf_hunter", ridge = "harpy", lair = "dragonkin_drakeling", street = "dire_wolf" }
 	local wanted = {}
+	-- (rank=N: that rank's rooms; walk: the raid as it's walked, every hall and the boss room)
+	local askRank, walk = nil, false
 	for _, a in argv do
-		if a ~= "dungeon" and a ~= "--" then
+		if string.match(a, "^rank=%d$") then
+			askRank = tonumber(string.sub(a, 6))
+		elseif a == "walk" then
+			walk = true
+		elseif a ~= "dungeon" and a ~= "--" then
 			for id in string.gmatch(a, "[^,%s]+") do
 				table.insert(wanted, id)
 			end
@@ -164,7 +170,10 @@ if table.find(require("@lune/process").args, "dungeon") then
 		local world = I.new("Model")
 		local street = theme == "street"
 		local stages = if street then { { kind = "break" } } else { { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = BOSS[theme] } }
-		local rank = if BOSS[theme] and BossScenes.bosses[BOSS[theme]] then BossScenes.bosses[BOSS[theme]].rank else 4
+		local rank = askRank or (if BOSS[theme] and BossScenes.bosses[BOSS[theme]] then BossScenes.bosses[BOSS[theme]].rank else 4)
+		if walk and not street then
+			stages = DB.plan({ rank = rank, kind = "raid", seed = 7 + rank + #theme * 5, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = BOSS[theme] } } })
+		end
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		-- who's in it, for scale: a Hunter at the entry, a few of its monsters in the first room, the
 		-- boss at its spot (the game's own models, as they are built, standing still)
@@ -275,7 +284,23 @@ if table.find(require("@lune/process").args, "dungeon") then
 			{ id = "entry", cam = entryView(first, 5), size = { 960, 540 } },
 		}
 		if #layout.rooms >= 3 then
-			table.insert(views, { id = "hall", cam = entryView(layout.rooms[2], -6), size = { 960, 540 } })
+			-- (a walked raid: the first hall with something standing in it, a mid-boss's room next)
+			local pick = layout.rooms[2]
+			if walk then
+				for _, room in layout.rooms do
+					if room.shape == "pillars" or room.shape == "ledge" or room.shape == "alcoves" then
+						pick = room
+						break
+					end
+				end
+				for _, room in layout.rooms do
+					if room.mid then
+						table.insert(views, { id = "mid", cam = entryView(room, -6), size = { 960, 540 } })
+						break
+					end
+				end
+			end
+			table.insert(views, { id = "hall", cam = entryView(pick, -6), size = { 960, 540 } })
 		end
 		if last.bossSpot then
 			local z = last.center.Z + last.size.Y / 2
@@ -294,7 +319,7 @@ if table.find(require("@lune/process").args, "dungeon") then
 		print(string.format("  %-10s %3d parts %2d lights  rooms: %s", theme, layout.parts, layout.lights, (function()
 			local names = {}
 			for _, room in layout.rooms do
-				table.insert(names, string.format("%s %dx%d", room.name, room.size.X, room.size.Y))
+				table.insert(names, string.format("%s %dx%d%s", room.name, room.size.X, room.size.Y, if room.event then " (" .. room.event .. ")" elseif room.mid then " (mid-boss)" else ""))
 			end
 			return table.concat(names, " | ")
 		end)()))
