@@ -1154,6 +1154,13 @@ function Hud:canAgeOn(): (boolean, string?)
 	if #Sheets.stack > 0 then
 		return false, "sheet"
 	end
+	-- (the party screen, the Auction House, a prompt... opened while the years pass)
+	local okO, over = pcall(function()
+		return ctx.actions.overlayOpen and ctx.actions.overlayOpen()
+	end)
+	if okO and over then
+		return false, "overlay"
+	end
 	if not self.root.Visible then
 		return false, "hidden"
 	end

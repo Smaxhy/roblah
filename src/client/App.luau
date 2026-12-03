@@ -1337,6 +1337,20 @@ function App.start()
 	-- (UI/Hud) THE YEAR BUTTON'S KEYS: Space, or Enter when no button is selected, or a pad's X,
 	-- on the life screen with nothing over it and nothing typed into. Tapped, a year; held, the
 	-- button's hold (2 or 5 years); Esc or a pad's B lets a hold go.
+	-- anything up over the life screen (a sheet, a card, a prompt, the party screen, the Auction
+	-- House, the Forge, a fight, a scene): the year keys wait for it, and so does a run of years.
+	-- Returns the name of what's up, or nil.
+	local function overlayOpen(): string?
+		for _, layer in { sheetColumn, modalColumn, clashColumn, partyGui, cinemaGui, introGui } do
+			for _, c in layer:GetChildren() do
+				if c:IsA("GuiObject") and c.Visible then
+					return c.Name
+				end
+			end
+		end
+		return nil
+	end
+	actions.overlayOpen = overlayOpen
 	-- (by name: an EnumItem as a table key only works where the engine keeps one of each)
 	local AGE_KEYS = { Space = true, Return = true, KeypadEnter = true, ButtonX = true }
 	local function ageKey(input: any): boolean
@@ -1357,7 +1371,7 @@ function App.start()
 		if currentScreen ~= "hud" or not hud.root.Visible or (gui and gui:IsA("ScreenGui") and not gui.Enabled) then
 			return false -- (walking the city turns the menus off: Space is a jump there)
 		end
-		if #Sheets.stack > 0 or closeEvent ~= nil or state.cinema or (side.drawer and side.drawer.isOpen) then
+		if #Sheets.stack > 0 or closeEvent ~= nil or state.cinema or (side.drawer and side.drawer.isOpen) or overlayOpen() then
 			return false
 		end
 		if input.KeyCode ~= Enum.KeyCode.Space and input.KeyCode ~= Enum.KeyCode.ButtonX then
@@ -1847,7 +1861,8 @@ function App.start()
 	end
 	-- the Auction House (client/UI/AuctionUI, under the market's name MarketUI): from the menu,
 	-- the MARKET button, or its stand on Market Street (the server pushes openAuction)
-	function actions.openAuction()
+	-- (its own name: actions.openAuction is the guilds' Gate-rights board, set by UI/GuildUi)
+	function actions.openAuctionHouse()
 		local okA, Auction = pcall(function()
 			return require(UI:WaitForChild("MarketUI", 2)) :: any
 		end)
@@ -2935,7 +2950,7 @@ function App.start()
 		end
 		-- the Auction House: its stand in the city opens it; a sale, a win or an outbid refreshes it
 		if payload.openAuction then
-			actions.openAuction()
+			actions.openAuctionHouse()
 		elseif type(payload.auction) == "table" then
 			pcall(function()
 				(require(UI:WaitForChild("MarketUI", 2)) :: any).refresh()
