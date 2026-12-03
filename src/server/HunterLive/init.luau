@@ -80,6 +80,21 @@ function HunterLive.install(S)
 		return
 	end
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+	-- walked Gates and the sparring hall sit at Y = -1600 (deeper with descents and platform
+	-- falls). Roblox removes unanchored parts, characters included, below the place's
+	-- FallenPartsDestroyHeight (-500 by default). The place file and the plugin's install set
+	-- it to -5000; a place set up any other way gets a loud warning (scripts can't change it).
+	pcall(function()
+		local ws = game:GetService("Workspace")
+		if ws.FallenPartsDestroyHeight > -2500 then
+			local okSet = pcall(function()
+				ws.FallenPartsDestroyHeight = -5000
+			end)
+			if not okSet or ws.FallenPartsDestroyHeight > -2500 then
+				warn("[BitLeveling] Workspace.FallenPartsDestroyHeight is " .. tostring(ws.FallenPartsDestroyHeight) .. ": set it to -5000 in Studio (Workspace properties), or players die on entering a Gate (dungeons are built at Y = -1600)")
+			end
+		end
+	end)
 	-- the Blender mesh kit: in the place already, or fetched by its asset id (Hunter/MeshLibrary)
 	task.spawn(function()
 		-- (published from Studio by the plugin's MeshImport: made from their ids, Hunter/KitFromIds)
@@ -543,7 +558,7 @@ function HunterLive.install(S)
 	local function snapshot(inc: any): any
 		return {
 			id = inc.id, rank = inc.readRank, trueRank = inc.rank, kind = inc.kind, stage = inc.stage,
-			pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }, label = inc.label, red = inc.red == true,
+			pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }, label = inc.label, red = inc.red == true, theme = inc.dungeon,
 			broke = inc.breakOut == true, closing = inc.closing == true, sealed = inc.sealed == true,
 			monsters = inc.monstersLeft or 0, startedAt = inc.wallStart, outcome = inc.outcome,
 			police = inc.police == true, assoc = inc.assoc == true, raid = inc.raidSent == true, inside = inc.inside == true,

@@ -12,6 +12,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
 local Layout = require(script.Parent.Layout)
 local AvatarView = require(script.Parent.AvatarView)
@@ -260,8 +261,33 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 			self.tab[slot] = tab
 			self:render()
 		end)
+		-- (UI/Motion) a tab lifts under the pointer and squashes when pressed
+		Motion.attach(b, { hover = 1.05, press = 0.92 })
+		-- (the lit tab is marked, not read off its colour: that is mid-tween just after a press)
+		b.MouseEnter:Connect(function()
+			if b.BackgroundTransparency < 1 and not b:GetAttribute("Lit") then
+				Kit.tween(b, 0.1, { BackgroundColor3 = C.panelHi })
+			end
+		end)
+		b.MouseLeave:Connect(function()
+			if not b:GetAttribute("Lit") then
+				Kit.tween(b, 0.14, { BackgroundColor3 = C.panelLo })
+			end
+		end)
 		buttons[tab] = b
 	end
+	-- THE ACTIVE TAB'S LIGHT: a bar under the tabs that slides to the one you pick (in a Folder,
+	-- so the tabs' grid leaves it alone)
+	local indicator = new("Frame", {
+		Name = "Indicator",
+		BackgroundColor3 = C.accentHi,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 8, 1, 3),
+		Size = UDim2.new(1 / perRow, -TAB_GAP - 16, 0, 3),
+		ZIndex = 5,
+		Parent = new("Folder", { Name = "IndicatorLayer", Parent = bar }),
+	}, { Kit.round() })
 	hub = false
 	local hubH = if hub then 132 else 0
 	local body = scroller(panel, UDim2.fromOffset(0, barH + 20), UDim2.new(1, 0, 1, -(barH + 22) - hubH))
@@ -329,7 +355,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 			end)
 		end
 	end
-	return { frame = panel, body = body, bar = bar, barH = barH, buttons = buttons, tabs = tabs, slot = slot }
+	return { frame = panel, body = body, bar = bar, barH = barH, buttons = buttons, tabs = tabs, slot = slot, indicator = indicator }
 end
 
 function SidePanel:makeDrawer(width: number, height: number)
@@ -415,6 +441,7 @@ function SidePanel:open(tab: string)
 	d.scrim.Visible = true
 	Kit.tween(d.scrim, 0.25, { BackgroundTransparency = 0.45 })
 	Kit.tween(d.frame, 0.3, { Position = UDim2.fromOffset(8, 8) }, Enum.EasingStyle.Quint)
+	self:seeTab(d.lit or tab)
 end
 
 -- ── data in ─────────────────────────────────────────────────────────────────
@@ -422,6 +449,7 @@ end
 function SidePanel:setLife(view)
 	self.life = view
 	self:render("you", "city", "activities", "story", "family")
+	self:watchLife(view)
 end
 function SidePanel:setMeta(meta)
 	self.meta = meta
@@ -432,8 +460,12 @@ function SidePanel:setDaily(info)
 	self:render("city")
 end
 function SidePanel:setWorld(world)
+	local was = self.world and self.world.id
 	self.world = if world and not world.ended then world else nil
 	self:render("city")
+	if self.world and self.world.id ~= was and self.built then
+		self:markNew("city")
+	end
 end
 function SidePanel:setHolds(list)
 	self.holds = list or {}
@@ -444,6 +476,7 @@ function SidePanel:setChronicle(list)
 	self:render("city")
 end
 function SidePanel:addChronicle(entry)
+	self:markNew("city")
 	table.insert(self.chronicle, 1, entry)
 	while #self.chronicle > 12 do
 		table.remove(self.chronicle)
@@ -468,13 +501,48 @@ function SidePanel:render(...)
 			local tab = if #panel.tabs == 1 then panel.tabs[1] else self.tab[panel.slot]
 			-- (a page under MORE lights MORE)
 			local lit = if UNDER_MORE[tab] then "more" else tab
+			-- (UI/Motion) the light slides to the lit tab, which warms up as the old one cools;
+			-- the page slides in from the side you moved toward
+			local wasLit, wasTab = panel.lit, panel.shown
+			local changed = wasLit ~= nil and wasLit ~= lit
 			for t, b in panel.buttons do
 				local on = t == lit
-				b.BackgroundColor3 = if on then C.accent else C.panelLo
+				b:SetAttribute("Lit", on)
+				if wasLit == nil then
+					b.BackgroundColor3 = if on then C.accent else C.panelLo
+				else
+					Kit.tween(b, 0.16, { BackgroundColor3 = if on then C.accent else C.panelLo })
+				end
 				local word = b:FindFirstChild("Word")
 				if word then
 					word.TextColor3 = if on then C.ink else C.sub
 				end
+				if on and changed then
+					local icon = b:FindFirstChild("Icon")
+					if icon then
+						Motion.pop(icon, 1.25)
+					end
+				end
+			end
+			local at = table.find(panel.tabs, lit)
+			if panel.indicator then
+				panel.indicator.Visible = at ~= nil
+				if at then
+					local pos = UDim2.new((at - 1) / #panel.tabs, 8, 1, 3)
+					if wasLit == nil then
+						panel.indicator.Position = pos
+					else
+						Motion.tween(panel.indicator, 0.3, { Position = pos }, Enum.EasingStyle.Quint)
+					end
+				end
+			end
+			panel.lit = lit
+			panel.shown = tab
+			self:seeTab(lit)
+			local slide = 0
+			if wasTab ~= nil and wasTab ~= tab and at then
+				local from = table.find(panel.tabs, wasLit or "") or at
+				slide = if at >= from then 18 else -18
 			end
 			if wants(tab) then
 				clear(panel.body)
@@ -520,8 +588,127 @@ function SidePanel:render(...)
 				if panel.frame.ZIndex > 2 then
 					Kit.raise(panel.body, panel.frame.ZIndex)
 				end
+				if slide ~= 0 then
+					Motion.slideIn(panel.body, 0, slide, { fade = false })
+				end
 			end
 		end
+	end
+end
+
+-- ── BADGES: a tab with something new on it that you haven't looked at ─────────
+-- What counts as new: someone new in your life (PEOPLE), a story that moved on (STORY), a rank
+-- or form you've grown into (YOU), the City's news (CITY), Archive finds (MORE, from the app).
+-- Looking at the tab clears it. On a phone the same badges sit on the HUD's tabs (Hud:setNavBadge).
+local NAV_OF = { family = "family", story = "story", you = "you", city = "city", more = "menu" }
+
+function SidePanel:badgeTab(tab: string, count: number)
+	self.badges = self.badges or {}
+	local was = self.badges[tab] or 0
+	self.badges[tab] = count
+	for _, panel in { self.left, self.right, self.drawer } do
+		local b = panel and panel.buttons[tab]
+		if b then
+			local badge = b:FindFirstChild("NewBadge")
+			if count <= 0 then
+				if badge then
+					badge.Visible = false
+				end
+			else
+				if not badge then
+					badge = new("TextLabel", {
+						Name = "NewBadge",
+						AnchorPoint = Vector2.new(1, 0),
+						Position = UDim2.new(1, -3, 0, 3),
+						Size = UDim2.fromOffset(14, 14),
+						BackgroundColor3 = C.crimson,
+						Text = "",
+						FontFace = F.display,
+						TextSize = 10,
+						TextColor3 = C.text,
+						ZIndex = (b.ZIndex or 2) + 3,
+						Parent = b,
+					}, { Kit.round() })
+				end
+				badge.Text = if count > 1 then tostring(math.min(count, 99)) else ""
+				badge.Size = if count > 1 then UDim2.fromOffset(16, 16) else UDim2.fromOffset(10, 10)
+				badge.Visible = true
+				if count > was then
+					Motion.pulse(badge, 3)
+				end
+			end
+		end
+	end
+	local hud = self.ctx.hud
+	if hud and hud.setNavBadge and NAV_OF[tab] then
+		hud:setNavBadge(NAV_OF[tab], count)
+	end
+end
+
+-- something new on a tab (the app's Archive finds); n: how many
+function SidePanel:markNew(tab: string, n: number?)
+	if self:showing(tab) then
+		return
+	end
+	self:badgeTab(tab, ((self.badges and self.badges[tab]) or 0) + (n or 1))
+end
+
+-- is that tab on screen right now (docked and picked, or in the open drawer)?
+function SidePanel:showing(tab: string): boolean
+	for _, panel in { self.left, self.right } do
+		if panel and panel.lit == tab then
+			return true
+		end
+	end
+	local d = self.drawer
+	return d ~= nil and d.isOpen == true and d.lit == tab
+end
+
+function SidePanel:seeTab(tab: string)
+	if self.badges and (self.badges[tab] or 0) > 0 and self:showing(tab) then
+		self:badgeTab(tab, 0)
+	end
+end
+
+-- what the life shows on each tab, as a few words: when one changes while its tab is hidden,
+-- the tab gets a badge
+function SidePanel:watchLife(view: any)
+	if type(view) ~= "table" then
+		return
+	end
+	local rels = 0
+	for _, r in view.relations or {} do
+		if type(r) == "table" and r.alive ~= false then
+			rels += 1
+		end
+	end
+	local story = view.story
+	local done = 0
+	for _, ch in (type(story) == "table" and story.chapters) or {} do
+		if ch.state == "done" then
+			done += 1
+		end
+	end
+	local sig = {
+		family = rels,
+		story = (if type(story) == "table" then tostring(story.name) else "") .. ":" .. tostring(done),
+		you = tostring(view.form and view.form.id) .. ":" .. tostring(view.hunterClass),
+	}
+	local seen = self.lifeSig
+	self.lifeSig = sig
+	if not seen or seen.id ~= view.id then
+		sig.id = view.id -- (a new life: nothing on it is "new" yet)
+		return
+	end
+	sig.id = view.id
+	if sig.family > seen.family then
+		self:markNew("family", sig.family - seen.family)
+	end
+	if sig.story ~= seen.story then
+		self:markNew("story")
+	end
+	if sig.you ~= seen.you then
+		self:markNew("you")
 	end
 end
 

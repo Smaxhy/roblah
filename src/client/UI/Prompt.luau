@@ -6,6 +6,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
 
 local C = Theme.colors
@@ -27,7 +28,6 @@ function Prompt.show(layer: Instance, opts)
 	}, nil, C.accent)
 	Kit.padding(18, 18, 16, 18).Parent = card
 	Kit.list(12).Parent = card
-	local scale = new("UIScale", { Scale = 0.94, Parent = card })
 
 	Kit.text({
 		Text = string.upper(Format.escape(opts.title or "")),
@@ -63,10 +63,14 @@ function Prompt.show(layer: Instance, opts)
 			return
 		end
 		closed = true
+		-- (UI/Motion) out the way it came in: a quick scale down as the scrim fades
+		Motion.exit(card, 0.94)
 		Kit.tween(scrim, 0.15, { BackgroundTransparency = 1 })
-		task.delay(0.15, function()
-			scrim:Destroy()
-			card:Destroy()
+		task.delay(0.16, function()
+			pcall(function()
+				scrim:Destroy()
+				card:Destroy()
+			end)
 		end)
 	end
 
@@ -80,6 +84,10 @@ function Prompt.show(layer: Instance, opts)
 			order = i,
 			zIndex = 2,
 			onClick = function()
+				-- (one answer: the first press closes it, and the others do nothing)
+				if closed then
+					return
+				end
 				close()
 				if b.onClick then
 					b.onClick()
@@ -88,7 +96,8 @@ function Prompt.show(layer: Instance, opts)
 		})
 		btn.Parent = row
 	end
-	Kit.tween(scale, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+	-- (UI/Motion) a quick scale up as the scrim fades in
+	Motion.enter(card, 0.94)
 	return close
 end
 
