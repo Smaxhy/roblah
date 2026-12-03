@@ -321,7 +321,7 @@ def stage_models(which, layout, args):
     cyclorama((centre.x, centre.y), lo.z, max(hi.x - lo.x, hi.z - lo.z) * 2.2 + 10, (hi.z - lo.z) * 2.2 + 6)
     lens = 85 if which == "heroes" else 60
     aspect = args.size[0] / args.size[1]
-    dist = fit_distance(max((hi.z - lo.z) / 2 + 0.3, (hi.x - lo.x) / 2 / aspect + 0.3), lens, aspect=aspect, margin=1.12)
+    dist = fit_distance(max((hi.z - lo.z) / 2 + 0.2, (hi.x - lo.x) / 2 / aspect + 0.2), lens, aspect=aspect, margin=0.98)
     # focus on the faces/heads: two thirds up the subject
     focus = Vector((centre.x, centre.y, lo.z + (hi.z - lo.z) * 0.72))
     return {"target": centre, "focus": focus, "dist": dist, "lens": lens, "radius": radius, "names": [m.get("name") or m.get("preset") for m in models]}

@@ -768,7 +768,9 @@ def finish(W, F, budget, thickness=0.035, body_axis=(0.0, 0.0)):
     so.thickness = thickness
     so.offset = 1.0
     so.use_rim = True
-    so.use_even_offset = True
+    # (no even-thickness: at a sharp fold it pushes a vertex out into a long spike)
+    so.use_even_offset = False
+    so.thickness_clamp = 1.0
     tr = ob.modifiers.new("tri", "TRIANGULATE")
     dg = bpy.context.evaluated_depsgraph_get()
     out = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
