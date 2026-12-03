@@ -10,7 +10,8 @@ dump_layout.luau's own) and renders each view twice from the same camera: as par
 without the kit shows) and with the world kit laid on exactly as Hunter/WorldKit.dress does
 (the same variants, looks, boxes; WorldCover parts hidden by the meshes around them). Writes
 tools/blender/out/world/<place>_<view>_before.png and _after.png, and a before | after sheet per
-place (pairs_<place>.jpg). WORLD_SAMPLES (16), WORLD_SCALE (1.0: the views' own sizes).
+place (pairs_<place>.jpg). WORLD_SAMPLES (16), WORLD_SCALE (1.0: the views' own sizes),
+WORLD_VIEW (Standard; AgX keeps the open-sky places' highlights), WORLD_EXPOSURE (0).
 """
 
 import json
@@ -248,7 +249,8 @@ def render(place, view, use_kit, kit_data, path, samples):
         pass
     sc.render.resolution_x, sc.render.resolution_y = W, H
     try:
-        sc.view_settings.view_transform = "Standard"
+        sc.view_settings.view_transform = os.environ.get("WORLD_VIEW", "Standard")
+        sc.view_settings.exposure = float(os.environ.get("WORLD_EXPOSURE", "0"))
     except Exception:
         pass
     wd = bpy.data.worlds.new("w")
