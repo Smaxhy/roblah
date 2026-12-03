@@ -56,7 +56,7 @@ tools/blender/run.sh                 # sets up Blender on first run, then does a
    writes each part's size, position, colour and **role** to `out/layout.json`. A role is a
    monster's head, a beast's leg, a wing, a blade, a crossguard, a pauldron, a cape...
    (`Hunter/MeshLibrary.roleOf`).
-2. `kit.py` models **one mesh per role (212)** in the part's own space, fitted to its box. Each
+2. `kit.py` models **one mesh per role (268)** in the part's own space, fitted to its box. Each
    shape is built from code: rounded boxes bent, tapered and roughened; shapes turned on an axis
    for limbs, horns, tails and crystals; flat outlines for wings, blades, axe heads, shields and
    capes; and **sculpted solids** (`sdf.py`): spheres, ellipsoids, tapered capsules, rounded
@@ -241,6 +241,49 @@ layout, which is how the "before" picture was made.
 sizes, shapes, limbs and role (`out/census.json`).
 
 ![The R6 walk with the kit](images/characters_walk.jpg)
+
+**The seventh set: the player's model (55 roles, `MeshLibrary.PLAYER_ROLES`).** A part asks for
+one of these with its `MeshStyle` attribute; a kit without it gives the part the mesh its
+`MeshRole` or its name gives (a kit-only part with neither stays unseen), so an older kit still
+works.
+- **The gear tiers:** a sculpted and an ornate cuirass, round, layered and winged pauldrons
+  (the layered and winged are the right arm's; R6Rig turns the left one round), a gorget,
+  tassets, greaves, an ornate belt, a crested and a great helm, a peaked hood, a half mask, an
+  ornate circlet, a mitre, a pointed hat, a long coat's skirt, a halo ring.
+- **The accessories:** a mana crystal pendant, a guild badge, a licence card.
+- **The body:** a torso for each build (`body_torso_slim`, `_athletic`, `_broad`, `_heavy`),
+  thicker arms for broad and heavy (`body_arm_r_thick`, `_l_thick`), open hands at rest
+  (`hand_rest_r`, `_l`: the fist's box, so the same kit-only part places either), a nose
+  (`face_nose`, on the flat of the face).
+- **24 sculpted haircuts** (`hair_wolf` ... `hair_shaggy`): each sculpted in the head's space
+  from a cap that stands off the skull by a thickness that changes round the head, cut along a
+  hairline, with locks, falls, tails, buns and braids blended in. R6Rig places the kit-only
+  `HairShell` with each one's own box, `R6Rig.HAIR[role]`, which `kit.py` prints and writes to
+  `out/kit.json` (`tests/player_look_check` checks they agree).
+- Thin shells resist one decimation pass: `squeeze` decimates again to the role's budget.
+
+**The triangle budget.** The heaviest dressed character is now a gear set (ranger S, about
+28,600 triangles, under the 30k budget); the bands every rig wears many of are lighter (224
+triangles, from 440).
+
+![The fighter, E to S, with the kit](images/player_lineup_fighter.jpg)
+![Faces and the sculpted haircuts](images/player_faces.jpg)
+
+**Previews of the gear tiers.** `lune run tools/blender/dump_layout.luau -- looks` writes
+`out/looks.json` (every class's set at each rank, weapon in hand, the rank's aura as its emitters
+and lights; heads with every expression and haircut), then:
+- `preview.py lineups` (or `lineups:fighter,mage`): one picture per class, E to S; the aura is
+  drawn as glowing motes and lights where the game emits it
+- `preview.py close:<class>`: the six sets front and back, close
+- `preview.py faces` (or `faces:Wolf,Hime`; `BL_FACEW=1.6` for the face alone)
+- **without the kit:** `NOKIT=1 lune run tools/blender/dump_layout.luau -- looks` and
+  `BL_NOKIT=1 preview.py lineups`: the characters as parts, as a place with no kit shows them.
+  The dump records each part's SpecialMesh and the previews draw it (a sphere, the classic head).
+
+**Effects on a Hunter's body.** `lune run tools/vfx/player_fx_sheet.luau && python3
+tools/vfx/render_fx.py player` draws client/PlayerFx's effects (`tools/vfx/shots/player_fx_sheet.png`).
+
+![Effects on a Hunter's body](images/player_fx_sheet.jpg)
 
 **Cloth that swings (SmartBone).**
 - **The meshes.** The cape and the scarf in the kit are skinned in Blender: an armature (the cape
