@@ -458,6 +458,36 @@ function App.build(container: Instance, plugin: any, bundled: Instance?): any
 	btn(tr, "Red Gate", 0.25, function()
 		spawn("red", false)
 	end)
+	-- the city's live events (server/HunterLive/Events.luau), on demand
+	local function event(kind: string)
+		local fn = ServerStorage:FindFirstChild("BitLevelingStudio")
+		if not (RunService:IsRunning() and RunService:IsServer() and fn and fn:IsA("BindableFunction")) then
+			log("Play test: run the game and switch to the Server view first.")
+			return
+		end
+		local res = fn:Invoke("event", { kind = kind })
+		log("Play test: " .. tostring(res and (res.toast or res.error) or "no answer"))
+	end
+	local er = row()
+	btn(er, "World boss", 0.34, function()
+		event("worldBoss")
+	end)
+	btn(er, "Break waves", 0.33, function()
+		event("break")
+	end)
+	btn(er, "Gate storm", 0.33, function()
+		event("gateStorm")
+	end)
+	local er2 = row()
+	btn(er2, "Crystal rain", 0.34, function()
+		event("crystalRain")
+	end)
+	btn(er2, "Red alarm", 0.33, function()
+		event("redAlarm")
+	end)
+	btn(er2, "Patrol", 0.33, function()
+		event("patrol")
+	end)
 
 	-- ── BRIDGE ──
 	header("BRIDGE (terminal / AI on this computer)")
