@@ -31,6 +31,8 @@
 	    pages
 	  - the old market's escrow and wallet come home
 	  - the per-server stand-in works, and says so; a live server without stores is closed
+	  - the city's stand: built on the real Market Street, its prompt (B) opens the house, and it
+	    stands clear of every stall and the gate
 	  - FUZZ: random lists, bids, buyouts, cancels, opens, time jumps, players moving between
 	    servers, crashes and store faults, then everything settled: every weapon exists exactly
 	    once, every crystal and core is there, and the money is what it was less the fees and the
@@ -1602,6 +1604,115 @@ Sched.advance(CFG.browseFresh + 1)
 local back = ask(502, "mkSearch", {})
 check(findListing(back, GEARS[311]) ~= nil, "once it's back, the seller's next join puts the listing back in the index")
 
+end
+
+print("\n── the stand on Market Street ──")
+do
+	-- the real city, on @lune/roblox instances; the stand's own pieces through a proxy that
+	-- stands in for Roblox's events (a prompt's Triggered)
+	local REAL = setmetatable({}, { __mode = "k" })
+	local function unwrap(v: any): any
+		return REAL[v] or v
+	end
+	local triggered = nil
+	local function wrap(real: any): any
+		local proxy = {}
+		REAL[proxy] = real
+		return setmetatable(proxy, {
+			__index = function(_, k)
+				if k == "Triggered" then
+					return { Connect = function(_, fn)
+						triggered = fn
+						return { Disconnect = function() end }
+					end }
+				end
+				local v = real[k]
+				if type(v) == "function" then
+					return function(_, ...)
+						local args = table.pack(...)
+						for i = 1, args.n do
+							args[i] = unwrap(args[i])
+						end
+						return v(real, table.unpack(args, 1, args.n))
+					end
+				end
+				return v
+			end,
+			__newindex = function(_, k, v)
+				real[k] = unwrap(v)
+			end,
+		})
+	end
+	local live = roblox.Instance.new("Folder")
+	live.Name = "BitLevelingLive"
+	local Map = Loader.require(serverRoot.HunterLive.Map)
+	local okMap, errMap = pcall(Map.build, live)
+	Loader.globals.Instance = { new = function(className: string)
+		return wrap(roblox.Instance.new(className))
+	end }
+	Loader.globals.game = { GetService = function(_, name)
+		if name == "Workspace" then
+			return { FindFirstChild = function(_, n)
+				return if n == "BitLevelingLive" then live else nil
+			end }
+		end
+		return {}
+	end }
+	local Stand = Loader.require(serverRoot.AuctionHouse.Stand)
+	local used = nil
+	local okStand, errStand = pcall(Stand.build, function(p)
+		used = p
+	end)
+	local street = live:FindFirstChild("MarketStreet", true)
+	local stand = street and street:FindFirstChild("AuctionHouseStand")
+	local prompt = stand and stand:FindFirstChild("AuctionPrompt", true)
+	check(okMap and okStand and stand ~= nil and prompt ~= nil, "the stand builds on Market Street, a prompt on its lectern", tostring(errMap or errStand))
+	if prompt then
+		check(prompt.KeyboardKeyCode == roblox.Enum.KeyCode.B and prompt.GamepadKeyCode == roblox.Enum.KeyCode.DPadLeft and prompt.ActionText == "Auction House", "its key is B (the d-pad's left): clear of the fight's keys and the Forge's J")
+		if triggered then
+			triggered({ UserId = 1 })
+		end
+		check(used ~= nil and used.UserId == 1, "using it opens the Auction House for that player")
+	end
+	-- it stands clear of the stalls, the gate's pillars and the avenue
+	local function box(p: any): (any, any)
+		local h = p.Size / 2
+		return p.Position - h, p.Position + h
+	end
+	local function overlaps(a: any, b: any): boolean
+		local okA, a0, a1 = pcall(box, a)
+		local okB, b0, b1 = pcall(box, b)
+		if not (okA and okB) then
+			return false -- (a part whose box Lune can't read: not one of the street's own)
+		end
+		return a0.X < b1.X and a1.X > b0.X and a0.Y < b1.Y and a1.Y > b0.Y and a0.Z < b1.Z and a1.Z > b0.Z
+	end
+	local clash, paving = nil, nil
+	if stand and street then
+		for _, d in street:GetDescendants() do
+			if d.Name == "Paving" and d:IsA("BasePart") then
+				paving = d
+			end
+		end
+		for _, part in stand:GetDescendants() do
+			if part:IsA("BasePart") then
+				for _, other in street:GetDescendants() do
+					if other:IsA("BasePart") and not other:IsDescendantOf(stand) and other.Name ~= "Paving" and overlaps(part, other) then
+						clash = part.Name .. " in " .. other.Name
+					end
+				end
+				if paving then
+					local p0, p1 = box(paving)
+					local s0, s1 = box(part)
+					if s0.X < p0.X or s1.X > p1.X or s0.Z < p0.Z or s1.Z > p1.Z then
+						clash = part.Name .. " off the paving"
+					end
+				end
+			end
+		end
+	end
+	check(stand ~= nil and paving ~= nil and clash == nil, "it stands on the street's paving, clear of every stall (the weaponsmith's too) and the gate's pillars", clash)
+	Loader.globals.Instance = roblox.Instance
 end
 
 -- ── THE FUZZ ────────────────────────────────────────────────────────────────
