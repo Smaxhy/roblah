@@ -311,7 +311,12 @@ function G.ensure(sim: any, life: any)
 	if def then
 		life.flags["gd_tier_" .. def.tier] = true
 	end
+	-- (what the guild cards wait on: Events/Guild_Life.luau)
 	life.flags.gd_officer = if G.rankOf(life) >= 4 then true else nil
+	life.flags.gd_favoured = if def and (gd.favour or 0) >= 60 then true else nil
+	life.flags.gd_loyal = if def and (gd.loyalty or 0) >= 60 then true else nil
+	life.flags.gd_met_master = if def and gd.met[def.master.name] then true else nil
+	life.flags.gd_met_officer = if def and def.officers[1] and gd.met[def.officers[1].name] then true else nil
 end
 
 -- ── 1. CLAIMS: who holds a Gate's licence ──────────────────────────────────
@@ -866,7 +871,7 @@ function G.apply(sim: any, life: any, id: string): (any?, string?)
 	gd.applied[id] = life.year
 	gd.app = { id = id, year = life.year }
 	count(gd, "applied")
-	local card = if def.entry and def.entry.test == "interview" then "gd_interview" else "gd_trial"
+	local card = (if def.entry and def.entry.test == "interview" then "gd_interview_" else "gd_trial_") .. def.tier
 	local tokens = guildTokens(life, def)
 	tokens.gdRank = "Recruit"
 	sim:push(life, report, { kind = "event", title = "You applied to " .. def.name, thread = "you" })
