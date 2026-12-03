@@ -172,7 +172,7 @@ if table.find(require("@lune/process").args, "dungeon") then
 		local stages = if street then { { kind = "break" } } else { { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = BOSS[theme] } }
 		local rank = askRank or (if BOSS[theme] and BossScenes.bosses[BOSS[theme]] then BossScenes.bosses[BOSS[theme]].rank else 4)
 		if walk and not street then
-			stages = DB.plan({ rank = rank, kind = "raid", seed = 7 + rank, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = BOSS[theme] } } })
+			stages = DB.plan({ rank = rank, kind = "raid", seed = 7 + rank + #theme * 5, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = BOSS[theme] } } })
 		end
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		-- who's in it, for scale: a Hunter at the entry, a few of its monsters in the first room, the
