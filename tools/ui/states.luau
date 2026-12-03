@@ -336,6 +336,51 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-worldboss",
+		note = "A world boss in the city (server/HunterLive/WorldBoss.luau): the events card (its Health and phase, the top damage, your part, the bounty) over the walking HUD, and a Dungeon Break's card under it.",
+		pack = "BitLeveling",
+		after = function(h)
+			if h.liveEventsGui then
+				h.liveEventsGui:Destroy()
+				h.liveEventsGui = nil
+			end
+			States.combatOff(h)
+		end,
+		run = function(h)
+			combat(h, "city")
+			local LiveEvents = h.require(h.clientRoot.LiveEvents)
+			-- (a Hunter walking the city, a little way from both events)
+			local walker = {
+				GetAttribute = function(_, key)
+					return key == "HunterLive" or nil
+				end,
+				FindFirstChild = function(_, name)
+					return if name == "HumanoidRootPart" then { Position = Vector3.new(0, 3, 0) } else nil
+				end,
+			}
+			local st = LiveEvents.init({ gui = h.gui, me = 1, screen = Vector2.new(h.device.width, h.device.height - h.device.inset), character = function()
+				return walker
+			end })
+			h.liveEventsGui = st and st.screen
+			LiveEvents.on({ liveEvents = {
+				{
+					id = 1, kind = "worldBoss", title = "BASTION THE ROCK COLOSSUS", sub = "Risen at the TV tower", rank = 5, at = { 40, 0, -120 }, left = 412,
+					objective = "Bring it down before it sinks back.",
+					boss = { name = "Bastion", title = "The Rock Colossus", hp = 118400, maxHp = 266000, phase = 2, phases = 3 },
+					top = { { name = "Seo-yun Cho", dealt = 31240 }, { name = "Kang Dae-ho", dealt = 28810 }, { name = "Park Min-ji", dealt = 19020 }, { name = "Lee Jun", dealt = 11300 }, { name = "Han So-ra", dealt = 8450 } },
+					mine = { points = 41.5, dealt = 31240, escorted = 0, sealed = 0, crystals = 0, place = 1, of = 9 },
+				},
+				{
+					id = 2, kind = "break", title = "DUNGEON BREAK", sub = "Market street", rank = 3, at = { -160, 0, 60 }, left = 188,
+					objective = "Wave 3 of 5: hold the street.",
+					progress = { have = 3, need = 5, label = "Wave" },
+					mine = { points = 6, dealt = 2400, escorted = 2, sealed = 0, crystals = 0 },
+				},
+			} })
+			h.wait(0.6)
+		end,
+	},
+	{
 		name = "combat-won",
 		note = "GATE CLEARED: how the raid went (time, kills, damage dealt and taken) and the way on.",
 		pack = "BitLeveling",
