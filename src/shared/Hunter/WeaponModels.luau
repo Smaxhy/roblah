@@ -1589,13 +1589,13 @@ BUILD.bardiche = function(ctx, w)
 	local limb = ctx.right
 	local top = shaft(ctx, limb, w.p.len or 5.8, 1.1)
 	local h = 1.9
-	local mid = top * CFrame.new(0, -0.35, -0.4)
-	local main = P(limb, "Blade", V(0.09, h, 0.46), mid, c.blade, METAL)
-	P(limb, "Belly", V(0.09, h * 0.62, 0.26), mid * CFrame.new(0, 0, -0.35), c.blade, METAL)
-	spike(ctx, limb, "Tip", mid * CFrame.new(0, h / 2, -0.05), 0.56, 0.5, 0.09, c.blade, METAL)
-	spike(ctx, limb, "Heel", mid * CFrame.new(0, -h / 2, 0.06) * CFrame.Angles(math.pi, 0, 0), 0.34, 0.45, 0.09, c.blade, METAL)
-	P(limb, "Edge", V(0.1, h * 0.62, 0.05), mid * CFrame.new(0, 0, -0.49), c.glow, NEON)
-	P(limb, "EdgeTop", V(0.1, h * 0.3, 0.05), mid * CFrame.new(0, h * 0.42, -0.24) * CFrame.Angles(math.rad(-25), 0, 0), c.glow, NEON)
+	local mid = top * CFrame.new(0, -0.35, -0.5)
+	local main = P(limb, "Blade", V(0.09, h, 0.66), mid, c.blade, METAL)
+	P(limb, "Belly", V(0.09, h * 0.66, 0.34), mid * CFrame.new(0, 0, -0.48), c.blade, METAL)
+	spike(ctx, limb, "Tip", mid * CFrame.new(0, h / 2, -0.05), 0.76, 0.6, 0.09, c.blade, METAL)
+	spike(ctx, limb, "Heel", mid * CFrame.new(0, -h / 2, 0.1) * CFrame.Angles(math.pi, 0, 0), 0.46, 0.5, 0.09, c.blade, METAL)
+	P(limb, "Edge", V(0.1, h * 0.66, 0.05), mid * CFrame.new(0, 0, -0.66), c.glow, NEON)
+	P(limb, "EdgeTop", V(0.1, h * 0.3, 0.05), mid * CFrame.new(0, h * 0.42, -0.36) * CFrame.Angles(math.rad(-25), 0, 0), c.glow, NEON)
 	for k, y in { 0.45, -1.05 } do
 		P(limb, "Lug" .. k, V(0.14, 0.16, 0.24), top * CFrame.new(0, y, -0.1), c.trim, METAL)
 	end
@@ -2432,7 +2432,10 @@ BUILD.parasol = function(ctx, w)
 	for k = 0, n - 1 do
 		local a = k / n * math.pi * 2
 		local cf = top * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(-24), 0, 0)
-		local panel = P(limb, "Canopy" .. k, V(2 * R * math.sin(math.pi / n) * 0.55, 0.04, R), cf * CFrame.new(0, 0, -R / 2), if k % 2 == 0 then c.blade else c.blade:Lerp(c.trim, 0.3), FABRIC)
+		-- a triangle of the canopy: wide at the rim, to a point at the top (two wedges back to back)
+		local col = if k % 2 == 0 then c.blade else c.blade:Lerp(c.trim, 0.3)
+		point2(ctx, limb, "Canopy" .. k, cf * CFrame.new(0, 0, -R) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(0, 0, R90), 2 * R * math.sin(math.pi / n) * 1.04, R, 0.05, col, FABRIC)
+		local panel = P(limb, "CanopyRim" .. k, V(2 * R * math.sin(math.pi / n) * 1.04, 0.06, 0.08), cf * CFrame.new(0, 0, -R + 0.04), c.trim, FABRIC)
 		first = first or panel
 		P(limb, "Rib" .. k, V(0.04, 0.05, R), top * CFrame.Angles(0, a + math.pi / n, 0) * CFrame.Angles(math.rad(-24), 0, 0) * CFrame.new(0, -0.03, -R / 2), c.trim, METAL)
 		if ctx.edge then
