@@ -1252,6 +1252,18 @@ local function weapons(): any
 	return weaponsModule or nil
 end
 HW.weapons = weapons
+-- (v0.20) Hunter/Forge beside it: materials out of Gates, and what a weapon is worth
+local forgeModule: any = nil
+local function forge(): any
+	if forgeModule == nil then
+		local shared = script.Parent.Parent
+		local hunter = shared and shared:FindFirstChild("Hunter")
+		local m = hunter and hunter:FindFirstChild("Forge")
+		forgeModule = if m then require(m :: any) else false
+	end
+	return forgeModule or nil
+end
+HW.forge = forge
 
 -- MP: how much mana a life holds and how fast it comes back. The pool is the rank's, grown by
 -- Intelligence and Mana (the stat in the pack's `will` role), plus whatever the life's traits
@@ -1303,10 +1315,18 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 	if not Weapons or type(spec) ~= "table" or not life.alive then
 		return
 	end
+	local rank = math.clamp(math.floor(spec.rank or math.max(1, HW.playerRank(sim, life))), 1, 6)
+	-- (v0.20) a Gate's spoils always carry materials for the Forge: its crystals, and the boss's
+	-- core when it was a boss room (a loot chance of 3 in 4 or better, or a sure one)
+	local F = forge()
+	if F and not spec.noMats then
+		local boss = spec.chance == nil or spec.chance >= 0.75
+		F.gain(life, F.GAIN.gate[rank], rank, if boss then 1 else 0)
+		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", F.GAIN.gate[rank], if boss then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
+	end
 	if spec.chance and not Rng.chance(life, spec.chance) then
 		return
 	end
-	local rank = math.clamp(math.floor(spec.rank or math.max(1, HW.playerRank(sim, life))), 1, 6)
 	local base, stars, shiny = Weapons.roll(rank, function(n)
 		return Rng.int(life, 1, n)
 	end, function()
@@ -1329,7 +1349,7 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 			table.insert(life.stash, id)
 			table.insert(extra, { kind = "system", text = "It's not better than what you carry. It goes in your stash (sell it in the market)." })
 		else
-			local pay = math.max(1, math.floor(power * 2))
+			local pay = if F then F.sellValue(id) else math.max(1, math.floor(power * 2))
 			life.money += pay
 			table.insert(extra, { kind = "system", text = string.format("Your stash is full. A broker took it for %d million won.", pay) })
 		end

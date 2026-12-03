@@ -27,6 +27,7 @@ local Duels = require(script.Duels)
 local Battles = require(script.Battles)
 local HunterLive = require(script.HunterLive)
 local HunterMarket = require(script.HunterMarket)
+local HunterForge = require(script.HunterForge)
 
 local Server = {}
 
@@ -1480,6 +1481,8 @@ function Server.start()
 	HunterLive.install(S)
 	-- (BitLeveling) the Hunters' Market: weapons between players (server/HunterMarket)
 	HunterMarket.install(S)
+	-- (BitLeveling) the Forge: stars and enchants for your weapons (server/HunterForge)
+	HunterForge.install(S)
 	-- (BitLeveling) bonds with everyone you meet, and a party of NPCs (server/HunterParty)
 	require(script.HunterParty).install(S)
 

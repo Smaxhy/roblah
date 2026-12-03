@@ -40,6 +40,7 @@
 ]]
 
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
+local Enchants = require(script.Parent:WaitForChild("Enchants"))
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
 
 local WeaponModels = {}
@@ -2580,7 +2581,7 @@ function WeaponModels.detach(model: Model)
 			end
 		end
 	end
-	for _, key in { "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle" } do
+	for _, key in { "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle", "WeaponEnchant", "WeaponEnchantColor", "WeaponEnchantLevel" } do
 		model:SetAttribute(key, nil)
 	end
 	-- a fist that wore a gauntlet gets its own look back
@@ -2725,6 +2726,9 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 	if #foci == 0 and #made > 0 then
 		table.insert(foci, made[#made])
 	end
+	for _, f in foci do
+		f:SetAttribute("WeaponFocus", true)
+	end
 	local specs = (AURA[w.element] or AURA.none)(K_SIZE[nStars], K_RATE[nStars], elementColors)
 	local count = if w.element == "none" then (if nStars >= 2 then 1 else 0) else (if nStars >= 2 then 2 else 1)
 	for i = 1, math.min(count, #specs) do
@@ -2757,6 +2761,154 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 	model:SetAttribute("WeaponClass", w.class)
 	model:SetAttribute("WeaponGrade", w.grade)
 	model:SetAttribute("WeaponStyle", if fam then fam.fx else "slash")
+	return made
+end
+
+-- (v0.20) AN ENCHANTED WEAPON LOOKS IT (Hunter/Enchants). On a rig that already carries the weapon
+-- (attach, or R6Rig.build with a weapon), after the mesh kit has dressed it:
+--   an Infusion turns its element: the glowing parts, the element's particles, the trail, the light
+--   a glow and slow motes in the strongest enchant's colour, busier the more levels it carries
+--   a glowing rune chip on the weapon for every enchant, each in its own colour
+--   the trail takes on the enchant's colour; attributes WeaponEnchant (its key),
+--   WeaponEnchantColor, WeaponEnchantLevel (the levels together) for client/WeaponFx
+--	WeaponModels.enchant(model, enchants)   enchants: the list Weapons.parse gives (nil/{} clears)
+local function weaponParts(model: Model): { BasePart }
+	local out = {}
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") then
+			local weld = d:FindFirstChildOfClass("WeldConstraint")
+			local over = weld and weld.Part0
+			if d:GetAttribute("WeaponPiece") or (d:IsA("MeshPart") and over and over:GetAttribute("WeaponPiece")) then
+				table.insert(out, d)
+			end
+		end
+	end
+	return out
+end
+local function infuse(model: Model, el: string, stars: number, shiny: boolean)
+	local e = Weapons.ELEMENTS[el]
+	if not e then
+		return
+	end
+	local ec = { color = c3(e.color), deep = c3(e.deep), light = c3(e.light), glow = c3(e.color) }
+	local parts = weaponParts(model)
+	local foci = {}
+	for _, p in parts do
+		if p.Material == NEON then
+			p.Color = ec.color
+		end
+		if p:GetAttribute("WeaponFocus") then
+			table.insert(foci, p)
+		end
+		for _, d in p:GetChildren() do
+			if d:IsA("ParticleEmitter") and (d.Name == "WeaponAura" or d.Name == "WeaponAura2") then
+				d:Destroy()
+			elseif d:IsA("Trail") and d.Name == "WeaponTrail" and not shiny then
+				d.Color = cs(ec.light, ec.color)
+			elseif d:IsA("PointLight") and d.Name == "WeaponLight" then
+				d.Color = if shiny then ec.color:Lerp(Color3.fromRGB(255, 214, 110), 0.5) else ec.color
+			end
+		end
+	end
+	local specs = AURA[el](K_SIZE[stars], K_RATE[stars], ec)
+	local count = if stars >= 2 then 2 else 1
+	for i = 1, math.min(count, #specs) do
+		for _, f in foci do
+			local spec = table.clone(specs[i])
+			spec.rate = spec.rate / #foci
+			emitter(f, if i == 1 then "WeaponAura" else "WeaponAura2", spec)
+		end
+	end
+	model:SetAttribute("WeaponElement", el)
+end
+function WeaponModels.enchant(model: Model, list: { any }?): { BasePart }
+	-- (an earlier enchant's look comes off first)
+	for _, d in model:GetChildren() do
+		if d:IsA("BasePart") and d:GetAttribute("EnchantPiece") then
+			d:Destroy()
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("ParticleEmitter") and (d.Name == "EnchantGlow" or d.Name == "EnchantMotes") then
+			d:Destroy()
+		end
+	end
+	model:SetAttribute("WeaponEnchant", nil)
+	model:SetAttribute("WeaponEnchantColor", nil)
+	model:SetAttribute("WeaponEnchantLevel", nil)
+	local base = model:GetAttribute("WeaponBase")
+	if not list or #list == 0 or type(base) ~= "string" then
+		return {}
+	end
+	local stars = math.clamp(tonumber(model:GetAttribute("WeaponStars")) or 1, 1, 3)
+	local shiny = model:GetAttribute("WeaponShiny") == true
+	local el = Enchants.element(list)
+	if el and el ~= model:GetAttribute("WeaponElement") then
+		infuse(model, el, stars, shiny)
+	end
+	local prim = Enchants.primary(list)
+	local col = c3(Enchants.color(prim))
+	local total = Enchants.total(list)
+	local parts = weaponParts(model)
+	local foci = {}
+	for _, p in parts do
+		if p:GetAttribute("WeaponFocus") then
+			table.insert(foci, p)
+		end
+	end
+	if #foci == 0 and #parts > 0 then
+		table.insert(foci, parts[1])
+	end
+	local white = Color3.new(1, 1, 1)
+	for _, f in foci do
+		emitter(f, "EnchantGlow", { color = cs(col:Lerp(white, 0.35), col), size = ns(0.1 + total * 0.012, 0), life = { 0.5, 1.1 }, speed = { 0.2, 0.8 }, rate = (2 + total * 0.9) / #foci, spin = 160 })
+		emitter(f, "EnchantMotes", { color = cs(col, col:Lerp(white, 0.5)), size = ns(0.05, 0.16 + total * 0.008), life = { 1.2, 2 }, speed = { 0.05, 0.25 }, accel = Vector3.new(0, 0.5, 0), rate = (1 + total * 0.35) / #foci, transp = ns(0.3, 1), emission = 0.8 })
+		for _, d in f:GetChildren() do
+			if d:IsA("Trail") and d.Name == "WeaponTrail" then
+				d.Color = cs(col:Lerp(white, 0.3), d.Color.Keypoints[#d.Color.Keypoints].Value)
+			end
+		end
+	end
+	-- the rune chips: one an enchant, set along the first focus part's longest side
+	local made = {}
+	local host = foci[1]
+	if host then
+		local sz = host.Size
+		local long = math.max(sz.X, sz.Y, sz.Z)
+		for i, e in Enchants.sorted(list) do
+			local t = (i - 0.5) / #list - 0.5
+			local off
+			if long == sz.Z then
+				off = CFrame.new(sz.X / 2 + 0.03, 0, t * sz.Z * 0.8)
+			elseif long == sz.Y then
+				off = CFrame.new(sz.X / 2 + 0.03, t * sz.Y * 0.8, 0)
+			else
+				off = CFrame.new(t * sz.X * 0.8, sz.Y / 2 + 0.03, 0)
+			end
+			local chip = Instance.new("Part")
+			chip.Name = "WeaponEnchantRune" .. i
+			chip.Size = Vector3.new(0.05, 0.16 + 0.02 * e.lv, 0.16 + 0.02 * e.lv)
+			chip.Color = c3(Enchants.color(e))
+			chip.Material = NEON
+			chip.CanCollide = false
+			chip.CanTouch = false
+			chip.CanQuery = false
+			chip.Massless = true
+			chip.CastShadow = false
+			chip.CFrame = host.CFrame * off * CFrame.Angles(math.rad(45), 0, 0)
+			chip:SetAttribute("WeaponPiece", true)
+			chip:SetAttribute("EnchantPiece", true)
+			local weld = Instance.new("WeldConstraint")
+			weld.Part0 = host
+			weld.Part1 = chip
+			weld.Parent = chip
+			chip.Parent = model
+			table.insert(made, chip)
+		end
+	end
+	model:SetAttribute("WeaponEnchant", Enchants.key(prim))
+	model:SetAttribute("WeaponEnchantColor", col)
+	model:SetAttribute("WeaponEnchantLevel", total)
 	return made
 end
 

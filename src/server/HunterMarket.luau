@@ -9,6 +9,11 @@
 
 	Handlers (Request remote): mkOpen, mkSell, mkCancel, mkBuy
 	Limits: 6 listings a player, prices 1..10,000,000 million won, no buying your own.
+
+	(v0.20) THE FEE: the market keeps 10% of every sale (Hunter/Forge ECONOMY.marketFee), a
+	money sink; the seller is paid the rest and both sides are told. A weapon's enchants ride in
+	its gear id ("...+keen3"), so a listing keeps them, and every row shows them. The suggested
+	price is the weapon's worth, enchants and all (Forge.worth).
 ]]
 
 local Players = game:GetService("Players")
@@ -29,6 +34,7 @@ function HunterMarket.install(S)
 	if not Weapons then
 		return
 	end
+	local Forge = HW.forge and HW.forge()
 	local listings: { any } = {}
 	local serial = 0
 
@@ -38,13 +44,21 @@ function HunterMarket.install(S)
 	end
 
 	local function itemView(gearId: string): any
-		local base, stars, shiny = Weapons.parse(gearId)
+		local base, stars, shiny, list = Weapons.parse(gearId)
 		local def = Content.gear[gearId]
 		if not base or not def then
 			return nil
 		end
 		local w = Weapons.byId[base]
+		local enchants = {}
+		local E = Weapons.Enchants
+		for _, e in E.sorted(list) do
+			table.insert(enchants, { key = E.key(e), id = e.id, lv = e.lv, name = E.name(e), desc = E.describe(e), color = E.color(e) })
+		end
 		return {
+			label = Weapons.label(base, stars, shiny),
+			enchants = enchants,
+			element = Weapons.elementFor(base, list),
 			gear = gearId,
 			name = def.name,
 			base = base,
@@ -56,14 +70,23 @@ function HunterMarket.install(S)
 			effect = def.effect,
 			rarity = def.rarity,
 			desc = w.desc,
-			value = HunterMarket.value(Weapons, base, stars, shiny),
+			value = HunterMarket.value(Weapons, base, stars, shiny, gearId),
 		}
 	end
 
-	-- what a weapon is worth to a broker, about (the market's suggested price)
-	function HunterMarket.value(W: any, base: string, stars: number, shiny: boolean?): number
+	-- what a weapon is worth, about (the market's suggested price: Forge.worth, enchants and all)
+	function HunterMarket.value(W: any, base: string, stars: number, shiny: boolean?, gearId: string?): number
+		if Forge then
+			return Forge.worth(gearId or W.gearId(base, stars, shiny))
+		end
 		local p = W.power(base, stars, shiny)
 		return math.max(1, math.floor(p ^ 1.7 * 3 + 0.5))
+	end
+	local function cut(price: number): (number, number)
+		if Forge then
+			return Forge.marketCut(price)
+		end
+		return 0, price
 	end
 
 	-- escrowed weapons come home, and wallet money is paid in (a server closed mid-sale, or the life ended)
@@ -145,6 +168,7 @@ function HunterMarket.install(S)
 			money = if life then life.money else 0,
 			alive = life ~= nil,
 			odds = Weapons.ODDS,
+			fee = if Forge then Forge.ECONOMY.marketFee else 0,
 		}
 	end
 
@@ -283,17 +307,19 @@ function HunterMarket.install(S)
 		if escrowAt then
 			table.remove(sdata.marketEscrow, escrowAt)
 		end
+		-- (the market keeps its fee; the seller is paid the rest)
+		local fee, paid = cut(listing.price)
 		local slife = lifeOf(sellerSession)
 		if slife then
-			slife.money += listing.price
+			slife.money += paid
 			local sreport = sim.newReport()
-			sim:push(slife, sreport, { kind = "system", tone = "good", text = string.format("%s bought your %s for %d million won.", player.DisplayName, name, listing.price) })
+			sim:push(slife, sreport, { kind = "system", tone = "good", text = string.format("%s bought your %s for %d million won. The market kept %d as its fee: %d million won is yours.", player.DisplayName, name, listing.price, fee, paid) })
 			local res = S.lifeResponse(sellerSession, sreport)
-			res.toast = string.format("SOLD: %s, for %d million won.", name, listing.price)
+			res.toast = string.format("SOLD: %s, for %d million won (%d to you after the market's fee).", name, listing.price, paid)
 			S.pushTo(seller :: Player, res)
 		else
-			sdata.marketWallet = (sdata.marketWallet or 0) + listing.price
-			S.pushTo(seller :: Player, { toast = string.format("SOLD: %s. The money waits for your next life.", name) })
+			sdata.marketWallet = (sdata.marketWallet or 0) + paid
+			S.pushTo(seller :: Player, { toast = string.format("SOLD: %s. %d million won (after the market's fee) waits for your next life.", name, paid) })
 		end
 		refresh(player, session, report)
 		return { ok = true, market = view(player, session), toast = "Bought: " .. name .. "." }

@@ -100,6 +100,23 @@ function HunterLive.install(S)
 	local Looks = require(hunter:WaitForChild("Looks"))
 	local R6Rig = require(hunter:WaitForChild("R6Rig"))
 	local Accessories = require(hunter:WaitForChild("Accessories"))
+	-- (v0.20) ENCHANTS IN THE FIGHT (Hunter/Enchants, Hunter/Forge): what the weapon in hand's
+	-- enchants do here. Grouped: enchantsOf below; weaponMult and combatOf (damage, speed, crits);
+	-- hurt (Executioner, Gatebreaker, Bane, Leech); strikePlayer (Thorns); the attack (Momentum, an
+	-- Infusion's element and its last blow); spawnCharacter (Vigor, the enchanted look); pickUp,
+	-- onChest and onFinish (Fortune, and materials for the Forge)
+	local Forge = require(hunter:WaitForChild("Forge"))
+	local Enchants = Forge.Enchants
+	local WeaponModels = require(hunter:WaitForChild("WeaponModels"))
+	local NO_ENCHANTS = Enchants.live({})
+	local function enchantsOf(life: any): any
+		local id = life and life.gear and life.gear.weapon
+		if type(id) ~= "string" then
+			return NO_ENCHANTS
+		end
+		local at = string.find(id, "+", 1, true)
+		return if at then Enchants.liveOf(string.sub(id, at)) else NO_ENCHANTS
+	end
 
 	local remotes = Shared:WaitForChild("Remotes")
 	local event = Instance.new("RemoteEvent")
@@ -431,6 +448,10 @@ function HunterLive.install(S)
 		out.crit = math.clamp(0.05 + heads * 0.012 + (life.stats.luck or 0) * 0.002, 0.05, 0.6)
 		out.critMult = 1.6 + 0.04 * power
 		out.haste = 1 - math.clamp((life.stats.agility or 0) / 900, 0, 0.3)
+		-- (enchants: Swift, Ruin; Precision and Bulwark came in through the gear def above)
+		local en = enchantsOf(life)
+		out.haste *= en.haste
+		out.critMult += en.critMult
 		return out
 	end
 
@@ -439,7 +460,8 @@ function HunterLive.install(S)
 		if life and Weapons then
 			local base, stars, shiny = Weapons.parse(life.gear and life.gear.weapon)
 			if base then
-				return 1 + Weapons.power(base, stars, shiny) / 12
+				-- (enchants: Keen, an Infusion)
+				return (1 + Weapons.power(base, stars, shiny) / 12) * enchantsOf(life).dmg
 			end
 		end
 		return 1
@@ -837,9 +859,9 @@ function HunterLive.install(S)
 		local life = lifeOf(session)
 		local Weapons = HW.weapons()
 		if life and Weapons then
-			local base, stars, shiny = Weapons.parse(life.gear and life.gear.weapon)
+			local base, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
 			if base then
-				item = { base = base, stars = stars, shiny = shiny }
+				item = { base = base, stars = stars, shiny = shiny, enchants = list }
 			end
 		end
 		-- the charm the life wears (an accessory, Hunter/Accessories) is drawn on the rig too
@@ -850,8 +872,12 @@ function HunterLive.install(S)
 		end
 		local prank = rankOf(session)
 		local model = R6Rig.build(look, { name = player.Name, hair = hair, weapon = item, rank = prank, accessories = worn })
+		-- (enchants: the weapon glows in the enchant's colour, an Infusion recolours it)
+		if item and item.enchants and #item.enchants > 0 then
+			pcall(WeaponModels.enchant, model, item.enchants)
+		end
 		local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
-		hum.MaxHealth = RANK_HP[prank]
+		hum.MaxHealth = math.floor(RANK_HP[prank] * enchantsOf(life).hp + 0.5)
 		hum.Health = hum.MaxHealth
 		hum.WalkSpeed = RANK_SPEED[prank]
 		hum.JumpPower = 50 + prank * 6
@@ -1082,6 +1108,8 @@ function HunterLive.install(S)
 		return not (w and (w.stunUntil or 0) > os.clock())
 	end
 
+	-- (enchants: Thorns hits back through hurt, which is defined further down)
+	local thornsBack: ((any, number, any) -> ())? = nil
 	local function strikePlayer(m: any, victim: Player, amount: number): number
 		local ch = victim.Character
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -1135,6 +1163,13 @@ function HunterLive.install(S)
 		h:TakeDamage(amount)
 		if D then
 			D.took(victim, amount)
+		end
+		if vs and m and not m.rival and thornsBack and amount > 0 then
+			local vlife = lifeOf(vs)
+			local en = enchantsOf(vlife)
+			if en.thorns > 0 then
+				thornsBack(m, amount * en.thorns, vlife)
+			end
 		end
 		fx("dmg", { at = { hp.X, hp.Y + 3, hp.Z }, amount = math.floor(amount + 0.5), kind = "player", player = victim.UserId })
 		return amount
@@ -1311,7 +1346,25 @@ function HunterLive.install(S)
 		if m.armor and not crit and not m.armorOpen then
 			amount *= m.armor
 		end
+		-- (enchants: Executioner, Gatebreaker, Bane)
+		local en = enchantsOf(life)
+		if en ~= NO_ENCHANTS then
+			amount *= Enchants.against(en, m.def and m.def.family, m.hum.Health / math.max(1, m.hum.MaxHealth), m.boss or m.elite ~= nil)
+		end
 		m.hum:TakeDamage(amount)
+		-- (enchants: Leech, a little Health back for the one who struck, at most 2% of theirs a blow)
+		if en.leech > 0 and life then
+			for player in walking do
+				local session = S.sessions[player]
+				if session and lifeOf(session) == life then
+					local ph = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+					if ph and ph.Health > 0 then
+						ph.Health = math.min(ph.MaxHealth, ph.Health + math.min(amount * en.leech, ph.MaxHealth * 0.02))
+					end
+					break
+				end
+			end
+		end
 		local mr = m.model.PrimaryPart
 		if mr then
 			fx("dmg", { at = { mr.Position.X, mr.Position.Y + 2 + (m.def.size or 1) * 2, mr.Position.Z }, amount = math.floor(amount + 0.5), kind = "monster", crit = crit or nil })
@@ -1339,6 +1392,9 @@ function HunterLive.install(S)
 			end
 		end
 		return true
+	end
+	thornsBack = function(m: any, amount: number, life: any)
+		hurt(m, amount, life)
 	end
 	local function slowMonster(m: any, factor: number, seconds: number)
 		local now = os.clock()
@@ -2000,11 +2056,29 @@ function HunterLive.install(S)
 				if Prog then
 					Prog.gateEnd(inst, outcome)
 				end
+				-- (enchants and the Forge: a Gate cleared leaves its crystals and its boss's core)
+				if outcome == "won" then
+					local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+					for who, st in inst.players or {} do
+						local ps = S.sessions[who]
+						local plife = ps and lifeOf(ps)
+						if plife and st ~= "fled" then
+							Forge.gain(plife, Forge.GAIN.clear[r], r, 1)
+							S.pushTo(who, { toast = string.format("Forge spoils: %d mana crystals and %s-rank monster core.", Forge.GAIN.clear[r], HW.rankLetter(r)) })
+						end
+					end
+				end
 			end,
-			-- (a chest opened in a Gate: the bounty board counts it)
+			-- (a chest opened in a Gate: the bounty board counts it; the Forge gets its crystals)
 			onChest = function(player: Player, session: any)
 				if Prog and Prog.chest then
 					Prog.chest(player, session)
+				end
+				local inst = D and D.of(player)
+				local clife = lifeOf(session)
+				if inst and clife then
+					local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+					Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune > 0 then 1 else 0))
 				end
 			end,
 		})
@@ -2214,10 +2288,36 @@ function HunterLive.install(S)
 		local element, power = "none", 1
 		local Weapons = HW.weapons()
 		if life and Weapons then
-			local wbase, stars, shiny = Weapons.parse(life.gear and life.gear.weapon)
+			local wbase, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
 			if wbase then
-				element = Weapons.elementOf(wbase) or "none"
+				element = Weapons.elementFor(wbase, list) or "none"
 				power = Weapons.power(wbase, stars, shiny)
+			end
+		end
+		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
+		local en = enchantsOf(life)
+		if not heavy and not plunge and en.momentum > 0 then
+			mult *= 1 + en.momentum * (math.min(step, 6) - 1)
+		end
+		local function infuse(m: any, dealt: number)
+			local el, lv = en.element, en.elementLv
+			if not el or lv <= 0 or m.hum.Health <= 0 or m.rival then
+				return
+			end
+			if el == "fire" or el == "venom" then
+				burnMonster(m, dealt * 0.02 * lv, player, life)
+			elseif el == "frost" then
+				slowMonster(m, 0.6, 1 + 0.2 * lv)
+			elseif el == "lightning" or el == "earth" then
+				if not m.boss then
+					stunMonster(m, 0.15 + 0.05 * lv)
+				end
+			elseif el == "void" then
+				m.exposeMult, m.exposedUntil = math.max(if (m.exposedUntil or 0) > os.clock() then (m.exposeMult or 1) else 1, 1 + 0.04 * lv), os.clock() + 3
+			elseif el == "holy" then
+				h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * 0.005 * lv)
+			elseif el == "wind" then
+				push(m, root.Position, { knock = 10 + 4 * lv })
 			end
 		end
 		local function land()
@@ -2239,6 +2339,9 @@ function HunterLive.install(S)
 						m.armorOpen = heavy or nil
 						local landed = hurt(m, base * mult * (if crit then cs.critMult else 1), life, crit)
 						m.armorOpen = nil
+						if landed and (heavy or plunge or step >= math.min(4, cs.chain)) then
+							infuse(m, base * mult)
+						end
 						hitAny = hitAny or landed or not m.rival
 						if last and m.hum.Health > 0 and not m.boss and (landed or not m.rival) then
 							-- the last blow of a chain, and any heavy one, staggers what it lands on
@@ -2308,7 +2411,10 @@ function HunterLive.install(S)
 			return
 		end
 		-- (a collector's eye on the chart sells it for more)
-		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) + 0.5))
+		local fortune = enchantsOf(life).fortune
+		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune) + 0.5))
+		-- (a shard of it is kept for the Forge; Fortune finds one more)
+		Forge.gain(life, (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0))
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
 		local res = S.lifeResponse(session, report)
 		res.toast = string.format("+%d million won: a %s mana crystal", pay, HW.rankWord(rank))

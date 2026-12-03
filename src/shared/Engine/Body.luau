@@ -219,9 +219,12 @@ end
 function Body.playerAbilities(self: any, life: any, approach: any, player: any): number
 	local list = {}
 	for _, g in self:gearIn(life) do
-		local a = g.def.ability
-		if type(a) == "table" and (g.def.style == nil or g.def.style == life.style) then
-			table.insert(list, { id = a.id, potency = a.potency or 1, from = g.def.name })
+		-- (gear.abilities: a list, an enchanted weapon's; else gear.ability: one)
+		local many = if type(g.def.abilities) == "table" then g.def.abilities else { g.def.ability }
+		for _, a in many do
+			if type(a) == "table" and (g.def.style == nil or g.def.style == life.style) then
+				table.insert(list, { id = a.id, potency = a.potency or 1, from = g.def.name })
+			end
 		end
 	end
 	for _, a in (approach and approach.abilities) or {} do
