@@ -227,7 +227,7 @@ a boss rush draws its champions from the mid-bosses of the places that share its
 | **The Iron Warcamp** `warcamp` | C B A | arena, linear, branch | Orc, Orc Archer, Orc Shaman, Orc Berserker, Orc Scout | Fire pots | Drill-Sergeant Ruk | Warlord Gorrath Ironhide |
 | **The Ancient Colosseum** `colosseum` | C B A S | arena, rush, linear | Lizardman, Lizardman Shaman, Mimic, Centaur Skirmisher, Lizardman Skirmisher | Spike traps | The Undefeated | The Grand Champion |
 | **The Drowned City** `drowned` | C B A | islands, branch, linear | Lizardman, Lizardman Shaman, Naga, Merfolk Warrior, Lizardman Skirmisher | Undertow | The Harbourmaster | The Kraken Regent |
-| **The Glacier Crevasse** `crevasse` | C B A | descent, islands, linear | Cave Troll, Frost Wolf, Wolf Alpha, Cave Bear, Earth Elemental | Crumbling ice | Bluetooth | The Glacier's Heart |
+| **The Glacier Crevasse** `crevasse` | C B A | descent, islands, linear | Cave Troll, Frost Wolf, Wolf Alpha, Cave Bear, Earth Elemental | Crumbling ice | Old Bluefang | The Glacier's Heart |
 | **The Moonleaf Sanctum** `sanctum` | C B | branch, climb, linear | Forest Elf Warden, Forest Elf Ranger, Centaur Skirmisher, Forest Elf Scout, Vine Lasher | Moonwells | Warden Ithriel | The Moonleaf Oracle |
 | **The Salt Mirage** `saltflat` | C B A | arena, linear | Sand Scorpion, Earth Elemental, Fire Elemental, Tunnel Centipede, Scorpling | Brine pits | The Mirage | The Salt Basilisk |
 | **The Ash Library** `library` | B A | maze, climb, linear | Frost Elemental, Wraith, Gargoyle, Earth Elemental, Fire Elemental | Burning pages | The Archivist's Clerk | The Ash Librarian |

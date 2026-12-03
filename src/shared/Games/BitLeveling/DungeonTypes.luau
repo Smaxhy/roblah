@@ -550,7 +550,7 @@ local list = {
 		ranks = { 3, 4, 5 }, rarity = 0.85, places = { mountain = 3.4 }, wild = true, red = true,
 		families = { "bears", "wolves", "trolls", "elementals" }, foes = "frost wolves, frost trolls and ice bears",
 		layouts = { "descent", "islands", "linear" }, hazard = "Crumbling ice",
-		mid = { name = "Bluetooth", title = "The troll in the ice", monster = "frost_troll" },
+		mid = { name = "Old Bluefang", title = "The troll in the ice", monster = "frost_troll" },
 		boss = {
 			name = "The Glacier's Heart", title = "The cold at the bottom of the crack", kind = "frost_elemental", tall = 15, cause = "Frozen at the bottom of a glacier",
 			moves = { mv("shard", "Ice Lance", "drives a lance of blue ice through you", "bleed"), mv("groan", "The Glacier Moves", "and the walls of the crevasse close a step", "sinking") },
