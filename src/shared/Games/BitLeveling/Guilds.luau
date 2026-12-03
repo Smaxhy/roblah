@@ -573,6 +573,11 @@ local function compact(inc: any): any
 end
 G.compact = compact
 
+local function cap(text: string): string
+	return string.upper(string.sub(text, 1, 1)) .. string.sub(text, 2)
+end
+G.cap = cap
+
 local function where(inc: any): string
 	return tostring(inc.placeName or inc.place or "?") .. ", " .. tostring(inc.city or "?")
 end
@@ -617,7 +622,7 @@ local function gateAlert(kind: string, inc: any, acc: any): any
 	if acc and acc.ok and kind ~= "red" and kind ~= "near" then
 		action = "raid"
 	end
-	return { title = title, text = text, tone = tone, action = action }
+	return { title = title, text = cap(text), tone = tone, action = action }
 end
 
 -- add an alert to the app (newest first; the oldest drop off)
@@ -749,7 +754,7 @@ local function contractOffer(sim: any, life: any, incs: { any })
 	G.addAlert(life, {
 		kind = "contract",
 		title = string.format("CONTRACT · %s · %s", g.short, rw),
-		text = string.format("%s needs a %s Hunter for the Gate at %s: %d million won to go in, and a share of the crystals.", g.name, LETTERS[math.clamp(prank, 1, 6)] .. "-rank", where(inc), fee),
+		text = cap(string.format("%s needs a %s Hunter for the Gate at %s: %d million won to go in, and a share of the crystals.", g.name, LETTERS[math.clamp(prank, 1, 6)] .. "-rank", where(inc), fee)),
 		tone = "good", action = "raid", access = acc, inc = compact(inc), rank = inc.readRank, gateKind = inc.kind, owner = g.name,
 	})
 end
@@ -1512,25 +1517,37 @@ function G.act(sim: any, life: any, id: number): (any?, string?)
 	if not acc.ok then
 		return nil, acc.how
 	end
-	local id2 = G.cardFor(sim, a.inc, acc.route)
+	local id2, why = G.raidCard(sim, life, a.inc, acc)
+	if not id2 then
+		return nil, why
+	end
+	local report = sim.newReport and sim.newReport() or { entries = {} }
+	a.done = true
+	sim:push(life, report, { kind = "event", title = a.title, text = acc.label .. ". " .. acc.how, thread = "you" })
+	sim:advance(life, report)
+	return report, nil
+end
+
+-- put a Gate's raid card up by a route (an alert acted on, a live Gate walked up to): its id
+function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, string?)
+	local id2 = G.cardFor(sim, gateInc, acc.route)
 	if not id2 then
 		return nil, "There's no raid for that Gate."
 	end
 	if table.find(life.queue, id2) or life.flags["hw_on_" .. id2] then
 		return nil, "Another raid of that kind is already waiting for you."
 	end
-	local report = sim.newReport and sim.newReport() or { entries = {} }
-	local inc = table.clone(a.inc)
+	local inc = table.clone(gateInc)
 	inc.player = { role = "raider" }
 	HW.queueCard(sim, life, id2, inc, "raider")
 	-- the card's opening says who you go in with
 	local slot = life.gw and life.gw.byEvent[id2]
 	if slot then
 		slot.route = acc.route
-		slot.key = keyOf(a.inc)
-		local c = life.gd.contracts[keyOf(a.inc)]
-		slot.tokens.gOwner = a.inc.ownerName or "the Association"
-		slot.tokens.gOwnerLine = G.ownerLine(a.inc)
+		slot.key = keyOf(gateInc)
+		local c = life.gd.contracts[keyOf(gateInc)]
+		slot.tokens.gOwner = gateInc.ownerName or "the Association"
+		slot.tokens.gOwnerLine = G.ownerLine(gateInc)
 		slot.tokens.gdFee = tostring((c and c.fee) or 0)
 		local line = G.SCENES[acc.route]
 		if line then
@@ -1539,11 +1556,8 @@ function G.act(sim: any, life: any, id: number): (any?, string?)
 			end))
 		end
 	end
-	a.done = true
 	count(G.state(life), "route_" .. acc.route)
-	sim:push(life, report, { kind = "event", title = a.title, text = acc.label .. ". " .. acc.how, thread = "you" })
-	sim:advance(life, report)
-	return report, nil
+	return id2, nil
 end
 
 -- the openings of the guild routes' raid cards ({gScene})
