@@ -442,6 +442,114 @@ function Builder:box(base: CFrame, w: number, h: number, d: number, color: Color
 	return self:solid(V3(w, h, d), base * CFrame.new(0, h / 2, -(inset or (d / 2 + 0.6))) * CFrame.Angles(0, yaw or 0, 0), color, material, { name = name or "Crate", role = role })
 end
 
+-- ── more of what the places are made of (the places in Themes/ use these) ───
+-- `base` is a wall's foot looking into the room (Builder:along's), `at` a point on the floor.
+-- a column on a plinth with a capital (three parts, solid)
+function Builder:column(at: Vector3, h: number, dia: number, color: Color3, mat: Enum.Material, cap: Color3?): BasePart
+	local p = self:post(at, h, dia, color, mat, { name = "Column", role = "column_round" })
+	self:solid(V3(dia + 1.6, 1.4, dia + 1.6), CFrame.new(at + V3(0, 0.7, 0)), dark(cap or color, 0.15), mat, { shadow = false, name = "Column", role = "plinth" })
+	self:deco(V3(dia + 1.4, 1.2, dia + 1.4), CFrame.new(at + V3(0, h - 0.6, 0)), cap or dark(color, 0.1), mat, { name = "Column", role = "capital_block" })
+	return p
+end
+-- a mushroom: a stem and a cap (the cap lit from inside when it glows; o.solid: its stem is)
+function Builder:mushroom(at: Vector3, h: number, cap: number, stem: Color3, capColor: Color3, glow: boolean?, o: any?): BasePart
+	local s = self:post(at, h, math.max(0.8, cap * 0.18), stem, M.SmoothPlastic, { deco = not (o and o.solid), name = "Glowcap", role = "mushroom_stem" })
+	local c = self:deco(V3(cap * 0.32, cap, cap), CFrame.new(at + V3(0, h + cap * 0.1, 0)) * CFrame.Angles(0, 0, math.rad(90)), capColor, if glow then M.Neon else M.SmoothPlastic, { shape = CYL, name = "Cap", role = "mushroom_cap", transparency = if glow then 0.05 else nil })
+	if glow then
+		self.glows = (self.glows or 0) + 1
+		if self.glows <= LIGHTS_PER_ROOM then
+			self:light(c, capColor, math.min(60, 20 + cap * 2), 1.4)
+		end
+	end
+	return s
+end
+-- a tree: a trunk and a mass of leaves on it, high up
+function Builder:tree(at: Vector3, h: number, dia: number, bark: Color3, leaf: Color3, leafMat: Enum.Material?): BasePart
+	local t = self:post(at, h, dia, bark, M.Wood, { name = "Trunk" })
+	local s = dia * 3.2
+	self:deco(V3(s, s, s), CFrame.new(at + V3(0, h + s * 0.2, 0)), leaf, leafMat or M.LeafyGrass, { shape = BALL, name = "Canopy" })
+	return t
+end
+-- a clump of tall stalks (bamboo, reeds, kelp): n thin posts, leaning a little
+function Builder:stalks(at: Vector3, n: number, h: number, dia: number, color: Color3, mat: Enum.Material, role: string?, solid: boolean?)
+	local r = self.rand
+	for k = 1, n do
+		local off = V3(r(-2.4, 2.4), 0, r(-2.4, 2.4))
+		local hh = h * r(0.7, 1)
+		self:post(at + off, hh, dia, color:Lerp(BLACK, r(0, 0.25)), mat, { deco = not (solid and k == 1), name = "Stalk", role = role or "bamboo_stalk", tilt = CFrame.Angles(0, r(-0.06, 0.06), r(-0.06, 0.06)) })
+	end
+end
+-- a gear on a wall, its hub proud of it
+function Builder:gear(cf: CFrame, dia: number, color: Color3, mat: Enum.Material?)
+	self:deco(V3(1.2, dia, dia), cf * CFrame.Angles(0, math.rad(90), 0), color, mat or M.Metal, { shape = CYL, name = "Gear", role = "gear" })
+	self:deco(V3(1.6, dia * 0.34, dia * 0.34), cf * CFrame.new(0, 0, -0.3) * CFrame.Angles(0, math.rad(90), 0), dark(color, 0.35), mat or M.Metal, { shape = CYL, name = "Gear", cover = true })
+end
+-- shelves against a wall, full of books (or jars, or scrolls): the case and rows of spines
+function Builder:shelf(base: CFrame, w: number, h: number, color: Color3, spines: { Color3 }?, inset: number?)
+	local d = 3.4
+	local into = inset or 0
+	self:solid(V3(w, h, d), base * CFrame.new(0, h / 2, -(d / 2 + into)), color, M.Wood, { name = "Shelf", role = "bookshelf" })
+	local rows = math.max(2, math.floor(h / 4.2))
+	for k = 1, rows do
+		local c = (spines or { rgb(120, 40, 36), rgb(40, 60, 90), rgb(110, 90, 40) })[(k % 3) + 1]
+		self:deco(V3(w - 1, 2.4, 0.3), base * CFrame.new(0, (k - 0.5) * h / rows, -(d + into + 0.1)), c, M.Fabric, { name = "Books", cover = true })
+	end
+end
+-- a headstone and the mound in front of it
+function Builder:grave(base: CFrame, color: Color3, mat: Enum.Material, lean: number?)
+	local r = self.rand
+	local h = r(4, 6.5)
+	self:solid(V3(3.6, h, 0.9), base * CFrame.new(0, h / 2 - 0.4, 0) * CFrame.Angles(lean or r(-0.12, 0.12), 0, r(-0.08, 0.08)), color, mat, { name = "Grave", role = "gravestone" })
+	self:deco(V3(3.2, 0.4, 6), base * CFrame.new(0, 0.12, -3.4), dark(rgb(70, 60, 50), r(0, 0.3)), M.Ground, { name = "Mound" })
+end
+-- is a wall clear here (no way through within reach)? side as Builder:along's, s along it from
+-- its start (the near or far wall's left end, a side wall's near end)
+function Builder:freeWall(room: any, side: string, s: number, reach: number?): boolean
+	local gaps = room.gaps and room.gaps[side]
+	local W = room.W
+	if (side == "near" or side == "far") and (room.gaps == nil or room.gaps.centred ~= false) and math.abs(s - W / 2) < (reach or 20) then
+		return false
+	end
+	for _, g in gaps or {} do
+		local along = if side == "left" or side == "right" then g else g + W / 2
+		if math.abs(s - along) < OW / 2 + (reach or 12) then
+			return false
+		end
+	end
+	return true
+end
+-- a figure of stone on its plinth (nobody in particular)
+function Builder:statue(base: CFrame, h: number, color: Color3, mat: Enum.Material, inset: number?)
+	local at = base * CFrame.new(0, 0, -(inset or 4))
+	self:solid(V3(5.6, 2.4, 5.6), at * CFrame.new(0, 1.2, 0), dark(color, 0.18), mat, { name = "Statue", role = "plinth" })
+	self:solid(V3(3.8, h, 3), at * CFrame.new(0, 2.4 + h / 2, 0), color, mat, { name = "Statue", role = "statue_guardian" })
+end
+-- branching coral: a fan of limbs from one foot
+function Builder:coral(at: Vector3, h: number, color: Color3, glow: boolean?)
+	local r = self.rand
+	for k = 1, 3 do
+		local hh = h * (if k == 1 then 1 else r(0.5, 0.8))
+		local cf = CFrame.new(at) * CFrame.Angles(0, k * 2.1 + r(0, 0.5), 0) * CFrame.Angles(if k == 1 then r(-0.1, 0.1) else r(0.3, 0.55), 0, 0) * CFrame.new(0, hh / 2, 0)
+		self:deco(V3(1.4, hh, 1.4), cf, color:Lerp(WHITE, r(0, 0.25)), if glow and k == 1 then M.Neon else M.SmoothPlastic, { name = "Coral", role = "coral_branch" })
+	end
+end
+-- a pole and the light at its top (a lamp post, a lantern on a stake)
+function Builder:lamppost(at: Vector3, h: number, color: Color3, light: Color3, role: string?)
+	self:post(at, h, 0.8, color, M.Metal, { name = "Lamp", role = role or "banner_pole" })
+	self:glow(at + V3(0, h + 0.8, 0), 1.5, light, 40, 1.8, BALL, "lamp_head")
+end
+-- a frame on a wall with something in it (a mirror, a portrait, a window): o.glass, o.glow
+function Builder:frame(base: CFrame, w: number, h: number, y: number, color: Color3, inside: Color3, o: any?)
+	local cf = base * CFrame.new(0, y, -0.6)
+	self:deco(V3(w + 1.4, h + 1.4, 0.6), cf, color, M.Metal, { name = "Frame", role = (o and o.role) or "mirror_frame" })
+	self:deco(V3(w, h, 0.3), cf * CFrame.new(0, 0, -0.35), inside, if o and o.glow then M.Neon else (if o and o.glass then M.Glass else M.SmoothPlastic), { name = "Pane", transparency = o and o.alpha })
+end
+-- a block on the floor by a wall (a toy block, a salt crystal, a cut stone): turned a little
+function Builder:block(base: CFrame, s: number, color: Color3, mat: Enum.Material, role: string?, inset: number?, solid: boolean?)
+	local fn = if solid == false then self.deco else self.solid
+	return fn(self, V3(s, s, s), base * CFrame.new(0, s / 2, -(inset or (s / 2 + 1))) * CFrame.Angles(0, self.rand(-0.4, 0.4), 0), color, mat, { name = "Block", role = role or "toy_block" })
+end
+
 -- ── the shell: floor, walls, roof, the way on ───────────────────────────────
 -- S = the theme: floor / wall / roof = { color, material }, sky = true (a place under a sky)
 local function trimOf(S: any): (Color3, Enum.Material)
