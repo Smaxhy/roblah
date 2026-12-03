@@ -22,9 +22,18 @@
 
 	Each variant is a gear item in the life sim (id "w_<base>_<stars>" or "..._s" for shiny:
 	Weapons.gearList builds them all) and a 3D model on the R6 rig (Hunter/WeaponModels).
+
+	(v0.20) FIFTEEN FAMILIES A CLASS (90), every family with a weapon at every grade or the next
+	one. A weapon can be ENCHANTED at the Forge (Hunter/Enchants, Hunter/Forge): its enchants ride
+	in its gear id after the rarity, "w_<base>_<stars>[_s]+keen3+infuse_fire1", so they go
+	wherever the weapon goes. Weapons.parse gives them back as a 4th value (a sorted list);
+	Weapons.gearId and Weapons.label take one; Weapons.elementFor is the element an Infusion gave.
 ]]
 
+local Enchants = require(script.Parent:WaitForChild("Enchants"))
+
 local Weapons = {}
+Weapons.Enchants = Enchants
 
 Weapons.GRADES = { "E", "D", "C", "B", "A", "S" }
 Weapons.STARS = {
@@ -120,15 +129,54 @@ Weapons.FAMILIES = {
 	rod = { name = "Rod", stat = "willpower", shape = "even", perk = "life", kind = "staff", hands = 1, class = "healer", fx = "heal" },
 	scepter = { name = "Scepter", stat = "willpower", shape = "sharp", perk = "life", kind = "baton", hands = 1, class = "healer", fx = "heal" },
 	crescent = { name = "Crescent Staff", stat = "willpower", shape = "even", perk = "life", kind = "staff", hands = 1, class = "healer", fx = "heal" },
+
+	-- (v0.20) fifteen families for every class: the new ones, by class
+	falchion = { name = "Falchion", stat = "strength", shape = "sharp", perk = "heads", kind = "saber", hands = 1, class = "fighter", fx = "slash" },
+	warpick = { name = "War Pick", stat = "strength", shape = "heavy", perk = "power", kind = "pickaxe", hands = 1, class = "tanker", fx = "smash" },
+	bardiche = { name = "Bardiche", stat = "strength", shape = "heavy", perk = "guard", kind = "halberd", hands = 1, class = "tanker", fx = "slash" },
+	spikeshield = { name = "Spiked Arm-Shield", stat = "vitality", shape = "guard", perk = "guard", kind = "shield", hands = 2, class = "tanker", fx = "punch" },
+	roundshield = { name = "Round Shield & Axe", stat = "vitality", shape = "guard", perk = "guard", kind = "shield", hands = 2, class = "tanker", fx = "bash" },
+	warclub = { name = "War Club", stat = "strength", shape = "heavy", perk = "guard", kind = "club", hands = 1, class = "tanker", fx = "smash" },
+	shieldspear = { name = "Shield & Spear", stat = "vitality", shape = "guard", perk = "guard", kind = "shield", hands = 2, class = "tanker", fx = "thrust" },
+	tanto = { name = "Tanto", stat = "agility", shape = "sharp", perk = "heads", kind = "knife", hands = 1, class = "assassin", fx = "thrust" },
+	karambit = { name = "Karambits", stat = "agility", shape = "quick", perk = "coins", kind = "daggers", hands = 2, class = "assassin", fx = "slash" },
+	hookswords = { name = "Hook Swords", stat = "agility", shape = "quick", perk = "coins", kind = "saber", hands = 2, class = "assassin", fx = "slash" },
+	sickles = { name = "Twin Sickles", stat = "agility", shape = "quick", perk = "heads", kind = "sickle", hands = 2, class = "assassin", fx = "slash" },
+	shuriken = { name = "Shuriken", stat = "agility", shape = "quick", perk = "heads", kind = "knife", hands = 1, class = "assassin", fx = "throw" },
+	tonfa = { name = "Blade Tonfas", stat = "agility", shape = "even", perk = "coins", kind = "baton", hands = 2, class = "assassin", fx = "punch" },
+	recurve = { name = "Recurve Bow", stat = "agility", shape = "sharp", perk = "heads", kind = "crossbow", hands = 1, class = "ranger", fx = "shot" },
+	compound = { name = "Compound Bow", stat = "agility", shape = "heavy", perk = "power", kind = "crossbow", hands = 1, class = "ranger", fx = "shot" },
+	handbows = { name = "Paired Crossbows", stat = "agility", shape = "quick", perk = "coins", kind = "crossbow", hands = 2, class = "ranger", fx = "shot" },
+	sling = { name = "Sling", stat = "agility", shape = "even", perk = "coins", kind = "whip", hands = 1, class = "ranger", fx = "throw" },
+	boomerang = { name = "Boomerang", stat = "agility", shape = "quick", perk = "heads", kind = "fan", hands = 1, class = "ranger", fx = "throw" },
+	throwingaxes = { name = "Throwing Axes", stat = "agility", shape = "heavy", perk = "power", kind = "axe", hands = 1, class = "ranger", fx = "throw" },
+	blowgun = { name = "Blowgun", stat = "agility", shape = "sharp", perk = "heads", kind = "baton", hands = 1, class = "ranger", fx = "shot" },
+	bolas = { name = "Bolas", stat = "agility", shape = "even", perk = "coins", kind = "chain", hands = 1, class = "ranger", fx = "throw" },
+	spellblade = { name = "Spellblade", stat = "intelligence", shape = "sharp", perk = "mind", kind = "sword", hands = 1, class = "mage", fx = "slash" },
+	twinorbs = { name = "Twin Orbs", stat = "intelligence", shape = "even", perk = "mind", kind = "lamp", hands = 2, class = "mage", fx = "spell" },
+	prism = { name = "Prism", stat = "intelligence", shape = "sharp", perk = "mind", kind = "lamp", hands = 1, class = "mage", fx = "spell" },
+	hourglass = { name = "Hourglass", stat = "intelligence", shape = "even", perk = "mind", kind = "lamp", hands = 1, class = "mage", fx = "spell" },
+	quill = { name = "Rune Quill", stat = "intelligence", shape = "sharp", perk = "mind", kind = "brush", hands = 1, class = "mage", fx = "spell" },
+	runegauntlet = { name = "Rune Gauntlet", stat = "intelligence", shape = "quick", perk = "mind", kind = "gauntlet", hands = 1, class = "mage", fx = "punch" },
+	runestones = { name = "Runestones", stat = "intelligence", shape = "even", perk = "mind", kind = "lamp", hands = 1, class = "mage", fx = "spell" },
+	lotus = { name = "Lotus Staff", stat = "willpower", shape = "even", perk = "life", kind = "staff", hands = 1, class = "healer", fx = "heal" },
+	sundisc = { name = "Sun Disc", stat = "willpower", shape = "even", perk = "life", kind = "fan", hands = 1, class = "healer", fx = "heal" },
+	beads = { name = "Mending Beads", stat = "willpower", shape = "even", perk = "life", kind = "chain", hands = 1, class = "healer", fx = "heal" },
+	vessel = { name = "Light Vessel", stat = "willpower", shape = "even", perk = "life", kind = "censer", hands = 1, class = "healer", fx = "heal" },
+	dewwand = { name = "Dew Wand", stat = "willpower", shape = "sharp", perk = "life", kind = "baton", hands = 1, class = "healer", fx = "heal" },
+	harp = { name = "Healing Harp", stat = "willpower", shape = "even", perk = "life", kind = "tuningfork", hands = 1, class = "healer", fx = "heal" },
+	featherfan = { name = "Feather Fan", stat = "willpower", shape = "sharp", perk = "life", kind = "fan", hands = 1, class = "healer", fx = "gust" },
+	mirror = { name = "Moon Mirror", stat = "willpower", shape = "even", perk = "life", kind = "fan", hands = 1, class = "healer", fx = "heal" },
+	parasol = { name = "Parasol", stat = "willpower", shape = "guard", perk = "life", kind = "umbrella", hands = 1, class = "healer", fx = "bash" },
 }
--- the families in a fixed order (by class, then as listed above)
+-- the families in a fixed order (by class, then as listed above): fifteen a class
 Weapons.FAMILY_ORDER = {
-	"sword", "katana", "odachi", "twinswords", "greatsword", "cleaver", "scythe", "spear", "trident", "axe", "axes", "greataxe", "warhammer", "gauntlets",
-	"shield", "buckler", "towershield", "mace", "hammer", "flail", "halberd", "glaive", "lance",
-	"dagger", "daggers", "rapier", "sai", "katar", "claws", "whip", "chainblade", "kusarigama",
-	"bow", "longbow", "crossbow", "arbalest", "javelin", "kunai", "chakram",
-	"staff", "wand", "orb", "crystal", "tome", "codex", "tablet", "warfan",
-	"censer", "thurible", "bell", "rod", "scepter", "crescent",
+	"sword", "katana", "odachi", "twinswords", "greatsword", "cleaver", "scythe", "spear", "trident", "axe", "axes", "greataxe", "warhammer", "gauntlets", "falchion",
+	"shield", "buckler", "towershield", "mace", "hammer", "flail", "halberd", "glaive", "lance", "warpick", "bardiche", "spikeshield", "roundshield", "warclub", "shieldspear",
+	"dagger", "daggers", "rapier", "sai", "katar", "claws", "whip", "chainblade", "kusarigama", "tanto", "karambit", "hookswords", "sickles", "shuriken", "tonfa",
+	"bow", "longbow", "crossbow", "arbalest", "javelin", "kunai", "chakram", "recurve", "compound", "handbows", "sling", "boomerang", "throwingaxes", "blowgun", "bolas",
+	"staff", "wand", "orb", "crystal", "tome", "codex", "tablet", "warfan", "spellblade", "twinorbs", "prism", "hourglass", "quill", "runegauntlet", "runestones",
+	"censer", "thurible", "bell", "rod", "scepter", "crescent", "lotus", "sundisc", "beads", "vessel", "dewwand", "harp", "featherfan", "mirror", "parasol",
 }
 
 -- base power by grade (E..S): what a ★ weapon adds to its stat's base in a clash
@@ -387,6 +435,187 @@ Weapons.list = {
 	{ id = "verdant_crescent", name = "Verdant Crescent", family = "crescent", grade = 4, element = "earth", c = { rgb(110, 90, 60), rgb(40, 60, 30), JADE, rgb(150, 230, 120) }, p = { len = 5.4, vines = true }, desc = "Living wood. It puts out leaves in spring." },
 	{ id = "halo_crescent", name = "Halo Crescent", family = "crescent", grade = 5, element = "holy", c = { rgb(250, 246, 230), rgb(60, 50, 80), GOLD, HOLY }, p = { len = 5.6, rings = true }, desc = "A ring of light hangs inside the crescent and does not fall." },
 	{ id = "last_light", name = "Last Light Crescent", family = "crescent", grade = 6, element = "holy", c = { rgb(255, 250, 236), rgb(50, 40, 60), GOLD, HOLY }, p = { len = 6, rings = true, gem = true }, desc = "It was lit at the end of the worst raid anyone remembers, and never went out." },
+
+	-- ══ (v0.20) EVERY FAMILY AT EVERY GRADE: gaps filled in the older families ═══════
+	{ id = "training_greatsword", name = "Training Greatsword", family = "greatsword", grade = 2, element = "none", price = 8, c = { IRON, LEATHER, STEEL, MANA }, p = { len = 4, width = 0.55 }, desc = "Blunt for the first year, sharp after. It builds shoulders either way." },
+	{ id = "galley_cleaver", name = "Galley Cleaver", family = "cleaver", grade = 3, element = "none", price = 14, c = { STEEL, DARK, BRASS, MANA }, p = { len = 2.4, width = 0.95 }, desc = "A ship's cook's cleaver, sized up for a C-rank kitchen." },
+	{ id = "harvest_scythe", name = "Harvest Scythe", family = "scythe", grade = 2, element = "none", price = 7, c = { STEEL, WOOD, IRON, MANA }, p = { len = 5 }, desc = "Off a farmhouse wall and into a Gate. It reaps differently now." },
+	{ id = "ironbark_axe", name = "Ironbark Axe", family = "axe", grade = 4, element = "earth", c = { STONE, WOOD, BRONZE, EARTH }, p = { len = 2.8 }, desc = "The haft is Gate-forest ironbark. It has never once splintered." },
+	{ id = "hatchet_pair", name = "Hatchet Pair", family = "axes", grade = 2, element = "none", price = 6, c = { STEEL, WOOD, IRON, MANA }, p = { len = 2.2 }, desc = "Two hardware-store hatchets and an attitude." },
+	{ id = "eclipse_twin_axes", name = "Eclipse Twin Axes", family = "axes", grade = 6, element = "void", c = { rgb(80, 66, 120), OBSIDIAN, VIOLET, VOID }, p = { len = 2.8, double = true, gem = true }, desc = "Each one dims the light a little. Together they make their own dusk." },
+	{ id = "sledge_warhammer", name = "Sledge Warhammer", family = "warhammer", grade = 2, element = "none", price = 7, c = { IRON, WOOD, STEEL, MANA }, p = { len = 4 }, desc = "A demolition sledge with a spike welded on. It opens doors, and whatever waits behind them." },
+	{ id = "builders_hammer", name = "Builder's Hammer", family = "hammer", grade = 2, element = "none", price = 6, c = { IRON, WOOD, STEEL, MANA }, p = { len = 3 }, desc = "A construction-site hammer, a little bigger than any job needs." },
+	{ id = "cadet_halberd", name = "Cadet's Halberd", family = "halberd", grade = 2, element = "none", price = 7, c = { STEEL, WOOD, IRON, MANA }, p = { len = 6 }, desc = "Association academy issue. Every cadet learns to stand behind one." },
+	{ id = "fencing_rapier", name = "Fencing-Hall Rapier", family = "rapier", grade = 2, element = "none", price = 7, c = { STEEL, DARK, SILVER, MANA }, p = { len = 3.4 }, desc = "A sport blade given a real point. The footwork came with it." },
+	{ id = "catclaw_gloves", name = "Cat-Claw Gloves", family = "claws", grade = 2, element = "none", price = 6, c = { STEEL, LEATHER, IRON, MANA }, p = {}, desc = "Three short hooks on each glove. Good for climbing, better for fighting." },
+	{ id = "wyrmclaw", name = "Wyrmclaw Gauntlets", family = "claws", grade = 6, element = "fire", c = { rgb(80, 40, 40), OBSIDIAN, GOLD, EMBER }, p = { big = true }, desc = "Claws as long as daggers, hot enough to glow in the dark." },
+	{ id = "rope_dart_blade", name = "Rope-Dart Blade", family = "chainblade", grade = 2, element = "none", price = 6, c = { STEEL, DARK, IRON, MANA }, p = { len = 2 }, desc = "A short blade on a long chain. Practice first. Then practice more." },
+	{ id = "starchain_blade", name = "Starchain Blade", family = "chainblade", grade = 6, element = "holy", c = { rgb(245, 245, 255), rgb(40, 40, 70), GOLD, HOLY }, p = { len = 2.8 }, desc = "The chain shines like a line of stars when it's thrown." },
+	{ id = "field_kusarigama", name = "Field Kusarigama", family = "kusarigama", grade = 2, element = "none", price = 7, c = { STEEL, WOOD, IRON, MANA }, p = {}, desc = "A sickle, a chain, a weight, and a lot of bruised shins while learning." },
+	{ id = "thunderchain_kusarigama", name = "Thunderchain Kusarigama", family = "kusarigama", grade = 6, element = "lightning", c = { rgb(220, 226, 240), NAVY, GOLD, BOLT }, p = {}, desc = "Lightning runs the length of the chain whenever it's swung." },
+	{ id = "starbolt_crossbow", name = "Starbolt Crossbow", family = "crossbow", grade = 6, element = "holy", c = { rgb(240, 236, 226), rgb(40, 40, 70), GOLD, HOLY }, p = {}, desc = "Its bolts are forged from light and land like falling stars." },
+	{ id = "steel_ring_chakrams", name = "Steel Ring Chakrams", family = "chakram", grade = 2, element = "none", price = 7, c = { STEEL, DARK, IRON, MANA }, p = { size = 1 }, desc = "Two sharpened rings. Throw one, catch one." },
+	{ id = "oak_practice_staff", name = "Oak Practice Staff", family = "staff", grade = 2, element = "none", price = 7, c = { WOOD, DARK, BRASS, MANA }, p = { len = 4.8 }, desc = "A plain oak staff with a crystal chip on top. It conducts, a little." },
+	{ id = "starlight_wand", name = "Starlight Wand", family = "wand", grade = 5, element = "holy", c = { rgb(240, 240, 255), DARK, GOLD, HOLY }, p = { len = 1.9 }, desc = "Its tip leaves a line of small stars hanging in the air." },
+	{ id = "moonglass_orb", name = "Moonglass Orb", family = "orb", grade = 4, element = "frost", c = { rgb(200, 220, 250), NAVY, SILVER, FROST }, p = { size = 0.9 }, desc = "A sphere of pale glass with a slow snowfall inside." },
+	{ id = "quiet_sun_orb", name = "Orb of the Quiet Sun", family = "orb", grade = 6, element = "fire", c = { rgb(255, 200, 120), DARK, GOLD, EMBER }, p = { size = 1.05 }, desc = "A small sun, held still. It is very warm and very patient." },
+	{ id = "students_grimoire", name = "Student's Grimoire", family = "tome", grade = 2, element = "none", price = 8, c = { rgb(60, 70, 110), DARK, BRASS, MANA }, p = { size = 0.9 }, desc = "Half the pages are lecture notes. The other half work." },
+
+	-- ══ (v0.20) THE NEW FAMILIES: four each, low to S ═════════════════════════
+	-- fighter: falchions
+	{ id = "militia_falchion", name = "Militia Falchion", family = "falchion", grade = 1, element = "none", price = 3, c = { STEEL, WOOD, IRON, MANA }, p = { len = 2.6, width = 0.42 }, desc = "A broad chopping blade from a neighbourhood watch armoury. It wants to be swung, not fenced with." },
+	{ id = "saltmarsh_falchion", name = "Saltmarsh Falchion", family = "falchion", grade = 3, element = "frost", c = { rgb(200, 214, 222), SEA, SILVER, FROST }, p = { len = 2.9, width = 0.48 }, desc = "Forged on the coast from a C-rank Gate's ice. Salt never rusts it." },
+	{ id = "cinderfang_falchion", name = "Cinderfang Falchion", family = "falchion", grade = 5, element = "fire", c = { rgb(70, 60, 58), CRIMSON, GOLD, EMBER }, p = { len = 3.2, width = 0.55, gem = true }, desc = "Black steel with a glowing edge that hisses in the rain." },
+	{ id = "tempest_falchion", name = "Tempest Falchion", family = "falchion", grade = 6, element = "lightning", c = { rgb(226, 230, 244), OBSIDIAN, GOLD, BOLT }, p = { len = 3.4, width = 0.6, gem = true }, desc = "Every swing is followed, a heartbeat later, by its own thunder." },
+	-- tanker: war picks, bardiches, arm-shields, round shields, war clubs, shield and spear
+	{ id = "quarry_pick", name = "Quarryman's War Pick", family = "warpick", grade = 2, element = "none", price = 7, c = { IRON, WOOD, STEEL, MANA }, p = { len = 2.8 }, desc = "A mining pick with the handle cut short. It opens shells the way it once opened rock." },
+	{ id = "beetle_breaker_pick", name = "Beetle-Breaker Pick", family = "warpick", grade = 3, element = "earth", c = { STONE, LEATHER, BRONZE, EARTH }, p = { len = 3 }, desc = "Made for armoured insects. The point goes where a hammer can't." },
+	{ id = "rimespike_pick", name = "Rimespike War Pick", family = "warpick", grade = 4, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { len = 3.2 }, desc = "The point is ice, harder than the steel it's set in." },
+	{ id = "skyfallen_pick", name = "Skyfallen Pick", family = "warpick", grade = 6, element = "void", c = { rgb(84, 72, 128), OBSIDIAN, VIOLET, VOID }, p = { len = 3.6, gem = true }, desc = "Its point was a shard of something that fell through an S-rank Gate's sky." },
+	{ id = "night_watch_bardiche", name = "Night Watch Bardiche", family = "bardiche", grade = 1, element = "none", price = 3, c = { STEEL, WOOD, IRON, MANA }, p = { len = 5.4 }, desc = "A long crescent of iron on a pole. The night watch leans on it, and so do goblins, briefly." },
+	{ id = "ashen_bardiche", name = "Ashen Bardiche", family = "bardiche", grade = 3, element = "fire", c = { rgb(110, 100, 96), DARK, BRASS, FIRE }, p = { len = 5.8 }, desc = "The blade is dark with old soot and bright along the edge." },
+	{ id = "galewall_bardiche", name = "Galewall Bardiche", family = "bardiche", grade = 5, element = "wind", c = { rgb(214, 230, 226), SEA, SILVER, WIND }, p = { len = 6.2, gem = true }, desc = "Swung in a circle, it raises a wall of wind no arrow crosses." },
+	{ id = "titanmoon_bardiche", name = "Titanmoon Bardiche", family = "bardiche", grade = 6, element = "holy", c = { rgb(246, 240, 226), rgb(60, 50, 80), GOLD, HOLY }, p = { len = 6.6, gem = true }, desc = "A moon's curve of white steel, carried at the front of S-rank raids." },
+	{ id = "patrol_armshield", name = "Patrol Arm-Shield", family = "spikeshield", grade = 2, element = "none", price = 7, c = { rgb(70, 76, 86), LEATHER, STEEL, MANA }, p = {}, desc = "Strapped to the forearm, a spike in the middle. Riot gear with opinions." },
+	{ id = "porcupine_armshield", name = "Porcupine Arm-Shield", family = "spikeshield", grade = 3, element = "venom", c = { rgb(90, 104, 80), DARK, JADE, VENOM }, p = { spikes = true }, desc = "Quills from a C-rank beast, set in rows. Nothing leans on it twice." },
+	{ id = "bastion_armshield", name = "Bastion Arm-Shield", family = "spikeshield", grade = 4, element = "earth", c = { STONE, DARK, BRONZE, EARTH }, p = { spikes = true, big = true }, desc = "A slab of Gate granite on a steel frame, and a spike as long as a forearm." },
+	{ id = "sunspike_armshield", name = "Sunspike Arm-Shield", family = "spikeshield", grade = 6, element = "holy", c = { rgb(240, 232, 214), rgb(60, 50, 80), GOLD, HOLY }, p = { spikes = true, big = true, gem = true }, desc = "It flares like noon when something strikes it, and strikes back." },
+	{ id = "linden_round", name = "Linden Round Shield & Hatchet", family = "roundshield", grade = 1, element = "none", price = 3, c = { WOOD, LEATHER, IRON, MANA }, p = {}, desc = "Planks of linden wood, an iron rim, a hatchet. Old ways, new monsters." },
+	{ id = "striped_round", name = "Striped Round Shield & Axe", family = "roundshield", grade = 3, element = "none", price = 14, c = { rgb(150, 60, 50), DARK, STEEL, MANA }, p = { studs = true }, desc = "Painted in stripes so the party can find its Tanker in the dark." },
+	{ id = "frostfjord_round", name = "Frostfjord Round Shield & Axe", family = "roundshield", grade = 5, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { studs = true, gem = true }, desc = "Frost creeps across the boards every time it takes a blow." },
+	{ id = "stormwall_round", name = "Stormwall Round Shield & Axe", family = "roundshield", grade = 6, element = "lightning", c = { rgb(200, 206, 220), OBSIDIAN, GOLD, BOLT }, p = { studs = true, gem = true }, desc = "The boss in the middle crackles. So does anything that hits it." },
+	{ id = "oak_war_club", name = "Oak War Club", family = "warclub", grade = 2, element = "none", price = 6, c = { WOOD, LEATHER, IRON, MANA }, p = { len = 3.2 }, desc = "A length of oak bound in iron. Simple tools for simple problems." },
+	{ id = "studded_war_club", name = "Iron-Studded War Club", family = "warclub", grade = 3, element = "none", price = 14, c = { rgb(60, 56, 56), LEATHER, STEEL, MANA }, p = { len = 3.6, studs = true }, desc = "Eight sides, forty studs, one direction: down." },
+	{ id = "magma_war_club", name = "Magma-Core War Club", family = "warclub", grade = 4, element = "fire", c = { rgb(70, 50, 44), DARK, BRASS, EMBER }, p = { len = 3.8, studs = true }, desc = "Cracks run through it, and they glow." },
+	{ id = "mountain_root_club", name = "Mountain-Root War Club", family = "warclub", grade = 6, element = "earth", c = { rgb(110, 96, 80), DARK, GOLD, EARTH }, p = { len = 4.4, studs = true, gem = true }, desc = "Cut from a pillar at the bottom of an S-rank cavern. It still thinks it's holding up a ceiling." },
+	{ id = "phalanx_set", name = "Phalanx Shield & Spear", family = "shieldspear", grade = 1, element = "none", price = 3, c = { BRONZE, WOOD, IRON, MANA }, p = { len = 5 }, desc = "A round bronze shield and a spear: the oldest wall there is." },
+	{ id = "hoplite_set", name = "Hoplite Shield & Spear", family = "shieldspear", grade = 3, element = "earth", c = { BRONZE, LEATHER, GOLD, EARTH }, p = { len = 5.4 }, desc = "Hold the line, and the line holds." },
+	{ id = "tidewall_set", name = "Tidewall Shield & Spear", family = "shieldspear", grade = 5, element = "frost", c = { rgb(160, 200, 220), NAVY, SILVER, FROST }, p = { len = 5.8, gem = true }, desc = "It crossed a flooded A-rank Gate chest-deep and kept the whole party behind it." },
+	{ id = "sunwall_set", name = "Sunwall Shield & Spear", family = "shieldspear", grade = 6, element = "holy", c = { rgb(250, 236, 200), rgb(70, 50, 40), GOLD, HOLY }, p = { len = 6.2, gem = true }, desc = "Light pours off the shield's face. Monsters look away, and that's enough." },
+	-- assassin: tanto, karambits, hook swords, sickles, shuriken, tonfas
+	{ id = "alley_tanto", name = "Alley Tanto", family = "tanto", grade = 1, element = "none", price = 2, c = { STEEL, DARK, BRASS, MANA }, p = { len = 1.1 }, desc = "Short, straight, and quiet about it." },
+	{ id = "inkblade_tanto", name = "Inkblade Tanto", family = "tanto", grade = 3, element = "void", c = { rgb(40, 40, 54), DARK, SILVER, VOID }, p = { len = 1.2 }, desc = "Black lacquer and black steel. It doesn't catch the light." },
+	{ id = "wasp_sting_tanto", name = "Wasp-Sting Tanto", family = "tanto", grade = 5, element = "venom", c = { rgb(220, 200, 80), DARK, JADE, VENOM }, p = { len = 1.4, gem = true }, desc = "Yellow-banded steel. Whatever it nicks moves slower afterwards." },
+	{ id = "flicker_tanto", name = "Flicker Tanto", family = "tanto", grade = 6, element = "lightning", c = { rgb(230, 232, 245), NAVY, GOLD, BOLT }, p = { len = 1.5, gem = true }, desc = "It's in the sheath. Then it isn't. Then it is again." },
+	{ id = "hooked_karambits", name = "Hooked Karambits", family = "karambit", grade = 2, element = "none", price = 6, c = { STEEL, DARK, IRON, MANA }, p = {}, desc = "Two curved blades with finger rings. They stay in the hand when everything else goes wrong." },
+	{ id = "talon_karambits", name = "Talon Karambits", family = "karambit", grade = 3, element = "wind", c = { rgb(214, 230, 226), SEA, SILVER, WIND }, p = {}, desc = "Shaped from a C-rank harpy's talons. They whistle." },
+	{ id = "ember_karambits", name = "Ember Karambits", family = "karambit", grade = 4, element = "fire", c = { rgb(150, 80, 60), DARK, BRASS, EMBER }, p = { gem = true }, desc = "Hot to the touch, and they leave a glowing arc behind every turn." },
+	{ id = "nightclaw_karambits", name = "Nightclaw Karambits", family = "karambit", grade = 6, element = "void", c = { OBSIDIAN, DARK, VIOLET, VOID }, p = { gem = true }, desc = "Light bends around the curve of them. Few people see them at all." },
+	{ id = "practice_hooks", name = "Practice Hook Swords", family = "hookswords", grade = 1, element = "none", price = 3, c = { IRON, LEATHER, BRASS, MANA }, p = { len = 2.4 }, desc = "Linked at the hooks, they reach twice as far. Mostly they teach patience." },
+	{ id = "crane_hooks", name = "Crane Hook Swords", family = "hookswords", grade = 3, element = "none", price = 15, c = { STEEL, DARK, SILVER, MANA }, p = { len = 2.6 }, desc = "Long, light and graceful, like the bird they're named for." },
+	{ id = "jade_serpent_hooks", name = "Jade Serpent Hook Swords", family = "hookswords", grade = 5, element = "venom", c = { JADE, DARK, GOLD, VENOM }, p = { len = 2.9, gem = true }, desc = "Green steel that coils like a snake when the pair are hooked together." },
+	{ id = "thunderhook_swords", name = "Thunderhook Swords", family = "hookswords", grade = 6, element = "lightning", c = { rgb(226, 230, 244), NAVY, GOLD, BOLT }, p = { len = 3.1, gem = true }, desc = "Hooked together and swung, they draw a ring of lightning." },
+	{ id = "farmhand_sickles", name = "Farmhand Sickles", family = "sickles", grade = 2, element = "none", price = 6, c = { STEEL, WOOD, IRON, MANA }, p = {}, desc = "Bought at a hardware store the week after the first Gates opened." },
+	{ id = "reedcutter_sickles", name = "Reedcutter Sickles", family = "sickles", grade = 3, element = "wind", c = { rgb(214, 230, 226), rgb(70, 90, 60), SILVER, WIND }, p = {}, desc = "Thin and very sharp. They cut the wind as well as the reeds." },
+	{ id = "rimehook_sickles", name = "Rimehook Sickles", family = "sickles", grade = 4, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { gem = true }, desc = "Hoarfrost grows on the hooks while they wait." },
+	{ id = "eclipse_sickles", name = "Eclipse Sickles", family = "sickles", grade = 6, element = "void", c = { rgb(80, 66, 120), OBSIDIAN, VIOLET, VOID }, p = { gem = true }, desc = "Two crescents, one dark, one darker." },
+	{ id = "steel_shuriken", name = "Steel Shuriken", family = "shuriken", grade = 1, element = "none", price = 2, c = { STEEL, LEATHER, IRON, MANA }, p = {}, desc = "Four points, a pouch of twelve, and a lot of practice on a dartboard." },
+	{ id = "windmill_shuriken", name = "Windmill Shuriken", family = "shuriken", grade = 3, element = "wind", c = { rgb(220, 236, 230), SEA, SILVER, WIND }, p = { big = true }, desc = "A folding star as wide as a plate. It comes back if it's thrown right." },
+	{ id = "venomstar_shuriken", name = "Venomstar Shuriken", family = "shuriken", grade = 5, element = "venom", c = { rgb(90, 120, 80), DARK, JADE, VENOM }, p = { big = true, gem = true }, desc = "The grooves are filled with something that makes monsters sluggish." },
+	{ id = "voidstar_shuriken", name = "Voidstar Shuriken", family = "shuriken", grade = 6, element = "void", c = { OBSIDIAN, DARK, VIOLET, VOID }, p = { big = true, gem = true }, desc = "They vanish when they're thrown and reappear in the target." },
+	{ id = "riot_tonfas", name = "Riot Blade Tonfas", family = "tonfa", grade = 2, element = "none", price = 6, c = { rgb(50, 54, 60), DARK, STEEL, MANA }, p = {}, desc = "Police tonfas with a blade along the arm. Block with one, answer with the other." },
+	{ id = "ironwood_tonfas", name = "Ironwood Tonfas", family = "tonfa", grade = 3, element = "earth", c = { rgb(110, 80, 56), LEATHER, BRONZE, EARTH }, p = {}, desc = "Wood from a Gate forest, heavier than iron and quieter." },
+	{ id = "sparkguard_tonfas", name = "Sparkguard Tonfas", family = "tonfa", grade = 4, element = "lightning", c = { rgb(220, 226, 240), NAVY, GOLD, BOLT }, p = { gem = true }, desc = "Every block throws sparks." },
+	{ id = "shadowguard_tonfas", name = "Shadowguard Tonfas", family = "tonfa", grade = 6, element = "void", c = { OBSIDIAN, DARK, VIOLET, VOID }, p = { gem = true }, desc = "The blades are only there in the dark. It is always dark where they're used." },
+	-- ranger: recurve and compound bows, paired crossbows, slings, boomerangs, throwing axes, blowguns, bolas
+	{ id = "club_recurve", name = "Archery-Club Recurve", family = "recurve", grade = 1, element = "none", price = 3, c = { rgb(60, 60, 70), DARK, STEEL, MANA }, p = { len = 3.6 }, desc = "Borrowed from a university archery club and never returned." },
+	{ id = "hornbeam_recurve", name = "Hornbeam Recurve", family = "recurve", grade = 3, element = "none", price = 14, c = { rgb(150, 110, 70), LEATHER, BRASS, MANA }, p = { len = 3.9 }, desc = "The tips curl back like a ram's horns. It shoots harder than it looks." },
+	{ id = "emberhorn_recurve", name = "Emberhorn Recurve", family = "recurve", grade = 4, element = "fire", c = { rgb(150, 60, 30), DARK, GOLD, EMBER }, p = { len = 4.1 }, desc = "Its arrows leave a line of glowing ash." },
+	{ id = "dawnwing_recurve", name = "Dawnwing Recurve", family = "recurve", grade = 6, element = "holy", c = { rgb(250, 240, 214), rgb(60, 50, 80), GOLD, HOLY }, p = { len = 4.5, gem = true }, desc = "Drawn at sunrise on the Association tower's roof, it can hit the far side of the river." },
+	{ id = "range_compound", name = "Range Compound Bow", family = "compound", grade = 2, element = "none", price = 7, c = { rgb(50, 54, 60), DARK, STEEL, MANA }, p = { len = 3.4 }, desc = "Cams, cables, a sight. Modern, efficient, and very hard to argue with." },
+	{ id = "carbonweave_compound", name = "Carbonweave Compound Bow", family = "compound", grade = 3, element = "lightning", c = { rgb(40, 44, 52), DARK, SILVER, BOLT }, p = { len = 3.6 }, desc = "Black weave limbs and cables that hum like power lines." },
+	{ id = "vipercam_compound", name = "Viper-Cam Compound Bow", family = "compound", grade = 5, element = "venom", c = { rgb(70, 90, 64), DARK, JADE, VENOM }, p = { len = 3.9, gem = true }, desc = "The cams are carved like coiled snakes." },
+	{ id = "frostline_compound", name = "Frostline Compound Bow", family = "compound", grade = 6, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { len = 4.2, gem = true }, desc = "Its cables are drawn ice. They never stretch." },
+	{ id = "pocket_crossbows", name = "Pocket Crossbow Pair", family = "handbows", grade = 1, element = "none", price = 3, c = { IRON, WOOD, BRASS, MANA }, p = {}, desc = "Two little crossbows, one for each hand. Neither is accurate. Together they are." },
+	{ id = "wasp_crossbows", name = "Wasp Crossbow Pair", family = "handbows", grade = 3, element = "venom", c = { rgb(220, 200, 80), DARK, JADE, VENOM }, p = {}, desc = "Yellow-striped, and they buzz when they fire." },
+	{ id = "squall_crossbows", name = "Squall Crossbow Pair", family = "handbows", grade = 4, element = "wind", c = { rgb(210, 232, 226), SEA, SILVER, WIND }, p = { gem = true }, desc = "The bolts ride a gust that comes along with them." },
+	{ id = "meteor_crossbows", name = "Meteor Crossbow Pair", family = "handbows", grade = 6, element = "fire", c = { rgb(80, 60, 50), OBSIDIAN, GOLD, EMBER }, p = { gem = true }, desc = "Every bolt lands like a falling star." },
+	{ id = "leather_sling", name = "Leather Sling", family = "sling", grade = 2, element = "none", price = 6, c = { LEATHER, DARK, BRASS, MANA }, p = {}, desc = "A strap, a pouch and a bag of river stones. Older than any bow." },
+	{ id = "slatestone_sling", name = "Slatestone Sling", family = "sling", grade = 3, element = "earth", c = { rgb(120, 90, 60), LEATHER, BRONZE, EARTH }, p = {}, desc = "Its stones are cut from a Gate's floor. They crack walls." },
+	{ id = "comet_sling", name = "Comet Sling", family = "sling", grade = 5, element = "fire", c = { rgb(120, 50, 30), DARK, GOLD, EMBER }, p = { gem = true }, desc = "The stones catch fire halfway to the target." },
+	{ id = "gravity_sling", name = "Gravity Sling", family = "sling", grade = 6, element = "void", c = { rgb(70, 60, 110), OBSIDIAN, VIOLET, VOID }, p = { gem = true }, desc = "Its stones are small, and they land very, very heavy." },
+	{ id = "bentwood_boomerang", name = "Bent-Wood Boomerang", family = "boomerang", grade = 1, element = "none", price = 2, c = { WOOD, LEATHER, BRASS, MANA }, p = {}, desc = "It comes back. Mostly to the thrower's forehead, at first." },
+	{ id = "steelwing_boomerang", name = "Steelwing Boomerang", family = "boomerang", grade = 3, element = "wind", c = { STEEL, DARK, SILVER, WIND }, p = {}, desc = "Edged steel. It comes back faster than it went." },
+	{ id = "frost_crescent_boomerang", name = "Frost Crescent Boomerang", family = "boomerang", grade = 4, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { gem = true }, desc = "A curve of blue ice that leaves a cold wind behind it." },
+	{ id = "solar_arc_boomerang", name = "Solar Arc Boomerang", family = "boomerang", grade = 6, element = "holy", c = { rgb(255, 236, 190), DARK, GOLD, HOLY }, p = { gem = true }, desc = "It throws light as it spins and always finds its way home." },
+	{ id = "camp_hatchets", name = "Camp Hatchets", family = "throwingaxes", grade = 2, element = "none", price = 6, c = { STEEL, WOOD, IRON, MANA }, p = {}, desc = "Three balanced hatchets on a belt. They were for firewood, once." },
+	{ id = "wolfbit_axes", name = "Wolf-Bit Throwing Axes", family = "throwingaxes", grade = 3, element = "none", price = 14, c = { rgb(150, 150, 156), LEATHER, BONE, MANA }, p = {}, desc = "Each bit is shaped like a wolf's head, and they fly true." },
+	{ id = "thunderbit_axes", name = "Thunderbit Throwing Axes", family = "throwingaxes", grade = 5, element = "lightning", c = { rgb(220, 226, 240), NAVY, GOLD, BOLT }, p = { gem = true }, desc = "Thrown into a storm, they bring the lightning back with them." },
+	{ id = "magma_hatchets", name = "Magma Throwing Axes", family = "throwingaxes", grade = 6, element = "fire", c = { rgb(70, 50, 44), DARK, GOLD, EMBER }, p = { gem = true }, desc = "They glow orange from the moment they leave the belt." },
+	{ id = "reed_blowgun", name = "Reed Blowgun", family = "blowgun", grade = 1, element = "none", price = 2, c = { rgb(150, 140, 90), LEATHER, BRASS, MANA }, p = { len = 3 }, desc = "A long reed and a pouch of darts. Silent, and it reaches surprisingly far." },
+	{ id = "lacquer_blowgun", name = "Lacquered Bamboo Blowgun", family = "blowgun", grade = 3, element = "venom", c = { rgb(80, 110, 70), DARK, JADE, VENOM }, p = { len = 3.4 }, desc = "The darts are tipped with a C-rank spider's sleeping venom." },
+	{ id = "glacier_blowgun", name = "Glacier Blowgun", family = "blowgun", grade = 4, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { len = 3.6 }, desc = "Its darts are needles of ice that melt without a trace." },
+	{ id = "silent_star_blowgun", name = "Silent Star Blowgun", family = "blowgun", grade = 6, element = "holy", c = { rgb(245, 245, 255), rgb(40, 40, 70), GOLD, HOLY }, p = { len = 4, gem = true }, desc = "Its darts are slivers of light. They leave no mark, only a monster that has stopped." },
+	{ id = "rope_bolas", name = "Rope Bolas", family = "bolas", grade = 2, element = "none", price = 6, c = { STONE, LEATHER, BRASS, MANA }, p = {}, desc = "Three stones on three cords. It tangles legs better than it hurts them." },
+	{ id = "iron_bolas", name = "Iron Bolas", family = "bolas", grade = 3, element = "earth", c = { IRON, LEATHER, BRONZE, EARTH }, p = {}, desc = "Iron weights and braided wire. Big things go down with a big sound." },
+	{ id = "chainspark_bolas", name = "Chain-Spark Bolas", family = "bolas", grade = 5, element = "lightning", c = { rgb(220, 226, 240), NAVY, GOLD, BOLT }, p = { gem = true }, desc = "Lightning jumps between the weights as they spin." },
+	{ id = "starbind_bolas", name = "Starbind Bolas", family = "bolas", grade = 6, element = "void", c = { rgb(70, 60, 110), OBSIDIAN, VIOLET, VOID }, p = { gem = true }, desc = "Three dark orbs on threads of light. What they wrap stops moving." },
+	-- mage: spellblades, twin orbs, prisms, hourglasses, quills, rune gauntlets, runestones
+	{ id = "rune_etched_blade", name = "Rune-Etched Shortblade", family = "spellblade", grade = 1, element = "none", price = 3, c = { STEEL, DARK, BRASS, MANA }, p = { len = 2.4 }, desc = "A sword with a spell written down the fuller: a Mage's first argument at close range." },
+	{ id = "glyphsteel_spellblade", name = "Glyphsteel Spellblade", family = "spellblade", grade = 3, element = "lightning", c = { rgb(220, 226, 240), NAVY, GOLD, BOLT }, p = { len = 2.8 }, desc = "The glyphs light up one by one as it's drawn." },
+	{ id = "emberscript_spellblade", name = "Ember-Script Spellblade", family = "spellblade", grade = 5, element = "fire", c = { rgb(240, 220, 200), CRIMSON, GOLD, EMBER }, p = { len = 3, gem = true }, desc = "Words of fire run along the blade. They're still being written." },
+	{ id = "astral_spellblade", name = "Astral Spellblade", family = "spellblade", grade = 6, element = "void", c = { rgb(84, 72, 128), OBSIDIAN, VIOLET, VOID }, p = { len = 3.2, gem = true }, desc = "The blade is a slice of night sky, stars and all." },
+	{ id = "glass_twin_orbs", name = "Glass Twin Orbs", family = "twinorbs", grade = 2, element = "none", price = 8, c = { rgb(170, 210, 255), DARK, BRASS, MANA }, p = { size = 0.55 }, desc = "Two crystal spheres that orbit the hands. They clink together when their owner is thinking." },
+	{ id = "ember_ash_orbs", name = "Ember and Ash Orbs", family = "twinorbs", grade = 3, element = "fire", c = { rgb(255, 170, 120), DARK, BRASS, FIRE }, p = { size = 0.6 }, desc = "One burns, one smoulders. They take turns." },
+	{ id = "tide_orbs", name = "Tide Orbs", family = "twinorbs", grade = 4, element = "frost", c = { rgb(160, 210, 240), NAVY, SILVER, FROST }, p = { size = 0.65 }, desc = "Sea water held in two spheres, rising and falling like the tide." },
+	{ id = "binary_star_orbs", name = "Binary Star Orbs", family = "twinorbs", grade = 6, element = "holy", c = { rgb(255, 246, 220), DARK, GOLD, HOLY }, p = { size = 0.75, rings = true }, desc = "Two small suns circling each other, circling the hands that carry them." },
+	{ id = "quartz_prism", name = "Quartz Prism", family = "prism", grade = 1, element = "none", price = 3, c = { rgb(220, 230, 245), DARK, BRASS, MANA }, p = { size = 0.7 }, desc = "Mana goes in one side and comes out the other, sharper." },
+	{ id = "splitlight_prism", name = "Splitlight Prism", family = "prism", grade = 3, element = "holy", c = { rgb(240, 240, 255), DARK, GOLD, HOLY }, p = { size = 0.8 }, desc = "It splits a spell into seven colours, and all seven hit." },
+	{ id = "toxin_glass_prism", name = "Toxin-Glass Prism", family = "prism", grade = 5, element = "venom", c = { rgb(170, 240, 150), DARK, JADE, VENOM }, p = { size = 0.9, rings = true }, desc = "Green glass from an A-rank swamp. The light through it is unwholesome." },
+	{ id = "null_prism", name = "Null Prism", family = "prism", grade = 6, element = "void", c = { rgb(90, 60, 140), OBSIDIAN, GOLD, VOID }, p = { size = 1, rings = true }, desc = "Light goes in. Nothing comes out the far side, except the spell." },
+	{ id = "brass_hourglass", name = "Brass Hourglass", family = "hourglass", grade = 2, element = "none", price = 8, c = { rgb(230, 220, 180), DARK, BRASS, MANA }, p = { size = 0.8 }, desc = "Glowing sand runs up as well as down. Nobody minds." },
+	{ id = "sandstorm_hourglass", name = "Sandstorm Hourglass", family = "hourglass", grade = 3, element = "earth", c = { rgb(230, 200, 150), DARK, BRONZE, EARTH }, p = { size = 0.85 }, desc = "Its sand came out of a desert Gate. It is never quite still." },
+	{ id = "frozen_moment_hourglass", name = "Frozen-Moment Hourglass", family = "hourglass", grade = 4, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { size = 0.9, gem = true }, desc = "Turn it, and the room goes cold and very, very slow." },
+	{ id = "long_nights_hourglass", name = "Hourglass of Long Nights", family = "hourglass", grade = 6, element = "void", c = { rgb(120, 100, 180), OBSIDIAN, GOLD, VOID }, p = { size = 1.05, gem = true }, desc = "The sand in it has been falling since before the first Gate opened." },
+	{ id = "goose_quill", name = "Long Goose Quill", family = "quill", grade = 1, element = "none", price = 3, c = { rgb(240, 236, 226), DARK, BRASS, MANA }, p = { len = 1.8 }, desc = "It writes runes in the air in blue ink that fades in a minute." },
+	{ id = "firebird_quill", name = "Firebird Quill", family = "quill", grade = 3, element = "fire", c = { rgb(255, 170, 110), CRIMSON, GOLD, FIRE }, p = { len = 2 }, desc = "A tail feather from a C-rank firebird. Its runes burn." },
+	{ id = "stormwriter_quill", name = "Stormwriter Quill", family = "quill", grade = 5, element = "lightning", c = { rgb(230, 232, 245), NAVY, GOLD, BOLT }, p = { len = 2.2, gem = true }, desc = "It writes in lightning, and the lightning listens." },
+	{ id = "first_word_quill", name = "Quill of the First Word", family = "quill", grade = 6, element = "holy", c = { rgb(255, 250, 236), rgb(60, 50, 40), GOLD, HOLY }, p = { len = 2.4, gem = true }, desc = "Whatever it writes stays written, in the air, for a while." },
+	{ id = "copper_rune_gauntlet", name = "Copper-Rune Gauntlet", family = "runegauntlet", grade = 2, element = "none", price = 7, c = { BRONZE, LEATHER, BRASS, MANA }, p = {}, desc = "Wire runes on a leather glove. It turns a punch into a spell." },
+	{ id = "sparkfist_gauntlet", name = "Sparkfist Gauntlet", family = "runegauntlet", grade = 3, element = "lightning", c = { rgb(200, 206, 220), DARK, GOLD, BOLT }, p = {}, desc = "The runes on the knuckles fire when the fist closes." },
+	{ id = "glacier_rune_gauntlet", name = "Glacier-Rune Gauntlet", family = "runegauntlet", grade = 4, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { big = true }, desc = "Every rune on it is a different shape of snowflake." },
+	{ id = "hundred_rune_gauntlet", name = "Gauntlet of the Hundred Runes", family = "runegauntlet", grade = 6, element = "fire", c = { rgb(70, 50, 44), CRIMSON, GOLD, EMBER }, p = { big = true, gem = true }, desc = "One hundred runes, each a different spell, and the hand that wears it knows them all." },
+	{ id = "pebble_runestones", name = "River-Pebble Runestones", family = "runestones", grade = 1, element = "earth", price = 3, c = { rgb(150, 140, 130), DARK, BRONZE, EARTH }, p = {}, desc = "Five pebbles with a rune each, circling the wrist like slow moons." },
+	{ id = "obsidian_runestones", name = "Obsidian Runestones", family = "runestones", grade = 3, element = "void", c = { OBSIDIAN, DARK, VIOLET, VOID }, p = {}, desc = "Black glass shards turning around the hand. They hum in a minor key." },
+	{ id = "gale_runestones", name = "Gale Runestones", family = "runestones", grade = 5, element = "wind", c = { rgb(214, 232, 226), SEA, SILVER, WIND }, p = { gem = true }, desc = "They orbit so fast they sing." },
+	{ id = "dawnfire_runestones", name = "Dawnfire Runestones", family = "runestones", grade = 6, element = "fire", c = { rgb(255, 200, 140), DARK, GOLD, EMBER }, p = { gem = true }, desc = "Seven embers that never go out, circling like a small sky." },
+	-- healer: lotus staves, sun discs, beads, vessels, dew wands, harps, feather fans, mirrors, parasols
+	{ id = "pond_lotus_staff", name = "Pond Lotus Staff", family = "lotus", grade = 1, element = "holy", price = 3, c = { rgb(110, 140, 90), LEATHER, rgb(240, 180, 200), HOLY }, p = { len = 4.6 }, desc = "A staff topped with a carved lotus. Patients calm down when it opens." },
+	{ id = "jade_lotus_staff", name = "Jade Lotus Staff", family = "lotus", grade = 3, element = "earth", c = { JADE, DARK, GOLD, rgb(150, 230, 120) }, p = { len = 5 }, desc = "Green stone petals that open a little wider with every wound closed." },
+	{ id = "snow_lotus_staff", name = "Snow Lotus Staff", family = "lotus", grade = 5, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { len = 5.4, gem = true }, desc = "It blooms in the cold, and cold hands warm up near it." },
+	{ id = "thousand_petal_staff", name = "Thousand-Petal Lotus Staff", family = "lotus", grade = 6, element = "holy", c = { rgb(255, 230, 240), rgb(60, 50, 80), GOLD, HOLY }, p = { len = 5.8, gem = true }, desc = "Its petals never stop opening, and every one is a little light." },
+	{ id = "brass_sun_disc", name = "Brass Sun Disc", family = "sundisc", grade = 2, element = "holy", price = 7, c = { BRASS, LEATHER, GOLD, HOLY }, p = { size = 1.1 }, desc = "A polished disc on a handle. It catches the sun and gives it to the wounded." },
+	{ id = "copper_dawn_disc", name = "Copper Dawn Disc", family = "sundisc", grade = 3, element = "fire", c = { BRONZE, DARK, GOLD, EMBER }, p = { size = 1.2 }, desc = "Warm as a hearth stone, and as comforting." },
+	{ id = "high_noon_disc", name = "High Noon Disc", family = "sundisc", grade = 4, element = "holy", c = { rgb(255, 236, 180), DARK, GOLD, HOLY }, p = { size = 1.3, rays = true }, desc = "At noon its glow is too bright to look at. Nothing in a Gate likes it." },
+	{ id = "zenith_sun_disc", name = "Zenith Sun Disc", family = "sundisc", grade = 6, element = "fire", c = { rgb(255, 246, 220), rgb(70, 50, 40), GOLD, EMBER }, p = { size = 1.45, rays = true, gem = true }, desc = "A sun the size of a dinner plate. Wounds close in its light like flowers at dusk." },
+	{ id = "wooden_beads", name = "Wooden Mending Beads", family = "beads", grade = 1, element = "none", price = 2, c = { WOOD, LEATHER, BRASS, rgb(200, 230, 255) }, p = {}, desc = "A loop of worn wooden beads. Counting them steadies the hands, and the mana." },
+	{ id = "jade_beads", name = "Jade Mending Beads", family = "beads", grade = 3, element = "earth", c = { JADE, DARK, GOLD, rgb(140, 255, 180) }, p = {}, desc = "Each green bead holds a little warmth for later." },
+	{ id = "tide_pearl_beads", name = "Tide-Pearl Beads", family = "beads", grade = 5, element = "frost", c = { rgb(236, 240, 250), NAVY, SILVER, FROST }, p = { gem = true }, desc = "Pearls from a sunken A-rank Gate. Cool and clear, and so is the mind holding them." },
+	{ id = "starlight_beads", name = "Starlight Beads", family = "beads", grade = 6, element = "holy", c = { rgb(255, 250, 230), rgb(60, 50, 80), GOLD, HOLY }, p = { gem = true }, desc = "Every bead is a tiny star. They orbit the wrist when nobody is counting." },
+	{ id = "clay_vessel", name = "Clay Light Vessel", family = "vessel", grade = 2, element = "holy", price = 6, c = { rgb(190, 130, 90), DARK, BRASS, HOLY }, p = {}, desc = "A lidded clay bowl. When it's opened, light pours out like water." },
+	{ id = "silver_vessel", name = "Silver Light Vessel", family = "vessel", grade = 3, element = "holy", price = 14, c = { SILVER, DARK, GOLD, HOLY }, p = { gem = true }, desc = "Engraved with leaves. The light inside it never runs low." },
+	{ id = "mist_vessel", name = "Mist Vessel", family = "vessel", grade = 4, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { gem = true }, desc = "Cool mist spills over its lip and settles on fevers." },
+	{ id = "deep_spring_vessel", name = "Vessel of the Deep Spring", family = "vessel", grade = 6, element = "earth", c = { rgb(110, 160, 140), rgb(40, 60, 50), GOLD, rgb(150, 255, 200) }, p = { gem = true, big = true }, desc = "It was found at the bottom of an S-rank Gate, still glowing, still full." },
+	{ id = "willow_dew_wand", name = "Willow Dew Wand", family = "dewwand", grade = 1, element = "wind", price = 2, c = { rgb(150, 130, 90), LEATHER, SILVER, WIND }, p = { len = 1.6 }, desc = "A switch of willow that scatters drops of light when it's shaken." },
+	{ id = "silver_sprinkler_wand", name = "Silver Sprinkler Wand", family = "dewwand", grade = 3, element = "frost", c = { SILVER, NAVY, rgb(200, 230, 255), FROST }, p = { len = 1.8 }, desc = "A hollow silver ball full of holes, on a short rod. The drops it throws close cuts." },
+	{ id = "morning_dew_wand", name = "Morning Dew Wand", family = "dewwand", grade = 5, element = "holy", c = { rgb(250, 246, 230), rgb(60, 60, 80), GOLD, HOLY }, p = { len = 2, gem = true }, desc = "It drips light the way grass drips dew at dawn." },
+	{ id = "rainmaker_wand", name = "Rainmaker Wand", family = "dewwand", grade = 6, element = "lightning", c = { rgb(220, 226, 240), NAVY, GOLD, BOLT }, p = { len = 2.2, gem = true }, desc = "Wave it over a battlefield and a warm, healing rain begins." },
+	{ id = "lap_harp", name = "Lap Harp", family = "harp", grade = 2, element = "none", price = 7, c = { WOOD, DARK, BRASS, rgb(200, 230, 255) }, p = { size = 1 }, desc = "Seven strings. Played slowly, it slows a racing heart." },
+	{ id = "silver_string_lyre", name = "Silver-String Lyre", family = "harp", grade = 3, element = "wind", c = { rgb(200, 180, 140), DARK, SILVER, WIND }, p = { size = 1.05 }, desc = "Its notes carry on the wind to wounded Hunters on the far side of a hall." },
+	{ id = "aurora_harp", name = "Aurora Harp", family = "harp", grade = 4, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { size = 1.15, gem = true }, desc = "Its strings shine in colours, like a northern sky." },
+	{ id = "dawn_chord_harp", name = "Harp of the Dawn Chord", family = "harp", grade = 6, element = "holy", c = { rgb(255, 240, 200), rgb(60, 50, 40), GOLD, HOLY }, p = { size = 1.3, gem = true }, desc = "One chord on it and every Healer in earshot feels rested." },
+	{ id = "goose_feather_fan", name = "Goose-Feather Fan", family = "featherfan", grade = 1, element = "wind", price = 2, c = { rgb(240, 236, 226), WOOD, BRASS, WIND }, p = { size = 1.1 }, desc = "A fan of white feathers. Its breeze cools fevers." },
+	{ id = "crane_feather_fan", name = "Crane-Feather Fan", family = "featherfan", grade = 3, element = "wind", c = { rgb(240, 240, 245), DARK, CRIMSON, WIND }, p = { size = 1.2 }, desc = "The breeze it makes smells of rain and clean linen." },
+	{ id = "sunbird_feather_fan", name = "Sunbird Feather Fan", family = "featherfan", grade = 5, element = "fire", c = { rgb(255, 180, 110), CRIMSON, GOLD, EMBER }, p = { size = 1.35, gem = true }, desc = "A warm wind that gets frozen Hunters back on their feet." },
+	{ id = "storm_roc_fan", name = "Storm-Roc Feather Fan", family = "featherfan", grade = 6, element = "lightning", c = { rgb(220, 226, 240), NAVY, GOLD, BOLT }, p = { size = 1.5, gem = true }, desc = "Each feather is as long as an arm. One wave clears a hall of smoke." },
+	{ id = "silvered_hand_mirror", name = "Silvered Hand Mirror", family = "mirror", grade = 2, element = "holy", price = 7, c = { SILVER, DARK, BRASS, HOLY }, p = { size = 0.9 }, desc = "It reflects a little more light than it receives." },
+	{ id = "crescent_moon_mirror", name = "Crescent Moon Mirror", family = "mirror", grade = 3, element = "frost", c = { rgb(200, 220, 240), NAVY, SILVER, FROST }, p = { size = 1 }, desc = "Moonlight from it is cool and soothing." },
+	{ id = "full_moon_mirror", name = "Full Moon Mirror", family = "mirror", grade = 4, element = "holy", c = { rgb(240, 244, 255), rgb(40, 40, 70), GOLD, HOLY }, p = { size = 1.1, gem = true }, desc = "It glows like a full moon even at midday." },
+	{ id = "eclipse_mirror", name = "Eclipse Mirror", family = "mirror", grade = 6, element = "void", c = { rgb(80, 66, 120), OBSIDIAN, GOLD, VOID }, p = { size = 1.25, gem = true }, desc = "A dark mirror ringed with light. Whatever wound it shows, the wound forgets." },
+	{ id = "oiled_paper_parasol", name = "Oiled-Paper Parasol", family = "parasol", grade = 1, element = "none", price = 3, c = { rgb(230, 200, 170), WOOD, CRIMSON, rgb(200, 230, 255) }, p = {}, desc = "Paper and bamboo with a mana-crystal tip. It keeps off rain, sun and the occasional arrow." },
+	{ id = "steel_rib_parasol", name = "Steel-Rib Parasol", family = "parasol", grade = 3, element = "wind", c = { rgb(200, 220, 214), DARK, SILVER, WIND }, p = {}, desc = "Its ribs are spring steel. Open, it's a shield; closed, a staff." },
+	{ id = "blossom_parasol", name = "Blossom Parasol", family = "parasol", grade = 5, element = "holy", c = { rgb(255, 220, 230), rgb(60, 50, 80), GOLD, HOLY }, p = { gem = true }, desc = "Petals of light drift from its edge onto the wounded." },
+	{ id = "moonshade_parasol", name = "Moonshade Parasol", family = "parasol", grade = 6, element = "frost", c = { rgb(200, 210, 240), NAVY, SILVER, FROST }, p = { gem = true }, desc = "It throws a circle of cool shade that nothing hostile can step into." },
 }
 
 Weapons.byId = {}
@@ -413,21 +642,41 @@ function Weapons.elementColor(element: string?, shade: string?): Color3
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
 
--- the gear id of a weapon at a rarity
-function Weapons.gearId(base: string, stars: number, shiny: boolean?): string
-	return "w_" .. base .. "_" .. tostring(stars) .. (if shiny then "_s" else "")
+-- the gear id of a weapon at a rarity, with its enchants (Hunter/Enchants: "+keen3+swift1")
+function Weapons.gearId(base: string, stars: number, shiny: boolean?, enchants: { any }?): string
+	return "w_" .. base .. "_" .. tostring(stars) .. (if shiny then "_s" else "") .. Enchants.format(enchants)
 end
 
--- read a gear id back: base, stars, shiny (nil if it isn't a weapon)
-function Weapons.parse(gearId: string?): (string?, number?, boolean?)
+-- a gear id split at its enchants: the plain weapon's id, and the enchants' tail ("" for none)
+function Weapons.split(gearId: string): (string, string)
+	local at = string.find(gearId, "+", 1, true)
+	if not at then
+		return gearId, ""
+	end
+	return string.sub(gearId, 1, at - 1), string.sub(gearId, at)
+end
+
+-- read a gear id back: base, stars, shiny, enchants (a list, sorted; nil if it isn't a weapon,
+-- or its enchants aren't real ones, or it has more of them than its stars give slots for)
+function Weapons.parse(gearId: string?): (string?, number?, boolean?, { any }?)
 	if type(gearId) ~= "string" then
 		return nil
 	end
-	local base, stars, shiny = string.match(gearId, "^w_(.-)_(%d)(_?s?)$")
+	local plain, tail = Weapons.split(gearId)
+	local base, stars, shiny = string.match(plain, "^w_(.-)_(%d)(_?s?)$")
 	if not base or not Weapons.byId[base] then
 		return nil
 	end
-	return base, tonumber(stars), shiny == "_s"
+	local n = tonumber(stars) :: number
+	if n < 1 or n > 3 then
+		return nil
+	end
+	local isShiny = shiny == "_s"
+	local list = Enchants.parse(tail)
+	if not list or #list > Enchants.slots(n, isShiny) then
+		return nil
+	end
+	return base, n, isShiny, list
 end
 
 -- how strong a weapon is, as one number (the market and the auto-equip compare these)
@@ -443,9 +692,22 @@ function Weapons.power(base: string, stars: number, shiny: boolean?): number
 	return math.floor(p * 10 + 0.5) / 10
 end
 
-function Weapons.label(base: string, stars: number, shiny: boolean?): string
+function Weapons.label(base: string, stars: number, shiny: boolean?, enchants: { any }?): string
 	local w = Weapons.byId[base]
-	return (if shiny then "Shiny " else "") .. Weapons.STARS[stars].label .. " " .. (if w then w.name else base)
+	local out = (if shiny then "Shiny " else "") .. Weapons.STARS[stars].label .. " " .. (if w then w.name else base)
+	if enchants and #enchants > 0 then
+		local names = {}
+		for _, e in Enchants.sorted(enchants) do
+			table.insert(names, Enchants.name(e))
+		end
+		out ..= " (" .. table.concat(names, ", ") .. ")"
+	end
+	return out
+end
+
+-- the element a weapon throws off: its own, or the one an Infusion gave it
+function Weapons.elementFor(base: string?, enchants: { any }?): string
+	return Enchants.element(enchants) or Weapons.elementOf(base)
 end
 
 -- every weapon at every rarity, as gear items for the life sim

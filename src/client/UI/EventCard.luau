@@ -553,6 +553,13 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 	local goIn = choice.go == true and clash ~= nil and clash.threat ~= nil
 	if clash then
 		local rooms = if type(choice.stages) == "table" then #choice.stages else 0
+		-- (a Gate walked in person: its halls by rank, one more in a Red Gate or a Double
+		-- Dungeon, then the boss's room; a break is its street, a story Gate its own rooms)
+		local gate = ctx.cardGate
+		local halls = ctx.info and ctx.info.walkedHalls
+		if goIn and gate and type(halls) == "table" and gate.situation ~= "break" and halls[gate.rank] then
+			rooms = halls[gate.rank] + 1 + (if gate.situation == "red" or gate.situation == "double" then 1 else 0)
+		end
 		local kindText = if goIn
 			then "GO IN" .. (if clash.foe and clash.foe.name then "  ·  " .. string.upper(clash.foe.name) else "") .. (if rooms > 1 then string.format("  ·  %d ROOMS", rooms) elseif rooms == 1 then "  ·  ONE ROOM" else "")
 			elseif clash.fight
@@ -643,6 +650,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	local tone = pending.band or TONES[if pending.linked then "linked" else (pending.tone or "default")] or TONES.default
 	-- (BitLeveling) a Gate incident: its situation and the reading's rank, from the card's id
 	local gate = if Theme.isHunter() then HunterUi.gateInfo(pending.id) else nil
+	ctx.cardGate = gate -- (the choices' buttons count a walked Gate's rooms by it)
 	local awakenRank = if Theme.isHunter() then HunterUi.awakeningRank(pending.id) else nil
 	-- THE THREAD: which part of your life this card belongs to. Its color and its mark are the
 	-- band; following one color down the feed is following one story.

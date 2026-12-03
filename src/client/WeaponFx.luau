@@ -5,6 +5,10 @@
 	stamps the rig with attributes this module reads:
 		WeaponBase, WeaponFamily, WeaponElement, WeaponStars, WeaponShiny, WeaponClass,
 		WeaponGrade, WeaponStyle
+	and, on an enchanted weapon (Hunter/WeaponModels.enchant): WeaponEnchant (the strongest
+	enchant's key), WeaponEnchantColor, WeaponEnchantLevel (its levels together). An Infusion has
+	already turned WeaponElement to its element, so the swing and the hits follow it; the swing
+	also leaves a streak and motes in the enchant's colour, more the more levels it carries.
 
 	API
 		WeaponFx.swing(model: Model, opts: SwingOpts?)
@@ -740,6 +744,15 @@ function WeaponFx.swing(model: Model, opts: any?)
 	}
 	local draw = STYLE[style] or STYLE.slash
 	draw(s)
+	-- (v0.20) an enchanted weapon's swing carries its enchant's colour
+	local ench = model:GetAttribute("WeaponEnchantColor")
+	if typeof(ench) == "Color3" then
+		local lv = tonumber(model:GetAttribute("WeaponEnchantLevel")) or 1
+		local a = origin + up * 1.2 + right * (reach * 0.4)
+		local b = origin + dir * reach + up * 0.6 - right * (reach * 0.3)
+		streak(s.parent, a, b, 0.1 + 0.01 * lv, ench, 0.22, 0.25)
+		burst(s.parent, origin + dir * reach, element, math.clamp(2 + math.floor(lv / 2), 2, 8), s.scale * 0.6, ench)
+	end
 	if opts.me then
 		-- your own blow: the camera answers by its weight; one that lands hard holds a moment
 		local w = (if s.heavy then 2 else 0.6) + (if s.combo and s.combo >= 4 then 0.8 else 0)

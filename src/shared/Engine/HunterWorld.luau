@@ -526,6 +526,10 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 		gTime = "",
 		gWarn = "",
 	}
+	-- (guilds) who holds the licence: pack.hunterWorld.guilds (Games/BitLeveling/Guilds.luau)
+	t.gOwner = inc.ownerName or t.gAssoc
+	t.gOwnerLine = if cfg.guilds and cfg.guilds.ownerLine then cfg.guilds.ownerLine(inc) else ""
+	t.gdFee = "0"
 	local lines = cfg.lines or {}
 	local function pickLine(pool: any): string
 		if type(pool) ~= "table" or #pool == 0 then
@@ -556,6 +560,11 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 		else
 			t.gWarn = pickLine(w.even)
 		end
+	end
+	-- (guilds) a raid card ends with who holds the licence (in {gWarn}: a card saved before the
+	-- guilds keeps its own words)
+	if situation == "raid" and t.gOwnerLine ~= "" then
+		t.gWarn = if t.gWarn ~= "" then t.gWarn .. " " .. t.gOwnerLine else t.gOwnerLine
 	end
 	return t
 end
@@ -622,6 +631,10 @@ local function remember(gw: any, inc: any)
 		unseen = inc.unseen == true,
 		stages = #inc.timeline,
 		player = inc.player,
+		owner = inc.owner, -- (guilds) the licence: a guild id, or nil (the roster)
+		ownerName = inc.ownerName,
+		auction = inc.auction,
+		claimed = inc.theme ~= nil or nil, -- (the guilds saw it: no owner means the roster's)
 	})
 	while #gw.recent > RECENT_LIMIT do
 		table.remove(gw.recent, 1)
@@ -661,6 +674,10 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	-- the Association asks for the Gate's licence
 	tokens.gFee = tostring((cfg.licence and cfg.licence[inc.readRank]) or 0)
 	local call = string.match(eventId, "^hw_raid_%a_(%a+)$") or "roster"
+	-- (guilds) your own guild's Gate: the guild in its lines is the rival it outbid (Guilds.sought)
+	if (call == "guild" or call == "own") and inc.rival then
+		tokens.gGuild = inc.rival
+	end
 	local byCall = situation == "raid" and cfg.lines and cfg.lines.raid and cfg.lines.raid.byCall
 	local pool = byCall and byCall[call]
 	if type(pool) == "table" and #pool > 0 then
@@ -841,6 +858,10 @@ end
 -- this life isn't a Hunter).
 function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	local cfg = cfgOf(sim.pack)
+	-- (guilds) a guild card's own step (raidCall = { guild = "accept" | "leave" | ... }): Guilds.op
+	if cfg and cfg.guilds and type(spec) == "table" and spec.guild ~= nil then
+		return cfg.guilds.op(sim, life, spec, extra or {}) ~= false
+	end
 	if not cfg or not life.alive or life.year < cfg.firstYear or life.flags.world_rewritten then
 		return false
 	end
@@ -858,6 +879,10 @@ function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	inc.guild = guildFor(sim, life, cfg, inc, district)
 	inc.sought = true
 	HW.lifecycle(life, inc, { mode = mode, breakDays = cfg.breakDays, capacity = capacityFor(cfg, mode, district, 0) })
+	-- (guilds) the roster's Gate, your guild's, or the licence you bought
+	if cfg.guilds then
+		cfg.guilds.sought(sim, life, inc, if cfg.affiliation then cfg.affiliation(sim, life) else nil)
+	end
 	local cards = cfg.cards
 	local id: string? = nil
 	if inc.kind == "red" then
@@ -907,6 +932,7 @@ function HW.year(sim: any, life: any, report: any)
 	local mean = mode.localGates * (era.mult or 1) * (district.gates or 1)
 	local count = math.min(24, poisson(life, mean))
 	local picked = {}
+	local nearby = {} -- (guilds) every Gate near this life this year
 	for _ = 1, count do
 		gw.serial += 1
 		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district })
@@ -925,13 +951,23 @@ function HW.year(sim: any, life: any, report: any)
 		if inc.outcome == "zone_lost" then
 			gw.lost[life.district] = true
 		end
+		-- (guilds) who holds the licence: a guild that bought it first, the roster, or the auction
+		if cfg.guilds then
+			cfg.guilds.claim(sim, life, inc, district)
+			table.insert(nearby, inc)
+		end
 		-- is this life there?
 		local eventId, role, priority = involvement(sim, life, inc, mode, prank)
 		if eventId then
 			table.insert(picked, { inc = inc, id = eventId, role = role, priority = priority })
+			-- (guilds) a raid you're called to is your guild's Gate, the roster's, or your licence
+			if role == "raider" and cfg.guilds then
+				cfg.guilds.sought(sim, life, inc, if cfg.affiliation then cfg.affiliation(sim, life) else nil)
+			end
 		end
-		-- the local news: anything that broke, anything big, anything strange
-		if inc.broke or inc.readRank >= cfg.headlineRank or inc.kind ~= "gate" or (inc.urban and inc.pop >= 0.8) then
+		-- the local news: anything that broke, anything big, anything strange (an auctioned
+		-- licence's raid is news when the auction closes: Guilds)
+		if not inc.auction and (inc.broke or inc.readRank >= cfg.headlineRank or inc.kind ~= "gate" or (inc.urban and inc.pop >= 0.8)) then
 			local text, tone = HW.headline(inc, cfg)
 			HW.addNews(life, "local", text, tone)
 			inc.reported = true
@@ -957,6 +993,10 @@ function HW.year(sim: any, life: any, report: any)
 			queueCard(sim, life, p.id, p.inc, p.role)
 		end
 	end
+	-- (guilds) the year in the guilds: the auction, the Hunter app's alerts, membership
+	if cfg.guilds then
+		cfg.guilds.year(sim, life, report, nearby)
+	end
 	-- ── the rest of the country and the world, in headlines ──
 	local elsewhere = {}
 	for _, id in sim.pack.districts.order do
@@ -976,6 +1016,9 @@ function HW.year(sim: any, life: any, report: any)
 			inc.n = gw.serial
 			inc.guild = guildFor(sim, life, cfg, inc, pick.def)
 			HW.lifecycle(life, inc, { mode = mode, breakDays = cfg.breakDays, capacity = capacityFor(cfg, mode, pick.def, 0) })
+			if cfg.guilds then
+				cfg.guilds.claim(sim, life, inc, pick.def, true) -- (guilds: the news names who raided it)
+			end
 			if inc.outcome == "zone_lost" and pick.def.canLose == false then
 				inc.outcome = "break_spread"
 			end
@@ -1156,6 +1199,11 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 		return
 	end
 	local won = if report and report.clash then report.clash.won else nil
+	-- (guilds) favour, loyalty, a licence or contract used up: Guilds.after
+	local cfgG = cfgOf(sim.pack)
+	if cfgG and cfgG.guilds and choice then
+		cfgG.guilds.after(sim, life, event, choice, slot, won)
+	end
 	local role = choice.hw or "watched"
 	local inc = slot.inc
 	local entry = {
@@ -1252,6 +1300,18 @@ local function weapons(): any
 	return weaponsModule or nil
 end
 HW.weapons = weapons
+-- (v0.20) Hunter/Forge beside it: materials out of Gates, and what a weapon is worth
+local forgeModule: any = nil
+local function forge(): any
+	if forgeModule == nil then
+		local shared = script.Parent.Parent
+		local hunter = shared and shared:FindFirstChild("Hunter")
+		local m = hunter and hunter:FindFirstChild("Forge")
+		forgeModule = if m then require(m :: any) else false
+	end
+	return forgeModule or nil
+end
+HW.forge = forge
 
 -- MP: how much mana a life holds and how fast it comes back. The pool is the rank's, grown by
 -- Intelligence and Mana (the stat in the pack's `will` role), plus whatever the life's traits
@@ -1303,10 +1363,18 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 	if not Weapons or type(spec) ~= "table" or not life.alive then
 		return
 	end
+	local rank = math.clamp(math.floor(spec.rank or math.max(1, HW.playerRank(sim, life))), 1, 6)
+	-- (v0.20) a Gate's spoils always carry materials for the Forge: its crystals, and the boss's
+	-- core when it was a boss room (a loot chance of 3 in 4 or better, or a sure one)
+	local F = forge()
+	if F and not spec.noMats then
+		local boss = spec.chance == nil or spec.chance >= 0.75
+		F.gain(life, F.GAIN.gate[rank], rank, if boss then 1 else 0)
+		table.insert(extra, { kind = "system", text = string.format("Spoils for the Forge: %d mana crystals%s.", F.GAIN.gate[rank], if boss then " and " .. HW.rankLetter(rank) .. "-rank monster core" else "") })
+	end
 	if spec.chance and not Rng.chance(life, spec.chance) then
 		return
 	end
-	local rank = math.clamp(math.floor(spec.rank or math.max(1, HW.playerRank(sim, life))), 1, 6)
 	local base, stars, shiny = Weapons.roll(rank, function(n)
 		return Rng.int(life, 1, n)
 	end, function()
@@ -1329,7 +1397,7 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 			table.insert(life.stash, id)
 			table.insert(extra, { kind = "system", text = "It's not better than what you carry. It goes in your stash (sell it in the market)." })
 		else
-			local pay = math.max(1, math.floor(power * 2))
+			local pay = if F then F.sellValue(id) else math.max(1, math.floor(power * 2))
 			life.money += pay
 			table.insert(extra, { kind = "system", text = string.format("Your stash is full. A broker took it for %d million won.", pay) })
 		end
@@ -1427,6 +1495,9 @@ function HW.summary(sim: any, life: any): any
 		damage = gw.damage[life.district] or 0,
 		latest = latest,
 		counts = gw.counts,
+		-- (guilds) the Hunter app's unread alerts, and your guild's short name
+		alerts = if cfg.guilds and life.gd then cfg.guilds.unread(life) else nil,
+		guild = if cfg.guilds and life.gd and life.gd.guild and cfg.guilds.byId[life.gd.guild] then cfg.guilds.byId[life.gd.guild].short else nil,
 	}
 end
 

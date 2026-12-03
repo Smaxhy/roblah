@@ -617,6 +617,10 @@ return {
 			end,
 			-- what the Association asks for a Gate's licence, by rank (million won)
 			licence = { 1, 2, 8, 30, 150, 1800 },
+			-- the NPC guilds: who holds each Gate's licence, access, the Hunter app's alerts, the
+			-- licence auction, joining a guild (Guilds.luau, GuildList.luau, Events/Guild_*.luau)
+			guilds = require(script.Parent:WaitForChild("Guilds")),
+			tokens = require(script.Parent:WaitForChild("Guilds")).TOKENS,
 			defaultMode = "normal",
 			rewriteForm = "human",
 			minCardAge = 13, -- nobody younger is put in an incident card (Roblox: children are never shown hurt)

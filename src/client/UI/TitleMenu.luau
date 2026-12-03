@@ -22,7 +22,7 @@
 	env = { R6Rig, Looks, GateVfx?, look?, rank?, direct? (straight to the menu), hasLife, lifeLine, difficulties = { { id, name,
 	        desc } }, difficulty, modes = { { id, name, desc } }, on = { continue, newLife(difficultyId,
 	        modeId), together, character, lifeCreator, talentSpin, surnameSpin, walk, news, endings,
-	        market, guide, settings } }
+	        market, forge (v0.20), guide, settings } }
 ]]
 
 local RunService = game:GetService("RunService")
@@ -506,7 +506,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		order += 1
 		local more = make("Frame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, ZIndex = 12 }, col)
 		make("UIGridLayout", { CellSize = UDim2.new(0.33, -6, 0, 36), CellPadding = UDim2.fromOffset(6, 6) }, more)
-		for _, m in { { "NEWS", on.news }, { "ENDINGS", on.endings }, { "MARKET", on.market }, { "GUIDE", on.guide }, { "SETTINGS", on.settings } } do
+		for _, m in { { "NEWS", on.news }, { "ENDINGS", on.endings }, { "MARKET", on.market }, { "FORGE", on.forge }, { "GUIDE", on.guide }, { "SETTINGS", on.settings } } do
 			local b = make("TextButton", { BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.2, Text = m[1], TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 13, ZIndex = 13 }, more)
 			corner(b, 8)
 			b.Activated:Connect(function()

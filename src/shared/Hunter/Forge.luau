@@ -1,0 +1,693 @@
+--[[
+	THE FORGE AND THE ECONOMY (BitLeveling, v0.20). ORIGINAL to this game.
+
+	A weapon's stars can be raised at the Forge (★ to ★★, ★★ to ★★★) and it can be ENCHANTED
+	(Hunter/Enchants: slots by stars, levels I to V). Everything here is DETERMINISTIC: pay the
+	cost and get the result. No chance, no failure, no "protection" to buy, nothing for Robux.
+	The cost is million won (the life's money) and MATERIALS out of Gates:
+		Mana Crystals   life.mats.crystals         every Gate, every monster's crystal, chests
+		Monster Cores   life.mats.cores[rank 1..6] the boss of a Gate of that rank (a walked
+		                                           Gate's boss, a raid's boss room)
+	A step on a grade-g weapon takes cores of grade g or better (the lowest are spent first).
+
+	WHAT THINGS COST (Forge.ECONOMY; the test prints the table against income an hour):
+		worth      a ★ weapon of each grade, E..S; ×3.5 at ★★, ×12 at ★★★, ×4 Shiny
+		workshops  sell the plain weapons of grades E..C at ★ and ★★, at their worth; buy any
+		           weapon back for 35% of it (and a quarter of what its enchants cost)
+		market     players set the price; the market keeps a 10% fee from every sale (a sink)
+		forging    ★→★★ and ★★→★★★, steeply by grade (×1.5 for a Shiny)
+		enchanting by grade, and steeply by level (I 1, II 2, III 4, IV 9, V 20)
+		removing   an enchant costs twice a level-I enchant of that grade (nothing comes back)
+
+	A weapon's id carries its enchants ("w_<base>_<stars>[_s]+keen3"), so the life sim needs a
+	gear def for every enchanted id: Forge.installGear(pack) gives pack.gear an __index that
+	builds one on demand (a copy of the plain weapon's, with the enchants' clash effects added:
+	Enchants.clash). Iterating pack.gear still sees only the plain weapons (the workshop list).
+
+		Forge.ECONOMY, Forge.INCOME                the numbers
+		Forge.mats(life) / gain / afford / take    materials
+		Forge.upgrade(life, gearId)                -> newId | nil, why    (★ +1)
+		Forge.addEnchant(life, gearId, key)        -> newId | nil, why    (a free slot, level I)
+		Forge.raise(life, gearId, enchantId)       -> newId | nil, why    (+1 level)
+		Forge.removeEnchant(life, gearId, enchantId) -> newId | nil, why
+		Forge.view(life)                           what the Forge screen shows
+		Forge.economyTable()                       cost of each step against income an hour
+]]
+
+local Weapons = require(script.Parent:WaitForChild("Weapons"))
+local Enchants = require(script.Parent:WaitForChild("Enchants"))
+
+local Forge = {}
+Forge.Enchants = Enchants
+
+Forge.ECONOMY = {
+	-- what a ★ weapon of each grade is worth (million won): the market's suggested price, and
+	-- what a workshop asks for the plain ones it sells
+	worth = { 3, 12, 45, 180, 800, 4000 },
+	starWorth = { 1, 3.5, 12 },
+	shinyWorth = 4,
+	-- workshops sell the weapons marked for them (Weapons.list `price`, grades E..C) at ★ and ★★
+	workshopStars = 2,
+	-- a workshop buys any weapon back for this much of its worth (and of its enchants' cost)
+	sellBack = 0.35,
+	enchantBack = 0.25,
+	-- the Hunters' Market keeps this much of every sale (the seller gets the rest)
+	marketFee = 0.10,
+	-- forging stars: [grade] = { ★→★★, ★★→★★★ }
+	forge = {
+		money = { { 10, 35 }, { 40, 140 }, { 150, 520 }, { 600, 2100 }, { 2500, 9000 }, { 12000, 45000 } },
+		crystals = { { 10, 25 }, { 20, 50 }, { 40, 100 }, { 80, 200 }, { 160, 400 }, { 320, 800 } },
+		cores = { { 1, 2 }, { 1, 3 }, { 2, 4 }, { 2, 5 }, { 3, 6 }, { 4, 8 } },
+		shiny = 1.5,
+	},
+	-- enchanting: money = base[grade] x level[lv]; crystals = crystals[grade] x crystalLevel[lv];
+	-- cores (of the weapon's grade or better) = cores[lv]
+	enchant = {
+		money = { 5, 20, 75, 300, 1250, 6000 },
+		level = { 1, 2, 4, 9, 20 },
+		crystals = { 3, 5, 8, 12, 18, 26 },
+		crystalLevel = { 1, 2, 4, 8, 16 },
+		cores = { 0, 0, 1, 2, 4 },
+		remove = 2,
+	},
+}
+local E = Forge.ECONOMY
+
+-- WHERE MATERIALS COME FROM (the server and the life sim call Forge.gain with these)
+Forge.GAIN = {
+	-- a Gate's spoils in the life sim (Engine/HunterWorld.loot: a raid, a break, a cleared
+	-- Gate): crystals by its rank, and a core of its rank from a boss room
+	gate = { 3, 5, 8, 12, 18, 26 },
+	-- one mana crystal picked up in the walked city (most of it sells; a shard is kept)
+	pickup = { 1, 1, 2, 2, 3, 4 },
+	-- a chest opened in a walked Gate
+	chest = { 1, 2, 3, 4, 6, 8 },
+	-- a walked Gate cleared: crystals, and its boss's core
+	clear = { 5, 10, 15, 20, 30, 40 },
+}
+
+-- INCOME AN HOUR, BY RANK (million won), for the economy table: an hour of good play is taken
+-- as half walking the city and half living the life. Read from the game's own pay tables:
+--   crystal      server/HunterLive/init.luau CRYSTAL_PAY (40 picked up an hour)
+--   chest        server/HunterLive/Dungeon.luau CHEST_PAY (3 Gates an hour, 4 chests + a boss hoard (x3) each)
+--   event        server/HunterLive/Events.luau REWARD.money (2 city events an hour)
+--   bounty       server/HunterLive/Progress.luau BOUNTY_PAY.money (2 bounties an hour, tier 2)
+--   raid         BitLeveling/Events/Incidents.luau PAY, the middle of the range (4 raids an hour)
+Forge.INCOME = {
+	crystal = { 1, 2, 4, 9, 20, 60 },
+	chest = { 1, 2, 4, 8, 16, 40 },
+	event = { 2, 5, 12, 28, 65, 170 },
+	bounty = { 1, 3, 8, 20, 50, 140 },
+	raid = { 2, 6, 20, 80, 400, 5000 },
+	per = { crystals = 40, gates = 3, chests = 7, events = 2, bounties = 2, bountyTier = 2, raids = 4 },
+}
+
+local function round(x: number): number
+	return math.max(1, math.floor(x + 0.5))
+end
+
+-- ── income ──────────────────────────────────────────────────────────────────
+function Forge.incomePerHour(rank: number): (number, number, number)
+	local I, n = Forge.INCOME, Forge.INCOME.per
+	local live = n.crystals * I.crystal[rank] + n.gates * n.chests * I.chest[rank] + n.events * I.event[rank] + n.bounties * n.bountyTier * I.bounty[rank]
+	local sim = n.raids * I.raid[rank]
+	return math.floor(live / 2 + sim / 2 + 0.5), live, sim
+end
+-- materials an hour of the same play: crystals, and cores of your rank
+function Forge.matsPerHour(rank: number): (number, number)
+	local n = Forge.INCOME.per
+	local live = n.crystals * Forge.GAIN.pickup[rank] + n.gates * (4 * Forge.GAIN.chest[rank] + Forge.GAIN.clear[rank])
+	local sim = n.raids * Forge.GAIN.gate[rank]
+	return math.floor(live / 2 + sim / 2 + 0.5), math.floor((n.gates + n.raids) / 2 + 0.5)
+end
+
+-- ── worth and prices ────────────────────────────────────────────────────────
+-- what a plain weapon is worth
+function Forge.plainWorth(base: string, stars: number, shiny: boolean?): number
+	local w = Weapons.byId[base]
+	if not w then
+		return 0
+	end
+	return round(E.worth[w.grade] * E.starWorth[stars] * (if shiny then E.shinyWorth else 1))
+end
+-- the money every level of an enchant cost, together
+function Forge.enchantSpent(grade: number, lv: number): number
+	local n = 0
+	for l = 1, lv do
+		n += E.enchant.money[grade] * E.enchant.level[l]
+	end
+	return n
+end
+-- what a weapon is worth, enchants and all (the market's suggested price)
+function Forge.worth(gearId: string): number
+	local base, stars, shiny, list = Weapons.parse(gearId)
+	if not base then
+		return 0
+	end
+	local g = Weapons.byId[base].grade
+	local n = Forge.plainWorth(base, stars :: number, shiny)
+	for _, e in list or {} do
+		n += Forge.enchantSpent(g, e.lv) * 0.6
+	end
+	return round(n)
+end
+-- what a workshop pays for it
+function Forge.sellValue(gearId: string): number
+	local base, stars, shiny, list = Weapons.parse(gearId)
+	if not base then
+		return 0
+	end
+	local g = Weapons.byId[base].grade
+	local n = Forge.plainWorth(base, stars :: number, shiny) * E.sellBack
+	for _, e in list or {} do
+		n += Forge.enchantSpent(g, e.lv) * E.enchantBack
+	end
+	return round(n)
+end
+-- what a workshop asks for a plain weapon (nil: workshops don't sell it)
+function Forge.workshopPrice(base: string, stars: number, shiny: boolean?): number?
+	local w = Weapons.byId[base]
+	if not w or not w.price or shiny or stars > E.workshopStars or w.grade > 3 then
+		return nil
+	end
+	return Forge.plainWorth(base, stars, false)
+end
+-- the market's cut of a sale, and what the seller gets
+function Forge.marketCut(price: number): (number, number)
+	local fee = math.floor(price * E.marketFee + 0.5)
+	return fee, price - fee
+end
+
+-- ── costs ───────────────────────────────────────────────────────────────────
+-- a cost: { money, crystals, cores, coreGrade }
+function Forge.forgeCost(base: string, stars: number, shiny: boolean?): any?
+	local w = Weapons.byId[base]
+	if not w or stars >= 3 then
+		return nil
+	end
+	local g = w.grade
+	local k = if shiny then E.forge.shiny else 1
+	return {
+		money = round(E.forge.money[g][stars] * k),
+		crystals = round(E.forge.crystals[g][stars] * k),
+		cores = E.forge.cores[g][stars],
+		coreGrade = g,
+	}
+end
+-- reaching level lv of an enchant (from lv - 1) on a weapon of this grade
+function Forge.enchantCost(grade: number, lv: number): any?
+	if lv < 1 or lv > Enchants.MAX_LEVEL then
+		return nil
+	end
+	return {
+		money = round(E.enchant.money[grade] * E.enchant.level[lv]),
+		crystals = round(E.enchant.crystals[grade] * E.enchant.crystalLevel[lv]),
+		cores = E.enchant.cores[lv],
+		coreGrade = grade,
+	}
+end
+function Forge.removeCost(grade: number): any
+	return { money = round(E.enchant.money[grade] * E.enchant.remove), crystals = E.enchant.crystals[grade], cores = 0, coreGrade = grade }
+end
+
+-- ── materials ───────────────────────────────────────────────────────────────
+Forge.MATERIALS = {
+	crystals = { name = "Mana Crystals", one = "mana crystal", desc = "Shards of the crystals monsters carry. Every Gate has them." },
+	cores = { name = "Monster Cores", one = "monster core", desc = "The core of a Gate's boss, graded by the Gate. A step on a weapon takes cores of its grade or better." },
+}
+function Forge.mats(life: any): any
+	local m = life.mats
+	if type(m) ~= "table" then
+		m = { crystals = 0, cores = { 0, 0, 0, 0, 0, 0 } }
+		life.mats = m
+	end
+	m.crystals = math.max(0, math.floor(tonumber(m.crystals) or 0))
+	if type(m.cores) ~= "table" then
+		m.cores = { 0, 0, 0, 0, 0, 0 }
+	end
+	for r = 1, 6 do
+		m.cores[r] = math.max(0, math.floor(tonumber(m.cores[r]) or 0))
+	end
+	return m
+end
+-- add materials: crystals, and `cores` cores of rank `rank`
+function Forge.gain(life: any, crystals: number?, rank: number?, cores: number?)
+	local m = Forge.mats(life)
+	m.crystals += math.max(0, math.floor(crystals or 0))
+	if rank and cores and cores > 0 then
+		local r = math.clamp(math.floor(rank), 1, 6)
+		m.cores[r] += math.floor(cores)
+	end
+end
+-- the cores of grade g or better a life has
+function Forge.coresFrom(life: any, g: number): number
+	local m = Forge.mats(life)
+	local n = 0
+	for r = math.clamp(g, 1, 6), 6 do
+		n += m.cores[r]
+	end
+	return n
+end
+-- can this life pay it? (and what's short, in words)
+function Forge.afford(life: any, cost: any): (boolean, string?)
+	if (life.money or 0) < cost.money then
+		return false, string.format("You need %s million won (you have %s).", Forge.num(cost.money), Forge.num(math.floor(life.money or 0)))
+	end
+	local m = Forge.mats(life)
+	if m.crystals < cost.crystals then
+		return false, string.format("You need %d mana crystals (you have %d). Gates have them.", cost.crystals, m.crystals)
+	end
+	if (cost.cores or 0) > 0 and Forge.coresFrom(life, cost.coreGrade) < cost.cores then
+		return false, string.format("You need %d %s-rank monster cores or better (you have %d). A Gate's boss carries one.", cost.cores, Weapons.GRADES[cost.coreGrade], Forge.coresFrom(life, cost.coreGrade))
+	end
+	return true, nil
+end
+-- take it (the lowest cores that will do go first)
+function Forge.take(life: any, cost: any)
+	local m = Forge.mats(life)
+	life.money -= cost.money
+	m.crystals -= cost.crystals
+	local need = cost.cores or 0
+	for r = math.clamp(cost.coreGrade or 1, 1, 6), 6 do
+		local use = math.min(need, m.cores[r])
+		m.cores[r] -= use
+		need -= use
+	end
+end
+
+-- a number with thousands commas
+function Forge.num(n: number): string
+	local s = tostring(math.floor(n))
+	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (out:gsub("^,", ""))
+end
+-- a cost in words: "1,250 million won, 36 mana crystals, 2 A-rank cores"
+function Forge.costText(cost: any?): string
+	if not cost then
+		return ""
+	end
+	local bits = { Forge.num(cost.money) .. " million won", cost.crystals .. " mana crystals" }
+	if (cost.cores or 0) > 0 then
+		table.insert(bits, cost.cores .. " " .. Weapons.GRADES[cost.coreGrade] .. "-rank core" .. (if cost.cores == 1 then "" else "s"))
+	end
+	return table.concat(bits, ", ")
+end
+
+-- ── the weapons a life owns ─────────────────────────────────────────────────
+-- where a weapon is: "hand", or its place in the stash
+function Forge.find(life: any, gearId: string): (string?, number?)
+	if life.gear and life.gear.weapon == gearId then
+		return "hand", nil
+	end
+	local at = life.stash and table.find(life.stash, gearId)
+	if at then
+		return "stash", at
+	end
+	return nil, nil
+end
+-- the weapon becomes another (same place)
+function Forge.replace(life: any, old: string, new: string): boolean
+	local where, at = Forge.find(life, old)
+	if where == "hand" then
+		life.gear.weapon = new
+		-- (an identical one in the stash would be two of one id: the stash keeps it as it is)
+		return true
+	elseif where == "stash" then
+		if table.find(life.stash, new) then
+			return false
+		end
+		life.stash[at :: number] = new
+		return true
+	end
+	return false
+end
+
+local function owned(life: any, gearId: any): (string?, number?, boolean?, { any }?, string?)
+	if type(life) ~= "table" or not life.alive then
+		return nil, nil, nil, nil, "This life is over."
+	end
+	if type(gearId) ~= "string" then
+		return nil, nil, nil, nil, "That isn't a weapon."
+	end
+	local base, stars, shiny, list = Weapons.parse(gearId)
+	if not base then
+		return nil, nil, nil, nil, "That isn't a weapon."
+	end
+	if not Forge.find(life, gearId) then
+		return nil, nil, nil, nil, "You don't have that weapon."
+	end
+	return base, stars, shiny, list, nil
+end
+local function commit(life: any, old: string, new: string, cost: any): (string?, string?)
+	local ok, why = Forge.afford(life, cost)
+	if not ok then
+		return nil, why
+	end
+	if old ~= new and table.find(life.stash or {}, new) and not (life.gear and life.gear.weapon == old) then
+		return nil, "You already have that weapon in your stash."
+	end
+	Forge.take(life, cost)
+	Forge.replace(life, old, new)
+	return new, nil
+end
+
+-- ★ +1 (enchants stay; the new star brings a new slot)
+function Forge.upgrade(life: any, gearId: any): (string?, string?)
+	local base, stars, shiny, list, why = owned(life, gearId)
+	if not base then
+		return nil, why
+	end
+	local cost = Forge.forgeCost(base :: string, stars :: number, shiny)
+	if not cost then
+		return nil, "It's already ★★★: the most a weapon can be."
+	end
+	return commit(life, gearId, Weapons.gearId(base :: string, (stars :: number) + 1, shiny, list), cost)
+end
+-- an enchant at level I in a free slot. key: "keen", "infuse_fire", "bane_beasts"
+function Forge.addEnchant(life: any, gearId: any, key: any): (string?, string?)
+	local base, stars, shiny, list, why = owned(life, gearId)
+	if not base then
+		return nil, why
+	end
+	if type(key) ~= "string" then
+		return nil, "That isn't an enchant."
+	end
+	local id, param = string.match(key, "^(%a+)_([%a_]+)$")
+	local e = { id = id or key, param = param, lv = 1 }
+	if not Enchants.valid(e) then
+		return nil, "That isn't an enchant."
+	end
+	for _, have in list :: { any } do
+		if have.id == e.id then
+			return nil, "It already has " .. Enchants.byId[e.id].name .. ". Raise it, or take it off first."
+		end
+	end
+	if #(list :: { any }) >= Enchants.slots(stars, shiny) then
+		return nil, "No free slot: forge another star, or take an enchant off."
+	end
+	local new = table.clone(list :: { any })
+	table.insert(new, e)
+	return commit(life, gearId, Weapons.gearId(base :: string, stars :: number, shiny, new), Forge.enchantCost(Weapons.byId[base].grade, 1))
+end
+-- an enchant +1 level (by its id: "keen", "infuse", "bane")
+function Forge.raise(life: any, gearId: any, enchantId: any): (string?, string?)
+	local base, stars, shiny, list, why = owned(life, gearId)
+	if not base then
+		return nil, why
+	end
+	local new = {}
+	local cost = nil
+	for _, e in list :: { any } do
+		local c = table.clone(e)
+		if c.id == enchantId then
+			if c.lv >= Enchants.MAX_LEVEL then
+				return nil, Enchants.name(c) .. " is as strong as an enchant gets."
+			end
+			c.lv += 1
+			cost = Forge.enchantCost(Weapons.byId[base].grade, c.lv)
+		end
+		table.insert(new, c)
+	end
+	if not cost then
+		return nil, "It doesn't have that enchant."
+	end
+	return commit(life, gearId, Weapons.gearId(base :: string, stars :: number, shiny, new), cost)
+end
+-- an enchant off (it costs; nothing comes back)
+function Forge.removeEnchant(life: any, gearId: any, enchantId: any): (string?, string?)
+	local base, stars, shiny, list, why = owned(life, gearId)
+	if not base then
+		return nil, why
+	end
+	local new, found = {}, false
+	for _, e in list :: { any } do
+		if e.id == enchantId then
+			found = true
+		else
+			table.insert(new, e)
+		end
+	end
+	if not found then
+		return nil, "It doesn't have that enchant."
+	end
+	return commit(life, gearId, Weapons.gearId(base :: string, stars :: number, shiny, new), Forge.removeCost(Weapons.byId[base].grade))
+end
+
+-- ── what a weapon does, in numbers (the before and after on the Forge screen) ──
+function Forge.stats(gearId: string): any?
+	local base, stars, shiny, list = Weapons.parse(gearId)
+	if not base then
+		return nil
+	end
+	local w = Weapons.byId[base]
+	local fam = Weapons.FAMILIES[w.family]
+	local power = Weapons.power(base, stars :: number, shiny)
+	local live = Enchants.live(list)
+	local def = Enchants.clash({ clash = {}, heads = if shiny then Weapons.SHINY.heads else 0 }, list, fam.stat)
+	local attack = math.floor(power + 0.5) + ((def.clash[fam.stat] or {}).base or 0)
+	return {
+		power = power,
+		damage = math.floor(((1 + power / 12) * live.dmg - 1) * 100 + 0.5),
+		attack = attack,
+		stat = Weapons.STAT_NAMES[fam.stat] or fam.stat,
+		hit = def.heads or 0,
+		tough = math.floor((1 - (def.toughness or 1)) * 100 + 0.5),
+		speed = math.floor((1 - live.haste) * 100 + 0.5),
+		slots = Enchants.slots(stars, shiny),
+		used = #(list :: { any }),
+		element = Weapons.elementFor(base, list),
+		worth = Forge.worth(gearId),
+	}
+end
+
+-- ── the gear defs of enchanted weapons ──────────────────────────────────────
+local function deep(t: any): any
+	if type(t) ~= "table" then
+		return t
+	end
+	local out = {}
+	for k, v in t do
+		out[k] = deep(v)
+	end
+	return out
+end
+function Forge.gearDef(plainDef: any, gearId: string): any?
+	local base, stars, shiny, list = Weapons.parse(gearId)
+	if not base or not list or #list == 0 then
+		return nil
+	end
+	local w = Weapons.byId[base]
+	local fam = Weapons.FAMILIES[w.family]
+	local def = deep(plainDef)
+	def.id = gearId
+	def.name = Weapons.label(base, stars :: number, shiny, list)
+	def.price = 0
+	def.unique = true
+	def.value = Forge.sellValue(gearId)
+	def.enchanted = true
+	Enchants.clash(def, list, fam.stat)
+	local lines = {}
+	for _, e in Enchants.sorted(list) do
+		table.insert(lines, Enchants.name(e) .. ": " .. Enchants.describe(e))
+	end
+	def.effect = (def.effect or "") .. " Enchanted: " .. table.concat(lines, "; ") .. "."
+	def.weapon = def.weapon or {}
+	def.weapon.enchants = deep(list)
+	def.weapon.element = Weapons.elementFor(base, list)
+	return def
+end
+-- give the pack's gear table its enchanted weapons, on demand
+function Forge.installGear(pack: any)
+	local gear = pack and pack.gear
+	if type(gear) ~= "table" or getmetatable(gear) ~= nil then
+		return
+	end
+	local made: { [string]: any } = {}
+	setmetatable(gear, {
+		__index = function(t: any, key: any): any
+			if type(key) ~= "string" or string.sub(key, 1, 2) ~= "w_" or not string.find(key, "+", 1, true) then
+				return nil
+			end
+			local have = made[key]
+			if have ~= nil then
+				return have or nil
+			end
+			local plain = Weapons.split(key)
+			local pdef = rawget(t, plain)
+			local def = if pdef then Forge.gearDef(pdef, key) else nil
+			made[key] = def or false
+			return def
+		end,
+	})
+end
+
+-- the plain weapons' prices and values (Games/BitLeveling/Gear.luau calls this on gearList)
+function Forge.priceGear(items: { any })
+	for _, item in items do
+		local wpn = item.weapon
+		if wpn and wpn.base then
+			local p = Forge.workshopPrice(wpn.base, wpn.stars, wpn.shiny)
+			item.price = p or 0
+			item.unique = p == nil
+			item.value = Forge.sellValue(item.id)
+		end
+	end
+end
+
+-- ── the Forge screen ────────────────────────────────────────────────────────
+local function enchantView(e: any): any
+	local c = Enchants.color(e)
+	return { key = Enchants.key(e), id = e.id, param = e.param, lv = e.lv, name = Enchants.name(e), desc = Enchants.describe(e), color = c }
+end
+-- every enchant a weapon could take (the param ones once per element / group)
+function Forge.catalog(): { any }
+	local out = {}
+	for _, def in Enchants.LIST do
+		if def.param == "element" then
+			for _, el in Enchants.ELEMENTS do
+				table.insert(out, enchantView({ id = def.id, param = el, lv = 1 }))
+			end
+		elseif def.param == "bane" then
+			for _, g in Enchants.BANE_ORDER do
+				table.insert(out, enchantView({ id = def.id, param = g, lv = 1 }))
+			end
+		else
+			table.insert(out, enchantView({ id = def.id, lv = 1 }))
+		end
+	end
+	return out
+end
+
+function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
+	local base, stars, shiny, list = Weapons.parse(gearId)
+	if not base then
+		return nil
+	end
+	local w = Weapons.byId[base]
+	local g = w.grade
+	local stats = Forge.stats(gearId)
+	local v: any = {
+		gear = gearId,
+		name = Weapons.label(base, stars :: number, shiny),
+		baseName = w.name,
+		base = base,
+		stars = stars,
+		shiny = shiny,
+		grade = Weapons.GRADES[g],
+		gradeN = g,
+		family = Weapons.FAMILIES[w.family].name,
+		class = w.class,
+		element = stats.element,
+		equipped = equipped,
+		stats = stats,
+		slots = stats.slots,
+		enchants = {},
+	}
+	for _, e in Enchants.sorted(list) do
+		local ev = enchantView(e)
+		if e.lv < Enchants.MAX_LEVEL then
+			local up = table.clone(list :: { any })
+			for i, x in up do
+				if x.id == e.id then
+					up[i] = { id = x.id, param = x.param, lv = x.lv + 1 }
+				end
+			end
+			local nxt = { id = e.id, param = e.param, lv = e.lv + 1 }
+			ev.nextName = Enchants.name(nxt)
+			ev.nextDesc = Enchants.describe(nxt)
+			ev.raise = Forge.enchantCost(g, e.lv + 1)
+			ev.raiseOk = Forge.afford(life, ev.raise)
+			ev.raiseStats = Forge.stats(Weapons.gearId(base, stars :: number, shiny, up))
+		end
+		ev.remove = Forge.removeCost(g)
+		ev.removeOk = Forge.afford(life, ev.remove)
+		table.insert(v.enchants, ev)
+	end
+	local fc = Forge.forgeCost(base, stars :: number, shiny)
+	if fc then
+		v.forge = fc
+		v.forgeOk = Forge.afford(life, fc)
+		v.forgeStats = Forge.stats(Weapons.gearId(base, (stars :: number) + 1, shiny, list))
+	end
+	if #(list :: { any }) < stats.slots then
+		v.add = Forge.enchantCost(g, 1)
+		v.addOk = Forge.afford(life, v.add)
+	end
+	return v
+end
+
+function Forge.view(life: any): any
+	local m = Forge.mats(life)
+	local out = {
+		money = math.floor(life.money or 0),
+		crystals = m.crystals,
+		cores = table.clone(m.cores),
+		weapons = {},
+		catalog = Forge.catalog(),
+		economy = { fee = E.marketFee, maxLevel = Enchants.MAX_LEVEL },
+	}
+	local hand = life.gear and life.gear.weapon
+	if hand then
+		local v = Forge.weaponView(life, hand, true)
+		if v then
+			table.insert(out.weapons, v)
+		end
+	end
+	for _, id in life.stash or {} do
+		local v = Forge.weaponView(life, id, false)
+		if v then
+			table.insert(out.weapons, v)
+		end
+	end
+	return out
+end
+
+-- ── the economy table: each step's cost against an hour's income, at each rank ──
+function Forge.economyTable(): { any }
+	local rows = {}
+	for g = 1, 6 do
+		local income, live, sim = Forge.incomePerHour(g)
+		local crystalsH, coresH = Forge.matsPerHour(g)
+		-- a weapon of the same grade: bought (or found) at ★, forged to ★★★, three enchants to V
+		local base = nil
+		for _, w in Weapons.list do
+			if w.grade == g then
+				base = w.id
+				break
+			end
+		end
+		local f1 = Forge.forgeCost(base, 1, false)
+		local f2 = Forge.forgeCost(base, 2, false)
+		local enchI = Forge.enchantCost(g, 1)
+		local enchV = Forge.enchantSpent(g, 5)
+		local top = f1.money + f2.money + 3 * enchV
+		local topShiny = math.floor(f1.money * E.forge.shiny + f2.money * E.forge.shiny + 4 * enchV + 0.5)
+		local crystalsTop = f1.crystals + f2.crystals
+		for lv = 1, 5 do
+			crystalsTop += 3 * Forge.enchantCost(g, lv).crystals
+		end
+		table.insert(rows, {
+			rank = Weapons.GRADES[g],
+			income = income,
+			live = live,
+			sim = sim,
+			crystalsH = crystalsH,
+			coresH = coresH,
+			workshop = if g <= 3 then E.worth[g] else nil,
+			worth3 = Forge.plainWorth(base, 3, false),
+			forge1 = f1.money,
+			forge2 = f2.money,
+			enchI = enchI.money,
+			enchV = enchV,
+			top = top,
+			topShiny = topShiny,
+			crystalsTop = crystalsTop,
+			hoursEnchI = enchI.money / income,
+			hoursTop = top / income,
+			hoursTopShiny = topShiny / income,
+		})
+	end
+	return rows
+end
+
+return Forge

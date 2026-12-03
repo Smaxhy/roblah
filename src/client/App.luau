@@ -49,6 +49,10 @@ local OfficeSheet = require(UI:WaitForChild("OfficeSheet"))
 -- (v0.19) the party and the people in your life (BitLeveling: Engine/Party, server/HunterParty)
 local PartySheet = require(UI:WaitForChild("PartySheet"))
 local NpcProfile = require(UI:WaitForChild("NpcProfile"))
+-- (guilds) the Hunter app's Gate alerts, your guild, the directory and the licence auction
+local okGuild, GuildUi = pcall(function()
+	return require(UI:WaitForChild("GuildUi", 2))
+end)
 local DeathScene = require(UI:WaitForChild("DeathScene"))
 local ChapterCard = require(UI:WaitForChild("ChapterCard"))
 local Tutorial = require(UI:WaitForChild("Tutorial"))
@@ -1771,6 +1775,28 @@ function App.start()
 		end
 		return o
 	end
+	-- (v0.20) the Forge (client/UI/ForgeUI): from the gear page, the menu, or a forge station in
+	-- the city (the server pushes openForge)
+	function actions.openForge(view: any?)
+		local okF, Forge = pcall(function()
+			return require(UI:WaitForChild("ForgeUI", 2)) :: any
+		end)
+		if okF and Forge then
+			sound("click")
+			Forge.open(partyGui, call, toast, view)
+		end
+	end
+	-- the Auction House (client/UI/AuctionUI, under the market's name MarketUI): from the menu,
+	-- the MARKET button, or its stand on Market Street (the server pushes openAuction)
+	function actions.openAuction()
+		local okA, Auction = pcall(function()
+			return require(UI:WaitForChild("MarketUI", 2)) :: any
+		end)
+		if okA and Auction then
+			sound("click")
+			Auction.open(partyGui, call, toast)
+		end
+	end
 	function actions.openParty()
 		if state.life and state.life.party and state.life.alive and not state.busy then
 			sound("click")
@@ -1785,6 +1811,12 @@ function App.start()
 	function actions.closeParty()
 		PartySheet.close()
 		NpcProfile.close()
+	end
+	-- (guilds) ALERTS and GUILD beside PARTY, and actions.openAlerts / openGuild / openAuction
+	if okGuild and GuildUi then
+		GuildUi.attach({ ctx = ctx, hud = hud, gui = partyGui, call = call, toast = toast, apply = function(res: any)
+			applyResponse(res)
+		end })
 	end
 
 	function actions.interact(relId: number, id: string, approach: string?)
@@ -2280,6 +2312,12 @@ function App.start()
 					local Market = ui("MarketUI")
 					if Market then
 						Market.open(menuHolder, call, nil)
+					end
+				end,
+				forge = function()
+					local Forge = ui("ForgeUI")
+					if Forge then
+						Forge.open(menuHolder, call, nil)
 					end
 				end,
 				guide = function()
@@ -2817,6 +2855,22 @@ function App.start()
 		end
 		if payload.toast then
 			toast(payload.toast)
+		end
+		-- (v0.20) a forge station in the city opened the Forge for us
+		if payload.openForge then
+			actions.openForge(payload.forge)
+		end
+		-- the Auction House: its stand in the city opens it; a sale, a win or an outbid refreshes it
+		if payload.openAuction then
+			actions.openAuction()
+		elseif type(payload.auction) == "table" then
+			pcall(function()
+				(require(UI:WaitForChild("MarketUI", 2)) :: any).refresh()
+			end)
+		end
+		-- (guilds) a Gate alert, the HQ's auction board, a fresh guild view (UI/GuildUi)
+		if okGuild and GuildUi and (payload.gateAlert or payload.gateAuction or payload.guilds) then
+			pcall(GuildUi.onPush, payload)
 		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then

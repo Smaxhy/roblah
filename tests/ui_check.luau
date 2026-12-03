@@ -437,7 +437,37 @@ EXPECT.endings = function(h)
 end
 EXPECT.market = function(h)
 	if HUNTER then
-		check(#texts(h, "HUNTERS' MARKET") > 0, "the Hunters' Market opens")
+		check(#texts(h, "AUCTION HOUSE") > 0, "the Auction House opens (the market's way in)")
+		check(#named(h, "Listing") >= 4, "with listings from other Hunters and yours")
+		check(h.has("FilterKind") and h.has("FilterSort") and (h.has("FilterClass") or h.has("FilterToggle")), "with its filters (folded on a phone) and sort")
+		check(#named(h, "Enchants") > 0 and #named(h, "Timer") > 0, "weapons carry their enchant chips, listings their timers")
+		check(#texts(h, "THIS SERVER ONLY") > 0 or #texts(h, "WORLDWIDE") > 0, "it says whether it's worldwide or this server only")
+	end
+end
+EXPECT["market-bid"] = function(h)
+	if HUNTER then
+		check(h.has("Confirm") and h.has("BidBox") and h.has("ConfirmButton"), "a bid asks first, with a box and the least bid in it")
+	end
+end
+EXPECT["market-sell"] = function(h)
+	if HUNTER then
+		check(h.has("ModeAuction") and h.has("SellPrice") and h.has("SellBuyout") and h.has("Hours12") and h.has("Review"), "selling: fixed or auction, a price, a buyout, 12/24/48 hours, review")
+		check(#texts(h, "DEPOSIT NOW") > 0 and #texts(h, "THE HOUSE KEEPS") > 0, "the deposit and the fee are shown before listing")
+	end
+end
+EXPECT["market-listings"] = function(h)
+	if HUNTER then
+		check(#named(h, "Listing") >= 2, "your listings")
+	end
+end
+EXPECT["market-bids"] = function(h)
+	if HUNTER then
+		check(#named(h, "Listing") >= 2 and #texts(h, "YOU LEAD") > 0 and #texts(h, "OUTBID") > 0 and h.has("Raise"), "your bids: one you lead, one outbid (RAISE)")
+	end
+end
+EXPECT["market-history"] = function(h)
+	if HUNTER then
+		check(#named(h, "HistoryRow") >= 2 and #texts(h, "<B>WON</B>") > 0 and #texts(h, "<B>OUTBID</B>") > 0, "the history: a win and an outbid refund")
 	end
 end
 EXPECT.widgets = function(h)
