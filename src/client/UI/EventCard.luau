@@ -7,6 +7,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
 local AvatarView = require(script.Parent.AvatarView)
 local Emblem = require(script.Parent.Emblem)
@@ -317,6 +318,8 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 		btn.MouseLeave:Connect(function()
 			btn.BackgroundColor3 = restColor
 		end)
+		-- (UI/Motion) it lifts, squashes and ripples like every button
+		Motion.attach(btn, { hover = 1.04, press = 0.94, ripple = true, sound = if a.edge == "advantage" then "confirm" else nil })
 		-- the stat's mark and the way's name
 		if a.stat then
 			local icon = Emblem.make("stat." .. a.stat, 16)
@@ -401,15 +404,8 @@ local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
 			})
 		end
 		Tip.attach(btn, a.name, a.desc)
-		local s = new("UIScale", { Parent = btn })
-		btn.MouseButton1Down:Connect(function()
-			Kit.tween(s, 0.06, { Scale = 0.95 })
-		end)
-		btn.MouseButton1Up:Connect(function()
-			Kit.tween(s, 0.1, { Scale = 1 })
-		end)
 		btn.Activated:Connect(function()
-			onPick(a.id)
+			onPick(a.id, btn)
 		end)
 	end
 	-- a way in can pay more or cost less: say what each one changes, in numbers
@@ -472,18 +468,39 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 	btn:SetAttribute("Label", choice.label)
 	btn:SetAttribute("Clash", clash ~= nil)
 	local fade = if choice.enabled then 0 else 0.5
+	-- a way into a Gate: its edge glows in the colour of how dangerous it is (and breathes)
+	local goIn = choice.go == true and clash ~= nil and clash.threat ~= nil
+	local threatLevel = if goIn then math.clamp(tonumber(clash.threat.level) or 3, 1, 5) else 0
+	local THREAT_COLOR = { C.good or Color3.fromRGB(90, 200, 120), Color3.fromRGB(120, 190, 255), Color3.fromRGB(255, 190, 80), Color3.fromRGB(255, 110, 80), Color3.fromRGB(220, 40, 60) }
+	local threatColor = if goIn then THREAT_COLOR[threatLevel] else nil
+	if goIn and choice.enabled then
+		local edge0: any = btn:FindFirstChildOfClass("UIStroke")
+		if edge0 then
+			edge0.Color = threatColor
+			edge0.Thickness = 1.6
+			edge0.Transparency = 0.1
+		end
+	end
+	-- (UI/Motion) it lifts a little on hover, gives under a press with a ripple, and holds a focus
+	-- ring for a pad; one you can't take says "no" when pressed
+	if choice.enabled then
+		Motion.attach(btn, { hover = 1.012, press = 0.985, ripple = true })
+	else
+		btn:SetAttribute("Disabled", true)
+	end
 	if choice.enabled then
 		-- it answers the pointer: lighter paper, a darker edge
 		local rest = btn.BackgroundColor3
 		local edge: any = btn:FindFirstChildOfClass("UIStroke")
 		local restEdge = if edge then edge.Color else C.paperEdge
 		local restAlpha = if edge then edge.Transparency else 0
+		local restThick = if edge then edge.Thickness else 1
 		btn.MouseEnter:Connect(function()
 			if dark then
 				-- a dark card lights up: a brighter row, the outline in full mana
 				Kit.tween(btn, 0.1, { BackgroundColor3 = rest:Lerp(C.accent, 0.12) })
 				if edge then
-					edge.Color = C.accentHi
+					edge.Color = if goIn then (threatColor :: Color3):Lerp(Color3.new(1, 1, 1), 0.3) else C.accentHi
 					edge.Transparency = 0
 					edge.Thickness = 1.6
 				end
@@ -504,7 +521,7 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 			if edge then
 				edge.Color = restEdge
 				edge.Transparency = restAlpha
-				edge.Thickness = 1
+				edge.Thickness = restThick
 			end
 		end)
 	end
@@ -550,7 +567,6 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 	Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 15, TextColor3 = C.ink, TextTransparency = fade, LayoutOrder = 1, ZIndex = 3, Parent = mid })
 	-- what kind of thing this is, in three words (a way into a Gate: GO IN, what's in there, how
 	-- many rooms; it's walked into and fought for real)
-	local goIn = choice.go == true and clash ~= nil and clash.threat ~= nil
 	if clash then
 		local rooms = if type(choice.stages) == "table" then #choice.stages else 0
 		-- (a Gate walked in person: its halls by rank, one more in a Red Gate or a Double
@@ -586,16 +602,27 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 
 	-- a way into a Gate shows how dangerous it is for you (and your party), in a word and five
 	-- steps, never a percentage
+	-- (the meters fill in as the card opens, each choice a beat after the one above it)
+	local fillDelay = 0.22 + order * 0.035
 	if goIn then
 		local t = clash.threat
-		local level = math.clamp(tonumber(t.level) or 3, 1, 5)
-		local THREAT_COLOR = { C.good or Color3.fromRGB(90, 200, 120), Color3.fromRGB(120, 190, 255), Color3.fromRGB(255, 190, 80), Color3.fromRGB(255, 110, 80), Color3.fromRGB(220, 40, 60) }
-		local color = THREAT_COLOR[level]
+		local level = threatLevel
+		local color = threatColor :: Color3
 		local box = new("Frame", { Name = "Threat", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.fromOffset(oddsW, 48), ZIndex = 3, Parent = btn })
 		Kit.caps({ Name = "ThreatWord", Text = string.upper(tostring(t.word or "?")), FontFace = F.display, TextSize = if level == 5 then 15 else 17, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Size = UDim2.new(1, 0, 0, 22), ZIndex = 3, Parent = box })
 		local steps = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 6), ZIndex = 3, Parent = box }, { Kit.list(3, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right) })
 		for i = 1, 5 do
-			new("Frame", { BackgroundColor3 = if i <= level then color else (if dark then C.panelLo else C.paperEdge), BackgroundTransparency = fade, BorderSizePixel = 0, Size = UDim2.new(0.2, -3, 1, 0), LayoutOrder = i, ZIndex = 4, Parent = steps }, { Kit.corner(2) })
+			local step = new("Frame", { Name = "Step", BackgroundColor3 = if i <= level then color else (if dark then C.panelLo else C.paperEdge), BackgroundTransparency = fade, BorderSizePixel = 0, Size = UDim2.new(0.2, -3, 1, 0), LayoutOrder = i, ZIndex = 4, Parent = steps }, { Kit.corner(2) })
+			if i <= level and Motion.level ~= "reduced" then
+				-- the lit steps light up one after another
+				step.BackgroundTransparency = 1
+				Motion.tween(step, 0.18, { BackgroundTransparency = fade }, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, fillDelay + i * 0.07)
+			end
+		end
+		-- and the edge breathes in the threat's colour while you decide
+		local edge: any = btn:FindFirstChildOfClass("UIStroke")
+		if edge and choice.enabled then
+			Motion.own(btn, Motion.loop(edge, if level >= 4 then 0.7 else 1.1, { Transparency = 0.65 }, Enum.EasingStyle.Sine))
 		end
 		Kit.caps({ Name = "ThreatTag", Text = "THREAT", Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 12), TextSize = 9, TextColor3 = C.inkSub, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = box })
 		if t.line then
@@ -628,7 +655,9 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 			Parent = box,
 		})
 		local track = new("Frame", { BackgroundColor3 = if dark then C.panelLo else C.paperEdge, BorderSizePixel = 0, Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 5), ZIndex = 3, Parent = box }, { Kit.corner(2) })
-		new("Frame", { Name = "Fill", BackgroundColor3 = color, BackgroundTransparency = fade, BorderSizePixel = 0, Size = UDim2.new(math.clamp(p, 0.02, 1), 0, 1, 0), ZIndex = 4, Parent = track }, { Kit.corner(2) })
+		local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BackgroundTransparency = fade, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), ZIndex = 4, Parent = track }, { Kit.corner(2) })
+		-- (the meter runs up to the odds as the card opens)
+		Motion.tween(fill, 0.5, { Size = UDim2.new(math.clamp(p, 0.02, 1), 0, 1, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, fillDelay)
 		if dark then
 			-- the odds in words too: "LONG ODDS" reads faster than 6%
 			box.Size = UDim2.fromOffset(oddsW, 48)
@@ -1172,10 +1201,13 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		local function finish()
 			box.Visible = false
 			choices.Visible = true
+			-- (the choices come up one after another, on the scale each already moves by)
+			local n = 0
 			for _, child in choices:GetChildren() do
 				if child:IsA("GuiObject") and child.Name == "Choice" then
-					local sc = new("UIScale", { Scale = 0.94, Parent = child })
-					Kit.tween(sc, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+					n += 1
+					Motion.enter(child, 0.94)
+					Motion.slideIn(child, n * 0.05, 0)
 				end
 			end
 		end
@@ -1248,40 +1280,80 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			return
 		end
 		closed = true
+		-- (no longer the card on screen: a new one can be looked for while this one goes)
+		card.Name = "EventCardClosing"
 		Kit.tween(scrim, 0.2, { BackgroundTransparency = 1 })
 		Kit.tween(scale, 0.2, { Scale = 0.96 })
 		task.delay(0.2, function()
-			scrim:Destroy()
-			card:Destroy()
+			pcall(function()
+				scrim:Destroy()
+				card:Destroy()
+			end)
+		end)
+	end
+
+	-- PRESSING ONE: the others step back into the shade, the one you took holds (lit, a spinner
+	-- if the answer is slow) while the answer comes, then the card goes. One press only: a
+	-- second, or a press on another choice, does nothing.
+	local committed = false
+	local allButtons = {}
+	local function commit(chosen: GuiObject, index: number, approachId: string?)
+		if committed or closed then
+			return
+		end
+		committed = true
+		for _, b in allButtons do
+			-- (they're not choices any more: nothing should press them again)
+			if b.Name == "Choice" then
+				b.Name = "ChoiceTaken"
+			elseif b.Name == "Approach" then
+				b.Name = "ApproachTaken"
+			end
+			if b ~= chosen then
+				Motion.dim(b, true)
+			end
+		end
+		local edge: any = chosen:FindFirstChildOfClass("UIStroke")
+		if edge then
+			edge.Color = C.accentHi
+			edge.Transparency = 0
+			edge.Thickness = 2
+		end
+		Motion.pop(chosen, 1.03)
+		onChoose(index, approachId)
+		task.spawn(function()
+			local t0 = os.clock()
+			task.wait(Motion.time(0.14, true))
+			local st = ctx.state
+			while st and st.busy and os.clock() - t0 < 2.5 do
+				if os.clock() - t0 > 0.3 then
+					Motion.setLoading(chosen, true)
+				end
+				task.wait(0.05)
+			end
+			close()
 		end)
 	end
 
 	local openPicker = nil
 	for i, choice in pending.choices do
 		local btn = choiceButton(ctx, choices, choice, i * 2)
+		table.insert(allButtons, btn)
 		local picker = nil
 		if choice.clash and choice.enabled and not choice.battle and choice.clash.approaches and #choice.clash.approaches > 0 then
-			picker = approachRow(ctx, choices, choice.clash, choice.stakes, i * 2 + 1, function(approachId)
+			picker = approachRow(ctx, choices, choice.clash, choice.stakes, i * 2 + 1, function(approachId, approachButton)
 				if not closed then
-					close()
-					onChoose(choice.index, approachId)
+					commit(approachButton or btn, choice.index, approachId)
 				end
 			end)
-		end
-		local bscale = new("UIScale", { Parent = btn })
-		btn.MouseButton1Down:Connect(function()
-			if choice.enabled then
-				Kit.tween(bscale, 0.06, { Scale = 0.98 })
+			for _, d in picker:GetDescendants() do
+				if d:IsA("GuiButton") and d.Name == "Approach" then
+					table.insert(allButtons, d)
+				end
 			end
-		end)
-		btn.MouseButton1Up:Connect(function()
-			Kit.tween(bscale, 0.1, { Scale = 1 })
-		end)
-		btn.MouseLeave:Connect(function()
-			Kit.tween(bscale, 0.1, { Scale = 1 })
-		end)
+		end
 		btn.Activated:Connect(function()
-			if not choice.enabled or closed then
+			if not choice.enabled or closed or committed then
 				return
 			end
 			if pending.readOnly then
@@ -1301,10 +1373,19 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 					sceneBanner.Visible = openPicker == nil
 				end
 			else
-				close()
-				onChoose(choice.index, nil)
+				commit(btn, choice.index, nil)
 			end
 		end)
+	end
+	-- (the choices come in one after another as the card opens; a talking scene shows them later)
+	if choices.Visible and Motion.level ~= "reduced" then
+		local n = 0
+		for _, b in allButtons do
+			if b.Name == "Choice" then
+				n += 1
+				Motion.slideIn(b, 0.1 + n * 0.06, 14)
+			end
+		end
 	end
 
 	-- (a card taller than the screen even at 85%, a Gate incident on a phone with four ways in,

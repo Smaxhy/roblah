@@ -814,15 +814,21 @@ function Motion.sweep(frame: Instance, color: Color3?, duration: number?)
 end
 
 -- a line of the report arriving: its words fade in as it slides the last few pixels into place
-function Motion.slideIn(view: Instance, delay: number?, dx: number?)
+function Motion.slideIn(view: Instance, delay: number?, dx: number?, opts: any?)
 	local owner = view :: any
 	local texts = {}
 	local fills = {}
+	local fade = not (opts and opts.fade == false)
 	local function take(d: any)
+		if not fade then
+			return
+		end
 		if #texts + #fills > 48 then
 			return
 		end
-		if d:IsA("TextLabel") or d:IsA("TextButton") then
+		-- (a button with no words of its own, a card's choice, keeps its TextTransparency: it says
+		-- whether the choice can be taken)
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then
 			if d.TextTransparency < 1 then
 				table.insert(texts, { d, d.TextTransparency })
 				d.TextTransparency = 1
@@ -833,9 +839,11 @@ function Motion.slideIn(view: Instance, delay: number?, dx: number?)
 			d.BackgroundTransparency = 1
 		end
 	end
-	take(owner)
-	for _, d in owner:GetDescendants() do
-		take(d)
+	if fade then
+		take(owner)
+		for _, d in owner:GetDescendants() do
+			take(d)
+		end
 	end
 	-- (the slide moves the padding: left in, right out by the same, so the width the words wrap
 	-- in never changes and nothing reflows)
