@@ -39,7 +39,10 @@
 		                         time one lower); a boss room's piece is from that grade's boss
 		                         set 40% of the time
 		a chest in a walked Gate 8%; in a themed Gate a third of them are its own set
-		rarity                   Common 50%, Uncommon 28%, Rare 14%, Epic 6.5%, Legendary 1.5%
+		rarity                   each piece of the grade weighs by its rarity: Common 50,
+		                         Uncommon 28, Rare 14, Epic 6.5, Legendary 1.5 (so what a grade
+		                         drops is what that grade has; Wearables.rarityOdds(grade) and
+		                         the gear page give it as a share)
 		the Jeweller             ten pieces a year (Common to Epic, never Legendary or a boss
 		                         set's), at 1.6x their worth; buys back at 35%
 		quests                   Wearables.QUEST (the story's rewards, by id: result.gear)
@@ -88,6 +91,7 @@ Wearables.ODDS = {
 	lower = 0.25,
 	bossSet = 0.40,
 	themeSet = 0.35,
+	-- a piece's weight in a drop of its grade, by rarity (Common .. Legendary)
 	rarity = { 50, 28, 14, 6.5, 1.5 },
 }
 
@@ -288,7 +292,7 @@ local SETS = {
 		desc = "What a B-rank ogre chieftain wore to make the others listen.",
 		tiers = { [2] = { wear = { strength = 8, vitality = 4 } }, [3] = { fight = { base = 2 }, live = { dmg = 0.1, hp = 0.05 } } },
 		pieces = {
-			{ "neck", "Chieftain's Tusk Necklace", { "str", "hp" }, "Tusks from every rival it beat." },
+			{ "neck", "Chieftain's Trophy Necklace", { "str", "hp" }, "A tooth from every rival it beat." },
 			{ "wrists", "Chieftain's Iron Cuffs", { "str", "guard" }, "Shackles it broke, worn as bracelets.", "berserker" },
 			{ "waist", "Chieftain's Trophy Belt", { "vit", "str" }, "A belt wide enough to be armour." },
 		} },
@@ -335,7 +339,7 @@ local MATERIALS = {
 	{ "wispglass", 2, "uncommon", "mage", { "mp", "regen", "int" }, { 140, 200, 255 }, "Glass blown around a mana wisp's glow. It warms when you cast.",
 		{ "Wisp-Glass Circlet", "Wisp-Glass Spectacles", "Wisp-Glass Pendant", "Wisp-Glass Drop Earring", "Wisp-Glass Bangle", "Wisp-Lined Gloves", "Wisp-Glass Vial Belt", "Wisp-Light Shawl", "Wisp-Glass Ring" } },
 	{ "orcbone", 3, "uncommon", "fighter", { "str", "crit" }, { 226, 216, 190 }, "Carved from C-rank orc bone. Guild apprentices polish it for weeks.",
-		{ "Orcbone Crown", "Orcbone War Mask", "Orc-Tusk Torc", "Orcbone Hoop", "Orcbone Bracers", "Orcbone-Studded Gauntlets", "Orcbone Plate Belt", "Orc-Hide Mantle", "Orcbone Signet" } },
+		{ "Orcbone Crown", "Orcbone War Mask", "Orc-Tooth Torc", "Orcbone Hoop", "Orcbone Bracers", "Orcbone-Studded Gauntlets", "Orcbone Plate Belt", "Orc-Hide Mantle", "Orcbone Signet" } },
 	{ "nagascale", 3, "rare", "assassin", { "agi", "rVenom", "crit" }, { 70, 150, 130 }, "Naga scales, overlapped like roof tiles. Poison slides right off.",
 		{ "Naga-Scale Hood Band", "Naga-Scale Veil", "Naga-Scale Collar", "Naga-Fang Earring", "Naga-Scale Wraps", "Naga-Scale Gloves", "Naga-Scale Sash", "Naga-Scale Cloak", "Naga-Eye Ring" } },
 	{ "icebear", 4, "rare", "tanker", { "vit", "rFrost", "guard" }, { 235, 240, 245 }, "White fur and hide from a B-rank ice bear. You're never cold again.",
@@ -879,37 +883,52 @@ local function pick(rand: () -> number, ids: { string }): string?
 	return ids[math.clamp(math.floor(rand() * #ids) + 1, 1, #ids)]
 end
 
--- the rarity a drop comes out at (Wearables.ODDS.rarity)
-function Wearables.rollRarity(rand: () -> number): string
-	local w = Wearables.ODDS.rarity
-	local total = 0
-	for _, x in w do
-		total += x
-	end
-	local r = rand() * total
-	for i, x in w do
-		r -= x
-		if r < 0 then
-			return RARITIES[i]
-		end
-	end
-	return RARITIES[1]
+-- a piece's weight in a drop (Wearables.ODDS.rarity by its rarity)
+local function rarityWeight(r: string): number
+	return Wearables.ODDS.rarity[Wearables.RARITY_RANK[r] or 1] or 1
 end
 
--- a piece of a grade and rarity (or the nearest rarity below, then above)
-function Wearables.pieceOf(rand: () -> number, grade: number, rarity: string): string?
-	local g = math.clamp(grade, 1, 6)
-	local ri = Wearables.RARITY_RANK[rarity] or 1
-	for d = 0, 4 do
-		for _, i in { ri - d, ri + d } do
-			local r = RARITIES[i]
-			local ids = r and dropPool[g][r]
-			if ids and #ids > 0 then
-				return pick(rand, ids)
-			end
+-- the chance of each rarity in a drop of a grade: { { rarity, p } }, Common first, only the
+-- rarities the grade has (exact: what Wearables.pieceAt does)
+function Wearables.rarityOdds(grade: number): { any }
+	local g = math.clamp(math.floor(grade), 1, 6)
+	local total = 0
+	for _, r in RARITIES do
+		total += #dropPool[g][r] * rarityWeight(r)
+	end
+	local out = {}
+	for _, r in RARITIES do
+		local n = #dropPool[g][r]
+		if n > 0 then
+			table.insert(out, { rarity = r, p = n * rarityWeight(r) / total })
 		end
 	end
-	return nil
+	return out
+end
+
+-- a piece of a grade (not a boss's or a quest's): each weighs by its rarity
+function Wearables.pieceAt(rand: () -> number, grade: number): string?
+	local g = math.clamp(math.floor(grade), 1, 6)
+	local total = 0
+	for _, r in RARITIES do
+		total += #dropPool[g][r] * rarityWeight(r)
+	end
+	if total <= 0 then
+		return nil
+	end
+	local x = rand() * total
+	for _, r in RARITIES do
+		local ids = dropPool[g][r]
+		local w = #ids * rarityWeight(r)
+		if w > 0 then
+			if x < w then
+				return ids[math.clamp(math.floor(x / rarityWeight(r)) + 1, 1, #ids)]
+			end
+			x -= w
+		end
+	end
+	local last = dropPool[g][RARITIES[#RARITIES]]
+	return pick(rand, if #last > 0 then last else dropPool[g].epic)
 end
 
 -- kind: "gate" | "boss" | "chest"; theme: a walked Gate's theme (server/HunterLive/DungeonBuilder)
@@ -940,7 +959,7 @@ function Wearables.rollDrop(rand: () -> number, rank: number, kind: string, them
 			return pick(rand, opts)
 		end
 	end
-	return Wearables.pieceOf(rand, grade, Wearables.rollRarity(rand))
+	return Wearables.pieceAt(rand, grade)
 end
 
 -- the element a monster's blows carry (for a worn resist in the walked city): its own, or
@@ -992,14 +1011,22 @@ end
 -- the odds, in words, for the gear page
 function Wearables.oddsLines(): { string }
 	local O = Wearables.ODDS
-	local r = O.rarity
-	return {
+	local out = {
 		string.format("A Gate's spoils: %s chance of a wearable (a boss room %s), of the Gate's grade (%s of the time one lower).", pct(O.gate), pct(O.boss), pct(O.lower)),
 		string.format("A chest in a walked Gate: %s. In a Gate with a theme, %s of those are its own set.", pct(O.chest), pct(O.themeSet)),
 		string.format("A boss room's piece is from that grade's boss set %s of the time.", pct(O.bossSet)),
-		string.format("Rarity: Common %g%% · Uncommon %g%% · Rare %g%% · Epic %g%% · Legendary %g%%.", r[1], r[2], r[3], r[4], r[5]),
-		"Nothing is sold for Robux, and nothing changes these odds.",
 	}
+	-- the rarity of the rest, by grade
+	for g = 1, 6 do
+		local parts = {}
+		for _, row in Wearables.rarityOdds(g) do
+			local p = row.p * 100
+			table.insert(parts, string.format(if p < 10 then "%s %.1f%%" else "%s %.0f%%", Wearables.RARITY_NAMES[row.rarity], p))
+		end
+		table.insert(out, string.format("%s-grade rarity: %s.", Wearables.GRADES[g], table.concat(parts, " · ")))
+	end
+	table.insert(out, "Nothing is sold for Robux, and nothing changes these odds.")
+	return out
 end
 
 -- ── the economy table (tests/wearables_check prints it) ────────────────────
