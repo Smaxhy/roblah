@@ -903,7 +903,13 @@ function Hud:previewText(long: boolean?): string
 	end
 	local hw = life.hw
 	local alerts = if type(hw) == "table" then tonumber(hw.alerts) or 0 else 0
-	if alerts > 0 then
+	-- (on a narrow button, a phone's, the line under +1 YEAR keeps to the age)
+	local narrow = false
+	pcall(function()
+		local w = self.ageButton.AbsoluteSize.X
+		narrow = w > 0 and w < 220
+	end)
+	if alerts > 0 and (long or not narrow) then
 		table.insert(parts, string.format("%d ALERT%s", alerts, if alerts == 1 then "" else "S"))
 	end
 	if long then
