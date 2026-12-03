@@ -5,6 +5,24 @@ DRAW THE COMBAT EFFECT TEXTURES (BitLeveling).
     python3 tools/vfx/make_textures.py            # every texture into tools/vfx/out/*.png
     python3 tools/vfx/make_textures.py --sheet    # and a contact sheet of them (tools/vfx/shots/)
     python3 tools/vfx/make_textures.py ring smoke # only these
+    <venv>/bin/python tools/vfx/make_textures.py --cv            # the OpenCV finishing pass (below)
+    <venv>/bin/python tools/vfx/make_textures.py --cv --compare  # and a before/after sheet + table
+    ... --out DIR                                  # write somewhere else than tools/vfx/out
+
+THE --cv PASS (needs OpenCV: tools/blender/setup_tools.sh puts opencv-python-headless in the
+Blender venv; run with that python). What it fixes, each measured before and after:
+  - banding: the soft falloffs (glows, embers, smoke) are quantised to 8 bits with a per-pixel
+    dither (interleaved-gradient noise) instead of rounding, so a glow scaled up 10x in game is a
+    smooth ramp, not rings ("band" = how many pixels in a row the faint tail stays on one level)
+  - hard edges: a sprite (or a flipbook cell) whose alpha still shows at its border is clipped
+    to a square in game; such borders get a smooth fade over the last few pixels ("edge" = the
+    largest alpha on any border, 0-255; beams and trails keep their ends, U runs end to end)
+  - seams: a texture that tiles (beam_energy, played with TextureMode Wrap) is made seamless by
+    blending it with its half-turned self across the wrap ("seam" = the jump across the wrap
+    against the texture's ordinary neighbour-to-neighbour change)
+  - normal maps from height: the decals (crack, scorch, magic_circle, glyph_ring, hex, web) also
+    get <name>_normal.png in out/normals/ (OpenGL Y+, as SurfaceAppearance.NormalMap expects),
+    from their alpha as a height field with Sobel gradients
 
 Procedural, deterministic (fixed seeds), Pillow + numpy only. Every texture is white (or a
 grey shade) on transparent: the game tints it with the ParticleEmitter's / Beam's / Decal's
@@ -115,6 +133,23 @@ def blurf(a, r):
     return out[:, k:k + a.shape[1]] if out.shape[1] != a.shape[1] else out
 
 
+CV = False  # --cv: dither instead of round (see the docstring)
+
+
+def ign(h, w):
+    """interleaved gradient noise (Jimenez 2014) in [0, 1): a cheap blue-ish dither pattern"""
+    y, x = np.mgrid[0:h, 0:w].astype(np.float64)
+    return np.modf(52.9829189 * np.modf(0.06711056 * x + 0.00583715 * y)[0])[0]
+
+
+def quantise(out):
+    """float 0..1 -> uint8: rounded, or (--cv) dithered so that soft ramps don't band"""
+    if CV:
+        d = ign(out.shape[0], out.shape[1])[:, :, None]
+        return np.clip(np.floor(out * 255 + d), 0, 255).astype(np.uint8)
+    return (out * 255 + 0.5).astype(np.uint8)
+
+
 def rgba(alpha, rgb=None):
     """an RGBA image: rgb (grey 0..1, or (h, w, 3)) over alpha 0..1"""
     a = np.clip(alpha, 0, 1)
@@ -126,7 +161,9 @@ def rgba(alpha, rgb=None):
     else:
         col = np.clip(rgb, 0, 1)
     out = np.dstack([col, a[:, :, None]])
-    return Image.fromarray((out * 255 + 0.5).astype(np.uint8), "RGBA")
+    img = Image.fromarray(quantise(out), "RGBA")
+    img.float_rgba = out  # (the unquantised picture, for the --cv measurements)
+    return img
 
 
 def lines_mask(size, segments, width, supersample=4):
@@ -159,8 +196,14 @@ def sheet(frames):
     """16 square frames into a 4x4 flipbook (left to right, top to bottom)"""
     s = frames[0].size[0]
     out = Image.new("RGBA", (s * 4, s * 4), (255, 255, 255, 0))
+    fl = np.zeros((s * 4, s * 4, 4))
+    fl[:, :, :3] = 1.0
     for i, f in enumerate(frames):
         out.paste(f, ((i % 4) * s, (i // 4) * s))
+        if hasattr(f, "float_rgba"):
+            fl[(i // 4) * s:(i // 4 + 1) * s, (i % 4) * s:(i % 4 + 1) * s] = f.float_rgba
+    out.float_rgba = fl
+    out.flipbook = True
     return out
 
 
@@ -802,19 +845,219 @@ def contact_sheet(names):
     print("contact sheet:", path)
 
 
+# ── the OpenCV finishing pass (--cv) ─────────────────────────────────────────────────────
+TILES_U = {"beam_energy"}                       # played with TextureMode.Wrap along U
+ALONG_U = {"beam_energy", "trail", "slash_trail", "lightning"}  # Beams/Trails: U runs end to end, keep it
+DECALS = ["crack", "scorch", "magic_circle", "glyph_ring", "hex", "web"]
+EDGE_FADE = 6                                   # px
+
+
+def _cv2():
+    try:
+        import cv2
+        return cv2
+    except ImportError:
+        sys.exit("--cv needs OpenCV: run tools/blender/setup_tools.sh and use the Blender venv's python")
+
+
+def band_runs(img):
+    """banding, as the run of one grey level along a row in the faint tail (alpha 1-48), in
+    pixels (95th percentile): rounded tails sit on one level for many pixels and show as rings
+    once scaled up and brightened, dithered ones change every pixel or two"""
+    a = np.asarray(img)[:, :, 3].astype(np.int16)
+    runs = []
+    for row in a:
+        tail = (row >= 1) & (row <= 48)
+        if tail.sum() < 8:
+            continue
+        same = np.concatenate([[False], (row[1:] == row[:-1]) & tail[1:] & tail[:-1]])
+        n = 0
+        for flag, t in zip(same, tail):
+            if flag:
+                n += 1
+            elif n:
+                runs.append(n + 1)
+                n = 0
+            if not t:
+                n = 0
+        if n:
+            runs.append(n + 1)
+    return float(np.percentile(runs, 95)) if runs else 0.0
+
+
+def cells(img):
+    w, h = img.size
+    if getattr(img, "flipbook", False):
+        s = w // 4
+        return [(x * s, y * s, s, s) for y in range(4) for x in range(4)]
+    return [(0, 0, w, h)]
+
+
+def edge_alpha(arr, boxes, skip_x=False):
+    m = 0
+    for x, y, w, h in boxes:
+        a = arr[y:y + h, x:x + w, 3]
+        sides = [a[0, :], a[-1, :]] + ([] if skip_x else [a[:, 0], a[:, -1]])
+        m = max(m, max(int(s.max()) for s in sides))
+    return m
+
+
+def seam_score(arr):
+    """the jump across the U wrap against the usual neighbour-to-neighbour change (1 = invisible)"""
+    a = arr.astype(np.float64)
+    wrap = np.abs(a[:, 0] - a[:, -1]).mean()
+    inner = np.abs(np.diff(a, axis=1)).mean()
+    return float(wrap / max(1e-6, inner))
+
+
+def fade_edges(arr, boxes, px=EDGE_FADE, skip_x=False):
+    """multiply alpha by a smooth ramp over the last px pixels of each cell"""
+    out = arr.copy()
+    for x, y, w, h in boxes:
+        yy = np.minimum(np.arange(h), np.arange(h)[::-1])[:, None]
+        xx = np.minimum(np.arange(w), np.arange(w)[::-1])[None, :]
+        ry = np.clip((yy + 0.5) / px, 0, 1)
+        rx = np.ones_like(xx, dtype=np.float64) if skip_x else np.clip((xx + 0.5) / px, 0, 1)
+        r = np.minimum(ry, rx)
+        r = r * r * (3 - 2 * r)
+        sub = out[y:y + h, x:x + w, 3].astype(np.float64) * r
+        out[y:y + h, x:x + w, 3] = np.round(sub).astype(np.uint8)
+    return out
+
+
+def make_seamless_u(arr):
+    """blend with the picture turned half a width, across the wrap: the wrap then joins two
+    neighbouring columns of the original"""
+    a = arr.astype(np.float64)
+    w = a.shape[1]
+    rolled = np.roll(a, w // 2, axis=1)
+    x = np.arange(w)
+    m = np.clip(1 - np.minimum(x, w - 1 - x) / (w * 0.22), 0, 1)  # 1 at the wrap, 0 inside
+    m = (m * m * (3 - 2 * m))[None, :, None]
+    return np.clip(a * (1 - m) + rolled * m + 0.5, 0, 255).astype(np.uint8)
+
+
+def normal_from_height(arr, strength=6.0, blur=1.2):
+    """a tangent-space normal map (OpenGL, Y+) from the alpha as height"""
+    cv2 = _cv2()
+    hgt = cv2.GaussianBlur(arr[:, :, 3].astype(np.float32) / 255, (0, 0), blur)
+    gx = cv2.Sobel(hgt, cv2.CV_32F, 1, 0, ksize=3)
+    gy = cv2.Sobel(hgt, cv2.CV_32F, 0, 1, ksize=3)
+    n = np.dstack([-gx * strength, gy * strength, np.ones_like(hgt)])  # image y runs down: flip for Y+
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+    rgb = ((n * 0.5 + 0.5) * 255 + 0.5).astype(np.uint8)
+    return Image.fromarray(rgb, "RGB")
+
+
+def cv_pass(name, img):
+    """the finishing pass on one texture: (image, report)"""
+    arr = np.array(img)
+    boxes = cells(img)
+    tiles = name in TILES_U
+    along = name in ALONG_U
+    rep = {"edge_before": edge_alpha(arr, boxes, skip_x=along)}
+    if rep["edge_before"] > 2:
+        arr = fade_edges(arr, boxes, skip_x=along)
+    rep["edge_after"] = edge_alpha(arr, boxes, skip_x=along)
+    if tiles:
+        rep["seam_before"] = round(seam_score(arr), 2)
+        if rep["seam_before"] > 1.5:
+            arr = make_seamless_u(arr)
+        rep["seam_after"] = round(seam_score(arr), 2)
+    out = Image.fromarray(arr, "RGBA")
+    if name in DECALS:
+        rep["normal"] = normal_from_height(arr)
+    return out, rep
+
+
+def build(name, cv):
+    global CV
+    CV = cv
+    return T[name]()
+
+
+def compare(names, out_dir):
+    """before (rounded, as shipped) and after (--cv) for every texture: a table and a sheet"""
+    cv2 = _cv2()
+    rows, pics = [], []
+    for name in names:
+        before = build(name, False)
+        b_band = band_runs(before)
+        after = build(name, True)
+        a_band = band_runs(after)
+        after, rep = cv_pass(name, after)
+        b_arr = np.array(before)
+        rows.append((name, b_band, a_band, rep))
+        if name in ("glow", "ember", "fire", "magic_circle", "crack"):
+            pics.append((name, b_arr, np.array(after), rep))
+    print(f"{'texture':13s} {'band px before':>14s} {'after':>6s}  {'edge before':>11s} {'after':>6s}  {'seam before':>11s} {'after':>6s}  normal")
+    for name, bb, ab, rep in rows:
+        sb = f"{rep['seam_before']:11.2f} {rep['seam_after']:6.2f}" if "seam_before" in rep else f"{'-':>11s} {'-':>6s}"
+        print(f"{name:13s} {bb:14.1f} {ab:6.1f}  {rep['edge_before']:11d} {rep['edge_after']:6d}  {sb}  {'yes' if 'normal' in rep else ''}")
+    # the sheet: each picture before | after, shown the way the faults show in game
+    tiles = []
+    for name, b, a, rep in pics:
+        for tag, arr in (("before", b), ("after", a)):
+            if name == "beam_energy":  # tiled three times: the seam shows at the joins
+                view = np.tile(arr, (1, 3, 1))
+                shown = view[:, :, 3]
+            elif name in ("glow", "ember"):  # the faint tail, levels stretched 6x (what bloom does)
+                shown = np.clip(arr[:, :, 3].astype(np.float64) * 6, 0, 255).astype(np.uint8)
+                shown = cv2.resize(shown, (512, 512), interpolation=cv2.INTER_NEAREST)
+            elif name in ("smoke", "explosion"):  # alpha, cell borders visible
+                shown = arr[:, :, 3]
+            else:
+                shown = arr[:, :, 3]
+            g = cv2.cvtColor(shown, cv2.COLOR_GRAY2BGR)
+            tiles.append((g, f"{name} {tag}"))
+            if tag == "after" and "normal" in rep:
+                tiles.append((cv2.cvtColor(np.array(rep["normal"]), cv2.COLOR_RGB2BGR), f"{name} normal map (new)"))
+    sys.path.insert(0, os.path.join(os.path.dirname(HERE), "blender"))
+    import contact_sheet as cs
+    sheet_img = cs.sheet([t[0] for t in tiles], [t[1] for t in tiles], cols=4, cell_w=300,
+                         title="tools/vfx --cv: before | after (glow tails x6, beam tiled 3x, alpha shown)")
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, "cv_before_after.jpg")
+    cs.save(sheet_img, path, 900 * 1024)
+    print("before/after sheet:", path)
+    return rows
+
+
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    global OUT
+    argv = sys.argv[1:]
+    if "--out" in argv:
+        i = argv.index("--out")
+        OUT = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
+    args = [a for a in argv if not a.startswith("--")]
     names = args or list(T.keys())
+    cv = "--cv" in argv
     os.makedirs(OUT, exist_ok=True)
     for name in names:
         if name not in T:
             sys.exit(f"no texture called {name}: {', '.join(T)}")
-        img = T[name]()
+        if cv:
+            _cv2()
+        img = build(name, cv)
+        note = ""
+        if cv:
+            img, rep = cv_pass(name, img)
+            if "normal" in rep:
+                os.makedirs(os.path.join(OUT, "normals"), exist_ok=True)
+                rep["normal"].save(os.path.join(OUT, "normals", name + "_normal.png"), optimize=True)
+                note += "  + normals/" + name + "_normal.png"
+            if rep["edge_before"] != rep["edge_after"]:
+                note += f"  edge {rep['edge_before']}->{rep['edge_after']}"
+            if "seam_before" in rep and rep["seam_before"] != rep["seam_after"]:
+                note += f"  seam {rep['seam_before']}->{rep['seam_after']}"
         path = os.path.join(OUT, name + ".png")
         img.save(path, optimize=True)
-        print(f"{name:13s} {img.size[0]}x{img.size[1]}  {os.path.getsize(path) // 1024} KB")
-    if "--sheet" in sys.argv:
+        print(f"{name:13s} {img.size[0]}x{img.size[1]}  {os.path.getsize(path) // 1024} KB{note}")
+    if "--sheet" in argv:
         contact_sheet(list(T.keys()))
+    if "--compare" in argv:
+        compare(names, SHOTS)
 
 
 if __name__ == "__main__":

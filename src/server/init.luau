@@ -1110,6 +1110,9 @@ function Server.start()
 		elseif payload.key == "camShake" and (payload.value == "full" or payload.value == "gentle" or payload.value == "off") then
 			-- (BitLeveling) how hard the camera shakes
 			data.settings.camShake = payload.value
+		elseif payload.key == "motion" and (payload.value == "full" or payload.value == "reduced") then
+			-- (client/UI/Motion) the menus' animations: all of them, or reduced
+			data.settings.motion = payload.value
 		elseif payload.key == "vfx" and (payload.value == "full" or payload.value == "lite" or payload.value == "flat") then
 			-- (v0.18) the 3D stage under fights: everything, fewer particles, or the flat screens
 			data.settings.vfx = payload.value

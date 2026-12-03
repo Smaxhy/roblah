@@ -32,6 +32,9 @@ function Install.status(game: any): any
 end
 
 -- put a fresh copy of the bundled game in ServerScriptService (the old one is replaced)
+-- below the deepest dungeon floor (Dungeon/Arena build at -1600; see Install.install)
+Install.FALL_HEIGHT = -5000
+
 function Install.install(game: any, bundled: Instance, opts: any?): any
 	opts = opts or {}
 	local sss = game:GetService("ServerScriptService")
@@ -56,6 +59,16 @@ function Install.install(game: any, bundled: Instance, opts: any?): any
 	local players = game:GetService("Players")
 	pcall(function()
 		players.CharacterAutoLoads = false
+	end)
+	-- walked Gates and the sparring hall are built at Y = -1600 (deeper with descents and
+	-- platform falls); Roblox removes anything unanchored below FallenPartsDestroyHeight
+	-- (-500 by default), which would take a player's character the moment they walk in.
+	-- Only Studio and plugins can change it, so the install does it here.
+	pcall(function()
+		local ws = game:GetService("Workspace")
+		if ws.FallenPartsDestroyHeight > Install.FALL_HEIGHT then
+			ws.FallenPartsDestroyHeight = Install.FALL_HEIGHT
+		end
 	end)
 	-- an edit-mode copy of LifeSim left by a preview would shadow the real one on Play
 	local rs = game:GetService("ReplicatedStorage")
