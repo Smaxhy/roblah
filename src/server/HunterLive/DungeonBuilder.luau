@@ -447,7 +447,7 @@ end
 -- a column on a plinth with a capital (three parts, solid)
 function Builder:column(at: Vector3, h: number, dia: number, color: Color3, mat: Enum.Material, cap: Color3?): BasePart
 	local p = self:post(at, h, dia, color, mat, { name = "Column", role = "column_round" })
-	self:solid(V3(dia + 1.6, 1.4, dia + 1.6), CFrame.new(at + V3(0, 0.7, 0)), dark(cap or color, 0.15), mat, { shadow = false, name = "Column", role = "plinth" })
+	self:deco(V3(dia + 1.6, 1.4, dia + 1.6), CFrame.new(at + V3(0, 0.7, 0)), dark(cap or color, 0.15), mat, { shadow = true, name = "Column", role = "plinth" })
 	self:deco(V3(dia + 1.4, 1.2, dia + 1.4), CFrame.new(at + V3(0, h - 0.6, 0)), cap or dark(color, 0.1), mat, { name = "Column", role = "capital_block" })
 	return p
 end
