@@ -2038,7 +2038,7 @@ local function extraOn(ctx: any)
 	elseif e == "half_mask" then
 		-- (cloth over the nose and mouth: round without the kit, the kit's half mask with it)
 		styled(K("HalfMask", V(HEAD * 0.96, 0.56, 0.3), at(0, -0.3, -H + 0.04), Color3.fromRGB(40, 40, 46), LEA), "mask_half")
-		K("MaskLine", V(HEAD * 0.7, 0.04, 0.05), at(0, -0.06, -H - 0.12), trim, NEON)
+		K("MaskLine", V(HEAD * 0.66, 0.04, 0.05), at(0, -0.22, -H - 0.12), trim, NEON)
 	elseif e == "demon_mask" then
 		K("DemonMask", V(HEAD * 0.92, 0.5, 0.1), at(0, -0.3, -H - 0.05), Color3.fromRGB(120, 24, 30))
 		for _, s in { -1, 1 } do
@@ -2046,7 +2046,8 @@ local function extraOn(ctx: any)
 		end
 		K("MaskLine", V(HEAD * 0.6, 0.04, 0.11), at(0, -0.2, -H - 0.06), trim, NEON)
 	elseif e == "face_veil" then
-		K("Veil", V(HEAD * 0.9, 0.5, 0.04), at(0, -0.32, -H - 0.06), trim:Lerp(WHITE, 0.4)).Transparency = 0.3
+		-- (light cloth over the mouth, round like the half mask)
+		styled(K("Veil", V(HEAD * 0.94, 0.48, 0.26), at(0, -0.33, -H + 0.05), trim:Lerp(WHITE, 0.6), FAB), "mask_half")
 		K("VeilBand", V(HEAD + 0.06, 0.05, HEAD + 0.06), at(0, -0.08, 0), GOLD, MET)
 	elseif e == "respirator" then
 		K("Respirator", V(0.7, 0.42, 0.18), at(0, -0.32, -H - 0.07), Color3.fromRGB(40, 42, 46))
@@ -2726,13 +2727,16 @@ local function accessoryOn(ctx: any, a: any, n: number)
 			end
 			covered(K("GoggleStrap", V(0.12, HEAD + 0.05, HEAD + 0.05), at(0, FACE_Y + 0.02, 0.02) * rot(0, 0, 90), shade(c, 0.6), LEA, CYL), host.Name)
 		elseif k == "visor" then
-			local host = kitPiece(ctx, parts.Head, "Visor", V(HEAD + 0.12, 0.24, H + 0.2), at(0, FACE_Y, -0.12), c, MET, "visor_band")
+			-- (the kit's head is flat in front, its face at -H: the band wraps it a little in
+			-- front of the face, out to the temples)
+			local host = kitPiece(ctx, parts.Head, "Visor", V(HEAD + 0.05, 0.24, 0.36), at(0, FACE_Y, -H - 0.075 + 0.18), c, MET, "visor_band")
 			local band = K("VisorBand", V(0.22, HEAD + 0.1, HEAD + 0.1), at(0, FACE_Y, 0) * rot(0, 0, 90), gem, gemMat, CYL)
 			band.Transparency = if glow then 0.2 else 0
 			covered(band, host.Name)
 			covered(K("VisorRim", V(0.05, HEAD + 0.12, HEAD + 0.12), at(0, FACE_Y + 0.12, 0) * rot(0, 0, 90), c, MET, CYL), host.Name)
 		else -- domino: an eye mask (as parts, a ring round each eye and a bridge)
-			local host = kitPiece(ctx, parts.Head, "EyeMask", V(HEAD * 0.92, 0.36, H * 0.9), at(0, FACE_Y + 0.01, -H * 0.62), c, FAB, "mask_domino")
+			-- (with the kit: over the flat face, its eye holes on the eyes)
+			local host = kitPiece(ctx, parts.Head, "EyeMask", V(HEAD * 0.96, 0.36, 0.3), at(0, FACE_Y + 0.06, -H - 0.075 + 0.15), c, FAB, "mask_domino")
 			for _, o in { -1, 1 } do
 				oval(K("EyeMaskSide", V(0.4, 0.32, 0.05), hz(o * 0.25, FACE_Y + 0.01, -0.006) * rot(0, 0, o * -10), c, FAB), host.Name)
 			end
