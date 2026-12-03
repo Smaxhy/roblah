@@ -2024,6 +2024,7 @@ function Dungeon.install(L: any)
 		if player.Parent and session then
 			local life = session.profile and session.profile.Data and session.profile.Data.life
 			if wasWalking[player] and life and life.alive then
+				task.spawn(pcall, function() player:RequestStreamAroundAsync(require(script.Parent:WaitForChild("Map")).spawns[1]) end) -- (streaming: the streets, as you come back to them)
 				L.spawnCharacter(player, session)
 				local w2 = L.walking[player]
 				if w2 then
@@ -2228,6 +2229,7 @@ function Dungeon.install(L: any)
 
 	local function place(player: Player, session: any, inst: any)
 		local life = L.lifeOf(session)
+		pcall(function() player:RequestStreamAroundAsync(inst.layout.entry.Position, 3) end) -- (streaming: the dungeon is there before you are)
 		local ch = L.spawnCharacter(player, session, inst.layout.entry)
 		local w = L.walking[player]
 		if w then

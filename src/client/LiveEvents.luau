@@ -100,6 +100,13 @@ function LiveEvents.init(opts: any?)
 	local lp = Players.LocalPlayer
 	local gui = opts.gui or (lp and lp:WaitForChild("PlayerGui"))
 	local world = opts.world or Workspace
+	-- how wide the screen is: a phone gets compact cards on the left, clear of the touch controls
+	local screenSize = opts.screen
+	if typeof(screenSize) ~= "Vector2" then
+		local cam = Workspace.CurrentCamera
+		screenSize = if cam then cam.ViewportSize else Vector2.new(1280, 720)
+	end
+	local compact = screenSize.X < 700
 	st = {
 		me = opts.me or (lp and lp.UserId) or 0,
 		character = opts.character or function(): Model?
@@ -110,23 +117,36 @@ function LiveEvents.init(opts: any?)
 		seen = {}, -- event ids a banner was shown for
 		fx = {}, -- { part, untilT }
 		results = {}, -- { frame, untilT }
+		compact = compact,
+		width = if compact then 214 else 284,
 	}
 	local screen = make("ScreenGui", { Name = "LiveEvents", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 6, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, gui)
 	st.screen = screen
 	local panel = make("Frame", {
-		Name = "Panel", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -16, 0, 236), Size = UDim2.fromOffset(284, 0),
+		Name = "Panel",
+		AnchorPoint = if compact then Vector2.new(0, 0) else Vector2.new(1, 0),
+		Position = if compact then UDim2.fromOffset(10, 146) else UDim2.new(1, -16, 0, 236),
+		Size = UDim2.fromOffset(st.width, 0),
 		AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1,
 	}, screen)
-	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Right }, panel)
+	make("UIListLayout", { Padding = UDim.new(0, if compact then 6 else 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = if compact then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right }, panel)
 	st.panel = panel
 	local banner = make("Frame", {
-		Name = "Banner", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 104), Size = UDim2.fromOffset(460, 58),
+		Name = "Banner", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 96 else 104), Size = UDim2.fromOffset(math.min(460, screenSize.X - 24), 58),
 		BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, Visible = false,
 	}, screen)
 	make("UIStroke", { Color = C.crimson, Thickness = 2 }, banner)
 	st.bannerTag = label({ Name = "Tag", Text = "", FontFace = F.display, TextSize = 13, TextColor3 = C.crimsonHi, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 6) }, banner)
-	st.bannerTitle = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 22) }, banner)
+	st.bannerTitle = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = 24, TextScaled = true, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(8, 22), Size = UDim2.new(1, -16, 0, 26) }, banner)
+	make("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 12 }, st.bannerTitle)
 	st.banner = banner
+	if compact then
+		-- (on a phone the banner heads the cards' column: the top of the screen is the HUD's)
+		banner.AnchorPoint = Vector2.new(0, 0)
+		banner.Size = UDim2.fromOffset(st.width, 52)
+		banner.LayoutOrder = -100
+		banner.Parent = panel
+	end
 	local markers = make("Folder", { Name = "LiveEventMarkers" }, world)
 	st.world = markers
 	-- every frame: the timers count down, the distances change, banners and results fade
@@ -173,13 +193,15 @@ local function card(v: any): any
 		return c
 	end
 	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
-	local f = make("Frame", { Name = "Event" .. tostring(v.id), Size = UDim2.fromOffset(284, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, LayoutOrder = v.id }, st.panel)
+	local f = make("Frame", { Name = "Event" .. tostring(v.id), Size = UDim2.fromOffset(st.width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1, LayoutOrder = v.id }, st.panel)
 	make("UIStroke", { Color = K.color, Thickness = 1.5, Transparency = 0.2 }, f)
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
 	make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, f)
 	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 1 }, f)
 	local tag = label({ Name = "Kind", Text = K.word, FontFace = F.display, TextSize = 12, TextColor3 = K.color, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 14) }, head)
-	local title = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = 20, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }, head)
+	-- (a long name shrinks to fit rather than being cut off)
+	local title = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = 20, TextScaled = true, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }, head)
+	make("UITextSizeConstraint", { MaxTextSize = if st.compact then 16 else 20, MinTextSize = 10 }, title)
 	local timer = label({ Name = "Timer", Text = "", FontFace = F.mono, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0, 60, 0, 34), Position = UDim2.new(1, -60, 0, 0) }, head)
 	local _ = tag
 	local sub = label({ Name = "Sub", Text = "", TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2 }, f)
@@ -194,10 +216,11 @@ local function card(v: any): any
 	local bossHp = label({ Name = "BossHealth", Text = "", FontFace = F.mono, TextSize = 11, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 10), Position = UDim2.fromOffset(0, 25) }, bossBox)
 	-- the top damage
 	local top = make("Frame", { Name = "TopDamage", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 7, Visible = false }, f)
+	make("UIPadding", { PaddingTop = UDim.new(0, 4) }, top)
 	make("UIListLayout", { Padding = UDim.new(0, 1), SortOrder = Enum.SortOrder.LayoutOrder }, top)
 	label({ Name = "Header", Text = "TOP DAMAGE", FontFace = F.display, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 0 }, top)
 	local rows = {}
-	for i = 1, 5 do
+	for i = 1, (if st.compact then 3 else 5) do
 		local row = make("Frame", { Name = "Row" .. i, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), LayoutOrder = i, Visible = false }, top)
 		local who = label({ Name = "Who", Text = "", TextSize = 12, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -80, 1, 0), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }, row)
 		local dealt = label({ Name = "Dealt", Text = "", FontFace = F.mono, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0, 80, 1, 0), Position = UDim2.new(1, -80, 0, 0) }, row)
@@ -214,8 +237,11 @@ end
 local function paint(c: any, v: any)
 	c.view = v
 	c.got = os.clock()
-	c.title.Text = tostring(v.title or "")
-	c.sub.Text = tostring(v.sub or "")
+	local K = LiveEvents.KINDS[v.kind]
+	local plainTitle = K ~= nil and string.upper(tostring(v.title or "")) == K.word
+	c.title.Text = if plainTitle and v.sub then tostring(v.sub) else tostring(v.title or "")
+	c.sub.Text = if plainTitle then "" else tostring(v.sub or "")
+	c.sub.Visible = c.sub.Text ~= ""
 	c.objective.Text = tostring(v.objective or "")
 	c.timer.Text = if type(v.left) == "number" then clock(v.left) else ""
 	local p = v.progress
@@ -283,7 +309,8 @@ local function bannerFor(v: any)
 	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
 	st.bannerTag.Text = K.word
 	st.bannerTag.TextColor3 = K.color
-	st.bannerTitle.Text = tostring(v.title or "") .. (if v.sub then "  ·  " .. tostring(v.sub) else "")
+	local plainTitle = string.upper(tostring(v.title or "")) == K.word
+	st.bannerTitle.Text = if plainTitle and v.sub then tostring(v.sub) else tostring(v.title or "") .. (if v.sub then "  ·  " .. tostring(v.sub) else "")
 	st.banner.Visible = true
 	st.bannerUntil = os.clock() + 4.5
 end
@@ -357,7 +384,7 @@ local function ended(e: any)
 		end
 	end
 	local K = LiveEvents.KINDS[e.kind] or { word = "EVENT", color = C.accent }
-	local f = make("Frame", { Name = "Result", Size = UDim2.fromOffset(284, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.08, LayoutOrder = -1 }, st.panel)
+	local f = make("Frame", { Name = "Result", Size = UDim2.fromOffset(st.width, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.08, LayoutOrder = -1 }, st.panel)
 	make("UIStroke", { Color = if e.outcome == "won" then C.good else K.color, Thickness = 1.5 }, f)
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
 	make("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }, f)

@@ -230,6 +230,9 @@ def render(place, view, use_kit, kit_data, path, samples):
         mood = {"ambient": [70, 74, 84], "fog": [20, 22, 28], "density": 0.05, "lightScale": 3.0}
     else:
         mood = {"ambient": [10, 10, 12], "fog": [2, 2, 3], "density": 0.05, "lightScale": float(os.environ.get("DUNGEON_LIGHT", "2"))}
+    # (a view across a whole city thins the haze: world_layout.luau's `density`)
+    if view.get("density") is not None:
+        mood["density"] = view["density"]
     scale = float(os.environ.get("WORLD_SCALE", "1.0"))
     W, H = view.get("size") or (960, 540)
     W, H = int(W * scale), int(H * scale)

@@ -1,0 +1,506 @@
+--[[
+	CITY LIFE (BitLeveling, server): the live city's clock and weather, its lights, its traffic.
+
+	  the clock     a slow day: Config.hunterLive.cityLife.dayMinutes real minutes a day (24: an
+	                hour a minute). At dusk the street lamps, the signs and the towers' crowns come
+	                on; at dawn they go off. The clients draw the sky (client/CityHud): the server
+	                only says what time it is, and whether it rains.
+	  the weather   now and then (every 6 to 12 minutes) clear, rain or fog
+	  the traffic   cars driving the streets (Map.roads) as tweened models in their lanes: they
+	                stop at red lights and for people on the crossing, turn at the crossings, and
+	                never two in one lane of a block; more cars run the expressway's lanes. A
+	                budget (Config.hunterLive.traffic.cars, .highway), off with traffic = false.
+	  the signals   each signalled crossing turns, north-south then east-west, the lenses with it
+
+	For the clients (client/CityHud) it publishes ReplicatedStorage.BitLevelingCity:
+		attributes  Clock (hours), Night, Weather ("clear" | "rain" | "fog"), DayMinutes
+		Districts   a Configuration per district: Name, Tagline, Center, Size, Color, Order
+		Landmarks   a Configuration: <id> = Vector3 (Map.marks: the landmarks, for cameras)
+
+		CityLife.start(world, Map, liveCfg, opts?)   -- once, after Map.build (opts.loop = false: no loop)
+		CityLife.step(dt)                           -- its loop calls it (the tests call it themselves)
+		CityLife.clock, CityLife.weather, CityLife.isNight(), CityLife.cars, CityLife.highway
+		CityLife.setClock(hours), CityLife.setWeather(kind)     -- admin tools, tests
+]]
+
+local CityLife = {}
+
+CityLife.clock = 9.5
+CityLife.weather = "clear"
+CityLife.cars = {} :: { any }
+CityLife.highway = {} :: { any }
+CityLife.t = 0
+
+local DUSK, DAWN = 18.3, 6.2
+local WEATHERS = { { "clear", 0.64 }, { "rain", 0.22 }, { "fog", 0.14 } }
+local STREET_SPEED, HIGHWAY_SPEED = 34, 58
+
+local S: any = nil -- the running city
+
+local function service(name: string): any
+	local ok, s = pcall(function()
+		return game:GetService(name)
+	end)
+	return if ok then s else nil
+end
+
+function CityLife.isNight(clock: number?): boolean
+	local c = clock or CityLife.clock
+	return c >= DUSK or c < DAWN
+end
+
+-- ── what the clients read ─────────────────────────────────────────────────────
+local function publish()
+	if not S then
+		return
+	end
+	local rs = S.opts.replicated or service("ReplicatedStorage")
+	if typeof(rs) ~= "Instance" then
+		return
+	end
+	local ok, err = pcall(function()
+		local f = rs:FindFirstChild("BitLevelingCity")
+		if not f then
+			f = Instance.new("Folder")
+			f.Name = "BitLevelingCity"
+			local districts = Instance.new("Folder")
+			districts.Name = "Districts"
+			for _, d in S.map.districts do
+				local c = Instance.new("Configuration")
+				c.Name = d.id
+				c:SetAttribute("Name", d.name)
+				c:SetAttribute("Tagline", d.tagline or "")
+				c:SetAttribute("Center", d.center)
+				c:SetAttribute("Size", d.size)
+				c:SetAttribute("Color", d.color)
+				c:SetAttribute("Order", d.order or 0)
+				c.Parent = districts
+			end
+			districts.Parent = f
+			local marks = Instance.new("Configuration")
+			marks.Name = "Landmarks"
+			for name, at in S.map.marks do
+				marks:SetAttribute(name, at)
+			end
+			marks.Parent = f
+			f:SetAttribute("Extent", S.map.EXTENT)
+			f.Parent = rs
+		end
+		S.folder = f
+	end)
+	if not ok then
+		warn("[CityLife] couldn't publish the city for the clients: " .. tostring(err))
+	end
+end
+
+local function tell()
+	local f = S and S.folder
+	if f then
+		pcall(function()
+			f:SetAttribute("Clock", math.floor(CityLife.clock * 100 + 0.5) / 100)
+			f:SetAttribute("Night", CityLife.isNight())
+			f:SetAttribute("Weather", CityLife.weather)
+			f:SetAttribute("DayMinutes", S.dayMinutes)
+		end)
+	end
+end
+
+-- ── night and day ─────────────────────────────────────────────────────────────
+local function lights(on: boolean)
+	for _, l in S.map.lights do
+		pcall(function()
+			l.Enabled = on
+		end)
+	end
+end
+
+function CityLife.setClock(hours: number)
+	CityLife.clock = hours % 24
+	if S then
+		local night = CityLife.isNight()
+		if night ~= S.night then
+			S.night = night
+			lights(night)
+		end
+		tell()
+	end
+end
+
+function CityLife.setWeather(kind: string)
+	CityLife.weather = kind
+	if S then
+		tell()
+	end
+end
+
+local function rollWeather()
+	local r = S.rand()
+	for _, w in WEATHERS do
+		r -= w[2]
+		if r <= 0 then
+			return w[1]
+		end
+	end
+	return "clear"
+end
+
+-- ── traffic ───────────────────────────────────────────────────────────────────
+local function laneOf(dir: Vector3): Vector3
+	return Vector3.new(-dir.Z, 0, dir.X) * S.map.LANE
+end
+local function stopAt(node: any, dir: Vector3): Vector3
+	return node.pos + laneOf(dir) - dir * (S.map.ROAD / 2 + 3)
+end
+local function leaveAt(node: any, dir: Vector3): Vector3
+	return node.pos + laneOf(dir) + dir * (S.map.ROAD / 2 + 3)
+end
+local function frame(pos: Vector3, dir: Vector3): CFrame
+	return CFrame.new(pos) * CFrame.Angles(0, math.atan2(-dir.X, -dir.Z), 0)
+end
+CityLife.frame = frame
+
+-- a crossing's light for traffic along `axis` ("ns" or "ew"); every crossing on its own offset,
+-- with two seconds of red both ways between
+function CityLife.green(node: any, axis: string, t: number?): boolean
+	if not node.signal then
+		return true
+	end
+	local phase = S and S.phase or 14
+	local off = ((node.k * 5 + node.l * 3) % 7) / 7 * phase * 2
+	local u = ((t or CityLife.t) + off) % (phase * 2)
+	if axis == "ns" then
+		return u < phase - 2
+	end
+	return u >= phase and u < phase * 2 - 2
+end
+
+-- move a car's root (tweened where there is TweenService, else set)
+local function glide(car: any, to: CFrame, seconds: number)
+	car.untilT = CityLife.t + seconds
+	car.target = to
+	local ok = false
+	if S.tween then
+		ok = pcall(function()
+			S.tween:Create(car.root, TweenInfo.new(seconds, Enum.EasingStyle.Linear), { CFrame = to }):Play()
+		end)
+	end
+	if not ok then
+		car.root.CFrame = to
+	end
+end
+
+-- a car: the city's car model, its parts welded to an anchored root that is tweened
+local function makeCar(parent: Instance, style: string?): any
+	local m = S.map.car(Vector3.new(0, 0, 0), 0, nil, style, parent)
+	m.Name = "TrafficCar"
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(1, 1, 1)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanQuery = false
+	root.CanTouch = false
+	root.CFrame = CFrame.new(0, 0, 0)
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = false
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.Massless = true
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = root
+			w.Part1 = p
+			w.Parent = p
+		end
+	end
+	root.Parent = m
+	m.PrimaryPart = root
+	pcall(function()
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+	end)
+	return { model = m, root = root }
+end
+
+local function axisOf(dir: Vector3): string
+	return if math.abs(dir.X) > 0.5 then "ew" else "ns"
+end
+
+-- people on the crossing (players walking the city): the car waits
+local function peopleOn(node: any): boolean
+	for _, p in S.people do
+		if (Vector3.new(p.X, 0, p.Z) - Vector3.new(node.pos.X, 0, node.pos.Z)).Magnitude < S.map.ROAD / 2 + 4 then
+			return true
+		end
+	end
+	return false
+end
+
+local function spawnCar(parent: Instance, keys: { string }): any?
+	local nodes = S.map.roads.nodes
+	for _ = 1, 30 do
+		local a = nodes[keys[math.floor(S.rand() * #keys) + 1]]
+		local opts = {}
+		for to, dir in a.links do
+			if not S.occupied[a.key .. ">" .. to] then
+				table.insert(opts, { to, dir })
+			end
+		end
+		if #opts > 0 then
+			local pick = opts[math.floor(S.rand() * #opts) + 1]
+			local car = makeCar(parent, nil)
+			car.from, car.at, car.dir = a.key, pick[1], pick[2]
+			car.lane = a.key .. ">" .. pick[1]
+			S.occupied[car.lane] = car
+			car.root.CFrame = frame(leaveAt(a, car.dir), car.dir)
+			local b = nodes[car.at]
+			local to = stopAt(b, car.dir)
+			glide(car, frame(to, car.dir), (to - car.root.CFrame.Position).Magnitude / STREET_SPEED)
+			car.state = "drive"
+			return car
+		end
+	end
+	return nil
+end
+
+local function stepCar(car: any)
+	if CityLife.t < car.untilT then
+		return
+	end
+	local nodes = S.map.roads.nodes
+	if car.state == "drive" then
+		car.state = "wait"
+	end
+	if car.state == "wait" then
+		local b = nodes[car.at]
+		if not b or not CityLife.green(b, axisOf(car.dir)) or peopleOn(b) then
+			return
+		end
+		-- straight on most often, a turn now and then; back the way it came only at a dead end
+		local opts, total = {}, 0
+		for to, dir in b.links do
+			local back = dir:Dot(car.dir) < -0.5
+			if not S.occupied[b.key .. ">" .. to] and (not back or b.degree == 1) then
+				local w = if dir:Dot(car.dir) > 0.5 then 3 else 1
+				table.insert(opts, { to, dir, w })
+				total += w
+			end
+		end
+		if #opts == 0 then
+			return
+		end
+		local r = S.rand() * total
+		local pick = opts[#opts]
+		for _, o in opts do
+			r -= o[3]
+			if r <= 0 then
+				pick = o
+				break
+			end
+		end
+		S.occupied[car.lane] = nil
+		car.lane = b.key .. ">" .. pick[1]
+		S.occupied[car.lane] = car
+		car.from, car.at, car.dir = b.key, pick[1], pick[2]
+		local out = leaveAt(b, car.dir)
+		glide(car, frame(out, car.dir), math.max(0.6, (out - car.root.CFrame.Position).Magnitude / (STREET_SPEED * 0.6)))
+		car.state = "cross"
+		car.crossed = (car.crossed or 0) + 1
+		return
+	end
+	if car.state == "cross" then
+		local b = nodes[car.at]
+		local to = stopAt(b, car.dir)
+		glide(car, frame(to, car.dir), (to - car.root.CFrame.Position).Magnitude / STREET_SPEED)
+		car.state = "drive"
+	end
+end
+
+-- the expressway: cars run its lanes end to end, then start again from the far end
+local function stepHighway(car: any)
+	if CityLife.t < car.untilT then
+		return
+	end
+	local pts = car.path.points
+	car.seg += 1
+	if car.seg >= #pts then
+		car.seg = 1
+		local d = (pts[2] - pts[1]).Unit
+		car.root.CFrame = frame(pts[1], d)
+	end
+	local a, b = pts[car.seg], pts[car.seg + 1]
+	local d = (b - a).Unit
+	-- (a turn onto the next deck: face the new way at once, then go)
+	car.root.CFrame = frame(car.root.CFrame.Position, d)
+	glide(car, frame(b, d), (b - car.root.CFrame.Position).Magnitude / HIGHWAY_SPEED)
+	car.legs = (car.legs or 0) + 1
+end
+
+-- ── the loop ──────────────────────────────────────────────────────────────────
+function CityLife.step(dt: number)
+	if not S then
+		return
+	end
+	CityLife.t += dt
+	-- the clock, the lights
+	CityLife.clock = (CityLife.clock + dt * 24 / (S.dayMinutes * 60)) % 24
+	local night = CityLife.isNight()
+	if night ~= S.night then
+		S.night = night
+		lights(night)
+	end
+	if S.weatherOn and CityLife.t >= S.nextWeather then
+		S.nextWeather = CityLife.t + 360 + S.rand() * 360
+		CityLife.weather = rollWeather()
+	end
+	if CityLife.t - S.toldAt >= 2 then
+		S.toldAt = CityLife.t
+		tell()
+	end
+	-- the signals turn
+	for _, entry in S.signalNodes do
+		for _, s in entry.signals do
+			S.map.setSignal(s, CityLife.green(entry.node, s.axis))
+		end
+	end
+	-- where the people are (cars wait for them on the crossings)
+	table.clear(S.people)
+	pcall(function()
+		for _, player in service("Players"):GetPlayers() do
+			local ch = player.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") then
+				table.insert(S.people, root.Position)
+			end
+		end
+	end)
+	for _, car in CityLife.cars do
+		local ok, err = pcall(stepCar, car)
+		if not ok and not S.warned then
+			S.warned = true
+			warn("[CityLife] a car: " .. tostring(err))
+		end
+	end
+	for _, car in CityLife.highway do
+		pcall(stepHighway, car)
+	end
+end
+
+function CityLife.start(world: Instance, Map: any, liveCfg: any?, opts: any?): any
+	if S then
+		return S
+	end
+	local cfg = liveCfg or {}
+	local lifeCfg = if type(cfg.cityLife) == "table" then cfg.cityLife else {}
+	local trafficCfg = if type(cfg.traffic) == "table" then cfg.traffic else {}
+	local seed = 20261202
+	S = {
+		map = Map,
+		world = world,
+		opts = opts or {},
+		dayMinutes = math.max(1, tonumber(lifeCfg.dayMinutes) or 24),
+		weatherOn = lifeCfg.weather ~= false and cfg.cityLife ~= false,
+		phase = tonumber(trafficCfg.signalSeconds) or 14,
+		occupied = {},
+		people = {},
+		signalNodes = {},
+		toldAt = -10,
+		night = nil,
+		rand = function(): number
+			seed = (seed * 48271) % 2147483647
+			return seed / 2147483647
+		end,
+	}
+	S.nextWeather = 240 + S.rand() * 240
+	S.tween = service("TweenService")
+	if type(S.tween) ~= "table" and typeof(S.tween) ~= "Instance" then
+		S.tween = nil
+	end
+	CityLife.clock = tonumber(lifeCfg.startClock) or 9.5
+	CityLife.t = 0
+	table.clear(CityLife.cars)
+	table.clear(CityLife.highway)
+	publish()
+	S.night = CityLife.isNight()
+	lights(S.night)
+	tell()
+	-- the signals by crossing
+	local byNode = {}
+	for _, s in Map.signals do
+		local entry = byNode[s.node]
+		if not entry then
+			entry = { node = Map.roads.nodes[s.node], signals = {} }
+			byNode[s.node] = entry
+			if entry.node then
+				table.insert(S.signalNodes, entry)
+			end
+		end
+		table.insert(entry.signals, s)
+	end
+	-- the traffic
+	if cfg.traffic ~= false then
+		local folder = Instance.new("Folder")
+		folder.Name = "Traffic"
+		folder.Parent = world
+		S.traffic = folder
+		local keys = {}
+		for k in Map.roads.nodes do
+			table.insert(keys, k)
+		end
+		table.sort(keys)
+		local n = math.clamp(tonumber(trafficCfg.cars) or 28, 0, 60)
+		for _ = 1, n do
+			local car = spawnCar(folder, keys)
+			if car then
+				table.insert(CityLife.cars, car)
+			end
+		end
+		local h = math.clamp(tonumber(trafficCfg.highway) or 10, 0, 24)
+		for k = 1, h do
+			local path = Map.highways[(k - 1) % math.max(1, #Map.highways) + 1]
+			if path then
+				local car = makeCar(folder, nil)
+				car.path = path
+				-- (spread along the lane)
+				car.seg = 0
+				local a, b = path.points[1], path.points[2]
+				local start = a:Lerp(b, (k * 0.37) % 1 * 0.9)
+				car.root.CFrame = frame(start, (b - a).Unit)
+				car.untilT = 0
+				car.seg = 0
+				table.insert(CityLife.highway, car)
+			end
+		end
+		-- the world kit dresses the cars too (they are the city's cars)
+		pcall(function()
+			local WorldKit = require(service("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
+			WorldKit.watch(folder)
+		end)
+	end
+	if S.opts.loop ~= false then
+		task.spawn(function()
+			while S do
+				local dt = task.wait(0.2)
+				-- (a stand-in task.wait that doesn't wait, in a test: no loop)
+				if type(dt) ~= "number" or dt <= 0 then
+					break
+				end
+				CityLife.step(dt)
+			end
+		end)
+	end
+	return S
+end
+
+-- (tests: forget the running city)
+function CityLife.stop()
+	if S and S.traffic then
+		pcall(function()
+			S.traffic:Destroy()
+		end)
+	end
+	S = nil
+end
+
+return CityLife
