@@ -449,8 +449,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local words = vlist(head, "Words", 2, 1, UDim2.new(1, -112, 0, 0))
 			words.Position = UDim2.fromOffset(106, 8)
 			label(words, "GetWord", "YOU GET", 11, C.faint, F.display, 1).ZIndex = Z + 8
-			label(words, "ItemName", v.name or v.label or "?", 15, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.2), F.uiBold, 2).ZIndex = Z + 8
-			label(words, "Facts", factsOf(v), 12, C.sub, F.ui, 3).ZIndex = Z + 8
+			label(words, "ItemName", v.name or v.label or "?", 15, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.2), F.uiBold, 2, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 38), TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top }).ZIndex = Z + 8
+			label(words, "Facts", factsOf(v), 12, C.sub, F.ui, 3, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 15), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }).ZIndex = Z + 8
 			if type(v.enchants) == "table" and #v.enchants > 0 then
 				local ch = WeaponCard.chips(words, v.enchants, { order = 4, size = UDim2.new(1, 0, 0, 18) })
 				if ch then
@@ -1168,18 +1168,25 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	end
 
 	-- ── DETAIL: one listing, large ──
+	-- (the compare's columns: where THIS ONE, IN YOUR HAND and the difference start)
+	local COLS = if narrow then { 0.24, 0.6, 0.82 } else { 0.3, 0.58, 0.82 }
 	local function statRow(parent: Instance, name: string, k: string, a: string, b: string?, delta: number?, order: number)
 		local r = new("Frame", { Name = name, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = order, ZIndex = Z, Parent = parent }, { Kit.corner(6), Kit.padding(0, 10, 0, 10) })
-		label(r, "Key", k, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0.38, 0, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
-		label(r, "This", a, 13, C.text, F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(0.38, 0), Size = UDim2.new(0.24, 0, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
+		label(r, "Key", k, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(COLS[1], 0, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
+		label(r, "This", a, 13, C.text, F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], -4, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 		if b then
-			label(r, "Yours", b, 12, C.faint, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(0.62, 0), Size = UDim2.new(0.22, 0, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
+			label(r, "Yours", b, 12, C.faint, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], -4, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 		end
 		if delta and delta ~= 0 then
 			local up = delta > 0
-			label(r, "Delta", string.format("%s%s", if up then "▲ +" else "▼ ", if math.abs(delta) < 10 and math.floor(delta) ~= delta then string.format("%.1f", delta) else tostring(math.floor(delta + 0.5))), 12, if up then GOOD else BAD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.16, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
+			local mag = math.abs(delta)
+			local word = num(mag)
+			if mag < 10 and math.floor(mag) ~= mag then
+				word = string.format("%.1f", mag)
+			end
+			label(r, "Delta", (if up then "▲ +" else "▼ -") .. word, 12, if up then GOOD else BAD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 - COLS[3], 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
 		elseif b then
-			label(r, "Delta", "=", 12, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.16, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
+			label(r, "Delta", "=", 12, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 - COLS[3], 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
 		end
 		return r
 	end
@@ -1319,8 +1326,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local mine = equippedOf(market)
 			local mineLine = if mine then (mine.label or mine.name or "your weapon") else nil
 			local head = new("Frame", { Name = "CompareHead", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 0, ZIndex = Z, Parent = cmp }, { Kit.padding(0, 10, 0, 10) })
-			label(head, "This", "THIS ONE", 11, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(0.38, 0), Size = UDim2.new(0.24, 0, 1, 0), TextWrapped = false })
-			label(head, "Yours", if mine then "IN YOUR HAND" else "BARE HANDS", 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(0.62, 0), Size = UDim2.new(0.22, 0, 1, 0), TextWrapped = false })
+			label(head, "This", "THIS ONE", 11, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], 0, 1, 0), TextWrapped = false })
+			label(head, "Yours", if mine then "IN YOUR HAND" else "BARE HANDS", 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
 			local mp = if mine then (mine.power or 0) else 0
 			statRow(cmp, "Power", "Power", string.format("%.1f", v.power or 0), string.format("%.1f", mp), (v.power or 0) - mp, 1)
 			local gi, mgi = gradeIndex(v.grade), if mine then gradeIndex(mine.grade) else 0
@@ -1826,7 +1833,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end
 		end,
 		buy = function(index: number?)
+			local money = market and market.money or 0
 			local v = rowAt(index, function(r)
+				return r.buyout ~= nil and not r.mine and r.buyout <= money
+			end) or rowAt(index, function(r)
 				return r.buyout ~= nil and not r.mine
 			end)
 			if v then
