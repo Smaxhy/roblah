@@ -109,7 +109,8 @@ local function projectFor(id: string): string
         "StreamingMinRadius": 160,
         "StreamingTargetRadius": 1024,
         "StreamingIntegrityMode": "MinimumRadiusPause",
-        "StreamOutBehavior": "Opportunistic"
+        "StreamOutBehavior": "Opportunistic",
+        "FallenPartsDestroyHeight": -5000
       }
     }
   }

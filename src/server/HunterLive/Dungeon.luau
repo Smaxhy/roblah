@@ -471,6 +471,9 @@ function Dungeon.install(L: any)
 			if room.event == "collapse" and room.collapseAt then
 				timer = math.max(0, math.floor(room.collapseAt - os.clock()))
 				objective = string.format("The roof is coming down: get through (%ds)", timer)
+			elseif room.event == "gauntlet" and room.runAt then
+				timer = math.max(0, math.floor(room.runAt - os.clock()))
+				objective = string.format("Run! Reach the far end before it sweeps (%ds)", timer)
 			elseif room.event == "rest" then
 				objective = "Catch your breath"
 			elseif room.event == "vault" then
@@ -483,6 +486,9 @@ function Dungeon.install(L: any)
 				objective = "Bring down " .. inst.boss.name
 			elseif room.waves and #room.waves > 1 then
 				objective = string.format("Clear the room (wave %d of %d)", room.wave or 1, #room.waves)
+			end
+			if room.arena and room.kind ~= "boss" and not (inst.boss and inst.boss.mid) then
+				objective = string.format("Round %d of %d: hold the floor", room.index, #inst.rooms - 1)
 			end
 		end
 		if inst.state == "enter" then
@@ -900,7 +906,7 @@ function Dungeon.install(L: any)
 	-- own short introduction
 	local function spawnMid(inst: any, room: any)
 		local bosses = S.Content and S.Content.bosses
-		local def = bosses and bosses["mid_" .. tostring(inst.theme)] or nil
+		local def = bosses and ((room.champion and bosses[room.champion]) or bosses["mid_" .. tostring(inst.theme)]) or nil
 		local kind = midKind(inst, def)
 		local at = room.layout.midSpot or room.layout.center
 		local m = spawnInto(inst, room, at, kind)
@@ -1014,6 +1020,9 @@ function Dungeon.install(L: any)
 			local ev = room.event
 			if room.mid or ev == "corridor" or ev == "collapse" then
 				room.waves = { math.max(2, math.floor(n * 0.6 + 0.5)) }
+			elseif ev == "gauntlet" then
+				-- (a run: a few of them on your heels, no more)
+				room.waves = { math.max(2, math.floor(n * 0.35 + 0.5)) }
 			elseif ev == "vault" or ev == "rest" then
 				room.waves = {}
 			else
@@ -1512,7 +1521,7 @@ function Dungeon.install(L: any)
 		return TRAP_DMG[math.clamp(inst.rank, 1, 6)] * (if inst.raid then CURVE_DMG[inst.rank] else 1)
 	end
 	setTraps = function(inst: any, room: any)
-		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" then
+		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" then
 			return
 		end
 		local spawns = room.layout.spawns or {}
@@ -1568,7 +1577,7 @@ function Dungeon.install(L: any)
 		p.Name = "Seal"
 		p.Anchored = true
 		p.Size = Vector3.new(ow + 2, oh + 1, 1.6)
-		p.CFrame = CFrame.new(near + Vector3.new(0, (oh + 1) / 2, -0.8))
+		p.CFrame = if room.layout.nearCF then room.layout.nearCF * CFrame.new(0, (oh + 1) / 2, -0.8) else CFrame.new(near + Vector3.new(0, (oh + 1) / 2, -0.8))
 		p.Material = Enum.Material.Neon
 		p.Color = if inst.kind == "red" then Color3.fromRGB(255, 52, 58) else Color3.fromRGB(255, 120, 80)
 		p.Transparency = 0.35
@@ -1615,6 +1624,22 @@ function Dungeon.install(L: any)
 			room.blades = room.layout.hazards or {}
 			room.bladeK = 1
 			room.nextBlade = now + 2
+		elseif ev == "gauntlet" then
+			-- A RUN: the way on opens now, the blades go off faster and faster, and at the end of
+			-- the clock the whole run is swept; get to the far end before it is
+			room.blades = room.layout.hazards or {}
+			room.bladeK = 1
+			room.nextBlade = now + 1.5
+			local d = room.layout.size.Y
+			room.runFor = math.clamp(10 + d / 11, 22, 52)
+			room.runAt = now + room.runFor
+			if room.door then
+				local dp = room.door.Position
+				room.door:Destroy()
+				room.door = nil
+				fxTo(inst, "door", { room = room.index, at = v3t(dp) })
+			end
+			fxTo(inst, "story", { who = "", line = "The run is armed. Get to the far end before it sweeps clean!", tone = "danger" })
 		elseif ev == "hazard" then
 			room.nextHazard = now + 3
 		elseif ev == "collapse" then
@@ -1740,6 +1765,31 @@ function Dungeon.install(L: any)
 							telegraph(inst, "circle", h.at, { radius = h.radius, source = "hazard", status = hz.status }, 1.3, dmg * 0.9, nil)
 						end
 					end
+				end
+			end
+		elseif ev == "gauntlet" then
+			local left = (room.runAt or now) - now
+			local blades = room.blades or {}
+			if #blades > 0 and now >= (room.nextBlade or 0) and left > 0 then
+				room.nextBlade = now + (if left < 8 then 0.3 else 0.45)
+				local bl = blades[room.bladeK]
+				room.bladeK = room.bladeK % #blades + 1
+				telegraph(inst, "line", bl.at, { dir = bl.dir, length = bl.length, width = bl.width or 6, source = "trap", status = "bleed" }, 0.9, dmg * 1.1, nil)
+			end
+			if left <= 0 and not room.swept then
+				room.swept = true
+				fxTo(inst, "story", { who = "", line = "The run sweeps clean!", tone = "danger" })
+				local maxHp = 0
+				for _, player in standing(inst) do
+					local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+					maxHp = math.max(maxHp, h and h.MaxHealth or 0)
+				end
+				telegraph(inst, "line", layout.center + Vector3.new(0, 0, layout.size.Y / 2), { dir = Vector3.new(0, 0, -1), length = layout.size.Y, width = layout.size.X, source = "trap", status = "bleed" }, 1.2, math.max(dmg * 3, maxHp * 0.35), nil)
+			end
+			if math.floor(left) ~= room.toldLeft then
+				room.toldLeft = math.floor(left)
+				if room.toldLeft % 5 == 0 or room.toldLeft <= 5 then
+					tell(inst)
 				end
 			end
 		elseif ev == "collapse" then
@@ -2128,12 +2178,50 @@ function Dungeon.install(L: any)
 		local origin = Vector3.new(6000 + (serial % 8) * 900, -1600, 6000 + math.floor(serial / 8) % 4 * 5600)
 		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0), origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
-		-- THE WALK (DungeonBuilder.plan): a raid's halls become HALLS[rank] rooms with what happens in
-		-- them, a mid-boss from B up; a story or practice Gate, and a break, are walked as written.
-		-- Each room keeps the card stage it stands for (room.card), for the life's raid.
+		-- THE PLACE: the kind of place the incident's Gate opened onto (Engine/HunterWorld picks one
+		-- for every Gate: Games/BitLeveling/DungeonTypes), else the boss's own (BossScenes), else
+		-- the Gate's kind and rank. A story or practice Gate is where its chapter says.
+		local typeId = nil
+		do
+			local gw = life.gw
+			local slot = gw and gw.byEvent and b.eventId and gw.byEvent[b.eventId]
+			typeId = (slot and slot.inc and slot.inc.dungeon) or b.dungeon
+		end
 		local raid = story == nil and kind ~= "break"
+		if Builder then
+			pcall(function()
+				spec.theme = (story and type(Builder.themes) == "table" and table.find(Builder.themes, story.theme) and story.theme) or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank, dungeon = typeId })
+			end)
+		end
+		-- THE BOSS of a place the incident chose is the place's own (DungeonTypes.bossFor: the
+		-- original boss that lives there, or the place's own boss at the Gate's rank). The life's
+		-- raid is told: its last stage is that boss, so what it records (whose name, whose cause)
+		-- is the one fought.
+		local Types = Builder and Builder.Types
+		if raid and typeId and spec.theme == typeId and Types and Types.bossFor and last.kind == "boss" then
+			local want = Types.bossFor(typeId, rank, kind == "red")
+			local def = want and Battle.def(sim, want)
+			local scene = want and BossScenes and (BossScenes.bosses and BossScenes.bosses[want])
+			if want and want ~= last.boss and def and scene and scene.kind and Monsters.DEFS[scene.kind] then
+				last.boss = want
+				local bs = b.stages
+				if type(bs) == "table" and bs[#bs] and bs[#bs].kind == "boss" then
+					bs[#bs].boss = want
+					if b.stage == #bs then
+						b.boss = want
+					end
+				elseif b.boss and not bs then
+					b.boss = want
+				end
+			end
+		end
+		-- THE WALK (DungeonBuilder.plan): a raid's halls become HALLS[rank] rooms with what happens in
+		-- them, a mid-boss from B up, laid out as the place lays its rooms out (a chain, a fork, a
+		-- descent, a tower, an arena, a maze, a gauntlet, platforms, a run of champions); a story or
+		-- practice Gate, and a break, are walked as written. Each room keeps the card stage it
+		-- stands for (room.card), for the life's raid.
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { rank = rank, kind = kind, seed = spec.seed, stages = stages })
+			local ok, planned = pcall(Builder.plan, { rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -2142,7 +2230,7 @@ function Dungeon.install(L: any)
 		local layout = nil
 		if Builder then
 			local ok, res = pcall(function()
-				spec.theme = (story and type(Builder.themes) == "table" and table.find(Builder.themes, story.theme) and story.theme) or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank })
+				spec.theme = spec.theme or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank })
 				return Builder.build(spec)
 			end)
 			if ok and type(res) == "table" and res.rooms and #res.rooms == #stages then
@@ -2184,13 +2272,20 @@ function Dungeon.install(L: any)
 			startedAt = os.clock(),
 		}
 		local fights = 0
+		inst.layoutKind = layout.kind or "linear"
 		for i, r in layout.rooms do
 			local st = stages[i]
 			table.insert(inst.rooms, {
 				index = i, kind = st.kind, bossId = if st.kind == "boss" then st.boss else nil, layout = r, door = r.door, state = "wait",
 				name = if st.kind ~= "boss" and st.name then st.name else r.name, card = st.card or i,
 				event = if raid then st.event else nil, mid = raid and st.mid == true or nil,
+				-- (a fork: the other side, chosen between when one is walked into; a maze room's dead
+				-- ends; an arena's rounds share its one floor; a champion of a boss rush)
+				alt = r.alt, annexes = r.annexes, arena = r.arena, champion = raid and st.champion or nil,
 			})
+			if r.islands then
+				inst.islands = true
+			end
 			inst.rooms[i].name = r.name or inst.rooms[i].name
 			if st.kind == "halls" and st.event ~= "rest" and st.event ~= "vault" then
 				fights += 1
@@ -2222,6 +2317,10 @@ function Dungeon.install(L: any)
 		end
 		b.physical = true
 		b.checkpoint = nil
+		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
+		if spec.theme and sim.unlockCodex then
+			pcall(sim.unlockCodex, sim, life, { "lx_dg_" .. tostring(spec.theme) })
+		end
 		instances[inst.id] = inst
 		portal(inst)
 		return inst
@@ -2448,6 +2547,101 @@ function Dungeon.install(L: any)
 		end
 	end
 
+	-- ── LAID-OUT GATES (DungeonBuilder.plan's layouts) ────────────────────────────
+	-- is a point inside a room (its floor's box, up to its roof: a tower's floors are stacked)
+	local function insideRoom(layout: any, p: Vector3, mx: number?, mz: number?): boolean
+		local off = p - layout.center
+		return math.abs(off.X) < layout.size.X / 2 - (mx or 2) and math.abs(off.Z) < layout.size.Y / 2 - (mz or 6) and off.Y > -6 and off.Y < (layout.height or 60)
+	end
+	D.insideRoom = insideRoom
+	-- is a point through a room's way on (past the wall it's in, or up or down a storey from it)
+	local function beyondExit(layout: any, p: Vector3): boolean
+		local exit = layout.exitCF
+		if exit then
+			return (p - exit.Position):Dot(exit.LookVector) > 2 or p.Y > layout.floorY + (layout.height or 60) + 2 or p.Y < layout.floorY - 8
+		end
+		return p.Z <= layout.center.Z - layout.size.Y / 2 - 2
+	end
+	D.beyondExit = beyondExit
+	-- A FORK: whichever side is walked into is the room; the way into the other is sealed
+	local function chooseSide(inst: any, room: any, chosen: any)
+		room.chose = true
+		local other = if chosen == room.alt then room.layout else room.alt
+		if chosen == room.alt then
+			room.layout = chosen
+			room.door = chosen.door
+			if inst.raid then
+				room.event = chosen.event
+			end
+			room.name = chosen.name or room.name
+		end
+		local at = other and other.nearCF
+		if at then
+			local ow = (Builder and Builder.OPENING_WIDTH) or 20
+			local oh = (Builder and Builder.OPENING_HEIGHT) or 16
+			local p = Instance.new("Part")
+			p.Name = "Seal"
+			p.Anchored = true
+			p.Size = Vector3.new(ow + 2, oh + 1, 1.6)
+			p.CFrame = at * CFrame.new(0, (oh + 1) / 2, -0.8)
+			p.Material = Enum.Material.Neon
+			p.Color = Color3.fromRGB(150, 120, 255)
+			p.Transparency = 0.35
+			p.CastShadow = false
+			p.Parent = inst.layout.model or folder
+			fxTo(inst, "sealed", { at = v3t(at.Position) })
+			fxTo(inst, "story", { who = "", line = "Behind you, the other way closes. This is the way you chose.", tone = "plain" })
+		end
+	end
+	-- PLATFORMS: a Hunter below a floor of islands has fallen: put back where they last stood, for
+	-- a share of their Health (never the last of it)
+	local FALL_COST = 0.15
+	Dungeon.FALL_COST = FALL_COST
+	local function fallCheck(inst: any)
+		inst.safe = inst.safe or {}
+		for _, player in standing(inst) do
+			local ch = player.Character
+			local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root then
+				local p = root.Position
+				for _, room in inst.rooms do
+					local L = room.layout
+					if L.islands then
+						local off = p - L.center
+						if math.abs(off.X) <= L.size.X / 2 + 4 and math.abs(off.Z) <= L.size.Y / 2 + 8 then
+							if off.Y < -12 then
+								local back = inst.safe[player] or (L.near + Vector3.new(0, 0, 0))
+								pcall(function()
+									(ch :: any):PivotTo(CFrame.new(back + Vector3.new(0, 4, 0)))
+								end)
+								pcall(function()
+									local r2: any = root
+									r2.CFrame = CFrame.new(back + Vector3.new(0, 4, 0))
+									r2.Position = back + Vector3.new(0, 4, 0)
+								end)
+								local h = ch:FindFirstChildOfClass("Humanoid")
+								if h then
+									h.Health = math.max(1, h.Health - h.MaxHealth * FALL_COST)
+								end
+								inst.falls = (inst.falls or 0) + 1
+								fxTo(inst, "fell", { player = player.UserId, at = v3t(back) })
+								fxTo(inst, "story", { who = "", line = "You fell. The Gate threw you back where you stood, and it hurt.", tone = "danger" })
+								tell(inst)
+							elseif off.Y > -1.5 and off.Y < 9 then
+								for _, r in L.islands do
+									if p.X >= r.x0 + 1 and p.X <= r.x1 - 1 and p.Z >= r.z0 + 1 and p.Z <= r.z1 - 1 then
+										inst.safe[player] = Vector3.new(p.X, L.floorY, p.Z)
+										break
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
 	-- a room is done: what it leaves, the way on, a breath
 	local function roomDone(inst: any, room: any, now: number)
 		room.state = "cleared"
@@ -2534,6 +2728,28 @@ function Dungeon.install(L: any)
 			room.door = nil
 			fxTo(inst, "door", { room = room.index, at = v3t(dp) })
 		end
+		-- (every other way out of it opens too: a fork's two, a maze room's dead ends, and what a
+		-- dead end keeps is there to take)
+		for _, d in room.layout.doors or {} do
+			if d.Parent then
+				local dp = d.Position
+				pcall(function()
+					d:Destroy()
+				end)
+				fxTo(inst, "door", { room = room.index, at = v3t(dp) })
+			end
+		end
+		for _, a in room.annexes or {} do
+			if a.door and a.door.Parent then
+				pcall(function()
+					a.door:Destroy()
+				end)
+			end
+			if a.kind == "chest" and a.chestSpot and not a.opened then
+				a.opened = true
+				pcall(spawnChest, inst, a.chestSpot, a.floorY or floorY, false)
+			end
+		end
 		-- the party catches its breath
 		local breath = if inst.raid then BREATH[inst.rank] else 0.18
 		for _, player in standing(inst) do
@@ -2543,6 +2759,13 @@ function Dungeon.install(L: any)
 			end
 		end
 		inst.at += 1
+		-- AN ARENA: the next round on the same floor, after a moment's quiet
+		local nxt = inst.rooms[inst.at]
+		if nxt and nxt.arena then
+			nxt.readyAt = now + 4
+			local rounds = #inst.rooms - 1
+			fxTo(inst, "story", { who = "", line = if nxt.kind == "boss" then "The floor shakes. Something is coming down into the arena." else string.format("Round %d of %d. Get ready.", inst.at, rounds), tone = if nxt.kind == "boss" then "danger" else "plain" })
+		end
 		tell(inst)
 	end
 
@@ -2573,21 +2796,35 @@ function Dungeon.install(L: any)
 				end
 				continue
 			end
-			-- the first room wakes a moment after you arrive; the others when someone walks in
+			-- (platforms over nothing: whoever falls is put back where they last stood)
+			if inst.islands then
+				fallCheck(inst)
+			end
+			-- the first room wakes a moment after you arrive; the others when someone walks in (an
+			-- arena's next round when the floor has had a moment's quiet; a fork's when someone walks
+			-- into either side, and the other side is sealed)
 			if room and room.state == "wait" then
 				local go = inst.at == 1 and now - inst.startedAt > 2.5
 				if not go then
 					for _, player in standing(inst) do
 						local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 						if root then
-							local off = root.Position - room.layout.center
-							if math.abs(off.X) < room.layout.size.X / 2 - 2 and math.abs(off.Z) < room.layout.size.Y / 2 - 6 then
+							if insideRoom(room.layout, root.Position) then
+								go = true
+							elseif room.alt and not room.chose and insideRoom(room.alt, root.Position) then
+								chooseSide(inst, room, room.alt)
 								go = true
 							end
 						end
 					end
 				end
+				if room.readyAt and now < room.readyAt then
+					go = false
+				end
 				if go then
+					if room.alt and not room.chose then
+						chooseSide(inst, room, room.layout)
+					end
 					wake(inst, inst.at)
 				end
 			elseif room and room.state == "active" then
@@ -2631,7 +2868,7 @@ function Dungeon.install(L: any)
 						local root = m.model.PrimaryPart
 						if root and m.leash then
 							local off = root.Position - m.leash.center
-							if math.abs(off.X) > m.leash.size.X / 2 + 6 or math.abs(off.Z) > m.leash.size.Y / 2 + 6 then
+							if math.abs(off.X) > m.leash.size.X / 2 + 6 or math.abs(off.Z) > m.leash.size.Y / 2 + 6 or off.Y < -14 then
 								pcall(function()
 									m.model:PivotTo(CFrame.new(m.home + Vector3.new(0, 4, 0)))
 								end)
@@ -2696,16 +2933,18 @@ function Dungeon.install(L: any)
 					room.leftSeen = left
 					tell(inst)
 				end
-				-- a collapsing room is done when everyone is through it, or when it comes down
-				if room.event == "collapse" and inst.raid and room.collapseAt then
+				-- a collapsing room is done when everyone is through it, or when it comes down (a
+				-- gauntlet's run the same: through the way on, or out of time)
+				local runEnd = if room.event == "collapse" then room.collapseAt elseif room.event == "gauntlet" then room.runAt else nil
+				if runEnd and inst.raid and not room.runDone then
 					local through = #standing(inst) > 0
-					local edge = room.layout.center.Z - room.layout.size.Y / 2
 					for _, p in standingAt(inst) do
-						if p.Z > edge - 2 then
+						if not beyondExit(room.layout, p) then
 							through = false
 						end
 					end
-					if through or now >= room.collapseAt then
+					if through or now >= runEnd + (if room.event == "gauntlet" then 1.5 else 0) then
+						room.runDone = true
 						for _, m in room.monsters do
 							if hpOf(m) > 0 then
 								-- (buried: nothing to collect)
@@ -2715,12 +2954,12 @@ function Dungeon.install(L: any)
 						end
 						left = 0
 						room.waves = {}
-						if now >= room.collapseAt then
+						if room.event == "collapse" and now >= runEnd then
 							fxTo(inst, "collapse", { room = room.index, at = v3t(room.layout.center) })
 						end
 					end
 				end
-				local waiting = room.dropping or (room.restUntil ~= nil and now < room.restUntil) or (room.wave or 1) < #(room.waves or {})
+				local waiting = room.dropping or (room.restUntil ~= nil and now < room.restUntil) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
 				if left == 0 and not waiting then
 					roomDone(inst, room, now)
 				end

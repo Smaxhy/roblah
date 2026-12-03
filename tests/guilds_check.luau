@@ -630,6 +630,11 @@ do
 	G.year(sim, life, sim.newReport(), { a5, a4 })
 	check(#gd.lots == 2, string.format("the Association lists the auctioned Gates (%d lots)", #gd.lots))
 	local lotA, lotB = gd.lots[1], gd.lots[2]
+	-- (B is bid on and run out first, so A must outlast it: how long each runs is the dice's, and the
+	-- dice follow what's inside each Gate, DungeonTypes)
+	if lotA and lotB and lotA.left and lotB.left and lotA.left <= lotB.left then
+		lotA.left = lotB.left + 1
+	end
 	check(lotA and #lotA.bidders >= 2, string.format("NPC guilds bid on it (%d bidding)", lotA and #lotA.bidders or 0))
 	local start = life.money
 	local function held(): number

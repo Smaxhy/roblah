@@ -199,6 +199,42 @@ BossScenes.bosses = {
 	},
 }
 
+-- ── the places' own bosses (Bosses.luau tb_<place>_<rank letter>, from DungeonTypes.luau) ──────
+-- Each stands in its own place as the monster DungeonTypes names, as tall as it says: its scale is
+-- that height over the model's own (HEIGHT: the built models' heights in studs, measured by
+-- tests/dungeon_types_check, which holds them to it).
+local HEIGHT = {
+	basilisk = 5.824, blade_mantis = 4.675, bog_toad = 3.096, cave_bear = 6.163, colossus = 22.800, crowned_slime = 4.725,
+	crystal_golem = 10.260, dark_elf_sorceress = 6.876, demon_knight = 12.332, demon_noble = 16.242, demon_warlock = 11.333,
+	dragonkin_flamecaller = 11.577, dwarf_runesmith = 5.292, elder_treant = 27.096, forest_elf_druid = 6.902,
+	frost_elemental = 3.630, frost_troll = 10.393, goblin_warboss = 6.538, grave_knight = 9.826, harpy_shrieker = 5.819,
+	hill_giant = 24.014, hobgoblin = 5.140, ice_elf_warchief = 9.273, inferno_elemental = 15.905,
+	ironback_centipede = 2.110, kraken_spawn = 10.140, lich = 11.305, magma_golem = 13.680, merfolk_tidecaller = 10.805,
+	minotaur = 14.664, minotaur_champion = 18.663, mud_golem = 5.415, naga_siren = 5.742, phase_spider = 4.643,
+	rune_sentinel = 12.540, sabre_cat = 5.785, spore_shambler = 5.550, stone_golem = 14.250, storm_wyvern = 11.361,
+	thunderbird = 6.354, treant = 19.870, troll = 8.988, warlord = 12.804, winged_ant = 3.226, wraith = 8.250,
+	wyvern = 8.619,
+}
+BossScenes.HEIGHT = HEIGHT
+do
+	local Types = require(script.Parent:WaitForChild("DungeonTypes"))
+	for _, t in Types.list do
+		if not BossScenes.themes[t.id] then
+			BossScenes.themes[t.id] = { name = t.name, line = t.lore }
+		end
+		local tb = t.boss
+		if tb and HEIGHT[tb.kind] then
+			for _, r in Types.ownBossRanks(t) do
+				BossScenes.bosses[Types.bossId(t.id, r)] = {
+					kind = tb.kind, tall = tb.tall, scale = math.floor(tb.tall / HEIGHT[tb.kind] * 1000 + 0.5) / 1000, rank = r, theme = t.id,
+					hover = tb.hover, entrance = if tb.hover then "drop" else "stride", dais = 1.2,
+					moves = { [tb.moves[1].id] = { style = "strike" }, [tb.moves[2].id] = { style = "rain" } },
+				}
+			end
+		end
+	end
+end
+
 -- a boss nobody wrote a scene for (a new one added to Bosses.luau): its Gate's rank from its
 -- title, an everyday cavern, a monster of that rank
 local RANK_KIND = { "hobgoblin", "troll", "orc_warchief", "ogre", "stone_golem", "colossus" }

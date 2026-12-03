@@ -123,6 +123,28 @@ if table.find(require("@lune/process").args, "dungeon") then
 	local V3, CF = roblox.Vector3, roblox.CFrame
 	local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
 	local PACK = { cavern = "goblin", mine = "kobold", nest = "spider", fort = "orc", crypt = "skeleton", ruin = "lizardman", grove = "dire_wolf", ice = "frost_wolf", forge = "dwarf_axeguard", hive = "ant_soldier", throne = "demon_soldier", snowfield = "ice_elf_hunter", ridge = "harpy", lair = "dragonkin_drakeling", street = "dire_wolf" }
+	-- (the other places, DungeonTypes: their own boss at the lowest rank they open at, their monsters)
+	for _, t in DB.Types.list do
+		if not BOSS[t.id] and t.ranks and t.ranks[1] then
+			BOSS[t.id] = DB.Types.bossFor(t.id, t.ranks[1], false)
+		end
+		if not PACK[t.id] and t.ranks and t.ranks[1] then
+			PACK[t.id] = DB.monstersFor(t.id, t.ranks[1])[1]
+		end
+	end
+	-- (layout=<kind>: the walked raid laid out that way)
+	-- (seed=N: another walk of the same place)
+	local askLayout, askSeed = nil, nil
+	for _, a in argv do
+		local l = string.match(a, "^layout=(%a+)$")
+		if l then
+			askLayout = l
+		end
+		local s = string.match(a, "^seed=(%d+)$")
+		if s then
+			askSeed = tonumber(s)
+		end
+	end
 	local wanted = {}
 	-- (rank=N: that rank's rooms; walk: the raid as it's walked, every hall and the boss room)
 	local askRank, walk = nil, false
@@ -131,7 +153,7 @@ if table.find(require("@lune/process").args, "dungeon") then
 			askRank = tonumber(string.sub(a, 6))
 		elseif a == "walk" then
 			walk = true
-		elseif a ~= "dungeon" and a ~= "--" then
+		elseif a ~= "dungeon" and a ~= "--" and not string.find(a, "=", 1, true) then
 			for id in string.gmatch(a, "[^,%s]+") do
 				table.insert(wanted, id)
 			end
@@ -172,7 +194,7 @@ if table.find(require("@lune/process").args, "dungeon") then
 		local stages = if street then { { kind = "break" } } else { { kind = "halls" }, { kind = "halls" }, { kind = "boss", boss = BOSS[theme] } }
 		local rank = askRank or (if BOSS[theme] and BossScenes.bosses[BOSS[theme]] then BossScenes.bosses[BOSS[theme]].rank else 4)
 		if walk and not street then
-			stages = DB.plan({ rank = rank, kind = "raid", seed = 7 + rank + #theme * 5, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = BOSS[theme] } } })
+			stages = DB.plan({ rank = rank, kind = "raid", seed = askSeed or (7 + rank + #theme * 5), theme = theme, layout = askLayout, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = BOSS[theme] } } })
 		end
 		local layout = DB.build({ theme = theme, rank = rank, seed = 7, origin = V3.new(0, 0, 0), parent = world, stages = stages })
 		-- who's in it, for scale: a Hunter at the entry, a few of its monsters in the first room, the
@@ -267,20 +289,40 @@ if table.find(require("@lune/process").args, "dungeon") then
 			return cam(V3.new(x, room.floorY + 6, z - 9), V3.new(0, room.floorY + 7, z - room.size.Y * 0.75))
 		end
 		-- from above: the whole chain, the way on to the right
-		local zNear = first.center.Z + first.size.Y / 2
-		local zFar = last.center.Z - last.size.Y / 2
-		local mid = V3.new(0, 0, (zNear + zFar) / 2)
+		-- (every room a layout has: a fork's other side, a maze's dead ends, a grid's columns)
+		local x0, x1, zNear, zFar, topY = math.huge, -math.huge, -math.huge, math.huge, 0
+		local function cover(r)
+			x0, x1 = math.min(x0, r.center.X - r.size.X / 2), math.max(x1, r.center.X + r.size.X / 2)
+			zNear, zFar = math.max(zNear, r.center.Z + r.size.Y / 2), math.min(zFar, r.center.Z - r.size.Y / 2)
+			topY = math.max(topY, r.floorY or 0)
+		end
+		for _, room in layout.rooms do
+			cover(room)
+			if room.alt then
+				cover(room.alt)
+			end
+			for _, a in room.annexes or {} do
+				cover(a)
+			end
+		end
+		local mid = V3.new((x0 + x1) / 2, topY, (zNear + zFar) / 2)
 		local length = zNear - zFar + 30
 		-- (high enough that the tops of the end walls, nearer the camera than the floor, are in the picture)
 		local high = length / 2 / math.tan(math.rad(25)) / (1500 / 560) * 1.06 + 46
-		local widest = 0
-		for _, room in layout.rooms do
-			widest = math.max(widest, room.size.X)
-		end
-		high = math.max(high, (widest + 30) / 2 / math.tan(math.rad(25)))
+		high = math.max(high, (x1 - x0 + 30) / 2 / math.tan(math.rad(25)))
 		local topCf = CF.fromMatrix(mid + V3.new(0, high, 0), V3.new(0, 0, -1), V3.new(-1, 0, 0), V3.new(0, 1, 0))
+		local topCam = { cf = { topCf:GetComponents() }, fov = 50 }
+		local cutX = nil
+		if layout.kind == "climb" then
+			-- (a tower is seen from the side, the near wall off, every floor over the last)
+			local tall = topY + (last.height or 60) + 20
+			local dist = math.max((zNear - zFar + 40) / 2 / (math.tan(math.rad(25)) * 1500 / 560), tall / 2 / math.tan(math.rad(25))) + 20
+			cutX = x1 - 3
+			topCam = cam(V3.new(x1 + dist, tall / 2 - 6, mid.Z), V3.new(mid.X, tall / 2 - 6, mid.Z))
+			topCam.fov = 50
+		end
 		local views = {
-			{ id = "top", cam = { cf = { topCf:GetComponents() }, fov = 50 }, size = { 1500, 560 }, top = true },
+			{ id = "top", cam = topCam, size = { 1500, 560 }, top = true },
 			{ id = "entry", cam = entryView(first, 5), size = { 960, 540 } },
 		}
 		if #layout.rooms >= 3 then
@@ -308,18 +350,44 @@ if table.find(require("@lune/process").args, "dungeon") then
 		elseif street then
 			table.insert(views, { id = "boss", cam = cam(V3.new(-8, 6, last.center.Z + 10), V3.new(0, 12, last.center.Z - last.size.Y / 2)), size = { 960, 540 } })
 		end
+		-- (each room's own floor: a descent's rooms are lower than the first, a tower's higher)
+		local floorOf = {}
+		for i, room in layout.rooms do
+			floorOf["Room" .. i] = room.floorY
+			if room.alt then
+				floorOf["Room" .. i .. "b"] = room.alt.floorY
+			end
+			for k, a in room.annexes or {} do
+				floorOf["Room" .. i .. "x" .. k] = a.floorY
+			end
+		end
+		local function floorUnder(p): number
+			local at = p.Parent
+			while at and at ~= world do
+				if floorOf[at.Name] then
+					return floorOf[at.Name]
+				end
+				at = at.Parent
+			end
+			return 0
+		end
 		for _, v in views do
 			local parts, lights = dumpParts(world, if v.top then function(p)
 				local sky = p:FindFirstAncestor("Sky") ~= nil
-				local low = p.CFrame.Position.Y - p.Size.Y / 2
+				if cutX then
+					local _, _, _, r00, r01, r02 = p.CFrame:GetComponents()
+					local minX = p.CFrame.Position.X - (math.abs(r00) * p.Size.X + math.abs(r01) * p.Size.Y + math.abs(r02) * p.Size.Z) / 2
+					return sky or (minX > cutX - 12 and p.Name ~= "Ramp" and p.Name ~= "Landing")
+				end
+				local low = p.CFrame.Position.Y - p.Size.Y / 2 - floorUnder(p)
 				return sky or p:GetAttribute("Roof") == true or (low > 19 and p.Name ~= "Wall" and p.Size.Y < 30)
 			end else nil)
 			table.insert(scenes, { id = theme .. "_" .. v.id, theme = theme, view = v.id, title = string.format("%s: %s (%d parts, %d lights)", theme, v.id, layout.parts, layout.lights), cam = v.cam, size = v.size, parts = parts, lights = lights, count = layout.parts })
 		end
-		print(string.format("  %-10s %3d parts %2d lights  rooms: %s", theme, layout.parts, layout.lights, (function()
+		print(string.format("  %-10s %3d parts %2d lights  %s rooms: %s", theme, layout.parts, layout.lights, layout.kind or "linear", (function()
 			local names = {}
 			for _, room in layout.rooms do
-				table.insert(names, string.format("%s %dx%d%s", room.name, room.size.X, room.size.Y, if room.event then " (" .. room.event .. ")" elseif room.mid then " (mid-boss)" else ""))
+				table.insert(names, string.format("%s %dx%d%s", room.name, room.size.X, room.size.Y, (if room.event then " (" .. room.event .. ")" elseif room.mid then " (mid-boss)" else "") .. (if room.alt then " or " .. room.alt.name else "")))
 			end
 			return table.concat(names, " | ")
 		end)()))
