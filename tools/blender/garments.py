@@ -760,10 +760,9 @@ def finish(W, F, budget, thickness=0.035, body_axis=(0.0, 0.0)):
     bpy.context.scene.collection.objects.link(ob)
     single = budget // 2
     have = len(me.polygons)
-    if have > single:
-        d = ob.modifiers.new("dec", "DECIMATE")
-        d.ratio = single / have
-        d.use_collapse_triangulate = True
+    d = ob.modifiers.new("dec", "DECIMATE")
+    d.ratio = min(1.0, single / have)
+    d.use_collapse_triangulate = True
     so = ob.modifiers.new("thick", "SOLIDIFY")
     so.thickness = thickness
     so.offset = 1.0
@@ -771,12 +770,18 @@ def finish(W, F, budget, thickness=0.035, body_axis=(0.0, 0.0)):
     # (no even-thickness: at a sharp fold it pushes a vertex out into a long spike)
     so.use_even_offset = False
     so.thickness_clamp = 1.0
-    tr = ob.modifiers.new("tri", "TRIANGULATE")
-    dg = bpy.context.evaluated_depsgraph_get()
-    out = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    ob.modifiers.new("tri", "TRIANGULATE")
+    # two sides plus the rim round the open edges: cut further until the whole shell fits
+    for _ in range(8):
+        dg = bpy.context.evaluated_depsgraph_get()
+        out = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+        n = len(out.polygons)
+        if n <= budget:
+            break
+        bpy.data.meshes.remove(out)
+        d.ratio *= budget / n * 0.98
     bpy.data.objects.remove(ob)
     bpy.data.meshes.remove(me)
-    _ = tr
     for p in out.polygons:
         p.use_smooth = True
     return out
