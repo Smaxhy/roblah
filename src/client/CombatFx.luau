@@ -2370,6 +2370,8 @@ end
 local AFFIX_COLOR = {
 	armored = Color3.fromRGB(205, 212, 224), swift = Color3.fromRGB(120, 230, 255),
 	vampiric = Color3.fromRGB(220, 50, 80), volatile = Color3.fromRGB(255, 150, 40),
+	shielded = Color3.fromRGB(150, 200, 255), berserk = Color3.fromRGB(255, 70, 40),
+	regenerating = Color3.fromRGB(110, 230, 130), summoner = Color3.fromRGB(180, 110, 255),
 }
 CombatFx.AFFIX_COLOR = AFFIX_COLOR
 local elites: { [Instance]: any } = {}

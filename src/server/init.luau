@@ -289,6 +289,14 @@ function Server.start()
 	-- (blueprint) the game's look (Base.build: spec.theme, spec.places, spec.vfx, spec.backdrop)
 	info.theme = Content.theme
 	-- (a scene's parts mix a list with named fields: packed to cross the remote whole, Wire.luau)
+	-- (BitLeveling) how many halls a walked Gate has by rank, so a raid card counts its rooms
+	pcall(function()
+		local hl = script:FindFirstChild("HunterLive")
+		local db = hl and hl:FindFirstChild("DungeonBuilder")
+		if db then
+			info.walkedHalls = (require(db :: ModuleScript) :: any).HALLS
+		end
+	end)
 	local wire = Shared:FindFirstChild("Wire")
 	info.places = if wire then require(wire :: ModuleScript).pack(Content.places) else Content.places
 	info.vfx = Content.vfx
