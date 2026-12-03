@@ -227,15 +227,17 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	-- the weapon's card: badge, name, stars, family, enchant chips, its numbers
 	local function card(w: any)
 		local color = if w.shiny then GOLD else STAR_COLOR[w.stars or 1] or C.text
-		local r = HunterUi.row(body, nextOrder(), color, nil)
+		local row = HunterUi.row(body, nextOrder(), color, nil)
 		if w.shiny then
-			HunterUi.glow(r, GOLD, 0.1)
+			HunterUi.glow(row, GOLD, 0.1)
 		end
-		Kit.padding(10, 12, 10, 62).Parent = r
-		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = r })
 		local badge = HunterUi.rankBadge(w.grade or "E", 40)
-		badge.Position = UDim2.new(0, -52, 0, 2)
-		badge.Parent = r
+		badge.Position = UDim2.fromOffset(12, 12)
+		badge.Parent = row
+		-- (the lines go in a column of their own, beside the badge)
+		local r = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -62, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row })
+		Kit.padding(10, 12, 10, 0).Parent = r
+		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = r })
 		Kit.text({ Name = "WeaponName", Text = string.format('%s%s', w.name or "?", if w.equipped then '  <font color="#9aa6c0">(in hand)</font>' else ""), FontFace = F.uiBold, TextSize = 16, TextColor3 = color, LayoutOrder = 1, Parent = r })
 		Kit.text({ Name = "Facts", Text = string.format('%s   %s-grade %s · %s · %d of %d enchant slots used', WeaponCard.stars(w.stars, w.shiny), w.grade or "?", string.lower(w.family or ""), string.lower(w.element or "none") .. " element", (w.stats or {}).used or 0, w.slots or 1), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = r })
 		WeaponCard.chips(r, w.enchants, { order = 3 })
@@ -247,9 +249,9 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			{ "POWER", string.format("%.1f", st.power or 0) },
 			{ "DAMAGE", "+" .. tostring(st.damage or 0) .. "%" },
 			{ "ATTACK", tostring(st.attack or 0) .. " " .. string.upper(string.sub(st.stat or "", 1, 3)) },
-			{ "HIT CHANCE", "+" .. tostring(st.hit or 0) .. "%" },
-			{ "DAMAGE TAKEN", "-" .. tostring(st.tough or 0) .. "%" },
-			{ "SWING SPEED", "+" .. tostring(st.speed or 0) .. "%" },
+			{ "HIT CHANCE", if (st.hit or 0) > 0 then "+" .. tostring(st.hit) .. "%" else "0%" },
+			{ "DAMAGE TAKEN", if (st.tough or 0) > 0 then "-" .. tostring(st.tough) .. "%" else "0%" },
+			{ "SWING SPEED", if (st.speed or 0) > 0 then "+" .. tostring(st.speed) .. "%" else "0%" },
 			{ "WORTH", num(st.worth) .. " M" },
 		} do
 			new("Frame", { Name = "Stat", LayoutOrder = i, BackgroundColor3 = C.panelLo, Parent = grid }, {
@@ -352,10 +354,25 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			end
 			if p then
 				local col = WeaponCard.rgb(p.color)
-				block(col, {
+				local lines: { any } = {
 					{ name = "Picked", text = string.format('<font color="%s"><b>%s</b></font>   %s', hex(col), p.name, p.desc), color = C.text, size = 14 },
-					{ name = "Cost", text = "Costs " .. costText(w.add) },
-				}, function(side)
+				}
+				-- (what it does to this weapon's numbers, worked out here with the shared Forge)
+				local W, Fg = WeaponCard.weapons(), WeaponCard.forge()
+				if W and Fg then
+					local okP, after = pcall(function()
+						local base, stars, shiny, list = W.parse(w.gear)
+						local more = table.clone(list or {})
+						table.insert(more, { id = p.id, param = p.param, lv = 1 })
+						return Fg.stats(W.gearId(base, stars, shiny, more))
+					end)
+					if okP and after then
+						local pv = previewLine(w.stats, after)
+						table.insert(lines, { name = "PickedPreview", text = if pv ~= "" then pv else "Its effect is in the fight itself (above), not in these numbers.", color = C.text, size = 12 })
+					end
+				end
+				table.insert(lines, { name = "Cost", text = "Costs " .. costText(w.add) })
+				block(col, lines, function(side)
 					button(side, "ENCHANT", col, w.addOk == true, function()
 						act("fgEnchant", { gear = w.gear, key = p.key })
 					end)

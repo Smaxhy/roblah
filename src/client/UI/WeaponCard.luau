@@ -32,6 +32,22 @@ local function weapons(): any
 	return weaponsModule or nil
 end
 WeaponCard.weapons = weapons
+-- (and Hunter/Forge: the Forge screen previews a picked enchant's numbers with it)
+local forgeModule: any = nil
+function WeaponCard.forge(): any
+	if forgeModule == nil then
+		forgeModule = false
+		pcall(function()
+			local shared = ReplicatedStorage:FindFirstChild("LifeSim")
+			local hunter = shared and shared:FindFirstChild("Hunter")
+			local m = hunter and hunter:FindFirstChild("Forge")
+			if m then
+				forgeModule = require(m :: any)
+			end
+		end)
+	end
+	return forgeModule or nil
+end
 
 local function rgb(t: any): Color3
 	if typeof(t) == "Color3" then

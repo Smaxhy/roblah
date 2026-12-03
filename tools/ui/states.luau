@@ -689,6 +689,99 @@ local STATES = {
 		end,
 	},
 	{
+		name = "forge",
+		note = "The Forge (v0.20): an S-grade Shiny ★★★ with three enchants in hand, its numbers, FORGE, its slots, and an enchant picked for the free one.",
+		pack = "BitLeveling",
+		run = function(h)
+			pcall(function()
+				h.ui("MarketUI").close()
+			end)
+			-- (a boss fight still open from earlier states ends here: the Forge is a calm screen)
+			local life0 = h.serverLife()
+			if life0 then
+				life0.battle, life0.battleWith, life0.pending, life0.run = nil, nil, nil, nil
+				h.pushLife()
+			end
+			for p in h.S.sessions do
+				h.S.pushTo(p, { battle = false })
+			end
+			h.wait(0.4)
+			pcall(function()
+				local bv = h.find("BattleView")
+				if bv then
+					bv.Visible = false
+				end
+			end)
+			-- a rich Hunter with materials, and a weapon worth enchanting
+			pcall(h.admin, { op = "gear", id = "w_twin_comets_3_s" })
+			pcall(h.admin, { op = "gear", id = "w_galestring_2" })
+			local life = h.serverLife()
+			h.assert(life ~= nil, "no life")
+			life.money = 2500000
+			life.mats = { crystals = 6000, cores = { 4, 6, 8, 10, 12, 30 } }
+			pcall(h.admin, { op = "gear", id = "w_twin_comets_3_s" })
+			local id = "w_twin_comets_3_s"
+			for _, step in { { "fgEnchant", "keen" }, { "fgRaise", "keen" }, { "fgRaise", "keen" }, { "fgEnchant", "infuse_lightning" }, { "fgEnchant", "bane_dragons" }, { "fgRaise", "bane" } } do
+				local payload = if step[1] == "fgEnchant" then { gear = id, key = step[2] } else { gear = id, enchant = step[2] }
+				local res = h.call(step[1], payload)
+				if res and res.ok and res.gear then
+					id = res.gear
+				end
+				h.wait(0.3)
+			end
+			h.pushLife()
+			-- (the server allows eight requests a second)
+			h.wait(1.2)
+			local Forge = h.ui("ForgeUI")
+			local handle = Forge.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, nil)
+			h.wait(0.8)
+			if handle then
+				handle.select(id)
+				handle.pick("precision")
+			end
+			h.wait(0.4)
+			h.assert(h.has("Forge"), "the Forge didn't open")
+		end,
+	},
+	{
+		name = "forge-enchant",
+		note = "The Forge, further down: the free slot, the enchants it could take, the one picked with its cost.",
+		pack = "BitLeveling",
+		run = function(h)
+			local forge = h.find("Forge")
+			h.assert(forge ~= nil, "the Forge isn't open")
+			local scroll = forge:FindFirstChild("Body")
+			h.assert(scroll ~= nil, "no body to scroll")
+			scroll.CanvasPosition = Vector2.new(0, 2000)
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "forge-list",
+		note = "The Forge, YOUR WEAPONS: the one in hand and the stash, each with its stars and enchants.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_list"), "no YOUR WEAPONS tab")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "forge-rules",
+		note = "The Forge, HOW IT WORKS: certain steps, slots, levels, materials, the market's fee.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_rules"), "no HOW IT WORKS tab")
+			h.wait(0.4)
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("ForgeUI").close()
+			end)
+		end,
+	},
+	{
 		name = "r6-creator",
 		note = "R6 LOOK: the character creator (stage, tabs, presets by class).",
 		pack = "BitLeveling",

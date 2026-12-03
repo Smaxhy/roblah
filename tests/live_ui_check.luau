@@ -17,7 +17,7 @@ local REAL = setmetatable({}, { __mode = "k" })
 local function unwrap(v)
 	return REAL[v] or v
 end
-local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true, Running = true, StateChanged = true }
+local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true, Running = true, StateChanged = true, ChildAdded = true, ChildRemoved = true }
 local function wrap(real)
 	local proxy = {}
 	REAL[proxy] = real
@@ -83,6 +83,8 @@ Loader.globals = {
 					return hairCache
 				end
 				return shared
+			end, FindFirstChild = function(_, child)
+				return if child == "LifeSim" then shared else nil
 			end }
 		elseif name == "RunService" then
 			return { RenderStepped = signal, Heartbeat = signal }
@@ -143,6 +145,20 @@ local okM, eM = pcall(MarketUI.open, gui, function(action)
 	return { ok = true }
 end, function() end)
 check(okM, "the Hunters' Market opens and lists weapons", eM)
+-- (v0.20) the Forge: a weapon in hand with an Infusion and Keen, a stash, materials
+local ForgeUI = Loader.require(client.UI.ForgeUI)
+local Forge = Loader.require(shared.Hunter.Forge)
+local forgeLife = { alive = true, money = 50000, gear = { weapon = "w_frostbite_saber_3_s+infuse_fire2+keen3" }, stash = { "w_shortsword_1", "w_twin_comets_2" }, mats = { crystals = 400, cores = { 2, 2, 2, 2, 1, 0 } } }
+local okF, eF = pcall(function()
+	local handle = ForgeUI.open(gui, function()
+		return { ok = true, forge = Forge.view(forgeLife) }
+	end, function() end)
+	handle.pick("bane_beasts")
+	handle.tab("list")
+	handle.tab("rules")
+	handle.tab("weapon")
+end)
+check(okF, "the Forge opens: a weapon's numbers, stars, enchants, costs, the catalog, every tab", eF)
 local count = 0
 for _, d in unwrap(gui):GetDescendants() do
 	if d:IsA("GuiObject") then
