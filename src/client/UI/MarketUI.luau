@@ -5,12 +5,15 @@
 	hand and your stash) with a price box (the broker's value is filled in) and your listings.
 	The server does every check (server/HunterMarket). Drawn in the Hunter style
 	(UI/HunterUi.modal): each weapon's grade is a rank badge, its stars and shine beside its name.
+	(v0.20) An enchanted weapon's enchants are chips under it (UI/WeaponCard), and the market
+	keeps a fee from every sale (shown on the SELL tab, and in what you're paid).
 		MarketUI.open(gui, call, toast?)   MarketUI.close()
 ]]
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
+local WeaponCard = require(script.Parent:WaitForChild("WeaponCard"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -67,7 +70,9 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 	-- family and power, what it does; the price or the price box and the button on the right
 	local function row(order: number, v: any, right: (Frame) -> ())
 		local color = RARITY[v.rarity or "common"] or C.text
-		local r = HunterUi.row(body, order, if v.shiny then GOLD else color, if narrow then 112 else 74)
+		local enchanted = type(v.enchants) == "table" and #v.enchants > 0
+		local extra = if enchanted then 20 else 0
+		local r = HunterUi.row(body, order, if v.shiny then GOLD else color, (if narrow then 112 else 74) + extra)
 		local textW = if narrow then UDim2.new(1, -54 - 10, 0, 20) else UDim2.new(1, -54 - 186, 0, 20)
 		if v.shiny then
 			HunterUi.glow(r, GOLD, 0.1)
@@ -82,7 +87,7 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			Size = textW,
 			BackgroundTransparency = 1,
 			RichText = true,
-			Text = string.format('%s%s%s', v.name, if v.equipped then '  <font color="#9aa6c0">(in hand)</font>' else "", if v.shiny then '  <font color="#ffc85a"><b>SHINY</b></font>' else ""),
+			Text = string.format('%s%s%s', v.label or v.name, if v.equipped then '  <font color="#9aa6c0">(in hand)</font>' else "", if v.shiny then '  <font color="#ffc85a"><b>SHINY</b></font>' else ""),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			TextColor3 = color,
@@ -117,6 +122,9 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			TextSize = 11,
 			Parent = r,
 		})
+		if enchanted then
+			WeaponCard.chips(r, v.enchants, { position = UDim2.fromOffset(54, 66), size = UDim2.new(textW.X.Scale, textW.X.Offset, 0, 18) })
+		end
 		local side = new("Frame", { Name = "Side", AnchorPoint = if narrow then Vector2.new(1, 1) else Vector2.new(1, 0.5), Position = if narrow then UDim2.new(1, -10, 1, -8) else UDim2.new(1, -10, 0.5, 0), Size = if narrow then UDim2.new(1, -20, 0, 34) else UDim2.fromOffset(176, 34), BackgroundTransparency = 1, Parent = r }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
@@ -195,6 +203,8 @@ function MarketUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((str
 			end
 			if #market.mine == 0 then
 				note(1, "You don't have any weapons. The workshops sell plain ones; Gates drop the rest.")
+			else
+				note(0, string.format("The price box starts at what the weapon is worth, enchants and all. The market keeps %d%% of a sale as its fee; you get the rest.", math.floor((market.fee or 0.1) * 100 + 0.5)))
 			end
 			for i, v in market.mine do
 				row(i, v, function(side)

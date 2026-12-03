@@ -246,6 +246,8 @@ function Server.start()
 	end
 	-- (v0.13) the names of the Workshop lines sold as sets
 	info.gearSets = {}
+	-- (v0.20) the gear slots this pack carries (BitLeveling: weapon, armor, charm)
+	info.gearSlots = Content.gear and Content.gear.slots
 	for id, s in (Content.gear and Content.gear.sets) or {} do
 		info.gearSets[id] = s.name
 	end

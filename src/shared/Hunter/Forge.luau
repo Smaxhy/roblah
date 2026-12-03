@@ -592,6 +592,9 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 					up[i] = { id = x.id, param = x.param, lv = x.lv + 1 }
 				end
 			end
+			local nxt = { id = e.id, param = e.param, lv = e.lv + 1 }
+			ev.nextName = Enchants.name(nxt)
+			ev.nextDesc = Enchants.describe(nxt)
 			ev.raise = Forge.enchantCost(g, e.lv + 1)
 			ev.raiseOk = Forge.afford(life, ev.raise)
 			ev.raiseStats = Forge.stats(Weapons.gearId(base, stars :: number, shiny, up))

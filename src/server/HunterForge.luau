@@ -77,10 +77,9 @@ function HunterForge.install(S)
 		local text = what(new)
 		sim:push(life, report, { kind = "log", text = text, deltas = { money = life.money - before } })
 		restyle(player, life)
-		local res = S.lifeResponse(session, report)
-		res.toast = text
-		res.forge = Forge.view(life)
-		return res
+		-- (the life screen behind the Forge keeps up: its money, its log)
+		S.pushTo(player, S.lifeResponse(session, report))
+		return { ok = true, forge = Forge.view(life), toast = text, gear = new }
 	end
 	local function nameOf(gearId: string): string
 		local def = Content.gear[gearId]

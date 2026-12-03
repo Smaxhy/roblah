@@ -1771,6 +1771,17 @@ function App.start()
 		end
 		return o
 	end
+	-- (v0.20) the Forge (client/UI/ForgeUI): from the gear page, the menu, or a forge station in
+	-- the city (the server pushes openForge)
+	function actions.openForge(view: any?)
+		local okF, Forge = pcall(function()
+			return require(UI:WaitForChild("ForgeUI", 2)) :: any
+		end)
+		if okF and Forge then
+			sound("click")
+			Forge.open(partyGui, call, toast, view)
+		end
+	end
 	function actions.openParty()
 		if state.life and state.life.party and state.life.alive and not state.busy then
 			sound("click")
@@ -2280,6 +2291,12 @@ function App.start()
 					local Market = ui("MarketUI")
 					if Market then
 						Market.open(menuHolder, call, nil)
+					end
+				end,
+				forge = function()
+					local Forge = ui("ForgeUI")
+					if Forge then
+						Forge.open(menuHolder, call, nil)
 					end
 				end,
 				guide = function()
@@ -2817,6 +2834,10 @@ function App.start()
 		end
 		if payload.toast then
 			toast(payload.toast)
+		end
+		-- (v0.20) a forge station in the city opened the Forge for us
+		if payload.openForge then
+			actions.openForge(payload.forge)
 		end
 		-- a whole response pushed to us (a crew age-up, a duel we started): play it like our own
 		if payload.applyAll then
