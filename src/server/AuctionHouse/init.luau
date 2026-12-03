@@ -836,7 +836,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 
 	local SORTS = { price = true, price_desc = true, ending = true, newest = true }
-	local KINDS = { weapon = true, crystals = true, cores = true }
+	local KINDS = { weapon = true, crystals = true, cores = true, accessory = true } -- (builds) accessory: a wearable
 	-- a search from a client, checked
 	local function query(raw: any): any
 		local q = { sort = "ending", page = 1 }
@@ -940,7 +940,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		return { worth = worth, recent = recent, sales = #sales, prefill = if recent and #sales >= 3 then recent else worth }
 	end
 	local function sellables(life: any?): any
-		local out = { weapons = {}, crystals = 0, cores = { 0, 0, 0, 0, 0, 0 }, crystalSuggest = nil, coreSuggest = {} }
+		local out = { weapons = {}, accessories = {}, crystals = 0, cores = { 0, 0, 0, 0, 0, 0 }, crystalSuggest = nil, coreSuggest = {} }
 		if not life then
 			return out
 		end
@@ -957,6 +957,25 @@ function AuctionHouse.new(S: any, opts: any?): any
 		add(life.gear and life.gear.weapon, true)
 		for _, id in life.stash or {} do
 			add(id, false)
+		end
+		-- (builds) wearables: the wardrobe's, then what's worn
+		local function addWear(id: any, worn: boolean)
+			local item = { k = "a", g = id }
+			if items.valid(item) then
+				local v = items.view(item)
+				v.equipped = worn
+				v.suggest = suggest(item)
+				v.value = v.suggest.prefill
+				table.insert(out.accessories, v)
+			end
+		end
+		for _, id in (if type(life.wardrobe) == "table" then life.wardrobe else {}) do
+			addWear(id, false)
+		end
+		for slot, id in life.gear or {} do
+			if slot ~= "weapon" and type(id) == "string" and string.sub(id, 1, 3) == "wr_" then
+				addWear(id, true)
+			end
 		end
 		local m = (Forge and Forge.mats(life)) or life.mats or { crystals = 0, cores = {} }
 		out.crystals = m.crystals or 0

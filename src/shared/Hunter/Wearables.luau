@@ -818,7 +818,7 @@ function Wearables.gearList(): { any }
 		item.requires = Wearables.requires(w)
 		item.set = w.set
 		item.value = Wearables.sellValue(w.id)
-		item.wearable = { grade = w.grade, kind = w.slot, class = w.class, synergy = w.synergy, setName = set and set.name, visual = Wearables.visualOf(w) }
+		item.wearable = { grade = w.grade, kind = w.slot, class = w.class, synergy = w.synergy, setName = set and set.name, visual = Wearables.visualOf(w), worth = Wearables.worth(w.id) }
 		table.insert(out, item)
 	end
 	return out
