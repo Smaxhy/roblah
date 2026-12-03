@@ -868,7 +868,7 @@ local function leave(uid: number)
 end
 local function request(uid: number, action: string, payload: any?): any
 	local p = players[uid]
-	local fut = { done = false }
+	local fut = { done = false, action = action }
 	local server = p.server
 	if not server or not server.alive then
 		fut.done, fut.res = true, { ok = false, error = "offline" }
@@ -1604,10 +1604,11 @@ check(findListing(back, GEARS[311]) ~= nil, "once it's back, the seller's next j
 end
 
 -- ── THE FUZZ ────────────────────────────────────────────────────────────────
-local FUZZ = tonumber(process.env.FUZZ) or 700
-local SEEDS = tonumber(process.env.SEEDS) or 3
+local FUZZ = tonumber(process.env.FUZZ) or 1000
+local SEEDS = tonumber(process.env.SEEDS) or 6
 print(string.format("\n── the fuzz: %d seeds x %d operations, servers crashing, stores failing ──", SEEDS, FUZZ))
 local totalOps, totalCrashes, totalSales = 0, 0, 0
+local tally = {} -- [action] = { asked, ok }
 for seed = 1, SEEDS do
 	resetWorld()
 	seedState = 7919 * seed + 17
@@ -1694,11 +1695,38 @@ for seed = 1, SEEDS do
 			end
 		elseif roll < 0.42 then
 			local id = pick(#known > 0 and known or { "Lnone" })
+			-- (mostly the live auctions, so bids race each other)
+			local live = {}
+			for _, k in known do
+				local r = listingRecord(k)
+				if r and r.st == "listed" and r.mode == "auction" then
+					table.insert(live, k)
+				end
+			end
+			if #live > 0 and rnd() < 0.75 then
+				id = pick(live)
+			end
 			local rec = listingRecord(id)
 			local amount = if rec and rec.st ~= "void" and rec.start then Ledger.minBid(rec) + rint(0, 40) else rint(1, 500)
 			table.insert(inflight, request(uid, "mkBid", { id = id, amount = amount }))
 		elseif roll < 0.55 then
-			table.insert(inflight, request(uid, "mkBuy", { id = pick(#known > 0 and known or { "Lnone" }) }))
+			local id = pick(#known > 0 and known or { "Lnone" })
+			local live = {}
+			for _, k in known do
+				local r = listingRecord(k)
+				if r and r.st == "listed" and r.buyout then
+					table.insert(live, k)
+				end
+			end
+			if #live > 0 and rnd() < 0.6 then
+				id = pick(live)
+			end
+			table.insert(inflight, request(uid, "mkBuy", { id = id }))
+			-- (and sometimes a second buyer, on another server, at the same moment)
+			local other = pick(uids)
+			if rnd() < 0.3 and other ~= uid and players[other].server and players[other].server.alive then
+				table.insert(inflight, request(other, "mkBuy", { id = id }))
+			end
 		elseif roll < 0.6 then
 			local d = dataOf(uid)
 			local mineIds = {}
@@ -1744,6 +1772,12 @@ for seed = 1, SEEDS do
 			if fut.done then
 				table.remove(inflight, i)
 				local res = fut.res
+				local t = tally[fut.action] or { 0, 0 }
+				tally[fut.action] = t
+				t[1] += 1
+				if res and res.ok then
+					t[2] += 1
+				end
 				if res and res.ok and res.listing then
 					table.insert(known, res.listing)
 				end
@@ -1881,6 +1915,12 @@ for seed = 1, SEEDS do
 	check(openOps == 0 and pendingInbox == 0 and unsettled == 0, string.format("seed %d: everything settled: no escrow left open, no delivery waiting, every listing settled", seed), string.format("%d open ops, %d in inboxes, %d unsettled", openOps, pendingInbox, unsettled))
 	errors = {}
 end
+local parts = {}
+for _, a in { "mkSell", "mkBid", "mkBuy", "mkCancel", "mkOpen", "mkSearch", "mkClaim" } do
+	local t = tally[a] or { 0, 0 }
+	table.insert(parts, string.format("%s %d/%d", a, t[2], t[1]))
+end
+print("        fuzz requests (ok/asked): " .. table.concat(parts, ", "))
 print(string.format("        fuzz: %d operations, %d server crashes, %d sales; %d UpdateAsync writes, %d conflicts, %d ambiguous errors, %d refused before writing, %d messages dropped, %d MemoryStore failures", totalOps, totalCrashes, totalSales, World.stats.updates, World.stats.conflicts, World.stats.ambiguous, World.stats.refusedBefore, World.stats.dropped, World.stats.memFail))
 
 -- ── the strings ─────────────────────────────────────────────────────────────

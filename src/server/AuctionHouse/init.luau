@@ -371,22 +371,29 @@ function AuctionHouse.new(S: any, opts: any?): any
 	end
 
 	-- what a delivery or a returned escrow says, in words
+	local function n(x: any): string
+		local v = math.floor(tonumber(x) or 0)
+		if Forge and Forge.num then
+			return Forge.num(v)
+		end
+		return tostring(v)
+	end
 	local function noteFor(e: any): string
 		local name = if e.item and items.valid(e.item) then items.name(e.item) else "your listing"
 		if e.why == "won" then
-			return string.format("You won %s for %d million won.", name, e.price or 0)
+			return string.format("You won %s for %s million won.", name, n(e.price))
 		elseif e.why == "sold" then
-			return string.format("SOLD: %s for %d million won. The house kept %d as its fee; %d is yours%s.", name, e.price or 0, e.fee or 0, (e.money or 0) - (e.dep or 0), if (e.dep or 0) > 0 then string.format(" (and your %d deposit back)", e.dep) else "")
+			return string.format("SOLD: %s for %s million won. The house kept %s as its fee; %s is yours%s.", name, n(e.price), n(e.fee), n((e.money or 0) - (e.dep or 0)), if (e.dep or 0) > 0 then string.format(" (and your %s deposit back)", n(e.dep)) else "")
 		elseif e.why == "outbid" then
-			return string.format("Outbid on %s: your %d million won came back.", name, e.money or 0)
+			return string.format("Outbid on %s: your %s million won came back.", name, n(e.money))
 		elseif e.why == "expired" then
-			return string.format("%s didn't sell. It came back to you (the house kept the %d deposit).", name, e.dep or 0)
+			return string.format("%s didn't sell. It came back to you (the house kept the %s deposit).", name, n(e.dep))
 		elseif e.why == "cancelled" then
-			return string.format("You took %s back (the house kept the %d deposit).", name, e.dep or 0)
+			return string.format("You took %s back (the house kept the %s deposit).", name, n(e.dep))
 		elseif e.why == "returned" then
 			return string.format("%s came back to you: that listing was never made.", name)
 		elseif e.why == "refunded" then
-			return string.format("Your %d million won came back: that bid never went in.", e.money or 0)
+			return string.format("Your %s million won came back: that bid never went in.", n(e.money))
 		elseif e.why == "migrated" then
 			return string.format("%s came back from the old Hunters' Market.", name)
 		end
@@ -909,10 +916,14 @@ function AuctionHouse.new(S: any, opts: any?): any
 		return { rows = rows, page = page, pages = pages, total = #found, sort = sort, query = q, searchable = cache.complete }
 	end
 
+	-- what to put in the price box: its worth, or what it has sold for lately (once there are a
+	-- few sales to go on: one odd sale doesn't move it)
 	local function suggest(item: any): any
 		local key = items.saleKey(item, 1)
-		local recent = items.fromSales(item, salesCache[key])
-		return { worth = items.worth(item), recent = recent, sales = #(salesCache[key] or {}) }
+		local sales = salesCache[key] or {}
+		local recent = items.fromSales(item, sales)
+		local worth = items.worth(item)
+		return { worth = worth, recent = recent, sales = #sales, prefill = if recent and #sales >= 3 then recent else worth }
 	end
 	local function sellables(life: any?): any
 		local out = { weapons = {}, crystals = 0, cores = { 0, 0, 0, 0, 0, 0 }, crystalSuggest = nil, coreSuggest = {} }
@@ -925,7 +936,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				local v = items.view(item)
 				v.equipped = equipped
 				v.suggest = suggest(item)
-				v.value = v.suggest.recent or v.suggest.worth
+				v.value = v.suggest.prefill
 				table.insert(out.weapons, v)
 			end
 		end
@@ -1029,6 +1040,25 @@ function AuctionHouse.new(S: any, opts: any?): any
 					nBid += 1
 					held += op.a or 0
 					table.insert(bidding, opRow(opId, op, uid))
+				end
+			end
+		end
+		-- (a bid beaten while the auction runs on: its money is back, and it can be raised)
+		local bidOn = {}
+		for _, r in bidding do
+			bidOn[r.id] = true
+		end
+		for i = #a.hist, math.max(1, #a.hist - 20), -1 do
+			local h = a.hist[i]
+			local e = type(h) == "table" and h.why == "outbid" and type(h.L) == "string" and not bidOn[h.L] and cache.byId[h.L]
+			if e and type(e.v) == "table" and (e.v.e or 0) > now() then
+				local r = rowOf(h.L, e.v, uid)
+				if r then
+					bidOn[h.L] = true
+					r.status = "live"
+					r.myBid = h.money
+					r.outbid = true
+					table.insert(bidding, r)
 				end
 			end
 		end
@@ -1576,6 +1606,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 	ah.mode = function()
 		return mode
 	end
+	ah.now = now
 	ah.store = store
 	return ah
 end

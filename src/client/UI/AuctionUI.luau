@@ -126,6 +126,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	local tab = "browse"
 	local q: any = { sort = "ending", page = 1 }
 	local selling: any = nil -- what the SELL tab is putting up: { kind, gear?, grade?, view }
+	local showFilters = not narrow -- (a phone keeps the filters folded under FILTERS)
 	local form = { mode = "fixed", price = nil, buyout = nil, hours = 48, qty = nil }
 	local confirmFrame: Frame? = nil
 	local timers: { any } = {}
@@ -288,11 +289,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	end
 
 	-- one listing (or one of yours): the card on the left, `right` fills the side
-	local function card(order: number, v: any, right: (Frame) -> (), extraLine: string?)
+	local function card(order: number, v: any, right: (Frame) -> (), extraLine: string?, wide: boolean?)
 		local color = RARITY[v.rarity or "common"] or C.text
 		local enchanted = type(v.enchants) == "table" and #v.enchants > 0
 		local extra = (if enchanted then 20 else 0) + (if extraLine then 16 else 0)
-		local sideW = 214
+		-- (the side holds the price and its buttons: two buttons take more of the row)
+		local sideW = if wide then 330 else 224
 		local r = HunterUi.row(body, order, if v.shiny then GOLD else color, (if narrow then 122 else 82) + extra)
 		r.Name = "Listing"
 		local textW = if narrow then UDim2.new(1, -54 - 10, 0, 20) else UDim2.new(1, -54 - sideW - 14, 0, 20)
@@ -538,49 +540,66 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			q.page = 1
 			search()
 		end, "FilterSort")
-		c(labelOf(lists.grades, q.grade), q.grade ~= nil, function()
-			setQ("grade", cycle(lists.grades, q.grade))
-		end, "FilterGrade")
-		if weaponsOnly then
-			c(labelOf(lists.classes, q.class), q.class ~= nil, function()
-				setQ("class", cycle(lists.classes, q.class))
-			end, "FilterClass")
-			if q.class then
-				c(labelOf(lists.families, q.family), q.family ~= nil, function()
-					setQ("family", cycle(lists.families, q.family))
-				end, "FilterFamily")
+		if narrow then
+			local on = 0
+			for _, k in { "grade", "class", "family", "stars", "shiny", "element", "enchant", "min", "max" } do
+				if q[k] ~= nil then
+					on += 1
+				end
 			end
-			c(labelOf(lists.stars, q.stars), q.stars ~= nil, function()
-				setQ("stars", cycle(lists.stars, q.stars))
-			end, "FilterStars")
-			c(labelOf(lists.shiny, q.shiny), q.shiny ~= nil, function()
-				setQ("shiny", cycle(lists.shiny, q.shiny))
-			end, "FilterShiny")
-			c(labelOf(lists.elements, q.element), q.element ~= nil, function()
-				setQ("element", cycle(lists.elements, q.element))
-			end, "FilterElement")
-			c(labelOf(lists.enchants, q.enchant), q.enchant ~= nil, function()
-				setQ("enchant", cycle(lists.enchants, q.enchant))
-			end, "FilterEnchant")
+			c(if showFilters then "FILTERS ▴" elseif on > 0 then string.format("FILTERS (%d) ▾", on) else "FILTERS ▾", on > 0, function()
+				showFilters = not showFilters
+				render()
+			end, "FilterToggle")
 		end
-		-- the price range
-		o += 1
-		local minBox = box(row1, if q.min then tostring(q.min) else "", "min price", 78, o, "MinPrice")
-		o += 1
-		local maxBox = box(row1, if q.max then tostring(q.max) else "", "max price", 78, o, "MaxPrice")
-		local function priceChanged()
-			local mn, mx = numberIn(minBox), numberIn(maxBox)
-			if mn ~= q.min or mx ~= q.max then
-				q.min, q.max, q.page = mn, mx, 1
+		local function rest()
+			c(labelOf(lists.grades, q.grade), q.grade ~= nil, function()
+				setQ("grade", cycle(lists.grades, q.grade))
+			end, "FilterGrade")
+			if weaponsOnly then
+				c(labelOf(lists.classes, q.class), q.class ~= nil, function()
+					setQ("class", cycle(lists.classes, q.class))
+				end, "FilterClass")
+				if q.class then
+					c(labelOf(lists.families, q.family), q.family ~= nil, function()
+						setQ("family", cycle(lists.families, q.family))
+					end, "FilterFamily")
+				end
+				c(labelOf(lists.stars, q.stars), q.stars ~= nil, function()
+					setQ("stars", cycle(lists.stars, q.stars))
+				end, "FilterStars")
+				c(labelOf(lists.shiny, q.shiny), q.shiny ~= nil, function()
+					setQ("shiny", cycle(lists.shiny, q.shiny))
+				end, "FilterShiny")
+				c(labelOf(lists.elements, q.element), q.element ~= nil, function()
+					setQ("element", cycle(lists.elements, q.element))
+				end, "FilterElement")
+				c(labelOf(lists.enchants, q.enchant), q.enchant ~= nil, function()
+					setQ("enchant", cycle(lists.enchants, q.enchant))
+				end, "FilterEnchant")
+			end
+			-- the price range
+			o += 1
+			local minBox = box(row1, if q.min then tostring(q.min) else "", "min price", 78, o, "MinPrice")
+			o += 1
+			local maxBox = box(row1, if q.max then tostring(q.max) else "", "max price", 78, o, "MaxPrice")
+			local function priceChanged()
+				local mn, mx = numberIn(minBox), numberIn(maxBox)
+				if mn ~= q.min or mx ~= q.max then
+					q.min, q.max, q.page = mn, mx, 1
+					search()
+				end
+			end
+			minBox.FocusLost:Connect(priceChanged)
+			maxBox.FocusLost:Connect(priceChanged)
+			c("CLEAR", false, function()
+				q = { sort = q.sort, page = 1 }
 				search()
-			end
+			end, "FilterClear")
 		end
-		minBox.FocusLost:Connect(priceChanged)
-		maxBox.FocusLost:Connect(priceChanged)
-		c("CLEAR", false, function()
-			q = { sort = q.sort, page = 1 }
-			search()
-		end, "FilterClear")
+		if showFilters then
+			rest()
+		end
 
 		local b = market.browse or { rows = market.listings or {}, page = 1, pages = 1, total = #(market.listings or {}) }
 		if market.searchable == false then
@@ -619,12 +638,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 						end, 2, "Bid")
 					end
 					if v.buyout then
-						button(side, (if v.mode == "auction" then "BUY " else "BUY ") .. num(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
+						button(side, "BUY " .. num(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
 							askBuy(v)
 						end, 3, "Buy")
 					end
 				end
-			end, status)
+			end, status, v.mode == "auction" and v.buyout ~= nil and not v.mine and not v.leading)
 		end
 		if (b.pages or 1) > 1 then
 			local pager = chipRow(34)
@@ -643,7 +662,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	-- ── SELL ──
 	local function pickToSell(kind: string, v: any, grade: number?)
 		selling = { kind = kind, gear = v.gear, grade = grade, view = v }
-		local suggestion = v.suggest and (v.suggest.recent or v.suggest.worth) or v.value or 1
+		local suggestion = v.suggest and (v.suggest.prefill or v.suggest.worth) or v.value or 1
 		form = { mode = if kind == "weapon" then "fixed" else "fixed", price = nil, buyout = nil, hours = 48, qty = nil, suggestion = suggestion }
 		render()
 	end
@@ -655,7 +674,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local unitSuggest = nil
 		if isMat then
 			local s = if selling.kind == "crystals" then market.sellables.crystalSuggest else market.sellables.coreSuggest[selling.grade]
-			unitSuggest = s and (s.recent or s.worth) or 1
+			unitSuggest = s and (s.prefill or s.worth) or 1
 		end
 		local suggested = if isMat then math.max(1, math.floor((unitSuggest or 1) * qty + 0.5)) else form.suggestion
 		local price = form.price or suggested
@@ -902,8 +921,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				status = '<font color="#9aa6c0">ENDED: SETTLING</font>'
 			elseif v.leading then
 				status = string.format('<font color="#7ad68c">YOU LEAD</font> with %s', num(v.myBid))
+			elseif v.outbid then
+				status = string.format('<font color="#e2564c">OUTBID</font> · your %s came back · high bid %s', num(v.myBid), num(v.price))
 			else
-				status = string.format('<font color="#e2564c">OUTBID</font> (your %s comes back) · high bid %s', num(v.myBid), num(v.price))
+				status = string.format('<font color="#e2564c">OUTBID</font> (your %s is on its way back) · high bid %s', num(v.myBid), num(v.price))
 			end
 			card(nextOrder(), v, function(side)
 				priceBlock(side, v)
@@ -923,7 +944,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		for _, h in market.history or {} do
 			local tag = WHY[h.why] or { string.upper(h.why or "?"), C.sub }
-			local r = HunterUi.row(body, nextOrder(), tag[2], 0)
+			local r = HunterUi.row(body, nextOrder(), tag[2])
 			r.Name = "HistoryRow"
 			new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10), Parent = r })
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder, Parent = r })
