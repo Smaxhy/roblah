@@ -178,8 +178,10 @@ Dungeon's say what the scouts saw inside (`{gInside}`: its name and lore); the n
 the place's colour over the blue and something of the place clings to its rim (`client/GateVfx`,
 `opts.look` from `DungeonTypes.gateLook`: shards, snow, flames, leaves, bubbles, bones, gears,
 pages, stars...). Over 3,600 incidents every kind is reached (`tests/dungeon_types_check` prints the
-spread): the commonest are the drowned temple and the crystal warren, the rarest the wild places
-(the mire, the wyvern roost) and the S-rank rarities (the void rift, the celestial palace).
+spread): the commonest are the drowned temple and the crystal warren (about 150 each), the rarest
+the wild places that want a place of their own (the mire, the wyvern roost, the overgrown ziggurat,
+the starfall crater: 4 to 8), and the S-rank rarities about 50 each (the void rift, the celestial
+palace).
 
 **Bosses.** Every kind has a boss at every rank it opens at: an original boss that lives there
 (`bosses`), or the place's own (`Bosses.luau tb_<id>_<rank letter>`, generated from
