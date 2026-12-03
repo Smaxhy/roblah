@@ -1472,6 +1472,8 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
 - **Dice:** roll an outfit for any class, or a civilian's, keeping your face, skin and hair. A
   class's dice dress it in one of its gear sets about half the time.
 
+![The creator on a desktop (the offline UI renderer's stage)](images/ui_r6_creator_pc.jpg)
+
 The tabs (`Looks.TABS`):
 
 - **Presets:** shelves of whole outfits, each a carousel of live thumbnails. A class's shelf
@@ -1494,6 +1496,8 @@ The tabs (`Looks.TABS`):
   each slot (how many are on, of how many it holds), every class's pieces or one class's, each
   card with its grade, its colours and what it does in a life. Picking a head, face or ear piece
   turns the stage to the face.
+
+![The Accessories tab: worn, slots, made for, the slot's pieces](images/ui_r6_creator_accessories_pc.jpg)
 
 **What a Hunter wears (`Hunter/Accessories`).** Every accessory has a stable id (`acc_<slug>`:
 saves, a life's charm and the items that carry its stats point at it), a class ("any" for the

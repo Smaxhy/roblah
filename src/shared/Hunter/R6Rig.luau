@@ -2036,8 +2036,9 @@ local function extraOn(ctx: any)
 		K("MonocleRim", V(0.36, 0.05, 0.04), at(0.24, 0.17, -H - 0.06), GOLD, MET)
 		K("MonocleChain", V(0.03, 0.5, 0.03), at(0.42, -0.26, -H - 0.04) * rot(0, 0, 15), GOLD, MET)
 	elseif e == "half_mask" then
-		K("HalfMask", V(HEAD * 0.92, 0.48, 0.1), at(0, -0.3, -H - 0.05), Color3.fromRGB(40, 40, 46), MET)
-		K("MaskLine", V(HEAD * 0.7, 0.04, 0.11), at(0, -0.24, -H - 0.06), trim, NEON)
+		-- (cloth over the nose and mouth: round without the kit, the kit's half mask with it)
+		styled(K("HalfMask", V(HEAD * 0.96, 0.56, 0.3), at(0, -0.3, -H + 0.04), Color3.fromRGB(40, 40, 46), LEA), "mask_half")
+		K("MaskLine", V(HEAD * 0.7, 0.04, 0.05), at(0, -0.06, -H - 0.12), trim, NEON)
 	elseif e == "demon_mask" then
 		K("DemonMask", V(HEAD * 0.92, 0.5, 0.1), at(0, -0.3, -H - 0.05), Color3.fromRGB(120, 24, 30))
 		for _, s in { -1, 1 } do
