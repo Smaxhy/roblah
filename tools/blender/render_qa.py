@@ -18,8 +18,9 @@ Reads every picture (PNG, JPEG, WebP...) and prints a table, one row per frame:
 Failures (the exit status is 1 if any frame has one):
     BLACK       nothing lit: the 99th percentile is under 24 (a render with no light, a camera
                 inside a wall, a world that never loaded)
-    BLANK       nothing drawn: under 0.3% of the frame differs from the background, or almost
-                no edges (an empty scene, a model off camera, a fully transparent PNG)
+    BLANK       nothing drawn: under 0.3% of the frame differs from the background, almost no
+                edges, or one flat colour but for a label (an empty scene, a model off camera or
+                hidden from the render, a fully transparent PNG)
     WASHED      blown out: average over 235, or over 60% of pixels clipped to white
     FLAT        low contrast: the 1st-99th percentile range is under 40 levels
     DUP         a near-duplicate of another frame in the same folder (perceptual hash and a
@@ -53,6 +54,7 @@ IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff")
 BLACK_P99 = 24
 BLANK_SUBJECT = 0.003
 BLANK_EDGES = 0.0008
+BLANK_RANGE = 6
 WASHED_MEAN = 235
 WASHED_CLIP = 0.60
 FLAT_RANGE = 40
@@ -159,7 +161,9 @@ def analyse(path):
     elif lum_p99 < BLACK_P99:
         fail.append("BLACK")
     else:
-        if subject < BLANK_SUBJECT or edge_share < BLANK_EDGES:
+        # (a frame that is one flat colour apart from a label or two: the 1st-99th percentile
+        # range ignores the few label pixels)
+        if subject < BLANK_SUBJECT or edge_share < BLANK_EDGES or p99 - p1 < BLANK_RANGE:
             fail.append("BLANK")
         if mean > WASHED_MEAN or clip > WASHED_CLIP:
             fail.append("WASHED")
