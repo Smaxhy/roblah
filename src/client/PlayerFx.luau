@@ -601,7 +601,10 @@ local function speedOf(model: Model): (number, boolean, Enum.Material?)
 		return r.AssemblyLinearVelocity
 	end)
 	local speed = if ok and v then Vector3.new(v.X, 0, v.Z).Magnitude else 0
-	local floor = hum and hum.FloorMaterial
+	local floor = nil
+	pcall(function()
+		floor = hum and hum.FloorMaterial
+	end)
 	return speed, floor ~= nil and floor ~= Enum.Material.Air, floor
 end
 
@@ -667,7 +670,10 @@ local function watchOne(model: Model, dt: number, eye: Vector3?)
 	-- your own body pulsing red when Health is low
 	if model == localModel then
 		local hum = model:FindFirstChildOfClass("Humanoid")
-		local frac = if hum and hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
+		local frac = 1
+		pcall(function()
+			frac = if hum and hum.MaxHealth > 0 then hum.Health / hum.MaxHealth else 1
+		end)
 		if frac > 0 and frac < 0.3 and q ~= "flat" then
 			if not s.pulse then
 				s.pulse = highlight(model, { FillColor = Color3.fromRGB(255, 40, 40), FillTransparency = 1, OutlineColor = Color3.fromRGB(255, 60, 60), OutlineTransparency = 1 })
