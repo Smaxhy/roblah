@@ -91,7 +91,7 @@ MeshLibrary.ROLES = {
 	-- sculpted haircuts (Looks.HAIR's kit entries)
 	"cuirass_muscle", "cuirass_ornate", "pauldron_round", "pauldron_layered", "pauldron_winged", "gorget", "tassets",
 	"greave", "belt_ornate", "helm_crested", "helm_great", "hood_peaked", "mask_half", "circlet_ornate", "mitre",
-	"hat_pointed", "coat_skirt", "crystal_pendant", "guild_badge", "licence_card",
+	"hat_pointed", "coat_skirt", "crystal_pendant", "guild_badge", "licence_card", "halo_ring",
 	"body_torso_slim", "body_torso_athletic", "body_torso_broad", "body_torso_heavy", "body_arm_r_thick", "body_arm_l_thick",
 	"hand_rest_r", "hand_rest_l", "face_nose",
 	"hair_wolf", "hair_undercut", "hair_pompadour", "hair_curtain", "hair_long_straight", "hair_long_wavy", "hair_bob",

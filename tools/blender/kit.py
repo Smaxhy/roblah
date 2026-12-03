@@ -3100,6 +3100,860 @@ def wisp():
     return [[p[0], -p[1], p[2]] for p in v], [list(reversed(face)) for face in f]
 
 
+# ── the seventh set: the player's model (Hunter/R6Rig asks for these with a part's MeshStyle) ──
+# The gear tiers' plate (a sculpted and an ornate cuirass, round, layered and winged pauldrons, a
+# gorget, tassets, greaves, an ornate belt), helms with a crest and great helms, a peaked hood, a
+# half mask, an ornate circlet, a mitre, a pointed hat, a long coat's skirt; the accessories' mana
+# crystal pendant, guild badge and licence card; a body for each build, open hands, a nose; and
+# the sculpted haircuts (hair_*, further down). Each is modelled in the space of the part that
+# wears it (X right, Y up, -Z forward) at about its size, so the stretch to the part is small.
+def squeeze(vf, tris):
+    """Decimate a mesh again until it's near `tris` triangles (thin shells resist one pass)."""
+    v, f = vf
+    for _ in range(4):
+        have = sum(len(p) - 2 for p in f)
+        if have <= tris * 1.15:
+            break
+        me = bpy.data.meshes.new("_sq")
+        me.from_pydata([tuple(p) for p in v], [], [tuple(x) for x in f])
+        me.validate(clean_customdata=False)
+        ob = bpy.data.objects.new("_sq", me)
+        bpy.context.scene.collection.objects.link(ob)
+        mod = ob.modifiers.new("decimate", "DECIMATE")
+        mod.ratio = tris / have
+        mod.use_collapse_triangulate = True
+        dg = bpy.context.evaluated_depsgraph_get()
+        out = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+        v = [list(p.co) for p in out.vertices]
+        f = [list(p.vertices) for p in out.polygons]
+        bpy.data.objects.remove(ob)
+        bpy.data.meshes.remove(me)
+        bpy.data.meshes.remove(out)
+    return v, f
+
+
+def skin_to(shape, res, tris):
+    return squeeze(skin(shape, res, tris), tris)
+
+
+class Fn(sdf.Shape):
+    """A solid given by a function of the points (its distance, roughly) inside a box."""
+
+    def __init__(self, fn, lo, hi):
+        self.fn, self.lo, self.hi = fn, np.asarray(lo, dtype=np.float64), np.asarray(hi, dtype=np.float64)
+
+    def d(self, P):
+        return self.fn(P)
+
+    def bounds(self):
+        return self.lo, self.hi
+
+
+def torso_build(kind):
+    """The torso's solid for a build (body_torso_<kind>): slim narrows the chest and the waist;
+    athletic squares the chest, cuts the abdomen and tapers to the waist; broad widens the
+    shoulders and the chest; heavy rounds out a barrel chest and a belly."""
+    P = {
+        "slim": dict(rib=(0.86, 0.68, 0.42), flank=(0.74, 0.5, 0.41), sh=(0.26, 0.26, 0.4), pec=(0.38, 0.27, 0.18), belly=(0.64, 0.5, 0.4), waist=0.8),
+        "athletic": dict(rib=(0.93, 0.7, 0.46), flank=(0.76, 0.5, 0.42), sh=(0.33, 0.31, 0.45), pec=(0.46, 0.32, 0.25), belly=(0.66, 0.5, 0.4), waist=0.82, abs=True),
+        "broad": dict(rib=(0.96, 0.72, 0.47), flank=(0.84, 0.5, 0.45), sh=(0.38, 0.36, 0.47), pec=(0.48, 0.34, 0.26), belly=(0.76, 0.55, 0.44), waist=0.87),
+        "heavy": dict(rib=(0.95, 0.7, 0.48), flank=(0.92, 0.5, 0.48), sh=(0.34, 0.32, 0.46), pec=(0.46, 0.32, 0.24), belly=(0.9, 0.62, 0.52), waist=0.92),
+    }[kind]
+    rib, flank, sh, pec, belly = P["rib"], P["flank"], P["sh"], P["pec"], P["belly"]
+    s = Union([
+        Box((0, 0.2, 0.0), rib, r=0.3),
+        Box((0, -0.3, 0.0), flank, r=0.3),
+        M(Ellipsoid((0.98 - sh[0], 0.66, 0.0), sh)),
+        M(Cone((0.12, 0.93, 0.04), (0.72, 0.8, 0.02), 0.16 if kind != "broad" else 0.19, 0.12)),
+        M(Ellipsoid((0.42, 0.42, -0.27), pec)),
+        Ellipsoid((0, -0.42, -0.04 - (0.05 if kind == "heavy" else 0.0)), belly),
+        Box((0, -0.82, 0.0), (P["waist"], 0.2, 0.46), r=0.18),
+        M(Ellipsoid((0.47, 0.42, 0.25), (0.34, 0.36, 0.2))),
+        Cone((0, 0.8, 0.04), (0, 1.1, 0.04), 0.31, 0.29),
+    ], k=0.18)
+    s = Carve(s, Capsule((0, 0.72, 0.53), (0, -0.65, 0.5), 0.04), k=0.06)
+    s = Carve(s, Capsule((0, 0.62, -0.5), (0, 0.2, -0.5), 0.025), k=0.05)
+    if P.get("abs"):
+        for y in (0.0, -0.22, -0.44):
+            s = Carve(s, Capsule((-0.3, y, -0.5), (0.3, y, -0.5), 0.022), k=0.04)
+        s = Carve(s, Capsule((0, 0.08, -0.52), (0, -0.6, -0.48), 0.02), k=0.04)
+    return Intersect(s, Box((0, 0, 0), (1.2, 1.0, 0.8)))
+
+
+def body_torso_build(kind):
+    v, f = skin_to(torso_build(kind), 110, 1100)
+    return fit_torso(v), f
+
+
+def body_arm_thick(right=True):
+    """A thick arm (broad and heavy builds): a rounder deltoid, a full biceps and forearm, a
+    heavier wrist; the same shoulder turned about the joint as body_arm."""
+    seg = 20
+    keys = [
+        (-1.0, (0.27, 0.27, 0.27, 2.3, 2.3)),
+        (-0.88, (0.31, 0.31, 0.31, 2.4, 2.4)),
+        (-0.74, (0.36, 0.36, 0.36, 2.5, 2.5)),
+        (-0.56, (0.41, 0.4, 0.4, 2.6, 2.6)),
+        (-0.4, (0.44, 0.43, 0.43, 2.8, 2.7)),
+        (-0.24, (0.42, 0.41, 0.45, 2.8, 2.7)),
+        (-0.06, (0.44, 0.44, 0.43, 2.9, 2.7)),
+        (0.14, (0.47, 0.49, 0.45, 3.1, 2.6)),
+        (0.32, (0.495, 0.5, 0.48, 3.5, 2.5)),
+        (0.5, (0.5, 0.5, 0.5, 3.9, 2.5)),
+    ]
+
+    def ring_at(y):
+        w, zf, zb, n_in, n_out = cubic(keys, y)
+        pts = []
+        for i in range(seg):
+            a = 2 * math.pi * i / seg
+            c, s = math.cos(a), math.sin(a)
+            e = 2.0 / (n_out if c >= 0 else n_in)
+            pts.append([w * spow(c, e), y, (zb if s > 0 else zf) * spow(s, e)])
+        return pts
+
+    rings = [ring_at(y) for y in (-1.0, -0.92, -0.8, -0.66, -0.52, -0.38, -0.24, -0.1, 0.04, 0.2, 0.36, 0.5)]
+    top = rings[-1]
+    for k in range(1, 6):
+        th = math.radians(90.0 * k / 6)
+        rings.append([[x, 0.5 + abs(z) * math.sin(th), math.copysign(abs(z) * math.cos(th), z) if abs(z) > 1e-9 else 0.0] for (x, y, z) in top])
+    rings.append([[x, 0.5 + abs(z), 0.0] for (x, y, z) in top])
+    v, f = loft(rings, True, False)
+    if not right:
+        v, f = mirror_x((v, f))
+    return v, f
+
+
+def hand_rest(right=True):
+    """A hand at rest (the fist's box: the back of the hand +X, the palm -X, the thumb at the front,
+    the wrist at the top): the fingers together and loosely curled toward the palm, the thumb along
+    the index finger. Modelled as the right hand."""
+    parts = []
+    # the back of the hand and the palm, cupped a little, softly rounded at the knuckles
+    blk = rbox(0.15, 0.19, 0.31, (0.11, 0.12, 0.14, 0.1, 0.14, 0.14), k=2, support=False)
+    blk = remap(blk[0], lambda x, y, z: (x - 0.06 * (z / 0.31) ** 2 + 0.03 * smoothstep(0.0, -0.19, y), y, z)), blk[1]
+    parts.append(moved(blk, dx=0.1, dy=0.14))
+    parts.append(moved(lathe([(-0.5, 0.42), (0.0, 0.46), (0.5, 0.48)], 10, "y"), dx=0.08, dy=0.38, sx=0.36, sy=0.2, sz=0.5))
+    # four fingers: down from the knuckles, then curling in toward the palm (the index least)
+    for k, (z, length, curl) in enumerate(((-0.225, 0.92, 0.8), (-0.075, 1.0, 0.9), (0.075, 0.96, 1.0), (0.215, 0.8, 1.1))):
+        L = 0.36 * length
+        a = (0.12, -0.02, z)
+        b = (0.13, -0.02 - L * 0.55, z * 1.02)
+        c = (0.12 - 0.3 * L * curl, -0.02 - L * 0.95, z * 1.04)
+        path = []
+        for i in range(7):
+            t = i / 6
+            path.append(tuple((1 - t) ** 2 * a[j] + 2 * (1 - t) * t * b[j] + t * t * c[j] for j in range(3)))
+        parts.append(sweep_tube(path, lambda t: 0.09 - 0.022 * t, seg=7, up=(0, 0, 1)))
+    # the thumb along the front of the index finger, its tip turned in
+    tpath = [(0.06, 0.24, -0.28), (-0.04, 0.14, -0.36), (-0.1, 0.03, -0.37), (-0.12, -0.08, -0.32)]
+    parts.append(sweep_tube(tpath, lambda t: 0.1 - 0.025 * t, seg=7, up=(0, 0, 1)))
+    v, f = merge(*parts)
+    # (into the fist's own box, so the same part places either)
+    hv, _ = hand(True)
+    lo = [min(p[k] for p in hv) for k in range(3)]
+    hi = [max(p[k] for p in hv) for k in range(3)]
+    vlo = [min(p[k] for p in v) for k in range(3)]
+    vhi = [max(p[k] for p in v) for k in range(3)]
+    v = [[lo[k] + (p[k] - vlo[k]) / max(1e-6, vhi[k] - vlo[k]) * (hi[k] - lo[k]) for k in range(3)] for p in v]
+    if not right:
+        v, f = mirror_x((v, f))
+    return v, f
+
+
+def face_nose():
+    """A nose on the flat of the face (its back flat against it, the tip forward at -Z): a bridge
+    from between the eyes, a rounded tip and the wings of the nostrils."""
+    s = Union([
+        Cone((0, 0.42, 0.3), (0, -0.12, -0.22), 0.1, 0.16),
+        Sphere((0, -0.2, -0.24), 0.2),
+        M(Ellipsoid((0.2, -0.28, -0.04), (0.14, 0.13, 0.18))),
+    ], k=0.08)
+    s = Carve(s, M(Ellipsoid((0.11, -0.44, -0.12), (0.06, 0.05, 0.07))), k=0.03)
+    s = Intersect(s, HalfSpace((0, 0, 0.36), (0, 0, 1)))
+    return unitf(skin_to(s, 56, 320))
+
+
+def shell_of(outer, inner, k=0.02):
+    return Carve(outer, inner, k=k)
+
+
+def cuirass_muscle():
+    """A sculpted cuirass (the torso's whole shell, 2.14 x 1.84 x 1.2): the breast raised over the
+    pectorals, a ridge down the sternum, the abdomen in three bands, the hem flaring over the hips,
+    the neck and the arms open."""
+    outer = Union([
+        Box((0, 0.05, 0.0), (1.0, 0.86, 0.5), r=0.36),
+        M(Ellipsoid((0.4, 0.38, -0.34), (0.46, 0.34, 0.26))),
+        Ellipsoid((0, -0.35, -0.2), (0.78, 0.5, 0.36)),
+        Box((0, -0.82, 0.0), (1.06, 0.12, 0.56), r=0.1),
+    ], k=0.14)
+    outer = Carve(outer, Capsule((0, 0.62, -0.62), (0, -0.1, -0.58), 0.03), k=0.04)
+    for y in (-0.18, -0.42):
+        outer = Carve(outer, Capsule((-0.36, y, -0.6), (0.36, y, -0.6), 0.025), k=0.05)
+    s = Carve(outer, Box((0, 0.0, 0.0), (0.9, 1.2, 0.4), r=0.3), k=0.03)
+    s = Carve(s, Cylinder((0, 0.9, 0.0), 0.36, 0.3), k=0.05)
+    s = Carve(s, M(Ellipsoid((1.05, 0.45, 0.0), (0.18, 0.42, 0.42))), k=0.05)
+    return unitf(skin_to(Intersect(s, Box((0, 0, 0), (1.1, 0.92, 0.62))), 110, 950))
+
+
+def cuirass_ornate():
+    """A legendary cuirass (2.18 x 1.88 x 1.24): the sculpted breast with a raised keel down the
+    front, a socket for a glowing core, three layered plates over the belly, a rolled rim at the
+    neck, wing-shaped flares over the chest and channels cut for runes."""
+    outer = Union([
+        Box((0, 0.05, 0.0), (1.0, 0.86, 0.5), r=0.36),
+        M(Ellipsoid((0.4, 0.38, -0.34), (0.47, 0.35, 0.27))),
+        Capsule((0, 0.7, -0.6), (0, -0.2, -0.58), 0.07),
+        Torus((0, 0.82, 0.0), 0.42, 0.07, "y"),
+        M(Cone((0.25, 0.62, -0.55), (0.9, 0.82, -0.3), 0.06, 0.02)),
+    ], k=0.12)
+    for i, y in enumerate((-0.18, -0.42, -0.66)):
+        outer = Union([outer, Box((0, y, -0.02), (0.86 + i * 0.06, 0.1, 0.52 + i * 0.03), r=0.08)], k=0.03)
+    outer = Carve(outer, Torus((0, 0.42, -0.66), 0.2, 0.03, "z"), k=0.02)
+    for sx in (-1, 1):
+        outer = Carve(outer, Capsule((sx * 0.2, 0.25, -0.68), (sx * 0.55, -0.05, -0.6), 0.022), k=0.03)
+    s = Carve(outer, Box((0, 0.0, 0.0), (0.9, 1.2, 0.4), r=0.3), k=0.03)
+    s = Carve(s, Cylinder((0, 0.95, 0.0), 0.34, 0.3), k=0.05)
+    s = Carve(s, M(Ellipsoid((1.05, 0.45, 0.0), (0.18, 0.42, 0.42))), k=0.05)
+    return unitf(skin_to(Intersect(s, Box((0, 0, 0), (1.12, 0.94, 0.66))), 120, 1150))
+
+
+def pauldron_round():
+    """A round pauldron (a dome over the shoulder with a rolled rim; leather or plate)."""
+    shell = Ellipsoid((0, 0.0, 0), (0.62, 0.42, 0.62))
+    shell = Intersect(shell, HalfSpace((0, -0.22, 0), (0, -1, 0)))
+    shell = Carve(shell, Ellipsoid((0, -0.2, 0), (0.55, 0.42, 0.55)), k=0.02)
+    rim = Torus((0, -0.21, 0), 0.6, 0.04, "y")
+    return unitf(skin_to(Union([shell, rim, Torus((0, 0.08, 0), 0.5, 0.025, "y")], k=0.02), 60, 420))
+
+
+def pauldron_layered():
+    """Layered plate over the shoulder (the right arm's: the lames step down and out to +X; R6Rig
+    turns the left one round): a domed cap, three lames below it, each with a rolled edge."""
+    parts = [Intersect(Ellipsoid((0, 0.18, 0), (0.6, 0.36, 0.6)), HalfSpace((0, 0.02, 0), (0, -1, 0)))]
+    for i in range(3):
+        y = -0.02 - i * 0.17
+        cx = 0.08 + i * 0.07
+        lame = Intersect(Ellipsoid((cx, y, 0), (0.62 + i * 0.03, 0.26, 0.64 + i * 0.02)), HalfSpace((0, y - 0.07, 0), (0, -1, 0)))
+        parts.append(lame)
+        parts.append(Torus((cx, y - 0.07, 0), 0.6 + i * 0.03, 0.028, "y", Rm=sdf.rot(0, 0, -6)))
+    s = Union(parts, k=0.015)
+    s = Carve(s, Ellipsoid((0.05, -0.35, 0), (0.5, 0.6, 0.52)), k=0.02)
+    s = Intersect(s, Box((0.1, 0, 0), (0.8, 0.6, 0.8)))
+    return unitf(skin_to(s, 90, 760))
+
+
+def pauldron_winged():
+    """A legendary pauldron (the right arm's; R6Rig turns the left round): layered plate with a
+    great flange sweeping up and out like a wing at its outer edge, ribbed, and a boss on top."""
+    parts = [Intersect(Ellipsoid((0, 0.08, 0), (0.62, 0.36, 0.62)), HalfSpace((0, -0.08, 0), (0, -1, 0)))]
+    for i in range(2):
+        y = -0.12 - i * 0.16
+        parts.append(Intersect(Ellipsoid((0.06 + i * 0.06, y, 0), (0.64 + i * 0.03, 0.24, 0.65)), HalfSpace((0, y - 0.07, 0), (0, -1, 0))))
+    # the flange: a curved blade rising from the outer edge, its tips pointing up and back
+    for j, z in enumerate((-0.32, 0.0, 0.32)):
+        h = 0.62 - abs(z) * 0.55
+        parts.append(Cone((0.42, 0.06, z), (0.68, 0.1 + h, z * 1.25 + 0.06), 0.11, 0.015))
+    parts.append(Sphere((0.0, 0.36, 0), 0.12))
+    s = Union(parts, k=0.04)
+    s = Carve(s, Ellipsoid((0.02, -0.4, 0), (0.5, 0.56, 0.52)), k=0.02)
+    return unitf(skin_to(s, 100, 900))
+
+
+def gorget():
+    """A gorget (plate round the throat and the top of the chest, 1.6 x 0.4 x 1.3): two lames
+    flaring down from a rolled collar, the neck open."""
+    parts = [
+        Cylinder((0, 0.12, 0), 0.4, 0.09, e=0.03),
+        Torus((0, 0.2, 0), 0.4, 0.035, "y"),
+        Intersect(Ellipsoid((0, 0.0, 0), (0.66, 0.2, 0.56)), HalfSpace((0, -0.04, 0), (0, -1, 0))),
+        Intersect(Ellipsoid((0, -0.12, 0), (0.78, 0.18, 0.64)), HalfSpace((0, -0.16, 0), (0, -1, 0))),
+    ]
+    s = Union(parts, k=0.02)
+    s = Carve(s, Cylinder((0, 0.0, 0), 0.32, 0.5), k=0.02)
+    s = Carve(s, Ellipsoid((0, -0.3, 0), (0.66, 0.24, 0.52)), k=0.02)
+    return unitf(skin_to(s, 90, 520))
+
+
+def tassets():
+    """Tassets (plates hung from the belt over the hips, 2.34 x 0.86 x 1.34): a band at the waist,
+    two front plates, a side plate each side and one behind, each of two lames, flaring out."""
+    parts = [Carve(Box((0, 0.36, 0), (1.12, 0.07, 0.64), r=0.06), Box((0, 0.36, 0), (1.0, 0.2, 0.54), r=0.4))]
+    plates = [(-0.48, -0.66, 0), (0.48, -0.66, 0), (-1.02, 0.0, 90), (1.02, 0.0, 90), (0, 0.62, 0)]
+    for (x, z, turn) in plates:
+        w = 0.42 if turn else (0.62 if z > 0 else 0.44)
+        for i in range(2):
+            y = 0.12 - i * 0.36
+            R = sdf.rot(-8 - i * 4 if z < 0 else (8 + i * 4 if z > 0 else 0), turn, (8 + i * 4) * (1 if x > 0 else -1) if turn else 0)
+            parts.append(Box((x * (1 + i * 0.04), y, z * (1 + i * 0.05)), (w, 0.2, 0.05), r=0.04, R=R))
+    return unitf(skin_to(Union(parts, k=0.01), 110, 820))
+
+
+def greave():
+    """A greave (the shin's plate and the knee's cop, on a leg, 1.1 x 1.06 x 1.14): a half tube
+    round the front of the shin, a rolled edge, and over the knee a domed cop with a fan."""
+    tube = Carve(Cylinder((0, -0.08, 0), 0.5, 0.44, e=0.06), Cylinder((0, -0.08, 0), 0.43, 0.6))
+    tube = Intersect(tube, HalfSpace((0, 0, 0.16), (0, 0, 1)))
+    parts = [tube, Torus((0, -0.5, 0), 0.47, 0.03, "y"), Capsule((0, 0.3, -0.5), (0, -0.48, -0.52), 0.035)]
+    parts.append(Intersect(Ellipsoid((0, 0.4, -0.38), (0.36, 0.16, 0.2)), HalfSpace((0, 0, -0.2), (0, 0, 1))))
+    for x in (-0.24, 0.24):
+        parts.append(Ellipsoid((x, 0.38, -0.32), (0.16, 0.14, 0.12)))
+    return unitf(skin_to(Union(parts, k=0.03), 96, 620))
+
+
+def belt_ornate():
+    """A wide belt (2.2 x 0.32 x 1.2) with a great buckle plate at the front and studs along it."""
+    band = Carve(Box((0, 0, 0), (1.1, 0.13, 0.6), r=0.4), Box((0, 0, 0), (1.03, 0.3, 0.53), r=0.36))
+    parts = [band, Box((0, 0.0, -0.6), (0.24, 0.16, 0.05), r=0.04), Torus((0, 0.0, -0.64), 0.13, 0.025, "z")]
+    for x in (-0.7, -0.45, 0.45, 0.7):
+        parts.append(Sphere((x, 0.0, -0.56), 0.04))
+    return unitf(skin_to(Union(parts, k=0.01), 110, 600))
+
+
+def helm_crested():
+    """An open helm with a crest (the back three quarters of the head and the top, the face open at
+    the front): a skull with a ridge from brow to nape, a brow rim, flared cheek and neck guards."""
+    outer = Union([
+        Ellipsoid((0, 0.08, 0.06), (0.5, 0.48, 0.46)),
+        Capsule((0, 0.48, -0.32), (0, 0.48, 0.42), 0.06),
+        Intersect(Ellipsoid((0, -0.3, 0.2), (0.52, 0.2, 0.34)), HalfSpace((0, -0.46, 0), (0, -1, 0))),
+        M(Ellipsoid((0.44, -0.2, -0.12), (0.08, 0.28, 0.2))),
+    ], k=0.06)
+    s = Carve(outer, Ellipsoid((0, 0.02, 0.04), (0.44, 0.44, 0.41)), k=0.02)
+    s = Carve(s, Ellipsoid((0, -0.06, -0.52), (0.34, 0.36, 0.3)), k=0.05)
+    s = Union([s, Intersect(Torus((0, 0.1, 0.04), 0.47, 0.03, "y", Rm=sdf.rot(-8, 0, 0)), HalfSpace((0, 0, 0.3), (0, 0, 1)))], k=0.02)
+    s = Intersect(s, HalfSpace((0, -0.5, 0), (0, -1, 0)))
+    return unitf(skin_to(s, 100, 950))
+
+
+def helm_great():
+    """A great helm (the whole head, closed): a flat-topped barrel, a visor plate with a ridge
+    down the face, a rolled brow band and the neck flaring out at the foot."""
+    outer = Union([
+        Box((0, 0.02, 0.0), (0.5, 0.48, 0.5), r=0.3),
+        Ellipsoid((0, 0.22, 0.0), (0.49, 0.32, 0.49)),
+        Capsule((0, 0.3, -0.51), (0, -0.4, -0.51), 0.045),
+        Torus((0, 0.14, 0.0), 0.5, 0.035, "y"),
+        Intersect(Cylinder((0, -0.44, 0), 0.54, 0.06, e=0.03), HalfSpace((0, -0.5, 0), (0, -1, 0))),
+    ], k=0.04)
+    s = Carve(outer, Box((0, -0.05, 0.0), (0.42, 0.46, 0.42), r=0.26), k=0.02)
+    for x in (-0.16, 0.0, 0.16):
+        s = Carve(s, Capsule((x, -0.2, -0.56), (x, -0.34, -0.56), 0.02), k=0.01)
+    return unitf(skin_to(s, 100, 900))
+
+
+def hood_peaked():
+    """A hood up with a long pointed peak (an assassin's, a ranger's): the cloth shell over the
+    head, a deep opening at the front with a rolled edge, the peak falling back from the crown, the
+    cloth spread over the shoulders behind."""
+    outer = Union([
+        Ellipsoid((0, 0.02, 0.06), (0.5, 0.5, 0.46)),
+        Cone((0, 0.34, 0.1), (0, 0.42, 0.5), 0.2, 0.02),
+        Ellipsoid((0, -0.34, 0.22), (0.5, 0.2, 0.3)),
+        Ellipsoid((0, 0.36, -0.2), (0.32, 0.14, 0.26)),
+    ], k=0.1)
+    s = Carve(outer, Ellipsoid((0, -0.1, 0.02), (0.41, 0.46, 0.39)), k=0.03)
+    s = Carve(s, Ellipsoid((0, -0.08, -0.52), (0.31, 0.38, 0.32)), k=0.06)
+    s = Intersect(s, HalfSpace((0, -0.48, 0), (0, -1, 0)), k=0.03)
+    s = Displace(s, lambda P: 0.01 * np.sin(np.arctan2(P[:, 0], P[:, 2] + 0.2) * 7) * np.clip(0.25 - P[:, 1], 0, 1), 0.012)
+    return unitf(skin_to(s, 104, 1000))
+
+
+def mask_half():
+    """A half mask over the nose and the mouth (thin, curved round the face from ear to ear): a
+    notch over the bridge of the nose, a ridge down the middle, vents at the mouth."""
+    outer = Intersect(Ellipsoid((0, -0.05, 0.42), (0.52, 0.5, 0.64)), HalfSpace((0, 0, 0.2), (0, 0, 1)))
+    s = Carve(outer, Ellipsoid((0, -0.05, 0.42), (0.47, 0.6, 0.58)), k=0.01)
+    s = Carve(s, Cone((0, 0.5, -0.3), (0, 0.2, -0.2), 0.12, 0.04), k=0.04)
+    s = Union([s, Capsule((0, 0.25, -0.2), (0, -0.4, -0.2), 0.03)], k=0.03)
+    for x in (-0.16, 0.16):
+        s = Carve(s, Capsule((x, -0.18, -0.25), (x * 1.3, -0.3, -0.24), 0.025), k=0.01)
+    return unitf(skin_to(Intersect(s, Box((0, -0.02, 0), (0.6, 0.46, 0.7))), 64, 480))
+
+
+def circlet_ornate():
+    """An ornate circlet (a band round the brow, 1.37 x 0.34 x 1.37): a peaked mount at the front
+    with a socket for a gem, filigree wings at the temples, a beaded edge."""
+    band = Carve(Cylinder((0, -0.06, 0), 0.5, 0.05, e=0.02), Cylinder((0, -0.06, 0), 0.46, 0.2))
+    parts = [band, Torus((0, -0.11, 0), 0.49, 0.018, "y")]
+    parts.append(Cone((0, -0.06, -0.5), (0, 0.16, -0.5), 0.1, 0.01))
+    parts.append(Torus((0, -0.02, -0.52), 0.07, 0.02, "z"))
+    for sx in (-1, 1):
+        parts.append(Cone((sx * 0.48, -0.04, -0.18), (sx * 0.52, 0.12, 0.05), 0.05, 0.008))
+        parts.append(Cone((sx * 0.3, -0.04, -0.4), (sx * 0.38, 0.06, -0.32), 0.04, 0.006))
+    return unitf(skin_to(Union(parts, k=0.012), 100, 620))
+
+
+def mitre():
+    """A high priest's mitre: two tall panels peaked at the top, front and back, joined at the
+    sides, a split between the peaks, the band at its foot."""
+    def panel(z):
+        return Intersect(Box((0, 0.0, z), (0.4, 0.5, 0.05), r=0.04), Fn(lambda P: np.abs(P[:, 0]) * 1.25 + P[:, 1] - 0.48, (-0.5, -0.6, -0.6), (0.5, 0.6, 0.6)))
+    body = Union([panel(-0.2), panel(0.2), Box((0, -0.36, 0), (0.42, 0.14, 0.26), r=0.12)], k=0.12)
+    body = Carve(body, Box((0, -0.2, 0), (0.34, 0.4, 0.14), r=0.1), k=0.02)
+    body = Carve(body, Box((0, 0.42, 0), (0.6, 0.2, 0.06)), k=0.02)
+    return unitf(skin_to(body, 90, 520))
+
+
+def hat_pointed():
+    """A wizard's pointed hat (2.6 x 1.9 x 2.6): a wide brim drooping a little at its edge, a band,
+    and a tall cone that bends back and over at its tip."""
+    brim = Intersect(Cylinder((0, -0.88, 0), 1.25, 0.04, e=0.03), Fn(lambda P: P[:, 1] + 0.9 + 0.05 * (np.sqrt(P[:, 0] ** 2 + P[:, 2] ** 2) / 1.25) ** 2 - 0.08, (-1.3, -1.0, -1.3), (1.3, -0.7, 1.3)))
+    parts = [brim, Cylinder((0, -0.74, 0), 0.56, 0.12, e=0.05)]
+    n = 9
+    pts = []
+    for i in range(n + 1):
+        t = i / n
+        pts.append((0.0, -0.7 + 1.45 * t - 0.25 * t ** 3, 0.55 * t ** 2.2))
+    for i in range(n):
+        t0, t1 = i / n, (i + 1) / n
+        parts.append(Cone(pts[i], pts[i + 1], 0.55 * (1 - t0) ** 1.05 + 0.02, 0.55 * (1 - t1) ** 1.05 + 0.02))
+    return unitf(skin_to(Union(parts, k=0.06), 110, 700))
+
+
+def coat_skirt():
+    """A long coat's skirt from the waist (2.36 x len x 1.42; modelled at the shin's length): a
+    flared tube of cloth open at the front between its two edges, split at the back, its folds
+    deepening toward the hem."""
+    def fn(P):
+        y = P[:, 1]
+        t = np.clip((0.9 - y) / 1.8, 0, 1)
+        rx, rz = 1.02 + 0.2 * t, 0.6 + 0.12 * t
+        a = np.arctan2(P[:, 2], P[:, 0])
+        r = np.sqrt((P[:, 0] / rx) ** 2 + (P[:, 2] / rz) ** 2)
+        fold = 0.04 * np.sin(a * 9) * t
+        shellD = np.abs(r - 1.0 - fold) * 0.55 - 0.035
+        top = y - 0.9
+        bottom = -0.9 - y
+        # (the opening at the front: about 50 degrees, wider at the hem; the slit at the back)
+        front = np.abs(np.arctan2(P[:, 0], -P[:, 2])) - (0.32 + 0.3 * t)
+        back = np.abs(np.arctan2(P[:, 0], P[:, 2])) - 0.04 * np.clip((-0.1 - y) / 0.8, 0, 1)
+        return np.maximum.reduce([shellD, top, bottom, -front, -back * 4])
+    s = Fn(fn, (-1.35, -1.0, -0.85), (1.35, 1.0, 0.85))
+    return unitf(skin_to(s, 110, 760))
+
+
+def crystal_pendant():
+    """A mana crystal (in Y): a six-sided prism with a long point below and a short one above."""
+    seg = 6
+    rings = []
+    for (y, r) in ((-0.5, 0.0), (-0.12, 0.3), (0.28, 0.3), (0.5, 0.0)):
+        rings.append([[r * math.cos(2 * math.pi * i / seg), y, r * math.sin(2 * math.pi * i / seg)] for i in range(seg)])
+    return loft(rings, False, False)
+
+
+def guild_badge():
+    """A guild's badge (thin along Z): a shield with a raised rim and a boss at its heart."""
+    def outline(u):
+        x = -0.5 + u
+        top = 0.5 - 0.06 * abs(x) * 2
+        bottom = -0.5 + 0.9 * abs(x) ** 1.4 * 1.0
+        return x, bottom, top
+
+    def thick(x, y, v):
+        rim = 1 - min(1.0, min(v, 1 - v) * 9)
+        boss = math.exp(-((x * 2.4) ** 2 + ((y - 0.05) * 2.4) ** 2) * 3)
+        return 0.2 + 0.18 * rim + 0.3 * boss
+
+    return slab(outline, 14, 6, thick)
+
+
+def licence_card():
+    """A licence card (thin along Z): rounded corners, a raised photo panel, a chip and a stripe."""
+    card = rbox(0.5, 0.34, 0.05, 0.06, k=1, support=False)
+    photo = moved(rbox(0.13, 0.17, 0.03, 0.02, k=1, support=False), dx=-0.28, dy=0.03, dz=-0.05)
+    chip = moved(rbox(0.08, 0.06, 0.02, 0.015, k=1, support=False), dx=0.25, dy=0.12, dz=-0.04)
+    return merge(card, photo, chip)
+
+
+def halo_ring():
+    """A ring of light (a halo, a crown of it): a round torus, its hole along Y."""
+    return torus(0.44, 0.06, 40, 8, "y")
+
+
+# ── the sculpted haircuts (Looks.HAIR's kit entries; R6Rig places the kit-only HairShell with each
+# one's box, R6Rig.HAIR[role]) ──────────────────────────────────────────────────────────────
+# Every cut is sculpted in the head's own space (the R6 head: 1.25 a side, its centre at 0) as a
+# blend of solids: a cap of hair over the skull that stands off it by a thickness that changes
+# round the head (thick over the crown, close at the sides of an undercut), cut along a hairline
+# (its height all round the head: u 0 = the right side, 90 = the back, 180 = the left, 270 = the
+# front), with locks (tapered capsules that end in points), falls of hair, tails, buns and
+# braids blended into it, grooves between the locks, and the head itself carved out of it.
+def _head_d(P, grow):
+    """The head's surface (kit.head_radius as a solid) grown by `grow` (an array or a number)."""
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    a = 0.62 + grow
+    b = 0.625 + grow
+    c = np.where(z < 0, 0.625, 0.62) + grow
+    n = np.where(z < 0, 3.4, 2.6)
+    h = (np.abs(x / a) ** n + np.abs(z / c) ** n) ** (1.0 / n)
+    r = (h ** 2.5 + np.abs(y / b) ** 2.5) ** (1.0 / 2.5)
+    return (r - 1.0) * np.minimum(a, b) * 0.9
+
+
+def _angle(P):
+    """u in degrees round the head (0 = +X, 90 = +Z the back, 270 = -Z the front)."""
+    return np.degrees(np.arctan2(P[:, 2], P[:, 0])) % 360.0
+
+
+def _ring(keys, u):
+    """A value round the head from keys [(u, value)] (wrapping at 360)."""
+    ks = sorted(keys)
+    xs = [k for k, _ in ks]
+    ys = [v for _, v in ks]
+    xs = [xs[-1] - 360] + xs + [xs[0] + 360]
+    ys = [ys[-1]] + ys + [ys[0]]
+    return np.interp(u, xs, ys)
+
+
+HAIRLINE = {
+    # (the hairline's height all round: the forehead, the temples, over the ears, the nape)
+    "short": [(0, -0.06), (45, -0.2), (90, -0.3), (135, -0.2), (180, -0.06), (215, 0.12), (245, 0.3), (270, 0.36), (295, 0.3), (325, 0.12)],
+    "high": [(0, 0.02), (45, -0.14), (90, -0.26), (135, -0.14), (180, 0.02), (215, 0.2), (245, 0.36), (270, 0.42), (295, 0.36), (325, 0.2)],
+    "low": [(0, -0.22), (45, -0.34), (90, -0.42), (135, -0.34), (180, -0.22), (215, 0.0), (245, 0.22), (270, 0.28), (295, 0.22), (325, 0.0)],
+    "shaved": [(0, 0.12), (45, 0.06), (90, -0.04), (135, 0.06), (180, 0.12), (215, 0.24), (245, 0.36), (270, 0.4), (295, 0.36), (325, 0.24)],
+}
+
+
+def scalp_cap(line="short", top=0.1, side=0.05, back=0.07, front=None, lift=0.0, groove=(22, 0.018), soft=0.03):
+    """The cap of hair over the skull: a thickness round the head (top over the crown, side over
+    the ears, back at the back, front over the brow; lift: volume up at the front), cut at the
+    hairline (HAIRLINE[line] or keys), the locks' grooves running from the crown."""
+    keys = HAIRLINE[line] if isinstance(line, str) else line
+    fr = side if front is None else front
+
+    def fn(P):
+        u = _angle(P)
+        y = P[:, 1]
+        up = np.clip((y + 0.1) / 0.6, 0, 1)
+        backness = np.clip(P[:, 2] / 0.6, 0, 1)
+        frontness = np.clip(-P[:, 2] / 0.6, 0, 1)
+        t = side + (top - side) * up ** 1.4 + (back - side) * backness * (1 - up) + (fr - side) * frontness * (1 - up * 0.5)
+        t = t + lift * frontness * up
+        if groove:
+            n, depth = groove
+            t = t - depth * (0.5 + 0.5 * np.cos(np.radians(u) * n)) * np.clip(0.55 - y, 0, 0.5) * 2
+        d = _head_d(P, t)
+        cut = _ring(keys, u) - y
+        return sdf.smax(d, cut, soft)
+    return Fn(fn, (-0.9, -0.7, -0.9), (0.9, 1.0, 0.9))
+
+
+def locks(roots, k=0.0):
+    """Tapered locks: [(root, tip, r_root, r_tip)] ending in points."""
+    return [Cone(a, b, ra, rb) for (a, b, ra, rb) in roots]
+
+
+def fringe(xs, top=0.52, tip=0.24, z0=-0.5, z1=-0.69, r=0.1, sweep=0.0, jag=0.05):
+    """Bangs over the brow: a lock per x, from under the hair's front edge down toward the brows
+    (the tips stop above them), swept sideways by `sweep`, their lengths jagged."""
+    out = []
+    for i, x in enumerate(xs):
+        t = tip + jag * ((i * 7) % 3 - 1)
+        out.append(Cone((x, top, z0), (x + sweep, t, z1), r, 0.016))
+    return out
+
+
+def fall(width=0.5, top=0.25, bottom=-1.1, z=0.46, n=6, r=0.16, flare=0.12, wave=0.0, sides=True):
+    """A fall of hair down the back (and round the sides to the front of the shoulders): locks
+    from the back of the head down to `bottom`, fanned a little, waved if asked."""
+    out = []
+    for i in range(n):
+        f = i / max(1, n - 1)
+        x = (f - 0.5) * 2 * width
+        zz = z + 0.06 * math.cos((f - 0.5) * math.pi)
+        mid = (x * 1.08, (top + bottom) / 2, zz + 0.1 + wave * (0.1 if i % 2 else -0.1))
+        out.append(Cone((x, top, zz), mid, r, r * 0.9))
+        out.append(Cone(mid, (x * (1 + flare), bottom + 0.06 * ((i * 5) % 3), zz + 0.12), r * 0.9, 0.03))
+    if sides:
+        for sx in (-1, 1):
+            out.append(Cone((sx * 0.58, 0.2, 0.05), (sx * 0.64, -0.5, 0.12), 0.14, 0.11))
+            out.append(Cone((sx * 0.64, -0.5, 0.12), (sx * 0.62, bottom * 0.8, 0.22), 0.11, 0.03))
+    return out
+
+
+def hair_solid(cap, extra=(), k=0.05, carve=True):
+    s = Union([cap] + list(extra), k=k)
+    if carve:
+        s = Carve(s, Fn(lambda P: _head_d(P, -0.02), (-0.7, -0.7, -0.7), (0.7, 0.7, 0.7)), k=0.01)
+    return s
+
+
+def _spikes(n, y0=0.42, h=0.5, r=0.14, lean=0.25, spread=0.42, seed=0.0):
+    out = []
+    for i in range(n):
+        a = 2 * math.pi * i / n + seed
+        c, s = math.cos(a), math.sin(a)
+        base = (c * spread * 0.8, y0 + 0.08 * math.cos(i * 1.7), s * spread * 0.8 + 0.06)
+        tip = (c * (spread + lean), y0 + h * (0.75 + 0.25 * math.sin(i * 2.3)), s * (spread + lean) + 0.18)
+        out.append(Cone(base, tip, r, 0.012))
+    return out
+
+
+HAIR_STYLES = {}
+
+
+def style(name):
+    def reg(fn):
+        HAIR_STYLES["hair_" + name] = fn
+        return fn
+    return reg
+
+
+@style("wolf")
+def _wolf():
+    cap = scalp_cap("short", top=0.13, side=0.08, back=0.1)
+    ex = fringe([-0.36, -0.18, 0.0, 0.18, 0.36], tip=0.24, r=0.1, sweep=0.04)
+    ex += _spikes(9, y0=0.3, h=0.3, r=0.12, lean=0.2, spread=0.5, seed=0.3)
+    ex += [Cone((x, -0.1, 0.5), (x * 1.3, -0.62, 0.62), 0.12, 0.02) for x in (-0.36, -0.12, 0.12, 0.36)]
+    ex += [Cone((sx * 0.6, 0.12, -0.1), (sx * 0.7, -0.34, -0.06), 0.1, 0.02) for sx in (-1, 1)]
+    return hair_solid(cap, ex)
+
+
+@style("undercut")
+def _undercut():
+    cap = scalp_cap("shaved", top=0.16, side=0.02, back=0.02, lift=0.08, groove=(18, 0.02))
+    ex = [Cone((x, 0.62, -0.3), (x + 0.32, 0.5, 0.2), 0.12, 0.03) for x in (-0.3, -0.1, 0.1, 0.3)]
+    shave = scalp_cap("low", top=0.02, side=0.018, back=0.02, groove=None)
+    return hair_solid(Union([cap, shave], k=0.03), ex)
+
+
+@style("pompadour")
+def _pompadour():
+    cap = scalp_cap("high", top=0.14, side=0.04, back=0.06, lift=0.16, groove=(16, 0.025))
+    ex = [Ellipsoid((0, 0.62, -0.32), (0.44, 0.2, 0.3)), Cone((0, 0.7, -0.42), (0, 0.6, 0.3), 0.16, 0.06)]
+    return hair_solid(cap, ex, k=0.08)
+
+
+@style("curtain")
+def _curtain():
+    cap = scalp_cap("short", top=0.1, side=0.07, back=0.08)
+    ex = []
+    for sx in (-1, 1):
+        ex += [Cone((sx * 0.06, 0.6, -0.48), (sx * 0.42, 0.18, -0.66), 0.1, 0.03),
+               Cone((sx * 0.3, 0.5, -0.5), (sx * 0.6, 0.0, -0.5), 0.12, 0.03),
+               Cone((sx * 0.6, 0.2, -0.1), (sx * 0.66, -0.36, -0.2), 0.12, 0.03)]
+    ex += fall(width=0.4, top=0.1, bottom=-0.55, n=4, r=0.14, sides=False)
+    cap2 = Carve(cap, Box((0, 0.6, -0.6), (0.02, 0.3, 0.2)), k=0.02)
+    return hair_solid(cap2, ex)
+
+
+@style("long_straight")
+def _long_straight():
+    cap = scalp_cap("short", top=0.1, side=0.07, back=0.09, groove=(30, 0.012))
+    ex = fringe([-0.3, -0.12, 0.06, 0.24], tip=0.26, r=0.11, sweep=0.06, jag=0.02)
+    ex += fall(width=0.5, top=0.3, bottom=-1.55, n=7, r=0.15, flare=0.06)
+    return hair_solid(cap, ex)
+
+
+@style("long_wavy")
+def _long_wavy():
+    cap = scalp_cap("short", top=0.12, side=0.08, back=0.1, groove=(20, 0.02))
+    ex = fringe([-0.34, -0.06, 0.22], tip=0.26, r=0.12, sweep=-0.1)
+    ex += fall(width=0.56, top=0.3, bottom=-1.4, n=7, r=0.17, flare=0.2, wave=1.0)
+    s = hair_solid(cap, ex)
+    return Displace(s, lambda P: 0.025 * np.sin(P[:, 1] * 11 + P[:, 0] * 4) * np.clip(-P[:, 1], 0, 1), 0.03)
+
+
+@style("bob")
+def _bob():
+    cap = scalp_cap("low", top=0.11, side=0.1, back=0.1, front=0.08)
+    ex = fringe([-0.34, -0.17, 0.0, 0.17, 0.34], tip=0.27, r=0.12, jag=0.0)
+    ex += [Ellipsoid((sx * 0.5, -0.32, 0.02), (0.2, 0.22, 0.5)) for sx in (-1, 1)]
+    ex.append(Ellipsoid((0, -0.3, 0.42), (0.6, 0.24, 0.24)))
+    s = hair_solid(cap, ex, k=0.1)
+    return Intersect(s, HalfSpace((0, -0.56, 0), (0, -1, 0)), k=0.03)
+
+
+@style("pixie")
+def _pixie():
+    cap = scalp_cap("short", top=0.08, side=0.04, back=0.04, groove=(26, 0.014))
+    ex = fringe([-0.3, -0.12, 0.06], tip=0.3, r=0.09, sweep=0.18, jag=0.04)
+    ex += [Cone((sx * 0.56, 0.24, -0.26), (sx * 0.62, 0.02, -0.38), 0.07, 0.015) for sx in (-1, 1)]
+    return hair_solid(cap, ex)
+
+
+@style("spiky")
+def _spiky():
+    cap = scalp_cap("short", top=0.12, side=0.07, back=0.08)
+    ex = _spikes(11, y0=0.45, h=0.62, r=0.16, lean=0.36, spread=0.44, seed=0.1)
+    ex += fringe([-0.32, -0.08, 0.16, 0.36], tip=0.22, r=0.11, sweep=0.08, jag=0.06)
+    ex += [Cone((0, 0.6, 0.0), (0.05, 1.08, 0.16), 0.18, 0.012)]
+    return hair_solid(cap, ex, k=0.04)
+
+
+@style("messy")
+def _messy():
+    cap = scalp_cap("short", top=0.13, side=0.07, back=0.08, groove=(14, 0.03))
+    ex = _spikes(8, y0=0.4, h=0.26, r=0.13, lean=0.24, spread=0.46, seed=0.7)
+    ex += fringe([-0.36, -0.16, 0.06, 0.28], tip=0.25, r=0.11, sweep=-0.1, jag=0.06)
+    return hair_solid(cap, ex)
+
+
+@style("buzz")
+def _buzz():
+    cap = scalp_cap("short", top=0.035, side=0.025, back=0.03, groove=None, soft=0.015)
+    return hair_solid(cap, [], k=0.0)
+
+
+@style("mohawk")
+def _mohawk():
+    shave = scalp_cap("short", top=0.022, side=0.02, back=0.02, groove=None, soft=0.015)
+    ex = [Cone((0, 0.5, z), (0, 0.5 + 0.38 * (1 - abs(z + 0.05)), z + 0.12), 0.11, 0.012) for z in (-0.4, -0.2, 0.0, 0.2, 0.4)]
+    ex.append(Ellipsoid((0, 0.55, 0.0), (0.12, 0.12, 0.52)))
+    return hair_solid(shave, ex, k=0.05)
+
+
+@style("ponytail_high")
+def _ponytail_high():
+    cap = scalp_cap("high", top=0.07, side=0.05, back=0.06, groove=(28, 0.014))
+    ex = [Sphere((0, 0.52, 0.46), 0.13)]
+    ex += [Cone((0, 0.56, 0.52), (0, 0.3, 0.82), 0.15, 0.16), Cone((0, 0.3, 0.82), (0.02, -0.5, 0.9), 0.16, 0.05)]
+    ex += fringe([-0.32, 0.3], tip=0.0, top=0.36, z0=-0.46, z1=-0.6, r=0.06, jag=0.0)
+    return hair_solid(cap, ex)
+
+
+@style("ponytail_low")
+def _ponytail_low():
+    cap = scalp_cap("short", top=0.08, side=0.06, back=0.07, groove=(26, 0.016))
+    ex = fringe([-0.3, -0.1, 0.12], tip=0.28, r=0.1, sweep=0.12)
+    ex += [Sphere((0, -0.22, 0.56), 0.12), Cone((0, -0.24, 0.62), (0, -0.7, 0.78), 0.14, 0.15), Cone((0, -0.7, 0.78), (0, -1.3, 0.74), 0.15, 0.04)]
+    return hair_solid(cap, ex)
+
+
+@style("twin_buns")
+def _twin_buns():
+    cap = scalp_cap("high", top=0.07, side=0.05, back=0.06, groove=(30, 0.014))
+    ex = [Sphere((sx * 0.4, 0.62, 0.12), 0.22) for sx in (-1, 1)]
+    ex += fringe([-0.24, -0.08, 0.08, 0.24], tip=0.3, r=0.09, jag=0.03)
+    s = hair_solid(cap, ex)
+    return Displace(s, lambda P: 0.012 * np.sin(np.arctan2(P[:, 2] - 0.12, np.abs(P[:, 0]) - 0.4) * 8) * (P[:, 1] > 0.5), 0.015)
+
+
+@style("braid")
+def _braid():
+    cap = scalp_cap("high", top=0.08, side=0.05, back=0.06, groove=(24, 0.016))
+    ex = []
+    for i in range(7):
+        y = 0.1 - i * 0.2
+        ex.append(Ellipsoid(((-1) ** i * 0.035, y, 0.58 + 0.04 * min(i, 3)), (0.15 - i * 0.008, 0.13, 0.12)))
+    ex.append(Cone((0, -1.26, 0.68), (0, -1.46, 0.68), 0.06, 0.02))
+    return hair_solid(cap, ex, k=0.03)
+
+
+@style("hime")
+def _hime():
+    cap = scalp_cap("short", top=0.1, side=0.08, back=0.09, groove=(30, 0.01))
+    ex = [Box((0, 0.34, -0.6), (0.5, 0.1, 0.07), r=0.04)]
+    for sx in (-1, 1):
+        ex.append(Box((sx * 0.6, -0.2, -0.24), (0.08, 0.38, 0.12), r=0.05))
+    ex += fall(width=0.52, top=0.3, bottom=-1.6, n=7, r=0.15, flare=0.02, sides=False)
+    return hair_solid(cap, ex, k=0.04)
+
+
+@style("afro")
+def _afro():
+    s = Union([Ellipsoid((0, 0.32, 0.08), (0.92, 0.82, 0.86))], k=0.0)
+    s = Intersect(s, Fn(lambda P: _ring(HAIRLINE["short"], _angle(P)) - P[:, 1] - 0.04, (-1, -1, -1), (1, 1.2, 1)), k=0.06)
+    s = Displace(s, lambda P: 0.04 * sdf.noise3(P, 9.0, 1.3), 0.05)
+    return hair_solid(s, [], k=0.0)
+
+
+@style("locs")
+def _locs():
+    cap = scalp_cap("short", top=0.1, side=0.07, back=0.08, groove=(18, 0.03))
+    ex = []
+    n = 12
+    for i in range(n):
+        a = math.radians(-30 + 240 * i / (n - 1))
+        c, s = math.cos(a), math.sin(a)
+        root = (c * 0.5, 0.25, s * 0.48 + 0.08)
+        tip = (c * 0.68, -0.75 - 0.1 * (i % 3), s * 0.62 + 0.14)
+        ex.append(Cone(root, tip, 0.075, 0.05))
+    return hair_solid(cap, ex, k=0.03)
+
+
+@style("topknot")
+def _topknot():
+    shave = scalp_cap("shaved", top=0.06, side=0.02, back=0.025, groove=(30, 0.012))
+    ex = [Sphere((0, 0.74, 0.12), 0.18), Torus((0, 0.62, 0.12), 0.11, 0.035, "y"), Cone((0, 0.8, 0.12), (0, 0.98, 0.2), 0.12, 0.04)]
+    return hair_solid(shave, ex, k=0.04)
+
+
+@style("slick")
+def _slick():
+    cap = scalp_cap("high", top=0.09, side=0.04, back=0.07, lift=0.04, groove=(34, 0.012), soft=0.02)
+    ex = [Cone((0, 0.55, -0.4), (0, 0.42, 0.55), 0.1, 0.06)]
+    return hair_solid(cap, ex, k=0.08)
+
+
+@style("twintails")
+def _twintails():
+    cap = scalp_cap("short", top=0.08, side=0.06, back=0.07)
+    ex = fringe([-0.32, -0.14, 0.04, 0.22, 0.36], tip=0.27, r=0.1, jag=0.03)
+    for sx in (-1, 1):
+        ex += [Sphere((sx * 0.6, 0.38, 0.18), 0.11), Cone((sx * 0.66, 0.38, 0.2), (sx * 0.95, -0.2, 0.3), 0.15, 0.16), Cone((sx * 0.95, -0.2, 0.3), (sx * 0.9, -1.1, 0.32), 0.16, 0.04)]
+    return hair_solid(cap, ex)
+
+
+@style("side_swept")
+def _side_swept():
+    cap = scalp_cap("short", top=0.11, side=0.06, back=0.08, groove=(20, 0.018))
+    ex = [Cone((-0.4 + i * 0.2, 0.56, -0.46), (0.3 + i * 0.12, 0.12 - i * 0.05, -0.68), 0.11, 0.02) for i in range(4)]
+    ex += [Cone((0.6, 0.2, -0.16), (0.64, -0.42, -0.18), 0.1, 0.02)]
+    ex += fall(width=0.38, top=0.1, bottom=-0.5, n=3, r=0.13, sides=False)
+    return hair_solid(cap, ex)
+
+
+@style("shaggy")
+def _shaggy():
+    cap = scalp_cap("low", top=0.12, side=0.09, back=0.1, groove=(16, 0.03))
+    ex = fringe([-0.38, -0.2, -0.02, 0.16, 0.34], tip=0.24, r=0.11, sweep=0.03, jag=0.07)
+    ex += _spikes(10, y0=0.1, h=-0.6, r=0.13, lean=0.14, spread=0.56, seed=0.2)
+    ex += [Cone((x, -0.1, 0.5), (x * 1.2, -0.82, 0.58), 0.13, 0.02) for x in (-0.4, -0.14, 0.14, 0.4)]
+    return hair_solid(cap, ex)
+
+
+_hair_meshes = {}
+
+
+def hair_mesh(role):
+    """The haircut in the head's space (before it's fitted to its box)."""
+    if role not in _hair_meshes:
+        _hair_meshes[role] = skin_to(HAIR_STYLES[role](), 104, 1250 if role != "hair_buzz" else 700)
+    return _hair_meshes[role]
+
+
+def hair_kit(role):
+    v, f = hair_mesh(role)
+    return fit_unit(v), f
+
+
+def hair_box(role):
+    """A haircut's box in the head's space (its size and centre), for R6Rig.HAIR."""
+    v, _ = hair_mesh(role)
+    lo = [min(p[k] for p in v) for k in range(3)]
+    hi = [max(p[k] for p in v) for k in range(3)]
+    return {"size": [hi[k] - lo[k] for k in range(3)], "centre": [(hi[k] + lo[k]) / 2 for k in range(3)]}
+
+
+PLAYER_ROLES = {
+    "cuirass_muscle": cuirass_muscle, "cuirass_ornate": cuirass_ornate, "pauldron_round": pauldron_round,
+    "pauldron_layered": pauldron_layered, "pauldron_winged": pauldron_winged, "gorget": gorget, "tassets": tassets,
+    "greave": greave, "belt_ornate": belt_ornate, "helm_crested": helm_crested, "helm_great": helm_great,
+    "hood_peaked": hood_peaked, "mask_half": mask_half, "circlet_ornate": circlet_ornate, "mitre": mitre,
+    "hat_pointed": hat_pointed, "coat_skirt": coat_skirt, "crystal_pendant": crystal_pendant, "guild_badge": guild_badge,
+    "licence_card": licence_card, "halo_ring": halo_ring,
+    "body_torso_slim": lambda: body_torso_build("slim"), "body_torso_athletic": lambda: body_torso_build("athletic"),
+    "body_torso_broad": lambda: body_torso_build("broad"), "body_torso_heavy": lambda: body_torso_build("heavy"),
+    "body_arm_r_thick": lambda: body_arm_thick(True), "body_arm_l_thick": lambda: body_arm_thick(False),
+    "hand_rest_r": lambda: hand_rest(True), "hand_rest_l": lambda: hand_rest(False), "face_nose": face_nose,
+}
+for _role in HAIR_STYLES:
+    PLAYER_ROLES[_role] = (lambda r: (lambda: hair_kit(r)))(_role)
+
+
 SKINNED = {"cape_skinned": (3, 4), "scarf_skinned": (1, 4)}  # columns of bones, bones per column
 
 ROLES = {
@@ -3157,7 +4011,8 @@ ROLES = {
     "wing_ragged_r": lambda: wing_ragged(True), "wing_ragged_l": lambda: wing_ragged(False), "horn_ram": horn_ram,
     "wisp": wisp, "belly_scales": belly_scales,
 }
-FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster", "gem"}
+ROLES.update(PLAYER_ROLES)  # the seventh set: the player's model
+FLAT = {"crystal_x", "crystal_y", "crystal_z", "core_gem", "torso_golem", "head_golem", "arm_golem", "leg_golem", "crown", "crystal_cluster", "gem", "crystal_pendant"}
 
 
 def build_mesh(role):
@@ -3244,15 +4099,19 @@ def r6_constants():
     """The boxes R6Rig places its kit-only parts with (R6Rig.FIST, R6Rig.HAIR): they must match
     these meshes (tests/live_build_check compares them with out/kit.json)."""
     fist = fist_hole()
-    return {"fist": fist, "hair": {"shell": shell_box(False), "tied": shell_box(True)}}
+    hair = {"shell": shell_box(False), "tied": shell_box(True)}
+    for role in HAIR_STYLES:
+        hair[role] = hair_box(role)
+    return {"fist": fist, "hair": hair}
 
 
 def r6_luau(c):
     f, h = c["fist"], c["hair"]
     lines = ["-- R6Rig.FIST", "size = Vector3.new(%.4f, %.4f, %.4f)," % tuple(f["size"]), "hole = Vector3.new(%.4f, %.4f, %.4f)," % tuple(f["hole"]), "-- R6Rig.HAIR"]
-    for k in ("shell", "tied"):
+    for k in h:
         b = h[k]
-        lines.append("%s = { size = Vector3.new(%.4f, %.4f, %.4f), centre = Vector3.new(0, %.4f, %.4f) }," % (k, *b["size"], b["centre"][1], b["centre"][2]))
+        key = k if k in ("shell", "tied") else '["%s"]' % k
+        lines.append("%s = { size = Vector3.new(%.4f, %.4f, %.4f), centre = Vector3.new(%.4f, %.4f, %.4f) }," % (key, *b["size"], b["centre"][0], b["centre"][1], b["centre"][2]))
     return "\n".join(lines)
 
 

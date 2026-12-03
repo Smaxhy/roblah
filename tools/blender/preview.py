@@ -176,7 +176,19 @@ def face_image(face, px=4):
         if r.get("rot"):
             layer = layer.rotate(-r["rot"], resample=Image.BICUBIC, expand=True)
         cx, cy = (r["x"] + r["w"] / 2) * W, (r["y"] + r["h"] / 2) * H
-        img.alpha_composite(layer, (int(round(cx - layer.width / 2)), int(round(cy - layer.height / 2))))
+        at = (int(round(cx - layer.width / 2)), int(round(cy - layer.height / 2)))
+        if r.get("clip"):
+            # (inside a frame that clips its children: only what falls within it)
+            x0, y0, x1, y1 = r["clip"]
+            tmp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            tmp.paste(layer, at, layer)
+            mask = Image.new("L", (W, H), 0)
+            ImageDraw.Draw(mask).rectangle((int(x0 * W), int(y0 * H), int(x1 * W), int(y1 * H)), fill=255)
+            clipped = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            clipped.paste(tmp, (0, 0), mask)
+            img.alpha_composite(clipped)
+            continue
+        img.alpha_composite(layer, at)
     return img
 
 
@@ -315,13 +327,22 @@ def glow_motes(glow, base, coll):
         bsdf.inputs["Emission Strength"].default_value = 9.0
         me = unit_mesh("Ball")
         sz = max(0.08, min(0.5, g.get("size", 0.4) * 0.32))
+        wisp = g.get("name") == "RankWisps"
+        if wisp:
+            # (wisps: thin flames of light hugging the body, a little see-through)
+            bsdf.inputs["Emission Strength"].default_value = 3.0
+            bsdf.inputs["Alpha"].default_value = 0.45
+            try:
+                m.surface_render_method = "BLENDED"
+            except Exception:
+                pass
         for _ in range(n):
             a = rnd.uniform(0, math.tau)
-            r = rnd.uniform(0.6, 2.0)
-            off = Vector((math.cos(a) * r, rnd.uniform(-2.6, 2.4), math.sin(a) * r * 0.7))
+            r = rnd.uniform(1.05, 1.5) if wisp else rnd.uniform(0.6, 2.0)
+            off = Vector((math.cos(a) * r, rnd.uniform(-1.6, 1.8) if wisp else rnd.uniform(-2.6, 2.4), math.sin(a) * r * 0.7))
             s = sz * rnd.uniform(0.5, 1.2)
             ob = bpy.data.objects.new("mote", me)
-            ob.matrix_world = base @ Matrix.Translation(at + off) @ Matrix.Diagonal((s, s, s, 1))
+            ob.matrix_world = base @ Matrix.Translation(at + off) @ Matrix.Diagonal((s * (0.5 if wisp else 1), s * (2.6 if wisp else 1), s * (0.5 if wisp else 1), 1))
             ob.active_material = m
             if not ob.material_slots:
                 ob.data.materials.append(m)
@@ -738,15 +759,30 @@ def lineup_sheets(looks, prefix="lineup", classes=None, use_kit=True):
     return out
 
 
-def faces_sheet(looks, name="faces", use_kit=True, per=None):
+def lineup_close(looks, cls, name, use_kit=True):
+    """One class's six ranks close, front and back (for checking the pieces)."""
+    row = next(r for r in looks["lineups"] if r["class"] == cls)
+    shots = []
+    for m in row["rigs"]:
+        for turn, side in ((20, "front"), (200, "back")):
+            shots.append((m, turn, (0.0, 0.3, 0.0), 7.5, f"{RANK_LETTERS[m['rank'] - 1]} · {m['name']} · {side}"))
+    return crops(name, shots, 6, 330, f"BITLEVELING · {row['name'].upper()} GEAR, CLOSE (front, back)", samples=14, use_kit=use_kit)
+
+
+def faces_sheet(looks, name="faces", use_kit=True, per=None, which=None):
     """Heads close: every expression, and the haircuts (front and three-quarter)."""
     shots = []
     for m in looks["faces"][: per or len(looks["faces"])]:
+        if which and not any(w.lower() in m["name"].lower() for w in which):
+            continue
         head = next(p for p in m["parts"] if p["name"] == "Head")
-        target = (head["cf"][0], head["cf"][1] + 0.1, head["cf"][2])
-        shots.append((m, 0, target, 3.2, m["name"] + " · front"))
-        shots.append((m, 35, target, 3.2, m["name"] + " · 3/4"))
-    return crops(name, shots, 8, 260, "BITLEVELING · FACES AND HAIR, CLOSE (front, three-quarter)", samples=16, use_kit=use_kit)
+        # (BL_FACEW: how wide the crop is, in studs; under 2 it's the face alone)
+        w = float(os.environ.get("BL_FACEW", "2.9"))
+        target = (head["cf"][0], head["cf"][1] - (0.25 if w > 2 else -0.02), head["cf"][2])
+        shots.append((m, 0, target, w, m["name"] + " · front"))
+        shots.append((m, 40, target, w, m["name"] + " · 3/4"))
+        shots.append((m, 160, target, w, m["name"] + " · back"))
+    return crops(name, shots, 9, 240, "BITLEVELING · FACES AND HAIR, CLOSE (front, three-quarter, back)", samples=16, use_kit=use_kit)
 
 
 def bosses_sheet(layout, name="bosses", use_kit=True):
@@ -1035,13 +1071,17 @@ def main():
         import world_preview
         world_preview.main(sys.argv[sys.argv.index("world") + 1:])
         return
-    if what.startswith("lineups") or what.startswith("faces"):
+    if what.startswith("lineups") or what.startswith("faces") or what.startswith("close:"):
+        # (the class lineups and the heads: dump_layout -- looks writes out/looks.json)
         looks = json.load(open(os.environ.get("BL_LOOKS") or os.path.join(OUT, "looks.json")))
         prefix = os.environ.get("BL_PREFIX", "")
-        if what.startswith("lineups"):
-            lineup_sheets(looks, prefix + "lineup", what.split(":")[1].split(",") if ":" in what else None)
+        arg = what.split(":")[1].split(",") if ":" in what else None
+        if what.startswith("close:"):
+            lineup_close(looks, arg[0], prefix + "close_" + arg[0])
+        elif what.startswith("lineups"):
+            lineup_sheets(looks, prefix + "lineup", arg)
         else:
-            faces_sheet(looks, prefix + "faces")
+            faces_sheet(looks, prefix + "faces" + ("_some" if arg else ""), which=arg)
         return
     layout = json.load(open(LAYOUT))
     rank = "EDCBAS"

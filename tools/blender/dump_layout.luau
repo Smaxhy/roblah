@@ -400,7 +400,7 @@ local function faceOf(model, origin)
 	end
 	local rects = {}
 	local canvas = { 200, 180 }
-	local function walk(parent, px, py, pw, ph, glow)
+	local function walk(parent, px, py, pw, ph, glow, clip)
 		for _, f in parent:GetChildren() do
 			if f:IsA("Frame") then
 				local w, h = f.Size.X.Scale * pw, f.Size.Y.Scale * ph
@@ -413,9 +413,9 @@ local function faceOf(model, origin)
 				table.insert(rects, {
 					x = x, y = y, w = w, h = h, rot = f.Rotation, glow = glow,
 					color = { math.floor(f.BackgroundColor3.R * 255 + 0.5), math.floor(f.BackgroundColor3.G * 255 + 0.5), math.floor(f.BackgroundColor3.B * 255 + 0.5) },
-					alpha = 1 - f.BackgroundTransparency, radius = radius,
+					alpha = 1 - f.BackgroundTransparency, radius = radius, clip = clip,
 				})
-				walk(f, x, y, w, h, glow)
+				walk(f, x, y, w, h, glow, if f.ClipsDescendants then { x, y, x + w, y + h } else clip)
 			end
 		end
 	end

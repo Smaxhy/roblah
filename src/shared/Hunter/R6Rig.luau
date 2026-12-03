@@ -326,28 +326,27 @@ local function drawFace(head: BasePart, look: any, model: Model)
 	for _, side in { -1, 1 } do
 		local x = 0.5 + side * 0.19
 		-- the eye: white, a two-tone iris looking a little inward, the pupil, two catchlights
-		local white = box(x, EY, EW, EH, Color3.fromRGB(248, 246, 242), 0.5)
-		local iris = box(0.5 - side * 0.05, 0.54, 0.64, 0.92, eye:Lerp(Color3.new(0, 0, 0), 0.38), 1, 0, 0, white)
+		-- the lids set the mood by how much of the eye they leave open: the upper comes down, the
+		-- lower lifts in a smile (the white is cut short and clips the iris; no skin painted over it)
+		local lid = ex.lid or 0
+		local under = (ex.under or 0) * 0.8
+		-- (a positive tilt brings the inner corner down: fierce; a negative lifts it: worried)
+		local tilt = -(ex.tilt or 0) * side
+		local h = EH * (1 - lid - under)
+		local wy = EY + (lid - under) * EH / 2
+		local white = box(x, wy, EW, h, Color3.fromRGB(248, 246, 242), 0.5)
+		white.ClipsDescendants = true
+		local iris = box(0.5 - side * 0.05, (EY - wy) / h + 0.54, 0.64, EH * 0.92 / h, eye:Lerp(Color3.new(0, 0, 0), 0.38), 1, 0, 0, white)
 		box(0.5, 0.56, 0.74, 0.74, eye, 1, 0, 0, iris)
 		box(0.5, 0.52, 0.44, 0.44, Color3.fromRGB(14, 10, 12), 1, 0, 0, iris)
 		box(0.32, 0.3, 0.3, 0.28, Color3.new(1, 1, 1), 1, 0, 0, iris)
 		box(0.68, 0.72, 0.13, 0.12, Color3.new(1, 1, 1), 1, 0, 0.15, iris)
-		-- the lids: the upper comes down (and angles) by the mood, the lower lifts in a smile
-		local lid = ex.lid or 0
-		local tilt = (ex.tilt or 0) * side
-		if lid > 0 then
-			box(x, EY - EH / 2 + EH * lid / 2 - 0.012, EW + 0.03, EH * lid + 0.03, skin, nil, tilt).ZIndex = 2
-		end
-		if (ex.under or 0) > 0 then
-			local u = ex.under
-			box(x, EY + EH / 2 - EH * u / 2 + 0.03, EW + 0.03, EH * u + 0.05, skin, 0.5).ZIndex = 2
-		end
-		-- the lash line along the lid's edge, thicker at the outer corner, with a flick
-		local lidY = EY - EH / 2 + EH * lid - 0.004
-		box(x + side * 0.004, lidY, EW + 0.018, 0.034, lash, 0.5, tilt).ZIndex = 3
-		box(x + side * (EW / 2 + 0.004), lidY - 0.004 - tilt * 0.0008, 0.05, 0.026, lash, 0.5, tilt - side * 24).ZIndex = 3
-		-- the lower lid, faint
-		box(x, EY + EH / 2 - EH * (ex.under or 0) + 0.006, EW * 0.7, 0.014, shade(skin, 0.72), 0.5, 0, 0.45)
+		-- the lash line along the upper lid, angled by the mood, thicker at the outer corner, a flick
+		local lidY = wy - h / 2 + 0.004 + math.abs(tilt) * 0.0006
+		box(x + side * 0.004, lidY, EW + 0.02, 0.036 + math.abs(tilt) * 0.0008, lash, 0.5, tilt).ZIndex = 3
+		box(x + side * (EW / 2 + 0.006), lidY - 0.006, 0.05, 0.026, lash, 0.5, tilt - side * 24).ZIndex = 3
+		-- the lower lid, faint (a smile's curves up under the eye)
+		box(x, wy + h / 2 + 0.004, EW * (if under > 0 then 0.9 else 0.7), if under > 0 then 0.02 else 0.014, shade(skin, if under > 0 then 0.62 else 0.72), 0.5, 0, if under > 0 then 0.25 else 0.45).ZIndex = 3
 		if ex.bags then
 			box(x, EY + EH / 2 + 0.03, EW * 0.8, 0.03, shade(skin, 0.8), 0.5, 0, 0.35)
 		end
@@ -356,9 +355,9 @@ local function drawFace(head: BasePart, look: any, model: Model)
 		if b then
 			local raised = if ex.raise and side == 1 then 0.03 else 0
 			local by = 0.33 - (b.lift or 0) - (ex.brow and ex.brow[1] or 0) - raised
-			local rot = (b.tilt + (ex.brow and ex.brow[2] or 0)) * side
+			local rot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
 			box(x - side * 0.03, by, 0.13, b.t * 1.15, browCol, 0.5, rot)
-			box(x + side * 0.055, by - 0.006 + rot * side * 0.001, 0.11, b.t * 0.75, browCol, 0.5, rot - side * 8)
+			box(x + side * 0.05, by + 0.004 - rot * side * 0.0012, 0.11, b.t * 0.8, browCol, 0.5, rot + side * 6)
 		end
 	end
 	-- a hint of shade under the nose (the kit adds a nose of its own)
@@ -413,6 +412,30 @@ end
 R6Rig.HAIR = {
 	shell = { size = Vector3.new(1.3307, 1.0911, 1.2979), centre = Vector3.new(0, 0.1895, 0.0367) },
 	tied = { size = Vector3.new(1.3049, 0.9857, 1.2635), centre = Vector3.new(0, 0.1922, 0.0322) },
+	["hair_wolf"] = { size = Vector3.new(1.4454, 1.3980, 1.5876), centre = Vector3.new(-0.0013, 0.0546, 0.0862) },
+	["hair_undercut"] = { size = Vector3.new(1.4147, 1.2157, 1.4556), centre = Vector3.new(0, 0.1915, -0.0403) },
+	["hair_pompadour"] = { size = Vector3.new(1.5087, 1.1332, 1.5324), centre = Vector3.new(0, 0.3072, -0.0728) },
+	["hair_curtain"] = { size = Vector3.new(1.4432, 1.3027, 1.4393), centre = Vector3.new(0, 0.0734, 0.0329) },
+	["hair_long_straight"] = { size = Vector3.new(1.5256, 2.2997, 1.4694), centre = Vector3.new(-0.0021, -0.4261, 0.0370) },
+	["hair_long_wavy"] = { size = Vector3.new(1.5436, 2.1793, 1.6124), centre = Vector3.new(0.0035, -0.3481, 0.0941) },
+	["hair_bob"] = { size = Vector3.new(1.4427, 1.2747, 1.4566), centre = Vector3.new(0, 0.0965, -0.0042) },
+	["hair_pixie"] = { size = Vector3.new(1.3365, 1.0017, 1.3711), centre = Vector3.new(0, 0.2023, -0.0174) },
+	["hair_spiky"] = { size = Vector3.new(1.5873, 1.3849, 1.6680), centre = Vector3.new(0.0051, 0.3934, 0.1262) },
+	["hair_messy"] = { size = Vector3.new(1.4108, 1.0530, 1.5899), centre = Vector3.new(-0.0014, 0.2278, 0.0896) },
+	["hair_buzz"] = { size = Vector3.new(1.2897, 0.9591, 1.2521), centre = Vector3.new(0.0006, 0.1820, 0.0234) },
+	["hair_mohawk"] = { size = Vector3.new(1.2794, 1.1691, 1.2306), centre = Vector3.new(0, 0.2842, 0.0233) },
+	["hair_ponytail_high"] = { size = Vector3.new(1.3503, 1.2626, 1.6105), centre = Vector3.new(0.0010, 0.0788, 0.1903) },
+	["hair_ponytail_low"] = { size = Vector3.new(1.3684, 2.0319, 1.6358), centre = Vector3.new(-0.0007, -0.3135, 0.1254) },
+	["hair_twin_buns"] = { size = Vector3.new(1.3506, 1.0976, 1.3869), centre = Vector3.new(0, 0.2931, -0.0131) },
+	["hair_braid"] = { size = Vector3.new(1.3510, 2.1783, 1.4383), centre = Vector3.new(0, -0.3849, 0.1030) },
+	["hair_hime"] = { size = Vector3.new(1.4143, 2.3464, 1.4489), centre = Vector3.new(-0.0012, -0.4517, 0.0441) },
+	["hair_afro"] = { size = Vector3.new(1.8839, 1.4691, 1.7594), centre = Vector3.new(-0.0075, 0.4250, 0.0763) },
+	["hair_locs"] = { size = Vector3.new(1.4343, 1.7324, 1.4652), centre = Vector3.new(0, -0.1405, 0.0694) },
+	["hair_topknot"] = { size = Vector3.new(1.2918, 1.0573, 1.2433), centre = Vector3.new(-0.0008, 0.4887, 0.0297) },
+	["hair_slick"] = { size = Vector3.new(1.3436, 0.9781, 1.3543), centre = Vector3.new(0, 0.2303, 0.0112) },
+	["hair_twintails"] = { size = Vector3.new(2.2461, 1.8353, 1.3952), centre = Vector3.new(0.0023, -0.2118, -0.0083) },
+	["hair_side_swept"] = { size = Vector3.new(1.4005, 1.2599, 1.4548), centre = Vector3.new(0.0084, 0.1041, 0.0230) },
+	["hair_shaggy"] = { size = Vector3.new(1.4313, 1.5801, 1.5908), centre = Vector3.new(-0.0021, -0.0474, 0.0754) },
 }
 
 -- ── block hair, for "no accessory" styles and when a mesh can't load ──────
@@ -586,13 +609,40 @@ local function dressTop(ctx: any)
 	local cloth = if top.leather then LEA else FAB
 	local fur = if luma(col) > 0.55 then FUR_DARK else FUR_LIGHT
 	local shirt = if top.shirt == "white" then WHITE elseif top.shirt == "black" then DARK elseif top.shirt == "col" then shade(col, 0.5) else trim
+	-- (under a cuirass the front of the top doesn't show: its small details are left off)
+	if ctx.armoured then
+		top = table.clone(top)
+		for _, k in { "buttons", "zips", "pockets", "pocket", "emblem", "badge", "letter", "print", "crest", "strings", "cross", "laces", "tie", "open", "straps" } do
+			top[k] = nil
+		end
+	end
+	-- (a hood up on the head: the top's own hood isn't lying on the back as well)
+	local hwDef = Looks.find("HEADWEAR", ctx.look.headwear)
+	if top.hood and hwDef and hwDef.hidesHair and not ctx.civilian then
+		top = table.clone(top)
+		top.hood = nil
+	end
+	-- (a gear tier's belt, shoulders and gorget take the place of the top's own)
+	local tier = ctx.tier
+	if tier then
+		top = table.clone(top)
+		if tier.belt then
+			top.belt = nil
+		end
+		if tier.shoulders or tier.mantle or tier.fur then
+			top.mantle, top.cloak, top.epaulettes = nil, nil, nil
+		end
+		if tier.gorget and (top.collar == true or top.collar == "mandarin" or top.collar == "rib") then
+			top.collar = nil
+		end
+	end
 	local mail = top.sleeves == "mail"
 	-- the torso: the cloth itself (under a vest or surcoat, the shirt or the mail)
 	torso.Color = if top.vest then trim elseif top.surcoat then STEEL elseif top.waistcoat then trim else col
 	if mail then
 		torso.Material = MET
 	end
-	if top.bulk or top.open or top.vest then
+	if (top.bulk or top.open or top.vest) and not ctx.armoured then
 		T("Body", V(2.02 + pad * 2, 2.04, 1.02 + pad * 2), at(0, 0.02, 0), if top.vest then trim else col, cloth)
 	end
 
@@ -688,33 +738,6 @@ local function dressTop(ctx: any)
 		end
 	end
 
-	-- (under a cuirass the front of the top doesn't show: its small details are left off)
-	if ctx.armoured then
-		top = table.clone(top)
-		for _, k in { "buttons", "zips", "pockets", "pocket", "emblem", "badge", "letter", "print", "crest", "strings", "cross", "laces", "tie", "open", "straps" } do
-			top[k] = nil
-		end
-	end
-	-- (a hood up on the head: the top's own hood isn't lying on the back as well)
-	local hwDef = Looks.find("HEADWEAR", ctx.look.headwear)
-	if top.hood and hwDef and hwDef.hidesHair and not ctx.civilian then
-		top = table.clone(top)
-		top.hood = nil
-	end
-	-- (a gear tier's belt, shoulders and gorget take the place of the top's own)
-	local tier = ctx.tier
-	if tier then
-		top = table.clone(top)
-		if tier.belt then
-			top.belt = nil
-		end
-		if tier.shoulders or tier.mantle or tier.fur then
-			top.mantle, top.cloak, top.epaulettes = nil, nil, nil
-		end
-		if tier.gorget and (top.collar == true or top.collar == "mandarin" or top.collar == "rib") then
-			top.collar = nil
-		end
-	end
 	-- the front
 	if top.open then
 		T("Shirt", V(0.62, 1.98, 0.04), at(0, 0, FZ - 0.015), shirt)
@@ -2271,7 +2294,8 @@ local function headwearOn(ctx: any)
 			K("CircletGem", V(0.18, 0.18, 0.06), at(0, 0.52, -H - 0.12) * rot(0, 0, 45), trim, NEON)
 		end
 	elseif hw == "peaked_hood" or hw == "shade_hood" or hw == "feather_hood" then
-		local hc = shade(cloth, 0.78)
+		-- (a black cloth still shows its folds: a little lighter than the coat)
+		local hc = if luma(cloth) < 0.12 then cloth:Lerp(Color3.fromRGB(70, 70, 84), 0.45) else shade(cloth, 0.78)
 		local hood = styled(openShell("Hood", hc, FAB, 0.38, 0.9), "hood_peaked")
 		local _ = hood
 		covered(K("HoodLip", V(HEAD + 0.44, 0.2, 0.26), at(0, H + 0.08, -H + 0.12), shade(hc, 0.85), FAB), "Hood")
@@ -2307,7 +2331,7 @@ local function headwearOn(ctx: any)
 				styled(K("Leaf", V(0.08, 0.5, 0.26), at(x * (H + 0.06), 0.5, -0.1) * rot(0, 0, -x * 40), Color3.fromRGB(90, 170, 90), if k == 1 then NEON else FAB), "petal")
 			end
 		elseif hw == "dawn_crown" then
-			K("HaloRing", V(1.5, 0.07, 1.5), at(0, H + 0.42, 0.42) * rot(-62, 0, 0), trim:Lerp(WHITE, 0.5), NEON)
+			styled(K("HaloRing", V(1.5, 0.12, 1.5), at(0, H + 0.36, 0.5) * rot(-64, 0, 0), trim:Lerp(WHITE, 0.5), NEON), "halo_ring")
 		end
 	elseif hw == "mitre" then
 		local m = Color3.fromRGB(244, 240, 228)
@@ -2513,15 +2537,16 @@ local function backOn(ctx: any)
 		local len = if b == "war_cape" or b == "star_cloak" then 4.6 elseif b == "rune_cape" then 3.0 else 4.0
 		local lining = if b == "dawn_cape" then GOLD elseif b == "feather_cloak" then shade(col, 0.7) else trim
 		local glowing = b ~= "feather_cloak"
-		-- the lining: a cape just behind and a little bigger, so its edge shows (and glows)
-		local liner = role(T("Cape", V(2.3 + pad * 2 + 0.1, len + 0.14, 0.08), at(0, 0.9 - len / 2 - 0.12, Z + 0.2) * rot(-6, 0, 0), lining, if glowing then NEON else fabric), "cape_skinned")
+		-- the lining: a cape between the body and the cape, a little bigger, so its edge shows in the
+		-- trim's colour round the cape (and swings with it)
+		local liner = role(T("Cape", V(2.3 + pad * 2 + 0.1, len + 0.14, 0.08), at(0, 0.9 - len / 2 - 0.12, Z + 0.08) * rot(-6, 0, 0), lining, if b == "dawn_cape" then MET else fabric), "cape_skinned")
 		if b == "shade_shroud" then
 			liner.Transparency = 0.2
 		end
-		role(T("Cape", V(2.3 + pad * 2, len, 0.1), at(0, 0.9 - len / 2 - 0.05, Z + 0.14) * rot(-6, 0, 0), col, fabric), "cape_skinned")
+		role(T("Cape", V(2.3 + pad * 2, len, 0.1), at(0, 0.9 - len / 2 - 0.05, Z + 0.17) * rot(-6, 0, 0), col, fabric), "cape_skinned")
 		if b == "war_cape" or b == "shade_shroud" then
 			-- a shorter second layer over the first
-			role(T("Cape", V(2.4 + pad * 2, len * 0.5, 0.1), at(0, 0.9 - len * 0.25, Z + 0.1) * rot(-5, 0, 0), shade(col, if b == "war_cape" then 0.7 else 1.2), fabric), "cape_skinned")
+			role(T("Cape", V(2.4 + pad * 2, len * 0.5, 0.1), at(0, 0.9 - len * 0.25, Z + 0.25) * rot(-5, 0, 0), shade(col, if b == "war_cape" then 0.7 else 1.2), fabric), "cape_skinned")
 		end
 		if long and b ~= "shade_shroud" then
 			T("Mantle", V(2.4 + pad * 2, 0.34, 1.32 + pad * 2), at(0, 0.96, 0.02), if b == "feather_cloak" then shade(col, 0.8) else col, fabric)
@@ -2533,6 +2558,11 @@ local function backOn(ctx: any)
 		elseif b == "star_cloak" then
 			for k, xy in { { -0.6, 0.3 }, { 0.5, -0.2 }, { -0.2, -1.0 } } do
 				T("Rune", V(0.14, 0.14, 0.05), at(xy[1], xy[2] + 0.4, Z + 0.3) * rot(0, 0, 45 + k * 10), trim:Lerp(WHITE, 0.4), NEON)
+			end
+		elseif b == "rune_cape" then
+			-- (runes across the cape's shoulders, where it barely moves)
+			for _, x in { -0.55, 0.55 } do
+				T("Rune", V(0.16, 0.16, 0.05), at(x, 0.42, Z + 0.24) * rot(0, 0, 45), trim, NEON)
 			end
 		elseif b == "dawn_cape" then
 			for _, x in { -1, 1 } do
