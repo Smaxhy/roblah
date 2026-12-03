@@ -666,12 +666,20 @@ local STATES = {
 		run = function(h)
 			h.ui("HunterBoard").close()
 			h.wait(0.2)
+			-- (a boss fight still open from earlier states is put away: the market is a calm screen)
+			pcall(function()
+				local bv = h.find("BattleView")
+				if bv then
+					bv.Visible = false
+				end
+			end)
 			-- something to sell and something listed: a frost saber in the stash, a shiny blade on
-			-- the market
-			for _, id in { "w_frostbite_saber_2", "w_warlord_blade_3_s", "w_crystal_longsword_1" } do
+			-- the market, and an enchanted one (v0.20: its enchants are chips under it)
+			for _, id in { "w_frostbite_saber_2", "w_warlord_blade_3_s", "w_crystal_longsword_1", "w_thousand_cut_2+infuse_lightning2+keen3" } do
 				pcall(h.admin, { op = "gear", id = id })
 			end
 			pcall(h.call, "mkSell", { gear = "w_warlord_blade_3_s", price = 240 })
+			pcall(h.call, "mkSell", { gear = "w_thousand_cut_2+infuse_lightning2+keen3", price = 5200 })
 			local Market = h.ui("MarketUI")
 			Market.open(overlay(h), function(action, payload)
 				return h.call(action, payload)
