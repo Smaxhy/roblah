@@ -1026,31 +1026,41 @@ def compare_sheet(out_dir=OUT, data_path=DATA):
         for p in me.polygons:
             p.use_smooth = True
         return me
-    # the kit's boxes as R6Rig sets them (robeSkirt "ankle", a long cape, a bell sleeve)
-    kit = [
-        ("kit: robe_skirt + cape_skinned + robe_sleeve", [
-            (kit_role_mesh("robe_skirt", (2.2, 1.86, 1.22), (0, 3 - 0.9 - 0.93, 0)), COLOURS["robe_long"]),
-            (kit_role_mesh("cape_skinned", (2.38, 3.9, 0.1), (0, 3 - 0.95, 0.5 + 0.04 + 0.14), -5), COLOURS["cape"]),
-            (kit_role_mesh("robe_sleeve", (1.4, 1.0, 1.4), (1.5, 3 - 0.46, 0)), COLOURS["sleeve_loose"]),
-            (kit_role_mesh("robe_sleeve", (1.4, 1.0, 1.4), (-1.5, 3 - 0.46, 0)), COLOURS["sleeve_loose"]),
-        ]),
-        ("new: robe_long + cape + sleeve_loose", [
-            (garment("robe_long"), COLOURS["robe_long"]), (garment("cape"), COLOURS["cape"]),
-            (garment("sleeve_loose_r"), COLOURS["sleeve_loose"]), (garment("sleeve_loose_l"), COLOURS["sleeve_loose"]),
-        ]),
-        ("new: coat_skirt + sleeve_loose", [(garment("coat_skirt"), COLOURS["coat_skirt"]), (garment("sleeve_loose_r"), COLOURS["sleeve_loose"]),
-                                            (garment("sleeve_loose_l"), COLOURS["sleeve_loose"])]),
+    # the kit's boxes exactly as R6Rig sets them for a regular build (pad 0.08): a long robe's
+    # skirt (robeSkirt: w 2.12+2pad+grow, len 1.98 from 0.9 below the torso's centre), the bell
+    # sleeve, and a robe's cloak (cape_skinned 2.16+2pad x 3.5, tilted 4 degrees, at the back)
+    pad, grow = 0.08, 0.04
+    w, d, ln = 2.12 + 2 * pad + grow, 1.14 + 2 * pad + grow, 1.98
+    bz = 0.5 + pad
+    robe_kit = [
+        (kit_role_mesh("robe_skirt", (w, ln, d), (0, 3 - 0.9 - ln / 2, 0)), COLOURS["robe_long"]),
+        (kit_role_mesh("robe_sleeve", (1.4, 1.0, 1.4), (1.5, 3 - 0.46, 0)), COLOURS["sleeve_loose"]),
+        (kit_role_mesh("robe_sleeve", (1.4, 1.0, 1.4), (-1.5, 3 - 0.46, 0)), COLOURS["sleeve_loose"]),
+    ]
+    cape_kit = [(kit_role_mesh("cape_skinned", (2.16 + 2 * pad, 3.5, 0.1), (0, 3 - 0.72, bz + 0.12), -4), COLOURS["cape"])]
+    rows = [
+        ("kit now: robe_skirt + robe_sleeve (R6Rig's boxes)", robe_kit),
+        ("new: robe_long + sleeve_loose", [(garment("robe_long"), COLOURS["robe_long"]),
+                                          (garment("sleeve_loose_r"), COLOURS["sleeve_loose"]),
+                                          (garment("sleeve_loose_l"), COLOURS["sleeve_loose"])]),
+        ("kit now: cape_skinned (a robe's cloak)", cape_kit),
+        ("new: cape (gathered into a shoulder band)", [(garment("cape"), COLOURS["cape"])]),
+        ("new: coat_skirt + sleeve_loose", [(garment("coat_skirt"), COLOURS["coat_skirt"]),
+                                           (garment("sleeve_loose_r"), COLOURS["sleeve_loose"]),
+                                           (garment("sleeve_loose_l"), COLOURS["sleeve_loose"])]),
         ("new: cloak_hooded", [(garment("cloak_hooded"), COLOURS["cloak_hooded"])]),
     ]
     imgs, labels = [], []
-    for label, meshes in kit:
+    for label, meshes in rows:
         if any(m is None for m, _ in meshes):
             continue
         p = render_scene(os.path.join(out_dir, "_cmp.png"), meshes, size=(420, 600), samples=32)
         imgs.append(cs.load(p))
         labels.append(label)
     os.remove(os.path.join(out_dir, "_cmp.png"))
-    img = cs.sheet(imgs, labels, cols=1, cell_w=840, title="R6 garments: the kit now vs GarmentCode patterns, sewn and draped (front | back)")
+    img = cs.sheet(imgs, labels, cols=2, cell_w=640,
+                   title="R6 garments, front | back: the kit now (left) vs GarmentCode patterns sewn and draped (right). "
+                         "The proxy is boxes; the kit's round robe bell sits closer to the kit's own rounded legs")
     path = os.path.join(out_dir, "compare.jpg")
     cs.save(img, path, 900 * 1024)
     return path
