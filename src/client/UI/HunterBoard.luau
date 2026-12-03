@@ -149,6 +149,11 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 			local outcome = OUTCOMES[r.outcome or ""] or tostring(r.outcome)
 			local danger = r.broke or r.kind == "red" or r.kind == "double"
 			local kindWord = if r.kind == "red" then "Red Gate" elseif r.kind == "double" then "Double Dungeon" else ((RANKS[r.rank] or "?") .. "-rank Gate")
+			-- (guilds) who held the licence: a guild, the auction's winner, or the Association's roster
+			local held = if r.ownerName then ("licensed to " .. tostring(r.ownerName)) elseif r.auction then "licence auctioned" elseif r.claimed then "Association roster" else nil
+			if held then
+				kindWord ..= " · " .. held
+			end
 			entry(body, i, if danger then C.crimson else nil, function(slot)
 				local badge = HunterUi.gateBadge(r.rank or 1, if r.kind == "red" or r.kind == "double" then r.kind else nil, 34)
 				badge.Parent = slot

@@ -571,6 +571,8 @@ function GateAccess.live(GA: any, L: any)
 		news(string.format("The Association is auctioning the licence for the %s-rank Gate at %s: bid at the HQ.", LETTERS[lot.rank], tostring(inc.label)), "plain")
 	end
 
+	GA.openLot = openLot -- (admins and the screen rig: put a live Gate's licence up now)
+
 	local function sessionOfUser(uid: number): (Player?, any?)
 		local p = Players:GetPlayerByUserId(uid)
 		return p, p and S.sessions[p]

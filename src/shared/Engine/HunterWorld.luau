@@ -629,6 +629,7 @@ local function remember(gw: any, inc: any)
 		owner = inc.owner, -- (guilds) the licence: a guild id, or nil (the roster)
 		ownerName = inc.ownerName,
 		auction = inc.auction,
+		claimed = inc.theme ~= nil or nil, -- (the guilds saw it: no owner means the roster's)
 	})
 	while #gw.recent > RECENT_LIMIT do
 		table.remove(gw.recent, 1)
