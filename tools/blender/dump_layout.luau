@@ -79,6 +79,11 @@ local function partsOf(model, origin, gait, filter)
 				meshCover = p:GetAttribute("MeshCover"),
 				coveredBy = p:GetAttribute("CoveredBy"),
 				kitOnly = p:GetAttribute("KitOnly"),
+				-- (a SpecialMesh shaping it: a sphere stretched to its box, the classic head)
+				mesh = (function()
+					local sm = p:FindFirstChildOfClass("SpecialMesh")
+					return if sm then { type = sm.MeshType.Name, scale = { sm.Scale.X, sm.Scale.Y, sm.Scale.Z } } else nil
+				end)(),
 				-- (a part that rides a kit-only part when the kit draws it: MeshLibrary.dress)
 				rides = p:GetAttribute("Rides"),
 				rideAt = (function()
@@ -466,6 +471,8 @@ end
 -- (tools/blender/preview.py lineups | faces): every class from E-rank to S-rank in the outfit
 -- "wear my class" gives at that rank, weapon in hand; and heads with every expression and haircut
 if table.find(process.args, "looks") then
+	-- (NOKIT=1: the characters as a place with no kit draws them: rounded parts, a face of parts)
+	local NOKIT = process.env.NOKIT == "1"
 	local looks = { lineups = {}, faces = {} }
 	for _, cls in Looks.CLASSES do
 		local row = { class = cls.id, name = cls.name, rigs = {} }
@@ -476,7 +483,7 @@ if table.find(process.args, "looks") then
 			local cut = ({ fighter = "k_wolf", mage = "k_long_straight", assassin = "k_curtain", tanker = "k_undercut", ranger = "k_ponytail_low", healer = "k_hime" })[cls.id]
 			look.hair = if cut and Looks.find("HAIR", cut) then cut else Looks.DEFAULT.hair
 			look.skin = ({ fighter = "light", mage = "fair", assassin = "olive", tanker = "bronze", ranger = "warm", healer = "porcelain" })[cls.id]
-			local rig = R6Rig.build(look, { rank = r, class = cls.id })
+			local rig = R6Rig.build(look, { rank = r, class = cls.id, smooth = NOKIT, face = if NOKIT then "parts" else "gui" })
 			local p = Looks.find("PRESETS", id)
 			table.insert(row.rigs, { preset = id, name = (p and p.name or id), rank = r, parts = rigParts(rig), face = faceOf(rig, rig.PrimaryPart.CFrame), glow = glowOf(rig, rig.PrimaryPart.CFrame) })
 		end
@@ -494,7 +501,7 @@ if table.find(process.args, "looks") then
 		end
 	end
 	for _, fl in faceLooks do
-		local rig = R6Rig.build(fl.look, { weapon = false })
+		local rig = R6Rig.build(fl.look, { weapon = false, smooth = NOKIT, face = if NOKIT then "parts" else "gui" })
 		table.insert(looks.faces, { name = fl.label, parts = rigParts(rig), face = faceOf(rig, rig.PrimaryPart.CFrame) })
 	end
 	if not fs.isDir("tools/blender/out") then

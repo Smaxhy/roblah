@@ -95,7 +95,8 @@ def unit_mesh(key):
             v = [[-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, -0.5, 0.5], [-0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]]
             f = [[0, 1, 2, 3], [3, 2, 4, 5], [0, 5, 4, 1], [0, 3, 5], [1, 4, 2]]
         elif key == "Head":
-            v, f = kit.superq(0.35, 0.75, 20, 12)
+            # (the classic head: round about Y, its top and bottom rounded off)
+            v, f = kit.superq(0.45, 1.0, 24, 14)
         else:
             v = [[x, y, z] for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)]
             f = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
@@ -286,6 +287,12 @@ def place(model, cell_center, cell_size, turn_deg, use_kit=True, extra_scale=1.0
         me = unit_mesh(key)
         ob = bpy.data.objects.new(p["name"], me)
         sx, sy, sz = p["size"]
+        sm = p.get("mesh") if not role else None
+        if sm and sm["type"] in ("Sphere", "Head", "Wedge", "Brick"):
+            # (a SpecialMesh: the shape it gives the part, stretched to the part and its scale)
+            key = {"Sphere": "Ball", "Head": "Head", "Wedge": "Wedge", "Brick": "Block"}[sm["type"]]
+            me = unit_mesh(key)
+            sx, sy, sz = sx * sm["scale"][0], sy * sm["scale"][1], sz * sm["scale"][2]
         ob.matrix_world = base @ limb_turn(p) @ cf_matrix(p["cf"]) @ Matrix.Diagonal((sx, sy, sz, 1))
         ob.data = me
         ob.material_slots and None
@@ -755,7 +762,7 @@ def lineup_sheets(looks, prefix="lineup", classes=None, use_kit=True):
         cells = []
         for m in row["rigs"]:
             cells.append((m, 24, fixed, f"{RANK_LETTERS[m['rank'] - 1]} · {m['name']}", None, 4))
-        out.append(grid(f"{prefix}_{row['class']}", cells, 6, 7.0, 1.6, f"BITLEVELING · {row['name'].upper()}, E-RANK TO S-RANK (Cycles, with the mesh kit)", 1800, use_kit, samples=20))
+        out.append(grid(f"{prefix}_{row['class']}", cells, 6, 7.0, 1.6, f"BITLEVELING · {row['name'].upper()}, E-RANK TO S-RANK (Cycles, " + ("with the mesh kit" if use_kit else "as parts, no kit") + ")", 1800, use_kit, samples=20))
     return out
 
 
@@ -1076,12 +1083,16 @@ def main():
         looks = json.load(open(os.environ.get("BL_LOOKS") or os.path.join(OUT, "looks.json")))
         prefix = os.environ.get("BL_PREFIX", "")
         arg = what.split(":")[1].split(",") if ":" in what else None
+        # (BL_NOKIT=1: as the game draws them with no kit in the place, from parts)
+        use_kit = os.environ.get("BL_NOKIT") != "1"
+        if not use_kit:
+            prefix += "nokit_"
         if what.startswith("close:"):
-            lineup_close(looks, arg[0], prefix + "close_" + arg[0])
+            lineup_close(looks, arg[0], prefix + "close_" + arg[0], use_kit=use_kit)
         elif what.startswith("lineups"):
-            lineup_sheets(looks, prefix + "lineup", arg)
+            lineup_sheets(looks, prefix + "lineup", arg, use_kit=use_kit)
         else:
-            faces_sheet(looks, prefix + "faces" + ("_some" if arg else ""), which=arg)
+            faces_sheet(looks, prefix + "faces" + ("_some" if arg else ""), which=arg, use_kit=use_kit)
         return
     layout = json.load(open(LAYOUT))
     rank = "EDCBAS"

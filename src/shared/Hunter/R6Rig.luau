@@ -265,7 +265,7 @@ local function drawMarks(gui: SurfaceGui, frame: (any) -> Frame, round: (Frame, 
 	light.Parent = plate
 end
 
-local function drawFace(head: BasePart, look: any, model: Model)
+local function drawFace(head: BasePart, look: any, model: Model, features: boolean?)
 	local plate = newPart({
 		Name = "FacePlate",
 		Size = Vector3.new(HEAD * 0.98, HEAD * 0.9, 0.05),
@@ -321,80 +321,83 @@ local function drawFace(head: BasePart, look: any, model: Model)
 		end
 		return f
 	end
-	local EY = 0.5 -- the eyes' line
-	local EW, EH = 0.17, 0.16
-	for _, side in { -1, 1 } do
-		local x = 0.5 + side * 0.19
-		-- the eye: white, a two-tone iris looking a little inward, the pupil, two catchlights
-		-- the lids set the mood by how much of the eye they leave open: the upper comes down, the
-		-- lower lifts in a smile (the white is cut short and clips the iris; no skin painted over it)
-		local lid = ex.lid or 0
-		local under = (ex.under or 0) * 0.8
-		-- (a positive tilt brings the inner corner down: fierce; a negative lifts it: worried)
-		local tilt = -(ex.tilt or 0) * side
-		local h = EH * (1 - lid - under)
-		local wy = EY + (lid - under) * EH / 2
-		local white = box(x, wy, EW, h, Color3.fromRGB(248, 246, 242), 0.5)
-		white.ClipsDescendants = true
-		local iris = box(0.5 - side * 0.05, (EY - wy) / h + 0.54, 0.64, EH * 0.92 / h, eye:Lerp(Color3.new(0, 0, 0), 0.38), 1, 0, 0, white)
-		box(0.5, 0.56, 0.74, 0.74, eye, 1, 0, 0, iris)
-		box(0.5, 0.52, 0.44, 0.44, Color3.fromRGB(14, 10, 12), 1, 0, 0, iris)
-		box(0.32, 0.3, 0.3, 0.28, Color3.new(1, 1, 1), 1, 0, 0, iris)
-		box(0.68, 0.72, 0.13, 0.12, Color3.new(1, 1, 1), 1, 0, 0.15, iris)
-		-- the lash line along the upper lid, angled by the mood, thicker at the outer corner, a flick
-		local lidY = wy - h / 2 + 0.004 + math.abs(tilt) * 0.0006
-		box(x + side * 0.004, lidY, EW + 0.02, 0.036 + math.abs(tilt) * 0.0008, lash, 0.5, tilt).ZIndex = 3
-		box(x + side * (EW / 2 + 0.006), lidY - 0.006, 0.05, 0.026, lash, 0.5, tilt - side * 24).ZIndex = 3
-		-- the lower lid, faint (a smile's curves up under the eye)
-		box(x, wy + h / 2 + 0.004, EW * (if under > 0 then 0.9 else 0.7), if under > 0 then 0.02 else 0.014, shade(skin, if under > 0 then 0.62 else 0.72), 0.5, 0, if under > 0 then 0.25 else 0.45).ZIndex = 3
-		if ex.bags then
-			box(x, EY + EH / 2 + 0.03, EW * 0.8, 0.03, shade(skin, 0.8), 0.5, 0, 0.35)
-		end
-		-- the brow: tapered (a full inner end, a thinner tail), in the hair's colour
-		local b = BROWS[look.brows or "straight"]
-		if b then
-			local raised = if ex.raise and side == 1 then 0.03 else 0
-			local by = 0.33 - (b.lift or 0) - (ex.brow and ex.brow[1] or 0) - raised
-			local rot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
-			box(x - side * 0.03, by, 0.13, b.t * 1.15, browCol, 0.5, rot)
-			box(x + side * 0.05, by + 0.004 - rot * side * 0.0012, 0.11, b.t * 0.8, browCol, 0.5, rot + side * 6)
-		end
-	end
-	-- a hint of shade under the nose (the kit adds a nose of its own)
-	box(0.5, 0.635, 0.075, 0.022, shade(skin, 0.78), 0.5, 0, 0.35)
-	-- the mouth
-	local m = ex.mouth
-	local lipCol = Color3.fromRGB(78, 38, 38):Lerp(skin, 0.18)
-	local curve = m.curve or 0
-	if m.open then
-		local mouth = box(0.5, m.y + m.open * 0.35, m.w, m.open + 0.03, Color3.fromRGB(70, 22, 26), 0.4)
-		local teeth = Instance.new("Frame")
-		teeth.BorderSizePixel = 0
-		teeth.Size = UDim2.fromScale(0.84, 0.32)
-		teeth.Position = UDim2.fromScale(0.08, 0.04)
-		teeth.BackgroundColor3 = Color3.fromRGB(246, 242, 236)
-		teeth.Parent = mouth
-		round(teeth, 0.4)
-		box(0.5, 0.82, 0.5, 0.3, Color3.fromRGB(190, 90, 96), 0.5, 0, 0, mouth)
-	else
-		box(0.5, m.y, m.w, 0.028, lipCol, 0.5)
-	end
-	-- the corners turn up or down (one only, in a smirk)
-	if curve ~= 0 or m.lift then
+	-- (with no kit the features are parts (R6Rig faceParts); the plate keeps the marks and the glow)
+	if features ~= false then
+		local EY = 0.5 -- the eyes' line
+		local EW, EH = 0.17, 0.16
 		for _, side in { -1, 1 } do
-			local c = if m.lift then (if side == 1 then 1 else -0.1) else curve
-			if math.abs(c) > 0.05 then
-				box(0.5 + side * (m.w / 2 + 0.008), m.y - c * 0.018, 0.05, 0.024, lipCol, 0.5, side * c * -32)
+			local x = 0.5 + side * 0.19
+			-- the eye: white, a two-tone iris looking a little inward, the pupil, two catchlights
+			-- the lids set the mood by how much of the eye they leave open: the upper comes down, the
+			-- lower lifts in a smile (the white is cut short and clips the iris; no skin painted over it)
+			local lid = ex.lid or 0
+			local under = (ex.under or 0) * 0.8
+			-- (a positive tilt brings the inner corner down: fierce; a negative lifts it: worried)
+			local tilt = -(ex.tilt or 0) * side
+			local h = EH * (1 - lid - under)
+			local wy = EY + (lid - under) * EH / 2
+			local white = box(x, wy, EW, h, Color3.fromRGB(248, 246, 242), 0.5)
+			white.ClipsDescendants = true
+			local iris = box(0.5 - side * 0.05, (EY - wy) / h + 0.54, 0.64, EH * 0.92 / h, eye:Lerp(Color3.new(0, 0, 0), 0.38), 1, 0, 0, white)
+			box(0.5, 0.56, 0.74, 0.74, eye, 1, 0, 0, iris)
+			box(0.5, 0.52, 0.44, 0.44, Color3.fromRGB(14, 10, 12), 1, 0, 0, iris)
+			box(0.32, 0.3, 0.3, 0.28, Color3.new(1, 1, 1), 1, 0, 0, iris)
+			box(0.68, 0.72, 0.13, 0.12, Color3.new(1, 1, 1), 1, 0, 0.15, iris)
+			-- the lash line along the upper lid, angled by the mood, thicker at the outer corner, a flick
+			local lidY = wy - h / 2 + 0.004 + math.abs(tilt) * 0.0006
+			box(x + side * 0.004, lidY, EW + 0.02, 0.036 + math.abs(tilt) * 0.0008, lash, 0.5, tilt).ZIndex = 3
+			box(x + side * (EW / 2 + 0.006), lidY - 0.006, 0.05, 0.026, lash, 0.5, tilt - side * 24).ZIndex = 3
+			-- the lower lid, faint (a smile's curves up under the eye)
+			box(x, wy + h / 2 + 0.004, EW * (if under > 0 then 0.9 else 0.7), if under > 0 then 0.02 else 0.014, shade(skin, if under > 0 then 0.62 else 0.72), 0.5, 0, if under > 0 then 0.25 else 0.45).ZIndex = 3
+			if ex.bags then
+				box(x, EY + EH / 2 + 0.03, EW * 0.8, 0.03, shade(skin, 0.8), 0.5, 0, 0.35)
+			end
+			-- the brow: tapered (a full inner end, a thinner tail), in the hair's colour
+			local b = BROWS[look.brows or "straight"]
+			if b then
+				local raised = if ex.raise and side == 1 then 0.03 else 0
+				local by = 0.33 - (b.lift or 0) - (ex.brow and ex.brow[1] or 0) - raised
+				local rot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
+				box(x - side * 0.03, by, 0.13, b.t * 1.15, browCol, 0.5, rot)
+				box(x + side * 0.05, by + 0.004 - rot * side * 0.0012, 0.11, b.t * 0.8, browCol, 0.5, rot + side * 6)
 			end
 		end
-	end
-	-- the lower lip, a little fuller and lighter
-	if not m.open then
-		box(0.5, m.y + 0.032, m.w * 0.55, 0.026, skin:Lerp(Color3.fromRGB(200, 110, 110), 0.28), 0.5, 0, 0.25)
-	end
-	if ex.blush then
-		for _, side in { -1, 1 } do
-			box(0.5 + side * 0.27, 0.64, 0.14, 0.06, Color3.fromRGB(240, 120, 130), 1, 0, 0.6)
+		-- a hint of shade under the nose (the kit adds a nose of its own)
+		box(0.5, 0.635, 0.075, 0.022, shade(skin, 0.78), 0.5, 0, 0.35)
+		-- the mouth
+		local m = ex.mouth
+		local lipCol = Color3.fromRGB(78, 38, 38):Lerp(skin, 0.18)
+		local curve = m.curve or 0
+		if m.open then
+			local mouth = box(0.5, m.y + m.open * 0.35, m.w, m.open + 0.03, Color3.fromRGB(70, 22, 26), 0.4)
+			local teeth = Instance.new("Frame")
+			teeth.BorderSizePixel = 0
+			teeth.Size = UDim2.fromScale(0.84, 0.32)
+			teeth.Position = UDim2.fromScale(0.08, 0.04)
+			teeth.BackgroundColor3 = Color3.fromRGB(246, 242, 236)
+			teeth.Parent = mouth
+			round(teeth, 0.4)
+			box(0.5, 0.82, 0.5, 0.3, Color3.fromRGB(190, 90, 96), 0.5, 0, 0, mouth)
+		else
+			box(0.5, m.y, m.w, 0.028, lipCol, 0.5)
+		end
+		-- the corners turn up or down (one only, in a smirk)
+		if curve ~= 0 or m.lift then
+			for _, side in { -1, 1 } do
+				local c = if m.lift then (if side == 1 then 1 else -0.1) else curve
+				if math.abs(c) > 0.05 then
+					box(0.5 + side * (m.w / 2 + 0.008), m.y - c * 0.018, 0.05, 0.024, lipCol, 0.5, side * c * -32)
+				end
+			end
+		end
+		-- the lower lip, a little fuller and lighter
+		if not m.open then
+			box(0.5, m.y + 0.032, m.w * 0.55, 0.026, skin:Lerp(Color3.fromRGB(200, 110, 110), 0.28), 0.5, 0, 0.25)
+		end
+		if ex.blush then
+			for _, side in { -1, 1 } do
+				box(0.5 + side * 0.27, 0.64, 0.14, 0.06, Color3.fromRGB(240, 120, 130), 1, 0, 0.6)
+			end
 		end
 	end
 	drawMarks(gui, frame, round, look, skin, squint)
@@ -469,17 +472,17 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 	hw.Parent = hairShell
 	hairShell.Parent = model
 	-- every style has a cap
-	covered(hp("Cap", Vector3.new(HEAD + 0.1, 0.32, HEAD + 0.1), CFrame.new(0, H - 0.06, 0.02)), "HairShell")
-	covered(hp("Back", Vector3.new(HEAD + 0.1, 0.7, 0.18), CFrame.new(0, H - 0.4, H + 0.02)), "HairShell")
+	covered(hp("Cap", Vector3.new(HEAD + 0.16, 0.86, HEAD + 0.18), CFrame.new(0, 0.3, 0.04)), "HairShell")
+	covered(hp("Back", Vector3.new(HEAD + 0.12, 0.92, 0.74), CFrame.new(0, 0.04, 0.27)), "HairShell")
 	if style == "messy" or style == "spiky" then
 		for i = -2, 2 do
-			hp("Spike" .. i, Vector3.new(0.26, 0.34, 0.26), CFrame.new(i * 0.24, H + 0.12, (i % 2) * 0.16 - 0.08) * CFrame.Angles(math.rad(i * 6), 0, math.rad(-i * 12)))
+			hp("Spike" .. i, Vector3.new(0.3, if style == "spiky" then 0.72 else 0.56, 0.32), CFrame.new(i * 0.22, H + 0.02, 0.08 + math.abs(i) * 0.03) * CFrame.Angles(math.rad(28 + (i % 2) * 8), 0, math.rad(-i * 16)))
 		end
 	elseif style == "long" or style == "bob" then
 		local len = if style == "long" then 1.6 else 0.8
-		hp("SideL", Vector3.new(0.18, len, HEAD * 0.9), CFrame.new(-H - 0.04, H - len / 2, 0.05))
-		hp("SideR", Vector3.new(0.18, len, HEAD * 0.9), CFrame.new(H + 0.04, H - len / 2, 0.05))
-		hp("Fall", Vector3.new(HEAD + 0.1, len, 0.2), CFrame.new(0, H - len / 2, H + 0.06))
+		hp("SideL", Vector3.new(0.36, len, HEAD * 0.72), CFrame.new(-H + 0.06, H - len / 2 - 0.05, 0.12))
+		hp("SideR", Vector3.new(0.36, len, HEAD * 0.72), CFrame.new(H - 0.06, H - len / 2 - 0.05, 0.12))
+		hp("Fall", Vector3.new(HEAD + 0.06, len, 0.46), CFrame.new(0, H - len / 2 - 0.05, H - 0.08))
 		covered(hp("Fringe", Vector3.new(HEAD + 0.08, 0.2, 0.14), CFrame.new(0, H - 0.18, -H - 0.02)), "HairShell")
 	elseif style == "ponytail" then
 		hp("Tie", Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, H - 0.1, H + 0.12), Enum.PartType.Ball)
@@ -500,9 +503,46 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 			hp("Curl" .. i, Vector3.new(0.42, 0.42, 0.42), CFrame.new(math.cos(a) * 0.5, H + 0.02, math.sin(a) * 0.5), Enum.PartType.Ball)
 		end
 	elseif style == "sidecut" or style == "slick" then
-		hp("Swoop", Vector3.new(HEAD * 0.7, 0.2, HEAD + 0.12), CFrame.new(if style == "sidecut" then 0.2 else 0, H + 0.08, 0) * CFrame.Angles(0, 0, math.rad(-6)))
+		hp("Swoop", Vector3.new(HEAD * 0.78, 0.46, HEAD + 0.14), CFrame.new(if style == "sidecut" then 0.16 else 0, H - 0.02, 0) * CFrame.Angles(0, 0, math.rad(-6)))
 	elseif style == "crop" then
 		covered(hp("Fringe", Vector3.new(HEAD + 0.06, 0.16, 0.12), CFrame.new(0, H - 0.12, -H - 0.02)), "HairShell")
+	end
+	-- (as parts: every block a soft round lock; and over the brow a jagged fringe of wedges)
+	for _, c in model:GetChildren() do
+		if c:IsA("Part") and c.Shape == Enum.PartType.Block and string.sub(c.Name, 1, 4) == "Hair" and c.Name ~= "HairShell" and c.Transparency == 0 then
+			local sm = Instance.new("SpecialMesh")
+			sm.MeshType = Enum.MeshType.Sphere
+			sm.Scale = if c.Name == "HairFringe" then Vector3.new(1, 1.4, 1.2) else Vector3.one
+			sm.Parent = c
+		end
+	end
+	local jag = ({ crop = 5, messy = 5, spiky = 4, long = 6, bob = 6, sidecut = 4, curls = 0 })[style]
+	if jag and jag > 0 then
+		local R = HEAD / 2
+		for k = 1, jag do
+			local x = -0.5 + (k - 0.5) / jag
+			local len = 0.2 + 0.08 * ((k * 7) % 3) + (if style == "long" or style == "bob" then 0.06 else 0)
+			local a = math.asin(math.clamp(x / R, -0.95, 0.95))
+			local z = -math.sqrt(math.max(0, R * R - x * x)) - 0.045
+			-- (a lock: a soft spindle hanging from the hairline toward the brow, each leaning its way)
+			local lock = Instance.new("Part")
+			lock.Name = "HairLock"
+			lock.Size = Vector3.new(1 / jag + 0.1, len + 0.08, 0.16)
+			lock.Color = color
+			lock.Material = Enum.Material.SmoothPlastic
+			lock.CanCollide, lock.CanTouch, lock.CanQuery, lock.Massless = false, false, false, true
+			local lean = if style == "sidecut" then 18 else ((k % 2) * 2 - 1) * 9 + x * 14
+			lock.CFrame = head.CFrame * CFrame.new(x, 0.44 - len / 2, z) * CFrame.Angles(0, -a, 0) * CFrame.Angles(math.rad(-8), 0, math.rad(lean))
+			local lm = Instance.new("SpecialMesh")
+			lm.MeshType = Enum.MeshType.Sphere
+			lm.Parent = lock
+			lock:SetAttribute("CoveredBy", "HairShell")
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = head
+			w.Part1 = lock
+			w.Parent = lock
+			lock.Parent = model
+		end
 	end
 end
 R6Rig.blockHair = blockHair
@@ -3024,6 +3064,262 @@ function R6Rig.wearHair(model: Model, accessory: Instance, dye: string?)
 	return true
 end
 
+-- ── the look without the kit: rounded, shaped, built from what every Roblox client has ──────
+--[[ The Blender kit (Hunter/MeshLibrary) turns every piece into a smooth mesh, but only once it's
+	published to the place. Until then (and on any client where it fails to load) a Hunter is drawn
+	from Parts alone, and this pass makes that read as a stylised Hunter, not a block figure, with
+	nothing to upload: Ball, Cylinder and Wedge parts and SpecialMesh spheres.
+	  the body    rounded limbs (a cylinder, a ball at the shoulder, a mitten of a hand), a torso
+	              with rounded sides and sloped shoulders, a face of parts (FACE: eyes with a
+	              white, an iris, a pupil and a catchlight, a lash line, brows, a nose, a mouth)
+	  clothes     anything wrapped round a limb is a cylinder; round the body, a rounded band (a
+	              block between two cylinders); domes (pauldrons, helms, hoods, hats) and small round
+	              things (buttons, knots, gloves, pouches) are spheres; shoes have round toes; capes
+	              taper (narrow at the shoulders, wide at the hem, from wedges)
+	HOW IT STAYS OUT OF THE KIT'S WAY. A piece that gets new shapes keeps its name, size and kit
+	role, and becomes KitOnly (unseen as a part: the kit's mesh draws it); the shapes that stand in
+	for it carry CoveredBy = its name (MeshLibrary.dress hides them once it's drawn) and Overlay
+	(the first) or OverlayExtra (the rest). A SpecialMesh put inside a piece goes with the piece when
+	the kit hides it. The body's own stand-ins and the face carry BodyDetail. ]]
+local SPHERE = Enum.MeshType.Sphere
+local function sphereMesh(p: BasePart, scale: Vector3?)
+	if p:FindFirstChildOfClass("SpecialMesh") then
+		return
+	end
+	local m = Instance.new("SpecialMesh")
+	m.MeshType = SPHERE
+	m.Scale = scale or Vector3.one
+	m.Parent = p
+end
+local function standIn(model: Model, host: BasePart, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material, shape: Enum.PartType?, first: boolean, detail: boolean?): BasePart
+	local p = newPart({ Name = name, Size = size, Color = color, Material = material, CFrame = cf, Reflectance = host.Reflectance })
+	if shape then
+		p.Shape = shape
+	end
+	p:SetAttribute("CoveredBy", host.Name)
+	p:SetAttribute(if first then "Overlay" else "OverlayExtra", true)
+	if detail then
+		p:SetAttribute("BodyDetail", true)
+	end
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = host
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = model
+	return p
+end
+-- the host gives way to its stand-ins (unseen as a part; the kit's mesh draws it)
+local function giveWay(host: BasePart)
+	host.Transparency = 1
+	host:SetAttribute("KitOnly", true)
+end
+local UP = CFrame.Angles(0, 0, math.rad(90)) -- (a cylinder part stood on its end: its X along Y)
+local CYL_NAME = "Round"
+
+-- a vertical round band or tube in place of a block (d across, h tall)
+local function roundTube(model: Model, host: BasePart, d: number, h: number, at: CFrame?, detail: boolean?)
+	return standIn(model, host, host.Name .. CYL_NAME, Vector3.new(h, d, d), host.CFrame * (at or CFrame.identity) * UP, host.Color, host.Material, CYL, true, detail)
+end
+-- a band round the body: a block between two cylinders (rounded at the sides)
+local function roundBand(model: Model, host: BasePart, detail: boolean?)
+	local s = host.Size
+	local w, h, d = s.X, s.Y, s.Z
+	local core = math.max(0.05, w - d)
+	standIn(model, host, host.Name .. "Core", Vector3.new(core, h, d), host.CFrame, host.Color, host.Material, nil, true, detail)
+	for _, o in { -1, 1 } do
+		standIn(model, host, host.Name .. CYL_NAME, Vector3.new(h, d, d), host.CFrame * CFrame.new(o * core / 2, 0, 0) * UP, host.Color, host.Material, CYL, false, detail)
+	end
+end
+
+-- ── the body ──
+local function roundBody(ctx: any)
+	local model, parts = ctx.model, ctx.parts
+	-- the torso: rounded sides, sloped shoulders
+	local torso: BasePart = parts.Torso
+	local tc, tm = torso.Color, torso.Material
+	giveWay(torso)
+	standIn(model, torso, "TorsoCore", Vector3.new(1.0, 2.0, 1.0), torso.CFrame, tc, tm, nil, true, true)
+	for _, o in { -1, 1 } do
+		standIn(model, torso, "TorsoSide", Vector3.new(1.5, 1.0, 1.0), torso.CFrame * CFrame.new(o * 0.5, -0.25, 0) * UP, tc, tm, CYL, false, true)
+		standIn(model, torso, "TorsoShoulder", Vector3.new(1.0, 1.0, 1.0), torso.CFrame * CFrame.new(o * 0.5, 0.5, 0), tc, tm, BALL, false, true)
+	end
+	-- the arms: a round arm, a ball of a shoulder, a hand like a mitten (skin, or the glove)
+	for _, side in SKIN_SIDES do
+		local arm: BasePart = parts[side .. " Arm"]
+		local ac, am = arm.Color, arm.Material
+		giveWay(arm)
+		standIn(model, arm, side .. "ArmRound", Vector3.new(1.32, 0.98, 0.98), arm.CFrame * CFrame.new(0, -0.17, 0) * UP, ac, am, CYL, true, true)
+		standIn(model, arm, side .. "ArmShoulder", Vector3.new(1.0, 1.0, 1.0), arm.CFrame * CFrame.new(0, 0.5, 0), ac, am, BALL, false, true)
+		local fist = ctx.fist[side] or { color = ctx.skin, material = SMOOTH }
+		local hand = standIn(model, arm, side .. "HandRound", Vector3.new(0.86, 0.62, 0.9), arm.CFrame * CFrame.new(0, -0.9, -0.02), fist.color, fist.material or SMOOTH, nil, false, true)
+		sphereMesh(hand)
+	end
+	-- the legs: round, the trousers' colour
+	for _, side in SKIN_SIDES do
+		local leg: BasePart = parts[side .. " Leg"]
+		giveWay(leg)
+		standIn(model, leg, side .. "LegRound", Vector3.new(1.85, 0.98, 0.98), leg.CFrame * CFrame.new(0, 0.07, 0) * UP, leg.Color, leg.Material, CYL, true, true)
+	end
+end
+
+-- ── the face, from parts (no kit: the drawn plate keeps only the marks and the glow) ──
+local function faceParts(ctx: any, look: any)
+	local model, head = ctx.model, ctx.parts.Head :: BasePart
+	local skin = ctx.skin
+	local ex = EXPRESSIONS[look.face or "calm"] or EXPRESSIONS.calm
+	local eye = c3(Looks.color("EYES", look.eyes), { 70, 44, 28 })
+	local glowRgb = Looks.color("EYE_GLOW", look.eyeGlow)
+	local hairRgb = Looks.color("HAIR_DYES", look.hairDye) or { 40, 30, 24 }
+	local browCol = c3(hairRgb):Lerp(Color3.fromRGB(30, 22, 18), 0.3)
+	local R = HEAD / 2 -- (the head mesh: round about Y)
+	local function on(x: number, y: number, out: number): CFrame
+		local a = math.asin(math.clamp(x / R, -0.95, 0.95))
+		local z = -math.sqrt(math.max(0, R * R - x * x)) - out
+		return CFrame.new(x, y, z) * CFrame.Angles(0, -a, 0)
+	end
+	local function bit(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, round: boolean?, shape: Enum.PartType?): BasePart
+		local p = standIn(model, head, "Face" .. name, size, head.CFrame * cf, color, material or SMOOTH, shape, false, true)
+		p.CastShadow = false
+		if round then
+			sphereMesh(p)
+		end
+		return p
+	end
+	local lid, under = ex.lid or 0, (ex.under or 0) * 0.8
+	local EYE_Y, EYE_X = -0.03, 0.235
+	local W, H = 0.2, 0.22
+	for _, side in { -1, 1 } do
+		local x = side * EYE_X
+		local h = H * (1 - lid - under)
+		local y = EYE_Y + (lid - under) * H / 2
+		local tilt = -(ex.tilt or 0) * side
+		bit("EyeWhite", Vector3.new(W, h, 0.06), on(x, y, 0.0), Color3.fromRGB(246, 244, 240), nil, true)
+		local ih = math.min(h * 0.92, 0.16)
+		bit("Iris", Vector3.new(0.13, ih, 0.05), on(x - side * 0.012, y - 0.005, 0.018), if glowRgb then c3(glowRgb) else eye, if glowRgb then NEON else SMOOTH, true)
+		bit("Pupil", Vector3.new(0.065, math.min(ih * 0.6, 0.085), 0.04), on(x - side * 0.012, y - 0.005, 0.032), Color3.fromRGB(14, 10, 12), nil, true)
+		bit("Shine", Vector3.new(0.045, 0.045, 0.045), on(x - side * 0.035, y + math.min(0.04, h * 0.25), 0.04), Color3.new(1, 1, 1), NEON, false, BALL)
+		-- the lash line along the upper lid, angled by the mood
+		bit("Lash", Vector3.new(W + 0.03, 0.035, 0.05), on(x + side * 0.006, y + h / 2 - 0.004, 0.022) * CFrame.Angles(0, 0, math.rad(tilt)), Color3.fromRGB(34, 24, 24), nil, false)
+		-- the brow, in the hair's colour
+		local b = BROWS[look.brows or "straight"]
+		if b then
+			local raised = if ex.raise and side == 1 then 0.03 else 0
+			local by = 0.18 + (b.lift or 0) + (ex.brow and ex.brow[1] or 0) * 1.1 + raised
+			local rot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
+			bit("Brow", Vector3.new(0.24, math.max(0.035, b.t * 1.1), 0.05), on(x, by, 0.02) * CFrame.Angles(0, 0, math.rad(rot)), browCol, nil, false)
+		end
+	end
+	-- the nose, and the mouth (its corners turning up or down, or open)
+	bit("Nose", Vector3.new(0.11, 0.17, 0.12), on(0, -0.15, 0.015), shade(skin, 0.97), nil, true)
+	local m = ex.mouth
+	local my = -0.02 + (0.5 - m.y) * HEAD * 0.9
+	local lip = Color3.fromRGB(96, 46, 46):Lerp(skin, 0.15)
+	local mw = m.w * HEAD * 0.98
+	if m.open then
+		bit("Mouth", Vector3.new(mw, m.open * 1.3 + 0.04, 0.05), on(0, my - m.open * 0.4, 0.0), Color3.fromRGB(70, 22, 26), nil, true)
+		bit("Teeth", Vector3.new(mw * 0.8, 0.035, 0.03), on(0, my - 0.005, 0.02), Color3.fromRGB(246, 242, 236), nil, false)
+	else
+		bit("Mouth", Vector3.new(mw, 0.035, 0.04), on(0, my, 0.0), lip, nil, false)
+	end
+	local curve = m.curve or 0
+	if math.abs(curve) > 0.05 or m.lift then
+		for _, side in { -1, 1 } do
+			local c = if m.lift then (if side == 1 then 1 else -0.1) else curve
+			if math.abs(c) > 0.05 then
+				bit("MouthCorner", Vector3.new(0.06, 0.03, 0.04), on(side * (mw / 2 + 0.012), my + c * 0.02, 0.0) * CFrame.Angles(0, 0, math.rad(side * c * 32)), lip, nil, false)
+			end
+		end
+	end
+end
+
+-- ── the clothes and the gear ──
+local RING_ROLES = {
+	band = true, band_wide = true, band_flare = true, band_roll = true, tube = true, tube_plate = true, bracer = true,
+	tube_flare = true, sleeve_cap = true, sleeve_long = true, torso_shell = true, cuirass = true, cuirass_muscle = true,
+	cuirass_ornate = true, mantle = true, collar = true, skirt_pleat = true, robe_skirt = true, robe_sleeve = true,
+	gauntlet = true, tassets = true, belt_ornate = true, gorget = true, greave = true, coat_skirt = true, robe = true,
+	crown = true, crown_spiked = true, circlet_ornate = true,
+}
+local DOME_ROLES = {
+	pauldron = true, pauldron_round = true, pauldron_layered = true, pauldron_winged = true, pauldron_spiked = true,
+	helm = true, helm_crested = true, helm_great = true, helm_horned = true, helm_winged = true, hood_cowl = true, hood_peaked = true,
+	dome = true, belt_pouch = true, hood_down = true, hat_pointed = true, mitre = true, hair_crest = true, mask_half = true,
+}
+local ROUND_SMALL = { stud = true, knot = true }
+local SHOE_ROLES = { shoe = true, shoe_low = true, boot = true, boot_tall = true }
+local CAPE_ROLES = { cape_skinned = true, cloth_z = true }
+local HAND_NAMES = { Glove = true, Hand = true, Knuckles = true, Gauntlet = false }
+
+local function smoothPass(ctx: any)
+	local model = ctx.model
+	local pieces = {}
+	for _, p in model:GetChildren() do
+		if p:IsA("Part") and p.Shape == Enum.PartType.Block and p.Transparency == 0 and not p:GetAttribute("KitOnly")
+			and string.sub(p.Name, 1, 6) ~= "Weapon" and string.sub(p.Name, 1, 4) ~= "Hair" and string.sub(p.Name, 1, 4) ~= "Face"
+			and not ctx.parts[p.Name] and p.Name ~= "HumanoidRootPart" and not p:FindFirstChildOfClass("SpecialMesh") then
+			table.insert(pieces, p)
+		end
+	end
+	for _, p in pieces do
+		local s = p.Size
+		local role = MeshLibrary.roleOf(p)
+		local free = p:GetAttribute("CoveredBy") == nil and p:GetAttribute("Rides") == nil
+		if HAND_NAMES[p.Name] then
+			sphereMesh(p)
+		elseif role and DOME_ROLES[role] then
+			sphereMesh(p, Vector3.new(1.04, 1.06, 1.04))
+		elseif role and ROUND_SMALL[role] then
+			sphereMesh(p)
+		elseif not free then
+			continue
+		elseif role and SHOE_ROLES[role] then
+			-- a round toe in front, the heel behind (a tall boot: a round shaft and the toe)
+			giveWay(p)
+			if s.Y > 0.6 then
+				standIn(model, p, p.Name .. CYL_NAME, Vector3.new(s.Y, s.X * 0.98, s.X * 0.98), p.CFrame * CFrame.new(0, 0, 0.06) * UP, p.Color, p.Material, CYL, true)
+				local toe = standIn(model, p, p.Name .. "Toe", Vector3.new(s.X * 0.96, 0.44, s.Z * 0.62), p.CFrame * CFrame.new(0, -s.Y / 2 + 0.2, -s.Z * 0.22), p.Color, p.Material, nil, false)
+				sphereMesh(toe)
+			else
+				standIn(model, p, p.Name .. "Heel", Vector3.new(s.X * 0.98, s.Y, s.Z * 0.52), p.CFrame * CFrame.new(0, 0, s.Z * 0.24), p.Color, p.Material, nil, true)
+				local toe = standIn(model, p, p.Name .. "Toe", Vector3.new(s.X, s.Y * 1.1, s.Z * 0.82), p.CFrame * CFrame.new(0, 0, -s.Z * 0.09), p.Color, p.Material, nil, false)
+				sphereMesh(toe)
+			end
+		elseif role and CAPE_ROLES[role] and s.Y > s.Z * 4 and s.X > 0.8 then
+			-- a cape narrow at the shoulders and wide at the hem: a block between two wedges
+			giveWay(p)
+			local cw, e = s.X * 0.7, s.X * 0.15
+			standIn(model, p, p.Name .. "Core", Vector3.new(cw, s.Y, s.Z), p.CFrame, p.Color, p.Material, nil, true)
+			for _, o in { -1, 1 } do
+				local w = Instance.new("WedgePart")
+				w.Name = p.Name .. "Taper"
+				w.Size = Vector3.new(s.Z, s.Y, e)
+				w.CFrame = p.CFrame * CFrame.new(o * (cw / 2 + e / 2), 0, 0) * CFrame.Angles(0, math.rad(-90 * o), 0)
+				w.Color, w.Material = p.Color, p.Material
+				w.CanCollide, w.CanTouch, w.CanQuery, w.Massless = false, false, false, true
+				w.TopSurface, w.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+				w:SetAttribute("CoveredBy", p.Name)
+				w:SetAttribute("OverlayExtra", true)
+				local wc = Instance.new("WeldConstraint")
+				wc.Part0 = p
+				wc.Part1 = w
+				wc.Parent = w
+				w.Parent = model
+			end
+		elseif role and RING_ROLES[role] and math.min(s.X, s.Z) >= 0.6 and s.Y >= 0.1 then
+			giveWay(p)
+			if math.abs(s.X - s.Z) <= 0.28 * math.max(s.X, s.Z) then
+				roundTube(model, p, math.max(s.X, s.Z), s.Y)
+			elseif s.X > s.Z then
+				roundBand(model, p)
+			else
+				p.Transparency = 0
+				p:SetAttribute("KitOnly", nil)
+			end
+		end
+	end
+end
+R6Rig.smoothPass = smoothPass
+
 -- ── the rig ────────────────────────────────────────────────────────────────
 function R6Rig.build(rawLook: any, opts: any?): Model
 	opts = opts or {}
@@ -3132,7 +3428,10 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	colors.Parent = model
 
 	local parts = { Torso = torsoPart, Head = head, ["Left Arm"] = la, ["Right Arm"] = ra, ["Left Leg"] = ll, ["Right Leg"] = rl }
-	drawFace(head, faceLook, model)
+	-- (no kit in the place: the body, the face and the clothes take rounded shapes from parts)
+	local smooth = opts.smooth ~= false and not MeshLibrary.ready()
+	local partsFace = if opts.face then opts.face == "parts" else smooth
+	drawFace(head, faceLook, model, not partsFace)
 	-- (everything the clothes and gear share)
 	local ctx = {
 		model = model, parts = parts, look = look, skin = skin, civilian = opts.civilian == true,
@@ -3208,6 +3507,13 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		blockHair(model, head, hairDef.fallback or "crop", c3(dye), hairDef.kit)
 	end
 	model:SetAttribute("R6Look", true)
+	if smooth then
+		smoothPass(ctx)
+		roundBody(ctx)
+	end
+	if partsFace then
+		faceParts(ctx, faceLook)
+	end
 	-- the Blender mesh kit over the gear and the weapon, if the place has it (Hunter/MeshLibrary)
 	MeshLibrary.dress(model)
 	return model
