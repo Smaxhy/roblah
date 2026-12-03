@@ -145,6 +145,33 @@ Looks.HAIR = {
 	{ id = 13477818, name = "Neat Short Hair", fallback = "crop" },
 	{ id = 498747460, name = "Bowl Cut", fallback = "crop" },
 	{ id = 212967757, name = "Chestnut Style", fallback = "bob" },
+	-- the kit's own sculpted haircuts (tools/blender/kit.py hair_*: one mesh each, dyed by the
+	-- hair colour; no catalog item to load, so they never fail). Without the kit, block hair in
+	-- the `fallback` style stands in.
+	{ id = "k_wolf", name = "Wolf Cut", kit = "hair_wolf", fallback = "messy", group = "Sculpted" },
+	{ id = "k_undercut", name = "Undercut", kit = "hair_undercut", fallback = "sidecut", group = "Sculpted" },
+	{ id = "k_pompadour", name = "Swept Pompadour", kit = "hair_pompadour", fallback = "slick", group = "Sculpted" },
+	{ id = "k_curtain", name = "Curtain Bangs", kit = "hair_curtain", fallback = "bob", group = "Sculpted" },
+	{ id = "k_long_straight", name = "Long and Straight", kit = "hair_long_straight", fallback = "long", group = "Sculpted" },
+	{ id = "k_long_wavy", name = "Long Waves", kit = "hair_long_wavy", fallback = "long", group = "Sculpted" },
+	{ id = "k_bob", name = "Sharp Bob", kit = "hair_bob", fallback = "bob", group = "Sculpted" },
+	{ id = "k_pixie", name = "Pixie Cut", kit = "hair_pixie", fallback = "crop", group = "Sculpted" },
+	{ id = "k_spiky", name = "Hero Spikes", kit = "hair_spiky", fallback = "spiky", group = "Sculpted" },
+	{ id = "k_messy", name = "Messy Short", kit = "hair_messy", fallback = "messy", group = "Sculpted" },
+	{ id = "k_buzz", name = "Buzz Cut", kit = "hair_buzz", fallback = "crop", group = "Sculpted" },
+	{ id = "k_mohawk", name = "Mohawk", kit = "hair_mohawk", fallback = "spiky", group = "Sculpted" },
+	{ id = "k_ponytail_high", name = "High Ponytail", kit = "hair_ponytail_high", fallback = "ponytail", group = "Sculpted" },
+	{ id = "k_ponytail_low", name = "Low Ponytail", kit = "hair_ponytail_low", fallback = "ponytail", group = "Sculpted" },
+	{ id = "k_twin_buns", name = "Twin Buns", kit = "hair_twin_buns", fallback = "bun", group = "Sculpted" },
+	{ id = "k_braid", name = "Long Braid", kit = "hair_braid", fallback = "braid", group = "Sculpted" },
+	{ id = "k_hime", name = "Hime Cut", kit = "hair_hime", fallback = "long", group = "Sculpted" },
+	{ id = "k_afro", name = "Full Afro", kit = "hair_afro", fallback = "curls", group = "Sculpted" },
+	{ id = "k_locs", name = "Shoulder Locs", kit = "hair_locs", fallback = "braid", group = "Sculpted" },
+	{ id = "k_topknot", name = "Top Knot, Shaved Sides", kit = "hair_topknot", fallback = "bun", group = "Sculpted" },
+	{ id = "k_slick", name = "Slicked Back", kit = "hair_slick", fallback = "slick", group = "Sculpted" },
+	{ id = "k_twintails", name = "Twin Tails", kit = "hair_twintails", fallback = "twintails", group = "Sculpted" },
+	{ id = "k_side_swept", name = "Side-Swept Fringe", kit = "hair_side_swept", fallback = "bob", group = "Sculpted" },
+	{ id = "k_shaggy", name = "Shaggy Layers", kit = "hair_shaggy", fallback = "messy", group = "Sculpted" },
 }
 
 -- the face is drawn on the head (no decal ids to go missing): eyes, brows, mouth
@@ -157,6 +184,8 @@ Looks.FACE = {
 	{ id = "tired", name = "Tired" },
 	{ id = "fierce", name = "Fierce" },
 	{ id = "soft", name = "Soft" },
+	{ id = "smirk", name = "Smirk" },
+	{ id = "resolute", name = "Resolute" },
 }
 Looks.EYES = {
 	{ id = "brown", name = "Brown", color = { 70, 44, 28 } },
@@ -248,6 +277,16 @@ Looks.TOPS = {
 	-- traditional (Korean hanbok-inspired)
 	{ id = "hanbok", name = "Hanbok Jacket", group = "Traditional", civ = true, sleeves = "wide", collar = "hanbok", cuffs = "white" },
 	{ id = "durumagi", name = "Hanbok Overcoat", group = "Traditional", civ = true, cls = "mage,healer", sleeves = "wide", collar = "hanbok", robe = "long", cuffs = "white" },
+	-- (gear tiers) long coats and robes whose skirts reach the shins or the floor: a coat's skirt is
+	-- one mesh open at the front (coatSkirt), a robe's train swings behind (trail)
+	{ id = "war_coat", name = "Warden's Long Coat", group = "Coats", cls = "fighter,tanker", sleeves = "long", collar = "mandarin", buttons = "double", coatSkirt = "long", belt = true, cuffs = "trim" },
+	{ id = "arming_coat", name = "Arming Coat", group = "Combat", cls = "fighter,tanker", sleeves = "long", quilt = true, collar = "mandarin", coatSkirt = "knee", cuffs = "trim" },
+	{ id = "wayfarer_coat", name = "Wayfarer's Coat", group = "Coats", cls = "ranger", sleeves = "rolled", collar = true, coatSkirt = "knee", mantle = "short", belt = "pouches", hood = true },
+	{ id = "shade_coat", name = "Shade Long Coat", group = "Combat", cls = "assassin", sleeves = "long", collar = "high", coatSkirt = "long", straps = true, belt = "sash", runes = "small" },
+	{ id = "high_robe", name = "High Robe", group = "Robes", cls = "mage,healer", sleeves = "layered", robe = "long", trail = true, collar = "high", belt = "sash", runes = "column" },
+	{ id = "star_robe", name = "Starcaller's Robe", group = "Robes", cls = "mage", sleeves = "bell", robe = "long", trail = true, collar = "flare", runes = true },
+	{ id = "cleric_robe", name = "Cleric's Robe", group = "Robes", cls = "healer", sleeves = "wide", robe = "long", stole = true, tabard = true, collar = "mandarin", emblem = "sun" },
+	{ id = "dawn_robe", name = "Robe of the Dawn", group = "Robes", cls = "healer", sleeves = "layered", robe = "long", trail = true, collar = "high", stole = true, emblem = "sun", runes = "small" },
 }
 Looks.BOTTOMS = {
 	{ id = "jeans", name = "Jeans", civ = true, seams = true },
@@ -289,6 +328,9 @@ Looks.SHOES = {
 	{ id = "curled", name = "Pointed Mage Shoes", cls = "mage,healer", curled = true },
 	{ id = "sabatons", name = "Armored Sabatons", cls = "tanker", tall = true, metal = true },
 	{ id = "greaves", name = "Greaved War Boots", cls = "tanker,fighter", knee = true, metal = true },
+	{ id = "shade_boots", name = "Shade Wrapped Boots", cls = "assassin", tabi = true, straps = true },
+	{ id = "ranger_boots", name = "Wayfarer's Boots", cls = "ranger", knee = true, furCuff = true },
+	{ id = "war_boots", name = "Rune-Lit War Boots", cls = "fighter,tanker", knee = true, metal = true, rune = true },
 }
 -- on the hands (old saves: `gloves = true` is "gloves", false is "none")
 Looks.GLOVES = {
@@ -305,6 +347,9 @@ Looks.GLOVES = {
 	{ id = "bracers", name = "Leather Bracers", cls = "ranger,fighter" },
 	{ id = "gauntlets", name = "Plate Gauntlets", cls = "tanker,fighter" },
 	{ id = "claws", name = "Clawed Gauntlets", cls = "assassin" },
+	{ id = "rune_gauntlets", name = "Rune Gauntlets", cls = "fighter,tanker" },
+	{ id = "shade_claws", name = "Shade Claws", cls = "assassin" },
+	{ id = "ward_gloves", name = "Warding Gloves", cls = "healer,mage" },
 }
 -- Hunter gear over the clothes (the look only; real gear is bought in a life)
 Looks.ARMOR = {
@@ -330,6 +375,73 @@ Looks.ARMOR = {
 	{ id = "dragon_scale", name = "Dragon-Scale Armor", cls = "fighter" },
 	{ id = "bone", name = "Trophy Bone Armor", cls = "fighter,assassin" },
 }
+--[[ the gear tiers' armour: a recipe of pieces per class and rank (R6Rig tierArmor draws them)
+		chest      padded | leather | shadow | brigandine | mail | plate | muscle | ornate | breast
+		shoulders  leather | round | plate | layered | winged   (one = true: the left only)
+		gorget, fur (a fur mantle), mantle ("cloth" | "feather"), tassets ("leather" | "plate"),
+		greaves ("leather" | "plate"), knees, bracers ("leather" | "plate" | "rune" | "wrap"),
+		belt ("plain" | "pouches" | "ornate" | "book"), straps (1 | 2), knives, guard (an archer's
+		chest guard), vest (a raid vest)
+		trim       "metal" | "neon": edging on the plates; runes n: glowing inlays; core: a glowing
+		           heart on the chest; sun: a holy sun on it; big: the shoulders' size ]]
+local TIER_ARMOR = {
+	fighter = {
+		{ "Recruit's Padded Kit", { shoulders = "leather", one = true, bracers = "leather", belt = "pouches", straps = 1 } },
+		{ "Brigand Leathers", { chest = "leather", shoulders = "leather", bracers = "leather", belt = "plain", knees = true } },
+		{ "Vanguard Half-Plate", { chest = "brigandine", shoulders = "plate", tassets = "leather", greaves = "plate", belt = "plain", trim = "metal" } },
+		{ "Knight-Errant Plate", { chest = "muscle", shoulders = "layered", gorget = true, tassets = "plate", greaves = "plate", belt = "ornate", trim = "metal" } },
+		{ "Blademaster's Warplate", { chest = "muscle", shoulders = "layered", big = 1.08, gorget = true, tassets = "plate", greaves = "plate", belt = "ornate", trim = "neon", runes = 3 } },
+		{ "Warlord's Crimson Plate", { chest = "ornate", shoulders = "winged", big = 1.12, gorget = true, fur = true, tassets = "plate", greaves = "plate", belt = "ornate", trim = "neon", runes = 5, core = true } },
+	},
+	mage = {
+		{ "Apprentice's Satchel", { belt = "book", straps = 1 } },
+		{ "Initiate's Rune Cuffs", { bracers = "rune", belt = "book" } },
+		{ "Battle-Mage Mantle", { shoulders = "round", bracers = "rune", belt = "pouches", trim = "neon" } },
+		{ "Arcanist's Mantle", { mantle = "cloth", bracers = "rune", belt = "ornate", runes = 2, trim = "neon" } },
+		{ "Archmage's Regalia", { shoulders = "round", big = 1.08, mantle = "cloth", bracers = "rune", belt = "ornate", runes = 4, trim = "neon", core = true } },
+		{ "Starcaller's Regalia", { shoulders = "winged", bracers = "rune", gorget = true, belt = "ornate", runes = 6, trim = "neon", core = true } },
+	},
+	assassin = {
+		{ "Initiate's Wraps", { straps = 1, bracers = "wrap" } },
+		{ "Nightrunner Harness", { straps = 2, bracers = "leather", knives = true } },
+		{ "Night Blade Leathers", { chest = "shadow", shoulders = "leather", one = true, bracers = "leather", knives = true } },
+		{ "Silent Fang Leathers", { chest = "shadow", shoulders = "layered", one = true, bracers = "leather", straps = 2, greaves = "leather", runes = 1 } },
+		{ "Veilwalker's Shadowplate", { chest = "shadow", shoulders = "layered", one = true, bracers = "plate", greaves = "leather", straps = 2, runes = 3, trim = "neon" } },
+		{ "Nightfall Raiment", { chest = "shadow", shoulders = "winged", one = true, bracers = "plate", greaves = "plate", straps = 2, runes = 5, trim = "neon", core = true } },
+	},
+	tanker = {
+		{ "Shieldbearer's Vest", { vest = true, knees = true } },
+		{ "Mail and Pauldrons", { chest = "mail", shoulders = "plate", belt = "plain" } },
+		{ "Bulwark Plate", { chest = "plate", shoulders = "layered", gorget = true, tassets = "plate", greaves = "plate", belt = "plain" } },
+		{ "Ironwall Plate", { chest = "plate", shoulders = "layered", big = 1.12, gorget = true, tassets = "plate", greaves = "plate", belt = "ornate", trim = "metal" } },
+		{ "Iron Fortress Plate", { chest = "ornate", shoulders = "layered", big = 1.18, gorget = true, tassets = "plate", greaves = "plate", belt = "ornate", trim = "neon", runes = 3 } },
+		{ "Aegis Titan Plate", { chest = "ornate", shoulders = "winged", big = 1.2, gorget = true, tassets = "plate", greaves = "plate", belt = "ornate", trim = "neon", runes = 5, core = true } },
+	},
+	ranger = {
+		{ "Scout's Webbing", { straps = 1, belt = "pouches" } },
+		{ "Tracker's Guard", { shoulders = "leather", one = true, guard = true, bracers = "leather" } },
+		{ "Pathfinder Leathers", { chest = "leather", shoulders = "leather", one = true, bracers = "leather", belt = "pouches", knees = true } },
+		{ "Wayfarer's Leaf-Mail", { chest = "leather", shoulders = "layered", one = true, bracers = "leather", greaves = "leather", belt = "pouches", runes = 1 } },
+		{ "Windrunner's Leaf-Plate", { chest = "leather", shoulders = "layered", bracers = "rune", greaves = "leather", belt = "ornate", runes = 3, trim = "neon" } },
+		{ "Starfall Leaf-Plate", { chest = "ornate", shoulders = "winged", bracers = "rune", greaves = "plate", belt = "ornate", runes = 5, trim = "neon", core = true } },
+	},
+	healer = {
+		{ "Medic's Webbing", { straps = 1, belt = "pouches" } },
+		{ "Mender's Cuffs", { bracers = "rune", belt = "plain" } },
+		{ "Cleric's Mail", { chest = "mail", belt = "plain" } },
+		{ "Templar's Breastplate", { chest = "breast", shoulders = "round", belt = "ornate", trim = "metal", runes = 1 } },
+		{ "High Priest's Holy Plate", { chest = "muscle", shoulders = "layered", gorget = true, belt = "ornate", trim = "neon", runes = 3, sun = true } },
+		{ "Dawn Saint's Holy Plate", { chest = "ornate", shoulders = "winged", gorget = true, tassets = "plate", greaves = "plate", belt = "ornate", trim = "neon", runes = 5, core = true, sun = true } },
+	},
+}
+local CLASS_ORDER = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+local CLASS_LABEL = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tanker", ranger = "Ranger", healer = "Healer" }
+local LETTERS = { "E", "D", "C", "B", "A", "S" }
+for _, cls in CLASS_ORDER do
+	for r, a in TIER_ARMOR[cls] do
+		table.insert(Looks.ARMOR, { id = cls .. "_" .. string.lower(LETTERS[r]) .. "_armor", name = a[1], cls = cls, group = CLASS_LABEL[cls] .. " tiers", tier = r, set = a[2] })
+	end
+end
 -- the weapon a look carries in the creator: the workshop weapons (★). A life's own weapon,
 -- whatever its rarity, replaces it in the city (Hunter/Weapons.luau)
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
@@ -439,6 +551,22 @@ Looks.HEADWEAR = {
 	{ id = "horned_helm", name = "Horned Helm", cls = "fighter,tanker", hidesHair = true, combat = true },
 	{ id = "spiked_helm", name = "Spiked War Helm", cls = "fighter", hidesHair = true, combat = true },
 	{ id = "knight_helm", name = "Knight's Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
+	-- (gear tiers) helms, hoods, circlets and hats with meshes of their own (tools/blender/kit.py)
+	{ id = "crested_helm", name = "Crested Helm", cls = "fighter,tanker", hidesHair = true, combat = true },
+	{ id = "champion_helm", name = "Champion's Plumed Helm", cls = "fighter", hidesHair = true, combat = true },
+	{ id = "war_crown", name = "Warlord's Horned Crown", cls = "fighter", combat = true },
+	{ id = "great_helm", name = "Great Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
+	{ id = "bastion_helm", name = "Bastion Crest Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
+	{ id = "aegis_helm", name = "Aegis Winged Helm", cls = "tanker", hidesHair = true, combat = true, coversFace = true },
+	{ id = "peaked_hood", name = "Peaked Hood", cls = "assassin,ranger", hidesHair = true, combat = true },
+	{ id = "shade_hood", name = "Shade Hood and Mask", cls = "assassin", hidesHair = true, combat = true, coversFace = true },
+	{ id = "feather_hood", name = "Feathered Hood", cls = "ranger", hidesHair = true, combat = true },
+	{ id = "pointed_hat", name = "Wizard's Pointed Hat", civ = true, cls = "mage" },
+	{ id = "ornate_circlet", name = "Ornate Circlet", cls = "mage,healer" },
+	{ id = "star_crown", name = "Crown of Stars (glow)", cls = "mage", combat = true },
+	{ id = "leaf_circlet", name = "Greenwood Circlet", cls = "ranger" },
+	{ id = "mitre", name = "High Priest's Mitre", cls = "healer" },
+	{ id = "dawn_crown", name = "Dawn Crown (glow)", cls = "healer", combat = true },
 }
 -- on the back (combat: never on a civilian)
 Looks.BACK = {
@@ -472,6 +600,12 @@ Looks.BACK = {
 	{ id = "rune_ring", name = "Floating Rune Circle (glow)", cls = "mage", combat = true },
 	{ id = "mana_wings", name = "Mana Wings (glow)", cls = "healer,mage", combat = true },
 	{ id = "shadow_wings", name = "Shadow Wings (glow)", cls = "assassin", combat = true },
+	{ id = "war_cape", name = "Warlord's Layered Cape", cls = "fighter,tanker", combat = true },
+	{ id = "rune_cape", name = "Rune-Hemmed Cape (glow)", cls = "fighter,mage" },
+	{ id = "star_cloak", name = "Starcloak (glow)", cls = "mage", combat = true },
+	{ id = "shade_shroud", name = "Shade Shroud", cls = "assassin", combat = true },
+	{ id = "feather_cloak", name = "Feather Cloak", cls = "ranger" },
+	{ id = "dawn_cape", name = "Dawn Cape (glow)", cls = "healer", combat = true },
 }
 -- mana around the body: particles and a light (the rank's colour, or one you pick)
 Looks.AURA = {
@@ -591,10 +725,112 @@ Looks.PRESETS = {
 	{ id = "ashen_wanderer", acc = { "acc_red_tassel", "acc_lucky_coin" }, cat = "iconic", rank = "B", name = "Ashen Wanderer", desc = "Grey travelling robe, a straw hat, a katana nobody's seen drawn.", look = { top = "travel_robe", topColor = "ash", trim = "charcoal", bottom = "baji", bottomColor = "charcoal", shoes = "sandals", gloves = "wraps", armor = "none", headwear = "sedge_hat", back = "sheath", backColor = "charcoal", weapon = "plain_katana" } },
 	{ id = "summoner_queen", acc = { "acc_ninth_circle", "acc_archmage_seal" }, cat = "iconic", rank = "S", name = "Summoner of the Deep", desc = "Plum summoner's robes, demon horns, a circle of runes.", look = { top = "summoner", topColor = "plum", trim = "lavender", bottom = "long_robe", bottomColor = "shadow", shoes = "curled", gloves = "long", armor = "none", headwear = "horns", back = "rune_ring", backColor = "lavender", weapon = "focus_orb", aura = "void", eyeGlow = "violet" } },
 }
+--[[ THE GEAR TIERS: every class from E-rank to S-rank, a whole set per rank. E is a rookie's
+	practical kit; each rank adds plate, layers and trim; A and S carry glowing rune inlays and are
+	unmistakable from across the street. Each set is a preset on its class's shelf (tier = true;
+	id tier_<class>_<rank>), what "wear my class" gives at that rank, what a look with gear = "rank"
+	wears as the life ranks up, and what NPC Hunters of that class and rank wear (Looks.random).
+	Its armour is the class's tier recipe (Looks.ARMOR <class>_<rank>_armor, R6Rig tierArmor);
+	its accessories are the class's of that grade. ]]
+local function set(cls: string, rank: string, name: string, desc: string, look: any)
+	look.armor = cls .. "_" .. string.lower(rank) .. "_armor"
+	return { cls = cls, rank = rank, name = name, desc = desc, look = look }
+end
+Looks.GEAR_SETS = {
+	-- FIGHTER: red and steel; leather to warplate to a warlord's crown
+	set("fighter", "E", "Recruit's Kit", "A padded jerkin, one leather pauldron, a shortsword and a pack.", { top = "jerkin", topColor = "brown", trim = "tan", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", gloves = "leather", armorColor = "brown", back = "pack", backColor = "olive", weapon = "shortsword" }),
+	set("fighter", "D", "Brigand Leathers", "A leather cuirass, round pauldrons, knee guards and a sheathed sword.", { top = "leather", topColor = "black", trim = "red", bottom = "leather_pants", bottomColor = "black", shoes = "boots", gloves = "fingerless", armorColor = "brown", back = "sheath", backColor = "brown", weapon = "assoc_longsword" }),
+	set("fighter", "C", "Vanguard Half-Plate", "Brigandine and steel pauldrons, greaves, a half helm, a half cape in the guild's red.", { top = "guild_fighter", topColor = "crimson", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "knee_boots", gloves = "leather", armorColor = "slate", headwear = "half_helm", back = "half_cape", backColor = "crimson", weapon = "crystal_longsword" }),
+	set("fighter", "B", "Knight-Errant", "A sculpted cuirass, layered pauldrons, a gorget, a crested helm and a cape.", { top = "arming_coat", topColor = "charcoal", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "boots", gloves = "gauntlets", armorColor = "silver", headwear = "crested_helm", back = "cape", backColor = "crimson", weapon = "crystal_longsword" }),
+	set("fighter", "A", "Blademaster", "Warplate with runes burning in it, rune gauntlets, a plumed helm, a cape with a glowing hem.", { top = "war_coat", topColor = "black", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "war_boots", gloves = "rune_gauntlets", armorColor = "silver", headwear = "champion_helm", back = "rune_cape", backColor = "crimson", weapon = "plain_katana" }),
+	set("fighter", "S", "Warlord of the Red Gate", "Crimson plate with a burning core, winged pauldrons, a horned crown and a great layered cape.", { top = "raid_coat", topColor = "black", trim = "gold", bottom = "plate_legs", bottomColor = "black", shoes = "war_boots", gloves = "rune_gauntlets", armorColor = "crimson", headwear = "war_crown", back = "war_cape", backColor = "crimson", weapon = "crystal_longsword" }),
+	-- MAGE: robes that lengthen, mantles, circlets, and finally a crown of stars
+	set("mage", "E", "Apprentice", "A travelling robe, a book on the belt and a case of notes.", { top = "travel_robe", topColor = "brown", trim = "khaki", bottom = "slacks", bottomColor = "brown", shoes = "boots", armorColor = "brown", back = "scrolls", backColor = "brown", weapon = "apprentice_wand" }),
+	set("mage", "D", "Initiate", "Bell sleeves, rune cuffs and a proper pointed hat.", { top = "robe", topColor = "navy", trim = "gold", bottom = "slacks", bottomColor = "navy", shoes = "curled", armorColor = "gold", headwear = "pointed_hat", back = "scrolls", backColor = "brown", weapon = "spark_wand" }),
+	set("mage", "C", "Battle-Mage", "A split robe, a plated mantle, rune bracers and a grimoire on a chain.", { top = "battle_robe", topColor = "navy", trim = "mana", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "mage", armorColor = "slate", headwear = "circlet", back = "grimoire", backColor = "brown", weapon = "focus_orb" }),
+	set("mage", "B", "Arcanist", "The Arcanist's cut, a robe to the floor, an ornate circlet, a cape hemmed in runes.", { top = "guild_mage", topColor = "royal", trim = "gold", bottom = "long_robe", bottomColor = "navy", shoes = "curled", gloves = "mage", armorColor = "gold", headwear = "ornate_circlet", back = "rune_cape", backColor = "royal", weapon = "field_spellbook" }),
+	set("mage", "A", "Archmage", "A high robe with a train, a rune-lit mantle and a circle that turns behind you.", { top = "high_robe", topColor = "shadow", trim = "gold", bottom = "long_robe", bottomColor = "violet", shoes = "curled", gloves = "long", armorColor = "gold", headwear = "ornate_circlet", back = "rune_ring", backColor = "violet", weapon = "mana_staff" }),
+	set("mage", "S", "Starcaller", "A robe of night with a flared collar, a crown of stars, a cloak full of them.", { top = "star_robe", topColor = "midnight", trim = "sky", bottom = "long_robe", bottomColor = "navy", shoes = "curled", gloves = "ward_gloves", armorColor = "silver", headwear = "star_crown", back = "star_cloak", backColor = "midnight", weapon = "mana_staff" }),
+	-- ASSASSIN: wraps, then hood and mask, then shadow and violet fire
+	set("assassin", "E", "Shadow Initiate", "A dark hoodie, a gaiter up, wraps on the arms, one steel dagger.", { top = "hoodie", topColor = "charcoal", trim = "violet", bottom = "joggers", bottomColor = "black", shoes = "hightops", gloves = "fingerless", armorColor = "charcoal", extra = "gaiter", weapon = "steel_dagger" }),
+	set("assassin", "D", "Nightrunner", "A strap harness, a peaked hood, knives along the belt.", { top = "leather", topColor = "black", trim = "violet", bottom = "wrapped", bottomColor = "black", shoes = "tabi", gloves = "wraps", armorColor = "black", headwear = "peaked_hood", weapon = "twin_stilettos" }),
+	set("assassin", "C", "Night Blade", "Shadow leathers, a cowl and a half mask, twin blades crossed on the back.", { top = "assassin_garb", topColor = "black", trim = "crimson", bottom = "wrapped", bottomColor = "black", shoes = "tabi", gloves = "wraps", armorColor = "charcoal", headwear = "cowl", extra = "half_mask", back = "twin_sheaths", backColor = "black", weapon = "twin_stilettos" }),
+	set("assassin", "B", "Silent Fang", "Layered leathers, clawed gauntlets, a hood and mask, a tattered cape.", { top = "guild_assassin", topColor = "shadow", trim = "violet", bottom = "wrapped", bottomColor = "black", shoes = "shade_boots", gloves = "claws", armorColor = "black", headwear = "shade_hood", back = "tattered", backColor = "shadow", weapon = "spider_kris" }),
+	set("assassin", "A", "Veilwalker", "A shade long coat, runes in the straps, shade claws and a shroud that drinks the light.", { top = "shade_coat", topColor = "black", trim = "violet", bottom = "wrapped", bottomColor = "black", shoes = "shade_boots", gloves = "shade_claws", armorColor = "shadow", headwear = "shade_hood", back = "shade_shroud", backColor = "shadow", weapon = "spider_kris" }),
+	set("assassin", "S", "Nightfall", "A coat of tatters, a violet heart, and shadow wings. You saw nothing.", { top = "shadow_cloak", topColor = "black", trim = "violet", bottom = "wrapped", bottomColor = "black", shoes = "shade_boots", gloves = "shade_claws", armorColor = "black", headwear = "shade_hood", back = "shadow_wings", backColor = "black", weapon = "spider_kris" }),
+	-- TANKER: a vest and a riot shield, up to a golden wall
+	set("tanker", "E", "Shieldbearer", "A padded jerkin, a raid vest, a half helm and a police-surplus shield.", { top = "jerkin", topColor = "olive", trim = "khaki", bottom = "cargo", bottomColor = "olive", shoes = "boots", gloves = "work", armorColor = "olive", headwear = "half_helm", back = "round_shield", backColor = "olive", weapon = "riot_shield", build = "broad" }),
+	set("tanker", "D", "Mailed Guard", "Mail and plate pauldrons, a raid helmet, a shield on the back.", { top = "tactical", topColor = "slate", trim = "orange", bottom = "tactical_pants", bottomColor = "charcoal", shoes = "boots", gloves = "gauntlets", armorColor = "slate", headwear = "raid_helmet", back = "shield", backColor = "slate", weapon = "iron_mace", build = "broad" }),
+	set("tanker", "C", "Bulwark", "Plate with layered pauldrons, greaves, a crested helm and a tower shield.", { top = "guild_tank", topColor = "slate", trim = "orange", bottom = "armored", bottomColor = "charcoal", shoes = "sabatons", gloves = "gauntlets", armorColor = "slate", headwear = "crested_helm", back = "tower_shield", backColor = "slate", weapon = "gatewatch_kite", build = "broad" }),
+	set("tanker", "B", "Ironwall", "A great helm, heavier plate, a gorget and a commander's cape.", { top = "arming_coat", topColor = "navy", trim = "silver", bottom = "plate_legs", bottomColor = "charcoal", shoes = "sabatons", gloves = "gauntlets", armorColor = "silver", headwear = "great_helm", back = "long_cape", backColor = "navy", weapon = "patrol_flanged_mace", build = "broad" }),
+	set("tanker", "A", "Iron Fortress", "Rune-inlaid plate under a knight's surcoat, a crested great helm, the tower shield.", { top = "knight_surcoat", topColor = "navy", trim = "silver", bottom = "plate_legs", bottomColor = "charcoal", shoes = "war_boots", gloves = "rune_gauntlets", armorColor = "silver", headwear = "bastion_helm", back = "tower_shield", backColor = "navy", weapon = "stonebreaker", build = "broad" }),
+	set("tanker", "S", "Aegis Titan", "Gilded plate with winged pauldrons, a winged helm with a burning visor, a wall of gold.", { top = "lamellar", topColor = "wine", trim = "gold", bottom = "plate_legs", bottomColor = "wine", shoes = "war_boots", gloves = "rune_gauntlets", armorColor = "gold", headwear = "aegis_helm", back = "war_cape", backColor = "wine", weapon = "tower_shield", build = "broad" }),
+	-- RANGER: field gear, leathers, then leaf-plate and a cloak of feathers
+	set("ranger", "E", "Scout", "A field shirt, goggles up, webbing, a quiver and a hunting bow.", { top = "tactical", topColor = "forest", trim = "khaki", bottom = "cargo", bottomColor = "olive", shoes = "boots", gloves = "fingerless", armorColor = "brown", headwear = "goggles", back = "quiver", backColor = "brown", weapon = "hunting_bow" }),
+	set("ranger", "D", "Tracker", "A trench coat, an archer's guard, the hood up, a longbow.", { top = "trench", topColor = "forest", trim = "khaki", bottom = "cargo", bottomColor = "olive", shoes = "boots", gloves = "leather", armorColor = "brown", headwear = "hood", back = "quiver", backColor = "brown", weapon = "yew_longbow" }),
+	set("ranger", "C", "Pathfinder", "Guild field leathers, a leather cuirass, a feathered cap.", { top = "guild_ranger", topColor = "forest", trim = "gold", bottom = "breeches", bottomColor = "brown", shoes = "knee_boots", gloves = "leather", armorColor = "brown", headwear = "feather_cap", back = "quiver", backColor = "brown", weapon = "sentry_longbow" }),
+	set("ranger", "B", "Wayfarer", "A wayfarer's coat, leaf-mail and layered leather, a peaked hood.", { top = "wayfarer_coat", topColor = "forest", trim = "cream", bottom = "breeches", bottomColor = "brown", shoes = "ranger_boots", gloves = "bracers", armorColor = "rust", headwear = "peaked_hood", back = "quiver", backColor = "rust", weapon = "composite_bow" }),
+	set("ranger", "A", "Windrunner", "Leaf-plate with green runes, a feather mantle, a feathered hood and a cloak.", { top = "ranger_leathers", topColor = "brown", trim = "cream", bottom = "breeches", bottomColor = "olive", shoes = "ranger_boots", gloves = "bracers", armorColor = "bronze", headwear = "feather_hood", back = "feather_cloak", backColor = "forest", weapon = "composite_bow" }),
+	set("ranger", "S", "Starfall Archer", "Gilded leaf-plate, a greenwood circlet, a cloak of feathers that's crossed every Gate.", { top = "duster", topColor = "forest", trim = "gold", bottom = "breeches", bottomColor = "brown", shoes = "ranger_boots", gloves = "bracers", armorColor = "gold", headwear = "leaf_circlet", back = "feather_cloak", backColor = "forest", weapon = "composite_bow" }),
+	-- HEALER: a medic's coat to a saint's gilded plate and the light of dawn
+	set("healer", "E", "Field Medic", "A healer's coat, medical gloves, webbing and a full medic pack.", { top = "medic", topColor = "white", trim = "teal", bottom = "cargo", bottomColor = "slate", shoes = "sneakers", gloves = "medical", armorColor = "white", back = "medic_pack", backColor = "white", extra = "lanyard", weapon = "field_lantern" }),
+	set("healer", "D", "Mender", "The Mender's uniform, rune cuffs, the veil.", { top = "guild_healer", topColor = "ivory", trim = "teal", bottom = "slacks", bottomColor = "white", shoes = "dress", gloves = "silk", armorColor = "gold", headwear = "healer_veil", back = "scrolls", backColor = "white", weapon = "medic_scepter" }),
+	set("healer", "C", "Cleric", "A cleric's robe over mail, the veil and a lantern that closes wounds.", { top = "cleric_robe", topColor = "ivory", trim = "gold", bottom = "long_skirt", bottomColor = "cream", shoes = "dress", gloves = "silk", armorColor = "silver", headwear = "healer_veil", back = "lantern", backColor = "gold", weapon = "mercy_lantern" }),
+	set("healer", "B", "Templar", "A holy tabard and a breastplate, warding gloves, a silver tiara, a white cape.", { top = "templar", topColor = "ivory", trim = "gold", bottom = "long_robe", bottomColor = "white", shoes = "curled", gloves = "ward_gloves", armorColor = "gold", headwear = "tiara", back = "long_cape", backColor = "ivory", weapon = "willow_rod" }),
+	set("healer", "A", "High Priest", "Vestments under holy plate, a sun on the chest, the mitre, a lantern of mercy.", { top = "priest", topColor = "ivory", trim = "gold", bottom = "long_robe", bottomColor = "white", shoes = "curled", gloves = "ward_gloves", armorColor = "gold", headwear = "mitre", extra = "necklace", back = "lantern", backColor = "gold", weapon = "jade_scepter" }),
+	set("healer", "S", "Saint of the Dawn", "A robe of dawn, gilded plate, a crown of light and a cape that glows at the hem.", { top = "dawn_robe", topColor = "white", trim = "gold", bottom = "long_robe", bottomColor = "ivory", shoes = "curled", gloves = "ward_gloves", armorColor = "gold", headwear = "dawn_crown", back = "dawn_cape", backColor = "ivory", weapon = "pilgrim_crescent" }),
+}
+local RANK_NUM = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
+-- (the sets by class and rank, and each as a preset on its class's shelf, before the old ones)
+local gearByClass: { [string]: { any } } = {}
+do
+	local tierPresets = {}
+	for _, g in Looks.GEAR_SETS do
+		gearByClass[g.cls] = gearByClass[g.cls] or {}
+		gearByClass[g.cls][RANK_NUM[g.rank]] = g
+		-- its accessories: the class's own of that grade (two at most)
+		local acc = {}
+		for _, a in Accessories.ofClass(g.cls) do
+			if a.grade == g.rank and #acc < (if RANK_NUM[g.rank] >= 4 then 1 else 2) then
+				table.insert(acc, a.id)
+			end
+		end
+		g.id = "tier_" .. g.cls .. "_" .. string.lower(g.rank)
+		g.acc = acc
+		table.insert(tierPresets, { id = g.id, cat = g.cls, rank = g.rank, tier = true, name = g.name, desc = g.desc, acc = acc, look = g.look })
+	end
+	table.move(Looks.PRESETS, 1, #Looks.PRESETS, #tierPresets + 1, tierPresets)
+	Looks.PRESETS = tierPresets
+end
+-- the class's gear set at a rank (1 E .. 6 S; unawakened wears E's), or nil
+function Looks.gearSet(class: string?, rank: number?): any
+	local row = class and gearByClass[class]
+	if not row then
+		return nil
+	end
+	return row[math.clamp(math.floor(rank or 1), 1, 6)]
+end
+
+-- (with the mesh kit each build has a body of its own: `torso` and `arms` are kit roles; pad is how
+-- far the clothes stand off it)
 Looks.BUILD = {
-	{ id = "slim", name = "Slim", pad = 0.04 },
+	{ id = "slim", name = "Slim", pad = 0.04, torso = "body_torso_slim" },
 	{ id = "regular", name = "Regular", pad = 0.08 },
-	{ id = "broad", name = "Broad", pad = 0.14 },
+	{ id = "athletic", name = "Athletic", pad = 0.1, torso = "body_torso_athletic" },
+	{ id = "broad", name = "Broad", pad = 0.14, torso = "body_torso_broad", arms = "thick" },
+	{ id = "heavy", name = "Heavy", pad = 0.16, torso = "body_torso_heavy", arms = "thick" },
+}
+-- the gear a look wears: its own pieces, or the class's gear tier at the life's rank (it grows as
+-- the Hunter ranks up: R6Rig.build reads opts.class and opts.rank)
+Looks.GEAR = {
+	{ id = "none", name = "My own outfit" },
+	{ id = "rank", name = "My class's gear at my rank" },
+}
+-- what a Hunter's rank shows on them: an aura that grows from E (faint) to S (intense), the eyes
+-- glowing from B, mana trailing a running A or S (client/PlayerFx)
+Looks.PRESENCE = {
+	{ id = "grow", name = "Grows with my rank" },
+	{ id = "plain", name = "Keep it plain" },
 }
 
 Looks.DEFAULT = {
@@ -606,6 +842,7 @@ Looks.DEFAULT = {
 	armor = "none", armorColor = "slate",
 	weapon = "none", extra = "none", build = "regular",
 	marks = "none", eyeGlow = "none", headwear = "none", back = "none", backColor = "charcoal", aura = "none",
+	gear = "none", presence = "grow",
 	accessories = {},
 }
 -- what a preset takes off when it doesn't name it (the outfit, not the person)
@@ -620,15 +857,16 @@ Looks.FIELDS = {
 	top = "TOPS", topColor = "PALETTE", trim = "PALETTE", bottom = "BOTTOMS", bottomColor = "PALETTE",
 	shoes = "SHOES", gloves = "GLOVES", armor = "ARMOR", armorColor = "PALETTE", weapon = "WEAPONS", extra = "EXTRAS", build = "BUILD",
 	marks = "MARKS", eyeGlow = "EYE_GLOW", headwear = "HEADWEAR", back = "BACK", backColor = "PALETTE", aura = "AURA",
+	gear = "GEAR", presence = "PRESENCE",
 }
 -- the order the creator shows them in, with their tab (each piece is followed by its colour)
 Looks.TABS = {
 	{ id = "presets", name = "Presets", presets = true, fields = {} },
-	{ id = "body", name = "Body", fields = { "skin", "build", "aura" } },
+	{ id = "body", name = "Body", fields = { "skin", "build", "presence", "aura" } },
 	{ id = "face", name = "Face", fields = { "face", "eyes", "eyeGlow", "brows", "marks", "extra" } },
 	{ id = "hair", name = "Head", fields = { "hair", "hairDye", "headwear" } },
 	{ id = "clothes", name = "Outfit", fields = { "top", "topColor", "trim", "bottom", "bottomColor", "shoes", "gloves" } },
-	{ id = "gear", name = "Gear", fields = { "armor", "armorColor", "back", "backColor", "weapon" } },
+	{ id = "gear", name = "Gear", fields = { "gear", "armor", "armorColor", "back", "backColor", "weapon" } },
 	{ id = "accessories", name = "Accessories", accessories = true, fields = {} },
 	{ id = "colors", name = "Colours", fields = { "topColor", "trim", "bottomColor", "armorColor", "backColor", "hairDye" } },
 }
@@ -638,10 +876,11 @@ Looks.LABELS = {
 	bottom = "Bottoms", bottomColor = "Bottoms color", shoes = "Shoes", gloves = "Gloves", armor = "Armor",
 	armorColor = "Armor color", weapon = "Weapon",
 	marks = "Scars and marks", eyeGlow = "Eye glow", headwear = "Headwear", back = "On your back", backColor = "Back color", aura = "Aura", accessories = "Accessories",
+	gear = "Gear tier", presence = "Rank presence",
 }
 
 local index: { [string]: { [any]: any } } = {}
-for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR", "FACE", "EYES", "BROWS", "TOPS", "BOTTOMS", "SHOES", "GLOVES", "ARMOR", "WEAPONS", "EXTRAS", "BUILD", "MARKS", "EYE_GLOW", "HEADWEAR", "BACK", "AURA", "PRESETS", "CLASSES", "CATEGORIES" } do
+for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR", "FACE", "EYES", "BROWS", "TOPS", "BOTTOMS", "SHOES", "GLOVES", "ARMOR", "WEAPONS", "EXTRAS", "BUILD", "MARKS", "EYE_GLOW", "HEADWEAR", "BACK", "AURA", "GEAR", "PRESENCE", "PRESETS", "CLASSES", "CATEGORIES" } do
 	local m = {}
 	for _, o in Looks[listName] do
 		m[o.id] = o
@@ -746,6 +985,27 @@ function Looks.applyPreset(look: any, presetId: string): any
 	return Looks.clean(out)
 end
 
+-- a look wearing a gear set (Looks.gearSet) over it: the set's whole outfit, and who you are
+-- (skin, face, hair, build, marks) and the accessories you picked stay
+function Looks.wearSet(look: any, g: any): any
+	local out = table.clone(look)
+	for k, v in Looks.OUTFIT_BLANK do
+		if k ~= "accessories" then
+			out[k] = v
+		end
+	end
+	for k, v in g.look do
+		if k ~= "build" or look.build == nil or look.build == "regular" then
+			out[k] = v
+		end
+	end
+	out.gear = "none"
+	out.accessories = if look.accessories and #look.accessories > 0 then look.accessories else g.acc
+	-- (what a rank shows of itself, the look's own aura and eye glow, are kept)
+	out.aura, out.eyeGlow, out.presence = look.aura, look.eyeGlow, look.presence
+	return Looks.clean(out)
+end
+
 -- the presets on a shelf (Looks.CATEGORIES), in order
 function Looks.presetsIn(cat: string): { any }
 	local out = {}
@@ -760,6 +1020,11 @@ end
 local RANK_OF = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
 -- the class's outfit for a rank (0 unawakened .. 6 S): the best of its presets at or under it
 function Looks.classPreset(class: string, rank: number?): string?
+	-- (the class's gear tier at that rank)
+	local g = Looks.gearSet(class, math.max(rank or 0, 1))
+	if g then
+		return g.id
+	end
 	local best, bestRank = nil, -1
 	local first, firstRank = nil, math.huge
 	for _, p in Looks.PRESETS do
@@ -867,7 +1132,34 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 			local any = Accessories.ofClass("any")
 			acc = Looks.toggleAccessory(acc, any[rand(1, #any)].id)
 		end
+		-- (armour and something on the back already: one accessory at most, so the rig stays light)
+		if l.armor ~= "none" and l.back ~= "none" and #acc > 1 then
+			acc = { acc[1] }
+		end
 		l.accessories = acc
+	end
+	-- most Hunters wear their class's gear at their rank (opts.rank, or one picked: E most often,
+	-- S rarely), a colour or two their own; the rest dress as they please
+	if class and (opts and opts.rank or rand(1, 20) <= 11) then
+		local r = opts and opts.rank
+		if not r then
+			local roll = rand(1, 100)
+			r = if roll <= 30 then 1 elseif roll <= 55 then 2 elseif roll <= 75 then 3 elseif roll <= 88 then 4 elseif roll <= 96 then 5 else 6
+		end
+		local g = Looks.gearSet(class.id, r)
+		if g then
+			local worn = Looks.wearSet(l, g)
+			worn.accessories = table.clone(g.acc)
+			if rand(1, 3) == 1 then
+				worn.trim = palette(class.trims)
+			end
+			if rand(1, 4) == 1 then
+				worn.topColor = palette(class.tops)
+			end
+			-- (the weapon is still the dice's own, or none)
+			worn.weapon = if rand(1, 4) > 1 then g.look.weapon or l.weapon else l.weapon
+			return worn
+		end
 	end
 	if civilian then
 		-- (never combat gear on a civilian, whatever the lists say)

@@ -60,12 +60,12 @@ Accessories.SLOTS = {
 Accessories.KINDS = {
 	head = { circlet = true },
 	ear = { earring = true, stud = true, hoop = true, feather = true },
-	neck = { amulet = true, fang = true, talisman = true, holy = true, token = true, coin = true, chain = true, key = true },
-	chest = { brooch = true, badge = true, ribbon = true, leaf = true, sun = true, medal = true },
+	neck = { amulet = true, fang = true, talisman = true, holy = true, token = true, coin = true, chain = true, key = true, crystal = true },
+	chest = { brooch = true, badge = true, ribbon = true, leaf = true, sun = true, medal = true, guild = true },
 	shoulder = { spaulder = true, mantle = true, stole = true, fur = true, veil = true },
 	wrist = { bracer = true, bracelet = true, beads = true, wrap = true },
 	hand = { ring = true },
-	waist = { belt = true, pouch = true, charm = true, tassel = true, book = true, quiver = true, knives = true, vial = true, censer = true, sash = true },
+	waist = { belt = true, pouch = true, charm = true, tassel = true, book = true, quiver = true, knives = true, vial = true, censer = true, sash = true, licence = true },
 	float = { crystal = true, orbs = true, rune = true, blades = true, feather = true, orb = true },
 }
 
@@ -183,6 +183,12 @@ A("acc_heart_of_dawn", "Heart of Dawn", "healer", "S", "neck", "holy", GOLD, { 2
 A("acc_last_light_ring", "Ring of the Last Light", "healer", "S", "hand", "ring", WHITE, { 255, 250, 230 }, { "vigor", "growth", "power" }, "Whoever wears it is the last to fall, and the first up.")
 
 -- ── ANYONE (luck, nerve, people) ──
+A("acc_vanguard_badge", "Vanguard Guild Badge", "fighter", "C", "chest", "guild", CRIMSON, EMBER, { "power", "guard", "heads" }, "A crimson shield on gold: the badge of a guild that goes in first.")
+A("acc_resonance_crystal", "Resonance Crystal", "mage", "A", "neck", "crystal", VIOLET, VIOLET, { "edge", "calm", "power", "heads" }, "A crystal that rings with every spell you cast near it.")
+A("acc_shadow_licence", "Unlisted Licence", "assassin", "D", "waist", "licence", DARK, VIOLET, { "power", "heads" }, "A licence with no guild on it, and a rank nobody checked.")
+A("acc_bulwark_badge", "Bulwark Guild Badge", "tanker", "D", "chest", "guild", STEEL, MANA, { "power", "guard" }, "A tower shield in steel. Worn on the side the blows come from.")
+A("acc_ranger_licence", "Field Ranger's Licence", "ranger", "E", "waist", "licence", { 200, 190, 150 }, GREEN, { "power" }, "Stamped for Gates in forests, swamps and anywhere with weather.")
+A("acc_dawn_crystal", "Dawnlight Crystal", "healer", "B", "neck", "crystal", { 255, 236, 170 }, { 255, 230, 150 }, { "power", "calm", "vigor", "ward" }, "It holds a little of the morning. Wounds close faster near it.")
 A("acc_lucky_coin", "Lucky Coin Charm", "any", "E", "neck", "coin", GOLD, nil, { "heads" }, "A coin with a hole in it, from a fortune teller in a night market.")
 A("acc_silver_studs", "Silver Studs", "any", "E", "ear", "stud", SILVER, nil, { "charm" }, "Small, bright, and good for first impressions.")
 A("acc_leather_band", "Plain Leather Band", "any", "E", "wrist", "bracelet", LEATHER, nil, { "ward" }, "A gift from someone who worries about you.")
@@ -198,6 +204,10 @@ A("acc_valour_medal", "Medal of Valour", "any", "B", "chest", "medal", GOLD, nil
 A("acc_fate_dice", "Fate-Bone Dice", "any", "A", "waist", "charm", BONE, nil, { "heads", "ward" }, "Two bone dice that never roll a one. Mostly.")
 A("acc_aurora_crystal", "Aurora Crystal", "any", "A", "float", "crystal", { 160, 255, 210 }, { 160, 255, 210 }, { "heads", "calm", "charm" }, "A crystal that shifts colour with your mood.")
 A("acc_gate_key", "Key to a Closed Gate", "any", "S", "neck", "key", GOLD, { 255, 220, 140 }, { "heads", "ward", "calm", "charm" }, "The only thing that ever came out of a Gate that closed from the inside.")
+-- (the Hunter's own things: a licence card on the belt, a guild's badge, a mana crystal at the neck)
+A("acc_licence_card", "Hunter's Licence Card", "any", "E", "waist", "licence", WHITE, MANA, { "ward", "charm" }, "Your photo, your rank, the Association's hologram. Clipped where the cordon can see it.")
+A("acc_guild_badge", "Guild Badge", "any", "C", "chest", "guild", GOLD, MANA, { "charm", "ward", "heads" }, "Your guild's shield in gold. Other guilds' Hunters nod when they see it.")
+A("acc_mana_pendant", "Mana Crystal Pendant", "any", "B", "neck", "crystal", SKY, MANA, { "calm", "heads", "ward" }, "A crystal from your first clear, caged in silver. It hums when a Gate is near.")
 A("acc_deep_pearl", "Pearl of the Deep Gate", "any", "S", "float", "orb", WHITE, SKY, { "heads", "charm", "calm", "ward" }, "A pearl the size of a fist, floating at your shoulder. The sea in it is still moving.")
 
 Accessories.list = list
@@ -354,7 +364,7 @@ function Accessories.requires(a: any): any?
 	return { form = forms }
 end
 
-local LOOK_KIND = { amulet = "stone", orb = "stone", crystal = "stone", orbs = "stone", fang = "token", holy = "token", coin = "token", medal = "token", censer = "bell", vial = "bell" }
+local LOOK_KIND = { amulet = "stone", orb = "stone", crystal = "stone", orbs = "stone", fang = "token", holy = "token", coin = "token", medal = "token", censer = "bell", vial = "bell", guild = "token", licence = "token" }
 -- every accessory as a gear item (the life sim's "charm" slot)
 function Accessories.gearList(): { any }
 	local out = {}
