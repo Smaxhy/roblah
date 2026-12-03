@@ -356,7 +356,37 @@ function HW.spawn(st: any, ctx: any): any
 		inc.rank = math.min(6, rank + 1) -- the red side is worse than the reading
 	end
 	table.insert(inc.timeline, { day = inc.day, stage = "appeared" })
+	HW.pickDungeon(cfg, inc)
 	return inc
+end
+
+-- (a pack with kinds of dungeon: pack.hunterWorld.dungeons, BitLeveling's Games/BitLeveling/
+-- DungeonTypes) what is behind the Gate: by what's really inside (its true rank), where it
+-- opened, how rare the place is, and whether it can be a Red Gate or a Double Dungeon. Picked
+-- from the incident itself, not the life's dice (nothing else the life rolls changes), and it
+-- says where the cards are: {gEnv} is the place, {gMonster} the ones who live there.
+function HW.pickDungeon(cfg: any, inc: any)
+	local DT = cfg and cfg.dungeons
+	if type(DT) ~= "table" or type(DT.pick) ~= "function" then
+		return
+	end
+	local key = table.concat({ tostring(inc.year), tostring(inc.day), tostring(inc.rank), tostring(inc.kind), tostring(inc.place), tostring(inc.placeName), tostring(inc.env), tostring(inc.monster), tostring(inc.district) }, "|")
+	local s = 7
+	for i = 1, #key do
+		s = (s * 31 + string.byte(key, i)) % 2147483647
+	end
+	s = s % 2147483646 + 1
+	local function rand(): number
+		s = (s * 48271) % 2147483647
+		return s / 2147483647
+	end
+	local id = DT.pick({ rank = inc.rank, kind = inc.kind, place = inc.place, urban = inc.urban }, rand)
+	local t = id and DT.byId and DT.byId[id]
+	if t then
+		inc.dungeon = id
+		inc.env = t.kind or inc.env
+		inc.monster = t.foes or inc.monster
+	end
 end
 
 -- ── stages 2-6: run it to the end ──────────────────────────────────────────
@@ -525,7 +555,15 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 		gCrowd = "",
 		gTime = "",
 		gWarn = "",
+		-- (a pack with kinds of dungeon: what the scouts saw inside, and its name)
+		gInside = "",
+		gDungeon = "",
 	}
+	local DT = cfg.dungeons
+	if inc.dungeon and type(DT) == "table" and type(DT.cardLine) == "function" then
+		t.gInside = DT.cardLine(inc.dungeon)
+		t.gDungeon = DT.title(inc.dungeon) or ""
+	end
 	-- (guilds) who holds the licence: pack.hunterWorld.guilds (Games/BitLeveling/Guilds.luau)
 	t.gOwner = inc.ownerName or t.gAssoc
 	t.gOwnerLine = if cfg.guilds and cfg.guilds.ownerLine then cfg.guilds.ownerLine(inc) else ""
@@ -569,7 +607,7 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	return t
 end
 
-function HW.headline(inc: any, cfg: any, scope: string?): (string, string)
+local function headlineOf(inc: any, cfg: any, scope: string?): (string, string)
 	local rw = rankWord(inc.readRank)
 	local where = inc.placeName .. ", " .. inc.city
 	local country = cfg.countries[inc.country] or {}
@@ -596,6 +634,21 @@ function HW.headline(inc: any, cfg: any, scope: string?): (string, string)
 	return string.format("%s Gate at %s cleared by %s.", rw, where, inc.guild or "a raid team"), "plain"
 end
 
+-- the news's line on an incident (and, for a pack with kinds of dungeon, what was inside a Gate
+-- that was gone into)
+function HW.headline(inc: any, cfg: any, scope: string?): (string, string)
+	local text, tone = headlineOf(inc, cfg, scope)
+	local DT = cfg and cfg.dungeons
+	local o = inc.outcome
+	if inc.dungeon and type(DT) == "table" and type(DT.title) == "function" and o ~= "zone_lost" and o ~= "break_spread" and o ~= "break_contained" then
+		local name = DT.title(inc.dungeon)
+		if name then
+			text ..= " Inside: " .. name .. "."
+		end
+	end
+	return text, tone
+end
+
 -- ── news, history ──────────────────────────────────────────────────────────
 function HW.addNews(life: any, tag: string, text: string, tone: string?, extra: any?)
 	local gw = HW.state(life)
@@ -617,6 +670,7 @@ end
 
 local function remember(gw: any, inc: any)
 	table.insert(gw.recent, {
+		dungeon = inc.dungeon,
 		n = inc.n,
 		year = inc.year,
 		rank = inc.readRank,
@@ -686,6 +740,7 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	gw.byEvent[eventId] = { n = inc.n, role = role, tokens = tokens, inc = {
 		n = inc.n, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.placeName, city = inc.city,
 		outcome = inc.outcome, dead = inc.casualties, year = inc.year, district = inc.district, broke = inc.broke == true,
+		dungeon = inc.dungeon,
 	} }
 	life.flags["hw_on_" .. eventId] = true
 	table.insert(life.queue, eventId)
@@ -1252,6 +1307,10 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 	if fams and #fams > 0 and (role == "raided" or role == "fought" or role == "held" or role == "helped") then
 		local fam = fams[1 + ((inc.n or 0) * 7 + inc.rank) % #fams]
 		sim:unlockCodex(life, { "lore_beast_" .. fam }, report)
+	end
+	-- (a pack with kinds of dungeon: the codex's page on the place, for whoever went in)
+	if inc.dungeon and (role == "raided" or role == "fought" or role == "entered") then
+		sim:unlockCodex(life, { "lx_dg_" .. tostring(inc.dungeon) }, report)
 	end
 	-- the incident board shows what you did there
 	for _, r in gw.recent do
