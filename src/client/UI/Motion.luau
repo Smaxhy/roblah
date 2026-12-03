@@ -373,7 +373,7 @@ local function cleanup(rec)
 	end
 	rec.cleaned = true
 	Motion.live -= 1
-	for _, h in rec.loops do
+	for _, h in table.clone(rec.loops) do
 		pcall(h.stop)
 	end
 	table.clear(rec.loops)
@@ -394,6 +394,16 @@ function Motion.own(button: Instance, handle: any)
 	local rec = records[button]
 	if rec and handle then
 		table.insert(rec.loops, handle)
+		-- (stopped early, it leaves the button's list: a button that changes moods all life long
+		-- doesn't collect them)
+		local stop = handle.stop
+		handle.stop = function()
+			local at = table.find(rec.loops, handle)
+			if at then
+				table.remove(rec.loops, at)
+			end
+			stop()
+		end
 	end
 	return handle
 end
@@ -525,6 +535,10 @@ function Motion.stateOf(button: Instance): any
 	if not rec then
 		return nil
 	end
+	-- (a destroyed button's attributes may not be readable any more)
+	local okKind, kind = pcall(function()
+		return button:GetAttribute("UiKind")
+	end)
 	return {
 		hover = rec.hover,
 		pressed = rec.pressed,
@@ -539,7 +553,7 @@ function Motion.stateOf(button: Instance): any
 		ring = rec.ring,
 		scale = rec.scale,
 		target = target(rec),
-		kind = button:GetAttribute("UiKind"),
+		kind = if okKind then kind else rec.opts.sound,
 	}
 end
 
@@ -801,7 +815,7 @@ function Motion.sweep(frame: Instance, color: Color3?, duration: number?)
 		Rotation = 0,
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0.82),
+			NumberSequenceKeypoint.new(0.5, 0.74),
 			NumberSequenceKeypoint.new(1, 1),
 		}),
 		Parent = band,

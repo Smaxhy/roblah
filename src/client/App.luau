@@ -1337,9 +1337,14 @@ function App.start()
 	-- (UI/Hud) THE YEAR BUTTON'S KEYS: Space, or Enter when no button is selected, or a pad's X,
 	-- on the life screen with nothing over it and nothing typed into. Tapped, a year; held, the
 	-- button's hold (2 or 5 years); Esc or a pad's B lets a hold go.
-	local AGE_KEYS = { [Enum.KeyCode.Space] = true, [Enum.KeyCode.Return] = true, [Enum.KeyCode.KeypadEnter] = true, [Enum.KeyCode.ButtonX] = true }
+	-- (by name: an EnumItem as a table key only works where the engine keeps one of each)
+	local AGE_KEYS = { Space = true, Return = true, KeypadEnter = true, ButtonX = true }
+	local function ageKey(input: any): boolean
+		local code = input and input.KeyCode
+		return code ~= nil and AGE_KEYS[code.Name] == true
+	end
 	function actions.ageKeyAllowed(input: any, processed: boolean?): boolean
-		if processed or not AGE_KEYS[input.KeyCode] then
+		if processed or not ageKey(input) then
 			return false
 		end
 		local okBox, box = pcall(function()
@@ -1373,7 +1378,7 @@ function App.start()
 		end
 	end)
 	UserInputService.InputEnded:Connect(function(input)
-		if AGE_KEYS[input.KeyCode] then
+		if ageKey(input) then
 			hud:holdEnd("key")
 		end
 	end)

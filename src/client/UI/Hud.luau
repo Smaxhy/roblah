@@ -703,6 +703,8 @@ function Hud:buildAgeButton(bar: any)
 		zIndex = 2,
 		-- (actions.ageUp plays the year's own sound)
 		sound = false,
+		-- (a second press in the same instant as the first, a bounce, is dropped: one year)
+		cooldown = 0.15,
 		onClick = function()
 			self:ageActivated()
 		end,
