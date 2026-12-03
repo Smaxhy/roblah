@@ -260,6 +260,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		return Kit.text({ Name = "Note", Text = text, RichText = true, FontFace = F.uiMedium, TextSize = 13, TextColor3 = color or C.sub, LayoutOrder = nextOrder(), Parent = parent or body })
 	end
 	local function button(parent: Instance, text: string, color: Color3, enabled: boolean, onClick: () -> (), order: number?, name: string?, sound: string?): TextButton
+		local light = color.R * 0.3 + color.G * 0.59 + color.B * 0.11 > 0.42
+		local ink = C.faint
+		if enabled then
+			ink = if light then C.onAccent else C.text
+		end
 		local b = new("TextButton", {
 			Name = name or "Act",
 			AutoButtonColor = false,
@@ -267,7 +272,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = if enabled then color else C.panelLo,
 			Text = text,
-			TextColor3 = if enabled then C.onAccent else C.faint,
+			TextColor3 = ink,
 			FontFace = F.display,
 			TextSize = 12,
 			LayoutOrder = order or 2,
@@ -773,7 +778,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end, 3, "Buy")
 			end
 		end
-		button(side, "VIEW", C.panelHi, true, function()
+		button(side, "VIEW", Color3.fromRGB(58, 66, 92), true, function()
 			openDetail(v)
 		end, 4, "View")
 	end
@@ -932,7 +937,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			end)
 			ItemPreview.item(spot, previewItem(v), { size = UDim2.new(1, -10, 0, 88), position = UDim2.fromOffset(5, 5), zIndex = Z + 1, corner = 7 })
 			label(spot, "ItemName", v.name or v.label or "?", 12, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 96), Size = UDim2.new(1, -16, 0, 16), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
-			local line = if name == "Featured_ending" then string.format('<font color="#f06e64">%s</font>  %s M', left(v.left), num(v.price)) elseif name == "Featured_hot" then string.format("%d bids · %s M", v.bids or 0, num(v.price)) else string.format('<font color="#ffc85a">%s</font> · %s M', if v.kind == "weapon" then string.format("power %.1f", v.power or 0) else (v.grade or "") .. "-rank", num(v.price))
+			local line = if name == "Featured_ending" then string.format('<font color="#f06e64">%s</font>  %s M', left(v.left), num(v.price)) elseif name == "Featured_hot" then string.format("%d bid%s · %s M", v.bids or 0, if v.bids == 1 then "" else "s", num(v.price)) else string.format('<font color="#ffc85a">%s</font> · %s M', if v.kind == "weapon" then string.format("power %.1f", v.power or 0) else (v.grade or "") .. "-rank", num(v.price))
 			label(spot, "Line", line, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 116), Size = UDim2.new(1, -16, 0, 18), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
 		end
 	end
@@ -1083,10 +1088,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		-- the spotlights (the first page, nothing filtered, a grid)
 		if (b.page or 1) == 1 and not anyFilter() and view == "grid" and #rows >= 4 then
+			local shown = {}
 			local function top(list: { any }, score: (any) -> number?, n: number): { any }
 				local scored = {}
 				for _, v in list do
-					local s = score(v)
+					local s = if shown[v.id] then nil else score(v)
 					if s then
 						table.insert(scored, { v = v, s = s })
 					end
@@ -1097,6 +1103,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				local out = {}
 				for i = 1, math.min(n, #scored) do
 					table.insert(out, scored[i].v)
+					shown[scored[i].v.id] = true
 				end
 				return out
 			end
@@ -1191,6 +1198,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		local lo = math.min(start, hist[1]) * 0.8
 		local n = #hist
+		local slots = math.max(n, 8)
 		local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 24), Size = UDim2.new(1, -24, 1, -50), ZIndex = Z, Parent = wrap })
 		for i, a in hist do
 			local h = math.clamp((a - lo) / math.max(1, hi - lo), 0.06, 1)
@@ -1198,8 +1206,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			new("Frame", {
 				Name = "Bar",
 				AnchorPoint = Vector2.new(0, 1),
-				Position = UDim2.new((i - 1) / n, 2, 1, 0),
-				Size = UDim2.new(1 / n, -4, h, 0),
+				Position = UDim2.new((i - 1) / slots, 2, 1, 0),
+				Size = UDim2.new(1 / slots, -4, h, 0),
 				BackgroundColor3 = if last then GOLD else MANA,
 				BackgroundTransparency = if last then 0 else 0.25,
 				BorderSizePixel = 0,
@@ -1789,12 +1797,20 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	-- (for the screen rig and the tests: drive it like a player)
 	local function rowAt(index: number?, want: ((any) -> boolean)?): any?
 		local rows = market and market.browse and market.browse.rows or {}
-		for i, v in rows do
-			if (index == nil and (want == nil or want(v))) or i == index then
-				return v
+		if index then
+			return rows[index]
+		end
+		-- (no index: the first that fits, a weapon with enchants before a plain one)
+		local plain = nil
+		for _, v in rows do
+			if want == nil or want(v) then
+				if v.kind == "weapon" and type(v.enchants) == "table" and #v.enchants > 0 then
+					return v
+				end
+				plain = plain or v
 			end
 		end
-		return nil
+		return plain
 	end
 	return {
 		tab = function(id: string)

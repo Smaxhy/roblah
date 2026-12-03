@@ -861,10 +861,72 @@ local STATES = {
 		end,
 	},
 	{
+		name = "market-detail",
+		note = "The Auction House, a listing's DETAIL: the enchanted Shiny large and turning, its price and clock, COMPARED with the weapon in your hand (green better, red worse), its enchants explained, its bids as a chart.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.detail()
+			h.wait(0.6)
+			h.assert(h.find("Detail") ~= nil, "no detail view")
+			h.assert(h.find("Compare") ~= nil, "no compare")
+		end,
+	},
+	{
+		name = "market-detail-more",
+		note = "The detail, further down: the compare against your weapon, its enchants, its bid chart.",
+		pack = "BitLeveling",
+		run = function(h)
+			local market = h.find("Market")
+			local scroll = market and market:FindFirstChild("Body", true)
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, 420)
+			end
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "market-buy",
+		note = "The Auction House: BUY IT NOW, the confirmation: the item, what you get, what you pay (no fee for you), your money after.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.tab("browse")
+			h.wait(0.2)
+			h.auction.buy()
+			h.wait(0.4)
+			h.assert(h.find("Confirm") ~= nil, "no confirmation")
+		end,
+	},
+	{
+		name = "market-bought",
+		note = "The Auction House: the moment it's yours, before it flies into your stash.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Back")
+			h.wait(0.2)
+			h.auction.bought()
+			h.wait(0.4)
+			h.assert(h.find("Bought") ~= nil, "no bought moment")
+		end,
+	},
+	{
+		name = "market-list",
+		note = "The Auction House, BROWSE as a LIST: each listing a row with a small model, its price, its timer, BID and BUY.",
+		pack = "BitLeveling",
+		run = function(h)
+			local bought = h.find("Bought")
+			if bought then
+				bought:Destroy()
+			end
+			h.auction.view("list")
+			h.wait(0.4)
+		end,
+	},
+	{
 		name = "market-bid",
 		note = "The Auction House: PLACE A BID on an enchanted Shiny, the least you can bid filled in.",
 		pack = "BitLeveling",
 		run = function(h)
+			h.auction.view("grid")
 			h.auction.bid()
 			h.wait(0.4)
 			h.assert(h.find("BidBox") ~= nil, "no bid box")

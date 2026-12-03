@@ -13,6 +13,8 @@
 			      frame = true     the rarity frame (its colour, a glow, the stars or SHINY tag)
 			      tag = true       the corner tag (★, ★★, ★★★, SHINY, or the gem's grade)
 			      corner = 8       the frame's corner radius
+			      speed = 0.55     the turn, in radians a second
+			      fit              how far back the camera sits (a weapon 0.74, a gem 1.1)
 		ItemPreview.weapon(parent, gearId, opts)    ItemPreview.gem(parent, kind, grade, opts)
 		ItemPreview.rarity(stars, shiny) -> { color, glow, label, name }
 		ItemPreview.gradeColor(grade) -> Color3
@@ -391,7 +393,7 @@ local function holder(parent: Instance?, opts: any, accent: Color3, tagText: str
 end
 
 -- point the camera at what's in the viewport, and start it turning
-local function frameUp(f: Frame, vp: ViewportFrame, model: Model, parts: { BasePart }, opts: any, roll: number): any
+local function frameUp(f: Frame, vp: ViewportFrame, model: Model, parts: { BasePart }, opts: any, roll: number, fit: number): any
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 30
 	cam.Parent = vp
@@ -410,7 +412,8 @@ local function frameUp(f: Frame, vp: ViewportFrame, model: Model, parts: { BaseP
 		axis = a,
 		perp = perp,
 		side = side,
-		dist = r / math.sin(math.rad(cam.FieldOfView / 2)) * 0.9,
+		-- (fit: how far back, against the bounding sphere; a blade across the view can come in close)
+		dist = r / math.sin(math.rad(cam.FieldOfView / 2)) * (opts.fit or fit),
 		angle = math.rad(-35),
 		roll = roll,
 		speed = opts.speed or 0.55,
@@ -490,7 +493,7 @@ function ItemPreview.weapon(parent: Instance?, gearId: string, opts: any?): any
 			end
 		end
 	end
-	return frameUp(f, vp, model, parts, opts, math.rad(-38))
+	return frameUp(f, vp, model, parts, opts, math.rad(-38), 0.74)
 end
 
 function ItemPreview.gem(parent: Instance?, kind: string, grade: number?, opts: any?): any
@@ -515,7 +518,7 @@ function ItemPreview.gem(parent: Instance?, kind: string, grade: number?, opts: 
 			table.insert(parts, d)
 		end
 	end
-	local h = frameUp(f, vp, model, parts, opts, 0)
+	local h = frameUp(f, vp, model, parts, opts, 0, 1.1)
 	-- (a gem stands upright: turn it around the world's up, not its own long way)
 	h.axis = Vector3.new(0, 1, 0)
 	h.perp = Vector3.new(0, 0.28, 1).Unit
