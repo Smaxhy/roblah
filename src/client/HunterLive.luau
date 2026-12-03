@@ -282,7 +282,15 @@ function HunterLive.start(opts: any?)
 		local yaw = (snap.id * 1.7) % (math.pi * 2)
 		-- the Gate stands on its edge, its face along the street, its bottom just off the ground
 		local center = CFrame.new(pos + Vector3.new(0, size / 2 + 1.5, 0)) * CFrame.Angles(0, yaw, 0)
-		local vfx = GateVfx.new(model, center, size / 2, { red = snap.red, rank = snap.rank })
+		-- (the kind of place it opens onto tints it, and clings to its rim: DungeonTypes.gateLook)
+		local look = nil
+		if snap.theme then
+			pcall(function()
+				local Types = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("DungeonTypes", 5) :: any)
+				look = Types.gateLook(snap.theme)
+			end)
+		end
+		local vfx = GateVfx.new(model, center, size / 2, { red = snap.red, rank = snap.rank, look = look })
 		vfx:open(1.8)
 		local core = vfx.core
 		local g: any = { id = snap.id, rank = snap.rank, pos = pos, size = size, model = model, core = core, vfx = vfx, center = center, snap = snap }

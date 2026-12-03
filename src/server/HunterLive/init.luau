@@ -462,7 +462,7 @@ function HunterLive.install(S)
 	local function snapshot(inc: any): any
 		return {
 			id = inc.id, rank = inc.readRank, trueRank = inc.rank, kind = inc.kind, stage = inc.stage,
-			pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }, label = inc.label, red = inc.red == true,
+			pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }, label = inc.label, red = inc.red == true, theme = inc.dungeon,
 			broke = inc.breakOut == true, closing = inc.closing == true, sealed = inc.sealed == true,
 			monsters = inc.monstersLeft or 0, startedAt = inc.wallStart, outcome = inc.outcome,
 			police = inc.police == true, assoc = inc.assoc == true, raid = inc.raidSent == true, inside = inc.inside == true,

@@ -19,19 +19,35 @@ Loader.globals = {
 }
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local DB = Loader.require(server.HunterLive.DungeonBuilder)
-local theme = process.args[1] or "cavern"
-for _, kind in DB.LAYOUT_KINDS do
-	for _, rank in { 1, 4, 6 } do
-		local plan = DB.plan({ rank = rank, kind = "raid", seed = 11 + rank, theme = theme, layout = kind, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = "orc_warlord" } } })
-		local ok, layout = pcall(DB.build, { theme = theme, rank = rank, seed = 5, origin = Vector3.new(0, -900, 0), parent = I.new("Folder"), stages = plan })
-		if not ok then
-			print(string.format("%-9s %d FAIL %s", kind, rank, tostring(layout)))
-		else
-			local kinds = {}
-			for _, st in plan do
-				table.insert(kinds, (st.shape or st.kind) .. (if st.event then "/" .. st.event else "") .. (if st.mid then "*" else "") .. (if st.branch then "<>" else ""))
+local Types = DB.Types
+local only = process.args[1]
+local worst = {}
+for _, t in Types.list do
+	if t.breakOnly or (only and only ~= t.id) then
+		continue
+	end
+	for _, kind in t.layouts do
+		for _, rank in t.ranks do
+			for _, red in { false, true } do
+				local plan = DB.plan({ rank = rank, kind = if red then "red" else "raid", seed = 11 + rank, theme = t.id, layout = kind, stages = { { kind = "halls", boss = "halls_c" }, { kind = "boss", boss = "orc_warlord" } } })
+				local ok, layout = pcall(DB.build, { theme = t.id, rank = rank, seed = 5, origin = Vector3.new(0, -900, 0), parent = I.new("Folder"), stages = plan })
+				if not ok then
+					print(string.format("%-10s %-9s %d FAIL %s", t.id, kind, rank, tostring(layout)))
+				else
+					local budget = DB.budget(plan, rank)
+					local share = layout.parts / budget
+					if layout.parts > budget then
+						print(string.format("%-10s %-9s %d OVER %d / %d", t.id, kind, rank, layout.parts, budget))
+					end
+					local key = kind
+					if not worst[key] or share > worst[key].share then
+						worst[key] = { share = share, text = string.format("%s %s rank %d: %d parts of %d, %d lights", t.id, kind, rank, layout.parts, budget, layout.lights) }
+					end
+				end
 			end
-			print(string.format("%-9s %d %-8s %5d parts / budget %5d  %d rooms: %s", kind, rank, layout.kind, layout.parts, DB.budget(plan, rank), #layout.rooms, table.concat(kinds, " ")))
 		end
 	end
+end
+for k, w in worst do
+	print(string.format("worst %-9s %s (%.0f%%)", k, w.text, w.share * 100))
 end
