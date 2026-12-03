@@ -1679,9 +1679,9 @@ def sweep_ring(prof, n=3.3, seg=28, axis="y", wobble=None):
 
 def band():
     """A cuff, a wrap, a strap round a limb, a belt, a bracelet, a headband: a soft flat band."""
-    prof = [(0.9, 0.5), (0.965, 0.44), (0.995, 0.3), (1.0, 0.0), (0.995, -0.3), (0.965, -0.44), (0.9, -0.5),
-            (0.72, -0.5), (0.68, -0.3), (0.68, 0.3), (0.72, 0.5)]
-    return sweep_ring(prof, 3.3, 20)
+    # (light: a character can wear twenty of them, wraps and straps and cuffs)
+    prof = [(0.92, 0.5), (0.985, 0.36), (1.0, 0.0), (0.985, -0.36), (0.92, -0.5), (0.7, -0.5), (0.7, 0.5)]
+    return sweep_ring(prof, 3.3, 16)
 
 
 def band_cord():
@@ -1696,16 +1696,14 @@ def band_cord():
 def band_wide():
     """A broad band (lamellae, faulds, a sash, a colour block): a flat face that leans out a little
     to its lower edge, which is rolled, like a lame of armour or a wrapped sash."""
-    prof = [(0.88, 0.5), (0.94, 0.46), (0.955, 0.36), (0.97, 0.0), (0.985, -0.3), (1.0, -0.42), (0.985, -0.48),
-            (0.93, -0.5), (0.76, -0.5), (0.74, 0.5)]
-    return sweep_ring(prof, 3.4, 22)
+    prof = [(0.88, 0.5), (0.95, 0.4), (0.97, 0.0), (1.0, -0.42), (0.93, -0.5), (0.76, -0.5), (0.74, 0.5)]
+    return sweep_ring(prof, 3.4, 18)
 
 
 def band_flare():
     """A hem or a cuff that flares at its lower edge (a robe's hem, a sleeve's trim, a boot's top)."""
-    prof = [(0.86, 0.5), (0.9, 0.42), (0.93, 0.15), (0.97, -0.2), (1.0, -0.38), (0.99, -0.47), (0.95, -0.5),
-            (0.8, -0.5), (0.76, 0.0), (0.74, 0.5)]
-    return sweep_ring(prof, 3.3, 22)
+    prof = [(0.86, 0.5), (0.92, 0.2), (0.97, -0.2), (1.0, -0.4), (0.95, -0.5), (0.8, -0.5), (0.74, 0.5)]
+    return sweep_ring(prof, 3.3, 18)
 
 
 def band_roll():
@@ -3324,8 +3322,8 @@ def pauldron_round():
     shell = Ellipsoid((0, 0.0, 0), (0.62, 0.42, 0.62))
     shell = Intersect(shell, HalfSpace((0, -0.22, 0), (0, -1, 0)))
     shell = Carve(shell, Ellipsoid((0, -0.2, 0), (0.55, 0.42, 0.55)), k=0.02)
-    rim = Torus((0, -0.21, 0), 0.6, 0.04, "y")
-    return unitf(skin_to(Union([shell, rim, Torus((0, 0.08, 0), 0.5, 0.025, "y")], k=0.02), 60, 420))
+    rim = Torus((0, -0.21, 0), 0.6, 0.05, "y")
+    return unitf(skin_to(Union([shell, rim], k=0.02), 60, 420))
 
 
 def pauldron_layered():
@@ -3464,12 +3462,12 @@ def mask_half():
     """A half mask over the nose and the mouth (thin, curved round the face from ear to ear): a
     notch over the bridge of the nose, a ridge down the middle, vents at the mouth."""
     outer = Intersect(Ellipsoid((0, -0.05, 0.42), (0.52, 0.5, 0.64)), HalfSpace((0, 0, 0.2), (0, 0, 1)))
-    s = Carve(outer, Ellipsoid((0, -0.05, 0.42), (0.47, 0.6, 0.58)), k=0.01)
+    s = Carve(outer, Ellipsoid((0, -0.05, 0.42), (0.42, 0.6, 0.5)), k=0.01)
     s = Carve(s, Cone((0, 0.5, -0.3), (0, 0.2, -0.2), 0.12, 0.04), k=0.04)
     s = Union([s, Capsule((0, 0.25, -0.2), (0, -0.4, -0.2), 0.03)], k=0.03)
     for x in (-0.16, 0.16):
         s = Carve(s, Capsule((x, -0.18, -0.25), (x * 1.3, -0.3, -0.24), 0.025), k=0.01)
-    return unitf(skin_to(Intersect(s, Box((0, -0.02, 0), (0.6, 0.46, 0.7))), 64, 480))
+    return unitf(skin_to(Intersect(s, Box((0, -0.02, 0), (0.6, 0.46, 0.7))), 56, 480))
 
 
 def circlet_ornate():

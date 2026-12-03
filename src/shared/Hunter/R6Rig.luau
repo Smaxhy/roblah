@@ -702,7 +702,7 @@ local function dressTop(ctx: any)
 			end
 			ctx.sleeved[side] = true
 		end
-		if top.bracers then
+		if top.bracers and ctx.look.gloves ~= "bracers" then
 			A("Bracer", V(1.13, 0.6, 1.13), at(0, -0.46, 0), LEATHER, LEA)
 		end
 		if top.wraps then
@@ -732,7 +732,7 @@ local function dressTop(ctx: any)
 		if top.cloak then
 			A("CloakShoulder", V(1.18, 0.52, 1.18), at(o * 0.03, 0.78, 0), shade(col, 0.82))
 		end
-		if top.lamellar then
+		if top.lamellar and not (ctx.tier and ctx.tier.shoulders) then
 			A("Sode", V(1.2, 0.4, 1.18), at(o * 0.07, 0.84, 0) * rot(0, 0, -10 * o), col)
 			A("Sode", V(1.24, 0.4, 1.22), at(o * 0.1, 0.46, 0) * rot(0, 0, -10 * o), shade(col, 0.86))
 		end
@@ -1609,7 +1609,7 @@ local function tierArmor(ctx: any, set: any)
 	end
 	-- the forearms (a gauntlet from the gloves covers them already)
 	local gl = ctx.look.gloves or "none"
-	local gauntleted = gl == "gauntlets" or gl == "claws" or gl == "rune_gauntlets" or gl == "shade_claws"
+	local gauntleted = gl == "gauntlets" or gl == "claws" or gl == "rune_gauntlets" or gl == "shade_claws" or gl == "bracers"
 	if set.bracers and not gauntleted and not ctx.top.bracers then
 		arms(function(A)
 			if set.bracers == "plate" then
