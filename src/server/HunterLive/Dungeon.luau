@@ -218,6 +218,11 @@ function Dungeon.install(L: any)
 	local byPlayer: { [Player]: any } = {}
 	local serial = 0
 	local teleId = 0
+	-- GOING IN TOGETHER (the group's own parts: further down, "GOING IN TOGETHER"). What a view, the
+	-- allies and the step ask of it is looked up here, once it's there.
+	local G: any = {}
+	-- (being carried: Engine/Carry's rules)
+	local Carry = Engine.Carry or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Carry"))
 
 	local folder = Instance.new("Folder")
 	folder.Name = "Dungeons"
@@ -316,7 +321,8 @@ function Dungeon.install(L: any)
 				end
 			end
 			if alive then
-				local host = inst.host
+				-- (their lead: the host, or whoever is still on their feet once the host isn't)
+				local host = (G.lead and G.lead(inst)) or inst.host
 				local hroot = host and host.Character and host.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				local root = r.model.PrimaryPart
 				if hroot and root then
@@ -450,7 +456,8 @@ function Dungeon.install(L: any)
 	D.hpOf = hpOf
 
 	local function viewOf(inst: any, player: Player?): any
-		local room = inst.rooms[inst.at]
+		-- (a party split at a fork: the side this player is on)
+		local room = (G.roomFor and G.roomFor(inst, player)) or inst.rooms[inst.at]
 		local left, total = 0, 0
 		if room then
 			total = room.total or 0
@@ -503,7 +510,7 @@ function Dungeon.install(L: any)
 			objective = "The raid is lost."
 		end
 		local w = player and L.walking[player]
-		return {
+		local out = {
 			id = inst.id,
 			state = inst.state,
 			title = inst.title,
@@ -534,11 +541,17 @@ function Dungeon.install(L: any)
 			end)(),
 			summary = if inst.done then { kills = inst.kills, seconds = math.floor((inst.endedAt or os.clock()) - inst.startedAt), dealt = math.floor(inst.dealt), taken = math.floor(inst.taken) } else nil,
 		}
+		-- (going in together: the team, who is carried, a fork left open, being down, the results)
+		if G.view then
+			G.view(inst, player, out)
+		end
+		return out
 	end
 
+	-- (to everyone still in it: whoever pulled out and is back outside isn't told any more)
 	local function tell(inst: any)
 		for player in inst.players do
-			if player.Parent then
+			if player.Parent and byPlayer[player] == inst then
 				L.event:FireClient(player, { dungeon = viewOf(inst, player) })
 			end
 		end
@@ -546,7 +559,7 @@ function Dungeon.install(L: any)
 	local function fxTo(inst: any, kind: string, data: any)
 		data.fx = kind
 		for player in inst.players do
-			if player.Parent then
+			if player.Parent and byPlayer[player] == inst then
 				L.event:FireClient(player, data)
 			end
 		end
@@ -990,21 +1003,15 @@ function Dungeon.install(L: any)
 		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
 	end
 
-	-- a room's monsters come out
-	local function wake(inst: any, index: number)
-		local room = inst.rooms[index]
-		if not room or room.state ~= "wait" then
-			return
-		end
+	-- what comes out when a room wakes, for so many Hunters: its waves, its traps, its event (a
+	-- room of the chain, or the other side of a fork a split party took: GOING IN TOGETHER)
+	local function fill(inst: any, room: any, players: number)
 		room.state = "active"
 		room.wokeAt = os.clock()
-		inst.at = index
-		syncStage(inst, room)
 		room.monsters = {}
 		room.total = 0
-		local players = playersIn(inst)
 		local story = storyOf(inst)
-		local sroom = story and story.rooms and story.rooms[index]
+		local sroom = story and story.rooms and story.rooms[room.index]
 		local spawns = room.layout.spawns or {}
 		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + 2 * (players - 1))
 		if room.kind == "boss" then
@@ -1039,6 +1046,19 @@ function Dungeon.install(L: any)
 		end
 		setTraps(inst, room)
 		startEvent(inst, room)
+	end
+	G.fill = fill
+
+	-- a room's monsters come out
+	local function wake(inst: any, index: number)
+		local room = inst.rooms[index]
+		if not room or room.state ~= "wait" then
+			return
+		end
+		inst.at = index
+		syncStage(inst, room)
+		fill(inst, room, playersIn(inst))
+		local story = storyOf(inst)
 		if room.mid then
 			spawnMid(inst, room)
 		end
@@ -1300,7 +1320,7 @@ function Dungeon.install(L: any)
 		if L.dropCrystal then
 			for i = 1, n do
 				local ang = i / n * math.pi * 2
-				L.dropCrystal(at + Vector3.new(math.cos(ang) * 6, 0, math.sin(ang) * 6), inst.rank, floorY)
+				L.dropCrystal(at + Vector3.new(math.cos(ang) * 6, 0, math.sin(ang) * 6), inst.rank, floorY, inst.id)
 			end
 		end
 	end
@@ -1912,10 +1932,12 @@ function Dungeon.install(L: any)
 		end
 		local w = L.walking[player]
 		local report = sim.newReport and sim.newReport() or { entries = {} }
-		local pay = CHEST_PAY[math.clamp(inst.rank, 1, 6)] * (if big then 3 else 1)
+		-- (a carried Hunter's chest is worth what it would be at their own rank: Engine/Carry)
+		local lootRank, mult = G.lootOf(inst, player)
+		local pay = math.max(1, math.floor(CHEST_PAY[math.clamp(lootRank, 1, 6)] * (if big then 3 else 1) * mult + 0.5))
 		local result: any = { money = pay, log = if big then string.format("You opened the boss's hoard: %d million won in mana stones.", pay) else string.format("You found a chest in the Gate: %d million won in mana stones.", pay) }
 		if math.random() < (if big then 0.55 else 0.12) then
-			result.loot = { rank = inst.rank, chance = 1 }
+			result.loot = { rank = lootRank, chance = 1 }
 			result.log ..= " And a weapon."
 		end
 		sim:applyResult(life, result, report)
@@ -1936,6 +1958,17 @@ function Dungeon.install(L: any)
 		end
 		S.pushTo(player, res)
 		local p = chest.body.Position
+		G.note(inst, player, { chests = 1, money = pay, weapons = if result.loot then 1 else 0, potions = if gotPotion then 1 else 0 })
+		if G.isGroup(inst) then
+			-- PERSONAL LOOT: everyone opens each chest for themselves. What you found is told to
+			-- you alone; the chest stays shut for the others, its prompt gone only for you.
+			L.event:FireClient(player, { fx = "loot", what = "chest", big = big or nil, at = { p.X, p.Y, p.Z }, pay = pay, weapon = result.loot ~= nil or nil, potion = gotPotion or nil, carried = inst.carried and inst.carried[player] ~= nil or nil })
+			pcall(function()
+				chest.model:SetAttribute("OpenedBy", (chest.model:GetAttribute("OpenedBy") or ",") .. tostring(player.UserId) .. ",")
+			end)
+			tell(inst)
+			return true
+		end
 		fxTo(inst, "chest", { player = player.UserId, big = big or nil, at = { p.X, p.Y, p.Z }, pay = pay, weapon = result.loot ~= nil or nil, potion = gotPotion or nil })
 		-- (the lid swings back for whoever looks)
 		if not chest.lidOpen then
@@ -2019,6 +2052,8 @@ function Dungeon.install(L: any)
 					if f then
 						f.down = st == "down"
 						f.fled = st == "fled"
+						-- (carried through it: their share of the raid's pay, Engine/Battle.finish)
+						f.carried = G.shareOf(inst, player)
 					end
 					if st == "down" and outcome == "lost" and alone then
 						-- nobody to carry them out
@@ -2031,6 +2066,8 @@ function Dungeon.install(L: any)
 					end
 				end
 			end
+			-- (whoever carried a Hunter through it: the carry bonus, on their life)
+			G.carryBonus(inst, outcome)
 			local reports = Battle.finish(sim, hostLife, lives, outcome, inst.reports)
 			for player in inst.players do
 				local life, session = lifeOfPlayer(player)
@@ -2042,9 +2079,14 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
-		-- whatever is still alive in there goes with the Gate
+		-- whatever is still alive in there goes with the Gate (a fork's other side too)
 		for _, room in inst.rooms do
 			for _, m in room.monsters or {} do
+				if hpOf(m) > 0 then
+					m.hum.Health = 0
+				end
+			end
+			for _, m in (room.side and room.side.monsters) or {} do
 				if hpOf(m) > 0 then
 					m.hum.Health = 0
 				end
@@ -2052,6 +2094,7 @@ function Dungeon.install(L: any)
 		end
 		inst.closeAt = os.clock() + (if outcome == "won" then EXIT_AFTER else 6)
 		endSurge(inst)
+		G.clearMarks(inst)
 		-- the end as the camera sees it (the cinematics client): the boss room, cleared or lost
 		if outcome == "won" or outcome == "lost" then
 			local last = inst.rooms[#inst.rooms]
@@ -2098,6 +2141,8 @@ function Dungeon.install(L: any)
 				pcall(Npcs.removeMonster, m)
 			end
 		end
+		-- (a fork's other side, where a split party fought; the marks where Hunters fell)
+		G.cleanup(inst)
 		for _, r in inst.allies or {} do
 			pcall(Npcs.removeResponder, r)
 		end
@@ -2365,6 +2410,8 @@ function Dungeon.install(L: any)
 				sayLines(inst, st.beats.enter)
 			end
 		end
+		-- (going in together: their own record of the run, and who is carried now)
+		G.onEnter(inst, player)
 		tell(inst)
 	end
 
@@ -2445,11 +2492,14 @@ function Dungeon.install(L: any)
 		end
 		inst.players[player] = "fled"
 		local life = lifeOfPlayer(player)
+		-- (going in together: you leave on your own, with what you got; the others are told)
+		G.onLeave(inst, player)
 		if #standing(inst) == 0 then
 			finish(inst, if life == inst.hostLife or true then "fled" else "lost")
 		else
 			-- (the others fight on; this one's part ends when the raid does)
 			tell(inst)
+			G.sendResults(inst, player, "fled")
 		end
 		putOutside(player)
 		inst.players[player] = "fled"
@@ -2465,6 +2515,8 @@ function Dungeon.install(L: any)
 			return true
 		end
 		inst.players[player] = "down"
+		-- (going in together: where they fell, a teammate can help them up)
+		G.onDown(inst, player)
 		if #standing(inst) == 0 then
 			finish(inst, "lost")
 		else
@@ -2523,12 +2575,15 @@ function Dungeon.install(L: any)
 			if killed then
 				inst.kills += 1
 			end
+			-- (and on their own record: the group's results)
+			G.note(inst, player, { dealt = amount, kills = if killed then 1 else 0 })
 		end
 	end
 	function D.took(player: Player, amount: number)
 		local inst = byPlayer[player]
 		if inst then
 			inst.taken += amount
+			G.note(inst, player, { taken = amount })
 		end
 	end
 
@@ -2564,7 +2619,8 @@ function Dungeon.install(L: any)
 	end
 	D.beyondExit = beyondExit
 	-- A FORK: whichever side is walked into is the room; the way into the other is sealed
-	local function chooseSide(inst: any, room: any, chosen: any)
+	-- (the side walked into becomes the room; the other is handed back)
+	local function takeSide(inst: any, room: any, chosen: any): any
 		room.chose = true
 		local other = if chosen == room.alt then room.layout else room.alt
 		if chosen == room.alt then
@@ -2575,6 +2631,10 @@ function Dungeon.install(L: any)
 			end
 			room.name = chosen.name or room.name
 		end
+		return other
+	end
+	-- (the way into the other side, sealed)
+	local function sealOther(inst: any, other: any)
 		local at = other and other.nearCF
 		if at then
 			local ow = (Builder and Builder.OPENING_WIDTH) or 20
@@ -2592,6 +2652,14 @@ function Dungeon.install(L: any)
 			fxTo(inst, "sealed", { at = v3t(at.Position) })
 			fxTo(inst, "story", { who = "", line = "Behind you, the other way closes. This is the way you chose.", tone = "plain" })
 		end
+	end
+	local function chooseSide(inst: any, room: any, chosen: any)
+		-- (going in together: a party's fork stays open a moment, and can split; GOING IN TOGETHER)
+		if G.isGroup(inst) then
+			G.openFork(inst, room, takeSide(inst, room, chosen))
+			return
+		end
+		sealOther(inst, takeSide(inst, room, chosen))
 	end
 	-- PLATFORMS: a Hunter below a floor of islands has fallen: put back where they last stood, for
 	-- a share of their Health (never the last of it)
@@ -2642,6 +2710,941 @@ function Dungeon.install(L: any)
 		end
 	end
 
+	-- an awake room, each step: its traps and its event, what falls in it (and what it leaves), its
+	-- waves, its boss, a run through it. True when it's done (nothing left, nothing still to come).
+	-- (a room of the chain, or the other side of a fork a split party took: GOING IN TOGETHER)
+	local function stepActive(inst: any, room: any, now: number, dt: number): boolean
+		local left = 0
+		if room.holdUntil and now >= room.holdUntil then
+			release(room)
+		end
+		if not room.holdUntil then
+			stepTraps(inst, room, now)
+			stepEvent(inst, room, now)
+			stepAffixes(inst, room, now, dt)
+		end
+		local waveLeft = 0
+		for _, m in table.clone(room.monsters) do
+			if not m.fallen and hpOf(m) <= 0 then
+				-- it comes apart where it fell; sometimes it leaves a crystal
+				m.fallen = true
+				local root = m.model.PrimaryPart
+				if root and m.elite and table.find(m.affixes or { m.elite }, "volatile") then
+					-- (a volatile elite bursts: the ring shows how far)
+					telegraph(inst, "circle", root.Position, { radius = 10, source = "elite" }, 1.1, m.def.dmg * 2, nil)
+				end
+				if root then
+					local p = root.Position
+					L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
+					local chance = if m.boss or m.mid then 1 elseif m.elite then 0.5 else (inst.dropChance or 0.3)
+					if L.dropCrystal and not m.summoned and math.random() < chance then
+						L.dropCrystal(p, m.rank, room.layout.floorY, inst.id)
+					end
+				end
+				task.delay(0.8, function()
+					pcall(Npcs.removeMonster, m)
+				end)
+			end
+			if hpOf(m) > 0 then
+				left += 1
+				if m.wave == room.wave then
+					waveLeft += 1
+				end
+				-- (a monster stays in its room: it doesn't follow you out through a door)
+				local root = m.model.PrimaryPart
+				if root and m.leash then
+					local off = root.Position - m.leash.center
+					if math.abs(off.X) > m.leash.size.X / 2 + 6 or math.abs(off.Z) > m.leash.size.Y / 2 + 6 or off.Y < -14 then
+						pcall(function()
+							m.model:PivotTo(CFrame.new(m.home + Vector3.new(0, 4, 0)))
+						end)
+					end
+				end
+			end
+		end
+		-- WAVES: half of this one down, and the next pours in
+		local waves = room.waves or {}
+		if not room.holdUntil and not room.dropping and (room.wave or 1) < #waves and waveLeft <= math.floor((room.waveSize or 0) / 2) then
+			startWave(inst, room, (room.wave or 1) + 1, waves[(room.wave or 1) + 1])
+			left = 0
+			for _, m in room.monsters do
+				if hpOf(m) > 0 then
+					left += 1
+				end
+			end
+			tell(inst)
+		end
+		local boss = if room.isSide then nil else inst.boss
+		if boss and boss.room == room.index then
+			local m = boss.m
+			local bossHp = hpOf(m)
+			if bossHp > 0 and not room.holdUntil then
+				-- its phases: harder as it is hurt (where they come: the boss's own, or evenly
+				-- spread when its rank gives it more than it names)
+				local ratio = bossHp / math.max(1, boss.maxHp or 1)
+				local want = 1
+				local named = (boss.def and boss.def.phases) or {}
+				for i = 1, boss.phases - 1 do
+					local cut = if #named >= boss.phases - 1 and named[i] and named[i].at then named[i].at else (1 - i / boss.phases)
+					if ratio <= cut then
+						want = i + 1
+					end
+				end
+				if want > boss.phase then
+					boss.phase = want
+					m.def.dmg *= 1.2
+					m.enraged = true
+					m.hum.WalkSpeed *= 1.12
+					local line = named[want - 1] and named[want - 1].line
+					if not line and inst.raid and not boss.mid and want >= 3 then
+						line = if want >= boss.phases then boss.name .. " stops holding anything back." else boss.name .. " changes. The air in the room goes heavy."
+					end
+					fxTo(inst, "bossPhase", { phase = want, name = boss.name, line = line, mid = boss.mid or nil })
+					local st = storyOf(inst)
+					if st and st.beats and st.beats.phase and not boss.mid then
+						sayLines(inst, st.beats.phase[want])
+					end
+					boss.nextPattern = now + 1.5
+				end
+				if now >= boss.nextPattern then
+					bossPattern(inst, now)
+				end
+				if now - (inst.toldAt or 0) > 0.25 and inst.bossHp ~= math.floor(bossHp) then
+					inst.bossHp = math.floor(bossHp)
+					inst.toldAt = now
+					tell(inst)
+				end
+			end
+		elseif left ~= room.leftSeen then
+			room.leftSeen = left
+			tell(inst)
+		end
+		-- a collapsing room is done when everyone is through it, or when it comes down (a
+		-- gauntlet's run the same: through the way on, or out of time)
+		local runEnd = if room.event == "collapse" then room.collapseAt elseif room.event == "gauntlet" then room.runAt else nil
+		if runEnd and inst.raid and not room.runDone then
+			local here = G.posIn(inst, room)
+			local through = #here > 0
+			for _, p in here do
+				if not beyondExit(room.layout, p) then
+					through = false
+				end
+			end
+			if through or now >= runEnd + (if room.event == "gauntlet" then 1.5 else 0) then
+				room.runDone = true
+				for _, m in room.monsters do
+					if hpOf(m) > 0 then
+						-- (buried: nothing to collect)
+						m.summoned = true
+						m.hum.Health = 0
+					end
+				end
+				left = 0
+				room.waves = {}
+				if room.event == "collapse" and now >= runEnd then
+					fxTo(inst, "collapse", { room = room.index, at = v3t(room.layout.center) })
+				end
+			end
+		end
+		local waiting = room.dropping or (room.restUntil ~= nil and now < room.restUntil) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
+		return left == 0 and not waiting
+	end
+
+	-- a Hunter freed: they fight on with you to the end of it (a room's cage, or the cage on the
+	-- other side of a fork a split party took)
+	local function freeCaptive(inst: any, room: any)
+		if room.captive then
+			local cap = room.captive
+			room.captive = nil
+			local r, who = cap.r, cap.who
+			if room.layout.cage then
+				pcall(function()
+					room.layout.cage:Destroy()
+				end)
+			end
+			if r and r.model and r.model.Parent and r.hum.Health > 0 then
+				local rank = math.clamp(inst.rank, 1, 6)
+				r.kind = "hunter"
+				r.fighter = true
+				r.dungeon = inst.id
+				r.rank = rank
+				r.hum.MaxHealth = ALLY_HP[rank]
+				r.hum.Health = ALLY_HP[rank] * 0.6
+				r.hum.WalkSpeed = 16
+				r.ally = { name = who.name, rank = rank, class = who.class, hp = 0, maxHp = ALLY_HP[rank], rescued = true }
+				r.hpNow, r.maxNow = r.hum.Health, r.hum.MaxHealth
+				r.model:SetAttribute("Captive", nil)
+				r.model:SetAttribute("Ally", who.name)
+				r.model:SetAttribute("Rank", rank)
+				r.slot = if #(inst.allies or {}) % 2 == 0 then 6 else -6
+				inst.allies = inst.allies or {}
+				table.insert(inst.allies, r)
+				inst.rescued = (inst.rescued or 0) + 1
+				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or at) })
+				fxTo(inst, "story", { who = who.name, line = "I owe you one. I'll see this Gate through with you.", tone = "party" })
+			end
+		end
+	end
+
+	-- ── GOING IN TOGETHER ────────────────────────────────────────────────────────
+	-- Hunters who walk a Gate together each keep their own way through it (docs/BITLEVELING.md,
+	-- "Going in together"; tests/group_dungeon_check):
+	--   * their own loadout, target and moves: nothing here touches them; a healer's heals and a
+	--     Tanker's Provoke reach whoever is near (server/HunterLive/init's playersIn, Npcs.provoked);
+	--   * A FORK stays open FORK_OPEN seconds once someone walks into one side: whoever walks into
+	--     the other side meanwhile takes it, and fights what's in it with whoever went that way
+	--     (the party splits; both ways meet in the hall past them). Nobody does: it's sealed, as
+	--     ever. The fork's room is done once both sides are (or once nobody is left on the other);
+	--   * PERSONAL LOOT: each Hunter opens each chest for themselves, and a crystal or a weapon
+	--     cache that falls is there for everyone in the party to take (D.claimDrop): nobody's
+	--     find is taken from anyone else;
+	--   * LEAVING ALONE: anyone may pull out, with what they got; the others fight on. The run ends
+	--     when the boss falls, or when nobody is left standing in it;
+	--   * HELP UP: where a Hunter fell, a teammate holds a prompt (REVIVE_HOLD seconds) to get them
+	--     back on their feet with REVIVE_HP of their Health. Nobody is put out for falling: they wait
+	--     for a hand, or leave with what they got;
+	--   * BEING CARRIED (Engine/Carry): a Hunter under the Gate's rank, in a party that holds it (a
+	--     player, or the raid's own party), is carried for the rest of the run: monsters look past
+	--     them, no blow takes more than Carry.CAP of their Health, their own blows are worth
+	--     Carry.DMG, their loot is their own rank's (times Carry.LOOT), their XP a share
+	--     (server/HunterLive/Progress), and whoever carried them through a cleared Gate gets a bonus;
+	--   * THE RESULTS: each Hunter's own record (kills, damage, loot, XP, the carry bonus), in the
+	--     view at the end (results) and to anyone who pulls out early (fx "groupResults").
+	local FORK_OPEN = 15
+	local REVIVE_HOLD = 3
+	local REVIVE_HP = 0.35
+	Dungeon.FORK_OPEN, Dungeon.REVIVE_HOLD, Dungeon.REVIVE_HP = FORK_OPEN, REVIVE_HOLD, REVIVE_HP
+	Npcs.CARRIED_AGGRO = Carry.AGGRO
+
+	local function nameOf(player: any): string
+		local ok, n = pcall(function()
+			return player.DisplayName
+		end)
+		if ok and type(n) == "string" and n ~= "" then
+			return n
+		end
+		local ok2, n2 = pcall(function()
+			return player.Name
+		end)
+		return if ok2 and type(n2) == "string" then n2 else "A Hunter"
+	end
+	local function rootPos(player: any): Vector3?
+		local ch = player and player.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		return root and root.Position
+	end
+	-- (a line to everyone in there but one)
+	local function sayToOthers(inst: any, player: any, line: string, tone: string?)
+		for p in inst.players do
+			if p ~= player and p.Parent and byPlayer[p] == inst then
+				L.event:FireClient(p, { fx = "story", who = "", line = line, tone = tone or "party" })
+			end
+		end
+	end
+
+	-- two or more Hunters have come into it
+	function G.isGroup(inst: any): boolean
+		return (inst.everN or 0) >= 2
+	end
+	-- who the raid's own party follows: the host, or whoever is still on their feet
+	function G.lead(inst: any): any
+		local h = inst.host
+		if h and inst.players[h] == "in" then
+			local ch = h.Character
+			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 then
+				return h
+			end
+		end
+		return standing(inst)[1] or h
+	end
+
+	-- THE RECORD: each Hunter's own run
+	function G.rec(inst: any, player: any): any
+		inst.recs = inst.recs or {}
+		local r = inst.recs[player]
+		if not r then
+			r = { userId = player.UserId, name = nameOf(player), rank = 0, kills = 0, dealt = 0, taken = 0, money = 0, weapons = 0, potions = 0, crystals = 0, chests = 0, xp = 0, downs = 0, revives = 0 }
+			inst.recs[player] = r
+			inst.recOrder = inst.recOrder or {}
+			table.insert(inst.recOrder, player)
+		end
+		return r
+	end
+	function G.note(inst: any, player: any, add: any)
+		if not inst or not player then
+			return
+		end
+		local r = G.rec(inst, player)
+		for k, v in add do
+			if type(v) == "number" then
+				r[k] = (r[k] or 0) + v
+			end
+		end
+	end
+	function G.results(inst: any, viewer: any): { any }
+		local list = {}
+		for _, p in inst.recOrder or {} do
+			local r = inst.recs[p]
+			local c = inst.carried and inst.carried[p]
+			table.insert(list, {
+				name = r.name, userId = r.userId, rank = r.rank,
+				kills = r.kills, dealt = math.floor(r.dealt), taken = math.floor(r.taken),
+				money = r.money, chests = r.chests, crystals = r.crystals, weapons = r.weapons, potions = r.potions,
+				xp = r.xp, downs = r.downs, revives = r.revives,
+				state = inst.players[p] or "gone",
+				-- (carried: the share of the pay they keep, in %)
+				carried = if c then math.floor(c.share * 100 + 0.5) else nil,
+				bonus = r.bonus,
+				me = (p == viewer) or nil,
+			})
+		end
+		return list
+	end
+
+	-- BEING CARRIED: on the body (monsters look past it: Npcs; the HUD's tag)
+	function G.dress(inst: any, player: any)
+		local c = inst.carried and inst.carried[player]
+		local ch = player.Character
+		if ch then
+			pcall(function()
+				ch:SetAttribute("Carried", if c and not inst.done then c.gap else nil)
+			end)
+		end
+	end
+	-- who is carried now (once carried, carried for the rest of the run)
+	function G.recarry(inst: any)
+		local ranks = {}
+		local top, topName = 0, nil
+		for p, st in inst.players do
+			if st ~= "fled" then
+				local rk = G.rec(inst, p).rank
+				ranks[p] = rk
+				if rk > top then
+					top, topName = rk, nameOf(p)
+				end
+			end
+		end
+		local b = inst.hostLife and inst.hostLife.battle
+		for i, a in (b and type(b.allies) == "table" and b.allies) or {} do
+			if not a.down then
+				local rk = math.clamp(math.floor(tonumber(a.rank) or 0), 0, 6)
+				ranks["ally:" .. i] = rk
+				if rk > top then
+					top, topName = rk, tostring(a.name or "your party")
+				end
+			end
+		end
+		local gate = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+		inst.carried = inst.carried or {}
+		for key, share in Carry.party(ranks, gate) or {} do
+			if type(key) ~= "string" and not inst.carried[key] then
+				local own = ranks[key]
+				inst.carried[key] = { own = own, gap = Carry.gap(own, gate), share = share, dmg = Carry.dmg(own, gate), by = topName }
+				G.dress(inst, key)
+				local line = Carry.words(own, gate, topName)
+				L.event:FireClient(key, { fx = "carried", line = line, gap = Carry.gap(own, gate), share = math.floor(share * 100 + 0.5) })
+				L.event:FireClient(key, { fx = "story", who = "", line = line, tone = "party" })
+				sayToOthers(inst, key, string.format("%s is being carried: stay close, the Gate is over their rank.", nameOf(key)))
+			end
+		end
+	end
+	-- someone came in: their record, who is carried now, and the others are told
+	function G.onEnter(inst: any, player: any)
+		inst.ever = inst.ever or {}
+		if not inst.ever[player] then
+			inst.ever[player] = true
+			inst.everN = (inst.everN or 0) + 1
+		end
+		local rec = G.rec(inst, player)
+		local session = S.sessions[player]
+		if session and L.rankOf then
+			local ok, rk = pcall(L.rankOf, session)
+			if ok and type(rk) == "number" then
+				rec.rank = rk
+			end
+		end
+		if G.isGroup(inst) and inst.players[player] == "in" then
+			sayToOthers(inst, player, string.format("%s is in with you.", rec.name))
+		end
+		G.recarry(inst)
+		G.dress(inst, player)
+	end
+	-- what a chest is worth to this Hunter: the rank it pays at, and a multiplier
+	function G.lootOf(inst: any, player: any): (number, number)
+		local gate = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+		local c = inst.carried and inst.carried[player]
+		if c then
+			return Carry.lootRank(c.own, gate), Carry.LOOT
+		end
+		return gate, 1
+	end
+	-- a carried Hunter's share of the raid's pay (Engine/Battle.finish), or nil
+	function G.shareOf(inst: any, player: any): number?
+		local c = inst.carried and inst.carried[player]
+		return c and c.share or nil
+	end
+	-- how many were carried through it (and stayed to the end), counted for the bonus
+	function G.carriedCount(inst: any, outcome: string): number
+		if outcome ~= "won" or not inst.carried then
+			return 0
+		end
+		local n = 0
+		for p in inst.carried do
+			local st = inst.players[p]
+			if st ~= nil and st ~= "fled" then
+				n += 1
+			end
+		end
+		return math.min(n, Carry.MAX_BONUS)
+	end
+	D.carriedCount = G.carriedCount
+	-- THE CARRY BONUS: whoever holds the Gate's rank and carried Hunters through it gets a token
+	-- from the Association (Carry.TOKEN, a carried Hunter), and a line on their Hunter Record
+	-- (HunterWorld's counts.carries; Engine/Party.fame counts it). Their Hunter XP for it is
+	-- server/HunterLive/Progress's (gateEnd).
+	function G.carryBonus(inst: any, outcome: string)
+		local n = G.carriedCount(inst, outcome)
+		if n <= 0 then
+			return
+		end
+		local gate = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+		for p, st in inst.players do
+			if st ~= "fled" and not inst.carried[p] and G.rec(inst, p).rank >= gate then
+				local life = lifeOfPlayer(p)
+				if life then
+					local money = Carry.TOKEN[gate] * n
+					local key = tostring(life.id)
+					local report = inst.reports[key] or sim.newReport()
+					inst.reports[key] = report
+					sim:applyResult(life, { money = money, log = string.format("You carried %d Hunter%s through a %s-rank Gate. The Association pays %d million won for it.", n, if n == 1 then "" else "s", RANK_LETTER[gate], money) }, report)
+					local ok, wst = pcall(HW.state, life)
+					if ok and type(wst) == "table" then
+						wst.counts = wst.counts or {}
+						wst.counts.carries = (wst.counts.carries or 0) + n
+					end
+					local rec = G.rec(inst, p)
+					rec.bonus = rec.bonus or {}
+					rec.bonus.money = money
+					rec.bonus.carried = n
+				end
+			end
+		end
+	end
+
+	-- HELP UP: where they fell, a prompt for a teammate to hold
+	function G.unmark(inst: any, player: any)
+		local mk = inst.marks and inst.marks[player]
+		if mk then
+			inst.marks[player] = nil
+			pcall(function()
+				mk:Destroy()
+			end)
+		end
+	end
+	function G.onDown(inst: any, player: any)
+		G.note(inst, player, { downs = 1 })
+		if not G.isGroup(inst) or #standing(inst) == 0 then
+			return
+		end
+		local here = rootPos(player)
+		local room = inst.rooms[inst.at]
+		local at = here or (room and room.layout.center) or inst.layout.entry.Position
+		G.unmark(inst, player)
+		local p = Instance.new("Part")
+		p.Name = "HelpUp"
+		p.Anchored = true
+		p.CanCollide = false
+		p.Size = Vector3.new(5, 0.3, 5)
+		p.CFrame = CFrame.new(at.X, (if room then room.layout.floorY else at.Y - 3) + 0.2, at.Z)
+		p.Material = Enum.Material.Neon
+		p.Color = Color3.fromRGB(120, 230, 170)
+		p.Transparency = 0.45
+		p.CastShadow = false
+		p:SetAttribute("Downed", player.UserId)
+		p:SetAttribute("Dungeon", inst.id)
+		local pp = Instance.new("ProximityPrompt")
+		pp.ActionText = "Help up"
+		pp.ObjectText = nameOf(player)
+		pp.HoldDuration = REVIVE_HOLD
+		pp.MaxActivationDistance = 10
+		pp.RequiresLineOfSight = false
+		pp.Parent = p
+		p.Parent = inst.layout.model or folder
+		pp.Triggered:Connect(function(helper: Player)
+			D.revive(helper, player)
+		end)
+		inst.marks = inst.marks or {}
+		inst.marks[player] = p
+		fxTo(inst, "down", { player = player.UserId, name = nameOf(player), at = v3t(at) })
+		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up.", nameOf(player)), "danger")
+		L.event:FireClient(player, { fx = "story", who = "", line = "You're down. A teammate can help you up, or you can leave with what you got.", tone = "danger" })
+	end
+	-- a teammate gets them back on their feet (where they fell, a share of their Health)
+	function D.revive(helper: Player, downed: Player): boolean
+		local inst = byPlayer[downed]
+		if not inst or inst.done or helper == downed or byPlayer[helper] ~= inst then
+			return false
+		end
+		if inst.players[downed] ~= "down" or inst.players[helper] ~= "in" then
+			return false
+		end
+		local hch = helper.Character
+		local hh = hch and hch:FindFirstChildOfClass("Humanoid")
+		local session = S.sessions[downed]
+		if not hh or hh.Health <= 0 or not session then
+			return false
+		end
+		local mk = inst.marks and inst.marks[downed]
+		local at = (mk and mk.Position) or rootPos(helper) or inst.layout.entry.Position
+		G.unmark(inst, downed)
+		local ch = L.spawnCharacter(downed, session, CFrame.new(at + Vector3.new(0, 3, 0)))
+		inst.players[downed] = "in"
+		local w = L.walking[downed]
+		if w then
+			w.dungeon = inst.id
+			-- (a breath to find their feet)
+			w.invulnUntil = os.clock() + 2
+		end
+		if ch then
+			ch:SetAttribute("Dungeon", inst.id)
+			ch:SetAttribute("Potions", (w and w.potions) or 0)
+			local h = ch:FindFirstChildOfClass("Humanoid")
+			if h then
+				h.Health = h.MaxHealth * REVIVE_HP
+			end
+		end
+		G.dress(inst, downed)
+		G.note(inst, helper, { revives = 1 })
+		fxTo(inst, "revived", { player = downed.UserId, by = helper.UserId, name = nameOf(downed), byName = nameOf(helper), at = v3t(at) })
+		fxTo(inst, "story", { who = "", line = string.format("%s helped %s back up.", nameOf(helper), nameOf(downed)), tone = "party" })
+		tell(inst)
+		return true
+	end
+
+	-- LEAVING ALONE: the others are told; the one who left gets their own results
+	function G.onLeave(inst: any, player: any)
+		G.unmark(inst, player)
+		G.dress(inst, player)
+		if G.isGroup(inst) and #standing(inst) > 0 then
+			sayToOthers(inst, player, string.format("%s pulled out, with what they found. The rest of you fight on.", nameOf(player)))
+		end
+	end
+	function G.sendResults(inst: any, player: any, state: string)
+		if not G.isGroup(inst) or not player.Parent then
+			return
+		end
+		L.event:FireClient(player, { fx = "groupResults", outcome = state, title = inst.title, rank = inst.rank, results = G.results(inst, player) })
+	end
+
+	-- A FORK, SPLIT: the other side stays open for a moment
+	function G.openFork(inst: any, room: any, other: any)
+		if not other or #standing(inst) < 2 then
+			sealOther(inst, other)
+			return
+		end
+		room.split = { untilT = os.clock() + FORK_OPEN, other = other, open = true }
+		fxTo(inst, "fork", { left = FORK_OPEN, at = v3t(other.center), room = room.index, name = other.name })
+		fxTo(inst, "story", { who = "", line = string.format("The way forks. The other side stays open for %d seconds: whoever goes that way fights it on their own, and you meet past it.", FORK_OPEN), tone = "plain" })
+	end
+	function G.closeFork(inst: any, room: any)
+		local split = room.split
+		if split and split.open then
+			split.open = false
+			room.split = nil
+			sealOther(inst, split.other)
+			tell(inst)
+		end
+	end
+	-- which side a standing Hunter is on (where they stand; walking back round counts)
+	local function sideWho(inst: any, room: any, side: any)
+		for _, p in standing(inst) do
+			local at = rootPos(p)
+			if at then
+				if insideRoom(side.layout, at) then
+					side.who[p] = true
+				elseif insideRoom(room.layout, at) then
+					side.who[p] = nil
+				end
+			end
+		end
+	end
+	-- where the Hunters on this side of a split fork stand (no split: everyone standing)
+	function G.posIn(inst: any, room: any): { Vector3 }
+		local side = if room.isSide then room elseif room.side and room.side.state == "active" then room.side else nil
+		local out = {}
+		for _, p in standing(inst) do
+			local at = rootPos(p)
+			if at then
+				local onSide = side ~= nil and side.who[p] == true
+				if onSide == (room.isSide == true) then
+					table.insert(out, at)
+				end
+			end
+		end
+		return out
+	end
+	-- the side a Hunter is fighting on, when it's the other one
+	function G.roomFor(inst: any, player: any): any
+		local room = inst.rooms[inst.at]
+		local side = room and room.side
+		if player and side and side.who[player] then
+			return side
+		end
+		return nil
+	end
+	-- the other side, cleared: what it leaves, and its own way on
+	local function openSideDoor(inst: any, side: any)
+		local door = side.door
+		side.door = nil
+		if door and door.Parent then
+			local dp = door.Position
+			pcall(function()
+				door:Destroy()
+			end)
+			fxTo(inst, "door", { room = side.index, at = v3t(dp), side = true })
+		end
+	end
+	function G.sideCleared(inst: any, room: any, side: any, abandoned: boolean?)
+		side.state = "cleared"
+		local at, floorY = side.layout.center, side.layout.floorY
+		if side.seal then
+			pcall(function()
+				side.seal:Destroy()
+			end)
+			side.seal = nil
+		end
+		if side.surge then
+			endSurge(inst)
+		end
+		if side.holdUntil then
+			release(side)
+		end
+		if abandoned then
+			for _, m in side.monsters do
+				if hpOf(m) > 0 then
+					m.summoned = true
+					m.hum.Health = 0
+				end
+			end
+			sayToOthers(inst, nil, "Nobody is left on the other side of the fork. What was still in there goes back into the dark.", "plain")
+		else
+			freeCaptive(inst, side)
+			if side.event == "vault" then
+				for k, spot in side.layout.chestSpots or { at } do
+					if k <= (if inst.rank >= 5 then 3 else 2) then
+						pcall(spawnChest, inst, spot, floorY, false)
+					end
+				end
+				rewardCrystals(inst, at, 2, floorY)
+			elseif side.event ~= "rest" and side.event ~= "collapse" then
+				if ((inst.id * 11 + side.index * 17 + 7) % 100) < (inst.chestOdds or 40) then
+					pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
+				end
+			end
+			fxTo(inst, "roomClear", { room = side.index, at = v3t(at), side = true })
+			local breath = if inst.raid then BREATH[inst.rank] else 0.18
+			for _, p in standing(inst) do
+				if side.who[p] then
+					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+					if h then
+						h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * breath)
+					end
+					L.event:FireClient(p, { fx = "story", who = "", line = if room.state == "active" then "Your side is clear. The way on is open: the others are still fighting on theirs." else "Your side is clear. The way on is open.", tone = "party" })
+				else
+					L.event:FireClient(p, { fx = "story", who = "", line = "The other side of the fork is clear.", tone = "party" })
+				end
+			end
+		end
+		openSideDoor(inst, side)
+		tell(inst)
+	end
+	-- each step of a fork's room: the other side taken while it's open, closed when it isn't,
+	-- fought while it's awake
+	function G.stepFork(inst: any, room: any, now: number, dt: number)
+		local split = room.split
+		if not split then
+			return
+		end
+		if split.open then
+			local went = {}
+			for _, p in standing(inst) do
+				local at = rootPos(p)
+				if at and insideRoom(split.other, at) then
+					table.insert(went, p)
+				end
+			end
+			if #went > 0 then
+				split.open = false
+				local other = split.other
+				local side = {
+					index = room.index, kind = room.kind, layout = other, door = other.door, state = "wait",
+					name = other.name or room.name, card = room.card, event = if inst.raid then other.event else nil,
+					isSide = true, who = {}, monsters = {},
+				}
+				local names = {}
+				for _, p in went do
+					side.who[p] = true
+					table.insert(names, nameOf(p))
+				end
+				room.side = side
+				fill(inst, side, #went)
+				fxTo(inst, "fork", { split = true, at = v3t(other.center), room = room.index, name = side.name, who = names })
+				fxTo(inst, "story", { who = "", line = string.format("The party splits: %s took the other way.", table.concat(names, " and ")), tone = "party" })
+				tell(inst)
+			elseif now >= split.untilT then
+				G.closeFork(inst, room)
+				return
+			end
+		end
+		local side = room.side
+		if side and side.state == "active" then
+			sideWho(inst, room, side)
+			if stepActive(inst, side, now, dt) then
+				G.sideCleared(inst, room, side)
+			end
+		end
+	end
+	-- the fork's room is cleared on this side: is it done? (not while the other side still fights)
+	function G.holdFork(inst: any, room: any, now: number): boolean
+		local split = room.split
+		if not split then
+			return false
+		end
+		if split.open then
+			-- (nobody took the other way: it closes now)
+			G.closeFork(inst, room)
+			return false
+		end
+		local side = room.side
+		if not side or side.state ~= "active" then
+			return false
+		end
+		if #G.posIn(inst, side) == 0 then
+			-- (nobody is left on the other side: a moment, then it's let go)
+			side.emptySince = side.emptySince or now
+			if now - side.emptySince >= 8 then
+				G.sideCleared(inst, room, side, true)
+				return false
+			end
+		else
+			side.emptySince = nil
+		end
+		if not room.heldSaid then
+			room.heldSaid = true
+			for _, p in standing(inst) do
+				if not side.who[p] then
+					L.event:FireClient(p, { fx = "story", who = "", line = "This side is clear. The others are still fighting on theirs: wait, or go back round and help.", tone = "party" })
+				end
+			end
+			tell(inst)
+		end
+		return true
+	end
+	-- the fork's room done: whatever is left of a split
+	function G.sideDone(inst: any, room: any)
+		if room.split and room.split.open then
+			G.closeFork(inst, room)
+		end
+		local side = room.side
+		if side and side.state == "active" then
+			G.sideCleared(inst, room, side, true)
+		end
+	end
+
+	-- WHAT A HUNTER SEES of the others (viewOf, for each of them)
+	function G.view(inst: any, player: any, out: any)
+		if not player then
+			return
+		end
+		local c = inst.carried and inst.carried[player]
+		if c then
+			out.carried = { gap = c.gap, share = math.floor(c.share * 100 + 0.5), own = c.own, by = c.by }
+		end
+		local down = inst.players[player] == "down"
+		if down then
+			out.down = true
+		end
+		if not G.isGroup(inst) then
+			return
+		end
+		local team = {}
+		for _, p in inst.recOrder or {} do
+			local st = inst.players[p]
+			if st then
+				local ch = p.Character
+				local h = ch and ch:FindFirstChildOfClass("Humanoid")
+				local r = inst.recs[p]
+				local cc = inst.carried and inst.carried[p]
+				table.insert(team, {
+					name = r.name, userId = r.userId, rank = r.rank,
+					hp = if st == "in" and h then math.max(0, math.floor(h.Health)) else 0,
+					maxHp = if h then math.max(1, math.floor(h.MaxHealth)) else 1,
+					state = st, carried = if cc then cc.gap else nil, me = (p == player) or nil,
+				})
+			end
+		end
+		out.team = team
+		local room = inst.rooms[inst.at]
+		local split = room and room.split
+		if split and not inst.done then
+			if split.open then
+				out.fork = { open = true, left = math.max(0, math.ceil(split.untilT - os.clock())), name = split.other.name }
+			elseif room.side then
+				local mine = room.side.who[player] == true
+				out.fork = { split = true, mine = mine or nil, otherLeft = (function()
+					local n = 0
+					for _, m in (if mine then room.monsters else room.side.monsters) or {} do
+						if hpOf(m) > 0 then
+							n += 1
+						end
+					end
+					return n
+				end)() }
+				if room.side.state == "active" and inst.state ~= "boss" then
+					local myRoom = if mine then room.side else room
+					local left = 0
+					for _, m in myRoom.monsters or {} do
+						if hpOf(m) > 0 then
+							left += 1
+						end
+					end
+					if left == 0 then
+						out.objective = "Your side is clear: wait for the others, or go back round and help"
+					end
+				end
+			end
+		end
+		if down and not inst.done then
+			out.objective = if #standing(inst) > 0 then "You're down: a teammate can help you up, or leave with what you got" else "You're down"
+		end
+		if inst.done then
+			out.results = G.results(inst, player)
+		end
+	end
+
+	-- the marks where Hunters fell, and the tag on whoever was carried, at the end
+	function G.clearMarks(inst: any)
+		for p in inst.marks or {} do
+			G.unmark(inst, p)
+		end
+		for p in inst.carried or {} do
+			G.dress(inst, p)
+		end
+	end
+	-- a Gate going away: the other side of a fork, where a split party fought
+	function G.cleanup(inst: any)
+		for _, room in inst.rooms do
+			local side = room.side
+			if side then
+				for _, m in side.monsters or {} do
+					pcall(Npcs.removeMonster, m)
+				end
+				if side.seal then
+					pcall(function()
+						side.seal:Destroy()
+					end)
+				end
+			end
+		end
+		G.clearMarks(inst)
+	end
+
+	-- PERSONAL LOOT: a crystal or a weapon cache that fell in a Gate (its "Dungeon" attribute):
+	-- may this Hunter take it, does it stay for the others, and what is it worth to them (the rank
+	-- it pays at, a multiplier: a carried Hunter's are their own rank's, times Carry.LOOT).
+	-- server/HunterLive/init's pickUp asks; a drop in the street is as ever.
+	function D.claimDrop(player: Player, c: Instance): (boolean, boolean, number?, number?)
+		local id = c:GetAttribute("Dungeon")
+		if id == nil then
+			return true, false, nil, 1
+		end
+		local inst = byPlayer[player]
+		if not inst or inst.id ~= id then
+			-- (a Gate's drop is for those in it, while it's there)
+			return instances[id] == nil, false, nil, 1
+		end
+		local rank = tonumber(c:GetAttribute("Rank")) or inst.rank
+		local cc = inst.carried and inst.carried[player]
+		local r2, mult = nil, 1
+		if cc then
+			r2, mult = math.max(1, math.min(rank, cc.own)), Carry.LOOT
+		end
+		if not G.isGroup(inst) then
+			return true, false, r2, mult
+		end
+		local taken = tostring(c:GetAttribute("TakenBy") or ",")
+		if string.find(taken, "," .. tostring(player.UserId) .. ",", 1, true) then
+			return false, true, nil, nil
+		end
+		taken ..= tostring(player.UserId) .. ","
+		c:SetAttribute("TakenBy", taken)
+		-- (it stays till everyone still in there has had theirs)
+		local keep = false
+		for p, st in inst.players do
+			if st ~= "fled" and p.Parent and not string.find(taken, "," .. tostring(p.UserId) .. ",", 1, true) then
+				keep = true
+			end
+		end
+		return true, keep, r2, mult
+	end
+	-- what a Hunter took in there (on their record; in a party, a popup of their own)
+	function D.gained(player: Player, kind: string, pay: number?, rank: number?)
+		local inst = byPlayer[player]
+		if not inst then
+			return
+		end
+		if kind == "weapon" then
+			G.note(inst, player, { weapons = 1 })
+		else
+			G.note(inst, player, { crystals = 1, money = pay or 0 })
+		end
+		if G.isGroup(inst) then
+			L.event:FireClient(player, { fx = "loot", what = kind, pay = pay, rank = rank, carried = (inst.carried and inst.carried[player] ~= nil) or nil })
+		end
+	end
+	-- a blow on a carried Hunter: never more than Carry.CAP of their Health
+	function D.shieldCarried(victim: Player, amount: number, maxHp: number): number
+		local inst = byPlayer[victim]
+		local c = inst and not inst.done and inst.carried and inst.carried[victim]
+		if not c then
+			return amount
+		end
+		return math.min(amount, math.max(1, (maxHp or 0) * Carry.CAP))
+	end
+	-- what a carried Hunter's own blows are worth on a Gate's monster (1: anyone else's)
+	function D.carryDmgOf(life: any, m: any): number
+		local inst = m and m.dungeon and instances[m.dungeon]
+		if not inst or not inst.carried or not life then
+			return 1
+		end
+		for p, c in inst.carried do
+			if lifeOfPlayer(p) == life then
+				return c.dmg or 1
+			end
+		end
+		return 1
+	end
+	-- is this Hunter carried in the Gate they're in ({ own, gap, share, dmg, by }), and in which
+	function D.carryOf(player: Player): (any, any)
+		local inst = byPlayer[player]
+		return inst and inst.carried and inst.carried[player], inst
+	end
+	-- Hunter XP that came while in there (server/HunterLive/Progress's grant): on their record
+	function D.noteXp(player: Player, gain: number, why: string, inst0: any?)
+		local inst = inst0 or byPlayer[player]
+		if not inst or not inst.recs or not inst.recs[player] or (gain or 0) <= 0 then
+			return
+		end
+		local r = inst.recs[player]
+		r.xp += gain
+		if why == "carry" then
+			r.bonus = r.bonus or {}
+			r.bonus.xp = (r.bonus.xp or 0) + gain
+		end
+	end
+	D.group = G
+
 	-- a room is done: what it leaves, the way on, a breath
 	local function roomDone(inst: any, room: any, now: number)
 		room.state = "cleared"
@@ -2690,37 +3693,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		-- a Hunter freed: they fight on with you to the end of it
-		if room.captive then
-			local cap = room.captive
-			room.captive = nil
-			local r, who = cap.r, cap.who
-			if room.layout.cage then
-				pcall(function()
-					room.layout.cage:Destroy()
-				end)
-			end
-			if r and r.model and r.model.Parent and r.hum.Health > 0 then
-				local rank = math.clamp(inst.rank, 1, 6)
-				r.kind = "hunter"
-				r.fighter = true
-				r.dungeon = inst.id
-				r.rank = rank
-				r.hum.MaxHealth = ALLY_HP[rank]
-				r.hum.Health = ALLY_HP[rank] * 0.6
-				r.hum.WalkSpeed = 16
-				r.ally = { name = who.name, rank = rank, class = who.class, hp = 0, maxHp = ALLY_HP[rank], rescued = true }
-				r.hpNow, r.maxNow = r.hum.Health, r.hum.MaxHealth
-				r.model:SetAttribute("Captive", nil)
-				r.model:SetAttribute("Ally", who.name)
-				r.model:SetAttribute("Rank", rank)
-				r.slot = if #(inst.allies or {}) % 2 == 0 then 6 else -6
-				inst.allies = inst.allies or {}
-				table.insert(inst.allies, r)
-				inst.rescued = (inst.rescued or 0) + 1
-				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or at) })
-				fxTo(inst, "story", { who = who.name, line = "I owe you one. I'll see this Gate through with you.", tone = "party" })
-			end
-		end
+		freeCaptive(inst, room)
 		inst.state = "cleared"
 		if room.door then
 			local dp = room.door.Position
@@ -2750,6 +3723,8 @@ function Dungeon.install(L: any)
 				pcall(spawnChest, inst, a.chestSpot, a.floorY or floorY, false)
 			end
 		end
+		-- (a fork a split party took both ways of: the other side's way on, and what it leaves)
+		G.sideDone(inst, room)
 		-- the party catches its breath
 		local breath = if inst.raid then BREATH[inst.rank] else 0.18
 		for _, player in standing(inst) do
@@ -2828,139 +3803,10 @@ function Dungeon.install(L: any)
 					wake(inst, inst.at)
 				end
 			elseif room and room.state == "active" then
-				local left = 0
-				if room.holdUntil and now >= room.holdUntil then
-					release(room)
-				end
-				if not room.holdUntil then
-					stepTraps(inst, room, now)
-					stepEvent(inst, room, now)
-					stepAffixes(inst, room, now, dt)
-				end
-				local waveLeft = 0
-				for _, m in table.clone(room.monsters) do
-					if not m.fallen and hpOf(m) <= 0 then
-						-- it comes apart where it fell; sometimes it leaves a crystal
-						m.fallen = true
-						local root = m.model.PrimaryPart
-						if root and m.elite and table.find(m.affixes or { m.elite }, "volatile") then
-							-- (a volatile elite bursts: the ring shows how far)
-							telegraph(inst, "circle", root.Position, { radius = 10, source = "elite" }, 1.1, m.def.dmg * 2, nil)
-						end
-						if root then
-							local p = root.Position
-							L.fx("kill", { at = { p.X, p.Y, p.Z }, rank = m.rank, kind = m.kind })
-							local chance = if m.boss or m.mid then 1 elseif m.elite then 0.5 else (inst.dropChance or 0.3)
-							if L.dropCrystal and not m.summoned and math.random() < chance then
-								L.dropCrystal(p, m.rank, room.layout.floorY)
-							end
-						end
-						task.delay(0.8, function()
-							pcall(Npcs.removeMonster, m)
-						end)
-					end
-					if hpOf(m) > 0 then
-						left += 1
-						if m.wave == room.wave then
-							waveLeft += 1
-						end
-						-- (a monster stays in its room: it doesn't follow you out through a door)
-						local root = m.model.PrimaryPart
-						if root and m.leash then
-							local off = root.Position - m.leash.center
-							if math.abs(off.X) > m.leash.size.X / 2 + 6 or math.abs(off.Z) > m.leash.size.Y / 2 + 6 or off.Y < -14 then
-								pcall(function()
-									m.model:PivotTo(CFrame.new(m.home + Vector3.new(0, 4, 0)))
-								end)
-							end
-						end
-					end
-				end
-				-- WAVES: half of this one down, and the next pours in
-				local waves = room.waves or {}
-				if not room.holdUntil and not room.dropping and (room.wave or 1) < #waves and waveLeft <= math.floor((room.waveSize or 0) / 2) then
-					startWave(inst, room, (room.wave or 1) + 1, waves[(room.wave or 1) + 1])
-					left = 0
-					for _, m in room.monsters do
-						if hpOf(m) > 0 then
-							left += 1
-						end
-					end
-					tell(inst)
-				end
-				local boss = inst.boss
-				if boss and boss.room == room.index then
-					local m = boss.m
-					local bossHp = hpOf(m)
-					if bossHp > 0 and not room.holdUntil then
-						-- its phases: harder as it is hurt (where they come: the boss's own, or evenly
-						-- spread when its rank gives it more than it names)
-						local ratio = bossHp / math.max(1, boss.maxHp or 1)
-						local want = 1
-						local named = (boss.def and boss.def.phases) or {}
-						for i = 1, boss.phases - 1 do
-							local cut = if #named >= boss.phases - 1 and named[i] and named[i].at then named[i].at else (1 - i / boss.phases)
-							if ratio <= cut then
-								want = i + 1
-							end
-						end
-						if want > boss.phase then
-							boss.phase = want
-							m.def.dmg *= 1.2
-							m.enraged = true
-							m.hum.WalkSpeed *= 1.12
-							local line = named[want - 1] and named[want - 1].line
-							if not line and inst.raid and not boss.mid and want >= 3 then
-								line = if want >= boss.phases then boss.name .. " stops holding anything back." else boss.name .. " changes. The air in the room goes heavy."
-							end
-							fxTo(inst, "bossPhase", { phase = want, name = boss.name, line = line, mid = boss.mid or nil })
-							local st = storyOf(inst)
-							if st and st.beats and st.beats.phase and not boss.mid then
-								sayLines(inst, st.beats.phase[want])
-							end
-							boss.nextPattern = now + 1.5
-						end
-						if now >= boss.nextPattern then
-							bossPattern(inst, now)
-						end
-						if now - (inst.toldAt or 0) > 0.25 and inst.bossHp ~= math.floor(bossHp) then
-							inst.bossHp = math.floor(bossHp)
-							inst.toldAt = now
-							tell(inst)
-						end
-					end
-				elseif left ~= room.leftSeen then
-					room.leftSeen = left
-					tell(inst)
-				end
-				-- a collapsing room is done when everyone is through it, or when it comes down (a
-				-- gauntlet's run the same: through the way on, or out of time)
-				local runEnd = if room.event == "collapse" then room.collapseAt elseif room.event == "gauntlet" then room.runAt else nil
-				if runEnd and inst.raid and not room.runDone then
-					local through = #standing(inst) > 0
-					for _, p in standingAt(inst) do
-						if not beyondExit(room.layout, p) then
-							through = false
-						end
-					end
-					if through or now >= runEnd + (if room.event == "gauntlet" then 1.5 else 0) then
-						room.runDone = true
-						for _, m in room.monsters do
-							if hpOf(m) > 0 then
-								-- (buried: nothing to collect)
-								m.summoned = true
-								m.hum.Health = 0
-							end
-						end
-						left = 0
-						room.waves = {}
-						if room.event == "collapse" and now >= runEnd then
-							fxTo(inst, "collapse", { room = room.index, at = v3t(room.layout.center) })
-						end
-					end
-				end
-				local waiting = room.dropping or (room.restUntil ~= nil and now < room.restUntil) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
-				if left == 0 and not waiting then
+				-- (a fork a split party took both ways of: the other side is fought too, and the
+				-- room isn't done till both sides are: GOING IN TOGETHER)
+				G.stepFork(inst, room, now, dt)
+				if stepActive(inst, room, now, dt) and not G.holdFork(inst, room, now) then
 					roomDone(inst, room, now)
 				end
 			end
