@@ -762,6 +762,44 @@ do
 	check(G.state(s).guild == "crimson_kite" and s.career.rank >= 3, "poached: another guild, the same rank")
 	local rq = G.quit(sim, s)
 	check(rq ~= nil and s.career == nil and G.state(s).guild == nil and not s.flags.gd_member, "leaving: no career, no guild")
+	-- a scout's letter: a guild comes looking for a licensed Hunter who isn't in one
+	local sc = hunter(6211, 3, nil, "seoul_mapo")
+	local pickG = G.scoutFor(sim, sc)
+	local fitsTier = pickG ~= nil and Guilds.TIERS[pickG.tier].minRank <= 4 and table.find(pickG.districts, "seoul_mapo") ~= nil
+	check(fitsTier, "a scout's letter comes from a guild of your city that takes your rank (" .. tostring(pickG and pickG.name) .. ")")
+	local letters, tiersSeen = 0, {}
+	for i = 1, 30 do
+		local l = hunter(6400 + i, 1 + (i % 5), nil, "seoul_gangnam")
+		local g = G.scoutFor(sim, l)
+		if g then
+			letters += 1
+			tiersSeen[g.tier] = (tiersSeen[g.tier] or 0) + 1
+		end
+	end
+	check(letters >= 25 and (tiersSeen.small or 0) > 0 and ((tiersSeen.major or 0) + (tiersSeen.top or 0)) > 0, string.format("scouts write to E- to A-ranks alike, from small guilds to big ones (%d letters: small %d, mid %d, major %d, top %d)", letters, tiersSeen.small or 0, tiersSeen.mid or 0, tiersSeen.major or 0, tiersSeen.top or 0))
+	if pickG then
+		G.state(sc).offer = { id = pickG.id, year = sc.year, kind = "recruit" }
+		local okV, vo = pcall(G.view, sim, sc)
+		local o = okV and vo and vo.offer
+		check(o ~= nil and o.kind == "recruit" and o.guild and o.guild.id == pickG.id and o.salary > 0 and type(o.role) == "string" and #o.perks >= 2 and type(o.gates) == "string",
+			"the offer on the table is in the view: the guild, the role, the pay, its Gates and its perks" .. (if o then string.format(" (%s, %s, %s)", o.role, tostring(o.salary), o.gates) else ""))
+		G.op(sim, sc, { guild = "decline" }, {})
+		check(G.state(sc).offer == nil and G.state(sc).guild == nil and (G.state(sc).declined or {})[pickG.id] == sc.year, "a letter declined: no guild, and that guild doesn't write again for a while")
+		G.state(sc).offer = { id = pickG.id, year = sc.year, kind = "recruit" }
+		G.op(sim, sc, { guild = "recruit" }, {})
+		check(G.state(sc).guild == pickG.id and sc.career ~= nil and sc.flags.gd_member == true, "a letter signed: you're in, on its career ladder")
+	end
+	-- the directory at 120 guilds: short entries, with the people you know and each guild's name over the years
+	local dv = G.view(sim, sc)
+	local e = dv.directory[1]
+	local size = #serde.encode("json", dv.directory)
+	check(e and e.history == nil and type(e.grade) == "number" and type(e.trend) == "table" and #e.trend >= 2 and size < 90000, string.format("the directory's entries are short (%d guilds, %d bytes), with a grade and a trend", #dv.directory, size))
+	local t0 = os.clock()
+	for _ = 1, 20 do
+		G.view(sim, sc)
+	end
+	local ms = (os.clock() - t0) / 20 * 1000
+	check(ms < 40, string.format("the guild view builds quickly at this scale (%.1f ms)", ms))
 	-- the jobs list and old saves
 	local j = hunter(6301, 3, nil, "busan")
 	sim:joinCareer(j, "guild_hunter")
