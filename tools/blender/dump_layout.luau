@@ -390,45 +390,6 @@ if table.find(process.args, "census") then
 	return
 end
 
-local layout = { monsters = {}, weapons = {}, rigs = {}, roles = MeshLibrary.ROLES }
-for r = 1, 6 do
-	for _, kind in Monsters.KINDS[r] do
-		local model = Monsters.build(kind)
-		local d = Monsters.DEFS[kind]
-		table.insert(layout.monsters, { kind = kind, name = d.name, rank = r, gait = d.gait, family = d.family, parts = partsOf(model, model.PrimaryPart.CFrame, d.gait) })
-	end
-end
--- the bosses (BossScenes: a monster kind stood up 10 to 30 studs tall in its own room), each with
--- the extra detail a boss wears (Monsters.bossDetail), and how tall it stands
-layout.bosses = {}
-do
-	local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
-	local ids = {}
-	for id in BossScenes.bosses do
-		table.insert(ids, id)
-	end
-	table.sort(ids, function(a, b)
-		local sa, sb = BossScenes.bosses[a], BossScenes.bosses[b]
-		if sa.rank ~= sb.rank then
-			return sa.rank < sb.rank
-		end
-		return a < b
-	end)
-	for _, id in ids do
-		local scene = BossScenes.bosses[id]
-		local model = Monsters.build(scene.kind)
-		Monsters.bossDetail(model, true)
-		local d = Monsters.DEFS[scene.kind]
-		table.insert(layout.bosses, { id = id, kind = scene.kind, name = d.name, rank = scene.rank, tall = scene.tall, gait = d.gait, parts = partsOf(model, model.PrimaryPart.CFrame, d.gait) })
-	end
-end
-for _, w in Weapons.list do
-	local rig = R6Rig.build({}, { weapon = { base = w.id, stars = 1 } })
-	local arm = rig:FindFirstChild("Right Arm")
-	table.insert(layout.weapons, { base = w.id, name = w.name, family = w.family, grade = w.grade, parts = partsOf(rig, arm.CFrame, nil, function(p)
-		return string.sub(p.Name, 1, 6) == "Weapon"
-	end) })
-end
 -- the face, drawn on the FacePlate's SurfaceGuis (R6Rig): every Frame as a rectangle in the
 -- canvas (0..1 from the top left), its turn, colour, opacity and corner radius, so the Blender
 -- previews can paint it where the game draws it
@@ -474,6 +435,115 @@ local function rigParts(rig)
 	return partsOf(rig, rig.PrimaryPart.CFrame, nil, function(part)
 		return part.Transparency < 0.99 or part:GetAttribute("KitOnly") == true
 	end)
+end
+
+-- the glow a rig gives off (its aura's particles and lights: R6Rig auraOn, the rank's own presence),
+-- for the previews to scatter motes and light where the game would
+local function glowOf(model, origin)
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("ParticleEmitter") or d:IsA("PointLight") then
+			local host = d.Parent
+			local pos = if host:IsA("Attachment") and host.Parent and host.Parent:IsA("BasePart") then (host.Parent.CFrame * roblox.CFrame.new(host.Position)).Position elseif host:IsA("BasePart") then host.CFrame.Position else nil
+			if pos then
+				local rel = origin:Inverse() * roblox.CFrame.new(pos)
+				local c = if d:IsA("ParticleEmitter") then d.Color.Keypoints[1].Value else d.Color
+				table.insert(out, {
+					kind = d.ClassName, name = d.Name, at = { rel.X, rel.Y, rel.Z },
+					color = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) },
+					rate = if d:IsA("ParticleEmitter") then d.Rate else 0,
+					size = if d:IsA("ParticleEmitter") then d.Size.Keypoints[1].Value else 0,
+					range = if d:IsA("PointLight") then d.Range else 0,
+					brightness = if d:IsA("PointLight") then d.Brightness else 0,
+				})
+			end
+		end
+	end
+	return out
+end
+
+-- `-- looks`: the characters as the class lineups and the face close-ups show them -> out/looks.json
+-- (tools/blender/preview.py lineups | faces): every class from E-rank to S-rank in the outfit
+-- "wear my class" gives at that rank, weapon in hand; and heads with every expression and haircut
+if table.find(process.args, "looks") then
+	local looks = { lineups = {}, faces = {} }
+	for _, cls in Looks.CLASSES do
+		local row = { class = cls.id, name = cls.name, rigs = {} }
+		for r = 1, 6 do
+			local id = Looks.classPreset(cls.id, r)
+			local look = Looks.applyPreset(Looks.DEFAULT, id)
+			-- (a haircut each class wears in the pictures: one of the kit's own if the game has it)
+			local cut = ({ fighter = "k_wolf", mage = "k_long_straight", assassin = "k_curtain", tanker = "k_undercut", ranger = "k_ponytail_low", healer = "k_hime" })[cls.id]
+			look.hair = if cut and Looks.find("HAIR", cut) then cut else Looks.DEFAULT.hair
+			look.skin = ({ fighter = "light", mage = "fair", assassin = "olive", tanker = "bronze", ranger = "warm", healer = "porcelain" })[cls.id]
+			local rig = R6Rig.build(look, { rank = r, class = cls.id })
+			local p = Looks.find("PRESETS", id)
+			table.insert(row.rigs, { preset = id, name = (p and p.name or id), rank = r, parts = rigParts(rig), face = faceOf(rig, rig.PrimaryPart.CFrame), glow = glowOf(rig, rig.PrimaryPart.CFrame) })
+		end
+		table.insert(looks.lineups, row)
+	end
+	-- heads: every expression, eye colour, brow and skin across a few looks; every haircut
+	local faceLooks = {}
+	local skins = { "porcelain", "light", "honey", "tan", "umber", "ebony" }
+	for i, f in Looks.FACE do
+		table.insert(faceLooks, { label = f.name, look = { face = f.id, skin = skins[(i - 1) % #skins + 1], eyes = Looks.EYES[(i - 1) % #Looks.EYES + 1].id, brows = Looks.BROWS[(i - 1) % #Looks.BROWS + 1].id, hairDye = Looks.HAIR_DYES[(i % 12) + 2].id, hair = 0, top = "tee", marks = if i % 3 == 0 then Looks.MARKS[i + 1].id else "none" } })
+	end
+	for i, h in Looks.HAIR do
+		if h.kit or (i > 1 and i <= 12) then
+			table.insert(faceLooks, { label = h.name, look = { face = Looks.FACE[(i - 1) % #Looks.FACE + 1].id, skin = skins[(i - 1) % #skins + 1], hair = h.id, hairDye = Looks.HAIR_DYES[(i % 12) + 2].id, top = "tee" } })
+		end
+	end
+	for _, fl in faceLooks do
+		local rig = R6Rig.build(fl.look, { weapon = false })
+		table.insert(looks.faces, { name = fl.label, parts = rigParts(rig), face = faceOf(rig, rig.PrimaryPart.CFrame) })
+	end
+	if not fs.isDir("tools/blender/out") then
+		fs.writeDir("tools/blender/out")
+	end
+	local path = process.env.LOOKS_OUT or "tools/blender/out/looks.json"
+	fs.writeFile(path, serde.encode("json", looks, false))
+	print(string.format("wrote %s: %d lineups, %d heads", path, #looks.lineups, #looks.faces))
+	return
+end
+
+local layout = { monsters = {}, weapons = {}, rigs = {}, roles = MeshLibrary.ROLES }
+for r = 1, 6 do
+	for _, kind in Monsters.KINDS[r] do
+		local model = Monsters.build(kind)
+		local d = Monsters.DEFS[kind]
+		table.insert(layout.monsters, { kind = kind, name = d.name, rank = r, gait = d.gait, family = d.family, parts = partsOf(model, model.PrimaryPart.CFrame, d.gait) })
+	end
+end
+-- the bosses (BossScenes: a monster kind stood up 10 to 30 studs tall in its own room), each with
+-- the extra detail a boss wears (Monsters.bossDetail), and how tall it stands
+layout.bosses = {}
+do
+	local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
+	local ids = {}
+	for id in BossScenes.bosses do
+		table.insert(ids, id)
+	end
+	table.sort(ids, function(a, b)
+		local sa, sb = BossScenes.bosses[a], BossScenes.bosses[b]
+		if sa.rank ~= sb.rank then
+			return sa.rank < sb.rank
+		end
+		return a < b
+	end)
+	for _, id in ids do
+		local scene = BossScenes.bosses[id]
+		local model = Monsters.build(scene.kind)
+		Monsters.bossDetail(model, true)
+		local d = Monsters.DEFS[scene.kind]
+		table.insert(layout.bosses, { id = id, kind = scene.kind, name = d.name, rank = scene.rank, tall = scene.tall, gait = d.gait, parts = partsOf(model, model.PrimaryPart.CFrame, d.gait) })
+	end
+end
+for _, w in Weapons.list do
+	local rig = R6Rig.build({}, { weapon = { base = w.id, stars = 1 } })
+	local arm = rig:FindFirstChild("Right Arm")
+	table.insert(layout.weapons, { base = w.id, name = w.name, family = w.family, grade = w.grade, parts = partsOf(rig, arm.CFrame, nil, function(p)
+		return string.sub(p.Name, 1, 6) == "Weapon"
+	end) })
 end
 for _, p in Looks.PRESETS do
 	local rig = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, p.id), { rank = 4, weapon = false })

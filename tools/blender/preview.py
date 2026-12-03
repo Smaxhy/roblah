@@ -266,6 +266,8 @@ def place(model, cell_center, cell_size, turn_deg, use_kit=True, extra_scale=1.0
             face = dict(face, cf=[settled[0][3], settled[1][3], settled[2][3], settled[0][0], settled[0][1], settled[0][2],
                                   settled[1][0], settled[1][1], settled[1][2], settled[2][0], settled[2][1], settled[2][2]])
         face_object(face, base @ head_turn)
+    if model.get("glow"):
+        glow_motes(model["glow"], base, coll)
     for p in parts:
         role = p.get("role") if use_kit else None
         key = role or ("Head" if p["name"] == "Head" and "gait" not in model else p.get("shape", "Block"))
@@ -283,6 +285,49 @@ def place(model, cell_center, cell_size, turn_deg, use_kit=True, extra_scale=1.0
         ob.material_slots[0].link = "OBJECT"
         ob.material_slots[0].material = mat
         coll.objects.link(ob)
+
+
+def glow_motes(glow, base, coll):
+    """A rig's aura as the game emits it (dump_layout glowOf: its particle emitters and lights):
+    glowing motes scattered round the body where the emitters are, as many as their rate, and the
+    lights themselves. Deterministic (the same picture every run)."""
+    import random
+    rnd = random.Random(7)
+    for g in glow:
+        col = [c / 255 for c in g["color"]]
+        at = Vector(g["at"])
+        if g["kind"] == "PointLight":
+            l = bpy.data.objects.new("glowlight", bpy.data.lights.new("glowlight", "POINT"))
+            l.data.color = col
+            l.data.energy = 18 * g.get("brightness", 1) * max(1.0, g.get("range", 8) / 8)
+            l.data.shadow_soft_size = 1.5
+            l.matrix_world = base @ Matrix.Translation(at)
+            coll.objects.link(l)
+            continue
+        n = int(max(3, min(70, g.get("rate", 10) * 0.7)))
+        m = bpy.data.materials.new("mote")
+        m.use_nodes = True
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        lin = tuple(c ** 2.2 for c in col) + (1,)
+        bsdf.inputs["Base Color"].default_value = lin
+        bsdf.inputs["Emission Color"].default_value = lin
+        bsdf.inputs["Emission Strength"].default_value = 9.0
+        me = unit_mesh("Ball")
+        sz = max(0.08, min(0.5, g.get("size", 0.4) * 0.32))
+        for _ in range(n):
+            a = rnd.uniform(0, math.tau)
+            r = rnd.uniform(0.6, 2.0)
+            off = Vector((math.cos(a) * r, rnd.uniform(-2.6, 2.4), math.sin(a) * r * 0.7))
+            s = sz * rnd.uniform(0.5, 1.2)
+            ob = bpy.data.objects.new("mote", me)
+            ob.matrix_world = base @ Matrix.Translation(at + off) @ Matrix.Diagonal((s, s, s, 1))
+            ob.active_material = m
+            if not ob.material_slots:
+                ob.data.materials.append(m)
+            ob.material_slots[0].link = "OBJECT"
+            ob.material_slots[0].material = m
+            coll.objects.link(ob)
 
 
 def scene_setup(width, height, ortho_scale, cam_target):
@@ -674,6 +719,36 @@ def body_sheet(layout, name="body", use_kit=True, colors=True):
     return grid(name, cells, 4, 8.0, 1.05, "BITLEVELING · THE R6 BODY MESHES (and in stride)", 1800, use_kit, samples=24)
 
 
+RANK_LETTERS = "EDCBAS"
+
+
+def lineup_sheets(looks, prefix="lineup", classes=None, use_kit=True):
+    """Every class from E-rank to S-rank in the gear "wear my class" gives at that rank, weapon
+    in hand, three-quarter front, at one scale (dump_layout -- looks: out/looks.json), and each
+    rank's aura as motes and light: one picture per class."""
+    out = []
+    for row in looks["lineups"]:
+        if classes and row["class"] not in classes:
+            continue
+        fixed = (1.55, (0.0, 0.1, 0.0))
+        cells = []
+        for m in row["rigs"]:
+            cells.append((m, 24, fixed, f"{RANK_LETTERS[m['rank'] - 1]} · {m['name']}", None, 4))
+        out.append(grid(f"{prefix}_{row['class']}", cells, 6, 7.0, 1.6, f"BITLEVELING · {row['name'].upper()}, E-RANK TO S-RANK (Cycles, with the mesh kit)", 1800, use_kit, samples=20))
+    return out
+
+
+def faces_sheet(looks, name="faces", use_kit=True, per=None):
+    """Heads close: every expression, and the haircuts (front and three-quarter)."""
+    shots = []
+    for m in looks["faces"][: per or len(looks["faces"])]:
+        head = next(p for p in m["parts"] if p["name"] == "Head")
+        target = (head["cf"][0], head["cf"][1] + 0.1, head["cf"][2])
+        shots.append((m, 0, target, 3.2, m["name"] + " · front"))
+        shots.append((m, 35, target, 3.2, m["name"] + " · 3/4"))
+    return crops(name, shots, 8, 260, "BITLEVELING · FACES AND HAIR, CLOSE (front, three-quarter)", samples=16, use_kit=use_kit)
+
+
 def bosses_sheet(layout, name="bosses", use_kit=True):
     """The bosses (BossScenes) as they stand in their rooms, each with a boss's extra detail
     (Monsters.bossDetail), three-quarter from the front, larger."""
@@ -959,6 +1034,14 @@ def main():
         # the world kit on the city, the dungeons and the sparring hall, before and after (world_preview.py)
         import world_preview
         world_preview.main(sys.argv[sys.argv.index("world") + 1:])
+        return
+    if what.startswith("lineups") or what.startswith("faces"):
+        looks = json.load(open(os.environ.get("BL_LOOKS") or os.path.join(OUT, "looks.json")))
+        prefix = os.environ.get("BL_PREFIX", "")
+        if what.startswith("lineups"):
+            lineup_sheets(looks, prefix + "lineup", what.split(":")[1].split(",") if ":" in what else None)
+        else:
+            faces_sheet(looks, prefix + "faces")
         return
     layout = json.load(open(LAYOUT))
     rank = "EDCBAS"
