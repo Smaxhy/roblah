@@ -37,6 +37,21 @@ local Weapons = if hunterFolder and hunterFolder:FindFirstChild("Weapons") then 
 local Forge = if hunterFolder and hunterFolder:FindFirstChild("Forge") then require(hunterFolder:FindFirstChild("Forge") :: any) else nil
 
 local Journey = {}
+
+-- a kind of dungeon the Deep Atlas and the book count (Games/BitLeveling/DungeonTypes), not a
+-- plain look a Gate was dressed in
+local typesMod = script.Parent:FindFirstChild("DungeonTypes")
+local DT: any = nil
+if typesMod then
+	local ok, mod = pcall(require, typesMod :: any)
+	DT = if ok then mod else nil
+end
+function Journey.isDungeonKind(id: any): boolean
+	if type(id) ~= "string" then
+		return false
+	end
+	return DT == nil or type(DT.byId) ~= "table" or DT.byId[id] ~= nil
+end
 Journey.D = D
 Journey.AUTO_CLAIM_YEARS = 2
 Journey.WIN_ROLES = { raided = true, fought = true, held = true, helped = true, entered = true }
@@ -247,8 +262,10 @@ function Journey.measure(sim: any, life: any, jr: any): any
 	end
 	ctx.themes = themes
 	local dkinds = 0
-	for _ in jr.c.dt or {} do
-		dkinds += 1
+	for id in jr.c.dt or {} do
+		if Journey.isDungeonKind(id) then
+			dkinds += 1
+		end
 	end
 	ctx.dungeonKinds = dkinds
 	-- people

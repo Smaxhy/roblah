@@ -118,8 +118,11 @@ function HunterJourney.install(S)
 					local session = S.sessions[player]
 					local life = lifeOf(session)
 					if life then
+						-- (a Gate dressed as one of the dungeon kinds wears its id as its theme; a
+						-- Hunter carried through it in a group did not walk it themselves)
 						local kind = inst.dungeonType or inst.typeId or inst.theme
-						if outcome == "won" and st ~= "fled" and type(kind) == "string" then
+						local carried = inst.carried and inst.carried[player]
+						if outcome == "won" and st ~= "fled" and not carried and Journey.isDungeonKind(kind) then
 							local jr = Journey.state(life)
 							jr.c.dt = jr.c.dt or {}
 							jr.c.dt[kind] = true
