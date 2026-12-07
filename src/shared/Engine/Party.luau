@@ -2069,6 +2069,9 @@ function Party.allies(sim: any, life: any, def: any): any
 				healed = 0,
 				blocked = 0,
 				hurt = hurt or nil,
+				-- (how they look, the same as on every screen: Hunter/Looks.forPerson(look.person,
+				-- look.preset, look), for whoever stands them up in the room)
+				look = Party.lookOf(sim, life, rel),
 			})
 		end
 	end
