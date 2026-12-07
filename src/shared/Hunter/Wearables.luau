@@ -133,18 +133,21 @@ function Wearables.slotIds(): { string }
 	end
 	return out
 end
--- which accessory slots (Hunter/Accessories) can show a wearable of each kind; a kind with none
--- yet (face, hands, back's own) shows nothing until an accessory for it exists
+-- which accessory spots (Hunter/Accessories) can show a wearable of each kind; a kind with none
+-- yet shows nothing until an accessory for it exists
 Wearables.VISUAL_SLOTS = {
+	-- (the body spots of Hunter/Accessories each slot's look may come from: Accessories.SPOTS;
+	-- a ring sits on the arm's lower end, gloves cover it, a head piece fits the round head;
+	-- the rig places each spot, so nothing here draws on a hand or a fist)
 	head = { "head" },
-	face = { "face", "mask" },
+	face = { "face" },
 	neck = { "neck", "chest" }, -- (a pin or a medal shows on the chest)
-	ear = { "ear", "ears" },
-	wrists = { "wrist", "wrists" },
-	hands = { "hands", "glove", "gloves" },
-	waist = { "waist" },
+	ear = { "ear" },
+	wrists = { "wrist" },
+	hands = { "gloves" },
+	waist = { "waist", "hip" },
 	back = { "back", "shoulder", "float" },
-	ring = { "hand", "ring", "rings" },
+	ring = { "hand" },
 }
 
 -- ── what a point buys ──────────────────────────────────────────────────────
@@ -424,11 +427,13 @@ local JOURNAL_LOOK = {
 	jr_crisis_medal = "acc_valour_medal",
 	jr_warden_belt = "acc_bandage_pouch",
 	jr_elders_shawl = "acc_saint_stole",
-	jr_house_banner = "acc_sage_stole",
+	jr_house_banner = "acc_raid_cape",
+	jr_ranger_quiver = "acc_long_wind_quiver",
+	jr_assassin_hood = "acc_crystal_hairpin", -- (no hood for the head yet: a quiet pin for now)
 	jr_journal_satchel = "acc_pocket_grimoire",
 	jr_crown_circlet = "acc_halo_circlet",
 	jr_vanguard_mantle = "acc_gatebreaker_mantle",
-	jr_pillar_cloak = "acc_titanhide_mantle",
+	jr_pillar_cloak = "acc_warlord_cape",
 }
 
 local RARITIES = Wearables.RARITIES
@@ -807,14 +812,14 @@ function Wearables.visualOf(w: any): string?
 	end
 	local slots = Wearables.VISUAL_SLOTS[w.slot] or {}
 	local own = (w.look and Accessories.find(w.look)) or Accessories.find("acc_" .. string.sub(w.id, 4))
-	if own and table.find(slots, own.slot) then
+	if own and table.find(slots, own.spot or own.slot) then
 		visualCache[w.id] = own.id
 		return own.id
 	end
 	local class = if w.class ~= "any" then w.class else (CLASS_OF_STAT[w.mix[1]] or "any")
 	local best, bestScore = nil, math.huge
 	for _, a in Accessories.list or {} do
-		local at = table.find(slots, a.slot)
+		local at = table.find(slots, a.spot or a.slot)
 		if at then
 			local g = (Accessories.GRADE_OF and Accessories.GRADE_OF[a.grade]) or 1
 			local score = (at - 1) * 1000 + math.abs(g - w.grade) * 10 + (if a.class == class then 0 elseif a.class == "any" then 25 else 50) + (Builds.hashOf(w.id .. a.id) % 7)
@@ -1559,12 +1564,17 @@ function hooks.visuals(sim: any, life: any): ({ string }, string)
 			table.insert(pairs_, s.id .. "=" .. w.id)
 			local v = Wearables.visualOf(w)
 			local a = v and Accessories and Accessories.find(v)
-			-- one accessory a body slot (the rig draws each where its slot is)
-			if v and a and not used[a.slot] then
-				used[a.slot] = true
+			-- (what can be worn together: Accessories.fit, below)
+			if v and a and not used[v] then
+				used[v] = true
 				table.insert(ids, v)
 			end
 		end
+	end
+	-- what the rig can draw together (each spot's cap, each slot's most, Accessories.MAX_WORN in
+	-- all; first come first kept, in the gear page's order)
+	if Accessories and Accessories.fit then
+		ids = Accessories.fit(ids)
 	end
 	return ids, table.concat(pairs_, ",")
 end

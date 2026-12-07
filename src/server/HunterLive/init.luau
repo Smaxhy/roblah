@@ -973,26 +973,17 @@ function HunterLive.install(S)
 		if type(charm) == "string" and Accessories.find(charm) then
 			worn = { charm }
 		end
-		-- (builds) and what's worn (Hunter/Wearables), one accessory a body slot
+		-- (builds) and what's worn (Hunter/Wearables), as many as the rig can draw together
 		local wornAttr = ""
 		if Wear and life then
 			local ok, ids, attr = pcall(Wear.visuals, sim, life)
 			if ok then
-				local used = {}
-				for _, a in worn or {} do
-					local def = Accessories.find(a)
-					if def then
-						used[def.slot] = true
-					end
-				end
+				-- (the look's own first, then what's worn, as many as fit: Accessories.fit)
+				local all = table.clone(worn or {})
 				for _, a in ids do
-					local def = Accessories.find(a)
-					if def and not used[def.slot] then
-						used[def.slot] = true
-						worn = worn or {}
-						table.insert(worn :: any, a)
-					end
+					table.insert(all, a)
 				end
+				worn = Accessories.fit(all)
 				wornAttr = attr or ""
 			end
 		end

@@ -255,7 +255,7 @@ for _, w in W.list do
 	if v then
 		vis += 1
 		local a = Accessories.find(v)
-		if not a or not table.find(W.VISUAL_SLOTS[w.slot], a.slot) then
+		if not a or not table.find(W.VISUAL_SLOTS[w.slot], a.spot or a.slot) then
 			table.insert(badVis, w.id .. " -> " .. v)
 		end
 	else
@@ -268,7 +268,7 @@ for k, n in novis do
 	table.insert(nv, k .. " " .. n)
 end
 table.sort(nv)
-print(string.format("        %d have a visual; none yet (no accessory of that kind to draw): %s", vis, table.concat(nv, ", ")))
+print(string.format("        %d of %d have a visual%s", vis, #W.list, if #nv > 0 then "; none yet (no accessory of that kind to draw): " .. table.concat(nv, ", ") else ""))
 -- canon and safety words (tests/safety_scan.py covers the whole game; this is the catalog)
 local BANNED = {
 	"jinwoo", "jin-woo", "shadow monarch", "the system", "monarch", "igris", "beru", "tusk", "bellion", "kamish", "baran", "kandiaru",

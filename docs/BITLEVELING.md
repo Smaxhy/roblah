@@ -1367,7 +1367,10 @@ up to 60).
 - **A piece:** an id (`wr_...`; the Journal's own are `jr_...`), a name, a slot, a grade (E to S), a rarity (Common to
   Legendary), the class it's cut for (or any), maybe a set, maybe a **synergy** (an archetype it
   was cut for), and a visual: an accessory id from `Hunter/Accessories.luau` that the R6 rig
-  draws. Face and hands pieces have no visual yet; there's no accessory of those kinds.
+  draws, picked by body spot (`Wearables.VISUAL_SLOTS`: a ring shows as a `hand` ring, which the
+  rig puts at the arm block's lower end; gloves as `gloves`; a pin or a medal on the chest). Every
+  piece has one. The city draws the look's own accessories first, then what's worn, as many as
+  `Accessories.fit` lets the rig draw together.
 - **Its stats** come from a budget set by grade and rarity (`BUDGET × RARITY_BUDGET`), spent on
   its mix: +1 to a stat per point (Strength, Agility, Intelligence, Mana, Charisma, Luck), +3 max
   Vitality, +4 max Vitality and +1.5% Health in the city, +5 max MP, MP comes back 3% faster, crits 3%
