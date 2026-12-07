@@ -76,6 +76,10 @@ PersonLooks.PEOPLE = {
 	["guild:silver_lynx:Narae Gu"] = { look = { hair = "k_pixie", hairDye = "silver", face = "smirk", build = "slim" }, piece = "acc_onyx_cuff" },
 	["guild:morning_star:Eunbi Ha"] = { look = { hair = "k_curtain", hairDye = "auburn", face = "soft", topColor = "ivory", trim = "gold" }, piece = "acc_dawn_diadem" },
 	["guild:crimson_kite:Junseo Tak"] = { look = { hair = "k_locs", hairDye = "jet", face = "focused", topColor = "crimson" }, piece = "acc_hawk_feather" },
+
+	-- ══ RE-PICKED (salt): two of the ~120 guilds' people drew the same look as someone else ════
+	["guild:interchange:Selena Novak"] = { salt = 1 },
+	["guild:kanda_works:Kaito Tamura"] = { salt = 1 },
 }
 
 return PersonLooks

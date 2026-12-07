@@ -273,7 +273,7 @@ local function claim(sig: string, who: string, clashes: { string })
 end
 local named = 0
 do
-	local clashes, core, coreClash = {}, {}, 0
+	local clashes, core, coreClash, corePairs = {}, {}, 0, {}
 	local byFrom = { roster = 0, cast = 0, guild = 0 }
 	for _, p in people do
 		local look, sig = Looks.forPerson(p.id, p.base, p.opts)
@@ -283,11 +283,13 @@ do
 		local c = Looks.signature(look, nil)
 		if core[c] then
 			coreClash += 1
+			table.insert(corePairs, p.name .. " (" .. tostring(p.id) .. ") ~ " .. core[c])
+		else
+			core[c] = p.name .. " (" .. tostring(p.id) .. ")"
 		end
-		core[c] = true
 	end
 	check(#clashes == 0, string.format("the roster (%d), the saga's cast (%d) and the guilds' masters and officers (%d): %d signatures, all different", byFrom.roster, byFrom.cast, byFrom.guild, named), first(clashes, 10))
-	check(coreClash <= 2, string.format("and even without the piece, at most two pairs share hair, colour, expression, top and colour (%d)", coreClash))
+	check(coreClash <= 2, string.format("and even without the piece, at most two pairs share hair, colour, expression, top and colour (%d)", coreClash), first(corePairs, 10))
 end
 -- the rivals (and anyone else) a life generates: real lives, real relations, Party.lookOf
 local sim = Engine.new(pack)

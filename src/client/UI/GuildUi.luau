@@ -127,7 +127,9 @@ function GuildUi.masterLook(id: any, master: any?): any
 		seed = seedOf(name),
 		rank = m.rank or (master and master.rank) or 3,
 		class = m.class or (master and master.class) or "fighter",
-		-- who they are (a look made for this one person finds them by these)
+		-- who they are (a look made for this one person finds them by these): the same id
+		-- Party.personId gives them, so the letter, the guild page and a profile draw one person
+		person = if type(m.roster) == "string" then m.roster elseif def and def.id and name ~= "" then "guild:" .. def.id .. ":" .. name else nil,
 		name = name,
 		roster = m.roster,
 		guild = def and def.id or nil,
