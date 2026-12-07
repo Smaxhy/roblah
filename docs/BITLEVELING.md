@@ -995,6 +995,9 @@ see the suggested price (the item's worth from `Hunter/Forge`, enchants and all,
 weapon or material sold for lately, once there are three sales to go on), the **deposit**, the
 **10% fee** and what you'd get. Listing takes the item out of the life into escrow and takes the
 deposit. **TAKE BACK** while nobody has bid (the deposit is kept).
+(Builds) The server also trades **wearables** as the kind `accessory` (`Items.luau`: out of the
+wardrobe or off the body, into the buyer's wardrobe; a search by class finds pieces cut for it
+and pieces for any class). The screen doesn't offer it yet: see "Builds and wearables".
 
 **Bidding (BROWSE, MY BIDS):** the next bid beats the high bid by **5%** (at least 1); the box
 starts at the least you can bid. Your bid's money is held; when someone beats it, it comes straight
@@ -1117,6 +1120,195 @@ classes add 78 more ([`MONARCHS.md`](MONARCHS.md)).
   composed from 34 shapes (projectiles, novas, beams, meteors, pillars, walls, domes, chains,
   storms, constructs of mana...) in the element's colours.
 - **On the server:** every hit is decided there, from your rank, weapon, main stat and buffs.
+
+## Builds and wearables
+
+Every life has a **build**: some stats are dominant and one is weak, so two Hunters of the same
+class can play very differently. On top of the build sits an **archetype**, and on top of both
+sits what the Hunter **wears**. The data is `Hunter/Builds.luau` and `Hunter/Wearables.luau`;
+`Wearables.install(pack)` (in `Games/BitLeveling/init.luau`, before the Forge) puts both into the
+pack as `pack.builds` and `pack.wearables`.
+
+### The build (the profile)
+
+- **At birth** a life is dealt a **primary** stat, usually a **secondary** one (75%) and a
+  **weak** one. The YOU tab shows it as, for example, "Primary: Agility (×1.4 growth) ·
+  Secondary: Luck · Weak: Vitality".
+- **What tilts the draw:** the talent (most), the other traits, the classes the creator leaned
+  to, and the family. 15% of births are a **surprise**, drawn from flat weights: a bookish
+  family's child who turns out to be all legs.
+- **Its own dice:** the profile is dealt from a hash of the life's id, so the life's own dice
+  roll exactly as they would without it, and an old save gets the same profile when it loads.
+- **What it does:**
+
+  | Role | Nudge at birth | Growth (every gain: training, raids, events, childhood) | Vitality: heal / max |
+  |---|---|---|---|
+  | Primary | +6 | ×1.4 | ×1.25 / +12% |
+  | Primary with no secondary | +8 | ×1.5 | ×1.3 / +15% |
+  | Secondary | +3 | ×1.2 | ×1.1 / +6% |
+  | Weak | −3 | ×0.75 | ×0.9 / −5% |
+
+  A child also grows into it with no dice: the primary +1 at every even age from 6, the
+  secondary +1 every fourth year.
+- **At awakening** the class leans to the build: a class whose main stat is the primary is
+  twice as likely, and a body weak in the class's own stat seldom wakes into it. Then the build
+  leans to the class: 65% it stays, 15% the class's main stat takes over as primary (the old
+  primary comes second), 20% the mana reshapes it, leaning to the class's stats. The awakening
+  card reads the result ("The reading also showed the shape of your mana. Primary: Strength
+  (×1.5 growth) · Weak: Charisma. Archetype: Berserker.").
+- **How far it goes:** in headless lives played to 30 (`tests/builds_check`), the primary ends
+  about 29 points above the weak stat, against about 13 with builds turned off; the primary sits
+  above the other stats and the weak one below them.
+
+### Archetypes
+
+Class × build gives one of **24 archetypes**, four for each class: three keyed to a stat and one
+default for everything else. The class's archetype for the primary wins; otherwise the one for
+the secondary; otherwise the default. Each archetype is a trait ("Archetype: Berserker"), so its
+clash numbers count everywhere a trait's do. Its **city** part is applied by
+`server/HunterLive/init.luau` (`buildLive`), and its **party** part is what an NPC Hunter of that
+archetype adds beside you.
+
+| Class | Archetype · perk | In fights (life sim) | In the city |
+|---|---|---|---|
+| Fighter | **Berserker** · Red Rage (STR) | +2 Attack with STR | up to 30% more damage as your Health falls |
+| | **Duelist** · Riposte Rhythm (AGI) | +1 power per strike with AGI, +3% hit | +6% crit, blows 8% faster |
+| | **Warlord** · Banner Voice (CHA) | +2 Attack with CHA, +1 Attack in fights | +6% damage, +5% Health |
+| | **Vanguard** · Front Rank (default) | +1 Attack in fights, 5% less damage taken | +5% damage, +8% Health |
+| Mage | **Arcanist** · Deep Formulae (INT) | +2 Attack, +1 power per strike with INT | +12% skill damage |
+| | **Wellspring** · Bottomless Well (MP) | +2 Attack with MP, +30 max MP, MP back 20% faster | cooldowns 5% shorter |
+| | **Battlemage** · Spell-Edged Blows (STR) | +1 Attack with STR and INT | +15% to plain blows |
+| | **Starcaller** · Quick Sigils (default) | +3% hit | cooldowns 10% shorter, +3% crit |
+| Assassin | **Fortune's Edge** · Lucky Opening (LCK) | +2 Attack with LCK, +6% hit | +8% crit, crits 25% harder |
+| | **Shadowstep** · Between Heartbeats (AGI) | +2 Attack with AGI, +2% hit | blows 10% faster, +1 dodge, +6% speed |
+| | **Reaper** · Last Cut (STR) | +1 power per strike with STR | 35% more damage to a monster under 30% Health |
+| | **Nightblade** · Venom Habit (default) | +3% hit, +1 Attack in fights | +4% crit, +4% damage |
+| Tanker | **Bulwark** · Unmoving (VIT) | 12% less damage taken, +15 max Vitality | +15% Health |
+| | **Siegebreaker** · Shield Bash (STR) | +2 Attack with STR, 5% less damage taken | +8% damage, 10% of a blow taken goes back |
+| | **Aegis** · Mana Shell (MP) | +1 Attack with MP, 8% less damage taken, MP back 15% faster | +5% Health |
+| | **Stalwart** · Hold the Line (default) | 6% less damage taken, +10 max Vitality | +8% Health |
+| Ranger | **Hawkeye** · Long Sight (AGI) | +1 Attack with AGI, +4% hit | +6% crit, +6% skill damage |
+| | **Tactician** · Snare Craft (INT) | +2 Attack with INT | cooldowns 10% shorter, +6% skill damage |
+| | **Wayfinder** · Found Paths (LCK) | +2 Attack with LCK, +2% hit | +15% crystals from pickups and chests, +3% crit |
+| | **Pathfinder** · Light Feet (default) | +2% hit, +1 Attack in fights | +8% speed, blows 5% faster |
+| Healer | **Lifewarden** · Deep Mending (MP) | +2 Attack with MP, MP back 10% faster | heals 20% stronger |
+| | **Beacon** · Rallying Light (CHA) | +2 Attack with CHA | heals 10% stronger, +5% damage |
+| | **Oracle** · Foresight (INT) | +1 Attack with INT, +3% hit, MP back 10% faster | cooldowns 10% shorter |
+| | **Mender** · Steady Hands (default) | +1 Attack with MP, 5% less damage taken | heals 10% stronger |
+
+- **Spread** (3,000 forced awakenings): every archetype turns up, the most common
+  (Berserker) at about 15%, the rarest (Oracle) at about 1%. Fighters are 30% of awakenings,
+  as the class weights in `Spec.luau` say.
+- **NPC Hunters** get a build and an archetype from who they are (`Builds.forNpc`): a roster
+  Hunter is the same in every life, and anyone else is the same throughout one life. Their
+  profile shows it ("ARCHETYPE · Perk", the build, what they add beside you), and
+  `Engine/Party` adds their archetype's party part to their help in a fight. The live city's
+  responders roll one too and carry it as the `Archetype` attribute.
+- **Old saves:** a life saved before builds gets its profile when it's first looked at
+  (`ensure`); an awakened one gets its class's archetype.
+
+### Wearables
+
+**191 wearables** in eleven slots: head, face, neck, two ears, wrists, hands, waist, back and two
+rings. They are gear slots in the life sim (`ear`/`ear2` and `ring`/`ring2` are pairs), so they
+pass to an heir as heirlooms. What you own but don't wear is your **wardrobe** (`life.wardrobe`,
+up to 60).
+
+- **A piece:** an id (`wr_...`), a name, a slot, a grade (E to S), a rarity (Common to
+  Legendary), the class it's cut for (or any), maybe a set, maybe a **synergy** (an archetype it
+  was cut for), and a visual: an accessory id from `Hunter/Accessories.luau` that the R6 rig
+  draws. Face and hands pieces have no visual yet; there's no accessory of those kinds.
+- **Its stats** come from a budget set by grade and rarity (`BUDGET × RARITY_BUDGET`), spent on
+  its mix: +1 to a stat per point (Strength, Agility, Intelligence, Mana, Charisma, Luck), +3 max
+  Vitality, +4 max Vitality and +1.5% Health in the city, +5 max MP, MP back 3% faster, crits 3%
+  harder; +1% hit chance and 2% less damage taken cost 3 points each; 3% less damage from an
+  element (fire, frost, lightning, venom, void) costs 1, and every 5 points also weaken that
+  element's status in a clash.
+- **Caps on what's worn together:** +15% hit chance, 30% less damage taken, 60% of one element.
+  In the city each effect has its own cap (`Wearables.LIVE_CAP`).
+- **Examples:** Recruit's Wristband (E Common): +1 Strength, +6 max Vitality. Redfang Choker
+  (A Legendary): +17 Strength, +1% hit chance, crits 30% harder, and for a Berserker +7 Strength
+  and +7% damage. Frostbound Mantle (B Epic): +28 max Vitality, 33% less Frost damage, +11%
+  Health in the city.
+- **Sets:** 17 sets of 3 to 5 pieces (67 pieces in all), with bonuses at 2, 3 and (five-piece
+  sets) 4 or 5 pieces.
+  - Starters: Association Recruit, Night Market Charms.
+  - One for each class: Ironbound Vanguard, Starlit Scholar, Nightveil, Bastion Oath, Wildwind
+    Tracker, Dawnmender.
+  - Dungeon sets, which drop more in Gates of their kind (`DungeonTypes`): Frostbound (ice,
+    snowfield, crevasse, citadel), Emberforged (forge, lair, lava tubes, caldera, obsidian,
+    bastion, library), Mirefang (ruin, grove, hive, nest, bog, jungle, mushroom, thorn maze,
+    roots, slime, bamboo, drowned), Stormcrown (ridge, throne, storm peak, sky islands, roost,
+    celestial, starfall), Cryptwarden (crypt, mine, cavern, graveyard, tomb, lich spire, manor,
+    mirror, rift).
+  - Boss sets (B to S): Ogre Chieftain's Trophies, Minotaur Warchief's Harness, Hollow Lich's
+    Regalia, Dragon-kin Matriarch's Hoard.
+  - The rest are 108 material pieces (a material in all nine kinds, from copper and knotted cord
+    at E to abyssal shell and colossus stone at S) and 16 named pieces, 8 of them quest rewards.
+- **The engine:** a piece's own stats are gear fields. Set bonuses and synergies are
+  `activeSets` rows. What's worn counts in a clash (`Sim:clashSides`), in toughness, max
+  Vitality and MP. The city reads all of it through `Wearables.hooks.liveOf` (resists against a
+  monster's element, the stats in skill and blow damage, the archetype). The rig draws the
+  visuals, and the character carries a `Wearables` attribute ("head=wr_...,ear=wr_...").
+
+### Where wearables come from (the odds are on the gear page)
+
+| Source | Chance | What |
+|---|---|---|
+| A Gate's spoils (life sim and walked) | 10% | a piece of the Gate's grade (25% of the time one lower) |
+| A boss room | 25% | the same; 40% of the time from that grade's boss set |
+| A chest in a walked Gate | 8% | the same; in a Gate of a set's kind, 35% of them are that set |
+| The Jeweller | 10 pieces a year | Common to Epic, never Legendary, a boss's or a quest's; at most one grade over yours; 1.6× worth |
+| Quests | by id | `Wearables.QUEST`: a story reward gives one with `result.gear = "wr_assoc_lanyard"` |
+| The Auction House | any | item kind `accessory` (`{ k = "a", g = id }`, code `a:<id>`) |
+
+- **Rarity within a grade:** each piece weighs by its rarity (Common 50, Uncommon 28, Rare 14,
+  Epic 6.5, Legendary 1.5). So a grade drops what it has, and the gear page gives each grade's
+  odds as shares (E: Common 88%, Uncommon 12% ... S: Rare 42%, Epic 49%, Legendary 9.0%).
+- **The dice:** the life sim's drops use dice of their own (a hash of the life and a counter);
+  a walked Gate's use the server's `Random`. Nothing is sold for Robux, and nothing changes the
+  odds.
+- **A full wardrobe:** a piece found then is sold to a broker at its buy-back price.
+
+### Worth and prices (million won)
+
+Fitted to the Forge's economy (`Hunter/Forge.ECONOMY`): `WORTH[grade] × RARITY_WORTH`. A
+Common is under a ★ weapon of its grade, and a Legendary is over it but under four hours of
+that rank's income.
+
+| Grade | Income an hour | ★ weapon | Common | Uncommon | Rare | Epic | Legendary | Jeweller |
+|---|---|---|---|---|---|---|---|---|
+| E | 39 | 3 | 2 | 3 | 5 | 9 | 16 | 3–14 |
+| D | 84 | 12 | 8 | 13 | 21 | 36 | 64 | 13–58 |
+| C | 190 | 45 | 30 | 48 | 78 | 135 | 240 | 48–216 |
+| B | 492 | 180 | 120 | 192 | 312 | 540 | 960 | 192–864 |
+| A | 1,533 | 800 | 520 | 832 | 1,352 | 2,340 | 4,160 | 832–3,744 |
+| S | 12,070 | 4,000 | 2,600 | 4,160 | 6,760 | 11,700 | 20,800 | 4,160–18,720 |
+
+The Jeweller sells at 1.6× worth (less what a life's discounts take off) and buys back at 35%,
+so buying and selling back never pays. The Auction House keeps its usual 10% fee.
+
+### Screens and handlers
+
+- **YOU tab** (`client/UI/SidePanel.luau`, `drawBuild`): the archetype ("BERSERKER · RED
+  RAGE"), its line and what it does, then the primary, secondary and weak stats with their
+  growth, max Vitality, the build at birth and how the awakening changed it. Before an awakening
+  it shows the archetypes the build points at, one for each class.
+- **The gear page** (`client/UI/Arsenal.luau`, `Arsenal.wearing`): WEARING (the eleven slots,
+  each with Take off, and the totals), the archetype's synergies, the wearable sets with each
+  tier lit when it's on, the wardrobe (Wear, Sell), the Jeweller (`Arsenal.jeweller`: ten
+  pieces and Buy) and the odds.
+- **The awakening card** (`Events/Awakening.luau`): the build and the archetype, from the
+  `{gBuild}` and `{gArch}` tokens.
+- **An NPC's profile** (`client/UI/NpcProfile.luau`): their archetype and build.
+- **The server** (`server/init.luau`): `wearEquip { id, slot? }`, `wearRemove { slot }`,
+  `wearBuy { id }` and `wearSell { id }` go through `Wearables.hooks.act`. `info.wearSlots`
+  names the slots.
+- **Not yet in the Auction House's screens:** the server takes `{ kind = "accessory", gear }`
+  and lists a life's pieces in `sellables.accessories`, but `client/UI/AuctionUI.luau` doesn't
+  draw them yet: it needs a WEARABLES sell section, a kind chip and a card line for the kind.
+- **UI states** (`tools/ui/states.luau`): `build-you`, `build-gear`, `build-sets`,
+  `build-jeweller`, `build-awaken`.
 
 ## The long game: Hunter Level, the sky, mastery, titles
 
@@ -1584,6 +1776,8 @@ lune run tests/abilities_check                  # all 329 moves on a live server
 lune run tests/weapons_check                    # weapons, stars, Shiny, drops, the market's value
 lune run tests/weaponfx_check                   # every weapon at every rarity builds; every swing and hit draws
 lune run tests/enchant_check                    # 15 families a class, the Forge, enchants in both fights, the market fee, the economy table
+lune run tests/builds_check                     # builds and the 24 archetypes: profiles, growth, old saves, the awakening spread, lives to 30, NPC builds
+lune run tests/wearables_check                  # 191 wearables and 17 sets: budgets, odds, the economy table, wearing and the Jeweller, saves, the auction kind, the city
 lune run tests/auction_check                    # the Auction House across simulated servers: crashes, races, the fuzz (FUZZ=n SEEDS=n)
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
 lune run tests/monsters_check                   # 172 kinds: builds, rank scaling, packs, gaits, every special, packs fighting
