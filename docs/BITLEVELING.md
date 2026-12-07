@@ -1299,7 +1299,11 @@ pack as `pack.builds` and `pack.wearables`.
   | Weak | −3 | ×0.75 | ×0.9 / −5% |
 
   A child also grows into it with no dice: the primary +1 at every even age from 6, the
-  secondary +1 every fourth year.
+  secondary +1 every fourth year. The growth applies after a talent's, with its fraction landing
+  by chance (`Engine/Effects.statDelta`), so a gain of 1 feels it too: on average +1.4 to the
+  primary, +0.75 to the weak stat. A Training lesson grows by it as well (`Engine/Training`).
+  What isn't a gain (an awakening's class stats, a trait's or a relic's flat stats, the yearly
+  drift) isn't scaled.
 - **At awakening** the class leans to the build: a class whose main stat is the primary is
   twice as likely, and a body weak in the class's own stat seldom wakes into it. Then the build
   leans to the class: 65% it stays, 15% the class's main stat takes over as primary (the old
@@ -1307,8 +1311,11 @@ pack as `pack.builds` and `pack.wearables`.
   card reads the result ("The reading also showed the shape of your mana. Primary: Strength
   (×1.5 growth) · Weak: Charisma. Archetype: Berserker.").
 - **How far it goes:** in 40 headless lives played to 30 (`tests/builds_check`), the primary
-  ends at about 76, the other stats about 61 and the weak one about 55: 21 points apart. With
-  builds turned off the same three stats end level (57, 61, 61).
+  ends at about 80 and the other stats about 60, with the weak one 18 points under the primary;
+  the same lives with builds turned off end with those stats 5 points apart (primary 68, weak
+  64). The weak stat's own pull is the smaller one (61 against 64): about half of a stat's growth
+  by 30 is from things that aren't scaled, and the stats that are often weak are ones every life
+  trains.
 
 ### Archetypes
 
