@@ -402,15 +402,14 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			end)
 		end
 		local cols = if narrow then 3 else 6
-		local W = 900
+		-- (the modal's width: 94% of the screen, at most 980, less its padding and scroll bar)
+		local guiW = 1280
 		pcall(function()
-			if body.AbsoluteSize.X > 10 then
-				W = body.AbsoluteSize.X - 24
+			if (gui :: any).AbsoluteSize.X > 1 then
+				guiW = (gui :: any).AbsoluteSize.X
 			end
 		end)
-		if narrow then
-			W = math.min(W, 340)
-		end
+		local W = math.min(guiW * 0.94, 980) - 48
 		local cellW = math.floor((W - (cols - 1) * 8) / cols)
 		local cellH = if narrow then 104 else 120
 		local order = 10

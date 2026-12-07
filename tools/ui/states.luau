@@ -26,7 +26,8 @@ local function hunterLife(h, rankForm: string?, class: string?)
 	for stat, value in { strength = 120, agility = 96, intelligence = 74, willpower = 88, charisma = 60 } do
 		pcall(h.admin, { op = "stat", stat = stat, value = value })
 	end
-	h.admin({ op = "form", id = rankForm or "hunter_c" })
+	-- (a life already in that form answers "They already are": that is fine here)
+	pcall(h.admin, { op = "form", id = rankForm or "hunter_c" })
 	h.admin({ op = "flag", id = "class_" .. (class or "fighter") })
 	h.admin({ op = "flag", id = "aw_done" })
 	local life = h.serverLife()
@@ -1178,8 +1179,9 @@ local STATES = {
 			local def = G.byId.ironvale
 			gd.offer = { id = def.id, year = life.year, kind = "recruit" }
 			life.gw.byEvent.gd_recruit = { tokens = { gdOther = def.name, gdOtherShort = def.short, gdOtherMaster = def.master.name, gdOtherTier = string.lower(G.TIERS[def.tier].name) } }
-			h.admin({ op = "event", id = "gd_recruit" })
 			-- (a forced card skips the queue's HunterWorld.onShow, which hands the card its tokens)
+			life.gw.tokens = life.gw.byEvent.gd_recruit.tokens
+			h.admin({ op = "event", id = "gd_recruit" })
 			life.gw.tokens = life.gw.byEvent.gd_recruit.tokens
 			h.pushLife()
 			h.wait(1.6)

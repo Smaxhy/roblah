@@ -124,7 +124,7 @@ local function diorama(parent: Instance, lot: any, size: UDim2): ViewportFrame
 	model.Parent = vp
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 40
-	cam.CFrame = CFrame.new(Vector3.new(3.2, 1.6, 12.5), Vector3.new(0, -0.4, -1))
+	cam.CFrame = CFrame.lookAt(Vector3.new(3.2, 1.6, 12.5), Vector3.new(0, -0.4, -1))
 	cam.Parent = vp
 	vp.CurrentCamera = cam
 	return vp
