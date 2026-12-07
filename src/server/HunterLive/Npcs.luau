@@ -503,6 +503,10 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 	if kind == "hunter" then
 		local Weapons = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons"))
 		local w = Weapons.list[rng:NextInteger(1, #Weapons.list)]
+		-- the Journal's legendary arms are one of a kind: a passing Hunter never carries one
+		while w.unique do
+			w = Weapons.list[rng:NextInteger(1, #Weapons.list)]
+		end
 		item = { base = w.id, stars = rng:NextInteger(1, 3), shiny = rng:NextNumber() < 0.05 }
 	end
 	local model = spawnRig(l, at, if kind == "hunter" then "Hunter" elseif kind == "police" then "Police Officer" else "Association Staff", kind ~= "hunter", item)

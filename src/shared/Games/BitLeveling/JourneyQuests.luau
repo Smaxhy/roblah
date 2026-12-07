@@ -145,7 +145,7 @@ D.WEARABLES = {
 D.PERKS = {
 	perk_early_drills = { name = "Gate Drills from Six", desc = "The next life starts with +3 Strength and +3 Agility.", start = { stats = { strength = 3, agility = 3 } } },
 	perk_book_learning = { name = "A House Full of Books", desc = "The next life starts with +5 Intelligence.", start = { stats = { intelligence = 5 } } },
-	perk_quiet_mind = { name = "A Quiet Mind", desc = "The next life starts with +5 Mana (Willpower).", start = { stats = { willpower = 5 } } },
+	perk_quiet_mind = { name = "A Quiet Mind", desc = "The next life starts with +5 Mana.", start = { stats = { willpower = 5 } } },
 	perk_family_savings = { name = "Family Savings", desc = "The next life starts with 20 million won put aside.", start = { money = 20 } },
 	perk_hunter_blood = { name = "Hunter Blood", desc = "The next life starts with +12 Vitality.", start = { stats = { vitality = 12 } } },
 	perk_known_name = { name = "A Known Name", desc = "The next life starts with +5 Charisma.", start = { stats = { charisma = 5 } } },
