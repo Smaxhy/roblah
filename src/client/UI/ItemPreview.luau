@@ -4,9 +4,10 @@
 	this way, not as a line of text.
 
 		ItemPreview.item(parent, item, opts) -> handle
-			item: a gear id ("w_<base>_<stars>[_s]+enchants": a weapon), or a table
+			item: a gear id ("w_<base>_<stars>[_s]+enchants": a weapon; "wr_..."/"jr_...": a
+			      wearable), or a table
 			      { kind = "weapon", id = gearId } | { kind = "crystal" | "core", grade = 1..6 }
-			      | { kind = "accessory", id?, grade? }   (anything else: a plain gem)
+			      | { kind = "accessory", id = wearableId }   (anything else: a plain gem)
 			opts: size (UDim2), position, anchor, order, zIndex, name
 			      spin = true      a slow turntable (off: a still three-quarter view)
 			      drag = false     drag to turn it (the detail views)
@@ -16,7 +17,9 @@
 			      speed = 0.55     the turn, in radians a second
 			      fit              how far back the camera sits (a weapon 0.74, a gem 1.1)
 		ItemPreview.weapon(parent, gearId, opts)    ItemPreview.gem(parent, kind, grade, opts)
+		ItemPreview.wearable(parent, wearableId, opts)
 		ItemPreview.rarity(stars, shiny) -> { color, glow, label, name }
+		ItemPreview.rarityColor(rarity) -> Color3   (a wearable's: common .. legendary)
 		ItemPreview.gradeColor(grade) -> Color3
 	handle: { frame (the holder), viewport, setSpin(on), destroy() }
 
@@ -25,7 +28,10 @@
 	weapon's long axis, so a blade always shows its length. A ViewportFrame draws no particles
 	and no lights, so the element and the rarity show as the viewport's light and the frame's
 	glow instead. CRYSTALS are a faceted cluster and CORES a glowing orb in a ring, in their
-	grade's colour (E grey .. S red). An ACCESSORY is a jewel in its grade's colour.
+	grade's colour (E grey .. S red). A WEARABLE is its accessory as the rig draws it (R6Rig.build
+	puts it on a plain figure; the parts that figure has and a bare one doesn't are the piece),
+	lifted off on its own and set on a little stand, in its rarity's frame; one the rig can't
+	draw shows its slot's mark. Anything else is a jewel in its grade's colour.
 
 	Cheap: one model per card, built once; one Heartbeat loop turns every live preview's camera
 	(no parts move), skips the ones not on screen, and forgets a preview when its frame goes.
@@ -546,10 +552,237 @@ function ItemPreview.gem(parent: Instance?, kind: string, grade: number?, opts: 
 	return h
 end
 
+-- ── wearables (Hunter/Wearables): the piece itself, as the rig draws it ─────────────────────
+-- A wearable shows as its accessory (Wearables.visualOf), and the accessory is drawn by the
+-- rig's own code: R6Rig.build puts it on a plain figure (Hunter/Accessories' spot, its kit mesh
+-- where the place has the kit), and the parts that figure has and a bare one doesn't are the
+-- piece. They're lifted off on their own (the figure is changing, and a ring reads better
+-- without a hand in it) and set on a little stand. Built once per accessory, then cloned.
+local wearMods: any = nil
+local function wearHunter(): any
+	if wearMods == nil then
+		wearMods = false
+		pcall(function()
+			local shared = ReplicatedStorage:FindFirstChild("LifeSim")
+			local h = shared and shared:FindFirstChild("Hunter")
+			if h then
+				wearMods = {
+					Wearables = require(h:WaitForChild("Wearables") :: any),
+					R6Rig = require(h:WaitForChild("R6Rig") :: any),
+				}
+			end
+		end)
+	end
+	return wearMods or nil
+end
+ItemPreview.wearHunter = wearHunter
+
+ItemPreview.RARITY_COLORS = {
+	common = Color3.fromRGB(200, 200, 206),
+	uncommon = Color3.fromRGB(122, 214, 140),
+	rare = Color3.fromRGB(110, 170, 255),
+	epic = Color3.fromRGB(190, 120, 255),
+	legendary = Color3.fromRGB(255, 200, 90),
+}
+function ItemPreview.rarityColor(rarity: string?): Color3
+	return ItemPreview.RARITY_COLORS[rarity or "common"] or ItemPreview.RARITY_COLORS.common
+end
+
+-- (not civilian: a civilian hides a combat piece, wings or a war cape; no weapon, no rank, no aura)
+local STAND_OPTS = { name = "Stand", npc = true, civilian = false, weapon = false, smooth = false }
+local bareNames: { [string]: number }? = nil
+local pieceCache: { [string]: any } = {}
+local function partsOf(model: Instance): { BasePart }
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
+-- the accessory's own parts (a template Model, or nil when the rig can't draw it)
+local function pieceOf(accId: string): Model?
+	local hit = pieceCache[accId]
+	if hit ~= nil then
+		return hit or nil
+	end
+	pieceCache[accId] = false
+	local M = wearHunter()
+	if not M then
+		return nil
+	end
+	pcall(function()
+		if not bareNames then
+			local bare = M.R6Rig.build({}, STAND_OPTS)
+			local names = {}
+			for _, p in partsOf(bare) do
+				names[p.Name] = (names[p.Name] or 0) + 1
+			end
+			bare:Destroy()
+			bareNames = names
+		end
+		local opts = table.clone(STAND_OPTS)
+		opts.accessories = { accId }
+		local worn = M.R6Rig.build({}, opts)
+		local seen: { [string]: number } = {}
+		local fresh: { BasePart } = {}
+		for _, p in partsOf(worn) do
+			seen[p.Name] = (seen[p.Name] or 0) + 1
+			if seen[p.Name] > ((bareNames :: any)[p.Name] or 0) then
+				table.insert(fresh, p)
+			end
+		end
+		local piece = Instance.new("Model")
+		piece.Name = "Piece"
+		local visible = 0
+		for _, p in fresh do
+			local c = p:Clone()
+			for _, d in c:GetDescendants() do
+				local cn = d.ClassName
+				if d:IsA("BasePart") or cn == "WeldConstraint" or cn == "Weld" or cn == "Motor6D" or cn == "Attachment" then
+					d:Destroy()
+				end
+			end
+			c.Anchored = true
+			c.CanCollide = false
+			c.Parent = piece
+			if c.Transparency < 0.99 then
+				visible += 1
+			end
+		end
+		worn:Destroy()
+		if visible > 0 then
+			pieceCache[accId] = piece
+		else
+			piece:Destroy()
+		end
+	end)
+	return pieceCache[accId] or nil
+end
+-- a fresh copy of the piece (a cached template something destroyed is built again)
+local function clonePiece(accId: string): Model?
+	for _ = 1, 2 do
+		local template = pieceOf(accId)
+		if not template then
+			return nil
+		end
+		local ok, copy = pcall(function()
+			return template:Clone()
+		end)
+		if ok and copy then
+			return copy
+		end
+		pieceCache[accId] = nil
+	end
+	return nil
+end
+
+-- a little round stand under what's on it, its rim in the rarity's colour
+local function stand(model: Model, parts: { BasePart }, color: Color3): { BasePart }
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = Vector3.new(-math.huge, -math.huge, -math.huge)
+	for _, p in parts do
+		local cf, s = p.CFrame, p.Size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					local v = (cf * CFrame.new(s.X * sx, s.Y * sy, s.Z * sz)).Position
+					lo = Vector3.new(math.min(lo.X, v.X), math.min(lo.Y, v.Y), math.min(lo.Z, v.Z))
+					hi = Vector3.new(math.max(hi.X, v.X), math.max(hi.Y, v.Y), math.max(hi.Z, v.Z))
+				end
+			end
+		end
+	end
+	if lo.X == math.huge then
+		return {}
+	end
+	local size = hi - lo
+	local d = math.max(size.X, size.Z, size.Y * 0.5) * 1.15 + 0.1
+	local th = math.max(0.06, d * 0.09)
+	local gap = math.max(0.04, size.Y * 0.08)
+	local cx, cz = (lo.X + hi.X) / 2, (lo.Z + hi.Z) / 2
+	local y = lo.Y - gap - th / 2
+	local turn = CFrame.Angles(0, 0, math.rad(90))
+	local out = {
+		part(model, "StandTop", Vector3.new(th, d, d), CFrame.new(cx, y, cz) * turn, Color3.fromRGB(46, 50, 64), Enum.Material.SmoothPlastic, "cyl"),
+		part(model, "StandRim", Vector3.new(th * 0.4, d * 1.04, d * 1.04), CFrame.new(cx, y + th * 0.32, cz) * turn, color, Enum.Material.Neon, "cyl"),
+		part(model, "StandFoot", Vector3.new(th * 1.4, d * 0.7, d * 0.7), CFrame.new(cx, y - th * 1.1, cz) * turn, Color3.fromRGB(30, 33, 44), Enum.Material.SmoothPlastic, "cyl"),
+	}
+	return out
+end
+
+-- a wearable: its piece on a stand in a frame of its rarity's colour; a piece the rig can't draw
+-- shows its slot's mark instead (Hunter/Wearables.SLOTS' icon)
+function ItemPreview.wearable(parent: Instance?, id: string, opts: any?): any
+	opts = opts or {}
+	local M = wearHunter()
+	local w = M and M.Wearables.find(id)
+	local rarity = w and w.rarity or "common"
+	local color = ItemPreview.rarityColor(rarity)
+	local tagText = if w then (w.gradeLetter or "?") .. " · " .. string.upper(M.Wearables.RARITY_NAMES[rarity] or rarity) else nil
+	local f, vp = holder(parent, opts, color, tagText)
+	vp.LightColor = Color3.fromRGB(255, 250, 240):Lerp(color, 0.15)
+	vp.Ambient = Color3.fromRGB(140, 146, 168):Lerp(color, 0.2)
+	local accId = nil
+	pcall(function()
+		accId = w and M.Wearables.visualOf(w)
+	end)
+	local model = accId and clonePiece(accId)
+	if not model then
+		-- (no piece to show: the slot's mark, large, in the rarity's colour; the empty view hidden)
+		vp.Visible = false
+		local icon = "misc.star"
+		for _, s in (M and M.Wearables.SLOTS) or {} do
+			if w and s.kind == w.slot then
+				icon = s.icon
+				break
+			end
+		end
+		pcall(function()
+			local Emblem = require(script.Parent:WaitForChild("Emblem") :: any)
+			local mark = Emblem.make(icon, 40, color, color:Lerp(Color3.new(1, 1, 1), 0.35))
+			mark.Name = "SlotMark"
+			mark.AnchorPoint = Vector2.new(0.5, 0.5)
+			mark.Position = UDim2.fromScale(0.5, 0.48)
+			mark.Size = UDim2.fromScale(0.42, 0.42)
+			new("UIAspectRatioConstraint", { AspectRatio = 1, Parent = mark })
+			Kit.raise(mark, (opts.zIndex or 1) + 2)
+			mark.Parent = f
+		end)
+		local h = { frame = f, viewport = vp, fallback = true }
+		function h.setSpin(_on: boolean) end
+		function h.destroy()
+			f:Destroy()
+		end
+		return h
+	end
+	model.Name = "Item"
+	local parts = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.99 then
+			table.insert(parts, d)
+		end
+	end
+	for _, p in stand(model, parts, color) do
+		table.insert(parts, p)
+	end
+	local h = frameUp(f, vp, model, parts, opts, 0, 0.8)
+	-- (it stands on its stand: turn it around the world's up, its front to the camera first)
+	h.axis = Vector3.new(0, 1, 0)
+	h.perp = Vector3.new(0, 0.3, -1).Unit
+	h.perp = (h.perp - h.axis * h.perp:Dot(h.axis)).Unit
+	h.side = h.axis:Cross(h.perp).Unit
+	place(h)
+	return h
+end
+
 function ItemPreview.item(parent: Instance?, item: any, opts: any?): any
 	if type(item) == "string" then
 		if string.sub(item, 1, 2) == "w_" then
 			return ItemPreview.weapon(parent, item, opts)
+		elseif string.sub(item, 1, 3) == "wr_" or string.sub(item, 1, 3) == "jr_" then
+			return ItemPreview.wearable(parent, item, opts)
 		end
 		return ItemPreview.gem(parent, "accessory", 1, opts)
 	end
@@ -562,6 +795,8 @@ function ItemPreview.item(parent: Instance?, item: any, opts: any?): any
 	elseif kind == "crystal" or kind == "c" or kind == "core" or kind == "k" then
 		local k = if kind == "core" or kind == "k" then "core" else "crystal"
 		return ItemPreview.gem(parent, k, item.grade or item.g, opts)
+	elseif (kind == "accessory" or kind == "a" or kind == "wearable") and type(item.id or item.g) == "string" then
+		return ItemPreview.wearable(parent, item.id or item.g, opts)
 	end
 	return ItemPreview.gem(parent, "accessory", item.grade or item.g or 1, opts)
 end

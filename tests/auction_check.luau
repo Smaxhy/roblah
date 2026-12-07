@@ -1521,6 +1521,63 @@ do
 	check(string.sub(key, 1, 2) == "w:" and math.abs(r1 - 3) < 0.01 and items.fromSales({ k = "w", g = base }, { 3, 3, 2 }) == items.worth({ k = "w", g = base }) * 3, "recent sales: a weapon's price over its worth, and the median of them suggests the next")
 end
 
+-- (builds) a wearable: listed (a worn one comes off), found under WEARABLES, its view whole (slot,
+-- grade, rarity, set; no {token}, no "nil" in any of its words), bought into the wardrobe
+do
+print("\n── a wearable, listed and bought ──")
+resetWorld()
+local WA, WB = newServer(), newServer()
+local wearer = newLifeData(100000, {})
+wearer.life.gear.ring = "wr_nightveil_ring"
+wearer.life.wardrobe = { "wr_starlit_signet" }
+addPlayer(501, "Wearer", wearer)
+addPlayer(502, "Shopper", newLifeData(100000, {}))
+join(WA, 501)
+join(WB, 502)
+Sched.run()
+-- every string in a view: no raw {token}, no stray nil
+local function cleanWords(v: any, path: string, bad: { string })
+	for k, x in v do
+		if type(x) == "string" then
+			if string.match(x, "{%a%w*}") or string.find(x, "%f[%w]nil%f[%W]") then
+				table.insert(bad, path .. "." .. tostring(k) .. " = " .. x)
+			end
+		elseif type(x) == "table" then
+			cleanWords(x, path .. "." .. tostring(k), bad)
+		end
+	end
+end
+local mine = ask(501, "mkOpen", {}).market
+local wears = mine and mine.sellables and mine.sellables.accessories or {}
+local byGear = {}
+for _, v in wears do
+	byGear[v.gear] = v
+end
+local sig, nv = byGear["wr_starlit_signet"], byGear["wr_nightveil_ring"]
+check(#wears == 2 and sig and nv and sig.equipped == false and nv.equipped == true, "the SELL tab's wearables: the wardrobe's (not worn) and the worn ring (worn)", #wears)
+check(sig and sig.kind == "accessory" and sig.slot == "ring" and sig.grade == "B" and sig.rarity == "rare" and sig.class == "mage" and type(sig.setName) == "string" and type(sig.visual) == "string" and (sig.value or 0) > 0 and sig.suggest and sig.suggest.worth > 0, "a wearable's view: its slot, grade, rarity, class, set, look and worth", sig and sig.slot)
+local listed = ask(501, "mkSell", { item = { kind = "accessory", gear = "wr_nightveil_ring" }, mode = "fixed", price = 120, hours = 24 })
+Sched.advance(2)
+local listed2 = ask(501, "mkSell", { item = { kind = "accessory", gear = "wr_starlit_signet" }, mode = "auction", price = 200, buyout = 600, hours = 24 })
+Sched.advance(15)
+check(listed.ok and listed2.ok and lifeOf(501).gear.ring == nil and #lifeOf(501).wardrobe == 0, "listed: the worn ring comes off, the wardrobe's leaves it", listed.error or listed2.error)
+local wb = ask(502, "mkSearch", { kind = "accessory" }).market.browse
+local row = findListing({ market = { browse = wb } }, "wr_starlit_signet")
+check(wb.total == 2 and row ~= nil and row.kind == "accessory" and row.slot == "ring" and row.grade == "B" and row.rarity == "rare" and row.mode == "auction" and row.buyout == 600, "WEARABLES (kind accessory) finds both, the signet an auction with its buyout", wb.total)
+local bad = {}
+for _, r in wb.rows do
+	cleanWords(r, r.gear or "?", bad)
+end
+cleanWords(wears, "sellables", bad)
+check(#bad == 0, "no wearable's words show a {token} or nil", bad[1])
+check(ask(502, "mkSearch", { kind = "accessory", class = "mage" }).market.browse.total == 1, "a class filter keeps the mage's signet (and leaves out the assassin's ring)")
+local bm = lifeOf(502).money
+local got = ask(502, "mkBuy", { id = listed.listing })
+Sched.run()
+stepAll(2)
+check(got.ok and table.find(lifeOf(502).wardrobe or {}, "wr_nightveil_ring") ~= nil and lifeOf(502).money == bm - 120, "bought: the ring is in the buyer's wardrobe and the price is paid", got.error)
+end
+
 do
 print("\n── the old market's escrow comes home ──")
 resetWorld()
