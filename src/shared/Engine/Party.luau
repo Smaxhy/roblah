@@ -2103,6 +2103,9 @@ function Party.allies(sim: any, life: any, def: any): any
 				healed = 0,
 				blocked = 0,
 				hurt = hurt or nil,
+				-- (how they look, the same as on every screen: Hunter/Looks.forPerson(look.person,
+				-- look.preset, look), for whoever stands them up in the room)
+				look = Party.lookOf(sim, life, rel),
 			})
 		end
 	end
@@ -2166,6 +2169,7 @@ end
 function Party.lookOf(sim: any, life: any, rel: any): any
 	local def = Party.rosterDef(sim, rel.roster)
 	local presets = cfgOf(sim).presets or {}
+	local person = Party.personId(life, rel)
 	local preset, overrides = nil, nil
 	if def and type(def.look) == "table" then
 		preset = def.look.preset
@@ -2190,7 +2194,7 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 		if not preset and civ then
 			-- everyone else without a rank: everyday clothes (a student's, if they're young)
 			local list = if (rel.age or 30) < 20 and presets.young then presets.young else (presets.civilian or { "office" })
-			preset = list[roller(tostring(life.id) .. ":" .. tostring(rel.id) .. ":look")(#list)]
+			preset = list[roller(person .. ":look")(#list)]
 		end
 		-- (a Hunter with nothing else to go on wears their class's outfit for their rank:
 		-- the client's Looks.classPreset(class, rank))
@@ -2203,7 +2207,25 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 		class = if civ then nil else (rel.class or "fighter"),
 		civilian = civ,
 		age = rel.age,
+		-- (who they are, the same in every life and on every screen: Hunter/Looks.forPerson; a
+		-- guild's own people have no home or traits that stay the same from life to life)
+		person = person,
+		home = (def and def.home) or (if def == nil and type(rel.guild) == "string" then nil else rel.home),
+		traits = if def == nil and type(rel.guild) == "string" then nil else rel.traits,
 	}
+end
+
+-- the id a person's look comes from (Hunter/Looks.forPerson, Hunter/PersonLooks): a roster
+-- person's own id, a guild's master or officer by guild and name, anyone else by the life and
+-- the relation
+function Party.personId(life: any, rel: any): string
+	if type(rel.roster) == "string" then
+		return rel.roster
+	end
+	if type(rel.guild) == "string" and type(rel.first) == "string" then
+		return "guild:" .. rel.guild .. ":" .. rel.first .. (if type(rel.last) == "string" and rel.last ~= "" then " " .. rel.last else "")
+	end
+	return tostring(life.id) .. ":" .. tostring(rel.id)
 end
 
 local function traitsView(rel: any): { any }

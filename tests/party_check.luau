@@ -496,6 +496,19 @@ do
 	Battle.begin(sim, bl, "orc_warlord", { eventId = "hw_raid_C", choice = 1 })
 	local b = bl.battle
 	check(b and b.allies and #b.allies == 3, "the party goes into the boss room (" .. tostring(b and b.allies and #b.allies) .. " allies)")
+	-- (each the person the party sheet draws: the same Party.lookOf, for Hunter/Looks.forPerson)
+	local lookOk = b ~= nil and b.allies ~= nil
+	for _, a in (b and b.allies) or {} do
+		local rel = nil
+		for _, r in bl.relations do
+			if r.id == a.rel then
+				rel = r
+			end
+		end
+		local d = rel and Party.lookOf(sim, bl, rel)
+		lookOk = lookOk and d ~= nil and type(a.look) == "table" and a.look.person == d.person and a.look.preset == d.preset and a.look.class == d.class
+	end
+	check(lookOk, "each carries their look, the one the party sheet draws (ally.look)")
 	local bv = Battle.view(sim, bl, { [tostring(bl.id)] = bl }, tostring(bl.id))
 	check(bv and bv.allies and #bv.allies == 3, "the battle view shows them")
 	local logText = {}

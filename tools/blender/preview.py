@@ -78,13 +78,19 @@ def material(rgb, kind, transparency=0.0):
 
 # ── meshes in Roblox space (unit cube), made once ──────────────────────────────────
 _meshes = {}
+_drapes = None
 
 
 def unit_mesh(key):
     if key in _meshes:
         return _meshes[key]
+    global _drapes
+    if _drapes is None:
+        _drapes = kit.garments()  # (the draped garments: kit.py's ninth set, out/garments.json)
     if key in kit.ROLES:
         me = kit.build_mesh(key)
+    elif key in _drapes:
+        me = kit.garment_mesh(key, _drapes[key])
     else:
         me = bpy.data.meshes.new(key)
         if key == "Ball":
@@ -95,7 +101,8 @@ def unit_mesh(key):
             v = [[-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, -0.5, 0.5], [-0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]]
             f = [[0, 1, 2, 3], [3, 2, 4, 5], [0, 5, 4, 1], [0, 3, 5], [1, 4, 2]]
         elif key == "Head":
-            v, f = kit.superq(0.35, 0.75, 20, 12)
+            # (the classic head: round about Y, its top and bottom rounded off)
+            v, f = kit.superq(0.45, 1.0, 24, 14)
         else:
             v = [[x, y, z] for x in (-0.5, 0.5) for y in (-0.5, 0.5) for z in (-0.5, 0.5)]
             f = [[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]]
@@ -134,8 +141,11 @@ def shown(model, use_kit=True, roles=None):
     (MeshCover), a dressed piece hides its stand-in detail (CoveredBy), and a kit-only part
     (KitOnly: the fists, the hips) is drawn by its mesh; without it, a socket is drawn by those
     parts and is itself shrunk to nothing, and kit-only parts stay unseen (Hunter/MeshLibrary.dress).
-    `roles` is the kit's set of roles (default: every role kit.py makes)."""
-    roles = set(kit.ROLES) if roles is None else roles
+    `roles` is the kit's set of roles (default: every role kit.py makes, and the draped garments)."""
+    global _drapes
+    if _drapes is None:
+        _drapes = kit.garments()
+    roles = (set(kit.ROLES) | set(_drapes)) if roles is None else roles
     if not use_kit:
         return [p for p in model["parts"] if p.get("transparency", 0) < 0.99 and not p.get("meshId") and not p.get("kitOnly")]
     parts = [p for p in model["parts"] if p.get("transparency", 0) < 0.99 or (p.get("kitOnly") and p.get("role") in roles)]
@@ -176,7 +186,19 @@ def face_image(face, px=4):
         if r.get("rot"):
             layer = layer.rotate(-r["rot"], resample=Image.BICUBIC, expand=True)
         cx, cy = (r["x"] + r["w"] / 2) * W, (r["y"] + r["h"] / 2) * H
-        img.alpha_composite(layer, (int(round(cx - layer.width / 2)), int(round(cy - layer.height / 2))))
+        at = (int(round(cx - layer.width / 2)), int(round(cy - layer.height / 2)))
+        if r.get("clip"):
+            # (inside a frame that clips its children: only what falls within it)
+            x0, y0, x1, y1 = r["clip"]
+            tmp = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            tmp.paste(layer, at, layer)
+            mask = Image.new("L", (W, H), 0)
+            ImageDraw.Draw(mask).rectangle((int(x0 * W), int(y0 * H), int(x1 * W), int(y1 * H)), fill=255)
+            clipped = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            clipped.paste(tmp, (0, 0), mask)
+            img.alpha_composite(clipped)
+            continue
+        img.alpha_composite(layer, at)
     return img
 
 
@@ -266,12 +288,20 @@ def place(model, cell_center, cell_size, turn_deg, use_kit=True, extra_scale=1.0
             face = dict(face, cf=[settled[0][3], settled[1][3], settled[2][3], settled[0][0], settled[0][1], settled[0][2],
                                   settled[1][0], settled[1][1], settled[1][2], settled[2][0], settled[2][1], settled[2][2]])
         face_object(face, base @ head_turn)
+    if model.get("glow"):
+        glow_motes(model["glow"], base, coll)
     for p in parts:
         role = p.get("role") if use_kit else None
         key = role or ("Head" if p["name"] == "Head" and "gait" not in model else p.get("shape", "Block"))
         me = unit_mesh(key)
         ob = bpy.data.objects.new(p["name"], me)
         sx, sy, sz = p["size"]
+        sm = p.get("mesh") if not role else None
+        if sm and sm["type"] in ("Sphere", "Head", "Wedge", "Brick"):
+            # (a SpecialMesh: the shape it gives the part, stretched to the part and its scale)
+            key = {"Sphere": "Ball", "Head": "Head", "Wedge": "Wedge", "Brick": "Block"}[sm["type"]]
+            me = unit_mesh(key)
+            sx, sy, sz = sx * sm["scale"][0], sy * sm["scale"][1], sz * sm["scale"][2]
         ob.matrix_world = base @ limb_turn(p) @ cf_matrix(p["cf"]) @ Matrix.Diagonal((sx, sy, sz, 1))
         ob.data = me
         ob.material_slots and None
@@ -283,6 +313,58 @@ def place(model, cell_center, cell_size, turn_deg, use_kit=True, extra_scale=1.0
         ob.material_slots[0].link = "OBJECT"
         ob.material_slots[0].material = mat
         coll.objects.link(ob)
+
+
+def glow_motes(glow, base, coll):
+    """A rig's aura as the game emits it (dump_layout glowOf: its particle emitters and lights):
+    glowing motes scattered round the body where the emitters are, as many as their rate, and the
+    lights themselves. Deterministic (the same picture every run)."""
+    import random
+    rnd = random.Random(7)
+    for g in glow:
+        col = [c / 255 for c in g["color"]]
+        at = Vector(g["at"])
+        if g["kind"] == "PointLight":
+            l = bpy.data.objects.new("glowlight", bpy.data.lights.new("glowlight", "POINT"))
+            l.data.color = col
+            l.data.energy = 18 * g.get("brightness", 1) * max(1.0, g.get("range", 8) / 8)
+            l.data.shadow_soft_size = 1.5
+            l.matrix_world = base @ Matrix.Translation(at)
+            coll.objects.link(l)
+            continue
+        n = int(max(3, min(70, g.get("rate", 10) * 0.7)))
+        m = bpy.data.materials.new("mote")
+        m.use_nodes = True
+        nt = m.node_tree
+        bsdf = nt.nodes.get("Principled BSDF")
+        lin = tuple(c ** 2.2 for c in col) + (1,)
+        bsdf.inputs["Base Color"].default_value = lin
+        bsdf.inputs["Emission Color"].default_value = lin
+        bsdf.inputs["Emission Strength"].default_value = 9.0
+        me = unit_mesh("Ball")
+        sz = max(0.08, min(0.5, g.get("size", 0.4) * 0.32))
+        wisp = g.get("name") == "RankWisps"
+        if wisp:
+            # (wisps: thin flames of light hugging the body, a little see-through)
+            bsdf.inputs["Emission Strength"].default_value = 3.0
+            bsdf.inputs["Alpha"].default_value = 0.45
+            try:
+                m.surface_render_method = "BLENDED"
+            except Exception:
+                pass
+        for _ in range(n):
+            a = rnd.uniform(0, math.tau)
+            r = rnd.uniform(1.05, 1.5) if wisp else rnd.uniform(0.6, 2.0)
+            off = Vector((math.cos(a) * r, rnd.uniform(-1.6, 1.8) if wisp else rnd.uniform(-2.6, 2.4), math.sin(a) * r * 0.7))
+            s = sz * rnd.uniform(0.5, 1.2)
+            ob = bpy.data.objects.new("mote", me)
+            ob.matrix_world = base @ Matrix.Translation(at + off) @ Matrix.Diagonal((s * (0.5 if wisp else 1), s * (2.6 if wisp else 1), s * (0.5 if wisp else 1), 1))
+            ob.active_material = m
+            if not ob.material_slots:
+                ob.data.materials.append(m)
+            ob.material_slots[0].link = "OBJECT"
+            ob.material_slots[0].material = m
+            coll.objects.link(ob)
 
 
 def scene_setup(width, height, ortho_scale, cam_target):
@@ -674,6 +756,100 @@ def body_sheet(layout, name="body", use_kit=True, colors=True):
     return grid(name, cells, 4, 8.0, 1.05, "BITLEVELING · THE R6 BODY MESHES (and in stride)", 1800, use_kit, samples=24)
 
 
+RANK_LETTERS = "EDCBAS"
+
+
+def lineup_sheets(looks, prefix="lineup", classes=None, use_kit=True):
+    """Every class from E-rank to S-rank in the gear "wear my class" gives at that rank, weapon
+    in hand, three-quarter front, at one scale (dump_layout -- looks: out/looks.json), and each
+    rank's aura as motes and light: one picture per class."""
+    out = []
+    for row in looks["lineups"]:
+        if classes and row["class"] not in classes:
+            continue
+        fixed = (1.45, (0.0, -0.45, 0.0))
+        cells = []
+        garb = row["class"] == "garments"  # (dump_layout's row of the draped garments)
+        for m in row["rigs"]:
+            cells.append((m, 24, fixed, m["name"] if garb else f"{RANK_LETTERS[m['rank'] - 1]} · {m['name']}", None, 4))
+        what = "DRAPED GARMENTS (GarmentCode, the kit's ninth set)" if garb else f"{row['name'].upper()}, E-RANK TO S-RANK"
+        out.append(grid(f"{prefix}_{row['class']}", cells, 6, 7.0, 1.6, f"BITLEVELING · {what} (Cycles, " + ("with the mesh kit" if use_kit else "as parts, no kit") + ")", 1800, use_kit, samples=20))
+    return out
+
+
+def people_sheets(people, prefix="people", use_kit=True, which=None):
+    """Every named person as the game draws them (dump_layout -- people: out/people.json): the
+    roster's 128 sixteen to a row, and the guilds' masters; each named under their feet."""
+    out = []
+    fixed = (1.45, (0.0, -0.45, 0.0))
+    how = "with the mesh kit" if use_kit else "as parts, no kit"
+    for sh in people["sheets"]:
+        if which and sh["name"] not in which:
+            continue
+        # (a long label, "name · guild", on two lines)
+        cells = [(m, 20, fixed, m["name"].replace(" · ", "\n"), None, 4) for m in sh["rigs"]]
+        cols = 16 if len(cells) > 40 else 11
+        out.append(grid(f"{prefix}_{sh['name']}", cells, cols, 7.0, 1.6, f"BITLEVELING · {sh['title']} (Cycles, {how})", 150 * cols, use_kit, samples=20))
+    return out
+
+
+def lineup_close(looks, cls, name, use_kit=True):
+    """One class's six ranks close, front and back (for checking the pieces)."""
+    row = next(r for r in looks["lineups"] if r["class"] == cls)
+    shots = []
+    for m in row["rigs"]:
+        for turn, side in ((20, "front"), (200, "back")):
+            shots.append((m, turn, (0.0, 0.3, 0.0), 7.5, f"{RANK_LETTERS[m['rank'] - 1]} · {m['name']} · {side}"))
+    return crops(name, shots, 6, 330, f"BITLEVELING · {row['name'].upper()} GEAR, CLOSE (front, back)", samples=14, use_kit=use_kit)
+
+
+def faces_sheet(looks, name="faces", use_kit=True, per=None, which=None):
+    """Heads close: every expression, and the haircuts (front and three-quarter)."""
+    shots = []
+    for m in looks["faces"][: per or len(looks["faces"])]:
+        if which and not any(w.lower() in m["name"].lower() for w in which):
+            continue
+        head = next(p for p in m["parts"] if p["name"] == "Head")
+        # (BL_FACEW: how wide the crop is, in studs; under 2 it's the face alone)
+        w = float(os.environ.get("BL_FACEW", "2.9"))
+        target = (head["cf"][0], head["cf"][1] - (0.25 if w > 2 else -0.02), head["cf"][2])
+        shots.append((m, 0, target, w, m["name"] + " · front"))
+        shots.append((m, 40, target, w, m["name"] + " · 3/4"))
+        shots.append((m, 160, target, w, m["name"] + " · back"))
+    return crops(name, shots, 9, 240, "BITLEVELING · FACES AND HAIR, CLOSE (front, three-quarter, back)", samples=16, use_kit=use_kit)
+
+
+# where each accessory is worn, in the rig's root space (the torso's centre at 0): (target, studs
+# across, turn)
+ACC_VIEW = {
+    "head": ((0.0, 1.75, 0.0), 2.6, 25), "face": ((0.0, 1.6, 0.0), 2.0, 18), "ear": ((0.0, 1.5, 0.0), 2.3, 300),
+    "neck": ((0.0, 0.6, 0.0), 2.8, 12), "chest": ((0.0, 0.5, 0.0), 2.8, 12), "wrist": ((1.5, -0.5, 0.0), 2.3, 35),
+    "hand": ((1.5, -0.85, -0.2), 1.7, 30), "gloves": ((0.0, -0.6, 0.0), 4.4, 15), "waist": ((0.0, -0.85, 0.0), 3.0, 15),
+    "hip": ((1.0, -1.1, -0.1), 2.6, 55), "shoulder": ((0.6, 0.6, 0.0), 3.4, 150), "float": ((0.6, 1.0, 0.3), 5.0, 160),
+    "back": ((0.0, -0.1, 0.0), 6.2, 160),
+}
+
+
+def accessories_sheets(acc, prefix="acc", use_kit=True):
+    """Every piece worn alone, close on where it's worn (dump_layout -- accessories), and each class
+    in six at once."""
+    # (BL_BY_SLOT=5: the pieces as dump_layout listed them, five to a row, each labelled with its
+    # slot: ACC_IDS in slot order gives a row per slot)
+    by_slot = int(os.environ.get("BL_BY_SLOT") or 0)
+    shots = []
+    for m in acc["shots"]:
+        target, width, turn = ACC_VIEW.get(m.get("spot") or m.get("slot"), ((0.0, 3.0, 0.0), 5.0, 20))
+        label = f"{m['grade']} · {m['name']}"
+        shots.append((m, turn, target, width, f"{(m.get('slot') or '').upper()} · {label}" if by_slot else label))
+    how = "with the mesh kit" if use_kit else "as parts, no kit"
+    title = "ACCESSORIES BY SLOT (head, face, neck, ears, wrists, hands, waist, back)" if by_slot else "ACCESSORIES, EACH WHERE IT'S WORN"
+    out = [crops(prefix + "_pieces", shots, by_slot or 8, 300 if by_slot else 230, f"BITLEVELING · {title} ({how})", samples=14, use_kit=use_kit)]
+    for row in acc.get("sets", []):
+        cells = [(m, 24, (1.45, (0.0, -0.45, 0.0)), m["name"], None, 4) for m in row["rigs"]]
+        out.append(grid(prefix + "_sets", cells, 6, 7.0, 1.6, f"BITLEVELING · EACH CLASS IN SIX ACCESSORIES AT ONCE (head, face, neck, ears, wrists, hands, waist, back; {how})", 1800, use_kit, samples=20))
+    return out
+
+
 def bosses_sheet(layout, name="bosses", use_kit=True):
     """The bosses (BossScenes) as they stand in their rooms, each with a boss's extra detail
     (Monsters.bossDetail), three-quarter from the front, larger."""
@@ -959,6 +1135,36 @@ def main():
         # the world kit on the city, the dungeons and the sparring hall, before and after (world_preview.py)
         import world_preview
         world_preview.main(sys.argv[sys.argv.index("world") + 1:])
+        return
+    if what == "accessories":
+        # (dump_layout -- accessories writes out/accessories.json; BL_NOKIT=1 as parts)
+        acc = json.load(open(os.environ.get("BL_ACC") or os.path.join(OUT, "accessories.json")))
+        use_kit = os.environ.get("BL_NOKIT") != "1"
+        accessories_sheets(acc, os.environ.get("BL_PREFIX", "") + ("" if use_kit else "nokit_") + "acc", use_kit=use_kit)
+        return
+    if what.startswith("people"):
+        # (every named person: dump_layout -- people writes out/people.json; BL_NOKIT=1 as parts;
+        # people:roster or people:guilds for one sheet)
+        people = json.load(open(os.environ.get("BL_PEOPLE") or os.path.join(OUT, "people.json")))
+        use_kit = os.environ.get("BL_NOKIT") != "1"
+        which = what.split(":")[1].split(",") if ":" in what else None
+        people_sheets(people, os.environ.get("BL_PREFIX", "") + ("" if use_kit else "nokit_") + "people", use_kit=use_kit, which=which)
+        return
+    if what.startswith("lineups") or what.startswith("faces") or what.startswith("close:"):
+        # (the class lineups and the heads: dump_layout -- looks writes out/looks.json)
+        looks = json.load(open(os.environ.get("BL_LOOKS") or os.path.join(OUT, "looks.json")))
+        prefix = os.environ.get("BL_PREFIX", "")
+        arg = what.split(":")[1].split(",") if ":" in what else None
+        # (BL_NOKIT=1: as the game draws them with no kit in the place, from parts)
+        use_kit = os.environ.get("BL_NOKIT") != "1"
+        if not use_kit:
+            prefix += "nokit_"
+        if what.startswith("close:"):
+            lineup_close(looks, arg[0], prefix + "close_" + arg[0], use_kit=use_kit)
+        elif what.startswith("lineups"):
+            lineup_sheets(looks, prefix + "lineup", arg, use_kit=use_kit)
+        else:
+            faces_sheet(looks, prefix + "faces" + ("_some" if arg else ""), which=arg, use_kit=use_kit)
         return
     layout = json.load(open(LAYOUT))
     rank = "EDCBAS"

@@ -250,13 +250,18 @@ function Kit.hunter(): (any, any)
 	return hunterMods.R6Rig, hunterMods.Looks
 end
 
--- how someone looks (Engine/Party.lookOf: { preset, overrides, seed, rank, class, civilian }):
--- their face and hair from their seed, their clothes from their preset (a Hunter with none
--- wears their class's outfit for their rank)
+-- how someone looks (Engine/Party.lookOf: { preset, overrides, seed, rank, class, civilian,
+-- person, home, traits }): Hunter/Looks.forPerson, from who they are (the same person on the
+-- profile, the party sheet and an invitation's answer, in every life); their clothes from their
+-- preset (a Hunter with none wears their class's outfit for their rank)
 function Kit.lookFor(desc: any): any
 	local _R6Rig, Looks = Kit.hunter()
 	if not Looks or type(desc) ~= "table" then
 		return nil
+	end
+	if Looks.forPerson then
+		local look = Looks.forPerson(desc.person or ("seed:" .. tostring(desc.seed or 1)), desc.preset, desc)
+		return look
 	end
 	local s = math.max(1, math.floor(tonumber(desc.seed) or 1)) % 2147483647
 	local function rand(a: number, b: number): number

@@ -1788,77 +1788,177 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
 
 ## R6 character customization
 
-`R6 LOOK` on the dock opens the creator (`client/UI/R6Creator.luau`): a lit stage with a
-spotlight in your class colour and a dais whose ring glows in your trim colour.
-- **Camera:** drag to turn, scroll or pinch to zoom, BODY / FACE / BACK views, and a slow idle
-  turn.
-- **Bottom bar:** WEAR MY CLASS (your class's preset at your rank), UNDO, RANDOM, SAVE, CLOSE.
-- **Dice:** roll a whole outfit for any class, or a civilian's, keeping your face, skin and hair.
+`R6 LOOK` on the dock opens the creator (`client/UI/R6Creator.luau`).
+- **The stage:** a large lit stage with a curved backdrop and a dais whose ring glows in your trim
+  colour. Drag to orbit, scroll or pinch to zoom, BODY / FACE / BACK, a slow turntable.
+  - **RANK E D C B A S:** preview any rank: the presence it shows (a ring of light and motes in
+    your class's colour, more of them the higher the rank) and, with your gear following your
+    rank, the set of that rank.
+  - **TRY GEAR:** your class's gear set at the previewed rank over your look, without wearing it.
+  - **STANCE:** the weapon in hand, held in its fighting stance (`client/PlayerAnim`).
+- **Bottom bar:** WEAR MY CLASS (your class's gear set at your rank), UNDO, RANDOM, SAVE, CLOSE.
+- **Dice:** roll an outfit for any class, or a civilian's, keeping your face, skin and hair. A
+  class's dice dress it in one of its gear sets about half the time.
 
-The tabs:
+![The creator on a desktop (the offline UI renderer's stage)](images/ui_r6_creator_pc.jpg)
+![The creator on a phone](images/ui_r6_creator_phone.jpg)
 
-- **Presets:** **59** whole outfits on shelves, each card a live preview of you wearing it:
-  - every class at E, C, A and S (most at D too)
-  - the Association, guilds and civilians
-  - five iconic looks of the game's own
-- **Body:** 12 skin tones, 3 builds, and an **aura** (mana particles and a light, in one of 9
-  colours or your rank's own).
-- **Face:** 8 expressions, 8 eye colours, a **mana glow** in the eyes, 6 brows, 15 scars and
-  marks, 30 face and neck extras.
-- **Head:** 47 Roblox-made hair accessories, 14 dyes, and **33 headwear pieces** (hoods and
-  cowls, winged and horned helms, crowns, a mage's hat, a healer's veil...). Helmets and hoods
-  cover the hair.
-- **Outfit:**
-  - **59 tops** in groups (Everyday, Coats, Uniforms, Robes, Combat, Traditional), 9 of them
-    robes with skirts and wide sleeves
-  - 24 bottoms, 13 shoes and boots, 13 gloves and gauntlets
-  - 34 colours for each piece and a trim colour
-- **Gear:** 21 armour styles, **30 back items** (capes that swing, quivers, sheaths, shields,
-  banners, wings...) and a workshop weapon (69 of them).
-- **Accessories:** up to four at once, one per body slot (`Hunter/Accessories.luau`).
-  - There are **106**: 15 for each class and 16 for anyone.
-  - Each is graded E to S, and a higher grade always gives more.
-  - A class's accessories raise that class's main stat.
-  - In a life they're **charms** you can buy and wear.
+The tabs (`Looks.TABS`):
 
-Randomize and Save. The server checks every field.
+- **Presets:** shelves of whole outfits, each a carousel of live thumbnails. A class's shelf
+  starts with its **six gear sets, E to S**, then its older looks: **95** presets in all.
+- **Body & Face:** 12 skin tones, **5 builds** (slim, regular, athletic, broad, heavy: with the
+  kit each has its own torso, and broad and heavy thicker arms), **10 expressions**, 8 eye
+  colours, eye glow, 6 brows, 15 scars and marks, 30 face and neck extras.
+- **Hair:** **24 sculpted haircuts** (wolf cut, undercut, pompadour, curtain bangs, long straight
+  and wavy, sharp bob, pixie, hero spikes, messy, buzz, mohawk, high and low ponytails, twin
+  buns, a long braid, hime, afro, locs, top knot, slicked back, twin tails, side-swept, shaggy;
+  they never fail to load), 47 Roblox hairs, 14 dyes, **48 headwear pieces**.
+- **Outfit:** **67 tops** (new: long coats with a skirt to the knee or the shin, robes with a
+  train), 24 bottoms, **16 shoes**, **16 gloves**, 34 colours for each piece and a trim colour.
+- **Gear by Class:** the **gear tier** (your own outfit, or your class's gear at your rank,
+  growing as you rank up), a grid of every class's six sets to wear in a click, **57 armours**
+  (the 21 old ones and the 36 tier recipes), **37 back items**, the weapon, the **rank presence**
+  and the aura.
+- **Colours:** every colour on one page.
+- **Accessories:** **167** pieces in **eight slots** (below), up to **six at once**: chips for
+  each slot (how many are on, of how many it holds), every class's pieces or one class's, each
+  card with its grade, its colours and what it does in a life. Picking a head, face or ear piece
+  turns the stage to the face.
 
-The rig is built from Parts (the six classic R6 parts, Motor6D joints, the standard attachments),
-with the clothes and gear as shells welded to each limb and the face drawn on a plate. Nothing
-depends on uploaded meshes or shirt templates that could go missing; the hair is Roblox's own
-accessories, loaded by the server with InsertService the first time someone picks one (block
-hair stands in if one can't load). Your rank is never picked here: it's what you awaken at.
+![The Accessories tab: worn, slots, made for, the slot's pieces](images/ui_r6_creator_accessories_pc.jpg)
+![The Accessories tab on a phone](images/ui_r6_creator_accessories_phone.jpg)
 
-`tools/avatar/r6_sheet.luau` builds contact sheets on real Roblox instance types (`-- presets`
-for presets, headwear, back items and faces; `-- outfits` for every top, bottom, armour, shoe,
-glove and accessory; `-- zoom id,id` for chosen presets close up; `-- weapons` for every weapon, `-- weapons fx` for every swing and hit), and
-`node tools/gui_render/shoot.js --dump <json> --png <png>` draws them.
+**What a Hunter wears (`Hunter/Accessories`).** Every accessory has a stable id (`acc_<slug>`:
+saves, a life's charm and the items that carry its stats point at it), a class ("any" for the
+general set), a grade E..S, a **slot** and a **spot** on the body:
 
-**The characters with the mesh kit.** With the kit in the place, every rig (yours, the party's,
-the opening's, every civilian in the live city) turns into a stylised, smooth R6 avatar that
-matches the weapons:
-- **The body:** a rounded head on a short neck, with a flat front where the face is drawn (the
-  face plate settles onto it); a torso with a chest, shoulder blades and sloped shoulders; arms
-  with a shoulder cap, an elbow and a wrist; legs with a knee and a calf.
-- **The hands:** closed fists with a thumb. A weapon's grip runs through the fist, which turns
-  to the grip (the wrist bends forward round an upright shaft). Gloves and gauntlets colour
-  the fist.
-- **Hair:** a sculpted haircut with locks and a side-swept fringe, or a tied-back one. Spikes,
-  tails, buns and long falls are meshes of their own.
-- **Clothes and gear:** every piece has a mesh, so no hard box is left: bands and cuffs, sleeves,
-  collars, mantles, panels, pockets with flaps, plates, studs, gems, buckles, knots, hems...
-- **Joints:** the body still animates on its Motor6Ds. Arms swing without a gap at the
-  shoulder, and a hips piece covers the tops of the legs in a stride.
-- **Without the kit:** everything stays parts and looks exactly as it does now.
+| Slot (`Accessories.SLOTS`) | At once | Pieces |
+|---|---|---|
+| `head` | 1 | circlets, diadems, hairpins, laurels, a halo |
+| `face` | 1 | masks, eye masks, goggles, visors, glasses, veils |
+| `neck` | 2 | pendants, amulets, chains, torcs, chokers, lockets, talismans; brooches and badges on the chest |
+| `ears` | 1 | studs, hoops, drops, cuffs, feathers (a pair) |
+| `wrists` | 2 | bracers, vambraces, bracelets, beads, wraps (right, then left) |
+| `hands` | 2 | rings and signets (right, then left), gloves |
+| `waist` | 2 | belts, chain belts, sashes, knife belts; pouches, charms, books, quivers, vials, daggers, lanterns, censers, a licence at the hip |
+| `back` | 2 | capes, cloaks, wings, shields and quivers carried on the back; mantles, stoles and spaulders on the shoulder; crystals, orbs, runes and blades floating |
 
-![Before and after: the same characters](images/characters_before.jpg)
-![With the kit](images/characters_after.jpg)
+- `Accessories.fit(ids)` keeps what can be worn together (a slot up to its max, a spot up to its
+  cap, six in all, first come first kept); `Accessories.toggle` puts one on and makes room;
+  `Accessories.inSlot(slot)`, `Accessories.slot(id)`. `Looks.clean` and `R6Rig` use them.
+- **Wardrobe pieces** (`wear`): gloves, masks, capes, cloaks, wings and things on the back are
+  whole pieces of the look; wearing one puts that piece on in place of the look's own (R6Rig draws
+  it with the piece's own shapes and kit meshes). The gear sets keep the first wave's pieces, so
+  their looks don't change.
+- **Drawn:** a second ring or bracer goes on the left; earrings come in pairs; necklaces hang on
+  two cords to the pendant; torcs and chokers are rings round the neck; eye masks ring the eyes;
+  goggles have glass lenses; a halo floats as beads of light. Every piece asks for a kit mesh (the
+  kit's eighth set), and without the kit is drawn round.
+- **Draped cloth** (with the kit: GarmentCode patterns sewn and draped in Blender, the kit's ninth
+  set): long robes hang from the shoulders, a robe's sleeves hang loose, knee coats have a draped
+  skirt, the travelling robe's cloak is gathered at the shoulders, and the **Wayfarer's Hood-Up
+  Cloak** (a new back item; the Wanderer's Hooded Cloak puts it on) puts its hood up over the hair.
 
-**Blender and Studio:** monsters, weapons, gear and the characters themselves can wear smooth
-Blender-made meshes (a mesh kit modelled by scripts in `tools/blender`). There is also a Studio
-plugin that installs, previews, checks and play-tests the game, and a bridge for running Luau in
-Studio from a terminal or an AI tool. All three are covered in
-[`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
+![Five pieces in each slot, head to back, with the kit](images/player_accessories_by_slot.jpg)
+![Each class in six accessories at once, with the kit](images/player_accessories_sets.jpg)
+![Each class in six accessories at once, without the kit](images/player_accessories_sets_nokit.jpg)
+![Draped cloth with the kit: robes with loose sleeves, a robe's cloak, a knee coat, the hood-up cloak](images/player_garments.jpg)
+
+**The gear tiers (`Looks.GEAR_SETS`).** Every class has a whole set at every rank, E to S (36):
+- **E** is a rookie's practical kit, **D** adds leather and a first pauldron, **C** steel and a
+  helm, **B** sculpted plate and layered pauldrons, **A** glowing rune inlays, trims and a long
+  cape, **S** is legendary: winged pauldrons, a burning core, a crown or a great helm, a layered
+  cape. Each class keeps its own silhouette (the fighter's crimson warplate, the mage's robes,
+  circlets and crown of stars, the assassin's hood, mask and shadow wings, the tanker's great
+  helms and tower shield, the ranger's leaf-plate and feather cloak, the healer's mitre and
+  dawn crown).
+- Each set's armour is its class's tier recipe (`Looks.ARMOR` `<class>_<rank>_armor`, drawn
+  piece by piece by `R6Rig` tierArmor: chest, shoulders, gorget, tassets, greaves, belt, runes,
+  trims, a core).
+- **Who wears them:** "wear my class" gives the set of your rank; a look whose **gear** is "my
+  class's gear at my rank" wears it in the city and changes as you rank up (the server passes
+  the life's class and rank to `R6Rig.build`); NPC Hunters wear their class's set at a rank most
+  of the time (`Looks.random`).
+
+**Everyone named is their own person (`Looks.forPerson`, `Hunter/PersonLooks`).** The roster's
+128 share 48 presets between them, so a preset is only where a person's look starts:
+- **From their id alone** (`Looks.forPerson(id, base, opts)`), never from dice: skin (by where
+  they're from), expression (by their first trait, mostly), eyes, brows, haircut and its colour,
+  build, now and then a scar or freckles, the outfit's colours (a uniform keeps its own), and one
+  **signature piece**: an accessory of their class and rank, a cape or cloak, or for a civilian
+  glasses, a scarf, a cap, earrings. The preset's clothes stay. The same person looks the same on
+  every screen and in every life.
+- **Who they are:** a roster person by their roster id, a guild's master or officer by guild and
+  name (`guild:<id>:<name>`), anyone else a life meets by the life and the relation
+  (`Party.personId`). `Party.lookOf` sends it, and `NpcProfile`'s `Kit.lookFor` draws it: the
+  profile, the party sheet and an invitation's answer show the same person.
+- **Hand-set** (`Hunter/PersonLooks`, keyed by the same id): 47 people have some of it chosen:
+  the roster's best known, people from abroad (their own skin and hair), and the Guild Quarter's
+  six masters. None wears a canon character's look.
+- **The rule** (`tests/people_look_check`): no two named people share a signature (hair, hair
+  colour, expression, top, top colour, signature piece): the roster, the saga's cast, every
+  guild's master and officers, and the rivals and acquaintances generated in 24 lives.
+- **The crowd** (`server/HunterLive/Npcs`): civilians, police, Association staff and Hunters in
+  the city are seeded per server and never look identical while they're about (police and staff
+  keep the uniform). The player's own default and presets are untouched, and old saves load.
+
+![The roster's 128, each their own, with the kit](images/people_roster.jpg)
+![The roster without the kit (as parts)](images/people_roster_nokit.jpg)
+![The guilds' masters](images/people_guilds.jpg)
+
+**The rank shows (`R6Rig.presence`, `client/PlayerFx`).** Unless the look's presence is "plain":
+mana motes at the feet from a faint few at E to a storm at S, in the class's colour tinted by the
+weapon's element; wisps and a light from B; sparks at S; the eyes glow from B; mana trails the
+feet of an A or S running. The 3D effects setting turns them down (Lite) or off.
+
+**Effects on a Hunter's body (`client/PlayerFx`):** a charge gathering in the hands (a cast, a
+heavy wind-up), runes circling a move, afterimages of the body along a dodge, dust at each step
+and splashes on water, a flinch flash when hit, your body pulsing red under 30% Health, a
+level-up column of gold, a guard's shimmer while blocking, an awakening when the rank rises.
+
+**Moves layered over Roblox's animations (`client/PlayerAnim`):** idle breathing, a run lean, a
+stance per weapon kind in a fight (one-handed blade, two-handed, dual, spear, bow, staff, shield,
+fists), a guard while blocking, a pose for each blow in the weapon's style (slash, smash, thrust,
+punch, bash, lash, shot, throw, spell, gust, heal; backhands on alternate steps), a heavy
+wind-up, a dodge roll, a recoil, a victory pose. It only ever sets each joint's C0 to its built
+C0 times a small turn (the Animator owns Transform), and puts every joint back.
+
+**Without the kit (what every player sees until the kit is published).** Every client has Ball,
+Cylinder and Wedge parts and SpecialMesh spheres, and the rig uses only those (`R6Rig`
+smoothPass):
+- **The body:** round limbs with a ball at the shoulder and a mitten of a hand, a torso with
+  rounded sides and sloped shoulders, and the classic round head.
+- **The face is built from parts:** eyes with a white, an iris, a pupil and a catchlight, a
+  lash line angled by the mood, brows in the hair's colour, a nose and a mouth whose corners
+  turn. Scars and the eye glow stay drawn on the face plate.
+- **Hair:** a dome over the skull, a rounded back, soft locks and a fringe of them.
+- **Clothes:** cuffs, sleeves, belts, robes and cuirasses wrap round (cylinders, or a block
+  between two cylinders); pauldrons, helms, hoods and hats are domes; shoes have round toes;
+  capes taper from the shoulders to the hem.
+- **The kit still replaces all of it:** each shaped piece keeps its name, size and kit role
+  and becomes kit-only, and its shapes carry `CoveredBy`, so a published kit draws exactly what
+  it did.
+- **Parts drawn per character with no kit:** at most about 120 (the heaviest gear set, healer S,
+  118).
+
+![No kit: the fighter, E to S, after (rounded parts)](images/player_nokit_lineup_fighter.jpg)
+
+Randomize and save work as before; the server checks every field (`Looks.clean`,
+with `gear` and `presence` defaulting to "none" and "grow" for old saves).
+
+**With the kit (`Hunter/MeshLibrary`, `tools/blender/kit.py`).** Every rig turns into a smooth
+R6 avatar: the body (one torso per build), closed fists round a grip and open hands at rest, a
+nose, the 24 haircuts, and every piece of clothing and gear (the seventh set of the kit: 55
+roles for the player's model; the eighth: 8 for what it wears; the ninth: 6 draped garments). See [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
+
+![The fighter, E to S, with the kit](images/player_lineup_fighter.jpg)
+![The mage, E to S, with the kit](images/player_lineup_mage.jpg)
+![The ranger, E to S, with the kit](images/player_lineup_ranger.jpg)
+
+`tools/avatar/r6_sheet.luau` builds contact sheets on real Roblox instance types, and
+`tools/blender/preview.py lineups | close:<class> | faces` renders the gear tiers and the heads
+(`BL_NOKIT=1`: as parts, from `NOKIT=1 lune run tools/blender/dump_layout.luau -- looks`).
 
 ## Testing
 
@@ -1894,6 +1994,7 @@ lune run tests/live_ui_check                    # the news board, the R6 creator
 lune run tests/cinematics_check                 # every cutscene plays, skips, queues and gives everything back; the player camera
 lune run tools/vfx/cine_sheet.luau && python3 tools/vfx/render_cine.py   # keyframes of every cutscene (tools/vfx/shots/cine_sheet.png)
 lune run tests/outfits_check                    # every outfit option, preset and accessory builds; old saves load
+lune run tests/player_look_check                # the gear tiers, the kit's player roles, the rank's presence, the effects on a body, the stances, accessories in eight slots
 lune run tests/plugin_check                     # the Studio plugin (after bash tools/build_plugin.sh)
 python3 tests/bridge_check.py                   # the Studio bridge
 tools/blender/run.sh                            # the Blender mesh kit and its previews
