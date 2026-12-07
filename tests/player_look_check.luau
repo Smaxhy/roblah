@@ -18,6 +18,10 @@
 	  9. what it wears: accessories in eight slots (head, face, neck, ears, wrists, hands, waist,
 	     back) with stable ids; rings, earrings, pendants, belts, bracers, gloves, masks, circlets,
 	     capes, mantles and back items; six at once; drawn round with no kit, kit meshes with it
+	 10. the draped garments (GarmentCode, the kit's ninth set): R6Rig.GARMENT matches the kit,
+	     long robes, robe sleeves, knee coats, a robe's cloak and the hood-up cloak wear them with
+	     the kit over parts that stand in for them, the hair goes under the hood, and a heavy robe
+	     stays inside the triangle budget
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -227,6 +231,10 @@ do
 			table.insert(looks, { label = a.id, look = { accessories = { a.id } } })
 		end
 	end
+	-- (the draped garments: a long robe with its sleeves, a robe's cloak, a knee coat, a hood-up cloak)
+	for _, g in { { top = "travel_robe" }, { top = "robe" }, { top = "arming_coat" }, { back = "hood_cloak" } } do
+		table.insert(looks, { label = g.top or g.back, look = g })
+	end
 	local unknown, hard, styled = {}, {}, {}
 	MeshLibrary.setKit(kit)
 	for _, l in looks do
@@ -234,6 +242,10 @@ do
 		for _, p in rig:GetDescendants() do
 			if p:IsA("BasePart") then
 				local st = p:GetAttribute("MeshStyle")
+				local asked = p:GetAttribute("MeshRole")
+				if p:GetAttribute("KitOnly") and type(asked) == "string" then
+					styled[asked] = true -- (a kit-only part's MeshRole: the fists, the garments)
+				end
 				if st ~= nil then
 					styled[st] = true
 					if not table.find(MeshLibrary.ROLES, st) then
@@ -841,6 +853,108 @@ do
 		end
 	end
 	check(shown <= 180 and tris <= 32000, string.format("six accessories on the heaviest set: %d parts with no kit (180 at most), %d triangles with it (32k at most)", shown, tris))
+end
+
+-- ── 10. the draped garments ──
+do
+	-- R6Rig's boxes are the ones kit.py wrote (garments.py's boxes on the R6 proxy)
+	local want = kitJson and kitJson.r6 and kitJson.r6.garment
+	local off = {}
+	for role, g in R6Rig.GARMENT do
+		local k = want and want[role]
+		if not k then
+			table.insert(off, role .. " (not in kit.json)")
+			continue
+		end
+		local d = math.abs(g.size.X - k.size[1]) + math.abs(g.size.Y - k.size[2]) + math.abs(g.size.Z - k.size[3])
+			+ math.abs(g.centre.X - k.centre[1]) + math.abs(g.centre.Y - k.centre[2]) + math.abs(g.centre.Z - k.centre[3])
+		if d > 0.002 or g.part ~= k.part then
+			table.insert(off, role)
+		end
+		if not table.find(MeshLibrary.ROLES, role) then
+			table.insert(off, role .. " (not in MeshLibrary.ROLES)")
+		end
+	end
+	for role in want or {} do
+		if not R6Rig.GARMENT[role] then
+			table.insert(off, role .. " (not in R6Rig.GARMENT)")
+		end
+	end
+	check(want ~= nil and #off == 0, "R6Rig.GARMENT holds the kit's six draped garments with the boxes kit.py wrote", first(off))
+
+	-- each garment is worn by its outfit: with the kit it's drawn and what stands in for it is
+	-- hidden; with no kit it stays unseen and the parts show
+	local CASES = {
+		{ look = { top = "robe" }, garments = { RobeLong = "robe_long", RightLooseSleeve = "sleeve_loose_r", LeftLooseSleeve = "sleeve_loose_l" }, under = "RobeSkirt" },
+		{ look = { top = "travel_robe" }, garments = { RobeLong = "robe_long", CloakDrape = "cape_draped" }, under = "Cape" },
+		{ look = { top = "arming_coat" }, garments = { CoatSkirt = "coat_skirt_draped" }, under = "RobeTail" },
+		{ look = { back = "hood_cloak" }, garments = { HoodedCloak = "cloak_hooded" }, under = "HairCap" },
+	}
+	local bad = {}
+	for _, c in CASES do
+		local look = table.clone(Looks.DEFAULT)
+		for k, v in c.look do
+			look[k] = v
+		end
+		look.armor, look.headwear, look.hair = "none", "none", 1
+		MeshLibrary.setKit(nil)
+		local plain = R6Rig.build(look, { rank = 3, weapon = false })
+		MeshLibrary.setKit(kit)
+		local rig = R6Rig.build(look, { rank = 3, weapon = false })
+		MeshLibrary.setKit(nil)
+		local label = c.look.top or c.look.back
+		for name, role in c.garments do
+			local gp = plain:FindFirstChild(name) :: BasePart?
+			local gk = rig:FindFirstChild(name) :: BasePart?
+			local mesh = rig:FindFirstChild(name .. "Mesh")
+			if not gp or gp:GetAttribute("MeshRole") ~= role or gp.Transparency ~= 1 then
+				table.insert(bad, label .. ": no kit-only " .. name .. " (" .. role .. ")")
+			elseif not gk or not mesh or mesh:GetAttribute("KitRole") ~= role then
+				table.insert(bad, label .. ": the kit doesn't draw " .. name)
+			end
+		end
+		local up = plain:FindFirstChild(c.under) :: BasePart?
+		local uk = rig:FindFirstChild(c.under) :: BasePart?
+		if not up or up.Transparency ~= 0 or not uk or uk.Transparency ~= 1 then
+			table.insert(bad, label .. ": " .. c.under .. " should show with no kit and hide under the garment")
+		end
+	end
+	-- (the hood: every piece of hair goes under it with the kit; under a hat there's no hood-up cloak)
+	MeshLibrary.setKit(kit)
+	local hooded = R6Rig.build({ back = "hood_cloak", hair = 3 }, { rank = 3, weapon = false })
+	for _, p in hooded:GetDescendants() do
+		if p:IsA("BasePart") and string.sub(p.Name, 1, 4) == "Hair" and p.Transparency < 1 then
+			table.insert(bad, "hood_cloak: " .. p.Name .. " shows through the hood")
+		end
+	end
+	local hatted = R6Rig.build({ back = "hood_cloak", headwear = "pointed_hat" }, { rank = 3, weapon = false })
+	if hatted:FindFirstChild("HoodedCloak") then
+		table.insert(bad, "hood_cloak under a hat still puts the hood up")
+	end
+	-- (a broad build's robe is wider and deeper than a slim one's)
+	local slim = R6Rig.build({ top = "robe", build = "slim" }, { rank = 3, weapon = false })
+	local broad = R6Rig.build({ top = "robe", build = "broad" }, { rank = 3, weapon = false })
+	MeshLibrary.setKit(nil)
+	local a, b = slim:FindFirstChild("RobeLong") :: BasePart?, broad:FindFirstChild("RobeLong") :: BasePart?
+	if not (a and b and b.Size.X > a.Size.X and b.Size.Z > a.Size.Z and math.abs(b.Size.Y - a.Size.Y) < 1e-4) then
+		table.insert(bad, "the robe doesn't widen with the build")
+	end
+	check(#bad == 0, "long robes, robe sleeves, a robe's cloak, knee coats and the hood-up cloak wear the draped garments with the kit, over parts that stand in for them", first(bad))
+
+	-- (plate over a robe keeps the part-built skirt: the drape would hide the cuirass)
+	MeshLibrary.setKit(kit)
+	local plated = R6Rig.build({ top = "robe", armor = "plate" }, { rank = 3, weapon = false })
+	local priest = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tier_healer_s"), { rank = 6, class = "healer", weapon = false })
+	MeshLibrary.setKit(nil)
+	local tris = 0
+	for _, p in priest:GetDescendants() do
+		if p:IsA("MeshPart") then
+			local role = p:GetAttribute("KitRole")
+			tris += if type(role) == "string" and kitJson and kitJson.roles[role] then kitJson.roles[role].tris else 0
+		end
+	end
+	check(plated:FindFirstChild("RobeLong") == nil and tris > 0 and tris <= 30000,
+		string.format("plate over a robe keeps the part-built skirt; the healer's S set in its robe stays inside the budget (%d triangles)", tris))
 end
 
 print(if failures == 0 then "\nThe player's model, its gear tiers, its rank, its effects, its animation and what it wears: all good." else string.format("\n%d check(s) failed.", failures))

@@ -694,7 +694,9 @@ end
 do
 	local ROLES = { robe_skirt = "y", robe_sleeve = "y", hood_cowl = "any", pauldron_spiked = "any", helm_winged = "any", helm_horned = "any", crown = "any", gauntlet = "y", boot = "any", belt_pouch = "any", cape_skinned = "z", scarf_skinned = "z",
 		-- the kit-only parts (R6Rig: the fists, the hips, a sculpted haircut) and the tall boot
-		hand_r = "kit", hand_l = "kit", body_hips = "kit", hair_shell = "kit", hair_tied = "kit", boot_tall = "any" }
+		hand_r = "kit", hand_l = "kit", body_hips = "kit", hair_shell = "kit", hair_tied = "kit", boot_tall = "any",
+		-- the draped garments (R6Rig.GARMENT: kit-only, over the parts that stand in for them)
+		robe_long = "kit", cloak_hooded = "kit", coat_skirt_draped = "kit", cape_draped = "kit", sleeve_loose_r = "kit", sleeve_loose_l = "kit" }
 	local bad, used = {}, {}
 	local function scan(model)
 		for _, p in model:GetDescendants() do

@@ -2505,7 +2505,7 @@ local function backOn(ctx: any)
 		-- front, its hood up (the hair goes under it: R6Rig.build); under a hat or a helm, or with
 		-- no kit, the hooded cloak with its hood down stands in)
 		local hw = Looks.find("HEADWEAR", look.headwear)
-		if b == "hood_cloak" and not hw then
+		if b == "hood_cloak" and (not hw or hw.id == "none") then
 			garmentOn(ctx, "cloak_hooded", "HoodedCloak", col, fabric, made)
 		end
 	elseif b == "fur_cape" then
@@ -3771,9 +3771,14 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		local dye = Looks.color("HAIR_DYES", look.hairDye) or hairDef.natural or { 30, 24, 20 }
 		blockHair(model, head, hairDef.fallback or "crop", c3(dye), hairDef.kit)
 	end
-	-- (a hood up in a draped cloak: with the kit, the hair goes under it)
+	-- (a hood up in a draped cloak: with the kit, the hair goes under it. The sculpted haircut
+	-- isn't made; the block hair that stood in for it stands in for the cloak instead)
 	local hood = ctx.garments and ctx.garments.cloak_hooded
 	if hood then
+		local shellPart = model:FindFirstChild("HairShell")
+		if shellPart then
+			shellPart:Destroy()
+		end
 		for _, p in model:GetDescendants() do
 			if p:IsA("BasePart") and (string.sub(p.Name, 1, 4) == "Hair" or p.Name == "Handle") then
 				p:SetAttribute("CoveredBy", hood.Name)
