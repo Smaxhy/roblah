@@ -488,14 +488,10 @@ if table.find(process.args, "census") then
 	return
 end
 
--- the face, drawn on the FacePlate's SurfaceGuis (R6Rig): every Frame as a rectangle in the
--- canvas (0..1 from the top left), its turn, colour, opacity and corner radius, so the Blender
--- previews can paint it where the game draws it
-local function faceOf(model, origin)
-	local plate = model:FindFirstChild("FacePlate")
-	if not plate then
-		return nil
-	end
+-- the face, drawn on the FacePlates' SurfaceGuis (R6Rig: three plates on the round head's curve):
+-- for each plate, every Frame as a rectangle in the canvas (0..1 from the top left), its turn,
+-- colour, opacity and corner radius, so the Blender previews can paint it where the game draws it
+local function plateOf(plate, origin)
 	local rects = {}
 	local canvas = { 200, 180 }
 	local function walk(parent, px, py, pw, ph, glow, clip)
@@ -524,11 +520,26 @@ local function faceOf(model, origin)
 		end
 	end
 	local rel = origin:Inverse() * plate.CFrame
-	return { cf = { rel:GetComponents() }, size = { plate.Size.X, plate.Size.Y, plate.Size.Z }, canvas = canvas, rects = rects }
+	return { cf = { rel:GetComponents() }, size = { plate.Size.X, plate.Size.Y, plate.Size.Z }, canvas = canvas, rects = rects, zone = plate:GetAttribute("FaceZone") }
+end
+local function faceOf(model, origin)
+	local plates = {}
+	for _, p in model:GetChildren() do
+		if p.Name == "FacePlate" and p:IsA("BasePart") then
+			table.insert(plates, plateOf(p, origin))
+		end
+	end
+	if #plates == 0 then
+		return nil
+	end
+	table.sort(plates, function(a, b)
+		return tostring(a.zone) < tostring(b.zone)
+	end)
+	return { plates = plates }
 end
 
 -- a rig's parts as the game shows them: the visible ones, and the kit-only ones (R6Rig's
--- KitOnly parts: invisible as parts, drawn only by the kit's mesh: the fists, the hips)
+-- KitOnly parts: invisible as parts, drawn only by the kit's mesh: the hips, the gloves' caps)
 local function rigParts(rig)
 	return partsOf(rig, rig.PrimaryPart.CFrame, nil, function(part)
 		return part.Transparency < 0.99 or part:GetAttribute("KitOnly") == true

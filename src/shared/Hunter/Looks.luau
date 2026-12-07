@@ -61,7 +61,7 @@ Looks.PALETTE = {
 	{ id = "gold", name = "Gold", color = { 214, 172, 72 } },
 	{ id = "red", name = "Red", color = { 214, 52, 52 } },
 	{ id = "crimson", name = "Crimson", color = { 160, 28, 36 } },
-	{ id = "wine", name = "Burgundy", color = { 102, 22, 40 } },
+	{ id = "garnet", name = "Burgundy", color = { 102, 22, 40 } },
 	{ id = "pink", name = "Pink", color = { 232, 140, 176 } },
 	{ id = "lavender", name = "Lavender", color = { 176, 156, 226 } },
 	{ id = "violet", name = "Violet", color = { 110, 60, 170 } },
@@ -474,18 +474,18 @@ Looks.EXTRAS = {
 	{ id = "headband", name = "Headband", civ = true, cls = "fighter" },
 	{ id = "cap", name = "Cap", civ = true },
 	{ id = "beanie", name = "Beanie", civ = true },
-	{ id = "earpiece", name = "Association Earpiece" },
+	{ id = "earpiece", name = "Association Comm Unit" },
 	{ id = "headset", name = "Headset Mic", civ = true },
-	{ id = "earrings", name = "Earrings", civ = true },
-	{ id = "crystal_earring", name = "Mana-Crystal Earring", cls = "mage" },
-	{ id = "ear_cuffs", name = "Ear Cuffs", civ = true },
+	{ id = "earrings", name = "Hair Pins", civ = true },
+	{ id = "crystal_earring", name = "Mana-Crystal Hairpin", cls = "mage" },
+	{ id = "ear_cuffs", name = "Hair Cuffs", civ = true },
 	{ id = "choker", name = "Choker", civ = true },
 	{ id = "necklace", name = "Pendant", civ = true, cls = "healer,mage" },
 	{ id = "bead_necklace", name = "Bead Necklace", civ = true, cls = "healer" },
 	{ id = "dog_tags", name = "Dog Tags", civ = true, cls = "tanker,fighter" },
 	{ id = "lanyard", name = "ID Lanyard", civ = true },
 	{ id = "bandage", name = "Bandaged Cheek", civ = true },
-	{ id = "nose_band", name = "Nose Bandage", civ = true },
+	{ id = "nose_band", name = "Face Plaster", civ = true },
 }
 
 -- marks on the face: scars a Gate left, freckles, paint (drawn on the face plate)
@@ -493,7 +493,7 @@ Looks.MARKS = {
 	{ id = "none", name = "None" },
 	{ id = "scar_eye", name = "Scar Over the Eye" },
 	{ id = "scar_cheek", name = "Cheek Scar" },
-	{ id = "scar_nose", name = "Scar Across the Nose" },
+	{ id = "scar_nose", name = "Scar Across the Face" },
 	{ id = "scar_cross", name = "Crossed Scar" },
 	{ id = "scar_lip", name = "Split-Lip Scar" },
 	{ id = "claw", name = "Claw Marks" },
@@ -631,10 +631,10 @@ Looks.RANK_LETTERS = { [0] = "-", "E", "D", "C", "B", "A", "S" }
 -- the Hunter classes (the creator's class tabs, "wear your class", the class dice): the colours
 -- each wears best, and the weapon families it fights with
 Looks.CLASSES = {
-	{ id = "fighter", name = "Fighter", color = { 230, 90, 70 }, tops = { "black", "charcoal", "crimson", "brown", "slate", "wine", "navy" }, trims = { "gold", "red", "orange", "silver", "mana" }, metals = { "slate", "silver", "charcoal", "black", "crimson" }, weapons = { sword = true, katana = true, greatsword = true, axe = true, axes = true, cleaver = true, gauntlets = true, falchion = true } },
+	{ id = "fighter", name = "Fighter", color = { 230, 90, 70 }, tops = { "black", "charcoal", "crimson", "brown", "slate", "garnet", "navy" }, trims = { "gold", "red", "orange", "silver", "mana" }, metals = { "slate", "silver", "charcoal", "black", "crimson" }, weapons = { sword = true, katana = true, greatsword = true, axe = true, axes = true, cleaver = true, gauntlets = true, falchion = true } },
 	{ id = "mage", name = "Mage", color = { 120, 150, 255 }, tops = { "navy", "shadow", "violet", "royal", "midnight", "plum", "white" }, trims = { "gold", "mana", "violet", "silver", "sky" }, metals = { "gold", "silver", "navy", "shadow" }, weapons = { staff = true, wand = true, orb = true, tome = true, spellblade = true, twinorbs = true, prism = true, hourglass = true, quill = true, runegauntlet = true, runestones = true } },
-	{ id = "assassin", name = "Assassin", color = { 170, 100, 230 }, tops = { "black", "charcoal", "shadow", "midnight", "wine" }, trims = { "violet", "crimson", "red", "silver", "lavender" }, metals = { "black", "charcoal", "shadow" }, weapons = { dagger = true, daggers = true, rapier = true, claws = true, tanto = true, karambit = true, hookswords = true, sickles = true, shuriken = true, tonfa = true } },
-	{ id = "tanker", name = "Tanker", color = { 120, 170, 200 }, tops = { "slate", "olive", "charcoal", "navy", "brown", "wine" }, trims = { "gold", "orange", "mana", "silver" }, metals = { "slate", "silver", "gold", "charcoal" }, weapons = { shield = true, hammer = true, mace = true, halberd = true, warpick = true, bardiche = true, spikeshield = true, roundshield = true, warclub = true, shieldspear = true } },
+	{ id = "assassin", name = "Assassin", color = { 170, 100, 230 }, tops = { "black", "charcoal", "shadow", "midnight", "garnet" }, trims = { "violet", "crimson", "red", "silver", "lavender" }, metals = { "black", "charcoal", "shadow" }, weapons = { dagger = true, daggers = true, rapier = true, claws = true, tanto = true, karambit = true, hookswords = true, sickles = true, shuriken = true, tonfa = true } },
+	{ id = "tanker", name = "Tanker", color = { 120, 170, 200 }, tops = { "slate", "olive", "charcoal", "navy", "brown", "garnet" }, trims = { "gold", "orange", "mana", "silver" }, metals = { "slate", "silver", "gold", "charcoal" }, weapons = { shield = true, hammer = true, mace = true, halberd = true, warpick = true, bardiche = true, spikeshield = true, roundshield = true, warclub = true, shieldspear = true } },
 	{ id = "ranger", name = "Ranger", color = { 110, 200, 120 }, tops = { "forest", "olive", "brown", "khaki", "tan", "teal" }, trims = { "khaki", "gold", "tan", "orange", "cream" }, metals = { "brown", "olive", "bronze", "forest" }, weapons = { bow = true, crossbow = true, spear = true, recurve = true, compound = true, handbows = true, sling = true, boomerang = true, throwingaxes = true, blowgun = true, bolas = true } },
 	{ id = "healer", name = "Healer", color = { 240, 220, 140 }, tops = { "white", "ivory", "cream", "teal", "sky", "royal" }, trims = { "gold", "teal", "mana", "white", "pink" }, metals = { "gold", "silver", "white", "ivory" }, weapons = { censer = true, rod = true, lotus = true, sundisc = true, beads = true, vessel = true, dewwand = true, harp = true, featherfan = true, mirror = true, parasol = true } },
 }
@@ -680,7 +680,7 @@ Looks.PRESETS = {
 	{ id = "tank", acc = { "acc_steel_buckle" }, cat = "tanker", rank = "C", name = "Tanker", desc = "Heavy armor and a shield on the back.", look = { top = "tactical", topColor = "olive", trim = "orange", bottom = "armored", bottomColor = "olive", shoes = "sabatons", armor = "heavy", armorColor = "slate", headwear = "knight_helm", back = "shield", backColor = "slate", build = "broad" } },
 	{ id = "tank_c", acc = { "acc_shield_pin", "acc_golem_core" }, cat = "tanker", rank = "C", name = "Bulwark", desc = "Guild quilting under a plate cuirass, a tower shield on the back.", look = { top = "guild_tank", topColor = "slate", trim = "orange", bottom = "tactical_pants", bottomColor = "charcoal", shoes = "greaves", gloves = "gauntlets", armor = "plate", armorColor = "slate", headwear = "raid_helmet", back = "tower_shield", backColor = "slate", weapon = "iron_mace", build = "broad" } },
 	{ id = "tank_a", acc = { "acc_aegis_brooch", "acc_mountain_ring" }, cat = "tanker", rank = "A", name = "Iron Fortress", desc = "A knight's surcoat over full plate. Nothing gets past.", look = { top = "knight_surcoat", topColor = "navy", trim = "silver", bottom = "breeches", bottomColor = "charcoal", shoes = "sabatons", gloves = "gauntlets", armor = "full_plate", armorColor = "silver", headwear = "knight_helm", back = "tower_shield", backColor = "navy", weapon = "stonebreaker", build = "broad" } },
-	{ id = "tank_s", acc = { "acc_unbroken_heart", "acc_fortress_sigil" }, cat = "tanker", rank = "S", name = "Aegis Titan", desc = "Gilded full plate, a winged helm, a wall of gold.", look = { top = "lamellar", topColor = "wine", trim = "gold", bottom = "breeches", bottomColor = "wine", shoes = "sabatons", gloves = "gauntlets", armor = "full_plate", armorColor = "gold", headwear = "winged_helm", back = "long_cape", backColor = "wine", weapon = "tower_shield", aura = "gold", eyeGlow = "gold", build = "broad" } },
+	{ id = "tank_s", acc = { "acc_unbroken_heart", "acc_fortress_sigil" }, cat = "tanker", rank = "S", name = "Aegis Titan", desc = "Gilded full plate, a winged helm, a wall of gold.", look = { top = "lamellar", topColor = "garnet", trim = "gold", bottom = "breeches", bottomColor = "garnet", shoes = "sabatons", gloves = "gauntlets", armor = "full_plate", armorColor = "gold", headwear = "winged_helm", back = "long_cape", backColor = "garnet", weapon = "tower_shield", aura = "gold", eyeGlow = "gold", build = "broad" } },
 	{ id = "frost_knight", acc = { "acc_titanhide_mantle" }, cat = "tanker", rank = "A", name = "Frost Knight", desc = "Silver plate, horned helm, frost on the breath.", look = { top = "guild", topColor = "silver", trim = "mana", bottom = "armored", bottomColor = "silver", shoes = "sabatons", armor = "heavy", armorColor = "silver", headwear = "horned_helm", back = "long_cape", backColor = "navy", aura = "frost", eyeGlow = "white" } },
 	-- RANGER
 	{ id = "ranger_e", acc = { "acc_wolf_tooth", "acc_thumb_ring" }, cat = "ranger", rank = "E", name = "Scout", desc = "Field shirt, goggles up, a quiver and a hunting bow.", look = { top = "tactical", topColor = "forest", trim = "khaki", bottom = "cargo", bottomColor = "olive", shoes = "boots", gloves = "fingerless", armor = "none", headwear = "goggles", back = "quiver", backColor = "brown", weapon = "hunting_bow" } },
@@ -695,7 +695,7 @@ Looks.PRESETS = {
 	{ id = "healer_a", acc = { "acc_little_censer", "acc_lifebloom", "acc_mercy_ring" }, cat = "healer", rank = "A", name = "High Priest", desc = "Vestments, a stole of gold, a silver tiara.", look = { top = "priest", topColor = "ivory", trim = "gold", bottom = "long_robe", bottomColor = "white", shoes = "curled", gloves = "silk", armor = "none", headwear = "tiara", extra = "necklace", back = "lantern", backColor = "gold", weapon = "mercy_lantern", aura = "gold" } },
 	{ id = "healer_s", acc = { "acc_heart_of_dawn", "acc_last_light_ring", "acc_spirit_wisp" }, cat = "healer", rank = "S", name = "Saint of Dawn", desc = "Gilded plate over white, a halo and wings of light.", look = { top = "templar", topColor = "white", trim = "gold", bottom = "long_robe", bottomColor = "ivory", shoes = "curled", gloves = "silk", armor = "holy_plate", armorColor = "gold", headwear = "halo", back = "mana_wings", backColor = "white", weapon = "mercy_lantern", aura = "gold", eyeGlow = "gold" } },
 	-- ASSOCIATION
-	{ id = "assoc_agent", cat = "association", name = "Association Agent", desc = "Black blazer, the badge, an earpiece.", look = { top = "assoc", topColor = "black", trim = "white", bottom = "slacks", bottomColor = "black", shoes = "dress", armor = "none", extra = "earpiece", headwear = "none", back = "none", aura = "none" } },
+	{ id = "assoc_agent", cat = "association", name = "Association Agent", desc = "Black blazer, the badge, a comm unit.", look = { top = "assoc", topColor = "black", trim = "white", bottom = "slacks", bottomColor = "black", shoes = "dress", armor = "none", extra = "earpiece", headwear = "none", back = "none", aura = "none" } },
 	{ id = "assoc_officer", acc = { "acc_valour_medal" }, cat = "association", name = "Association Officer", desc = "The officer's coat and cap, gold on navy.", look = { top = "assoc_officer", topColor = "navy", trim = "gold", bottom = "slacks", bottomColor = "navy", shoes = "dress", gloves = "silk", armor = "none", headwear = "officer_cap", extra = "lanyard" } },
 	{ id = "assoc_field", acc = { "acc_gate_compass" }, cat = "association", name = "Association Field Team", desc = "Field jacket, armband, raid helmet. First through the cordon.", look = { top = "assoc_field", topColor = "navy", trim = "mana", bottom = "tactical_pants", bottomColor = "charcoal", shoes = "boots", gloves = "gloves", armor = "vest", armorColor = "charcoal", headwear = "raid_helmet", back = "pack", backColor = "charcoal", weapon = "assoc_longsword" } },
 	{ id = "surveillance", cat = "association", name = "Surveillance Team", desc = "Tactical shirt, goggles, a pack of sensors.", look = { top = "tactical", topColor = "navy", trim = "mana", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", armor = "vest", armorColor = "navy", headwear = "goggles", back = "pack", backColor = "navy", extra = "earpiece" } },
@@ -706,7 +706,7 @@ Looks.PRESETS = {
 	{ id = "striker", acc = { "acc_champion_belt" }, cat = "guild", rank = "B", name = "Guild Striker", desc = "Guild colours, plate, a cape that's seen a few Gates.", look = { top = "guild_fighter", topColor = "crimson", trim = "gold", bottom = "armored", bottomColor = "black", shoes = "sabatons", armor = "plate", armorColor = "slate", back = "cape", backColor = "crimson", aura = "rank", weapon = "assoc_longsword" } },
 	{ id = "guild_arcanist", acc = { "acc_sigil_circlet", "acc_star_chart" }, cat = "guild", rank = "B", name = "Guild Arcanist", desc = "The Arcanist cut, a grimoire on a chain.", look = { top = "guild_mage", topColor = "royal", trim = "gold", bottom = "robe_skirt", bottomColor = "navy", shoes = "curled", gloves = "mage", armor = "none", headwear = "hairpin", back = "grimoire", backColor = "brown", weapon = "focus_orb", eyeGlow = "blue" } },
 	{ id = "commander", acc = { "acc_valour_medal", "acc_guild_signet" }, cat = "guild", rank = "S", name = "Raid Commander", desc = "The long cape, a circlet, an S-rank's bearing.", look = { top = "raid_coat", topColor = "white", trim = "gold", bottom = "slacks", bottomColor = "white", shoes = "knee_boots", gloves = "silk", armor = "pauldrons", armorColor = "gold", back = "long_cape", backColor = "navy", headwear = "circlet", aura = "gold" } },
-	{ id = "guild_master", acc = { "acc_gold_chain", "acc_guild_signet" }, cat = "guild", rank = "S", name = "Guild Master", desc = "The officer's coat, the guild's banner. Everyone follows.", look = { top = "raid_coat", topColor = "wine", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "knee_boots", gloves = "leather", armor = "single_pauldron", armorColor = "gold", back = "banner", backColor = "wine", extra = "monocle", aura = "rank" } },
+	{ id = "guild_master", acc = { "acc_gold_chain", "acc_guild_signet" }, cat = "guild", rank = "S", name = "Guild Master", desc = "The officer's coat, the guild's banner. Everyone follows.", look = { top = "raid_coat", topColor = "garnet", trim = "gold", bottom = "breeches", bottomColor = "black", shoes = "knee_boots", gloves = "leather", armor = "single_pauldron", armorColor = "gold", back = "banner", backColor = "garnet", extra = "monocle", aura = "rank" } },
 	-- CIVILIAN
 	{ id = "student", cat = "civilian", name = "Student", desc = "School uniform and a bag. Not awakened. Yet.", look = { top = "uniform", topColor = "navy", trim = "red", bottom = "slacks", bottomColor = "charcoal", shoes = "sneakers", armor = "none", weapon = "none", headwear = "none", back = "school_bag", backColor = "navy", aura = "none", eyeGlow = "none" } },
 	{ id = "sailor_student", cat = "civilian", name = "Sailor Uniform", desc = "The sailor collar, a ribbon, loafers.", look = { top = "sailor", topColor = "white", trim = "navy", bottom = "skirt", bottomColor = "navy", shoes = "loafers", headwear = "ribbon", back = "school_bag", backColor = "brown" } },
@@ -716,13 +716,13 @@ Looks.PRESETS = {
 	{ id = "chef", cat = "civilian", name = "Chef", desc = "Double-breasted whites and a beret worn like a crown.", look = { top = "chef", topColor = "white", trim = "black", bottom = "slacks", bottomColor = "black", shoes = "loafers", headwear = "beret", extra = "none" } },
 	{ id = "streetwear", acc = { "acc_silver_studs" }, cat = "civilian", name = "Streetwear", desc = "Varsity jacket, high-tops, a bucket hat and headphones round the neck.", look = { top = "varsity", topColor = "black", trim = "cream", bottom = "ripped", bottomColor = "denim", shoes = "hightops", headwear = "bucket_hat", extra = "ear_cuffs", back = "none" } },
 	{ id = "runner", cat = "civilian", name = "Morning Run", desc = "Tracksuit, running shoes, headphones on.", look = { top = "tracksuit", topColor = "royal", trim = "white", bottom = "track_pants", bottomColor = "royal", shoes = "runners", headwear = "headphones" } },
-	{ id = "winter", acc = { "acc_leather_band" }, cat = "civilian", name = "Winter Commute", desc = "Puffer jacket, a fur hat and a scarf to the nose.", look = { top = "puffer", topColor = "olive", trim = "cream", bottom = "jeans", bottomColor = "denim", shoes = "boots", gloves = "gloves", headwear = "fur_hat", extra = "scarf" } },
+	{ id = "winter", acc = { "acc_leather_band" }, cat = "civilian", name = "Winter Commute", desc = "Puffer jacket, a fur hat and a scarf up to the chin.", look = { top = "puffer", topColor = "olive", trim = "cream", bottom = "jeans", bottomColor = "denim", shoes = "boots", gloves = "gloves", headwear = "fur_hat", extra = "scarf" } },
 	{ id = "hanbok_day", acc = { "acc_jade_ring" }, cat = "civilian", name = "Hanbok Day", desc = "A hanbok jacket with a ribbon tie, a long skirt and a pin in the hair.", look = { top = "hanbok", topColor = "pink", trim = "crimson", bottom = "long_skirt", bottomColor = "royal", shoes = "loafers", headwear = "hairpin", extra = "none" } },
 	{ id = "scholar", cat = "civilian", name = "Hanbok Scholar", desc = "The overcoat, the gat, a string of beads.", look = { top = "durumagi", topColor = "ivory", trim = "navy", bottom = "baji", bottomColor = "cream", shoes = "loafers", headwear = "gat", extra = "bead_necklace" } },
 	-- ICONIC: original looks
 	{ id = "gate_breaker", acc = { "acc_gatebreaker_mantle", "acc_blood_ruby_ring" }, cat = "iconic", rank = "S", name = "Gate Breaker", desc = "Black fur coat, a greatsword on the back, red eyes. The break stops here.", look = { top = "fur_coat", topColor = "black", trim = "crimson", bottom = "leather_pants", bottomColor = "black", shoes = "boots", gloves = "leather", armor = "spiked", armorColor = "charcoal", back = "greatsword", backColor = "black", weapon = "none", eyeGlow = "red", aura = "crimson", marks = "scar_eye" } },
 	{ id = "frost_empress", acc = { "acc_frostglass_pendant", "acc_twin_orbs" }, cat = "iconic", rank = "S", name = "Frost Empress", desc = "White archmage robes, a crown of ice-light, winter in the air.", look = { top = "archmage", topColor = "white", trim = "sky", bottom = "long_robe", bottomColor = "sky", shoes = "curled", armor = "none", headwear = "spectral_crown", back = "mana_wings", backColor = "sky", weapon = "focus_orb", aura = "frost", eyeGlow = "white" } },
-	{ id = "crimson_duelist", acc = { "acc_warlord_brooch", "acc_blood_ruby_ring" }, cat = "iconic", rank = "A", name = "Crimson Duelist", desc = "A sorcerer's cut in burgundy and gold, a half cape, a rapier.", look = { top = "sorcerer", topColor = "wine", trim = "gold", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "silk", armor = "breastplate", armorColor = "gold", back = "half_cape", backColor = "crimson", weapon = "duelist_rapier", extra = "earrings" } },
+	{ id = "crimson_duelist", acc = { "acc_warlord_brooch", "acc_blood_ruby_ring" }, cat = "iconic", rank = "A", name = "Crimson Duelist", desc = "A sorcerer's cut in burgundy and gold, a half cape, a rapier.", look = { top = "sorcerer", topColor = "garnet", trim = "gold", bottom = "leather_pants", bottomColor = "black", shoes = "knee_boots", gloves = "silk", armor = "breastplate", armorColor = "gold", back = "half_cape", backColor = "crimson", weapon = "duelist_rapier", extra = "earrings" } },
 	{ id = "ashen_wanderer", acc = { "acc_red_tassel", "acc_lucky_coin" }, cat = "iconic", rank = "B", name = "Ashen Wanderer", desc = "Grey travelling robe, a straw hat, a katana nobody's seen drawn.", look = { top = "travel_robe", topColor = "ash", trim = "charcoal", bottom = "baji", bottomColor = "charcoal", shoes = "sandals", gloves = "wraps", armor = "none", headwear = "sedge_hat", back = "sheath", backColor = "charcoal", weapon = "plain_katana" } },
 	{ id = "summoner_queen", acc = { "acc_ninth_circle", "acc_archmage_seal" }, cat = "iconic", rank = "S", name = "Summoner of the Deep", desc = "Plum summoner's robes, demon horns, a circle of runes.", look = { top = "summoner", topColor = "plum", trim = "lavender", bottom = "long_robe", bottomColor = "shadow", shoes = "curled", gloves = "long", armor = "none", headwear = "horns", back = "rune_ring", backColor = "lavender", weapon = "focus_orb", aura = "void", eyeGlow = "violet" } },
 }
@@ -888,9 +888,11 @@ for _, listName in { "SKIN", "PALETTE", "HAIR_DYES", "HAIR", "FACE", "EYES", "BR
 	index[listName] = m
 end
 
+-- (old saves: an option's id that has since been renamed)
+local RENAMED = { wine = "garnet" }
 function Looks.find(listName: string, id: any): any
 	local m = index[listName]
-	return m and m[id]
+	return m and (m[id] or m[RENAMED[id] or false])
 end
 
 function Looks.color(listName: string, id: any): { number }?
@@ -912,8 +914,9 @@ function Looks.clean(raw: any): any
 	end
 	for field, listName in Looks.FIELDS do
 		local v = raw[field]
-		if v ~= nil and Looks.find(listName, v) then
-			out[field] = v
+		local o = if v ~= nil then Looks.find(listName, v) else nil
+		if o then
+			out[field] = o.id
 		end
 	end
 	-- (old saves: gloves were a yes/no)

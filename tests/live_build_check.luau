@@ -132,8 +132,13 @@ do
 	local m = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "mage"), { name = "Glow", rank = 6 })
 	local aura = m:FindFirstChild("Torso") and m.Torso:FindFirstChild("AuraAttachment")
 	check(aura ~= nil and aura:FindFirstChild("Aura") ~= nil, "an aura is particles on the body")
-	local plate = m:FindFirstChild("FacePlate")
-	check(plate ~= nil and plate:FindFirstChild("Glow") ~= nil, "glowing eyes are drawn unlit on the face")
+	local glowing = false
+	for _, plate in m:GetChildren() do
+		if plate.Name == "FacePlate" and plate:FindFirstChild("Glow") ~= nil then
+			glowing = true
+		end
+	end
+	check(glowing, "glowing eyes are drawn unlit on the face")
 	local helm = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tank"), { name = "Helm" })
 	check(helm:FindFirstChild("Helm") ~= nil and helm:FindFirstChild("BlockHair") == nil, "a helmet covers the hair")
 end
@@ -311,7 +316,8 @@ do
 	end)
 	MeshLibrary.setKit(nil)
 
-	-- ── the characters (R6Rig with the kit's fourth set: bodies, fists, hips, hair, clothes) ──
+	-- ── the characters (R6Rig with the kit's fourth set: bodies, hips, hair, clothes; no hands,
+	-- and the head stays the round Roblox head) ──
 	local Accessories = Loader.require(shared.Hunter.Accessories)
 	local fs = require("@lune/fs")
 	local serde = require("@lune/serde")
@@ -332,7 +338,7 @@ do
 	for _, pr in Looks.PRESETS do
 		table.insert(looks, Looks.applyPreset(Looks.DEFAULT, pr.id))
 	end
-	local hard, kitBad, plainBad, faceBad = {}, {}, {}, {}
+	local hard, kitBad, plainBad, headBad = {}, {}, {}, {}
 	local rigs, visibleSum, dressedSum, worstParts, triSum, worstTris, worstRatio = 0, 0, 0, 0, 0, 0, 0
 	local kitJson = if fs.isFile("tools/blender/out/kit.json") then serde.decode("json", fs.readFile("tools/blender/out/kit.json")) else nil
 	local tris = if kitJson then kitJson.roles else {}
@@ -367,7 +373,10 @@ do
 						t += if type(role) == "string" and tris[role] then tris[role].tris else 0
 					elseif p.Transparency < 0.95 and p.Name ~= "HumanoidRootPart" and string.sub(p.Name, 1, 6) ~= "Weapon" then
 						local isBall = p:IsA("Part") and (p :: Part).Shape == roblox.Enum.PartType.Ball
-						if not isBall then
+						-- (the head is the round Roblox head: its SpecialMesh Head)
+						local sm = p:FindFirstChildOfClass("SpecialMesh")
+						local isHead = p.Name == "Head" and sm ~= nil and sm.MeshType == roblox.Enum.MeshType.Head
+						if not isBall and not isHead then
 							table.insert(hard, "look " .. i .. "/" .. p.Name)
 						end
 					end
@@ -390,37 +399,41 @@ do
 			worstParts = math.max(worstParts, parts)
 			triSum += t
 			worstTris = math.max(worstTris, t)
-			-- the face settles onto the kit's head: its drawn side just in front of the head's front
-			local head, plate = rig:FindFirstChild("Head") :: BasePart, rig:FindFirstChild("FacePlate") :: BasePart
-			local front = head.CFrame:ToObjectSpace(plate.CFrame).Z - plate.Size.Z / 2
-			if math.abs(front - (-head.Size.Z / 2 - MeshLibrary.FACE_GAP)) > 0.002 then
-				table.insert(faceBad, "look " .. i .. ": the face is at " .. string.format("%.3f", front))
+			-- the head stays the round Roblox head with the kit (its SpecialMesh Head; the kit never
+			-- dresses it), and the face stays on it
+			local head = rig:FindFirstChild("Head") :: BasePart
+			local sm = head:FindFirstChildOfClass("SpecialMesh")
+			if not sm or sm.MeshType ~= roblox.Enum.MeshType.Head or head:GetAttribute("Dressed") or rig:FindFirstChild("HeadMesh") then
+				table.insert(headBad, "look " .. i .. ": the head isn't the round head")
 			end
 		end
 	end)
 	MeshLibrary.setKit(nil)
 	check(okChars, "every look builds with the kit" .. (if okChars then "" else ": " .. tostring(errChars)))
 	check(#hard == 0, string.format("with the kit, no hard box is left on any character (%d looks: every option, accessory and preset)", rigs), table.concat(hard, "; ", 1, math.min(#hard, 8)))
-	check(#kitBad == 0, "the kit draws the kit-only parts (fists, hips, hair) and nothing hides them", table.concat(kitBad, "; ", 1, math.min(#kitBad, 6)))
+	check(#kitBad == 0, "the kit draws the kit-only parts (hips, gloves' caps, hair) and nothing hides them", table.concat(kitBad, "; ", 1, math.min(#kitBad, 6)))
 	check(#plainBad == 0, "without a kit, a character stays parts and its kit-only parts stay unseen", table.concat(plainBad, "; ", 1, math.min(#plainBad, 6)))
-	check(#faceBad == 0, "the face settles onto the kit's head", table.concat(faceBad, "; ", 1, math.min(#faceBad, 6)))
+	check(#headBad == 0, "with the kit the head stays the round Roblox head (never dressed)", table.concat(headBad, "; ", 1, math.min(#headBad, 6)))
 	print(string.format("        a dressed character: %.1f parts on average (worst %d), %.1f as parts (%.2fx, worst %.2fx); about %d triangles of mesh (worst %d)",
 		dressedSum / math.max(rigs, 1), worstParts, visibleSum / math.max(rigs, 1), dressedSum / math.max(visibleSum, 1), worstRatio, math.floor(triSum / math.max(rigs, 1)), worstTris))
 	check(worstRatio <= 2.5, string.format("dressing a character stays well under 3x its parts (worst %.2fx)", worstRatio))
 	check(kitJson ~= nil and worstTris > 0 and worstTris <= 30000, string.format("a dressed character stays under 30k triangles (worst %d, tools/blender/out/kit.json)", worstTris))
 
-	-- R6Rig's kit-only boxes match the meshes kit.py made (its fist's grip hole, its haircuts)
+	-- R6Rig's kit-only boxes match the meshes kit.py made (its haircuts); the kit has no fist
 	local function near(a: any, b: { number }, eps: number): boolean
 		return math.abs(a.X - b[1]) <= eps and math.abs(a.Y - b[2]) <= eps and math.abs(a.Z - b[3]) <= eps
 	end
 	local r6 = kitJson and kitJson.r6
-	local synced = r6 ~= nil and near(R6Rig.FIST.size, r6.fist.size, 0.002) and near(R6Rig.FIST.hole, r6.fist.hole, 0.002)
+	local synced = r6 ~= nil and r6.fist == nil and (R6Rig :: any).FIST == nil
 		and near(R6Rig.HAIR.shell.size, r6.hair.shell.size, 0.002) and near(R6Rig.HAIR.shell.centre, r6.hair.shell.centre, 0.002)
 		and near(R6Rig.HAIR.tied.size, r6.hair.tied.size, 0.002) and near(R6Rig.HAIR.tied.centre, r6.hair.tied.centre, 0.002)
-	check(synced, "R6Rig.FIST and R6Rig.HAIR match the kit's meshes (tools/blender/kit.py prints the values)")
+	check(synced, "R6Rig.HAIR matches the kit's meshes (tools/blender/kit.py prints the values), and there's no fist")
 
-	-- every weapon in the fist: a grip runs through the hole of the fist that holds it, and no
-	-- shaft, grip or riser goes through a forearm
+	-- every weapon is held at the bottom of the arm (R6 has no hands: Roblox's grip point), with a
+	-- piece of it within reach there (a shield strapped on the forearm's side, and the books and
+	-- stones that float round the hand by design, aside), and no shaft, grip or riser goes through
+	-- a forearm
+	local FLOATS = { codex = true, runestones = true }
 	local through, loose = {}, {}
 	MeshLibrary.setKit(kit)
 	local okW, errW = pcall(function()
@@ -428,35 +441,33 @@ do
 			local rig = R6Rig.build({}, { weapon = { base = w.id, stars = 1 } })
 			for _, side in { "Right", "Left" } do
 				local arm = rig:FindFirstChild(side .. " Arm") :: BasePart
-				local fist = rig:FindFirstChild(side .. "Fist") :: BasePart
-				local F = R6Rig.FIST
-				local hole = fist.CFrame * (roblox.Vector3.new(F.hole.X * (if side == "Left" then -1 else 1), F.hole.Y, F.hole.Z) * fist.Size)
-				local gripped, rods = false, 0
+				local grip = arm.CFrame * roblox.Vector3.new(0, -1, 0)
+				local nearest, held, beside = math.huge, false, false
 				for _, p in rig:GetChildren() do
 					local wc = p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Weapon" and p:FindFirstChildOfClass("WeldConstraint")
 					if wc and wc.Part0 == arm then
+						held = true
+						local q = p.CFrame:PointToObjectSpace(grip)
+						local hs = p.Size / 2
+						local dx, dy, dz = math.max(math.abs(q.X) - hs.X, 0), math.max(math.abs(q.Y) - hs.Y, 0), math.max(math.abs(q.Z) - hs.Z, 0)
+						local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+						if d < nearest then
+							nearest = d
+							local c = roblox.Vector3.new(math.clamp(q.X, -hs.X, hs.X), math.clamp(q.Y, -hs.Y, hs.Y), math.clamp(q.Z, -hs.Z, hs.Z))
+							local a = arm.CFrame:PointToObjectSpace(p.CFrame:PointToWorldSpace(c))
+							beside = math.abs(a.X) >= 0.45 and math.abs(a.X) <= 0.62 and math.abs(a.Z) <= 0.5 and a.Y >= -1.05
+						end
 						local s = p.Size
 						local long = math.max(s.X, s.Y, s.Z)
 						local mid = s.X + s.Y + s.Z - long - math.min(s.X, s.Y, s.Z)
 						if long >= 1.8 * mid and mid <= 0.34 and long >= 0.4 then
 							local axis = if long == s.X then p.CFrame.RightVector elseif long == s.Y then p.CFrame.UpVector else p.CFrame.LookVector
-							-- (a grip within reach of the resting hand: R6Rig.gripFists closes the fist round it)
-							local rest = arm.CFrame * R6Rig.FIST.rest.Position
-							local t = math.clamp((rest - p.CFrame.Position):Dot(axis), -long / 2 + 0.08, long / 2 - 0.08)
-							if (rest - (p.CFrame.Position + axis * t)).Magnitude < 0.85 then
-								rods += 1
-							end
-							local off = hole - p.CFrame.Position
-							local along = off:Dot(axis)
-							if math.abs(along) <= long / 2 and (off - axis * along).Magnitude < 0.05 then
-								gripped = true
-							end
 							-- (the held pieces: a katar's second crossbar is its frame, along the wrist by design)
 							local name = string.sub(p.Name, 7)
 							local gripLike = name == "Grip" or name == "Shaft" or name == "Haft" or name == "Handle" or name == "Riser" or name == "Stock" or string.sub(name, 1, 4) == "Limb"
 							for k = 0, if gripLike then 8 else -1 do
-								local q = arm.CFrame:PointToObjectSpace(p.CFrame.Position + axis * (long * (k / 8 - 0.5)))
-								if math.abs(q.X) < 0.4 and math.abs(q.Z) < 0.4 and q.Y > -0.55 and q.Y < 0.95 then
+								local q2 = arm.CFrame:PointToObjectSpace(p.CFrame.Position + axis * (long * (k / 8 - 0.5)))
+								if math.abs(q2.X) < 0.4 and math.abs(q2.Z) < 0.4 and q2.Y > -0.55 and q2.Y < 0.95 then
 									table.insert(through, w.id .. "/" .. p.Name)
 									break
 								end
@@ -464,65 +475,62 @@ do
 						end
 					end
 				end
-				if rods > 0 and not gripped then
-					table.insert(loose, w.id .. " (" .. side .. ")")
+				if held and nearest > 0.45 and not beside and not FLOATS[w.family] then
+					table.insert(loose, string.format("%s (%s): %.2f", w.id, side, nearest))
+				end
+				if rig:FindFirstChild(side .. "Fist") then
+					table.insert(loose, w.id .. ": a fist")
 				end
 			end
 		end
 	end)
-	-- gauntlets and claws are worn on the kit's fists: the fist takes the weapon's metal, the
-	-- knuckle guard (and a claw) rides it, nothing of it is a hard box, and taking the weapon off
-	-- gives the hand back its own look
+	-- gauntlets and claws are worn on the arm's end (no fist to wear them on): every piece is on an
+	-- arm, nothing of it is a hard box, and taking the weapon off leaves nothing of it
 	local worn = {}
 	local okG, errG = pcall(function()
 		local WeaponModels = Loader.require(shared.Hunter.WeaponModels)
 		for _, w in Weapons.list do
 			if w.family == "gauntlets" or w.family == "claws" then
-				local bare = R6Rig.build({}, {})
-				local skin = (bare:FindFirstChild("RightFist") :: BasePart).Color
 				local rig = R6Rig.build({}, { weapon = { base = w.id, stars = 2 } })
-				for _, side in { "Right", "Left" } do
-					local fist = rig:FindFirstChild(side .. "Fist") :: BasePart
-					local fistMesh = rig:FindFirstChild(side .. "FistMesh") :: BasePart?
-					if fist.Color == skin or not fistMesh or fistMesh.Color ~= fist.Color then
-						table.insert(worn, w.id .. ": the " .. side .. " fist isn't in the weapon's metal")
-					end
-				end
-				local riders, boxes = 0, 0
+				local onArms, boxes = {}, 0
 				for _, p in rig:GetChildren() do
 					if p:IsA("BasePart") and p:GetAttribute("WeaponPiece") then
-						if p:GetAttribute("Rides") then
-							riders += 1
-							local wc = p:FindFirstChildOfClass("WeldConstraint")
-							local host = wc and wc.Part0
-							if not (p:GetAttribute("Ridden") and host and string.find(host.Name, "Fist", 1, true)) then
-								table.insert(worn, w.id .. "/" .. p.Name .. " isn't on the fist")
-							end
+						local wc = p:FindFirstChildOfClass("WeldConstraint")
+						local host = wc and wc.Part0
+						if host and (host.Name == "Right Arm" or host.Name == "Left Arm") then
+							onArms[host.Name] = true
+						elseif not (host and host:GetAttribute("WeaponPiece")) then
+							table.insert(worn, w.id .. "/" .. p.Name .. " isn't on an arm")
 						end
-						if not p:IsA("MeshPart") and p.Transparency < 0.95 and not p:GetAttribute("Dressed") and (p :: any).Shape == roblox.Enum.PartType.Block then
+						if p:GetAttribute("Rides") then
+							table.insert(worn, w.id .. "/" .. p.Name .. " rides a hand")
+						end
+						if p:IsA("Part") and p.Transparency < 0.95 and not p:GetAttribute("Dressed") and (p :: any).Shape == roblox.Enum.PartType.Block then
 							boxes += 1
 						end
 					end
 				end
-				if riders == 0 then
-					table.insert(worn, w.id .. ": nothing rides the fists")
+				if not (onArms["Right Arm"] and onArms["Left Arm"]) then
+					table.insert(worn, w.id .. ": not on both arms")
 				end
 				if boxes > 0 then
 					table.insert(worn, w.id .. ": " .. boxes .. " hard box(es) left")
 				end
 				WeaponModels.detach(rig)
-				local back = rig:FindFirstChild("RightFist") :: BasePart
-				if back.Color ~= skin or back:GetAttribute("BareColor") ~= nil then
-					table.insert(worn, w.id .. ": the hand doesn't get its own look back")
+				for _, p in rig:GetChildren() do
+					if p:GetAttribute("WeaponPiece") then
+						table.insert(worn, w.id .. ": " .. p.Name .. " stays after it's taken off")
+						break
+					end
 				end
 			end
 		end
 	end)
 	MeshLibrary.setKit(nil)
-	check(okG and #worn == 0, "gauntlets and claws are worn on the kit's fists, and come off cleanly" .. (if not okG then ": " .. tostring(errG) elseif #worn > 0 then ": " .. table.concat(worn, "; ", 1, math.min(#worn, 6)) else ""))
-	check(okW, "every weapon builds in the kit's fists" .. (if okW then "" else ": " .. tostring(errW)))
+	check(okG and #worn == 0, "gauntlets and claws are worn on the arm's end, and come off cleanly" .. (if not okG then ": " .. tostring(errG) elseif #worn > 0 then ": " .. table.concat(worn, "; ", 1, math.min(#worn, 6)) else ""))
+	check(okW, "every weapon builds with the kit" .. (if okW then "" else ": " .. tostring(errW)))
 	check(#through == 0, "no weapon's shaft, grip or riser goes through a forearm", table.concat(through, "; ", 1, math.min(#through, 8)))
-	check(#loose == 0, "every hand with a grip in reach closes round it (the fist's hole on the grip's axis)", table.concat(loose, "; ", 1, math.min(#loose, 12)))
+	check(#loose == 0, "every weapon is held at the bottom of the arm, within reach of the grip point (no fists)", table.concat(loose, "; ", 1, math.min(#loose, 12)))
 
 	MeshLibrary.setKit(nil)
 	check(oldOk, "an older kit dresses weapons without error" .. (if oldOk then "" else ": " .. tostring(oldErr)))

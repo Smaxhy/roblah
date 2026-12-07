@@ -1,9 +1,9 @@
 --[[
 	R6 RIG: builds a real R6 character (Humanoid, the six classic parts, Motor6D joints,
 	the standard attachments) from a look (Hunter/Looks.luau), entirely out of Parts: the
-	clothes and the Hunter gear are shells welded to each limb, the face is drawn on a plate
-	in front of the head, and the hair is a Roblox hair accessory (or block hair if it can't
-	load). Runs on the server (players' characters, NPCs) and on the client (the creator's
+	clothes and the Hunter gear are shells welded to each limb, the face is drawn on the round
+	head (three plates on its curve), and the hair is a Roblox hair accessory (or block hair if it
+	can't load). Runs on the server (players' characters, NPCs) and on the client (the creator's
 	preview, in a ViewportFrame's WorldModel).
 
 		local model = R6Rig.build(look, { name = "Ari", hair = accessoryOrNil, npc = true })
@@ -13,18 +13,21 @@
 		R6Rig.pose(model, CFrame.new(...))     -- move the whole rig (keeps the joints)
 		R6Rig.wearHair(model, accessory, dye)  -- put a hair accessory on
 		R6Rig.ANIMS                            -- the R6 animation ids (idle, walk, run, jump, fall)
-		R6Rig.gripFists(model)                 -- close the kit's fists round a weapon's grips again
-		                                          (build does it; call it after re-arming a rig)
+		R6Rig.FACE                             -- where the face's plates and eyes are on the head
 		    -- opts.class and opts.rank: the life's class and Hunter rank (1 E .. 6 S). A look whose
 		    -- gear is "rank" wears its class's gear tier at that rank (Looks.gearSet); and unless its
 		    -- presence is "plain", the rank shows (R6Rig.presence): an aura from faint (E) to intense
 		    -- (S) in the class's colour (opts.element tints it), eyes glowing from B, and the model's
 		    -- attributes PresenceRank / PresenceColor for the client's mana trails (client/PlayerFx)
 
-	With the Blender mesh kit (Hunter/MeshLibrary) the rig becomes a smooth R6 avatar: the body,
-	clothes and gear wear meshes, and a few KitOnly parts (invisible as parts) are drawn only by the
-	kit: RightFist / LeftFist (closed fists, R6Rig.FIST), Hips (over the hip joints) and HairShell
-	(a sculpted haircut for block hair, R6Rig.HAIR).
+	No hands, no nose, no ears. The head is the classic round Roblox head (a SpecialMesh Head) with
+	the face drawn on it; the arms end at the bottom of the arm, and a weapon is held there, where
+	Roblox's RightGripAttachment is (as a Roblox tool is). A glove, or the skin below a sleeve, is
+	a cap over the arm's end (the kit's arm_cap), never a hand.
+	With the Blender mesh kit (Hunter/MeshLibrary) the rig becomes a smooth R6 avatar: the torso,
+	arms and legs, clothes and gear wear meshes (the head stays the round head), and a few KitOnly
+	parts (invisible as parts) are drawn only by the kit: Hips (over the hip joints), HairShell (a
+	sculpted haircut for block hair, R6Rig.HAIR), the gloves' caps and the draped garments.
 
 	The rig stands with its feet on y = 0, faces -Z, before it's moved.
 ]]
@@ -119,26 +122,38 @@ local function colorOf(look: any, field: string, fallback: { number }): Color3
 	return c3(Looks.color("PALETTE", look[field]), fallback)
 end
 
--- ── the face, drawn on a plate in front of the head ────────────────────────
---[[ The face reads at a distance: big almond eyes with a dark lash line and a flick at the outer
-	corner, a two-tone iris with a pupil and two catchlights, lids that set the mood (lowered, angled,
-	lifted from below in a smile), tapered brows in the hair's colour, a hint of shade under the nose
-	(the kit adds a real one: face_nose), and lips: an upper line, a lower lip, corners that turn.
+-- ── the face: drawn on the round head ──────────────────────────────────────────
+--[[ The head is the classic round one (a SpecialMesh Head) and the face is drawn on it the way an
+	anime character's is, all in Frames (UICorner, UIStroke: nothing to upload):
+	  the eyes   big and a little taller than wide: a white, an iris in the person's eye colour
+	             (darker at the top, lighter below, a dark rim), a pupil and two highlights; a
+	             thick upper lash line that thickens toward the outer corner and ends in a flick,
+	             a fine lower one, a crease above an open eye
+	  the brows  thin, in the hair's colour, the style's (Looks.BROWS) set by the mood
+	  the mouth  small, and it carries the mood: a line that turns up or down, a smile, a smirk
+	             (one corner up), open (the teeth along the top; a snarl shows both rows)
+	No nose and no ears: the round head is the classic Roblox one, and the face is the eyes, the
+	brows and the mouth (glasses, masks and face extras sit where the eyes and the mouth are).
+	The head is round, so the face isn't one flat plate: three thin plates, each named FacePlate
+	(FaceZone C, L, R), each touching the head where it sits: the middle one (the mouth) and one
+	at each eye (the eye, its brow, the cheek under it). A feature is placed by where it is
+	on the face: u across it (studs along the head's curve, + toward the side seen on the right),
+	y up from the head's centre (R6Rig.FACE).
 	Every expression is a set of numbers here:
 		lid     how far the upper lid comes down over the eye (0 open .. 0.5 heavy)
-		tilt    the lid's angle (+ fierce, toward the nose; - worried)
+		tilt    the lid's angle (+ fierce, the inner corner down; - worried)
 		under   the lower lid lifting (a smile reaches the eyes)
 		brow    { lift, tilt } added to the brow style's own
 		mouth   { w, y, curve (+ up), open, lift (one corner up: a smirk) } ]]
 local EXPRESSIONS = {
-	calm = { lid = 0.12, brow = { 0, 0 }, mouth = { w = 0.2, y = 0.75, curve = 0.2 } },
-	focused = { lid = 0.3, tilt = 6, brow = { -0.015, 8 }, mouth = { w = 0.15, y = 0.75 } },
-	smile = { lid = 0.08, under = 0.3, brow = { 0.015, -4 }, mouth = { w = 0.26, y = 0.73, curve = 1 } },
-	grin = { lid = 0.04, under = 0.38, brow = { 0.02, -6 }, mouth = { w = 0.3, y = 0.72, curve = 1, open = 0.1 } },
+	calm = { lid = 0.1, brow = { 0, 0 }, mouth = { w = 0.2, y = 0.75, curve = 0.35 } },
+	focused = { lid = 0.26, tilt = 6, brow = { -0.015, 8 }, mouth = { w = 0.15, y = 0.75 } },
+	smile = { lid = 0.06, under = 0.28, brow = { 0.015, -4 }, mouth = { w = 0.26, y = 0.73, curve = 1 } },
+	grin = { lid = 0.02, under = 0.36, brow = { 0.02, -6 }, mouth = { w = 0.3, y = 0.72, curve = 1, open = 0.1 } },
 	stern = { lid = 0.24, tilt = 10, brow = { -0.02, 14 }, mouth = { w = 0.22, y = 0.76, curve = -0.7 } },
 	tired = { lid = 0.42, tilt = -6, brow = { 0.01, -10 }, mouth = { w = 0.17, y = 0.77, curve = -0.5 }, bags = true },
-	fierce = { lid = 0.26, tilt = 18, brow = { -0.03, 20 }, mouth = { w = 0.27, y = 0.735, curve = -0.6, open = 0.07 } },
-	soft = { lid = 0.16, under = 0.18, brow = { 0.02, -8 }, mouth = { w = 0.16, y = 0.745, curve = 0.7 }, blush = true },
+	fierce = { lid = 0.24, tilt = 18, brow = { -0.03, 20 }, mouth = { w = 0.27, y = 0.735, curve = -0.6, open = 0.07 } },
+	soft = { lid = 0.14, under = 0.16, brow = { 0.02, -8 }, mouth = { w = 0.16, y = 0.745, curve = 0.7 }, blush = true },
 	smirk = { lid = 0.18, tilt = 4, brow = { 0.0, 4 }, raise = true, mouth = { w = 0.2, y = 0.745, curve = 0.15, lift = 1 } },
 	resolute = { lid = 0.2, tilt = 12, brow = { -0.01, 10 }, mouth = { w = 0.21, y = 0.755, curve = -0.2 } },
 }
@@ -150,258 +165,341 @@ local BROWS = {
 	angled = { t = 0.04, tilt = 16 },
 }
 R6Rig.EXPRESSIONS = EXPRESSIONS
--- scars, freckles, paint (on the face's own gui), and the mana glow (an unlit gui of its own)
-local function drawMarks(gui: SurfaceGui, frame: (any) -> Frame, round: (Frame, number?) -> (), look: any, skin: Color3, squint: boolean)
+
+local FACE_R = HEAD / 2 -- (the round head's radius)
+local FACE_PPS = 240 -- (canvas pixels to a stud)
+local FACE_GAP = 0.012 -- (the drawn side, just off the head)
+local EYE_U, EYE_Y = 0.235, -0.03 -- (where the eyes are: glasses, goggles and masks sit on them)
+local EYE_W, EYE_H = 0.25, 0.29
+-- the plates: each one's middle on the face (u, y) and its size
+local FACE_ZONES = {
+	C = { u = 0, y = -0.235, w = 0.36, h = 0.47 },
+	L = { u = -EYE_U, y = 0.01, w = 0.42, h = 0.58 },
+	R = { u = EYE_U, y = 0.01, w = 0.42, h = 0.58 },
+}
+R6Rig.FACE = { zones = FACE_ZONES, radius = FACE_R, eyeU = EYE_U, eyeY = EYE_Y, eyeW = EYE_W, eyeH = EYE_H }
+
+local BLACK = Color3.new(0, 0, 0)
+local WHITE_PURE = Color3.new(1, 1, 1)
+
+-- a Frame on a gui (or inside another Frame), at (x, y) its centre, w x h, in its parent's scale
+local function faceFrame(parent: Instance, x: number, y: number, w: number, h: number, color: Color3, r: number?, rot: number?, t: number?): Frame
+	local f = Instance.new("Frame")
+	f.BorderSizePixel = 0
+	f.AnchorPoint = Vector2.new(0.5, 0.5)
+	f.Position = UDim2.fromScale(x, y)
+	f.Size = UDim2.fromScale(w, h)
+	f.Rotation = rot or 0
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = t or 0
+	if r then
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(r, 0)
+		c.Parent = f
+	end
+	f.Parent = parent
+	return f
+end
+local function stroke(f: Frame, color: Color3, px: number, t: number?)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = px
+	s.Transparency = t or 0
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = f
+end
+
+-- the three plates, welded to the head, each touching it where it sits
+local function facePlates(head: BasePart, model: Model): any
+	local plates = {}
+	for _, key in { "C", "L", "R" } do
+		local z = FACE_ZONES[key]
+		local plate = newPart({
+			Name = "FacePlate",
+			Size = Vector3.new(z.w, z.h, 0.02),
+			Transparency = 1,
+			CastShadow = false,
+			-- (turned round the head to where it sits; its drawn side FACE_GAP off the head)
+			CFrame = head.CFrame * CFrame.Angles(0, z.u / FACE_R, 0) * CFrame.new(0, z.y, -(FACE_R + FACE_GAP - 0.01)),
+		})
+		plate:SetAttribute("FaceZone", key)
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = head
+		w.Part1 = plate
+		w.Parent = plate
+		plate.Parent = model
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "Face"
+		gui.Face = Enum.NormalId.Front
+		gui.CanvasSize = Vector2.new(math.floor(z.w * FACE_PPS + 0.5), math.floor(z.h * FACE_PPS + 0.5))
+		gui.LightInfluence = 1
+		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+		gui.Parent = plate
+		plates[key] = { plate = plate, gui = gui, zone = z }
+	end
+	return plates
+end
+-- the plate's unlit gui for glowing eyes and mana (made when it's needed)
+local function glowGui(pl: any): SurfaceGui
+	if pl.glow then
+		return pl.glow
+	end
+	local g = Instance.new("SurfaceGui")
+	g.Name = "Glow"
+	g.Face = Enum.NormalId.Front
+	g.CanvasSize = pl.gui.CanvasSize
+	g.LightInfluence = 0
+	g.Brightness = 2.5
+	g.AlwaysOnTop = false
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	g.Parent = pl.plate
+	pl.glow = g
+	return g
+end
+-- a shape at (u, y) on the face, w x h studs, on a plate (its "Face" gui, or `gui`)
+local function put(pl: any, u: number, y: number, w: number, h: number, color: Color3, r: number?, rot: number?, t: number?, gui: Instance?): Frame
+	local z = pl.zone
+	return faceFrame(gui or pl.gui, 0.5 + (u - z.u) / z.w, 0.5 - (y - z.y) / z.h, w / z.w, h / z.h, color, r, rot, t)
+end
+-- the plate a mark at (u, y) falls on
+local function plateAt(P: any, u: number, y: number): any
+	if math.abs(u) < 0.12 or y < -0.27 then
+		return P.C
+	end
+	return if u < 0 then P.L else P.R
+end
+
+-- one eye (side -1: the one seen on the left, the character's right; +1 the other)
+local function drawEye(P: any, side: number, ex: any, look: any, eye: Color3, skin: Color3, lash: Color3, browCol: Color3, glowC: Color3?)
+	local pl = if side < 0 then P.L else P.R
+	local u0 = side * EYE_U
+	local lid, under = ex.lid or 0, (ex.under or 0) * 0.8
+	-- (the lid's angle as the Frames turn: + clockwise; + tilt brings the inner corner down)
+	local tilt = -(ex.tilt or 0) * side
+	local slope = math.tan(math.rad(tilt))
+	local top = EYE_Y + EYE_H / 2 - lid * EYE_H
+	local bottom = EYE_Y - EYE_H / 2 + under * EYE_H
+	-- the white, as much of it as the lids leave open (cut level with the lid's lower end)
+	local wTop = top - math.abs(slope) * EYE_W * 0.4
+	local h = math.max(0.035, wTop - bottom)
+	local wy = (wTop + bottom) / 2
+	local white = put(pl, u0, wy, EYE_W, h, Color3.fromRGB(250, 250, 252), 0.42)
+	white.ClipsDescendants = true
+	-- the iris, as if the eye were wide open (the lids cut it), looking a touch inward
+	local irisW, irisH = EYE_W * 0.8, EYE_H * 0.92
+	local ix, iy = 0.5 - side * 0.012 / EYE_W, 0.5 - ((EYE_Y - 0.008) - wy) / h
+	local base = glowC or eye
+	local iris = faceFrame(white, ix, iy, irisW / EYE_W, irisH / h, base:Lerp(BLACK, if glowC then 0.2 else 0.45), 1)
+	stroke(iris, base:Lerp(BLACK, 0.65), 1.5)
+	faceFrame(iris, 0.5, 0.62, 0.88, 0.62, base, 1)
+	faceFrame(iris, 0.5, 0.82, 0.6, 0.26, base:Lerp(WHITE_PURE, 0.4), 1, 0, 0.15)
+	faceFrame(iris, 0.5, 0.47, 0.42, 0.5, if glowC then glowC:Lerp(WHITE_PURE, 0.6) else Color3.fromRGB(16, 12, 18), 1)
+	-- two highlights, the light from the upper left (the same in both eyes)
+	faceFrame(iris, 0.31, 0.27, 0.36, 0.3, WHITE_PURE, 1)
+	faceFrame(iris, 0.7, 0.72, 0.17, 0.14, WHITE_PURE, 1, 0, 0.1)
+	-- the upper lash line: along the lid at its angle, thicker toward the outer corner, a flick
+	local T = 0.042
+	local function seg(du: number, dy: number, len: number, thick: number, turn: number, t: number?): Frame
+		return put(pl, u0 + du, top + dy - du * slope, len, thick, lash, 1, tilt + turn, t)
+	end
+	seg(0, 0.004, EYE_W * 0.62, T, 0)
+	seg(side * EYE_W * 0.36, -0.006, EYE_W * 0.36, T * 1.18, side * 14)
+	seg(-side * EYE_W * 0.37, -0.011, EYE_W * 0.3, T * 0.72, -side * 16)
+	seg(side * (EYE_W / 2 + 0.022), -0.02, 0.07, T * 0.7, -side * 34)
+	-- the crease above an open eye
+	if lid < 0.2 then
+		seg(side * 0.012, 0.048, EYE_W * 0.56, 0.011, side * 5, 0.45).BackgroundColor3 = shade(skin, 0.68)
+	end
+	-- the lower lid: a fine line at the outer half, or (in a smile) curving up under the eye
+	if under > 0 then
+		put(pl, u0, bottom + 0.002, EYE_W * 0.62, 0.016, lash, 1, 0, 0.25)
+		for _, o in { -1, 1 } do
+			put(pl, u0 + o * EYE_W * 0.36, bottom - 0.006, EYE_W * 0.18, 0.014, lash, 1, o * 22, 0.35)
+		end
+	else
+		put(pl, u0 + side * EYE_W * 0.2, bottom - 0.002, EYE_W * 0.42, 0.012, lash, 1, -side * 4, 0.4)
+	end
+	if ex.bags then
+		put(pl, u0, bottom - 0.04, EYE_W * 0.62, 0.016, shade(skin, 0.76), 1, 0, 0.35)
+	end
+	-- the brow: thin, the inner end fuller, the tail thinner and turned down
+	local b = BROWS[look.brows or "straight"] or BROWS.straight
+	local raised = if ex.raise and side == 1 then 0.035 else 0
+	local by = EYE_Y + 0.235 + (b.lift or 0) * 0.8 + (ex.brow and ex.brow[1] or 0) + raised
+	local brot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
+	local bslope = math.tan(math.rad(brot))
+	local bt = b.t * 0.62
+	put(pl, u0 - side * 0.045, by + side * 0.045 * bslope, 0.125, bt * 1.1, browCol, 1, brot)
+	put(pl, u0 + side * 0.065, by - side * 0.065 * bslope - 0.006, 0.11, bt * 0.78, browCol, 1, brot + side * 12)
+	-- glowing eyes: the iris lit (unlit by the world: it shines), and a halo round the eye
+	if glowC then
+		local g = glowGui(pl)
+		local clip = put(pl, u0, wy, EYE_W, h, glowC, 0.42, 0, 1, g)
+		clip.ClipsDescendants = true
+		faceFrame(clip, ix, iy, irisW / EYE_W, irisH / h, glowC, 1, 0, 0.1)
+		put(pl, u0, EYE_Y, EYE_W * 1.55, EYE_H * 1.15, glowC, 1, 0, 0.78, g)
+	end
+	return h
+end
+
+-- the mouth (on the middle plate): small, and it carries the mood
+local function drawMouth(P: any, ex: any, skin: Color3)
+	local pl = P.C
+	local m = ex.mouth
+	local w = m.w * 0.5
+	local y = -0.31 + (0.75 - m.y) * 0.5
+	local dark = Color3.fromRGB(78, 34, 40):Lerp(skin, 0.1)
+	local curve = m.curve or 0
+	if m.open then
+		-- open: the top flat and the bottom round, the teeth along the top (a snarl shows both
+		-- rows), the tongue below
+		local oh = m.open * 0.7 + 0.04
+		local yc = y + 0.012 - oh / 2
+		local inside = Color3.fromRGB(110, 30, 40)
+		local o = put(pl, 0, yc, w, oh, inside, 1)
+		stroke(o, dark, 1.2)
+		put(pl, 0, yc + oh / 4, w, oh / 2, inside, 0.2)
+		put(pl, 0, yc - oh * 0.2, w * 0.55, oh * 0.42, Color3.fromRGB(226, 112, 120), 1)
+		put(pl, 0, yc + oh / 2 - 0.013, w * 0.84, 0.022, Color3.fromRGB(250, 248, 244), 0.3)
+		if curve < 0 then
+			put(pl, 0, yc - oh / 2 + 0.013, w * 0.7, 0.02, Color3.fromRGB(250, 248, 244), 0.3)
+		end
+		-- (the corners: up in a grin, down in a snarl)
+		for _, s in { -1, 1 } do
+			put(pl, s * (w / 2 + 0.008), y + 0.006 + curve * 0.012, 0.03, 0.014, dark, 1, -s * curve * 30)
+		end
+		return
+	end
+	-- closed: a line in three strokes, its ends turned up (a smile) or down; a smirk lifts one
+	local mid = w * 0.44
+	local endLen = w * 0.32
+	local aL, aR, aM = curve * 28, -curve * 28, 0
+	if m.lift then
+		aL, aR, aM = 4, -36, -5
+	end
+	local thick = if curve >= 0.6 then 0.019 else 0.016
+	put(pl, 0, y, mid, thick, dark, 1, aM)
+	local yL = y + (mid / 2) * math.tan(math.rad(aM)) + 0.5 * endLen * math.sin(math.rad(aL))
+	local yR = y - (mid / 2) * math.tan(math.rad(aM)) + 0.5 * endLen * math.sin(math.rad(-aR))
+	put(pl, -(mid / 2 + endLen * 0.42), yL, endLen, thick * 0.92, dark, 1, aL)
+	put(pl, mid / 2 + endLen * 0.42, yR, endLen, thick * 0.92, dark, 1, aR)
+	if m.lift then
+		-- (the corner pulled up: a small dimple beside it)
+		put(pl, mid / 2 + endLen * 0.95, yR + 0.024, 0.012, 0.03, shade(skin, 0.7), 1, -20, 0.3)
+	elseif curve >= 0.6 then
+		-- (a smile's lower lip, a hint of it)
+		put(pl, 0, y - 0.022, w * 0.3, 0.012, skin:Lerp(Color3.fromRGB(200, 100, 110), 0.35), 1, 0, 0.35)
+	end
+end
+
+-- scars, freckles, paint, and the mana glow (unlit)
+local function drawMarks(P: any, look: any, skin: Color3, squinting: boolean)
 	local mark = look.marks or "none"
 	local scar = shade(skin, 0.7):Lerp(Color3.fromRGB(150, 80, 80), 0.25)
-	local function line(x, y, w, h, rot, color, t)
-		local f = frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(w, h), Rotation = rot, BackgroundColor3 = color, BackgroundTransparency = t or 0 })
-		round(f, 0.5)
-		return f
+	local function line(u: number, y: number, w: number, h: number, rot: number, color: Color3, t: number?)
+		return put(plateAt(P, u, y), u, y, w, h, color, 1, rot, t)
 	end
-	local function dot(x, y, r, color, t)
-		local f = frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(r, r * 1.1), BackgroundColor3 = color, BackgroundTransparency = t or 0 })
-		round(f, 1)
-		return f
+	local function dot(u: number, y: number, r: number, color: Color3, t: number?)
+		return put(plateAt(P, u, y), u, y, r, r * 1.1, color, 1, 0, t)
 	end
 	if mark == "scar_eye" then
-		line(0.69, 0.47, 0.026, 0.4, 8, scar)
+		line(0.25, 0.01, 0.03, 0.44, 8, scar)
 		for k = -1, 1 do
-			line(0.69 + k * 0.006, 0.47 + k * 0.11, 0.07, 0.014, 8, scar, 0.25)
+			line(0.25 + k * 0.008, 0.01 + k * 0.12, 0.08, 0.016, 8, scar, 0.25)
 		end
 	elseif mark == "scar_cheek" then
-		line(0.27, 0.63, 0.03, 0.17, 35, scar)
+		line(-0.29, -0.16, 0.036, 0.18, 35, scar)
 	elseif mark == "scar_nose" then
-		line(0.5, 0.57, 0.42, 0.026, -8, scar)
+		line(0, -0.085, 0.3, 0.03, -8, scar)
 	elseif mark == "scar_cross" then
-		line(0.71, 0.64, 0.03, 0.2, 45, scar)
-		line(0.71, 0.64, 0.03, 0.2, -45, scar)
+		line(0.27, -0.17, 0.034, 0.2, 45, scar)
+		line(0.27, -0.17, 0.034, 0.2, -45, scar)
 	elseif mark == "scar_lip" then
-		line(0.57, 0.76, 0.024, 0.13, 10, scar)
+		line(0.075, -0.31, 0.028, 0.13, 10, scar)
 	elseif mark == "claw" then
 		for k = 0, 2 do
-			line(0.24 + k * 0.06, 0.6, 0.02, 0.24, 18, scar)
+			line(-0.33 + k * 0.07, -0.13, 0.024, 0.26, 18, scar)
 		end
 	elseif mark == "burn" then
 		local burn = skin:Lerp(Color3.fromRGB(170, 86, 76), 0.45)
-		dot(0.24, 0.42, 0.2, burn, 0.25)
-		dot(0.2, 0.55, 0.14, burn, 0.3)
-		dot(0.3, 0.33, 0.12, burn, 0.35)
+		dot(-0.32, 0.06, 0.22, burn, 0.25)
+		dot(-0.36, -0.08, 0.16, burn, 0.3)
+		dot(-0.26, 0.16, 0.14, burn, 0.35)
 	elseif mark == "freckles" then
-		for _, xy in { { 0.38, 0.57 }, { 0.42, 0.61 }, { 0.34, 0.62 }, { 0.62, 0.57 }, { 0.58, 0.61 }, { 0.66, 0.62 }, { 0.47, 0.58 }, { 0.53, 0.58 } } do
-			dot(xy[1], xy[2], 0.018, shade(skin, 0.7))
+		for _, uy in { { -0.16, -0.1 }, { -0.12, -0.15 }, { -0.21, -0.15 }, { 0.16, -0.1 }, { 0.12, -0.15 }, { 0.21, -0.15 }, { -0.05, -0.115 }, { 0.05, -0.115 } } do
+			dot(uy[1], uy[2], 0.02, shade(skin, 0.7))
 		end
 	elseif mark == "beauty" then
-		dot(0.64, 0.69, 0.025, Color3.fromRGB(50, 30, 26))
+		dot(0.17, -0.235, 0.028, Color3.fromRGB(50, 30, 26))
 	elseif mark == "blush" then
-		for _, x in { 0.25, 0.75 } do
-			local b = frame({ AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.62), Size = UDim2.fromScale(0.16, 0.07), BackgroundColor3 = Color3.fromRGB(240, 120, 130), BackgroundTransparency = 0.55 })
-			round(b, 1)
+		for _, u in { -0.29, 0.29 } do
+			put(plateAt(P, u, -0.15), u, -0.15, 0.17, 0.07, Color3.fromRGB(240, 120, 130), 1, 0, 0.55)
 		end
 	elseif mark == "dark_circles" then
-		for _, x in { 0.31, 0.69 } do
-			line(x, 0.565, 0.16, 0.035, 0, shade(skin, 0.74), 0.3)
+		for _, u in { -EYE_U, EYE_U } do
+			line(u, -0.19, 0.18, 0.035, 0, shade(skin, 0.74), 0.3)
 		end
 	elseif mark == "war_paint" then
 		local paint = c3(Looks.color("PALETTE", look.trim), { 160, 28, 36 })
-		for _, x in { 0.31, 0.69 } do
-			line(x - 0.03, 0.62, 0.035, 0.13, 0, paint)
-			line(x + 0.03, 0.62, 0.035, 0.13, 0, paint)
+		for _, u in { -EYE_U, EYE_U } do
+			line(u - 0.035, -0.17, 0.04, 0.15, 0, paint)
+			line(u + 0.035, -0.17, 0.04, 0.15, 0, paint)
 		end
 	elseif mark == "tear" then
-		dot(0.31, 0.6, 0.035, Color3.fromRGB(40, 60, 120))
+		dot(-EYE_U, -0.2, 0.04, Color3.fromRGB(40, 60, 120))
 	end
 
-	-- the glow: eyes that shine with mana, and veins of it
+	-- veins of mana by the eyes (unlit), and the light the glow gives off
 	local glow = Looks.color("EYE_GLOW", look.eyeGlow)
 	local veins = mark == "mana_veins"
 	if not glow and not veins then
 		return
 	end
 	local gc = c3(glow or { 90, 180, 255 })
-	local plate = gui.Parent
-	local g = Instance.new("SurfaceGui")
-	g.Name = "Glow"
-	g.Face = Enum.NormalId.Front
-	g.CanvasSize = gui.CanvasSize
-	g.LightInfluence = 0
-	g.Brightness = 2.5
-	g.AlwaysOnTop = false
-	g.Parent = plate
-	local function gframe(x, y, w, h, t, rot)
-		local f = Instance.new("Frame")
-		f.BorderSizePixel = 0
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(x, y)
-		f.Size = UDim2.fromScale(w, h)
-		f.Rotation = rot or 0
-		f.BackgroundColor3 = gc
-		f.BackgroundTransparency = t
-		f.Parent = g
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(1, 0)
-		c.Parent = f
-		return f
-	end
-	if glow then
-		for _, side in { -1, 1 } do
-			local x = 0.5 + side * 0.19
-			gframe(x - side * 0.01, 0.49, 0.085, if squint then 0.06 else 0.09, 0.05)
-			gframe(x, 0.48, 0.2, if squint then 0.1 else 0.16, 0.72)
-		end
-	end
 	if veins then
 		for _, side in { -1, 1 } do
-			local x = 0.5 + side * 0.19
-			gframe(x + side * 0.05, 0.6, 0.016, 0.14, 0.15, side * -20)
-			gframe(x + side * 0.1, 0.57, 0.014, 0.1, 0.2, side * -50)
-			gframe(x - side * 0.02, 0.62, 0.012, 0.09, 0.25, side * 15)
+			local pl = if side < 0 then P.L else P.R
+			local g = glowGui(pl)
+			local u = side * EYE_U
+			put(pl, u + side * 0.06, -0.19, 0.018, 0.15, gc, 1, side * -20, 0.15, g)
+			put(pl, u + side * 0.12, -0.16, 0.016, 0.11, gc, 1, side * -50, 0.2, g)
+			put(pl, u - side * 0.02, -0.21, 0.014, 0.1, gc, 1, side * 15, 0.25, g)
 		end
 	end
 	local light = Instance.new("PointLight")
 	light.Color = gc
 	light.Range = 4
-	light.Brightness = 0.8
-	light.Parent = plate
+	light.Brightness = if squinting then 0.6 else 0.8
+	light.Parent = P.C.plate
 end
 
-local function drawFace(head: BasePart, look: any, model: Model, features: boolean?)
-	local plate = newPart({
-		Name = "FacePlate",
-		Size = Vector3.new(HEAD * 0.98, HEAD * 0.9, 0.05),
-		Transparency = 1,
-		CFrame = head.CFrame * CFrame.new(0, -0.02, -HEAD / 2 - 0.03),
-	})
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = head
-	w.Part1 = plate
-	w.Parent = plate
-	plate.Parent = model
-	local gui = Instance.new("SurfaceGui")
-	gui.Name = "Face"
-	gui.Face = Enum.NormalId.Front
-	gui.CanvasSize = Vector2.new(200, 180)
-	gui.LightInfluence = 1
-	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	gui.Parent = plate
-	local function frame(props)
-		local f = Instance.new("Frame")
-		f.BorderSizePixel = 0
-		for k, v in props do
-			(f :: any)[k] = v
-		end
-		f.Parent = gui
-		return f
-	end
-	local function round(f, r)
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(r or 1, 0)
-		c.Parent = f
-	end
+local function drawFace(head: BasePart, look: any, model: Model): BasePart
+	local P = facePlates(head, model)
 	local eye = c3(Looks.color("EYES", look.eyes), { 70, 44, 28 })
 	local skin = c3(Looks.color("SKIN", look.skin), { 234, 196, 160 })
-	local face = look.face or "calm"
-	local ex = EXPRESSIONS[face] or EXPRESSIONS.calm
-	local squint = (ex.lid or 0) >= 0.24 or (ex.under or 0) >= 0.3
-	local lash = Color3.fromRGB(34, 24, 24):Lerp(skin, 0.08)
+	local ex = EXPRESSIONS[look.face or "calm"] or EXPRESSIONS.calm
 	local hairRgb = Looks.color("HAIR_DYES", look.hairDye) or { 40, 30, 24 }
-	local browCol = c3(hairRgb):Lerp(Color3.fromRGB(30, 22, 18), 0.25)
-	local function box(x, y, w, h, color, r, rot, t, parent)
-		local f = Instance.new("Frame")
-		f.BorderSizePixel = 0
-		f.AnchorPoint = Vector2.new(0.5, 0.5)
-		f.Position = UDim2.fromScale(x, y)
-		f.Size = UDim2.fromScale(w, h)
-		f.Rotation = rot or 0
-		f.BackgroundColor3 = color
-		f.BackgroundTransparency = t or 0
-		f.Parent = parent or gui
-		if r then
-			round(f, r)
-		end
-		return f
+	local browCol = c3(hairRgb):Lerp(Color3.fromRGB(30, 22, 18), 0.3)
+	local lash = Color3.fromRGB(30, 22, 24):Lerp(c3(hairRgb), 0.12)
+	local glowRgb = Looks.color("EYE_GLOW", look.eyeGlow)
+	local glowC = if glowRgb then c3(glowRgb) else nil
+	local open = 0
+	for _, side in { -1, 1 } do
+		open = drawEye(P, side, ex, look, eye, skin, lash, browCol, glowC)
 	end
-	-- (with no kit the features are parts (R6Rig faceParts); the plate keeps the marks and the glow)
-	if features ~= false then
-		local EY = 0.5 -- the eyes' line
-		local EW, EH = 0.17, 0.16
+	drawMouth(P, ex, skin)
+	if ex.blush then
 		for _, side in { -1, 1 } do
-			local x = 0.5 + side * 0.19
-			-- the eye: white, a two-tone iris looking a little inward, the pupil, two catchlights
-			-- the lids set the mood by how much of the eye they leave open: the upper comes down, the
-			-- lower lifts in a smile (the white is cut short and clips the iris; no skin painted over it)
-			local lid = ex.lid or 0
-			local under = (ex.under or 0) * 0.8
-			-- (a positive tilt brings the inner corner down: fierce; a negative lifts it: worried)
-			local tilt = -(ex.tilt or 0) * side
-			local h = EH * (1 - lid - under)
-			local wy = EY + (lid - under) * EH / 2
-			local white = box(x, wy, EW, h, Color3.fromRGB(248, 246, 242), 0.5)
-			white.ClipsDescendants = true
-			local iris = box(0.5 - side * 0.05, (EY - wy) / h + 0.54, 0.64, EH * 0.92 / h, eye:Lerp(Color3.new(0, 0, 0), 0.38), 1, 0, 0, white)
-			box(0.5, 0.56, 0.74, 0.74, eye, 1, 0, 0, iris)
-			box(0.5, 0.52, 0.44, 0.44, Color3.fromRGB(14, 10, 12), 1, 0, 0, iris)
-			box(0.32, 0.3, 0.3, 0.28, Color3.new(1, 1, 1), 1, 0, 0, iris)
-			box(0.68, 0.72, 0.13, 0.12, Color3.new(1, 1, 1), 1, 0, 0.15, iris)
-			-- the lash line along the upper lid, angled by the mood, thicker at the outer corner, a flick
-			local lidY = wy - h / 2 + 0.004 + math.abs(tilt) * 0.0006
-			box(x + side * 0.004, lidY, EW + 0.02, 0.036 + math.abs(tilt) * 0.0008, lash, 0.5, tilt).ZIndex = 3
-			box(x + side * (EW / 2 + 0.006), lidY - 0.006, 0.05, 0.026, lash, 0.5, tilt - side * 24).ZIndex = 3
-			-- the lower lid, faint (a smile's curves up under the eye)
-			box(x, wy + h / 2 + 0.004, EW * (if under > 0 then 0.9 else 0.7), if under > 0 then 0.02 else 0.014, shade(skin, if under > 0 then 0.62 else 0.72), 0.5, 0, if under > 0 then 0.25 else 0.45).ZIndex = 3
-			if ex.bags then
-				box(x, EY + EH / 2 + 0.03, EW * 0.8, 0.03, shade(skin, 0.8), 0.5, 0, 0.35)
-			end
-			-- the brow: tapered (a full inner end, a thinner tail), in the hair's colour
-			local b = BROWS[look.brows or "straight"]
-			if b then
-				local raised = if ex.raise and side == 1 then 0.03 else 0
-				local by = 0.33 - (b.lift or 0) - (ex.brow and ex.brow[1] or 0) - raised
-				local rot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
-				box(x - side * 0.03, by, 0.13, b.t * 1.15, browCol, 0.5, rot)
-				box(x + side * 0.05, by + 0.004 - rot * side * 0.0012, 0.11, b.t * 0.8, browCol, 0.5, rot + side * 6)
-			end
-		end
-		-- a hint of shade under the nose (the kit adds a nose of its own)
-		box(0.5, 0.635, 0.075, 0.022, shade(skin, 0.78), 0.5, 0, 0.35)
-		-- the mouth
-		local m = ex.mouth
-		local lipCol = Color3.fromRGB(78, 38, 38):Lerp(skin, 0.18)
-		local curve = m.curve or 0
-		if m.open then
-			local mouth = box(0.5, m.y + m.open * 0.35, m.w, m.open + 0.03, Color3.fromRGB(70, 22, 26), 0.4)
-			local teeth = Instance.new("Frame")
-			teeth.BorderSizePixel = 0
-			teeth.Size = UDim2.fromScale(0.84, 0.32)
-			teeth.Position = UDim2.fromScale(0.08, 0.04)
-			teeth.BackgroundColor3 = Color3.fromRGB(246, 242, 236)
-			teeth.Parent = mouth
-			round(teeth, 0.4)
-			box(0.5, 0.82, 0.5, 0.3, Color3.fromRGB(190, 90, 96), 0.5, 0, 0, mouth)
-		else
-			box(0.5, m.y, m.w, 0.028, lipCol, 0.5)
-		end
-		-- the corners turn up or down (one only, in a smirk)
-		if curve ~= 0 or m.lift then
-			for _, side in { -1, 1 } do
-				local c = if m.lift then (if side == 1 then 1 else -0.1) else curve
-				if math.abs(c) > 0.05 then
-					box(0.5 + side * (m.w / 2 + 0.008), m.y - c * 0.018, 0.05, 0.024, lipCol, 0.5, side * c * -32)
-				end
-			end
-		end
-		-- the lower lip, a little fuller and lighter
-		if not m.open then
-			box(0.5, m.y + 0.032, m.w * 0.55, 0.026, skin:Lerp(Color3.fromRGB(200, 110, 110), 0.28), 0.5, 0, 0.25)
-		end
-		if ex.blush then
-			for _, side in { -1, 1 } do
-				box(0.5 + side * 0.27, 0.64, 0.14, 0.06, Color3.fromRGB(240, 120, 130), 1, 0, 0.6)
+			local pl = if side < 0 then P.L else P.R
+			local u = side * 0.29
+			put(pl, u, -0.155, 0.13, 0.05, Color3.fromRGB(240, 120, 130), 1, 0, 0.62)
+			for k = -1, 1 do
+				put(pl, u + k * 0.03, -0.155, 0.01, 0.04, Color3.fromRGB(226, 96, 110), 1, 20, 0.45)
 			end
 		end
 	end
-	drawMarks(gui, frame, round, look, skin, squint)
-	return plate
+	drawMarks(P, look, skin, open < EYE_H * 0.6)
+	return P.C.plate
 end
 
 -- (a part that only stands in for detail another part's mesh has: Hunter/MeshLibrary hides it
@@ -1405,121 +1503,28 @@ local function shoesOn(ctx: any)
 end
 
 -- ── the kit's own parts: unseen as parts, drawn only by the mesh kit (Hunter/MeshLibrary) ──
---[[ The fists (tools/blender/kit.py hand(): a closed fist round a grip hole along its Z, the
-	thumb at the front) and the hips (the seat of the trousers over the tops of both legs, so a
-	stride never shows the hip joints). They carry KitOnly = true: with no kit they stay
-	invisible and the rig looks exactly as it does in parts; with the kit, their meshes show and
-	the parts that stood in for them (the Hand, a glove's box) are CoveredBy them. ]]
-R6Rig.FIST = {
-	-- the mesh's box (kit.fist_hole()), the grip hole in it (fractions of the box from its centre,
-	-- for the right hand; the left is mirrored) and the size it's drawn at
-	size = Vector3.new(0.6429, 0.7932, 0.8266),
-	hole = Vector3.new(-0.0893, -0.1052, 0.0887),
-	scale = 1.1,
-	-- the grip hole of a hand that holds nothing, in the arm's space (its Z: the hole's axis)
-	rest = CFrame.new(0, -0.98, -0.04) * CFrame.Angles(math.rad(-8), 0, 0),
-}
--- put a fist where its grip hole is `hold` (in the arm's space; the hole along hold's Z): a
--- weapon's grip goes through it (R6Rig's weaponOn), or the hand rests (FIST.rest)
-function R6Rig.placeFist(model: Model, side: string, hold: CFrame?, closed: boolean?)
-	local arm = model:FindFirstChild(side .. " Arm") :: BasePart?
-	local fist = model:FindFirstChild(side .. "Fist") :: BasePart?
-	if not arm or not fist then
-		return
-	end
-	-- (a hand that holds nothing rests open, the fingers loosely curled: the kit's hand_rest; an
-	-- armed rig keeps its fists closed)
-	fist:SetAttribute("MeshStyle", if hold or closed then nil elseif side == "Left" then "hand_rest_l" else "hand_rest_r")
-	local F = R6Rig.FIST
-	local size = F.size * F.scale
-	local hole = Vector3.new(F.hole.X * (if side == "Left" then -1 else 1), F.hole.Y, F.hole.Z) * size
-	for _, w in fist:GetChildren() do
-		if w:IsA("WeldConstraint") then
-			w:Destroy()
-		end
-	end
-	fist.Size = size
-	fist.CFrame = arm.CFrame * (hold or F.rest) * CFrame.new(-hole)
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = arm
-	w.Part1 = fist
-	w.Parent = fist
-	local mesh = model:FindFirstChild(side .. "FistMesh") :: BasePart?
-	if mesh then
-		mesh.CFrame = fist.CFrame
-	end
-end
--- each fist round its weapon's grip: the rod-like weapon piece on that arm whose axis passes
--- nearest the resting hand (a sword's grip, a spear's shaft, a bow's riser) runs through the
--- fist's hole; the wrist turns toward the forearm (bent forward for an upright shaft) and the back
--- of the hand faces out. A hand with no grip near it rests. Call it again after re-arming a rig.
-function R6Rig.gripFists(model: Model)
-	local armed = model:GetAttribute("WeaponFamily") ~= nil
-	for _, side in SKIN_SIDES do
-		local arm = model:FindFirstChild(side .. " Arm") :: BasePart?
-		if not arm or not model:FindFirstChild(side .. "Fist") then
-			continue
-		end
-		local rest = R6Rig.FIST.rest.Position
-		local best, bestD = nil, 0.85
-		for _, p in model:GetChildren() do
-			if p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Weapon" and p.Transparency < 0.95 then
-				local w = p:FindFirstChildOfClass("WeldConstraint")
-				if w and w.Part0 == arm then
-					local s = p.Size
-					local rel = arm.CFrame:ToObjectSpace(p.CFrame)
-					-- (rod-like: long and thin; its long axis in the arm's space)
-					local axis, len, a, b
-					if s.X >= s.Y and s.X >= s.Z then
-						axis, len, a, b = rel.RightVector, s.X, s.Y, s.Z
-					elseif s.Y >= s.Z then
-						axis, len, a, b = rel.UpVector, s.Y, s.X, s.Z
-					else
-						axis, len, a, b = -rel.LookVector, s.Z, s.X, s.Y
-					end
-					if len >= 1.8 * math.max(a, b) and math.max(a, b) <= 0.34 and len >= 0.4 then
-						local t = math.clamp((rest - rel.Position):Dot(axis), -len / 2 + 0.08, len / 2 - 0.08)
-						local q = rel.Position + axis * t
-						local d = (rest - q).Magnitude
-						if d < bestD then
-							best, bestD = { q = q, axis = axis }, d
-						end
-					end
-				end
-			end
-		end
-		if best then
-			local z = best.axis
-			-- the wrist toward the forearm: up the arm, or back if the grip is upright
-			local up = if math.abs(z.Y) < 0.8 then Vector3.new(0, 1, 0) else Vector3.new(0, 0, 1)
-			local y = (up - z * up:Dot(z)).Unit
-			local x = y:Cross(z)
-			if x.X < 0 or (math.abs(x.X) < 0.3 and x.Z > 0) then
-				-- (the hole's direction is either way: take the one that puts the back of the hand out)
-				z = -z
-				x = y:Cross(z)
-			end
-			R6Rig.placeFist(model, side, CFrame.fromMatrix(best.q, x, y, z))
-		else
-			R6Rig.placeFist(model, side, nil, armed)
-		end
-	end
-end
-
+--[[ The hips (the seat of the trousers over the tops of both legs, so a stride never shows the hip
+	joints). KitOnly = true: with no kit it stays invisible and the rig looks exactly as it does
+	in parts. (No fists: R6 has no hands. A weapon is held at the bottom of the arm.) ]]
 local function kitParts(ctx: any)
-	local parts = ctx.parts
-	for _, side in SKIN_SIDES do
-		local look = ctx.fist[side] or { color = ctx.skin }
-		local arm: BasePart = parts[side .. " Arm"]
-		kitOnly(ctx.model, arm, side .. "Fist", R6Rig.FIST.size * R6Rig.FIST.scale, arm.CFrame, look.color, look.material, if side == "Left" then "hand_l" else "hand_r")
-		R6Rig.placeFist(ctx.model, side)
-	end
-	local torso: BasePart = parts.Torso
-	local legs: BasePart = parts["Right Leg"]
+	local torso: BasePart = ctx.parts.Torso
+	local legs: BasePart = ctx.parts["Right Leg"]
 	kitOnly(ctx.model, torso, "Hips", V(2.06, 0.5, 1.06), torso.CFrame * at(0, -1.06, 0), ctx.bottomCol, legs.Material, "body_hips")
 end
 
--- ── gloves, and bare hands below a sleeve ──
+-- ── gloves, and the skin below a sleeve: a cap over the arm's end, never a hand ──
+--[[ R6 has no hands: the arm ends at its bottom. A glove is the arm's end in the glove's colour,
+	and a sleeve that reaches the wrist leaves the arm's end in skin. Each is a cap: with the kit,
+	the kit's arm_cap fitted round the kit's forearm (a kit-only part, ctx.capW across); without it,
+	a band round the arm's end that stands in for it (round, from R6Rig smoothPass). ]]
+local function armCap(ctx: any, arm: BasePart, name: string, h: number, top: number, color: Color3, material: Enum.Material?): BasePart
+	local y = -1.0 - 0.015 + h / 2 + top
+	local w = ctx.capW
+	local band = shell(ctx.model, arm, name, V(1.05, h, 1.05), at(0, y, 0), color, material or FAB)
+	band:SetAttribute("ArmEnd", arm.Name)
+	kitPiece(ctx, arm, name .. "Cap", V(w, h, w), at(0, y, 0), color, material, "arm_cap", { band })
+	return band
+end
 local GLOVE_COLORS = {
 	gloves = { 30, 28, 30 }, leather = { 92, 60, 38 }, fingerless = { 34, 32, 36 }, work = { 186, 160, 110 },
 	silk = { 242, 242, 238 }, medical = { 200, 222, 240 }, wraps = { 232, 224, 204 }, long = { 26, 24, 30 },
@@ -1534,85 +1539,67 @@ local function glovesOn(ctx: any)
 		local gc = GLOVE_COLORS[g]
 		local color = if gc then Color3.fromRGB(gc[1], gc[2], gc[3]) else DARK
 		local covers = true
-		-- what the kit's fist is drawn in (skin, or the glove), and the boxes that stand in for it
-		local fist = { color = ctx.skin, material = SMOOTH }
-		local F = side .. "Fist"
-		local function glove(p: BasePart): BasePart
-			fist = { color = p.Color, material = p.Material }
-			return covered(p, F)
+		-- the glove: the arm's end in its colour (h tall; `top` raises it off the very end)
+		local function glove(h: number, c: Color3?, material: Enum.Material?, top: number?): BasePart
+			return armCap(ctx, arm, "Glove", h, top or 0, c or color, material)
 		end
 		if g == "none" then
 			covers = false
 		elseif g == "gloves" or g == "medical" then
-			glove(A("Glove", V(1.05, 0.44, 1.05), at(0, -0.79, 0), color, if g == "gloves" then LEA else nil))
+			glove(0.44, nil, if g == "gloves" then LEA else nil)
 		elseif g == "leather" or g == "work" then
-			glove(A("Glove", V(1.05, 0.42, 1.05), at(0, -0.8, 0), color, LEA))
+			glove(0.42, nil, LEA)
 			A("GloveCuff", V(1.14, 0.2, 1.14), at(0, -0.56, 0), shade(color, 0.8), LEA)
 		elseif g == "silk" then
-			glove(A("Glove", V(1.05, 0.56, 1.05), at(0, -0.73, 0), color))
+			glove(0.56)
 		elseif g == "fingerless" then
+			-- (the skin at the very end, the glove's band above it)
 			covers = false
-			if ctx.sleeved[side] then
-				covered(A("Hand", V(1.03, 0.3, 1.03), at(0, -0.86, 0), ctx.skin), F)
-			end
-			glove(A("Glove", V(1.05, 0.28, 1.05), at(0, -0.78, 0), color, LEA))
+			armCap(ctx, arm, "SkinEnd", 0.14, 0, ctx.skin, SMOOTH)
+			glove(0.26, nil, LEA, 0.12)
 		elseif g == "wraps" then
-			glove(A("Glove", V(1.05, 0.46, 1.05), at(0, -0.78, 0), color))
-			covered(A("WrapBand", V(1.07, 0.07, 1.07), at(0, -0.66, 0) * rot(0, 0, 10), shade(color, 0.85)), F)
+			glove(0.46)
+			A("WrapBand", V(1.07, 0.07, 1.07), at(0, -0.66, 0) * rot(0, 0, 10), shade(color, 0.85))
 		elseif g == "long" then
-			-- (a long glove: the hand, and the glove up the forearm to the elbow)
-			glove(A("Glove", V(1.05, 0.5, 1.05), at(0, -0.76, 0), color, LEA))
+			-- (a long glove: the arm's end, and the glove up the forearm to the elbow)
+			glove(0.5, nil, LEA)
 			A("GloveSleeve", V(1.06, 0.62, 1.06), at(0, -0.2, 0), color, LEA)
 			A("GloveCuff", V(1.08, 0.08, 1.08), at(0, 0.06, 0), ctx.trim)
 		elseif g == "mage" then
-			glove(A("Glove", V(1.05, 0.5, 1.05), at(0, -0.76, 0), color, LEA))
+			glove(0.5, nil, LEA)
 			A("GloveCuff", V(1.08, 0.08, 1.08), at(0, -0.5, 0), ctx.trim, NEON)
-			local rune = A("GloveRune", V(0.04, 0.2, 0.2), at(o * 0.53, -0.8, 0) * rot(45, 0, 0), ctx.trim, NEON)
-			-- (on the kit's fist: the back of the hand)
-			rune:SetAttribute("Rides", F)
-			rune:SetAttribute("RideAt", Vector3.new(o * 0.3, 0.12, 0))
-			rune:SetAttribute("RideTurn", Vector3.new(45, 0, 0))
+			A("GloveRune", V(0.04, 0.2, 0.2), at(o * 0.53, -0.8, 0) * rot(45, 0, 0), ctx.trim, NEON)
 		elseif g == "bracers" then
 			covers = false
 			A("Bracer", V(1.14, 0.62, 1.14), at(0, -0.42, 0), LEATHER, LEA)
 			A("BracerLace", V(0.04, 0.5, 0.2), at(o * 0.58, -0.42, 0), ROPE)
 		elseif g == "ward_gloves" then
-			glove(A("Glove", V(1.05, 0.56, 1.05), at(0, -0.73, 0), Color3.fromRGB(244, 242, 236)))
+			glove(0.56, Color3.fromRGB(244, 242, 236))
 			A("GloveCuff", V(1.1, 0.1, 1.1), at(0, -0.44, 0), GOLD, MET)
-			local sigil = A("GloveRune", V(0.04, 0.2, 0.2), at(o * 0.53, -0.8, 0) * rot(45, 0, 0), ctx.trim, NEON)
-			sigil:SetAttribute("Rides", F)
-			sigil:SetAttribute("RideAt", Vector3.new(o * 0.3, 0.12, 0))
-			sigil:SetAttribute("RideTurn", Vector3.new(45, 0, 0))
+			A("GloveRune", V(0.04, 0.2, 0.2), at(o * 0.53, -0.8, 0) * rot(45, 0, 0), ctx.trim, NEON)
 		elseif g == "gauntlets" or g == "claws" or g == "rune_gauntlets" or g == "shade_claws" then
 			local clawed = g == "claws" or g == "shade_claws"
 			local mc = if clawed then color else ctx.armorCol
+			-- (the plated sleeve over the forearm, down over the arm's end)
 			role(A("Gauntlet", V(1.14, 0.78, 1.14), at(0, -0.62, 0), mc, MET), "gauntlet")
-			fist = { color = shade(mc, 0.92), material = MET }
 			if g == "rune_gauntlets" then
-				local rune = A("GloveRune", V(0.04, 0.2, 0.2), at(o * 0.58, -0.8, 0) * rot(45, 0, 0), ctx.trim, NEON)
-				rune:SetAttribute("Rides", F)
-				rune:SetAttribute("RideAt", Vector3.new(o * 0.32, 0.1, 0))
-				rune:SetAttribute("RideTurn", Vector3.new(45, 0, 0))
+				A("GloveRune", V(0.04, 0.2, 0.2), at(o * 0.58, -0.8, 0) * rot(45, 0, 0), ctx.trim, NEON)
 			end
 			if clawed then
+				-- (blades out of the bottom of the arm, forward and down)
 				for _, k in { -1, 1 } do
-					local claw = A("Claw", V(0.07, 0.56, 0.08), at(k * 0.22, -1.18, -0.36) * rot(-18, 0, 0), if g == "shade_claws" then ctx.trim else STEEL, if g == "shade_claws" then NEON else MET)
-					-- (on the kit's fist: out of the knuckles, forward and down)
-					claw:SetAttribute("Rides", F)
-					claw:SetAttribute("RideAt", Vector3.new(o * 0.2, -0.36, k * 0.17 - 0.05))
-					claw:SetAttribute("RideTurn", Vector3.new(-30, 0, o * 30))
+					A("Claw", V(0.07, 0.56, 0.08), at(k * 0.22, -1.18, -0.36) * rot(-18, 0, 0), if g == "shade_claws" then ctx.trim else STEEL, if g == "shade_claws" then NEON else MET)
 				end
 			else
 				covered(A("GauntletCuff", V(1.26, 0.14, 1.26), at(0, -0.24, 0), shade(mc, 1.15), MET), "Gauntlet")
-				covered(A("Knuckles", V(1.0, 0.16, 0.2), at(0, -0.88, -0.52), shade(mc, 0.8), MET), F)
+				A("GuardPlate", V(0.84, 0.16, 0.2), at(0, -0.84, -0.48), shade(mc, 0.8), MET)
 			end
 		end
 		ctx.gloved[side] = covers
-		-- a sleeve that reaches the wrist leaves the hand to draw
+		-- a sleeve that reaches the wrist leaves the arm's end in skin
 		if not covers and ctx.sleeved[side] and g ~= "fingerless" then
-			covered(A("Hand", V(1.03, 0.3, 1.03), at(0, -0.86, 0), ctx.skin), F)
+			armCap(ctx, arm, "SkinEnd", 0.3, 0, ctx.skin, SMOOTH)
 		end
-		ctx.fist[side] = fist
 	end
 end
 
@@ -2026,6 +2013,90 @@ local function armorOn(ctx: any)
 	end
 end
 
+-- R6 has no hands: a weapon is held at the bottom of the arm, where Roblox's RightGripAttachment
+-- is. WeaponModels stands a staff, a bow or a slab a little in front of the arm's end (where a fist
+-- used to be); each arm's pieces slide back along the arm until the nearest is within GRIP_REACH
+-- of the grip point, but never so far that a shaft, a riser or a bow's limb runs up into the
+-- forearm. (A shield strapped on the forearm's side stays where it is.)
+local GRIP_REACH = 0.3
+local HELD = { Grip = true, Shaft = true, Haft = true, Handle = true, Riser = true, Stock = true }
+local function intoForearm(arm: BasePart, pieces: { BasePart }, shift: Vector3): boolean
+	for _, p in pieces do
+		local s = p.Size
+		local long = math.max(s.X, s.Y, s.Z)
+		local mid = s.X + s.Y + s.Z - long - math.min(s.X, s.Y, s.Z)
+		local name = string.sub(p.Name, 7)
+		if (HELD[name] or string.sub(name, 1, 4) == "Limb") and long >= 1.8 * mid and mid <= 0.34 and long >= 0.4 then
+			local axis = if long == s.X then p.CFrame.RightVector elseif long == s.Y then p.CFrame.UpVector else p.CFrame.LookVector
+			for k = 0, 8 do
+				local q = arm.CFrame:PointToObjectSpace(p.CFrame.Position + shift + axis * (long * (k / 8 - 0.5)))
+				if math.abs(q.X) < 0.41 and math.abs(q.Z) < 0.41 and q.Y > -0.57 and q.Y < 0.95 then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+local function gripGap(arm: BasePart, pieces: { BasePart }): (number, Vector3)
+	local grip = (arm.CFrame * CFrame.new(0, -1, 0)).Position
+	local best, off = math.huge, Vector3.zero
+	for _, p in pieces do
+		if p.Transparency < 0.95 then
+			local q = p.CFrame:PointToObjectSpace(grip)
+			local hs = p.Size / 2
+			local c = Vector3.new(math.clamp(q.X, -hs.X, hs.X), math.clamp(q.Y, -hs.Y, hs.Y), math.clamp(q.Z, -hs.Z, hs.Z))
+			local d = (q - c).Magnitude
+			if d < best then
+				best = d
+				off = arm.CFrame:VectorToObjectSpace(p.CFrame:VectorToWorldSpace(c - q))
+			end
+		end
+	end
+	return best, off
+end
+local function holdWeapon(model: Model)
+	for _, side in { "Right", "Left" } do
+		local arm = model:FindFirstChild(side .. " Arm")
+		if not (arm and arm:IsA("BasePart")) then
+			continue
+		end
+		local mine = {}
+		for _, p in model:GetChildren() do
+			local wc = p:IsA("BasePart") and p:GetAttribute("WeaponPiece") and p:FindFirstChildOfClass("WeldConstraint")
+			if wc and wc.Part0 == arm then
+				table.insert(mine, p)
+			end
+		end
+		for _ = 1, 3 do
+			local d, off = gripGap(arm, mine)
+			-- (only what stands in front of the arm's end comes back; not what's beside it)
+			if d == math.huge or d <= GRIP_REACH + 0.02 or off.Z >= 0 or -off.Z < math.abs(off.X) then
+				break
+			end
+			local back = math.min(d - GRIP_REACH, -off.Z)
+			while back > 0.01 and intoForearm(arm, mine, arm.CFrame:VectorToWorldSpace(Vector3.new(0, 0, back))) do
+				back -= 0.02
+			end
+			if back <= 0.01 then
+				break
+			end
+			local shift = arm.CFrame:VectorToWorldSpace(Vector3.new(0, 0, back))
+			for _, p in mine do
+				local old = p:FindFirstChildOfClass("WeldConstraint")
+				if old then
+					old:Destroy()
+				end
+				p.CFrame = p.CFrame + shift
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = arm
+				w.Part1 = p
+				w.Parent = p
+			end
+		end
+	end
+end
+
 -- the weapon a rig carries: a real weapon (opts.weapon = { base, stars, shiny }, from a life's
 -- equipped gear) or the look's own pick (a workshop weapon, ★)
 local function weaponOn(model: Model, _parts: any, look: any, item: any?)
@@ -2037,8 +2108,7 @@ local function weaponOn(model: Model, _parts: any, look: any, item: any?)
 			WeaponModels.attach(model, kind, 1, false)
 		end
 	end
-	-- (the kit's fists close round the grips)
-	R6Rig.gripFists(model)
+	holdWeapon(model)
 end
 
 -- ── on the face and round the neck ──
@@ -2074,11 +2144,12 @@ local function extraOn(ctx: any)
 		K("Band", V(HEAD + 0.06, 0.16, HEAD + 0.06), at(0, 0.32, 0), trim)
 		K("BandTail", V(0.14, 0.5, 0.04), at(0.12, 0.1, H + 0.06) * rot(0, 0, 14), trim)
 	elseif e == "earpiece" then
-		K("Earpiece", V(0.12, 0.26, 0.2), at(H + 0.04, 0, 0.05), dark, SMOOTH)
-		K("EarLight", V(0.04, 0.06, 0.06), at(H + 0.11, 0.06, 0.05), trim, NEON)
+		-- (no ears: a small comm unit on the side of the head, its light on)
+		K("CommUnit", V(0.1, 0.24, 0.2), at(H + 0.03, -0.02, 0.05), dark, SMOOTH)
+		K("CommLight", V(0.04, 0.06, 0.06), at(H + 0.09, 0.04, 0.05), trim, NEON)
 	elseif e == "headset" then
 		K("HeadsetBand", V(HEAD + 0.12, 0.08, 0.14), at(0, H + 0.02, 0), dark, SMOOTH)
-		K("Earpiece", V(0.14, 0.4, 0.4), at(H + 0.06, 0, 0), dark, SMOOTH)
+		K("HeadsetCup", V(0.14, 0.4, 0.4), at(H + 0.06, 0, 0), dark, SMOOTH)
 		K("MicBoom", V(0.04, 0.04, 0.6), at(H + 0.02, -0.3, -0.36) * rot(0, -12, 0), dark, SMOOTH)
 	elseif e == "scarf" then
 		T("Scarf", V(1.5, 0.36, 1.3), at(0, 1.05, 0), trim)
@@ -2100,22 +2171,26 @@ local function extraOn(ctx: any)
 		T("Choker", V(1.0, 0.14, 0.9), at(0, 1.04, 0), dark)
 		T("ChokerGem", V(0.12, 0.12, 0.06), at(0, 1.0, -0.47), trim, NEON)
 	elseif e == "earrings" then
+		-- (no ears: a gold pin in the hair at each side of the head)
 		for _, s in { -1, 1 } do
-			K("Earring", V(0.12, 0.12, 0.12), at(s * (H + 0.03), -0.22, 0.02), GOLD, MET, BALL)
+			K("JewelPin", V(0.05, 0.3, 0.05), at(s * (H + 0.02), 0.2, -0.04) * rot(0, 0, -s * 35), GOLD, MET)
+			K("JewelStud", V(0.12, 0.12, 0.12), at(s * (H + 0.04), 0.12, -0.04), GOLD, MET, BALL)
 		end
 	elseif e == "crystal_earring" then
-		K("EarCrystal", V(0.1, 0.3, 0.1), at(H + 0.04, -0.3, 0.02) * rot(0, 45, 0), trim, NEON)
-		K("EarHook", V(0.06, 0.08, 0.06), at(H + 0.04, -0.12, 0.02), GOLD, MET)
+		-- (a mana crystal on a pin in the hair, at the side of the head)
+		K("JewelCrystal", V(0.1, 0.3, 0.1), at(H + 0.05, 0.26, 0.02) * rot(0, 45, -20), trim, NEON)
+		K("JewelPin", V(0.05, 0.12, 0.05), at(H + 0.03, 0.08, 0.02), GOLD, MET)
 	elseif e == "ear_cuffs" then
+		-- (metal cuffs round a lock of hair at the side of the head)
 		for k = 0, 1 do
-			K("EarCuff", V(0.06, 0.1, 0.14), at(H + 0.03, 0.04 - k * 0.18, 0.04), Color3.fromRGB(210, 212, 220), MET)
+			K("JewelCuff", V(0.06, 0.1, 0.14), at(H + 0.03, 0.22 - k * 0.16, 0.04), Color3.fromRGB(210, 212, 220), MET)
 		end
 	elseif e == "monocle" then
 		K("Monocle", V(0.32, 0.32, 0.03), at(0.24, 0.0, -H - 0.06), Color3.fromRGB(210, 230, 250), GLASS).Transparency = 0.55
 		K("MonocleRim", V(0.36, 0.05, 0.04), at(0.24, 0.17, -H - 0.06), GOLD, MET)
 		K("MonocleChain", V(0.03, 0.5, 0.03), at(0.42, -0.26, -H - 0.04) * rot(0, 0, 15), GOLD, MET)
 	elseif e == "half_mask" then
-		-- (cloth over the nose and mouth: round without the kit, the kit's half mask with it)
+		-- (cloth over the lower face: round without the kit, the kit's half mask with it)
 		styled(K("HalfMask", V(HEAD * 0.96, 0.56, 0.3), at(0, -0.3, -H + 0.04), Color3.fromRGB(40, 40, 46), LEA), "mask_half")
 		K("MaskLine", V(HEAD * 0.66, 0.04, 0.05), at(0, -0.22, -H - 0.12), trim, NEON)
 	elseif e == "demon_mask" then
@@ -2139,7 +2214,8 @@ local function extraOn(ctx: any)
 			K("MaskLoop", V(0.04, 0.04, HEAD * 0.6), at(s * (H + 0.01), -0.12, -0.25), Color3.fromRGB(236, 240, 244))
 		end
 	elseif e == "nose_band" then
-		K("NoseBand", V(0.36, 0.1, 0.04), at(0, -0.12, -H - 0.05), Color3.fromRGB(244, 236, 220))
+		-- (a plaster across the middle of the face)
+		K("FaceTape", V(0.36, 0.1, 0.04), at(0, -0.12, -H - 0.03), Color3.fromRGB(244, 236, 220))
 	elseif e == "necklace" then
 		T("Chain", V(1.3, 0.05, 1.06), at(0, 0.98, 0) * rot(-10, 0, 0), GOLD, MET)
 		T("Pendant", V(0.2, 0.2, 0.06), at(0, 0.55, FZ - 0.09) * rot(0, 0, 45), trim, NEON)
@@ -2228,7 +2304,7 @@ local function headwearOn(ctx: any)
 		K("BrowBand", V(HEAD + 0.26, 0.18, 0.22), at(0, 0.46, -H + 0.1), shade(armor, 1.15), MET)
 		if hw == "horned_helm" then
 			role(shellPart, "helm_horned")
-			K("NoseGuard", V(0.12, 0.5, 0.06), at(0, 0.24, -H - 0.04), armor, MET)
+			K("HelmBar", V(0.12, 0.5, 0.06), at(0, 0.24, -H - 0.04), armor, MET)
 			for _, x in { -1, 1 } do
 				covered(K("Horn", V(0.22, 0.6, 0.22), at(x * (H + 0.18), H, 0) * rot(0, 0, -40 * x), Color3.fromRGB(232, 222, 200)), by)
 				covered(K("HornTip", V(0.14, 0.45, 0.14), at(x * (H + 0.42), H + 0.38, 0) * rot(0, 0, -12 * x), Color3.fromRGB(240, 234, 216)), by)
@@ -2249,7 +2325,7 @@ local function headwearOn(ctx: any)
 			for k = -2, 2 do
 				K("Spike", V(0.12, 0.42, 0.12), at(0, H + 0.36, k * 0.24 + 0.1) * rot(k * 8, 0, 0), STEEL, MET)
 			end
-			K("NoseGuard", V(0.12, 0.44, 0.06), at(0, 0.26, -H - 0.04), armor, MET)
+			K("HelmBar", V(0.12, 0.44, 0.06), at(0, 0.26, -H - 0.04), armor, MET)
 		elseif hw == "kabuto" then
 			-- the neck guard flaring out, the turnbacks and a crescent crest
 			K("Shikoro", V(HEAD + 0.6, 0.5, 0.1), at(0, -0.12, H + 0.22) * rot(-30, 0, 0), shade(armor, 0.9), MET)
@@ -2302,7 +2378,7 @@ local function headwearOn(ctx: any)
 		hat("FurCrown", V(HEAD + 0.14, 0.42, HEAD + 0.14), at(0, H + 0.08, 0), trim)
 		hat("FurBand", V(HEAD + 0.3, 0.3, HEAD + 0.3), at(0, H - 0.16, 0.02), FUR_LIGHT)
 		for _, x in { -1, 1 } do
-			hat("EarFlap", V(0.18, 0.62, 0.6), at(x * (H + 0.1), -0.08, 0.1), FUR_LIGHT)
+			hat("HatFlap", V(0.18, 0.62, 0.6), at(x * (H + 0.1), -0.08, 0.1), FUR_LIGHT)
 		end
 	elseif hw == "officer_cap" then
 		hat("CapCrown", V(0.36, 1.58, 1.58), at(0, H + 0.12, 0.04) * up, cloth, FAB, CYL)
@@ -2377,8 +2453,8 @@ local function headwearOn(ctx: any)
 	elseif hw == "headphones" then
 		K("PhoneBand", V(HEAD + 0.24, 0.12, 0.22), at(0, H + 0.07, 0), dark)
 		for _, x in { -1, 1 } do
-			K("EarCup", V(0.2, 0.48, 0.48), at(x * (H + 0.09), 0, 0), dark)
-			K("EarRing", V(0.21, 0.3, 0.3), at(x * (H + 0.1), 0, 0), trim, NEON)
+			K("PhoneCup", V(0.2, 0.48, 0.48), at(x * (H + 0.09), 0, 0), dark)
+			K("PhoneRing", V(0.21, 0.3, 0.3), at(x * (H + 0.1), 0, 0), trim, NEON)
 		end
 	elseif hw == "hairpin" then
 		K("Hairpin", V(0.12, 0.36, 0.12), at(0.46, 0.42, -0.2) * rot(0, 0, -30), trim, NEON)
@@ -2713,7 +2789,8 @@ end
 
 -- ── accessories (Hunter/Accessories.luau): up to Accessories.MAX_WORN in eight slots (head, face,
 -- neck, ears, wrists, hands, waist, back), each drawn at its spot. A second ring or bracer goes on
--- the left; earrings come in pairs. The main shape of each piece asks for a kit mesh (the eighth
+-- the left. No hands and no ears: a ring is worn at the arm's end (a band round it, its stone in
+-- front), and the "ears" slot's jewels go in the hair at the sides of the head, in pairs. The main shape of each piece asks for a kit mesh (the eighth
 -- set: ring_band, pendant_drop, medallion, chain_v, torc, goggles, mask_domino, visor_band; or the
 -- gear's: circlet_ornate, leaf_crown, halo_ring, crystal_pendant, guild_badge...) and without the
 -- kit is drawn round: balls, discs, rings and ellipsoids. Wardrobe pieces (gloves, masks, capes,
@@ -2754,7 +2831,6 @@ local function accessoryOn(ctx: any, a: any, n: number)
 	local left = n > 1
 	local sfx = if left then "-2" else "" -- (the left one: MeshLibrary reads the name without it)
 	local side = if left then "Left" else "Right"
-	local mx = if left then -1 else 1
 	local T = on(ctx, parts.Torso)
 	local R = onSide(ctx, parts[side .. " Arm"], left)
 	local K = on(ctx, parts.Head)
@@ -2763,40 +2839,43 @@ local function accessoryOn(ctx: any, a: any, n: number)
 	local cz = ctx.chestZ or (FZ - 0.05)
 	local k, s = a.kind, a.spot
 	if s == "hand" then
-		-- the ring (the kit's band rides the fist, round the index finger); as parts, a band
-		-- across the hand's knuckles and its stone in front
-		local host = kitPiece(ctx, parts[side .. " Arm"], "Ring" .. sfx, V(0.08, 0.17, 0.17), (if left then mirrorX(at(0.12, -0.9, -0.53)) else at(0.12, -0.9, -0.53)), c, MET, "ring_band")
-		host:SetAttribute("Rides", side .. "Fist")
-		host:SetAttribute("RideAt", Vector3.new(0.02 * mx, -0.2, -0.22))
-		local band = R("RingBand" .. sfx, V(0.38, 0.1, 0.1), at(0.1, -1.02, -0.43), c, MET, CYL)
-		covered(band, host.Name)
-		local stone = R("RingGem" .. sfx, V(0.14, 0.14, 0.14), at(0.12, -1.02, -0.49), gem, gemMat, BALL)
-		stone:SetAttribute("Rides", side .. "Fist")
-		stone:SetAttribute("RideAt", Vector3.new(0.02 * mx, -0.2, -0.3))
+		-- the ring: R6 has no hands, so it's worn at the arm's end, a thin band round it (the kit's
+		-- band round the kit's forearm; as parts, round the block arm) with its stone in front
+		local arm = parts[side .. " Arm"]
+		local w = ctx.capW + 0.06
+		local band = R("RingBand" .. sfx, V(1.08, 0.06, 1.08), at(0, -0.88, 0), c, MET)
+		local stone = R("RingGem" .. sfx, V(0.15, 0.15, 0.15), at(0, -0.88, -0.56), gem, gemMat, BALL)
+		kitPiece(ctx, arm, "Ring" .. sfx, V(w, 0.06, w), at(0, -0.88, 0), c, MET, "band", { band })
+		kitPiece(ctx, arm, "RingStone" .. sfx, V(0.14, 0.14, 0.14), at(0, -0.88, -w / 2 - 0.03), gem, gemMat, "gem", { stone })
 		if k == "signet" then
-			covered(R("SignetFace" .. sfx, V(0.04, 0.2, 0.2), at(0.12, -1.02, -0.5) * rot(0, 90, 0), shade(c, 1.1), MET, CYL), host.Name)
+			local face = R("SignetFace" .. sfx, V(0.2, 0.2, 0.04), at(0, -0.88, -0.55), shade(c, 1.1), MET)
+			kitPiece(ctx, arm, "SignetPlate" .. sfx, V(0.2, 0.2, 0.04), at(0, -0.88, -w / 2 - 0.02), shade(c, 1.1), MET, "plaque", { face })
 		end
 	elseif s == "ear" then
-		-- a pair, one on each ear
+		-- (no ears: the "ears" slot's jewels go in the hair at the sides of the head, a pair)
 		for _, o in { -1, 1 } do
 			local x = o * (H + 0.04)
 			local e = if o < 0 then "" else "R"
 			if k == "stud" then
-				K("EarStud" .. e, V(0.12, 0.12, 0.12), at(x, -0.2, 0.04), c, MET, BALL)
+				K("JewelStud" .. e, V(0.12, 0.12, 0.12), at(x, 0.14, -0.04), c, MET, BALL)
 			elseif k == "hoop" then
-				styled(K("EarHoop" .. e, V(0.03, 0.3, 0.3), at(x, -0.32, 0.04), c, MET, CYL), "loop_x")
+				-- (a ring clipped to the hair, hanging from its pin)
+				K("JewelPin" .. e, V(0.08, 0.08, 0.08), at(x, 0.16, 0.02), GOLD, MET, BALL)
+				styled(K("JewelHoop" .. e, V(0.06, 0.26, 0.26), at(x + o * 0.01, 0.0, 0.02), c, MET, CYL), "ring_band")
 				if glow then
-					K("EarGem" .. e, V(0.08, 0.08, 0.08), at(x + o * 0.02, -0.46, 0.04), glow, NEON, BALL)
+					K("JewelGem" .. e, V(0.08, 0.08, 0.08), at(x + o * 0.02, -0.13, 0.02), glow, NEON, BALL)
 				end
 			elseif k == "cuff" then
-				styled(K("EarCuff" .. e, V(0.06, 0.22, 0.22), at(x, -0.02, 0.08), c, MET, CYL), "loop_x")
-				K("EarGem" .. e, V(0.07, 0.07, 0.07), at(x + o * 0.03, -0.02, 0.0), gem, gemMat, BALL)
+				-- (a cuff round a lock of hair)
+				styled(K("JewelCuff" .. e, V(0.06, 0.22, 0.22), at(x, 0.12, 0.06), c, MET, CYL), "loop_x")
+				K("JewelGem" .. e, V(0.07, 0.07, 0.07), at(x + o * 0.03, 0.12, -0.02), gem, gemMat, BALL)
 			elseif k == "feather" then
-				K("EarFeather" .. e, V(0.04, 0.44, 0.14), at(x, -0.4, 0.1) * rot(14, 0, 6 * o), c)
-				K("EarStud" .. e, V(0.08, 0.08, 0.08), at(x, -0.2, 0.06), GOLD, MET, BALL)
-			else -- a drop on a hook
-				K("EarHook" .. e, V(0.05, 0.12, 0.05), at(x, -0.18, 0.04), GOLD, MET)
-				styled(K("EarDrop" .. e, V(0.11, 0.2, 0.11), at(x, -0.34, 0.04), gem, gemMat, BALL), "pendant_drop")
+				-- (tucked into the hair, standing up and back)
+				K("JewelFeather" .. e, V(0.04, 0.44, 0.14), at(x, 0.32, 0.12) * rot(-16, 0, -8 * o), c)
+				K("JewelStud" .. e, V(0.08, 0.08, 0.08), at(x, 0.12, 0.06), GOLD, MET, BALL)
+			else -- a drop hanging from a pin in the hair
+				K("JewelHook" .. e, V(0.05, 0.12, 0.05), at(x, 0.12, 0.0), GOLD, MET)
+				styled(K("JewelDrop" .. e, V(0.11, 0.2, 0.11), at(x, -0.04, 0.0), gem, gemMat, BALL), "pendant_drop")
 			end
 		end
 	elseif s == "face" then
@@ -3336,18 +3415,19 @@ end
 	published to the place. Until then (and on any client where it fails to load) a Hunter is drawn
 	from Parts alone, and this pass makes that read as a stylised Hunter, not a block figure, with
 	nothing to upload: Ball, Cylinder and Wedge parts and SpecialMesh spheres.
-	  the body    rounded limbs (a cylinder, a ball at the shoulder, a mitten of a hand), a torso
-	              with rounded sides and sloped shoulders, a face of parts (FACE: eyes with a
-	              white, an iris, a pupil and a catchlight, a lash line, brows, a nose, a mouth)
-	  clothes     anything wrapped round a limb is a cylinder; round the body, a rounded band (a
+	  the body    rounded limbs (a cylinder, a ball at the shoulder, the arm's end rounded: no hand),
+	              a torso with rounded sides and sloped shoulders; the round head and its face are
+	              the same with the kit or without
+	  clothes     anything wrapped round a limb is a cylinder (a glove, or the skin below a sleeve,
+	              is the arm's end in its colour, rounded like it); round the body, a rounded band (a
 	              block between two cylinders); domes (pauldrons, helms, hoods, hats) and small round
-	              things (buttons, knots, gloves, pouches) are spheres; shoes have round toes; capes
-	              taper (narrow at the shoulders, wide at the hem, from wedges)
+	              things (buttons, knots, pouches) are spheres; shoes have round toes; capes taper
+	              (narrow at the shoulders, wide at the hem, from wedges)
 	HOW IT STAYS OUT OF THE KIT'S WAY. A piece that gets new shapes keeps its name, size and kit
 	role, and becomes KitOnly (unseen as a part: the kit's mesh draws it); the shapes that stand in
 	for it carry CoveredBy = its name (MeshLibrary.dress hides them once it's drawn) and Overlay
 	(the first) or OverlayExtra (the rest). A SpecialMesh put inside a piece goes with the piece when
-	the kit hides it. The body's own stand-ins and the face carry BodyDetail. ]]
+	the kit hides it. The body's own stand-ins carry BodyDetail. ]]
 local SPHERE = Enum.MeshType.Sphere
 local function sphereMesh(p: BasePart, scale: Vector3?)
 	if p:FindFirstChildOfClass("SpecialMesh") then
@@ -3399,6 +3479,7 @@ local function roundBand(model: Model, host: BasePart, detail: boolean?)
 end
 
 -- ── the body ──
+local ARM_TIP = Vector3.new(0.98, 0.34, 0.98) -- (the arm's rounded end, centred 0.86 down the arm)
 local function roundBody(ctx: any)
 	local model, parts = ctx.model, ctx.parts
 	-- the torso: rounded sides, sloped shoulders
@@ -3410,92 +3491,21 @@ local function roundBody(ctx: any)
 		standIn(model, torso, "TorsoSide", Vector3.new(1.5, 1.0, 1.0), torso.CFrame * CFrame.new(o * 0.5, -0.25, 0) * UP, tc, tm, CYL, false, true)
 		standIn(model, torso, "TorsoShoulder", Vector3.new(1.0, 1.0, 1.0), torso.CFrame * CFrame.new(o * 0.5, 0.5, 0), tc, tm, BALL, false, true)
 	end
-	-- the arms: a round arm, a ball of a shoulder, a hand like a mitten (skin, or the glove)
+	-- the arms: a round arm, a ball of a shoulder, the arm's end rounded (R6 has no hands)
 	for _, side in SKIN_SIDES do
 		local arm: BasePart = parts[side .. " Arm"]
 		local ac, am = arm.Color, arm.Material
 		giveWay(arm)
-		standIn(model, arm, side .. "ArmRound", Vector3.new(1.32, 0.98, 0.98), arm.CFrame * CFrame.new(0, -0.17, 0) * UP, ac, am, CYL, true, true)
+		standIn(model, arm, side .. "ArmRound", Vector3.new(1.36, 0.98, 0.98), arm.CFrame * CFrame.new(0, -0.18, 0) * UP, ac, am, CYL, true, true)
 		standIn(model, arm, side .. "ArmShoulder", Vector3.new(1.0, 1.0, 1.0), arm.CFrame * CFrame.new(0, 0.5, 0), ac, am, BALL, false, true)
-		local fist = ctx.fist[side] or { color = ctx.skin, material = SMOOTH }
-		local hand = standIn(model, arm, side .. "HandRound", Vector3.new(0.86, 0.62, 0.9), arm.CFrame * CFrame.new(0, -0.9, -0.02), fist.color, fist.material or SMOOTH, nil, false, true)
-		sphereMesh(hand)
+		local tip = standIn(model, arm, side .. "ArmTip", ARM_TIP, arm.CFrame * CFrame.new(0, -0.86, 0), ac, am, nil, false, true)
+		sphereMesh(tip)
 	end
 	-- the legs: round, the trousers' colour
 	for _, side in SKIN_SIDES do
 		local leg: BasePart = parts[side .. " Leg"]
 		giveWay(leg)
 		standIn(model, leg, side .. "LegRound", Vector3.new(1.85, 0.98, 0.98), leg.CFrame * CFrame.new(0, 0.07, 0) * UP, leg.Color, leg.Material, CYL, true, true)
-	end
-end
-
--- ── the face, from parts (no kit: the drawn plate keeps only the marks and the glow) ──
-local function faceParts(ctx: any, look: any)
-	local model, head = ctx.model, ctx.parts.Head :: BasePart
-	local skin = ctx.skin
-	local ex = EXPRESSIONS[look.face or "calm"] or EXPRESSIONS.calm
-	local eye = c3(Looks.color("EYES", look.eyes), { 70, 44, 28 })
-	local glowRgb = Looks.color("EYE_GLOW", look.eyeGlow)
-	local hairRgb = Looks.color("HAIR_DYES", look.hairDye) or { 40, 30, 24 }
-	local browCol = c3(hairRgb):Lerp(Color3.fromRGB(30, 22, 18), 0.3)
-	local R = HEAD / 2 -- (the head mesh: round about Y)
-	local function on(x: number, y: number, out: number): CFrame
-		local a = math.asin(math.clamp(x / R, -0.95, 0.95))
-		local z = -math.sqrt(math.max(0, R * R - x * x)) - out
-		return CFrame.new(x, y, z) * CFrame.Angles(0, -a, 0)
-	end
-	local function bit(name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, round: boolean?, shape: Enum.PartType?): BasePart
-		local p = standIn(model, head, "Face" .. name, size, head.CFrame * cf, color, material or SMOOTH, shape, false, true)
-		p.CastShadow = false
-		if round then
-			sphereMesh(p)
-		end
-		return p
-	end
-	local lid, under = ex.lid or 0, (ex.under or 0) * 0.8
-	local EYE_Y, EYE_X = -0.03, 0.235
-	local W, H = 0.2, 0.22
-	for _, side in { -1, 1 } do
-		local x = side * EYE_X
-		local h = H * (1 - lid - under)
-		local y = EYE_Y + (lid - under) * H / 2
-		local tilt = -(ex.tilt or 0) * side
-		bit("EyeWhite", Vector3.new(W, h, 0.06), on(x, y, 0.0), Color3.fromRGB(246, 244, 240), nil, true)
-		local ih = math.min(h * 0.92, 0.16)
-		bit("Iris", Vector3.new(0.13, ih, 0.05), on(x - side * 0.012, y - 0.005, 0.018), if glowRgb then c3(glowRgb) else eye, if glowRgb then NEON else SMOOTH, true)
-		bit("Pupil", Vector3.new(0.065, math.min(ih * 0.6, 0.085), 0.04), on(x - side * 0.012, y - 0.005, 0.032), Color3.fromRGB(14, 10, 12), nil, true)
-		bit("Shine", Vector3.new(0.045, 0.045, 0.045), on(x - side * 0.035, y + math.min(0.04, h * 0.25), 0.04), Color3.new(1, 1, 1), NEON, false, BALL)
-		-- the lash line along the upper lid, angled by the mood
-		bit("Lash", Vector3.new(W + 0.03, 0.035, 0.05), on(x + side * 0.006, y + h / 2 - 0.004, 0.022) * CFrame.Angles(0, 0, math.rad(tilt)), Color3.fromRGB(34, 24, 24), nil, false)
-		-- the brow, in the hair's colour
-		local b = BROWS[look.brows or "straight"]
-		if b then
-			local raised = if ex.raise and side == 1 then 0.03 else 0
-			local by = 0.18 + (b.lift or 0) + (ex.brow and ex.brow[1] or 0) * 1.1 + raised
-			local rot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
-			bit("Brow", Vector3.new(0.24, math.max(0.035, b.t * 1.1), 0.05), on(x, by, 0.02) * CFrame.Angles(0, 0, math.rad(rot)), browCol, nil, false)
-		end
-	end
-	-- the nose, and the mouth (its corners turning up or down, or open)
-	bit("Nose", Vector3.new(0.11, 0.17, 0.12), on(0, -0.15, 0.015), shade(skin, 0.97), nil, true)
-	local m = ex.mouth
-	local my = -0.02 + (0.5 - m.y) * HEAD * 0.9
-	local lip = Color3.fromRGB(96, 46, 46):Lerp(skin, 0.15)
-	local mw = m.w * HEAD * 0.98
-	if m.open then
-		bit("Mouth", Vector3.new(mw, m.open * 1.3 + 0.04, 0.05), on(0, my - m.open * 0.4, 0.0), Color3.fromRGB(70, 22, 26), nil, true)
-		bit("Teeth", Vector3.new(mw * 0.8, 0.035, 0.03), on(0, my - 0.005, 0.02), Color3.fromRGB(246, 242, 236), nil, false)
-	else
-		bit("Mouth", Vector3.new(mw, 0.035, 0.04), on(0, my, 0.0), lip, nil, false)
-	end
-	local curve = m.curve or 0
-	if math.abs(curve) > 0.05 or m.lift then
-		for _, side in { -1, 1 } do
-			local c = if m.lift then (if side == 1 then 1 else -0.1) else curve
-			if math.abs(c) > 0.05 then
-				bit("MouthCorner", Vector3.new(0.06, 0.03, 0.04), on(side * (mw / 2 + 0.012), my + c * 0.02, 0.0) * CFrame.Angles(0, 0, math.rad(side * c * 32)), lip, nil, false)
-			end
-		end
 	end
 end
 
@@ -3515,7 +3525,6 @@ local DOME_ROLES = {
 local ROUND_SMALL = { stud = true, knot = true }
 local SHOE_ROLES = { shoe = true, shoe_low = true, boot = true, boot_tall = true }
 local CAPE_ROLES = { cape_skinned = true, cloth_z = true }
-local HAND_NAMES = { Glove = true, Hand = true, Knuckles = true, Gauntlet = false }
 
 local function smoothPass(ctx: any)
 	local model = ctx.model
@@ -3531,8 +3540,22 @@ local function smoothPass(ctx: any)
 		local s = p.Size
 		local role = MeshLibrary.roleOf(p)
 		local free = p:GetAttribute("CoveredBy") == nil and p:GetAttribute("Rides") == nil
-		if HAND_NAMES[p.Name] then
-			sphereMesh(p)
+		if p:GetAttribute("ArmEnd") then
+			-- a glove, or the skin below a sleeve: the arm's end in its colour, as round as the arm's
+			-- (the rounded end when it reaches it, a round band above)
+			giveWay(p)
+			local arm = ctx.parts[p:GetAttribute("ArmEnd")] :: BasePart
+			local y = arm.CFrame:ToObjectSpace(p.CFrame).Y
+			local top, bottom = y + s.Y / 2, y - s.Y / 2
+			local d = 1.02
+			if bottom <= -0.99 then
+				local tip = standIn(model, p, p.Name .. "Tip", Vector3.new(d, ARM_TIP.Y + 0.02, d), arm.CFrame * CFrame.new(0, -0.86, 0), p.Color, p.Material, nil, true)
+				sphereMesh(tip)
+				bottom = -0.86
+			end
+			if top - bottom > 0.02 then
+				standIn(model, p, p.Name .. CYL_NAME, Vector3.new(top - bottom, d, d), arm.CFrame * CFrame.new(0, (top + bottom) / 2, 0) * UP, p.Color, p.Material, CYL, bottom ~= -0.86)
+			end
 		elseif role and DOME_ROLES[role] then
 			sphereMesh(p, Vector3.new(1.04, 1.06, 1.04))
 		elseif role and ROUND_SMALL[role] then
@@ -3588,6 +3611,11 @@ end
 R6Rig.smoothPass = smoothPass
 
 -- ── the rig ────────────────────────────────────────────────────────────────
+-- the width of a cap over the arm's end (a glove, the skin below a sleeve) and of a ring round it:
+-- just round the kit's forearm (tools/blender/kit.py body_arm: 0.72 across at the end; a thick
+-- arm's 0.8)
+local ARM_CAP, ARM_CAP_THICK = 0.78, 0.87
+R6Rig.ARM_CAP = { normal = ARM_CAP, thick = ARM_CAP_THICK }
 function R6Rig.build(rawLook: any, opts: any?): Model
 	opts = opts or {}
 	local look = Looks.clean(rawLook)
@@ -3706,10 +3734,9 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	colors.Parent = model
 
 	local parts = { Torso = torsoPart, Head = head, ["Left Arm"] = la, ["Right Arm"] = ra, ["Left Leg"] = ll, ["Right Leg"] = rl }
-	-- (no kit in the place: the body, the face and the clothes take rounded shapes from parts)
+	-- (no kit in the place: the body and the clothes take rounded shapes from parts)
 	local smooth = opts.smooth ~= false and not MeshLibrary.ready()
-	local partsFace = if opts.face then opts.face == "parts" else smooth
-	drawFace(head, faceLook, model, not partsFace)
+	drawFace(head, faceLook, model)
 	-- (everything the clothes and gear share)
 	local ctx = {
 		model = model, parts = parts, look = look, skin = skin, civilian = opts.civilian == true,
@@ -3718,7 +3745,10 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		bottomCol = colorOf(look, "bottomColor", { 24, 24, 28 }), armorCol = colorOf(look, "armorColor", { 88, 96, 108 }),
 		backCol = colorOf(look, "backColor", { 52, 54, 60 }),
 		top = Looks.find("TOPS", look.top) or Looks.TOPS[1], bottom = Looks.find("BOTTOMS", look.bottom) or Looks.BOTTOMS[1],
-		sleeved = {}, gloved = {}, robe = 0, fist = {},
+		sleeved = {}, gloved = {}, robe = 0,
+		-- (a cap over the arm's end, a ring round it: as wide as the kit's forearm, a thick arm's
+		-- for the thick builds)
+		capW = if buildDef.arms then ARM_CAP_THICK else ARM_CAP,
 	}
 	do
 		-- (a cuirass hides the top's front: its buttons and pockets are left off)
@@ -3751,19 +3781,6 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	end
 	if showRank then
 		presenceOn(model, parts, look, rank, presenceColor)
-	end
-	-- the nose (the kit's own, on the flat of the face: never under a mask or a closed helm)
-	local exDef = Looks.find("EXTRAS", look.extra)
-	local hwFace = Looks.find("HEADWEAR", look.headwear)
-	if not (exDef and exDef.coversFace) and not (hwFace and hwFace.coversFace) then
-		local nose = newPart({ Name = "Nose", Size = Vector3.new(0.16, 0.2, 0.1), Color = skin, Material = SMOOTH, Transparency = 1, CFrame = head.CFrame * CFrame.new(0, -0.13, -HEAD / 2 - 0.035) })
-		nose:SetAttribute("KitOnly", true)
-		nose:SetAttribute("MeshStyle", "face_nose")
-		local nw = Instance.new("WeldConstraint")
-		nw.Part0 = head
-		nw.Part1 = nose
-		nw.Parent = nose
-		nose.Parent = model
 	end
 	-- the body colours follow what the clothes made of the limbs
 	colors.TorsoColor3 = torsoPart.Color
@@ -3803,9 +3820,6 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	if smooth then
 		smoothPass(ctx)
 		roundBody(ctx)
-	end
-	if partsFace then
-		faceParts(ctx, faceLook)
 	end
 	-- the Blender mesh kit over the gear and the weapon, if the place has it (Hunter/MeshLibrary)
 	MeshLibrary.dress(model)

@@ -244,12 +244,8 @@ local function phone(model: Model)
 		return
 	end
 	local ph = R6Rig.shell(model, arm, "Phone", Vector3.new(0.5, 0.9, 0.12), CFrame.new(0, -1.1, -0.4) * CFrame.Angles(math.rad(-70), 0, 0), Color3.fromRGB(20, 20, 24), Enum.Material.Glass)
-	-- with the mesh kit the hand is a fist: the phone sits in it (Hunter/MeshLibrary moves a part
-	-- that Rides onto its host); without the kit it stays where the box hand is
+	-- (held at the bottom of the arm, as a Roblox tool is: R6 has no hands; the kit draws it)
 	if ph then
-		ph:SetAttribute("Rides", "RightFist")
-		ph:SetAttribute("RideAt", Vector3.new(-0.05, -0.05, -0.38))
-		ph:SetAttribute("RideTurn", Vector3.new(-70, 0, 0))
 		pcall(function()
 			local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
 			require(hunter:WaitForChild("MeshLibrary")).dress(model)

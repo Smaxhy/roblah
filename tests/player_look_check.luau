@@ -16,12 +16,18 @@
 	  7. every weapon family has a stance and every weapon style a swing
 	  8. the animation layer moves the joints, never touches Transform, and puts every joint back
 	  9. what it wears: accessories in eight slots (head, face, neck, ears, wrists, hands, waist,
-	     back) with stable ids; rings, earrings, pendants, belts, bracers, gloves, masks, circlets,
-	     capes, mantles and back items; six at once; drawn round with no kit, kit meshes with it
+	     back) with stable ids; rings, hair jewels, pendants, belts, bracers, gloves, masks,
+	     circlets, capes, mantles and back items; six at once; drawn round with no kit, kit meshes
+	     with it
 	 10. the draped garments (GarmentCode, the kit's ninth set): R6Rig.GARMENT matches the kit,
 	     long robes, robe sleeves, knee coats, a robe's cloak and the hood-up cloak wear them with
 	     the kit over parts that stand in for them, the hair goes under the hood, and a heavy robe
 	     stays inside the triangle budget
+	 11. no hands, the round head, no nose, no ears: no fist, hand, nose or ear part and no hand_*,
+	     face_nose, body_head or ear mesh on any character (with the kit and without); the Head is
+	     the classic round Roblox head (a SpecialMesh Head, never dressed); the face is Frames only
+	     on three plates that sit on the head's curve, with its eyes and mouth for every
+	     expression in three eye colours and glowing; every weapon is held at the bottom of the arm
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -244,7 +250,7 @@ do
 				local st = p:GetAttribute("MeshStyle")
 				local asked = p:GetAttribute("MeshRole")
 				if p:GetAttribute("KitOnly") and type(asked) == "string" then
-					styled[asked] = true -- (a kit-only part's MeshRole: the fists, the garments)
+					styled[asked] = true -- (a kit-only part's MeshRole: the hips, the garments)
 				end
 				if st ~= nil then
 					styled[st] = true
@@ -374,8 +380,12 @@ do
 		return nil
 	end
 	local function glowFace(model)
-		local plate = model:FindFirstChild("FacePlate")
-		return plate ~= nil and plate:FindFirstChild("Glow") ~= nil
+		for _, plate in model:GetChildren() do
+			if plate.Name == "FacePlate" and plate:FindFirstChild("Glow") ~= nil then
+				return true
+			end
+		end
+		return false
 	end
 	for _, cls in Looks.CLASSES do
 		local lastRate = 0
@@ -753,7 +763,7 @@ do
 	local togOk = #t1 == 2 and t1[1] == "acc_jade_ring" and t1[2] == "acc_guild_signet" and #t2 == 2 and t2[1] == "acc_brawler_wraps" and t2[2] == "acc_jade_ring"
 	check(fitOk and togOk, "a look wears six at once: a slot up to its max (two rings, one each hand), one per spot; a new ring makes room", table.concat(fit, ",") .. " | " .. table.concat(t1, ",") .. " | " .. table.concat(t2, ","))
 
-	-- drawn: a second ring or bracer on the left; earrings in pairs; a wardrobe piece puts its
+	-- drawn: a second ring or bracer on the left; hair jewels in pairs; a wardrobe piece puts its
 	-- piece of the look on
 	local drawn = {}
 	local twoRings = R6Rig.build({ accessories = { "acc_iron_knuckle_ring", "acc_jade_ring", "acc_brawler_bracer", "acc_ember_bracelet", "acc_silver_studs" } }, { rank = 3, smooth = false, weapon = false })
@@ -765,8 +775,8 @@ do
 	if not (weldedTo("Ring", "Right Arm") and weldedTo("Ring-2", "Left Arm") and weldedTo("Bracer", "Right Arm") and weldedTo("Bracelet-2", "Left Arm")) then
 		table.insert(drawn, "the second ring and bracer aren't on the left")
 	end
-	if not (twoRings:FindFirstChild("EarStud") and twoRings:FindFirstChild("EarStudR")) then
-		table.insert(drawn, "earrings aren't a pair")
+	if not (twoRings:FindFirstChild("JewelStud") and twoRings:FindFirstChild("JewelStudR")) then
+		table.insert(drawn, "hair jewels aren't a pair")
 	end
 	for _, a in Accessories.list do
 		if a.wear then
@@ -969,6 +979,260 @@ do
 		"plate over a robe, or a gear tier, keeps the part-built robe (the drape would hide the cuirass, the belt, the mantle)")
 	check(robed:FindFirstChild("RobeLong") ~= nil and robeTris > 0 and robeTris <= 30000 and tris > 0 and tris <= 30000,
 		string.format("a draped robe with its sleeves stays inside the budget (%d triangles; the healer's S set %d)", robeTris, tris))
+end
+
+-- ── 11. no hands, the round head, the face drawn on it, no nose, no ears ──
+print("== 11. no hands, the round Roblox head with its face, no nose, no ears")
+do
+	-- every look the creator can make (each option of each field), every preset and accessory, with
+	-- the kit and without
+	local looks = {}
+	for field, listName in Looks.FIELDS do
+		if field ~= "weapon" then
+			for _, o in Looks[listName] do
+				local look = table.clone(Looks.DEFAULT)
+				look[field] = o.id
+				table.insert(looks, look)
+			end
+		end
+	end
+	for _, pr in Looks.PRESETS do
+		table.insert(looks, Looks.applyPreset(Looks.DEFAULT, pr.id))
+	end
+	for _, a in Accessories.list do
+		table.insert(looks, { accessories = { a.id } })
+	end
+	-- (a part or a kit mesh that would be a hand, a nose or an ear)
+	local HAND_ROLE = { body_head = true, face_nose = true, ear = true, nose = true }
+	local function badName(n: string): string?
+		local h = string.find(n, "Hand", 1, true)
+		if string.find(n, "Fist", 1, true) or (h and string.sub(n, h, h + 5) ~= "Handle") or string.find(n, "Finger", 1, true) or string.find(n, "Thumb", 1, true) or n == "Knuckles" then
+			return "a hand"
+		elseif string.find(n, "Nose", 1, true) then
+			return "a nose"
+		elseif string.sub(n, 1, 3) == "Ear" then
+			return "an ear"
+		end
+		return nil
+	end
+	local bad, heads, faces = {}, {}, {}
+	local rigs = 0
+	for _, withKit in { false, true } do
+		MeshLibrary.setKit(if withKit then kit else nil)
+		local tag = if withKit then "kit" else "parts"
+		for i, look in looks do
+			local rig = R6Rig.build(look, { rank = 4, class = "fighter", weapon = false })
+			rigs += 1
+			for _, d in rig:GetDescendants() do
+				if d:IsA("BasePart") then
+					local what = badName(d.Name)
+					if what then
+						table.insert(bad, string.format("%s look %d: %s (%s)", tag, i, d.Name, what))
+					end
+					for _, attr in { "KitRole", "MeshRole", "MeshStyle" } do
+						local r = d:GetAttribute(attr)
+						if type(r) == "string" and (string.sub(r, 1, 5) == "hand_" or HAND_ROLE[r]) then
+							table.insert(bad, string.format("%s look %d: %s's %s is %s", tag, i, d.Name, attr, r))
+						end
+					end
+				end
+			end
+			-- the Head: the classic round Roblox head, never dressed by the kit
+			local head = rig:FindFirstChild("Head") :: BasePart
+			local sm = head and head:FindFirstChildOfClass("SpecialMesh")
+			if not (sm and sm.MeshType == roblox.Enum.MeshType.Head) or head:GetAttribute("Dressed") or rig:FindFirstChild("HeadMesh") or head.Transparency ~= 0 then
+				table.insert(heads, tag .. " look " .. i)
+			end
+			-- the face: three plates (the middle, an eye each), Frames only (nothing to upload)
+			local zones = {}
+			for _, p in rig:GetChildren() do
+				if p.Name == "FacePlate" then
+					local z = p:GetAttribute("FaceZone")
+					zones[z] = (zones[z] or 0) + 1
+					for _, g in p:GetDescendants() do
+						if not (g:IsA("SurfaceGui") or g:IsA("Frame") or g:IsA("UICorner") or g:IsA("UIStroke") or g:IsA("PointLight") or g:IsA("WeldConstraint")) then
+							table.insert(faces, tag .. " look " .. i .. ": a " .. g.ClassName .. " on the face")
+						end
+					end
+				end
+			end
+			if zones.C ~= 1 or zones.L ~= 1 or zones.R ~= 1 then
+				table.insert(faces, tag .. " look " .. i .. ": the face isn't its three plates")
+			end
+		end
+	end
+	MeshLibrary.setKit(nil)
+	check(#bad == 0, string.format("no hand, fist, nose or ear on any character: no such part, no hand_*, face_nose, body_head or ear mesh (%d rigs, with the kit and without)", rigs), first(bad))
+	check(#heads == 0, "the Head is the classic round Roblox head (a SpecialMesh Head), with the kit and without", first(heads))
+	check(#faces == 0, "the face is drawn in Frames, UICorner and UIStroke only, on its three plates", first(faces))
+	local unused = {}
+	for _, r in MeshLibrary.ROLES do
+		-- (a monster's hand_beast is a monster's; a person has none)
+		if r == "hand_r" or r == "hand_l" or string.sub(r, 1, 10) == "hand_rest_" or r == "face_nose" or r == "body_head" then
+			table.insert(unused, r)
+		end
+	end
+	check(#unused == 0 and kitJson ~= nil and kitJson.roles.hand_r == nil and kitJson.roles.face_nose == nil and kitJson.roles.body_head == nil and kitJson.roles.arm_cap ~= nil,
+		"the kit has no hand, nose or sculpted head (and has the cap over the arm's end)", first(unused))
+
+	-- the plates sit on the head's curve: each touches it at its middle and its edges stay close
+	local fit = {}
+	local rig = R6Rig.build({ face = "calm" }, { weapon = false })
+	local head = rig:FindFirstChild("Head") :: BasePart
+	local R = R6Rig.FACE.radius
+	for _, p in rig:GetChildren() do
+		if p.Name == "FacePlate" and p:IsA("BasePart") then
+			local front = p.CFrame * roblox.CFrame.new(0, 0, -p.Size.Z / 2)
+			for _, dx in { 0, -p.Size.X / 2, p.Size.X / 2 } do
+				local at = head.CFrame:PointToObjectSpace((front * roblox.CFrame.new(dx, 0, 0)).Position)
+				local d = math.sqrt(at.X * at.X + at.Z * at.Z)
+				if d < R or d > R + 0.06 then
+					table.insert(fit, string.format("%s at %.2f: %.3f from the head's axis", tostring(p:GetAttribute("FaceZone")), dx, d))
+				end
+			end
+		end
+	end
+	check(#fit == 0, string.format("the face sits on the round head's curve: every plate touches it and no edge stands more than 0.06 off it (radius %.3f)", R), first(fit))
+
+	-- every expression, in three eye colours and glowing: the eyes (a white, an iris in the eye's
+	-- colour with a pupil and two highlights, the lash line, the brow) and the mouth; and no two
+	-- expressions are drawn the same
+	local missing, sigs, same = {}, {}, {}
+	local function frames(g: Instance?): { any }
+		local out = {}
+		if g then
+			for _, f in g:GetDescendants() do
+				if f:IsA("Frame") then
+					table.insert(out, f)
+				end
+			end
+		end
+		return out
+	end
+	local exprs = 0
+	for _, fdef in Looks[Looks.FIELDS.face] do
+		for _, eyes in { "brown", "blue", "green" } do
+			for _, glow in { "none", "blue" } do
+				exprs += 1
+				local m = R6Rig.build({ face = fdef.id, eyes = eyes, eyeGlow = glow }, { weapon = false })
+				local plates = {}
+				for _, p in m:GetChildren() do
+					if p.Name == "FacePlate" then
+						plates[p:GetAttribute("FaceZone")] = p
+					end
+				end
+				local label = fdef.id .. "/" .. eyes .. "/" .. glow
+				local eyeRgb = Looks.color("EYES", eyes)
+				for _, z in { "L", "R" } do
+					local p = plates[z]
+					local fs = frames(p and p:FindFirstChild("Face"))
+					local whites, irisOk, pupils, highlights = 0, false, 0, 0
+					for _, f in fs do
+						if f.ClipsDescendants then
+							whites += 1
+							local iris = f:FindFirstChildOfClass("Frame")
+							if iris and iris:FindFirstChildOfClass("UIStroke") then
+								for _, c in iris:GetChildren() do
+									if c:IsA("Frame") then
+										local col = c.BackgroundColor3
+										if eyeRgb and glow == "none" and math.abs(col.R * 255 - eyeRgb[1]) < 1.5 and math.abs(col.G * 255 - eyeRgb[2]) < 1.5 and math.abs(col.B * 255 - eyeRgb[3]) < 1.5 then
+											irisOk = true
+										end
+										if col.R < 0.1 and col.G < 0.1 and col.B < 0.1 then
+											pupils += 1
+										end
+										if col.R > 0.99 and col.G > 0.99 and col.B > 0.99 then
+											highlights += 1
+										end
+									end
+								end
+							end
+						end
+					end
+					if glow ~= "none" then
+						irisOk = #frames(p and p:FindFirstChild("Glow")) >= 2
+						pupils = 1
+					end
+					if whites ~= 1 or not irisOk or pupils < 1 or highlights < 2 or #fs < 14 then
+						table.insert(missing, string.format("%s %s: %d frames, white %d, iris %s, pupil %d, highlights %d", label, z, #fs, whites, tostring(irisOk), pupils, highlights))
+					end
+				end
+				local mouth = frames(plates.C and plates.C:FindFirstChild("Face"))
+				if #mouth < 3 then
+					table.insert(missing, label .. ": the mouth (" .. #mouth .. " frames)")
+				end
+				if eyes == "brown" and glow == "none" then
+					local parts = {}
+					for _, z in { "L", "C" } do
+						for _, f in frames(plates[z] and plates[z]:FindFirstChild("Face")) do
+							table.insert(parts, string.format("%.3f,%.3f,%.3f,%.3f,%.0f", f.Position.X.Scale, f.Position.Y.Scale, f.Size.X.Scale, f.Size.Y.Scale, f.Rotation))
+						end
+					end
+					local sig = table.concat(parts, "|")
+					if sigs[sig] then
+						table.insert(same, fdef.id .. " = " .. sigs[sig])
+					end
+					sigs[sig] = fdef.id
+				end
+			end
+		end
+	end
+	check(#missing == 0, string.format("every expression draws its eyes (a white, an iris in the eye's colour, a pupil, two highlights, the lashes, a brow) and its mouth, in three eye colours and glowing (%d faces)", exprs), first(missing))
+	check(#same == 0, "no two expressions are drawn the same", first(same))
+
+	-- weapons: held at the bottom of the arm, where Roblox's RightGripAttachment is (no fist):
+	-- every weapon has a piece within reach of the grip point of the arm that holds it, but a
+	-- shield strapped on the forearm's side (against the arm) and the spell-books and stones that
+	-- float round the hand by design (Weapons: "Floating Grimoire", runestones that orbit)
+	local FLOATS = { codex = true, runestones = true }
+	local far = {}
+	local families = {}
+	for _, withKit in { false, true } do
+		MeshLibrary.setKit(if withKit then kit else nil)
+		for _, w in Weapons.list do
+			local armed = R6Rig.build({}, { weapon = { base = w.id, stars = 1 } })
+			for _, side in { "Right", "Left" } do
+				local arm = armed:FindFirstChild(side .. " Arm") :: BasePart
+				local grip = arm.CFrame * roblox.CFrame.new(0, -1, 0)
+				local nearest, any, beside = math.huge, false, false
+				for _, p in armed:GetChildren() do
+					local wc = p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Weapon" and p.Transparency < 0.95 and p:FindFirstChildOfClass("WeldConstraint")
+					-- (on the arm, or the kit's mesh over a piece on the arm)
+					local host = wc and wc.Part0
+					local under = host and host:FindFirstChildOfClass("WeldConstraint")
+					if host and (host == arm or (host:GetAttribute("WeaponPiece") and under and under.Part0 == arm)) then
+						any = true
+						-- (the distance from the grip point to the piece's box)
+						local q = p.CFrame:PointToObjectSpace(grip.Position)
+						local hs = p.Size / 2
+						local dx = math.max(math.abs(q.X) - hs.X, 0)
+						local dy = math.max(math.abs(q.Y) - hs.Y, 0)
+						local dz = math.max(math.abs(q.Z) - hs.Z, 0)
+						local d = math.sqrt(dx * dx + dy * dy + dz * dz)
+						if d < nearest then
+							nearest = d
+							-- (beside the forearm: the nearest point is off the arm's side, against it)
+							local c = roblox.Vector3.new(math.clamp(q.X, -hs.X, hs.X), math.clamp(q.Y, -hs.Y, hs.Y), math.clamp(q.Z, -hs.Z, hs.Z))
+							local a = arm.CFrame:PointToObjectSpace(p.CFrame:PointToWorldSpace(c))
+							beside = math.abs(a.X) >= 0.45 and math.abs(a.X) <= 0.62 and math.abs(a.Z) <= 0.5 and a.Y >= -1.05
+						end
+					end
+				end
+				if any then
+					families[w.family or w.id] = true
+					if nearest > 0.45 and not beside and not FLOATS[w.family] then
+						table.insert(far, string.format("%s (%s, %s): %.2f from the grip", w.id, side, if withKit then "kit" else "parts", nearest))
+					end
+				end
+			end
+		end
+	end
+	MeshLibrary.setKit(nil)
+	local nf = 0
+	for _ in families do
+		nf += 1
+	end
+	check(#far == 0, string.format("every weapon is held at the bottom of the arm, at its grip point (%d families, with the kit and without)", nf), first(far, 10))
 end
 
 print(if failures == 0 then "\nThe player's model, its gear tiers, its rank, its effects, its animation and what it wears: all good." else string.format("\n%d check(s) failed.", failures))

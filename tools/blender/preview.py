@@ -139,7 +139,7 @@ def corners(part):
 def shown(model, use_kit=True, roles=None):
     """The parts the game shows: with the kit, a socket's mesh replaces the parts that drew it
     (MeshCover), a dressed piece hides its stand-in detail (CoveredBy), and a kit-only part
-    (KitOnly: the fists, the hips) is drawn by its mesh; without it, a socket is drawn by those
+    (KitOnly: the hips, a glove's cap) is drawn by its mesh; without it, a socket is drawn by those
     parts and is itself shrunk to nothing, and kit-only parts stay unseen (Hunter/MeshLibrary.dress).
     `roles` is the kit's set of roles (default: every role kit.py makes, and the draped garments)."""
     global _drapes
@@ -276,18 +276,10 @@ def place(model, cell_center, cell_size, turn_deg, use_kit=True, extra_scale=1.0
         return Matrix.Identity(4)
 
     if model.get("face") and Image:
+        # (R6Rig draws the face on three plates on the round head's curve: each painted where it is)
         head_turn = limb_turn({"name": "FacePlate", "follows": "Head"})
-        face = model["face"]
-        head = next((p for p in parts if p["name"] == "Head"), None)
-        if use_kit and head and head.get("role") == "body_head":
-            # (MeshLibrary settleFace: the plate's drawn side just in front of the kit's head)
-            hm = cf_matrix(head["cf"])
-            rel = hm.inverted() @ cf_matrix(face["cf"])
-            z = -head["size"][2] / 2 - 0.008 + face["size"][2] / 2
-            settled = hm @ Matrix.Translation((rel[0][3], rel[1][3], z))
-            face = dict(face, cf=[settled[0][3], settled[1][3], settled[2][3], settled[0][0], settled[0][1], settled[0][2],
-                                  settled[1][0], settled[1][1], settled[1][2], settled[2][0], settled[2][1], settled[2][2]])
-        face_object(face, base @ head_turn)
+        for face in model["face"].get("plates") or [model["face"]]:
+            face_object(face, base @ head_turn)
     if model.get("glow"):
         glow_motes(model["glow"], base, coll)
     for p in parts:
@@ -735,11 +727,11 @@ def walk_sheet(layout, ids, name="walk", frames=(0.0, 1.5708, 3.1416, 4.7124), u
     return crops(name, shots, len(frames) + 1, 360, "BITLEVELING · THE R6 WALK WITH THE KIT: SHOULDERS AND HIPS (side, three-quarter)", samples=20, use_kit=use_kit)
 
 
-BODY_PARTS = {"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "LeftFist", "RightFist", "Hips", "Shoe", "Boot", "Sole"}
+BODY_PARTS = {"Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "Hips", "Shoe", "Boot", "Sole"}
 
 
 def body_sheet(layout, name="body", use_kit=True, colors=True):
-    """The body alone (the six parts, the fists, the hips, the shoes), from every side and in
+    """The body alone (the six parts, the hips, the shoes), from every side and in
     stride: for modelling the body meshes."""
     m = layout["fit"][0]
     m = dict(m, parts=[p for p in m["parts"] if p["name"] in BODY_PARTS])
@@ -822,7 +814,7 @@ def faces_sheet(looks, name="faces", use_kit=True, per=None, which=None):
 # where each accessory is worn, in the rig's root space (the torso's centre at 0): (target, studs
 # across, turn)
 ACC_VIEW = {
-    "head": ((0.0, 1.75, 0.0), 2.6, 25), "face": ((0.0, 1.6, 0.0), 2.0, 18), "ear": ((0.0, 1.5, 0.0), 2.3, 300),
+    "head": ((0.0, 1.75, 0.0), 2.6, 25), "face": ((0.0, 1.6, 0.0), 2.0, 18), "ear": ((0.0, 1.75, 0.0), 2.3, 300),
     "neck": ((0.0, 0.6, 0.0), 2.8, 12), "chest": ((0.0, 0.5, 0.0), 2.8, 12), "wrist": ((1.5, -0.5, 0.0), 2.3, 35),
     "hand": ((1.5, -0.85, -0.2), 1.7, 30), "gloves": ((0.0, -0.6, 0.0), 4.4, 15), "waist": ((0.0, -0.85, 0.0), 3.0, 15),
     "hip": ((1.0, -1.1, -0.1), 2.6, 55), "shoulder": ((0.6, 0.6, 0.0), 3.4, 150), "float": ((0.6, 1.0, 0.3), 5.0, 160),

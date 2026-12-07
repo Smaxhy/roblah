@@ -242,7 +242,7 @@ if presetSheet then
 			end
 		end
 	elseif sheetMode == "outfits" then
-		local colors = { "navy", "crimson", "forest", "shadow", "white", "brown", "slate", "wine" }
+		local colors = { "navy", "crimson", "forest", "shadow", "white", "brown", "slate", "garnet" }
 		section("TOPS")
 		for i, t in Looks.TOPS do
 			add({ label = t.name, look = on("top", t.id, { topColor = colors[(i - 1) % #colors + 1] }), w = 128, h = 200 })
