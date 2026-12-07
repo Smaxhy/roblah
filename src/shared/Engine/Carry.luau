@@ -17,7 +17,9 @@
 		Carry.lootRank(own, gate) -> number              the rank your loot is worth (your own)
 		Carry.dmg(own, gate) -> number                   what your own blows are worth in there
 		Carry.dayCap(own) -> number                      Hunter XP a day from being carried
-		Carry.words(own, gate) -> string                 the line an invite or a card shows
+		Carry.rankOfDef(def) -> number                   a Gate's rank from its boss (Engine/Battle.def)
+		Carry.party(ranks, gate) -> { [key]: share }?    who in a party is carried (nil: nobody can carry)
+		Carry.words(own, gate, by?) -> string            the line an invite or a card shows
 ]]
 
 local Carry = {}

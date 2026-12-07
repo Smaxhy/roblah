@@ -652,22 +652,32 @@ function CombatHud:paintTracker()
 		self.objective.Visible = d.objective ~= nil and d.objective ~= ""
 		local inside = d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
 		-- (going in together) the carried tag; a fork left open, or the party split at one
+		-- (a phone's plate has no line to spare: there it takes the place of the kind of Gate)
 		local c = type(d.carried) == "table" and d.carried or nil
-		self.carryTag.Visible = c ~= nil
-		self.carryTag.Text = if c then (if self.wide then string.format("CARRIED  ·  YOU KEEP %d%%  ·  NO LEVEL UP", tonumber(c.share) or 0) else string.format("CARRIED · %d%%", tonumber(c.share) or 0)) else ""
+		self.carryTag.Visible = c ~= nil and self.wide
+		self.carryTag.Text = if c then string.format("CARRIED  ·  YOU KEEP %d%%  ·  NO LEVEL UP", tonumber(c.share) or 0) else ""
+		if c and not self.wide then
+			self.trackKind.Text = string.format("CARRIED · %d%%", tonumber(c.share) or 0)
+			self.trackKind.TextColor3 = K.gold
+		end
 		local fork = type(d.fork) == "table" and inside and d.fork or nil
 		local forkText = nil
 		if fork and fork.open then
-			forkText = string.format("THE WAY FORKS  ·  %ds  ·  %s", tonumber(fork.left) or 0, if self.wide then "go the other way to split the party" else "split?")
+			-- (going the other way splits the party: the moment it opened with says so)
+			forkText = string.format(if self.wide then "THE WAY FORKS  ·  %ds TO SPLIT UP" else "FORK  ·  %ds TO SPLIT", tonumber(fork.left) or 0)
 		elseif fork and fork.split then
+			-- (how the other side is doing: what's left on it)
 			local other = tonumber(fork.otherLeft) or 0
-			forkText = if fork.mine then "PARTY SPLIT  ·  YOUR SIDE" else "PARTY SPLIT  ·  THIS SIDE"
-			if other > 0 then
-				forkText ..= string.format("  ·  the others: %d left", other)
-			end
+			forkText = if other > 0
+				then string.format(if self.wide then "PARTY SPLIT  ·  THE OTHERS: %d LEFT" else "SPLIT  ·  OTHERS: %d LEFT", other)
+				else (if self.wide then "PARTY SPLIT  ·  THEIR SIDE IS CLEAR" else "SPLIT  ·  THEIRS CLEAR")
 		end
 		self.forkRow.Visible = forkText ~= nil
 		self.forkRow.Text = forkText or ""
+		if forkText and not self.wide then
+			-- (on a phone the fork's row is the objective while it's there)
+			self.objective.Visible = false
+		end
 		self.respondBtn.Visible = false
 		self.helpBtn.Visible = false
 		self.loadoutBtn.Visible = false
@@ -910,17 +920,19 @@ function CombatHud:paintParty()
 			break
 		end
 		local down = m.down == true or (tonumber(m.hp) or 1) <= 0
-		local row = plate({ Name = "Member", Size = UDim2.new(1, 0, 0, 26), LayoutOrder = i }, if down then C.crimson else C.stroke, 0.3)
+		-- (going in together: a Hunter carried through a Gate over their rank says so; on a phone,
+		-- where the name needs the room, by the gold alone)
+		local carried = m.carried ~= nil and m.carried ~= false
+		local row = plate({ Name = "Member", Size = UDim2.new(1, 0, 0, 26), LayoutOrder = i }, if down then C.crimson elseif carried then K.gold else C.stroke, 0.3)
 		row.Parent = self.party
 		local icon = HunterUi.classIcon(m.class, 14, if down then C.faint else nil)
 		icon.Position = UDim2.fromOffset(6, 4)
 		icon.Parent = row
 		local rank = Theme.rankIndex(m.rank)
-		-- (going in together: a Hunter carried through a Gate over their rank says so)
-		local carried = m.carried ~= nil and m.carried ~= false
-		local stateW = if carried and not down then 62 else 42
+		local long = carried and not down and self.wide
+		local stateW = if long then 62 else 42
 		label({ Name = "Name", Position = UDim2.fromOffset(25, 2), Size = UDim2.new(1, -28 - stateW, 0, 14), Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = 11, TextColor3 = if down then C.faint else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
-		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 2), Size = UDim2.fromOffset(stateW, 14), Text = if down then "DOWN" elseif carried then (if rank then RANKS[rank] .. " CARRIED" else "CARRIED") elseif rank then RANKS[rank] else "", FontFace = F.title, TextSize = if carried and not down then 9 else 11, TextColor3 = if down then C.crimsonHi elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
+		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 2), Size = UDim2.fromOffset(stateW, 14), Text = if down then "DOWN" elseif long then (if rank then RANKS[rank] .. " CARRIED" else "CARRIED") elseif rank then RANKS[rank] else "", FontFace = F.title, TextSize = if long then 9 else 11, TextColor3 = if down then C.crimsonHi elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = row })
 		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = 4, position = UDim2.new(0, 6, 1, -8), size = UDim2.new(1, -12, 0, 4) })
 		setMeter(bar, if down then 0 else (tonumber(m.hp) or 0), math.max(1, tonumber(m.maxHp) or 1))
 		bar.ghost.Visible = false
@@ -1322,7 +1334,9 @@ function CombatHud:summary(d: any)
 	-- (going in together: each Hunter's own results, client/UI/GroupResults)
 	local group = type(d.results) == "table" and #d.results >= 2
 	local w = math.min(if group and self.wide then 640 else 420, self.w - 2 * self.m)
-	local f = plate({ Name = "Summary", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 20, Parent = self.root }, color, 0.06)
+	-- (a phone's group results are tall: from the top, clear of the thumb controls)
+	local top = group and not self.wide
+	local f = plate({ Name = "Summary", AnchorPoint = Vector2.new(0.5, if top then 0 else 0.5), Position = if top then UDim2.new(0.5, 0, 0, 56) else UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 20, Parent = self.root }, color, 0.06)
 	Kit.padding(16, 18, 16, 18).Parent = f
 	Kit.list(8).Parent = f
 	local rank = Theme.rankIndex(d.rank)
@@ -1381,7 +1395,7 @@ end
 -- DOWN: a teammate can help you up (or you pull out with what you got)
 function CombatHud:buildDown()
 	local w = math.min(if self.wide then 420 else 330, self.w - 2 * self.m)
-	local f = plate({ Name = "Down", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, if self.wide then 0.56 else 0.6, 0), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 12, Parent = self.root }, C.crimson, 0.15)
+	local f = plate({ Name = "Down", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, if self.wide then 0.56 else 0.34, 0), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 12, Parent = self.root }, C.crimson, 0.15)
 	Kit.padding(10, 14, 10, 14).Parent = f
 	Kit.list(4).Parent = f
 	label({ Name = "Title", Text = "YOU'RE DOWN", Size = UDim2.new(1, 0, 0, 24), FontFace = F.title, TextSize = 20, TextColor3 = C.crimsonHi, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, ZIndex = 13, Parent = f })
