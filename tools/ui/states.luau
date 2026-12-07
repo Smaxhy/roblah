@@ -1260,6 +1260,45 @@ local STATES = {
 		run = function(h)
 			h.assert(h.pressText("DIRECTORY"), "no DIRECTORY tab")
 			h.wait(0.5)
+			h.assert(h.has("Wall_top"), "no wall of crests")
+		end,
+	},
+	{
+		name = "guild-directory-small",
+		note = "The directory filtered to SMALL guilds in THE COUNTRY: the wide base of the pyramid.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tier_small"), "no SMALL filter")
+			h.wait(0.3)
+			h.assert(h.press("Where_country"), "no COUNTRY filter")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "guild-page",
+		note = "A guild's PAGE (Ironvale, Skyforge's rival): its crest, grade and tier, its master's figure and its officers, its reputation over the years, the people you know there, its Gates you've seen, its rivals, its story, what it takes.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tier_all"), "no ALL filter")
+			h.wait(0.3)
+			h.assert(h.press("Where_all"), "no EVERYWHERE filter")
+			h.wait(0.3)
+			h.assert(h.press("Guild_ironvale"), "no Ironvale crest on the wall")
+			h.wait(0.6)
+			h.assert(h.has("PageHead"), "the guild's page didn't open")
+		end,
+	},
+	{
+		name = "guild-page-more",
+		note = "The guild's page, further down: the people you know, its Gates, its rivals, its story.",
+		pack = "BitLeveling",
+		run = function(h)
+			local sheet = h.find("GuildSheet")
+			local scroll = sheet and sheet:FindFirstChild("Body", true)
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, 380)
+			end
+			h.wait(0.3)
 		end,
 	},
 	{
