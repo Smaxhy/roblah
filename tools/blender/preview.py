@@ -769,9 +769,11 @@ def lineup_sheets(looks, prefix="lineup", classes=None, use_kit=True):
             continue
         fixed = (1.45, (0.0, -0.45, 0.0))
         cells = []
+        garb = row["class"] == "garments"  # (dump_layout's row of the draped garments)
         for m in row["rigs"]:
-            cells.append((m, 24, fixed, f"{RANK_LETTERS[m['rank'] - 1]} · {m['name']}", None, 4))
-        out.append(grid(f"{prefix}_{row['class']}", cells, 6, 7.0, 1.6, f"BITLEVELING · {row['name'].upper()}, E-RANK TO S-RANK (Cycles, " + ("with the mesh kit" if use_kit else "as parts, no kit") + ")", 1800, use_kit, samples=20))
+            cells.append((m, 24, fixed, m["name"] if garb else f"{RANK_LETTERS[m['rank'] - 1]} · {m['name']}", None, 4))
+        what = "DRAPED GARMENTS (GarmentCode, the kit's ninth set)" if garb else f"{row['name'].upper()}, E-RANK TO S-RANK"
+        out.append(grid(f"{prefix}_{row['class']}", cells, 6, 7.0, 1.6, f"BITLEVELING · {what} (Cycles, " + ("with the mesh kit" if use_kit else "as parts, no kit") + ")", 1800, use_kit, samples=20))
     return out
 
 

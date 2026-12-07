@@ -634,6 +634,9 @@ R6Rig.GARMENT = {
 	sleeve_loose_r = { part = "Right Arm", size = Vector3.new(1.9918, 2.0109, 1.8328), centre = Vector3.new(0.0701, -0.0269, 0.0107) },
 	sleeve_loose_l = { part = "Left Arm", size = Vector3.new(1.9918, 2.0109, 1.8328), centre = Vector3.new(-0.0701, -0.0269, 0.0107) },
 }
+-- (drawn narrower than draped, about their part's axis: the loose sleeves hung half a stud past
+-- the arm and made a robe a block)
+R6Rig.GARMENT_NARROW = { sleeve_loose_r = 0.8, sleeve_loose_l = 0.8 }
 -- put on a draped garment: a kit-only part on its R6 part (a torso garment widened in X and Z for
 -- the build: the clothes stand `pad` off the torso), drawn by the kit; `covers` are the parts that
 -- stand in for it without the kit (or with a kit that hasn't got it). Static: it moves with its part.
@@ -647,6 +650,8 @@ local function garmentOn(ctx: any, role: string, name: string, color: Color3, ma
 	if g.part == "Torso" then
 		sx, sz = 1 + ctx.pad, 1 + 2 * ctx.pad
 	end
+	local narrow = R6Rig.GARMENT_NARROW[role] or 1
+	sx, sz = sx * narrow, sz * narrow
 	local size = Vector3.new(g.size.X * sx, g.size.Y, g.size.Z * sz)
 	local centre = Vector3.new(g.centre.X * sx, g.centre.Y, g.centre.Z * sz)
 	local p = kitOnly(ctx.model, limb, name, size, limb.CFrame * CFrame.new(centre), color, material or FAB, role)
@@ -829,7 +834,11 @@ local function dressTop(ctx: any)
 			A("ArmbandStripe", V(1.1, 0.06, 1.1), at(0, 0.36, 0), WHITE, NEON)
 		end
 		if top.mantle == true or top.mantle == "short" then
-			A("MantleShoulder", V(1.2, 0.48, 1.2), at(o * 0.04, 0.8, 0) * rot(0, 0, -8 * o), shade(col, 0.88))
+			local ms = A("MantleShoulder", V(1.2, 0.48, 1.2), at(o * 0.04, 0.8, 0) * rot(0, 0, -8 * o), shade(col, 0.88))
+			local loose = ctx.garments and ctx.garments[if side == "Left" then "sleeve_loose_l" else "sleeve_loose_r"]
+			if loose then
+				covered(ms, loose.Name) -- (the loose sleeve hangs from the shoulder over it)
+			end
 		elseif top.mantle == "plate" then
 			A("Pauldron", V(1.24, 0.42, 1.24), at(o * 0.06, 0.9, 0) * rot(0, 0, -12 * o), ctx.armorCol, MET)
 			A("PauldronTrim", V(1.26, 0.07, 1.26), at(o * 0.06, 0.7, 0) * rot(0, 0, -12 * o), trim, NEON)
@@ -1176,8 +1185,11 @@ local function dressTop(ctx: any)
 		T("CloakClasp", V(0.2, 0.2, 0.06), at(0.52, 0.86, FZ - 0.11) * rot(0, 0, 45), GOLD, MET)
 	end
 	if top.mantle == true or top.mantle == "short" then
-		T("Mantle", V(2.36 + pad * 2, 0.56, 1.36 + pad * 2), at(0, 0.8, 0.02), shade(col, 0.88), cloth)
-		T("MantleTrim", V(2.4 + pad * 2, 0.08, 1.4 + pad * 2), at(0, 0.54, 0.02), trim, if top.runes then NEON else nil)
+		-- (over a draped robe, as parts too: a mantle wide enough to lie over the robe's shoulders)
+		local robed = ctx.garments and ctx.garments.robe_long
+		local mw, md = if robed then 2.7 else 2.36, if robed then 1.8 else 1.36
+		T("Mantle", V(mw + pad * 2, 0.56, md + pad * 2), at(0, 0.8, 0.02), shade(col, 0.88), cloth)
+		T("MantleTrim", V(mw + 0.04 + pad * 2, 0.08, md + 0.04 + pad * 2), at(0, 0.54, 0.02), trim, if top.runes then NEON else nil)
 	end
 	if top.runes == true then
 		for k = 0, 0 do

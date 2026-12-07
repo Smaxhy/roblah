@@ -644,6 +644,30 @@ if table.find(process.args, "looks") then
 		end
 		table.insert(looks.lineups, row)
 	end
+	-- (and a row of the draped garments, the kit's ninth set: preview.py lineups:garments)
+	do
+		local row = { class = "garments", name = "Draped garments", rigs = {} }
+		local GARB = {
+			{ "Mage's Robe", { top = "robe", topColor = "navy", trim = "gold", hair = "k_long_straight", skin = "fair" } },
+			{ "Archmage Robe", { top = "archmage", topColor = "violet", trim = "gold", hair = "k_wolf", skin = "light" } },
+			{ "Priest's Vestments", { top = "priest", topColor = "white", trim = "gold", hair = "k_hime", skin = "porcelain" } },
+			{ "Travelling Robe and Cloak", { top = "travel_robe", topColor = "brown", trim = "khaki", hair = "k_curtain", skin = "warm" } },
+			{ "Arming Coat to the Knee", { top = "arming_coat", topColor = "crimson", trim = "gold", hair = "k_undercut", skin = "bronze" } },
+			{ "Hood-Up Cloak", { top = "wayfarer_coat", topColor = "brown", back = "hood_cloak", backColor = "forest", hair = "k_ponytail_low", skin = "olive" } },
+		}
+		for i, g in GARB do
+			local look = table.clone(Looks.DEFAULT)
+			for k, v in g[2] do
+				look[k] = v
+			end
+			if not Looks.find("HAIR", look.hair) then
+				look.hair = Looks.DEFAULT.hair
+			end
+			local rig = R6Rig.build(look, { rank = 3, smooth = NOKIT, face = if NOKIT then "parts" else "gui", weapon = false })
+			table.insert(row.rigs, { preset = "garb" .. i, name = g[1], rank = 3, parts = rigParts(rig), face = faceOf(rig, rig.PrimaryPart.CFrame), glow = glowOf(rig, rig.PrimaryPart.CFrame) })
+		end
+		table.insert(looks.lineups, row)
+	end
 	-- heads: every expression, eye colour, brow and skin across a few looks; every haircut
 	local faceLooks = {}
 	local skins = { "porcelain", "light", "honey", "tan", "umber", "ebony" }
