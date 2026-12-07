@@ -6,7 +6,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local SAND, BAND, WOOD, EGG = rgb(196, 110, 76), rgb(220, 150, 100), rgb(110, 84, 60), rgb(230, 214, 190)
+	local SAND, BAND, WOOD, EGG = rgb(147, 82, 57), rgb(176, 120, 80), rgb(110, 84, 60), rgb(230, 214, 190)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(110, 20, 20) else rgb(60, 90, 120), if b.red then rgb(180, 60, 40) else rgb(150, 110, 80))
 		local r = b.rand
@@ -20,8 +20,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Canyon Floor", "The Nest Wall", "The Perch Ledges", "The Hatching Shelf" }, boss = "The Matriarch's Nest", ["break"] = "The Fallen Perch" },
-		floor = { rgb(145, 94, 66), M.Sandstone },
-		wall = { rgb(140, 78, 55), M.Sandstone },
+		floor = { rgb(82, 53, 37), M.Sandstone },
+		wall = { rgb(83, 47, 32), M.Sandstone },
 		trim = { rgb(150, 90, 64), M.Sandstone },
 		light = rgb(255, 220, 170),
 		bright = 3.6,

@@ -5,9 +5,9 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local MARBLE, GOLD, CLOUD, WHITEFIRE = rgb(196, 192, 184), rgb(210, 170, 80), rgb(150, 146, 140), rgb(255, 250, 230)
+	local MARBLE, GOLD, CLOUD, WHITEFIRE = rgb(96, 92, 106), rgb(210, 170, 80), rgb(110, 106, 122), rgb(255, 236, 196)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 40, 30) else rgb(36, 48, 96), if b.red then rgb(220, 120, 90) else rgb(140, 120, 90))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 40, 30) else rgb(24, 30, 72), if b.red then rgb(220, 120, 90) else rgb(100, 76, 60))
 		local r = b.rand
 		-- stars at noon, a golden ring of light, cloud below
 		for _ = 1, 16 do
@@ -20,18 +20,18 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Colonnade", "The Hall of Statues", "The Golden Bridge", "The Starlit Court" }, boss = "The Throne of Light", ["break"] = "The Fallen Colonnade" },
-		floor = { rgb(156, 153, 145), M.Marble },
-		wall = { rgb(147, 144, 136), M.Marble },
+		floor = { rgb(40, 38, 52), M.Marble },
+		wall = { rgb(54, 50, 66), M.Marble },
 		trim = { rgb(220, 180, 90), M.Metal },
 		bands = { { 2, 1.2, GOLD, M.Metal } },
-		light = rgb(255, 246, 220),
-		bright = 3.8,
+		light = rgb(255, 226, 176),
+		bright = 2.6,
 		sky = true,
 		skybox = sky,
 		door = "light",
 		arch = "arch_stone",
 		void = { CLOUD, M.Neon, 0.2 },
-		islandRock = { rgb(220, 214, 200), M.Marble },
+		islandRock = { rgb(126, 122, 136), M.Marble },
 		hazard = { id = "sunlance", name = "Sunlances", shape = "circle", status = "stun", color = rgb(255, 240, 180) },
 		pieces = {
 			pillar = function(b: any, room: any, at: Vector3): BasePart
@@ -59,11 +59,11 @@ return function(K)
 			end)
 			-- gold inlay in the floor: a long runner and a star at the middle
 			b:flat(room, 0, room.D / 2, 10, room.D - 4, GOLD, M.Metal)
-			b:flat(room, 0, room.D / 2, 6, room.D - 4, MARBLE, M.Marble)
+			b:flat(room, 0, room.D / 2, 6, room.D - 4, dark(MARBLE, 0.4), M.Marble)
 			b:disc(room:at(0, 0, room.D / 2), 26, GOLD, M.Neon, 0.6)
 			-- light coming down in columns between the colonnades
 			for _ = 1, 2 do
-				b:shaft(room:at(r(-room.W / 4, room.W / 4), 0, r(20, room.D - 20)), room.H, r(8, 12), rgb(255, 250, 220), 0)
+				b:shaft(room:at(r(-room.W / 4, room.W / 4), 0, r(20, room.D - 20)), room.H, r(8, 12), rgb(255, 222, 150), 0)
 			end
 		end,
 		boss = function(b: any, room: any)

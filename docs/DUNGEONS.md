@@ -46,6 +46,26 @@ ledge, and where a pier juts out, nothing does. What hangs from a roof hangs 14 
 what lies on a floor (a carpet, rails, a pool of light, shallow water, a hazard's marks) is a mark
 that can be walked through.
 
+**Floor and ceiling detail** (`DungeonBuilder.DETAIL`, one line a place, or the place's own
+`detail`): so a hall is not a bare plane with its dressing on the walls, every room but the street
+also gets a pattern laid in its floor (tiles, flagstones, planks, cracks, glowing veins, roots,
+frost, moss, puddles, sand ripples, a checker, rugs, straw, salt crust, drifts, wax cells, leaf
+litter, starlight), a centrepiece in a hall's middle where it fits (a rune circle, a mosaic, a
+compass rose, a pool, a hearth), low scatter at the foot of its walls (rubble, pebbles, bones,
+leaves, shards, books, crates, pots, candles, glowcaps, weed, gears, embers, feathers, coins,
+salt) and depth overhead (beams, vault ribs, chains, hanging roots, points of rock or ice, drapes,
+pipes, webs; a place can ask for shafts of light too). The pale places also hang lanterns in their own colour low over the
+floor (under a sky, lamps at the foot of the walls), each with its pool of coloured light below it.
+None of it is solid: what lies in the open floor is a flat mark (0.4 studs at most), what hangs is
+14 studs up or more, the scatter keeps within 11 studs of the wall. It is laid last, once every
+room is built, out of what the Gate's part budget has left up to `DungeonBuilder.GATE_DETAIL` (83%)
+of it, shared out by the rooms' budgets (what one room leaves goes on to the next; no room past
+`DungeonBuilder.DETAIL_SHARE`, 86%, of its own). Each part of it is sized to its share of that (the
+lanterns about a third, the pattern a half of the rest, what's overhead a third, the scatter what
+is left), so an E-rank hall, with twenty parts or so to spare, still gets a little of each, and an
+S-rank hall a lot more. Its numbers come from a stream of their own, so the rest of the build (and
+the spawns) are the same with or without it.
+
 Between two rooms is one wall 8 studs thick with a straight opening **20 wide and 16 high**, and
 in the opening the **door**: one solid Part (bars, a slab with the Gate's seal, or a wall of the
 Gate's light). Destroying that one Part opens the way; what is on it goes with it.
@@ -137,15 +157,18 @@ prints it:
 
 | Layout | Heaviest | Parts / budget |
 |---|---|---|
-| linear | the mine, E | 718 / 900 (80%) |
-| branch | the thorn maze, D, a Red Gate | 1,309 / 2,055 (64%) |
-| descent | the mine, E | 774 / 1,100 (70%) |
-| climb | the brass bastion, S | 3,283 / 4,460 (74%), 631 lights |
-| arena | the war camp, D | 249 / 490 (51%) |
-| maze | the mycelium wood, E | 793 / 1,360 (58%) |
-| gauntlet | the sand tomb, D | 974 / 1,240 (79%) |
-| islands | the mire, D | 920 / 1,465 (63%) |
-| rush | the black tower, A | 2,005 / 2,885 (69%) |
+| linear | the beast den, E | 740 / 900 (82%) |
+| branch | the mycelium wood, E, a Red Gate | 1,312 / 1,620 (81%) |
+| descent | the kobold diggings, E | 908 / 1,100 (83%) |
+| climb | the lich's spire, S, a Red Gate | 4,039 / 4,870 (83%), 511 lights |
+| arena | the war camp, C | 336 / 530 (63%) |
+| maze | the mycelium wood, E | 936 / 1,360 (69%) |
+| gauntlet | the brass bastion, S, a Red Gate | 3,423 / 4,150 (82%) |
+| islands | the coral grotto, D | 1,000 / 1,465 (68%) |
+| rush | the black tower, A, a Red Gate | 2,637 / 3,210 (82%) |
+
+(The floor and ceiling detail is laid last and fills what a Gate has left to `GATE_DETAIL` of its
+budget, so the heaviest sit near 83%; none goes past it.)
 
 ## The kinds of dungeon
 

@@ -6,16 +6,16 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL
-	local TILE, STRIPE = rgb(214, 216, 210), rgb(40, 130, 90)
+	local TILE, STRIPE = rgb(100, 106, 100), rgb(40, 130, 90)
 	return {
 		names = { halls = { "Platform Two", "The Interchange", "The Down Tunnel", "The Last Stop" }, boss = "The Depot", ["break"] = "The Collapsed Concourse" },
-		floor = { rgb(118, 116, 112), M.Concrete },
-		wall = { rgb(159, 161, 154), M.CeramicTiles },
-		roof = { rgb(70, 72, 74), M.Concrete },
+		floor = { rgb(60, 60, 60), M.Concrete },
+		wall = { rgb(64, 72, 70), M.CeramicTiles },
+		roof = { rgb(32, 34, 36), M.Concrete },
 		trim = { rgb(60, 62, 66), M.Metal },
 		bands = { { 10, 2.6, STRIPE, M.SmoothPlastic } },
-		light = rgb(230, 245, 255),
-		bright = 2.8,
+		light = rgb(214, 236, 255),
+		bright = 2.6,
 		door = "bars",
 		doorColor = rgb(60, 64, 70),
 		arch = "arch_steel",
@@ -32,7 +32,7 @@ return function(K)
 			local r = b.rand
 			-- the platform edges: a raised strip down each wall, its yellow line
 			for side = -1, 1, 2 do
-				b:solid(V3(8, 1.2, room.D), room:cf(side * (room.W / 2 - 4), 0.6, room.D / 2), rgb(150, 148, 142), M.Concrete, { shadow = false, name = "Platform", role = "curb" })
+				b:solid(V3(8, 1.2, room.D), room:cf(side * (room.W / 2 - 4), 0.6, room.D / 2), rgb(104, 102, 98), M.Concrete, { shadow = false, name = "Platform", role = "curb" })
 				b:flat(room, side * (room.W / 2 - 8.6), room.D / 2, 0.8, room.D - 2, rgb(250, 210, 40), M.SmoothPlastic)
 			end
 			-- the rails down the middle, on their sleepers
@@ -58,7 +58,7 @@ return function(K)
 			end)
 			if carriage then
 				local s = if cside == "left" then -1 else 1
-				b:solid(V3(9, 11, room.D * 0.6), room:cf(s * (room.W / 2 - 5), 6.7, room.D / 2), rgb(170, 176, 180), M.Metal, { name = "Carriage", role = "shipping_container", turn = 90 })
+				b:solid(V3(9, 11, room.D * 0.6), room:cf(s * (room.W / 2 - 5), 6.7, room.D / 2), rgb(118, 126, 132), M.Metal, { name = "Carriage", role = "shipping_container", turn = 90 })
 				b:deco(V3(0.4, 3.4, room.D * 0.5), room:cf(s * (room.W / 2 - 9.6), 8.5, room.D / 2), rgb(255, 240, 200), M.Neon, { transparency = 0.3, name = "CarriageWindows" })
 				b:deco(V3(0.4, 1.4, room.D * 0.58), room:cf(s * (room.W / 2 - 9.6), 4.4, room.D / 2), STRIPE, M.SmoothPlastic, { name = "CarriageStripe" })
 			end

@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local STONE, IRON, BARK = rgb(140, 144, 150), rgb(30, 30, 36), rgb(40, 36, 40)
+	local STONE, IRON, BARK = rgb(118, 122, 130), rgb(30, 30, 36), rgb(40, 36, 40)
 	local function sky(b: any, rooms: { any })
 		local red = b.red
 		local mid, size = K.skybox(b, rooms, if red then rgb(50, 10, 16) else rgb(14, 18, 40), if red then rgb(90, 24, 30) else rgb(36, 44, 76))
@@ -19,11 +19,11 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Old Rows", "The Railings", "The Yew Walk", "The Gravedigger's Field" }, boss = "The Moon Gate", ["break"] = "The Opened Rows" },
-		floor = { rgb(62, 74, 60), M.Grass },
-		wall = { rgb(92, 96, 90), M.Cobblestone },
-		trim = { rgb(70, 74, 70), M.Slate },
-		light = rgb(200, 220, 255),
-		bright = 3,
+		floor = { rgb(42, 52, 42), M.Grass },
+		wall = { rgb(50, 52, 60), M.Cobblestone },
+		trim = { rgb(140, 138, 128), M.Slate },
+		light = rgb(180, 196, 255),
+		bright = 2.6,
 		sky = true,
 		skybox = sky,
 		door = "bars",
@@ -73,9 +73,9 @@ return function(K)
 				b:glow((base * CFrame.new(0, 9, -10.6)).Position, 1, rgb(170, 255, 210), 30, 1.4, nil, "candle")
 			end
 			-- the mist, and the path of flags
-			b:deco(V3(room.W, 2.4, room.D), room:cf(0, 1.2, room.D / 2), rgb(200, 210, 230), M.SmoothPlastic, { transparency = 0.86, name = "Mist" })
+			b:deco(V3(room.W, 2.4, room.D), room:cf(0, 1.2, room.D / 2), rgb(70, 84, 110), M.SmoothPlastic, { transparency = 0.95, name = "Mist" })
 			for k = 1, math.floor(room.D / 10) do
-				b:flat(room, r(-1, 1), k * 10 - 4, r(6, 8), r(4, 6), rgb(120, 122, 120), M.Slate, 0, r(-0.15, 0.15))
+				b:flat(room, r(-1, 1), k * 10 - 4, r(6, 8), r(4, 6), rgb(76, 78, 80), M.Slate, 0, r(-0.15, 0.15))
 			end
 			-- lanterns on stakes along the path's edge
 			b:sides(room, 46, function(base)
