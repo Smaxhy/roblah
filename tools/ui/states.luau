@@ -84,8 +84,19 @@ local function guildLife(h)
 	G.meet(sim, life, G.byId.skyforge, G.byId.skyforge.master, extra, 41)
 	-- a year of Gates: the incident board fills with their owners
 	HW.year(sim, life, sim.newReport())
-	life.queue = {}
-	life.pending = nil
+	-- (the cards it queued are dropped, and so is each one's "waiting" flag, or a raid of the
+	-- same kind would be refused later as already waiting)
+	local function dropQueue()
+		for _, id in life.queue or {} do
+			life.flags["hw_on_" .. id] = nil
+		end
+		if life.pending then
+			life.flags["hw_on_" .. life.pending] = nil
+		end
+		life.queue = {}
+		life.pending = nil
+	end
+	dropQueue()
 	gd.alerts = {}
 	gd.lots = {}
 	local cfg = HW.config(S.Content)
@@ -122,8 +133,7 @@ local function guildLife(h)
 	local cacc = G.access(sim, life, c)
 	G.addAlert(life, { kind = "contract", title = "CONTRACT · Azure Tide · B-rank", text = "The Azure Tide Guild needs a B-rank Hunter for the Gate at " .. tostring(c.placeName) .. ", Seoul: 22 million won to go in, and a share of the crystals.", tone = "good", action = "raid", access = cacc, inc = G.compact(c), rank = 4, owner = "the Azure Tide Guild" })
 	G.addAlert(life, { kind = "guild", live = true, title = "GATE ALERT · C-rank · LIVE", text = "C-rank Gate at Market Street: licensed to Skyforge. Your guild holds the licence, and you're on the strike list.", tone = "good", action = "go", access = { ok = true, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, and you're on the strike list." }, rank = 3 })
-	life.queue = {}
-	life.pending = nil
+	dropQueue()
 	-- the auction: a generous bid on the odd one (held), a fair one on the A-rank (the guilds answer)
 	for _, lot in gd.lots do
 		local amount = if lot.odd then G.minBid(lot) * 3 else G.minBid(lot)
@@ -423,7 +433,7 @@ local function buildLife(h)
 		end
 	end
 	life.wardrobe = {}
-	for _, id in { "wr_copper_head", "wr_recruit_s_wristband", "wr_starlit_circlet", "wr_bastion_oath_gorget", "wr_orcbone_ring", "wr_ironbound_brow_guard", "wr_icebear_back" } do
+	for _, id in { "jr_guild_pin", "wr_copper_head", "wr_recruit_s_wristband", "wr_starlit_circlet", "wr_bastion_oath_gorget", "wr_orcbone_ring", "wr_ironbound_brow_guard", "wr_icebear_back" } do
 		if W.find(id) then
 			table.insert(life.wardrobe, id)
 		end
