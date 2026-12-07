@@ -157,7 +157,7 @@ anything inside Studio.
 | Classes | six classes, 72 skills, 12 magic schools, 329 live moves, 70 birth talents; five non-canon Monarch classes | `Skills.luau`, `MonarchSkills.luau`, `Hunter/Abilities.luau` |
 | Health and MP | MP replaces Willpower and Sanity everywhere | `tests/mana_check.luau` |
 | Weapons | 15 families per class (90), ★1-3 and Shiny, nine elements, enchants, the Forge (deterministic, no chance), a pricey economy | `Hunter/Weapons.luau`, `Enchants.luau`, `Forge.luau`, `server/HunterForge.luau`, `client/UI/ForgeUI.luau` |
-| Auction House | worldwide, across servers: listings, bids, buyouts, escrow, 10% fee, history; a storefront of 3D item cards with categories and spotlights, a detail view with compare-with-equipped and a bid chart, a clear confirm with the fee, the "bought" moment | `server/AuctionHouse/*`, `client/UI/AuctionUI.luau`, `ItemPreview.luau` (a 3D item in a frame, used by the Forge, the Journal and the market too) |
+| Auction House | worldwide, across servers: listings, bids, buyouts, escrow, 10% fee, history; a storefront of 3D item cards with categories and spotlights, a detail view with compare-with-equipped and a bid chart, a clear confirm with the fee, the "bought" moment. Wearables too: a WEARABLES chip, cards by rarity, a detail with the slot, set and archetype synergy and a compare against what you wear in that slot (rings and earrings against the weaker of your two), the set box, selling from the wardrobe or off your body (a worn piece comes off when listed) | `server/AuctionHouse/*`, `client/UI/AuctionUI.luau`, `ItemPreview.luau` (a 3D item in a frame, used by the Forge, the Journal and the market too; `ItemPreview.wearable` puts a piece on a turning stand) |
 | Guilds | about 120 original guilds as a pyramid (6 top, 14 major, 30 mid, 70 small; only the top hold S-ranks), six with towers; guilds pre-buy Gates; Gate alerts with access; scouts' letters to licensed Hunters (the letter with the crest and the guild master standing head to feet), poaching offers; a wall-of-crests directory with tier and place filters, guild pages (who runs it, a reputation trend, rivals, story); the Gate-rights auction as lot cards with a 3D diorama, risk pips, a bid bar and the bidders' crests | `GuildList.luau`, `Guilds.luau`, `server/HunterLive/GateAccess.luau`, `client/UI/GuildUi.luau`, `GuildInvite.luau`, `GuildSheet.luau`, `AuctionBoard.luau` |
 | Live city | multi-district city, streaming, day/night, crowds and traffic | `server/HunterLive/Map.luau`, `CityLife.luau` |
 | Dungeons | 54 kinds of place (Crystal Warren to Celestial Palace), each with its own look, monsters, hazard, mid-boss, bosses by rank, lore and Gate colour; 9 walked layouts (linear, branch, descent, tower climb, arena, maze, gauntlet, islands, rush); 3-10 halls by rank; affixes and dungeon events; floor patterns, centrepieces, wall-foot scatter, ceiling beams and lanterns in every kind, laid last from what the Gate's part budget has left (to 83%); the pale kinds darker (two passes, 35 kinds), each with its own lantern colour | `Games/BitLeveling/DungeonTypes.luau`, `server/HunterLive/Dungeon.luau`, `DungeonBuilder.luau`, `Themes/*`, `MonsterAI.luau`; [`DUNGEONS.md`](DUNGEONS.md) |
@@ -172,8 +172,8 @@ anything inside Studio.
 | Events | world bosses, break waves, Gate storms, crystal rain, red alarms, patrols | `server/HunterLive/Events.luau`, `WorldBoss.luau`, `client/LiveEvents.luau` |
 | Cutscenes | Gate enter, boss intro, mid-boss, cleared, failed, Gate open, world boss, event start; the player camera | `client/Cinematics.luau`, `PlayerCamera.luau` |
 | Long game | Hunter Level, the star chart, move mastery, titles, the daily bounty board | `Hunter/Progression.luau`, `server/HunterLive/Progress.luau` |
-| Characters | R6 creator, 106 accessories in slots, outfits, hair, rank gear and auras, draped garments (GarmentCode) on the rig | `Hunter/Looks.luau`, `R6Rig.luau`, `Accessories.luau`, `client/UI/R6Creator.luau` |
-| People | every named person looks like themselves and nobody else: `Looks.forPerson(id)` (skin by home, face by trait, haircut, build, outfit colours, a signature piece), 47 hand-set people in `PersonLooks.luau` (a `salt` re-picks a clash), the same look on every screen, in dungeons and in the street crowd | `Hunter/Looks.luau`, `PersonLooks.luau`, `Engine/Party.luau` (personId), `tests/people_look_check.luau`; sheets `docs/images/people_roster.jpg`, `people_guilds.jpg` |
+| Characters | R6 creator, 106 accessories in slots, outfits, hair, rank gear and auras, draped garments (GarmentCode) on the rig. The user's character direction: **no hands** (weapons held at the arm's end at Roblox's grip point, `R6Rig.holdWeapon`; gloves are a cap over the arm's end), **the round classic Roblox head**, **anime faces** (big eyes in the eye colour with highlights and a lid line, thin brows, a small mouth; 10 expressions and glowing eyes, all Frames), **no noses and no ears**; the body, clothes, armour, garments, hair and auras otherwise as they were. The creator has a **Basic** shelf (22 simple mixes, 3 per class and 4 civilian) with Shuffle | `Hunter/Looks.luau`, `R6Rig.luau`, `Accessories.luau`, `Wardrobe.luau`, `client/UI/R6Creator.luau`; `tests/player_look_check.luau`, `avatar_check`, `outfits_check` |
+| People | every named person looks like themselves and nobody else: `Looks.forPerson(id)` (skin by home, face by trait, haircut, build, outfit colours, a signature piece), 47 hand-set people in `PersonLooks.luau` (a `salt` re-picks a clash), the same look on every screen, in dungeons and in the street crowd. Side characters (the street crowd, Association staff, students, Hunter responders, rivals and acquaintances, the cutscene crowds) are dressed by mixing the named people's clothes (`Hunter/Wardrobe.luau`: a pool of 325 tops and 745 pieces from 346 people, tagged civilian or Hunter, class and rank; civilians never in armour, uniforms kept whole, never a named person's signature); who they are (skin, face, hair, build) still comes from `forPerson`. Police keep their uniform | `Hunter/Looks.luau`, `PersonLooks.luau`, `Wardrobe.luau`, `Engine/Party.luau` (personId), `tests/people_look_check.luau`; sheets `docs/images/people_roster.jpg`, `people_guilds.jpg`, `tools/blender/dump_layout.luau -- sheets` |
 | UI | pack-aware Hunter theme, HUD, cards, sheets, all screens checked at PC and phone | `client/UI/*` |
 | Buttons and motion | every button lifts, presses, ripples, shows focus and can't be sent twice; the +1 YEAR button breathes, rolls the age like an odometer, and holds to age 2 or 5 years (stopping at any card); Space/Enter/pad X age a year; a Reduced motion setting | `client/UI/Motion.luau`, `Kit.luau`, `Hud.luau`, `tests/buttons_check.luau`; GIFs with `tools/ui/frames.luau` |
 | Sound | every button, swing, spell, monster and Gate has a sound (Roblox's own library) | `client/Sfx.luau`, `docs/SFX.md` |
@@ -216,8 +216,7 @@ it again from the brief below.
 
 | Stream | Status | Brief (enough to restart it) |
 |---|---|---|
-| No hands, round head, anime faces; mixed-clothes side NPCs | running | The user's direction for characters: NO hands or fists (weapons held at the arm's end like a Roblox tool); a rounder, classic Roblox head; faces restyled anime (big eyes in the eye colour with highlights, lashes, thin brows, a small mouth; every expression and glowing eyes); NO noses and NO ears (ear accessories moved or dropped). The body otherwise (the kit's smooth body, builds, clothes, armour, garments, hair, accessories, auras) stays exactly as it is. Also: side NPCs (crowd, rivals, staff, responders) dressed by mixing pieces from the named people's outfits (a wardrobe pool; civilians never in armour, uniforms whole, never a named person's signature), and "Basic" starter looks made the same way in the creator, with a shuffle. Files: `Hunter/R6Rig.luau`, `Looks.luau`, `server/HunterLive/Npcs.luau`, `client/UI/R6Creator.luau`, `tools/blender/kit.py`/`preview.py`, the look tests. |
-| Wearables in the Auction House screens | running | The server already trades wearables (kind `accessory`, code `a:<id>`); AuctionUI gets a WEARABLES chip and sell section, the sell form, listing, detail, compare-with-your-slot and bought moment for them, and ItemPreview a 3D wearable. |
+| (none right now) | | Everything started has been merged. Section 7 is what's left. |
 
 ---
 
@@ -256,7 +255,9 @@ In order of what matters most for a real launch.
    tower ramps and being put back after falling off platforms; the frame rate in an S-rank tower
    (the heaviest build). Also: a raid fought on a card still uses the card's boss; only walked
    Gates use the kind's own boss.
-4. **Merge the streams above as they finish** (review the diff, merge, run every check, push).
+4. **Check the new characters live:** the round head and the faces (SurfaceGui Frames on the
+   FacePlate) at Roblox's own distances and lighting, weapons at the grip point while swinging,
+   gloves on the arm's end, the Basic shelf on a phone (the cards sit below the fold, in the scroll).
 5. **Garments on the characters.** The long robe, hooded cloak, coat skirt, draped cape and loose
    sleeves are in `kit.py`'s writer and drawn by `R6Rig` (`R6Rig.GARMENT`); re-import `kit.fbx` in
    Studio and Register the kit roles. They cost 3-7x the triangles of the old pieces, and a long robe's legs cut through it when
@@ -278,6 +279,10 @@ In order of what matters most for a real launch.
   needs an index split by kind and grade.
 - The offline renderer doesn't draw particles, lights or SurfaceGuis on parts, so glows and auras
   are checked by structure, not by eye.
+- `ItemPreview.wearable` builds the piece through the rig (two rig builds the first time a piece is
+  shown, then cached): fine for a page of cards, real work in Roblox.
+- Character leftovers: on the scholar's gat, spiky hair pokes through the brim; the fur hat's ear
+  flaps look boxy from 3/4.
 - A boss's look is placed for the size it has when dressed (after `ScaleTo`): scale a boss again
   afterwards and `BossLooks.apply(model, id, { force = true })` it again. The boss looks' kit-mesh
   pieces (`crown_spiked`, `horn_ram`, `pauldron_boss`, `core_rune`, `spine_ridge`) are untried in Roblox.
