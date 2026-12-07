@@ -225,14 +225,14 @@ do
 				table.insert(badField, id .. "." .. field .. "=" .. tostring(v))
 			end
 		end
-		if hand.piece then
-			local kind, pid = string.match(hand.piece, "^(%a+):(.+)$")
+		for _, piece in { hand.piece, table.unpack(hand.also or {}) } do
+			local kind, pid = string.match(piece, "^(%a+):(.+)$")
 			local ok = if kind == "back" then Looks.find("BACK", pid) ~= nil
 				elseif kind == "extra" then Looks.find("EXTRAS", pid) ~= nil
 				elseif kind == "headwear" then Looks.find("HEADWEAR", pid) ~= nil
-				else Accessories.find(hand.piece) ~= nil
+				else Accessories.find(piece) ~= nil
 			if not ok then
-				table.insert(badPiece, id .. ": " .. hand.piece)
+				table.insert(badPiece, id .. ": " .. piece)
 			end
 		end
 	end
@@ -250,6 +250,11 @@ do
 			end
 			if hand.piece and not string.find(sig, hand.piece, 1, true) then
 				table.insert(notShown, p.id .. " piece " .. hand.piece)
+			end
+			for _, a in hand.also or {} do
+				if not table.find(look.accessories, a) then
+					table.insert(notShown, p.id .. " also " .. a)
+				end
 			end
 		end
 	end

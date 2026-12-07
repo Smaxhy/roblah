@@ -1484,6 +1484,10 @@ local function personOnce(key: string, base: any, opts: any, hand: any?): (any, 
 			end
 		end
 	end
+	-- (and a second piece of theirs, hand-set)
+	for _, p in (hand and type(hand.also) == "table" and hand.also) or {} do
+		wearPiece(look, p, classId, key)
+	end
 	for k, v in (type(opts.overrides) == "table" and opts.overrides) or {} do
 		look[k] = v
 	end

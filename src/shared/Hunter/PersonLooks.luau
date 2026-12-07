@@ -12,6 +12,7 @@
 		look   fields of a look (Looks.FIELDS ids) laid over the derived one
 		piece  the signature piece: an accessory id, or "back:<id>", "extra:<id>",
 		       "headwear:<id>" (a garment or something worn on the face or the head)
+		also   (a few) a second piece, the same way
 		salt   (rarely) a number that picks again: only if tests/people_look_check ever finds two
 		       people with the same signature
 
@@ -25,14 +26,14 @@ local PersonLooks = {}
 PersonLooks.PEOPLE = {
 	-- ══ SEOUL'S HUNTERS (Roster.luau) ═══════════════════════════════════════════
 	npc_dasol_yeo = { look = { hair = "k_ponytail_high", hairDye = "chestnut", face = "grin", build = "athletic", extra = "nose_band" }, piece = "acc_lucky_coin" },
-	npc_jaehyuk_nam = { look = { hair = "k_undercut", hairDye = "jet", face = "stern", topColor = "wine", trim = "orange" }, piece = "acc_resonance_crystal" },
+	npc_jaehyuk_nam = { look = { hair = "k_undercut", hairDye = "jet", face = "stern", topColor = "wine", trim = "orange" }, piece = "acc_resonance_crystal", also = { "acc_archmage_seal" } },
 	npc_yuri_bang = { look = { hair = "k_twintails", hairDye = "pink", face = "smirk", build = "slim" }, piece = "acc_crystal_hairpin" },
-	npc_kanghyun_yeom = { look = { hair = "k_wolf", hairDye = "dark_brown", face = "resolute", marks = "scar_eye", build = "athletic" }, piece = "acc_war_spaulder" },
+	npc_kanghyun_yeom = { look = { hair = "k_wolf", hairDye = "dark_brown", face = "resolute", marks = "scar_eye", build = "athletic" }, piece = "acc_war_spaulder", also = { "acc_titan_grip" } },
 	npc_dahye_kwon = { look = { hair = "k_bob", hairDye = "jet", face = "calm", build = "slim" }, piece = "acc_raider_mask" },
 	npc_okja_bong = { look = { hair = 451220849, hairDye = "silver", face = "soft", build = "broad" }, piece = "acc_wisp_lantern" },
 	npc_yena_seok = { look = { hair = "k_side_swept", hairDye = "white", face = "smirk", eyes = "blue" }, piece = "acc_star_hairpin" },
 	npc_taemin_jang = { look = { hair = "k_mohawk", hairDye = "red", face = "fierce", marks = "claw", build = "broad" }, piece = "acc_gold_chain" },
-	npc_hayun_kang = { look = { hair = "k_hime", hairDye = "jet", face = "focused" }, piece = "acc_valour_medal" },
+	npc_hayun_kang = { look = { hair = "k_hime", hairDye = "jet", face = "focused" }, piece = "acc_valour_medal", also = { "acc_crystal_drop" } },
 	npc_bonggu_wi = { look = { hair = "k_shaggy", hairDye = "dark_brown", face = "tired", marks = "scar_cheek" }, piece = "acc_wanderer_cloak" },
 	npc_beomsoo_yuk = { look = { hair = "k_buzz", hairDye = "silver", face = "smile", build = "heavy" }, piece = "acc_bastion_torc" },
 	npc_sujin_ko = { look = { hair = "k_ponytail_low", hairDye = "dark_brown", face = "resolute", build = "broad" }, piece = "acc_bastion_spaulder" },
@@ -69,7 +70,7 @@ PersonLooks.PEOPLE = {
 	npc_dante_morales = { look = { skin = "honey", hairDye = "jet" } },
 
 	-- ══ THE GUILD QUARTER'S MASTERS (GuildList.luau) ════════════════════════════
-	["guild:skyforge:Taegyun Seok"] = { look = { hair = "k_topknot", hairDye = "dark_brown", face = "stern", build = "heavy", marks = "burn", trim = "orange" }, piece = "acc_ember_bracelet" },
+	["guild:skyforge:Taegyun Seok"] = { look = { hair = "k_topknot", hairDye = "dark_brown", face = "stern", build = "heavy", marks = "burn", trim = "orange" }, piece = "acc_ember_bracelet", also = { "acc_steel_torc" } },
 	["guild:ironvale:Seungwoo Baek"] = { look = { hair = 9244021842, hairDye = "dark_brown", face = "stern", extra = "earpiece", topColor = "slate", trim = "silver" }, piece = "acc_steel_torc" },
 	["guild:azure_tide:Jiah Pyeon"] = { look = { hair = "k_long_wavy", hairDye = "navy", face = "calm", topColor = "royal", trim = "sky" }, piece = "acc_moonstone_locket" },
 	["guild:silver_lynx:Narae Gu"] = { look = { hair = "k_pixie", hairDye = "silver", face = "smirk", build = "slim" }, piece = "acc_onyx_cuff" },
