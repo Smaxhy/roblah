@@ -1001,6 +1001,171 @@ local STATES = {
 			end)
 		end,
 	},
+	-- THE HUNTER'S JOURNEY (Games/BitLeveling/Journey.luau; client/UI/Journal and LegacyBook): a
+	-- C-rank Hunter partway through the Journal, two quests ready (one a choice), the claim's
+	-- moment, the side quests, the house's legacy, and the Legacy book of a Renowned house
+	{
+		name = "journal",
+		note = "The Hunter's Journal, MAIN: quests ready to claim (a choice of three), quests in progress with their goals as bars, rewards as chips and tiles, what's coming up.",
+		pack = "BitLeveling",
+		run = function(h)
+			local S = h.S
+			local life0 = h.serverLife()
+			h.assert(life0 ~= nil, "no life")
+			life0.battle, life0.battleWith, life0.pending, life0.run = nil, nil, nil, nil
+			hunterLife(h, "hunter_c", "fighter")
+			h.admin({ op = "flag", id = "licensed" })
+			local life = h.serverLife()
+			local J = S.Content.journey
+			h.assert(J ~= nil, "no Journey in the pack")
+			J.check(S.sim, life, nil)
+			local jr = J.state(life)
+			-- a life partway through: the youth and licence pages done, the C-rank trial's last two
+			-- ready (one a choice), the guild's first page in progress
+			for _, id in { "m_y_page", "m_y_news", "m_y_class", "m_y_runner", "m_y_friend", "m_y_drills", "m_y_strong", "m_y_adult", "m_l_licence", "m_l_first", "m_l_party", "m_t1_1", "m_t1_2", "m_t2_1", "m_t2_2", "m_t3_1", "s_p_circle", "s_w_loot1", "s_b_5", "s_m_10" } do
+				jr.st[id] = "c"
+				jr.at[id] = 18 + (#id % 6)
+			end
+			jr.st.m_t3_2 = "r"
+			jr.st.m_t3_3 = "r"
+			jr.new.m_t3_3 = true
+			jr.titles["Gate Rookie"] = 19
+			jr.titles["Dungeon Regular"] = 22
+			jr.title = "Dungeon Regular"
+			jr.relics.full_vial = 20
+			J.check(S.sim, life, nil)
+			jr.st.m_t3_2 = "r"
+			jr.st.m_t3_3 = "r"
+			h.pushLife()
+			h.wait(1.2)
+			local Journal = h.ui("Journal")
+			Journal.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, { tab = "main" })
+			h.wait(0.8)
+			h.assert(h.has("Journal"), "the Journal didn't open")
+			h.assert(h.has("Claim"), "no CLAIM on a ready quest")
+		end,
+	},
+	{
+		name = "journal-claim",
+		note = "The Journal: a quest claimed (its stamp, what it gave, a relic's tile).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.wait(0.5)
+			h.assert(h.press("Claim"), "no CLAIM to press")
+			h.wait(1)
+			h.assert(h.has("ClaimMoment"), "no claim moment")
+		end,
+	},
+	{
+		name = "journal-side",
+		note = "The Journal, SIDE: the arcs as filters, side quests ready and in progress.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Continue")
+			h.wait(0.5)
+			h.assert(h.press("Tab_side"), "no SIDE tab")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "journal-legacy",
+		note = "The Journal, LEGACY: the house's standing, the next life's start, the collection at a glance, this life's titles and relics.",
+		pack = "BitLeveling",
+		run = function(h)
+			local S = h.S
+			local life = h.serverLife()
+			local data = h.session().profile.Data
+			local L = S.Content.legacy
+			local C = L.Collection
+			local lg = L.state(data)
+			local house = L.house(lg, life.last)
+			house.renown = 240
+			house.lives = 3
+			house.best = 4
+			house.vault = { { base = "jr_licence_blade", stars = 1, from = "Ha-eun" }, { base = "jr_tollgate_halberd", stars = 2, from = "Do-yun" }, { base = "jr_houseguard_katana", stars = 2, from = "Seo-yeon" } }
+			lg.lives = 3
+			lg.quests = 74
+			for _, id in { "perk_early_drills", "perk_hunter_blood", "perk_family_savings", "perk_archive_key" } do
+				lg.perks[id] = true
+			end
+			lg.pick.perks = { "perk_hunter_blood" }
+			lg.pick.heirloom = 3
+			for i, r in L.RECORDS do
+				if i % 3 == 1 then
+					lg.records[r.id] = 1
+				end
+			end
+			local b = C.book(lg)
+			for _, s in C.sections(S.Content) do
+				for i, e in s.entries do
+					if i % 3 == 1 then
+						b[s.id][e.id] = true
+					end
+				end
+			end
+			h.assert(h.press("Tab_legacy"), "no LEGACY tab")
+			h.wait(0.3)
+			-- (the Journal reads the legacy when it opens: open it again)
+			local Journal = h.ui("Journal")
+			Journal.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, { tab = "legacy", openBook = function() end })
+			h.wait(0.6)
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("Journal").close()
+			end)
+		end,
+	},
+	{
+		name = "legacy-book",
+		note = "The Legacy book, HOUSE: renown and the tier ladder, the next life's perks, the heirloom from the vault, the birthplace.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.wait(1.2)
+			local Book = h.ui("LegacyBook")
+			Book.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, { tab = "house" })
+			h.wait(0.6)
+			h.assert(h.has("LegacyBook"), "the Legacy book didn't open")
+		end,
+	},
+	{
+		name = "legacy-collection",
+		note = "The Legacy book, COLLECTION: every section's progress and milestones.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_collection"), "no COLLECTION tab")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "legacy-section",
+		note = "The Legacy book, one section open: the legendary arms found and not yet found.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Open_arms"), "no OPEN on the arms section")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "legacy-records",
+		note = "The Legacy book, RECORDS: the Hunter Records set and still to set.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_records"), "no RECORDS tab")
+			h.wait(0.4)
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("LegacyBook").close()
+			end)
+		end,
+	},
 	{
 		name = "r6-creator",
 		note = "R6 LOOK: the character creator (stage, tabs, presets by class).",
