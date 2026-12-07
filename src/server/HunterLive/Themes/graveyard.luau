@@ -19,8 +19,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Old Rows", "The Railings", "The Yew Walk", "The Gravedigger's Field" }, boss = "The Moon Gate", ["break"] = "The Opened Rows" },
-		floor = { rgb(50, 62, 50), M.Grass },
-		wall = { rgb(62, 66, 72), M.Cobblestone },
+		floor = { rgb(42, 52, 42), M.Grass },
+		wall = { rgb(50, 52, 60), M.Cobblestone },
 		trim = { rgb(140, 138, 128), M.Slate },
 		light = rgb(180, 196, 255),
 		bright = 2.6,
@@ -75,7 +75,7 @@ return function(K)
 			-- the mist, and the path of flags
 			b:deco(V3(room.W, 2.4, room.D), room:cf(0, 1.2, room.D / 2), rgb(70, 84, 110), M.SmoothPlastic, { transparency = 0.94, name = "Mist" })
 			for k = 1, math.floor(room.D / 10) do
-				b:flat(room, r(-1, 1), k * 10 - 4, r(6, 8), r(4, 6), rgb(92, 94, 96), M.Slate, 0, r(-0.15, 0.15))
+				b:flat(room, r(-1, 1), k * 10 - 4, r(6, 8), r(4, 6), rgb(76, 78, 80), M.Slate, 0, r(-0.15, 0.15))
 			end
 			-- lanterns on stakes along the path's edge
 			b:sides(room, 46, function(base)

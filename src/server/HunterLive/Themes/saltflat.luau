@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local SALT, CRUST, BONE = rgb(150, 146, 140), rgb(118, 112, 104), rgb(176, 166, 148)
+	local SALT, CRUST, BONE = rgb(124, 118, 112), rgb(96, 90, 84), rgb(170, 160, 142)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(40, 48, 78), if b.red then rgb(200, 80, 70) else rgb(150, 92, 66))
 		local sun = b:deco(V3(1, 30, 30), CFrame.new(mid.X + size.X * 0.2, mid.Y - 6, mid.Z + size.Z * 0.1) * CFrame.Angles(0, 0, math.rad(90)), rgb(255, 214, 160), M.Neon, { shape = CYL, name = "Sun" })
@@ -17,8 +17,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The White Crust", "The Mirror Pan", "The Bone Field", "The Shimmer" }, boss = "The Basilisk's Pan", ["break"] = "The Cracked Pan" },
-		floor = { rgb(96, 92, 88), M.Salt },
-		wall = { rgb(84, 78, 74), M.Salt },
+		floor = { rgb(62, 58, 58), M.Salt },
+		wall = { rgb(70, 64, 62), M.Salt },
 		trim = { rgb(156, 100, 72), M.Limestone },
 		light = rgb(255, 228, 190),
 		bright = 2.6,

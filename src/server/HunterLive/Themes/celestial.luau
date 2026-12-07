@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local MARBLE, GOLD, CLOUD, WHITEFIRE = rgb(150, 146, 158), rgb(210, 170, 80), rgb(120, 116, 130), rgb(255, 236, 196)
+	local MARBLE, GOLD, CLOUD, WHITEFIRE = rgb(112, 108, 122), rgb(210, 170, 80), rgb(110, 106, 122), rgb(255, 236, 196)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 40, 30) else rgb(24, 30, 72), if b.red then rgb(220, 120, 90) else rgb(100, 76, 60))
 		local r = b.rand
@@ -20,8 +20,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Colonnade", "The Hall of Statues", "The Golden Bridge", "The Starlit Court" }, boss = "The Throne of Light", ["break"] = "The Fallen Colonnade" },
-		floor = { rgb(86, 84, 102), M.Marble },
-		wall = { rgb(104, 100, 116), M.Marble },
+		floor = { rgb(50, 48, 64), M.Marble },
+		wall = { rgb(66, 62, 80), M.Marble },
 		trim = { rgb(220, 180, 90), M.Metal },
 		bands = { { 2, 1.2, GOLD, M.Metal } },
 		light = rgb(255, 226, 176),
@@ -31,7 +31,7 @@ return function(K)
 		door = "light",
 		arch = "arch_stone",
 		void = { CLOUD, M.Neon, 0.2 },
-		islandRock = { rgb(150, 146, 158), M.Marble },
+		islandRock = { rgb(126, 122, 136), M.Marble },
 		hazard = { id = "sunlance", name = "Sunlances", shape = "circle", status = "stun", color = rgb(255, 240, 180) },
 		pieces = {
 			pillar = function(b: any, room: any, at: Vector3): BasePart
@@ -59,7 +59,7 @@ return function(K)
 			end)
 			-- gold inlay in the floor: a long runner and a star at the middle
 			b:flat(room, 0, room.D / 2, 10, room.D - 4, GOLD, M.Metal)
-			b:flat(room, 0, room.D / 2, 6, room.D - 4, MARBLE, M.Marble)
+			b:flat(room, 0, room.D / 2, 6, room.D - 4, dark(MARBLE, 0.4), M.Marble)
 			b:disc(room:at(0, 0, room.D / 2), 26, GOLD, M.Neon, 0.6)
 			-- light coming down in columns between the colonnades
 			for _ = 1, 2 do

@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local STALK, LEAF, STONE = rgb(98, 140, 70), rgb(70, 120, 60), rgb(112, 112, 104)
+	local STALK, LEAF, STONE = rgb(80, 118, 58), rgb(70, 120, 60), rgb(92, 92, 86)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 14, 18) else rgb(24, 44, 32), if b.red then rgb(110, 40, 40) else rgb(70, 100, 74))
 		local r = b.rand
@@ -17,7 +17,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Whispering Stand", "The Stone Path", "The Koi Pond", "The Lantern Turn" }, boss = "The Moon-Viewing Clearing", ["break"] = "The Trampled Stand" },
-		floor = { rgb(80, 76, 62), M.Pebble },
+		floor = { rgb(58, 56, 46), M.Pebble },
 		wall = { rgb(48, 80, 42), M.Grass },
 		trim = { rgb(150, 112, 70), M.Wood },
 		light = rgb(206, 240, 170),
@@ -67,7 +67,7 @@ return function(K)
 			-- mist at the knee, and green light through the leaves
 			b:deco(V3(room.W, 2.6, room.D), room:cf(0, 1.3, room.D / 2), rgb(96, 124, 100), M.SmoothPlastic, { transparency = 0.9, name = "Mist" })
 			for _ = 1, 2 do
-				b:shaft(room:at(r(-room.W / 3, room.W / 3), 0, r(20, room.D - 20)), room.H, r(6, 10), rgb(220, 255, 190), r(-0.1, 0.1))
+				b:shaft(room:at(r(-room.W / 3, room.W / 3), 0, r(20, room.D - 20)), room.H, r(6, 10), rgb(150, 200, 120), r(-0.1, 0.1))
 			end
 		end,
 		boss = function(b: any, room: any)

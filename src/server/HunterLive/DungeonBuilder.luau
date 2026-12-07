@@ -1340,8 +1340,8 @@ THEMES.grove = {
 -- ICE: a hall cut by nothing but cold: pillars of ice, icicles, a fall frozen as it fell
 THEMES.ice = {
 	names = { halls = { "The Blue Gallery", "The Hall of Breath", "The Frozen Stair", "The Rime Vault" }, boss = "The Frozen Fall", ["break"] = "The Ice Field" },
-	floor = { rgb(64, 92, 124), M.Glacier },
-	wall = { rgb(76, 110, 148), M.Glacier },
+	floor = { rgb(46, 68, 96), M.Glacier },
+	wall = { rgb(46, 68, 98), M.Glacier },
 	roof = { rgb(26, 38, 60), M.Glacier },
 	trim = { rgb(206, 230, 246), M.Ice },
 	light = rgb(150, 220, 255),
@@ -1647,7 +1647,7 @@ local function snowSky(b: any, rooms: { any })
 end
 THEMES.snowfield = {
 	names = { halls = { "The White Approach", "The Dead Pines", "The Wind Field", "The Standing Ice" }, boss = "The Jarl's Field", ["break"] = "The Snowfield" },
-	floor = { rgb(92, 104, 128), M.Snow },
+	floor = { rgb(58, 66, 86), M.Snow },
 	wall = { rgb(62, 82, 114), M.Glacier },
 	trim = { rgb(176, 204, 236), M.Ice },
 	light = rgb(176, 204, 255),
@@ -1657,8 +1657,8 @@ THEMES.snowfield = {
 	door = "light",
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local ice, rock, bark = rgb(104, 140, 180), rgb(52, 60, 80), rgb(46, 38, 38)
-		local snow = rgb(168, 182, 204)
+		local ice, rock, bark = rgb(80, 108, 140), rgb(48, 56, 74), rgb(46, 38, 38)
+		local snow = rgb(130, 142, 164)
 		-- cliffs of ice and rock all round, snow on their shoulders
 		b:allWalls(room, 16, function(base, i, _n, side)
 			local h = r(14, room.H * 0.9)
@@ -1682,7 +1682,7 @@ THEMES.snowfield = {
 			b:crystals(room:at(sx * (room.W / 2 - 5), 0, room.D * 0.5), r(7, 10), b.accent, 40, true)
 		end
 		for _ = 1, 5 do
-			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 30), rgb(124, 138, 164), M.Snow, 0)
+			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 30), rgb(80, 90, 112), M.Snow, 0)
 		end
 		-- more dead pines along the walls, shorter ones
 		b:sides(room, 52, function(base)
@@ -1724,7 +1724,7 @@ local function ridgeSky(b: any, rooms: { any })
 end
 THEMES.ridge = {
 	names = { halls = { "The Goat Path", "The Wind Stair", "The Bone Ledge", "The High Shelf" }, boss = "The Eyrie", ["break"] = "The Ledge" },
-	floor = { rgb(70, 58, 60), M.Slate },
+	floor = { rgb(56, 46, 50), M.Slate },
 	wall = { rgb(52, 42, 48), M.Rock },
 	trim = { rgb(156, 112, 88), M.Rock },
 	light = rgb(255, 176, 150),
@@ -2975,7 +2975,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 					b:deco(V3(2.2, 3, 2.2), room:cf(x, 1.5, z), dark(S.wall[1], 0.45), S.wall[2], { name = "LampFoot", role = false })
 					local holder = b:deco(V3(1.6, 2.2, 1.6), room:cf(x, 4.1, z), d.pool, M.Neon, { transparency = 0.05, name = "Lamp", role = false })
 					b:light(holder, d.pool, 44, 3)
-					b:disc(room:at(side * (W / 2 - 10), 0, z), 22, d.pool, M.Neon, 0.86)
+					b:disc(room:at(side * (W / 2 - 10), 0, z), 24, d.pool, M.Neon, 0.74)
 				else
 					local x = side * (W / 2 - r(18, 26))
 					local hang = 16 + r(0, 3)
@@ -2983,7 +2983,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 					b:deco(V3(0.3, len, 0.3), room:cf(x, top - len / 2, z), rgb(60, 60, 66), M.Metal, { name = "Chain", role = "chain" })
 					local holder = b:deco(V3(1.8, 2.2, 1.8), room:cf(x, hang + 1.1, z), d.pool, M.Neon, { transparency = 0.05, name = "Lantern", role = false })
 					b:light(holder, d.pool, 46, 3)
-					b:disc(room:at(x, 0, z), 24, d.pool, M.Neon, 0.86)
+					b:disc(room:at(x, 0, z), 26, d.pool, M.Neon, 0.74)
 				end
 			end
 		end
@@ -3267,7 +3267,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 				return
 			end
 			count += 1
-			local at = wall * CFrame.new(r(-4, 4), 0, -r(2.5, 8))
+			local at = wall * CFrame.new(r(-4, 4), 0, -r(2.5, 6.5)) -- (all of it within 11 of the wall)
 			local yaw = CFrame.Angles(0, r(0, math.pi * 2), 0)
 			if what == "rubble" then
 				local s = r(2, 4.4)

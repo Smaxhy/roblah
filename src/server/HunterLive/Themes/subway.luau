@@ -6,11 +6,11 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL
-	local TILE, STRIPE = rgb(150, 156, 148), rgb(40, 130, 90)
+	local TILE, STRIPE = rgb(120, 126, 120), rgb(40, 130, 90)
 	return {
 		names = { halls = { "Platform Two", "The Interchange", "The Down Tunnel", "The Last Stop" }, boss = "The Depot", ["break"] = "The Collapsed Concourse" },
 		floor = { rgb(74, 74, 72), M.Concrete },
-		wall = { rgb(100, 112, 106), M.CeramicTiles },
+		wall = { rgb(78, 88, 84), M.CeramicTiles },
 		roof = { rgb(32, 34, 36), M.Concrete },
 		trim = { rgb(60, 62, 66), M.Metal },
 		bands = { { 10, 2.6, STRIPE, M.SmoothPlastic } },
