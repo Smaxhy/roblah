@@ -2865,11 +2865,14 @@ end
 -- of rock or ice, shafts of light), with lanterns in the place's own colour (`pool`) throwing
 -- pools of light on the floor. Nothing on the open floor stands more than 0.4 above it, nothing
 -- hangs lower than 14, the scatter keeps within 11 of the wall and none of it is solid: no monster
--- has anything new to steer round (they have no pathfinding). It takes what the room's part budget
--- has left, never past DETAIL_SHARE of it (or the place's own `share`), the lanterns first, then
--- the pattern, the centrepiece, what's overhead and the scatter.
-local DETAIL_SHARE = 0.79
+-- has anything new to steer round (they have no pathfinding). It is laid last, out of what the
+-- Gate's part budget has left up to GATE_DETAIL of it, shared out by the rooms' budgets, no room
+-- past DETAIL_SHARE of its own (or the place's own `share`); in a room, the lanterns, the pattern,
+-- the centrepiece, what's overhead and the scatter, each sized to its share of what there is.
+local DETAIL_SHARE = 0.86
+local GATE_DETAIL = 0.83
 DungeonBuilder.DETAIL_SHARE = DETAIL_SHARE
+DungeonBuilder.GATE_DETAIL = GATE_DETAIL
 local DETAIL: { [string]: any } = {
 	cavern = { floor = "cracks", scatter = { "rubble", "shards" }, ceiling = "points" },
 	mine = { floor = "cracks", scatter = { "rubble", "crates" }, ceiling = "beams" },
@@ -2897,7 +2900,7 @@ local DETAIL: { [string]: any } = {
 	bamboo = { floor = "leaves", scatter = { "pebbles", "leaves" }, pool = Color3.fromRGB(255, 170, 90) },
 	thornmaze = { floor = "roots", scatter = { "leaves", "pebbles" }, pool = Color3.fromRGB(255, 90, 130) },
 	burrows = { floor = "ripples", scatter = { "bones", "pebbles" }, ceiling = "roots", pool = Color3.fromRGB(255, 150, 60) },
-	tomb = { floor = "tiles", centre = "mosaic", scatter = { "pots", "rubble" }, ceiling = "beams", pool = Color3.fromRGB(80, 170, 255), share = 0.68 },
+	tomb = { floor = "tiles", centre = "mosaic", scatter = { "pots", "rubble" }, ceiling = "beams", pool = Color3.fromRGB(80, 170, 255) },
 	quarry = { floor = "cracks", scatter = { "rubble", "pebbles" } },
 	jungle = { floor = "moss", centre = "mosaic", scatter = { "leaves", "rubble" } },
 	manor = { floor = "planks", scatter = { "candles", "books" }, ceiling = "beams" },
@@ -2945,6 +2948,16 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 	local function can(n: number): boolean
 		return used() + n <= cap
 	end
+	-- (a small room's budget has little left over: each part of the detail is sized to its share of
+	-- what there is, so there is some of every part rather than all of one)
+	local A = cap - used()
+	if A < 4 then
+		return
+	end
+	local function fit(want: number, per: number, frac: number): number
+		local allow = math.min(math.floor(A * frac), cap - used())
+		return math.clamp(math.floor(allow / per), 0, want)
+	end
 	local W, D, H = room.W, room.D, room.H
 	local base = S.floor[1]
 	local trimColor = trimOf(S)
@@ -2966,8 +2979,8 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 	-- lanterns low over the floor (under an open sky, lamps at the foot of the walls) in the
 	-- place's own colour, each with its pool of coloured light on the floor below
 	if d.pool and not room.annex then
-		local n = if D >= 150 then 3 else 2
-		if can(n * 3) then
+		local n = fit(if D >= 150 then 3 else 2, 3, 0.3)
+		if n > 0 then
 			for k = 1, n do
 				local side = if k % 2 == 0 then -1 else 1
 				local z = (k - 0.5) / n * D + r(-8, 8)
@@ -2995,9 +3008,14 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 		-- grout lines both ways (tiles); a checker of darker squares down the middle (checker)
 		local step = d.step or (if kind == "checker" then 16 else 24)
 		if kind == "tiles" then
+			local L = fit(60, 1, 0.45)
 			local nx = math.floor((x1 - x0) / step)
 			local nz = math.floor((z1 - z0) / step)
-			if can(nx + nz + 2) then
+			while nx + nz + 2 > L and step < 72 do
+				step += 8
+				nx, nz = math.floor((x1 - x0) / step), math.floor((z1 - z0) / step)
+			end
+			if nx + nz + 2 <= L then
 				local g = d.tint or dark(base, 0.45)
 				for i = 0, nx do
 					b:flat(room, -nx * step / 2 + i * step, (z0 + z1) / 2, 1.1, z1 - z0, g, mat)
@@ -3008,8 +3026,8 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 			end
 		else
 			local cols = math.min(6, math.floor((x1 - x0) / step))
-			local rows = math.min(8, math.floor((z1 - z0) / step))
-			if can(math.ceil(cols * rows / 2)) then
+			local rows = math.min(8, math.floor((z1 - z0) / step), math.floor(fit(24, 1, 0.45) * 2 / math.max(1, cols)))
+			if rows >= 2 then
 				local g = d.tint or dark(base, 0.4)
 				for i = 0, cols - 1 do
 					for j = 0, rows - 1 do
@@ -3022,8 +3040,8 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 		end
 	elseif kind == "flags" or kind == "drifts" or kind == "salt" then
 		-- flagstones (or snowdrifts, or salt crusts): irregular slabs, a shade either side of the floor
-		local n = if kind == "flags" then 12 else 8
-		if can(n) then
+		local n = fit(if kind == "flags" then 12 else 8, 1, if kind == "salt" then 0.3 else 0.45)
+		if n >= 2 then
 			for k = 1, n do
 				local c = if k % 2 == 0 then dark(base, r(0.22, 0.4)) else pale(base, r(0.1, 0.2))
 				if kind == "salt" then
@@ -3038,30 +3056,35 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 			end
 			if kind == "salt" then
 				-- (the crust's cracks)
-				for _ = 1, 6 do
-					b:flat(room, rx(), rz(), 0.5, r(10, 22), dark(base, 0.35), mat, 0, r(0, math.pi))
+				for _ = 1, fit(6, 1, 0.15) do
+					b:flat(room, rx(), rz(), 0.8, r(10, 22), dark(base, 0.35), mat, 0, r(0, math.pi))
 				end
 			end
 		end
 	elseif kind == "planks" then
 		local step = 9
+		local L = fit(40, 1, 0.45)
 		local n = math.floor((x1 - x0) / step)
-		if can(n + 4) then
+		while n + 1 > L - 2 and step < 40 do
+			step += 4
+			n = math.floor((x1 - x0) / step)
+		end
+		if n + 3 <= L then
 			local g = d.tint or dark(base, 0.4)
 			for i = 0, n do
 				b:flat(room, -n * step / 2 + i * step, (z0 + z1) / 2, 0.5, z1 - z0, g, mat)
 			end
 			-- (a few boards a shade off)
-			for _ = 1, 4 do
+			for _ = 1, math.clamp(L - n - 1, 0, 4) do
 				b:flat(room, -n * step / 2 + math.floor(r(0, n)) * step + step / 2, rz(), step - 0.8, r(16, 30), pale(base, 0.08), mat)
 			end
 		end
 	elseif kind == "cracks" or kind == "veins" or kind == "roots" or kind == "strands" then
 		-- a few long lines that wander: cracks (dark), veins (glowing), roots (thick, brown),
 		-- strands of web (pale, faint)
-		local lines = 5
 		local segs = 3
-		if can(lines * segs) then
+		local lines = fit(5, segs, 0.45)
+		if lines >= 1 then
 			for _ = 1, lines do
 				local x, z, yaw = rx(), rz(), r(0, math.pi * 2)
 				for _ = 1, segs do
@@ -3085,8 +3108,8 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 	elseif kind == "frost" or kind == "moss" or kind == "puddles" or kind == "cells" or kind == "leaves" or kind == "stars" then
 		-- patches: frost (pale, half-seen), moss (greens), puddles (dark, glossy), wax cells,
 		-- leaf litter, points of starlight
-		local n = if kind == "leaves" or kind == "stars" then 14 else 8
-		if can(n + 2) then
+		local n = fit(if kind == "leaves" or kind == "stars" then 14 else 8, 1, 0.45)
+		if n >= 2 then
 			for k = 1, n do
 				local at = room:at(rx(), 0, rz())
 				if kind == "frost" then
@@ -3105,22 +3128,22 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 				end
 			end
 			if kind == "frost" then
-				for _ = 1, 2 do
-					b:flat(room, rx(), rz(), 0.4, r(14, 26), rgb(220, 240, 255), M.Ice, 0.4, r(0, math.pi))
+				for _ = 1, fit(2, 1, 0.1) do
+					b:flat(room, rx(), rz(), 0.6, r(14, 26), rgb(220, 240, 255), M.Ice, 0.4, r(0, math.pi))
 				end
 			end
 		end
 	elseif kind == "ripples" then
-		local n = 10
-		if can(n) then
+		local n = fit(10, 1, 0.45)
+		if n >= 2 then
 			for k = 1, n do
 				local z = z0 + (k - 0.5) / n * (z1 - z0)
 				b:flat(room, r(-6, 6), z, (x1 - x0) * r(0.6, 0.95), 1.8, d.tint or dark(base, 0.3), mat, 0, r(-0.06, 0.06))
 			end
 		end
 	elseif kind == "grates" then
-		if can(10) then
-			for _ = 1, 5 do
+		for _ = 1, fit(5, 2, 0.45) do
+			do
 				local x, z = rx(), rz()
 				local w, l = r(8, 14), r(6, 10)
 				b:flat(room, x, z, w + 1.4, l + 1.4, rgb(54, 54, 60), M.Metal, 0)
@@ -3129,8 +3152,8 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 		end
 	elseif kind == "rugs" then
 		local list = { rgb(150, 50, 40), rgb(50, 70, 130), rgb(170, 120, 40), rgb(60, 110, 70) }
-		if can(8) then
-			for k = 1, 4 do
+		for k = 1, fit(4, 2, 0.45) do
+			do
 				local x, z, yaw = rx(), rz(), r(-0.3, 0.3)
 				local w, l = r(10, 16), r(14, 22)
 				b:flat(room, x, z, w + 1.6, l + 1.6, trimColor, M.Fabric, 0, yaw)
@@ -3138,15 +3161,15 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 			end
 		end
 	elseif kind == "straw" then
-		if can(14) then
-			for _ = 1, 14 do
+		do
+			for _ = 1, fit(14, 1, 0.45) do
 				b:flat(room, rx(), rz(), r(2, 5), r(3, 7), rgb(150, 124, 60):Lerp(rgb(110, 90, 50), r(0, 1)), M.Fabric, 0, r(0, math.pi))
 			end
 		end
 	end
 	-- ── a centrepiece in a hall's middle (flat, walked over) ──
 	local cz = D / 2
-	local centre = if open and room.kind == "halls" and W >= 90 and D >= 90 and room.event == nil then d.centre else nil
+	local centre = if open and room.kind == "halls" and W >= 90 and D >= 90 and room.event == nil and A >= 30 then d.centre else nil
 	if centre == "runes" and can(8) then
 		local at = room:at(0, 0, cz)
 		b:disc(at, 30, accent, M.Neon, 0.5)
@@ -3191,18 +3214,20 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 	local cc = d.ceilColor or dark(if S.roof then S.roof[1] else S.wall[1], 0.25)
 	local cm = d.ceilMat or (if S.roof then S.roof[2] else S.wall[2])
 	if ceil == "beams" then
-		local n = math.max(2, math.floor(D / 34))
-		if can(n + 2) then
+		local n = fit(math.max(2, math.floor(D / 34)), 1, 0.3)
+		if n >= 2 then
 			for k = 1, n do
 				b:deco(V3(W, 2.4, 2.6), room:cf(0, top - 1.4, (k - 0.5) / n * D), cc, cm, { name = "Beam", role = if cm == M.Wood or cm == M.WoodPlanks then "timber_beam" else false })
 			end
 			for side = -1, 1, 2 do
-				b:deco(V3(2, 2, D), room:cf(side * W / 4, top - 3.6, D / 2), cc, cm, { name = "Beam", role = false })
+				if can(1) and A >= 24 then
+					b:deco(V3(2, 2, D), room:cf(side * W / 4, top - 3.6, D / 2), cc, cm, { name = "Beam", role = false })
+				end
 			end
 		end
 	elseif ceil == "ribs" then
-		local n = math.max(2, math.floor(D / 40))
-		if can(n * 2) then
+		local n = fit(math.max(2, math.floor(D / 40)), 2, 0.3)
+		if n >= 1 then
 			for k = 1, n do
 				for side = -1, 1, 2 do
 					b:deco(V3(W * 0.56, 2, 2), room:cf(side * W * 0.24, top - 4, (k - 0.5) / n * D) * CFrame.Angles(0, 0, side * -0.28), cc, cm, { name = "Rib", role = false })
@@ -3210,9 +3235,9 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 			end
 		end
 	elseif ceil == "chains" or ceil == "roots" or ceil == "points" or ceil == "drapes" then
-		local n = if ceil == "chains" then 5 elseif ceil == "drapes" then 5 else 9
 		local each = if ceil == "chains" then 2 else 1
-		if can(n * each) then
+		local n = fit(if ceil == "chains" then 5 elseif ceil == "drapes" then 5 else 9, each, 0.3)
+		if n >= 1 then
 			for k = 1, n do
 				local x, z = r(-W / 2 + 10, W / 2 - 10), (k - 0.5) / n * D + r(-6, 6)
 				local maxLen = top - 17
@@ -3235,15 +3260,15 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 			end
 		end
 	elseif ceil == "pipes" then
-		if can(4) then
+		if fit(4, 1, 0.35) >= 4 then
 			for k = -1, 1 do
 				b:deco(V3(D, 2.2, 2.2), room:cf(k * W / 3, top - 2.6, D / 2) * CFrame.Angles(0, math.rad(90), 0), rgb(84, 88, 92), M.Metal, { shape = CYL, name = "Pipe", role = "pipe" })
 			end
 			b:deco(V3(1.2, 1.2, D), room:cf(W / 6, top - 4.2, D / 2), rgb(150, 110, 60), M.Metal, { name = "Pipe", role = false })
 		end
 	elseif ceil == "webs" then
-		if can(4) then
-			for _ = 1, 4 do
+		do
+			for _ = 1, fit(4, 1, 0.3) do
 				b:deco(V3(r(14, 24), 0.1, r(14, 24)), room:cf(r(-W / 2 + 12, W / 2 - 12), top - r(2, 6), r(10, D - 10)) * CFrame.Angles(r(-0.4, 0.4), r(0, 3), r(-0.4, 0.4)), rgb(230, 230, 226), M.SmoothPlastic, { transparency = 0.7, name = "Web", role = false })
 			end
 		end
@@ -4070,6 +4095,7 @@ function DungeonBuilder.build(spec: any): any
 
 	-- build each one
 	local built: { [any]: any } = {}
+	local detailed = {}
 	local function buildRoom(room: any, i: number, holderName: string): any
 		local c0 = b.count
 		local holder = Instance.new("Model")
@@ -4127,19 +4153,20 @@ function DungeonBuilder.build(spec: any): any
 			S.boss(b, room)
 		end
 		local extra = if room.annex then {} else eventDress(b, room)
-		do
-			-- (its floor and ceiling detail: what's left of its part budget, to DETAIL_SHARE of it)
-			local B = DungeonBuilder.ROOM_BUDGET
-			local k = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
-			local budget = if room.annex
+		-- (its floor and ceiling detail comes last, when every room is built: below)
+		local B = DungeonBuilder.ROOM_BUDGET
+		local k = if room.kind == "boss" or room.kind == "break" then room.kind else "halls"
+		local det = {
+			room = room,
+			holder = holder,
+			budget = if room.annex
 				then DungeonBuilder.ANNEX
 				elseif arenaRoom then B.boss[rank] + B.halls[rank]
-				else B[k][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
-			local share = (S.detail or DETAIL[id] or {}).share or DETAIL_SHARE
-			floorDetail(b, room, S, math.floor(budget * share), function(): number
-				return b.count - c0
-			end, seed * 977 + i * 131 + #id + (if room.annex then 17 elseif room.wing then 29 else 0))
-		end
+				else B[k][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0),
+			seed = seed * 977 + i * 131 + #id + (if room.annex then 17 elseif room.wing then 29 else 0),
+			own = 0,
+		}
+		table.insert(detailed, det)
 		if room.annex and room.annexKind == "chest" then
 			b:disc(room:at(0, 0, room.D / 2), 10, rgb(236, 190, 80), M.Neon, 0.6)
 		end
@@ -4258,6 +4285,7 @@ function DungeonBuilder.build(spec: any): any
 			holder = holder,
 		}
 		built[room] = { entry = entry, doors = doorParts }
+		det.own = b.count - c0
 		return entry
 	end
 
@@ -4349,6 +4377,29 @@ function DungeonBuilder.build(spec: any): any
 		S.skybox(b, if LAID[kindOf] then all else (if arenaRoom then { arenaRoom } else rooms))
 		b.laid = nil
 		holder.Parent = model
+	end
+
+	-- the floor and ceiling detail, last: what the Gate's part budget has left, to GATE_DETAIL of
+	-- it, shared out by the rooms' budgets (what one room leaves goes on to the next), no room past
+	-- DETAIL_SHARE of its own
+	do
+		local share = (S.detail or DETAIL[id] or {}).share or DETAIL_SHARE
+		local spare = math.floor(DungeonBuilder.budget(stages, rank) * GATE_DETAIL) - b.count
+		local total = 0
+		for _, det in detailed do
+			total += det.budget
+		end
+		local carry = 0
+		for _, det in detailed do
+			local allow = math.max(0, math.floor(spare * det.budget / math.max(1, total)) + carry)
+			local cap = math.min(math.floor(det.budget * share), det.own + allow)
+			b.into = det.holder
+			local start = b.count
+			floorDetail(b, det.room, S, cap, function(): number
+				return det.own + b.count - start
+			end, det.seed)
+			carry = allow - (b.count - start)
+		end
 	end
 
 	local first = if arenaRoom then arenaRoom else rooms[1]
