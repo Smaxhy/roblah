@@ -161,6 +161,7 @@ function MonsterAnim.rig(model: Model): any?
 		chargeT = -99,
 		specialT = -99,
 		light = root:FindFirstChildOfClass("PointLight"),
+		look = model:GetAttribute("BossLook"),
 	}
 end
 
@@ -650,6 +651,20 @@ local function animate(r: any, dt: number, t: number)
 	end
 	if r.disguised then
 		pose = { Lid = IDENT }
+	end
+
+	-- ── a boss's own look (Hunter/BossLooks): what goes round it turns, its own wings beat ──
+	if r.look then
+		for k = 1, 8 do
+			if j["Spin" .. k] then
+				pose["Spin" .. k] = ry(t * (0.9 + k * 0.17) * (if k % 2 == 0 then -1 else 1) + r.seed)
+			end
+		end
+		if j.LookWingR or j.LookWingL then
+			local flap = math.sin(t * 2.2 + r.seed) * 0.25
+			pose.LookWingR = rz(flap)
+			pose.LookWingL = rz(-flap)
+		end
 	end
 
 	-- ── set the joints ──
@@ -1404,6 +1419,15 @@ function MonsterAnim.start(folderName: string?)
 		for _, model in (folder :: Instance):GetChildren() do
 			if model:IsA("Model") and model:GetAttribute("Gait") then
 				local r = tracked[model]
+				-- (a boss that put its look on after it was first seen: rigged again, with its look's joints)
+				if r and r.look ~= model:GetAttribute("BossLook") then
+					local again = MonsterAnim.rig(model)
+					if again then
+						again.phase, again.seed = r.phase, r.seed
+					end
+					r = again or false
+					tracked[model] = r
+				end
 				if r == nil then
 					r = MonsterAnim.rig(model) or false
 					tracked[model] = r

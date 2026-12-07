@@ -154,7 +154,7 @@ R("orc_warchief", "orcs", 4, "leader", "leader", "Orc Warchief", { s = 1.6, sp =
 R("high_orc", "high_orcs", 4, "elite", "melee", "High Orc", { s = 1.75, sp = { "cleave", "shield" }, b = { weapon = "axe", off = "shield_round", hairStyle = "topknot", hair = rgb(30, 24, 20), trophies = true } })
 R("high_orc_berserker", "high_orcs", 5, "brute", "brute", "High Orc Berserker", { s = 2, sp = { "enrage", "charge", "slam" }, b = { outfit = "fur", weapon = "greataxe", hairStyle = "mohawk", hair = rgb(30, 24, 20) } })
 R("high_orc_shaman", "high_orcs", 5, "shaman", "caster", "High Orc Shaman", { s = 1.85, sp = { "lightning", "ward" }, basic = "lightning", atk = "cast", b = { outfit = "robe", cloth = rgb(60, 50, 70), weapon = "staff", staffTop = "crystal", feathers = true, hairStyle = "topknot", hair = rgb(220, 220, 220) } })
-R("warlord", "high_orcs", 5, "leader", "leader", "High Orc Warlord", { s = 2.1, hp = 1200, dmg = 70, speed = 15, sp = { "warcry", "cleave", "charge" }, b = { weapon = "axe", big = true, build = "hulking", cape = rgb(140, 40, 30), banner = rgb(150, 36, 30), helm = "horned", metal = rgb(70, 60, 56), hunch = 4 } })
+R("warlord", "high_orcs", 5, "leader", "leader", "High Orc Warlord", { s = 2.1, hp = 1200, dmg = 70, speed = 15, sp = { "warcry", "cleave", "charge" }, b = { weapon = "axe", big = true, build = "hulking", cape = rgb(140, 40, 30), banner = rgb(150, 36, 30), helm = "horned", metal = rgb(70, 60, 56), hunch = 14 } })
 -- ogres (original)
 R("ogre", "ogres", 4, "brute", "brute", "Ogre", { s = 2, hp = 700, dmg = 46, speed = 13, sp = { "slam", "boulder" }, b = { weapon = "club" } })
 R("ogre_mage", "ogres", 4, "caster", "caster", "Ogre Mage", { s = 1.9, c = rgb(90, 120, 170), a = rgb(60, 50, 90), eye = rgb(160, 230, 255), sp = { "frostbolt", "frost_nova" }, basic = "frostbolt", atk = "cast", b = { twoHeads = true, outfit = "robe", cloth = rgb(60, 50, 90), weapon = "staff", staffTop = "crystal" } })
@@ -2727,7 +2727,7 @@ local function features(ctx: Ctx)
 		end
 		if b.plumes then
 			for k = -1, 1 do
-				deco(ctx, head, "Plume", V(0.08, 1.3, 0.26), V(k * 0.16, top + 0.55, 0.25), if k == 0 then d.eye else d.a, if k == 0 then NEON else FABRIC, nil, A(-28, 0, k * 22))
+				deco(ctx, head, "Plume", V(0.08, 1.0, 0.26), V(k * 0.16, top + 0.38, 0.3), if k == 0 then d.eye else d.a, if k == 0 then NEON else FABRIC, nil, A(-42, 0, k * 22))
 			end
 		end
 		if b.noseleaf then
@@ -2748,12 +2748,12 @@ local function features(ctx: Ctx)
 		if b.crownTall then
 			deco(ctx, head, "CrownBand", V(h.X * 0.95, 0.3, h.Z * 0.95), V(0, top + 0.05, 0), GOLD, METAL)
 			for k = -1, 1 do
-				deco(ctx, head, "CrownSpire", V(0.2, 1.4 - math.abs(k) * 0.4, 0.2), V(k * h.X * 0.3, top + 0.8 - math.abs(k) * 0.2, -hz * 0.5), GOLD, METAL)
+				deco(ctx, head, "CrownSpire", V(0.2, 0.9 - math.abs(k) * 0.25, 0.2), V(k * h.X * 0.3, top + 0.5 - math.abs(k) * 0.12, -hz * 0.5), GOLD, METAL)
 			end
 		end
 		if b.icemane then
 			for k = -1, 1 do
-				deco(ctx, head, "IceMane", V(0.22, 0.8, 0.22), V(k * h.X * 0.25, top + 0.3, hz * 0.5), rgb(200, 236, 255), ICE, nil, A(25, 0, k * 20))
+				deco(ctx, head, "IceMane", V(0.22, 0.55, 0.22), V(k * h.X * 0.25, top + 0.08, hz * 0.5), rgb(200, 236, 255), ICE, nil, A(40, 0, k * 20))
 			end
 		end
 		if b.bigEyes then
@@ -2803,10 +2803,11 @@ local function features(ctx: Ctx)
 			deco(ctx, torso, "Rope", V(0.3, 1.1, 1.1), V(-tw * 0.32, th * 0.1, -td / 2 - 0.08), rgb(190, 160, 110), FABRIC, "cyl", A(0, 90, 30))
 		end
 		if b.banner then
-			local pole = deco(ctx, torso, "BannerPole", V(0.16, 4.6, 0.16), V(tw * 0.28, th * 0.75, td / 2 + 0.2), WOODC, WOOD)
-			deco(ctx, pole, "Banner", V(1.4, 1.8, 0.08), V(-0.72, 1.3, 0), b.banner, FABRIC)
-			deco(ctx, pole, "BannerSigil", V(0.6, 0.6, 0.1), V(-0.72, 1.4, 0), d.eye, NEON)
-			deco(ctx, pole, "BannerTip", V(0.3, 0.4, 0.3), V(0, 2.4, 0), GOLD, METAL)
+			-- (no higher than its horns: a banner on its back, not a flagpole)
+			local pole = deco(ctx, torso, "BannerPole", V(0.16, 2.8, 0.16), V(tw * 0.3, th * 0.45, td / 2 + 0.2), WOODC, WOOD)
+			deco(ctx, pole, "Banner", V(1.3, 1.4, 0.08), V(-0.68, 0.55, 0), b.banner, FABRIC)
+			deco(ctx, pole, "BannerSigil", V(0.55, 0.55, 0.1), V(-0.68, 0.6, 0), d.eye, NEON)
+			deco(ctx, pole, "BannerTip", V(0.28, 0.32, 0.28), V(0, 1.5, 0), GOLD, METAL)
 		end
 		if b.mushrooms then
 			for k, at in { V(tw * 0.35, th * 0.48, 0.1), V(-tw * 0.3, th * 0.45, 0.25), V(tw * 0.05, th * 0.1, td / 2 + 0.05) } do
@@ -2928,7 +2929,7 @@ local function features(ctx: Ctx)
 			end
 			if b.icemane then
 				for k = 0, 3 do
-					deco(ctx, body, "IceMane", V(0.25, 0.75, 0.25), V(0, bh / 2 + 0.25, -bl / 2 + 0.2 + k * 0.45), rgb(200, 236, 255), ICE, nil, A(-30, 0, 0))
+					deco(ctx, body, "IceMane", V(0.25, 0.55, 0.25), V(0, bh / 2 + 0.06, -bl / 2 + 0.2 + k * 0.45), rgb(200, 236, 255), ICE, nil, A(-48, 0, 0))
 				end
 			end
 			if b.trophies then
@@ -3056,7 +3057,7 @@ local function features(ctx: Ctx)
 			end
 			if b.silk then
 				-- (a wrapped bundle carried on its back, and bands of silk round it)
-				local bundle = deco(ctx, abd, "Silk", V(1.0, 0.9, 1.6), V(0, a.Y * 0.55, 0.1), rgb(236, 236, 228), FABRIC, nil, A(-15, 0, 10))
+				local bundle = deco(ctx, abd, "Silk", V(1.0, 0.75, 1.5), V(0, a.Y * 0.4, 0.15), rgb(236, 236, 228), FABRIC, nil, A(-12, 0, 10))
 				for k = -1, 1 do
 					deco(ctx, bundle, "Thread", V(1.06, 0.08, 0.1), V(0, 0, k * 0.45), rgb(200, 196, 186), FABRIC)
 				end

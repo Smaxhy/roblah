@@ -436,6 +436,17 @@ function Dungeon.install(L: any)
 		return best or (Monsters.KINDS[1][1]), BOSS_SCALE
 	end
 
+	-- [BossLooks hook] every boss and mid-boss wears its own look over its kind (Hunter/BossLooks)
+	local BossLooks: any = nil
+	pcall(function()
+		BossLooks = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
+	end)
+	local function dressBoss(model: Model, bossId: string?, rank: number?, mid: boolean)
+		if BossLooks and bossId then
+			pcall(BossLooks.apply, model, bossId, { rank = rank, mid = mid })
+		end
+	end
+
 	-- how much is left in a monster: nothing once it has fallen (its body is cleared away a moment
 	-- later, and a body that is gone can't be asked)
 	local function hpOf(m: any): number
@@ -928,6 +939,7 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
+		dressBoss(m.model, room.champion or ("mid_" .. tostring(inst.theme)), inst.rank, true) -- [BossLooks hook]
 		local name = (def and def.name) or "The Keeper"
 		local title = (def and def.title) or "It holds the middle of the Gate"
 		-- (the camera finds a boss by these: Boss, and its monster Kind)
@@ -975,6 +987,7 @@ function Dungeon.install(L: any)
 		pcall(function()
 			m.model:ScaleTo(scale)
 		end)
+		dressBoss(m.model, room.bossId, inst.rank, false) -- [BossLooks hook]
 		local name = (story and story.bossName) or (def and def.name) or "The boss"
 		local title = (story and story.bossTitle) or (def and def.title)
 		m.model:SetAttribute("Boss", true)
