@@ -7,8 +7,8 @@
 	{gdRival}, {gdRank}, {gdNext}, {gdOther}... (Guilds.guildTokens, set before a card shows:
 	Guilds.apply and the poaching offer queue theirs, and the member cards' are your guild's,
 	refreshed every year). What a choice does to your membership is a Guilds step:
-	result.raidCall = { guild = "accept" | "refuse" | "withdraw" | "switch" | "stay" | "vice" |
-	"meet" | "favour" | "loyalty" } (Engine/HunterWorld.seekRaid hands it to Guilds.op).
+	result.raidCall = { guild = "accept" | "refuse" | "withdraw" | "switch" | "stay" | "recruit" |
+	"decline" | "vice" | "meet" | "favour" | "loyalty" } (Engine/HunterWorld.seekRaid hands it to Guilds.op).
 	Membership is the guild careers (Careers.luau: Guild Hunter, Major Guild Strike Team): a
 	promotion here is the career's own.
 ]]
@@ -95,6 +95,26 @@ add({
 			clash = { stat = "charisma", foe = "{gdMaster}'s patience", coins = 2, base = 8, coinPower = 3 },
 			win = { money = { 4, 12 }, raidCall = { guild = "stay" }, log = "{gdMaster} matched it, and added a bonus 'for telling me to my face'." },
 			lose = { raidCall = { guild = "loyalty", n = -20 }, log = "{gdMaster} heard you out and said, 'Then go.' You didn't, but something changed between you." },
+		},
+	},
+})
+
+-- ── a scout's letter: a guild wants a licensed Hunter who isn't in one ────────
+-- (Guilds.scoutFor picks the guild; the client shows the offer as a letter, UI/GuildInvite)
+add({
+	id = "gd_recruit",
+	title = "A Letter from {gdOtherShort}",
+	text = "The envelope has {gdOther}'s crest pressed into the wax. Inside, a letter signed by {gdOtherMaster} themselves: the guild has watched your raids, it has a place for you on its books, and it would like an answer by the end of the month. A {gdOtherTier} doesn't write to everyone.",
+	weight = 0,
+	choices = {
+		{ label = "Sign with {gdOtherShort}", hint = "A guild buys the Gates; you go in on its strike list.", result = { raidCall = { guild = "recruit" }, log = "You signed and posted it back the same afternoon. A badge with {gdOtherShort}'s crest arrived two days later." } },
+		{ label = "Say no, for now", hint = "There are other guilds, and other years.", result = { raidCall = { guild = "decline" }, log = "You wrote back politely. {gdOtherMaster} replied with one line: 'The door stays open.'" } },
+		{
+			label = "Ask for more",
+			hint = "A signing bonus, if you can talk them into it.",
+			clash = { stat = "charisma", foe = "{gdOtherMaster}'s budget", coins = 2, base = 7, coinPower = 3 },
+			win = { money = { 3, 10 }, raidCall = { guild = "recruit" }, log = "{gdOtherMaster} laughed on the phone and wrote a signing bonus into the contract. You signed it." },
+			lose = { raidCall = { guild = "decline" }, log = "{gdOtherMaster} said the offer was the offer. By the time you'd thought it over, the place had gone to someone else." },
 		},
 	},
 })

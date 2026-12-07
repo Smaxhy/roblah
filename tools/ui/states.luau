@@ -18,6 +18,23 @@ local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
 local auctionSeed, auctionOutbid
 
+-- nothing named here (a letter, a card) shows a raw {token} in any of its words
+local function noRawTokens(h, names: { string })
+	local seen = 0
+	for _, d in h.realPlayerGui:GetDescendants() do
+		if table.find(names, d.Name) then
+			for _, t in d:GetDescendants() do
+				if t:IsA("TextLabel") or t:IsA("TextButton") then
+					seen += 1
+					local tok = string.match(t.Text, "{%a%w*}")
+					h.assert(tok == nil, string.format("%s's %s shows %s: %s", d.Name, t.Name, tostring(tok), string.sub(t.Text, 1, 80)))
+				end
+			end
+		end
+	end
+	h.assert(seen > 0, "no words to check in " .. table.concat(names, ", "))
+end
+
 local function hunterLife(h, rankForm: string?, class: string?)
 	-- a grown-up awakened Hunter: the form is the licence (E to S), the flag the class
 	h.admin({ op = "stat", stat = "age", value = 24 })
@@ -26,7 +43,8 @@ local function hunterLife(h, rankForm: string?, class: string?)
 	for stat, value in { strength = 120, agility = 96, intelligence = 74, willpower = 88, charisma = 60 } do
 		pcall(h.admin, { op = "stat", stat = stat, value = value })
 	end
-	h.admin({ op = "form", id = rankForm or "hunter_c" })
+	-- (a life already in that form answers "They already are": that is fine here)
+	pcall(h.admin, { op = "form", id = rankForm or "hunter_c" })
 	h.admin({ op = "flag", id = "class_" .. (class or "fighter") })
 	h.admin({ op = "flag", id = "aw_done" })
 	local life = h.serverLife()
@@ -987,10 +1005,72 @@ local STATES = {
 		end,
 	},
 	{
+		name = "market-detail",
+		note = "The Auction House, a listing's DETAIL: the enchanted Shiny large and turning, its price and clock, COMPARED with the weapon in your hand (green better, red worse), its enchants explained, its bids as a chart.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.detail()
+			h.wait(0.6)
+			h.assert(h.find("Detail") ~= nil, "no detail view")
+			h.assert(h.find("Compare") ~= nil, "no compare")
+		end,
+	},
+	{
+		name = "market-detail-more",
+		note = "The detail, further down: the compare against your weapon, its enchants, its bid chart.",
+		pack = "BitLeveling",
+		run = function(h)
+			local market = h.find("Market")
+			local scroll = market and market:FindFirstChild("Body", true)
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, 420)
+			end
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "market-buy",
+		note = "The Auction House: BUY IT NOW, the confirmation: the item, what you get, what you pay (no fee for you), your money after.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.tab("browse")
+			h.wait(0.2)
+			h.auction.buy()
+			h.wait(0.4)
+			h.assert(h.find("Confirm") ~= nil, "no confirmation")
+		end,
+	},
+	{
+		name = "market-bought",
+		note = "The Auction House: the moment it's yours, before it flies into your stash.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Back")
+			h.wait(0.2)
+			h.auction.bought()
+			h.wait(0.4)
+			h.assert(h.find("Bought") ~= nil, "no bought moment")
+		end,
+	},
+	{
+		name = "market-list",
+		note = "The Auction House, BROWSE as a LIST: each listing a row with a small model, its price, its timer, BID and BUY.",
+		pack = "BitLeveling",
+		run = function(h)
+			local bought = h.find("Bought")
+			if bought then
+				bought:Destroy()
+			end
+			h.auction.view("list")
+			h.wait(0.4)
+		end,
+	},
+	{
 		name = "market-bid",
 		note = "The Auction House: PLACE A BID on an enchanted Shiny, the least you can bid filled in.",
 		pack = "BitLeveling",
 		run = function(h)
+			h.auction.view("grid")
 			h.auction.bid()
 			h.wait(0.4)
 			h.assert(h.find("BidBox") ~= nil, "no bid box")
@@ -1385,6 +1465,66 @@ local STATES = {
 		end,
 	},
 	{
+		name = "guild-invite",
+		note = "A guild's letter (UI/GuildInvite): a top guild's scout writes to a licensed B-rank Hunter with no guild. The crest in the wax, its tier and grade, the master who signed it, the letter, THE OFFER (role, salary, Gate access, perks, what it's known for), its name over the years, SIGN / SAY NO / ASK FOR MORE.",
+		pack = "BitLeveling",
+		run = function(h)
+			local S = h.S
+			local sim = S.sim
+			local G = S.Content.hunterWorld.guilds
+			h.closeSheets()
+			h.closeEvent()
+			h.clearPending()
+			hunterLife(h, "hunter_b", "fighter")
+			h.admin({ op = "flag", id = "licensed" })
+			local life = h.serverLife()
+			h.assert(life ~= nil, "no life")
+			life.district = "seoul_gangnam"
+			life.queue = {}
+			-- (a world with guilds in it: guild-hud's own picture takes the flag back after this)
+			h.inviteRewritten = life.flags.world_rewritten
+			life.flags.world_rewritten = nil
+			G.ensure(sim, life)
+			local gd = G.state(life)
+			h.assert(gd.guild == nil, "the life is already in a guild")
+			local def = G.byId.ironvale
+			gd.offer = { id = def.id, year = life.year, kind = "recruit" }
+			-- (the card as the year's scout queues it; the forced card takes its tokens from it)
+			life.gw.byEvent.gd_recruit = { tokens = G.offerTokens(sim, life, def, "recruit") }
+			h.admin({ op = "event", id = "gd_recruit" })
+			h.pushLife()
+			h.wait(1.6)
+			h.assert(h.find("Letter") ~= nil, "no letter")
+			noRawTokens(h, { "Letter", "EventCard" })
+		end,
+	},
+	{
+		name = "guild-invite-offer",
+		note = "The letter, further down: the offer's terms, the perks, what the guild is known for, its reputation over the years.",
+		pack = "BitLeveling",
+		run = function(h)
+			local letter = h.find("Letter")
+			h.assert(letter ~= nil, "no letter")
+			local scroll = letter:FindFirstChild("Body")
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, 260)
+			end
+			h.wait(0.3)
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("GuildInvite").close()
+			end)
+			local life = h.serverLife()
+			if life then
+				life.flags.world_rewritten = h.inviteRewritten
+				local G = h.S.Content.hunterWorld.guilds
+				G.state(life).offer = nil
+			end
+			h.inviteRewritten = nil
+		end,
+	},
+	{
 		name = "guild-hud",
 		note = "The life screen of a Skyforge Hunter: ALERTS (with the unread count) at the top right beside STORE, and the guild beside PARTY where the strip has room.",
 		pack = "BitLeveling",
@@ -1432,6 +1572,45 @@ local STATES = {
 		run = function(h)
 			h.assert(h.pressText("DIRECTORY"), "no DIRECTORY tab")
 			h.wait(0.5)
+			h.assert(h.has("Wall_top"), "no wall of crests")
+		end,
+	},
+	{
+		name = "guild-directory-small",
+		note = "The directory filtered to SMALL guilds in THE COUNTRY: the wide base of the pyramid.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tier_small"), "no SMALL filter")
+			h.wait(0.3)
+			h.assert(h.press("Where_country"), "no COUNTRY filter")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "guild-page",
+		note = "A guild's PAGE (Ironvale, Skyforge's rival): its crest, grade and tier, its master's figure and its officers, its reputation over the years, the people you know there, its Gates you've seen, its rivals, its story, what it takes.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tier_all"), "no ALL filter")
+			h.wait(0.3)
+			h.assert(h.press("Where_all"), "no EVERYWHERE filter")
+			h.wait(0.3)
+			h.assert(h.press("Guild_ironvale"), "no Ironvale crest on the wall")
+			h.wait(0.6)
+			h.assert(h.has("PageHead"), "the guild's page didn't open")
+		end,
+	},
+	{
+		name = "guild-page-more",
+		note = "The guild's page, further down: the people you know, its Gates, its rivals, its story.",
+		pack = "BitLeveling",
+		run = function(h)
+			local sheet = h.find("GuildSheet")
+			local scroll = sheet and sheet:FindFirstChild("Body", true)
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, 380)
+			end
+			h.wait(0.3)
 		end,
 	},
 	{

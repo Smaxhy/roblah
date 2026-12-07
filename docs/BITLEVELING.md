@@ -303,10 +303,32 @@ an RNG stream of their own (`life.gd.rng`), so the life's own dice are never shi
 
 ### The guilds
 
-There are 22, all original. Nobody in them is S-rank (Korea's S-ranks are canon's to count).
-The six guilds of the live city's Guild Quarter are Seoul's, with the same names, colours and
-towers (`Map.marks.guild_<id>`). The others are the guilds Roster.luau's people already belong
-to, the Hunter's Chapters' Kestrel Guild, and three more abroad.
+There are **120**, all original, and they stand as a pyramid: a handful at the top, many at the
+bottom.
+
+| Tier | Guilds | S-rank Hunters |
+|---|---|---|
+| top | 6 | in 4 of them, all abroad: Brightwater (New York, 2), Western Hills (Beijing, 1), Kurogane (Tokyo, 1), Vajra (Mumbai, 1) |
+| major | 14 | none |
+| mid | 30 | none |
+| small | 70 | none |
+
+Korea's S-ranks are canon's to count, so no Korean guild has one. A guild's **grade** is its
+strongest Hunter's rank (`Guilds.gradeOf`): S only for the four above; every other guild's is
+its master's or best officer's rank, A at most, and lower the further down the pyramid. Every
+guild city (Seoul's three districts, Incheon, Busan,
+Gwangju, Daegu, Jeju, Tokyo, Los Angeles, New York, Beijing, Mumbai) has small guilds of its own.
+
+22 are written by hand (the table below). The six guilds of the live city's Guild Quarter are
+Seoul's, with the same names, colours and towers (`Map.marks.guild_<id>`); the others are the
+guilds Roster.luau's people already belong to, the Hunter's Chapters' Kestrel Guild, and a few
+abroad. The other 98 are rows in `GuildList.luau` (an id, a short name, a tier, a home, two
+specialties, a founding year, a colour, a kind of outfit and where it came from: a dock crew, a
+rescue team, a family, scholars...), filled out the same way every time from a hash of the id:
+the master and officers (names that don't repeat), the hall, the motto, the history, the crest
+(shield, diamond, round, hex, banner, star, tower, ring, leaf or cross), the entry, the rivals
+(guilds of its city, a tier either side). `tests/guilds_check` holds the pyramid and scans every
+generated line for words a Roblox game can't carry.
 
 | Guild | Tier | Home | Good at | Master |
 |---|---|---|---|---|
@@ -336,7 +358,7 @@ to, the Hunter's Chapters' Kestrel Guild, and three more abroad.
 Each guild has:
 - a tier, members, reputation and wealth (0 to 100);
 - a specialty (`Guilds.THEMES`: a Gate's theme comes from its monsters, then its place);
-- colours and a crest (a shape and a letter);
+- colours and a crest (a shape and a letter) and a grade (its strongest Hunter's rank);
 - a headquarters, a motto and a history;
 - a master and officers, who can meet you (a relation in your life) and appear in its cards;
 - entry requirements: a rank, sometimes a stat, and a test Gate or an interview;
@@ -448,9 +470,40 @@ licence, and whether you have access and how.
 
 ### Joining a guild
 
-**The directory** (GUILD, then DIRECTORY) lists every guild: yours first, then your city's,
-then your country's, then abroad. Each shows its tier, crest, specialty, reputation, what it
-takes, and **APPLY**.
+**The directory** (GUILD, then DIRECTORY, `client/UI/GuildSheet.luau`) is a wall of crests,
+built as the pyramid: TOP GUILDS, MAJOR, MID-SIZE, SMALL, each a grid. Each crest carries its
+grade badge, its tier's colour, an S tag where it keeps S-rank Hunters, YOURS, and how many of its
+people you know. Filters by tier and by where (your city, the country, abroad). A crest opens the
+guild's **page**: its crest large, tier, grade, city, members, motto and founding year; its master
+as their R6 figure and its officers; its reputation over the years (`Guilds.repTrend`, a column a
+year); the people you know there; its Gates you've seen in the last two years; its rivals (their
+crests open their pages); its story, hall and specialties; what it takes, and **APPLY**. The
+server sends each guild as a short entry (`Guilds.brief`, about 70 KB for all 120 in `gdView`);
+the long words (history, motto, hall, officers) the client reads from `GuildList` itself
+(`GuildUi.static`).
+
+**A scout's letter.** Now and then a guild comes looking for a licensed adult Hunter who isn't in
+one (`Guilds.scoutYear`, at most every two years, about 10% plus 3% a rank, half that with a job):
+one that works your district (or a top guild of your country) and takes your rank and stats,
+weighted to bigger guilds for stronger Hunters, never one you left or said no to in the last two
+years. Its card (`gd_recruit`) comes with the **letter** (`client/UI/GuildInvite.luau`, its own
+layer over the card): the crest pressed in the wax, the guild's name, tier, grade and city, its
+master standing there, head to feet (`GuildUi.figure`: their R6 rig built the way every named
+person's is, from `GuildUi.masterLook`: their own look where GuildList or their Roster entry gives
+one, else their class's outfit for their rank, a face from their name), the letter's words and
+motto, and **THE OFFER**: your
+role and title, the salary against what you earn now, the Gates you'd go into ("C to A-rank Gates
+in Seoul · Gangnam..."), the perks, what it's known for, its reputation over the years and its
+hall. **SIGN** joins it (favour 30), **SAY NO, FOR NOW** declines (it won't write again for two
+years), **ASK FOR MORE** is a charisma check for a signing bonus (won: the bonus and you sign;
+lost: the place goes to someone else). A poach (`gd_poach`) comes as the same letter. READ AS A
+CARD puts the letter aside; the card is still there. The offer is `Guilds.offerView` (in
+`gdView`'s `offer`), and it carries the card's words already rendered (`Sim:render` with
+`Guilds.offerTokens`: the guild asking, yours for a poach, and the tokens the card was queued
+with), so the letter never shows a `{token}`, however the card came up. A card forced from the mod
+menu (`Sim:forceEvent`) gets its tokens the way a queued one does (`HunterWorld.onShow`).
+`tests/guilds_check` and the screen rig's `guild-invite` state check that no word in the card or
+the letter keeps one.
 
 **Applying** uses an action and puts up a card:
 - the guild's test Gate (`gd_trial_<tier>`: a fight, or the group test), or
@@ -493,7 +546,10 @@ A B-rank joining a small guild starts on its strike team. You also meet one of i
 ### The Gate-rights auction
 
 The Association auctions the licences of the big Gates (A and S), the odd readings and the
-strange ones. Each lot shows:
+strange ones. Each lot on the board (`client/UI/AuctionBoard.luau`) is a card with a little 3D
+diorama of the Gate (its portal in the reading's rank colour, the ground of what's inside), its
+badge, a countdown, the risk as five pips, a bid bar (the reserve, the top bid and the likely
+yield along one line) and the bidding guilds as their crests. Each lot shows:
 - the Gate's rank, theme and place;
 - its likely yield: a raid party's pay times 2.8, the whole Gate's crystals and drops (an odd
   reading's is two ranks up, times 3.4);
@@ -1081,6 +1137,28 @@ that exact weapon already in hand) wait in the **auction locker** (MY LISTINGS, 
 an element (an Infusion counts), a price range; sorted by ending soon, price either way, or newest;
 20 a page (on a phone the filters fold under FILTERS). MY LISTINGS, MY BIDS and HISTORY (won,
 sold, outbid, unsold, taken back) are yours.
+
+**The storefront.** BROWSE is a shop window. Category tabs with their marks (EVERYTHING, WEAPONS,
+CRYSTALS, CORES) and, for weapons, the six classes with their icons; then the filters and GRID or
+LIST. On the first page with nothing filtered, three rows catch the eye: HOT (the most bids),
+ENDING SOON (under six hours) and THE BEST ON SALE (no listing twice). Every listing is a card: the
+item itself as a live, turning 3D model (`client/UI/ItemPreview.luau`: a weapon is
+`Hunter/WeaponModels`' own model at its stars, shine and enchants; crystals a cluster, cores a
+glowing orb, in their grade's colour) in its rarity's frame (★ steel blue, ★★ violet, ★★★
+amber, Shiny gold), its name, grade, stars, enchants as chips, its price or high bid, its bids and
+timer, and a ribbon (YOURS, YOU LEAD, ENDING). LIST shows the same as rows with a small model. A card
+opens its **detail**: the item large (drag it to turn it), every number, **compared with the weapon
+in your hand** (power, grade, stars, enchants, element, worth; green better, red worse, and a line
+that says so), its enchants explained, the seller, the clock, its last 8 bids as a chart against
+its start (`Ledger.BID_HISTORY`; the index's summary carries them), and its worth against its
+price ("31% under its worth"). PLACE BID and BUY NOW open a **confirmation** that shows what you
+get (the model, the name, its enchants) and what you pay, large, with your money after and the fee
+explained (the 10% is the seller's; the buyer pays the price). A buy, or a win that came in while
+the screen is open, is a **moment**: the item turns large in a burst of its colour, then flies
+into the STASH. SELL shows what you're putting up large too, with the deposit, the fee and what
+you'd get as a little receipt. Nothing here is left to chance: what a card shows is exactly what
+you get. Buttons move with `UI/Motion` (no double submit, a spinner while the server answers);
+the Forge shows the chosen weapon the same way.
 
 | The numbers | |
 |---|---|
@@ -1800,7 +1878,7 @@ lune run tests/mana_check                       # MP instead of Willpower and Sa
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
 lune run tests/events_check                     # every live event start to end on a live server: waves, the world boss, storms, surges, red alarms, the cines, the events HUD
 lune run tests/chapters_check 16                # the Hunter's Chapters: every Gate whole, every line said, world lines, words; lives meet them in order
-lune run tests/journey_check 2                  # the Hunter's Journey: 187 quests resolve, gating, the crises, the legacy, the book; whole lives' pacing (N lives a route)
+lune run tests/journey_check                    # the Hunter's Journey: 187 quests resolve, gating, the crises, the legacy, the book; whole lives' pacing (N lives a route)
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
