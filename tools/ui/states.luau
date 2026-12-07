@@ -277,8 +277,8 @@ local GROUP_TEAM = {
 	{ name = "Bae Tae-oh", userId = 9004, rank = 1, class = "mage", hp = 140, maxHp = 210, state = "in", carried = 3 },
 }
 local GROUP_RESULTS = {
-	{ name = "Han Jae-won", userId = 9001, rank = 4, kills = 17, dealt = 21840, taken = 2610, money = 24, chests = 3, crystals = 2, weapons = 1, potions = 1, xp = 408, downs = 0, revives = 1, state = "in", bonus = { money = 16, carried = 2, xp = 68 } },
-	{ name = "Seo Ye-rin", userId = 9002, rank = 4, kills = 8, dealt = 9120, taken = 840, money = 19, chests = 3, crystals = 1, weapons = 0, potions = 2, xp = 408, downs = 0, revives = 2, state = "in", bonus = { money = 16, carried = 2, xp = 68 } },
+	{ name = "Han Jae-won", userId = 9001, rank = 4, kills = 17, dealt = 21840, taken = 2610, money = 24, chests = 3, crystals = 2, weapons = 1, potions = 1, xp = 374, downs = 0, revives = 1, state = "in", bonus = { money = 8, carried = 1, xp = 34 } },
+	{ name = "Seo Ye-rin", userId = 9002, rank = 4, kills = 8, dealt = 9120, taken = 840, money = 19, chests = 3, crystals = 1, weapons = 0, potions = 2, xp = 374, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } },
 	{ name = "Seo-yun Han", userId = 9003, rank = 3, kills = 14, dealt = 18760, taken = 1420, money = 9, chests = 3, crystals = 2, weapons = 0, potions = 1, xp = 170, downs = 1, revives = 0, state = "in", carried = 50, me = true },
 	{ name = "Bae Tae-oh", userId = 9004, rank = 1, kills = 4, dealt = 2310, taken = 340, money = 1, chests = 2, crystals = 0, weapons = 0, potions = 0, xp = 85, downs = 0, revives = 0, state = "fled", carried = 25 },
 }
