@@ -1404,7 +1404,8 @@ up to 60).
   - Boss sets (B to S): Ogre Chieftain's Trophies, Minotaur Warchief's Harness, Hollow Lich's
     Regalia, Dragon-kin Matriarch's Hoard.
   - The rest are 108 material pieces (a material in all nine kinds, from copper and knotted cord
-    at E to abyssal shell and colossus stone at S) and 16 named pieces, 8 of them quest rewards.
+    at E to abyssal shell and colossus stone at S), 16 named pieces (8 of them quest rewards)
+    and the Hunter's Journal's 18 (`jr_*`, `Wearables.JOURNAL`).
 - **The engine:** a piece's own stats are gear fields. Set bonuses and synergies are
   `activeSets` rows. What's worn counts in a clash (`Sim:clashSides`), in toughness, max
   Vitality and MP. The city reads all of it through `Wearables.hooks.liveOf` (resists against a
