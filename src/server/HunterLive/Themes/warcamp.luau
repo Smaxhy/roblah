@@ -24,8 +24,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Tent Lines", "The Muster Ground", "The Siege Yard", "The Banner Row" }, boss = "The Warlord's Ground", ["break"] = "The Burned Camp" },
-		floor = { rgb(150, 92, 64), M.Ground },
-		wall = { rgb(110, 74, 50), M.Rock },
+		floor = { rgb(105, 64, 45), M.Ground },
+		wall = { rgb(94, 63, 42), M.Rock },
 		trim = { rgb(70, 50, 34), M.Wood },
 		light = rgb(255, 160, 90),
 		bright = 4.2,

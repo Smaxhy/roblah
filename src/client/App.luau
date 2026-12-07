@@ -904,6 +904,18 @@ function App.start()
 		end
 	end
 	ctx.actions.showDecision = ensureDecision
+	-- (UI/GuildInvite) a screen over the card that answers it: the card goes, the choice is made
+	function ctx.actions.answerCard(index: number): any
+		if closeEvent then
+			closeEvent()
+			closeEvent = nil
+		end
+		local res = call("choose", { index = index })
+		if res then
+			applyResponse(res)
+		end
+		return res
+	end
 	-- (v0.18) for tests and the mod menu: where the decision stands on this screen
 	function ctx.actions.decisionState()
 		return {
@@ -1338,7 +1350,8 @@ function App.start()
 	-- House, the Forge, a fight, a scene): the year keys wait for it, and so does a run of years
 	-- (UI/Hud). Returns the name of what's up, or nil.
 	local function overlayOpen(): string?
-		for _, layer in { sheetColumn, modalColumn, clashColumn, partyGui, cinemaGui, introGui } do
+		-- (UI/GuildInvite: a guild's letter is its own layer, over the card it answers)
+		for _, layer in { sheetColumn, modalColumn, clashColumn, partyGui, cinemaGui, introGui, playerGui:FindFirstChild("LifeSimInvite") } do
 			for _, c in layer:GetChildren() do
 				if c:IsA("GuiObject") and c.Visible then
 					return c.Name

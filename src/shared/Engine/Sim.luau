@@ -5054,6 +5054,10 @@ function Sim:forceEvent(life, id: string)
 	end
 	local report = newReport()
 	life.history[id] = life.age
+	-- (BitLeveling) a Gate's or a guild's card gets its {tokens}, as when it comes up by itself
+	if life.gw then
+		HunterWorld.onShow(self, life, event)
+	end
 	self:setActor(life, event)
 	if event.choices then
 		life.pending = id

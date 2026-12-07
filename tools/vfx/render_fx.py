@@ -373,7 +373,8 @@ CAMS = [
 
 
 def render(scene, i, bursts, texmap):
-    eye, at = CAMS[i % len(CAMS)]
+    # (a scene may bring its own camera: tools/vfx/player_fx_sheet.luau)
+    eye, at = scene["cam"] if scene.get("cam") else CAMS[i % len(CAMS)]
     cam = Cam(eye, at)
     cv = Canvas()
     floor(cv, cam)
@@ -406,7 +407,10 @@ def render(scene, i, bursts, texmap):
 
 
 def main():
-    data = json.load(open(os.path.join(SHOTS, "fx_dump.json")))
+    import sys
+    # (`player`: the effects on a Hunter's body, tools/vfx/player_fx_sheet.luau)
+    which = "player_fx" if "player" in sys.argv[1:] else "fx"
+    data = json.load(open(os.path.join(SHOTS, which + "_dump.json")))
     texmap = data.get("texmap", {})
     panels = [render(s, i, data["bursts"], texmap) for i, s in enumerate(data["scenes"])]
     cols = 3
@@ -414,7 +418,7 @@ def main():
     sheet = Image.new("RGB", (cols * W + (cols + 1) * 8, rows * H + (rows + 1) * 8), (20, 20, 26))
     for i, p in enumerate(panels):
         sheet.paste(p, (8 + (i % cols) * (W + 8), 8 + (i // cols) * (H + 8)))
-    path = os.path.join(SHOTS, "fx_sheet.png")
+    path = os.path.join(SHOTS, which + "_sheet.png")
     sheet.save(path)
     print(path)
 

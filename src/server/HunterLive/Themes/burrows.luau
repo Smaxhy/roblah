@@ -5,13 +5,13 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local SAND, RIB, BONE = rgb(196, 160, 104), rgb(170, 134, 86), rgb(226, 214, 186)
+	local SAND, RIB, BONE = rgb(146, 114, 74), rgb(116, 88, 56), rgb(204, 190, 160)
 	return {
 		names = { halls = { "The Ribbed Tunnel", "The Shed Skin", "The Bone Drift", "The Sinkhole" }, boss = "The Maw's Chamber", ["break"] = "The Cave-In" },
-		floor = { rgb(137, 114, 78), M.Sand },
-		wall = { rgb(139, 111, 72), M.Sandstone },
-		roof = { rgb(120, 94, 60), M.Sandstone },
-		trim = { rgb(150, 116, 76), M.Sandstone },
+		floor = { rgb(94, 74, 50), M.Sand },
+		wall = { rgb(100, 76, 48), M.Sandstone },
+		roof = { rgb(52, 38, 26), M.Sandstone },
+		trim = { rgb(178, 142, 94), M.Sandstone },
 		light = rgb(255, 214, 150),
 		door = "light",
 		arch = "arch_rock",
@@ -55,7 +55,7 @@ return function(K)
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a glowing grub in a nest of hanging roots
 			local top = room.floorY + room.H
-			b:deco(V3(5, top - at.Y - 2, 5), CFrame.new(at.X, (top + at.Y + 2) / 2, at.Z), rgb(130, 100, 64), M.Sandstone, { name = "RoofRock", role = "stalactite" })
+			b:deco(V3(5, top - at.Y - 2, 5), CFrame.new(at.X, (top + at.Y + 2) / 2, at.Z), rgb(84, 64, 42), M.Sandstone, { name = "RoofRock", role = "stalactite" })
 			return b:deco(V3(3, 3, 3), CFrame.new(at + V3(0, 0.4, 0)), pale(room.S.light, 0.2), M.Neon, { shape = BALL, name = "Grub", role = "larva_pod" })
 		end,
 		boss = function(b: any, room: any)

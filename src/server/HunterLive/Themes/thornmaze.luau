@@ -15,7 +15,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Briar Walk", "The Rose Turn", "The Topiary Court", "The Dead End" }, boss = "The Heart of the Maze", ["break"] = "The Torn Hedge" },
-		floor = { rgb(133, 125, 109), M.Pebble },
+		floor = { rgb(42, 38, 34), M.Pebble },
 		wall = { rgb(36, 70, 40), M.LeafyGrass },
 		trim = { rgb(60, 44, 36), M.Wood },
 		light = rgb(255, 200, 200),
@@ -58,7 +58,7 @@ return function(K)
 				b:glow((at * CFrame.new(0, 5, 0)).Position, 1.6, ROSE, 30, 1.4, BALL, "glow_bloom")
 			end)
 			-- the gravel path, petals scattered on it
-			b:flat(room, 0, room.D / 2, 18, room.D - 4, rgb(190, 180, 160), M.Pebble)
+			b:flat(room, 0, room.D / 2, 18, room.D - 4, rgb(66, 58, 50), M.Pebble)
 			for _ = 1, 8 do
 				b:flat(room, r(-room.W / 3, room.W / 3), r(10, room.D - 10), 1.2, 0.8, ROSE, M.SmoothPlastic, 0, r(0, 3))
 			end

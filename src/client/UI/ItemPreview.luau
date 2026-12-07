@@ -1,0 +1,580 @@
+--[[
+	ITEM PREVIEW (BitLeveling): any item as a live 3D model in a ViewportFrame, framed by its
+	rarity. The Auction House, the Forge, the sell forms and the item lists show what you'd get
+	this way, not as a line of text.
+
+		ItemPreview.item(parent, item, opts) -> handle
+			item: a gear id ("w_<base>_<stars>[_s]+enchants": a weapon), or a table
+			      { kind = "weapon", id = gearId } | { kind = "crystal" | "core", grade = 1..6 }
+			      | { kind = "accessory", id?, grade? }   (anything else: a plain gem)
+			opts: size (UDim2), position, anchor, order, zIndex, name
+			      spin = true      a slow turntable (off: a still three-quarter view)
+			      drag = false     drag to turn it (the detail views)
+			      frame = true     the rarity frame (its colour, a glow, the stars or SHINY tag)
+			      tag = true       the corner tag (★, ★★, ★★★, SHINY, or the gem's grade)
+			      corner = 8       the frame's corner radius
+			      speed = 0.55     the turn, in radians a second
+			      fit              how far back the camera sits (a weapon 0.74, a gem 1.1)
+		ItemPreview.weapon(parent, gearId, opts)    ItemPreview.gem(parent, kind, grade, opts)
+		ItemPreview.rarity(stars, shiny) -> { color, glow, label, name }
+		ItemPreview.gradeColor(grade) -> Color3
+	handle: { frame (the holder), viewport, setSpin(on), destroy() }
+
+	WEAPONS are Hunter/WeaponModels' own models (the ones the city and the fights draw), on an
+	invisible pair of arms, at their real stars, shine and enchants. The camera turns around the
+	weapon's long axis, so a blade always shows its length. A ViewportFrame draws no particles
+	and no lights, so the element and the rarity show as the viewport's light and the frame's
+	glow instead. CRYSTALS are a faceted cluster and CORES a glowing orb in a ring, in their
+	grade's colour (E grey .. S red). An ACCESSORY is a jewel in its grade's colour.
+
+	Cheap: one model per card, built once; one Heartbeat loop turns every live preview's camera
+	(no parts move), skips the ones not on screen, and forgets a preview when its frame goes.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Theme = require(script.Parent:WaitForChild("Theme"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local C, F = Theme.colors, Theme.fonts
+local new = Kit.new
+
+local ItemPreview = {}
+
+-- ── the shared Hunter modules (found once) ──────────────────────────────────
+local mods: any = nil
+local function hunter(): any
+	if mods == nil then
+		mods = false
+		pcall(function()
+			local shared = ReplicatedStorage:FindFirstChild("LifeSim")
+			local h = shared and shared:FindFirstChild("Hunter")
+			if h then
+				mods = {
+					Weapons = require(h:WaitForChild("Weapons") :: any),
+					WeaponModels = require(h:WaitForChild("WeaponModels") :: any),
+				}
+			end
+		end)
+	end
+	return mods or nil
+end
+ItemPreview.hunter = hunter
+
+-- ── rarity ─────────────────────────────────────────────────────────────────
+local STAR_COLORS = {
+	Color3.fromRGB(150, 178, 220), -- ★ steel blue
+	Color3.fromRGB(178, 120, 255), -- ★★ violet
+	Color3.fromRGB(255, 168, 64), -- ★★★ amber
+}
+local GOLD = Color3.fromRGB(255, 214, 110)
+function ItemPreview.rarity(stars: number?, shiny: boolean?): any
+	local n = math.clamp(math.floor(stars or 1), 1, 3)
+	if shiny then
+		return { color = GOLD, glow = GOLD, label = string.rep("★", n) .. " SHINY", name = "Shiny", stars = n, shiny = true }
+	end
+	return { color = STAR_COLORS[n], glow = STAR_COLORS[n], label = string.rep("★", n), name = ({ "One-star", "Two-star", "Three-star" })[n], stars = n }
+end
+function ItemPreview.gradeColor(grade: number?): Color3
+	return Theme.rankColors[math.clamp(math.floor(grade or 1), 1, 6)]
+end
+
+-- ── a CFrame whose -Z looks along `look` with `up` as near its up as it can be ─────────────
+local function frameOf(pos: Vector3, look: Vector3, up: Vector3): CFrame
+	local back = -look.Unit
+	local right = up:Cross(back)
+	if right.Magnitude < 1e-4 then
+		right = Vector3.new(1, 0, 0)
+	end
+	right = right.Unit
+	local up2 = back:Cross(right)
+	return CFrame.new(pos.X, pos.Y, pos.Z, right.X, up2.X, back.X, right.Y, up2.Y, back.Y, right.Z, up2.Z, back.Z)
+end
+
+-- the box around some parts: their centre, the longest way through them, and how far they reach
+local function shapeOf(parts: { BasePart }): (Vector3, Vector3, number)
+	local pts = {}
+	for _, p in parts do
+		local cf, s = p.CFrame, p.Size / 2
+		for _, sx in { -1, 1 } do
+			for _, sy in { -1, 1 } do
+				for _, sz in { -1, 1 } do
+					table.insert(pts, (cf * CFrame.new(s.X * sx, s.Y * sy, s.Z * sz)).Position)
+				end
+			end
+		end
+	end
+	if #pts == 0 then
+		return Vector3.new(), Vector3.new(0, 1, 0), 1
+	end
+	local sum = Vector3.new()
+	for _, v in pts do
+		sum += v
+	end
+	local c = sum / #pts
+	-- the long axis: the way the points spread most (a few rounds of the power method)
+	local xx, xy, xz, yy, yz, zz = 0, 0, 0, 0, 0, 0
+	for _, v in pts do
+		local d = v - c
+		xx += d.X * d.X
+		xy += d.X * d.Y
+		xz += d.X * d.Z
+		yy += d.Y * d.Y
+		yz += d.Y * d.Z
+		zz += d.Z * d.Z
+	end
+	local a = Vector3.new(0.3, 1, 0.2).Unit
+	for _ = 1, 24 do
+		local nx = xx * a.X + xy * a.Y + xz * a.Z
+		local ny = xy * a.X + yy * a.Y + yz * a.Z
+		local nz = xz * a.X + yz * a.Y + zz * a.Z
+		local v = Vector3.new(nx, ny, nz)
+		if v.Magnitude < 1e-6 then
+			break
+		end
+		a = v.Unit
+	end
+	-- (the point of a blade up: the axis points to the side with more of the item's far end)
+	if a.Y < 0 then
+		a = -a
+	end
+	local r = 0.5
+	for _, v in pts do
+		r = math.max(r, (v - c).Magnitude)
+	end
+	return c, a, r
+end
+
+-- ── the live previews and the one loop that turns them ─────────────────────────────────────
+local live: { any } = {}
+local loop: RBXScriptConnection? = nil
+local clock = 0
+
+local function place(h: any)
+	local dir = h.perp * math.cos(h.angle) + h.side * math.sin(h.angle)
+	local cf = frameOf(h.center + dir * h.dist, -dir, h.axis)
+	h.camera.CFrame = cf * CFrame.Angles(0, 0, h.roll)
+end
+
+local function step(dt: number)
+	clock += dt
+	local keep = {}
+	for _, h in live do
+		if h.dead or h.frame.Parent == nil then
+			h.dead = true
+			continue
+		end
+		table.insert(keep, h)
+		if h.spin and not h.dragging and clock >= (h.holdUntil or 0) then
+			local shown = h.frame.Visible and h.frame.AbsoluteSize.X > 2
+			if shown then
+				h.angle += dt * h.speed
+				place(h)
+			end
+		end
+	end
+	live = keep
+	if #live == 0 and loop then
+		loop:Disconnect()
+		loop = nil
+	end
+end
+
+local function register(h: any)
+	table.insert(live, h)
+	if not loop then
+		local ok, conn = pcall(function()
+			return RunService.Heartbeat:Connect(step)
+		end)
+		if ok then
+			loop = conn
+		end
+	end
+end
+
+-- ── the gem shapes ─────────────────────────────────────────────────────────────────────────
+local function part(model: Instance, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, shape: string?): BasePart
+	local p: BasePart
+	if shape == "wedge" then
+		p = Instance.new("WedgePart")
+	else
+		p = Instance.new("Part")
+		if shape == "ball" then
+			(p :: Part).Shape = Enum.PartType.Ball
+		elseif shape == "cyl" then
+			(p :: Part).Shape = Enum.PartType.Cylinder
+		end
+	end
+	p.Name = name
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CastShadow = false
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = material or Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Parent = model
+	return p
+end
+
+-- a crystal: a cluster of long six-sided shards (each a pair of crossed prisms with a point)
+local function crystal(model: Model, color: Color3, grade: number)
+	local deep = color:Lerp(Color3.new(0, 0, 0), 0.35)
+	local light = color:Lerp(Color3.new(1, 1, 1), 0.45)
+	local shards = {
+		{ 0, 0, 0, 0, 2.6, 0.62 },
+		{ -0.55, -0.35, 0.15, 24, 1.7, 0.42 },
+		{ 0.5, -0.4, -0.1, -28, 1.5, 0.4 },
+		{ 0.15, -0.55, 0.45, -8, 1.1, 0.3 },
+	}
+	-- (a higher grade grows a fuller cluster)
+	local n = math.clamp(1 + math.ceil(grade / 2), 2, 4)
+	for i = 1, n do
+		local s = shards[i]
+		local base = CFrame.new(s[1], s[2], s[3]) * CFrame.Angles(0, math.rad(i * 37), math.rad(s[4]))
+		local len, w = s[5], s[6]
+		for k = 0, 2 do
+			local turn = CFrame.Angles(0, math.rad(k * 60), 0)
+			part(model, "Shard", Vector3.new(w, len, w * 0.58), base * turn * CFrame.new(0, len / 2, 0), if k == 0 then color else deep:Lerp(color, 0.5), Enum.Material.Glass)
+		end
+		-- the point: four wedges meeting at the tip
+		for k = 0, 3 do
+			local turn = CFrame.Angles(0, math.rad(k * 90), 0)
+			part(model, "Point", Vector3.new(w, w * 0.9, w / 2), base * CFrame.new(0, len + w * 0.45, 0) * turn * CFrame.new(0, 0, w / 4), light, Enum.Material.Neon, "wedge")
+		end
+	end
+	-- the rock it grew out of
+	part(model, "Rock", Vector3.new(1.6, 0.4, 1.3), CFrame.new(0, -0.45, 0.05) * CFrame.Angles(0, math.rad(20), 0), Color3.fromRGB(58, 60, 72), Enum.Material.Slate)
+end
+
+-- a core: a glowing orb in a cage of rings
+local function core(model: Model, color: Color3, grade: number)
+	local light = color:Lerp(Color3.new(1, 1, 1), 0.35)
+	part(model, "CoreOrb", Vector3.new(1.3, 1.3, 1.3), CFrame.new(), light, Enum.Material.Neon, "ball")
+	part(model, "CoreShell", Vector3.new(1.7, 1.7, 1.7), CFrame.new(), color, Enum.Material.Glass, "ball").Transparency = 0.55
+	local rings = math.clamp(1 + math.floor(grade / 2), 1, 3)
+	for r = 1, rings do
+		local tilt = CFrame.Angles(math.rad(r * 55), math.rad(r * 30), 0)
+		for k = 0, 11 do
+			local a = math.rad(k * 30)
+			part(model, "Ring", Vector3.new(0.5, 0.09, 0.12), tilt * CFrame.new(math.cos(a) * 1.25, 0, math.sin(a) * 1.25) * CFrame.Angles(0, -a + math.pi / 2, 0), color:Lerp(Color3.fromRGB(255, 230, 170), 0.35), Enum.Material.Metal)
+		end
+	end
+end
+
+-- a jewel: a cut stone in a band (an accessory, until the rig draws it)
+local function jewel(model: Model, color: Color3)
+	for k = 0, 15 do
+		local a = math.rad(k * 22.5)
+		part(model, "Band", Vector3.new(0.42, 0.22, 0.16), CFrame.new(math.cos(a) * 0.95, math.sin(a) * 0.95, 0) * CFrame.Angles(0, 0, a + math.pi / 2), Color3.fromRGB(226, 190, 110), Enum.Material.Metal)
+	end
+	part(model, "Stone", Vector3.new(0.8, 0.8, 0.8), CFrame.new(0, 1.15, 0) * CFrame.Angles(0, math.rad(45), math.rad(45)), color, Enum.Material.Glass)
+	part(model, "StoneCore", Vector3.new(0.42, 0.42, 0.42), CFrame.new(0, 1.15, 0), color:Lerp(Color3.new(1, 1, 1), 0.4), Enum.Material.Neon, "ball")
+end
+
+-- a weapon on an invisible pair of arms; its parts
+local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
+	local H = hunter()
+	if not H then
+		return {}, nil
+	end
+	local base, stars, shiny, enchants = H.Weapons.parse(gearId)
+	if not base then
+		-- (a plain base id works too)
+		if H.Weapons.byId[gearId] then
+			base, stars, shiny, enchants = gearId, 1, false, {}
+		else
+			return {}, nil
+		end
+	end
+	local torso = part(model, "Torso", Vector3.new(2, 2, 1), CFrame.new(), Color3.new(), nil)
+	local right = part(model, "Right Arm", Vector3.new(1, 2, 1), CFrame.new(1.5, 0, 0), Color3.new(), nil)
+	local left = part(model, "Left Arm", Vector3.new(1, 2, 1), CFrame.new(-1.5, 0, 0), Color3.new(), nil)
+	for _, p in { torso, right, left } do
+		p.Transparency = 1
+	end
+	local made = {}
+	pcall(function()
+		made = H.WeaponModels.attach(model, base, stars, shiny)
+		if enchants and #enchants > 0 then
+			H.WeaponModels.enchant(model, enchants)
+		end
+	end)
+	local parts = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d ~= torso and d ~= right and d ~= left then
+			d.Anchored = true
+			-- (a mesh socket is drawn by its cover parts: it's invisible in the game, and here)
+			local fb = d:FindFirstChild("FallbackShape")
+			if fb and fb:IsA("SpecialMesh") and fb.Scale.X < 0.01 then
+				d.Transparency = 1
+			else
+				table.insert(parts, d)
+			end
+		elseif d:IsA("WeldConstraint") then
+			d.Enabled = false
+		end
+	end
+	local _ = made
+	-- a pair (twin blades, a sword and shield): the off hand's piece is brought in beside the
+	-- main one, crossed a little, so the two read as one item and not two far corners
+	local off, main = 0, 0
+	for _, d in parts do
+		if d.CFrame.Position.X < -0.6 then
+			off += 1
+		else
+			main += 1
+		end
+	end
+	if off > 0 and main > 0 then
+		local move = CFrame.new(0.95, 0.2, 0.7) * CFrame.Angles(0, 0, math.rad(-28)) * left.CFrame:Inverse()
+		for _, d in parts do
+			if d.CFrame.Position.X < -0.6 then
+				d.CFrame = move * d.CFrame
+			end
+		end
+	end
+	local el = H.Weapons.ELEMENTS[H.Weapons.elementFor(base, enchants)] or H.Weapons.ELEMENTS.none
+	return parts, { base = base, stars = stars, shiny = shiny, enchants = enchants, element = el }
+end
+
+-- ── the holder: a framed viewport ──────────────────────────────────────────────────────────
+local function holder(parent: Instance?, opts: any, accent: Color3, tagText: string?): (Frame, ViewportFrame)
+	local corner = opts.corner or 8
+	local f = new("Frame", {
+		Name = opts.name or "ItemPreview",
+		BackgroundColor3 = C.panelLo,
+		BorderSizePixel = 0,
+		Size = opts.size or UDim2.fromOffset(120, 120),
+		Position = opts.position or UDim2.new(),
+		AnchorPoint = opts.anchor or Vector2.new(),
+		LayoutOrder = opts.order or 0,
+		ZIndex = opts.zIndex or 1,
+		ClipsDescendants = true,
+	}, {
+		Kit.corner(corner),
+		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(accent:Lerp(C.panel, 0.72), C.panelLo) }),
+	})
+	local z = (opts.zIndex or 1)
+	if opts.frame ~= false then
+		Kit.stroke(accent, 1.5, 0.15).Parent = f
+		-- a soft glow rising from the floor of the frame
+		new("Frame", {
+			Name = "Glow",
+			BackgroundColor3 = accent,
+			BackgroundTransparency = 0.55,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 1),
+			Size = UDim2.fromScale(1, 0.55),
+			ZIndex = z,
+			Parent = f,
+		}, {
+			new("UIGradient", { Rotation = 270, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 1) }) }),
+		})
+	end
+	local vp = new("ViewportFrame", {
+		Name = "View",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Ambient = Color3.fromRGB(150, 156, 176),
+		LightColor = Color3.fromRGB(255, 250, 240),
+		LightDirection = Vector3.new(-0.5, -1, -0.6),
+		ZIndex = z + 1,
+		Parent = f,
+	})
+	if opts.tag ~= false and tagText and tagText ~= "" then
+		new("TextLabel", {
+			Name = "Tag",
+			BackgroundColor3 = C.shade,
+			BackgroundTransparency = 0.25,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, -4, 0, 4),
+			Size = UDim2.fromOffset(0, 16),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = tagText,
+			FontFace = F.display,
+			TextSize = 11,
+			TextColor3 = accent,
+			ZIndex = z + 2,
+			Parent = f,
+		}, { Kit.corner(4), Kit.padding(0, 5, 0, 5) })
+	end
+	if parent then
+		f.Parent = parent
+	end
+	return f, vp
+end
+
+-- point the camera at what's in the viewport, and start it turning
+local function frameUp(f: Frame, vp: ViewportFrame, model: Model, parts: { BasePart }, opts: any, roll: number, fit: number): any
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 30
+	cam.Parent = vp
+	vp.CurrentCamera = cam
+	model.Parent = vp
+	local c, a, r = shapeOf(parts)
+	-- the view across the long axis
+	local ref = if math.abs(a.Z) < 0.9 then Vector3.new(0, 0, 1) else Vector3.new(1, 0, 0)
+	local perp = (ref - a * ref:Dot(a)).Unit
+	local side = a:Cross(perp).Unit
+	local h = {
+		frame = f,
+		viewport = vp,
+		camera = cam,
+		center = c,
+		axis = a,
+		perp = perp,
+		side = side,
+		-- (fit: how far back, against the bounding sphere; a blade across the view can come in close)
+		dist = r / math.sin(math.rad(cam.FieldOfView / 2)) * (opts.fit or fit),
+		angle = math.rad(-35),
+		roll = roll,
+		speed = opts.speed or 0.55,
+		spin = opts.spin ~= false,
+	}
+	place(h)
+	function h.setSpin(on: boolean)
+		h.spin = on
+	end
+	function h.destroy()
+		h.dead = true
+		f:Destroy()
+	end
+	-- drag to turn it
+	if opts.drag then
+		vp.Active = true
+		local last: Vector3? = nil
+		vp.InputBegan:Connect(function(input: InputObject)
+			local t = input.UserInputType
+			if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+				h.dragging = true
+				last = input.Position
+			end
+		end)
+		vp.InputChanged:Connect(function(input: InputObject)
+			if not h.dragging or not last then
+				return
+			end
+			local t = input.UserInputType
+			if t == Enum.UserInputType.MouseMovement or t == Enum.UserInputType.Touch then
+				local dx = input.Position.X - last.X
+				last = input.Position
+				h.angle -= dx * 0.012
+				place(h)
+			end
+		end)
+		vp.InputEnded:Connect(function(input: InputObject)
+			local t = input.UserInputType
+			if t == Enum.UserInputType.MouseButton1 or t == Enum.UserInputType.Touch then
+				h.dragging = false
+				last = nil
+				h.holdUntil = clock + 2.5
+			end
+		end)
+	end
+	if h.spin or opts.drag then
+		register(h)
+	end
+	return h
+end
+
+-- ── the public calls ───────────────────────────────────────────────────────────────────────
+function ItemPreview.weapon(parent: Instance?, gearId: string, opts: any?): any
+	opts = opts or {}
+	local model = Instance.new("Model")
+	model.Name = "Item"
+	local parts, info = weaponModel(model, gearId)
+	local rar = ItemPreview.rarity(info and info.stars or 1, info and info.shiny)
+	local f, vp = holder(parent, opts, rar.color, rar.label)
+	if info then
+		-- the element's light, and its colour in the glow
+		local el = info.element.color
+		local elc = Color3.fromRGB(el[1], el[2], el[3])
+		vp.LightColor = Color3.fromRGB(255, 250, 240):Lerp(elc, 0.25)
+		vp.Ambient = Color3.fromRGB(140, 146, 168):Lerp(elc, 0.18)
+		local glow = f:FindFirstChild("Glow") :: Frame?
+		if glow then
+			glow.BackgroundColor3 = rar.color:Lerp(elc, if info.shiny then 0.2 else 0.45)
+		end
+	end
+	if #parts == 0 then
+		-- (no model: a plain gem in the rarity's colour, so the card still has something)
+		jewel(model, rar.color)
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 1 then
+				table.insert(parts, d)
+			end
+		end
+	end
+	return frameUp(f, vp, model, parts, opts, math.rad(-38), 0.74)
+end
+
+function ItemPreview.gem(parent: Instance?, kind: string, grade: number?, opts: any?): any
+	opts = opts or {}
+	local g = math.clamp(math.floor(grade or 1), 1, 6)
+	local color = ItemPreview.gradeColor(g)
+	local f, vp = holder(parent, opts, color, Theme.rankLetters[g] .. (if kind == "core" then " CORE" elseif kind == "crystal" then " CRYSTAL" else ""))
+	vp.LightColor = Color3.fromRGB(255, 250, 240):Lerp(color, 0.2)
+	vp.Ambient = Color3.fromRGB(130, 136, 160):Lerp(color, 0.3)
+	local model = Instance.new("Model")
+	model.Name = "Item"
+	if kind == "core" then
+		core(model, color, g)
+	elseif kind == "crystal" then
+		crystal(model, color, g)
+	else
+		jewel(model, color)
+	end
+	local parts = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	local h = frameUp(f, vp, model, parts, opts, 0, 1.1)
+	-- (a gem stands upright: turn it around the world's up, not its own long way)
+	h.axis = Vector3.new(0, 1, 0)
+	h.perp = Vector3.new(0, 0.28, 1).Unit
+	h.perp = (h.perp - h.axis * h.perp:Dot(h.axis)).Unit
+	h.side = h.axis:Cross(h.perp).Unit
+	place(h)
+	return h
+end
+
+function ItemPreview.item(parent: Instance?, item: any, opts: any?): any
+	if type(item) == "string" then
+		if string.sub(item, 1, 2) == "w_" then
+			return ItemPreview.weapon(parent, item, opts)
+		end
+		return ItemPreview.gem(parent, "accessory", 1, opts)
+	end
+	if type(item) ~= "table" then
+		return ItemPreview.gem(parent, "accessory", 1, opts)
+	end
+	local kind = item.kind or item.k
+	if kind == "weapon" or kind == "w" then
+		return ItemPreview.weapon(parent, item.id or item.item or "", opts)
+	elseif kind == "crystal" or kind == "c" or kind == "core" or kind == "k" then
+		local k = if kind == "core" or kind == "k" then "core" else "crystal"
+		return ItemPreview.gem(parent, k, item.grade or item.g, opts)
+	end
+	return ItemPreview.gem(parent, "accessory", item.grade or item.g or 1, opts)
+end
+
+-- (for tests and the screen rig: how many previews are turning)
+function ItemPreview.liveCount(): number
+	local n = 0
+	for _, h in live do
+		if not h.dead and h.frame.Parent ~= nil then
+			n += 1
+		end
+	end
+	return n
+end
+
+return ItemPreview

@@ -5,13 +5,13 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local CRYSTAL, STONE = rgb(200, 220, 255), rgb(214, 214, 224)
+	local CRYSTAL, STONE = rgb(200, 220, 255), rgb(160, 160, 168)
 	local PANES = { rgb(255, 90, 140), rgb(90, 180, 255), rgb(170, 110, 255), rgb(120, 255, 210), rgb(255, 210, 100) }
 	return {
 		names = { halls = { "The Nave of Light", "The Prism Aisle", "The Choir", "The Chapter House" }, boss = "The Crystal Altar", ["break"] = "The Shattered Nave" },
-		floor = { rgb(144, 144, 153), M.Marble },
-		wall = { rgb(148, 156, 175), M.Glass },
-		roof = { rgb(120, 110, 170), M.Glass },
+		floor = { rgb(69, 69, 74), M.Marble },
+		wall = { rgb(96, 101, 114), M.Glass },
+		roof = { rgb(66, 61, 94), M.Glass },
 		trim = { rgb(230, 236, 250), M.Marble },
 		light = rgb(220, 200, 255),
 		door = "slab",
