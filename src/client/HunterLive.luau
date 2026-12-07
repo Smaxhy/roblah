@@ -1680,6 +1680,104 @@ function HunterLive.start(opts: any?)
 			hud:moment({ title = "A POTION SAVED YOU", sub = "That blow would have been the end.", color = K.heal, hold = 1.6 })
 		end
 	end
+	-- ── GOING IN TOGETHER (server/HunterLive/Dungeon) ──
+	-- a fork left open ({ left, name }), or the party split at it ({ split, who })
+	function COMBAT_FX.fork(d: any)
+		if d.split then
+			hud:moment({ title = "THE PARTY SPLITS", sub = "Each side fights its own. You meet past it.", color = K.gold, hold = 2 })
+		else
+			hud:moment({ title = "THE WAY FORKS", sub = string.format("The other side stays open %ds: go that way to split.", tonumber(d.left) or 15), color = K.gold, hold = 2.2 })
+		end
+	end
+	-- what you found, yours alone
+	function COMBAT_FX.loot(d: any)
+		hud:loot(d)
+		if d.at and near(d.at) then
+			sound("city.crystal", v3(d.at), 0.7, if d.what == "chest" then 0.9 else 1.1)
+		end
+	end
+	-- you're carried through this Gate: { line, gap, share }
+	function COMBAT_FX.carried(d: any)
+		hud:moment({ title = "YOU'RE BEING CARRIED", sub = string.format("You keep %d%% of what it pays. Stay close to your party.", tonumber(d.share) or 0), color = K.gold, hold = 3 })
+	end
+	-- someone is down ({ player, name, at }), or helped back up ({ player, by, name, byName })
+	function COMBAT_FX.down(d: any)
+		if mine(d) then
+			hud:moment({ title = "YOU'RE DOWN", sub = "A teammate can help you up.", color = K.danger, hold = 2 })
+		end
+	end
+	function COMBAT_FX.revived(d: any)
+		if mine(d) then
+			hud:moment({ title = "BACK ON YOUR FEET", sub = string.format("%s helped you up.", tostring(d.byName or "A teammate")), color = K.heal, hold = 2 })
+		elseif d.by == player.UserId then
+			hud:moment({ title = "HELPED UP", sub = tostring(d.name or "Your teammate") .. " is back on their feet.", color = K.heal, hold = 1.6 })
+		end
+		if d.at and near(d.at) then
+			pcall(CombatFx.potion, v3(d.at) + Vector3.new(0, 3, 0), nil)
+		end
+	end
+	-- you pulled out and the others fight on: your own results
+	function COMBAT_FX.groupResults(d: any)
+		hud:groupResults(d)
+	end
+	-- PERSONAL LOOT, as you see it: a crystal you've taken is gone for you (the others still see
+	-- theirs: its TakenBy), a chest you've opened goes dark for you (OpenedBy), and the prompt
+	-- where you fell isn't yours to hold (HelpUp's Downed). About twice a second.
+	local hiddenFor: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+	local takenAt = 0
+	local function promptsOn(holder: Instance, on: boolean)
+		for _, pp in holder:GetDescendants() do
+			if pp:IsA("ProximityPrompt") then
+				pp.Enabled = on
+			end
+		end
+	end
+	local function hideTaken()
+		local now = os.clock()
+		if now - takenAt < 0.5 then
+			return
+		end
+		takenAt = now
+		local tag = "," .. tostring(player.UserId) .. ","
+		local function took(x: Instance, attr: string): boolean
+			local by = x:GetAttribute(attr)
+			return type(by) == "string" and string.find(by, tag, 1, true) ~= nil
+		end
+		local live = Workspace:FindFirstChild("BitLevelingLive")
+		local crystals = live and live:FindFirstChild("Crystals")
+		for _, c in (crystals and crystals:GetChildren()) or {} do
+			if c:IsA("BasePart") and not hiddenFor[c] and took(c, "TakenBy") then
+				hiddenFor[c] = true
+				c.LocalTransparencyModifier = 1
+				promptsOn(c, false)
+				for _, l in c:GetChildren() do
+					if l:IsA("Light") then
+						l.Enabled = false
+					end
+				end
+			end
+		end
+		local dungeons = Workspace:FindFirstChild("Dungeons")
+		for _, m in (dungeons and dungeons:GetChildren()) or {} do
+			if not hiddenFor[m] then
+				if m:GetAttribute("Chest") ~= nil and took(m, "OpenedBy") then
+					hiddenFor[m] = true
+					promptsOn(m, false)
+					local glow = m:FindFirstChild("Glow")
+					if glow and glow:IsA("BasePart") then
+						glow.LocalTransparencyModifier = 1
+						local l = glow:FindFirstChildWhichIsA("Light")
+						if l then
+							l.Enabled = false
+						end
+					end
+				elseif m:GetAttribute("Downed") == player.UserId then
+					hiddenFor[m] = true
+					promptsOn(m, false)
+				end
+			end
+		end
+	end
 	function HunterLive.onCombat(d: any)
 		-- a duel fought for real (server/HunterLive/Arena: { arena = ... }) is shown the way a
 		-- dungeon is, with the other Hunter as the one to bring down
@@ -2156,15 +2254,25 @@ function HunterLive.start(opts: any?)
 					local party = nil
 					local inside = ch:GetAttribute("Dungeon")
 					if dungeon and inside ~= nil then
+						-- (going in together: who of them is down, who is carried; dungeon.team)
+						local team = {}
+						for _, t in (type(dungeon.team) == "table" and dungeon.team) or {} do
+							if type(t) == "table" and t.userId then
+								team[t.userId] = t
+							end
+						end
 						for _, other in Players:GetPlayers() do
 							local och = if other ~= player then other.Character else nil
 							if och and och:GetAttribute("Dungeon") == inside then
 								local oh = och:FindFirstChildOfClass("Humanoid")
+								local t = team[other.UserId]
 								party = party or {}
-								table.insert(party, { name = other.DisplayName, rank = och:GetAttribute("Rank"), class = och:GetAttribute("Class"), hp = if oh then oh.Health else 0, maxHp = if oh then oh.MaxHealth else 1, down = oh == nil or oh.Health <= 0 })
+								table.insert(party, { name = other.DisplayName, rank = och:GetAttribute("Rank"), class = och:GetAttribute("Class"), hp = if oh then oh.Health else 0, maxHp = if oh then oh.MaxHealth else 1, down = oh == nil or oh.Health <= 0 or (t ~= nil and t.state == "down"), carried = och:GetAttribute("Carried") or (t and t.carried) or nil })
 							end
 						end
 					end
+					-- (personal loot: what you've taken is gone for you alone)
+					hideTaken()
 					-- (and the raid party that came in with you: dungeon.party, from the server)
 					if dungeon and type(dungeon.party) == "table" then
 						for _, a in dungeon.party do

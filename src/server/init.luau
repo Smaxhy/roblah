@@ -581,6 +581,8 @@ function Server.start()
 			end
 		end
 		lantern.lunacy = Progress.onLifeEnd(data, #fresh)
+		-- (BitLeveling) the Hunter's Journey: renown, heirlooms, perks, the collection book (Legacy.luau)
+		lantern.legacy = if Content.legacy then Content.legacy.onLifeEnd(sim, life, data) else nil
 		table.insert(data.lanterns, 1, lantern)
 		-- every finished life earns a surname roll
 		data.rolls = (data.rolls or 0) + 1
@@ -928,6 +930,8 @@ function Server.start()
 			modeId = mode.id
 		end
 		local surname, surnameTraits = Surnames.forLife(data)
+		-- (BitLeveling) a house of renown may choose where its next life is born (Legacy.luau)
+		district = if Content.legacy and not shared then Content.legacy.birthplace(data, district, Content.districts) else district
 		local seed = (os.time() * 7919 + player.UserId * 104729 + math.random(1, 1000000)) % 2147483646 + 1
 		local life, report = sim:newLife({
 			seed = seed,
@@ -958,6 +962,10 @@ function Server.start()
 			difficulty = (shared and shared.difficulty) or difficulty or data.difficulty,
 		})
 		data.life = life
+		-- (BitLeveling) what the house hands down: perks, an heirloom (Legacy.luau)
+		if Content.legacy then
+			Content.legacy.onLifeStart(sim, life, data, report)
+		end
 		-- the sins this life was dealt lean the family's next talent the same way
 		if Content.affinityRoll and life.affinities then
 			data.affinities = table.clone(life.affinities)
@@ -1282,6 +1290,9 @@ function Server.start()
 			return { ok = false, error = "That heir can't continue." }
 		end
 		data.life = life
+		if Content.legacy then
+			Content.legacy.onLifeStart(sim, life, data, report)
+		end
 		data.livesPlayed = (data.livesPlayed or 0) + 1
 		syncLinks(session)
 		sim:takeNews(life)
@@ -1518,6 +1529,8 @@ function Server.start()
 	HunterForge.install(S)
 	-- (BitLeveling) bonds with everyone you meet, and a party of NPCs (server/HunterParty)
 	require(script.HunterParty).install(S)
+	-- (BitLeveling) the Hunter's Journey: the Journal and the Legacy book (server/HunterJourney)
+	require(script.HunterJourney).install(S)
 
 	-- ── request plumbing ────────────────────────────────────────────────────
 

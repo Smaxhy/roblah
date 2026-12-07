@@ -5,7 +5,9 @@
 	  1. the catalog: 150+ pieces, ids and names unique, every slot kind at every grade band,
 	     12 to 20 sets of 3 to 5 pieces with bonuses at 2, 3 (and 5) pieces; a piece's stats fit
 	     its budget; its visual (when it has one) is a real accessory; nothing canon, nothing
-	     that isn't Roblox-safe
+	     that isn't Roblox-safe; the Hunter's Journey's jr_* wearables are all pieces here (its
+	     ids, names, slots), none pending, never in a drop pool, a roll or the Jeweller's stock,
+	     and a claimed one reaches the life and trades on the Auction House
 	  2. the drop odds: what the gear page says is what the dice do (a Gate, a boss room, a
 	     chest, the rarities, one grade lower), and nothing is sold for Robux
 	  3. the economy: worth by grade and rarity against an hour's income and a weapon's worth
@@ -56,11 +58,11 @@ for _, w in W.list do
 		table.insert(dup, w.id)
 	end
 	ids[w.id], names[w.name] = true, true
-	if string.sub(w.id, 1, 3) ~= "wr_" then
+	if string.sub(w.id, 1, 3) ~= "wr_" and not (w.journal and string.sub(w.id, 1, 3) == "jr_") then
 		table.insert(dup, w.id .. " (not wr_)")
 	end
 end
-check(#dup == 0, "ids and names are unique, every id starts wr_", table.concat(dup, ", "))
+check(#dup == 0, "ids and names are unique, every id starts wr_ (the Journal's own jr_)", table.concat(dup, ", "))
 -- every kind, at low, mid and high grades
 local band = {}
 for _, w in W.list do
@@ -130,7 +132,91 @@ for _, s in W.sets do
 	end
 end
 check(inEngine == #W.sets, "every set is in the engine (pack.gear.sets)", inEngine)
-print(string.format("        %d sets, %d set pieces, %d others (%d quest pieces: %s)", #W.sets, setPieces, #W.list - setPieces, #W.QUEST, table.concat(W.QUEST, ", ")))
+print(string.format("        %d sets, %d set pieces, %d others (%d quest pieces: %s; %d the Journal's)", #W.sets, setPieces, #W.list - setPieces, #W.QUEST, table.concat(W.QUEST, ", "), #W.JOURNAL))
+-- the Hunter's Journey gives wearables by its own ids: every one is a real piece here, under
+-- the same name and slot, and the Journal no longer calls it pending
+local journal = pack.journey
+if journal and journal.D and journal.D.WEARABLES then
+	local off, pendingN, n = {}, 0, 0
+	for id, jw in journal.D.WEARABLES do
+		n += 1
+		local w = W.byId[id]
+		if not w then
+			table.insert(off, id .. " (missing)")
+		elseif w.name ~= jw.name or w.slot ~= (if jw.slot == "ears" then "ear" elseif jw.slot == "rings" then "ring" else jw.slot) or not w.journal or w.source ~= "quest" or w.shop then
+			table.insert(off, id .. " (" .. w.name .. ", " .. w.slot .. ")")
+		end
+		local _, pending = journal.wearable(id)
+		if pending then
+			pendingN += 1
+		end
+	end
+	check(#off == 0 and n == #W.JOURNAL, string.format("the Journal's %d wearables are pieces here, by its ids, names and slots, never dropped or sold", n), table.concat(off, ", "))
+	check(pendingN == 0, "and the Journal holds none of them pending", pendingN)
+	-- never in a drop: not a Gate's or a boss's pool, not a set, not a roll, not the Jeweller's
+	local leaks = {}
+	local function leak(id: any, where: string)
+		local w = type(id) == "string" and W.byId[id]
+		if w and w.journal then
+			leaks[id .. " (" .. where .. ")"] = true
+		end
+	end
+	for g = 1, 6 do
+		for r, ids in W.dropPool[g] do
+			for _, id in ids do
+				leak(id, "drop pool " .. g .. " " .. r)
+			end
+		end
+		for _, id in W.bossPool[g] do
+			leak(id, "boss pool " .. g)
+		end
+	end
+	for _, st in W.sets do
+		for _, id in st.pieces do
+			leak(id, "set " .. st.id)
+		end
+	end
+	local seq = 0
+	local function rnd(): number
+		seq += 1
+		return (seq * 0.6180339887) % 1
+	end
+	local themes = { "ice", "lavatube", "bog", "stormpeak", "graveyard" }
+	for i = 1, 6000 do
+		local kind = ({ "gate", "boss", "chest" })[i % 3 + 1]
+		leak(W.rollDrop(math.random, (i % 6) + 1, kind, themes[i % #themes + 1]), "a roll")
+		leak(W.pieceAt(rnd, (i % 6) + 1), "pieceAt")
+	end
+	local stockN = 0
+	for _, form in { "civilian", "hunter_e", "hunter_c", "hunter_a", "hunter_s" } do
+		for y = 0, 24 do
+			local l = sim:newLife({ seed = 7400 + y, difficulty = "normal" })
+			l.form = form
+			l.year = (l.year or 0) + y
+			for _, id in hooks.stock(sim, l) do
+				stockN += 1
+				leak(id, "the Jeweller's stock")
+			end
+		end
+	end
+	local leakList = {}
+	for k in leaks do
+		table.insert(leakList, k)
+	end
+	check(#leakList == 0, string.format("none of them drops or is stocked (every pool, every set, 6000 rolls, %d pieces of the Jeweller's stock)", stockN), table.concat(leakList, ", "))
+	-- claimed, it's a piece the life has (worn when its slot is free, else the wardrobe)
+	local life = sim:newLife({ seed = 7301, difficulty = "normal" })
+	journal.give(sim, life, { wearable = "jr_guild_pin" }, nil, nil, nil)
+	local worn = life.gear and life.gear.neck == "jr_guild_pin"
+	local kept = table.find(life.wardrobe or {}, "jr_guild_pin") ~= nil
+	check(worn or kept, "a Journal reward reaches the life as a real piece (" .. (if worn then "worn" elseif kept then "in the wardrobe" else "nowhere") .. ")")
+	-- and trades on the Auction House like any piece
+	local items = Items.bind(Weapons, Forge, pack.gear)
+	local item = items.fromRequest({ kind = "accessory", gear = "jr_guild_pin" })
+	check(item ~= nil and items.valid(item) and items.worth(item) == W.worth("jr_guild_pin") and items.code(item) == "a:jr_guild_pin", "and trades on the Auction House like any piece", item and items.code(item))
+else
+	check(false, "the pack has the Hunter's Journey (pack.journey.D.WEARABLES)")
+end
 -- budgets and caps
 local over = {}
 for _, w in W.list do

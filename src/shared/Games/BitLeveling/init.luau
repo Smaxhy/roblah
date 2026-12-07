@@ -13,4 +13,7 @@ local forge = hunter and hunter:FindFirstChild("Forge")
 if forge then
 	require(forge :: any).installGear(pack)
 end
+-- (the Hunter's Journey) the Journal, the legacy across lives and the collection book
+pack.journey = require(script:WaitForChild("Journey"))
+pack.legacy = require(script:WaitForChild("Legacy"))
 return pack

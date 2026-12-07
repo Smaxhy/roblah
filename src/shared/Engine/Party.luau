@@ -41,6 +41,8 @@
 local Rng = require(script.Parent.Rng)
 local Effects = require(script.Parent.Effects)
 local HW = require(script.Parent.HunterWorld)
+-- (BitLeveling) a party member of the Gate's rank carrying you through it: Engine/Carry's rules
+local Carry = require(script.Parent.Carry)
 
 local Party = {}
 
@@ -735,7 +737,8 @@ end
 function Party.fame(sim: any, life: any): number
 	local gw = life.gw
 	local c = gw and gw.counts or {}
-	local score = (c.saved or 0) * 2 + (c.raids or 0) + (c.red or 0) * 3 + (c.double or 0) * 4 + math.floor((life.renown or 0) / 10)
+	-- (BitLeveling: the Hunters you carried through Gates count too; server/HunterLive/Dungeon)
+	local score = (c.saved or 0) * 2 + (c.raids or 0) + (c.red or 0) * 3 + (c.double or 0) * 4 + (c.carries or 0) + math.floor((life.renown or 0) / 10)
 	if life.career then
 		score += (life.career.rank or 1) - 1
 	end
@@ -1090,6 +1093,22 @@ function Party.support(sim: any, life: any, spec: any): any
 	sup.heads = math.floor(sup.heads + 0.5)
 	sup.absorb = math.floor(sup.absorb * 100 + 0.5) / 100
 	sup.share = math.min(0.6, math.floor(sup.share * 100 + 0.5) / 100)
+	-- (BitLeveling) CARRIED: a fight in a Gate over your own rank, with someone beside you who
+	-- holds it. The card says so, and a win keeps only your share (Engine/Carry; afterClash)
+	if fight then
+		local mine = HW.playerRank(sim, life)
+		if Carry.gap(mine, gate) > 0 then
+			local by = nil
+			for _, w in sup.who do
+				if (w.rank or 0) >= gate and (not by or (w.rank or 0) > (by.rank or 0)) then
+					by = w
+				end
+			end
+			if by then
+				sup.carried = { by = by.first, rank = by.rank, own = mine, share = Carry.share(mine, gate) }
+			end
+		end
+	end
 	return sup
 end
 
@@ -1116,6 +1135,10 @@ function Party.supportText(sim: any, sup: any): string?
 		table.insert(bits, math.floor(sup.absorb * 100 + 0.5) .. "% less of what you lose")
 	end
 	local share = if sup.share > 0 then string.format(" Their shares: %d%% of the take.", math.floor(sup.share * 100 + 0.5)) else ""
+	-- (BitLeveling) carried through it: said on the card, before you choose
+	if sup.carried then
+		share ..= " " .. Carry.words(sup.carried.own, sup.rank, sup.carried.by)
+	end
 	return string.format("With you: %s. %s.%s", table.concat(names, ", "), if #bits > 0 then table.concat(bits, ", ") else "Moral support", share)
 end
 
@@ -1133,7 +1156,7 @@ function Party.netted(result: any, sup: any): any
 		return result
 	end
 	local out = table.clone(result)
-	local keep = 1 - sup.share
+	local keep = (1 - sup.share) * (if sup.carried then sup.carried.share else 1)
 	local function cut(n: number): number
 		return if n > 0 then math.max(0, math.floor(n * keep + 0.5)) else n
 	end
@@ -1219,6 +1242,17 @@ function Party.afterClash(sim: any, life: any, spec: any, sup: any, won: boolean
 	end
 	local gate, kind = sup.rank or 1, sup.kind or "raid"
 	local mine = HW.playerRank(sim, life)
+	-- (BitLeveling) carried through it: a win keeps your share of the take, the rest is the
+	-- carrier's (Engine/Carry). The party's own shares below come out of what's left.
+	if won and sup.carried and gained and gained > 0 then
+		local keep = math.floor(gained * sup.carried.share + 0.5)
+		local back = gained - keep
+		if back > 0 then
+			life.money = math.max(0, (life.money or 0) - back)
+			gained = keep
+			sim:push(life, report, { kind = "system", tone = "neutral", text = string.format("%s carried you through it. You keep %d%% of the take: %d of %d.", tostring(sup.carried.by), math.floor(sup.carried.share * 100 + 0.5), keep, keep + back) })
+		end
+	end
 	local risk = KIND_RISK[kind] or KIND_RISK.raid
 	local fight = spec.fight == true
 	if not won and (sup.absorb or 0) > 0 then

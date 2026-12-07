@@ -47,6 +47,9 @@
 		the Jeweller             ten pieces a year (Common to Epic, never Legendary or a boss
 		                         set's), at 1.6x their worth; buys back at 35%
 		quests                   Wearables.QUEST (the story's rewards, by id: result.gear)
+		the Journal              Wearables.JOURNAL: the Hunter's Journey's rewards, under the
+		                         Journal's own ids and names (Games/BitLeveling/JourneyQuests
+		                         .WEARABLES), so they reach the wardrobe as real pieces
 		the Auction House        item kind "accessory" (server/AuctionHouse/Items.luau)
 	WORTH (million won), fitted to Hunter/Forge's economy: WORTH[grade] x RARITY_WORTH.
 
@@ -135,7 +138,7 @@ end
 Wearables.VISUAL_SLOTS = {
 	head = { "head" },
 	face = { "face", "mask" },
-	neck = { "neck" },
+	neck = { "neck", "chest" }, -- (a pin or a medal shows on the chest)
 	ear = { "ear", "ears" },
 	wrists = { "wrist", "wrists" },
 	hands = { "hands", "glove", "gloves" },
@@ -387,6 +390,47 @@ local NAMED = {
 }
 Wearables.QUEST = {}
 
+-- THE JOURNAL'S: the Hunter's Journey gives these, by these ids (Games/BitLeveling/JourneyQuests
+-- .WEARABLES holds the same names, slots and lines; tests/wearables_check holds them in step).
+-- Never dropped or sold by the Jeweller (source "quest": every drop pool and the stock skip it);
+-- they trade on the Auction House like any piece. Modest for their rank band: the grade is the
+-- quest's band (the twilight's keepsakes D, so anyone can wear them), Rare or Epic, never
+-- Legendary. { id, name, slot, grade, rarity, class, mix, desc, synergy? }
+local JOURNAL = {
+	{ "jr_roster_armband", "Roster Armband", "wrists", 1, "uncommon", "any", { "vit", "str" }, "The band the Association hands out on raid mornings. You never gave yours back." },
+	{ "jr_guild_pin", "Guild Collar Pin", "neck", 2, "uncommon", "any", { "cha", "vit" }, "Your guild's crest, small enough to wear to dinner." },
+	{ "jr_warden_belt", "Warden's Belt", "waist", 2, "rare", "any", { "vit", "cha", "hp" }, "Hi-vis webbing with a torch, a whistle and a first-aid pouch. The evacuation wardens' only uniform." },
+	{ "jr_elders_shawl", "Elder's Shawl", "back", 2, "epic", "any", { "vit", "regen", "cha" }, "Knitted by three generations. Each one added a row." },
+	{ "jr_journal_satchel", "Journal Satchel", "waist", 2, "epic", "any", { "int", "lck" }, "A worn satchel with your Journal in it, every page full." },
+	{ "jr_house_banner", "House Banner Cape", "back", 2, "epic", "any", { "cha", "str", "vit" }, "Your house's colours, worn on a raid. Your grandparents would be insufferable about it." },
+	{ "jr_press_scarf", "Press-Night Scarf", "neck", 3, "rare", "any", { "cha", "lck" }, "What you wore the night the evening news ran your name. It still smells of camera flash." },
+	{ "jr_fighter_crest", "Fighter's Crest", "head", 5, "rare", "fighter", { "str", "cha" }, "A plain headband with a steel plate. Fighters who reach the top wear it to train.", "warlord" },
+	{ "jr_mage_circlet", "Mage's Circlet", "head", 5, "rare", "mage", { "int", "mana" }, "A thin silver circlet set with a cold blue crystal.", "starcaller" },
+	{ "jr_assassin_hood", "Ghost-Step Hood", "head", 5, "rare", "assassin", { "agi", "crit" }, "Grey, light, and quieter than it has any right to be.", "nightblade" },
+	{ "jr_tanker_bracers", "Door-Holder Bracers", "wrists", 5, "rare", "tanker", { "vit", "guard" }, "Two heavy bracers, scuffed flat on the outside. Tankers say they're for leaning on doors.", "aegis" },
+	{ "jr_ranger_quiver", "Long-Shot Quiver", "back", 5, "rare", "ranger", { "agi", "critDmg" }, "A quiver with a tally carved down its side.", "tactician" },
+	{ "jr_healer_sash", "Mender's Sash", "waist", 5, "rare", "healer", { "mp", "regen" }, "White with one green stripe for every hundred people patched up.", "beacon" },
+	{ "jr_vanguard_mantle", "Vanguard Mantle", "back", 5, "epic", "any", { "str", "vit", "hp" }, "A short mantle in A-rank orange, given to those who passed the A-rank trial." },
+	{ "jr_crisis_medal", "Crisis Medal", "neck", 5, "epic", "any", { "cha", "vit", "guard" }, "A medal on a plain ribbon, with a bar for every national crisis you answered." },
+	{ "jr_second_dawn_gloves", "Second-Dawn Gloves", "hands", 5, "epic", "any", { "critDmg", "str", "agi" }, "One plain, one bright, like the blade they were made to go with." },
+	{ "jr_pillar_cloak", "Pillar Cloak", "back", 6, "epic", "any", { "vit", "hp", "guard" }, "A long cloak in S-rank red. The Association has made very few." },
+	{ "jr_crown_circlet", "Circlet of the Hollow Court", "head", 6, "epic", "any", { "int", "mp", "mana" }, "A circlet with no gem. The gem is in a museum. The circlet is yours." },
+}
+Wearables.JOURNAL = {}
+-- their looks (Hunter/Accessories ids, read only) where the nearest of the slot would read wrong;
+-- the rest take the nearest, as every piece does
+local JOURNAL_LOOK = {
+	jr_guild_pin = "acc_licence_pin",
+	jr_crisis_medal = "acc_valour_medal",
+	jr_warden_belt = "acc_bandage_pouch",
+	jr_elders_shawl = "acc_saint_stole",
+	jr_house_banner = "acc_sage_stole",
+	jr_journal_satchel = "acc_pocket_grimoire",
+	jr_crown_circlet = "acc_halo_circlet",
+	jr_vanguard_mantle = "acc_gatebreaker_mantle",
+	jr_pillar_cloak = "acc_titanhide_mantle",
+}
+
 local RARITIES = Wearables.RARITIES
 local function rarityShift(r: string, step: number): string
 	local i = math.clamp((Wearables.RARITY_RANK[r] or 1) + step, 1, #RARITIES)
@@ -460,6 +504,28 @@ for _, n in NAMED do
 		table.insert(Wearables.QUEST, w.id)
 		w.quest = true
 	end
+end
+
+for _, n in JOURNAL do
+	local w = add({
+		id = n[1],
+		name = n[2],
+		slot = n[3],
+		grade = n[4],
+		rarity = n[5],
+		class = n[6],
+		mix = n[7],
+		desc = n[8],
+		synergy = n[9],
+		source = "quest",
+		shop = false,
+		named = true,
+		quest = true,
+		journal = true,
+		look = JOURNAL_LOOK[n[1]],
+		color = { 200, 170, 110 },
+	})
+	table.insert(Wearables.JOURNAL, w.id)
 end
 
 Wearables.list = list
@@ -725,7 +791,7 @@ end
 -- ── the look (Hunter/Accessories) ─────────────────────────────────────────
 local CLASS_OF_STAT = { str = "fighter", int = "mage", agi = "assassin", vit = "tanker", mp = "healer" }
 local visualCache: { [string]: any } = {}
--- the accessory a wearable shows as: one named for it ("acc_" .. its id without "wr_"), or the
+-- the accessory a wearable shows as: one named for it ("acc_" .. its id without "wr_" or "jr_"), or the
 -- closest of its body slot (its class first, then the nearest grade); nil when the slot has
 -- nothing yet
 function Wearables.visualOf(w: any): string?
@@ -739,12 +805,12 @@ function Wearables.visualOf(w: any): string?
 	if not Accessories then
 		return nil
 	end
-	local own = Accessories.find("acc_" .. string.sub(w.id, 4))
-	if own then
+	local slots = Wearables.VISUAL_SLOTS[w.slot] or {}
+	local own = (w.look and Accessories.find(w.look)) or Accessories.find("acc_" .. string.sub(w.id, 4))
+	if own and table.find(slots, own.slot) then
 		visualCache[w.id] = own.id
 		return own.id
 	end
-	local slots = Wearables.VISUAL_SLOTS[w.slot] or {}
 	local class = if w.class ~= "any" then w.class else (CLASS_OF_STAT[w.mix[1]] or "any")
 	local best, bestScore = nil, math.huge
 	for _, a in Accessories.list or {} do

@@ -973,7 +973,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 			addWear(id, false)
 		end
 		for slot, id in life.gear or {} do
-			if slot ~= "weapon" and type(id) == "string" and string.sub(id, 1, 3) == "wr_" then
+			if slot ~= "weapon" and type(id) == "string" and (string.sub(id, 1, 3) == "wr_" or string.sub(id, 1, 3) == "jr_") then
 				addWear(id, true)
 			end
 		end

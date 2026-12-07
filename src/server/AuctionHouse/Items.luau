@@ -71,7 +71,8 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any)
 
 	-- (builds) a wearable's def in the pack's gear (Hunter/Wearables.gearList), or nil
 	local function wearDef(id: any): any?
-		if type(id) ~= "string" or #id > 80 or string.sub(id, 1, 3) ~= "wr_" then
+		-- ("jr_": the Journal's own pieces, Hunter/Wearables.JOURNAL)
+		if type(id) ~= "string" or #id > 80 or (string.sub(id, 1, 3) ~= "wr_" and string.sub(id, 1, 3) ~= "jr_") then
 			return nil
 		end
 		local def = rawget(gearDefs, id) or gearDefs[id]

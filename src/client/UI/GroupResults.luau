@@ -1,0 +1,230 @@
+--[[
+	GROUP RESULTS (BitLeveling): the end of a Gate walked together, Hunter by Hunter. Each one's
+	own: what they put down, the damage they dealt, what they found (their own chests, crystals and
+	caches: nobody's find is anyone else's), the Hunter XP it came to, and the carry bonus for
+	whoever carried someone through. Who was carried says so, with the share they kept; whoever
+	pulled out early says that.
+
+	It draws from plain data (server/HunterLive/Dungeon's G.results: the dungeon view's `results`
+	at the end, and fx "groupResults" for a Hunter who pulled out) and knows nothing of remotes:
+
+		GroupResults.new(parent, results, { wide = bool, z = ZIndex, order = LayoutOrder }) -> Frame
+			results = { { name, userId, rank, kills, dealt, taken, money, chests, crystals,
+			              weapons, potions, xp, downs, revives, state, carried? (the share kept,
+			              in %), bonus? = { money, carried, xp }, me? } }
+		GroupResults.sorted(results) -> list         the order they're shown in (most damage first)
+
+	A wide screen has a column each; a phone two lines a Hunter. client/UI/CombatHud's summary
+	uses it when two or more Hunters went in.
+]]
+
+local Theme = require(script.Parent.Theme)
+local Kit = require(script.Parent.Kit)
+
+local C, F = Theme.colors, Theme.fonts
+local new = Kit.new
+
+local GroupResults = {}
+
+local RANKS = { "E", "D", "C", "B", "A", "S" }
+local WHITE = Color3.new(1, 1, 1)
+local GOLD = Color3.fromRGB(255, 206, 110)
+local HEAL = Color3.fromRGB(104, 222, 150)
+local WARN = Color3.fromRGB(255, 160, 60)
+local DANGER = Color3.fromRGB(255, 64, 76)
+GroupResults.MAX = 6
+
+local function text(props: any): TextLabel
+	local d: any = {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		FontFace = F.uiBold,
+		TextColor3 = C.text,
+		TextSize = 12,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Text = "",
+	}
+	for k, v in props do
+		d[k] = v
+	end
+	return new("TextLabel", d)
+end
+
+-- 1200 -> "1,200"; 48200 -> "48.2k"
+local function num(n: any): string
+	local v = math.floor(tonumber(n) or 0)
+	if v >= 10000 then
+		return string.format("%.1fk", v / 1000)
+	end
+	local s = tostring(v)
+	local out = string.reverse((string.gsub(string.reverse(s), "(%d%d%d)", "%1,")))
+	return (string.gsub(out, "^,", ""))
+end
+GroupResults.num = num
+
+function GroupResults.sorted(results: { any }): { any }
+	local list = {}
+	for _, r in results or {} do
+		if type(r) == "table" then
+			table.insert(list, r)
+		end
+	end
+	table.sort(list, function(a: any, b: any): boolean
+		local da, db = tonumber(a.dealt) or 0, tonumber(b.dealt) or 0
+		if da ~= db then
+			return da > db
+		end
+		return tostring(a.name) < tostring(b.name)
+	end)
+	return list
+end
+
+-- what they found, in a few words
+local function found(r: any): string
+	local bits = {}
+	if (tonumber(r.chests) or 0) > 0 then
+		table.insert(bits, string.format("%d chest%s", r.chests, if r.chests == 1 then "" else "s"))
+	end
+	if (tonumber(r.crystals) or 0) > 0 then
+		table.insert(bits, string.format("%d crystal%s", r.crystals, if r.crystals == 1 then "" else "s"))
+	end
+	if (tonumber(r.weapons) or 0) > 0 then
+		table.insert(bits, string.format("%d weapon%s", r.weapons, if r.weapons == 1 then "" else "s"))
+	end
+	return if #bits > 0 then table.concat(bits, ", ") else "nothing yet"
+end
+
+-- the tags after a name: YOU, CARRIED 25%, PULLED OUT, DOWN
+local function tags(r: any): { { string } | any }
+	local out = {}
+	if r.me then
+		table.insert(out, { "YOU", C.accentHi })
+	end
+	if r.carried then
+		table.insert(out, { string.format("CARRIED %d%%", tonumber(r.carried) or 0), GOLD })
+	end
+	if r.state == "fled" then
+		table.insert(out, { "PULLED OUT", WARN })
+	elseif r.state == "down" then
+		table.insert(out, { "DOWN", DANGER })
+	elseif r.state == "gone" then
+		table.insert(out, { "LEFT", C.faint })
+	end
+	return out
+end
+
+local function chip(parent: Instance, word: string, color: Color3, order: number, z: number)
+	new("TextLabel", {
+		Name = "Tag",
+		BackgroundColor3 = color,
+		BackgroundTransparency = 0.78,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(0, 15),
+		AutomaticSize = Enum.AutomaticSize.X,
+		FontFace = F.title,
+		TextSize = 10,
+		TextColor3 = color:Lerp(WHITE, 0.25),
+		Text = word,
+		LayoutOrder = order,
+		ZIndex = z,
+		Parent = parent,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, 4) }),
+		new("UIPadding", { PaddingLeft = UDim.new(0, 5), PaddingRight = UDim.new(0, 5) }),
+	})
+end
+
+-- the carry bonus line, when there is one
+local function bonusLine(r: any): string?
+	local b = r.bonus
+	if type(b) ~= "table" or (tonumber(b.carried) or 0) <= 0 then
+		return nil
+	end
+	return string.format("Carry bonus: carried %d through, +%s million won, +%s XP", b.carried, num(b.money), num(b.xp))
+end
+
+function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Frame
+	local o = opts or {}
+	local wide = o.wide ~= false
+	local z = o.z or 1
+	local list = GroupResults.sorted(results)
+	local f = new("Frame", { Name = "GroupResults", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, ZIndex = z }, {
+		Kit.list(4),
+	})
+	local COLS = { { "KILLS", 0.12 }, { "DAMAGE", 0.16 }, { "FOUND", 0.17 }, { "XP", 0.13 } }
+	local nameW = 1
+	for _, c in COLS do
+		nameW -= c[2]
+	end
+	if wide then
+		-- the column heads
+		local head = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 0, ZIndex = z, Parent = f })
+		text({ Name = "Hunter", Text = "HUNTER", Size = UDim2.new(nameW, 0, 1, 0), Position = UDim2.fromOffset(10, 0), FontFace = F.title, TextSize = 10, TextColor3 = C.faint, ZIndex = z, Parent = head })
+		local x = nameW
+		for _, c in COLS do
+			text({ Name = c[1], Text = c[1], Position = UDim2.fromScale(x, 0), Size = UDim2.new(c[2], -8, 1, 0), FontFace = F.title, TextSize = 10, TextColor3 = C.faint, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z, Parent = head })
+			x += c[2]
+		end
+	end
+	for i, r in list do
+		if i > GroupResults.MAX then
+			break
+		end
+		local bonus = bonusLine(r)
+		local h = (if wide then 34 else 44) + (if bonus then 15 else 0)
+		local row = new("Frame", {
+			Name = "Hunter" .. i,
+			BackgroundColor3 = if r.me then C.panelHi else C.panelLo,
+			BackgroundTransparency = if r.me then 0.05 else 0.3,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, h),
+			LayoutOrder = i,
+			ZIndex = z,
+			Parent = f,
+		}, {
+			new("UICorner", { CornerRadius = UDim.new(0, 6) }),
+		})
+		if r.me then
+			new("UIStroke", { Color = C.accent, Transparency = 0.45, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = row })
+		end
+		row:SetAttribute("UserId", r.userId)
+		-- the name: rank letter, name, tags
+		local rank = math.clamp(math.floor(tonumber(r.rank) or 0), 0, 6)
+		local who = new("Frame", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 3), Size = UDim2.new(if wide then nameW else 1, -14, 0, 17), ZIndex = z, Parent = row }, {
+			Kit.list(5, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
+		})
+		text({ Name = "Rank", Text = if rank >= 1 then RANKS[rank] else "-", Size = UDim2.fromOffset(12, 16), FontFace = F.title, TextSize = 13, TextColor3 = if rank >= 1 then Theme.rankColors[rank] else C.faint, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 1, ZIndex = z, Parent = who })
+		text({ Name = "Name", Text = tostring(r.name or "A Hunter"), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, TextSize = 13, TextColor3 = if r.state == "fled" or r.state == "gone" then C.sub else C.text, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 2, ZIndex = z, Parent = who })
+		for k, t in tags(r) do
+			chip(who, t[1], t[2], 2 + k, z)
+		end
+		if wide then
+			local values = {
+				{ num(r.kills), C.text },
+				{ num(r.dealt), GOLD },
+				{ string.format("%sM", num(r.money)), C.text },
+				{ "+" .. num(r.xp), HEAL },
+			}
+			local x = nameW
+			for c, col in COLS do
+				text({ Name = col[1], Text = values[c][1], Position = UDim2.new(x, 0, 0, 3), Size = UDim2.new(col[2], -8, 0, 17), FontFace = F.title, TextSize = 14, TextColor3 = values[c][2], TextXAlignment = Enum.TextXAlignment.Right, ZIndex = z, Parent = row })
+				x += col[2]
+			end
+			text({ Name = "Found", Text = found(r) .. (if (tonumber(r.revives) or 0) > 0 then string.format("  ·  helped %d up", r.revives) else ""), Position = UDim2.fromOffset(27, 19), Size = UDim2.new(1, -36, 0, 12), FontFace = F.uiMedium, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = row })
+		else
+			text({ Name = "Numbers", Text = string.format("%s kills  ·  %s dmg  ·  %sM  ·  +%s XP", num(r.kills), num(r.dealt), num(r.money), num(r.xp)), Position = UDim2.fromOffset(27, 21), Size = UDim2.new(1, -36, 0, 13), FontFace = F.uiBold, TextSize = 11, TextColor3 = C.text, ZIndex = z, Parent = row })
+			text({ Name = "Found", Text = found(r), Position = UDim2.fromOffset(27, 32), Size = UDim2.new(1, -36, 0, 11), FontFace = F.uiMedium, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = row })
+		end
+		if bonus then
+			text({ Name = "Bonus", Text = bonus, Position = UDim2.new(0, 27, 1, -16), Size = UDim2.new(1, -36, 0, 13), FontFace = F.uiBold, TextSize = 10, TextColor3 = GOLD, ZIndex = z, Parent = row })
+		end
+	end
+	if parent then
+		f.Parent = parent
+	end
+	return f
+end
+
+return GroupResults

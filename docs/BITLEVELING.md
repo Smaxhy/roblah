@@ -672,6 +672,76 @@ If a monster brings you down, your life takes the injury, and it can kill you.
 Admins (and anyone in Studio) get **TEST GATE**, **TEST BREAK** and **TEST RED GATE** buttons on
 the dock, which open one at the site nearest them.
 
+## Going in together
+
+Hunters who walk one Gate together each keep their own way through it. The rules are in
+`shared/Engine/Carry.luau` and the `GOING IN TOGETHER` part of `server/HunterLive/Dungeon.luau`;
+`tests/group_dungeon_check` walks four Hunters through a B-rank Gate to check them.
+
+**Getting in.** The Hunter who takes the raid invites their party or crew. Whoever accepts walks
+into the same Gate. A Hunter under the Gate's rank sees **Go in carried?** and the terms (below)
+before they go in; they have to say yes to it. If nobody in the party holds the Gate's rank, they
+can't go in ("Nobody can carry you in").
+
+**Each Hunter keeps their own:**
+- **The fight:** their class, skill bar, loadout, target lock, potions and cooldowns. Nothing in
+  the Gate touches another Hunter's. A Healer's heals and a Tanker's Provoke still reach whoever is
+  near.
+- **The screen:** the HUD's tracker, the party list (with who is down and who is carried), the
+  loot popups and the end results are drawn for each Hunter from what the server tells them alone.
+- **The loot:** each Hunter opens each chest for themselves. A crystal or a weapon cache that falls
+  is there for every Hunter in the party to pick up once. Nobody's find is taken from anyone
+  else. Once you've taken a drop it disappears from your screen and stays on the others'.
+
+**A fork.** When the way forks, the other side stays open for **15 seconds** once someone walks
+into one side. Whoever walks into the other side in that time takes it: the party splits, each side
+fights what's in its own room (filled for how many went that way), and both meet in the hall past
+it. The tracker says **PARTY SPLIT** and how many are left on the other side. The fork's room is
+done when both sides are, or when nobody has stood on the other side for **8 seconds**. If nobody
+takes the other side, it's sealed, as it is for one Hunter.
+
+**Down, and help up.** A Hunter who falls in a party Gate is **down**, not out. A **Help up**
+prompt stands where they fell, and a teammate holds it for **3 seconds** to get them back on their
+feet with **35%** of their Health. The fallen Hunter sees **YOU'RE DOWN** and can wait for a hand or
+pull out with what they got. If nobody is left standing, the raid is lost.
+
+**Leaving.** Anyone can **PULL OUT** on their own and keeps what they found. The others are told,
+and fight on. The Hunter who left gets their results right away (their own, and everyone's so
+far). The run ends when the boss falls, or when nobody is left standing in it.
+
+**Being carried** (`Engine/Carry`). A Hunter under the Gate's rank, in a party where someone else
+holds it, is carried for the whole run. The share depends on the gap between the two ranks:
+
+| Ranks over you | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Share of Hunter XP (and of the life's raid pay) | 50% | 35% | 25% | 20% | 15% |
+| What your own blows are worth | 85% | 70% | 60% | 50% | 40% |
+
+- **Protection:** no single blow takes more than **30%** of a carried Hunter's Health, and
+  monsters look past them (they count as **1.6×** further away when a monster picks who to chase).
+- **Loot:** chests, crystals and caches pay what they would at **your own rank, times 0.75**.
+- **XP:** the share above, up to a daily cap by your own rank (E 500, D 700, C 1,000, B 1,400, A and
+  S 2,000 Hunter XP a UTC day). Being carried never takes you up a Hunter Level: it fills the bar
+  to just under the next level and stops there.
+- **The record:** a carried Hunter's Gates, Dungeon Breaks, Red Gates, bosses, elites and kill
+  rank don't count on their Hunter Record.
+- **The screen:** the tracker shows **CARRIED · YOU KEEP 50% · NO LEVEL UP** (on a phone,
+  **CARRIED · 50%**), and teammates see **CARRIED** in gold beside your name.
+
+**The carry bonus.** When a Gate is cleared, every Hunter who holds its rank and stayed to the end
+gets a bonus for each carried Hunter who stayed too (up to **3**):
+- **Money:** a token from the Association, by the Gate's rank: E 1, D 2, C 4, B 8, A 16, S 40
+  million won for each carried Hunter.
+- **XP:** **10%** of the Gate's Hunter XP for each carried Hunter.
+- **The record:** a line on their Hunter Record (`carries`).
+
+**The results** (`client/UI/GroupResults`). At the end of the run, everyone sees every Hunter's
+own line, most damage first: kills, damage, what they found, Hunter XP, and the carry bonus. Each
+line is tagged **YOU**, **CARRIED 25%**, **PULLED OUT**, **DOWN** or **LEFT** where it applies.
+
+The screens are in `tools/ui/states.luau`: `combat-group`, `combat-group-fork`,
+`combat-group-down`, `combat-group-results` and `combat-group-left`.
+
 ## Cutscenes and the camera
 
 Two client modules film the live city and its dungeons. `client/Cinematics.luau` plays the
@@ -1211,12 +1281,12 @@ archetype adds beside you.
 
 ### Wearables
 
-**191 wearables** in eleven slots: head, face, neck, two ears, wrists, hands, waist, back and two
+**209 wearables** in eleven slots: head, face, neck, two ears, wrists, hands, waist, back and two
 rings. They are gear slots in the life sim (`ear`/`ear2` and `ring`/`ring2` are pairs), so they
 pass to an heir as heirlooms. What you own but don't wear is your **wardrobe** (`life.wardrobe`,
 up to 60).
 
-- **A piece:** an id (`wr_...`), a name, a slot, a grade (E to S), a rarity (Common to
+- **A piece:** an id (`wr_...`; the Journal's own are `jr_...`), a name, a slot, a grade (E to S), a rarity (Common to
   Legendary), the class it's cut for (or any), maybe a set, maybe a **synergy** (an archetype it
   was cut for), and a visual: an accessory id from `Hunter/Accessories.luau` that the R6 rig
   draws. Face and hands pieces have no visual yet; there's no accessory of those kinds.
@@ -1262,6 +1332,7 @@ up to 60).
 | A chest in a walked Gate | 8% | the same; in a Gate of a set's kind, 35% of them are that set |
 | The Jeweller | 10 pieces a year | Common to Epic, never Legendary, a boss's or a quest's; at most one grade over yours; 1.6× worth |
 | Quests | by id | `Wearables.QUEST`: a story reward gives one with `result.gear = "wr_assoc_lanyard"` |
+| The Journal | by id | `Wearables.JOURNAL`: the Hunter's Journey's 18 `jr_*` pieces, under its own ids, names and slots; claimed, one goes on (or into the wardrobe) through `pack.wearables.give`. Never dropped, never stocked by the Jeweller, outside every drop pool's odds; they trade on the Auction House like any piece |
 | The Auction House | any | item kind `accessory` (`{ k = "a", g = id }`, code `a:<id>`) |
 
 - **Rarity within a grade:** each piece weighs by its rarity (Common 50, Uncommon 28, Rare 14,
@@ -1600,6 +1671,162 @@ brass pin under a goblin's hoard, and then a bird and seven marks scratched into
   the promise to the guild master kept or not: each opens or closes choices later, to the last card.
 - The Archive gets an entry a chapter (`LoreExtra.luau`, `lx_hc_*`).
 
+## The Hunter's Journey
+
+A quest log for a whole life, and a legacy that carries across lives, so there is always a next
+goal: the Journal (`Games/BitLeveling/Journey.luau`, quests in `JourneyQuests.luau`), the
+Legacy (`Legacy.luau`), the collection book (`Collection.luau`), the national crises
+(`Events/Journey_Crisis.luau`) and two screens (`client/UI/Journal.luau`,
+`client/UI/LegacyBook.luau`). Everything in it is the game's own. Canon events stay in the news,
+and no canon person or guild is a party member, rival or boss here.
+
+### The Journal
+
+**187 quests: 66 main and 121 side**, in 24 arcs and 8 bands (where a quest sits in the life):
+
+| | Youth | E | D | C | B | A | S | Twilight |
+|---|---|---|---|---|---|---|---|---|
+| Main | 9 | 9 | 8 | 11 | 7 | 9 | 7 | 6 |
+| Side | 0 | 11 | 36 | 27 | 27 | 15 | 5 | 0 |
+
+Youth runs from the first page at four to the measuring room; Twilight is teaching the young,
+hanging up the blade and raising the house banner. In between, a quest's band is the Gate rank
+it asks for.
+
+- **Main arcs:** Growing Up, The Licence, Gate Trials (three a rank: First Light, Proven,
+  Mastery), The Second Measure (re-awakening), Guild Ranks, A Name of Your Own (national fame),
+  National Crises, Without a Licence (for a life that never awakens) and Twilight.
+- **Side arcs:** Your Class (three quests a class), Gate Lore (two a Gate theme), People,
+  Places, The Archive, Arms and Spoils, Strange Gates, Boss Rooms, Rivals and Auctions, The
+  Forge, Fortune, The Live City, The Hunter's Chapters, Training and The Deep Atlas (clear 3, 8,
+  15, 25 and 40 of the dungeon kinds in `DungeonTypes.luau`).
+- **How a quest runs.** It is locked until its `open` holds (age, Gate rank, licence, class,
+  guild, an earlier quest, a flag, a Gate Year), then active (the Journal shows its goals'
+  progress), then ready (a line in the feed, and CLAIM lights up), then claimed. A ready quest
+  nobody claims is claimed for you two years later (its first choice), and at death. A quest
+  with a closing age lapses if it isn't done by then.
+- **What it reads:** the life (age, rank, stats, money, bonds, codex, gear, Forge materials,
+  flags), every Gate it lived through (Engine/HunterWorld's history: the counters keep counting
+  past the history's cap), its guild, the boss fights (a clean clear is one won with no potion
+  drunk) and the live city's records: what the server's records grew by since this life began
+  (`server/HunterJourney.luau`). A Gate walked in the live city adds its dungeon kind; a Hunter
+  carried through a group Gate doesn't get it.
+- **Trials count harder Gates too:** a D-rank's E-rank trial takes clears of E-rank Gates or
+  above, so a Hunter isn't stuck waiting for Gates below their rank.
+
+### Rewards
+
+They grow with the life: youth and E-rank give a stat point, some won, an Archive page, a title;
+the middle ranks give choices; A and S give the showpieces. Each kind of reward, how many times
+it is given (by quests, crises, the book's milestones and the records) and how many different
+ones there are:
+
+| Reward | Times given | Different |
+|---|---|---|
+| Titles (worn on the Journal) | 65 | 64 |
+| Money (million won) | 64 | |
+| Stats | 56 | |
+| House renown | 55 | |
+| Forge materials (crystals, cores) | 32 | |
+| Relics (each is a trait with an effect) | 34 | 32 |
+| Starting perks for later lives | 27 | 13 |
+| Guild favour (by theme: 26, the guild: 7) | 33 | |
+| Wearables | 20 | 18 |
+| Legendary arms | 17 | 20 |
+| Archive pages | 9 | |
+| A choice of rewards | 3 | |
+
+- **Legendary arms** are never in an ordinary loot roll (`Hunter/Weapons.luau`, the `jr_*`
+  uniques): a quest, a crisis bonus, a choice, or an heirloom. A class's arm (`"@class"`) goes to
+  whatever class the life has.
+- **Wearables** are given by id. The 18 `jr_*` ids are in the wearables catalog
+  (`Hunter/Wearables.luau`, `Wearables.JOURNAL`; "Builds and wearables" above), so claiming one
+  gives the real piece: worn if its slot is free, else in the wardrobe. They are modest for
+  their quest's band: the band's grade (the twilight keepsakes D, so anyone can wear them), Rare
+  or Epic, never Legendary. An id the catalog didn't hold would show SOON and "(catalog
+  pending)"; none does now (`tests/journey_check` lists 0 pending).
+
+### The national crises
+
+Six of the game's own Gate disasters, one a Gate Year from Year 4, each after the one before: the
+Seven-Bridge Freeze, the Iron Tide and the Tidewall Flood (A-rank, for B-rank Hunters and up),
+then the Lamplight Siege, the Glasswood Bloom and the Hollow Court (S-rank, for A-rank and up).
+Each is a Journal quest with its own call card, its own boss, an Archive page, a relic, and a
+legendary arm as the bonus for winning the boss room. Answering at all is enough for the quest.
+Staying out brings a second call two years later; staying out of that too lets the crisis pass,
+and the quest lapses. The player is one of the many Hunters who answered, never the one who
+changed canon.
+
+### The legacy
+
+Kept in the profile (`data.legacy`), across every life.
+
+- **Houses.** A house is a surname. Each life earns its house renown: the Journal's houseRep, its
+  peak rank (0 to 40), a point for every three quests, a point for every fifteen years, and the
+  Hunter Records. Keeping one surname builds one house; rolling another starts a new one.
+- **Tiers** open the next life's starting options:
+
+| Tier | Renown | Opens |
+|---|---|---|
+| Unknown | 0 | nothing yet |
+| Noted | 30 | one starting perk |
+| Respected | 90 | choose the birthplace (a district) |
+| Renowned | 200 | an heirloom from the vault, handed down on licence day |
+| Storied | 400 | a second perk |
+| Legendary | 800 | a third perk, and the house banner from birth |
+
+- **Heirlooms.** Every legendary arm a life holds when it ends goes into its house's vault (the
+  best stars of each, 20 at most).
+- **Perks** (13) are unlocked by quests, records and the book, for every later life: stats at
+  birth, savings, a relic, Forge crystals, an Archive page. The player picks which to take, up to
+  the tier's number.
+- **Hunter Records** (30): achievements across lives (lives finished, ranks reached, re-measured,
+  quests done, crises answered, a billion won, three houses, a clean S-rank clear...), each paying
+  renown and some a perk.
+
+### The collection book
+
+554 entries across every life, in ten sections: legendary arms 20, weapon families 90, wearables
+18, relics 32, kinds of Gate 17 (the 13 themes, and Red, Double, Break and City), dungeon kinds
+55, bosses 214, fates 47, titles 55 and crises 6. Each section pays at 25, 50, 75 and 100 percent,
+once: renown, perks, the house banner, and at 100 percent a title of its own. No one life can
+fill it.
+
+### The screens
+
+- **JOURNAL** opens from the life screen (a pill on the year strip, or the quick bar on a phone),
+  with the number ready to claim. Tabs MAIN, SIDE and LEGACY; arc filters; quests grouped ready,
+  in progress, coming up, done and lapsed. A card shows its band, arc, goals as bars, the reward
+  chips and the item it gives, and why a coming quest is locked. Claiming plays the claim moment:
+  the item, the reward chips and a CLAIMED stamp.
+- **LEGACY** (on the title menu, and from the Journal): the house and its tiers, the perks to
+  take, the heirloom vault, the birthplace, the collection book by section, the Hunter Records,
+  and every house the player has raised.
+- Both open on the party layer, so the year keys stay quiet while they're open
+  (`actions.overlayOpen`). Their buttons use Motion.
+- Handlers (`server/HunterJourney.luau`): `jnOpen`, `jnSeen`, `jnClaim` (a quest, and its choice),
+  `lgOpen`, `lgChoose` (perks, heirloom, birthplace).
+- UI states: `journal`, `journal-claim`, `journal-side`, `journal-legacy`, `legacy-book`,
+  `legacy-collection`, `legacy-section`, `legacy-records`.
+
+### Pacing
+
+`tests/journey_check` lives whole lives headless (Hunters awaken by the card at 16, register, and
+go into Gates from 19, resting between). Two lives a Hunter route, six ordinary:
+
+| Route | Quests a life (main / side) | Longest dry spell |
+|---|---|---|
+| Ordinary (most never awaken) | 24 (12 / 11) | 9 years |
+| E-rank Hunter | 39 (16 / 23) | 8 years |
+| D-rank Hunter | 27 (15 / 12) | 8 years |
+| C-rank Hunter | 78 (26 / 52) | 8 years |
+| B-rank Hunter | 81 (32 / 49) | 9 years |
+| A-rank Hunter | 60 (30 / 30) | 8 years |
+| S-rank Hunter | 86 (42 / 44) | 8 years |
+
+A long Hunter life finishes 60 to 90 quests and still leaves 100 for the next lives, the other
+classes, the other houses and the crises it was too young or too low for.
+
 ## People, their stories and the world's events
 
 A life is not the same cards twice (`Games/BitLeveling/Roster.luau`, `Events/Npc_*.luau`,
@@ -1760,6 +1987,7 @@ lune run tools/checkgame BitLeveling            # validate, lint, headless lives
 lune run tests/hunterworld_check 100            # the world simulation's behaviour (see below)
 lune run tests/fates_check 60                   # all 47 endings reachable, every life ends in one
 lune run tests/party_check 60                   # bonds, asking, accept/refuse odds, party help, risks, saves
+lune run tests/group_dungeon_check              # four Hunters in one Gate: own loadouts, the fork split, personal loot, help up, leaving, being carried, the results
 lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
 lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
 lune run tests/ui_check                         # every screen builds at desktop and phone size
@@ -1770,6 +1998,7 @@ lune run tests/mana_check                       # MP instead of Willpower and Sa
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
 lune run tests/events_check                     # every live event start to end on a live server: waves, the world boss, storms, surges, red alarms, the cines, the events HUD
 lune run tests/chapters_check 16                # the Hunter's Chapters: every Gate whole, every line said, world lines, words; lives meet them in order
+lune run tests/journey_check 2                  # the Hunter's Journey: 187 quests resolve, gating, the crises, the legacy, the book; whole lives' pacing (N lives a route)
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
@@ -1779,7 +2008,7 @@ lune run tests/weapons_check                    # weapons, stars, Shiny, drops, 
 lune run tests/weaponfx_check                   # every weapon at every rarity builds; every swing and hit draws
 lune run tests/enchant_check                    # 15 families a class, the Forge, enchants in both fights, the market fee, the economy table
 lune run tests/builds_check                     # builds and the 24 archetypes: profiles, growth, old saves, the awakening spread, lives to 30, NPC builds
-lune run tests/wearables_check                  # 191 wearables and 17 sets: budgets, odds, the economy table, wearing and the Jeweller, saves, the auction kind, the city
+lune run tests/wearables_check                  # 209 wearables (18 the Journal's) and 17 sets: budgets, odds, the economy table, wearing and the Jeweller, saves, the auction kind, the city
 lune run tests/auction_check                    # the Auction House across simulated servers: crashes, races, the fuzz (FUZZ=n SEEDS=n)
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
 lune run tests/monsters_check                   # 172 kinds: builds, rank scaling, packs, gaits, every special, packs fighting

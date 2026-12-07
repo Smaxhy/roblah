@@ -2870,6 +2870,10 @@ end
 
 function Sim:checkAmbitions(life, report)
 	self:checkQuests(life, report)
+	-- (BitLeveling) the Hunter's Journal: its quests move on (Games/BitLeveling/Journey.luau)
+	if self.pack.journey then
+		self.pack.journey.check(self, life, report)
+	end
 	if not life.alive or not self.pack.ambitions then
 		return
 	end
@@ -6605,6 +6609,10 @@ function Sim:view(life: any): any
 		-- (BitLeveling) the Gates around this life, in brief (the full board: HunterWorld.view)
 		if life.gw and self.pack.hunterWorld then
 			v.hw = HunterWorld.summary(self, life)
+		end
+		-- (BitLeveling) the Journal's button: quests ready to claim, the next main goal
+		if life.jr and self.pack.journey then
+			v.jr = self.pack.journey.summary(self, life)
 		end
 	end
 	return v

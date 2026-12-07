@@ -273,6 +273,8 @@ local signalsOf = {}
 local propSignals = {}
 local vpCamera = byInstance() -- ViewportFrame (real) -> Camera (real)
 local avatarOf = byInstance() -- ViewportFrame (real) -> { framing, appearance, ... }
+local cleared = byInstance() -- instance (real) -> { [property] = true }: a reference set to nothing
+local clearedN = 0
 
 local EVENTS = {
 	Players = { "PlayerAdded", "PlayerRemoving" },
@@ -283,6 +285,10 @@ local EVENTS = {
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
 	Sound = { "Ended", "Loaded", "Played", "Stopped" },
 	Player = { "CharacterAdded", "CharacterRemoving", "Chatted" },
+	-- (the live city, opts.live: a prompt held, a body that falls; tests fire them by hand)
+	ProximityPrompt = { "Triggered", "TriggerEnded", "PromptShown", "PromptHidden" },
+	Humanoid = { "Died", "HealthChanged", "Running", "StateChanged" },
+	BasePart = { "Touched", "TouchEnded" },
 	Instance = { "Changed", "ChildAdded", "ChildRemoved", "AncestryChanged", "DescendantAdded", "DescendantRemoving", "Destroying", "AttributeChanged" },
 }
 local EVENT_NAMES = {}
@@ -638,6 +644,25 @@ end
 function Methods.Play(p)
 	local _ = realOf[p]
 end
+-- (the live city, opts.live: a Humanoid with no engine under it. A blow takes Health; walking
+-- and its states go nowhere, a test puts bodies where it wants them)
+function Methods.TakeDamage(p, amount)
+	local real = realOf[p]
+	assert(real:IsA("Humanoid"), "TakeDamage on a non-Humanoid")
+	real.Health = math.max(0, real.Health - (tonumber(amount) or 0))
+end
+function Methods.MoveTo(p, ...)
+	local _ = realOf[p]
+end
+function Methods.Move(p, ...)
+	local _ = realOf[p]
+end
+function Methods.ChangeState(p, ...)
+	local _ = realOf[p]
+end
+function Methods.SetStateEnabled(p, ...)
+	local _ = realOf[p]
+end
 function Methods.Stop(p)
 	local _ = realOf[p]
 end
@@ -712,6 +737,11 @@ meta.__index = function(p, key)
 	if key == "TextFits" then
 		return true
 	end
+	-- (@lune/roblox keeps a part's Position apart from its CFrame; the engine works one out of the
+	-- other: here a part's Position is always its CFrame's)
+	if key == "Position" and real:IsA("BasePart") then
+		return real.CFrame.Position
+	end
 	-- (lune has no PivotTo / GetPivot: a model is moved by its root, and every part with it)
 	if key == "PivotTo" or key == "GetPivot" then
 		local function rootOf(): any
@@ -744,6 +774,14 @@ meta.__index = function(p, key)
 					d.CFrame = if from then cf * from:ToObjectSpace(d.CFrame) else cf
 				end
 			end
+		end
+	end
+	if clearedN > 0 then
+		local ok, c = pcall(function()
+			return cleared[real]
+		end)
+		if ok and c and c[key] then
+			return nil
 		end
 	end
 	local v = real[key]
@@ -786,6 +824,11 @@ meta.__newindex = function(p, key, value)
 		return
 	end
 	value = unwrap(value)
+	if key == "Position" and real:IsA("BasePart") and luneTypeof(value) == "Vector3" then
+		real.CFrame = real.CFrame.Rotation + value
+		fireChanged(p, key)
+		return
+	end
 	if key == "CurrentCamera" then
 		if real.ClassName == "Workspace" then
 			workspaceCamera = value
@@ -796,6 +839,28 @@ meta.__newindex = function(p, key, value)
 				real.CurrentCamera = value
 			end)
 			return
+		end
+	end
+	-- (@lune/roblox can't set a reference, like a Player's Character, to nothing: it reads as
+	-- nothing here till it's set again)
+	if value == nil then
+		local ok = pcall(function()
+			real[key] = nil
+		end)
+		if not ok then
+			cleared[real] = cleared[real] or {}
+			cleared[real][key] = true
+			clearedN += 1
+		end
+		fireChanged(p, key)
+		return
+	end
+	if clearedN > 0 then
+		local ok, c = pcall(function()
+			return cleared[real]
+		end)
+		if ok and c then
+			c[key] = nil
 		end
 	end
 	real[key] = value
