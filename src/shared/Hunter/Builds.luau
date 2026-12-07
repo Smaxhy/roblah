@@ -336,13 +336,15 @@ function Builds.roll(rand: () -> number, lean: { [string]: number }?): any
 	if rand() < Builds.SECONDARY_CHANCE then
 		s = weighted(rand, rest, w)
 	end
-	-- the weak stat leans the other way: what the life leans to least
+	-- the weak stat leans the other way: what the life leans to least. With no leaning each
+	-- stat is as likely to be weak as primary (its base weight), so no stat is weaker across
+	-- everyone (Luck and Charisma, the rarer primaries, aren't the commoner weak ones)
 	local inv = {}
 	local weakFrom = {}
 	for _, k in rest do
 		if k ~= s then
 			table.insert(weakFrom, k)
-			inv[k] = 100 / math.max(1, w[k])
+			inv[k] = BASE_WEIGHT[k] * BASE_WEIGHT[k] / math.max(1, w[k])
 		end
 	end
 	local weak = weighted(rand, weakFrom, inv)
