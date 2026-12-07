@@ -18,8 +18,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Holding Pens", "The Practice Sand", "The Champions' Tunnel", "The Lower Ring" }, boss = "The Great Arena", ["break"] = "The Broken Stands" },
-		floor = { rgb(148, 129, 94), M.Sand },
-		wall = { rgb(133, 120, 98), M.Sandstone },
+		floor = { rgb(92, 80, 58), M.Sand },
+		wall = { rgb(82, 74, 61), M.Sandstone },
 		trim = { rgb(150, 136, 110), M.Sandstone },
 		light = rgb(255, 240, 210),
 		bright = 3.4,

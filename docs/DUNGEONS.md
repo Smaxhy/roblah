@@ -46,6 +46,23 @@ ledge, and where a pier juts out, nothing does. What hangs from a roof hangs 14 
 what lies on a floor (a carpet, rails, a pool of light, shallow water, a hazard's marks) is a mark
 that can be walked through.
 
+**Floor and ceiling detail** (`DungeonBuilder.DETAIL`, one line a place, or the place's own
+`detail`): so a hall is not a bare plane with its dressing on the walls, every room but the street
+also gets a pattern laid in its floor (tiles, flagstones, planks, cracks, glowing veins, roots,
+frost, moss, puddles, sand ripples, a checker, rugs, straw, salt crust, drifts, wax cells, leaf
+litter, starlight), a centrepiece in a hall's middle where it fits (a rune circle, a mosaic, a
+compass rose, a pool, a hearth), low scatter at the foot of its walls (rubble, pebbles, bones,
+leaves, shards, books, crates, pots, candles, glowcaps, weed, gears, embers, feathers, coins,
+salt) and depth overhead (beams, vault ribs, chains, hanging roots, points of rock or ice, drapes,
+pipes, webs, shafts of light). The pale places also hang lanterns in their own colour low over the
+floor (under a sky, lamps at the foot of the walls), each with its pool of coloured light below it.
+None of it is solid: what lies in the open floor is a flat mark (0.4 studs at most), what hangs is
+14 studs up or more, the scatter keeps within 11 studs of the wall. It takes what is left of the
+room's part budget, never past `DungeonBuilder.DETAIL_SHARE` (79%) of it (a place may ask for less:
+the sand tomb's `share` is 68%), the lanterns first, then the pattern, the centrepiece, what's
+overhead and the scatter; its numbers come from a stream of their own, so the rest of the build
+(and the spawns) are the same with or without it.
+
 Between two rooms is one wall 8 studs thick with a straight opening **20 wide and 16 high**, and
 in the opening the **door**: one solid Part (bars, a slab with the Gate's seal, or a wall of the
 Gate's light). Destroying that one Part opens the way; what is on it goes with it.

@@ -21,8 +21,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Flooded Street", "The Bell Square", "The Drowned Market", "The Leaning Row" }, boss = "The Harbour Gate", ["break"] = "The Broken Quay" },
-		floor = { rgb(96, 104, 96), M.Cobblestone },
-		wall = { rgb(130, 136, 130), M.Brick },
+		floor = { rgb(77, 83, 77), M.Cobblestone },
+		wall = { rgb(91, 95, 91), M.Brick },
 		trim = { rgb(90, 96, 92), M.Concrete },
 		light = rgb(255, 230, 170),
 		bright = 3.4,

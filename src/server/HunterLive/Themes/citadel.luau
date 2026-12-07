@@ -8,9 +8,9 @@ return function(K)
 	local ICE, BLOCK, BANNER, IRON = rgb(170, 210, 240), rgb(140, 190, 230), rgb(60, 90, 160), rgb(60, 70, 90)
 	return {
 		names = { halls = { "The Gatehouse", "The Frost Court", "The Hall of Banners", "The Rime Stair" }, boss = "The Throne of Ice", ["break"] = "The Shattered Hall" },
-		floor = { rgb(146, 176, 200), M.Ice },
-		wall = { rgb(130, 180, 220), M.Ice },
-		roof = { rgb(90, 130, 180), M.Glacier },
+		floor = { rgb(80, 97, 110), M.Ice },
+		wall = { rgb(81, 112, 136), M.Ice },
+		roof = { rgb(45, 65, 90), M.Glacier },
 		trim = { rgb(210, 236, 252), M.Glacier },
 		bands = { { 6, 1.6, rgb(200, 230, 250), M.Glacier }, { -4, 2, rgb(200, 230, 250), M.Glacier } },
 		light = rgb(160, 210, 255),

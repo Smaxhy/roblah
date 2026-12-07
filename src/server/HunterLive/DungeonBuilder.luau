@@ -1647,8 +1647,8 @@ local function snowSky(b: any, rooms: { any })
 end
 THEMES.snowfield = {
 	names = { halls = { "The White Approach", "The Dead Pines", "The Wind Field", "The Standing Ice" }, boss = "The Jarl's Field", ["break"] = "The Snowfield" },
-	floor = { rgb(58, 66, 86), M.Snow },
-	wall = { rgb(62, 82, 114), M.Glacier },
+	floor = { rgb(42, 48, 66), M.Snow },
+	wall = { rgb(50, 66, 94), M.Glacier },
 	trim = { rgb(176, 204, 236), M.Ice },
 	light = rgb(176, 204, 255),
 	bright = 2.6,
@@ -1657,8 +1657,8 @@ THEMES.snowfield = {
 	door = "light",
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local ice, rock, bark = rgb(80, 108, 140), rgb(48, 56, 74), rgb(46, 38, 38)
-		local snow = rgb(130, 142, 164)
+		local ice, rock, bark = rgb(64, 88, 116), rgb(40, 46, 62), rgb(46, 38, 38)
+		local snow = rgb(110, 122, 144)
 		-- cliffs of ice and rock all round, snow on their shoulders
 		b:allWalls(room, 16, function(base, i, _n, side)
 			local h = r(14, room.H * 0.9)
@@ -1682,7 +1682,7 @@ THEMES.snowfield = {
 			b:crystals(room:at(sx * (room.W / 2 - 5), 0, room.D * 0.5), r(7, 10), b.accent, 40, true)
 		end
 		for _ = 1, 5 do
-			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 30), rgb(80, 90, 112), M.Snow, 0)
+			b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 30), rgb(62, 70, 92), M.Snow, 0)
 		end
 		-- more dead pines along the walls, shorter ones
 		b:sides(room, 52, function(base)
@@ -1724,16 +1724,16 @@ local function ridgeSky(b: any, rooms: { any })
 end
 THEMES.ridge = {
 	names = { halls = { "The Goat Path", "The Wind Stair", "The Bone Ledge", "The High Shelf" }, boss = "The Eyrie", ["break"] = "The Ledge" },
-	floor = { rgb(56, 46, 50), M.Slate },
-	wall = { rgb(52, 42, 48), M.Rock },
+	floor = { rgb(44, 36, 40), M.Slate },
+	wall = { rgb(42, 34, 38), M.Rock },
 	trim = { rgb(156, 112, 88), M.Rock },
 	light = rgb(255, 176, 150),
-	bright = 2.6,
+	bright = 3,
 	sky = true,
 	skybox = ridgeSky,
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local rock, wood = rgb(70, 56, 60), rgb(74, 58, 46)
+		local rock, wood = rgb(58, 46, 50), rgb(74, 58, 46)
 		-- spires of rock all round, taller than the walls, leaning the way the wind goes
 		b:allWalls(room, 14, function(base, i, _n, side)
 			local h = r(room.H * 0.6, room.H + 14)
@@ -2861,13 +2861,14 @@ end
 -- floor (tiles, flagstones, planks, cracks, frost, moss, sand ripples, puddles, roots, glowing
 -- veins, a checker, rugs), low scatter at the foot of the walls (rubble, bones, leaves, shards,
 -- books, gears, candles...), a centrepiece in a hall's middle (a rune circle, a mosaic, a pool, a
--- hearth, a grate), and depth overhead (beams, ribs, chains, hanging roots, pipes, drapes, points
--- of rock or ice, shafts of light), with lanterns in the place's own colours throwing pools of
--- light on the floor. Nothing on the open floor stands more than 0.4 above it and nothing of it
--- is solid: no monster has anything new to steer round (they have no pathfinding). It takes what
--- the room's part budget has left, never past DETAIL_SHARE of it, the pattern first, then the
--- centrepiece, the scatter, what's overhead and the lanterns.
-local DETAIL_SHARE = 0.76
+-- hearth, a compass), and depth overhead (beams, ribs, chains, hanging roots, pipes, drapes, points
+-- of rock or ice, shafts of light), with lanterns in the place's own colour (`pool`) throwing
+-- pools of light on the floor. Nothing on the open floor stands more than 0.4 above it, nothing
+-- hangs lower than 14, the scatter keeps within 11 of the wall and none of it is solid: no monster
+-- has anything new to steer round (they have no pathfinding). It takes what the room's part budget
+-- has left, never past DETAIL_SHARE of it (or the place's own `share`), the lanterns first, then
+-- the pattern, the centrepiece, what's overhead and the scatter.
+local DETAIL_SHARE = 0.79
 DungeonBuilder.DETAIL_SHARE = DETAIL_SHARE
 local DETAIL: { [string]: any } = {
 	cavern = { floor = "cracks", scatter = { "rubble", "shards" }, ceiling = "points", shafts = 1 },
@@ -2896,7 +2897,7 @@ local DETAIL: { [string]: any } = {
 	bamboo = { floor = "leaves", scatter = { "pebbles", "leaves" }, pool = Color3.fromRGB(255, 170, 90) },
 	thornmaze = { floor = "roots", scatter = { "leaves", "pebbles" }, pool = Color3.fromRGB(255, 90, 130) },
 	burrows = { floor = "ripples", scatter = { "bones", "pebbles" }, ceiling = "roots", pool = Color3.fromRGB(255, 150, 60) },
-	tomb = { floor = "tiles", centre = "mosaic", scatter = { "pots", "rubble" }, ceiling = "beams", pool = Color3.fromRGB(80, 170, 255) },
+	tomb = { floor = "tiles", centre = "mosaic", scatter = { "pots", "rubble" }, ceiling = "beams", pool = Color3.fromRGB(80, 170, 255), share = 0.68 },
 	quarry = { floor = "cracks", scatter = { "rubble", "pebbles" } },
 	jungle = { floor = "moss", centre = "mosaic", scatter = { "leaves", "rubble" } },
 	manor = { floor = "planks", scatter = { "candles", "books" }, ceiling = "beams" },
@@ -2966,7 +2967,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 	-- place's own colour, each with its pool of coloured light on the floor below
 	if d.pool and not room.annex then
 		local n = if D >= 150 then 3 else 2
-		if can(n * 4) then
+		if can(n * 3) then
 			for k = 1, n do
 				local side = if k % 2 == 0 then -1 else 1
 				local z = (k - 0.5) / n * D + r(-8, 8)
@@ -2997,12 +2998,12 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 			local nx = math.floor((x1 - x0) / step)
 			local nz = math.floor((z1 - z0) / step)
 			if can(nx + nz + 2) then
-				local g = d.tint or dark(base, 0.35)
+				local g = d.tint or dark(base, 0.45)
 				for i = 0, nx do
-					b:flat(room, -nx * step / 2 + i * step, (z0 + z1) / 2, 0.6, z1 - z0, g, mat)
+					b:flat(room, -nx * step / 2 + i * step, (z0 + z1) / 2, 1.1, z1 - z0, g, mat)
 				end
 				for j = 0, nz do
-					b:flat(room, 0, (z0 + z1) / 2 - nz * step / 2 + j * step, x1 - x0, 0.6, g, mat)
+					b:flat(room, 0, (z0 + z1) / 2 - nz * step / 2 + j * step, x1 - x0, 1.1, g, mat)
 				end
 			end
 		else
@@ -3024,14 +3025,14 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 		local n = if kind == "flags" then 12 else 8
 		if can(n) then
 			for k = 1, n do
-				local c = if k % 2 == 0 then dark(base, r(0.12, 0.3)) else pale(base, r(0.04, 0.12))
+				local c = if k % 2 == 0 then dark(base, r(0.22, 0.4)) else pale(base, r(0.1, 0.2))
 				if kind == "salt" then
 					c = pale(base, r(0.1, 0.25))
 				end
 				if kind == "drifts" then
 					b:disc(room:at(rx(), 0, rz()), r(14, 30), c, S.floor[2], 0)
 				else
-					local s = if kind == "salt" then r(14, 26) else r(8, 16)
+					local s = if kind == "salt" then r(14, 26) else r(11, 20)
 					b:flat(room, rx(), rz(), s, s * r(0.6, 1.2), c, mat, 0, r(-0.4, 0.4))
 				end
 			end
@@ -3067,13 +3068,13 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 					local len = if kind == "roots" then r(10, 18) else r(6, 14)
 					local mx, mz = x + math.sin(yaw) * len / 2, z + math.cos(yaw) * len / 2
 					if kind == "veins" then
-						b:flat(room, mx, mz, r(0.5, 0.9), len, accent, M.Neon, 0.35, yaw)
+						b:flat(room, mx, mz, r(1, 1.6), len, accent, M.Neon, 0.3, yaw)
 					elseif kind == "roots" then
-						b:flat(room, mx, mz, r(1.2, 2.2), len, d.tint or rgb(70, 50, 34), M.Wood, 0, yaw)
+						b:flat(room, mx, mz, r(2, 3.4), len, d.tint or rgb(70, 50, 34), M.Wood, 0, yaw)
 					elseif kind == "strands" then
 						b:flat(room, mx, mz, 0.3, len * 1.6, rgb(220, 220, 214), M.SmoothPlastic, 0.45, yaw)
 					else
-						b:flat(room, mx, mz, r(0.4, 0.7), len, d.tint or dark(base, 0.55), mat, 0, yaw)
+						b:flat(room, mx, mz, r(1, 1.6), len, d.tint or dark(base, 0.6), mat, 0, yaw)
 					end
 					x, z = x + math.sin(yaw) * len, z + math.cos(yaw) * len
 					x, z = math.clamp(x, x0, x1), math.clamp(z, z0, z1)
@@ -3098,7 +3099,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 					b:disc(at, r(6, 10), rgb(220, 150, 40), M.Neon, 0.7)
 				elseif kind == "leaves" then
 					local list = SCATTER_COLORS.leaves
-					b:disc(at, r(2.5, 6), list[k % #list + 1], M.Grass, 0)
+					b:disc(at, r(4, 9), list[k % #list + 1], M.Grass, 0)
 				else
 					b:disc(at, r(0.6, 1.6), accent, M.Neon, 0.1)
 				end
@@ -3114,7 +3115,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 		if can(n) then
 			for k = 1, n do
 				local z = z0 + (k - 0.5) / n * (z1 - z0)
-				b:flat(room, r(-6, 6), z, (x1 - x0) * r(0.6, 0.95), 1.1, d.tint or dark(base, 0.22), mat, 0, r(-0.06, 0.06))
+				b:flat(room, r(-6, 6), z, (x1 - x0) * r(0.6, 0.95), 1.8, d.tint or dark(base, 0.3), mat, 0, r(-0.06, 0.06))
 			end
 		end
 	elseif kind == "grates" then
@@ -4134,7 +4135,8 @@ function DungeonBuilder.build(spec: any): any
 				then DungeonBuilder.ANNEX
 				elseif arenaRoom then B.boss[rank] + B.halls[rank]
 				else B[k][rank] + (DungeonBuilder.LAYOUT_EXTRA[kindOf] or 0)
-			floorDetail(b, room, S, math.floor(budget * DETAIL_SHARE), function(): number
+			local share = (S.detail or DETAIL[id] or {}).share or DETAIL_SHARE
+			floorDetail(b, room, S, math.floor(budget * share), function(): number
 				return b.count - c0
 			end, seed * 977 + i * 131 + #id + (if room.annex then 17 elseif room.wing then 29 else 0))
 		end

@@ -16,8 +16,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The First Step", "The Serpent Stair", "The Vine Court", "The Altar Terrace" }, boss = "The Summit Shrine", ["break"] = "The Fallen Step" },
-		floor = { rgb(110, 116, 90), M.Cobblestone },
-		wall = { rgb(120, 124, 100), M.Slate },
+		floor = { rgb(72, 75, 58), M.Cobblestone },
+		wall = { rgb(78, 81, 65), M.Slate },
 		trim = { rgb(90, 96, 74), M.Slate },
 		light = rgb(255, 214, 140),
 		bright = 3.2,

@@ -19,8 +19,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Cutting Floor", "The Crane Terrace", "The Unfinished", "The Spoil Heap" }, boss = "The Foreman's Pit", ["break"] = "The Slipped Face" },
-		floor = { rgb(117, 112, 103), M.Limestone },
-		wall = { rgb(131, 126, 117), M.Limestone },
+		floor = { rgb(73, 69, 64), M.Limestone },
+		wall = { rgb(81, 78, 73), M.Limestone },
 		trim = { rgb(130, 100, 70), M.Wood },
 		light = rgb(255, 236, 200),
 		bright = 3.5,

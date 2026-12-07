@@ -17,8 +17,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Blue Drop", "The Snow Bridge", "The Serac Hall", "The Bottom of the Crack" }, boss = "The Glacier's Heart", ["break"] = "The Icefall" },
-		floor = { rgb(133, 147, 159), M.Snow },
-		wall = { rgb(70, 120, 180), M.Glacier },
+		floor = { rgb(73, 81, 87), M.Snow },
+		wall = { rgb(52, 90, 135), M.Glacier },
 		trim = { rgb(170, 210, 240), M.Ice },
 		light = rgb(170, 220, 255),
 		bright = 3.4,

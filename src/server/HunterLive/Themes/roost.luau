@@ -20,8 +20,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Canyon Floor", "The Nest Wall", "The Perch Ledges", "The Hatching Shelf" }, boss = "The Matriarch's Nest", ["break"] = "The Fallen Perch" },
-		floor = { rgb(145, 94, 66), M.Sandstone },
-		wall = { rgb(140, 78, 55), M.Sandstone },
+		floor = { rgb(102, 66, 46), M.Sandstone },
+		wall = { rgb(98, 55, 38), M.Sandstone },
 		trim = { rgb(150, 90, 64), M.Sandstone },
 		light = rgb(255, 220, 170),
 		bright = 3.6,

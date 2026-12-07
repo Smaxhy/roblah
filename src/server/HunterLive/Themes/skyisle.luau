@@ -20,8 +20,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The First Isle", "The Chain Crossing", "The Falling Water", "The Windward Isle" }, boss = "The Roc's Crown", ["break"] = "The Broken Isle" },
-		floor = { rgb(120, 176, 96), M.Grass },
-		wall = { rgb(140, 130, 120), M.Slate },
+		floor = { rgb(72, 106, 58), M.Grass },
+		wall = { rgb(84, 78, 72), M.Slate },
 		trim = { rgb(110, 100, 92), M.Slate },
 		light = rgb(255, 250, 230),
 		bright = 3.8,

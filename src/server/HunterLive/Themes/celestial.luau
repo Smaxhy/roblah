@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local MARBLE, GOLD, CLOUD, WHITEFIRE = rgb(112, 108, 122), rgb(210, 170, 80), rgb(110, 106, 122), rgb(255, 236, 196)
+	local MARBLE, GOLD, CLOUD, WHITEFIRE = rgb(96, 92, 106), rgb(210, 170, 80), rgb(110, 106, 122), rgb(255, 236, 196)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 40, 30) else rgb(24, 30, 72), if b.red then rgb(220, 120, 90) else rgb(100, 76, 60))
 		local r = b.rand
@@ -20,8 +20,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Colonnade", "The Hall of Statues", "The Golden Bridge", "The Starlit Court" }, boss = "The Throne of Light", ["break"] = "The Fallen Colonnade" },
-		floor = { rgb(50, 48, 64), M.Marble },
-		wall = { rgb(66, 62, 80), M.Marble },
+		floor = { rgb(40, 38, 52), M.Marble },
+		wall = { rgb(54, 50, 66), M.Marble },
 		trim = { rgb(220, 180, 90), M.Metal },
 		bands = { { 2, 1.2, GOLD, M.Metal } },
 		light = rgb(255, 226, 176),

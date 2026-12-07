@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local STALK, LEAF, STONE = rgb(80, 118, 58), rgb(70, 120, 60), rgb(92, 92, 86)
+	local STALK, LEAF, STONE = rgb(64, 96, 48), rgb(70, 120, 60), rgb(76, 76, 72)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 14, 18) else rgb(24, 44, 32), if b.red then rgb(110, 40, 40) else rgb(70, 100, 74))
 		local r = b.rand
@@ -17,11 +17,11 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Whispering Stand", "The Stone Path", "The Koi Pond", "The Lantern Turn" }, boss = "The Moon-Viewing Clearing", ["break"] = "The Trampled Stand" },
-		floor = { rgb(58, 56, 46), M.Pebble },
+		floor = { rgb(44, 42, 36), M.Pebble },
 		wall = { rgb(48, 80, 42), M.Grass },
 		trim = { rgb(150, 112, 70), M.Wood },
 		light = rgb(206, 240, 170),
-		bright = 2.6,
+		bright = 3.1,
 		sky = true,
 		skybox = sky,
 		door = "light",
@@ -43,7 +43,7 @@ return function(K)
 			-- stands of bamboo all round, dense as a wall, some taller than the rest
 			b:allWalls(room, 12, function(base, i)
 				local foot = (base * CFrame.new(r(-2, 2), 0, -r(3.5, 6))).Position
-				b:stalks(foot, if i % 2 == 0 then 3 else 2, r(24, room.H * 0.9), r(1, 1.6), STALK:Lerp(rgb(62, 100, 50), r()), M.Wood, "bamboo_stalk", i % 3 == 0)
+				b:stalks(foot, if i % 2 == 0 then 3 else 2, r(24, room.H * 0.9), r(1, 1.6), STALK:Lerp(rgb(50, 82, 40), r()), M.Wood, "bamboo_stalk", i % 3 == 0)
 			end)
 			-- leaves overhead in drifts
 			for k = 1, 5 do
