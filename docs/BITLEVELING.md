@@ -1500,6 +1500,7 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
   class's dice dress it in one of its gear sets about half the time.
 
 ![The creator on a desktop (the offline UI renderer's stage)](images/ui_r6_creator_pc.jpg)
+![The creator on a phone](images/ui_r6_creator_phone.jpg)
 
 The tabs (`Looks.TABS`):
 
@@ -1525,6 +1526,7 @@ The tabs (`Looks.TABS`):
   turns the stage to the face.
 
 ![The Accessories tab: worn, slots, made for, the slot's pieces](images/ui_r6_creator_accessories_pc.jpg)
+![The Accessories tab on a phone](images/ui_r6_creator_accessories_phone.jpg)
 
 **What a Hunter wears (`Hunter/Accessories`).** Every accessory has a stable id (`acc_<slug>`:
 saves, a life's charm and the items that carry its stats point at it), a class ("any" for the
@@ -1558,6 +1560,7 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
   Cloak** (a new back item; the Wanderer's Hooded Cloak puts it on) puts its hood up over the hair.
 
 ![Five pieces in each slot, head to back, with the kit](images/player_accessories_by_slot.jpg)
+![Each class in six accessories at once, with the kit](images/player_accessories_sets.jpg)
 ![Each class in six accessories at once, without the kit](images/player_accessories_sets_nokit.jpg)
 ![Draped cloth with the kit: robes with loose sleeves, a robe's cloak, a knee coat, the hood-up cloak](images/player_garments.jpg)
 
