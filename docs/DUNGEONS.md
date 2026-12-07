@@ -164,7 +164,7 @@ prints it:
 | arena | the war camp, C | 336 / 530 (63%) |
 | maze | the mycelium wood, E | 936 / 1,360 (69%) |
 | gauntlet | the brass bastion, S, a Red Gate | 3,423 / 4,150 (82%) |
-| islands | the coral grotto, D | 1,000 / 1,465 (68%) |
+| islands | the mire, D | 1,021 / 1,465 (70%) |
 | rush | the black tower, A, a Red Gate | 2,637 / 3,210 (82%) |
 
 (The floor and ceiling detail is laid last and fills what a Gate has left to `GATE_DETAIL` of its
