@@ -163,6 +163,7 @@ anything inside Studio.
 | Dungeons | 54 kinds of place (Crystal Warren to Celestial Palace), each with its own look, monsters, hazard, mid-boss, bosses by rank, lore and Gate colour; 9 walked layouts (linear, branch, descent, tower climb, arena, maze, gauntlet, islands, rush); 3-10 halls by rank; affixes and dungeon events | `Games/BitLeveling/DungeonTypes.luau`, `server/HunterLive/Dungeon.luau`, `DungeonBuilder.luau`, `Themes/*`, `MonsterAI.luau`; [`DUNGEONS.md`](DUNGEONS.md) |
 | Monsters | 172 kinds in 40 families, 47 special attacks, 22 turn-based bosses | `Hunter/Monsters.luau`, `Bosses.luau` |
 | Combat | combos, heavy, plunge, dodge, block, lock-on, telegraphs, statuses; real-time duels | `server/HunterLive/init.luau`, `client/HunterLive.luau`, `CombatFx.luau` |
+| Going in together | each Hunter in a group run keeps their own loadout, target and choices; forks can split the party; personal loot; leave on your own; hold to help a teammate up. Carries: a lower rank enters a higher Gate with a party that holds the rank, gets 50/35/25/20/15% of the XP (by ranks over them), a daily cap, no level-up and no record from it; the carrier gets a bonus | `Engine/Carry.luau`, `server/HunterLive/Dungeon.luau` (GOING IN TOGETHER), `client/UI/GroupResults.luau`, `tests/group_dungeon_check.luau` |
 | Events | world bosses, break waves, Gate storms, crystal rain, red alarms, patrols | `server/HunterLive/Events.luau`, `WorldBoss.luau`, `client/LiveEvents.luau` |
 | Cutscenes | Gate enter, boss intro, mid-boss, cleared, failed, Gate open, world boss, event start; the player camera | `client/Cinematics.luau`, `PlayerCamera.luau` |
 | Long game | Hunter Level, the star chart, move mastery, titles, the daily bounty board | `Hunter/Progression.luau`, `server/HunterLive/Progress.luau` |
@@ -209,10 +210,10 @@ it again from the brief below.
 
 | Stream | Status | Brief (enough to restart it) |
 |---|---|---|
-| Group dungeons and carries | running | In a group run each player keeps their own loadout, target and choices: forks split the party (or vote), personal loot, leave on your own, revive a teammate, healer and tank work on teammates. Carries: a lower rank can enter a higher Gate with a party, marked "carried", protected a little, with a capped share of XP and loot, no rank-up from being carried, a daily cap, and a carry bonus for the carrier. A group results screen. Files: `Dungeon.luau`, `Battles.luau`, `HunterParty.luau`, `client/HunterLive.luau`, a new `client/UI/GroupResults.luau`, `tests/group_dungeon_check.luau`. |
 | Player models and accessories | running | A smooth, un-blocky look from built-in shapes (no mesh kit needed); a better character creator; wearable accessories with stable ids by slot (head, face, neck, ears, wrists, hands, waist, back); rank gear, auras, stances. Files: `Looks`, `R6Rig`, `Accessories`, `R6Creator`. |
 | Shop, auction and guild screens; ~120 guilds | running | A 3D `ItemPreview` everywhere items are bought or sold; an auction storefront with grid, detail view, compare-with-equipped, a clear confirm with the fee, a "bought" moment; guild invites as letters with the crest and a 3D master; a wall-of-crests directory; a visual Gate-rights board; ~120 guilds (about 70 small, 30 mid, 14 major, 5-6 top, only the top with S-ranks). |
 | Builds and wearables | running | One or two dominant stats (faster growth) and one weak one, drawn at birth and awakening; 18-24 named archetypes from class x dominant stat, each with a small real perk; 150+ wearables in 10 slots with rarity, grade and stats; 12-20 sets with 2/3/5-piece bonuses; drops (odds shown), an outfitter shop, an `accessory` kind in the Auction House; the gear page. |
+| Unique bosses and monsters | running | Every named boss gets its own look from its name and lore (`Hunter/BossLooks.luau`: a library of pieces and a recipe per boss: crowns, horns, extra arms, signature weapons, glowing cores, auras), mid-bosses too; monster kinds in one family stop looking like recolours; `tests/unique_models_check.luau` makes sure no two bosses share a look. One small hook in `Dungeon.luau`, plus `WorldBoss.luau`. |
 | The Hunter's Journey | running | A journal of 150+ main and side quests gated by rank; rank trials; rewards that build (unique weapons, wearables, relics, titles, codex); a legacy across lives (heirlooms, house renown unlocks, a collection book, Hunter Records); a pacing table from headless lives. |
 
 ---
@@ -244,7 +245,7 @@ In order of what matters most for a real launch.
    Roblox's default of -500 would remove your character as you walk in. Then check:
    the title and creator; aging up; awakening; a Gate alert and its cutscene; walking into a
    dungeon and clearing it; a world boss; the Forge stall (press J); the Auction House with two
-   servers (Team Test); a duel; the phone layout (Studio's device emulator). Write down anything
+   servers (Team Test); a duel; a group run with two players (Team Test): a fork split, help-up prompts, a carried player's share; the phone layout (Studio's device emulator). Write down anything
    odd and hand it to a session.
 3. **Check the walked dungeons live.** The 54 kinds and 9 layouts are tested on the fake server
    and rendered in Blender, but these need a real server: brightness of the pale and open-sky
