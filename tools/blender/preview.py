@@ -141,8 +141,11 @@ def shown(model, use_kit=True, roles=None):
     (MeshCover), a dressed piece hides its stand-in detail (CoveredBy), and a kit-only part
     (KitOnly: the fists, the hips) is drawn by its mesh; without it, a socket is drawn by those
     parts and is itself shrunk to nothing, and kit-only parts stay unseen (Hunter/MeshLibrary.dress).
-    `roles` is the kit's set of roles (default: every role kit.py makes)."""
-    roles = set(kit.ROLES) if roles is None else roles
+    `roles` is the kit's set of roles (default: every role kit.py makes, and the draped garments)."""
+    global _drapes
+    if _drapes is None:
+        _drapes = kit.garments()
+    roles = (set(kit.ROLES) | set(_drapes)) if roles is None else roles
     if not use_kit:
         return [p for p in model["parts"] if p.get("transparency", 0) < 0.99 and not p.get("meshId") and not p.get("kitOnly")]
     parts = [p for p in model["parts"] if p.get("transparency", 0) < 0.99 or (p.get("kitOnly") and p.get("role") in roles)]

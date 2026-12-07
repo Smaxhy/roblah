@@ -4236,14 +4236,45 @@ GARMENTS = {
 }
 
 
+# (fitted to the kit's body as they're taken in: the long robe's collar rose round the proxy's
+# neck to the height of the mouth; on the kit's head it covered the face, so what's above the
+# shoulders is pressed down to a low collar)
+GARMENT_FIT = {"robe_long": {"above": 1.0, "squash": 0.3}}
+
+
+def fit_garment(role, e):
+    """A garment's entry fitted to the kit (GARMENT_FIT): moved in studs, then put back in its unit
+    box with its new box and normals (area-weighted, in the unit box, as garments.py makes them)."""
+    f = GARMENT_FIT.get(role)
+    if not f:
+        return e
+    size, centre = np.array(e["box"]["size"], float), np.array(e["box"]["centre"], float)
+    V = np.array(e["v"], float).reshape(-1, 3) * size + centre
+    up = V[:, 1] > f["above"]
+    V[up, 1] = f["above"] + (V[up, 1] - f["above"]) * f["squash"]
+    lo, hi = V.min(0), V.max(0)
+    size, centre = hi - lo, (hi + lo) / 2
+    U = (V - centre) / np.maximum(1e-6, size)
+    T = np.array(e["t"], int).reshape(-1, 3)
+    fn = np.cross(U[T[:, 1]] - U[T[:, 0]], U[T[:, 2]] - U[T[:, 0]])
+    N = np.zeros_like(U)
+    for k in range(3):
+        np.add.at(N, T[:, k], fn)
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    r4 = lambda x: round(float(x), 4) + 0.0
+    r3 = lambda x: round(float(x), 3) + 0.0
+    return dict(e, v=[r4(x) for x in U.reshape(-1)], n=[r3(x) for x in N.reshape(-1)],
+                box={"size": [r4(x) for x in size], "centre": [r4(x) for x in centre]})
+
+
 def garments():
-    """{role: {"v", "n", "t", "part", "box"}} from out/garments.json under the kit's role names, or
-    {} when garments.py hasn't written it."""
+    """{role: {"v", "n", "t", "part", "box"}} from out/garments.json under the kit's role names
+    (fitted: GARMENT_FIT), or {} when garments.py hasn't written it."""
     path = os.path.join(OUT, "garments.json")
     if not os.path.exists(path):
         return {}
     src = json.load(open(path)).get("roles", {})
-    return {GARMENTS[k]: e for k, e in src.items() if k in GARMENTS}
+    return {GARMENTS[k]: fit_garment(GARMENTS[k], e) for k, e in src.items() if k in GARMENTS}
 
 
 def garment_boxes(drapes):

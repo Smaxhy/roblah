@@ -941,7 +941,8 @@ do
 	end
 	check(#bad == 0, "long robes, robe sleeves, a robe's cloak, knee coats and the hood-up cloak wear the draped garments with the kit, over parts that stand in for them", first(bad))
 
-	-- (plate over a robe keeps the part-built skirt: the drape would hide the cuirass)
+	-- (plate over a robe keeps the part-built skirt: the drape would hide the cuirass; so does a gear
+	-- tier, whose belt and mantle it would hide)
 	MeshLibrary.setKit(kit)
 	local plated = R6Rig.build({ top = "robe", armor = "plate" }, { rank = 3, weapon = false })
 	local priest = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tier_healer_s"), { rank = 6, class = "healer", weapon = false })
@@ -953,8 +954,21 @@ do
 			tris += if type(role) == "string" and kitJson and kitJson.roles[role] then kitJson.roles[role].tris else 0
 		end
 	end
-	check(plated:FindFirstChild("RobeLong") == nil and tris > 0 and tris <= 30000,
-		string.format("plate over a robe keeps the part-built skirt; the healer's S set in its robe stays inside the budget (%d triangles)", tris))
+	MeshLibrary.setKit(kit)
+	local tiered = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tier_mage_a"), { rank = 5, class = "mage", weapon = false })
+	local robed = R6Rig.build({ top = "archmage", topColor = "violet", trim = "gold" }, { rank = 5, weapon = false })
+	MeshLibrary.setKit(nil)
+	local robeTris = 0
+	for _, p in robed:GetDescendants() do
+		if p:IsA("MeshPart") then
+			local role = p:GetAttribute("KitRole")
+			robeTris += if type(role) == "string" and kitJson and kitJson.roles[role] then kitJson.roles[role].tris else 0
+		end
+	end
+	check(plated:FindFirstChild("RobeLong") == nil and tiered:FindFirstChild("RobeLong") == nil and tiered:FindFirstChild("RightLooseSleeve") == nil,
+		"plate over a robe, or a gear tier, keeps the part-built robe (the drape would hide the cuirass, the belt, the mantle)")
+	check(robed:FindFirstChild("RobeLong") ~= nil and robeTris > 0 and robeTris <= 30000 and tris > 0 and tris <= 30000,
+		string.format("a draped robe with its sleeves stays inside the budget (%d triangles; the healer's S set %d)", robeTris, tris))
 end
 
 print(if failures == 0 then "\nThe player's model, its gear tiers, its rank, its effects, its animation and what it wears: all good." else string.format("\n%d check(s) failed.", failures))

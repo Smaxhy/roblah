@@ -627,7 +627,7 @@ end
 -- on the R6 body; kit.py's ninth set): each one's part and its box there, for the R6 proxy (a
 -- 2 x 2 x 1 torso, 1 x 2 x 1 arms). tests/live_build_check compares them with out/kit.json.
 R6Rig.GARMENT = {
-	robe_long = { part = "Torso", size = Vector3.new(2.6195, 4.2826, 1.8815), centre = Vector3.new(-0.0051, -0.5195, -0.0004) },
+	robe_long = { part = "Torso", size = Vector3.new(2.6195, 3.8473, 1.8815), centre = Vector3.new(-0.0051, -0.7371, -0.0004) },
 	cloak_hooded = { part = "Torso", size = Vector3.new(4.8626, 5.2438, 2.3984), centre = Vector3.new(-0.0420, -0.2594, -0.0016) },
 	coat_skirt_draped = { part = "Torso", size = Vector3.new(2.8456, 1.7917, 1.8088), centre = Vector3.new(-0.0131, -1.6801, 0.0865) },
 	cape_draped = { part = "Torso", size = Vector3.new(2.7664, 3.9539, 0.6564), centre = Vector3.new(-0.1316, -0.8420, 0.7947) },
@@ -784,8 +784,9 @@ local function dressTop(ctx: any)
 					A("WideCuff", V(1.36, 0.18, 1.36), at(0, -0.78, 0), cuffCol),
 				}
 			end
-			-- (a robe's sleeves, with the kit: the draped loose sleeve from the shoulder, over them all)
-			if top.robe and not ctx.armoured then
+			-- (a robe's sleeves, with the kit: the draped loose sleeve from the shoulder, over them all;
+			-- not under a gear tier, whose bracers and shoulders it would hide)
+			if top.robe and not ctx.armoured and not ctx.tier then
 				garmentOn(ctx, if side == "Left" then "sleeve_loose_l" else "sleeve_loose_r", side .. "LooseSleeve", col, cloth, made)
 			end
 			ctx.sleeved[side] = true
@@ -1109,7 +1110,7 @@ local function dressTop(ctx: any)
 			table.insert(sides, T("CoatSide", V(0.1, len, 1.06 + pad * 2), at(o * (1.04 + pad), y, 0.02) * rot(0, 0, o * 4), shade(col, 0.95), cloth))
 		end
 		local hem = T("CoatSkirtHem", V(2.4 + pad * 2, 0.08, 1.46 + pad * 2), at(0, -0.9 - len + 0.06, 0.04), trim)
-		if top.coatSkirt == "long" then
+		if top.coatSkirt == "long" or (ctx.tier and ctx.tier.tassets) then
 			kitPiece(ctx, torso, "CoatSkirt", V(2.36 + pad * 2, len, 1.42 + pad * 2), at(0, y + 0.02, 0.04), col, cloth, "coat_skirt", { back, sides[1], sides[2] })
 		else
 			-- (to the knee: the draped coat skirt, open at the front, its hem in the cloth)
@@ -1151,8 +1152,9 @@ local function dressTop(ctx: any)
 			grow = 0.04,
 		})
 		-- (a long robe with no plate over it, with the kit: the draped robe from the shoulders to the
-		-- shins stands over the skirt; a robe skirt in the bottoms still shows under its hem)
-		if top.robe == "long" and not ctx.armoured then
+		-- shins stands over the skirt; a robe skirt in the bottoms still shows under its hem. Not
+		-- under a gear tier: its belt, mantle and runes would go under the cloth)
+		if top.robe == "long" and not ctx.armoured and not ctx.tier then
 			garmentOn(ctx, "robe_long", "RobeLong", col, cloth, made)
 		end
 	end
