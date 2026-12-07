@@ -349,15 +349,19 @@ function Wardrobe.basics(seed: number?): { any }
 	local pool = Wardrobe.pool()
 	local s = math.floor(tonumber(seed) or 1)
 	local out = {}
+	-- (a shelf's looks each in a top of their own, where the pool has enough)
+	local topsOn: { [string]: { [string]: boolean } } = {}
 	local function add(cat: string, i: number, opts: any)
 		local key = string.format("basic:%d:%s:%d", s, cat, i)
+		topsOn[cat] = topsOn[cat] or {}
 		local look
-		for attempt = 0, 11 do
+		for attempt = 0, 15 do
 			look = (dressOnce(if attempt > 0 then key .. "#" .. attempt else key, opts, pool, true))
-			if not pool.outfits[outfitKey(look)] then
+			if not pool.outfits[outfitKey(look)] and (not topsOn[cat][tostring(look.top)] or attempt >= 12) then
 				break
 			end
 		end
+		topsOn[cat][tostring(look.top)] = true
 		local outfit = { accessories = table.clone(look.accessories or {}) }
 		for _, f in Wardrobe.OUTFIT_FIELDS do
 			outfit[f] = look[f]
