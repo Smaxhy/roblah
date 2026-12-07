@@ -2968,16 +2968,23 @@ function App.start()
 		-- (v0.16) a crewmate is fighting a big boss: step in?
 		if payload.battleInvite then
 			local inv = payload.battleInvite
+			-- (BitLeveling) a Gate over your rank: you'd be carried, for reduced rewards (Engine/Carry);
+			-- saying yes here is saying yes to that
+			local carry = type(inv.carry) == "table" and inv.carry or nil
+			local text = if inv.walk
+				then string.format("%s has gone into a Gate after %s. Go through after them and fight beside them in there.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "its boss"))
+				else string.format("%s is fighting %s. Every fighter chooses their own move, every turn.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "a boss"))
+			if carry and type(carry.words) == "string" then
+				text ..= "\n\n" .. carry.words
+			end
 			Prompt.show(modalColumn, {
-				title = if inv.walk then "Go in with them?" else "Join the fight?",
-				text = if inv.walk
-					then string.format("%s has gone into a Gate after %s. Go through after them and fight beside them in there.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "its boss"))
-					else string.format("%s is fighting %s. Every fighter chooses their own move, every turn.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "a boss")),
+				title = if carry then "Go in carried?" elseif inv.walk then "Go in with them?" else "Join the fight?",
+				text = text,
 				buttons = {
 					{ label = "Not this time", style = "ghost", onClick = function() end },
-					{ label = if inv.walk then "Go in" else "Join", style = "danger", onClick = function()
+					{ label = if carry then "Go in carried" elseif inv.walk then "Go in" else "Join", style = "danger", onClick = function()
 						task.spawn(function()
-							local res = call("battleJoin", { host = inv.host })
+							local res = call("battleJoin", { host = inv.host, carried = if carry then true else nil })
 							if res then
 								applyResponse(res)
 							end

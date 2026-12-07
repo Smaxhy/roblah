@@ -3170,7 +3170,7 @@ function Dungeon.install(L: any)
 		pp.MaxActivationDistance = 10
 		pp.RequiresLineOfSight = false
 		pp.Parent = p
-		p.Parent = inst.layout.model or folder
+		p.Parent = folder -- (beside the chests: the clients look for it there)
 		pp.Triggered:Connect(function(helper: Player)
 			D.revive(helper, player)
 		end)
