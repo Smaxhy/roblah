@@ -786,7 +786,8 @@ def people_sheets(people, prefix="people", use_kit=True, which=None):
     for sh in people["sheets"]:
         if which and sh["name"] not in which:
             continue
-        cells = [(m, 20, fixed, m["name"], None, 4) for m in sh["rigs"]]
+        # (a long label, "name · guild", on two lines)
+        cells = [(m, 20, fixed, m["name"].replace(" · ", "\n"), None, 4) for m in sh["rigs"]]
         cols = 16 if len(cells) > 40 else 11
         out.append(grid(f"{prefix}_{sh['name']}", cells, cols, 7.0, 1.6, f"BITLEVELING · {sh['title']} (Cycles, {how})", 150 * cols, use_kit, samples=20))
     return out
