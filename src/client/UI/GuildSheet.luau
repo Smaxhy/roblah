@@ -48,13 +48,6 @@ local CITY = {
 local TIERS = { { "top", "TOP GUILDS" }, { "major", "MAJOR GUILDS" }, { "mid", "MID-SIZE GUILDS" }, { "small", "SMALL GUILDS" } }
 local WHERE = { { "all", "EVERYWHERE" }, { "here", "YOUR CITY" }, { "country", "THE COUNTRY" }, { "abroad", "ABROAD" } }
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
-local function seedOf(text: string): number
-	local h = 5381
-	for i = 1, #text do
-		h = (h * 33 + string.byte(text, i)) % 2147483647
-	end
-	return h
-end
 local OUTCOMES = {
 	cleared = "cleared", break_contained = "broke, contained", break_spread = "broke and spread", zone_lost = "the area was lost",
 	red_survivors = "turned red, survivors", red_lost = "turned red, nobody came out", double_survivors = "a Double Dungeon, survivors",
@@ -541,11 +534,8 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local ph = if narrow then 150 else 176
 		local fig = new("Frame", { Name = "Master", BackgroundColor3 = C.panelLo, Size = UDim2.fromOffset(pw, ph), Parent = leaders }, { Kit.corner(10), Kit.stroke(color, 1, 0.45) })
 		local master = g.master or {}
-		pcall(function()
-			local NpcProfile = require(script.Parent:WaitForChild("NpcProfile") :: any)
-			local vp = NpcProfile.kit.portrait(fig, { seed = seedOf(tostring(master.name or id)), rank = master.rank or 3, class = master.class or "fighter" }, { size = UDim2.new(1, -8, 1, -44), position = UDim2.fromOffset(4, 4), full = true, zIndex = 2, cornerRadius = 8 })
-			vp.Name = "MasterPortrait"
-		end)
+		-- (head to feet, the way every named person is drawn: GuildUi.masterLook, GuildUi.figure)
+		GuildUi.figure(fig, GuildUi.masterLook(st.id and st or id, master), { name = "MasterPortrait", size = UDim2.new(1, -8, 1, -44), aspect = (pw - 8) / (ph - 44), position = UDim2.fromOffset(4, 4), zIndex = 2, cornerRadius = 8 })
 		new("TextLabel", { Name = "MasterName", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -20), Size = UDim2.new(1, -12, 0, 16), Text = tostring(master.name or "?"), TextScaled = true, FontFace = F.uiBold, TextColor3 = C.text, Parent = fig }, { new("UITextSizeConstraint", { MaxTextSize = 13 }) })
 		new("TextLabel", { Name = "MasterRole", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 13), Text = string.format("MASTER · %s-RANK", LETTERS[math.clamp(master.rank or 1, 1, 6)]), TextScaled = true, FontFace = F.display, TextColor3 = Theme.rankColor(master.rank or 1), Parent = fig }, { new("UITextSizeConstraint", { MaxTextSize = 10 }) })
 		local side = new("Frame", { Name = "Side", BackgroundTransparency = 1, Position = UDim2.fromOffset(pw + 12, 0), Size = UDim2.new(1, -(pw + 12), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = leaders }, { Kit.list(6) })

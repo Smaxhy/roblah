@@ -1201,6 +1201,24 @@ local function scoutYear(sim: any, life: any, report: any)
 		gd.offer = nil
 	end
 end
+G.scoutYear = scoutYear
+
+-- the {tokens} an offer's card reads (gd_recruit, gd_poach): your guild's (a poach names it),
+-- the guild that's asking, and whatever the card was queued with
+function G.offerTokens(sim: any, life: any, def: any, kind: string?): { [string]: any }
+	local t = guildTokens(life, G.guildOf(life))
+	t.gdOther = def.name
+	t.gdOtherShort = def.short
+	t.gdOtherMaster = def.master.name
+	t.gdOtherTier = string.lower(G.TIERS[def.tier].name)
+	local slot = life.gw and life.gw.byEvent and life.gw.byEvent[if kind == "poach" then "gd_poach" else "gd_recruit"]
+	if slot and slot.tokens then
+		for k, v in slot.tokens do
+			t[k] = v
+		end
+	end
+	return t
+end
 
 -- what an offer on the table is, for the letter (G.view's `offer`): the guild, the role and
 -- what it pays, the Gates you'd go into, and what comes with it
@@ -1261,9 +1279,25 @@ function G.offerView(sim: any, life: any): any?
 	local card = G.card(def)
 	card.grade = G.gradeOf(def)
 	card.trend = G.repTrend(def, life.year)
+	-- the card's words with the offer's names in them, rendered the way the card is (Sim:render,
+	-- with the tokens it was queued with), so the letter never shows a {token}, however the card
+	-- came up
+	local tokens = G.offerTokens(sim, life, def, kind)
+	local words = nil
+	local ev = sim.eventsById[if kind == "poach" then "gd_poach" else "gd_recruit"]
+	if ev and sim.render then
+		local labels, hints = {}, {}
+		for i, c in ev.choices or {} do
+			labels[i] = sim:render(life, c.label, tokens)
+			hints[i] = if c.hint then sim:render(life, c.hint, tokens) else false
+		end
+		words = { title = sim:render(life, ev.title, tokens), text = sim:render(life, ev.text, tokens), labels = labels, hints = hints }
+	end
 	return {
 		kind = kind,
 		guild = card,
+		tokens = tokens,
+		words = words,
 		role = G.rankName(gRank),
 		title = cdef and cdef.ranks and cdef.ranks[math.clamp(rank, 1, #cdef.ranks)] or nil,
 		career = cdef and cdef.name or nil,

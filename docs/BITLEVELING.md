@@ -488,14 +488,22 @@ one that works your district (or a top guild of your country) and takes your ran
 weighted to bigger guilds for stronger Hunters, never one you left or said no to in the last two
 years. Its card (`gd_recruit`) comes with the **letter** (`client/UI/GuildInvite.luau`, its own
 layer over the card): the crest pressed in the wax, the guild's name, tier, grade and city, its
-master standing there (their R6 figure), the letter's words and motto, and **THE OFFER**: your
+master standing there, head to feet (`GuildUi.figure`: their R6 rig built the way every named
+person's is, from `GuildUi.masterLook`: their own look where GuildList or their Roster entry gives
+one, else their class's outfit for their rank, a face from their name), the letter's words and
+motto, and **THE OFFER**: your
 role and title, the salary against what you earn now, the Gates you'd go into ("C to A-rank Gates
 in Seoul · Gangnam..."), the perks, what it's known for, its reputation over the years and its
 hall. **SIGN** joins it (favour 30), **SAY NO, FOR NOW** declines (it won't write again for two
 years), **ASK FOR MORE** is a charisma check for a signing bonus (won: the bonus and you sign;
 lost: the place goes to someone else). A poach (`gd_poach`) comes as the same letter. READ AS A
 CARD puts the letter aside; the card is still there. The offer is `Guilds.offerView` (in
-`gdView`'s `offer`).
+`gdView`'s `offer`), and it carries the card's words already rendered (`Sim:render` with
+`Guilds.offerTokens`: the guild asking, yours for a poach, and the tokens the card was queued
+with), so the letter never shows a `{token}`, however the card came up. A card forced from the mod
+menu (`Sim:forceEvent`) gets its tokens the way a queued one does (`HunterWorld.onShow`).
+`tests/guilds_check` and the screen rig's `guild-invite` state check that no word in the card or
+the letter keeps one.
 
 **Applying** uses an action and puts up a card:
 - the guild's test Gate (`gd_trial_<tier>`: a fight, or the group test), or

@@ -18,6 +18,23 @@ local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
 local auctionSeed, auctionOutbid
 
+-- nothing named here (a letter, a card) shows a raw {token} in any of its words
+local function noRawTokens(h, names: { string })
+	local seen = 0
+	for _, d in h.realPlayerGui:GetDescendants() do
+		if table.find(names, d.Name) then
+			for _, t in d:GetDescendants() do
+				if t:IsA("TextLabel") or t:IsA("TextButton") then
+					seen += 1
+					local tok = string.match(t.Text, "{%a%w*}")
+					h.assert(tok == nil, string.format("%s's %s shows %s: %s", d.Name, t.Name, tostring(tok), string.sub(t.Text, 1, 80)))
+				end
+			end
+		end
+	end
+	h.assert(seen > 0, "no words to check in " .. table.concat(names, ", "))
+end
+
 local function hunterLife(h, rankForm: string?, class: string?)
 	-- a grown-up awakened Hunter: the form is the licence (E to S), the flag the class
 	h.admin({ op = "stat", stat = "age", value = 24 })
@@ -1178,14 +1195,13 @@ local STATES = {
 			h.assert(gd.guild == nil, "the life is already in a guild")
 			local def = G.byId.ironvale
 			gd.offer = { id = def.id, year = life.year, kind = "recruit" }
-			life.gw.byEvent.gd_recruit = { tokens = { gdOther = def.name, gdOtherShort = def.short, gdOtherMaster = def.master.name, gdOtherTier = string.lower(G.TIERS[def.tier].name) } }
-			-- (a forced card skips the queue's HunterWorld.onShow, which hands the card its tokens)
-			life.gw.tokens = life.gw.byEvent.gd_recruit.tokens
+			-- (the card as the year's scout queues it; the forced card takes its tokens from it)
+			life.gw.byEvent.gd_recruit = { tokens = G.offerTokens(sim, life, def, "recruit") }
 			h.admin({ op = "event", id = "gd_recruit" })
-			life.gw.tokens = life.gw.byEvent.gd_recruit.tokens
 			h.pushLife()
 			h.wait(1.6)
 			h.assert(h.find("Letter") ~= nil, "no letter")
+			noRawTokens(h, { "Letter", "EventCard" })
 		end,
 	},
 	{

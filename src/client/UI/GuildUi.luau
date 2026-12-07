@@ -10,6 +10,10 @@
 		GuildUi.static(id)                 a guild's own entry in GuildList (its history, motto,
 		                                   hall, officers: the long words the view leaves out)
 		GuildUi.trend(parent, points, color, size)   its reputation over the years, a column a year
+		GuildUi.masterLook(id, master?)    how its master is drawn (their own look, or their
+		                                   class's outfit; a face from their name)
+		GuildUi.figure(parent, desc, opts) someone standing, head to feet, in a ViewportFrame
+		                                   (NpcProfile's portrait, framed to fit)
 		GuildUi.attach({ ctx, hud, gui, call, apply, toast })
 		                                   the pills beside PARTY, and ctx.actions.openAlerts /
 		                                   openGuild / openAuction; a guild's letter (UI/
@@ -69,6 +73,132 @@ function GuildUi.static(id: string?): any?
 		end)
 	end
 	return id and (staticById :: any)[id] or nil
+end
+
+-- the game's named people (Games/BitLeveling/Roster), by id: a master who is one of them
+-- (GuildList's master.roster) wears their look
+local rosterById: { [string]: any }? = nil
+local function rosterPerson(id: string?): any?
+	if not id then
+		return nil
+	end
+	if rosterById == nil then
+		rosterById = {}
+		pcall(function()
+			local RS = game:GetService("ReplicatedStorage")
+			local shared = RS:FindFirstChild("LifeSim")
+			local games = shared and shared:FindFirstChild("Games")
+			local pack = games and games:FindFirstChild("BitLeveling")
+			local m = pack and pack:FindFirstChild("Roster")
+			if m then
+				for _, p in require(m :: any) do
+					if type(p) == "table" and p.id then
+						(rosterById :: any)[p.id] = p
+					end
+				end
+			end
+		end)
+	end
+	return (rosterById :: any)[id]
+end
+
+local function seedOf(text: string): number
+	local h = 5381
+	for i = 1, #text do
+		h = (h * 33 + string.byte(text, i)) % 2147483647
+	end
+	return h
+end
+
+-- how a guild's master is drawn, the way every named person is (Engine/Party.lookOf's shape,
+-- which UI/NpcProfile's lookFor dresses with Hunter/Looks): their own look where they have one
+-- (GuildList's master.look, or their Roster entry's), else their class's outfit for their rank;
+-- their face and hair from their name, so they look the same on every screen and in every life.
+-- id: the guild's id (or its GuildList entry); master: the view's master, if the entry has none
+function GuildUi.masterLook(id: any, master: any?): any
+	local def = if type(id) == "table" then id else GuildUi.static(id)
+	local m = (def and def.master) or master or {}
+	local person = rosterPerson(m.roster)
+	local look = m.look or (person and person.look) or nil
+	local name = tostring(m.name or (master and master.name) or (def and def.id) or "")
+	return {
+		preset = look and look.preset or nil,
+		overrides = look and look.overrides or nil,
+		seed = seedOf(name),
+		rank = m.rank or (master and master.rank) or 3,
+		class = m.class or (master and master.class) or "fighter",
+		-- who they are (a look made for this one person finds them by these)
+		name = name,
+		roster = m.roster,
+		guild = def and def.id or nil,
+	}
+end
+
+-- someone standing, head to feet: their R6 rig built the shared way (UI/NpcProfile's portrait:
+-- Hunter/Looks dresses them, Hunter/R6Rig builds them), then the camera set back until all of
+-- them is in the frame, with a little room over their head. opts: { size (offsets), position,
+-- aspect (the frame's width over its height, when size is in scale), zIndex, cornerRadius,
+-- name }
+function GuildUi.figure(parent: Instance, desc: any, opts: any?): ViewportFrame?
+	opts = opts or {}
+	local vp: any = nil
+	pcall(function()
+		local NpcProfile = require(script.Parent:WaitForChild("NpcProfile") :: any)
+		vp = NpcProfile.kit.portrait(parent, desc, { size = opts.size, position = opts.position, full = true, zIndex = opts.zIndex, cornerRadius = opts.cornerRadius or 8 })
+	end)
+	if not vp then
+		return nil
+	end
+	vp.Name = opts.name or "Figure"
+	local aspect = opts.aspect
+	if not aspect then
+		local s = opts.size
+		aspect = if s and s.Y.Offset > 0 and s.X.Scale == 0 and s.Y.Scale == 0 then s.X.Offset / s.Y.Offset else 0.75
+	end
+	GuildUi.frameWhole(vp, aspect)
+	return vp
+end
+
+-- set a ViewportFrame's camera back until the whole model in it fits (it faces the camera,
+-- down -Z): its height with 7% over the head and 3% under the feet, its width with a margin
+function GuildUi.frameWhole(vp: ViewportFrame, aspect: number)
+	pcall(function()
+		local cam = vp:FindFirstChildOfClass("Camera") :: Camera?
+		local model = vp:FindFirstChildOfClass("Model")
+		if not cam or not model then
+			return
+		end
+		local lo = Vector3.new(math.huge, math.huge, math.huge)
+		local hi = Vector3.new(-math.huge, -math.huge, -math.huge)
+		local points = {}
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.99 then
+				local cf, s = d.CFrame, d.Size / 2
+				for _, k in { Vector3.new(-1, -1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, -1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(1, -1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, 1, 1) } do
+					local p = cf * Vector3.new(s.X * k.X, s.Y * k.Y, s.Z * k.Z)
+					lo = Vector3.new(math.min(lo.X, p.X), math.min(lo.Y, p.Y), math.min(lo.Z, p.Z))
+					hi = Vector3.new(math.max(hi.X, p.X), math.max(hi.Y, p.Y), math.max(hi.Z, p.Z))
+					table.insert(points, p)
+				end
+			end
+		end
+		if #points == 0 then
+			return
+		end
+		-- (each corner by its own depth: a blade held out in front is nearer, so it looms larger,
+		-- but the body behind it isn't pushed back for it)
+		local h, w = hi.Y - lo.Y, hi.X - lo.X
+		local cx, cy = (lo.X + hi.X) / 2, (lo.Y + hi.Y) / 2 + h * 0.02
+		local t = math.tan(math.rad(cam.FieldOfView) / 2)
+		local ta = t * math.max(0.2, aspect)
+		local camZ = math.huge
+		for _, p in points do
+			local dy = math.abs(p.Y - cy) + (if p.Y >= cy then h * 0.07 else h * 0.03)
+			local dx = math.abs(p.X - cx) + w * 0.04
+			camZ = math.min(camZ, p.Z - dy / t, p.Z - dx / ta)
+		end
+		cam.CFrame = CFrame.new(cx, cy, camZ) * CFrame.Angles(0, math.pi, 0)
+	end)
 end
 
 -- a guild's reputation over the years: { { year, rep } } as a column a year, the last one lit

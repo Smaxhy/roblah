@@ -59,12 +59,38 @@ local function num(n: number?): string
 	end
 	return out
 end
-local function seedOf(text: string): number
-	local h = 5381
-	for i = 1, #text do
-		h = (h * 33 + string.byte(text, i)) % 2147483647
+
+-- the card's words with every {token} filled, as Sim:render fills a card: the offer's own
+-- tokens first (Guilds.offerView sends the ones the card was queued with), then the guild's
+-- names; a token nobody knows goes rather than show its braces
+local function fill(text: any, tokens: { [string]: any }): string
+	local s = tostring(text or "")
+	if not string.find(s, "{", 1, true) then
+		return s
 	end
-	return h
+	s = string.gsub(s, "{(%w+)}", function(k)
+		local v = tokens[k]
+		return if v ~= nil then tostring(v) else ""
+	end)
+	s = string.gsub(s, " +([,%.!?;:])", "%1")
+	s = string.gsub(s, "  +", " ")
+	return s
+end
+GuildInvite._fill = fill
+
+local function tokensOf(offer: any): { [string]: any }
+	local g = offer.guild or {}
+	local master = g.master or {}
+	local t = {
+		gdOther = g.name,
+		gdOtherShort = g.short or g.name,
+		gdOtherMaster = master.name,
+		gdOtherTier = if g.tierName then string.lower(tostring(g.tierName)) else nil,
+	}
+	for k, v in offer.tokens or {} do
+		t[k] = v
+	end
+	return t
 end
 
 function GuildInvite.close()
@@ -97,6 +123,19 @@ end
 local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	local pending = opts.pending or {}
 	local g = offer.guild or {}
+	-- the card's words: the server's (offerView renders the card with the offer's names in it),
+	-- else the card's own; either way no {token} is left showing
+	local tokens = tokensOf(offer)
+	local words = offer.words or {}
+	local function choiceLabel(i: number, ch: any): string
+		local idx = ch.index or i
+		return fill((words.labels and words.labels[idx]) or ch.label or "?", tokens)
+	end
+	local function choiceHint(i: number, ch: any): string?
+		local idx = ch.index or i
+		local h = (words.hints and words.hints[idx]) or ch.hint
+		return if h then fill(h, tokens) else nil
+	end
 	local color = rgb(g.color, C.accent)
 	local color2 = rgb(g.color2, C.panelLo)
 	local narrow = false
@@ -207,10 +246,10 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	local pw = if narrow then 104 else 150
 	local ph = if narrow then 140 else 196
 	local figure = new("Frame", { Name = "Master", BackgroundColor3 = C.panelLo, Size = UDim2.fromOffset(pw, ph + 40), ZIndex = Z, Parent = top }, { Kit.corner(10), Kit.stroke(color, 1, 0.45) })
+	-- (head to feet, the way every named person is drawn: GuildUi.masterLook, GuildUi.figure)
 	pcall(function()
-		local NpcProfile = require(script.Parent:WaitForChild("NpcProfile") :: any)
-		local vp = NpcProfile.kit.portrait(figure, { seed = seedOf(tostring(master.name or g.id or "")), rank = master.rank or 3, class = master.class or "fighter" }, { size = UDim2.fromOffset(pw - 8, ph - 4), position = UDim2.fromOffset(4, 4), full = true, zIndex = Z + 1, cornerRadius = 8 })
-		vp.Name = "MasterPortrait"
+		local GuildUi = require(script.Parent:WaitForChild("GuildUi") :: any)
+		GuildUi.figure(figure, GuildUi.masterLook(static or g.id, master), { name = "MasterPortrait", size = UDim2.fromOffset(pw - 8, ph - 4), position = UDim2.fromOffset(4, 4), zIndex = Z + 1, cornerRadius = 8 })
 	end)
 	local mName = new("Frame", { Name = "Caption", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -4), Size = UDim2.new(1, -12, 0, 36), ZIndex = Z + 1, Parent = figure }, {
 		new("UIListLayout", { Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -218,14 +257,14 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	new("TextLabel", { Name = "MasterName", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = tostring(master.name or "?"), TextScaled = true, FontFace = F.uiBold, TextColor3 = C.text, LayoutOrder = 1, ZIndex = Z + 1, Parent = mName }, { new("UITextSizeConstraint", { MaxTextSize = 13 }) })
 	local cls = (Theme.classes[master.class or ""] and Theme.classes[master.class or ""].name) or tostring(master.class or "")
 	new("TextLabel", { Name = "MasterRole", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), Text = string.format("GUILD MASTER · %s-RANK %s", Theme.rankLetters[math.clamp(master.rank or 1, 1, 6)], string.upper(cls)), TextScaled = true, FontFace = F.display, TextColor3 = Theme.rankColor(master.rank or 1), LayoutOrder = 2, ZIndex = Z + 1, Parent = mName }, { new("UITextSizeConstraint", { MaxTextSize = 10 }) })
-	local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(pw + 14, 0), Size = UDim2.new(1, -(pw + 14), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z, Parent = top }, {
+	local letterWords = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(pw + 14, 0), Size = UDim2.new(1, -(pw + 14), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z, Parent = top }, {
 		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	text(words, "Title", tostring(pending.title or ""), if narrow then 16 else 19, color:Lerp(WHITE, 0.35), F.title, 1)
-	text(words, "LetterText", tostring(pending.text or ""), if narrow then 12 else 14, C.text, F.serif or F.uiMedium, 2)
+	text(letterWords, "Title", fill(words.title or pending.title, tokens), if narrow then 16 else 19, color:Lerp(WHITE, 0.35), F.title, 1)
+	text(letterWords, "LetterText", fill(words.text or pending.text, tokens), if narrow then 12 else 14, C.text, F.serif or F.uiMedium, 2)
 	local motto = static and static.motto
 	if motto and motto ~= "" then
-		text(words, "Motto", string.format('<i>"%s"</i>', motto), 12, C.sub, F.serif or F.uiMedium, 3)
+		text(letterWords, "Motto", string.format('<i>"%s"</i>', motto), 12, C.sub, F.serif or F.uiMedium, 3)
 	end
 	-- THE OFFER
 	new("TextLabel", { Name = "OfferHeading", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = "THE OFFER", TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 15, TextColor3 = GOLD, LayoutOrder = o(), ZIndex = Z, Parent = scroll })
@@ -315,7 +354,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 			Size = UDim2.fromOffset(0, if narrow then 38 else 42),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundColor3 = st[2],
-			Text = string.upper(tostring(ch.label or "?")),
+			Text = string.upper(choiceLabel(i, ch)),
 			TextColor3 = if light then C.onAccent else C.text,
 			FontFace = F.display,
 			TextSize = if i == 1 then 15 else 13,
@@ -344,8 +383,9 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	end
 	local hintBits = {}
 	for i, ch in pending.choices or {} do
-		if i == 3 and ch.hint then
-			table.insert(hintBits, string.upper(tostring(ch.label or "")) .. ": " .. tostring(ch.hint) .. " (a charisma check)")
+		local hint = choiceHint(i, ch)
+		if i == 3 and hint then
+			table.insert(hintBits, string.upper(choiceLabel(i, ch)) .. ": " .. hint .. " (a charisma check)")
 		end
 	end
 	new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 16), Text = table.concat(hintBits, ""), TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, ZIndex = Z, Parent = foot })

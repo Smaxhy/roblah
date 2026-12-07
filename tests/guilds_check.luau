@@ -794,6 +794,76 @@ do
 		G.op(sim, sc, { guild = "recruit" }, {})
 		check(G.state(sc).guild == pickG.id and sc.career ~= nil and sc.flags.gd_member == true, "a letter signed: you're in, on its career ladder")
 	end
+	-- the letter's words and its card show no {token}, however the card came up: by itself (the
+	-- year's scout, its card from the queue) or forced (the mod menu's event, Sim:forceEvent)
+	do
+		local function rawIn(list: { any }): string?
+			for _, s in list do
+				if type(s) == "string" and string.match(s, "{%a%w*}") then
+					return string.match(s, "{%a%w*}")
+				end
+			end
+			return nil
+		end
+		local function cardRaw(life: any): string?
+			local v = sim:view(life)
+			local p = v and v.pending
+			if not p then
+				return "no card"
+			end
+			local all = { p.title, p.text }
+			for _, c in p.choices or {} do
+				table.insert(all, c.label)
+				table.insert(all, c.hint)
+			end
+			return rawIn(all)
+		end
+		local function letterRaw(life: any): string?
+			local o = G.offerView(sim, life)
+			local w = o and o.words
+			if not w then
+				return "no words"
+			end
+			local all = { w.title, w.text }
+			for _, s in w.labels or {} do
+				table.insert(all, s)
+			end
+			for _, s in w.hints or {} do
+				table.insert(all, s)
+			end
+			return rawIn(all)
+		end
+		local queued, byItself, forced, letterBad = nil, nil, nil, nil
+		for i = 1, 60 do
+			local l = hunter(6600 + i, 1 + (i % 5), nil, "seoul_gangnam")
+			l.flags.world_rewritten = nil
+			G.ensure(sim, l)
+			G.scoutYear(sim, l, sim.newReport())
+			if table.find(l.queue, "gd_recruit") then
+				queued = l
+				break
+			end
+		end
+		if queued then
+			sim:advance(queued, sim.newReport())
+			byItself = if queued.pending == "gd_recruit" then cardRaw(queued) else "it didn't come up"
+			letterBad = letterRaw(queued)
+			-- forced, with nothing handed to the card beforehand but the slot it was queued with
+			queued.pending = nil
+			queued.gw.tokens = nil
+			local _, err = sim:forceEvent(queued, "gd_recruit")
+			forced = if err then err else cardRaw(queued)
+			queued.gw.tokens = nil
+			letterBad = letterBad or letterRaw(queued)
+		end
+		check(queued ~= nil, "a year's scout queues its letter (gd_recruit)")
+		check(queued ~= nil and byItself == nil and forced == nil and letterBad == nil, string.format("no {token} left in the card or the letter (by itself: %s; forced: %s; the letter: %s)", tostring(byItself or "ok"), tostring(forced or "ok"), tostring(letterBad or "ok")))
+		-- a poach's letter names both guilds
+		local pl = hunter(6700, 4, nil, "seoul_gangnam")
+		G.join(sim, pl, "skyforge", {})
+		G.state(pl).offer = { id = "ironvale", year = pl.year, kind = "poach" }
+		check(letterRaw(pl) == nil, "and a poach's letter fills its tokens too (" .. tostring(letterRaw(pl) or "ok") .. ")")
+	end
 	-- the directory at 120 guilds: short entries, with the people you know and each guild's name over the years
 	local dv = G.view(sim, sc)
 	local e = dv.directory[1]
