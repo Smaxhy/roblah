@@ -319,7 +319,7 @@ W("acc_raid_cape", "Association Raid Cape", "any", "C", "back", "cape", { back =
 A("acc_hunter_goggles", "Hunter's Goggles", "any", "C", "face", "goggles", { 60, 60, 66 }, MANA, { "heads", "ward" }, "Association-issue goggles with a mana-sensitive tint.")
 A("acc_crystal_hairpin", "Crystal Hairpin", "any", "C", "head", "hairpin", SILVER, MANA, { "charm", "calm" }, "A hairpin with a chip of mana crystal at its end.")
 A("acc_gold_bangles", "Gold Bangles", "any", "B", "wrist", "bracelet", GOLD, nil, { "charm", "heads", "ward" }, "Two thin gold bangles that chime when you swing.")
-W("acc_wanderer_cloak", "Wanderer's Hooded Cloak", "any", "B", "back", "cloak", { back = "hooded_cloak", backColor = "forest" }, { 60, 90, 50 }, nil, { "ward", "heads", "calm" }, "Travel-worn, rain-proof, and full of pockets.")
+W("acc_wanderer_cloak", "Wanderer's Hooded Cloak", "any", "B", "back", "cloak", { back = "hood_cloak", backColor = "forest" }, { 60, 90, 50 }, nil, { "ward", "heads", "calm" }, "Travel-worn, rain-proof, and full of pockets.")
 A("acc_wisp_lantern", "Wisp Lantern", "any", "B", "hip", "lantern", { 90, 70, 50 }, TEAL, { "ward", "heads", "calm" }, "A little lantern at the hip with a wisp inside that knows the way out.")
 A("acc_first_light_halo", "Halo of the First Light", "any", "A", "head", "halo", GOLD, { 255, 240, 200 }, { "charm", "calm", "heads" }, "A thin ring of light over the head. Nobody knows why it chose you.")
 A("acc_sun_locket", "Sun Locket", "any", "A", "neck", "locket", GOLD, { 255, 220, 140 }, { "heads", "charm", "ward" }, "A gold locket that opens on a tiny, warm light.")

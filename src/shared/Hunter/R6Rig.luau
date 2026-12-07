@@ -609,33 +609,86 @@ local function sideOf(side: string): number
 	return if side == "Left" then -1 else 1
 end
 
+-- a kit-only part: unseen as a part, the kit draws it with its MeshRole (the fists, the hips, the
+-- draped garments)
+local function kitOnly(model: Model, limb: BasePart, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, meshRole: string): BasePart
+	local p = newPart({ Name = name, Size = size, Color = color, Material = material or SMOOTH, Transparency = 1, CFrame = cf })
+	p:SetAttribute("KitOnly", true)
+	p:SetAttribute("MeshRole", meshRole)
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = limb
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = model
+	return p
+end
+
+-- the kit's draped garments (tools/blender/garments.py: GarmentCode sewing patterns, sewn and draped
+-- on the R6 body; kit.py's ninth set): each one's part and its box there, for the R6 proxy (a
+-- 2 x 2 x 1 torso, 1 x 2 x 1 arms). tests/live_build_check compares them with out/kit.json.
+R6Rig.GARMENT = {
+	robe_long = { part = "Torso", size = Vector3.new(2.6195, 4.2826, 1.8815), centre = Vector3.new(-0.0051, -0.5195, -0.0004) },
+	cloak_hooded = { part = "Torso", size = Vector3.new(4.8626, 5.2438, 2.3984), centre = Vector3.new(-0.0420, -0.2594, -0.0016) },
+	coat_skirt_draped = { part = "Torso", size = Vector3.new(2.8456, 1.7917, 1.8088), centre = Vector3.new(-0.0131, -1.6801, 0.0865) },
+	cape_draped = { part = "Torso", size = Vector3.new(2.7664, 3.9539, 0.6564), centre = Vector3.new(-0.1316, -0.8420, 0.7947) },
+	sleeve_loose_r = { part = "Right Arm", size = Vector3.new(1.9918, 2.0109, 1.8328), centre = Vector3.new(0.0701, -0.0269, 0.0107) },
+	sleeve_loose_l = { part = "Left Arm", size = Vector3.new(1.9918, 2.0109, 1.8328), centre = Vector3.new(-0.0701, -0.0269, 0.0107) },
+}
+-- put on a draped garment: a kit-only part on its R6 part (a torso garment widened in X and Z for
+-- the build: the clothes stand `pad` off the torso), drawn by the kit; `covers` are the parts that
+-- stand in for it without the kit (or with a kit that hasn't got it). Static: it moves with its part.
+local function garmentOn(ctx: any, role: string, name: string, color: Color3, material: Enum.Material?, covers: { BasePart }?): BasePart?
+	local g = R6Rig.GARMENT[role]
+	local limb = g and ctx.parts[g.part]
+	if not limb then
+		return nil
+	end
+	local sx, sz = 1, 1
+	if g.part == "Torso" then
+		sx, sz = 1 + ctx.pad, 1 + 2 * ctx.pad
+	end
+	local size = Vector3.new(g.size.X * sx, g.size.Y, g.size.Z * sz)
+	local centre = Vector3.new(g.centre.X * sx, g.centre.Y, g.centre.Z * sz)
+	local p = kitOnly(ctx.model, limb, name, size, limb.CFrame * CFrame.new(centre), color, material or FAB, role)
+	for _, c in covers or {} do
+		c:SetAttribute("CoveredBy", name)
+	end
+	ctx.garments = ctx.garments or {}
+	ctx.garments[role] = p
+	return p
+end
+
 -- a robe's skirt from the waist, `len` long (the kit's robe_skirt bell goes over the core; as
--- parts: the core, a wider flare above a heavy hem band, a front panel or slit, runes)
-local function robeSkirt(ctx: any, len: number, color: Color3, hem: Color3, opts: any)
+-- parts: the core, a wider flare above a heavy hem band, a front panel or slit, runes). It returns
+-- what it made, for a draped robe to stand over.
+local function robeSkirt(ctx: any, len: number, color: Color3, hem: Color3, opts: any): { BasePart }
 	local T = on(ctx, ctx.parts.Torso)
 	local pad = ctx.pad
 	local grow = opts.grow or 0
 	local w, d = 2.12 + pad * 2 + grow, 1.14 + pad * 2 + grow
 	local top = -0.9
 	local bottom = top - len
-	role(T(opts.name or "RobeSkirt", V(w, len, d), at(0, top - len / 2, 0), color), "robe_skirt")
+	local made = {}
+	local core = role(T(opts.name or "RobeSkirt", V(w, len, d), at(0, top - len / 2, 0), color), "robe_skirt")
+	table.insert(made, core)
 	-- (the flare: a wider fall of cloth over the lower half, the hem wider still)
 	local fh = math.min(len * 0.5, 0.95)
-	covered(T("RobeFlare", V(w + 0.26, fh, d + 0.26), at(0, bottom + fh / 2 + 0.06, 0), shade(color, 0.95)), opts.name or "RobeSkirt")
-	T("RobeHem", V(w + 0.4, 0.16, d + 0.4), at(0, bottom + 0.06, 0), hem, opts.hemMat)
+	table.insert(made, covered(T("RobeFlare", V(w + 0.26, fh, d + 0.26), at(0, bottom + fh / 2 + 0.06, 0), shade(color, 0.95)), opts.name or "RobeSkirt"))
+	table.insert(made, T("RobeHem", V(w + 0.4, 0.16, d + 0.4), at(0, bottom + 0.06, 0), hem, opts.hemMat))
 	local fz = -(d + 0.26) / 2 - 0.02
 	if opts.panel then
-		T("RobePanel", V(0.56, len - 0.2, 0.04), at(0, top - len / 2 - 0.04, fz) * rot(2, 0, 0), opts.panel)
+		table.insert(made, T("RobePanel", V(0.56, len - 0.2, 0.04), at(0, top - len / 2 - 0.04, fz) * rot(2, 0, 0), opts.panel))
 	end
 	if opts.slit then
-		T("RobeSlit", V(0.42, len * 0.7, 0.03), at(0, bottom + len * 0.35 + 0.1, fz), opts.slit)
+		table.insert(made, T("RobeSlit", V(0.42, len * 0.7, 0.03), at(0, bottom + len * 0.35 + 0.1, fz), opts.slit))
 	end
 	if opts.runes then
 		for k = -1, 1 do
-			T("Rune", V(0.12, 0.12, 0.04), at(k * 0.5, bottom + 0.42, fz - 0.03) * rot(0, 0, 45), hem, NEON)
+			table.insert(made, T("Rune", V(0.12, 0.12, 0.04), at(k * 0.5, bottom + 0.42, fz - 0.03) * rot(0, 0, 45), hem, NEON))
 		end
 	end
 	ctx.robe = math.max(ctx.robe, len)
+	return made
 end
 
 -- ── the top ──
@@ -709,21 +762,32 @@ local function dressTop(ctx: any)
 			arm.Color = skin
 			A("Sleeve", V(1.06, 1.02, 1.06), at(0, 0.5, 0), sleeveCol, cloth)
 			A("Roll", V(1.12, 0.2, 1.12), at(0, -0.02, 0), shade(sleeveCol, 0.88), cloth)
-		elseif s == "bell" then
-			arm.Color = sleeveCol
-			role(A("BellSleeve", V(1.4, 1.0, 1.4), at(0, -0.46, 0), col), "robe_sleeve")
-			A("BellTrim", V(1.44, 0.1, 1.44), at(0, -0.92, 0), trim, if top.runes then NEON else nil)
-			ctx.sleeved[side] = true
-		elseif s == "layered" then
-			arm.Color = col
-			role(A("BellSleeve", V(1.34, 1.16, 1.34), at(0, -0.54, 0), shade(col, 0.68)), "robe_sleeve")
-			role(A("OuterSleeve", V(1.58, 0.92, 1.58), at(0, -0.22, 0), col), "robe_sleeve")
-			A("OuterTrim", V(1.62, 0.1, 1.62), at(0, -0.64, 0), trim, if top.runes then NEON else nil)
-			ctx.sleeved[side] = true
-		elseif s == "wide" then
-			arm.Color = col
-			role(A("WideSleeve", V(1.32, 1.3, 1.32), at(0, -0.2, 0), col), "robe_sleeve")
-			A("WideCuff", V(1.36, 0.18, 1.36), at(0, -0.78, 0), cuffCol)
+		elseif s == "bell" or s == "layered" or s == "wide" then
+			local made
+			if s == "bell" then
+				arm.Color = sleeveCol
+				made = {
+					role(A("BellSleeve", V(1.4, 1.0, 1.4), at(0, -0.46, 0), col), "robe_sleeve"),
+					A("BellTrim", V(1.44, 0.1, 1.44), at(0, -0.92, 0), trim, if top.runes then NEON else nil),
+				}
+			elseif s == "layered" then
+				arm.Color = col
+				made = {
+					role(A("BellSleeve", V(1.34, 1.16, 1.34), at(0, -0.54, 0), shade(col, 0.68)), "robe_sleeve"),
+					role(A("OuterSleeve", V(1.58, 0.92, 1.58), at(0, -0.22, 0), col), "robe_sleeve"),
+					A("OuterTrim", V(1.62, 0.1, 1.62), at(0, -0.64, 0), trim, if top.runes then NEON else nil),
+				}
+			else
+				arm.Color = col
+				made = {
+					role(A("WideSleeve", V(1.32, 1.3, 1.32), at(0, -0.2, 0), col), "robe_sleeve"),
+					A("WideCuff", V(1.36, 0.18, 1.36), at(0, -0.78, 0), cuffCol),
+				}
+			end
+			-- (a robe's sleeves, with the kit: the draped loose sleeve from the shoulder, over them all)
+			if top.robe and not ctx.armoured then
+				garmentOn(ctx, if side == "Left" then "sleeve_loose_l" else "sleeve_loose_r", side .. "LooseSleeve", col, cloth, made)
+			end
 			ctx.sleeved[side] = true
 		else -- long, mail, puffy
 			arm.Color = sleeveCol
@@ -1044,8 +1108,13 @@ local function dressTop(ctx: any)
 		for _, o in { -1, 1 } do
 			table.insert(sides, T("CoatSide", V(0.1, len, 1.06 + pad * 2), at(o * (1.04 + pad), y, 0.02) * rot(0, 0, o * 4), shade(col, 0.95), cloth))
 		end
-		kitPiece(ctx, torso, "CoatSkirt", V(2.36 + pad * 2, len, 1.42 + pad * 2), at(0, y + 0.02, 0.04), col, cloth, "coat_skirt", { back, sides[1], sides[2] })
-		T("CoatSkirtHem", V(2.4 + pad * 2, 0.08, 1.46 + pad * 2), at(0, -0.9 - len + 0.06, 0.04), trim)
+		local hem = T("CoatSkirtHem", V(2.4 + pad * 2, 0.08, 1.46 + pad * 2), at(0, -0.9 - len + 0.06, 0.04), trim)
+		if top.coatSkirt == "long" then
+			kitPiece(ctx, torso, "CoatSkirt", V(2.36 + pad * 2, len, 1.42 + pad * 2), at(0, y + 0.02, 0.04), col, cloth, "coat_skirt", { back, sides[1], sides[2] })
+		else
+			-- (to the knee: the draped coat skirt, open at the front, its hem in the cloth)
+			garmentOn(ctx, "coat_skirt_draped", "CoatSkirt", col, cloth, { back, sides[1], sides[2], hem })
+		end
 		ctx.robe = math.max(ctx.robe, len * 0.6)
 	end
 	if top.tails then
@@ -1075,12 +1144,17 @@ local function dressTop(ctx: any)
 		-- (over a robe skirt in the bottoms, a long robe stops at the calf: the layers show)
 		local under = ctx.bottom.robe ~= nil or ctx.bottom.skirt == "long"
 		local len = if top.robe == "knee" then 1.25 elseif under then 1.42 else 1.98
-		robeSkirt(ctx, len, col, trim, {
+		local made = robeSkirt(ctx, len, col, trim, {
 			slit = if top.robe == "split" then ctx.bottomCol else nil,
 			panel = if top.tabard then trim elseif top.stole then nil else nil,
 			runes = top.runes == true,
 			grow = 0.04,
 		})
+		-- (a long robe with no plate over it, with the kit: the draped robe from the shoulders to the
+		-- shins stands over the skirt; a robe skirt in the bottoms still shows under its hem)
+		if top.robe == "long" and not ctx.armoured then
+			garmentOn(ctx, "robe_long", "RobeLong", col, cloth, made)
+		end
 	end
 	if top.trail then
 		-- a robe's train: cloth from the waist to the floor and behind, that swings (cloth physics)
@@ -1091,7 +1165,9 @@ local function dressTop(ctx: any)
 		T("WaistClothHem", V(0.76, 0.08, 0.08), at(0, -1.92, FZ - 0.12) * rot(4, 0, 0), trim)
 	end
 	if top.cloak then
-		role(T("Cape", V(2.16 + pad * 2, 3.5, 0.1), at(0, -0.72, BZ + 0.12) * rot(-4, 0, 0), shade(col, 0.82)), "cape_skinned")
+		local cape = role(T("Cape", V(2.16 + pad * 2, 3.5, 0.1), at(0, -0.72, BZ + 0.12) * rot(-4, 0, 0), shade(col, 0.82)), "cape_skinned")
+		-- (with the kit: the draped cape, gathered into a band at the shoulders)
+		garmentOn(ctx, "cape_draped", "CloakDrape", shade(col, 0.82), cloth, { cape })
 		for _, o in { -1, 1 } do
 			T("CloakFront", V(0.44, 1.95, 0.08), at(o * (0.8 + pad), 0.04, FZ - 0.06), shade(col, 0.82))
 		end
@@ -1329,17 +1405,6 @@ R6Rig.FIST = {
 	-- the grip hole of a hand that holds nothing, in the arm's space (its Z: the hole's axis)
 	rest = CFrame.new(0, -0.98, -0.04) * CFrame.Angles(math.rad(-8), 0, 0),
 }
-local function kitOnly(model: Model, limb: BasePart, name: string, size: Vector3, cf: CFrame, color: Color3, material: Enum.Material?, meshRole: string): BasePart
-	local p = newPart({ Name = name, Size = size, Color = color, Material = material or SMOOTH, Transparency = 1, CFrame = cf })
-	p:SetAttribute("KitOnly", true)
-	p:SetAttribute("MeshRole", meshRole)
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = limb
-	w.Part1 = p
-	w.Parent = p
-	p.Parent = model
-	return p
-end
 -- put a fist where its grip hole is `hold` (in the arm's space; the hole along hold's Z): a
 -- weapon's grip goes through it (R6Rig's weaponOn), or the hand rests (FIST.rest)
 function R6Rig.placeFist(model: Model, side: string, hold: CFrame?, closed: boolean?)
@@ -2429,11 +2494,20 @@ local function backOn(ctx: any)
 		for k, len in { 0.9, 0.5, 1.1, 0.6, 0.8 } do
 			T("Tatter", V(0.36, len, 0.07), at(-0.84 + (k - 1) * 0.42, -1.45 - len / 2, Z + 0.22) * rot(-6, 0, (k % 2) * 6 - 3), shade(col, 0.9), fabric)
 		end
-	elseif b == "hooded_cloak" then
-		T("Mantle", V(2.4 + pad * 2, 0.5, 1.36 + pad * 2), at(0, 0.84, 0.02), col, fabric)
-		role(T("Cape", V(2.3 + pad * 2, 3.9, 0.1), at(0, -0.95, Z + 0.14) * rot(-5, 0, 0), col, fabric), "cape_skinned")
-		T("HoodDown", V(1.4, 0.78, 0.46), at(0, 0.74, Z + 0.3) * rot(-10, 0, 0), shade(col, 0.88), fabric)
+	elseif b == "hooded_cloak" or b == "hood_cloak" then
+		local made = {
+			T("Mantle", V(2.4 + pad * 2, 0.5, 1.36 + pad * 2), at(0, 0.84, 0.02), col, fabric),
+			role(T("Cape", V(2.3 + pad * 2, 3.9, 0.1), at(0, -0.95, Z + 0.14) * rot(-5, 0, 0), col, fabric), "cape_skinned"),
+			T("HoodDown", V(1.4, 0.78, 0.46), at(0, 0.74, Z + 0.3) * rot(-10, 0, 0), shade(col, 0.88), fabric),
+		}
 		T("CloakClasp", V(0.22, 0.22, 0.06), at(0, 0.88, FZ - 0.16) * rot(0, 0, 45), GOLD, MET)
+		-- (the hood-up cloak, with the kit: the draped cloak over the shoulders and arms, open at the
+		-- front, its hood up (the hair goes under it: R6Rig.build); under a hat or a helm, or with
+		-- no kit, the hooded cloak with its hood down stands in)
+		local hw = Looks.find("HEADWEAR", look.headwear)
+		if b == "hood_cloak" and not hw then
+			garmentOn(ctx, "cloak_hooded", "HoodedCloak", col, fabric, made)
+		end
 	elseif b == "fur_cape" then
 		role(T("Cape", V(2.2 + pad * 2, 3.4, 0.1), at(0, -0.8, Z + 0.14) * rot(-5, 0, 0), col, fabric), "cape_skinned")
 		T("FurMantle", V(2.5 + pad * 2, 0.5, 1.5 + pad * 2), at(0, 0.92, 0.04), FUR_LIGHT, fabric)
@@ -3696,6 +3770,15 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	if not worn then
 		local dye = Looks.color("HAIR_DYES", look.hairDye) or hairDef.natural or { 30, 24, 20 }
 		blockHair(model, head, hairDef.fallback or "crop", c3(dye), hairDef.kit)
+	end
+	-- (a hood up in a draped cloak: with the kit, the hair goes under it)
+	local hood = ctx.garments and ctx.garments.cloak_hooded
+	if hood then
+		for _, p in model:GetDescendants() do
+			if p:IsA("BasePart") and (string.sub(p.Name, 1, 4) == "Hair" or p.Name == "Handle") then
+				p:SetAttribute("CoveredBy", hood.Name)
+			end
+		end
 	end
 	model:SetAttribute("R6Look", true)
 	if smooth then

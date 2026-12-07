@@ -1379,6 +1379,36 @@
    "verts": 627,
    "tris": 1250,
    "bones": 0
+  },
+  "robe_long": {
+   "verts": 1274,
+   "tris": 2548,
+   "bones": 0
+  },
+  "cloak_hooded": {
+   "verts": 1674,
+   "tris": 3340,
+   "bones": 0
+  },
+  "coat_skirt_draped": {
+   "verts": 888,
+   "tris": 1772,
+   "bones": 0
+  },
+  "cape_draped": {
+   "verts": 888,
+   "tris": 1772,
+   "bones": 0
+  },
+  "sleeve_loose_r": {
+   "verts": 444,
+   "tris": 888,
+   "bones": 0
+  },
+  "sleeve_loose_l": {
+   "verts": 444,
+   "tris": 888,
+   "bones": 0
   }
  },
  "r6": {
@@ -1705,6 +1735,86 @@
      -0.002097010612487793,
      -0.04739990830421448,
      0.07542961835861206
+    ]
+   }
+  },
+  "garment": {
+   "robe_long": {
+    "part": "Torso",
+    "size": [
+     2.6195,
+     4.2826,
+     1.8815
+    ],
+    "centre": [
+     -0.0051,
+     -0.5195,
+     -0.0004
+    ]
+   },
+   "cloak_hooded": {
+    "part": "Torso",
+    "size": [
+     4.8626,
+     5.2438,
+     2.3984
+    ],
+    "centre": [
+     -0.042,
+     -0.2594,
+     -0.0016
+    ]
+   },
+   "coat_skirt_draped": {
+    "part": "Torso",
+    "size": [
+     2.8456,
+     1.7917,
+     1.8088
+    ],
+    "centre": [
+     -0.0131,
+     -1.6801,
+     0.0865
+    ]
+   },
+   "cape_draped": {
+    "part": "Torso",
+    "size": [
+     2.7664,
+     3.9539,
+     0.6564
+    ],
+    "centre": [
+     -0.1316,
+     -0.842,
+     0.7947
+    ]
+   },
+   "sleeve_loose_r": {
+    "part": "Right Arm",
+    "size": [
+     1.9918,
+     2.0109,
+     1.8328
+    ],
+    "centre": [
+     0.0701,
+     -0.0269,
+     0.0107
+    ]
+   },
+   "sleeve_loose_l": {
+    "part": "Left Arm",
+    "size": [
+     1.9918,
+     2.0109,
+     1.8328
+    ],
+    "centre": [
+     -0.0701,
+     -0.0269,
+     0.0107
     ]
    }
   }

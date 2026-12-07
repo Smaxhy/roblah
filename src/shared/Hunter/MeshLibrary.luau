@@ -102,8 +102,12 @@ MeshLibrary.ROLES = {
 	-- medallion (lockets, holy suns, coins, brooches, medals), a necklace's chain, a torc, goggles,
 	-- an eye mask, a visor
 	"ring_band", "pendant_drop", "medallion", "chain_v", "torc", "goggles", "mask_domino", "visor_band",
+	-- the ninth set: draped garments (tools/blender/garments.py: GarmentCode sewing patterns, sewn and
+	-- draped on the R6 body; kit.py takes them from out/garments.json). R6Rig.GARMENT holds each one's
+	-- box on its part: a long robe, a hooded cloak, a coat's skirt, a cape, loose sleeves
+	"robe_long", "cloak_hooded", "coat_skirt_draped", "cape_draped", "sleeve_loose_r", "sleeve_loose_l",
 }
--- the seventh and eighth sets' roles (the player's model and what it wears): tests/player_look_check
+-- the seventh to ninth sets' roles (the player's model and what it wears): tests/player_look_check
 -- checks each has a mesh
 MeshLibrary.PLAYER_ROLES = {}
 do
@@ -114,6 +118,8 @@ do
 end
 -- a newer role's stand-in in an older kit that hasn't got it (the part keeps the mesh it had)
 MeshLibrary.FALLBACK = { grip_x = "rod_x", grip_y = "rod_y", grip_z = "rod_z" }
+-- (a garment is a kit-only part: with a kit that hasn't got it, it stays unseen and the parts that
+-- stand in for it show; R6Rig marks them CoveredBy the garment)
 -- the roles whose meshes carry Bones (cloth): tagged for physics when they're laid on
 MeshLibrary.SKINNED = { cape_skinned = true, scarf_skinned = true }
 MeshLibrary.PHYSICS_TAG = "SmartBone" -- the tag SmartBone uses, so either it or ours can drive them

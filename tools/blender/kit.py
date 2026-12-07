@@ -4217,13 +4217,89 @@ def reset():
 
 
 def r6_constants():
-    """The boxes R6Rig places its kit-only parts with (R6Rig.FIST, R6Rig.HAIR): they must match
-    these meshes (tests/live_build_check compares them with out/kit.json)."""
+    """The boxes R6Rig places its kit-only parts with (R6Rig.FIST, R6Rig.HAIR, R6Rig.GARMENT): they
+    must match these meshes (tests/live_build_check compares them with out/kit.json)."""
     fist = fist_hole()
     hair = {"shell": shell_box(False), "tied": shell_box(True)}
     for role in HAIR_STYLES:
         hair[role] = hair_box(role)
-    return {"fist": fist, "hair": hair}
+    return {"fist": fist, "hair": hair, "garment": garment_boxes(garments())}
+
+
+# ── the draped garments (tools/blender/garments.py: GarmentCode sewing patterns, sewn and draped
+# on the R6 body; out/garments.json holds each as a kit role in its unit box, with the R6 part it
+# hangs on and its box there). Two are renamed: the kit has its own coat_skirt (the long coats'
+# skirt) and "cape" names no role. They are static drapes on their part (no bones). ──────────────
+GARMENTS = {
+    "robe_long": "robe_long", "cloak_hooded": "cloak_hooded", "coat_skirt": "coat_skirt_draped",
+    "cape": "cape_draped", "sleeve_loose_r": "sleeve_loose_r", "sleeve_loose_l": "sleeve_loose_l",
+}
+
+
+def garments():
+    """{role: {"v", "n", "t", "part", "box"}} from out/garments.json under the kit's role names, or
+    {} when garments.py hasn't written it."""
+    path = os.path.join(OUT, "garments.json")
+    if not os.path.exists(path):
+        return {}
+    src = json.load(open(path)).get("roles", {})
+    return {GARMENTS[k]: e for k, e in src.items() if k in GARMENTS}
+
+
+def garment_boxes(drapes):
+    """R6Rig.GARMENT: each garment's part and its box on it (for the R6 proxy: a 2 x 2 x 1 torso and
+    1 x 2 x 1 arms; R6Rig widens a torso garment's X and Z for the build's pad)."""
+    return {role: {"part": e["part"], "size": e["box"]["size"], "centre": e["box"]["centre"]} for role, e in drapes.items()}
+
+
+def garment_mesh(role, e):
+    """A garment's kit entry as a Blender mesh (in Roblox axes, its unit box), for kit.fbx."""
+    me = bpy.data.meshes.new(role)
+    v, t = e["v"], e["t"]
+    me.from_pydata([tuple(v[i:i + 3]) for i in range(0, len(v), 3)], [], [tuple(t[i:i + 3]) for i in range(0, len(t), 3)])
+    me.update()
+    for p in me.polygons:
+        p.use_smooth = True
+    return me
+
+
+def write_mesh_data(data):
+    """kit_mesh.json and its gzipped copy (what the Studio bridge reads; mtime 0, so the same
+    meshes make the same bytes)."""
+    import gzip
+    mesh_path = os.path.join(OUT, "kit_mesh.json")
+    text = json.dumps({"format": 1, "axes": "roblox: X right, Y up, -Z forward; each role in its unit box", "winding": "ccw",
+                       "roles": data}, separators=(",", ":"))
+    with open(mesh_path, "w") as fh:
+        fh.write(text)
+    with open(mesh_path + ".gz", "wb") as raw:
+        with gzip.GzipFile(filename="kit_mesh.json", mode="wb", fileobj=raw, mtime=0, compresslevel=9) as gz:
+            gz.write(text.encode("utf-8"))
+    print(f"kit_mesh.json: {len(data)} roles, {os.path.getsize(mesh_path) / 1e6:.1f} MB ({os.path.getsize(mesh_path + '.gz') / 1e6:.1f} MB gzipped)")
+
+
+def merge_garments():
+    """`kit.py garments`: put out/garments.json into the kit's data as it stands, without modelling
+    the kit again: kit_mesh.json (and .gz) and kit.json's stats and R6 boxes. (kit.fbx and kit.blend
+    get them on the next full run.)"""
+    drapes = garments()
+    if not drapes:
+        print("no tools/blender/out/garments.json: run tools/blender/garments.py first")
+        sys.exit(1)
+    data = json.load(open(os.path.join(OUT, "kit_mesh.json")))["roles"]
+    kj = json.load(open(os.path.join(OUT, "kit.json")))
+    for role, e in drapes.items():
+        data[role] = {"v": e["v"], "n": e["n"], "t": e["t"]}
+        kj["roles"][role] = {"verts": len(e["v"]) // 3, "tris": len(e["t"]) // 3, "bones": 0}
+    kj["r6"]["garment"] = garment_boxes(drapes)
+    json.dump(kj, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
+    write_mesh_data(data)
+    print("R6Rig.GARMENT:\n" + garment_luau(kj["r6"]["garment"]))
+
+
+def garment_luau(g):
+    return "\n".join('%s = { part = "%s", size = Vector3.new(%.4f, %.4f, %.4f), centre = Vector3.new(%.4f, %.4f, %.4f) },'
+                     % (k, b["part"], *b["size"], *b["centre"]) for k, b in g.items())
 
 
 def r6_luau(c):
@@ -4233,6 +4309,8 @@ def r6_luau(c):
         b = h[k]
         key = k if k in ("shell", "tied") else '["%s"]' % k
         lines.append("%s = { size = Vector3.new(%.4f, %.4f, %.4f), centre = Vector3.new(%.4f, %.4f, %.4f) }," % (key, *b["size"], b["centre"][0], b["centre"][1], b["centre"][2]))
+    if c.get("garment"):
+        lines += ["-- R6Rig.GARMENT", garment_luau(c["garment"])]
     return "\n".join(lines)
 
 
@@ -4283,7 +4361,8 @@ def main():
     layout_path = os.path.join(OUT, "layout.json")
     if os.path.exists(layout_path):
         known = json.load(open(layout_path)).get("roles")
-    missing = [r for r in (known or []) if r not in ROLES]
+    drapes = garments()
+    missing = [r for r in (known or []) if r not in ROLES and r not in drapes]
     if missing:
         print("ERROR: roles with no Blender model:", missing)
         sys.exit(1)
@@ -4301,6 +4380,14 @@ def main():
             add_armature(role, ob, weights, coll)
         tris = sum(len(p.vertices) - 2 for p in me.polygons)
         stats[role] = {"verts": len(me.vertices), "tris": tris, "bones": len(weights["bones"]) if weights else 0}
+    # the draped garments (garments.py), as they are: already in their unit boxes
+    for role, e in drapes.items():
+        data[role] = {"v": e["v"], "n": e["n"], "t": e["t"]}
+        me = garment_mesh(role, e)
+        me.transform(TO_BLENDER)
+        ob = bpy.data.objects.new(role, me)
+        coll.objects.link(ob)
+        stats[role] = {"verts": len(me.vertices), "tris": len(e["t"]) // 3, "bones": 0}
     # the kit as one file: Studio's 3D Importer makes a MeshPart per object, named by role
     # (the cloth meshes keep their armatures: the importer gives them Bones)
     bpy.ops.export_scene.fbx(
@@ -4313,23 +4400,15 @@ def main():
     r6 = r6_constants()
     json.dump({"roles": stats, "r6": r6}, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
     # the same meshes as data, for Studio to build each with an EditableMesh (Hunter/MeshData)
-    # (and gzipped, what the Studio bridge reads: kit_mesh.json.gz; mtime 0, so the same meshes
-    # make the same bytes)
-    import gzip
-    mesh_path = os.path.join(OUT, "kit_mesh.json")
-    text = json.dumps({"format": 1, "axes": "roblox: X right, Y up, -Z forward; each role in its unit box", "winding": "ccw",
-                       "roles": data}, separators=(",", ":"))
-    with open(mesh_path, "w") as fh:
-        fh.write(text)
-    with open(mesh_path + ".gz", "wb") as raw:
-        with gzip.GzipFile(filename="kit_mesh.json", mode="wb", fileobj=raw, mtime=0, compresslevel=9) as gz:
-            gz.write(text.encode("utf-8"))
-    print(f"kit_mesh.json: {len(data)} roles, {os.path.getsize(mesh_path) / 1e6:.1f} MB ({os.path.getsize(mesh_path + '.gz') / 1e6:.1f} MB gzipped)")
-    print("the boxes R6Rig must use (R6Rig.FIST, R6Rig.HAIR):\n" + r6_luau(r6))
+    write_mesh_data(data)
+    print("the boxes R6Rig must use (R6Rig.FIST, R6Rig.HAIR, R6Rig.GARMENT):\n" + r6_luau(r6))
     total = sum(s["tris"] for s in stats.values())
     bones = sum(s["bones"] for s in stats.values())
     print(f"kit: {len(stats)} role meshes ({sum(1 for s in stats.values() if s['bones'])} with bones, {bones} bones), {total} triangles (largest {max(s['tris'] for s in stats.values())}) -> tools/blender/out/kit.fbx")
 
 
 if __name__ == "__main__":
-    main()
+    if "garments" in sys.argv[1:]:
+        merge_garments()
+    else:
+        main()

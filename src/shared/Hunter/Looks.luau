@@ -583,6 +583,7 @@ Looks.BACK = {
 	{ id = "half_cape", name = "Duelist's Half Cape", cls = "fighter,assassin" },
 	{ id = "tattered", name = "Tattered Cape", cls = "assassin,fighter" },
 	{ id = "hooded_cloak", name = "Hooded Cloak", cls = "ranger,mage" },
+	{ id = "hood_cloak", name = "Wayfarer's Hood-Up Cloak", cls = "ranger,mage,healer,assassin" },
 	{ id = "fur_cape", name = "Fur Mantle Cape", cls = "fighter,tanker" },
 	{ id = "banner", name = "Guild Banner", combat = true },
 	{ id = "quiver", name = "Quiver", cls = "ranger", combat = true },
