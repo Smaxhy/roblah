@@ -115,6 +115,11 @@ function WorldBoss.kind(E: any, L: any): any
 	local rng = Random.new(os.time() % 100000 + 101)
 	local teleSerial = 0
 	local K: any = {}
+	-- (each world boss in a look of its own over its kind: Hunter/BossLooks, "wb_" .. its id)
+	local BossLooks: any = nil
+	pcall(function()
+		BossLooks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
+	end)
 
 	local function bossPos(ev: any): Vector3
 		local r = ev.root
@@ -398,6 +403,9 @@ function WorldBoss.kind(E: any, L: any): any
 		-- (its legs carry the new height: if the scaling left the hip where it was, it's set here)
 		if scaled and math.abs(hum.HipHeight - hip) < 1e-3 then
 			hum.HipHeight = hip * pick.scale
+		end
+		if BossLooks then
+			pcall(BossLooks.apply, model, "wb_" .. tostring(pick.id), { rank = ev.rank })
 		end
 		local lo, hi = extents(model)
 		local root = model.PrimaryPart :: BasePart

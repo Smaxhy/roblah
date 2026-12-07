@@ -21,7 +21,7 @@
 	             hop                     the body hops along when it moves; a mimic's lid snaps
 	             tentacled               every arm curls in its own wave
 	  states     Attacking (a counter)   a blow in the kind's style: swing, slam, claw, bite,
-	                                     lunge, shoot, cast, sting, whip, peck, gore
+	                                     lunge, shoot, cast, sting, whip, peck, horn
 	             Casting = "<special>"   the wind-up of a spell or a breath: arms up, head back,
 	                                     the glow brightens
 	             Charging = "<special>"  the wind-up of a charge or a slam: a lean, braced legs
@@ -161,6 +161,7 @@ function MonsterAnim.rig(model: Model): any?
 		chargeT = -99,
 		specialT = -99,
 		light = root:FindFirstChildOfClass("PointLight"),
+		look = model:GetAttribute("BossLook"),
 	}
 end
 
@@ -543,9 +544,9 @@ local function animate(r: any, dt: number, t: number)
 			layer(pose, "Torso", ry(-strike * 0.25) * rx(-strike * 0.2))
 			layer(pose, "Body", rx(-strike * 0.12))
 			layer(pose, "Head", rx(wind * 0.2))
-		elseif st == "bite" or st == "peck" or st == "gore" then
+		elseif st == "bite" or st == "peck" or st == "horn" then
 			local lunge = strike * 0.55 * s
-			local down = if st == "gore" then strike * 0.35 + wind * 0.3 else strike * 0.15
+			local down = if st == "horn" then strike * 0.35 + wind * 0.3 else strike * 0.15
 			layer(pose, "Head", pos(0, 0, -lunge) * rx(-down + wind * 0.25))
 			layer(pose, "Head2", pos(0, 0, -lunge) * rx(-down))
 			layer(pose, "Head3", pos(0, 0, -lunge) * rx(-down))
@@ -650,6 +651,20 @@ local function animate(r: any, dt: number, t: number)
 	end
 	if r.disguised then
 		pose = { Lid = IDENT }
+	end
+
+	-- ── a boss's own look (Hunter/BossLooks): what goes round it turns, its own wings beat ──
+	if r.look then
+		for k = 1, 8 do
+			if j["Spin" .. k] then
+				pose["Spin" .. k] = ry(t * (0.9 + k * 0.17) * (if k % 2 == 0 then -1 else 1) + r.seed)
+			end
+		end
+		if j.LookWingR or j.LookWingL then
+			local flap = math.sin(t * 2.2 + r.seed) * 0.25
+			pose.LookWingR = rz(flap)
+			pose.LookWingL = rz(-flap)
+		end
 	end
 
 	-- ── set the joints ──
@@ -1404,6 +1419,15 @@ function MonsterAnim.start(folderName: string?)
 		for _, model in (folder :: Instance):GetChildren() do
 			if model:IsA("Model") and model:GetAttribute("Gait") then
 				local r = tracked[model]
+				-- (a boss that put its look on after it was first seen: rigged again, with its look's joints)
+				if r and r.look ~= model:GetAttribute("BossLook") then
+					local again = MonsterAnim.rig(model)
+					if again then
+						again.phase, again.seed = r.phase, r.seed
+					end
+					r = again or false
+					tracked[model] = r
+				end
 				if r == nil then
 					r = MonsterAnim.rig(model) or false
 					tracked[model] = r

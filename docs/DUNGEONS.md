@@ -452,6 +452,57 @@ it stands, in studs) and `scale` (that as a multiple of the monster's own model)
 and `red` for a Red Gate's boss. `BossScenes.HEIGHT` holds the built models' heights the places'
 own bosses are scaled by.
 
+## Unique bosses
+
+Every boss in a Gate wears a look of its own over the monster kind that stands for it
+(`Hunter/BossLooks.luau`).
+
+**How a boss gets its look.** `server/HunterLive/Dungeon` has one hook beside `bossKind`, marked
+`[BossLooks hook]`:
+- `dressBoss` runs after the model is scaled and before it is marked as a boss.
+- A place's boss is dressed by its id (`tb_<place>_<rank letter>`), at the Gate's rank.
+- A mid-boss or champion is dressed as `mid_<place>`, with the smaller look.
+- A classic or story boss is dressed by its own id.
+- The world bosses are dressed in `WorldBoss`, as `wb_<id>`.
+- An id with no recipe gets a look made from the id, the same every time.
+
+**How a look is made.** Each look is a recipe:
+- Pieces are named `name.style@where*n^rank~size`.
+- A palette gives the body colour, the accent and the glow.
+- A place's recipe can also name an aura and a grand piece.
+
+**Rank.** The rank ladder adds grandeur in this order: glowing eyes, a light, an aura, the grand
+piece, then a flare at S. The rank also scales the pieces.
+
+**Limits.**
+- Budget: 30 parts for a mid-boss, 48 for a boss and 60 for a world boss. The heaviest boss is the
+  Seraph Engine at S, with 44 parts.
+- A look only adds welded, massless, non-colliding parts. It never moves or resizes what the kind
+  built.
+- A weapon of its own hides the kind's weapon in that hand.
+- What circles a boss, and its own wings, hang on `Spin1..8` and `LookWingR/L` joints, which
+  `client/MonsterAnim` turns. MonsterAnim re-rigs a model that gets its look after it was first seen.
+
+**Height.** A boss still stands as tall as its scene says: the kinds' own features were kept low
+enough that `dungeon_build_check`'s fit holds.
+
+![Every place's boss at its top rank, 1 of 2](images/boss_looks_places_1.jpg)
+![Every place's boss at its top rank, 2 of 2](images/boss_looks_places_2.jpg)
+![Every mid-boss, 1 of 2](images/boss_looks_mids_1.jpg)
+![Every mid-boss, 2 of 2](images/boss_looks_mids_2.jpg)
+
+To draw the sheets again:
+
+```
+lune run tools/vfx/boss_sheet.luau bosses [out.json] [--plain]     # every boss, as parts (--plain: its kind alone)
+lune run tools/vfx/boss_sheet.luau ids=tb_toybox_e,mid_mine [out.json]
+<venv>/bin/python tools/blender/boss_sheet.py grid IN.json OUT.jpg "TITLE" [cols]
+<venv>/bin/python tools/blender/boss_sheet.py pairs PLAIN.json LOOK.json OUT.jpg "TITLE" ids=a,b [cols]
+<venv>/bin/python tools/blender/boss_sheet.py rows BEFORE.json AFTER.json OUT.jpg "TITLE" ids=a,b   # a family
+lune run tools/vfx/family_audit.luau [--all]                     # how alike a family's kinds are
+lune run tests/unique_models_check                               # every boss its own, in budget
+```
+
 ## Checking it
 
 ```
