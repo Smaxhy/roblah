@@ -622,6 +622,54 @@ if table.find(process.args, "accessories") then
 	return
 end
 
+-- `-- people`: every named person as they look in the game (Hunter/Looks.forPerson, the way
+-- Engine/Party.lookOf names them) -> out/people.json (tools/blender/preview.py people): the
+-- roster's 128, and the guilds' masters (NOKIT=1 as parts; PEOPLE_OUT another path)
+if table.find(process.args, "people") then
+	local NOKIT = process.env.NOKIT == "1"
+	local Roster = Loader.require(shared.Games.BitLeveling.Roster)
+	local GuildList = Loader.require(shared.Games.BitLeveling.GuildList)
+	local RANK_OF = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
+	local out = { sheets = {} }
+	local function rig(id: string, name: string, base: any, opts: any): any
+		local look = Looks.forPerson(id, base, opts)
+		local rank = if (opts.rank or 0) > 0 then opts.rank else nil
+		local m = R6Rig.build(look, { name = "NPC", npc = true, civilian = opts.civilian, rank = rank, class = opts.class, weapon = false, smooth = NOKIT, face = if NOKIT then "parts" else "gui" })
+		return { name = name, rank = rank or 0, parts = rigParts(m), face = faceOf(m, m.PrimaryPart.CFrame), glow = glowOf(m, m.PrimaryPart.CFrame) }
+	end
+	local roster = { name = "roster", title = "THE ROSTER: ALL 128, EACH THEIR OWN (Looks.forPerson)", rigs = {} }
+	for _, d in Roster do
+		local rank = RANK_OF[d.rank or ""] or 0
+		local civ = rank == 0
+		local opts = { rank = rank, class = if civ then nil else (d.class or "fighter"), civilian = civ, home = d.home, traits = d.personality, overrides = d.look and d.look.overrides }
+		table.insert(roster.rigs, rig(d.id, d.first .. " " .. d.last, d.look and d.look.preset, opts))
+	end
+	table.insert(out.sheets, roster)
+	local masters = { name = "guilds", title = "THE GUILDS' MASTERS (GuildList), EACH THEIR OWN", rigs = {} }
+	for _, g in GuildList do
+		local m = g.master
+		local id = if m.roster then m.roster else "guild:" .. g.id .. ":" .. m.name
+		local base, opts = nil, { rank = m.rank or 0, class = m.class or "fighter", civilian = (m.rank or 0) == 0 }
+		if m.roster then
+			for _, d in Roster do
+				if d.id == m.roster then
+					base = d.look and d.look.preset
+					opts.home, opts.traits = d.home, d.personality
+				end
+			end
+		end
+		table.insert(masters.rigs, rig(id, m.name .. " · " .. g.short, base, opts))
+	end
+	table.insert(out.sheets, masters)
+	if not fs.isDir("tools/blender/out") then
+		fs.writeDir("tools/blender/out")
+	end
+	local path = process.env.PEOPLE_OUT or "tools/blender/out/people.json"
+	fs.writeFile(path, serde.encode("json", out, false))
+	print(string.format("wrote %s: %d on the roster, %d guild masters", path, #roster.rigs, #masters.rigs))
+	return
+end
+
 -- `-- looks`: the characters as the class lineups and the face close-ups show them -> out/looks.json
 -- (tools/blender/preview.py lineups | faces): every class from E-rank to S-rank in the outfit
 -- "wear my class" gives at that rank, weapon in hand; and heads with every expression and haircut

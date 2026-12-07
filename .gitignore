@@ -23,6 +23,7 @@ tools/blender/out/world.blend
 tools/blender/out/world/
 tools/blender/out/looks.json
 tools/blender/out/accessories.json
+tools/blender/out/people.json
 tools/blender/.tools/
 tools/blender/out/remesh/
 tools/blender/out/garments/

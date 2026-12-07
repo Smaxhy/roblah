@@ -777,6 +777,21 @@ def lineup_sheets(looks, prefix="lineup", classes=None, use_kit=True):
     return out
 
 
+def people_sheets(people, prefix="people", use_kit=True, which=None):
+    """Every named person as the game draws them (dump_layout -- people: out/people.json): the
+    roster's 128 sixteen to a row, and the guilds' masters; each named under their feet."""
+    out = []
+    fixed = (1.45, (0.0, -0.45, 0.0))
+    how = "with the mesh kit" if use_kit else "as parts, no kit"
+    for sh in people["sheets"]:
+        if which and sh["name"] not in which:
+            continue
+        cells = [(m, 20, fixed, m["name"], None, 4) for m in sh["rigs"]]
+        cols = 16 if len(cells) > 40 else 11
+        out.append(grid(f"{prefix}_{sh['name']}", cells, cols, 7.0, 1.6, f"BITLEVELING · {sh['title']} (Cycles, {how})", 150 * cols, use_kit, samples=20))
+    return out
+
+
 def lineup_close(looks, cls, name, use_kit=True):
     """One class's six ranks close, front and back (for checking the pieces)."""
     row = next(r for r in looks["lineups"] if r["class"] == cls)
@@ -1125,6 +1140,14 @@ def main():
         acc = json.load(open(os.environ.get("BL_ACC") or os.path.join(OUT, "accessories.json")))
         use_kit = os.environ.get("BL_NOKIT") != "1"
         accessories_sheets(acc, os.environ.get("BL_PREFIX", "") + ("" if use_kit else "nokit_") + "acc", use_kit=use_kit)
+        return
+    if what.startswith("people"):
+        # (every named person: dump_layout -- people writes out/people.json; BL_NOKIT=1 as parts;
+        # people:roster or people:guilds for one sheet)
+        people = json.load(open(os.environ.get("BL_PEOPLE") or os.path.join(OUT, "people.json")))
+        use_kit = os.environ.get("BL_NOKIT") != "1"
+        which = what.split(":")[1].split(",") if ":" in what else None
+        people_sheets(people, os.environ.get("BL_PREFIX", "") + ("" if use_kit else "nokit_") + "people", use_kit=use_kit, which=which)
         return
     if what.startswith("lineups") or what.startswith("faces") or what.startswith("close:"):
         # (the class lineups and the heads: dump_layout -- looks writes out/looks.json)

@@ -1169,4 +1169,326 @@ function Looks.random(rand: (number, number) -> number, opts: any?): any
 	return l
 end
 
+--[[ ══ WHO SOMEONE IS: every named person, and everyone in the crowd, their own ══════════
+	Looks.forPerson(id, base, opts) -> (look, signature)
+	The same person on every screen and in every life: everything comes from `id` (a roster id,
+	"guild:<guild>:<name>", a life's relation, a crowd serial), never from dice.
+		base   a preset id (their outfit: Roster.luau's look.preset), a look (its outfit), or nil
+		       (a Hunter: their class's gear at their rank; a civilian or opts.crowd: everyday
+		       clothes of their own)
+		opts   class, rank (0 unawakened .. 6), civilian, home (a district id: their skin),
+		       traits (their personality: their usual expression), overrides (fields laid over
+		       it last), crowd (base nil: their own clothes, not the class's gear), uniform (the
+		       outfit's colours stay: police, staff), taken (a set of signatures already about:
+		       pick again until this one is new, and add it)
+	Over the base: skin, expression, eyes, brows, haircut and its colour, build, now and then a
+	scar or freckles; the outfit's colours (a uniform keeps its own); and one signature piece (an
+	accessory of their class and rank, a cape or cloak, glasses or a scarf). Hand-set people
+	(Hunter/PersonLooks) have some of it chosen. The player's own looks never come through here.
+	The signature (Looks.signature) is hair, hair colour, expression, top, top colour and that
+	piece: tests/people_look_check keeps it different for every named person. ]]
+local PersonLooks = require(script.Parent:WaitForChild("PersonLooks"))
+Looks.PEOPLE = PersonLooks.PEOPLE
+
+-- (FNV-1a, 32 bits: x * 16777619 as x << 24 + x * 403, so it stays exact in a double)
+local function hashOf(s: string): number
+	local h = 2166136261
+	for i = 1, #s do
+		h = bit32.bxor(h, string.byte(s, i))
+		h = (bit32.lshift(h, 24) + h * 403) % 4294967296
+	end
+	return h
+end
+Looks.hashOf = hashOf
+
+-- a little stream of dice for one key (Park-Miller)
+local function diceOf(key: string): (number, number) -> number
+	local s = hashOf(key) % 2147483646 + 1
+	return function(a: number, b: number): number
+		s = (s * 48271) % 2147483647
+		return a + math.floor(s / 2147483647 * (b - a + 1))
+	end
+end
+
+-- one choice per field, from its own hash (a list growing elsewhere never moves it)
+local function weighted(key: string, entries: { any }): any
+	local total = 0
+	for _, e in entries do
+		total += e[2]
+	end
+	local x = (hashOf(key) % 1000003) / 1000003 * total
+	for _, e in entries do
+		x -= e[2]
+		if x < 0 then
+			return e[1]
+		end
+	end
+	return entries[#entries][1]
+end
+
+local function chance(key: string, p: number): boolean
+	return (hashOf(key) % 10007) / 10007 < p
+end
+
+-- skin by where they're from: East Asia, South Asia, or anyone at all
+local SKIN_EAST = { { "porcelain", 2 }, { "fair", 4 }, { "light", 4 }, { "warm", 3 }, { "honey", 1 }, { "olive", 1 } }
+local SKIN_SOUTH = { { "warm", 1 }, { "honey", 3 }, { "olive", 2 }, { "tan", 3 }, { "bronze", 3 }, { "umber", 2 }, { "deep", 1 } }
+local SKIN_ANY = {}
+for _, s in Looks.SKIN do
+	if s.id ~= "classic" then
+		table.insert(SKIN_ANY, { s.id, 1 })
+	end
+end
+local REGION = {
+	busan = "east", incheon = "east", daegu = "east", gwangju = "east", jeju = "east", tokyo = "east", beijing = "east",
+	mumbai = "south", us_west = "any", new_york = "any",
+}
+local function regionOf(home: any): string?
+	if type(home) ~= "string" then
+		return nil
+	end
+	if string.sub(home, 1, 6) == "seoul_" then
+		return "east"
+	end
+	return REGION[home]
+end
+
+-- what someone's personality does to their face (the first trait, most of the time)
+local TRAIT_FACE = {
+	cheerful = { "smile", "grin" }, kind = { "soft", "smile" }, proud = { "smirk", "stern" }, brave = { "resolute", "fierce" },
+	cautious = { "focused", "calm" }, loyal = { "resolute", "calm" }, ambitious = { "focused", "smirk" }, cold = { "stern", "calm" },
+	reckless = { "grin", "fierce" }, scheming = { "smirk" }, greedy = { "smirk", "grin" }, honest = { "calm", "smile" },
+}
+local DYES = {
+	{ "natural", 3 }, { "jet", 5 }, { "dark_brown", 5 }, { "chestnut", 3 }, { "auburn", 1 }, { "blonde", 1 }, { "ash_blonde", 1 },
+	{ "silver", 1 }, { "white", 0.5 }, { "navy", 1 }, { "red", 1 }, { "pink", 1 }, { "violet", 1 }, { "teal", 1 },
+}
+local EYES = { { "brown", 5 }, { "dark", 5 }, { "hazel", 2 }, { "green", 1 }, { "blue", 1 }, { "grey", 1 }, { "amber", 1 }, { "violet", 0.3 } }
+local BROWS = { { "straight", 3 }, { "arched", 2 }, { "thick", 2 }, { "thin", 2 }, { "angled", 2 }, { "none", 0.2 } }
+local BUILD_OF = {
+	tanker = { { "regular", 2 }, { "athletic", 2 }, { "broad", 3 }, { "heavy", 2 } },
+	fighter = { { "slim", 1 }, { "regular", 2 }, { "athletic", 3 }, { "broad", 2 }, { "heavy", 1 } },
+	mage = { { "slim", 3 }, { "regular", 3 }, { "athletic", 1 }, { "broad", 1 }, { "heavy", 1 } },
+	assassin = { { "slim", 4 }, { "regular", 2 }, { "athletic", 2 } },
+	ranger = { { "slim", 2 }, { "regular", 2 }, { "athletic", 3 }, { "broad", 1 } },
+	healer = { { "slim", 2 }, { "regular", 3 }, { "athletic", 1 }, { "broad", 1 }, { "heavy", 1 } },
+	civilian = { { "slim", 3 }, { "regular", 4 }, { "athletic", 1 }, { "broad", 1 }, { "heavy", 2 } },
+}
+local HUNTER_MARKS = { "scar_eye", "scar_cheek", "scar_nose", "scar_cross", "scar_lip", "claw", "burn", "freckles", "beauty", "war_paint" }
+local CIV_MARKS = { "freckles", "beauty", "dark_circles", "blush" }
+-- the colours people dress in every day
+local EVERYDAY = { "black", "charcoal", "slate", "ash", "white", "cream", "sand", "khaki", "brown", "navy", "denim", "royal", "forest", "olive", "wine", "crimson", "teal", "sky", "pink", "lavender", "mint", "rust", "orange", "tan", "plum" }
+local NEUTRAL = { "black", "charcoal", "slate", "navy", "denim", "khaki", "brown", "olive", "cream", "sand" }
+-- presets that are a uniform: their colours are the uniform's
+local UNIFORM = { student = true, sailor_student = true, chef = true }
+-- where a signature piece shows (a ring is too small to tell people apart by)
+local PIECE_SLOT = { head = 3, face = 2, neck = 3, ears = 1, wrists = 2, hands = 0, waist = 1, back = 3 }
+-- what a civilian wears for their own
+local CIV_KINDS = { coin = true, choker = true, hoop = true, stud = true, bracelet = true, glasses = true, hairpin = true, earring = true, chain = true }
+local CIV_EXTRAS = { "glasses", "round_glasses", "scarf", "beanie", "cap", "earrings", "ear_cuffs", "choker", "headset", "lanyard", "necklace", "bead_necklace" }
+
+-- the hair list, sculpted cuts twice as likely (they never fail to load), baldness rare
+local HAIR_W: { any }? = nil
+local function hairWeights(): { any }
+	if not HAIR_W then
+		local w = {}
+		for _, h in Looks.HAIR do
+			table.insert(w, { h.id, if h.id == 0 then 0.6 elseif h.kit then 2 else 1 })
+		end
+		HAIR_W = w
+	end
+	return HAIR_W :: { any }
+end
+
+-- the signature: what tells two people apart at a glance
+function Looks.signature(look: any, piece: string?): string
+	return table.concat({ tostring(look.hair), tostring(look.hairDye), tostring(look.face), tostring(look.top), tostring(look.topColor), piece or "" }, "|")
+end
+
+-- put a signature piece on (an accessory id, or back:/extra:/headwear:<id>): true if it shows
+local function wearPiece(look: any, piece: string, classId: string?, key: string): boolean
+	local field, id = string.match(piece, "^(%a+):(.+)$")
+	if field == "back" or field == "extra" or field == "headwear" then
+		local list = if field == "back" then "BACK" elseif field == "extra" then "EXTRAS" else "HEADWEAR"
+		if not Looks.find(list, id) then
+			return false
+		end
+		look[field] = id
+		if field == "back" then
+			local cls = classId and Looks.find("CLASSES", classId)
+			look.backColor = if cls then cls.tops[(hashOf(key .. "|backc") % #cls.tops) + 1] else look.backColor
+		end
+		return true
+	end
+	if not Accessories.find(piece) then
+		return false
+	end
+	if table.find(look.accessories or {}, piece) then
+		return true
+	end
+	local worn = Looks.cleanAccessories(Looks.toggleAccessory(look.accessories, piece))
+	if table.find(worn, piece) then
+		look.accessories = worn
+		return true
+	end
+	return false
+end
+
+-- the signature pieces someone could wear, in the order their id puts them
+local function pieceChoices(key: string, look: any, classId: string?, rank: number, civilian: boolean): { string }
+	local out = {}
+	local function add(p: string, w: number)
+		if w > 0 then
+			-- (an order of their own: each candidate's hash, scaled by its weight)
+			table.insert(out, { p, (hashOf(key .. "|piece|" .. p) % 100003 + 1) / 100003 * w })
+		end
+	end
+	if civilian then
+		if look.extra == "none" then
+			for _, e in CIV_EXTRAS do
+				add("extra:" .. e, 1.2)
+			end
+		end
+		for _, a in Accessories.list do
+			if a.class == "any" and CIV_KINDS[a.kind] and not a.wardrobe and (Accessories.GRADE_OF[a.grade] or 9) <= 3 then
+				add(a.id, PIECE_SLOT[a.slot] or 0)
+			end
+		end
+	else
+		local cap = math.clamp(rank, 1, 6) + 1
+		for _, a in Accessories.list do
+			if (a.class == classId or a.class == "any") and (Accessories.GRADE_OF[a.grade] or 9) <= cap then
+				add(a.id, (PIECE_SLOT[a.slot] or 0) * (if a.class == classId then 1.5 else 1))
+			end
+		end
+		-- (a cape or a cloak of their class, when nothing's on their back yet)
+		if look.back == "none" and classId then
+			for _, b in Looks.BACK do
+				if b.id ~= "none" and Looks.suits(b, classId) then
+					add("back:" .. b.id, 2.5)
+				end
+			end
+		end
+	end
+	table.sort(out, function(x, y)
+		if x[2] ~= y[2] then
+			return x[2] > y[2]
+		end
+		return x[1] < y[1]
+	end)
+	local ids = {}
+	for _, e in out do
+		table.insert(ids, e[1])
+	end
+	return ids
+end
+
+local function personOnce(key: string, base: any, opts: any, hand: any?): (any, string)
+	local rank = math.clamp(math.floor(tonumber(opts.rank) or 0), 0, 6)
+	local classId = if type(opts.class) == "string" and Looks.find("CLASSES", opts.class) then opts.class else nil
+	local civilian = opts.civilian == true or (classId == nil and rank == 0)
+	if civilian then
+		classId = nil
+	end
+	local cls = classId and Looks.find("CLASSES", classId)
+	-- their clothes: the base's outfit over a look of their own
+	local own = Looks.random(diceOf(key .. "|outfit"), if civilian then { civilian = true } else { class = classId or "fighter", rank = if rank > 0 and not opts.crowd then rank else nil })
+	local presetId: string? = nil
+	local look
+	if type(base) == "string" and Looks.find("PRESETS", base) then
+		presetId = base
+		look = Looks.applyPreset(own, base)
+	elseif type(base) == "table" then
+		look = table.clone(own)
+		for k, v in Looks.OUTFIT_BLANK do
+			look[k] = v
+		end
+		for k, v in base do
+			look[k] = v
+		end
+		look = Looks.clean(look)
+	elseif not civilian and not opts.crowd then
+		presetId = Looks.classPreset(classId or "fighter", math.max(rank, 1))
+		look = if presetId then Looks.applyPreset(own, presetId) else own
+	else
+		look = Looks.clean(own)
+	end
+	local preset = presetId and Looks.find("PRESETS", presetId)
+	local uniform = opts.uniform == true or (preset ~= nil and (preset.cat == "association" or UNIFORM[preset.id] == true))
+	-- who they are
+	local region = regionOf(opts.home) or (if chance(key .. "|abroad", 0.15) then "any" else "east")
+	look.skin = weighted(key .. "|skin", if region == "south" then SKIN_SOUTH elseif region == "any" then SKIN_ANY else SKIN_EAST)
+	local traits = type(opts.traits) == "table" and opts.traits or {}
+	local tf = TRAIT_FACE[traits[1] or ""]
+	if tf and chance(key .. "|trait", 0.7) then
+		look.face = tf[(hashOf(key .. "|face") % #tf) + 1]
+	else
+		look.face = Looks.FACE[(hashOf(key .. "|face") % #Looks.FACE) + 1].id
+	end
+	look.eyes = weighted(key .. "|eyes", EYES)
+	look.brows = weighted(key .. "|brows", BROWS)
+	look.hair = weighted(key .. "|hair", hairWeights())
+	look.hairDye = weighted(key .. "|dye", DYES)
+	look.build = weighted(key .. "|build", BUILD_OF[classId or "civilian"])
+	local marks = if civilian then CIV_MARKS else HUNTER_MARKS
+	look.marks = if chance(key .. "|marks", if civilian then 0.14 else 0.24) then marks[(hashOf(key .. "|mark") % #marks) + 1] else "none"
+	-- the outfit's colours, their own (a uniform's stay)
+	if not uniform then
+		local tops = if cls then cls.tops else EVERYDAY
+		if chance(key .. "|top", if preset and preset.tier then 0.4 else 0.6) then
+			look.topColor = tops[(hashOf(key .. "|topc") % #tops) + 1]
+		end
+		if chance(key .. "|trim", 0.35) then
+			local trims = if cls then cls.trims else EVERYDAY
+			look.trim = trims[(hashOf(key .. "|trimc") % #trims) + 1]
+		end
+		if chance(key .. "|bottom", 0.3) then
+			look.bottomColor = NEUTRAL[(hashOf(key .. "|bottomc") % #NEUTRAL) + 1]
+		end
+	end
+	-- hand-set: what's chosen for them
+	if hand and type(hand.look) == "table" then
+		for k, v in hand.look do
+			look[k] = v
+		end
+	end
+	-- the signature piece
+	local piece = ""
+	if hand and type(hand.piece) == "string" and wearPiece(look, hand.piece, classId, key) then
+		piece = hand.piece
+	elseif not (uniform and opts.uniform) then
+		for _, p in pieceChoices(key, look, classId, rank, civilian) do
+			if wearPiece(look, p, classId, key) then
+				piece = p
+				break
+			end
+		end
+	end
+	for k, v in (type(opts.overrides) == "table" and opts.overrides) or {} do
+		look[k] = v
+	end
+	look = Looks.clean(look)
+	return look, Looks.signature(look, piece)
+end
+
+function Looks.forPerson(id: any, base: any?, opts: any?): (any, string)
+	opts = opts or {}
+	local key = tostring(id)
+	local hand = PersonLooks.PEOPLE[key]
+	local salt = (hand and tonumber(hand.salt)) or 0
+	local taken = type(opts.taken) == "table" and opts.taken or nil
+	local look, sig
+	for attempt = 0, 23 do
+		local s = salt + attempt
+		look, sig = personOnce(if s > 0 then key .. "#" .. s else key, base, opts, if attempt == 0 then hand else nil)
+		if not taken or not taken[sig] then
+			break
+		end
+	end
+	if taken then
+		taken[sig] = true
+	end
+	return look, sig
+end
+
 return Looks
