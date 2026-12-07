@@ -3,8 +3,14 @@
 	framed tiles in their rarity's color.
 		Arsenal.gear(ctx, content, refresh, layer)   the YOU tab's gear page
 		Arsenal.shop(ctx, layer)                     the Workshop sheet
-	The gear page: the three slots you carry (each a big tile), the set bonuses that are on,
-	how far each stat may go, and the stash (equip, or sell to a Workshop). The Workshop: tabs
+		Arsenal.wearing(ctx, content, refresh, layer, nextOrder)   (builds) the gear page's
+		                                             WEARING section (Hunter/Wearables)
+		Arsenal.jeweller(ctx, layer, after)          (builds) the Jeweller's sheet
+	The gear page: the slots you carry (each a big tile), then (builds) what you WEAR: eleven
+	slots, the build's synergies, the wearable sets with each tier lit when it's on, the
+	wardrobe (wear, or sell to the Jeweller), the Jeweller's door and the drop odds; then the
+	set bonuses that are on, how far each stat may go, and the stash (equip, or sell to a
+	Workshop). The Workshop: tabs
 	by slot, sorted by rarity then price, each tile saying what it does and what it costs.
 ]]
 

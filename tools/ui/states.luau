@@ -307,11 +307,32 @@ end
 -- build, three pieces of the Ironbound set on and a piece cut for the Berserker, more in the
 -- wardrobe, and the money for the Jeweller
 local function buildLife(h)
-	h.closeSheets()
-	h.clearPending()
-	hunterLife(h, "hunter_b", "fighter")
 	local S = h.S
 	local sim = S.sim
+	h.closeSheets()
+	h.closeEvent()
+	h.clearPending()
+	-- (a boss fight left open by an earlier state is put away: battle = false closes its view)
+	do
+		local l0 = h.serverLife()
+		if l0 then
+			l0.battle, l0.battleWith, l0.battleDone, l0.run = nil, nil, nil, nil
+		end
+		local res = S.lifeResponse(h.session(), sim.newReport())
+		res.battle = false
+		res.applyAll = true
+		for p in S.sessions do
+			S.pushTo(p, res)
+		end
+		h.wait(0.3)
+		pcall(function()
+			local bv = h.find("BattleView")
+			if bv then
+				bv.Visible = false
+			end
+		end)
+	end
+	hunterLife(h, "hunter_b", "fighter")
 	local W = S.Content.wearables
 	local life = h.serverLife()
 	local B = W.Builds
@@ -850,7 +871,7 @@ local STATES = {
 			local slots = h.find("WornSlots")
 			local scroll = slots and slots:FindFirstAncestorOfClass("ScrollingFrame")
 			if scroll then
-				scroll.CanvasPosition = Vector2.new(0, h.buildGearScroll or 470)
+				scroll.CanvasPosition = Vector2.new(0, 720)
 			end
 			h.wait(0.3)
 		end,
@@ -864,7 +885,7 @@ local STATES = {
 			h.assert(slots ~= nil, "the gear page isn't open")
 			local scroll = slots:FindFirstAncestorOfClass("ScrollingFrame")
 			if scroll then
-				scroll.CanvasPosition = Vector2.new(0, h.buildSetsScroll or 1250)
+				scroll.CanvasPosition = Vector2.new(0, 1500)
 			end
 			h.wait(0.3)
 		end,
@@ -916,12 +937,15 @@ local STATES = {
 			life.queue = {}
 			life.year = math.max(life.year, cfg.firstYear + 3)
 			HW.awakening(sim, life, forced)
-			local id = life.queue[1]
-			h.assert(id ~= nil, "no awakening card queued")
-			life.queue = {}
-			h.pushLife()
-			h.admin({ op = "event", id = id })
+			h.assert(life.queue[1] ~= nil, "no awakening card queued")
+			-- (the way a year shows it: its tokens are filled as it comes up)
+			local report = sim.newReport()
+			sim:advance(life, report)
+			h.pushLife(report)
 			h.wait(0.8)
+			-- (the reading of the build is in the rest of the card)
+			pcall(h.press, "More")
+			h.wait(0.4)
 			h.quiet()
 		end,
 		after = function(h)

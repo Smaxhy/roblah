@@ -486,7 +486,7 @@ function Builds.label(build: any): string
 	if type(build) ~= "table" or not build.p then
 		return ""
 	end
-	local parts = { string.format("Primary: %s (%s growth)", Builds.NAMES[build.p] or build.p, mult(Builds.growth(build, build.p))) }
+	local parts = { string.format("Primary: %s (%s growth)", Builds.NAMES[build.p] or build.p, mult(Builds.growth(build, build.p, build.p == Builds.VITAL))) }
 	if build.s then
 		table.insert(parts, "Secondary: " .. (Builds.NAMES[build.s] or build.s))
 	end

@@ -98,18 +98,19 @@ Wearables.ODDS = {
 
 -- ── the slots ───────────────────────────────────────────────────────────────
 -- id: the gear slot; kind: what a wearable says it goes in ("ear" fits ear and ear2)
+-- (icon: the same as client/UI/Arsenal's SLOT table)
 Wearables.SLOTS = {
-	{ id = "head", kind = "head", name = "Head", icon = "misc.star" },
+	{ id = "head", kind = "head", name = "Head", icon = "stat.mind" },
 	{ id = "face", kind = "face", name = "Face", icon = "tab.you" },
-	{ id = "neck", kind = "neck", name = "Neck", icon = "misc.star" },
+	{ id = "neck", kind = "neck", name = "Neck", icon = "stat.charisma" },
 	{ id = "ear", kind = "ear", name = "Ear", icon = "misc.star" },
 	{ id = "ear2", kind = "ear", name = "Ear", icon = "misc.star" },
 	{ id = "wrists", kind = "wrists", name = "Wrists", icon = "stat.strength" },
 	{ id = "hands", kind = "hands", name = "Hands", icon = "misc.fight" },
-	{ id = "waist", kind = "waist", name = "Waist", icon = "tab.you" },
-	{ id = "back", kind = "back", name = "Back", icon = "tab.you" },
-	{ id = "ring", kind = "ring", name = "Ring", icon = "misc.star" },
-	{ id = "ring2", kind = "ring", name = "Ring", icon = "misc.star" },
+	{ id = "waist", kind = "waist", name = "Waist", icon = "tab.crew" },
+	{ id = "back", kind = "back", name = "Back", icon = "badge.wing" },
+	{ id = "ring", kind = "ring", name = "Ring", icon = "stat.luck" },
+	{ id = "ring2", kind = "ring", name = "Ring", icon = "stat.luck" },
 }
 Wearables.KINDS = { "head", "face", "neck", "ear", "wrists", "hands", "waist", "back", "ring" }
 Wearables.KIND_NAMES = { head = "Head", face = "Face", neck = "Neck", ear = "Ear", wrists = "Wrists", hands = "Hands", waist = "Waist", back = "Back", ring = "Ring" }
