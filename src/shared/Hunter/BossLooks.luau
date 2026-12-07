@@ -135,7 +135,7 @@ local PLACE = {
 	toybox = { pal = { c = rgb(200, 170, 110), a = rgb(200, 60, 60), e = rgb(255, 240, 150) },
 		"windkey", "plates.tin", "eyes.button", "hat.shako" },
 	slime = { pal = { c = rgb(120, 90, 230), a = rgb(255, 210, 90), e = rgb(230, 200, 255) }, aura = "bubbles",
-		"crown.jelly", "core.gem~1.3", "orbit.bubbles*6^2" },
+		"crown.jelly", "core.gem", "orbit.bubbles*6^2" },
 	market = { pal = { c = rgb(120, 140, 70), a = rgb(200, 120, 40), e = rgb(255, 220, 120) },
 		"pack.wares", "hat.wide", "offhand.scales", "lamps.paper^2" },
 	mushroom = { pal = { c = rgb(220, 200, 180), a = rgb(150, 70, 170), e = rgb(200, 255, 150) }, aura = "spores",
@@ -184,8 +184,8 @@ local PLACE = {
 		"orbit.pages*6", "offhand.quill", "collar.high", "spectacles^5" },
 	citadel = { pal = { c = rgb(210, 226, 240), a = rgb(90, 140, 220), e = rgb(170, 230, 255) }, aura = "frost",
 		"crown.silver", "cape.fur", "weapon.icesceptre", "wings.crystal" },
-	lavatube = { pal = { c = rgb(40, 32, 34), a = rgb(255, 90, 20), e = rgb(255, 220, 90) }, aura = "embers",
-		"snout.wyrm", "tail.magma", "spines.lava" },
+	lavatube = { pal = { c = rgb(74, 50, 44), a = rgb(255, 90, 20), e = rgb(255, 220, 90) }, aura = "embers", grand = "orbit.meteors*5",
+		"snout.wyrm", "tail.magma", "spines.lava", "core.rune" },
 	cathedral = { pal = { c = rgb(190, 200, 230), a = rgb(255, 140, 200), e = rgb(255, 250, 220) }, aura = "motes",
 		"orbit.prisms*6", "halo.rose", "wings.crystal" },
 	obsidian = { pal = { c = rgb(40, 34, 44), a = rgb(170, 60, 255), e = rgb(210, 150, 255) }, aura = "void",
@@ -194,7 +194,7 @@ local PLACE = {
 		"orbit.mirrors*5", "collar.high", "crown.silver", "cape.long" },
 	roost = { pal = { c = rgb(150, 90, 60), a = rgb(240, 200, 120), e = rgb(255, 200, 80) }, aura = "leaves",
 		"crest.feather", "pack.nest", "collar.feather" },
-	skyisle = { pal = { c = rgb(220, 226, 240), a = rgb(255, 210, 80), e = rgb(255, 240, 160) }, aura = "sparks",
+	skyisle = { pal = { c = rgb(150, 164, 196), a = rgb(255, 210, 80), e = rgb(255, 240, 160) }, aura = "sparks",
 		"orbit.clouds*5", "horns.great", "rings" },
 	giant = { pal = { c = rgb(190, 150, 120), a = rgb(150, 110, 60), e = rgb(160, 220, 255) }, aura = "dust",
 		"crown.iron", "cape.fur", "weapon.pillar", "collar.torc" },
@@ -210,7 +210,7 @@ local PLACE = {
 		"core.star", "orbit.meteors*5", "halo.star" },
 	rift = { pal = { c = rgb(30, 20, 40), a = rgb(180, 80, 255), e = rgb(220, 160, 255) }, aura = "void",
 		"core.void", "wings.void", "orbit.void*5", "crown.void" },
-	celestial = { pal = { c = rgb(230, 230, 240), a = rgb(255, 220, 120), e = rgb(255, 255, 230) }, aura = "stars",
+	celestial = { pal = { c = rgb(186, 180, 160), a = rgb(255, 205, 90), e = rgb(255, 250, 220) }, aura = "stars",
 		"wings.seraph", "halo.ring", "rings", "eyes.many" },
 }
 
@@ -465,14 +465,15 @@ local function frame(L: any, where: string?): (BasePart?, CFrame, Vector3)
 	local ms = main.Size
 	where = where or "back"
 	if where == "head" then
-		local h = J.Head or main
+		local h = L.head
 		return h, CF(0, h.Size.Y / 2, 0), h.Size
 	elseif where == "face" then
-		local h = J.Head or main
+		local h = L.head
 		return h, CF(0, 0, -h.Size.Z / 2) * ANG(-90, 0, 0), h.Size
 	elseif where == "back" then
 		if L.upright then
-			return main, CF(0, ms.Y * 0.1, ms.Z / 2) * ANG(90, 0, 0), ms
+			-- (up and back, so what it carries shows over its shoulders)
+			return main, CF(0, ms.Y * 0.25, ms.Z / 2) * ANG(35, 0, 0), ms
 		end
 		return main, CF(0, ms.Y / 2, ms.Z * 0.05), ms
 	elseif where == "spine" then
@@ -577,8 +578,8 @@ PIECES.crown = function(L, p)
 	local kind = st[2]
 	if kind == "cone" then
 		-- a crown that is a little volcano: a cone of rock, its crater glowing
-		put(L, host, "Crown", V(R * 1.8, R * 0.5, R * 1.8) * g, cf * CF(0, R * 0.25 * g, 0), col(L, "stone"), ROCK, nil, nil, "crown_spiked")
-		put(L, host, "Crown", V(R * 1.2, R * 0.5, R * 1.2) * g, cf * CF(0, R * 0.7 * g, 0), shade(col(L, "stone"), 0.8), ROCK)
+		put(L, host, "Crown", V(R * 0.5, R * 1.9, R * 1.9) * g, cf * CF(0, R * 0.25 * g, 0) * ANG(0, 0, 90), col(L, "stone"), ROCK, "cyl", nil, "crown_spiked")
+		put(L, host, "Crown", V(R * 0.5, R * 1.3, R * 1.3) * g, cf * CF(0, R * 0.7 * g, 0) * ANG(0, 0, 90), shade(col(L, "stone"), 0.8), ROCK, "cyl")
 		put(L, host, "Crater", V(0.15, R * 0.9, R * 0.9) * g, cf * CF(0, R * 0.97 * g, 0) * ANG(0, 0, 90), L.e, NEON, "cyl")
 		return
 	end
@@ -640,7 +641,7 @@ PIECES.horns = function(L, p)
 end
 
 local HATS = {
-	wizard = { "a", 2.4, 1.2 }, witch = { "dark", 2.0, 1.8 }, tricorn = { "dark", 0.5, 1.6 }, wide = { "a", 0.6, 2.2 }, top = { "dark", 1.2, 1.1 },
+	wizard = { "c", 2.4, 1.2 }, witch = { "dark", 2.0, 1.4 }, tricorn = { "dark", 0.5, 1.6 }, wide = { "a", 0.6, 2.2 }, top = { "dark", 1.2, 1.1 },
 	hard = { "gold", 0.6, 1.15 }, straw = { "paper", 0.5, 2.4 }, shako = { "red", 1.3, 1.05 }, cap = { "dark", 0.45, 1.1 }, chef = { "paper", 1.1, 1.05 },
 	mushroom = { "a", 0.8, 3.0 },
 }
@@ -653,6 +654,9 @@ PIECES.hat = function(L, p)
 	local g = L.g * p.s
 	local w = math.max(hs.X, hs.Z)
 	local c = col(L, st[1])
+	if p.style == "wizard" then
+		c = mix(shade(c, 1.35), L.a, 0.15)
+	end
 	local h, brim = st[2] * w * 0.5 * g, st[3] * w * 0.5 * g
 	local style = p.style
 	if style == "wizard" or style == "witch" then
@@ -775,36 +779,53 @@ PIECES.crest = function(L, p)
 end
 
 local HALOS = { ring = "e", crescent = "a", moon = "e", rose = "a", star = "e", sun = "e", web = "a", flare = "e", leaf = "a" }
+-- a ring of n short bars round a circle of radius R in the (Y, Z) plane of `cf` (a halo that is
+-- a ring, not a disc)
+local function ringOf(L: any, h: BasePart, cf: CFrame, R: number, n: number, thick: number, c: Color3, mat: Enum.Material?, tr: number?, from: number?, to: number?, name: string?)
+	local a0, a1 = from or 0, to or math.pi * 2
+	local step = (a1 - a0) / n
+	local len = R * math.abs(step) * 1.08
+	for i = 1, n do
+		local a = a0 + step * (i - 0.5)
+		put(L, h, name or "Halo", V(thick, len, thick * 1.6), cf * CF(0, math.sin(a) * R, math.cos(a) * R) * ANG(-math.deg(a), 0, 0), c, mat or NEON, nil, tr)
+	end
+end
+
 PIECES.halo = function(L, p)
 	local style = p.style or "ring"
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local g = L.g * p.s
 	local R = math.max(hs.X, hs.Y, hs.Z) * 0.75 * g
 	if style == "flare" then
-		R = L.u * 1.4 * g
+		R = math.max(R * 1.25, L.u * 0.9 * g)
 	end
 	-- (behind the head, upright, facing forward)
 	local cf = CF(0, hs.Y * 0.35, hs.Z / 2 + R * 0.25) * ANG(0, 90, 0)
 	local c = col(L, HALOS[style] or "e")
-	if style == "ring" or style == "flare" then
-		put(L, h, "Halo", V(0.08 * g, R * 2, R * 2), cf, c, NEON, "cyl", if style == "flare" then 0.55 else 0.35)
-		put(L, h, "Halo", V(0.1 * g, R * 1.6, R * 1.6), cf * CF(0.05, 0, 0), DARK, SMOOTH, "cyl", if style == "flare" then 0.85 else 0.2)
-	elseif style == "crescent" then
-		for i = 1, 5 do
-			local a = math.rad(-120 + (i - 1) * 60)
-			put(L, h, "Crescent", V(0.12 * g, R * 0.55, R * 0.3), cf * CF(0, math.sin(a) * R * 0.8, math.cos(a) * R * 0.8) * ANG(-math.deg(a), 0, 0), c, NEON, nil, 0.1)
+	local th = math.max(0.12, R * 0.12)
+	if style == "ring" then
+		ringOf(L, h, cf, R, 10, th, c, NEON, 0.1)
+	elseif style == "flare" then
+		-- (the top rank's mark: rays of light round the head, past any halo it wears)
+		for i = 1, 8 do
+			local a = (i - 0.5) / 8 * math.pi * 2
+			put(L, h, "Flare", V(th * 0.8, R * 0.55, th * 0.8), cf * CF(0.1, math.sin(a) * R * 1.25, math.cos(a) * R * 1.25) * ANG(-math.deg(a) + 90, 0, 0), c, NEON, nil, 0.2)
 		end
+	elseif style == "crescent" then
+		ringOf(L, h, cf, R * 0.85, 7, th * 1.4, c, NEON, 0.05, math.rad(-110), math.rad(110))
 	elseif style == "moon" or style == "sun" then
-		put(L, h, "Halo", V(0.1 * g, R * 1.7, R * 1.7), cf, c, NEON, "cyl", 0.25)
+		put(L, h, "Halo", V(0.1 * g, R * 1.5, R * 1.5), cf, c, NEON, "cyl", 0.25)
 		if style == "sun" then
 			for i = 1, 8 do
 				local a = (i - 1) / 8 * math.pi * 2
-				put(L, h, "Ray", V(0.08 * g, R * 0.12, R * 0.5), cf * CF(0, math.sin(a) * R * 1.1, math.cos(a) * R * 1.1) * ANG(-math.deg(a), 0, 0), GOLD, NEON, nil, 0.2)
+				put(L, h, "Ray", V(0.08 * g, R * 0.12, R * 0.5), cf * CF(0, math.sin(a) * R * 1.05, math.cos(a) * R * 1.05) * ANG(-math.deg(a), 0, 0), GOLD, NEON, nil, 0.2)
 			end
+		else
+			put(L, h, "Halo", V(0.14 * g, R * 1.2, R * 1.2), cf * CF(0.06, R * 0.25, R * 0.2), DARK, SMOOTH, "cyl")
 		end
 	elseif style == "rose" then
-		put(L, h, "Halo", V(0.08 * g, R * 2, R * 2), cf, GOLD, METAL, "cyl")
+		ringOf(L, h, cf, R, 8, th, GOLD, METAL)
 		for i = 1, 6 do
 			local a = (i - 1) / 6 * math.pi * 2
 			put(L, h, "Pane", V(0.1 * g, R * 0.5, R * 0.5), cf * CF(0.06, math.sin(a) * R * 0.55, math.cos(a) * R * 0.55), if i % 2 == 0 then L.a else L.e, NEON, "cyl", 0.15)
@@ -815,9 +836,9 @@ PIECES.halo = function(L, p)
 		put(L, h, "Star", V(0.1 * g, R * 1.4, R * 0.3), cf * ANG(45, 0, 0), L.a, NEON, nil, 0.2)
 		put(L, h, "Star", V(0.1 * g, R * 1.4, R * 0.3), cf * ANG(-45, 0, 0), L.a, NEON, nil, 0.2)
 	elseif style == "web" then
-		put(L, h, "Web", V(0.05 * g, R * 2.2, R * 2.2), cf, c, FABRIC, "cyl", 0.65)
+		ringOf(L, h, cf, R, 8, th * 0.6, SILVER, NEON, 0.2)
 		for i = 1, 4 do
-			put(L, h, "Thread", V(0.06 * g, R * 2.2, 0.06 * g), cf * ANG((i - 1) * 45, 0, 0), SILVER, NEON, nil, 0.2)
+			put(L, h, "Thread", V(0.06 * g, R * 2.0, 0.06 * g), cf * ANG((i - 1) * 45, 0, 0), SILVER, NEON, nil, 0.2)
 		end
 	elseif style == "leaf" then
 		for i = 1, 6 do
@@ -830,15 +851,15 @@ end
 -- eyes: glow (a halo of light over each eye it has), button, many, mono, visor
 PIECES.eyes = function(L, p)
 	local style = p.style or "glow"
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local g = L.g * p.s
 	local face = CF(0, hs.Y * 0.12, -hs.Z / 2)
 	if style == "glow" then
 		local n = 0
 		for _, x in L.model:GetDescendants() do
-			if n < 4 and x:IsA("BasePart") and not x:GetAttribute("BossPiece") and x.Material == NEON and x.Transparency < 0.5 and (x.Name == "Eye" or x.Name == "BigEye" or x.Name == "Glow" or x.Name == "Visor") then
-				local r = math.max(x.Size.X, x.Size.Y) * 1.7
+			if n < 4 and x:IsA("BasePart") and not x:GetAttribute("BossPiece") and x.Material == NEON and x.Transparency < 0.5 and (x.Name == "Eye" or x.Name == "BigEye") then
+				local r = math.max(x.Size.X, x.Size.Y) * 1.4
 				put(L, x, "EyeGlow", V(r, r, r), CF(), L.e, NEON, "ball", 0.55)
 				n += 1
 			end
@@ -867,7 +888,7 @@ PIECES.eyes = function(L, p)
 end
 
 PIECES.spectacles = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local face = CF(0, hs.Y * 0.12, -hs.Z / 2 - 0.06)
 	for _, sd in { 1, -1 } do
@@ -876,13 +897,13 @@ PIECES.spectacles = function(L, p)
 	put(L, h, "Bridge", V(hs.X * 0.2, 0.06, 0.06), face, GOLD, METAL)
 end
 PIECES.monocle = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	put(L, h, "Monocle", V(0.06, hs.X * 0.3, hs.X * 0.3), CF(hs.X * 0.22, hs.Y * 0.12, -hs.Z / 2 - 0.06) * ANG(0, 90, 0), GOLD, METAL, "cyl")
 	put(L, h, "Chain", V(0.05, hs.Y * 0.6, 0.05), CF(hs.X * 0.32, -hs.Y * 0.2, -hs.Z / 2 - 0.04), GOLD, METAL)
 end
 PIECES.scars = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	for _, sd in { 1, -1 } do
 		put(L, h, "Scar", V(0.07, hs.Y * 0.55, 0.06), CF(sd * hs.X * 0.18, hs.Y * 0.1, -hs.Z / 2 - 0.02) * ANG(0, 0, sd * 30), rgb(230, 200, 190))
@@ -891,7 +912,7 @@ end
 
 local BEARDS = { moss = { "leaf", GRASS }, icicle = { "ice", ICE }, flame = { "lava", NEON }, stone = { "stone", SLATE }, roots = { "wood", WOODM } }
 PIECES.beard = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local st = BEARDS[p.style or "moss"] or BEARDS.moss
 	local g = L.g * p.s
@@ -908,7 +929,7 @@ PIECES.beard = function(L, p)
 end
 
 PIECES.tusks = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local g = L.g * p.s
 	for _, sd in { 1, -1 } do
@@ -918,7 +939,7 @@ PIECES.tusks = function(L, p)
 end
 
 PIECES.maw = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local g = L.g * p.s
 	local R = math.min(hs.X, hs.Y) * 0.55 * g
@@ -932,7 +953,7 @@ PIECES.maw = function(L, p)
 end
 
 PIECES.drill = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local g = L.g * p.s
 	local w = math.min(hs.X, hs.Y) * 0.9 * g
@@ -945,7 +966,7 @@ end
 
 -- the front of a locomotive for a head: its boiler front, two lamps, a cowcatcher, a smokestack
 PIECES.trainhead = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local g = L.g * p.s
 	local w = math.max(hs.X, hs.Y) * 1.25 * g
@@ -962,7 +983,7 @@ end
 
 PIECES.snout = function(L, p)
 	-- a wyrm's skull over its head: a long snout, a horned brow, a jaw of teeth
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	local g = L.g * p.s
 	local w = math.max(hs.X, hs.Z) * g
@@ -983,7 +1004,7 @@ PIECES.core = function(L, p)
 		return
 	end
 	local g = L.g * p.s
-	local R = math.min(hs.X, hs.Y) * 0.32 * g
+	local R = math.min(hs.X * 0.32, hs.Y * 0.32, L.u * 0.55) * g
 	local style = p.style or "rune"
 	local c = col(L, CORES[style] or "e")
 	if style == "heart" then
@@ -1077,7 +1098,7 @@ PIECES.pauldrons = function(L, p)
 		end
 		if host then
 			if style == "skull" then
-				put(L, host, "Pauldron", V(w * 1.8, w * 0.9, w * 1.8) * g, cf * CF(0, w * 0.2, 0), shade(c, 0.9), SMOOTH, nil, nil, "pauldron_boss")
+				put(L, host, "Pauldron", V(w * 1.5, w * 0.8, w * 1.5) * g, cf * CF(0, w * 0.2, 0), shade(c, 0.9), SMOOTH, nil, nil, "pauldron_boss")
 				put(L, host, "Skull", V(w * 1.1, w * 1.1, w * 1.1) * g, cf * CF(sd * w * 0.3, w * 0.75 * g, 0), c, SMOOTH, "ball")
 			elseif style == "fur" then
 				put(L, host, "Pauldron", V(w * 2.1, w * 2.1, w * 2.1) * g, cf * CF(0, w * 0.2, 0), c, FABRIC, "ball")
@@ -1085,12 +1106,12 @@ PIECES.pauldrons = function(L, p)
 				put(L, host, "Pauldron", V(w * 1.9, w * 0.8, w * 1.9) * g, cf * CF(0, w * 0.3, 0) * ANG(0, 0, -sd * 15), c, WOODM, nil, nil, "pauldron_boss")
 				put(L, host, "Leaf", V(w * 0.9, w * 0.15, w * 1.4) * g, cf * CF(sd * w * 0.5, w * 0.8 * g, 0) * ANG(0, 0, -sd * 40), LEAF, LEAFM)
 			else
-				put(L, host, "Pauldron", V(w * 2.0, w * 0.75, w * 2.0) * g, cf * CF(0, w * 0.25, 0), c, METAL, nil, nil, "pauldron_boss")
-				put(L, host, "Pauldron", V(w * 1.7, w * 0.6, w * 1.7) * g, cf * CF(sd * w * 0.1, w * 0.7 * g, 0) * ANG(0, 0, -sd * 12), shade(c, 1.15), METAL)
+				put(L, host, "Pauldron", V(w * 1.5, w * 0.55, w * 1.5) * g, cf * CF(0, w * 0.2, 0), c, METAL, nil, nil, "pauldron_boss")
+				put(L, host, "Pauldron", V(w * 1.25, w * 0.45, w * 1.25) * g, cf * CF(sd * w * 0.1, w * 0.5 * g, 0) * ANG(0, 0, -sd * 12), shade(c, 1.15), METAL)
 				if style == "spiked" then
 					put(L, host, "Spike", V(w * 0.25, w * 1.3, w * 0.25) * g, cf * CF(sd * w * 0.3, w * 1.4 * g, 0) * ANG(0, 0, -sd * 25), shade(c, 0.7), METAL)
 				elseif style == "great" or style == "brass" then
-					put(L, host, "Trim", V(w * 2.05, w * 0.15, w * 2.05) * g, cf * CF(0, w * 0.0, 0), if style == "brass" then L.e else L.a, if style == "brass" then NEON else METAL)
+					put(L, host, "Trim", V(w * 1.55, w * 0.15, w * 1.55) * g, cf * CF(0, w * 0.0, 0), if style == "brass" then L.e else L.a, if style == "brass" then NEON else METAL)
 				end
 			end
 		end
@@ -1154,7 +1175,7 @@ end
 
 local WINGS = {
 	feather = { "c", FABRIC, 0 }, bat = { "a", SMOOTH, 0.1 }, crystal = { "e", GLASS, 0.3 }, leaf = { "leaf", LEAFM, 0 }, brass = { "brass", METAL, 0 },
-	insect = { "ice", GLASS, 0.45 }, ragged = { "dark", FABRIC, 0.2 }, seraph = { "e", NEON, 0.35 }, void = { "a", NEON, 0.4 }, fin = { "a", SMOOTH, 0.2 },
+	insect = { "ice", GLASS, 0.45 }, ragged = { "dark", FABRIC, 0.2 }, seraph = { "a", GLASS, 0.2 }, void = { "a", NEON, 0.4 }, fin = { "a", SMOOTH, 0.2 },
 }
 PIECES.wings = function(L, p)
 	local style = p.style or "feather"
@@ -1249,7 +1270,9 @@ PIECES.orbit = function(L, p)
 	end
 	local g = L.g * p.s
 	local n = p.n or 5
-	local R = math.max(L.W, L.D) * 0.5 * 0.85 + L.u * 0.5
+	-- (round its body, a little past its shoulders)
+	local ms = L.main.Size
+	local R = math.max(ms.X, ms.Z) * 0.5 + L.u * 1.0
 	local h = hub(L, host, cf * CF(0, L.u * 0.4, 0))
 	if not h then
 		return
@@ -1273,10 +1296,8 @@ end
 PIECES.rings = function(L, p)
 	-- floating rings round the body, tilted (still: the orbits turn)
 	local g = L.g * p.s
-	local R = math.max(L.W, L.D) * 0.5 + L.u * 0.4
-	for i = 1, 2 do
-		put(L, L.root, "Ring", V(0.12 * g, R * 2 * g, R * 2 * g), CF(0, L.mid + (i - 1.5) * L.u * 1.4, 0) * ANG(0, 0, 90) * ANG(if i == 1 then 18 else -14, 0, 0), L.e, NEON, "cyl", 0.55)
-	end
+	local R = (math.max(math.min(L.W, L.u * 5), L.D * 0.8) * 0.5 + L.u * 0.3) * g
+	ringOf(L, L.root, CF(0, L.mid + L.u * 0.4, 0) * ANG(16, 0, 0) * ANG(0, 0, 90), R, 10, math.max(0.15, L.u * 0.12), L.e, NEON, 0.2, nil, nil, "Ring")
 end
 
 -- ── in the hands ─────────────────────────────────────────────────────────────────────
@@ -1293,12 +1314,15 @@ PIECES.weapon = function(L, p)
 		if not host then
 			return
 		end
-		cf = cf * ANG(-90, 0, 0)
+		-- (slung up its back, aslant)
+		cf = CF(cf.Position) * ANG(0, 0, 25) * ANG(72, 0, 0) * CF(0, 0, L.u * 0.8)
+		hs = V(L.u, L.u * 2, L.u)
 	else
 		clearHand(L, host)
 	end
 	local g = L.g * p.s
-	local u = math.max(L.u, math.max(hs.X, hs.Z) * 2) * g
+	-- (sized to the arm that holds it, as the kind's own weapons are)
+	local u = math.max(hs.Y * 0.5, L.u * 0.6) * g
 	local style = p.style or "greatsword"
 	local function shaft(len: number, w: number, c: Color3, m: Enum.Material?)
 		return put(L, host, "Shaft", V(w, w, len) * u, along(cf, len * u * 0.35), c, m or WOODM)
@@ -1319,8 +1343,8 @@ PIECES.weapon = function(L, p)
 	elseif style == "runehammer" or style == "warcleaver" or style == "pick" or style == "crystalpick" or style == "shovel" or style == "chisel" or style == "ladle" then
 		shaft(2.4, 0.22, WOOD)
 		if style == "runehammer" then
-			put(L, host, "HammerHead", V(1.0, 1.0, 1.6) * u, along(cf, 2.3 * u) * ANG(90, 0, 0), IRON, METAL)
-			put(L, host, "Rune", V(1.05, 1.05, 0.25) * u, along(cf, 2.3 * u) * ANG(90, 0, 0), L.e, NEON)
+			put(L, host, "HammerHead", V(0.8, 0.8, 1.3) * u, along(cf, 2.3 * u) * ANG(90, 0, 0), IRON, METAL)
+			put(L, host, "Rune", V(0.85, 0.85, 0.2) * u, along(cf, 2.3 * u) * ANG(90, 0, 0), L.e, NEON)
 		elseif style == "warcleaver" then
 			put(L, host, "Cleaver", V(0.14, 1.6, 1.3) * u, along(cf, 2.0 * u, 0.6 * u), STEEL, METAL)
 			put(L, host, "Edge", V(0.16, 0.2, 1.3) * u, along(cf, 2.0 * u, 1.35 * u), L.e, NEON)
@@ -1380,7 +1404,7 @@ PIECES.offhand = function(L, p)
 		clearHand(L, host)
 	end
 	local g = L.g * p.s
-	local u = math.max(L.u * 0.8, math.max(hs.X, hs.Z) * 1.6) * g
+	local u = math.max(hs.Y * 0.4, L.u * 0.5) * g
 	local style = p.style or "lantern"
 	local at = cf * CF(0, -0.35 * u, -0.25 * u)
 	if style == "ledger" or style == "tome" then
@@ -1397,7 +1421,7 @@ PIECES.offhand = function(L, p)
 			put(L, host, "Pan", V(0.1, 0.5, 0.5) * u, cf * CF(sd * 0.6 * u, -0.75 * u, -0.2 * u) * ANG(0, 0, 90), GOLD, METAL, "cyl")
 		end
 	elseif style == "shield" or style == "door" then
-		local sz = if style == "door" then V(0.25, 2.6, 1.4) else V(0.3, 2.2, 1.8)
+		local sz = if style == "door" then V(0.25, 2.4, 1.3) else V(0.3, 1.8, 1.4)
 		put(L, host, "Shield", sz * u, cf * CF(-0.1 * u, 0.2 * u, -0.45 * u), if style == "door" then WOOD else L.a, if style == "door" then WOODM else METAL)
 		put(L, host, "ShieldBoss", V(0.35, 0.6, 0.6) * u, cf * CF(-0.3 * u, 0.2 * u, -0.45 * u), if style == "door" then IRON else L.e, if style == "door" then METAL else NEON, if style == "door" then nil else "ball")
 	elseif style == "orb" then
@@ -1428,15 +1452,16 @@ PIECES.windkey = function(L, p)
 	end
 	local g = L.g * p.s
 	local u = math.max(L.u, math.min(hs.X, hs.Y) * 0.4) * g
-	local h = hub(L, host, cf)
+	local ms = host.Size
+	local h = hub(L, host, CF(0, ms.Y * 0.38, ms.Z / 2) * ANG(62, 0, 0))
 	if not h then
 		return
 	end
-	put(L, h, "KeyStem", V(0.22, 1.2, 0.22) * u, CF(0, 0.6 * u, 0), BRASS, METAL)
+	put(L, h, "KeyStem", V(0.28, 2.0, 0.28) * u, CF(0, 1.0 * u, 0), BRASS, METAL)
 	for _, sd in { 1, -1 } do
-		put(L, h, "KeyBow", V(0.15, 0.9, 0.9) * u, CF(sd * 0.5 * u, 1.3 * u, 0) * ANG(0, 0, 0), BRASS, METAL, "cyl")
+		put(L, h, "KeyBow", V(0.2, 1.4, 1.4) * u, CF(0, 2.1 * u, sd * 0.75 * u), BRASS, METAL, "cyl")
 	end
-	put(L, h, "KeyHub", V(0.4, 0.4, 0.4) * u, CF(0, 1.3 * u, 0), GOLD, METAL, "ball")
+	put(L, h, "KeyHub", V(0.5, 0.5, 0.5) * u, CF(0, 2.1 * u, 0), GOLD, METAL, "ball")
 end
 
 local PACKS = { wares = "wood", crates = "wood", cart = "iron", anvil = "iron", nest = "wood", cocoons = "paper", scrolls = "paper", rugs = "red", eggs = "pearl", bell = "brass", stakes = "wood" }
@@ -1449,9 +1474,8 @@ PIECES.pack = function(L, p)
 	local g = L.g * p.s
 	local u = math.max(L.u * 0.8, math.min(hs.X, hs.Y) * 0.35) * g
 	local c = col(L, PACKS[style] or "wood")
-	-- (on the back: away from it is +Y; up its back is -Z in that frame for an upright one)
-	local up = if L.upright and (p.at or "back") == "back" then ANG(-90, 0, 0) else CFrame.identity
-	local base = cf * up
+	-- (level, at the spot: +Z away from the body, turned round for one carried in front)
+	local base = CF(cf.Position) * (if p.at == "chest" then ANG(0, 180, 0) else CFrame.identity)
 	if style == "wares" then
 		put(L, host, "Pack", V(1.6, 2.0, 1.1) * u, base * CF(0, 0.6 * u, 0.55 * u), WOOD, WOODM)
 		put(L, host, "Pot", V(0.6, 0.6, 0.6) * u, base * CF(0.6 * u, 1.8 * u, 0.6 * u), L.a, SMOOTH, "ball")
@@ -1497,7 +1521,7 @@ PIECES.lamps = function(L, p)
 	local u = L.u * g
 	if style == "angler" then
 		-- a lure on a stalk over the head
-		local h = L.J.Head or L.main
+		local h = L.head
 		local stalk = put(L, h, "Stalk", V(0.12, 1.8, 0.12) * u, CF(0, h.Size.Y / 2 + 0.8 * u, -h.Size.Z * 0.2) * ANG(-35, 0, 0), shade(L.c, 0.8))
 		put(L, stalk, "Lure", V(0.5, 0.5, 0.5) * u, CF(0, 0.95 * u, 0), L.e, NEON, "ball")
 		return
@@ -1509,7 +1533,7 @@ PIECES.lamps = function(L, p)
 				put(L, host, "Candle", V(0.25, 0.7, 0.25) * u, cf * CF(0, 0.35 * u, 0), PAPER)
 				put(L, host, "Flame", V(0.2, 0.3, 0.2) * u, cf * CF(0, 0.85 * u, 0), L.e, NEON, "ball")
 			elseif style == "wisp" or style == "storm" then
-				put(L, host, "Wisp", V(0.5, 0.5, 0.5) * u, cf * CF(sd * 0.4 * u, 0.9 * u, 0), L.e, NEON, "ball", 0.3)
+				put(L, host, "Wisp", V(0.4, 0.4, 0.4) * u, cf * CF(sd * 0.3 * u, 0.7 * u, 0), L.e, NEON, "ball", 0.3)
 				if style == "storm" then
 					put(L, host, "Bolt", V(0.1, 0.9, 0.1) * u, cf * CF(sd * 0.4 * u, 0.4 * u, 0) * ANG(0, 0, sd * 20), L.e, NEON)
 				end
@@ -1594,7 +1618,7 @@ PIECES.flowers = function(L, p)
 		else
 			put(L, s[1], "Leaf", V(0.7, 0.08, 0.4) * u, s[2] * CF(0, 0.08 * u, 0) * ANG(0, 30, 0), LEAF, LEAFM)
 		end
-		put(L, s[1], "Bloom", V(0.45, 0.45, 0.45) * u, s[2] * CF(0, 0.3 * u, 0), c, SMOOTH, "ball")
+		put(L, s[1], "Bloom", V(0.32, 0.32, 0.32) * u, s[2] * CF(0, 0.22 * u, 0), c, SMOOTH, "ball")
 	end
 end
 
@@ -1673,11 +1697,12 @@ PIECES.shell = function(L, p)
 	end
 	local g = L.g * p.s
 	local u = math.max(L.u, math.min(hs.X, hs.Y) * 0.4) * g
-	local up = if L.upright then ANG(-90, 0, 0) else CFrame.identity
-	put(L, host, "Shell", V(1.9, 1.9, 1.9) * u, cf * up * CF(0, 0.8 * u, 0.5 * u), CORAL, MARBLE, "ball")
-	put(L, host, "Shell", V(1.2, 1.2, 1.2) * u, cf * up * CF(0.6 * u, 1.7 * u, 0.6 * u), shade(CORAL, 1.1), MARBLE, "ball")
-	put(L, host, "Shell", V(0.6, 0.6, 1.0) * u, cf * up * CF(0.9 * u, 2.3 * u, 0.6 * u) * ANG(-40, 0, 0), PEARL, MARBLE)
-	put(L, host, "Pearl", V(0.5, 0.5, 0.5) * u, cf * up * CF(0, 0.8 * u, -0.45 * u), L.e, NEON, "ball")
+	local base = CF(cf.Position)
+	put(L, host, "Shell", V(1.6, 1.6, 1.6) * u, base * CF(0, 0, 0.75 * u), CORAL, MARBLE, "ball")
+	put(L, host, "Shell", V(1.0, 1.0, 1.0) * u, base * CF(0.45 * u, 0.55 * u, 1.05 * u), shade(CORAL, 1.1), MARBLE, "ball")
+	put(L, host, "Shell", V(0.55, 0.55, 0.55) * u, base * CF(0.75 * u, 0.95 * u, 1.2 * u), shade(CORAL, 1.2), MARBLE, "ball")
+	put(L, host, "ShellLip", V(0.25 * u, 1.2 * u, 1.2 * u), base * CF(-0.72 * u, -0.05 * u, 0.75 * u), PEARL, MARBLE, "cyl")
+	put(L, host, "Pearl", V(0.5, 0.5, 0.5) * u, base * CF(-0.85 * u, -0.05 * u, 0.75 * u), L.e, NEON, "ball")
 end
 
 PIECES.barnacles = function(L, p)
@@ -1698,7 +1723,7 @@ PIECES.gears = function(L, p)
 	local u = L.u * L.g * p.s
 	for i = 1, 3 do
 		local sz = (1.4 - (i - 1) * 0.35) * u
-		put(L, host, "Gear", V(0.2 * u, sz, sz), cf * CF((i - 2) * 0.7 * u, 0.15 * u, (i % 2) * 0.5 * u) * ANG(0, 0, 90), if i == 2 then L.a else BRASS, METAL, "cyl")
+		put(L, host, "Gear", V(0.2 * u, sz, sz), cf * CF((i - 2) * 0.55 * u, sz * 0.3, (i % 2) * 0.4 * u), if i == 2 then L.a else BRASS, METAL, "cyl")
 	end
 end
 
@@ -1708,11 +1733,11 @@ PIECES.pipes = function(L, p)
 		return
 	end
 	local u = L.u * L.g * p.s
-	local up = if L.upright then ANG(-90, 0, 0) else CFrame.identity
+	local base = CF(cf.Position)
 	for i = 1, 3 do
 		local h = (1.6 + (i % 2) * 0.8) * u
-		put(L, host, "Pipe", V(0.35, h, 0.35) * V(u, 1, u), cf * up * CF((i - 2) * 0.55 * u, h * 0.5, 0.3 * u), BRASS, METAL)
-		put(L, host, "Vent", V(0.45 * u, 0.15 * u, 0.45 * u), cf * up * CF((i - 2) * 0.55 * u, h, 0.3 * u), L.e, NEON)
+		put(L, host, "Pipe", V(0.35, h, 0.35) * V(u, 1, u), base * CF((i - 2) * 0.55 * u, h * 0.5, 0.3 * u), BRASS, METAL)
+		put(L, host, "Vent", V(0.45 * u, 0.15 * u, 0.45 * u), base * CF((i - 2) * 0.55 * u, h, 0.3 * u), L.e, NEON)
 	end
 end
 
@@ -1776,7 +1801,7 @@ PIECES.bulk = function(L, p)
 	for _, sd in { 1, -1 } do
 		local host, cf = frame(L, if sd > 0 then "shoulderR" else "shoulderL")
 		if host then
-			put(L, host, "Bulk", V(1.3, 1.1, 1.3) * u, cf * CF(-sd * 0.15 * u, 0.25 * u, 0), c, mat, if style == "cairn" or style == "rubble" then "ball" else nil)
+			put(L, host, "Bulk", V(1.0, 0.85, 1.0) * u, cf * CF(-sd * 0.15 * u, 0.2 * u, 0), c, mat, if style == "cairn" or style == "rubble" then "ball" else nil)
 			if style == "cairn" or style == "stone" then
 				put(L, host, "Bulk", V(0.9, 0.7, 0.9) * u, cf * CF(-sd * 0.1 * u, 1.0 * u, 0) * ANG(0, 30, 0), shade(c, 1.1), mat)
 			elseif style == "cinder" then
@@ -1807,7 +1832,7 @@ PIECES.claws = function(L, p)
 end
 
 PIECES.veil = function(L, p)
-	local h = L.J.Head or L.main
+	local h = L.head
 	local hs = h.Size
 	put(L, h, "Veil", V(hs.X * 1.15, hs.Y * 1.3, hs.Z * 1.15), CF(0, -hs.Y * 0.1, 0), rgb(20, 16, 24), FABRIC, nil, 0.55)
 	put(L, h, "VeilPin", V(hs.X * 0.25, hs.X * 0.25, hs.X * 0.25), CF(hs.X * 0.35, hs.Y * 0.45, -hs.Z * 0.3), L.e, NEON, "ball")
@@ -1840,7 +1865,7 @@ local AURAS = {
 local function resolve(recipe: any, rank: number, group: string): { any }
 	local out = {}
 	local has = {}
-	for _, spec in recipe do
+	for _, spec in ipairs(recipe) do
 		if type(spec) == "string" then
 			local p = parse(spec)
 			if group == "mid" or p.r <= rank then
@@ -2110,7 +2135,7 @@ function BossLooks.apply(model: Model, bossId: string, opts: any?): number
 		budget = BossLooks.BUDGET[if group == "mid" then "mid" elseif group == "world" then "world" else "boss"],
 		added = 0, over = 0, spins = 0,
 		c = pal.c or (d and d.c) or rgb(120, 120, 120), a = pal.a or (d and d.a) or GOLD, e = pal.e or (d and d.eye) or rgb(255, 220, 140),
-		u = math.max(ext.Y, ext.X, ext.Z * 0.6) / 5,
+		u = math.max(ext.Y, ext.Z * 0.6, math.min(ext.X, ext.Y * 1.1)) / 5,
 		W = ext.X, D = ext.Z, top = hi.Y, bot = lo.Y, mid = (lo.Y + hi.Y) / 2,
 		g = (0.88 + 0.06 * rank) * (if group == "mid" then 0.85 elseif group == "world" then 1.1 else 1),
 		kit = false,
@@ -2147,6 +2172,14 @@ function BossLooks.apply(model: Model, bossId: string, opts: any?): number
 	local light = root:FindFirstChildOfClass("PointLight")
 	if light and pal.e then
 		light.Color = pal.e
+	end
+	-- a headless kind (a spider, a slime, a kraken, an elemental): what goes on a head goes on an
+	-- unseen stand-in at the top front of its body, a head's size
+	L.head = J.Head
+	if not L.head then
+		local ms = main.Size
+		local vh = math.min(ms.X, ms.Y, ms.Z, L.u * 1.4)
+		L.head = put(L, main, "Head", V(vh, vh, vh), CF(0, ms.Y / 2 - vh / 2, -ms.Z / 2 + vh / 2), DARK, SMOOTH, nil, 1)
 	end
 	-- the pieces
 	for _, p in resolve(recipe, rank, group) do
