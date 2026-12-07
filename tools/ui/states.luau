@@ -303,6 +303,56 @@ function States.progressOff(h)
 	end
 end
 
+-- (builds) BUILDS AND WEARABLES (Hunter/Builds, Hunter/Wearables): a B-rank Berserker with a
+-- build, three pieces of the Ironbound set on and a piece cut for the Berserker, more in the
+-- wardrobe, and the money for the Jeweller
+local function buildLife(h)
+	h.closeSheets()
+	h.clearPending()
+	hunterLife(h, "hunter_b", "fighter")
+	local S = h.S
+	local sim = S.sim
+	local W = S.Content.wearables
+	local life = h.serverLife()
+	local B = W.Builds
+	if life.build and life.build.arch then
+		pcall(function()
+			sim:removeTrait(life, B.traitId(life.build.arch))
+		end)
+	end
+	life.build = { v = 1, p = "strength", s = "vitality", w = "luck", arch = "berserker", aw = true, how = "class", born = { p = "vitality", s = "strength", w = "intelligence" } }
+	sim:addTrait(life, B.traitId("berserker"))
+	life.money = 6000
+	life.gear = life.gear or {}
+	for slot in life.gear do
+		if slot ~= "weapon" and W.Wearables.SLOT_KIND[slot] then
+			life.gear[slot] = nil
+		end
+	end
+	local worn = {
+		wrists = "wr_ironbound_vambraces",
+		hands = "wr_ironbound_gauntlets",
+		waist = "wr_ironbound_war_belt",
+		neck = "wr_redfang_choker",
+		ring = "wr_recruit_s_steel_band",
+		ear = "wr_starlit_earring",
+		back = "wr_frostbound_mantle",
+	}
+	for slot, id in worn do
+		if W.find(id) then
+			life.gear[slot] = id
+		end
+	end
+	life.wardrobe = {}
+	for _, id in { "wr_copper_head", "wr_recruit_s_wristband", "wr_starlit_circlet", "wr_bastion_oath_gorget", "wr_orcbone_ring", "wr_ironbound_brow_guard", "wr_icebear_back" } do
+		if W.find(id) then
+			table.insert(life.wardrobe, id)
+		end
+	end
+	h.pushLife()
+	h.wait(0.3)
+end
+
 local STATES = {
 	{
 		name = "title",
@@ -774,6 +824,109 @@ local STATES = {
 			h.actions.openStory()
 			h.wait(0.6)
 			h.quiet()
+		end,
+	},
+	{
+		name = "build-you",
+		note = "(builds) YOU: a B-rank Berserker's build card: the archetype, its perk and what it does, primary/secondary/weak with their growth, the build it was born with.",
+		pack = "BitLeveling",
+		run = function(h)
+			buildLife(h)
+			h.actions.openYouPanel()
+			h.wait(0.6)
+			h.quiet()
+			h.assert(h.findText("BERSERKER") ~= nil or h.findPattern("Berserker") ~= nil, "no archetype on the YOU panel")
+		end,
+	},
+	{
+		name = "build-gear",
+		note = "(builds) The gear page, WEARING: eleven slots with what's on, the totals, the Berserker's synergy.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			h.actions.openLife("Gear")
+			h.wait(0.8)
+			h.assert(h.has("WornSlots"), "no wearable slots on the gear page")
+			local slots = h.find("WornSlots")
+			local scroll = slots and slots:FindFirstAncestorOfClass("ScrollingFrame")
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, h.buildGearScroll or 470)
+			end
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "build-sets",
+		note = "(builds) The gear page further down: the wearable sets (tiers lit when on), the wardrobe, the Jeweller's door and the drop odds.",
+		pack = "BitLeveling",
+		run = function(h)
+			local slots = h.find("WornSlots")
+			h.assert(slots ~= nil, "the gear page isn't open")
+			local scroll = slots:FindFirstAncestorOfClass("ScrollingFrame")
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, h.buildSetsScroll or 1250)
+			end
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "build-jeweller",
+		note = "(builds) The Jeweller: this year's ten pieces, their prices, what each does, the odds.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("OpenJeweller"), "no Jeweller button")
+			h.wait(0.8)
+			h.assert(h.has("Stock"), "the Jeweller has no stock")
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
+		name = "build-awaken",
+		note = "(builds) The awakening card: the rank, the class, the build the mana showed and the archetype.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.closeSheets()
+			h.clearPending()
+			local S = h.S
+			local sim = S.sim
+			local HW = S.Engine.HunterWorld
+			local life = h.serverLife()
+			local cfg = HW.config(sim.pack)
+			-- (a forced awakening into a Fighter: the states after this one expect one)
+			local forced = table.clone(cfg)
+			forced.awakening = table.clone(cfg.awakening)
+			forced.awakening.byAge = { { from = 0, p = 1 } }
+			local fighter = {}
+			for _, c in cfg.awakening.classes or {} do
+				if c.id == "fighter" then
+					table.insert(fighter, c)
+				end
+			end
+			forced.awakening.classes = fighter
+			forced.awakening.rankWeights = { 0, 0, 1, 0, 0, 0 }
+			for _, c in cfg.awakening.classes or {} do
+				life.flags["class_" .. c.id] = nil
+			end
+			life.flags.aw_done = nil
+			life.flags.reawakened = nil
+			life.form = "human"
+			life.build = nil
+			life.queue = {}
+			life.year = math.max(life.year, cfg.firstYear + 3)
+			HW.awakening(sim, life, forced)
+			local id = life.queue[1]
+			h.assert(id ~= nil, "no awakening card queued")
+			life.queue = {}
+			h.pushLife()
+			h.admin({ op = "event", id = id })
+			h.wait(0.8)
+			h.quiet()
+		end,
+		after = function(h)
+			h.clearPending()
+			hunterLife(h, "hunter_c", "fighter")
 		end,
 	},
 	{

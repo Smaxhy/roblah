@@ -38,7 +38,8 @@
 		a Gate's spoils          10% (a boss room 25%), of the Gate's grade (a quarter of the
 		                         time one lower); a boss room's piece is from that grade's boss
 		                         set 40% of the time
-		a chest in a walked Gate 8%; in a themed Gate a third of them are its own set
+		a chest in a walked Gate 8%; in a Gate of a set's kind (DungeonTypes) 35% of them are
+		                         that set's
 		rarity                   each piece of the grade weighs by its rarity: Common 50,
 		                         Uncommon 28, Rare 14, Epic 6.5, Legendary 1.5 (so what a grade
 		                         drops is what that grade has; Wearables.rarityOdds(grade) and
@@ -243,7 +244,7 @@ local SETS = {
 			{ "wrists", "Dawnmender Bands", { "regen", "vit" }, "White cloth, gold thread, stitched with a healer's knot." },
 		} },
 	-- ── the kinds of Gate ──
-	{ id = "frostbound", name = "Frostbound", theme = "dungeon", themes = { "ice", "snowfield" }, class = "any", grade = 4, rarity = "epic", color = { 160, 210, 255 },
+	{ id = "frostbound", name = "Frostbound", theme = "dungeon", themes = { "ice", "snowfield", "crevasse", "citadel" }, class = "any", grade = 4, rarity = "epic", color = { 160, 210, 255 },
 		desc = "Cut from the ice-caves' own crystal: cold never reaches the one wearing it.",
 		tiers = { [2] = { resistLive = { frost = 0.15 }, resist = { sinking = 1 } }, [3] = { wear = { vitality = 6, willpower = 4 } }, [4] = { toughness = 0.93, live = { hp = 0.08 } } },
 		pieces = {
@@ -252,7 +253,7 @@ local SETS = {
 			{ "hands", "Frostbound Gloves", { "rFrost", "guard" }, "Your hands never shake in the cold again." },
 			{ "back", "Frostbound Mantle", { "rFrost", "hp" }, "White fur lined with frost-crystal scale." },
 		} },
-	{ id = "emberforged", name = "Emberforged", theme = "dungeon", themes = { "forge", "lair" }, class = "any", grade = 4, rarity = "epic", color = { 255, 130, 60 },
+	{ id = "emberforged", name = "Emberforged", theme = "dungeon", themes = { "forge", "lair", "lavatube", "caldera", "obsidian", "bastion", "library" }, class = "any", grade = 4, rarity = "epic", color = { 255, 130, 60 },
 		desc = "Hammered in the deep forges where the Gates run hot.",
 		tiers = { [2] = { resistLive = { fire = 0.15 }, resist = { burn = 1 } }, [3] = { wear = { strength = 6 } }, [4] = { live = { dmg = 0.08, critMult = 0.15 } } },
 		pieces = {
@@ -261,7 +262,7 @@ local SETS = {
 			{ "waist", "Emberforged Girdle", { "str", "rFire" }, "Linked plates that clink like coins." },
 			{ "ring", "Ember-Heart Ring", { "critDmg", "rFire" }, "A coal that never goes out, set in iron." },
 		} },
-	{ id = "mirefang", name = "Mirefang", theme = "dungeon", themes = { "ruin", "grove", "hive", "nest" }, class = "any", grade = 3, rarity = "rare", color = { 110, 170, 70 },
+	{ id = "mirefang", name = "Mirefang", theme = "dungeon", themes = { "ruin", "grove", "hive", "nest", "bog", "jungle", "mushroom", "thornmaze", "roots", "slime", "bamboo", "drowned" }, class = "any", grade = 3, rarity = "rare", color = { 110, 170, 70 },
 		desc = "Swamp-Gate trophies: scales and fangs that shrug off poison.",
 		tiers = { [2] = { resistLive = { venom = 0.15 }, resist = { bleed = 1 } }, [3] = { wear = { agility = 4, vitality = 4 }, live = { execute = 0.1 } } },
 		pieces = {
@@ -269,7 +270,7 @@ local SETS = {
 			{ "neck", "Mirefang Collar", { "rVenom", "vit" }, "Scale over scale, cool and slick." },
 			{ "waist", "Mirefang Belt", { "agi", "rVenom" }, "Lizardman leather, a fang for a buckle." },
 		} },
-	{ id = "stormcrown", name = "Stormcrown", theme = "dungeon", themes = { "ridge", "throne" }, class = "any", grade = 5, rarity = "epic", color = { 255, 230, 110 },
+	{ id = "stormcrown", name = "Stormcrown", theme = "dungeon", themes = { "ridge", "throne", "stormpeak", "skyisle", "roost", "celestial", "starfall" }, class = "any", grade = 5, rarity = "epic", color = { 255, 230, 110 },
 		desc = "Pieces from the high Gates where the lightning never stops.",
 		tiers = { [2] = { resistLive = { lightning = 0.18 }, resist = { tremor = 1 } }, [3] = { wear = { agility = 8, intelligence = 6 } }, [4] = { heads = 5, live = { crit = 0.06, haste = 0.05 } } },
 		pieces = {
@@ -278,7 +279,7 @@ local SETS = {
 			{ "ring", "Stormcrown Ring", { "crit", "rLightning" }, "Copper and silver wound together. It tingles." },
 			{ "back", "Stormcrown Cape", { "agi", "rLightning" }, "Charcoal cloth with a lining the colour of lightning." },
 		} },
-	{ id = "cryptwarden", name = "Cryptwarden", theme = "dungeon", themes = { "crypt", "mine", "cavern" }, class = "any", grade = 5, rarity = "epic", color = { 130, 90, 200 },
+	{ id = "cryptwarden", name = "Cryptwarden", theme = "dungeon", themes = { "crypt", "mine", "cavern", "graveyard", "tomb", "lichtower", "manor", "mirror", "rift" }, class = "any", grade = 5, rarity = "epic", color = { 130, 90, 200 },
 		desc = "Taken from the bone vaults, where the dark leans on you.",
 		tiers = { [2] = { resistLive = { void = 0.18 }, resist = { rupture = 1 } }, [3] = { wear = { willpower = 8, vitality = 6 } }, [4] = { toughness = 0.92, mana = 30 } },
 		pieces = {
