@@ -214,7 +214,7 @@ R("winged_ant", "ants", 4, "flier", "flier", "Winged Ant", { s = 1.15, gait = "f
 R("ant_royal_guard", "ants", 5, "elite", "melee", "Ant Royal Guard", { s = 1.6, c = rgb(90, 30, 26), a = rgb(220, 170, 60), sp = { "shield", "charge", "cleave" }, b = { bigHead = true, plated = true, crest = true, prop = { thorax = 1.25, abdomen = 1.1 } } })
 -- beetles (original)
 R("scarab", "beetles", 1, "swarm", "swarm", "Scarab", { s = 0.5, c = rgb(40, 90, 80), a = rgb(120, 230, 180), eye = rgb(200, 255, 220), sp = { "burrow" }, b = { sunDisc = true, prop = { abdomen = 0.85, thorax = 0.85 } } })
-R("beetle", "beetles", 2, "brute", "brute", "Armoured Beetle", { s = 1, hp = 150, dmg = 13, speed = 13, sp = { "charge", "shield" }, b = { horn = 1 } })
+R("beetle", "beetles", 2, "brute", "brute", "Armoured Beetle", { s = 1, hp = 150, dmg = 13, speed = 13, sp = { "charge", "shield" }, b = { horn = 1, plated = true } })
 R("bombardier_beetle", "beetles", 2, "archer", "ranged", "Bombardier Beetle", { s = 0.95, c = rgb(150, 70, 30), a = rgb(255, 180, 60), eye = rgb(255, 220, 120), sp = { "scald" }, basic = "scald", atk = "shoot", b = { nozzle = true, prop = { abdomen = 1.25, head = 0.85 } } })
 R("rhino_beetle", "beetles", 3, "brute", "brute", "Rhino Beetle", { s = 1.5, c = rgb(70, 50, 40), a = rgb(200, 150, 90), eye = rgb(255, 160, 80), sp = { "charge", "slam" }, b = { horn = 2, spikes = true, prop = { thorax = 1.3, head = 1.2 } } })
 -- mantises (original)
@@ -227,7 +227,7 @@ R("ironback_centipede", "centipedes", 4, "brute", "brute", "Ironback Centipede",
 R("sand_wyrm", "centipedes", 6, "brute", "burrower", "Sand Wyrm", { s = 3, c = rgb(190, 160, 110), a = rgb(140, 100, 70), eye = rgb(255, 120, 60), sp = { "burrow", "quake", "spit" }, b = { kind = "wyrm" } })
 -- scorpions (original)
 R("scorpling", "scorpions", 2, "swarm", "swarm", "Scorpling", { s = 0.65, sp = { "sting" }, b = { segs = 3, prop = { pincer = 0.7, body = 0.9 } } })
-R("sand_scorpion", "scorpions", 3, "warrior", "melee", "Sand Scorpion", { s = 1.2, sp = { "sting", "charge" }, b = { ridges = true } })
+R("sand_scorpion", "scorpions", 3, "warrior", "melee", "Sand Scorpion", { s = 1.2, sp = { "sting", "charge" }, b = { ridges = true, prop = { pincer = 1.2 } } })
 R("emperor_scorpion", "scorpions", 5, "elite", "melee", "Emperor Scorpion", { s = 2, c = rgb(58, 50, 80), a = rgb(140, 100, 210), eye = rgb(170, 120, 255), sp = { "sting", "spit", "shield" }, b = { crest = true, stingers = 2, prop = { pincer = 1.45 } } })
 -- spiders (original)
 R("spiderling", "spiders", 1, "swarm", "swarm", "Spiderling", { s = 0.5, sp = { "leap" }, b = { fuzz = true, bigEyes = true, prop = { leg = 0.7, abd = 1.15 } } })
@@ -2776,7 +2776,7 @@ local function features(ctx: Ctx)
 				deco(ctx, head, "Load", V(1.3, 0.08, 1.0), V(0, -h.Y * 0.2, -hz - 0.55), rgb(110, 160, 70), LEAF, nil, A(-12, 0, 8))
 			end
 			if b.sunDisc then
-				deco(ctx, head, "SunDisc", V(0.12, 1.3, 1.3), V(0, top + 0.5, -hz * 0.3), rgb(255, 210, 90), NEON, "cyl", A(0, 90, 0))
+				deco(ctx, head, "SunDisc", V(0.12, 1.0, 1.0), V(0, top + 0.38, -hz * 0.3), rgb(255, 210, 90), NEON, "cyl", A(0, 90, 0))
 			end
 		end
 		if plan == "slither" and b.diggers then
@@ -2896,7 +2896,9 @@ local function features(ctx: Ctx)
 				deco(ctx, arm, "Chain", V(0.14, 1.0, 0.14), V(0, -a.Y * 0.32 - 0.6, 0.1), IRON, METAL)
 			end
 			if plan == "insect" and b.blades then
-				deco(ctx, arm, "Edge", V(0.06, 1.3, 0.22), V(0, -0.2, -0.75), STEEL, METAL, nil, A(-150, 0, 0))
+				-- (a long steel blade along each forearm, its edge bright)
+				local blade = deco(ctx, arm, "Edge", V(0.08, 1.9, 0.42), V(0, -0.3, -0.95), STEEL, METAL, nil, A(-150, 0, 0))
+				deco(ctx, blade, "EdgeGlint", V(0.1, 1.8, 0.06), V(0, 0, -0.22), d.eye, NEON)
 			end
 		end
 	end
@@ -3008,6 +3010,9 @@ local function features(ctx: Ctx)
 			if b.ridges then
 				for k = -1, 1 do
 					deco(ctx, body, "Ridge", V(bw * 0.9, 0.14, 0.18), V(0, bh / 2 + 0.03, k * bl * 0.28), shade(d.c, 0.75), METAL)
+					for _, sd in { 1, -1 } do
+						deco(ctx, body, "Spike", V(0.14, 0.55, 0.14), V(sd * bw * 0.32, bh / 2 + 0.28, k * bl * 0.28), shade(d.c, 0.7), nil, nil, A(-20, 0, -sd * 18))
+					end
 				end
 			end
 			if b.crest then

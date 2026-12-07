@@ -1457,8 +1457,11 @@ kind's body, accent and glow becomes the same shade of the boss's.
 
 Some pieces only appear from a given rank. Mid-bosses wear a smaller look.
 
-**Part budgets:** 30 for a mid-boss, 48 for a boss and 60 for a world boss. The worst cases are
-44 (the Seraph Engine at S), 18, 37 (the Hollow King) and 39 (Cinderjaw).
+**Part budgets:** 30 for a mid-boss, 48 for a boss and 60 for a world boss. The heaviest of each:
+- place boss: the Seraph Engine at S, 44 of 48
+- classic boss: the Hollow King, 37 of 48
+- world boss: Cinderjaw, 39 of 60
+- mid-boss: the Herald, 18 of 30
 
 **Moving pieces:** what circles a boss, and wings of its own, hang on joints that
 `client/MonsterAnim` turns.
@@ -1478,10 +1481,11 @@ boss meshes, and `Monsters.bossDetail` leaves a dressed boss alone.
 **No family of recolours.** The kinds within a family used to be one body in other colours. Now
 each kind has features of its own. Some examples:
 - Kobolds carry a sack, a candle, goggles or a rope.
-- Mantises carry extra blades or scythes, or have a reaper's hood or a ghostly body.
+- Mantises carry long steel blades or scythes, or have a reaper's hood or a ghostly body.
 - Wolves have a ruff, a frost mane or trophies.
 - Spiders are furry, many-eyed or carry a silk bundle.
-- Beetles have a sun disc, a nozzle or spikes, each in its own proportions.
+- Beetles have a sun disc, armour plates, a nozzle or a second horn, each in its own proportions.
+- Scorpions grow ridge spikes and big pincers, or a crest and twin stings.
 
 `tools/vfx/family_audit.luau` compares every pair of kinds in a family by the pieces they're
 made of and where those pieces sit:
