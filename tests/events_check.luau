@@ -492,7 +492,9 @@ do
 	local civ = Npcs.civilians[1]
 	civ.state = "walk"
 	civ.temper = "freeze" -- (one who freezes where they stand, so the test knows where they are)
-	civ.model:PivotTo(roblox.CFrame.new(breakSite.pos.X + 24, 3, breakSite.pos.Z + 24))
+	-- (out past what a monster senses, 90 studs, but well inside the 170 an evacuation reaches:
+	-- which kind pours out first depends on the seed, and a fast one would reach someone closer)
+	civ.model:PivotTo(roblox.CFrame.new(breakSite.pos.X - 100, 3, breakSite.pos.Z + 100))
 	local n0 = #log.to
 	local ev0, inc = E.start("break", { site = breakSite, rank = 1 })
 	check(ev0 == nil and inc ~= nil and inc.unstable == true and table.find(incidents, inc) ~= nil, "the director can open an unstable Gate that is about to break")
@@ -558,6 +560,7 @@ do
 	local keeper = ev.keeper
 	check(keeper ~= nil and keeper.boss == true and keeper.model:GetAttribute("Boss") == true and keeper.hum.MaxHealth > Monsters.DEFS[keeper.kind].hp * 3, "then the break's keeper comes out: a boss, far tougher than its kind")
 	check(Monsters.DEFS[keeper.kind].family == Monsters.DEFS[ev.firstKind].family, "of the Gate's own family")
+	check(keeper.model:GetAttribute("BossLook") == "keeper_" .. keeper.kind, "and dressed in a look of its own (Hunter/BossLooks)")
 	check(E.holdsBreak(inc) == true, "the break isn't over while the event runs")
 	-- A brings it down, for real
 	killAll(inc.monsters)

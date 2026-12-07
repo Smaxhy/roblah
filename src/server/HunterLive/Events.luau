@@ -136,6 +136,11 @@ function Events.install(L: any): any
 	local D, Ar = L.dungeons, L.arena
 	local RANK_DMG = L.RANK_DMG or { 14, 26, 50, 95, 170, 380 }
 	local Monsters = Npcs.Monsters
+	-- (the keeper of a break wears a look of its own over its kind: Hunter/BossLooks)
+	local BossLooks: any = nil
+	pcall(function()
+		BossLooks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
+	end)
 	local liveCfg = (S.Config and S.Config.hunterLive) or {}
 	local cfg = merged(Events.DEFAULTS, liveCfg.events)
 	local E: any = { cfg = cfg, list = {}, timers = { minor = nil, boss = nil }, KINDS = {}, REWARD = Events.REWARD }
@@ -894,6 +899,9 @@ function Events.install(L: any): any
 		m.baseHip = m.hum.HipHeight
 		m.def.size *= B.keeperScale
 		m.def.reach = (m.def.reach or 6) * B.keeperScale
+		if BossLooks and (m.kind or kind) then
+			pcall(BossLooks.apply, m.model, "keeper_" .. tostring(m.kind or kind), { rank = ev.rank })
+		end
 		m.model:SetAttribute("Boss", true)
 		m.model:SetAttribute("BossName", "Keeper of the Break")
 		m.model:SetAttribute("LiveEvent", ev.id)

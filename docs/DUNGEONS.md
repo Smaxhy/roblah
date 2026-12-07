@@ -262,7 +262,7 @@ a boss rush draws its champions from the mid-bosses of the places that share its
 | **The Wyvern Roost** `roost` | B A | climb, islands, linear | Harpy Shrieker, Fire Drake, Harpy, Wyvern Hatchling, Thunderbird | Dive attacks | Redcrest | The Roost Matriarch |
 | **The Sky Islands** `skyisle` | B A S | islands, climb | Harpy Shrieker, Fire Drake, Frost Elemental, Centaur Archer, Harpy | Gusts | Windcaller | The Thunder Roc |
 | **The Giant's Hall** `giant` | A S | arena, linear | Ogre Warlord, Hill Giant, Stone Giant, Ogre, Ogre Mage | Tremors | The Scullion | Thane Hallgrund |
-| **The Caldera** `caldera` | A S | islands, descent, linear | Wyvern, Stone Golem, Magma Golem, Storm Elemental, Fire Drake | Lava geysers | Ashmaw | The Caldera Wrath |
+| **The Caldera** `caldera` | A S | islands, descent, linear | Wyvern, Stone Golem, Magma Golem, Storm Elemental, Fire Drake | Lava geysers | Emberfang | The Caldera Wrath |
 | **The Storm Peak** `stormpeak` | A S | climb, islands, linear | Thunder Tiger, Thunderbird, Wyvern, Storm Elemental, Sabre Cat | Lightning strikes | Static | The Storm Wyrm |
 | **The Lich's Spire** `lichtower` | A S | climb, rush, linear | Storm Elemental, Grave Knight, Rune Sentinel, Frost Elemental, Wraith | Soul fire | The Apprentice | Magister Vellcroft |
 | **The Brass Bastion** `bastion` | A S | climb, rush, gauntlet, linear | Demon Knight, Demon Warlock, Rune Sentinel, Demon Soldier, Two-headed Hound | Brimstone vents | Gatekeeper Marrow | The Brass Marquess |
