@@ -241,8 +241,8 @@ R("frost_wolf", "wolves", 3, "warrior", "melee", "Frost Wolf", { s = 1.2, c = rg
 R("wolf_alpha", "wolves", 3, "leader", "leader", "Wolf Alpha", { s = 1.4, c = rgb(60, 58, 64), sp = { "howl", "leap" }, b = { mane = true, maneC = rgb(150, 146, 150), scar = true, trophies = true, prop = { bh = 1.12, bl = 0.9, neck = 1.3 } } })
 -- bears (canon type: ice bears)
 R("cave_bear", "bears", 3, "brute", "brute", "Cave Bear", { s = 1.35, sp = { "slam", "charge" }, b = { hump = true, mossback = true, claws = true } })
-R("ice_bear", "bears", 4, "brute", "brute", "Ice Bear", { s = 1.6, hp = 560, dmg = 40, speed = 18, c = rgb(226, 232, 240), a = rgb(170, 210, 240), eye = rgb(120, 200, 255), sp = { "charge", "slam" }, b = { frost = true, prop = { neck = 2.6, head = 0.88, bl = 1.1, bh = 0.92 } } })
-R("ice_bear_alpha", "bears", 5, "leader", "leader", "Alpha Ice Bear", { s = 2.1, c = rgb(236, 240, 246), a = rgb(150, 200, 240), eye = rgb(120, 220, 255), sp = { "howl", "slam", "frost_nova" }, b = { frost = true, scar = true, hump = true, icicles = true, claws = true, prop = { bh = 1.1, head = 1.1 } } })
+R("ice_bear", "bears", 4, "brute", "brute", "Ice Bear", { s = 1.6, hp = 560, dmg = 40, speed = 18, c = rgb(226, 232, 240), a = rgb(170, 210, 240), eye = rgb(120, 200, 255), sp = { "charge", "slam" }, b = { frost = true, prop = { neck = 2.6, head = 0.88, bl = 1.1, bh = 0.92, bw = 0.84 } } })
+R("ice_bear_alpha", "bears", 5, "leader", "leader", "Alpha Ice Bear", { s = 2.1, c = rgb(236, 240, 246), a = rgb(150, 200, 240), eye = rgb(120, 220, 255), sp = { "howl", "slam", "frost_nova" }, b = { frost = true, scar = true, hump = true, icicles = true, icemane = true, claws = true, prop = { bh = 1.1, head = 1.1 } } })
 -- boars (original)
 R("wild_boar", "boars", 1, "brute", "brute", "Wild Boar", { s = 0.75, sp = { "charge" }, b = { bristles = true, prop = { bh = 1.15, bl = 0.88, leg = 0.85 } } })
 R("razorback", "boars", 2, "brute", "brute", "Razorback", { s = 1.05, c = rgb(70, 52, 44), sp = { "charge", "enrage" }, b = { spines = true, tuskScale = 1.6, prop = { bw = 0.84, leg = 1.25, head = 1.1, bl = 1.1 } } })
@@ -3016,6 +3016,11 @@ local function features(ctx: Ctx)
 				end
 			end
 		elseif plan == "spider" then
+			if b.bigEyes then
+				for _, sd in { 1, -1 } do
+					deco(ctx, body, "BigEye", V(0.55, 0.55, 0.55), V(sd * 0.32, bh * 0.3, -bl / 2), d.eye, NEON, "ball")
+				end
+			end
 			if b.fangs then
 				for _, sd in { 1, -1 } do
 					deco(ctx, body, "Fang", V(0.16, 0.75, 0.16), V(sd * 0.22, -bh / 2 - 0.2, -bl / 2 - 0.05), BONE, nil, nil, A(15, 0, sd * 8))
