@@ -8,7 +8,8 @@
 		YOUR WEAPONS  the one in your hand and your stash: pick one
 		HOW IT WORKS  slots, levels, materials, and that nothing here is left to chance
 	The server does every check and takes the cost (server/HunterForge); this only asks.
-	Drawn in the Hunter style (UI/HunterUi.modal), enchants as chips (UI/WeaponCard).
+	Drawn in the Hunter style (UI/HunterUi.modal), enchants as chips (UI/WeaponCard), the weapon
+	itself as a live 3D model you can turn (UI/ItemPreview), buttons with UI/Motion.
 		ForgeUI.open(gui, call, toast?, view?)   ForgeUI.close()
 ]]
 
@@ -16,6 +17,8 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local WeaponCard = require(script.Parent:WaitForChild("WeaponCard"))
+local ItemPreview = require(script.Parent:WaitForChild("ItemPreview"))
+local Motion = require(script.Parent:WaitForChild("Motion"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -118,17 +121,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			LayoutOrder = order or 2,
 			Parent = parent,
 		}, { Kit.round(), Kit.padding(0, 14, 0, 14), Kit.stroke(if enabled then color else C.stroke, 1, 0.4) })
-		if enabled then
-			b.MouseEnter:Connect(function()
-				b.BackgroundColor3 = color:Lerp(Color3.new(1, 1, 1), 0.12)
-			end)
-			b.MouseLeave:Connect(function()
-				b.BackgroundColor3 = color
-			end)
-		end
+		Motion.attach(b, { sound = "confirm" })
+		Motion.setEnabled(b, enabled)
 		b.Activated:Connect(function()
 			if enabled then
-				onClick()
+				Motion.run(b, onClick)
 			end
 		end)
 		return b
@@ -231,11 +228,15 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		if w.shiny then
 			HunterUi.glow(row, GOLD, 0.1)
 		end
-		local badge = HunterUi.rankBadge(w.grade or "E", 40)
-		badge.Position = UDim2.fromOffset(12, 12)
+		-- the weapon itself, turning (drag it), with its grade's badge on its corner
+		local pv = if narrow then 96 else 132
+		ItemPreview.weapon(row, w.gear or "", { name = "WeaponPreview", size = UDim2.fromOffset(pv, pv), position = UDim2.fromOffset(10, 10), corner = 8, drag = true })
+		local badge = HunterUi.rankBadge(w.grade or "E", 30)
+		badge.Position = UDim2.fromOffset(4, pv - 18)
 		badge.Parent = row
-		-- (the lines go in a column of their own, beside the badge)
-		local r = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Position = UDim2.fromOffset(62, 0), Size = UDim2.new(1, -62, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row })
+		Kit.raise(badge, 4)
+		-- (the lines go in a column of their own, beside the model)
+		local r = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Position = UDim2.fromOffset(pv + 20, 0), Size = UDim2.new(1, -(pv + 20), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row })
 		Kit.padding(10, 12, 10, 0).Parent = r
 		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = r })
 		Kit.text({ Name = "WeaponName", Text = string.format('%s%s', w.name or "?", if w.equipped then '  <font color="#9aa6c0">(in hand)</font>' else ""), FontFace = F.uiBold, TextSize = 16, TextColor3 = color, LayoutOrder = 1, Parent = r })

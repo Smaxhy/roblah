@@ -252,6 +252,13 @@ function Dungeon.install(L: any)
 	local ALLY_HP = { 160, 260, 420, 700, 1100, 2000 }
 	local MAX_ALLIES = 4
 	local function lookFor(a: any): any
+		-- a party member looks as they do on every screen (Party.lookOf: Hunter/Looks.forPerson)
+		if Looks and Looks.forPerson and type(a.look) == "table" and a.look.person then
+			local ok, l = pcall(Looks.forPerson, a.look.person, a.look.preset, a.look)
+			if ok and l then
+				return l
+			end
+		end
 		if not Looks or not Looks.random then
 			return nil
 		end

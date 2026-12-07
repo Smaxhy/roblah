@@ -165,14 +165,28 @@ local function startPoint(waypoints: { Vector3 }): number
 	return rng:NextInteger(1, #waypoints)
 end
 
+-- (the crowd: each one their own person, seeded per server, and no two alike while they're
+-- about: Hunter/Looks.forPerson with the signatures already in the street)
+local crowdSeed = rng:NextInteger(1, 999999)
+local crowdSerial = 0
+local crowdTaken: { [string]: boolean } = {}
+local function crowdLook(kind: string, base: any?, opts: any): (any, string?)
+	crowdSerial += 1
+	opts.taken = crowdTaken
+	if Looks.forPerson then
+		return Looks.forPerson(string.format("%s:%d:%d", kind, crowdSeed, crowdSerial), base, opts)
+	end
+	return base or Looks.random(function(a, b)
+		return rng:NextInteger(a, b)
+	end, opts), nil
+end
+
 function Npcs.spawnCivilians(n: number, waypoints: { Vector3 })
 	if #waypoints == 0 then
 		return
 	end
 	for i = 1, math.clamp(n, 0, Npcs.MAX_CIVILIANS - #Npcs.civilians) do
-		local look = Looks.random(function(a, b)
-			return rng:NextInteger(a, b)
-		end, { civilian = true })
+		local look = crowdLook("civ", nil, { civilian = true, crowd = true })
 		local wp = startPoint(waypoints)
 		local at = waypoints[wp]
 		local model = spawnRig(look, at, "Citizen", true)
@@ -484,18 +498,14 @@ local POLICE_LOOK = { skin = "light", face = "stern", top = "uniform", topColor 
 local STAFF_LOOK = { skin = "fair", face = "focused", top = "suit", topColor = "white", trim = "royal", bottom = "slacks", bottomColor = "charcoal", shoes = "dress", extra = "earpiece", hair = 0, hairDye = "dark_brown", armor = "none", weapon = "none" }
 
 function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): any
-	local l = look
+	local l, sig = look, nil
 	if not l then
 		if kind == "police" then
-			l = table.clone(POLICE_LOOK)
-			l.skin = Looks.SKIN[rng:NextInteger(1, 10)].id
+			l, sig = crowdLook("police", POLICE_LOOK, { civilian = true, uniform = true })
 		elseif kind == "staff" then
-			l = table.clone(STAFF_LOOK)
-			l.skin = Looks.SKIN[rng:NextInteger(1, 10)].id
+			l, sig = crowdLook("staff", STAFF_LOOK, { civilian = true, uniform = true })
 		else
-			l = Looks.random(function(a, b)
-				return rng:NextInteger(a, b)
-			end)
+			l, sig = crowdLook("hunter", nil, { class = Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id, crowd = true })
 		end
 	end
 	-- a Hunter carries a real weapon, of any rarity
@@ -517,7 +527,7 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 	hum.MaxHealth = if kind == "hunter" then 600 else 100
 	hum.Health = hum.MaxHealth
 	animate(model, "idle")
-	local r = { kind = kind, model = model, hum = hum, target = nil, cool = 0 }
+	local r = { kind = kind, model = model, hum = hum, target = nil, cool = 0, sig = sig }
 	table.insert(Npcs.responders, r)
 	return r
 end
@@ -526,6 +536,9 @@ function Npcs.removeResponder(r: any)
 	local i = table.find(Npcs.responders, r)
 	if i then
 		table.remove(Npcs.responders, i)
+	end
+	if r.sig then
+		crowdTaken[r.sig] = nil -- (gone: someone may look like them again)
 	end
 	if r.model then
 		r.model:Destroy()

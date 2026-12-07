@@ -39,7 +39,7 @@ local Weapons = Loader.require(root.Hunter.Weapons)
 local HW = Loader.require(root.Engine.HunterWorld)
 local sim = Engine.new(pack)
 local AW = pack.hunterWorld.awakening
-local PER = tonumber(process.args[1]) or 2
+local PER = tonumber(process.args[1]) or 4 -- (4: with 2 a route, a rank's first trial can be missed by chance)
 local DEBUG = process.args[2] == "debug"
 
 local J = pack.journey

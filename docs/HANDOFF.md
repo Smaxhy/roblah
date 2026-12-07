@@ -157,17 +157,20 @@ anything inside Studio.
 | Classes | six classes, 72 skills, 12 magic schools, 329 live moves, 70 birth talents; five non-canon Monarch classes | `Skills.luau`, `MonarchSkills.luau`, `Hunter/Abilities.luau` |
 | Health and MP | MP replaces Willpower and Sanity everywhere | `tests/mana_check.luau` |
 | Weapons | 15 families per class (90), ★1-3 and Shiny, nine elements, enchants, the Forge (deterministic, no chance), a pricey economy | `Hunter/Weapons.luau`, `Enchants.luau`, `Forge.luau`, `server/HunterForge.luau`, `client/UI/ForgeUI.luau` |
-| Auction House | worldwide, across servers: listings, bids, buyouts, escrow, 10% fee, history | `server/AuctionHouse/*`, `client/UI/AuctionUI.luau` |
-| Guilds | 22 guilds in tiers, six with towers; guilds pre-buy Gates; Gate alerts with access; the Gate-rights auction | `GuildList.luau`, `Guilds.luau`, `server/HunterLive/GateAccess.luau`, `client/UI/GuildUi.luau` |
+| Auction House | worldwide, across servers: listings, bids, buyouts, escrow, 10% fee, history; a storefront of 3D item cards with categories and spotlights, a detail view with compare-with-equipped and a bid chart, a clear confirm with the fee, the "bought" moment | `server/AuctionHouse/*`, `client/UI/AuctionUI.luau`, `ItemPreview.luau` (a 3D item in a frame, used by the Forge, the Journal and the market too) |
+| Guilds | about 120 original guilds as a pyramid (6 top, 14 major, 30 mid, 70 small; only the top hold S-ranks), six with towers; guilds pre-buy Gates; Gate alerts with access; scouts' letters to licensed Hunters (the letter with the crest and the guild master standing head to feet), poaching offers; a wall-of-crests directory with tier and place filters, guild pages (who runs it, a reputation trend, rivals, story); the Gate-rights auction as lot cards with a 3D diorama, risk pips, a bid bar and the bidders' crests | `GuildList.luau`, `Guilds.luau`, `server/HunterLive/GateAccess.luau`, `client/UI/GuildUi.luau`, `GuildInvite.luau`, `GuildSheet.luau`, `AuctionBoard.luau` |
 | Live city | multi-district city, streaming, day/night, crowds and traffic | `server/HunterLive/Map.luau`, `CityLife.luau` |
-| Dungeons | 54 kinds of place (Crystal Warren to Celestial Palace), each with its own look, monsters, hazard, mid-boss, bosses by rank, lore and Gate colour; 9 walked layouts (linear, branch, descent, tower climb, arena, maze, gauntlet, islands, rush); 3-10 halls by rank; affixes and dungeon events | `Games/BitLeveling/DungeonTypes.luau`, `server/HunterLive/Dungeon.luau`, `DungeonBuilder.luau`, `Themes/*`, `MonsterAI.luau`; [`DUNGEONS.md`](DUNGEONS.md) |
+| Dungeons | 54 kinds of place (Crystal Warren to Celestial Palace), each with its own look, monsters, hazard, mid-boss, bosses by rank, lore and Gate colour; 9 walked layouts (linear, branch, descent, tower climb, arena, maze, gauntlet, islands, rush); 3-10 halls by rank; affixes and dungeon events; floor patterns, centrepieces, wall-foot scatter, ceiling beams and lanterns in every kind, laid last from what the Gate's part budget has left (to 83%); the pale kinds darker, each with its own lantern colour | `Games/BitLeveling/DungeonTypes.luau`, `server/HunterLive/Dungeon.luau`, `DungeonBuilder.luau`, `Themes/*`, `MonsterAI.luau`; [`DUNGEONS.md`](DUNGEONS.md) |
 | Monsters | 172 kinds in 40 families, 47 special attacks, 22 turn-based bosses | `Hunter/Monsters.luau`, `Bosses.luau` |
 | Combat | combos, heavy, plunge, dodge, block, lock-on, telegraphs, statuses; real-time duels | `server/HunterLive/init.luau`, `client/HunterLive.luau`, `CombatFx.luau` |
 | Going in together | each Hunter in a group run keeps their own loadout, target and choices; forks can split the party; personal loot; leave on your own; hold to help a teammate up. Carries: a lower rank enters a higher Gate with a party that holds the rank, gets 50/35/25/20/15% of the XP (by ranks over them), a daily cap, no level-up and no record from it; the carrier gets a bonus | `Engine/Carry.luau`, `server/HunterLive/Dungeon.luau` (GOING IN TOGETHER), `client/UI/GroupResults.luau`, `tests/group_dungeon_check.luau` |
+| The Hunter's Journey | a Journal of 187 quests (66 main, 121 side) in 24 arcs, from youth to twilight: rank trials, re-awakening, guild ranks, six national crises, the Deep Atlas of dungeon kinds; rewards that build (20 one-of-a-kind legendary arms, 32 relics, 18 wearables, 64 titles, 13 perks); a ready quest is claimed for you after 2 years | `Games/BitLeveling/Journey.luau`, `JourneyQuests.luau`, `server/HunterJourney.luau`, `client/UI/Journal.luau`, `tests/journey_check.luau` |
+| Legacy | a house is a surname: renown from quests, records and the book unlocks tiers (Noted, Respected, Renowned, Storied, Legendary): starting perks, choosing the birthplace, an heirloom from the vault on licence day, the house banner; 30 Hunter Records; a collection book of 554 entries paying at 25/50/75/100% | `Legacy.luau`, `Collection.luau`, `client/UI/LegacyBook.luau` (LEGACY on the title menu) |
 | Events | world bosses, break waves, Gate storms, crystal rain, red alarms, patrols | `server/HunterLive/Events.luau`, `WorldBoss.luau`, `client/LiveEvents.luau` |
 | Cutscenes | Gate enter, boss intro, mid-boss, cleared, failed, Gate open, world boss, event start; the player camera | `client/Cinematics.luau`, `PlayerCamera.luau` |
 | Long game | Hunter Level, the star chart, move mastery, titles, the daily bounty board | `Hunter/Progression.luau`, `server/HunterLive/Progress.luau` |
-| Characters | R6 creator, 106 accessories, outfits, hair, a smooth-body mesh kit | `Hunter/Looks.luau`, `R6Rig.luau`, `Accessories.luau`, `client/UI/R6Creator.luau` |
+| Characters | R6 creator, 106 accessories in slots, outfits, hair, rank gear and auras, draped garments (GarmentCode) on the rig | `Hunter/Looks.luau`, `R6Rig.luau`, `Accessories.luau`, `client/UI/R6Creator.luau` |
+| People | every named person looks like themselves and nobody else: `Looks.forPerson(id)` (skin by home, face by trait, haircut, build, outfit colours, a signature piece), 47 hand-set people in `PersonLooks.luau` (a `salt` re-picks a clash), the same look on every screen, in dungeons and in the street crowd | `Hunter/Looks.luau`, `PersonLooks.luau`, `Engine/Party.luau` (personId), `tests/people_look_check.luau`; sheets `docs/images/people_roster.jpg`, `people_guilds.jpg` |
 | UI | pack-aware Hunter theme, HUD, cards, sheets, all screens checked at PC and phone | `client/UI/*` |
 | Buttons and motion | every button lifts, presses, ripples, shows focus and can't be sent twice; the +1 YEAR button breathes, rolls the age like an odometer, and holds to age 2 or 5 years (stopping at any card); Space/Enter/pad X age a year; a Reduced motion setting | `client/UI/Motion.luau`, `Kit.luau`, `Hud.luau`, `tests/buttons_check.luau`; GIFs with `tools/ui/frames.luau` |
 | Sound | every button, swing, spell, monster and Gate has a sound (Roblox's own library) | `client/Sfx.luau`, `docs/SFX.md` |
@@ -210,11 +213,10 @@ it again from the brief below.
 
 | Stream | Status | Brief (enough to restart it) |
 |---|---|---|
-| Player models and accessories | running | A smooth, un-blocky look from built-in shapes (no mesh kit needed); a better character creator; wearable accessories with stable ids by slot (head, face, neck, ears, wrists, hands, waist, back); rank gear, auras, stances. Files: `Looks`, `R6Rig`, `Accessories`, `R6Creator`. |
-| Shop, auction and guild screens; ~120 guilds | running | A 3D `ItemPreview` everywhere items are bought or sold; an auction storefront with grid, detail view, compare-with-equipped, a clear confirm with the fee, a "bought" moment; guild invites as letters with the crest and a 3D master; a wall-of-crests directory; a visual Gate-rights board; ~120 guilds (about 70 small, 30 mid, 14 major, 5-6 top, only the top with S-ranks). |
+| Blocky avatars, round head, anime faces | running | The user's direction: characters stay classic blocky R6 (block torso, arms and legs; NO hands or fists; the kit's body_* meshes never on a character's six parts), the classic round Roblox head (SpecialMesh MeshType Head), and anime faces drawn on the FacePlate SurfaceGui (big eyes in the person's eye colour with highlights, lashes, thin brows, a small mouth; every Looks.FACE expression and glowing eyes). Clothes, armour, garments, hair, accessories, wearables, auras stay. Weapons held at the arm block's end like a Roblox tool. Files: `Hunter/R6Rig.luau`, `tools/blender/kit.py`/`preview.py`, the look tests. |
 | Builds and wearables | running | One or two dominant stats (faster growth) and one weak one, drawn at birth and awakening; 18-24 named archetypes from class x dominant stat, each with a small real perk; 150+ wearables in 10 slots with rarity, grade and stats; 12-20 sets with 2/3/5-piece bonuses; drops (odds shown), an outfitter shop, an `accessory` kind in the Auction House; the gear page. |
+| Dungeon kinds, second darkening pass | running | The 16 kinds still pale on the sheets (Bone Vaults, Drowned Temple, Mire, Crystal Warren, Golem Quarry, Overgrown Ziggurat, Ancient Colosseum, Drowned City, Glacier Crevasse, Frozen Citadel, Mirror Halls, Crystal Cathedral, Sky Islands, Storm Peak, Starfall Crater, Void Rift) get the darker floors and walls and their own lantern colour; Bamboo Grove, Eyrie and Salt Mirage darker by colour only (their lights are at the spawn-lighting minimum). Themes and `DungeonBuilder.luau` only. |
 | Unique bosses and monsters | running | Every named boss gets its own look from its name and lore (`Hunter/BossLooks.luau`: a library of pieces and a recipe per boss: crowns, horns, extra arms, signature weapons, glowing cores, auras), mid-bosses too; monster kinds in one family stop looking like recolours; `tests/unique_models_check.luau` makes sure no two bosses share a look. One small hook in `Dungeon.luau`, plus `WorldBoss.luau`. |
-| The Hunter's Journey | running | A journal of 150+ main and side quests gated by rank; rank trials; rewards that build (unique weapons, wearables, relics, titles, codex); a legacy across lives (heirlooms, house renown unlocks, a collection book, Hunter Records); a pacing table from headless lives. |
 
 ---
 
@@ -249,20 +251,18 @@ In order of what matters most for a real launch.
    odd and hand it to a session.
 3. **Check the walked dungeons live.** The 54 kinds and 9 layouts are tested on the fake server
    and rendered in Blender, but these need a real server: brightness of the pale and open-sky
-   kinds (Salt Mirage, Celestial Palace, Wyvern Roost, Overgrown Ziggurat); monsters climbing
+   kinds (darkened in Blender renders, but Roblox's lighting differs: Salt Mirage, Celestial Palace, Wyvern Roost, Overgrown Ziggurat); monsters climbing
    tower ramps and being put back after falling off platforms; the frame rate in an S-rank tower
    (the heaviest build). Also: a raid fought on a card still uses the card's boss; only walked
    Gates use the kind's own boss.
 4. **Merge the streams above as they finish** (review the diff, merge, run every check, push).
-5. **Garments on the characters.** `tools/blender/out/garments.json` holds a long robe, a hooded
-   cloak, a coat skirt, a draped cape and loose sleeves, which look far better than the kit's robe
-   and cape. They still have to be merged into `kit_mesh.json` (kit.py's writer) and drawn by
-   `R6Rig` (a `GARMENT` table like `R6Rig.HAIR`); the player-models stream was asked to do it.
-   They cost 3-7x the triangles of the old pieces, and a long robe's legs cut through it when
+5. **Garments on the characters.** The long robe, hooded cloak, coat skirt, draped cape and loose
+   sleeves are in `kit.py`'s writer and drawn by `R6Rig` (`R6Rig.GARMENT`); re-import `kit.fbx` in
+   Studio and Register the kit roles. They cost 3-7x the triangles of the old pieces, and a long robe's legs cut through it when
    walking. The effect textures were regenerated with `--cv`, so upload them again too.
 6. **Polish passes after the merges:** re-render every screen at PC and phone and fix what looks
    off; a balance pass on the economy with the wearables in (Forge's economy table); pacing of
-   the Journey against the chapters; performance with many players (the city streams, but big
+   the Journey against the chapters (A-rank trials are slow, because A-rank Gates are rare; about 57 quests can be active at once in a busy life); performance with many players (the city streams, but big
    events and many monsters are the risk).
 7. **Before publishing to the public:** set the place's DataStore and MemoryStore access in Game
    Settings; decide on the fan-work question (the store stays off); age rating questionnaire;

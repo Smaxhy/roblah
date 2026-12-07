@@ -57,6 +57,51 @@ local function cap(text: string): string
 end
 G.cap = cap
 
+-- a guild's grade: the rank of the strongest Hunter on its books (S only where it keeps S-rank
+-- Hunters, which few do). The directory sorts and badges by it.
+function G.gradeOf(def: any): number
+	if (def.sRanks or 0) > 0 then
+		return 6
+	end
+	local best = def.master and def.master.rank or 1
+	for _, o in def.officers or {} do
+		best = math.max(best, o.rank or 1)
+	end
+	return best
+end
+
+-- (a hash of a string, for the steady numbers below: the same every time)
+local function hashOf(text: string): number
+	local h = 5381
+	for i = 1, #text do
+		h = (h * 33 + string.byte(text, i)) % 2147483647
+	end
+	return h
+end
+
+-- what the public has thought of a guild over the years (its reputation, Gate Year by Gate
+-- Year, up to now): from its founding to today's number, with the ups and downs every guild
+-- has. Up to `points` numbers; { { year, rep } }.
+function G.repTrend(def: any, year: number?, points: number?): { { number } }
+	local now = math.max((def.founded or 1) + 1, math.floor(year or 8))
+	local from = def.founded or 1
+	local n = math.clamp(now - from + 1, 2, points or 8)
+	local h = hashOf(def.id .. ":trend")
+	local start = math.clamp(def.rep - 8 - (h % 20), 20, 95)
+	local out = {}
+	for i = 1, n do
+		local t = (i - 1) / (n - 1)
+		local y = math.floor(from + (now - from) * t + 0.5)
+		local wobble = ((hashOf(def.id .. ":" .. i) % 13) - 6) * (1 - t)
+		local v = start + (def.rep - start) * t + wobble
+		if i == n then
+			v = def.rep
+		end
+		table.insert(out, { y, math.clamp(math.floor(v + 0.5), 0, 100) })
+	end
+	return out
+end
+
 -- the ranks letters, and what a Gate of each rank pays one Hunter (million won: the raid
 -- cards' own numbers, Events/Incidents.luau)
 local LETTERS = { "E", "D", "C", "B", "A", "S" }
@@ -1064,13 +1109,205 @@ local function memberYear(sim: any, life: any, report: any)
 			t.gdOther = other.name
 			t.gdOtherShort = other.short
 			t.gdOtherMaster = other.master.name
-			gd.offer = { id = other.id, year = life.year }
+			gd.offer = { id = other.id, year = life.year, kind = "poach" }
 			if queueGuildCard(sim, life, "gd_poach", t) then
 				count(gd, "poach_offer")
 			end
 		end
 	end
 	G.refreshTokens(sim, life)
+end
+
+-- a guild comes looking for a licensed Hunter who isn't in one (now and then): a scout's letter
+-- with the offer in it (Events/Guild_Life gd_recruit; the client shows it as a letter, UI/
+-- GuildInvite). Which guild: one that works where you live and takes your rank, the bigger the
+-- stronger you are. A year or two between letters, fewer when you already have a job.
+function G.scoutFor(sim: any, life: any): any?
+	local prank = prankOf(sim, life)
+	if prank <= 0 then
+		return nil
+	end
+	local gd = G.state(life)
+	local d = sim:districtDef(life)
+	local options, ws = {}, {}
+	for _, g in LIST do
+		local tier = G.TIERS[g.tier]
+		local need = g.entry and g.entry.rank or 1
+		local fits = prank >= need and prank >= tier.minRank - 1 and prank <= tier.maxRank + 1
+		local where = table.find(g.districts, life.district) ~= nil or (g.tier == "top" and g.country == d.country and prank >= 4)
+		local declined = gd.declined and gd.declined[g.id] and gd.declined[g.id] >= life.year - 2
+		local statsOk = true
+		for stat, n in (g.entry and g.entry.stats) or {} do
+			if (life.stats[stat] or 0) < n then
+				statsOk = false
+			end
+		end
+		if fits and where and statsOk and g.open ~= false and not declined and (gd.former == nil or gd.former[g.id] == nil) then
+			-- a strong Hunter interests the big guilds; a new one the small and mid-size ones
+			local w = (g.wealth + 10) / 10
+			local order = tier.order
+			if prank >= 4 then
+				w *= order
+			elseif prank <= 2 then
+				w *= (5 - order)
+			end
+			if table.find(g.specialty, life.gw and life.gw.class or "") then
+				w *= 1.2
+			end
+			table.insert(options, g)
+			table.insert(ws, w)
+		end
+	end
+	local i = Rng.weighted(gd, ws)
+	return i and options[i] or nil
+end
+
+local function scoutYear(sim: any, life: any, report: any)
+	local gd = G.state(life)
+	if gd.guild or gd.app or not life.flags.licensed or life.flags.world_rewritten or (life.age or 0) < 18 then
+		return
+	end
+	if life.pending or table.find(life.queue, "gd_recruit") or table.find(life.queue, "gd_poach") then
+		return
+	end
+	if gd.scouted and life.year - gd.scouted < 2 then
+		return
+	end
+	local prank = prankOf(sim, life)
+	if prank <= 0 then
+		return
+	end
+	local p = 0.1 + prank * 0.03
+	if life.career then
+		p *= 0.5
+	end
+	if not Rng.chance(gd, p) then
+		return
+	end
+	local g = G.scoutFor(sim, life)
+	if not g then
+		return
+	end
+	local t = guildTokens(life, nil)
+	t.gdOther = g.name
+	t.gdOtherShort = g.short
+	t.gdOtherMaster = g.master.name
+	t.gdOtherTier = string.lower(G.TIERS[g.tier].name)
+	gd.offer = { id = g.id, year = life.year, kind = "recruit" }
+	gd.scouted = life.year
+	if queueGuildCard(sim, life, "gd_recruit", t) then
+		count(gd, "scout_offer")
+	else
+		gd.offer = nil
+	end
+end
+G.scoutYear = scoutYear
+
+-- the {tokens} an offer's card reads (gd_recruit, gd_poach): your guild's (a poach names it),
+-- the guild that's asking, and whatever the card was queued with
+function G.offerTokens(sim: any, life: any, def: any, kind: string?): { [string]: any }
+	local t = guildTokens(life, G.guildOf(life))
+	t.gdOther = def.name
+	t.gdOtherShort = def.short
+	t.gdOtherMaster = def.master.name
+	t.gdOtherTier = string.lower(G.TIERS[def.tier].name)
+	local slot = life.gw and life.gw.byEvent and life.gw.byEvent[if kind == "poach" then "gd_poach" else "gd_recruit"]
+	if slot and slot.tokens then
+		for k, v in slot.tokens do
+			t[k] = v
+		end
+	end
+	return t
+end
+
+-- what an offer on the table is, for the letter (G.view's `offer`): the guild, the role and
+-- what it pays, the Gates you'd go into, and what comes with it
+function G.offerView(sim: any, life: any): any?
+	local gd = G.state(life)
+	local offer = gd.offer
+	local def = offer and G.byId[offer.id]
+	if not def or (offer.year or 0) < life.year - 1 then
+		return nil
+	end
+	local prank = prankOf(sim, life)
+	local kind = offer.kind or (if gd.guild then "poach" else "recruit")
+	local career = G.careerFor(def, prank)
+	local cdef = sim.pack.careers and sim.pack.careers[career]
+	local rank = 1
+	if kind == "poach" and life.career and life.career.id == career then
+		rank = life.career.rank
+	elseif career == "guild_hunter" and prank >= 4 then
+		rank = 3
+	end
+	local ladder = G.CAREER_RANKS[career]
+	local gRank = ladder and ladder[math.clamp(rank, 1, #ladder)] or 1
+	local salary = cdef and sim:salaryFor(life, career, rank) or 0
+	local tier = G.TIERS[def.tier]
+	local places = {}
+	for _, id in def.districts do
+		local dd = sim.pack.districts and sim.pack.districts[id]
+		table.insert(places, (dd and dd.name) or id)
+	end
+	local lo, hi = tier.minRank, math.min(tier.maxRank, math.max(prank, 1) + 1)
+	local gates = string.format("%s to %s-rank Gates in %s", LETTERS[lo], LETTERS[math.max(lo, hi)], table.concat(places, ", "))
+	if def.tier == "top" then
+		gates ..= string.format(", and the big ones anywhere in %s", def.country == "usa" and "the States" or cap(def.country))
+	end
+	local perks = {}
+	local themes = G.THEMES[def.specialty[1]]
+	if themes then
+		table.insert(perks, "Known for " .. string.lower(themes.name))
+	end
+	if def.tier == "small" then
+		table.insert(perks, "The master knows every name")
+		table.insert(perks, "A Healer you'll know by name")
+	elseif def.tier == "mid" then
+		table.insert(perks, "A share of the bonus pool")
+		table.insert(perks, "A training camp every year")
+	elseif def.tier == "major" then
+		table.insert(perks, "A-rank licences and the strike teams for them")
+		table.insert(perks, "Sponsors, and the evening news")
+	else
+		table.insert(perks, "The biggest licences in the country")
+		if (def.sRanks or 0) > 0 then
+			table.insert(perks, if def.sRanks == 1 then "An S-rank Hunter on its books" else string.format("%d S-rank Hunters on its books", def.sRanks))
+		end
+	end
+	if kind == "poach" then
+		table.insert(perks, "You keep your rank")
+	end
+	local card = G.card(def)
+	card.grade = G.gradeOf(def)
+	card.trend = G.repTrend(def, life.year)
+	-- the card's words with the offer's names in them, rendered the way the card is (Sim:render,
+	-- with the tokens it was queued with), so the letter never shows a {token}, however the card
+	-- came up
+	local tokens = G.offerTokens(sim, life, def, kind)
+	local words = nil
+	local ev = sim.eventsById[if kind == "poach" then "gd_poach" else "gd_recruit"]
+	if ev and sim.render then
+		local labels, hints = {}, {}
+		for i, c in ev.choices or {} do
+			labels[i] = sim:render(life, c.label, tokens)
+			hints[i] = if c.hint then sim:render(life, c.hint, tokens) else false
+		end
+		words = { title = sim:render(life, ev.title, tokens), text = sim:render(life, ev.text, tokens), labels = labels, hints = hints }
+	end
+	return {
+		kind = kind,
+		guild = card,
+		tokens = tokens,
+		words = words,
+		role = G.rankName(gRank),
+		title = cdef and cdef.ranks and cdef.ranks[math.clamp(rank, 1, #cdef.ranks)] or nil,
+		career = cdef and cdef.name or nil,
+		salary = salary,
+		current = if life.career then sim:salaryOf(life) else nil,
+		gates = gates,
+		perks = perks,
+		from = if kind == "poach" and G.guildOf(life) then G.guildOf(life).short else nil,
+		year = offer.year,
+	}
 end
 
 -- ── 5. THE AUCTION ─────────────────────────────────────────────────────────
@@ -1497,6 +1734,7 @@ function G.year(sim: any, life: any, report: any, incs: { any })
 		end
 	end
 	memberYear(sim, life, report)
+	scoutYear(sim, life, report)
 	local n = G.unread(life)
 	if n > 0 and report then
 		sim:push(life, report, { kind = "system", text = string.format("HUNTER APP: %d new Gate alert%s.", n, if n == 1 then "" else "s") })
@@ -1650,6 +1888,23 @@ function G.op(sim: any, life: any, spec: any, extra: any): boolean
 			count(gd, "poached")
 		end
 		gd.offer = nil
+	elseif op == "recruit" then
+		-- (a scout's letter, signed: you join with a little more goodwill than an applicant)
+		local offer = gd.offer
+		if offer and G.byId[offer.id] and gd.guild ~= offer.id then
+			G.join(sim, life, offer.id, extra, "scouted")
+			gd.favour = math.max(gd.favour or 0, 30)
+			count(gd, "scouted")
+		end
+		gd.offer = nil
+	elseif op == "decline" then
+		local offer = gd.offer
+		if offer then
+			gd.declined = gd.declined or {}
+			gd.declined[offer.id] = life.year
+			count(gd, "declined")
+		end
+		gd.offer = nil
 	elseif op == "stay" then
 		gd.offer = nil
 		gd.loyalty = math.clamp((gd.loyalty or 0) + 15, 0, 100)
@@ -1749,6 +2004,29 @@ function G.card(def: any, life: any?, sim: any?): any
 	}
 end
 
+-- a guild's short entry (the directory's): who it is at a glance, without its long words
+function G.brief(def: any): any
+	local tier = G.TIERS[def.tier]
+	local need = {}
+	if def.entry and def.entry.rank then
+		table.insert(need, LETTERS[def.entry.rank] .. "-rank+")
+	end
+	for stat, n in (def.entry and def.entry.stats) or {} do
+		table.insert(need, string.format("%d %s", n, string.upper(string.sub(stat, 1, 3))))
+	end
+	local themes = {}
+	for _, t in def.specialty do
+		table.insert(themes, G.THEMES[t] and G.THEMES[t].name or t)
+	end
+	return {
+		id = def.id, name = def.name, short = def.short, tier = def.tier, tierName = tier.name, country = def.country, home = def.home,
+		members = def.members, rep = def.rep, wealth = def.wealth, color = c3(def.color), color2 = c3(def.color2), crest = def.crest,
+		specialty = themes, themes = def.specialty, founded = def.founded, grade = G.gradeOf(def), sRanks = def.sRanks,
+		master = { name = def.master.name, rank = def.master.rank, class = def.master.class },
+		rivals = def.rivals, entry = table.concat(need, " · "), test = def.entry and def.entry.test or "test", open = def.open ~= false,
+	}
+end
+
 local function lotView(lot: any, mine: string?): any
 	local bidders = {}
 	for _, b in lot.bidders or {} do
@@ -1774,6 +2052,9 @@ function G.view(sim: any, life: any): any
 	local mine = nil
 	if def then
 		mine = G.card(def)
+		mine.grade = G.gradeOf(def)
+		mine.trend = G.repTrend(def, life.year)
+		mine.rivals = def.rivals
 		mine.rank = G.rankOf(life)
 		mine.rankName = G.rankName(mine.rank)
 		mine.ranks = G.RANK_NAMES
@@ -1799,12 +2080,36 @@ function G.view(sim: any, life: any): any
 		end
 		mine.people = people
 	end
+	-- the directory: every guild in the world (about 120), each as a short entry; its long words
+	-- (history, motto, hall, officers) are GuildList's, which the client reads itself. With it:
+	-- the people you know there, its Gates you've seen, and its name over the years.
+	local known, seen = {}, {}
+	for _, rel in life.relations do
+		if rel.alive and rel.userId == nil and type(rel.guild) == "string" then
+			known[rel.guild] = known[rel.guild] or {}
+			if #known[rel.guild] < 6 then
+				table.insert(known[rel.guild], { id = rel.id, name = rel.first .. (if rel.last ~= "" then " " .. rel.last else ""), rank = rel.rank, class = rel.class, bond = rel.bond, work = rel.work })
+			end
+		end
+	end
+	for _, r in (life.gw and life.gw.recent) or {} do
+		if type(r.owner) == "string" and (r.year or 0) >= life.year - 1 then
+			seen[r.owner] = seen[r.owner] or {}
+			if #seen[r.owner] < 5 then
+				table.insert(seen[r.owner], { rank = r.rank, kind = r.kind, place = r.place, city = r.city, outcome = r.outcome, year = r.year })
+			end
+		end
+	end
 	local dir = {}
 	for _, g in LIST do
-		local c = G.card(g, life, sim)
+		local c = G.brief(g)
+		c.canApply, c.why = G.canApply(sim, life, g.id)
 		c.local_ = g.country == d.country
 		c.here = table.find(g.districts, life.district) ~= nil
 		c.mine = gd.guild == g.id
+		c.known = known[g.id]
+		c.gates = seen[g.id]
+		c.trend = G.repTrend(g, life.year, 6)
 		table.insert(dir, c)
 	end
 	table.sort(dir, function(a, b)
@@ -1840,6 +2145,7 @@ function G.view(sim: any, life: any): any
 	return {
 		guild = mine,
 		directory = dir,
+		offer = G.offerView(sim, life),
 		alerts = alerts,
 		unread = G.unread(life),
 		settings = settings,
@@ -1863,7 +2169,7 @@ end
 -- the tokens the guild cards use (pack.hunterWorld.tokens: Engine/Validate accepts them)
 G.TOKENS = {
 	gOwner = 1, gOwnerLine = 1, gdGuild = 1, gdShort = 1, gdMaster = 1, gdOfficer = 1, gdMotto = 1, gdTier = 1, gdRival = 1,
-	gdRank = 1, gdNext = 1, gdTest = 1, gdOther = 1, gdOtherShort = 1, gdOtherMaster = 1, gdFee = 1,
+	gdRank = 1, gdNext = 1, gdTest = 1, gdOther = 1, gdOtherShort = 1, gdOtherMaster = 1, gdOtherTier = 1, gdFee = 1,
 }
 
 return G

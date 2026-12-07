@@ -79,6 +79,11 @@ local function partsOf(model, origin, gait, filter)
 				meshCover = p:GetAttribute("MeshCover"),
 				coveredBy = p:GetAttribute("CoveredBy"),
 				kitOnly = p:GetAttribute("KitOnly"),
+				-- (a SpecialMesh shaping it: a sphere stretched to its box, the classic head)
+				mesh = (function()
+					local sm = p:FindFirstChildOfClass("SpecialMesh")
+					return if sm then { type = sm.MeshType.Name, scale = { sm.Scale.X, sm.Scale.Y, sm.Scale.Z } } else nil
+				end)(),
 				-- (a part that rides a kit-only part when the kit draws it: MeshLibrary.dress)
 				rides = p:GetAttribute("Rides"),
 				rideAt = (function()
@@ -483,6 +488,258 @@ if table.find(process.args, "census") then
 	return
 end
 
+-- the face, drawn on the FacePlate's SurfaceGuis (R6Rig): every Frame as a rectangle in the
+-- canvas (0..1 from the top left), its turn, colour, opacity and corner radius, so the Blender
+-- previews can paint it where the game draws it
+local function faceOf(model, origin)
+	local plate = model:FindFirstChild("FacePlate")
+	if not plate then
+		return nil
+	end
+	local rects = {}
+	local canvas = { 200, 180 }
+	local function walk(parent, px, py, pw, ph, glow, clip)
+		for _, f in parent:GetChildren() do
+			if f:IsA("Frame") then
+				local w, h = f.Size.X.Scale * pw, f.Size.Y.Scale * ph
+				local x = px + f.Position.X.Scale * pw - f.AnchorPoint.X * w
+				local y = py + f.Position.Y.Scale * ph - f.AnchorPoint.Y * h
+				local corner = f:FindFirstChildOfClass("UICorner")
+				-- (a UICorner's scale is of the shorter side, at most half of it: a pill)
+				local short = math.min(w * canvas[1], h * canvas[2])
+				local radius = if corner then math.min(corner.CornerRadius.Scale * short, short / 2) else 0
+				table.insert(rects, {
+					x = x, y = y, w = w, h = h, rot = f.Rotation, glow = glow,
+					color = { math.floor(f.BackgroundColor3.R * 255 + 0.5), math.floor(f.BackgroundColor3.G * 255 + 0.5), math.floor(f.BackgroundColor3.B * 255 + 0.5) },
+					alpha = 1 - f.BackgroundTransparency, radius = radius, clip = clip,
+				})
+				walk(f, x, y, w, h, glow, if f.ClipsDescendants then { x, y, x + w, y + h } else clip)
+			end
+		end
+	end
+	for _, g in plate:GetChildren() do
+		if g:IsA("SurfaceGui") then
+			canvas = { g.CanvasSize.X, g.CanvasSize.Y }
+			walk(g, 0, 0, 1, 1, g.Name == "Glow")
+		end
+	end
+	local rel = origin:Inverse() * plate.CFrame
+	return { cf = { rel:GetComponents() }, size = { plate.Size.X, plate.Size.Y, plate.Size.Z }, canvas = canvas, rects = rects }
+end
+
+-- a rig's parts as the game shows them: the visible ones, and the kit-only ones (R6Rig's
+-- KitOnly parts: invisible as parts, drawn only by the kit's mesh: the fists, the hips)
+local function rigParts(rig)
+	return partsOf(rig, rig.PrimaryPart.CFrame, nil, function(part)
+		return part.Transparency < 0.99 or part:GetAttribute("KitOnly") == true
+	end)
+end
+
+-- the glow a rig gives off (its aura's particles and lights: R6Rig auraOn, the rank's own presence),
+-- for the previews to scatter motes and light where the game would
+local function glowOf(model, origin)
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("ParticleEmitter") or d:IsA("PointLight") then
+			local host = d.Parent
+			local pos = if host:IsA("Attachment") and host.Parent and host.Parent:IsA("BasePart") then (host.Parent.CFrame * roblox.CFrame.new(host.Position)).Position elseif host:IsA("BasePart") then host.CFrame.Position else nil
+			if pos then
+				local rel = origin:Inverse() * roblox.CFrame.new(pos)
+				local c = if d:IsA("ParticleEmitter") then d.Color.Keypoints[1].Value else d.Color
+				table.insert(out, {
+					kind = d.ClassName, name = d.Name, at = { rel.X, rel.Y, rel.Z },
+					color = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) },
+					rate = if d:IsA("ParticleEmitter") then d.Rate else 0,
+					size = if d:IsA("ParticleEmitter") then d.Size.Keypoints[1].Value else 0,
+					range = if d:IsA("PointLight") then d.Range else 0,
+					brightness = if d:IsA("PointLight") then d.Brightness else 0,
+				})
+			end
+		end
+	end
+	return out
+end
+
+-- `-- accessories`: pieces worn one at a time (close crops of where each is worn) and each class in
+-- six at once -> out/accessories.json (tools/blender/preview.py accessories; NOKIT=1 as parts;
+-- ACC_IDS=a,b,c picks the pieces)
+if table.find(process.args, "accessories") then
+	local Accessories = Loader.require(shared.Hunter.Accessories)
+	local NOKIT = process.env.NOKIT == "1"
+	local function rig(look: any, rank: number?, cls: string?)
+		local m = R6Rig.build(look, { rank = rank or 3, class = cls, weapon = false, smooth = NOKIT, face = if NOKIT then "parts" else "gui" })
+		return { parts = rigParts(m), face = faceOf(m, m.PrimaryPart.CFrame), glow = glowOf(m, m.PrimaryPart.CFrame) }
+	end
+	local out = { shots = {}, sets = {} }
+	local ids = {}
+	for id in string.gmatch(process.env.ACC_IDS or "", "[%w_]+") do
+		table.insert(ids, id)
+	end
+	if #ids == 0 then
+		for _, a in Accessories.list do
+			table.insert(ids, a.id)
+		end
+	end
+	local base = { skin = "light", hair = "k_wolf", hairDye = "black", top = "tee", topColor = "slate", bottom = "jeans", face = "calm" }
+	if not Looks.find("HAIR", base.hair) then
+		base.hair = Looks.DEFAULT.hair
+	end
+	for _, id in ids do
+		local a = Accessories.find(id)
+		if a then
+			local look = table.clone(base)
+			look.accessories = { a.id }
+			local r = rig(look)
+			r.id, r.name, r.grade, r.slot, r.spot, r.kind = a.id, a.name, a.grade, a.slot, a.spot or a.slot, a.kind
+			table.insert(out.shots, r)
+		end
+	end
+	-- each class in six at once: the most it can wear, its own pieces first, at A-rank
+	local SETS = {
+		fighter = { "acc_victor_laurel", "acc_steel_torc", "acc_war_vambraces", "acc_breach_gauntlets", "acc_champion_belt", "acc_warlord_cape" },
+		mage = { "acc_star_hairpin", "acc_moonstone_locket", "acc_quartz_earring", "acc_archmage_seal", "acc_pocket_grimoire", "acc_starcloak" },
+		assassin = { "acc_shade_domino", "acc_nightfall_eye", "acc_onyx_cuff", "acc_grip_gloves", "acc_hip_dagger", "acc_long_shadow_wings" },
+		tanker = { "acc_gate_respirator", "acc_bastion_torc", "acc_bulwark_vambraces", "acc_plate_gauntlets", "acc_iron_will_girdle", "acc_commander_cape" },
+		ranger = { "acc_tracker_visor", "acc_falcon_hairpin", "acc_starfall_pendant", "acc_sylvan_bracers", "acc_storm_quiver", "acc_feather_cloak" },
+		healer = { "acc_dawn_diadem", "acc_pearl_drops", "acc_heart_of_dawn", "acc_mender_gloves", "acc_wisp_lantern", "acc_mana_wings" },
+	}
+	local row = { name = "Six at once", rigs = {} }
+	for _, cls in Looks.CLASSES do
+		local list = SETS[cls.id]
+		if list then
+			local look = Looks.applyPreset(Looks.DEFAULT, Looks.classPreset(cls.id, 3))
+			look.skin = ({ fighter = "light", mage = "fair", assassin = "olive", tanker = "bronze", ranger = "warm", healer = "porcelain" })[cls.id]
+			look.accessories = list
+			local r = rig(look, 3, cls.id)
+			r.name, r.class = cls.name, cls.id
+			table.insert(row.rigs, r)
+		end
+	end
+	table.insert(out.sets, row)
+	local path = process.env.ACC_OUT or "tools/blender/out/accessories.json"
+	fs.writeFile(path, serde.encode("json", out, false))
+	print(string.format("wrote %s: %d pieces, %d sets", path, #out.shots, #row.rigs))
+	return
+end
+
+-- `-- people`: every named person as they look in the game (Hunter/Looks.forPerson, the way
+-- Engine/Party.lookOf names them) -> out/people.json (tools/blender/preview.py people): the
+-- roster's 128, and the guilds' masters (NOKIT=1 as parts; PEOPLE_OUT another path)
+if table.find(process.args, "people") then
+	local NOKIT = process.env.NOKIT == "1"
+	local Roster = Loader.require(shared.Games.BitLeveling.Roster)
+	local GuildList = Loader.require(shared.Games.BitLeveling.GuildList)
+	local RANK_OF = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
+	local out = { sheets = {} }
+	local function rig(id: string, name: string, base: any, opts: any): any
+		local look = Looks.forPerson(id, base, opts)
+		local rank = if (opts.rank or 0) > 0 then opts.rank else nil
+		local m = R6Rig.build(look, { name = "NPC", npc = true, civilian = opts.civilian, rank = rank, class = opts.class, weapon = false, smooth = NOKIT, face = if NOKIT then "parts" else "gui" })
+		return { name = name, rank = rank or 0, parts = rigParts(m), face = faceOf(m, m.PrimaryPart.CFrame), glow = glowOf(m, m.PrimaryPart.CFrame) }
+	end
+	local roster = { name = "roster", title = "THE ROSTER: ALL 128, EACH THEIR OWN (Looks.forPerson)", rigs = {} }
+	for _, d in Roster do
+		local rank = RANK_OF[d.rank or ""] or 0
+		local civ = rank == 0
+		local opts = { rank = rank, class = if civ then nil else (d.class or "fighter"), civilian = civ, home = d.home, traits = d.personality, overrides = d.look and d.look.overrides }
+		table.insert(roster.rigs, rig(d.id, d.first .. " " .. d.last, d.look and d.look.preset, opts))
+	end
+	table.insert(out.sheets, roster)
+	local masters = { name = "guilds", title = "THE GUILDS' MASTERS (GuildList), EACH THEIR OWN", rigs = {} }
+	for _, g in GuildList do
+		local m = g.master
+		local id = if m.roster then m.roster else "guild:" .. g.id .. ":" .. m.name
+		local base, opts = nil, { rank = m.rank or 0, class = m.class or "fighter", civilian = (m.rank or 0) == 0 }
+		if m.roster then
+			for _, d in Roster do
+				if d.id == m.roster then
+					base = d.look and d.look.preset
+					opts.home, opts.traits = d.home, d.personality
+				end
+			end
+		end
+		table.insert(masters.rigs, rig(id, m.name .. " · " .. g.short, base, opts))
+	end
+	table.insert(out.sheets, masters)
+	if not fs.isDir("tools/blender/out") then
+		fs.writeDir("tools/blender/out")
+	end
+	local path = process.env.PEOPLE_OUT or "tools/blender/out/people.json"
+	fs.writeFile(path, serde.encode("json", out, false))
+	print(string.format("wrote %s: %d on the roster, %d guild masters", path, #roster.rigs, #masters.rigs))
+	return
+end
+
+-- `-- looks`: the characters as the class lineups and the face close-ups show them -> out/looks.json
+-- (tools/blender/preview.py lineups | faces): every class from E-rank to S-rank in the outfit
+-- "wear my class" gives at that rank, weapon in hand; and heads with every expression and haircut
+if table.find(process.args, "looks") then
+	-- (NOKIT=1: the characters as a place with no kit draws them: rounded parts, a face of parts)
+	local NOKIT = process.env.NOKIT == "1"
+	local looks = { lineups = {}, faces = {} }
+	for _, cls in Looks.CLASSES do
+		local row = { class = cls.id, name = cls.name, rigs = {} }
+		for r = 1, 6 do
+			local id = Looks.classPreset(cls.id, r)
+			local look = Looks.applyPreset(Looks.DEFAULT, id)
+			-- (a haircut each class wears in the pictures: one of the kit's own if the game has it)
+			local cut = ({ fighter = "k_wolf", mage = "k_long_straight", assassin = "k_curtain", tanker = "k_undercut", ranger = "k_ponytail_low", healer = "k_hime" })[cls.id]
+			look.hair = if cut and Looks.find("HAIR", cut) then cut else Looks.DEFAULT.hair
+			look.skin = ({ fighter = "light", mage = "fair", assassin = "olive", tanker = "bronze", ranger = "warm", healer = "porcelain" })[cls.id]
+			local rig = R6Rig.build(look, { rank = r, class = cls.id, smooth = NOKIT, face = if NOKIT then "parts" else "gui" })
+			local p = Looks.find("PRESETS", id)
+			table.insert(row.rigs, { preset = id, name = (p and p.name or id), rank = r, parts = rigParts(rig), face = faceOf(rig, rig.PrimaryPart.CFrame), glow = glowOf(rig, rig.PrimaryPart.CFrame) })
+		end
+		table.insert(looks.lineups, row)
+	end
+	-- (and a row of the draped garments, the kit's ninth set: preview.py lineups:garments)
+	do
+		local row = { class = "garments", name = "Draped garments", rigs = {} }
+		local GARB = {
+			{ "Mage's Robe", { top = "robe", topColor = "navy", trim = "gold", hair = "k_long_straight", skin = "fair" } },
+			{ "Archmage Robe", { top = "archmage", topColor = "violet", trim = "gold", hair = "k_wolf", skin = "light" } },
+			{ "Priest's Vestments", { top = "priest", topColor = "white", trim = "gold", hair = "k_hime", skin = "porcelain" } },
+			{ "Travelling Robe and Cloak", { top = "travel_robe", topColor = "brown", trim = "khaki", hair = "k_curtain", skin = "warm" } },
+			{ "Arming Coat to the Knee", { top = "arming_coat", topColor = "crimson", trim = "gold", hair = "k_undercut", skin = "bronze" } },
+			{ "Hood-Up Cloak", { top = "wayfarer_coat", topColor = "brown", back = "hood_cloak", backColor = "forest", hair = "k_ponytail_low", skin = "olive" } },
+		}
+		for i, g in GARB do
+			local look = table.clone(Looks.DEFAULT)
+			for k, v in g[2] do
+				look[k] = v
+			end
+			if not Looks.find("HAIR", look.hair) then
+				look.hair = Looks.DEFAULT.hair
+			end
+			local rig = R6Rig.build(look, { rank = 3, smooth = NOKIT, face = if NOKIT then "parts" else "gui", weapon = false })
+			table.insert(row.rigs, { preset = "garb" .. i, name = g[1], rank = 3, parts = rigParts(rig), face = faceOf(rig, rig.PrimaryPart.CFrame), glow = glowOf(rig, rig.PrimaryPart.CFrame) })
+		end
+		table.insert(looks.lineups, row)
+	end
+	-- heads: every expression, eye colour, brow and skin across a few looks; every haircut
+	local faceLooks = {}
+	local skins = { "porcelain", "light", "honey", "tan", "umber", "ebony" }
+	for i, f in Looks.FACE do
+		table.insert(faceLooks, { label = f.name, look = { face = f.id, skin = skins[(i - 1) % #skins + 1], eyes = Looks.EYES[(i - 1) % #Looks.EYES + 1].id, brows = Looks.BROWS[(i - 1) % #Looks.BROWS + 1].id, hairDye = Looks.HAIR_DYES[(i % 12) + 2].id, hair = 0, top = "tee", marks = if i % 3 == 0 then Looks.MARKS[i + 1].id else "none" } })
+	end
+	for i, h in Looks.HAIR do
+		if h.kit or (i > 1 and i <= 12) then
+			table.insert(faceLooks, { label = h.name, look = { face = Looks.FACE[(i - 1) % #Looks.FACE + 1].id, skin = skins[(i - 1) % #skins + 1], hair = h.id, hairDye = Looks.HAIR_DYES[(i % 12) + 2].id, top = "tee" } })
+		end
+	end
+	for _, fl in faceLooks do
+		local rig = R6Rig.build(fl.look, { weapon = false, smooth = NOKIT, face = if NOKIT then "parts" else "gui" })
+		table.insert(looks.faces, { name = fl.label, parts = rigParts(rig), face = faceOf(rig, rig.PrimaryPart.CFrame) })
+	end
+	if not fs.isDir("tools/blender/out") then
+		fs.writeDir("tools/blender/out")
+	end
+	local path = process.env.LOOKS_OUT or "tools/blender/out/looks.json"
+	fs.writeFile(path, serde.encode("json", looks, false))
+	print(string.format("wrote %s: %d lineups, %d heads", path, #looks.lineups, #looks.faces))
+	return
+end
+
 local layout = { monsters = {}, weapons = {}, rigs = {}, roles = MeshLibrary.ROLES }
 for r = 1, 6 do
 	for _, kind in Monsters.KINDS[r] do
@@ -521,52 +778,6 @@ for _, w in Weapons.list do
 	table.insert(layout.weapons, { base = w.id, name = w.name, family = w.family, grade = w.grade, parts = partsOf(rig, arm.CFrame, nil, function(p)
 		return string.sub(p.Name, 1, 6) == "Weapon"
 	end) })
-end
--- the face, drawn on the FacePlate's SurfaceGuis (R6Rig): every Frame as a rectangle in the
--- canvas (0..1 from the top left), its turn, colour, opacity and corner radius, so the Blender
--- previews can paint it where the game draws it
-local function faceOf(model, origin)
-	local plate = model:FindFirstChild("FacePlate")
-	if not plate then
-		return nil
-	end
-	local rects = {}
-	local canvas = { 200, 180 }
-	local function walk(parent, px, py, pw, ph, glow)
-		for _, f in parent:GetChildren() do
-			if f:IsA("Frame") then
-				local w, h = f.Size.X.Scale * pw, f.Size.Y.Scale * ph
-				local x = px + f.Position.X.Scale * pw - f.AnchorPoint.X * w
-				local y = py + f.Position.Y.Scale * ph - f.AnchorPoint.Y * h
-				local corner = f:FindFirstChildOfClass("UICorner")
-				-- (a UICorner's scale is of the shorter side, at most half of it: a pill)
-				local short = math.min(w * canvas[1], h * canvas[2])
-				local radius = if corner then math.min(corner.CornerRadius.Scale * short, short / 2) else 0
-				table.insert(rects, {
-					x = x, y = y, w = w, h = h, rot = f.Rotation, glow = glow,
-					color = { math.floor(f.BackgroundColor3.R * 255 + 0.5), math.floor(f.BackgroundColor3.G * 255 + 0.5), math.floor(f.BackgroundColor3.B * 255 + 0.5) },
-					alpha = 1 - f.BackgroundTransparency, radius = radius,
-				})
-				walk(f, x, y, w, h, glow)
-			end
-		end
-	end
-	for _, g in plate:GetChildren() do
-		if g:IsA("SurfaceGui") then
-			canvas = { g.CanvasSize.X, g.CanvasSize.Y }
-			walk(g, 0, 0, 1, 1, g.Name == "Glow")
-		end
-	end
-	local rel = origin:Inverse() * plate.CFrame
-	return { cf = { rel:GetComponents() }, size = { plate.Size.X, plate.Size.Y, plate.Size.Z }, canvas = canvas, rects = rects }
-end
-
--- a rig's parts as the game shows them: the visible ones, and the kit-only ones (R6Rig's
--- KitOnly parts: invisible as parts, drawn only by the kit's mesh: the fists, the hips)
-local function rigParts(rig)
-	return partsOf(rig, rig.PrimaryPart.CFrame, nil, function(part)
-		return part.Transparency < 0.99 or part:GetAttribute("KitOnly") == true
-	end)
 end
 for _, p in Looks.PRESETS do
 	local rig = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, p.id), { rank = 4, weapon = false })

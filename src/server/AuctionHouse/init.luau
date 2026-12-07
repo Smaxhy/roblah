@@ -832,6 +832,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 		v.seller = s.n
 		v.mine = s.s == uid
 		v.leading = s.h == uid and uid ~= 0
+		-- (the detail view's chart: where it started, and the last bids)
+		v.start = s.st
+		v.history = if type(s.bh) == "table" then s.bh else nil
 		return v
 	end
 
