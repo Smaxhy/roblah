@@ -1153,6 +1153,66 @@ local STATES = {
 		end,
 	},
 	{
+		name = "guild-invite",
+		note = "A guild's letter (UI/GuildInvite): a top guild's scout writes to a licensed B-rank Hunter with no guild. The crest in the wax, its tier and grade, the master who signed it, the letter, THE OFFER (role, salary, Gate access, perks, what it's known for), its name over the years, SIGN / SAY NO / ASK FOR MORE.",
+		pack = "BitLeveling",
+		run = function(h)
+			local S = h.S
+			local sim = S.sim
+			local G = S.Content.hunterWorld.guilds
+			h.closeSheets()
+			h.closeEvent()
+			h.clearPending()
+			hunterLife(h, "hunter_b", "fighter")
+			h.admin({ op = "flag", id = "licensed" })
+			local life = h.serverLife()
+			h.assert(life ~= nil, "no life")
+			life.district = "seoul_gangnam"
+			life.queue = {}
+			-- (a world with guilds in it: guild-hud's own picture takes the flag back after this)
+			h.inviteRewritten = life.flags.world_rewritten
+			life.flags.world_rewritten = nil
+			G.ensure(sim, life)
+			local gd = G.state(life)
+			h.assert(gd.guild == nil, "the life is already in a guild")
+			local def = G.byId.ironvale
+			gd.offer = { id = def.id, year = life.year, kind = "recruit" }
+			life.gw.byEvent.gd_recruit = { tokens = { gdOther = def.name, gdOtherShort = def.short, gdOtherMaster = def.master.name, gdOtherTier = string.lower(G.TIERS[def.tier].name) } }
+			h.admin({ op = "event", id = "gd_recruit" })
+			-- (a forced card skips the queue's HunterWorld.onShow, which hands the card its tokens)
+			life.gw.tokens = life.gw.byEvent.gd_recruit.tokens
+			h.pushLife()
+			h.wait(1.6)
+			h.assert(h.find("Letter") ~= nil, "no letter")
+		end,
+	},
+	{
+		name = "guild-invite-offer",
+		note = "The letter, further down: the offer's terms, the perks, what the guild is known for, its reputation over the years.",
+		pack = "BitLeveling",
+		run = function(h)
+			local letter = h.find("Letter")
+			h.assert(letter ~= nil, "no letter")
+			local scroll = letter:FindFirstChild("Body")
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, 260)
+			end
+			h.wait(0.3)
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("GuildInvite").close()
+			end)
+			local life = h.serverLife()
+			if life then
+				life.flags.world_rewritten = h.inviteRewritten
+				local G = h.S.Content.hunterWorld.guilds
+				G.state(life).offer = nil
+			end
+			h.inviteRewritten = nil
+		end,
+	},
+	{
 		name = "guild-hud",
 		note = "The life screen of a Skyforge Hunter: ALERTS (with the unread count) at the top right beside STORE, and the guild beside PARTY where the strip has room.",
 		pack = "BitLeveling",

@@ -9,7 +9,7 @@
 		                                   cross) in its colours, its letter
 		GuildUi.static(id)                 a guild's own entry in GuildList (its history, motto,
 		                                   hall, officers: the long words the view leaves out)
-		GuildUi.trend(parent, points, color, size)   its reputation over the years, as a line
+		GuildUi.trend(parent, points, color, size)   its reputation over the years, a column a year
 		GuildUi.attach({ ctx, hud, gui, call, apply, toast })
 		                                   the pills beside PARTY, and ctx.actions.openAlerts /
 		                                   openGuild / openAuction; a guild's letter (UI/
@@ -71,76 +71,52 @@ function GuildUi.static(id: string?): any?
 	return id and (staticById :: any)[id] or nil
 end
 
--- a reputation line: { { year, rep } } drawn as segments and dots in a frame of `size`. opts:
--- { labels = true (the first and last year, the last number), dots = true, z }
+-- a guild's reputation over the years: { { year, rep } } as a column a year, the last one lit
+-- (all in scale, so it fits whatever frame it's in). opts: { labels = true (the first year, the
+-- last number, the rise or fall), z }
 function GuildUi.trend(parent: Instance?, points: { any }?, color: Color3, size: UDim2, opts: any?): Frame
 	opts = opts or {}
 	local z = opts.z or 1
 	local f = new("Frame", { Name = "Trend", BackgroundTransparency = 1, Size = size, ZIndex = z })
-	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, if opts.labels then 14 else 2), Size = UDim2.new(1, 0, 1, if opts.labels then -30 else -4), ZIndex = z, Parent = f })
+	local top = if opts.labels then 14 else 0
+	local bottom = if opts.labels then 16 else 0
+	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -(top + bottom)), ZIndex = z, Parent = f })
 	local pts = points or {}
-	if #pts >= 2 then
+	local n = #pts
+	if n >= 1 then
 		local lo, hi = 100, 0
 		for _, p in pts do
 			lo = math.min(lo, p[2])
 			hi = math.max(hi, p[2])
 		end
-		lo = math.max(0, lo - 6)
-		hi = math.min(100, hi + 6)
+		lo = math.max(0, lo - 10)
 		local span = math.max(1, hi - lo)
-		-- (drawn in the frame's own pixels once it has them; until then in a nominal 200 x 60)
-		local function draw()
-			for _, c in plot:GetChildren() do
-				c:Destroy()
-			end
-			local W = if plot.AbsoluteSize.X > 4 then plot.AbsoluteSize.X else (opts.width or 200)
-			local H = if plot.AbsoluteSize.Y > 4 then plot.AbsoluteSize.Y else (opts.height or 60)
-			local n = #pts
-			local xy = {}
-			for i, p in pts do
-				local x = (i - 1) / (n - 1) * W
-				local y = (1 - (p[2] - lo) / span) * H
-				xy[i] = Vector2.new(x, y)
-			end
-			for i = 1, n - 1 do
-				local a, b = xy[i], xy[i + 1]
-				local d = b - a
-				local mid = (a + b) / 2
-				new("Frame", {
-					Name = "Seg",
-					AnchorPoint = Vector2.new(0.5, 0.5),
-					Position = UDim2.fromOffset(mid.X, mid.Y),
-					Size = UDim2.fromOffset(d.Magnitude + 1, opts.thick or 2),
-					Rotation = math.deg(math.atan2(d.Y, d.X)),
-					BackgroundColor3 = color,
-					BorderSizePixel = 0,
-					ZIndex = z + 1,
-					Parent = plot,
-				})
-			end
-			if opts.dots ~= false then
-				for i, v in xy do
-					local last = i == n
-					new("Frame", {
-						Name = "Dot",
-						AnchorPoint = Vector2.new(0.5, 0.5),
-						Position = UDim2.fromOffset(v.X, v.Y),
-						Size = UDim2.fromOffset(if last then 8 else 5, if last then 8 else 5),
-						BackgroundColor3 = if last then WHITE else color,
-						BorderSizePixel = 0,
-						ZIndex = z + 2,
-						Parent = plot,
-					}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), new("UIStroke", { Color = color, Thickness = if last then 2 else 0, Transparency = if last then 0 else 1 }) })
-				end
-			end
+		-- a faint floor line
+		new("Frame", { Name = "Floor", BackgroundColor3 = color, BackgroundTransparency = 0.7, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 1), ZIndex = z, Parent = plot })
+		for i, p in pts do
+			local last = i == n
+			local h = math.clamp((p[2] - lo) / span, 0.08, 1)
+			local bar = new("Frame", {
+				Name = "Year",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new((i - 1) / n, 2, 1, 0),
+				Size = UDim2.new(1 / n, -4, h, 0),
+				BackgroundColor3 = if last then color:Lerp(WHITE, 0.25) else color,
+				BackgroundTransparency = if last then 0 else 0.45,
+				BorderSizePixel = 0,
+				ZIndex = z + 1,
+				Parent = plot,
+			}, { new("UICorner", { CornerRadius = UDim.new(0, 3) }) })
+			bar:SetAttribute("Year", p[1])
+			bar:SetAttribute("Rep", p[2])
 		end
-		draw()
-		plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
 		if opts.labels then
-			local first, last = pts[1], pts[#pts]
+			local first, last = pts[1], pts[n]
+			local diff = last[2] - first[2]
+			local word = if diff > 0 then string.format("up %d", diff) elseif diff < 0 then string.format("down %d", -diff) else "level"
+			new("TextLabel", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 12), Text = string.format("REPUTATION · %s SINCE GATE YEAR %d", string.upper(word), first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = f })
 			new("TextLabel", { Name = "From", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "GATE YEAR " .. tostring(first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.faint, ZIndex = z, Parent = f })
-			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "NOW · " .. tostring(last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 10, TextColor3 = color, ZIndex = z, Parent = f })
-			new("TextLabel", { Name = "Top", BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 0, 12), Text = string.format("REPUTATION %d → %d", first[2], last[2]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = string.format("YEAR %d · %d", last[1], last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 10, TextColor3 = color:Lerp(WHITE, 0.25), ZIndex = z, Parent = f })
 		end
 	end
 	if parent then
