@@ -541,6 +541,9 @@ local function clearHand(L: any, arm: BasePart)
 			return
 		end
 		seen[p] = true
+		if not p:GetAttribute("LookHidden") then
+			p:SetAttribute("LookWasT", p.Transparency)
+		end
 		p.Transparency = 1
 		p:SetAttribute("LookHidden", true)
 		for _, x in L.model:GetDescendants() do
@@ -2036,12 +2039,19 @@ end
 
 -- take a look off again (and what bossDetail's kit pieces had put on)
 local function strip(model: Model)
+	local gone = {}
 	for _, x in model:GetDescendants() do
 		if x:GetAttribute("BossPiece") then
-			x:Destroy()
+			table.insert(gone, x)
 		elseif x:IsA("BasePart") and x:GetAttribute("LookHidden") then
-			x.Transparency = 0
+			x.Transparency = tonumber(x:GetAttribute("LookWasT")) or 0
 			x:SetAttribute("LookHidden", nil)
+			x:SetAttribute("LookWasT", nil)
+		end
+	end
+	for _, x in gone do
+		if x.Parent then
+			x:Destroy()
 		end
 	end
 	for _, x in model:GetDescendants() do
