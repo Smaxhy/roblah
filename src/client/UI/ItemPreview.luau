@@ -320,6 +320,24 @@ local function weaponModel(model: Model, gearId: string): ({ BasePart }, any)
 		end
 	end
 	local _ = made
+	-- a pair (twin blades, a sword and shield): the off hand's piece is brought in beside the
+	-- main one, crossed a little, so the two read as one item and not two far corners
+	local off, main = 0, 0
+	for _, d in parts do
+		if d.CFrame.Position.X < -0.6 then
+			off += 1
+		else
+			main += 1
+		end
+	end
+	if off > 0 and main > 0 then
+		local move = CFrame.new(0.95, 0.2, 0.7) * CFrame.Angles(0, 0, math.rad(-28)) * left.CFrame:Inverse()
+		for _, d in parts do
+			if d.CFrame.Position.X < -0.6 then
+				d.CFrame = move * d.CFrame
+			end
+		end
+	end
 	local el = H.Weapons.ELEMENTS[H.Weapons.elementFor(base, enchants)] or H.Weapons.ELEMENTS.none
 	return parts, { base = base, stars = stars, shiny = shiny, enchants = enchants, element = el }
 end
