@@ -6,7 +6,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local ROCK, IRON, BOLT = rgb(50, 50, 60), rgb(70, 70, 80), rgb(200, 210, 255)
+	local ROCK, IRON, BOLT = rgb(28, 28, 38), rgb(70, 70, 80), rgb(200, 210, 255)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(60, 10, 20) else rgb(30, 26, 50), if b.red then rgb(120, 30, 40) else rgb(70, 64, 110))
 		local r = b.rand
@@ -23,9 +23,9 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Scoured Ledge", "The Iron Rods", "The Cairn Path", "The Last Shelf" }, boss = "The Summit", ["break"] = "The Struck Ledge" },
-		floor = { rgb(64, 64, 74), M.Slate },
-		wall = { rgb(44, 44, 54), M.Basalt },
-		trim = { rgb(80, 80, 96), M.Slate },
+		floor = { rgb(26, 26, 36), M.Slate },
+		wall = { rgb(34, 34, 44), M.Basalt },
+		trim = { rgb(96, 96, 124), M.Slate },
 		light = rgb(190, 200, 255),
 		bright = 3.6,
 		sky = true,
@@ -51,7 +51,7 @@ return function(K)
 			b:allWalls(room, 15, function(base, i, _n, side)
 				local tall = side == "left" or side == "right"
 				local h = if tall then r(room.H * 0.5, room.H + 4) else r(10, 18)
-				b:solid(V3(r(10, 14), h, r(4, 6)), base * CFrame.new(r(-1, 1), h / 2 - 1, -2.5) * CFrame.Angles(0, r(-0.2, 0.2), r(-0.08, 0.08)), ROCK:Lerp(rgb(30, 30, 40), r()), M.Basalt, { name = "Crag", role = "rock_spire" })
+				b:solid(V3(r(10, 14), h, r(4, 6)), base * CFrame.new(r(-1, 1), h / 2 - 1, -2.5) * CFrame.Angles(0, r(-0.2, 0.2), r(-0.08, 0.08)), ROCK:Lerp(rgb(22, 22, 30), r()), M.Basalt, { name = "Crag", role = "rock_spire" })
 				if tall and (i + room.index) % 3 == 0 then
 					local at = (base * CFrame.new(r(-3, 3), 0, -6.5)).Position
 					b:post(at, r(18, 26), 0.8, IRON, M.Metal, { name = "Rod", role = "lightning_rod" })
@@ -68,7 +68,7 @@ return function(K)
 				b:deco(V3(room.W * 0.8, 0.3, 0.3), room:cf(r(-6, 6), r(16, room.H - 4), r(14, room.D - 14)) * CFrame.Angles(0, r(-0.3, 0.3), 0.3), pale(BOLT, 0.3), M.Glass, { transparency = 0.6, name = "Rain" })
 			end
 			for _ = 1, 4 do
-				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(8, 14), rgb(80, 90, 120), M.Glass, 0.2)
+				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(8, 14), rgb(44, 50, 72), M.Glass, 0.2)
 			end
 			-- a scorch mark where it struck last
 			b:disc(room:at(r(-room.W / 4, room.W / 4), 0, room.D * 0.5), 18, rgb(24, 22, 26), M.Basalt, 0)

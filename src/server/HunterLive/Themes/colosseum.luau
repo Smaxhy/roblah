@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local STONE, TIER, CLOTH = rgb(154, 142, 120), rgb(135, 123, 102), rgb(170, 40, 40)
+	local STONE, TIER, CLOTH = rgb(88, 78, 64), rgb(74, 66, 54), rgb(170, 40, 40)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(110, 20, 20) else rgb(50, 80, 120), if b.red then rgb(170, 60, 50) else rgb(130, 120, 100))
 		-- the sun, high over the far end
@@ -18,9 +18,9 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Holding Pens", "The Practice Sand", "The Champions' Tunnel", "The Lower Ring" }, boss = "The Great Arena", ["break"] = "The Broken Stands" },
-		floor = { rgb(74, 64, 46), M.Sand },
-		wall = { rgb(82, 74, 61), M.Sandstone },
-		trim = { rgb(150, 136, 110), M.Sandstone },
+		floor = { rgb(48, 40, 30), M.Sand },
+		wall = { rgb(50, 44, 36), M.Sandstone },
+		trim = { rgb(140, 120, 90), M.Sandstone },
 		light = rgb(255, 240, 210),
 		bright = 3.4,
 		sky = true,
@@ -69,7 +69,7 @@ return function(K)
 			end
 			-- awnings stretched overhead on ropes
 			for k = 1, 3 do
-				b:deco(V3(room.W * 0.3, 0.4, room.D * 0.16), room:cf((k - 2) * room.W * 0.3, room.H - 4, room.D * 0.5) * CFrame.Angles(0, 0, (k - 2) * 0.1), if k % 2 == 0 then CLOTH else rgb(230, 220, 200), M.Fabric, { transparency = 0.2, name = "Velarium", role = "awning" })
+				b:deco(V3(room.W * 0.3, 0.4, room.D * 0.16), room:cf((k - 2) * room.W * 0.3, room.H - 4, room.D * 0.5) * CFrame.Angles(0, 0, (k - 2) * 0.1), if k % 2 == 0 then CLOTH else rgb(196, 180, 150), M.Fabric, { transparency = 0.2, name = "Velarium", role = "awning" })
 			end
 		end,
 		boss = function(b: any, room: any)

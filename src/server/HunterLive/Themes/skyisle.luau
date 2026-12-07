@@ -6,9 +6,9 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local GRASS, ROCK, CLOUD, WATER = rgb(68, 105, 57), rgb(90, 82, 75), rgb(150, 156, 170), rgb(120, 180, 220)
+	local GRASS, ROCK, CLOUD, WATER = rgb(32, 54, 28), rgb(44, 40, 36), rgb(96, 102, 124), rgb(50, 100, 150)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(50, 80, 130), if b.red then rgb(200, 90, 80) else rgb(110, 130, 160))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(120, 30, 30) else rgb(42, 70, 118), if b.red then rgb(200, 90, 80) else rgb(92, 112, 146))
 		local r = b.rand
 		-- the sea of cloud far below, other islands floating far off
 		b:deco(V3(size.X, 2, size.Z), CFrame.new(mid.X, rooms[1].floorY - 70, mid.Z), CLOUD, M.Neon, { transparency = 0.15, name = "CloudSea" })
@@ -20,9 +20,9 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The First Isle", "The Chain Crossing", "The Falling Water", "The Windward Isle" }, boss = "The Roc's Crown", ["break"] = "The Broken Isle" },
-		floor = { rgb(54, 80, 44), M.Grass },
-		wall = { rgb(84, 78, 72), M.Slate },
-		trim = { rgb(110, 100, 92), M.Slate },
+		floor = { rgb(24, 40, 21), M.Grass },
+		wall = { rgb(38, 34, 32), M.Slate },
+		trim = { rgb(70, 62, 58), M.Slate },
 		light = rgb(255, 250, 230),
 		bright = 3.8,
 		sky = true,
@@ -70,7 +70,7 @@ return function(K)
 			-- wisps of cloud drifting through
 			for _ = 1, 3 do
 				local s = r(14, 26)
-				b:deco(V3(s, s * 0.4, s), room:cf(r(-room.W / 3, room.W / 3), r(18, room.H - 4), r(14, room.D - 14)), CLOUD, M.Neon, { transparency = 0.7, name = "Cloud" })
+				b:deco(V3(s, s * 0.4, s), room:cf(r(-room.W / 3, room.W / 3), r(18, room.H - 4), r(14, room.D - 14)), CLOUD, M.Neon, { transparency = 0.8, name = "Cloud" })
 			end
 		end,
 		boss = function(b: any, room: any)

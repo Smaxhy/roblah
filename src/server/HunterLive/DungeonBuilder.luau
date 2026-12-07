@@ -812,13 +812,13 @@ end
 -- CAVERN: limestone, stalactites, crystal growing out of every wall
 THEMES.cavern = {
 	names = { halls = { "The Lower Galleries", "The Dripping Hall", "The Crystal Vein", "The Long Dark" }, boss = "The Warren's Heart", ["break"] = "The Hollow" },
-	floor = { rgb(84, 76, 70), M.Slate },
-	wall = { rgb(60, 55, 58), M.Slate },
-	roof = { rgb(40, 38, 46), M.Slate },
+	floor = { rgb(60, 54, 52), M.Slate },
+	wall = { rgb(46, 42, 46), M.Slate },
+	roof = { rgb(30, 28, 36), M.Slate },
 	light = rgb(96, 208, 255),
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local rock, deep = rgb(76, 70, 68), rgb(46, 43, 52)
+		local rock, deep = rgb(58, 52, 52), rgb(34, 32, 42)
 		local glow = room.S.light
 		-- the walls are rock, not masonry: masses of it down both sides and across the ends
 		b:allWalls(room, 15, function(base, i, _n, side)
@@ -856,7 +856,7 @@ THEMES.cavern = {
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		-- a growth of crystal in the roof
 		local top = room.floorY + room.H
-		b:deco(V3(8, top - at.Y - 6, 8), CFrame.new(at.X, (top + at.Y + 6) / 2, at.Z) * CFrame.Angles(0, b.rand(0, 1.5), 0), rgb(46, 43, 52), M.Slate, { name = "RoofRock" })
+		b:deco(V3(8, top - at.Y - 6, 8), CFrame.new(at.X, (top + at.Y + 6) / 2, at.Z) * CFrame.Angles(0, b.rand(0, 1.5), 0), rgb(34, 32, 42), M.Slate, { name = "RoofRock" })
 		b:deco(V3(1.6, 5, 1.6), CFrame.new(at + V3(1.6, 4.4, 0.8)) * CFrame.Angles(0.5, 0, 0.3), pale(room.S.light, 0.3), M.Neon, { name = "RoofCrystal" })
 		return b:deco(V3(2.4, 8, 2.4), CFrame.new(at + V3(0, 3, 0)) * CFrame.Angles(b.rand(-0.15, 0.15), 0.6, b.rand(-0.15, 0.15)), pale(room.S.light, 0.15), M.Neon, { name = "RoofCrystal" })
 	end,
@@ -1117,16 +1117,16 @@ THEMES.fort = {
 -- CRYPT: vaults on square piers, stone coffins down the walls, candles, a cold light
 THEMES.crypt = {
 	names = { halls = { "The Ossuary", "The Hall of Lids", "The Long Vault", "The Quiet Rows" }, boss = "The Captain's Tomb", ["break"] = "The Open Vault" },
-	floor = { rgb(72, 76, 90), M.Cobblestone },
-	wall = { rgb(98, 102, 116), M.Brick },
-	roof = { rgb(50, 52, 64), M.Slate },
-	trim = { rgb(58, 60, 72), M.Slate },
-	bands = { { 17, 1.6, rgb(62, 64, 78), M.Slate } },
+	floor = { rgb(48, 50, 60), M.Cobblestone },
+	wall = { rgb(64, 66, 78), M.Brick },
+	roof = { rgb(32, 34, 42), M.Slate },
+	trim = { rgb(40, 42, 52), M.Slate },
+	bands = { { 17, 1.6, rgb(44, 46, 56), M.Slate } },
 	light = rgb(130, 232, 204),
 	door = "slab",
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local stone, bone = rgb(84, 88, 102), rgb(178, 180, 170)
+		local stone, bone = rgb(58, 60, 72), rgb(178, 180, 170)
 		for side = -1, 1, 2 do
 			b:brazier(room:cf(side * 21, 0, room.D) * CFrame.Angles(0, math.pi, 0), room.S.light, 5, 6)
 		end
@@ -1161,7 +1161,7 @@ THEMES.crypt = {
 			end
 		end)
 		-- a way of worn flags down the middle
-		b:flat(room, 0, room.D / 2, 14, room.D - 4, rgb(92, 96, 108), M.Slate)
+		b:flat(room, 0, room.D / 2, 14, room.D - 4, rgb(62, 64, 74), M.Slate)
 		b:ends(room, 22, function(base)
 			b:glow((base * CFrame.new(0, 10, -1)).Position, 1, candle, 28, 1.3, nil, "candle")
 			b:deco(V3(8, 13, 0.5), base * CFrame.new(0, 9, -0.3), rgb(20, 22, 28), M.Slate, { name = "Niche" })
@@ -1175,7 +1175,7 @@ THEMES.crypt = {
 		return b:deco(V3(0.9, 6.4, 6.4), CFrame.new(at + V3(0, 0.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), pale(room.S.light, 0.3), M.Neon, { shape = CYL, transparency = 0.15, name = "CandleRing", role = "flame_ring" })
 	end,
 	boss = function(b: any, room: any)
-		local stone, bone = rgb(72, 76, 90), rgb(178, 180, 170)
+		local stone, bone = rgb(50, 52, 62), rgb(178, 180, 170)
 		-- the great tomb against the far wall, two watchers of stone, a round window of cold light
 		b:solid(V3(22, 5, 9), room:cf(0, 2.5, room.D - 5), dark(stone, 0.2), M.Slate, { name = "Tomb", role = "sarcophagus" })
 		b:solid(V3(18, 3, 6.5), room:cf(0, 6.5, room.D - 5), bone:Lerp(stone, 0.4), M.Slate, { name = "Tomb", cover = true })
@@ -1195,21 +1195,21 @@ THEMES.crypt = {
 -- RUIN: a drowned temple: black water over the floor, broken columns, light coming up through it
 THEMES.ruin = {
 	names = { halls = { "The Sunken Court", "The Drowned Stair", "The Colonnade", "The Tide Hall" }, boss = "The Altar of the Deep", ["break"] = "The Flooded Court" },
-	floor = { rgb(96, 104, 98), M.Limestone },
-	wall = { rgb(126, 124, 106), M.Sandstone },
-	roof = { rgb(54, 62, 62), M.Slate },
-	trim = { rgb(92, 92, 80), M.Sandstone },
-	bands = { { -7, 3, rgb(88, 86, 72), M.Sandstone } },
+	floor = { rgb(60, 66, 62), M.Limestone },
+	wall = { rgb(82, 80, 68), M.Sandstone },
+	roof = { rgb(36, 42, 44), M.Slate },
+	trim = { rgb(64, 64, 56), M.Sandstone },
+	bands = { { -7, 3, rgb(60, 58, 48), M.Sandstone } },
 	light = rgb(90, 232, 214),
 	door = "slab",
-	doorColor = rgb(108, 108, 94),
+	doorColor = rgb(78, 78, 68),
 	doorMaterial = M.Sandstone,
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local stone, moss = rgb(140, 138, 118), rgb(66, 104, 72)
+		local stone, moss = rgb(78, 76, 64), rgb(66, 104, 72)
 		local water = room.S.light
 		-- water over everything, ankle deep (it is only seen)
-		b:deco(V3(room.W, 0.12, room.D), room:cf(0, 0.28, room.D / 2), rgb(26, 70, 78), M.Glass, { transparency = 0.45, name = "Water" })
+		b:deco(V3(room.W, 0.12, room.D), room:cf(0, 0.28, room.D / 2), rgb(18, 52, 60), M.Glass, { transparency = 0.45, name = "Water" })
 		-- columns down both sides, some standing, some broken, a drum fallen beside them
 		b:sides(room, 16, function(base, i)
 			local whole = (i + room.index) % 3 ~= 0
@@ -1233,18 +1233,18 @@ THEMES.ruin = {
 			b:disc(room:at(r(-room.W / 3, room.W / 3), 0.12, r(18, room.D - 18)), r(8, 16), water, M.Neon, 0.55)
 		end
 		for _ = 1, 2 do
-			b:shaft(room:at(r(-room.W / 4, room.W / 4), 0, r(24, room.D - 24)), room.H, r(8, 12), pale(water, 0.5), r(-0.1, 0.1))
+			b:shaft(room:at(r(-room.W / 4, room.W / 4), 0, r(24, room.D - 24)), room.H, r(8, 12), water, r(-0.1, 0.1))
 		end
 	end,
 	hang = function(b: any, room: any, at: Vector3): BasePart
 		-- a block of the old roof, hung with what glows down here
 		local top = room.floorY + room.H
-		b:deco(V3(9, top - at.Y - 4, 9), CFrame.new(at.X, (top + at.Y + 4) / 2, at.Z), rgb(54, 62, 62), M.Slate, { name = "RoofBlock" })
+		b:deco(V3(9, top - at.Y - 4, 9), CFrame.new(at.X, (top + at.Y + 4) / 2, at.Z), rgb(36, 42, 44), M.Slate, { name = "RoofBlock" })
 		b:deco(V3(1.2, 6, 1.2), CFrame.new(at + V3(2, 1, 1.6)), rgb(66, 104, 72), M.Grass, { name = "Moss" })
 		return b:deco(V3(3.4, 3.4, 3.4), CFrame.new(at + V3(0, 2, 0)), pale(room.S.light, 0.15), M.Neon, { shape = BALL, name = "GlowBloom" })
 	end,
 	boss = function(b: any, room: any)
-		local stone = rgb(140, 138, 118)
+		local stone = rgb(78, 76, 64)
 		-- the altar on its stair against the far wall, the feet of two colossi, the great seal
 		b:solid(V3(42, 1.6, 10), room:cf(0, 0.8, room.D - 5), dark(stone, 0.15), M.Sandstone, { name = "Altar", role = "dais_step" })
 		b:solid(V3(30, 1.6, 7), room:cf(0, 2.4, room.D - 3.5), dark(stone, 0.08), M.Sandstone, { name = "Altar", role = "dais_step" })
@@ -1718,14 +1718,14 @@ local function ridgeSky(b: any, rooms: { any })
 	local r = b.rand
 	for side = -1, 1, 2 do
 		for k = 1, 3 do
-			b:deco(V3(8, r(8, 14), size.Z * r(0.3, 0.5)), CFrame.new(mid.X + side * (size.X / 2 - 14 - k * 6), mid.Y - 30 - k * 9, mid.Z + r(-60, 60)), rgb(226, 170, 150), M.Neon, { transparency = 0.6, name = "Cloud" })
+			b:deco(V3(8, r(8, 14), size.Z * r(0.3, 0.5)), CFrame.new(mid.X + side * (size.X / 2 - 14 - k * 6), mid.Y - 30 - k * 9, mid.Z + r(-60, 60)), rgb(176, 112, 100), M.Neon, { transparency = 0.6, name = "Cloud" })
 		end
 	end
 end
 THEMES.ridge = {
 	names = { halls = { "The Goat Path", "The Wind Stair", "The Bone Ledge", "The High Shelf" }, boss = "The Eyrie", ["break"] = "The Ledge" },
-	floor = { rgb(44, 36, 40), M.Slate },
-	wall = { rgb(42, 34, 38), M.Rock },
+	floor = { rgb(32, 26, 30), M.Slate },
+	wall = { rgb(30, 24, 28), M.Rock },
 	trim = { rgb(156, 112, 88), M.Rock },
 	light = rgb(255, 176, 150),
 	bright = 3,
@@ -1733,7 +1733,7 @@ THEMES.ridge = {
 	skybox = ridgeSky,
 	dress = function(b: any, room: any)
 		local r = b.rand
-		local rock, wood = rgb(58, 46, 50), rgb(74, 58, 46)
+		local rock, wood = rgb(42, 33, 37), rgb(74, 58, 46)
 		-- spires of rock all round, taller than the walls, leaning the way the wind goes
 		b:allWalls(room, 14, function(base, i, _n, side)
 			local h = r(room.H * 0.6, room.H + 14)
@@ -2874,12 +2874,12 @@ local GATE_DETAIL = 0.83
 DungeonBuilder.DETAIL_SHARE = DETAIL_SHARE
 DungeonBuilder.GATE_DETAIL = GATE_DETAIL
 local DETAIL: { [string]: any } = {
-	cavern = { floor = "cracks", scatter = { "rubble", "shards" }, ceiling = "points" },
+	cavern = { floor = "cracks", scatter = { "rubble", "shards" }, ceiling = "points", pool = Color3.fromRGB(255, 110, 190) },
 	mine = { floor = "cracks", scatter = { "rubble", "crates" }, ceiling = "beams" },
 	nest = { floor = "strands", scatter = { "bones", "pebbles" }, ceiling = "webs" },
 	fort = { floor = "planks", centre = "hearth", scatter = { "crates", "pots" } },
-	crypt = { floor = "flags", centre = "runes", scatter = { "bones", "candles" }, ceiling = "chains" },
-	ruin = { floor = "tiles", centre = "mosaic", scatter = { "rubble", "kelp" } },
+	crypt = { floor = "flags", centre = "runes", scatter = { "bones", "candles" }, ceiling = "chains", pool = Color3.fromRGB(255, 160, 80) },
+	ruin = { floor = "tiles", centre = "mosaic", scatter = { "rubble", "kelp" }, pool = Color3.fromRGB(255, 196, 100) },
 	grove = { floor = "moss", scatter = { "leaves", "shrooms" }, ceiling = "roots" },
 	ice = { floor = "frost", centre = "pool", scatter = { "shards", "drift" }, ceiling = "ribs", pool = Color3.fromRGB(90, 170, 255) },
 	forge = { floor = "grates", centre = "runes", scatter = { "scrap", "embers" }, ceiling = "chains" },
@@ -2895,38 +2895,38 @@ local DETAIL: { [string]: any } = {
 	den = { floor = "straw", centre = "hearth", scatter = { "bones", "pebbles" }, ceiling = "roots" },
 	subway = { floor = "tiles", scatter = { "scrap", "puddle" }, ceiling = "pipes", pool = Color3.fromRGB(120, 220, 170) },
 	graveyard = { floor = "flags", scatter = { "leaves", "candles" }, pool = Color3.fromRGB(140, 120, 255) },
-	bog = { floor = "puddles", scatter = { "kelp", "pebbles" } },
+	bog = { floor = "puddles", scatter = { "kelp", "pebbles" }, pool = Color3.fromRGB(255, 180, 80) },
 	coral = { floor = "ripples", centre = "pool", scatter = { "kelp", "coins" }, pool = Color3.fromRGB(60, 200, 220) },
 	bamboo = { floor = "leaves", scatter = { "pebbles", "leaves" }, pool = Color3.fromRGB(255, 170, 90) },
 	thornmaze = { floor = "roots", scatter = { "leaves", "pebbles" }, pool = Color3.fromRGB(255, 90, 130) },
 	burrows = { floor = "ripples", scatter = { "bones", "pebbles" }, ceiling = "roots", pool = Color3.fromRGB(255, 150, 60) },
 	tomb = { floor = "tiles", centre = "mosaic", scatter = { "pots", "rubble" }, ceiling = "beams", pool = Color3.fromRGB(80, 170, 255) },
-	quarry = { floor = "cracks", scatter = { "rubble", "pebbles" } },
-	jungle = { floor = "moss", centre = "mosaic", scatter = { "leaves", "rubble" } },
+	quarry = { floor = "cracks", scatter = { "rubble", "pebbles" }, pool = Color3.fromRGB(255, 150, 60) },
+	jungle = { floor = "moss", centre = "mosaic", scatter = { "leaves", "rubble" }, pool = Color3.fromRGB(110, 255, 150) },
 	manor = { floor = "planks", scatter = { "candles", "books" }, ceiling = "beams" },
 	clockwork = { floor = "grates", scatter = { "gears", "scrap" }, ceiling = "pipes" },
 	roots = { floor = "roots", scatter = { "shrooms", "leaves" }, ceiling = "roots" },
 	warcamp = { floor = "straw", centre = "hearth", scatter = { "crates", "rubble" } },
-	colosseum = { floor = "ripples", centre = "compass", scatter = { "pebbles", "rubble" } },
-	drowned = { floor = "tiles", scatter = { "rubble", "kelp" } },
-	crevasse = { floor = "frost", scatter = { "shards", "drift" } },
+	colosseum = { floor = "ripples", centre = "compass", scatter = { "pebbles", "rubble" }, pool = Color3.fromRGB(255, 110, 70) },
+	drowned = { floor = "tiles", scatter = { "rubble", "kelp" }, pool = Color3.fromRGB(80, 210, 220) },
+	crevasse = { floor = "frost", scatter = { "shards", "drift" }, pool = Color3.fromRGB(90, 150, 255) },
 	sanctum = { floor = "tiles", centre = "runes", scatter = { "petals" }, ceiling = "ribs" },
 	saltflat = { floor = "salt", scatter = { "salt", "pebbles" }, pool = Color3.fromRGB(255, 150, 90) },
 	library = { floor = "planks", scatter = { "books", "candles" }, ceiling = "beams" },
-	citadel = { floor = "frost", centre = "runes", scatter = { "shards" }, ceiling = "ribs" },
+	citadel = { floor = "frost", centre = "runes", scatter = { "shards" }, ceiling = "ribs", pool = Color3.fromRGB(130, 140, 255) },
 	lavatube = { floor = "veins", scatter = { "embers", "rubble" }, ceiling = "points" },
-	cathedral = { floor = "checker", centre = "mosaic", scatter = { "candles" } },
+	cathedral = { floor = "checker", centre = "mosaic", scatter = { "candles" }, pool = Color3.fromRGB(255, 120, 210) },
 	obsidian = { scatter = { "glass", "rubble" }, ceiling = "chains" },
-	mirror = { floor = "checker", scatter = { "glass", "candles" }, ceiling = "chains" },
+	mirror = { floor = "checker", scatter = { "glass", "candles" }, ceiling = "chains", pool = Color3.fromRGB(190, 110, 255) },
 	roost = { floor = "cracks", scatter = { "feathers", "bones" } },
-	skyisle = { floor = "moss", scatter = { "pebbles", "feathers" } },
+	skyisle = { floor = "moss", scatter = { "pebbles", "feathers" }, pool = Color3.fromRGB(255, 210, 120) },
 	giant = { floor = "planks", centre = "hearth", scatter = { "crates", "pots" }, ceiling = "beams" },
 	caldera = { floor = "veins", scatter = { "embers", "rubble" } },
-	stormpeak = { floor = "puddles", scatter = { "pebbles", "rubble" } },
+	stormpeak = { floor = "puddles", scatter = { "pebbles", "rubble" }, pool = Color3.fromRGB(150, 120, 255) },
 	lichtower = { floor = "tiles", centre = "runes", scatter = { "candles", "bones" }, ceiling = "chains" },
 	bastion = { floor = "grates", scatter = { "scrap", "gears" }, ceiling = "chains" },
-	starfall = { floor = "veins", scatter = { "shards", "rubble" } },
-	rift = { floor = "stars", scatter = { "shards" } },
+	starfall = { floor = "veins", scatter = { "shards", "rubble" }, pool = Color3.fromRGB(120, 255, 210) },
+	rift = { floor = "stars", scatter = { "shards" }, pool = Color3.fromRGB(255, 90, 200) },
 	celestial = { floor = "tiles", centre = "compass", scatter = { "petals" }, pool = Color3.fromRGB(255, 200, 110) },
 }
 DungeonBuilder.DETAIL = DETAIL
