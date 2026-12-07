@@ -1,0 +1,556 @@
+--[[
+	THE HUNTERS' OWN MOVES, LAYERED OVER ROBLOX'S ANIMATIONS (BitLeveling, client).
+
+	Roblox's Animator plays the R6 walk, run, jump and idle on every character (client/HunterLive
+	plays them on yours; they replicate). Here, each frame, every Hunter near the camera gets a
+	little more on top, the way client/MonsterAnim moves the monsters' joints:
+
+	  idle         the chest rises and falls; the head drifts
+	  run          the body leans into the run, more the faster it goes
+	  stance       in a fight (locked on, a blow in the last few seconds, blocking, in a dungeon or
+	               a duel) the body takes its weapon's stance (STANCES):
+	                 blade (one-handed), twohand, dual, spear, bow, staff, shield, fists
+	               full while standing, a little of it while running
+	  guard        blocking: the guard comes up (the shield, or the weapon across the body)
+	  swing        each blow the server announces (fx "swing", "plunge") is a pose in the weapon's
+	               style (SWINGS: slash, smash, thrust, punch, bash, lash, shot, throw, spell, gust,
+	               heal), alternating with the combo's step, peaking as the blow lands
+	  wind-up      a heavy blow being wound up (fx "windup"): drawn back, low, for its time
+	  dodge        a roll (fx "dodge"): tucked, turned over once the way it goes
+	  recoil       a blow taken (fx "hit" / "dmg" on a player): the body jolts back
+	  victory      a room cleared, a duel won: a fist raised, the head up
+
+	HOW IT LAYERS. It never fights the Animator: the Animator writes each Motor6D's Transform, and
+	this only ever sets the joints' C0 to their own built C0 times a small turn (Part1 = Part0 * C0 *
+	Transform * C1^-1), so both apply, and when nothing is layered C0 goes back to exactly what it
+	was built with (PlayerAnim.release puts every joint back). Nothing is sent to the server: C0
+	set here is this client's own, and every client animates every Hunter it can see.
+
+	CHEAP. Hunters past 140 studs from the camera are left alone (their C0 put back); past 60 they
+	update every other frame; a joint whose offset is nothing isn't touched.
+
+		PlayerAnim.start()                    on the live client (client/HunterLive)
+		PlayerAnim.on(d)                      the server's fx: swing, windup, dodge, hit, dmg, block...
+		PlayerAnim.lockOn(on)                 your lock-on (client/HunterLive)
+		PlayerAnim.victory(model)             a victory pose
+		PlayerAnim.attach(model) / release(model) / step(dt)   (tests drive it by hand)
+		PlayerAnim.kindOf(family) -> stance   PlayerAnim.STANCES, SWINGS, KINDS
+]]
+
+local PlayerAnim = {}
+
+local JOINTS = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip" }
+PlayerAnim.JOINTS = JOINTS
+local FAR, NEAR = 140, 60
+local COMBAT_HOLD = 5 -- seconds a fight's stance holds after the last blow
+
+-- the stance each weapon family fights in (Hunter/Weapons families; anything else: blade)
+PlayerAnim.KINDS = {
+	sword = "blade", katana = "blade", rapier = "blade", dagger = "blade", cleaver = "blade", whip = "blade", chainblade = "blade",
+	kunai = "blade", mace = "blade", flail = "blade", axe = "blade",
+	greatsword = "twohand", odachi = "twohand", greataxe = "twohand", warhammer = "twohand", hammer = "twohand",
+	scythe = "twohand", halberd = "twohand", glaive = "twohand",
+	twinswords = "dual", axes = "dual", daggers = "dual", sai = "dual", kusarigama = "dual", chakram = "dual",
+	spear = "spear", trident = "spear", lance = "spear", javelin = "spear",
+	bow = "bow", longbow = "bow", crossbow = "bow", arbalest = "bow",
+	staff = "staff", wand = "staff", orb = "staff", crystal = "staff", tome = "staff", codex = "staff", tablet = "staff",
+	warfan = "staff", censer = "staff", thurible = "staff", bell = "staff", rod = "staff", scepter = "staff", crescent = "staff",
+	shield = "shield", buckler = "shield", towershield = "shield",
+	gauntlets = "fists", claws = "fists", katar = "fists",
+}
+PlayerAnim.STANCE_KINDS = { "blade", "twohand", "dual", "spear", "bow", "staff", "shield", "fists" }
+function PlayerAnim.kindOf(family: string?): string
+	if family == nil or family == "" then
+		return "fists"
+	end
+	return PlayerAnim.KINDS[family] or "blade"
+end
+
+--[[ A pose is a set of turns, in degrees, on the body's own terms (the same for every rig):
+		root = { lean (+ forward), twist (+ the chest turns to its right), roll, drop (studs: R6 legs
+		         don't bend, so only a roll drops far) }
+		neck = { nod (+ down), turn (+ to its right), tilt }
+		ra / la = { fwd (+ the arm swings forward), out (+ out to the side), twist }
+		rl / ll = { fwd (+ the leg swings forward), out }
+	Joint frames differ left and right (R6's mirrored joints): toC0 turns these into each joint's own. ]]
+local STANCES = {
+	-- (a right-handed blade: the right side forward; the bow, the spear, the shield and the fists:
+	-- the left side forward, the way an archer, a pikeman and a boxer stand)
+	blade = { root = { 6, -18, 0, 0 }, neck = { 0, 16, 0 }, ra = { 38, 8, 0 }, la = { 18, 18, 0 }, rl = { 10, 4 }, ll = { -8, 4 } },
+	twohand = { root = { 9, -22, 0, 0.02 }, neck = { -2, 20, 0 }, ra = { 46, -16, 0 }, la = { 52, -24, 0 }, rl = { 12, 8 }, ll = { -12, 8 } },
+	dual = { root = { 11, 4, 0, 0.03 }, neck = { -4, -4, 0 }, ra = { 34, 26, 0 }, la = { 34, 26, 0 }, rl = { -10, 10 }, ll = { 10, 10 } },
+	spear = { root = { 6, 32, 0, 0 }, neck = { 0, -30, 0 }, ra = { -6, 10, 0 }, la = { 56, -12, 0 }, rl = { -14, 6 }, ll = { 16, 6 } },
+	bow = { root = { 2, 58, 0, 0 }, neck = { 0, -54, 0 }, ra = { 76, -26, 0 }, la = { 86, 6, 0 }, rl = { -8, 10 }, ll = { 8, 10 } },
+	staff = { root = { 3, 10, 0, 0 }, neck = { -2, -10, 0 }, ra = { 26, 10, 0 }, la = { 30, -16, 0 }, rl = { -6, 4 }, ll = { 8, 4 } },
+	shield = { root = { 8, 14, 0, 0.02 }, neck = { 0, -14, 0 }, ra = { 12, 18, 0 }, la = { 62, -22, 0 }, rl = { -12, 6 }, ll = { 14, 6 } },
+	fists = { root = { 8, 20, 0, 0.02 }, neck = { -2, -18, 0 }, ra = { 52, -22, 0 }, la = { 60, -16, 0 }, rl = { -12, 6 }, ll = { 14, 6 } },
+}
+PlayerAnim.STANCES = STANCES
+-- a guard up while blocking (over the stance)
+local GUARDS = {
+	shield = { ra = { 10, 10, 0 }, la = { 86, -30, 0 }, root = { 10, 10, 0, 0.03 } },
+	bow = { ra = { 40, -30, 0 }, la = { 70, -30, 0 }, root = { 8, 20, 0, 0.03 } },
+	other = { ra = { 78, -38, 0 }, la = { 72, -34, 0 }, root = { 10, 12, 0, 0.03 } },
+}
+-- a blow in each style: { from, to } poses, the strike from one to the other (the combo's even
+-- steps are mirrored where that makes a backhand). A twist + turns the chest to its right: a
+-- right-handed blow winds up turned right and strikes turning left.
+local SWINGS = {
+	slash = { from = { root = { 0, 30, 0 }, ra = { 150, 30, 0 }, la = { 20, 10, 0 } }, to = { root = { 14, -34, 0 }, ra = { 50, -46, 0 }, la = { -10, 20, 0 } } },
+	smash = { from = { root = { -12, 0, 0 }, ra = { 170, 0, 0 }, la = { 165, -6, 0 } }, to = { root = { 26, -4, 0, 0.12 }, ra = { 36, -8, 0 }, la = { 34, -10, 0 } } },
+	thrust = { from = { root = { -4, 22, 0 }, ra = { 10, 6, 0 }, la = { 30, 10, 0 } }, to = { root = { 16, -26, 0, 0.04 }, ra = { 92, -6, 0 }, la = { -6, 20, 0 } } },
+	punch = { from = { root = { 0, 18, 0 }, ra = { 30, -10, 0 }, la = { 60, -16, 0 } }, to = { root = { 10, -24, 0, 0.03 }, ra = { 94, -8, 0 }, la = { 30, 10, 0 } } },
+	bash = { from = { root = { -4, -12, 0 }, ra = { 10, 10, 0 }, la = { 40, -10, 0 } }, to = { root = { 16, 18, 0, 0.04 }, ra = { 20, 20, 0 }, la = { 96, -20, 0 } } },
+	lash = { from = { root = { -6, 24, 0 }, ra = { 165, 20, 0 }, la = { 10, 14, 0 } }, to = { root = { 12, -22, 0 }, ra = { 66, -10, 0 }, la = { 0, 18, 0 } } },
+	shot = { from = { root = { 0, 58, 0 }, ra = { 80, -30, 0 }, la = { 88, 6, 0 } }, to = { root = { -4, 54, 0 }, ra = { 70, 26, 0 }, la = { 90, 8, 0 } } },
+	throw = { from = { root = { -8, 26, 0 }, ra = { -40, 20, 0 }, la = { 40, 10, 0 } }, to = { root = { 16, -26, 0, 0.03 }, ra = { 130, -10, 0 }, la = { -10, 16, 0 } } },
+	spell = { from = { root = { -4, 10, 0 }, ra = { 40, 30, 0 }, la = { 40, 30, 0 } }, to = { root = { 8, -6, 0, 0.02 }, ra = { 96, -4, 0 }, la = { 92, -4, 0 } } },
+	gust = { from = { root = { 0, 30, 0 }, ra = { 60, 50, 0 }, la = { 30, 10, 0 } }, to = { root = { 8, -30, 0 }, ra = { 80, -50, 0 }, la = { 20, 20, 0 } } },
+	heal = { from = { root = { 0, 0, 0 }, ra = { 30, 10, 0 }, la = { 30, 10, 0 } }, to = { root = { -8, 0, 0 }, neck = { -14, 0, 0 }, ra = { 120, 40, 0 }, la = { 120, 40, 0 } } },
+}
+PlayerAnim.SWINGS = SWINGS
+-- (each weapon kind's own windup is its swing's "from", drawn deeper)
+local VICTORY = { root = { -6, 0, 0 }, neck = { -16, 8, 0 }, ra = { 172, 4, 0 }, la = { -8, 26, 0 }, rl = { 0, 4 }, ll = { 0, 4 } }
+local RECOIL = { root = { -14, 0, 0 }, neck = { -18, 0, 0 }, ra = { -18, 30, 0 }, la = { -18, 30, 0 } }
+
+-- ── poses as joint turns ─────────────────────────────────────────────────────────
+local KEYS = { "root", "neck", "ra", "la", "rl", "ll" }
+local function blank(): any
+	return { root = { 0, 0, 0, 0 }, neck = { 0, 0, 0 }, ra = { 0, 0, 0 }, la = { 0, 0, 0 }, rl = { 0, 0 }, ll = { 0, 0 } }
+end
+-- acc += pose * w
+local function add(acc: any, pose: any?, w: number, mirror: boolean?)
+	if not pose or w == 0 then
+		return
+	end
+	for _, k in KEYS do
+		local src = pose[k]
+		if mirror and (k == "ra" or k == "la") then
+			src = pose[if k == "ra" then "la" else "ra"]
+		end
+		local dst = acc[k]
+		if src then
+			for i = 1, #dst do
+				local v = src[i] or 0
+				if mirror and k == "root" and (i == 2 or i == 3) then
+					v = -v
+				elseif mirror and k == "neck" and i == 2 then
+					v = -v
+				end
+				dst[i] += v * w
+			end
+		end
+	end
+end
+local function lerpPose(a: any, b: any, t: number, w: number, acc: any, mirror: boolean?)
+	add(acc, a, (1 - t) * w, mirror)
+	add(acc, b, t * w, mirror)
+end
+PlayerAnim.blank = blank
+
+local rad = math.rad
+local function A(x: number, y: number, z: number): CFrame
+	return CFrame.Angles(rad(x), rad(y), rad(z))
+end
+-- the turns into each joint's own frame (R6: shoulders and hips turn about their Z to swing, the
+-- left side mirrored; the neck and the root: X nods, Z turns, Y rolls)
+local function toC0(p: any): { [string]: CFrame }
+	local r, n = p.root, p.neck
+	return {
+		RootJoint = CFrame.new(0, 0, -(r[4] or 0)) * A(r[1], r[3] or 0, -r[2]),
+		Neck = A(n[1], n[3] or 0, -n[2]),
+		["Right Shoulder"] = A(-p.ra[2], p.ra[3] or 0, p.ra[1]),
+		["Left Shoulder"] = A(-p.la[2], -(p.la[3] or 0), -p.la[1]),
+		["Right Hip"] = A(-p.rl[2], 0, p.rl[1]),
+		["Left Hip"] = A(-p.ll[2], 0, -p.ll[1]),
+	}
+end
+PlayerAnim.toC0 = toC0
+
+-- ── one Hunter ──────────────────────────────────────────────────────────────────
+local tracked: { [Model]: any } = {}
+PlayerAnim.tracked = tracked
+local clock = 0
+local myLock = false
+local localModel: Model? = nil
+
+local function motors(model: Model): { [string]: Motor6D }
+	local out = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("Motor6D") and table.find(JOINTS, d.Name) then
+			out[d.Name] = d
+		end
+	end
+	return out
+end
+
+function PlayerAnim.attach(model: Model): any
+	local t = tracked[model]
+	if t then
+		return t
+	end
+	local ms = motors(model)
+	if not ms.RootJoint or not ms["Right Shoulder"] then
+		return nil
+	end
+	local base = {}
+	for name, m in ms do
+		base[name] = m.C0
+	end
+	t = {
+		model = model, motors = ms, base = base, phase = math.random() * 10, w = { stance = 0, guard = 0, lean = 0 },
+		combatUntil = 0, swing = nil, windup = nil, dodge = nil, recoil = nil, victory = nil, applied = false, frame = 0,
+	}
+	tracked[model] = t
+	return t
+end
+
+-- every joint back to exactly what it was built with
+function PlayerAnim.release(model: Model)
+	local t = tracked[model]
+	if not t then
+		return
+	end
+	for name, m in t.motors do
+		pcall(function()
+			m.C0 = t.base[name]
+		end)
+	end
+	tracked[model] = nil
+end
+
+local function kindOfModel(model: Model): string
+	return PlayerAnim.kindOf(model:GetAttribute("WeaponFamily") :: string?)
+end
+local function styleOfModel(model: Model): string
+	local s = model:GetAttribute("WeaponStyle")
+	if type(s) == "string" and SWINGS[s] then
+		return s
+	end
+	local kind = kindOfModel(model)
+	return if kind == "fists" then "punch" elseif kind == "bow" then "shot" elseif kind == "staff" then "spell" elseif kind == "spear" then "thrust" elseif kind == "twohand" then "smash" else "slash"
+end
+
+local function ease(k: number): number
+	return k * k * (3 - 2 * k)
+end
+
+-- what this Hunter's pose is right now (pure but for the clock): a table of turns
+function PlayerAnim.poseOf(t: any, dt: number): any
+	local model = t.model
+	local p = blank()
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local speed = 0
+	if root then
+		local ok, v = pcall(function()
+			return root.AssemblyLinearVelocity
+		end)
+		if ok and v then
+			speed = Vector3.new(v.X, 0, v.Z).Magnitude
+		end
+	end
+	local kind = kindOfModel(model)
+	local fighting = clock < t.combatUntil or model:GetAttribute("Blocking") == true or (model == localModel and myLock)
+	-- (blended toward their targets, so nothing snaps)
+	local k = math.min(1, dt * 8)
+	local moving = math.clamp((speed - 2) / 10, 0, 1)
+	t.w.stance += ((if fighting then 1 - 0.7 * moving else 0) - t.w.stance) * k
+	t.w.guard += ((if model:GetAttribute("Blocking") == true then 1 else 0) - t.w.guard) * math.min(1, dt * 14)
+	t.w.lean += (math.clamp(speed / 26, 0, 1) - t.w.lean) * math.min(1, dt * 5)
+	-- breathing, and the run's lean
+	local breathe = math.sin((clock + t.phase) * 1.6) * (1 - moving)
+	add(p, { root = { breathe * 1.2, 0, 0 }, neck = { -breathe * 0.8, math.sin((clock + t.phase) * 0.37) * 3 * (1 - t.w.stance), 0 }, ra = { 0, 1.5 + breathe, 0 }, la = { 0, 1.5 + breathe, 0 } }, 1)
+	add(p, { root = { 11, 0, 0 }, neck = { -8, 0, 0 } }, t.w.lean)
+	-- the weapon's stance, and the guard over it
+	add(p, STANCES[kind], t.w.stance)
+	add(p, GUARDS[if kind == "shield" or kind == "bow" then kind else "other"], t.w.guard)
+	-- a heavy blow's wind-up: the swing's start, drawn deeper, low
+	local w = t.windup
+	if w then
+		local e = (clock - w.at) / w.time
+		if e >= 1.4 then
+			t.windup = nil
+		else
+			local sw = SWINGS[w.style] or SWINGS.slash
+			local amt = ease(math.clamp(e, 0, 1)) * (if e > 1 then math.max(0, 1 - (e - 1) / 0.4) else 1)
+			add(p, sw.from, amt * 1.15)
+			add(p, { root = { 8, 0, 0, 0.35 } }, amt)
+		end
+	end
+	-- a blow: anticipation, the strike (fast), the follow-through and the recovery
+	local s = t.swing
+	if s then
+		local e = (clock - s.at) / s.dur
+		if e >= 1 then
+			t.swing = nil
+		else
+			local sw = SWINGS[s.style] or SWINGS.slash
+			local strike = if e < 0.15 then 0 elseif e < 0.42 then ease((e - 0.15) / 0.27) else 1
+			local weight = if e < 0.15 then e / 0.15 elseif e < 0.62 then 1 else 1 - ease((e - 0.62) / 0.38)
+			-- (a backhand: the same arc the other way)
+			if s.mirror then
+				lerpPose(sw.to, sw.from, strike, weight * s.power, p)
+			else
+				lerpPose(sw.from, sw.to, strike, weight * s.power, p)
+			end
+		end
+	end
+	-- a dodge: tucked and turned over once, the way it goes
+	local d = t.dodge
+	if d then
+		local e = (clock - d.at) / d.dur
+		if e >= 1 then
+			t.dodge = nil
+		else
+			local tuck = math.sin(e * math.pi)
+			local turn = ease(e) * 360
+			add(p, { root = { 0, 0, 0, 1.2 * tuck }, neck = { 30, 0, 0 }, ra = { 110, -10, 0 }, la = { 110, -10, 0 }, rl = { 80, 0 }, ll = { 80, 0 } }, tuck)
+			p.root[1] += turn * d.fwd
+			p.root[3] += turn * d.side
+		end
+	end
+	-- a blow taken: a jolt back
+	local r = t.recoil
+	if r then
+		local e = (clock - r.at) / 0.32
+		if e >= 1 then
+			t.recoil = nil
+		else
+			add(p, RECOIL, math.sin(math.min(1, e * 2.2) * math.pi * 0.5) * (1 - e) * r.amount)
+		end
+	end
+	-- a fist raised
+	local v = t.victory
+	if v then
+		local e = (clock - v.at) / 1.8
+		if e >= 1 then
+			t.victory = nil
+		else
+			add(p, VICTORY, ease(math.min(1, e * 4)) * (1 - ease(math.max(0, (e - 0.75) / 0.25))))
+		end
+	end
+	return p
+end
+
+-- this frame's offsets onto the joints (C0 = built C0 * the turn)
+local function apply(t: any, dt: number)
+	local p = PlayerAnim.poseOf(t, dt)
+	local c0 = toC0(p)
+	for name, m in t.motors do
+		local off = c0[name]
+		if off and m.Parent then
+			m.C0 = t.base[name] * off
+		end
+	end
+	t.applied = true
+end
+
+local function camPos(): Vector3?
+	local ok, cam = pcall(function()
+		return workspace.CurrentCamera
+	end)
+	return if ok and cam then cam.CFrame.Position else nil
+end
+
+function PlayerAnim.step(dt: number)
+	clock += dt
+	local eye = camPos()
+	for model, t in tracked do
+		if not model.Parent then
+			tracked[model] = nil
+			continue
+		end
+		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+		local dist = if eye and root then (root.Position - eye).Magnitude else 0
+		if dist > FAR then
+			-- (far away: back to as built, and left alone)
+			if t.applied then
+				for name, m in t.motors do
+					m.C0 = t.base[name]
+				end
+				t.applied = false
+			end
+			continue
+		end
+		t.frame += 1
+		if dist > NEAR and t.frame % 2 == 1 then
+			continue
+		end
+		apply(t, if dist > NEAR then dt * 2 else dt)
+	end
+end
+function PlayerAnim.clock(): number
+	return clock
+end
+
+-- ── what the server says happened ────────────────────────────────────────────────
+local function characterOf(userId: any): Model?
+	if type(userId) ~= "number" then
+		return nil
+	end
+	local ok, who = pcall(function()
+		return game:GetService("Players"):GetPlayerByUserId(userId)
+	end)
+	local ch = ok and who and who.Character
+	return if ch and ch:IsA("Model") then ch else nil
+end
+local function fight(t: any)
+	t.combatUntil = clock + COMBAT_HOLD
+end
+
+-- a blow (fx "swing"): its style, the combo's step (odd steps backhand), a heavy one bigger
+function PlayerAnim.swing(model: Model, opts: any?)
+	local t = PlayerAnim.attach(model)
+	if not t then
+		return
+	end
+	opts = opts or {}
+	fight(t)
+	t.windup = nil
+	local style = opts.style or styleOfModel(model)
+	local step = tonumber(opts.combo) or 1
+	t.swing = {
+		at = clock, style = style, power = if opts.heavy then 1.2 else 1,
+		dur = if opts.heavy then 0.55 elseif style == "shot" or style == "spell" then 0.45 else 0.36,
+		mirror = (style == "slash" or style == "lash" or style == "punch") and step % 2 == 0,
+	}
+end
+function PlayerAnim.windup(model: Model, time: number?)
+	local t = PlayerAnim.attach(model)
+	if t then
+		fight(t)
+		t.windup = { at = clock, time = math.max(0.15, time or 0.45), style = styleOfModel(model) }
+	end
+end
+-- a roll the way it goes (dir in the world; forward rolls over, sideways cartwheels)
+function PlayerAnim.dodge(model: Model, dir: Vector3?)
+	local t = PlayerAnim.attach(model)
+	if not t then
+		return
+	end
+	fight(t)
+	local fwd, side = 1, 0
+	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if dir and dir.Magnitude > 0.1 and root then
+		local l = root.CFrame:VectorToObjectSpace(dir.Unit)
+		fwd, side = -l.Z, l.X
+		local n = math.max(math.abs(fwd), math.abs(side), 1e-3)
+		fwd, side = fwd / n, side / n
+	end
+	t.dodge = { at = clock, dur = 0.42, fwd = fwd, side = side }
+end
+function PlayerAnim.recoil(model: Model, amount: number?)
+	local t = PlayerAnim.attach(model)
+	if t then
+		fight(t)
+		t.recoil = { at = clock, amount = math.clamp(amount or 1, 0.3, 1.5) }
+	end
+end
+function PlayerAnim.victory(model: Model?)
+	local t = model and PlayerAnim.attach(model)
+	if t then
+		t.combatUntil = 0
+		t.victory = { at = clock }
+	end
+end
+function PlayerAnim.lockOn(on: boolean)
+	myLock = on == true
+end
+function PlayerAnim.setLocal(model: Model?)
+	localModel = model
+end
+
+local function v3(t: any): Vector3?
+	return if type(t) == "table" then Vector3.new(tonumber(t[1] or t.x) or 0, tonumber(t[2] or t.y) or 0, tonumber(t[3] or t.z) or 0) else nil
+end
+-- every message from the live server (client/HunterLive hands it over)
+function PlayerAnim.on(d: any)
+	if type(d) ~= "table" then
+		return
+	end
+	local fx = d.fx
+	if fx == "swing" or fx == "plunge" then
+		local ch = characterOf(d.player)
+		if ch then
+			PlayerAnim.swing(ch, { combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "smash" else nil })
+		end
+	elseif fx == "windup" then
+		local ch = characterOf(d.player)
+		if ch then
+			PlayerAnim.windup(ch, tonumber(d.time))
+		end
+	elseif fx == "dodge" then
+		local ch = characterOf(d.player)
+		if ch then
+			PlayerAnim.dodge(ch, v3(d.dir))
+		end
+	elseif fx == "hit" or (fx == "dmg" and d.kind == "player") then
+		local ch = characterOf(d.player)
+		if ch then
+			PlayerAnim.recoil(ch, if fx == "hit" then 1 else 0.7)
+		end
+	elseif fx == "block" or fx == "parry" or fx == "abilityCast" or fx == "ability" then
+		local ch = characterOf(d.player or d.caster)
+		local t = ch and PlayerAnim.attach(ch)
+		if t then
+			fight(t)
+			if fx == "abilityCast" or fx == "ability" then
+				PlayerAnim.swing(ch, { style = "spell" })
+			end
+		end
+	elseif fx == "roomClear" or (fx == "duelEnd" and d.won) then
+		PlayerAnim.victory(localModel)
+	end
+	-- (a dungeon cleared, a duel won)
+	if type(d.dungeon) == "table" and d.dungeon.state == "cleared" then
+		local t = localModel and tracked[localModel]
+		if t and not t.victory and (t.lastCleared or 0) < clock - 10 then
+			t.lastCleared = clock
+			PlayerAnim.victory(localModel)
+		end
+	end
+	if type(d.arena) == "table" and d.arena.state == "won" then
+		PlayerAnim.victory(localModel)
+	end
+end
+
+-- ── on the live client ──────────────────────────────────────────────────────────
+local started = false
+function PlayerAnim.start()
+	if started then
+		return
+	end
+	started = true
+	local Players = game:GetService("Players")
+	local RunService = game:GetService("RunService")
+	local me = Players.LocalPlayer
+	local function watch(p: Player)
+		local function onChar(ch: Model)
+			task.defer(function()
+				if ch:WaitForChild("Humanoid", 5) then
+					PlayerAnim.attach(ch)
+					if p == me then
+						localModel = ch
+					end
+				end
+			end)
+		end
+		if p.Character then
+			onChar(p.Character)
+		end
+		p.CharacterAdded:Connect(onChar)
+		p.CharacterRemoving:Connect(function(ch)
+			PlayerAnim.release(ch)
+		end)
+	end
+	for _, p in Players:GetPlayers() do
+		watch(p)
+	end
+	Players.PlayerAdded:Connect(watch)
+	-- (after the Animator has posed this frame's bodies, before they're drawn)
+	RunService.RenderStepped:Connect(function(dt)
+		PlayerAnim.step(math.min(dt, 0.1))
+	end)
+end
+
+return PlayerAnim

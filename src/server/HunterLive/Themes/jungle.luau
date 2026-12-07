@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local STONE, MOSS, VINE, LEAF = rgb(128, 132, 106), rgb(70, 110, 56), rgb(54, 90, 40), rgb(60, 130, 60)
+	local STONE, MOSS, VINE, LEAF = rgb(96, 99, 80), rgb(70, 110, 56), rgb(54, 90, 40), rgb(60, 130, 60)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(70, 16, 16) else rgb(24, 56, 40), if b.red then rgb(130, 40, 30) else rgb(80, 120, 80))
 		local r = b.rand
@@ -16,8 +16,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The First Step", "The Serpent Stair", "The Vine Court", "The Altar Terrace" }, boss = "The Summit Shrine", ["break"] = "The Fallen Step" },
-		floor = { rgb(110, 116, 90), M.Cobblestone },
-		wall = { rgb(120, 124, 100), M.Slate },
+		floor = { rgb(58, 60, 46), M.Cobblestone },
+		wall = { rgb(78, 81, 65), M.Slate },
 		trim = { rgb(90, 96, 74), M.Slate },
 		light = rgb(255, 214, 140),
 		bright = 3.2,

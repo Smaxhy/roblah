@@ -41,6 +41,8 @@
 local Rng = require(script.Parent.Rng)
 local Effects = require(script.Parent.Effects)
 local HW = require(script.Parent.HunterWorld)
+-- (BitLeveling) a party member of the Gate's rank carrying you through it: Engine/Carry's rules
+local Carry = require(script.Parent.Carry)
 
 local Party = {}
 
@@ -735,7 +737,8 @@ end
 function Party.fame(sim: any, life: any): number
 	local gw = life.gw
 	local c = gw and gw.counts or {}
-	local score = (c.saved or 0) * 2 + (c.raids or 0) + (c.red or 0) * 3 + (c.double or 0) * 4 + math.floor((life.renown or 0) / 10)
+	-- (BitLeveling: the Hunters you carried through Gates count too; server/HunterLive/Dungeon)
+	local score = (c.saved or 0) * 2 + (c.raids or 0) + (c.red or 0) * 3 + (c.double or 0) * 4 + (c.carries or 0) + math.floor((life.renown or 0) / 10)
 	if life.career then
 		score += (life.career.rank or 1) - 1
 	end
@@ -1055,6 +1058,22 @@ function Party.support(sim: any, life: any, spec: any): any
 	sup.heads = math.floor(sup.heads + 0.5)
 	sup.absorb = math.floor(sup.absorb * 100 + 0.5) / 100
 	sup.share = math.min(0.6, math.floor(sup.share * 100 + 0.5) / 100)
+	-- (BitLeveling) CARRIED: a fight in a Gate over your own rank, with someone beside you who
+	-- holds it. The card says so, and a win keeps only your share (Engine/Carry; afterClash)
+	if fight then
+		local mine = HW.playerRank(sim, life)
+		if Carry.gap(mine, gate) > 0 then
+			local by = nil
+			for _, w in sup.who do
+				if (w.rank or 0) >= gate and (not by or (w.rank or 0) > (by.rank or 0)) then
+					by = w
+				end
+			end
+			if by then
+				sup.carried = { by = by.first, rank = by.rank, own = mine, share = Carry.share(mine, gate) }
+			end
+		end
+	end
 	return sup
 end
 
@@ -1081,6 +1100,10 @@ function Party.supportText(sim: any, sup: any): string?
 		table.insert(bits, math.floor(sup.absorb * 100 + 0.5) .. "% less of what you lose")
 	end
 	local share = if sup.share > 0 then string.format(" Their shares: %d%% of the take.", math.floor(sup.share * 100 + 0.5)) else ""
+	-- (BitLeveling) carried through it: said on the card, before you choose
+	if sup.carried then
+		share ..= " " .. Carry.words(sup.carried.own, sup.rank, sup.carried.by)
+	end
 	return string.format("With you: %s. %s.%s", table.concat(names, ", "), if #bits > 0 then table.concat(bits, ", ") else "Moral support", share)
 end
 
@@ -1098,7 +1121,7 @@ function Party.netted(result: any, sup: any): any
 		return result
 	end
 	local out = table.clone(result)
-	local keep = 1 - sup.share
+	local keep = (1 - sup.share) * (if sup.carried then sup.carried.share else 1)
 	local function cut(n: number): number
 		return if n > 0 then math.max(0, math.floor(n * keep + 0.5)) else n
 	end
@@ -1184,6 +1207,17 @@ function Party.afterClash(sim: any, life: any, spec: any, sup: any, won: boolean
 	end
 	local gate, kind = sup.rank or 1, sup.kind or "raid"
 	local mine = HW.playerRank(sim, life)
+	-- (BitLeveling) carried through it: a win keeps your share of the take, the rest is the
+	-- carrier's (Engine/Carry). The party's own shares below come out of what's left.
+	if won and sup.carried and gained and gained > 0 then
+		local keep = math.floor(gained * sup.carried.share + 0.5)
+		local back = gained - keep
+		if back > 0 then
+			life.money = math.max(0, (life.money or 0) - back)
+			gained = keep
+			sim:push(life, report, { kind = "system", tone = "neutral", text = string.format("%s carried you through it. You keep %d%% of the take: %d of %d.", tostring(sup.carried.by), math.floor(sup.carried.share * 100 + 0.5), keep, keep + back) })
+		end
+	end
 	local risk = KIND_RISK[kind] or KIND_RISK.raid
 	local fight = spec.fight == true
 	if not won and (sup.absorb or 0) > 0 then
@@ -2069,6 +2103,9 @@ function Party.allies(sim: any, life: any, def: any): any
 				healed = 0,
 				blocked = 0,
 				hurt = hurt or nil,
+				-- (how they look, the same as on every screen: Hunter/Looks.forPerson(look.person,
+				-- look.preset, look), for whoever stands them up in the room)
+				look = Party.lookOf(sim, life, rel),
 			})
 		end
 	end
@@ -2132,6 +2169,7 @@ end
 function Party.lookOf(sim: any, life: any, rel: any): any
 	local def = Party.rosterDef(sim, rel.roster)
 	local presets = cfgOf(sim).presets or {}
+	local person = Party.personId(life, rel)
 	local preset, overrides = nil, nil
 	if def and type(def.look) == "table" then
 		preset = def.look.preset
@@ -2156,7 +2194,7 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 		if not preset and civ then
 			-- everyone else without a rank: everyday clothes (a student's, if they're young)
 			local list = if (rel.age or 30) < 20 and presets.young then presets.young else (presets.civilian or { "office" })
-			preset = list[roller(tostring(life.id) .. ":" .. tostring(rel.id) .. ":look")(#list)]
+			preset = list[roller(person .. ":look")(#list)]
 		end
 		-- (a Hunter with nothing else to go on wears their class's outfit for their rank:
 		-- the client's Looks.classPreset(class, rank))
@@ -2169,7 +2207,25 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 		class = if civ then nil else (rel.class or "fighter"),
 		civilian = civ,
 		age = rel.age,
+		-- (who they are, the same in every life and on every screen: Hunter/Looks.forPerson; a
+		-- guild's own people have no home or traits that stay the same from life to life)
+		person = person,
+		home = (def and def.home) or (if def == nil and type(rel.guild) == "string" then nil else rel.home),
+		traits = if def == nil and type(rel.guild) == "string" then nil else rel.traits,
 	}
+end
+
+-- the id a person's look comes from (Hunter/Looks.forPerson, Hunter/PersonLooks): a roster
+-- person's own id, a guild's master or officer by guild and name, anyone else by the life and
+-- the relation
+function Party.personId(life: any, rel: any): string
+	if type(rel.roster) == "string" then
+		return rel.roster
+	end
+	if type(rel.guild) == "string" and type(rel.first) == "string" then
+		return "guild:" .. rel.guild .. ":" .. rel.first .. (if type(rel.last) == "string" and rel.last ~= "" then " " .. rel.last else "")
+	end
+	return tostring(life.id) .. ":" .. tostring(rel.id)
 end
 
 local function traitsView(rel: any): { any }

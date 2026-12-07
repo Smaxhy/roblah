@@ -904,6 +904,18 @@ function App.start()
 		end
 	end
 	ctx.actions.showDecision = ensureDecision
+	-- (UI/GuildInvite) a screen over the card that answers it: the card goes, the choice is made
+	function ctx.actions.answerCard(index: number): any
+		if closeEvent then
+			closeEvent()
+			closeEvent = nil
+		end
+		local res = call("choose", { index = index })
+		if res then
+			applyResponse(res)
+		end
+		return res
+	end
 	-- (v0.18) for tests and the mod menu: where the decision stands on this screen
 	function ctx.actions.decisionState()
 		return {
@@ -1338,7 +1350,8 @@ function App.start()
 	-- House, the Forge, a fight, a scene): the year keys wait for it, and so does a run of years
 	-- (UI/Hud). Returns the name of what's up, or nil.
 	local function overlayOpen(): string?
-		for _, layer in { sheetColumn, modalColumn, clashColumn, partyGui, cinemaGui, introGui } do
+		-- (UI/GuildInvite: a guild's letter is its own layer, over the card it answers)
+		for _, layer in { sheetColumn, modalColumn, clashColumn, partyGui, cinemaGui, introGui, playerGui:FindFirstChild("LifeSimInvite") } do
 			for _, c in layer:GetChildren() do
 				if c:IsA("GuiObject") and c.Visible then
 					return c.Name
@@ -1892,6 +1905,12 @@ function App.start()
 			applyResponse(res)
 		end })
 	end
+	-- (the Hunter's Journey) JOURNAL on a life's screen, actions.openJournal / openLegacy (UI/Journal,
+	-- UI/LegacyBook; on partyGui, so overlayOpen counts them)
+	pcall(function()
+		local Journal = require(UI:WaitForChild("Journal", 2)) :: any
+		Journal.attach({ ctx = ctx, hud = hud, gui = partyGui, call = call, toast = toast })
+	end)
 
 	function actions.interact(relId: number, id: string, approach: string?)
 		local res = call("interact", { relId = relId, id = id, approach = approach })
@@ -2392,6 +2411,13 @@ function App.start()
 					local Forge = ui("ForgeUI")
 					if Forge then
 						Forge.open(menuHolder, call, nil)
+					end
+				end,
+				-- (the Hunter's Journey) the Legacy book between lives: the next life's perks
+				legacy = function()
+					local Book = ui("LegacyBook")
+					if Book then
+						Book.open(menuHolder, call, nil)
 					end
 				end,
 				guide = function()
@@ -2968,16 +2994,23 @@ function App.start()
 		-- (v0.16) a crewmate is fighting a big boss: step in?
 		if payload.battleInvite then
 			local inv = payload.battleInvite
+			-- (BitLeveling) a Gate over your rank: you'd be carried, for reduced rewards (Engine/Carry);
+			-- saying yes here is saying yes to that
+			local carry = type(inv.carry) == "table" and inv.carry or nil
+			local text = if inv.walk
+				then string.format("%s has gone into a Gate after %s. Go through after them and fight beside them in there.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "its boss"))
+				else string.format("%s is fighting %s. Every fighter chooses their own move, every turn.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "a boss"))
+			if carry and type(carry.words) == "string" then
+				text ..= "\n\n" .. carry.words
+			end
 			Prompt.show(modalColumn, {
-				title = if inv.walk then "Go in with them?" else "Join the fight?",
-				text = if inv.walk
-					then string.format("%s has gone into a Gate after %s. Go through after them and fight beside them in there.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "its boss"))
-					else string.format("%s is fighting %s. Every fighter chooses their own move, every turn.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "a boss")),
+				title = if carry then "Go in carried?" elseif inv.walk then "Go in with them?" else "Join the fight?",
+				text = text,
 				buttons = {
 					{ label = "Not this time", style = "ghost", onClick = function() end },
-					{ label = if inv.walk then "Go in" else "Join", style = "danger", onClick = function()
+					{ label = if carry then "Go in carried" elseif inv.walk then "Go in" else "Join", style = "danger", onClick = function()
 						task.spawn(function()
-							local res = call("battleJoin", { host = inv.host })
+							local res = call("battleJoin", { host = inv.host, carried = if carry then true else nil })
 							if res then
 								applyResponse(res)
 							end

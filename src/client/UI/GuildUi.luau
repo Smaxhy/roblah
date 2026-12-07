@@ -5,10 +5,19 @@
 	the words are Games/BitLeveling/Guilds.luau's; server/HunterLive/GateAccess serves them.
 
 		GuildUi.crest(card, size)          a guild's crest from primitives: its shape (shield,
-		                                   diamond, round, hex, banner) in its colours, its letter
+		                                   diamond, round, hex, banner, star, tower, ring, leaf,
+		                                   cross) in its colours, its letter
+		GuildUi.static(id)                 a guild's own entry in GuildList (its history, motto,
+		                                   hall, officers: the long words the view leaves out)
+		GuildUi.trend(parent, points, color, size)   its reputation over the years, a column a year
+		GuildUi.masterLook(id, master?)    how its master is drawn (their own look, or their
+		                                   class's outfit; a face from their name)
+		GuildUi.figure(parent, desc, opts) someone standing, head to feet, in a ViewportFrame
+		                                   (NpcProfile's portrait, framed to fit)
 		GuildUi.attach({ ctx, hud, gui, call, apply, toast })
 		                                   the pills beside PARTY, and ctx.actions.openAlerts /
-		                                   openGuild / openAuction
+		                                   openGuild / openAuction; a guild's letter (UI/
+		                                   GuildInvite) over its card when one scouts you
 		GuildUi.onPush(payload)            { gateAlert }, { gateAuction = true }, { guilds }
 		GuildUi.openAlerts(gui, call, opts { view?, apply?, toast? })   the Hunter app
 		GuildUi.close()
@@ -44,7 +53,221 @@ local function rgb(t: any, fallback: Color3): Color3
 end
 GuildUi.rgb = rgb
 
+-- a guild's own entry in Games/BitLeveling/GuildList (shared with the client): the long words
+-- (history, motto, hall, officers) the directory's short entries leave out
+local staticById: { [string]: any }? = nil
+function GuildUi.static(id: string?): any?
+	if staticById == nil then
+		staticById = {}
+		pcall(function()
+			local RS = game:GetService("ReplicatedStorage")
+			local shared = RS:FindFirstChild("LifeSim")
+			local games = shared and shared:FindFirstChild("Games")
+			local pack = games and games:FindFirstChild("BitLeveling")
+			local m = pack and pack:FindFirstChild("GuildList")
+			if m then
+				for _, def in require(m :: any) do
+					(staticById :: any)[def.id] = def
+				end
+			end
+		end)
+	end
+	return id and (staticById :: any)[id] or nil
+end
+
+-- the game's named people (Games/BitLeveling/Roster), by id: a master who is one of them
+-- (GuildList's master.roster) wears their look
+local rosterById: { [string]: any }? = nil
+local function rosterPerson(id: string?): any?
+	if not id then
+		return nil
+	end
+	if rosterById == nil then
+		rosterById = {}
+		pcall(function()
+			local RS = game:GetService("ReplicatedStorage")
+			local shared = RS:FindFirstChild("LifeSim")
+			local games = shared and shared:FindFirstChild("Games")
+			local pack = games and games:FindFirstChild("BitLeveling")
+			local m = pack and pack:FindFirstChild("Roster")
+			if m then
+				for _, p in require(m :: any) do
+					if type(p) == "table" and p.id then
+						(rosterById :: any)[p.id] = p
+					end
+				end
+			end
+		end)
+	end
+	return (rosterById :: any)[id]
+end
+
+local function seedOf(text: string): number
+	local h = 5381
+	for i = 1, #text do
+		h = (h * 33 + string.byte(text, i)) % 2147483647
+	end
+	return h
+end
+
+-- how a guild's master is drawn, the way every named person is (Engine/Party.lookOf's shape,
+-- which UI/NpcProfile's lookFor dresses with Hunter/Looks): their own look where they have one
+-- (GuildList's master.look, or their Roster entry's), else their class's outfit for their rank;
+-- their face and hair from their name, so they look the same on every screen and in every life.
+-- id: the guild's id (or its GuildList entry); master: the view's master, if the entry has none
+function GuildUi.masterLook(id: any, master: any?): any
+	local def = if type(id) == "table" then id else GuildUi.static(id)
+	local m = (def and def.master) or master or {}
+	local person = rosterPerson(m.roster)
+	local look = m.look or (person and person.look) or nil
+	local name = tostring(m.name or (master and master.name) or (def and def.id) or "")
+	return {
+		preset = look and look.preset or nil,
+		overrides = look and look.overrides or nil,
+		seed = seedOf(name),
+		rank = m.rank or (master and master.rank) or 3,
+		class = m.class or (master and master.class) or "fighter",
+		-- who they are (a look made for this one person finds them by these): the same id
+		-- Party.personId gives them, so the letter, the guild page and a profile draw one person
+		person = if type(m.roster) == "string" then m.roster elseif def and def.id and name ~= "" then "guild:" .. def.id .. ":" .. name else nil,
+		name = name,
+		roster = m.roster,
+		guild = def and def.id or nil,
+	}
+end
+
+-- someone standing, head to feet: their R6 rig built the shared way (UI/NpcProfile's portrait:
+-- Hunter/Looks dresses them, Hunter/R6Rig builds them), then the camera set back until all of
+-- them is in the frame, with a little room over their head. opts: { size (offsets), position,
+-- aspect (the frame's width over its height, when size is in scale), zIndex, cornerRadius,
+-- name }
+function GuildUi.figure(parent: Instance, desc: any, opts: any?): ViewportFrame?
+	opts = opts or {}
+	local vp: any = nil
+	pcall(function()
+		local NpcProfile = require(script.Parent:WaitForChild("NpcProfile") :: any)
+		vp = NpcProfile.kit.portrait(parent, desc, { size = opts.size, position = opts.position, full = true, zIndex = opts.zIndex, cornerRadius = opts.cornerRadius or 8 })
+	end)
+	if not vp then
+		return nil
+	end
+	vp.Name = opts.name or "Figure"
+	local aspect = opts.aspect
+	if not aspect then
+		local s = opts.size
+		aspect = if s and s.Y.Offset > 0 and s.X.Scale == 0 and s.Y.Scale == 0 then s.X.Offset / s.Y.Offset else 0.75
+	end
+	GuildUi.frameWhole(vp, aspect)
+	return vp
+end
+
+-- set a ViewportFrame's camera back until the whole model in it fits (it faces the camera,
+-- down -Z): its height with 7% over the head and 3% under the feet, its width with a margin
+function GuildUi.frameWhole(vp: ViewportFrame, aspect: number)
+	pcall(function()
+		local cam = vp:FindFirstChildOfClass("Camera") :: Camera?
+		local model = vp:FindFirstChildOfClass("Model")
+		if not cam or not model then
+			return
+		end
+		local lo = Vector3.new(math.huge, math.huge, math.huge)
+		local hi = Vector3.new(-math.huge, -math.huge, -math.huge)
+		local points = {}
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.99 then
+				local cf, s = d.CFrame, d.Size / 2
+				for _, k in { Vector3.new(-1, -1, -1), Vector3.new(1, -1, -1), Vector3.new(-1, 1, -1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1), Vector3.new(1, -1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, 1, 1) } do
+					local p = cf * Vector3.new(s.X * k.X, s.Y * k.Y, s.Z * k.Z)
+					lo = Vector3.new(math.min(lo.X, p.X), math.min(lo.Y, p.Y), math.min(lo.Z, p.Z))
+					hi = Vector3.new(math.max(hi.X, p.X), math.max(hi.Y, p.Y), math.max(hi.Z, p.Z))
+					table.insert(points, p)
+				end
+			end
+		end
+		if #points == 0 then
+			return
+		end
+		-- (each corner by its own depth: a blade held out in front is nearer, so it looms larger,
+		-- but the body behind it isn't pushed back for it)
+		local h, w = hi.Y - lo.Y, hi.X - lo.X
+		local cx, cy = (lo.X + hi.X) / 2, (lo.Y + hi.Y) / 2 + h * 0.02
+		local t = math.tan(math.rad(cam.FieldOfView) / 2)
+		local ta = t * math.max(0.2, aspect)
+		local camZ = math.huge
+		for _, p in points do
+			local dy = math.abs(p.Y - cy) + (if p.Y >= cy then h * 0.07 else h * 0.03)
+			local dx = math.abs(p.X - cx) + w * 0.04
+			camZ = math.min(camZ, p.Z - dy / t, p.Z - dx / ta)
+		end
+		cam.CFrame = CFrame.new(cx, cy, camZ) * CFrame.Angles(0, math.pi, 0)
+	end)
+end
+
+-- a guild's reputation over the years: { { year, rep } } as a column a year, the last one lit
+-- (all in scale, so it fits whatever frame it's in). opts: { labels = true (the first year, the
+-- last number, the rise or fall), z }
+function GuildUi.trend(parent: Instance?, points: { any }?, color: Color3, size: UDim2, opts: any?): Frame
+	opts = opts or {}
+	local z = opts.z or 1
+	local f = new("Frame", { Name = "Trend", BackgroundTransparency = 1, Size = size, ZIndex = z })
+	local top = if opts.labels then 14 else 0
+	local bottom = if opts.labels then 16 else 0
+	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, top), Size = UDim2.new(1, 0, 1, -(top + bottom)), ZIndex = z, Parent = f })
+	local pts = points or {}
+	local n = #pts
+	if n >= 1 then
+		local lo, hi = 100, 0
+		for _, p in pts do
+			lo = math.min(lo, p[2])
+			hi = math.max(hi, p[2])
+		end
+		lo = math.max(0, lo - 10)
+		local span = math.max(1, hi - lo)
+		-- a faint floor line
+		new("Frame", { Name = "Floor", BackgroundColor3 = color, BackgroundTransparency = 0.7, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 1), ZIndex = z, Parent = plot })
+		for i, p in pts do
+			local last = i == n
+			local h = math.clamp((p[2] - lo) / span, 0.08, 1)
+			local bar = new("Frame", {
+				Name = "Year",
+				AnchorPoint = Vector2.new(0, 1),
+				Position = UDim2.new((i - 1) / n, 2, 1, 0),
+				Size = UDim2.new(1 / n, -4, h, 0),
+				BackgroundColor3 = if last then color:Lerp(WHITE, 0.25) else color,
+				BackgroundTransparency = if last then 0 else 0.45,
+				BorderSizePixel = 0,
+				ZIndex = z + 1,
+				Parent = plot,
+			}, { new("UICorner", { CornerRadius = UDim.new(0, 3) }) })
+			bar:SetAttribute("Year", p[1])
+			bar:SetAttribute("Rep", p[2])
+		end
+		if opts.labels then
+			local first, last = pts[1], pts[n]
+			local diff = last[2] - first[2]
+			local word = if diff > 0 then string.format("up %d", diff) elseif diff < 0 then string.format("down %d", -diff) else "level"
+			new("TextLabel", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 12), Text = string.format("REPUTATION · %s SINCE GATE YEAR %d", string.upper(word), first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "From", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "GATE YEAR " .. tostring(first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.faint, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = string.format("YEAR %d · %d", last[1], last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 10, TextColor3 = color:Lerp(WHITE, 0.25), ZIndex = z, Parent = f })
+		end
+	end
+	if parent then
+		f.Parent = parent
+	end
+	return f
+end
+
 -- ── a crest ────────────────────────────────────────────────────────────────
+-- (where the letter sits on each shape: a shield's and a banner's a little high, a tower's low)
+local function markShift(shape: string): number
+	if shape == "shield" or shape == "banner" then
+		return -0.04
+	elseif shape == "tower" then
+		return 0.08
+	end
+	return 0
+end
+
 function GuildUi.crest(card: any, size: number?): Frame
 	local s = size or 40
 	local c1 = rgb(card and card.color, C.accent)
@@ -83,6 +306,30 @@ function GuildUi.crest(card: any, size: number?): Frame
 		elseif shape == "banner" then
 			piece(color, s * 0.62 * k, s * 0.62 * k, cx, cy - s * 0.1, 0, 0.06, z)
 			piece(color, s * 0.44 * k, s * 0.44 * k, cx, cy + s * 0.16, 45, nil, z)
+		elseif shape == "star" then
+			-- eight points: two squares, one turned
+			piece(color, s * 0.64 * k, s * 0.64 * k, cx, cy, 0, 0.04, z)
+			piece(color, s * 0.64 * k, s * 0.64 * k, cx, cy, 45, 0.04, z)
+		elseif shape == "tower" then
+			-- a keep with three battlements
+			piece(color, s * 0.62 * k, s * 0.64 * k, cx, cy + s * 0.1, 0, 0.06, z)
+			for _, dx in { -0.22, 0, 0.22 } do
+				piece(color, s * 0.15 * k, s * 0.2 * k, cx + s * dx * k, cy - s * 0.26 * k, 0, nil, z)
+			end
+		elseif shape == "ring" then
+			-- a round with four studs on its rim
+			piece(color, s * 0.84 * k, s * 0.84 * k, cx, cy, 0, 1, z)
+			if z == 1 then
+				for i = 0, 3 do
+					local a = math.rad(i * 90 + 45)
+					piece(color, s * 0.16, s * 0.16, cx + math.cos(a) * s * 0.4, cy + math.sin(a) * s * 0.4, 45, nil, z)
+				end
+			end
+		elseif shape == "leaf" then
+			piece(color, s * 0.5 * k, s * 0.92 * k, cx, cy, 35, 1, z)
+		elseif shape == "cross" then
+			piece(color, s * 0.36 * k, s * 0.9 * k, cx, cy, 0, 0.06, z)
+			piece(color, s * 0.9 * k, s * 0.36 * k, cx, cy, 0, 0.06, z)
 		else -- shield
 			piece(color, s * 0.8 * k, s * 0.56 * k, cx, cy - s * 0.12, 0, 0.12, z)
 			piece(color, s * 0.57 * k, s * 0.57 * k, cx, cy + s * 0.1, 45, 0.04, z)
@@ -94,7 +341,7 @@ function GuildUi.crest(card: any, size: number?): Frame
 		Name = "Mark",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(math.floor(s / 2), math.floor(s / 2 - (if shape == "shield" or shape == "banner" then s * 0.04 else 0))),
+		Position = UDim2.fromOffset(math.floor(s / 2), math.floor(s / 2 + markShift(shape) * s)),
 		Size = UDim2.fromOffset(s, math.floor(s * 0.46)),
 		Text = mark,
 		TextColor3 = c1:Lerp(WHITE, 0.2),
@@ -548,9 +795,29 @@ function GuildUi.attach(o: any)
 	hud.yearStrip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		guildPill.Visible = lastShow and roomy()
 	end)
+	local GuildInvite = nil
+	pcall(function()
+		GuildInvite = require(script.Parent:WaitForChild("GuildInvite", 2) :: any)
+	end)
+	local lettered: string? = nil
 	local baseSetLife = hud.setLife
 	hud.setLife = function(self: any, life: any)
 		baseSetLife(self, life)
+		-- a guild's letter: the card it comes with is answered from the letter
+		local pend = life and life.pending
+		local pid = pend and pend.id
+		if GuildInvite and (pid == "gd_recruit" or pid == "gd_poach") then
+			local key = tostring(pid) .. ":" .. tostring(life.year) .. ":" .. tostring(life.age)
+			if lettered ~= key then
+				lettered = key
+				task.spawn(function()
+					GuildInvite.show(o.gui and o.gui.Parent or o.gui, o.call, { pending = pend, answer = acts.answerCard, apply = apply, toast = o.toast, crest = GuildUi.crest })
+				end)
+			end
+		elseif GuildInvite and lettered and not pid then
+			lettered = nil
+			GuildInvite.close()
+		end
 		local hw = life and life.hw
 		local show = hw ~= nil and life.alive == true and (life.age or 0) >= 13 and not hw.beforeGates and not hw.rewritten
 		shown = show

@@ -21,4 +21,6 @@ return {
 	Pvp = require(script.Pvp),
 	Training = require(script.Training),
 	HunterWorld = require(script.HunterWorld),
+	-- (BitLeveling) being carried through a Gate above your rank: the one set of fair rules
+	Carry = require(script.Carry),
 }

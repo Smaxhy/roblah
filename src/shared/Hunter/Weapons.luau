@@ -618,6 +618,37 @@ Weapons.list = {
 	{ id = "moonshade_parasol", name = "Moonshade Parasol", family = "parasol", grade = 6, element = "frost", c = { rgb(200, 210, 240), NAVY, SILVER, FROST }, p = { gem = true }, desc = "It throws a circle of cool shade that nothing hostile can step into." },
 }
 
+-- (the Hunter's Journey) LEGENDARY ARMS: one-of-a-kind weapons, ORIGINAL to this game. Gates and
+-- workshops never give them (Weapons.roll skips `unique`); each is the reward of a quest in the
+-- Journal (Games/BitLeveling/Journey.luau names which), it goes to the house's heirloom vault
+-- when its life ends (Games/BitLeveling/Legacy.luau), and the collection book counts them.
+Weapons.UNIQUES = {
+	{ id = "jr_licence_blade", name = "Licence-Day Blade", family = "sword", grade = 2, element = "none", c = { STEEL, NAVY, GOLD, MANA }, p = { len = 3.0, width = 0.32, fuller = true, gem = true }, desc = "The date your licence was stamped is etched along the fuller. The instructors make one a year, for the rookie they argued about most." },
+	{ id = "jr_tollgate_halberd", name = "Tollgate Halberd", family = "halberd", grade = 3, element = "earth", c = { rgb(180, 170, 150), LEATHER, BRONZE, EARTH }, p = { len = 6.0 }, desc = "It stood across a broken Gate's mouth for a whole night. Nothing got past it, and the dent in the haft says something tried." },
+	{ id = "jr_quietstep_tanto", name = "Quietstep Tanto", family = "tanto", grade = 3, element = "wind", c = { rgb(214, 222, 226), OBSIDIAN, SILVER, WIND }, p = { len = 1.3 }, desc = "Wrapped in grey cord that swallows sound. Scouts pass it to the one who came back with the map." },
+	{ id = "jr_heronwatch_bow", name = "Heronwatch Recurve", family = "recurve", grade = 3, element = "wind", c = { rgb(226, 230, 236), rgb(50, 70, 90), SILVER, WIND }, p = { len = 4.2 }, desc = "Strung by a river warden who waited three days for one clear shot. It waits as well as you do." },
+	{ id = "jr_smallhours_quill", name = "Small-Hours Quill", family = "quill", grade = 3, element = "void", c = { rgb(70, 60, 110), OBSIDIAN, SILVER, VOID }, p = { len = 2.0 }, desc = "Its ink only flows after midnight, when the study hall is empty and the sums finally come out right." },
+	{ id = "jr_wardens_lamp", name = "Warden's Lamp", family = "censer", grade = 3, element = "holy", c = { BRASS, DARK, GOLD, HOLY }, p = { big = true }, desc = "The evacuation wardens hang it at the shelter door. Whoever carries it out last gets to keep it." },
+	{ id = "jr_redline_gauntlets", name = "Redline Gauntlets", family = "gauntlets", grade = 3, element = "fire", c = { CRIMSON, DARK, GOLD, EMBER }, p = { big = true, studs = true }, desc = "The red line is the edge of a Gate's break zone. These were on the hands that held it." },
+	{ id = "jr_houseguard_katana", name = "Houseguard Katana", family = "katana", grade = 4, element = "none", c = { rgb(236, 236, 240), rgb(60, 30, 40), GOLD, MANA }, p = { len = 3.4 }, desc = "A family blade with a fresh guard and an old edge. Every generation that carried it re-wrapped the grip in its own colour." },
+	{ id = "jr_bannerfall_glaive", name = "Bannerfall Glaive", family = "glaive", grade = 4, element = "fire", c = { rgb(240, 220, 200), CRIMSON, GOLD, FIRE }, p = { len = 6.0, hook = true }, desc = "A guild's banner pole, re-forged with a blade after the day it was the only thing still standing." },
+	{ id = "jr_sevenbridge_greatsword", name = "Seven-Bridge Greatsword", family = "greatsword", grade = 5, element = "frost", c = { ICE, NAVY, SILVER, FROST }, p = { len = 4.9, width = 0.66, fuller = true, gem = true }, desc = "Seven bridges froze in one night. This was forged from the ice of the one that didn't fall." },
+	{ id = "jr_tidewall_trident", name = "Tidewall Trident", family = "trident", grade = 5, element = "frost", c = { rgb(200, 230, 240), SEA, SILVER, FROST }, p = { len = 6.0, gem = true }, desc = "It held a flood Gate's water back long enough for a harbour town to walk out dry." },
+	{ id = "jr_lamplight_vessel", name = "Lamplight Vessel", family = "vessel", grade = 5, element = "holy", c = { rgb(255, 236, 190), rgb(70, 50, 40), GOLD, HOLY }, p = { gem = true, big = true }, desc = "During the Lamplight Siege it was the only light in the city for nine hours. It still remembers how." },
+	{ id = "jr_glasswood_longbow", name = "Glasswood Longbow", family = "longbow", grade = 5, element = "earth", c = { rgb(190, 230, 210), rgb(40, 60, 50), JADE, rgb(150, 255, 200) }, p = { len = 5.4, gem = true }, desc = "Cut from a tree in a forest Gate where every leaf was glass. It rings, faintly, when it's drawn." },
+	{ id = "jr_irontide_rampart", name = "Iron Tide Rampart", family = "towershield", grade = 5, element = "earth", c = { IRON, DARK, BRONZE, EARTH }, p = { big = true, studs = true }, desc = "A wall of a shield, hammered from the armour of a tide of iron beetles that did not reach the city." },
+	{ id = "jr_crownless_codex", name = "Crownless Codex", family = "codex", grade = 6, element = "void", c = { rgb(90, 70, 140), OBSIDIAN, GOLD, VOID }, p = { size = 1.2 }, desc = "Its pages were blank until the Hollow Court fell. Now they hold the way it was undone, and turn themselves to the right one." },
+	{ id = "jr_eventide_scythe", name = "Eventide Scythe", family = "scythe", grade = 6, element = "void", c = { rgb(200, 190, 230), OBSIDIAN, SILVER, VOID }, p = { len = 5.8 }, desc = "Given to S-rank Hunters who passed their trial at dusk. The blade is darker than the evening it was named for." },
+	{ id = "jr_comet_chakrams", name = "Comet-Tail Chakrams", family = "chakram", grade = 6, element = "lightning", c = { rgb(240, 244, 255), NAVY, GOLD, BOLT }, p = { size = 1.3, rays = true }, desc = "Thrown, they leave a tail of light across a hall. They come back the way a promise does." },
+	{ id = "jr_daybreak_scepter", name = "Daybreak Scepter", family = "scepter", grade = 6, element = "holy", c = { rgb(255, 248, 230), rgb(60, 50, 80), GOLD, HOLY }, p = { len = 2.3, wings = true, gem = true }, desc = "Presented by the nation to a Hunter the whole country knows by name. It glows at dawn on its own." },
+	{ id = "jr_second_dawn_odachi", name = "Second-Dawn Odachi", family = "odachi", grade = 5, element = "holy", c = { rgb(250, 246, 236), rgb(70, 60, 90), GOLD, HOLY }, p = { len = 5.3, gem = true }, desc = "For the very few measured twice. The blade is plain on one side and bright on the other." },
+	{ id = "jr_vicemaster_warfan", name = "Vice Master's War Fan", family = "warfan", grade = 5, element = "wind", c = { rgb(230, 236, 240), NAVY, GOLD, WIND }, p = { size = 1.4, gem = true }, desc = "Opened, it shows the guild's crest. Closed, it has ended more arguments in the boardroom than in any Gate." },
+}
+for _, w in Weapons.UNIQUES do
+	w.unique = true
+	table.insert(Weapons.list, w)
+end
+
 Weapons.byId = {}
 for _, w in Weapons.list do
 	local fam = Weapons.FAMILIES[w.family]
@@ -823,7 +854,7 @@ function Weapons.roll(rank: number, rng: (number) -> number, roll: () -> number,
 	local pool, weights = {}, {}
 	for _, w in Weapons.list do
 		local gap = math.abs(w.grade - rank)
-		if gap <= 1 then
+		if gap <= 1 and not w.unique then
 			table.insert(pool, w.id)
 			table.insert(weights, if gap == 0 then 3 else 1)
 		end

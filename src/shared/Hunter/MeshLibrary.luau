@@ -17,6 +17,9 @@
 		                     a sculpted haircut); with no kit it stays unseen
 		CoveredBy = "<name>" a stand-in hidden once that part wears its mesh (the Hand under a fist)
 		Rides = "<name>", RideAt, RideTurn   moves onto that part once it's drawn (a ring on a fist)
+		MeshStyle = "<role>" the mesh this part would rather wear (a layered pauldron, a build's torso,
+		                     an open hand, a sculpted haircut); a kit without it gives the part the mesh
+		                     its MeshRole or its name gives (a kit-only part with neither stays unseen)
 	The face plate settles onto the kit's head (FACE_GAP). Each mesh made carries KitRole = its role.
 
 	Where the kit comes from (the first that's there wins):
@@ -82,9 +85,41 @@ MeshLibrary.ROLES = {
 	"crown_spiked", "pauldron_boss", "core_rune", "spine_ridge", "wing_ragged_r", "wing_ragged_l", "horn_ram",
 	-- (and the trail of mist under a floating wraith, a lizard's scaled belly)
 	"wisp", "belly_scales",
+	-- the seventh set: the player's model (Hunter/R6Rig, asked for with a part's MeshStyle). The gear
+	-- tiers' plate, helms, hoods, circlets and hats; long coat skirts; the accessories' crystal
+	-- pendant, guild badge and licence card; a body for each build; open hands; a nose; and the
+	-- sculpted haircuts (Looks.HAIR's kit entries)
+	"cuirass_muscle", "cuirass_ornate", "pauldron_round", "pauldron_layered", "pauldron_winged", "gorget", "tassets",
+	"greave", "belt_ornate", "helm_crested", "helm_great", "hood_peaked", "mask_half", "circlet_ornate", "mitre",
+	"hat_pointed", "coat_skirt", "crystal_pendant", "guild_badge", "licence_card", "halo_ring",
+	"body_torso_slim", "body_torso_athletic", "body_torso_broad", "body_torso_heavy", "body_arm_r_thick", "body_arm_l_thick",
+	"hand_rest_r", "hand_rest_l", "face_nose",
+	"hair_wolf", "hair_undercut", "hair_pompadour", "hair_curtain", "hair_long_straight", "hair_long_wavy", "hair_bob",
+	"hair_pixie", "hair_spiky", "hair_messy", "hair_buzz", "hair_mohawk", "hair_ponytail_high", "hair_ponytail_low",
+	"hair_twin_buns", "hair_braid", "hair_hime", "hair_afro", "hair_locs", "hair_topknot", "hair_slick", "hair_twintails",
+	"hair_side_swept", "hair_shaggy",
+	-- the eighth set: wearable accessories (Hunter/Accessories): a ring's band, a drop, a round
+	-- medallion (lockets, holy suns, coins, brooches, medals), a necklace's chain, a torc, goggles,
+	-- an eye mask, a visor
+	"ring_band", "pendant_drop", "medallion", "chain_v", "torc", "goggles", "mask_domino", "visor_band",
+	-- the ninth set: draped garments (tools/blender/garments.py: GarmentCode sewing patterns, sewn and
+	-- draped on the R6 body; kit.py takes them from out/garments.json). R6Rig.GARMENT holds each one's
+	-- box on its part: a long robe, a hooded cloak, a coat's skirt, a cape, loose sleeves
+	"robe_long", "cloak_hooded", "coat_skirt_draped", "cape_draped", "sleeve_loose_r", "sleeve_loose_l",
 }
+-- the seventh to ninth sets' roles (the player's model and what it wears): tests/player_look_check
+-- checks each has a mesh
+MeshLibrary.PLAYER_ROLES = {}
+do
+	local from = table.find(MeshLibrary.ROLES, "cuirass_muscle") :: number
+	for i = from, #MeshLibrary.ROLES do
+		table.insert(MeshLibrary.PLAYER_ROLES, MeshLibrary.ROLES[i])
+	end
+end
 -- a newer role's stand-in in an older kit that hasn't got it (the part keeps the mesh it had)
 MeshLibrary.FALLBACK = { grip_x = "rod_x", grip_y = "rod_y", grip_z = "rod_z" }
+-- (a garment is a kit-only part: with a kit that hasn't got it, it stays unseen and the parts that
+-- stand in for it show; R6Rig marks them CoveredBy the garment)
 -- the roles whose meshes carry Bones (cloth): tagged for physics when they're laid on
 MeshLibrary.SKINNED = { cape_skinned = true, scarf_skinned = true }
 MeshLibrary.PHYSICS_TAG = "SmartBone" -- the tag SmartBone uses, so either it or ours can drive them
@@ -360,6 +395,11 @@ end
 function MeshLibrary.roleOf(part: BasePart, gait: string?): string?
 	if not drawable(part) then
 		return nil
+	end
+	-- the mesh a part would rather wear (R6Rig: a gear tier's piece, a build's body, a haircut)
+	local style = part:GetAttribute("MeshStyle")
+	if type(style) == "string" and ROLE_SET[style] then
+		return style
 	end
 	-- a builder can ask for a mesh by name (WeaponModels and R6Rig set MeshRole on a part)
 	local asked = part:GetAttribute("MeshRole")
@@ -811,6 +851,19 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 		end
 		local role = MeshLibrary.roleOf(p, gait)
 		local t = role and template(role)
+		if role and not t and p:GetAttribute("MeshStyle") ~= nil then
+			-- a kit without the style: the mesh the part's MeshRole or name gives (a kit-only part
+			-- with no MeshRole has no other mesh: it stays unseen)
+			local asked = p:GetAttribute("MeshRole")
+			if type(asked) == "string" and ROLE_SET[asked] then
+				role = asked
+			elseif p:GetAttribute("KitOnly") then
+				role = nil
+			else
+				role = roleByName(p, gait)
+			end
+			t = role and template(role :: string)
+		end
 		if role and not t and p:GetAttribute("MeshRole") ~= nil then
 			-- an older kit without the asked-for mesh: the part's name still finds one
 			role = roleByName(p, gait)

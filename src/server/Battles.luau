@@ -4,7 +4,12 @@
 	* A fight starts when a player picks a choice with `battle` (handlers.choose). The fight
 	  lives on that player's life (the host). Their crewmates on this server get an invitation:
 	  "{name} is fighting {boss}. Join?" (only if they're free: alive, nothing open).
-	* handlers.battleJoin { host }    a crewmate steps in. The boss gets more Health.
+	* handlers.battleJoin { host, carried? }   a crewmate steps in. The boss gets more Health.
+	  (BitLeveling) GOING IN CARRIED: a Hunter under the Gate's rank can come in only when
+	  someone in the fight holds its rank (Engine/Carry). The invite says so ("You'll be carried:
+	  reduced rewards", battleInvite.carry), and joining needs `carried = true` to say they saw it
+	  (without it the reply is { ok = false, needCarry = true, carry }). Nobody to carry them:
+	  no invite, and joining is refused.
 	* handlers.battleAct { action, approach }   your move this turn. Every fighter chooses their
 	  own; the turn resolves when everyone still standing has chosen.
 	* handlers.battleGo {}            after BATTLE_WAIT seconds, anyone who has chosen can go
@@ -149,6 +154,67 @@ function Battles.install(S)
 		return mine
 	end
 
+	-- ── (BitLeveling) GOING IN CARRIED (Engine/Carry) ──────────────────────────
+	-- the Gate's rank: the walked dungeon's own, else its last stage's boss
+	local Carry = S.Engine.Carry
+	local HW = S.Engine.HunterWorld
+	local function gateRankOf(hostId: number, hostLife: any): number
+		local live = S.HunterLive and S.HunterLive.dungeons
+		local hp = Players:GetPlayerByUserId(hostId)
+		local inst = live and hp and live.of(hp)
+		if inst and tonumber(inst.rank) then
+			return inst.rank
+		end
+		local b = hostLife and hostLife.battle
+		local stages = b and b.stages
+		local last = if type(stages) == "table" and #stages > 0 then stages[#stages].boss else (b and b.boss)
+		return Carry.rankOfDef(Battle.def(sim, last))
+	end
+	local function rankOfLife(life: any): number
+		return if HW and life then HW.playerRank(sim, life) else 0
+	end
+	-- would this life be carried into the host's fight? (nil: no; false: it can't come in at all;
+	-- else { gate, own, share, by, words })
+	local function carryFor(hostId: number, life: any): any
+		if not Carry then
+			return nil
+		end
+		local hostLife = lifeOfUser(hostId)
+		local gate = gateRankOf(hostId, hostLife)
+		local own = rankOfLife(life)
+		if Carry.gap(own, gate) <= 0 then
+			return nil
+		end
+		local by, top = nil, 0
+		for _, uid in fightersOf[hostId] or { hostId } do
+			local other = lifeOfUser(uid)
+			local rk = rankOfLife(other)
+			if other and rk >= gate and rk > top then
+				by, top = other.first or "your crewmate", rk
+			end
+		end
+		if not by then
+			return false
+		end
+		return { gate = gate, own = own, share = Carry.share(own, gate), by = by, words = Carry.words(own, gate, by) }
+	end
+	-- the fight's fighters: who of them is carried now (a member who holds the rank may have just come in)
+	local function markCarried(hostId: number)
+		local hostLife, lives = gather(hostId)
+		local b = hostLife and hostLife.battle
+		if not b or not Carry then
+			return
+		end
+		local ranks = {}
+		for key, l in lives do
+			ranks[key] = rankOfLife(l)
+		end
+		local who = Carry.party(ranks, gateRankOf(hostId, hostLife)) or {}
+		for _, f in b.fighters or {} do
+			f.carried = who[f.key]
+		end
+	end
+
 	-- crewmates who could step in: on this server, alive, nothing open
 	local function invite(player: Player, life)
 		local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(player.UserId)
@@ -161,7 +227,11 @@ function Battles.install(S)
 				local other = lifeOfUser(uid)
 				local p = Players:GetPlayerByUserId(uid)
 				if p and other and other.alive and not other.pending and not other.run and not other.battle and not other.battleWith and not other.duel then
-					S.pushTo(p, { battleInvite = { host = player.UserId, hostName = player.DisplayName, boss = def and def.name or "a boss", title = life.battle.title, walk = life.battle.physical == true } })
+					-- (a Gate over their rank: only with someone in there who holds it, and they're told)
+					local carry = carryFor(player.UserId, other)
+					if carry ~= false then
+						S.pushTo(p, { battleInvite = { host = player.UserId, hostName = player.DisplayName, boss = def and def.name or "a boss", title = life.battle.title, walk = life.battle.physical == true, carry = carry } })
+					end
 				end
 			end
 		end
@@ -211,17 +281,25 @@ function Battles.install(S)
 		if not hostLife or not hostLife.battle or not fightersOf[hostId] then
 			return { ok = false, error = "That fight is over." }
 		end
+		-- (BitLeveling) over your rank: only carried, and only once you've said yes to it
+		local carry = carryFor(hostId, life)
+		if carry == false then
+			return { ok = false, error = "That Gate is over your rank, and nobody in there holds its rank. Nobody can carry you in." }
+		elseif carry and payload.carried ~= true then
+			return { ok = false, needCarry = true, carry = carry, error = carry.words }
+		end
 		local ok, why = Battle.join(sim, hostLife, life)
 		if not ok then
 			return { ok = false, error = why }
 		end
 		table.insert(fightersOf[hostId], player.UserId)
 		hostOf[player.UserId] = hostId
+		markCarried(hostId)
 		-- (BitLeveling) a walked raid: the crewmate goes through the same Gate in person
 		if hostLife.battle.physical then
 			local live = S.HunterLive
 			if live and live.enterDungeon and live.enterDungeon(player, session) then
-				return { ok = true, dungeon = true, toast = "You go through the Gate after them." }
+				return { ok = true, dungeon = true, toast = if carry then string.format("You go through the Gate after them. %s is carrying you: reduced rewards.", tostring(carry.by)) else "You go through the Gate after them." }
 			end
 		end
 		local mine = broadcast(hostId, nil, player.UserId, nil)

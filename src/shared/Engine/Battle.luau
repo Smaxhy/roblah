@@ -964,7 +964,14 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 				sim:tally(life, "bossesBeaten")
 				sim:push(life, report, { kind = "event", title = "Victory", text = def.name .. " is down." })
 				local moneyBefore = life.money
-				Effects.apply(sim, life, (choice and choice.win) or def.win, report)
+				local win = (choice and choice.win) or def.win
+				-- (BitLeveling) carried through a Gate over your rank: your share of what it gives
+				-- (Engine/Carry; server/HunterLive/Dungeon sets f.carried)
+				if type(f.carried) == "number" and f.carried < 1 then
+					win = sim:scaledResult(win, f.carried, 1)
+					sim:push(life, report, { kind = "system", tone = "neutral", text = string.format("You were carried through it: you keep %d%% of what the raid pays.", math.floor(f.carried * 100 + 0.5)) })
+				end
+				Effects.apply(sim, life, win, report)
 				if life == hostLife then
 					hostGained = math.max(0, life.money - moneyBefore)
 				end
@@ -990,11 +997,21 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 	if hostLife.party then
 		hostLife.party.on = nil
 	end
-	hostLife.battleDone = { outcome = outcome, boss = def.name, last = b.last, log = b.log }
+	-- (the Hunter's Journal) which boss, and how many potions the host drank: a clean clear is none
+	local potions = 0
+	for _, f in b.fighters do
+		if lives[f.key] == hostLife then
+			potions = math.max(0, RECOVERS - (f.recovers or RECOVERS))
+		end
+	end
+	hostLife.battleDone = { outcome = outcome, boss = def.name, id = b.boss, potions = potions, last = b.last, log = b.log }
 	hostLife.battle = nil
 	-- (BitLeveling) the card the fight came from learns how it went (Engine/HunterWorld.afterChoice)
 	if sim.battleHook and event and choice then
 		sim.battleHook(sim, hostLife, event, choice, outcome)
+	end
+	if sim.pack.journey and sim.pack.journey.afterBattle then
+		sim.pack.journey.afterBattle(sim, hostLife, hostLife.battleDone, event)
 	end
 	-- the host's year goes on (anything queued behind the fight)
 	if hostLife.alive then
