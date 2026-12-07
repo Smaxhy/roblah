@@ -546,7 +546,7 @@ return {
 			{ key = "frame_crimson", kind = "product", id = 0, price = 79, tier = "Medium", name = "Crimson File", desc = "Red brackets on your file card.", grants = { "frame:crimson" } },
 			{ key = "frame_brine", kind = "product", id = 0, price = 79, tier = "Medium", name = "Brine File", desc = "Sea-green brackets on your file card.", grants = { "frame:brine" } },
 			{ key = "outfit_midnight", kind = "product", id = 0, price = 99, tier = "Medium", name = "Midnight Diver", desc = "Black canvas with a sea-glass collar.", grants = { "outfit:midnight" } },
-			{ key = "outfit_rimward", kind = "product", id = 0, price = 99, tier = "Medium", name = "Rimward Finery", desc = "Cream, wine and brass. Dressed for the Charter galas.", grants = { "outfit:rimward" } },
+			{ key = "outfit_rimward", kind = "product", id = 0, price = 99, tier = "Medium", name = "Rimward Finery", desc = "Cream, garnet and brass. Dressed for the Charter galas.", grants = { "outfit:rimward" } },
 			{ key = "hair_lamphat", kind = "product", id = 0, price = 129, tier = "Medium", name = "Lamplighter's Hat", desc = "A tall felt hat with a little lamp on the band.", grants = { "hair:lamphat" } },
 			-- big
 			{ key = "pack_parade", kind = "product", id = 0, price = 199, tier = "Big", name = "Lantern Parade", desc = "When a life ends, a whole parade of lanterns goes out with it.", grants = { "lantern:parade" } },

@@ -186,20 +186,13 @@ local function part(model: Model, name: string): BasePart?
 	local p = model:FindFirstChild(name)
 	return if p and p:IsA("BasePart") then p else nil
 end
+-- (the hands are the bottoms of the arms: R6 has no hands of its own)
 local function hands(model: Model): { BasePart }
 	local outList = {}
-	for _, n in { "RightFist", "LeftFist" } do
+	for _, n in { "Right Arm", "Left Arm" } do
 		local p = part(model, n)
 		if p then
 			table.insert(outList, p)
-		end
-	end
-	if #outList == 0 then
-		for _, n in { "Right Arm", "Left Arm" } do
-			local p = part(model, n)
-			if p then
-				table.insert(outList, p)
-			end
 		end
 	end
 	return outList

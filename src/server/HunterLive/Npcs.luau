@@ -166,7 +166,9 @@ local function startPoint(waypoints: { Vector3 }): number
 end
 
 -- (the crowd: each one their own person, seeded per server, and no two alike while they're
--- about: Hunter/Looks.forPerson with the signatures already in the street)
+-- about: Hunter/Looks.forPerson with the signatures already in the street; dressed in the named
+-- people's clothes, mixed, by Hunter/Wardrobe: a civilian in what civilians wear, a Hunter in
+-- their class's pieces at their rank, a student or the Association's staff in a whole uniform)
 local crowdSeed = rng:NextInteger(1, 999999)
 local crowdSerial = 0
 local crowdTaken: { [string]: boolean } = {}
@@ -186,7 +188,8 @@ function Npcs.spawnCivilians(n: number, waypoints: { Vector3 })
 		return
 	end
 	for i = 1, math.clamp(n, 0, Npcs.MAX_CIVILIANS - #Npcs.civilians) do
-		local look = crowdLook("civ", nil, { civilian = true, crowd = true })
+		-- (now and then a student, in a school's uniform)
+		local look = crowdLook("civ", nil, { civilian = true, crowd = true, mixed = true, student = rng:NextInteger(1, 7) == 1 })
 		local wp = startPoint(waypoints)
 		local at = waypoints[wp]
 		local model = spawnRig(look, at, "Citizen", true)
@@ -244,12 +247,8 @@ local function phone(model: Model)
 		return
 	end
 	local ph = R6Rig.shell(model, arm, "Phone", Vector3.new(0.5, 0.9, 0.12), CFrame.new(0, -1.1, -0.4) * CFrame.Angles(math.rad(-70), 0, 0), Color3.fromRGB(20, 20, 24), Enum.Material.Glass)
-	-- with the mesh kit the hand is a fist: the phone sits in it (Hunter/MeshLibrary moves a part
-	-- that Rides onto its host); without the kit it stays where the box hand is
+	-- (held at the bottom of the arm, as a Roblox tool is: R6 has no hands; the kit draws it)
 	if ph then
-		ph:SetAttribute("Rides", "RightFist")
-		ph:SetAttribute("RideAt", Vector3.new(-0.05, -0.05, -0.38))
-		ph:SetAttribute("RideTurn", Vector3.new(-70, 0, 0))
 		pcall(function()
 			local hunter = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter")
 			require(hunter:WaitForChild("MeshLibrary")).dress(model)
@@ -503,9 +502,9 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 		if kind == "police" then
 			l, sig = crowdLook("police", POLICE_LOOK, { civilian = true, uniform = true })
 		elseif kind == "staff" then
-			l, sig = crowdLook("staff", STAFF_LOOK, { civilian = true, uniform = true })
+			l, sig = crowdLook("staff", STAFF_LOOK, { civilian = true, uniform = true, mixed = true, staff = true })
 		else
-			l, sig = crowdLook("hunter", nil, { class = Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id, crowd = true })
+			l, sig = crowdLook("hunter", nil, { class = Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id, crowd = true, mixed = true })
 		end
 	end
 	-- a Hunter carries a real weapon, of any rarity

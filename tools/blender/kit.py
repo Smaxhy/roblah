@@ -12,12 +12,14 @@ MeshPart the part's size shows it exactly where the part was. Writes:
                                      (import it with Studio's 3D Importer, or upload.py)
     tools/blender/out/kit.blend      the same, to open in Blender and edit by hand
     tools/blender/out/kit.json       per role: triangles, vertices (for the tests); and "r6": the
-                                     boxes R6Rig places its kit-only fists and haircuts with
-                                     (R6Rig.FIST, R6Rig.HAIR: printed as Luau, checked by tests)
+                                     boxes R6Rig places its haircuts and garments with
+                                     (R6Rig.HAIR, R6Rig.GARMENT: printed as Luau, checked by tests)
 
-The fourth set is the R6 characters (Hunter/R6Rig): the body on its six parts, closed fists,
-the hips, sculpted haircuts, shoes, and a mesh for every kind of clothing (bands, sleeves,
-collars, panels, pockets, plates, studs, hair locks...), see "the fourth set" below.
+The fourth set is the R6 characters (Hunter/R6Rig): the body on its torso, arms and legs (the
+head is the classic round Roblox head, a SpecialMesh, and there are no hands: an arm ends round,
+and a glove is a cap over its end), the hips, sculpted haircuts, shoes, and a mesh for every kind
+of clothing (bands, sleeves, collars, panels, pockets, plates, studs, hair locks...), see "the
+fourth set" below.
 
 Everything is procedural: a superquadric (a rounded box to a sphere) bent, tapered, bulged and
 roughened, a lathe for anything round along an axis, and outlines extruded for the flat things.
@@ -1404,16 +1406,43 @@ def mirror_x(vf):
 
 
 # ── the body ──
+ARM_END = -0.855  # (where the forearm's rounded end begins: the end itself is at the arm's foot, -1)
+
+
+def arm_end(ring_at, rings):
+    """The arm's rounded end under its forearm (rings from ARM_END up): rings shrinking to the
+    arm's foot at y -1, a dome (R6 has no hands)."""
+    base = rings[0]
+    cx = sum(p[0] for p in base) / len(base)
+    cz = sum(p[2] for p in base) / len(base)
+    dome = []
+    for k in (5, 4, 3, 2, 1):
+        th = math.radians(90.0 * k / 6)
+        y = ARM_END - (1.0 + ARM_END) * math.sin(th) / math.sin(math.radians(75.0))
+        c = math.cos(th)
+        dome.append([[cx + (x - cx) * c, y, cz + (z - cz) * c] for (x, _, z) in base])
+    return dome + rings
+
+
+def arm_cap():
+    """A cap over the arm's end (R6Rig: a glove, or the skin below a sleeve; no hands): a cup with
+    a rounded bottom, its sides straight up to a rim a little proud of it, fitted round the arm's
+    rounded end (body_arm). In its unit box: the bottom at -Y, open into the arm at the top."""
+    prof = [(-0.5, 0.07), (-0.49, 0.16), (-0.465, 0.25), (-0.42, 0.33), (-0.35, 0.4), (-0.26, 0.45),
+            (-0.14, 0.48), (0.0, 0.49), (0.3, 0.49), (0.42, 0.495), (0.47, 0.5), (0.5, 0.5)]
+    return lathe(prof, 24, "y", caps=True)
+
+
 def body_arm(right=True):
     """An R6 arm (1 x 2 x 1): a shoulder that is a surface of revolution about the shoulder joint
-    (X through y 0.5), a deltoid, an upper arm, an elbow at the back, a forearm and a wrist that
-    goes into the fist. Modelled as the right arm (+X outside); the left is its mirror."""
+    (X through y 0.5), a deltoid, an upper arm, an elbow at the back, and a forearm down to the
+    arm's rounded end (R6 has no hands: a weapon is held there, at the grip point). Modelled as
+    the right arm (+X outside); the left is its mirror."""
     seg = 20
     keys = [  # y: (half width, front, back, squareness inside, outside, x centre)
-        (-1.0, (0.23, 0.24, 0.24, 2.3, 2.3, 0.0)),
-        (-0.88, (0.27, 0.28, 0.28, 2.4, 2.4, 0.0)),
-        (-0.74, (0.32, 0.33, 0.33, 2.5, 2.5, 0.0)),
-        (-0.6, (0.36, 0.36, 0.365, 2.6, 2.6, 0.0)),
+        (-0.855, (0.355, 0.36, 0.36, 2.3, 2.3, 0.0)),
+        (-0.72, (0.36, 0.36, 0.365, 2.4, 2.4, 0.0)),
+        (-0.6, (0.37, 0.37, 0.37, 2.6, 2.6, 0.0)),
         (-0.42, (0.4, 0.395, 0.4, 2.8, 2.7, 0.0)),
         (-0.24, (0.385, 0.375, 0.42, 2.8, 2.7, 0.0)),
         (-0.08, (0.39, 0.385, 0.41, 2.9, 2.7, 0.0)),
@@ -1434,7 +1463,7 @@ def body_arm(right=True):
             pts.append([x, y, z])
         return pts
 
-    rings = [ring_at(y) for y in (-1.0, -0.92, -0.8, -0.66, -0.52, -0.38, -0.24, -0.1, 0.04, 0.2, 0.36, 0.5)]
+    rings = arm_end(ring_at, [ring_at(y) for y in (-0.855, -0.76, -0.66, -0.52, -0.38, -0.24, -0.1, 0.04, 0.2, 0.36, 0.5)])
     top = rings[-1]
     # the shoulder: every point of the top ring turned about the joint axis up over the top
     for k in range(1, 6):
@@ -1509,53 +1538,6 @@ def body_hips():
         return x, y, z
 
     return remap(v, d), f
-
-
-# the fist: its grip hole runs along Z (front to back) through FIST_HOLE (a fraction of its box
-# from the box's centre, R6Rig puts a weapon's grip there) and the wrist is at the top
-FIST_HOLE = None
-
-
-def hand(right=True):
-    """A closed fist (fingers together, a thumb over them), made around a grip hole along Z at the
-    origin (radius 0.1, a weapon's grip). The back of the hand is +X (outside), the palm -X,
-    the thumb at the front (-Z), the wrist at the top. Modelled as the right hand."""
-    parts = []
-    # the back of the hand and the palm (metacarpals), from the knuckles up to the wrist
-    blk = rbox(0.19, 0.17, 0.34, (0.12, 0.13, 0.1, 0.12, 0.14, 0.14), k=1, support=False)
-    blk = remap(blk[0], lambda x, y, z: (x * (1 - 0.18 * smoothstep(-0.1, 0.17, y)), y, z * (1 - 0.16 * smoothstep(-0.05, 0.17, y)))), blk[1]
-    parts.append(moved(blk, dx=0.19, dy=0.17))
-    # the wrist: up into the forearm
-    parts.append(moved(lathe([(-0.5, 0.42), (0.0, 0.46), (0.5, 0.48)], 10, "y"), dx=0.12, dy=0.38, sx=0.4, sy=0.2, sz=0.52))
-    # the palm closed round the grip (a weapon's grip fills it; with none the fist is shut)
-    parts.append(moved(lathe([(-0.5, 0.75), (-0.42, 1.0), (0.42, 1.0), (0.5, 0.75)], 8, "z"), dx=0.0, sx=0.25, sy=0.25, sz=0.6))
-    # four fingers curled round the grip: knuckle (outside, +X), under, up the palm side
-    for k, (z, scale) in enumerate(((-0.255, 1.05), (-0.085, 1.03), (0.085, 0.99), (0.245, 0.92))):
-        R = 0.205 * scale
-        path = []
-        for i in range(6):
-            a = math.radians(-12 + 214 * i / 5)
-            path.append((R * math.cos(a) + 0.03, -R * math.sin(a) - 0.01, z * (1 + 0.03 * math.sin(a))))
-        rad = lambda t, s=scale: (0.1 - 0.01 * t) * s
-        parts.append(sweep_tube(path, rad, seg=6, up=(0, 0, 1)))
-    # the thumb: from the heel of the palm at the front, down across the front of the fingers
-    tpath = [(0.08, 0.27, -0.3), (-0.04, 0.2, -0.37), (-0.12, 0.09, -0.4), (-0.15, -0.02, -0.39), (-0.12, -0.11, -0.36)]
-    parts.append(sweep_tube(tpath, lambda t: 0.105 - 0.02 * t, seg=6, up=(0, 0, 1)))
-    v, f = merge(*parts)
-    if not right:
-        v, f = mirror_x((v, f))
-    return v, f
-
-
-def fist_hole():
-    """Where the grip hole and the wrist are in the fist's box, as fractions of its size from its
-    centre (R6Rig places the kit-only fist with these)."""
-    v, _ = hand(True)
-    lo = [min(p[k] for p in v) for k in range(3)]
-    hi = [max(p[k] for p in v) for k in range(3)]
-    size = [hi[k] - lo[k] for k in range(3)]
-    centre = [(hi[k] + lo[k]) / 2 for k in range(3)]
-    return {"size": size, "hole": [(0 - centre[k]) / size[k] for k in range(3)]}
 
 
 def shoe_profile(low=False, toe=0.0):
@@ -2146,8 +2128,8 @@ def hair_lock():
 
 
 def head_radius(dx, dy, dz):
-    """How far the head's surface is from its centre along a direction (an analytic stand-in for
-    body_head: a superellipsoid a little rounder at the back)."""
+    """How far the head's surface is from its centre along a direction (the shape the haircuts are
+    sculpted over: a superellipsoid a little rounder at the back, round the classic round head)."""
     a, b = 0.62, 0.625
     c = 0.625 if dz < 0 else 0.62
     n, m = (3.4 if dz < 0 else 2.6), 2.5
@@ -2969,29 +2951,7 @@ def leg_golem():
     return unitf(skin(rough(s, 0.04, 3.5, 4.0), 72, 1000))
 
 
-# ── the R6 body, sculpted (the fourth set's body_head and body_torso, remade) ───────────────────
-def body_head():
-    """A Hunter's head (the R6 head part, 1.25 a side): still the R6 head's rounded block, now a
-    skull rounder at the back, a jaw, a chin and cheeks, ears, and a neck down into the torso. The
-    front is flat where the face is drawn (R6Rig's FacePlate: the eyes at about y 0, the mouth at
-    -0.29; MeshLibrary settles the plate onto it), and the crown stays inside the haircuts' shell
-    (kit.head_radius)."""
-    skull = Union([
-        Box((0, 0.1, 0.02), (0.56, 0.49, 0.57), r=0.4),          # the cranium: R6's rounded block
-        Ellipsoid((0, 0.12, 0.1), (0.56, 0.49, 0.51)),           # the back of the skull, rounder
-        Box((0, -0.05, -0.2), (0.53, 0.41, 0.42), r=0.3),        # the face (its front flat)
-        Box((0, -0.3, -0.17), (0.43, 0.17, 0.41), r=0.17),       # the jaw
-        Ellipsoid((0, -0.43, -0.44), (0.2, 0.09, 0.15)),         # the chin
-        M(Ellipsoid((0.37, -0.15, -0.37), (0.2, 0.18, 0.22))),   # cheeks
-        Cone((0, -0.32, 0.1), (0, -0.72, 0.06), 0.27, 0.3),      # the neck
-    ], k=0.13)
-    ears = M(Ellipsoid((0.555, -0.03, 0.08), (0.08, 0.17, 0.12), R=sdf.rot(0, -12, 0)))
-    s = Union([skull, ears], k=0.035)
-    s = Carve(s, M(Ellipsoid((0.625, -0.03, 0.07), (0.035, 0.1, 0.06))), k=0.02)  # the bowl of the ear
-    s = Intersect(s, HalfSpace((0, -0.625, 0), (0, -1, 0)))  # the neck's foot on the torso
-    return skin(s, 96, 1150)
-
-
+# ── the R6 body, sculpted (the fourth set's body_torso, remade) ───────────────────────────────
 def torso_shape():
     """The torso's solid (body_torso; torso_shell is cut from the same)."""
     s = Union([
@@ -3184,14 +3144,13 @@ def body_torso_build(kind):
 
 
 def body_arm_thick(right=True):
-    """A thick arm (broad and heavy builds): a rounder deltoid, a full biceps and forearm, a
-    heavier wrist; the same shoulder turned about the joint as body_arm."""
+    """A thick arm (broad and heavy builds): a rounder deltoid, a full biceps and forearm down to
+    the arm's rounded end; the same shoulder turned about the joint as body_arm."""
     seg = 20
     keys = [
-        (-1.0, (0.27, 0.27, 0.27, 2.3, 2.3)),
-        (-0.88, (0.31, 0.31, 0.31, 2.4, 2.4)),
-        (-0.74, (0.36, 0.36, 0.36, 2.5, 2.5)),
-        (-0.56, (0.41, 0.4, 0.4, 2.6, 2.6)),
+        (-0.855, (0.4, 0.4, 0.4, 2.3, 2.3)),
+        (-0.72, (0.405, 0.4, 0.4, 2.4, 2.4)),
+        (-0.56, (0.415, 0.405, 0.405, 2.6, 2.6)),
         (-0.4, (0.44, 0.43, 0.43, 2.8, 2.7)),
         (-0.24, (0.42, 0.41, 0.45, 2.8, 2.7)),
         (-0.06, (0.44, 0.44, 0.43, 2.9, 2.7)),
@@ -3210,7 +3169,7 @@ def body_arm_thick(right=True):
             pts.append([w * spow(c, e), y, (zb if s > 0 else zf) * spow(s, e)])
         return pts
 
-    rings = [ring_at(y) for y in (-1.0, -0.92, -0.8, -0.66, -0.52, -0.38, -0.24, -0.1, 0.04, 0.2, 0.36, 0.5)]
+    rings = arm_end(ring_at, [ring_at(y) for y in (-0.855, -0.76, -0.66, -0.52, -0.38, -0.24, -0.1, 0.04, 0.2, 0.36, 0.5)])
     top = rings[-1]
     for k in range(1, 6):
         th = math.radians(90.0 * k / 6)
@@ -3220,56 +3179,6 @@ def body_arm_thick(right=True):
     if not right:
         v, f = mirror_x((v, f))
     return v, f
-
-
-def hand_rest(right=True):
-    """A hand at rest (the fist's box: the back of the hand +X, the palm -X, the thumb at the front,
-    the wrist at the top): the fingers together and loosely curled toward the palm, the thumb along
-    the index finger. Modelled as the right hand."""
-    parts = []
-    # the back of the hand and the palm, cupped a little, softly rounded at the knuckles
-    blk = rbox(0.15, 0.19, 0.31, (0.11, 0.12, 0.14, 0.1, 0.14, 0.14), k=2, support=False)
-    blk = remap(blk[0], lambda x, y, z: (x - 0.06 * (z / 0.31) ** 2 + 0.03 * smoothstep(0.0, -0.19, y), y, z)), blk[1]
-    parts.append(moved(blk, dx=0.1, dy=0.14))
-    parts.append(moved(lathe([(-0.5, 0.42), (0.0, 0.46), (0.5, 0.48)], 10, "y"), dx=0.08, dy=0.38, sx=0.36, sy=0.2, sz=0.5))
-    # four fingers: down from the knuckles, then curling in toward the palm (the index least)
-    for k, (z, length, curl) in enumerate(((-0.225, 0.92, 0.8), (-0.075, 1.0, 0.9), (0.075, 0.96, 1.0), (0.215, 0.8, 1.1))):
-        L = 0.36 * length
-        a = (0.12, -0.02, z)
-        b = (0.13, -0.02 - L * 0.55, z * 1.02)
-        c = (0.12 - 0.3 * L * curl, -0.02 - L * 0.95, z * 1.04)
-        path = []
-        for i in range(7):
-            t = i / 6
-            path.append(tuple((1 - t) ** 2 * a[j] + 2 * (1 - t) * t * b[j] + t * t * c[j] for j in range(3)))
-        parts.append(sweep_tube(path, lambda t: 0.09 - 0.022 * t, seg=7, up=(0, 0, 1)))
-    # the thumb along the front of the index finger, its tip turned in
-    tpath = [(0.06, 0.24, -0.28), (-0.04, 0.14, -0.36), (-0.1, 0.03, -0.37), (-0.12, -0.08, -0.32)]
-    parts.append(sweep_tube(tpath, lambda t: 0.1 - 0.025 * t, seg=7, up=(0, 0, 1)))
-    v, f = merge(*parts)
-    # (into the fist's own box, so the same part places either)
-    hv, _ = hand(True)
-    lo = [min(p[k] for p in hv) for k in range(3)]
-    hi = [max(p[k] for p in hv) for k in range(3)]
-    vlo = [min(p[k] for p in v) for k in range(3)]
-    vhi = [max(p[k] for p in v) for k in range(3)]
-    v = [[lo[k] + (p[k] - vlo[k]) / max(1e-6, vhi[k] - vlo[k]) * (hi[k] - lo[k]) for k in range(3)] for p in v]
-    if not right:
-        v, f = mirror_x((v, f))
-    return v, f
-
-
-def face_nose():
-    """A nose on the flat of the face (its back flat against it, the tip forward at -Z): a bridge
-    from between the eyes, a rounded tip and the wings of the nostrils."""
-    s = Union([
-        Cone((0, 0.42, 0.3), (0, -0.12, -0.22), 0.1, 0.16),
-        Sphere((0, -0.2, -0.24), 0.2),
-        M(Ellipsoid((0.2, -0.28, -0.04), (0.14, 0.13, 0.18))),
-    ], k=0.08)
-    s = Carve(s, M(Ellipsoid((0.11, -0.44, -0.12), (0.06, 0.05, 0.07))), k=0.03)
-    s = Intersect(s, HalfSpace((0, 0, 0.36), (0, 0, 1)))
-    return unitf(skin_to(s, 56, 320))
 
 
 def shell_of(outer, inner, k=0.02):
@@ -4069,7 +3978,7 @@ PLAYER_ROLES = {
     "body_torso_slim": lambda: body_torso_build("slim"), "body_torso_athletic": lambda: body_torso_build("athletic"),
     "body_torso_broad": lambda: body_torso_build("broad"), "body_torso_heavy": lambda: body_torso_build("heavy"),
     "body_arm_r_thick": lambda: body_arm_thick(True), "body_arm_l_thick": lambda: body_arm_thick(False),
-    "hand_rest_r": lambda: hand_rest(True), "hand_rest_l": lambda: hand_rest(False), "face_nose": face_nose,
+    "arm_cap": arm_cap,
 }
 for _role in HAIR_STYLES:
     PLAYER_ROLES[_role] = (lambda r: (lambda: hair_kit(r)))(_role)
@@ -4108,9 +4017,8 @@ ROLES = {
     "leaf_crown": leaf_crown, "root_leg": root_leg, "flame_core": flame_core, "crystal_cluster": crystal_cluster,
     "head_demon": head_demon, "head_beast_maned": head_beast_maned,
     # the fourth set: R6 characters (Hunter/R6Rig and MeshLibrary.roleOf)
-    "body_head": body_head, "body_torso": body_torso, "body_arm_r": lambda: body_arm(True), "body_arm_l": lambda: body_arm(False),
+    "body_torso": body_torso, "body_arm_r": lambda: body_arm(True), "body_arm_l": lambda: body_arm(False),
     "body_leg_r": lambda: body_leg(True), "body_leg_l": lambda: body_leg(False), "body_hips": body_hips,
-    "hand_r": lambda: hand(True), "hand_l": lambda: hand(False),
     "shoe": shoe, "shoe_low": shoe_low, "boot": boot, "boot_tall": boot_tall, "sole": sole, "toe_cap": toe_cap,
     "band": band, "band_cord": band_cord, "band_wide": band_wide, "band_flare": band_flare, "band_roll": band_roll,
     "tube": tube, "tube_plate": tube_plate, "bracer": bracer, "tube_flare": tube_flare, "sleeve_cap": sleeve_cap, "sleeve_long": sleeve_long,
@@ -4217,13 +4125,12 @@ def reset():
 
 
 def r6_constants():
-    """The boxes R6Rig places its kit-only parts with (R6Rig.FIST, R6Rig.HAIR, R6Rig.GARMENT): they
-    must match these meshes (tests/live_build_check compares them with out/kit.json)."""
-    fist = fist_hole()
+    """The boxes R6Rig places its kit-only parts with (R6Rig.HAIR, R6Rig.GARMENT): they must match
+    these meshes (tests/live_build_check compares them with out/kit.json)."""
     hair = {"shell": shell_box(False), "tied": shell_box(True)}
     for role in HAIR_STYLES:
         hair[role] = hair_box(role)
-    return {"fist": fist, "hair": hair, "garment": garment_boxes(garments())}
+    return {"hair": hair, "garment": garment_boxes(garments())}
 
 
 # ── the draped garments (tools/blender/garments.py: GarmentCode sewing patterns, sewn and draped
@@ -4334,8 +4241,8 @@ def garment_luau(g):
 
 
 def r6_luau(c):
-    f, h = c["fist"], c["hair"]
-    lines = ["-- R6Rig.FIST", "size = Vector3.new(%.4f, %.4f, %.4f)," % tuple(f["size"]), "hole = Vector3.new(%.4f, %.4f, %.4f)," % tuple(f["hole"]), "-- R6Rig.HAIR"]
+    h = c["hair"]
+    lines = ["-- R6Rig.HAIR"]
     for k in h:
         b = h[k]
         key = k if k in ("shell", "tied") else '["%s"]' % k
@@ -4432,7 +4339,7 @@ def main():
     json.dump({"roles": stats, "r6": r6}, open(os.path.join(OUT, "kit.json"), "w"), indent=1)
     # the same meshes as data, for Studio to build each with an EditableMesh (Hunter/MeshData)
     write_mesh_data(data)
-    print("the boxes R6Rig must use (R6Rig.FIST, R6Rig.HAIR, R6Rig.GARMENT):\n" + r6_luau(r6))
+    print("the boxes R6Rig must use (R6Rig.HAIR, R6Rig.GARMENT):\n" + r6_luau(r6))
     total = sum(s["tris"] for s in stats.values())
     bones = sum(s["bones"] for s in stats.values())
     print(f"kit: {len(stats)} role meshes ({sum(1 for s in stats.values() if s['bones'])} with bones, {bones} bones), {total} triangles (largest {max(s['tris'] for s in stats.values())}) -> tools/blender/out/kit.fbx")

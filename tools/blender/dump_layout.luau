@@ -488,14 +488,10 @@ if table.find(process.args, "census") then
 	return
 end
 
--- the face, drawn on the FacePlate's SurfaceGuis (R6Rig): every Frame as a rectangle in the
--- canvas (0..1 from the top left), its turn, colour, opacity and corner radius, so the Blender
--- previews can paint it where the game draws it
-local function faceOf(model, origin)
-	local plate = model:FindFirstChild("FacePlate")
-	if not plate then
-		return nil
-	end
+-- the face, drawn on the FacePlates' SurfaceGuis (R6Rig: three plates on the round head's curve):
+-- for each plate, every Frame as a rectangle in the canvas (0..1 from the top left), its turn,
+-- colour, opacity and corner radius, so the Blender previews can paint it where the game draws it
+local function plateOf(plate, origin)
 	local rects = {}
 	local canvas = { 200, 180 }
 	local function walk(parent, px, py, pw, ph, glow, clip)
@@ -524,11 +520,26 @@ local function faceOf(model, origin)
 		end
 	end
 	local rel = origin:Inverse() * plate.CFrame
-	return { cf = { rel:GetComponents() }, size = { plate.Size.X, plate.Size.Y, plate.Size.Z }, canvas = canvas, rects = rects }
+	return { cf = { rel:GetComponents() }, size = { plate.Size.X, plate.Size.Y, plate.Size.Z }, canvas = canvas, rects = rects, zone = plate:GetAttribute("FaceZone") }
+end
+local function faceOf(model, origin)
+	local plates = {}
+	for _, p in model:GetChildren() do
+		if p.Name == "FacePlate" and p:IsA("BasePart") then
+			table.insert(plates, plateOf(p, origin))
+		end
+	end
+	if #plates == 0 then
+		return nil
+	end
+	table.sort(plates, function(a, b)
+		return tostring(a.zone) < tostring(b.zone)
+	end)
+	return { plates = plates }
 end
 
 -- a rig's parts as the game shows them: the visible ones, and the kit-only ones (R6Rig's
--- KitOnly parts: invisible as parts, drawn only by the kit's mesh: the fists, the hips)
+-- KitOnly parts: invisible as parts, drawn only by the kit's mesh: the hips, the gloves' caps)
 local function rigParts(rig)
 	return partsOf(rig, rig.PrimaryPart.CFrame, nil, function(part)
 		return part.Transparency < 0.99 or part:GetAttribute("KitOnly") == true
@@ -667,6 +678,105 @@ if table.find(process.args, "people") then
 	local path = process.env.PEOPLE_OUT or "tools/blender/out/people.json"
 	fs.writeFile(path, serde.encode("json", out, false))
 	print(string.format("wrote %s: %d on the roster, %d guild masters", path, #roster.rigs, #masters.rigs))
+	return
+end
+
+-- `-- sheets`: the character sheets -> out/sheets.json (tools/blender/preview.py sheets): twelve of
+-- the roster; a weapon of six families in hand (sword, greatsword, bow, staff, shield, a pair); five
+-- haircuts and headwear on the round head; every expression in three eye colours and glowing; and
+-- forty side characters dressed by Hunter/Wardrobe (the named people's clothes, mixed)
+if table.find(process.args, "sheets") then
+	local NOKIT = process.env.NOKIT == "1"
+	local Wardrobe = Loader.require(shared.Hunter.Wardrobe)
+	local Roster = Loader.require(shared.Games.BitLeveling.Roster)
+	local RANK_OF = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
+	local out = { roster = {}, weapons = {}, heads = {}, faces = {}, crowd = {} }
+	local function entry(look: any, name: string, opts: any): any
+		local o = table.clone(opts or {})
+		o.smooth = NOKIT
+		o.face = if NOKIT then "parts" else "gui"
+		local m = R6Rig.build(look, o)
+		return { name = name, rank = o.rank or 0, parts = rigParts(m), face = faceOf(m, m.PrimaryPart.CFrame), glow = glowOf(m, m.PrimaryPart.CFrame) }
+	end
+	-- twelve of the roster: every class and some without a rank, spread over the list
+	local picked, byClass = {}, {}
+	for _, d in Roster do
+		local cls = if (RANK_OF[d.rank or ""] or 0) == 0 then "civilian" else (d.class or "fighter")
+		byClass[cls] = (byClass[cls] or 0) + 1
+		if byClass[cls] <= (if cls == "civilian" then 2 else 2) and #picked < 12 then
+			table.insert(picked, d)
+		end
+	end
+	for _, d in picked do
+		local rank = RANK_OF[d.rank or ""] or 0
+		local civ = rank == 0
+		local opts = { rank = rank, class = if civ then nil else (d.class or "fighter"), civilian = civ, home = d.home, traits = d.personality, overrides = d.look and d.look.overrides }
+		local look = Looks.forPerson(d.id, d.look and d.look.preset, opts)
+		table.insert(out.roster, entry(look, d.first .. " " .. d.last .. (if civ then "" else " · " .. tostring(d.rank)), { npc = true, civilian = civ, rank = if rank > 0 then rank else nil, class = opts.class, weapon = false }))
+	end
+	-- the weapons: one of each family asked, in the hand of a plain Hunter
+	local wanted = { "sword", "greatsword", "bow", "staff", "shield", "twinswords" }
+	for _, fam in wanted do
+		for _, w in Weapons.list do
+			if w.family == fam then
+				table.insert(out.weapons, entry({ top = "jacket", topColor = "navy", trim = "gold", bottom = "cargo", bottomColor = "charcoal", shoes = "boots", gloves = "leather", hair = "k_wolf", skin = "light" }, w.name .. " (" .. fam .. ")", { weapon = { base = w.id, stars = 2 }, rank = 3 }))
+				break
+			end
+		end
+	end
+	-- the round head: five haircuts, then headwear over them
+	local cuts = {}
+	for _, id in { "k_wolf", "k_pompadour", "k_long_wavy", "k_bob", "k_spiky" } do
+		local h = Looks.find("HAIR", id)
+		if h then
+			table.insert(cuts, h)
+		end
+	end
+	local dyes = { "jet", "chestnut", "blonde", "silver", "red" }
+	for i, h in cuts do
+		table.insert(out.heads, entry({ hair = h.id, hairDye = dyes[i], face = "calm", eyes = "brown", skin = ({ "light", "warm", "fair", "tan", "honey" })[i], top = "tee" }, h.name, { weapon = false }))
+	end
+	local hats = {}
+	for _, hw in Looks.HEADWEAR do
+		if hw.id ~= "none" and #hats < 6 and (hw.hidesHair or hw.combat or #hats % 2 == 0) then
+			table.insert(hats, hw)
+		end
+	end
+	for i, hw in hats do
+		local h = cuts[(i - 1) % #cuts + 1]
+		table.insert(out.heads, entry({ hair = h.id, hairDye = dyes[(i - 1) % #dyes + 1], headwear = hw.id, face = "focused", eyes = "hazel", skin = "light", top = "tee" }, hw.name, { weapon = false }))
+	end
+	-- the faces: each expression in three eye colours, and glowing
+	for _, f in Looks.FACE do
+		for _, e in { "brown", "blue", "green" } do
+			table.insert(out.faces, entry({ face = f.id, eyes = e, hair = "k_wolf", hairDye = "dark_brown", skin = "light", top = "tee" }, f.name .. " · " .. e, { weapon = false }))
+		end
+		table.insert(out.faces, entry({ face = f.id, eyes = "brown", eyeGlow = "blue", hair = "k_wolf", hairDye = "dark_brown", skin = "light", top = "tee" }, f.name .. " · glowing", { weapon = false }))
+	end
+	-- forty side characters: the street's mix
+	local taken = {}
+	local classes = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+	local STAFF = { top = "suit", topColor = "white", trim = "royal", bottom = "slacks", bottomColor = "charcoal", shoes = "dress", extra = "earpiece", armor = "none", weapon = "none" }
+	for i = 1, 40 do
+		local kind, base, opts
+		if i % 10 == 0 then
+			kind, opts = "Student", { civilian = true, crowd = true, mixed = true, student = true, taken = taken }
+		elseif i % 10 == 5 then
+			kind, base, opts = "Association staff", STAFF, { civilian = true, uniform = true, mixed = true, staff = true, taken = taken }
+		elseif i % 3 == 0 then
+			kind, opts = "Hunter", { class = classes[(i % 6) + 1], crowd = true, mixed = true, taken = taken }
+		else
+			kind, opts = "Citizen", { civilian = true, crowd = true, mixed = true, taken = taken }
+		end
+		local look = Looks.forPerson("sheet:" .. i, base, opts)
+		table.insert(out.crowd, entry(look, kind .. (if opts.class then " · " .. opts.class else ""), { npc = true, civilian = opts.civilian, class = opts.class, weapon = false }))
+	end
+	if not fs.isDir("tools/blender/out") then
+		fs.writeDir("tools/blender/out")
+	end
+	local path = process.env.SHEETS_OUT or "tools/blender/out/sheets.json"
+	fs.writeFile(path, serde.encode("json", out, false))
+	print(string.format("wrote %s: %d roster, %d weapons, %d heads, %d faces, %d side characters", path, #out.roster, #out.weapons, #out.heads, #out.faces, #out.crowd))
 	return
 end
 

@@ -129,7 +129,7 @@ published and the kit remade from the ids: see "Getting the meshes and textures 
 `tests/kit_mesh_check` checks every role in the file is in `MeshLibrary.ROLES` (and back), every
 triangle index is in range, and the gzipped copy holds the same.
 
-### The characters: smooth R6 bodies, fists, hair and clothes (the fourth set)
+### The characters: smooth R6 bodies, the round head, hair and clothes (the fourth set)
 
 ![Before: the characters as parts](images/characters_before.jpg)
 
@@ -141,12 +141,19 @@ Every R6 rig (yours, the party's, the opening's, every civilian in the live city
 
 **The body (`body_*`).** Each of the six R6 parts gets a mesh welded to it. The parts keep their
 Motor6Ds, so the Roblox animations play as they always have.
-- **Head:** a rounded skull, cheeks, a jaw and a chin on a short neck. Its front is flat where
-  the face is drawn, and `MeshLibrary` settles the FacePlate just in front of it (`FACE_GAP`).
+- **Head:** none. The head is the classic round Roblox head (a `SpecialMesh` of type Head on
+  the Head part, with or without the kit), and the kit never dresses it. Hair, helms, hoods,
+  hats, masks and the face sit on it. There is no nose and no ear anywhere.
+- **The face:** Frames on three `FacePlate`s (a SurfaceGui each: the middle, and an eye on each
+  side) turned round the head so the face follows its curve from the front and at 3/4
+  (`R6Rig.FACE`). The eyes are big, in the look's eye colour, with a pupil, two highlights,
+  lashes and an upper lid line; thin brows; a small mouth for each expression. Glowing eyes go
+  on a `Glow` SurfaceGui on each plate. Frames, UICorner and UIStroke only.
 - **Torso:** a chest, a slight waist, shoulder blades, and shoulders that slope from the neck.
 - **Arms:** the top is a surface of revolution about the shoulder joint (X through y 0.5 of the
   arm), so a swinging arm turns into itself and never opens a gap or pokes out. Below it: a
-  deltoid, an elbow at the back, a forearm and a wrist.
+  deltoid, an elbow at the back, a forearm, and the arm's end, rounded (`arm_cap` over it). R6
+  has no hands, so there is no hand mesh.
 - **Legs:** a thigh, a knee cap, a calf, an ankle and a trouser hem over the shoe.
 - **Shoes and boots:** a sole, a toe box, a heel and a collar (`shoe`, `shoe_low`, `boot`,
   `boot_tall`, `sole`, `toe_cap`).
@@ -156,10 +163,9 @@ Motor6Ds, so the Roblox animations play as they always have.
 **Kit-only parts.** R6Rig adds a few parts that carry the attribute `KitOnly`. They are
 invisible as parts, so with no kit the rig looks exactly as before. With the kit, their meshes
 show:
-- `RightFist` and `LeftFist` (`hand_r`, `hand_l`): closed fists with the fingers together and a
-  thumb over them, curled round a grip hole. The parts that stood in for a hand (the skin
-  `Hand` below a sleeve, a glove's box, a gauntlet's knuckles) carry `CoveredBy` = the fist,
-  and the fist takes the glove's or the gauntlet's colour and material.
+- the caps at the arm's end (`arm_cap`): a glove, a skin band below a sleeve, a ring. Their
+  stand-ins (a band round the block arm) carry `CoveredBy` = the cap, so with the kit only the
+  cap shows, sized to the kit's narrower forearm.
 - `Hips` (`body_hips`): the seat of the trousers over the tops of both legs, so a stride never
   shows the hip joints.
 - `HairShell` (`hair_shell`, `hair_tied`): a sculpted haircut for block hair, which every NPC
@@ -167,19 +173,17 @@ show:
   a tied-back one for ponytails, buns, braids and slicked hair). The block hair's cap, back and
   fringe stand in for it. Spikes, tails, buns, side locks and long falls get meshes of their own.
 
-Rings, claws and a rune on the back of a glove **ride** the fist: the attributes `Rides`,
-`RideAt` and `RideTurn` tell `MeshLibrary.dress` where to move them once the fist is drawn.
+A ring is a band round the arm's end with its stone in front; claws come out of the bottom of
+the arm.
 
-**The weapon in the fist.** `R6Rig.gripFists` runs after a weapon is attached (call it again
-after re-arming a rig some other way). For each hand it finds the rod-like weapon piece whose
-axis passes nearest the resting hand: a sword's grip, a spear's shaft, a bow's riser, a
-crossbow's stock. It then turns the fist so that piece runs through the hole:
-- the back of the hand faces out;
-- the wrist goes toward the forearm, bent forward round an upright shaft.
-
-Upright weapons (staffs, spears, polearms, axes, hammers) stand in front of the hand, and bows
-are held in front of the left fist with the string turned out. No shaft goes through a forearm
-any more. `tests/live_build_check` checks both rules for all 202 weapons.
+**The weapon at the bottom of the arm.** R6 has no hands: a weapon is held where Roblox holds a
+tool (`RightGripAttachment`, the bottom of the arm). WeaponModels stands a staff, a spear, a bow
+or a slab a little in front of the arm's end, so `R6Rig.build` slides each arm's pieces back
+until the nearest is within reach of the grip point, but never so far that a shaft, a riser or
+a bow's limb runs up into the forearm. A shield strapped on the forearm's side stays where it
+is, and so do the floating grimoire and the runestones that circle the wrist. Swords, daggers,
+greatswords and pairs sit at the arm's end already. `tests/player_look_check` and
+`tests/live_build_check` check every weapon with the kit and without.
 
 ![Every weapon family in the hand, front and side](images/characters_fit.jpg)
 
@@ -217,10 +221,9 @@ jacket's shell, cut from the same solid with its placket, seams, folds and hem, 
 live city's civilians use the same rigs. Roblox lowers a MeshPart's detail with distance on its
 own.
 
-**Keeping R6Rig in step with the meshes.** R6Rig places the fists and the hair shells from boxes
-that must match the meshes: `R6Rig.FIST` (the fist's box and where its grip hole is) and
-`R6Rig.HAIR`. `kit.py` writes them into `out/kit.json` and prints them as Luau.
-`tests/live_build_check` fails if R6Rig's copy differs. After changing `hand()` or
+**Keeping R6Rig in step with the meshes.** R6Rig places the hair shells from boxes that must
+match the meshes (`R6Rig.HAIR`). `kit.py` writes them into `out/kit.json` and prints them as
+Luau. `tests/live_build_check` fails if R6Rig's copy differs. After changing
 `hair_shell_mesh()` in `kit.py`, paste the printed lines into R6Rig.
 
 **Getting the new meshes into a place.** Re-import `tools/blender/out/kit.fbx` (Home > Import 3D),

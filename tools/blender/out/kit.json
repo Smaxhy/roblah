@@ -565,24 +565,19 @@
    "tris": 1820,
    "bones": 0
   },
-  "body_head": {
-   "verts": 573,
-   "tris": 1150,
-   "bones": 0
-  },
   "body_torso": {
    "verts": 552,
    "tris": 1100,
    "bones": 0
   },
   "body_arm_r": {
-   "verts": 340,
-   "tris": 676,
+   "verts": 420,
+   "tris": 836,
    "bones": 0
   },
   "body_arm_l": {
-   "verts": 340,
-   "tris": 676,
+   "verts": 420,
+   "tris": 836,
    "bones": 0
   },
   "body_leg_r": {
@@ -598,16 +593,6 @@
   "body_hips": {
    "verts": 146,
    "tris": 288,
-   "bones": 0
-  },
-  "hand_r": {
-   "verts": 306,
-   "tris": 580,
-   "bones": 0
-  },
-  "hand_l": {
-   "verts": 306,
-   "tris": 580,
    "bones": 0
   },
   "shoe": {
@@ -1236,28 +1221,18 @@
    "bones": 0
   },
   "body_arm_r_thick": {
-   "verts": 340,
-   "tris": 676,
+   "verts": 420,
+   "tris": 836,
    "bones": 0
   },
   "body_arm_l_thick": {
-   "verts": 340,
-   "tris": 676,
+   "verts": 420,
+   "tris": 836,
    "bones": 0
   },
-  "hand_rest_r": {
-   "verts": 418,
-   "tris": 808,
-   "bones": 0
-  },
-  "hand_rest_l": {
-   "verts": 418,
-   "tris": 808,
-   "bones": 0
-  },
-  "face_nose": {
-   "verts": 162,
-   "tris": 320,
+  "arm_cap": {
+   "verts": 290,
+   "tris": 576,
    "bones": 0
   },
   "hair_wolf": {
@@ -1412,18 +1387,6 @@
   }
  },
  "r6": {
-  "fist": {
-   "size": [
-    0.6428847371501687,
-    0.7931522238254547,
-    0.8265945279598237
-   ],
-   "hole": [
-    -0.08926140037656319,
-    -0.10518017296214673,
-    0.08867378321608534
-   ]
-  },
   "hair": {
    "shell": {
     "size": [

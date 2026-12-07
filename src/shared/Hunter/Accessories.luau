@@ -1,5 +1,5 @@
 --[[
-	ACCESSORIES (BitLeveling, ORIGINAL items): rings, amulets, earrings, bracers, belts, brooches,
+	ACCESSORIES (BitLeveling, ORIGINAL items): rings, amulets, hair jewels, bracers, belts, brooches,
 	circlets, mantles, charms, talismans, floating mana crystals, hip quivers, holy symbols...
 	Twenty or more for each Hunter class and a general set anyone can wear, in eight slots.
 
@@ -53,9 +53,11 @@ Accessories.STAT_NAMES = { strength = "Strength", intelligence = "Intelligence",
 		head    circlets, diadems, hairpins, laurels, halos
 		face    masks, eye masks, visors, goggles, glasses, veils
 		neck    pendants, amulets, chains, torcs, lockets, talismans; brooches and badges on the chest
-		ears    studs, hoops, drops, cuffs, feathers (a pair: both ears)
+		ears    hair jewels: studs, hoops, drops, cuffs, feathers in the hair at the sides of the head
+		        (a pair; the slot keeps its old id "ears": the R6 head has no ears)
 		wrists  bracers, vambraces, bracelets, beads, wraps (two: the right wrist, then the left)
-		hands   rings (two: the right hand, then the left) and gloves (both hands)
+		hands   rings (two: the right arm, then the left; worn at the arm's end, R6 has no hands)
+		        and gloves (both arms' ends)
 		waist   belts and sashes round it; pouches, charms, books, quivers, vials at the hip
 		back    capes, cloaks, wings and things carried on the back; mantles and spaulders on the
 		        shoulder; crystals, orbs, runes and blades floating behind
@@ -71,7 +73,7 @@ Accessories.SLOTS = {
 	{ id = "head", name = "Head", max = 1, spots = { "head" } },
 	{ id = "face", name = "Face", max = 1, spots = { "face" } },
 	{ id = "neck", name = "Neck & chest", max = 2, spots = { "neck", "chest" } },
-	{ id = "ears", name = "Ears", max = 1, spots = { "ear" } },
+	{ id = "ears", name = "Hair jewels", max = 1, spots = { "ear" } },
 	{ id = "wrists", name = "Wrists", max = 2, spots = { "wrist" } },
 	{ id = "hands", name = "Hands", max = 2, spots = { "hand", "gloves" } },
 	{ id = "waist", name = "Waist", max = 2, spots = { "waist", "hip" } },
@@ -149,7 +151,7 @@ A("acc_gatebreaker_mantle", "Gatebreaker's Half-Mantle", "fighter", "S", "should
 -- ── MAGE (Intelligence) ──
 A("acc_apprentice_ring", "Apprentice's Focus Ring", "mage", "E", "hand", "ring", SILVER, MANA, { "power" }, "A chip of mana crystal set in silver. Every Mage's first focus.")
 A("acc_chalk_pouch", "Rune-Chalk Pouch", "mage", "E", "waist", "pouch", { 70, 60, 110 }, nil, { "power", "calm" }, "Chalk for circles drawn in a hurry.")
-A("acc_quartz_earring", "Quartz Earring", "mage", "E", "ear", "earring", SKY, MANA, { "power", "heads" }, "Clear quartz that hums faintly near a Gate.")
+A("acc_quartz_earring", "Quartz Hair Drop", "mage", "E", "ear", "earring", SKY, MANA, { "power", "heads" }, "Clear quartz on a pin in the hair. It hums faintly near a Gate.")
 A("acc_floating_shard", "Floating Mana Shard", "mage", "D", "float", "crystal", MANA, MANA, { "power", "growth" }, "A shard that keeps by your shoulder, like a patient pet.")
 A("acc_ink_bracelet", "Inkstone Bracelet", "mage", "D", "wrist", "beads", DARK, VIOLET, { "power", "calm" }, "Polished inkstone beads, each carved with a calming glyph.")
 A("acc_star_chart", "Star-Chart Charm", "mage", "D", "waist", "charm", { 40, 50, 110 }, SKY, { "heads", "power" }, "A brass disc of the sky the night the first Gate opened.")
@@ -166,7 +168,7 @@ A("acc_ninth_circle", "Rune of the Ninth Circle", "mage", "S", "float", "rune", 
 -- ── ASSASSIN (Agility) ──
 A("acc_shadow_wrap", "Shadow Wrist-Wrap", "assassin", "E", "wrist", "wrap", DARK, nil, { "power" }, "Black cloth wound tight. Quieter hands.")
 A("acc_smoke_pouch", "Smoke-Pellet Pouch", "assassin", "E", "waist", "pouch", DARK, nil, { "power", "ward" }, "Three pellets of grey smoke, for leaving.")
-A("acc_black_stud", "Black Stud Earring", "assassin", "E", "ear", "stud", DARK, nil, { "heads" }, "Plain, black, forgettable. That's the point.")
+A("acc_black_stud", "Black Hair Studs", "assassin", "E", "ear", "stud", DARK, nil, { "heads" }, "Plain, black, forgettable. That's the point.")
 A("acc_knife_belt", "Throwing-Knife Belt", "assassin", "D", "waist", "knives", STEEL, nil, { "power", "edge" }, "Five balanced knives along the belt, handles out.")
 A("acc_venom_vial", "Venom-Vial Charm", "assassin", "D", "waist", "vial", VENOM, VENOM, { "edge", "power" }, "Spider venom in a glass vial. Don't drop it.")
 A("acc_silent_ring", "Silent-Step Ring", "assassin", "D", "hand", "ring", DARK, VIOLET, { "power", "heads" }, "Your steps stop making a sound. Your heart doesn't.")
@@ -175,7 +177,7 @@ A("acc_hidden_blade", "Hidden-Blade Bracer", "assassin", "C", "wrist", "bracer",
 A("acc_crow_talisman", "Crow-Feather Talisman", "assassin", "C", "neck", "talisman", DARK, nil, { "power", "heads" }, "A paper talisman wrapped round a crow's feather.")
 A("acc_phantom_veil", "Phantom Shoulder-Veil", "assassin", "B", "shoulder", "veil", { 50, 30, 80 }, VIOLET, { "coins", "power" }, "Gauze that blurs your outline when you move.")
 A("acc_venom_fang_ring", "Venom-Fang Ring", "assassin", "B", "hand", "ring", SILVER, VENOM, { "edge", "power" }, "A hollow fang on the knuckle. One scratch is enough.")
-A("acc_eclipse_earring", "Eclipse Earring", "assassin", "A", "ear", "hoop", DARK, VIOLET, { "coins", "power", "heads" }, "A black hoop ringed in violet light.")
+A("acc_eclipse_earring", "Eclipse Hair Ring", "assassin", "A", "ear", "hoop", DARK, VIOLET, { "coins", "power", "heads" }, "A black hoop ringed in violet light, clipped in the hair.")
 A("acc_shadow_sash", "Sash of Long Shadows", "assassin", "A", "waist", "sash", { 40, 24, 60 }, VIOLET, { "power", "edge", "growth" }, "It moves a moment after you do.")
 A("acc_nightfall_eye", "Nightfall Eye Pendant", "assassin", "S", "neck", "amulet", DARK, VIOLET, { "coins", "edge", "power" }, "An eye of violet glass that never closes.")
 A("acc_void_blades", "Orbiting Void Blades", "assassin", "S", "float", "blades", DARK, VIOLET, { "coins", "edge", "power", "heads" }, "Two shadow-blades that keep at your back until called.")
@@ -202,13 +204,13 @@ A("acc_fletcher_kit", "Fletcher's Belt Kit", "ranger", "E", "waist", "pouch", LE
 A("acc_wolf_tooth", "Wolf-Tooth Cord", "ranger", "E", "neck", "fang", BONE, nil, { "heads", "power" }, "One tooth of an E-rank direwolf.")
 A("acc_thumb_ring", "Archer's Thumb Ring", "ranger", "E", "hand", "ring", BONE, nil, { "heads", "power" }, "A horn ring for a clean release.")
 A("acc_hip_quiver", "Hip Quiver", "ranger", "D", "waist", "quiver", LEATHER, nil, { "power", "heads" }, "A short quiver at the hip, for the arrows you need now.")
-A("acc_hawk_feather", "Hawk-Feather Earring", "ranger", "D", "ear", "feather", { 150, 110, 70 }, nil, { "heads" }, "A feather from a hawk that followed a raid party home.")
+A("acc_hawk_feather", "Hawk Feather", "ranger", "D", "ear", "feather", { 150, 110, 70 }, nil, { "heads" }, "A feather from a hawk that followed a raid party home, tucked in the hair.")
 A("acc_trail_bracer", "Trail Bracer", "ranger", "D", "wrist", "bracer", LEATHER, nil, { "power", "ward" }, "Scuffed, oiled, and full of knife nicks.")
 A("acc_eagle_eye", "Eagle-Eye Talisman", "ranger", "C", "neck", "talisman", GOLD, nil, { "heads", "edge" }, "An eye painted in gold on a strip of hide.")
 A("acc_windleaf", "Windleaf Brooch", "ranger", "C", "chest", "leaf", GREEN, GREEN, { "heads", "power" }, "A leaf from a Gate forest, set in silver. It turns toward the wind.")
 A("acc_hunter_stole", "Hunter's Fur Stole", "ranger", "C", "shoulder", "fur", { 150, 130, 100 }, nil, { "ward", "heads", "power" }, "Warm, light, and the colour of dry grass.")
 A("acc_storm_quiver", "Stormfletch Quiver", "ranger", "B", "waist", "quiver", { 60, 70, 90 }, MANA, { "edge", "heads" }, "Arrows that crackle on the string.")
-A("acc_moonbow_earring", "Moonbow Earring", "ranger", "B", "ear", "hoop", SILVER, SKY, { "coins", "heads" }, "A silver crescent. Shots at night fly true.")
+A("acc_moonbow_earring", "Moonbow Hair Ring", "ranger", "B", "ear", "hoop", SILVER, SKY, { "coins", "heads" }, "A silver crescent in the hair. Shots at night fly true.")
 A("acc_falcon_spirit", "Falcon Spirit", "ranger", "A", "float", "feather", GREEN, GREEN, { "heads", "edge", "power" }, "A spirit-falcon's feather that rides the air beside you, watching.")
 A("acc_sylvan_bracers", "Sylvan Bracers", "ranger", "A", "wrist", "bracer", { 70, 110, 60 }, GREEN, { "power", "heads", "growth" }, "Living bark that grows a little tighter every year.")
 A("acc_starfall_pendant", "Starfall Pendant", "ranger", "S", "neck", "amulet", GOLD, GREEN, { "heads", "edge", "coins" }, "It points at whatever you're aiming at.")
@@ -239,12 +241,12 @@ A("acc_bulwark_badge", "Bulwark Guild Badge", "tanker", "D", "chest", "guild", S
 A("acc_ranger_licence", "Field Ranger's Licence", "ranger", "E", "waist", "licence", { 200, 190, 150 }, GREEN, { "power" }, "Stamped for Gates in forests, swamps and anywhere with weather.")
 A("acc_dawn_crystal", "Dawnlight Crystal", "healer", "B", "neck", "crystal", { 255, 236, 170 }, { 255, 230, 150 }, { "power", "calm", "vigor", "ward" }, "It holds a little of the morning. Wounds close faster near it.")
 A("acc_lucky_coin", "Lucky Coin Charm", "any", "E", "neck", "coin", GOLD, nil, { "heads" }, "A coin with a hole in it, from a fortune teller in a night market.")
-A("acc_silver_studs", "Silver Studs", "any", "E", "ear", "stud", SILVER, nil, { "charm" }, "Small, bright, and good for first impressions.")
+A("acc_silver_studs", "Silver Hair Studs", "any", "E", "ear", "stud", SILVER, nil, { "charm" }, "Small, bright, and good for first impressions.")
 A("acc_leather_band", "Plain Leather Band", "any", "E", "wrist", "bracelet", LEATHER, nil, { "ward" }, "A gift from someone who worries about you.")
 A("acc_licence_pin", "Hunter's Licence Pin", "any", "D", "chest", "badge", GOLD, MANA, { "charm", "ward" }, "Proof you're registered. People stand back a little.")
 A("acc_jade_ring", "Jade Ring", "any", "D", "hand", "ring", JADE, nil, { "calm", "heads" }, "Cool green jade. It steadies the hand that wears it.")
 A("acc_gate_compass", "Gate Compass", "any", "D", "waist", "charm", GOLD, MANA, { "ward", "heads" }, "Its needle points to the nearest Gate. Walk the other way.")
-A("acc_crystal_drop", "Crystal-Drop Earring", "any", "C", "ear", "earring", SKY, MANA, { "heads", "calm" }, "A teardrop of mana crystal.")
+A("acc_crystal_drop", "Crystal-Drop Hairpin", "any", "C", "ear", "earring", SKY, MANA, { "heads", "calm" }, "A teardrop of mana crystal on a pin.")
 A("acc_guild_signet", "Guild Signet Ring", "any", "C", "hand", "ring", GOLD, nil, { "charm", "heads" }, "Your guild's crest in gold. Doors open.")
 A("acc_storm_bottle", "Lightning in a Bottle", "any", "C", "waist", "vial", SKY, MANA, { "ward", "calm", "heads" }, "Caught in a thunder-beast's Gate. Uncork in emergencies.")
 A("acc_wisp_charm", "Wisp-Lamp Charm", "any", "B", "waist", "charm", TEAL, TEAL, { "heads", "ward", "calm" }, "A tiny lamp with a wisp inside that knows the way out.")
@@ -281,11 +283,11 @@ A("acc_moonstone_locket", "Moonstone Locket", "mage", "B", "neck", "locket", SIL
 W("acc_starcloak", "Starcloak", "mage", "A", "back", "cloak", { back = "star_cloak", backColor = "midnight" }, { 30, 30, 80 }, SKY, { "edge", "power", "growth" }, "A night sky that moves with you. The stars in it are real, and very far away.")
 W("acc_rune_circle", "Floating Rune Circle", "mage", "S", "back", "carry", { back = "rune_ring" }, GOLD, VIOLET, { "power", "edge", "growth", "calm" }, "A ring of runes that turns behind you and finishes your spells' sentences.")
 -- assassin
-W("acc_raider_mask", "Raider's Half Mask", "assassin", "E", "face", "mask", { extra = "half_mask" }, DARK, nil, { "power", "heads" }, "Black cloth over the nose and mouth. Your breath stops giving you away.")
+W("acc_raider_mask", "Raider's Half Mask", "assassin", "E", "face", "mask", { extra = "half_mask" }, DARK, nil, { "power", "heads" }, "Black cloth over the lower face. Your breath stops giving you away.")
 W("acc_grip_gloves", "Fingerless Grip Gloves", "assassin", "D", "gloves", "gloves", { gloves = "fingerless" }, DARK, nil, { "power", "heads" }, "Leather palms for the grip, bare fingertips for the lock.")
 A("acc_shade_domino", "Shade Eye Mask", "assassin", "C", "face", "domino", DARK, VIOLET, { "heads", "power" }, "A black eye mask with violet edges. Faces are easy to forget; eyes aren't.")
 A("acc_hip_dagger", "Hidden Hip Dagger", "assassin", "C", "hip", "dagger", STEEL, nil, { "edge", "power" }, "A short blade in a plain sheath, worn where a coin purse would be.")
-A("acc_onyx_cuff", "Onyx Ear Cuff", "assassin", "B", "ear", "cuff", DARK, VIOLET, { "heads", "coins" }, "A black cuff up the curve of the ear.")
+A("acc_onyx_cuff", "Onyx Hair Cuff", "assassin", "B", "ear", "cuff", DARK, VIOLET, { "heads", "coins" }, "A black cuff round a lock of hair.")
 W("acc_shade_shroud", "Shade Shroud", "assassin", "A", "back", "cloak", { back = "shade_shroud", backColor = "shadow" }, { 40, 24, 60 }, VIOLET, { "power", "edge", "coins" }, "Ragged black gauze that hangs in the air a moment after you've gone.")
 W("acc_long_shadow_wings", "Wings of Long Shadow", "assassin", "S", "back", "wings", { back = "shadow_wings" }, DARK, VIOLET, { "coins", "edge", "power", "heads" }, "Two sweeps of shadow at your back. They never quite touch the floor.")
 -- tanker
@@ -304,13 +306,13 @@ A("acc_tracker_visor", "Tracker's Visor", "ranger", "A", "face", "visor", { 60, 
 W("acc_long_wind_quiver", "Quiver of the Long Wind", "ranger", "S", "back", "carry", { back = "quiver" }, { 60, 90, 50 }, GREEN, { "heads", "edge", "coins", "power" }, "It never seems to run out. Nobody counts.")
 -- healer
 W("acc_mender_gloves", "Mender's Warding Gloves", "healer", "E", "gloves", "gloves", { gloves = "ward_gloves" }, WHITE, nil, { "vigor", "calm" }, "White gloves stitched with a warding sigil, changed after every patient.")
-A("acc_pearl_drops", "Pearl Drop Earrings", "healer", "D", "ear", "earring", WHITE, { 255, 240, 220 }, { "calm", "vigor" }, "Two pearls from a lake Gate. They're always warm.")
+A("acc_pearl_drops", "Pearl Drop Hairpins", "healer", "D", "ear", "earring", WHITE, { 255, 240, 220 }, { "calm", "vigor" }, "Two pearls from a lake Gate. They're always warm.")
 W("acc_healer_face_veil", "Healer's Face Veil", "healer", "C", "face", "veil", { extra = "face_veil" }, WHITE, nil, { "calm", "vigor", "ward" }, "A thin veil over the mouth, for the smoke and dust of a break.")
 A("acc_dawn_diadem", "Dawn Diadem", "healer", "B", "head", "diadem", GOLD, { 255, 230, 140 }, { "vigor", "power", "calm" }, "A gold diadem with three suns. The injured look for it in a crowd.")
 W("acc_dawn_cape", "Dawn Cape", "healer", "A", "back", "cape", { back = "dawn_cape", backColor = "ivory" }, WHITE, GOLD, { "vigor", "power", "growth" }, "White and gold, with a hem of light that never throws a shadow on the wounded.")
 W("acc_mana_wings", "Wings of Mana", "healer", "S", "back", "wings", { back = "mana_wings" }, { 255, 240, 200 }, { 255, 230, 160 }, { "vigor", "calm", "growth", "power" }, "Two wings of soft light. They open over anyone who falls.")
 -- anyone
-A("acc_silver_hoops", "Silver Hoops", "any", "E", "ear", "hoop", SILVER, nil, { "charm" }, "Plain silver hoops. They go with everything.")
+A("acc_silver_hoops", "Silver Hair Rings", "any", "E", "ear", "hoop", SILVER, nil, { "charm" }, "Plain silver rings in the hair. They go with everything.")
 A("acc_cord_choker", "Cord Choker", "any", "E", "neck", "choker", DARK, nil, { "charm", "ward" }, "A black cord with one silver bead.")
 W("acc_city_shades", "City Sunglasses", "any", "E", "face", "glasses", { extra = "shades" }, DARK, nil, { "charm" }, "Dark lenses. Hunters wear them to the cordon so the cameras can't count their nerves.")
 A("acc_chain_belt", "Chain Belt", "any", "D", "waist", "chain", SILVER, nil, { "charm", "ward" }, "Loops of silver chain over the hips.")

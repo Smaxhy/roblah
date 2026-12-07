@@ -10,17 +10,20 @@
 	A builder can ask for a role with the part's MeshRole attribute. Cloth roles (capes, scarves)
 	carry Bones: they're tagged "SmartBone" and swing (client/ClothPhysics, or SmartBone itself).
 
-	R6 CHARACTERS (Hunter/R6Rig): the six body parts get the kit's body (body_*: their Motor6Ds
-	stay, so they animate as ever), and every piece of clothing and gear gets a mesh by its name
-	and proportions (rigRole). Attributes a rig uses:
-		KitOnly = true       a part invisible as a part, drawn only by its mesh (the fists, the hips,
-		                     a sculpted haircut); with no kit it stays unseen
-		CoveredBy = "<name>" a stand-in hidden once that part wears its mesh (the Hand under a fist)
-		Rides = "<name>", RideAt, RideTurn   moves onto that part once it's drawn (a ring on a fist)
+	R6 CHARACTERS (Hunter/R6Rig): the torso, arms and legs get the kit's body (body_*: their
+	Motor6Ds stay, so they animate as ever); the head stays the classic round Roblox head (its
+	SpecialMesh Head, with the face drawn on it: no nose, no ears) and there are no hands (the arm
+	ends at its bottom). Every piece of clothing and gear gets a mesh by its name and proportions
+	(rigRole). Attributes a rig uses:
+		KitOnly = true       a part invisible as a part, drawn only by its mesh (the hips, a glove's
+		                     cap, a sculpted haircut); with no kit it stays unseen
+		CoveredBy = "<name>" a stand-in hidden once that part wears its mesh (a glove's band under
+		                     its cap)
+		Rides = "<name>", RideAt, RideTurn   moves onto that part once it's drawn
 		MeshStyle = "<role>" the mesh this part would rather wear (a layered pauldron, a build's torso,
-		                     an open hand, a sculpted haircut); a kit without it gives the part the mesh
-		                     its MeshRole or its name gives (a kit-only part with neither stays unseen)
-	The face plate settles onto the kit's head (FACE_GAP). Each mesh made carries KitRole = its role.
+		                     a sculpted haircut); a kit without it gives the part the mesh its MeshRole
+		                     or its name gives (a kit-only part with neither stays unseen)
+	Each mesh made carries KitRole = its role.
 
 	Where the kit comes from (the first that's there wins):
 	  1. ReplicatedStorage.BitLevelingMeshKit: a Model of MeshParts named by role. The Studio
@@ -65,9 +68,9 @@ MeshLibrary.ROLES = {
 	"pincer", "stinger", "skull", "ribcage", "bone_limb", "tentacle", "shell_dome",
 	"wing_feather_r", "wing_feather_l", "wing_insect_r", "wing_insect_l", "fin", "maw", "mane", "hoof_leg",
 	"claw_hand", "trunk_bark", "leaf_crown", "root_leg", "flame_core", "crystal_cluster", "head_demon", "head_beast_maned",
-	-- the fourth set: R6 characters (Hunter/R6Rig): the body on its six parts, the kit-only fists
-	-- and hips (KitOnly parts), shoes and boots
-	"body_head", "body_torso", "body_arm_r", "body_arm_l", "body_leg_r", "body_leg_l", "body_hips", "hand_r", "hand_l",
+	-- the fourth set: R6 characters (Hunter/R6Rig): the body on its torso, arms and legs (the head is
+	-- the round Roblox head, and there are no hands), the kit-only hips, shoes and boots
+	"body_torso", "body_arm_r", "body_arm_l", "body_leg_r", "body_leg_l", "body_hips",
 	"shoe", "shoe_low", "boot_tall", "sole", "toe_cap",
 	-- the clothes (rigRole: by the piece's name and its proportions)
 	"band", "band_cord", "band_wide", "band_flare", "band_roll", "tube", "tube_plate", "bracer", "tube_flare", "sleeve_cap", "sleeve_long",
@@ -87,13 +90,13 @@ MeshLibrary.ROLES = {
 	"wisp", "belly_scales",
 	-- the seventh set: the player's model (Hunter/R6Rig, asked for with a part's MeshStyle). The gear
 	-- tiers' plate, helms, hoods, circlets and hats; long coat skirts; the accessories' crystal
-	-- pendant, guild badge and licence card; a body for each build; open hands; a nose; and the
-	-- sculpted haircuts (Looks.HAIR's kit entries)
+	-- pendant, guild badge and licence card; a body for each build; the cap over the arm's end (a
+	-- glove, the skin below a sleeve); and the sculpted haircuts (Looks.HAIR's kit entries)
 	"cuirass_muscle", "cuirass_ornate", "pauldron_round", "pauldron_layered", "pauldron_winged", "gorget", "tassets",
 	"greave", "belt_ornate", "helm_crested", "helm_great", "hood_peaked", "mask_half", "circlet_ornate", "mitre",
 	"hat_pointed", "coat_skirt", "crystal_pendant", "guild_badge", "licence_card", "halo_ring",
 	"body_torso_slim", "body_torso_athletic", "body_torso_broad", "body_torso_heavy", "body_arm_r_thick", "body_arm_l_thick",
-	"hand_rest_r", "hand_rest_l", "face_nose",
+	"arm_cap",
 	"hair_wolf", "hair_undercut", "hair_pompadour", "hair_curtain", "hair_long_straight", "hair_long_wavy", "hair_bob",
 	"hair_pixie", "hair_spiky", "hair_messy", "hair_buzz", "hair_mohawk", "hair_ponytail_high", "hair_ponytail_low",
 	"hair_twin_buns", "hair_braid", "hair_hime", "hair_afro", "hair_locs", "hair_topknot", "hair_slick", "hair_twintails",
@@ -148,10 +151,9 @@ end
 -- the role a part plays. `gait` is the monster's (nil on a rig). Weapon parts are "Weapon<Name>".
 local roleByName
 local creatureRole
-local settleFace
--- an R6 rig's six body parts
+-- an R6 rig's body parts (the Head is the round Roblox head: never dressed)
 local BODY_ROLES = {
-	Head = "body_head", Torso = "body_torso", ["Left Arm"] = "body_arm_l", ["Right Arm"] = "body_arm_r",
+	Torso = "body_torso", ["Left Arm"] = "body_arm_l", ["Right Arm"] = "body_arm_r",
 	["Left Leg"] = "body_leg_l", ["Right Leg"] = "body_leg_r",
 }
 
@@ -184,15 +186,15 @@ names("collar", "Collar, HighNeck, Gaiter, Coif, Gorget, VestCollar, BrigandineC
 names("hood_down", "HoodDown")
 names("skirt_pleat", "Skirt, MailSkirt")
 names("panel", "Shirt, Tabard, TabardBack, TabardPanel, Apron, VestFront, VestBack, Waistcoat, WaistcoatBack, SailorBack, CloakFront, RobePanel, RobeSlit, WrapUnder, Kusazuri, CoatFront, VeilBack, VeilDrape, Veil, WrapFace, WrapBack, Mask, Medical, CollarBack, WingUpper, WingLower")
-names("panel_x", "CoatSide, CollarSide, Stripe, EarFlap, WrapSide, Feather, EarFeather, Wing, SpiritFeather")
+names("panel_x", "CoatSide, CollarSide, Stripe, HatFlap, WrapSide, Feather, JewelFeather, Wing, SpiritFeather")
 names("plate", "Greave, Knee, Kneepad, BootKnee, ChestGuard, HalfMask, DemonMask, HelmetBack, Visor, PlateTrim, ShieldRim, Shikoro")
 names("plate_x", "HelmetSide, CheekGuard, Fukigaeshi, FestivalMask")
 names("pocket", "ChestPocket, Pocket, ApronPocket, Pouch, PackPocket")
 names("pocket_x", "CargoPocket, ThighPouch, SkirtPouch, Holster")
-names("strip", "Lapel, SailorFront, HanbokCollar, WrapEdge, FurLapel, CoatEdge, Tie, BandanaTail, RibbonTail, BandTail, WrapTail, MedalRibbon, PackStrap, QuiverStrap, Lanyard, LaceGap, ShieldBand, NoseGuard, GreatBlade, FloatBlade, Leaf, SpearHead")
-names("plaque", "Emblem, EmblemCore, Patch, Badge, Crest, Letter, LetterCore, Print, IdCard, IdStripe, Tag, Talisman, TalismanMark, Brooch, BannerMark, GrimoireSigil, RuneMark, RuneHalo, PackCrossH, PackCrossV, CrossH, CrossV, SunRays, Bandage, Rip, Rip2, NoseBand, CapBadge, Monocle, Lens, Goggle, MaskPaint, ShieldBoss")
-names("stud", "Button, Rivet, TassetRivet, BadgeStar, CrestStar, EarCuff, TiaraPeak")
-names("gem", "Gem, RingGem, CircletGem, ChokerGem, TiaraGem, CrownGem, BroochGem, PendantGem, Rune, EarLight, BracerGem, GloveRune, Lamp, PackLight, CenserGlow, EarDrop, EarCrystal, SashGlow, FangGlow")
+names("strip", "Lapel, SailorFront, HanbokCollar, WrapEdge, FurLapel, CoatEdge, Tie, BandanaTail, RibbonTail, BandTail, WrapTail, MedalRibbon, PackStrap, QuiverStrap, Lanyard, LaceGap, ShieldBand, HelmBar, GreatBlade, FloatBlade, Leaf, SpearHead")
+names("plaque", "Emblem, EmblemCore, Patch, Badge, Crest, Letter, LetterCore, Print, IdCard, IdStripe, Tag, Talisman, TalismanMark, Brooch, BannerMark, GrimoireSigil, RuneMark, RuneHalo, PackCrossH, PackCrossV, CrossH, CrossV, SunRays, Bandage, Rip, Rip2, FaceTape, CapBadge, SignetFace, Monocle, Lens, Goggle, MaskPaint, ShieldBoss")
+names("stud", "Button, Rivet, TassetRivet, BadgeStar, CrestStar, JewelCuff, JewelStud, JewelPin, TiaraPeak")
+names("gem", "Gem, RingGem, CircletGem, ChokerGem, TiaraGem, CrownGem, BroochGem, PendantGem, Rune, CommLight, BracerGem, GloveRune, Lamp, PackLight, CenserGlow, JewelDrop, JewelCrystal, JewelGem, SashGlow, FangGlow")
 names("buckle", "Buckle, HipBuckle, Clasp, CapeClasp, CloakClasp, StrapRing, PendantRim, Ring, Pendant")
 names("knot", "SashKnot, TieKnot, GoreumKnot, RibbonKnot, RibbonLoop, Neckerchief, RopeKnot, TasselKnot")
 names("seam", "Crease, Seam, Zip, LaceSeam, Pleat, SkirtPleat, QuiltSeam, RuneLine, String, CharmCord, GatString, HatString, MonocleChain, MonocleRim, GrimoireChain, CenserChain, FeatherQuill, SpiritQuill, Arrow, Bridge, MicBoom, MaskLoop, CapCord, CapeCord, LanternHook, Ridge, Sternum, Rib, BowString, Breath, MaskLine, Slit, VisorRidge, VisorStrip, KeyShaft, LeafStem, Halo, WingEdge, CapeHem, TabardHem, WaistClothHem, SailorStripe, GreatFuller, FloatBladeEdge, CowlShade, HeadsetBand, PhoneBand, Knife, RuneRing, StoleTrim, PackZip")
@@ -214,12 +216,13 @@ names("skull", "Skull")
 names("toe_cap", "ToeCap, CurlToe")
 names("sole", "Sole")
 names("shoe", "Shoe")
-names("soft_box", "Pack, PackFlap, CaseBody, CaseNeck, CaseHandle, Crate, Grimoire, GrimoirePages, Lantern, Earpiece, EarCup, VisorMount, Respirator, SheathTip, StaffClaw, HipBook, HipBookSigil, Vial, BowGrip, Guard, Glove, Hand, Knuckles, LoaferBand, Strap, WaistCloth")
+names("soft_box", "Pack, PackFlap, CaseBody, CaseNeck, CaseHandle, Crate, Grimoire, GrimoirePages, Lantern, CommUnit, HeadsetCup, PhoneCup, VisorMount, Respirator, SheathTip, StaffClaw, HipBook, HipBookSigil, Vial, BowGrip, Guard, GuardPlate, LoaferBand, Strap, WaistCloth")
 names("pauldron", "Sode")
 names("brim", "Epaulette")
 names("helm", "HelmShell")
 names("crystal_y", "Shard, FloatShard, FloatCrystal, Hairpin")
-RIG_NAMES.EarRing = "band_roll"
+RIG_NAMES.PhoneRing = "band_roll"
+RIG_NAMES.RingBand = "band"
 MeshLibrary.RIG_NAMES = RIG_NAMES
 -- (a name's mesh whose box turned out thin the other way: its twin)
 local TWIN = { panel = "panel_x", panel_x = "panel", plate = "plate_x", plate_x = "plate", pocket = "pocket_x", pocket_x = "pocket", tube_plate = "plate" }
@@ -383,8 +386,8 @@ local function rigRole(part: BasePart, raw: string): string?
 end
 MeshLibrary.rigRole = rigRole
 
--- a part the kit draws: not a mesh already, and seen (or kit-only: R6Rig's fists and hips are
--- invisible as parts and exist only for the kit to draw)
+-- a part the kit draws: not a mesh already, and seen (or kit-only: R6Rig's hips and gloves' caps
+-- are invisible as parts and exist only for the kit to draw)
 local function drawable(part: BasePart): boolean
 	if part:IsA("MeshPart") then
 		return false
@@ -444,7 +447,10 @@ function roleByName(part: BasePart, gait: string?): string?
 	end
 	local n = string.gsub(raw, "%d+$", "")
 	if gait == nil then
-		-- the R6 rig's body
+		-- the R6 rig's body (its round head keeps its SpecialMesh Head)
+		if raw == "Head" then
+			return nil
+		end
 		local body = BODY_ROLES[raw]
 		if body then
 			return body
@@ -785,28 +791,6 @@ function MeshLibrary.tagCloth(m: BasePart)
 	end)
 end
 
--- the face (R6Rig draws it on a FacePlate a little in front of the head part) moves onto the
--- kit's head, whose front is flat where the face is: its drawn side just in front of the mesh
-MeshLibrary.FACE_GAP = 0.008
-function settleFace(model: Instance, head: BasePart)
-	local plate = model:FindFirstChild("FacePlate")
-	if not plate or not plate:IsA("BasePart") or plate:GetAttribute("Settled") then
-		return
-	end
-	for _, w in plate:GetChildren() do
-		if w:IsA("WeldConstraint") then
-			w:Destroy()
-		end
-	end
-	local rel = head.CFrame:ToObjectSpace(plate.CFrame)
-	plate.CFrame = head.CFrame * CFrame.new(rel.X, rel.Y, -head.Size.Z / 2 - MeshLibrary.FACE_GAP + plate.Size.Z / 2)
-	local w = Instance.new("WeldConstraint")
-	w.Part0 = head
-	w.Part1 = plate
-	w.Parent = plate
-	plate:SetAttribute("Settled", true)
-end
-
 -- lay the kit over a built model: every part with a role gets its mesh
 function MeshLibrary.dress(model: Instance, gait: string?): number
 	if not MeshLibrary.ready() then
@@ -912,13 +896,10 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 				-- (a kit-only part is unseen as a part: its mesh is what shows)
 				m.Transparency = 0
 			end
-			if role == "body_head" then
-				settleFace(model, p)
-			end
 			done += 1
 		end
 	end
-	-- what rides a kit-only part (R6Rig: a ring or a claw on a fist) moves onto its mesh, at the
+	-- what rides a kit-only part moves onto its mesh, at the
 	-- place the rig asked for (attributes Rides = the part's name, RideAt, RideTurn in its space)
 	for _, p in model:GetDescendants() do
 		local host = p:IsA("BasePart") and p:GetAttribute("Rides")

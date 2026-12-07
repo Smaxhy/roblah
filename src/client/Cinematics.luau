@@ -1833,9 +1833,12 @@ local function runners(folder: Instance?, from: Vector3, away: Vector3, side: Ve
 		end
 		local rng = Random.new(math.floor(from.X + from.Z) % 1000 + 7)
 		for i = 1, n do
-			local look = Looks.random(function(a, b)
-				return rng:NextInteger(a, b)
-			end, { civilian = true })
+			-- (a side character: their own face, the named people's clothes, mixed: Hunter/Wardrobe)
+			local look = if Looks.forPerson
+				then (Looks.forPerson(string.format("runner:%d:%d", rng:NextInteger(1, 999999), i), nil, { civilian = true, crowd = true, mixed = true }))
+				else Looks.random(function(a, b)
+					return rng:NextInteger(a, b)
+				end, { civilian = true })
 			local m = R6Rig.build(look, { name = "Civilian", npc = true, civilian = true })
 			for _, x in m:GetDescendants() do
 				if x:IsA("BasePart") then
