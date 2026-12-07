@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local STONE, TIER, CLOTH = rgb(206, 190, 160), rgb(180, 164, 136), rgb(170, 40, 40)
+	local STONE, TIER, CLOTH = rgb(154, 142, 120), rgb(135, 123, 102), rgb(170, 40, 40)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(110, 20, 20) else rgb(50, 80, 120), if b.red then rgb(170, 60, 50) else rgb(130, 120, 100))
 		-- the sun, high over the far end
@@ -18,7 +18,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Holding Pens", "The Practice Sand", "The Champions' Tunnel", "The Lower Ring" }, boss = "The Great Arena", ["break"] = "The Broken Stands" },
-		floor = { rgb(92, 80, 58), M.Sand },
+		floor = { rgb(74, 64, 46), M.Sand },
 		wall = { rgb(82, 74, 61), M.Sandstone },
 		trim = { rgb(150, 136, 110), M.Sandstone },
 		light = rgb(255, 240, 210),

@@ -2871,13 +2871,13 @@ end
 local DETAIL_SHARE = 0.79
 DungeonBuilder.DETAIL_SHARE = DETAIL_SHARE
 local DETAIL: { [string]: any } = {
-	cavern = { floor = "cracks", scatter = { "rubble", "shards" }, ceiling = "points", shafts = 1 },
+	cavern = { floor = "cracks", scatter = { "rubble", "shards" }, ceiling = "points" },
 	mine = { floor = "cracks", scatter = { "rubble", "crates" }, ceiling = "beams" },
 	nest = { floor = "strands", scatter = { "bones", "pebbles" }, ceiling = "webs" },
 	fort = { floor = "planks", centre = "hearth", scatter = { "crates", "pots" } },
 	crypt = { floor = "flags", centre = "runes", scatter = { "bones", "candles" }, ceiling = "chains" },
-	ruin = { floor = "tiles", centre = "mosaic", scatter = { "rubble", "kelp" }, shafts = 2 },
-	grove = { floor = "moss", scatter = { "leaves", "shrooms" }, ceiling = "roots", shafts = 2 },
+	ruin = { floor = "tiles", centre = "mosaic", scatter = { "rubble", "kelp" } },
+	grove = { floor = "moss", scatter = { "leaves", "shrooms" }, ceiling = "roots" },
 	ice = { floor = "frost", centre = "pool", scatter = { "shards", "drift" }, ceiling = "ribs", pool = Color3.fromRGB(90, 170, 255) },
 	forge = { floor = "grates", centre = "runes", scatter = { "scrap", "embers" }, ceiling = "chains" },
 	hive = { floor = "cells", scatter = { "shards", "pebbles" }, ceiling = "drapes" },
@@ -2888,12 +2888,12 @@ local DETAIL: { [string]: any } = {
 	toybox = { floor = "checker", centre = "mosaic", scatter = { "toys" }, ceiling = "drapes" },
 	slime = { floor = "puddles", scatter = { "pebbles", "shrooms" }, ceiling = "points" },
 	market = { floor = "rugs", scatter = { "crates", "pots" }, ceiling = "drapes" },
-	mushroom = { floor = "veins", scatter = { "shrooms" }, shafts = 1 },
+	mushroom = { floor = "veins", scatter = { "shrooms" } },
 	den = { floor = "straw", centre = "hearth", scatter = { "bones", "pebbles" }, ceiling = "roots" },
 	subway = { floor = "tiles", scatter = { "scrap", "puddle" }, ceiling = "pipes", pool = Color3.fromRGB(120, 220, 170) },
 	graveyard = { floor = "flags", scatter = { "leaves", "candles" }, pool = Color3.fromRGB(140, 120, 255) },
 	bog = { floor = "puddles", scatter = { "kelp", "pebbles" } },
-	coral = { floor = "ripples", centre = "pool", scatter = { "kelp", "coins" }, shafts = 3, pool = Color3.fromRGB(60, 200, 220) },
+	coral = { floor = "ripples", centre = "pool", scatter = { "kelp", "coins" }, pool = Color3.fromRGB(60, 200, 220) },
 	bamboo = { floor = "leaves", scatter = { "pebbles", "leaves" }, pool = Color3.fromRGB(255, 170, 90) },
 	thornmaze = { floor = "roots", scatter = { "leaves", "pebbles" }, pool = Color3.fromRGB(255, 90, 130) },
 	burrows = { floor = "ripples", scatter = { "bones", "pebbles" }, ceiling = "roots", pool = Color3.fromRGB(255, 150, 60) },
@@ -3101,7 +3101,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 					local list = SCATTER_COLORS.leaves
 					b:disc(at, r(4, 9), list[k % #list + 1], M.Grass, 0)
 				else
-					b:disc(at, r(0.6, 1.6), accent, M.Neon, 0.1)
+					b:disc(at, r(1.4, 3.2), accent, M.Neon, 0.1)
 				end
 			end
 			if kind == "frost" then

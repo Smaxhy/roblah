@@ -65,7 +65,7 @@ return function(K)
 				b:deco(V3(2.4, 0.3, 1.1), CFrame.new(pond + V3(r(-8, 8), 0.12, r(-8, 8))) * CFrame.Angles(0, r(0, 3), 0), if k % 2 == 0 then rgb(255, 150, 80) else rgb(250, 250, 240), M.SmoothPlastic, { name = "Koi" })
 			end
 			-- mist at the knee, and green light through the leaves
-			b:deco(V3(room.W, 2.6, room.D), room:cf(0, 1.3, room.D / 2), rgb(96, 124, 100), M.SmoothPlastic, { transparency = 0.9, name = "Mist" })
+			b:deco(V3(room.W, 2.6, room.D), room:cf(0, 1.3, room.D / 2), rgb(80, 104, 84), M.SmoothPlastic, { transparency = 0.95, name = "Mist" })
 			for _ = 1, 2 do
 				b:shaft(room:at(r(-room.W / 3, room.W / 3), 0, r(20, room.D - 20)), room.H, r(6, 10), rgb(150, 200, 120), r(-0.1, 0.1))
 			end

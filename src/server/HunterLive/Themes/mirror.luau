@@ -5,10 +5,10 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local SILVER, GLASS, VELVET = rgb(200, 204, 214), rgb(170, 186, 200), rgb(110, 20, 40)
+	local SILVER, GLASS, VELVET = rgb(160, 163, 171), rgb(128, 140, 150), rgb(110, 20, 40)
 	return {
 		names = { halls = { "The Long Reflection", "The Second Room", "The Hall of Faces", "The Wrong Way" }, boss = "The Duchess's Glass", ["break"] = "The Broken Glass" },
-		floor = { rgb(92, 92, 94), M.Marble },
+		floor = { rgb(69, 69, 70), M.Marble },
 		wall = { rgb(60, 56, 70), M.Fabric },
 		roof = { rgb(40, 36, 48), M.Marble },
 		trim = { rgb(200, 204, 214), M.Metal },

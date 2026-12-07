@@ -54,7 +54,7 @@ litter, starlight), a centrepiece in a hall's middle where it fits (a rune circl
 compass rose, a pool, a hearth), low scatter at the foot of its walls (rubble, pebbles, bones,
 leaves, shards, books, crates, pots, candles, glowcaps, weed, gears, embers, feathers, coins,
 salt) and depth overhead (beams, vault ribs, chains, hanging roots, points of rock or ice, drapes,
-pipes, webs, shafts of light). The pale places also hang lanterns in their own colour low over the
+pipes, webs; a place can ask for shafts of light too). The pale places also hang lanterns in their own colour low over the
 floor (under a sky, lamps at the foot of the walls), each with its pool of coloured light below it.
 None of it is solid: what lies in the open floor is a flat mark (0.4 studs at most), what hangs is
 14 studs up or more, the scatter keeps within 11 studs of the wall. It takes what is left of the

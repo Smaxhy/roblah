@@ -73,7 +73,7 @@ return function(K)
 				b:glow((base * CFrame.new(0, 9, -10.6)).Position, 1, rgb(170, 255, 210), 30, 1.4, nil, "candle")
 			end
 			-- the mist, and the path of flags
-			b:deco(V3(room.W, 2.4, room.D), room:cf(0, 1.2, room.D / 2), rgb(70, 84, 110), M.SmoothPlastic, { transparency = 0.94, name = "Mist" })
+			b:deco(V3(room.W, 2.4, room.D), room:cf(0, 1.2, room.D / 2), rgb(70, 84, 110), M.SmoothPlastic, { transparency = 0.95, name = "Mist" })
 			for k = 1, math.floor(room.D / 10) do
 				b:flat(room, r(-1, 1), k * 10 - 4, r(6, 8), r(4, 6), rgb(76, 78, 80), M.Slate, 0, r(-0.15, 0.15))
 			end
