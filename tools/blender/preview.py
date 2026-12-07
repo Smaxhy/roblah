@@ -817,12 +817,17 @@ ACC_VIEW = {
 def accessories_sheets(acc, prefix="acc", use_kit=True):
     """Every piece worn alone, close on where it's worn (dump_layout -- accessories), and each class
     in six at once."""
+    # (BL_BY_SLOT=5: the pieces as dump_layout listed them, five to a row, each labelled with its
+    # slot: ACC_IDS in slot order gives a row per slot)
+    by_slot = int(os.environ.get("BL_BY_SLOT") or 0)
     shots = []
     for m in acc["shots"]:
         target, width, turn = ACC_VIEW.get(m.get("spot") or m.get("slot"), ((0.0, 3.0, 0.0), 5.0, 20))
-        shots.append((m, turn, target, width, f"{m['grade']} · {m['name']}"))
+        label = f"{m['grade']} · {m['name']}"
+        shots.append((m, turn, target, width, f"{(m.get('slot') or '').upper()} · {label}" if by_slot else label))
     how = "with the mesh kit" if use_kit else "as parts, no kit"
-    out = [crops(prefix + "_pieces", shots, 8, 230, f"BITLEVELING · ACCESSORIES, EACH WHERE IT'S WORN ({how})", samples=14, use_kit=use_kit)]
+    title = "ACCESSORIES BY SLOT (head, face, neck, ears, wrists, hands, waist, back)" if by_slot else "ACCESSORIES, EACH WHERE IT'S WORN"
+    out = [crops(prefix + "_pieces", shots, by_slot or 8, 300 if by_slot else 230, f"BITLEVELING · {title} ({how})", samples=14, use_kit=use_kit)]
     for row in acc.get("sets", []):
         cells = [(m, 24, (1.45, (0.0, -0.45, 0.0)), m["name"], None, 4) for m in row["rigs"]]
         out.append(grid(prefix + "_sets", cells, 6, 7.0, 1.6, f"BITLEVELING · EACH CLASS IN SIX ACCESSORIES AT ONCE (head, face, neck, ears, wrists, hands, waist, back; {how})", 1800, use_kit, samples=20))
