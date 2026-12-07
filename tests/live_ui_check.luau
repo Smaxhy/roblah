@@ -17,7 +17,7 @@ local REAL = setmetatable({}, { __mode = "k" })
 local function unwrap(v)
 	return REAL[v] or v
 end
-local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true, Running = true, StateChanged = true, ChildAdded = true, ChildRemoved = true, FocusLost = true }
+local EVENTS = { Activated = true, MouseEnter = true, MouseLeave = true, MouseButton1Click = true, Changed = true, Triggered = true, Died = true, DescendantAdded = true, Running = true, StateChanged = true, ChildAdded = true, ChildRemoved = true, FocusLost = true, InputBegan = true, InputChanged = true, InputEnded = true, SelectionGained = true, SelectionLost = true, Destroying = true, MouseButton1Down = true, MouseButton1Up = true }
 local function wrap(real)
 	local proxy = {}
 	REAL[proxy] = real

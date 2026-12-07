@@ -8,7 +8,8 @@
 
 	A LISTING  (key "L_<id>")
 		{ v, id, st, seller, sname, item, mode ("fixed" | "auction"), start, buyout?, dep, hours,
-		  made, ends, high? { u, n, a, op, t }, nb, ops { [bidOpId] = "ok" | "void" },
+		  made, ends, high? { u, n, a, op, t }, nb, bh? (the last bids' amounts, oldest first, at
+		  most BID_HISTORY: the bid chart), ops { [bidOpId] = "ok" | "void" },
 		  dl { delivery... }, done { [deliveryId] = true }, price?, fee?, winner?, wname?, ended?,
 		  settled? }
 		st: listed -> sold | expired | cancelled -> settled        (void: a tombstone, see below)
@@ -30,6 +31,7 @@ local Ledger = {}
 Ledger.VERSION = 1
 Ledger.SNIPE = 60 -- a bid in an auction's last minute moves its end to a minute from then
 Ledger.MAX_BIDS = 200 -- bids one listing takes (then: buy it out, or wait for the end)
+Ledger.BID_HISTORY = 8 -- the last bids' amounts a listing keeps (its chart on the detail view)
 Ledger.INCREMENT = 0.05 -- the next bid beats the high bid by 5% (at least 1)
 Ledger.DONE_DAYS = 30
 Ledger.DONE_MAX = 600
@@ -177,6 +179,11 @@ function Ledger.bid(old: any, op: any, now: number, cut: (number) -> (number, nu
 		table.insert(old.dl, { id = "r:" .. old.high.op, to = old.high.u, money = old.high.a, closes = old.high.op, why = "outbid", L = old.id, item = old.item, price = op.a, t = now })
 	end
 	old.high = { u = op.u, n = op.n, a = op.a, op = op.id, t = now }
+	old.bh = old.bh or {}
+	table.insert(old.bh, op.a)
+	while #old.bh > Ledger.BID_HISTORY do
+		table.remove(old.bh, 1)
+	end
 	if op.buyout then
 		sell(old, now, cut)
 		return old, "bought"
@@ -344,6 +351,8 @@ function Ledger.summary(L: any, code: string): any
 		s = L.seller,
 		n = L.sname,
 		h = if L.high then L.high.u else 0,
+		st = L.start,
+		bh = if type(L.bh) == "table" and #L.bh > 0 then table.clone(L.bh) else nil,
 	}
 end
 

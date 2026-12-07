@@ -1006,6 +1006,16 @@ do
 	local b2, oOk = Ledger.bid(deepCopy(b1), { id = "B3", u = 3, n = "C", a = 105 }, 1100, cut)
 	check(oLow == "low" and oOk == "bid" and Ledger.minBid(b1) == 105, "the next bid beats the high bid by 5% (105 over 100)")
 	check(#b2.dl == 1 and b2.dl[1].id == "r:B1" and b2.dl[1].money == 100 and b2.dl[1].to == 2, "the beaten bid is owed back at once (a delivery r:<bid>)")
+	-- (the detail view's bid chart: the last bids' amounts, kept short, in the index's summary)
+	local many = deepCopy(b2)
+	for i = 1, 12 do
+		many = Ledger.bid(many, { id = "BH" .. i, u = 10 + i, n = "H", a = Ledger.minBid(many) }, 1100, cut) or many
+	end
+	local sum = Ledger.summary(b2, "x")
+	local sumMany = Ledger.summary(many, "x")
+	check(sum.bh and #sum.bh == 2 and sum.bh[1] == 100 and sum.bh[2] == 105 and sum.st == 100
+		and #sumMany.bh == Ledger.BID_HISTORY and sumMany.bh[#sumMany.bh] == many.high.a,
+		string.format("a listing keeps its last %d bids for the chart (in its summary), oldest first", Ledger.BID_HISTORY))
 	local v1, ov = Ledger.voidBid(deepCopy(b2), "B9", "Lx", 1100)
 	local _, ov2 = Ledger.voidBid(deepCopy(b2), "B3", "Lx", 1100)
 	local _, ovLate = Ledger.bid(deepCopy(v1), { id = "B9", u = 4, n = "D", a = 400 }, 1100, cut)

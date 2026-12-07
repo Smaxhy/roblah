@@ -2,9 +2,11 @@
 	GUILDS, GATE ALERTS, ACCESS AND THE GATE-RIGHTS AUCTION (BitLeveling: Games/BitLeveling/
 	Guilds.luau, GuildList.luau, Events/Guild_*.luau, Engine/HunterWorld's guild hooks).
 		lune run tests/guilds_check [lives, default 40]
-	  1. the guilds load and are original: 16-24 of them, ids and names unique, every tier and
-	     the pack's countries, the live city's six by their tower names, masters and officers,
-	     nobody S-rank, no canon guild or person, roster people who exist; the pack validates
+	  1. the guilds load and are original: about 120 of them as a pyramid (a few top, more
+	     major, more mid, most small), ids and names unique, every tier and the pack's countries,
+	     the live city's six by their tower names, masters and officers, nobody named S-rank and
+	     S-rank Hunters (sRanks) only on a few top guilds' books, no canon guild or person,
+	     roster people who exist, the made ones' words clean; the pack validates
 	  2. Gates get owners by the rules: most are bought before the public hears, a tier buys
 	     only its ranks, a guild buys its own specialty more, unseen Gates are nobody's, the big
 	     and odd ones go to auction, the news names original guilds that raided them
@@ -134,7 +136,7 @@ end
 print("1. the guilds load and are original")
 do
 	local list = Guilds.list
-	check(#list >= 16 and #list <= 24, string.format("16 to 24 guilds (%d)", #list))
+	check(#list >= 100 and #list <= 140, string.format("about 120 guilds (%d)", #list))
 	local ids, names, tiers, countries = {}, {}, {}, {}
 	local dupes = 0
 	for _, g in list do
@@ -147,6 +149,45 @@ do
 	end
 	check(dupes == 0, "ids and names are unique")
 	check(tiers.small and tiers.mid and tiers.major and tiers.top, string.format("every tier (small %d, mid %d, major %d, top %d)", tiers.small or 0, tiers.mid or 0, tiers.major or 0, tiers.top or 0))
+	-- a pyramid: a handful at the top, then more at each tier down, and most of them small
+	check((tiers.top or 0) <= 8 and (tiers.top or 0) < (tiers.major or 0) and (tiers.major or 0) < (tiers.mid or 0) and (tiers.mid or 0) < (tiers.small or 0) and (tiers.small or 0) * 2 >= #list,
+		"a pyramid: a handful of top guilds, more major, more mid, and over half of them small")
+	-- S-rank Hunters on the books: only a few top guilds, never Korea's (canon counts Korea's S-ranks)
+	local withS, sOff = {}, {}
+	for _, g in list do
+		if g.sRanks and g.sRanks > 0 then
+			table.insert(withS, g.id)
+			if g.tier ~= "top" or g.country == "korea" then
+				table.insert(sOff, g.id)
+			end
+		end
+	end
+	check(#withS >= 2 and #withS <= 6 and #sOff == 0, string.format("S-rank Hunters on only a few top guilds' books, none in Korea (%s%s)", table.concat(withS, ", "), if #sOff > 0 then "; wrong: " .. table.concat(sOff, ", ") else ""))
+	-- every city has small guilds, and the big cities a few of each size
+	local smallIn, made = {}, 0
+	for _, g in list do
+		if g.tier == "small" then
+			smallIn[g.home] = (smallIn[g.home] or 0) + 1
+		end
+		if g.generated then
+			made += 1
+		end
+	end
+	local noSmall = {}
+	for id in pack.districts do
+		if smallIn[id] then
+			continue
+		end
+		local any = false
+		for _, g in list do
+			any = any or g.home == id
+		end
+		if any then
+			table.insert(noSmall, id)
+		end
+	end
+	check(#noSmall == 0, "every guild city has small guilds" .. (if #noSmall > 0 then " (none in " .. table.concat(noSmall, ", ") .. ")" else ""))
+	check(made >= 80, string.format("the rest are made from rows (%d made, %d by hand)", made, #list - made))
 	local missing = {}
 	for id, c in cfg.countries do
 		if not countries[id] then
@@ -235,6 +276,36 @@ do
 		end
 	end
 	check(#hits == 0, "no canon guild or person in the guilds or their cards" .. (if #hits > 0 then " (" .. table.concat(hits, "; ") .. ")" else ""))
+	-- the made guilds' words are put together from pieces (tests/safety_scan.py reads the pieces);
+	-- the whole sentences are checked here, word by word, for the scan's plainest banned words
+	local BANNED = {}
+	for _, w in {
+		"alcohol", "beer", "wine", "whisky", "whiskey", "vodka", "booze", "liquor", "drunk", "bartender", "cocktail", "soju", "rum", "gin",
+		"tavern", "pub", "cigar", "cigarette", "tobacco", "vape", "nicotine", "drug", "drugs", "cocaine", "heroin", "meth", "opium", "gamble",
+		"gambling", "casino", "bet", "bets", "betting", "wager", "poker", "roulette", "lottery", "sex", "nude", "naked", "kiss", "dating",
+		"girlfriend", "boyfriend", "romance", "romantic", "lover", "lovers", "flirt", "husband", "wife", "bride", "suicide", "gore", "gory",
+		"entrails", "cannibal", "damn", "crap", "bastard", "hell",
+	} do
+		BANNED[w] = true
+	end
+	local badWords = {}
+	for _, g in list do
+		if g.generated then
+			local all = { g.name, g.motto, g.history, g.hq, g.master.name, g.master.role }
+			for _, o in g.officers do
+				table.insert(all, o.name)
+				table.insert(all, o.role)
+			end
+			for _, text in all do
+				for word in string.gmatch(string.lower(text), "%a+") do
+					if BANNED[word] then
+						table.insert(badWords, g.id .. ": " .. word)
+					end
+				end
+			end
+		end
+	end
+	check(#badWords == 0, "the made guilds' words are clean" .. (if #badWords > 0 then " (" .. table.concat(badWords, "; ") .. ")" else ""))
 	local v = Validate.run(pack)
 	check(#v.errors == 0, string.format("the pack validates (%d errors%s)", #v.errors, if #v.errors > 0 then ": " .. v.errors[1] else ""))
 	local cards = 0
@@ -696,6 +767,114 @@ do
 	check(G.state(s).guild == "crimson_kite" and s.career.rank >= 3, "poached: another guild, the same rank")
 	local rq = G.quit(sim, s)
 	check(rq ~= nil and s.career == nil and G.state(s).guild == nil and not s.flags.gd_member, "leaving: no career, no guild")
+	-- a scout's letter: a guild comes looking for a licensed Hunter who isn't in one
+	local sc = hunter(6211, 3, nil, "seoul_mapo")
+	local pickG = G.scoutFor(sim, sc)
+	local fitsTier = pickG ~= nil and Guilds.TIERS[pickG.tier].minRank <= 4 and table.find(pickG.districts, "seoul_mapo") ~= nil
+	check(fitsTier, "a scout's letter comes from a guild of your city that takes your rank (" .. tostring(pickG and pickG.name) .. ")")
+	local letters, tiersSeen = 0, {}
+	for i = 1, 30 do
+		local l = hunter(6400 + i, 1 + (i % 5), nil, "seoul_gangnam")
+		local g = G.scoutFor(sim, l)
+		if g then
+			letters += 1
+			tiersSeen[g.tier] = (tiersSeen[g.tier] or 0) + 1
+		end
+	end
+	check(letters >= 25 and (tiersSeen.small or 0) > 0 and ((tiersSeen.major or 0) + (tiersSeen.top or 0)) > 0, string.format("scouts write to E- to A-ranks alike, from small guilds to big ones (%d letters: small %d, mid %d, major %d, top %d)", letters, tiersSeen.small or 0, tiersSeen.mid or 0, tiersSeen.major or 0, tiersSeen.top or 0))
+	if pickG then
+		G.state(sc).offer = { id = pickG.id, year = sc.year, kind = "recruit" }
+		local okV, vo = pcall(G.view, sim, sc)
+		local o = okV and vo and vo.offer
+		check(o ~= nil and o.kind == "recruit" and o.guild and o.guild.id == pickG.id and o.salary > 0 and type(o.role) == "string" and #o.perks >= 2 and type(o.gates) == "string",
+			"the offer on the table is in the view: the guild, the role, the pay, its Gates and its perks" .. (if o then string.format(" (%s, %s, %s)", o.role, tostring(o.salary), o.gates) else ""))
+		G.op(sim, sc, { guild = "decline" }, {})
+		check(G.state(sc).offer == nil and G.state(sc).guild == nil and (G.state(sc).declined or {})[pickG.id] == sc.year, "a letter declined: no guild, and that guild doesn't write again for a while")
+		G.state(sc).offer = { id = pickG.id, year = sc.year, kind = "recruit" }
+		G.op(sim, sc, { guild = "recruit" }, {})
+		check(G.state(sc).guild == pickG.id and sc.career ~= nil and sc.flags.gd_member == true, "a letter signed: you're in, on its career ladder")
+	end
+	-- the letter's words and its card show no {token}, however the card came up: by itself (the
+	-- year's scout, its card from the queue) or forced (the mod menu's event, Sim:forceEvent)
+	do
+		local function rawIn(list: { any }): string?
+			for _, s in list do
+				if type(s) == "string" and string.match(s, "{%a%w*}") then
+					return string.match(s, "{%a%w*}")
+				end
+			end
+			return nil
+		end
+		local function cardRaw(life: any): string?
+			local v = sim:view(life)
+			local p = v and v.pending
+			if not p then
+				return "no card"
+			end
+			local all = { p.title, p.text }
+			for _, c in p.choices or {} do
+				table.insert(all, c.label)
+				table.insert(all, c.hint)
+			end
+			return rawIn(all)
+		end
+		local function letterRaw(life: any): string?
+			local o = G.offerView(sim, life)
+			local w = o and o.words
+			if not w then
+				return "no words"
+			end
+			local all = { w.title, w.text }
+			for _, s in w.labels or {} do
+				table.insert(all, s)
+			end
+			for _, s in w.hints or {} do
+				table.insert(all, s)
+			end
+			return rawIn(all)
+		end
+		local queued, byItself, forced, letterBad = nil, nil, nil, nil
+		for i = 1, 60 do
+			local l = hunter(6600 + i, 1 + (i % 5), nil, "seoul_gangnam")
+			l.flags.world_rewritten = nil
+			G.ensure(sim, l)
+			G.scoutYear(sim, l, sim.newReport())
+			if table.find(l.queue, "gd_recruit") then
+				queued = l
+				break
+			end
+		end
+		if queued then
+			sim:advance(queued, sim.newReport())
+			byItself = if queued.pending == "gd_recruit" then cardRaw(queued) else "it didn't come up"
+			letterBad = letterRaw(queued)
+			-- forced, with nothing handed to the card beforehand but the slot it was queued with
+			queued.pending = nil
+			queued.gw.tokens = nil
+			local _, err = sim:forceEvent(queued, "gd_recruit")
+			forced = if err then err else cardRaw(queued)
+			queued.gw.tokens = nil
+			letterBad = letterBad or letterRaw(queued)
+		end
+		check(queued ~= nil, "a year's scout queues its letter (gd_recruit)")
+		check(queued ~= nil and byItself == nil and forced == nil and letterBad == nil, string.format("no {token} left in the card or the letter (by itself: %s; forced: %s; the letter: %s)", tostring(byItself or "ok"), tostring(forced or "ok"), tostring(letterBad or "ok")))
+		-- a poach's letter names both guilds
+		local pl = hunter(6700, 4, nil, "seoul_gangnam")
+		G.join(sim, pl, "skyforge", {})
+		G.state(pl).offer = { id = "ironvale", year = pl.year, kind = "poach" }
+		check(letterRaw(pl) == nil, "and a poach's letter fills its tokens too (" .. tostring(letterRaw(pl) or "ok") .. ")")
+	end
+	-- the directory at 120 guilds: short entries, with the people you know and each guild's name over the years
+	local dv = G.view(sim, sc)
+	local e = dv.directory[1]
+	local size = #serde.encode("json", dv.directory)
+	check(e and e.history == nil and type(e.grade) == "number" and type(e.trend) == "table" and #e.trend >= 2 and size < 90000, string.format("the directory's entries are short (%d guilds, %d bytes), with a grade and a trend", #dv.directory, size))
+	local t0 = os.clock()
+	for _ = 1, 20 do
+		G.view(sim, sc)
+	end
+	local ms = (os.clock() - t0) / 20 * 1000
+	check(ms < 40, string.format("the guild view builds quickly at this scale (%.1f ms)", ms))
 	-- the jobs list and old saves
 	local j = hunter(6301, 3, nil, "busan")
 	sim:joinCareer(j, "guild_hunter")
