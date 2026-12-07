@@ -5,12 +5,12 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local ICE, BLOCK, BANNER, IRON = rgb(128, 158, 180), rgb(105, 142, 172), rgb(60, 90, 160), rgb(60, 70, 90)
+	local ICE, BLOCK, BANNER, IRON = rgb(80, 106, 134), rgb(52, 76, 106), rgb(44, 66, 130), rgb(60, 70, 90)
 	return {
 		names = { halls = { "The Gatehouse", "The Frost Court", "The Hall of Banners", "The Rime Stair" }, boss = "The Throne of Ice", ["break"] = "The Shattered Hall" },
-		floor = { rgb(64, 78, 88), M.Ice },
-		wall = { rgb(69, 95, 116), M.Ice },
-		roof = { rgb(45, 65, 90), M.Glacier },
+		floor = { rgb(30, 40, 54), M.Ice },
+		wall = { rgb(38, 54, 74), M.Ice },
+		roof = { rgb(30, 44, 66), M.Glacier },
 		trim = { rgb(210, 236, 252), M.Glacier },
 		bands = { { 6, 1.6, rgb(200, 230, 250), M.Glacier }, { -4, 2, rgb(200, 230, 250), M.Glacier } },
 		light = rgb(160, 210, 255),
@@ -59,9 +59,9 @@ return function(K)
 			-- the floor: polished ice, a runner of blue, frost glyphs worn faint
 			b:flat(room, 0, room.D / 2, 12, room.D - 4, BANNER, M.Fabric)
 			for _ = 1, 3 do
-				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(18, room.D - 18)), r(10, 16), pale(ICE, 0.4), M.Neon, 0.75)
+				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(18, room.D - 18)), r(10, 16), ICE, M.Neon, 0.75)
 			end
-			b:deco(V3(room.W, 0.1, room.D), room:cf(0, 0.32, room.D / 2), K.WHITE, M.Neon, { transparency = 0.94, name = "Frost" })
+			b:deco(V3(room.W, 0.1, room.D), room:cf(0, 0.32, room.D / 2), rgb(120, 170, 230), M.Neon, { transparency = 0.96, name = "Frost" })
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a chandelier of icicles

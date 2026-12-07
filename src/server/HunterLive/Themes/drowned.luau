@@ -5,8 +5,8 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local FRONTS = { rgb(112, 120, 112), rgb(90, 98, 105), rgb(120, 105, 90), rgb(82, 90, 82) }
-	local WATER = rgb(40, 100, 90)
+	local FRONTS = { rgb(62, 66, 62), rgb(48, 54, 62), rgb(66, 56, 48), rgb(44, 50, 44) }
+	local WATER = rgb(16, 46, 44)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(70, 16, 18) else rgb(44, 58, 62), if b.red then rgb(120, 40, 40) else rgb(90, 104, 104))
 		local r = b.rand
@@ -21,9 +21,9 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Flooded Street", "The Bell Square", "The Drowned Market", "The Leaning Row" }, boss = "The Harbour Gate", ["break"] = "The Broken Quay" },
-		floor = { rgb(65, 71, 65), M.Cobblestone },
-		wall = { rgb(91, 95, 91), M.Brick },
-		trim = { rgb(90, 96, 92), M.Concrete },
+		floor = { rgb(36, 42, 38), M.Cobblestone },
+		wall = { rgb(48, 52, 50), M.Brick },
+		trim = { rgb(74, 80, 76), M.Concrete },
 		light = rgb(255, 230, 170),
 		bright = 3.4,
 		sky = true,
@@ -32,7 +32,7 @@ return function(K)
 		doorColor = rgb(50, 60, 60),
 		arch = "arch_stone",
 		void = { WATER, M.Glass, 0.15 },
-		islandRock = { rgb(110, 114, 104), M.Brick },
+		islandRock = { rgb(76, 80, 72), M.Brick },
 		hazard = { id = "undertow", name = "Undertow", shape = "circle", status = "chill", color = rgb(120, 220, 200) },
 		pieces = {
 			pillar = function(b: any, room: any, at: Vector3): BasePart
@@ -82,9 +82,9 @@ return function(K)
 		boss = function(b: any, room: any)
 			local D = room.D
 			-- the harbour gate: a great arch in the far wall, the sea beyond it, a bell hanging in it
-			b:solid(V3(8, 30, 8), room:cf(-16, 15, D - 4), rgb(130, 136, 130), M.Brick, { name = "GatePier", role = "pier_stone" })
-			b:solid(V3(8, 30, 8), room:cf(16, 15, D - 4), rgb(130, 136, 130), M.Brick, { name = "GatePier", role = "pier_stone" })
-			b:deco(V3(40, 6, 8), room:cf(0, 31, D - 4), rgb(120, 126, 120), M.Brick, { name = "GateArch", role = "capital_block" })
+			b:solid(V3(8, 30, 8), room:cf(-16, 15, D - 4), rgb(92, 98, 92), M.Brick, { name = "GatePier", role = "pier_stone" })
+			b:solid(V3(8, 30, 8), room:cf(16, 15, D - 4), rgb(92, 98, 92), M.Brick, { name = "GatePier", role = "pier_stone" })
+			b:deco(V3(40, 6, 8), room:cf(0, 31, D - 4), rgb(86, 92, 86), M.Brick, { name = "GateArch", role = "capital_block" })
 			local sea = b:deco(V3(24, 26, 0.4), room:cf(0, 15, D - 0.4), rgb(80, 170, 170), M.Neon, { transparency = 0.3, name = "Sea" })
 			b:light(sea, rgb(140, 230, 220), 60, 2.2)
 			b:deco(V3(5, 6, 5), room:cf(0, 24, D - 4), rgb(170, 140, 70), M.Metal, { shape = CYL, name = "Bell", role = "crucible" })

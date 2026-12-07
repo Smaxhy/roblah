@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local ICE, DEEP, SNOW = rgb(75, 117, 153), rgb(40, 80, 150), rgb(130, 136, 144)
+	local ICE, DEEP, SNOW = rgb(44, 74, 108), rgb(24, 48, 100), rgb(78, 86, 98)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(40, 8, 14) else rgb(14, 30, 60), if b.red then rgb(90, 20, 30) else rgb(30, 70, 120))
 		-- the slit of sky far above, down the middle of everything
@@ -17,8 +17,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Blue Drop", "The Snow Bridge", "The Serac Hall", "The Bottom of the Crack" }, boss = "The Glacier's Heart", ["break"] = "The Icefall" },
-		floor = { rgb(58, 65, 70), M.Snow },
-		wall = { rgb(52, 90, 135), M.Glacier },
+		floor = { rgb(32, 38, 46), M.Snow },
+		wall = { rgb(32, 56, 92), M.Glacier },
 		trim = { rgb(170, 210, 240), M.Ice },
 		light = rgb(170, 220, 255),
 		bright = 3.4,
@@ -30,7 +30,7 @@ return function(K)
 		doorTransparency = 0.3,
 		arch = "arch_ice",
 		void = { rgb(10, 30, 70), M.Glacier, 0 },
-		islandRock = { rgb(80, 140, 200), M.Glacier },
+		islandRock = { rgb(60, 110, 164), M.Glacier },
 		hazard = { id = "rocks", name = "Crumbling ice", shape = "drop", status = "stun", color = rgb(190, 230, 255) },
 		pieces = { pillar = "ice", cover = "icerock" },
 		dress = function(b: any, room: any)
@@ -60,7 +60,7 @@ return function(K)
 				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 26), SNOW, M.Snow, 0)
 			end
 			for _ = 1, 2 do
-				b:shaft(room:at(r(-room.W / 6, room.W / 6), 0, r(20, room.D - 20)), room.H, r(10, 16), rgb(200, 230, 255), 0)
+				b:shaft(room:at(r(-room.W / 6, room.W / 6), 0, r(20, room.D - 20)), room.H, r(10, 16), rgb(40, 90, 180), 0)
 			end
 			for _ = 1, 8 do
 				local len = r(5, 12)

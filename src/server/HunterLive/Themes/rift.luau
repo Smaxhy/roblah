@@ -22,7 +22,7 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The First Tear", "The Broken Stair", "The Weightless Field", "The Seam" }, boss = "The Gap Between", ["break"] = "The Tear" },
-		floor = { rgb(52, 44, 70), M.Slate },
+		floor = { rgb(30, 24, 44), M.Slate },
 		wall = { rgb(30, 24, 44), M.Slate },
 		trim = { rgb(80, 50, 120), M.Glass },
 		light = rgb(200, 140, 255),
@@ -49,12 +49,12 @@ return function(K)
 			b:allWalls(room, 16, function(base, i, _n, side)
 				local tall = side == "left" or side == "right"
 				local h = if tall then r(12, room.H * 0.8) else r(10, 18)
-				b:solid(V3(r(8, 12), h, r(4, 6)), base * CFrame.new(r(-1, 1), h / 2, -2.5) * CFrame.Angles(r(-0.1, 0.1), r(-0.4, 0.4), r(-0.12, 0.12)), SHARD:Lerp(rgb(70, 60, 90), r()), M.Slate, { name = "Fragment", role = "ruin_block" })
+				b:solid(V3(r(8, 12), h, r(4, 6)), base * CFrame.new(r(-1, 1), h / 2, -2.5) * CFrame.Angles(r(-0.1, 0.1), r(-0.4, 0.4), r(-0.12, 0.12)), SHARD:Lerp(rgb(54, 46, 72), r()), M.Slate, { name = "Fragment", role = "ruin_block" })
 				b:deco(V3(0.5, h * 0.6, 0.4), base * CFrame.new(r(-2, 2), h * 0.5, -5.4), CRACK, M.Neon, { name = "Crack" })
 				if tall and (i + room.index) % 3 == 0 then
 					-- a piece of a staircase going nowhere, floating high
 					for k = 0, 2 do
-						b:deco(V3(6, 1.2, 3), base * CFrame.new(k * 3, 18 + k * 2, -4), rgb(120, 110, 120), M.Concrete, { name = "Stair" })
+						b:deco(V3(6, 1.2, 3), base * CFrame.new(k * 3, 18 + k * 2, -4), rgb(86, 78, 90), M.Concrete, { name = "Stair" })
 					end
 				end
 			end)

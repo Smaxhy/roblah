@@ -5,9 +5,9 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local STONE, CUT, WOOD = rgb(140, 135, 126), rgb(160, 156, 147), rgb(120, 90, 60)
+	local STONE, CUT, WOOD = rgb(64, 60, 56), rgb(78, 74, 68), rgb(120, 90, 60)
 	local function sky(b: any, rooms: { any })
-		local mid, size = K.skybox(b, rooms, if b.red then rgb(80, 20, 20) else rgb(70, 76, 84), if b.red then rgb(140, 50, 40) else rgb(130, 126, 116))
+		local mid, size = K.skybox(b, rooms, if b.red then rgb(80, 20, 20) else rgb(54, 60, 68), if b.red then rgb(140, 50, 40) else rgb(100, 96, 88))
 		local r = b.rand
 		-- the quarry's rim, cut cliffs far off
 		for side = -1, 1, 2 do
@@ -19,8 +19,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Cutting Floor", "The Crane Terrace", "The Unfinished", "The Spoil Heap" }, boss = "The Foreman's Pit", ["break"] = "The Slipped Face" },
-		floor = { rgb(58, 55, 51), M.Limestone },
-		wall = { rgb(65, 62, 58), M.Limestone },
+		floor = { rgb(34, 32, 30), M.Limestone },
+		wall = { rgb(40, 38, 36), M.Limestone },
 		trim = { rgb(130, 100, 70), M.Wood },
 		light = rgb(255, 236, 200),
 		bright = 3.5,
@@ -65,12 +65,12 @@ return function(K)
 			end, 22)
 			-- dust, chips and the marks of the saw on the floor
 			for _ = 1, 3 do
-				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 26), pale(STONE, 0.2), M.Sand, 0)
+				b:disc(room:at(r(-room.W / 3, room.W / 3), 0, r(16, room.D - 16)), r(14, 26), STONE, M.Sand, 0)
 			end
 			for k = 1, 5 do
 				b:flat(room, r(-room.W / 3, room.W / 3), room.D * k / 6, r(24, 40), 0.6, dark(STONE, 0.3), M.Slate, 0, r(-0.4, 0.4))
 			end
-			b:deco(V3(room.W, room.H * 0.6, room.D), room:cf(0, room.H * 0.4, room.D / 2), rgb(230, 225, 210), M.SmoothPlastic, { transparency = 0.94, name = "Dust" })
+			b:deco(V3(room.W, room.H * 0.6, room.D), room:cf(0, room.H * 0.4, room.D / 2), rgb(110, 100, 86), M.SmoothPlastic, { transparency = 0.97, name = "Dust" })
 			b:sides(room, 46, function(base)
 				b:lamppost((base * CFrame.new(0, 0, -8.5)).Position, 9, WOOD, rgb(255, 220, 160), "lamp_post")
 			end)

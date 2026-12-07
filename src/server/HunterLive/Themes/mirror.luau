@@ -5,11 +5,11 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local SILVER, GLASS, VELVET = rgb(160, 163, 171), rgb(128, 140, 150), rgb(110, 20, 40)
+	local SILVER, GLASS, VELVET = rgb(130, 132, 142), rgb(84, 94, 110), rgb(110, 20, 40)
 	return {
 		names = { halls = { "The Long Reflection", "The Second Room", "The Hall of Faces", "The Wrong Way" }, boss = "The Duchess's Glass", ["break"] = "The Broken Glass" },
-		floor = { rgb(69, 69, 70), M.Marble },
-		wall = { rgb(60, 56, 70), M.Fabric },
+		floor = { rgb(56, 54, 62), M.Marble },
+		wall = { rgb(44, 40, 54), M.Fabric },
 		roof = { rgb(40, 36, 48), M.Marble },
 		trim = { rgb(200, 204, 214), M.Metal },
 		bands = { { -6, 1.2, SILVER, M.Metal } },
@@ -59,11 +59,11 @@ return function(K)
 			for k = 0, math.floor((room.D - 8) / s) - 1 do
 				for j = -2, 1 do
 					if (k + j) % 2 == 0 then
-						b:flat(room, (j + 0.5) * s, 4 + (k + 0.5) * s, s, s, rgb(30, 30, 36), M.Marble)
+						b:flat(room, (j + 0.5) * s, 4 + (k + 0.5) * s, s, s, rgb(22, 20, 28), M.Marble)
 					end
 				end
 			end
-			b:deco(V3(room.W, 0.1, room.D), room:cf(0, 0.32, room.D / 2), K.WHITE, M.Glass, { transparency = 0.8, name = "Gleam" })
+			b:deco(V3(room.W, 0.1, room.D), room:cf(0, 0.32, room.D / 2), rgb(40, 40, 56), M.Glass, { transparency = 0.75, name = "Gleam" })
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a crystal chandelier
