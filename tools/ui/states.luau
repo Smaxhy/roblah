@@ -267,6 +267,64 @@ function States.combatOff(h)
 	h.combatHud = nil
 end
 
+-- GOING IN TOGETHER: the group view server/HunterLive/Dungeon puts on a Gate four Hunters walk
+-- (G.view: carried, team, fork, down; G.results at the end), with made-up names and numbers. The
+-- screen's C-rank Fighter is carried through a B-rank Gate by the two B-ranks; an E-rank is too.
+local GROUP_TEAM = {
+	{ name = "Han Jae-won", userId = 9001, rank = 4, class = "tanker", hp = 610, maxHp = 820, state = "in" },
+	{ name = "Seo Ye-rin", userId = 9002, rank = 4, class = "healer", hp = 352, maxHp = 380, state = "in" },
+	{ name = "Seo-yun Han", userId = 9003, rank = 3, class = "fighter", hp = 300, maxHp = 420, state = "in", carried = 1, me = true },
+	{ name = "Bae Tae-oh", userId = 9004, rank = 1, class = "mage", hp = 140, maxHp = 210, state = "in", carried = 3 },
+}
+local GROUP_RESULTS = {
+	{ name = "Han Jae-won", userId = 9001, rank = 4, kills = 17, dealt = 21840, taken = 2610, money = 24, chests = 3, crystals = 2, weapons = 1, potions = 1, xp = 374, downs = 0, revives = 1, state = "in", bonus = { money = 8, carried = 1, xp = 34 } },
+	{ name = "Seo Ye-rin", userId = 9002, rank = 4, kills = 8, dealt = 9120, taken = 840, money = 19, chests = 3, crystals = 1, weapons = 0, potions = 2, xp = 374, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } },
+	{ name = "Seo-yun Han", userId = 9003, rank = 3, kills = 14, dealt = 18760, taken = 1420, money = 9, chests = 3, crystals = 2, weapons = 0, potions = 1, xp = 170, downs = 1, revives = 0, state = "in", carried = 50, me = true },
+	{ name = "Bae Tae-oh", userId = 9004, rank = 1, kills = 4, dealt = 2310, taken = 340, money = 1, chests = 2, crystals = 0, weapons = 0, potions = 0, xp = 85, downs = 0, revives = 0, state = "fled", carried = 25 },
+}
+-- the HUD a few frames on (the live client steps it; the rig doesn't)
+local function stepHud(hud: any, frames: number)
+	for _ = 1, frames do
+		hud:step(1 / 60)
+	end
+end
+-- the group view on the HUD: the tracker (carried, the fork), the team, the party list
+local function groupDungeon(hud: any, over: any)
+	local team = {}
+	for _, t in GROUP_TEAM do
+		local c = table.clone(t)
+		if c.me and over.down then
+			c.state, c.hp = "down", 0
+		end
+		table.insert(team, c)
+	end
+	local d: any = {
+		id = 41,
+		state = "fight",
+		title = "The Guro Station Gate",
+		rank = 4,
+		kind = "raid",
+		theme = "cave",
+		room = { index = 2, count = 4, kind = "halls", name = "The second hall", left = 5, total = 9 },
+		objective = "Clear the room",
+		potions = 2,
+		carried = { gap = 1, share = 50, own = 3, by = "Han Jae-won" },
+		team = team,
+		fork = { split = true, mine = true, otherLeft = 4 },
+	}
+	for k, v in over do
+		d[k] = v
+	end
+	local party = {}
+	for _, t in team do
+		if not t.me then
+			table.insert(party, { name = t.name, class = t.class, rank = t.rank, hp = t.hp, maxHp = t.maxHp, down = t.state == "down" or nil, carried = t.carried })
+		end
+	end
+	hud:setParty(party)
+	hud:setDungeon(d)
+end
+
 -- THE LONG GAME (client/UI/ProgressionPanel.luau): a Fighter some way in (the panel's own demo
 -- record, put on the server's profile so the real handlers answer: server/HunterLive/
 -- Progress.luau), on its own layer, at a tab. With no live server, the panel's own stand-in.
@@ -551,6 +609,74 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			combat(h, "lost")
+		end,
+	},
+	-- GOING IN TOGETHER (server/HunterLive/Dungeon's group view): four Hunters in one B-rank Gate,
+	-- the C-rank Fighter whose screen this is carried through it
+	{
+		name = "combat-group",
+		note = "Four Hunters in a B-rank Gate, this C-rank one carried: the CARRIED tag (the share kept, no level up), the party split at a fork (your side, the others' side still fighting), the party with who's carried, and two finds of your own at your rank's worth.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			groupDungeon(hud, {})
+			hud:loot({ what = "chest", pay = 3, potion = true, carried = true })
+			hud:loot({ what = "crystal", pay = 1, carried = true })
+			stepHud(hud, 30)
+		end,
+	},
+	{
+		name = "combat-group-fork",
+		note = "The way forks: 15 seconds to choose; going the other way splits the party (each side clears its own room, both meet at the next door).",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			groupDungeon(hud, { fork = { open = true, left = 11 } })
+			stepHud(hud, 30)
+		end,
+	},
+	{
+		name = "combat-group-down",
+		note = "Down in a Gate walked together: YOU'RE DOWN, a teammate can help you up by holding the prompt where you fell (or you pull out with what you got); the party shows you down.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			hud:setVitals({ hp = 0, maxHp = 420, mana = 40, manaMax = 320, potions = 1, dodges = 0, dodgeMax = 2, blocking = false, combo = 0 })
+			groupDungeon(hud, { down = true })
+			stepHud(hud, 30)
+		end,
+	},
+	{
+		name = "combat-group-results",
+		note = "GATE CLEARED together: each Hunter's own kills, damage, finds and XP (most damage first), you marked, who was carried with the share they kept, who pulled out, and the carry bonus for the Hunters who carried.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			groupDungeon(hud, { state = "won", results = GROUP_RESULTS, summary = { kills = 52, seconds = 538, dealt = 61240, taken = 5210 }, objective = "The Gate is cleared. Take what's here, and leave by the way you came in.", room = { index = 4, count = 4, kind = "boss", name = "The boss room", left = 0, total = 1 } })
+			stepHud(hud, 30)
+		end,
+	},
+	{
+		name = "combat-group-left",
+		note = "Pulled out of a Gate the others go on with: your own results and theirs so far.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			local early = {}
+			for _, r in GROUP_RESULTS do
+				local c = table.clone(r)
+				c.bonus = nil
+				c.state = if c.me then "fled" else "in"
+				table.insert(early, c)
+			end
+			hud:setDungeon({ state = "fled", id = 41, title = "The Guro Station Gate", rank = 4, kind = "raid" }, true)
+			hud:groupResults({ outcome = "fled", title = "The Guro Station Gate", rank = 4, results = early })
+			stepHud(hud, 30)
 		end,
 	},
 	{
@@ -998,6 +1124,174 @@ local STATES = {
 		after = function(h)
 			pcall(function()
 				h.ui("ForgeUI").close()
+			end)
+		end,
+	},
+	-- THE HUNTER'S JOURNEY (Games/BitLeveling/Journey.luau; client/UI/Journal and LegacyBook): a
+	-- C-rank Hunter partway through the Journal, two quests ready (one a choice), the claim's
+	-- moment, the side quests, the house's legacy, and the Legacy book of a Renowned house
+	{
+		name = "journal",
+		note = "The Hunter's Journal, MAIN: quests ready to claim (a choice of three), quests in progress with their goals as bars, rewards as chips and tiles, what's coming up.",
+		pack = "BitLeveling",
+		run = function(h)
+			local S = h.S
+			local life0 = h.serverLife()
+			h.assert(life0 ~= nil, "no life")
+			life0.battle, life0.battleWith, life0.pending, life0.run = nil, nil, nil, nil
+			-- (a C-rank Hunter already, after the Forge's states: the form step says so, harmlessly)
+			pcall(hunterLife, h, "hunter_c", "fighter")
+			for _, f in { "class_fighter", "aw_done", "licensed" } do
+				pcall(h.admin, { op = "flag", id = f })
+			end
+			local life = h.serverLife()
+			local J = S.Content.journey
+			h.assert(J ~= nil, "no Journey in the pack")
+			J.check(S.sim, life, nil)
+			local jr = J.state(life)
+			-- a life partway through: the youth and licence pages done, the C-rank trial's last two
+			-- ready (one a choice), the guild's first page in progress
+			for _, id in { "m_y_page", "m_y_news", "m_y_class", "m_y_runner", "m_y_friend", "m_y_drills", "m_y_strong", "m_y_adult", "m_l_licence", "m_l_first", "m_l_party", "m_t1_1", "m_t1_2", "m_t2_1", "m_t2_2", "m_t3_1", "s_p_circle", "s_w_loot1", "s_b_5", "s_m_10" } do
+				jr.st[id] = "c"
+				jr.at[id] = 18 + (#id % 6)
+			end
+			jr.st.m_t3_2 = "r"
+			jr.st.m_t3_3 = "r"
+			jr.new.m_t3_3 = true
+			jr.titles["Gate Rookie"] = 19
+			jr.titles["Dungeon Regular"] = 22
+			jr.title = "Dungeon Regular"
+			jr.relics.full_vial = 20
+			J.check(S.sim, life, nil)
+			jr.st.m_t3_2 = "r"
+			jr.st.m_t3_3 = "r"
+			h.pushLife()
+			h.wait(1.2)
+			local Journal = h.ui("Journal")
+			Journal.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, { tab = "main" })
+			h.wait(0.8)
+			h.assert(h.has("Journal"), "the Journal didn't open")
+			h.assert(h.has("Claim"), "no CLAIM on a ready quest")
+		end,
+	},
+	{
+		name = "journal-claim",
+		note = "The Journal: a quest claimed (its stamp, what it gave, a relic's tile).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.wait(0.5)
+			h.assert(h.press("Claim"), "no CLAIM to press")
+			h.wait(1)
+			h.assert(h.has("ClaimMoment"), "no claim moment")
+		end,
+	},
+	{
+		name = "journal-side",
+		note = "The Journal, SIDE: the arcs as filters, side quests ready and in progress.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Continue")
+			h.wait(0.5)
+			h.assert(h.press("Tab_side"), "no SIDE tab")
+			h.wait(0.5)
+		end,
+	},
+	{
+		name = "journal-legacy",
+		note = "The Journal, LEGACY: the house's standing, the next life's start, the collection at a glance, this life's titles and relics.",
+		pack = "BitLeveling",
+		run = function(h)
+			local S = h.S
+			local life = h.serverLife()
+			local data = h.session().profile.Data
+			local L = S.Content.legacy
+			local C = L.Collection
+			local lg = L.state(data)
+			local house = L.house(lg, life.last)
+			house.renown = 240
+			house.lives = 3
+			house.best = 4
+			house.vault = { { base = "jr_licence_blade", stars = 1, from = "Ha-eun" }, { base = "jr_tollgate_halberd", stars = 2, from = "Do-yun" }, { base = "jr_houseguard_katana", stars = 2, from = "Seo-yeon" } }
+			lg.lives = 3
+			lg.quests = 74
+			for _, id in { "perk_early_drills", "perk_hunter_blood", "perk_family_savings", "perk_archive_key" } do
+				lg.perks[id] = true
+			end
+			lg.pick.perks = { "perk_hunter_blood" }
+			lg.pick.heirloom = 3
+			for i, r in L.RECORDS do
+				if i % 3 == 1 then
+					lg.records[r.id] = 1
+				end
+			end
+			local b = C.book(lg)
+			for _, s in C.sections(S.Content) do
+				for i, e in s.entries do
+					if i % 3 == 1 then
+						b[s.id][e.id] = true
+					end
+				end
+			end
+			h.assert(h.press("Tab_legacy"), "no LEGACY tab")
+			h.wait(0.3)
+			-- (the Journal reads the legacy when it opens: open it again)
+			local Journal = h.ui("Journal")
+			Journal.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, { tab = "legacy", openBook = function() end })
+			h.wait(0.6)
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("Journal").close()
+			end)
+		end,
+	},
+	{
+		name = "legacy-book",
+		note = "The Legacy book, HOUSE: renown and the tier ladder, the next life's perks, the heirloom from the vault, the birthplace.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.wait(1.2)
+			local Book = h.ui("LegacyBook")
+			Book.open(overlay(h), function(action, payload)
+				return h.call(action, payload)
+			end, { tab = "house" })
+			h.wait(0.6)
+			h.assert(h.has("LegacyBook"), "the Legacy book didn't open")
+		end,
+	},
+	{
+		name = "legacy-collection",
+		note = "The Legacy book, COLLECTION: every section's progress and milestones.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_collection"), "no COLLECTION tab")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "legacy-section",
+		note = "The Legacy book, one section open: the legendary arms found and not yet found.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Open_arms"), "no OPEN on the arms section")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "legacy-records",
+		note = "The Legacy book, RECORDS: the Hunter Records set and still to set.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_records"), "no RECORDS tab")
+			h.wait(0.4)
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("LegacyBook").close()
 			end)
 		end,
 	},

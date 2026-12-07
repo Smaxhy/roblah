@@ -158,7 +158,8 @@ function HunterLive.install(S)
 	crystals.Parent = world
 
 	-- a mana crystal where something fell (canon: monsters carry them); now and then a weapon
-	local function dropCrystal(pos: Vector3, rank: number, floorY: number?)
+	-- (group: dungeonId, the Gate it fell in, makes it everyone's own there: Dungeon.claimDrop)
+	local function dropCrystal(pos: Vector3, rank: number, floorY: number?, dungeonId: number?)
 		local y = floorY or 0
 		local c = Instance.new("Part")
 		c.Name = "ManaCrystal"
@@ -170,6 +171,7 @@ function HunterLive.install(S)
 		c.CFrame = CFrame.new(Vector3.new(pos.X, y + 1.4, pos.Z)) * CFrame.Angles(0, math.rad(45), math.rad(20))
 		c:SetAttribute("Rank", rank)
 		c:SetAttribute("Expires", os.clock() + 90)
+		c:SetAttribute("Dungeon", dungeonId) -- (group)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Collect"
 		prompt.ObjectText = "Mana crystal"
@@ -189,6 +191,7 @@ function HunterLive.install(S)
 			box:SetAttribute("Rank", rank)
 			box:SetAttribute("Weapon", true)
 			box:SetAttribute("Expires", os.clock() + 120)
+			box:SetAttribute("Dungeon", dungeonId) -- (group)
 			local glow = Instance.new("PointLight")
 			glow.Color = Color3.fromRGB(255, 210, 120)
 			glow.Range = 10
@@ -1181,6 +1184,10 @@ function HunterLive.install(S)
 		if vs then
 			amount *= combatOf(lifeOf(vs)).tough * (if Prog then Prog.taken(victim, vs, blocked) else 1)
 		end
+		-- (group) a carried Hunter in a Gate over their rank: no one blow takes more than a share
+		if D and D.shieldCarried then
+			amount = D.shieldCarried(victim, amount, h.MaxHealth)
+		end
 		-- a blow that would end it: inside a dungeon, a potion left in the pack is drunk for them
 		if amount >= h.Health and D and D.lethal(victim, amount) then
 			fx("dmg", { at = { hp.X, hp.Y + 3, hp.Z }, amount = 0, kind = "player", player = victim.UserId, saved = true })
@@ -1376,6 +1383,10 @@ function HunterLive.install(S)
 		local en = enchantsOf(life)
 		if en ~= NO_ENCHANTS then
 			amount *= Enchants.against(en, m.def and m.def.family, m.hum.Health / math.max(1, m.hum.MaxHealth), m.boss or m.elite ~= nil)
+		end
+		-- (group) a carried Hunter's own blows bite less in a Gate over their rank (Engine/Carry.DMG)
+		if D and m.dungeon and D.carryDmgOf then
+			amount *= D.carryDmgOf(life, m)
 		end
 		-- (a Gate's own say, server/HunterLive/Dungeon: a boss being introduced takes nothing, a
 		-- shielded elite's bubble soaks the blow up)
@@ -2441,11 +2452,26 @@ function HunterLive.install(S)
 		end
 		local rank = c:GetAttribute("Rank") or 1
 		local isWeapon = c:GetAttribute("Weapon") == true
-		c:Destroy()
+		-- (group) in a Gate, a drop is everyone's own (it stays till each has had theirs), and a
+		-- carried Hunter's is worth their own rank's: Dungeon.claimDrop
+		local keep, mult = false, 1
+		if D and D.claimDrop then
+			local ok, k, r2, m2 = D.claimDrop(player, c)
+			if not ok then
+				return
+			end
+			keep, rank, mult = k == true, r2 or rank, m2 or 1
+		end
+		if not keep then
+			c:Destroy()
+		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
 		if isWeapon then
 			if Prog then
 				Prog.cache(player, session, rank)
+			end
+			if D and D.gained then
+				D.gained(player, "weapon", nil, rank) -- (group)
 			end
 			sim:applyResult(life, { loot = { rank = rank, chance = 1 }, log = "You pried open a weapon cache the monster had been carrying." }, report)
 			local res = S.lifeResponse(session, report)
@@ -2455,7 +2481,10 @@ function HunterLive.install(S)
 		end
 		-- (a collector's eye on the chart sells it for more)
 		local fortune = enchantsOf(life).fortune
-		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune) + 0.5))
+		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune) * mult + 0.5))
+		if D and D.gained then
+			D.gained(player, "crystal", pay, rank) -- (group)
+		end
 		-- (a shard of it is kept for the Forge; Fortune finds one more)
 		Forge.gain(life, (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0))
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)

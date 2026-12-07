@@ -31,6 +31,7 @@ Npcs.civilians = {} :: { any }
 Npcs.monsters = {} :: { any }
 Npcs.responders = {} :: { any }
 Npcs.provoked = nil :: any -- [monster] = { player, untilT }: who it must chase (a Tanker's Provoke)
+Npcs.CARRIED_AGGRO = 1.6 -- a carried Hunter counts as this much further off (Engine/Carry.AGGRO)
 Npcs.MAX_CIVILIANS = 120 -- however many Config.hunterLive.civilians asks for
 Npcs.AWAKE = 520 -- a civilian further than this from every player stands still
 
@@ -502,6 +503,10 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 	if kind == "hunter" then
 		local Weapons = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Weapons"))
 		local w = Weapons.list[rng:NextInteger(1, #Weapons.list)]
+		-- the Journal's legendary arms are one of a kind: a passing Hunter never carries one
+		while w.unique do
+			w = Weapons.list[rng:NextInteger(1, #Weapons.list)]
+		end
 		item = { base = w.id, stars = rng:NextInteger(1, 3), shiny = rng:NextNumber() < 0.05 }
 	end
 	local model = spawnRig(l, at, if kind == "hunter" then "Hunter" elseif kind == "police" then "Police Officer" else "Association Staff", kind ~= "hunter", item)
@@ -785,10 +790,20 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 		if forced then
 			best, bd, bk = pv.player, ((pv.player.Character.HumanoidRootPart :: BasePart).CFrame.Position - root.CFrame.Position).Magnitude, "player"
 		else
+			-- (a Hunter carried through a Gate over their rank counts as further off than they are:
+			-- Npcs.CARRIED_AGGRO, Engine/Carry.AGGRO; server/HunterLive/Dungeon's GOING IN TOGETHER)
+			local bs = bd
 			for _, v in Npcs.targetsNear(root.CFrame.Position, bd) do
 				local d = (v.pos - root.CFrame.Position).Magnitude
-				if d < bd then
-					best, bd, bk = v.victim, d, v.kind
+				local s = d
+				if v.kind == "player" then
+					local ch = v.victim.Character
+					if ch and ch:GetAttribute("Carried") then
+						s = d * Npcs.CARRIED_AGGRO
+					end
+				end
+				if s < bs then
+					best, bd, bs, bk = v.victim, d, s, v.kind
 				end
 			end
 		end
