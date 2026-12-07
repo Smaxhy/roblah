@@ -1006,7 +1006,11 @@ do
 	print("    " .. table.concat(parts, ", "))
 	check(errors == 0, "no life errors" .. (if firstErr then " (" .. firstErr .. ")" else ""))
 	check(maxAlerts <= Guilds.ALERT_MAX, string.format("the app never held more than %d alerts (%d)", Guilds.ALERT_MAX, maxAlerts))
-	check((tally.route_roster or 0) > 0 and ((tally.route_guild or 0) + (tally.raided_guild or 0)) > 0, "Hunters go in by the roster and by their guild")
+	-- (going in through your own guild is rare in a headless life: the guild must own a Gate of your
+	-- rank the year you're on its strike list; section 3 checks that route on its own, so here the
+	-- lives only have to show the guild calling its members, and say how often they went in)
+	check((tally.route_roster or 0) > 0, "Hunters go in by the roster")
+	check((tally.alert_guild or 0) > 0, string.format("guilds call their own members in (%d calls, %d went in by their guild)", tally.alert_guild or 0, (tally.route_guild or 0) + (tally.raided_guild or 0)))
 	check((tally.applied or 0) > 0 and (tally.joined or 0) > 0, "lives apply to guilds and are taken on")
 	check((tally.claimed or 0) > (tally.roster or 0) * 0.5, "the guilds hold a good share of the Gates")
 	check((tally.unsaveable or 0) == 0, "every life saves")

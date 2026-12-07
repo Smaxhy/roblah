@@ -1878,7 +1878,7 @@ lune run tests/mana_check                       # MP instead of Willpower and Sa
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
 lune run tests/events_check                     # every live event start to end on a live server: waves, the world boss, storms, surges, red alarms, the cines, the events HUD
 lune run tests/chapters_check 16                # the Hunter's Chapters: every Gate whole, every line said, world lines, words; lives meet them in order
-lune run tests/journey_check 2                  # the Hunter's Journey: 187 quests resolve, gating, the crises, the legacy, the book; whole lives' pacing (N lives a route)
+lune run tests/journey_check                    # the Hunter's Journey: 187 quests resolve, gating, the crises, the legacy, the book; whole lives' pacing (N lives a route)
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet
