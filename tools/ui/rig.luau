@@ -113,10 +113,14 @@ local function byInstance()
 	})
 end
 local function fresh(inst)
+	-- (a clone is a new instance: it keeps neither key, the rig's or the harness's, or it would
+	-- answer as the original's proxy and a cached template would be moved instead of copied)
 	pcall(function()
 		inst:SetAttribute(ID, nil)
+		inst:SetAttribute("__harnessKey", nil)
 		for _, d in inst:GetDescendants() do
 			d:SetAttribute(ID, nil)
+			d:SetAttribute("__harnessKey", nil)
 		end
 	end)
 	return inst

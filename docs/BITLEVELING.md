@@ -1121,9 +1121,11 @@ see the suggested price (the item's worth from `Hunter/Forge`, enchants and all,
 weapon or material sold for lately, once there are three sales to go on), the **deposit**, the
 **10% fee** and what you'd get. Listing takes the item out of the life into escrow and takes the
 deposit. **TAKE BACK** while nobody has bid (the deposit is kept).
-(Builds) The server also trades **wearables** as the kind `accessory` (`Items.luau`: out of the
-wardrobe or off the body, into the buyer's wardrobe; a search by class finds pieces cut for it
-and pieces for any class). The screen doesn't offer it yet: see "Builds and wearables".
+(Builds) **Wearables** sell too, as the kind `accessory` (`Items.luau`: out of the wardrobe or off
+the body, into the buyer's wardrobe; a search by class finds pieces cut for it and pieces for any
+class). SELL lists them in a WEARABLES section between the weapons and the materials, the
+wardrobe's first, then what you wear: a worn piece says **WORN · selling it takes it off**, and
+its confirmation says it comes off.
 
 **Bidding (BROWSE, MY BIDS):** the next bid beats the high bid by **5%** (at least 1); the box
 starts at the least you can bid. Your bid's money is held; when someone beats it, it comes straight
@@ -1136,29 +1138,36 @@ deposit back. No bids: the item goes back to the seller. Whoever is offline is s
 time they play, on any server. Items that can't go into the life yet (no life, a full stash, or
 that exact weapon already in hand) wait in the **auction locker** (MY LISTINGS, CLAIM).
 
-**Search:** what it is (weapons, crystals, cores), class, family, grade, stars, Shiny, an enchant,
+**Search:** what it is (weapons, wearables, crystals, cores), class, family, grade, stars, Shiny, an enchant,
 an element (an Infusion counts), a price range; sorted by ending soon, price either way, or newest;
 20 a page (on a phone the filters fold under FILTERS). MY LISTINGS, MY BIDS and HISTORY (won,
 sold, outbid, unsold, taken back) are yours.
 
 **The storefront.** BROWSE is a shop window. Category tabs with their marks (EVERYTHING, WEAPONS,
-CRYSTALS, CORES) and, for weapons, the six classes with their icons; then the filters and GRID or
+WEARABLES, CRYSTALS, CORES) and, for weapons and wearables, the six classes with their icons; then the filters and GRID or
 LIST. On the first page with nothing filtered, three rows catch the eye: HOT (the most bids),
 ENDING SOON (under six hours) and THE BEST ON SALE (no listing twice). Every listing is a card: the
 item itself as a live, turning 3D model (`client/UI/ItemPreview.luau`: a weapon is
 `Hunter/WeaponModels`' own model at its stars, shine and enchants; crystals a cluster, cores a
-glowing orb, in their grade's colour) in its rarity's frame (★ steel blue, ★★ violet, ★★★
+glowing orb, in their grade's colour; a wearable is its own piece of the look, taken from the
+rig's own path (`R6Rig.build` with that accessory on, less a bare rig: the same parts a Hunter
+wears), on its own on a little round stand whose rim glows in its rarity's colour, and a piece
+the rig can't draw shows its slot's mark instead) in its rarity's frame (★ steel blue, ★★ violet, ★★★
 amber, Shiny gold), its name, grade, stars, enchants as chips, its price or high bid, its bids and
 timer, and a ribbon (YOURS, YOU LEAD, ENDING). LIST shows the same as rows with a small model. A card
 opens its **detail**: the item large (drag it to turn it), every number, **compared with the weapon
 in your hand** (power, grade, stars, enchants, element, worth; green better, red worse, and a line
 that says so), its enchants explained, the seller, the clock, its last 8 bids as a chart against
 its start (`Ledger.BID_HISTORY`; the index's summary carries them), and its worth against its
-price ("31% under its worth"). PLACE BID and BUY NOW open a **confirmation** that shows what you
+price ("31% under its worth"). A **wearable's** detail shows its slot, grade, rarity (in the
+rarity's colour) and class, what it gives, its set and its build synergy ("STARCALLER SYNERGY ·
+worn by the Starcaller build: ..."), every number **compared with what you wear in that slot**
+(of two rings or earrings, the weaker: the one it would take the place of), and its set's
+bonuses with which pieces you wear or own. PLACE BID and BUY NOW open a **confirmation** that shows what you
 get (the model, the name, its enchants) and what you pay, large, with your money after and the fee
 explained (the 10% is the seller's; the buyer pays the price). A buy, or a win that came in while
 the screen is open, is a **moment**: the item turns large in a burst of its colour, then flies
-into the STASH. SELL shows what you're putting up large too, with the deposit, the fee and what
+into the STASH (a wearable, into the WARDROBE). SELL shows what you're putting up large too, with the deposit, the fee and what
 you'd get as a little receipt. Nothing here is left to chance: what a card shows is exactly what
 you get. Buttons move with `UI/Motion` (no double submit, a spinner while the server answers);
 the Forge shows the chosen weapon the same way.
@@ -1466,11 +1475,14 @@ so buying and selling back never pays. The Auction House keeps its usual 10% fee
 - **The server** (`server/init.luau`): `wearEquip { id, slot? }`, `wearRemove { slot }`,
   `wearBuy { id }` and `wearSell { id }` go through `Wearables.hooks.act`. `info.wearSlots`
   names the slots.
-- **Not yet in the Auction House's screens:** the server takes `{ kind = "accessory", gear }`
-  and lists a life's pieces in `sellables.accessories`, but `client/UI/AuctionUI.luau` doesn't
-  draw them yet: it needs a WEARABLES sell section, a kind chip and a card line for the kind.
+- **The Auction House** (`client/UI/AuctionUI.luau`): a WEARABLES category, the pieces as cards
+  (each turning on a stand in its rarity's colour: `UI/ItemPreview.wearable`), a detail with the
+  slot, set, synergy and a compare with what you wear in that slot, and a WEARABLES section on
+  SELL (a worn piece says that selling it takes it off). See "Auction house".
 - **UI states** (`tools/ui/states.luau`): `build-you`, `build-gear`, `build-sets`,
-  `build-jeweller`, `build-awaken`.
+  `build-jeweller`, `build-awaken`; in the Auction House `market-wearables`,
+  `market-wearable-detail`, `market-wearable-detail-more`, `market-wearable-bought`,
+  `market-sell-wearables`, `market-sell-wearable`, `market-sell-wearable-confirm`.
 
 ## The long game: Hunter Level, the sky, mastery, titles
 

@@ -18,16 +18,20 @@ local States = {}
 States.pack = "BitLeveling" -- set by the driver before it runs them
 local auctionSeed, auctionOutbid
 
--- nothing named here (a letter, a card) shows a raw {token} in any of its words
-local function noRawTokens(h, names: { string })
+-- nothing named here (a letter, a card) shows a raw {token} in any of its words (and, with
+-- `noNil`, no stray "nil" either)
+local function noRawTokens(h, names: { string }, noNil: boolean?)
 	local seen = 0
 	for _, d in h.realPlayerGui:GetDescendants() do
 		if table.find(names, d.Name) then
 			for _, t in d:GetDescendants() do
-				if t:IsA("TextLabel") or t:IsA("TextButton") then
+				if t:IsA("TextLabel") or t:IsA("TextButton") or t:IsA("TextBox") then
 					seen += 1
 					local tok = string.match(t.Text, "{%a%w*}")
 					h.assert(tok == nil, string.format("%s's %s shows %s: %s", d.Name, t.Name, tostring(tok), string.sub(t.Text, 1, 80)))
+					if noNil then
+						h.assert(string.find(t.Text, "%f[%w]nil%f[%W]") == nil, string.format("%s's %s shows nil: %s", d.Name, t.Name, string.sub(t.Text, 1, 80)))
+					end
 				end
 			end
 		end
@@ -207,6 +211,11 @@ auctionSeed = function(h)
 		{ seller = 1, item = { k = "o", r = 5, q = 3 }, mode = "auction", start = 900, hours = 12, age = 3600 * 11.5, bids = { { 2, 950 } } },
 		{ seller = 2, item = { k = "w", g = "w_ogre_greatsword_3" }, mode = "auction", start = 120, hours = 24, age = 1200 },
 		{ seller = 3, item = { k = "w", g = healer }, mode = "fixed", start = 5400, hours = 48, age = 200 },
+		-- (builds) wearables: a B-grade ring of a set with bids, an S-grade mantle, a torc, a mask
+		{ seller = 2, item = { k = "a", g = "wr_starlit_signet" }, mode = "auction", start = 260, buyout = 720, hours = 24, age = 3600 * 3, bids = { { 1, 280 }, { 3, 300 } } },
+		{ seller = 3, item = { k = "a", g = "wr_lich_s_tattered_mantle" }, mode = "fixed", start = 24000, hours = 48, age = 1800 },
+		{ seller = 1, item = { k = "a", g = "wr_bastion_oath_gorget" }, mode = "fixed", start = 340, hours = 24, age = 900 },
+		{ seller = 2, item = { k = "a", g = "wr_nightveil_mask" }, mode = "auction", start = 60, hours = 12, age = 3600 * 5, bids = { { 3, 70 } } },
 	}
 	for i, sp in specs do
 		local id = string.format("Lrig%04d", i)
@@ -1169,6 +1178,10 @@ local STATES = {
 			local life = h.serverLife()
 			if life then
 				life.mats = { crystals = 340, cores = { 6, 4, 3, 2, 1, 0 } }
+				-- (builds) wearables: two rings and a belt worn, two more in the wardrobe
+				life.gear = life.gear or {}
+				life.gear.ring, life.gear.ring2, life.gear.waist = "wr_recruit_s_steel_band", "wr_nightveil_ring", "wr_recruit_s_utility_belt"
+				life.wardrobe = { "wr_wildwind_feathered_band", "wr_lucky_cat_pendant" }
 			end
 			auctionSeed(h)
 			-- yours: an auction and a fixed price; a bid you lead, a bid that's beaten, a buy
@@ -1299,6 +1312,137 @@ local STATES = {
 		run = function(h)
 			h.auction.tab("history")
 			h.wait(0.4)
+		end,
+	},
+	{
+		name = "market-wearables",
+		note = "The Auction House, BROWSE by WEARABLES: other Hunters' rings, masks, mantles and torcs, each turning on a little stand in its rarity's colour, with its slot, grade and set.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.tab("browse")
+			h.wait(0.3)
+			h.auction.filter("kind", "accessory")
+			h.wait(1.2)
+			-- a wearable's card shows, and nothing in the house reads {token} or nil
+			local market = h.find("Market")
+			local scroll = market and market:FindFirstChild("Body", true)
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, 0)
+			end
+			local found = false
+			for _, d in (market and market:GetDescendants()) or {} do
+				if (d:IsA("TextLabel") or d:IsA("TextButton")) and (string.find(d.Text, "Starlit Signet", 1, true) or string.find(d.Text, "Tattered Mantle", 1, true)) then
+					found = true
+				end
+			end
+			h.assert(found, "no wearable listing shows")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-wearable-detail",
+		note = "A wearable's DETAIL: a B-grade ring of the Starlit set turning on its stand, its slot, grade, rarity and class, what it gives, its set, the build it belongs to, its price and bids.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.detail(nil, "wr_starlit_signet")
+			h.wait(0.8)
+			h.assert(h.find("Detail") ~= nil, "no detail view")
+			h.assert(h.find("Slot") ~= nil, "no slot chip")
+			h.assert(h.find("Compare") ~= nil, "no compare")
+			h.assert(h.find("SetBox") ~= nil, "no set")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-wearable-detail-more",
+		note = "The wearable's detail, further down: its numbers against the weaker of the two rings you wear (green better, red worse), its set's bonuses and which pieces you own.",
+		pack = "BitLeveling",
+		run = function(h)
+			local market = h.find("Market")
+			local scroll = market and market:FindFirstChild("Body", true)
+			if scroll then
+				scroll.CanvasPosition = Vector2.new(0, 420)
+			end
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "market-wearable-bought",
+		note = "The Auction House: the moment a wearable is yours, before it flies into your wardrobe.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("DetailBack")
+			h.wait(0.2)
+			h.auction.bought(nil, nil, "wr_lich_s_tattered_mantle")
+			h.wait(0.5)
+			h.assert(h.find("Bought") ~= nil, "no bought moment")
+			noRawTokens(h, { "Bought" }, true)
+		end,
+	},
+	{
+		name = "market-sell-wearables",
+		note = "The Auction House, SELL: the WEARABLES between your weapons and your materials, the wardrobe's first, then what you wear (WORN: selling it takes it off).",
+		pack = "BitLeveling",
+		run = function(h)
+			local bought = h.find("Bought")
+			if bought then
+				bought:Destroy()
+			end
+			h.auction.filter("kind", nil)
+			h.wait(0.4)
+			h.auction.sell(0)
+			h.wait(0.6)
+			local market = h.find("Market")
+			local scroll = market and market:FindFirstChild("Body", true)
+			local headWord = market and market:FindFirstChild("WearHeading", true)
+			h.assert(headWord ~= nil, "no WEARABLES section on the SELL tab")
+			h.assert(h.find("SellWear1") ~= nil, "no wearable to sell")
+			if scroll and headWord then
+				local ok = pcall(function()
+					-- (the heading a little under the top: the drawn page sets its rows a little
+					-- taller than the rig's own layout does, more so on a wide screen)
+					local dy = headWord.AbsolutePosition.Y - scroll.AbsolutePosition.Y
+					scroll.CanvasPosition = Vector2.new(0, math.max(0, scroll.CanvasPosition.Y + dy - 16 - scroll.AbsoluteSize.Y * 0.18))
+				end)
+				if not ok then
+					scroll.CanvasPosition = Vector2.new(0, 520)
+				end
+			end
+			h.wait(0.3)
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-sell-wearable",
+		note = "The Auction House, SELL: a worn ring put up at a fixed price (it says it's worn), the suggestion, the deposit and the fee.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.auction.sell(1, "fixed", "wr_nightveil_ring")
+			h.wait(0.6)
+			h.assert(h.find("SellHead") ~= nil, "no sell form")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
+		name = "market-sell-wearable-confirm",
+		note = "LIST IT? for a worn ring: what it is, the deposit now, and that it comes off when it's listed.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Review")
+			h.wait(0.4)
+			-- (the form's piece stays on its stand behind the confirmation: the confirm shows a copy)
+			local models = 0
+			local market = h.realPlayerGui:FindFirstChild("Market", true)
+			for _, name in { "SellHead", "Confirm" } do
+				local box = market and market:FindFirstChild(name, true)
+				local vp = box and box:FindFirstChild("View", true)
+				if vp and vp:FindFirstChildOfClass("Model") then
+					models += 1
+				end
+			end
+			h.assert(models == 2, "the wearable's model is in " .. models .. " of the form and the confirmation")
+			h.assert(h.find("Confirm") ~= nil, "no confirmation")
+			noRawTokens(h, { "Confirm" }, true)
 		end,
 	},
 	{

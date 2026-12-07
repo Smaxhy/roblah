@@ -183,6 +183,95 @@ local okM, eM = pcall(function()
 	MarketUI.close()
 end)
 check(okM, "the Auction House opens: browse, a bid, sell (an auction), filters, my listings, my bids, history, and closed", eM)
+-- (builds) wearables in the Auction House: a listing's card under WEARABLES, its detail (slot,
+-- grade, rarity, stats, set, synergy, against what's worn), the bought moment, the SELL tab's
+-- WEARABLES and a worn piece's sell form and confirm; no {token} and no "nil" in any word
+local Wearables = Loader.require(shared.Hunter.Wearables)
+local function wearView(id: string, extra: any?): any
+	local w = assert(Wearables.find(id), id)
+	local set = w.set and Wearables.setById[w.set]
+	local v = { kind = "accessory", gear = id, name = w.name, label = w.name, grade = w.gradeLetter, stars = 0, enchants = {}, slot = w.slot, class = if w.class ~= "any" then w.class else nil, setName = set and set.name, visual = Wearables.visualOf(w), rarity = w.rarity, effect = Wearables.effect(w), desc = w.desc, value = Wearables.worth(id) }
+	for k, x in extra or {} do
+		v[k] = x
+	end
+	return v
+end
+local wearRows = {
+	wearView("wr_starlit_signet", { id = "W1", mode = "auction", price = 300, minBid = 315, buyout = 720, left = 3600 * 5, bids = 2, seller = "Someone" }),
+	wearView("wr_lich_s_tattered_mantle", { id = "W2", mode = "fixed", price = 24000, buyout = 24000, left = 3600 * 40, bids = 0, seller = "Someone" }),
+	wearView("wr_nightveil_mask", { id = "W3", mode = "auction", price = 70, minBid = 74, left = 900, bids = 1, seller = "Someone" }),
+}
+local wearMarket = table.clone(sampleMarket)
+wearMarket.browse = { rows = wearRows, page = 1, pages = 1, total = #wearRows, sort = "ending" }
+wearMarket.sellables = table.clone(sampleMarket.sellables)
+wearMarket.sellables.accessories = {
+	wearView("wr_wildwind_feathered_band", { equipped = false, suggest = { worth = 78, prefill = 78 } }),
+	wearView("wr_recruit_s_steel_band", { equipped = true, suggest = { worth = 2, prefill = 2 } }),
+	wearView("wr_nightveil_ring", { equipped = true, suggest = { worth = 78, recent = 90, sales = 2, prefill = 90 } }),
+}
+local function marketRoot(): any
+	return assert(unwrap(gui):FindFirstChild("Market", true), "no Market screen")
+end
+local function wordsOf(root: any, what: string): (number, string?)
+	local n, bad = 0, nil
+	for _, d in unwrap(root):GetDescendants() do
+		if d:IsA("TextLabel") or d:IsA("TextButton") or d:IsA("TextBox") then
+			n += 1
+			if bad == nil and (string.match(d.Text, "{%a%w*}") or string.find(d.Text, "%f[%w]nil%f[%W]")) then
+				bad = what .. ": " .. d.Name .. " = " .. string.sub(d.Text, 1, 90)
+			end
+		end
+	end
+	return n, bad
+end
+local function hasText(root: any, word: string): boolean
+	for _, d in unwrap(root):GetDescendants() do
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and string.find(d.Text, word, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+local okW, eW = pcall(function()
+	local handle = MarketUI.open(gui, function(action)
+		if action == "mkOpen" or action == "mkSearch" then
+			return { ok = true, market = wearMarket }
+		end
+		return { ok = true }
+	end, function() end)
+	handle.filter("kind", "accessory")
+	assert(hasText(marketRoot(), "Starlit Signet"), "no wearable card")
+	local _, bad = wordsOf(marketRoot(), "browse")
+	assert(bad == nil, bad)
+	handle.detail(nil, "wr_starlit_signet")
+	assert(unwrap(gui):FindFirstChild("Detail", true), "no detail")
+	assert(unwrap(gui):FindFirstChild("Slot", true), "no slot chip")
+	assert(unwrap(gui):FindFirstChild("SetBox", true), "no set box")
+	assert(unwrap(gui):FindFirstChild("Synergy", true), "no synergy line")
+	assert(unwrap(gui):FindFirstChild("Stat_intelligence", true) or unwrap(gui):FindFirstChild("Compare", true), "no compare")
+	assert(hasText(marketRoot(), "YOU WEAR"), "no compare with the ring worn")
+	_, bad = wordsOf(marketRoot(), "detail")
+	assert(bad == nil, bad)
+	handle.bought(nil, nil, "wr_lich_s_tattered_mantle")
+	assert(hasText(marketRoot(), "WARDROBE"), "no wardrobe in the bought moment")
+	_, bad = wordsOf(marketRoot(), "bought")
+	assert(bad == nil, bad)
+	local b = unwrap(gui):FindFirstChild("Bought", true)
+	if b then
+		b:Destroy()
+	end
+	handle.sell(0)
+	assert(unwrap(gui):FindFirstChild("WearHeading", true) and unwrap(gui):FindFirstChild("SellWear3", true), "no WEARABLES on the SELL tab")
+	assert(hasText(marketRoot(), "WORN"), "a worn piece doesn't say so")
+	_, bad = wordsOf(marketRoot(), "sell list")
+	assert(bad == nil, bad)
+	handle.sell(1, "fixed", "wr_nightveil_ring")
+	assert(unwrap(gui):FindFirstChild("SellHead", true), "no sell form")
+	_, bad = wordsOf(marketRoot(), "sell form")
+	assert(bad == nil, bad)
+	MarketUI.close()
+end)
+check(okW, "the Auction House's wearables: a card under WEARABLES, its detail (slot, set, synergy, against what's worn), the bought moment, the SELL tab's WEARABLES and a worn ring's sell form, with no {token} or nil", eW)
 -- (v0.20) the Forge: a weapon in hand with an Infusion and Keen, a stash, materials
 local ForgeUI = Loader.require(client.UI.ForgeUI)
 local Forge = Loader.require(shared.Hunter.Forge)
