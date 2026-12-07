@@ -1807,9 +1807,16 @@ The tabs (`Looks.TABS`):
 
 - **Presets:** shelves of whole outfits, each a carousel of live thumbnails. A class's shelf
   starts with its **six gear sets, E to S**, then its older looks: **95** presets in all.
+  **Basic** comes first: simple mixes of what the game's people wear (`Wardrobe.basics`), three
+  for each class (their E- and D-rank pieces) and four civilians. **SHUFFLE** deals new ones.
+  Wearing one is like a preset: the whole outfit changes and your face, hair and skin stay.
 - **Body & Face:** 12 skin tones, **5 builds** (slim, regular, athletic, broad, heavy: with the
   kit each has its own torso, and broad and heavy thicker arms), **10 expressions**, 8 eye
   colours, eye glow, 6 brows, 15 scars and marks, 30 face and neck extras.
+  - **The head** is the classic round Roblox head, and R6 has no hands, noses or ears. The face
+    is drawn in the game's own anime style: big eyes in the eye colour with a pupil, two
+    highlights, lashes and an upper lid line; thin brows; a small mouth for each expression.
+    Weapons are held at the bottom of the arm, where Roblox holds a tool.
 - **Hair:** **24 sculpted haircuts** (wolf cut, undercut, pompadour, curtain bangs, long straight
   and wavy, sharp bob, pixie, hero spikes, messy, buzz, mohawk, high and low ponytails, twin
   buns, a long braid, hime, afro, locs, top knot, slicked back, twin tails, side-swept, shaggy;
@@ -1838,7 +1845,7 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
 | `head` | 1 | circlets, diadems, hairpins, laurels, a halo |
 | `face` | 1 | masks, eye masks, goggles, visors, glasses, veils |
 | `neck` | 2 | pendants, amulets, chains, torcs, chokers, lockets, talismans; brooches and badges on the chest |
-| `ears` | 1 | studs, hoops, drops, cuffs, feathers (a pair) |
+| `ears` | 1 | **hair jewels** (there are no ears): studs, rings, drops, cuffs and feathers pinned in the hair at the sides of the head, a pair |
 | `wrists` | 2 | bracers, vambraces, bracelets, beads, wraps (right, then left) |
 | `hands` | 2 | rings and signets (right, then left), gloves |
 | `waist` | 2 | belts, chain belts, sashes, knife belts; pouches, charms, books, quivers, vials, daggers, lanterns, censers, a licence at the hip |
@@ -1851,7 +1858,8 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
   whole pieces of the look; wearing one puts that piece on in place of the look's own (R6Rig draws
   it with the piece's own shapes and kit meshes). The gear sets keep the first wave's pieces, so
   their looks don't change.
-- **Drawn:** a second ring or bracer goes on the left; earrings come in pairs; necklaces hang on
+- **Drawn:** a ring is a band round the arm's end with its stone in front, a second ring or
+  bracer goes on the left; hair jewels come in pairs; necklaces hang on
   two cords to the pendant; torcs and chokers are rings round the neck; eye masks ring the eyes;
   goggles have glass lenses; a halo floats as beads of light. Every piece asks for a kit mesh (the
   kit's eighth set), and without the kit is drawn round.
@@ -1887,7 +1895,7 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
   they're from), expression (by their first trait, mostly), eyes, brows, haircut and its colour,
   build, now and then a scar or freckles, the outfit's colours (a uniform keeps its own), and one
   **signature piece**: an accessory of their class and rank, a cape or cloak, or for a civilian
-  glasses, a scarf, a cap, earrings. The preset's clothes stay. The same person looks the same on
+  glasses, a scarf, a cap, hair pins. The preset's clothes stay. The same person looks the same on
   every screen and in every life.
 - **Who they are:** a roster person by their roster id, a guild's master or officer by guild and
   name (`guild:<id>:<name>`), anyone else a life meets by the life and the relation
@@ -1902,6 +1910,22 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
 - **The crowd** (`server/HunterLive/Npcs`): civilians, police, Association staff and Hunters in
   the city are seeded per server and never look identical while they're about (police and staff
   keep the uniform). The player's own default and presets are untouched, and old saves load.
+- **Side characters wear the named people's clothes, mixed** (`Hunter/Wardrobe`). The pool is
+  every named person's resolved look (the roster, the saga's cast, every guild's master and
+  officers), cut into pieces: a top with its colour and trim, bottoms, shoes, gloves, armour,
+  headwear, something on the back, a face or neck extra, a weapon, each accessory. Each piece is
+  tagged civilian or Hunter (with the Hunter's class) and with a rank band (E-D, C-B, A-S). A
+  uniform (the Association's, a school's, a kitchen's) goes in whole, as its preset has it.
+  - A civilian draws only civilians' pieces (never armour or a weapon); a Hunter draws pieces
+    Hunters of their class wear at their band or below.
+  - Who they are (face, eyes, brows, hair, skin, build, marks) is `Looks.forPerson`'s own.
+  - None of them shows a named person's signature or whole outfit, and the crowd's set keeps
+    them different from each other.
+  - Dressed this way: the street's civilians (one in seven a student in a whole school
+    uniform), the Association's staff (a whole Association uniform), passing and responding
+    Hunters, the rivals and acquaintances a life makes up (`Party.lookOf` marks them `mixed`;
+    someone with a job named in their role keeps that job's outfit), and the people in the
+    opening's crowd and the runners in a Gate break. Police keep their uniform.
 
 ![The roster's 128, each their own, with the kit](images/people_roster.jpg)
 ![The roster without the kit (as parts)](images/people_roster_nokit.jpg)
@@ -1948,8 +1972,9 @@ Randomize and save work as before; the server checks every field (`Looks.clean`,
 with `gear` and `presence` defaulting to "none" and "grow" for old saves).
 
 **With the kit (`Hunter/MeshLibrary`, `tools/blender/kit.py`).** Every rig turns into a smooth
-R6 avatar: the body (one torso per build), closed fists round a grip and open hands at rest, a
-nose, the 24 haircuts, and every piece of clothing and gear (the seventh set of the kit: 55
+R6 avatar: the body (one torso per build), the arms rounded at their ends (no hands), on the
+classic round Roblox head (which the kit leaves as it is), the 24 haircuts, and every piece of
+clothing and gear (the seventh set of the kit: 55
 roles for the player's model; the eighth: 8 for what it wears; the ninth: 6 draped garments). See [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
 
 ![The fighter, E to S, with the kit](images/player_lineup_fighter.jpg)

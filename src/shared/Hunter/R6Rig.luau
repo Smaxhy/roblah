@@ -346,7 +346,7 @@ end
 local function drawMouth(P: any, ex: any, skin: Color3)
 	local pl = P.C
 	local m = ex.mouth
-	local w = m.w * 0.5
+	local w = m.w * 0.62
 	local y = -0.31 + (0.75 - m.y) * 0.5
 	local dark = Color3.fromRGB(78, 34, 40):Lerp(skin, 0.1)
 	local curve = m.curve or 0
@@ -377,7 +377,8 @@ local function drawMouth(P: any, ex: any, skin: Color3)
 	if m.lift then
 		aL, aR, aM = 4, -36, -5
 	end
-	local thick = if curve >= 0.6 then 0.019 else 0.016
+	-- (thick enough to read in a 120 px portrait and across the street)
+	local thick = if curve >= 0.6 then 0.03 else 0.026
 	put(pl, 0, y, mid, thick, dark, 1, aM)
 	local yL = y + (mid / 2) * math.tan(math.rad(aM)) + 0.5 * endLen * math.sin(math.rad(aL))
 	local yR = y - (mid / 2) * math.tan(math.rad(aM)) + 0.5 * endLen * math.sin(math.rad(-aR))
@@ -2378,7 +2379,8 @@ local function headwearOn(ctx: any)
 		hat("FurCrown", V(HEAD + 0.14, 0.42, HEAD + 0.14), at(0, H + 0.08, 0), trim)
 		hat("FurBand", V(HEAD + 0.3, 0.3, HEAD + 0.3), at(0, H - 0.16, 0.02), FUR_LIGHT)
 		for _, x in { -1, 1 } do
-			hat("HatFlap", V(0.18, 0.62, 0.6), at(x * (H + 0.1), -0.08, 0.1), FUR_LIGHT)
+			-- (soft fur flaps hanging at the sides, rounded)
+			hat("HatFlap", V(0.2, 0.6, 0.52), at(x * (H + 0.06), -0.1, 0.1), FUR_LIGHT, FAB, BALL)
 		end
 	elseif hw == "officer_cap" then
 		hat("CapCrown", V(0.36, 1.58, 1.58), at(0, H + 0.12, 0.04) * up, cloth, FAB, CYL)

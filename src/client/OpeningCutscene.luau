@@ -353,9 +353,12 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 	-- people at the tape (and the ones who'll run past the camera)
 	local function person(seed: number, still: boolean): Model
 		local r = Random.new(seed)
-		local look = Looks.random(function(a, b)
-			return r:NextInteger(a, b)
-		end, { civilian = true })
+		-- (a side character: their own face, the named people's clothes, mixed: Hunter/Wardrobe)
+		local look = if Looks.forPerson
+			then (Looks.forPerson("opening:" .. seed, nil, { civilian = true, crowd = true, mixed = true }))
+			else Looks.random(function(a, b)
+				return r:NextInteger(a, b)
+			end, { civilian = true })
 		local m = R6Rig.build(look, { name = "Civilian", npc = true, civilian = true })
 		-- someone standing still is anchored whole; a runner only at the root (its limbs swing)
 		for _, d in m:GetDescendants() do

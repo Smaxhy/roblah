@@ -14,6 +14,12 @@
 	     answer) draws Looks.forPerson's look
 	  5. the crowd: civilians, police, staff and Hunters about at once never look identical
 	  6. their looks build (R6Rig), within the part budget; the player's own looks are untouched
+	  7. side characters (Hunter/Wardrobe) wear the named people's clothes, mixed: 200 of them
+	     never show a named person's signature or whole outfit, mostly differ from each other,
+	     every piece comes from the pool, a civilian wears no armour and carries nothing, a
+	     uniform stays whole, and who they are is Looks.forPerson's own; generated rivals are
+	     dressed so too; the creator's Basic looks: a few per class and civilians, from the
+	     pool, building, a shuffle deals new ones, and wearing one keeps who you are
 	Exit code 1 on any failure.
 ]]
 
@@ -80,6 +86,7 @@ Loader.globals = {
 }
 
 local Looks = Loader.require(shared.Hunter.Looks)
+local Wardrobe = Loader.require(shared.Hunter.Wardrobe)
 local Accessories = Loader.require(shared.Hunter.Accessories)
 local PersonLooks = Loader.require(shared.Hunter.PersonLooks)
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
@@ -446,6 +453,193 @@ do
 	check(keeps, "a preset on the player keeps who they are (Looks.applyPreset is as it was)")
 	local old = Looks.clean({ skin = "tan", hair = 9243992729, top = "hoodie", gloves = true, accessories = { "acc_silver_hoops" } })
 	check(old.skin == "tan" and old.gloves == "gloves" and old.accessories[1] == "acc_silver_hoops", "an old save loads as it was")
+end
+
+-- ══ 7. side characters: the named people's clothes, mixed ═══════════════════
+print("== 7. side characters wear the named people's clothes, mixed (Hunter/Wardrobe)")
+do
+	local pool = Wardrobe.pool()
+	local named = Wardrobe.named()
+	check(#named == #people and pool.people == #people and #pool.slots.top > 0 and #pool.uniforms > 0,
+		string.format("the pool is every named person's look (%d people: %d tops, %d accessories, %d uniforms kept whole)", pool.people, #pool.slots.top, #pool.accessories, #pool.uniforms))
+	-- every piece tagged: civilian or a Hunter's class, and a rank band
+	local untagged = {}
+	for slot, list in pool.slots do
+		for _, e in list do
+			if not (e.civ or Looks.find("CLASSES", e.class)) or type(e.band) ~= "number" or (e.civ and e.band ~= 0) then
+				table.insert(untagged, slot .. " " .. e.key .. " (" .. tostring(e.from) .. ")")
+			end
+			if e.civ and (slot == "armor" or slot == "weapon") then
+				table.insert(untagged, "a civilian's " .. slot .. " in the pool (" .. tostring(e.from) .. ")")
+			end
+		end
+	end
+	check(#untagged == 0, "every piece in the pool is tagged: a civilian's or a Hunter's class, and a rank band", first(untagged))
+
+	-- 200 side characters about at once
+	local STAFF = { skin = "fair", face = "focused", top = "suit", topColor = "white", trim = "royal", bottom = "slacks", bottomColor = "charcoal", shoes = "dress", extra = "earpiece", hair = 0, hairDye = "dark_brown", armor = "none", weapon = "none" }
+	local classes = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+	local taken = {}
+	local namedHit, armed, broken, outside, sigs, outfits = {}, {}, {}, {}, {}, {}
+	local kinds = { civ = 0, hunter = 0, student = 0, staff = 0 }
+	local distinct, mixedN = 0, 0
+	for i = 1, 200 do
+		local kind, base, opts
+		if i % 10 == 0 then
+			kind, opts = "student", { civilian = true, crowd = true, mixed = true, student = true, taken = taken }
+		elseif i % 10 == 5 then
+			kind, base, opts = "staff", STAFF, { civilian = true, uniform = true, mixed = true, staff = true, taken = taken }
+		elseif i % 3 == 0 then
+			kind, opts = "hunter", { class = classes[(i % 6) + 1], crowd = true, mixed = true, taken = taken }
+		else
+			kind, opts = "civ", { civilian = true, crowd = true, mixed = true, taken = taken }
+		end
+		kinds[kind] += 1
+		local look, sig = Looks.forPerson(string.format("%s:9191:%d", kind, i), base, opts)
+		local who = string.format("%s %d", kind, i)
+		if sigs[sig] then
+			table.insert(namedHit, who .. " looks like another side character")
+		end
+		sigs[sig] = true
+		local okey = Wardrobe.outfitKey(look)
+		-- (a uniform is the same on everyone who wears it: only a mix is held to "not a named
+		-- person's whole outfit")
+		local uniformed = kind == "student" or kind == "staff"
+		if pool.signatures[sig] or pool.signatures[Looks.signature(look, "")] or (not uniformed and pool.outfits[okey]) then
+			table.insert(namedHit, who .. " shows a named person: " .. sig)
+		end
+		if kind ~= "hunter" and (look.armor ~= "none" or look.weapon ~= "none") then
+			table.insert(armed, who .. ": " .. tostring(look.armor) .. ", " .. tostring(look.weapon))
+		end
+		if kind == "student" or kind == "staff" then
+			-- (a uniform, whole: one of the named people's, or the staff look given)
+			local given = kind == "staff" and look.top == STAFF.top and look.topColor == STAFF.topColor and look.bottom == STAFF.bottom and look.extra == STAFF.extra
+			if not pool.keys.uniform[okey] and not given then
+				table.insert(broken, who .. ": " .. okey)
+			end
+		else
+			mixedN += 1
+			if not outfits[okey] then
+				distinct += 1
+			end
+			outfits[okey] = true
+			for _, s in Wardrobe.SLOTS do
+				if not (s.hunter and kind ~= "hunter") then
+					local vals = {}
+					for _, f in s.fields do
+						table.insert(vals, tostring(look[f]))
+					end
+					local key = table.concat(vals, "/")
+					if not pool.keys[s.id][key] then
+						table.insert(outside, who .. "'s " .. s.id .. " " .. key)
+					end
+				end
+			end
+			for _, a in look.accessories or {} do
+				if not pool.keys.accessory[a] then
+					table.insert(outside, who .. "'s " .. a)
+				end
+			end
+		end
+	end
+	check(#namedHit == 0, string.format("200 side characters (%d civilians, %d Hunters, %d students, %d staff): none shows a named person's signature or whole outfit, nor another's", kinds.civ, kinds.hunter, kinds.student, kinds.staff), first(namedHit))
+	check(distinct >= mixedN * 0.85, string.format("they mostly differ: %d different outfits among %d mixed", distinct, mixedN))
+	check(#outside == 0, "every piece they wear comes from the pool", first(outside))
+	check(#armed == 0, "a civilian (a student, the staff) wears no armour and carries no weapon", first(armed))
+	check(#broken == 0, "a uniform stays whole (a student's, the Association's)", first(broken))
+
+	-- a civilian draws only what civilians wear; a Hunter what Hunters wear
+	local wrongSide = {}
+	local civTops, hunterTops = {}, {}
+	for _, e in pool.slots.top do
+		if e.civ then
+			civTops[e.key] = true
+		else
+			hunterTops[e.key] = true
+		end
+	end
+	for i = 1, 60 do
+		local c = Looks.forPerson("civ:5151:" .. i, nil, { civilian = true, crowd = true, mixed = true })
+		local h = Looks.forPerson("hunter:5151:" .. i, nil, { class = classes[(i % 6) + 1], crowd = true, mixed = true })
+		local ck = c.top .. "/" .. c.topColor .. "/" .. c.trim
+		local hk = h.top .. "/" .. h.topColor .. "/" .. h.trim
+		if not civTops[ck] then
+			table.insert(wrongSide, "civilian " .. i .. " in a Hunter's " .. ck)
+		end
+		if not hunterTops[hk] then
+			table.insert(wrongSide, "Hunter " .. i .. " in a civilian's " .. hk)
+		end
+	end
+	check(#wrongSide == 0, "civilians wear civilians' pieces, Hunters Hunters'", first(wrongSide))
+
+	-- who they are: Looks.forPerson's own derivation from their id
+	local notOwn = 0
+	for i = 1, 40 do
+		local id = "civ:6262:" .. i
+		local mixedLook = Looks.forPerson(id, nil, { civilian = true, crowd = true, mixed = true })
+		local own = Looks.forPerson(id, nil, { civilian = true, rank = 0, crowd = true })
+		for _, f in { "skin", "face", "eyes", "brows", "hair", "hairDye", "build", "marks" } do
+			if mixedLook[f] ~= own[f] then
+				notOwn += 1
+				break
+			end
+		end
+	end
+	check(notOwn <= 2, string.format("who they are (skin, face, eyes, brows, hair, build, marks) is Looks.forPerson's own (%d of 40 re-picked to stay clear of the named)", notOwn))
+
+	-- a generated rival is a side character too (Party.lookOf: mixed); a named one isn't
+	local life = sim:newLife({ seed = 7373, birthEra = "under" })
+	life.pending = nil
+	life.queue = {}
+	local rel = sim:addRelation(life, { kind = "acquaintance", hunter = true, rank = 2, class = "ranger", age = 24 })
+	local desc = rel and Party.lookOf(sim, life, rel)
+	local friend = sim:addRelation(life, { kind = "friend", roster = "npc_jaehyuk_nam", bond = 40 })
+	local fdesc = friend and Party.lookOf(sim, life, friend)
+	check(desc ~= nil and desc.mixed == true and fdesc ~= nil and not fdesc.mixed, "a generated rival or acquaintance is dressed from the pool (Party.lookOf: mixed); a roster person is themselves")
+
+	-- the creator's Basic looks
+	local b1, b2 = Wardrobe.basics(1), Wardrobe.basics(2)
+	local perCat, badB, same = {}, {}, 0
+	local base = Looks.clean({ skin = "deep", face = "smirk", hair = 9243992729, hairDye = "silver", build = "broad" })
+	for i, b in b1 do
+		perCat[b.cat] = (perCat[b.cat] or 0) + 1
+		local worn = Wardrobe.applyBasic(base, b)
+		if worn.skin ~= "deep" or worn.face ~= "smirk" or worn.hairDye ~= "silver" or worn.build ~= "broad" then
+			table.insert(badB, b.id .. " changes who you are")
+		end
+		if b.cat == "civilian" and (worn.armor ~= "none" or worn.weapon ~= "none") then
+			table.insert(badB, b.id .. ": a civilian in armour")
+		end
+		for _, s in Wardrobe.SLOTS do
+			if not (s.hunter and b.cat == "civilian") then
+				local vals = {}
+				for _, f in s.fields do
+					table.insert(vals, tostring(worn[f]))
+				end
+				if not pool.keys[s.id][table.concat(vals, "/")] then
+					table.insert(badB, b.id .. "'s " .. s.id .. " isn't from the pool")
+				end
+			end
+		end
+		local ok, m = pcall(R6Rig.build, worn, { name = "Basic" })
+		if not ok or not m then
+			table.insert(badB, b.id .. " doesn't build: " .. tostring(m))
+		end
+		if b2[i] and Wardrobe.outfitKey(b2[i].look) == Wardrobe.outfitKey(b.look) then
+			same += 1
+		end
+		if not (type(b.name) == "string" and #b.name > 0 and type(b.desc) == "string" and #b.desc > 1) then
+			table.insert(badB, b.id .. " has no name or description")
+		end
+	end
+	local allCats = perCat.civilian ~= nil and perCat.civilian >= 3
+	for _, c in Looks.CLASSES do
+		allCats = allCats and (perCat[c.id] or 0) >= 2
+	end
+	check(allCats and #badB == 0, string.format("the creator's Basic looks: %d (a few per class and civilians), from the pool, each building, and wearing one keeps who you are", #b1), first(badB))
+	check(same <= 2, string.format("the shelf's shuffle deals new ones (%d of %d the same)", same, #b1))
+	local old = Looks.clean({ topColor = "wine", backColor = "wine" })
+	check(old.topColor == "garnet" and old.backColor == "garnet", "an old save's colour by its old id still loads (the burgundy, now \"garnet\")")
 end
 
 print(if failures == 0 then "\nEvery named person looks like themselves, and nobody else." else string.format("\n%d failure(s)", failures))

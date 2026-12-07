@@ -166,7 +166,9 @@ local function startPoint(waypoints: { Vector3 }): number
 end
 
 -- (the crowd: each one their own person, seeded per server, and no two alike while they're
--- about: Hunter/Looks.forPerson with the signatures already in the street)
+-- about: Hunter/Looks.forPerson with the signatures already in the street; dressed in the named
+-- people's clothes, mixed, by Hunter/Wardrobe: a civilian in what civilians wear, a Hunter in
+-- their class's pieces at their rank, a student or the Association's staff in a whole uniform)
 local crowdSeed = rng:NextInteger(1, 999999)
 local crowdSerial = 0
 local crowdTaken: { [string]: boolean } = {}
@@ -186,7 +188,8 @@ function Npcs.spawnCivilians(n: number, waypoints: { Vector3 })
 		return
 	end
 	for i = 1, math.clamp(n, 0, Npcs.MAX_CIVILIANS - #Npcs.civilians) do
-		local look = crowdLook("civ", nil, { civilian = true, crowd = true })
+		-- (now and then a student, in a school's uniform)
+		local look = crowdLook("civ", nil, { civilian = true, crowd = true, mixed = true, student = rng:NextInteger(1, 7) == 1 })
 		local wp = startPoint(waypoints)
 		local at = waypoints[wp]
 		local model = spawnRig(look, at, "Citizen", true)
@@ -499,9 +502,9 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 		if kind == "police" then
 			l, sig = crowdLook("police", POLICE_LOOK, { civilian = true, uniform = true })
 		elseif kind == "staff" then
-			l, sig = crowdLook("staff", STAFF_LOOK, { civilian = true, uniform = true })
+			l, sig = crowdLook("staff", STAFF_LOOK, { civilian = true, uniform = true, mixed = true, staff = true })
 		else
-			l, sig = crowdLook("hunter", nil, { class = Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id, crowd = true })
+			l, sig = crowdLook("hunter", nil, { class = Looks.CLASSES[rng:NextInteger(1, #Looks.CLASSES)].id, crowd = true, mixed = true })
 		end
 	end
 	-- a Hunter carries a real weapon, of any rarity

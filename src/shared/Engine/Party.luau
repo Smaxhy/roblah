@@ -2176,6 +2176,9 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 		overrides = def.look.overrides
 	end
 	local civ = (rel.rank or 0) == 0
+	-- (someone the life made up, not named anywhere, dressed for no job in particular: a side
+	-- character, in the named people's clothes, mixed: Hunter/Looks.forPerson's mixed)
+	local mixed = def == nil and type(rel.guild) ~= "string"
 	if type(preset) ~= "string" then
 		preset = nil
 		-- what they do says what they wear (a Surveillance agent, a porter, a cook...)
@@ -2184,6 +2187,7 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 			for _, w in b.words or {} do
 				if wordIn(hay, w) then
 					preset = b.preset
+					mixed = false
 					break
 				end
 			end
@@ -2210,6 +2214,7 @@ function Party.lookOf(sim: any, life: any, rel: any): any
 		-- (who they are, the same in every life and on every screen: Hunter/Looks.forPerson; a
 		-- guild's own people have no home or traits that stay the same from life to life)
 		person = person,
+		mixed = mixed,
 		home = (def and def.home) or (if def == nil and type(rel.guild) == "string" then nil else rel.home),
 		traits = if def == nil and type(rel.guild) == "string" then nil else rel.traits,
 	}

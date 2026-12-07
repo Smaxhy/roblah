@@ -1183,7 +1183,9 @@ end
 		       traits (their personality: their usual expression), overrides (fields laid over
 		       it last), crowd (base nil: their own clothes, not the class's gear), uniform (the
 		       outfit's colours stay: police, staff), taken (a set of signatures already about:
-		       pick again until this one is new, and add it)
+		       pick again until this one is new, and add it), mixed (a side character: their
+		       clothes drawn from the named people's, mixed: Hunter/Wardrobe; a uniform preset
+		       stays whole), student / staff (with mixed: a whole school or Association uniform)
 	Over the base: skin, expression, eyes, brows, haircut and its colour, build, now and then a
 	scar or freckles; the outfit's colours (a uniform keeps its own); and one signature piece (an
 	accessory of their class and rank, a cape or cloak, glasses or a scarf). Hand-set people
@@ -1284,6 +1286,11 @@ local EVERYDAY = { "black", "charcoal", "slate", "ash", "white", "cream", "sand"
 local NEUTRAL = { "black", "charcoal", "slate", "navy", "denim", "khaki", "brown", "olive", "cream", "sand" }
 -- presets that are a uniform: their colours are the uniform's
 local UNIFORM = { student = true, sailor_student = true, chef = true }
+-- is a preset a uniform (the Association's, a school's, a kitchen's)? Worn whole, never mixed
+function Looks.isUniform(presetId: any): boolean
+	local p = Looks.find("PRESETS", presetId)
+	return p ~= nil and (p.cat == "association" or UNIFORM[p.id] == true)
+end
 -- where a signature piece shows (a ring is too small to tell people apart by)
 local PIECE_SLOT = { head = 3, face = 2, neck = 3, ears = 1, wrists = 2, hands = 0, waist = 1, back = 3 }
 -- what a civilian wears for their own
@@ -1500,6 +1507,18 @@ end
 
 function Looks.forPerson(id: any, base: any?, opts: any?): (any, string)
 	opts = opts or {}
+	-- (a side character: dressed from the named people's clothes, mixed; Hunter/Wardrobe, which
+	-- comes back here for who they are)
+	if opts.mixed and not (type(base) == "string" and Looks.isUniform(base)) then
+		local okW, W = pcall(function()
+			return require(script.Parent:FindFirstChild("Wardrobe") :: any)
+		end)
+		if okW and type(W) == "table" and W.dress then
+			local o = table.clone(opts)
+			o.mixed = nil
+			return W.dress(id, o, base)
+		end
+	end
 	local key = tostring(id)
 	local hand = PersonLooks.PEOPLE[key]
 	local salt = (hand and tonumber(hand.salt)) or 0

@@ -10,7 +10,9 @@
 	skin and hair.
 	Right, the tabs (Looks.TABS):
 		Presets      whole outfits on class shelves (Fighter .. Healer from E-rank to S-rank,
-		             Association, Guild, Civilian, Iconic), each card a little live preview
+		             Association, Guild, Civilian, Iconic), each card a little live preview; and
+		             BASIC first: simple mixes of what the game's people wear (Hunter/Wardrobe),
+		             a few for each class and some civilians, with a SHUFFLE for new ones
 		Body, Face, Head, Outfit, Gear
 		             every option; each piece is followed by its own colour swatches
 		Accessories  eight slots (head, face, neck, ears, wrists, hands, waist, back), by class with
@@ -20,7 +22,8 @@
 		Colours      every colour on one page
 	Along the bottom: WEAR MY CLASS (your class's outfit at your rank), UNDO, RANDOM, SAVE.
 
-		Creator.open(gui, call, R6Rig, opts?)   opts.tab / opts.cat / opts.slot open on a tab, a shelf, a slot
+		Creator.open(gui, call, R6Rig, opts?)   opts.tab / opts.cat / opts.slot open on a tab, a shelf
+		                                        ("basic" too), a slot
 		Creator.close()
 	Server calls (unchanged): r6Get -> { look, rank, class? }, r6Save { look }, r6Hair { id }.
 ]]
@@ -106,6 +109,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
 	local Looks = require(Shared:WaitForChild("Hunter"):WaitForChild("Looks"))
 	local Accessories = Looks.Accessories
+	-- (the Basic shelf's mixes: Hunter/Wardrobe, if it's there)
+	local okW, Wardrobe = pcall(function()
+		return require(Shared:WaitForChild("Hunter"):WaitForChild("Wardrobe") :: any)
+	end)
+	if not okW then
+		Wardrobe = nil
+	end
 	local hairCache = ReplicatedStorage:WaitForChild("HunterHairCache", 5)
 
 	-- ── state ──
@@ -119,10 +129,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			currentTab = t
 		end
 	end
-	local presetCat = if opts.cat and Looks.find("CATEGORIES", opts.cat) then opts.cat else "fighter"
+	local presetCat = if opts.cat == "basic" and Wardrobe then "basic" elseif opts.cat and Looks.find("CATEGORIES", opts.cat) then opts.cat else "fighter"
 	local accClass = if opts.cat and table.find(Accessories.CLASSES, opts.cat) then opts.cat else "all"
 	local accSlot: string? = if opts.slot and Accessories.slotInfo(opts.slot) then opts.slot else nil
 	local wornPreset: string? = nil
+	local basicSeed = 1
 	local function classColor(id: string?): Color3
 		local cls = id and Looks.find("CLASSES", id)
 		return if cls then c3(cls.color) else ACCENT
@@ -503,6 +514,15 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			status.Text = "Wearing " .. p.name .. ". Change anything you like."
 		end
 	end
+	-- (a Basic look: its whole outfit, like a preset; who you are stays)
+	local function applyBasic(b: any)
+		remember()
+		wornPreset = b.id
+		setLook(Wardrobe.applyBasic(look, b), true)
+		if status then
+			status.Text = "Wearing " .. b.name .. ". Change anything you like."
+		end
+	end
 	local function rollClass(cls: string?)
 		remember()
 		local r = Looks.random(function(a, b)
@@ -646,7 +666,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	-- ── the presets: class shelves of cards, each a little live preview ──
-	local function presetCard(parent: Instance, i: number, p: any)
+	local function presetCard(parent: Instance, i: number, p: any, basic: boolean?)
 		local on = wornPreset == p.id
 		local col = classColor(p.cat)
 		local b = make("TextButton", { LayoutOrder = i, BackgroundColor3 = if on then CARD_HI else CARD, Text = "", AutoButtonColor = true, ClipsDescendants = true }, parent)
@@ -656,7 +676,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(col:Lerp(Color3.fromRGB(20, 20, 30), 0.72), Color3.fromRGB(12, 12, 20)) }, vp)
 		local tcam = make("Camera", { FieldOfView = 30, CFrame = lookAt(Vector3.new(-4.6, 3.9, -13.2), Vector3.new(0, 2.75, 0)) }, vp)
 		vp.CurrentCamera = tcam
-		local okT, m = pcall(R6Rig.build, Looks.applyPreset(look, p.id), { name = "Thumb", hair = hairFor(look.hair), rank = myRank, class = myClass })
+		local okT, m = pcall(R6Rig.build, if basic then Wardrobe.applyBasic(look, p) else Looks.applyPreset(look, p.id), { name = "Thumb", hair = hairFor(look.hair), rank = myRank, class = myClass })
 		if okT and m then
 			for _, d in m:GetDescendants() do
 				if d:IsA("BasePart") then
@@ -677,16 +697,49 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		make("TextLabel", { Position = UDim2.fromOffset(10, 162), Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = p.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(235, 225, 255), FontFace = F.uiBold, TextSize = 14 }, b)
 		make("TextLabel", { Position = UDim2.fromOffset(10, 182), Size = UDim2.new(1, -20, 0, 44), BackgroundTransparency = 1, Text = p.desc, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 11 }, b)
 		b.Activated:Connect(function()
-			applyPreset(p.id)
+			if basic then
+				applyBasic(p)
+			else
+				applyPreset(p.id)
+			end
 		end)
+	end
+	-- the Basic shelf: simple mixes of what the game's people wear, a few for each class and some
+	-- civilians; SHUFFLE deals new ones
+	local function renderBasics()
+		local list = Wardrobe.basics(basicSeed)
+		header(body, "Basic · simple mixes", 1, #list .. " outfits · a click wears it, SHUFFLE deals new ones")
+		local bar = grid(body, 2, UDim2.fromOffset(150, 30), 6)
+		chip(bar, "Shuffle", false, ACCENT, function()
+			basicSeed += 1
+			renderTab()
+		end, 1)
+		local cards = make("ScrollingFrame", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 252), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 5, ScrollBarImageColor3 = ACCENT }, body)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, cards)
+		for i, b in list do
+			local slot = make("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(176, 240), BackgroundTransparency = 1 }, cards)
+			make("UIGridLayout", { CellSize = UDim2.fromOffset(176, 232) }, slot)
+			presetCard(slot, i, b, true)
+		end
+		make("TextLabel", { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Scroll the shelf: every class, then civilians. Your face, hair and skin stay yours.", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
 	end
 	local function renderPresets()
 		local shelves = grid(body, 0, UDim2.fromOffset(104, 28), 6)
+		if Wardrobe then
+			chip(shelves, "Basic", presetCat == "basic", ACCENT, function()
+				presetCat = "basic"
+				renderTab()
+			end, 0)
+		end
 		for i, cat in Looks.CATEGORIES do
 			chip(shelves, cat.name, presetCat == cat.id, classColor(cat.id), function()
 				presetCat = cat.id
 				renderTab()
 			end, i)
+		end
+		if presetCat == "basic" and Wardrobe then
+			renderBasics()
+			return
 		end
 		local cat = Looks.find("CATEGORIES", presetCat)
 		local list = Looks.presetsIn(presetCat)
