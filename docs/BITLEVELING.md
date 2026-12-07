@@ -672,6 +672,76 @@ If a monster brings you down, your life takes the injury, and it can kill you.
 Admins (and anyone in Studio) get **TEST GATE**, **TEST BREAK** and **TEST RED GATE** buttons on
 the dock, which open one at the site nearest them.
 
+## Going in together
+
+Hunters who walk one Gate together each keep their own way through it. The rules are in
+`shared/Engine/Carry.luau` and the `GOING IN TOGETHER` part of `server/HunterLive/Dungeon.luau`;
+`tests/group_dungeon_check` walks four Hunters through a B-rank Gate to check them.
+
+**Getting in.** The Hunter who takes the raid invites their party or crew. Whoever accepts walks
+into the same Gate. A Hunter under the Gate's rank sees **Go in carried?** and the terms (below)
+before they go in; they have to say yes to it. If nobody in the party holds the Gate's rank, they
+can't go in ("Nobody can carry you in").
+
+**Each Hunter keeps their own:**
+- **The fight:** their class, skill bar, loadout, target lock, potions and cooldowns. Nothing in
+  the Gate touches another Hunter's. A Healer's heals and a Tanker's Provoke still reach whoever is
+  near.
+- **The screen:** the HUD's tracker, the party list (with who is down and who is carried), the
+  loot popups and the end results are drawn for each Hunter from what the server tells them alone.
+- **The loot:** each Hunter opens each chest for themselves. A crystal or a weapon cache that falls
+  is there for every Hunter in the party to pick up once. Nobody's find is taken from anyone
+  else. Once you've taken a drop it disappears from your screen and stays on the others'.
+
+**A fork.** When the way forks, the other side stays open for **15 seconds** once someone walks
+into one side. Whoever walks into the other side in that time takes it: the party splits, each side
+fights what's in its own room (filled for how many went that way), and both meet in the hall past
+it. The tracker says **PARTY SPLIT** and how many are left on the other side. The fork's room is
+done when both sides are, or when nobody has stood on the other side for **8 seconds**. If nobody
+takes the other side, it's sealed, as it is for one Hunter.
+
+**Down, and help up.** A Hunter who falls in a party Gate is **down**, not out. A **Help up**
+prompt stands where they fell, and a teammate holds it for **3 seconds** to get them back on their
+feet with **35%** of their Health. The fallen Hunter sees **YOU'RE DOWN** and can wait for a hand or
+pull out with what they got. If nobody is left standing, the raid is lost.
+
+**Leaving.** Anyone can **PULL OUT** on their own and keeps what they found. The others are told,
+and fight on. The Hunter who left gets their results right away (their own, and everyone's so
+far). The run ends when the boss falls, or when nobody is left standing in it.
+
+**Being carried** (`Engine/Carry`). A Hunter under the Gate's rank, in a party where someone else
+holds it, is carried for the whole run. The share depends on the gap between the two ranks:
+
+| Ranks over you | 1 | 2 | 3 | 4 | 5 |
+|---|---|---|---|---|---|
+| Share of Hunter XP (and of the life's raid pay) | 50% | 35% | 25% | 20% | 15% |
+| What your own blows are worth | 85% | 70% | 60% | 50% | 40% |
+
+- **Protection:** no single blow takes more than **30%** of a carried Hunter's Health, and
+  monsters look past them (they count as **1.6×** further away when a monster picks who to chase).
+- **Loot:** chests, crystals and caches pay what they would at **your own rank, times 0.75**.
+- **XP:** the share above, up to a daily cap by your own rank (E 500, D 700, C 1,000, B 1,400, A and
+  S 2,000 Hunter XP a UTC day). Being carried never takes you up a Hunter Level: it fills the bar
+  to just under the next level and stops there.
+- **The record:** a carried Hunter's Gates, Dungeon Breaks, Red Gates, bosses, elites and kill
+  rank don't count on their Hunter Record.
+- **The screen:** the tracker shows **CARRIED · YOU KEEP 50% · NO LEVEL UP** (on a phone,
+  **CARRIED · 50%**), and teammates see **CARRIED** in gold beside your name.
+
+**The carry bonus.** When a Gate is cleared, every Hunter who holds its rank and stayed to the end
+gets a bonus for each carried Hunter who stayed too (up to **3**):
+- **Money:** a token from the Association, by the Gate's rank: E 1, D 2, C 4, B 8, A 16, S 40
+  million won for each carried Hunter.
+- **XP:** **10%** of the Gate's Hunter XP for each carried Hunter.
+- **The record:** a line on their Hunter Record (`carries`).
+
+**The results** (`client/UI/GroupResults`). At the end of the run, everyone sees every Hunter's
+own line, most damage first: kills, damage, what they found, Hunter XP, and the carry bonus. Each
+line is tagged **YOU**, **CARRIED 25%**, **PULLED OUT**, **DOWN** or **LEFT** where it applies.
+
+The screens are in `tools/ui/states.luau`: `combat-group`, `combat-group-fork`,
+`combat-group-down`, `combat-group-results` and `combat-group-left`.
+
 ## Cutscenes and the camera
 
 Two client modules film the live city and its dungeons. `client/Cinematics.luau` plays the
@@ -1566,6 +1636,7 @@ lune run tools/checkgame BitLeveling            # validate, lint, headless lives
 lune run tests/hunterworld_check 100            # the world simulation's behaviour (see below)
 lune run tests/fates_check 60                   # all 47 endings reachable, every life ends in one
 lune run tests/party_check 60                   # bonds, asking, accept/refuse odds, party help, risks, saves
+lune run tests/group_dungeon_check              # four Hunters in one Gate: own loadouts, the fork split, personal loot, help up, leaving, being carried, the results
 lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
 lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
 lune run tests/ui_check                         # every screen builds at desktop and phone size

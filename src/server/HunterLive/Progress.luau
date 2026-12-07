@@ -27,6 +27,9 @@
 		P.down(player)                                  brought down in the street
 		P.incidentEnd(inc)                              a Gate in the street closed (stood by it, held its break)
 		P.gateEnd(inst, outcome)                        a Gate walked into ended (Dungeon.finish: won, fled, lost)
+		                                                (group: a Hunter carried through it gets a
+		                                                share of its XP, capped a day, never a level;
+		                                                whoever carried them a bonus: Engine/Carry)
 
 	Handlers (the Request remote), every payload checked here:
 		hwProg                        -> { ok, prog = view }
@@ -376,16 +379,71 @@ function Progress.install(L: any): any
 		checkBounties(player, session)
 	end
 
+	-- ── (group) BEING CARRIED through a Gate over your rank (Engine/Carry; server/HunterLive/
+	-- Dungeon's GOING IN TOGETHER): your share of the XP, no more than the day's carried XP
+	-- (Carry.DAY_XP, by your own rank: profile.Data.hlCarry), and never a Hunter Level from it.
+	-- A bounty's pay isn't the Gate's, so it's as ever. ──
+	local Carry = S.Engine and S.Engine.Carry or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Carry"))
+	local function dungeons(): any
+		return (S.HunterLive and S.HunterLive.dungeons) or L.dungeons
+	end
+	-- (gateEnd says who it's for: a Hunter who pulled out is no longer in the Gate)
+	local carryNow: any, carryInst: any = nil, nil
+	local function carryOf(player: Player): (any, any)
+		if carryInst then
+			return carryNow, carryInst
+		end
+		local D = dungeons()
+		if D and D.carryOf then
+			return D.carryOf(player)
+		end
+		return nil, nil
+	end
+	local function carriedGain(session: any, st: any, c: any, gain: number): number
+		gain = math.floor(gain * (tonumber(c.share) or 1) + 0.5)
+		local data = session.profile.Data
+		local day = today()
+		local rec = data.hlCarry
+		if type(rec) ~= "table" or rec.day ~= day then
+			rec = { day = day, xp = 0 }
+			data.hlCarry = rec
+		end
+		gain = math.min(gain, math.max(0, Carry.dayCap(c.own) - (tonumber(rec.xp) or 0)))
+		local level = Progression.levelOf(st.xp)
+		gain = if level >= Progression.MAX_LEVEL then 0 else math.min(gain, math.max(0, Progression.totalFor(level + 1) - 1 - st.xp))
+		rec.xp = (tonumber(rec.xp) or 0) + gain
+		return gain
+	end
+	P.carriedGain = carriedGain
+
 	grant = function(player: Player, session: any, amount: number, why: string, extra: any?): number
 		local st = stateOf(session)
 		local B = bonusesOf(session)
 		local gain = math.max(0, math.floor(amount * math.max(0, 1 + (B.xp or 0)) + 0.5))
+		-- (group) carried: a share, capped (above)
+		local carried, inGate = nil, nil
+		if why ~= "bounty" then
+			carried, inGate = carryOf(player)
+		end
+		if carried then
+			gain = carriedGain(session, st, carried, gain)
+		end
 		local before = Progression.levelOf(st.xp)
 		st.xp = math.min(Progression.totalFor(Progression.MAX_LEVEL), st.xp + gain)
 		local msg = summary(session)
 		msg.gain, msg.why = gain, why
 		if msg.level > before then
 			msg.levelUp = msg.level
+		end
+		if carried then
+			msg.carried = true -- (group: the client says it was a carried share)
+		end
+		-- (group) on their record of the Gate they're in, for the results
+		if why ~= "bounty" then
+			local D = dungeons()
+			if D and D.noteXp then
+				pcall(D.noteXp, player, gain, why, inGate)
+			end
 		end
 		local new = earnTitles(session)
 		if #new > 0 then
@@ -553,12 +611,16 @@ function Progress.install(L: any): any
 		if killer and session then
 			local st = stateOf(session)
 			bump(st, "kills")
-			bump(st, "k" .. rank)
-			if m.boss then
-				bump(st, "bosses")
-			end
-			if m.elite then
-				bump(st, "elites")
+			-- (group: what a carried Hunter brings down isn't theirs to boast of, on the record's
+			-- ranks, bosses and elites, the titles that come of them)
+			if not carryOf(killer) then
+				bump(st, "k" .. rank)
+				if m.boss then
+					bump(st, "bosses")
+				end
+				if m.elite then
+					bump(st, "elites")
+				end
 			end
 			grant(killer, session, worth, if m.boss then "boss" else "kill")
 		end
@@ -670,26 +732,46 @@ function Progress.install(L: any): any
 		-- (the Association's practice Gate is safe, and worth less: a Gate of its own, not a raid)
 		local practice = type(inst.story) == "string" and S.Content and type(S.Content.practiceGates) == "table" and S.Content.practiceGates[inst.story] ~= nil
 		local worth = XP.gate[rank] * (if red then XP.red else 1) * (if practice then XP.practice else 1)
+		-- (group) how many were carried through it, for the carriers' bonus
+		local D = dungeons()
+		local carriedN = if D and D.carriedCount then D.carriedCount(inst, outcome) else 0
 		for player, st0 in inst.players or {} do
 			local session = S.sessions[player]
 			if session then
 				local st = stateOf(session)
-				if practice and outcome == "won" and st0 ~= "fled" then
-					bump(st, "practice")
-					grant(player, session, worth, "practice")
-				elseif outcome == "won" and st0 ~= "fled" then
-					bump(st, "gates")
-					if inst.kind == "break" then
-						bump(st, "breaks")
+				-- (group) carried: their share of it (grant), and the record's Gates aren't theirs
+				local carried = inst.carried and inst.carried[player]
+				carryNow, carryInst = carried, inst
+				local ok, err = pcall(function()
+					if practice and outcome == "won" and st0 ~= "fled" then
+						bump(st, "practice")
+						grant(player, session, worth, "practice")
+					elseif outcome == "won" and st0 ~= "fled" then
+						if not carried then
+							bump(st, "gates")
+							if inst.kind == "break" then
+								bump(st, "breaks")
+							end
+							if red then
+								bump(st, "reds")
+							end
+						end
+						grant(player, session, worth, "gate")
+						-- (group) THE CARRY BONUS: a carrier of the Gate's rank, a share of its XP for each
+						-- Hunter carried through it, and the count on their record
+						if not carried and carriedN > 0 and rankOf(session) >= rank then
+							bump(st, "carries", carriedN)
+							grant(player, session, XP.gate[rank] * Carry.BONUS_XP * carriedN, "carry")
+						end
+					elseif st0 == "fled" or outcome == "fled" then
+						grant(player, session, worth * XP.gateFled, "fled")
+					else
+						grant(player, session, worth * XP.gateLost, "lost")
 					end
-					if red then
-						bump(st, "reds")
-					end
-					grant(player, session, worth, "gate")
-				elseif st0 == "fled" or outcome == "fled" then
-					grant(player, session, worth * XP.gateFled, "fled")
-				else
-					grant(player, session, worth * XP.gateLost, "lost")
+				end)
+				carryNow, carryInst = nil, nil
+				if not ok then
+					warn("[Progress] gateEnd: " .. tostring(err))
 				end
 			end
 		end
