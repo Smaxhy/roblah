@@ -1136,7 +1136,9 @@ pack as `pack.builds` and `pack.wearables`.
   Secondary: Luck · Weak: Vitality".
 - **What tilts the draw:** the talent (most), the other traits, the classes the creator leaned
   to, and the family. 15% of births are a **surprise**, drawn from flat weights: a bookish
-  family's child who turns out to be all legs.
+  family's child who turns out to be all legs. The weak stat leans the other way, to what the
+  life leans to least; across everyone each stat is about as likely to be weak (13–16%) as it
+  is to be primary, so no stat is the usual weak one.
 - **Its own dice:** the profile is dealt from a hash of the life's id, so the life's own dice
   roll exactly as they would without it, and an old save gets the same profile when it loads.
 - **What it does:**
@@ -1156,9 +1158,9 @@ pack as `pack.builds` and `pack.wearables`.
   primary comes second), 20% the mana reshapes it, leaning to the class's stats. The awakening
   card reads the result ("The reading also showed the shape of your mana. Primary: Strength
   (×1.5 growth) · Weak: Charisma. Archetype: Berserker.").
-- **How far it goes:** in headless lives played to 30 (`tests/builds_check`), the primary ends
-  about 29 points above the weak stat, against about 13 with builds turned off; the primary sits
-  above the other stats and the weak one below them.
+- **How far it goes:** in 40 headless lives played to 30 (`tests/builds_check`), the primary
+  ends at about 76, the other stats about 61 and the weak one about 55: 21 points apart. With
+  builds turned off the same three stats end level (57, 61, 61).
 
 ### Archetypes
 
