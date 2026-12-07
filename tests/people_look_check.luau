@@ -6,8 +6,9 @@
 	     outfit kept), and touching nothing else (the presets, the default look, a look passed in)
 	  2. the hand-set people (Hunter/PersonLooks) are real people, with real options and pieces
 	  3. THE RULE: no two named people share a signature (hair, hair colour, expression, top, top
-	     colour, signature piece): the roster (Roster.luau and the saga's cast), every guild's
-	     master and officers (GuildList.luau), and the rivals generated in many lives
+	     colour, signature piece, as they show: a hat that hides the hair, a mask over the face):
+	     the roster (Roster.luau and the saga's cast), every guild's master and officers
+	     (GuildList.luau), and the rivals generated in many lives
 	  4. a person is the same in every life and on every screen: Party.lookOf names them by who
 	     they are, and NpcProfile's Kit.lookFor (the profile, the party sheet, an invitation's
 	     answer) draws Looks.forPerson's look
@@ -274,7 +275,7 @@ do
 		claim(sig, p.name, clashes)
 		byFrom[p.from] += 1
 		named += 1
-		local c = table.concat({ tostring(look.hair), look.hairDye, look.face, look.top, look.topColor }, "|")
+		local c = Looks.signature(look, nil)
 		if core[c] then
 			coreClash += 1
 		end
@@ -289,7 +290,10 @@ local lifeA, lifeB
 do
 	local clashes, n, lives = {}, 0, 0
 	local classes = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+	local named = seen
 	for k = 1, LIVES do
+		-- (everyone a life could meet at once: the named, and the people this life made)
+		seen = table.clone(named)
 		local life = sim:newLife({ seed = 5100 + k, birthEra = "under" })
 		life.pending = nil
 		life.queue = {}
@@ -320,7 +324,8 @@ do
 			end
 		end
 	end
-	check(n >= LIVES * 10 and #clashes == 0, string.format("and the %d rivals and acquaintances %d lives generated: still all different from each other and from everyone named", n, lives), first(clashes, 10))
+	seen = named
+	check(n >= LIVES * 10 and #clashes == 0, string.format("and the %d rivals and acquaintances %d lives generated: each different from everyone else in their life and from everyone named", n, lives), first(clashes, 10))
 end
 
 -- ══ 4. the same person everywhere ═══════════════════════════════════════════

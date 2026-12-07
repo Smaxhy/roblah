@@ -1300,9 +1300,16 @@ local function hairWeights(): { any }
 	return HAIR_W :: { any }
 end
 
--- the signature: what tells two people apart at a glance
+-- the signature: what tells two people apart at a glance, as it shows (hair under a hat that
+-- hides it is the hat; a face behind a mask is the mask)
 function Looks.signature(look: any, piece: string?): string
-	return table.concat({ tostring(look.hair), tostring(look.hairDye), tostring(look.face), tostring(look.top), tostring(look.topColor), piece or "" }, "|")
+	local hw = Looks.find("HEADWEAR", look.headwear)
+	local ex = Looks.find("EXTRAS", look.extra)
+	local hair = if hw and hw.hidesHair then "under:" .. hw.id else tostring(look.hair) .. "|" .. tostring(look.hairDye)
+	local face = if (hw and hw.coversFace) or (ex and ex.coversFace) then "covered" else tostring(look.face)
+	-- (the outfit: the top, and the armour over it in its colour)
+	local outfit = tostring(look.top) .. (if look.armor and look.armor ~= "none" then "+" .. tostring(look.armor) .. "/" .. tostring(look.armorColor) else "")
+	return table.concat({ hair, face, outfit, tostring(look.topColor), piece or "" }, "|")
 end
 
 -- put a signature piece on (an accessory id, or back:/extra:/headwear:<id>): true if it shows
@@ -1445,6 +1452,19 @@ local function personOnce(key: string, base: any, opts: any, hand: any?): (any, 
 		if chance(key .. "|bottom", 0.3) then
 			look.bottomColor = NEUTRAL[(hashOf(key .. "|bottomc") % #NEUTRAL) + 1]
 		end
+		if look.armor ~= "none" and cls and chance(key .. "|armour", 0.45) then
+			look.armorColor = cls.metals[(hashOf(key .. "|armourc") % #cls.metals) + 1]
+		end
+	end
+	-- (a person is mostly seen with their face: a helm, a hood or a hat that hides the hair comes
+	-- off most of the time, a mask now and then; the crowd's Hunters keep theirs more often)
+	local hw = Looks.find("HEADWEAR", look.headwear)
+	if hw and (hw.hidesHair or hw.coversFace) and chance(key .. "|hatoff", if not hw.combat then 0.6 elseif opts.crowd then 0.4 else 0.85) then
+		look.headwear = "none"
+	end
+	local ex = Looks.find("EXTRAS", look.extra)
+	if ex and ex.coversFace and chance(key .. "|maskoff", if opts.crowd then 0.3 else 0.5) then
+		look.extra = "none"
 	end
 	-- hand-set: what's chosen for them
 	if hand and type(hand.look) == "table" then

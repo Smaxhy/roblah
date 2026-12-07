@@ -304,12 +304,19 @@ They're static drapes on their part: a long robe or the cloak can be cut by the 
 a stride or a swing. Each adds triangles (a robe with both sleeves is about 4,300); the heaviest
 dressed character stays under 30k (`tests/live_build_check`).
 
+![The draped garments on the player's model](images/player_garments.jpg)
+
 **The triangle budget.** The heaviest dressed character is now a gear set (ranger S, about
 28,600 triangles, under the 30k budget; six accessories on the healer's S set, about 28,200); the bands every rig wears many of are lighter (224
 triangles, from 440).
 
 ![The fighter, E to S, with the kit](images/player_lineup_fighter.jpg)
 ![Faces and the sculpted haircuts](images/player_faces.jpg)
+
+**Contact sheets of every named person.** `lune run tools/blender/dump_layout.luau -- people`
+(`NOKIT=1` as parts) writes `out/people.json` (each roster person and each guild's master, built
+from `Looks.forPerson` as the game draws them), then `preview.py people` (or `people:roster`,
+`people:guilds`; `BL_NOKIT=1`) renders `out/people_roster.png` and `out/people_guilds.png`.
 
 **Previews of the gear tiers.** `lune run tools/blender/dump_layout.luau -- looks` writes
 `out/looks.json` (every class's set at each rank, weapon in hand, the rank's aura as its emitters
@@ -324,8 +331,13 @@ and lights; heads with every expression and haircut), then:
 - **accessories:** `lune run tools/blender/dump_layout.luau -- accessories` (`NOKIT=1` as parts,
   `ACC_IDS=a,b` some pieces) then `preview.py accessories` (`BL_NOKIT=1`): each piece close on
   where it's worn (`out/acc_pieces.png`) and each class in six at once (`out/acc_sets.png`).
+  `BL_BY_SLOT=5` (with `ACC_IDS` five per slot, head to back) lays the pieces out a slot to a
+  row and names each one's slot.
+- **draped garments:** `preview.py lineups:garments` (the robes, the knee coat and the hood-up
+  cloak; `out/lineup_garments.png`).
 
 ![Accessories, each where it's worn, without the kit](images/player_accessories_nokit.jpg)
+![Five pieces in each slot, without the kit](images/player_accessories_by_slot_nokit.jpg)
 
 **Effects on a Hunter's body.** `lune run tools/vfx/player_fx_sheet.luau && python3
 tools/vfx/render_fx.py player` draws client/PlayerFx's effects (`tools/vfx/shots/player_fx_sheet.png`).

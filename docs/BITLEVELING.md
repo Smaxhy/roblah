@@ -1557,7 +1557,9 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
   skirt, the travelling robe's cloak is gathered at the shoulders, and the **Wayfarer's Hood-Up
   Cloak** (a new back item; the Wanderer's Hooded Cloak puts it on) puts its hood up over the hair.
 
+![Five pieces in each slot, head to back, with the kit](images/player_accessories_by_slot.jpg)
 ![Each class in six accessories at once, without the kit](images/player_accessories_sets_nokit.jpg)
+![Draped cloth with the kit: robes with loose sleeves, a robe's cloak, a knee coat, the hood-up cloak](images/player_garments.jpg)
 
 **The gear tiers (`Looks.GEAR_SETS`).** Every class has a whole set at every rank, E to S (36):
 - **E** is a rookie's practical kit, **D** adds leather and a first pauldron, **C** steel and a
@@ -1574,6 +1576,32 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
   class's gear at my rank" wears it in the city and changes as you rank up (the server passes
   the life's class and rank to `R6Rig.build`); NPC Hunters wear their class's set at a rank most
   of the time (`Looks.random`).
+
+**Everyone named is their own person (`Looks.forPerson`, `Hunter/PersonLooks`).** The roster's
+128 share 48 presets between them, so a preset is only where a person's look starts:
+- **From their id alone** (`Looks.forPerson(id, base, opts)`), never from dice: skin (by where
+  they're from), expression (by their first trait, mostly), eyes, brows, haircut and its colour,
+  build, now and then a scar or freckles, the outfit's colours (a uniform keeps its own), and one
+  **signature piece**: an accessory of their class and rank, a cape or cloak, or for a civilian
+  glasses, a scarf, a cap, earrings. The preset's clothes stay. The same person looks the same on
+  every screen and in every life.
+- **Who they are:** a roster person by their roster id, a guild's master or officer by guild and
+  name (`guild:<id>:<name>`), anyone else a life meets by the life and the relation
+  (`Party.personId`). `Party.lookOf` sends it, and `NpcProfile`'s `Kit.lookFor` draws it: the
+  profile, the party sheet and an invitation's answer show the same person.
+- **Hand-set** (`Hunter/PersonLooks`, keyed by the same id): 47 people have some of it chosen:
+  the roster's best known, people from abroad (their own skin and hair), and the Guild Quarter's
+  six masters. None wears a canon character's look.
+- **The rule** (`tests/people_look_check`): no two named people share a signature (hair, hair
+  colour, expression, top, top colour, signature piece): the roster, the saga's cast, every
+  guild's master and officers, and the rivals and acquaintances generated in 24 lives.
+- **The crowd** (`server/HunterLive/Npcs`): civilians, police, Association staff and Hunters in
+  the city are seeded per server and never look identical while they're about (police and staff
+  keep the uniform). The player's own default and presets are untouched, and old saves load.
+
+![The roster's 128, each their own, with the kit](images/people_roster.jpg)
+![The roster without the kit (as parts)](images/people_roster_nokit.jpg)
+![The guilds' masters](images/people_guilds.jpg)
 
 **The rank shows (`R6Rig.presence`, `client/PlayerFx`).** Unless the look's presence is "plain":
 mana motes at the feet from a faint few at E to a storm at S, in the class's colour tinted by the
@@ -1618,9 +1646,11 @@ with `gear` and `presence` defaulting to "none" and "grow" for old saves).
 **With the kit (`Hunter/MeshLibrary`, `tools/blender/kit.py`).** Every rig turns into a smooth
 R6 avatar: the body (one torso per build), closed fists round a grip and open hands at rest, a
 nose, the 24 haircuts, and every piece of clothing and gear (the seventh set of the kit: 55
-roles for the player's model; the eighth: 8 for what it wears). See [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
+roles for the player's model; the eighth: 8 for what it wears; the ninth: 6 draped garments). See [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md).
 
 ![The fighter, E to S, with the kit](images/player_lineup_fighter.jpg)
+![The mage, E to S, with the kit](images/player_lineup_mage.jpg)
+![The ranger, E to S, with the kit](images/player_lineup_ranger.jpg)
 
 `tools/avatar/r6_sheet.luau` builds contact sheets on real Roblox instance types, and
 `tools/blender/preview.py lineups | close:<class> | faces` renders the gear tiers and the heads
