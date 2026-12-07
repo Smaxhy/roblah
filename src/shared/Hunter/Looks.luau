@@ -1277,7 +1277,7 @@ local BUILD_OF = {
 local HUNTER_MARKS = { "scar_eye", "scar_cheek", "scar_nose", "scar_cross", "scar_lip", "claw", "burn", "freckles", "beauty", "war_paint" }
 local CIV_MARKS = { "freckles", "beauty", "dark_circles", "blush" }
 -- the colours people dress in every day
-local EVERYDAY = { "black", "charcoal", "slate", "ash", "white", "cream", "sand", "khaki", "brown", "navy", "denim", "royal", "forest", "olive", "wine", "crimson", "teal", "sky", "pink", "lavender", "mint", "rust", "orange", "tan", "plum" }
+local EVERYDAY = { "black", "charcoal", "slate", "ash", "white", "cream", "sand", "khaki", "brown", "navy", "denim", "royal", "forest", "olive", "midnight", "crimson", "teal", "sky", "pink", "lavender", "mint", "rust", "orange", "tan", "plum" }
 local NEUTRAL = { "black", "charcoal", "slate", "navy", "denim", "khaki", "brown", "olive", "cream", "sand" }
 -- presets that are a uniform: their colours are the uniform's
 local UNIFORM = { student = true, sailor_student = true, chef = true }

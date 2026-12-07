@@ -26,7 +26,7 @@ local PersonLooks = {}
 PersonLooks.PEOPLE = {
 	-- ══ SEOUL'S HUNTERS (Roster.luau) ═══════════════════════════════════════════
 	npc_dasol_yeo = { look = { hair = "k_ponytail_high", hairDye = "chestnut", face = "grin", build = "athletic", extra = "nose_band" }, piece = "acc_lucky_coin" },
-	npc_jaehyuk_nam = { look = { hair = "k_undercut", hairDye = "jet", face = "stern", topColor = "wine", trim = "orange" }, piece = "acc_resonance_crystal", also = { "acc_archmage_seal" } },
+	npc_jaehyuk_nam = { look = { hair = "k_undercut", hairDye = "jet", face = "stern", topColor = "crimson", trim = "orange" }, piece = "acc_resonance_crystal", also = { "acc_archmage_seal" } },
 	npc_yuri_bang = { look = { hair = "k_twintails", hairDye = "pink", face = "smirk", build = "slim" }, piece = "acc_crystal_hairpin" },
 	npc_kanghyun_yeom = { look = { hair = "k_wolf", hairDye = "dark_brown", face = "resolute", marks = "scar_eye", build = "athletic" }, piece = "acc_war_spaulder", also = { "acc_titan_grip" } },
 	npc_dahye_kwon = { look = { hair = "k_bob", hairDye = "jet", face = "calm", build = "slim" }, piece = "acc_raider_mask" },
