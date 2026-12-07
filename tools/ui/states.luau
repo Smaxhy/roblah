@@ -1013,8 +1013,11 @@ local STATES = {
 			local life0 = h.serverLife()
 			h.assert(life0 ~= nil, "no life")
 			life0.battle, life0.battleWith, life0.pending, life0.run = nil, nil, nil, nil
-			hunterLife(h, "hunter_c", "fighter")
-			h.admin({ op = "flag", id = "licensed" })
+			-- (a C-rank Hunter already, after the Forge's states: the form step says so, harmlessly)
+			pcall(hunterLife, h, "hunter_c", "fighter")
+			for _, f in { "class_fighter", "aw_done", "licensed" } do
+				pcall(h.admin, { op = "flag", id = f })
+			end
 			local life = h.serverLife()
 			local J = S.Content.journey
 			h.assert(J ~= nil, "no Journey in the pack")

@@ -97,7 +97,9 @@ end
 
 function Journal.close()
 	if open then
-		open:Destroy()
+		pcall(function()
+			(open :: Frame):Destroy()
+		end)
 		open = nil
 		-- the new rows have been seen
 		if callRef then
@@ -133,7 +135,9 @@ end
 function Journal.rewardChip(parent: Instance, line: any, order: number): TextLabel
 	local k = KIND[line.kind] or { word = string.upper(line.kind or "?"), color = C.sub }
 	local color = if line.kind == "relic" then rgb(line.color, k.color) else k.color
-	local text = string.format('<font color="%s"><b>%s</b></font>  %s', hex(color), k.word, line.text or "")
+	-- (the chip's word says what kind it is: "Title: ", "Relic: " and the like go)
+	local what = string.gsub(line.text or "", "^[%a%-]+[%a ]*: ", "", 1)
+	local text = string.format('<font color="%s"><b>%s</b></font>  %s', hex(color), k.word, what)
 	if line.pending then
 		text ..= '  <font color="#9aa6c0">(catalog pending)</font>'
 	end
@@ -383,8 +387,32 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Kit.raise(tl, Z + 2)
 			end
 		end
+		-- what it gave: the reward's chips (the choice taken, and a bonus earned), then the
+		-- server's own words (where a weapon went, a pending wearable, a new title)
+		local gave = Journal.chipRow(card, 10, "Gave")
+		local listLayout = gave:FindFirstChildOfClass("UIListLayout")
+		if listLayout then
+			listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		end
+		local shown = 0
+		local function chips(ls: { any }?)
+			for _, l in ls or {} do
+				shown += 1
+				Journal.rewardChip(gave, l, shown)
+			end
+		end
+		chips(if row.choice and row.pickedReward then row.pickedReward else row.reward)
+		if row.bonus and row.bonus.met then
+			chips(row.bonus.reward)
+		end
+		Kit.raise(gave, Z + 2)
 		for i, l in lines or {} do
-			Kit.text({ Name = "Got", Text = l, FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 3 + i, ZIndex = Z + 2, Parent = card })
+			-- (only what the chips don't already say: the choice taken, a wearable on its way, a bonus)
+			local says = string.find(l, "^You chose") or string.find(l, "soon", 1, true) or string.find(l, "bonus", 1, true)
+			if not says then
+				continue
+			end
+			Kit.text({ Name = "Got", Text = l, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 20 + i, ZIndex = Z + 2, Parent = card })
 		end
 		local foot = new("Frame", { Name = "Foot", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 99, ZIndex = Z + 2, Parent = card }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -397,7 +425,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local cont = Journal.button(foot, "Continue", "CONTINUE", GOLD, true, dismiss, 1, "back")
 		cont.ZIndex = Z + 3
 		scrim.Activated:Connect(dismiss)
-		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -54, 0, 18) })
+		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -46, 0, -2) })
 		stamp.ZIndex = Z + 4
 		local scale = new("UIScale", { Scale = 0.7, Parent = card })
 		Kit.tween(scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)

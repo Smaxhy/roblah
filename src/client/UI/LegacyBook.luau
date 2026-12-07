@@ -37,7 +37,9 @@ end
 
 function LegacyBook.close()
 	if open then
-		open:Destroy()
+		pcall(function()
+			(open :: Frame):Destroy()
+		end)
 		open = nil
 	end
 end
@@ -344,7 +346,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		HunterUi.bar(top, { value = have / math.max(1, total), color = GOLD, height = 8, order = 2 })
 		Kit.text({ Name = "RecordsNote", Text = "Set once, kept for every house. Each is counted when a life ends.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = top })
 		local grid = new("Frame", { Name = "Records", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -6, 0, 74), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -6, 0, 66), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, r in view.records or {} do
 			local color = if r.have then GOLD else C.faint

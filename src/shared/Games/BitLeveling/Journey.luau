@@ -584,6 +584,12 @@ function Journey.give(sim: any, life: any, r: any, report: any, pick: number?, l
 	if next(result) ~= nil then
 		Effects.apply(sim, life, result, report)
 	end
+	-- (the feed's line says what came, the small things too)
+	if r.money or r.stats then
+		for _, l in Journey.rewardLines(sim, life, { money = r.money, stats = r.stats }) do
+			table.insert(lines, l.text .. ".")
+		end
+	end
 	if r.title then
 		jr.titles[r.title] = life.age
 		jr.title = r.title
@@ -637,6 +643,9 @@ function Journey.give(sim: any, life: any, r: any, report: any, pick: number?, l
 	if r.mats then
 		if Forge then
 			Forge.gain(life, r.mats.crystals or 0, r.mats.core, r.mats.cores)
+			for _, l in Journey.rewardLines(sim, life, { mats = r.mats }) do
+				table.insert(lines, l.text .. " for the Forge.")
+			end
 		end
 	end
 	for _, e in extra do
