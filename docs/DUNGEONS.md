@@ -157,15 +157,18 @@ prints it:
 
 | Layout | Heaviest | Parts / budget |
 |---|---|---|
-| linear | the mine, E | 718 / 900 (80%) |
-| branch | the thorn maze, D, a Red Gate | 1,309 / 2,055 (64%) |
-| descent | the mine, E | 774 / 1,100 (70%) |
-| climb | the brass bastion, S | 3,283 / 4,460 (74%), 631 lights |
-| arena | the war camp, D | 249 / 490 (51%) |
-| maze | the mycelium wood, E | 793 / 1,360 (58%) |
-| gauntlet | the sand tomb, D | 974 / 1,240 (79%) |
-| islands | the mire, D | 920 / 1,465 (63%) |
-| rush | the black tower, A | 2,005 / 2,885 (69%) |
+| linear | the beast den, E | 740 / 900 (82%) |
+| branch | the mycelium wood, E, a Red Gate | 1,312 / 1,620 (81%) |
+| descent | the kobold diggings, E | 908 / 1,100 (83%) |
+| climb | the lich's spire, S, a Red Gate | 4,039 / 4,870 (83%), 511 lights |
+| arena | the war camp, C | 336 / 530 (63%) |
+| maze | the mycelium wood, E | 936 / 1,360 (69%) |
+| gauntlet | the brass bastion, S, a Red Gate | 3,423 / 4,150 (82%) |
+| islands | the coral grotto, D | 1,000 / 1,465 (68%) |
+| rush | the black tower, A, a Red Gate | 2,637 / 3,210 (82%) |
+
+(The floor and ceiling detail is laid last and fills what a Gate has left to `GATE_DETAIL` of its
+budget, so the heaviest sit near 83%; none goes past it.)
 
 ## The kinds of dungeon
 
