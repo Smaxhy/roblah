@@ -720,7 +720,7 @@ local list = {
 		ranks = { 5, 6 }, rarity = 0.75, places = { mountain = 3 }, wild = true, red = true,
 		families = { "elementals", "golems", "drakes", "hounds" }, foes = "magma golems, inferno elementals and fire drakes",
 		layouts = { "islands", "descent", "linear" }, hazard = "Lava geysers",
-		mid = { name = "Ashmaw", title = "The hound that swims in fire", monster = "twinhead_hound" },
+		mid = { name = "Emberfang", title = "The hound that swims in fire", monster = "twinhead_hound" },
 		boss = {
 			name = "The Caldera Wrath", title = "The volcano's temper, given a body", kind = "inferno_elemental", tall = 20, cause = "Burned in a volcano's crater",
 			moves = { mv("erupt", "Eruption", "erupts, raining fire across the islands", "burn"), mv("wave", "Lava Wave", "sends a wave of lava across the lake", "burn") },

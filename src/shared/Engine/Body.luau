@@ -66,6 +66,14 @@ function Body.maxHealthOf(self: any, life): number
 			m += ranks[r].perks.maxHealth or 0
 		end
 	end
+	-- (builds) set bonuses and synergies (pack.wearables), and a build that leans on Vitality
+	-- (or away from it) moves the ceiling (pack.builds)
+	if self.pack.wearables then
+		m += self.pack.wearables.setSum(self, life, "maxHealth")
+	end
+	if self.pack.builds then
+		m = math.floor(m * self.pack.builds.healthMult(self, life) + 0.5)
+	end
 	return math.max(10, m)
 end
 

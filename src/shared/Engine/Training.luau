@@ -53,6 +53,15 @@ local function raise(sim: any, life: any, key: string, n: number, deltas: any): 
 	end
 	local before = life.stats[key]
 	local cap = sim:statCap(life, key)
+	-- (builds) a lesson grows a dominant stat faster and the weak one slower, as every gain
+	-- does (pack.builds; the fraction lands by chance)
+	local builds = sim.pack and sim.pack.builds
+	local g = if builds and n > 0 then builds.growth(sim, life, key) else 1
+	if g ~= 1 then
+		local x = n * g
+		local whole = math.floor(x)
+		n = whole + (if x > whole and Rng.chance(life, x - whole) then 1 else 0)
+	end
 	life.stats[key] = math.max(before, math.min(before + n, cap))
 	local real = life.stats[key] - before
 	if real ~= 0 and deltas then

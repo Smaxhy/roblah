@@ -5,7 +5,7 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local GLASS, EARTH, STAR, AURORA = rgb(40, 36, 56), rgb(54, 46, 50), rgb(220, 200, 255), rgb(120, 255, 200)
+	local GLASS, EARTH, STAR, AURORA = rgb(40, 36, 56), rgb(42, 36, 40), rgb(220, 200, 255), rgb(120, 255, 200)
 	local function sky(b: any, rooms: { any })
 		local mid, size = K.skybox(b, rooms, if b.red then rgb(50, 10, 20) else rgb(14, 12, 34), if b.red then rgb(100, 30, 40) else rgb(40, 30, 80))
 		local r = b.rand
@@ -23,8 +23,8 @@ return function(K)
 	end
 	return {
 		names = { halls = { "The Glass Slope", "The Shard Field", "The Burn", "The Singing Rim" }, boss = "The Impact", ["break"] = "The Scatter" },
-		floor = { rgb(60, 54, 70), M.Glass },
-		wall = { rgb(56, 48, 54), M.Ground },
+		floor = { rgb(32, 28, 42), M.Glass },
+		wall = { rgb(44, 36, 42), M.Ground },
 		trim = { rgb(80, 70, 90), M.Slate },
 		light = rgb(210, 190, 255),
 		bright = 3.6,

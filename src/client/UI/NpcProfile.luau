@@ -562,6 +562,14 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 			Kit.flare(cardRim, C.gold)
 		end
 		Kit.label(info, { Name = "Class", Text = if rank > 0 then string.format("%s-rank %s", LETTERS[rank], p.className or "Hunter") else "No rank: never awakened", FontFace = F.display, TextSize = if narrow then 16 else 18, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if rank == 6 then C.gold else rcol:Lerp(Color3.new(1, 1, 1), 0.2), LayoutOrder = 1, ZIndex = Z })
+		-- (builds) their archetype and build (Hunter/Builds)
+		if rank > 0 and type(p.archetype) == "table" then
+			local a = p.archetype
+			Kit.label(info, { Name = "Archetype", Text = string.upper(a.name or "") .. (if a.perk then "  ·  " .. a.perk else ""), FontFace = F.display, TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.manaHi, LayoutOrder = 1, ZIndex = Z })
+			if not narrow and a.build and a.build ~= "" then
+				Kit.label(info, { Name = "Build", Text = a.build .. (if a.party then ". Beside you: " .. a.party .. "." else ""), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = Z })
+			end
+		end
 		if rank > 0 then
 			local pips = string.rep("■", p.power or 0) .. string.rep("□", 5 - (p.power or 0))
 			Kit.label(info, { Name = "Power", Text = "TRAINED UP  " .. pips, FontFace = F.mono, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })

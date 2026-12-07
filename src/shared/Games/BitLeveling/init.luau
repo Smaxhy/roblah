@@ -3,6 +3,12 @@ local Base = require(script.Parent.Parent:WaitForChild("Base"))
 local pack = Base.build(require(script:WaitForChild("Spec")), script)
 -- (v0.20) enchanted weapons ("w_<base>_<stars>+keen3") are gear too, built on demand (Hunter/Forge)
 local hunter = script.Parent.Parent:FindFirstChild("Hunter")
+-- (builds) stat builds and archetypes (Hunter/Builds), and wearables with stats in eleven new
+-- gear slots (Hunter/Wearables): pack.builds, pack.wearables
+local wearables = hunter and hunter:FindFirstChild("Wearables")
+if wearables then
+	require(wearables :: any).install(pack)
+end
 local forge = hunter and hunter:FindFirstChild("Forge")
 if forge then
 	require(forge :: any).installGear(pack)

@@ -5,13 +5,13 @@
 ]]
 return function(K)
 	local V3, rgb, M, dark, pale, BALL, CYL = K.V3, K.rgb, K.M, K.dark, K.pale, K.BALL, K.CYL
-	local CRYSTAL, STONE = rgb(200, 220, 255), rgb(160, 160, 168)
+	local CRYSTAL, STONE = rgb(140, 160, 215), rgb(110, 108, 122)
 	local PANES = { rgb(255, 90, 140), rgb(90, 180, 255), rgb(170, 110, 255), rgb(120, 255, 210), rgb(255, 210, 100) }
 	return {
 		names = { halls = { "The Nave of Light", "The Prism Aisle", "The Choir", "The Chapter House" }, boss = "The Crystal Altar", ["break"] = "The Shattered Nave" },
-		floor = { rgb(69, 69, 74), M.Marble },
-		wall = { rgb(96, 101, 114), M.Glass },
-		roof = { rgb(66, 61, 94), M.Glass },
+		floor = { rgb(46, 44, 56), M.Marble },
+		wall = { rgb(60, 62, 80), M.Glass },
+		roof = { rgb(40, 36, 66), M.Glass },
 		trim = { rgb(230, 236, 250), M.Marble },
 		light = rgb(220, 200, 255),
 		door = "slab",
@@ -59,7 +59,7 @@ return function(K)
 				end
 			end)
 			-- the aisle: pale stone, a line of light down it
-			b:flat(room, 0, room.D / 2, 2, room.D - 6, pale(room.S.light, 0.3), M.Neon, 0.4)
+			b:flat(room, 0, room.D / 2, 2, room.D - 6, room.S.light, M.Neon, 0.5)
 		end,
 		hang = function(b: any, room: any, at: Vector3): BasePart
 			-- a cluster of crystal hanging point-down, lit from within

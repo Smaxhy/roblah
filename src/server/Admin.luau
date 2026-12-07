@@ -337,7 +337,14 @@ function Admin.install(S)
 		else
 			return nil, "Unknown stat."
 		end
-		sim:push(life, report, { kind = "system", text = "Something changed. (" .. tostring(a.stat) .. " set to " .. math.floor(value) .. ")" })
+		-- (the stat's name as the game shows it: "willpower" is Mana in BitLeveling)
+		local label = tostring(a.stat)
+		for _, st in Content.stats or {} do
+			if type(st) == "table" and st.id == a.stat and st.name then
+				label = string.lower(st.name)
+			end
+		end
+		sim:push(life, report, { kind = "system", text = "Something changed. (" .. label .. " set to " .. math.floor(value) .. ")" })
 		return report
 	end
 

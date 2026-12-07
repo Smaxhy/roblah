@@ -3,8 +3,14 @@
 	framed tiles in their rarity's color.
 		Arsenal.gear(ctx, content, refresh, layer)   the YOU tab's gear page
 		Arsenal.shop(ctx, layer)                     the Workshop sheet
-	The gear page: the three slots you carry (each a big tile), the set bonuses that are on,
-	how far each stat may go, and the stash (equip, or sell to a Workshop). The Workshop: tabs
+		Arsenal.wearing(ctx, content, refresh, layer, nextOrder)   (builds) the gear page's
+		                                             WEARING section (Hunter/Wearables)
+		Arsenal.jeweller(ctx, layer, after)          (builds) the Jeweller's sheet
+	The gear page: the slots you carry (each a big tile), then (builds) what you WEAR: eleven
+	slots, the build's synergies, the wearable sets with each tier lit when it's on, the
+	wardrobe (wear, or sell to the Jeweller), the Jeweller's door and the drop odds; then the
+	set bonuses that are on, how far each stat may go, and the stash (equip, or sell to a
+	Workshop). The Workshop: tabs
 	by slot, sorted by rarity then price, each tile saying what it does and what it costs.
 ]]
 
@@ -41,6 +47,18 @@ local SLOT = {
 	-- (BitLeveling's slots)
 	weapon = { name = "Weapon", icon = "misc.fight" },
 	armor = { name = "Armour", icon = "tab.you" },
+	-- (builds: what's worn, Hunter/Wearables)
+	head = { name = "Head", icon = "stat.mind" },
+	face = { name = "Face", icon = "tab.you" },
+	neck = { name = "Neck", icon = "stat.charisma" },
+	ear = { name = "Ear", icon = "misc.star" },
+	ear2 = { name = "Ear", icon = "misc.star" },
+	wrists = { name = "Wrists", icon = "stat.strength" },
+	hands = { name = "Hands", icon = "misc.fight" },
+	waist = { name = "Waist", icon = "tab.crew" },
+	back = { name = "Back", icon = "badge.wing" },
+	ring = { name = "Ring", icon = "stat.luck" },
+	ring2 = { name = "Ring", icon = "stat.luck" },
 }
 
 function Arsenal.rarity(id: string?): any
@@ -111,7 +129,7 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 		Parent = head,
 	})
 	-- rarity · slot · set
-	local tags = r.name .. "  ·  " .. slot.name .. (if item.set and item.setName then "  ·  " .. item.setName elseif item.set then "  ·  set" else "") .. (if item.unique then "  ·  one of a kind" else "")
+	local tags = (if item.grade then item.grade .. "-grade  ·  " else "") .. r.name .. "  ·  " .. slot.name .. (if item.set and item.setName then "  ·  " .. item.setName elseif item.set then "  ·  set" else "") .. (if item.unique then "  ·  one of a kind" else "")
 	Kit.caps({ Text = string.upper(tags), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = r.color, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 	-- (v0.20) an enchanted weapon's enchants, as chips in their colours
 	local enchants = if okCard and WeaponCard then WeaponCard.enchantsOf(item.id) else {}
@@ -206,7 +224,15 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		bySlot[g.slot] = g
 	end
 	local slots = grid(content, nextOrder(), columnsFor(content), 204)
+	-- (builds: what's worn has a section of its own, below)
+	local wornSlot = {}
+	for _, id in (ctx.info and ctx.info.wearSlots) or {} do
+		wornSlot[id] = true
+	end
 	for i, slot in (ctx.info and ctx.info.gearSlots) or { "tool", "coat", "charm", "arm" } do
+		if wornSlot[slot] then
+			continue
+		end
 		local g = bySlot[slot]
 		if g then
 			local item = table.clone(g)
@@ -236,10 +262,25 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		end
 	end
 
-	-- sets that are on
-	if life.sets and #life.sets > 0 then
+	-- (builds) what's worn: eleven slots, its sets, the wardrobe, the Jeweller
+	if life.wearables then
+		Arsenal.wearing(ctx, content, refresh, layer, nextOrder)
+	end
+
+	-- sets that are on (the worn sets are counted in their own section above)
+	local wornSets = {}
+	for _, ws in (life.wearables and life.wearables.sets) or {} do
+		wornSets[ws.id] = true
+	end
+	local carriedSets = {}
+	for _, cs in life.sets or {} do
+		if not wornSets[cs.id] and string.sub(tostring(cs.id), 1, 4) ~= "syn_" then
+			table.insert(carriedSets, cs)
+		end
+	end
+	if #carriedSets > 0 then
 		heading(content, "Set bonuses", nextOrder(), C.accentHi)
-		for _, s in life.sets do
+		for _, s in carriedSets do
 			Kit.text({
 				Text = Format.color(string.upper(Format.escape(s.name)) .. "  ·  " .. s.pieces .. " PIECES", C.accentHi) .. "\n" .. Format.escape(s.desc or ""),
 				FontFace = F.uiMedium,
@@ -327,6 +368,227 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		})
 		forgeButton.Parent = content
 	end
+end
+
+-- ── (builds) what's worn (life.wearables, from Hunter/Wearables) ─────────────
+
+-- one worn slot, or one piece in the wardrobe or the Jeweller's case: small, so eleven fit
+local function wearTile(parent: Instance, item: any?, slotName: string, order: number, buttons: { any }?, note: string?, noteColor: Color3?): Frame
+	local r = Arsenal.rarity(item and item.rarity)
+	local dim = item ~= nil and item.canWear == false
+	local tile = new("Frame", {
+		Name = if item then "Worn" else "Empty",
+		BackgroundColor3 = C.panelLo,
+		BackgroundTransparency = if item then 0 else 0.4,
+		BorderSizePixel = 0,
+		LayoutOrder = order,
+		ZIndex = 2,
+		Parent = parent,
+	}, {
+		Kit.corner(6),
+		Kit.stroke(if item then r.color else C.stroke, 1, if item and not dim then 0.15 else 0.5),
+		Kit.padding(6, 8, 6, 8),
+		Kit.list(2),
+	})
+	if item then
+		new("Frame", { BackgroundColor3 = r.color, BorderSizePixel = 0, Size = UDim2.new(1, 16, 0, 22), Position = UDim2.fromOffset(-8, -6), ZIndex = 2, Parent = new("Folder", { Name = "Glow", Parent = tile }) }, {
+			Kit.corner(6),
+			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90 }),
+		})
+	end
+	Kit.caps({
+		Text = string.upper(slotName) .. (if item then "  ·  " .. (item.grade or "?") .. "  ·  " .. string.upper(r.name) else "  ·  EMPTY"),
+		Size = UDim2.new(1, 0, 0, 13),
+		TextSize = 10,
+		TextColor3 = if item then r.color else C.faint,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		LayoutOrder = 1,
+		ZIndex = 3,
+		Parent = tile,
+	})
+	if item then
+		Kit.text({ Text = Format.escape(item.name or "?"), FontFace = F.displayMed, TextSize = 14, TextColor3 = if dim then C.faint else C.text, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 17), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 2, ZIndex = 3, Parent = tile })
+		local effect = item.effect or ""
+		if item.setName then
+			effect = item.setName .. ". " .. effect
+		end
+		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 11, TextColor3 = if dim then C.faint elseif item.synergyOn then C.strange else C.accentHi, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 40), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
+	else
+		Kit.text({ Text = "Gates, chests, the Jeweller and quests.", FontFace = F.serifItalic, TextSize = 11, TextColor3 = C.faint, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 2, ZIndex = 3, Parent = tile })
+	end
+	if note then
+		Kit.text({ Text = note, FontFace = F.displayMed, TextSize = 11, TextColor3 = noteColor or C.faint, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 14), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 4, ZIndex = 3, Parent = tile })
+	end
+	if buttons and #buttons > 0 then
+		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 5, ZIndex = 3, Parent = tile }, {
+			Kit.list(6, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right),
+		})
+		for i, b in buttons do
+			local btn = Kit.button({ text = b.text, style = b.style or "ghost", size = UDim2.new(0, b.width or 74, 0, 22), order = i, zIndex = 3, textSize = 11, enabled = b.enabled ~= false, onClick = b.onClick })
+			btn.Parent = row
+		end
+	end
+	return tile
+end
+
+local function wearColumns(content: Instance): number
+	local w = (content :: any).AbsoluteSize.X
+	if w <= 0 then
+		return 2
+	end
+	return if w >= 760 then 4 elseif w >= 520 then 3 else 2
+end
+
+-- the gear page's WEARING section: the slots, the build's synergies, the sets you have pieces
+-- of, the wardrobe and where it all comes from (with the odds)
+function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextOrder: () -> number)
+	local life = ctx.state.life
+	local W = life.wearables
+	local worn = 0
+	for _, s in W.slots do
+		if s.item then
+			worn += 1
+		end
+	end
+	heading(content, string.format("Wearing  ·  %d of %d", worn, #W.slots), nextOrder(), C.accentHi)
+	if #(W.totals or {}) > 0 then
+		Kit.text({ Name = "WornTotals", Text = "All of it: " .. table.concat(W.totals, "   "), FontFace = F.displayMed, TextSize = 13, TextColor3 = C.good, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+	end
+	local cols = wearColumns(content)
+	local g = grid(content, nextOrder(), cols, 112)
+	g.Name = "WornSlots"
+	for i, s in W.slots do
+		local buttons = nil
+		if s.item then
+			buttons = { { text = "Take off", onClick = function()
+				ctx.actions.wear("wearRemove", { slot = s.id }, refresh)
+			end } }
+		end
+		wearTile(g, s.item, s.name, i, buttons)
+	end
+	-- the archetype's synergies
+	for _, syn in W.synergies or {} do
+		Kit.text({ Text = Format.color(string.upper(Format.escape(syn.name)), C.strange) .. "  " .. Format.escape(syn.desc or ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+	end
+	-- the sets: worn and owned pieces, each bonus lit when it's on
+	if #(W.sets or {}) > 0 then
+		heading(content, "Wearable sets", nextOrder(), C.accentHi)
+		for _, st in W.sets do
+			local lines = { Format.color(string.upper(Format.escape(st.name)), if st.worn >= 2 then C.accentHi else C.sub) .. Format.color(string.format("   %d of %d worn%s", st.worn, st.of, if st.have > st.worn then string.format(" (%d owned)", st.have) else ""), C.faint) }
+			for _, t in st.tiers do
+				table.insert(lines, Format.color(string.format("%s %d pieces: ", if t.on then "●" else "○", t.n), if t.on then C.good else C.faint) .. Format.color(Format.escape(t.desc), if t.on then C.text else C.faint))
+			end
+			local names = {}
+			for _, pc in st.pieces do
+				table.insert(names, Format.color(Format.escape(pc.name), if pc.worn then C.good elseif pc.owned then C.text else C.faint))
+			end
+			table.insert(lines, table.concat(names, Format.color("  ·  ", C.faint)))
+			Kit.text({ Name = "Set_" .. st.id, Text = table.concat(lines, "\n"), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		end
+	end
+	-- the wardrobe
+	local wr = W.wardrobe or {}
+	heading(content, string.format("Wardrobe  ·  %d of %d", #wr, W.wardrobeMax or 60), nextOrder())
+	if #wr == 0 then
+		Kit.text({ Text = "What you find, buy or take off waits here. Wear it, or sell it to the Jeweller.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+	else
+		local list = table.clone(wr)
+		-- best first: grade (the letters don't sort, so by number), then rarity, then name
+		local GRADE = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
+		table.sort(list, function(a, b)
+			local ga, gb = GRADE[a.grade or "E"] or 0, GRADE[b.grade or "E"] or 0
+			if ga ~= gb then
+				return ga > gb
+			end
+			local ra, rb = Arsenal.rarity(a.rarity).rank, Arsenal.rarity(b.rarity).rank
+			if ra ~= rb then
+				return ra > rb
+			end
+			return (a.name or "") < (b.name or "")
+		end)
+		local wg = grid(content, nextOrder(), cols, 130)
+		wg.Name = "Wardrobe"
+		for i, it in list do
+			local buttons = {
+				{ text = "Wear", style = "primary", enabled = it.canWear ~= false, onClick = function()
+					ctx.actions.wear("wearEquip", { id = it.id }, refresh)
+				end },
+				{ text = "Sell " .. Format.number(it.value or 0), width = 84, onClick = function()
+					ctx.actions.wear("wearSell", { id = it.id }, refresh)
+				end },
+			}
+			wearTile(wg, it, it.kindName or it.kind or "", i, buttons, if it.canWear == false then (it.why or "Not yet") else nil, C.crimsonHi)
+		end
+	end
+	-- the Jeweller, and where wearables come from
+	local jb = Kit.button({
+		name = "OpenJeweller",
+		text = "Visit the Jeweller",
+		style = "primary",
+		size = UDim2.new(1, 0, 0, 40),
+		order = nextOrder(),
+		zIndex = 2,
+		onClick = function()
+			Arsenal.jeweller(ctx, layer, refresh)
+		end,
+	})
+	jb.Parent = content
+	heading(content, "Where wearables come from", nextOrder(), C.faint)
+	Kit.text({ Name = "WearOdds", Text = Format.escape(table.concat(W.odds or {}, "\n")), FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+end
+
+-- the Jeweller: ten pieces this year (best first), what they cost, and the odds
+function Arsenal.jeweller(ctx, layer: Instance, after)
+	local Sheets = require(script.Parent.Sheets) :: any
+	local sheet = Sheets.open(layer, "Jeweller", nil, { tall = true, wide = true })
+	local function fill()
+		clear(sheet.content)
+		local life = ctx.state.life
+		local W = life.wearables
+		if not W then
+			return
+		end
+		local order = 0
+		local function nextOrder()
+			order += 1
+			return order
+		end
+		Kit.text({
+			Text = Format.color(Format.number(life.money), C.money) .. "  " .. ctx.info.meta.currency .. Format.color("     new stock every year  ·  sells back at 35% of worth", C.faint),
+			FontFace = F.displayMed,
+			TextSize = 15,
+			LayoutOrder = nextOrder(),
+			ZIndex = 2,
+			Parent = sheet.content,
+		})
+		Kit.text({ Text = "Worked pieces for Hunters: rings, chains, bands and mantles with a little mana set in each. Nothing here is for Robux, and a price is a price.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
+		local g = grid(sheet.content, nextOrder(), columnsFor(sheet.content), 150)
+		g.Name = "Stock"
+		for i, it in W.shop or {} do
+			local note, color
+			if not it.enabled and it.reason then
+				note, color = it.reason, C.faint
+			else
+				note = Format.number(it.price) .. " " .. ctx.info.meta.currency .. (if it.listPrice then "  (was " .. Format.number(it.listPrice) .. ")" else "")
+				color = C.money
+			end
+			if it.canWear == false and it.why then
+				note ..= "  ·  " .. it.why
+			end
+			wearTile(g, it, it.kindName or it.kind or "", i, if it.enabled then { { text = "Buy", style = "primary", onClick = function()
+				ctx.actions.wear("wearBuy", { id = it.id }, function()
+					fill()
+					if after then
+						after()
+					end
+				end)
+			end } } else nil, note, color)
+		end
+		heading(sheet.content, "Where wearables come from", nextOrder(), C.faint)
+		Kit.text({ Text = Format.escape(table.concat(W.odds or {}, "\n")), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
+	end
+	fill()
+	return sheet
 end
 
 -- ── the Workshop ───────────────────────────────────────────────────────────
