@@ -38,6 +38,14 @@ function Effects.statDelta(engine, life, key: string, d: number, ctx, chance: (n
 		if g ~= 1 then
 			d = math.max(1, math.floor(d * g + 0.5))
 		end
+		-- (builds) the life's profile: its dominant stats grow faster, its weak one slower; the
+		-- fraction lands by chance, so a gain of 1 feels it too (pack.builds)
+		local bg = if pk.builds then pk.builds.growth(engine, life, key) else 1
+		if bg ~= 1 then
+			local x = d * bg
+			local whole = math.floor(x)
+			d = whole + (if chance(x - whole) then 1 else 0)
+		end
 		-- children grow slower (pack.childGrowth), and everyone slows down past
 		-- pack.slowFrom (pack.slowScale); leftover fractions round by chance
 		-- (Fortitude is health, not a skill: heals are never scaled)

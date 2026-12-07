@@ -1929,6 +1929,57 @@ function SidePanel:drawFamily(body: Instance)
 	end
 end
 
+-- (builds) the build card (life.build, Engine/View from Hunter/Builds): the archetype (or the
+-- ones the build points at, before an awakening), then primary, secondary and weak with their
+-- growth, in the words the awakening used
+local ROLE_ROWS = { { "primary", "Primary" }, { "secondary", "Secondary" }, { "weak", "Weak" } }
+function SidePanel:drawBuild(body: Instance, nextOrder: () -> number)
+	local b = self.life.build
+	heading(body, "Build", nextOrder())
+	local a = b.archetype
+	local bc = card(body, nextOrder(), if a then C.strange else nil)
+	bc.Name = "Build"
+	if a then
+		Kit.caps({ Name = "Archetype", Text = string.upper(Format.escape(a.name or "")) .. "  ·  " .. string.upper(Format.escape(a.perk or "")), Size = UDim2.new(1, 0, 0, 18), FontFace = F.display, TextSize = 15, TextColor3 = C.strange, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 2, Parent = bc })
+		Kit.text({ Text = Format.escape((a.className or "") .. " archetype. " .. (a.line or "")), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = bc })
+		if a.effect and a.effect ~= "" then
+			Kit.text({ Name = "ArchetypeEffect", Text = Format.escape(a.effect), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.accentHi, LayoutOrder = 3, ZIndex = 2, Parent = bc })
+		end
+	else
+		local leans = {}
+		for _, l in b.leans or {} do
+			table.insert(leans, string.format("%s (%s)", l.name, l.className))
+		end
+		Kit.text({ Text = if #leans > 0 then "Not awakened. If you ever do, this build points to: " .. table.concat(leans, ", ") .. "." else "Not awakened.", FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = bc })
+	end
+	-- primary, secondary, weak: a row each
+	for i, r in ROLE_ROWS do
+		local row = b[r[1]]
+		if row then
+			local color = if r[1] == "weak" then C.crimsonHi elseif r[1] == "primary" then C.good else C.text
+			local line = new("Frame", { Name = "Role_" .. r[1], BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), LayoutOrder = 3 + i, ZIndex = 2, Parent = bc })
+			Kit.caps({ Text = string.upper(r[2]), Size = UDim2.new(0, 84, 1, 0), FontFace = F.display, TextSize = 11, TextColor3 = C.faint, ZIndex = 2, Parent = line })
+			Kit.text({ Text = Format.escape(row.name), Position = UDim2.fromOffset(84, 0), Size = UDim2.new(1, -150, 1, 0), AutomaticSize = Enum.AutomaticSize.None, FontFace = F.displayMed, TextSize = 14, TextColor3 = color, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = line })
+			Kit.text({ Text = row.text .. " growth", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 90, 1, 0), AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.mono, TextSize = 12, TextColor3 = color, ZIndex = 2, Parent = line })
+		end
+	end
+	local notes = {}
+	if b.health then
+		table.insert(notes, string.format("Max Vitality ×%.2f", b.health))
+	end
+	if b.surprise then
+		table.insert(notes, "A build nobody in the family saw coming")
+	end
+	if b.awakened and b.born and b.reshaped == "class" then
+		table.insert(notes, "Born " .. b.born .. ". The mana pulled it toward the class")
+	elseif b.awakened and b.born and b.reshaped == "reshaped" then
+		table.insert(notes, "Born " .. b.born .. ". The awakening reshaped it")
+	end
+	if #notes > 0 then
+		Kit.text({ Name = "BuildNotes", Text = Format.escape(table.concat(notes, ". ") .. "."), FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 8, ZIndex = 2, Parent = bc })
+	end
+end
+
 function SidePanel:drawYou(body: Instance)
 	local life = self.life
 	local order = 0
@@ -1987,6 +2038,10 @@ function SidePanel:drawYou(body: Instance)
 			Kit.raise(cb, 3)
 			Kit.caps({ Name = "ClassName", Text = def.name, Position = UDim2.fromOffset(58, 0), Size = UDim2.new(1, -58, 0, 16), FontFace = F.display, TextSize = 13, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.25), ZIndex = 3, Parent = crow })
 			Kit.text({ Text = def.line, Position = UDim2.fromOffset(58, 17), Size = UDim2.new(1, -58, 0, 0), FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, ZIndex = 3, Parent = crow })
+		end
+		-- (builds) THE BUILD: the shape of the stats and the archetype (Hunter/Builds)
+		if type(life.build) == "table" then
+			self:drawBuild(body, nextOrder)
 		end
 	end
 	-- family name

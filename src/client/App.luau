@@ -1969,6 +1969,18 @@ function App.start()
 		end
 	end
 
+	-- (builds) what's worn (Hunter/Wearables): wearEquip { id, slot? }, wearRemove { slot },
+	-- wearBuy { id }, wearSell { id }
+	function actions.wear(what: string, payload: any, after)
+		local res = call(what, payload)
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+
 	function actions.doActivity(id: string, arg: string?, approach: string?)
 		local res = call("activity", { id = id, arg = arg, approach = approach })
 		if res then

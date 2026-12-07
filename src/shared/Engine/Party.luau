@@ -982,6 +982,36 @@ function Party.present(sim: any, life: any, spec: any): { any }
 end
 
 -- what they add to this clash: { base, coins, heads, absorb, share, who = { ... } } or nil
+-- (builds) an NPC Hunter's archetype (Hunter/Builds via pack.builds), or nil
+function Party.archetypeOf(sim: any, life: any, rel: any): any
+	local b = sim.pack.builds
+	if not b or type(rel) ~= "table" then
+		return nil
+	end
+	return b.npcArchetype(sim, life, rel)
+end
+
+-- what a profile shows of it: { name, perk, line, build, party }
+function Party.archetypeView(sim: any, life: any, rel: any): any
+	local a = Party.archetypeOf(sim, life, rel)
+	if not a then
+		return nil
+	end
+	local B = sim.pack.builds.Builds
+	local ap = a.party or {}
+	local adds = {}
+	if (ap.base or 0) > 0 then
+		table.insert(adds, string.format("hits %d%% harder beside you", math.floor(ap.base * 100 + 0.5)))
+	end
+	if (ap.heads or 0) > 0 then
+		table.insert(adds, string.format("+%d hit chance", ap.heads))
+	end
+	if (ap.absorb or 0) > 0 then
+		table.insert(adds, string.format("takes %d%% more of a loss off you", math.floor(ap.absorb * 100 + 0.5)))
+	end
+	return { id = a.id, name = a.name, perk = a.perk, line = a.line, build = B.label(rel.build), party = if #adds > 0 then table.concat(adds, ", ") else nil }
+end
+
 function Party.support(sim: any, life: any, spec: any): any
 	if not Party.enabled(sim) or type(spec) ~= "table" or type(spec.party) ~= "table" then
 		return nil
@@ -1001,6 +1031,9 @@ function Party.support(sim: any, life: any, spec: any): any
 		Party.ensure(sim, life, rel)
 		local t = rel.rank or 0
 		local role = ROLE[rel.class or ""] or ROLE.fighter
+		-- (builds) their archetype adds to what their class brings (pack.builds)
+		local arch = Party.archetypeOf(sim, life, rel)
+		local ap = (arch and arch.party) or {}
 		local hurt = m ~= nil and m.condition == "hurt"
 		local cond = if hurt then 0.5 else 1
 		local pow = 1 + 0.06 * (rel.power or 0)
@@ -1009,11 +1042,12 @@ function Party.support(sim: any, life: any, spec: any): any
 			if t > 0 then
 				-- all of them in a Gate at their rank, more above it, much less in one over them
 				local rf = (if t >= gate + 1 then 1.3 elseif t == gate then 1 elseif t == gate - 1 then 0.55 else 0.2) * cond * pow
-				sup.base += role.base * cp * rf
-				sup.heads += role.heads * rf
+				sup.base += role.base * cp * rf * (1 + (ap.base or 0))
+				sup.heads += (role.heads + (ap.heads or 0)) * rf
 				if role.absorb then
 					sup.absorb += (role.absorb + (role.per or 0) * t) * cond
 				end
+				sup.absorb += (ap.absorb or 0) * cond
 				if role.combat and t >= gate then
 					combat += 1
 				end
@@ -1041,6 +1075,7 @@ function Party.support(sim: any, life: any, spec: any): any
 		table.insert(sup.who, {
 			id = rel.id, name = fullName(rel), first = rel.first, rank = t, rankLetter = if t > 0 then letter(t) else nil,
 			class = rel.class, className = CLASS_NAMES[rel.class or ""], does = does, hurt = hurt or nil, share = share, member = m ~= nil,
+			archetype = arch and arch.name or nil,
 		})
 	end
 	if fight then
@@ -2298,6 +2333,7 @@ function Party.memberView(sim: any, life: any, m: any): any
 		appearance = { look = rel.look, age = rel.age, form = "human" },
 		line = Party.line(sim, life, rel, "greet", "view"),
 		roster = rel.roster,
+		archetype = Party.archetypeView(sim, life, rel),
 	}
 end
 
@@ -2353,6 +2389,7 @@ function Party.candidateView(sim: any, life: any, rel: any): any
 		end)(),
 		look = Party.lookOf(sim, life, rel),
 		roster = rel.roster,
+		archetype = Party.archetypeView(sim, life, rel),
 	}
 end
 
@@ -2502,6 +2539,7 @@ function Party.profileView(sim: any, life: any, rel: any): any
 		look = Party.lookOf(sim, life, rel),
 		roster = rel.roster,
 		canon = def ~= nil and def.canon == true or nil,
+		archetype = Party.archetypeView(sim, life, rel),
 	}
 end
 

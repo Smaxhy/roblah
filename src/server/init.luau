@@ -248,6 +248,8 @@ function Server.start()
 	info.gearSets = {}
 	-- (v0.20) the gear slots this pack carries (BitLeveling: weapon, armor, charm)
 	info.gearSlots = Content.gear and Content.gear.slots
+	-- (builds) the slots for what's worn (Hunter/Wearables): the gear page draws them apart
+	info.wearSlots = Content.wearables and Content.wearables.Wearables.slotIds() or nil
 	for id, s in (Content.gear and Content.gear.sets) or {} do
 		info.gearSets[id] = s.name
 	end
@@ -1241,6 +1243,24 @@ function Server.start()
 			return sim:dropGear(life, payload.slot)
 		end)
 	end
+
+	-- (builds) what's worn (Hunter/Wearables): put on from the wardrobe, take off, buy from the
+	-- Jeweller, sell to it
+	local function wearHandler(what: string, field: string)
+		return function(player, session, payload)
+			local W = Content.wearables
+			if not W or type(payload) ~= "table" or type(payload[field]) ~= "string" then
+				return { ok = false, error = "Bad request." }
+			end
+			return lifeAction(player, session, function(life)
+				return W.act(sim, life, what, payload)
+			end)
+		end
+	end
+	handlers.wearEquip = wearHandler("equip", "id")
+	handlers.wearRemove = wearHandler("remove", "slot")
+	handlers.wearBuy = wearHandler("buy", "id")
+	handlers.wearSell = wearHandler("sell", "id")
 
 	function handlers.joinCareer(player, session, payload)
 		if type(payload) ~= "table" or type(payload.id) ~= "string" then
