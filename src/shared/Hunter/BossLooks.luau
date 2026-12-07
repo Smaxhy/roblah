@@ -256,14 +256,14 @@ local MID = {
 	saltflat = { pal = { c = rgb(240, 230, 210), e = rgb(255, 240, 200) }, "halo.sun", "shards.salt@back" },
 	library = { pal = { c = rgb(220, 210, 190), e = rgb(255, 180, 90) }, "offhand.tome", "spectacles", "pack.scrolls" },
 	citadel = { pal = { c = rgb(200, 220, 240), e = rgb(140, 230, 255) }, "helm.great", "offhand.shield", "shards.ice@shoulderR" },
-	lavatube = { pal = { c = rgb(60, 30, 26), e = rgb(255, 150, 40) }, "spines.lava", "collar.spiked" },
+	lavatube = { pal = { c = rgb(60, 30, 26), e = rgb(255, 150, 40) }, "spines.lava~1.4", "collar.spiked", "eyes.glow" },
 	cathedral = { pal = { c = rgb(220, 210, 240), e = rgb(255, 240, 200) }, "offhand.shield", "helm.great" },
 	obsidian = { pal = { c = rgb(60, 40, 50), e = rgb(210, 150, 255) }, "horns.great", "offhand.shield" },
 	mirror = { pal = { c = rgb(200, 200, 216), e = rgb(240, 240, 255) }, "plates.mirror", "mask.porcelain" },
 	roost = { pal = { c = rgb(190, 50, 30), e = rgb(255, 220, 80) }, "crest.fin", "spines.lava" },
 	skyisle = { pal = { c = rgb(100, 140, 170), e = rgb(220, 255, 255) }, "orbit.feathers*4", "crest.plume" },
 	giant = { pal = { c = rgb(170, 140, 110), e = rgb(255, 160, 90) }, "weapon.ladle", "hat.chef" },
-	caldera = { pal = { c = rgb(40, 30, 30), e = rgb(255, 200, 60) }, "beard.flame", "spines.obsidian" },
+	caldera = { pal = { c = rgb(128, 120, 116), e = rgb(255, 200, 60) }, "beard.flame", "horns.obsidian", "orbit.flames*3" },
 	stormpeak = { pal = { c = rgb(180, 190, 220), e = rgb(170, 230, 255) }, "orbit.sparks*4", "crest.lightning" },
 	lichtower = { pal = { c = rgb(210, 200, 180), e = rgb(160, 230, 255) }, "hat.wizard", "offhand.orb" },
 	bastion = { pal = { c = rgb(140, 40, 30), e = rgb(255, 200, 100) }, "keys@hip", "plates.bone" },
@@ -1275,12 +1275,12 @@ PIECES.orbit = function(L, p)
 	local n = p.n or 5
 	-- (round its body, a little past its shoulders)
 	local ms = L.main.Size
-	local R = math.max(ms.X, ms.Z) * 0.5 + L.u * 1.0
+	local R = math.max(ms.X, ms.Z) * 0.5 + L.u * 1.25
 	local h = hub(L, host, cf * CF(0, L.u * 0.4, 0))
 	if not h then
 		return
 	end
-	local size = st[3] * L.u * g
+	local size = st[3] * L.u * g * 0.75
 	for i, at in around(n, R) do
 		local tilt = ANG(0, 0, (i % 2) * 14 - 7) * CF(0, ((i % 3) - 1) * L.u * 0.35, 0)
 		local c = col(L, st[1])
@@ -1361,7 +1361,7 @@ PIECES.weapon = function(L, p)
 			put(L, host, "Ladle", V(0.9, 0.5, 0.9) * u, along(cf, 2.5 * u, -0.1 * u), IRON, METAL, "ball")
 		end
 	elseif style == "trident" or style == "conch" or style == "flamestaff" or style == "icesceptre" or style == "crook" or style == "cane" or style == "anchor" or style == "glaive" then
-		local len = if style == "cane" then 2.2 else 4.2
+		local len = if style == "cane" then 2.2 else 3.6
 		shaft(len, 0.18, if style == "flamestaff" then DARK elseif style == "crook" or style == "cane" then GOLD else WOOD, if style == "crook" or style == "cane" then METAL else WOODM)
 		local tip = along(cf, len * 0.85 * u)
 		if style == "trident" then

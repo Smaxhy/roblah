@@ -21,7 +21,7 @@
 	             hop                     the body hops along when it moves; a mimic's lid snaps
 	             tentacled               every arm curls in its own wave
 	  states     Attacking (a counter)   a blow in the kind's style: swing, slam, claw, bite,
-	                                     lunge, shoot, cast, sting, whip, peck, gore
+	                                     lunge, shoot, cast, sting, whip, peck, horn
 	             Casting = "<special>"   the wind-up of a spell or a breath: arms up, head back,
 	                                     the glow brightens
 	             Charging = "<special>"  the wind-up of a charge or a slam: a lean, braced legs
@@ -544,9 +544,9 @@ local function animate(r: any, dt: number, t: number)
 			layer(pose, "Torso", ry(-strike * 0.25) * rx(-strike * 0.2))
 			layer(pose, "Body", rx(-strike * 0.12))
 			layer(pose, "Head", rx(wind * 0.2))
-		elseif st == "bite" or st == "peck" or st == "gore" then
+		elseif st == "bite" or st == "peck" or st == "horn" then
 			local lunge = strike * 0.55 * s
-			local down = if st == "gore" then strike * 0.35 + wind * 0.3 else strike * 0.15
+			local down = if st == "horn" then strike * 0.35 + wind * 0.3 else strike * 0.15
 			layer(pose, "Head", pos(0, 0, -lunge) * rx(-down + wind * 0.25))
 			layer(pose, "Head2", pos(0, 0, -lunge) * rx(-down))
 			layer(pose, "Head3", pos(0, 0, -lunge) * rx(-down))

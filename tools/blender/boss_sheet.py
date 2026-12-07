@@ -5,9 +5,11 @@ the CPU, headless): what players see today, without the mesh kit.
     lune run tools/vfx/boss_sheet.luau bosses                 # -> tools/vfx/shots/bosses.json
     <venv>/bin/python tools/blender/boss_sheet.py grid IN.json OUT.jpg "TITLE" [cols] [ids=a,b,c] [width]
     <venv>/bin/python tools/blender/boss_sheet.py pairs BEFORE.json AFTER.json OUT.jpg "TITLE" ids=a,b,c [cols]
+    <venv>/bin/python tools/blender/boss_sheet.py rows BEFORE.json AFTER.json OUT.jpg "TITLE" ids=a,b,c
 
 `grid` lays the models of IN.json (in order, or just `ids`) out on one sheet; `pairs` puts each id's
-before (its kind, plain) beside its after (with its look). Pictures are JPEG, kept under 1 MB.
+before (its kind, plain) beside its after (with its look); `rows` puts a family's kinds before in
+the top row and after in the row under it. Pictures are JPEG, kept under 1 MB.
 Uses tools/blender/preview.py's layout and lighting (place, grid).
 """
 
@@ -40,6 +42,10 @@ def to_jpg(png, out, max_bytes=1_000_000):
 def label(m):
     r = m.get("rank")
     tag = RANK[r - 1] if isinstance(r, int) and 1 <= r <= 6 else "?"
+    if m.get("group") == "mid":
+        tag = "mid"
+    elif m.get("group") == "world":
+        tag = "world"
     return f"{tag} · {m.get('name', m['id'])}"
 
 
@@ -86,8 +92,23 @@ def main():
         for i in ids:
             if i in bb and i in ab:
                 models += [bb[i], ab[i]]
-                labels += [f"before · {bb[i].get('name', i)}", f"after · {ab[i].get('name', i)}"]
+                if bb[i].get("group"):
+                    # (a boss: its kind as it stands plain, then in its own look)
+                    labels += [f"plain · {bb[i].get('kind', i)}", label(ab[i])]
+                else:
+                    labels += [f"before · {bb[i].get('name', i)}", f"after · {ab[i].get('name', i)}"]
         grid_sheet(models, out, title, cols, width, labels)
+    elif mode == "rows":
+        # a family: its kinds before on the top row, after under them (to compare across the row)
+        before, after, out, title = load(a[1]), load(a[2]), a[3], a[4]
+        ids = next(x[4:].split(",") for x in a if x.startswith("ids="))
+        width = next((int(x[6:]) for x in a if x.startswith("width=")), 1800)
+        bb = {m["id"]: m for m in before}
+        ab = {m["id"]: m for m in after}
+        ids = [i for i in ids if i in bb and i in ab]
+        models = [bb[i] for i in ids] + [ab[i] for i in ids]
+        labels = [f"before · {bb[i].get('name', i)}" for i in ids] + [f"after · {ab[i].get('name', i)}" for i in ids]
+        grid_sheet(models, out, title, len(ids), width, labels)
     else:
         raise SystemExit(__doc__)
 

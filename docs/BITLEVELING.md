@@ -1386,7 +1386,7 @@ four-legged, crawler, spider, flyer, floating, serpent, blob, golem, stomp, cent
 slither, swim, orbit, hop, tentacled. `client/MonsterAnim.luau` animates them on each player's
 machine:
 - legs by speed, idle breathing, wingbeats, tails and coils
-- eleven attack styles: swing, slam, claw, bite, lunge, shoot, cast, sting, whip, peck, gore
+- eleven attack styles: swing, slam, claw, bite, lunge, shoot, cast, sting, whip, peck, horn (a horn thrust)
 - wind-ups, flinches, and a fall when they die
 
 **How they fight** (`server/HunterLive/MonsterAI.luau`):
@@ -1415,6 +1415,95 @@ In a life, raids end in a **boss room** and Red Gates in a throne: **32 bosses**
 (`Games/BitLeveling/Bosses.luau`, several a rank), with phases and their own moves, reached
 through the Gate's halls (see "Getting into a Gate"), and friends on the server able to join. A
 Red Gate's boss is a rank above the reading, so pull out if you must.
+
+### Unique bosses
+
+**Every boss has a model of its own** (`Hunter/BossLooks.luau`). A boss still stands on a monster
+kind (its moves, gait and size come from it), but it wears a look written for it, so no boss looks
+like another boss, or like the pack it leads. That makes 208 bosses:
+- 114 place bosses: each of the 53 places' bosses, at every rank it opens at
+- 54 mid-bosses, each with a smaller look
+- 22 classic bosses and the story's 12 Gate bosses
+- 6 world bosses
+
+**A look is data:** a short recipe of pieces, read from the boss's name and lore. Some examples:
+- The Wind-Up Colossus: a wind-up key that turns in its back, tin plates, button eyes and a shako.
+- The Last Train: a locomotive's front for a head, lamps, and plated cars with lit windows.
+- Magister Vellcroft: books that circle him, and a wizard's hat.
+- The Pearl Tyrant: a coral shell on its back, a pearl crown and pincers.
+
+Each piece comes from a library of 49 builders, each with its own styles:
+- On the head: crowns, horns, hats, helms, masks, crests, halos, eyes and beards.
+- On the body: cores, plates, pauldrons, capes, banners, wings, spines and shards.
+- In the hands: a signature weapon or something in the other hand.
+- On the back: packs, wind-up keys, gears, pipes and shells.
+- Around it: orbits that circle the body.
+
+Every piece is sized to the body it sits on and drawn in the boss's own colours. Each shade of the
+kind's body, accent and glow becomes the same shade of the boss's.
+
+**Two bosses on the same kind still look different.** For example:
+- The Old Wood and the Briar Queen are both treants. One has antlers, lanterns and a moss beard; the
+  other has a thorn crown, roses and a briar cape.
+- Foreman Skrit the mid-boss carries a ledger and spectacles. Skrit the story boss swings a crystal
+  pick.
+
+**Rank adds grandeur.** A place's boss is bigger and brighter at each higher rank:
+- D: glowing eyes
+- C: a light
+- B: an aura
+- A: the recipe's grand piece
+- S: a flare of light round its head
+
+Some pieces only appear from a given rank. Mid-bosses wear a smaller look.
+
+**Part budgets:** 30 for a mid-boss, 48 for a boss and 60 for a world boss. The worst cases are
+44 (the Seraph Engine at S), 18, 37 (the Hollow King) and 39 (Cinderjaw).
+
+**Moving pieces:** what circles a boss, and wings of its own, hang on joints that
+`client/MonsterAnim` turns.
+
+**The mesh kit:** with the kit, a look's crowns, horns, pauldrons, cores and spines take the kit's
+boss meshes, and `Monsters.bossDetail` leaves a dressed boss alone.
+
+**Where looks are applied:** the Dungeon dresses each boss and mid-boss as it is stood up, and
+`WorldBoss` dresses each world boss.
+
+![Every place's boss at its top rank, 1 of 2](images/boss_looks_places_1.jpg)
+![Every place's boss at its top rank, 2 of 2](images/boss_looks_places_2.jpg)
+![Every mid-boss, 1 of 2](images/boss_looks_mids_1.jpg)
+![Every mid-boss, 2 of 2](images/boss_looks_mids_2.jpg)
+![Ten bosses: the kind they stand on, plain, then in their own look](images/boss_looks_before_after.jpg)
+
+**No family of recolours.** The kinds within a family used to be one body in other colours. Now
+each kind has features of its own. Some examples:
+- Kobolds carry a sack, a candle, goggles or a rope.
+- Mantises carry extra blades or scythes, or have a reaper's hood or a ghostly body.
+- Wolves have a ruff, a frost mane or trophies.
+- Spiders are furry, many-eyed or carry a silk bundle.
+- Beetles have a sun disc, a nozzle or spikes, each in its own proportions.
+
+`tools/vfx/family_audit.luau` compares every pair of kinds in a family by the pieces they're
+made of and where those pieces sit:
+- Before: 15 pairs were the same pieces in the same places (an overlap of 0.8 or more).
+- Now: none are. The closest pair made of the same pieces is two hounds, at 0.57.
+
+![Mantises, before and after](images/family_mantises_before_after.jpg)
+![Scorpions, before and after](images/family_scorpions_before_after.jpg)
+![Wolves, before and after](images/family_wolves_before_after.jpg)
+![Spiders, before and after](images/family_spiders_before_after.jpg)
+![Beetles, before and after](images/family_beetles_before_after.jpg)
+
+`lune run tests/unique_models_check` checks all of this:
+- every boss has a recipe
+- no two bosses share a signature (kind, pieces and palette)
+- no two bosses on the same kind share the same pieces
+- each rank adds to a look
+- every look stays within its budget at S
+- every kind takes a look and keeps its joints
+- MonsterAnim turns a look's moving pieces
+- the Dungeon and WorldBoss hooks are in place
+- the family audit is clean
 
 ## Bonds and your party
 

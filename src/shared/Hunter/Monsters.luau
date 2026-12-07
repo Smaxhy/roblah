@@ -62,7 +62,7 @@ Monsters.ROLES = {
 -- the behaviours MonsterAI knows
 Monsters.BEHAVIOURS = { "melee", "ranged", "caster", "brute", "swarm", "flier", "burrower", "healer", "summoner", "leader" }
 -- the attack animation styles MonsterAnim knows
-Monsters.ATTACKS = { "swing", "slam", "bite", "claw", "lunge", "shoot", "cast", "sting", "whip", "peck", "gore" }
+Monsters.ATTACKS = { "swing", "slam", "bite", "claw", "lunge", "shoot", "cast", "sting", "whip", "peck", "horn" }
 Monsters.GAITS = { "biped", "stomp", "quad", "centaur", "crawler", "hexapod", "spider", "slither", "serpent", "swim", "flyer", "float", "blob", "golem", "orbit", "hop", "tentacled" }
 
 -- ── the families: how they look by default, and what they do to the numbers ─────────
@@ -86,14 +86,14 @@ local FAM = {
 	lizardfolk = { gait = "biped", c = rgb(70, 120, 90), a = rgb(200, 190, 120), eye = rgb(255, 230, 60), atk = "swing", b = { plan = "humanoid", build = "normal", head = "lizard", outfit = "rags", hunch = 12, tail = true, belly = rgb(200, 190, 120) } },
 	naga = { gait = "serpent", c = rgb(60, 130, 120), a = rgb(220, 200, 120), eye = rgb(255, 240, 120), atk = "swing", b = { plan = "naga", head = "naga" } },
 	ants = { gait = "hexapod", c = rgb(120, 46, 34), a = rgb(60, 30, 26), eye = rgb(255, 200, 80), atk = "bite", b = { plan = "insect", kind = "ant" } },
-	beetles = { gait = "crawler", c = rgb(60, 66, 90), a = rgb(140, 220, 255), eye = rgb(140, 220, 255), atk = "gore", b = { plan = "insect", kind = "beetle" }, stats = { hp = 1.15, spd = -2 } },
+	beetles = { gait = "crawler", c = rgb(60, 66, 90), a = rgb(140, 220, 255), eye = rgb(140, 220, 255), atk = "horn", b = { plan = "insect", kind = "beetle" }, stats = { hp = 1.15, spd = -2 } },
 	mantises = { gait = "hexapod", c = rgb(96, 160, 70), a = rgb(190, 220, 110), eye = rgb(255, 80, 60), atk = "lunge", b = { plan = "insect", kind = "mantis" }, stats = { dmg = 1.1, spd = 2 } },
 	centipedes = { gait = "slither", c = rgb(120, 60, 40), a = rgb(230, 170, 60), eye = rgb(255, 200, 80), atk = "bite", b = { plan = "slither", kind = "centipede" } },
 	scorpions = { gait = "spider", c = rgb(150, 110, 60), a = rgb(80, 50, 30), eye = rgb(255, 80, 40), atk = "sting", b = { plan = "scorpion" }, stats = { hp = 1.1 } },
 	spiders = { gait = "spider", c = rgb(40, 36, 40), a = rgb(170, 40, 40), eye = rgb(255, 40, 40), atk = "lunge", b = { plan = "spider" } },
 	wolves = { gait = "quad", c = rgb(80, 78, 84), a = rgb(200, 200, 210), eye = rgb(255, 220, 120), atk = "bite", b = { plan = "quad", kind = "wolf" }, stats = { spd = 6 } },
 	bears = { gait = "quad", c = rgb(96, 70, 52), a = rgb(150, 120, 96), eye = rgb(255, 170, 80), atk = "claw", b = { plan = "quad", kind = "bear" }, stats = { hp = 1.15 } },
-	boars = { gait = "quad", c = rgb(96, 72, 58), a = rgb(236, 226, 200), eye = rgb(255, 90, 60), atk = "gore", b = { plan = "quad", kind = "boar" } },
+	boars = { gait = "quad", c = rgb(96, 72, 58), a = rgb(236, 226, 200), eye = rgb(255, 90, 60), atk = "horn", b = { plan = "quad", kind = "boar" } },
 	great_cats = { gait = "quad", c = rgb(60, 56, 70), a = rgb(30, 28, 36), eye = rgb(200, 255, 120), atk = "claw", b = { plan = "quad", kind = "cat" }, stats = { dmg = 1.1, spd = 6 } },
 	lycans = { gait = "biped", c = rgb(108, 104, 110), a = rgb(64, 60, 66), eye = rgb(255, 210, 80), atk = "claw", b = { plan = "humanoid", build = "normal", head = "lycan", outfit = "none", hunch = 24, clawed = true, tail = true, digitigrade = true }, stats = { dmg = 1.1, spd = 5 } },
 	harpies = { gait = "flyer", c = rgb(150, 120, 100), a = rgb(110, 90, 76), eye = rgb(255, 210, 80), atk = "peck", b = { plan = "harpy" } },
@@ -108,7 +108,7 @@ local FAM = {
 	plants = { gait = "stomp", c = rgb(96, 72, 50), a = rgb(80, 140, 60), eye = rgb(220, 255, 120), atk = "whip", b = { plan = "treant" } },
 	aquatic = { gait = "swim", c = rgb(70, 130, 150), a = rgb(220, 200, 150), eye = rgb(255, 240, 160), atk = "swing", b = { plan = "merfolk" } },
 	constructs = { gait = "biped", c = rgb(110, 112, 120), a = rgb(120, 200, 255), eye = rgb(120, 200, 255), atk = "swing", b = { plan = "humanoid", build = "normal", head = "helm", outfit = "armor_shell" } },
-	minotaurs = { gait = "biped", c = rgb(110, 76, 56), a = rgb(230, 220, 200), eye = rgb(255, 60, 60), atk = "gore", b = { plan = "humanoid", build = "hulking", head = "bull", outfit = "leather", hunch = 10, digitigrade = true }, stats = { hp = 1.1, dmg = 1.1, spd = 1 } },
+	minotaurs = { gait = "biped", c = rgb(110, 76, 56), a = rgb(230, 220, 200), eye = rgb(255, 60, 60), atk = "horn", b = { plan = "humanoid", build = "hulking", head = "bull", outfit = "leather", hunch = 10, digitigrade = true }, stats = { hp = 1.1, dmg = 1.1, spd = 1 } },
 	centaurs = { gait = "centaur", c = rgb(196, 150, 112), a = rgb(110, 76, 50), eye = rgb(255, 220, 120), atk = "swing", b = { plan = "centaur", head = "human", hair = rgb(60, 40, 30), hairStyle = "long", outfit = "leather", leather = rgb(140, 110, 70), coat = rgb(120, 84, 56) }, stats = { spd = 6 } },
 	basilisks = { gait = "quad", c = rgb(90, 110, 70), a = rgb(200, 210, 120), eye = rgb(255, 255, 120), atk = "bite", b = { plan = "quad", kind = "lizard" }, stats = { hp = 1.15, spd = -2 } },
 }
