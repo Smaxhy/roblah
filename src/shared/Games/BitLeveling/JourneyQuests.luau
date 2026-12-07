@@ -295,12 +295,14 @@ for r = 1, 6 do
 	local names = { "First Light", "Proven", "Mastery" }
 	for i = 1, 3 do
 		local goals
+		-- (a Gate of this rank or harder counts: a D-rank Hunter is rarely sent into E-rank Gates)
+		local orUp = if r < 6 then " or harder" else ""
 		if i == 1 then
-			goals = { G("clears", r, 1, "Clear " .. (if r == 1 then "an" else "a") .. " " .. L .. "-rank Gate") }
+			goals = { G("clearsUp", r, 1, "Clear " .. (if r == 1 then "an" else "a") .. " " .. L .. "-rank Gate" .. orUp) }
 		elseif i == 2 then
-			goals = { G("clears", r, 3, "Clear three " .. L .. "-rank Gates"), G("clean", r, 1, "One without a potion") }
+			goals = { G("clearsUp", r, 3, "Clear three " .. L .. "-rank Gates" .. orUp), G("cleanUp", r, 1, "One without a potion") }
 		else
-			goals = { G("clears", r, MASTERY_N[r], string.format("Clear %d %s-rank Gates", MASTERY_N[r], L)), G("bosses", nil, ({ 6, 12, 20, 30, 45, 60 })[r], string.format("Beat %d bosses in all", ({ 6, 12, 20, 30, 45, 60 })[r])) }
+			goals = { G("clearsUp", r, MASTERY_N[r], string.format("Clear %d %s-rank Gates%s", MASTERY_N[r], L, orUp)), G("bosses", nil, ({ 6, 12, 20, 30, 45, 60 })[r], string.format("Beat %d bosses in all", ({ 6, 12, 20, 30, 45, 60 })[r])) }
 		end
 		local after = nil
 		if i > 1 then
