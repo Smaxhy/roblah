@@ -2430,11 +2430,8 @@ function Sim:growthOf(life, key: string): number
 			mult *= g[key]
 		end
 	end
-	-- (builds) the life's profile: its dominant stats grow faster, its weak one slower
-	local builds = self.pack.builds
-	if builds then
-		mult *= builds.growth(self, life, key)
-	end
+	-- ((builds) the life's profile is applied after this, in Effects.statDelta, with its
+	-- fraction landing by chance: rounded here a gain of 1 or 2 would never feel it)
 	return mult
 end
 

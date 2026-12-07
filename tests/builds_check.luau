@@ -208,6 +208,23 @@ do
 	end
 	local gS, gC, gL = gain("strength"), gain("charisma"), gain("luck")
 	check(gS > gC and gC > gL, string.format("+5 training: primary %d, a plain stat %d, weak %d", gS, gC, gL))
+	-- a gain of 1 feels it too: the fraction lands by chance (on average x1.4, x1, x0.75)
+	local seq = 0
+	local function dice(p: number): boolean
+		seq += 1
+		return ((seq * 0.6180339887) % 1) < p
+	end
+	local function avgOf(key: string): number
+		local before, sum = life.stats[key], 0
+		life.stats[key] = 30
+		for _ = 1, 4000 do
+			sum += Effects.statDelta(sim, life, key, 1, {}, dice)
+		end
+		life.stats[key] = before
+		return sum / 4000
+	end
+	local aS, aC, aL = avgOf("strength"), avgOf("charisma"), avgOf("luck")
+	check(math.abs(aS - B.GROWTH.primary) < 0.03 and aC == 1 and math.abs(aL - B.GROWTH.weak) < 0.03, string.format("+1 at a time: primary %.2f, a plain stat %.2f, weak %.2f on average", aS, aC, aL))
 	-- Vitality: a heal, and the ceiling
 	life.build = { v = 1, p = "vitality", s = "agility", w = "luck" }
 	local hiMax = sim:maxHealthOf(life)
@@ -460,7 +477,10 @@ print(string.format("        with builds:    primary %.1f, others %.1f, weak %.1
 print(string.format("        without builds: primary %.1f, others %.1f, weak %.1f  (primary - weak %.1f, n=%d)", avg(off.p, off.n), avg(off.rest, off.restN), avg(off.w, off.n), avg(off.gap, off.n), off.n))
 check(on.n >= 10 and off.n >= 10, "enough lives reach 30 to compare", on.n .. "/" .. off.n)
 check(avg(on.gap, on.n) > avg(off.gap, off.n) + 5, string.format("by 30 the primary has pulled away from the weak stat (%.1f points against %.1f)", avg(on.gap, on.n), avg(off.gap, off.n)))
-check(avg(on.p, on.n) > avg(on.rest, on.restN) and avg(on.rest, on.restN) > avg(on.w, on.n), "by 30 the primary is above the other stats and the weak one below them")
+check(avg(on.p, on.n) > avg(on.rest, on.restN) + 5, "by 30 the primary is well above the other stats")
+-- (the weak stat against the same stats grown without builds: which stats are weak differs from
+-- which are "the others", and some stats grow faster than others in any life)
+check(avg(on.p, on.n) > avg(off.p, off.n) and avg(on.w, on.n) < avg(off.w, off.n), string.format("the primary ends higher and the weak stat lower than the same stats without builds (%.1f against %.1f; %.1f against %.1f)", avg(on.p, on.n), avg(off.p, off.n), avg(on.w, on.n), avg(off.w, off.n)))
 else
 	print("        (skipped)")
 end
