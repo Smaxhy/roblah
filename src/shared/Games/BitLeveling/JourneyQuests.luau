@@ -257,7 +257,7 @@ local TRIAL_TEXT = {
 		"A C-rank Hunter is the backbone of a big raid. Clear enough that the backbone is you." },
 	{ "B-rank Gates are a strike team's work. Go in with one.",
 		"Three B-rank Gates and one of them clean. The strike captains talk about this kind of thing.",
-		"A B-rank Gate is a business decision for a guild. Make yourself the safe bet." },
+		"A B-rank Gate is a business decision for a guild. Make yourself the sure thing." },
 	{ "Only a few hundred Hunters in the country are A-rank. A-rank Gates are why. Clear one.",
 		"Three A-rank Gates and one clean. People will tell this story at your retirement.",
 		"Keep clearing A-rank Gates until the Association stops asking whether you can." },
