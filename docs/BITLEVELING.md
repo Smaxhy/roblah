@@ -1476,6 +1476,159 @@ brass pin under a goblin's hoard, and then a bird and seven marks scratched into
   the promise to the guild master kept or not: each opens or closes choices later, to the last card.
 - The Archive gets an entry a chapter (`LoreExtra.luau`, `lx_hc_*`).
 
+## The Hunter's Journey
+
+A quest log for a whole life, and a legacy that carries across lives, so there is always a next
+goal: the Journal (`Games/BitLeveling/Journey.luau`, quests in `JourneyQuests.luau`), the
+Legacy (`Legacy.luau`), the collection book (`Collection.luau`), the national crises
+(`Events/Journey_Crisis.luau`) and two screens (`client/UI/Journal.luau`,
+`client/UI/LegacyBook.luau`). Everything in it is the game's own. Canon events stay in the news,
+and no canon person or guild is a party member, rival or boss here.
+
+### The Journal
+
+**187 quests: 66 main and 121 side**, in 24 arcs and 8 bands (where a quest sits in the life):
+
+| | Youth | E | D | C | B | A | S | Twilight |
+|---|---|---|---|---|---|---|---|---|
+| Main | 9 | 9 | 8 | 11 | 7 | 9 | 7 | 6 |
+| Side | 0 | 11 | 36 | 27 | 27 | 15 | 5 | 0 |
+
+Youth runs from the first page at four to the measuring room; Twilight is teaching the young,
+hanging up the blade and raising the house banner. In between, a quest's band is the Gate rank
+it asks for.
+
+- **Main arcs:** Growing Up, The Licence, Gate Trials (three a rank: First Light, Proven,
+  Mastery), The Second Measure (re-awakening), Guild Ranks, A Name of Your Own (national fame),
+  National Crises, Without a Licence (for a life that never awakens) and Twilight.
+- **Side arcs:** Your Class (three quests a class), Gate Lore (two a Gate theme), People,
+  Places, The Archive, Arms and Spoils, Strange Gates, Boss Rooms, Rivals and Auctions, The
+  Forge, Fortune, The Live City, The Hunter's Chapters, Training and The Deep Atlas (clear 3, 8,
+  15, 25 and 40 of the dungeon kinds in `DungeonTypes.luau`).
+- **How a quest runs.** It is locked until its `open` holds (age, Gate rank, licence, class,
+  guild, an earlier quest, a flag, a Gate Year), then active (the Journal shows its goals'
+  progress), then ready (a line in the feed, and CLAIM lights up), then claimed. A ready quest
+  nobody claims is claimed for you two years later (its first choice), and at death. A quest
+  with a closing age lapses if it isn't done by then.
+- **What it reads:** the life (age, rank, stats, money, bonds, codex, gear, Forge materials,
+  flags), every Gate it lived through (Engine/HunterWorld's history: the counters keep counting
+  past the history's cap), its guild, the boss fights (a clean clear is one won with no potion
+  drunk) and the live city's records: what the server's records grew by since this life began
+  (`server/HunterJourney.luau`). A Gate walked in the live city adds its dungeon kind; a Hunter
+  carried through a group Gate doesn't get it.
+- **Trials count harder Gates too:** a D-rank's E-rank trial takes clears of E-rank Gates or
+  above, so a Hunter isn't stuck waiting for Gates below their rank.
+
+### Rewards
+
+They grow with the life: youth and E-rank give a stat point, some won, an Archive page, a title;
+the middle ranks give choices; A and S give the showpieces. Each kind of reward, how many times
+it is given (by quests, crises, the book's milestones and the records) and how many different
+ones there are:
+
+| Reward | Times given | Different |
+|---|---|---|
+| Titles (worn on the Journal) | 65 | 64 |
+| Money (million won) | 64 | |
+| Stats | 56 | |
+| House renown | 55 | |
+| Forge materials (crystals, cores) | 32 | |
+| Relics (each is a trait with an effect) | 34 | 32 |
+| Starting perks for later lives | 27 | 13 |
+| Guild favour (by theme: 26, the guild: 7) | 33 | |
+| Wearables | 20 | 18 |
+| Legendary arms | 17 | 20 |
+| Archive pages | 9 | |
+| A choice of rewards | 3 | |
+
+- **Legendary arms** are never in an ordinary loot roll (`Hunter/Weapons.luau`, the `jr_*`
+  uniques): a quest, a crisis bonus, a choice, or an heirloom. A class's arm (`"@class"`) goes to
+  whatever class the life has.
+- **Wearables** are given by id. The 18 `jr_*` ids aren't in the wearables catalog yet: until
+  they are, the Journal shows them with SOON and "(catalog pending)", the book counts them, and
+  when the catalog has one, claiming it gives the real item.
+
+### The national crises
+
+Six of the game's own Gate disasters, one a Gate Year from Year 4, each after the one before: the
+Seven-Bridge Freeze, the Iron Tide and the Tidewall Flood (A-rank, for B-rank Hunters and up),
+then the Lamplight Siege, the Glasswood Bloom and the Hollow Court (S-rank, for A-rank and up).
+Each is a Journal quest with its own call card, its own boss, an Archive page, a relic, and a
+legendary arm as the bonus for winning the boss room. Answering at all is enough for the quest.
+Staying out brings a second call two years later; staying out of that too lets the crisis pass,
+and the quest lapses. The player is one of the many Hunters who answered, never the one who
+changed canon.
+
+### The legacy
+
+Kept in the profile (`data.legacy`), across every life.
+
+- **Houses.** A house is a surname. Each life earns its house renown: the Journal's houseRep, its
+  peak rank (0 to 40), a point for every three quests, a point for every fifteen years, and the
+  Hunter Records. Keeping one surname builds one house; rolling another starts a new one.
+- **Tiers** open the next life's starting options:
+
+| Tier | Renown | Opens |
+|---|---|---|
+| Unknown | 0 | nothing yet |
+| Noted | 30 | one starting perk |
+| Respected | 90 | choose the birthplace (a district) |
+| Renowned | 200 | an heirloom from the vault, handed down on licence day |
+| Storied | 400 | a second perk |
+| Legendary | 800 | a third perk, and the house banner from birth |
+
+- **Heirlooms.** Every legendary arm a life holds when it ends goes into its house's vault (the
+  best stars of each, 20 at most).
+- **Perks** (13) are unlocked by quests, records and the book, for every later life: stats at
+  birth, savings, a relic, Forge crystals, an Archive page. The player picks which to take, up to
+  the tier's number.
+- **Hunter Records** (30): achievements across lives (lives finished, ranks reached, re-measured,
+  quests done, crises answered, a billion won, three houses, a clean S-rank clear...), each paying
+  renown and some a perk.
+
+### The collection book
+
+554 entries across every life, in ten sections: legendary arms 20, weapon families 90, wearables
+18, relics 32, kinds of Gate 17 (the 13 themes, and Red, Double, Break and City), dungeon kinds
+55, bosses 214, fates 47, titles 55 and crises 6. Each section pays at 25, 50, 75 and 100 percent,
+once: renown, perks, the house banner, and at 100 percent a title of its own. No one life can
+fill it.
+
+### The screens
+
+- **JOURNAL** opens from the life screen (a pill on the year strip, or the quick bar on a phone),
+  with the number ready to claim. Tabs MAIN, SIDE and LEGACY; arc filters; quests grouped ready,
+  in progress, coming up, done and lapsed. A card shows its band, arc, goals as bars, the reward
+  chips and the item it gives, and why a coming quest is locked. Claiming plays the claim moment:
+  the item, the reward chips and a CLAIMED stamp.
+- **LEGACY** (on the title menu, and from the Journal): the house and its tiers, the perks to
+  take, the heirloom vault, the birthplace, the collection book by section, the Hunter Records,
+  and every house the player has raised.
+- Both open on the party layer, so the year keys stay quiet while they're open
+  (`actions.overlayOpen`). Their buttons use Motion.
+- Handlers (`server/HunterJourney.luau`): `jnOpen`, `jnSeen`, `jnClaim` (a quest, and its choice),
+  `lgOpen`, `lgChoose` (perks, heirloom, birthplace).
+- UI states: `journal`, `journal-claim`, `journal-side`, `journal-legacy`, `legacy-book`,
+  `legacy-collection`, `legacy-section`, `legacy-records`.
+
+### Pacing
+
+`tests/journey_check` lives whole lives headless (Hunters awaken by the card at 16, register, and
+go into Gates from 19, resting between). Two lives a Hunter route, six ordinary:
+
+| Route | Quests a life (main / side) | Longest dry spell |
+|---|---|---|
+| Ordinary (most never awaken) | 24 (12 / 11) | 9 years |
+| E-rank Hunter | 39 (16 / 23) | 8 years |
+| D-rank Hunter | 27 (15 / 12) | 8 years |
+| C-rank Hunter | 78 (26 / 52) | 8 years |
+| B-rank Hunter | 81 (32 / 49) | 9 years |
+| A-rank Hunter | 60 (30 / 30) | 8 years |
+| S-rank Hunter | 86 (42 / 44) | 8 years |
+
+A long Hunter life finishes 60 to 90 quests and still leaves 100 for the next lives, the other
+classes, the other houses and the crises it was too young or too low for.
+
 ## People, their stories and the world's events
 
 A life is not the same cards twice (`Games/BitLeveling/Roster.luau`, `Events/Npc_*.luau`,
@@ -1647,6 +1800,7 @@ lune run tests/mana_check                       # MP instead of Willpower and Sa
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server
 lune run tests/events_check                     # every live event start to end on a live server: waves, the world boss, storms, surges, red alarms, the cines, the events HUD
 lune run tests/chapters_check 16                # the Hunter's Chapters: every Gate whole, every line said, world lines, words; lives meet them in order
+lune run tests/journey_check 2                  # the Hunter's Journey: 187 quests resolve, gating, the crises, the legacy, the book; whole lives' pacing (N lives a route)
 lune run tests/surnames_check                   # the Family Name spin: tiers, odds, pity, the name and trait on a new life
 lune run tests/houses_check                     # the houses behind the names: every one its own seat, words, crest, history, perk and story
 lune run tests/sfx_check                        # every button, weapon, spell, monster and Gate sound resolves; missing audio stays quiet

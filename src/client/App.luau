@@ -1892,6 +1892,12 @@ function App.start()
 			applyResponse(res)
 		end })
 	end
+	-- (the Hunter's Journey) JOURNAL on a life's screen, actions.openJournal / openLegacy (UI/Journal,
+	-- UI/LegacyBook; on partyGui, so overlayOpen counts them)
+	pcall(function()
+		local Journal = require(UI:WaitForChild("Journal", 2)) :: any
+		Journal.attach({ ctx = ctx, hud = hud, gui = partyGui, call = call, toast = toast })
+	end)
 
 	function actions.interact(relId: number, id: string, approach: string?)
 		local res = call("interact", { relId = relId, id = id, approach = approach })
@@ -2392,6 +2398,13 @@ function App.start()
 					local Forge = ui("ForgeUI")
 					if Forge then
 						Forge.open(menuHolder, call, nil)
+					end
+				end,
+				-- (the Hunter's Journey) the Legacy book between lives: the next life's perks
+				legacy = function()
+					local Book = ui("LegacyBook")
+					if Book then
+						Book.open(menuHolder, call, nil)
 					end
 				end,
 				guide = function()

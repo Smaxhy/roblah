@@ -662,6 +662,9 @@ function HW.addHistory(life: any, entry: any)
 	local gw = HW.state(life)
 	entry.year = entry.year or life.year
 	entry.age = entry.age or life.age
+	-- a serial, so readers can count past the history's cap (the Hunter's Journal does)
+	gw.hn = (gw.hn or 0) + 1
+	entry.hn = gw.hn
 	table.insert(gw.history, entry)
 	while #gw.history > HISTORY_LIMIT do
 		table.remove(gw.history, 1)
@@ -740,6 +743,8 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 	gw.byEvent[eventId] = { n = inc.n, role = role, tokens = tokens, inc = {
 		n = inc.n, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.placeName, city = inc.city,
 		outcome = inc.outcome, dead = inc.casualties, year = inc.year, district = inc.district, broke = inc.broke == true,
+		-- (the Hunter's Journal) the kind of Gate it is (Guilds.THEMES), for its history entry
+		theme = inc.theme or (if cfg and cfg.guilds and cfg.guilds.themeOf then cfg.guilds.themeOf(inc) else nil),
 		dungeon = inc.dungeon,
 	} }
 	life.flags["hw_on_" .. eventId] = true
@@ -1272,6 +1277,10 @@ function HW.afterChoice(sim: any, life: any, event: any, choice: any, report: an
 		won = won,
 		outcome = inc.outcome,
 		alive = life.alive,
+		-- (the Hunter's Journal) the card, and the kind of Gate (Guilds.THEMES)
+		ev = event.id,
+		theme = if cfgG and cfgG.guilds and cfgG.guilds.themeOf then cfgG.guilds.themeOf(inc) else nil,
+		dungeon = inc.dungeon,
 	}
 	HW.addHistory(life, entry)
 	-- a lasting mark of what this life came through: cards can wait on it
