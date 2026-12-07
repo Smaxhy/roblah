@@ -78,13 +78,19 @@ def material(rgb, kind, transparency=0.0):
 
 # ── meshes in Roblox space (unit cube), made once ──────────────────────────────────
 _meshes = {}
+_drapes = None
 
 
 def unit_mesh(key):
     if key in _meshes:
         return _meshes[key]
+    global _drapes
+    if _drapes is None:
+        _drapes = kit.garments()  # (the draped garments: kit.py's ninth set, out/garments.json)
     if key in kit.ROLES:
         me = kit.build_mesh(key)
+    elif key in _drapes:
+        me = kit.garment_mesh(key, _drapes[key])
     else:
         me = bpy.data.meshes.new(key)
         if key == "Ball":

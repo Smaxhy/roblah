@@ -59,7 +59,7 @@ tools/blender/run.sh                 # sets up Blender on first run, then does a
    writes each part's size, position, colour and **role** to `out/layout.json`. A role is a
    monster's head, a beast's leg, a wing, a blade, a crossguard, a pauldron, a cape...
    (`Hunter/MeshLibrary.roleOf`).
-2. `kit.py` models **one mesh per role (276)** in the part's own space, fitted to its box. Each
+2. `kit.py` models **one mesh per role (282: 276 modelled, 6 draped garments)** in the part's own space, fitted to its box. Each
    shape is built from code: rounded boxes bent, tapered and roughened; shapes turned on an axis
    for limbs, horns, tails and crystals; flat outlines for wings, blades, axe heads, shields and
    capes; and **sculpted solids** (`sdf.py`): spheres, ellipsoids, tapered capsules, rounded
@@ -277,6 +277,32 @@ ring open at the front, its ends knobbed), `goggles` (two lens cups and a bridge
 `pauldron_round`, `loop_x` for hoops and ear cuffs) or what their names give (bracers, belts,
 pouches, quivers). Without the kit every piece is drawn round: balls, discs, rings round the neck
 and head, ellipsoids (`tests/player_look_check` 9 checks no accessory is left a box).
+
+**The ninth set: draped garments (6 roles, from `garments.py`).** `robe_long`, `cloak_hooded`,
+`coat_skirt_draped` (GarmentCode's `coat_skirt`: the kit already has its own `coat_skirt` for the
+long coats), `cape_draped` (GarmentCode's `cape`), `sleeve_loose_r` and `sleeve_loose_l`. `kit.py`
+takes them from `out/garments.json` as they are (already in their unit boxes) into `kit_mesh.json`
+(and the `.gz`), `kit.json` and `kit.fbx`; `kit.py garments` puts a new `garments.json` into the
+data files alone, without modelling the kit again (`kit.fbx` gets it on the next full run). Each
+one's box on its part is `R6Rig.GARMENT[role]` (`kit.py` prints it and writes it to `kit.json`'s
+`r6.garment`; `tests/player_look_check` 10 checks they agree). R6Rig puts one on with
+`garmentOn`: a kit-only part on the garment's R6 part (a torso garment widened in X and Z for the
+build's pad), with the part-built pieces it replaces marked `CoveredBy` it, so with no kit, or a
+kit that hasn't got it, the parts show as before. Where they are worn:
+- **Long robes** (`robe = "long"`, no plate over them): `robe_long` over the skirt, its hem, panel
+  and runes. Plate over a robe keeps the part-built skirt (the drape would hide the cuirass).
+- **A robe's sleeves** (bell, layered, wide): `sleeve_loose_r` / `_l` from the shoulder.
+- **A knee-length coat** (`coatSkirt = "knee"`): `coat_skirt_draped` over the back, sides and hem.
+  The long coats keep the kit's `coat_skirt`.
+- **A robe's cloak** (`cloak = true`, the travelling robe): `cape_draped`, gathered at the shoulders.
+- **The hood-up cloak** (`back = "hood_cloak"`, new; the Wanderer's Hooded Cloak accessory wears
+  it): `cloak_hooded`, its hood up. With the kit the haircut goes under the hood (the block hair
+  that stood in for it stands in for the cloak). Under a hat or a helm it's the hooded cloak with
+  its hood down.
+
+They're static drapes on their part: a long robe or the cloak can be cut by the legs or arms in
+a stride or a swing. Each adds triangles (a robe with both sleeves is about 4,300); the heaviest
+dressed character stays under 30k (`tests/live_build_check`).
 
 **The triangle budget.** The heaviest dressed character is now a gear set (ranger S, about
 28,600 triangles, under the 30k budget; six accessories on the healer's S set, about 28,200); the bands every rig wears many of are lighter (224

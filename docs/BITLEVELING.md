@@ -1516,7 +1516,7 @@ The tabs (`Looks.TABS`):
   train), 24 bottoms, **16 shoes**, **16 gloves**, 34 colours for each piece and a trim colour.
 - **Gear by Class:** the **gear tier** (your own outfit, or your class's gear at your rank,
   growing as you rank up), a grid of every class's six sets to wear in a click, **57 armours**
-  (the 21 old ones and the 36 tier recipes), **36 back items**, the weapon, the **rank presence**
+  (the 21 old ones and the 36 tier recipes), **37 back items**, the weapon, the **rank presence**
   and the aura.
 - **Colours:** every colour on one page.
 - **Accessories:** **167** pieces in **eight slots** (below), up to **six at once**: chips for
@@ -1552,6 +1552,10 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
   two cords to the pendant; torcs and chokers are rings round the neck; eye masks ring the eyes;
   goggles have glass lenses; a halo floats as beads of light. Every piece asks for a kit mesh (the
   kit's eighth set), and without the kit is drawn round.
+- **Draped cloth** (with the kit: GarmentCode patterns sewn and draped in Blender, the kit's ninth
+  set): long robes hang from the shoulders, a robe's sleeves hang loose, knee coats have a draped
+  skirt, the travelling robe's cloak is gathered at the shoulders, and the **Wayfarer's Hood-Up
+  Cloak** (a new back item; the Wanderer's Hooded Cloak puts it on) puts its hood up over the hair.
 
 ![Each class in six accessories at once, without the kit](images/player_accessories_sets_nokit.jpg)
 
