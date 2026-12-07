@@ -186,7 +186,7 @@ function Builds.effectText(a: any): string
 		table.insert(parts, string.format("+%d max MP", t.mana))
 	end
 	if (t.manaRegen or 0) > 0 then
-		table.insert(parts, "MP back " .. pct(t.manaRegen) .. " faster")
+		table.insert(parts, "MP comes back " .. pct(t.manaRegen) .. " faster")
 	end
 	local L = a.live or {}
 	local live = {}

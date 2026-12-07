@@ -22,7 +22,7 @@
 		critDmg                      crits hit 3% harder (the city)        1 point
 		hp                           +4 max Vitality (+1.5% Health live)   1 point
 		mana                         +5 max MP                             1 point
-		regen                        MP back 3% faster                     1 point
+		regen                        MP comes back 3% faster               1 point
 		guard                        2% less damage taken                  3 points
 		rFire rFrost rLightning      3% less damage from that element in
 		rVenom rVoid                 the city; every 5 a status weaker in
@@ -641,7 +641,7 @@ function Wearables.bonusText(b: any): string
 		table.insert(parts, string.format("+%d max MP", b.mana))
 	end
 	if (b.manaRegen or 0) > 0 then
-		table.insert(parts, "MP back " .. pct(b.manaRegen) .. " faster")
+		table.insert(parts, "MP comes back " .. pct(b.manaRegen) .. " faster")
 	end
 	local els = {}
 	for el in b.resistLive or {} do

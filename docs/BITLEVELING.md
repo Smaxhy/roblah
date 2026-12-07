@@ -1176,7 +1176,7 @@ archetype adds beside you.
 | | **Warlord** · Banner Voice (CHA) | +2 Attack with CHA, +1 Attack in fights | +6% damage, +5% Health |
 | | **Vanguard** · Front Rank (default) | +1 Attack in fights, 5% less damage taken | +5% damage, +8% Health |
 | Mage | **Arcanist** · Deep Formulae (INT) | +2 Attack, +1 power per strike with INT | +12% skill damage |
-| | **Wellspring** · Bottomless Well (MP) | +2 Attack with MP, +30 max MP, MP back 20% faster | cooldowns 5% shorter |
+| | **Wellspring** · Bottomless Well (MP) | +2 Attack with MP, +30 max MP, MP comes back 20% faster | cooldowns 5% shorter |
 | | **Battlemage** · Spell-Edged Blows (STR) | +1 Attack with STR and INT | +15% to plain blows |
 | | **Starcaller** · Quick Sigils (default) | +3% hit | cooldowns 10% shorter, +3% crit |
 | Assassin | **Fortune's Edge** · Lucky Opening (LCK) | +2 Attack with LCK, +6% hit | +8% crit, crits 25% harder |
@@ -1185,15 +1185,15 @@ archetype adds beside you.
 | | **Nightblade** · Venom Habit (default) | +3% hit, +1 Attack in fights | +4% crit, +4% damage |
 | Tanker | **Bulwark** · Unmoving (VIT) | 12% less damage taken, +15 max Vitality | +15% Health |
 | | **Siegebreaker** · Shield Bash (STR) | +2 Attack with STR, 5% less damage taken | +8% damage, 10% of a blow taken goes back |
-| | **Aegis** · Mana Shell (MP) | +1 Attack with MP, 8% less damage taken, MP back 15% faster | +5% Health |
+| | **Aegis** · Mana Shell (MP) | +1 Attack with MP, 8% less damage taken, MP comes back 15% faster | +5% Health |
 | | **Stalwart** · Hold the Line (default) | 6% less damage taken, +10 max Vitality | +8% Health |
 | Ranger | **Hawkeye** · Long Sight (AGI) | +1 Attack with AGI, +4% hit | +6% crit, +6% skill damage |
 | | **Tactician** · Snare Craft (INT) | +2 Attack with INT | cooldowns 10% shorter, +6% skill damage |
 | | **Wayfinder** · Found Paths (LCK) | +2 Attack with LCK, +2% hit | +15% crystals from pickups and chests, +3% crit |
 | | **Pathfinder** · Light Feet (default) | +2% hit, +1 Attack in fights | +8% speed, blows 5% faster |
-| Healer | **Lifewarden** · Deep Mending (MP) | +2 Attack with MP, MP back 10% faster | heals 20% stronger |
+| Healer | **Lifewarden** · Deep Mending (MP) | +2 Attack with MP, MP comes back 10% faster | heals 20% stronger |
 | | **Beacon** · Rallying Light (CHA) | +2 Attack with CHA | heals 10% stronger, +5% damage |
-| | **Oracle** · Foresight (INT) | +1 Attack with INT, +3% hit, MP back 10% faster | cooldowns 10% shorter |
+| | **Oracle** · Foresight (INT) | +1 Attack with INT, +3% hit, MP comes back 10% faster | cooldowns 10% shorter |
 | | **Mender** · Steady Hands (default) | +1 Attack with MP, 5% less damage taken | heals 10% stronger |
 
 - **Spread** (3,000 forced awakenings): every archetype turns up, the most common
@@ -1220,7 +1220,7 @@ up to 60).
   draws. Face and hands pieces have no visual yet; there's no accessory of those kinds.
 - **Its stats** come from a budget set by grade and rarity (`BUDGET × RARITY_BUDGET`), spent on
   its mix: +1 to a stat per point (Strength, Agility, Intelligence, Mana, Charisma, Luck), +3 max
-  Vitality, +4 max Vitality and +1.5% Health in the city, +5 max MP, MP back 3% faster, crits 3%
+  Vitality, +4 max Vitality and +1.5% Health in the city, +5 max MP, MP comes back 3% faster, crits 3%
   harder; +1% hit chance and 2% less damage taken cost 3 points each; 3% less damage from an
   element (fire, frost, lightning, venom, void) costs 1, and every 5 points also weaken that
   element's status in a clash.
