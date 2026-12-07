@@ -422,7 +422,7 @@ return function(register, lib)
 					local g = "stalk" .. i
 					b:group(g, base, function()
 						b:rod("Stalk", base, top, 0.18, shade(flesh, 0.9), "plastic")
-						b:ball("Eyeball", 0.6, top, BONE, "plastic")
+						b:ball("EyeOrb", 0.6, top, BONE, "plastic")
 						b:ball("Iris", 0.3, { top[1], top[2], top[3] - 0.22 }, eye, eyeMat)
 						b:ball("Pupil", 0.12, { top[1], top[2], top[3] - 0.34 }, SOOT, "plastic")
 					end)
