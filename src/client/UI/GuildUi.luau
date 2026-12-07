@@ -5,10 +5,15 @@
 	the words are Games/BitLeveling/Guilds.luau's; server/HunterLive/GateAccess serves them.
 
 		GuildUi.crest(card, size)          a guild's crest from primitives: its shape (shield,
-		                                   diamond, round, hex, banner) in its colours, its letter
+		                                   diamond, round, hex, banner, star, tower, ring, leaf,
+		                                   cross) in its colours, its letter
+		GuildUi.static(id)                 a guild's own entry in GuildList (its history, motto,
+		                                   hall, officers: the long words the view leaves out)
+		GuildUi.trend(parent, points, color, size)   its reputation over the years, as a line
 		GuildUi.attach({ ctx, hud, gui, call, apply, toast })
 		                                   the pills beside PARTY, and ctx.actions.openAlerts /
-		                                   openGuild / openAuction
+		                                   openGuild / openAuction; a guild's letter (UI/
+		                                   GuildInvite) over its card when one scouts you
 		GuildUi.onPush(payload)            { gateAlert }, { gateAuction = true }, { guilds }
 		GuildUi.openAlerts(gui, call, opts { view?, apply?, toast? })   the Hunter app
 		GuildUi.close()
@@ -44,7 +49,117 @@ local function rgb(t: any, fallback: Color3): Color3
 end
 GuildUi.rgb = rgb
 
+-- a guild's own entry in Games/BitLeveling/GuildList (shared with the client): the long words
+-- (history, motto, hall, officers) the directory's short entries leave out
+local staticById: { [string]: any }? = nil
+function GuildUi.static(id: string?): any?
+	if staticById == nil then
+		staticById = {}
+		pcall(function()
+			local RS = game:GetService("ReplicatedStorage")
+			local shared = RS:FindFirstChild("LifeSim")
+			local games = shared and shared:FindFirstChild("Games")
+			local pack = games and games:FindFirstChild("BitLeveling")
+			local m = pack and pack:FindFirstChild("GuildList")
+			if m then
+				for _, def in require(m :: any) do
+					(staticById :: any)[def.id] = def
+				end
+			end
+		end)
+	end
+	return id and (staticById :: any)[id] or nil
+end
+
+-- a reputation line: { { year, rep } } drawn as segments and dots in a frame of `size`. opts:
+-- { labels = true (the first and last year, the last number), dots = true, z }
+function GuildUi.trend(parent: Instance?, points: { any }?, color: Color3, size: UDim2, opts: any?): Frame
+	opts = opts or {}
+	local z = opts.z or 1
+	local f = new("Frame", { Name = "Trend", BackgroundTransparency = 1, Size = size, ZIndex = z })
+	local plot = new("Frame", { Name = "Plot", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, if opts.labels then 14 else 2), Size = UDim2.new(1, 0, 1, if opts.labels then -30 else -4), ZIndex = z, Parent = f })
+	local pts = points or {}
+	if #pts >= 2 then
+		local lo, hi = 100, 0
+		for _, p in pts do
+			lo = math.min(lo, p[2])
+			hi = math.max(hi, p[2])
+		end
+		lo = math.max(0, lo - 6)
+		hi = math.min(100, hi + 6)
+		local span = math.max(1, hi - lo)
+		-- (drawn in the frame's own pixels once it has them; until then in a nominal 200 x 60)
+		local function draw()
+			for _, c in plot:GetChildren() do
+				c:Destroy()
+			end
+			local W = if plot.AbsoluteSize.X > 4 then plot.AbsoluteSize.X else (opts.width or 200)
+			local H = if plot.AbsoluteSize.Y > 4 then plot.AbsoluteSize.Y else (opts.height or 60)
+			local n = #pts
+			local xy = {}
+			for i, p in pts do
+				local x = (i - 1) / (n - 1) * W
+				local y = (1 - (p[2] - lo) / span) * H
+				xy[i] = Vector2.new(x, y)
+			end
+			for i = 1, n - 1 do
+				local a, b = xy[i], xy[i + 1]
+				local d = b - a
+				local mid = (a + b) / 2
+				new("Frame", {
+					Name = "Seg",
+					AnchorPoint = Vector2.new(0.5, 0.5),
+					Position = UDim2.fromOffset(mid.X, mid.Y),
+					Size = UDim2.fromOffset(d.Magnitude + 1, opts.thick or 2),
+					Rotation = math.deg(math.atan2(d.Y, d.X)),
+					BackgroundColor3 = color,
+					BorderSizePixel = 0,
+					ZIndex = z + 1,
+					Parent = plot,
+				})
+			end
+			if opts.dots ~= false then
+				for i, v in xy do
+					local last = i == n
+					new("Frame", {
+						Name = "Dot",
+						AnchorPoint = Vector2.new(0.5, 0.5),
+						Position = UDim2.fromOffset(v.X, v.Y),
+						Size = UDim2.fromOffset(if last then 8 else 5, if last then 8 else 5),
+						BackgroundColor3 = if last then WHITE else color,
+						BorderSizePixel = 0,
+						ZIndex = z + 2,
+						Parent = plot,
+					}, { new("UICorner", { CornerRadius = UDim.new(1, 0) }), new("UIStroke", { Color = color, Thickness = if last then 2 else 0, Transparency = if last then 0 else 1 }) })
+				end
+			end
+		end
+		draw()
+		plot:GetPropertyChangedSignal("AbsoluteSize"):Connect(draw)
+		if opts.labels then
+			local first, last = pts[1], pts[#pts]
+			new("TextLabel", { Name = "From", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "GATE YEAR " .. tostring(first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.faint, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "NOW · " .. tostring(last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 10, TextColor3 = color, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "Top", BackgroundTransparency = 1, Position = UDim2.new(0, 0, 0, 0), Size = UDim2.new(1, 0, 0, 12), Text = string.format("REPUTATION %d → %d", first[2], last[2]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = f })
+		end
+	end
+	if parent then
+		f.Parent = parent
+	end
+	return f
+end
+
 -- ── a crest ────────────────────────────────────────────────────────────────
+-- (where the letter sits on each shape: a shield's and a banner's a little high, a tower's low)
+local function markShift(shape: string): number
+	if shape == "shield" or shape == "banner" then
+		return -0.04
+	elseif shape == "tower" then
+		return 0.08
+	end
+	return 0
+end
+
 function GuildUi.crest(card: any, size: number?): Frame
 	local s = size or 40
 	local c1 = rgb(card and card.color, C.accent)
@@ -83,6 +198,30 @@ function GuildUi.crest(card: any, size: number?): Frame
 		elseif shape == "banner" then
 			piece(color, s * 0.62 * k, s * 0.62 * k, cx, cy - s * 0.1, 0, 0.06, z)
 			piece(color, s * 0.44 * k, s * 0.44 * k, cx, cy + s * 0.16, 45, nil, z)
+		elseif shape == "star" then
+			-- eight points: two squares, one turned
+			piece(color, s * 0.64 * k, s * 0.64 * k, cx, cy, 0, 0.04, z)
+			piece(color, s * 0.64 * k, s * 0.64 * k, cx, cy, 45, 0.04, z)
+		elseif shape == "tower" then
+			-- a keep with three battlements
+			piece(color, s * 0.62 * k, s * 0.64 * k, cx, cy + s * 0.1, 0, 0.06, z)
+			for _, dx in { -0.22, 0, 0.22 } do
+				piece(color, s * 0.15 * k, s * 0.2 * k, cx + s * dx * k, cy - s * 0.26 * k, 0, nil, z)
+			end
+		elseif shape == "ring" then
+			-- a round with four studs on its rim
+			piece(color, s * 0.84 * k, s * 0.84 * k, cx, cy, 0, 1, z)
+			if z == 1 then
+				for i = 0, 3 do
+					local a = math.rad(i * 90 + 45)
+					piece(color, s * 0.16, s * 0.16, cx + math.cos(a) * s * 0.4, cy + math.sin(a) * s * 0.4, 45, nil, z)
+				end
+			end
+		elseif shape == "leaf" then
+			piece(color, s * 0.5 * k, s * 0.92 * k, cx, cy, 35, 1, z)
+		elseif shape == "cross" then
+			piece(color, s * 0.36 * k, s * 0.9 * k, cx, cy, 0, 0.06, z)
+			piece(color, s * 0.9 * k, s * 0.36 * k, cx, cy, 0, 0.06, z)
 		else -- shield
 			piece(color, s * 0.8 * k, s * 0.56 * k, cx, cy - s * 0.12, 0, 0.12, z)
 			piece(color, s * 0.57 * k, s * 0.57 * k, cx, cy + s * 0.1, 45, 0.04, z)
@@ -94,7 +233,7 @@ function GuildUi.crest(card: any, size: number?): Frame
 		Name = "Mark",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromOffset(math.floor(s / 2), math.floor(s / 2 - (if shape == "shield" or shape == "banner" then s * 0.04 else 0))),
+		Position = UDim2.fromOffset(math.floor(s / 2), math.floor(s / 2 + markShift(shape) * s)),
 		Size = UDim2.fromOffset(s, math.floor(s * 0.46)),
 		Text = mark,
 		TextColor3 = c1:Lerp(WHITE, 0.2),
@@ -548,9 +687,29 @@ function GuildUi.attach(o: any)
 	hud.yearStrip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		guildPill.Visible = lastShow and roomy()
 	end)
+	local GuildInvite = nil
+	pcall(function()
+		GuildInvite = require(script.Parent:WaitForChild("GuildInvite", 2) :: any)
+	end)
+	local lettered: string? = nil
 	local baseSetLife = hud.setLife
 	hud.setLife = function(self: any, life: any)
 		baseSetLife(self, life)
+		-- a guild's letter: the card it comes with is answered from the letter
+		local pend = life and life.pending
+		local pid = pend and pend.id
+		if GuildInvite and (pid == "gd_recruit" or pid == "gd_poach") then
+			local key = tostring(pid) .. ":" .. tostring(life.year) .. ":" .. tostring(life.age)
+			if lettered ~= key then
+				lettered = key
+				task.spawn(function()
+					GuildInvite.show(o.gui and o.gui.Parent or o.gui, o.call, { pending = pend, answer = acts.answerCard, apply = apply, toast = o.toast, crest = GuildUi.crest })
+				end)
+			end
+		elseif GuildInvite and lettered and not pid then
+			lettered = nil
+			GuildInvite.close()
+		end
 		local hw = life and life.hw
 		local show = hw ~= nil and life.alive == true and (life.age or 0) >= 13 and not hw.beforeGates and not hw.rewritten
 		shown = show

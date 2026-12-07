@@ -904,6 +904,18 @@ function App.start()
 		end
 	end
 	ctx.actions.showDecision = ensureDecision
+	-- (UI/GuildInvite) a screen over the card that answers it: the card goes, the choice is made
+	function ctx.actions.answerCard(index: number): any
+		if closeEvent then
+			closeEvent()
+			closeEvent = nil
+		end
+		local res = call("choose", { index = index })
+		if res then
+			applyResponse(res)
+		end
+		return res
+	end
 	-- (v0.18) for tests and the mod menu: where the decision stands on this screen
 	function ctx.actions.decisionState()
 		return {
