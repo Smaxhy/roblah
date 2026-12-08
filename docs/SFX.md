@@ -1,14 +1,15 @@
 # Sound effects (BitLeveling)
 
-Everything the player hears that isn't music. There are three client modules:
+Everything the player hears that isn't music. There are four client modules:
 
 | Module | What it does |
 |---|---|
 | `src/client/Sfx.luau` | The mix: one SoundGroup per bus, compressor and EQ, and the Effects volume setting (`Sfx.setVolume`, `Sfx.getVolume`, `Sfx.onVolume`). It also plays the app's named one-shots from `Config.sfx` (`Sfx.play("click")`) and maps the legacy files (`Sfx.soundId`). |
 | `src/client/UiSounds.luau` | Every button in every GUI clicks on press and ticks softly on hover, including buttons made later. It also plays the app's named UI sounds and the spin ticker. |
 | `src/client/WorldSfx.luau` | The 3D world: weapons, magic, monsters, Gates and the city, each placed where it happens. Also the opening and the title. |
+| `src/client/AbilitySfx.luau` | Every Hunter move, beat by beat (wind-up, release, impact, tail, channel loop), the weapon buffs' procs, the combos between moves, and the skill bar's blips. It plays WorldSfx bank sounds under its own voice limits. See [AbilitySfx](#abilitysfx-every-move-proc-and-combo). |
 
-`init.client.luau` starts all three before the opening plays, so even the opening's SKIP button clicks.
+`init.client.luau` starts the first three before the opening plays, so even the opening's SKIP button clicks. `client/HunterLive` starts AbilitySfx.
 
 ## Where the sounds come from
 
@@ -89,6 +90,17 @@ WorldSfx.play(9119746598, pos)                                         -- or an 
 - Loops let go of their slot when stopped, or when the part they ride on is destroyed.
 
 **Level.** Everything plays through the `BitLevelingWorld` SoundGroup, whose level follows the player's Effects volume (`Sfx.onVolume`).
+
+**For other modules** (AbilitySfx uses these):
+
+| Call | What it does |
+|---|---|
+| `WorldSfx.voice(name, at?, opts?) -> voice?` | Plays one bank sound and hands back its voice. `opts.prio` sets how important it is (1 to 3) for this play only. |
+| `WorldSfx.stopVoice(voice, fade?)` | Fades that voice out and frees its slot. |
+| `WorldSfx.audible(name, at?)` | Whether a play would be heard: it's in range and not within 30 ms of the same sound. |
+| `WorldSfx.hushed(fn, ...)` | Runs `fn` with `WorldSfx.play` silent, so another module's stock sounds don't double. |
+| `WorldSfx.hushAt(at, s)` | Keeps `WorldSfx.play` silent at that spot for `s` seconds (at most 6), for a sound that comes later. |
+| `WorldSfx.preload(names)` | Loads those sounds' recordings in the background, once each. |
 
 ### Weapons
 
@@ -206,6 +218,142 @@ Nothing is a person screaming.
 
 The opening and the title call these: `nightWind`, `lightning`, `thunder`, `meteor`, `meteorImpact`, `debris`, `rumble`, `vanArrive`, `march`, `vanish`, `blink`, `whoosh`, `tunnel`, `taunt` and `titleSlam`.
 
+## AbilitySfx: every move, proc and combo
+
+```lua
+AbilitySfx.init({ me = player.UserId })   -- { phone = true } forces the phone budget
+AbilitySfx.cast(d)       -- fx "abilityCast": the wind-up
+AbilitySfx.play(d)       -- fx "ability": the release now; the impact where and when it lands; a tail; a channel's loop
+AbilitySfx.tick(d)       -- fx "abilityTick": a storm's bolt, a construct's blow
+AbilitySfx.proc(d, draw) -- fx "proc": a weapon buff's proc or a combo; draw (CombatFx.proc) runs with its stock sounds hushed
+AbilitySfx.dmg(d)        -- fx "dmg": one of a move's blows landing on one more foe
+AbilitySfx.cooldown(slot, left), AbilitySfx.noMana(slot)    -- the skill bar
+AbilitySfx.cue(move, beat) -> layers      -- what a beat plays: "windup", "release", "impact", "tail"
+AbilitySfx.procCue(kind, combo?) -> layers
+```
+
+All of its sounds are WorldSfx bank sounds. The 76 made for it are named `ab.*`, with 268 recordings: 263 from ProSoundEffects and 5 from Roblox. They are in the table at the end. Most are short one-shots of 0.2 to 2.5 seconds; a longer one has a `cut` fade. The channel sounds are loops. Every sound has two to six recordings, except `ab.sonic.windup`, `ab.beam.water` and `ab.beam.earth`, which have one each.
+
+### The cue map
+
+A move's sound is its **element** × its **shape** × its **tier**, played over four beats:
+
+| Beat | When | What plays |
+|---|---|---|
+| wind-up | `abilityCast`, while the move gathers | The element's own wind-up and its `magic.<el>.charge`. From C rank, a riser (`ab.charge`); from A rank and on an ultimate, the big riser (`ab.charge.big`). It fades out when the release plays. |
+| release | `ability` | The shape group's release. From B rank, the heavy release. A weapon art adds the weapon's swing and its family's flourish. An ultimate (slot G, or S rank) rings the cinematic stinger: everywhere for its caster, in place for anyone else. |
+| impact | where the move lands, when it lands (SkillFx's own timing: a projectile's distance ÷ its speed, otherwise the move's `delay`) | The group's impact, and a hit by weight: light for E-D, medium for C-B, heavy for A-S. Pillars, spikes, eruptions and meteors crack the ground. A launcher adds the launch and an aerial finisher the slam. An S rank drops the bass. Targets 2 and 3 get a lighter hit, and a move of several `hits` repeats a lighter hit up to 4 times. |
+| tail | 0.1 s after the impact; A rank, S rank and ultimates | The element's tail (fire's sizzle, thunder, a choir, debris...). After a blast, slam or burst, debris. On an ultimate, the descending sweep. |
+| channel | a beam, zone or guard (not a wall) lasting 1.2 s or more | The element's loop (a guard: `ab.ward.loop`) for as long as it lasts, up to 8 s. At most 4 loop at once. |
+
+**Elements** (each has its own wind-up, loop and tail):
+
+| Element | Wind-up | Loop |
+|---|---|---|
+| fire | Flame Licks, Rocket Amateur Model Ignite Quick Burn | Fireplace Constant Burning Flame |
+| frost | Ice Freeze Large Piece Crackles Liquid Nitro, Ice Cracks | Metallic Glow Constant Shimmering Glassy Rat... |
+| lightning | Spaceship Pre Blast Electric Charge Up Buzzy, Tesla Coil | Electrical Zap Room Constant Sparking Arcing |
+| wind | Wind Suck Backwards Swooshing Build Up | Magic Flight Constant Fast Airy Swooshing |
+| earth | Rumble Deep Whomping Swells Light Crackle, Rock Scrape | Rock Rumble Constant Scraping Movement |
+| water | Rushing Bubbles Churning Water Swell, Bubble Swells | Fire Hose Constant Water Rushing |
+| holy, life | Rising Whoosh Hissing Build Up, Shaft Of Light; life: Magic Glows Soft Clusters Of Chiming Hits | Heavenly Tone Constant Glowing Glassy Ringing |
+| void | Reverse Suck, Whooshy Magic Sucks | Magic Glow Constant Deep Fluttering Purr |
+| arcane (mana) | Magic Swirling Tone | Magic Glow Constant Swirling Tones |
+| venom | Termite Sprays Acid Hissing Bursts, Wet Suction Tube | Plasma Flow Constant Sci Fi |
+| sonic (sound) | Tone Rise Spacey Feedback Tones | Plasma Flow Constant Sci Fi |
+| physical | Knife Shing, Blade On Blade Metal Shing | (none) |
+
+**Shapes**, in groups that sound alike (`@x` is the element's WorldSfx magic cue, `#hit` the weight's hit, `#boom` the blast's):
+
+| Group | Shapes | Release | Impact |
+|---|---|---|---|
+| bolt | projectile, volley | `ab.release`, `@cast`, `ab.whoosh` | `#hit`, `@impact` |
+| beam | lance, wave, chain | `ab.beam.start`, `@beam` | `@impact`, `#hit` |
+| burst | nova, shockwave, cone | `ab.release`, `@cast` | `ab.nova`, `@nova` |
+| blast | meteor, eruption, implode, pillar, smite, spikes | `@cast`, `ab.release` | `#boom` (`ab.boom`, or `ab.boom.big` from A rank), `@explosion` |
+| strike | strike, slash | `blade.swish`, `@cast` | `#hit`, `@impact` |
+| slam | leap | `ab.dash`, `ab.launch` | `ab.slam`, `ab.crack`, `@impact` |
+| zone | rain, field, storm, orbit | `@cast`, `ab.release` | `@impact`, `ab.hit.light` |
+| guard | dome, ward, wall | `ab.shield`, `@buff` | `shield.hit`, `@buff` |
+| buff | aura, haste | `ab.buff`, `@buff` | `@buff`, `ab.charge` |
+| curse | curse | `void.whisper`, `@cast`, `ab.buff` | `void.boom`, `@impact` |
+| heal | motes, renew, cleanse | `ab.heal`, `@heal` | `heal.fall`, `@heal` |
+| dash | dash | `ab.dash`, `@cast` | `#hit`, `@impact` |
+| blink | blink | `ab.teleport`, `@cast`, `magic.poof` | `magic.poof`, `ab.teleport` |
+| taunt | taunt | `air.pound`, `shield.hit`, `ab.flourish.shield` | `ab.hit.light`, `air.pound` |
+| summon | construct | `ab.buff`, `arcane.morph`, `@cast` | `@impact`, `ab.hit` |
+
+**Tiers.** `AbilitySfx.size(tier, slot)` sets the level and the pitch: E plays at 0.84 and pitch 1.06, S at 1.14 and pitch 0.86, and slot G a little louder and lower again. An S-rank move plays more layers than an E-rank one (12 sounds against 5 in the test). Its sounds are also lower (mean PlaybackSpeed 0.84 against 1.09) and louder (1.36×).
+
+**Weapon arts** (`family`) add the family's flourish, by the family's category: blade → `ab.flourish.blade` (Sword Whip), heavy and blunt → `.heavy` (Mrtwister Huge Beefy Swishes), thrust → `.pole` (Dowel Swish), bow and crossbow → `.bow` (Arrow Pass Bys, Crossbow Movement), thrown and claw → `.knife` (Butterfly Knife), chain → `.chain` (Rope Swirl, Buggy Whip), staff → `.magic` (Magic Movement Airy Whips), fan → `.spin` (Twirl Swishes), holy → `.bell` (Church Bell Soft, Brass Bell), fist → `.fist` (Fist Hit Palm), shield → `.shield` (Shield Baton, Shield Clang).
+
+**Signature moves** (`fx`) replace any beat in `SIG`; 89 moves do. Fireball releases Fireball Pass By and lands Pyro Fire Ball Burst. Chain Lightning's impact arcs twice more with `ab.proc.chain`. Earthsplitter cracks the ground twice and scatters debris.
+
+**Procs, combos and the skill bar:**
+
+| Event | Lead sound | Recordings |
+|---|---|---|
+| proc `chain` (chain zap) | `ab.proc.chain` | Arc Zaps Phasey Short Bursts, Neon Zaps, Electric Zaps |
+| proc `burst` (nova burst) | `ab.proc.burst` | Energy Burst Growl, Magic Burst |
+| proc `mark` (mark pop) | `ab.proc.mark.set`, then `ab.proc.mark` after its hold | Electronic Blips Sharp Crystalline; Suction Pop, Synth Sparkle Tone Burst |
+| proc `echo` | `ab.proc.echo`, then two lighter swishes | Sonic Echo, Magic Tone Falling Shimmer |
+| proc `heal` (lifesteal) | `ab.proc.drain` | Whoosh Suction, Sci Fi Reverse Suck Close |
+| proc `shield` (ward) | `ab.proc.ward` | Shield Impacts, Gong Whoosh |
+| proc `execute` | `ab.proc.execute`, and a heavy hit | Gavel Hits Big Impacts, Synth Lightning Crack |
+| proc `slash` (finisher) | `ab.proc.finisher` | Synth Whip Crack, Doppler Whooshes Crackly |
+| combo `shatter` (lightning on a frozen foe) | `ab.combo.shatter` | Ice Block Drop To Concrete Shatter |
+| combo `spread` (wind on a burning foe) | `ab.combo.spread` | Kerosene Explosion, Gas Fire Explosion |
+| combo `aerial` (an aerial finisher) | `ab.aerial` | Whoosh Slam |
+| a launcher's impact | `ab.launch` | Catapult Launch (Roblox), Air Whoosh High End Ascending |
+| a move ready again (cooldowns of 1.5 s or more) | `ab.ui.ready`, `ab.ui.ready.chime`, pitched by slot | Roblox_UI_Indicator, Roblox GUI - Notification High (Roblox); Synth Chime Single |
+| not enough mana | `ab.ui.nomana`, `ab.ui.fizzle` | Roblox GUI - Negative, Roblox_UI_Whistle_Low (Roblox); Squelch Beep, Power Down |
+
+The server marks a combo with `combo` on its proc event (`aerial`, `shatter`, `spread`). CombatFx.proc still draws every proc, but with its stock sounds hushed, so nothing plays twice.
+
+### The mix
+
+| Limit | Value |
+|---|---|
+| Ability sounds at once (`VOICES`) | 24 of WorldSfx's 40; 16 on a phone |
+| Priority | 3: an ultimate, an A or S-rank move, your own combos and executes. 2: a C or B-rank move, any move of yours, your procs, another Hunter's combo or execute. 1: the rest. |
+| When full | The new sound stops the oldest of the least important, but never one more important than itself. Otherwise it isn't played. A sound too far away to hear never takes a slot. |
+| The same cue | at most 4 a second (`PER_SECOND`); chain zaps 6; a bass drop 1 |
+| One Hunter's moves | at most 16 layers a second (`CASTER_PER_SECOND`); 12 on a phone |
+| Ducking | For 2.6 s after an ultimate is released (yours, or one within 180 studs of the camera), every ability sound below priority 3 plays at 55%. |
+| Loops | 4 channels at once |
+| Bass drop | `ab.bassdrop` at volume 0.55. The test's loudest was 0.53. A phone adds a mid boom, because a phone speaker drops the sub. |
+
+Everything plays in the `BitLevelingWorld` SoundGroup, so the Effects volume setting covers it, and Reduced motion never mutes a sound. Only 7 sounds preload (`ab.release`, `ab.whoosh`, `ab.hit`, `ab.hit.light`, `ab.charge`, `ab.ui.ready`, `ab.ui.nomana`). The rest load the first time they play.
+
+**A six-Hunter fight** (the test's burst: 6 Hunters, 20 rounds of a move and 2 procs each, plus 4 ultimates):
+
+| Result | Value |
+|---|---|
+| Layers played | 251 |
+| Peak ability voices | 24 of 24 |
+| Peak world voices | 32 of 40 |
+| Stopped early to make room | 203 |
+| Not played (no room) | 289: 203 small, 86 mid, 0 big |
+| Held by the 16-a-second limit per Hunter | 465 |
+| Held by the per-cue limit | 76 |
+| Ducked | 462 |
+| Loops | 22 |
+| Dropped by WorldSfx | 0 |
+
+On a phone the peak is 16 of 16. Twenty chain zaps in one second play 6, and five S-rank landings at once play one bass drop.
+
+### Where it's hooked
+
+All the hooks are small edits in `client/HunterLive`, each marked `-- (sfx)`:
+- It requires AbilitySfx and inits it. If AbilitySfx doesn't load, every sound plays as before.
+- SkillFx's `ctx.sound` stays quiet while AbilitySfx is there.
+- `onFx` hands `ability`, `abilityTick` and `abilityCast` to AbilitySfx after SkillFx draws them.
+- `proc` goes through `AbilitySfx.proc(d, CombatFx.proc)`.
+- `COMBAT_FX.dmg` calls `dmg`.
+- The skill bar's no-mana paths call `noMana`, and a cooldown from the server calls `cooldown`.
+
+`server/HunterLive`'s `procFx` passes `combo`. SkillFx, CombatFx and WeaponFx are unchanged.
+
 ## Wired in
 
 **`client/WeaponFx`**
@@ -214,7 +362,7 @@ The opening and the title call these: `nightWind`, `lightning`, `thunder`, `mete
 - `equip` plays the draw (with a ding for a Shiny weapon).
 - `opts.sound = false` silences any of them.
 
-**`client/HunterLive`.** The `sound(id, at, volume, pitch, opts)` helper takes a WorldSfx name or an asset id. The old `rbxasset://sounds/*.wav` constants SkillFx passes play the bank's sound for what they were used for, so every SkillFx move already makes a real sound. In `onFx`:
+**`client/HunterLive`.** The `sound(id, at, volume, pitch, opts)` helper takes a WorldSfx name or an asset id. The old `rbxasset://sounds/*.wav` constants SkillFx passes play the bank's sound for what they were used for, so every SkillFx move already makes a real sound. While AbilitySfx is loaded, it plays the moves', procs' and skill bar's sounds instead (see [Where it's hooked](#where-its-hooked)). In `onFx`:
 
 | fx | What plays |
 |---|---|
@@ -235,6 +383,8 @@ The Gate's siren is a real looped wail riding on the Gate. The siren handle take
 These are files this stream doesn't own. Each change is a few lines, and each one is safe if WorldSfx is missing.
 
 ### SkillFx: the move's own element and shape
+
+**Done another way.** AbilitySfx now plays every move's sound from HunterLive, and SkillFx's `ctx.sound` stays quiet while AbilitySfx is loaded. So nothing in SkillFx needs to change. The notes below are for a build without AbilitySfx.
 
 SkillFx already calls `ctx.sound(id, at, volume, pitch)`, the HunterLive helper, which takes WorldSfx names. Add one line at the end of each of the three entry points.
 
@@ -341,6 +491,7 @@ if WorldSfx then WorldSfx.gate("close", g.center.Position, { rank = g.rank }) en
 lune run tests/sfx_check             # UI buttons, every WorldSfx category, plays, ids, failures, the mix, loops,
                                      # then tests/cutscene_check and tests/title_check as their own runs
 lune run tests/sfx_check -- quick    # without those two
+lune run tests/ability_sfx_check     # AbilitySfx: every move's beats, procs, combos, the bank, tiers, the voice limits, the mix
 python3 tools/sfx/verify_ids.py      # every id against the Creator Store (network)
 python3 tools/sfx/verify_ids.py --table
 ```
@@ -672,5 +823,273 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `wind.night` | 9114228774 | Eerie Wind Constant 1 (SFX) | ProSoundEffects | 36 |
 | `car.approach` | 9125349932 | 2001 Volkswagen Beetle Second Gear Approach  (SFX) | ProSoundEffects | 18 |
 | `steps.march` | `rbxasset://sounds/action_footsteps_plastic.mp3` | action_footsteps_plastic.mp3 | built into the client | |
+| `ab.charge` | 9117884922 | Power Up Sweeteners 11 (SFX) | ProSoundEffects | 1 |
+| `ab.charge` | 9117885418 | Power Up Sweeteners 15 (SFX) | ProSoundEffects | 2 |
+| `ab.charge` | 9117887494 | Power Up Sweeteners 6 (SFX) | ProSoundEffects | 1 |
+| `ab.charge` | 9119816546 | Synth Power Up Multi Tone Wind Ups Rise 2 (SFX) | ProSoundEffects | 3 |
+| `ab.charge` | 9119816710 | Synth Power Up Multi Tone Wind Ups Rise 2 (SFX) | ProSoundEffects | 3 |
+| `ab.charge` | 9117297596 | Phasey Synth Power Up High Pitched Rise 3 (SFX) | ProSoundEffects | 4 |
+| `ab.charge.big` | 9125973034 | Spaceship Blast High Pitch Energy Charge Up  (SFX) | ProSoundEffects | 2 |
+| `ab.charge.big` | 9125973263 | Spaceship Blast High Pitch Energy Charge Up  (SFX) | ProSoundEffects | 2 |
+| `ab.charge.big` | 9126102843 | Time Warp Searing Build Up Large Suck Rumble (SFX) | ProSoundEffects | 3 |
+| `ab.charge.big` | 9120285727 | Tubular Whoosh Suck Explosive Rise Roar 1 (SFX) | ProSoundEffects | 3 |
+| `ab.charge.big` | 9120286441 | Tubular Whoosh Suck Explosive Rise Roar 3 (SFX) | ProSoundEffects | 4 |
+| `ab.fire.windup` | 9114463410 | Flame Licks 10 (SFX) | ProSoundEffects | 2 |
+| `ab.fire.windup` | 9114463010 | Flame Licks 5 (SFX) | ProSoundEffects | 2 |
+| `ab.fire.windup` | 9114463219 | Flame Licks 8 (SFX) | ProSoundEffects | 2 |
+| `ab.fire.windup` | 9118591176 | Rocket Amateur Model Ignite Quick Burn 1 (SFX) | ProSoundEffects | 2 |
+| `ab.frost.windup` | 9125611419 | Ice Freeze Large Piece Crackles Liquid Nitro (SFX) | ProSoundEffects | 2 |
+| `ab.frost.windup` | 9114858775 | Ice Cracks 3 (SFX) | ProSoundEffects | 8 |
+| `ab.frost.windup` | 9116420641 | Magic Tone Tonal Shimmer Shaking Rattle 2 (SFX) | ProSoundEffects | 5 |
+| `ab.volt.windup` | 9125980435 | Spaceship Pre Blast Electric Charge Up Buzzy (SFX) | ProSoundEffects | 1 |
+| `ab.volt.windup` | 9125980459 | Spaceship Pre Blast Electric Charge Up Buzzy (SFX) | ProSoundEffects | 2 |
+| `ab.volt.windup` | 9126001417 | Static Squeaky Bursts Sharp Electric Charge  (SFX) | ProSoundEffects | 4 |
+| `ab.volt.windup` | 9119992532 | Tesla Coil 3 (SFX) | ProSoundEffects | 1 |
+| `ab.wind.windup` | 9120767614 | Wind Suck Backwards Swooshing Build Up 1 (SFX) | ProSoundEffects | 3 |
+| `ab.wind.windup` | 9120768064 | Wind Suck Backwards Swooshing Build Up 2 (SFX) | ProSoundEffects | 2 |
+| `ab.wind.windup` | 9120768247 | Wind Suck Backwards Swooshing Build Up 4 (SFX) | ProSoundEffects | 2 |
+| `ab.wind.windup` | 9120183891 | Tone Rise Windy Suck Ripping Funnel Of Air 4 (SFX) | ProSoundEffects | 5 |
+| `ab.earth.windup` | 9118748998 | Rumble Deep Whomping Swells Light Crackle 2 (SFX) | ProSoundEffects | 2 |
+| `ab.earth.windup` | 9118749296 | Rumble Deep Whomping Swells Light Crackle 6 (SFX) | ProSoundEffects | 2 |
+| `ab.earth.windup` | 9118664646 | Rock Scrape Deep Grinding Impacts 2 (SFX) | ProSoundEffects | 2 |
+| `ab.earth.windup` | 9118664620 | Rock Scrape Deep Grinding Impacts 3 (SFX) | ProSoundEffects | 2 |
+| `ab.water.windup` | 9125890619 | Rushing Bubbles Churning Water Swell In Out  (SFX) | ProSoundEffects | 5 |
+| `ab.water.windup` | 9125890982 | Rushing Bubbles Churning Water Swell In Out  (SFX) | ProSoundEffects | 5 |
+| `ab.water.windup` | 9113604994 | Bubble Swells Underwater Pass Bys Pulsing 3 (SFX) | ProSoundEffects | 4 |
+| `ab.water.windup` | 9125337823 | Bubbles Big Deep Bloop Swells Slow Pass Bys  (SFX) | ProSoundEffects | 4 |
+| `ab.holy.windup` | 9125805383 | Rising Whoosh Hissing Build Up Ascending Swo (SFX) | ProSoundEffects | 2 |
+| `ab.holy.windup` | 9125805390 | Rising Whoosh Hissing Build Up Ascending Swo (SFX) | ProSoundEffects | 1 |
+| `ab.holy.windup` | 9119030632 | Shaft Of Light 2 (SFX) | ProSoundEffects | 2 |
+| `ab.holy.windup` | 9119031439 | Shaft Of Light 4 (SFX) | ProSoundEffects | 3 |
+| `ab.void.windup` | 9118159031 | Reverse Suck 1 (SFX) | ProSoundEffects | 2 |
+| `ab.void.windup` | 9118159097 | Reverse Suck 3 (SFX) | ProSoundEffects | 2 |
+| `ab.void.windup` | 9120747429 | Whooshy Magic Sucks Somewhat Phasey 6 (SFX) | ProSoundEffects | 2 |
+| `ab.void.windup` | 9120747424 | Whooshy Magic Sucks Somewhat Phasey 7 (SFX) | ProSoundEffects | 2 |
+| `ab.arcane.windup` | 9116408442 | Magic Swirling Tone 1 (SFX) | ProSoundEffects | 4 |
+| `ab.arcane.windup` | 9116409128 | Magic Swirling Tone 3 (SFX) | ProSoundEffects | 4 |
+| `ab.arcane.windup` | 9126077155 | Synth Suck Reverse Hissy Burst Short Build A (SFX) | ProSoundEffects | 3 |
+| `ab.arcane.windup` | 9126077175 | Synth Suck Reverse Hissy Burst Short Build A (SFX) | ProSoundEffects | 2 |
+| `ab.venom.windup` | 9119991431 | Termite Sprays Acid Hissing Bursts 1 (SFX) | ProSoundEffects | 3 |
+| `ab.venom.windup` | 9119991609 | Termite Sprays Acid Hissing Bursts 2 (SFX) | ProSoundEffects | 3 |
+| `ab.venom.windup` | 9120653018 | Wet Suction Tube Goopy Suction 12 (SFX) | ProSoundEffects | 2 |
+| `ab.venom.windup` | 9120652576 | Wet Suction Tube Goopy Suction 6 (SFX) | ProSoundEffects | 2 |
+| `ab.steel.windup` | 9116197044 | Knife Shing 102 (SFX) | ProSoundEffects | 1 |
+| `ab.steel.windup` | 9116197252 | Knife Shing 202 (SFX) | ProSoundEffects | 1 |
+| `ab.steel.windup` | 9113450908 | Blade On Blade Metal Shing Zuzzy Scrape 11 (SFX) | ProSoundEffects | 1 |
+| `ab.steel.windup` | 9113450682 | Blade On Blade Metal Shing Zuzzy Scrape 9 (SFX) | ProSoundEffects | 1 |
+| `ab.steel.windup` | 9116191964 | Knife Fast Scraping Draws Pull Out 15 (SFX) | ProSoundEffects | 1 |
+| `ab.sonic.windup` | 9126135028 | Tone Rise Spacey Feedback Tones Reverberant  (SFX) | ProSoundEffects | 3 |
+| `ab.life.windup` | 9116395089 | Magic Glows Soft Clusters Of Chiming Hits 4 (SFX) | ProSoundEffects | 2 |
+| `ab.life.windup` | 9116395179 | Magic Glows Soft Clusters Of Chiming Hits 6 (SFX) | ProSoundEffects | 3 |
+| `ab.life.windup` | 9125524869 | Electro Bubbles Synthy Spins Ascending Tones (SFX) | ProSoundEffects | 2 |
+| `ab.release` | 9125645888 | Magic Whooshes Growly Magic Whooshes Airy Gu (SFX) | ProSoundEffects | 2 |
+| `ab.release` | 9125645907 | Magic Whooshes Growly Magic Whooshes Airy Gu (SFX) | ProSoundEffects | 3 |
+| `ab.release` | 9125624258 | Layered Rips High End Short Energy Bursts Sp (SFX) | ProSoundEffects | 1 |
+| `ab.release` | 9125624388 | Layered Rips High End Short Energy Bursts Sp (SFX) | ProSoundEffects | 1 |
+| `ab.release.heavy` | 9114314786 | Energy Blasts 12 (SFX) | ProSoundEffects | 3 |
+| `ab.release.heavy` | 9114314919 | Energy Blasts 14 (SFX) | ProSoundEffects | 3 |
+| `ab.release.heavy` | 9114315037 | Energy Blasts 16 (SFX) | ProSoundEffects | 3 |
+| `ab.release.heavy` | 9118879147 | Searing Blast 3 (SFX) | ProSoundEffects | 2 |
+| `ab.release.heavy` | 9118879349 | Searing Blast 7 (SFX) | ProSoundEffects | 2 |
+| `ab.whoosh` | 9116411491 | Magic Swoosh Fast Zooming Pass Bys 15 (SFX) | ProSoundEffects | 3 |
+| `ab.whoosh` | 9116414593 | Magic Swoosh Fast Zooming Pass Bys 18 (SFX) | ProSoundEffects | 3 |
+| `ab.whoosh` | 9116415609 | Magic Swoosh Fast Zooming Pass Bys 28 (SFX) | ProSoundEffects | 2 |
+| `ab.whoosh` | 9120989040 | Zip Bys Airy Rips 19 (SFX) | ProSoundEffects | 1 |
+| `ab.whoosh` | 9120995177 | Zip Bys Airy Rips 52 (SFX) | ProSoundEffects | 0 |
+| `ab.whoosh.big` | 9126232408 | Whoosh Phased Fast Sizzling Whomping Pass By (SFX) | ProSoundEffects | 4 |
+| `ab.whoosh.big` | 9126232410 | Whoosh Phased Fast Sizzling Whomping Pass By (SFX) | ProSoundEffects | 5 |
+| `ab.whoosh.big` | 9119227893 | Slow Whoosh Beefy Airy Pass By 2 (SFX) | ProSoundEffects | 1 |
+| `ab.whoosh.big` | 9119228137 | Slow Whoosh Beefy Airy Pass By 6 (SFX) | ProSoundEffects | 1 |
+| `ab.hit.light` | 9119062782 | Sharp Punch 12 (SFX) | ProSoundEffects | 2 |
+| `ab.hit.light` | 9119061383 | Sharp Punch 5 (SFX) | ProSoundEffects | 3 |
+| `ab.hit.light` | 9119061747 | Sharp Punch 9 (SFX) | ProSoundEffects | 3 |
+| `ab.hit.light` | 9117970964 | Punch Some Crack 7 (SFX) | ProSoundEffects | 2 |
+| `ab.hit` | 9117969584 | Punch Kit Beefy Hit 1 (SFX) | ProSoundEffects | 0 |
+| `ab.hit` | 9117969990 | Punch Kit Beefy Hit 6 (SFX) | ProSoundEffects | 1 |
+| `ab.hit` | 9117970227 | Punch Kit Beefy Hit 8 (SFX) | ProSoundEffects | 0 |
+| `ab.hit` | 9113964719 | Cracky Punch 1 (SFX) | ProSoundEffects | 1 |
+| `ab.hit` | 9113965059 | Cracky Punch 10 (SFX) | ProSoundEffects | 1 |
+| `ab.hit.heavy` | 9125401090 | Boom Impact Deep Distant Thumping Hits Boomi (SFX) | ProSoundEffects | 3 |
+| `ab.hit.heavy` | 9125401225 | Boom Impact Deep Distant Thumping Hits Boomi (SFX) | ProSoundEffects | 3 |
+| `ab.hit.heavy` | 9116907550 | Metal Whomps Deep Pounding Impacts 3 (SFX) | ProSoundEffects | 1 |
+| `ab.hit.heavy` | 9116329674 | Low Impacts 1 (SFX) | ProSoundEffects | 2 |
+| `ab.hit.heavy` | 9116329922 | Low Impacts 3 (SFX) | ProSoundEffects | 2 |
+| `ab.hit.heavy` | 9114036511 | Deep Impacts 7 (SFX) | ProSoundEffects | 1 |
+| `ab.boom` | 9114362615 | Explosions 1 (SFX) | ProSoundEffects | 2 |
+| `ab.boom` | 9114362774 | Explosions 5 (SFX) | ProSoundEffects | 2 |
+| `ab.boom` | 9114362114 | Explosions 8 (SFX) | ProSoundEffects | 3 |
+| `ab.boom` | 9117982449 | Pyro Explosion 1 (SFX) | ProSoundEffects | 2 |
+| `ab.boom.big` | 9117876319 | Power Explosions Big Heavy Searing Boom 1 (SFX) | ProSoundEffects | 5 |
+| `ab.boom.big` | 9117876774 | Power Explosions Big Heavy Searing Boom 2 (SFX) | ProSoundEffects | 5 |
+| `ab.boom.big` | 9126102397 | Time Warp Big Explosion Blast Boom Tonal Tai (SFX) | ProSoundEffects | 6 |
+| `ab.boom.big` | 9126102402 | Time Warp Big Explosion Blast Boom Tonal Tai (SFX) | ProSoundEffects | 6 |
+| `ab.nova` | 9120749463 | Wind Burst Alien Vortex Blasts 11 (SFX) | ProSoundEffects | 2 |
+| `ab.nova` | 9120749305 | Wind Burst Alien Vortex Blasts 6 (SFX) | ProSoundEffects | 2 |
+| `ab.nova` | 9120749464 | Wind Burst Alien Vortex Blasts 9 (SFX) | ProSoundEffects | 3 |
+| `ab.nova` | 9125577210 | Giant Air Blast Low Bursts Pound Many Versio (SFX) | ProSoundEffects | 2 |
+| `ab.nova` | 9125577249 | Giant Air Blast Low Bursts Pound Many Versio (SFX) | ProSoundEffects | 3 |
+| `ab.beam.start` | 9114118855 | Disintegrator Beam Blast 201 (SFX) | ProSoundEffects | 4 |
+| `ab.beam.start` | 9114119082 | Disintegrator Beam Blast 302 (SFX) | ProSoundEffects | 3 |
+| `ab.beam.start` | 9116235720 | Laser Cannon 1307 (SFX) | ProSoundEffects | 2 |
+| `ab.beam.start` | 9116233551 | Laser Cannon 703 (SFX) | ProSoundEffects | 2 |
+| `ab.beam.fire` | 9112780462 | Fireplace Constant Burning Flame 4 (SFX) | ProSoundEffects | 43 |
+| `ab.beam.fire` | 9118748093 | Rumble Constant Roar Energy Building 2 (SFX) | ProSoundEffects | 35 |
+| `ab.beam.volt` | 9125516672 | Electrical Zap Room Constant Sparking Arcing (SFX) | ProSoundEffects | 27 |
+| `ab.beam.volt` | 9125566550 | Force Field Constant Sci Fi Electrical Arcin (SFX) | ProSoundEffects | 27 |
+| `ab.beam.holy` | 9125605298 | Heavenly Tone Constant Glowing Glassy Ringin (SFX) | ProSoundEffects | 36 |
+| `ab.beam.holy` | 9113122478 | Angel Presence Cymbal Drone 3 (SFX) | ProSoundEffects | 36 |
+| `ab.beam.void` | 9116389698 | Magic Glow Constant Deep Fluttering Purr 2 (SFX) | ProSoundEffects | 37 |
+| `ab.beam.void` | 9116328633 | Low Drone Pulsing Tone Continuous 2 (SFX) | ProSoundEffects | 38 |
+| `ab.beam.arcane` | 9116392199 | Magic Glow Constant Swirling Tones 2 (SFX) | ProSoundEffects | 36 |
+| `ab.beam.arcane` | 9116392411 | Magic Glow Constant Swirling Tones 4 (SFX) | ProSoundEffects | 36 |
+| `ab.beam.water` | 9114437912 | Fire Hose Constant Water Rushing 1 (SFX) | ProSoundEffects | 27 |
+| `ab.beam.wind` | 9116385461 | Magic Flight Constant Fast Airy Swooshing 1 (SFX) | ProSoundEffects | 36 |
+| `ab.beam.wind` | 9116385460 | Magic Flight Constant Fast Airy Swooshing 2 (SFX) | ProSoundEffects | 36 |
+| `ab.beam.frost` | 9125674797 | Metallic Glow Constant Shimmering Glassy Rat (SFX) | ProSoundEffects | 34 |
+| `ab.beam.frost` | 9116390952 | Magic Glow Constant Distant Ringing Chimes 2 (SFX) | ProSoundEffects | 28 |
+| `ab.beam.earth` | 9125875511 | Rock Rumble Constant Scraping Movement Rolli (SFX) | ProSoundEffects | 34 |
+| `ab.beam.energy` | 9117405934 | Plasma Flow Constant Sci Fi 2 (SFX) | ProSoundEffects | 33 |
+| `ab.beam.energy` | 9119807693 | Synthesized Tones Energy Hum Undulating 2 (SFX) | ProSoundEffects | 34 |
+| `ab.ward.loop` | 9116386340 | Magic Force Field Constant 1 (SFX) | ProSoundEffects | 27 |
+| `ab.ward.loop` | 9116386364 | Magic Force Field Constant 2 (SFX) | ProSoundEffects | 39 |
+| `ab.buff` | 9116422021 | Magic Transformation 14 (SFX) | ProSoundEffects | 2 |
+| `ab.buff` | 9116423272 | Magic Transformation 27 (SFX) | ProSoundEffects | 2 |
+| `ab.buff` | 9116424751 | Magic Transformation 42 (SFX) | ProSoundEffects | 2 |
+| `ab.buff` | 9116426727 | Magic Transformation Oscillating Flutter 2 (SFX) | ProSoundEffects | 3 |
+| `ab.heal` | 9126072697 | Synth Sparkle Tone High Pitch Bell Tone Ding (SFX) | ProSoundEffects | 3 |
+| `ab.heal` | 9126072698 | Synth Sparkle Tone High Pitch Bell Tone Ding (SFX) | ProSoundEffects | 2 |
+| `ab.heal` | 9113122880 | Angel Sparkle 5 (SFX) | ProSoundEffects | 4 |
+| `ab.shield` | 9125643524 | Magic Tone Sharp Synthesized Ringing Bursts  (SFX) | ProSoundEffects | 2 |
+| `ab.shield` | 9125643566 | Magic Tone Sharp Synthesized Ringing Bursts  (SFX) | ProSoundEffects | 3 |
+| `ab.shield` | 9114621053 | Glowing Start And Stop Fluttery Bys 1 (SFX) | ProSoundEffects | 3 |
+| `ab.shield` | 9114622474 | Glowing Start And Stop Fluttery Bys 2 (SFX) | ProSoundEffects | 2 |
+| `ab.dash` | 9114374050 | Fast Pass By Airy Whooshes Windy 10 (SFX) | ProSoundEffects | 2 |
+| `ab.dash` | 9114373678 | Fast Pass By Airy Whooshes Windy 4 (SFX) | ProSoundEffects | 1 |
+| `ab.dash` | 9120704978 | Whooshes Fast Wipes Quick Airy Slices 3 (SFX) | ProSoundEffects | 0 |
+| `ab.dash` | 9114890978 | Jump Swish 1 (SFX) | ProSoundEffects | 1 |
+| `ab.dash` | 9114890995 | Jump Swish 2 (SFX) | ProSoundEffects | 1 |
+| `ab.teleport` | 9125634964 | Magical Exit Sparkling Pass Bys Clinking Chi (SFX) | ProSoundEffects | 4 |
+| `ab.teleport` | 9125635005 | Magical Exit Sparkling Pass Bys Clinking Chi (SFX) | ProSoundEffects | 5 |
+| `ab.teleport` | 9125647528 | Magic Zoom Up Sharp Tubular Whoosh Fast Hiss (SFX) | ProSoundEffects | 1 |
+| `ab.teleport` | 9125647857 | Magic Zoom Up Sharp Tubular Whoosh Fast Hiss (SFX) | ProSoundEffects | 1 |
+| `ab.teleport` | 9120436665 | Vision Transition 2 (SFX) | ProSoundEffects | 3 |
+| `ab.slam` | 9119602547 | Statue Drop 1 (SFX) | ProSoundEffects | 2 |
+| `ab.slam` | 9119602723 | Statue Drop 4 (SFX) | ProSoundEffects | 2 |
+| `ab.slam` | 9119186658 | Slab Drop Debris 4 (SFX) | ProSoundEffects | 2 |
+| `ab.slam` | 9114664889 | Grounder Hard Impact Ground 1 (SFX) | ProSoundEffects | 2 |
+| `ab.slam` | 9125893684 | Sandy Whoosh Impact Big Earth Crumble Groan  (SFX) | ProSoundEffects | 4 |
+| `ab.crack` | 9119049816 | Shale Break Low End Crackling Rock 2 (SFX) | ProSoundEffects | 3 |
+| `ab.crack` | 9119050770 | Shale Break Low End Crackling Rock 5 (SFX) | ProSoundEffects | 2 |
+| `ab.crack` | 9119050232 | Shale Break Low End Crackling Rock 8 (SFX) | ProSoundEffects | 1 |
+| `ab.crack` | 9118585294 | Rock Cracks Big Boulder Hits 5 (SFX) | ProSoundEffects | 2 |
+| `ab.crack` | 9118585691 | Rock Cracks Big Boulder Hits 9 (SFX) | ProSoundEffects | 2 |
+| `ab.debris` | 9114221908 | Earthquake Debris Rock Bursts Scattering 2 (SFX) | ProSoundEffects | 6 |
+| `ab.debris` | 9114222042 | Earthquake Debris Rock Bursts Scattering 4 (SFX) | ProSoundEffects | 7 |
+| `ab.debris` | 9125884515 | Rocks Tumble Falling Down Cliff Grit Scatter (SFX) | ProSoundEffects | 2 |
+| `ab.ult.stinger` | 9120052909 | Time Breach Sting 1 (SFX) | ProSoundEffects | 3 |
+| `ab.ult.stinger` | 9120052976 | Time Breach Sting 2 (SFX) | ProSoundEffects | 6 |
+| `ab.ult.stinger` | 9114023924 | Cymbal Sting 3 (SFX) | ProSoundEffects | 5 |
+| `ab.ult.stinger` | 9114630450 | Gong Hit Resonant Trail 3 (SFX) | ProSoundEffects | 4 |
+| `ab.bassdrop` | 9119661508 | Sub Boom Slapback Element 2 (SFX) | ProSoundEffects | 5 |
+| `ab.bassdrop` | 9126009541 | Subwoofer Impact Deep Rumbling Pops Booming  (SFX) | ProSoundEffects | 2 |
+| `ab.bassdrop` | 9126009582 | Subwoofer Impact Deep Rumbling Pops Booming  (SFX) | ProSoundEffects | 2 |
+| `ab.bassdrop` | 9113552058 | Boom Thump Rumble Deep Resonant Impact 2 (SFX) | ProSoundEffects | 4 |
+| `ab.drop.sweep` | 9126222100 | White Noise To Rumble Descending Synth Burst (SFX) | ProSoundEffects | 4 |
+| `ab.drop.sweep` | 9126223636 | White Noise To Rumble Descending Synth Burst (SFX) | ProSoundEffects | 4 |
+| `ab.flourish.blade` | 9119750538 | Sword Whip 102 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.blade` | 9119751451 | Sword Whip 401 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.blade` | 9119751891 | Sword Whip 601 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.blade` | 9119691818 | Swish Brass Rod Airy Sharp Sword 3 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.heavy` | 9117034922 | Mrtwister Huge Beefy Swishes Whipping By 13 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.heavy` | 9125959352 | Slowed Whip Swishes Whomping Airy Whoosh Bys (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.heavy` | 9119226670 | Slow Whoosh Airy Rumble Slicing Spinning 1 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.spin` | 9120297631 | Twirl Swishes Quick Bursts Spin 2 (SFX) | ProSoundEffects | 3 |
+| `ab.flourish.spin` | 9120297624 | Twirl Swishes Quick Bursts Spin 4 (SFX) | ProSoundEffects | 3 |
+| `ab.flourish.spin` | 9119705704 | Swish Spin 1 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.spin` | 9113942270 | Cord Swishes Singles Fast Many Versions 9 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.pole` | 9125495498 | Dowel Swish Bamboo Thick Midrange Leg Kicks  (SFX) | ProSoundEffects | 0 |
+| `ab.flourish.pole` | 9125495923 | Dowel Swish Bamboo Thick Midrange Leg Kicks  (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.pole` | 9114162879 | Dowel Swishes Thick Single And Multiple 7 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.bow` | 9113167812 | Arrow Pass Bys Zooming Past 1 (SFX) | ProSoundEffects | 3 |
+| `ab.flourish.bow` | 9113168252 | Arrow Pass Bys Zooming Past 8 (SFX) | ProSoundEffects | 4 |
+| `ab.flourish.bow` | 9125478990 | Crossbow Movement Slide For Pulling Bow Back (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.knife` | 9113648250 | Butterfly Knife 402 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.knife` | 9113647616 | Butterfly Knife 503 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.knife` | 9113648535 | Butterfly Knife 801 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.knife` | 9118035341 | Rake Whooshes Fast Slightly Whistling 3 (SFX) | ProSoundEffects | 3 |
+| `ab.flourish.chain` | 9118720518 | Rope Swirl Quickly Spinning In Circles 2 (SFX) | ProSoundEffects | 3 |
+| `ab.flourish.chain` | 9118723633 | Rope Zuzz Twirl Flap 3 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.chain` | 9125412075 | Buggy Whip Individual Swishes Various Versio (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.chain` | 9125412096 | Buggy Whip Individual Swishes Various Versio (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.magic` | 9116399935 | Magic Movement Airy Whips Swooshes 22 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.magic` | 9116402330 | Magic Movement Airy Whips Swooshes 57 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.magic` | 9125646705 | Magic Whooshes Pass Bys Metallic Shimmering  (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.bell` | 9113804401 | Church Bell Soft Clanking Hits 2 (SFX) | ProSoundEffects | 4 |
+| `ab.flourish.bell` | 9113583408 | Brass Bell Various Rings Long Decays 1 (SFX) | ProSoundEffects | 6 |
+| `ab.flourish.fist` | 9126046512 | Synth Air Whoosh Cheesy Karate Style Swishes (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.fist` | 9126047581 | Synth Air Whoosh Cheesy Karate Style Swishes (SFX) | ProSoundEffects | 0 |
+| `ab.flourish.fist` | 9114456620 | Fist Hit Palm 2 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.fist` | 9114457142 | Fist Hit Palm 7 (SFX) | ProSoundEffects | 0 |
+| `ab.flourish.shield` | 9119072379 | Shield Baton 1 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.shield` | 9119072674 | Shield Clang As Hit Metal Sword Hubcap 2 (SFX) | ProSoundEffects | 1 |
+| `ab.proc.chain` | 9113147430 | Arc Zaps Phasey Short Bursts 1 (SFX) | ProSoundEffects | 1 |
+| `ab.proc.chain` | 9113147515 | Arc Zaps Phasey Short Bursts 2 (SFX) | ProSoundEffects | 1 |
+| `ab.proc.chain` | 9113148134 | Arc Zaps Phasey Short Bursts 3 (SFX) | ProSoundEffects | 1 |
+| `ab.proc.chain` | 9117071740 | Neon Zaps Metallic Arcs Zaps 4 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.chain` | 9114277623 | Electric Zaps 8 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.burst` | 9114315422 | Energy Burst Growl 11 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.burst` | 9114315242 | Energy Burst Growl 6 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.burst` | 9114315271 | Energy Burst Growl 8 (SFX) | ProSoundEffects | 3 |
+| `ab.proc.burst` | 9116384799 | Magic Burst 2 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.burst` | 9116384762 | Magic Burst 4 (SFX) | ProSoundEffects | 3 |
+| `ab.proc.mark` | 9119669295 | Suction Pop 2 (SFX) | ProSoundEffects | 1 |
+| `ab.proc.mark` | 9119669065 | Suction Pop 4 (SFX) | ProSoundEffects | 0 |
+| `ab.proc.mark` | 9119669618 | Suction Pop 6 (SFX) | ProSoundEffects | 0 |
+| `ab.proc.mark` | 9126076030 | Synth Sparkle Tone High Pitch Tone Burst Pin (SFX) | ProSoundEffects | 1 |
+| `ab.proc.mark.set` | 9125530551 | Electronic Blips Sharp Crystalline Beeps Gat (SFX) | ProSoundEffects | 1 |
+| `ab.proc.mark.set` | 9125530685 | Electronic Blips Sharp Crystalline Beeps Gat (SFX) | ProSoundEffects | 1 |
+| `ab.proc.echo` | 9119382909 | Sonic Echo 1 (SFX) | ProSoundEffects | 5 |
+| `ab.proc.echo` | 9119383012 | Sonic Echo 2 (SFX) | ProSoundEffects | 5 |
+| `ab.proc.echo` | 9116418234 | Magic Tone Falling Shimmer Flanged 1 (SFX) | ProSoundEffects | 4 |
+| `ab.proc.echo` | 9116418039 | Magic Tone Falling Shimmer Flanged 4 (SFX) | ProSoundEffects | 5 |
+| `ab.proc.drain` | 9120737051 | Whoosh Suction 12 (SFX) | ProSoundEffects | 4 |
+| `ab.proc.drain` | 9120736622 | Whoosh Suction 7 (SFX) | ProSoundEffects | 4 |
+| `ab.proc.drain` | 9118808233 | Sci Fi Reverse Suck Close 1 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.drain` | 9118159435 | Reverse Suck 3 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.ward` | 9119073615 | Shield Impacts 13 (SFX) | ProSoundEffects | 0 |
+| `ab.proc.ward` | 9119074134 | Shield Impacts 19 (SFX) | ProSoundEffects | 0 |
+| `ab.proc.ward` | 9119073083 | Shield Impacts 5 (SFX) | ProSoundEffects | 0 |
+| `ab.proc.ward` | 9114631069 | Gong Whoosh 3 (SFX) | ProSoundEffects | 4 |
+| `ab.proc.execute` | 9114559395 | Gavel Hits Big Impacts Reverberant 3 (SFX) | ProSoundEffects | 1 |
+| `ab.proc.execute` | 9114559389 | Gavel Hits Big Impacts Reverberant 5 (SFX) | ProSoundEffects | 1 |
+| `ab.proc.execute` | 9126067191 | Synth Lightning Crack Sharp Some Rolling Tai (SFX) | ProSoundEffects | 2 |
+| `ab.proc.execute` | 9126067243 | Synth Lightning Crack Sharp Some Rolling Tai (SFX) | ProSoundEffects | 2 |
+| `ab.proc.finisher` | 9119854246 | Synth Whip Crack Whoosh Layer Crack 9 (SFX) | ProSoundEffects | 4 |
+| `ab.proc.finisher` | 9114158270 | Doppler Whooshes Crackly Airy Bursts 1 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.finisher` | 9114157695 | Doppler Whooshes Crackly Airy Bursts 2 (SFX) | ProSoundEffects | 2 |
+| `ab.proc.finisher` | 9126229267 | Whoosh By Fast Airy Swooshing Whipping Thuds (SFX) | ProSoundEffects | 1 |
+| `ab.combo.shatter` | 9114856016 | Ice Block Drop To Concrete Shatter 2 (SFX) | ProSoundEffects | 3 |
+| `ab.combo.shatter` | 9114855872 | Ice Block Drop To Concrete Shatter 4 (SFX) | ProSoundEffects | 3 |
+| `ab.combo.shatter` | 9114856543 | Ice Block Drop To Concrete Shatter 7 (SFX) | ProSoundEffects | 3 |
+| `ab.combo.shatter` | 9125610574 | Ice Break Small Pieces Break Fall To Concret (SFX) | ProSoundEffects | 3 |
+| `ab.combo.spread` | 9125615451 | Kerosene Explosion Whooshing Poofs Crackling (SFX) | ProSoundEffects | 1 |
+| `ab.combo.spread` | 9125616655 | Kerosene Explosion Whooshing Poofs Crackling (SFX) | ProSoundEffects | 1 |
+| `ab.combo.spread` | 9114554766 | Gas Fire Explosion 4 (SFX) | ProSoundEffects | 4 |
+| `ab.combo.spread` | 9114428863 | Fireball Pass By 2 (SFX) | ProSoundEffects | 4 |
+| `ab.launch` | 17283613561 | Catapult Launch | Roblox | 4 |
+| `ab.launch` | 9113077894 | Air Whoosh High End Ascending Short 1 (SFX) | ProSoundEffects | 3 |
+| `ab.launch` | 9113078189 | Air Whoosh High End Ascending Short 3 (SFX) | ProSoundEffects | 4 |
+| `ab.launch` | 9120734010 | Whoosh Rising Swish Airy Various Pitches 2 (SFX) | ProSoundEffects | 2 |
+| `ab.aerial` | 9120734590 | Whoosh Slam 4 (SFX) | ProSoundEffects | 5 |
+| `ab.aerial` | 9126234246 | Whoosh Slam Whoosh Bys Doppler Various Versi (SFX) | ProSoundEffects | 3 |
+| `ab.ui.ready` | 15675085146 | Roblox_UI_Indicator | Roblox | 3 |
+| `ab.ui.ready` | 17208361335 | Roblox GUI - Notification High | Roblox | 2 |
+| `ab.ui.ready.chime` | 9119802022 | Synth Chime Single Synth Tone 2 (SFX) | ProSoundEffects | 1 |
+| `ab.ui.ready.chime` | 9119802009 | Synth Chime Single Synth Tone 3 (SFX) | ProSoundEffects | 1 |
+| `ab.ui.nomana` | 17208353912 | Roblox GUI - Negative | Roblox | 0 |
+| `ab.ui.nomana` | 15675062723 | Roblox_UI_Whistle_Low | Roblox | 0 |
+| `ab.ui.fizzle` | 9119542050 | Squelch Beep Futuristic Synth Beep 11 (SFX) | ProSoundEffects | 0 |
+| `ab.ui.fizzle` | 9119540859 | Squelch Beep Futuristic Synth Beep 8 (SFX) | ProSoundEffects | 0 |
+| `ab.ui.fizzle` | 9117870863 | Power Down 4 (SFX) | ProSoundEffects | 1 |
 
-317 recordings, 310 distinct sources: 291 by ProSoundEffects, 16 by Roblox, 3 built-in files. Checked with tools/sfx/verify_ids.py on 2026-11-27.
+585 recordings, 578 distinct sources: 554 by ProSoundEffects, 21 by Roblox, 3 built-in files. Checked with tools/sfx/verify_ids.py on 2026-12-08.

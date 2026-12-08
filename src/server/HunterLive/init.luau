@@ -41,7 +41,8 @@
 		  number as its MonsterId attribute) }
 	A weapon buff going off (Hunter/WeaponBuffs; the combos between moves draw this way too):
 		{ fx = "proc", kind (burst, chain, slash, mark, heal, shield, execute, echo), element?,
-		  at = { x, y, z } | from = { x, y, z }, to = { x, y, z }, rank (1..6), player (UserId) }
+		  at = { x, y, z } | from = { x, y, z }, to = { x, y, z }, rank (1..6), player (UserId),
+		  combo? (aerial, shatter, spread: a combo between moves, drawn as that proc) }
 ]]
 
 local Players = game:GetService("Players")
@@ -1765,12 +1766,13 @@ function HunterLive.install(S)
 		end
 		return st
 	end
-	local function procFx(kind: string, element: string?, prank: number, player: Player, at: Vector3, to: Vector3?)
+	local function procFx(kind: string, element: string?, prank: number, player: Player, at: Vector3, to: Vector3?, comboName: string?)
 		local data: any = {
 			kind = kind,
 			element = if element and element ~= "none" and element ~= "physical" then element else nil,
 			rank = math.clamp(math.floor(prank), 1, 6),
 			player = player.UserId,
+			combo = comboName, -- (a combo between moves drawn this way: aerial, shatter, spread)
 		}
 		if to then
 			data.from, data.to = v3t(at), v3t(to)
@@ -1906,7 +1908,7 @@ function HunterLive.install(S)
 			mult *= COMBO.aerial
 			m.airUntil = 0
 			if mp then
-				procFx("slash", element, prank, player, mp)
+				procFx("slash", element, prank, player, mp, nil, "aerial")
 			end
 		end
 		if element == "lightning" and (m.frozenUntil or 0) > now and (m.shatterAt or 0) <= now then
@@ -1914,7 +1916,7 @@ function HunterLive.install(S)
 			m.frozenUntil = 0
 			m.shatterAt = now + COMBO.shatterCd
 			if mp then
-				procFx("burst", "frost", prank, player, mp)
+				procFx("burst", "frost", prank, player, mp, nil, "shatter")
 			end
 		end
 		if element == "wind" and mp and m.burning and m.burning.untilT > now and (m.spreadAt or 0) <= now then
@@ -1927,7 +1929,7 @@ function HunterLive.install(S)
 				local op = monsterPos(o)
 				if o ~= m and op and not o.rival and not (o.burning and o.burning.untilT > now) then
 					burnMonster(o, m.burning.dps, player, life, "fire")
-					procFx("chain", "fire", prank, player, mp, op)
+					procFx("chain", "fire", prank, player, mp, op, "spread")
 					n += 1
 				end
 			end

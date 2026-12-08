@@ -18,6 +18,12 @@
 		WorldSfx.city(event, at?, opts?)                 -- siren (loop), sirenBlip, panic, crowd,
 		                                                    radio, beep, brake, door, crystal
 		WorldSfx.loop(name, at, opts?) -> handle?        -- handle:stop(fade?), :Destroy(), :setVolume(v)
+		WorldSfx.voice(name, at?, opts?) -> voice?       -- one bank sound, for a caller that mixes for
+		                                                    itself (client/AbilitySfx; opts.prio);
+		                                                    WorldSfx.stopVoice(voice, fade?), WorldSfx.audible(name, at?)
+		WorldSfx.hushed(fn, ...), WorldSfx.hushAt(at, s) -- WorldSfx.play keeps quiet while fn runs, or
+		                                                    at that spot (AbilitySfx speaks for a proc)
+		WorldSfx.preload(names)                          -- load a few common sounds in the background
 
 	at: a Vector3 (a spot in the world), a BasePart or Attachment (the sound rides along), a
 	Model (its PrimaryPart), or nil (heard everywhere, not placed: cutscenes and the UI).
@@ -748,6 +754,443 @@ S("car.approach", { vol = 0.6, pitch = { 0.95, 1.05 }, range = 260, min = 20, cu
 S("steps.march", { vol = 0.5, pitch = { 0.92, 1.0 }, range = 120, min = 10, prio = 1, v = {
 	{ "rbxasset://sounds/action_footsteps_plastic.mp3", "action_footsteps_plastic.mp3" }, -- built in (loops)
 } })
+-- ·· abilities (client/AbilitySfx): every move's wind-up, release, impact and tail, its weapon
+-- art's flourish, the weapon buffs' procs, the combos and the skill bar's blips. Short
+-- one-shots (a long recording fades at `cut`), loops for the channels, several takes each ··
+-- the wind-ups: a charge in each element, and the risers under the big ones
+S("ab.charge", { vol = 0.45, pitch = { 0.95, 1.1 }, range = 110, cut = 2.6, v = {
+	{ 9117884922, "Power Up Sweeteners 11 (SFX)" }, -- PSE, 1.2 s
+	{ 9117885418, "Power Up Sweeteners 15 (SFX)" }, -- PSE, 1.7 s
+	{ 9117887494, "Power Up Sweeteners 6 (SFX)" }, -- PSE, 1.7 s
+	{ 9119816546, "Synth Power Up Multi Tone Wind Ups Rise 2 (SFX)" }, -- PSE, 2.7 s
+	{ 9119816710, "Synth Power Up Multi Tone Wind Ups Rise 2 (SFX)" }, -- PSE, 2.9 s
+	{ 9117297596, "Phasey Synth Power Up High Pitched Rise 3 (SFX)" }, -- PSE, 3.8 s
+} })
+S("ab.charge.big", { vol = 0.6, pitch = { 0.92, 1.02 }, range = 200, prio = 3, life = 6, v = {
+	{ 9125973034, "Spaceship Blast High Pitch Energy Charge Up  (SFX)" }, -- PSE, 2 s
+	{ 9125973263, "Spaceship Blast High Pitch Energy Charge Up  (SFX)" }, -- PSE, 2.2 s
+	{ 9126102843, "Time Warp Searing Build Up Large Suck Rumble (SFX)" }, -- PSE, 2.9 s
+	{ 9120285727, "Tubular Whoosh Suck Explosive Rise Roar 1 (SFX)" }, -- PSE, 3.1 s
+	{ 9120286441, "Tubular Whoosh Suck Explosive Rise Roar 3 (SFX)" }, -- PSE, 3.7 s
+} })
+S("ab.fire.windup", { vol = 0.5, pitch = { 0.92, 1.1 }, range = 120, v = {
+	{ 9114463410, "Flame Licks 10 (SFX)" }, -- PSE, 1.9 s
+	{ 9114463010, "Flame Licks 5 (SFX)" }, -- PSE, 1.7 s
+	{ 9114463219, "Flame Licks 8 (SFX)" }, -- PSE, 1.7 s
+	{ 9118591176, "Rocket Amateur Model Ignite Quick Burn 1 (SFX)" }, -- PSE, 1.7 s
+} })
+S("ab.frost.windup", { vol = 0.5, pitch = { 0.95, 1.12 }, range = 120, cut = 2.2, v = {
+	{ 9125611419, "Ice Freeze Large Piece Crackles Liquid Nitro (SFX)" }, -- PSE, 2.5 s
+	{ 9114858775, "Ice Cracks 3 (SFX)" }, -- PSE, 7.9 s
+	{ 9116420641, "Magic Tone Tonal Shimmer Shaking Rattle 2 (SFX)" }, -- PSE, 4.9 s
+} })
+S("ab.volt.windup", { vol = 0.5, pitch = { 0.95, 1.12 }, range = 120, cut = 2.2, v = {
+	{ 9125980435, "Spaceship Pre Blast Electric Charge Up Buzzy (SFX)" }, -- PSE, 1.4 s
+	{ 9125980459, "Spaceship Pre Blast Electric Charge Up Buzzy (SFX)" }, -- PSE, 1.8 s
+	{ 9126001417, "Static Squeaky Bursts Sharp Electric Charge  (SFX)" }, -- PSE, 3.8 s
+	{ 9119992532, "Tesla Coil 3 (SFX)" }, -- PSE, 1.4 s
+} })
+S("ab.wind.windup", { vol = 0.5, pitch = { 0.95, 1.1 }, range = 120, cut = 2.4, v = {
+	{ 9120767614, "Wind Suck Backwards Swooshing Build Up 1 (SFX)" }, -- PSE, 2.8 s
+	{ 9120768064, "Wind Suck Backwards Swooshing Build Up 2 (SFX)" }, -- PSE, 2.1 s
+	{ 9120768247, "Wind Suck Backwards Swooshing Build Up 4 (SFX)" }, -- PSE, 2.5 s
+	{ 9120183891, "Tone Rise Windy Suck Ripping Funnel Of Air 4 (SFX)" }, -- PSE, 5.2 s
+} })
+S("ab.earth.windup", { vol = 0.55, pitch = { 0.88, 1.02 }, range = 130, v = {
+	{ 9118748998, "Rumble Deep Whomping Swells Light Crackle 2 (SFX)" }, -- PSE, 2.5 s
+	{ 9118749296, "Rumble Deep Whomping Swells Light Crackle 6 (SFX)" }, -- PSE, 2.2 s
+	{ 9118664646, "Rock Scrape Deep Grinding Impacts 2 (SFX)" }, -- PSE, 1.8 s
+	{ 9118664620, "Rock Scrape Deep Grinding Impacts 3 (SFX)" }, -- PSE, 2 s
+} })
+S("ab.water.windup", { vol = 0.5, pitch = { 0.95, 1.1 }, range = 120, cut = 2.4, v = {
+	{ 9125890619, "Rushing Bubbles Churning Water Swell In Out  (SFX)" }, -- PSE, 5.2 s
+	{ 9125890982, "Rushing Bubbles Churning Water Swell In Out  (SFX)" }, -- PSE, 5.2 s
+	{ 9113604994, "Bubble Swells Underwater Pass Bys Pulsing 3 (SFX)" }, -- PSE, 3.9 s
+	{ 9125337823, "Bubbles Big Deep Bloop Swells Slow Pass Bys  (SFX)" }, -- PSE, 4 s
+} })
+S("ab.holy.windup", { vol = 0.5, pitch = { 0.97, 1.08 }, range = 130, v = {
+	{ 9125805383, "Rising Whoosh Hissing Build Up Ascending Swo (SFX)" }, -- PSE, 1.7 s
+	{ 9125805390, "Rising Whoosh Hissing Build Up Ascending Swo (SFX)" }, -- PSE, 1.2 s
+	{ 9119030632, "Shaft Of Light 2 (SFX)" }, -- PSE, 1.9 s
+	{ 9119031439, "Shaft Of Light 4 (SFX)" }, -- PSE, 2.7 s
+} })
+S("ab.void.windup", { vol = 0.55, pitch = { 0.88, 1.02 }, range = 130, v = {
+	{ 9118159031, "Reverse Suck 1 (SFX)" }, -- PSE, 2.1 s
+	{ 9118159097, "Reverse Suck 3 (SFX)" }, -- PSE, 1.8 s
+	{ 9120747429, "Whooshy Magic Sucks Somewhat Phasey 6 (SFX)" }, -- PSE, 2.4 s
+	{ 9120747424, "Whooshy Magic Sucks Somewhat Phasey 7 (SFX)" }, -- PSE, 2.3 s
+} })
+S("ab.arcane.windup", { vol = 0.5, pitch = { 0.95, 1.1 }, range = 120, cut = 2.4, v = {
+	{ 9116408442, "Magic Swirling Tone 1 (SFX)" }, -- PSE, 4.2 s
+	{ 9116409128, "Magic Swirling Tone 3 (SFX)" }, -- PSE, 3.6 s
+	{ 9126077155, "Synth Suck Reverse Hissy Burst Short Build A (SFX)" }, -- PSE, 3 s
+	{ 9126077175, "Synth Suck Reverse Hissy Burst Short Build A (SFX)" }, -- PSE, 2.4 s
+} })
+S("ab.venom.windup", { vol = 0.5, pitch = { 0.95, 1.15 }, range = 110, v = {
+	{ 9119991431, "Termite Sprays Acid Hissing Bursts 1 (SFX)" }, -- PSE, 2.6 s
+	{ 9119991609, "Termite Sprays Acid Hissing Bursts 2 (SFX)" }, -- PSE, 3 s
+	{ 9120653018, "Wet Suction Tube Goopy Suction 12 (SFX)" }, -- PSE, 2.5 s
+	{ 9120652576, "Wet Suction Tube Goopy Suction 6 (SFX)" }, -- PSE, 2.5 s
+} })
+S("ab.steel.windup", { vol = 0.5, pitch = { 0.95, 1.1 }, range = 110, v = {
+	{ 9116197044, "Knife Shing 102 (SFX)" }, -- PSE, 0.9 s
+	{ 9116197252, "Knife Shing 202 (SFX)" }, -- PSE, 1.1 s
+	{ 9113450908, "Blade On Blade Metal Shing Zuzzy Scrape 11 (SFX)" }, -- PSE, 0.9 s
+	{ 9113450682, "Blade On Blade Metal Shing Zuzzy Scrape 9 (SFX)" }, -- PSE, 0.8 s
+	{ 9116191964, "Knife Fast Scraping Draws Pull Out 15 (SFX)" }, -- PSE, 0.8 s
+} })
+S("ab.sonic.windup", { vol = 0.45, pitch = { 0.95, 1.1 }, range = 120, cut = 2.4, v = {
+	{ 9126135028, "Tone Rise Spacey Feedback Tones Reverberant  (SFX)" }, -- PSE, 3.4 s
+} })
+S("ab.life.windup", { vol = 0.45, pitch = { 0.98, 1.1 }, range = 110, cut = 2.4, v = {
+	{ 9116395089, "Magic Glows Soft Clusters Of Chiming Hits 4 (SFX)" }, -- PSE, 2.9 s
+	{ 9116395179, "Magic Glows Soft Clusters Of Chiming Hits 6 (SFX)" }, -- PSE, 3.8 s
+	{ 9125524869, "Electro Bubbles Synthy Spins Ascending Tones (SFX)" }, -- PSE, 1.7 s
+} })
+-- releases, projectiles and whooshes
+S("ab.release", { vol = 0.55, pitch = { 0.95, 1.12 }, range = 140, v = {
+	{ 9125645888, "Magic Whooshes Growly Magic Whooshes Airy Gu (SFX)" }, -- PSE, 2.4 s
+	{ 9125645907, "Magic Whooshes Growly Magic Whooshes Airy Gu (SFX)" }, -- PSE, 2.6 s
+	{ 9125624258, "Layered Rips High End Short Energy Bursts Sp (SFX)" }, -- PSE, 1.3 s
+	{ 9125624388, "Layered Rips High End Short Energy Bursts Sp (SFX)" }, -- PSE, 1.1 s
+} })
+S("ab.release.heavy", { vol = 0.65, pitch = { 0.9, 1.02 }, range = 180, v = {
+	{ 9114314786, "Energy Blasts 12 (SFX)" }, -- PSE, 2.7 s
+	{ 9114314919, "Energy Blasts 14 (SFX)" }, -- PSE, 3 s
+	{ 9114315037, "Energy Blasts 16 (SFX)" }, -- PSE, 2.9 s
+	{ 9118879147, "Searing Blast 3 (SFX)" }, -- PSE, 1.9 s
+	{ 9118879349, "Searing Blast 7 (SFX)" }, -- PSE, 1.6 s
+} })
+S("ab.whoosh", { vol = 0.5, pitch = { 0.95, 1.15 }, range = 130, v = {
+	{ 9116411491, "Magic Swoosh Fast Zooming Pass Bys 15 (SFX)" }, -- PSE, 2.5 s
+	{ 9116414593, "Magic Swoosh Fast Zooming Pass Bys 18 (SFX)" }, -- PSE, 2.5 s
+	{ 9116415609, "Magic Swoosh Fast Zooming Pass Bys 28 (SFX)" }, -- PSE, 2.2 s
+	{ 9120989040, "Zip Bys Airy Rips 19 (SFX)" }, -- PSE, 0.9 s
+	{ 9120995177, "Zip Bys Airy Rips 52 (SFX)" }, -- PSE, 0.9 s
+} })
+S("ab.whoosh.big", { vol = 0.6, pitch = { 0.9, 1.02 }, range = 170, cut = 2.5, v = {
+	{ 9126232408, "Whoosh Phased Fast Sizzling Whomping Pass By (SFX)" }, -- PSE, 4 s
+	{ 9126232410, "Whoosh Phased Fast Sizzling Whomping Pass By (SFX)" }, -- PSE, 4.8 s
+	{ 9119227893, "Slow Whoosh Beefy Airy Pass By 2 (SFX)" }, -- PSE, 0.7 s
+	{ 9119228137, "Slow Whoosh Beefy Airy Pass By 6 (SFX)" }, -- PSE, 0.9 s
+} })
+-- impacts by weight (light, medium, heavy)
+S("ab.hit.light", { vol = 0.5, pitch = { 1.0, 1.15 }, range = 110, max = 6, v = {
+	{ 9119062782, "Sharp Punch 12 (SFX)" }, -- PSE, 2.2 s
+	{ 9119061383, "Sharp Punch 5 (SFX)" }, -- PSE, 2.8 s
+	{ 9119061747, "Sharp Punch 9 (SFX)" }, -- PSE, 2.8 s
+	{ 9117970964, "Punch Some Crack 7 (SFX)" }, -- PSE, 2.2 s
+} })
+S("ab.hit", { vol = 0.6, pitch = { 0.94, 1.08 }, range = 140, max = 6, v = {
+	{ 9117969584, "Punch Kit Beefy Hit 1 (SFX)" }, -- PSE, 1.8 s
+	{ 9117969990, "Punch Kit Beefy Hit 6 (SFX)" }, -- PSE, 2 s
+	{ 9117970227, "Punch Kit Beefy Hit 8 (SFX)" }, -- PSE, 1.9 s
+	{ 9113964719, "Cracky Punch 1 (SFX)" }, -- PSE, 1.5 s
+	{ 9113965059, "Cracky Punch 10 (SFX)" }, -- PSE, 1.5 s
+} })
+S("ab.hit.heavy", { vol = 0.75, pitch = { 0.88, 1.0 }, range = 190, v = {
+	{ 9125401090, "Boom Impact Deep Distant Thumping Hits Boomi (SFX)" }, -- PSE, 3 s
+	{ 9125401225, "Boom Impact Deep Distant Thumping Hits Boomi (SFX)" }, -- PSE, 3 s
+	{ 9116907550, "Metal Whomps Deep Pounding Impacts 3 (SFX)" }, -- PSE, 1.1 s
+	{ 9116329674, "Low Impacts 1 (SFX)" }, -- PSE, 1.6 s
+	{ 9116329922, "Low Impacts 3 (SFX)" }, -- PSE, 1.9 s
+	{ 9114036511, "Deep Impacts 7 (SFX)" }, -- PSE, 2.2 s
+} })
+-- explosions and novas
+S("ab.boom", { vol = 0.7, pitch = { 0.92, 1.06 }, range = 200, v = {
+	{ 9114362615, "Explosions 1 (SFX)" }, -- PSE, 1.8 s
+	{ 9114362774, "Explosions 5 (SFX)" }, -- PSE, 1.7 s
+	{ 9114362114, "Explosions 8 (SFX)" }, -- PSE, 2.7 s
+	{ 9117982449, "Pyro Explosion 1 (SFX)" }, -- PSE, 2.2 s
+} })
+S("ab.boom.big", { vol = 0.85, pitch = { 0.88, 1.0 }, range = 300, min = 20, prio = 3, life = 7, v = {
+	{ 9117876319, "Power Explosions Big Heavy Searing Boom 1 (SFX)" }, -- PSE, 5.8 s
+	{ 9117876774, "Power Explosions Big Heavy Searing Boom 2 (SFX)" }, -- PSE, 6 s
+	{ 9126102397, "Time Warp Big Explosion Blast Boom Tonal Tai (SFX)" }, -- PSE, 5.8 s
+	{ 9126102402, "Time Warp Big Explosion Blast Boom Tonal Tai (SFX)" }, -- PSE, 5.8 s
+} })
+S("ab.nova", { vol = 0.65, pitch = { 0.92, 1.08 }, range = 200, v = {
+	{ 9120749463, "Wind Burst Alien Vortex Blasts 11 (SFX)" }, -- PSE, 2.1 s
+	{ 9120749305, "Wind Burst Alien Vortex Blasts 6 (SFX)" }, -- PSE, 2.2 s
+	{ 9120749464, "Wind Burst Alien Vortex Blasts 9 (SFX)" }, -- PSE, 2.7 s
+	{ 9125577210, "Giant Air Blast Low Bursts Pound Many Versio (SFX)" }, -- PSE, 2.5 s
+	{ 9125577249, "Giant Air Blast Low Bursts Pound Many Versio (SFX)" }, -- PSE, 2.5 s
+} })
+-- beams and channels: the beam's start, then a loop in its element for as long as it lasts
+S("ab.beam.start", { vol = 0.6, pitch = { 0.95, 1.08 }, range = 170, v = {
+	{ 9114118855, "Disintegrator Beam Blast 201 (SFX)" }, -- PSE, 3.7 s
+	{ 9114119082, "Disintegrator Beam Blast 302 (SFX)" }, -- PSE, 2.7 s
+	{ 9116235720, "Laser Cannon 1307 (SFX)" }, -- PSE, 2 s
+	{ 9116233551, "Laser Cannon 703 (SFX)" }, -- PSE, 2 s
+} })
+S("ab.beam.fire", { vol = 0.4, pitch = { 0.95, 1.05 }, range = 140, prio = 1, v = {
+	{ 9112780462, "Fireplace Constant Burning Flame 4 (SFX)" }, -- PSE, 42.8 s
+	{ 9118748093, "Rumble Constant Roar Energy Building 2 (SFX)" }, -- PSE, 35.2 s
+} })
+S("ab.beam.volt", { vol = 0.35, pitch = { 0.95, 1.05 }, range = 140, prio = 1, v = {
+	{ 9125516672, "Electrical Zap Room Constant Sparking Arcing (SFX)" }, -- PSE, 27 s
+	{ 9125566550, "Force Field Constant Sci Fi Electrical Arcin (SFX)" }, -- PSE, 27 s
+} })
+S("ab.beam.holy", { vol = 0.35, pitch = { 0.98, 1.04 }, range = 140, prio = 1, v = {
+	{ 9125605298, "Heavenly Tone Constant Glowing Glassy Ringin (SFX)" }, -- PSE, 36 s
+	{ 9113122478, "Angel Presence Cymbal Drone 3 (SFX)" }, -- PSE, 36 s
+} })
+S("ab.beam.void", { vol = 0.4, pitch = { 0.95, 1.02 }, range = 140, prio = 1, v = {
+	{ 9116389698, "Magic Glow Constant Deep Fluttering Purr 2 (SFX)" }, -- PSE, 36.9 s
+	{ 9116328633, "Low Drone Pulsing Tone Continuous 2 (SFX)" }, -- PSE, 38.4 s
+} })
+S("ab.beam.arcane", { vol = 0.35, pitch = { 0.97, 1.05 }, range = 140, prio = 1, v = {
+	{ 9116392199, "Magic Glow Constant Swirling Tones 2 (SFX)" }, -- PSE, 36 s
+	{ 9116392411, "Magic Glow Constant Swirling Tones 4 (SFX)" }, -- PSE, 36 s
+} })
+S("ab.beam.water", { vol = 0.4, pitch = { 0.95, 1.05 }, range = 140, prio = 1, v = {
+	{ 9114437912, "Fire Hose Constant Water Rushing 1 (SFX)" }, -- PSE, 27 s
+} })
+S("ab.beam.wind", { vol = 0.4, pitch = { 0.95, 1.05 }, range = 140, prio = 1, v = {
+	{ 9116385461, "Magic Flight Constant Fast Airy Swooshing 1 (SFX)" }, -- PSE, 36 s
+	{ 9116385460, "Magic Flight Constant Fast Airy Swooshing 2 (SFX)" }, -- PSE, 36 s
+} })
+S("ab.beam.frost", { vol = 0.35, pitch = { 0.97, 1.05 }, range = 140, prio = 1, v = {
+	{ 9125674797, "Metallic Glow Constant Shimmering Glassy Rat (SFX)" }, -- PSE, 34.4 s
+	{ 9116390952, "Magic Glow Constant Distant Ringing Chimes 2 (SFX)" }, -- PSE, 28.4 s
+} })
+S("ab.beam.earth", { vol = 0.4, pitch = { 0.95, 1.02 }, range = 140, prio = 1, v = {
+	{ 9125875511, "Rock Rumble Constant Scraping Movement Rolli (SFX)" }, -- PSE, 34 s
+} })
+S("ab.beam.energy", { vol = 0.35, pitch = { 0.97, 1.05 }, range = 140, prio = 1, v = {
+	{ 9117405934, "Plasma Flow Constant Sci Fi 2 (SFX)" }, -- PSE, 32.6 s
+	{ 9119807693, "Synthesized Tones Energy Hum Undulating 2 (SFX)" }, -- PSE, 34 s
+} })
+S("ab.ward.loop", { vol = 0.3, pitch = { 0.97, 1.05 }, range = 110, prio = 1, v = {
+	{ 9116386340, "Magic Force Field Constant 1 (SFX)" }, -- PSE, 27 s
+	{ 9116386364, "Magic Force Field Constant 2 (SFX)" }, -- PSE, 39.3 s
+} })
+-- buffs, heals and shields
+S("ab.buff", { vol = 0.5, pitch = { 0.97, 1.1 }, range = 120, cut = 2.5, v = {
+	{ 9116422021, "Magic Transformation 14 (SFX)" }, -- PSE, 1.6 s
+	{ 9116423272, "Magic Transformation 27 (SFX)" }, -- PSE, 1.6 s
+	{ 9116424751, "Magic Transformation 42 (SFX)" }, -- PSE, 1.7 s
+	{ 9116426727, "Magic Transformation Oscillating Flutter 2 (SFX)" }, -- PSE, 3.2 s
+} })
+S("ab.heal", { vol = 0.5, pitch = { 0.98, 1.08 }, range = 120, cut = 3, v = {
+	{ 9126072697, "Synth Sparkle Tone High Pitch Bell Tone Ding (SFX)" }, -- PSE, 2.8 s
+	{ 9126072698, "Synth Sparkle Tone High Pitch Bell Tone Ding (SFX)" }, -- PSE, 2.3 s
+	{ 9113122880, "Angel Sparkle 5 (SFX)" }, -- PSE, 4.4 s
+} })
+S("ab.shield", { vol = 0.55, pitch = { 0.95, 1.08 }, range = 130, cut = 2.5, v = {
+	{ 9125643524, "Magic Tone Sharp Synthesized Ringing Bursts  (SFX)" }, -- PSE, 2.2 s
+	{ 9125643566, "Magic Tone Sharp Synthesized Ringing Bursts  (SFX)" }, -- PSE, 3 s
+	{ 9114621053, "Glowing Start And Stop Fluttery Bys 1 (SFX)" }, -- PSE, 3.3 s
+	{ 9114622474, "Glowing Start And Stop Fluttery Bys 2 (SFX)" }, -- PSE, 2.1 s
+} })
+-- dashes and teleports
+S("ab.dash", { vol = 0.55, pitch = { 0.97, 1.12 }, range = 120, v = {
+	{ 9114374050, "Fast Pass By Airy Whooshes Windy 10 (SFX)" }, -- PSE, 1.8 s
+	{ 9114373678, "Fast Pass By Airy Whooshes Windy 4 (SFX)" }, -- PSE, 1.1 s
+	{ 9120704978, "Whooshes Fast Wipes Quick Airy Slices 3 (SFX)" }, -- PSE, 0.5 s
+	{ 9114890978, "Jump Swish 1 (SFX)" }, -- PSE, 1.2 s
+	{ 9114890995, "Jump Swish 2 (SFX)" }, -- PSE, 1.3 s
+} })
+S("ab.teleport", { vol = 0.55, pitch = { 0.97, 1.1 }, range = 130, cut = 2.5, v = {
+	{ 9125634964, "Magical Exit Sparkling Pass Bys Clinking Chi (SFX)" }, -- PSE, 4.2 s
+	{ 9125635005, "Magical Exit Sparkling Pass Bys Clinking Chi (SFX)" }, -- PSE, 4.9 s
+	{ 9125647528, "Magic Zoom Up Sharp Tubular Whoosh Fast Hiss (SFX)" }, -- PSE, 1.1 s
+	{ 9125647857, "Magic Zoom Up Sharp Tubular Whoosh Fast Hiss (SFX)" }, -- PSE, 0.7 s
+	{ 9120436665, "Vision Transition 2 (SFX)" }, -- PSE, 3 s
+} })
+-- slams and ground cracks
+S("ab.slam", { vol = 0.8, pitch = { 0.88, 1.02 }, range = 220, v = {
+	{ 9119602547, "Statue Drop 1 (SFX)" }, -- PSE, 2.5 s
+	{ 9119602723, "Statue Drop 4 (SFX)" }, -- PSE, 2.3 s
+	{ 9119186658, "Slab Drop Debris 4 (SFX)" }, -- PSE, 1.9 s
+	{ 9114664889, "Grounder Hard Impact Ground 1 (SFX)" }, -- PSE, 2.1 s
+	{ 9125893684, "Sandy Whoosh Impact Big Earth Crumble Groan  (SFX)" }, -- PSE, 3.9 s
+} })
+S("ab.crack", { vol = 0.7, pitch = { 0.9, 1.06 }, range = 180, v = {
+	{ 9119049816, "Shale Break Low End Crackling Rock 2 (SFX)" }, -- PSE, 2.7 s
+	{ 9119050770, "Shale Break Low End Crackling Rock 5 (SFX)" }, -- PSE, 1.5 s
+	{ 9119050232, "Shale Break Low End Crackling Rock 8 (SFX)" }, -- PSE, 1.4 s
+	{ 9118585294, "Rock Cracks Big Boulder Hits 5 (SFX)" }, -- PSE, 2.3 s
+	{ 9118585691, "Rock Cracks Big Boulder Hits 9 (SFX)" }, -- PSE, 1.7 s
+} })
+S("ab.debris", { vol = 0.55, pitch = { 0.92, 1.05 }, range = 160, life = 6, v = {
+	{ 9114221908, "Earthquake Debris Rock Bursts Scattering 2 (SFX)" }, -- PSE, 5.7 s
+	{ 9114222042, "Earthquake Debris Rock Bursts Scattering 4 (SFX)" }, -- PSE, 6.9 s
+	{ 9125884515, "Rocks Tumble Falling Down Cliff Grit Scatter (SFX)" }, -- PSE, 2.2 s
+} })
+-- an ultimate's cinematic stinger, and the bass drop under an S-rank's landing (kept level:
+-- the group's compressor holds it, and AbilitySfx plays it at most once a second)
+S("ab.ult.stinger", { vol = 0.6, pitch = { 0.98, 1.02 }, range = 400, min = 40, prio = 3, life = 8, v = {
+	{ 9120052909, "Time Breach Sting 1 (SFX)" }, -- PSE, 3.2 s
+	{ 9120052976, "Time Breach Sting 2 (SFX)" }, -- PSE, 5.7 s
+	{ 9114023924, "Cymbal Sting 3 (SFX)" }, -- PSE, 4.9 s
+	{ 9114630450, "Gong Hit Resonant Trail 3 (SFX)" }, -- PSE, 6.1 s
+} })
+S("ab.bassdrop", { vol = 0.55, pitch = { 0.97, 1.03 }, range = 400, min = 40, prio = 3, life = 6, v = {
+	{ 9119661508, "Sub Boom Slapback Element 2 (SFX)" }, -- PSE, 4.7 s
+	{ 9126009541, "Subwoofer Impact Deep Rumbling Pops Booming  (SFX)" }, -- PSE, 1.7 s
+	{ 9126009582, "Subwoofer Impact Deep Rumbling Pops Booming  (SFX)" }, -- PSE, 1.8 s
+	{ 9113552058, "Boom Thump Rumble Deep Resonant Impact 2 (SFX)" }, -- PSE, 3.7 s
+} })
+S("ab.drop.sweep", { vol = 0.45, pitch = { 0.97, 1.03 }, range = 300, min = 30, life = 6, v = {
+	{ 9126222100, "White Noise To Rumble Descending Synth Burst (SFX)" }, -- PSE, 3.8 s
+	{ 9126223636, "White Noise To Rumble Descending Synth Burst (SFX)" }, -- PSE, 3.7 s
+} })
+-- a weapon art's flourish, by family group (WorldSfx.weaponCategory)
+S("ab.flourish.blade", { vol = 0.55, pitch = { 0.97, 1.12 }, range = 120, v = {
+	{ 9119750538, "Sword Whip 102 (SFX)" }, -- PSE, 2 s
+	{ 9119751451, "Sword Whip 401 (SFX)" }, -- PSE, 1.7 s
+	{ 9119751891, "Sword Whip 601 (SFX)" }, -- PSE, 2 s
+	{ 9119691818, "Swish Brass Rod Airy Sharp Sword 3 (SFX)" }, -- PSE, 1.7 s
+} })
+S("ab.flourish.heavy", { vol = 0.65, pitch = { 0.85, 0.98 }, range = 150, v = {
+	{ 9117034922, "Mrtwister Huge Beefy Swishes Whipping By 13 (SFX)" }, -- PSE, 2.5 s
+	{ 9125959352, "Slowed Whip Swishes Whomping Airy Whoosh Bys (SFX)" }, -- PSE, 2 s
+	{ 9119226670, "Slow Whoosh Airy Rumble Slicing Spinning 1 (SFX)" }, -- PSE, 2.2 s
+} })
+S("ab.flourish.spin", { vol = 0.55, pitch = { 0.95, 1.1 }, range = 120, cut = 2.2, v = {
+	{ 9120297631, "Twirl Swishes Quick Bursts Spin 2 (SFX)" }, -- PSE, 3.4 s
+	{ 9120297624, "Twirl Swishes Quick Bursts Spin 4 (SFX)" }, -- PSE, 3.2 s
+	{ 9119705704, "Swish Spin 1 (SFX)" }, -- PSE, 2.4 s
+	{ 9113942270, "Cord Swishes Singles Fast Many Versions 9 (SFX)" }, -- PSE, 2.2 s
+} })
+S("ab.flourish.pole", { vol = 0.55, pitch = { 0.92, 1.06 }, range = 120, v = {
+	{ 9125495498, "Dowel Swish Bamboo Thick Midrange Leg Kicks  (SFX)" }, -- PSE, 1.2 s
+	{ 9125495923, "Dowel Swish Bamboo Thick Midrange Leg Kicks  (SFX)" }, -- PSE, 1.6 s
+	{ 9114162879, "Dowel Swishes Thick Single And Multiple 7 (SFX)" }, -- PSE, 1.3 s
+} })
+S("ab.flourish.bow", { vol = 0.5, pitch = { 0.97, 1.1 }, range = 130, cut = 2.5, v = {
+	{ 9113167812, "Arrow Pass Bys Zooming Past 1 (SFX)" }, -- PSE, 3.2 s
+	{ 9113168252, "Arrow Pass Bys Zooming Past 8 (SFX)" }, -- PSE, 3.7 s
+	{ 9125478990, "Crossbow Movement Slide For Pulling Bow Back (SFX)" }, -- PSE, 1.9 s
+} })
+S("ab.flourish.knife", { vol = 0.5, pitch = { 1.0, 1.15 }, range = 110, v = {
+	{ 9113648250, "Butterfly Knife 402 (SFX)" }, -- PSE, 1.8 s
+	{ 9113647616, "Butterfly Knife 503 (SFX)" }, -- PSE, 1.1 s
+	{ 9113648535, "Butterfly Knife 801 (SFX)" }, -- PSE, 1.8 s
+	{ 9118035341, "Rake Whooshes Fast Slightly Whistling 3 (SFX)" }, -- PSE, 2.8 s
+} })
+S("ab.flourish.chain", { vol = 0.5, pitch = { 0.95, 1.1 }, range = 120, v = {
+	{ 9118720518, "Rope Swirl Quickly Spinning In Circles 2 (SFX)" }, -- PSE, 2.6 s
+	{ 9118723633, "Rope Zuzz Twirl Flap 3 (SFX)" }, -- PSE, 2.8 s
+	{ 9125412075, "Buggy Whip Individual Swishes Various Versio (SFX)" }, -- PSE, 0.7 s
+	{ 9125412096, "Buggy Whip Individual Swishes Various Versio (SFX)" }, -- PSE, 0.7 s
+} })
+S("ab.flourish.magic", { vol = 0.5, pitch = { 0.97, 1.1 }, range = 120, v = {
+	{ 9116399935, "Magic Movement Airy Whips Swooshes 22 (SFX)" }, -- PSE, 1.6 s
+	{ 9116402330, "Magic Movement Airy Whips Swooshes 57 (SFX)" }, -- PSE, 1.2 s
+	{ 9125646705, "Magic Whooshes Pass Bys Metallic Shimmering  (SFX)" }, -- PSE, 1.9 s
+} })
+S("ab.flourish.bell", { vol = 0.4, pitch = { 0.97, 1.08 }, range = 130, cut = 2.5, v = {
+	{ 9113804401, "Church Bell Soft Clanking Hits 2 (SFX)" }, -- PSE, 4.9 s
+	{ 9113583408, "Brass Bell Various Rings Long Decays 1 (SFX)" }, -- PSE, 5.7 s
+} })
+S("ab.flourish.fist", { vol = 0.55, pitch = { 0.97, 1.12 }, range = 110, v = {
+	{ 9126046512, "Synth Air Whoosh Cheesy Karate Style Swishes (SFX)" }, -- PSE, 1.9 s
+	{ 9126047581, "Synth Air Whoosh Cheesy Karate Style Swishes (SFX)" }, -- PSE, 0.4 s
+	{ 9114456620, "Fist Hit Palm 2 (SFX)" }, -- PSE, 0.7 s
+	{ 9114457142, "Fist Hit Palm 7 (SFX)" }, -- PSE, 0.6 s
+} })
+S("ab.flourish.shield", { vol = 0.6, pitch = { 0.95, 1.05 }, range = 130, v = {
+	{ 9119072379, "Shield Baton 1 (SFX)" }, -- PSE, 1.9 s
+	{ 9119072674, "Shield Clang As Hit Metal Sword Hubcap 2 (SFX)" }, -- PSE, 1.3 s
+} })
+-- the weapon buffs' procs (Hunter/WeaponBuffs): chain, burst, mark, echo, lifesteal, ward, execute, finisher
+S("ab.proc.chain", { vol = 0.5, pitch = { 0.97, 1.15 }, range = 140, max = 6, v = {
+	{ 9113147430, "Arc Zaps Phasey Short Bursts 1 (SFX)" }, -- PSE, 1.2 s
+	{ 9113147515, "Arc Zaps Phasey Short Bursts 2 (SFX)" }, -- PSE, 1.1 s
+	{ 9113148134, "Arc Zaps Phasey Short Bursts 3 (SFX)" }, -- PSE, 1.3 s
+	{ 9117071740, "Neon Zaps Metallic Arcs Zaps 4 (SFX)" }, -- PSE, 1.7 s
+	{ 9114277623, "Electric Zaps 8 (SFX)" }, -- PSE, 2 s
+} })
+S("ab.proc.burst", { vol = 0.6, pitch = { 0.95, 1.1 }, range = 170, v = {
+	{ 9114315422, "Energy Burst Growl 11 (SFX)" }, -- PSE, 2.3 s
+	{ 9114315242, "Energy Burst Growl 6 (SFX)" }, -- PSE, 2.3 s
+	{ 9114315271, "Energy Burst Growl 8 (SFX)" }, -- PSE, 2.7 s
+	{ 9116384799, "Magic Burst 2 (SFX)" }, -- PSE, 1.8 s
+	{ 9116384762, "Magic Burst 4 (SFX)" }, -- PSE, 2.7 s
+} })
+S("ab.proc.mark", { vol = 0.5, pitch = { 1.0, 1.12 }, range = 120, v = {
+	{ 9119669295, "Suction Pop 2 (SFX)" }, -- PSE, 0.6 s
+	{ 9119669065, "Suction Pop 4 (SFX)" }, -- PSE, 0.5 s
+	{ 9119669618, "Suction Pop 6 (SFX)" }, -- PSE, 0.5 s
+	{ 9126076030, "Synth Sparkle Tone High Pitch Tone Burst Pin (SFX)" }, -- PSE, 0.9 s
+} })
+S("ab.proc.mark.set", { vol = 0.35, pitch = { 1.0, 1.1 }, range = 100, v = {
+	{ 9125530551, "Electronic Blips Sharp Crystalline Beeps Gat (SFX)" }, -- PSE, 0.8 s
+	{ 9125530685, "Electronic Blips Sharp Crystalline Beeps Gat (SFX)" }, -- PSE, 0.8 s
+} })
+S("ab.proc.echo", { vol = 0.5, pitch = { 0.95, 1.08 }, range = 140, cut = 2.4, v = {
+	{ 9119382909, "Sonic Echo 1 (SFX)" }, -- PSE, 4.9 s
+	{ 9119383012, "Sonic Echo 2 (SFX)" }, -- PSE, 4.9 s
+	{ 9116418234, "Magic Tone Falling Shimmer Flanged 1 (SFX)" }, -- PSE, 4.5 s
+	{ 9116418039, "Magic Tone Falling Shimmer Flanged 4 (SFX)" }, -- PSE, 4.5 s
+} })
+S("ab.proc.drain", { vol = 0.5, pitch = { 0.97, 1.1 }, range = 120, cut = 2.0, v = {
+	{ 9120737051, "Whoosh Suction 12 (SFX)" }, -- PSE, 3.6 s
+	{ 9120736622, "Whoosh Suction 7 (SFX)" }, -- PSE, 4 s
+	{ 9118808233, "Sci Fi Reverse Suck Close 1 (SFX)" }, -- PSE, 2.3 s
+	{ 9118159435, "Reverse Suck 3 (SFX)" }, -- PSE, 1.7 s
+} })
+S("ab.proc.ward", { vol = 0.55, pitch = { 0.97, 1.08 }, range = 130, cut = 2.5, v = {
+	{ 9119073615, "Shield Impacts 13 (SFX)" }, -- PSE, 0.3 s
+	{ 9119074134, "Shield Impacts 19 (SFX)" }, -- PSE, 0.2 s
+	{ 9119073083, "Shield Impacts 5 (SFX)" }, -- PSE, 0.2 s
+	{ 9114631069, "Gong Whoosh 3 (SFX)" }, -- PSE, 3.5 s
+} })
+S("ab.proc.execute", { vol = 0.7, pitch = { 0.92, 1.04 }, range = 180, prio = 3, v = {
+	{ 9114559395, "Gavel Hits Big Impacts Reverberant 3 (SFX)" }, -- PSE, 0.7 s
+	{ 9114559389, "Gavel Hits Big Impacts Reverberant 5 (SFX)" }, -- PSE, 0.8 s
+	{ 9126067191, "Synth Lightning Crack Sharp Some Rolling Tai (SFX)" }, -- PSE, 2.4 s
+	{ 9126067243, "Synth Lightning Crack Sharp Some Rolling Tai (SFX)" }, -- PSE, 2.4 s
+} })
+S("ab.proc.finisher", { vol = 0.6, pitch = { 0.95, 1.08 }, range = 160, cut = 2.5, v = {
+	{ 9119854246, "Synth Whip Crack Whoosh Layer Crack 9 (SFX)" }, -- PSE, 3.9 s
+	{ 9114158270, "Doppler Whooshes Crackly Airy Bursts 1 (SFX)" }, -- PSE, 2.5 s
+	{ 9114157695, "Doppler Whooshes Crackly Airy Bursts 2 (SFX)" }, -- PSE, 2.3 s
+	{ 9126229267, "Whoosh By Fast Airy Swooshing Whipping Thuds (SFX)" }, -- PSE, 0.7 s
+} })
+-- the combos between moves: shatter (frozen + lightning), spread (burning + wind), launch, aerial
+S("ab.combo.shatter", { vol = 0.7, pitch = { 0.95, 1.1 }, range = 180, prio = 3, v = {
+	{ 9114856016, "Ice Block Drop To Concrete Shatter 2 (SFX)" }, -- PSE, 2.5 s
+	{ 9114855872, "Ice Block Drop To Concrete Shatter 4 (SFX)" }, -- PSE, 2.6 s
+	{ 9114856543, "Ice Block Drop To Concrete Shatter 7 (SFX)" }, -- PSE, 2.5 s
+	{ 9125610574, "Ice Break Small Pieces Break Fall To Concret (SFX)" }, -- PSE, 3 s
+} })
+S("ab.combo.spread", { vol = 0.6, pitch = { 0.95, 1.1 }, range = 170, cut = 3, v = {
+	{ 9125615451, "Kerosene Explosion Whooshing Poofs Crackling (SFX)" }, -- PSE, 1.3 s
+	{ 9125616655, "Kerosene Explosion Whooshing Poofs Crackling (SFX)" }, -- PSE, 1.3 s
+	{ 9114554766, "Gas Fire Explosion 4 (SFX)" }, -- PSE, 4.9 s
+	{ 9114428863, "Fireball Pass By 2 (SFX)" }, -- PSE, 4.1 s
+} })
+S("ab.launch", { vol = 0.6, pitch = { 0.95, 1.08 }, range = 150, cut = 2.5, v = {
+	{ 17283613561, "Catapult Launch" }, -- Roblox, 4 s
+	{ 9113077894, "Air Whoosh High End Ascending Short 1 (SFX)" }, -- PSE, 2.9 s
+	{ 9113078189, "Air Whoosh High End Ascending Short 3 (SFX)" }, -- PSE, 3.8 s
+	{ 9120734010, "Whoosh Rising Swish Airy Various Pitches 2 (SFX)" }, -- PSE, 2 s
+} })
+S("ab.aerial", { vol = 0.75, pitch = { 0.9, 1.02 }, range = 200, prio = 3, cut = 3, v = {
+	{ 9120734590, "Whoosh Slam 4 (SFX)" }, -- PSE, 5 s
+	{ 9126234246, "Whoosh Slam Whoosh Bys Doppler Various Versi (SFX)" }, -- PSE, 2.6 s
+} })
+-- the skill bar: a move ready again, not enough mana (heard everywhere, quietly)
+S("ab.ui.ready", { vol = 0.35, pitch = { 1.0, 1.0 }, range = 60, prio = 3, max = 2, v = {
+	{ 15675085146, "Roblox_UI_Indicator" }, -- Roblox, 3 s
+	{ 17208361335, "Roblox GUI - Notification High" }, -- Roblox, 2 s
+} })
+S("ab.ui.ready.chime", { vol = 0.3, pitch = { 1.0, 1.05 }, range = 60, prio = 3, max = 2, v = {
+	{ 9119802022, "Synth Chime Single Synth Tone 2 (SFX)" }, -- PSE, 1.7 s
+	{ 9119802009, "Synth Chime Single Synth Tone 3 (SFX)" }, -- PSE, 1.6 s
+} })
+S("ab.ui.nomana", { vol = 0.35, pitch = { 1.0, 1.0 }, range = 60, prio = 3, max = 2, v = {
+	{ 17208353912, "Roblox GUI - Negative" }, -- Roblox, 0 s
+	{ 15675062723, "Roblox_UI_Whistle_Low" }, -- Roblox, 0 s
+} })
+S("ab.ui.fizzle", { vol = 0.3, pitch = { 0.95, 1.05 }, range = 60, prio = 3, max = 2, v = {
+	{ 9119542050, "Squelch Beep Futuristic Synth Beep 11 (SFX)" }, -- PSE, 0.4 s
+	{ 9119540859, "Squelch Beep Futuristic Synth Beep 8 (SFX)" }, -- PSE, 0.4 s
+	{ 9117870863, "Power Down 4 (SFX)" }, -- PSE, 1.5 s
+} })
 WorldSfx.SOUNDS = SOUNDS
 
 -- ── cues: what each call plays (layers of sounds) ───────────────────────────
@@ -1327,11 +1770,29 @@ function WorldSfx.start()
 		pcall(S.onVolume, applyLevel)
 	end
 	-- load the sounds of a fight in the background, so the first swing isn't silent
+	WorldSfx.preload({ "blade.swish", "blade.hit", "heavy.whoosh", "heavy.hit", "fist.hit", "fist.whoosh", "spell.whoosh", "gate.open", "gate.hum", "city.siren", "fire.burst", "monster.growl" })
+end
+
+-- load a few common sounds in the background (every take of each; only the common ones: the
+-- rest load the first time they play). Each sound is loaded once.
+local preloaded: { [string]: boolean } = {}
+WorldSfx.preloaded = preloaded
+function WorldSfx.preload(names: { string })
+	local todo = {}
+	for _, name in names do
+		if SOUNDS[name] and not preloaded[name] then
+			preloaded[name] = true
+			table.insert(todo, name)
+		end
+	end
+	if #todo == 0 then
+		return
+	end
 	task.spawn(function()
 		pcall(function()
 			local cp = service("ContentProvider")
 			local list = {}
-			for _, name in { "blade.swish", "blade.hit", "heavy.whoosh", "heavy.hit", "fist.hit", "fist.whoosh", "spell.whoosh", "gate.open", "gate.hum", "city.siren", "fire.burst", "monster.growl" } do
+			for _, name in todo do
 				for _, v in SOUNDS[name].v do
 					local s = Instance.new("Sound")
 					s.SoundId = WorldSfx.resolveId(v[1]) or ""
@@ -1459,8 +1920,9 @@ local function prune()
 	end
 end
 
--- make room: the oldest of the same sound, or the oldest of the least important
-local function makeRoom(name: string, def: any): boolean
+-- make room: the oldest of the same sound, or the oldest of the least important (prio: the
+-- caller's own for this play, client/AbilitySfx's ranking of a move's layers, else the sound's)
+local function makeRoom(name: string, def: any, prio: number?): boolean
 	prune()
 	if (perName[name] or 0) >= (def.max or 4) then
 		for _, e in active do
@@ -1473,7 +1935,7 @@ local function makeRoom(name: string, def: any): boolean
 	if #active < WorldSfx.MAX_VOICES then
 		return true
 	end
-	local prio = def.prio or 2
+	prio = prio or def.prio or 2
 	local victim = nil
 	for _, e in active do
 		if not e.loop and (e.prio or 2) <= prio and (victim == nil or (e.prio or 2) < (victim.prio or 2) or ((e.prio or 2) == (victim.prio or 2) and e.t < victim.t)) then
@@ -1517,7 +1979,8 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 		WorldSfx.stats.dropped += 1
 		return nil
 	end
-	if not makeRoom(name, def) then
+	local prio = (opts and type(opts.prio) == "number" and opts.prio) or def.prio or 2
+	if not makeRoom(name, def, prio) then
 		WorldSfx.stats.dropped += 1
 		return nil
 	end
@@ -1527,7 +1990,7 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 	if not id then
 		return nil
 	end
-	local entry: any = { name = name, prio = def.prio or 2, t = t, loop = loop == true }
+	local entry: any = { name = name, prio = prio, t = t, loop = loop == true }
 	local ok = pcall(function()
 		local parent, temp = holderFor(at)
 		entry.temp = temp
@@ -1955,9 +2418,91 @@ function WorldSfx.city(event: string, at: any?, opts: any?): any
 	return playLayers(layers, at, opts)
 end
 
+-- ·· hushing: client/AbilitySfx speaks for a weapon buff's proc, so the stock sounds its picture
+-- (client/CombatFx.proc) asks WorldSfx.play for stay quiet: everything asked while fn runs, and
+-- (a mark's pop, which comes later) whatever is asked at that very spot for a few seconds.
+-- AbilitySfx's own plays (WorldSfx.voice, WorldSfx.loop) are never hushed ··
+local hushDepth = 0
+local hushSpots: { any } = {}
+function WorldSfx.hushed(fn: any, ...: any): (boolean, any)
+	hushDepth += 1
+	local ok, err = pcall(fn, ...)
+	hushDepth -= 1
+	return ok, err
+end
+function WorldSfx.hushAt(at: any, seconds: number)
+	local p = positionOf(at)
+	if p then
+		table.insert(hushSpots, { at = p, untilT = now() + math.clamp(seconds, 0, 6) })
+	end
+end
+function WorldSfx.isHushed(at: any?): boolean
+	if hushDepth > 0 then
+		return true
+	end
+	if #hushSpots == 0 then
+		return false
+	end
+	local t = now()
+	local p = positionOf(at)
+	local hushed = false
+	for i = #hushSpots, 1, -1 do
+		local h = hushSpots[i]
+		if t > h.untilT then
+			table.remove(hushSpots, i)
+		elseif p and (h.at - p).Magnitude < 0.5 then
+			hushed = true
+		end
+	end
+	return hushed
+end
+
+-- ·· voices: one sound of the bank, once, for a caller that mixes for itself (client/AbilitySfx).
+-- opts: volume, pitch, prio (1-3: who makes way when MAX_VOICES are playing; the sound's own if
+-- not given), near, far. Returns the voice (its gone flag turns true once it has stopped) or nil ··
+function WorldSfx.voice(name: string, at: any?, opts: any?): any?
+	if not SOUNDS[name] then
+		return nil
+	end
+	return playSound(name, at, (opts and opts.volume) or 1, (opts and opts.pitch) or 1, nil, opts)
+end
+-- would this sound play here now (in its hearing range, not the same sound GAP seconds ago):
+-- AbilitySfx asks before it makes room for one
+function WorldSfx.audible(name: string, at: any?, opts: any?): boolean
+	local def = SOUNDS[name]
+	if not def or not WorldSfx.enabled then
+		return false
+	end
+	if now() - (lastAt[name] or -1) < WorldSfx.GAP then
+		return false
+	end
+	return not tooFar(at, (opts and type(opts.far) == "number" and opts.far) or def.range or 140)
+end
+function WorldSfx.stopVoice(entry: any, fade: number?)
+	if type(entry) ~= "table" or entry.gone then
+		return
+	end
+	if fade and fade > 0 and entry.sound then
+		pcall(function()
+			game:GetService("TweenService"):Create(entry.sound, TweenInfo.new(fade), { Volume = 0 }):Play()
+		end)
+		task.delay(fade, function()
+			release(entry)
+		end)
+	else
+		release(entry)
+	end
+end
+function WorldSfx.has(name: string): boolean
+	return SOUNDS[name] ~= nil
+end
+
 -- anything by name: a sound, a cue, "weapon.<family>.<event>", "magic.<element>.<shape>",
 -- "monster.<family>.<event>", "gate.<event>", "city.<event>", or an asset id
 function WorldSfx.play(name: any, at: any?, opts: any?): any
+	if WorldSfx.isHushed(at) then
+		return false
+	end
 	if type(name) == "number" then
 		return WorldSfx.playId(name, at, opts)
 	end
