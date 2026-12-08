@@ -641,13 +641,19 @@ local function animate(r: any, dt: number, t: number)
 	end
 	-- ── a flinch when it's hurt ──
 	local hurt = t - r.hurtT
-	if hurt >= 0 and hurt < 0.28 then
-		local k = math.sin(hurt / 0.28 * math.pi)
-		layer(pose, "Torso", rx(0.22 * k) * rz(0.06 * k))
-		layer(pose, "Body", rx(0.12 * k) * pos(0, 0, 0.15 * s * k))
-		layer(pose, "Head", rx(0.3 * k))
-		layer(pose, "ArmR", rz(0.3 * k))
-		layer(pose, "ArmL", rz(-0.3 * k))
+	-- (v-flash) a blow you land snaps it back harder the heavier it was, and longer
+	local hw = if r.struckT and t - r.struckT < 0.45 then 1 + (r.struckW or 1) * 0.55 else 1
+	local hurtDur = 0.24 + 0.06 * hw
+	if hurt >= 0 and hurt < hurtDur then
+		local e = hurt / hurtDur
+		-- (snapped back at once, eased home)
+		local k = (if e < 0.18 then e / 0.18 else 1 - ease((e - 0.18) / 0.82)) * hw
+		layer(pose, "Torso", rx(0.26 * k) * rz(0.08 * k))
+		layer(pose, "Body", rx(0.14 * k) * pos(0, 0, 0.18 * s * k))
+		layer(pose, "Head", rx(0.34 * k) * rz(0.1 * k))
+		layer(pose, "Neck", rx(0.14 * k))
+		layer(pose, "ArmR", rz(0.36 * k) * rx(-0.2 * k))
+		layer(pose, "ArmL", rz(-0.36 * k) * rx(-0.2 * k))
 	end
 	if r.disguised then
 		pose = { Lid = IDENT }
@@ -699,6 +705,23 @@ local function animate(r: any, dt: number, t: number)
 			jt.Transform = pos(0, -sink, 0) * jt.Transform
 		end
 	end
+	-- (v-flash) knocked back along the blow: the body thrown a little the way it was struck and
+	-- tipped away from it, then settling (the root stays where the server has it)
+	if r.struckT and not r.deathT then
+		local e = (t - r.struckT) / (0.3 + 0.05 * (r.struckW or 1))
+		if e < 1 then
+			local w = r.struckW or 1
+			local k = if e < 0.15 then ease(e / 0.15) else 1 - ease((e - 0.15) / 0.85)
+			local l = r.struckDir or Vector3.new(0, 0, 1)
+			local push = (0.18 + w * 0.2) * math.min(2.5, s) * k
+			local tip = CFrame.fromAxisAngle(Vector3.new(l.Z, 0, -l.X), (0.08 + w * 0.06) * k)
+			for _, jt in r.top do
+				jt.Transform = pos(l.X * push, 0, l.Z * push) * tip * jt.Transform
+			end
+		else
+			r.struckT = nil
+		end
+	end
 	local light = r.light
 	if light then
 		local want = if r.deathT then 0 elseif casting or charging then 4 elseif r.hot then 3 else 1.4
@@ -722,6 +745,60 @@ function MonsterAnim.hold(model: Instance, seconds: number)
 		r.holdUntil = os.clock() + math.clamp(seconds, 0, 0.25)
 	end
 end
+
+-- (v-flash) a blow lands on it: a white flash, a flinch as heavy as the blow and a knockback
+-- along it (dir: the way the blow went, in the world; weight 0 light .. 3 a finisher)
+function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, color: Color3?): boolean
+	local r = tracked[model :: any]
+	if not r then
+		return false
+	end
+	local t = os.clock()
+	r.hurtT = t
+	r.struckT, r.struckW = t, math.clamp(weight or 1, 0, 3)
+	local l = Vector3.new(0, 0, 1)
+	if dir and dir.Magnitude > 1e-3 then
+		local flatDir = Vector3.new(dir.X, 0, dir.Z)
+		if flatDir.Magnitude > 1e-3 then
+			local ok, v = pcall(function()
+				return r.root.CFrame:VectorToObjectSpace(flatDir.Unit)
+			end)
+			if ok and v then
+				l = Vector3.new(v.X, 0, v.Z)
+				l = if l.Magnitude > 1e-3 then l.Unit else Vector3.new(0, 0, 1)
+			end
+		end
+	end
+	r.struckDir = l
+	local F = cfx()
+	if F and F.flashModel then
+		pcall(F.flashModel, model, color, 0.12 + 0.03 * r.struckW)
+	end
+	return true
+end
+MonsterAnim.tracked = tracked
+
+-- a boss's special is grander: a second ring wider, a pillar of its colour, the floor shaken
+local function grand(d: any, at: Vector3, c: Color3)
+	local F = cfx()
+	if not F or not F.nearestModel or not F.shockRing then
+		return false
+	end
+	local boss = F.nearestModel(at, "Boss")
+	if not boss then
+		return false
+	end
+	local g = Vector3.new(at.X, at.Y - 2.6, at.Z)
+	local r = (tonumber(d.r) or 8) * 1.35
+	pcall(F.shockRing, g + Vector3.new(0, 0.12, 0), c, r, { dur = 0.5, width = 0.7, thick = 0.08 })
+	pcall(F.shockRing, g + Vector3.new(0, 0.14, 0), Color3.new(1, 1, 1):Lerp(c, 0.4), r * 0.55, { dur = 0.35, width = 0.4, thick = 0.06, delay = 0.06 })
+	pcall(F.coreFlash, at, c, 2.2, 0.26)
+	pcall(F.needles, at, c, 10, { len = 2.4, speed = 9, width = 0.16, dur = 0.3 })
+	pcall(F.decal, g, F.elementOfColor(c), r * 0.35, 2)
+	pcall(F.shakeAt, at, 0.6, 90)
+	return true
+end
+MonsterAnim.grand = grand
 
 -- ══ the monsters' special attacks, drawn from what the server announces ══════════════
 -- d = { fx = "monster", what, at, to?, dir?, r?, len?, angle?, t?, c?, rank?, points? }
@@ -805,12 +882,19 @@ DRAW.tele_ring = function(d)
 	local c = col(d.c, Color3.fromRGB(255, 70, 50))
 	local disc = fxPart(Vector3.new(0.15, 1, 1), CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.Neon, Enum.PartType.Cylinder, 0.55)
 	local rim = fxPart(Vector3.new(0.1, r * 2, r * 2), CFrame.new(at + Vector3.new(0, -0.02, 0)) * CFrame.Angles(0, 0, math.rad(90)), c, Enum.Material.ForceField, Enum.PartType.Cylinder, 0.2)
-	effect(life, { disc, rim }, function(a, ps)
-		local k = math.max(0.05, a) * r * 2
+	-- (v-flash) a bright edge on the rim, and the fill races out to it; it pulses faster as the blow
+	-- comes, and flashes white the moment it lands
+	local edge = fxPart(Vector3.new(0.12, r * 2 + 0.3, r * 2 + 0.3), CFrame.new(at + Vector3.new(0, -0.04, 0)) * CFrame.Angles(0, 0, math.rad(90)), c:Lerp(Color3.new(1, 1, 1), 0.3), Enum.Material.Neon, Enum.PartType.Cylinder, 0.7)
+	effect(life, { disc, rim, edge }, function(a, ps)
+		local k = math.max(0.05, ease(a)) * r * 2
 		ps[1].Size = Vector3.new(0.15, k, k)
-		ps[1].Transparency = 0.65 - a * 0.25
+		ps[1].Transparency = 0.62 - a * 0.3
+		ps[1].Color = c:Lerp(Color3.new(1, 1, 1), if a > 0.92 then 0.7 else 0)
 		if ps[2] then
-			ps[2].Transparency = 0.2 + math.sin(a * 20) * 0.1
+			ps[2].Transparency = 0.2 + math.sin(a * a * 60) * 0.12
+		end
+		if ps[3] then
+			ps[3].Transparency = 0.82 - 0.4 * a + math.sin(a * a * 60) * 0.08
 		end
 	end)
 end
@@ -823,15 +907,29 @@ DRAW.tele_cone = function(d)
 	dir = Vector3.new(dir.X, 0, dir.Z).Unit
 	local len, ang, life = d.len or 16, math.rad(d.angle or 30), d.t or 1
 	local c = col(d.c, Color3.fromRGB(255, 120, 50))
-	local parts = {}
+	local parts, dds = {}, {}
 	for k = -2, 2 do
 		local yaw = ang * k / 2
 		local dd = CFrame.fromAxisAngle(Vector3.yAxis, yaw):VectorToWorldSpace(dir)
+		table.insert(dds, dd)
 		table.insert(parts, fxPart(Vector3.new(len * 0.18, 0.12, len), CFrame.lookAt(at + dd * len / 2, at + dd * len), c, Enum.Material.Neon, nil, 0.6))
 	end
+	-- (v-flash) a faint wedge, filled from the mouth out to its edge as the wind-up runs
+	for k = 1, 5 do
+		local dd = dds[k]
+		table.insert(parts, fxPart(Vector3.new(len * 0.2, 0.14, 0.2), CFrame.lookAt(at + dd * 0.1, at + dd * len), c:Lerp(Color3.new(1, 1, 1), 0.25), Enum.Material.Neon, nil, 0.4))
+	end
 	effect(life, parts, function(a, ps)
-		for _, p in ps do
-			p.Transparency = 0.75 - a * 0.35
+		for i, p in ps do
+			local dd = dds[((i - 1) % 5) + 1]
+			if i <= 5 then
+				p.Transparency = 0.86 - a * 0.2
+			else
+				local L = math.max(0.2, ease(a) * len)
+				p.Size = Vector3.new(len * 0.2, 0.14, L)
+				p.CFrame = CFrame.lookAt(at + dd * L / 2 + Vector3.new(0, 0.02, 0), at + dd * len)
+				p.Transparency = 0.55 - a * 0.25
+			end
 		end
 	end)
 end
@@ -842,8 +940,17 @@ DRAW.tele_line = function(d)
 	local c = col(d.c, Color3.fromRGB(255, 90, 60))
 	local len = math.max(0.5, (b0 - a0).Magnitude)
 	local p = fxPart(Vector3.new(w, 0.12, len), CFrame.lookAt((a0 + b0) / 2, b0), c, Enum.Material.Neon, nil, 0.65)
-	effect(life, { p }, function(a, ps)
-		ps[1].Transparency = 0.75 - a * 0.3
+	-- (v-flash) and a brighter band filling along it toward where it ends
+	local fill = fxPart(Vector3.new(w * 0.7, 0.14, 0.2), CFrame.lookAt(a0, b0), c:Lerp(Color3.new(1, 1, 1), 0.25), Enum.Material.Neon, nil, 0.45)
+	local way = if (b0 - a0).Magnitude > 0.01 then (b0 - a0).Unit else Vector3.new(0, 0, -1)
+	effect(life, { p, fill }, function(a, ps)
+		ps[1].Transparency = 0.82 - a * 0.25
+		if ps[2] then
+			local L = math.max(0.2, ease(a) * len)
+			ps[2].Size = Vector3.new(w * 0.7, 0.14, L)
+			ps[2].CFrame = CFrame.lookAt(a0 + way * L / 2 + Vector3.new(0, 0.02, 0), b0)
+			ps[2].Transparency = 0.5 - a * 0.2
+		end
 	end)
 end
 -- something thrown or spat or shot: flies from `at` to `to` in `t` (lobbed if d.lob)
@@ -1292,6 +1399,10 @@ function MonsterAnim.fx(d: any)
 	end
 	local before = #effects
 	local ok = pcall(draw, d)
+	if ok and d.at and (d.what == "burst" or d.what == "quake" or d.what == "meteor" or d.what == "cone" or d.what == "bolt") then
+		-- (v-flash) a boss's blows land grander
+		pcall(grand, d, v3(d.at), col(d.c, Color3.fromRGB(255, 120, 70)))
+	end
 	if ok and #effects == before then
 		-- (drawn wholly in client/CombatFx's pooled layers: nothing of its own to step)
 		MonsterAnim.layered += 1
