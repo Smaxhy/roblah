@@ -135,8 +135,25 @@ local function sibling(name: string): any
 	return if m then m else nil
 end
 
-local Q = { scale = 1, lights = true, effects = true, mobile = false }
+local Q = { scale = 1, lights = true, effects = true, mobile = false, reduced = false, device = 1, low = false }
 local qAt = -10
+-- (v-flash) the device's own graphics level (Roblox's menu: Automatic, or 1 to 10), read
+-- defensively: anything that can't be read counts as full
+local function deviceLevel(): number
+	local ok, lvl = pcall(function()
+		return (UserSettings() :: any).GameSettings.SavedQualityLevel
+	end)
+	if not ok or typeof(lvl) ~= "EnumItem" then
+		return 1
+	end
+	local v = tonumber((lvl :: any).Value) or 0
+	if v <= 0 then
+		return 1 -- (Automatic: Roblox scales the world itself; the effects stay as they are)
+	end
+	return if v <= 3 then 0.5 elseif v <= 6 then 0.78 else 1
+end
+CombatFx.deviceLevel = deviceLevel
+CombatFx.forceDevice = nil :: number? -- (tests: pretend the device's level)
 local function quality(): any
 	local now = os.clock()
 	if now - qAt < 0.5 then
@@ -145,6 +162,7 @@ local function quality(): any
 	qAt = now
 	local Kit = ui("Kit")
 	local Fx3D = ui("Fx3D")
+	local Motion = ui("Motion")
 	Q.effects = not (Kit and Kit.effects == false)
 	Q.scale = (Fx3D and tonumber(Fx3D.scale)) or 1
 	Q.lights = not (Fx3D and Fx3D.lights == false)
@@ -155,6 +173,14 @@ local function quality(): any
 		return UserInputService.TouchEnabled == true and UserInputService.KeyboardEnabled ~= true
 	end)
 	Q.mobile = okM and mobile == true
+	-- (v-flash) the Reduced motion setting (UI/Motion): no shake, punch, slow-mo or screen flash
+	Q.reduced = Motion ~= nil and (Motion.level == "reduced")
+	Q.device = CombatFx.forceDevice or deviceLevel()
+	Q.scale *= Q.device
+	if Q.device < 0.6 and Q.mobile then
+		Q.lights = false
+	end
+	Q.low = Q.mobile or Q.device < 0.6 or Q.scale < 0.6
 	return Q
 end
 CombatFx.quality = quality
@@ -365,7 +391,9 @@ CombatFx.newPart = newPart
 -- ── one clock for every animation ─────────────────────────────────────────────────
 local jobs: { any } = {}
 local clocking = false
+CombatFx.timeScale = 1 -- (v-flash) under 1 while a slow-mo beat holds: every pooled animation slows
 local function stepJobs(dt: number)
+	dt *= CombatFx.timeScale
 	for i = #jobs, 1, -1 do
 		local j = jobs[i]
 		j.t += dt
@@ -1030,15 +1058,29 @@ function CombatFx.bolt(a: Vector3, b: Vector3, o: any?)
 end
 
 -- ── pooled parts (shards, rocks, ghosts, spheres) ─────────────────────────────────
+-- (v-flash) THE BUDGET: every Neon shape the flash layer draws comes out of this pool, so the
+-- live count is capped however much plays at once: PART_CAP on a PC, less on a phone or a low
+-- graphics level, and every part goes back (or is destroyed) when its moment ends.
 local partPool: { any } = {}
-local PART_CAP = 140
+local PART_CAP = 220
+CombatFx.PART_CAP = PART_CAP
 local partsOut = 0
+local function partCap(): number
+	local q = quality()
+	return math.floor(PART_CAP * (if q.low then 0.45 else math.clamp(q.scale, 0.45, 1)))
+end
+CombatFx.partCap = partCap
+-- (how much of the budget is left, 0..1: the flash layer draws its extras only while there's room)
+local function room(): number
+	return math.clamp(1 - partsOut / math.max(1, partCap()), 0, 1)
+end
+CombatFx.room = room
 local function takePart(shape: Enum.PartType?, props: any): BasePart?
 	local pf = pool()
 	if not pf then
 		return nil
 	end
-	if partsOut >= PART_CAP then
+	if partsOut >= partCap() then
 		return nil
 	end
 	local found = nil
@@ -1310,8 +1352,28 @@ function CombatFx.impact(pos: Vector3, opts: any?)
 		end)
 	end
 	if not opts.noFlourish and el ~= "physical" and el ~= "none" then
-		CombatFx.flourish(pos, el, 0.6 + w * 0.25, color)
+		CombatFx.flourish(pos, el, 0.45 + w * 0.2, color)
 	end
+	-- (v-flash) the anime layer over it, in Neon (it reads before any texture is published): a
+	-- white-hot core in the blow's colour, needles thrown along the blow, a crisp ring standing
+	-- toward you on a heavy one, the element's own shapes, a crit's gold
+	local fl = opts.scale or 1
+	CombatFx.coreFlash(pos, color, (0.55 + w * 0.32) * fl, 0.1 + w * 0.035)
+	local dir = if typeof(opts.dir) == "Vector3" and (opts.dir :: Vector3).Magnitude > 0.1 then opts.dir else nil
+	CombatFx.needles(pos, if w >= 2 then WHITE:Lerp(color, 0.3) else color, 3 + math.floor(w * 2.5), { dir = dir, spread = if dir then 0.5 else 1, len = (0.9 + w * 0.45) * fl, speed = (3.2 + w * 1.6) * fl, width = 0.07 + w * 0.03, dur = 0.15 + w * 0.04, gravity = 0.8 })
+	if w >= 1.5 or opts.crit then
+		local eye = camPos()
+		CombatFx.shockRing(pos, WHITE:Lerp(color, 0.35), (1.6 + w * 1.1) * fl, { dur = 0.2 + w * 0.04, width = 0.16 + w * 0.07, thick = 0.05, segs = 12, normal = dir or (if eye then pos - eye else nil) })
+	end
+	if not opts.noFlourish and el ~= "physical" and el ~= "none" and w >= 0.8 then
+		CombatFx.elementBurst(pos, el, (0.45 + w * 0.3) * fl, { dir = dir, floor = opts.floor })
+	end
+	if opts.crit then
+		local gold = Color3.fromRGB(255, 214, 110)
+		CombatFx.needles(pos, gold, 6, { len = 1.8 * fl, speed = 5 * fl, width = 0.12, dur = 0.22 })
+		CombatFx.coreFlash(pos, gold, 1.1 * fl, 0.16)
+	end
+	CombatFx.noteHit(pos, el)
 	CombatFx.light(pos, color, 5 + w * 2.5, 6, 12 + w * 6, 0.32 + w * 0.08)
 	if opts.me then
 		CombatFx.shake(0.18 + w * 0.16 + (if opts.crit then 0.15 else 0))
@@ -1575,6 +1637,14 @@ function CombatFx.dissolve(model: Instance?, color: Color3?, pos: Vector3?)
 	CombatFx.groundRing(feet, c, 4)
 	puff("motes", at, 10, Color3.fromRGB(150, 200, 255), 1.2, k)
 	CombatFx.light(at, c, 3, 6, 14, 0.7)
+	-- (v-flash) it breaks into crystal shards and mana motes that rise: light, never gore
+	local size = if parts[1] then math.clamp(parts[1].Size.Magnitude * 0.4, 0.8, 4) else 1
+	CombatFx.crystals(at, c, 7, size)
+	CombatFx.shockRing(Vector3.new(at.X, feet.Y + 0.15, at.Z), c, 3 + size * 1.4, { dur = 0.5, width = 0.3, thick = 0.06 })
+	for i = 1, math.min(#parts, CombatFx.lod(5)) do
+		local pp = parts[i].CFrame.Position
+		CombatFx.motes(pp, Color3.fromRGB(150, 205, 255), 3, 0.6 + i * 0.1)
+	end
 end
 
 -- the last blow on a monster: a burst, and the crystal's blue motes
@@ -1590,6 +1660,16 @@ function CombatFx.kill(pos: Vector3, rank: number?)
 	puff("motes", pos, 8 + r * 2, blue, 1.2, k)
 	puff("streaks", pos, 6 + r, blue, 0.9, k)
 	CombatFx.light(pos, blue, 5, 6, 14 + r * 2, 0.5)
+	-- (v-flash) a white-hot pop, a ring standing toward you, the crystal shattering outward
+	CombatFx.coreFlash(pos, blue, 1 + r * 0.18, 0.22)
+	local eye = camPos()
+	CombatFx.shockRing(pos, WHITE:Lerp(blue, 0.4), 3 + r * 0.7, { dur = 0.32, width = 0.3 + r * 0.04, thick = 0.06, normal = if eye then pos - eye else nil })
+	CombatFx.crystals(pos, blue, 4 + r, 1 + r * 0.12)
+	local W = sibling("WorldSfx")
+	if W and W.play then
+		pcall(W.play, "frost.shatter", pos, { volume = 0.3, pitch = 1.35 })
+		pcall(W.play, "arcane.shimmer", pos, { volume = 0.35, pitch = 1.1, delay = 0.05 })
+	end
 end
 
 -- a boss turns: the screen goes dark for a frame, a red burst, a pillar, a wave across the floor
@@ -1673,10 +1753,19 @@ function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: 
 	local r = math.clamp(tonumber(rank) or 1, 1, 6)
 	local c = color or Color3.fromRGB(255, 90, 70)
 	CombatFx.impact(pos, { color = c, weight = if r >= 4 then 2 else 1, noFlourish = true })
+	-- (v-flash) sparks off you, hot orange needles (its sound: client/HunterLive, CombatFx.hitSound)
+	CombatFx.needles(pos, Color3.fromRGB(255, 170, 90), 5 + r, { len = 1.1, speed = 4, width = 0.09, dur = 0.2, gravity = 1.2 })
 	if mine then
 		CombatFx.shake(0.3 + r * 0.08)
 		CombatFx.punch(-(1.5 + r * 0.4))
-		CombatFx.vignette(Color3.fromRGB(255, 40, 40), 0.35 + r * 0.05)
+		CombatFx.vignette(Color3.fromRGB(255, 40, 40), 0.42 + r * 0.06)
+		-- (your own body flinches: client/PlayerAnim's recoil, and a red flash over you)
+		pcall(function()
+			local ch = Players.LocalPlayer.Character
+			if ch then
+				CombatFx.flashModel(ch, Color3.fromRGB(255, 70, 60), 0.16)
+			end
+		end)
 	end
 end
 
@@ -1764,7 +1853,8 @@ local function shakeScale(): number
 end
 CombatFx.shakeScale = shakeScale
 function CombatFx.shake(amount: number)
-	if not quality().effects or worldStageUp() then
+	local q = quality()
+	if not q.effects or q.reduced or worldStageUp() then
 		return
 	end
 	local k = shakeScale()
@@ -1786,7 +1876,8 @@ function CombatFx.shakeAt(pos: Vector3, amount: number, radius: number)
 end
 -- positive narrows the view (a hit), negative widens it (a blow taken, a dash)
 function CombatFx.punch(deg: number)
-	if not quality().effects or worldStageUp() then
+	local q = quality()
+	if not q.effects or q.reduced or worldStageUp() then
 		return
 	end
 	bindCamera()
@@ -1811,7 +1902,8 @@ end
 local impactGen = 0
 -- one or two frames of an anime impact frame: black-on-white, or blown out white
 function CombatFx.impactFrame(kind: string?)
-	if not quality().effects then
+	local q = quality()
+	if not q.effects or q.reduced then
 		return
 	end
 	if worldStageUp() then
@@ -1917,10 +2009,19 @@ end
 local held: { [any]: number } = {}
 local holdGen = 0
 function CombatFx.hitstop(seconds: number, target: Instance?)
-	if not quality().effects then
+	local q = quality()
+	if not q.effects then
 		return
 	end
-	local s = math.clamp(seconds, 0.02, 0.2)
+	local s = math.clamp(seconds, 0.02, if q.reduced then 0.04 else 0.2)
+	-- (v-flash) the layered poses hold too (client/PlayerAnim), not only the Animator's tracks
+	pcall(function()
+		local PlayerAnim = sibling("PlayerAnim")
+		local ch = Players.LocalPlayer.Character
+		if PlayerAnim and PlayerAnim.hold and ch then
+			PlayerAnim.hold(ch, s)
+		end
+	end)
 	pcall(function()
 		local ch = Players.LocalPlayer.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -2625,6 +2726,13 @@ function CombatFx.slam(center: Vector3, radius: number, color: Color3?, hit: boo
 		CombatFx.debris(center, 4, nil, radius * 0.5, 0.7)
 	end
 	CombatFx.light(center + Vector3.new(0, 2, 0), c, 5, radius * 0.6, radius * 1.6, 0.45)
+	-- (v-flash) a crisp ring running out across the floor, a second inside it, a white-hot burst
+	-- where it came down and cracks left in the ground
+	CombatFx.shockRing(center + Vector3.new(0, 0.12, 0), c, radius * 1.05, { dur = 0.42, width = math.clamp(radius * 0.08, 0.3, 1), thick = 0.08 })
+	CombatFx.shockRing(center + Vector3.new(0, 0.14, 0), WHITE:Lerp(c, 0.4), radius * 0.6, { dur = 0.3, width = 0.3, thick = 0.06, delay = 0.05 })
+	CombatFx.coreFlash(center + Vector3.new(0, 0.8, 0), c, math.min(3, radius * 0.22), 0.2)
+	CombatFx.needles(center + Vector3.new(0, 0.6, 0), c, 8, { dir = Vector3.yAxis, spread = 0.75, len = 1.6, speed = radius * 0.6, width = 0.1, dur = 0.26 })
+	CombatFx.decal(center, CombatFx.elementOfColor(c), radius * 0.45, 1.6)
 	if hit then
 		CombatFx.shakeAt(center, 0.5, radius + 30)
 	end
@@ -2766,8 +2874,8 @@ local function v3t(t: any): Vector3?
 	end
 	return nil
 end
-local function nearestModel(pos: Vector3, attr: string?): Instance?
-	local best, bd = nil, 30
+local function nearestModel(pos: Vector3, attr: string?, within: number?): Instance?
+	local best, bd = nil, within or 30
 	pcall(function()
 		local world = Workspace:FindFirstChild("BitLevelingLive")
 		local folder = world and world:FindFirstChild("LiveNPCs")
@@ -2880,6 +2988,1127 @@ function CombatFx.combat(d: any): boolean
 	end
 	local ok = pcall(f, d)
 	return ok
+end
+
+-- ══ THE FLASH LAYER (v-flash): the anime beats under every blow, move, proc and death ═════════
+-- Built of Neon parts out of the pool above (the budget), moved by the engine's tweens where
+-- nothing has to be worked out each frame, so it reads in Roblox before a single generated
+-- texture is published: a white-hot core in a coloured shell, crisp flat shock rings, needles
+-- of light, each element's own shapes, marks left on the ground, glyph circles, the screen's
+-- flash and the slow-mo beat. Light, sparks and shards only: nothing here is ever gore.
+local UP = Vector3.yAxis
+local function tweenTo(inst: Instance, d: number, goals: any, style: Enum.EasingStyle?, dir: Enum.EasingDirection?)
+	pcall(function()
+		TweenService:Create(inst, TweenInfo.new(math.max(0.01, d), style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goals):Play()
+	end)
+end
+CombatFx.tweenTo = tweenTo
+-- a pooled part moved by the engine: `props` now, `goals` over d seconds, then (o.after) a
+-- second tween, and back to the pool. o: { delay, style, dir, after = { d, goals, style, dir } }
+local function tweenPart(shape: Enum.PartType?, props: any, d: number, goals: any, o: any?): BasePart?
+	o = o or {}
+	local delay = (o :: any).delay or 0
+	if delay > 0 then
+		later(delay, function()
+			tweenPart(shape, props, d, goals, { style = (o :: any).style, dir = (o :: any).dir, after = (o :: any).after })
+		end)
+		return nil
+	end
+	local p = takePart(shape, props)
+	if not p then
+		return nil
+	end
+	local gen = p:GetAttribute("FxGen") :: number
+	tweenTo(p, d, goals, (o :: any).style, (o :: any).dir)
+	local after = (o :: any).after
+	local total = d
+	if after then
+		total += after[1]
+		later(d, function()
+			if p:GetAttribute("FxGen") == gen then
+				tweenTo(p, after[1], after[2], after[3], after[4])
+			end
+		end)
+	end
+	later(total + 0.05, function()
+		givePart(p, gen)
+	end)
+	return p
+end
+CombatFx.tweenPart = tweenPart
+-- a basis whose Y is `normal` (a ring or a glyph lies across it)
+local function basis(pos: Vector3, normal: Vector3?): CFrame
+	local nrm = if normal and normal.Magnitude > 1e-3 then normal.Unit else UP
+	local ref = if math.abs(nrm.Y) > 0.95 then Vector3.zAxis else UP
+	local x = ref:Cross(nrm).Unit
+	local z = x:Cross(nrm).Unit
+	return CFrame.fromMatrix(pos, x, nrm, z)
+end
+CombatFx.basis = basis
+local function lod(count: number): number
+	-- (how many pieces to build: fewer on a phone, a low graphics level or a crowded pool)
+	local q = quality()
+	local k = (if q.low then 0.55 else 1) * math.clamp(0.35 + room(), 0.35, 1)
+	return math.max(1, math.floor(count * k + 0.5))
+end
+CombatFx.lod = lod
+
+-- (v-flash) crystal shards: little diamonds of light bursting out of a point, hanging, rising
+-- and gone (a monster's death, a mana crystal breaking). Pooled parts.
+function CombatFx.crystals(pos: Vector3, color: Color3, count: number, k: number?)
+	local kk = k or 1
+	if share(pos) <= 0 then
+		return
+	end
+	local pale = WHITE:Lerp(color, 0.5)
+	for i = 1, lod(count) do
+		local v = Vector3.new(math.random() - 0.5, 0.2 + math.random() * 0.9, math.random() - 0.5).Unit
+		local out = pos + v * (1.2 + math.random() * 1.8) * kk
+		local rise = out + Vector3.new((math.random() - 0.5) * 0.6, (2.5 + math.random() * 2.5) * kk, (math.random() - 0.5) * 0.6)
+		local s = (0.28 + math.random() * 0.3) * math.sqrt(kk)
+		local spin = CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		tweenPart(nil, { Size = Vector3.new(s, s * 1.8, s), CFrame = CFrame.new(pos) * spin, Color = if i % 3 == 0 then WHITE else (if i % 2 == 0 then pale else color), Material = if i % 2 == 0 then Enum.Material.Glass else Enum.Material.Neon, Transparency = 0.05 }, 0.18,
+			{ CFrame = CFrame.new(out) * spin * CFrame.Angles(0.8, 1.2, 0) }, { style = Enum.EasingStyle.Quart, after = { 0.7 + math.random() * 0.3, { CFrame = CFrame.new(rise) * spin * CFrame.Angles(2, 3, 0), Size = Vector3.new(s * 0.2, s * 0.4, s * 0.2), Transparency = 1 }, Enum.EasingStyle.Sine, Enum.EasingDirection.In } })
+	end
+end
+-- (v-flash) the element gathering: needles of light drawn in from all round to a point over
+-- `dur` (a cast winding up, a charge), the last arriving as it's loosed
+function CombatFx.gather(pos: Vector3, color: Color3, count: number, radius: number, dur: number)
+	if share(pos) <= 0 then
+		return
+	end
+	local m = lod(count)
+	local d = math.clamp(dur, 0.15, 2)
+	for i = 1, m do
+		local v = Vector3.new(math.random() - 0.5, math.random() - 0.3, math.random() - 0.5)
+		v = if v.Magnitude > 1e-3 then v.Unit else UP
+		local from = pos + v * radius * (0.7 + math.random() * 0.5)
+		local L = 0.6 + math.random() * 0.8
+		local start = (i - 1) / m * d * 0.7
+		local travel = math.max(0.12, d * 0.45)
+		tweenPart(nil, { Size = Vector3.new(0.09, 0.09, L), CFrame = CFrame.lookAt(from, pos), Color = if i % 3 == 0 then WHITE else color, Transparency = 0.15 }, travel,
+			{ Size = Vector3.new(0.05, 0.05, L * 0.3), CFrame = CFrame.lookAt(pos + v * 0.25, pos), Transparency = 0.6 }, { delay = start, style = Enum.EasingStyle.Quart, dir = Enum.EasingDirection.In })
+	end
+end
+-- (v-flash) a charge: a ball of the colour swelling at a point for `dur` in a soft shell, that
+-- pops in a white-hot flash when it's loosed
+function CombatFx.charge(pos: Vector3, color: Color3, dur: number, size: number?)
+	if share(pos) <= 0 then
+		return
+	end
+	local s = size or 1
+	local d = math.clamp(dur, 0.1, 2)
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 0.15 * s, CFrame = CFrame.new(pos), Color = WHITE:Lerp(color, 0.25), Transparency = 0.05 }, d,
+		{ Size = Vector3.one * 0.9 * s }, { style = Enum.EasingStyle.Quad, dir = Enum.EasingDirection.In, after = { 0.06, { Size = Vector3.one * 0.1, Transparency = 1 } } })
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 0.4 * s, CFrame = CFrame.new(pos), Color = color, Material = Enum.Material.ForceField, Transparency = 0.4 }, d,
+		{ Size = Vector3.one * 2 * s, Transparency = 0.15 }, { style = Enum.EasingStyle.Sine, after = { 0.08, { Size = Vector3.one * 0.3, Transparency = 1 } } })
+	later(d, function()
+		CombatFx.coreFlash(pos, color, 0.9 * s, 0.16)
+	end)
+end
+-- (v-flash) mana motes: small balls of light that drift up and wink out
+function CombatFx.motes(pos: Vector3, color: Color3, count: number, k: number?)
+	local kk = k or 1
+	if share(pos) <= 0 then
+		return
+	end
+	for _ = 1, lod(count) do
+		local s = (0.18 + math.random() * 0.16) * kk
+		local from = pos + Vector3.new((math.random() - 0.5) * 1.5, (math.random() - 0.5), (math.random() - 0.5) * 1.5) * kk
+		local to = from + Vector3.new((math.random() - 0.5) * 1.2, (3 + math.random() * 3) * kk, (math.random() - 0.5) * 1.2)
+		tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s, CFrame = CFrame.new(from), Color = color, Transparency = 0.05 }, 0.9 + math.random() * 0.5,
+			{ Size = Vector3.one * s * 0.25, CFrame = CFrame.new(to), Transparency = 1 }, { style = Enum.EasingStyle.Sine, dir = Enum.EasingDirection.In })
+	end
+end
+
+-- a burst of light: a white-hot ball in a coloured shell, both blooming and gone in a blink
+function CombatFx.coreFlash(pos: Vector3, color: Color3, size: number?, dur: number?)
+	if share(pos) <= 0 then
+		return
+	end
+	local s = size or 1
+	local d = dur or 0.2
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s * 0.7, CFrame = CFrame.new(pos), Color = color, Transparency = 0.05 }, d, { Size = Vector3.one * s * 2.8, Transparency = 1 }, { style = Enum.EasingStyle.Quart })
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s * 0.5, CFrame = CFrame.new(pos), Color = WHITE, Transparency = 0 }, d * 0.65, { Size = Vector3.one * s * 1.6, Transparency = 1 }, { style = Enum.EasingStyle.Quart })
+end
+-- a crisp ring of light: segments round a circle that run out from r0 to r1 and thin away.
+-- o: { r0, dur, thick, width, segs, normal (the ring lies across it: up = flat on the floor),
+--      delay, material, transparency }
+function CombatFx.shockRing(pos: Vector3, color: Color3, radius: number, o: any?)
+	o = o or {}
+	if share(pos) <= 0 or radius <= 0 then
+		return
+	end
+	local delay = (o :: any).delay or 0
+	if delay > 0 then
+		local copy = table.clone(o :: any)
+		copy.delay = 0
+		later(delay, function()
+			CombatFx.shockRing(pos, color, radius, copy)
+		end)
+		return
+	end
+	local r0 = math.max(0.2, (o :: any).r0 or radius * 0.18)
+	local d = (o :: any).dur or 0.32
+	local n = lod((o :: any).segs or math.clamp(math.floor(radius * 1.6 + 8), 10, 22))
+	n = math.max(n, 6)
+	local w = (o :: any).width or math.clamp(radius * 0.09, 0.25, 1.4)
+	local th = (o :: any).thick or 0.12
+	local b = basis(pos, (o :: any).normal)
+	local mat = (o :: any).material or Enum.Material.Neon
+	local t0 = (o :: any).transparency or 0.02
+	for i = 0, n - 1 do
+		local a = i / n * math.pi * 2
+		local turn = b * CFrame.Angles(0, a, 0)
+		local chord0 = 2 * math.pi * r0 / n * 1.12
+		local chord1 = 2 * math.pi * radius / n * 1.12
+		tweenPart(nil, { Size = Vector3.new(chord0, th, w), CFrame = turn * CFrame.new(0, 0, -r0), Color = color, Material = mat, Transparency = t0 }, d,
+			{ Size = Vector3.new(chord1, th * 0.6, w * 0.25), CFrame = turn * CFrame.new(0, 0, -radius), Transparency = 1 }, { style = Enum.EasingStyle.Quart })
+	end
+end
+-- needles of light thrown out from a point (sparks that read without a texture)
+-- o: { dir (a cone round it), spread (0..1: 1 all round), len, speed, width, dur, gravity }
+function CombatFx.needles(pos: Vector3, color: Color3, count: number, o: any?)
+	o = o or {}
+	local k = share(pos)
+	if k <= 0 then
+		return
+	end
+	local m = lod(n(count, k))
+	local dir = (o :: any).dir
+	local spread = (o :: any).spread or 1
+	local len = (o :: any).len or 1.6
+	local reach = (o :: any).speed or 5
+	local w = (o :: any).width or 0.12
+	local d = (o :: any).dur or 0.24
+	for _ = 1, m do
+		local v = Vector3.new(math.random() - 0.5, math.random() - 0.35, math.random() - 0.5)
+		if v.Magnitude < 1e-3 then
+			v = UP
+		end
+		v = v.Unit
+		if dir and typeof(dir) == "Vector3" and (dir :: Vector3).Magnitude > 1e-3 then
+			v = ((dir :: Vector3).Unit * (1 - spread) * 1.6 + v * spread)
+			v = if v.Magnitude > 1e-3 then v.Unit else (dir :: Vector3).Unit
+		end
+		local L = len * (0.6 + math.random() * 0.7)
+		local go = reach * (0.6 + math.random() * 0.8)
+		local start = pos + v * 0.3
+		local fin = pos + v * go + Vector3.new(0, -((o :: any).gravity or 0) * go * 0.15, 0)
+		tweenPart(nil, { Size = Vector3.new(w, w, L), CFrame = CFrame.lookAt(start, start + v), Color = if math.random() < 0.35 then WHITE else color, Transparency = 0 }, d,
+			{ Size = Vector3.new(w * 0.4, w * 0.4, L * 0.2), CFrame = CFrame.lookAt(fin, fin + v), Transparency = 1 }, { style = Enum.EasingStyle.Quart })
+	end
+end
+-- a glyph circle: an outer ring and an inner one turning the other way, runes between them and a
+-- faint disc, that opens, turns for `dur` and fades. o: { normal, spin (turns a second), delay }
+function CombatFx.glyph(pos: Vector3, color: Color3, radius: number, dur: number, o: any?)
+	o = o or {}
+	if share(pos) <= 0 then
+		return
+	end
+	local delay = (o :: any).delay or 0
+	if delay > 0 then
+		local copy = table.clone(o :: any)
+		copy.delay = 0
+		later(delay, function()
+			CombatFx.glyph(pos, color, radius, dur, copy)
+		end)
+		return
+	end
+	local b = basis(pos, (o :: any).normal)
+	local spin = (o :: any).spin or 0.35
+	local bright = WHITE:Lerp(color, 0.35)
+	local rings = { { r = radius, n = lod(14), w = 0.16 + radius * 0.025, dirn = 1, c = color }, { r = radius * 0.66, n = lod(9), w = 0.12 + radius * 0.02, dirn = -1.6, c = bright } }
+	local open = math.min(0.18, dur * 0.3)
+	for _, ring in rings do
+		for i = 0, ring.n - 1 do
+			local a0 = i / ring.n * math.pi * 2
+			local chord = 2 * math.pi * ring.r / ring.n * (if ring.dirn > 0 then 0.78 else 0.55)
+			livePart(nil, { Size = Vector3.new(0.05, 0.08, ring.w), CFrame = b, Color = ring.c, Transparency = 1 }, dur, function(p, t)
+				local grow = math.clamp(t * dur / open, 0, 1)
+				local a = a0 + t * dur * spin * ring.dirn * math.pi * 2
+				local rr = ring.r * (0.35 + 0.65 * (1 - (1 - grow) * (1 - grow)))
+				p.CFrame = b * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -rr)
+				p.Size = Vector3.new(chord * grow + 0.05, 0.08, ring.w)
+				p.Transparency = if t > 0.8 then 0.1 + (t - 0.8) * 4.5 else 0.1
+			end)
+		end
+	end
+	-- runes: small diamonds standing between the rings
+	local runes = lod(6)
+	for i = 0, runes - 1 do
+		local a0 = (i + 0.5) / runes * math.pi * 2
+		livePart(nil, { Size = Vector3.new(0.34, 0.06, 0.34), CFrame = b, Color = bright, Transparency = 1 }, dur, function(p, t)
+			local a = a0 - t * dur * spin * 0.6 * math.pi * 2
+			local rr = radius * 0.83
+			local pop = math.clamp((t * dur - open * 0.6) / 0.12, 0, 1)
+			p.CFrame = b * CFrame.Angles(0, a, 0) * CFrame.new(0, 0, -rr) * CFrame.Angles(0, math.rad(45), 0)
+			p.Size = Vector3.new(0.34 + radius * 0.05, 0.06, 0.34 + radius * 0.05) * (0.3 + 0.7 * pop)
+			p.Transparency = if pop <= 0 then 1 elseif t > 0.8 then (t - 0.8) * 5 else 0.05
+		end)
+	end
+	-- the disc under it, and a light
+	tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(0.04, radius * 0.6, radius * 0.6), CFrame = b * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = 0.9 }, open,
+		{ Size = Vector3.new(0.04, radius * 2, radius * 2), Transparency = 0.82 }, { after = { math.max(0.05, dur - open), { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+	CombatFx.light(pos, color, 2.5, radius * 1.2, radius * 2.2, dur)
+end
+
+-- ── each element, at a glance ─────────────────────────────────────────────────────
+-- the element's own shapes where something lands (k: how big, 1 an ordinary blow)
+-- o: { floor (Y of the ground), dir (the way the blow went) }
+local BURST: { [string]: (Vector3, any, number, any) -> () } = {}
+BURST.fire = function(pos, pal, k, o)
+	-- tongues of flame licking up, embers drifting, a shimmer of heat
+	for i = 1, lod(5) do
+		local a = i / 5 * math.pi * 2 + math.random() * 0.6
+		local off = Vector3.new(math.cos(a), 0, math.sin(a)) * k * (0.4 + math.random() * 0.8)
+		local base = pos + off - Vector3.new(0, 0.4 * k, 0)
+		local h = (1.8 + math.random() * 1.6) * k
+		tweenPart(Enum.PartType.Ball, { Size = Vector3.new(0.7 * k, 0.6 * k, 0.7 * k), CFrame = CFrame.new(base), Color = if i % 2 == 0 then pal.glow else pal.core, Transparency = 0.05 }, 0.16,
+			{ Size = Vector3.new(0.55 * k, h, 0.55 * k), CFrame = CFrame.new(base + Vector3.new(0, h * 0.5, 0)) }, { style = Enum.EasingStyle.Back, after = { 0.3, { Size = Vector3.new(0.1, h * 1.3, 0.1), CFrame = CFrame.new(base + Vector3.new(0, h * 1.1, 0)), Transparency = 1 } } })
+	end
+	for _ = 1, lod(7) do
+		local s = (0.18 + math.random() * 0.2) * math.sqrt(k)
+		local drift = Vector3.new((math.random() - 0.5) * 4, 3 + math.random() * 4, (math.random() - 0.5) * 4) * k
+		tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s, CFrame = CFrame.new(pos), Color = Color3.fromRGB(255, 200, 90), Transparency = 0 }, 0.7 + math.random() * 0.5,
+			{ Size = Vector3.one * s * 0.3, CFrame = CFrame.new(pos + drift), Transparency = 1 }, { style = Enum.EasingStyle.Sine })
+	end
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * k, CFrame = CFrame.new(pos), Color = pal.core, Material = Enum.Material.ForceField, Transparency = 0.2 }, 0.4, { Size = Vector3.one * k * 5, Transparency = 1 })
+	puff("flame", pos, 5, pal.core, k, 1)
+	puff("embers", pos, 8, pal.core, k, 1)
+end
+BURST.frost = function(pos, pal, k, o)
+	-- ice shards bursting out and hanging a moment, mist
+	for _ = 1, lod(6) do
+		local v = Vector3.new(math.random() - 0.5, 0.25 + math.random() * 0.8, math.random() - 0.5).Unit
+		local L = (1 + math.random() * 1.2) * k
+		local fin = pos + v * (1.4 + math.random() * 1.6) * k
+		tweenPart(nil, { Size = Vector3.new(0.12, 0.12, L * 0.3), CFrame = CFrame.lookAt(pos, pos + v), Color = pal.glow, Material = Enum.Material.Ice, Transparency = 0 }, 0.1,
+			{ Size = Vector3.new(0.3 * k, 0.3 * k, L), CFrame = CFrame.lookAt(fin, fin + v) }, { style = Enum.EasingStyle.Quart, after = { 0.5, { Size = Vector3.new(0.05, 0.05, L * 0.6), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+	end
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * k, CFrame = CFrame.new(pos), Color = pal.glow, Material = Enum.Material.Ice, Transparency = 0.35 }, 0.12, { Size = Vector3.one * k * 2.2 }, { after = { 0.4, { Transparency = 1, Size = Vector3.one * k * 2.6 } } })
+	puff("mist", pos, 4, pal.glow, k, 1)
+	puff("flakes", pos, 8, pal.glow, k, 1)
+end
+BURST.lightning = function(pos, pal, k, o)
+	-- forked arcs out of it, a flicker, and the afterimage of a second strike
+	for i = 1, math.max(2, lod(3)) do
+		local v = Vector3.new(math.random() - 0.5, math.random() * 0.9, math.random() - 0.5)
+		v = if v.Magnitude > 1e-3 then v.Unit else UP
+		local fin = pos + v * (2.5 + math.random() * 2.5) * k
+		CombatFx.bolt(pos, fin, { color = if i % 2 == 0 then pal.glow else pal.core, width = 0.14 + 0.06 * k, life = 0.24, jitter = 0.22 })
+	end
+	later(0.07, function()
+		local v = Vector3.new(math.random() - 0.5, 0.4, math.random() - 0.5).Unit
+		CombatFx.bolt(pos + Vector3.new(0, 4 * k, 0), pos - v * 0.5, { color = pal.glow, width = 0.1 + 0.05 * k, life = 0.16, jitter = 0.18 })
+	end)
+	CombatFx.needles(pos, pal.glow, 6, { len = 1.2 * k, speed = 4 * k, width = 0.08, dur = 0.14 })
+	CombatFx.light(pos, pal.glow, 8, 8 * k, 16 * k, 0.12)
+	later(0.08, function()
+		CombatFx.light(pos, pal.core, 6, 6 * k, 12 * k, 0.1)
+	end)
+	puff("streaks", pos, 8, pal.glow, k * 0.8, 1)
+end
+BURST.wind = function(pos, pal, k, o)
+	-- a swirl of cutting wind turning round it as it rises, cut lines across it
+	local n = lod(6)
+	for i = 0, n - 1 do
+		local a0 = i / n * math.pi * 2
+		livePart(nil, { Size = Vector3.new(0.08, 0.08, 1.4 * k), CFrame = CFrame.new(pos), Color = if i % 2 == 0 then pal.glow else pal.core, Transparency = 0.1 }, 0.42, function(p, t)
+			local a = a0 + t * 9
+			local r = k * (0.6 + 1.6 * t)
+			local here = pos + Vector3.new(math.cos(a) * r, (t - 0.3) * 2.4 * k, math.sin(a) * r)
+			p.CFrame = CFrame.lookAt(here, here + Vector3.new(-math.sin(a), 0.15, math.cos(a)))
+			p.Transparency = 0.1 + 0.9 * t * t
+		end)
+	end
+	local d = (o and o.dir) or Vector3.new(1, 0, 0)
+	local side = if typeof(d) == "Vector3" and (d :: Vector3).Magnitude > 1e-3 then (d :: Vector3):Cross(UP) else Vector3.xAxis
+	side = if side.Magnitude > 1e-3 then side.Unit else Vector3.xAxis
+	for j = -1, 1, 2 do
+		local tilt = side + Vector3.new(0, j * 0.6, 0)
+		CombatFx.streak(pos - tilt * 2.2 * k, pos + tilt * 2.2 * k, pal.glow, 0.22 * k, 0.2)
+	end
+	puff("swirl", pos, 1, pal.core, k, 1)
+end
+BURST.earth = function(pos, pal, k, o)
+	-- rock spikes break up through the ground, dust, stones thrown
+	local floorY = (o and o.floor) or (pos.Y - 2.6)
+	for i = 1, lod(4) do
+		local a = i / 4 * math.pi * 2 + math.random() * 0.8
+		local at = Vector3.new(pos.X + math.cos(a) * k * 1.1, floorY, pos.Z + math.sin(a) * k * 1.1)
+		local h = (1.6 + math.random() * 1.4) * k
+		local lean = CFrame.Angles(math.cos(a) * 0.35, 0, -math.sin(a) * 0.35)
+		tweenPart(nil, { Size = Vector3.new(0.7 * k, 0.2, 0.7 * k), CFrame = CFrame.new(at) * lean, Color = pal.dark, Material = Enum.Material.Slate, Transparency = 0 }, 0.1,
+			{ Size = Vector3.new(0.75 * k, h, 0.75 * k), CFrame = CFrame.new(at) * lean * CFrame.new(0, h * 0.45, 0) * CFrame.Angles(0, a, 0) }, { style = Enum.EasingStyle.Back, after = { 0.6, { Size = Vector3.new(0.5 * k, 0.2, 0.5 * k), CFrame = CFrame.new(at - Vector3.new(0, 0.4, 0)), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+	end
+	CombatFx.debris(pos, 3, pal.dark, 3 * k, 0.6 * k)
+	puff("dust", pos, 6, Color3.fromRGB(160, 140, 116), k * 1.2, 1)
+end
+BURST.water = function(pos, pal, k, o)
+	-- a splash thrown up in arcs, ripples running out on the ground
+	local floorY = (o and o.floor) or (pos.Y - 2.6)
+	for _ = 1, lod(7) do
+		local a = math.random() * math.pi * 2
+		local reach = (1.5 + math.random() * 2) * k
+		local hgt = (1.5 + math.random() * 2) * k
+		local s = (0.22 + math.random() * 0.2) * math.sqrt(k)
+		local from = pos
+		livePart(Enum.PartType.Ball, { Size = Vector3.one * s, CFrame = CFrame.new(from), Color = if math.random() < 0.5 then pal.glow else pal.core, Material = Enum.Material.Glass, Transparency = 0.15 }, 0.55, function(p, t)
+			local here = from + Vector3.new(math.cos(a) * reach * t, math.sin(t * math.pi) * hgt - t * 1.5, math.sin(a) * reach * t)
+			p.CFrame = CFrame.new(here)
+			p.Transparency = 0.15 + 0.85 * math.max(0, t - 0.6) * 2.5
+		end)
+	end
+	for j = 0, 1 do
+		CombatFx.shockRing(Vector3.new(pos.X, floorY + 0.12, pos.Z), pal.glow, (2 + j * 1.4) * k, { dur = 0.6, delay = j * 0.12, width = 0.16, thick = 0.06, transparency = 0.25 })
+	end
+	puff("drips", pos, 10, pal.glow, k, 1)
+end
+BURST.holy = function(pos, pal, k, o)
+	-- rays standing up round it, a halo closing over it
+	for i = 1, lod(5) do
+		local a = i / 5 * math.pi * 2 + math.random() * 0.5
+		local at = pos + Vector3.new(math.cos(a), 0, math.sin(a)) * k * (0.6 + math.random() * 0.8)
+		local h = (5 + math.random() * 3) * k
+		tweenPart(nil, { Size = Vector3.new(0.25 * k, 0.4, 0.25 * k), CFrame = CFrame.new(at), Color = if i % 2 == 0 then WHITE else pal.glow, Transparency = 0.05 }, 0.12,
+			{ Size = Vector3.new(0.3 * k, h, 0.3 * k), CFrame = CFrame.new(at + Vector3.new(0, h * 0.5, 0)) }, { style = Enum.EasingStyle.Quart, after = { 0.35, { Size = Vector3.new(0.02, h * 1.2, 0.02), Transparency = 1 } } })
+	end
+	CombatFx.shockRing(pos + Vector3.new(0, 1.6 * k, 0), pal.core, 0.9 * k, { r0 = 2.2 * k, dur = 0.45, width = 0.18, thick = 0.1, segs = 12 })
+	puff("rays", pos, 1, pal.core, k, 1)
+	puff("motes", pos, 8, pal.glow, k, 1)
+end
+BURST.void = function(pos, pal, k, o)
+	-- a dark orb with a violet rim that swells and caves in on itself, motes pulled in
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 0.4 * k, CFrame = CFrame.new(pos), Color = BLACK, Material = Enum.Material.SmoothPlastic, Transparency = 0 }, 0.14,
+		{ Size = Vector3.one * 2.2 * k }, { style = Enum.EasingStyle.Back, after = { 0.2, { Size = Vector3.one * 0.05, Transparency = 0.6 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In } })
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 0.6 * k, CFrame = CFrame.new(pos), Color = pal.core, Transparency = 0.45 }, 0.14,
+		{ Size = Vector3.one * 2.8 * k }, { style = Enum.EasingStyle.Back, after = { 0.2, { Size = Vector3.one * 0.1, Transparency = 0.9 }, Enum.EasingStyle.Quart, Enum.EasingDirection.In } })
+	later(0.33, function()
+		CombatFx.coreFlash(pos, pal.glow, 0.6 * k, 0.16)
+		CombatFx.shockRing(pos, pal.core, 2.4 * k, { dur = 0.22, width = 0.14, normal = (o and o.dir) or UP, segs = 12 })
+	end)
+	puff("inward", CFrame.new(pos), 14, pal.glow, k * 1.1, 1)
+end
+BURST.venom = function(pos, pal, k, o)
+	-- green bubbles swelling and popping, drips
+	for _ = 1, lod(6) do
+		local s = (0.3 + math.random() * 0.45) * k
+		local at = pos + Vector3.new((math.random() - 0.5) * 2, (math.random() - 0.5), (math.random() - 0.5) * 2) * k
+		local rise = at + Vector3.new(0, (0.8 + math.random() * 1.4) * k, 0)
+		tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s * 0.3, CFrame = CFrame.new(at), Color = if math.random() < 0.5 then pal.core else pal.glow, Material = Enum.Material.Glass, Transparency = 0.2 }, 0.35 + math.random() * 0.25,
+			{ Size = Vector3.one * s, CFrame = CFrame.new(rise) }, { style = Enum.EasingStyle.Sine, after = { 0.08, { Size = Vector3.one * s * 1.5, Transparency = 1 } } })
+	end
+	puff("bubbles", pos, 6, pal.core, k, 1)
+	puff("drips", pos, 6, pal.core, k, 1)
+end
+BURST.life = function(pos, pal, k, o)
+	-- leaves and petals spiralling out and drifting down
+	local pink = Color3.fromRGB(255, 170, 205)
+	for i = 1, lod(8) do
+		local a0 = math.random() * math.pi * 2
+		local r1 = (1.5 + math.random() * 2) * k
+		local c = if i % 3 == 0 then pink elseif i % 2 == 0 then pal.glow else pal.core
+		livePart(nil, { Size = Vector3.new(0.34 * k, 0.05, 0.52 * k), CFrame = CFrame.new(pos), Color = c, Material = if c == pink then Enum.Material.Neon else Enum.Material.Grass, Transparency = 0 }, 0.95, function(p, t)
+			local a = a0 + t * 3
+			local here = pos + Vector3.new(math.cos(a) * r1 * t, math.sin(t * math.pi) * 1.6 * k - t * 0.8, math.sin(a) * r1 * t)
+			p.CFrame = CFrame.new(here) * CFrame.Angles(math.sin(t * 14 + a0) * 0.9, a * 2, math.cos(t * 11) * 0.6)
+			p.Transparency = math.max(0, t - 0.65) * 2.8
+		end)
+	end
+	puff("leaves", pos, 6, pal.core, k, 1)
+	puff("motes", pos, 6, pal.glow, k, 1)
+end
+BURST.mana = function(pos, pal, k, o)
+	-- a glyph flashing open where it struck
+	local dir = (o and o.dir)
+	CombatFx.glyph(pos, pal.core, 1.4 * k, 0.34, { normal = if typeof(dir) == "Vector3" and (dir :: Vector3).Magnitude > 1e-3 then dir else UP, spin = 0.8 })
+	puff("motes", pos, 8, pal.glow, k, 1)
+end
+BURST.sound = function(pos, pal, k, o)
+	-- rings, one after another, standing across the blow and lying on the ground
+	local dir = (o and o.dir)
+	local nrm = if typeof(dir) == "Vector3" and (dir :: Vector3).Magnitude > 1e-3 then dir else Vector3.new(0, 0, 1)
+	for j = 0, 2 do
+		CombatFx.shockRing(pos, if j % 2 == 0 then pal.glow else pal.core, (1.6 + j * 1.1) * k, { dur = 0.3, delay = j * 0.07, width = 0.12, thick = 0.06, normal = nrm, segs = 14 })
+	end
+	local floorY = (o and o.floor) or (pos.Y - 2.6)
+	CombatFx.shockRing(Vector3.new(pos.X, floorY + 0.12, pos.Z), pal.core, 3.5 * k, { dur = 0.4, width = 0.14, thick = 0.06 })
+end
+BURST.physical = function(pos, pal, k, o)
+	-- a cross of light and sparks
+	local dir = (o and o.dir)
+	CombatFx.needles(pos, pal.glow, 8, { dir = dir, spread = if dir then 0.6 else 1, len = 1.4 * k, speed = 4.5 * k, width = 0.1, gravity = 1 })
+end
+BURST.ice, BURST.poison, BURST.shadow, BURST.arcane, BURST.none = BURST.frost, BURST.venom, BURST.void, BURST.mana, BURST.physical
+CombatFx.BURST = BURST
+-- an element's own burst at a point, in its colours (o: { floor, dir, color })
+function CombatFx.elementBurst(pos: Vector3, element: string?, k: number?, o: any?)
+	if share(pos) <= 0 then
+		return
+	end
+	local el = if element and BURST[element] then element else "physical"
+	local pal = PAL[el] or PAL.physical
+	if o and typeof(o.color) == "Color3" then
+		pal = { core = o.color, glow = (o.color :: Color3):Lerp(WHITE, 0.55), dark = (o.color :: Color3):Lerp(BLACK, 0.6) }
+	end
+	pcall(BURST[el], pos, pal, math.clamp(k or 1, 0.3, 4), o or {})
+end
+
+-- ── marks left on the ground ───────────────────────────────────────────────────────
+-- scorch (fire), an ice sheet (frost), burn lines (lightning), cracks (earth, a heavy blow), a
+-- puddle (water, venom), a sigil (holy), a rift (void), grass and petals (life), a glyph (arcane),
+-- rings (sound), cut lines (wind). They stay a moment and fade; only so many at once.
+local decalsLive = 0
+CombatFx.DECAL_CAP = 10
+local function seams(at: Vector3, radius: number, count: number, dark: Color3, glow: Color3?, life: number, width: number?)
+	for i = 1, count do
+		local a = i / count * math.pi * 2 + math.random() * 0.7
+		local len = radius * (0.55 + math.random() * 0.55)
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local mid = at + dir * len * 0.5
+		local cf = CFrame.lookAt(mid, mid + dir)
+		local w = (width or 0.22) * (0.7 + math.random() * 0.6)
+		tweenPart(nil, { Size = Vector3.new(w, 0.06, len * 0.3), CFrame = cf, Color = dark, Material = Enum.Material.Slate, Transparency = 0.05 }, 0.12,
+			{ Size = Vector3.new(w, 0.06, len) }, { style = Enum.EasingStyle.Quart, after = { life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+		if glow then
+			tweenPart(nil, { Size = Vector3.new(w * 0.4, 0.08, len * 0.3), CFrame = cf + Vector3.new(0, 0.02, 0), Color = glow, Transparency = 0 }, 0.12,
+				{ Size = Vector3.new(w * 0.4, 0.08, len * 0.95) }, { style = Enum.EasingStyle.Quart, after = { life * 0.7, { Transparency = 1 } } })
+		end
+	end
+end
+local function disc(at: Vector3, radius: number, color: Color3, material: Enum.Material, t0: number, life: number)
+	tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(0.05, radius * 0.4, radius * 0.4), CFrame = CFrame.new(at) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = material, Transparency = t0 }, 0.14,
+		{ Size = Vector3.new(0.05, radius * 2, radius * 2) }, { style = Enum.EasingStyle.Quart, after = { life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+end
+local DECAL: { [string]: (Vector3, any, number, number) -> () } = {}
+DECAL.fire = function(at, pal, r, life)
+	disc(at, r, Color3.fromRGB(34, 22, 18), Enum.Material.Slate, 0.15, life)
+	disc(at + Vector3.new(0, 0.02, 0), r * 0.55, pal.core, Enum.Material.Neon, 0.55, life * 0.5)
+	seams(at + Vector3.new(0, 0.03, 0), r, lod(5), Color3.fromRGB(40, 24, 18), pal.glow, life * 0.8, 0.2)
+	-- embers glowing in the scorch
+	for _ = 1, lod(4) do
+		local a, d = math.random() * math.pi * 2, math.random() * r * 0.8
+		tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 0.25, CFrame = CFrame.new(at + Vector3.new(math.cos(a) * d, 0.1, math.sin(a) * d)), Color = Color3.fromRGB(255, 170, 70), Transparency = 0 }, life * 0.8, { Transparency = 1, Size = Vector3.one * 0.08 })
+	end
+end
+DECAL.frost = function(at, pal, r, life)
+	disc(at, r, pal.glow, Enum.Material.Ice, 0.3, life)
+	for i = 1, lod(5) do
+		local a = i / 5 * math.pi * 2 + math.random() * 0.8
+		local p = at + Vector3.new(math.cos(a), 0, math.sin(a)) * r * (0.55 + math.random() * 0.4)
+		local h = 0.8 + math.random() * 1.4
+		local lean = CFrame.Angles(math.cos(a) * 0.5, 0, -math.sin(a) * 0.5)
+		tweenPart(nil, { Size = Vector3.new(0.3, 0.1, 0.3), CFrame = CFrame.new(p) * lean, Color = pal.glow, Material = Enum.Material.Ice, Transparency = 0.1 }, 0.1,
+			{ Size = Vector3.new(0.32, h, 0.32), CFrame = CFrame.new(p) * lean * CFrame.new(0, h * 0.45, 0) * CFrame.Angles(0, a, 0) }, { style = Enum.EasingStyle.Back, after = { life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+	end
+end
+DECAL.lightning = function(at, pal, r, life)
+	disc(at, r * 0.5, Color3.fromRGB(22, 22, 34), Enum.Material.Slate, 0.2, life * 0.7)
+	seams(at + Vector3.new(0, 0.02, 0), r * 1.1, lod(6), Color3.fromRGB(24, 26, 40), pal.glow, life * 0.6, 0.14)
+end
+DECAL.earth = function(at, pal, r, life)
+	seams(at, r * 1.1, lod(7), Color3.fromRGB(46, 38, 32), pal.core:Lerp(Color3.fromRGB(255, 170, 80), 0.5), life, 0.3)
+	disc(at, r * 0.45, Color3.fromRGB(60, 50, 42), Enum.Material.Slate, 0.2, life)
+	for _ = 1, lod(3) do
+		local a, d = math.random() * math.pi * 2, r * (0.3 + math.random() * 0.5)
+		local s = 0.5 + math.random() * 0.6
+		tweenPart(nil, { Size = Vector3.new(s, s * 0.6, s), CFrame = CFrame.new(at + Vector3.new(math.cos(a) * d, -0.2, math.sin(a) * d)) * CFrame.Angles(math.random(), math.random() * 6, 0), Color = pal.dark, Material = Enum.Material.Slate, Transparency = 0 }, 0.12,
+			{ CFrame = CFrame.new(at + Vector3.new(math.cos(a) * d, s * 0.25, math.sin(a) * d)) * CFrame.Angles(math.random(), math.random() * 6, 0.3) }, { style = Enum.EasingStyle.Back, after = { life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+	end
+end
+DECAL.physical = function(at, pal, r, life)
+	seams(at, r, lod(5), Color3.fromRGB(56, 52, 50), pal.glow, life * 0.8, 0.22)
+end
+DECAL.water = function(at, pal, r, life)
+	disc(at, r, pal.core, Enum.Material.Glass, 0.45, life)
+	for j = 0, 2 do
+		CombatFx.shockRing(at + Vector3.new(0, 0.04, 0), pal.glow, r * (0.7 + j * 0.35), { dur = 0.7, delay = j * 0.18, width = 0.1, thick = 0.04, transparency = 0.3, segs = 14 })
+	end
+end
+DECAL.venom = function(at, pal, r, life)
+	disc(at, r, pal.dark:Lerp(pal.core, 0.5), Enum.Material.Glass, 0.35, life)
+	for _ = 1, lod(4) do
+		local a, d = math.random() * math.pi * 2, math.random() * r * 0.7
+		local s = 0.3 + math.random() * 0.35
+		tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 0.05, CFrame = CFrame.new(at + Vector3.new(math.cos(a) * d, 0.1, math.sin(a) * d)), Color = pal.core, Material = Enum.Material.Glass, Transparency = 0.2 }, 0.4 + math.random() * 0.6,
+			{ Size = Vector3.one * s }, { after = { 0.06, { Transparency = 1, Size = Vector3.one * s * 1.4 } } })
+	end
+end
+DECAL.holy = function(at, pal, r, life)
+	CombatFx.shockRing(at + Vector3.new(0, 0.05, 0), pal.core, r, { r0 = r * 0.95, dur = life, width = 0.22, thick = 0.05, transparency = 0.05, segs = 18 })
+	for i = 0, 3 do
+		local a = i / 4 * math.pi
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		tweenPart(nil, { Size = Vector3.new(0.18, 0.06, 0.2), CFrame = CFrame.lookAt(at + Vector3.new(0, 0.05, 0), at + Vector3.new(0, 0.05, 0) + dir), Color = pal.glow, Transparency = 0 }, 0.18,
+			{ Size = Vector3.new(0.18, 0.06, r * 1.8) }, { style = Enum.EasingStyle.Quart, after = { life, { Transparency = 1 } } })
+	end
+end
+DECAL.void = function(at, pal, r, life)
+	disc(at, r * 0.8, Color3.fromRGB(8, 2, 16), Enum.Material.SmoothPlastic, 0.05, life)
+	CombatFx.shockRing(at + Vector3.new(0, 0.04, 0), pal.core, r * 0.85, { r0 = r * 0.8, dur = life, width = 0.2, thick = 0.05, segs = 16 })
+	seams(at + Vector3.new(0, 0.03, 0), r, lod(4), Color3.fromRGB(10, 4, 20), pal.glow, life * 0.6, 0.12)
+end
+DECAL.life = function(at, pal, r, life)
+	local pink = Color3.fromRGB(255, 160, 200)
+	for i = 1, lod(8) do
+		local a, d = math.random() * math.pi * 2, math.random() * r
+		local p = at + Vector3.new(math.cos(a) * d, 0, math.sin(a) * d)
+		local flower = i % 3 == 0
+		local h = if flower then 0.25 else 0.6 + math.random() * 0.6
+		tweenPart(if flower then Enum.PartType.Ball else nil, { Size = if flower then Vector3.one * 0.05 else Vector3.new(0.1, 0.05, 0.1), CFrame = CFrame.new(p) * CFrame.Angles(math.random() * 0.4, a, math.random() * 0.4), Color = if flower then pink else pal.core, Material = if flower then Enum.Material.Neon else Enum.Material.Grass, Transparency = 0 }, 0.25,
+			{ Size = if flower then Vector3.one * 0.42 else Vector3.new(0.12, h, 0.12), CFrame = CFrame.new(p + Vector3.new(0, h * 0.5, 0)) * CFrame.Angles(math.random() * 0.4, a, math.random() * 0.4) }, { style = Enum.EasingStyle.Back, after = { life, { Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+	end
+end
+DECAL.mana = function(at, pal, r, life)
+	CombatFx.glyph(at + Vector3.new(0, 0.05, 0), pal.core, r, life, { spin = 0.25 })
+end
+DECAL.sound = function(at, pal, r, life)
+	for j = 0, 2 do
+		CombatFx.shockRing(at + Vector3.new(0, 0.05, 0), pal.core, r * (0.5 + j * 0.3), { r0 = r * (0.45 + j * 0.3), dur = life * 0.6, width = 0.12, thick = 0.04, segs = 14, delay = j * 0.05 })
+	end
+end
+DECAL.wind = function(at, pal, r, life)
+	for i = 1, lod(4) do
+		local a = i / 4 * math.pi * 2
+		local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+		local tan = Vector3.new(-dir.Z, 0, dir.X)
+		local mid = at + dir * r * 0.6
+		tweenPart(nil, { Size = Vector3.new(0.1, 0.05, 0.3), CFrame = CFrame.lookAt(mid, mid + tan + dir * 0.4), Color = pal.glow, Transparency = 0.1 }, 0.15,
+			{ Size = Vector3.new(0.1, 0.05, r * 1.1) }, { style = Enum.EasingStyle.Quart, after = { life * 0.6, { Transparency = 1 } } })
+	end
+end
+DECAL.ice, DECAL.poison, DECAL.shadow, DECAL.arcane, DECAL.none = DECAL.frost, DECAL.venom, DECAL.void, DECAL.mana, DECAL.physical
+CombatFx.DECAL = DECAL
+-- a mark on the ground at `at` (its Y the floor) for an element, `radius` wide, for `life`
+function CombatFx.decal(at: Vector3, element: string?, radius: number, life: number?): boolean
+	if share(at) <= 0 or decalsLive >= (if quality().low then 3 else CombatFx.DECAL_CAP) or room() < 0.25 then
+		return false
+	end
+	local el = if element and DECAL[element] then element else "physical"
+	local l = math.clamp(life or 1.6, 0.4, 4)
+	decalsLive += 1
+	later(l + 0.4, function()
+		decalsLive -= 1
+	end)
+	pcall(DECAL[el], at + Vector3.new(0, 0.06, 0), PAL[el] or PAL.physical, math.max(0.6, radius), l)
+	return true
+end
+
+-- ── the screen and time ────────────────────────────────────────────────────────────
+local flashGui: any = nil
+-- the whole screen flashes a colour for a blink (yours: an ultimate, an execute). Honours "Screen
+-- shake and flashes" and Reduced motion.
+function CombatFx.screenFlash(color: Color3, strength: number?, dur: number?)
+	local q = quality()
+	if not q.effects or q.reduced then
+		return
+	end
+	local ok = pcall(function()
+		if not flashGui or not flashGui.gui.Parent then
+			local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+			local gui = Instance.new("ScreenGui")
+			gui.Name = "CombatFxFlash"
+			gui.IgnoreGuiInset = true
+			gui.ResetOnSpawn = false
+			gui.DisplayOrder = 38
+			local f = Instance.new("Frame")
+			f.BorderSizePixel = 0
+			f.Size = UDim2.fromScale(1, 1)
+			f.BackgroundTransparency = 1
+			f.Parent = gui
+			gui.Parent = pg
+			flashGui = { gui = gui, frame = f, gen = 0 }
+		end
+	end)
+	if not ok or not flashGui then
+		return
+	end
+	flashGui.gen += 1
+	local gen = flashGui.gen
+	local s = math.clamp(strength or 0.5, 0, 0.85)
+	local f = flashGui.frame
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = 1 - s
+	animate(dur or 0.22, function(k)
+		if flashGui.gen == gen then
+			f.BackgroundTransparency = 1 - s * (1 - k) * (1 - k)
+		end
+	end, function()
+		if flashGui.gen == gen then
+			f.BackgroundTransparency = 1
+		end
+	end)
+end
+-- THE SLOW-MO BEAT: for a moment everything this client draws runs at `scale` speed: the
+-- particles already out, every pooled animation, your character's moves and what you hit; the
+-- picture's contrast lifts. Honours the settings (and Reduced motion: none of it).
+local slow: any = { gen = 0, emitters = {} }
+function CombatFx.slowmo(seconds: number, scale: number?): boolean
+	local q = quality()
+	if not q.effects or q.reduced or worldStageUp() then
+		return false
+	end
+	local s = math.clamp(scale or 0.3, 0.05, 1)
+	local d = math.clamp(seconds, 0.05, 0.6)
+	slow.gen += 1
+	local gen = slow.gen
+	CombatFx.timeScale = s
+	pcall(function()
+		local r = rootFolder()
+		if r then
+			for _, e in r:GetDescendants() do
+				if e:IsA("ParticleEmitter") and slow.emitters[e] == nil then
+					slow.emitters[e] = e.TimeScale
+					e.TimeScale = e.TimeScale * s
+				end
+			end
+		end
+	end)
+	local g = gradeFx()
+	if g then
+		g.Contrast, g.Saturation = 0.18, 0.25
+	end
+	CombatFx.hitstop(math.min(0.2, d * 0.7))
+	later(d, function()
+		if slow.gen ~= gen then
+			return
+		end
+		CombatFx.timeScale = 1
+		for e, ts in slow.emitters do
+			pcall(function()
+				e.TimeScale = ts
+			end)
+		end
+		table.clear(slow.emitters)
+		local g2 = gradeFx()
+		if g2 then
+			g2.Contrast, g2.Saturation = 0, 0
+		end
+	end)
+	return true
+end
+-- the hit-stop a blow earns by its weight (0 light .. 3 a finisher), a crit holding longer
+function CombatFx.hitstopFor(weight: number, crit: boolean?): number
+	return math.clamp(0.022 + math.clamp(weight, 0, 3) * 0.028 + (if crit then 0.03 else 0), 0.02, 0.14)
+end
+-- an S-rank move or an ultimate: the screen flashes its colour, the camera punches in, time
+-- slows for a beat, and the world answers with a pillar of light and a ring across the floor.
+-- o: { mine, ult, floor, tier }
+function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
+	o = o or {}
+	local floorY = (o :: any).floor or (pos.Y - 2.8)
+	local feet = Vector3.new(pos.X, floorY + 0.12, pos.Z)
+	if share(pos) > 0 then
+		CombatFx.shockRing(feet, color, 22, { dur = 0.55, width = 0.9, thick = 0.14 })
+		CombatFx.shockRing(feet, WHITE:Lerp(color, 0.4), 14, { dur = 0.4, width = 0.5, delay = 0.06 })
+		tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(90, 0.6, 0.6), CFrame = CFrame.new(feet + Vector3.new(0, 45, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = WHITE:Lerp(color, 0.3), Transparency = 0.05 }, 0.1,
+			{ Size = Vector3.new(90, 7, 7) }, { style = Enum.EasingStyle.Quart, after = { 0.5, { Size = Vector3.new(90, 0.2, 0.2), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
+		CombatFx.light(pos + Vector3.new(0, 4, 0), color, 10, 20, 50, 0.6)
+	end
+	if (o :: any).mine then
+		CombatFx.screenFlash(WHITE:Lerp(color, 0.35), if (o :: any).ult then 0.6 else 0.4, 0.24)
+		if (o :: any).ult then
+			CombatFx.impactFrame("white")
+		end
+		CombatFx.punch(if (o :: any).ult then 7 else 5)
+		CombatFx.shake(if (o :: any).ult then 0.9 else 0.6)
+		CombatFx.slowmo(if (o :: any).ult then 0.3 else 0.2, 0.25)
+	else
+		CombatFx.shakeAt(pos, 0.5, 120)
+	end
+end
+
+-- ── a model struck: a white flash over it (a Highlight, a few at once) ──────────────────────
+local flashing = 0
+function CombatFx.flashModel(model: Instance?, color: Color3?, dur: number?): boolean
+	if not model or flashing >= 10 then
+		return false
+	end
+	local ok = pcall(function()
+		local old = model:FindFirstChild("FxHitFlash")
+		if old then
+			old:Destroy()
+			flashing -= 1
+		end
+		local h = Instance.new("Highlight")
+		h.Name = "FxHitFlash"
+		h.FillColor = color or WHITE
+		h.OutlineColor = WHITE
+		h.FillTransparency = 0.05
+		h.OutlineTransparency = 0
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Parent = model
+		flashing += 1
+		local d = dur or 0.14
+		animate(d, function(k)
+			h.FillTransparency = 0.05 + 0.95 * k * k
+			h.OutlineTransparency = k
+		end, function()
+			if h.Parent then
+				h:Destroy()
+			end
+			flashing = math.max(0, flashing - 1)
+		end)
+		Debris:AddItem(h, d + 0.5)
+	end)
+	return ok
+end
+
+-- ── what a blow sounds like: layered by its weight and element (client/WorldSfx's own
+-- library of Roblox and PSE sounds) ──
+-- o: { element, weight (0..3), crit, family (a weapon family), taken (a blow on you), delay }
+function CombatFx.hitSound(pos: Vector3, o: any?): number
+	o = o or {}
+	local W = sibling("WorldSfx")
+	if not W or not W.play then
+		return 0
+	end
+	local w = math.clamp(tonumber((o :: any).weight) or 1, 0, 3)
+	local el = (o :: any).element
+	local delay = (o :: any).delay or 0
+	local made = 0
+	local function layer(name: string, vol: number, pitch: number?, extra: number?)
+		local ok, played = pcall(W.play, name, pos, { volume = vol, pitch = pitch, delay = delay + (extra or 0) })
+		if ok and played ~= false then
+			made += 1
+		end
+	end
+	-- the body of the blow: the weapon's own hit, or a fist on whoever took it
+	if (o :: any).family then
+		layer("weapon." .. tostring((o :: any).family) .. ".hit", 0.75 + 0.1 * w)
+	elseif (o :: any).taken then
+		layer(if w >= 2 then "weapon.blunt.hit" else "fist.hit", 0.8 + 0.1 * w)
+	end
+	-- the element in it
+	if type(el) == "string" and el ~= "physical" and el ~= "none" then
+		layer("magic." .. el .. ".impact", 0.4 + 0.12 * w, nil, 0.01)
+	end
+	-- the weight under it: a thump under a heavy one, the ground under a finisher
+	if w >= 1.5 then
+		layer("air.pound", 0.35 + 0.18 * w, 0.95 - 0.08 * w, 0.005)
+	end
+	if w >= 2.5 then
+		layer("earth.crack", 0.45, 0.8, 0.02)
+		layer("cine.impact", 0.35, 1.1, 0.01)
+	end
+	-- a crit: a bright crack on top
+	if (o :: any).crit then
+		layer("volt.crack", 0.45, 1.3)
+		layer("holy.ding", 0.3, 1.5, 0.03)
+	end
+	return made
+end
+
+-- ── where the last blows landed, and in what (the damage numbers wear the element) ──────────
+local recent: { any } = {}
+function CombatFx.noteHit(pos: Vector3, element: string?)
+	if type(element) ~= "string" or element == "none" or element == "physical" then
+		return
+	end
+	table.insert(recent, { at = pos, el = element, t = os.clock() })
+	if #recent > 24 then
+		table.remove(recent, 1)
+	end
+end
+function CombatFx.elementNear(pos: Vector3, within: number?): string?
+	local now = os.clock()
+	local best, bd = nil, within or 9
+	for i = #recent, 1, -1 do
+		local r = recent[i]
+		if now - r.t > 0.8 then
+			break
+		end
+		local d = (r.at - pos).Magnitude
+		if d < bd then
+			best, bd = r.el, d
+		end
+	end
+	return best
+end
+
+-- ── the combo's juice: every tenth hit in a row bursts gold round you, a word over the blow ─────
+local combo = { n = 0, t = -10 }
+function CombatFx.comboHit(hits: number?, at: Vector3?): number
+	local now = os.clock()
+	if now - combo.t > 2.2 then
+		combo.n = 0
+	end
+	combo.t = now
+	local before = combo.n
+	combo.n += math.max(1, tonumber(hits) or 1)
+	local gold = Color3.fromRGB(255, 214, 110)
+	if at and combo.n >= 5 then
+		-- (a long chain glows hotter with each blow)
+		local heat = math.clamp((combo.n - 5) / 30, 0, 1)
+		CombatFx.needles(at, gold:Lerp(Color3.fromRGB(255, 120, 60), heat), 3 + math.floor(heat * 4), { len = 0.9, speed = 3, width = 0.08, dur = 0.18 })
+	end
+	if math.floor(combo.n / 10) > math.floor(before / 10) then
+		local who = nil
+		pcall(function()
+			who = (Players.LocalPlayer.Character :: any).HumanoidRootPart.Position
+		end)
+		local center = who or at
+		if center then
+			local feet = center - Vector3.new(0, 2.8, 0)
+			CombatFx.shockRing(feet, gold, 9 + math.min(combo.n, 50) * 0.12, { dur = 0.45, width = 0.5 })
+			CombatFx.coreFlash(center + Vector3.new(0, 1, 0), gold, 1.2, 0.2)
+			puff("motes", feet + Vector3.new(0, 0.5, 0), 14, gold, 1.3)
+			local CW = sibling("CombatWorld")
+			if CW and CW.word and at then
+				pcall(CW.word, at + Vector3.new(0, 3, 0), string.format("%d HITS!", math.floor(combo.n / 10) * 10), gold)
+			end
+			CombatFx.punch(1.5)
+		end
+	end
+	return combo.n
+end
+
+-- ══ WEAPON BUFF PROCS: { fx = "proc", kind, element?, at | from/to, rank 1..6, player? } ══════
+-- burst (a nova round a point), chain (an arc from one point to another), slash (an extra
+-- crescent), mark (a sigil on a target that pops), heal (a pulse on the wielder), shield (a
+-- barrier flash), execute (a heavy finisher flash), echo (an afterimage repeats the blow)
+CombatFx.PROC_KINDS = { "burst", "chain", "slash", "mark", "heal", "shield", "execute", "echo" }
+local PROC: { [string]: (any) -> () } = {}
+CombatFx.PROC = PROC
+PROC.burst = function(P)
+	local k = P.k
+	CombatFx.coreFlash(P.at, P.pal.core, 1.2 * k, 0.22)
+	CombatFx.shockRing(P.feet, P.pal.core, 5 * k, { dur = 0.4, width = 0.45 })
+	CombatFx.shockRing(P.at, P.pal.glow, 3.2 * k, { dur = 0.26, width = 0.22, normal = P.face, delay = 0.03 })
+	CombatFx.elementBurst(P.at, P.el, k, { floor = P.feet.Y, dir = P.face })
+	CombatFx.needles(P.at, P.pal.glow, 8, { len = 1.4 * k, speed = 5 * k })
+	CombatFx.light(P.at, P.pal.core, 6, 8 * k, 16 * k, 0.35)
+	CombatFx.hitSound(P.at, { element = P.el, weight = 1.5 })
+end
+PROC.chain = function(P)
+	local a, b = P.from + Vector3.new(0, 0.5, 0), P.to
+	local w = 0.14 + 0.03 * P.rank
+	if P.el == "lightning" or P.el == "physical" or P.el == "mana" or P.el == "sound" then
+		CombatFx.bolt(a, b, { color = P.pal.core, width = w, life = 0.3, jitter = 0.14 })
+		later(0.05, function()
+			CombatFx.bolt(a, b, { color = P.pal.glow, width = w * 0.6, life = 0.2, jitter = 0.2 })
+		end)
+	else
+		-- (any other element: a lash of its colour, smoother, and its burst where it lands)
+		CombatFx.bolt(a, b, { color = P.pal.core, width = w * 1.2, life = 0.34, jitter = 0.06 })
+		CombatFx.streak(a, b, P.pal.glow, w * 1.6, 0.3)
+	end
+	-- (a fork off the middle)
+	local mid = a:Lerp(b, 0.5)
+	local side = (b - a):Cross(UP)
+	side = if side.Magnitude > 1e-3 then side.Unit else Vector3.xAxis
+	CombatFx.bolt(mid, mid + side * (1.5 + math.random() * 2) + Vector3.new(0, -1, 0), { color = P.pal.glow, width = w * 0.5, life = 0.2, jitter = 0.25 })
+	CombatFx.coreFlash(a, P.pal.glow, 0.5 * P.k, 0.14)
+	CombatFx.coreFlash(b, P.pal.core, 0.8 * P.k, 0.18)
+	CombatFx.elementBurst(b, P.el, 0.7 * P.k, { dir = (b - a) })
+	CombatFx.hitSound(b, { element = if P.el == "physical" then "lightning" else P.el, weight = 1 })
+end
+PROC.slash = function(P)
+	local way = P.to - P.from
+	way = Vector3.new(way.X, 0, way.Z)
+	way = if way.Magnitude > 0.1 then way.Unit else Vector3.new(0, 0, -1)
+	local tilt = math.rad(math.random(-50, 50))
+	local cf = CFrame.lookAt(P.at - way * 2.5, P.at) * CFrame.Angles(0, 0, tilt)
+	CombatFx.slashArc(cf, { radius = 3.2 + P.rank * 0.35, span = 170, width = 1 + P.rank * 0.15, color = P.pal.core, core = WHITE, dur = 0.3, sweep = 0.05 })
+	later(0.04, function()
+		CombatFx.slashArc(cf * CFrame.Angles(0, 0, math.rad(if tilt > 0 then -20 else 20)) * CFrame.new(0, 0, 0.5), { radius = 2.6 + P.rank * 0.3, span = 150, width = 0.5, color = P.pal.glow, core = WHITE, dur = 0.24, sweep = 0.05 })
+	end)
+	CombatFx.needles(P.at, P.pal.glow, 6, { dir = way, spread = 0.5, len = 1.2, speed = 4 })
+	CombatFx.coreFlash(P.at, P.pal.core, 0.7 * P.k, 0.15)
+	CombatFx.hitSound(P.at, { element = P.el, weight = 1, family = "sword" })
+end
+PROC.mark = function(P)
+	-- the sigil hangs over it, tightening, then pops
+	local over = P.at + Vector3.new(0, 2.6, 0)
+	local hold = math.clamp(tonumber(P.d.delay) or 0.9, 0.3, 3)
+	CombatFx.glyph(over, P.pal.core, 1.6 + P.rank * 0.12, hold, { normal = UP, spin = 0.6 })
+	CombatFx.glyph(P.feet, P.pal.glow, 2.4 + P.rank * 0.15, hold, { spin = -0.3 })
+	later(hold, function()
+		CombatFx.coreFlash(P.at, P.pal.glow, 1.3 * P.k, 0.22)
+		CombatFx.shockRing(P.at, P.pal.core, 4 * P.k, { dur = 0.3, width = 0.4, normal = P.face })
+		CombatFx.shockRing(P.feet, P.pal.core, 5 * P.k, { dur = 0.4, width = 0.4 })
+		CombatFx.elementBurst(P.at, P.el, P.k, { floor = P.feet.Y, dir = P.face })
+		CombatFx.decal(P.feet, P.el, 2 + P.rank * 0.3, 1.2)
+		CombatFx.hitSound(P.at, { element = P.el, weight = 2 })
+		if P.mine then
+			CombatFx.punch(2)
+		end
+	end)
+end
+PROC.heal = function(P)
+	local green = Color3.fromRGB(110, 240, 150)
+	local c = if P.el == "physical" or P.el == "life" or P.el == "holy" then (if P.el == "holy" then P.pal.core else green) else P.pal.core:Lerp(green, 0.5)
+	local center = P.selfAt or P.at
+	local feet = Vector3.new(center.X, (P.selfFeet or P.feet).Y, center.Z)
+	CombatFx.shockRing(feet, c, 4.5 + P.rank * 0.4, { dur = 0.5, width = 0.35 })
+	CombatFx.shockRing(feet, WHITE:Lerp(c, 0.4), 2.5, { r0 = 4.5, dur = 0.45, width = 0.25, delay = 0.08 })
+	tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(8, 2.6, 2.6), CFrame = CFrame.new(feet + Vector3.new(0, 4, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = c, Transparency = 0.7 }, 0.12,
+		{ Size = Vector3.new(9, 3.6, 3.6) }, { after = { 0.45, { Size = Vector3.new(10, 0.3, 0.3), Transparency = 1 } } })
+	puff("plus", center, 6 + P.rank, c, 1)
+	puff("motes", feet + Vector3.new(0, 0.5, 0), 10 + P.rank * 2, c, 1.2)
+	CombatFx.flashModel(P.model, c, 0.3)
+	CombatFx.light(center, c, 3, 8, 14, 0.6)
+	local W = sibling("WorldSfx")
+	if W and W.play then
+		pcall(W.play, "heal.sparkle", center, { volume = 0.6 })
+	end
+end
+PROC.shield = function(P)
+	local c = if P.el == "physical" then Color3.fromRGB(150, 205, 255) else P.pal.core
+	local center = P.selfAt or P.at
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 3, CFrame = CFrame.new(center), Color = c, Material = Enum.Material.ForceField, Transparency = 0 }, 0.14,
+		{ Size = Vector3.one * (6.5 + P.rank * 0.3) }, { style = Enum.EasingStyle.Back, after = { 0.4, { Transparency = 1, Size = Vector3.one * (7.5 + P.rank * 0.3) } } })
+	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * 2.5, CFrame = CFrame.new(center), Color = WHITE:Lerp(c, 0.5), Transparency = 0.55 }, 0.2, { Size = Vector3.one * 6.8, Transparency = 1 })
+	CombatFx.shockRing(center, c, 4, { dur = 0.3, width = 0.3, normal = P.face })
+	emitAt("hex", center, 1, c, 1.6)
+	CombatFx.flashModel(P.model, c, 0.25)
+	CombatFx.light(center, c, 4, 6, 12, 0.35)
+	local W = sibling("WorldSfx")
+	if W and W.play then
+		pcall(W.play, "weapon.shield.hit", center, { volume = 0.6, pitch = 1.2 })
+	end
+end
+PROC.execute = function(P)
+	local k = P.k
+	-- a cut of light right through it, white on black, rings and shards
+	emitAt("backing", P.at, 1, BLACK, 2.5 * k)
+	local tilt = math.rad(math.random(-35, 35))
+	local cut = CFrame.new(P.at) * CFrame.lookAt(Vector3.zero, P.face) * CFrame.Angles(0, 0, tilt)
+	tweenPart(nil, { Size = Vector3.new(0.2, 0.2, 0.2), CFrame = cut, Color = WHITE, Transparency = 0 }, 0.06,
+		{ Size = Vector3.new(0.5 * k, 12 * k, 0.5) }, { style = Enum.EasingStyle.Quart, after = { 0.3, { Size = Vector3.new(0.02, 14 * k, 0.1), Transparency = 1 } } })
+	tweenPart(nil, { Size = Vector3.new(0.2, 0.2, 0.2), CFrame = cut, Color = P.pal.core, Transparency = 0.2 }, 0.06,
+		{ Size = Vector3.new(1.4 * k, 11 * k, 0.4) }, { style = Enum.EasingStyle.Quart, after = { 0.36, { Size = Vector3.new(0.05, 13 * k, 0.1), Transparency = 1 } } })
+	CombatFx.coreFlash(P.at, P.pal.core, 2 * k, 0.3)
+	CombatFx.shockRing(P.at, WHITE, 6 * k, { dur = 0.3, width = 0.5, normal = P.face })
+	CombatFx.shockRing(P.feet, P.pal.core, 8 * k, { dur = 0.5, width = 0.7, delay = 0.04 })
+	CombatFx.needles(P.at, P.pal.glow, 14, { len = 2.2 * k, speed = 7 * k, width = 0.14 })
+	CombatFx.shards(P.at, 8, P.pal.glow, 4 * k)
+	CombatFx.elementBurst(P.at, P.el, 1.3 * k, { floor = P.feet.Y, dir = P.face })
+	CombatFx.decal(P.feet, P.el, 3 * k, 2)
+	CombatFx.light(P.at, P.pal.core, 12, 14, 30, 0.45)
+	CombatFx.flashModel(P.target, WHITE, 0.25)
+	CombatFx.hitSound(P.at, { element = P.el, weight = 3, crit = true })
+	if P.mine then
+		CombatFx.impactFrame("black")
+		CombatFx.hitstop(0.12)
+		CombatFx.shake(0.7)
+		CombatFx.punch(5)
+	end
+end
+PROC.echo = function(P)
+	-- a ghost of the wielder repeats the blow a beat later, and again, fainter
+	local c = P.pal.core:Lerp(WHITE, 0.3)
+	CombatFx.afterimage(P.model, c, 0.45, P.selfAt)
+	local way = P.to - P.from
+	way = Vector3.new(way.X, 0, way.Z)
+	way = if way.Magnitude > 0.1 then way.Unit else Vector3.new(0, 0, -1)
+	for j = 1, 2 do
+		later(0.1 * j, function()
+			local cf = CFrame.lookAt(P.at - way * 2.5, P.at) * CFrame.Angles(0, 0, math.rad(if j == 1 then 35 else -35))
+			CombatFx.slashArc(cf, { radius = 3 + P.rank * 0.2, span = 160, width = 0.9 - j * 0.2, color = c, core = WHITE, dur = 0.26, sweep = 0.05 })
+			CombatFx.impact(P.at, { element = P.el, color = P.pal.core, weight = 0.8 - j * 0.2, dir = way, noFlourish = j > 1, scale = 0.9 })
+			CombatFx.flashModel(P.target, WHITE, 0.1)
+		end)
+	end
+	CombatFx.hitSound(P.at, { element = P.el, weight = 1, delay = 0.1 })
+end
+-- draw one (true if it was a proc it knows and it drew without an error)
+function CombatFx.proc(d: any): boolean
+	if type(d) ~= "table" then
+		return false
+	end
+	local f = PROC[d.kind]
+	if not f then
+		return false
+	end
+	local el = if type(d.element) == "string" and PAL[d.element] and BURST[d.element] then d.element else "physical"
+	local rank = math.clamp(math.floor(tonumber(d.rank) or 1), 1, 6)
+	local at, from, to = v3t(d.at), v3t(d.from), v3t(d.to)
+	-- (the wielder, if it's someone this client can see)
+	local model, selfAt = nil, nil
+	pcall(function()
+		if type(d.player) == "number" then
+			local who = Players:GetPlayerByUserId(d.player)
+			model = who and who.Character
+			local hrp = model and model:FindFirstChild("HumanoidRootPart")
+			selfAt = hrp and hrp.Position
+		end
+	end)
+	at = at or to or selfAt or from
+	if not at then
+		return false
+	end
+	from = from or selfAt or at
+	to = to or at
+	local floorY = if type(d.floor) == "number" then d.floor else at.Y - 2.6
+	local face = to - from
+	face = Vector3.new(face.X, 0, face.Z)
+	local P = {
+		d = d, kind = d.kind, el = el, pal = PAL[el], rank = rank, k = 0.75 + rank * 0.13,
+		at = at, from = from, to = to, feet = Vector3.new(at.X, floorY + 0.12, at.Z),
+		face = if face.Magnitude > 0.1 then face.Unit else Vector3.new(0, 0, -1),
+		mine = d.player ~= nil and d.player == ctx.me, model = model, selfAt = selfAt,
+		selfFeet = if selfAt then selfAt - Vector3.new(0, 2.8, 0) else nil,
+		target = nearestModel(to, nil, 8),
+	}
+	if share(at) <= 0 then
+		return true -- (too far off to draw: nothing to do, and nothing wrong)
+	end
+	local ok, err = pcall(f, P)
+	if not ok then
+		warn("[CombatFx] proc " .. tostring(d.kind) .. ": " .. tostring(err))
+	end
+	return ok
+end
+-- (procs come through client/HunterLive's own fx dispatch, not CombatFx.combat: once only)
+
+-- ── after a fight: everything this client drew is put back ──────────────────────────────
+function CombatFx.cleanup()
+	-- every animation runs to its end now (their parts go back to the pool)
+	local list = table.clone(jobs)
+	table.clear(jobs)
+	for _, j in list do
+		pcall(j.f, 1, 0)
+		if j.done then
+			pcall(j.done)
+		end
+	end
+	-- time, the picture and the camera as they were
+	slow.gen += 1
+	CombatFx.timeScale = 1
+	for e, ts in slow.emitters do
+		pcall(function()
+			e.TimeScale = ts
+		end)
+	end
+	table.clear(slow.emitters)
+	pcall(function()
+		local g = gradeFx()
+		if g then
+			g.Brightness, g.Contrast, g.Saturation, g.TintColor = 0, 0, 0, WHITE
+		end
+	end)
+	if flashGui then
+		flashGui.gen += 1
+		pcall(function()
+			flashGui.frame.BackgroundTransparency = 1
+		end)
+	end
+	cam.trauma, cam.punch = 0, 0
+	-- the pool's parts out of sight (each goes back when its own clock ends)
+	pcall(function()
+		local pf = pool()
+		if pf then
+			for _, p in pf:GetChildren() do
+				if p:IsA("BasePart") and p.Name == "FxPart" then
+					p.Transparency = 1
+				end
+			end
+		end
+	end)
+	table.clear(recent)
+	combo.n = 0
 end
 
 -- (tests, and the contact sheets)
