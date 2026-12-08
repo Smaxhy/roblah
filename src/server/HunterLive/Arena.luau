@@ -54,6 +54,10 @@ Arena.FLOOR = 0.4 -- a friendly duel stops at 40% of the Health you came in with
 Arena.PER_BLOW = 0.03 -- a plain blow between equals takes a few per cent of a Hunter's Health
 Arena.CAP = 0.3 -- and nothing takes more than 30% at once
 Arena.RANK_EDGE = 0.75 -- how much a rank's lead counts (attacker rank / victim rank) ^ this
+-- (buffs) a weapon buff's proc (Hunter/WeaponBuffs.PVP) lands at half its weight between Hunters,
+-- and never takes more than 6% of the other's Health at once
+Arena.PROC = 0.5
+Arena.PROC_CAP = 0.06
 
 local HALL = { size = 120, wall = 30, ring = 34, gap = 22 }
 
@@ -458,7 +462,7 @@ function Arena.install(L: any): any
 
 	-- a blow (or a skill) from one Hunter landing on the other: `proxy` is the one hit, `life`
 	-- the attacker's. Returns whether it counted as a hit.
-	function A.hit(proxy: any, amount: number, life: any, crit: boolean?): boolean
+	function A.hit(proxy: any, amount: number, life: any, crit: boolean?, proc: boolean?): boolean
 		local victim: Player = proxy.player
 		local inst = byPlayer[victim]
 		if not inst or inst.done or inst.state ~= "fight" or amount <= 0 then
@@ -486,6 +490,9 @@ function Arena.install(L: any): any
 			dmg *= ap.weakMult or 1
 		end
 		dmg = math.min(dmg, h.MaxHealth * Arena.CAP)
+		if proc then
+			dmg = math.min(dmg * Arena.PROC, h.MaxHealth * Arena.PROC_CAP)
+		end
 		-- the blow that would take them past the line stops at it
 		local floor = inst.sides[victim].floor
 		local line = if inst.blood then 1 else floor

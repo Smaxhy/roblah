@@ -835,6 +835,19 @@ if okInstall and serverLog.onServer then
 end
 check(#warnings == 0, "nothing warned along the way", warnings[1])
 
+-- ── (buffs) a weapon's buff adds to its worth, and enchants add on top (tests/buffs_check has the rest) ──
+do
+	local E = Forge.ECONOMY
+	local named = Forge.plainWorth("starfall_edge", 2, false) / (E.worth[6] * E.starWorth[2])
+	local g = Weapons.byId.frostbite_saber.grade
+	local mw = Forge.plainWorth("frostbite_saber", 3, false) / (E.worth[g] * E.starWorth[3])
+	local none = Forge.plainWorth("frostbite_saber", 2, false) / (E.worth[g] * E.starWorth[2])
+	check(math.abs(named - E.buffWorth.named) < 0.01 and math.abs(mw - E.buffWorth.masterwork) < 0.01 and math.abs(none - 1) < 0.01, string.format("a named weapon is worth x%.2f, a ★★★ masterwork x%.2f, a plain one x1.00 (%.2f, %.2f, %.2f)", E.buffWorth.named, E.buffWorth.masterwork, named, mw, none))
+	check(Forge.worth("w_starfall_edge_2+keen3") > Forge.worth("w_starfall_edge_2") and Forge.worth("w_starfall_edge_2") == Forge.plainWorth("starfall_edge", 2, false), "an enchanted buffed weapon is worth its buffed worth and its enchants")
+	local sell = Forge.sellValue("w_frostbite_saber_3")
+	check(sell > Forge.sellValue("w_frostbite_saber_2"), "and a workshop pays more for it")
+end
+
 -- ── 8. the economy table ──
 print("\n        THE ECONOMY (million won; an hour of good play: half the walked city, half the life's raids)")
 print(string.format("        %-4s %8s %7s %6s %8s %8s %8s %8s %10s %10s %9s %6s %9s %7s", "rank", "income/h", "crys/h", "core/h", "★→★★", "★★→★★★", "ench I", "I→V", "top build", "Shiny top", "h ench I", "h top", "crys top", "h crys"))

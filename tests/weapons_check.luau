@@ -9,6 +9,8 @@
 	known family, grade, element and class, four colours, a description; prices only on low
 	workshop weapons; every family has weapons, a builder in Hunter/WeaponModels, a class and a
 	swing style; every class has several weapons at every grade; drops come from the right grades.
+	Buffs (Hunter/WeaponBuffs; tests/buffs_check has the fight): every ★★★ and Shiny weapon and
+	every unique carries one; every family has named ones and a masterwork; the id carries it.
 ]]
 local process = require("@lune/process")
 local serde = require("@lune/serde")
@@ -256,6 +258,49 @@ check(#(life.stash or {}) > 0, "loot that isn't better goes in the stash")
 check(pcall(function()
 	serde.decode("json", serde.encode("json", life))
 end), "a life full of loot still saves")
+
+-- (buffs) a weapon's own buff (Hunter/WeaponBuffs; tests/buffs_check has the fight): every ★★★ and
+-- Shiny one, the named ones at any star, all twenty uniques; it rides in the id; its words are original
+do
+	local WeaponBuffs = Weapons.WeaponBuffs
+	local noBuff, badName, canonBuff, roundTrip, perFamily = {}, {}, {}, {}, {}
+	for _, w in Weapons.list do
+		if Weapons.buffOf(w.id, 3, false) == nil or Weapons.buffOf(w.id, 1, true) == nil or (w.unique and not w.buff) then
+			table.insert(noBuff, w.id)
+		end
+		if w.buff and not w.unique then
+			perFamily[w.family] = true
+		end
+		local own = w.buff
+		if own then
+			if #WeaponBuffs.problems(own) > 0 then
+				table.insert(badName, own.id)
+			end
+			local lower = string.lower(own.name .. " " .. own.text)
+			for _, c in CANON do
+				if string.find(lower, c, 1, true) then
+					table.insert(canonBuff, own.name)
+				end
+			end
+		end
+		local id = Weapons.encode(w.id, 3, true, nil)
+		local base, stars, shiny, _, buff = Weapons.decode(id)
+		local item = pack.gear[id]
+		if base ~= w.id or stars ~= 3 or shiny ~= true or buff == nil or not (item and item.buff and item.buff.id == buff.id) then
+			table.insert(roundTrip, id)
+		end
+	end
+	local famless = {}
+	for f in Weapons.FAMILIES do
+		if not perFamily[f] or not Weapons.FAMILIES[f].buff then
+			table.insert(famless, f)
+		end
+	end
+	check(#noBuff == 0, "every ★★★ and Shiny weapon, and every unique, carries a buff (" .. table.concat(noBuff, ", ", 1, math.min(#noBuff, 6)) .. ")")
+	check(#famless == 0, "every family has named weapons of its own with buffs, and a masterwork (" .. table.concat(famless, ", ") .. ")")
+	check(#badName == 0 and #canonBuff == 0, "every named buff is sound, and none borrows a canon name (" .. table.concat(canonBuff, ", ") .. ")")
+	check(#roundTrip == 0, "a buffed weapon's id decodes back to it and its buff, and its gear item shows the buff (" .. table.concat(roundTrip, ", ", 1, math.min(#roundTrip, 4)) .. ")")
+end
 if fails > 0 then
 	process.exit(1)
 end

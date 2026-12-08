@@ -19,7 +19,11 @@
 
 	GROUPS (for the loadout's filter): each class's own signature moves; twelve magic schools
 	(fire, frost, lightning, wind, earth, water, holy, void, venom, life, arcane, sound); six
-	physical arts (sword, spear, fist, archery, shield, assassination); Hunter craft (anyone).
+	physical arts (sword, spear, fist, archery, shield, assassination); Hunter craft (anyone);
+	and (Hunter/Abilities_Weapons) WEAPON ARTS: two or three for each of the ninety weapon
+	families, open to that family's class, and usable only while a weapon of that family is in
+	hand (ab.family; Abilities.usable takes the family in hand as its fifth argument). More
+	class signature moves, school spells and arts come from Hunter/Abilities_Classes.
 
 	A move is DATA: { id, name, slot, tier, shape, element, desc, ... }. The SHAPE says how the
 	server resolves it (its kind) and how SkillFx draws it; the element gives it colour,
@@ -532,6 +536,36 @@ add({ class = "any", group = "craft", element = "mana" }, {
 -- Each returns { groups = { { id, name, kind } }?, sets = { { base = {...}, rows = { ... } } } },
 -- rows in the same form as above; they go through the same formula. ──
 local extraGroups: { any } = {}
+-- (and Hunter/Abilities_Classes: more class moves, school spells and arts; Hunter/Abilities_Weapons:
+-- the weapon families' arts. Their rows may use school(id) and art(id) bases by name: a base of
+-- { school = id } or { art = id } is filled in here)
+for _, name in { "Abilities_Classes", "Abilities_Weapons" } do
+	local m = script.Parent:FindFirstChild(name)
+	if m then
+		local ext = require(m) :: any
+		for _, set in ext.sets or {} do
+			local base = set.base or {}
+			if base.school and not base.class then
+				local b = school(base.school)
+				for k, v in base do
+					b[k] = v
+				end
+				b.sig = nil
+				base = b
+			elseif base.art and not base.class then
+				local b = art(base.art)
+				for k, v in base do
+					b[k] = v
+				end
+				base = b
+			end
+			add(base, set.rows or {})
+		end
+		for _, g in ext.groups or {} do
+			table.insert(extraGroups, g)
+		end
+	end
+end
 for _, name in { "MonarchMoves", "TechniqueMoves" } do
 	local m = script.Parent:FindFirstChild(name)
 	if m then
@@ -653,8 +687,9 @@ local function hasOf(has: any): (string) -> boolean
 		return set[id] == true
 	end
 end
--- can this Hunter use it? (has: a set, or a function, of the life's trait ids; rank: 1..6)
-function Abilities.usable(ab: any, class: string?, has: any, rank: number?): boolean
+-- can this Hunter use it? (has: a set, or a function, of the life's trait ids; rank: 1..6;
+-- family: the weapon family in hand (Hunter/Weapons.FAMILIES), for a weapon art)
+function Abilities.usable(ab: any, class: string?, has: any, rank: number?, family: string?): boolean
 	if not ab or not class then
 		return false
 	end
@@ -667,11 +702,14 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?): boo
 	if rank ~= nil and ab.tier > rank then
 		return false
 	end
+	if ab.family ~= nil and ab.family ~= family then
+		return false
+	end
 	return ab.unlock == nil or hasOf(has)(ab.unlock)
 end
 -- why not (for the loadout panel): nil if usable
-function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, skillName: ((string) -> string?)?): string?
-	if Abilities.usable(ab, class, has, rank) then
+function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, skillName: ((string) -> string?)?, family: string?): string?
+	if Abilities.usable(ab, class, has, rank, family) then
 		return nil
 	end
 	if ab.classes and class and not table.find(ab.classes, class) then
@@ -679,6 +717,9 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	end
 	if rank ~= nil and ab.tier > rank then
 		return Abilities.TIER_LETTER[ab.tier] .. "-rank"
+	end
+	if ab.family ~= nil and ab.family ~= family then
+		return "Equip " .. (ab.familyName or ab.family)
 	end
 	if ab.unlock then
 		return "Learn " .. ((skillName and skillName(ab.unlock)) or ab.unlock)
@@ -702,8 +743,9 @@ local function better(a: any, b: any?, class: string): boolean
 end
 
 -- the bar a Hunter ends up with: what they saved, where it's still usable, and otherwise the
--- best unlocked move for the slot. Returns { [slot] = id }.
-function Abilities.resolveBar(class: string?, saved: any, has: any, rank: number?): { [string]: string }
+-- best unlocked move for the slot. Returns { [slot] = id }. (family: the weapon family in hand,
+-- for its arts: a saved art falls back when that weapon is put away)
+function Abilities.resolveBar(class: string?, saved: any, has: any, rank: number?, family: string?): { [string]: string }
 	local out = {}
 	if not class then
 		return out
@@ -712,12 +754,12 @@ function Abilities.resolveBar(class: string?, saved: any, has: any, rank: number
 	for _, slot in Abilities.SLOTS do
 		local want = type(saved) == "table" and saved[slot] or nil
 		local ab = type(want) == "string" and Abilities.byId[want] or nil
-		if ab and ab.slot == slot and Abilities.usable(ab, class, check, rank) then
+		if ab and ab.slot == slot and Abilities.usable(ab, class, check, rank, family) then
 			out[slot] = ab.id
 		else
 			local best = nil
 			for _, cand in list do
-				if cand.slot == slot and Abilities.usable(cand, class, check, rank) and better(cand, best, class) then
+				if cand.slot == slot and Abilities.usable(cand, class, check, rank, family) and better(cand, best, class) then
 					best = cand
 				end
 			end
@@ -811,8 +853,14 @@ function Abilities.problems(): { string }
 		if ab.unlock ~= nil and (type(ab.unlock) ~= "string" or string.sub(ab.unlock, 1, 3) ~= "sk_") then
 			table.insert(out, where .. ": unlock must be a skill id (sk_...)")
 		end
-		if ab.class == "any" and ab.unlock == nil and ab.classes == nil then
-			table.insert(out, where .. ": a move open to any class needs a skill or a list of classes")
+		if ab.class == "any" and ab.unlock == nil and ab.classes == nil and ab.family == nil then
+			table.insert(out, where .. ": a move open to any class needs a skill, a list of classes or a weapon family")
+		end
+		if ab.family ~= nil and (type(ab.family) ~= "string" or type(ab.familyName) ~= "string") then
+			table.insert(out, where .. ": a weapon art names its family and what it's called")
+		end
+		if ab.family ~= nil and ab.slot == "G" and ab.tier < 4 then
+			table.insert(out, where .. ": a weapon art's ultimate is B-tier or higher")
 		end
 		if ab.center ~= nil and ab.center ~= "self" and ab.center ~= "front" and ab.center ~= "aim" and ab.center ~= "target" then
 			table.insert(out, where .. ": center must be self, front, aim or target")

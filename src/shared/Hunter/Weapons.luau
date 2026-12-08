@@ -657,6 +657,275 @@ for _, w in Weapons.list do
 	Weapons.byId[w.id] = w
 end
 
+-- ── (buffs) A WEAPON'S OWN BUFF (Hunter/WeaponBuffs: the kinds, their numbers, the fight) ──
+-- A NAMED weapon carries its own at every star (the top weapons of each family, and all
+-- twenty legendary arms); any other weapon at ★★★, or Shiny, carries its family's MASTERWORK
+-- buff. A buff comes from the base, the stars and the shine, which are all in the gear id, so
+-- it rides along wherever the id goes (the Forge, a trade, the Auction House, an heir).
+local WeaponBuffs = require(script.Parent:WaitForChild("WeaponBuffs"))
+Weapons.WeaponBuffs = WeaponBuffs
+-- each family's masterwork kind
+Weapons.MASTERWORK = {
+	sword = "finisher", katana = "echo", odachi = "finisher", twinswords = "haste", greatsword = "nova", cleaver = "execute",
+	scythe = "lifesteal", spear = "precision", trident = "chain", axe = "fury", axes = "echo", greataxe = "execute",
+	warhammer = "nova", gauntlets = "haste", falchion = "crit",
+	shield = "ward", buckler = "ward", towershield = "ward", mace = "nova", hammer = "finisher", flail = "echo",
+	halberd = "finisher", glaive = "mark", lance = "precision", warpick = "execute", bardiche = "lifesteal",
+	spikeshield = "fury", roundshield = "lifesteal", warclub = "nova", shieldspear = "precision",
+	dagger = "crit", daggers = "echo", rapier = "precision", sai = "mark", katar = "execute", claws = "lifesteal",
+	whip = "chain", chainblade = "chain", kusarigama = "mark", tanto = "execute", karambit = "crit", hookswords = "echo",
+	sickles = "mark", shuriken = "chain", tonfa = "ward",
+	bow = "precision", longbow = "mark", crossbow = "haste", arbalest = "execute", javelin = "nova", kunai = "echo",
+	chakram = "chain", recurve = "crit", compound = "mark", handbows = "haste", sling = "nova", boomerang = "echo",
+	throwingaxes = "fury", blowgun = "crit", bolas = "chain",
+	staff = "mana", wand = "chain", orb = "nova", crystal = "mana", tome = "mark", codex = "echo", tablet = "nova",
+	warfan = "chain", spellblade = "finisher", twinorbs = "echo", prism = "chain", hourglass = "haste", quill = "mark",
+	runegauntlet = "fury", runestones = "nova",
+	censer = "lifesteal", thurible = "mana", bell = "nova", rod = "mana", scepter = "precision", crescent = "lifesteal",
+	lotus = "mana", sundisc = "nova", beads = "lifesteal", vessel = "ward", dewwand = "chain", harp = "echo",
+	featherfan = "haste", mirror = "ward", parasol = "ward",
+}
+local MASTER_TITLE = {
+	nova = "Burst", chain = "Arc", mark = "Mark", lifesteal = "Mending", echo = "Echo", execute = "Finish", finisher = "Wave",
+	ward = "Ward", haste = "Pace", crit = "Edge", mana = "Flow", fury = "Fury", precision = "Focus",
+}
+for f, kind in Weapons.MASTERWORK do
+	local fam = Weapons.FAMILIES[f]
+	if fam then
+		fam.buff = WeaponBuffs.make("mw_" .. f, "Masterwork " .. MASTER_TITLE[kind], kind)
+	end
+end
+-- the named weapons' own: [weapon id] = { name, kind, its own numbers? }
+Weapons.NAMED_BUFFS = {
+	-- fighter
+	starfall_edge = { "Falling Star", "nova", { every = 3 } },
+	golem_heart_blade = { "Slow Heartbeat", "lifesteal" },
+	thousand_cut = { "The Same Cut", "echo", { chance = 0.3 } },
+	moonlit_katana = { "Moonlit Edge", "precision" },
+	heavenrend = { "One Swing", "execute", { below = 0.2 } },
+	stormcutter = { "Thunder Follows", "chain", { arcs = 3 } },
+	twin_comets = { "Twin Burn", "nova" },
+	sun_moon_blades = { "Harmony", "echo" },
+	dragonkin_fang = { "Fang's Heat", "fury", { dmg = 0.3 } },
+	ogre_greatsword = { "Ogre's Weight", "finisher" },
+	titan_cleaver = { "Titan's Rhythm", "nova", { every = 5, share = 0.8 } },
+	wraith_harvester = { "Harvest Moon", "mark" },
+	reaper_crescent = { "Crescent Sweep", "finisher" },
+	wyvern_lance = { "Wyvern Sting", "mark" },
+	lightning_pike = { "Crackling Tip", "chain" },
+	abyssal_trident = { "Undertow", "nova" },
+	stormfork = { "Lightning Rod", "chain", { chance = 0.3 } },
+	world_splitter = { "Faultline", "finisher", { share = 1.0 } },
+	ironbark_axe = { "Ironbark", "lifesteal" },
+	eclipse_twin_axes = { "Eclipse Fury", "fury" },
+	berserker_axes = { "No Plan", "haste", { haste = 0.15 } },
+	ruinmaker = { "Siege Breaker", "execute" },
+	thunderhead = { "Rolling Thunder", "echo" },
+	sealbreaker_maul = { "Ringing Blow", "nova", { every = 3 } },
+	stormanvil = { "Anvil Storm", "chain" },
+	titan_fists = { "Wall Breaker", "finisher" },
+	tempest_falchion = { "Tempest Edge", "chain", { arcs = 3 } },
+	cinderfang_falchion = { "Cinder Bite", "crit" },
+	-- tanker
+	bulwark = { "Bulwark Light", "ward", { guard = 0.7 } },
+	bearhide_round = { "Bear's Hide", "lifesteal" },
+	gale_buckler = { "Gale Turn", "ward", { dur = 4 } },
+	mirror_buckler = { "Mirror Shine", "echo" },
+	last_line_aegis = { "Last Line", "ward", { guard = 0.75, dur = 4 } },
+	obsidian_rampart = { "Black Glass Wall", "nova" },
+	warden_mace = { "Warden's Peal", "nova" },
+	spiked_morningstar = { "Morning Spikes", "mark" },
+	earthshaker = { "Aftershock", "nova", { every = 3 } },
+	golem_maul = { "Golem Pulse", "finisher" },
+	meteor_flail = { "Meteor Swing", "finisher" },
+	thornstar = { "Thorn Rain", "mark" },
+	glacier_halberd = { "Glacier Reach", "finisher" },
+	voidmoon_glaive = { "Void Moon", "mark" },
+	solar_glaive = { "Sunwheel", "nova" },
+	dawnbreaker = { "Dawn Charge", "execute" },
+	thunder_lance = { "Charged Point", "chain" },
+	skyfallen_pick = { "Sky Splinter", "execute" },
+	rimespike_pick = { "Rime Spike", "mark" },
+	titanmoon_bardiche = { "Titan Moon", "lifesteal" },
+	galewall_bardiche = { "Gale Wall", "ward" },
+	sunspike_armshield = { "Sunspike", "ward" },
+	bastion_armshield = { "Bastion Pulse", "nova" },
+	stormwall_round = { "Storm Wall", "chain" },
+	frostfjord_round = { "Fjord Ice", "ward" },
+	mountain_root_club = { "Mountain Root", "lifesteal", { heal = 0.05 } },
+	magma_war_club = { "Magma Core", "nova" },
+	sunwall_set = { "Sun Wall", "ward" },
+	tidewall_set = { "Tide Wall", "lifesteal" },
+	-- assassin
+	fang_of_the_deep = { "Deep Fang", "execute", { below = 0.2 } },
+	shadowglass = { "Shadow Glass", "echo" },
+	starneedle = { "Star Needle", "precision", { crit = 0.18 } },
+	whisperwind_rapier = { "Whisper", "crit" },
+	stormprong_sai = { "Storm Prongs", "chain" },
+	moonless_sai = { "Moonless", "mark" },
+	thunderclaw = { "Thunder Rake", "echo" },
+	silent_moon_katars = { "Silent Moon", "execute" },
+	wyrmclaw = { "Wyrm Rake", "fury" },
+	bear_claws = { "Bear Swipe", "lifesteal" },
+	voidcoil = { "Void Coil", "chain" },
+	emberlash = { "Ember Lash", "mark" },
+	starchain_blade = { "Star Chain", "chain", { arcs = 3 } },
+	chain_blade = { "Rattling Chain", "echo" },
+	thunderchain_kusarigama = { "Thunder Links", "chain" },
+	kusarigama = { "Shadow Links", "mark" },
+	flicker_tanto = { "Flicker", "echo", { chance = 0.3 } },
+	wasp_sting_tanto = { "Wasp Sting", "mark", { stacks = 2 } },
+	nightclaw_karambits = { "Night Claw", "execute" },
+	ember_karambits = { "Ember Hook", "crit" },
+	thunderhook_swords = { "Thunder Hooks", "chain" },
+	jade_serpent_hooks = { "Jade Serpent", "mark" },
+	eclipse_sickles = { "Eclipse Crescent", "execute" },
+	rimehook_sickles = { "Rime Hook", "echo" },
+	voidstar_shuriken = { "Null Star", "mark" },
+	venomstar_shuriken = { "Venom Star", "chain" },
+	shadowguard_tonfas = { "Shadow Guard", "ward" },
+	sparkguard_tonfas = { "Spark Guard", "chain" },
+	-- ranger
+	skypiercer = { "Clear Sky", "precision" },
+	wyvern_longbow = { "Wyvern Sinew", "mark" },
+	aurora_longbow = { "Aurora Draw", "chain" },
+	sunfire_longbow = { "Sunfire", "nova" },
+	starbolt_crossbow = { "Star Bolt", "echo" },
+	venom_repeater = { "Venom Repeat", "haste" },
+	eclipse_arbalest = { "Eclipse Bolt", "execute" },
+	thunder_arbalest = { "Thunder Quarrel", "chain" },
+	windrunner_javelins = { "Windrunner", "haste" },
+	thunderbolt_javelins = { "Bolt Throw", "chain" },
+	galeforce_kunai = { "Galeforce", "echo" },
+	shade_kunai = { "Shade Mark", "mark" },
+	sunwheel_chakrams = { "Sun Wheel", "chain", { arcs = 3 } },
+	chakrams = { "Moon Ring", "echo" },
+	dawnwing_recurve = { "Dawn Wing", "precision" },
+	emberhorn_recurve = { "Ember Horn", "nova" },
+	frostline_compound = { "Frost Line", "mark" },
+	vipercam_compound = { "Viper Cam", "crit" },
+	meteor_crossbows = { "Meteor Pair", "nova" },
+	squall_crossbows = { "Squall", "haste" },
+	gravity_sling = { "Gravity Stone", "nova" },
+	comet_sling = { "Comet Shot", "mark" },
+	solar_arc_boomerang = { "Solar Arc", "echo" },
+	frost_crescent_boomerang = { "Frost Return", "chain" },
+	magma_hatchets = { "Magma Hatchet", "fury" },
+	thunderbit_axes = { "Thunder Bite", "chain" },
+	silent_star_blowgun = { "Silent Star", "precision" },
+	glacier_blowgun = { "Glacier Dart", "mark" },
+	starbind_bolas = { "Star Bind", "mark" },
+	chainspark_bolas = { "Chain Spark", "chain" },
+	-- mage
+	deep_gate_staff = { "Deep Gate", "mana", { manaRegen = 0.4 } },
+	sage_staff = { "Sage's Calm", "mana" },
+	starlight_wand = { "Starlight", "chain" },
+	thunderwood_wand = { "Thunderwood", "chain", { chance = 0.2 } },
+	quiet_sun_orb = { "Quiet Sun", "nova", { every = 3 } },
+	moonglass_orb = { "Moonglass", "mana" },
+	abyss_lens = { "Abyss Lens", "mark" },
+	rimeheart = { "Rime Heart", "nova" },
+	void_codex = { "Void Pages", "echo" },
+	ember_grimoire = { "Ember Pages", "nova" },
+	last_page = { "Last Page", "execute" },
+	codex_of_thunders = { "Thunder Script", "chain" },
+	deep_rune_tablet = { "Deep Runes", "mark" },
+	furnace_tablet = { "Furnace Rune", "nova" },
+	ninth_wind_fan = { "Ninth Wind", "haste", { haste = 0.15 } },
+	frost_lotus_fan = { "Frost Lotus", "chain" },
+	astral_spellblade = { "Astral Edge", "finisher" },
+	emberscript_spellblade = { "Ember Script", "echo" },
+	binary_star_orbs = { "Binary Star", "echo" },
+	tide_orbs = { "Tide Pull", "nova" },
+	null_prism = { "Null Light", "chain" },
+	toxin_glass_prism = { "Toxin Glass", "mark" },
+	long_nights_hourglass = { "Long Night", "mana" },
+	frozen_moment_hourglass = { "Frozen Moment", "haste" },
+	first_word_quill = { "First Word", "mark" },
+	stormwriter_quill = { "Storm Writer", "chain" },
+	hundred_rune_gauntlet = { "Hundred Runes", "fury" },
+	glacier_rune_gauntlet = { "Glacier Rune", "finisher" },
+	dawnfire_runestones = { "Dawnfire", "nova" },
+	gale_runestones = { "Gale Stones", "chain" },
+	-- healer
+	long_night_lantern = { "Night Vigil", "lifesteal" },
+	stormlight_lantern = { "Stormlight", "chain" },
+	thousand_mornings = { "Thousand Mornings", "lifesteal", { heal = 0.05 } },
+	mistveil_thurible = { "Mist Veil", "ward" },
+	dawnsong_bell = { "Dawnsong", "nova" },
+	clear_morning_bell = { "Clear Morning", "mana" },
+	sanctum_rod = { "Sanctum", "ward" },
+	dawn_scepter = { "Daystar", "precision" },
+	stillwater_scepter = { "Still Water", "mana" },
+	last_light = { "Last Light", "lifesteal" },
+	halo_crescent = { "Halo", "ward" },
+	thousand_petal_staff = { "Thousand Petals", "nova" },
+	snow_lotus_staff = { "Snow Lotus", "mana" },
+	zenith_sun_disc = { "Zenith", "nova" },
+	high_noon_disc = { "Noon Glare", "precision" },
+	starlight_beads = { "Star Beads", "lifesteal" },
+	tide_pearl_beads = { "Tide Pearls", "mana" },
+	deep_spring_vessel = { "Deep Spring", "lifesteal", { heal = 0.05 } },
+	mist_vessel = { "Mist Pour", "ward" },
+	rainmaker_wand = { "Rainmaker", "chain" },
+	morning_dew_wand = { "Morning Dew", "lifesteal" },
+	dawn_chord_harp = { "Dawn Chord", "echo" },
+	aurora_harp = { "Aurora Song", "mana" },
+	storm_roc_fan = { "Storm Roc", "chain" },
+	sunbird_feather_fan = { "Sunbird", "haste" },
+	eclipse_mirror = { "Eclipse Glass", "mark" },
+	full_moon_mirror = { "Full Moon", "ward" },
+	moonshade_parasol = { "Moonshade", "ward" },
+	blossom_parasol = { "Petal Drift", "lifesteal" },
+	-- the Journal's legendary arms
+	jr_licence_blade = { "Licence Day", "precision" },
+	jr_tollgate_halberd = { "Nothing Passes", "ward" },
+	jr_quietstep_tanto = { "Quiet Step", "crit" },
+	jr_heronwatch_bow = { "Patient Aim", "precision", { crit = 0.2 } },
+	jr_smallhours_quill = { "Small Hours", "mana" },
+	jr_wardens_lamp = { "Shelter Light", "lifesteal" },
+	jr_redline_gauntlets = { "Red Line", "fury" },
+	jr_houseguard_katana = { "House Guard", "ward" },
+	jr_bannerfall_glaive = { "Banner Stands", "finisher" },
+	jr_sevenbridge_greatsword = { "Seventh Bridge", "nova" },
+	jr_tidewall_trident = { "Held Tide", "lifesteal" },
+	jr_lamplight_vessel = { "Nine-Hour Glow", "lifesteal" },
+	jr_glasswood_longbow = { "Glass Leaf", "echo" },
+	jr_irontide_rampart = { "Iron Tide", "ward" },
+	jr_crownless_codex = { "Turning Pages", "mark" },
+	jr_eventide_scythe = { "Eventide", "execute" },
+	jr_comet_chakrams = { "Comet Tail", "chain", { arcs = 3 } },
+	jr_daybreak_scepter = { "Daybreak", "nova" },
+	jr_second_dawn_odachi = { "Second Dawn", "finisher" },
+	jr_vicemaster_warfan = { "Closing Argument", "crit" },
+}
+for id, nb in Weapons.NAMED_BUFFS do
+	local w = Weapons.byId[id]
+	if w then
+		w.buff = WeaponBuffs.make("nb_" .. id, nb[1], nb[2], nb[3], w.element)
+	end
+end
+-- the buff a weapon at a rarity carries: its own, or (at ★★★ or Shiny) its family's; or nil
+function Weapons.buffOf(base: string?, stars: number?, shiny: boolean?): any?
+	local w = base and Weapons.byId[base]
+	if not w then
+		return nil
+	end
+	if w.buff then
+		return w.buff
+	end
+	if (stars or 1) >= 3 or shiny then
+		local fam = Weapons.FAMILIES[w.family]
+		return fam and fam.buff
+	end
+	return nil
+end
+-- the buff of whatever a gear id is (nil for none, or for something that isn't a weapon)
+function Weapons.buffFor(gearId: string?): any?
+	local base, stars, shiny = Weapons.parse(gearId)
+	return if base then Weapons.buffOf(base, stars, shiny) else nil
+end
+
 -- a weapon's element and class (nil-safe: "none" / nil for something that isn't a weapon)
 function Weapons.elementOf(base: string?): string
 	local w = base and Weapons.byId[base]
@@ -708,6 +977,18 @@ function Weapons.parse(gearId: string?): (string?, number?, boolean?, { any }?)
 		return nil
 	end
 	return base, n, isShiny, list
+end
+-- (buffs) the gear id IS a weapon's encoding: base, stars, shine and enchants go in, and the
+-- buff comes back out of them (so a trade, an auction code "w:<id>" or a save carries it too)
+function Weapons.encode(base: string, stars: number, shiny: boolean?, enchants: { any }?): string
+	return Weapons.gearId(base, stars, shiny, enchants)
+end
+function Weapons.decode(gearId: string?): (string?, number?, boolean?, { any }?, any?)
+	local base, stars, shiny, list = Weapons.parse(gearId)
+	if not base then
+		return nil
+	end
+	return base, stars, shiny, list, Weapons.buffOf(base, stars, shiny)
 end
 
 -- how strong a weapon is, as one number (the market and the auto-equip compare these)
@@ -840,6 +1121,13 @@ function Weapons.gearList(): { any }
 				end
 				table.sort(parts)
 				item.effect = table.concat(parts, "; ") .. "."
+				-- (buffs) its own buff, named, in a line of its own
+				local buff = Weapons.buffOf(w.id, st.stars, shiny)
+				if buff then
+					item.buff = { id = buff.id, name = buff.name, text = buff.text, kind = buff.kind }
+					item.weapon.buff = item.buff
+					item.effect ..= " " .. buff.name .. ": " .. buff.text
+				end
 				table.insert(out, item)
 			end
 		end
