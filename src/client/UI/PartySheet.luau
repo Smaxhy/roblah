@@ -206,7 +206,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.portrait(row, c.look, { size = if narrow then UDim2.fromOffset(62, 62) else UDim2.fromOffset(78, 78), position = UDim2.fromOffset(7, 7), zIndex = Z + 1 })
 		Kit.rankBadge(row, rank, if narrow then 22 else 26, { Position = UDim2.fromOffset(4, 4), ZIndex = Z + 3 })
 		local mid = make("Frame", { Name = "Who", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(78, 6) else UDim2.fromOffset(98, 8), Size = if narrow then UDim2.new(1, -86, 0, 64) else UDim2.new(1, -360, 1, -14), ZIndex = Z + 1 }, row)
-		Kit.label(mid, { Name = "Name", RichText = true, Text = string.format("%s  <font color=\"#%s\" size=\"%d\">%s</font>", c.name or "?", Kit.hex(if rank == 6 then C.gold else rcol), if narrow then 11 else 13, if rank > 0 then LETTERS[rank] .. "-rank " .. (c.className or "") else "no rank"), FontFace = F.uiBold, TextSize = if narrow then 14 else 16, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 0, 20), ZIndex = Z + 1 })
+		Kit.label(mid, { Name = "Name", RichText = true, Text = string.format("%s · <font color=\"#%s\" size=\"%d\">%s</font>", c.name or "?", Kit.hex(if rank == 6 then C.gold else rcol), if narrow then 11 else 13, if rank > 0 then LETTERS[rank] .. "-rank " .. (c.className or "") else "no rank"), FontFace = F.uiBold, TextSize = if narrow then 14 else 16, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, 0, 0, 20), ZIndex = Z + 1 })
 		local traits = {}
 		for _, t in c.traits or {} do
 			table.insert(traits, t.name)
@@ -224,7 +224,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			local f = fs[k]
 			table.insert(bits, string.format("<font color=\"#%s\">%s</font>", Kit.hex(if (f.delta or 0) >= 0 then C.good else C.bad), Kit.factorText(f)))
 		end
-		local whyText = if c.why then string.format("<font color=\"#%s\">%s</font>", Kit.hex(C.warn), c.why) else table.concat(bits, "   ")
+		local whyText = if c.why then string.format("<font color=\"#%s\">%s</font>", Kit.hex(C.warn), c.why) else table.concat(bits, "  ·  ")
 		if narrow then
 			-- (the reasons under the picture, on two lines if they need them)
 			Kit.label(row, { Name = "Why", RichText = true, Text = whyText, FontFace = F.ui, TextSize = 11, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(10, 74), Size = UDim2.new(1, -20, 0, 30), ZIndex = Z + 1 })
@@ -239,7 +239,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			-- (along the bottom: the odds, then ASK and PROFILE side by side)
 			local right = make("Frame", { Name = "Ask", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 10, 1, -8), Size = UDim2.new(1, -20, 0, 36), ZIndex = Z + 1 }, row)
 			Kit.label(right, { Name = "Odds", Text = Kit.pct(c.odds), FontFace = F.display, TextSize = 26, TextColor3 = oddsCol, TextXAlignment = Enum.TextXAlignment.Left, Size = UDim2.new(0, 70, 1, 0), ZIndex = Z + 1 })
-			Kit.label(right, { Text = caption, FontFace = F.uiMedium, TextSize = 10, TextColor3 = C.sub, Position = UDim2.fromOffset(72, 0), Size = UDim2.new(1, -72 - 188, 1, 0), TextWrapped = true, ZIndex = Z + 1 })
+			Kit.label(right, { Text = caption, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, Position = UDim2.fromOffset(72, 0), Size = UDim2.new(1, -72 - 188, 1, 0), TextWrapped = true, ZIndex = Z + 1 })
 			Kit.button(right, "ASK", C.mana, function()
 				apply(call("partyAsk", { relId = c.relId }))
 			end, { name = "AskButton", primary = true, enabled = canAsk, anchor = Vector2.new(1, 0.5), position = UDim2.new(1, -94, 0.5, 0), size = UDim2.fromOffset(88, 32), zIndex = Z + 2, textSize = 14 })
@@ -268,7 +268,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		local v = view
 		local y = v.you or {}
-		title.Text = string.format("YOUR PARTY  <font color=\"#%s\">%d / %d</font>", Kit.hex(C.mana), v.count or 0, v.max or 4)
+		title.Text = string.format("YOUR PARTY · <font color=\"#%s\">%d / %d</font>", Kit.hex(C.mana), v.count or 0, v.max or 4)
 		local rankText = if (y.rank or 0) > 0 then string.format("<font color=\"#%s\"><b>%s-rank %s</b></font>", Kit.hex(if y.rank == 6 then C.gold else Kit.rankColor(y.rank)), LETTERS[y.rank], y.className or "Hunter") else "<b>Unawakened</b>"
 		you.Text = string.format("%s  ·  %s  ·  Charisma %d  ·  Reputation %d  ·  %s %s  ·  Time for people: %d left", y.name or "You", rankText, y.charisma or 0, y.fame or 0, tostring(y.money or 0), currency, y.socialLeft or 0)
 
@@ -339,7 +339,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Kit.heading(body, "The party so far", nextOrder())
 			for k = #log, math.max(1, #log - 5), -1 do
 				local e = log[k]
-				Kit.label(body, { RichText = true, Text = string.format("<font color=\"#%s\">AGE %s</font>   %s", Kit.hex(C.mana), tostring(e.age), e.text or ""), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, LayoutOrder = nextOrder(), ZIndex = Z })
+				Kit.label(body, { RichText = true, Text = string.format("<font color=\"#%s\">AGE %s</font>  ·  %s", Kit.hex(C.mana), tostring(e.age), e.text or ""), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, LayoutOrder = nextOrder(), ZIndex = Z })
 			end
 			if #(v.fallen or {}) > 0 then
 				Kit.label(body, { Name = "Fallen", Text = "In memory: " .. table.concat(v.fallen, ", "), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = Z })
@@ -370,7 +370,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.label(panel, { Text = "A GIFT FOR " .. string.upper(person.first or person.name or ""), FontFace = F.display, TextSize = if narrow then 18 else 24, TextColor3 = C.gold, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(if narrow then 12 else 18, 12), Size = UDim2.new(1, if narrow then -116 else -140, 0, 30), ZIndex = Z + 22 })
 		local loves = if person.likes and #person.likes > 0 then table.concat(person.likes, ", ") else "you haven't found out yet"
 		local hates = if person.dislikes and #person.dislikes > 0 then table.concat(person.dislikes, ", ") else "nothing you know of"
-		Kit.label(panel, { RichText = true, Text = string.format("<font color=\"#%s\"><b>LOVES</b></font> %s     <font color=\"#%s\"><b>CAN'T STAND</b></font> %s", Kit.hex(C.good), loves, Kit.hex(C.bad), hates), FontFace = F.ui, TextSize = if narrow then 12 else 13, TextColor3 = C.text, TextWrapped = true, Position = UDim2.fromOffset(if narrow then 12 else 18, 44), Size = UDim2.new(1, if narrow then -24 else -36, 0, if narrow then 62 else 34), TextYAlignment = Enum.TextYAlignment.Top, ZIndex = Z + 22 })
+		Kit.label(panel, { RichText = true, Text = string.format("<font color=\"#%s\"><b>LOVES</b></font> %s  ·  <font color=\"#%s\"><b>CAN'T STAND</b></font> %s", Kit.hex(C.good), loves, Kit.hex(C.bad), hates), FontFace = F.ui, TextSize = if narrow then 12 else 13, TextColor3 = C.text, TextWrapped = true, Position = UDim2.fromOffset(if narrow then 12 else 18, 44), Size = UDim2.new(1, if narrow then -24 else -36, 0, if narrow then 62 else 34), TextYAlignment = Enum.TextYAlignment.Top, ZIndex = Z + 22 })
 		Kit.button(panel, "CANCEL", C.mana, function()
 			finish(nil)
 		end, { name = "Cancel", anchor = Vector2.new(1, 0), position = UDim2.new(1, -14, 0, 12), size = UDim2.fromOffset(100, 30), zIndex = Z + 22 })

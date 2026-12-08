@@ -197,11 +197,10 @@ local function card(v: any): any
 	make("UIStroke", { Color = K.color, Thickness = 1.5, Transparency = 0.2 }, f)
 	make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, f)
 	make("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }, f)
-	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 1 }, f)
+	local head = make("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 }, f)
 	local tag = label({ Name = "Kind", Text = K.word, FontFace = F.display, TextSize = 12, TextColor3 = K.color, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 14) }, head)
-	-- (a long name shrinks to fit rather than being cut off)
-	local title = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = 20, TextScaled = true, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }, head)
-	make("UITextSizeConstraint", { MaxTextSize = if st.compact then 16 else 20, MinTextSize = 10 }, title)
+	-- (a long name wraps to a second line rather than shrinking out of reach or being cut off)
+	local title = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = if st.compact then 15 else 20, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, -60, 0, 20), Position = UDim2.fromOffset(0, 14), TextWrapped = true }, head)
 	local timer = label({ Name = "Timer", Text = "", FontFace = F.mono, TextSize = 18, TextColor3 = C.accentHi, TextXAlignment = Enum.TextXAlignment.Right, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0, 60, 0, 34), Position = UDim2.new(1, -60, 0, 0) }, head)
 	local _ = tag
 	local sub = label({ Name = "Sub", Text = "", TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2 }, f)
@@ -260,7 +259,7 @@ local function paint(c: any, v: any)
 		local hp, max = tonumber(b.hp) or 0, math.max(1, tonumber(b.maxHp) or 1)
 		c.bossName.Text = string.upper(tostring(b.name or "")) .. (if (tonumber(b.phases) or 1) > 1 then string.format("  ·  PHASE %d/%d", tonumber(b.phase) or 1, tonumber(b.phases) or 1) else "") .. (if b.rising then "  ·  RISING" else "")
 		c.fill.Size = UDim2.fromScale(math.clamp(hp / max, 0, 1), 1)
-		c.bossHp.Text = string.format("%s / %s  (%d%%)", commas(hp), commas(max), math.floor(hp / max * 100 + 0.5))
+		c.bossHp.Text = string.format("%s / %s (%d%%)", commas(hp), commas(max), math.floor(hp / max * 100 + 0.5))
 	end
 	local top = v.top
 	c.top.Visible = type(top) == "table" and #top > 0
@@ -355,6 +354,23 @@ local function setEvents(list: { any })
 		if not live[id] then
 			c.frame:Destroy()
 			st.cards[id] = nil
+		end
+	end
+	-- (a phone: the column on the left has to stay clear of the touch controls, so the first
+	-- event shows in full and any after it just its name, its time, what to do and how far)
+	if st.compact then
+		local first = math.huge
+		for id in st.cards do
+			first = math.min(first, id)
+		end
+		for id, c in st.cards do
+			c.sub.Visible = false
+			c.mine.Visible = id == first
+			if id ~= first then
+				for _, part in { c.progress, c.evac, c.bossBox, c.top, c.bounty } do
+					part.Visible = false
+				end
+			end
 		end
 	end
 	for key, mk in st.markers do

@@ -151,7 +151,7 @@ word in a wide box takes up only the word's room. It reports:
 | truncated | TextTruncate cut it to "..." |
 | overlap | two texts' letters cross (not a parent and its child; not the same words twice, a shadow) |
 | crowding | two texts' letters under 2 px apart, side by side or one over the other |
-| lines | a wrapped text's own lines touch or overlap (LineHeight 1 leaves Montserrat's ascenders and descenders about 1 px apart or touching) |
+| lines | a wrapped text's own lines cross by more than 1 px (a LineHeight under 1, a big rich-text run in a small text); LineHeight 1 itself is fine, see below |
 | tiny | under 11 px on a phone, 10 px on a PC, TextScaled's computed size and UIScale counted |
 | letters | a word built a letter at a time (single-letter labels in a row): uneven room between the letters, letters on top of each other, mixed sizes |
 | hygiene | a double space; a space at the start or end of a line that shows (not one the alignment hides, not the gap to the next label in a row); a space before , . ! ? : ;; uneven room round a " · " (the house style is the same each side, `"  ·  "` or `" · "`) or both widths in one text; a doubled separator; one left dangling at a wrapped line's end; markup shown as raw tags |
@@ -164,6 +164,18 @@ false positives only (something that looks right on screen), each entry with its
 
 `shoot.js --dump <folder> --textlint <out.json> [--no-png] [--tolerance 2]` is the drawing step on
 its own: every dump in the folder in one browser, the issues in one file.
+
+Why LineHeight 1 isn't flagged: it is Roblox's default, and the game's wrapped text all uses it.
+Lines are TextSize apart and the letters of a line take about 0.94 of that (Montserrat: "l" rises
+742 and "g" drops 198 per 1000; brackets 742 and 194), so two lines sit some 0.06 em apart, about
+0.7 px at 12 px. Drawn at 4x and scanned row by row, the real texts the lint first flagged
+("A real asset. A guild builds strike teams...", "THIS SERVER ONLY (offline mode...") keep 0.25
+to 1.25 px clear between lines. The lint had said -1 px because canvas measureText rounds a
+glyph's height out to whole pixels at small sizes (Montserrat at 11.6 px: "l" 8.6 px tall and "g"
+2.3 px down come back as 9 and 3), on both lines. The check now measures the letters at 10x and
+scales back, and only a crossing of more than 1 px counts (`lineOverlap`). Gotham SSm itself
+can't be measured here (it isn't free and Roblox's CDN isn't reachable from this sandbox), so
+this rests on Montserrat and on Roblox drawing LineHeight 1 lines TextSize apart.
 
 Found on the way: a wrapped text's width counted the space it wraps at (that space hangs past
 the edge and takes no room), so TextScaled wrapped text came out a size too small. Fixed in

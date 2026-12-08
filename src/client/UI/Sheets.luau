@@ -471,7 +471,7 @@ function Sheets.wardPicker(ctx, layer: Instance, opts)
 		local isCurrent = d.id == opts.currentId
 		if not (isCurrent and opts.excludeCurrent) then
 			row(sheet.content, nextOrder(), {
-				title = string.format("%s %d · %s", city.word, d.number, Format.escape(d.name)) .. (if isCurrent then Format.color(" you live here", C.good) else ""),
+				title = string.format("%s %d · %s", city.word, d.number, Format.escape(d.name)) .. (if isCurrent then Format.color("  ·  you live here", C.good) else ""),
 				desc = Format.escape(d.desc),
 				meta = (if d.corp then Format.escape(d.corp) .. " · " .. Format.escape(d.trade) else "No company · " .. Format.escape(d.trade))
 					.. string.format("  ·  rent %d+/yr", math.floor(d.cost * 0.6 + 0.5)),
@@ -595,8 +595,8 @@ function Sheets.activitiesContent(ctx, content: Instance, layer: Instance, leave
 		Text = string.upper(if Theme.isHunter()
 			then (if life.actionsLeft > 0 then string.format("%d action%s left", life.actionsLeft, if life.actionsLeft == 1 then "" else "s") else "No actions left")
 			elseif life.actionsLeft > 0
-			then string.format("%d of %d actions left this year", life.actionsLeft, per)
-			else "No actions left: age up for a new year"),
+			then string.format("%d of %d actions left", life.actionsLeft, per)
+			else "No actions left: age up"),
 		FontFace = F.display,
 		TextSize = 13,
 		TextColor3 = if life.actionsLeft > 0 then C.text else C.sub,
@@ -745,7 +745,7 @@ function Sheets.shop(ctx, layer: Instance)
 			return order
 		end
 		Kit.text({
-			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color(" buying doesn't use an action", C.faint),
+			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color("  ·  buying doesn't use an action", C.faint),
 			FontFace = F.displayMed,
 			TextSize = 15,
 			LayoutOrder = nextOrder(),
@@ -814,7 +814,7 @@ function Sheets.market(ctx, layer: Instance, marketId: string)
 			return
 		end
 		Kit.text({
-			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color(" buying doesn't use an action", C.faint),
+			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color("  ·  buying doesn't use an action", C.faint),
 			FontFace = F.displayMed,
 			TextSize = 15,
 			LayoutOrder = nextOrder(),
@@ -1029,7 +1029,7 @@ function Sheets.person(ctx, layer: Instance, rel)
 	figure:set(rel.appearance)
 	Kit.text({
 		Text = Format.color(string.upper(Format.escape(rel.kindName)), if rel.linked then C.strange else C.accent)
-			.. Format.color(string.format(" AGE %d   ·   BOND %d", rel.age, rel.bond), C.sub),
+			.. Format.color(string.format("  ·  AGE %d  ·  BOND %d", rel.age, rel.bond), C.sub),
 		FontFace = F.displayMed,
 		TextSize = 14,
 		LayoutOrder = nextOrder(),
@@ -1056,7 +1056,7 @@ function Sheets.person(ctx, layer: Instance, rel)
 			end
 		end
 		if #bits > 0 then
-			Kit.text({ Name = "FriendStats", Text = table.concat(bits, " · "), RichText = true, FontFace = F.mono, TextSize = 12, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+			Kit.text({ Name = "FriendStats", Text = table.concat(bits, "  ·  "), RichText = true, FontFace = F.mono, TextSize = 12, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 		end
 		local more = {}
 		if sh.job then
@@ -1100,10 +1100,10 @@ function Sheets.person(ctx, layer: Instance, rel)
 		-- what it gives, in the numbers this life would really get
 		local gives = ""
 		if act.scene then
-			gives = Format.color("A SCENE", C.accentHi) .. Format.color(" what you choose there decides what it gives", C.sub)
+			gives = Format.color("A SCENE", C.accentHi) .. Format.color(": what you choose there decides what it gives", C.sub)
 		elseif act.stakes then
 			local w, l = DoTab.stakeText(ctx, act.stakes.win), DoTab.stakeText(ctx, act.stakes.lose)
-			gives = (if w ~= "" then Format.color("WIN ", C.sub) .. w else "") .. (if w ~= "" and l ~= "" then " · " else "") .. (if l ~= "" then Format.color("LOSE ", C.sub) .. l else "")
+			gives = (if w ~= "" then Format.color("WIN: ", C.sub) .. w else "") .. (if w ~= "" and l ~= "" then "  ·  " else "") .. (if l ~= "" then Format.color("LOSE: ", C.sub) .. l else "")
 		elseif act.gains then
 			local g = DoTab.stakeText(ctx, act.gains)
 			gives = if g ~= "" then Format.color("GIVES ", C.sub) .. g else ""
@@ -1244,7 +1244,7 @@ local function cityTab(ctx, content)
 	for i, d in city.districts do
 		local isHere = life and d.id == life.district.id
 		row(content, i, {
-			title = string.format("%s %d · %s", city.word, d.number, Format.escape(d.name)) .. (if isHere then Format.color(" you live here", C.good) else ""),
+			title = string.format("%s %d · %s", city.word, d.number, Format.escape(d.name)) .. (if isHere then Format.color("  ·  you live here", C.good) else ""),
 			desc = Format.escape(d.desc),
 			meta = if d.corp then (Format.escape(d.corp) .. " · " .. Format.escape(d.trade)) else ("No company · " .. Format.escape(d.trade)),
 			metaColor = Theme.rgb(d.color or { 200, 200, 200 }),
@@ -1266,8 +1266,8 @@ function Sheets.ledgerContent(ctx, content, onChanged)
 		return order
 	end
 	Kit.text({
-		Text = Format.color(tostring(meta.glow), C.accentHi) .. " " .. info.meta.glowName
-			.. Format.color(string.format(" %d lives  ·  oldest %d", meta.livesPlayed or 0, meta.bestAge or 0), C.faint),
+		Text = Format.color(tostring(meta.glow), C.accentHi) .. "  " .. info.meta.glowName
+			.. Format.color(string.format("  ·  %d lives  ·  oldest %d", meta.livesPlayed or 0, meta.bestAge or 0), C.faint),
 		FontFace = F.title,
 		TextSize = 20,
 		LayoutOrder = nextOrder(),
@@ -1300,7 +1300,7 @@ function Sheets.ledgerContent(ctx, content, onChanged)
 		sectionTitle(content, string.format("Records %d / %d (each one is worth 1 %s)", got, #meta.records, info.meta.glowName), nextOrder())
 		for _, r in meta.records do
 			row(content, nextOrder(), {
-				title = Format.escape(r.name) .. (if r.unlocked then Format.color(" EARNED", C.accent) else ""),
+				title = Format.escape(r.name) .. (if r.unlocked then Format.color("  ·  EARNED", C.accent) else ""),
 				desc = Format.escape(r.desc),
 				enabled = r.unlocked,
 			})
@@ -1362,7 +1362,7 @@ function Sheets.questsContent(ctx, content)
 			local card = Kit.panel({ Name = "Quest", LayoutOrder = i, BackgroundColor3 = C.panelLo, ZIndex = 2, Parent = content }, nil, C.strange)
 			Kit.padding(12, 14, 12, 14).Parent = card
 			Kit.list(4).Parent = card
-			Kit.text({ Text = string.upper(Format.escape(q.name)) .. Format.color(string.format(" STEP %d OF %d", q.step, q.steps), C.strange), FontFace = F.display, TextSize = 16, LayoutOrder = 1, ZIndex = 2, Parent = card })
+			Kit.text({ Text = string.upper(Format.escape(q.name)) .. Format.color(string.format("  ·  STEP %d OF %d", q.step, q.steps), C.strange), FontFace = F.display, TextSize = 16, LayoutOrder = 1, ZIndex = 2, Parent = card })
 			Kit.text({ Text = Format.escape(q.stepText or ""), FontFace = F.serif, TextSize = 14, LayoutOrder = 2, ZIndex = 2, Parent = card })
 			if q.hint then
 				Kit.text({ Text = Format.escape(q.hint), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.accent, LayoutOrder = 3, ZIndex = 2, Parent = card })
@@ -1370,7 +1370,7 @@ function Sheets.questsContent(ctx, content)
 		else
 			done += 1
 			row(content, 500 + i, {
-				title = Format.escape(q.name) .. Format.color(" DONE", C.good),
+				title = Format.escape(q.name) .. Format.color("  ·  DONE", C.good),
 				desc = Format.escape(q.desc or ""),
 				meta = if q.doneAge then "Finished at age " .. q.doneAge else "",
 				enabled = false,

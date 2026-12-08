@@ -5,6 +5,11 @@
 		WeaponCard.enchantsOf(gearId)        the enchants in a gear id, as views (nil-safe)
 		WeaponCard.chips(parent, list, opts) a row of chips (list: views with name, color)
 		WeaponCard.stars(n, shiny)           "★★" plus a SHINY tag, as rich text
+		WeaponCard.buffOf(gearId)            a weapon's buff (Hunter/WeaponBuffs): { id, name, text, kind }
+		WeaponCard.buffLine(parent, buff, o) the buff as one row: a mark for its kind, its name in
+		                                     gold, then its one short line (it wraps, never cuts)
+		WeaponCard.withoutBuff(effect, buff) an effect line with the buff's own words taken out
+		                                     (for a card that shows the buff line under it)
 	Reads Hunter/Weapons from ReplicatedStorage.LifeSim when it's there (it always is in game).
 ]]
 
@@ -79,10 +84,121 @@ function WeaponCard.enchantsOf(gearId: string?): { any }
 end
 
 function WeaponCard.stars(n: number?, shiny: boolean?): string
-	return string.format('<font color="#ffc85a">%s</font>%s', string.rep("★", math.clamp(n or 1, 1, 3)), if shiny then '  <font color="#ffc85a"><b>SHINY</b></font>' else "")
+	return string.format('<font color="#ffc85a">%s</font>%s', string.rep("★", math.clamp(n or 1, 1, 3)), if shiny then ' <font color="#ffc85a"><b>SHINY</b></font>' else "")
 end
 
--- a row of enchant chips. opts: { size = text size (11), order, position, name }
+-- ── buffs: a weapon's own signature effect, as one short line ──
+-- the buff of a gear id (nil for none, or for something that isn't a weapon)
+function WeaponCard.buffOf(gearId: string?): any?
+	local W = weapons()
+	if not W or type(W.buffFor) ~= "function" or type(gearId) ~= "string" then
+		return nil
+	end
+	local ok, b = pcall(W.buffFor, gearId)
+	if not ok or type(b) ~= "table" or type(b.name) ~= "string" then
+		return nil
+	end
+	return { id = b.id, name = b.name, text = b.text or "", kind = b.kind }
+end
+
+-- each kind's mark and colour (plain marks every font has; no emoji)
+local BUFF_MARK: { [string]: { any } } = {
+	nova = { "✦", Color3.fromRGB(255, 160, 80) },
+	chain = { "→", Color3.fromRGB(130, 190, 255) },
+	mark = { "◆", Color3.fromRGB(200, 140, 255) },
+	lifesteal = { "♥", Color3.fromRGB(240, 110, 130) },
+	echo = { "≈", Color3.fromRGB(110, 220, 210) },
+	execute = { "×", Color3.fromRGB(255, 110, 90) },
+	finisher = { "▶", Color3.fromRGB(255, 200, 90) },
+	ward = { "■", Color3.fromRGB(110, 200, 255) },
+	haste = { "»", Color3.fromRGB(190, 230, 110) },
+	crit = { "★", Color3.fromRGB(255, 210, 90) },
+	mana = { "●", Color3.fromRGB(110, 150, 255) },
+	fury = { "▲", Color3.fromRGB(255, 120, 80) },
+	precision = { "◇", Color3.fromRGB(220, 230, 255) },
+}
+local BUFF_DEFAULT = { "✦", Color3.fromRGB(255, 200, 90) }
+WeaponCard.BUFF_MARK = BUFF_MARK
+
+local function esc(s: string): string
+	return (string.gsub(string.gsub(string.gsub(s, "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
+end
+
+-- an effect line without the buff's own words (the catalogue adds " Name: text" at its end)
+function WeaponCard.withoutBuff(effect: string?, buff: any?): string
+	local e = effect or ""
+	if type(buff) ~= "table" or type(buff.name) ~= "string" then
+		return e
+	end
+	local tail = " " .. buff.name .. ": " .. (buff.text or "")
+	local at = string.find(e, tail, 1, true)
+	if at then
+		e = string.sub(e, 1, at - 1) .. string.sub(e, at + #tail)
+	end
+	return e
+end
+
+-- the buff as one row: [mark] Name: its line. opts: { order, position, size (its width; the
+-- height follows the words), textSize (12, never under 11), lead (words before the name, e.g.
+-- "Forging to ★★★ adds"), nameOnly (just the mark and the name: a small card), color (the
+-- line's colour), zIndex, name }
+function WeaponCard.buffLine(parent: Instance, buff: any?, opts: any?): Frame?
+	opts = opts or {}
+	if type(buff) ~= "table" or type(buff.name) ~= "string" then
+		return nil
+	end
+	local mark = BUFF_MARK[buff.kind or ""] or BUFF_DEFAULT
+	local col: Color3 = mark[2]
+	local ts = math.max(11, opts.textSize or 12)
+	local markW = ts + 6
+	local width: UDim2 = opts.size or UDim2.new(1, 0, 0, 0)
+	local z = opts.zIndex or 1
+	local row = new("Frame", {
+		Name = opts.name or "Buff",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(width.X.Scale, width.X.Offset, 0, markW),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Position = opts.position,
+		LayoutOrder = opts.order or 0,
+		ZIndex = z,
+		Parent = parent,
+	})
+	new("TextLabel", {
+		Name = "Mark",
+		BackgroundColor3 = col:Lerp(Color3.new(0, 0, 0), 0.75),
+		BackgroundTransparency = 0.1,
+		Size = UDim2.fromOffset(markW, markW),
+		Text = mark[1],
+		TextColor3 = col,
+		FontFace = F.uiBold,
+		TextSize = math.max(11, ts - 1),
+		ZIndex = z,
+		Parent = row,
+	}, { Kit.corner(4), Kit.stroke(col, 1, 0.5) })
+	local lead = if type(opts.lead) == "string" and opts.lead ~= "" then esc(opts.lead) .. " " else ""
+	local text = if opts.nameOnly then "" else esc(buff.text or "")
+	new("TextLabel", {
+		Name = "Words",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(markW + 6, 3),
+		Size = UDim2.new(1, -(markW + 6), 0, ts),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		RichText = true,
+		TextWrapped = true,
+		Text = string.format('%s<font color="#ffc85a"><b>%s</b></font>%s', lead, esc(buff.name), if text ~= "" then ": " .. text else ""),
+		TextColor3 = opts.color or C.sub,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+		FontFace = F.uiMedium,
+		TextSize = ts,
+		ZIndex = z,
+		Parent = row,
+	})
+	return row
+end
+
+-- a row of enchant chips. opts: { size = text size (11), order, position, name, room (the
+-- row's width in pixels when the caller knows it: the fit works from it before layout) }
 function WeaponCard.chips(parent: Instance, list: { any }?, opts: any?): Frame?
 	opts = opts or {}
 	if not list or #list == 0 then
@@ -136,6 +252,9 @@ function WeaponCard.chips(parent: Instance, list: { any }?, opts: any?): Frame?
 			return
 		end
 		local room = Kit.measure(row, "AbsoluteSize").X
+		if room <= 1 then
+			room = tonumber(opts.room) or 0
+		end
 		if room <= 1 then
 			return
 		end

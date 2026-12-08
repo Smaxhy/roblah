@@ -203,7 +203,7 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 			Parent = scroll,
 		})
 		Kit.text({
-			Text = string.format("%s %s   ·   %d lives lived", Format.color(tostring(meta.glow), C.accentHi), info.meta.glowName, meta.livesPlayed or 0),
+			Text = string.format("%s %s  ·  %d lives lived", Format.color(tostring(meta.glow), C.accentHi), info.meta.glowName, meta.livesPlayed or 0),
 			FontFace = F.uiMedium,
 			TextSize = 13,
 			TextColor3 = C.faint,
@@ -442,7 +442,7 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 			stroke.Parent = frameCard
 			local dim = if o.unlocked then 0 else 0.4
 			Kit.text({
-				Text = string.upper(Format.escape(o.name)) .. Format.color(" · " .. string.upper(o.side or "either side"), C.faint),
+				Text = string.upper(Format.escape(o.name)) .. Format.color("  ·  " .. string.upper(o.side or "either side"), C.faint),
 				FontFace = F.displayMed,
 				TextSize = 16,
 				TextTransparency = dim,
@@ -627,8 +627,9 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 	Kit.caps({ Name = "FateWord", Text = if lantern.newFate then "A new fate" else "Fate", Size = UDim2.new(1, 0, 0, 14), TextSize = 12, FontFace = F.display, TextColor3 = color, TextXAlignment = Enum.TextXAlignment.Center, LayoutOrder = 1, Parent = head })
 	centered(head, Format.escape(name or "A Life"), F.title, 30, C.text, 2, "FateName")
 	-- stars, and the line it sits in (canon, non-canon, new)
-	local tags = new("Frame", { Name = "Tags", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 3, Parent = head }, {
-		Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center),
+	-- (a narrow screen breaks the line in two rather than run the pills off the card)
+	local tags = new("Frame", { Name = "Tags", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, Parent = head }, {
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
 	local stars = HunterUi.stars(rarity, 5, 18, color)
 	stars.LayoutOrder = 1
@@ -790,7 +791,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 		BackgroundTransparency = 0.2,
 		Text = string.upper(Theme.word("closeFile", "Deceased")),
 		FontFace = F.display,
-		TextSize = 10,
+		TextSize = 11,
 		TextColor3 = C.sub,
 	}, { Kit.round(), Kit.padding(0, 10, 0, 10), Kit.stroke(C.sub, 1, 0.6) })
 	seal.Parent = new("Folder", { Name = "SealLayer", Parent = card })
@@ -1025,7 +1026,7 @@ function Screens.death(ctx, parent: Instance)
 			end
 		elseif #facts > 0 then
 			Kit.text({
-				Text = table.concat(facts, " · "),
+				Text = table.concat(facts, "  ·  "),
 				FontFace = F.displayMed,
 				TextSize = 13,
 				TextColor3 = C.sub,
@@ -1040,12 +1041,12 @@ function Screens.death(ctx, parent: Instance)
 			Kit.list(4).Parent = box
 			Kit.caps({ Text = "New records", FontFace = F.display, TextSize = 13, TextColor3 = C.accentHi, LayoutOrder = 0, Parent = box })
 			for i, name in lantern.records do
-				Kit.text({ Text = Format.escape(name) .. Format.color((if Theme.isHunter() then " +1 " else " +1 ") .. info.meta.glowName, C.accent), FontFace = F.displayMed, TextSize = 15, LayoutOrder = i, Parent = box })
+				Kit.text({ Text = Format.escape(name) .. Format.color("  ·  +1 " .. info.meta.glowName, C.accent), FontFace = F.displayMed, TextSize = 15, LayoutOrder = i, Parent = box })
 			end
 		end
 		if not lantern.released then
 			local b = Kit.button({
-				-- (a style can say it its own way: "File the record  (+1 Mana)")
+				-- (a style can say it its own way: "File the record (+1 Mana)")
 				text = if Theme.words.release then string.format(if Theme.isHunter() then "%s +%d %s" else "%s (+%d %s)", Theme.words.release, lantern.glow, info.meta.glowName) else string.format("%s the %s (+%d %s)", info.meta.releaseVerb or "Release", string.lower(info.meta.lanternName or "lantern"), lantern.glow, info.meta.glowName),
 				style = "secondary",
 				size = UDim2.new(1, 0, 0, 46),

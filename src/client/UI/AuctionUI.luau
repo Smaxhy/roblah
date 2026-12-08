@@ -128,6 +128,32 @@ local function previewItem(v: any): any
 	end
 	return { kind = "core", grade = v.coreGrade or gradeIndex(v.grade) }
 end
+-- a weapon's own name, without its stars, shine and enchants (a card's facts line and chips
+-- say those, so a small card's name stays short enough to read whole)
+local function plainName(v: any): string
+	if v.kind == "weapon" and v.base then
+		local W = WeaponCard.weapons()
+		local w = W and W.byId and W.byId[v.base]
+		if w and w.name then
+			return w.name
+		end
+	end
+	return v.name or v.label or "?"
+end
+-- the name a card shows: an enchanted weapon's without its "(enchants)" (its chips show them)
+local function cardName(v: any): string
+	if v.kind == "weapon" and type(v.enchants) == "table" and #v.enchants > 0 and v.label then
+		return v.label
+	end
+	return v.name or v.label or "?"
+end
+-- a listing's weapon buff (Hunter/WeaponBuffs), from its gear id
+local function buffOf(v: any): any?
+	if type(v) ~= "table" or v.kind ~= "weapon" then
+		return nil
+	end
+	return v.buff or WeaponCard.buffOf(v.gear)
+end
 local function colorOf(v: any): Color3
 	if v.kind == "weapon" then
 		return ItemPreview.rarity(v.stars, v.shiny).color
@@ -517,11 +543,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	-- the facts line of an item: its stars, grade and family (or a material's count)
 	local function factsOf(v: any): string
 		if v.kind == "weapon" then
-			return string.format('<font color="#ffc85a">%s</font>%s  %s-grade %s', string.rep("★", v.stars or 1), if v.shiny then ' <font color="#ffd66e"><b>SHINY</b></font>' else "", v.grade or "?", string.lower(v.family or ""))
+			return string.format('<font color="#ffc85a">%s</font>%s %s-grade %s', string.rep("★", v.stars or 1), if v.shiny then ' <font color="#ffd66e"><b>SHINY</b></font>' else "", v.grade or "?", string.lower(v.family or ""))
 		elseif v.kind == "accessory" then
 			local w = wearDef(v)
 			local setName = v.setName or (w and w.set and wearMod() and wearMod().setById[w.set] and wearMod().setById[w.set].name)
-			return string.format('<font color="#%s">%s</font>  %s-grade %s%s', hex(colorOf(v)), rarityName(v.rarity), v.grade or (w and w.gradeLetter) or "?", string.lower(slotName(v)), if setName then " · " .. setName .. " set" else "")
+			return string.format('<font color="#%s">%s</font> %s-grade %s%s', hex(colorOf(v)), rarityName(v.rarity), v.grade or (w and w.gradeLetter) or "?", string.lower(slotName(v)), if setName then " · " .. setName .. " set" else "")
 		elseif v.kind == "crystals" then
 			return string.format("%s mana crystals · about %s each", num(v.qty), num(v.unit))
 		end
@@ -567,19 +593,24 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		-- the item: its model, its name, its stars and enchants
 		local v = opts.item
 		if v then
-			local head = new("Frame", { Name = "YouGet", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 104), LayoutOrder = o(), ZIndex = Z + 7, Parent = panel }, { Kit.corner(10), Kit.stroke(colorOf(v), 1, 0.5) })
+			-- (it grows with its words: a long name wraps rather than being cut)
+			local head = new("Frame", { Name = "YouGet", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 104), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o(), ZIndex = Z + 7, Parent = panel }, { Kit.corner(10), Kit.stroke(colorOf(v), 1, 0.5), Kit.padding(0, 0, 8, 0) })
 			local pv = ItemPreview.item(head, previewItem(v), { size = UDim2.fromOffset(92, 92), position = UDim2.fromOffset(6, 6), zIndex = Z + 8, corner = 8, tag = false })
 			local _ = pv
-			local words = vlist(head, "Words", 2, 1, UDim2.new(1, -112, 0, 0))
+			local words = vlist(head, "Words", 4, 1, UDim2.new(1, -112, 0, 0))
 			words.Position = UDim2.fromOffset(106, 8)
 			label(words, "GetWord", opts.itemWord or "YOU GET", 11, C.faint, F.display, 1).ZIndex = Z + 8
-			label(words, "ItemName", v.name or v.label or "?", 15, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.2), F.uiBold, 2, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 38), TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top }).ZIndex = Z + 8
-			label(words, "Facts", factsOf(v), 12, C.sub, F.ui, 3, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 15), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd }).ZIndex = Z + 8
+			label(words, "ItemName", cardName(v), 15, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.2), F.uiBold, 2, { TextYAlignment = Enum.TextYAlignment.Top }).ZIndex = Z + 8
+			label(words, "Facts", factsOf(v), 12, C.sub, F.ui, 3).ZIndex = Z + 8
 			if type(v.enchants) == "table" and #v.enchants > 0 then
 				local ch = WeaponCard.chips(words, v.enchants, { order = 4, size = UDim2.new(1, 0, 0, 18) })
 				if ch then
 					Kit.raise(ch, Z + 8)
 				end
+			end
+			local bl = WeaponCard.buffLine(words, buffOf(v), { order = 5, zIndex = Z + 8 })
+			if bl then
+				Kit.raise(bl, Z + 8)
 			end
 		end
 		-- what you pay, big
@@ -702,7 +733,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if old then
 			old:Destroy()
 		end
-		local scrim = new("TextButton", { Name = "Bought", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.25, Size = UDim2.fromScale(1, 1), ZIndex = Z + 20, Parent = frame }, { Kit.corner(14) })
+		-- (near black: the moment is the item, and the shop's words don't show through it)
+		local scrim = new("TextButton", { Name = "Bought", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.06, Size = UDim2.fromScale(1, 1), ZIndex = Z + 20, Parent = frame }, { Kit.corner(14) })
 		local color = colorOf(v)
 		-- rays behind it
 		local rays = new("Frame", { Name = "Rays", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(340, 340), BackgroundColor3 = color, BackgroundTransparency = 0.6, ZIndex = Z + 21, Parent = scrim }, {
@@ -710,7 +742,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 1) }) }),
 		})
 		local _ = rays
-		local title = new("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.1, 0), Size = UDim2.new(0.9, 0, 0, 44), BackgroundTransparency = 1, Text = words or "IT'S YOURS", TextColor3 = GOLD, FontFace = F.display, TextSize = 38, ZIndex = Z + 23, Parent = scrim })
+		local title = new("TextLabel", { Name = "Words", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, -152), Size = UDim2.new(0.9, 0, 0, 44), BackgroundTransparency = 1, Text = words or "IT'S YOURS", TextColor3 = GOLD, FontFace = F.display, TextSize = 38, ZIndex = Z + 23, Parent = scrim })
 		local holder = new("Frame", { Name = "Flying", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromOffset(200, 200), BackgroundTransparency = 1, ZIndex = Z + 22, Parent = scrim })
 		ItemPreview.item(holder, previewItem(v), { size = UDim2.fromScale(1, 1), zIndex = Z + 22, corner = 14, speed = 1.6 })
 		local wearing = v.kind == "accessory"
@@ -798,21 +830,22 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		local pvH = math.floor(cellW * 0.66)
 		ItemPreview.item(cardF, previewItem(v), { size = UDim2.new(1, -12, 0, pvH), position = UDim2.fromOffset(6, 6), zIndex = Z + 1, corner = 8 })
-		local words = vlist(cardF, "Words", 2, 0, UDim2.new(1, -16, 0, 0))
+		-- (the words: its own name on up to two lines, what it is, its enchants and its buff; the
+		-- grid's cells leave room for all of them, so nothing is cut. Its effect is on its page.)
+		local words = vlist(cardF, "Words", 3, 0, UDim2.new(1, -16, 0, 0))
 		words.Position = UDim2.fromOffset(8, pvH + 10)
-		label(words, "ItemName", v.name or v.label or "?", 13, color:Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 1, { TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 17) })
-		label(words, "Facts", factsOf(v), 11, C.sub, F.ui, 2, { TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 15) })
+		label(words, "ItemName", plainName(v), 13, color:Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 1, { TextYAlignment = Enum.TextYAlignment.Top })
+		label(words, "Facts", factsOf(v), 11, C.sub, F.ui, 2)
 		if type(v.enchants) == "table" and #v.enchants > 0 then
-			WeaponCard.chips(words, v.enchants, { order = 3, size = UDim2.new(1, 0, 0, 18), textSize = 10 })
-		else
-			label(words, "Effect", v.effect or "", 11, C.faint, F.ui, 3, { TextTruncate = Enum.TextTruncate.AtEnd, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 18) })
+			WeaponCard.chips(words, v.enchants, { order = 3, size = UDim2.new(1, 0, 0, 18), textSize = 11, room = cellW - 16 })
 		end
+		WeaponCard.buffLine(words, buffOf(v), { order = 4, textSize = 11, nameOnly = true, zIndex = Z })
 		-- the price and the clock, along the bottom
 		local foot = new("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 34), BackgroundTransparency = 1, ZIndex = Z + 1, Parent = cardF })
-		label(foot, "PriceWord", priceWord(v), 10, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0.55, 0, 0, 12) })
-		label(foot, "Price", num(v.price) .. " M", 16, GOLD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(0, 12), Size = UDim2.new(0.6, 0, 0, 20) })
-		local bidsText = if v.mode == "auction" then string.format("%d bid%s\n", v.bids or 0, if v.bids == 1 then "" else "s") else "\n"
-		local t = label(foot, "Timer", bidsText .. left(v.left), 11, if (v.left or 0) < 3600 then BAD else C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.45, 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Bottom })
+		label(foot, "PriceWord", priceWord(v), 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0.55, 0, 0, 13), TextWrapped = false })
+		label(foot, "Price", num(v.price) .. " M", 16, GOLD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(0, 13), Size = UDim2.new(0.6, 0, 0, 20), TextWrapped = false })
+		local bidsText = if v.mode == "auction" then string.format("%d bid%s\n", v.bids or 0, if v.bids == 1 then "" else "s") else ""
+		local t = label(foot, "Timer", bidsText .. left(v.left), 11, if (v.left or 0) < 3600 then BAD else C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.42, 0, 1, 0), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Bottom })
 		timer(t, v.left, bidsText .. "%s")
 		-- a ribbon: yours, or you lead
 		local ribbon = if v.mine then { "YOURS", GOLD } elseif v.leading then { "YOU LEAD", GOOD } elseif (v.left or 99999) < 900 then { "ENDING", BAD } else nil
@@ -830,48 +863,57 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			-- (what you wear says so: selling it takes it off)
 			extraLine = '<font color="#ffc85a">WORN</font> · selling it takes it off'
 		end
-		local extra = 0
-		if enchanted then
-			extra += 20
-		end
-		if extraLine then
-			extra += 16
-		end
 		local sideW = if wide then 330 else 224
-		local baseH = if narrow then 122 else 82
-		local r = HunterUi.row(body, order, if v.shiny then GOLD else color, baseH + extra)
+		-- (the row grows with its words, which wrap: nothing is cut off)
+		local r = HunterUi.row(body, order, if v.shiny then GOLD else color)
 		r.Name = "Listing"
-		local textW = if narrow then UDim2.new(1, -78 - 10, 0, 20) else UDim2.new(1, -78 - sideW - 14, 0, 20)
+		new("UISizeConstraint", { MinSize = Vector2.new(0, 78), Parent = r })
 		if v.shiny then
 			HunterUi.glow(r, GOLD, 0.1)
 		end
 		ItemPreview.item(r, previewItem(v), { size = UDim2.fromOffset(62, 62), position = UDim2.fromOffset(8, 8), zIndex = Z, corner = 8, tag = false, spin = false })
-		local title = v.name or v.label or "?"
-		if v.kind == "weapon" and v.equipped then
-			title ..= '  <font color="#9aa6c0">(in hand)</font>'
-		elseif v.kind == "accessory" and v.equipped then
-			title ..= '  <font color="#9aa6c0">(worn)</font>'
-		end
-		new("TextLabel", { Name = "ItemName", Position = UDim2.fromOffset(78, 7), Size = textW, BackgroundTransparency = 1, RichText = true, Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = color, FontFace = F.uiBold, TextSize = 14, ZIndex = Z, Parent = r })
-		local facts = factsOf(v) .. (if v.seller then " · from " .. v.seller else "")
-		new("TextLabel", { Name = "Facts", Position = UDim2.fromOffset(78, 28), Size = UDim2.new(textW.X.Scale, textW.X.Offset, 0, 16), BackgroundTransparency = 1, RichText = true, Text = facts, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 12, ZIndex = Z, Parent = r })
-		new("TextLabel", { Name = "Effect", Position = UDim2.fromOffset(78, 46), Size = UDim2.new(textW.X.Scale, textW.X.Offset, 0, 16), BackgroundTransparency = 1, Text = v.effect or "", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.faint, FontFace = F.ui, TextSize = 11, ZIndex = Z, Parent = r })
-		local y = 64
-		if enchanted then
-			WeaponCard.chips(r, v.enchants, { position = UDim2.fromOffset(78, y + 2), size = UDim2.new(textW.X.Scale, textW.X.Offset, 0, 18) })
-			y += 20
-		end
-		if extraLine then
-			new("TextLabel", { Name = "Status", Position = UDim2.fromOffset(78, y + 2), Size = UDim2.new(textW.X.Scale, textW.X.Offset, 0, 14), BackgroundTransparency = 1, RichText = true, Text = extraLine, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 11, ZIndex = Z, Parent = r })
-		end
-		local side = new("Frame", {
-			Name = "Side",
-			AnchorPoint = if narrow then Vector2.new(1, 1) else Vector2.new(1, 0.5),
-			Position = if narrow then UDim2.new(1, -10, 1, -8) else UDim2.new(1, -10, 0.5, 0),
-			Size = if narrow then UDim2.new(1, -20, 0, 34) else UDim2.fromOffset(sideW, 60),
+		local words = new("Frame", {
+			Name = "Words",
 			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(78, 0),
+			Size = if narrow then UDim2.new(1, -88, 0, 0) else UDim2.new(1, -78 - sideW - 14, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			ZIndex = Z,
 			Parent = r,
+		}, {
+			new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 9) }),
+		})
+		local title = cardName(v)
+		if v.kind == "weapon" and v.equipped then
+			title ..= ' <font color="#9aa6c0">(in hand)</font>'
+		elseif v.kind == "accessory" and v.equipped then
+			title ..= ' <font color="#9aa6c0">(worn)</font>'
+		end
+		label(words, "ItemName", title, 14, color, F.uiBold, 1)
+		label(words, "Facts", factsOf(v) .. (if v.seller then " · from " .. v.seller else ""), 12, C.sub, F.ui, 2)
+		local buff = buffOf(v)
+		local effect = WeaponCard.withoutBuff(v.effect, buff)
+		if effect ~= "" then
+			label(words, "Effect", effect, 12, C.faint, F.ui, 3)
+		end
+		if enchanted then
+			WeaponCard.chips(words, v.enchants, { order = 4, size = UDim2.new(1, 0, 0, 18) })
+		end
+		WeaponCard.buffLine(words, buff, { order = 5, zIndex = Z })
+		if extraLine then
+			label(words, "Status", extraLine, 12, C.sub, F.uiMedium, 6)
+		end
+		-- its side (price, buttons): at the right on a wide screen; under the words on a phone
+		local side = new("Frame", {
+			Name = "Side",
+			AnchorPoint = if narrow then Vector2.new(0, 0) else Vector2.new(1, 0.5),
+			Position = if narrow then UDim2.new() else UDim2.new(1, -10, 0.5, 0),
+			Size = if narrow then UDim2.new(1, 0, 0, 34) else UDim2.fromOffset(sideW, 60),
+			LayoutOrder = 7,
+			BackgroundTransparency = 1,
+			ZIndex = Z,
+			Parent = if narrow then words else r,
 		}, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
@@ -1049,7 +1091,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local W = math.min(guiW * 0.94, 1000) - 28 - 12
 		local cols = if narrow then 2 else math.clamp(math.floor((W + 10) / 212), 3, 4)
 		local cellW = math.floor((W - (cols - 1) * 10) / cols)
-		local cellH = math.floor(cellW * 0.66) + 124
+		local cellH = math.floor(cellW * 0.66) + 146
 		return cols, cellW, cellH
 	end
 	-- a spotlight row: a few listings side by side under a heading (HOT, ENDING SOON, THE BEST)
@@ -1083,10 +1125,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					openDetail(v)
 				end)
 			end)
-			ItemPreview.item(spot, previewItem(v), { size = UDim2.new(1, -10, 0, 88), position = UDim2.fromOffset(5, 5), zIndex = Z + 1, corner = 7 })
-			label(spot, "ItemName", v.name or v.label or "?", 12, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 96), Size = UDim2.new(1, -16, 0, 16), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
-			local line = if name == "Featured_ending" then string.format('<font color="#f06e64">%s</font>  %s M', left(v.left), num(v.price)) elseif name == "Featured_hot" then string.format("%d bid%s · %s M", v.bids or 0, if v.bids == 1 then "" else "s", num(v.price)) else string.format('<font color="#ffc85a">%s</font> · %s M', if v.kind == "weapon" then string.format("power %.1f", v.power or 0) elseif v.kind == "accessory" then (v.grade or "?") .. "-grade " .. string.lower(slotName(v)) else (v.grade or "") .. "-rank", num(v.price))
-			label(spot, "Line", line, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 116), Size = UDim2.new(1, -16, 0, 18), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+			-- (its own name, on up to two lines, under a shorter model)
+			ItemPreview.item(spot, previewItem(v), { size = UDim2.new(1, -10, 0, 74), position = UDim2.fromOffset(5, 5), zIndex = Z + 1, corner = 7 })
+			label(spot, "ItemName", plainName(v), 12, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 83), Size = UDim2.new(1, -16, 0, 30), TextYAlignment = Enum.TextYAlignment.Top })
+			local line = if name == "Featured_ending" then string.format('<font color="#f06e64">%s</font> · %s M', left(v.left), num(v.price)) elseif name == "Featured_hot" then string.format("%d bid%s · %s M", v.bids or 0, if v.bids == 1 then "" else "s", num(v.price)) else string.format('<font color="#ffc85a">%s</font> · %s M', if v.kind == "weapon" then string.format("power %.1f", v.power or 0) elseif v.kind == "accessory" then (v.grade or "?") .. "-grade " .. string.lower(slotName(v)) else (v.grade or "") .. "-rank", num(v.price))
+			label(spot, "Line", line, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 118), Size = UDim2.new(1, -16, 0, 18), TextWrapped = false })
 		end
 	end
 	local function anyFilter(): boolean
@@ -1332,13 +1375,14 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 
 	-- ── DETAIL: one listing, large ──
 	-- (the compare's columns: where THIS ONE, IN YOUR HAND and the difference start)
-	local COLS = if narrow then { 0.24, 0.6, 0.82 } else { 0.3, 0.58, 0.82 }
+	local COLS = if narrow then { 0.24, 0.52, 0.75 } else { 0.3, 0.58, 0.8 }
 	local function statRow(parent: Instance, name: string, k: string, a: string, b: string?, delta: number?, order: number)
-		local r = new("Frame", { Name = name, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, Size = UDim2.new(1, 0, 0, 26), LayoutOrder = order, ZIndex = Z, Parent = parent }, { Kit.corner(6), Kit.padding(0, 10, 0, 10) })
-		label(r, "Key", k, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(COLS[1], 0, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
-		label(r, "This", a, 13, C.text, F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], -4, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+		-- (each cell wraps, and the row grows to its tallest: a long grade or number is never cut)
+		local r = new("Frame", { Name = name, BackgroundColor3 = C.panelLo, BackgroundTransparency = 0.2, Size = UDim2.new(1, 0, 0, 26), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = Z, Parent = parent }, { Kit.corner(6), Kit.padding(0, 10, 0, 10) })
+		label(r, "Key", k, 12, C.sub, F.uiMedium, 0, { Size = UDim2.new(COLS[1], -4, 0, 26), TextYAlignment = Enum.TextYAlignment.Center })
+		label(r, "This", a, 13, C.text, F.uiBold, 0, { Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], -4, 0, 26), TextYAlignment = Enum.TextYAlignment.Center })
 		if b then
-			label(r, "Yours", b, 12, C.faint, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], -4, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd })
+			label(r, "Yours", b, 12, C.faint, F.uiMedium, 0, { Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], -4, 0, 26), TextYAlignment = Enum.TextYAlignment.Center })
 		end
 		if delta and delta ~= 0 then
 			local up = delta > 0
@@ -1463,7 +1507,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				label(info, "Synergy", string.format('<font color="#ffc85a"><b>%s SYNERGY</b></font> · worn by the %s build: %s', string.upper(archName), archName, synergy), 12, C.sub, F.uiMedium, o())
 			end
 		elseif v.desc or v.effect then
-			label(info, "Effect", (v.effect or "") .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, o())
+			local buff = buffOf(v)
+			label(info, "Effect", WeaponCard.withoutBuff(v.effect, buff) .. (if v.desc then '\n<font color="#9aa6c0">' .. v.desc .. "</font>" else ""), 13, C.text, F.uiMedium, o())
+			WeaponCard.buffLine(info, buff, { order = o(), textSize = 13, zIndex = Z })
 		end
 		-- the price, the clock, the seller, the buttons
 		local priceBox = new("Frame", { Name = "PriceBox", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o(), ZIndex = Z, Parent = info }, {
@@ -1580,7 +1626,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 						text = W.bonusText(W.norm(set.tiers[k]))
 					end)
 					local tr = new("Frame", { Name = "SetTier", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = i, ZIndex = Z, Parent = setBox }, { Kit.corner(6), Kit.padding(6, 10, 6, 10) })
-					label(tr, "Tier", string.format('<font color="#%s"><b>%d WORN</b></font>  %s', hex(WEAR_COLOR:Lerp(Color3.new(1, 1, 1), 0.35)), k, text), 12, C.text, F.uiMedium, 0)
+					label(tr, "Tier", string.format('<font color="#%s"><b>%d WORN</b></font> · %s', hex(WEAR_COLOR:Lerp(Color3.new(1, 1, 1), 0.35)), k, text), 12, C.text, F.uiMedium, 0)
 				end
 				local pieces = {}
 				for _, pid in set.pieces or {} do
@@ -1597,7 +1643,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local mineLine = if mine then (mine.label or mine.name or "your weapon") else nil
 			local head = new("Frame", { Name = "CompareHead", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 0, ZIndex = Z, Parent = cmp }, { Kit.padding(0, 10, 0, 10) })
 			label(head, "This", "THIS ONE", 11, color, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[1], 0), Size = UDim2.new(COLS[2] - COLS[1], 0, 1, 0), TextWrapped = false })
-			label(head, "Yours", if mine then "IN YOUR HAND" else "BARE HANDS", 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
+			label(head, "Yours", if mine then "IN HAND" else "BARE HANDS", 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromScale(COLS[2], 0), Size = UDim2.new(COLS[3] - COLS[2], 0, 1, 0), TextWrapped = false })
 			local mp = if mine then (mine.power or 0) else 0
 			statRow(cmp, "Power", "Power", string.format("%.1f", v.power or 0), string.format("%.1f", mp), (v.power or 0) - mp, 1)
 			local gi, mgi = gradeIndex(v.grade), if mine then gradeIndex(mine.grade) else 0
@@ -1675,21 +1721,23 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			shown.name = if selling.kind == "crystals" then string.format("%s mana crystals", num(qty)) else string.format("%s %s-rank monster cores", num(qty), LETTERS[selling.grade])
 		end
 		-- the item, large, with its name and what it is
-		local head = new("Frame", { Name = "SellHead", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, if narrow then 300 else 190), LayoutOrder = nextOrder(), ZIndex = Z, Parent = body }, { Kit.corner(10), Kit.stroke(colorOf(shown), 1, 0.5) })
+		local head = new("Frame", { Name = "SellHead", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, if narrow then 300 else 190), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = Z, Parent = body }, { Kit.corner(10), Kit.stroke(colorOf(shown), 1, 0.5), Kit.padding(0, 0, 10, 0) })
 		local pvSize = if narrow then UDim2.new(1, -16, 0, 170) else UDim2.fromOffset(174, 174)
 		ItemPreview.item(head, previewItem(shown), { size = pvSize, position = UDim2.fromOffset(8, 8), zIndex = Z + 1, corner = 10, drag = true })
 		local words = vlist(head, "Words", 4, 0, if narrow then UDim2.new(1, -20, 0, 0) else UDim2.new(1, -206, 0, 0))
 		words.Position = if narrow then UDim2.fromOffset(10, 186) else UDim2.fromOffset(196, 12)
-		label(words, "ItemName", shown.name or shown.label or "?", 18, colorOf(shown):Lerp(Color3.new(1, 1, 1), 0.2), F.title, 1)
+		label(words, "ItemName", cardName(shown), 18, colorOf(shown):Lerp(Color3.new(1, 1, 1), 0.2), F.title, 1)
 		label(words, "Facts", factsOf(shown), 12, C.sub, F.ui, 2)
 		if type(shown.enchants) == "table" and #shown.enchants > 0 then
 			WeaponCard.chips(words, shown.enchants, { order = 3, size = UDim2.new(1, 0, 0, 18) })
 		end
-		label(words, "Effect", shown.effect or "", 12, C.faint, F.uiMedium, 4)
+		local shownBuff = buffOf(shown)
+		WeaponCard.buffLine(words, shownBuff, { order = 4, zIndex = Z })
+		label(words, "Effect", WeaponCard.withoutBuff(shown.effect, shownBuff), 12, C.faint, F.uiMedium, 5)
 		if isWear and shown.equipped then
-			label(words, "Worn", '<font color="#ffc85a">YOU WEAR IT</font> · listing it takes it off', 12, C.sub, F.uiMedium, 5)
+			label(words, "Worn", '<font color="#ffc85a">YOU WEAR IT</font> · listing it takes it off', 12, C.sub, F.uiMedium, 6)
 		end
-		local unpick = hlist(words, "UnpickRow", 34, 6, 6)
+		local unpick = hlist(words, "UnpickRow", 34, 6, 7)
 		button(unpick, "PICK ANOTHER", C.sub, true, function()
 			selling = nil
 			render()
@@ -1986,10 +2034,13 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				local fold = new("Folder", { Name = "Mark", Parent = r })
 				ItemPreview.item(fold, previewItem(h.item), { size = UDim2.fromOffset(48, 48), position = UDim2.fromOffset(-58, 0), zIndex = Z, corner = 6, tag = false, spin = false, frame = true })
 			end
-			new("TextLabel", { Name = "Tag", Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, RichText = true, Text = string.format('<font color="#%s"><b>%s</b></font>  <font color="#9aa6c0">%s</font>', hex(tag[2]), tag[1], ago(h.ago)), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.display, TextSize = 12, LayoutOrder = 1, ZIndex = Z, Parent = r })
+			new("TextLabel", { Name = "Tag", Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, RichText = true, Text = string.format('<font color="#%s"><b>%s</b></font> · <font color="#9aa6c0">%s</font>', hex(tag[2]), tag[1], ago(h.ago)), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.display, TextSize = 12, LayoutOrder = 1, ZIndex = Z, Parent = r })
 			new("TextLabel", { Name = "Text", Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, TextWrapped = true, Text = h.text or "", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, FontFace = F.uiMedium, TextSize = 13, LayoutOrder = 2, ZIndex = Z, Parent = r })
 			if h.item and type(h.item.enchants) == "table" and #h.item.enchants > 0 then
 				WeaponCard.chips(r, h.item.enchants, { order = 3, size = UDim2.new(1, 0, 0, 18) })
+			end
+			if h.item then
+				WeaponCard.buffLine(r, buffOf(h.item), { order = 4, zIndex = Z })
 			end
 		end
 	end
@@ -2010,11 +2061,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if market.closed then
 			where = '<font color="#e2564c"><b>CLOSED FOR A MOMENT</b></font>'
 		elseif market.worldwide then
-			where = '<font color="#7ad68c"><b>WORLDWIDE</b></font> · every server'
+			where = '<font color="#7ad68c"><b>WORLDWIDE</b></font> (every server)'
 		else
-			where = '<font color="#ffb050"><b>THIS SERVER ONLY</b></font> (offline mode: Roblox\'s stores can\'t be reached)'
+			where = '<font color="#ffb050"><b>THIS SERVER ONLY</b></font> (offline)'
 		end
-		sub.Text = string.format('%s  ·  Your money: <font color="#ffc85a"><b>%s million won</b></font>%s  ·  fee %s (the seller\'s)', where, num(market.money), if (market.held or 0) > 0 then string.format("  ·  held: %s", num(market.held)) else "", pct(market.fee))
+		-- (two short lines at most, on a phone too: where it is, your money, who pays the fee)
+		sub.Text = string.format('%s  ·  You have <font color="#ffc85a"><b>%s million won</b></font>%s  ·  Sellers pay %s', where, num(market.money), if (market.held or 0) > 0 then string.format(" (%s held)", num(market.held)) else "", pct(market.fee))
 		local lim = market.limits or {}
 		local tabs = m.tabsBar
 		pcall(function()

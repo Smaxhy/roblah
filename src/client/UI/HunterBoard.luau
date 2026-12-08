@@ -67,7 +67,7 @@ local function pill(parent: Instance, text: string, color: Color3, order: number
 		Text = text,
 		TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3),
 		FontFace = F.display,
-		TextSize = 10,
+		TextSize = 11,
 		LayoutOrder = order or 0,
 		Parent = parent,
 	}, { Kit.round(), Kit.padding(0, 8, 0, 8), Kit.stroke(color, 1, 0.45) })
@@ -171,12 +171,13 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 		local c = board.counts or {}
 		-- the totals as tiles
 		local tiles = new("Frame", { Name = "Totals", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 50), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 62), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, t in { { "Lived through", c.witnessed }, { "Survived", c.survived }, { "Raids", c.raids }, { "Red Gates", c.red }, { "Double Dungeons", c.double }, { "People saved", c.saved } } do
-			local tile = HunterUi.row(tiles, i, nil, 50)
+			local tile = HunterUi.row(tiles, i, nil, 62)
 			new("TextLabel", { BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 22), Text = tostring(t[2] or 0), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.title, TextSize = 20, TextColor3 = if i == 4 or i == 5 then TONES.danger else C.text, Parent = tile })
-			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 29), Size = UDim2.new(1, -20, 0, 14), TextSize = 9, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Parent = tile })
+			-- (its name at a size you can read: two lines when it needs them, never cut)
+			Kit.caps({ Text = t[1], Position = UDim2.fromOffset(10, 30), Size = UDim2.new(1, -20, 0, 26), TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = tile })
 		end
 		for i, h in board.history do
 			local what = KIND_WORDS[h.kind] or h.kind
@@ -259,11 +260,11 @@ function Board.open(gui: Instance, call: (string, any?) -> any, liveList: { any 
 				if not f.canon then
 					local nc = pill(slot, "NON-CANON", C.strange, 2)
 					nc.Position = UDim2.fromOffset(0, 18)
-					nc.TextSize = 8
-					nc.Size = UDim2.fromOffset(0, 14)
+					nc.TextSize = 11
+					nc.Size = UDim2.fromOffset(0, 17)
 				end
-				return 70
-			end, if found then f.name .. (if f.count > 1 then string.format("  (x%d)", f.count) else "") else "???", if found then color:Lerp(Color3.new(1, 1, 1), 0.35) else C.faint, if found then f.desc else "Hint: " .. (f.hint or "keep living"), if found then C.sub else C.faint)
+				return if f.canon then 70 else 90
+			end, if found then f.name .. (if f.count > 1 then string.format(" (x%d)", f.count) else "") else "???", if found then color:Lerp(Color3.new(1, 1, 1), 0.35) else C.faint, if found then f.desc else "Hint: " .. (f.hint or "keep living"), if found then C.sub else C.faint)
 			if not found then
 				row.BackgroundTransparency = 0.4
 			end

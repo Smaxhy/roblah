@@ -117,7 +117,8 @@ function HunterUi.rankBadge(rank: any, size: number?): Frame
 		Size = UDim2.fromScale(1, 1),
 		Text = Theme.rankLetters[i],
 		FontFace = Theme.fonts.title,
-		TextSize = math.floor(s * 0.5),
+		-- (never under 11 px: on a small badge the letter fills it rather than going unread)
+		TextSize = math.max(11, math.floor(s * 0.5)),
 		TextColor3 = if isS then Theme.rankTrim else color:Lerp(WHITE, 0.35),
 		ZIndex = 3,
 		Parent = root,
@@ -208,7 +209,7 @@ function HunterUi.gateBadge(rank: any, kind: string?, size: number?): Frame
 		Size = UDim2.fromScale(1, 1),
 		Text = Theme.rankLetters[i],
 		FontFace = Theme.fonts.title,
-		TextSize = math.floor(s * 0.34),
+		TextSize = math.max(11, math.floor(s * 0.34)),
 		TextColor3 = if kind == "red" then Color3.fromRGB(255, 190, 194) else Theme.rankColors[i]:Lerp(WHITE, 0.3),
 		ZIndex = 5,
 		Parent = root,
@@ -872,7 +873,7 @@ function HunterUi.moveCard(parent: Instance, o: any, order: number, opts: any): 
 		if wide then
 			rightW = 62
 			new("TextLabel", { Name = "Odds", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(rightW, 22), FontFace = F.mono, TextSize = 21, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = text, ZIndex = Z + 1, Parent = btn })
-			Kit.caps({ Name = "OddsWord", Text = word, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 34), Size = UDim2.fromOffset(rightW, 11), TextSize = 9, FontFace = F.display, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 1, Parent = btn })
+			Kit.caps({ Name = "OddsWord", Text = word, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 34), Size = UDim2.fromOffset(rightW, 13), TextSize = 10, FontFace = F.display, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 1, Parent = btn })
 		else
 			rightW = 40
 			new("TextLabel", { Name = "Odds", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 26), Size = UDim2.fromOffset(rightW, 16), FontFace = F.mono, TextSize = 14, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, Text = text, ZIndex = Z + 1, Parent = btn })
@@ -883,7 +884,7 @@ function HunterUi.moveCard(parent: Instance, o: any, order: number, opts: any): 
 	elseif kind == "recover" and o.left then
 		number("×" .. tostring(o.left), if (o.left or 0) > 0 then C.good else C.faint, "left")
 	end
-	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 11 else 8), Size = UDim2.new(1, -x - (if wide then rightW + 14 else 8), 0, 18), FontFace = F.display, TextSize = if wide then 15 else 13, TextColor3 = C.text, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(o.name or kind or ""), ZIndex = Z + 1, Parent = btn })
+	new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 11 else 8), Size = UDim2.new(1, -x - (if wide then rightW + 14 else 8), 0, 18), FontFace = F.display, TextSize = if wide then 15 else 12, TextColor3 = C.text, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = string.upper(o.name or kind or ""), ZIndex = Z + 1, Parent = btn })
 	local sub
 	if kind == "strike" then
 		sub = if o.free then "Lands unopposed  ·  ~" .. tostring(o.hit or 0) .. " dmg" else "~" .. tostring(o.hit or 0) .. " damage" .. (opts.strikeNote or "")
@@ -892,12 +893,24 @@ function HunterUi.moveCard(parent: Instance, o: any, order: number, opts: any): 
 	else
 		sub = o.desc or ""
 	end
-	if not wide and kind == "strike" then
-		sub = "~" .. tostring(o.hit or 0) .. " dmg"
+	if not wide then
+		-- (a phone's card has room for a few words: what the move does, short; the whole line
+		-- is on a wide screen)
+		if kind == "strike" then
+			sub = "~" .. tostring(o.hit or 0) .. " dmg"
+		elseif kind == "guard" then
+			sub = "Take half the hit"
+		elseif kind == "flee" then
+			sub = "Leave the fight"
+		else
+			-- the first part of its line: "Heal 24 to 30 Health.", "Draw their strike"
+			local first = string.match(sub, "^([^:%.]+[%.]?)") or sub
+			sub = (string.gsub(first, "%s+$", ""))
+		end
 	end
-	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 32 else 27), Size = UDim2.new(1, -x - rightW - (if wide then 14 else 10), 0, if wide then 28 else 22), FontFace = F.uiMedium, TextSize = if wide then 12 else 10, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = Z + 1, Parent = btn })
+	new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(x, if wide then 32 else 27), Size = UDim2.new(1, -x - rightW - (if wide then 14 else 10), 0, if wide then 28 else 24), FontFace = F.uiMedium, TextSize = if wide then 12 else 11, TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Text = sub, ZIndex = Z + 1, Parent = btn })
 	if opts.keys and order <= 9 then
-		new("TextLabel", { Name = "Key", BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(14, 14), Text = tostring(order), FontFace = F.display, TextSize = 9, TextColor3 = C.sub, ZIndex = Z + 3, Parent = btn }, { Kit.corner(4) })
+		new("TextLabel", { Name = "Key", BackgroundColor3 = BLACK, BackgroundTransparency = 0.4, AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(15, 15), Text = tostring(order), FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = Z + 3, Parent = btn }, { Kit.corner(4) })
 	end
 	return btn
 end

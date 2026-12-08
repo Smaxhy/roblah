@@ -97,7 +97,7 @@ local function pill(parent: Instance, text: string, color: Color3, order: number
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = string.upper(text),
 		FontFace = F.display,
-		TextSize = 10,
+		TextSize = 11,
 		TextColor3 = if filled then C.onAccent or BLACK else color:Lerp(WHITE, 0.25),
 		LayoutOrder = order,
 		ZIndex = z,
@@ -153,7 +153,7 @@ local function buildHunter(self, root: Frame, wide: boolean)
 	local badge = if wide then 58 else 46
 	local nameX = badge + 12
 	self.gateSlot = new("Frame", { Name = "GateSlot", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 2), Size = UDim2.fromOffset(badge, badge), ZIndex = Z + 2, Parent = header })
-	self.kicker = Kit.caps({ Name = "Kicker", Text = "Boss battle", TextColor3 = C.crimsonHi, FontFace = F.display, Position = UDim2.fromOffset(nameX, 2), Size = UDim2.new(1, -nameX - (if wide then 150 else 0), 0, 14), TextSize = if wide then 11 else 10, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = header })
+	self.kicker = Kit.caps({ Name = "Kicker", Text = "Boss battle", TextColor3 = C.crimsonHi, FontFace = F.display, Position = UDim2.fromOffset(nameX, 2), Size = UDim2.new(1, -nameX - (if wide then 150 else 0), 0, 14), TextSize = 11, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = header })
 	self.bossName = new("TextLabel", {
 		Name = "BossName",
 		BackgroundTransparency = 1,
@@ -169,11 +169,11 @@ local function buildHunter(self, root: Frame, wide: boolean)
 		Parent = header,
 	})
 	new("UIGradient", { Rotation = 90, Color = ColorSequence.new(WHITE, Color3.fromRGB(196, 206, 232)), Parent = self.bossName })
-	self.bossTitle = Kit.caps({ Name = "BossTitle", Text = "", Position = UDim2.fromOffset(nameX, if wide then 52 else 44), Size = UDim2.new(1, -nameX - 120, 0, 14), TextSize = if wide then 11 else 10, FontFace = F.display, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = header })
+	self.bossTitle = Kit.caps({ Name = "BossTitle", Text = "", Position = UDim2.fromOffset(nameX, if wide then 52 else 44), Size = UDim2.new(1, -nameX - 120, 0, 14), TextSize = 11, FontFace = F.display, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 2, Parent = header })
 	local barY = if wide then 72 else 64
 	local barH = if wide then 18 else 14
 	-- the numbers: right of the name (on a phone, the phase goes under the bar)
-	self.phaseText = Kit.caps({ Name = "PhaseText", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, if wide then 24 else barY + barH + 4), Size = UDim2.fromOffset(150, 14), TextSize = if wide then 11 else 10, FontFace = F.display, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 2, Parent = header })
+	self.phaseText = Kit.caps({ Name = "PhaseText", Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, if wide then 24 else barY + barH + 4), Size = UDim2.fromOffset(150, 14), TextSize = 11, FontFace = F.display, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = Z + 2, Parent = header })
 	self.hpText = new("TextLabel", { Name = "HpText", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, if wide then 40 else 41), Size = UDim2.fromOffset(if wide then 160 else 116, 20), FontFace = F.mono, TextSize = if wide then 17 else 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Text = "", ZIndex = Z + 3, Parent = header })
 	local hpHolder = new("Frame", { Name = "Hp", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, barY), Size = UDim2.new(1, 0, 0, barH), ZIndex = Z + 2, Parent = header })
 	local hpBack, hpFill, hpGhost = hunterBar(hpHolder, Z + 2, C.crimson, barH, true)
@@ -418,7 +418,7 @@ function BattleView:hunterFighter(f, order: number)
 		pill(tagBox, "Party", C.strokeHi, 1, Z + 2)
 	end
 	local status = if f.down then "Down" elseif f.fled then "Out" elseif f.targeted then "Targeted" elseif f.steady then "Guarding" elseif f.ally then (if f.healed and f.healed > 0 then "Mending" else "Fighting") elseif f.acted then "Chosen" else "Choosing"
-	Kit.caps({ Name = "Status", Text = status, FontFace = F.display, Position = UDim2.fromOffset(x, if wide then 27 else 24), Size = UDim2.new(1, -x - 8, 0, 12), TextSize = 10, TextColor3 = if f.targeted and not f.down then C.crimsonHi elseif f.down then C.faint else C.sub, ZIndex = Z + 1, Parent = card })
+	Kit.caps({ Name = "Status", Text = status, FontFace = F.display, Position = UDim2.fromOffset(x, if wide then 27 else 24), Size = UDim2.new(1, -x - 8, 0, 13), TextSize = 11, TextColor3 = if f.targeted and not f.down then C.crimsonHi elseif f.down then C.faint else C.sub, ZIndex = Z + 1, Parent = card })
 	local share = math.clamp((f.hp or 0) / math.max(1, f.maxHp or 100), 0, 1)
 	local meter = HunterUi.bar(card, { name = "HpBar", color = if f.down then C.faint else hunterHpColor(share), value = share, height = 7, position = UDim2.fromOffset(x, h - (if wide then 17 else 15)), size = UDim2.new(1, -x - 48, 0, 7), zIndex = Z + 1 })
 	local _ = meter
@@ -539,7 +539,7 @@ function BattleView.open(ctx, layer: Instance, handlers)
 	if hunter then
 		-- (a narrow telegraph shrinks its last line rather than cutting it)
 		self.teleTarget.TextScaled = true
-		new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 9, Parent = self.teleTarget })
+		new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 11, Parent = self.teleTarget })
 		self.teleText.TextSize = if wide then 13 else 12
 	end
 	self.tele = tele
@@ -780,7 +780,7 @@ function BattleView:set(view)
 			local barH = self.hpHolder.Size.Y.Offset
 			table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(at, 0, 0, -3), Size = UDim2.fromOffset(2, barH + 6), ZIndex = self.Z + 5, Parent = self.hpHolder }))
 			table.insert(self.marks, new("Frame", { Name = "PhaseDiamond", BackgroundColor3 = Color3.fromRGB(20, 10, 18), BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(at, 0, 0, -4), Size = UDim2.fromOffset(9, 9), Rotation = 45, ZIndex = self.Z + 6, Parent = self.hpHolder }, { new("UIStroke", { Color = color, Thickness = 1.5 }) }))
-			table.insert(self.marks, new("TextLabel", { Name = "PhasePip", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(at, 0, 1, 3), Size = UDim2.fromOffset(70, 12), Text = "PHASE " .. tostring(i + 1), FontFace = F.display, TextSize = 9, TextColor3 = color, ZIndex = self.Z + 5, Parent = self.hpHolder }))
+			table.insert(self.marks, new("TextLabel", { Name = "PhasePip", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(at, 0, 1, 3), Size = UDim2.fromOffset(70, 13), Text = "PHASE " .. tostring(i + 1), FontFace = F.display, TextSize = 11, TextColor3 = color, ZIndex = self.Z + 5, Parent = self.hpHolder }))
 		else
 			table.insert(self.marks, new("Frame", { Name = "PhaseMark", BackgroundColor3 = C.paperHi, BorderSizePixel = 0, Position = UDim2.new(at, -1, 0, -3), Size = UDim2.fromOffset(2, 20), ZIndex = self.Z + 5, Parent = self.hpHolder }))
 		end
@@ -840,7 +840,7 @@ function BattleView:set(view)
 					who = f.first
 				end
 			end
-			pill(box, "Target  ·  " .. who, C.crimsonHi, 1, Zt)
+			pill(box, "Target · " .. who, C.crimsonHi, 1, Zt)
 		end
 		pill(box, tostring(nx.power or 0) .. " power", C.money, 2, Zt)
 		if nx.heavy then
