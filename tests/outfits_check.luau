@@ -3,7 +3,8 @@
 	builds on a real R6 rig (@lune/roblox: real classes and property names), every preset is a
 	valid look that builds, old saves still load, every accessory builds and is scaled by its
 	grade, the accessories' gear passes the game's validator, part counts stay in budget,
-	civilians never get combat gear, faces stay visible, and the creator opens on every tab.
+	civilians never get combat gear, faces stay visible, and the creator opens on every tab with no
+	presets in it (the presets stay as data: NPC looks are built over them).
 		lune run tests/outfits_check            (add `-- report` for the heaviest rigs, piece by piece)
 ]]
 local roblox = require("@lune/roblox")
@@ -11,7 +12,7 @@ local process = require("@lune/process")
 local Loader = require("./loader")
 local I = roblox.Instance
 
--- (`-- creator`: only the creator, every tab and every shelf, on proxied GUI instances like
+-- (`-- creator`: only the creator, every tab, on proxied GUI instances like
 -- tests/live_ui_check; the main run starts this)
 if table.find(process.args, "creator") then
 	local failures = 0
@@ -128,9 +129,12 @@ if table.find(process.args, "creator") then
 	end
 	local bad = {}
 	local opened = 0
+	-- (no presets: no PRESETS tab, no shelf, no card and no button that puts on a whole outfit or
+	-- a whole class set; a tab asked for that isn't there opens the first one)
+	local PRESET_WORDS = { "PRESETS", "SHUFFLE", "WEAR MY CLASS", "TRY GEAR", "ROLL AN OUTFIT", "GEAR TIER", "MY CLASS'S GEAR" }
+	local presetBits = {}
 	for _, tab in Looks.TABS do
-		local cats = if tab.presets then Looks.CATEGORIES else { { id = "" } }
-		for _, cat in cats do
+		for _, cat in { { id = "" }, { id = "fighter" } } do
 			local gui = ProxyInstance.new("ScreenGui")
 			local ok, err = pcall(Creator.open, gui, call, cR6, { tab = tab.id, cat = cat.id })
 			if ok then
@@ -139,6 +143,14 @@ if table.find(process.args, "creator") then
 				for _, d in unwrap(gui):GetDescendants() do
 					if d:IsA("GuiObject") then
 						n += 1
+					end
+					if d:IsA("TextLabel") or d:IsA("TextButton") then
+						local text = string.upper(d.Text)
+						for _, w in PRESET_WORDS do
+							if string.find(text, w, 1, true) then
+								table.insert(presetBits, tab.id .. ": " .. d.Text)
+							end
+						end
 					end
 				end
 				if n < 40 then
@@ -150,7 +162,8 @@ if table.find(process.args, "creator") then
 			pcall(Creator.close)
 		end
 	end
-	check(#bad == 0, string.format("the creator opens on every tab and every preset shelf (%d screens)", opened), first(bad))
+	check(#bad == 0, string.format("the creator opens on every tab (%d screens)", opened), first(bad))
+	check(#presetBits == 0, "the creator has no presets: no Presets tab, no shelf, no whole outfit or class set in one click", first(presetBits))
 	local ok3, err3 = pcall(Creator.open, ProxyInstance.new("ScreenGui"), call, cR6)
 	check(ok3, "Creator.open(gui, call, R6Rig) still works with three arguments", err3)
 	pcall(Creator.close)

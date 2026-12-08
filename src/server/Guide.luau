@@ -38,7 +38,16 @@ local function build(S)
 	local meta = Content.meta or {}
 	local currency = meta.currency or ""
 	local sections = {}
+	-- a pack may name a tab and word its intro in its own voice (spec.guide.sections[id] =
+	-- { name, intro }), and a game in raid mode (pack.raid.auto) fights without coins
+	local own = (Content.guide and Content.guide.sections) or {}
+	local raid = Content.raid ~= nil and Content.raid.auto == true
 	local function section(id: string, name: string, intro: string?)
+		local o = own[id]
+		if o then
+			name = o.name or name
+			intro = o.intro or intro
+		end
 		local s = { id = id, name = name, intro = intro, entries = {} }
 		table.insert(sections, s)
 		return s.entries
@@ -64,7 +73,7 @@ local function build(S)
 		table.insert(stats, { title = def.name, color = def.color, text = def.desc or "" })
 	end
 	local san = Content.stats.sanity
-	if san then
+	if san and not Content.noSanity then
 		table.insert(stats, {
 			title = san.name or "Sanity",
 			sub = string.format("%d to %d", san.min or -45, san.max or 45),
@@ -73,21 +82,32 @@ local function build(S)
 	end
 
 	-- ── fights ──
-	local fights = section("fights", "Fights", "A clash: both sides flip coins; each heads adds power; the higher total wins. A real fight runs several rounds and statuses pile up.")
+	local fights = section(
+		"fights",
+		"Fights",
+		if raid
+			then "A fight plays out on its own: your stats, skills and gear decide it. At its pauses you push on, use a potion or pull out. Statuses pile up as it goes."
+			else "A clash: both sides flip coins; each heads adds power; the higher total wins. A real fight runs several rounds and statuses pile up."
+	)
 	for _, id in { "tremor", "rupture", "bleed", "burn", "sinking", "poise", "charge" } do
 		local st = Content.statuses and Content.statuses[id]
 		if st then
 			table.insert(fights, { title = st.name, color = st.color, text = st.desc })
 		end
 	end
+	if not raid then -- (raid mode: no discipline to drill)
+		table.insert(fights, {
+			title = "Mastery",
+			text = "Drill your discipline to raise its mastery (up to "
+				.. tostring(Content.maxMastery or 5)
+				.. "). Every 2 points of mastery add 1 potency to your status."
+				.. (if Content.schools then " Outside the organisation that owns it, a discipline stops at mastery " .. tostring(Content.outsideMastery or 2) .. "." else ""),
+		})
+	end
 	table.insert(fights, {
-		title = "Mastery",
-		text = "Drill your discipline to raise its mastery (up to "
-			.. tostring(Content.maxMastery or 5)
-			.. "). Every 2 points of mastery add 1 potency to your status."
-			.. (if Content.schools then " Outside the organisation that owns it, a discipline stops at mastery " .. tostring(Content.outsideMastery or 2) .. "." else ""),
+		title = "Quick checks",
+		text = "Most risks aren't fights: one " .. (Content.stats.word or "virtue") .. " against the danger, " .. (if raid then "and the card shows the odds." else "a single clash, no statuses."),
 	})
-	table.insert(fights, { title = "Quick checks", text = "Most risks aren't fights: one " .. (Content.stats.word or "virtue") .. " against the danger, a single clash, no statuses." })
 
 	-- ── builds ──
 	local builds = section(
@@ -140,20 +160,23 @@ local function build(S)
 			for _, id in sim:talentPool(tier.id) do
 				local def = Content.traits[id]
 				local aff = def.affinity and Content.affinities and Content.affinities[def.affinity]
-				table.insert(talents, { title = def.name, tag = tier.name, color = tier.color, sub = if aff then "Sin: " .. aff.name else nil, text = def.desc or "" })
+				table.insert(talents, { title = def.name, tag = tier.name, color = tier.color, sub = if aff then (Content.affinityLabel or "Sin") .. ": " .. aff.name else nil, text = def.desc or "" })
 			end
 		end
 	end
 
 	-- ── affinities (the seven sins) ──
 	if Content.affinities and Content.affinities.order then
+		-- (what the pack calls them: BitLeveling's are classes)
+		local w = Content.affinityWord or "sins"
+		local edge = if raid then "+%d%% to every check and fight" else "+%d%% heads in every clash"
 		local aff = section(
 			"affinities",
-			"Sins",
+			titleCase(w),
 			string.format(
 				if Content.affinityRoll
-					then "Every life is dealt two sins at birth. Nobody picks them. A family's sins make talents of those sins %dx as likely for its next child, within whatever rarity is rolled; the rarity odds never change. A talent of one of your sins resonates: +%d%% heads in every clash."
-					else "Pick up to two sins in the creator. Talents of your sins are %dx as likely within whatever rarity is rolled; the rarity odds never change. A talent of one of your sins resonates: +%d%% heads in every clash. Heirs keep the family's sins.",
+					then "Every life is dealt two " .. w .. " at birth. Nobody picks them. A family's " .. w .. " make talents of those " .. w .. " %dx as likely for its next child, within whatever rarity is rolled; the rarity odds never change. A talent of one of your " .. w .. " resonates: " .. edge .. "."
+					else "Pick up to two " .. w .. " in the creator. Talents of your " .. w .. " are %dx as likely within whatever rarity is rolled; the rarity odds never change. A talent of one of your " .. w .. " resonates: " .. edge .. ". Heirs keep the family's " .. w .. ".",
 				sim.AFFINITY_WEIGHT or 3,
 				Content.affinityResonance or 3
 			)
@@ -361,6 +384,13 @@ local function build(S)
 		end
 	end
 
+	if raid then
+		for i = #sections, 1, -1 do
+			if #sections[i].entries == 0 and sections[i].id ~= "start" then
+				table.remove(sections, i)
+			end
+		end
+	end
 	return { sections = sections }
 end
 
@@ -370,8 +400,8 @@ function Guide.install(S)
 		if not cached then
 			local ok, res = pcall(build, S)
 			if not ok then
-				warn("[LifeSim] guidebook failed: " .. tostring(res))
-				return { ok = false, error = "The guidebook couldn't be put together." }
+				warn("[LifeSim] guide failed: " .. tostring(res))
+				return { ok = false, error = "The guide couldn't be put together." }
 			end
 			cached = res
 		end

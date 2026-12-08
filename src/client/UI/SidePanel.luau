@@ -185,6 +185,27 @@ local TAB_H, TAB_GAP = 48, 6
 -- pages that live under MORE: the tab bar shows MORE lit while one of them is open
 local UNDER_MORE = { light = true, lore = true }
 
+-- (a page or tile's name in the pack's own words: the Hunter style's crew is a team, its
+-- guidebook the Guide; the Light is the pack's glow, its Archive the Association Archive)
+local function glowWord(ctx): string
+	return (ctx and ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
+end
+local function ownName(ctx, id: string, name: string): string
+	if id == "crew" then
+		return Theme.word("Crew", name)
+	elseif id == "guide" then
+		return Theme.word("guide", name)
+	elseif id == "light" then
+		return glowWord(ctx)
+	end
+	return name
+end
+-- and its tip, where the kit's names another world
+local HUNTER_TIPS = {
+	crew = "Play with friends: start together, raid together, duel.",
+	lore = "What this life has learned about Gates, monsters and Hunters.",
+}
+
 -- the hub's shortcuts: each opens its sheet (emblem + a short word)
 local HUB = {
 	{ id = "goals", text = "Goals", action = "openGoals" },
@@ -247,7 +268,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 			BackgroundTransparency = 1,
 			Position = UDim2.new(0, 0, 1, -19),
 			Size = UDim2.new(1, 0, 0, 16),
-			Text = string.upper(TAB_NAMES[tab] or tab),
+			Text = string.upper(ownName(self.ctx, tab, TAB_NAMES[tab] or tab)),
 			FontFace = F.display,
 			TextSize = 12,
 			TextColor3 = C.sub,
@@ -330,7 +351,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 				BackgroundTransparency = 1,
 				Position = UDim2.fromOffset(48, 0),
 				Size = UDim2.new(1, -52, 1, 0),
-				Text = string.upper(item.text),
+				Text = string.upper(ownName(self.ctx, item.id, item.text)),
 				FontFace = F.display,
 				TextSize = 16,
 				TextColor3 = C.text,
@@ -741,11 +762,18 @@ function SidePanel:drawMore(body: Instance, slot: string)
 		if item.id == "store" and not (self.ctx.info and self.ctx.info.storeOpen) then
 			continue
 		end
+		local tip = item.tip
+		if Theme.isHunter() then
+			tip = HUNTER_TIPS[item.id] or tip
+			if item.id == "store" then
+				tip = string.format("%s, boosts and looks.", (self.ctx.info and self.ctx.info.lunacy) or "Crystals")
+			end
+		end
 		DoTab.tile(grid, i, {
 			id = "Hub_" .. item.id,
-			name = item.name,
+			name = ownName(self.ctx, item.id, item.name),
 			icon = item.icon,
-			tipBody = item.tip,
+			tipBody = tip,
 			onClick = function()
 				if self.ctx.sfx then
 					self.ctx.sfx("tab")
@@ -1007,7 +1035,8 @@ function SidePanel:drawCity(body: Instance)
 		return order
 	end
 	-- today's event
-	heading(body, "Today in the City", nextOrder())
+	local hunter = Theme.isHunter()
+	heading(body, if hunter then "Today" else "Today in the City", nextOrder())
 	local today = card(body, nextOrder(), C.accent)
 	if self.daily then
 		Kit.text({ Text = Format.escape(self.daily.name), FontFace = F.display, TextSize = 17, TextColor3 = C.accentHi, LayoutOrder = 1, ZIndex = 2, Parent = today })
@@ -1059,7 +1088,7 @@ function SidePanel:drawCity(body: Instance)
 		Kit.text({ Text = Format.escape(self.world.headline or self.world.name or ""), FontFace = F.display, TextSize = 15, TextColor3 = if self.world.tone == "danger" then C.crimsonHi else C.text, LayoutOrder = 1, ZIndex = 2, Parent = now })
 		Kit.text({ Text = Format.escape(self.world.text or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = now })
 	else
-		Kit.text({ Text = "Nothing out of the ordinary. For the City, anyway.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = now })
+		Kit.text({ Text = if hunter then "Nothing out of the ordinary today." else "Nothing out of the ordinary. For the City, anyway.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = now })
 	end
 	-- (v0.13) YOUR STREETS: the turf war in your District, block by block
 	local turf = self.life and self.life.turf
@@ -1095,7 +1124,9 @@ function SidePanel:drawCity(body: Instance)
 	if #holds > 0 or (self.life and self.life.hold) then
 		heading(body, "The Districts", nextOrder())
 		Kit.text({
-			Text = "What people on this server have done to the City. Safer Districts have fewer bad years; richer ones pay better.",
+			Text = if hunter
+				then "What people on this server have done to the city. Safer places have fewer bad years; richer ones pay better."
+				else "What people on this server have done to the City. Safer Districts have fewer bad years; richer ones pay better.",
 			FontFace = F.serifItalic,
 			TextSize = 12,
 			TextColor3 = C.faint,
@@ -1216,7 +1247,9 @@ function SidePanel:drawCity(body: Instance)
 	if known and (#known.list > 0 or known.hidden > 0) then
 		heading(body, "Who you know of", nextOrder())
 		Kit.text({
-			Text = "Everyone the City has introduced you to, and how they feel about you. Cross one of them and they remember.",
+			Text = if Theme.isHunter()
+				then "Everyone you've met, and how they feel about you. Cross one of them and they remember."
+				else "Everyone the City has introduced you to, and how they feel about you. Cross one of them and they remember.",
 			FontFace = F.serifItalic,
 			TextSize = 12,
 			TextColor3 = C.faint,
@@ -1335,7 +1368,7 @@ function SidePanel:drawStory(body: Instance)
 	local story = life and life.story
 	if not life then
 		heading(body, "Your story", nextOrder(), C.sub)
-		Kit.text({ Text = "Start a life. The City hands every child a story on the way in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+		Kit.text({ Text = if Theme.isHunter() then "Start a life. Every child gets a story on the way in." else "Start a life. The City hands every child a story on the way in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 		return
 	end
 	-- (v0.13) the part of life this is
@@ -1494,7 +1527,7 @@ function SidePanel:drawStory(body: Instance)
 		heading(body, "Your story", nextOrder(), C.sub)
 		local sc = card(body, nextOrder())
 		Kit.text({ Text = "BETWEEN STORIES", FontFace = F.display, TextSize = 16, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = sc })
-		Kit.text({ Text = "Nothing has hold of you right now. Stories find people through their work, their District and the age they live in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = sc })
+		Kit.text({ Text = if Theme.isHunter() then "Nothing has hold of you right now. Stories find people through their work, where they live and the age they live in." else "Nothing has hold of you right now. Stories find people through their work, their District and the age they live in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = sc })
 	end
 
 	-- what you chose, newest first (three, the rest is in the feed)
@@ -1923,7 +1956,7 @@ function SidePanel:drawFamily(body: Instance)
 		end
 	end
 	if #(life.relations or {}) == 0 then
-		Kit.text({ Text = "No one, yet. The City is full of strangers.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+		Kit.text({ Text = if Theme.isHunter() then "No one, yet. The world is full of strangers." else "No one, yet. The City is full of strangers.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 	else
 		Kit.text({ Text = "Tap someone to spend time with them, ask for help, or make peace.", FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
 	end
@@ -2211,7 +2244,7 @@ function SidePanel:drawYou(body: Instance)
 		if (homeV.hideout or 0) > 0 then
 			table.insert(bits, string.format("grudges find you %d%% less", math.floor(homeV.hideout * 100 + 0.5)))
 		end
-		if (homeV.sanity or 0) ~= 0 then
+		if (homeV.sanity or 0) ~= 0 and not (self.ctx.info and self.ctx.info.noSanity) then
 			table.insert(bits, string.format("%s%d Sanity a year", if homeV.sanity > 0 then "+" else "", homeV.sanity))
 		end
 		if (homeV.income or 0) > 0 then
@@ -2277,7 +2310,7 @@ function SidePanel:drawYou(body: Instance)
 		local bc = card(body, nextOrder())
 		local lines = {}
 		if life.lifespan then
-			table.insert(lines, string.format("<b>Lifespan</b>  about %d years (you're %d). K Corp courses and Workshop bodies push it back.", life.lifespan, life.age or 0))
+			table.insert(lines, string.format("<b>Lifespan</b>  about %d years (you're %d).", life.lifespan, life.age or 0) .. (if Theme.isHunter() then "" else " K Corp courses and Workshop bodies push it back."))
 		end
 		if life.bloodStage then
 			table.insert(lines, "<b>Old blood</b>  " .. Format.escape(life.bloodStage) .. ". The older the blood, the stronger it gets.")

@@ -611,6 +611,12 @@ function Sim:variant(life, list): string
 	return list[hashRoll(key)(n)]
 end
 
+-- The kit's own words in the pack's (pack.kitWords, Util.say): BitLeveling's crew is a team
+-- with a leader, its expeditions raids. A pack without them is unchanged.
+function Sim:say(text: any): any
+	return Util.say(self.pack.kitWords, text)
+end
+
 function Sim:render(life, text: any, extra): string
 	if type(text) == "table" then
 		text = self:variant(life, text)

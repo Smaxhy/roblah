@@ -365,7 +365,8 @@ for i, s in SCENES do
 	end
 	local t = s[2]
 	advance(t)
-	local d = dump({ fxRoot, workspace }, s[1])
+	-- (the Fx folder is in the workspace: listed once, not twice)
+	local d = dump({ workspace }, s[1])
 	d.t = t
 	out.scenes[i] = d
 	print(string.format("%-32s %3d parts %3d beams %3d bursts", s[1], #d.parts, #d.beams, #bursts - mark))

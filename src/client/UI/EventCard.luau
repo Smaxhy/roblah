@@ -584,7 +584,8 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		if sdef and ctx.state and ctx.state.life and ctx.state.life.stats and statKey then
 			kindText ..= "  ·  YOU " .. tostring(ctx.state.life.stats[statKey] or 0)
 		end
-		Kit.caps({ Name = "Kind", Text = kindText, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.inkSub, TextTransparency = fade, LayoutOrder = 2, ZIndex = 3, Parent = mid })
+		-- (wraps in its column: a long foe's name never runs under the threat meter beside it)
+		Kit.caps({ Name = "Kind", Text = kindText, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.inkSub, TextTransparency = fade, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = mid })
 	end
 	if choice.stakes and clash then
 		stakeRow(ctx, mid, choice.stakes.win, "WIN", 4)
@@ -701,7 +702,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 	if episode then
 		local ec = if type(episode.color) == "table" then Color3.fromRGB(episode.color[1], episode.color[2], episode.color[3]) else (skin and skin.accent or C.accent)
-		tone = { band = (skin and skin.band) or ec:Lerp(Color3.new(0, 0, 0), 0.6), label = "Episode  ·  " .. (episode.name or ""), stamp = tone.stamp, pips = { step = episode.step or 1, of = episode.of or 1, color = ec } }
+		tone = { band = (skin and skin.band) or ec:Lerp(Color3.new(0, 0, 0), 0.6), label = (if Theme.isHunter() then "Story  ·  " else "Episode  ·  ") .. (episode.name or ""), stamp = tone.stamp, pips = { step = episode.step or 1, of = episode.of or 1, color = ec } }
 	end
 	local card = new("Frame", {
 		Name = "EventCard",

@@ -286,10 +286,15 @@ function HunterLive.install(S)
 	end
 
 	-- ── the player's R6 look (saved with their profile) ──
+	-- (a new character starts in a basic outfit, Hunter/Wardrobe: a simple mix for their class, or
+	-- a civilian's before they awaken; the creator changes it a piece at a time)
+	local firstLook: (session: any) -> any = function()
+		return Looks.clean(nil)
+	end
 	local function lookOf(session: any): any
 		local data = session.profile.Data
 		if type(data.r6) ~= "table" then
-			data.r6 = Looks.clean(nil)
+			data.r6 = firstLook(session)
 		end
 		return data.r6
 	end
@@ -327,6 +332,20 @@ function HunterLive.install(S)
 			end
 		end
 		return nil
+	end
+	do
+		local okW, Wardrobe = pcall(function()
+			return require(hunter:WaitForChild("Wardrobe", 5) :: any)
+		end)
+		if okW and Wardrobe and Wardrobe.basicFor then
+			firstLook = function(session: any): any
+				local base = Looks.clean(nil)
+				local ok, look = pcall(function()
+					return Wardrobe.applyBasic(base, Wardrobe.basicFor(classOf(lifeOf(session)) or "civilian", math.random(1, 1000000)))
+				end)
+				return if ok and look then look else base
+			end
+		end
 	end
 	local function skillCount(life: any, class: string): number
 		local n = 0
@@ -2778,7 +2797,7 @@ function HunterLive.install(S)
 		return { ok = false, error = "Nobody near you needs help right now." }
 	end
 	function handlers.r6Get(_player, session)
-		-- (the class, for the creator's WEAR MY CLASS)
+		-- (the rank and class: the creator's rank badge, its RANDOM's outfit)
 		return { ok = true, look = lookOf(session), rank = rankOf(session), class = classOf(lifeOf(session)) }
 	end
 	function handlers.r6Save(player, session, payload)

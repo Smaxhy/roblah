@@ -28,6 +28,7 @@ local Systems = require(script:WaitForChild("Systems"))
 local Activities = require(script:WaitForChild("Activities"))
 local BaseEvents = require(script:WaitForChild("Events"))
 local Cosmetics = require(script:WaitForChild("Cosmetics"))
+local Util = require(script.Parent:WaitForChild("Engine"):WaitForChild("Util"))
 
 local Base = {}
 Base.Stats = Stats
@@ -276,15 +277,26 @@ function Base.build(spec: any, folder: Instance?): any
 	pack.difficulties = merge(Systems.DIFFICULTIES, spec.difficulties)
 
 	-- ── a life's goals, titles and records ──
-	pack.records = Systems.records(roles)
+	-- (the kit's goals in the pack's own words: spec.pack.kitWords, Engine/Util.say)
+	local kitWords = (spec.pack or {}).kitWords
+	local function inOwnWords(list: any): any
+		if kitWords then
+			for _, e in list do
+				e.name = Util.say(kitWords, e.name)
+				e.desc = Util.say(kitWords, e.desc)
+			end
+		end
+		return list
+	end
+	pack.records = inOwnWords(Systems.records(roles))
 	for _, r in pack.records do
 		r.desc = string.gsub(r.desc, "{currency}", meta.currency)
 	end
 	append(pack.records, deepCopy(spec.records))
-	pack.ambitions = Systems.ambitions(roles, meta.currency)
+	pack.ambitions = inOwnWords(Systems.ambitions(roles, meta.currency))
 	append(pack.ambitions, deepCopy(spec.ambitions))
 	pack.ribbons = deepCopy(spec.ribbons) or {}
-	append(pack.ribbons, Systems.ribbons())
+	append(pack.ribbons, inOwnWords(Systems.ribbons()))
 
 	-- ── looks ──
 	pack.cosmetics = deepCopy(Cosmetics)
@@ -346,12 +358,25 @@ function Base.build(spec: any, folder: Instance?): any
 		subtitle = meta.tagline,
 		lines = { meta.about, "You're about to be born." },
 	}, spec.intro)
-	pack.tutorial = merge(Systems.tutorial(roles, approachNames), spec.tutorial)
+	-- (a game with no mood meter, or whose fights play out on their own, says so: spec.pack's
+	-- noSanity and raid.auto)
+	local own = spec.pack or {}
+	local raidMode = own.raid ~= nil and own.raid.auto == true
+	pack.tutorial = merge(Systems.tutorial(roles, approachNames, raidMode), spec.tutorial)
 	pack.guide = merge({
 		basics = {
 			{ title = "A year at a time", text = "Press +1 YEAR to live another year. Every year brings cards to answer, and you have a few things to do with it (the DO tab) and some time for people (PEOPLE)." },
-			{ title = "Stats", text = string.format("%s keeps you alive. %s, %s, %s, %s, %s and %s are what you do things with. %s is your mood: low %s makes every coin flip worse.", roles.health.name, roles.fight.name, roles.speed.name, roles.work.name, roles.charm.name, roles.luck.name, roles.will.name, moodName, moodName) },
-			{ title = "Fights", text = string.format("In a fight you pick how to fight: %s, %s, %s or %s. Every foe has a temper, and one way of fighting beats it.", approachNames.fight, approachNames.speed, approachNames.work, approachNames.charm) },
+			{
+				title = "Stats",
+				text = string.format("%s keeps you alive. %s, %s, %s, %s, %s and %s are what you do things with.", roles.health.name, roles.fight.name, roles.speed.name, roles.work.name, roles.charm.name, roles.luck.name, roles.will.name)
+					.. (if own.noSanity then "" else string.format(" %s is your mood: low %s makes every coin flip worse.", moodName, moodName)),
+			},
+			{
+				title = "Fights",
+				text = if raidMode
+					then "A fight plays out on its own: your stats, skills and gear decide it. At its pauses you push on, use a potion or pull out."
+					else string.format("In a fight you pick how to fight: %s, %s, %s or %s. Every foe has a temper, and one way of fighting beats it.", approachNames.fight, approachNames.speed, approachNames.work, approachNames.charm),
+			},
 			{ title = "When it ends", text = string.format("Every life ends. What it was becomes a %s, and %s, kept in %s.", string.lower(meta.lanternName), string.lower(meta.glowName), meta.ledgerName) },
 		},
 	}, spec.guide)

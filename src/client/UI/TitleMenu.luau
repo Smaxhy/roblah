@@ -434,7 +434,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local function characterPage()
 		openPage(function(f)
 			sectionTitle(f, 1, "CHARACTER")
-			card(f, 2, "Hunter Look", "Your R6 Hunter in the live city: outfits, robes, armour, capes, scars, glowing eyes, auras, presets for every class.", true, C.mana, function()
+			card(f, 2, "Hunter Look", "Your R6 Hunter in the live city, a piece at a time: clothes, armour, capes, scars, glowing eyes, auras.", true, C.mana, function()
 				if on.character then
 					on.character()
 				end

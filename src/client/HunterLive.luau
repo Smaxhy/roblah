@@ -440,6 +440,11 @@ function HunterLive.start(opts: any?)
 		elseif kind == "abilityCast" then
 			SkillFx.cast(d)
 			return
+		elseif kind == "proc" then
+			-- (v-flash) a weapon buff's proc: { kind, element?, at | from/to, rank, player? }
+			-- (burst, chain, slash, mark, heal, shield, execute, echo: client/CombatFx.proc)
+			pcall(CombatFx.proc, d)
+			return
 		end
 		if kind == "slash" then
 			-- (vfx) a Hunter's cut: a crescent across the blow and the hit where it lands
@@ -454,7 +459,9 @@ function HunterLive.start(opts: any?)
 			-- (vfx) a monster's blow lands: red-hot, and if it's on you, the screen knows
 			pcall(CombatFx.playerHit, v3(d.to) + Vector3.new(0, 1.5, 0), d.rank, d.player == player.UserId)
 			sound("monster." .. monsterFamily(d) .. ".attack", v3(d.from), 1, nil, { rank = d.rank })
-			sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank, delay = 0.05 })
+			if not (pcall(CombatFx.hitSound, v3(d.to), { taken = true, weight = if (d.rank or 1) >= 4 then 2 else 1, delay = 0.05 })) then
+				sound(if (d.rank or 1) >= 4 then "weapon.blunt.hit" else "fist.hit", v3(d.to), if d.player == player.UserId then 1.2 else 0.8, nil, { rank = d.rank, delay = 0.05 })
+			end
 			if d.player == player.UserId then
 				TweenService:Create(tint, TweenInfo.new(0.06), { TintColor = Color3.fromRGB(255, 150, 150) }):Play()
 				task.delay(0.15, function()
@@ -485,8 +492,22 @@ function HunterLive.start(opts: any?)
 			end
 			-- and where it landed, the element's impact
 			if type(d.targets) == "table" then
-				for _, t in d.targets do
+				-- (v-flash) how heavy the blow was: the chain's step, a heavy one, a finisher
+				local step = tonumber(d.combo)
+				local weight = if d.heavy then 2.4 elseif step and step >= 4 then 2 else 0.6 + ((step or 1) - 1) * 0.25
+				local elColorNow = if type(d.element) == "string" and d.element ~= "none" then CombatFx.palette(d.element).glow else nil
+				for i, t in d.targets do
 					pcall(WeaponFx.hit, v3(t) + Vector3.new(0, 1, 0), d.element, d.power, { parent = fxRoot, dir = dir, heavy = d.heavy == true, me = d.player == player.UserId }) -- (vfx)
+					if i <= 6 then
+						-- each one struck flashes, flinches as hard as the blow and is knocked back along it
+						local struck = CombatFx.nearestModel(v3(t), nil, 7)
+						if struck then
+							pcall(MonsterAnim.struck, struck, dir, weight, elColorNow)
+							if i == 1 and d.player == player.UserId and d.hit then
+								pcall(MonsterAnim.hold, struck, CombatFx.hitstopFor(weight))
+							end
+						end
+					end
 				end
 			end
 			local family = ch and ch:GetAttribute("WeaponFamily")
@@ -1513,6 +1534,8 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.swing(d: any)
 		if mine(d) and type(d.targets) == "table" and #d.targets > 0 then
 			hud:hit(#d.targets)
+			-- (v-flash) a long chain glows hotter; every tenth hit bursts gold round you
+			pcall(CombatFx.comboHit, #d.targets, v3(d.targets[1]) + Vector3.new(0, 2, 0))
 		end
 	end
 	-- a heavy blow being wound up: { player, at, time, element }
@@ -1826,6 +1849,10 @@ function HunterLive.start(opts: any?)
 			hud:setDungeon(dungeon or false, silent)
 			if not dungeon then
 				CombatWorld.clear()
+				if was then
+					-- (v-flash) the fight's over: every effect, the camera and time put back
+					pcall(CombatFx.cleanup)
+				end
 			end
 		end
 		local fx = type(d.fx) == "string" and COMBAT_FX[d.fx]
@@ -2095,6 +2122,7 @@ function HunterLive.start(opts: any?)
 			panel.Visible = false
 			setTarget(nil, false)
 			CombatWorld.clear()
+			pcall(CombatFx.cleanup)
 		else
 			watchWorld()
 			PlayerCamera.setActive(true)

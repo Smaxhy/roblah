@@ -98,7 +98,9 @@ local function statKeys(ctx): { string }
 		table.insert(out, key)
 	end
 	for _, key in { "sanity", "money", "age", "renown" } do
-		table.insert(out, key)
+		if not (key == "sanity" and ctx.info and ctx.info.noSanity) then -- (no Sanity meter to set)
+			table.insert(out, key)
+		end
 	end
 	return out
 end
@@ -204,6 +206,12 @@ local function pickList(parent: Instance, order: number, items, placeholder: str
 end
 
 function AdminMenu.open(ctx, layer: Instance)
+	-- (the rarities as this pack names them: the City's "One in a District" is another game's)
+	for _, t in (ctx.info and ctx.info.talentTiers) or {} do
+		if t.id and TIER_OF[t.id] and type(t.name) == "string" then
+			TIER_OF[t.id].name = t.name
+		end
+	end
 	local sheet = Sheets.open(layer, "Mod menu", nil, { wide = true })
 	local content = sheet.content
 	local state = nil
@@ -393,7 +401,9 @@ function AdminMenu.open(ctx, layer: Instance)
 			local noteBox = textBox(content, nextOrder(), "Message when it's redeemed (optional)")
 			local daysBox = textBox(content, nextOrder(), "Days until it expires (empty = never)")
 			local presets = row(content, nextOrder())
-			for i, p in { { "100 Lunacy", "lunacy:100" }, { "500 Lunacy", "lunacy:500" }, { "10 Light", "light:10" }, { "5 rolls", "rolls:5" }, { "Second Wind", "boost:heal" } } do
+			local premium = (ctx.info and ctx.info.lunacy) or "Lunacy"
+			local glow = (ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
+			for i, p in { { "100 " .. premium, "lunacy:100" }, { "500 " .. premium, "lunacy:500" }, { "10 " .. glow, "light:10" }, { "5 rolls", "rolls:5" }, { "Second Wind", "boost:heal" } } do
 				chip(presets, "Preset_" .. i, p[1], "secondary", i, function()
 					grantsBox.Text = if grantsBox.Text == "" then p[2] else grantsBox.Text .. ", " .. p[2]
 				end)

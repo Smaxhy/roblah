@@ -609,7 +609,7 @@ function Intro.play(ctx, gui: ScreenGui, intro, onDone, opts)
 		local sub = caption(intro.subtitle or "", 0.44 + (px * 0.9) / math.max(400, gui.AbsoluteSize.Y), 22, C.sub)
 		local fan = nil
 		if ctx.info and ctx.info.fanWork then
-			fan = caption("A fan game set in Project Moon's City. Not affiliated with Project Moon.", 0.86, 12, C.faint, F.ui)
+			fan = caption((ctx.info.meta and ctx.info.meta.fanNote) or "A fan game set in Project Moon's City. Not affiliated with Project Moon.", 0.86, 12, C.faint, F.ui)
 		end
 		if not hold(if short then 1.6 else 2.6) then
 			return
@@ -1060,7 +1060,7 @@ function Intro.menu(ctx, parent: Instance, opts)
 	Kit.text({ Text = table.concat(wallet, "   ·   "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 3, Parent = colA })
 	if info.fanWork then
 		Kit.text({
-			Text = "A fan game set in Project Moon's City. Not affiliated with Project Moon.",
+			Text = (info.meta and info.meta.fanNote) or "A fan game set in Project Moon's City. Not affiliated with Project Moon.",
 			FontFace = F.ui,
 			TextSize = 11,
 			TextColor3 = C.faint,

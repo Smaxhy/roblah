@@ -491,7 +491,7 @@ function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () ->
 		heading(content, "Places you know", 1900, C.strange)
 	end
 	if #exps == 0 and #(life.expeditions or {}) > 0 then
-		Kit.text({ Text = "Nowhere yet. Ways in turn up out in the City: a hatch behind a boiler, a lift with one button too many, a letter with an address. When you find one, it's listed here.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = 1901, ZIndex = 2, Parent = content })
+		Kit.text({ Text = if Theme.isHunter() then "Nowhere yet. When you find a way in, it's listed here." else "Nowhere yet. Ways in turn up out in the City: a hatch behind a boiler, a lift with one button too many, a letter with an address. When you find one, it's listed here.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = 1901, ZIndex = 2, Parent = content })
 	end
 	if #exps > 0 then
 		local g = grid(content, 1902, cols)
@@ -501,7 +501,8 @@ function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () ->
 				table.insert(chips, { text = Format.number(ex.cost) .. " " .. ctx.info.meta.currency, color = C.accent })
 			end
 			if (ex.crewMax or 1) > 1 then
-				table.insert(chips, { text = if (ex.crewMin or 1) > 1 then "CREW " .. ex.crewMin .. "+" else "SOLO OR CREW", color = C.sub })
+				local crewW = string.upper(Theme.word("Crew", "Crew"))
+				table.insert(chips, { text = if (ex.crewMin or 1) > 1 then crewW .. " " .. ex.crewMin .. "+" else "SOLO OR " .. crewW, color = C.sub })
 			end
 			tile(g, i, {
 				id = "Exp_" .. tostring(ex.id),

@@ -256,7 +256,7 @@ function Crews.install(S)
 			end
 		end
 		local p = playerOf(userId)
-		pushCrew(crew, { toast = (if p then p.DisplayName else "Someone") .. (why or " left the crew.") })
+		pushCrew(crew, { toast = (if p then p.DisplayName else "Someone") .. (why or S.say(" left the crew.")) })
 	end
 	Crews.leave = leave
 
@@ -317,16 +317,16 @@ function Crews.install(S)
 		end
 		local crew = Crews.crewOf(player.UserId) or create(player.UserId)
 		if #crew.members >= MAX_CREW then
-			return { ok = false, error = "Your crew is full." }
+			return { ok = false, error = S.say("Your crew is full.") }
 		end
 		if table.find(crew.members, payload.userId) then
-			return { ok = false, error = "They're already in your crew." }
+			return { ok = false, error = S.say("They're already in your crew.") }
 		end
 		invites[payload.userId] = invites[payload.userId] or {}
 		invites[payload.userId][player.UserId] = os.clock()
 		S.pushTo(target, { crewInvite = { userId = player.UserId, name = player.DisplayName } })
 		local res = stateResponse(player)
-		res.toast = "Crew invite sent to " .. target.DisplayName .. "."
+		res.toast = S.say("Crew invite sent to ") .. target.DisplayName .. "."
 		return res
 	end
 
@@ -344,25 +344,25 @@ function Crews.install(S)
 		end
 		local inviter = playerOf(payload.userId)
 		if payload.accept ~= true then
-			S.pushTo(inviter, { toast = player.DisplayName .. " turned down your crew invite." })
+			S.pushTo(inviter, { toast = player.DisplayName .. S.say(" turned down your crew invite.") })
 			return stateResponse(player)
 		end
 		local crew = Crews.crewOf(payload.userId)
 		if not crew then
-			return { ok = false, error = "That crew broke up." }
+			return { ok = false, error = S.say("That crew broke up.") }
 		end
 		if #crew.members >= MAX_CREW then
-			return { ok = false, error = "That crew is full." }
+			return { ok = false, error = S.say("That crew is full.") }
 		end
 		if crew.run then
-			return { ok = false, error = "They're out on an expedition. Try again when they're back." }
+			return { ok = false, error = S.say("They're out on an expedition. Try again when they're back.") }
 		end
 		if Crews.crewOf(player.UserId) then
-			leave(player.UserId, " left to join another crew.")
+			leave(player.UserId, S.say(" left to join another crew."))
 		end
 		table.insert(crew.members, player.UserId)
 		crewOf[player.UserId] = crew.id
-		pushCrew(crew, { toast = player.DisplayName .. " joined the crew." })
+		pushCrew(crew, { toast = player.DisplayName .. S.say(" joined the crew.") })
 		return stateResponse(player)
 	end
 
@@ -374,13 +374,13 @@ function Crews.install(S)
 	function handlers.crewKick(player, _session, payload)
 		local crew = Crews.crewOf(player.UserId)
 		if not crew or crew.leader ~= player.UserId or type(payload) ~= "table" or type(payload.userId) ~= "number" then
-			return { ok = false, error = "Only the captain can do that." }
+			return { ok = false, error = S.say("Only the captain can do that.") }
 		end
 		if payload.userId == player.UserId or not table.find(crew.members, payload.userId) then
-			return { ok = false, error = "They're not in your crew." }
+			return { ok = false, error = S.say("They're not in your crew.") }
 		end
-		leave(payload.userId, " was let go from the crew.")
-		S.pushTo(playerOf(payload.userId), { toast = "You were let go from the crew.", crew = false })
+		leave(payload.userId, S.say(" was let go from the crew."))
+		S.pushTo(playerOf(payload.userId), { toast = S.say("You were let go from the crew."), crew = false })
 		return stateResponse(player)
 	end
 
@@ -389,13 +389,13 @@ function Crews.install(S)
 	function handlers.crewPropose(player, _session, payload)
 		local crew = Crews.crewOf(player.UserId)
 		if not crew or crew.leader ~= player.UserId then
-			return { ok = false, error = "Only the captain can propose an expedition." }
+			return { ok = false, error = S.say("Only the captain can propose an expedition.") }
 		end
 		if type(payload) ~= "table" or type(payload.id) ~= "string" or not Expedition.def(sim, payload.id) then
-			return { ok = false, error = "Pick an expedition." }
+			return { ok = false, error = S.say("Pick an expedition.") }
 		end
 		if crew.run then
-			return { ok = false, error = "Finish this expedition first." }
+			return { ok = false, error = S.say("Finish this expedition first.") }
 		end
 		local def = Expedition.def(sim, payload.id)
 		local crewMax = (def.crew and def.crew.max) or 1
@@ -434,14 +434,14 @@ function Crews.install(S)
 		end
 		local run, reports = Expedition.start(sim, lives, proposal.id)
 		if not run then
-			pushCrew(crew, { toast = "The expedition couldn't start: " .. tostring(reports) })
+			pushCrew(crew, { toast = S.say("The expedition couldn't start: ") .. tostring(reports) })
 			return
 		end
 		run.members = ids
 		crew.run = run
 		for i, id in ids do
 			local life = lives[i]
-			S.pushTo(playerOf(id), { crew = view(crew, id), life = sim:view(life), entries = reports[i].entries, toast = "The crew sets out." })
+			S.pushTo(playerOf(id), { crew = view(crew, id), life = sim:view(life), entries = reports[i].entries, toast = S.say("The crew sets out.") })
 		end
 	end
 
@@ -452,7 +452,7 @@ function Crews.install(S)
 		end
 		if type(payload) ~= "table" or payload.accept ~= true then
 			crew.proposal = nil
-			pushCrew(crew, { toast = player.DisplayName .. " isn't ready. The expedition is called off." })
+			pushCrew(crew, { toast = player.DisplayName .. S.say(" isn't ready. The expedition is called off.") })
 			return stateResponse(player)
 		end
 		crew.proposal.ready[player.UserId] = true
@@ -507,7 +507,7 @@ function Crews.install(S)
 	function handlers.crewChoose(player, _session, payload)
 		local crew = Crews.crewOf(player.UserId)
 		if not crew or not crew.run then
-			return { ok = false, error = "Your crew isn't out on an expedition." }
+			return { ok = false, error = S.say("Your crew isn't out on an expedition.") }
 		end
 		if type(payload) ~= "table" or (type(payload.index) ~= "number" and payload.force ~= true) then
 			return { ok = false, error = "Bad request." }
@@ -515,7 +515,7 @@ function Crews.install(S)
 		local lives, ids = runLives(crew)
 		if #lives == 0 then
 			crew.run = nil
-			return { ok = false, error = "Nobody's left on this expedition." }
+			return { ok = false, error = S.say("Nobody's left on this expedition.") }
 		end
 		if not table.find(ids, player.UserId) then
 			return { ok = false, error = "You're not on this run any more." }
@@ -530,7 +530,7 @@ function Crews.install(S)
 				return { ok = false, error = "That isn't an option." }
 			end
 			if choice.enabled == false then
-				return { ok = false, error = choice.reason or choice.why or "The crew can't do that." }
+				return { ok = false, error = choice.reason or choice.why or S.say("The crew can't do that.") }
 			end
 			crew.run.votes[player.UserId] = { index = math.floor(payload.index), approach = if type(payload.approach) == "string" then payload.approach else nil }
 		end
@@ -545,7 +545,7 @@ function Crews.install(S)
 		if not everyone and not forced then
 			pushCrew(crew)
 			local res = stateResponse(player)
-			res.toast = "Picked. Waiting for the rest of the crew."
+			res.toast = S.say("Picked. Waiting for the rest of the crew.")
 			return res
 		end
 		local pickIndex, approach = tally(crew)
@@ -606,7 +606,7 @@ function Crews.install(S)
 			return { ok = false, error = "That isn't an option." }
 		end
 		S.pushTo(playerOf(crew.leader), { toast = player.DisplayName .. " suggests: " .. choice.label, suggestion = { userId = player.UserId, index = choice.index } })
-		return { ok = true, toast = "Suggestion sent to the captain." }
+		return { ok = true, toast = S.say("Suggestion sent to the captain.") }
 	end
 
 	-- ── starting lives together ──
@@ -616,7 +616,7 @@ function Crews.install(S)
 	function handlers.crewTogetherReady(player, _session, payload)
 		local crew = Crews.crewOf(player.UserId)
 		if not crew then
-			return { ok = false, error = "Make or join a crew first." }
+			return { ok = false, error = S.say("Make or join a crew first.") }
 		end
 		if type(payload) ~= "table" then
 			return { ok = false, error = "Bad request." }
@@ -682,7 +682,7 @@ function Crews.install(S)
 	function handlers.lobbyOpen(player, _session)
 		local crew = Crews.crewOf(player.UserId) or create(player.UserId)
 		if crew.run then
-			return { ok = false, error = "Finish your expedition first." }
+			return { ok = false, error = S.say("Finish your expedition first.") }
 		end
 		if not crew.lobby then
 			local leaderSession = S.sessionOf(crew.leader)
@@ -799,10 +799,10 @@ function Crews.install(S)
 	function handlers.crewTogetherStart(player, _session)
 		local crew = Crews.crewOf(player.UserId)
 		if not crew or crew.leader ~= player.UserId then
-			return { ok = false, error = "Only the captain can start everyone's lives." }
+			return { ok = false, error = S.say("Only the captain can start everyone's lives.") }
 		end
 		if crew.run then
-			return { ok = false, error = "Finish your expedition first." }
+			return { ok = false, error = S.say("Finish your expedition first.") }
 		end
 		local picks = crew.together and crew.together.picks
 		if not picks then
@@ -904,7 +904,7 @@ function Crews.install(S)
 			if m.life.pending then
 				return m, "has a card to answer"
 			elseif m.life.run then
-				return m, "is on an expedition"
+				return m, S.say("is on an expedition")
 			end
 		end
 		return nil, nil
@@ -922,7 +922,7 @@ function Crews.install(S)
 			for _, m in who do
 				local payload: any = { crew = view(crew, m.id), ageHeld = true }
 				if m.id == stuck.id then
-					payload.toast = "Your crew is ready for the next year. " .. (if stuck.life.pending then "Answer your card first." else "Finish your expedition first.")
+					payload.toast = S.say("Your crew is ready for the next year. ") .. (if stuck.life.pending then "Answer your card first." else S.say("Finish your expedition first."))
 					payload.life = sim:view(stuck.life)
 				else
 					payload.toast = string.format("%s %s. The year waits for them.", name, why)
@@ -932,7 +932,7 @@ function Crews.install(S)
 				end
 			end
 			local mineToast = if stuck.player == requester
-				then "Your crew is ready. " .. (if stuck.life.pending then "Answer your card first." else "Finish your expedition first.")
+				then S.say("Your crew is ready. ") .. (if stuck.life.pending then "Answer your card first." else S.say("Finish your expedition first."))
 				else string.format("%s %s. The year waits for them.", name, why)
 			return { ok = true, waiting = true, crew = view(crew, requester.UserId), toast = mineToast }
 		end
@@ -947,7 +947,7 @@ function Crews.install(S)
 			elseif res and res.ok then
 				res.applyAll = true
 				if not wasReady[m.id] then
-					res.toast = requester.DisplayName .. " turned the year for the crew."
+					res.toast = requester.DisplayName .. S.say(" turned the year for the crew.")
 				end
 				S.pushTo(m.player, res)
 			elseif res then
@@ -966,7 +966,7 @@ function Crews.install(S)
 		end
 		-- out on an expedition together, nobody slips a year ahead of the others
 		if crew.syncAge ~= false and crew.run ~= nil and #ageMembers(crew) >= 2 then
-			return { ok = false, error = "Finish the expedition first: your crew ages together." }
+			return { ok = false, error = S.say("Finish the expedition first: your crew ages together.") }
 		end
 		if not syncOn(crew) then
 			return nil
@@ -979,7 +979,7 @@ function Crews.install(S)
 		-- (v0.16) nobody's year turns mid-fight: yours, or a crewmate's
 		for _, m in ageMembers(crew) do
 			if m.life.battle or m.life.battleWith or m.life.duel then
-				return { ok = false, error = if m.id == player.UserId then "Finish the fight first." else "Your crew is in a fight. The year waits for it." }
+				return { ok = false, error = if m.id == player.UserId then "Finish the fight first." else S.say("Your crew is in a fight. The year waits for it.") }
 			end
 		end
 		local members = ageMembers(crew)
@@ -998,7 +998,7 @@ function Crews.install(S)
 			return ageAll(crew, members, player) or { ok = true }
 		end
 		pushCrew(crew, { toast = string.format("%s is ready for the next year (%d of %d).", player.DisplayName, ready, #members), ageCheck = true })
-		return { ok = true, waiting = true, crew = view(crew, player.UserId), toast = string.format("Waiting for your crew: %d of %d ready.", ready, #members) }
+		return { ok = true, waiting = true, crew = view(crew, player.UserId), toast = string.format(S.say("Waiting for your crew: %d of %d ready."), ready, #members) }
 	end
 
 	function handlers.crewAgeCancel(player)
@@ -1018,7 +1018,7 @@ function Crews.install(S)
 	function handlers.crewAgeNow(player, _session)
 		local crew = Crews.crewOf(player.UserId)
 		if not crew or crew.leader ~= player.UserId then
-			return { ok = false, error = "Only the captain can do that." }
+			return { ok = false, error = S.say("Only the captain can do that.") }
 		end
 		if not (crew.ageReady and crew.ageReady[player.UserId]) then
 			return { ok = false, error = "Ready up yourself first." }
@@ -1034,12 +1034,12 @@ function Crews.install(S)
 	function handlers.crewSyncAge(player, _session, payload)
 		local crew = Crews.crewOf(player.UserId)
 		if not crew or crew.leader ~= player.UserId then
-			return { ok = false, error = "Only the captain can change that." }
+			return { ok = false, error = S.say("Only the captain can change that.") }
 		end
 		crew.syncAge = type(payload) == "table" and payload.on == true
 		crew.ageReady = nil
 		crew.ageSince = nil
-		pushCrew(crew, { toast = if crew.syncAge then "Your crew ages up together now." else "Everyone ages up on their own now." })
+		pushCrew(crew, { toast = if crew.syncAge then S.say("Your crew ages up together now.") else "Everyone ages up on their own now." })
 		return stateResponse(player)
 	end
 
@@ -1050,7 +1050,7 @@ function Crews.install(S)
 			for _, crew in crews do
 				if crew.proposal and os.clock() > crew.proposal.expires then
 					crew.proposal = nil
-					pushCrew(crew, { toast = "Not everyone was ready in time. The expedition is called off." })
+					pushCrew(crew, { toast = S.say("Not everyone was ready in time. The expedition is called off.") })
 				end
 			end
 		end

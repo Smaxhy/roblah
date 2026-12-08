@@ -153,7 +153,8 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 	local f = new("Frame", { Name = "GroupResults", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o.order or 0, ZIndex = z }, {
 		Kit.list(4),
 	})
-	local COLS = { { "KILLS", 0.12 }, { "DAMAGE", 0.16 }, { "FOUND", 0.17 }, { "XP", 0.13 } }
+	-- (the numbers are short: the name and its tags, YOU, CARRIED and PULLED OUT, get the room)
+	local COLS = { { "KILLS", 0.08 }, { "DAMAGE", 0.12 }, { "FOUND", 0.11 }, { "XP", 0.11 } }
 	local nameW = 1
 	for _, c in COLS do
 		nameW -= c[2]
@@ -192,7 +193,8 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 		row:SetAttribute("UserId", r.userId)
 		-- the name: rank letter, name, tags
 		local rank = math.clamp(math.floor(tonumber(r.rank) or 0), 0, 6)
-		local who = new("Frame", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 3), Size = UDim2.new(if wide then nameW else 1, -14, 0, 17), ZIndex = z, Parent = row }, {
+		-- (clipped to its column: a long name with every tag never runs under the numbers)
+		local who = new("Frame", { Name = "Who", BackgroundTransparency = 1, Position = UDim2.fromOffset(10, 3), Size = UDim2.new(if wide then nameW else 1, -14, 0, 17), ClipsDescendants = true, ZIndex = z, Parent = row }, {
 			Kit.list(5, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
 		})
 		text({ Name = "Rank", Text = if rank >= 1 then RANKS[rank] else "-", Size = UDim2.fromOffset(12, 16), FontFace = F.title, TextSize = 13, TextColor3 = if rank >= 1 then Theme.rankColors[rank] else C.faint, TextTruncate = Enum.TextTruncate.None, LayoutOrder = 1, ZIndex = z, Parent = who })

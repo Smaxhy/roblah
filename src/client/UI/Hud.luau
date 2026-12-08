@@ -916,7 +916,7 @@ function Hud:previewText(long: boolean?): string
 		local text = table.concat(parts, "  ·  ")
 		local crew = self.crewAge
 		if crew then
-			return text .. "\nYour crew ages together: everyone presses, then the year turns."
+			return text .. "\nYour " .. Theme.word("crew", "crew") .. " ages together: everyone presses, then the year turns."
 		end
 		return text .. "\nTap for a year. Hold to live 2 or 5, stopping at any card."
 	end
@@ -1779,7 +1779,7 @@ function Hud:setLife(life)
 		chip(g.name, C.accent, g.name, ((g.desc or "") .. (if g.effect then "  " .. g.effect else "")))
 	end
 	for _, w in life.world do
-		chip(w.label, C.sub, w.name or "The City", w.label)
+		chip(w.label, C.sub, w.name or (if Theme.isHunter() then "The world" else "The City"), w.label)
 	end
 	-- (v0.12) what kind of year it is: a hard one, or one with a mood of its own
 	if life.crisis then

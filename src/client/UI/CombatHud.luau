@@ -344,7 +344,7 @@ function CombatHud:setVisible(on: boolean)
 		self.root.Visible = on
 	end
 	if self.touchLayer then
-		self.touchLayer.Visible = on
+		self.touchLayer.Visible = on and self.s.summary == nil
 	end
 end
 
@@ -1060,7 +1060,7 @@ end
 
 -- ── touch: the right thumb's buttons, round Roblox's jump button [18, 21] ─────────
 function CombatHud:buildTouch()
-	local layer = new("Frame", { Name = "Touch", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = self.visible, Parent = self.gui })
+	local layer = new("Frame", { Name = "Touch", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = self.visible and self.s.summary == nil, Parent = self.gui })
 	self.touchLayer = layer
 	local jump, mid = CombatHud.jumpButton(self.screen)
 	local k = jump / 70
@@ -1329,6 +1329,11 @@ function CombatHud:summary(d: any)
 	if self.summaryFrame then
 		self.summaryFrame:Destroy()
 	end
+	-- (the fight is over: the thumb buttons step aside until CONTINUE, so a phone's six-Hunter
+	-- results aren't under them)
+	if self.touchLayer then
+		self.touchLayer.Visible = false
+	end
 	local e = END[d.state] or END.won
 	local color = K[e[3]]
 	-- (going in together: each Hunter's own results, client/UI/GroupResults)
@@ -1380,6 +1385,9 @@ function CombatHud:closeSummary()
 	if self.summaryFrame then
 		self.summaryFrame:Destroy()
 		self.summaryFrame = nil
+	end
+	if self.touchLayer then
+		self.touchLayer.Visible = self.visible
 	end
 end
 

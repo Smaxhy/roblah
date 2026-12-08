@@ -6,6 +6,8 @@
 	look; the name sits on the stage.
 	Right (below): tabs, each a grid you tap: Looks (premade characters), Skin, Hair, Face,
 	Outfit, Weapon, Extras, and Sins (lean toward two of the seven; your talent and its rerolls).
+	The Hunter style (BitLeveling) has no premade characters and no whole outfits: its clothes
+	are picked a piece at a time in the Hunter creator (R6Creator), so Looks and Clothes are off.
 	Bottom: your talent, and BE BORN.
 	You don't pick your family, District or side of the wall: the City rolls them when you're
 	born (BirthReveal). Packs that still let you pick (info.creatorPicks) get a "More" button
@@ -45,7 +47,7 @@ local TABS = {
 	{ id = "skin", name = "Skin", categories = { "skin" } },
 	{ id = "hair", name = "Hair", categories = { "hair", "hairColor" } },
 	{ id = "face", name = "Face", categories = { "eyes", "mark" } },
-	{ id = "outfit", name = "Clothes", categories = { "outfit" } },
+	{ id = "outfit", name = "Clothes", categories = { "outfit" }, wholeOutfits = true },
 	{ id = "weapon", name = "Weapon", categories = { "weapon" } }, -- only in packs that still pick one
 	{ id = "extras", name = "Extras", categories = { "accessory", "frame" } },
 	{ id = "when", name = "When" },
@@ -367,7 +369,9 @@ function QuickStart.new(ctx, parent: Instance)
 		for _, t in TABS do
 			local show = false
 			if t.id == "looks" then
-				show = cos ~= nil and cos.identities ~= nil and #cos.identities > 0
+				show = cos ~= nil and cos.identities ~= nil and #cos.identities > 0 and not Theme.isHunter()
+			elseif t.wholeOutfits and Theme.isHunter() then
+				show = false -- (BitLeveling: no whole outfits in one tap)
 			elseif t.id == "sins" then
 				show = (ctx.info and ctx.info.affinities and #ctx.info.affinities > 0) or ctx.state.talent ~= nil
 			elseif t.id == "when" then
@@ -600,7 +604,9 @@ function QuickStart.new(ctx, parent: Instance)
 			affinities = {}
 			order += 1
 			Kit.text({
-				Text = "You don't pick what you're born with. The City deals every child a talent and two sins; you find out what they're worth by living.",
+				Text = if Theme.isHunter()
+					then string.format("You don't pick what you're born with. Every child is dealt a talent and two %s; you find out what they're worth by living.", (ctx.info and ctx.info.affinityWord) or "classes")
+					else "You don't pick what you're born with. The City deals every child a talent and two sins; you find out what they're worth by living.",
 				FontFace = F.serifItalic,
 				TextSize = 13,
 				TextColor3 = C.sub,
@@ -833,7 +839,9 @@ function QuickStart.new(ctx, parent: Instance)
 	local function fillWhen()
 		local eras = (ctx.info and ctx.info.eras) or {}
 		Kit.text({
-			Text = "The City has a history, and a life only sees the part it's born into. Whatever you pick, the factions, the jobs and the dangers follow it.",
+			Text = if Theme.isHunter()
+				then "The world has a history, and a life only sees the part it's born into. Whatever you pick, the Gates, the guilds and the jobs follow it."
+				else "The City has a history, and a life only sees the part it's born into. Whatever you pick, the factions, the jobs and the dangers follow it.",
 			FontFace = F.serifItalic,
 			TextSize = 13,
 			TextColor3 = C.sub,
@@ -842,7 +850,8 @@ function QuickStart.new(ctx, parent: Instance)
 		})
 		local list = {}
 		if ctx.info and ctx.info.rollEra then
-			table.insert(list, { id = nil, name = "Let the City decide", years = "Any age", desc = "Be born whenever the City likes. Most people don't get a say.", has = {} })
+			local w = if Theme.isHunter() then "world" else "City"
+			table.insert(list, { id = nil, name = "Let the " .. w .. " decide", years = "Any age", desc = "Be born whenever the " .. w .. " likes. Most people don't get a say.", has = {} })
 		end
 		for _, e in eras do
 			table.insert(list, e)

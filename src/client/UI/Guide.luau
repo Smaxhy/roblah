@@ -55,7 +55,9 @@ local function entryCard(parent: Instance, order: number, e)
 end
 
 function Guide.open(ctx, layer: Instance, startSection: string?)
-	local sheet = Sheets.open(layer, "Guidebook")
+	-- (what the pack calls it: the Hunter style's is the Guide)
+	local book = Theme.word("guide", "Guidebook")
+	local sheet = Sheets.open(layer, book)
 	local content = sheet.content
 	local tabs = new("ScrollingFrame", {
 		Name = "Tabs",
@@ -76,7 +78,7 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 		BorderSizePixel = 0,
 		Size = UDim2.new(1, 0, 0, 34),
 		Text = "",
-		PlaceholderText = "Search the guidebook",
+		PlaceholderText = "Search the " .. string.lower(book),
 		PlaceholderColor3 = C.faint,
 		ClearTextOnFocus = false,
 		FontFace = F.uiMedium,
@@ -104,7 +106,7 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 	local function showSection(id: string?)
 		clear(body)
 		if not guide then
-			Kit.text({ Text = "Opening the guidebook...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = body })
+			Kit.text({ Text = "Opening the " .. string.lower(book) .. "...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = body })
 			return
 		end
 		local sec = guide.sections[1]
@@ -144,7 +146,7 @@ function Guide.open(ctx, layer: Instance, startSection: string?)
 			end
 		end
 		if n == 0 then
-			Kit.text({ Text = "Nothing in the guidebook matches that.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.faint, ZIndex = 2, Parent = body })
+			Kit.text({ Text = "Nothing in the " .. string.lower(book) .. " matches that.", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.faint, ZIndex = 2, Parent = body })
 		elseif n > 40 then
 			Kit.text({ Text = string.format("%d more. Try a longer search.", n - 40), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 99, ZIndex = 2, Parent = body })
 		end
