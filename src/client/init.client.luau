@@ -21,6 +21,25 @@ do
 		warn("[BitLeveling] sound failed to start: " .. tostring(err))
 	end
 end
+-- (BitLeveling) the Blender meshes, built on this client from the data the place carries
+-- (Hunter/KitFromData: nothing uploaded or imported) and laid over everything it shows (KitDresser):
+-- started before the opening, so its party and its street wear them as they arrive. Where the
+-- place doesn't allow EditableMesh, everything stays parts. (Config.kitFromData = false: off.)
+if live or (okCfg and type(Config) == "table" and Config.pack == "BitLeveling") then
+	local ok, err = pcall(function()
+		if Config.kitFromData == false then
+			return
+		end
+		local hunter = shared:FindFirstChild("Hunter")
+		if hunter and hunter:FindFirstChild("KitFromData") then
+			require(hunter:FindFirstChild("KitFromData")).start()
+			require(script:WaitForChild("KitDresser")).start({ hunter = hunter })
+		end
+	end)
+	if not ok then
+		warn("[BitLeveling] the mesh kit failed to start (parts are used): " .. tostring(err))
+	end
+end
 if live and Config.hunterLive.opening ~= false then
 	local ok, err = pcall(function()
 		require(script:WaitForChild("OpeningCutscene")).play()
