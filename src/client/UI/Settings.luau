@@ -237,7 +237,7 @@ function Settings.open(ctx, layer: Instance)
 	link("Surnames", "Family name", "Roll for a family name. Rarer names carry a small trait.", function()
 		ctx.actions.openSurnames()
 	end)
-	link("Guide", "Guidebook", "How to play, and what everything does: stats, fights, talents, gear, factions.", function()
+	link("Guide", Theme.word("guide", "Guidebook"), if Theme.isHunter() then "How to play, and what everything does: stats, fights, talents, gear, guilds." else "How to play, and what everything does: stats, fights, talents, gear, factions.", function()
 		ctx.actions.openGuide()
 	end, C.accent)
 	link("Tutorial", "Quick tour", "The tour of the screen again.", function()
@@ -247,7 +247,7 @@ function Settings.open(ctx, layer: Instance)
 		ctx.actions.playIntro(true)
 	end)
 	if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
-		link("Store", "Store", "Lunacy, family-name rolls, boosts, passes and looks.", function()
+		link("Store", "Store", if Theme.isHunter() then string.format("%s, boosts and looks.", (ctx.info and ctx.info.lunacy) or "Crystals") else "Lunacy, family-name rolls, boosts, passes and looks.", function()
 			ctx.actions.openStore()
 		end)
 	end
@@ -258,7 +258,7 @@ function Settings.open(ctx, layer: Instance)
 	end
 	if ctx.info and ctx.info.fanWork then
 		Kit.text({
-			Text = "A fan game set in Project Moon's City. Not affiliated with or endorsed by Project Moon.",
+			Text = (ctx.info.meta and ctx.info.meta.fanNote) or "A fan game set in Project Moon's City. Not affiliated with or endorsed by Project Moon.",
 			FontFace = F.serifItalic,
 			TextSize = 11,
 			TextColor3 = C.faint,

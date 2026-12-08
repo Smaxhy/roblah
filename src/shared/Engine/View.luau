@@ -29,6 +29,18 @@ local function hashRoll(key: string)
 	end
 end
 
+-- (the DO tab) an emblem the client already knows, for when it can't draw an activity's own
+-- `icon` yet: the pack's emblem for the activity's heading (pack.activityEmblems), else the
+-- engine's own guess from what the activity gives
+local function activityEmblem(self: any, act: any): string
+	local byCategory = self.pack.activityEmblems
+	local own = byCategory and byCategory[act.category or ""]
+	if type(own) == "string" then
+		return own
+	end
+	return self:activityIcon({ category = act.category, result = act.result, win = act.win })
+end
+
 function View.view(self: any, life: any): any
 	self:settlePending(life)
 	local pack = self.pack
@@ -373,6 +385,7 @@ function View.view(self: any, life: any): any
 				desc = self:render(life, act.desc),
 				category = act.category,
 				icon = self:activityIcon(act),
+				emblem = activityEmblem(self, act),
 				done = life.actUsed[act.id] == life.age,
 				gains = if act.result then self:stakesOf(act.result, nil, nil, life, workCtx) elseif act.win then self:stakesOf(act.win, nil, nil, life, workCtx) else nil,
 				-- a risk: what each way of going in would win or cost

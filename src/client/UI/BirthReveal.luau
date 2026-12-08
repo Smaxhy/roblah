@@ -267,7 +267,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		spin(reelRow(2, "BORN INTO"), originPool, origin.name or "?", C.text, "parry", oddsText(origin.odds))
 	end
 	if district then
-		spin(reelRow(3, "DISTRICT"), districtPool, district.name or district.id or "?", C.text, "clash", nil)
+		spin(reelRow(3, if hunter then "CITY" else "DISTRICT"), districtPool, district.name or district.id or "?", C.text, "clash", nil)
 	end
 	if side and hunter then
 		-- (BitLeveling's sides are parts of the city: close to the Association or far from it)

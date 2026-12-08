@@ -57,8 +57,9 @@ D.ARCS = {
 	chapters = { name = "The Hunter's Chapters", kind = "side" },
 	training = { name = "Training", kind = "side" },
 	atlas = { name = "The Deep Atlas", kind = "side" },
+	life = { name = "Everyday Life", kind = "side" },
 }
-D.ARC_ORDER = { "youth", "licence", "trials", "second", "guild", "fame", "crisis", "civilian", "twilight", "class", "themes", "people", "places", "archive", "arms", "gates", "bosses", "auction", "forge", "fortune", "city", "chapters", "training", "atlas" }
+D.ARC_ORDER = { "youth", "licence", "trials", "second", "guild", "fame", "crisis", "civilian", "twilight", "class", "themes", "people", "places", "archive", "arms", "gates", "bosses", "auction", "forge", "fortune", "city", "chapters", "training", "atlas", "life" }
 
 -- ── RELICS: story items with an effect (each is a trait, "relic_<id>", merged in Spec) ─────
 D.RELICS = {
@@ -742,6 +743,38 @@ Q({ id = "s_tr_luck", kind = "side", arc = "training", band = 2, title = "Born L
 	goals = { G("stat", "luck", 40, "Reach 40 Luck") }, open = { age = 14 }, reward = { stats = { luck = 2 } } })
 Q({ id = "s_tr_charm", kind = "side", arc = "training", band = 3, title = "Good with People", text = "The examiners, the brokers, the guild masters: all of them like you.",
 	goals = { G("stat", "charisma", 100, "Reach 100 Charisma") }, open = { age = 18 }, reward = { stats = { charisma = 3 }, favour = 5 } })
+
+-- ══ EVERYDAY LIFE (the DO tab's chains: Activities_*.luau, their cards in Events/Act_*.luau) ═
+-- { id, band, title, briefing, flag, goal label, open, reward }
+local LIFE = {
+	{ "club", 0, "Club Champion", "Join a school club, make the team, and win the regional final.", "ac_trophy", "Win a club's regional final", { age = 12, maxAge = 19 }, { stats = { charisma = 1 }, title = "Club Champion" } },
+	{ "president", 0, "Head of the Council", "Get onto the student council, then win the race for president.", "ac_president", "Become student president", { age = 13, maxAge = 18 }, { stats = { charisma = 2 }, title = "Student President" } },
+	{ "cards", 0, "The Complete Set", "Collect Hunter cards, find a rare one, then finish the set.", "ac_card_set", "Finish your Hunter card set", { age = 10 }, { stats = { luck = 1 }, title = "Card Collector" } },
+	{ "story", 0, "The Family Story", "Ask a grandparent about the day the first Gate opened, and write it down.", "ac_family_story", "Write down the first-Gate story", { age = 8 }, { stats = { intelligence = 1 }, title = "Family Historian" } },
+	{ "uni", 1, "Cap and Gown", "Get into university, sit the lectures, and graduate.", "ac_uni_grad", "Graduate from university", { age = 17 }, { stats = { intelligence = 2 }, title = "Graduate" } },
+	{ "academy", 1, "Cadet No More", "Test into the Hunter academy and pass its field test.", "ac_academy_grad", "Graduate from the Hunter academy", { age = 14, awakened = true }, { stats = { strength = 1, willpower = 1 }, title = "Academy Graduate" } },
+	{ "cafe", 1, "Keys to the Café", "Start with café shifts, lead the shift, then manage the place.", "ac_cafe_mgr", "Become a café manager", { age = 15 }, { money = 2, title = "Café Manager" } },
+	{ "smith", 1, "Forge-Trained", "Win a place at a Forge, learn the steel, and pass the master's test.", "ac_smith_done", "Finish a Forge apprenticeship", { age = 17 }, { stats = { strength = 2 }, title = "Journeyman Smith" } },
+	{ "clerk", 1, "The Branch's Thanks", "Intern at the Association's desk and catch the mistake nobody else saw.", "ac_clerk_done", "Finish an Association internship", { age = 18 }, { stats = { intelligence = 2 }, title = "Desk Legend" } },
+	{ "intern", 1, "From Intern to Staff", "Intern at a guild, sit in on its briefings, and earn a real place.", "ac_gintern_done", "Finish a guild internship", { age = 18 }, { money = 2, title = "Guild Staffer" } },
+	{ "rescue", 1, "The Orange Armband", "Help run your street's break drills, then pass the evacuation team's course.", "ac_rescue", "Earn the evacuation team's armband", { age = 16 }, { stats = { vitality = 6 }, title = "Orange Armband" } },
+	{ "stall", 2, "Street Food Star", "Cook until the neighbours ask for more, then open a stall of your own.", "ac_stall", "Open your own food stall", { age = 16 }, { money = 2, title = "Street Cook" } },
+	{ "comic", 2, "In Print", "Post a webcomic until it has readers, then print it as a real book.", "ac_comic_book", "Print your comic as a book", { age = 14 }, { stats = { intelligence = 1, charisma = 1 }, title = "Published Artist" } },
+	{ "gig", 2, "On the Poster", "Learn guitar, busk until people stop to listen, then play a real gig.", "ac_gig_done", "Play a gig", { age = 16 }, { stats = { charisma = 2 }, title = "Headliner" } },
+	{ "stream", 2, "Twelve Hours Live", "Grow a stream from twelve viewers to a milestone stream.", "ac_stream_big", "Run a milestone stream", { age = 14 }, { money = 2, title = "Streamer" } },
+	{ "marathon", 2, "Forty-Two Kilometres", "Run a 5K, then a half marathon, then the full distance.", "ac_marathon", "Finish a marathon", { age = 14 }, { stats = { vitality = 8 }, title = "Marathoner" } },
+	{ "pet", 2, "Best in Show", "Bring a pet home, teach it a trick, and win a ribbon at a pet show.", "ac_pet_show", "Win a pet show ribbon", { age = 10 }, { stats = { luck = 1 }, title = "Best in Show" } },
+	{ "mentor", 2, "A Rookie of Your Own", "Take a new E-rank under your wing and see them through their first Gate.", "ac_mentor_done", "See your rookie through their first raid", { licensed = true }, { stats = { charisma = 2 }, title = "Rookie Whisperer" } },
+	{ "charity", 3, "The Gala's Circlet", "Raid for charity, then accept the shelters' thanks at their gala.", "ac_charity_done", "Be honoured at the charity gala", { licensed = true }, { stats = { charisma = 2 }, title = "Benefactor" } },
+	{ "endorse", 3, "Face of the Brand", "Give interviews, go on TV, and sign an endorsement.", "ac_endorse", "Sign an endorsement deal", { licensed = true }, { money = 5, title = "Brand Ambassador" } },
+	{ "instructor", 4, "Head of Field Training", "Teach at the Hunter academy, then lead its field training.", "ac_instructor", "Become the academy's head instructor", { licensed = true, rank = 3 }, { stats = { intelligence = 2 }, title = "Head Instructor" } },
+	{ "memoir", 7, "My Life, In Print", "Write your memoirs, then get them published.", "ac_memoir_out", "Publish your memoirs", { age = 50 }, { stats = { intelligence = 1, charisma = 1 }, title = "Memoirist" } },
+	{ "shop", 7, "The Regulars", "Open a quiet shop of your own and get to know its regulars.", "ac_shop_known", "Know your shop's regulars", { age = 45 }, { stats = { charisma = 2 }, title = "Shopkeeper" } },
+}
+for _, l in LIFE do
+	Q({ id = "s_lf_" .. l[1], kind = "side", arc = "life", band = l[2], title = l[3], text = l[4],
+		goals = { G("flag", l[5], 1, l[6]) }, open = l[7], reward = l[8] })
+end
 
 -- ── derived: titles (name -> the quest that gives it), by id ───────────────────────────
 D.byId = {}

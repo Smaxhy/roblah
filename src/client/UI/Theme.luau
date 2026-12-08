@@ -220,6 +220,16 @@ STYLES.hunter = {
 		newFile = "A new life",
 		closeFile = "Record closed",
 		release = "File the record",
+		-- the kit's words in the Hunter world's voice: friends who play together are a team
+		-- (the party is the NPCs who fight beside you), expeditions are raids
+		crew = "team",
+		Crew = "Team",
+		captain = "leader",
+		Captain = "Leader",
+		expedition = "raid",
+		Expedition = "Raid",
+		guide = "Guide",
+		archive = "Association Archive",
 	},
 	-- how an event card is dressed, by theme (Theme.cardThemes), in the dark
 	cardThemes = {

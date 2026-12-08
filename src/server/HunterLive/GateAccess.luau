@@ -261,11 +261,11 @@ function GateAccess.install(S: any): any
 		end
 		local acc = G.access(sim, life, a.inc)
 		if not acc.ok or (acc.route ~= "licence" and acc.route ~= "guild" and acc.route ~= "contract") then
-			return { ok = false, error = "You can only ask your crew into a Gate you hold the licence to, or your guild's." }
+			return { ok = false, error = S.say("You can only ask your crew into a Gate you hold the licence to, or your guild's.") }
 		end
 		local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(player.UserId)
 		if not crew then
-			return { ok = false, error = "You're not in a crew." }
+			return { ok = false, error = S.say("You're not in a crew.") }
 		end
 		local targets = {}
 		for _, m in crew.members do
@@ -274,7 +274,7 @@ function GateAccess.install(S: any): any
 			end
 		end
 		if uid and #targets == 0 then
-			return { ok = false, error = "You can only ask your own crew." }
+			return { ok = false, error = S.say("You can only ask your own crew.") }
 		end
 		local asked = {}
 		for _, m in targets do
@@ -294,7 +294,7 @@ function GateAccess.install(S: any): any
 				local oacc = G.access(sim, otherLife, inc)
 				local alert = G.addAlert(otherLife, {
 					kind = "invite",
-					title = string.format("CREW INVITE · %s-rank", LETTERS[math.clamp(inc.readRank or 1, 1, 6)]),
+					title = string.format(S.say("CREW INVITE · %s-rank"), LETTERS[math.clamp(inc.readRank or 1, 1, 6)]),
 					text = string.format("%s asked you in on the Gate at %s, %s.", player.DisplayName, tostring(inc.placeName), tostring(inc.city)),
 					tone = "good", action = if not oacc.ok then "none" elseif a.live then "go" else "raid", access = oacc, inc = inc,
 					rank = inc.readRank, gateKind = inc.kind, live = a.live,
@@ -304,7 +304,7 @@ function GateAccess.install(S: any): any
 			end
 		end
 		if #asked == 0 then
-			return { ok = false, error = "Nobody from your crew is here, or living a life right now." }
+			return { ok = false, error = S.say("Nobody from your crew is here, or living a life right now.") }
 		end
 		return { ok = true, toast = "Asked " .. table.concat(asked, ", ") .. " in." }
 	end
@@ -665,7 +665,7 @@ function GateAccess.live(GA: any, L: any)
 				local acc = G.access(sim, life, li)
 				local a = G.addAlert(life, {
 					kind = "licence", live = true, title = string.format("LICENCE WON · %s", rw),
-					text = string.format("You hold the licence for the Gate at %s (%d million won). Go to it and walk in; your crew can come too.", tostring(lot.place), lot.paid),
+					text = string.format(S.say("You hold the licence for the Gate at %s (%d million won). Go to it and walk in; your crew can come too."), tostring(lot.place), lot.paid),
 					tone = "good", action = if acc.ok then "go" else "none", access = acc, inc = li, rank = lot.rank, gateKind = inc.kind, owner = "you",
 				})
 				pcall(S.pushTo, p, { toast = a.title .. ": " .. a.text, gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true }, guilds = GA.view(p, life) })
@@ -679,7 +679,7 @@ function GateAccess.live(GA: any, L: any)
 						local oi = lifeInc(olife, inc)
 						ogd.invites[oi.key] = { from = p.DisplayName, year = olife.year }
 						local oacc = G.access(sim, olife, oi)
-						local oa = G.addAlert(olife, { kind = "invite", live = true, title = "CREW INVITE · " .. rw, text = string.format("%s won the licence for the Gate at %s and asked the crew in.", p.DisplayName, tostring(lot.place)), tone = "good", action = if oacc.ok then "go" else "none", access = oacc, inc = oi, rank = lot.rank, gateKind = inc.kind })
+						local oa = G.addAlert(olife, { kind = "invite", live = true, title = S.say("CREW INVITE · ") .. rw, text = string.format(S.say("%s won the licence for the Gate at %s and asked the crew in."), p.DisplayName, tostring(lot.place)), tone = "good", action = if oacc.ok then "go" else "none", access = oacc, inc = oi, rank = lot.rank, gateKind = inc.kind })
 						pcall(S.pushTo, op, { toast = oa.title .. ": " .. oa.text, gateAlert = { id = oa.id, title = oa.title, text = oa.text, tone = oa.tone, action = oa.action, live = true } })
 					end
 				end

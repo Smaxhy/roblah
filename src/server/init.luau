@@ -213,6 +213,11 @@ function Server.start()
 	for _, id in (Content.approaches and Content.approaches.order) or {} do
 		info.approaches[id] = Content.approaches[id].name
 	end
+	-- (a pack's own words for the kit's, in what the server says: BitLeveling's crew is a team
+	-- with a leader, its expeditions raids. Engine/Sim:say, pack.kitWords)
+	local function say(text: any): any
+		return sim:say(text)
+	end
 	-- the difficulties a life can be started on (the start screen)
 	if Content.difficulties then
 		info.difficulties = { default = Content.difficulties.default, list = {} }
@@ -1074,7 +1079,7 @@ function Server.start()
 		end
 		local crew = Crews.crewOf(player.UserId)
 		if crew and #crew.members > 1 then
-			return { ok = false, error = "You're in a crew. The captain proposes expeditions from the Crew screen." }
+			return { ok = false, error = say("You're in a crew. The captain proposes expeditions from the Crew screen.") }
 		end
 		return lifeAction(player, session, function(life)
 			return sim:startExpedition(life, payload.id)
@@ -1484,6 +1489,7 @@ function Server.start()
 		Avatar = Avatar,
 		canUseCosmetic = canUseCosmetic,
 		lifeResponse = lifeResponse,
+		say = say,
 		WorldEvents = WorldEvents,
 		City = City,
 	}

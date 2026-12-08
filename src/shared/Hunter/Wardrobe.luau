@@ -29,8 +29,11 @@
 		                                                    uniform worn whole when the pool has
 		                                                    none of the kind asked for
 		(Looks.forPerson(id, base, { mixed = true, ... }) comes here)
-		Wardrobe.basics(seed) -> { basic }                  the creator's Basic shelf: simple mixes,
-		                                                    a few per class and some civilians
+		Wardrobe.basics(seed) -> { basic }                  basic looks: simple mixes, a few per
+		                                                    class and some civilians
+		Wardrobe.basicFor(cat, seed) -> basic               one for a class (or "civilian"): a new
+		                                                    character's first outfit, the creator's
+		                                                    RANDOM
 		Wardrobe.applyBasic(look, basic) -> look            wear one (who you are stays)
 ]]
 
@@ -336,65 +339,82 @@ function Wardrobe.dress(id: any, opts: any?, base: any?): (any, string)
 	return look, sig
 end
 
--- ── the creator's Basic shelf ──
--- simple mixes: three for each class (their E- and D-rank pieces) and four civilians; `seed`
--- shuffles them (the shelf's shuffle button)
+-- ── basic looks ──
+-- simple mixes of what the game's people wear (their E- and D-rank pieces, or a civilian's): a
+-- new character starts in one (server/HunterLive), and the creator's RANDOM deals one with a new
+-- face. Wardrobe.basics(seed) is a whole set of them: three for each class and four civilians;
+-- `seed` deals new ones.
 Wardrobe.BASIC_PER_CLASS = 3
 Wardrobe.BASIC_CIVILIANS = 4
 local function optionName(list: string, id: any): string?
 	local o = Looks.find(list, id)
 	return if o and id ~= "none" then o.name else nil
 end
+-- one basic look: `cat` a class id or "civilian", `i` which of the set (a class's first is
+-- E-rank pieces, the rest D-rank); `topsOn` (a set's tops so far) keeps a set's tops apart
+local function makeBasic(pool: any, s: number, cat: string, i: number, topsOn: { [string]: boolean }?): any
+	local civilian = cat == "civilian" or not Looks.find("CLASSES", cat)
+	local opts = if civilian then { civilian = true } else { class = cat, rank = if i == 1 then 1 else 2 }
+	local key = string.format("basic:%d:%s:%d", s, if civilian then "civilian" else cat, i)
+	local look
+	for attempt = 0, 15 do
+		look = (dressOnce(if attempt > 0 then key .. "#" .. attempt else key, opts, pool, true))
+		if not pool.outfits[outfitKey(look)] and (not (topsOn and topsOn[tostring(look.top)]) or attempt >= 12) then
+			break
+		end
+	end
+	if topsOn then
+		topsOn[tostring(look.top)] = true
+	end
+	local outfit = { accessories = table.clone(look.accessories or {}) }
+	for _, f in Wardrobe.OUTFIT_FIELDS do
+		outfit[f] = look[f]
+	end
+	-- (what it is, in a few words)
+	local words = {}
+	for _, w in { optionName("TOPS", look.top), optionName("BOTTOMS", look.bottom), optionName("SHOES", look.shoes), optionName("ARMOR", look.armor), optionName("BACK", look.back) } do
+		if w and #words < 3 then
+			table.insert(words, w)
+		end
+	end
+	local id = if civilian then "civilian" else cat
+	local catDef = Looks.find("CATEGORIES", id)
+	return {
+		id = key,
+		cat = id,
+		name = string.format("%s Basic %d", if catDef then catDef.name else id, i),
+		desc = table.concat(words, ", ") .. ".",
+		look = outfit,
+	}
+end
 function Wardrobe.basics(seed: number?): { any }
 	local pool = Wardrobe.pool()
 	local s = math.floor(tonumber(seed) or 1)
 	local out = {}
-	-- (a shelf's looks each in a top of their own, where the pool has enough)
-	local topsOn: { [string]: { [string]: boolean } } = {}
-	local function add(cat: string, i: number, opts: any)
-		local key = string.format("basic:%d:%s:%d", s, cat, i)
-		topsOn[cat] = topsOn[cat] or {}
-		local look
-		for attempt = 0, 15 do
-			look = (dressOnce(if attempt > 0 then key .. "#" .. attempt else key, opts, pool, true))
-			if not pool.outfits[outfitKey(look)] and (not topsOn[cat][tostring(look.top)] or attempt >= 12) then
-				break
-			end
-		end
-		topsOn[cat][tostring(look.top)] = true
-		local outfit = { accessories = table.clone(look.accessories or {}) }
-		for _, f in Wardrobe.OUTFIT_FIELDS do
-			outfit[f] = look[f]
-		end
-		-- (its card: what it is, in a few words)
-		local words = {}
-		for _, w in { optionName("TOPS", look.top), optionName("BOTTOMS", look.bottom), optionName("SHOES", look.shoes), optionName("ARMOR", look.armor), optionName("BACK", look.back) } do
-			if w and #words < 3 then
-				table.insert(words, w)
-			end
-		end
-		local catDef = Looks.find("CATEGORIES", cat)
-		table.insert(out, {
-			id = key,
-			cat = cat,
-			name = string.format("%s Basic %d", if catDef then catDef.name else cat, i),
-			desc = table.concat(words, ", ") .. ".",
-			look = outfit,
-		})
-	end
+	-- (a set's looks each in a top of their own, where the pool has enough)
 	for _, cls in Looks.CLASSES do
+		local topsOn = {}
 		for i = 1, Wardrobe.BASIC_PER_CLASS do
-			add(cls.id, i, { class = cls.id, rank = if i == 1 then 1 else 2 })
+			table.insert(out, makeBasic(pool, s, cls.id, i, topsOn))
 		end
 	end
+	local civTops = {}
 	for i = 1, Wardrobe.BASIC_CIVILIANS do
-		add("civilian", i, { civilian = true })
+		table.insert(out, makeBasic(pool, s, "civilian", i, civTops))
 	end
 	return out
 end
+-- one basic look for a class (or "civilian", or nil: a civilian), dealt by `seed`: the same seed
+-- deals the same look
+function Wardrobe.basicFor(cat: string?, seed: number?): any
+	local pool = Wardrobe.pool()
+	local s = math.floor(tonumber(seed) or 1)
+	local civilian = cat == nil or cat == "civilian" or not Looks.find("CLASSES", cat)
+	local n = if civilian then Wardrobe.BASIC_CIVILIANS else Wardrobe.BASIC_PER_CLASS
+	return makeBasic(pool, s, if civilian then "civilian" else cat :: string, s % n + 1)
+end
 
--- wear a Basic look: its whole outfit (like a preset: anything it doesn't name comes off), who
--- you are stays
+-- wear a basic look: its whole outfit (anything it doesn't name comes off), who you are stays
 function Wardrobe.applyBasic(look: any, basic: any): any
 	local out = table.clone(look)
 	for k, v in Looks.OUTFIT_BLANK do

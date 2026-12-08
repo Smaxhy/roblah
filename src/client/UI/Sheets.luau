@@ -539,7 +539,7 @@ function Sheets.district(ctx, layer: Instance)
 		onClick = function()
 			sheet.close()
 			task.delay(0.25, function()
-				Sheets.wardPicker(ctx, layer, { title = "The City", currentId = life.district.id })
+				Sheets.wardPicker(ctx, layer, { title = if Theme.isHunter() then "Where to live" else "The City", currentId = life.district.id })
 			end)
 		end,
 	})
@@ -704,7 +704,7 @@ function Sheets.gearContent(ctx, content, refresh, layer)
 		end
 	end
 	local shopButton = Kit.button({
-		text = "Visit a workshop",
+		text = if Theme.isHunter() then "Visit a shop" else "Visit a workshop",
 		style = "primary",
 		size = UDim2.new(1, 0, 0, 44),
 		order = nextOrder(),
@@ -723,7 +723,7 @@ function Sheets.shop(ctx, layer: Instance)
 	if okA and Arsenal then
 		return Arsenal.shop(ctx, layer)
 	end
-	local sheet = Sheets.open(layer, "Workshop")
+	local sheet = Sheets.open(layer, if Theme.isHunter() then "Shop" else "Workshop")
 	local function fill()
 		clear(sheet.content)
 		local life = ctx.state.life
@@ -858,7 +858,7 @@ function Sheets.market(ctx, layer: Instance, marketId: string)
 		end
 		if (m.unseen or 0) > 0 then
 			Kit.text({
-				Text = string.format("%d more thing%s turn up here in other years, or when the City is going through something.", m.unseen, if m.unseen == 1 then "" else "s"),
+				Text = string.format("%d more thing%s turn up here in other years, or when the " .. (if Theme.isHunter() then "world" else "City") .. " is going through something.", m.unseen, if m.unseen == 1 then "" else "s"),
 				FontFace = F.serifItalic,
 				TextSize = 12,
 				TextColor3 = C.faint,
@@ -1458,7 +1458,8 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 	end
 	for i, name in TABS do
 		local b = Kit.button({
-			text = name,
+			-- (the Hunter style's ledger of past lives is its Records)
+			text = if name == "Ledger" and Theme.isHunter() then "Records" else name,
 			style = "secondary",
 			size = UDim2.new(0, 68, 0, 34),
 			order = i,

@@ -1897,6 +1897,10 @@ function WorldSfx.loop(name: string, at: any?, opts: any?): any?
 		end
 	end
 	handle.Destroy = handle.stop
+	-- (false once the loop has let go of its place: stopped, or its holder destroyed and pruned)
+	function handle.isActive(_self: any): boolean
+		return not entry.gone
+	end
 	function handle.setVolume(_self: any, v: number)
 		pcall(function()
 			s.Volume = entry.baseVolume * v
