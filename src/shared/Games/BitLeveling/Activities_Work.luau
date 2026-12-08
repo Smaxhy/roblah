@@ -19,7 +19,7 @@ end
 -- ── side gigs and jobs ──
 add({ id = "ac_gig_editor", category = "work", icon = "act.laptop", name = "Edit raid videos", desc = "Cut Hunter footage for a video channel.", minAge = 16, maxAge = 55, cooldown = 1,
 	result = { money = { 1, 3 }, intelligence = { 0, 1 }, log = { "Your edit of a goblin raid got a million views.", "You cut ten hours of footage into three exciting minutes." } } })
-add({ id = "ac_gig_cleanup", category = "work", icon = "act.shovel", name = "Gate cleanup crew", desc = "Haul rubble after a raid. Hard work, good pay.", minAge = 18, maxAge = 55, cooldown = 1,
+add({ id = "ac_gig_cleanup", category = "work", icon = "act.shovel", name = "Gate cleanup shift", desc = "Haul rubble after a raid. Hard work, good pay.", minAge = 18, maxAge = 55, cooldown = 1,
 	result = { money = { 2, 4 }, strength = { 1, 2 }, vitality = { -3, -1 }, log = { "You hauled rubble until the street looked like a street again.", "You found a tiny crystal in the rubble and handed it in." } } })
 add({ id = "ac_gig_translate", category = "work", icon = "act.globe", name = "Translate raid reports", desc = "Foreign Gate reports need clear words.", minAge = 18, cooldown = 1, when = { min = { intelligence = 40 } },
 	result = { money = { 2, 3 }, intelligence = { 1, 2 }, log = "You translated a Tokyo raid report before lunch." } })
