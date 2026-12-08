@@ -686,6 +686,10 @@ local function info(d: any): any
 		tier = math.clamp(tonumber(d.tier) or (Abilities.byId[d.ability] and Abilities.byId[d.ability].tier) or 1, 1, 6),
 	}
 	I.to = v3(d.to, at + dir * math.min(I.range, 30))
+	-- (v-flash) the move's element, and how many impact beats and marks this one has drawn
+	I.el = tostring(d.element or I.def.element or "mana")
+	I.slot = d.slot or I.def.slot
+	I.beats, I.decals, I.cine = 0, 0, false
 	I.targets = {}
 	for _, t in d.targets or {} do
 		table.insert(I.targets, v3(t))
@@ -2122,6 +2126,103 @@ local function many(I: any, n: number): number
 	return math.max(1, math.floor(n * (0.7 + I.tier * 0.12) + 0.5))
 end
 
+-- ══ (v-flash) THE THREE BEATS over every move (client/CombatFx's flash layer, pooled Neon) ══
+-- the wind-up (SkillFx.cast): a glyph circle turning at the feet (and one standing in front for
+-- a big move), the element drawn in to the hands, a charge swelling on the weapon
+-- the release (SkillFx.play): a white-hot burst at the hands, a ring off the feet, a quick
+-- glyph for a move with no wind-up
+-- the impact (wherever it lands): a core flash, the element's own shapes (fire's flames, frost's
+-- shards, lightning's forks...), a ring across the ground, a mark left on it (scorch, ice,
+-- cracks, a sigil...), needles of light. An S-rank move or an ultimate (G) adds the cinematic:
+-- the screen's flash, the camera's punch and a slow-mo beat (CombatFx.cinematic).
+-- Bigger and brighter by tier (E 1 .. S 6). Light and shapes only: never gore.
+local function big(I: any): boolean
+	return I.tier >= 6 or I.slot == "G"
+end
+local function beatCap(I: any): number
+	return if I.tier >= 5 then 4 else 3
+end
+local function cinematic(I: any, at: Vector3)
+	if I.cine or not big(I) then
+		return
+	end
+	I.cine = true
+	pcall(CombatFx.cinematic, at, I.pal.core, { mine = I.me, ult = I.slot == "G", floor = I.floor, tier = I.tier })
+end
+local function impactBeat(I: any, at: Vector3, strength: number?)
+	if I.beats >= beatCap(I) then
+		return
+	end
+	I.beats += 1
+	local first = I.beats == 1
+	local k = math.clamp(strength or 1, 0.5, 1.8) * (0.55 + I.tier * 0.15)
+	local g = I.ground(at)
+	pcall(function()
+		CombatFx.coreFlash(at, I.pal.core, 0.9 * k, 0.16 + I.tier * 0.015)
+		CombatFx.elementBurst(at, I.el, k, { floor = I.floor, dir = I.dir })
+		if I.beats <= 2 then
+			CombatFx.shockRing(g, I.pal.core, (2 + I.tier * 0.8) * k, { dur = 0.36 + I.tier * 0.02, width = 0.2 + I.tier * 0.06, thick = 0.06 })
+		end
+		if first and I.tier >= 3 then
+			CombatFx.shockRing(g, WHITE:Lerp(I.pal.glow, 0.5), (1.2 + I.tier * 0.5) * k, { dur = 0.26, width = 0.18, thick = 0.05, delay = 0.05 })
+		end
+		if I.decals < (if I.tier >= 5 then 2 else 1) and CombatFx.decal(g, I.el, (1.2 + I.tier * 0.45) * k, 1 + I.tier * 0.3) then
+			I.decals += 1
+		end
+		CombatFx.needles(at, I.pal.glow, 3 + I.tier, { len = 1.2 * k, speed = 4 * k, width = 0.08 + I.tier * 0.01, dur = 0.22 })
+	end)
+	if first then
+		cinematic(I, at)
+	end
+end
+SkillFx.impactBeat = impactBeat
+-- the hands, where a move is loosed (the caster's own, if this client sees them)
+local function handsOf(I: any): Vector3
+	return I.caster() + Vector3.new(0, 1.2, 0) + I.dir * 1.2
+end
+local castAt: { [string]: number } = {}
+local function releaseBeat(d: any, I: any)
+	local hands = handsOf(I)
+	local feet = I.ground(I.at)
+	local key = tostring(d.player) .. ":" .. tostring(d.ability)
+	local wound = castAt[key] ~= nil and os.clock() - castAt[key] < 3
+	castAt[key] = nil
+	pcall(function()
+		CombatFx.coreFlash(hands, I.pal.core, 0.55 + I.tier * 0.17, 0.16)
+		CombatFx.needles(hands, I.pal.glow, 2 + I.tier, { dir = I.dir, spread = 0.55, len = 1, speed = 3.5, width = 0.07, dur = 0.18 })
+		if I.tier >= 2 then
+			CombatFx.shockRing(feet, I.pal.glow, 2 + I.tier * 0.55, { dur = 0.32, width = 0.16 + I.tier * 0.03, thick = 0.05 })
+		end
+		if not wound then
+			-- (a move with no wind-up still opens its circle, for a blink)
+			CombatFx.glyph(feet, I.pal.core, 1.6 + I.tier * 0.35, 0.4, { spin = 0.9 })
+		end
+		CombatFx.light(hands, I.pal.core, 3 + I.tier, 6, 10 + I.tier * 2, 0.3)
+	end)
+end
+-- when a move lands, for the impact beat a move draws no flourish of its own for (most signature
+-- moves): where (its targets, where it was aimed, or round the caster) and after how long
+local SELF_SHAPES = { nova = true, shockwave = true, aura = true, haste = true, dome = true, ward = true, renew = true, cleanse = true, taunt = true, motes = true, orbit = true, field = true }
+local function landing(d: any, I: any): ({ Vector3 }, number)
+	local shape = I.def.shape or d.shape
+	local list = {}
+	for i, t in I.targets do
+		if i <= 3 then
+			table.insert(list, t)
+		end
+	end
+	if #list == 0 then
+		table.insert(list, if SELF_SHAPES[shape] or I.def.center == "self" then I.at else I.to)
+	end
+	local wait = 0.08
+	if I.def.kind == "projectile" then
+		wait = math.clamp((list[1] - I.at).Magnitude / (I.def.speed or 130), 0.05, 1.2)
+	elseif type(I.def.delay) == "number" then
+		wait = math.clamp(I.def.delay, 0.05, 1.5)
+	end
+	return list, wait
+end
+
 -- the element's flourish at a point
 local FLOURISH_EXTRA = { fire = "flame", frost = "flakes", lightning = "streaks", void = "inward", venom = "drips", wind = "swirl", mana = "runes", life = "leaves", holy = "motes", water = "drips", earth = "dust", physical = "sparks" }
 local function flourish(I: any, at: Vector3, strength: number?)
@@ -2188,6 +2289,8 @@ local function flourish(I: any, at: Vector3, strength: number?)
 	if extra then
 		pcall(CombatFx.puff, extra, CFrame.new(at), if extra == "swirl" or extra == "runes" then 1 else 8, if extra == "dust" then Color3.fromRGB(160, 140, 116) else pal.core, k)
 	end
+	-- (v-flash) and the impact beat over it
+	impactBeat(I, at, k)
 end
 local function landSound(I: any, at: Vector3, volume: number?)
 	local L = langOf(I)
@@ -3632,6 +3735,30 @@ function SkillFx.cast(d: any)
 		light(holder, I.pal.glow, 10 + I.tier * 2, 2)
 		-- (mana drawn in to the hands as it gathers)
 		local hands = I.at + Vector3.new(0, 1, 0)
+		-- (v-flash) the glyph turning at the feet (and standing in front for a big move), the element
+		-- drawn in to the hands, a charge swelling on the weapon
+		castAt[tostring(d.player) .. ":" .. tostring(d.ability)] = os.clock()
+		pcall(function()
+			CombatFx.glyph(g, I.pal.core, 2.2 + I.tier * 0.55, t + 0.2, { spin = 0.22 + I.tier * 0.05 })
+			if I.tier >= 4 or big(I) then
+				CombatFx.glyph(hands + I.dir * 1.6 + Vector3.new(0, 0.5, 0), I.pal.glow, 1 + I.tier * 0.2, t + 0.15, { normal = I.dir, spin = -0.7 })
+			end
+			CombatFx.gather(hands + Vector3.new(0, 0.3, 0), I.pal.glow, 6 + I.tier * 2, 3 + I.tier * 0.45, t)
+			local tip = hands + I.dir * 0.8 + Vector3.new(0, 0.4, 0)
+			local ch = d.player and ctx.characterOf(d.player)
+			if ch then
+				for _, a in ch:GetDescendants() do
+					if a:IsA("Attachment") and a.Name == "TrailTop" and a.Parent and a.Parent:IsA("BasePart") then
+						tip = (a.Parent.CFrame * a.CFrame).Position
+						break
+					end
+				end
+			end
+			CombatFx.charge(tip, I.pal.core, t, 0.6 + I.tier * 0.12)
+			if big(I) then
+				CombatFx.shockRing(g, I.pal.glow, 6 + I.tier, { r0 = 9 + I.tier, dur = t, width = 0.3, thick = 0.05, transparency = 0.3 })
+			end
+		end)
 		for k = 0, math.max(1, math.floor(t / 0.15)) - 1 do
 			task.delay(k * 0.15, function()
 				pcall(CombatFx.puff, "inward", CFrame.new(hands), 4 + I.tier, I.pal.glow, 0.6 + I.tier * 0.08)
@@ -3665,17 +3792,28 @@ function SkillFx.play(d: any): boolean
 	end
 	local I = info(d)
 	local now = { element = tostring(d.element or I.def.element or "arcane"), tier = I.tier, count = 0 }
+	releaseBeat(d, I)
 	soundNow = now
 	local ok, err = pcall(draw, d, I)
 	soundNow = nil
+	if ok then
+		-- (v-flash) a move that drew no flourish where it landed still lands: its impact beat
+		-- there when it gets there (and an S-rank or ultimate's cinematic with it)
+		local list, wait = landing(d, I)
+		task.delay(wait, function()
+			if I.beats == 0 then
+				for i, at in list do
+					impactBeat(I, at, if i == 1 then 1.1 else 0.8)
+				end
+			end
+			cinematic(I, list[1])
+		end)
+	end
 	if ok and I.me then
-		-- (your own big moves: the camera answers; an S-rank ultimate gets its impact frame)
+		-- (your own big moves: the camera answers; an S-rank or ultimate gets the cinematic)
 		pcall(function()
 			if I.tier >= 4 then
 				CombatFx.punch(1.2 + (I.tier - 3) * 1.1)
-			end
-			if I.tier >= 6 and (I.def.slot == "G" or d.slot == "G") then
-				CombatFx.impactFrame("white")
 			end
 		end)
 	end
