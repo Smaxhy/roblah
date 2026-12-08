@@ -650,8 +650,10 @@ check(afterSiren == during - 1 and humStillFading and hum.sound.Parent == nil an
 	"stopping them lets go of their place (the siren at once, the hum after its fade)")
 local hum2 = WorldSfx.gate("hum", part)
 part:Destroy()
-WorldSfx.play("blade.swish", spot)
-check(hum2 and hum2.sound.Parent == nil and WorldSfx.activeCount() <= activeBefore + 1, "a loop whose Gate is destroyed lets go of its place too")
+local heldBefore = WorldSfx.activeCount()
+WorldSfx.play("blade.swish", spot) -- (the next sound prunes the ones whose holder went away)
+-- (asked of the loop itself: a count would also see the one-shots that start and end around it)
+check(hum2 and hum2.sound.Parent == nil and hum2:isActive() == false and heldBefore >= 1, "a loop whose Gate is destroyed lets go of its place too")
 local panic = WorldSfx.city("panic", spot, { duration = 3 })
 mark = #played
 runFor(4)
