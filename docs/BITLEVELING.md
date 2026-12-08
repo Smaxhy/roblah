@@ -2097,6 +2097,20 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
     buttons in the top-left corner. On a phone each pill is an icon (a book, a bell, a bag, a
     lock) and a count, with its name as a tip.
   - `lune run tools/ui/screens -- --png --states creator-clothes` draws the clothes step.
+- **On a computer** the same screens use the wide screen and the keys:
+  - **Layout:** the life screen is three panes (you, the story, the tabs). The life creator is
+    the figure beside the steps. Birth puts its cards two by two. The menu's NEW LIFE page is
+    only as tall as what is on it, its top level with the tiles.
+  - **Keys** (`client/UI/Keys.luau`, shown only with a keyboard and a pointer): SPACE is
+    +1 YEAR. 1, 2, 3... take an event card's choices, with the number on each choice's icon.
+    ESC closes the sheet on top, then the drawer (as a pad's B does), with an ESC cap beside the
+    sheet's X.
+  - **Hover and press:** every button lifts on hover and gives under a press (`UI/Motion`).
+    This covers the menu's tiles and pages, the creator's steps, the DO entries and the story
+    cards. Sheets slide up, cards and toasts pop, and a DO section's entries fade in as it
+    opens. Under Reduced motion all of this lands at once.
+  - **Depth:** a Hunter panel is lit from above with a faint inner edge inside its mana outline
+    (`Kit.inner`).
 - **Phone and desktop:** `lune run tools/ui/screens -- --png` draws every screen at both sizes,
   and `docs/images/ui_*.png` are before-and-after pairs. On a phone the title menu is one
   column, and the party sheet, a person's profile, the character creator and the market stack

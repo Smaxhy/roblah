@@ -106,17 +106,36 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	Kit.tween(fileLine, 0.5, { TextTransparency = 0 })
 	sfx("reroll")
 
+	-- (a computer's wide screen: the reels two by two in a wider block, not one long thin column)
+	local wide = false
+	pcall(function()
+		wide = hunter and (layer :: any).AbsoluteSize.X >= 900
+	end)
 	local column = new("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.2),
+		Position = UDim2.fromScale(0.5, if wide then 0.22 else 0.2),
 		Size = UDim2.new(0.86, 0, 0.62, 0),
 		ZIndex = 51,
 		Parent = root,
-	}, { new("UISizeConstraint", { MaxSize = Vector2.new(620, math.huge) }), Kit.list(8) })
+	}, { new("UISizeConstraint", { MaxSize = Vector2.new(if wide then 920 else 620, math.huge) }), Kit.list(if wide then 12 else 8) })
+	local reels: Frame = column
+	if wide then
+		reels = new("Frame", {
+			Name = "Reels",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 1,
+			ZIndex = 51,
+			Parent = column,
+		}, {
+			new("UIGridLayout", { CellSize = UDim2.new(0.5, -6, 0, 84), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+	end
 
 	local function reelRow(order: number, label: string)
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = order, ZIndex = 51, Parent = column })
+		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = order, ZIndex = 51, Parent = reels })
 		local edge: Frame? = nil
 		if hunter then
 			-- each reel on a lit card, a bar down its left edge that lights in what it lands on
@@ -150,12 +169,12 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		})
 		local value = new("TextLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, if hunter then 16 else 15),
-			Size = UDim2.new(1, 0, 0, 28),
+			Position = UDim2.fromOffset(0, if wide then 20 elseif hunter then 16 else 15),
+			Size = UDim2.new(1, 0, 0, if wide then 32 else 28),
 			Text = "",
 			RichText = true,
 			FontFace = if hunter then F.title else F.display,
-			TextSize = 26,
+			TextSize = if wide then 30 else 26,
 			TextColor3 = C.text,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -164,7 +183,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		})
 		local sub = new("TextLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, if hunter then 44 else 43),
+			Position = UDim2.fromOffset(0, if wide then 52 elseif hunter then 44 else 43),
 			Size = UDim2.new(1, 0, 0, 14),
 			Text = "",
 			FontFace = F.serif,
@@ -300,13 +319,13 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 
 	-- the name, last (Hunter style: a card of its own under the reels, the name set heavy)
 	if hunter then
-		local card = new("Frame", { Name = "NameCard", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 96), LayoutOrder = 99, ZIndex = 51, Parent = column })
+		local card = new("Frame", { Name = "NameCard", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if wide then 110 else 96), LayoutOrder = 99, ZIndex = 51, Parent = column })
 		local cap = Kit.caps({ Text = "Your name", FontFace = F.display, TextSize = 11, TextColor3 = C.accent, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 14), TextTransparency = 1, ZIndex = 52, Parent = card })
 		local big = new("TextLabel", {
 			Name = "Name",
 			BackgroundTransparency = 1,
 			Position = UDim2.fromOffset(0, 34),
-			Size = UDim2.new(1, 0, 0, 46),
+			Size = UDim2.new(1, 0, 0, if wide then 58 else 46),
 			Text = string.upper(Format.escape((life.first or "") .. " " .. (life.last or ""))),
 			FontFace = F.title,
 			TextScaled = true,
@@ -314,9 +333,9 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			TextTransparency = 1,
 			ZIndex = 52,
 			Parent = card,
-		}, { new("UITextSizeConstraint", { MaxTextSize = 42, MinTextSize = 18 }) })
+		}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 54 else 42, MinTextSize = 18 }) })
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 200, 255)), Parent = big })
-		local rule = new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 86), Size = UDim2.fromOffset(0, 2), ZIndex = 52, Parent = card }, { Kit.round() })
+		local rule = new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if wide then 100 else 86), Size = UDim2.fromOffset(0, 2), ZIndex = 52, Parent = card }, { Kit.round() })
 		Kit.tween(cap, 0.4, { TextTransparency = 0 })
 		Kit.tween(big, 0.45, { TextTransparency = 0 })
 		Kit.tween(rule, 0.6, { Size = UDim2.fromOffset(140, 2) }, Enum.EasingStyle.Quart)

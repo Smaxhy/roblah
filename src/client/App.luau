@@ -588,6 +588,24 @@ function App.start()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.ButtonB)
+	-- (a computer) Esc does the same: the sheet on top goes, then the drawer
+	UserInputService.InputBegan:Connect(function(input)
+		if input.KeyCode ~= Enum.KeyCode.Escape then
+			return
+		end
+		local okBox, box = pcall(function()
+			return UserInputService:GetFocusedTextBox()
+		end)
+		if okBox and box ~= nil then
+			return
+		end
+		local top = Sheets.stack[#Sheets.stack]
+		if top then
+			top()
+		elseif side.drawer and side.drawer.isOpen then
+			side:closeDrawer()
+		end
+	end)
 	Sheets.focus = function(panel: Instance)
 		if not UserInputService.GamepadEnabled then
 			return

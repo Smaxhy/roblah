@@ -12,6 +12,7 @@ local Format = require(script.Parent.Format)
 local AvatarView = require(script.Parent.AvatarView)
 local Emblem = require(script.Parent.Emblem)
 local Tip = require(script.Parent.Tip)
+local Keys = require(script.Parent.Keys)
 local Feed = require(script.Parent.Feed)
 local HunterUi = require(script.Parent.HunterUi)
 
@@ -626,6 +627,10 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		Kit.raise(icon, 4)
 	else
 		new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "›", FontFace = F.display, TextSize = 24, TextColor3 = if dark then C.text else C.ink, TextTransparency = fade, ZIndex = 4, Parent = badge })
+	end
+	-- (a computer: the number key that takes it, on the badge's corner; EventCard.show numbers them)
+	if choice.enabled and hunter and Keys.shown() then
+		Keys.cap("", { Name = "KeyCap", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 5, 1, 5), Visible = false, ZIndex = 6, Parent = badge })
 	end
 
 	local oddsW = if clash then (if hunter then 64 else 70) else 0
@@ -1442,6 +1447,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 
 	local openPicker = nil
+	local pressers = {}
 	for i, choice in pending.choices do
 		local btn = choiceButton(ctx, choices, choice, i * 2)
 		table.insert(allButtons, btn)
@@ -1458,7 +1464,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 				end
 			end
 		end
-		btn.Activated:Connect(function()
+		local function press()
 			if not choice.enabled or closed or committed then
 				return
 			end
@@ -1480,6 +1486,47 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 				end
 			else
 				commit(btn, choice.index, nil)
+			end
+		end
+		btn.Activated:Connect(press)
+		if choice.enabled then
+			table.insert(pressers, { btn = btn, press = press })
+		end
+	end
+	-- (a computer) 1, 2, 3...: the choices you can take, top to bottom, as the caps say
+	for n, it in pressers do
+		local badge = it.btn:FindFirstChild("Badge")
+		local cap: any = badge and badge:FindFirstChild("KeyCap")
+		if cap and n <= 9 then
+			cap.Text = tostring(n)
+			cap.Visible = true
+		end
+	end
+	local keyConn: RBXScriptConnection? = nil
+	if #pressers > 0 then
+		keyConn = game:GetService("UserInputService").InputBegan:Connect(function(input, processed)
+			local n = Keys.digit(input)
+			if not n or not Keys.free(processed) or closed or committed or not choices.Visible then
+				return
+			end
+			if not card.Parent then
+				if keyConn then
+					keyConn:Disconnect()
+				end
+				return
+			end
+			local it = pressers[n]
+			if it and it.btn.Parent and it.btn.Visible then
+				Motion.setPressed(it.btn, true)
+				task.delay(0.08, function()
+					Motion.setPressed(it.btn, false)
+				end)
+				it.press()
+			end
+		end)
+		card.Destroying:Connect(function()
+			if keyConn then
+				keyConn:Disconnect()
 			end
 		end)
 	end

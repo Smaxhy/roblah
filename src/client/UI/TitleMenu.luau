@@ -61,6 +61,20 @@ local function sfx(name: string, opts: any?)
 		pcall(uiSounds.play, name, opts)
 	end
 end
+-- (UI/Motion) the lift on hover, the squash under a press, a focus ring for a pad; none where it
+-- can't load
+local motionMod: any = nil
+local function lift(b: Instance)
+	if motionMod == nil then
+		local ok, mod = pcall(function()
+			return require((script.Parent :: any):FindFirstChild("Motion"))
+		end)
+		motionMod = if ok and type(mod) == "table" then mod else false
+	end
+	if motionMod and b:IsA("GuiButton") then
+		pcall(motionMod.attach, b, { hover = 1.03, press = 0.95 })
+	end
+end
 local function sounds(b: Instance, press: string?, hover: string?)
 	pcall(function()
 		if press then
@@ -70,6 +84,7 @@ local function sounds(b: Instance, press: string?, hover: string?)
 			b:SetAttribute("UiHover", hover)
 		end
 	end)
+	lift(b)
 end
 
 local C = {
@@ -471,15 +486,19 @@ function TitleMenu.show(parent: Instance, env: any): any
 			build(f :: any)
 			return
 		end
-		local f = make("Frame", { Name = "Page", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0.42, 40, 0.56, 0), Size = UDim2.fromScale(0.3, 0.66), BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, ZIndex = 12 }, host)
+		local f = make("Frame", { Name = "Page", AnchorPoint = Vector2.new(0, 0), Position = UDim2.new(0.42, 40, 0.19, 0), Size = UDim2.new(0.3, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, ZIndex = 12 }, host)
+		make("UISizeConstraint", { MinSize = Vector2.new(360, 0), MaxSize = Vector2.new(520, math.huge) }, f)
 		corner(f, 12)
 		stroke(f, C.mana, 0.5, 1.4)
 		make("UIPadding", { PaddingTop = UDim.new(0, 14), PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16), PaddingBottom = UDim.new(0, 14) }, f)
 		make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, f)
 		page = f
 		build(f)
-		f.Position = UDim2.new(0.42, 80, 0.56, 0)
-		tween(f, 0.25, { Position = UDim2.new(0.42, 40, 0.56, 0) })
+		-- (its top level with the tiles' top; it slides the last few pixels in as it fades up)
+		f.Position = UDim2.new(0.42, 80, 0.19, 0)
+		f.BackgroundTransparency = 1
+		tween(f, 0.25, { Position = UDim2.new(0.42, 40, 0.19, 0) }, Enum.EasingStyle.Quart)
+		tween(f, 0.2, { BackgroundTransparency = 0.12 })
 	end
 	local function bigButton(parent: Instance, order: number, text: string, color: Color3, onClick: () -> ()): TextButton
 		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = color, Text = text, TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 18, ZIndex = 14 }, parent)

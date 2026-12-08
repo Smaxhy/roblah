@@ -17,6 +17,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
 local Talent = require(script.Parent.Talent)
 local AvatarView = require(script.Parent.AvatarView)
@@ -492,6 +493,7 @@ function QuickStart.new(ctx, parent: Instance)
 				tabButtons[t.id].num = num
 				tabButtons[t.id].word = label
 			end
+			Motion.attach(b, { hover = 1.04, press = 0.94 })
 			b.Activated:Connect(function()
 				if tab ~= t.id then
 					tab = t.id
@@ -1061,6 +1063,7 @@ function QuickStart.new(ctx, parent: Instance)
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Parent = footer,
 		})
+		Motion.attach(talentChip, { hover = 1.02, press = 0.97 })
 		talentChip.Activated:Connect(function()
 			if tab ~= "sins" and tabButtons.sins then
 				tab = "sins"

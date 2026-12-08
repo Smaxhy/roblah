@@ -19,6 +19,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
 local Emblem = require(script.Parent.Emblem)
 local Tip = require(script.Parent.Tip)
@@ -347,6 +348,7 @@ local function build(info, head)
 	if not head.year then
 		-- it answers the pointer: there is more to read inside
 		local base = outer.BackgroundColor3
+		Motion.attach(outer, { hover = 1.006, press = 0.985 })
 		outer.MouseEnter:Connect(function()
 			outer.BackgroundColor3 = base:Lerp(Color3.new(1, 1, 1), 0.05)
 		end)

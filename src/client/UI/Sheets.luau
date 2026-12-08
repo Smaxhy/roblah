@@ -6,6 +6,7 @@
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
+local Keys = require(script.Parent.Keys)
 local Format = require(script.Parent.Format)
 local EventCard = require(script.Parent.EventCard)
 local DoTab = require(script.Parent.DoTab)
@@ -174,6 +175,14 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		onClick = close,
 	})
 	closeButton.Parent = header
+	-- (a computer) Esc closes it too (client/App): the key cap says so, beside the X
+	if Keys.shown() then
+		Keys.cap("ESC", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -44, 0.5, 0), ZIndex = 2, Parent = header })
+		local title = header:FindFirstChildOfClass("TextLabel")
+		if title then
+			title.Size = UDim2.new(1, -108, 1, 0)
+		end
+	end
 	tapOut.Activated:Connect(close)
 
 	local content = new("ScrollingFrame", {

@@ -250,6 +250,7 @@ local function tile(parent: Instance, order: number, opts)
 		Tip.attach(btn, opts.name, opts.tipBody)
 	end
 	if enabled and opts.onClick then
+		Motion.attach(btn, { hover = 1.02, press = 0.96 })
 		btn.MouseEnter:Connect(function()
 			Kit.tween(stroke, 0.1, { Color = C.accentHi, Transparency = 0 })
 		end)
@@ -694,6 +695,9 @@ local function drawSections(ctx, content: Instance, life, run: (any) -> (), cols
 			body.Visible = now
 			DoTab.open[cat] = now
 			Kit.tween(arrow, 0.15, { Rotation = if now then 0 else -90 })
+			if now then
+				Motion.slideIn(body, 0, 10)
+			end
 			if ctx.sfx then
 				ctx.sfx("tab")
 			end

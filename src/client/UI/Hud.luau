@@ -1606,6 +1606,17 @@ function Hud:buildLeft()
 	self.stageAge.frame.Parent = dial
 	self.stageDial = dial
 	local stageTap = new("TextButton", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "", ZIndex = 4, Parent = stage })
+	do
+		local edge = stage:FindFirstChildOfClass("UIStroke")
+		if edge then
+			stageTap.MouseEnter:Connect(function()
+				Kit.tween(edge, 0.12, { Color = C.accentHi })
+			end)
+			stageTap.MouseLeave:Connect(function()
+				Kit.tween(edge, 0.16, { Color = C.stroke })
+			end)
+		end
+	end
 	stageTap.Activated:Connect(function()
 		ctx.actions.openLife()
 	end)

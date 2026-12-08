@@ -315,6 +315,26 @@ function Kit.sheen(frame: GuiObject, strength: number?)
 	return holder
 end
 
+-- an inner edge: a hairline of light one pixel inside the outline, so a panel reads as a pane of
+-- glass with depth rather than a flat box (kept on the real edge, padding or not)
+function Kit.inner(frame: GuiObject, radius: number?, strength: number?)
+	local layer = new("Folder", { Name = "InnerLayer", Parent = frame })
+	local holder = new("Frame", { Name = "Inner", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = frame.ZIndex, Parent = layer })
+	new("Frame", {
+		Name = "Edge",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -4, 1, -4),
+		ZIndex = frame.ZIndex,
+		Parent = holder,
+	}, {
+		new("UICorner", { CornerRadius = UDim.new(0, math.max(0, (radius or Theme.sizes.corner) - 2)) }),
+		new("UIStroke", { Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 1 - (strength or 0.1), ApplyStrokeMode = Enum.ApplyStrokeMode.Border }),
+	})
+	overPadding(frame, holder)
+	return holder
+end
+
 -- a bar of color down a frame's left edge (on the real edge, padding or not)
 function Kit.edge(frame: GuiObject, color: Color3, width: number?)
 	local layer = new("Folder", { Name = "EdgeLayer", Parent = frame })
@@ -344,9 +364,12 @@ function Kit.panel(props, children, bracketColor: Color3?)
 	end
 	local frame = new("Frame", defaults, children)
 	if Theme.flags.glow then
-		-- a soft mana outline, the way the title's panels are drawn
+		-- a soft mana outline, the way the title's panels are drawn, and a faint inner edge
 		Kit.corner(Theme.sizes.corner).Parent = frame
 		Kit.stroke(C.accent, 1.2, 0.72).Parent = frame
+		if lit then
+			Kit.inner(frame, Theme.sizes.corner)
+		end
 	else
 		Kit.corner(3).Parent = frame
 		Kit.stroke(C.stroke, 1, 0.1).Parent = frame
