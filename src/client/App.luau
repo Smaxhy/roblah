@@ -338,7 +338,7 @@ function App.start()
 			ctx.hud:setBusy(false)
 		end
 		if not ok or type(res) ~= "table" then
-			toast("Lost the thread. Try again.")
+			toast(if Theme.isHunter() then "No answer. Try again." else "Lost the thread. Try again.")
 			return nil
 		end
 		state.lastError = nil
@@ -775,7 +775,7 @@ function App.start()
 	-- big moments: a stamped banner, sparks and a burst of hero music
 	local CELEBRATIONS = {
 		ambition = { title = "Ambition met", color = C.accentHi },
-		expedition = { title = "Expedition complete", color = C.strange },
+		expedition = { title = Theme.word("Expedition", "Expedition") .. " complete", color = C.strange },
 		purchase = { title = "Unlocked", color = Color3.fromRGB(255, 214, 120) },
 		quest = { title = "Quest", color = C.strange },
 	}
@@ -811,7 +811,7 @@ function App.start()
 				end
 				moment()
 			elseif e.kind == "episodeEnd" then
-				Celebrate.banner(ctx, toastColumn, { title = "Episode: " .. (e.title or ""), sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.4 })
+				Celebrate.banner(ctx, toastColumn, { title = (if Theme.isHunter() then "" else "Episode: ") .. (e.title or ""), sub = e.text, color = if e.color then Theme.rgb(e.color) else C.strange, hold = 3.4 })
 				moment()
 			elseif e.kind == "system" and e.tone == "good" and type(e.text) == "string" and string.sub(e.text, 1, 8) == "Promoted" then
 				Celebrate.banner(ctx, toastColumn, { title = "Promoted", sub = e.text, color = C.money })
@@ -1008,7 +1008,7 @@ function App.start()
 			end
 		end
 		if #titles > 0 then
-			Celebrate.banner(ctx, toastColumn, { title = "Archive", sub = "Added: " .. table.concat(titles, ", "), color = C.strange, hold = 2.6 })
+			Celebrate.banner(ctx, toastColumn, { title = Theme.word("archive", "Archive"), sub = "Added: " .. table.concat(titles, ", "), color = C.strange, hold = 2.6 })
 			side:markNew("more", #titles) -- (the Archive lives under MORE: its tab gets a badge)
 		end
 	end
@@ -1229,7 +1229,7 @@ function App.start()
 		end
 		if res.crewDone and res.crewDone.outcome ~= "success" then
 			Celebrate.banner(ctx, toastColumn, {
-				title = if res.crewDone.outcome == "fail" then "Expedition failed" else "Turned back",
+				title = if res.crewDone.outcome == "fail" then Theme.word("Expedition", "Expedition") .. " failed" elseif Theme.isHunter() then "Pulled out" else "Turned back",
 				sub = res.crewDone.name,
 				color = C.crimsonHi,
 			})
@@ -1334,7 +1334,7 @@ function App.start()
 			if res.waiting then
 				state.crew = res.crew or state.crew
 				hud:setCrewAge(state.crew and state.crew.age)
-				toast(res.toast or "Waiting for your crew.")
+				toast(res.toast or ("Waiting for your " .. Theme.word("crew", "crew") .. "."))
 				return
 			end
 			applyResponse(res)
@@ -1514,12 +1514,12 @@ function App.start()
 				table.insert(choices, copy)
 			end
 			if votes and votes.canForce then
-				table.insert(choices, { index = FORCE_PICK, label = "Go with the crew's picks", hint = tostring(votes.voted) .. " of " .. tostring(votes.total) .. " have picked.", enabled = true })
+				table.insert(choices, { index = FORCE_PICK, label = "Go with the " .. Theme.word("crew", "crew") .. "'s picks", hint = tostring(votes.voted) .. " of " .. tostring(votes.total) .. " have picked.", enabled = true })
 			end
 			if votes and votes.mine then
-				voteNote = "You've picked. Waiting for " .. (if votes.waitingOn and #votes.waitingOn > 0 then table.concat(votes.waitingOn, ", ") else "the crew") .. ". You can still change your pick."
+				voteNote = "You've picked. Waiting for " .. (if votes.waitingOn and #votes.waitingOn > 0 then table.concat(votes.waitingOn, ", ") else "the " .. Theme.word("crew", "crew")) .. ". You can still change your pick."
 			else
-				voteNote = "Everyone picks. The crew does what most of you pick; a tie goes the captain's way."
+				voteNote = "Everyone picks. The " .. Theme.word("crew", "crew") .. " does what most of you pick; a tie goes the " .. Theme.word("captain", "captain") .. "'s way."
 			end
 		end
 		-- (v0.13) a delve found in the world is drawn as a descent, and says how deep it is
@@ -1574,7 +1574,7 @@ function App.start()
 					actions.openCrew()
 				end)
 			else
-				toast("Your captain picks the expeditions.")
+				toast(if Theme.isHunter() then "Your team leader picks the raids." else "Your captain picks the expeditions.")
 			end
 			return
 		end
@@ -1648,7 +1648,7 @@ function App.start()
 				state.guide = res.guide
 				after(res.guide)
 			else
-				toast("The guidebook is stuck. Try again in a moment.")
+				toast(if Theme.isHunter() then "The guide didn't load. Try again in a moment." else "The guidebook is stuck. Try again in a moment.")
 				after(nil)
 			end
 		end)
@@ -2643,16 +2643,17 @@ function App.start()
 	local packTutorial = (ctx.info and ctx.info.tutorial) or {}
 	local statsLesson = packTutorial.stats or { title = "Four virtues", text = "Fortitude is your body, Prudence your mind, Temperance your calm, Justice your nerve. Sanity tilts every coin you flip: above zero you land heads more often, below zero less." }
 	local fightsLesson = packTutorial.fights or { title = "Fights and checks", text = "Most risks are a quick check of one virtue. Real fights use your discipline, and its status builds with every heads. Disciplines are taught by organisations: you'll find one, or it'll find you." }
+	local hunterTour = Theme.isHunter()
 	local TUTORIAL = {
-		{ target = function() return hud.header end, title = "Your file", text = "Who you are: name, age, where you live, and your money. Tap it to see your district." },
+		{ target = function() return hud.header end, title = if hunterTour then "Your record" else "Your file", text = if hunterTour then "Who you are: name, age, where you live, and your money." else "Who you are: name, age, where you live, and your money. Tap it to see your district." },
 		{ target = function() return hud.statsPanel end, title = statsLesson.title, text = statsLesson.text },
 		{ target = function() return hud.ageButton end, title = "Live a year", text = "Each press is a year. Things happen to you; some of them ask you to decide." },
-		{ target = function() return hud.activitiesButton end, title = "Spend your year", text = "You get a few actions a year: train, study, work, explore, take a trip. Today's City event is in here too." },
+		{ target = function() return hud.activitiesButton end, title = "Spend your year", text = if hunterTour then "You get a few actions a year: train, study, work, explore, take a trip." else "You get a few actions a year: train, study, work, explore, take a trip. Today's City event is in here too." },
 		{ target = function() return hud.lifeButton end, title = "Your life", text = "Career, people, gear, quests, friends. Climb a career all the way to the top, or don't." },
-		{ target = function() return hud.root:FindFirstChild("Nav") end, title = "Everything else", text = "Your story, your family, the City and who you know of in it, goals, your crew, rankings, and the guidebook: what everything does." },
+		{ target = function() return hud.root:FindFirstChild("Nav") end, title = "Everything else", text = if hunterTour then "Your story, your family, the city and who you know of in it, goals, your team, rankings, and the guide: what everything does." else "Your story, your family, the City and who you know of in it, goals, your crew, rankings, and the guidebook: what everything does." },
 		{ target = nil, title = fightsLesson.title, text = fightsLesson.text },
-		{ target = nil, title = "Stay alive", text = "The City kills people young. Heal at clinics, be indoors before 3:13, and don't take every fight." },
-		{ target = nil, title = "You're not alone", text = "Big deeds on this server go into the chronicle and turn up in other lives. Crews start lives together, age up together, and can duel." },
+		{ target = nil, title = "Stay alive", text = if hunterTour then "Gates kill people young. Heal when you're hurt, stay out of Gates above your rank, and don't take every fight." else "The City kills people young. Heal at clinics, be indoors before 3:13, and don't take every fight." },
+		{ target = nil, title = "You're not alone", text = if hunterTour then "Big deeds on this server go into the chronicle and turn up in other lives. Teams start lives together, age up together, and can duel." else "Big deeds on this server go into the chronicle and turn up in other lives. Crews start lives together, age up together, and can duel." },
 	}
 
 	function actions.startTutorial()
@@ -3018,8 +3019,8 @@ function App.start()
 			-- saying yes here is saying yes to that
 			local carry = type(inv.carry) == "table" and inv.carry or nil
 			local text = if inv.walk
-				then string.format("%s has gone into a Gate after %s. Go through after them and fight beside them in there.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "its boss"))
-				else string.format("%s is fighting %s. Every fighter chooses their own move, every turn.", tostring(inv.hostName or "Your crewmate"), tostring(inv.boss or "a boss"))
+				then string.format("%s has gone into a Gate after %s. Go through after them and fight beside them in there.", tostring(inv.hostName or (if Theme.isHunter() then "A teammate" else "Your crewmate")), tostring(inv.boss or "its boss"))
+				else string.format("%s is fighting %s. Every fighter chooses their own move, every turn.", tostring(inv.hostName or (if Theme.isHunter() then "A teammate" else "Your crewmate")), tostring(inv.boss or "a boss"))
 			if carry and type(carry.words) == "string" then
 				text ..= "\n\n" .. carry.words
 			end
@@ -3116,7 +3117,7 @@ function App.start()
 			local inv = payload.crewInvite
 			Prompt.show(modalColumn, {
 				title = "Join their lobby?",
-				text = inv.name .. " wants you in. You'd start new lives together, and can run expeditions as a crew.",
+				text = inv.name .. " wants you in. You'd start new lives together, and can run " .. Theme.word("expedition", "expedition") .. "s as a " .. Theme.word("crew", "crew") .. ".",
 				buttons = {
 					{ label = "Not now", style = "ghost", onClick = function()
 						task.spawn(actions.crewCall, "crewRespond", { userId = inv.userId, accept = false })
@@ -3149,7 +3150,7 @@ function App.start()
 			local proposal = state.crew.proposal
 			Prompt.show(modalColumn, {
 				title = "Ready to set out?",
-				text = "Your captain wants to go: " .. proposal.name .. ". " .. (proposal.desc or ""),
+				text = "Your " .. (if Theme.isHunter() then "team leader" else "captain") .. " wants to go: " .. proposal.name .. ". " .. (proposal.desc or ""),
 				buttons = {
 					{ label = "Not ready", style = "ghost", onClick = function()
 						task.spawn(actions.crewCall, "crewReady", { accept = false })

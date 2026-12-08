@@ -1031,6 +1031,50 @@ local STATES = {
 		end,
 	},
 	{
+		name = "hub-city",
+		note = "The side panel: the city (today, the server's news, who you know of).",
+		run = function(h)
+			h.closeSheets()
+			h.actions.openCityPanel()
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
+		name = "hub-more",
+		note = "The side panel: MORE (goals, the team, rankings, the Archive, the store, the guide).",
+		run = function(h)
+			h.closeSheets()
+			h.actions.openMorePanel()
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
+		name = "crew",
+		note = "Playing with friends: the crew sheet (BitLeveling's team).",
+		run = function(h)
+			h.closeSheets()
+			h.actions.openCrew()
+			h.wait(0.8)
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
+		name = "store",
+		note = "The store (only where it's open).",
+		run = function(h)
+			h.closeSheets()
+			h.actions.openStore()
+			h.wait(1)
+		end,
+		after = function(h)
+			h.closeSheets()
+		end,
+	},
+	{
 		name = "build-you",
 		note = "(builds) YOU: a B-rank Berserker's build card: the archetype, its perk and what it does, primary/secondary/weak with their growth, the build it was born with.",
 		pack = "BitLeveling",

@@ -266,7 +266,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 				Kit.padding(12, 12, 12, 12),
 			})
 			Kit.caps({ Text = string.upper((SLOT[slot] or SLOT.tool).name) .. "  ·  EMPTY", Size = UDim2.new(1, 0, 0, 16), TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
-			Kit.text({ Text = if slot == "arm" then "Your own arm, for now. Workshops and clinics fit augment arms from 18: each brings its own way of fighting." else "Nothing here yet. A Workshop, a delve or a fight could change that.", Position = UDim2.fromOffset(0, 22), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
+			Kit.text({ Text = if slot == "arm" then "Your own arm, for now. Workshops and clinics fit augment arms from 18: each brings its own way of fighting." else (if Theme.isHunter() then "Nothing here yet. A shop, a Gate or a fight could change that." else "Nothing here yet. A Workshop, a delve or a fight could change that."), Position = UDim2.fromOffset(0, 22), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.faint, ZIndex = 2, Parent = empty })
 		end
 	end
 	-- (nothing carried at all: only the empty lines, no gap where the full ones would be)
@@ -330,7 +330,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 	local stash = life.stash or {}
 	heading(content, string.format("Stash  ·  %d", #stash), nextOrder())
 	if #stash == 0 then
-		Kit.text({ Text = "What you replace comes here instead of the bin. Take it back out whenever you like, or sell it to a Workshop.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.text({ Text = "What you replace comes here instead of the bin. Take it back out whenever you like, or sell it to a " .. (if Theme.isHunter() then "shop." else "Workshop."), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 	else
 		table.sort(stash, function(a, b)
 			local ra, rb = Arsenal.rarity(a.rarity).rank, Arsenal.rarity(b.rarity).rank
@@ -356,7 +356,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 	end
 
 	local shopButton = Kit.button({
-		text = "Visit a workshop",
+		text = if Theme.isHunter() then "Visit a shop" else "Visit a workshop",
 		style = "primary",
 		size = UDim2.new(1, 0, 0, 44),
 		order = nextOrder(),
@@ -609,7 +609,7 @@ local TABS = { { id = "all", name = "All" }, { id = "tool", name = "Weapons" }, 
 
 function Arsenal.shop(ctx, layer: Instance)
 	local Sheets = require(script.Parent.Sheets) :: any
-	local sheet = Sheets.open(layer, "Workshop", nil, { tall = true, wide = true })
+	local sheet = Sheets.open(layer, if Theme.isHunter() then "Shop" else "Workshop", nil, { tall = true, wide = true })
 	local tab = "all"
 	local function fill()
 		clear(sheet.content)

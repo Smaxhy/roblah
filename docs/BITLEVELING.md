@@ -2102,29 +2102,29 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
 
 ## R6 character customization
 
-`R6 LOOK` on the dock opens the creator (`client/UI/R6Creator.luau`).
+`R6 LOOK` on the dock opens the creator (`client/UI/R6Creator.luau`). **No presets:** clothes
+are picked a piece at a time (top, bottom, shoes, gloves, outerwear, armour pieces, hair,
+accessories, each with its colours). Nothing puts a whole outfit or a class's gear set on in one
+click; the presets stay in `Looks` only as where NPC looks start.
 - **The stage:** a large lit stage with a curved backdrop and a dais whose ring glows in your trim
   colour. Drag to orbit, scroll or pinch to zoom, BODY / FACE / BACK, a slow turntable.
-  - **RANK E D C B A S:** preview any rank: the presence it shows (a ring of light and motes in
-    your class's colour, more of them the higher the rank) and, with your gear following your
-    rank, the set of that rank.
-  - **TRY GEAR:** your class's gear set at the previewed rank over your look, without wearing it.
+  - **RANK E D C B A S:** preview any rank's presence (a ring of light and motes in your class's
+    colour, more of them the higher the rank). The clothes don't change.
   - **STANCE:** the weapon in hand, held in its fighting stance (`client/PlayerAnim`).
-- **Bottom bar:** WEAR MY CLASS (your class's gear set at your rank), UNDO, RANDOM, SAVE, CLOSE.
-- **Dice:** roll an outfit for any class, or a civilian's, keeping your face, skin and hair. A
-  class's dice dress it in one of its gear sets about half the time.
+- **Bottom bar:** UNDO, RANDOM (a new face and a simple mix of clothes: a `Wardrobe` basic for
+  your class, or a civilian's before you awaken), SAVE, CLOSE.
+- **A new character** starts in a random `Wardrobe.basicFor(class or "civilian")` mix
+  (`server/HunterLive` firstLook). An old save whose look wore "my class's gear at my rank" is
+  dressed in that set's pieces when it loads, and can change them one by one.
+- **The life creator** (`client/UI/QuickStart.luau`) has no premade characters and no whole
+  outfits in the Hunter style either: its LOOKS and CLOTHES tabs are off, and it opens on BODY.
 
 ![The creator on a desktop (the offline UI renderer's stage)](images/ui_r6_creator_pc.jpg)
 ![The creator on a phone](images/ui_r6_creator_phone.jpg)
 
 The tabs (`Looks.TABS`):
 
-- **Presets:** shelves of whole outfits, each a carousel of live thumbnails. A class's shelf
-  starts with its **six gear sets, E to S**, then its older looks: **95** presets in all.
-  **Basic** comes first: simple mixes of what the game's people wear (`Wardrobe.basics`), three
-  for each class (their E- and D-rank pieces) and four civilians. **SHUFFLE** deals new ones.
-  Wearing one is like a preset: the whole outfit changes and your face, hair and skin stay.
-- **Body & Face:** 12 skin tones, **5 builds** (slim, regular, athletic, broad, heavy: with the
+- **Body & Face** (the creator opens here; `Looks.TABS`' Presets tab isn't offered): 12 skin tones, **5 builds** (slim, regular, athletic, broad, heavy: with the
   kit each has its own torso, and broad and heavy thicker arms), **10 expressions**, 8 eye
   colours, eye glow, 6 brows, 15 scars and marks, 30 face and neck extras.
   - **The head** is the classic round Roblox head, and R6 has no hands, noses or ears. The face
@@ -2137,10 +2137,9 @@ The tabs (`Looks.TABS`):
   they never fail to load), 47 Roblox hairs, 14 dyes, **48 headwear pieces**.
 - **Outfit:** **67 tops** (new: long coats with a skirt to the knee or the shin, robes with a
   train), 24 bottoms, **16 shoes**, **16 gloves**, 34 colours for each piece and a trim colour.
-- **Gear by Class:** the **gear tier** (your own outfit, or your class's gear at your rank,
-  growing as you rank up), a grid of every class's six sets to wear in a click, **57 armours**
-  (the 21 old ones and the 36 tier recipes), **37 back items**, the weapon, the **rank presence**
-  and the aura.
+- **Gear by Class:** single pieces only: **57 armours** (the 21 old ones and the 36 tier
+  recipes), **37 back items**, the weapon, the **rank presence** and the aura. (The gear tier and
+  the grid of whole sets are gone.)
 - **Colours:** every colour on one page.
 - **Accessories:** **167** pieces in **eight slots** (below), up to **six at once**: chips for
   each slot (how many are on, of how many it holds), every class's pieces or one class's, each
@@ -2198,10 +2197,27 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
 - Each set's armour is its class's tier recipe (`Looks.ARMOR` `<class>_<rank>_armor`, drawn
   piece by piece by `R6Rig` tierArmor: chest, shoulders, gorget, tassets, greaves, belt, runes,
   trims, a core).
-- **Who wears them:** "wear my class" gives the set of your rank; a look whose **gear** is "my
-  class's gear at my rank" wears it in the city and changes as you rank up (the server passes
-  the life's class and rank to `R6Rig.build`); NPC Hunters wear their class's set at a rank most
-  of the time (`Looks.random`).
+- **Who wears them:** NPC Hunters, their class's set at a rank most of the time
+  (`Looks.random`). A player wears a set's pieces only by picking them one at a time.
+
+**Nothing of the games before it.** BitLeveling is built on a kit that grew out of other games
+(the City pack, Undermere, Emberhold). Their words stay in the kit for the packs that use them,
+and BitLeveling says its own (`tests/no_trace_check`):
+- **Its own words** (client `Theme` hunter `words`, server and engine `pack.kitWords` through
+  `Sim:say`): friends who play together are a **team** with a **leader** (the party is the NPCs
+  beside you), expeditions are **raids**, the guidebook is the **Guide**, the Light is **Mana**,
+  the ledger of past lives is **Records**, the store sells **Crystals**.
+- **Gated off:** the creator's premade looks and whole outfits, the Fixers ranking, the mod
+  menu's Sanity row, Sanity chips and lines, the guide's Mastery entry and its empty tabs.
+- **Reworded:** the City's lines (Today in the City, the City decides, the City deals...), the
+  Project Moon fan line (`meta.fanNote`), the guide's tabs and intros (`spec.guide.sections`),
+  the tour, the store, the crew sheet, the shops (no Workshops), the birth reel (CITY).
+- **The check** reads every visible label, button and text box in every BitLeveling state
+  (`tools/ui/states`), at desktop and phone size, and the whole guide, against a word list
+  (crew, captain, expedition, episode, sanity, willpower, archive, guidebook, sins, virtues,
+  lunacy, workshop, fixer, the old pack names, presets, the City...). BitLeveling's own phrases
+  are allowed: the Association Archive ("the Archive"), the Collection Crew, guild names and
+  officer titles.
 
 **Everyone named is their own person (`Looks.forPerson`, `Hunter/PersonLooks`).** The roster's
 128 share 48 presets between them, so a preset is only where a person's look starts:
@@ -2223,7 +2239,7 @@ general set), a grade E..S, a **slot** and a **spot** on the body:
   guild's master and officers, and the rivals and acquaintances generated in 24 lives.
 - **The crowd** (`server/HunterLive/Npcs`): civilians, police, Association staff and Hunters in
   the city are seeded per server and never look identical while they're about (police and staff
-  keep the uniform). The player's own default and presets are untouched, and old saves load.
+  keep the uniform). The presets themselves are untouched, and old saves load.
 - **Side characters wear the named people's clothes, mixed** (`Hunter/Wardrobe`). The pool is
   every named person's resolved look (the roster, the saga's cast, every guild's master and
   officers), cut into pieces: a top with its colour and trim, bottoms, shoes, gloves, armour,
@@ -2334,7 +2350,8 @@ lune run tests/monsters_check                   # 172 kinds: builds, rank scalin
 lune run tests/live_ui_check                    # the news board, the R6 creator, the Auction House and the Forge build
 lune run tests/cinematics_check                 # every cutscene plays, skips, queues and gives everything back; the player camera
 lune run tools/vfx/cine_sheet.luau && python3 tools/vfx/render_cine.py   # keyframes of every cutscene (tools/vfx/shots/cine_sheet.png)
-lune run tests/outfits_check                    # every outfit option, preset and accessory builds; old saves load
+lune run tests/outfits_check                    # every outfit option, preset and accessory builds; old saves load; the creator offers no presets
+lune run tests/no_trace_check                   # BitLeveling shows nothing of the games before it (pc and phone)
 lune run tests/player_look_check                # the gear tiers, the kit's player roles, the rank's presence, the effects on a body, the stances, accessories in eight slots
 lune run tests/plugin_check                     # the Studio plugin (after bash tools/build_plugin.sh)
 python3 tests/bridge_check.py                   # the Studio bridge

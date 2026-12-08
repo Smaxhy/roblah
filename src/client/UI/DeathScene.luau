@@ -105,7 +105,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 	pause(0.8)
 
 	-- the last line of the report, typed
-	local cause = opts.cause or "The City took them."
+	local cause = opts.cause or (if Theme.isHunter() then "Their story ended here." else "The City took them.")
 	local causeLabel = new("TextLabel", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),

@@ -559,7 +559,7 @@ function G.access(sim: any, life: any, inc: any): any
 		return { ok = true, route = "emergency", label = "Emergency call", how = "It broke: the Association's emergency call goes to every Hunter in range." }
 	end
 	if gd.licences[key] or inc.owner == "own" or (inc.owner == "player" and inc.holder == life.id) then
-		return { ok = true, route = "licence", label = "Your licence", how = "You hold the licence: you lead the raid, and your crew can come in with you." }
+		return { ok = true, route = "licence", label = "Your licence", how = "You hold the licence: you lead the raid, and your team can come in with you." }
 	end
 	local c = gd.contracts[key]
 	if c then
@@ -567,7 +567,7 @@ function G.access(sim: any, life: any, inc: any): any
 	end
 	local inv = gd.invites[key]
 	if inv then
-		return { ok = true, route = "crew", label = "Crew invite", how = string.format("%s holds this Gate and asked you in with the crew.", tostring(inv.from or "A crewmate")) }
+		return { ok = true, route = "crew", label = "Team invite", how = string.format("%s holds this Gate and asked you in with the team.", tostring(inv.from or "A teammate")) }
 	end
 	if inc.owner and inc.owner == gd.guild then
 		if G.onStrikeList(sim, life, inc) then
@@ -576,7 +576,7 @@ function G.access(sim: any, life: any, inc: any): any
 		return { ok = false, route = "guild", label = "Your guild's Gate", how = "Your guild holds the licence, but you're not on the strike list: reach Strike Team, or earn the guild's favour (ask for a place on the strike list)." }
 	end
 	if inc.auction and not inc.owner then
-		return { ok = false, route = "auction", label = "At auction", how = "The Association is auctioning the licence: bid for it on the auction board. The winner and their crew go in." }
+		return { ok = false, route = "auction", label = "At auction", how = "The Association is auctioning the licence: bid for it on the auction board. The winner and their team go in." }
 	end
 	if inc.owner then
 		local name = inc.ownerShort or inc.ownerName or "another guild"
@@ -1835,8 +1835,8 @@ G.SCENES = {
 		"a recruiter from {gOwner} meets you at the tape: '{gRank}, {gPlace}. You go in on our licence, on our strike list, for {gdFee} million and a share.'",
 	},
 	crew = {
-		"your crewmate holds the licence for {gARank} Gate at {gPlace}, and the permit has room for your name on it.",
-		"the crew's chat lights up: a licence for {gPlace}, {gRank}, and a spot on the permit with your name.",
+		"your teammate holds the licence for {gARank} Gate at {gPlace}, and the permit has room for your name on it.",
+		"the team's chat lights up: a licence for {gPlace}, {gRank}, and a spot on the permit with your name.",
 	},
 }
 

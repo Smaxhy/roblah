@@ -389,7 +389,7 @@ Systems.NAMES = {
 }
 
 -- the two tutorial lessons about the pack's own stats (client/App.luau)
-function Systems.tutorial(roles: any, names: any): any
+function Systems.tutorial(roles: any, names: any, raidMode: boolean?): any
 	return {
 		stats = {
 			title = "Your stats",
@@ -397,7 +397,9 @@ function Systems.tutorial(roles: any, names: any): any
 		},
 		fights = {
 			title = "Fights and checks",
-			text = string.format("A check tests one stat: the card shows the odds. In a fight you pick how to fight (%s, %s, %s or %s). Every foe has a temper, and one way of fighting beats it.", names.fight, names.speed, names.work, names.charm),
+			text = if raidMode
+				then "A check tests one stat: the card shows the odds. A fight plays out on its own: your stats, skills and gear decide it."
+				else string.format("A check tests one stat: the card shows the odds. In a fight you pick how to fight (%s, %s, %s or %s). Every foe has a temper, and one way of fighting beats it.", names.fight, names.speed, names.work, names.charm),
 		},
 	}
 end

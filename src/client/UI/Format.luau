@@ -94,7 +94,9 @@ local function orderFor(info): { string }
 		table.insert(out, key)
 	end
 	for _, key in TAIL do
-		table.insert(out, key)
+		if not (key == "sanity" and info and info.noSanity) then -- (no Sanity meter: never a Sanity chip)
+			table.insert(out, key)
+		end
 	end
 	return out
 end
