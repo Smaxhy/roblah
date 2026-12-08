@@ -570,8 +570,8 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 	hw.Part1 = hairShell
 	hw.Parent = hairShell
 	hairShell.Parent = model
-	-- every style has a cap
-	covered(hp("Cap", Vector3.new(HEAD + 0.16, 0.86, HEAD + 0.18), CFrame.new(0, 0.3, 0.04)), "HairShell")
+	-- every style has a cap (set up and back enough that its front stops above the brows)
+	covered(hp("Cap", Vector3.new(HEAD + 0.16, 0.86, HEAD + 0.18), CFrame.new(0, 0.34, 0.07)), "HairShell")
 	covered(hp("Back", Vector3.new(HEAD + 0.12, 0.92, 0.74), CFrame.new(0, 0.04, 0.27)), "HairShell")
 	if style == "messy" or style == "spiky" then
 		for i = -2, 2 do
@@ -620,7 +620,8 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 		local R = HEAD / 2
 		for k = 1, jag do
 			local x = -0.5 + (k - 0.5) / jag
-			local len = 0.2 + 0.08 * ((k * 7) % 3) + (if style == "long" or style == "bob" then 0.06 else 0)
+			-- (short enough to stop above the brows: the lowest ends at 0.25)
+			local len = 0.09 + 0.03 * ((k * 7) % 3)
 			local a = math.asin(math.clamp(x / R, -0.95, 0.95))
 			local z = -math.sqrt(math.max(0, R * R - x * x)) - 0.045
 			-- (a lock: a soft spindle hanging from the hairline toward the brow, each leaning its way)
@@ -706,6 +707,62 @@ local function on(ctx: any, limb: BasePart): (string, Vector3, CFrame, Color3, E
 end
 local function sideOf(side: string): number
 	return if side == "Left" then -1 else 1
+end
+-- how a piece worn on the head meets the hair (R6Rig.fitHead): "lid", "ring", "spot", "float" or
+-- "arch"; `with`: the piece it rides on, and moves with
+local function fitAs(p: BasePart, kind: string?, with: string?): BasePart
+	if kind then
+		p:SetAttribute("HatFit", kind)
+	end
+	if with then
+		p:SetAttribute("FitWith", with)
+	end
+	return p
+end
+-- the round head's radius at a height (round about Y, its top and bottom rounded off)
+local function headRadius(y: number): number
+	local R = HEAD / 2
+	local t = math.min(1, math.abs(y) / R)
+	return R * (1 - t ^ (2 / 0.45)) ^ (0.45 / 2)
+end
+-- a piece on the round face: `u` along the head's curve from the middle of the face (+ toward the
+-- right, as R6Rig.FACE), at height y, its middle `out` off the head, turned to face out from it
+local function faceAt(u: number, y: number, out: number): CFrame
+	local r = headRadius(y) + out
+	local a = u / (HEAD / 2)
+	return CFrame.new(r * math.sin(a), y, -r * math.cos(a)) * CFrame.Angles(0, -a, 0)
+end
+-- a wide piece over the face in `n` panels round the head's curve (a flat one's sides would stand
+-- off the round head): w along the curve, h tall, d thick
+local function facePanels(K: any, name: string, w: number, h: number, d: number, y: number, out: number, color: Color3, material: Enum.Material?, n: number): { BasePart }
+	local list = {}
+	for i = 1, n do
+		local u = (i - (n + 1) / 2) * w / n
+		table.insert(list, K(name, Vector3.new(w / n + 0.02, h, d), faceAt(u, y, out), color, material))
+	end
+	return list
+end
+-- a band over the head from ear to ear (headphones): n straight pieces round an arc of radius r
+-- about the ears' level, each along it, ending at the cups (R6Rig.fitHead rounds it out over the hair)
+local function archBand(K: any, name: string, cups: string, r: number, n: number, thick: number, depth: number, color: Color3, material: Enum.Material?): { BasePart }
+	local list = {}
+	for i = 1, n do
+		local a = -90 + (i - 0.5) * 180 / n
+		local p = K(name, Vector3.new(2 * r * math.sin(math.rad(90 / n)) + 0.03, thick, depth),
+			CFrame.new(r * math.sin(math.rad(a)), r * math.cos(math.rad(a)), 0) * CFrame.Angles(0, 0, math.rad(-a)), color, material)
+		p:SetAttribute("HatFit", "arch")
+		p:SetAttribute("FitWith", cups)
+		p:SetAttribute("ArchAt", a)
+		p:SetAttribute("ArchN", n)
+		table.insert(list, p)
+	end
+	return list
+end
+local function seeThrough(list: { BasePart }, t: number): { BasePart }
+	for _, p in list do
+		p.Transparency = t
+	end
+	return list
 end
 
 -- a kit-only part: unseen as a part, the kit draws it with its MeshRole (the fists, the hips, the
@@ -2124,93 +2181,98 @@ local function extraOn(ctx: any)
 	local T = on(ctx, parts.Torso)
 	local FZ = -(0.5 + ctx.pad)
 	if e == "glasses" or e == "shades" then
+		-- (on the round face: the lenses on the eyes, the frame's bar round the curve over them)
 		for _, s in { -1, 1 } do
-			K("Lens", V(0.34, 0.24, 0.04), at(s * 0.24, 0.0, -H - 0.06), if e == "shades" then dark else Color3.fromRGB(200, 220, 240), GLASS).Transparency = if e == "shades" then 0 else 0.6
+			K("Lens", V(0.34, 0.24, 0.04), faceAt(s * EYE_U, 0.0, 0.06), if e == "shades" then dark else Color3.fromRGB(200, 220, 240), GLASS).Transparency = if e == "shades" then 0 else 0.6
 		end
-		K("Bridge", V(1.3, 0.05, 0.05), at(0, 0.14, -H - 0.06), dark, SMOOTH)
+		facePanels(K, "Bridge", 1.08, 0.05, 0.05, 0.14, 0.06, dark, SMOOTH, 5)
 	elseif e == "round_glasses" then
 		for _, s in { -1, 1 } do
-			K("Lens", V(0.03, 0.3, 0.3), at(s * 0.24, 0.0, -H - 0.06) * rot(0, 90, 0), Color3.fromRGB(210, 225, 240), GLASS, CYL).Transparency = 0.6
-			K("LensRim", V(0.02, 0.34, 0.34), at(s * 0.24, 0.0, -H - 0.05) * rot(0, 90, 0), GOLD, MET, CYL)
+			K("Lens", V(0.03, 0.3, 0.3), faceAt(s * EYE_U, 0.0, 0.06) * rot(0, 90, 0), Color3.fromRGB(210, 225, 240), GLASS, CYL).Transparency = 0.6
+			-- (a thin gold loop round the lens, the kit's loop, just behind it on the face)
+			styled(K("LensRim", V(0.02, 0.34, 0.34), faceAt(s * EYE_U, 0.0, 0.035) * rot(0, 90, 0), GOLD, MET, CYL), "loop_x")
 		end
-		K("Bridge", V(1.3, 0.04, 0.04), at(0, 0.17, -H - 0.06), GOLD, MET)
+		facePanels(K, "Bridge", 1.08, 0.04, 0.04, 0.17, 0.06, GOLD, MET, 5)
 	elseif e == "visor" then
-		K("Visor", V(HEAD * 0.96, 0.26, 0.06), at(0, 0.02, -H - 0.08), trim:Lerp(Color3.new(0.1, 0.1, 0.12), 0.4), GLASS).Transparency = 0.45
+		-- (round the face to its mounts at the temples)
+		seeThrough(facePanels(K, "Visor", HEAD * 0.96, 0.26, 0.06, 0.02, 0.08, trim:Lerp(Color3.new(0.1, 0.1, 0.12), 0.4), GLASS, 5), 0.45)
 		for _, s in { -1, 1 } do
 			K("VisorMount", V(0.12, 0.2, 0.3), at(s * (H + 0.04), 0.02, -0.4), dark)
 		end
 	elseif e == "mask" then
-		K("Mask", V(HEAD * 0.86, 0.5, 0.08), at(0, -0.3, -H - 0.04), Color3.fromRGB(30, 30, 34))
+		facePanels(K, "Mask", HEAD * 0.86, 0.5, 0.08, -0.3, 0.04, Color3.fromRGB(30, 30, 34), nil, 3)
 	elseif e == "headband" then
-		K("Band", V(HEAD + 0.06, 0.16, HEAD + 0.06), at(0, 0.32, 0), trim)
-		K("BandTail", V(0.14, 0.5, 0.04), at(0.12, 0.1, H + 0.06) * rot(0, 0, 14), trim)
+		fitAs(K("Band", V(HEAD + 0.06, 0.16, HEAD + 0.06), at(0, 0.32, 0), trim), "ring")
+		fitAs(K("BandTail", V(0.14, 0.5, 0.04), at(0.12, 0.1, H + 0.06) * rot(0, 0, 14), trim), nil, "Band")
 	elseif e == "earpiece" then
 		-- (no ears: a small comm unit on the side of the head, its light on)
-		K("CommUnit", V(0.1, 0.24, 0.2), at(H + 0.03, -0.02, 0.05), dark, SMOOTH)
-		K("CommLight", V(0.04, 0.06, 0.06), at(H + 0.09, 0.04, 0.05), trim, NEON)
+		fitAs(K("CommUnit", V(0.1, 0.24, 0.2), at(H + 0.03, -0.02, 0.05), dark, SMOOTH), "spot")
+		fitAs(K("CommLight", V(0.04, 0.06, 0.06), at(H + 0.09, 0.04, 0.05), trim, NEON), nil, "CommUnit")
 	elseif e == "headset" then
-		K("HeadsetBand", V(HEAD + 0.12, 0.08, 0.14), at(0, H + 0.02, 0), dark, SMOOTH)
-		K("HeadsetCup", V(0.14, 0.4, 0.4), at(H + 0.06, 0, 0), dark, SMOOTH)
-		K("MicBoom", V(0.04, 0.04, 0.6), at(H + 0.02, -0.3, -0.36) * rot(0, -12, 0), dark, SMOOTH)
+		archBand(K, "HeadsetBand", "HeadsetCup", H + 0.07, 7, 0.08, 0.14, dark, SMOOTH)
+		fitAs(K("HeadsetCup", V(0.14, 0.4, 0.4), at(H + 0.06, 0, 0), dark, SMOOTH), "spot")
+		fitAs(K("MicBoom", V(0.04, 0.04, 0.6), at(H + 0.02, -0.3, -0.36) * rot(0, -12, 0), dark, SMOOTH), nil, "HeadsetCup")
 	elseif e == "scarf" then
 		T("Scarf", V(1.5, 0.36, 1.3), at(0, 1.05, 0), trim)
 		role(T("Scarf", V(0.34, 0.9, 0.1), at(0.4, 0.5, FZ - 0.12), trim), "scarf_skinned")
 	elseif e == "gaiter" then
 		T("Gaiter", V(1.34, 0.36, 1.16), at(0, 1.1, 0), shade(trim, 0.6))
 	elseif e == "cap" then
-		K("Cap", V(HEAD + 0.12, 0.4, HEAD + 0.12), at(0, H - 0.02, 0), dark)
-		K("Brim", V(HEAD * 0.9, 0.08, 0.6), at(0, H - 0.18, -H - 0.2), dark)
+		fitAs(K("Cap", V(HEAD + 0.12, 0.4, HEAD + 0.12), at(0, H - 0.02, 0), dark), "lid")
+		fitAs(K("Brim", V(HEAD * 0.9, 0.08, 0.6), at(0, H - 0.18, -H - 0.2), dark), "lid")
 	elseif e == "beanie" then
-		K("Beanie", V(HEAD + 0.12, 0.6, HEAD + 0.12), at(0, H - 0.1, 0), trim)
-		K("BeanieFold", V(HEAD + 0.16, 0.18, HEAD + 0.16), at(0, H - 0.34, 0), shade(trim, 0.85))
+		fitAs(K("Beanie", V(HEAD + 0.12, 0.6, HEAD + 0.12), at(0, H - 0.1, 0), trim), "lid")
+		fitAs(K("BeanieFold", V(HEAD + 0.16, 0.18, HEAD + 0.16), at(0, H - 0.34, 0), shade(trim, 0.85)), "ring")
 	elseif e == "eyepatch" then
-		K("Patch", V(0.34, 0.3, 0.05), at(0.24, 0.0, -H - 0.05), dark)
-		K("PatchStrap", V(HEAD + 0.06, 0.05, HEAD + 0.06), at(0, 0.14, 0) * rot(0, 0, -14), dark)
+		K("Patch", V(0.34, 0.3, 0.05), faceAt(EYE_U, 0.0, 0.05), dark)
+		fitAs(K("PatchStrap", V(HEAD + 0.06, 0.05, HEAD + 0.06), at(0, 0.14, 0) * rot(0, 0, -14), dark), "ring")
 	elseif e == "bandage" then
-		K("Bandage", V(0.3, 0.2, 0.04), at(-0.3, -0.16, -H - 0.04), Color3.fromRGB(244, 236, 220))
+		K("Bandage", V(0.3, 0.2, 0.04), faceAt(-0.3, -0.16, 0.03), Color3.fromRGB(244, 236, 220))
 	elseif e == "choker" then
 		T("Choker", V(1.0, 0.14, 0.9), at(0, 1.04, 0), dark)
 		T("ChokerGem", V(0.12, 0.12, 0.06), at(0, 1.0, -0.47), trim, NEON)
 	elseif e == "earrings" then
 		-- (no ears: a gold pin in the hair at each side of the head)
 		for _, s in { -1, 1 } do
-			K("JewelPin", V(0.05, 0.3, 0.05), at(s * (H + 0.02), 0.2, -0.04) * rot(0, 0, -s * 35), GOLD, MET)
-			K("JewelStud", V(0.12, 0.12, 0.12), at(s * (H + 0.04), 0.12, -0.04), GOLD, MET, BALL)
+			fitAs(K("JewelStud", V(0.12, 0.12, 0.12), at(s * (H + 0.04), 0.12, -0.04), GOLD, MET, BALL), "ear")
+			fitAs(K("JewelPin", V(0.05, 0.3, 0.05), at(s * (H + 0.02), 0.2, -0.04) * rot(0, 0, -s * 35), GOLD, MET), nil, "JewelStud")
 		end
 	elseif e == "crystal_earring" then
 		-- (a mana crystal on a pin in the hair, at the side of the head)
-		K("JewelCrystal", V(0.1, 0.3, 0.1), at(H + 0.05, 0.26, 0.02) * rot(0, 45, -20), trim, NEON)
-		K("JewelPin", V(0.05, 0.12, 0.05), at(H + 0.03, 0.08, 0.02), GOLD, MET)
+		fitAs(K("JewelPin", V(0.05, 0.12, 0.05), at(H + 0.03, 0.08, 0.02), GOLD, MET), "ear")
+		fitAs(K("JewelCrystal", V(0.1, 0.3, 0.1), at(H + 0.05, 0.26, 0.02) * rot(0, 45, -20), trim, NEON), nil, "JewelPin")
 	elseif e == "ear_cuffs" then
 		-- (metal cuffs round a lock of hair at the side of the head)
 		for k = 0, 1 do
-			K("JewelCuff", V(0.06, 0.1, 0.14), at(H + 0.03, 0.22 - k * 0.16, 0.04), Color3.fromRGB(210, 212, 220), MET)
+			fitAs(K("JewelCuff", V(0.06, 0.1, 0.14), at(H + 0.03, 0.22 - k * 0.16, 0.04), Color3.fromRGB(210, 212, 220), MET), "ear")
 		end
 	elseif e == "monocle" then
-		K("Monocle", V(0.32, 0.32, 0.03), at(0.24, 0.0, -H - 0.06), Color3.fromRGB(210, 230, 250), GLASS).Transparency = 0.55
-		K("MonocleRim", V(0.36, 0.05, 0.04), at(0.24, 0.17, -H - 0.06), GOLD, MET)
-		K("MonocleChain", V(0.03, 0.5, 0.03), at(0.42, -0.26, -H - 0.04) * rot(0, 0, 15), GOLD, MET)
+		K("Monocle", V(0.32, 0.32, 0.03), faceAt(EYE_U, 0.0, 0.06), Color3.fromRGB(210, 230, 250), GLASS).Transparency = 0.55
+		K("MonocleRim", V(0.36, 0.05, 0.04), faceAt(EYE_U, 0.17, 0.06), GOLD, MET)
+		K("MonocleChain", V(0.03, 0.5, 0.03), faceAt(0.42, -0.26, 0.03) * rot(0, 0, 15), GOLD, MET)
 	elseif e == "half_mask" then
 		-- (cloth over the lower face: round without the kit, the kit's half mask with it)
 		styled(K("HalfMask", V(HEAD * 0.96, 0.56, 0.3), at(0, -0.3, -H + 0.04), Color3.fromRGB(40, 40, 46), LEA), "mask_half")
-		K("MaskLine", V(HEAD * 0.66, 0.04, 0.05), at(0, -0.22, -H - 0.12), trim, NEON)
+		-- (a short lit line across the front of the mask, on its curve)
+		K("MaskLine", V(0.5, 0.04, 0.05), faceAt(0, -0.22, 0.12), trim, NEON)
 	elseif e == "demon_mask" then
-		K("DemonMask", V(HEAD * 0.92, 0.5, 0.1), at(0, -0.3, -H - 0.05), Color3.fromRGB(120, 24, 30))
+		facePanels(K, "DemonMask", HEAD * 0.92, 0.5, 0.1, -0.3, 0.05, Color3.fromRGB(120, 24, 30), nil, 3)
 		for _, s in { -1, 1 } do
-			K("Fang", V(0.08, 0.18, 0.04), at(s * 0.16, -0.46, -H - 0.11), BONE)
+			K("Fang", V(0.08, 0.18, 0.04), faceAt(s * 0.16, -0.46, 0.11), BONE)
 		end
-		K("MaskLine", V(HEAD * 0.6, 0.04, 0.11), at(0, -0.2, -H - 0.06), trim, NEON)
+		facePanels(K, "MaskLine", HEAD * 0.6, 0.04, 0.11, -0.2, 0.06, trim, NEON, 3)
 	elseif e == "face_veil" then
 		-- (light cloth over the mouth, round like the half mask)
 		styled(K("Veil", V(HEAD * 0.94, 0.48, 0.26), at(0, -0.33, -H + 0.05), trim:Lerp(WHITE, 0.6), FAB), "mask_half")
-		K("VeilBand", V(HEAD + 0.06, 0.05, HEAD + 0.06), at(0, -0.08, 0), GOLD, MET)
+		fitAs(K("VeilBand", V(HEAD + 0.06, 0.05, HEAD + 0.06), at(0, -0.08, 0), GOLD, MET), "ring")
 	elseif e == "respirator" then
-		K("Respirator", V(0.7, 0.42, 0.18), at(0, -0.32, -H - 0.07), Color3.fromRGB(40, 42, 46))
+		facePanels(K, "Respirator", 0.66, 0.42, 0.14, -0.32, 0.07, Color3.fromRGB(40, 42, 46), nil, 3)
 		for _, s in { -1, 1 } do
-			K("Filter", V(0.2, 0.26, 0.26), at(s * 0.4, -0.38, -H - 0.1) * rot(0, s * 30, 0), Color3.fromRGB(70, 74, 80), nil, CYL)
+			-- (a filter at each cheek, standing out from it)
+			K("Filter", V(0.2, 0.26, 0.26), faceAt(s * 0.42, -0.38, 0.12) * rot(0, 90, 0), Color3.fromRGB(70, 74, 80), nil, CYL)
 		end
 	elseif e == "medical" then
-		K("Medical", V(HEAD * 0.8, 0.42, 0.06), at(0, -0.3, -H - 0.03), Color3.fromRGB(236, 240, 244))
+		facePanels(K, "Medical", HEAD * 0.8, 0.42, 0.06, -0.3, 0.03, Color3.fromRGB(236, 240, 244), nil, 3)
 		for _, s in { -1, 1 } do
 			K("MaskLoop", V(0.04, 0.04, HEAD * 0.6), at(s * (H + 0.01), -0.12, -0.25), Color3.fromRGB(236, 240, 244))
 		end
@@ -2253,19 +2315,14 @@ local function headwearOn(ctx: any)
 	local cloth = ctx.col
 	local dark = Color3.fromRGB(26, 26, 30)
 	local K = on(ctx, head)
+	-- (a hat's crown and brim: they close over the head, and R6Rig.fitHead keeps the hair under them)
 	local function hat(name, size, cf, color, material, shape)
-		return K(name, size, cf, color, material or FAB, shape)
+		return fitAs(K(name, size, cf, color, material or FAB, shape), "lid")
+	end
+	local function ring(p: BasePart): BasePart
+		return fitAs(p, "ring")
 	end
 	local up = rot(0, 0, 90) -- (a cylinder stood on its end)
-	-- a cap of top, back and sides around the head that leaves the face open
-	local function dome(name: string, color: Color3, material: Enum.Material, grow: number)
-		local g = grow
-		K(name .. "Top", V(HEAD + g, 0.2, HEAD + g), at(0, H + 0.04, 0.02), color, material)
-		K(name .. "Back", V(HEAD + g, HEAD + 0.1, 0.16), at(0, 0.02, H + 0.04), color, material)
-		for _, x in { -1, 1 } do
-			K(name .. "Side", V(0.14, HEAD + 0.1, HEAD + g * 0.5), at(x * (H + 0.04), 0.02, 0.04), color, material)
-		end
-	end
 	-- an open-face shell: the back three quarters of the head and the top (the face stays out
 	-- in front of it; the kit's open helms and hoods fit this box)
 	local function openShell(name: string, color: Color3, material: Enum.Material, grow: number, depth: number?): BasePart
@@ -2287,9 +2344,10 @@ local function headwearOn(ctx: any)
 			on(ctx, ctx.parts.Torso)("CowlDrape", V(2.0 + ctx.pad * 2, 0.5, 1.4 + ctx.pad * 2), at(0, 0.86, 0.04), hc, FAB)
 		end
 	elseif hw == "raid_helmet" then
-		dome("Helmet", armor, MET, 0.18)
-		K("Visor", V(HEAD * 0.94, 0.34, 0.06), at(0, 0.36, -H - 0.08), trim:Lerp(Color3.new(0.1, 0.1, 0.12), 0.5), GLASS).Transparency = 0.35
-		K("VisorStrip", V(HEAD * 0.94, 0.04, 0.07), at(0, 0.52, -H - 0.08), trim, NEON)
+		-- (a round open shell, the kit's helm; the visor round the face's curve)
+		openShell("HelmShell", armor, MET, 0.18)
+		seeThrough(facePanels(K, "Visor", HEAD * 0.94, 0.34, 0.06, 0.36, 0.08, trim:Lerp(Color3.new(0.1, 0.1, 0.12), 0.5), GLASS, 3), 0.35)
+		facePanels(K, "VisorStrip", HEAD * 0.94, 0.04, 0.07, 0.52, 0.08, trim, NEON, 3)
 		K("HelmetBrim", V(HEAD + 0.26, 0.1, 0.3), at(0, H - 0.02, -H + 0.04), shade(armor, 0.85), MET)
 	elseif hw == "knight_helm" then
 		K("Helm", V(HEAD + 0.16, HEAD + 0.16, HEAD + 0.16), at(0, 0.02, 0), armor, MET)
@@ -2338,8 +2396,10 @@ local function headwearOn(ctx: any)
 			K("HelmRim", V(HEAD + 0.36, 0.08, HEAD + 0.2), at(0, 0.38, 0.06), trim, MET)
 		end
 	elseif hw == "assassin_wrap" then
-		dome("Wrap", shade(cloth, 0.7), FAB, 0.14)
-		K("WrapFace", V(HEAD * 0.92, 0.52, 0.08), at(0, -0.3, -H - 0.04), shade(cloth, 0.7), FAB)
+		-- (a round wrap, the kit's hood, a little snugger than a hood: any closer and the round head
+		-- shows through its brow; the cloth over the face round its curve)
+		role(openShell("Wrap", shade(cloth, 0.7), FAB, 0.26), "hood_cowl")
+		facePanels(K, "WrapFace", HEAD * 0.92, 0.52, 0.08, -0.3, 0.04, shade(cloth, 0.7), FAB, 3)
 		role(K("WrapTail", V(0.3, 1.2, 0.06), at(0.2, -0.6, H + 0.12) * rot(10, 0, 8), shade(cloth, 0.7), FAB), "scarf_skinned")
 	elseif hw == "hardhat" then
 		K("HardHat", V(HEAD + 0.2, 0.46, HEAD + 0.2), at(0, H + 0.06, 0), Color3.fromRGB(240, 180, 40))
@@ -2359,7 +2419,7 @@ local function headwearOn(ctx: any)
 		hat("HatCone2", V(0.24, 1.2, 1.2), at(0, H + 0.34, 0) * up, shade(straw, 0.9), FAB, CYL)
 		hat("HatCone3", V(0.2, 0.5, 0.5), at(0, H + 0.52, 0) * up, shade(straw, 0.85), FAB, CYL)
 		for _, x in { -1, 1 } do
-			K("HatString", V(0.03, 0.9, 0.03), at(x * (H + 0.02), -0.2, -0.1), dark)
+			fitAs(K("HatString", V(0.03, 0.9, 0.03), at(x * (H + 0.02), -0.2, -0.1), dark), "ear")
 		end
 	elseif hw == "gat" then
 		local black = Color3.fromRGB(20, 20, 24)
@@ -2367,7 +2427,7 @@ local function headwearOn(ctx: any)
 		hat("GatCrown", V(0.62, 0.86, 0.86), at(0, H + 0.36, 0) * up, black, FAB, CYL).Transparency = 0.15
 		hat("GatBand", V(0.1, 0.88, 0.88), at(0, H + 0.1, 0) * up, shade(black, 1.6), FAB, CYL)
 		for _, x in { -1, 1 } do
-			K("GatString", V(0.05, 1.0, 0.05), at(x * (H + 0.02), -0.2, -0.05), Color3.fromRGB(140, 90, 60))
+			fitAs(K("GatString", V(0.05, 1.0, 0.05), at(x * (H + 0.02), -0.2, -0.05), Color3.fromRGB(140, 90, 60)), "ear")
 		end
 	elseif hw == "bucket_hat" then
 		hat("BucketCrown", V(HEAD + 0.14, 0.44, HEAD + 0.14), at(0, H + 0.04, 0), trim)
@@ -2379,8 +2439,10 @@ local function headwearOn(ctx: any)
 		hat("FurCrown", V(HEAD + 0.14, 0.42, HEAD + 0.14), at(0, H + 0.08, 0), trim)
 		hat("FurBand", V(HEAD + 0.3, 0.3, HEAD + 0.3), at(0, H - 0.16, 0.02), FUR_LIGHT)
 		for _, x in { -1, 1 } do
-			-- (soft fur flaps hanging at the sides, rounded)
-			hat("HatFlap", V(0.2, 0.6, 0.52), at(x * (H + 0.06), -0.1, 0.1), FUR_LIGHT, FAB, BALL)
+			-- (the flaps hanging at the sides: round discs of fur flat to the head, the kit's soft
+			-- disc; a smaller one over each, up under the band, so the flap runs up into the hat)
+			K("HatFlap", V(0.16, 0.58, 0.58), at(x * (H + 0.07), -0.1, 0.08), FUR_LIGHT, FAB, CYL)
+			K("HatFlap", V(0.15, 0.46, 0.46), at(x * (H + 0.065), 0.14, 0.06), FUR_LIGHT, FAB, CYL)
 		end
 	elseif hw == "officer_cap" then
 		hat("CapCrown", V(0.36, 1.58, 1.58), at(0, H + 0.12, 0.04) * up, cloth, FAB, CYL)
@@ -2394,32 +2456,31 @@ local function headwearOn(ctx: any)
 		K("Feather", V(0.06, 1.0, 0.26), at(0.52, H + 0.36, 0.3) * rot(-30, 0, -20), trim)
 		K("FeatherQuill", V(0.04, 0.6, 0.04), at(0.48, H + 0.2, 0.2) * rot(-30, 0, -20), WHITE)
 	elseif hw == "circlet" then
-		K("Circlet", V(HEAD + 0.06, 0.08, HEAD + 0.06), at(0, 0.36, 0), Color3.fromRGB(220, 186, 96), MET)
-		K("CircletGem", V(0.14, 0.14, 0.05), at(0, 0.36, -H - 0.05) * rot(0, 0, 45), trim, NEON)
+		ring(K("Circlet", V(HEAD + 0.06, 0.08, HEAD + 0.06), at(0, 0.36, 0), Color3.fromRGB(220, 186, 96), MET))
+		fitAs(K("CircletGem", V(0.14, 0.14, 0.05), at(0, 0.36, -H - 0.05) * rot(0, 0, 45), trim, NEON), nil, "Circlet")
 	elseif hw == "tiara" then
-		K("Tiara", V(HEAD + 0.06, 0.08, HEAD + 0.06), at(0, 0.42, 0), Color3.fromRGB(214, 220, 232), MET)
-		K("TiaraPeak", V(0.26, 0.26, 0.05), at(0, 0.56, -H - 0.04) * rot(0, 0, 45), Color3.fromRGB(214, 220, 232), MET)
-		K("TiaraGem", V(0.12, 0.12, 0.06), at(0, 0.56, -H - 0.06) * rot(0, 0, 45), trim, NEON)
+		ring(K("Tiara", V(HEAD + 0.06, 0.08, HEAD + 0.06), at(0, 0.42, 0), Color3.fromRGB(214, 220, 232), MET))
+		fitAs(K("TiaraPeak", V(0.26, 0.26, 0.05), at(0, 0.56, -H - 0.04) * rot(0, 0, 45), Color3.fromRGB(214, 220, 232), MET), nil, "Tiara")
+		fitAs(K("TiaraGem", V(0.12, 0.12, 0.06), at(0, 0.56, -H - 0.06) * rot(0, 0, 45), trim, NEON), nil, "Tiara")
 		for _, x in { -1, 1 } do
-			K("TiaraPeak", V(0.14, 0.14, 0.05), at(x * 0.3, 0.5, -H - 0.04) * rot(0, 0, 45), Color3.fromRGB(214, 220, 232), MET)
+			fitAs(K("TiaraPeak", V(0.14, 0.14, 0.05), at(x * 0.3, 0.5, -H - 0.04) * rot(0, 0, 45), Color3.fromRGB(214, 220, 232), MET), nil, "Tiara")
 		end
 	elseif hw == "crown" then
-		local crown = role(K("Crown", V(HEAD + 0.12, 0.32, HEAD + 0.12), at(0, H + 0.04, 0), GOLD, MET), "crown")
-		local _ = crown
+		ring(role(K("Crown", V(HEAD + 0.12, 0.32, HEAD + 0.12), at(0, H + 0.04, 0), GOLD, MET), "crown"))
 		for k = 0, 3 do
 			local a = math.rad(k * 90)
-			covered(K("CrownPoint", V(0.2, 0.36, 0.2), at(math.sin(a) * 0.6, H + 0.36, -math.cos(a) * 0.6) * rot(0, -k * 90, 45), GOLD, MET), "Crown")
+			fitAs(covered(K("CrownPoint", V(0.2, 0.36, 0.2), at(math.sin(a) * 0.6, H + 0.36, -math.cos(a) * 0.6) * rot(0, -k * 90, 45), GOLD, MET), "Crown"), nil, "Crown")
 		end
-		K("CrownGem", V(0.16, 0.16, 0.06), at(0, H + 0.04, -H - 0.1) * rot(0, 0, 45), trim, NEON)
+		fitAs(K("CrownGem", V(0.16, 0.16, 0.06), at(0, H + 0.04, -H - 0.1) * rot(0, 0, 45), trim, NEON), nil, "Crown")
 	elseif hw == "spectral_crown" then
 		for k = 0, 6 do
 			local a = math.rad(k * 360 / 7)
-			K("Shard", V(0.12, 0.5, 0.12), at(math.sin(a) * 0.72, H + 0.46, -math.cos(a) * 0.72) * rot(0, k * 360 / 7, math.sin(a) * 10), trim, NEON).Transparency = 0.15
+			fitAs(K("Shard", V(0.12, 0.5, 0.12), at(math.sin(a) * 0.72, H + 0.46, -math.cos(a) * 0.72) * rot(0, k * 360 / 7, math.sin(a) * 10), trim, NEON), "float").Transparency = 0.15
 		end
 	elseif hw == "halo" then
 		for k = 0, 7 do
 			local a = math.rad(k * 45)
-			K("Halo", V(0.46, 0.07, 0.1), at(math.cos(a) * 0.58, H + 0.5, math.sin(a) * 0.58) * rot(0, -k * 45 + 90, 0), trim:Lerp(WHITE, 0.4), NEON)
+			fitAs(K("Halo", V(0.46, 0.07, 0.1), at(math.cos(a) * 0.58, H + 0.5, math.sin(a) * 0.58) * rot(0, -k * 45 + 90, 0), trim:Lerp(WHITE, 0.4), NEON), "float")
 		end
 	elseif hw == "horns" then
 		for _, x in { -1, 1 } do
@@ -2427,40 +2488,40 @@ local function headwearOn(ctx: any)
 			K("HornTip", V(0.14, 0.42, 0.14), at(x * 0.56, H + 0.6, 0.05) * rot(-25, 0, -8 * x), shade(trim, 0.8))
 		end
 	elseif hw == "festival_mask" then
-		K("FestivalMask", V(0.12, 0.78, 0.66), at(H + 0.1, 0.12, 0.12) * rot(0, 0, -6), WHITE)
-		K("MaskPaint", V(0.13, 0.08, 0.4), at(H + 0.11, 0.24, 0.12), Color3.fromRGB(200, 40, 50))
-		K("MaskPaint", V(0.13, 0.3, 0.06), at(H + 0.11, -0.06, 0.12), Color3.fromRGB(200, 40, 50))
-		K("MaskStrap", V(HEAD + 0.08, 0.06, HEAD + 0.08), at(0, 0.34, 0) * rot(0, 0, -6), dark)
+		ring(K("MaskStrap", V(HEAD + 0.08, 0.06, HEAD + 0.08), at(0, 0.34, 0) * rot(0, 0, -6), dark))
+		fitAs(K("FestivalMask", V(0.12, 0.78, 0.66), at(H + 0.1, 0.12, 0.12) * rot(0, 0, -6), WHITE), nil, "MaskStrap")
+		fitAs(K("MaskPaint", V(0.13, 0.08, 0.4), at(H + 0.11, 0.24, 0.12), Color3.fromRGB(200, 40, 50)), nil, "MaskStrap")
+		fitAs(K("MaskPaint", V(0.13, 0.3, 0.06), at(H + 0.11, -0.06, 0.12), Color3.fromRGB(200, 40, 50)), nil, "MaskStrap")
 	elseif hw == "ribbon" then
+		fitAs(K("RibbonKnot", V(0.16, 0.18, 0.1), at(0, H - 0.04, H + 0.12), shade(trim, 0.8)), "spot")
 		for _, x in { -1, 1 } do
-			K("RibbonLoop", V(0.42, 0.3, 0.08), at(x * 0.24, H - 0.04, H + 0.1) * rot(0, 0, x * -16), trim)
-			K("Sash", V(0.12, 0.6, 0.05), at(x * 0.12, H - 0.4, H + 0.12) * rot(0, 0, x * 10), trim)
+			fitAs(K("RibbonLoop", V(0.42, 0.3, 0.08), at(x * 0.24, H - 0.04, H + 0.1) * rot(0, 0, x * -16), trim), nil, "RibbonKnot")
+			fitAs(K("Sash", V(0.12, 0.6, 0.05), at(x * 0.12, H - 0.4, H + 0.12) * rot(0, 0, x * 10), trim), nil, "RibbonKnot")
 		end
-		K("RibbonKnot", V(0.16, 0.18, 0.1), at(0, H - 0.04, H + 0.12), shade(trim, 0.8))
 	elseif hw == "healer_veil" then
 		local veil = Color3.fromRGB(244, 244, 248)
-		K("VeilTop", V(HEAD + 0.14, 0.12, HEAD + 0.14), at(0, H + 0.03, 0), veil, FAB)
-		K("VeilBack", V(HEAD + 0.2, 1.5, 0.08), at(0, -0.22, H + 0.07), veil, FAB).Transparency = 0.12
-		K("VeilBand", V(HEAD + 0.08, 0.1, HEAD + 0.08), at(0, 0.4, 0), trim)
+		fitAs(K("VeilTop", V(HEAD + 0.14, 0.12, HEAD + 0.14), at(0, H + 0.03, 0), veil, FAB), "lid")
+		ring(K("VeilBand", V(HEAD + 0.08, 0.1, HEAD + 0.08), at(0, 0.4, 0), trim))
+		fitAs(K("VeilBack", V(HEAD + 0.2, 1.5, 0.08), at(0, -0.22, H + 0.07), veil, FAB), nil, "VeilBand").Transparency = 0.12
 	elseif hw == "bandana" then
-		K("Bandana", V(HEAD + 0.06, 0.22, HEAD + 0.06), at(0, 0.34, 0), trim, FAB)
+		ring(K("Bandana", V(HEAD + 0.06, 0.22, HEAD + 0.06), at(0, 0.34, 0), trim, FAB))
 		for _, x in { -1, 1 } do
-			K("BandanaTail", V(0.18, 0.42, 0.05), at(x * 0.12, 0.08, H + 0.08) * rot(0, 0, 18 * x), trim, FAB)
+			fitAs(K("BandanaTail", V(0.18, 0.42, 0.05), at(x * 0.12, 0.08, H + 0.08) * rot(0, 0, 18 * x), trim, FAB), nil, "Bandana")
 		end
 	elseif hw == "goggles" then
-		K("GoggleStrap", V(HEAD + 0.06, 0.1, HEAD + 0.06), at(0, 0.44, 0), dark)
+		ring(K("GoggleStrap", V(HEAD + 0.06, 0.1, HEAD + 0.06), at(0, 0.44, 0), dark))
 		for _, x in { -1, 1 } do
-			K("Goggle", V(0.36, 0.26, 0.12), at(x * 0.24, 0.46, -H - 0.07), trim, GLASS).Transparency = 0.2
+			fitAs(K("Goggle", V(0.36, 0.26, 0.12), faceAt(x * EYE_U, 0.46, 0.07), trim, GLASS), nil, "GoggleStrap").Transparency = 0.2
 		end
 	elseif hw == "headphones" then
-		K("PhoneBand", V(HEAD + 0.24, 0.12, 0.22), at(0, H + 0.07, 0), dark)
+		archBand(K, "PhoneBand", "PhoneCup", H + 0.09, 7, 0.12, 0.22, dark)
 		for _, x in { -1, 1 } do
-			K("PhoneCup", V(0.2, 0.48, 0.48), at(x * (H + 0.09), 0, 0), dark)
-			K("PhoneRing", V(0.21, 0.3, 0.3), at(x * (H + 0.1), 0, 0), trim, NEON)
+			fitAs(K("PhoneCup", V(0.2, 0.48, 0.48), at(x * (H + 0.09), 0, 0), dark), "spot")
+			fitAs(K("PhoneRing", V(0.21, 0.3, 0.3), at(x * (H + 0.1), 0, 0), trim, NEON), nil, "PhoneCup")
 		end
 	elseif hw == "hairpin" then
-		K("Hairpin", V(0.12, 0.36, 0.12), at(0.46, 0.42, -0.2) * rot(0, 0, -30), trim, NEON)
-		K("HairpinBead", V(0.14, 0.14, 0.14), at(0.56, 0.58, -0.2), GOLD, MET, BALL)
+		fitAs(K("Hairpin", V(0.12, 0.36, 0.12), at(0.46, 0.42, -0.2) * rot(0, 0, -30), trim, NEON), "spot")
+		fitAs(K("HairpinBead", V(0.14, 0.14, 0.14), at(0.56, 0.58, -0.2), GOLD, MET, BALL), nil, "Hairpin")
 	-- (gear tiers) helms with a crest, great helms, peaked hoods, circlets, a mitre, a pointed hat
 	elseif hw == "crested_helm" or hw == "champion_helm" then
 		local champ = hw == "champion_helm"
@@ -2474,11 +2535,11 @@ local function headwearOn(ctx: any)
 			K("CircletGem", V(0.16, 0.16, 0.06), at(0, 0.44, -H - 0.04) * rot(0, 0, 45), trim, NEON)
 		end
 	elseif hw == "war_crown" then
-		styled(K("Crown", V(HEAD + 0.22, 0.62, HEAD + 0.22), at(0, H + 0.12, 0), GOLD:Lerp(armor, 0.25), MET), "crown_spiked")
+		ring(styled(K("Crown", V(HEAD + 0.22, 0.62, HEAD + 0.22), at(0, H + 0.12, 0), GOLD:Lerp(armor, 0.25), MET), "crown_spiked"))
 		for _, x in { -1, 1 } do
-			styled(K("Horn", V(0.26, 0.8, 0.26), at(x * (H + 0.14), H + 0.2, 0.08) * rot(-12, 0, -34 * x), Color3.fromRGB(46, 40, 44)), "horn_y")
+			fitAs(styled(K("Horn", V(0.26, 0.8, 0.26), at(x * (H + 0.14), H + 0.2, 0.08) * rot(-12, 0, -34 * x), Color3.fromRGB(46, 40, 44)), "horn_y"), nil, "Crown")
 		end
-		K("CrownGem", V(0.2, 0.2, 0.07), at(0, H + 0.02, -H - 0.14) * rot(0, 0, 45), trim, NEON)
+		fitAs(K("CrownGem", V(0.2, 0.2, 0.07), at(0, H + 0.02, -H - 0.14) * rot(0, 0, 45), trim, NEON), nil, "Crown")
 	elseif hw == "great_helm" or hw == "bastion_helm" or hw == "aegis_helm" then
 		styled(K("Helm", V(HEAD + 0.22, HEAD + 0.26, HEAD + 0.22), at(0, 0.05, 0), armor, MET), "helm_great")
 		local glow = hw ~= "great_helm"
@@ -2500,7 +2561,7 @@ local function headwearOn(ctx: any)
 		covered(K("HoodLip", V(HEAD + 0.44, 0.2, 0.26), at(0, H + 0.08, -H + 0.12), shade(hc, 0.85), FAB), "Hood")
 		if hw == "shade_hood" then
 			styled(K("HalfMask", V(HEAD * 0.96, 0.56, 0.3), at(0, -0.3, -H + 0.04), shade(cloth, 0.45), LEA), "mask_half")
-			K("MaskLine", V(HEAD * 0.7, 0.04, 0.05), at(0, -0.06, -H - 0.12), trim, NEON)
+			K("MaskLine", V(0.5, 0.04, 0.05), faceAt(0, -0.06, 0.12), trim, NEON)
 		elseif hw == "feather_hood" then
 			for k, x in { -0.2, 0.05 } do
 				styled(K("Feather", V(0.08, 0.8, 0.3), at(H + 0.12, 0.3 + k * 0.1, x + 0.3) * rot(-24 - k * 10, 0, -26), if k == 1 then trim else shade(trim, 0.8)), "feather_y")
@@ -2519,23 +2580,23 @@ local function headwearOn(ctx: any)
 		hat("HatBand", V(HEAD + 0.18, 0.16, HEAD + 0.18), at(0, H + 0.02, 0), trim, FAB)
 	elseif hw == "ornate_circlet" or hw == "star_crown" or hw == "leaf_circlet" or hw == "dawn_crown" then
 		local metalCol = if hw == "leaf_circlet" then Color3.fromRGB(176, 140, 80) elseif hw == "star_crown" then Color3.fromRGB(214, 220, 232) else GOLD
-		styled(K("Circlet", V(HEAD + 0.12, 0.34, HEAD + 0.12), at(0, 0.36, 0.02), metalCol, MET), "circlet_ornate")
-		K("CircletGem", V(0.15, 0.15, 0.06), at(0, 0.38, -H - 0.07) * rot(0, 0, 45), trim, NEON)
+		ring(styled(K("Circlet", V(HEAD + 0.12, 0.34, HEAD + 0.12), at(0, 0.36, 0.02), metalCol, MET), "circlet_ornate"))
+		fitAs(K("CircletGem", V(0.15, 0.15, 0.06), at(0, 0.38, -H - 0.07) * rot(0, 0, 45), trim, NEON), nil, "Circlet")
 		if hw == "star_crown" then
 			for k = -1, 1 do
-				K("Shard", V(0.12, 0.5 - math.abs(k) * 0.1, 0.12), at(k * 0.36, H + 0.42 - math.abs(k) * 0.06, -0.42 + math.abs(k) * 0.12) * rot(0, 0, -k * 14), trim, NEON).Transparency = 0.1
+				fitAs(K("Shard", V(0.12, 0.5 - math.abs(k) * 0.1, 0.12), at(k * 0.36, H + 0.42 - math.abs(k) * 0.06, -0.42 + math.abs(k) * 0.12) * rot(0, 0, -k * 14), trim, NEON), nil, "Circlet").Transparency = 0.1
 			end
 		elseif hw == "leaf_circlet" then
 			for k, x in { -1, 1 } do
-				styled(K("Leaf", V(0.08, 0.5, 0.26), at(x * (H + 0.06), 0.5, -0.1) * rot(0, 0, -x * 40), Color3.fromRGB(90, 170, 90), if k == 1 then NEON else FAB), "petal")
+				fitAs(styled(K("Leaf", V(0.08, 0.5, 0.26), at(x * (H + 0.06), 0.5, -0.1) * rot(0, 0, -x * 40), Color3.fromRGB(90, 170, 90), if k == 1 then NEON else FAB), "petal"), nil, "Circlet")
 			end
 		elseif hw == "dawn_crown" then
-			styled(K("HaloRing", V(1.5, 0.12, 1.5), at(0, H + 0.36, 0.5) * rot(-64, 0, 0), trim:Lerp(WHITE, 0.5), NEON), "halo_ring")
+			fitAs(styled(K("HaloRing", V(1.5, 0.12, 1.5), at(0, H + 0.36, 0.5) * rot(-64, 0, 0), trim:Lerp(WHITE, 0.5), NEON), "halo_ring"), nil, "Circlet")
 		end
 	elseif hw == "mitre" then
 		local m = Color3.fromRGB(244, 240, 228)
-		styled(K("Mitre", V(HEAD * 0.9, 1.15, HEAD * 0.74), at(0, H + 0.42, 0.04), m, FAB), "mitre")
-		K("MitreBand", V(HEAD + 0.06, 0.14, HEAD + 0.06), at(0, H - 0.04, 0.02), GOLD, MET)
+		fitAs(styled(K("Mitre", V(HEAD * 0.9, 1.15, HEAD * 0.74), at(0, H + 0.42, 0.04), m, FAB), "mitre"), "lid")
+		fitAs(K("MitreBand", V(HEAD + 0.06, 0.14, HEAD + 0.06), at(0, H - 0.04, 0.02), GOLD, MET), "lid")
 		K("CrossV", V(0.1, 0.5, 0.04), at(0, H + 0.4, -HEAD * 0.37 - 0.04), GOLD, MET)
 		K("CrossH", V(0.32, 0.1, 0.04), at(0, H + 0.48, -HEAD * 0.37 - 0.04), GOLD, MET)
 	end
@@ -2858,26 +2919,27 @@ local function accessoryOn(ctx: any, a: any, n: number)
 		for _, o in { -1, 1 } do
 			local x = o * (H + 0.04)
 			local e = if o < 0 then "" else "R"
+			-- (each sits on the hair: R6Rig.fitHead moves the first piece out to it, the rest with it)
 			if k == "stud" then
-				K("JewelStud" .. e, V(0.12, 0.12, 0.12), at(x, 0.14, -0.04), c, MET, BALL)
+				fitAs(K("JewelStud" .. e, V(0.12, 0.12, 0.12), at(x, 0.14, -0.04), c, MET, BALL), "ear")
 			elseif k == "hoop" then
 				-- (a ring clipped to the hair, hanging from its pin)
-				K("JewelPin" .. e, V(0.08, 0.08, 0.08), at(x, 0.16, 0.02), GOLD, MET, BALL)
-				styled(K("JewelHoop" .. e, V(0.06, 0.26, 0.26), at(x + o * 0.01, 0.0, 0.02), c, MET, CYL), "ring_band")
+				fitAs(K("JewelPin" .. e, V(0.08, 0.08, 0.08), at(x, 0.16, 0.02), GOLD, MET, BALL), "ear")
+				fitAs(styled(K("JewelHoop" .. e, V(0.06, 0.26, 0.26), at(x + o * 0.01, 0.0, 0.02), c, MET, CYL), "ring_band"), nil, "JewelPin" .. e)
 				if glow then
-					K("JewelGem" .. e, V(0.08, 0.08, 0.08), at(x + o * 0.02, -0.13, 0.02), glow, NEON, BALL)
+					fitAs(K("JewelGem" .. e, V(0.08, 0.08, 0.08), at(x + o * 0.02, -0.13, 0.02), glow, NEON, BALL), nil, "JewelPin" .. e)
 				end
 			elseif k == "cuff" then
 				-- (a cuff round a lock of hair)
-				styled(K("JewelCuff" .. e, V(0.06, 0.22, 0.22), at(x, 0.12, 0.06), c, MET, CYL), "loop_x")
-				K("JewelGem" .. e, V(0.07, 0.07, 0.07), at(x + o * 0.03, 0.12, -0.02), gem, gemMat, BALL)
+				fitAs(styled(K("JewelCuff" .. e, V(0.06, 0.22, 0.22), at(x, 0.12, 0.06), c, MET, CYL), "loop_x"), "ear")
+				fitAs(K("JewelGem" .. e, V(0.07, 0.07, 0.07), at(x + o * 0.03, 0.12, -0.02), gem, gemMat, BALL), nil, "JewelCuff" .. e)
 			elseif k == "feather" then
 				-- (tucked into the hair, standing up and back)
-				K("JewelFeather" .. e, V(0.04, 0.44, 0.14), at(x, 0.32, 0.12) * rot(-16, 0, -8 * o), c)
-				K("JewelStud" .. e, V(0.08, 0.08, 0.08), at(x, 0.12, 0.06), GOLD, MET, BALL)
+				fitAs(K("JewelStud" .. e, V(0.08, 0.08, 0.08), at(x, 0.12, 0.06), GOLD, MET, BALL), "ear")
+				fitAs(K("JewelFeather" .. e, V(0.04, 0.44, 0.14), at(x, 0.32, 0.12) * rot(-16, 0, -8 * o), c), nil, "JewelStud" .. e)
 			else -- a drop hanging from a pin in the hair
-				K("JewelHook" .. e, V(0.05, 0.12, 0.05), at(x, 0.12, 0.0), GOLD, MET)
-				styled(K("JewelDrop" .. e, V(0.11, 0.2, 0.11), at(x, -0.04, 0.0), gem, gemMat, BALL), "pendant_drop")
+				fitAs(K("JewelHook" .. e, V(0.05, 0.12, 0.05), at(x, 0.12, 0.0), GOLD, MET), "ear")
+				fitAs(styled(K("JewelDrop" .. e, V(0.11, 0.2, 0.11), at(x, -0.04, 0.0), gem, gemMat, BALL), "pendant_drop"), nil, "JewelHook" .. e)
 			end
 		end
 	elseif s == "face" then
@@ -2894,15 +2956,15 @@ local function accessoryOn(ctx: any, a: any, n: number)
 				lens.Transparency = 0.35
 				covered(lens, host.Name)
 			end
-			covered(K("GoggleStrap", V(0.12, HEAD + 0.05, HEAD + 0.05), at(0, FACE_Y + 0.02, 0.02) * rot(0, 0, 90), shade(c, 0.6), LEA, CYL), host.Name)
+			fitAs(covered(K("GoggleStrap", V(0.12, HEAD + 0.05, HEAD + 0.05), at(0, FACE_Y + 0.02, 0.02) * rot(0, 0, 90), shade(c, 0.6), LEA, CYL), host.Name), "ring")
 		elseif k == "visor" then
 			-- (the kit's head is flat in front, its face at -H: the band wraps it a little in
 			-- front of the face, out to the temples)
 			local host = kitPiece(ctx, parts.Head, "Visor", V(HEAD + 0.05, 0.24, 0.36), at(0, FACE_Y, -H - 0.075 + 0.18), c, MET, "visor_band")
-			local band = K("VisorBand", V(0.22, HEAD + 0.1, HEAD + 0.1), at(0, FACE_Y, 0) * rot(0, 0, 90), gem, gemMat, CYL)
+			local band = fitAs(K("VisorBand", V(0.22, HEAD + 0.1, HEAD + 0.1), at(0, FACE_Y, 0) * rot(0, 0, 90), gem, gemMat, CYL), "ring")
 			band.Transparency = if glow then 0.2 else 0
 			covered(band, host.Name)
-			covered(K("VisorRim", V(0.05, HEAD + 0.12, HEAD + 0.12), at(0, FACE_Y + 0.12, 0) * rot(0, 0, 90), c, MET, CYL), host.Name)
+			fitAs(covered(K("VisorRim", V(0.05, HEAD + 0.12, HEAD + 0.12), at(0, FACE_Y + 0.12, 0) * rot(0, 0, 90), c, MET, CYL), host.Name), "ring")
 		else -- domino: an eye mask (as parts, a ring round each eye and a bridge)
 			-- (with the kit: over the flat face, its eye holes on the eyes)
 			local host = kitPiece(ctx, parts.Head, "EyeMask", V(HEAD * 0.96, 0.36, 0.3), at(0, FACE_Y + 0.06, -H - 0.075 + 0.15), c, FAB, "mask_domino")
@@ -3143,36 +3205,36 @@ local function accessoryOn(ctx: any, a: any, n: number)
 		if k == "hairpin" then
 			-- a pin through the hair above the right ear, a stone at its end
 			local pin = at(H * 0.72, 0.36, 0.12) * rot(0, 20, 28)
-			K("Pin", V(0.62, 0.05, 0.05), pin, c, MET, CYL)
-			K("PinGem", V(0.15, 0.15, 0.15), pin * at(0.33, 0, 0), gem, gemMat, BALL)
-			K("PinTassel", V(0.04, 0.26, 0.04), pin * at(0.33, -0.16, 0), gem, gemMat)
+			fitAs(K("PinGem", V(0.15, 0.15, 0.15), pin * at(0.33, 0, 0), gem, gemMat, BALL), "spot")
+			fitAs(K("Pin", V(0.62, 0.05, 0.05), pin, c, MET, CYL), nil, "PinGem")
+			fitAs(K("PinTassel", V(0.04, 0.26, 0.04), pin * at(0.33, -0.16, 0), gem, gemMat), nil, "PinGem")
 		elseif k == "halo" then
 			-- a ring of light over the head (as parts, beads of it)
-			local host = kitPiece(ctx, parts.Head, "Halo", V(1.06, 0.08, 1.06), at(0, H + 0.42, 0.12) * rot(-12, 0, 0), gem, NEON, "halo_ring")
+			local host = fitAs(kitPiece(ctx, parts.Head, "Halo", V(1.06, 0.08, 1.06), at(0, H + 0.42, 0.12) * rot(-12, 0, 0), gem, NEON, "halo_ring"), "float")
 			for i = 0, 9 do
 				local an = math.rad(i * 36)
-				covered(K("HaloBead", V(0.12, 0.12, 0.12), at(0, H + 0.42, 0.12) * rot(-12, 0, 0) * at(math.cos(an) * 0.5, 0, math.sin(an) * 0.5), gem, NEON, BALL), host.Name)
+				fitAs(covered(K("HaloBead", V(0.12, 0.12, 0.12), at(0, H + 0.42, 0.12) * rot(-12, 0, 0) * at(math.cos(an) * 0.5, 0, math.sin(an) * 0.5), gem, NEON, BALL), host.Name), nil, "Halo")
 			end
 		elseif k == "laurel" then
 			-- a crown of leaves (as parts, a band and leaves round it)
-			local host = kitPiece(ctx, parts.Head, "Laurel", V(HEAD + 0.14, 0.3, HEAD + 0.14), at(0, 0.42, 0.02), c, MET, "leaf_crown")
-			covered(K("LaurelBand", V(0.06, HEAD + 0.08, HEAD + 0.08), at(0, 0.38, 0.02) * rot(0, 0, 90), c, MET, CYL), host.Name)
+			local host = fitAs(kitPiece(ctx, parts.Head, "Laurel", V(HEAD + 0.14, 0.3, HEAD + 0.14), at(0, 0.42, 0.02), c, MET, "leaf_crown"), "ring")
+			fitAs(covered(K("LaurelBand", V(0.06, HEAD + 0.08, HEAD + 0.08), at(0, 0.38, 0.02) * rot(0, 0, 90), c, MET, CYL), host.Name), "ring")
 			for i = 0, 5 do
 				local an = math.rad(-150 + i * 60 + (if i >= 3 then 0 else 0))
 				local cf = at(math.sin(an) * (H + 0.06), 0.45, -math.cos(an) * (H + 0.06) + 0.02) * CFrame.Angles(0, -an, 0) * rot(0, 0, if i % 2 == 0 then 30 else -30)
-				oval(K("LaurelLeaf", V(0.24, 0.1, 0.06), cf, if glow and i % 2 == 0 then glow else c, if glow and i % 2 == 0 then NEON else MET), host.Name)
+				fitAs(oval(K("LaurelLeaf", V(0.24, 0.1, 0.06), cf, if glow and i % 2 == 0 then glow else c, if glow and i % 2 == 0 then NEON else MET), host.Name), nil, "LaurelBand")
 			end
 		else -- circlet, diadem
-			K("Circlet", V(HEAD + 0.08, 0.07, HEAD + 0.08), at(0, 0.46, 0), c, MET)
+			fitAs(K("Circlet", V(HEAD + 0.08, 0.07, HEAD + 0.08), at(0, 0.46, 0), c, MET), "ring")
 			if k == "diadem" then
-				local host = kitPiece(ctx, parts.Head, "Diadem", V(HEAD + 0.12, 0.34, HEAD + 0.12), at(0, 0.5, 0), c, MET, "circlet_ornate")
-				covered(K("DiademPeak", V(0.06, 0.3, 0.3), at(0, 0.56, -H - 0.04) * rot(0, 90, 0), c, MET, CYL), host.Name)
+				local host = fitAs(kitPiece(ctx, parts.Head, "Diadem", V(HEAD + 0.12, 0.34, HEAD + 0.12), at(0, 0.5, 0), c, MET, "circlet_ornate"), "ring")
+				fitAs(covered(K("DiademPeak", V(0.06, 0.3, 0.3), at(0, 0.56, -H - 0.04) * rot(0, 90, 0), c, MET, CYL), host.Name), nil, "Circlet")
 				for _, o in { -1, 1 } do
-					K("DiademGem", V(0.1, 0.1, 0.1), at(o * 0.3, 0.48, -H - 0.01), gem, gemMat, BALL)
+					fitAs(K("DiademGem", V(0.1, 0.1, 0.1), at(o * 0.3, 0.48, -H - 0.01), gem, gemMat, BALL), nil, "Circlet")
 				end
-				K("CircletGem", V(0.17, 0.17, 0.17), at(0, 0.56, -H - 0.1), gem, gemMat, BALL)
+				fitAs(K("CircletGem", V(0.17, 0.17, 0.17), at(0, 0.56, -H - 0.1), gem, gemMat, BALL), nil, "Circlet")
 			else
-				K("CircletGem", V(0.14, 0.14, 0.14), at(0, 0.46, -H - 0.06), gem, gemMat, BALL)
+				fitAs(K("CircletGem", V(0.14, 0.14, 0.14), at(0, 0.46, -H - 0.06), gem, gemMat, BALL), nil, "Circlet")
 			end
 		end
 	elseif s == "float" then
@@ -3612,6 +3674,838 @@ local function smoothPass(ctx: any)
 end
 R6Rig.smoothPass = smoothPass
 
+-- ── what's worn on the head, fitted over the hair ─────────────────────────
+--[[ A piece worn on the head says how it meets the hair (its HatFit attribute, set where it's made):
+		lid    it closes over the head (a hat's crown and brim, a cap, a veil's top): no hair comes
+		       up through it, or out of its sides above its lower edge
+		ring   a band round the head (a circlet, a crown, a strap): it sits on the hair, not in it
+		spot   a small piece at the side or the back of the head (a pin, a cup, a knot): on the hair
+		ear    an earring, a hat's string: on the hair, or under it where the hair is thick (it's
+		       left unseen, UnderHair)
+		float  something over the head (a halo, a ring of shards): above the hair
+		arch   a band over the top (headphones), pieces round an arc: on the hair, out to the cups
+		       (its FitWith)
+	and FitWith = "<name>": a piece on another (a circlet's gem, a crown's points, a band's tails):
+	it moves with the nearest piece of that name.
+	R6Rig.fitHead runs once the hair is on. Under a lid, the kit's sculpted haircut is squashed a
+	little about the brow line (the fringe stays where it is); if it would have to be squashed
+	more, it's tucked: the cut's block style stands in for it (with the kit, the kit's plain hair
+	and the style's pieces), each piece that would come through the lid shortened from its root,
+	or left off. Then the rings grow out over the hair, the spots (and the earrings) move out onto it
+	and the floats up above it. Without a lid nothing is trimmed: a sculpted cut only has its fringe kept off the
+	brows (lifted a little, and shortened past that).
+	The sculpted cuts' shapes are R6Rig.HAIR_FIT, worked out from the kit's meshes (and checked) by
+	tests/player_look_check. ]]
+local FIT_STEP, FIT_RINGS = 0.1, 12 -- (a shape's rings out from the head's axis)
+local FIT_BAND, FIT_Y0, FIT_BANDS = 0.05, -1.2, 50 -- (and its bands up the head)
+local BROW_CLEAR = 0.245 -- (a fringe stops this high over the brows: the brow's top, and some skin)
+local BROW_LIFT = 0.06 -- (a sculpted cut is lifted at most this much for it; past that, shortened)
+local LID_TOL = 0.05 -- (hair may reach this far past a lid's side: under its rounding)
+local SQUASH_MIN = 0.74 -- (a sculpted cut is squashed under a lid down to this, or tucked)
+local EAR_MAX = 0.16 -- (an earring or a hat's string moves out onto the hair this far at most; past that it's under it)
+R6Rig.FIT = { step = FIT_STEP, rings = FIT_RINGS, band = FIT_BAND, y0 = FIT_Y0, bands = FIT_BANDS, browClear = BROW_CLEAR, lidTol = LID_TOL }
+
+-- the quarter of the head a point is in: 1 in front, 2 at the right (+X), 3 behind, 4 at the left
+local function sectorOf(x: number, z: number): number
+	local ax = math.abs(x)
+	if ax <= -z then
+		return 1
+	elseif ax <= z then
+		return 3
+	end
+	return if x > 0 then 2 else 4
+end
+R6Rig.sectorOf = sectorOf
+
+-- a haircut's shape from points on it (in the head's space, hundredths of a stud, rounded outward):
+-- t, how high it rises in each ring out from the head's axis (-900: none there); r, how far out it
+-- reaches in each band up the head, in front, at the right, behind and at the left
+function R6Rig.hairProfile(points: { Vector3 }): { t: { number }, r: { number } }
+	local t, r = table.create(FIT_RINGS, -900), table.create(FIT_BANDS * 4, 0)
+	for _, p in points do
+		local rad = math.sqrt(p.X * p.X + p.Z * p.Z)
+		local i = math.floor(rad / FIT_STEP) + 1
+		if i <= FIT_RINGS then
+			t[i] = math.max(t[i], math.ceil(p.Y * 100 - 1e-6) + 0)
+		end
+		local j = math.floor((p.Y - FIT_Y0) / FIT_BAND) + 1
+		if j >= 1 and j <= FIT_BANDS then
+			local k = (j - 1) * 4 + sectorOf(p.X, p.Z)
+			r[k] = math.max(r[k], math.ceil(rad * 100 - 1e-6))
+		end
+	end
+	return { t = t, r = r }
+end
+
+-- the kit's sculpted haircuts' shapes, in their boxes (R6Rig.hairProfile of each one's mesh; b: the
+-- lowest of it over the brows, in front of the face): tests/player_look_check works them out
+R6Rig.HAIR_FIT = {
+	hair_wolf = { b = 19, t = { 61, 76, 75, 74, 70, 67, 63, 58, 59, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 80, 0, 0, 0, 73, 0, 0, 0, 77, 0, 0, 0, 77, 0, 0, 0, 69, 0, 0, 72, 54, 72, 0, 70, 63, 72, 0, 67, 76, 67, 0, 68, 77, 69, 0, 77, 77, 78, 0, 78, 74, 75, 0, 72, 64, 72, 0, 73, 0, 73, 0, 72, 0, 71, 0, 76, 75, 77, 0, 78, 78, 79, 78, 82, 77, 82, 82, 82, 74, 66, 80, 78, 77, 81, 79, 76, 75, 75, 70, 80, 73, 78, 77, 74, 89, 78, 74, 74, 88, 73, 73, 78, 82, 75, 71, 65, 85, 67, 68, 62, 55, 55, 51, 50, 48, 51, 40, 38, 37, 40, 0, 17, 0, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_undercut = { b = 22, t = { 79, 80, 79, 80, 79, 77, 73, 69, 61, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 54, 0, 0, 0, 61, 0, 0, 62, 64, 63, 0, 65, 67, 65, 0, 64, 68, 68, 0, 68, 69, 63, 0, 66, 70, 68, 0, 70, 70, 70, 0, 70, 67, 70, 0, 73, 70, 73, 72, 70, 72, 74, 74, 73, 66, 73, 73, 73, 64, 73, 71, 79, 75, 80, 85, 84, 72, 86, 87, 87, 75, 74, 87, 83, 75, 88, 77, 70, 74, 73, 89, 89, 70, 89, 86, 81, 72, 82, 84, 83, 68, 77, 81, 71, 64, 79, 73, 68, 55, 66, 66, 57, 47, 54, 51, 46, 33, 47, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_pompadour = { b = 36, t = { 78, 84, 85, 84, 88, 86, 79, 75, 71, 59, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 62, 0, 0, 0, 67, 0, 0, 0, 72, 0, 0, 72, 73, 71, 0, 73, 65, 73, 0, 69, 66, 69, 0, 68, 74, 72, 0, 74, 75, 70, 0, 73, 75, 75, 0, 82, 75, 83, 0, 87, 75, 87, 91, 90, 75, 89, 92, 89, 75, 90, 94, 93, 73, 93, 95, 72, 73, 76, 96, 97, 70, 74, 97, 84, 70, 97, 93, 94, 65, 92, 86, 87, 60, 80, 85, 82, 51, 83, 81, 74, 43, 76, 68, 64, 24, 64, 58, 47, 0, 31, 52, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_curtain = { b = 27, t = { 61, 73, 72, 70, 71, 70, 63, 46, 18, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 76, 0, 0, 0, 68, 0, 0, 0, 67, 0, 0, 0, 0, 0, 0, 72, 81, 72, 0, 73, 67, 72, 0, 75, 85, 79, 0, 67, 85, 65, 0, 77, 85, 74, 0, 73, 76, 78, 0, 72, 81, 70, 0, 81, 73, 82, 0, 81, 78, 80, 0, 75, 73, 75, 69, 78, 72, 79, 82, 80, 75, 80, 78, 76, 75, 74, 79, 75, 73, 79, 76, 77, 73, 74, 76, 76, 71, 70, 72, 72, 69, 74, 72, 66, 65, 64, 70, 68, 58, 68, 69, 63, 60, 59, 63, 54, 51, 56, 56, 44, 37, 42, 48, 26, 20, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_long_straight = { b = 25, t = { -900, 73, 72, 70, 68, 63, 64, 45, 36, -49, -900, -900 }, r = { 0, 69, 78, 73, 0, 85, 77, 0, 0, 81, 78, 62, 0, 72, 78, 65, 0, 0, 69, 0, 0, 0, 57, 72, 0, 67, 75, 59, 0, 0, 81, 64, 0, 89, 91, 89, 0, 0, 91, 67, 0, 79, 50, 70, 0, 93, 93, 93, 0, 71, 0, 71, 0, 91, 74, 81, 0, 78, 91, 89, 0, 70, 54, 64, 0, 76, 54, 76, 0, 61, 72, 57, 0, 57, 75, 0, 0, 0, 60, 62, 0, 78, 78, 77, 0, 72, 64, 73, 0, 68, 85, 70, 0, 71, 64, 61, 0, 70, 0, 73, 0, 81, 73, 66, 0, 77, 73, 79, 0, 80, 75, 81, 78, 77, 70, 73, 79, 79, 70, 76, 76, 83, 81, 83, 70, 80, 81, 69, 58, 78, 79, 77, 70, 67, 51, 67, 66, 63, 61, 64, 69, 62, 59, 55, 65, 50, 51, 52, 41, 42, 42, 37, 20, 23, 26, 19, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_long_wavy = { b = 27, t = { -900, 75, 74, 72, 69, 66, 64, 60, 45, -19, -900, -900 }, r = { 0, 91, 86, 0, 0, 69, 80, 0, 0, 0, 81, 89, 0, 0, 79, 88, 0, 89, 81, 0, 0, 76, 82, 0, 0, 0, 87, 0, 0, 0, 92, 92, 0, 94, 85, 94, 0, 76, 90, 67, 0, 63, 93, 90, 0, 65, 97, 72, 0, 94, 95, 93, 0, 76, 98, 77, 0, 76, 86, 74, 0, 90, 90, 91, 0, 76, 92, 67, 0, 61, 92, 59, 0, 0, 91, 89, 0, 91, 86, 92, 0, 91, 88, 73, 0, 75, 88, 74, 0, 70, 86, 70, 0, 62, 76, 61, 0, 72, 0, 71, 0, 78, 75, 78, 0, 79, 82, 79, 0, 83, 82, 72, 84, 73, 75, 73, 77, 77, 75, 77, 77, 89, 88, 90, 78, 90, 80, 75, 77, 83, 73, 84, 72, 70, 70, 69, 67, 65, 63, 68, 71, 67, 59, 61, 66, 55, 54, 51, 52, 41, 46, 50, 39, 37, 38, 35, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_bob = { b = 22, t = { 74, 74, 73, 71, 67, 66, 66, 58, 27, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 57, 62, 0, 70, 61, 70, 0, 72, 69, 71, 64, 78, 75, 79, 65, 80, 70, 71, 66, 80, 77, 80, 0, 73, 77, 73, 0, 78, 76, 78, 0, 75, 77, 75, 0, 72, 74, 72, 0, 77, 75, 78, 0, 79, 78, 80, 70, 82, 78, 82, 80, 79, 75, 78, 80, 81, 77, 81, 78, 80, 77, 81, 81, 71, 73, 67, 74, 79, 74, 77, 79, 74, 72, 78, 77, 73, 70, 73, 53, 70, 68, 67, 74, 62, 64, 69, 73, 60, 60, 64, 70, 52, 53, 56, 62, 39, 46, 46, 34, 23, 32, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_pixie = { b = 27, t = { 61, 71, 70, 68, 65, 62, 60, 41, -900, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 69, 0, 0, 69, 71, 70, 0, 71, 70, 71, 0, 67, 72, 67, 0, 67, 72, 67, 0, 74, 67, 74, 0, 74, 72, 74, 0, 76, 73, 76, 77, 76, 73, 76, 77, 75, 72, 72, 75, 74, 71, 75, 75, 73, 71, 73, 74, 68, 69, 67, 72, 69, 67, 69, 67, 65, 62, 66, 68, 63, 61, 63, 66, 58, 55, 60, 60, 51, 46, 50, 34, 38, 34, 38, 0, 15, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_spiky = { b = 16, t = { 79, 109, 74, 74, 72, 101, 108, 106, 101, 104, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 70, 0, 0, 0, 75, 0, 0, 75, 75, 76, 0, 73, 72, 73, 0, 70, 75, 71, 0, 71, 65, 66, 0, 71, 0, 71, 0, 75, 76, 76, 82, 77, 73, 79, 84, 81, 76, 81, 79, 81, 75, 74, 78, 79, 75, 80, 78, 73, 74, 74, 79, 76, 69, 77, 74, 77, 71, 76, 72, 72, 69, 71, 71, 65, 66, 68, 71, 66, 66, 65, 68, 59, 87, 60, 57, 52, 78, 80, 52, 73, 98, 83, 60, 75, 98, 86, 67, 76, 87, 64, 66, 83, 79, 63, 62, 84, 94, 72, 60, 0, 98, 72, 64, 0, 98, 75, 67, 0, 18, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_messy = { b = 18, t = { -900, 76, 75, 73, 71, 67, 64, 65, 65, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 68, 0, 0, 0, 73, 0, 0, 75, 73, 75, 0, 70, 74, 70, 0, 71, 72, 71, 0, 67, 66, 66, 0, 72, 69, 71, 0, 77, 65, 73, 0, 80, 75, 78, 85, 81, 74, 81, 81, 74, 75, 74, 82, 78, 74, 80, 81, 80, 74, 80, 78, 72, 73, 72, 76, 78, 75, 77, 76, 74, 80, 73, 73, 69, 85, 66, 71, 72, 84, 73, 66, 61, 89, 75, 54, 59, 50, 46, 42, 44, 36, 43, 17, 14, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_buzz = { b = 30, t = { 67, 66, 65, 64, 60, 55, 48, 30, -900, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 65, 0, 0, 0, 69, 0, 0, 69, 70, 70, 0, 71, 71, 68, 0, 65, 71, 70, 0, 65, 61, 65, 0, 67, 67, 67, 0, 71, 71, 69, 0, 73, 70, 72, 74, 74, 70, 74, 73, 72, 69, 69, 73, 72, 67, 72, 67, 69, 66, 66, 69, 64, 63, 69, 59, 63, 62, 62, 61, 63, 57, 61, 56, 52, 53, 53, 49, 50, 43, 46, 39, 38, 30, 40, 18, 16, 20, 16, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_mohawk = { b = 30, t = { 84, 87, 77, 80, 68, 73, 44, 26, -900, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 59, 0, 0, 0, 64, 0, 0, 0, 68, 0, 0, 69, 66, 69, 0, 69, 69, 67, 0, 70, 70, 70, 0, 69, 67, 65, 0, 69, 65, 66, 0, 71, 70, 71, 0, 73, 70, 73, 73, 74, 66, 73, 72, 70, 68, 72, 72, 71, 67, 70, 70, 70, 64, 68, 66, 68, 61, 61, 64, 62, 60, 64, 60, 55, 56, 56, 54, 55, 53, 53, 53, 46, 54, 42, 46, 31, 53, 34, 40, 6, 50, 8, 32, 0, 54, 3, 29, 0, 34, 0, 9, 0, 12, 0, 0, 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_ponytail_high = { b = 36, t = { 61, 70, 68, 67, 72, 71, 52, 47, 51, 44, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 92, 0, 0, 0, 95, 0, 0, 0, 0, 0, 0, 0, 88, 0, 0, 0, 0, 0, 0, 0, 88, 0, 0, 0, 62, 0, 0, 0, 95, 0, 0, 0, 85, 0, 0, 72, 92, 73, 0, 73, 73, 73, 70, 71, 69, 71, 68, 68, 71, 68, 69, 69, 73, 68, 0, 74, 89, 74, 0, 74, 98, 74, 0, 75, 71, 75, 76, 76, 99, 76, 73, 71, 100, 72, 72, 68, 98, 68, 68, 67, 94, 69, 65, 65, 83, 62, 62, 61, 83, 64, 55, 53, 52, 56, 45, 46, 59, 45, 36, 30, 60, 26, 0, 0, 55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_ponytail_low = { b = 24, t = { -900, 71, 69, 68, 65, 63, 62, 41, -33, -65, -900, -900 }, r = { 0, 0, 77, 0, 0, 0, 83, 0, 0, 0, 71, 0, 0, 0, 85, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 83, 0, 0, 0, 90, 0, 0, 0, 85, 0, 0, 0, 95, 0, 0, 0, 95, 0, 0, 0, 71, 0, 0, 0, 84, 0, 0, 0, 88, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 81, 0, 0, 0, 81, 0, 0, 0, 70, 0, 0, 0, 72, 0, 0, 74, 75, 72, 0, 71, 73, 74, 0, 74, 75, 73, 0, 74, 75, 68, 0, 72, 71, 75, 0, 74, 71, 74, 0, 78, 75, 78, 78, 77, 75, 77, 78, 71, 74, 73, 75, 76, 73, 75, 76, 71, 70, 75, 74, 71, 69, 69, 72, 66, 67, 71, 69, 65, 62, 66, 65, 59, 56, 62, 68, 57, 56, 55, 61, 48, 45, 46, 34, 38, 36, 28, 19, 16, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_twin_buns = { b = 27, t = { 71, 71, 81, 85, 85, 84, 77, 39, -900, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 58, 0, 0, 0, 68, 0, 0, 0, 71, 0, 0, 74, 73, 74, 0, 73, 72, 73, 0, 70, 67, 70, 0, 68, 71, 68, 0, 68, 74, 68, 0, 74, 72, 74, 0, 75, 72, 74, 0, 75, 72, 74, 75, 76, 69, 77, 74, 71, 69, 74, 73, 72, 67, 66, 70, 67, 66, 70, 66, 65, 60, 64, 67, 65, 61, 65, 62, 65, 55, 66, 59, 63, 50, 63, 37, 66, 37, 66, 0, 62, 0, 59, 0, 60, 0, 61, 0, 53, 0, 54, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_braid = { b = 36, t = { 61, 71, 70, 68, 65, 60, 52, 41, -47, -900, -900, -900 }, r = { 0, 0, 79, 0, 0, 0, 82, 0, 0, 0, 82, 0, 0, 0, 79, 0, 0, 0, 82, 0, 0, 0, 81, 0, 0, 0, 83, 0, 0, 0, 81, 0, 0, 0, 82, 0, 0, 0, 81, 0, 0, 0, 82, 0, 0, 0, 81, 0, 0, 0, 80, 0, 0, 0, 82, 0, 0, 0, 83, 0, 0, 0, 80, 0, 0, 0, 76, 0, 0, 0, 78, 0, 0, 0, 78, 0, 0, 0, 75, 0, 0, 0, 72, 0, 0, 73, 75, 72, 0, 73, 74, 73, 0, 71, 68, 71, 0, 68, 74, 68, 0, 69, 63, 74, 0, 74, 74, 73, 0, 73, 74, 73, 0, 76, 72, 77, 75, 76, 72, 75, 75, 71, 70, 72, 72, 74, 69, 74, 72, 66, 66, 71, 66, 67, 63, 66, 60, 61, 57, 63, 59, 53, 55, 52, 50, 50, 42, 46, 39, 38, 29, 37, 0, 15, 13, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_hime = { b = 25, t = { -900, 73, 72, 70, 68, 62, 57, 46, 43, -51, -900, -900 }, r = { 0, 0, 87, 85, 0, 0, 79, 75, 0, 74, 86, 0, 0, 85, 78, 0, 0, 0, 72, 0, 0, 0, 57, 0, 0, 0, 81, 0, 0, 0, 82, 0, 0, 91, 92, 91, 0, 0, 0, 0, 0, 94, 95, 95, 0, 0, 93, 0, 0, 78, 83, 88, 0, 92, 92, 92, 0, 0, 72, 0, 0, 0, 55, 0, 0, 55, 56, 55, 0, 62, 81, 63, 0, 62, 81, 58, 0, 87, 78, 64, 0, 82, 76, 77, 0, 73, 88, 73, 0, 73, 65, 70, 0, 71, 84, 71, 0, 76, 0, 76, 0, 75, 73, 77, 0, 79, 79, 78, 69, 80, 77, 81, 80, 81, 63, 71, 83, 77, 57, 80, 73, 81, 83, 85, 68, 84, 76, 84, 83, 78, 79, 78, 73, 70, 66, 67, 66, 64, 63, 68, 61, 54, 55, 59, 56, 50, 50, 50, 43, 36, 43, 35, 23, 0, 21, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_afro = { b = 24, t = { -900, 116, 114, 113, 109, 105, 102, 92, 81, 65, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 68, 0, 0, 0, 69, 0, 0, 0, 77, 68, 0, 78, 80, 78, 0, 82, 85, 83, 0, 85, 88, 86, 0, 91, 88, 88, 0, 91, 91, 91, 0, 90, 92, 92, 0, 93, 95, 93, 83, 94, 96, 94, 77, 96, 98, 96, 79, 89, 96, 98, 84, 93, 95, 97, 80, 96, 94, 95, 84, 96, 99, 97, 82, 97, 96, 96, 78, 96, 94, 92, 78, 91, 92, 92, 78, 88, 92, 91, 73, 88, 89, 85, 70, 83, 88, 84, 69, 82, 82, 79, 64, 79, 83, 79, 57, 72, 75, 72, 58, 63, 72, 68, 47, 63, 61, 60, 43, 53, 61, 54, 33, 48, 50, 48, 15, 18, 35, 22, 0, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_locs = { b = 30, t = { -900, 73, 72, 71, 68, 62, 58, 49, -75, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 73, 77, 76, 0, 78, 81, 80, 0, 68, 76, 79, 0, 73, 81, 72, 0, 76, 80, 74, 0, 80, 82, 78, 0, 71, 80, 66, 0, 65, 78, 71, 0, 68, 70, 72, 0, 72, 79, 68, 0, 75, 69, 73, 0, 75, 75, 72, 0, 74, 74, 55, 0, 57, 75, 71, 0, 65, 63, 60, 0, 65, 71, 61, 0, 70, 72, 69, 0, 72, 76, 74, 0, 74, 73, 71, 0, 70, 74, 71, 0, 68, 76, 67, 0, 71, 65, 71, 0, 74, 72, 77, 0, 78, 76, 78, 69, 77, 76, 77, 80, 73, 76, 77, 79, 77, 69, 76, 77, 76, 73, 71, 75, 71, 73, 70, 68, 71, 65, 72, 71, 65, 65, 64, 67, 65, 60, 66, 61, 59, 57, 56, 57, 56, 53, 48, 47, 45, 39, 44, 24, 32, 30, 26, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_topknot = { b = 36, t = { 90, 102, 102, 75, 63, 58, 51, 37, -900, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 69, 0, 0, 71, 70, 71, 0, 70, 67, 69, 0, 70, 70, 67, 0, 71, 70, 71, 68, 73, 68, 73, 71, 69, 67, 69, 67, 70, 65, 71, 68, 67, 64, 68, 65, 60, 61, 63, 62, 62, 58, 62, 55, 55, 51, 55, 42, 44, 43, 44, 30, 27, 31, 28, 7, 16, 31, 0, 8, 24, 28, 25, 0, 21, 30, 22, 0, 17, 24, 16, 0, 0, 23, 0, 0, 0, 24, 0, 0, 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_slick = { b = 36, t = { 72, 72, 72, 71, 68, 64, 59, 51, -900, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 66, 0, 0, 0, 69, 0, 0, 0, 74, 0, 0, 73, 75, 74, 0, 74, 65, 72, 0, 69, 66, 69, 0, 67, 65, 67, 0, 68, 75, 74, 0, 74, 74, 72, 0, 75, 73, 75, 0, 78, 74, 78, 80, 78, 72, 79, 79, 77, 71, 78, 78, 74, 71, 76, 77, 74, 67, 69, 73, 64, 64, 72, 72, 71, 63, 65, 67, 58, 58, 66, 60, 60, 46, 57, 50, 48, 40, 45, 35, 21, 14, 31, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_twintails = { b = 24, t = { 71, 70, 70, 69, 65, 63, 63, 57, 48, 27, 0, -12 }, r = { 0, 0, 0, 0, 0, 100, 0, 100, 0, 0, 0, 0, 0, 98, 0, 97, 0, 0, 0, 102, 0, 103, 0, 101, 0, 101, 0, 0, 0, 0, 0, 105, 0, 0, 0, 0, 0, 106, 0, 104, 0, 98, 0, 107, 0, 108, 0, 0, 0, 104, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 98, 0, 113, 0, 114, 0, 113, 0, 0, 66, 0, 0, 118, 73, 118, 0, 106, 71, 108, 0, 116, 74, 116, 0, 97, 74, 98, 0, 109, 64, 108, 0, 96, 74, 73, 0, 76, 69, 76, 0, 75, 74, 83, 0, 96, 73, 82, 78, 67, 73, 94, 80, 93, 69, 90, 78, 72, 71, 69, 72, 73, 68, 74, 69, 79, 62, 74, 68, 82, 64, 81, 61, 74, 60, 76, 71, 57, 51, 54, 68, 48, 47, 48, 39, 38, 35, 37, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_side_swept = { b = 11, t = { 61, 74, 73, 71, 69, 68, 67, 58, 24, 6, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 75, 0, 0, 0, 75, 0, 0, 69, 66, 0, 0, 67, 68, 0, 0, 68, 79, 0, 0, 0, 74, 0, 0, 63, 83, 64, 0, 75, 83, 75, 0, 73, 78, 73, 0, 70, 79, 69, 97, 96, 77, 67, 95, 72, 77, 70, 91, 75, 69, 74, 77, 76, 74, 76, 84, 79, 71, 80, 82, 76, 76, 76, 79, 70, 73, 78, 74, 78, 74, 72, 77, 72, 72, 57, 57, 72, 69, 75, 72, 70, 66, 70, 65, 65, 65, 65, 73, 64, 57, 64, 70, 55, 51, 69, 65, 45, 45, 63, 33, 33, 30, 33, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_shaggy = { b = 18, t = { -900, 75, 74, 73, 71, 65, 64, 60, 23, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 78, 0, 0, 0, 73, 0, 0, 0, 74, 0, 0, 0, 77, 0, 0, 0, 71, 0, 0, 0, 75, 0, 0, 0, 0, 0, 0, 66, 84, 59, 0, 60, 87, 56, 0, 76, 81, 81, 0, 77, 82, 77, 0, 74, 82, 77, 0, 74, 85, 77, 0, 73, 88, 71, 0, 77, 78, 73, 0, 76, 79, 76, 0, 80, 78, 80, 0, 81, 78, 82, 80, 70, 74, 80, 81, 80, 77, 78, 82, 76, 78, 80, 81, 81, 77, 81, 80, 76, 76, 72, 80, 78, 75, 75, 76, 78, 72, 77, 77, 74, 71, 65, 74, 72, 68, 72, 70, 68, 65, 70, 74, 65, 60, 63, 67, 57, 54, 56, 49, 48, 46, 44, 41, 36, 38, 37, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_shell = { b = 24, t = { 74, 74, 73, 70, 66, 59, 50, 30, -900, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 57, 0, 0, 0, 63, 0, 0, 0, 67, 0, 0, 67, 66, 67, 0, 68, 67, 68, 0, 68, 70, 66, 0, 70, 68, 70, 0, 69, 70, 69, 0, 72, 73, 72, 0, 73, 71, 71, 0, 74, 74, 71, 76, 73, 71, 72, 71, 73, 70, 70, 73, 72, 72, 71, 64, 70, 69, 70, 70, 68, 66, 68, 61, 65, 66, 64, 64, 64, 58, 64, 56, 58, 58, 58, 57, 55, 57, 55, 49, 48, 46, 47, 40, 42, 44, 43, 30, 29, 30, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+	hair_tied = { b = 28, t = { 69, 69, 68, 65, 61, 55, 47, 28, -900, -900, -900, -900 }, r = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 61, 0, 0, 0, 65, 0, 0, 0, 69, 0, 0, 70, 65, 70, 0, 69, 68, 69, 0, 69, 71, 69, 0, 71, 69, 71, 1, 66, 72, 66, 0, 72, 71, 72, 0, 69, 69, 69, 74, 74, 71, 74, 68, 69, 65, 69, 72, 72, 67, 72, 62, 66, 68, 66, 68, 68, 61, 68, 63, 63, 61, 63, 62, 59, 53, 59, 57, 55, 52, 55, 50, 50, 42, 50, 42, 41, 41, 41, 28, 29, 29, 29, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
+}
+
+-- the box a sculpted cut's mesh was made for (R6Rig.HAIR), by its kit role
+local function hairBoxOf(key: string): any
+	return R6Rig.HAIR[key] or (if key == "hair_tied" then R6Rig.HAIR.tied elseif key == "hair_shell" then R6Rig.HAIR.shell else nil)
+end
+local function shellKey(shellPart: BasePart): string?
+	local style = shellPart:GetAttribute("MeshStyle")
+	if type(style) == "string" and R6Rig.HAIR_FIT[style] then
+		return style
+	end
+	local r = shellPart:GetAttribute("MeshRole")
+	return if type(r) == "string" and R6Rig.HAIR_FIT[r] then r else nil
+end
+-- (the cut's box moved up or down and shortened: a point at height y goes to a * y + c)
+local function placeShell(head: BasePart, shellPart: BasePart, box: any, a: number, c: number)
+	shellPart.Size = Vector3.new(box.size.X, box.size.Y * a, box.size.Z)
+	shellPart.CFrame = head.CFrame * CFrame.new(box.centre.X, a * box.centre.Y + c, box.centre.Z)
+end
+local function shellMap(head: BasePart, shellPart: BasePart, box: any): (number, number)
+	local a = shellPart.Size.Y / box.size.Y
+	return a, head.CFrame:ToObjectSpace(shellPart.CFrame).Position.Y - a * box.centre.Y
+end
+
+-- a part's box in the head's space (its lowest and highest corner); a piece within 20 degrees of
+-- level is measured as if level (a tilted beret is no taller for it)
+local function headBox(head: BasePart, p: BasePart): (Vector3, Vector3)
+	local rel = head.CFrame:ToObjectSpace(p.CFrame)
+	local h = p.Size / 2
+	if p:IsA("Part") and p.Shape == Enum.PartType.Ball then
+		local d = math.min(h.X, h.Y, h.Z)
+		h = Vector3.new(d, d, d)
+	end
+	local cols = { rel.RightVector, rel.UpVector, -rel.LookVector }
+	local hs = { h.X, h.Y, h.Z }
+	local function extent(axis: string): number
+		local sum, best, bestH = 0, 0, 0
+		for i = 1, 3 do
+			local v = math.abs((cols[i] :: any)[axis])
+			sum += v * hs[i]
+			if v > best then
+				best, bestH = v, hs[i]
+			end
+		end
+		return if best >= 0.94 then bestH else sum
+	end
+	local e = Vector3.new(extent("X"), extent("Y"), extent("Z"))
+	return rel.Position - e, rel.Position + e
+end
+
+-- the block hair pieces' shape (each one a ball in its box, in the head's space): how far out they
+-- reach in each thin band up the head and each quarter (r), and how high in each thin ring out from
+-- the axis (t). Their surface is walked down its meridians and each step counted in every band and
+-- ring it crosses, so a thin band (a visor's rim) can't slip between two points of it
+local PB, PB0, PBN = 0.02, -1.5, 150 -- (bands 0.02 tall, from -1.5)
+local PR, PRN = 0.02, 90 -- (rings 0.02 wide)
+type Pieces = { r: { [number]: number }, t: { [number]: number } }
+local PIECE_PAD = 0.005 -- (and a little more: what the walk can miss between its points)
+-- (points round a unit ball: 13 latitudes, each 16 round, south to north)
+local BALL: { { number } } = {}
+for la = 0, 12 do
+	local a = math.rad(-90 + la * 15)
+	local row = {}
+	for k = 1, 16 do
+		local lo = math.rad(k * 22.5)
+		table.insert(row, math.cos(a) * math.cos(lo))
+		table.insert(row, math.sin(a))
+		table.insert(row, math.cos(a) * math.sin(lo))
+	end
+	BALL[la + 1] = row
+end
+-- with the mesh kit a block piece is drawn as its role's mesh, filling its box: fuller than a ball
+-- (a pillow, a block with its edges rounded). Each one's reach out from its axis, in hundredths of
+-- its half size: 13 rows up it (from its foot, a sixth of its half height apart), each 16 round
+-- (BALL's), from tools/blender/out/kit_mesh.json (its points and points across its triangles,
+-- each in the row and the direction nearest it; rounded up)
+R6Rig.PIECE_FIT = {
+	hair_cap = { 72, 77, 72, 69, 72, 77, 72, 69, 72, 77, 72, 69, 72, 77, 72, 69, 92, 98, 91, 88, 92, 98, 91, 88, 92, 98, 91, 88, 92, 98, 91, 88, 101, 106, 101, 95, 101, 106, 101, 95, 101, 106, 101, 95, 101, 106, 101, 95, 109, 110, 108, 99, 109, 110, 108, 99, 109, 110, 108, 99, 109, 110, 108, 99, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 100, 112, 113, 112, 101, 112, 113, 112, 101, 112, 113, 112, 101, 112, 113, 112, 101, 111, 113, 111, 100, 111, 113, 111, 100, 111, 113, 111, 100, 111, 113, 111, 100, 108, 110, 108, 98, 108, 110, 108, 98, 108, 110, 108, 98, 108, 110, 108, 98, 103, 105, 103, 94, 103, 105, 103, 94, 103, 105, 103, 94, 103, 105, 103, 94, 92, 94, 92, 85, 92, 94, 92, 85, 92, 94, 92, 85, 92, 94, 92, 85, 65, 66, 65, 60, 65, 66, 65, 60, 65, 66, 65, 60, 65, 66, 65, 60 },
+	hair_back = { 105, 124, 112, 94, 112, 124, 105, 90, 101, 132, 93, 84, 93, 132, 101, 90, 105, 125, 118, 100, 118, 125, 105, 94, 108, 134, 109, 91, 109, 134, 108, 94, 106, 125, 118, 100, 118, 125, 106, 96, 111, 134, 109, 91, 109, 134, 111, 96, 106, 125, 118, 100, 118, 125, 106, 100, 111, 134, 109, 91, 109, 134, 111, 100, 103, 125, 118, 100, 118, 125, 103, 102, 111, 134, 109, 91, 109, 134, 111, 102, 106, 118, 0, 0, 0, 118, 106, 102, 111, 0, 0, 0, 0, 0, 111, 102, 106, 125, 118, 100, 118, 125, 106, 102, 111, 134, 109, 91, 109, 134, 111, 102, 106, 125, 118, 100, 118, 125, 106, 102, 111, 134, 109, 91, 109, 134, 111, 102, 106, 125, 118, 100, 118, 125, 106, 102, 111, 134, 109, 91, 109, 134, 111, 102, 110, 124, 116, 97, 114, 124, 110, 100, 109, 132, 96, 87, 96, 132, 109, 100, 106, 119, 109, 91, 109, 119, 106, 96, 106, 125, 90, 81, 90, 125, 106, 96, 100, 113, 90, 81, 90, 113, 100, 90, 101, 116, 81, 71, 81, 116, 101, 90, 79, 81, 53, 49, 53, 78, 76, 71, 78, 56, 44, 39, 44, 56, 75, 71 },
+	hair_fringe = { 107, 116, 0, 0, 0, 116, 107, 93, 105, 116, 0, 0, 0, 116, 105, 93, 107, 123, 111, 100, 111, 123, 107, 95, 109, 123, 111, 100, 111, 123, 109, 95, 109, 123, 111, 100, 111, 123, 109, 96, 107, 123, 111, 100, 111, 123, 107, 96, 110, 120, 0, 0, 0, 121, 110, 0, 110, 121, 0, 0, 0, 120, 110, 0, 110, 123, 111, 100, 111, 123, 110, 97, 110, 123, 111, 100, 111, 123, 110, 97, 110, 123, 111, 100, 111, 123, 110, 99, 104, 123, 111, 100, 111, 123, 104, 99, 110, 123, 111, 100, 111, 123, 110, 100, 110, 123, 111, 100, 111, 123, 110, 100, 106, 123, 111, 100, 111, 123, 106, 102, 110, 123, 111, 100, 111, 123, 110, 102, 110, 123, 111, 100, 111, 123, 110, 102, 110, 123, 111, 100, 111, 123, 110, 102, 109, 120, 107, 96, 107, 119, 109, 100, 109, 119, 107, 96, 107, 120, 109, 100, 108, 113, 100, 88, 100, 113, 108, 97, 107, 113, 100, 88, 100, 113, 107, 97, 101, 107, 89, 76, 89, 107, 101, 93, 101, 107, 89, 76, 89, 107, 101, 93, 81, 59, 43, 36, 43, 59, 79, 78, 81, 59, 43, 36, 43, 59, 79, 78 },
+	hair_side = { 0, 99, 101, 0, 101, 99, 0, 0, 0, 102, 101, 0, 101, 102, 0, 0, 117, 114, 106, 92, 106, 114, 117, 100, 117, 114, 106, 92, 106, 114, 117, 100, 0, 111, 106, 97, 106, 111, 0, 0, 0, 114, 106, 97, 106, 114, 0, 0, 117, 114, 106, 101, 106, 114, 117, 100, 117, 109, 106, 101, 106, 109, 117, 100, 117, 114, 104, 101, 101, 114, 117, 100, 117, 114, 101, 101, 104, 114, 117, 100, 117, 114, 106, 101, 106, 114, 117, 100, 117, 114, 106, 101, 106, 114, 117, 100, 117, 114, 106, 101, 106, 114, 117, 100, 117, 114, 106, 101, 106, 114, 117, 100, 117, 114, 106, 101, 106, 114, 117, 100, 117, 114, 106, 101, 106, 114, 117, 100, 117, 114, 106, 101, 106, 114, 117, 100, 117, 114, 106, 101, 106, 114, 117, 100, 114, 109, 103, 99, 103, 109, 114, 96, 114, 110, 103, 99, 103, 110, 114, 96, 93, 103, 101, 93, 101, 103, 93, 84, 93, 103, 101, 93, 101, 103, 93, 84, 86, 97, 94, 90, 94, 97, 86, 76, 86, 97, 94, 90, 94, 97, 86, 76, 42, 54, 72, 71, 71, 54, 42, 36, 42, 54, 72, 71, 71, 54, 42, 36 },
+	hair_fall = { 90, 117, 91, 76, 104, 117, 90, 78, 87, 117, 104, 76, 91, 117, 87, 78, 94, 120, 115, 102, 115, 120, 94, 87, 95, 120, 115, 102, 115, 120, 95, 87, 103, 121, 115, 102, 115, 121, 103, 93, 103, 121, 115, 102, 115, 121, 103, 93, 105, 122, 0, 0, 115, 122, 105, 96, 104, 122, 115, 0, 0, 122, 104, 96, 106, 116, 116, 102, 113, 116, 106, 97, 105, 0, 113, 102, 116, 0, 105, 97, 103, 123, 116, 102, 116, 123, 103, 98, 106, 123, 116, 102, 116, 123, 106, 98, 107, 125, 117, 102, 116, 125, 107, 99, 107, 125, 116, 102, 117, 125, 107, 99, 108, 113, 0, 0, 0, 113, 108, 100, 101, 0, 0, 0, 0, 0, 101, 100, 109, 126, 116, 102, 117, 126, 109, 101, 108, 126, 117, 102, 116, 126, 108, 101, 110, 127, 117, 102, 117, 127, 110, 102, 110, 127, 117, 102, 117, 127, 110, 102, 106, 117, 110, 92, 108, 118, 106, 97, 106, 118, 108, 92, 110, 117, 106, 97, 99, 108, 88, 80, 88, 108, 99, 91, 99, 108, 88, 80, 88, 108, 99, 91, 74, 73, 50, 46, 50, 73, 74, 73, 74, 73, 50, 46, 50, 73, 74, 73 },
+	hair_spike = { 87, 93, 86, 93, 87, 93, 87, 94, 88, 95, 89, 95, 89, 95, 88, 94, 90, 96, 89, 96, 90, 96, 90, 97, 91, 97, 91, 97, 91, 97, 90, 97, 94, 101, 94, 100, 94, 101, 94, 100, 94, 101, 94, 100, 94, 101, 94, 100, 90, 97, 91, 97, 91, 97, 90, 96, 89, 95, 89, 95, 89, 95, 89, 96, 86, 93, 88, 94, 87, 93, 86, 91, 84, 89, 82, 89, 83, 89, 84, 91, 78, 85, 81, 87, 82, 85, 79, 82, 75, 78, 71, 77, 72, 78, 74, 82, 71, 78, 75, 80, 75, 78, 71, 73, 65, 67, 60, 65, 60, 67, 65, 73, 66, 74, 71, 76, 71, 74, 66, 67, 58, 60, 52, 56, 53, 60, 58, 67, 55, 65, 64, 68, 63, 65, 55, 51, 44, 42, 36, 39, 37, 40, 44, 50, 46, 51, 56, 60, 56, 54, 45, 34, 30, 22, 20, 22, 20, 22, 30, 36, 41, 47, 53, 56, 53, 47, 41, 26, 21, 13, 12, 13, 12, 13, 21, 26, 0, 25, 42, 46, 42, 25, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 39, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 },
+	hair_lock = { 0, 8, 0, 8, 10, 0, 10, 11, 10, 0, 10, 8, 0, 8, 0, 7, 32, 34, 33, 33, 36, 35, 34, 37, 34, 35, 36, 33, 33, 34, 32, 31, 53, 56, 55, 55, 59, 56, 56, 59, 55, 56, 59, 56, 55, 56, 54, 52, 63, 66, 66, 65, 69, 67, 66, 69, 65, 67, 69, 66, 66, 66, 64, 63, 73, 76, 77, 75, 79, 78, 77, 79, 76, 78, 79, 75, 77, 76, 72, 73, 81, 82, 86, 84, 86, 87, 85, 85, 82, 87, 86, 82, 86, 82, 80, 82, 83, 84, 90, 88, 87, 91, 88, 86, 86, 91, 87, 86, 90, 85, 81, 86, 87, 87, 97, 94, 90, 98, 96, 89, 93, 98, 90, 93, 97, 88, 85, 93, 93, 90, 105, 97, 94, 105, 101, 92, 101, 105, 94, 97, 105, 90, 93, 100, 90, 93, 102, 98, 96, 103, 98, 95, 102, 103, 96, 102, 102, 92, 95, 98, 90, 96, 97, 92, 99, 99, 93, 98, 98, 97, 99, 99, 97, 95, 94, 93, 93, 98, 91, 94, 102, 94, 90, 100, 95, 92, 102, 96, 91, 98, 95, 87, 81, 84, 79, 83, 88, 80, 81, 87, 79, 80, 88, 80, 79, 84, 79, 75 },
+	hair_puff = { 35, 34, 35, 35, 34, 35, 34, 34, 35, 34, 35, 35, 34, 35, 34, 34, 64, 64, 66, 64, 66, 63, 64, 66, 64, 64, 66, 64, 66, 63, 64, 66, 79, 80, 80, 80, 79, 80, 80, 80, 79, 80, 80, 80, 79, 80, 80, 80, 91, 91, 89, 91, 91, 91, 91, 90, 91, 91, 89, 91, 91, 91, 91, 90, 96, 97, 100, 95, 100, 97, 96, 100, 96, 97, 100, 95, 100, 97, 96, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 102, 102, 101, 102, 101, 102, 102, 99, 102, 102, 101, 102, 101, 102, 102, 99, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 96, 97, 100, 95, 100, 97, 96, 100, 96, 97, 100, 95, 100, 97, 96, 100, 91, 91, 91, 91, 89, 91, 91, 90, 91, 91, 91, 91, 89, 91, 91, 90, 80, 80, 79, 80, 80, 80, 79, 80, 80, 80, 79, 80, 80, 80, 79, 80, 64, 63, 66, 64, 66, 64, 64, 66, 64, 63, 66, 64, 66, 64, 64, 66, 34, 35, 34, 35, 35, 34, 35, 34, 34, 35, 34, 35, 35, 34, 35, 34 },
+	hair_crest = { 94, 105, 90, 79, 89, 104, 91, 78, 92, 115, 108, 95, 109, 117, 93, 79, 113, 119, 96, 85, 97, 119, 113, 99, 115, 130, 115, 100, 115, 130, 115, 99, 117, 122, 99, 87, 98, 121, 117, 101, 117, 132, 115, 102, 115, 131, 116, 102, 100, 113, 99, 89, 99, 113, 100, 91, 103, 122, 111, 99, 112, 122, 106, 90, 92, 107, 101, 91, 100, 106, 91, 80, 92, 111, 101, 94, 104, 110, 94, 82, 75, 102, 101, 94, 101, 101, 75, 72, 74, 96, 96, 87, 94, 97, 75, 73, 68, 81, 99, 97, 99, 83, 69, 63, 67, 86, 86, 80, 86, 88, 66, 65, 63, 77, 98, 98, 98, 79, 62, 56, 57, 65, 77, 74, 77, 66, 56, 57, 47, 57, 98, 100, 98, 57, 45, 49, 47, 55, 67, 67, 68, 56, 47, 49, 41, 53, 74, 101, 74, 53, 40, 0, 38, 46, 58, 60, 60, 47, 36, 0, 34, 31, 74, 75, 74, 50, 35, 0, 29, 22, 39, 37, 39, 22, 30, 0, 0, 29, 49, 50, 50, 30, 0, 0, 15, 14, 10, 9, 11, 14, 21, 0, 0, 0, 23, 50, 50, 27, 0, 0, 12, 0, 0, 0, 0, 0, 0, 0 },
+}
+local SHAPE: { [string]: { { number } } } = {}
+for role, f in R6Rig.PIECE_FIT do
+	local rows = {}
+	for la = 0, 12 do
+		local row = {}
+		for k = 1, 16 do
+			local lo, q = math.rad(k * 22.5), f[la * 16 + k] / 100
+			table.insert(row, q * math.cos(lo))
+			table.insert(row, -1 + la / 6)
+			table.insert(row, q * math.sin(lo))
+		end
+		rows[la + 1] = row
+	end
+	-- (and the middle of its top, so a flat top counts in to its axis)
+	local top = {}
+	for _ = 1, 16 do
+		table.insert(top, 0)
+		table.insert(top, 1)
+		table.insert(top, 0)
+	end
+	rows[14] = top
+	SHAPE[role] = rows
+end
+local function piecesOf(head: BasePart, parts: { BasePart }, kit: boolean?): Pieces
+	local pp: Pieces = { r = table.create(PBN * 4, 0), t = table.create(PRN, -9) }
+	local r, t = pp.r, pp.t
+	-- (the last row's points: where, how far out, which quarter)
+	local py, pr, ps = table.create(16, 0), table.create(16, 0), table.create(16, 1)
+	for _, p in parts do
+		local rel = head.CFrame:ToObjectSpace(p.CFrame)
+		local h = p.Size / 2
+		local role = kit and MeshLibrary.roleOf(p)
+		local rows = role and SHAPE[role] or BALL
+		if rows == BALL then
+			if p:IsA("Part") and p.Shape == Enum.PartType.Ball then
+				local d = math.min(h.X, h.Y, h.Z)
+				h = Vector3.new(d, d, d)
+			end
+			local sm = p:FindFirstChildOfClass("SpecialMesh")
+			if sm then
+				h = h * sm.Scale
+			end
+		end
+		local x0, y0, z0, r00, r01, r02, r10, r11, r12, r20, r21, r22 = rel:GetComponents()
+		local hx, hy, hz = h.X, h.Y, h.Z
+		for la = 1, #rows do
+			local row = rows[la]
+			for k = 1, 16 do
+				local ux, uy, uz = row[k * 3 - 2] * hx, row[k * 3 - 1] * hy, row[k * 3] * hz
+				local bx, by, bz = x0 + r00 * ux + r01 * uy + r02 * uz, y0 + r10 * ux + r11 * uy + r12 * uz, z0 + r20 * ux + r21 * uy + r22 * uz
+				local rb = math.sqrt(bx * bx + bz * bz)
+				local abx = math.abs(bx)
+				local sb = if abx <= -bz then 1 elseif abx <= bz then 3 elseif bx > 0 then 2 else 4
+				-- (the step down the meridian from the last point to this one)
+				local ay, ra, sa = by, rb, sb
+				if la > 1 then
+					ay, ra, sa = py[k], pr[k], ps[k]
+				end
+				py[k], pr[k], ps[k] = by, rb, sb
+				local far, top = math.max(ra, rb) + PIECE_PAD, math.max(ay, by) + PIECE_PAD
+				for j = math.max(1, math.floor((math.min(ay, by) - PB0) / PB) + 1), math.min(PBN, math.floor((top - PB0) / PB) + 1) do
+					local kk = (j - 1) * 4
+					if r[kk + sa] < far then
+						r[kk + sa] = far
+					end
+					if r[kk + sb] < far then
+						r[kk + sb] = far
+					end
+				end
+				for i = math.floor(math.min(ra, rb) / PR) + 1, math.min(PRN, math.floor(far / PR) + 1) do
+					if t[i] < top then
+						t[i] = top
+					end
+				end
+			end
+		end
+	end
+	return pp
+end
+-- (a quick bound on a piece: its box, as far out as its furthest corner at every height it spans)
+local function boxPieces(lo: Vector3, hi: Vector3): Pieces
+	local pp: Pieces = { r = table.create(PBN * 4, 0), t = table.create(PRN, -9) }
+	local far = math.sqrt(math.max(lo.X * lo.X, hi.X * hi.X) + math.max(lo.Z * lo.Z, hi.Z * hi.Z))
+	local nx = if lo.X <= 0 and hi.X >= 0 then 0 else math.min(math.abs(lo.X), math.abs(hi.X))
+	local nz = if lo.Z <= 0 and hi.Z >= 0 then 0 else math.min(math.abs(lo.Z), math.abs(hi.Z))
+	for j = math.max(1, math.floor((lo.Y - PB0) / PB) + 1), math.min(PBN, math.floor((hi.Y - PB0) / PB) + 1) do
+		for s = 1, 4 do
+			pp.r[(j - 1) * 4 + s] = far
+		end
+	end
+	for i = math.floor(math.sqrt(nx * nx + nz * nz) / PR) + 1, math.min(PRN, math.floor(far / PR) + 1) do
+		pp.t[i] = hi.Y
+	end
+	return pp
+end
+
+-- the hair as the fit sees it: the sculpted cut's shape (moved: a, c) and the block pieces'
+type Hair = { prof: any?, a: number, c: number, pp: Pieces? }
+-- (the block pieces that show: with the kit, those the sculpted shell doesn't stand for, which the
+-- kit draws; without it, those that aren't hidden)
+local function hairPieces(model: Model, kit: boolean): { BasePart }
+	local out = {}
+	for _, c in model:GetChildren() do
+		if c:IsA("Part") and string.sub(c.Name, 1, 4) == "Hair" and c.Name ~= "HairShell" and c:GetAttribute("HatFit") == nil
+			and c:GetAttribute("FitWith") == nil and (if kit then c:GetAttribute("CoveredBy") ~= "HairShell" else c.Transparency < 1) then
+			table.insert(out, c)
+		end
+	end
+	return out
+end
+local function hairOf(head: BasePart, model: Model, kit: boolean): Hair
+	local hair: Hair = { a = 1, c = 0, pp = piecesOf(head, hairPieces(model, kit), kit) }
+	local shellPart = model:FindFirstChild("HairShell") :: BasePart?
+	local key = shellPart and shellKey(shellPart)
+	if kit and shellPart and key then
+		hair.prof = R6Rig.HAIR_FIT[key]
+		hair.a, hair.c = shellMap(head, shellPart, hairBoxOf(key))
+	end
+	return hair
+end
+-- the highest hair between two radii out from the head's axis (-9: none)
+local function hairTop(hair: Hair, r0: number, r1: number): number
+	local best = -9
+	local prof = hair.prof
+	if prof then
+		for i = math.floor(r0 / FIT_STEP + 1e-6) + 1, math.min(FIT_RINGS, math.ceil(r1 / FIT_STEP - 1e-6)) do
+			if prof.t[i] > -900 then
+				best = math.max(best, hair.a * prof.t[i] / 100 + hair.c)
+			end
+		end
+	end
+	local pp = hair.pp
+	if pp then
+		for i = math.floor(r0 / PR + 1e-6) + 1, math.min(PRN, math.ceil(r1 / PR - 1e-6)) do
+			local v = pp.t[i]
+			if v > best then
+				best = v
+			end
+		end
+	end
+	return best
+end
+-- how far out from the head's axis the hair reaches between two heights (in one quarter, or any)
+local function hairOut(hair: Hair, y0: number, y1: number, sector: number?): number
+	local best = 0
+	local prof = hair.prof
+	if prof then
+		local s0, s1 = (y0 - hair.c) / hair.a, (y1 - hair.c) / hair.a
+		for j = math.max(1, math.floor((s0 - FIT_Y0) / FIT_BAND) + 1), math.min(FIT_BANDS, math.floor((s1 - FIT_Y0) / FIT_BAND - 1e-6) + 1) do
+			for s = 1, 4 do
+				if sector == nil or sector == s then
+					best = math.max(best, prof.r[(j - 1) * 4 + s] / 100)
+				end
+			end
+		end
+	end
+	local pp = hair.pp
+	if pp then
+		for j = math.max(1, math.floor((y0 - PB0) / PB) + 1), math.min(PBN, math.floor((y1 - PB0) / PB) + 1) do
+			for s = 1, 4 do
+				if sector == nil or sector == s then
+					local v = pp.r[(j - 1) * 4 + s]
+					if v > best then
+						best = v
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+R6Rig.hairTop, R6Rig.hairOut, R6Rig.headBox, R6Rig.headRadius = hairTop, hairOut, headBox, headRadius
+
+-- the lids: each one's reach round the head's axis (f), its lower and upper edge; and the lowest
+-- edge of those over the head (the rim)
+-- (a dome (a cap, a beanie, the kit's dome) is lower toward its edge: its height there, as a share
+-- of its own, at a share t of its reach out from the axis)
+local function domeAt(t: number): number
+	if t <= 0.54 then
+		return 1
+	elseif t <= 0.94 then
+		return 1 - 0.1 * (t - 0.54) / 0.4
+	end
+	return math.max(0, 0.9 - 0.1 * (t - 0.94) / 0.12)
+end
+R6Rig.domeAt = domeAt
+-- (a lid tipped a little (a beret: under 20 degrees) is measured as if level, its top over its
+-- middle: lower toward the side it tips to, by its slope, as far as its middle is out from the axis
+-- and the ring further)
+type Lid = { f: number, lo: number, hi: number, dome: boolean, slope: number, off: number }
+local function lidsOf(head: BasePart, parts: { BasePart }): ({ Lid }, number)
+	local lids, rim = {}, math.huge
+	for _, p in parts do
+		local lo, hi = headBox(head, p)
+		local rel = head.CFrame:ToObjectSpace(p.CFrame)
+		local u = rel.RightVector
+		for _, c in { rel.UpVector, rel.LookVector } do
+			if math.abs(c.Y) > math.abs(u.Y) then
+				u = c
+			end
+		end
+		local s = math.sqrt(u.X * u.X + u.Z * u.Z)
+		local l = {
+			f = math.min(hi.X, -lo.X, hi.Z, -lo.Z),
+			lo = lo.Y,
+			hi = hi.Y,
+			dome = MeshLibrary.roleOf(p) == "dome",
+			slope = if s > 0.02 and math.abs(u.Y) >= 0.94 then s / math.abs(u.Y) else 0,
+			off = math.sqrt(rel.Position.X ^ 2 + rel.Position.Z ^ 2),
+		}
+		table.insert(lids, l)
+		if l.f >= 0.3 then
+			rim = math.min(rim, l.lo)
+		end
+	end
+	return lids, rim
+end
+-- is the hair under the lids? Over every ring round the axis a lid covers, nothing above the highest
+-- lid there; above the rim, nothing out past the lids at that height
+local function lidsClear(lids: { Lid }, rim: number, hair: Hair): boolean
+	for i = 1, FIT_RINGS do
+		local r0, r1 = (i - 1) * FIT_STEP, i * FIT_STEP
+		local ceiling = nil
+		for _, l in lids do
+			if l.f >= (r0 + r1) / 2 then
+				local top = if l.dome then l.lo + (l.hi - l.lo) * domeAt(r1 / l.f) else l.hi
+				ceiling = math.max(ceiling or -9, top - l.slope * (r1 + l.off))
+			end
+		end
+		if ceiling and hairTop(hair, r0, r1) > ceiling then
+			return false
+		end
+	end
+	local y = rim
+	while y < 1.3 do
+		local y1 = y + FIT_BAND
+		local out = hairOut(hair, y + 0.002, y1)
+		if out > 0 then
+			local reach = 0
+			for _, l in lids do
+				if l.lo < y1 and l.hi > y then
+					reach = math.max(reach, l.f)
+				end
+			end
+			if out > reach + LID_TOL then
+				return false
+			end
+		end
+		y = y1
+	end
+	return true
+end
+R6Rig.lidsClear = function(head: BasePart, model: Model, kit: boolean): boolean
+	local lp = {}
+	for _, c in model:GetChildren() do
+		if c:IsA("BasePart") and c:GetAttribute("HatFit") == "lid" then
+			table.insert(lp, c)
+		end
+	end
+	local lids, rim = lidsOf(head, lp)
+	return lidsClear(lids, rim, hairOf(head, model, kit))
+end
+
+-- a block hair piece through a lid: shortened along its most upright axis, its lower end kept (a
+-- ball shrunk onto its lowest point), or left off
+-- (the brows, seen from straight ahead: points just off the face along them, R6Rig.FACE)
+local BROW_RAYS: { Vector3 } = {}
+for _, side in { -1, 1 } do
+	for _, u in { 0.14, 0.21, 0.28 } do
+		for _, y in { 0.2, 0.235 } do
+			local a, r = u / FACE_R, FACE_R + 0.012
+			table.insert(BROW_RAYS, Vector3.new(side * r * math.sin(a), y, -r * math.cos(a)))
+		end
+	end
+end
+-- does a block hair piece (a ball in its box) come down in front of the brows?
+local function overBrows(head: BasePart, p: BasePart): boolean
+	local rel = head.CFrame:ToObjectSpace(p.CFrame)
+	local h = p.Size / 2
+	if p:IsA("Part") and p.Shape == Enum.PartType.Ball then
+		local d = math.min(h.X, h.Y, h.Z)
+		h = Vector3.new(d, d, d)
+	end
+	local sm = p:FindFirstChildOfClass("SpecialMesh")
+	if sm then
+		h = h * sm.Scale
+	end
+	local dir = rel:VectorToObjectSpace(Vector3.zAxis)
+	local d = Vector3.new(dir.X / h.X, dir.Y / h.Y, dir.Z / h.Z)
+	local a = d:Dot(d)
+	for _, q in BROW_RAYS do
+		local o = rel:PointToObjectSpace(Vector3.new(q.X, q.Y, -3))
+		o = Vector3.new(o.X / h.X, o.Y / h.Y, o.Z / h.Z)
+		local b, c = 2 * o:Dot(d), o:Dot(o) - 1
+		local disc = b * b - 4 * a * c
+		if disc >= 0 and -3 + (-b - math.sqrt(disc)) / (2 * a) < q.Z - 0.002 then
+			return true
+		end
+	end
+	return false
+end
+
+local function trimPiece(head: BasePart, p: BasePart, lids: { Lid }, rim: number, kit: boolean)
+	local function clear(): boolean
+		local lo, hi = headBox(head, p)
+		return hi.Y <= rim or lidsClear(lids, rim, { a = 1, c = 0, pp = boxPieces(lo, hi) })
+			or lidsClear(lids, rim, { a = 1, c = 0, pp = piecesOf(head, { p }, kit) })
+	end
+	if clear() then
+		return
+	end
+	-- (a piece shortened from its top grows fuller lower down: one that then comes down over the
+	-- brows backs off them, still under the lid)
+	local hid = overBrows(head, p)
+	local function kept(): boolean
+		if not clear() then
+			return false
+		elseif hid or not overBrows(head, p) then
+			return true
+		end
+		local cf = p.CFrame
+		for dz = 0.03, 0.181, 0.03 do
+			p.CFrame = head.CFrame * (CFrame.new(0, 0, dz) * head.CFrame:ToObjectSpace(cf))
+			if not overBrows(head, p) and clear() then
+				return true
+			end
+		end
+		p.CFrame = cf
+		return false
+	end
+	local rel = head.CFrame:ToObjectSpace(p.CFrame)
+	local size0 = p.Size
+	local ball = p:IsA("Part") and p.Shape == Enum.PartType.Ball
+	local cols = { rel.RightVector, rel.UpVector, -rel.LookVector }
+	local ax = 1
+	for i = 2, 3 do
+		if math.abs(cols[i].Y) > math.abs(cols[ax].Y) then
+			ax = i
+		end
+	end
+	local unit = ({ Vector3.xAxis, Vector3.yAxis, Vector3.zAxis })[ax]
+	local len = ({ size0.X, size0.Y, size0.Z })[ax]
+	local down = if cols[ax].Y >= 0 then -1 else 1
+	for f = 0.85, 0.29, -0.08 do
+		if ball then
+			local d = math.min(size0.X, size0.Y, size0.Z)
+			p.Size = size0 * f
+			p.CFrame = head.CFrame * (CFrame.new(0, -(d / 2) * (1 - f), 0) * rel)
+		else
+			p.Size = size0 + unit * (len * f - len)
+			p.CFrame = head.CFrame * rel * CFrame.new(unit * (down * (len - len * f) / 2))
+		end
+		if kept() then
+			return
+		end
+	end
+	p:Destroy()
+end
+
+-- a part grown (in the head's space: by `grow` along X and Z) and moved (by `shift`); a cylinder
+-- stays round, as wide as the most it's asked for
+local function growInHead(head: BasePart, p: BasePart, grow: Vector3, shift: Vector3)
+	local rel = head.CFrame:ToObjectSpace(p.CFrame)
+	local cols = { rel.RightVector, rel.UpVector, -rel.LookVector }
+	local s = { p.Size.X, p.Size.Y, p.Size.Z }
+	for _, g in { { grow.X, "X" }, { grow.Z, "Z" } } do
+		if g[1] > 0 then
+			local best, bi = -1, 1
+			for i = 1, 3 do
+				local v = math.abs((cols[i] :: any)[g[2]])
+				if v > best then
+					best, bi = v, i
+				end
+			end
+			s[bi] += g[1] / math.max(best, 0.5)
+		end
+	end
+	if p:IsA("Part") and p.Shape == Enum.PartType.Cylinder then
+		local d = math.max(s[2], s[3])
+		s[2], s[3] = d, d
+	end
+	p.Size = Vector3.new(s[1], s[2], s[3])
+	p.CFrame = head.CFrame * (CFrame.new(shift) * rel)
+end
+local function moveInHead(head: BasePart, p: BasePart, by: Vector3)
+	p.CFrame = head.CFrame * (CFrame.new(by) * head.CFrame:ToObjectSpace(p.CFrame))
+end
+
+-- the kit's sculpted cut kept off the brows: lifted, then shortened from its top down
+local function browFit(head: BasePart, shellPart: BasePart)
+	local key = shellKey(shellPart)
+	local fit = key and R6Rig.HAIR_FIT[key]
+	if not fit then
+		return
+	end
+	local box = hairBoxOf(key :: string)
+	local a, c = shellMap(head, shellPart, box)
+	local f = a * fit.b / 100 + c
+	local need = BROW_CLEAR - f
+	if need <= 0 then
+		return
+	end
+	local top = a * (box.centre.Y + box.size.Y / 2) + c
+	local lift = math.min(need, BROW_LIFT)
+	local k = math.min(1, (top + lift - BROW_CLEAR) / (top - f))
+	-- (y -> top + lift - k (top - y), after the a, c it had)
+	placeShell(head, shellPart, box, k * a, top + lift - k * top + k * c)
+end
+R6Rig.browFit = browFit
+
+-- once the hair is on: the hair under the lids, the rest of what's on the head onto the hair
+-- (ctx.hairStyle, ctx.hairColor: the block style that stands in for a tucked sculpted cut)
+local function fitHead(ctx: any, kit: boolean)
+	local model, head = ctx.model, ctx.parts.Head
+	local shellPart = model:FindFirstChild("HairShell") :: BasePart?
+	if kit and shellPart then
+		browFit(head, shellPart)
+	end
+	local byKind: { [string]: { BasePart } } = { lid = {}, ring = {}, spot = {}, ear = {}, float = {}, arch = {} }
+	local riders: { BasePart } = {}
+	for _, c in model:GetChildren() do
+		if c:IsA("BasePart") then
+			local kind = c:GetAttribute("HatFit")
+			if type(kind) == "string" and byKind[kind] then
+				table.insert(byKind[kind], c)
+			elseif c:GetAttribute("FitWith") ~= nil then
+				table.insert(riders, c)
+			end
+		end
+	end
+	-- the hair under the lids
+	if #byKind.lid > 0 then
+		local lids, rim = lidsOf(head, byKind.lid)
+		local key = kit and shellPart and shellKey(shellPart)
+		local tucked = false
+		if key and shellPart and shellPart:GetAttribute("MeshStyle") ~= nil then
+			-- a sculpted cut: squashed about the brow line, or tucked
+			local box = hairBoxOf(key)
+			local a, c = shellMap(head, shellPart, box)
+			local ok = false
+			local k = 1
+			while k >= SQUASH_MIN - 1e-6 do
+				local hair = { prof = R6Rig.HAIR_FIT[key], a = k * a, c = BROW_CLEAR + k * (c - BROW_CLEAR) }
+				if lidsClear(lids, rim, hair) then
+					placeShell(head, shellPart, box, hair.a, hair.c)
+					ok = true
+					break
+				end
+				k -= 0.02
+			end
+			if not ok then
+				for _, c2 in model:GetChildren() do
+					if c2:IsA("BasePart") and string.sub(c2.Name, 1, 4) == "Hair" and c2:GetAttribute("HatFit") == nil and c2:GetAttribute("FitWith") == nil then
+						c2:Destroy()
+					end
+				end
+				blockHair(model, head, ctx.hairStyle or "crop", ctx.hairColor or Color3.fromRGB(30, 24, 20), nil)
+				shellPart = model:FindFirstChild("HairShell") :: BasePart?
+				if shellPart then
+					browFit(head, shellPart)
+				end
+				tucked = true
+			end
+		end
+		if kit and shellPart and (tucked or shellPart:GetAttribute("MeshStyle") == nil) then
+			-- the kit's plain hair: squashed as far as it must be
+			local key2 = shellKey(shellPart)
+			if key2 then
+				local box = hairBoxOf(key2)
+				local a, c = shellMap(head, shellPart, box)
+				local k = 1
+				while k > 0.5 do
+					if lidsClear(lids, rim, { prof = R6Rig.HAIR_FIT[key2], a = k * a, c = BROW_CLEAR + k * (c - BROW_CLEAR) }) then
+						break
+					end
+					k -= 0.02
+				end
+				placeShell(head, shellPart, box, k * a, BROW_CLEAR + k * (c - BROW_CLEAR))
+			end
+		end
+		for _, p in hairPieces(model, kit) do
+			trimPiece(head, p, lids, rim, kit)
+		end
+	end
+	if #byKind.ring + #byKind.spot + #byKind.ear + #byKind.float + #byKind.arch == 0 then
+		return
+	end
+	local hair = hairOf(head, model, kit)
+	-- how each piece moved (its riders move with it)
+	local moved: { [BasePart]: any } = {}
+	local SIDES = { 2, 4, 1, 3 } -- (+X, -X, -Z, +Z: right, left, front, back)
+	for _, p in byKind.ring do
+		local lo, hi = headBox(head, p)
+		local ext = { hi.X, -lo.X, -lo.Z, hi.Z }
+		local grow = { 0, 0, 0, 0 }
+		local any = false
+		for i = 1, 4 do
+			local need = hairOut(hair, lo.Y, hi.Y, SIDES[i])
+			if need > 0 then
+				grow[i] = math.max(0, need + math.max(0.03, ext[i] - FACE_R) - ext[i])
+				any = any or grow[i] > 0.002
+			end
+		end
+		if any then
+			growInHead(head, p, Vector3.new(grow[1] + grow[2], 0, grow[3] + grow[4]), Vector3.new((grow[1] - grow[2]) / 2, 0, (grow[4] - grow[3]) / 2))
+			moved[p] = { ring = grow }
+		end
+	end
+	for _, kind in { "spot", "ear" } do
+		for _, p in byKind[kind] do
+			local lo, hi = headBox(head, p)
+			local q = (lo + hi) / 2
+			local r = math.sqrt(q.X * q.X + q.Z * q.Z)
+			if r > 0.05 then
+				local ux, uz = q.X / r, q.Z / r
+				local half = (math.abs(ux) * (hi.X - lo.X) + math.abs(uz) * (hi.Z - lo.Z)) / 2
+				local need = hairOut(hair, lo.Y, hi.Y, sectorOf(q.X, q.Z))
+				local d = need - math.min(0.04, half * 0.5) - (r - half)
+				if kind == "ear" and d > EAR_MAX then
+					-- (an earring or a hat's string under hair this thick: it's under the hair)
+					moved[p] = { hide = true }
+				elseif d > 0.002 then
+					local by = Vector3.new(ux * d, 0, uz * d)
+					moveInHead(head, p, by)
+					moved[p] = { shift = by }
+				end
+			end
+		end
+	end
+	if #byKind.float > 0 then
+		local dy = 0
+		for _, p in byKind.float do
+			local lo, hi = headBox(head, p)
+			local rIn = math.sqrt(math.max(0, math.min(math.abs(lo.X), math.abs(hi.X))) ^ 2 + math.max(0, math.min(math.abs(lo.Z), math.abs(hi.Z))) ^ 2)
+			local rOut = math.sqrt(math.max(lo.X * lo.X, hi.X * hi.X) + math.max(lo.Z * lo.Z, hi.Z * hi.Z))
+			if lo.X < 0 and hi.X > 0 and lo.Z < 0 and hi.Z > 0 then
+				rIn = 0
+			end
+			dy = math.max(dy, hairTop(hair, rIn, rOut) + 0.05 - lo.Y)
+		end
+		if dy > 0.002 then
+			for _, p in byKind.float do
+				moveInHead(head, p, Vector3.new(0, dy, 0))
+				moved[p] = { shift = Vector3.new(0, dy, 0) }
+			end
+		end
+	end
+	local function nearest(p: BasePart, name: string): BasePart?
+		local best, bd = nil, math.huge
+		for _, c in model:GetChildren() do
+			if c:IsA("BasePart") and c.Name == name and c ~= p then
+				local d = (c.CFrame.Position - p.CFrame.Position).Magnitude
+				if d < bd then
+					best, bd = c, d
+				end
+			end
+		end
+		return best
+	end
+	-- the arches (a band over the head): an arc from cup to cup (as they moved), raised (and, if it
+	-- must be, widened, the cups out with it) till every piece of it clears the hair under it
+	local arcs: { [string]: { BasePart } } = {}
+	for _, p in byKind.arch do
+		arcs[p.Name] = arcs[p.Name] or {}
+		table.insert(arcs[p.Name], p)
+	end
+	for _, list in arcs do
+		local first = list[1]
+		local n = first:GetAttribute("ArchN") :: number
+		local with = first:GetAttribute("FitWith")
+		local cups, wide, cupTop = {}, head.CFrame:ToObjectSpace(first.CFrame).Position.Magnitude, -9
+		for _, c in model:GetChildren() do
+			if c:IsA("BasePart") and c.Name == with then
+				table.insert(cups, c)
+				local lo, hi = headBox(head, c)
+				wide = math.max(wide, math.abs((lo.X + hi.X) / 2))
+				cupTop = math.max(cupTop, hi.Y)
+			end
+		end
+		-- (wide: out to the sides, tall: up over the top; does each piece clear the hair, over the top
+		-- and down the sides above the cups?)
+		local function clear(w: number, h: number): (boolean, boolean)
+			local top, side = true, true
+			for _, p in list do
+				local a = p:GetAttribute("ArchAt") :: number
+				local th = p.Size.Y / 2
+				for _, t in { a - 90 / n, a, a + 90 / n } do
+					local x, y = (w - th) * math.sin(math.rad(t)), (h - th) * math.cos(math.rad(t))
+					if math.abs(t) <= 45 then
+						top = top and y >= hairTop(hair, math.max(0, math.abs(x) - 0.05), math.abs(x) + 0.05) + 0.02
+					elseif y > cupTop then
+						side = side and math.abs(x) >= hairOut(hair, y - 0.05, y + 0.05, if x > 0 then 2 else 4) + 0.02
+					end
+				end
+			end
+			return top, side
+		end
+		local w0 = wide
+		local w, h = wide, wide
+		for _ = 1, 50 do
+			local top, side = clear(w, h)
+			if top and side then
+				break
+			end
+			h += if top then 0 else 0.02
+			w += if side then 0 else 0.02
+		end
+		for _, p in list do
+			local a = math.rad(p:GetAttribute("ArchAt") :: number)
+			local d = math.rad(90 / n)
+			local a0 = Vector3.new(w * math.sin(a - d), h * math.cos(a - d), 0)
+			local a1 = Vector3.new(w * math.sin(a + d), h * math.cos(a + d), 0)
+			local tan = a1 - a0
+			p.Size = Vector3.new(tan.Magnitude + 0.03, p.Size.Y, p.Size.Z)
+			p.CFrame = head.CFrame * CFrame.new(w * math.sin(a), h * math.cos(a), 0) * CFrame.Angles(0, 0, math.atan2(tan.Y, tan.X))
+		end
+		if w > w0 + 0.002 then
+			for _, c in cups do
+				local x = head.CFrame:ToObjectSpace(c.CFrame).Position.X
+				local by = Vector3.new(if x > 0 then w - w0 else w0 - w, 0, 0)
+				moveInHead(head, c, by)
+				moved[c] = { shift = (if moved[c] and moved[c].shift then moved[c].shift else Vector3.zero) + by }
+			end
+		end
+	end
+	-- the riders, with what they ride on
+	for _, p in riders do
+		local host = nearest(p, p:GetAttribute("FitWith") :: string)
+		local m = host and moved[host]
+		if m and m.hide then
+			p.Transparency = 1
+			p:SetAttribute("UnderHair", true)
+		elseif m and m.shift then
+			moveInHead(head, p, m.shift)
+		elseif m and m.ring then
+			local q = head.CFrame:ToObjectSpace(p.CFrame).Position
+			local r = math.sqrt(q.X * q.X + q.Z * q.Z)
+			if r > 0.05 then
+				local ux, uz = q.X / r, q.Z / r
+				local g = m.ring
+				moveInHead(head, p, Vector3.new(if ux > 0 then g[1] * ux else g[2] * ux, 0, if uz < 0 then g[3] * uz else g[4] * uz))
+			end
+		end
+	end
+	for p, m in moved do
+		if m.hide then
+			p.Transparency = 1
+			p:SetAttribute("UnderHair", true)
+		end
+	end
+end
+R6Rig.fitHead = fitHead
+
 -- ── the rig ────────────────────────────────────────────────────────────────
 -- the width of a cap over the arm's end (a glove, the skin below a sleeve) and of a ring round it:
 -- just round the kit's forearm (tools/blender/kit.py body_arm: 0.72 across at the end; a thick
@@ -3795,14 +4689,28 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	local hairDef = Looks.find("HAIR", look.hair) or Looks.HAIR[1]
 	local hw = Looks.find("HEADWEAR", look.headwear)
 	local worn = false
+	-- (a catalog haircut can't be cut to a hat: under a lid, its block style stands in)
+	local lidded = false
+	for _, c in model:GetChildren() do
+		if c:GetAttribute("HatFit") == "lid" then
+			lidded = true
+			break
+		end
+	end
+	local dye = Looks.color("HAIR_DYES", look.hairDye) or hairDef.natural or { 30, 24, 20 }
+	ctx.hairStyle, ctx.hairColor = hairDef.fallback or "crop", c3(dye)
 	if hw and hw.hidesHair then
 		worn = true -- (under the helmet or hood)
-	elseif opts.hair and hairDef.id ~= 0 then
+	elseif opts.hair and hairDef.id ~= 0 and not lidded then
 		worn = R6Rig.wearHair(model, opts.hair, look.hairDye)
 	end
 	if not worn then
-		local dye = Looks.color("HAIR_DYES", look.hairDye) or hairDef.natural or { 30, 24, 20 }
 		blockHair(model, head, hairDef.fallback or "crop", c3(dye), hairDef.kit)
+	end
+	-- (what's on the head, fitted over the hair: R6Rig.fitHead; opts.kit says whether the kit will
+	-- dress the rig, when it isn't the place's own kit that decides)
+	if not (hw and hw.hidesHair) then
+		fitHead(ctx, if opts.kit ~= nil then opts.kit == true else MeshLibrary.ready())
 	end
 	-- (a hood up in a draped cloak: with the kit, the hair goes under it. The sculpted haircut
 	-- isn't made; the block hair that stood in for it stands in for the cloak instead)
