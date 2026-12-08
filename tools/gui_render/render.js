@@ -298,6 +298,9 @@
         let l = Infinity, r = -Infinity;
         for (const rc of rects) { if (rc.width > 0) { l = Math.min(l, rc.left); r = Math.max(r, rc.right); } }
         w = r > l ? r - l : 0;
+        // the space a line wraps at hangs past the edge (its rect pokes out) but takes no room
+        // (no scrollable overflow): only a word too long for the line makes the text wider
+        if (w > wrapWidth && b.scrollWidth <= Math.ceil(wrapWidth) + 0.5) w = wrapWidth;
       }
     }
     measureBox.removeChild(b);
@@ -738,6 +741,10 @@
         if (grad) bg.innerHTML = gradientSvg(n, n.w, n.h, bgColor, 1 - bgT, radius);
         else bg.style.background = rgba(bgColor, 1 - bgT);
       }
+      // (for the text lint: how much this background hides what's under it; with a gradient,
+      // that changes across it, so the lint works it out where it looks)
+      bg.dataset.alpha = String(bgT < 1 ? 1 - bgT : 0);
+      if (grad && bgT < 1) bg.dataset.grad = JSON.stringify({ keys: grad.p.Transparency || [[0, 0, 0], [1, 0, 0]], rot: grad.p.Rotation || 0, off: grad.p.Offset || [0, 0] });
       if (shadows.length) bg.style.boxShadow = shadows.join(",");
       el.appendChild(bg);
       el.dataset.draws = "1";
@@ -787,6 +794,7 @@
     if (n.cls === "ScrollingFrame") paintScrollbars(n, el);
     parentEl.appendChild(el);
     n.el = el;
+    el._grNode = n;
   }
   function sortByZ(kids) {
     return kids.map((k, i) => ({ k, i })).sort((a, b) => (a.k.p.ZIndex ?? 1) - (b.k.p.ZIndex ?? 1) || a.i - b.i).map((x) => x.k);
@@ -831,7 +839,7 @@
       const s = chars.slice(0, mid).join("").replace(/\s+$/, "") + "...";
       if (fits(s)) { best = s; lo = mid + 1; } else hi = mid - 1;
     }
-    return runsHtml(t.base, [{ text: best, st: t.runs[0] ? t.runs[0].st : {} }], null);
+    return { html: runsHtml(t.base, [{ text: best, st: t.runs[0] ? t.runs[0].st : {} }], null), text: best };
   }
 
   function paintText(n, el) {
@@ -843,9 +851,10 @@
     let html = t.html;
     const tint = gradientTint(n);
     if (tint) html = runsHtml(t.base, t.runs, tint);
+    let cut = null;
     if (p.TextTruncate === "AtEnd" || p.TextTruncate === "SplitWord") {
-      const cut = truncate(n, t, cw, ch);
-      if (cut) html = cut;
+      cut = truncate(n, t, cw, ch);
+      if (cut) html = cut.html;
     }
     const box = document.createElement("div");
     box.className = "gr-t";
@@ -864,6 +873,9 @@
     block.innerHTML = html;
     box.appendChild(block);
     el.appendChild(box);
+    // (what the text lint reads afterwards)
+    n.textInfo = { t, cw, ch, pad, box, block, cut: cut ? cut.text : null };
+    textNodes.push(n);
   }
 
   // ── ViewportFrames: the parts the client put in them, through three.js ─────
@@ -1084,11 +1096,434 @@
     root.appendChild(bar);
   }
 
+  // ── the text lint: odd text spacing, read off the last render ─────────────
+  /*
+    GuiRender.textlint({ device, tolerance }) -> { issues, texts }
+    For every text that can be seen on the screen just drawn (some of it on screen, not clipped
+    away, not faded out, not under an opaque panel), it reports:
+      overflow   text wider than its box (one line, not TextScaled) or taller than it (wrapped),
+                 or its letters past the top or bottom of its box, by more than `tolerance` px
+                 (Montserrat stands in for Gotham and is a little wider); `clipped` when a
+                 ClipsDescendants ancestor cuts it, else `spilling`
+      truncated  TextTruncate cut it ("...")
+      overlap    the drawn letters of two texts cross (not one inside the other; not two copies
+                 of the same words stacked as a shadow or an outline)
+      crowding   two texts' letters closer than `tolerance` px, side by side or one over the other
+      tiny       drawn under 11 px on a phone, 10 px elsewhere (TextScaled's own size, UIScale in)
+      letters    a row of single-letter labels (a wordmark built a letter at a time) with uneven
+                 gaps between the letters, or letters at different sizes
+      hygiene    the words themselves: double spaces, a space at the start or end of a line that
+                 shows (not one pushed out of sight by the alignment, not the gap to the next label
+                 in a row), a space before , . ! ? : ;, uneven room around a " · " (the house
+                 style is the same room each side, "  ·  " or " · "), wide and narrow separators
+                 in one text, a doubled separator, one left dangling at a wrapped line's end,
+                 markup shown as raw tags
+    Each issue: { kind, sub, path, cls, text, box: [x, y, w, h], size, detail, other? }.
+    "Ink" is where the letters are drawn: the line's box narrowed to the glyphs' bounds (canvas
+    measureText), so a short word in a wide box is as wide as the word.
+  */
+  let textNodes = [];
+  let lastRender = null;
+  let inkCtx = null;
+  const inkCache = new Map();
+  function inkMetrics(font, text) {
+    const key = font + "|" + text;
+    let m = inkCache.get(key);
+    if (m) return m;
+    if (!inkCtx) inkCtx = document.createElement("canvas").getContext("2d");
+    inkCtx.font = font;
+    const r = inkCtx.measureText(text);
+    m = { l: r.actualBoundingBoxLeft, r: r.actualBoundingBoxRight, a: r.actualBoundingBoxAscent, d: r.actualBoundingBoxDescent, fa: r.fontBoundingBoxAscent, fd: r.fontBoundingBoxDescent };
+    inkCache.set(key, m);
+    return m;
+  }
+  const rect = (l, t, r, b) => ({ l, t, r, b });
+  const meet = (a, b) => rect(Math.max(a.l, b.l), Math.max(a.t, b.t), Math.min(a.r, b.r), Math.min(a.b, b.b));
+  const area = (a) => Math.max(0, a.r - a.l) * Math.max(0, a.b - a.t);
+  const round1 = (v) => Math.round(v * 10) / 10;
+  const boxOf = (a) => [round1(a.l), round1(a.t), round1(a.r - a.l), round1(a.b - a.t)];
+  // the letters' boxes, one per line (per run of a line), in screen coordinates
+  function inkOf(block, sx, sy) {
+    const out = [];
+    const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    let tn;
+    while ((tn = walker.nextNode())) {
+      if (!tn.data.trim()) continue;
+      const span = tn.parentElement;
+      const cs = getComputedStyle(span);
+      const upper = cs.textTransform === "uppercase";
+      const font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+      range.selectNodeContents(tn);
+      const rects = [...range.getClientRects()].filter((r) => r.width > 0.01 && r.height > 0.01);
+      // a wrapped text: which characters landed on which line
+      let parts = [tn.data];
+      if (rects.length > 1) {
+        parts = rects.map(() => "");
+        let off = 0;
+        for (const ch of Array.from(tn.data)) {
+          range.setStart(tn, off);
+          range.setEnd(tn, off + ch.length);
+          off += ch.length;
+          const cr = range.getClientRects()[0];
+          if (!cr) continue;
+          let best = 0, bestD = Infinity;
+          rects.forEach((r, i) => {
+            const d = Math.abs(r.top - cr.top) + (cr.left < r.left - 1 || cr.left > r.right + 1 ? 1000 : 0);
+            if (d < bestD) { bestD = d; best = i; }
+          });
+          parts[best] += ch;
+        }
+      }
+      rects.forEach((r, i) => {
+        const text = upper ? parts[i].toUpperCase() : parts[i];
+        if (!text.trim()) return;
+        const m = inkMetrics(font, text);
+        // the text's box is the font's ascent + descent tall (scaled by any UIScale)
+        const k = r.height / Math.max(1e-6, m.fa + m.fd);
+        const base = r.top + m.fa * k;
+        out.push({ ink: rect(r.left - m.l * k - sx, base - m.a * k - sy, r.left + m.r * k - sx, base + m.d * k - sy), line: rect(r.left - sx, r.top - sy, r.right - sx, r.bottom - sy), base: base - sy, span });
+      });
+    }
+    return out;
+  }
+  // what's left of the screen once every clipping ancestor has had its say (`clip`), and each of
+  // those cuts, innermost first, with the axes on which it is only scrolling (`soft`): inside a
+  // ScrollingFrame that scrolls across, being cut on the left or right (by it, by anything
+  // round it, by the screen's edge) is what scrolling looks like, not text cut off
+  function clipOf(el, screen, sx, sy) {
+    let c = screen, softX = false, softY = false;
+    const cuts = [];
+    for (let a = el.parentElement; a && !a.classList.contains("gr-screen"); a = a.parentElement) {
+      if (a.style && a.style.overflow === "hidden") {
+        const r = a.getBoundingClientRect();
+        const box = rect(r.left - sx, r.top - sy, r.right - sx, r.bottom - sy);
+        c = meet(c, box);
+        const owner = a.parentElement && a.parentElement._grNode;
+        if (owner && owner.cls === "ScrollingFrame") {
+          softX = softX || owner.canvasW > owner.w + 0.5;
+          softY = softY || owner.canvasH > owner.h + 0.5;
+        }
+        cuts.push({ box, owner, softX, softY });
+      }
+    }
+    cuts.push({ box: screen, owner: null, softX, softY });
+    return { clip: c, cuts };
+  }
+  // is this text what's seen at (x, y)? (its letters, and no opaque background drawn over them)
+  // how much a background hides at a point on the page: its opacity, times its gradient's there
+  // (the gradient as gradientSvg draws it: along x in the box's own 0..1 space, turned by
+  // Rotation about the middle and moved by Offset)
+  function bgAlphaAt(el, px, py) {
+    const alpha = Number(el.dataset.alpha || 0);
+    if (!el.dataset.grad || alpha <= 0) return alpha;
+    const g = JSON.parse(el.dataset.grad);
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return alpha;
+    const u = (px - r.left) / r.width - g.off[0] - 0.5, v = (py - r.top) / r.height - g.off[1] - 0.5;
+    const a = (-g.rot * Math.PI) / 180;
+    const t = clamp(u * Math.cos(a) - v * Math.sin(a) + 0.5, 0, 1);
+    const keys = g.keys;
+    let tr = keys[keys.length - 1][1];
+    if (t <= keys[0][0]) tr = keys[0][1];
+    else {
+      for (let i = 0; i < keys.length - 1; i++) {
+        const k0 = keys[i], k1 = keys[i + 1];
+        if (t >= k0[0] && t <= k1[0]) {
+          tr = k0[1] + (k1[1] - k0[1]) * (k1[0] > k0[0] ? (t - k0[0]) / (k1[0] - k0[0]) : 0);
+          break;
+        }
+      }
+    }
+    return alpha * (1 - tr);
+  }
+  function seenAt(item, x, y, sx, sy) {
+    for (const el of document.elementsFromPoint(x + sx, y + sy)) {
+      if (el.tagName === "SPAN" && item.block.contains(el)) return true;
+      if (el.classList.contains("gr-bg") && bgAlphaAt(el, x + sx, y + sy) >= 0.9) return false;
+    }
+    return false;
+  }
+  function seenSomewhere(item, sx, sy) {
+    for (const f of item.frags) {
+      const v = meet(f.ink, item.clip);
+      if (area(v) <= 0) continue;
+      const y = (Math.max(v.t, f.line.t) + Math.min(v.b, f.line.b)) / 2;
+      for (const fx of [0.5, 0.15, 0.85]) {
+        if (seenAt(item, v.l + (v.r - v.l) * fx, y, sx, sy)) return true;
+      }
+    }
+    return false;
+  }
+  // the words a text shows, markup stripped (and whether its markup would show as raw tags)
+  function wordsOf(n) {
+    const p = n.p;
+    let text = p.Text ?? "";
+    if (n.cls === "TextBox" && text === "" && p.PlaceholderText) text = p.PlaceholderText;
+    let raw = false;
+    if (p.RichText) {
+      const runs = parseRich(text);
+      if (runs) text = runs.map((r) => r.text).join("");
+      else raw = /<\/?[a-zA-Z]+[^<>]*>/.test(text);
+    } else raw = /<\/?(b|i|u|s|font|stroke|br|uc|sc|mark)\b[^<>]*>/i.test(text);
+    return { text, raw };
+  }
+  // edge: { leadHidden, trailHidden } when a space at that end of a line can't be seen (the
+  // text is pushed the other way and its box doesn't grow), { leadJoint, trailJoint } when the
+  // text's first or last space is the gap to the piece it's set against (a row of labels)
+  function hygiene(text, raw, edge = {}) {
+    const out = [];
+    // a separator on its own, a piece set between two others: its spaces are its room
+    if (/^[ \t]*[·•][ \t]*$/.test(text)) return raw ? ["markup shown raw"] : [];
+    const lines = text.split("\n");
+    let wide = 0, narrow = 0;
+    lines.forEach((line, li) => {
+      const first = li === 0, last = li === lines.length - 1;
+      // a list bullet: "•  words", "✓  done" (its room after it is the indent)
+      const bullet = line.match(/^[ \t]*[·•✓✗○●◆◇▸▶►][ \t]+(?=\S)/);
+      if (bullet) line = line.slice(bullet[0].length);
+      if (/[·•][ \t]*[·•]/.test(line)) out.push("doubled separator");
+      // " · " between words: the same room each side is the house style ("  ·  " or " · "); not
+      // the same is a stray " ·  "; a separator ending a line of a wrapped text dangles
+      line = line.replace(/([ \t]*)([·•])([ \t]*)/g, (m, a, sep, b, at, all) => {
+        const head = at === 0, tail = at + m.length === all.length;
+        if (!head && !tail) {
+          if (a.length !== b.length) out.push("uneven room around a separator");
+          if (Math.min(a.length, b.length) >= 2) wide++;
+          else if (a.length + b.length > 0) narrow++;
+        } else if (tail && !head && lines.length > 1 && !last) out.push("dangling separator");
+        return "\u0001";
+      });
+      if (/\S[ \t]{2,}\S/.test(line)) out.push("double space");
+      if (/^[ \t]+\S/.test(line) && !edge.leadHidden && !(first && edge.leadJoint)) out.push("starts with a space");
+      if (/\S[ \t]+$/.test(line) && !edge.trailHidden && !(last && edge.trailJoint)) out.push("ends with a space");
+      if (/[\p{L}\p{N})\]"'][ \t]+[,.!?:;](?![0-9])/u.test(line)) out.push("space before punctuation");
+    });
+    if (wide && narrow) out.push("wide and narrow separators mixed");
+    if (raw) out.push("markup shown raw");
+    return [...new Set(out)];
+  }
+  // which ends of a text's lines can hold a space without it showing, or with it showing as the
+  // gap to the next piece in a row of labels (a sibling within 4 px on that side)
+  function edgesOf(it, sx, sy) {
+    const p = it.n.p;
+    const auto = String(p.AutomaticSize || "None");
+    const growsX = auto === "X" || auto === "XY";
+    const xa = String(p.TextXAlignment || "Center");
+    const e = { leadHidden: xa === "Right" && !growsX, trailHidden: xa === "Left" && !growsX, leadJoint: false, trailJoint: false };
+    if (!it.n.parent) return e;
+    const b = it.box;
+    for (const k of it.n.parent.kids) {
+      if (k === it.n || !k.el) continue;
+      const r = k.el.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) continue;
+      const kr = rect(r.left - sx, r.top - sy, r.right - sx, r.bottom - sy);
+      if (Math.min(kr.b, b.b) - Math.max(kr.t, b.t) < 0.3 * Math.min(kr.b - kr.t, b.b - b.t)) continue;
+      if (Math.abs(kr.r - b.l) <= 4) e.leadJoint = true;
+      if (Math.abs(kr.l - b.r) <= 4) e.trailJoint = true;
+    }
+    return e;
+  }
+  // the full path, with #k after a name its siblings share (the k-th of them, in build order)
+  function pathOf(n) {
+    if (n._lintPath) return n._lintPath;
+    if (!n.parent) return (n._lintPath = n.path);
+    const same = n.parent.kids.filter((k) => k.name === n.name);
+    n._lintPath = pathOf(n.parent) + "." + n.name + (same.length > 1 ? "#" + (same.indexOf(n) + 1) : "");
+    return n._lintPath;
+  }
+  const isAncestor = (a, b) => { for (let x = b.parent; x; x = x.parent) if (x === a) return true; return false; };
+  // a single letter or digit's word: its parent, or (each in a cell of its own, the only text
+  // seen in it) the cells' parent. `shownIn`: how many seen texts each parent holds
+  const letterKey = (it, shownIn) => {
+    if (!/^[A-Za-z0-9]$/.test(it.shown.trim()) || !it.n.parent) return null;
+    const cell = it.n.parent;
+    return !cell.isText && cell.parent && shownIn.get(cell) === 1 ? cell.parent : cell;
+  };
+
+  function textlint(lopts) {
+    const o = Object.assign({ tolerance: 2, lineOverlap: 0 }, lopts || {});
+    const issues = [];
+    if (!lastRender) return { issues, texts: 0 };
+    const device = o.device || lastRender.dump.device || "";
+    const tinyMin = o.tinyMin || (/^phone/.test(device) ? 11 : 10);
+    const tol = o.tolerance;
+    const rr = lastRender.root.getBoundingClientRect();
+    const sx = rr.left, sy = rr.top;
+    const screen = rect(0, 0, rr.width, rr.height);
+    const items = [];
+    for (const n of textNodes) {
+      const info = n.textInfo;
+      if (!info || !n.el || !n.el.isConnected) continue;
+      const shown = info.cut !== null ? info.cut : info.t.runs.map((r) => r.text).join("");
+      if (!shown.trim()) continue;
+      // faded out (TextTransparency, a CanvasGroup's GroupTransparency) isn't seen
+      let alpha = info.t.base.alpha;
+      let scale = 1;
+      for (let a = n; a; a = a.parent) {
+        if (a.cls === "CanvasGroup") alpha *= 1 - (a.p.GroupTransparency ?? 0);
+        if (a.mods && a.mods.scale) scale *= a.mods.scale.p.Scale ?? 1;
+      }
+      if (alpha < 0.1) continue;
+      const clips = clipOf(info.block, screen, sx, sy);
+      const clip = clips.clip;
+      const frags = inkOf(info.block, sx, sy);
+      if (!frags.length) continue;
+      const item = { n, info, clip, clips, frags, scale, alpha, shown, block: info.block };
+      if (!frags.some((f) => area(meet(f.ink, clip)) > 0)) continue;
+      if (!seenSomewhere(item, sx, sy)) continue;
+      const er = n.el.getBoundingClientRect();
+      item.box = rect(er.left - sx, er.top - sy, er.right - sx, er.bottom - sy);
+      item.ink = frags.reduce((u, f) => rect(Math.min(u.l, f.ink.l), Math.min(u.t, f.ink.t), Math.max(u.r, f.ink.r), Math.max(u.b, f.ink.b)), rect(Infinity, Infinity, -Infinity, -Infinity));
+      const sizes = [info.t.size, ...info.t.runs.filter((r) => r.st.size && r.text.trim()).map((r) => r.st.size)];
+      item.size = Math.min(...sizes) * scale;
+      item.path = pathOf(n);
+      items.push(item);
+    }
+    const issue = (kind, it, sub, detail, other) => {
+      const x = { kind, sub: sub || "", path: it.path, cls: it.n.cls, text: it.shown.slice(0, 160), box: boxOf(it.box), size: round1(it.size), detail: detail || {} };
+      if (other) x.other = { path: other.path, text: other.shown.slice(0, 160), box: boxOf(other.box), size: round1(other.size) };
+      issues.push(x);
+    };
+    // text that fits its own box but is cut off by a parent that clips (not by scrolling: a
+    // ScrollingFrame hides what's scrolled away on the axes it scrolls) or by the screen's edge
+    const cutOff = (it) => {
+      let kept = it.ink, by = undefined;
+      for (const c of it.clips.cuts) {
+        const k2 = meet(kept, rect(c.softX ? -Infinity : c.box.l, c.softY ? -Infinity : c.box.t, c.softX ? Infinity : c.box.r, c.softY ? Infinity : c.box.b));
+        if (by === undefined && ((kept.r - kept.l) - Math.max(0, k2.r - k2.l) > tol || (kept.b - kept.t) - Math.max(0, k2.b - k2.t) > tol * 2)) by = c.owner;
+        kept = k2;
+      }
+      if (by === undefined) return;
+      const lostX = (it.ink.r - it.ink.l) - Math.max(0, kept.r - kept.l), lostY = (it.ink.b - it.ink.t) - Math.max(0, kept.b - kept.t);
+      if (by) issue("overflow", it, "cut off by a parent that clips", { lostX: round1(lostX), lostY: round1(lostY), by: pathOf(by) });
+      else issue("overflow", it, "runs off the screen", { lostX: round1(lostX), lostY: round1(lostY) });
+    };
+
+    for (const it of items) {
+      const { n, info } = it;
+      const p = n.p, t = info.t;
+      // overflow / truncated
+      if (info.cut !== null) issue("truncated", it, "", { full: t.runs.map((r) => r.text).join("").slice(0, 200), shown: info.cut });
+      else if (!p.TextScaled) {
+        // the content box on screen (UIScale and all)
+        const pad = info.pad, k = it.scale;
+        const cb = rect(it.box.l + pad.l * k, it.box.t + pad.t * k, it.box.r - pad.r * k, it.box.b - pad.b * k);
+        const where = area(meet(it.ink, it.clip)) + 0.5 < area(it.ink) ? "clipped" : "spilling";
+        if (!t.wrap && t.w - info.cw > tol) issue("overflow", it, "wider than its box", { over: round1(t.w - info.cw), textW: round1(t.w), boxW: round1(info.cw), where });
+        else if (t.wrap && t.h - info.ch > tol) issue("overflow", it, "taller than its box (wrapped)", { over: round1(t.h - info.ch), textH: round1(t.h), boxH: round1(info.ch), where });
+        else if (t.wrap && Math.max(it.ink.r - cb.r, cb.l - it.ink.l) > tol * k) issue("overflow", it, "a word wider than its box (wrapped)", { over: round1(Math.max(it.ink.r - cb.r, cb.l - it.ink.l)), boxW: round1(info.cw), where });
+        else if (!t.wrap && cb.b > cb.t && (cb.t - it.ink.t > tol * k || it.ink.b - cb.b > tol * k)) issue("overflow", it, "letters above or below its box", { above: round1(Math.max(0, cb.t - it.ink.t)), below: round1(Math.max(0, it.ink.b - cb.b)), boxH: round1(cb.b - cb.t), where });
+        else cutOff(it);
+      } else cutOff(it);
+      // its own lines on top of each other (a LineHeight under 1, a big rich-text run, a label too short)
+      const lines = [];
+      for (const f of it.frags) {
+        const ln = lines.find((l) => Math.abs(l.base - f.base) < 1);
+        if (ln) { ln.t = Math.min(ln.t, f.ink.t); ln.b = Math.max(ln.b, f.ink.b); ln.l = Math.min(ln.l, f.ink.l); ln.r = Math.max(ln.r, f.ink.r); }
+        else lines.push({ base: f.base, t: f.ink.t, b: f.ink.b, l: f.ink.l, r: f.ink.r });
+      }
+      lines.sort((a, b) => a.base - b.base);
+      let worst = Infinity;
+      for (let i = 1; i < lines.length; i++) {
+        if (Math.min(lines[i].r, lines[i - 1].r) - Math.max(lines[i].l, lines[i - 1].l) > 0) worst = Math.min(worst, lines[i].t - lines[i - 1].b);
+      }
+      if (worst < -o.lineOverlap) issue("lines", it, worst < -0.12 * it.size ? "lines overlap" : "lines touch", { gap: round1(worst), lines: lines.length, lineHeight: p.LineHeight ?? 1 });
+      // tiny
+      if (it.size < tinyMin - 0.01) issue("tiny", it, `${round1(it.size)} px`, { min: tinyMin, scaled: !!p.TextScaled });
+      // the words
+      const w = wordsOf(n);
+      const h = hygiene(w.text, w.raw, edgesOf(it, sx, sy));
+      if (h.length) issue("hygiene", it, h.join(", "), { words: w.text.slice(0, 200) });
+    }
+
+    // overlap and crowding: two texts' letters on top of each other, or almost touching
+    const shownIn = new Map();
+    for (const it of items) shownIn.set(it.n.parent, (shownIn.get(it.n.parent) || 0) + 1);
+    for (let i = 0; i < items.length; i++) {
+      const A = items[i];
+      for (let j = i + 1; j < items.length; j++) {
+        const B = items[j];
+        const near = meet(rect(A.ink.l - tol, A.ink.t - tol, A.ink.r + tol, A.ink.b + tol), B.ink);
+        if (near.r < near.l || near.b < near.t) continue;
+        if (isAncestor(A.n, B.n) || isAncestor(B.n, A.n)) continue;
+        if (A.shown.trim() === B.shown.trim()) continue; // a shadow or an outline: the same words twice
+        // (two letters of a letter-at-a-time word: the letters check below speaks for those)
+        if (letterKey(A, shownIn) && letterKey(A, shownIn) === letterKey(B, shownIn)) continue;
+        let found = null;
+        for (const fa of A.frags) {
+          for (const fb of B.frags) {
+            const ia = meet(fa.ink, A.clip), ib = meet(fb.ink, B.clip);
+            if (area(ia) <= 0 || area(ib) <= 0) continue;
+            const x = meet(ia, ib);
+            const ox = x.r - x.l, oy = x.b - x.t;
+            if (ox > 1 && oy > 1) {
+              const cx = (x.l + x.r) / 2, cy = (x.t + x.b) / 2;
+              const ya = Math.min(Math.max(cy, fa.line.t + 1), fa.line.b - 1), yb = Math.min(Math.max(cy, fb.line.t + 1), fb.line.b - 1);
+              if (seenAt(A, cx, ya, sx, sy) && seenAt(B, cx, yb, sx, sy)) found = { kind: "overlap", sub: `${round1(ox)} x ${round1(oy)} px`, detail: { at: boxOf(x) } };
+            } else if (!found || found.kind === "crowding") {
+              // side by side (their heights mostly shared) or one over the other (widths shared)
+              const hh = Math.min(ia.b - ia.t, ib.b - ib.t), ww = Math.min(ia.r - ia.l, ib.r - ib.l);
+              const gapX = Math.max(ia.l, ib.l) - Math.min(ia.r, ib.r), gapY = Math.max(ia.t, ib.t) - Math.min(ia.b, ib.b);
+              let sub = null, gap = 0;
+              if (oy > 0.3 * hh && gapX < tol) { sub = "side by side"; gap = gapX; }
+              else if (ox > 0.3 * ww && gapY < tol) { sub = "one over the other"; gap = gapY; }
+              if (sub && (!found || gap < found.detail.gap)) {
+                const pa = [Math.min(Math.max((ib.l + ib.r) / 2, ia.l + 1), ia.r - 1), (Math.max(ia.t, fa.line.t) + Math.min(ia.b, fa.line.b)) / 2];
+                const pb = [Math.min(Math.max((ia.l + ia.r) / 2, ib.l + 1), ib.r - 1), (Math.max(ib.t, fb.line.t) + Math.min(ib.b, fb.line.b)) / 2];
+                if (seenAt(A, pa[0], pa[1], sx, sy) && seenAt(B, pb[0], pb[1], sx, sy)) found = { kind: "crowding", sub, detail: { gap: round1(gap) } };
+              }
+            }
+            if (found && found.kind === "overlap") break;
+          }
+          if (found && found.kind === "overlap") break;
+        }
+        if (found) issue(found.kind, A, found.sub, found.detail, B);
+      }
+    }
+
+    // letters: a row of single-letter siblings (a wordmark built a letter at a time)
+    const groups = new Map();
+    for (const it of items) {
+      const key = letterKey(it, shownIn);
+      if (!key) continue;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(it);
+    }
+    for (const [parent, list] of groups) {
+      if (list.length < 3) continue;
+      list.sort((a, b) => a.ink.l - b.ink.l);
+      const med = list.map((x) => x.size).sort((a, b) => a - b)[list.length >> 1];
+      // a row: centres on one line, each letter near the next
+      const mid = (x) => (x.ink.t + x.ink.b) / 2;
+      const row = list.filter((x) => Math.abs(mid(x) - mid(list[0])) < med * 0.5);
+      if (row.length < 3) continue;
+      // spacing is judged on the letters' advance boxes (the room each letter takes, as text
+      // sets it): even tracking is equal room between them, whatever each glyph's side bearings
+      const adv = (x) => x.frags.reduce((u, f) => rect(Math.min(u.l, f.line.l), Math.min(u.t, f.line.t), Math.max(u.r, f.line.r), Math.max(u.b, f.line.b)), rect(Infinity, Infinity, -Infinity, -Infinity));
+      const gaps = [], inkGaps = [];
+      for (let i = 1; i < row.length; i++) {
+        gaps.push(adv(row[i]).l - adv(row[i - 1]).r);
+        inkGaps.push(row[i].ink.l - row[i - 1].ink.r);
+      }
+      if (Math.max(...inkGaps) > med * 1.5) continue; // far apart: separate things, not a word
+      const word = row.map((x) => x.shown.trim()).join("");
+      const sizes = row.map((x) => x.size);
+      const spread = Math.max(...gaps) - Math.min(...gaps);
+      const host = { n: parent, path: pathOf(parent), shown: word, size: Math.min(...sizes), box: rect(Math.min(...row.map((x) => x.box.l)), Math.min(...row.map((x) => x.box.t)), Math.max(...row.map((x) => x.box.r)), Math.max(...row.map((x) => x.box.b))) };
+      if (spread > Math.max(tol, 0.05 * med)) issue("letters", host, "uneven spacing", { gaps: gaps.map(round1), spread: round1(spread) });
+      if (Math.min(...inkGaps) < -1) issue("letters", host, "letters overlap", { inkGaps: inkGaps.map(round1) });
+      if (Math.max(...sizes) - Math.min(...sizes) > 1) issue("letters", host, "mixed sizes", { sizes: sizes.map(round1) });
+    }
+    return { issues, texts: items.length };
+  }
+
   // ── entry point ───────────────────────────────────────────────────────────
   async function render(dump, container, options) {
     opts = Object.assign({ backdrop: "city", topbar: true, folderPadding: true, outline: false, dpr: window.devicePixelRatio || 1 }, options || {});
     warnings.length = 0;
     viewports = [];
+    textNodes = [];
     measureCache.clear();
     const [W, H] = dump.screen;
     const inset = dump.inset || 0;
@@ -1146,8 +1581,9 @@
     if (opts.topbar) topbar(root, W, inset);
     drawViewports(opts.dpr);
     await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
+    lastRender = { root, dump, guis: guis.map((x) => x.n) };
     return { warnings: warnings.slice() };
   }
 
-  window.GuiRender = { render, parseRich, version: 1 };
+  window.GuiRender = { render, parseRich, textlint, version: 1 };
 })();

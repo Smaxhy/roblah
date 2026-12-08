@@ -657,7 +657,10 @@ function OpeningCutscene.play()
 	skip:SetAttribute("UiSound", "close") -- (sound: client/UiSounds clicks every button)
 	skip.Parent = gui
 	Instance.new("UICorner").Parent = skip
-	-- the title: one label a letter, so they can drop in one by one
+	-- the title: one label a letter, so they can drop in one by one. Set like a word: each
+	-- letter's box as wide as its glyph, one TextSize for all (the most the title's box takes),
+	-- the same room between every two (not one letter per equal cell, where an I floated in
+	-- space and a wide N or G came out smaller than the rest)
 	local titleHolder = Instance.new("Frame")
 	titleHolder.AnchorPoint = Vector2.new(0.5, 0.5)
 	titleHolder.Position = UDim2.fromScale(0.5, 0.45)
@@ -667,6 +670,68 @@ function OpeningCutscene.play()
 	titleHolder.Parent = gui
 	local letters = {}
 	local word = "BITLEVELING"
+	local TITLE_TRACK = 0.06 -- the room between two letters, in ems
+	-- each letter's advance in ems: TextService at one size, or (a stand-in that doesn't tell an
+	-- I from an N, or none at all) the font's own proportions
+	local GLYPH_EM = { B = 0.77, I = 0.35, T = 0.65, L = 0.62, E = 0.67, V = 0.79, N = 0.8, G = 0.77 }
+	local advance = {}
+	do
+		local measured, got, lo, hi = {}, 0, math.huge, 0
+		for i = 1, #word do
+			local ok, size = pcall(function()
+				return game:GetService("TextService"):GetTextSize(string.sub(word, i, i), 100, Enum.Font.GothamBlack, Vector2.new(10000, 10000))
+			end)
+			if ok and typeof(size) == "Vector2" and size.X > 0 then
+				measured[i] = size.X / 100
+				got += 1
+				lo, hi = math.min(lo, measured[i]), math.max(hi, measured[i])
+			end
+		end
+		local real = got == #word and hi > lo * 1.3
+		for i = 1, #word do
+			advance[i] = if real then measured[i] else (GLYPH_EM[string.sub(word, i, i)] or 0.7)
+		end
+	end
+	-- where each letter sits across the title's box (a fraction of it), laid out for its size now
+	local letterX = {}
+	local function layoutTitle()
+		local okBox, box = pcall(function()
+			return titleHolder.AbsoluteSize
+		end)
+		if not okBox or typeof(box) ~= "Vector2" or box.X < 1 or box.Y < 1 then
+			-- (not on a screen yet: the box a 1280 x 720 screen would give it)
+			box = Vector2.new(1024, 115)
+		end
+		-- (AbsoluteSize is on screen, after any UIScale above; TextSize is before it)
+		local k = 1
+		pcall(function()
+			local a: Instance? = titleHolder
+			while a and a:IsA("GuiObject") do
+				local u = a:FindFirstChildOfClass("UIScale")
+				if u then
+					k *= u.Scale
+				end
+				a = a.Parent
+			end
+		end)
+		if k <= 0 then
+			k = 1
+		end
+		local ems = TITLE_TRACK * (#word - 1)
+		for _, a in advance do
+			ems += a
+		end
+		local size = math.max(1, math.floor(math.min(box.Y, box.X / ems, 100 * k) / k))
+		local em = size * k -- (an em on screen)
+		local x = (box.X - ems * em) / 2
+		for i, l in letters do
+			letterX[i] = (x + advance[i] * em / 2) / box.X
+			l.TextSize = size
+			l.Size = UDim2.fromScale(advance[i] * em / box.X, 1)
+			l.Position = UDim2.fromScale(letterX[i], l.Position.Y.Scale)
+			x += (advance[i] + TITLE_TRACK) * em
+		end
+	end
 	for i = 1, #word do
 		local l = Instance.new("TextLabel")
 		l.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -675,7 +740,7 @@ function OpeningCutscene.play()
 		l.BackgroundTransparency = 1
 		l.Text = string.sub(word, i, i)
 		l.Font = Enum.Font.GothamBlack
-		l.TextScaled = true
+		l.TextSize = 14
 		l.TextColor3 = Color3.fromRGB(160, 210, 255)
 		l.TextStrokeColor3 = Color3.fromRGB(40, 90, 200)
 		l.TextStrokeTransparency = 0.3
@@ -684,6 +749,7 @@ function OpeningCutscene.play()
 		l.Parent = titleHolder
 		table.insert(letters, l)
 	end
+	layoutTitle()
 	local sub = Instance.new("TextLabel")
 	sub.AnchorPoint = Vector2.new(0.5, 0.5)
 	sub.Position = UDim2.fromScale(0.5, 0.58)
@@ -1339,10 +1405,11 @@ function OpeningCutscene.play()
 			ui("slam") -- (sound) out the other side, into white
 			task.delay(0.35, function()
 				tween(fade, 0.6, { BackgroundColor3 = Color3.fromRGB(4, 6, 14) })
+				layoutTitle() -- (for the screen as it is now)
 				for i, l in letters do
 					task.delay(i * 0.07, function()
-						l.Position = UDim2.fromScale((i - 0.5) / #letters, -0.6)
-						tween(l, 0.45, { Position = UDim2.fromScale((i - 0.5) / #letters, 0.5), TextTransparency = 0 }, Enum.EasingStyle.Back)
+						l.Position = UDim2.fromScale(letterX[i], -0.6)
+						tween(l, 0.45, { Position = UDim2.fromScale(letterX[i], 0.5), TextTransparency = 0 }, Enum.EasingStyle.Back)
 						-- each letter lands (a little higher each time)
 						task.delay(0.3, function()
 							ui("letter", { pitch = 0.92 + i * 0.035 })
