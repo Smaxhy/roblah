@@ -334,7 +334,7 @@ end
 
 -- ── numbers and words ──────────────────────────────────────────────────────────
 local spare: { any } = {}
-local function floater(at: Vector3, text: string, color: Color3, size: number, life: number, drift: number, pop: number?)
+local function floater(at: Vector3, text: string, color: Color3, size: number, life: number, drift: number, pop: number?, o: any?)
 	if not root then
 		return
 	end
@@ -373,9 +373,27 @@ local function floater(at: Vector3, text: string, color: Color3, size: number, l
 	n.label.TextColor3 = color
 	n.label.TextTransparency = 0
 	n.label.TextStrokeTransparency = 0.15
+	n.label.TextStrokeColor3 = (o and o.stroke) or Color3.new(0, 0, 0)
 	n.scale.Scale = pop or 1.7
 	n.age, n.life, n.drift, n.pop = 0, life, drift, pop or 1.7
 	n.swing = (math.random() - 0.5) * 1.2
+	-- (v-flash) thrown in an arc: up and out to its side, then dropping a little as it fades
+	local side = if drift >= 0 then 1 else -1
+	n.vx = side * (0.5 + math.random() * 0.9) * ((o and o.spread) or 1)
+	n.vy = (o and o.up) or 4.2
+	n.g = (o and o.fall) or 2.8
+	n.tilt = side * -((o and o.tilt) or 8)
+	n.arc = not (o and o.arc == false)
+	-- (Reduced motion: a plain rise, a small pop)
+	local F = fx()
+	local okQ, q = pcall(function()
+		return F and F.quality()
+	end)
+	if okQ and q and q.reduced then
+		n.arc = false
+		n.pop = math.min(n.pop, 1.25)
+		n.scale.Scale = n.pop
+	end
 	table.insert(numbers, n)
 end
 
@@ -393,8 +411,15 @@ function CombatWorld.damage(d: any)
 		local sc = d.status and STATUS_DMG[d.status]
 		floater(at, "-" .. amount, sc or DANGER, if sc then 20 else 26, 0.9, drift, if sc then 1.3 else 1.9)
 	else
-		local color = if d.crit then GOLD elseif typeof(d.color) == "Color3" then (d.color :: Color3):Lerp(WHITE, 0.45) else WHITE
-		floater(at, if d.crit then amount .. "!" else tostring(amount), color, if d.crit then 34 else 20, if d.crit then 1.05 else 0.75, drift, if d.crit then 2.6 else 1.7)
+		-- (v-flash) in the colour of the element that struck there (client/CombatFx keeps where
+		-- the last blows landed, and in what); a crit far bigger, gold, thrown higher
+		local F = fx()
+		local el = if typeof(d.color) ~= "Color3" and F and F.elementNear then F.elementNear(at, 9) else nil
+		local elColor = if el and F and F.palette then F.palette(el).core else nil
+		local color = if d.crit then GOLD elseif typeof(d.color) == "Color3" then (d.color :: Color3):Lerp(WHITE, 0.45) elseif elColor then (elColor :: Color3):Lerp(WHITE, 0.3) else WHITE
+		local big = amount >= 1000
+		floater(at, if d.crit then amount .. "!" else tostring(amount), color, if d.crit then 42 elseif big then 24 else 21, if d.crit then 1.15 else 0.8, drift, if d.crit then 3 else 1.8,
+			if d.crit then { stroke = Color3.fromRGB(120, 40, 0), up = 5.6, fall = 3, tilt = 14, spread = 0.6 } else { stroke = if elColor then (elColor :: Color3):Lerp(Color3.new(0, 0, 0), 0.75) else nil })
 		-- (a crit: a golden star bursts behind the number)
 		if d.crit then
 			local F = fx()
@@ -407,7 +432,7 @@ function CombatWorld.damage(d: any)
 end
 
 function CombatWorld.word(at: any, text: string, color: Color3?)
-	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 22, 0.9, 0)
+	floater(v3(at) + Vector3.new(0, 1.5, 0), text, color or WHITE, 26, 1.1, 0, 2.4, { arc = false })
 end
 
 -- ── the target's marker ──────────────────────────────────────────────────────
@@ -503,8 +528,14 @@ function CombatWorld.step(dt: number)
 			-- pops in big and settles; up fast, then slower, leaning off to a side; gone at the end
 			local inK = math.clamp(n.age / 0.12, 0, 1)
 			n.scale.Scale = 1 + (n.pop - 1) * (1 - inK) * (1 - inK)
-			local rise = 1 - (1 - u) * (1 - u)
-			n.gui.StudsOffset = Vector3.new(n.drift + n.swing * rise, 3.2 * rise, 0)
+			if n.arc and n.vx then
+				-- (v-flash) its arc: out to the side, up and over
+				n.gui.StudsOffset = Vector3.new(n.drift + n.vx * u * 1.6, n.vy * u - n.g * u * u, 0)
+				n.label.Rotation = n.tilt * (1 - inK) * 0.6 + n.tilt * 0.4 * u
+			else
+				local rise = 1 - (1 - u) * (1 - u)
+				n.gui.StudsOffset = Vector3.new(n.drift + n.swing * rise, 3.2 * rise, 0)
+			end
 			local fade = math.clamp((u - 0.6) / 0.4, 0, 1)
 			n.label.TextTransparency = fade
 			n.label.TextStrokeTransparency = 0.15 + 0.85 * fade

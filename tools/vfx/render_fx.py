@@ -4,6 +4,7 @@ DRAW THE COMBAT EFFECTS' DUMP (tools/vfx/fx_sheet.luau) AS A PICTURE.
 
     lune run tools/vfx/fx_sheet.luau && python3 tools/vfx/render_fx.py
     -> tools/vfx/shots/fx_sheet.png (one panel a moment, 3 x 2)
+    python3 tools/vfx/render_fx.py flash_moves_a  -> flash_moves_a_sheet.png (tools/vfx/flash_sheet.luau)
 
 A small offline renderer, not Roblox's: parts are flat-shaded hulls (Neon ones glow), beams
 are their Bezier curves drawn camera-facing with their width, colour and transparency, and each
@@ -156,6 +157,9 @@ def floor(cv, cam):
 
 
 def draw_part(cv, cam, pt):
+    # (a tween offline can land on a CFrame with no number in it: left out)
+    if any(v is None for v in pt["cf"]) or any(v is None for v in pt["size"]):
+        return None
     pos, rot = cf_parts(pt["cf"])
     sx, sy, sz = pt["size"]
     shape = pt["shape"]
@@ -221,7 +225,19 @@ def paint_part(cv, item):
         cv.over(shade, 0, 0, alpha_scale=alpha)
 
 
+def _holes(*vals):
+    """True when a dumped value carries a NaN (written as null): the frame is not drawn."""
+    for v in vals:
+        if v is None:
+            return True
+        if isinstance(v, (list, tuple)) and any(x is None for x in v):
+            return True
+    return False
+
+
 def beam_items(cam, b):
+    if _holes(b.get("p0"), b.get("p1"), b.get("x0"), b.get("x1"), b.get("c0"), b.get("c1"), b.get("w0"), b.get("w1")):
+        return []
     p0, p1 = np.array(b["p0"]), np.array(b["p1"])
     c0 = p0 + np.array(b["x0"]) * b["c0"]
     c1 = p1 - np.array(b["x1"]) * b["c1"]
@@ -268,6 +284,8 @@ DIRS = {"Top": (0, 1, 0), "Bottom": (0, -1, 0), "Front": (0, 0, -1), "Back": (0,
 
 
 def particles(cam, b, t, texmap, rng):
+    if _holes(b.get("cf")):
+        return []
     pos, rot = cf_parts(b["cf"])
     age0 = t - b["emitted"]
     if age0 < 0:
@@ -402,18 +420,23 @@ def render(scene, i, bursts, texmap):
     img = cv.image()
     d = ImageDraw.Draw(img)
     d.rectangle((0, H - 26, W, H), fill=(10, 10, 14))
-    d.text((10, H - 20), f"{scene['tag']}  (t = {scene['t']:.2f} s)", fill=(230, 230, 240))
+    d.text((10, H - 20), f"{scene['tag']}  (t = {scene['t']:.2f} s)" + ("  - not drawn" if scene.get("missing") else ""), fill=(230, 230, 240))
     return img
 
 
 def main():
     import sys
-    # (`player`: the effects on a Hunter's body, tools/vfx/player_fx_sheet.luau)
-    which = "player_fx" if "player" in sys.argv[1:] else "fx"
+    global W, H
+    # (`player`: the effects on a Hunter's body, tools/vfx/player_fx_sheet.luau; any other name:
+    # that dump, e.g. `flash_moves_a` from tools/vfx/flash_sheet.luau, laid out as it says)
+    args = [a for a in sys.argv[1:] if not a.startswith("-")]
+    which = "player_fx" if "player" in args else (args[0] if args else "fx")
     data = json.load(open(os.path.join(SHOTS, which + "_dump.json")))
+    layout = data.get("layout") or {}
+    W, H = int(layout.get("w", W)), int(layout.get("h", H))
     texmap = data.get("texmap", {})
     panels = [render(s, i, data["bursts"], texmap) for i, s in enumerate(data["scenes"])]
-    cols = 3
+    cols = int(layout.get("cols", 3))
     rows = (len(panels) + cols - 1) // cols
     sheet = Image.new("RGB", (cols * W + (cols + 1) * 8, rows * H + (rows + 1) * 8), (20, 20, 26))
     for i, p in enumerate(panels):

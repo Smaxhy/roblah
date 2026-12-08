@@ -249,7 +249,18 @@ local function check(ok, msg, detail)
 end
 -- run every queued animation to its end, without the safety net (an error shows here)
 local animErrors = {}
+local runRound
 local function runJobs()
+	-- (an effect can start another one later on, and that one's animations: round again until
+	-- nothing's left, as the Heartbeat would)
+	for _ = 1, 10 do
+		runRound()
+		if #CombatFx.jobs == 0 then
+			break
+		end
+	end
+end
+runRound = function()
 	for _ = 1, 4 do
 		local list = table.clone(CombatFx.jobs)
 		table.clear(CombatFx.jobs)
@@ -518,7 +529,7 @@ for _ = 1, 30 do
 	end
 end
 local c = CombatFx.counts()
-check(c.banks <= 64 and c.lights <= 8 and c.parts <= 140, string.format("however much plays, the pools hold (%d emitter banks, %d lights, %d parts out)", c.banks, c.lights, c.parts))
+check(c.banks <= 64 and c.lights <= 8 and c.parts <= CombatFx.PART_CAP, string.format("however much plays, the pools hold (%d emitter banks, %d lights, %d parts out)", c.banks, c.lights, c.parts))
 runJobs()
 c = CombatFx.counts()
 check(c.parts == 0 and c.rigsBusy == 0, string.format("everything borrowed goes back (%d parts out, %d rigs busy)", c.parts, c.rigsBusy))

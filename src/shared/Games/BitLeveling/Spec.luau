@@ -46,6 +46,16 @@ for id, def in require(script.Parent:WaitForChild("JourneyQuests")).traits do
 		table.insert(Skills.traits.order, id)
 	end
 end
+-- the small perks an everyday chain ends in (a club's trophy, a marathon...: Activities_Perks.luau)
+do
+	local Perks = require(script.Parent:WaitForChild("Activities_Perks"))
+	for _, id in Perks.order do
+		if Skills.traits[id] == nil then
+			Skills.traits[id] = Perks.traits[id]
+			table.insert(Skills.traits.order, id)
+		end
+	end
+end
 local SURNAMES = Houses.surnames
 -- (v0.19) bonds with everyone you meet, and a party of NPCs (Interactions.luau, Engine/Party)
 local Interactions = require(script.Parent:WaitForChild("Interactions"))
@@ -340,11 +350,11 @@ return {
 	origins = {
 		{ id = "ordinary", name = "Ordinary Family", desc = "Two working parents, a small apartment, and dinner at the same time every night.", birth = "You were born to two working parents in {zone}.", money = 4, family = { mother = true, father = true, siblings = { 0, 2 } }, glowCost = 0 },
 		{ id = "single", name = "Single Parent", desc = "One parent working two jobs, and a lot of evenings on your own.", birth = "You were born in {zone}. It was always the two of you.", money = 1, side = "outer", stats = { willpower = 3 }, family = { mother = true, siblings = { 0, 1 } }, glowCost = 0 },
-		{ id = "shop", name = "Shopkeepers' Kid", desc = "Your family runs a corner restaurant. You grow up in the back of it.", birth = "You were born above your parents' restaurant in {zone}.", money = 6, stats = { charisma = 3 }, family = { mother = true, father = true, siblings = { 0, 2 } }, glowCost = 0 },
+		{ id = "shop", name = "Shopkeepers' Kid", desc = "Your family runs a corner restaurant. You grow up in the back of it.", birth = "You were born above your parents' restaurant in {zone}.", money = 6, stats = { charisma = 3 }, flags = { "origin_shop" }, family = { mother = true, father = true, siblings = { 0, 2 } }, glowCost = 0 },
 		{ id = "military", name = "Military Family", desc = "A parent in uniform, moves every few years, and early mornings.", birth = "You were born on a base outside {district}. Your father was on duty.", money = 5, stats = { strength = 2, willpower = 2 }, family = { mother = true, father = true, siblings = { 0, 1 } }, glowCost = 1 },
 		{ id = "doctor", name = "Doctors' Child", desc = "Two parents at the hospital, and a house full of medical books.", birth = "You were born at the hospital where both your parents work, in {zone}.", money = 9, side = "central", stats = { intelligence = 4 }, family = { mother = true, father = true, siblings = { 0, 1 } }, glowCost = 1 },
 		{ id = "wealthy", name = "Old Money", desc = "A family company, a driver, and a grandfather who decides everything. (Original: not any canon family.)", birth = "You were born into money in {zone}. The family company sent flowers.", money = 40, side = "central", stats = { charisma = 2, intelligence = 2 }, family = { mother = true, father = true, siblings = { 0, 2 } }, glowCost = 3 },
-		{ id = "grandparents", name = "Raised by Grandparents", desc = "Your parents are gone; your grandmother raises you on a pension and stubbornness.", birth = "You were raised by your grandmother in {zone}.", money = 1, side = "outer", stats = { willpower = 3, charisma = 1 }, family = { siblings = { 0, 1 } }, glowCost = 1 },
+		{ id = "grandparents", name = "Raised by Grandparents", desc = "Your parents are gone; your grandmother raises you on a pension and stubbornness.", birth = "You were raised by your grandmother in {zone}.", money = 1, side = "outer", stats = { willpower = 3, charisma = 1 }, flags = { "origin_gran" }, family = { siblings = { 0, 1 } }, glowCost = 1 },
 	},
 
 	-- what a life is: unawakened, or a Hunter of a rank. The rank you measure at is the rank
@@ -548,7 +558,31 @@ return {
 	people = Interactions.people,
 	events = Interactions.cards,
 
+	-- THE DO TAB (Activities.luau and its Activities_*.luau lists): ten headings, each activity
+	-- with its own icon (act.*). The kit's own activities are re-filed there under these
+	-- headings, with prices in million won, so the kit's versions are dropped here.
+	dropActivities = { "train", "drills", "study", "mingle", "reflect", "healer", "shop", "treat", "odd_jobs", "double_shift", "risky_job", "visit_family", "move_up", "move_down", "move_away" },
+	activityCategories = {
+		order = { "school", "training", "hunter", "guild", "work", "social", "family", "hobby", "city", "health" },
+		school = "School",
+		training = "Training",
+		hunter = "Hunter Life",
+		guild = "Guild",
+		work = "Work",
+		social = "Friends & Helping",
+		family = "Family & Home",
+		hobby = "Hobbies",
+		city = "Out & About",
+		health = "Health",
+	},
+
 	pack = {
+		-- the DO tab's headings (spec.activityCategories), each with an emblem today's client
+		-- already draws (Engine/View: an activity's `emblem`, beside its own `icon`, act.*)
+		activityEmblems = {
+			school = "stat.intelligence", training = "stat.strength", hunter = "misc.fight", guild = "tab.crew", work = "tab.work",
+			social = "tab.friends", family = "tab.people", hobby = "misc.star", city = "tab.city", health = "stat.health",
+		},
 		-- (v0.19) the party (Engine/Party.luau) and the game's named NPCs (Roster.luau)
 		party = Interactions.party,
 		roster = Roster,

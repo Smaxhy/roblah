@@ -317,8 +317,8 @@ local function ghostPieces(model: Model, cap: number): { BasePart }
 end
 local ghostsOut = 0
 local GHOST_CAP = 48
-function PlayerFx.afterimage(model: Model, color: Color3?, dir: Vector3?): number
-	local copies = many(3, 1)
+function PlayerFx.afterimage(model: Model, color: Color3?, dir: Vector3?, count: number?): number
+	local copies = if count then math.min(count, many(3, 1)) else many(3, 1)
 	local pieces = ghostPieces(model, many(14, 7))
 	local parent = root()
 	if copies == 0 or #pieces == 0 or not parent then
@@ -795,7 +795,16 @@ function PlayerFx.on(d: any)
 	elseif fx == "dodge" then
 		local ch = characterOf(d.player)
 		if ch then
-			PlayerFx.afterimage(ch, colorOf(ch, Color3.fromRGB(170, 210, 255)), v3(d.dir))
+			local c = colorOf(ch, Color3.fromRGB(170, 210, 255))
+			PlayerFx.afterimage(ch, c, v3(d.dir))
+			-- (v-flash) and ghosts left along the roll itself, caught mid-turn
+			for i = 1, 2 do
+				run(i * 0.11, function() end, function()
+					if ch.Parent then
+						PlayerFx.afterimage(ch, c, nil, 1)
+					end
+				end)
+			end
 		end
 	elseif fx == "hit" or (fx == "dmg" and d.kind == "player" and not d.saved) then
 		local ch = characterOf(d.player)

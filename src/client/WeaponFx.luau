@@ -391,7 +391,7 @@ local function tuneTrail(t: Trail)
 		end
 	end)
 end
-local function trailsOn(model: Instance, duration: number)
+local function trailsOn(model: Instance, duration: number, color: ColorSequence?)
 	local list = WeaponFx.trails(model)
 	if #list == 0 then
 		return
@@ -400,6 +400,12 @@ local function trailsOn(model: Instance, duration: number)
 	model:SetAttribute("WeaponFxSwing", n)
 	for _, t in list do
 		tuneTrail(t)
+		if color then
+			-- (v-flash) an enchant runs its colour down the trail
+			pcall(function()
+				t.Color = color
+			end)
+		end
 		t.Enabled = true
 	end
 	task.delay(duration, function()
@@ -420,12 +426,19 @@ local STYLE = {}
 -- itself across with a white-hot edge; a heavy one adds a second, wider arc behind it
 STYLE.slash = function(s)
 	local center = s.origin + s.up * 0.6
-	local tiltDeg = if s.combo then (if s.combo % 2 == 0 then -30 else 30) + (if s.combo >= 4 then 40 else 0) else (if math.random() < 0.5 then -28 else 28)
+	-- (v-flash) 1 a diagonal, 2 the backhand, 3 rising near upright, 4 the finisher flat across
+	local step = s.step
+	local tiltDeg = if step == 1 then 30 elseif step == 2 then -30 elseif step == 3 then 72 elseif step == 4 then 6 else (if math.random() < 0.5 then -28 else 28)
 	local basis = aim(center, center + s.dir) * CFrame.Angles(0, 0, math.rad(tiltDeg))
 	local r = s.reach
 	local width = (0.7 + 0.25 * s.stars) * s.scale * (if s.heavy then 1.4 else 1)
 	local color = if s.shiny then GOLD:Lerp(s.pal.color, 0.35) else s.pal.color
-	CombatFx.slashArc(basis * CFrame.new(0, 0, 0.6), { radius = r, span = if s.heavy then 200 else 160, width = width, color = color, core = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.6), dur = 0.3 + s.stars * 0.03, sweep = 0.06 })
+	CombatFx.slashArc(basis * CFrame.new(0, 0, 0.6), { radius = r, span = if s.fin then 280 elseif s.heavy then 200 else 160, width = width * (if s.fin then 1.3 else 1), color = color, core = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.6), dur = 0.3 + s.stars * 0.03, sweep = if s.fin then 0.1 else 0.06 })
+	if s.fin then
+		-- the finisher turns all the way round: the arc behind it, a ring of the cut round the body
+		CombatFx.slashArc(basis * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0.2, 0.6), { radius = r * 0.95, span = 200, width = width, color = color, core = Color3.new(1, 1, 1), dur = 0.32, sweep = 0.1 })
+		CombatFx.shockRing(center, color, r * 1.9, { r0 = r * 0.7, dur = 0.3, width = 0.35 * s.scale, thick = 0.06 })
+	end
 	if s.heavy or s.stars >= 3 then
 		CombatFx.slashArc(basis * CFrame.Angles(0, 0, math.rad(if tiltDeg > 0 then -14 else 14)) * CFrame.new(0, -0.3, 0.9), { radius = r * 0.82, span = 140, width = width * 0.55, color = s.pal.deep:Lerp(color, 0.5), core = color, dur = 0.26, sweep = 0.08 })
 	end
@@ -690,6 +703,59 @@ STYLE.bash = function(s)
 	burst(s.parent, at + s.dir, s.element, 4 + s.stars * 2, s.scale)
 end
 
+-- (v-flash) over every swing, whatever its style: a glint on the edge as it strikes, the stars'
+-- and the shine's own light, each family's flavour, and a chain's finisher or a heavy blow
+-- landing big (a ring across the ground, the element's mark, the element's own shapes)
+local FLICKER = { dagger = true, daggers = true, kunai = true, sai = true, katar = true, claws = true, rapier = true }
+local GROUND = { axe = true, axes = true, greataxe = true, warhammer = true, hammer = true, mace = true, flail = true, greatsword = true, odachi = true, halberd = true }
+local function flair(s)
+	local front = s.origin + s.dir * math.min(s.reach, 6) * 0.7 + s.up * 0.5
+	local edge = s.tip or front
+	local color = if s.shiny then GOLD:Lerp(s.pal.color, 0.3) else s.pal.color
+	local floorY = s.root.Position.Y - 2.9
+	-- the glint: a white-hot spark on the edge, a blink of the colour
+	CombatFx.coreFlash(edge, color, (0.35 + 0.12 * s.stars) * s.scale, 0.1)
+	-- ★★ and ★★★: needles of light thrown off the swing; shine: gold motes and a gold spark
+	if s.stars >= 2 then
+		CombatFx.needles(front, color, 2 + s.stars * 2, { dir = s.dir, spread = 0.7, len = 0.9 * s.scale, speed = 3 * s.scale, width = 0.07, dur = 0.18 })
+	end
+	if s.stars >= 3 then
+		CombatFx.motes(front, s.pal.light, 3, 0.8)
+	end
+	if s.shiny then
+		CombatFx.needles(edge, GOLD, 5, { len = 0.8, speed = 2.5, width = 0.08, dur = 0.22 })
+		CombatFx.motes(edge, GOLD, 3, 0.7)
+	end
+	-- the family's flavour: daggers flicker twice more, the heavy ones shake the ground
+	if s.family and FLICKER[s.family] and s.style ~= "throw" then
+		for i = 1, 2 do
+			task.delay(i * 0.05, function()
+				local tilt = CFrame.Angles(0, 0, math.rad(if i == 1 then -55 else 55))
+				CombatFx.slashArc(aim(front, front + s.dir) * tilt, { radius = 1.6 * s.scale, span = 120, width = 0.35 * s.scale, color = s.pal.light, core = Color3.new(1, 1, 1), dur = 0.16, sweep = 0.04 })
+			end)
+		end
+	end
+	if s.family and GROUND[s.family] and s.style ~= "smash" then
+		local spot = Vector3.new(front.X, floorY + 0.12, front.Z)
+		CombatFx.shockRing(spot, s.pal.color, 2.4 * s.scale, { dur = 0.3, width = 0.22, thick = 0.05 })
+		CombatFx.dust(spot, 0.9 * s.scale, 4)
+	end
+	-- the chain's fourth blow or a heavy one lands big
+	if s.fin or s.heavy then
+		local spot = Vector3.new(front.X, floorY + 0.12, front.Z)
+		local R = (4.5 + s.stars * 0.9) * s.scale * (if s.heavy then 1.35 else 1)
+		CombatFx.shockRing(spot, color, R, { dur = 0.42, width = 0.45 * s.scale, thick = 0.08 })
+		CombatFx.shockRing(spot, Color3.new(1, 1, 1):Lerp(color, 0.4), R * 0.6, { dur = 0.3, width = 0.25 * s.scale, thick = 0.06, delay = 0.05 })
+		CombatFx.coreFlash(front, color, (0.9 + 0.2 * s.stars) * s.scale, 0.18)
+		CombatFx.needles(front, color, 8, { dir = s.dir, spread = 0.6, len = 1.6 * s.scale, speed = 5 * s.scale, width = 0.1, dur = 0.24 })
+		CombatFx.decal(spot, if s.element == "none" then "physical" else s.element, R * 0.45, if s.heavy then 1.8 else 1.2)
+		if s.element ~= "none" then
+			CombatFx.elementBurst(front, s.element, 0.7 * s.scale, { dir = s.dir, floor = floorY })
+		end
+		CombatFx.light(front, color, 6, 6, 16 * s.scale, 0.35)
+	end
+end
+
 local REACH = { slash = 3.4, smash = 3, thrust = 7, shot = 60, throw = 45, spell = 45, gust = 12, heal = 0, punch = 2.5, lash = 9, bash = 2.5 }
 local DURATION = { slash = 0.3, smash = 0.35, thrust = 0.25, shot = 0.2, throw = 0.25, spell = 0.3, gust = 0.35, heal = 0.4, punch = 0.2, lash = 0.4, bash = 0.25 }
 
@@ -719,7 +785,11 @@ function WeaponFx.swing(model: Model, opts: any?)
 		-- a slash reaches as far as the blade does
 		reach = math.clamp((tip - root.Position).Magnitude, 2.4, 5.5)
 	end
-	trailsOn(model, opts.duration or DURATION[style] or 0.3)
+	local ench = model:GetAttribute("WeaponEnchantColor")
+	local trailColor = if typeof(ench) == "Color3" then ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1):Lerp(pal.light, 0.5)), ColorSequenceKeypoint.new(0.45, pal.color), ColorSequenceKeypoint.new(1, ench) }) else nil
+	trailsOn(model, opts.duration or DURATION[style] or 0.3, trailColor)
+	local combo = tonumber(opts.combo)
+	local step = if combo then ((math.max(1, math.floor(combo)) - 1) % 4) + 1 else nil
 	local s = {
 		parent = folder(opts),
 		root = root,
@@ -739,13 +809,16 @@ function WeaponFx.swing(model: Model, opts: any?)
 		base = base,
 		focus = focus,
 		heavy = opts.heavy == true,
-		combo = tonumber(opts.combo),
+		combo = combo,
+		step = step,
+		fin = step == 4 or (combo ~= nil and combo >= 4),
+		style = style,
 		hit = opts.hit,
 	}
 	local draw = STYLE[style] or STYLE.slash
 	draw(s)
+	flair(s)
 	-- (v0.20) an enchanted weapon's swing carries its enchant's colour
-	local ench = model:GetAttribute("WeaponEnchantColor")
 	if typeof(ench) == "Color3" then
 		local lv = tonumber(model:GetAttribute("WeaponEnchantLevel")) or 1
 		local a = origin + up * 1.2 + right * (reach * 0.4)
@@ -754,12 +827,13 @@ function WeaponFx.swing(model: Model, opts: any?)
 		burst(s.parent, origin + dir * reach, element, math.clamp(2 + math.floor(lv / 2), 2, 8), s.scale * 0.6, ench)
 	end
 	if opts.me then
-		-- your own blow: the camera answers by its weight; one that lands hard holds a moment
-		local w = (if s.heavy then 2 else 0.6) + (if s.combo and s.combo >= 4 then 0.8 else 0)
+		-- your own blow: the camera answers by its weight; every blow that lands holds a moment,
+		-- the heavier the longer (a light jab a frame or two, a finisher or a heavy blow longer)
+		local w = (if s.heavy then 2 else 0.6) + (if s.fin then 0.8 else 0) + (if step then (step - 1) * 0.12 else 0)
 		CombatFx.shake(0.06 + w * 0.12)
 		CombatFx.punch(0.8 + w * 1.2)
-		if opts.hit and (s.heavy or (s.combo and s.combo >= 4)) then
-			CombatFx.hitstop(if s.heavy then 0.1 else 0.07)
+		if opts.hit then
+			CombatFx.hitstop(CombatFx.hitstopFor(if s.heavy then 2.6 elseif s.fin then 2 else w * 0.8))
 		end
 	end
 	if opts.sound ~= false then
@@ -829,11 +903,16 @@ function WeaponFx.hit(position: Vector3, element: string?, power: number?, opts:
 	})
 	HIT[key](parent, position, pal, k)
 	if not (opts and opts.sound == false) then
-		if key ~= "none" then
-			sfx("magic", key, "impact", position, { power = power, volume = 0.6 })
-		end
-		if opts and opts.family then
-			sfx("weapon", opts.family, "hit", position, { power = power })
+		-- (v-flash) layered: the weapon's own hit, the element in it, a thump under a heavy one
+		-- and the ground under a finisher, a bright crack on a crit (CombatFx.hitSound)
+		local made = CombatFx.hitSound(position, { element = key, weight = weightOf(power) + (if heavy then 0.8 else 0), crit = opts and opts.crit == true, family = opts and opts.family })
+		if made == 0 then
+			if key ~= "none" then
+				sfx("magic", key, "impact", position, { power = power, volume = 0.6 })
+			end
+			if opts and opts.family then
+				sfx("weapon", opts.family, "hit", position, { power = power })
+			end
 		end
 	end
 end
