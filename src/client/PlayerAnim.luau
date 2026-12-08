@@ -108,7 +108,46 @@ local SWINGS = {
 	gust = { from = { root = { 0, 30, 0 }, ra = { 60, 50, 0 }, la = { 30, 10, 0 } }, to = { root = { 8, -30, 0 }, ra = { 80, -50, 0 }, la = { 20, 20, 0 } } },
 	heal = { from = { root = { 0, 0, 0 }, ra = { 30, 10, 0 }, la = { 30, 10, 0 } }, to = { root = { -8, 0, 0 }, neck = { -14, 0, 0 }, ra = { 120, 40, 0 }, la = { 120, 40, 0 } } },
 }
+-- (v-flash) the rest of a chain's blows, the finishers and the casts
+SWINGS.rising = { from = { root = { 8, 26, 0, 0.12 }, ra = { -20, 24, 0 }, la = { 10, 10, 0 } }, to = { root = { -10, -28, 0 }, neck = { -12, 0, 0 }, ra = { 176, -18, 0 }, la = { 0, 22, 0 } } }
+SWINGS.spin = { from = { root = { 6, 44, 0, 0.08 }, ra = { 84, 70, 0 }, la = { 30, 30, 0 } }, to = { root = { 12, -30, 0, 0.12 }, ra = { 92, 82, 0 }, la = { 24, 44, 0 } }, spin = 360 }
+SWINGS.slam = { from = { root = { -20, 0, 0, -0.12 }, neck = { -16, 0, 0 }, ra = { 178, 4, 0 }, la = { 175, -4, 0 } }, to = { root = { 34, -4, 0, 0.55 }, neck = { 14, 0, 0 }, ra = { 30, -6, 0 }, la = { 28, -8, 0 }, rl = { 22, 0 }, ll = { -26, 0 } } }
+SWINGS.sweep = { from = { root = { 2, 52, 0 }, ra = { 64, -20, 0 }, la = { 60, 40, 0 } }, to = { root = { 8, -52, 0, 0.06 }, ra = { 72, -40, 0 }, la = { 50, 22, 0 } } }
+SWINGS.pierce = { from = { root = { -8, 32, 0 }, ra = { 0, 10, 0 }, la = { 20, 10, 0 }, rl = { -10, 0 }, ll = { 10, 0 } }, to = { root = { 26, -30, 0, 0.22 }, neck = { -12, 0, 0 }, ra = { 98, -6, 0 }, la = { 82, -10, 0 }, rl = { -32, 0 }, ll = { 32, 0 } } }
+SWINGS.hook = { from = { root = { 0, 28, 0 }, ra = { 30, 44, 0 }, la = { 60, -16, 0 } }, to = { root = { 8, -38, 0, 0.04 }, ra = { 90, -44, 0 }, la = { 40, 10, 0 } } }
+SWINGS.uppercut = { from = { root = { 12, 18, 0, 0.3 }, ra = { -12, 10, 0 }, la = { 60, -16, 0 } }, to = { root = { -16, -22, 0, -0.12 }, neck = { -18, 0, 0 }, ra = { 168, -10, 0 }, la = { 20, 20, 0 } } }
+SWINGS.cross = { from = { root = { -4, 0, 0 }, ra = { 150, 40, 0 }, la = { 150, 40, 0 } }, to = { root = { 16, 0, 0, 0.1 }, ra = { 60, -52, 0 }, la = { 60, -52, 0 } } }
+SWINGS.overhead = { from = { root = { -14, 0, 0 }, neck = { -22, 0, 0 }, ra = { 176, 10, 0 }, la = { 170, 10, 0 } }, to = { root = { 22, 0, 0, 0.24 }, ra = { 82, 0, 0 }, la = { 78, 0, 0 } } }
+-- a cast for each slot: Q a flick of one arm, E a sweep to the side, R both arms driven out, T
+-- arms raised over the head, G (the ultimate) crouched and gathered, then flung wide
+SWINGS.castQ = { from = { root = { -2, 22, 0 }, ra = { 40, 22, 0 } }, to = { root = { 10, -16, 0 }, ra = { 98, -2, 0 }, la = { 10, 14, 0 } } }
+SWINGS.castE = { from = { root = { 0, 42, 0 }, ra = { 60, 60, 0 }, la = { 40, 50, 0 } }, to = { root = { 8, -42, 0, 0.06 }, ra = { 88, -52, 0 }, la = { 72, -40, 0 } } }
+SWINGS.castR = { from = { root = { -10, 14, 0, 0.12 }, ra = { 20, 40, 0 }, la = { 20, 40, 0 } }, to = { root = { 18, -6, 0, 0.14 }, neck = { -6, 0, 0 }, ra = { 96, -6, 0 }, la = { 94, -6, 0 }, rl = { -16, 0 }, ll = { 18, 0 } } }
+SWINGS.castT = { from = { root = { 6, 0, 0, 0.1 }, ra = { 20, 10, 0 }, la = { 20, 10, 0 } }, to = { root = { -12, 0, 0 }, neck = { -22, 0, 0 }, ra = { 152, 50, 0 }, la = { 152, 50, 0 } } }
+SWINGS.castG = { from = { root = { 22, 0, 0, 0.5 }, neck = { 18, 0, 0 }, ra = { 64, -44, 0 }, la = { 64, -44, 0 }, rl = { 32, 6 }, ll = { -22, 6 } }, to = { root = { -20, 0, 0, -0.22 }, neck = { -30, 0, 0 }, ra = { 162, 72, 0 }, la = { 162, 72, 0 }, rl = { 0, 16 }, ll = { 0, 16 } } }
 PlayerAnim.SWINGS = SWINGS
+-- each style's chain of four: distinct blows, the fourth a big finisher (a heavy blow is the
+-- finisher drawn out; mirror: the same arc the other way, a backhand)
+local COMBOS = {
+	slash = { { "slash" }, { "slash", mirror = true }, { "rising" }, { "spin", fin = true } },
+	smash = { { "smash" }, { "slash", mirror = true, power = 1.1 }, { "rising", power = 1.1 }, { "slam", fin = true } },
+	thrust = { { "thrust" }, { "sweep" }, { "thrust", quick = true }, { "pierce", fin = true } },
+	punch = { { "punch" }, { "punch", mirror = true }, { "hook" }, { "uppercut", fin = true } },
+	bash = { { "bash" }, { "punch" }, { "bash", mirror = true }, { "slam", fin = true } },
+	lash = { { "lash" }, { "lash", mirror = true }, { "sweep" }, { "spin", fin = true } },
+	shot = { { "shot" }, { "shot", quick = true }, { "shot", quick = true }, { "shot", fin = true, power = 1.3 } },
+	throw = { { "throw" }, { "throw", mirror = true }, { "throw" }, { "spin", fin = true } },
+	spell = { { "spell" }, { "gust" }, { "spell" }, { "overhead", fin = true } },
+	gust = { { "gust" }, { "gust", mirror = true }, { "sweep" }, { "spin", fin = true } },
+	heal = { { "heal" }, { "spell" }, { "heal" }, { "overhead", fin = true } },
+}
+PlayerAnim.COMBOS = COMBOS
+-- (a two-handed weapon's chain is the smash's whatever its style; a pair of blades cross)
+local KIND_COMBO = {
+	twohand = COMBOS.smash,
+	dual = { { "slash" }, { "slash", mirror = true }, { "cross" }, { "spin", fin = true } },
+}
+PlayerAnim.KIND_COMBO = KIND_COMBO
 -- (each weapon kind's own windup is its swing's "from", drawn deeper)
 local VICTORY = { root = { -6, 0, 0 }, neck = { -16, 8, 0 }, ra = { 172, 4, 0 }, la = { -8, 26, 0 }, rl = { 0, 4 }, ll = { 0, 4 } }
 local RECOIL = { root = { -14, 0, 0 }, neck = { -18, 0, 0 }, ra = { -18, 30, 0 }, la = { -18, 30, 0 } }
@@ -285,13 +324,31 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			t.swing = nil
 		else
 			local sw = SWINGS[s.style] or SWINGS.slash
-			local strike = if e < 0.15 then 0 elseif e < 0.42 then ease((e - 0.15) / 0.27) else 1
-			local weight = if e < 0.15 then e / 0.15 elseif e < 0.62 then 1 else 1 - ease((e - 0.62) / 0.38)
+			-- (v-flash) snappier: drawn back past the start (anticipation), struck in a blink and
+			-- carried past the end (follow-through), held, then let go
+			local a = if s.fin then 0.2 else 0.13
+			local b = a + (if s.fin then 0.14 else 0.12)
+			local strike, weight
+			if e < a then
+				local k = e / a
+				strike, weight = -0.18 * ease(k), ease(math.min(1, k * 1.6))
+			elseif e < b then
+				local k = (e - a) / (b - a)
+				strike, weight = -0.18 + 1.28 * (1 - (1 - k) ^ 4), 1
+			elseif e < 0.62 then
+				strike, weight = 1.1 - 0.1 * ease((e - b) / (0.62 - b)), 1
+			else
+				strike, weight = 1, 1 - ease((e - 0.62) / 0.38)
+			end
 			-- (a backhand: the same arc the other way)
 			if s.mirror then
 				lerpPose(sw.to, sw.from, strike, weight * s.power, p)
 			else
 				lerpPose(sw.from, sw.to, strike, weight * s.power, p)
+			end
+			if sw.spin then
+				-- a spinning finisher: the whole body turns once through the strike
+				p.root[2] += (if s.mirror then 1 else -1) * sw.spin * math.clamp(strike, 0, 1) * (if e < 0.62 then 1 else 1 - ease((e - 0.62) / 0.38))
 			end
 		end
 	end
@@ -352,12 +409,23 @@ local function camPos(): Vector3?
 	return if ok and cam then cam.CFrame.Position else nil
 end
 
+local HELD = { "swing", "windup", "dodge", "recoil", "victory" }
 function PlayerAnim.step(dt: number)
 	clock += dt
 	local eye = camPos()
 	for model, t in tracked do
 		if not model.Parent then
 			tracked[model] = nil
+			continue
+		end
+		if t.holdUntil and clock < t.holdUntil then
+			-- (hit-stop: the pose holds where it is, and every move waits for it)
+			for _, key in HELD do
+				local mv = t[key]
+				if mv then
+					mv.at += dt
+				end
+			end
 			continue
 		end
 		local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -399,6 +467,17 @@ local function fight(t: any)
 end
 
 -- a blow (fx "swing"): its style, the combo's step (odd steps backhand), a heavy one bigger
+-- which blow of the chain this is: { style, mirror, power, fin, quick }
+function PlayerAnim.comboStep(style: string, kind: string?, step: number?, heavy: boolean?): any
+	local chain = (kind and KIND_COMBO[kind]) or COMBOS[style] or COMBOS.slash
+	if heavy then
+		local f = chain[4]
+		return { style = f[1], mirror = f.mirror == true, power = 1.25, fin = true }
+	end
+	local i = ((math.max(1, math.floor(step or 1)) - 1) % 4) + 1
+	local c = chain[i]
+	return { style = c[1], mirror = c.mirror == true, power = c.power or 1, fin = c.fin == true, quick = c.quick == true }
+end
 function PlayerAnim.swing(model: Model, opts: any?)
 	local t = PlayerAnim.attach(model)
 	if not t then
@@ -407,13 +486,62 @@ function PlayerAnim.swing(model: Model, opts: any?)
 	opts = opts or {}
 	fight(t)
 	t.windup = nil
-	local style = opts.style or styleOfModel(model)
-	local step = tonumber(opts.combo) or 1
+	local c
+	if opts.style then
+		c = { style = opts.style, power = if opts.heavy then 1.25 else 1, fin = opts.heavy == true or opts.fin == true }
+	else
+		c = PlayerAnim.comboStep(styleOfModel(model), kindOfModel(model), tonumber(opts.combo), opts.heavy == true)
+	end
+	local style = c.style
 	t.swing = {
-		at = clock, style = style, power = if opts.heavy then 1.2 else 1,
-		dur = if opts.heavy then 0.55 elseif style == "shot" or style == "spell" then 0.45 else 0.36,
-		mirror = (style == "slash" or style == "lash" or style == "punch") and step % 2 == 0,
+		at = clock, style = style, power = c.power or 1, fin = c.fin, mirror = c.mirror == true,
+		dur = if opts.dur then opts.dur elseif opts.heavy then 0.6 elseif c.fin then 0.5 elseif c.quick then 0.28 elseif style == "shot" or style == "spell" then 0.4 else 0.34,
 	}
+end
+-- HIT-STOP (client/CombatFx.hitstop): the pose holds for `seconds`, then carries on
+function PlayerAnim.hold(model: Model, seconds: number)
+	local t = tracked[model]
+	if t then
+		t.holdUntil = math.max(t.holdUntil or 0, clock + math.clamp(seconds, 0, 0.3))
+	end
+end
+-- a move cast from a slot: drawn in (the cast's time), then loosed (PlayerAnim.cast)
+local CAST_SLOTS = { Q = "castQ", E = "castE", R = "castR", T = "castT", G = "castG" }
+PlayerAnim.CAST_SLOTS = CAST_SLOTS
+local abilitiesMod: any = nil
+local function slotOf(d: any): string
+	if type(d.slot) == "string" and CAST_SLOTS[d.slot] then
+		return d.slot
+	end
+	if abilitiesMod == nil then
+		abilitiesMod = false
+		pcall(function()
+			local RS = game:GetService("ReplicatedStorage")
+			local m = RS:FindFirstChild("LifeSim")
+			m = m and m:FindFirstChild("Hunter")
+			m = m and m:FindFirstChild("Abilities")
+			if m then
+				abilitiesMod = require(m :: any)
+			end
+		end)
+	end
+	local ab = abilitiesMod and type(d.ability) == "string" and abilitiesMod.byId and abilitiesMod.byId[d.ability]
+	return if ab and CAST_SLOTS[ab.slot] then ab.slot else "R"
+end
+PlayerAnim.slotOf = slotOf
+function PlayerAnim.cast(model: Model, slot: string?, gather: number?)
+	local t = PlayerAnim.attach(model)
+	if not t then
+		return
+	end
+	fight(t)
+	local style = CAST_SLOTS[slot or "R"] or "castR"
+	if gather and gather > 0 then
+		t.windup = { at = clock, time = math.max(0.15, gather), style = style }
+	else
+		t.windup = nil
+		t.swing = { at = clock, style = style, power = if slot == "G" then 1.2 else 1, fin = slot == "G" or slot == "R", mirror = false, dur = if slot == "G" then 0.75 elseif slot == "Q" then 0.36 else 0.5 }
+	end
 end
 function PlayerAnim.windup(model: Model, time: number?)
 	local t = PlayerAnim.attach(model)
@@ -472,7 +600,7 @@ function PlayerAnim.on(d: any)
 	if fx == "swing" or fx == "plunge" then
 		local ch = characterOf(d.player)
 		if ch then
-			PlayerAnim.swing(ch, { combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "smash" else nil })
+			PlayerAnim.swing(ch, { combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "slam" else nil })
 		end
 	elseif fx == "windup" then
 		local ch = characterOf(d.player)
@@ -489,14 +617,18 @@ function PlayerAnim.on(d: any)
 		if ch then
 			PlayerAnim.recoil(ch, if fx == "hit" then 1 else 0.7)
 		end
-	elseif fx == "block" or fx == "parry" or fx == "abilityCast" or fx == "ability" then
+	elseif fx == "abilityCast" or fx == "ability" then
+		local ch = characterOf(d.player or d.caster)
+		if ch then
+			-- (a cast with a wind-up draws in for its time; the move itself looses it)
+			local gather = if fx == "abilityCast" then tonumber(d.cast) else nil
+			PlayerAnim.cast(ch, slotOf(d), if fx == "abilityCast" then math.max(0.2, gather or 0.3) else nil)
+		end
+	elseif fx == "block" or fx == "parry" then
 		local ch = characterOf(d.player or d.caster)
 		local t = ch and PlayerAnim.attach(ch)
 		if t then
 			fight(t)
-			if fx == "abilityCast" or fx == "ability" then
-				PlayerAnim.swing(ch, { style = "spell" })
-			end
 		end
 	elseif fx == "roomClear" or (fx == "duelEnd" and d.won) then
 		PlayerAnim.victory(localModel)
