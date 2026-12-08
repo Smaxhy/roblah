@@ -460,17 +460,20 @@ function Card:add(entry)
 		local note = self:note(loud(Format.escape(entry.text or "")), color, Theme.isHunter())
 		if self.hunter then
 			-- (the lines that come every year are a chip each, read in full on a tap: the
-			-- Hunter app's alerts, and someone new you met)
+			-- Hunter app's alerts, someone new you met, a Journal goal claimed)
 			local text = entry.text or ""
 			local alerts = string.match(text, "^HUNTER APP: (%d+) new Gate alert")
 			local met = string.match(text, "^You met ([^,]+),")
-			if alerts or met then
+			local goal = string.match(text, "^Journal: ") ~= nil
+			if alerts or met or goal then
 				note.Visible = self.open
 				table.insert(self.hidden, note)
 				if alerts then
 					self:chip(alerts .. (if alerts == "1" then " ALERT" else " ALERTS"), C.accentHi).LayoutOrder = 998
-				else
+				elseif met then
 					self:chip("MET " .. string.upper(met :: string), C.strange).LayoutOrder = 997
+				else
+					self:chip("GOAL DONE", C.good).LayoutOrder = 996
 				end
 			end
 		end

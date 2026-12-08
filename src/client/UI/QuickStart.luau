@@ -953,7 +953,9 @@ function QuickStart.new(ctx, parent: Instance)
 				-- (the years on a line of their own; what the age is like only once it's picked)
 				Kit.text({ Text = string.upper(Format.escape(e.years or "")), FontFace = F.displayMed, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 2, Parent = b })
 				if on and e.desc and e.desc ~= "" then
-					Kit.text({ Text = Format.escape(e.desc), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 3, Parent = b })
+					-- (one sentence of it: the rest is the story's to tell)
+					local first = string.match(e.desc, "^(.-[%.!?])%s") or e.desc
+					Kit.text({ Text = Format.escape(first), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 3, Parent = b })
 				end
 			else
 				Kit.text({ Text = Format.escape(e.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, Parent = b })
@@ -1002,7 +1004,13 @@ function QuickStart.new(ctx, parent: Instance)
 		local t = ctx.state.talent and ctx.state.talent.talent
 		if t then
 			local color = if t.color then Theme.rgb(t.color) else C.accentHi
-			talentChip.Text = Format.color("TALENT ", C.faint) .. Format.color(string.upper(Format.escape(t.name)), color) .. "\n" .. Format.color(string.upper(Format.escape(t.tierName or "")), color)
+			if Theme.isHunter() then
+				-- (what kind on top, small; the talent's name under it, in its colour)
+				local tier = if t.tierName and t.tierName ~= "" then " · " .. string.upper(Format.escape(t.tierName)) else ""
+				talentChip.Text = Format.color("TALENT" .. tier, C.faint) .. "\n" .. Format.color(string.upper(Format.escape(t.name)), color)
+			else
+				talentChip.Text = Format.color("TALENT ", C.faint) .. Format.color(string.upper(Format.escape(t.name)), color) .. "\n" .. Format.color(string.upper(Format.escape(t.tierName or "")), color)
+			end
 			talentChip.Visible = true
 		else
 			talentChip.Visible = false

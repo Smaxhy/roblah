@@ -1365,6 +1365,54 @@ function Emblem.has(id: string?): boolean
 	return type(id) == "string" and DEFS[id] ~= nil
 end
 
+-- The DO tab's own icons (an activity's `icon`, act.*): the commonest ones, hand-drawn like the
+-- rest on 24x24, and a few that are the same thing as a mark already here. An act.* id without a
+-- drawing is left to the activity's `emblem` (Emblem.has says which).
+do
+	local function L(x1: number, y1: number, x2: number, y2: number, i: string?, w: string?): Op
+		return { t = "L", x1 = x1, y1 = y1, x2 = x2, y2 = y2, i = i or "l", w = w }
+	end
+	-- a box (o = round: an ellipse; s = an outline)
+	local function B(x: number, y: number, w: number, h: number, i: string, round: boolean?, outline: boolean?, r: number?): Op
+		return { t = "R", x = x, y = y, w = w, h = h, i = i, o = if round then 1 else nil, s = if outline then "n" else nil, r = r }
+	end
+	local ACT: { [string]: Def } = {
+		["act.gate"] = { c = { 120, 140, 255 }, ops = { B(12, 12, 8, 13, "d", true), B(12, 12, 3, 6, "a", true), B(12, 12, 13, 17, "l", true, true), L(4, 21.5, 20, 21.5) } },
+		["act.trophy"] = { c = { 232, 186, 74 }, ops = { B(6.5, 8.5, 4, 5, "l", true, true), B(17.5, 8.5, 4, 5, "l", true, true), B(12, 7.5, 10, 7, "a"), B(12, 10.5, 10, 7, "a", true), L(12, 14, 12, 18), L(8, 19.5, 16, 19.5, "l", "b") } },
+		["act.medal"] = { c = { 232, 186, 74 }, ops = { L(8, 3, 11, 11, "m", "b"), L(16, 3, 13, 11, "m", "b"), B(12, 15.5, 9, 9, "a", true), B(12, 15.5, 4, 4, "h", true) } },
+		["act.key"] = { c = { 232, 186, 74 }, ops = { B(7.5, 12, 7, 7, "a", true, true), L(11, 12, 20, 12), L(17, 12, 17, 15), L(20, 12, 20, 15) } },
+		["act.music"] = { c = { 214, 120, 255 }, ops = { L(15, 4, 15, 16), L(15, 4, 19, 6.5), B(12.5, 16.5, 5.5, 4.5, "a", true, false, -20) } },
+		["act.house"] = { c = { 120, 200, 160 }, ops = { L(4, 11, 12, 4), L(12, 4, 20, 11), B(12, 15.5, 12, 9, "l", false, true), B(12, 17.5, 3.5, 5, "a") } },
+		["act.shield"] = { c = { 110, 170, 255 }, ops = { B(12, 9.5, 8, 7, "d"), L(5, 5, 12, 3), L(12, 3, 19, 5), L(5, 5, 5, 12), L(19, 5, 19, 12), L(5, 12, 12, 21), L(19, 12, 12, 21), L(12, 6, 12, 17, "a") } },
+		["act.map"] = { c = { 120, 200, 160 }, ops = { L(4, 6, 9, 4), L(9, 4, 15, 6), L(15, 6, 20, 4), L(20, 4, 20, 18), L(20, 18, 15, 20), L(15, 20, 9, 18), L(9, 18, 4, 20), L(4, 20, 4, 6), L(9, 4, 9, 18, "m"), L(15, 6, 15, 20, "m"), B(12, 11, 3, 3, "a", true) } },
+		["act.leaf"] = { c = { 110, 200, 120 }, ops = { B(12.5, 11.5, 8, 16, "a", true, false, 45), L(8, 16, 17, 7, "k"), L(5, 19, 8, 16) } },
+		["act.tv"] = { c = { 110, 170, 255 }, ops = { B(12, 13.5, 11, 6.5, "d"), B(12, 13.5, 16, 11, "l", false, true), L(9, 4, 12, 8), L(15, 4, 12, 8), L(8, 20.5, 16, 20.5) } },
+		["act.mic"] = { c = { 214, 120, 255 }, ops = { B(12, 8.5, 6, 10, "a", true), L(12, 14.5, 12, 19), L(8, 20, 16, 20) } },
+		["act.pen"] = { c = { 110, 170, 255 }, ops = { L(6, 18, 16, 8, "a", "b"), L(16, 8, 19, 5, "l", "b"), L(4.5, 19.5, 6, 18), L(4, 21.5, 12, 21.5, "m") } },
+		["act.dumbbell"] = { c = { 214, 96, 88 }, ops = { L(7, 12, 17, 12, "l", "b"), B(6, 12, 3, 10, "a"), B(18, 12, 3, 10, "a"), B(3.5, 12, 2, 6, "l"), B(20.5, 12, 2, 6, "l") } },
+		["act.paw"] = { c = { 232, 160, 110 }, ops = { B(12, 15.5, 8, 6.5, "a", true), B(6.5, 10, 3, 4, "a", true), B(10, 6.5, 3, 4, "a", true), B(14, 6.5, 3, 4, "a", true), B(17.5, 10, 3, 4, "a", true) } },
+		["act.coffee"] = { c = { 200, 140, 90 }, ops = { B(17.5, 13.5, 4, 5, "l", true, true), B(11, 14, 11, 9, "a"), L(5, 19.5, 17, 19.5), L(9, 4, 9, 7, "m"), L(13, 4, 13, 7, "m") } },
+		["act.gamepad"] = { c = { 120, 140, 255 }, ops = { B(5.5, 14, 5, 8, "a", true), B(18.5, 14, 5, 8, "a", true), B(12, 13, 14, 8, "a"), L(6.5, 13, 9.5, 13, "k"), L(8, 11.5, 8, 14.5, "k"), B(15.5, 12, 2, 2, "k", true), B(17.5, 14, 2, 2, "k", true) } },
+		["act.camera"] = { c = { 168, 170, 176 }, ops = { B(9, 7.5, 6, 3, "a"), B(12, 14, 18, 11, "a"), B(12, 14, 7, 7, "k", true), B(12, 14, 3.5, 3.5, "h", true) } },
+		["act.flag"] = { c = { 214, 96, 88 }, ops = { L(6, 3, 6, 21), B(12, 8, 11, 8, "a"), L(4, 21, 9, 21) } },
+		["act.bike"] = { c = { 110, 200, 120 }, ops = { B(6.5, 15.5, 7, 7, "l", true, true), B(17.5, 15.5, 7, 7, "l", true, true), L(6.5, 15.5, 10.5, 9.5, "a"), L(10.5, 9.5, 15, 9.5, "a"), L(15, 9.5, 17.5, 15.5, "a"), L(6.5, 15.5, 12, 15.5, "a"), L(12, 15.5, 15, 9.5, "a"), L(10, 7.5, 10.5, 9.5), L(8.5, 7.5, 11.5, 7.5) } },
+	}
+	for id, def in ACT do
+		DEFS[id] = def
+	end
+	local function same(name: string, c: { number }?): Def
+		return { c = c or DEFS[name].c, ops = DEFS[name].ops }
+	end
+	DEFS["act.book"] = same("thread.story", { 110, 170, 255 })
+	DEFS["act.star"] = same("misc.star")
+	DEFS["act.shop"] = same("tab.store")
+	DEFS["act.stall"] = same("tab.store")
+	DEFS["act.heal"] = same("stat.health")
+	DEFS["act.hospital"] = same("stat.health")
+	DEFS["act.stetho"] = same("stat.health")
+	DEFS["act.run"] = same("stat.speed")
+end
+
 -- (the quick bar on a phone) a pill that leads with its icon, its words left to the caller (a
 -- count, or nothing): room for the icon on the left, never narrower than a thumb (44 px)
 function Emblem.iconPill(b: GuiObject, id: string, color: Color3?): Frame

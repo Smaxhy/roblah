@@ -228,7 +228,8 @@ local function stakeRow(ctx, parent: Instance, list, lead: string, order: number
 end
 
 -- (the Hunter style) a choice's result: the first thing it gives as one chip; a fight's win and
--- loss each behind an icon (a tick, a cross) on one row
+-- loss each behind an icon (a tick, a cross), each kept whole (a narrow card puts the loss under
+-- the win, never a tick or a cross apart from its chips)
 local function hunterStakes(ctx, parent: Instance, choice, order: number)
 	local clash = choice.clash
 	local row = new("Frame", {
@@ -240,12 +241,22 @@ local function hunterStakes(ctx, parent: Instance, choice, order: number)
 		ZIndex = 3,
 	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), Wraps = true, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
 	local n = 0
+	local into: Instance = row
 	local function lead(id: string, color: Color3)
+		-- (a group of its own: the icon and the chips after it stay on one line)
 		n += 1
+		into = new("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.new(0, 0, 0, 20),
+			AutomaticSize = Enum.AutomaticSize.X,
+			LayoutOrder = n,
+			ZIndex = 3,
+			Parent = row,
+		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
 		local mark = Emblem.make(id, 16, color)
-		mark.LayoutOrder = n
+		mark.LayoutOrder = 0
 		mark.ZIndex = 3
-		mark.Parent = row
+		mark.Parent = into
 		Kit.raise(mark, 3)
 	end
 	local function chips(list, max: number)
@@ -258,13 +269,13 @@ local function hunterStakes(ctx, parent: Instance, choice, order: number)
 			local chip = paperChip(text, paperTone(tone), n)
 			chip.Size = UDim2.new(0, 0, 0, 20)
 			chip.TextSize = 12
-			chip.Parent = row
+			chip.Parent = into
 		end
 	end
 	if clash and clash.fight and choice.stakes then
 		if choice.stakes.win and #choice.stakes.win > 0 then
 			lead("misc.check", C.good)
-			chips(choice.stakes.win, 3)
+			chips(choice.stakes.win, 2)
 		end
 		if choice.stakes.lose and #choice.stakes.lose > 0 then
 			lead("misc.cross", C.bad)

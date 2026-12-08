@@ -95,7 +95,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.16, -8),
 		Size = UDim2.new(0.8, 0, 0, 18),
-		Text = if hunter then string.upper(Theme.word("newFile", "A new file")) .. "  ·  " .. string.upper(life.yearLabel or ("Year " .. tostring(life.year or ""))) else string.format("A NEW FILE  ·  YEAR %s", tostring(life.year or "")),
+		Text = if hunter then string.upper(Theme.word("newFile", "A new file")) .. " · " .. string.upper(life.yearLabel or ("Year " .. tostring(life.year or ""))) else string.format("A NEW FILE  ·  YEAR %s", tostring(life.year or "")),
 		FontFace = if hunter then F.display else F.mono,
 		TextSize = if hunter then 12 else 13,
 		TextColor3 = if hunter then C.accent else C.faint,
@@ -261,10 +261,11 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		table.insert(eraPool, e.name)
 	end
 	if era and #eraPool > 0 then
-		spin(reelRow(1, "WHEN"), eraPool, era.label or "?", C.accentHi, "transition", era.note)
+		-- (the Hunter style: each card is its word and its answer, nothing under it but a talent's tier)
+		spin(reelRow(1, "WHEN"), eraPool, era.label or "?", C.accentHi, "transition", if hunter then nil else era.note)
 	end
 	if origin then
-		spin(reelRow(2, "BORN INTO"), originPool, origin.name or "?", C.text, "parry", oddsText(origin.odds))
+		spin(reelRow(2, "BORN INTO"), originPool, origin.name or "?", C.text, "parry", if hunter then nil else oddsText(origin.odds))
 	end
 	if district then
 		spin(reelRow(3, if hunter then "CITY" else "DISTRICT"), districtPool, district.name or district.id or "?", C.text, "clash", nil)
@@ -272,7 +273,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	if side and hunter then
 		-- (BitLeveling's sides are parts of the city: close to the Association or far from it)
 		local rich = side.rich == true
-		spin(reelRow(4, "PART OF THE CITY"), sidePool, side.name or side.id or "?", if rich then C.accentHi else Color3.fromRGB(206, 190, 226), if rich then "crit" else "stagger", if rich then "Near the guild towers. Help comes fast; the rent hurts." else "Cheaper, louder, and further from help.")
+		spin(reelRow(4, "PART OF THE CITY"), sidePool, side.name or side.id or "?", if rich then C.accentHi else Color3.fromRGB(206, 190, 226), if rich then "crit" else "stagger", nil)
 	elseif side then
 		local rich = side.rich == true
 		spin(reelRow(4, "SIDE OF THE WALL"), sidePool, side.name or side.id or "?", if rich then GOLD else STREET, if rich then "crit" else "stagger", if rich then "Inside the walls." else "Outside the walls.")
@@ -294,7 +295,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		for _, a in (ctx.info and ctx.info.affinities) or {} do
 			table.insert(pool, string.upper(a.name))
 		end
-		spin(row, pool, table.concat(parts, "  ·  "), C.text, "resonance", if talent and talent.resonance then "Your talent answers to one of them." else nil)
+		spin(row, pool, table.concat(parts, if hunter then " · " else "  ·  "), C.text, "resonance", if talent and talent.resonance and not hunter then "Your talent answers to one of them." else nil)
 	end
 
 	-- the name, last (Hunter style: a card of its own under the reels, the name set heavy)

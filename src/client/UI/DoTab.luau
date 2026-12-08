@@ -79,7 +79,7 @@ local function grid(parent: Instance, order: number, columns: number)
 		Parent = parent,
 	}, {
 		new("UIGridLayout", {
-			CellSize = UDim2.new(1 / columns, if columns > 1 then -4 else 0, 0, TILE_H),
+			CellSize = UDim2.new(1 / columns, -math.ceil(8 * (columns - 1) / columns), 0, TILE_H),
 			CellPadding = UDim2.fromOffset(8, 8),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
@@ -456,6 +456,30 @@ local HEAD_EMBLEM = {
 }
 -- which sections are open (kept while the game runs: a redraw after an activity keeps them)
 DoTab.open = {}
+-- what this life has already been shown, and at which age each entry first showed up: what came
+-- in this year reads NEW and goes first (a life's first look marks nothing)
+DoTab.seen = { life = nil :: any, at = {} :: { [string]: number } }
+
+local function markNew(life)
+	local seen = DoTab.seen
+	local first = seen.life ~= life.id
+	if first then
+		seen.life = life.id
+		seen.at = {}
+	end
+	local fresh = {}
+	for _, act in life.activities or {} do
+		local at = seen.at[act.id]
+		if at == nil then
+			at = if first then -1 else (life.age or 0)
+			seen.at[act.id] = at
+		end
+		if at == life.age then
+			fresh[act.id] = true
+		end
+	end
+	return fresh
+end
 
 local function actIcon(act): string
 	if Emblem.has(act.icon) then
@@ -470,10 +494,17 @@ local function actIcon(act): string
 	return "tab.do"
 end
 
-local function actTile(ctx, parent: Instance, order: number, act, run: (any) -> ())
-	local chips = stakeChips(ctx, act.gains, 2)
+local function actTile(ctx, parent: Instance, order: number, act, run: (any) -> (), fresh: boolean?)
+	-- two chips at most: NEW, the price, then what it gives
+	local chips = {}
+	if fresh and act.enabled ~= false and not act.done then
+		table.insert(chips, { text = "NEW", color = C.good })
+	end
 	if act.cost and act.cost > 0 then
-		table.insert(chips, 1, { text = Format.number(act.cost) .. " " .. ctx.info.meta.currency, color = C.accent })
+		table.insert(chips, { text = string.upper(Format.number(act.cost) .. " " .. ctx.info.meta.currency), color = C.accent })
+	end
+	for _, c in stakeChips(ctx, act.gains, 2 - #chips) do
+		table.insert(chips, c)
 	end
 	return tile(parent, order, {
 		id = "Act_" .. act.id,
@@ -517,15 +548,21 @@ local function drawSections(ctx, content: Instance, life, run: (any) -> (), cols
 	for _, c in rest do
 		table.insert(list, c)
 	end
-	-- what's suggested or new first, then what you can do, then the rest
+	-- what's new this year first, then what you can do, then the rest
+	local fresh = markNew(life)
 	local function rank(a): number
-		if a.suggested or a.new or a.recent then
+		local can = a.enabled ~= false and not a.done
+		if can and (fresh[a.id] or a.suggested) then
 			return 0
 		end
-		return if a.enabled ~= false and not a.done then 1 else 2
+		return if can then 1 else 2
 	end
+	-- (a phone: one tile a row, four before "Show all")
 	local narrow = (content :: any).AbsoluteSize.X > 0 and (content :: any).AbsoluteSize.X < 520
 	local limit = if narrow then 4 else 6
+	if narrow then
+		cols = 1
+	end
 	for idx, cat in list do
 		local entries = byCat[cat]
 		table.sort(entries, function(x, y)
@@ -627,7 +664,7 @@ local function drawSections(ctx, content: Instance, life, run: (any) -> (), cols
 		local g = grid(body, 1, cols)
 		local hidden = {}
 		for n, e in entries do
-			local t = actTile(ctx, g, n, e.act, run)
+			local t = actTile(ctx, g, n, e.act, run, fresh[e.act.id])
 			if n > limit then
 				t.Visible = false
 				table.insert(hidden, t)
