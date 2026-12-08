@@ -117,7 +117,8 @@ function HunterUi.rankBadge(rank: any, size: number?): Frame
 		Size = UDim2.fromScale(1, 1),
 		Text = Theme.rankLetters[i],
 		FontFace = Theme.fonts.title,
-		TextSize = math.floor(s * 0.5),
+		-- (never under 11 px: on a small badge the letter fills it rather than going unread)
+		TextSize = math.max(11, math.floor(s * 0.5)),
 		TextColor3 = if isS then Theme.rankTrim else color:Lerp(WHITE, 0.35),
 		ZIndex = 3,
 		Parent = root,
@@ -208,7 +209,7 @@ function HunterUi.gateBadge(rank: any, kind: string?, size: number?): Frame
 		Size = UDim2.fromScale(1, 1),
 		Text = Theme.rankLetters[i],
 		FontFace = Theme.fonts.title,
-		TextSize = math.floor(s * 0.34),
+		TextSize = math.max(11, math.floor(s * 0.34)),
 		TextColor3 = if kind == "red" then Color3.fromRGB(255, 190, 194) else Theme.rankColors[i]:Lerp(WHITE, 0.3),
 		ZIndex = 5,
 		Parent = root,

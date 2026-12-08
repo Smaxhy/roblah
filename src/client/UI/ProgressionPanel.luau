@@ -325,7 +325,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		end)
 		tabBtns[t[1]] = { button = b, stroke = st }
 	end
-	local hint = if input == "pad" then "Y: tab   B: close" elseif input == "touch" then "" else "J: close"
+	local hint = if input == "pad" then "Y: tab · B: close" elseif input == "touch" then "" else "J: close"
 	if hint ~= "" and not narrow then
 		Kit.label(tabs, { Name = "Hint", Text = hint, LayoutOrder = 9, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, Size = UDim2.fromOffset(0, 36), AutomaticSize = Enum.AutomaticSize.X, ZIndex = Z + 3 })
 		for _, tb in tabBtns do
@@ -348,12 +348,12 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		pointsLabel.Text = string.format("<b>%d</b> %s", avail, if narrow then (if avail == 1 then "POINT" else "POINTS") elseif avail == 1 then "POINT TO CHART" else "POINTS TO CHART")
 		shardsLabel.Text = string.format("<b>%s</b> %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "SHARDS" else "MANA SHARDS")
 		local t = view.state and view.state.title and P.titleById[view.state.title]
-		titleLabel.Text = if t then (if narrow then "" else "TITLE  ") .. "<b>" .. string.upper(t.name) .. "</b>" else "NO TITLE"
+		titleLabel.Text = if t then (if narrow then "" else "TITLE: ") .. "<b>" .. string.upper(t.name) .. "</b>" else "NO TITLE"
 		local earned = 0
 		for _ in (view.state and view.state.titles) or {} do
 			earned += 1
 		end
-		tabBtns.titles.button.Text = string.format("TITLES  %d/%d", earned, #P.TITLES)
+		tabBtns.titles.button.Text = string.format("TITLES %d/%d", earned, #P.TITLES)
 	end
 
 	-- ── THE SKY ──────────────────────────────────────────────────────────────
@@ -474,9 +474,11 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.button(tools, "CENTRE", C.mana, function()
 			sky.home(showTree)
 		end, { name = "Centre", size = UDim2.fromOffset(74, 32), order = 3, zIndex = Z + 11 })
-		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
-		local legend = Kit.label(strip, { Name = "Legend", RichText = true, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(1, -20, 1, 0), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z + 11 })
-		legend.Text = string.format("<font color=\"#%s\">bright</font>: charted   <font color=\"#%s\">gold</font>: can chart now   %s%s", Kit.hex(GATE_COLOR), Kit.hex(GOLD), if narrow then "" else "diamond: keystone   ", if input == "pad" then "A: read / chart   X: chart   RS: pan   LB/RB: constellations" elseif input == "touch" or narrow then "tap twice to chart; drag, pinch" else "click to read, again to chart; drag, wheel to zoom")
+		-- (the key to the sky: a second line on a narrow screen rather than an "...")
+		local strip = make("Frame", { Name = "LegendStrip", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 24), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = BLACK, BackgroundTransparency = 0.3, BorderSizePixel = 0, ZIndex = Z + 10 }, vp)
+		Kit.padding(strip, 5, 10, 5, 10)
+		local legend = Kit.label(strip, { Name = "Legend", RichText = true, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, ZIndex = Z + 11 })
+		legend.Text = string.format("<font color=\"#%s\">bright</font>: charted  ·  <font color=\"#%s\">gold</font>: can chart now  ·  %s%s", Kit.hex(GATE_COLOR), Kit.hex(GOLD), if narrow then "" else "diamond: keystone  ·  ", if input == "pad" then "A: read, again to chart  ·  RS: pan  ·  LB/RB: constellations" elseif input == "touch" or narrow then "tap twice to chart" else "click to read, again to chart")
 		sky.view = { cx = cw / 2, cy = chh / 2, z = if narrow then 0.55 else 0.8 }
 		sky.size = Vector2.new(cw, chh)
 	end
@@ -884,7 +886,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local awakened = rank >= MM.ranks
 			local c = Abilities.colorOf(ab.element, "core")
 			local col = Color3.fromRGB(c[1], c[2], c[3])
-			local rowH = if narrow then 92 else 70
+			local rowH = if narrow then 106 else 70
 			local row = make("Frame", { Name = "Move_" .. id, LayoutOrder = i, Size = UDim2.new(1, 0, 0, rowH), BackgroundColor3 = if awakened then C.panelHi:Lerp(GOLD, 0.12) else C.panelHi, ZIndex = Z + 4 }, list)
 			Kit.corner(row, 7)
 			Kit.stroke(row, if awakened then GOLD else C.stroke, 1, if awakened then 0.2 else 0.4)
@@ -893,22 +895,22 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local slot = onBar[id]
 			local tag = string.format("%s%s-TIER  ·  %s", if slot then "ON YOUR BAR [" .. slot .. "]  ·  " else "", Abilities.TIER_LETTER[ab.tier] or "?", (Abilities.SLOT_INFO[ab.slot] and string.upper(Abilities.SLOT_INFO[ab.slot].name)) or ab.slot)
 			Kit.label(row, { Name = "Name", Text = name, FontFace = F.display, TextSize = if narrow then 15 else 16, TextColor3 = if awakened then GOLD else C.text, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, if narrow then -24 else -250, 0, 20), ZIndex = Z + 5 })
-			Kit.label(row, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 10, TextColor3 = col:Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 14), ZIndex = Z + 5 })
+			Kit.label(row, { Name = "Tag", Text = tag, FontFace = F.uiBold, TextSize = 11, TextColor3 = col:Lerp(WHITE, 0.4), TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 26), Size = UDim2.new(1, if narrow then -24 else -250, 0, 15), ZIndex = Z + 5 })
 			local next = if awakened then string.format("Awakened from %s: a quarter bigger, and it lasts longer.", ab.name) else string.format("Awakens at V into %s.", P.evolvedName(id) or (ab.name .. " Awakened"))
-			Kit.label(row, { Name = "Next", Text = next, FontFace = F.serif, TextSize = 11, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, if narrow then -24 else -250, 0, 16), ZIndex = Z + 5 })
+			Kit.label(row, { Name = "Next", Text = next, FontFace = F.serif, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(16, 44), Size = UDim2.new(1, if narrow then -24 else -250, 0, if narrow then 30 else 16), ZIndex = Z + 5 })
 			-- the five marks and the bar to the next
 			local right = make("Frame", { Name = "Rank", BackgroundTransparency = 1, AnchorPoint = if narrow then Vector2.new(0, 1) else Vector2.new(1, 0.5), Position = if narrow then UDim2.new(0, 16, 1, -6) else UDim2.new(1, -12, 0.5, 0), Size = if narrow then UDim2.new(1, -28, 0, 22) else UDim2.fromOffset(220, 46), ZIndex = Z + 5 }, row)
-			local marks = make("Frame", { Name = "Marks", BackgroundTransparency = 1, Size = if narrow then UDim2.fromOffset(120, 20) else UDim2.new(1, 0, 0, 20), ZIndex = Z + 5 }, right)
+			local marks = make("Frame", { Name = "Marks", BackgroundTransparency = 1, Size = if narrow then UDim2.fromOffset(126, 20) else UDim2.new(1, 0, 0, 20), ZIndex = Z + 5 }, right)
 			Kit.list(marks, 4, true)
 			for k = 1, MM.ranks do
 				local lit = k <= rank
-				local m = make("TextLabel", { Name = "Mark", LayoutOrder = k, Size = UDim2.fromOffset(if narrow then 20 else 30, 18), BackgroundColor3 = if lit then (if awakened then GOLD else col) else C.panelLo, BackgroundTransparency = if lit then 0.1 else 0.3, Text = ROMAN[k], TextColor3 = if lit then C.ink else C.faint, FontFace = F.display, TextSize = 10, ZIndex = Z + 6 }, marks)
+				local m = make("TextLabel", { Name = "Mark", LayoutOrder = k, Size = UDim2.fromOffset(if narrow then 22 else 30, 18), BackgroundColor3 = if lit then (if awakened then GOLD else col) else C.panelLo, BackgroundTransparency = if lit then 0.1 else 0.3, Text = ROMAN[k], TextColor3 = if lit then C.ink else C.faint, FontFace = F.display, TextSize = 11, ZIndex = Z + 6 }, marks)
 				Kit.corner(m, 4)
 			end
-			local barBack = make("Frame", { Name = "Progress", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = if narrow then Vector2.new(1, 0.5) else Vector2.new(0, 0), Position = if narrow then UDim2.new(1, 0, 0.5, 0) else UDim2.fromOffset(0, 26), Size = if narrow then UDim2.new(1, -130, 0, 14) else UDim2.new(1, 0, 0, 14), ClipsDescendants = true, ZIndex = Z + 5 }, right)
+			local barBack = make("Frame", { Name = "Progress", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = if narrow then Vector2.new(1, 0.5) else Vector2.new(0, 0), Position = if narrow then UDim2.new(1, 0, 0.5, 0) else UDim2.fromOffset(0, 26), Size = if narrow then UDim2.new(1, -134, 0, 16) else UDim2.new(1, 0, 0, 16), ClipsDescendants = true, ZIndex = Z + 5 }, right)
 			Kit.corner(barBack, 4)
 			make("Frame", { Name = "Fill", BackgroundColor3 = if awakened then GOLD else col, BorderSizePixel = 0, Size = UDim2.fromScale(if awakened then 1 else math.clamp(into / math.max(1, need), 0, 1), 1), ZIndex = Z + 6 }, barBack)
-			Kit.label(barBack, { Name = "Text", Text = if awakened then "AWAKENED" else string.format("%d / %d TO %s", math.floor(into), need, ROMAN[rank + 1]), FontFace = F.display, TextSize = 10, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
+			Kit.label(barBack, { Name = "Text", Text = if awakened then "AWAKENED" else string.format("%d / %d TO %s", math.floor(into), need, ROMAN[rank + 1]), FontFace = F.display, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Center, TextStrokeTransparency = 0.4, Size = UDim2.fromScale(1, 1), ZIndex = Z + 7 })
 		end
 		return list
 	end
@@ -952,7 +954,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			Kit.stroke(f, col, if row.worn then 2 else 1, if row.earned then 0.2 else 0.5)
 			Kit.label(f, { Name = "Name", Text = string.upper(t.name), FontFace = F.display, TextSize = 14, TextColor3 = if row.earned then GOLD:Lerp(WHITE, 0.2) else C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(12, 6), Size = UDim2.new(1, -130, 0, 18), ZIndex = Z + 5 })
 			Kit.label(f, { Name = "How", Text = t.how, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -130, 0, 28), ZIndex = Z + 5 })
-			Kit.label(f, { Name = "Gives", Text = string.format("%s  +%d point%s", t.desc, t.points, if t.points == 1 then "" else "s"), FontFace = F.uiBold, TextSize = 11, TextColor3 = if row.earned then C.good else C.faint, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.new(0, 12, 1, if narrow then -38 else -28), Size = UDim2.new(1, -130, 0, if narrow then 32 else 24), ZIndex = Z + 5 })
+			Kit.label(f, { Name = "Gives", Text = string.format("%s · +%d point%s", (string.gsub(t.desc, "%.$", "")), t.points, if t.points == 1 then "" else "s"), FontFace = F.uiBold, TextSize = 11, TextColor3 = if row.earned then C.good else C.faint, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.new(0, 12, 1, if narrow then -38 else -28), Size = UDim2.new(1, -130, 0, if narrow then 32 else 24), ZIndex = Z + 5 })
 			if row.earned then
 				local b = make("TextButton", { Name = "Wear", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -10, 0.5, 0), Size = UDim2.fromOffset(106, 34), BackgroundColor3 = if row.worn then C.good else C.panel, AutoButtonColor = true, Text = if row.worn then "WORN" else "WEAR", TextColor3 = if row.worn then C.ink else GOLD, FontFace = F.display, TextSize = 13, ZIndex = Z + 6 }, f)
 				Kit.corner(b, 6)
