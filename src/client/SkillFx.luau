@@ -499,10 +499,26 @@ local function spike(base: Vector3, height: number, width: number, color: Color3
 	end)
 end
 -- a vertical column of light (cylinder) that rises and widens, motes climbing inside it
+-- (v-flash) a column's skin in the element's own colour: the pale glow drawn towards the core, so
+-- a pillar of fire reads orange and one of frost reads blue, round a white-hot heart
+local function sheathOf(color: Color3): Color3
+	for _, pal in palettes do
+		if pal.glow == color then
+			return color:Lerp(pal.core, 0.55)
+		end
+	end
+	return color
+end
 local function pillar(at: Vector3, radius: number, height: number, color: Color3, life: number, delay: number?)
-	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, radius * 0.3, radius * 0.3), CFrame = CFrame.new(at + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Transparency = 0.15 }, (delay or 0) + life + 0.1)
+	local upright = CFrame.new(at + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, radius * 0.3, radius * 0.3), CFrame = upright, Color = sheathOf(color), Transparency = 0.3 }, (delay or 0) + life + 0.1)
 	tween(p, life * 0.3, { Size = Vector3.new(height, radius * 2, radius * 2) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out, delay)
 	tween(p, life * 0.7, { Transparency = 1, Size = Vector3.new(height, radius * 0.2, radius * 0.2) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, (delay or 0) + life * 0.3)
+	if not crowded() then
+		local heart = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height + 0.2, radius * 0.12, radius * 0.12), CFrame = upright, Color = color:Lerp(WHITE, 0.55), Transparency = 0.02 }, (delay or 0) + life + 0.1)
+		tween(heart, life * 0.25, { Size = Vector3.new(height + 0.2, radius * 0.85, radius * 0.85) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, delay)
+		tween(heart, life * 0.6, { Transparency = 1, Size = Vector3.new(height + 0.2, radius * 0.08, radius * 0.08) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In, (delay or 0) + life * 0.3)
+	end
 	local motes = emitter(p, { tex = GLOW, color = WHITE:Lerp(color, 0.5), light = 1, bright = 3, size = NumberSequence.new(radius * 0.25, 0), life = { 0.4, 0.7 }, speed = { height * 0.8, height * 1.2 }, spread = 8, dirn = Enum.NormalId.Right })
 	task.delay(delay or 0, function()
 		pcall(function()
@@ -3741,7 +3757,7 @@ function SkillFx.cast(d: any)
 		pcall(function()
 			CombatFx.glyph(g, I.pal.core, 2.2 + I.tier * 0.55, t + 0.2, { spin = 0.22 + I.tier * 0.05 })
 			if I.tier >= 4 or big(I) then
-				CombatFx.glyph(hands + I.dir * 1.6 + Vector3.new(0, 0.5, 0), I.pal.glow, 1 + I.tier * 0.2, t + 0.15, { normal = I.dir, spin = -0.7 })
+				CombatFx.glyph(hands + I.dir * 2.3 + Vector3.new(0, 0.4, 0), I.pal.glow, 1 + I.tier * 0.2, t + 0.15, { normal = I.dir, spin = -0.7 })
 			end
 			CombatFx.gather(hands + Vector3.new(0, 0.3, 0), I.pal.glow, 6 + I.tier * 2, 3 + I.tier * 0.45, t)
 			local tip = hands + I.dir * 0.8 + Vector3.new(0, 0.4, 0)
