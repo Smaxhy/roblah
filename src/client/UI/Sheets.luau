@@ -582,7 +582,9 @@ function Sheets.activitiesContent(ctx, content: Instance, layer: Instance, leave
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(per * 20 + 6, 0),
 		Size = UDim2.new(1, -(per * 20 + 6), 1, 0),
-		Text = string.upper(if life.actionsLeft > 0
+		Text = string.upper(if Theme.isHunter()
+			then (if life.actionsLeft > 0 then string.format("%d action%s left", life.actionsLeft, if life.actionsLeft == 1 then "" else "s") else "No actions left")
+			elseif life.actionsLeft > 0
 			then string.format("%d of %d actions left this year", life.actionsLeft, per)
 			else "No actions left: age up for a new year"),
 		FontFace = F.display,

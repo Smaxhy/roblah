@@ -945,6 +945,35 @@ do
 	end
 end
 
+-- the Hunter stats' own ids draw the marks of the stats they are (not listed in Emblem.ids:
+-- the same drawings under a second name)
+do
+	local function same(name: string, c: { number }?): Def
+		return { c = c or DEFS[name].c, ops = DEFS[name].ops }
+	end
+	DEFS["stat.vitality"] = same("stat.health")
+	DEFS["stat.agility"] = same("stat.speed")
+	DEFS["stat.willpower"] = same("stat.mind", { 96, 150, 255 })
+	-- a bell (the quick bar's ALERTS on a phone)
+	local function L(x1: number, y1: number, x2: number, y2: number): Op
+		return { t = "L", x1 = x1, y1 = y1, x2 = x2, y2 = y2, i = "l" }
+	end
+	DEFS["misc.bell"] = {
+		c = { 255, 110, 110 },
+		ops = {
+			L(12, 3.5, 12, 6),
+			L(7, 16, 7, 11),
+			L(7, 11, 9, 7.5),
+			L(9, 7.5, 12, 6.5),
+			L(12, 6.5, 15, 7.5),
+			L(15, 7.5, 17, 11),
+			L(17, 11, 17, 16),
+			L(4.5, 16.5, 19.5, 16.5),
+			{ t = "R", x = 12, y = 19.5, w = 2.8, h = 2.8, i = "a", r = 45 },
+		},
+	}
+end
+
 -- v0.11: the threads of a life (every card and feed row belongs to one), the six tabs, and the
 -- three tempers. Hand-written, 24x24, lines and boxes like the rest.
 do
@@ -1329,6 +1358,27 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 	local frame = render(def, size, inksOf(accent, line), "Emblem")
 	frame:SetAttribute("EmblemId", id)
 	return frame
+end
+
+-- whether there's a drawing for this id (an unknown one draws the fallback diamond)
+function Emblem.has(id: string?): boolean
+	return type(id) == "string" and DEFS[id] ~= nil
+end
+
+-- (the quick bar on a phone) a pill that leads with its icon, its words left to the caller (a
+-- count, or nothing): room for the icon on the left, never narrower than a thumb (44 px)
+function Emblem.iconPill(b: GuiObject, id: string, color: Color3?): Frame
+	local pad = b:FindFirstChildOfClass("UIPadding")
+	if pad then
+		pad.PaddingLeft = UDim.new(0, 34)
+		pad.PaddingRight = UDim.new(0, 10)
+	end
+	local icon = Emblem.make(id, 20, color)
+	icon.Name = "Icon"
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, -22, 0.5, 0)
+	icon.Parent = b
+	return icon
 end
 
 function Emblem.logo(size: number): Frame

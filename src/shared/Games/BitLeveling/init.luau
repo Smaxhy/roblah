@@ -16,4 +16,6 @@ end
 -- (the Hunter's Journey) the Journal, the legacy across lives and the collection book
 pack.journey = require(script:WaitForChild("Journey"))
 pack.legacy = require(script:WaitForChild("Legacy"))
+-- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
+require(script:WaitForChild("Clothes")).install(pack)
 return pack

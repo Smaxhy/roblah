@@ -4,7 +4,8 @@
 	One card per thing that happened (a scene and what you chose, something you did, a year
 	turning). Everything that followed from it (what it gave, what it cost, a fight won or lost,
 	something learned) lands on the same card as chips and short notes. The words of the outcome
-	show as one line; tap the card to read all of it.
+	show as one line; tap the card to read all of it. (The Hunter style shows a card as its title
+	and its chips, one line each: what you picked, the words and the news wait for a tap.)
 
 	Every card carries the color and the mark of its THREAD: the part of your life it belongs
 	to (your story, your work, your people, your District, the age, a grudge...). Following one
@@ -56,7 +57,7 @@ function Feed.thread(thread: any)
 	local def = Feed.THREADS[kind or "life"] or Feed.THREADS.life
 	local label = (if Theme.isHunter() then HUNTER_THREADS[kind or "life"] else nil) or def.label
 	if type(thread) == "table" and thread.label and thread.label ~= "" then
-		label = def.label .. "  ·  " .. thread.label
+		label = def.label .. " · " .. thread.label
 	end
 	return { kind = kind or "life", label = label, color = def.color, emblem = def.emblem }
 end
@@ -165,7 +166,7 @@ local function buildYear(info, head)
 		end
 		Kit.text({
 			Name = "Mood",
-			Text = Format.color(string.upper(Format.escape(head.mood.name or "")), mc) .. (if head.mood.text and head.mood.text ~= "" then "   " .. Format.color(Format.escape(head.mood.text), C.sub) else ""),
+			Text = Format.color(string.upper(Format.escape(head.mood.name or "")), mc) .. (if head.mood.text and head.mood.text ~= "" and not Theme.isHunter() then " " .. Format.color(Format.escape(head.mood.text), C.sub) else ""),
 			FontFace = F.displayMed,
 			TextSize = 12,
 			LayoutOrder = 2,
@@ -192,6 +193,8 @@ end
 
 local function build(info, head)
 	local t = Feed.thread(head.thread)
+	local hunter = Theme.isHunter()
+	local hidden = {}
 	local outer: any, body: any
 	if head.year then
 		outer, body = buildYear(info, head)
@@ -218,7 +221,7 @@ local function build(info, head)
 			Parent = outer,
 		}, { Kit.padding(8, 10, 9, 9), Kit.list(5) })
 
-		local headRow = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 1, Parent = body })
+		local headRow = new("Frame", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), AutomaticSize = if hunter then Enum.AutomaticSize.Y else nil, LayoutOrder = 1, Parent = body })
 		local hasChoice = head.choice ~= nil and head.choice ~= ""
 		-- the thread's mark on a tile of its color
 		local tile = new("Frame", {
@@ -234,7 +237,7 @@ local function build(info, head)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.Parent = tile
 		Tip.attach(tile, t.label, nil)
-		new("TextLabel", {
+		local title = new("TextLabel", {
 			Name = "Title",
 			BackgroundTransparency = 1,
 			Position = UDim2.fromOffset(32, 0),
@@ -247,7 +250,28 @@ local function build(info, head)
 			TextTruncate = Enum.TextTruncate.AtEnd,
 			Parent = headRow,
 		})
-		if hasChoice or head.right then
+		if hunter then
+			-- (the whole title, on as many lines as it takes; what you picked is under it, on a tap)
+			title.Position = UDim2.fromOffset(32, 3)
+			title.Size = UDim2.new(1, -32, 0, 0)
+			title.AutomaticSize = Enum.AutomaticSize.Y
+			title.TextWrapped = true
+			title.TextTruncate = Enum.TextTruncate.None
+			title.TextSize = 15
+			if hasChoice then
+				local picked = Kit.text({
+					Name = "Picked",
+					Text = string.upper(Format.escape(head.choice)),
+					FontFace = F.displayMed,
+					TextSize = 13,
+					TextColor3 = t.color,
+					Visible = false,
+					LayoutOrder = 2,
+					Parent = body,
+				})
+				table.insert(hidden, picked)
+			end
+		elseif hasChoice or head.right then
 			new("TextLabel", {
 				Name = "Picked",
 				BackgroundTransparency = 1,
@@ -277,16 +301,25 @@ local function build(info, head)
 		TextWrapped = false,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Visible = false,
-		LayoutOrder = 2,
+		LayoutOrder = if hunter then 3 else 2,
 		Parent = body,
 	})
+	if hunter then
+		-- (read only when the card is open: all of it, wrapped)
+		text.TextWrapped = true
+		text.TextTruncate = Enum.TextTruncate.None
+		text.AutomaticSize = Enum.AutomaticSize.Y
+		text.Size = UDim2.new(1, 0, 0, 0)
+		text.TextColor3 = C.text
+		text.TextSize = 14
+	end
 	local chips = new("Frame", {
 		Name = "Chips",
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
-		LayoutOrder = 3,
+		LayoutOrder = if hunter then 4 else 3,
 		Parent = body,
 	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), Wraps = true, SortOrder = Enum.SortOrder.LayoutOrder }) })
 
@@ -302,6 +335,9 @@ local function build(info, head)
 		open = false,
 		folded = false,
 		year = head.year == true,
+		hunter = hunter,
+		hidden = hidden,
+		news = 0,
 	}, Card)
 	outer.Activated:Connect(function()
 		self:toggle()
@@ -333,10 +369,21 @@ end
 -- back when it's tapped.
 function Card:fold(folded: boolean)
 	self.folded = folded
-	self.text.Visible = #self.words > 0 and (self.open or not folded)
+	self.text.Visible = #self.words > 0 and (self.open or (not folded and not self.hunter))
 end
 
 function Card:toggle()
+	if self.hunter then
+		if #self.words == 0 and #self.hidden == 0 then
+			return
+		end
+		self.open = not self.open
+		self.text.Visible = self.open and #self.words > 0
+		for _, g in self.hidden do
+			g.Visible = self.open
+		end
+		return
+	end
 	if #self.words == 0 then
 		return
 	end
@@ -364,6 +411,11 @@ function Card:say(words: string)
 		return
 	end
 	table.insert(self.words, words)
+	if self.hunter then
+		self.text.Text = table.concat(self.words, "\n")
+		self.text.Visible = self.open
+		return
+	end
 	self.text.Text = if self.open then table.concat(self.words, "\n") else self.words[1]
 	self.text.Visible = self.open or not self.folded
 end
@@ -383,7 +435,7 @@ end
 -- (plain: said in plain case, the Hunter style's way: wide caps shout)
 function Card:note(text: string, color: Color3, plain: boolean?)
 	self.noteOrder += 1
-	Kit.text({ Name = "Note", Text = text, FontFace = if plain then F.uiMedium else F.displayMed, TextSize = if plain then 12.5 else 12, TextColor3 = color, LayoutOrder = self.noteOrder, Parent = self.body })
+	return Kit.text({ Name = "Note", Text = text, FontFace = if plain then F.uiMedium else F.displayMed, TextSize = if plain then 12.5 else 12, TextColor3 = color, LayoutOrder = self.noteOrder, Parent = self.body })
 end
 
 -- a line said loud in the kit's style, plainly in the Hunter style
@@ -400,39 +452,64 @@ function Card:add(entry)
 		self:chip("+ " .. string.upper(entry.title or "ARCHIVE"), C.accentHi, entry.title, entry.text)
 	elseif kind == "school" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.accentHi
-		self:chip("TAUGHT  " .. string.upper(entry.style or entry.title or ""), color, entry.title, entry.text)
+		self:chip("TAUGHT " .. string.upper(entry.style or entry.title or ""), color, entry.title, entry.text)
 	elseif kind == "rep" then
 		self:note(loud(Format.escape(entry.text or "")), if (entry.delta or 0) >= 0 then C.good else C.crimsonHi, Theme.isHunter())
 	elseif kind == "system" then
 		local color = if entry.tone == "good" then C.good elseif entry.tone == "bad" then C.crimsonHi elseif entry.tone == "strange" then C.strange else C.accentHi
-		self:note(loud(Format.escape(entry.text or "")), color, Theme.isHunter())
+		local note = self:note(loud(Format.escape(entry.text or "")), color, Theme.isHunter())
+		if self.hunter then
+			-- (the lines that come every year are a chip each, read in full on a tap: the
+			-- Hunter app's alerts, and someone new you met)
+			local text = entry.text or ""
+			local alerts = string.match(text, "^HUNTER APP: (%d+) new Gate alert")
+			local met = string.match(text, "^You met ([^,]+),")
+			if alerts or met then
+				note.Visible = self.open
+				table.insert(self.hidden, note)
+				if alerts then
+					self:chip(alerts .. (if alerts == "1" then " ALERT" else " ALERTS"), C.accentHi).LayoutOrder = 998
+				else
+					self:chip("MET " .. string.upper(met :: string), C.strange).LayoutOrder = 997
+				end
+			end
+		end
 	elseif kind == "world" then
 		if Theme.isHunter() then
 			-- the news reads like the news: a tag, then the headline in plain case
 			local text = Format.escape(entry.text or "")
 			local headline = string.gsub(text, "^NEWS:%s*", "")
 			if headline ~= text then
-				text = Format.color("<b>NEWS</b>", C.strange) .. "   " .. headline
+				text = Format.color("<b>NEWS</b>", C.strange) .. " " .. headline
 			end
-			self:note(text, C.strange:Lerp(C.text, 0.5), true)
+			local note = self:note(text, C.strange:Lerp(C.text, 0.5), true)
+			note.TextSize = 13
+			note.Visible = self.open
+			table.insert(self.hidden, note)
+			self.news += 1
+			if not self.newsChip then
+				self.newsChip = self:chip("NEWS", C.strange)
+				self.newsChip.LayoutOrder = 999
+			end
+			self.newsChip.Text = if self.news > 1 then "NEWS " .. self.news else "NEWS"
 		else
 			self:note(string.upper(Format.escape(entry.text or "")), C.strange)
 		end
 	elseif kind == "gift" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.strange
-		self:chip("GIFT  " .. string.upper(entry.title or ""), color, entry.title, entry.text)
+		self:chip("GIFT " .. string.upper(entry.title or ""), color, entry.title, entry.text)
 		self:note(Format.escape(entry.text or ""), color)
 	elseif kind == "renown" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.accentHi
-		self:chip("RENOWN  " .. string.upper(entry.title or ""), color, entry.title, entry.text)
+		self:chip("RENOWN " .. string.upper(entry.title or ""), color, entry.title, entry.text)
 		self:note(Format.escape(entry.text or ""), color)
 	elseif kind == "feat" then
 		-- (v0.13) a feat earned, in its tier's color
 		local color = if entry.color then Theme.rgb(entry.color) else C.accentHi
-		self:chip("FEAT  " .. string.upper(entry.title or ""), color, entry.title, entry.text)
+		self:chip("FEAT " .. string.upper(entry.title or ""), color, entry.title, entry.text)
 	elseif kind == "episodeEnd" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.strange
-		self:chip((if Theme.isHunter() then "STORY  " else "EPISODE  ") .. string.upper(entry.title or ""), color, entry.title, entry.text)
+		self:chip((if Theme.isHunter() then "STORY " else "EPISODE ") .. string.upper(entry.title or ""), color, entry.title, entry.text)
 		self:note(Format.escape(entry.text or ""), color)
 	elseif kind == "phase" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.strange
@@ -443,9 +520,9 @@ function Card:add(entry)
 	elseif kind == "crisis" then
 		self:note("A HARD YEAR: " .. string.upper(Format.escape(entry.title or "")), C.crimsonHi)
 	elseif kind == "friend" then
-		self:note(Format.color(string.upper(Format.escape(entry.name or "A friend")), C.strange) .. "  " .. Format.escape(entry.text or ""), C.sub)
+		self:note(Format.color(string.upper(Format.escape(entry.name or "A friend")), C.strange) .. " " .. Format.escape(entry.text or ""), C.sub)
 	elseif kind == "dialogue" then
-		self:say("<b>" .. string.upper(Format.escape(entry.who or "")) .. "</b>  <i>" .. Format.escape(entry.text or "") .. "</i>")
+		self:say("<b>" .. string.upper(Format.escape(entry.who or "")) .. "</b> <i>" .. Format.escape(entry.text or "") .. "</i>")
 	else
 		-- log, summary: the words, and what changed
 		if entry.text and entry.text ~= "" then

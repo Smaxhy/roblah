@@ -227,6 +227,61 @@ local function stakeRow(ctx, parent: Instance, list, lead: string, order: number
 	return row
 end
 
+-- (the Hunter style) a choice's result: the first thing it gives as one chip; a fight's win and
+-- loss each behind an icon (a tick, a cross) on one row
+local function hunterStakes(ctx, parent: Instance, choice, order: number)
+	local clash = choice.clash
+	local row = new("Frame", {
+		Name = "Stakes",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = order,
+		ZIndex = 3,
+	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), Wraps = true, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
+	local n = 0
+	local function lead(id: string, color: Color3)
+		n += 1
+		local mark = Emblem.make(id, 16, color)
+		mark.LayoutOrder = n
+		mark.ZIndex = 3
+		mark.Parent = row
+		Kit.raise(mark, 3)
+	end
+	local function chips(list, max: number)
+		for i, s in list or {} do
+			if i > max then
+				break
+			end
+			local text, tone = Format.stakeChip(ctx.info, s)
+			n += 1
+			local chip = paperChip(text, paperTone(tone), n)
+			chip.Size = UDim2.new(0, 0, 0, 20)
+			chip.TextSize = 12
+			chip.Parent = row
+		end
+	end
+	if clash and clash.fight and choice.stakes then
+		if choice.stakes.win and #choice.stakes.win > 0 then
+			lead("misc.check", C.good)
+			chips(choice.stakes.win, 3)
+		end
+		if choice.stakes.lose and #choice.stakes.lose > 0 then
+			lead("misc.cross", C.bad)
+			chips(choice.stakes.lose, 2)
+		end
+	elseif clash and choice.stakes then
+		chips(choice.stakes.win, 1)
+	else
+		chips(choice.gains, 1)
+	end
+	if n == 0 then
+		row:Destroy()
+		return
+	end
+	row.Parent = parent
+end
+
 -- HOW DO YOU FIGHT? One button per way in: the stat it uses, your number, the odds, and how it
 -- meets this foe's temper.
 local function approachRow(ctx, parent, clash, stakes, order: number, onPick)
@@ -447,6 +502,7 @@ end
 local function choiceButton(ctx, parent: Instance, choice, order: number)
 	local clash = choice.clash
 	local dark = Theme.flags.darkCards
+	local hunter = Theme.isHunter()
 	local btn: any = new("TextButton", {
 		Name = "Choice",
 		AutoButtonColor = false,
@@ -528,23 +584,30 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 
 	-- the badge: the stat this tests, crossed blades for a fight, a plain mark otherwise
 	local statKey = if clash and not clash.fight then clash.stat else nil
-	local sdef = statKey and ctx.info.stats.defs[statKey]
+	-- (the Hunter style: a choice that isn't a check wears the mark of the stat it gives first)
+	local gainKey = nil
+	if hunter and not clash and choice.gains and choice.gains[1] and ctx.info.stats.defs[choice.gains[1].key or ""] then
+		gainKey = choice.gains[1].key
+	end
+	local sdef = (statKey and ctx.info.stats.defs[statKey]) or (gainKey and ctx.info.stats.defs[gainKey])
 	local badgeColor = if clash and clash.fight then C.crimson elseif sdef and sdef.color then Theme.rgb(sdef.color):Lerp(Color3.new(0, 0, 0), 0.25) else C.paperEdge
+	local badgeSize = if hunter then 40 else 34
 	local badge = new("Frame", {
 		Name = "Badge",
 		BackgroundColor3 = badgeColor,
 		BackgroundTransparency = fade,
 		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(34, 34),
+		Size = UDim2.fromOffset(badgeSize, badgeSize),
 		ZIndex = 3,
 		Parent = btn,
-	}, { Kit.corner(if dark then 17 else 4) })
+	}, { Kit.corner(if dark then badgeSize // 2 else 4) })
 	if dark then
 		Kit.stroke(badgeColor:Lerp(Color3.new(1, 1, 1), 0.3), 1.2, 0.3).Parent = badge
 		Kit.gradient(Color3.new(1, 1, 1), Color3.fromRGB(170, 176, 196), 90).Parent = badge
 	end
-	if clash then
-		local icon = Emblem.make(if clash.fight then "misc.fight" else "stat." .. tostring(clash.stat), 20, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
+	if clash or gainKey then
+		local id = if clash then (if clash.fight then "misc.fight" else "stat." .. tostring(clash.stat)) else "stat." .. tostring(gainKey)
+		local icon = Emblem.make(id, if hunter then 24 else 20, Color3.new(1, 1, 1), Color3.new(1, 1, 1))
 		icon.AnchorPoint = Vector2.new(0.5, 0.5)
 		icon.Position = UDim2.fromScale(0.5, 0.5)
 		icon.ZIndex = 4
@@ -554,17 +617,22 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "›", FontFace = F.display, TextSize = 24, TextColor3 = if dark then C.text else C.ink, TextTransparency = fade, ZIndex = 4, Parent = badge })
 	end
 
-	local oddsW = if clash then 70 else 0
+	local oddsW = if clash then (if hunter then 64 else 70) else 0
+	local midX = badgeSize + 10
 	local mid = new("Frame", {
 		Name = "Mid",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(44, 0),
-		Size = UDim2.new(1, -44 - oddsW - (if clash then 8 else 0), 0, 0),
+		Position = UDim2.fromOffset(midX, 0),
+		Size = UDim2.new(1, -midX - oddsW - (if clash then 8 else 0), 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		ZIndex = 3,
 		Parent = btn,
-	}, { Kit.list(3) })
-	Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = 15, TextColor3 = C.ink, TextTransparency = fade, LayoutOrder = 1, ZIndex = 3, Parent = mid })
+	}, { Kit.list(if hunter then 5 else 3) })
+	Kit.text({ Name = "Label", Text = Format.escape(choice.label), FontFace = F.uiBold, TextSize = if hunter then 16 else 15, TextColor3 = C.ink, TextTransparency = fade, LayoutOrder = 1, ZIndex = 3, Parent = mid })
+	if hunter then
+		-- (the badge and the label sit level when there's nothing under the label)
+		mid.AutomaticSize = Enum.AutomaticSize.Y
+	end
 	-- what kind of thing this is, in three words (a way into a Gate: GO IN, what's in there, how
 	-- many rooms; it's walked into and fought for real)
 	if clash then
@@ -577,17 +645,24 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 			rooms = halls[gate.rank] + 1 + (if gate.situation == "red" or gate.situation == "double" then 1 else 0)
 		end
 		local kindText = if goIn
-			then "GO IN" .. (if clash.foe and clash.foe.name then "  ·  " .. string.upper(clash.foe.name) else "") .. (if rooms > 1 then string.format("  ·  %d ROOMS", rooms) elseif rooms == 1 then "  ·  ONE ROOM" else "")
+			then "GO IN" .. (if clash.foe and clash.foe.name then " · " .. string.upper(clash.foe.name) else "") .. (if rooms > 1 then string.format(" · %d ROOMS", rooms) elseif rooms == 1 then " · ONE ROOM" else "")
 			elseif clash.fight
-			then "FIGHT" .. (if clash.foe and clash.foe.name then "  ·  " .. string.upper(clash.foe.name) else "")
+			then "FIGHT" .. (if clash.foe and clash.foe.name then " · " .. string.upper(clash.foe.name) else "")
 			else string.upper((sdef and sdef.name) or tostring(clash.stat)) .. " CHECK"
 		if sdef and ctx.state and ctx.state.life and ctx.state.life.stats and statKey then
-			kindText ..= "  ·  YOU " .. tostring(ctx.state.life.stats[statKey] or 0)
+			kindText ..= " · YOU " .. tostring(ctx.state.life.stats[statKey] or 0)
 		end
 		-- (wraps in its column: a long foe's name never runs under the threat meter beside it)
-		Kit.caps({ Name = "Kind", Text = kindText, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.inkSub, TextTransparency = fade, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = mid })
+		-- (the Hunter style leaves it to the icon and the meter: it's on the tip instead)
+		if not hunter then
+			Kit.caps({ Name = "Kind", Text = kindText, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.inkSub, TextTransparency = fade, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = mid })
+		elseif not choice.hint then
+			Tip.attach(btn, choice.label, string.upper(string.sub(kindText, 1, 1)) .. string.lower(string.sub(kindText, 2)))
+		end
 	end
-	if choice.stakes and clash then
+	if hunter then
+		hunterStakes(ctx, mid, choice, 4)
+	elseif choice.stakes and clash then
 		stakeRow(ctx, mid, choice.stakes.win, "WIN", 4)
 		stakeRow(ctx, mid, choice.stakes.lose, "LOSE", 5)
 	elseif choice.gains and #choice.gains > 0 then
@@ -659,7 +734,10 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BackgroundTransparency = fade, BorderSizePixel = 0, Size = UDim2.new(0, 0, 1, 0), ZIndex = 4, Parent = track }, { Kit.corner(2) })
 		-- (the meter runs up to the odds as the card opens)
 		Motion.tween(fill, 0.5, { Size = UDim2.new(math.clamp(p, 0.02, 1), 0, 1, 0) }, Enum.EasingStyle.Quart, Enum.EasingDirection.Out, fillDelay)
-		if dark then
+		if hunter then
+			-- (the Hunter style: the number and its meter, a little bigger; no words)
+			track.Size = UDim2.new(1, 0, 0, 7)
+		elseif dark then
 			-- the odds in words too: "LONG ODDS" reads faster than 6%
 			box.Size = UDim2.fromOffset(oddsW, 48)
 			Kit.caps({ Name = "OddsWord", Text = oddsWord(p), Position = UDim2.fromOffset(0, 34), Size = UDim2.new(1, 0, 0, 12), TextSize = 9, TextColor3 = color, TextTransparency = fade, TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 3, Parent = box })
@@ -691,7 +769,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 	if pending.story then
 		-- a beat of this life's own story: the band carries its name and its color
-		tone = { band = Theme.tone(pending.story.tone):Lerp(Color3.new(0, 0, 0), 0.35), label = "Your story  ·  " .. (pending.story.name or "") }
+		tone = { band = Theme.tone(pending.story.tone):Lerp(Color3.new(0, 0, 0), 0.35), label = "Your story · " .. (pending.story.name or "") }
 	end
 	-- (v0.13) a card dressed for what it is: an episode, a descent, a facility record...
 	local skin = pending.theme and Theme.cardThemes and Theme.cardThemes[pending.theme] or nil
@@ -702,7 +780,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 	if episode then
 		local ec = if type(episode.color) == "table" then Color3.fromRGB(episode.color[1], episode.color[2], episode.color[3]) else (skin and skin.accent or C.accent)
-		tone = { band = (skin and skin.band) or ec:Lerp(Color3.new(0, 0, 0), 0.6), label = (if Theme.isHunter() then "Story  ·  " else "Episode  ·  ") .. (episode.name or ""), stamp = tone.stamp, pips = { step = episode.step or 1, of = episode.of or 1, color = ec } }
+		tone = { band = (skin and skin.band) or ec:Lerp(Color3.new(0, 0, 0), 0.6), label = (if Theme.isHunter() then "Story · " else "Episode · ") .. (episode.name or ""), stamp = tone.stamp, pips = { step = episode.step or 1, of = episode.of or 1, color = ec } }
 	end
 	local card = new("Frame", {
 		Name = "EventCard",
@@ -812,8 +890,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		new("UITextSizeConstraint", { MaxTextSize = 17, MinTextSize = 12, Parent = word })
 		Kit.caps({
 			Name = "Reading",
-			Text = if gate.kind == "double" then gate.letter .. "-rank reading  ·  something else inside"
-				elseif gate.kind == "red" then "Read as " .. Theme.rankLetters[math.max(1, gate.rank - 1)] .. "-rank  ·  sealed until the boss falls"
+			Text = if gate.kind == "double" then gate.letter .. "-rank reading · something else inside"
+				elseif gate.kind == "red" then "Read as " .. Theme.rankLetters[math.max(1, gate.rank - 1)] .. "-rank · sealed until the boss falls"
 				else gate.letter .. "-rank Gate",
 			Position = UDim2.fromOffset(52, 30),
 			Size = if narrowBand then UDim2.new(1, -52 - 84, 0, 16) else UDim2.new(0.62, -52, 0, 16),
@@ -889,7 +967,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			ZIndex = 3,
 			Parent = band,
 		})
-	elseif life and life.district and not (gate and (layer :: any).AbsoluteSize.X > 0 and (layer :: any).AbsoluteSize.X < 470) then
+	elseif life and life.district and not Theme.isHunter() and not (gate and (layer :: any).AbsoluteSize.X > 0 and (layer :: any).AbsoluteSize.X < 470) then
 		Kit.caps({
 			-- (the Hunter style names the city, not a ward number and a side of a wall)
 			Text = if Theme.isHunter() and life.district.name then life.district.name else string.format("%s %d · %s", (ctx.info.city and ctx.info.city.word) or "Ward", life.district.number, life.side.short),
@@ -984,6 +1062,19 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	-- long scenes show their opening; "More" reads the rest
 	local full = pending.text or ""
 	local short = EventCard.shorten(full, 150)
+	if Theme.isHunter() and #full > 100 then
+		-- (the Hunter style: the opening sentences up to about a line and a half; MORE under it
+		-- says there's more, so no dots)
+		local cut, i = 0, 1
+		while true do
+			local s, e = string.find(full, "[.!?][\"']?%s", i)
+			if not s or e > 100 then
+				break
+			end
+			cut, i = e, e + 1
+		end
+		short = if cut >= 20 then (string.gsub(string.sub(full, 1, cut), "%s+$", "")) else full
+	end
 	local textLabel = Kit.text({ Name = "EventText", Text = Format.escape(short), FontFace = F.serif, TextSize = if dark then 15 else 16, TextColor3 = if dark then C.text:Lerp(C.sub, 0.25) else C.ink, LineHeight = if dark then 1.25 else 1.2, LayoutOrder = 3, ZIndex = 2, Parent = body })
 	if short ~= full then
 		local more = new("TextButton", {
@@ -991,7 +1082,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			Size = UDim2.new(0, 80, 0, 20),
-			Text = "MORE  ▾",
+			Text = "MORE ▾",
 			FontFace = F.display,
 			TextSize = if dark then 12 else 13,
 			TextColor3 = if dark then C.accentHi else C.crimson,
@@ -1066,7 +1157,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 					explain.Visible = false
 				else
 					open = i
-					explain.Text = "<b>" .. Format.escape(t.term) .. ".</b>  " .. Format.escape(t.text or "")
+					explain.Text = "<b>" .. Format.escape(t.term) .. ".</b> " .. Format.escape(t.text or "")
 					explain.Visible = true
 				end
 			end)

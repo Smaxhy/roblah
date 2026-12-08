@@ -46,6 +46,7 @@ local Stage = require(UI:WaitForChild("Stage"))
 local Fx3D = require(UI:WaitForChild("Fx3D"))
 local World3D = require(UI:WaitForChild("World3D"))
 local Tip = require(UI:WaitForChild("Tip"))
+local Emblem = require(UI:WaitForChild("Emblem"))
 local OfficeSheet = require(UI:WaitForChild("OfficeSheet"))
 -- (v0.19) the party and the people in your life (BitLeveling: Engine/Party, server/HunterParty)
 local PartySheet = require(UI:WaitForChild("PartySheet"))
@@ -2838,12 +2839,19 @@ function App.start()
 			DisplayOrder = 40,
 			Parent = playerGui,
 		})
+		-- (it starts at x 116: Roblox's own buttons hold the top-left corner, 12 to 104 px. On a
+		-- phone every pill leads with its icon and keeps to a count, so the row fits beside them)
+		local small = false
+		pcall(function()
+			local w = quickGui.AbsoluteSize.X
+			small = w > 1 and w < 700
+		end)
 		local bar = new("Frame", {
 			Name = "QuickBar",
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(1, -10, 0, 8),
-			Size = UDim2.fromOffset(240, 32),
+			Position = UDim2.new(1, -10, 0, if small then 6 else 8),
+			Size = UDim2.new(1, -126, 0, if small then 34 else 32),
 			Parent = quickGui,
 		}, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
@@ -2862,7 +2870,7 @@ function App.start()
 			end)
 		end
 		bar.ChildAdded:Connect(livePill)
-		local function pill(name: string, text: string, color: Color3, order: number, onClick)
+		local function pill(name: string, text: string, color: Color3, order: number, icon: string, onClick)
 			local b = new("TextButton", {
 				Name = name,
 				AutoButtonColor = true,
@@ -2871,23 +2879,27 @@ function App.start()
 				BorderSizePixel = 0,
 				Size = UDim2.new(0, 0, 1, 0),
 				AutomaticSize = Enum.AutomaticSize.X,
-				Text = text,
+				Text = if small then "" else text,
 				FontFace = Theme.fonts.display,
 				TextSize = 14,
 				TextColor3 = color,
 				LayoutOrder = order,
 				Parent = bar,
-			}, { Kit.corner(16), Kit.stroke(color, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+			}, { Kit.corner(17), Kit.stroke(color, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+			if small then
+				Emblem.iconPill(b, icon, color)
+				Tip.attach(b, text)
+			end
 			b.Activated:Connect(onClick)
 			return b
 		end
 		if ctx.info and (ctx.info.storeOpen or (ctx.info.storeOpen == nil and not ctx.info.fanWork)) then
-			pill("QuickStore", "STORE", Color3.fromRGB(255, 214, 120), 1, function()
+			pill("QuickStore", "STORE", Color3.fromRGB(255, 214, 120), 1, "tab.store", function()
 				actions.openStore()
 			end)
 		end
 		if state.isAdmin then
-			pill("QuickMod", "MOD", C.crimsonHi, 2, function()
+			pill("QuickMod", "MOD", C.crimsonHi, 2, "misc.lock", function()
 				actions.openAdmin()
 			end)
 			UserInputService.InputBegan:Connect(function(input, processed)

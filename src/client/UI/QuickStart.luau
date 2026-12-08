@@ -6,8 +6,9 @@
 	look; the name sits on the stage.
 	Right (below): tabs, each a grid you tap: Looks (premade characters), Skin, Hair, Face,
 	Outfit, Weapon, Extras, and Sins (lean toward two of the seven; your talent and its rerolls).
-	The Hunter style (BitLeveling) has no premade characters and no whole outfits: its clothes
-	are picked a piece at a time in the Hunter creator (R6Creator), so Looks and Clothes are off.
+	The Hunter style (BitLeveling) has no premade characters and no whole outfits: five steps,
+	numbered, one thing each: LOOK (body, skin, hair, face), CLOTHES (a top, bottoms and shoes,
+	each with a row of colours: a piece at a time, Games/BitLeveling/Clothes), GEAR, WHEN, CLASS.
 	Bottom: your talent, and BE BORN.
 	You don't pick your family, District or side of the wall: the City rolls them when you're
 	born (BirthReveal). Packs that still let you pick (info.creatorPicks) get a "More" button
@@ -53,8 +54,21 @@ local TABS = {
 	{ id = "when", name = "When" },
 	{ id = "sins", name = "Sins" },
 }
+-- the Hunter style's steps: one thing each, numbered across the top
+local HUNTER_TABS = {
+	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" } },
+	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" } },
+	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" } },
+	{ id = "when", name = "When" },
+	{ id = "sins", name = "Class" },
+}
+local function tabList()
+	return if Theme.isHunter() then HUNTER_TABS else TABS
+end
+-- what a new look wears before anything is picked (the first of each otherwise)
+local FIRST_PIECES = { top = "tee", topColor = "charcoal", bottoms = "trousers", bottomsColor = "black", shoes = "sneakers", shoesColor = "white" }
 -- categories shown as round color swatches
-local SWATCH = { skin = true, hairColor = true, eyes = true, frame = true }
+local SWATCH = { skin = true, hairColor = true, eyes = true, frame = true, topColor = true, bottomsColor = true, shoesColor = true }
 
 local HEADER_H = 52
 local FOOTER_H = 74
@@ -159,9 +173,9 @@ function QuickStart.new(ctx, parent: Instance)
 		Name = "Tabs",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 38),
+		Size = UDim2.new(1, 0, 0, if Theme.isHunter() then 50 else 38),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
-		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		AutomaticCanvasSize = if Theme.isHunter() then Enum.AutomaticSize.None else Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 0,
 		Parent = chooser,
@@ -170,8 +184,8 @@ function QuickStart.new(ctx, parent: Instance)
 		Name = "Options",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(0, 44),
-		Size = UDim2.new(1, 0, 1, -44),
+		Position = UDim2.fromOffset(0, if Theme.isHunter() then 58 else 44),
+		Size = UDim2.new(1, 0, 1, if Theme.isHunter() then -58 else -44),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -228,6 +242,15 @@ function QuickStart.new(ctx, parent: Instance)
 		local p = pack()
 		if not look and p then
 			look = Avatar.sanitize(p, meta().lastLook or {}, usable)
+			local cos = p.cosmetics
+			if Theme.isHunter() and cos and cos.top and not look.top then
+				for category, id in FIRST_PIECES do
+					local cat = cos[category]
+					if cat and cat.options and cat.options[1] then
+						look[category] = if Avatar.option(p, category, id) then id else cat.options[1].id
+					end
+				end
+			end
 		end
 	end
 	local function showFigure(bump: boolean?)
@@ -366,7 +389,7 @@ function QuickStart.new(ctx, parent: Instance)
 	local function visibleTabs()
 		local list = {}
 		local cos = cosmetics()
-		for _, t in TABS do
+		for _, t in tabList() do
 			local show = false
 			if t.id == "looks" then
 				show = cos ~= nil and cos.identities ~= nil and #cos.identities > 0 and not Theme.isHunter()
@@ -398,6 +421,11 @@ function QuickStart.new(ctx, parent: Instance)
 		for id, b in tabButtons do
 			local on = id == tab
 			b.button.TextColor3 = if on then C.text else C.faint
+			if b.word then
+				b.word.TextColor3 = if on then C.text else C.sub
+				b.num.BackgroundColor3 = if on then C.accentHi else C.panelLo
+				b.num.TextColor3 = if on then C.onAccent else C.sub
+			end
 			Kit.tween(b.bar, 0.2, { Size = UDim2.new(if on then 1 else 0, 0, 0, 3) }, Enum.EasingStyle.Quart)
 		end
 	end
@@ -405,7 +433,9 @@ function QuickStart.new(ctx, parent: Instance)
 	local function buildTabs()
 		clear(tabsBar)
 		tabButtons = {}
-		for i, t in visibleTabs() do
+		local steps = visibleTabs()
+		local hunter = Theme.isHunter()
+		for i, t in steps do
 			local b = new("TextButton", {
 				Name = "Tab_" .. t.id,
 				AutoButtonColor = false,
@@ -429,6 +459,39 @@ function QuickStart.new(ctx, parent: Instance)
 				Parent = b,
 			})
 			tabButtons[t.id] = { button = b, bar = bar }
+			if hunter then
+				-- (a step: its number on a dot, the word under it; the steps share the row)
+				local word = b.Text
+				b.Text = ""
+				b.AutomaticSize = Enum.AutomaticSize.None
+				b.Size = UDim2.new(1 / #steps, -4, 1, 0)
+				local pad = b:FindFirstChildOfClass("UIPadding")
+				if pad then
+					pad:Destroy()
+				end
+				local num = new("TextLabel", {
+					Name = "Step",
+					AnchorPoint = Vector2.new(0.5, 0),
+					Position = UDim2.new(0.5, 0, 0, 2),
+					Size = UDim2.fromOffset(22, 22),
+					Text = tostring(i),
+					FontFace = F.display,
+					TextSize = 13,
+					Parent = b,
+				}, { Kit.round() })
+				local label = new("TextLabel", {
+					Name = "Word",
+					BackgroundTransparency = 1,
+					Position = UDim2.new(0, 0, 0, 26),
+					Size = UDim2.new(1, 0, 0, 16),
+					Text = word,
+					FontFace = F.display,
+					TextSize = 13,
+					Parent = b,
+				})
+				tabButtons[t.id].num = num
+				tabButtons[t.id].word = label
+			end
 			b.Activated:Connect(function()
 				if tab ~= t.id then
 					tab = t.id
@@ -528,12 +591,16 @@ function QuickStart.new(ctx, parent: Instance)
 		local order = 0
 		for _, category in def.categories or {} do
 			local cat = cos[category]
+			if category == "weapon" and ctx.info and ctx.info.creatorWeapons == false then
+				cat = nil -- weapons are found, bought or issued in a life
+			end
 			if cat then
 				order += 1
 				heading(cat.name or category, order)
 				order += 1
 				local swatch = SWATCH[category] == true and cat.options[1] ~= nil and cat.options[1].color ~= nil
-				local cell = if swatch then UDim2.fromOffset(40, 40) else UDim2.new(if wide then 1 / 3 else 0.5, -6, 0, 44)
+				local big = Theme.isHunter()
+				local cell = if swatch then (if big then UDim2.fromOffset(44, 44) else UDim2.fromOffset(40, 40)) else UDim2.new(if wide then 1 / 3 else 0.5, -6, 0, 44)
 				local g = grid(order, cell)
 				for i, option in cat.options do
 					if option.uniform then
@@ -567,7 +634,7 @@ function QuickStart.new(ctx, parent: Instance)
 							RichText = true,
 							TextWrapped = true,
 							FontFace = F.displayMed,
-							TextSize = if lockText then 11 else 12,
+							TextSize = if big then 14 elseif lockText then 11 else 12,
 							TextColor3 = if ok then C.text else C.sub,
 							LayoutOrder = i,
 							Parent = g,
@@ -605,7 +672,7 @@ function QuickStart.new(ctx, parent: Instance)
 			order += 1
 			Kit.text({
 				Text = if Theme.isHunter()
-					then string.format("You don't pick what you're born with. Every child is dealt a talent and two %s; you find out what they're worth by living.", (ctx.info and ctx.info.affinityWord) or "classes")
+					then string.format("Your talent and two %s are dealt at birth.", (ctx.info and ctx.info.affinityWord) or "classes")
 					else "You don't pick what you're born with. The City deals every child a talent and two sins; you find out what they're worth by living.",
 				FontFace = F.serifItalic,
 				TextSize = 13,
@@ -616,12 +683,12 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 		if #affinities > 0 then
 			order += 1
-			heading(string.format("Lean toward two %s · their talents %dx as likely", (ctx.info and ctx.info.affinityWord) or "sins", (st and st.affinityWeight) or 3), order)
+			heading(if Theme.isHunter() then string.format("Pick two %s", (ctx.info and ctx.info.affinityWord) or "classes") else string.format("Lean toward two %s · their talents %dx as likely", (ctx.info and ctx.info.affinityWord) or "sins", (st and st.affinityWeight) or 3), order)
 			order += 1
 			-- (Hunter style) the classes as cards: their mark, their role, their main stat, a line
 			-- about them; one to a row on a phone so the words have room
 			local hunter = Theme.isHunter()
-			local cell = if hunter then UDim2.new(if wide then 1 / 2 else 1, if wide then -4 else 0, 0, 112) else UDim2.new(if wide then 1 / 2 else 0.5, -4, 0, 58)
+			local cell = if hunter then UDim2.new(if wide then 1 / 2 else 1, if wide then -4 else 0, 0, 70) else UDim2.new(if wide then 1 / 2 else 0.5, -4, 0, 58)
 			local g = grid(order, cell)
 			local cards = {}
 			local function paint()
@@ -677,21 +744,23 @@ function QuickStart.new(ctx, parent: Instance)
 						Parent = b,
 					})
 					local sdef = a.stat and ctx.info.stats and ctx.info.stats.defs[a.stat]
+					-- (the role in a few words; the stat and what they're like are on the tip)
 					Kit.caps({
 						Name = "Role",
-						Text = (a.role or "") .. (if sdef then "  ·  " .. sdef.name else ""),
+						Text = a.role or (if sdef then sdef.name else ""),
 						Position = UDim2.fromOffset(70, 36),
-						Size = UDim2.new(1, -80, 0, 14),
-						TextSize = 10,
+						Size = UDim2.new(1, -80, 0, 16),
+						TextSize = 12,
 						TextColor3 = C.sub,
-						TextTruncate = Enum.TextTruncate.AtEnd,
+						TextWrapped = true,
 						ZIndex = 2,
 						Parent = b,
 					})
-					-- the line about them, after the main stat it names first ("Strength. ...")
+					-- (what they're like is on the tip, not on the card)
 					local line = string.gsub(a.desc or "", "^%a+%.%s*", "")
 					new("TextLabel", {
 						Name = "About",
+						Visible = false,
 						BackgroundTransparency = 1,
 						Position = UDim2.fromOffset(12, 66),
 						Size = UDim2.new(1, -24, 0, 36),
@@ -713,7 +782,7 @@ function QuickStart.new(ctx, parent: Instance)
 						Size = UDim2.fromOffset(0, 20),
 						AutomaticSize = Enum.AutomaticSize.X,
 						BackgroundColor3 = color,
-						Text = "✓ LEANING",
+						Text = if Theme.isHunter() then "✓ PICKED" else "✓ LEANING",
 						FontFace = F.display,
 						TextSize = 10,
 						TextColor3 = C.onAccent,
@@ -838,7 +907,9 @@ function QuickStart.new(ctx, parent: Instance)
 	-- When: the age you're born into. Everything in the life follows it.
 	local function fillWhen()
 		local eras = (ctx.info and ctx.info.eras) or {}
+		local plain = Theme.isHunter()
 		Kit.text({
+			Visible = not plain,
 			Text = if Theme.isHunter()
 				then "The world has a history, and a life only sees the part it's born into. Whatever you pick, the Gates, the guilds and the jobs follow it."
 				else "The City has a history, and a life only sees the part it's born into. Whatever you pick, the factions, the jobs and the dangers follow it.",
@@ -872,14 +943,22 @@ function QuickStart.new(ctx, parent: Instance)
 			Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35).Parent = b
 			local scale = popIn(b, i)
 			Kit.text({
-				Text = Format.color(string.upper(Format.escape(e.name)), if on then C.accentHi else C.text) .. "   " .. Format.color(string.upper(Format.escape(e.years or "")), C.faint),
+				Text = Format.color(string.upper(Format.escape(e.name)), if on then C.accentHi else C.text) .. (if plain then "" else "   " .. Format.color(string.upper(Format.escape(e.years or "")), C.faint)),
 				FontFace = F.display,
 				TextSize = 16,
 				LayoutOrder = 1,
 				Parent = b,
 			})
-			Kit.text({ Text = Format.escape(e.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, Parent = b })
-			if e.has and #e.has > 0 then
+			if plain then
+				-- (the years on a line of their own; what the age is like only once it's picked)
+				Kit.text({ Text = string.upper(Format.escape(e.years or "")), FontFace = F.displayMed, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 2, Parent = b })
+				if on and e.desc and e.desc ~= "" then
+					Kit.text({ Text = Format.escape(e.desc), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.sub, LayoutOrder = 3, Parent = b })
+				end
+			else
+				Kit.text({ Text = Format.escape(e.desc or ""), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, Parent = b })
+			end
+			if e.has and #e.has > 0 and not plain then
 				local parts = {}
 				for _, h in e.has do
 					table.insert(parts, string.upper(Format.escape(h)))
@@ -906,7 +985,7 @@ function QuickStart.new(ctx, parent: Instance)
 		elseif tab == "sins" then
 			fillSins()
 		else
-			for _, t in TABS do
+			for _, t in tabList() do
 				if t.id == tab then
 					fillCategories(t)
 				end
@@ -923,7 +1002,7 @@ function QuickStart.new(ctx, parent: Instance)
 		local t = ctx.state.talent and ctx.state.talent.talent
 		if t then
 			local color = if t.color then Theme.rgb(t.color) else C.accentHi
-			talentChip.Text = Format.color("TALENT  ", C.faint) .. Format.color(string.upper(Format.escape(t.name)), color) .. "\n" .. Format.color(string.upper(Format.escape(t.tierName or "")), color)
+			talentChip.Text = Format.color("TALENT ", C.faint) .. Format.color(string.upper(Format.escape(t.name)), color) .. "\n" .. Format.color(string.upper(Format.escape(t.tierName or "")), color)
 			talentChip.Visible = true
 		else
 			talentChip.Visible = false
@@ -1005,7 +1084,7 @@ function QuickStart.new(ctx, parent: Instance)
 		local lobby = if ctx.state.together then (ctx.state.crew and ctx.state.crew.lobby) else nil
 		Kit.button({
 			name = "Back",
-			text = if lobby then "‹  Lobby" else "‹  Modes",
+			text = if lobby then "‹ Lobby" else "‹ Modes",
 			style = "ghost",
 			size = UDim2.new(0, 88, 0, 30),
 			textSize = 12,

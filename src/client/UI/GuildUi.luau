@@ -32,6 +32,8 @@
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
+local Emblem = require(script.Parent:WaitForChild("Emblem"))
+local Tip = require(script.Parent:WaitForChild("Tip"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -751,12 +753,15 @@ function GuildUi.attach(o: any)
 	end)
 	-- ALERTS at the top right, beside STORE (client/App's quick bar), on every screen of a life
 	local alertsPill: TextButton? = nil
+	local alertsSmall = false
 	local ALERT_COLOR = Color3.fromRGB(255, 206, 110)
 	local shown, count = false, 0
 	local function paint()
 		if alertsPill then
 			alertsPill.Visible = shown
-			alertsPill.Text = if count > 0 then string.format('ALERTS <font color="#FF6E6E">%d</font>', count) else "ALERTS"
+			alertsPill.Text = if alertsSmall then (if count > 0 then string.format('<font color="#FF6E6E">%d</font>', count) else "")
+				elseif count > 0 then string.format('ALERTS <font color="#FF6E6E">%d</font>', count)
+				else "ALERTS"
 		end
 	end
 	task.spawn(function()
@@ -792,12 +797,18 @@ function GuildUi.attach(o: any)
 			Text = "ALERTS",
 			RichText = true,
 			FontFace = F.display,
-			TextSize = if small then 12 else 14,
+			TextSize = 14,
 			TextColor3 = ALERT_COLOR,
 			LayoutOrder = 0,
 			Visible = false,
 			Parent = bar,
-		}, { Kit.corner(16), Kit.stroke(ALERT_COLOR, 1.5, 0.15), Kit.padding(0, if small then 10 else 14, 0, if small then 10 else 14) })
+		}, { Kit.corner(17), Kit.stroke(ALERT_COLOR, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+		if small then
+			-- (on a phone: a bell and the count)
+			Emblem.iconPill(b, "misc.bell", ALERT_COLOR)
+			Tip.attach(b, "Gate alerts")
+			alertsSmall = true
+		end
 		b.Activated:Connect(function()
 			acts.openAlerts()
 		end)
