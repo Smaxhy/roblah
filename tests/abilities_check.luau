@@ -4,6 +4,11 @@
 	  - every unlocking skill exists in Games/BitLeveling/Skills.luau, and each school's skills
 	    are the ones the moves expect
 	  - every class has moves for every slot, and a new E-rank Hunter can fill Q E R T
+	  - every class has at least three moves of its own in every slot, over all six tiers; every
+	    move has a name of its own, and every added one a short line; every one of the ninety
+	    weapon families has two or three arts, usable only with a weapon of that family in hand
+	    (the loadout says to equip it; a saved art falls back when the weapon is put away);
+	    there are launchers and aerial finishers to combo
 	  - the scaling: every tier table rises; by slot, a higher tier hits harder, costs more mana
 	    and heals, guards and buffs more; an S move clearly outclasses an E move
 	  - every move's effect (and every cast, construct tick and storm tick) runs on real
@@ -14,7 +19,8 @@
 	    the mana bar, the loadout panel and its search, and a key press asking for a slot
 	  - the server (server/HunterLive) is installed with stubbed services and a clock the test
 	    moves: a Hunter of every class walks in at S-rank with every skill, and every move it can
-	    reach is equipped (through hwSkillBar) and used on monsters in front of it; each resolves,
+	    reach is equipped (through hwSkillBar; a weapon art with a weapon of its family in hand)
+	    and used on monsters in front of it; each resolves,
 	    is drawn for everyone, and hurts something if it does damage; cooldowns hold, an E-rank
 	    pool runs dry and is refused, a move above the Hunter's rank can't be equipped
 		lune run tests/abilities_check
@@ -156,6 +162,124 @@ check(Abilities.usable(swift, "fighter", {}, 1) and Abilities.usable(swift, "ass
 check(Abilities.lockReason(sunfall, "mage", {}, 3, function(id)
 	return Skills.traits[id] and Skills.traits[id].name
 end) == "A-rank", "a locked move says why")
+
+do
+	-- ── (more moves) every class's own moves: at least three in every slot, over every tier ──
+	local everySkill = {}
+	for id, def in Skills.traits do
+		if type(def) == "table" and def.category == "skill" then
+			everySkill[id] = true
+		end
+	end
+	for _, class in Abilities.CLASSES do
+		local per, tiers, own = {}, {}, 0
+		for _, ab in Abilities.list do
+			if ab.class == class then
+				own += 1
+				per[ab.slot] = (per[ab.slot] or 0) + 1
+				tiers[ab.tier] = (tiers[ab.tier] or 0) + 1
+			end
+		end
+		local thinSlots, nTiers = {}, 0
+		for _, slot in Abilities.SLOTS do
+			if (per[slot] or 0) < 3 then
+				table.insert(thinSlots, slot .. "=" .. tostring(per[slot] or 0))
+			end
+		end
+		for t = 1, 6 do
+			if (tiers[t] or 0) > 0 then
+				nTiers += 1
+			end
+		end
+		check(
+			#thinSlots == 0 and own >= 15 and nTiers == 6,
+			string.format("%s: %d moves of its own (Q %d, E %d, R %d, T %d, G %d) over all %d tiers", class, own, per.Q or 0, per.E or 0, per.R or 0, per.T or 0, per.G or 0, nTiers),
+			table.concat(thinSlots, ",")
+		)
+	end
+	-- every move has a distinct name, and a short plain line
+	local seenName, dupNames, longDesc, added = {}, {}, {}, {}
+	for _, modName in { "Abilities_Classes", "Abilities_Weapons" } do
+		for _, set in Loader.require(shared.Hunter[modName]).sets do
+			for _, r in set.rows do
+				added[r[1]] = true
+			end
+		end
+	end
+	for _, ab in Abilities.list do
+		if seenName[ab.name] then
+			table.insert(dupNames, ab.name)
+		end
+		seenName[ab.name] = true
+		local words = 0
+		for _ in string.gmatch(ab.desc or "", "%S+") do
+			words += 1
+		end
+		if added[ab.id] and words > 12 then
+			table.insert(longDesc, ab.id .. " (" .. words .. ")")
+		end
+	end
+	check(#dupNames == 0, "every move has a name of its own", table.concat(dupNames, ", ", 1, math.min(#dupNames, 8)))
+	check(#longDesc == 0, "every added move's line is short (12 words at most)", table.concat(longDesc, ", ", 1, math.min(#longDesc, 8)))
+
+	-- ── (weapon arts) every weapon family has its arts, usable only with that family in hand ──
+	local Weapons = Loader.require(shared.Hunter.Weapons)
+	local artsOf, nFam = {}, 0
+	for _, ab in Abilities.list do
+		if ab.family then
+			artsOf[ab.family] = artsOf[ab.family] or {}
+			table.insert(artsOf[ab.family], ab)
+		end
+	end
+	local famBad = {}
+	for f in Weapons.FAMILIES do
+		nFam += 1
+		local n = #(artsOf[f] or {})
+		if n < 2 or n > 3 then
+			table.insert(famBad, f .. "=" .. n)
+		end
+	end
+	check(#famBad == 0, string.format("every one of the %d weapon families has two or three arts of its own", nFam), table.concat(famBad, ", "))
+	local gateBad, nArts = {}, 0
+	for f, list in artsOf do
+		local fam = Weapons.FAMILIES[f]
+		local other = if f == "sword" then "axe" else "sword"
+		for _, ab in list do
+			nArts += 1
+			local class = fam and fam.class
+			local name = Skills.traits[ab.unlock or ""] and Skills.traits[ab.unlock].name
+			if not fam or ab.group ~= "weapon" or ab.element == nil then
+				table.insert(gateBad, ab.id .. ": not a weapon art of a real family")
+			elseif not Abilities.usable(ab, class, everySkill, 6, f) then
+				table.insert(gateBad, ab.id .. ": not usable with its family")
+			elseif Abilities.usable(ab, class, everySkill, 6, nil) or Abilities.usable(ab, class, everySkill, 6, other) then
+				table.insert(gateBad, ab.id .. ": usable without its family")
+			elseif Abilities.lockReason(ab, class, everySkill, 6, nil, other) ~= "Equip " .. tostring(ab.familyName) then
+				table.insert(gateBad, ab.id .. ": says " .. tostring(Abilities.lockReason(ab, class, everySkill, 6, nil, other)))
+			elseif ab.unlock and not name then
+				table.insert(gateBad, ab.id .. ": unknown skill " .. ab.unlock)
+			end
+		end
+	end
+	check(#gateBad == 0, string.format("all %d weapon arts open only with their family in hand, and say to equip it", nArts), table.concat(gateBad, "; ", 1, math.min(#gateBad, 6)))
+	do
+		local art = artsOf.sword and artsOf.sword[1]
+		local kept = art and Abilities.resolveBar("fighter", { [art.slot] = art.id }, everySkill, 6, "sword")
+		local away = art and Abilities.resolveBar("fighter", { [art.slot] = art.id }, everySkill, 6, "axe")
+		check(art ~= nil and kept[art.slot] == art.id and away[art.slot] ~= art.id and away[art.slot] ~= nil, "a saved weapon art stays while its weapon is in hand, and falls back when it's put away")
+	end
+	-- the combo pieces: launchers and aerial finishers
+	local launchers, aerials = 0, 0
+	for _, ab in Abilities.list do
+		if ab.launch then
+			launchers += 1
+		end
+		if ab.aerial then
+			aerials += 1
+		end
+	end
+	check(launchers >= 3 and aerials >= 6, string.format("there are launchers (%d) and aerial finishers (%d) to combo", launchers, aerials))
+end
 
 -- ── the scaling ──
 local T = Abilities.TIER
@@ -1160,6 +1284,15 @@ do
 	if okInstall and serverLog.onServer and heartbeat then
 		local Npcs = Loader.require(server.HunterLive.Npcs)
 		local bad, silent, harmless, casts, ticks = {}, {}, {}, 0, 0
+		-- (weapon arts) the plainest weapon of each family, at one star (no buff where there's a choice)
+		local WeaponsLive = Loader.require(shared.Hunter.Weapons)
+		local plainOf = {}
+		for _, w in WeaponsLive.list do
+			local have = plainOf[w.family]
+			if not have or (WeaponsLive.buffFor(have) ~= nil and w.buff == nil) then
+				plainOf[w.family] = WeaponsLive.gearId(w.id, 1)
+			end
+		end
 		local before = #warnings
 		for _, class in Abilities.CLASSES do
 			life.flags = { ["class_" .. class] = true }
@@ -1174,11 +1307,36 @@ do
 			hum.HipHeight = 0
 			local root = ch:FindFirstChild("HumanoidRootPart")
 			local home = roblox.CFrame.new(0, 3, 0)
-			-- the bar the server offers this class: everything visible should be unlocked
+			-- the bar the server offers this class: everything visible should be unlocked (a
+			-- weapon art only with its family in hand: bare-handed, each says to equip it)
+			life.gear = {}
 			local view = S.handlers.hwSkillBar(serverPlayer, session, nil)
-			local reach = #Abilities.forClass(class)
+			local reach, artsSeen, artsSay = 0, 0, 0
+			for _, ab in Abilities.forClass(class) do
+				if ab.family then
+					artsSeen += 1
+					if view and view.bar and view.bar.locked[ab.id] == "Equip " .. tostring(ab.familyName) then
+						artsSay += 1
+					end
+				else
+					reach += 1
+				end
+			end
 			if not (view and view.bar and #view.bar.unlocked >= reach * 0.9) then
 				table.insert(bad, class .. ": only " .. tostring(view and view.bar and #view.bar.unlocked) .. " of " .. reach .. " unlocked at S-rank with every skill")
+			end
+			if artsSeen == 0 or artsSay ~= artsSeen then
+				table.insert(bad, string.format("%s: %d of %d weapon arts say to equip their weapon", class, artsSay, artsSeen))
+			end
+			-- (an art can't be put in a slot without its weapon in hand)
+			for _, ab in Abilities.forClass(class) do
+				if ab.family then
+					local res = S.handlers.hwSkillBar(serverPlayer, session, { slot = ab.slot, id = ab.id })
+					if res and res.ok then
+						table.insert(bad, class .. "/" .. ab.id .. " went in a slot bare-handed")
+					end
+					break
+				end
 			end
 			-- monsters in front of the Hunter (and one behind)
 			for _, m in table.clone(Npcs.monsters) do
@@ -1190,6 +1348,8 @@ do
 				table.insert(mons, Npcs.spawnMonster(6, at, 1, if i % 2 == 0 then "colossus" else "dragonkin"))
 			end
 			for _, ab in Abilities.forClass(class) do
+				-- (a weapon art: its family in hand; the plainest weapon of it, which has no buff)
+				life.gear = { weapon = if ab.family then plainOf[ab.family] else nil }
 				-- put it in its slot (through the handler, as the loadout panel does)
 				local res = S.handlers.hwSkillBar(serverPlayer, session, { slot = ab.slot, id = ab.id })
 				if not (res and res.ok) then
@@ -1245,6 +1405,7 @@ do
 				end
 			end
 			pcall(S.handlers.hwWalk, serverPlayer, session, { on = false })
+			life.gear = {}
 		end
 		check(#bad == 0 and #spawnErrors == 0, string.format("every move resolves on the server, for every class that can reach it (%d casts)", casts), table.concat(bad, "; ", 1, math.min(#bad, 6)) .. table.concat(spawnErrors, "; ", 1, math.min(#spawnErrors, 3)))
 		check(#silent == 0, "every cast tells everyone to draw it", table.concat(silent, ", ", 1, math.min(#silent, 10)))
