@@ -34,9 +34,10 @@
 	     the kit: the hair as the kit's meshes draw it) and every block style (without), no hair
 	     comes up through a lid (a hat's crown and brim, a cap, a veil, a tipped beret's top) or out of its sides above its
 	     lower edge, bands round the head sit on the hair, pins, cups and earrings sit on it (an
-	     earring or a hat's string is left unseen only under thick hair), halos float above it,
-	     helms and hoods show none; the brows show under every fringe, bare-headed or not; glasses,
-	     masks and visors lie on the face's curve; the fur hat's flaps are round
+	     earring or a hat's string is left unseen only under thick hair), headphone bands arc over it
+	     (a headset's free end down by it), what rides on a moved piece moves with it, halos float
+	     above it, helms and hoods show none; the brows show under every fringe, bare-headed or not;
+	     glasses, masks and visors lie on the face's curve; the fur hat's flaps are round
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -1315,15 +1316,18 @@ do
 			local pts, tris = meshIn(role, box.size, CF.new(box.centre))
 			local prof = R6Rig.hairProfile(pts)
 			local b = math.floor(fringeOf(pts, tris) * 100 + 0.5)
-			want[role] = { b = b, t = prof.t, r = prof.r }
+			want[role] = { b = b, t = prof.t, r = prof.r, x = prof.x }
 			local have = R6Rig.HAIR_FIT[role]
-			local same = have ~= nil and have.b == b and #have.t == #prof.t and #have.r == #prof.r
+			local same = have ~= nil and have.b == b and #have.t == #prof.t and #have.r == #prof.r and have.x ~= nil and #have.x == #prof.x
 			if same then
 				for i, v in prof.t do
 					same = same and have.t[i] == v
 				end
 				for i, v in prof.r do
 					same = same and have.r[i] == v
+				end
+				for i, v in prof.x do
+					same = same and have.x[i] == v
 				end
 			end
 			if not same then
@@ -1339,12 +1343,12 @@ do
 		for _, role in cuts do
 			local w = want[role]
 			if w then
-				print(string.format("\t%s = { b = %d, t = { %s }, r = { %s } },", role, w.b, table.concat(w.t, ", "), table.concat(w.r, ", ")))
+				print(string.format("\t%s = { b = %d, t = { %s }, r = { %s }, x = { %s } },", role, w.b, table.concat(w.t, ", "), table.concat(w.r, ", "), table.concat(w.x, ", ")))
 			end
 		end
 		print("}")
 	end
-	check(#wrong == 0, string.format("R6Rig.HAIR_FIT has the shape of each of the kit's %d haircuts (its rise, its reach, its fringe), from kit_mesh.json", #cuts), first(wrong))
+	check(#wrong == 0, string.format("R6Rig.HAIR_FIT has the shape of each of the kit's %d haircuts (its rise, its reach, out to the sides, its fringe), from kit_mesh.json", #cuts), first(wrong))
 	-- (and R6Rig.PIECE_FIT, the block pieces' meshes: each one's reach in 13 rows up it by 16 round,
 	-- of its half size, from its points and points across its triangles, each in the row and the
 	-- direction nearest it)
@@ -1539,7 +1543,9 @@ do
 			table.insert(blockCuts, h)
 		end
 	end
-	local through, sunkRing, sunkSpot, sunkFloat, hoodHair, brows, offFace, arched = {}, {}, {}, {}, {}, {}, {}, {}
+	local through, sunkRing, sunkSpot, sunkFloat, hoodHair, brows, offFace, arched, adrift = {}, {}, {}, {}, {}, {}, {}, {}, {}
+	-- (where each rider sat on its host, by the piece worn: the first cut's)
+	local riderAt = {}
 	local rigs, tucked, under, bare = 0, 0, 0, {}
 	-- (the pieces that lie on the face itself: a mask's lit line and fangs are on the mask)
 	local FACE_PIECES = { Lens = true, LensRim = true, Bridge = true, Visor = true, Mask = true, Medical = true, DemonMask = true,
@@ -1613,6 +1619,44 @@ do
 						table.insert(hoodHair, label)
 					end
 					continue
+				end
+				-- the riders (a mic on its cup, a light on its comm unit): where the fit moved their host
+				-- they moved with it, to the same place on it over every cut, and under the hair with it.
+				-- (A band's riders spread with it, so not those; a lid stays put)
+				do
+					local seen = {}
+					for _, c in rig:GetChildren() do
+						local with = c:IsA("Part") and c:GetAttribute("HatFit") == nil and c:GetAttribute("FitWith")
+						if type(with) == "string" then
+							local host, bd = nil, math.huge
+							for _, o in rig:GetChildren() do
+								if o:IsA("Part") and o.Name == with and o ~= c then
+									local d = (o.CFrame.Position - c.CFrame.Position).Magnitude
+									if d < bd then
+										host, bd = o, d
+									end
+								end
+							end
+							local fit = host and host:GetAttribute("HatFit")
+							if host and fit ~= "ring" and fit ~= "lid" then
+								seen[c.Name] = (seen[c.Name] or 0) + 1
+								local key = string.format("%s %d %s %d", tag, wi, c.Name, seen[c.Name])
+								if host:GetAttribute("UnderHair") then
+									if not c:GetAttribute("UnderHair") then
+										table.insert(adrift, string.format("%s: the %s shows, its %s under the hair", label, c.Name, with))
+									end
+								else
+									local off = head.CFrame:ToObjectSpace(c.CFrame).Position - head.CFrame:ToObjectSpace(host.CFrame).Position
+									local was = riderAt[key]
+									if not was then
+										riderAt[key] = { off = off, label = label }
+									elseif (off - was.off).Magnitude > 0.01 then
+										table.insert(adrift, string.format("%s: the %s is %.2f off its place on the %s (as on %s)", label, c.Name, (off - was.off).Magnitude, with, was.label))
+									end
+								end
+							end
+						end
+					end
 				end
 				-- the brows: the sculpted cut's fringe (its triangles), or no block piece, in front of them
 				do
@@ -1736,20 +1780,32 @@ do
 					end
 				end
 				-- spots: none sunk in the hair (its middle at least as far out as the hair there, near enough);
-				-- an earring or a hat's string left unseen only where the hair is out past its middle
+				-- an earring or a hat's string left unseen only where the hair is out past its middle. (The
+				-- hair there: in its quarter; for a piece straight out at the side (a headphone's cup, an
+				-- earring), the hair that side in the side band, FIT.side front and back of the middle)
 				for _, sp in spots do
 					local q = (sp.lo + sp.hi) / 2
 					local rq = hairR(q)
 					local sec = R6Rig.sectorOf(q.X, q.Z)
+					local atSide = rq > 0.05 and math.abs(q.X) / rq > 0.9 and math.max(-sp.lo.Z, sp.hi.Z) <= FIT.side
 					local out = 0
 					for _, v in pts do
-						if v.Y >= sp.lo.Y and v.Y <= sp.hi.Y and R6Rig.sectorOf(v.X, v.Z) == sec then
-							out = math.max(out, hairR(v))
+						if v.Y >= sp.lo.Y and v.Y <= sp.hi.Y then
+							if atSide then
+								if math.abs(v.Z) < FIT.side and v.X * q.X > 0 then
+									out = math.max(out, math.abs(v.X))
+								end
+							elseif R6Rig.sectorOf(v.X, v.Z) == sec then
+								out = math.max(out, hairR(v))
+							end
 						end
+					end
+					if atSide then
+						rq = math.abs(q.X)
 					end
 					if sp.part:GetAttribute("UnderHair") then
 						under += 1
-						if sp.part:GetAttribute("HatFit") ~= "ear" or out < rq + 0.03 then
+						if sp.part:GetAttribute("HatFit") ~= "ear" or out < rq then
 							table.insert(bare, string.format("%s: %s (%.2f out, the hair %.2f)", label, sp.part.Name, rq, out))
 						end
 					elseif rq < out - 0.06 then
@@ -1776,8 +1832,10 @@ do
 						break
 					end
 				end
-				-- arches (a band over the head): no hair inside any piece of the arc, and its two ends at
-				-- the cups it joins
+				-- arches (a band over the head): no hair inside any piece of the arc, its two ends at the
+				-- cups it joins, and an end with no cup (a headset's other side) down by the head or hair:
+				-- within 0.2 of it at its own height (its straight last piece clears the hair all the way
+				-- down, so under a cut widest above the ear, an afro, the end stands off a little)
 				local ends = {}
 				for _, a in arches do
 					local rel = head.CFrame:ToObjectSpace(a.CFrame)
@@ -1804,10 +1862,23 @@ do
 						end
 					end
 					for _, e in ends do
+						local atCup = false
 						for _, c in rig:GetChildren() do
 							if c.Name == e.with and (head.CFrame:ToObjectSpace(c.CFrame).Position - e.q).Magnitude < 0.3 then
 								met += 1
+								atCup = true
 								break
+							end
+						end
+						if not atCup then
+							local by = R6Rig.headRadius(e.q.Y)
+							for _, v in pts do
+								if math.abs(v.Y - e.q.Y) < 0.05 and v.X * e.q.X > 0 and math.abs(v.Z) < 0.3 then
+									by = math.max(by, math.abs(v.X))
+								end
+							end
+							if math.abs(e.q.X) - by > 0.2 then
+								table.insert(arched, string.format("%s: %s's end with no cup %.2f out from the head", label, arches[1].Name, math.abs(e.q.X) - by))
 							end
 						end
 					end
@@ -1824,7 +1895,8 @@ do
 	check(#sunkSpot == 0, "every piece at the side or back of the head (pins, earrings, cups, knots, a hat's strings) sits on the hair, not in it", first(sunkSpot))
 	check(#bare == 0, string.format("an earring or a hat's string is left unseen only under thick hair (%d of them)", under), first(bare))
 	check(#sunkFloat == 0, "halos and floating shards stay above the hair", first(sunkFloat))
-	check(#arched == 0, "a headphone band arcs over the hair to its cups, none of it through the hair", first(arched))
+	check(#arched == 0, "a headphone band arcs over the hair to its cups (a headset's other end down by the head), none of it through the hair", first(arched))
+	check(#adrift == 0, "what rides on a moved piece (a headset's mic, a comm unit's light) moves with it, the same over every cut", first(adrift))
 	check(#hoodHair == 0, "helms, hoods and the hats that hide the hair show none through them", first(hoodHair))
 	check(#brows == 0, string.format("the brows show under every fringe: no hair in front of them (up to %.3f), bare-headed or under anything worn", BROW_OK), first(brows))
 	check(#offFace == 0, string.format("glasses, masks, visors and the face wraps lie on the round face (their inner side no more than %.2f off it, end to end)", FACE_OFF), first(offFace))
