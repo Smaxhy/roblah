@@ -1165,10 +1165,10 @@ lune run tests/ui_smoke
 LIFESIM_PACK=Undermere lune run tests/ui_smoke
 ```
 - `v5_check`: traits, builds, statuses, fights vs checks, lore, the chronicle and the daily.
-- `ui_smoke` on the City pack: the full intro cinematic, the mode select, the quick creator
-  with talent rerolls, the guidebook, the full creator with eras, side panels, settings,
-  family names, Lunacy purchases, the Bloodline pass unlocking Kindred, the mod menu and
-  whole lives, through the real server and client.
+- `ui_smoke` on BitLeveling: the HUD, event cards, a clash, the loading, new life and death
+  screens and the city backdrop. The old pack's flow case is retired: BitLeveling's title,
+  creator and lives run through the real server and client in `title_check`,
+  `live_ui_check` and `buttons_check`.
 - `ui_smoke` on Undermere: every screen, plus a two-player test: linked lives, a crew
   expedition, aging up together (a ready check), and a duel in turns (v0.17), played out to
   the end on player 1's real duel screen while player 2 answers through the server.
