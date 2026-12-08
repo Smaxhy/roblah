@@ -36,17 +36,46 @@ end
 
 -- ── instance proxies ────────────────────────────────────────────────────────
 local realOf = setmetatable({}, { __mode = "k" })
-local proxyOf = {}
+-- (@lune/roblox can hand back a fresh userdata for the same instance, so a proxy is found by a
+-- key the instance carries, as in tests/harness.luau: one instance, one proxy, and == holds)
+local nextKey = 0
+local function keyOf(real: any): any
+	if luneTypeof(real) ~= "Instance" then
+		return real
+	end
+	local k = real:GetAttribute("__smokeKey")
+	if k == nil then
+		nextKey += 1
+		k = nextKey
+		real:SetAttribute("__smokeKey", k)
+	end
+	return k
+end
+local proxyStore = {}
+local proxyOf = setmetatable({}, {
+	__index = function(_, real)
+		return proxyStore[keyOf(real)]
+	end,
+	__newindex = function(_, real, v)
+		proxyStore[keyOf(real)] = v
+	end,
+})
 local signalsOf = {}
 
+-- (the same lists as tests/harness.luau: keep the two in step when a screen listens for a new event)
 local EVENTS = {
 	Players = { "PlayerAdded", "PlayerRemoving" },
-	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up", "MouseButton1Click", "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" },
-	TextBox = { "FocusLost", "Focused" },
-	GuiObject = { "MouseEnter", "MouseLeave", "InputBegan", "InputEnded" },
+	GuiButton = { "Activated", "MouseButton1Down", "MouseButton1Up", "MouseButton1Click", "MouseButton2Click", "MouseEnter", "MouseLeave", "InputBegan", "InputEnded", "InputChanged", "SelectionGained", "SelectionLost" },
+	TextBox = { "FocusLost", "Focused", "ReturnPressedFromOnScreenKeyboard" },
+	GuiObject = { "MouseEnter", "MouseLeave", "MouseMoved", "InputBegan", "InputEnded", "InputChanged", "SelectionGained", "SelectionLost" },
 	BindableEvent = { "Event" },
 	RemoteEvent = { "OnClientEvent", "OnServerEvent" },
-	Instance = { "Changed", "ChildAdded", "ChildRemoved", "AncestryChanged", "Destroying" },
+	Sound = { "Ended", "Loaded", "Played", "Stopped" },
+	Player = { "CharacterAdded", "CharacterRemoving", "Chatted" },
+	ProximityPrompt = { "Triggered", "TriggerEnded", "PromptShown", "PromptHidden" },
+	Humanoid = { "Died", "HealthChanged", "Running", "StateChanged" },
+	BasePart = { "Touched", "TouchEnded" },
+	Instance = { "Changed", "ChildAdded", "ChildRemoved", "AncestryChanged", "DescendantAdded", "DescendantRemoving", "Destroying", "AttributeChanged" },
 }
 local EVENT_NAMES = {}
 for _, list in EVENTS do
@@ -63,6 +92,7 @@ local function eventAllowed(real, name)
 	return false
 end
 
+local sharedRoot -- assigned below; ReplicatedStorage hands it out
 local wrap
 local Methods = {}
 function Methods.Destroy(p)
@@ -82,13 +112,21 @@ function Methods.GetDescendants(p)
 	end
 	return out
 end
+-- (the shared code lives in a file tree, not in instances: ReplicatedStorage hands it out by name)
+local function sharedFrom(p, name)
+	return name == "LifeSim" and realOf[p].ClassName == "ReplicatedStorage" and sharedRoot or nil
+end
 function Methods.FindFirstChild(p, name)
-	return wrap(realOf[p]:FindFirstChild(name))
+	return sharedFrom(p, name) or wrap(realOf[p]:FindFirstChild(name))
 end
 function Methods.FindFirstChildOfClass(p, cls)
 	return wrap(realOf[p]:FindFirstChildOfClass(cls))
 end
 function Methods.WaitForChild(p, name)
+	local shared = sharedFrom(p, name)
+	if shared then
+		return shared
+	end
 	local c = realOf[p]:FindFirstChild(name)
 	assert(c, "WaitForChild would hang forever: " .. tostring(name))
 	return wrap(c)
@@ -121,6 +159,37 @@ function Methods.GetPropertyChangedSignal(p, prop)
 		local _ = real[prop] -- validates the property exists
 	end
 	return Signal.new()
+end
+-- (lune has no PivotTo / GetPivot: a model is moved by its root, and every part with it)
+local function pivotRoot(real)
+	local ok, primary = pcall(function()
+		return real.PrimaryPart
+	end)
+	if ok and primary then
+		return primary
+	end
+	if real:IsA("BasePart") then
+		return real
+	end
+	return real:FindFirstChildWhichIsA("BasePart", true)
+end
+function Methods.GetPivot(p)
+	local root = pivotRoot(realOf[p])
+	return if root then root.CFrame else roblox.CFrame.new()
+end
+function Methods.PivotTo(p, cf)
+	local real = realOf[p]
+	local root = pivotRoot(real)
+	local from = if root then root.CFrame else nil
+	local parts = real:GetDescendants()
+	if real:IsA("BasePart") then
+		table.insert(parts, real)
+	end
+	for _, d in parts do
+		if d:IsA("BasePart") then
+			d.CFrame = if from then cf * from:ToObjectSpace(d.CFrame) else cf
+		end
+	end
 end
 function Methods.ClearAllChildren(p)
 	realOf[p]:ClearAllChildren()
@@ -278,6 +347,12 @@ meta.__newindex = function(p, key, value)
 		callbacks[p] = value
 		return
 	end
+	if key == "OnInvoke" then
+		-- (a BindableFunction's callback: kept here, offline has no engine to call it)
+		assert(real:IsA("BindableFunction"), "OnInvoke on a non-BindableFunction")
+		callbacks[p] = value
+		return
+	end
 	if key == "Parent" and Loader.isNode(value) then
 		Loader.attach(value, real.Name, p)
 		return
@@ -378,7 +453,6 @@ localPlayer.Parent = dm:GetService("Players")
 local playerGui = roblox.Instance.new("PlayerGui")
 playerGui.Parent = localPlayer
 
-local sharedRoot -- assigned below; the ReplicatedStorage stub hands it out
 
 local services = {}
 local function service(name: string)
@@ -387,15 +461,8 @@ local function service(name: string)
 	end
 	local s
 	if name == "ReplicatedStorage" then
-		s = {
-			WaitForChild = function(_, child)
-				assert(child == "LifeSim", "unexpected ReplicatedStorage child " .. tostring(child))
-				return sharedRoot
-			end,
-			FindFirstChild = function(_, child)
-				return if child == "LifeSim" then sharedRoot else nil
-			end,
-		}
+		-- a real one (the server keeps folders there), with LifeSim handed out from the file tree
+		s = wrap(dm:GetService("ReplicatedStorage"))
 	elseif name == "TextService" then
 		s = {
 			FilterStringAsync = function(_, text, userId, context)
@@ -513,6 +580,14 @@ Loader.globals = {
 	NumberSequence = roblox.NumberSequence,
 	NumberSequenceKeypoint = roblox.NumberSequenceKeypoint,
 	NumberRange = roblox.NumberRange,
+	Rect = roblox.Rect,
+	-- (physics queries: the city's server code builds these; nothing here is solid)
+	RaycastParams = { new = function()
+		return {}
+	end },
+	OverlapParams = { new = function()
+		return {}
+	end },
 	Enum = roblox.Enum,
 	Font = roblox.Font,
 	Random = RandomStub,
@@ -1894,473 +1969,11 @@ ucase("Integration: real server + client app, several lives", function()
 end, 600000)
 
 -- ── the City pack: v0.5 screens and whole lives through the real server and client ──
+-- (the old pack's flow, its intro, mode cards, sins and creator, went with the old game: BitLeveling's
+-- title, creator and lives are driven through the real server and client by tests/title_check,
+-- tests/live_ui_check and tests/buttons_check)
 if CITY then
-	case("City: intro, start menu, creator with eras, panels, names, menu, mod menu, lives", function()
-		local Server = Loader.require(serverRoot)
-		Server.start()
-		local App = Loader.require(clientRoot.App)
-		App.start()
-		local actx = App.ctx
-		assert(actx and actx.actions, "App.ctx missing")
-		local gui = wrap(playerGui)
-		local function frames(n: number)
-			for _ = 1, n do
-				task.wait()
-			end
-		end
-		local function settle()
-			local spins = 0
-			while (actx.state.busy or actx.state.applying) and spins < 800 do
-				spins += 1
-				task.wait()
-			end
-			frames(3)
-		end
-		local function find(name: string)
-			for _, d in gui:GetDescendants() do
-				if d.Name == name then
-					return d
-				end
-			end
-			return nil
-		end
-		local function press(name: string): boolean
-			for _, d in gui:GetDescendants() do
-				if d:IsA("TextButton") and d.Name == name then
-					local sig = signalsOf[d] and signalsOf[d].Activated
-					if sig then
-						sig:Fire()
-						return true
-					end
-				end
-			end
-			return false
-		end
-		local function clickFirstChoice(): boolean
-			local modal = gui:FindFirstChild("LifeSimModal")
-			if not modal then
-				return false
-			end
-			local best, bestOrder = nil, math.huge
-			for _, d in modal:GetDescendants() do
-				if d:IsA("TextButton") and d.Name == "Choice" and d.TextTransparency == 0 then
-					local sig = signalsOf[d] and signalsOf[d].Activated
-					if sig and d.LayoutOrder < bestOrder then
-						best, bestOrder = sig, d.LayoutOrder
-					end
-				end
-			end
-			if not best then
-				return false
-			end
-			best:Fire()
-			for _, d in modal:GetDescendants() do
-				if d:IsA("TextButton") and d.Name == "Approach" then
-					local holder = d.Parent and d.Parent.Parent
-					if holder and holder.Visible then
-						signalsOf[d].Activated:Fire()
-						break
-					end
-				end
-			end
-			return true
-		end
-
-		-- first join: the intro plays, then the start menu
-		frames(10)
-		assert(find("Intro"), "the intro should play on first join")
-		assert(press("SkipIntro"), "no skip button on the intro")
-		frames(60)
-		assert(actx.state.meta.flags and actx.state.meta.flags.seenIntro, "seenIntro was not saved")
-		assert(find("StartMenu"), "the start menu should follow the intro")
-
-		-- the mode select: a card per mode, Kindred locked until earned
-		assert(find("Mode_city") and find("Mode_agent") and find("Mode_kindred"), "mode cards missing from the start menu")
-		assert(not find("Mode_fixer"), "v0.18: Fixer's Road (start at 18) is off the start menu")
-		assert(not (actx.state.meta.modes or {}).kindred, "Kindred should start locked")
-		-- the creator (v0.8): one screen. The character on a stage, tabs of looks, sins, BE BORN.
-		assert(press("Mode_city"), "the City mode card isn't a button")
-		frames(20)
-		assert(find("QuickStart") and find("QuickStart").Visible, "the creator should open")
-		assert(find("Stage") and find("FirstName"), "the creator should show the character and a name box")
-		assert(find("Tab_looks") and find("Tab_outfit") and find("Tab_when") and find("Tab_sins"), "creator tabs missing")
-		assert(not find("Tab_weapon"), "v0.9: weapons are found in a life, not picked in the creator")
-		assert(not find("Build_tremor") and not find("Origin_backstreets_family"), "builds and origins are rolled now, not picked")
-		assert(find("Identity_backstreets_kid") and not find("Identity_office_fixer") and not find("Identity_kindred"), "v0.9: quick looks are civilian (no faction costumes)")
-		assert(press("Identity_backstreets_kid"), "an identity card isn't a button")
-		frames(5)
-		-- clothes: nothing an organisation issues is on offer
-		assert(press("Tab_outfit"), "no Clothes tab in the creator")
-		frames(5)
-		for _, d in find("QuickStart"):GetDescendants() do
-			if d:IsA("TextButton") and d.Name == "LookOption" then
-				local t = string.upper(d.Text)
-				assert(not string.find(t, "(ZWEI)", 1, true) and not string.find(t, "(THUMB)", 1, true) and not string.find(t, "L CORP AGENT", 1, true), "a uniform is on offer in the creator: " .. d.Text)
-			end
-		end
-		assert(press("RandomLook"), "no Random button on the stage")
-		frames(5)
-		-- When: the age to be born into (or let the City decide)
-		assert(press("Tab_when"), "no When tab")
-		frames(10)
-		assert(find("Era_any") and find("Era_wings") and find("Era_twilight") and find("Era_library") and find("Era_after"), "the four ages (and 'let the City decide') should be on the When tab")
-		assert(press("Era_after"), "an age card isn't a button")
-		frames(5)
-		assert(press("Era_any"), "'Let the City decide' isn't a button")
-		frames(5)
-		-- the Talent tab: nobody picks their sins any more; the talent and its rerolls are here
-		assert(press("Tab_sins"), "no Talent tab")
-		frames(10)
-		assert(not find("Sin_wrath"), "v0.9: sins are dealt at birth, not picked")
-		settle()
-		frames(10)
-		local t0 = actx.state.talent
-		assert(t0.talent and t0.talent.id, "no pending talent")
-		assert(t0.talent.affinityName ~= nil, "talents should show their sin")
-		assert(find("Talent") and find("TalentName"), "the talent card is missing on the Sins tab")
-		assert(find("TalentChip"), "the footer should show the talent")
-		assert((t0.free or 0) > 0, "new players should have free rerolls")
-		assert(t0.odds and #t0.odds >= 5, "talent odds missing")
-		local oddsSum = 0
-		for _, o in t0.odds do
-			oddsSum += o.percent
-		end
-		assert(math.abs(oddsSum - 100) < 0.01, "talent odds should add up to 100% (got " .. oddsSum .. ")")
-		assert(press("Reroll"), "no Reroll on the talent card")
-		settle()
-		frames(40)
-		assert(actx.state.talent.free == t0.free - 1, "a free reroll should be used")
-		assert(find("BeBorn"), "no Be born button")
-		-- the guidebook
-		local guide = nil
-		actx.actions.loadGuide(function(g)
-			guide = g
-		end)
-		settle()
-		assert(guide and guide.sections and #guide.sections >= 8, "the guidebook should have its sections")
-		local secs = {}
-		for _, sec in guide.sections do
-			secs[sec.id] = #sec.entries
-		end
-		assert((secs.talents or 0) >= 20 and (secs.gear or 0) >= 20 and (secs.careers or 0) >= 20 and (secs.start or 0) >= 6, "guidebook pages look empty")
-		actx.actions.openGuide("fights")
-		frames(10)
-		assert(find("Search"), "the guidebook has no search box")
-
-		-- a life born in the age of the Wings: family, District and side are rolled, the talent
-		-- is the one shown; picked traits and styles are ignored (styles are found in play)
-		local pendingTalent = actx.state.talent.talent.id
-		task.spawn(function()
-			actx.actions.newLife("backstreets_family", "Yuri", "d12", nil, { traits = { "steady_mind", "cold_reader" }, style = "rupture", alloc = { mind = 5, health = 5 }, era = "wings" })
-		end)
-		local sawReveal, sawCanto = false, false
-		for _ = 1, 4000 do
-			if find("BirthReveal") then
-				sawReveal = true
-			end
-			if find("CantoCard") then
-				sawCanto = true
-			end
-			if actx.state.life and actx.state.life.alive and not actx.state.cinema and not actx.state.busy and not actx.state.applying and not find("BirthReveal") then
-				break
-			end
-			task.wait()
-		end
-		assert(sawReveal, "the birth reveal should play")
-		assert(sawCanto, "Canto I should play after the reveal")
-		settle()
-		local life = actx.state.life
-		assert(life and life.alive, "life did not start")
-		assert(life.talent and life.talent.id == pendingTalent, "the life should be born with the talent shown in the creator")
-		assert(actx.state.talent and actx.state.talent.talent, "a fresh talent should be rolled for the next life")
-		assert(life.year >= 939 and life.year <= 945, "a life born in the Age of L Corp should start near 942 (got " .. tostring(life.year) .. ")")
-		assert(life.origin and life.origin.name, "the life should know the family it was born into")
-		assert(life.style == nil or life.style.id == nil, "a new life shouldn't have a fighting style yet")
-		local have = {}
-		for _, t in life.traits or {} do
-			have[t.name] = true
-		end
-		assert(not have["Steady Mind"], "picked traits should be ignored (no builds in the creator)")
-		assert(life.chapter and life.chapter.word == "Canto", "the life should be in Canto I")
-
-		-- the quick tour runs once after the first life starts
-		frames(150)
-		if find("TutorialCard") then
-			assert(press("NextStep"), "no Next on the tour")
-			frames(5)
-			assert(press("SkipTutorial"), "no Skip on the tour")
-			frames(10)
-		end
-		assert(actx.state.meta.flags.tutorialDone, "tutorialDone was not saved")
-
-		-- the full join cinematic (cold open, montage, title) runs to the end by itself and
-		-- hands over to the mode select, with Continue on top for the life being lived
-		actx.actions.playIntro(true)
-		frames(5)
-		assert(find("Intro"), "the full intro should play again from the menu")
-		local sawCard = false
-		for _ = 1, 3000 do
-			if not find("Intro") then
-				break
-			end
-			if find("Card") then
-				sawCard = true
-			end
-			task.wait()
-		end
-		assert(not find("Intro"), "the full intro should end on its own")
-		assert(sawCard, "the montage cards should show")
-		frames(10)
-		assert(find("StartMenu"), "the mode select should follow the intro")
-		assert(press("Continue"), "the mode select should offer Continue for a living life")
-		frames(10)
-
-		-- side panels, the menu and settings
-		actx.actions.openLorePanel()
-		frames(5)
-		actx.actions.openCityPanel()
-		frames(5)
-		assert(find("Side"), "side panel missing")
-		actx.actions.openMenu()
-		frames(5)
-		actx.actions.setSetting("musicVolume", 0.3)
-		actx.actions.setSetting("uiScale", "big")
-		settle()
-		assert(actx.state.meta.settings and actx.state.meta.settings.musicVolume == 0.3, "music volume did not save")
-		assert(actx.state.meta.settings.uiScale == "big", "UI size did not save")
-
-		-- family names: a roll (new players have some), and the sheet
-		local rolled = nil
-		actx.actions.loadSurnames(function() end)
-		actx.actions.surnameRoll(function(res)
-			rolled = res
-		end)
-		settle()
-		assert(rolled and rolled.ok, "surname roll failed: " .. tostring(rolled and rolled.error))
-		actx.actions.openSurnames()
-		frames(5)
-
-		-- the lore archive
-		local codex = nil
-		actx.actions.loadCodex(function(c)
-			codex = c
-		end)
-		settle()
-		assert(codex ~= nil, "the archive did not load")
-
-		-- the mod menu (Studio counts as an admin, like the whitelisted id)
-		assert(actx.state.isAdmin, "Studio should count as an admin")
-		actx.actions.openAdmin()
-		frames(5)
-		local res = nil
-		local function admin(payload)
-			res = nil
-			actx.actions.adminCall(payload, function(r)
-				res = r
-			end)
-			settle()
-			assert(res and res.ok, "admin " .. payload.op .. " failed: " .. tostring(res and res.error))
-		end
-		local uid = Loader.globals.localPlayer.UserId
-		admin({ op = "__state" })
-		admin({ op = "world", id = "night_in_backstreets" })
-		admin({ op = "world", id = "night_in_backstreets", on = false })
-		admin({ op = "daily", id = pack.daily.order[1] })
-		admin({ op = "stat", target = uid, stat = "strength", value = 70 })
-		admin({ op = "rolls", target = uid, amount = 3 })
-		-- forcing an event waits until the open decision is made
-		local guard = 0
-		while actx.state.life.pending and guard < 20 do
-			guard += 1
-			clickFirstChoice()
-			settle()
-		end
-		admin({ op = "event", target = uid, id = "core_debt_collector" })
-		settle()
-		assert(actx.state.life.pending, "the forced event should be on screen")
-
-		-- the store (open in the City: Config.store.sellInFanPacks); Studio test purchases
-		assert(actx.info.storeOpen, "the store should be open")
-		local storeList = nil
-		actx.actions.loadStore(function(list)
-			storeList = list
-		end)
-		settle()
-		assert(storeList and #storeList > 0, "the store catalog didn't load")
-		local function buy(key: string)
-			local item = nil
-			for _, it in storeList do
-				if it.key == key then
-					item = it
-				end
-			end
-			assert(item, "no store item " .. key)
-			actx.actions.buyItem(item, function(updated)
-				storeList = updated or storeList
-			end)
-			settle()
-		end
-		-- Lunacy: bought with Robux (a test purchase in Studio), then spent in game
-		local lunacyBefore = actx.state.meta.lunacy or 0
-		buy("lunacy_700")
-		assert((actx.state.meta.lunacy or 0) == lunacyBefore + 700, "700 Lunacy should arrive")
-		local function spend(key: string)
-			buy(key) -- opens the confirm prompt
-			frames(5)
-			assert(press("PromptButton2"), "no Spend button on the confirm prompt")
-			settle()
-			frames(5)
-		end
-		local rollsBefore = actx.state.meta.rolls or 0
-		local lunacyMid = actx.state.meta.lunacy
-		spend("rolls_3")
-		assert((actx.state.meta.rolls or 0) == rollsBefore + 3, "3 family-name rolls should arrive")
-		assert(actx.state.meta.lunacy == lunacyMid - 40, "3 rolls should cost 40 Lunacy")
-		spend("premium_1")
-		assert((actx.state.meta.premiumRolls or 0) >= 1, "a Rare-or-better roll should arrive")
-		-- a Rare-or-better talent reroll, paid in Lunacy
-		local before = actx.state.meta.lunacy
-		local rerolled = nil
-		actx.actions.talentReroll(true, true, function(st, rolled)
-			rerolled = rolled
-		end)
-		settle()
-		assert(rerolled and rerolled.rank >= 3, "a Rare-or-better reroll landed " .. tostring(rerolled and rerolled.tier))
-		assert(actx.state.meta.lunacy == before - actx.state.talent.premiumCost, "the Rare+ reroll should cost Lunacy")
-		if actx.state.surnames and actx.state.surnames.pending then
-			actx.actions.surnameKeep(false, function() end)
-			settle()
-		end
-		local premium = nil
-		actx.actions.surnameRoll(function(res)
-			premium = res
-		end, true)
-		settle()
-		assert(premium and premium.ok and premium.rolled, "premium roll failed: " .. tostring(premium and premium.error))
-		assert(premium.rolled.tier == "rare" or premium.rolled.tier == "epic" or premium.rolled.tier == "legendary", "a Rare-or-better roll landed " .. tostring(premium.rolled.tier))
-		if actx.state.surnames and actx.state.surnames.pending then
-			actx.actions.surnameKeep(true, function() end)
-			settle()
-		end
-		-- a boost works on the life being lived
-		admin({ op = "stat", target = uid, stat = "health", value = 20 })
-		spend("boost_heal")
-		assert(actx.state.life.stats.health >= 55, "Second Wind should heal (health " .. tostring(actx.state.life.stats.health) .. ")")
-		-- a pass: three traits in the next life
-		buy("pass_trait")
-		assert(actx.state.meta.perks and actx.state.meta.perks.extraTrait, "the Extra Trait pass didn't stick")
-		-- the Bloodline pass opens the Kindred mode
-		buy("pass_bloodline")
-		assert(actx.state.meta.modes and actx.state.meta.modes.kindred, "the Bloodline pass should unlock Kindred")
-		task.spawn(function()
-			actx.actions.newLife("backstreets_family", "Mira", nil, nil, { era = "twilight" })
-		end)
-		for _ = 1, 4000 do
-			if actx.state.life and actx.state.life.first == "Mira" and not actx.state.cinema and not actx.state.busy and not actx.state.applying then
-				break
-			end
-			task.wait()
-		end
-		settle()
-		local perkLine = actx.state.life.perkTrait ~= nil
-		assert(perkLine, "the Extra Trait pass should give a random trait at birth")
-		-- the mod menu can make someone a Bloodfiend
-		while actx.state.life.pending do
-			clickFirstChoice()
-			settle()
-		end
-		admin({ op = "form", target = uid, id = "bloodfiend" })
-		settle()
-		assert(actx.state.life.form and actx.state.life.form.id == "bloodfiend", "admin form op didn't turn the life")
-
-		-- now live: events, fights (statuses) and quick checks through the real UI
-		local deaths, years, choices, activities, battles = 0, 0, 0, 0, 0
-		-- (v0.18) a card can start a boss battle; this loop plays cards, not battles, so it leaves
-		-- one the way a player can (the last move is Get out), then presses Continue. Before, the
-		-- loop spun on a life stuck in its battle until it ran out of turns.
-		local function leaveBattle(): boolean
-			local l = actx.state.life
-			if not (l and l.alive and (l.battle or actx.state.battleOpen)) then
-				return false
-			end
-			battles += 1
-			for _ = 1, 30 do
-				local last, lastN = nil, 0
-				for _, d in gui:GetDescendants() do
-					if d:IsA("TextButton") then
-						local n = tonumber(string.match(d.Name, "^Move_(%d+)$"))
-						if n and n > lastN and signalsOf[d] then
-							last, lastN = d, n
-						end
-					end
-				end
-				if last then
-					signalsOf[last].Activated:Fire()
-					settle()
-				end
-				for _, d in gui:GetDescendants() do
-					if d:IsA("TextButton") and d.Name == "Continue" and signalsOf[d] then
-						signalsOf[d].Activated:Fire()
-						settle()
-						break
-					end
-				end
-				local now = actx.state.life
-				if not (now and now.alive and (now.battle or actx.state.battleOpen)) then
-					break
-				end
-			end
-			return true
-		end
-		for _ = 1, 2500 do
-			settle()
-			leaveBattle()
-			local l = actx.state.life
-			if not l.alive then
-				deaths += 1
-				local lantern = actx.state.meta.lanterns[1]
-				assert(lantern and lantern.id == l.id, "death did not produce a book")
-				actx.actions.releaseLantern(lantern.id)
-				if deaths >= 2 then
-					break
-				end
-				if l.heirs and #l.heirs > 0 then
-					actx.actions.continueHeir(l.heirs[1].id)
-				else
-					actx.actions.newLife("street_orphan", "", nil, nil, { era = "after", style = "tremor", traits = { "rat_smart" } })
-				end
-				settle()
-				assert(actx.state.life.alive, "the next life did not start")
-			elseif l.pending then
-				assert(clickFirstChoice(), "pending event but no choice on screen")
-				choices += 1
-			elseif l.run then
-				-- (v0.18) an expedition a random activity started: its stages are cards too. Before,
-				-- this loop never played them, and the life sat in its expedition, unable to age.
-				if not clickFirstChoice() then
-					actx.actions.openRun()
-					settle()
-					clickFirstChoice()
-				end
-				choices += 1
-			else
-				for _, a in l.activities do
-					if a.enabled and math.random() < 0.4 then
-						actx.actions.doActivity(a.id)
-						activities += 1
-						break
-					end
-				end
-				settle()
-				if not actx.state.life.pending and actx.state.life.alive then
-					actx.actions.ageUp()
-					years += 1
-				end
-			end
-		end
-		print(string.format("      City: %d years, %d choices, %d activities, %d deaths, %d boss battles left, %d remote calls", years, choices, activities, deaths, battles, remoteCalls))
-		assert(deaths >= 1, "nobody died")
-	end, 900000)
+	print("  skip  City: the old pack's flow  (see title_check, live_ui_check, buttons_check)")
 end
 
 local failed = 0
