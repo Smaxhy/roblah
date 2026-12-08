@@ -284,16 +284,24 @@ function App.start()
 	}, { Kit.list(6, nil, Enum.HorizontalAlignment.Center) })
 	local function toast(text: string)
 		text = string.upper(text)
+		-- (as wide as its words, but never wider than the column: a long one wraps instead of
+		-- running off a phone's edges)
+		local maxW = math.max(200, toastColumn.Size.X.Offset - 24)
+		local natural = #text * 8.4
+		pcall(function()
+			natural = game:GetService("TextService"):GetTextSize(text, 14, Enum.Font.GothamMedium, Vector2.new(4000, 100)).X
+		end)
 		local t = new("TextLabel", {
 			BackgroundColor3 = C.panelHi,
-			Size = UDim2.new(0, 0, 0, 36),
-			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.new(0, math.min(maxW, math.ceil(natural) + 36), 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			Text = text,
+			TextWrapped = true,
 			FontFace = F.uiMedium,
 			TextSize = 14,
 			TextColor3 = C.text,
 			Parent = toastBox,
-		}, { Kit.corner(2), Kit.padding(0, 16, 0, 16), Kit.stroke(C.accent, 1, 0.3) })
+		}, { Kit.corner(2), Kit.padding(9, 16, 9, 16), Kit.stroke(C.accent, 1, 0.3), new("UISizeConstraint", { MinSize = Vector2.new(0, 36) }) })
 		-- (UI/Motion) in with a little pop, out the same way as everything else
 		Motion.enter(t, 0.9)
 		task.delay(2.4, function()
