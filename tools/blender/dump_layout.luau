@@ -780,6 +780,97 @@ if table.find(process.args, "sheets") then
 	return
 end
 
+-- `-- hatfit`: the fit of what's worn on the head over the haircuts, on the round head ->
+-- out/hatfit.json (tools/blender/preview.py hatfit): every headwear (Looks.HEADWEAR), the pieces of
+-- Looks.EXTRAS worn on the head or the face, and the head, face and hair-jewel accessories, each over
+-- the haircuts asked. HATFIT_CUTS=a,b picks the haircuts (default: the kit's sculpted ones; with
+-- NOKIT=1, one of each block style), HATFIT_HATS=a,b some pieces (an extra's id, or an accessory's),
+-- HATFIT_OUT another path. Only the parts round the head and shoulders are written.
+if table.find(process.args, "hatfit") then
+	local Accessories = Loader.require(shared.Hunter.Accessories)
+	local NOKIT = process.env.NOKIT == "1"
+	local cuts = {}
+	for id in string.gmatch(process.env.HATFIT_CUTS or "", "[%w_]+") do
+		local h = Looks.find("HAIR", id) or Looks.find("HAIR", tonumber(id))
+		if h then
+			table.insert(cuts, h)
+		end
+	end
+	if #cuts == 0 then
+		local seen = {}
+		for _, h in Looks.HAIR do
+			if (if NOKIT then not seen[h.fallback or ""] and h.fallback ~= "none" else h.kit ~= nil) then
+				seen[h.fallback or ""] = true
+				table.insert(cuts, h)
+			end
+		end
+	end
+	-- what's worn on the head: the headwear, the extras on the head or face, the accessories
+	local HEAD_EXTRAS = { glasses = true, round_glasses = true, shades = true, monocle = true, visor = true, eyepatch = true, mask = true, medical = true, half_mask = true, demon_mask = true, face_veil = true, respirator = true, headband = true, cap = true, beanie = true, earpiece = true, headset = true, earrings = true, crystal_earring = true, ear_cuffs = true, bandage = true, nose_band = true }
+	local hats = { { kind = "bare", id = "none", name = "Bare head" } }
+	for _, hw in Looks.HEADWEAR do
+		if hw.id ~= "none" then
+			table.insert(hats, { kind = "headwear", id = hw.id, name = hw.name })
+		end
+	end
+	for _, e in Looks.EXTRAS do
+		if HEAD_EXTRAS[e.id] then
+			table.insert(hats, { kind = "extra", id = e.id, name = e.name })
+		end
+	end
+	for _, a in Accessories.list do
+		if a.spot == "head" or a.spot == "face" or a.spot == "ear" then
+			table.insert(hats, { kind = "accessory", id = a.id, name = a.name })
+		end
+	end
+	local want = {}
+	for id in string.gmatch(process.env.HATFIT_HATS or "", "[%w_]+") do
+		want[id] = true
+	end
+	if next(want) then
+		local some = {}
+		for _, h in hats do
+			if want[h.id] then
+				table.insert(some, h)
+			end
+		end
+		hats = some
+	end
+	local out = { kit = not NOKIT, cuts = {}, hats = hats, rigs = {} }
+	local dyes = { "jet", "chestnut", "blonde", "silver", "red", "dark_brown", "auburn", "platinum" }
+	for i, h in cuts do
+		table.insert(out.cuts, { id = h.id, name = h.name, kit = h.kit, fallback = h.fallback, dye = dyes[(i - 1) % #dyes + 1] })
+	end
+	for _, hat in hats do
+		for i, h in cuts do
+			local look = { hair = h.id, hairDye = out.cuts[i].dye, face = "calm", eyes = "brown", skin = "light", top = "tee", topColor = "slate", trim = "royal", armor = "none" }
+			if hat.kind == "headwear" then
+				look.headwear = hat.id
+			elseif hat.kind == "extra" then
+				look.extra = hat.id
+			elseif hat.kind == "accessory" then
+				look.accessories = { hat.id }
+			end
+			local m = R6Rig.build(look, { weapon = false, smooth = NOKIT, kit = not NOKIT, face = if NOKIT then "parts" else "gui" })
+			local origin = m.PrimaryPart.CFrame
+			local parts = {}
+			for _, p in rigParts(m) do
+				if p.cf[2] > 0.2 then
+					table.insert(parts, p)
+				end
+			end
+			table.insert(out.rigs, { hat = hat.id, cut = h.id, name = hat.name .. " · " .. h.name, parts = parts, face = faceOf(m, origin) })
+		end
+	end
+	if not fs.isDir("tools/blender/out") then
+		fs.writeDir("tools/blender/out")
+	end
+	local path = process.env.HATFIT_OUT or "tools/blender/out/hatfit.json"
+	fs.writeFile(path, serde.encode("json", out, false))
+	print(string.format("wrote %s: %d pieces over %d haircuts (%d heads, %s)", path, #hats, #cuts, #out.rigs, if NOKIT then "as parts" else "with the kit"))
+	return
+end
+
 -- `-- looks`: the characters as the class lineups and the face close-ups show them -> out/looks.json
 -- (tools/blender/preview.py lineups | faces): every class from E-rank to S-rank in the outfit
 -- "wear my class" gives at that rank, weapon in hand; and heads with every expression and haircut
