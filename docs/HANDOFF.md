@@ -216,7 +216,8 @@ it again from the brief below.
 
 | Stream | Status | Brief (enough to restart it) |
 |---|---|---|
-| (none right now) | | Everything started has been merged. Section 7 is what's left. |
+| UI polish pass | running | Re-render every screen at PC and phone (`tools/ui/screens`), look at each and fix layout faults: clipped or overlapping text, panels off-screen, tap targets too small, empty states, raw tokens, spacing; the creator's Basic shelf below the fold on phone. Only `client/UI/*`, `tools/ui/*` and UI tests. |
+| Hats and hair on the round head | running | Audit every haircut under every hat, helm, hood, mask and crown on the round head; tuck hair under brims (hide or trim the hair above the brim line per headwear) instead of resizing hats; rounder fur-hat flaps; brows readable under fringes; a structural test in the look checks. Only `Hunter/R6Rig.luau`, `Looks.luau`, `Accessories.luau`, the Blender preview tools and the look tests. |
 
 ---
 
