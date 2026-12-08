@@ -183,14 +183,14 @@ function Expedition.list(sim, life)
 	return out
 end
 
-local function tokens(lives, champion)
+local function tokens(sim, lives, champion)
 	local captain = lives[1]
 	local names = {}
 	for _, l in lives do
 		table.insert(names, l.first)
 	end
 	return {
-		crew = if #lives > 1 then "your crew" else "you",
+		crew = if #lives > 1 then sim:say("your crew") else "you",
 		crewNames = table.concat(names, ", "),
 		champion = if champion then champion.first else captain.first,
 	}
@@ -222,7 +222,7 @@ local function crewSides(sim, lives, spec, approachId)
 	local assist = math.min(MAX_ASSIST, math.max(0, alive - 1))
 	if assist > 0 then
 		player.coins += assist
-		player.name = champ.first .. " & crew"
+		player.name = champ.first .. sim:say(" & crew")
 	end
 	return player, foe, champ
 end
@@ -249,12 +249,12 @@ end
 function Expedition.start(sim, lives, id: string, opts: any?)
 	local def = Expedition.def(sim, id)
 	if not def then
-		return nil, "No such expedition."
+		return nil, sim:say("No such expedition.")
 	end
 	local crewMin = (def.crew and def.crew.min) or 1
 	local crewMax = (def.crew and def.crew.max) or 1
 	if #lives < crewMin then
-		return nil, "Needs a crew of at least " .. crewMin .. "."
+		return nil, sim:say("Needs a crew of at least ") .. crewMin .. "."
 	end
 	if #lives > crewMax then
 		return nil, if crewMax == 1 then "This one is for one person." else ("At most " .. crewMax .. " can go.")
@@ -286,7 +286,7 @@ function Expedition.start(sim, lives, id: string, opts: any?)
 	end
 	-- (v0.12) linked friends see it too: setting out, each fight, how it ended
 	if lives[1] then
-		sim:news(lives[1], lives[1].first .. " set out on an expedition: " .. sim:render(lives[1], def.name) .. (if #lives > 1 then ", with a crew." else "."))
+		sim:news(lives[1], lives[1].first .. sim:say(" set out on an expedition: ") .. sim:render(lives[1], def.name) .. (if #lives > 1 then sim:say(", with a crew.") else "."))
 	end
 	return run, reports
 end
@@ -317,7 +317,7 @@ function Expedition.view(sim, lives, run)
 	if run.outcome or not stage then
 		return out
 	end
-	local tok = tokens(lives, nil)
+	local tok = tokens(sim, lives, nil)
 	local choices = {}
 	for i, c in stage.choices do
 		local ok, why = crewMeets(sim, lives, c.requires)
@@ -396,7 +396,7 @@ local function finish(sim, lives, run, outcome: string, reports)
 	end
 	for i, l in lives do
 		if l.alive then
-			local tok = tokens(lives, nil)
+			local tok = tokens(sim, lives, nil)
 			if result then
 				Effects.apply(sim, l, result, reports[i], tok)
 			end
@@ -412,16 +412,16 @@ local function finish(sim, lives, run, outcome: string, reports)
 			if outcome == "success" then
 				sim:tally(l, "expeditions")
 				l.flags["done_" .. run.id] = true -- quests can wait on this
-				sim:news(l, l.first .. " came back from " .. sim:render(l, def.name) .. (if #lives > 1 then " with a crew." else "."))
+				sim:news(l, l.first .. " came back from " .. sim:render(l, def.name) .. (if #lives > 1 then sim:say(" with a crew.") else "."))
 			elseif outcome == "fail" then
-				sim:news(l, l.first .. "'s expedition went wrong: " .. sim:render(l, def.name) .. ".")
+				sim:news(l, l.first .. sim:say("'s expedition went wrong: ") .. sim:render(l, def.name) .. ".")
 			else
 				sim:news(l, l.first .. " turned back from " .. sim:render(l, def.name) .. ".")
 			end
 			sim:push(l, reports[i], {
 				kind = "system",
 				tone = if outcome == "success" then "good" elseif outcome == "fail" then "bad" else nil,
-				text = (if outcome == "success" then "Expedition complete: " elseif outcome == "fail" then "Expedition failed: " else "Turned back: ") .. sim:render(l, def.name) .. ".",
+				text = sim:say(if outcome == "success" then "Expedition complete: " elseif outcome == "fail" then "Expedition failed: " else "Turned back: ") .. sim:render(l, def.name) .. ".",
 				celebrate = if outcome == "success" then "expedition" else nil,
 			})
 		end
@@ -437,7 +437,7 @@ end
 function Expedition.choose(sim, lives, run, index: number, approachId: string?)
 	local def = Expedition.def(sim, run.id)
 	if not def or run.outcome then
-		return nil, "This expedition is over."
+		return nil, sim:say("This expedition is over.")
 	end
 	local stage = def.stages[run.stage]
 	local choice = stage and stage.choices[index]
@@ -454,7 +454,7 @@ function Expedition.choose(sim, lives, run, index: number, approachId: string?)
 	end
 	local captain = lives[1]
 	local reports = {}
-	local tok = tokens(lives, nil)
+	local tok = tokens(sim, lives, nil)
 	for i, l in lives do
 		reports[i] = sim.newReport()
 		if l.alive then
@@ -471,7 +471,7 @@ function Expedition.choose(sim, lives, run, index: number, approachId: string?)
 		local player, foe, champ = crewSides(sim, lives, choice.clash, approachId)
 		local res = Clash.resolve(champ, player, foe)
 		clashReport = { won = res.won, rounds = res.rounds, player = res.player, foe = res.foe, stat = choice.clash.stat, approach = approachId }
-		local after = tokens(lives, champ)
+		local after = tokens(sim, lives, champ)
 		for i, l in lives do
 			if l.alive then
 				reports[i].clash = clashReport

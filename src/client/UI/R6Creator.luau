@@ -4,26 +4,23 @@
 
 	Left, a lit stage: the rig on a glowing dais before a curved backdrop, turning slowly; drag
 	to turn it, scroll or pinch to zoom, BODY / FACE to frame it. Along its top: RANK E..S
-	previews any rank (its presence as a ring and motes; the class's gear at it with TRY GEAR or a
-	look that follows its rank), STANCE holds the weapon in its fighting stance (client/PlayerAnim).
-	Under it, the class dice: roll an outfit for any class (or a civilian) and keep your face,
-	skin and hair.
-	Right, the tabs (Looks.TABS):
-		Presets      whole outfits on class shelves (Fighter .. Healer from E-rank to S-rank,
-		             Association, Guild, Civilian, Iconic), each card a little live preview; and
-		             BASIC first: simple mixes of what the game's people wear (Hunter/Wardrobe),
-		             a few for each class and some civilians, with a SHUFFLE for new ones
-		Body, Face, Head, Outfit, Gear
-		             every option; each piece is followed by its own colour swatches
+	previews any rank (its presence as a ring and motes, never other clothes), STANCE holds the
+	weapon in its fighting stance (client/PlayerAnim).
+	Right, the tabs (Looks.TABS, without its Presets): clothes are picked one piece at a time,
+	and nothing puts on a whole outfit in one click.
+		Body & Face, Hair, Outfit, Gear by Class
+		             every option; each piece is followed by its own colour swatches (the gear's
+		             armour grouped by class and rank, each piece a pick of its own)
+		Colours      every colour on one page
 		Accessories  eight slots (head, face, neck, ears, wrists, hands, waist, back), by class with
 		             their grade: rings, earrings, pendants, belts, bracers, gloves, masks, goggles,
 		             circlets, capes, cloaks, wings (up to six at once; picking one looks at it,
 		             and a slot of head, face or ears frames the face)
-		Colours      every colour on one page
-	Along the bottom: WEAR MY CLASS (your class's outfit at your rank), UNDO, RANDOM, SAVE.
+	Along the bottom: UNDO, RANDOM (a new face and a basic outfit, Hunter/Wardrobe), SAVE, CLOSE.
+	A new character already wears a basic outfit (server/HunterLive deals it).
 
-		Creator.open(gui, call, R6Rig, opts?)   opts.tab / opts.cat / opts.slot open on a tab, a shelf
-		                                        ("basic" too), a slot
+		Creator.open(gui, call, R6Rig, opts?)   opts.tab / opts.slot open on a tab, a slot; opts.cat
+		                                        (a class) the accessories made for it
 		Creator.close()
 	Server calls (unchanged): r6Get -> { look, rank, class? }, r6Save { look }, r6Hair { id }.
 ]]
@@ -105,7 +102,9 @@ end
 
 local SWATCH_LISTS = { SKIN = true, PALETTE = true, EYES = true, HAIR_DYES = true, EYE_GLOW = true }
 local TOP_GROUPS = { "Everyday", "Coats", "Uniforms", "Robes", "Combat", "Traditional" }
-local KEEP = { "skin", "face", "eyes", "brows", "hair", "hairDye", "build", "marks" } -- (who you are: the class dice keep it)
+-- fields the creator never offers: the gear tier ("my class's gear at my rank") is a whole set
+-- in one pick
+local NOT_OFFERED = { gear = true }
 
 function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, opts: any?)
 	Creator.close()
@@ -113,7 +112,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
 	local Looks = require(Shared:WaitForChild("Hunter"):WaitForChild("Looks"))
 	local Accessories = Looks.Accessories
-	-- (the Basic shelf's mixes: Hunter/Wardrobe, if it's there)
+	-- (RANDOM's outfit: a basic mix from Hunter/Wardrobe, if it's there)
 	local okW, Wardrobe = pcall(function()
 		return require(Shared:WaitForChild("Hunter"):WaitForChild("Wardrobe") :: any)
 	end)
@@ -122,22 +121,34 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	local hairCache = ReplicatedStorage:WaitForChild("HunterHairCache", 5)
 
+	-- the tabs: Looks.TABS without its Presets, and no field that wears a whole set
+	local TABS = {}
+	for _, t in Looks.TABS do
+		if not t.presets then
+			local fields = {}
+			for _, f in t.fields or {} do
+				if not NOT_OFFERED[f] then
+					table.insert(fields, f)
+				end
+			end
+			table.insert(TABS, { id = t.id, name = t.name, accessories = t.accessories, fields = fields })
+		end
+	end
+
 	-- ── state ──
 	local look = Looks.clean(nil)
 	local savedLook = look
 	local history: { any } = {}
 	local myRank, myClass = 0, nil
-	local currentTab = Looks.TABS[1]
-	for _, t in Looks.TABS do
+	local currentTab = TABS[1]
+	for _, t in TABS do
 		if t.id == opts.tab then
 			currentTab = t
 		end
 	end
-	local presetCat = if opts.cat == "basic" and Wardrobe then "basic" elseif opts.cat and Looks.find("CATEGORIES", opts.cat) then opts.cat else "fighter"
 	local accClass = if opts.cat and table.find(Accessories.CLASSES, opts.cat) then opts.cat else "all"
 	local accSlot: string? = if opts.slot and Accessories.slotInfo(opts.slot) then opts.slot else nil
-	local wornPreset: string? = nil
-	local basicSeed = 1
+	local randomSeed = math.random(1, 1000000)
 	local function classColor(id: string?): Color3
 		local cls = id and Looks.find("CLASSES", id)
 		return if cls then c3(cls.color) else ACCENT
@@ -172,10 +183,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 
 	-- ── the stage ──
 	local LEFT = 0.5
-	-- (narrow: the stage a little shorter than it once was, so the options panel under it has room
-	-- for a shelf of preset cards above the fold)
-	local STAGE_H = 268
-	local stage = make("Frame", { Name = "Stage", Position = if narrow then UDim2.fromOffset(M, 40) else UDim2.fromOffset(18, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, STAGE_H) else UDim2.new(LEFT, -26, 1, -190), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, frame)
+	-- (PC: the stage down to the buttons; narrow: across the top, the options panel under it)
+	local STAGE_H = 290
+	local stage = make("Frame", { Name = "Stage", Position = if narrow then UDim2.fromOffset(M, 40) else UDim2.fromOffset(18, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, STAGE_H) else UDim2.new(LEFT, -26, 1, -136), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, frame)
 	corner(stage, 10)
 	stroke(stage, ACCENT, 0.55)
 	local stageGrad = make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(44, 34, 86), Color3.fromRGB(8, 9, 16)) }, stage)
@@ -253,11 +263,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	camButton("BACK", function()
 		angleGoal = math.rad(20) + math.floor(angleGoal / (2 * math.pi)) * 2 * math.pi
 	end)
-	-- (along the top of the stage: preview a rank, try the class's gear at it, hold the stance)
+	-- (along the top of the stage: preview a rank's presence, hold the stance)
 	local rankBar = make("Frame", { Name = "RankBar", Position = UDim2.fromOffset(10, 28), Size = UDim2.new(1, -20, 0, 26), BackgroundTransparency = 1 }, stage)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, rankBar)
 	local rankButtons: { [number]: TextButton } = {}
 	local toggles: { [string]: TextButton } = {}
+	local previewRank: number? = nil -- (the rank chips on the stage: nil is your own)
+	local posing = false -- (STANCE: the weapon's fighting stance, client/PlayerAnim)
 	local stageRebuild: () -> () = function() end
 	local function paintStage()
 		local r = previewRank or myRank
@@ -268,7 +280,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			b.TextColor3 = if on then Color3.new(1, 1, 1) else col
 		end
 		for key, b in toggles do
-			local on = (key == "gear" and tryGear) or (key == "pose" and posing)
+			local on = key == "pose" and posing
 			b.BackgroundColor3 = if on then ACCENT_DEEP else CARD
 		end
 	end
@@ -283,17 +295,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			stageRebuild()
 		end)
 	end
-	for k, t in { { "gear", "TRY GEAR" }, { "pose", "STANCE" } } do
+	for k, t in { { "pose", "STANCE" } } do
 		local b = make("TextButton", { LayoutOrder = 10 + k, Size = UDim2.fromOffset(if narrow then 64 else 76, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = t[2], TextColor3 = C.text, FontFace = F.display, TextSize = 11, AutoButtonColor = true }, rankBar)
 		corner(b, 100)
 		stroke(b, ACCENT, 0.5)
 		toggles[t[1]] = b
 		b.Activated:Connect(function()
-			if t[1] == "gear" then
-				tryGear = not tryGear
-			else
-				posing = not posing
-			end
+			posing = not posing
 			paintStage()
 			stageRebuild()
 		end)
@@ -368,23 +376,14 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		return a and a:Clone()
 	end
 	local function describe()
-		local p = wornPreset and Looks.find("PRESETS", wornPreset)
-		if p then
-			outfitName.Text = string.upper(p.name)
-			outfitSub.Text = (if p.rank then p.rank .. "-rank · " else "") .. ((Looks.find("CATEGORIES", p.cat) or {}).name or "")
-		else
-			local top = Looks.find("TOPS", look.top)
-			outfitName.Text = string.upper(top and top.name or "")
-			local n = #(look.accessories or {})
-			outfitSub.Text = if n > 0 then n .. " accessor" .. (if n == 1 then "y" else "ies") else "your own look"
-		end
+		local top = Looks.find("TOPS", look.top)
+		outfitName.Text = string.upper(top and top.name or "")
+		local n = #(look.accessories or {})
+		outfitSub.Text = if n > 0 then n .. " accessor" .. (if n == 1 then "y" else "ies") else "your own look"
 	end
 	local building = false
-	local previewRank: number? = nil -- (the rank chips on the stage: nil is your own)
-	local tryGear = false -- (TRY GEAR: the class's set at that rank, over your look, to see it)
-	local posing = false -- (STANCE: the weapon's fighting stance, client/PlayerAnim)
 	local function stageClass(): string
-		return myClass or (if Looks.find("CLASSES", presetCat) then presetCat else "fighter")
+		return myClass or "fighter"
 	end
 	local Anim: any = nil
 	pcall(function()
@@ -400,14 +399,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			rig = nil
 		end
 		local rank = previewRank or myRank
-		local shown = look
-		if tryGear then
-			local g = Looks.gearSet(stageClass(), math.max(rank, 1))
-			if g then
-				shown = Looks.wearSet(look, g)
-			end
-		end
-		local ok, m = pcall(R6Rig.build, shown, { name = "Preview", hair = hairFor(look.hair), rank = rank, class = myClass or stageClass() })
+		local ok, m = pcall(R6Rig.build, look, { name = "Preview", hair = hairFor(look.hair), rank = rank, class = myClass or stageClass() })
 		if ok and m then
 			-- (the root holds still; the rest stays free for the idle animation)
 			for _, d in m:GetDescendants() do
@@ -464,15 +456,16 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	paintStage()
 
 	-- ── the layout on the right ──
-	local TABS_Y = 40 + STAGE_H + 54 -- (narrow: under the stage and the dice)
+	local TABS_Y = 40 + STAGE_H + 6 -- (narrow: under the stage)
+	local BAR_H = if narrow then 40 else 42 -- (the buttons along the bottom: one row)
 	local tabs = make("ScrollingFrame", { Name = "Tabs", Position = if narrow then UDim2.fromOffset(M, TABS_Y) else UDim2.new(LEFT, 0, 0, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, 34) else UDim2.new(1 - LEFT, -18, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0 }, frame)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
-	-- (seven tabs are wider than the room: the end with more past it fades, with an arrow; the
+	-- (six tabs are wider than the room: the end with more past it fades, with an arrow; the
 	-- panel's own shading at the strip's height is what it fades into)
 	if okKit and Kit.rowHint then
 		Kit.rowHint(tabs, C.panel:Lerp(Color3.new(0, 0, 0), if narrow then 0.12 else 0.03))
 	end
-	local panel = make("Frame", { Position = if narrow then UDim2.fromOffset(M, TABS_Y + 38) else UDim2.new(LEFT, 0, 0, 108), Size = if narrow then UDim2.new(1, -M * 2, 1, -(TABS_Y + 38) - 120) else UDim2.new(1 - LEFT, -18, 1, -190), BackgroundColor3 = INK, BackgroundTransparency = 0.2 }, frame)
+	local panel = make("Frame", { Position = if narrow then UDim2.fromOffset(M, TABS_Y + 38) else UDim2.new(LEFT, 0, 0, 108), Size = if narrow then UDim2.new(1, -M * 2, 1, -(TABS_Y + 38) - (BAR_H + 34)) else UDim2.new(1 - LEFT, -18, 1, -174), BackgroundColor3 = INK, BackgroundTransparency = 0.2 }, frame)
 	corner(panel, 10)
 	stroke(panel, C.stroke, 0.2)
 	local body = make("ScrollingFrame", { Name = "Options", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = ACCENT, BorderSizePixel = 0 }, panel)
@@ -493,11 +486,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			table.remove(history, 1)
 		end
 	end
-	local function setLook(new: any, keepPreset: boolean?)
+	local function setLook(new: any)
 		look = Looks.clean(new)
-		if not keepPreset then
-			wornPreset = nil
-		end
 		local id = look.hair
 		if type(id) == "number" and id > 0 and hairCache and not hairCache:FindFirstChild(tostring(id)) then
 			task.spawn(function()
@@ -516,36 +506,30 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		new[field] = value
 		setLook(new)
 	end
-	local function applyPreset(id: string)
-		remember()
-		wornPreset = id
-		setLook(Looks.applyPreset(look, id), true)
-		local p = Looks.find("PRESETS", id)
-		if p and status then
-			status.Text = "Wearing " .. p.name .. ". Change anything you like."
-		end
-	end
-	-- (a Basic look: its whole outfit, like a preset; who you are stays)
-	local function applyBasic(b: any)
-		remember()
-		wornPreset = b.id
-		setLook(Wardrobe.applyBasic(look, b), true)
-		if status then
-			status.Text = "Wearing " .. b.name .. ". Change anything you like."
-		end
-	end
-	local function rollClass(cls: string?)
+	-- RANDOM: a new face and body (Looks.random), in a basic outfit (Hunter/Wardrobe) for your class,
+	-- or any class or a civilian's before you awaken
+	local function surprise()
 		remember()
 		local r = Looks.random(function(a, b)
 			return math.random(a, b)
-		end, if cls == "civilian" then { civilian = true } elseif cls then { class = cls } else nil)
-		for _, k in KEEP do
-			r[k] = look[k]
+		end, if myClass then { class = myClass } else nil)
+		if Wardrobe and Wardrobe.basicFor then
+			randomSeed += 1
+			local cat = myClass
+			if not cat then
+				local cats = { "civilian" }
+				for _, cls in Looks.CLASSES do
+					table.insert(cats, cls.id)
+				end
+				cat = cats[math.random(1, #cats)]
+			end
+			local okB, b = pcall(Wardrobe.basicFor, cat, randomSeed)
+			if okB and b then
+				r = Wardrobe.applyBasic(r, b)
+			end
 		end
+		r.gear = "none"
 		setLook(r)
-		if status then
-			status.Text = "A new " .. (if cls == "civilian" then "civilian" elseif cls then (Looks.find("CLASSES", cls) or {}).name or cls else "Hunter") .. " outfit. You kept your face."
-		end
 	end
 
 	-- ── small pieces ──
@@ -657,168 +641,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			for i, o in list do
 				option(g, i, o, field)
 			end
-			if field == "gear" then
-				-- every class's gear from E-rank to S-rank: a click wears that set (then change
-				-- anything); "my class's gear at my rank" wears the set that grows as you rank up
-				local g2 = grid(section, 2, UDim2.fromOffset(46, 28), 5)
-				for ci, cls in Looks.CLASSES do
-					make("TextLabel", { LayoutOrder = ci * 10, BackgroundTransparency = 1, Text = string.upper(string.sub(cls.name, 1, 4)), TextColor3 = classColor(cls.id), FontFace = F.display, TextSize = 12 }, g2)
-					for r, letter in { "E", "D", "C", "B", "A", "S" } do
-						local gs = Looks.gearSet(cls.id, r)
-						if gs then
-							chip(g2, letter, wornPreset == gs.id, rankColor(letter), function()
-								applyPreset(gs.id)
-							end, ci * 10 + r)
-						end
-					end
-				end
-				if look.gear == "rank" then
-					local gs = myClass and Looks.gearSet(myClass, math.max(myRank, 1))
-					make("TextLabel", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1, Text = if gs then ("At your rank: " .. gs.name .. ". It changes as you rank up.") elseif myClass then "Awaken first: your class's gear comes with a rank." else "Your class's gear comes when you awaken as a Hunter.", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, section)
-				end
-			end
-		end
-	end
-
-	-- ── the presets: class shelves of cards, each a little live preview ──
-	-- (a phone's cards are smaller, so a row of them sits above the fold under the shelf picker,
-	-- the third one cut at the edge to say the row goes on)
-	local CARD_W = if narrow then 128 else 176
-	local CARD_H = if narrow then 156 else 232
-	local VP_H = if narrow then 98 else 158
-	local function presetCard(parent: Instance, i: number, p: any, basic: boolean?)
-		local on = wornPreset == p.id
-		local col = classColor(p.cat)
-		local b = make("TextButton", { LayoutOrder = i, BackgroundColor3 = if on then CARD_HI else CARD, Text = "", AutoButtonColor = true, ClipsDescendants = true }, parent)
-		corner(b, 8)
-		stroke(b, if on then Color3.new(1, 1, 1) else col, if on then 0 else 0.6, if on then 2 else 1)
-		local vp = make("ViewportFrame", { Size = UDim2.new(1, 0, 0, VP_H), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromRGB(140, 138, 160), LightColor = Color3.fromRGB(255, 244, 230), LightDirection = Vector3.new(-0.5, -1, -0.8) }, b)
-		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(col:Lerp(Color3.fromRGB(20, 20, 30), 0.72), Color3.fromRGB(12, 12, 20)) }, vp)
-		local tcam = make("Camera", { FieldOfView = 30, CFrame = lookAt(Vector3.new(-4.6, 3.9, -13.2), Vector3.new(0, 2.75, 0)) }, vp)
-		vp.CurrentCamera = tcam
-		local okT, m = pcall(R6Rig.build, if basic then Wardrobe.applyBasic(look, p) else Looks.applyPreset(look, p.id), { name = "Thumb", hair = hairFor(look.hair), rank = myRank, class = myClass })
-		if okT and m then
-			for _, d in m:GetDescendants() do
-				if d:IsA("BasePart") then
-					d.Anchored = true
-				end
-			end
-			m.Parent = vp
-		end
-		if p.rank then
-			local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(if narrow then 22 else 26, if narrow then 22 else 26), BackgroundColor3 = rankColor(p.rank):Lerp(Color3.new(0, 0, 0), 0.45), Text = p.rank, TextColor3 = rankColor(p.rank):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 16 }, b)
-			corner(badge, 100)
-			stroke(badge, rankColor(p.rank), 0)
-		end
-		if on then
-			local worn = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(52, 20), BackgroundColor3 = Color3.fromRGB(60, 160, 110), Text = "WORN", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 12 }, b)
-			corner(worn, 100)
-		end
-		make("TextLabel", { Position = UDim2.fromOffset(if narrow then 8 else 10, VP_H + 4), Size = UDim2.new(1, if narrow then -16 else -20, 0, if narrow then 18 else 20), BackgroundTransparency = 1, Text = p.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(235, 225, 255), FontFace = F.uiBold, TextSize = if narrow then 13 else 14 }, b)
-		make("TextLabel", { Position = UDim2.fromOffset(if narrow then 8 else 10, VP_H + (if narrow then 22 else 24)), Size = UDim2.new(1, if narrow then -16 else -20, 0, if narrow then 34 else 44), BackgroundTransparency = 1, Text = p.desc, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 11 }, b)
-		b.Activated:Connect(function()
-			if basic then
-				applyBasic(p)
-			else
-				applyPreset(p.id)
-			end
-		end)
-	end
-	-- (a carousel: the shelf's cards in a row that scrolls sideways)
-	local function cardRow(order: number, list: { any }, basic: boolean?)
-		local cards = make("ScrollingFrame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, CARD_H + 20), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 5, ScrollBarImageColor3 = ACCENT }, body)
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, cards)
-		for i, p in list do
-			local slot = make("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(CARD_W, CARD_H + 8), BackgroundTransparency = 1 }, cards)
-			make("UIGridLayout", { CellSize = UDim2.fromOffset(CARD_W, CARD_H) }, slot)
-			presetCard(slot, i, p, basic)
-		end
-		return cards
-	end
-	-- the Basic shelf: simple mixes of what the game's people wear, a few for each class and some
-	-- civilians; SHUFFLE deals new ones
-	local function renderBasics()
-		local list = Wardrobe.basics(basicSeed)
-		local function shuffle()
-			basicSeed += 1
-			renderTab()
-		end
-		local h = header(body, "Basic · simple mixes", 1, #list .. " outfits · a click wears it, SHUFFLE deals new ones")
-		if narrow then
-			-- (a phone: SHUFFLE beside the heading, where the note would go, so the cards come up)
-			h.Size = UDim2.new(1, 0, 0, 28)
-			local sh = chip(h, "Shuffle", false, ACCENT, shuffle, 1)
-			sh.AnchorPoint = Vector2.new(1, 0.5)
-			sh.Position = UDim2.fromScale(1, 0.5)
-			sh.Size = UDim2.fromOffset(104, 28)
-		else
-			local bar = grid(body, 2, UDim2.fromOffset(150, 30), 6)
-			chip(bar, "Shuffle", false, ACCENT, shuffle, 1)
-		end
-		cardRow(3, list, true)
-		make("TextLabel", { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Scroll the shelf: every class, then civilians. Your face, hair and skin stay yours.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
-	end
-	local function renderPresets()
-		-- the shelves: a grid of pills, or on a phone one line of them that scrolls sideways (the
-		-- one you're on brought into view), so the cards sit above the fold
-		local shelves
-		local SHELF_W, SHELF_GAP = 104, 6
-		if narrow then
-			shelves = make("ScrollingFrame", { Name = "Shelves", LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0 }, body)
-			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, SHELF_GAP), SortOrder = Enum.SortOrder.LayoutOrder }, shelves)
-		else
-			shelves = grid(body, 0, UDim2.fromOffset(SHELF_W, 28), SHELF_GAP)
-		end
-		local onAt, count = nil, 0
-		local function shelf(name: string, on: boolean, color: Color3, onClick: () -> (), order: number)
-			local b = chip(shelves, name, on, color, onClick, order)
-			if narrow then
-				b.Size = UDim2.fromOffset(SHELF_W, 30)
-			end
-			if on then
-				onAt = count
-			end
-			count += 1
-		end
-		if Wardrobe then
-			shelf("Basic", presetCat == "basic", ACCENT, function()
-				presetCat = "basic"
-				renderTab()
-			end, 0)
-		end
-		for i, cat in Looks.CATEGORIES do
-			shelf(cat.name, presetCat == cat.id, classColor(cat.id), function()
-				presetCat = cat.id
-				renderTab()
-			end, i)
-		end
-		if narrow and onAt then
-			local at = onAt * (SHELF_W + SHELF_GAP)
-			local function bring()
-				-- (a frame later the shelf may be gone: another shelf tapped rebuilt the panel)
-				if not (okKit and Kit.alive and Kit.alive(shelves)) then
-					return
-				end
-				local view = Kit.measure(shelves, "AbsoluteSize").X
-				if view > 1 and at + SHELF_W > view and shelves.CanvasPosition.X == 0 then
-					shelves.CanvasPosition = Vector2.new(at + SHELF_W / 2 - view / 2, 0)
-				end
-			end
-			bring()
-			task.defer(bring)
-		end
-		if presetCat == "basic" and Wardrobe then
-			renderBasics()
-			return
-		end
-		local cat = Looks.find("CATEGORIES", presetCat)
-		local list = Looks.presetsIn(presetCat)
-		local isClass = Looks.find("CLASSES", presetCat) ~= nil
-		header(body, (cat and cat.name or "") .. (if isClass then " · E-rank to S-rank" else ""), 1, #list .. " outfits · a click wears it, then change anything")
-		-- (E-rank first)
-		cardRow(2, list)
-		if isClass then
-			make("TextLabel", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Scroll the shelf: E-rank on the left, S-rank on the right. RANK on the stage previews any rank.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
 		end
 	end
 
@@ -926,9 +748,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				c:Destroy()
 			end
 		end
-		if currentTab.presets then
-			renderPresets()
-		elseif currentTab.accessories then
+		if currentTab.accessories then
 			renderAccessories()
 		else
 			for order, field in currentTab.fields do
@@ -944,7 +764,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			end
 		end
 		local onButton: TextButton? = nil
-		for i, t in Looks.TABS do
+		for i, t in TABS do
 			local on = currentTab == t
 			local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = string.upper(t.name), TextColor3 = if on then Color3.new(1, 1, 1) else C.sub, FontFace = F.display, TextSize = 14, AutoButtonColor = true }, tabs)
 			pad(b, 14, 0)
@@ -966,70 +786,37 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 	end
 
-	-- ── the class dice, under the stage ──
-	local dice = make("Frame", { Name = "Dice", AnchorPoint = if narrow then Vector2.new(0, 0) else Vector2.new(0, 1), Position = if narrow then UDim2.fromOffset(M, 40 + STAGE_H + 2) else UDim2.new(0, 18, 1, -66), Size = if narrow then UDim2.new(1, -M * 2, 0, 50) else UDim2.new(LEFT, -26, 0, 52), BackgroundTransparency = 1 }, frame)
-	make("TextLabel", { Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = "ROLL AN OUTFIT (KEEPS YOUR FACE)", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.displayMed, TextSize = 11 }, dice)
-	local diceRow = make("Frame", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1 }, dice)
-	-- (a phone: as tall as the row allows, eight to a line is a narrow thing to tap)
-	make("UIGridLayout", { CellSize = UDim2.new(0.125, -4, 0, if narrow then 30 else 26), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder }, diceRow)
-	local DICE = { { id = nil, name = "Any" } }
-	for _, cls in Looks.CLASSES do
-		table.insert(DICE, { id = cls.id, name = cls.name })
-	end
-	table.insert(DICE, { id = "civilian", name = "Civilian" })
-	for i, d in DICE do
-		local b = make("TextButton", { LayoutOrder = i, BackgroundColor3 = CARD, Text = string.upper(string.sub(d.name, 1, 4)), TextColor3 = C.text, FontFace = F.display, TextSize = 12, AutoButtonColor = true }, diceRow)
-		corner(b, 6)
-		stroke(b, if d.id and d.id ~= "civilian" then classColor(d.id) else ACCENT, 0.4)
-		b.Activated:Connect(function()
-			rollClass(d.id)
-		end)
-	end
-
 	-- ── the buttons along the bottom ──
-	local bar = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, if narrow then -8 else -12), Size = if narrow then UDim2.new(1, -M * 2, 0, 86) else UDim2.new(1, -36, 0, 42), BackgroundTransparency = 1 }, frame)
+	local bar = make("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, if narrow then -8 else -12), Size = if narrow then UDim2.new(1, -M * 2, 0, BAR_H) else UDim2.new(1, -36, 0, BAR_H), BackgroundTransparency = 1 }, frame)
 	if narrow then
-		-- (two rows of buttons, and what just happened in a line above them)
-		make("UIGridLayout", { CellSize = UDim2.new(1 / 3, -6, 0, 40), CellPadding = UDim2.fromOffset(8, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
-		status = make("TextLabel", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, -98), Size = UDim2.new(1, -M * 2, 0, 16), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 11 }, frame)
+		-- (one row of four, and what just happened in a line above it)
+		make("UIGridLayout", { CellSize = UDim2.new(1 / 4, -6, 0, BAR_H), CellPadding = UDim2.fromOffset(8, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
+		status = make("TextLabel", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, M, 1, -(BAR_H + 14)), Size = UDim2.new(1, -M * 2, 0, 16), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 11 }, frame)
 	else
 		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }, bar)
-		status = make("TextLabel", { LayoutOrder = 0, Size = UDim2.new(1, -660, 1, 0), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, bar)
+		status = make("TextLabel", { LayoutOrder = 0, Size = UDim2.new(1, -500, 1, 0), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, bar)
 	end
 	local function button(order: number, text: string, color: Color3, w: number, onClick: () -> ())
-		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, 42), BackgroundColor3 = color, Text = text, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = if narrow then 13 else 15, TextScaled = narrow, AutoButtonColor = true }, bar)
+		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, BAR_H), BackgroundColor3 = color, Text = text, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = if narrow then 13 else 15, TextScaled = narrow, AutoButtonColor = true }, bar)
 		if narrow then
-			-- (a third of a phone: WEAR MY CLASS steps down a size rather than touch the edges)
+			-- (a quarter of a phone: a long word steps down a size rather than touch the edges)
 			make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 10 }, b)
-			make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, b)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, b)
 		end
 		corner(b, 8)
 		stroke(b, Color3.new(1, 1, 1), 0.85)
 		b.Activated:Connect(onClick)
 		return b
 	end
-	button(1, "WEAR MY CLASS", Color3.fromRGB(150, 96, 40), 150, function()
-		local cls = myClass or (if Looks.find("CLASSES", presetCat) then presetCat else "fighter")
-		local id = Looks.classPreset(cls, myRank)
-		if id then
-			applyPreset(id)
-			local p = Looks.find("PRESETS", id)
-			status.Text = (if myClass then "Your class" else (Looks.find("CLASSES", cls) or {}).name or "") .. ", at your rank: " .. (p and p.name or "") .. "."
-		end
-	end)
 	button(2, "UNDO", C.panelHi, 80, function()
 		local prev = table.remove(history)
 		if prev then
-			wornPreset = nil
 			setLook(prev)
 			status.Text = "Undone."
 		end
 	end)
 	button(3, "RANDOM", Color3.fromRGB(62, 84, 140), 110, function()
-		remember()
-		setLook(Looks.random(function(a, b)
-			return math.random(a, b)
-		end))
+		surprise()
 		status.Text = "A whole new Hunter, face and all."
 	end)
 	button(4, "SAVE", Color3.fromRGB(96, 70, 178), 110, function()
@@ -1056,6 +843,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 		if res and res.look then
 			look = Looks.clean(res.look)
+			-- (an old save whose gear follows the rank: that set's pieces, each one now a pick of
+			-- its own, so it looks the same and every piece can be changed)
+			if look.gear == "rank" then
+				local g = myClass and myRank >= 1 and Looks.gearSet(myClass, myRank)
+				look = if g then Looks.wearSet(look, g) else look
+				look.gear = "none"
+			end
 			savedLook = look
 			if type(look.hair) == "number" and look.hair > 0 then
 				call("r6Hair", { id = look.hair })
@@ -1069,7 +863,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			sp.BackgroundColor3 = glow
 		end
 		if myClass and not opts.cat then
-			presetCat = myClass
 			accClass = myClass
 		end
 		if open then

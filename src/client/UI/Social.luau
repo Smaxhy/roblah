@@ -172,6 +172,9 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 		{ id = "fixers", name = "Fixers" },
 		{ id = "fights", name = "Fights" },
 	}
+	if Theme.isHunter() then
+		table.remove(boards, 7) -- (Fixer grades: the City pack's, not a Hunter's)
+	end
 	local select = tabRow(content, boards, 1, function(id)
 		fill(nil)
 		ctx.actions.loadLeaderboard(id, function(board)
@@ -330,8 +333,8 @@ function Social.store(ctx, layer: Instance)
 		-- (a narrow screen wraps the line under the title onto a third line: room for it)
 		local titleRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if wide then 52 else 74), LayoutOrder = 1, ZIndex = 3, Parent = hero })
 		emblem(titleRow, "tab.store", 48, UDim2.fromOffset(0, 2), nil, GOLD)
-		Kit.text({ Text = "THE CITY STORE", FontFace = F.display, TextSize = if wide then 34 else 26, TextColor3 = GOLD, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -60, 0, 36), ZIndex = 3, Parent = titleRow })
-		Kit.text({ Text = "Lunacy, passes and looks for every life you live. Odds are shown before anything random.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(60, 34), Size = UDim2.new(1, -60, 0, if wide then 18 else 40), ZIndex = 3, Parent = titleRow })
+		Kit.text({ Text = if Theme.isHunter() then "THE STORE" else "THE CITY STORE", FontFace = F.display, TextSize = if wide then 34 else 26, TextColor3 = GOLD, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(60, 0), Size = UDim2.new(1, -60, 0, 36), ZIndex = 3, Parent = titleRow })
+		Kit.text({ Text = (if Theme.isHunter() then premium .. ", boosts" else "Lunacy, passes") .. " and looks for every life you live. Odds are shown before anything random.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(60, 34), Size = UDim2.new(1, -60, 0, if wide then 18 else 40), ZIndex = 3, Parent = titleRow })
 		-- the wallet
 		local walletRow = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 36), LayoutOrder = 2, ZIndex = 3, Parent = hero }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
@@ -663,7 +666,7 @@ function Social.duels(ctx, layer: Instance)
 			return
 		end
 		if #targets == 0 then
-			Kit.text({ Text = "Link with a friend or make a crew first. Then you can duel them here.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = content })
+			Kit.text({ Text = "Link with a friend or make a " .. Theme.word("crew", "crew") .. " first. Then you can duel them here.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = 1, ZIndex = 2, Parent = content })
 		end
 		for i, t in targets do
 			Sheets.personCard(ctx, content, i + 1, {
@@ -698,7 +701,11 @@ end
 -- ── the crew ────────────────────────────────────────────────────────────────
 
 function Social.crew(ctx, layer: Instance)
-	local sheet = Sheets.open(layer, "Crew", nil, { tall = true, wide = true })
+	-- (the pack's words: the Hunter style's crew is a team with a leader, its expeditions raids)
+	local hunter = Theme.isHunter()
+	local crewW = Theme.word("crew", "crew")
+	local capW = Theme.word("captain", "captain")
+	local sheet = Sheets.open(layer, Theme.word("Crew", "Crew"), nil, { tall = true, wide = true })
 	local content = sheet.content
 	local refresh
 
@@ -717,7 +724,9 @@ function Social.crew(ctx, layer: Instance)
 			return
 		end
 		Kit.text({
-			Text = "A crew goes on expeditions together: the captain proposes one, everyone readies up, the captain makes the calls. Every extra crewmate adds a coin to your clashes.",
+			Text = if hunter
+				then "A team raids together: the leader proposes a Gate, everyone readies up, the leader makes the calls. Every extra Hunter makes the fights easier."
+				else "A crew goes on expeditions together: the captain proposes one, everyone readies up, the captain makes the calls. Every extra crewmate adds a coin to your clashes.",
 			FontFace = F.serif,
 			TextSize = 13,
 			TextColor3 = C.sub,
@@ -727,7 +736,7 @@ function Social.crew(ctx, layer: Instance)
 		})
 		for _, inv in state.invites or {} do
 			Sheets.row(content, nextOrder(), {
-				title = Format.escape(inv.name) .. " wants you in their crew",
+				title = Format.escape(inv.name) .. " wants you in their " .. crewW,
 				accent = C.strange,
 				extra = function(btn)
 					local bar = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 5, ZIndex = 2, Parent = btn }, { Kit.list(8, Enum.FillDirection.Horizontal) })
@@ -742,17 +751,17 @@ function Social.crew(ctx, layer: Instance)
 		end
 		local crew = state.crew
 		if not crew then
-			Kit.button({ text = "Start a crew", style = "primary", size = UDim2.new(1, 0, 0, 44), order = nextOrder(), zIndex = 2, onClick = function()
+			Kit.button({ text = "Start a " .. crewW, style = "primary", size = UDim2.new(1, 0, 0, 44), order = nextOrder(), zIndex = 2, onClick = function()
 				ctx.actions.crewCall("crewCreate", nil, refresh)
 			end }).Parent = content
 		else
-			Sheets.sectionTitle(content, string.format("Your crew (%d of %d)", #crew.members, crew.max or 4), nextOrder())
+			Sheets.sectionTitle(content, string.format("Your %s (%d of %d)", crewW, #crew.members, crew.max or 4), nextOrder())
 			for _, m in crew.members do
 				local character = m.character
 				local readyTogether = crew.together and crew.together.ready and crew.together.ready[tostring(m.userId)]
 				Sheets.personCard(ctx, content, nextOrder(), {
 					appearance = character and character.appearance,
-					title = Format.escape(m.name) .. (if m.leader then Format.color("  CAPTAIN", C.accent) else "") .. (if m.ready then Format.color("  READY", C.good) else "") .. (if readyTogether then Format.color("  CHARACTER MADE", C.strange) else ""),
+					title = Format.escape(m.name) .. (if m.leader then Format.color("  " .. string.upper(capW), C.accent) else "") .. (if m.ready then Format.color("  READY", C.good) else "") .. (if readyTogether then Format.color("  CHARACTER MADE", C.strange) else ""),
 					lines = { if character then Format.escape(string.format("%s %s, %d", character.first, character.last, character.age)) else "Between lives" },
 					accent = if m.leader then C.accent else C.strange,
 					extra = if crew.captain and not m.leader then function(column)
@@ -784,7 +793,7 @@ function Social.crew(ctx, layer: Instance)
 				Text = if crew.syncAge == false
 					then "Everyone ages up on their own."
 					elseif age then string.format("%d of %d ready for the next year.%s", age.ready or 0, age.total or 0, if age.youReady then " You're ready." else " Press Age Up when you are.")
-					else "Your crew ages up together: everyone presses Age Up, then the year turns for all of you.",
+					else "Your " .. crewW .. " ages up together: everyone presses Age Up, then the year turns for all of you.",
 				FontFace = F.serif,
 				TextSize = 13,
 				TextColor3 = C.sub,
@@ -825,7 +834,7 @@ function Social.crew(ctx, layer: Instance)
 			end
 			Kit.button({
 				name = "Duels",
-				text = "Duel a crewmate or friend",
+				text = if hunter then "Duel a teammate or friend" else "Duel a crewmate or friend",
 				style = "secondary",
 				size = UDim2.new(1, 0, 0, 38),
 				order = nextOrder(),
@@ -855,7 +864,7 @@ function Social.crew(ctx, layer: Instance)
 					end }).Parent = bar
 				end
 			elseif crew.captain and not crew.run then
-				Sheets.sectionTitle(content, "Propose an expedition", nextOrder())
+				Sheets.sectionTitle(content, if hunter then "Propose a raid" else "Propose an expedition", nextOrder())
 				local life = ctx.state.life
 				local any = false
 				for _, ex in (life and life.expeditions) or {} do
@@ -864,7 +873,7 @@ function Social.crew(ctx, layer: Instance)
 						Sheets.row(content, nextOrder(), {
 							title = Format.escape(ex.name) .. Format.color("  " .. string.upper(ex.kind), C.faint),
 							desc = Format.escape(ex.desc),
-							meta = if ex.enabled then string.format("Crew of up to %d  ·  tap to propose", ex.crewMax) else (ex.reason or "Not available"),
+							meta = if ex.enabled then string.format("%s of up to %d  ·  tap to propose", Theme.word("Crew", "Crew"), ex.crewMax) else (ex.reason or "Not available"),
 							metaColor = if ex.enabled then C.accent else C.faint,
 							enabled = ex.enabled,
 							onClick = function()
@@ -874,12 +883,12 @@ function Social.crew(ctx, layer: Instance)
 					end
 				end
 				if not any then
-					Kit.text({ Text = "No expeditions open for a crew this size right now.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+					Kit.text({ Text = if hunter then "No raids open for a team this size right now." else "No expeditions open for a crew this size right now.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 				end
 			elseif crew.run then
 				Sheets.row(content, nextOrder(), {
 					title = "Out on: " .. Format.escape(crew.run.name),
-					desc = "Step " .. tostring(crew.run.step or 1) .. ". " .. (if crew.captain then "You're making the calls." else "The captain is making the calls; you can suggest."),
+					desc = "Step " .. tostring(crew.run.step or 1) .. ". " .. (if crew.captain then "You're making the calls." else "The " .. capW .. " is making the calls; you can suggest."),
 					highlight = true,
 					onClick = function()
 						sheet.close()
@@ -887,7 +896,7 @@ function Social.crew(ctx, layer: Instance)
 					end,
 				})
 			end
-			Kit.button({ text = "Leave the crew", style = "danger", size = UDim2.new(1, 0, 0, 38), order = nextOrder(), zIndex = 2, textSize = 14, onClick = function()
+			Kit.button({ text = "Leave the " .. crewW, style = "danger", size = UDim2.new(1, 0, 0, 38), order = nextOrder(), zIndex = 2, textSize = 14, onClick = function()
 				ctx.actions.crewCall("crewLeave", nil, refresh)
 			end }).Parent = content
 		end
@@ -898,7 +907,7 @@ function Social.crew(ctx, layer: Instance)
 			end
 			for _, p in state.players or {} do
 				Sheets.row(content, nextOrder(), {
-					title = Format.escape(p.name) .. (if p.inCrew then Format.color("  in a crew", C.faint) else ""),
+					title = Format.escape(p.name) .. (if p.inCrew then Format.color("  in a " .. crewW, C.faint) else ""),
 					meta = "Tap to invite",
 					onClick = function()
 						ctx.actions.crewCall("crewInvite", { userId = p.userId }, refresh)

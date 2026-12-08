@@ -267,7 +267,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 	local function weaponPage()
 		local w = find(chosen)
 		if not w then
-			note("Pick a weapon on YOUR WEAPONS. You have none yet: the workshops sell plain ones, and Gates drop the rest.")
+			note("Pick a weapon on YOUR WEAPONS. You have none yet: the shops sell plain ones, and Gates drop the rest.")
 			return
 		end
 		card(w)
@@ -389,7 +389,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 
 	local function listPage()
 		if not view or #view.weapons == 0 then
-			note("You don't have any weapons. The workshops sell plain ones; Gates drop the rest.")
+			note("You don't have any weapons. The shops sell plain ones; Gates drop the rest.")
 			return
 		end
 		for _, w in view.weapons do

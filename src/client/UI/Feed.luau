@@ -47,11 +47,14 @@ Feed.THREADS = {
 	focus = { label = "Following on", color = Color3.fromRGB(236, 196, 104), emblem = "thread.past" },
 }
 
+-- (the Hunter style's names for the threads that name the City pack's City)
+local HUNTER_THREADS = { district = "Where you live", city = "Today", life = "The world" }
+
 -- a thread as sent by the server ({ kind, label } or just the kind) -> how it looks
 function Feed.thread(thread: any)
 	local kind = if type(thread) == "table" then thread.kind else thread
 	local def = Feed.THREADS[kind or "life"] or Feed.THREADS.life
-	local label = def.label
+	local label = (if Theme.isHunter() then HUNTER_THREADS[kind or "life"] else nil) or def.label
 	if type(thread) == "table" and thread.label and thread.label ~= "" then
 		label = def.label .. "  ·  " .. thread.label
 	end
@@ -79,7 +82,9 @@ end
 function Feed.deltaChips(parent: Instance, deltas, info, startOrder: number): number
 	local order = startOrder
 	local keys = table.clone(info.stats.order)
-	table.insert(keys, "sanity")
+	if not info.noSanity then
+		table.insert(keys, "sanity")
+	end
 	table.insert(keys, "money")
 	table.insert(keys, "bond")
 	for _, key in keys do
@@ -427,7 +432,7 @@ function Card:add(entry)
 		self:chip("FEAT  " .. string.upper(entry.title or ""), color, entry.title, entry.text)
 	elseif kind == "episodeEnd" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.strange
-		self:chip("EPISODE  " .. string.upper(entry.title or ""), color, entry.title, entry.text)
+		self:chip((if Theme.isHunter() then "STORY  " else "EPISODE  ") .. string.upper(entry.title or ""), color, entry.title, entry.text)
 		self:note(Format.escape(entry.text or ""), color)
 	elseif kind == "phase" then
 		local color = if entry.color then Theme.rgb(entry.color) else C.strange

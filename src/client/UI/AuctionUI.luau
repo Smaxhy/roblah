@@ -1843,7 +1843,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local s = market.sellables or { weapons = {} }
 		heading("WEAPONS")
 		if #(s.weapons or {}) == 0 then
-			note("You don't have any weapons. The workshops sell plain ones; Gates drop the rest.")
+			note("You don't have any weapons. The shops sell plain ones; Gates drop the rest.")
 		end
 		for _, v in s.weapons or {} do
 			card(nextOrder(), v, function(side)

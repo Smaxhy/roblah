@@ -702,7 +702,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	end
 	if episode then
 		local ec = if type(episode.color) == "table" then Color3.fromRGB(episode.color[1], episode.color[2], episode.color[3]) else (skin and skin.accent or C.accent)
-		tone = { band = (skin and skin.band) or ec:Lerp(Color3.new(0, 0, 0), 0.6), label = "Episode  ·  " .. (episode.name or ""), stamp = tone.stamp, pips = { step = episode.step or 1, of = episode.of or 1, color = ec } }
+		tone = { band = (skin and skin.band) or ec:Lerp(Color3.new(0, 0, 0), 0.6), label = (if Theme.isHunter() then "Story  ·  " else "Episode  ·  ") .. (episode.name or ""), stamp = tone.stamp, pips = { step = episode.step or 1, of = episode.of or 1, color = ec } }
 	end
 	local card = new("Frame", {
 		Name = "EventCard",

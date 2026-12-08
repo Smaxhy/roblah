@@ -577,7 +577,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 			local crew = hooked and hooked.ctx and hooked.ctx.state and hooked.ctx.state.crew
 			local acc = a.access
 			if crew and not a.done and not a.expired and acc and acc.ok and (acc.route == "licence" or acc.route == "guild" or acc.route == "contract") then
-				GuildUi.button(buttons, "Ask my crew", "secondary", 5, function()
+				GuildUi.button(buttons, "Ask my " .. Theme.word("crew", "crew"), "secondary", 5, function()
 					task.spawn(function()
 						local res = call("gdInvite", { alert = a.id })
 						if res and res.toast and opts.toast then
@@ -596,7 +596,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 		if not view then
 			return
 		end
-		note("Which Gate alerts reach you. Your own licences and crew invites always do.", 0)
+		note("Which Gate alerts reach you. Your own licences and " .. Theme.word("crew", "crew") .. " invites always do.", 0)
 		for i, s in view.settings do
 			local row = HunterUi.row(body, i, nil, 48)
 			Kit.padding(0, 12, 0, 12).Parent = row

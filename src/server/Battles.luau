@@ -190,7 +190,7 @@ function Battles.install(S)
 			local other = lifeOfUser(uid)
 			local rk = rankOfLife(other)
 			if other and rk >= gate and rk > top then
-				by, top = other.first or "your crewmate", rk
+				by, top = other.first or S.say("your crewmate"), rk
 			end
 		end
 		if not by then
@@ -275,7 +275,7 @@ function Battles.install(S)
 		end
 		local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(player.UserId)
 		if not crew or not table.find(crew.members, hostId) then
-			return { ok = false, error = "You can only join your crew's fights." }
+			return { ok = false, error = S.say("You can only join your crew's fights.") }
 		end
 		local hostLife = lifeOfUser(hostId)
 		if not hostLife or not hostLife.battle or not fightersOf[hostId] then

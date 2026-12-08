@@ -282,7 +282,7 @@ function Celebrate.world(ctx, parent: Instance)
 		if current and ctx.prompt then
 			local buttons = { { label = "OK", style = "ghost" } }
 			if current.expedition and ctx.actions.openCrew then
-				table.insert(buttons, 1, { label = "Find a crew", style = "danger", onClick = function()
+				table.insert(buttons, 1, { label = "Find a " .. Theme.word("crew", "crew"), style = "danger", onClick = function()
 					ctx.actions.openCrew()
 				end })
 			end

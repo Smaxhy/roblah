@@ -87,6 +87,8 @@ return {
 		arrivalName = "city",
 		emptyLedger = "No records yet. Every life that ends is filed here, Hunter or not.",
 		maxLogEntries = 400,
+		-- the fan-work line under the menu and in Settings (the kit's own names the City pack)
+		fanNote = "A non-commercial fan game set in the world of the Solo Leveling manhwa. Not affiliated with its creators.",
 	},
 
 	-- Gate Year 0 = the first Gates (canon: about ten years before the story begins)
@@ -469,6 +471,15 @@ return {
 		},
 	},
 
+	-- the guide's tabs in this world's words (server/Guide.luau)
+	guide = {
+		sections = {
+			gear = { intro = "One weapon, one armor and one charm. Buy them in shops; the best drop from bosses." },
+			books = { intro = "Found in Gates, fights and odd shops. Reading one (an activity) teaches its skill for good. Unread books pass to your heir." },
+			expeditions = { name = "Gate raids", intro = "Raids from Activities. Go alone or with your team; every Hunter with you makes the fights easier." },
+		},
+	},
+
 	intro = {
 		lines = {
 			"About ten years before the story everyone knows, the sky opened.",
@@ -563,6 +574,12 @@ return {
 		affinityWord = "classes",
 		affinityTab = "Class",
 		affinityLabel = "Class",
+		-- the kit's words in this world's (server/init say()): friends who play together are a
+		-- team with a leader (the party is the NPCs beside you), and expeditions are raids
+		kitWords = {
+			crew = "team", crews = "teams", crewmate = "teammate", crewmates = "teammates",
+			captain = "leader", captains = "leaders", expedition = "raid", expeditions = "raids",
+		},
 		traitPicks = 0, -- no traits are picked at birth: skills are learned, talents are dealt
 
 		-- the archive of lore (kept across lives): canon facts marked CANON, this game's own marked ORIGINAL

@@ -145,18 +145,18 @@ for r = 1, 6 do
 	-- ── a crewmate's licence ─────────────────────────────────────────────
 	add({
 		id = "hw_raid_" .. L .. "_crew",
-		title = "Crew Raid: {gRank} Gate at {gPlace}",
+		title = "Team Raid: {gRank} Gate at {gPlace}",
 		text = "{gTime} {gScene} {gCrowd} {gWarn}",
 		art = "gate_cave",
 		tags = if r >= 3 then { "danger", "gate" } else { "gate" },
 		choices = {
-			strike("Go in with the crew", "Their licence, your name on the permit. The halls first, then the boss room; the crates are split evenly.",
-				{ strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 1.2), sanity = 2, charisma = 1, loot = { rank = r, chance = 0.85, shinyBoost = 1.4 }, meet = bossMeet, log = "The crew took the boss together. You split the crates on the pavement outside, evenly, the way crews do." },
-				{ vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The crew carried you out between them.", cause = "Killed by a Gate's boss" },
-				{ sanity = -4, log = "You pulled out at the boss room door. The crew finished it, and kept your share for next time." }
+			strike("Go in with the team", "Their licence, your name on the permit. The halls first, then the boss room; the crates are split evenly.",
+				{ strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = share(pay, 1.2), sanity = 2, charisma = 1, loot = { rank = r, chance = 0.85, shinyBoost = 1.4 }, meet = bossMeet, log = "The team took the boss together. You split the crates on the pavement outside, evenly, the way teams do." },
+				{ vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The team carried you out between them.", cause = "Killed by a Gate's boss" },
+				{ sanity = -4, log = "You pulled out at the boss room door. The team finished it, and kept your share for next time." }
 			),
 			rear,
-			{ label = "Sit this one out", hint = "They'll ask again.", hw = "declined", result = { sanity = 1, log = "You told the crew to go without you. They sent pictures of the crates." } },
+			{ label = "Sit this one out", hint = "They'll ask again.", hw = "declined", result = { sanity = 1, log = "You told the team to go without you. They sent pictures of the crates." } },
 		},
 	})
 end

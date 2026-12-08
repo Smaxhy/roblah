@@ -739,7 +739,7 @@ function BattleView:set(view)
 	end
 	self.view = view
 	local boss = view.boss
-	self.kicker.Text = string.upper((if view.withFriends then "Boss battle · with your crew" else "Boss battle") .. "  ·  Turn " .. tostring(view.turn or 1) .. (if (boss.phases or 1) > 1 then "  ·  Phase " .. tostring(boss.phase or 1) .. " of " .. tostring(boss.phases) else ""))
+	self.kicker.Text = string.upper((if view.withFriends then "Boss battle · with your " .. Theme.word("crew", "crew") else "Boss battle") .. "  ·  Turn " .. tostring(view.turn or 1) .. (if (boss.phases or 1) > 1 then "  ·  Phase " .. tostring(boss.phase or 1) .. " of " .. tostring(boss.phases) else ""))
 	if self.hunter then
 		local allies = 0
 		for _, f in view.fighters or {} do
@@ -747,7 +747,7 @@ function BattleView:set(view)
 				allies += 1
 			end
 		end
-		self.kicker.Text = string.upper("Boss battle  ·  Turn " .. tostring(view.turn or 1) .. (if view.withFriends then "  ·  With your crew" elseif allies > 0 then "  ·  With your party" else ""))
+		self.kicker.Text = string.upper("Boss battle  ·  Turn " .. tostring(view.turn or 1) .. (if view.withFriends then "  ·  With your " .. Theme.word("crew", "crew") elseif allies > 0 then "  ·  With your party" else ""))
 		self.phaseText.Text = if (boss.phases or 1) > 1 then string.upper("Phase " .. tostring(boss.phase or 1) .. " of " .. tostring(boss.phases)) else ""
 	end
 	self.bossName.Text = boss.name or ""
