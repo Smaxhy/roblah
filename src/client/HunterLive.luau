@@ -274,6 +274,15 @@ function HunterLive.start(opts: any?)
 	if not okWorldSfx then
 		WorldSfx = nil
 	end
+	-- (sfx) every move's sound, beat by beat, and the procs', combos' and skill bar's: client/AbilitySfx
+	local okAbilitySfx, AbilitySfx = pcall(function()
+		return require(script.Parent:WaitForChild("AbilitySfx", 5))
+	end)
+	if okAbilitySfx and AbilitySfx then
+		pcall(AbilitySfx.init, { me = player.UserId })
+	else
+		AbilitySfx = nil
+	end
 
 	local function buildGate(snap: any): any
 		local pos = v3(snap.pos)
@@ -416,7 +425,10 @@ function HunterLive.start(opts: any?)
 		root = fxRoot,
 		me = player.UserId,
 		shake = shakeNear,
-		sound = sound,
+		-- (sfx) AbilitySfx plays every move's sound, so SkillFx's own stay quiet when it's there
+		sound = function(...)
+			return AbilitySfx ~= nil or sound(...)
+		end,
 		characterOf = function(userId: number): Model?
 			local who = Players:GetPlayerByUserId(userId)
 			return who and who.Character
@@ -429,21 +441,33 @@ function HunterLive.start(opts: any?)
 	CombatFx.init({ root = fxRoot, me = player.UserId })
 	CombatFx.watchStatuses()
 	CombatFx.watchElites()
+	-- (sfx) hand an fx event to client/AbilitySfx, if it loaded
+	local function abilitySfx(call: string, ...: any)
+		if AbilitySfx and AbilitySfx[call] then
+			pcall(AbilitySfx[call], ...)
+		end
+	end
 	local function onFx(d: any)
 		local kind = d.fx
 		if kind == "ability" then
 			SkillFx.play(d)
+			abilitySfx("play", d) -- (sfx)
 			return
 		elseif kind == "abilityTick" then
 			SkillFx.tick(d)
+			abilitySfx("tick", d) -- (sfx)
 			return
 		elseif kind == "abilityCast" then
 			SkillFx.cast(d)
+			abilitySfx("cast", d) -- (sfx)
 			return
 		elseif kind == "proc" then
-			-- (v-flash) a weapon buff's proc: { kind, element?, at | from/to, rank, player? }
+			-- (v-flash) a weapon buff's proc: { kind, element?, at | from/to, rank, player?, combo? }
 			-- (burst, chain, slash, mark, heal, shield, execute, echo: client/CombatFx.proc)
-			pcall(CombatFx.proc, d)
+			-- (sfx) AbilitySfx sounds it and has CombatFx.proc draw it with its stock sounds hushed
+			if not (AbilitySfx and pcall(AbilitySfx.proc, d, CombatFx.proc)) then
+				pcall(CombatFx.proc, d)
+			end
 			return
 		end
 		if kind == "slash" then
@@ -909,6 +933,7 @@ function HunterLive.start(opts: any?)
 				lastNoMana = os.clock()
 				toast(string.format("Not enough MP for %s (%d MP).", ab.name, ab.mana), C.crimsonHi)
 			end
+			abilitySfx("noMana", slot) -- (sfx)
 			return
 		end
 		-- a guess until the server answers with the real cooldown
@@ -1329,6 +1354,7 @@ function HunterLive.start(opts: any?)
 			local left = tonumber(d.cooldown.left) or 0
 			readyAt[d.cooldown.slot] = os.clock() + left
 			hud:setCooldown(d.cooldown.slot, left, math.max(0.1, left))
+			abilitySfx("cooldown", d.cooldown.slot, left) -- (sfx) its ready blip when it's over
 		end
 		if type(d.mana) == "table" then
 			seeMana(d.mana.cur, d.mana.max, d.mana.regen)
@@ -1340,6 +1366,7 @@ function HunterLive.start(opts: any?)
 				hud:setCooldown(slot, 0, 1)
 			end
 			seeMana(d.noMana.have, nil, nil)
+			abilitySfx("noMana", slot) -- (sfx)
 		end
 	end
 
@@ -1529,6 +1556,7 @@ function HunterLive.start(opts: any?)
 			end
 		end
 		CombatWorld.damage({ at = d.at, amount = d.amount, crit = d.crit, kind = d.kind })
+		abilitySfx("dmg", d) -- (sfx) a move's blow on one more foe
 	end
 	-- a blow of yours that landed counts (the chain's own step is on the character: Combo)
 	function COMBAT_FX.swing(d: any)

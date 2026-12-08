@@ -653,7 +653,8 @@ end
 if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 	local B = S.HunterLive.buffs
 	local Npcs = Loader.require(server.HunterLive.Npcs)
-	local ALLOWED = { fx = true, kind = true, element = true, at = true, from = true, to = true, rank = true, player = true }
+	local ALLOWED = { fx = true, kind = true, element = true, at = true, from = true, to = true, rank = true, player = true, combo = true }
+	local COMBOS = { aerial = true, shatter = true, spread = true }
 	local function v3(t: any): boolean
 		return type(t) == "table" and #t == 3 and type(t[1]) == "number" and type(t[2]) == "number" and type(t[3]) == "number"
 	end
@@ -682,6 +683,9 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			if not ALLOWED[k] then
 				return "an extra field " .. tostring(k)
 			end
+		end
+		if d.combo ~= nil and not COMBOS[d.combo] then
+			return "combo " .. tostring(d.combo)
 		end
 		return nil
 	end
@@ -1012,9 +1016,10 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 		flush()
 		return n0
 	end
-	local function procFrom(n0: number, kind: string, element: string?): boolean
+	-- (combo: a combo between moves says which, for client/AbilitySfx)
+	local function procFrom(n0: number, kind: string, element: string?, combo: string?): boolean
 		for _, d in procsSince(n0) do
-			if d.kind == kind and (element == nil or d.element == element) and shapeOf(d) == nil then
+			if d.kind == kind and (element == nil or d.element == element) and d.combo == combo and shapeOf(d) == nil then
 				return true
 			end
 		end
@@ -1044,7 +1049,7 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			fakeNow += (frost.cast or 0) + 0.3
 			local h0 = m.hum.Health
 			local n0 = cast(bolt)
-			check(frozen and procFrom(n0, "burst", "frost") and m.hum.Health < h0 and (m.frozenUntil or 0) <= fakeNow, string.format("frozen + lightning: %s leaves it frozen, %s shatters the ice", frost.name, bolt.name))
+			check(frozen and procFrom(n0, "burst", "frost", "shatter") and m.hum.Health < h0 and (m.frozenUntil or 0) <= fakeNow, string.format("frozen + lightning: %s leaves it frozen, %s shatters the ice", frost.name, bolt.name))
 		else
 			check(false, "a Mage has a frost move that holds and a lightning move to shatter it", tostring(frost and frost.id))
 		end
@@ -1069,7 +1074,7 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			local burning = m.burning ~= nil and m.burning.untilT > fakeNow and other.burning == nil
 			fakeNow += (fire.cast or 0) + 0.3
 			local n0 = cast(gust)
-			check(burning and procFrom(n0, "chain", "fire") and other.burning ~= nil and other.burning.untilT > fakeNow, string.format("burning + wind: %s sets one alight, %s fans it to the one beside it", fire.name, gust.name))
+			check(burning and procFrom(n0, "chain", "fire", "spread") and other.burning ~= nil and other.burning.untilT > fakeNow, string.format("burning + wind: %s sets one alight, %s fans it to the one beside it", fire.name, gust.name))
 		else
 			check(false, "a Mage has a fire move that burns and a wind move to fan it", tostring(fire and fire.id))
 		end
@@ -1094,7 +1099,7 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 			local up = (m.airUntil or 0) > fakeNow
 			fakeNow += (launcher.cast or 0) + 0.2
 			local n0 = cast(aerial)
-			check(up and procFrom(n0, "slash") and (m.airUntil or 0) == 0, string.format("a launcher, then an aerial finisher: %s throws it up, %s lands harder on it", launcher.name, aerial.name))
+			check(up and procFrom(n0, "slash", nil, "aerial") and (m.airUntil or 0) == 0, string.format("a launcher, then an aerial finisher: %s throws it up, %s lands harder on it", launcher.name, aerial.name))
 		else
 			check(false, "a Fighter has a launcher and an aerial finisher", tostring(launcher and launcher.id))
 		end
@@ -1219,7 +1224,7 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 	for _, d in allProcs do
 		bad = bad or shapeOf(d)
 	end
-	check(#allProcs > 0 and bad == nil, string.format("every proc event (%d) is { fx = \"proc\", kind, element?, at | from + to, rank, player }", #allProcs), bad)
+	check(#allProcs > 0 and bad == nil, string.format("every proc event (%d) is { fx = \"proc\", kind, element?, at | from + to, rank, player, combo? }", #allProcs), bad)
 	pcall(S.handlers.hwWalk, serverPlayer, session, { on = false })
 end
 
