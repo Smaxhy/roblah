@@ -53,6 +53,13 @@ local function rgb(t: any, fallback: Color3): Color3
 end
 GuildUi.rgb = rgb
 
+-- a guild's colour taken down far enough for white words on it: a pale guild (Ironvale's steel,
+-- a white or a gold) goes deeper than a dark one, so its name still reads on its band
+function GuildUi.deep(color: Color3): Color3
+	local lum = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
+	return color:Lerp(Color3.new(0, 0, 0), math.clamp(0.35 + (lum - 0.5) * 0.8, 0.35, 0.62))
+end
+
 -- a guild's own entry in Games/BitLeveling/GuildList (shared with the client): the long words
 -- (history, motto, hall, officers) the directory's short entries leave out
 local staticById: { [string]: any }? = nil
@@ -246,7 +253,9 @@ function GuildUi.trend(parent: Instance?, points: { any }?, color: Color3, size:
 			local first, last = pts[1], pts[n]
 			local diff = last[2] - first[2]
 			local word = if diff > 0 then string.format("up %d", diff) elseif diff < 0 then string.format("down %d", -diff) else "level"
-			new("TextLabel", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 12), Text = string.format("REPUTATION · %s SINCE GATE YEAR %d", string.upper(word), first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = f })
+			-- (opts.short, a narrow box: the year it starts from is under the first column anyway)
+			local headText = if opts.short then string.format("REPUTATION · %s", string.upper(word)) else string.format("REPUTATION · %s SINCE GATE YEAR %d", string.upper(word), first[1])
+			new("TextLabel", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 12), Text = headText, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = f })
 			new("TextLabel", { Name = "From", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "GATE YEAR " .. tostring(first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.faint, ZIndex = z, Parent = f })
 			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = string.format("YEAR %d · %d", last[1], last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 10, TextColor3 = color:Lerp(WHITE, 0.25), ZIndex = z, Parent = f })
 		end
@@ -765,6 +774,13 @@ function GuildUi.attach(o: any)
 		if not bar then
 			return
 		end
+		-- (a phone's top bar is shared with the game's own buttons on the left: a smaller pill
+		-- leaves them their corner)
+		local small = false
+		pcall(function()
+			local w = (bar.Parent :: any).AbsoluteSize.X
+			small = w > 1 and w < 700
+		end)
 		local b = new("TextButton", {
 			Name = "QuickAlerts",
 			AutoButtonColor = true,
@@ -776,12 +792,12 @@ function GuildUi.attach(o: any)
 			Text = "ALERTS",
 			RichText = true,
 			FontFace = F.display,
-			TextSize = 14,
+			TextSize = if small then 12 else 14,
 			TextColor3 = ALERT_COLOR,
 			LayoutOrder = 0,
 			Visible = false,
 			Parent = bar,
-		}, { Kit.corner(16), Kit.stroke(ALERT_COLOR, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+		}, { Kit.corner(16), Kit.stroke(ALERT_COLOR, 1.5, 0.15), Kit.padding(0, if small then 10 else 14, 0, if small then 10 else 14) })
 		b.Activated:Connect(function()
 			acts.openAlerts()
 		end)

@@ -629,6 +629,252 @@ function Kit.raise(root: Instance, z: number)
 	end
 end
 
+-- A measured property (AbsoluteSize, TextBounds...): `none` where there's no measure to read,
+-- as on the plain GUIs the offline checks build, which have no screen to measure against.
+function Kit.measure(inst: Instance, prop: string, none: Vector2?): Vector2
+	local ok, v = pcall(function()
+		return (inst :: any)[prop]
+	end)
+	return if ok and typeof(v) == "Vector2" then v else none or Vector2.new(0, 0)
+end
+local measure = Kit.measure
+
+-- How wide an item of a row is: its measure once laid out, else a self-sizing pill's text and
+-- padding, so a row can be worked out the moment it's built.
+local function rowWidthOf(item: GuiObject): number
+	local w = measure(item, "AbsoluteSize").X
+	if w > 1 then
+		return w
+	end
+	local size = item.Size.X.Offset
+	local pad = item:FindFirstChildOfClass("UIPadding")
+	local extra = if pad then pad.PaddingLeft.Offset + pad.PaddingRight.Offset else 0
+	local t = item :: any
+	if (item:IsA("TextButton") or item:IsA("TextLabel")) and t.Text ~= "" then
+		-- (before its text is laid out a pill can read narrow: a guess from its letters, the
+		-- display face's capitals about three quarters of the text size each, small letters half)
+		local em = 0
+		for c in string.gmatch(t.Text, utf8.charpattern) do
+			em += if string.match(c, "[%u%d]") then 0.74 elseif c == " " then 0.3 else 0.52
+		end
+		size = math.max(size, math.max(measure(t, "TextBounds").X, em * t.TextSize) + extra)
+	else
+		-- (a pill built of parts, an icon and a word side by side: the parts added up)
+		local layout = item:FindFirstChildOfClass("UIListLayout")
+		if layout and layout.FillDirection == Enum.FillDirection.Horizontal then
+			local sum, n = 0, 0
+			for _, c in item:GetChildren() do
+				if c:IsA("GuiObject") and c.Visible then
+					sum += rowWidthOf(c)
+					n += 1
+				end
+			end
+			size = math.max(size, sum + layout.Padding.Offset * math.max(n - 1, 0) + extra)
+		end
+	end
+	return size
+end
+Kit.widthOf = rowWidthOf
+
+-- True while `inst` is still in a tree: false once it's gone, which a deferred callback asks
+-- before it touches what it was made for (a destroyed instance reads as Parent nil in game, and
+-- errors on any read in the offline harness).
+function Kit.alive(inst: Instance?): boolean
+	if not inst then
+		return false
+	end
+	local ok, parent = pcall(function()
+		return (inst :: any).Parent
+	end)
+	return ok and parent ~= nil
+end
+
+-- the row's items in order, and how wide all of them are: the layout's own measure once it has
+-- run, else the items' widths added up
+local function rowItems(row: ScrollingFrame): ({ GuiObject }, number, number)
+	local layout = row:FindFirstChildOfClass("UIListLayout")
+	local gap = if layout then layout.Padding.Offset else 0
+	local items = {}
+	for _, c in row:GetChildren() do
+		if c:IsA("GuiObject") and c.Visible then
+			table.insert(items, c)
+		end
+	end
+	table.sort(items, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	local total = 0
+	for _, c in items do
+		total += rowWidthOf(c)
+	end
+	total += gap * math.max(#items - 1, 0)
+	local measured = if layout then measure(layout, "AbsoluteContentSize").X else 0
+	return items, if measured > 1 then measured else total, gap
+end
+
+-- fn whenever `prop` of `inst` changes, where the instance can say so (the plain GUIs the
+-- offline checks build carry Roblox's properties but no change signals: there, nothing)
+function Kit.onChange(inst: Instance, prop: string, fn: () -> ()): RBXScriptConnection?
+	local ok, conn = pcall(function()
+		return inst:GetPropertyChangedSignal(prop):Connect(fn)
+	end)
+	return if ok then conn else nil
+end
+
+-- (and again whenever the layout measures itself: in a live game the self-sizing pills have
+-- their real widths a frame after they're made)
+local function onLayout(row: ScrollingFrame, fn: () -> ())
+	local layout = row:FindFirstChildOfClass("UIListLayout")
+	if layout then
+		return Kit.onChange(layout, "AbsoluteContentSize", fn)
+	end
+	return nil
+end
+
+-- A row that scrolls sideways (a strip of tabs or chips) brought round so `target` is in view,
+-- near the middle: on a phone the tab you're on isn't left cut off at the edge. Worked out the
+-- moment the row is built, a frame later, and once more when its layout has measured it.
+function Kit.showInRow(row: ScrollingFrame, target: GuiObject)
+	local function place()
+		if not (Kit.alive(row) and Kit.alive(target) and target.Parent == row) then
+			return
+		end
+		local items, total, gap = rowItems(row)
+		local view = measure(row, "AbsoluteSize").X
+		if view <= 1 or #items == 0 then
+			return
+		end
+		-- (the first tab or the last: the row goes all the way to that end, by the canvas's own
+		-- measure where it's bigger than the items added up)
+		if target == items[1] then
+			row.CanvasPosition = Vector2.new(0, row.CanvasPosition.Y)
+			return
+		elseif target == items[#items] then
+			local most = if total > view then math.max(measure(row, "AbsoluteCanvasSize").X - measure(row, "AbsoluteWindowSize").X, total - view) else 0
+			row.CanvasPosition = Vector2.new(most, row.CanvasPosition.Y)
+			return
+		end
+		local x, left, width = 0, nil, 0
+		for _, c in items do
+			local w = rowWidthOf(c)
+			if c == target then
+				left, width = x, w
+				break
+			end
+			x += w + gap
+		end
+		if not left then
+			return
+		end
+		-- (only when it isn't already in view: a tab tapped on screen stays where it is; an end
+		-- with more past it is under rowHint's fade, so that end's last 40 px doesn't count)
+		local now = row.CanvasPosition.X
+		local lm = if now > 2 then 40 else 0
+		local rm = if now + view < total - 2 then 40 else 0
+		if left >= now + lm and left + width <= now + view - rm then
+			return
+		end
+		row.CanvasPosition = Vector2.new(math.clamp(left + width / 2 - view / 2, 0, math.max(0, total - view)), row.CanvasPosition.Y)
+	end
+	place()
+	task.defer(place)
+	local conn: RBXScriptConnection?
+	conn = onLayout(row, function()
+		place()
+		if conn then
+			conn:Disconnect()
+			conn = nil
+		end
+	end)
+	-- (one measure is all it waits for)
+	task.delay(1, function()
+		if conn then
+			conn:Disconnect()
+			conn = nil
+		end
+	end)
+end
+
+-- The ends of a row that scrolls sideways: while more of it is out of sight on a side, that end
+-- fades into the panel behind (`bg`) with an arrow, so the cut-off tab reads as "there's more",
+-- and the arrow pages the row along. Sits over the row's ends, built from the row's own
+-- Position and Size (a row anchored at its top left, as the tab strips are).
+function Kit.rowHint(row: ScrollingFrame, bg: Color3)
+	local host = row.Parent
+	if not host then
+		return nil
+	end
+	-- (over the row's items: built before them, they sit a level above the row as a rule)
+	local z = row.ZIndex + 1
+	for _, c in row:GetChildren() do
+		if c:IsA("GuiObject") then
+			z = math.max(z, c.ZIndex)
+		end
+	end
+	local function content(): number
+		return select(2, rowItems(row))
+	end
+	local p, s = row.Position, row.Size
+	local ends = {}
+	for _, right in { false, true } do
+		local b = Kit.new("TextButton", {
+			Name = if right then "MoreRight" else "MoreLeft",
+			AnchorPoint = Vector2.new(if right then 1 else 0, 0),
+			Position = if right then UDim2.new(p.X.Scale + s.X.Scale, p.X.Offset + s.X.Offset, p.Y.Scale, p.Y.Offset) else p,
+			Size = UDim2.new(0, 40, s.Y.Scale, s.Y.Offset),
+			BackgroundColor3 = bg,
+			BorderSizePixel = 0,
+			AutoButtonColor = false,
+			Text = if right then "›" else "‹",
+			TextXAlignment = if right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
+			TextColor3 = C.text,
+			FontFace = F.title,
+			TextSize = 22,
+			Visible = false,
+			ZIndex = z + 1,
+			Parent = host,
+		}, {
+			Kit.new("UIGradient", {
+				Transparency = if right
+					then NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 0.1), NumberSequenceKeypoint.new(1, 0) })
+					else NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.45, 0.1), NumberSequenceKeypoint.new(1, 1) }),
+			}),
+			Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }),
+		})
+		b.Activated:Connect(function()
+			if not Kit.alive(row) then
+				return
+			end
+			local view = measure(row, "AbsoluteSize").X
+			local most = math.max(0, content() - view)
+			local step = math.max(view * 0.7, 60) * (if right then 1 else -1)
+			row.CanvasPosition = Vector2.new(math.clamp(row.CanvasPosition.X + step, 0, most), row.CanvasPosition.Y)
+		end)
+		ends[right] = b
+	end
+	local function update()
+		if not (Kit.alive(row) and Kit.alive(ends[true])) then
+			return
+		end
+		-- (where the row is scrolled to, as far as its content goes)
+		local view, full = measure(row, "AbsoluteSize").X, content()
+		local at = math.min(row.CanvasPosition.X, math.max(0, full - view))
+		ends[false].Visible = view > 1 and at > 2
+		ends[true].Visible = view > 1 and at + view < full - 2
+	end
+	Kit.onChange(row, "CanvasPosition", update)
+	Kit.onChange(row, "AbsoluteSize", update)
+	pcall(function()
+		row.ChildAdded:Connect(function()
+			task.defer(update)
+		end)
+	end)
+	onLayout(row, update)
+	update()
+	task.defer(update)
+	return ends
+end
+
 -- Shakes a GuiObject around its current position.
 Kit.effects = true -- the player can turn screen shake off in the menu
 

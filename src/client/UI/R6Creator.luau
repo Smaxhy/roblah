@@ -34,6 +34,10 @@ local UserInputService = game:GetService("UserInputService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local C, F = Theme.colors, Theme.fonts
+-- (Kit: the tab strip that scrolls, its ends that fade, the tab you're on brought into view)
+local okKit, Kit = pcall(function()
+	return require(script.Parent:WaitForChild("Kit")) :: any
+end)
 
 local Creator = {}
 local open: Frame? = nil
@@ -168,7 +172,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 
 	-- ── the stage ──
 	local LEFT = 0.5
-	local STAGE_H = 300 -- (narrow)
+	-- (narrow: the stage a little shorter than it once was, so the options panel under it has room
+	-- for a shelf of preset cards above the fold)
+	local STAGE_H = 268
 	local stage = make("Frame", { Name = "Stage", Position = if narrow then UDim2.fromOffset(M, 40) else UDim2.fromOffset(18, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, STAGE_H) else UDim2.new(LEFT, -26, 1, -190), BackgroundColor3 = Color3.new(1, 1, 1), ClipsDescendants = true }, frame)
 	corner(stage, 10)
 	stroke(stage, ACCENT, 0.55)
@@ -211,7 +217,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local outfitName = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -50), Size = UDim2.new(1, -24, 0, 22), BackgroundTransparency = 1, Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 20, TextStrokeTransparency = 0.6 }, stage)
 	local outfitSub = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -34), Size = UDim2.new(1, -24, 0, 16), BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.ui, TextSize = 12 }, stage)
 	-- the camera's controls
-	local camBar = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, stage)
+	local camBar = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.fromOffset(0, if narrow then 28 else 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1 }, stage)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center }, camBar)
 
 	local angle, angleGoal = math.rad(200), math.rad(200)
@@ -219,7 +225,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local focus = "body"
 	local dragging, lastX, lastTouch, pinchBase = false, 0, 0, 1
 	local function camButton(text: string, onClick: () -> ())
-		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 2 then 58 else 28, 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
+		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 2 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
 		corner(b, 12)
 		stroke(b, ACCENT, 0.6)
 		b.Activated:Connect(function()
@@ -268,7 +274,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	make("TextLabel", { LayoutOrder = 0, Size = UDim2.fromOffset(if narrow then 36 else 44, 22), BackgroundTransparency = 1, Text = "RANK", TextColor3 = Color3.fromRGB(190, 180, 230), FontFace = F.displayMed, TextSize = 11 }, rankBar)
 	for i, letter in { "E", "D", "C", "B", "A", "S" } do
-		local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(if narrow then 24 else 26, 22), BackgroundColor3 = CARD, Text = letter, TextColor3 = C.text, FontFace = F.display, TextSize = 13, AutoButtonColor = true }, rankBar)
+		local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(if narrow then 24 else 26, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = letter, TextColor3 = C.text, FontFace = F.display, TextSize = 13, AutoButtonColor = true }, rankBar)
 		corner(b, 100)
 		rankButtons[i] = b
 		b.Activated:Connect(function()
@@ -278,7 +284,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end)
 	end
 	for k, t in { { "gear", "TRY GEAR" }, { "pose", "STANCE" } } do
-		local b = make("TextButton", { LayoutOrder = 10 + k, Size = UDim2.fromOffset(if narrow then 64 else 76, 22), BackgroundColor3 = CARD, Text = t[2], TextColor3 = C.text, FontFace = F.display, TextSize = 11, AutoButtonColor = true }, rankBar)
+		local b = make("TextButton", { LayoutOrder = 10 + k, Size = UDim2.fromOffset(if narrow then 64 else 76, if narrow then 26 else 22), BackgroundColor3 = CARD, Text = t[2], TextColor3 = C.text, FontFace = F.display, TextSize = 11, AutoButtonColor = true }, rankBar)
 		corner(b, 100)
 		stroke(b, ACCENT, 0.5)
 		toggles[t[1]] = b
@@ -461,6 +467,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local TABS_Y = 40 + STAGE_H + 54 -- (narrow: under the stage and the dice)
 	local tabs = make("ScrollingFrame", { Name = "Tabs", Position = if narrow then UDim2.fromOffset(M, TABS_Y) else UDim2.new(LEFT, 0, 0, 70), Size = if narrow then UDim2.new(1, -M * 2, 0, 34) else UDim2.new(1 - LEFT, -18, 0, 36), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0 }, frame)
 	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, tabs)
+	-- (seven tabs are wider than the room: the end with more past it fades, with an arrow; the
+	-- panel's own shading at the strip's height is what it fades into)
+	if okKit and Kit.rowHint then
+		Kit.rowHint(tabs, C.panel:Lerp(Color3.new(0, 0, 0), if narrow then 0.12 else 0.03))
+	end
 	local panel = make("Frame", { Position = if narrow then UDim2.fromOffset(M, TABS_Y + 38) else UDim2.new(LEFT, 0, 0, 108), Size = if narrow then UDim2.new(1, -M * 2, 1, -(TABS_Y + 38) - 120) else UDim2.new(1 - LEFT, -18, 1, -190), BackgroundColor3 = INK, BackgroundTransparency = 0.2 }, frame)
 	corner(panel, 10)
 	stroke(panel, C.stroke, 0.2)
@@ -548,7 +559,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		return h
 	end
 	local function chip(parent: Instance, text: string, on: boolean, color: Color3?, onClick: () -> (), order: number?)
-		local b = make("TextButton", { LayoutOrder = order or 0, BackgroundColor3 = if on then (color or ACCENT_DEEP):Lerp(Color3.new(0, 0, 0), 0.25) else CARD, Text = string.upper(text), TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = F.display, TextSize = 13, AutoButtonColor = true }, parent)
+		-- (a label longer than its cell, HAIR JEWELS 0/1 or ASSOCIATION on a phone, gives a point or
+		-- two of size instead of running past the pill's ends)
+		local b = make("TextButton", { LayoutOrder = order or 0, BackgroundColor3 = if on then (color or ACCENT_DEEP):Lerp(Color3.new(0, 0, 0), 0.25) else CARD, Text = string.upper(text), TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = F.display, TextSize = 13, TextScaled = true, AutoButtonColor = true }, parent)
+		make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 9 }, b)
+		make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6), PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 4) }, b)
 		corner(b, 100)
 		stroke(b, color or ACCENT, if on then 0 else 0.65, if on then 2 else 1)
 		b.Activated:Connect(onClick)
@@ -666,13 +681,18 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 
 	-- ── the presets: class shelves of cards, each a little live preview ──
+	-- (a phone's cards are smaller, so a row of them sits above the fold under the shelf picker,
+	-- the third one cut at the edge to say the row goes on)
+	local CARD_W = if narrow then 128 else 176
+	local CARD_H = if narrow then 156 else 232
+	local VP_H = if narrow then 98 else 158
 	local function presetCard(parent: Instance, i: number, p: any, basic: boolean?)
 		local on = wornPreset == p.id
 		local col = classColor(p.cat)
 		local b = make("TextButton", { LayoutOrder = i, BackgroundColor3 = if on then CARD_HI else CARD, Text = "", AutoButtonColor = true, ClipsDescendants = true }, parent)
 		corner(b, 8)
 		stroke(b, if on then Color3.new(1, 1, 1) else col, if on then 0 else 0.6, if on then 2 else 1)
-		local vp = make("ViewportFrame", { Size = UDim2.new(1, 0, 0, 158), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromRGB(140, 138, 160), LightColor = Color3.fromRGB(255, 244, 230), LightDirection = Vector3.new(-0.5, -1, -0.8) }, b)
+		local vp = make("ViewportFrame", { Size = UDim2.new(1, 0, 0, VP_H), BackgroundColor3 = Color3.new(1, 1, 1), Ambient = Color3.fromRGB(140, 138, 160), LightColor = Color3.fromRGB(255, 244, 230), LightDirection = Vector3.new(-0.5, -1, -0.8) }, b)
 		make("UIGradient", { Rotation = 90, Color = ColorSequence.new(col:Lerp(Color3.fromRGB(20, 20, 30), 0.72), Color3.fromRGB(12, 12, 20)) }, vp)
 		local tcam = make("Camera", { FieldOfView = 30, CFrame = lookAt(Vector3.new(-4.6, 3.9, -13.2), Vector3.new(0, 2.75, 0)) }, vp)
 		vp.CurrentCamera = tcam
@@ -686,7 +706,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			m.Parent = vp
 		end
 		if p.rank then
-			local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = rankColor(p.rank):Lerp(Color3.new(0, 0, 0), 0.45), Text = p.rank, TextColor3 = rankColor(p.rank):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 16 }, b)
+			local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(if narrow then 22 else 26, if narrow then 22 else 26), BackgroundColor3 = rankColor(p.rank):Lerp(Color3.new(0, 0, 0), 0.45), Text = p.rank, TextColor3 = rankColor(p.rank):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 16 }, b)
 			corner(badge, 100)
 			stroke(badge, rankColor(p.rank), 0)
 		end
@@ -694,8 +714,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			local worn = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(52, 20), BackgroundColor3 = Color3.fromRGB(60, 160, 110), Text = "WORN", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 12 }, b)
 			corner(worn, 100)
 		end
-		make("TextLabel", { Position = UDim2.fromOffset(10, 162), Size = UDim2.new(1, -20, 0, 20), BackgroundTransparency = 1, Text = p.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(235, 225, 255), FontFace = F.uiBold, TextSize = 14 }, b)
-		make("TextLabel", { Position = UDim2.fromOffset(10, 182), Size = UDim2.new(1, -20, 0, 44), BackgroundTransparency = 1, Text = p.desc, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 11 }, b)
+		make("TextLabel", { Position = UDim2.fromOffset(if narrow then 8 else 10, VP_H + 4), Size = UDim2.new(1, if narrow then -16 else -20, 0, if narrow then 18 else 20), BackgroundTransparency = 1, Text = p.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = Color3.fromRGB(235, 225, 255), FontFace = F.uiBold, TextSize = if narrow then 13 else 14 }, b)
+		make("TextLabel", { Position = UDim2.fromOffset(if narrow then 8 else 10, VP_H + (if narrow then 22 else 24)), Size = UDim2.new(1, if narrow then -16 else -20, 0, if narrow then 34 else 44), BackgroundTransparency = 1, Text = p.desc, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 11 }, b)
 		b.Activated:Connect(function()
 			if basic then
 				applyBasic(p)
@@ -704,38 +724,88 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			end
 		end)
 	end
+	-- (a carousel: the shelf's cards in a row that scrolls sideways)
+	local function cardRow(order: number, list: { any }, basic: boolean?)
+		local cards = make("ScrollingFrame", { LayoutOrder = order, Size = UDim2.new(1, 0, 0, CARD_H + 20), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 5, ScrollBarImageColor3 = ACCENT }, body)
+		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, cards)
+		for i, p in list do
+			local slot = make("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(CARD_W, CARD_H + 8), BackgroundTransparency = 1 }, cards)
+			make("UIGridLayout", { CellSize = UDim2.fromOffset(CARD_W, CARD_H) }, slot)
+			presetCard(slot, i, p, basic)
+		end
+		return cards
+	end
 	-- the Basic shelf: simple mixes of what the game's people wear, a few for each class and some
 	-- civilians; SHUFFLE deals new ones
 	local function renderBasics()
 		local list = Wardrobe.basics(basicSeed)
-		header(body, "Basic · simple mixes", 1, #list .. " outfits · a click wears it, SHUFFLE deals new ones")
-		local bar = grid(body, 2, UDim2.fromOffset(150, 30), 6)
-		chip(bar, "Shuffle", false, ACCENT, function()
+		local function shuffle()
 			basicSeed += 1
 			renderTab()
-		end, 1)
-		local cards = make("ScrollingFrame", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 252), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 5, ScrollBarImageColor3 = ACCENT }, body)
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, cards)
-		for i, b in list do
-			local slot = make("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(176, 240), BackgroundTransparency = 1 }, cards)
-			make("UIGridLayout", { CellSize = UDim2.fromOffset(176, 232) }, slot)
-			presetCard(slot, i, b, true)
 		end
-		make("TextLabel", { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Scroll the shelf: every class, then civilians. Your face, hair and skin stay yours.", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
+		local h = header(body, "Basic · simple mixes", 1, #list .. " outfits · a click wears it, SHUFFLE deals new ones")
+		if narrow then
+			-- (a phone: SHUFFLE beside the heading, where the note would go, so the cards come up)
+			h.Size = UDim2.new(1, 0, 0, 28)
+			local sh = chip(h, "Shuffle", false, ACCENT, shuffle, 1)
+			sh.AnchorPoint = Vector2.new(1, 0.5)
+			sh.Position = UDim2.fromScale(1, 0.5)
+			sh.Size = UDim2.fromOffset(104, 28)
+		else
+			local bar = grid(body, 2, UDim2.fromOffset(150, 30), 6)
+			chip(bar, "Shuffle", false, ACCENT, shuffle, 1)
+		end
+		cardRow(3, list, true)
+		make("TextLabel", { LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Scroll the shelf: every class, then civilians. Your face, hair and skin stay yours.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
 	end
 	local function renderPresets()
-		local shelves = grid(body, 0, UDim2.fromOffset(104, 28), 6)
+		-- the shelves: a grid of pills, or on a phone one line of them that scrolls sideways (the
+		-- one you're on brought into view), so the cards sit above the fold
+		local shelves
+		local SHELF_W, SHELF_GAP = 104, 6
+		if narrow then
+			shelves = make("ScrollingFrame", { Name = "Shelves", LayoutOrder = 0, Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 0 }, body)
+			make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, SHELF_GAP), SortOrder = Enum.SortOrder.LayoutOrder }, shelves)
+		else
+			shelves = grid(body, 0, UDim2.fromOffset(SHELF_W, 28), SHELF_GAP)
+		end
+		local onAt, count = nil, 0
+		local function shelf(name: string, on: boolean, color: Color3, onClick: () -> (), order: number)
+			local b = chip(shelves, name, on, color, onClick, order)
+			if narrow then
+				b.Size = UDim2.fromOffset(SHELF_W, 30)
+			end
+			if on then
+				onAt = count
+			end
+			count += 1
+		end
 		if Wardrobe then
-			chip(shelves, "Basic", presetCat == "basic", ACCENT, function()
+			shelf("Basic", presetCat == "basic", ACCENT, function()
 				presetCat = "basic"
 				renderTab()
 			end, 0)
 		end
 		for i, cat in Looks.CATEGORIES do
-			chip(shelves, cat.name, presetCat == cat.id, classColor(cat.id), function()
+			shelf(cat.name, presetCat == cat.id, classColor(cat.id), function()
 				presetCat = cat.id
 				renderTab()
 			end, i)
+		end
+		if narrow and onAt then
+			local at = onAt * (SHELF_W + SHELF_GAP)
+			local function bring()
+				-- (a frame later the shelf may be gone: another shelf tapped rebuilt the panel)
+				if not (okKit and Kit.alive and Kit.alive(shelves)) then
+					return
+				end
+				local view = Kit.measure(shelves, "AbsoluteSize").X
+				if view > 1 and at + SHELF_W > view and shelves.CanvasPosition.X == 0 then
+					shelves.CanvasPosition = Vector2.new(at + SHELF_W / 2 - view / 2, 0)
+				end
+			end
+			bring()
+			task.defer(bring)
 		end
 		if presetCat == "basic" and Wardrobe then
 			renderBasics()
@@ -745,16 +815,10 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local list = Looks.presetsIn(presetCat)
 		local isClass = Looks.find("CLASSES", presetCat) ~= nil
 		header(body, (cat and cat.name or "") .. (if isClass then " · E-rank to S-rank" else ""), 1, #list .. " outfits · a click wears it, then change anything")
-		-- (a carousel: the shelf's cards in a row that scrolls sideways, E-rank first)
-		local cards = make("ScrollingFrame", { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 252), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.X, ScrollBarThickness = 5, ScrollBarImageColor3 = ACCENT }, body)
-		make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }, cards)
-		for i, p in list do
-			local slot = make("Frame", { LayoutOrder = i, Size = UDim2.fromOffset(176, 240), BackgroundTransparency = 1 }, cards)
-			make("UIGridLayout", { CellSize = UDim2.fromOffset(176, 232) }, slot)
-			presetCard(slot, i, p)
-		end
+		-- (E-rank first)
+		cardRow(2, list)
 		if isClass then
-			make("TextLabel", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Scroll the shelf: E-rank on the left, S-rank on the right. RANK on the stage previews any rank.", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
+			make("TextLabel", { LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Text = "Scroll the shelf: E-rank on the left, S-rank on the right. RANK on the stage previews any rank.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.faint, FontFace = F.ui, TextSize = 12 }, body)
 		end
 	end
 
@@ -879,6 +943,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				c:Destroy()
 			end
 		end
+		local onButton: TextButton? = nil
 		for i, t in Looks.TABS do
 			local on = currentTab == t
 			local b = make("TextButton", { LayoutOrder = i, Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = string.upper(t.name), TextColor3 = if on then Color3.new(1, 1, 1) else C.sub, FontFace = F.display, TextSize = 14, AutoButtonColor = true }, tabs)
@@ -886,6 +951,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			corner(b, 6)
 			if on then
 				make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 0), Size = UDim2.new(1, -16, 0, 3), BackgroundColor3 = ACCENT, BorderSizePixel = 0 }, b)
+				onButton = b
 			end
 			b.Activated:Connect(function()
 				currentTab = t
@@ -893,13 +959,19 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				renderTab()
 			end)
 		end
+		-- (the strip is wider than its room, on a phone and beside the stage on a PC: the tab
+		-- you're on, ACCESSORIES at the end, is never the one left out of sight)
+		if onButton and okKit and Kit.showInRow then
+			Kit.showInRow(tabs, onButton)
+		end
 	end
 
 	-- ── the class dice, under the stage ──
 	local dice = make("Frame", { Name = "Dice", AnchorPoint = if narrow then Vector2.new(0, 0) else Vector2.new(0, 1), Position = if narrow then UDim2.fromOffset(M, 40 + STAGE_H + 2) else UDim2.new(0, 18, 1, -66), Size = if narrow then UDim2.new(1, -M * 2, 0, 50) else UDim2.new(LEFT, -26, 0, 52), BackgroundTransparency = 1 }, frame)
 	make("TextLabel", { Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = "ROLL AN OUTFIT (KEEPS YOUR FACE)", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.displayMed, TextSize = 11 }, dice)
 	local diceRow = make("Frame", { Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 34), BackgroundTransparency = 1 }, dice)
-	make("UIGridLayout", { CellSize = UDim2.new(0.125, -4, 0, 26), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder }, diceRow)
+	-- (a phone: as tall as the row allows, eight to a line is a narrow thing to tap)
+	make("UIGridLayout", { CellSize = UDim2.new(0.125, -4, 0, if narrow then 30 else 26), CellPadding = UDim2.fromOffset(4, 4), SortOrder = Enum.SortOrder.LayoutOrder }, diceRow)
 	local DICE = { { id = nil, name = "Any" } }
 	for _, cls in Looks.CLASSES do
 		table.insert(DICE, { id = cls.id, name = cls.name })
@@ -925,7 +997,12 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		status = make("TextLabel", { LayoutOrder = 0, Size = UDim2.new(1, -660, 1, 0), BackgroundTransparency = 1, Text = "", TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, bar)
 	end
 	local function button(order: number, text: string, color: Color3, w: number, onClick: () -> ())
-		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, 42), BackgroundColor3 = color, Text = text, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = if narrow then 13 else 15, AutoButtonColor = true }, bar)
+		local b = make("TextButton", { LayoutOrder = order, Size = UDim2.fromOffset(w, 42), BackgroundColor3 = color, Text = text, TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = if narrow then 13 else 15, TextScaled = narrow, AutoButtonColor = true }, bar)
+		if narrow then
+			-- (a third of a phone: WEAR MY CLASS steps down a size rather than touch the edges)
+			make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 10 }, b)
+			make("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8), PaddingTop = UDim.new(0, 10), PaddingBottom = UDim.new(0, 10) }, b)
+		end
 		corner(b, 8)
 		stroke(b, Color3.new(1, 1, 1), 0.85)
 		b.Activated:Connect(onClick)

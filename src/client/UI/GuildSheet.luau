@@ -498,7 +498,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local headH = if narrow then 104 else 128
 		local head = new("Frame", { Name = "PageHead", BackgroundColor3 = color, Size = UDim2.new(1, 0, 0, headH), LayoutOrder = po(), Parent = body }, {
 			Kit.corner(12),
-			new("UIGradient", { Rotation = 0, Color = ColorSequence.new(color:Lerp(Color3.new(0, 0, 0), 0.35), GuildUi.rgb(g.color2, C.panelLo):Lerp(Color3.new(0, 0, 0), 0.6)) }),
+			new("UIGradient", { Rotation = 0, Color = ColorSequence.new(GuildUi.deep(color), GuildUi.rgb(g.color2, C.panelLo):Lerp(Color3.new(0, 0, 0), 0.6)) }),
 		})
 		local cs = headH - 24
 		local cr = GuildUi.crest(g, cs)
@@ -515,7 +515,9 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		badge.LayoutOrder = 0
 		badge.Parent = tags
 		GuildUi.pill(tags, tostring(g.tierName), TIER_COLORS[g.tier] or C.accent, 1)
-		GuildUi.pill(tags, CITY[g.home] or tostring(g.home), Color3.new(1, 1, 1), 2)
+		-- (a phone's head has room for the city, not its district: SEOUL, not SEOUL · GANGNAM)
+		local city = CITY[g.home] or tostring(g.home)
+		GuildUi.pill(tags, if narrow then (string.match(city, "^(.-)%s*·") or city) else city, Color3.new(1, 1, 1), 2)
 		if not narrow then
 			GuildUi.pill(tags, string.format("%s members", tostring(g.members or 0)), Color3.new(1, 1, 1), 3)
 		end
@@ -540,7 +542,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		new("TextLabel", { Name = "MasterRole", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 13), Text = string.format("MASTER · %s-RANK", LETTERS[math.clamp(master.rank or 1, 1, 6)]), TextScaled = true, FontFace = F.display, TextColor3 = Theme.rankColor(master.rank or 1), Parent = fig }, { new("UITextSizeConstraint", { MaxTextSize = 10 }) })
 		local side = new("Frame", { Name = "Side", BackgroundTransparency = 1, Position = UDim2.fromOffset(pw + 12, 0), Size = UDim2.new(1, -(pw + 12), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = leaders }, { Kit.list(6) })
 		local repBox = new("Frame", { Name = "Reputation", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 92), LayoutOrder = 1, Parent = side }, { Kit.corner(8), Kit.padding(8, 12, 8, 12) })
-		GuildUi.trend(repBox, g.trend, color:Lerp(Color3.new(1, 1, 1), 0.15), UDim2.fromScale(1, 1), { labels = true })
+		GuildUi.trend(repBox, g.trend, color:Lerp(Color3.new(1, 1, 1), 0.15), UDim2.fromScale(1, 1), { labels = true, short = narrow })
 		for i, off in st.officers or {} do
 			if i > 3 then
 				break

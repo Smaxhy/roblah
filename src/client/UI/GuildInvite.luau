@@ -51,6 +51,11 @@ local function rgb(t: any, fallback: Color3): Color3
 	end
 	return fallback
 end
+-- (the band's guild colour, deep enough for its white name: UI/GuildUi.deep's rule)
+local function deep(color: Color3): Color3
+	local lum = color.R * 0.3 + color.G * 0.59 + color.B * 0.11
+	return color:Lerp(Color3.new(0, 0, 0), math.clamp(0.35 + (lum - 0.5) * 0.8, 0.35, 0.62))
+end
 local function num(n: number?): string
 	local s = tostring(math.floor(n or 0))
 	local out = string.reverse((string.gsub(string.reverse(s), "(%d%d%d)", "%1,")))
@@ -152,8 +157,9 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	local panel = new("Frame", {
 		Name = "Letter",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0.95, 0, 0.92, 0),
+		-- (a phone's letter starts under the top bar, where the game's buttons sit, like every sheet)
+		Position = if narrow then UDim2.new(0.5, 0, 0.5, 8) else UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(0.95, 0, if narrow then 0.88 else 0.92, 0),
 		BackgroundColor3 = C.panel,
 		ZIndex = Z,
 		Parent = scrim,
@@ -167,11 +173,11 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	-- the guild's band across the top, its colours
 	local band = new("Frame", { Name = "Band", BackgroundColor3 = color, Size = UDim2.new(1, 0, 0, if narrow then 96 else 108), ZIndex = Z, Parent = panel }, {
 		Kit.corner(14),
-		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(color:Lerp(Color3.new(0, 0, 0), 0.35), color2:Lerp(Color3.new(0, 0, 0), 0.55)) }),
+		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(deep(color), color2:Lerp(Color3.new(0, 0, 0), 0.55)) }),
 	})
 	-- (the band's lower corners squared off)
 	new("Frame", { Name = "Square", BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 14), ZIndex = Z, Parent = band }, {
-		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(color:Lerp(Color3.new(0, 0, 0), 0.35), color2:Lerp(Color3.new(0, 0, 0), 0.55)) }),
+		new("UIGradient", { Rotation = 0, Color = ColorSequence.new(deep(color), color2:Lerp(Color3.new(0, 0, 0), 0.55)) }),
 	})
 	-- the wax seal: the crest on a disc
 	local sealSize = if narrow then 70 else 84
@@ -338,7 +344,9 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 		Kit.corner(14),
 		Kit.padding(10, 14, 10, 14),
 	})
-	local row = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -18), ZIndex = Z, Parent = foot })
+	-- (a phone's hint takes two lines under the buttons rather than losing its end)
+	local hintH = if narrow then 28 else 16
+	local row = new("Frame", { Name = "Buttons", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -(hintH + 2)), ZIndex = Z, Parent = foot })
 	local list = new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = row })
 	pcall(function()
 		(list :: any).Wraps = true
@@ -388,7 +396,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 			table.insert(hintBits, string.upper(choiceLabel(i, ch)) .. ": " .. hint .. " (a charisma check)")
 		end
 	end
-	new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 16), Text = table.concat(hintBits, ""), TextXAlignment = Enum.TextXAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, ZIndex = Z, Parent = foot })
+	new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, hintH), Text = table.concat(hintBits, ""), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = narrow, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, ZIndex = Z, Parent = foot })
 	-- put it aside: the card is still under it
 	local aside = new("TextButton", { Name = "ReadAsCard", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Text = "READ AS A CARD", TextColor3 = WHITE, FontFace = F.display, TextSize = 10, ZIndex = Z + 3, Parent = panel }, { Kit.round(), Kit.padding(0, 10, 0, 10) })
 	Motion.attach(aside, { sound = "back" })

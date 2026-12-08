@@ -625,6 +625,8 @@ function HunterUi.modal(gui: Instance, opts: any)
 		ZIndex = Z + 1,
 		Parent = frame,
 	}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
+	-- (on a phone the strip runs past the edge: that end fades, with an arrow, while there's more)
+	Kit.rowHint(tabsBar, C.panel:Lerp(BLACK, 0.07))
 	local body = new("ScrollingFrame", {
 		Name = "Body",
 		Position = UDim2.fromOffset(14, 122),
@@ -655,6 +657,10 @@ function HunterUi.modal(gui: Instance, opts: any)
 			if st then
 				st.Transparency = if on then 1 else 0.3
 			end
+		end
+		-- (a phone's strip scrolls: the tab you're on comes into view)
+		if tabs[id] then
+			Kit.showInRow(tabsBar, tabs[id])
 		end
 	end
 	function m.tab(id: string, text: string, onClick: () -> ())

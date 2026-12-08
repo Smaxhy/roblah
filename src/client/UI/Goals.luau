@@ -47,7 +47,7 @@ end
 
 local function grid(parent: Instance, order: number, columns: number, height: number): Frame
 	local holder = new("Frame", { Name = "Grid", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = 2, Parent = parent })
-	new("UIGridLayout", { CellSize = UDim2.new(1 / columns, -8 * (columns - 1) / columns, 0, height), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
+	new("UIGridLayout", { CellSize = UDim2.new(1 / columns, -math.ceil(8 * (columns - 1) / columns), 0, height), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
 	return holder
 end
 
