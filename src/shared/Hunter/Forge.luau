@@ -46,6 +46,9 @@ Forge.ECONOMY = {
 	worth = { 3, 12, 45, 180, 800, 4000 },
 	starWorth = { 1, 3.5, 12 },
 	shinyWorth = 4,
+	-- (buffs) a weapon's own buff (Hunter/WeaponBuffs): a named weapon's, or a ★★★ / Shiny one's
+	-- family masterwork, puts this much on its worth
+	buffWorth = { named = 1.3, masterwork = 1.15 },
 	-- workshops sell the weapons marked for them (Weapons.list `price`, grades E..C) at ★ and ★★
 	workshopStars = 2,
 	-- a workshop buys any weapon back for this much of its worth (and of its enchants' cost)
@@ -128,7 +131,10 @@ function Forge.plainWorth(base: string, stars: number, shiny: boolean?): number
 	if not w then
 		return 0
 	end
-	return round(E.worth[w.grade] * E.starWorth[stars] * (if shiny then E.shinyWorth else 1))
+	-- (buffs) a weapon with a buff of its own is worth more: a named one most, a masterwork's less
+	local buff = Weapons.buffOf(base, stars, shiny)
+	local bw = if not buff then 1 elseif w.buff then E.buffWorth.named else E.buffWorth.masterwork
+	return round(E.worth[w.grade] * E.starWorth[stars] * (if shiny then E.shinyWorth else 1) * bw)
 end
 -- the money every level of an enchant cost, together
 function Forge.enchantSpent(grade: number, lv: number): number
@@ -583,6 +589,12 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 		slots = stats.slots,
 		enchants = {},
 	}
+	-- (buffs) its own buff, and the one a step of stars would bring (a ★★ forged to ★★★ gains its
+	-- family's masterwork)
+	local buff = Weapons.buffOf(base, stars, shiny)
+	if buff then
+		v.buff = { id = buff.id, name = buff.name, text = buff.text, kind = buff.kind }
+	end
 	for _, e in Enchants.sorted(list) do
 		local ev = enchantView(e)
 		if e.lv < Enchants.MAX_LEVEL then
@@ -608,6 +620,10 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 		v.forge = fc
 		v.forgeOk = Forge.afford(life, fc)
 		v.forgeStats = Forge.stats(Weapons.gearId(base, (stars :: number) + 1, shiny, list))
+		local nextBuff = Weapons.buffOf(base, (stars :: number) + 1, shiny)
+		if nextBuff and not buff then
+			v.forgeBuff = { id = nextBuff.id, name = nextBuff.name, text = nextBuff.text, kind = nextBuff.kind }
+		end
 	end
 	if #(list :: { any }) < stats.slots then
 		v.add = Forge.enchantCost(g, 1)
