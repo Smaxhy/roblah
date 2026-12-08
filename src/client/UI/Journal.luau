@@ -24,6 +24,8 @@
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
+local Emblem = require(script.Parent:WaitForChild("Emblem"))
+local Tip = require(script.Parent:WaitForChild("Tip"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 local Motion: any = nil
@@ -949,6 +951,7 @@ function Journal.attach(o: any)
 		openJournal()
 	end)
 	local quick: TextButton? = nil
+	local quickSmall = false
 	local shown, ready = false, 0
 	local function roomy(): boolean
 		return hud.yearStrip.AbsoluteSize.X >= 560
@@ -959,7 +962,8 @@ function Journal.attach(o: any)
 		pill.Text = text
 		pill.Visible = shown and wide
 		if quick then
-			quick.Text = text
+			-- (on a phone: the book icon and the count)
+			quick.Text = if not quickSmall then text elseif ready > 0 then string.format('<font color="#FFCE6E">%d</font>', ready) else ""
 			quick.Visible = shown and not wide
 		end
 	end
@@ -996,12 +1000,17 @@ function Journal.attach(o: any)
 			Text = "JOURNAL",
 			RichText = true,
 			FontFace = F.display,
-			TextSize = if small then 12 else 14,
+			TextSize = 14,
 			TextColor3 = INK,
 			LayoutOrder = -1,
 			Visible = false,
 			Parent = bar,
-		}, { Kit.corner(16), Kit.stroke(INK, 1.5, 0.15), Kit.padding(0, if small then 10 else 14, 0, if small then 10 else 14) })
+		}, { Kit.corner(17), Kit.stroke(INK, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+		if small then
+			Emblem.iconPill(b, "tab.story", INK)
+			Tip.attach(b, "Journal")
+		end
+		quickSmall = small
 		Journal.motion(b)
 		b.Activated:Connect(function()
 			openJournal()

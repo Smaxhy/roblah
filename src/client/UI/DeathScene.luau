@@ -177,7 +177,7 @@ function DeathScene.play(ctx, layer: Instance, opts)
 			Size = UDim2.new(0.9, 0, 0, 22),
 			TextWrapped = true,
 			RichText = true,
-			Text = Format.color("FATE", C.sub) .. "   " .. string.upper(Format.escape(fate.name)) .. "   " .. string.rep("★", r) .. Format.color(string.rep("★", 5 - r), C.faint) .. (if fate.canon == false then Format.color("   NON-CANON", C.strange) else ""),
+			Text = Format.color("FATE", C.sub) .. " · " .. string.upper(Format.escape(fate.name)) .. " · " .. string.rep("★", r) .. Format.color(string.rep("★", 5 - r), C.faint) .. (if fate.canon == false then Format.color(" NON-CANON", C.strange) else ""),
 			FontFace = F.display,
 			TextSize = 16,
 			TextColor3 = color,
@@ -292,7 +292,7 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = text,
 			FontFace = F.display,
-			TextSize = 10,
+			TextSize = 11,
 			TextColor3 = c:Lerp(Color3.new(1, 1, 1), 0.25),
 			LayoutOrder = order,
 			ZIndex = Z + 1,
@@ -305,7 +305,7 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 	if type(epitaph) == "string" and epitaph ~= "" then
 		line({ Name = "Epitaph", Text = "“" .. Format.escape(epitaph) .. "”", FontFace = F.serifItalic, TextSize = 16, TextColor3 = C.text, LayoutOrder = 4 })
 	elseif type(fate.desc) == "string" and fate.desc ~= "" then
-		line({ Name = "FateDesc", Text = Format.escape(fate.desc) .. (if canon then "" else "  (non-canon)"), FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.text:Lerp(C.sub, 0.3), LayoutOrder = 4 })
+		line({ Name = "FateDesc", Text = Format.escape(fate.desc) .. (if canon then "" else " (non-canon)"), FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.text:Lerp(C.sub, 0.3), LayoutOrder = 4 })
 	end
 	new("Frame", { Name = "Rule", BackgroundColor3 = color, BackgroundTransparency = 0.45, BorderSizePixel = 0, Size = UDim2.fromOffset(56, 2), LayoutOrder = 5, ZIndex = Z + 1, Parent = card }, { Kit.round() })
 	-- whose life it was
@@ -348,7 +348,7 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 		BackgroundColor3 = C.panelLo,
 		Text = string.upper(Theme.word("closeFile", "Record closed")),
 		FontFace = F.display,
-		TextSize = 10,
+		TextSize = 11,
 		TextColor3 = C.sub,
 		TextTransparency = 1,
 		BackgroundTransparency = 1,
