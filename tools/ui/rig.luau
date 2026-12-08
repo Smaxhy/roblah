@@ -73,9 +73,23 @@ end)
 roblox.implementMethod("BasePart", "PivotTo", function(self, cf)
 	self.CFrame = cf
 end)
-roblox.implementMethod("WorldModel", "BulkMoveTo", function(_, parts, cfs)
-	for i, p in parts do
-		p.CFrame = cfs[i]
+for _, cls in { "WorldModel", "Workspace" } do
+	roblox.implementMethod(cls, "BulkMoveTo", function(_, parts, cfs)
+		for i, p in parts do
+			p.CFrame = cfs[i]
+		end
+	end)
+end
+-- Debris: the item goes when its time is up, on the virtual clock once a harness is loaded
+local debrisDelay: ((number, () -> ()) -> any)? = nil
+roblox.implementMethod("Debris", "AddItem", function(_, item, life)
+	local function gone()
+		pcall(function()
+			item:Destroy()
+		end)
+	end
+	if debrisDelay then
+		debrisDelay(tonumber(life) or 10, gone)
 	end
 end)
 roblox.implementMethod("ParticleEmitter", "Emit", function() end)
@@ -144,6 +158,12 @@ local function loadHarness()
 		src = string.sub(src, 1, a - 1) .. to .. string.sub(src, b + 1)
 	end
 	patch('local Loader = require("./loader")', "local Loader = __rig.Loader")
+	-- Random:NextUnitVector (the opening's bursts of sparks)
+	patch(
+		"\tfunction RandomStub:NextInteger(a, b)\n\t\treturn math.random(a, b)\n\tend",
+		"\tfunction RandomStub:NextInteger(a, b)\n\t\treturn math.random(a, b)\n\tend\n\tfunction RandomStub:NextUnitVector()\n\t\tlocal z, t = math.random() * 2 - 1, math.random() * 2 * math.pi\n\t\tlocal r = math.sqrt(1 - z * z)\n\t\treturn roblox.Vector3.new(r * math.cos(t), r * math.sin(t), z)\n\tend",
+		"RandomStub:NextUnitVector"
+	)
 	patch("local proxyOf = {}", "local proxyOf = __rig.byInstance()", "local proxyOf = byInstance()")
 	patch("local vpCamera = {}", "local vpCamera = __rig.byInstance()", "local vpCamera = byInstance()")
 	patch("local avatarOf = {}", "local avatarOf = __rig.byInstance()", "local avatarOf = byInstance()")
@@ -240,6 +260,9 @@ function Rig.boot(device: any, opts: any?)
 	end
 	h.Harness = H
 	h.vtask = H.task
+	debrisDelay = function(t, f)
+		return H.task.delay(t, f)
+	end
 	Rig.helpers(h)
 	return h
 end

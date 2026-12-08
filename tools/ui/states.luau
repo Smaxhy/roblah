@@ -481,6 +481,45 @@ local STATES = {
 		end,
 	},
 	{
+		name = "opening-title",
+		note = "The opening's last moment (client/OpeningCutscene): out of the Gate into white, BITLEVELING dropped in letter by letter, the line under it.",
+		pack = "BitLeveling",
+		settle = 0,
+		run = function(h)
+			-- (a place's lighting, as it would be before the opening: offline it starts with none,
+			-- and the opening saves it to put back after)
+			local Lighting = require("../../tests/loader").globals.game:GetService("Lighting")
+			for k, v in { ClockTime = 14, Brightness = 2, Ambient = roblox.Color3.fromRGB(70, 70, 70), OutdoorAmbient = roblox.Color3.fromRGB(128, 128, 128), FogEnd = 100000, FogStart = 0, FogColor = roblox.Color3.fromRGB(192, 192, 192) } do
+				pcall(function()
+					Lighting[k] = v
+				end)
+			end
+			local Opening = h.require(h.clientRoot.OpeningCutscene)
+			h.vtask.spawn(function()
+				Opening.play()
+			end)
+			h.waitFor(function()
+				return h.has("OpeningCutsceneGui")
+			end, 5, "the opening didn't start")
+			-- (the letters land by 49.5 s and the shimmer across them is over by 50.3)
+			h.wait(50.8)
+			h.assert(h.has("OpeningCutsceneGui"), "the opening ended early")
+		end,
+		after = function(h)
+			pcall(h.waitFor, function()
+				return not h.has("OpeningCutsceneGui")
+			end, 8, "the opening never ended")
+			-- (its 3D projectiles tween a part's Position, a property this Lune can't read: that's
+			-- the set, not the GUI, so it isn't counted against the screen)
+			for i = #h.errors, 1, -1 do
+				local e = h.errors[i]
+				if string.find(e, "'Position' - missing default value", 1, true) and string.find(e, "OpeningCutscene", 1, true) then
+					table.remove(h.errors, i)
+				end
+			end
+		end,
+	},
+	{
 		name = "menu",
 		note = "PLAY opens the main menu.",
 		pack = "BitLeveling",

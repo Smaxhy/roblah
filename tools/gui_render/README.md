@@ -130,6 +130,45 @@ Fonts, from Google Fonts: Oswald, Merriweather, Roboto Mono and Special Elite ar
 families Roblox ships; Gotham (`GothamSSm`) isn't free, so Montserrat stands in (a little wider).
 If Google Fonts can't be reached, system fallbacks are used and the text widths change.
 
+## The text lint (odd text spacing)
+
+```
+lune run tools/ui/textlint                          every state in tools/ui/states.luau, PC and phone
+lune run tools/ui/textlint -- --states menu,hud     only these (prefixes work); --device phone for one
+lune run tools/ui/textlint -- --reuse --out DIR     lint the dumps already in DIR (after a lint change)
+node tools/gui_render/textlint_selftest.js          the lint's own check
+```
+
+The runner renders every state with `tools/ui/screens`, draws each dump here, and then, in the
+page and after layout, `GuiRender.textlint()` looks at every text that can be seen (some of it on
+screen, not clipped away, not faded out, not under an opaque panel). It measures the drawn
+letters ("ink": each line's box narrowed to the glyphs' bounds), not the label boxes, so a short
+word in a wide box takes up only the word's room. It reports:
+
+| Kind | What |
+| --- | --- |
+| overflow | wider than its box (one line) or taller (wrapped), a word too long for its line, letters past the top or bottom, cut off by a parent that clips (scrolling isn't), off the screen; 2 px of slack, as Montserrat is a little wider than Gotham |
+| truncated | TextTruncate cut it to "..." |
+| overlap | two texts' letters cross (not a parent and its child; not the same words twice, a shadow) |
+| crowding | two texts' letters under 2 px apart, side by side or one over the other |
+| lines | a wrapped text's own lines touch or overlap (LineHeight 1 leaves Montserrat's ascenders and descenders about 1 px apart or touching) |
+| tiny | under 11 px on a phone, 10 px on a PC, TextScaled's computed size and UIScale counted |
+| letters | a word built a letter at a time (single-letter labels in a row): uneven room between the letters, letters on top of each other, mixed sizes |
+| hygiene | a double space; a space at the start or end of a line that shows (not one the alignment hides, not the gap to the next label in a row); a space before , . ! ? : ;; uneven room round a " · " (the house style is the same each side, `"  ·  "` or `" · "`) or both widths in one text; a doubled separator; one left dangling at a wrapped line's end; markup shown as raw tags |
+
+Each issue has the text's full path, its words, its box on screen and size, and a detail. The
+runner writes `<out>/report.md` (counts per state and kind, the most visible findings first, then
+every finding by the source file it most likely comes from) and `<out>/report.json`, and exits 1
+while an issue is left that `tools/ui/textlint_allow.json` doesn't excuse. The allowlist is for
+false positives only (something that looks right on screen), each entry with its `reason`.
+
+`shoot.js --dump <folder> --textlint <out.json> [--no-png] [--tolerance 2]` is the drawing step on
+its own: every dump in the folder in one browser, the issues in one file.
+
+Found on the way: a wrapped text's width counted the space it wraps at (that space hangs past
+the edge and takes no room), so TextScaled wrapped text came out a size too small. Fixed in
+`measureHtml`.
+
 ## What isn't faithful
 
 - **Behind the UI** is the night skyline from preview/index.html (a still, flat stand-in for the

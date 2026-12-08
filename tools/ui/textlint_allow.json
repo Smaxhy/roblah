@@ -1,0 +1,18 @@
+{
+	"about": "False positives of the text lint (lune run tools/ui/textlint), each with its reason. Fields: kind (or *), and any of sub, path, text, other (plain substrings of the issue's sub-kind, path, words and the other text's path), states (state-name prefixes), device. Only things that look right on screen belong here; a real spacing problem is fixed, not allowed.",
+	"allow": [
+		{
+			"kind": "overlap",
+			"path": ".SkillBar.Slot",
+			"other": ".Count",
+			"reason": "A move on cooldown: its glyph fades to 25% under the slot's dark sweep and the seconds left are drawn over it on purpose (client/UI/CombatHud.luau slotParts and the cooldown update)."
+		},
+		{
+			"kind": "*",
+			"path": "Column.Hud.",
+			"other": ".Right.TextLabel.TextLabel",
+			"text": "/",
+			"reason": "A stat's floating +N (client/UI/Hud.luau popup) rises out of its row and fades within 1.1 s; the picture caught it passing over the row above."
+		}
+	]
+}
