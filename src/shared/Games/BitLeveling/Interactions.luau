@@ -158,6 +158,80 @@ M.interactions = {
 	},
 }
 
+-- ── everyday time together (ORIGINAL): family, grandparents, friends, mentors, rivals, kids.
+-- Short words; small bonds. "Spend the day together" opens a scene with choices
+-- (Events/Act_Family.luau, cards with `social`) when there's one for that person. ──
+local CLOSE = { "mother", "father", "sibling", "grandparent", "child", "friend", "mentor" }
+local PEERS = { "sibling", "friend", "acquaintance", "rival" }
+local MORE = {
+	bl_day_out = { name = "Spend the day together", desc = "A whole day with {rel}. See where it goes.", scenes = true, sort = 7.01, minAge = 6, cooldown = 1,
+		result = { bond = { 6, 10 }, willpower = { 0, 1 }, log = "You and {rel} spent the whole day together, and it went fast." } },
+	bl_homework = { name = "Ask for homework help", desc = "{rel} knows this stuff. Probably.", kinds = { "mother", "father", "sibling", "grandparent", "mentor" }, sort = 7.02, minAge = 8, cooldown = 1, when = { maxAge = 18 },
+		result = { intelligence = { 1, 2 }, bond = { 3, 5 }, log = "{rel} explained it twice, and the second time it clicked." },
+		logs = { grandparent = "{rel} did the sums the old way, and they were right.", sibling = "{rel} helped, then said you owe them one." } },
+	bl_cook_together = { name = "Cook together", desc = "One kitchen, two cooks, a lot of mess.", kinds = { "mother", "father", "sibling", "grandparent", "child", "friend" }, sort = 7.03, minAge = 10, cooldown = 1,
+		result = { bond = { 5, 8 }, intelligence = { 0, 1 }, log = "You and {rel} made dinner and most of it was edible." },
+		logs = { grandparent = "{rel} showed you how to fold dumplings properly. Yours looked like rocks.", child = "{rel} cracked an egg, and most of it went in the bowl." } },
+	bl_walk_dog = { name = "Walk the dog together", desc = "Your dog, {rel} and a long park loop.", kinds = CLOSE, sort = 7.04, minAge = 8, cooldown = 1, when = { flags = { "ac_pet_dog" } },
+		result = { bond = { 5, 8 }, vitality = { 1, 2 }, log = "You, {rel} and the dog walked until the dog wanted to go home." } },
+	bl_games = { name = "Play video games", desc = "Couch, controllers, trash talk.", kinds = { "sibling", "friend", "child", "rival", "acquaintance" }, sort = 7.05, minAge = 8, relMinAge = 6, cooldown = 1,
+		result = { bond = { 4, 8 }, agility = { 0, 1 }, log = { "You and {rel} played until it got dark.", "{rel} won every race and was very smug about it." } } },
+	bl_movie = { name = "Watch a movie together", desc = "Popcorn and a Hunter blockbuster.", sort = 7.06, minAge = 6, cost = 1, cooldown = 1,
+		result = { bond = { 4, 7 }, willpower = { 0, 1 }, log = "You and {rel} argued about the ending all the way home." } },
+	bl_karaoke = { name = "Go to karaoke", desc = "A tiny room and big songs.", kinds = PEERS, sort = 7.07, minAge = 12, relMinAge = 12, cost = 1, cooldown = 1,
+		result = { bond = { 6, 10 }, charisma = { 0, 1 }, log = "You and {rel} sang a duet so badly the next room clapped." } },
+	bl_baduk = { name = "Play baduk", desc = "Black and white stones, slow thinking.", kinds = { "grandparent", "father", "mother", "mentor", "friend", "rival" }, sort = 7.08, minAge = 8, cooldown = 1,
+		result = { bond = { 3, 6 }, intelligence = { 0, 1 }, log = "{rel} won by two stones and explained every move." } },
+	bl_advice = { name = "Ask for advice", desc = "Tell {rel} what's on your mind.", kinds = CLOSE, sort = 7.09, minAge = 12, relMinAge = 14, cooldown = 1,
+		result = { bond = { 3, 5 }, willpower = { 0, 1 }, log = "{rel} listened, then said exactly the right thing." },
+		logs = { grandparent = "{rel} said the Gates aren't the first scary thing the world has seen, and won't be the last.", mentor = "{rel} told you to slow down. Then told you why." } },
+	bl_grand_story = { name = "Ask for an old story", desc = "Grandparents keep the best stories.", kinds = { "grandparent" }, sort = 7.10, minAge = 6, cooldown = 1,
+		result = { bond = { 5, 9 }, intelligence = { 0, 1 }, codex = { "lx_history_first_year" }, log = { "{rel} told you about the year the first Gates opened, and the long quiet after.", "{rel} told you about a village festival that doesn't happen anymore." } } },
+	bl_errand = { name = "Run errands for them", desc = "Groceries, the pharmacy, the post office.", kinds = { "grandparent", "mother", "father" }, sort = 7.11, minAge = 10, cooldown = 1,
+		result = { bond = { 5, 8 }, strength = { 0, 1 }, log = "You carried {rel}'s shopping up four flights, and got paid in fruit." } },
+	bl_race = { name = "Race to the corner", desc = "First one there wins. No cheating.", kinds = { "sibling", "friend", "rival", "child" }, sort = 7.12, minAge = 6, relMinAge = 6, relMaxAge = 50, cooldown = 1,
+		clash = { stat = "agility", foe = "{rel}", coins = 2, base = 3, coinPower = 2 },
+		win = { bond = { 3, 5 }, agility = 1, log = "You beat {rel} by a step, and they demanded a rematch." },
+		lose = { bond = { 4, 6 }, log = "{rel} beat you easily and did a little dance." } },
+	bl_share_hobby = { name = "Share a hobby", desc = "Show {rel} the thing you love.", kinds = { "child", "sibling", "friend", "acquaintance", "grandparent" }, sort = 7.13, minAge = 10, cooldown = 1,
+		result = { bond = { 4, 7 }, charisma = { 0, 1 }, intelligence = { 0, 1 }, log = "{rel} tried your hobby and, to your surprise, liked it." } },
+	bl_apologise = { name = "Say sorry", desc = "You know what you did. Say it.", sort = 7.14, minAge = 6, maxBond = 50, cooldown = 2,
+		result = { bond = { 8, 14 }, willpower = { 0, 1 }, log = "You said sorry to {rel}, properly, and they said it too." } },
+	bl_kind_word = { name = "Say something kind", desc = "Tell {rel} you're glad they're around.", sort = 7.15, minAge = 6, cooldown = 1,
+		result = { bond = { 2, 5 }, charisma = { 0, 1 }, log = "{rel} went a bit pink and said, 'You too.'" } },
+	bl_photo = { name = "Take a photo together", desc = "One picture to keep.", kinds = CLOSE, sort = 7.16, minAge = 6, cooldown = 2,
+		result = { bond = { 3, 6 }, log = "The photo of you and {rel} came out blurry, and it's your favourite." } },
+	bl_study = { name = "Study together", desc = "Two brains, one textbook.", kinds = PEERS, sort = 7.17, minAge = 10, relMinAge = 10, cooldown = 1, when = { maxAge = 26 },
+		result = { intelligence = { 1, 2 }, bond = { 3, 5 }, log = "You and {rel} quizzed each other until the answers stuck." } },
+	bl_challenge = { name = "Challenge them", desc = "A quiz-off. Loser buys snacks.", kinds = { "rival", "sibling", "friend" }, sort = 7.18, minAge = 10, relMinAge = 10, cooldown = 1,
+		clash = { stat = "intelligence", foe = "{rel}", coins = 2, base = 4, coinPower = 2 },
+		win = { bond = { 4, 8 }, intelligence = { 1, 2 }, log = "You beat {rel} on the last question, and they bought the snacks." },
+		lose = { bond = { 2, 4 }, money = -1, log = "{rel} won and ordered the biggest snack on the menu." } },
+	bl_lesson = { name = "Ask for a lesson", desc = "{rel} knows things you don't yet.", kinds = { "mentor" }, sort = 7.19, minAge = 10, cooldown = 1,
+		result = { intelligence = { 1, 2 }, strength = { 0, 1 }, bond = { 3, 6 }, log = "{rel} showed you one thing, perfectly, fifty times." } },
+	bl_thank = { name = "Thank them", desc = "Tell {rel} what they taught you.", kinds = { "mentor", "grandparent", "mother", "father" }, sort = 7.20, minAge = 14, minBond = 50, cooldown = 3,
+		result = { bond = { 6, 10 }, charisma = { 0, 1 }, log = "{rel} pretended it was nothing, and kept the note you wrote." } },
+	bl_call = { name = "Call them", desc = "A long phone call. No reason needed.", kinds = CLOSE, sort = 7.21, minAge = 12, cooldown = 1,
+		result = { bond = { 3, 6 }, log = "You and {rel} talked on the phone until your ear went hot." } },
+	bl_house_help = { name = "Help around the house", desc = "Fix a shelf, carry boxes, clean up.", kinds = { "mother", "father", "grandparent" }, sort = 7.22, minAge = 10, cooldown = 1,
+		result = { bond = { 5, 8 }, strength = { 0, 1 }, log = "You fixed {rel}'s wobbly shelf, and it only wobbles a little now." } },
+	bl_family_shop = { name = "Help at the restaurant", desc = "Wait tables at the family restaurant.", kinds = { "mother", "father" }, sort = 7.23, minAge = 10, cooldown = 1, when = { flags = { "origin_shop" } },
+		result = { bond = { 5, 8 }, money = { 0, 1 }, charisma = { 0, 1 }, log = "You and {rel} fed a whole raid team before closing." } },
+	bl_school_play = { name = "Go to their school show", desc = "Front row, loud clapping.", kinds = { "child", "sibling" }, sort = 7.24, minAge = 12, relMinAge = 5, relMaxAge = 17, cooldown = 1,
+		result = { bond = { 8, 12 }, willpower = { 0, 1 }, log = "{rel} played a tree in the school show, and you clapped loudest." } },
+	bl_bedtime = { name = "Read a bedtime story", desc = "One more chapter. Okay, two.", kinds = { "child", "sibling" }, sort = 7.25, minAge = 12, relMaxAge = 9, cooldown = 1,
+		result = { bond = { 6, 10 }, intelligence = { 0, 1 }, log = "{rel} fell asleep halfway through the Hunter story." } },
+	bl_future = { name = "Talk about their future", desc = "What does {rel} want to be?", kinds = { "child", "sibling" }, sort = 7.26, minAge = 16, relMinAge = 12, relMaxAge = 25, cooldown = 1,
+		result = { bond = { 4, 8 }, charisma = { 0, 1 }, log = "{rel} wants to be a Gate scientist, and you believe them." } },
+	bl_rival_truce = { name = "Call a truce", desc = "Shake hands. For now.", kinds = { "rival" }, sort = 7.27, minAge = 10, cooldown = 2,
+		result = { bond = { 6, 10 }, willpower = { 0, 1 }, log = "You and {rel} shook hands, and both of you meant it a little." } },
+	bl_neighbour_tea = { name = "Share a snack", desc = "Something sweet on the bench outside.", kinds = { "acquaintance", "friend" }, sort = 7.28, minAge = 8, cooldown = 1,
+		result = { bond = { 4, 7 }, log = "You and {rel} shared rice cakes on the bench and watched the street." } },
+}
+for id, def in MORE do
+	M.interactions[id] = def
+end
+
 -- ── who a life meets (acquaintances: spec.people.met) ──────────────────────────
 -- (rank: 0 for someone who never awakened, a letter, a { low, high } range, or "near" yours)
 M.met = {
@@ -1173,7 +1247,13 @@ M.party = {
 }
 
 -- what spec.people takes
-M.people = { interactions = M.interactions, met = M.met }
+-- (ORIGINAL) grandparents: met in childhood (Events/Act_Family.luau), or the one who raises you
+-- in the "Raised by Grandparents" origin. Family, like a parent.
+M.people = {
+	interactions = M.interactions,
+	met = M.met,
+	kinds = { grandparent = { name = "Grandparent", family = true, ageGap = { 45, 65 } } },
+}
 
 -- ── the cards ──────────────────────────────────────────────────────────────
 local function partyCard(e)
