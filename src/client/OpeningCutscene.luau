@@ -278,34 +278,70 @@ function Fx.bolt(folder: Instance, a: Vector3, b: Vector3, color: Color3)
 end
 
 -- ── the set ─────────────────────────────────────────────────────────────────
+-- (the Blender world kit, Hunter/WorldKit: a set piece with a WorldRole wears its mesh once the kit
+-- is here, built on this client: client/KitDresser; WorldTurn turns it to face the street, a
+-- WorldCover part is drawn by the mesh around it. With no kit the parts are the set, as ever.)
+local function role(p: BasePart, name: string, turn: number?): BasePart
+	p:SetAttribute("WorldRole", name)
+	if turn and turn ~= 0 then
+		p:SetAttribute("WorldTurn", turn)
+	end
+	return p
+end
+local function covered(p: BasePart): BasePart
+	p:SetAttribute("WorldCover", true)
+	return p
+end
+local function group(name: string, parent: Instance): Model
+	local m = Instance.new("Model")
+	m.Name = name
+	m.Parent = parent
+	return m
+end
+
+local FACADES = { "apartment", "brick", "office", "shops", "apartment", "brick" }
+local WINDOWS = { office = "windows_office", apartment = "windows_apartment", brick = "windows_brick", shops = "windows_apartment" }
+
 local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 	local rng = Random.new(4242)
+	-- (the kit's looks drawn from their own dice, so the street stands where it always has)
+	local kitRng = Random.new(77)
 	part({ Size = Vector3.new(260, 1, 460), Position = at(0, -0.5, 110), Color = Color3.fromRGB(34, 36, 40), Material = Enum.Material.Asphalt }, folder)
 	for _, side in { -1, 1 } do
 		part({ Size = Vector3.new(14, 1.2, 460), Position = at(side * 19, 0, 110), Color = Color3.fromRGB(110, 110, 108), Material = Enum.Material.Concrete }, folder)
+		-- (the face each building shows the street: east on the left, west on the right)
+		local turn = side * 90
 		for k = 0, 11 do
 			local h = rng:NextInteger(30, 120)
 			local w = rng:NextInteger(18, 26)
 			local z = -40 + k * 26
 			local c = at(side * (38 + w / 2 - 8), 0, z)
-			part({ Size = Vector3.new(w, h, 22), Position = c + Vector3.new(0, h / 2, 0), Color = Color3.fromRGB(rng:NextInteger(40, 70), rng:NextInteger(44, 72), rng:NextInteger(52, 84)), Material = Enum.Material.Concrete }, folder)
+			local look = FACADES[kitRng:NextInteger(1, #FACADES)]
+			local b = group("Building", folder)
+			local mass = role(part({ Name = "Mass", Size = Vector3.new(w, h, 22), Position = c + Vector3.new(0, h / 2, 0), Color = Color3.fromRGB(rng:NextInteger(40, 70), rng:NextInteger(44, 72), rng:NextInteger(52, 84)), Material = Enum.Material.Concrete }, b), "facade_" .. look)
+			mass:SetAttribute("WorldHost", true)
+			-- a band of windows on every floor, lit or dark, looking out over the street
 			for f = 1, math.floor(h / 8) do
-				if rng:NextNumber() < 0.7 then
-					part({ Size = Vector3.new(0.3, 2.4, 18), Position = c + Vector3.new(-side * (w / 2 + 0.05), f * 8 - 3, 0), Color = if rng:NextNumber() < 0.75 then Color3.fromRGB(255, 214, 150) else Color3.fromRGB(150, 200, 255), Material = Enum.Material.Neon, Transparency = 0.2 }, folder)
-				end
+				local lit = rng:NextNumber() < 0.7
+				local col = if lit then (if rng:NextNumber() < 0.75 then Color3.fromRGB(255, 214, 150) else Color3.fromRGB(150, 200, 255)) else Color3.fromRGB(26, 32, 44)
+				local kind = if f == 1 and look ~= "office" then "windows_shop" else WINDOWS[look]
+				role(part({ Name = "Band", Size = Vector3.new(0.3, 2.4, 22.2), Position = c + Vector3.new(-side * (w / 2 + 0.05), f * 8 - 3, 0), Color = col, Material = if lit then Enum.Material.Neon else Enum.Material.Glass, Transparency = if lit then 0.2 else 0 }, b), kind, turn)
 			end
+			role(part({ Name = "Roof", Size = Vector3.new(w + 1, 1, 23), Position = c + Vector3.new(0, h + 0.5, 0), Color = Color3.fromRGB(58, 58, 62), Material = Enum.Material.Slate }, b), "roof_parapet")
 			if rng:NextNumber() < 0.45 then
-				local sign = part({ Size = Vector3.new(0.6, rng:NextInteger(10, 20), 2.4), Position = c + Vector3.new(-side * (w / 2 + 1.5), h * 0.45, 0), Color = ({ Color3.fromRGB(255, 70, 110), Color3.fromRGB(70, 200, 255), Color3.fromRGB(255, 190, 60), Color3.fromRGB(150, 110, 255) })[rng:NextInteger(1, 4)], Material = Enum.Material.Neon }, folder)
+				local sign = role(part({ Name = "Sign", Size = Vector3.new(0.6, rng:NextInteger(10, 20), 2.4), Position = c + Vector3.new(-side * (w / 2 + 1.5), h * 0.45, 0), Color = ({ Color3.fromRGB(255, 70, 110), Color3.fromRGB(70, 200, 255), Color3.fromRGB(255, 190, 60), Color3.fromRGB(150, 110, 255) })[rng:NextInteger(1, 4)], Material = Enum.Material.Neon }, b), "sign_blade", turn)
 				local l = Instance.new("PointLight")
 				l.Color = sign.Color
 				l.Range = 14
 				l.Parent = sign
 			end
 		end
+		-- street lamps, their arms reaching over the road
 		for k = 0, 8 do
 			local base = at(side * 13, 0, -30 + k * 26)
-			part({ Size = Vector3.new(0.5, 15, 0.5), Position = base + Vector3.new(0, 7.5, 0), Color = Color3.fromRGB(30, 30, 34), Material = Enum.Material.Metal }, folder)
-			local head = part({ Size = Vector3.new(1.4, 0.4, 2), Position = base + Vector3.new(-side * 1.6, 15, 0), Color = Color3.fromRGB(255, 232, 190), Material = Enum.Material.Neon }, folder)
+			local lamp = group("Lamp", folder)
+			role(part({ Name = "Pole", Size = Vector3.new(0.5, 15, 0.5), Position = base + Vector3.new(0, 7.5, 0), Color = Color3.fromRGB(30, 30, 34), Material = Enum.Material.Metal }, lamp), "lamp_street", turn)
+			local head = covered(part({ Name = "Lamp", Size = Vector3.new(1.4, 0.4, 2), Position = base + Vector3.new(-side * 1.6, 15, 0), Color = Color3.fromRGB(255, 232, 190), Material = Enum.Material.Neon }, lamp))
 			local l = Instance.new("SpotLight")
 			l.Face = Enum.NormalId.Bottom
 			l.Range = 30
@@ -320,17 +356,25 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 	end
 	-- the cordon, the police cars and their light bars
 	local bars = {}
+	local cordon = group("Cordon", folder)
 	for k = -5, 5 do
-		part({ Size = Vector3.new(3.4, 2, 0.4), Position = at(k * 3.6, 1.6, 126), Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, folder)
+		role(part({ Name = "Barrier", Size = Vector3.new(3.4, 2, 0.4), Position = at(k * 3.6, 1.6, 126), Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, cordon), "barrier_panel")
 	end
-	part({ Size = Vector3.new(40, 0.16, 0.05), Position = at(0, 2.5, 125.8), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon }, folder)
+	role(part({ Name = "Tape", Size = Vector3.new(40, 0.16, 0.05), Position = at(0, 2.5, 125.8), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon }, cordon), "cordon_belt", 90)
 	for _, x in { -14, 14 } do
 		local body = CFrame.new(at(x, 0, 104)) * CFrame.Angles(0, math.rad(if x < 0 then 25 else -25), 0)
-		part({ Size = Vector3.new(6.4, 2.4, 13), CFrame = body * CFrame.new(0, 2, 0), Color = Color3.fromRGB(236, 236, 236) }, folder)
-		part({ Size = Vector3.new(6.5, 0.8, 7), CFrame = body * CFrame.new(0, 2.2, 0), Color = Color3.fromRGB(20, 40, 110) }, folder)
-		part({ Size = Vector3.new(5.8, 2, 7), CFrame = body * CFrame.new(0, 4.1, 0.6), Color = Color3.fromRGB(30, 40, 50), Material = Enum.Material.Glass, Transparency = 0.2 }, folder)
+		local car = group("PoliceCar", folder)
+		role(part({ Name = "Body", Size = Vector3.new(6.4, 2.4, 13), CFrame = body * CFrame.new(0, 2, 0), Color = Color3.fromRGB(236, 236, 236) }, car), "car_police")
+		covered(part({ Name = "Stripe", Size = Vector3.new(6.5, 0.8, 7), CFrame = body * CFrame.new(0, 2.2, 0), Color = Color3.fromRGB(20, 40, 110) }, car))
+		covered(part({ Name = "Cabin", Size = Vector3.new(5.8, 2, 7), CFrame = body * CFrame.new(0, 4.1, 0.6), Color = Color3.fromRGB(30, 40, 50), Material = Enum.Material.Glass, Transparency = 0.2 }, car))
+		for _, wx in { -2.9, 2.9 } do
+			for _, wz in { -4, 4 } do
+				role(part({ Name = "Wheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.4, 2.4), CFrame = body * CFrame.new(wx, 1.2, wz), Color = Color3.fromRGB(20, 20, 22) }, car), "wheel")
+			end
+		end
+		-- (the light bar flashes: it stays a part, over the mesh's own beacons)
 		for j, col in { Color3.fromRGB(255, 40, 40), Color3.fromRGB(40, 90, 255) } do
-			local b = part({ Size = Vector3.new(1.6, 0.5, 0.9), CFrame = body * CFrame.new(j * 2 - 3, 5.3, 0.6), Color = col, Material = Enum.Material.Neon }, folder)
+			local b = part({ Name = "Beacon", Size = Vector3.new(1.6, 0.5, 0.9), CFrame = body * CFrame.new(j * 2 - 3, 5.3, 0.6), Color = col, Material = Enum.Material.Neon }, car)
 			local l = Instance.new("PointLight")
 			l.Color = col
 			l.Range = 22
@@ -339,14 +383,32 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 			table.insert(bars, b)
 		end
 	end
-	-- the Association's van (it drives in: a Model so it moves as one)
+	-- what the break threw up round the Gate: broken road, and jersey barriers pushed aside
+	local debris = group("Rubble", folder)
+	for k = 1, 8 do
+		local x = (if k % 2 == 0 then 1 else -1) * kitRng:NextNumber(13, 20)
+		local s = kitRng:NextNumber(2, 4.2)
+		role(part({ Name = "Rubble", Size = Vector3.new(s * 1.3, s * 0.7, s), CFrame = CFrame.new(at(x, s * 0.3, GATE_Z + kitRng:NextNumber(-8, 8))) * CFrame.Angles(kitRng:NextNumber(-0.3, 0.3), kitRng:NextNumber(0, 6.28), kitRng:NextNumber(-0.3, 0.3)), Color = Color3.fromRGB(78, 78, 80), Material = Enum.Material.Concrete }, debris), "rubble_chunk")
+	end
+	for _, x in { -23, 23 } do
+		role(part({ Name = "Jersey", Size = Vector3.new(8, 2.6, 2), CFrame = CFrame.new(at(x, 1.3, 124)) * CFrame.Angles(0, math.rad(if x < 0 then 12 else -12), 0), Color = Color3.fromRGB(196, 194, 188), Material = Enum.Material.Concrete }, cordon), "barrier_jersey")
+	end
+	-- the Association's van (it drives in: a Model so it moves as one). Its box stands for the van;
+	-- with the kit, the van mesh is drawn from the body inside it (a car's proportions) and the
+	-- box and its trim hide
 	local van = Instance.new("Model")
 	van.Name = "Van"
-	local vroot = part({ Size = Vector3.new(7, 7, 16), CFrame = CFrame.new(at(0, 4, 0)), Color = Color3.fromRGB(240, 242, 246) }, van)
-	part({ Size = Vector3.new(7.1, 1.2, 16.1), CFrame = CFrame.new(at(0, 3.2, 0)), Color = Color3.fromRGB(28, 70, 160) }, van)
-	part({ Size = Vector3.new(6.6, 2.4, 0.2), CFrame = CFrame.new(at(0, 5.2, -8.05)), Color = Color3.fromRGB(30, 40, 50), Material = Enum.Material.Glass }, van)
+	local vroot = covered(part({ Name = "Box", Size = Vector3.new(7, 7, 16), CFrame = CFrame.new(at(0, 4, 0)), Color = Color3.fromRGB(240, 242, 246) }, van))
+	role(part({ Name = "Body", Size = Vector3.new(6.9, 3.4, 15.9), CFrame = CFrame.new(at(0, 2.2, 0)), Color = Color3.fromRGB(240, 242, 246) }, van), "car_van")
+	covered(part({ Name = "Stripe", Size = Vector3.new(7.1, 1.2, 16.1), CFrame = CFrame.new(at(0, 3.2, 0)), Color = Color3.fromRGB(28, 70, 160) }, van))
+	covered(part({ Name = "Windscreen", Size = Vector3.new(6.6, 2.4, 0.2), CFrame = CFrame.new(at(0, 5.2, -8.05)), Color = Color3.fromRGB(30, 40, 50), Material = Enum.Material.Glass }, van))
 	for _, x in { -2.6, 2.6 } do
-		part({ Size = Vector3.new(1.2, 0.6, 0.2), CFrame = CFrame.new(at(x, 2.6, -8.05)), Color = Color3.fromRGB(255, 250, 220), Material = Enum.Material.Neon }, van)
+		covered(part({ Name = "Headlight", Size = Vector3.new(1.2, 0.6, 0.2), CFrame = CFrame.new(at(x, 2.6, -8.05)), Color = Color3.fromRGB(255, 250, 220), Material = Enum.Material.Neon }, van))
+	end
+	for _, wx in { -3.2, 3.2 } do
+		for _, wz in { -5, 5 } do
+			role(part({ Name = "Wheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.4, 2.4), CFrame = CFrame.new(at(wx, 1.2, wz)), Color = Color3.fromRGB(20, 20, 22) }, van), "wheel")
+		end
 	end
 	van.PrimaryPart = vroot
 	van.Parent = folder
@@ -488,6 +550,8 @@ function OpeningCutscene.play()
 
 	local folder = Instance.new("Folder")
 	folder.Name = "OpeningCutscene"
+	-- (built on this client: client/KitDresser dresses it the plain way, as the kit arrives)
+	folder:SetAttribute("ClientScene", true)
 	folder.Parent = Workspace
 	local bars, _crowd, runners, van = buildSet(folder, R6Rig, Looks)
 	local skyC = at(0, 150, GATE_Z + 140)
