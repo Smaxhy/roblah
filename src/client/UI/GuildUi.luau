@@ -255,9 +255,9 @@ function GuildUi.trend(parent: Instance?, points: { any }?, color: Color3, size:
 			local word = if diff > 0 then string.format("up %d", diff) elseif diff < 0 then string.format("down %d", -diff) else "level"
 			-- (opts.short, a narrow box: the year it starts from is under the first column anyway)
 			local headText = if opts.short then string.format("REPUTATION · %s", string.upper(word)) else string.format("REPUTATION · %s SINCE GATE YEAR %d", string.upper(word), first[1])
-			new("TextLabel", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 12), Text = headText, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 10, TextColor3 = C.sub, ZIndex = z, Parent = f })
-			new("TextLabel", { Name = "From", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "GATE YEAR " .. tostring(first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.faint, ZIndex = z, Parent = f })
-			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = string.format("YEAR %d · %d", last[1], last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 10, TextColor3 = color:Lerp(WHITE, 0.25), ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "Head", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), Text = headText, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 11, TextColor3 = C.sub, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "From", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = "GATE YEAR " .. tostring(first[1]), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 11, TextColor3 = C.faint, ZIndex = z, Parent = f })
+			new("TextLabel", { Name = "To", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, 0, 1, 0), Size = UDim2.new(0.5, 0, 0, 14), Text = string.format("YEAR %d · %d", last[1], last[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 11, TextColor3 = color:Lerp(WHITE, 0.25), ZIndex = z, Parent = f })
 		end
 	end
 	if parent then
@@ -373,7 +373,7 @@ function GuildUi.pill(parent: Instance, text: string, color: Color3, order: numb
 		Text = string.upper(text),
 		TextColor3 = color:Lerp(WHITE, 0.3),
 		FontFace = F.display,
-		TextSize = 10,
+		TextSize = 11,
 		LayoutOrder = order or 0,
 		Parent = parent,
 	}, { Kit.round(), Kit.padding(0, 8, 0, 8), Kit.stroke(color, 1, 0.45) })
@@ -889,7 +889,7 @@ function GuildUi.onPush(payload: any)
 			})
 			Kit.text({ Text = tostring(a.title or "GATE ALERT"), FontFace = F.display, TextSize = 13, TextColor3 = tone, LayoutOrder = 1, ZIndex = 41, Parent = banner })
 			Kit.text({ Text = tostring(a.text or ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 41, Parent = banner })
-			Kit.text({ Text = "TAP FOR THE HUNTER APP", FontFace = F.display, TextSize = 10, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 41, Parent = banner })
+			Kit.text({ Text = "TAP FOR THE HUNTER APP", FontFace = F.display, TextSize = 11, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = 41, Parent = banner })
 			banner.Activated:Connect(function()
 				banner:Destroy()
 				local acts = hooked.ctx and hooked.ctx.actions

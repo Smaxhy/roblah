@@ -652,7 +652,7 @@ function OpeningCutscene.play()
 	skip.TextColor3 = Color3.fromRGB(220, 226, 240)
 	skip.Font = Enum.Font.GothamBold
 	skip.TextSize = 15
-	skip.Text = "SKIP  >"
+	skip.Text = "SKIP >"
 	skip.ZIndex = 9
 	skip:SetAttribute("UiSound", "close") -- (sound: client/UiSounds clicks every button)
 	skip.Parent = gui

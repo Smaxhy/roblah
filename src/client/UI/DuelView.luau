@@ -67,7 +67,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 		local panel = new("Frame", { Name = name, BackgroundTransparency = 1, Position = UDim2.new(xScale, if xScale == 0 then pad else 0, 0, stageTop), Size = UDim2.new(0.5, -pad, stageH, 0), ZIndex = Z + 1, Parent = root })
 		local figure = new("Frame", { Name = "Figure", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 1, -48), ZIndex = Z + 1, Parent = panel })
 		local nameLabel = new("TextLabel", { Name = "Name", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -24), Size = UDim2.new(1, 0, 0, 20), FontFace = F.uiBold, TextSize = if wide then 15 else 14, TextColor3 = C.text, TextXAlignment = align, TextTruncate = Enum.TextTruncate.AtEnd, Text = "", ZIndex = Z + 2, Parent = panel })
-		local status = Kit.caps({ Name = "Status", Text = "", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -44), Size = UDim2.new(1, 0, 0, 14), TextSize = 11, TextColor3 = C.sub, TextXAlignment = align, ZIndex = Z + 2, Parent = panel })
+		local status = Kit.caps({ Name = "Status", Text = "", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -44), Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Bottom, TextSize = 11, TextColor3 = C.sub, TextXAlignment = align, ZIndex = Z + 2, Parent = panel })
 		local holder = new("Frame", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 0, 1, -4), Size = UDim2.new(1, 0, 0, 14), ZIndex = Z + 2, Parent = panel })
 		local _b, fill, ghost
 		if Theme.isHunter() then
@@ -121,7 +121,7 @@ function DuelView.open(ctx, layer: Instance, handlers)
 			side.name.FontFace = F.title
 			side.name.TextSize = if wide then 17 else 14
 			side.status.FontFace = F.display
-			side.status.TextSize = 10
+			side.status.TextSize = 11
 		end
 	end
 
@@ -224,23 +224,23 @@ function DuelView:set(view)
 	local lastMe, lastThem = self.view and self.view.me.hp, self.view and self.view.them.hp
 	self.view = view
 	local me, them = view.me, view.them
-	self.kicker.Text = string.upper((if view.blood then "Blood duel · rough play" else "Duel · first real blood ends it") .. "  ·  Turn " .. tostring(view.turn or 1))
+	self.kicker.Text = string.upper((if view.blood then "Blood duel · rough play" else "Duel · first real blood ends it") .. " · Turn " .. tostring(view.turn or 1))
 	self.kicker.TextColor3 = if view.blood then C.crimsonHi else C.accentHi
-	self.title.Text = (me.name or "You") .. "  vs  " .. (them.name or "them")
+	self.title.Text = (me.name or "You") .. " vs " .. (them.name or "them")
 	self:setFigure(self.mine, me.key, me.appearance)
 	self:setFigure(self.theirs, them.key, them.appearance)
 	local okArena, errArena = pcall(self.ensureArena, self, view)
 	if not okArena then
 		warn("[DuelView] " .. tostring(errArena))
 	end
-	self.mine.name.Text = (me.full or me.name or "") .. "  (you)"
+	self.mine.name.Text = (me.full or me.name or "") .. " (you)"
 	self.theirs.name.Text = them.full or them.name or ""
 	local function statusOf(s)
 		local parts = { if s.chosen then "CHOSEN" else "CHOOSING" }
 		if s.steady then
 			table.insert(parts, "STEADY")
 		end
-		table.insert(parts, tostring(s.recovers or 0) .. " PATCH-UPS")
+		table.insert(parts, tostring(s.recovers or 0) .. (if s.recovers == 1 then " PATCH-UP" else " PATCH-UPS"))
 		return table.concat(parts, " · ")
 	end
 	self.mine.status.Text = statusOf(me)
@@ -290,7 +290,7 @@ function DuelView:set(view)
 				self.busy = false
 			end
 			if self.hunter then
-				HunterUi.moveCard(self.moves, o, i, { wide = self.wide, enabled = o.enabled ~= false, onClick = act, zIndex = self.Z + 2, oddsWord = "vs their best" })
+				HunterUi.moveCard(self.moves, o, i, { wide = self.wide, enabled = o.enabled ~= false, onClick = act, zIndex = self.Z + 2, oddsWord = "vs best" })
 			else
 				self:moveButton(o.name or o.action, sub, style, i, o.enabled ~= false, act)
 			end

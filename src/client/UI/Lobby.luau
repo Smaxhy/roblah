@@ -206,19 +206,42 @@ end
 -- first option, when that one's id is nil)
 local function picker(ctx, parent: Instance, order: number, spec)
 	local perRow = math.max(1, spec.perRow or 3)
-	local rows = math.ceil(#spec.options / perRow)
 	local cellH = spec.cellH or 46
+	-- (rows of cells rather than a fixed grid: a long name wraps onto a second line and its row
+	-- grows to fit, every cell in the row kept the same height)
 	local grid = new("Frame", {
 		Name = "Picker_" .. spec.key,
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, rows * cellH + (rows - 1) * 6),
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
 		LayoutOrder = order,
 		ZIndex = 3,
 		Parent = parent,
-	}, {
-		-- (a pixel of slack in every cell: a row that adds up to exactly the width can wrap)
-		new("UIGridLayout", { CellSize = UDim2.new(1 / perRow, -math.ceil(6 * (perRow - 1) / perRow) - 1, 0, cellH), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
+	}, { Kit.list(6) })
+	local width = UDim2.new(1 / perRow, -math.ceil(6 * (perRow - 1) / perRow), 0, 0)
+	local rows: { Frame } = {}
+	local function rowFor(i: number): Frame
+		local at = math.ceil(i / perRow)
+		if rows[at] then
+			return rows[at]
+		end
+		local layout = Kit.list(6, Enum.FillDirection.Horizontal)
+		pcall(function()
+			(layout :: any).ItemLineAlignment = Enum.ItemLineAlignment.Stretch
+		end)
+		local row = new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = at, ZIndex = 3, Parent = grid }, { layout })
+		rows[at] = row
+		Kit.onChange(row, "AbsoluteSize", function()
+			local h = row.AbsoluteSize.Y
+			for _, cell in row:GetChildren() do
+				local fit = cell:FindFirstChild("RowHeight")
+				if fit and fit:IsA("UISizeConstraint") and cell:IsA("GuiObject") and cell.AbsoluteSize.Y < h - 0.5 then
+					fit.MinSize = Vector2.new(0, h)
+				end
+			end
+		end)
+		return row
+	end
 	for i, o in spec.options do
 		local on = o.id == spec.current
 		local usable = spec.enabled ~= false and not o.locked and not o.fixed
@@ -230,10 +253,23 @@ local function picker(ctx, parent: Instance, order: number, spec)
 			BackgroundTransparency = if usable or on then 0 else 0.45,
 			BorderSizePixel = 0,
 			Text = "",
+			Size = width,
+			AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = i,
 			ZIndex = 3,
-			Parent = grid,
-		}, { Kit.corner(5), Kit.stroke(if on then tint:Lerp(Color3.new(1, 1, 1), 0.25) else C.stroke, if on then 2 else 1, if on then 0 else 0.45) })
+			Parent = rowFor(i),
+		}, {
+			Kit.corner(5),
+			Kit.stroke(if on then tint:Lerp(Color3.new(1, 1, 1), 0.25) else C.stroke, if on then 2 else 1, if on then 0 else 0.45),
+			new("UISizeConstraint", { Name = "RowHeight", MinSize = Vector2.new(0, cellH) }),
+		})
+		-- (the words in a box of their own, so the tick can sit in the corner; room on the right
+		-- for it on the one that's on, and a lone title set down to the middle of the cell)
+		local top = if o.sub then 6 else math.max(6, math.floor((cellH - (spec.titleSize or 14) * 1.2) / 2))
+		local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 4, Parent = b }, {
+			Kit.padding(top, if on then 22 else 9, 6, 9),
+			Kit.list(1),
+		})
 		b:SetAttribute("Key", spec.key)
 		b:SetAttribute("Value", if o.id == nil then "any" else o.id)
 		b:SetAttribute("On", on)
@@ -241,33 +277,35 @@ local function picker(ctx, parent: Instance, order: number, spec)
 		new("TextLabel", {
 			Name = "Title",
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(9, if o.sub then 6 else 0),
-			Size = UDim2.new(1, -18, 0, if o.sub then 18 else cellH),
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			Text = string.upper(Format.escape(o.title or "")),
 			FontFace = F.display,
 			TextSize = spec.titleSize or 14,
 			TextColor3 = if on then tint:Lerp(Color3.new(1, 1, 1), 0.55) else C.text,
 			TextTransparency = dim,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextWrapped = true,
+			LayoutOrder = 1,
 			ZIndex = 4,
-			Parent = b,
+			Parent = words,
 		})
 		if o.sub then
 			new("TextLabel", {
 				Name = "Sub",
 				BackgroundTransparency = 1,
-				Position = UDim2.fromOffset(9, 24),
-				Size = UDim2.new(1, -18, 0, 15),
+				Size = UDim2.new(1, 0, 0, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
 				Text = string.upper(Format.escape(if o.locked then "Locked" else o.sub)),
 				FontFace = F.displayMed,
 				TextSize = 11,
 				TextColor3 = if o.locked then C.crimsonHi else C.faint,
 				TextTransparency = dim * 0.6,
 				TextXAlignment = Enum.TextXAlignment.Left,
-				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextWrapped = true,
+				LayoutOrder = 2,
 				ZIndex = 4,
-				Parent = b,
+				Parent = words,
 			})
 		end
 		if on then
@@ -727,7 +765,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 	end
 	Kit.button({
 		name = "Back",
-		text = "‹  Menu",
+		text = "‹ Menu",
 		style = "ghost",
 		size = UDim2.fromOffset(if wide then 110 else 84, 30),
 		order = 2,

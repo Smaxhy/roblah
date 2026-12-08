@@ -54,12 +54,12 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 		Kit.text({ Text = Format.escape(house.lore), FontFace = F.serif, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = order + 2, ZIndex = 2, Parent = parent })
 		if house.keepsake or house.elder then
 			Kit.text({
-				Text = Format.color("HANDED DOWN  ", C.faint) .. Format.escape(house.keepsake or "the name") .. Format.color("     KEPT BY  ", C.faint) .. Format.escape(house.elder or "its elders"),
+				Text = Format.color("HANDED DOWN ", C.faint) .. Format.escape(house.keepsake or "the name") .. Format.color("  ·  KEPT BY ", C.faint) .. Format.escape(house.elder or "its elders"),
 				FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = order + 3, ZIndex = 2, Parent = parent,
 			})
 		end
 		Kit.text({
-			Text = Format.color("PERK  ", C.faint) .. Format.color(Format.escape(house.perk), C.accentHi) .. "  " .. Format.escape(house.perkText),
+			Text = Format.color("PERK ", C.faint) .. Format.color(Format.escape(house.perk), C.accentHi) .. ": " .. Format.escape(house.perkText),
 			FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, LayoutOrder = order + 4, ZIndex = 2, Parent = parent,
 		})
 	end
@@ -88,7 +88,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 		local narrow = content.AbsoluteSize.X > 0 and content.AbsoluteSize.X < 520
 		for i, t in album.tiers do
 			local color = if t.color then Theme.rgb(t.color) else C.text
-			Kit.text({ Text = Format.color(string.upper(t.name), color) .. "   " .. Format.color(string.format("%d of %d found", t.seen, t.total), C.sub), FontFace = F.display, TextSize = 14, LayoutOrder = 10 * i, ZIndex = 2, Parent = content })
+			Kit.text({ Text = Format.color(string.upper(t.name), color) .. "  ·  " .. Format.color(string.format("%d of %d found", t.seen, t.total), C.sub), FontFace = F.display, TextSize = 14, LayoutOrder = 10 * i, ZIndex = 2, Parent = content })
 			local cols = if narrow then 3 else 5
 			local rows = math.ceil(#t.names / cols)
 			local grid = new("Frame", { Name = "Names_" .. t.id, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, rows * 28), LayoutOrder = 10 * i + 1, ZIndex = 2, Parent = content }, {
@@ -287,7 +287,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 			end
 			local rollBtn = Kit.button({
 				name = "Roll",
-				text = string.format("Roll  (%d left)", state.rolls or 0),
+				text = string.format("Roll (%d left)", state.rolls or 0),
 				style = if (state.rolls or 0) > 0 then "primary" else "ghost",
 				size = UDim2.new(1, 0, 0, 46),
 				order = 3,
@@ -369,7 +369,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 			Kit.padding(8, 12, 8, 12).Parent = r
 			Kit.list(3).Parent = r
 			Kit.text({
-				Text = Format.color(string.upper(t.name), color) .. "   " .. Format.color(string.format("%.1f%%", t.odds), C.sub),
+				Text = Format.color(string.upper(t.name), color) .. "  ·  " .. Format.color(string.format("%.1f%%", t.odds), C.sub),
 				FontFace = F.display,
 				TextSize = 14,
 				LayoutOrder = 1,
@@ -387,7 +387,7 @@ function SurnameRoll.open(ctx, layer: Instance, initial)
 		if state.album and ctx.actions.surnameAlbum then
 			Kit.button({
 				name = "Album",
-				text = string.format("Every name there is  (%d of %d found)", state.album.seen or 0, state.album.total or 0),
+				text = string.format("Every name there is (%d of %d found)", state.album.seen or 0, state.album.total or 0),
 				style = "ghost",
 				size = UDim2.new(1, 0, 0, 36),
 				order = 40,

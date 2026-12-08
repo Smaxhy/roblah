@@ -895,7 +895,7 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			local hud = combat(h, "city")
-			hud:moment({ title = "HUNTER LEVEL 25", sub = "A star to chart: 2 points free" .. (if h.device.touch then "" else "  [J]"), color = h.roblox.Color3.fromRGB(255, 206, 110), hold = 30 })
+			hud:moment({ title = "HUNTER LEVEL 25", sub = "A star to chart: 2 points free" .. (if h.device.touch then "" else " [J]"), color = h.roblox.Color3.fromRGB(255, 206, 110), hold = 30 })
 			hud:step(0.3)
 		end,
 	},
@@ -2237,11 +2237,25 @@ local STATES = {
 			local Kit = h.ui("Kit")
 			local Theme = h.ui("Theme")
 			local gui = overlay(h)
-			local panel = Kit.panel({ Name = "Widgets", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(560, 360), AutomaticSize = Enum.AutomaticSize.None, Parent = gui }, nil, Theme.colors.accent)
-			local function row(y: number, items)
+			-- (a sheet that fits the screen: each row of pieces wraps on a phone)
+			local panel = Kit.panel({ Name = "Widgets", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = gui }, {
+				Kit.new("UISizeConstraint", { MaxSize = Vector2.new(560, 10000) }),
+				Kit.padding(20, 24, 22, 24),
+				Kit.list(14),
+			}, Theme.colors.accent)
+			local rows = 0
+			local function line(): Frame
+				rows += 1
+				return Kit.new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = rows, Parent = panel }, {
+					Kit.new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = roblox.UDim.new(0, 14), VerticalAlignment = Enum.VerticalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }),
+				})
+			end
+			local function row(_y: number, items)
+				local holder = line()
 				for i, w in items do
-					w.Position = UDim2.fromOffset(24 + (i - 1) * 86, y)
-					w.Parent = panel
+					w.Position = UDim2.new()
+					w.LayoutOrder = i
+					w.Parent = holder
 				end
 			end
 			local ranks, gates, classes, badges = {}, {}, {}, {}
@@ -2258,13 +2272,10 @@ local STATES = {
 			row(150, classes)
 			row(206, badges)
 			local stars = UI.stars(3, 5, 22)
-			stars.Position = UDim2.fromOffset(24, 270)
-			stars.Parent = panel
 			local pill = UI.rankPill(6, "S-RANK HUNTER", 26)
-			pill.Position = UDim2.fromOffset(200, 268)
-			pill.Parent = panel
+			row(270, { stars, pill })
 			local strip = UI.hazard(panel, Theme.colors.crimson, 8)
-			strip.Position = UDim2.new(0, 0, 1, -8)
+			strip.LayoutOrder = rows + 1
 			h.wait(0.3)
 		end,
 	},

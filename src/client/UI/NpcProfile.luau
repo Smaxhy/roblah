@@ -363,7 +363,8 @@ end
 -- a factor of the odds as words: "+12%  Your bond: 62"
 function Kit.factorText(f: any): string
 	local d = math.floor((f.delta or 0) * 100 + (if (f.delta or 0) >= 0 then 0.5 else -0.5))
-	return string.format("%s%d%%  %s", if d >= 0 then "+" else "", d, f.text or "")
+	-- ("Your bond: 84 (+27%)": the reason first, then what it does to the odds)
+	return string.format("%s (%s%d%%)", f.text or "", if d >= 0 then "+" else "", d)
 end
 
 -- a narrow screen (a phone held upright): these screens stack what they'd otherwise put side by side
@@ -548,7 +549,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 			local cond = CONDITION[p.condition or "fine"] or CONDITION.fine
 			if narrow then
 				-- (no room on the little picture: said beside it)
-				Kit.label(info, { Name = "InParty", RichText = true, Text = string.format("IN YOUR PARTY  <font color=\"#%s\">%s</font>", Kit.hex(cond.color), cond.text), FontFace = F.display, TextSize = 12, TextColor3 = C.mana, LayoutOrder = 0, ZIndex = Z })
+				Kit.label(info, { Name = "InParty", RichText = true, Text = string.format("IN YOUR PARTY · <font color=\"#%s\">%s</font>", Kit.hex(cond.color), cond.text), FontFace = F.display, TextSize = 12, TextColor3 = C.mana, LayoutOrder = 0, ZIndex = Z })
 			else
 				local chip = Kit.chip(card, cond.text, cond.color)
 				chip.AnchorPoint = Vector2.new(1, 0)
@@ -572,7 +573,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		end
 		if rank > 0 then
 			local pips = string.rep("■", p.power or 0) .. string.rep("□", 5 - (p.power or 0))
-			Kit.label(info, { Name = "Power", Text = "TRAINED UP  " .. pips, FontFace = F.mono, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })
+			Kit.label(info, { Name = "Power", Text = "TRAINED UP " .. pips, FontFace = F.mono, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = Z })
 		end
 		local what = p.work or p.role
 		if what then
@@ -612,7 +613,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 			Kit.stroke(odds, C.stroke, 1, 0.2)
 			Kit.padding(odds, 8, 10)
 			Kit.list(odds, 2)
-			Kit.label(odds, { Name = "Chance", RichText = true, Text = string.format("%s  <font color=\"#%s\"><b>%s</b></font>", if narrow then "CHANCE THEY'D JOIN" else "CHANCE THEY'D JOIN YOUR PARTY", Kit.hex(Kit.oddsColor(p.odds)), Kit.pct(p.odds)), FontFace = F.display, TextSize = 14, LayoutOrder = 0 })
+			Kit.label(odds, { Name = "Chance", RichText = true, Text = string.format("%s: <font color=\"#%s\"><b>%s</b></font>", if narrow then "CHANCE THEY'D JOIN" else "CHANCE THEY'D JOIN YOUR PARTY", Kit.hex(Kit.oddsColor(p.odds)), Kit.pct(p.odds)), FontFace = F.display, TextSize = 14, LayoutOrder = 0 })
 			for i, f in p.factors or {} do
 				if i <= 6 then
 					Kit.label(odds, { Text = Kit.factorText(f), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 12, TextColor3 = if (f.delta or 0) >= 0 then C.good else C.bad, LayoutOrder = i })
@@ -635,8 +636,8 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 			-- what's still untold: the next thing needs a bond (or just asking, if you're close enough)
 			local ready = p.nextNeed ~= nil and (p.bond or 0) >= p.nextNeed
 			local text = if ready
-				then string.format("They're ready to tell you more. Ask about their past.  (%d more untold)", hidden)
-				elseif p.nextNeed then string.format("Locked: they'll tell you more at a bond of %d.  (%d more untold)", p.nextNeed, hidden)
+				then string.format("They're ready to tell you more. Ask about their past. (%d more untold)", hidden)
+				elseif p.nextNeed then string.format("Locked: they'll tell you more at a bond of %d. (%d more untold)", p.nextNeed, hidden)
 				else string.format("%d more untold", hidden)
 			local locked = Kit.label(body, {
 				Name = "Locked",
@@ -664,8 +665,8 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		Kit.heading(body, "What you've learned about them", nextOrder())
 		local function listLine(title: string, list: { string }?, hidden: number?, color: Color3)
 			local known = if list and #list > 0 then table.concat(list, ", ") else "nothing yet"
-			local more = if (hidden or 0) > 0 then string.format("  (%d more to learn)", hidden or 0) else ""
-			Kit.label(body, { RichText = true, Text = string.format("<font color=\"#%s\"><b>%s</b></font>  %s%s", Kit.hex(color), title, known, more), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, LayoutOrder = nextOrder(), ZIndex = Z })
+			local more = if (hidden or 0) > 0 then string.format(" (%d more to learn)", hidden or 0) else ""
+			Kit.label(body, { RichText = true, Text = string.format("<font color=\"#%s\"><b>%s</b></font>: %s%s", Kit.hex(color), title, known, more), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, LayoutOrder = nextOrder(), ZIndex = Z })
 		end
 		listLine("LOVES", p.likes, p.likesHidden, C.good)
 		listLine("CAN'T STAND", p.dislikes, p.dislikesHidden, C.bad)
@@ -677,7 +678,7 @@ function NpcProfile.open(gui: Instance, call: (string, any?) -> any, opts: any)
 		end
 		for i = #hist, math.max(1, #hist - 9), -1 do
 			local h = hist[i]
-			Kit.label(body, { RichText = true, Text = string.format("<font color=\"#%s\">AGE %s</font>   %s", Kit.hex(C.mana), tostring(h.age), h.text or ""), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = Z })
+			Kit.label(body, { RichText = true, Text = string.format("<font color=\"#%s\">AGE %s</font>  ·  %s", Kit.hex(C.mana), tostring(h.age), h.text or ""), TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = Z })
 		end
 		-- things to do
 		Kit.heading(body, "Do something together", nextOrder())

@@ -196,7 +196,7 @@ function GroupResults.new(parent: Instance?, results: { any }, opts: any?): Fram
 		}, {
 			new("UICorner", { CornerRadius = UDim.new(0, 6) }),
 			new("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingBottom = UDim.new(0, 6) }),
-			Kit.list(3),
+			Kit.list(4),
 		})
 		if r.me then
 			new("UIStroke", { Color = C.accent, Transparency = 0.45, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Parent = row })

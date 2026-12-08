@@ -117,7 +117,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		-- the ladder
 		heading("STANDING")
 		local ladder = new("Frame", { Name = "Tiers", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 0.5 else 1 / 3, -6, 0, if narrow then 92 else 78), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 0.5 else 1 / 3, -6, 0, if narrow then 98 else 84), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, t in view.tiers or {} do
 			local here = t.name == h.tier
@@ -125,9 +125,9 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Kit.corner(8),
 				Kit.padding(6, 8, 6, 8),
 				Kit.stroke(if here then GOLD elseif t.reached then INK else C.stroke, if here then 1.5 else 1, if t.reached then 0.3 else 0.6),
-				new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }),
+				new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Kit.text({ Name = "Name", Text = string.format('<b>%s</b>  <font color="%s">%d</font>%s', t.name, hex(C.faint), t.at, if t.reached then "  ✓" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if t.reached then GOLD else C.sub, LayoutOrder = 1, Parent = cell })
+			Kit.text({ Name = "Name", Text = string.format('<b>%s</b> · <font color="%s">%d</font>%s', t.name, hex(C.faint), t.at, if t.reached then " ✓" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if t.reached then GOLD else C.sub, LayoutOrder = 1, Parent = cell })
 			Kit.text({ Name = "Unlock", Text = t.unlock or "", FontFace = F.ui, TextSize = 11, TextColor3 = if t.reached then C.text else C.faint, LayoutOrder = 2, Parent = cell })
 		end
 
@@ -142,7 +142,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		note(if slots > 0 then string.format("Starting perks: %d of %d chosen. Tap an unlocked perk to take it or put it back.", #chosen, slots) else "At Noted standing (30 renown) a new life of the house takes a starting perk. Perks are unlocked by quests, records and the collection, in any house.", if slots > 0 then C.text else C.sub)
 		local grid = new("Frame", { Name = "Perks", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -6, 0, if narrow then 66 else 70), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -6, 0, if narrow then 72 else 76), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, p in view.perks or {} do
 			local color = if p.chosen then GOLD elseif p.unlocked then PERK else C.faint
@@ -154,7 +154,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				BackgroundTransparency = if p.unlocked then 0 else 0.45,
 				LayoutOrder = i,
 				Parent = grid,
-			}, { Kit.corner(8), Kit.stroke(color, if p.chosen then 1.5 else 1, if p.unlocked then 0.3 else 0.7), Kit.padding(6, 10, 6, 10), new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }) })
+			}, { Kit.corner(8), Kit.stroke(color, if p.chosen then 1.5 else 1, if p.unlocked then 0.3 else 0.7), Kit.padding(6, 10, 6, 10), new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }) })
 			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", p.name, if p.chosen then "  ·  CHOSEN" elseif not p.unlocked then "  ·  not yet found" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = color, LayoutOrder = 1, Parent = b })
 			Kit.text({ Name = "Desc", Text = p.desc or "", FontFace = F.ui, TextSize = 11, TextColor3 = if p.unlocked then C.sub else C.faint, LayoutOrder = 2, Parent = b })
 			Journal.motion(b)
@@ -243,7 +243,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local row = Journal.chipRow(parent, order, "Milestones")
 		for i, mk in s.marks or {} do
 			local color = if mk.claimed or mk.reached then GOLD else C.faint
-			Journal.chip(row, string.format("<b>%d%%</b>  %s%s", mk.at, mk.text or "", if mk.claimed then "  ✓" else ""), color, i, false)
+			Journal.chip(row, string.format("<b>%d%%</b>: %s%s", mk.at, mk.text or "", if mk.claimed then " ✓" else ""), color, i, false)
 		end
 	end
 	local function collectionPage()
@@ -268,12 +268,12 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				render()
 			end)
 			local top = card(if s.pct >= 100 then GOLD else INK)
-			Kit.text({ Name = "SectionName", Text = string.format("<b>%s</b>   %d of %d  ·  %d%%", s.name, s.have, s.total, s.pct), FontFace = F.uiMedium, TextSize = 16, TextColor3 = C.text, LayoutOrder = 1, Parent = top })
+			Kit.text({ Name = "SectionName", Text = string.format("<b>%s</b>  ·  %d of %d  ·  %d%%", s.name, s.have, s.total, s.pct), FontFace = F.uiMedium, TextSize = 16, TextColor3 = C.text, LayoutOrder = 1, Parent = top })
 			HunterUi.bar(top, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else INK, height = 8, order = 2 })
 			markChips(top, s, 3)
 			local cellW = if narrow then 0.5 else 0.25
 			local grid = new("Frame", { Name = "Entries", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-				new("UIGridLayout", { CellSize = UDim2.new(cellW, -6, 0, 44), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+				new("UIGridLayout", { CellSize = UDim2.new(cellW, -6, 0, 54), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
 			for i, e in s.entries or {} do
 				local cell = new("Frame", { Name = "Entry_" .. tostring(e.id), BackgroundColor3 = if e.have then C.panelHi else C.panelLo, BackgroundTransparency = if e.have then 0 else 0.3, LayoutOrder = i, Parent = grid }, {
@@ -284,9 +284,10 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				new("TextLabel", {
 					Name = "Name",
 					BackgroundTransparency = 1,
-					Size = UDim2.new(1, 0, 0, 18),
+					Size = UDim2.new(1, 0, 0, 30),
 					Text = if e.have then e.name else "? ? ?",
-					TextTruncate = Enum.TextTruncate.AtEnd,
+					TextWrapped = true,
+					TextYAlignment = Enum.TextYAlignment.Top,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					FontFace = F.uiBold,
 					TextSize = 12,
@@ -296,8 +297,8 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				new("TextLabel", {
 					Name = "Sub",
 					BackgroundTransparency = 1,
-					Position = UDim2.fromOffset(0, 18),
-					Size = UDim2.new(1, 0, 0, 16),
+					Position = UDim2.fromOffset(0, 30),
+					Size = UDim2.new(1, 0, 0, 14),
 					Text = if e.have and e.pending then "found · catalog pending" elseif e.have then (e.sub or "found") else (e.sub or "not yet found"),
 					TextTruncate = Enum.TextTruncate.AtEnd,
 					TextXAlignment = Enum.TextXAlignment.Left,
@@ -346,7 +347,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		HunterUi.bar(top, { value = have / math.max(1, total), color = GOLD, height = 8, order = 2 })
 		Kit.text({ Name = "RecordsNote", Text = "Set once, kept for every house. Each is counted when a life ends.", FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 3, Parent = top })
 		local grid = new("Frame", { Name = "Records", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -6, 0, 66), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(if narrow then 1 else 0.5, -6, 0, 76), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, r in view.records or {} do
 			local color = if r.have then GOLD else C.faint
@@ -354,9 +355,9 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Kit.corner(8),
 				Kit.stroke(color, 1, if r.have then 0.3 else 0.7),
 				Kit.padding(6, 10, 6, 10),
-				new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }),
+				new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", r.name, if r.have then "  ✓" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if r.have then GOLD else C.text, LayoutOrder = 1, Parent = cell })
+			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", r.name, if r.have then " ✓" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if r.have then GOLD else C.text, LayoutOrder = 1, Parent = cell })
 			Kit.text({ Name = "Desc", Text = r.desc or "", FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, LayoutOrder = 2, Parent = cell })
 			Kit.text({ Name = "Pays", Text = string.format("+%d renown%s", r.renown or 0, if r.perk then "  ·  perk: " .. r.perk else ""), FontFace = F.ui, TextSize = 11, TextColor3 = if r.have then INK else C.faint, LayoutOrder = 3, Parent = cell })
 		end

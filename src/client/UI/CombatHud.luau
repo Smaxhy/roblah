@@ -938,7 +938,7 @@ function CombatHud:paintParty()
 		local rank = Theme.rankIndex(m.rank)
 		local long = carried and not down and self.wide
 		local stateText = if down then "DOWN" elseif long then (if rank then RANKS[rank] .. " CARRIED" else "CARRIED") elseif rank then RANKS[rank] else ""
-		local stateW = if down then 38 elseif long then 76 else 14
+		local stateW = if down then 44 elseif long then 80 else 14
 		label({ Name = "Name", Position = UDim2.fromOffset(19, 0), Size = UDim2.new(1, -23 - stateW, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, Text = tostring(m.name or "?"), FontFace = F.uiBold, TextSize = 11, TextColor3 = if down then C.faint else C.text, TextWrapped = true, Parent = top })
 		label({ Name = "State", AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(stateW, 14), Text = stateText, FontFace = F.title, TextSize = 11, TextColor3 = if down then C.crimsonHi elseif carried then K.gold elseif rank then Theme.rankColors[rank] else C.sub, TextXAlignment = Enum.TextXAlignment.Right, Parent = top })
 		local bar = meter(row, { name = "Health", color = if down then C.faint else K.heal, height = 4, order = 2 })

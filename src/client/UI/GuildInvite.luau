@@ -209,7 +209,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	grade.Parent = tags
 	Kit.raise(grade, Z + 2)
 	local function tag(text: string, c: Color3, order: number)
-		new("TextLabel", { Name = "Tag", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(text), TextColor3 = c, FontFace = F.display, TextSize = 10, LayoutOrder = order, ZIndex = Z + 2, Parent = tags }, { Kit.round(), Kit.padding(0, 8, 0, 8), Kit.stroke(c, 1, 0.4) })
+		new("TextLabel", { Name = "Tag", BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.45, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(text), TextColor3 = c, FontFace = F.display, TextSize = 11, LayoutOrder = order, ZIndex = Z + 2, Parent = tags }, { Kit.round(), Kit.padding(0, 8, 0, 8), Kit.stroke(c, 1, 0.4) })
 	end
 	tag(tostring(g.tierName or g.tier or "guild"), TIER_COLORS[g.tier or ""] or WHITE, 2)
 	if not narrow then
@@ -249,7 +249,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	-- the master who signed it, and the letter's words beside them
 	local master = g.master or {}
 	local top = new("Frame", { Name = "FromMaster", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o(), ZIndex = Z, Parent = scroll })
-	local pw = if narrow then 104 else 150
+	local pw = if narrow then 116 else 150
 	local ph = if narrow then 140 else 196
 	local figure = new("Frame", { Name = "Master", BackgroundColor3 = C.panelLo, Size = UDim2.fromOffset(pw, ph + 40), ZIndex = Z, Parent = top }, { Kit.corner(10), Kit.stroke(color, 1, 0.45) })
 	-- (head to feet, the way every named person is drawn: GuildUi.masterLook, GuildUi.figure)
@@ -257,12 +257,13 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 		local GuildUi = require(script.Parent:WaitForChild("GuildUi") :: any)
 		GuildUi.figure(figure, GuildUi.masterLook(static or g.id, master), { name = "MasterPortrait", size = UDim2.fromOffset(pw - 8, ph - 4), position = UDim2.fromOffset(4, 4), zIndex = Z + 1, cornerRadius = 8 })
 	end)
-	local mName = new("Frame", { Name = "Caption", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -4), Size = UDim2.new(1, -12, 0, 36), ZIndex = Z + 1, Parent = figure }, {
-		new("UIListLayout", { Padding = UDim.new(0, 0), SortOrder = Enum.SortOrder.LayoutOrder }),
+	-- (their name and role at a size you can read: they wrap, and the caption grows upward)
+	local mName = new("Frame", { Name = "Caption", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -5), Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z + 1, Parent = figure }, {
+		new("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	new("TextLabel", { Name = "MasterName", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), Text = tostring(master.name or "?"), TextScaled = true, FontFace = F.uiBold, TextColor3 = C.text, LayoutOrder = 1, ZIndex = Z + 1, Parent = mName }, { new("UITextSizeConstraint", { MaxTextSize = 13 }) })
+	new("TextLabel", { Name = "MasterName", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 15), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = tostring(master.name or "?"), FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, ZIndex = Z + 1, Parent = mName })
 	local cls = (Theme.classes[master.class or ""] and Theme.classes[master.class or ""].name) or tostring(master.class or "")
-	new("TextLabel", { Name = "MasterRole", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), Text = string.format("GUILD MASTER · %s-RANK %s", Theme.rankLetters[math.clamp(master.rank or 1, 1, 6)], string.upper(cls)), TextScaled = true, FontFace = F.display, TextColor3 = Theme.rankColor(master.rank or 1), LayoutOrder = 2, ZIndex = Z + 1, Parent = mName }, { new("UITextSizeConstraint", { MaxTextSize = 10 }) })
+	new("TextLabel", { Name = "MasterRole", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 13), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = string.format("GUILD MASTER · %s-RANK %s", Theme.rankLetters[math.clamp(master.rank or 1, 1, 6)], string.upper(cls)), FontFace = F.display, TextSize = 11, TextColor3 = Theme.rankColor(master.rank or 1), LayoutOrder = 2, ZIndex = Z + 1, Parent = mName })
 	local letterWords = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = UDim2.fromOffset(pw + 14, 0), Size = UDim2.new(1, -(pw + 14), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = Z, Parent = top }, {
 		new("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
@@ -279,8 +280,8 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	})
 	local function term(name: string, label: string, value: string, sub: string?, c: Color3?, ord: number)
 		local cell = new("Frame", { Name = name, BackgroundColor3 = C.panelHi, LayoutOrder = ord, ZIndex = Z, Parent = terms }, { Kit.corner(8), Kit.stroke(c or color, 1, 0.55), Kit.padding(7, 10, 7, 10) })
-		new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 12), Text = label, TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.faint, ZIndex = Z, Parent = cell })
-		new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 13), Size = UDim2.new(1, 0, 0, 22), RichText = true, Text = value, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, FontFace = F.display, TextColor3 = c or C.text, ZIndex = Z, Parent = cell }, { new("UITextSizeConstraint", { MaxTextSize = 18 }) })
+		new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 13), Text = label, TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 11, TextColor3 = C.faint, ZIndex = Z, Parent = cell })
+		new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 14), Size = UDim2.new(1, 0, 0, 22), RichText = true, Text = value, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, FontFace = F.display, TextColor3 = c or C.text, ZIndex = Z, Parent = cell }, { new("UITextSizeConstraint", { MaxTextSize = 18 }) })
 		if sub then
 			new("TextLabel", { Name = "Sub", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 36), Size = UDim2.new(1, 0, 0, 14), RichText = true, Text = sub, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, ZIndex = Z, Parent = cell })
 		end
@@ -307,7 +308,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 		Kit.padding(9, 12, 9, 12),
 		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	text(gatesBox, "GatesLabel", "GATE ACCESS", 10, C.faint, F.display, 1)
+	text(gatesBox, "GatesLabel", "GATE ACCESS", 11, C.faint, F.display, 1)
 	text(gatesBox, "GatesText", tostring(offer.gates or ""), 13, C.text, F.uiMedium, 2)
 	local perksBox = new("Frame", { Name = "Perks", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o(), ZIndex = Z, Parent = scroll }, {
 		Kit.corner(8),
@@ -315,7 +316,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 		Kit.padding(9, 12, 9, 12),
 		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 	})
-	text(perksBox, "PerksLabel", "PERKS", 10, C.faint, F.display, 1)
+	text(perksBox, "PerksLabel", "PERKS", 11, C.faint, F.display, 1)
 	for i, p in offer.perks or {} do
 		text(perksBox, "Perk", string.format('<font color="#7ad696">✓</font>  %s', tostring(p)), 13, C.text, F.uiMedium, 1 + i)
 	end
@@ -324,9 +325,9 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	pcall(function()
 		(specList :: any).Wraps = true
 	end)
-	new("TextLabel", { Name = "SpecLabel", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = "KNOWN FOR", FontFace = F.display, TextSize = 10, TextColor3 = C.faint, LayoutOrder = 0, ZIndex = Z, Parent = spec })
+	new("TextLabel", { Name = "SpecLabel", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = "KNOWN FOR", FontFace = F.display, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 0, ZIndex = Z, Parent = spec })
 	for i, sname in g.specialty or {} do
-		new("TextLabel", { Name = "Spec", BackgroundColor3 = color, BackgroundTransparency = 0.8, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(tostring(sname)), TextColor3 = color:Lerp(WHITE, 0.4), FontFace = F.display, TextSize = 10, LayoutOrder = i, ZIndex = Z, Parent = spec }, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(color, 1, 0.4) })
+		new("TextLabel", { Name = "Spec", BackgroundColor3 = color, BackgroundTransparency = 0.8, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(tostring(sname)), TextColor3 = color:Lerp(WHITE, 0.4), FontFace = F.display, TextSize = 11, LayoutOrder = i, ZIndex = Z, Parent = spec }, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(color, 1, 0.4) })
 	end
 	-- its name over the years, its hall
 	local rep = new("Frame", { Name = "Reputation", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 96), LayoutOrder = o(), ZIndex = Z, Parent = scroll }, { Kit.corner(8), Kit.padding(8, 12, 8, 12) })
@@ -336,7 +337,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	end)
 	local hq = static and static.hq
 	if hq and hq ~= "" then
-		text(scroll, "Hall", string.format('<font color="#9aa6c0">HEADQUARTERS</font>  %s', hq), 12, C.sub, F.uiMedium)
+		text(scroll, "Hall", string.format('<font color="#9aa6c0">HEADQUARTERS</font>: %s', hq), 12, C.sub, F.uiMedium)
 	end
 
 	-- the answers, along the bottom
@@ -398,7 +399,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	end
 	new("TextLabel", { Name = "Hint", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, hintH), Text = table.concat(hintBits, ""), TextXAlignment = Enum.TextXAlignment.Center, TextWrapped = narrow, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, ZIndex = Z, Parent = foot })
 	-- put it aside: the card is still under it
-	local aside = new("TextButton", { Name = "ReadAsCard", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Text = "READ AS A CARD", TextColor3 = WHITE, FontFace = F.display, TextSize = 10, ZIndex = Z + 3, Parent = panel }, { Kit.round(), Kit.padding(0, 10, 0, 10) })
+	local aside = new("TextButton", { Name = "ReadAsCard", AutoButtonColor = false, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(0, 24), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.new(0, 0, 0), BackgroundTransparency = 0.5, Text = "READ AS A CARD", TextColor3 = WHITE, FontFace = F.display, TextSize = 11, ZIndex = Z + 3, Parent = panel }, { Kit.round(), Kit.padding(0, 10, 0, 10) })
 	Motion.attach(aside, { sound = "back" })
 	aside.Activated:Connect(function()
 		Motion.run(aside, function()

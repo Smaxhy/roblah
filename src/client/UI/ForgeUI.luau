@@ -174,7 +174,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				table.insert(bits, d)
 			end
 		end
-		return table.concat(bits, "   ")
+		return table.concat(bits, "  ·  ")
 	end
 	-- a block: a row with a coloured edge, text on the left, actions on the right (under on a phone)
 	local function block(edge: Color3, lines: { any }, actions: ((Frame) -> ())?): Frame
@@ -239,27 +239,30 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		local r = new("Frame", { Name = "Lines", BackgroundTransparency = 1, Position = UDim2.fromOffset(pv + 20, 0), Size = UDim2.new(1, -(pv + 20), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = row })
 		Kit.padding(10, 12, 10, 0).Parent = r
 		new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = r })
-		Kit.text({ Name = "WeaponName", Text = string.format('%s%s', w.name or "?", if w.equipped then '  <font color="#9aa6c0">(in hand)</font>' else ""), FontFace = F.uiBold, TextSize = 16, TextColor3 = color, LayoutOrder = 1, Parent = r })
-		Kit.text({ Name = "Facts", Text = string.format('%s   %s-grade %s · %s · %d of %d enchant slots used', WeaponCard.stars(w.stars, w.shiny), w.grade or "?", string.lower(w.family or ""), string.lower(w.element or "none") .. " element", (w.stats or {}).used or 0, w.slots or 1), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = r })
+		Kit.text({ Name = "WeaponName", Text = string.format('%s%s', w.name or "?", if w.equipped then ' <font color="#9aa6c0">(in hand)</font>' else ""), FontFace = F.uiBold, TextSize = 16, TextColor3 = color, LayoutOrder = 1, Parent = r })
+		Kit.text({ Name = "Facts", Text = string.format('%s · %s-grade %s · %s · %d of %d enchant slots used', WeaponCard.stars(w.stars, w.shiny), w.grade or "?", string.lower(w.family or ""), string.lower(w.element or "none") .. " element", (w.stats or {}).used or 0, w.slots or 1), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, Parent = r })
 		WeaponCard.chips(r, w.enchants, { order = 3 })
+		-- (buffs) its own buff, and the one the next star would bring
+		WeaponCard.buffLine(r, w.buff, { order = 4, textSize = 13 })
+		WeaponCard.buffLine(r, w.forgeBuff, { order = 5, textSize = 13, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(3, (w.stars or 1) + 1))) })
 		local st = w.stats or {}
-		local grid = new("Frame", { Name = "Stats", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, Parent = r }, {
+		local grid = new("Frame", { Name = "Stats", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 6, Parent = r }, {
 			-- (a phone's column beside the model is narrow: two across in it, not one long stack)
-			new("UIGridLayout", { CellSize = if narrow then UDim2.new(0.5, -3, 0, 40) else UDim2.fromOffset(132, 40), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = if narrow then UDim2.new(0.5, -3, 0, 42) else UDim2.fromOffset(132, 42), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, cell in {
 			{ "POWER", string.format("%.1f", st.power or 0) },
 			{ "DAMAGE", "+" .. tostring(st.damage or 0) .. "%" },
 			{ "ATTACK", tostring(st.attack or 0) .. " " .. string.upper(string.sub(st.stat or "", 1, 3)) },
 			{ "HIT CHANCE", if (st.hit or 0) > 0 then "+" .. tostring(st.hit) .. "%" else "0%" },
-			{ "DAMAGE TAKEN", if (st.tough or 0) > 0 then "-" .. tostring(st.tough) .. "%" else "0%" },
+			{ "DEFENSE", if (st.tough or 0) > 0 then "+" .. tostring(st.tough) .. "%" else "0%" },
 			{ "SWING SPEED", if (st.speed or 0) > 0 then "+" .. tostring(st.speed) .. "%" else "0%" },
 			{ "WORTH", num(st.worth) .. " M" },
 		} do
 			new("Frame", { Name = "Stat", LayoutOrder = i, BackgroundColor3 = C.panelLo, Parent = grid }, {
 				Kit.corner(6),
-				new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 3), Size = UDim2.new(1, -12, 0, 14), Text = cell[1], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.displayMed, TextSize = 10, TextColor3 = C.faint }),
-				new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 17), Size = UDim2.new(1, -12, 0, 20), Text = cell[2], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiBold, TextSize = 15, TextColor3 = C.text }),
+				new("TextLabel", { Name = "Label", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 4), Size = UDim2.new(1, -12, 0, 14), Text = cell[1], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint }),
+				new("TextLabel", { Name = "Value", BackgroundTransparency = 1, Position = UDim2.fromOffset(8, 19), Size = UDim2.new(1, -12, 0, 20), Text = cell[2], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.uiBold, TextSize = 15, TextColor3 = C.text }),
 			})
 		end
 	end
@@ -273,7 +276,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		card(w)
 		-- stars
 		if w.forge then
-			heading(string.format("FORGE A STAR   %s → %s", string.rep("★", w.stars), string.rep("★", w.stars + 1)))
+			heading(string.format("FORGE A STAR: %s → %s", string.rep("★", w.stars), string.rep("★", w.stars + 1)))
 			block(FORGE, {
 				{ name = "Preview", text = previewLine(w.stats, w.forgeStats), color = C.text },
 				{ name = "Cost", text = "Costs " .. costText(w.forge) },
@@ -283,15 +286,15 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				end)
 			end)
 		else
-			heading("STARS   ★★★")
+			heading("STARS: ★★★")
 			note("A masterwork: ★★★ is as far as forging goes.", C.faint)
 		end
 		-- the enchants on it
-		heading(string.format("ENCHANTS   %d / %d", #(w.enchants or {}), w.slots or 1))
+		heading(string.format("ENCHANTS: %d / %d", #(w.enchants or {}), w.slots or 1))
 		for _, e in w.enchants or {} do
 			local col = WeaponCard.rgb(e.color)
 			local lines: { any } = {
-				{ name = "EnchantName", text = string.format('<font color="%s"><b>%s</b></font>   %s', hex(col), e.name, e.desc), color = C.text, font = F.uiMedium, size = 14 },
+				{ name = "EnchantName", text = string.format('<font color="%s"><b>%s</b></font>: %s', hex(col), e.name, e.desc), color = C.text, font = F.uiMedium, size = 14 },
 			}
 			if e.raise then
 				table.insert(lines, { name = "Raise", text = string.format("Raise to %s (%s): %s", e.nextName or "the next level", e.nextDesc or "", costText(e.raise)) })
@@ -302,7 +305,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			else
 				table.insert(lines, { name = "Raise", text = "Level V: as strong as an enchant gets.", color = C.faint })
 			end
-			table.insert(lines, { name = "Remove", text = "Take it off: " .. costText(e.remove) .. "  (nothing comes back)", color = C.faint, size = 12 })
+			table.insert(lines, { name = "Remove", text = "Take it off: " .. costText(e.remove) .. " (nothing comes back)", color = C.faint, size = 12 })
 			block(col, lines, function(side)
 				if e.raise then
 					button(side, "RAISE", col, e.raiseOk == true, function()
@@ -323,7 +326,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 				have[e.id] = true
 			end
 			local grid = new("Frame", { Name = "Catalog", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
-				new("UIGridLayout", { CellSize = UDim2.fromOffset(if narrow then 150 else 196, 30), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+				new("UIGridLayout", { CellSize = UDim2.fromOffset(if narrow then 150 else 196, 34), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
 			for i, e in (view and view.catalog) or {} do
 				local col = WeaponCard.rgb(e.color)
@@ -338,7 +341,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 					TextColor3 = if taken then C.faint else col:Lerp(Color3.new(1, 1, 1), 0.25),
 					FontFace = F.displayMed,
 					TextSize = 11,
-					TextTruncate = Enum.TextTruncate.AtEnd,
+					TextWrapped = true,
 					Parent = grid,
 				}, { Kit.corner(6), Kit.stroke(if on then Color3.new(1, 1, 1) else col, 1, if on then 0.2 else 0.6), Kit.padding(0, 6, 0, 6) })
 				b.Activated:Connect(function()
@@ -357,7 +360,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			if p then
 				local col = WeaponCard.rgb(p.color)
 				local lines: { any } = {
-					{ name = "Picked", text = string.format('<font color="%s"><b>%s</b></font>   %s', hex(col), p.name, p.desc), color = C.text, size = 14 },
+					{ name = "Picked", text = string.format('<font color="%s"><b>%s</b></font>: %s', hex(col), p.name, p.desc), color = C.text, size = 14 },
 				}
 				-- (what it does to this weapon's numbers, worked out here with the shared Forge)
 				local W, Fg = WeaponCard.weapons(), WeaponCard.forge()
@@ -396,10 +399,17 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			local color = if w.shiny then GOLD else STAR_COLOR[w.stars or 1] or C.text
 			local on = w.gear == chosen
 			block(if on then FORGE else color, {
-				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), w.name, if w.equipped then '  <font color="#9aa6c0">(in hand)</font>' else ""), color = C.text, size = 14 },
-				{ name = "Facts", text = string.format("%s   %s-grade %s · power %.1f · %d of %d slots", WeaponCard.stars(w.stars, w.shiny), w.grade, string.lower(w.family or ""), (w.stats or {}).power or 0, #(w.enchants or {}), w.slots or 1), size = 12 },
+				{ name = "WeaponName", text = string.format('<font color="%s"><b>%s</b></font>%s', hex(color), w.name, if w.equipped then ' <font color="#9aa6c0">(in hand)</font>' else ""), color = C.text, size = 14 },
+				{ name = "Facts", text = string.format("%s · %s-grade %s · power %.1f · %d of %d slots", WeaponCard.stars(w.stars, w.shiny), w.grade, string.lower(w.family or ""), (w.stats or {}).power or 0, #(w.enchants or {}), w.slots or 1), size = 12 },
 				function(r, i)
 					WeaponCard.chips(r, w.enchants, { order = i })
+				end,
+				function(r, i)
+					if w.buff then
+						WeaponCard.buffLine(r, w.buff, { order = i })
+					else
+						WeaponCard.buffLine(r, w.forgeBuff, { order = i, name = "ForgeBuff", lead = string.format("Forging to %s adds", string.rep("★", math.min(3, (w.stars or 1) + 1))) })
+					end
 				end,
 			}, function(side)
 				button(side, if on then "CHOSEN" else "FORGE THIS", FORGE, not on, function()
@@ -448,7 +458,7 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 			'Money <font color="#ffc85a"><b>%s M won</b></font>  ·  Mana crystals <font color="#8fd3ff"><b>%d</b></font>  ·  Monster cores <font color="#c8a2ff">%s</font>',
 			num(view.money),
 			view.crystals or 0,
-			table.concat(cores, "  ")
+			table.concat(cores, ", ")
 		)
 		if message then
 			Kit.text({ Name = "Message", Text = message.text, FontFace = F.uiBold, TextSize = 13, TextColor3 = if message.good then C.good else C.crimsonHi, LayoutOrder = nextOrder(), Parent = body })
