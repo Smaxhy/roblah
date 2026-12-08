@@ -274,6 +274,7 @@ local function row(parent, order: number, opts)
 			Text = opts.desc,
 			FontFace = F.serif,
 			TextSize = 13,
+			LineHeight = 1.15,
 			TextColor3 = C.sub,
 			TextTransparency = dim,
 			LayoutOrder = 2,

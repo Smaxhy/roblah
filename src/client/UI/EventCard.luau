@@ -1373,7 +1373,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			}, { Kit.round(), Kit.padding(0, 9, 0, 9), Kit.stroke(C.crimsonHi, 1, 0.3) })
 			pill:SetAttribute("Stamp", tone.stamp)
 		else
-			Kit.stamp(card, tone.stamp, C.crimson, { Position = UDim2.new(1, -70, 0, 58), Rotation = 9, TextSize = 18 })
+			Kit.stamp(card, tone.stamp, C.crimson, { Position = UDim2.new(1, -84, 0, 58), Rotation = 9, TextSize = 18 })
 		end
 	end
 

@@ -642,7 +642,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 			AutomaticSize = Enum.AutomaticSize.X,
 			Text = text,
 			FontFace = F.display,
-			TextSize = 10,
+			TextSize = 11,
 			TextColor3 = c:Lerp(Color3.new(1, 1, 1), 0.25),
 			LayoutOrder = order,
 			Parent = tags,
@@ -678,7 +678,7 @@ function Screens.fateCard(ctx, scroll: Instance, lantern: any, life: any)
 	end
 	centered(body, string.upper(Format.escape(lantern.name)), F.display, 26, C.text, 1, "LifeName")
 	centered(body, string.format("AGE %d", lantern.age), F.display, 16, C.sub, 2, "Years")
-	centered(body, Format.escape(lantern.cause), F.uiBold, 15, C.crimsonHi, 4, "Cause")
+	centered(body, Format.escape(lantern.cause), F.uiBold, 15, C.crimsonHi, 4, "Cause").LineHeight = 1.15
 	new("Frame", { Name = "Rule", BackgroundColor3 = color, BackgroundTransparency = 0.4, BorderSizePixel = 0, Size = UDim2.fromOffset(48, 2), LayoutOrder = 5, Parent = body }, { Kit.round() })
 	table.insert(more, centered(body, "“" .. Format.escape(lantern.epitaph) .. "”", F.serifItalic, 16, C.text, 6, "Epitaph"))
 	if lantern.highlights and #lantern.highlights > 0 then

@@ -645,7 +645,7 @@ function SidePanel:badgeTab(tab: string, count: number)
 						BackgroundColor3 = C.crimson,
 						Text = "",
 						FontFace = F.display,
-						TextSize = 10,
+						TextSize = 11,
 						TextColor3 = C.text,
 						ZIndex = (b.ZIndex or 2) + 3,
 						Parent = b,
@@ -1976,7 +1976,7 @@ function SidePanel:drawBuild(body: Instance, nextOrder: () -> number)
 		Kit.caps({ Name = "Archetype", Text = string.upper(Format.escape(a.name or "")) .. "  ·  " .. string.upper(Format.escape(a.perk or "")), Size = UDim2.new(1, 0, 0, 18), FontFace = F.display, TextSize = 15, TextColor3 = C.strange, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 2, Parent = bc })
 		Kit.text({ Text = Format.escape((a.className or "") .. " archetype. " .. (a.line or "")), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = bc })
 		if a.effect and a.effect ~= "" then
-			Kit.text({ Name = "ArchetypeEffect", Text = Format.escape(a.effect), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.accentHi, LayoutOrder = 3, ZIndex = 2, Parent = bc })
+			Kit.text({ Name = "ArchetypeEffect", Text = Format.escape(a.effect), FontFace = F.uiMedium, TextSize = 11, LineHeight = 1.15, TextColor3 = C.accentHi, LayoutOrder = 3, ZIndex = 2, Parent = bc })
 		end
 	else
 		local leans = {}
@@ -2057,6 +2057,7 @@ function SidePanel:drawYou(body: Instance)
 			Size = UDim2.new(1, -58, 0, 0),
 			FontFace = F.ui,
 			TextSize = 11,
+			LineHeight = 1.15,
 			TextColor3 = C.sub,
 			ZIndex = 3,
 			Parent = row,
@@ -2091,7 +2092,7 @@ function SidePanel:drawYou(body: Instance)
 		end
 	end
 	Kit.text({
-		Text = if current then (Format.color(Format.escape(current.name), tierColor) .. "  " .. Format.color(string.upper(tierName), C.faint)) else "No family name yet",
+		Text = if current then (Format.color(Format.escape(current.name), tierColor) .. " · " .. Format.color(string.upper(tierName), C.faint)) else "No family name yet",
 		FontFace = F.display,
 		TextSize = 18,
 		TextColor3 = C.text,
@@ -2102,7 +2103,7 @@ function SidePanel:drawYou(body: Instance)
 	local rolls = (sn and sn.rolls) or (self.meta and self.meta.rolls) or 0
 	local rollBtn = Kit.button({
 		name = "OpenSurnames",
-		text = string.format("Roll a name  (%d)", rolls),
+		text = string.format("Roll a name (%d)", rolls),
 		style = if rolls > 0 then "primary" else "ghost",
 		size = UDim2.new(1, 0, 0, 32),
 		order = 2,
@@ -2269,7 +2270,7 @@ function SidePanel:drawYou(body: Instance)
 		local tcolor = if talent.color then Theme.rgb(talent.color) else C.accentHi
 		local tcard = card(body, nextOrder(), tcolor)
 		Kit.text({
-			Text = Format.color(string.upper(Format.escape(talent.name)), tcolor) .. "   " .. Format.color(string.upper(Format.escape(talent.tierName or talent.tier or "")), C.faint),
+			Text = Format.color(string.upper(Format.escape(talent.name)), tcolor) .. " · " .. Format.color(string.upper(Format.escape(talent.tierName or talent.tier or "")), C.faint),
 			FontFace = F.display,
 			TextSize = 16,
 			LayoutOrder = 1,
@@ -2310,7 +2311,7 @@ function SidePanel:drawYou(body: Instance)
 		local bc = card(body, nextOrder())
 		local lines = {}
 		if life.lifespan then
-			table.insert(lines, string.format("<b>Lifespan</b>  about %d years (you're %d).", life.lifespan, life.age or 0) .. (if Theme.isHunter() then "" else " K Corp courses and Workshop bodies push it back."))
+			table.insert(lines, string.format("<b>Lifespan</b> about %d years (you're %d).", life.lifespan, life.age or 0) .. (if Theme.isHunter() then "" else " K Corp courses and Workshop bodies push it back."))
 		end
 		if life.bloodStage then
 			table.insert(lines, "<b>Old blood</b>  " .. Format.escape(life.bloodStage) .. ". The older the blood, the stronger it gets.")
