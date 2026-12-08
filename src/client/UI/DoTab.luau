@@ -107,7 +107,7 @@ function DoTab.stakeText(ctx, list, limit: number?): string
 	for _, c in stakeChips(ctx, list, limit or 6) do
 		table.insert(parts, Format.color(Format.escape(c.text), c.color))
 	end
-	return table.concat(parts, "  ")
+	return table.concat(parts, " ")
 end
 
 -- what winning and losing come to, by each way of going in (only the ways that change it)
@@ -118,10 +118,10 @@ function DoTab.stanceLines(ctx, clash, stakes): string
 	local lines = {}
 	local win, lose = DoTab.stakeText(ctx, stakes.win), DoTab.stakeText(ctx, stakes.lose)
 	if win ~= "" then
-		table.insert(lines, Format.color("WIN  ", C.sub) .. win)
+		table.insert(lines, Format.color("WIN ", C.sub) .. win)
 	end
 	if lose ~= "" then
-		table.insert(lines, Format.color("LOSE  ", C.sub) .. lose)
+		table.insert(lines, Format.color("LOSE ", C.sub) .. lose)
 	end
 	for _, a in clash.approaches or {} do
 		local own = stakes.approaches and stakes.approaches[a.id]
@@ -135,7 +135,7 @@ function DoTab.stanceLines(ctx, clash, stakes): string
 				table.insert(parts, Format.color("LOSE ", C.sub) .. l)
 			end
 			if #parts > 0 then
-				table.insert(lines, "<b>" .. string.upper(Format.escape(a.name)) .. "</b>  " .. table.concat(parts, "   "))
+				table.insert(lines, "<b>" .. string.upper(Format.escape(a.name)) .. "</b> " .. table.concat(parts, " · "))
 			end
 		end
 	end
@@ -376,7 +376,7 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 			BackgroundTransparency = 1,
 			Size = UDim2.new(0, 0, 0, 18),
 			AutomaticSize = Enum.AutomaticSize.X,
-			Text = "NEXT  " .. string.upper(Format.escape(career.nextRank)),
+			Text = "NEXT " .. string.upper(Format.escape(career.nextRank)),
 			FontFace = F.displayMed,
 			TextSize = 12,
 			TextColor3 = C.sub,

@@ -1905,7 +1905,9 @@ function Hud:setLife(life)
 		chip(life.form.name, if rank then Theme.rankColor(rank) else C.strange, life.form.name, life.form.desc or "What you've become.")
 	end
 	for _, g in life.gear or {} do
-		chip(g.name, C.accent, g.name, ((g.desc or "") .. (if g.effect then "  " .. g.effect else "")))
+		-- (the chip says the gear's name; what's in brackets, its enchants, is in the tip)
+		local short = string.gsub(g.name, "%s*%b()", "")
+		chip(if short ~= "" then short else g.name, C.accent, g.name, ((g.desc or "") .. (if g.effect then " " .. g.effect else "")))
 	end
 	for _, w in life.world do
 		chip(w.label, C.sub, w.name or (if Theme.isHunter() then "The world" else "The City"), w.label)
@@ -1951,7 +1953,7 @@ function Hud:setLife(life)
 			Kit.tween(self.sanityFill, 0.3, { Position = UDim2.new(0.5 - w, 0, 0, 0), Size = UDim2.new(w, 0, 1, 0) })
 			self.sanityFill.BackgroundColor3 = C.crimsonHi
 		end
-		self.sanityLabel.Text = "SANITY  " .. Format.color(Format.signed(s), if s >= 0 then C.strange else C.crimsonHi)
+		self.sanityLabel.Text = "SANITY " .. Format.color(Format.signed(s), if s >= 0 then C.strange else C.crimsonHi)
 		local heads = math.clamp(50 + s, 5, 95)
 		self.headsLabel.Text = "HEADS " .. heads .. "%"
 	end
@@ -2224,7 +2226,7 @@ function Hud:setCompanions(relations)
 		local first = string.match(rel.name, "^(%S+)") or rel.name
 		new("TextLabel", {
 			BackgroundTransparency = 1,
-			Text = string.upper(Format.escape(first)) .. "  " .. (if rel.online then Format.color(Format.number(rel.age), C.sub) else Format.color("AWAY", C.faint)),
+			Text = string.upper(Format.escape(first)) .. " " .. (if rel.online then Format.color(Format.number(rel.age), C.sub) else Format.color("AWAY", C.faint)),
 			RichText = true,
 			AutomaticSize = Enum.AutomaticSize.X,
 			Size = UDim2.new(0, 0, 0, 16),
@@ -2317,7 +2319,7 @@ function Hud:entryView(entry)
 		-- news from a linked friend's life
 		local frame = ruled(C.strange)
 		Kit.text({
-			Text = Format.color(string.upper(Format.escape(entry.name or "A friend")), C.strange) .. "   " .. Format.escape(entry.text or ""),
+			Text = Format.color(string.upper(Format.escape(entry.name or "A friend")), C.strange) .. " · " .. Format.escape(entry.text or ""),
 			FontFace = F.uiMedium,
 			TextSize = 13,
 			TextColor3 = C.sub,
@@ -2390,7 +2392,7 @@ function Hud:entryView(entry)
 		Kit.stroke(color, 1, 0.3).Parent = frame
 		Kit.caps({ Text = "You were taught", FontFace = F.displayMed, TextSize = 11, TextColor3 = color, LayoutOrder = 1, Parent = frame })
 		Kit.text({
-			Text = string.upper(Format.escape(entry.title or "")) .. (if entry.style then "   " .. Format.color(string.upper(Format.escape(entry.style)), color) else ""),
+			Text = string.upper(Format.escape(entry.title or "")) .. (if entry.style then " · " .. Format.color(string.upper(Format.escape(entry.style)), color) else ""),
 			FontFace = F.display,
 			TextSize = 15,
 			TextColor3 = C.text,
@@ -2421,7 +2423,7 @@ function Hud:entryView(entry)
 		local nameColor = if entry.speaker == "you" then C.good elseif entry.speaker == "foe" then C.crimsonHi else C.accentHi
 		local frame = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, { Kit.padding(0, 0, 0, 10) })
 		Kit.text({
-			Text = Format.color(string.upper(Format.escape(entry.who or "")), nameColor) .. "   <i>" .. Format.escape(entry.text or "") .. "</i>",
+			Text = Format.color(string.upper(Format.escape(entry.who or "")), nameColor) .. " <i>" .. Format.escape(entry.text or "") .. "</i>",
 			FontFace = F.serif,
 			TextSize = 13.5,
 			TextColor3 = C.text,

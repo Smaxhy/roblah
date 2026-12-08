@@ -258,6 +258,7 @@ local function build(info, head)
 			title.TextWrapped = true
 			title.TextTruncate = Enum.TextTruncate.None
 			title.TextSize = 15
+			title.LineHeight = 1.2
 			if hasChoice then
 				local picked = Kit.text({
 					Name = "Picked",
@@ -312,6 +313,7 @@ local function build(info, head)
 		text.Size = UDim2.new(1, 0, 0, 0)
 		text.TextColor3 = C.text
 		text.TextSize = 14
+		text.LineHeight = 1.15
 	end
 	local chips = new("Frame", {
 		Name = "Chips",
@@ -435,7 +437,7 @@ end
 -- (plain: said in plain case, the Hunter style's way: wide caps shout)
 function Card:note(text: string, color: Color3, plain: boolean?)
 	self.noteOrder += 1
-	return Kit.text({ Name = "Note", Text = text, FontFace = if plain then F.uiMedium else F.displayMed, TextSize = if plain then 12.5 else 12, TextColor3 = color, LayoutOrder = self.noteOrder, Parent = self.body })
+	return Kit.text({ Name = "Note", Text = text, FontFace = if plain then F.uiMedium else F.displayMed, TextSize = if plain then 12.5 else 12, LineHeight = 1.15, TextColor3 = color, LayoutOrder = self.noteOrder, Parent = self.body })
 end
 
 -- a line said loud in the kit's style, plainly in the Hunter style
@@ -460,20 +462,38 @@ function Card:add(entry)
 		local note = self:note(loud(Format.escape(entry.text or "")), color, Theme.isHunter())
 		if self.hunter then
 			-- (the lines that come every year are a chip each, read in full on a tap: the
-			-- Hunter app's alerts, someone new you met, a Journal goal claimed)
+			-- Hunter app's alerts, someone new you met, a Journal goal done or ready, new gear)
 			local text = entry.text or ""
 			local alerts = string.match(text, "^HUNTER APP: (%d+) new Gate alert")
 			local met = string.match(text, "^You met ([^,]+),")
 			local goal = string.match(text, "^Journal: ") ~= nil
-			if alerts or met or goal then
+			local ready = goal and string.find(text, "complete. Claim", 1, true) ~= nil
+			local gear = string.match(text, "^You now carry ") ~= nil
+			if alerts or met or goal or gear then
 				note.Visible = self.open
 				table.insert(self.hidden, note)
 				if alerts then
 					self:chip(alerts .. (if alerts == "1" then " ALERT" else " ALERTS"), C.accentHi).LayoutOrder = 998
 				elseif met then
 					self:chip("MET " .. string.upper(met :: string), C.strange).LayoutOrder = 997
+				elseif gear then
+					if not self.gearChip then
+						self.gearChip = self:chip("NEW GEAR", C.money)
+						self.gearChip.LayoutOrder = 995
+					end
 				else
-					self:chip("GOAL DONE", C.good).LayoutOrder = 996
+					-- (one chip for all of them, with how many: "3 GOALS READY")
+					local key = if ready then "ready" else "done"
+					self.goals = self.goals or {}
+					local g = self.goals[key]
+					if not g then
+						g = { n = 0, chip = self:chip("", if ready then C.money else C.good) }
+						g.chip.LayoutOrder = if ready then 996 else 994
+						self.goals[key] = g
+					end
+					g.n += 1
+					local word = if ready then "READY" else "DONE"
+					g.chip.Text = if g.n > 1 then string.format("%d GOALS %s", g.n, word) else "GOAL " .. word
 				end
 			end
 		end

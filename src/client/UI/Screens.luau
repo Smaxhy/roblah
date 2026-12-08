@@ -167,7 +167,7 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 		local backRow = new("Frame", { Name = "BackRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), LayoutOrder = nextOrder(), Parent = scroll })
 		Kit.button({
 			name = "BackToQuick",
-			text = if info.modes and #info.modes > 0 then "‹  Quick creator" else "‹  Menu",
+			text = if info.modes and #info.modes > 0 then "‹ Quick creator" else "‹ Menu",
 			style = "ghost",
 			size = UDim2.new(0, 150, 1, 0),
 			textSize = 13,
@@ -215,7 +215,7 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 		for _, m in info.modes or {} do
 			if m.id == ctx.state.mode then
 				Kit.text({
-					Text = Format.color("MODE   ", C.faint) .. Format.color(string.upper(Format.escape(m.name)), Theme.rgb(m.color or { 207, 163, 73 })),
+					Text = Format.color("MODE ", C.faint) .. Format.color(string.upper(Format.escape(m.name)), Theme.rgb(m.color or { 207, 163, 73 })),
 					FontFace = F.display,
 					TextSize = 14,
 					LayoutOrder = nextOrder(),
@@ -442,7 +442,7 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 			stroke.Parent = frameCard
 			local dim = if o.unlocked then 0 else 0.4
 			Kit.text({
-				Text = string.upper(Format.escape(o.name)) .. Format.color("   " .. string.upper(o.side or "either side"), C.faint),
+				Text = string.upper(Format.escape(o.name)) .. Format.color(" · " .. string.upper(o.side or "either side"), C.faint),
 				FontFace = F.displayMed,
 				TextSize = 16,
 				TextTransparency = dim,
@@ -989,16 +989,16 @@ function Screens.death(ctx, parent: Instance)
 							color = Theme.rgb(tier.color)
 						end
 					end
-					table.insert(facts, Format.color("TALENT  ", C.faint) .. Format.color(Format.escape(t.name), color))
+					table.insert(facts, Format.color("TALENT ", C.faint) .. Format.color(Format.escape(t.name), color))
 				end
 			end
 		end
 		local grade = lantern.fixerGrade or 0
 		if grade > 0 then
-			table.insert(facts, Format.color("BEST GRADE  ", C.faint) .. (if grade >= 10 then "A Color" else "Grade " .. (10 - grade)))
+			table.insert(facts, Format.color("BEST GRADE ", C.faint) .. (if grade >= 10 then "A Color" else "Grade " .. (10 - grade)))
 		end
 		if (lantern.fightsWon or 0) > 0 then
-			table.insert(facts, Format.color("FIGHTS WON  ", C.faint) .. tostring(lantern.fightsWon))
+			table.insert(facts, Format.color("FIGHTS WON ", C.faint) .. tostring(lantern.fightsWon))
 		end
 		if (lantern.lunacy or 0) > 0 then
 			table.insert(facts, Format.color("+" .. lantern.lunacy .. " " .. string.upper(info.lunacy or "Lunacy"), Color3.fromRGB(240, 92, 120)))
@@ -1014,7 +1014,7 @@ function Screens.death(ctx, parent: Instance)
 					BackgroundColor3 = C.panelLo,
 					Size = UDim2.fromOffset(0, 30),
 					AutomaticSize = Enum.AutomaticSize.X,
-					Text = (string.gsub(f, "  +", " ")),
+					Text = (string.gsub(f, " +", " ")),
 					RichText = true,
 					FontFace = F.displayMed,
 					TextSize = 14,
@@ -1025,7 +1025,7 @@ function Screens.death(ctx, parent: Instance)
 			end
 		elseif #facts > 0 then
 			Kit.text({
-				Text = table.concat(facts, "     "),
+				Text = table.concat(facts, " · "),
 				FontFace = F.displayMed,
 				TextSize = 13,
 				TextColor3 = C.sub,
@@ -1040,13 +1040,13 @@ function Screens.death(ctx, parent: Instance)
 			Kit.list(4).Parent = box
 			Kit.caps({ Text = "New records", FontFace = F.display, TextSize = 13, TextColor3 = C.accentHi, LayoutOrder = 0, Parent = box })
 			for i, name in lantern.records do
-				Kit.text({ Text = Format.escape(name) .. Format.color((if Theme.isHunter() then " +1 " else "   +1 ") .. info.meta.glowName, C.accent), FontFace = F.displayMed, TextSize = 15, LayoutOrder = i, Parent = box })
+				Kit.text({ Text = Format.escape(name) .. Format.color((if Theme.isHunter() then " +1 " else " +1 ") .. info.meta.glowName, C.accent), FontFace = F.displayMed, TextSize = 15, LayoutOrder = i, Parent = box })
 			end
 		end
 		if not lantern.released then
 			local b = Kit.button({
 				-- (a style can say it its own way: "File the record  (+1 Mana)")
-				text = if Theme.words.release then string.format(if Theme.isHunter() then "%s +%d %s" else "%s  (+%d %s)", Theme.words.release, lantern.glow, info.meta.glowName) else string.format("%s the %s  (+%d %s)", info.meta.releaseVerb or "Release", string.lower(info.meta.lanternName or "lantern"), lantern.glow, info.meta.glowName),
+				text = if Theme.words.release then string.format(if Theme.isHunter() then "%s +%d %s" else "%s (+%d %s)", Theme.words.release, lantern.glow, info.meta.glowName) else string.format("%s the %s (+%d %s)", info.meta.releaseVerb or "Release", string.lower(info.meta.lanternName or "lantern"), lantern.glow, info.meta.glowName),
 				style = "secondary",
 				size = UDim2.new(1, 0, 0, 46),
 				order = nextOrder(),
@@ -1062,7 +1062,7 @@ function Screens.death(ctx, parent: Instance)
 		if life and life.heirs then
 			for _, heir in life.heirs do
 				local b = Kit.button({
-					text = string.format("Continue as %s  (age %d)", heir.name, heir.age),
+					text = string.format("Continue as %s (age %d)", heir.name, heir.age),
 					style = "primary",
 					size = UDim2.new(1, 0, 0, 46),
 					order = nextOrder(),

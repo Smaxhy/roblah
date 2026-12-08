@@ -943,7 +943,7 @@ function QuickStart.new(ctx, parent: Instance)
 			Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35).Parent = b
 			local scale = popIn(b, i)
 			Kit.text({
-				Text = Format.color(string.upper(Format.escape(e.name)), if on then C.accentHi else C.text) .. (if plain then "" else "   " .. Format.color(string.upper(Format.escape(e.years or "")), C.faint)),
+				Text = Format.color(string.upper(Format.escape(e.name)), if on then C.accentHi else C.text) .. (if plain then "" else " · " .. Format.color(string.upper(Format.escape(e.years or "")), C.faint)),
 				FontFace = F.display,
 				TextSize = 16,
 				LayoutOrder = 1,
