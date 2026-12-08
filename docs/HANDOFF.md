@@ -174,7 +174,7 @@ anything inside Studio.
 | Long game | Hunter Level, the star chart, move mastery, titles, the daily bounty board | `Hunter/Progression.luau`, `server/HunterLive/Progress.luau` |
 | Characters | R6 creator, 106 accessories in slots, outfits, hair, rank gear and auras, draped garments (GarmentCode) on the rig. The user's character direction: **no hands** (weapons held at the arm's end at Roblox's grip point, `R6Rig.holdWeapon`; gloves are a cap over the arm's end), **the round classic Roblox head**, **anime faces** (big eyes in the eye colour with highlights and a lid line, thin brows, a small mouth; 10 expressions and glowing eyes, all Frames), **no noses and no ears**; the body, clothes, armour, garments, hair and auras otherwise as they were. The creator has a **Basic** shelf (22 simple mixes, 3 per class and 4 civilian) with Shuffle | `Hunter/Looks.luau`, `R6Rig.luau`, `Accessories.luau`, `Wardrobe.luau`, `client/UI/R6Creator.luau`; `tests/player_look_check.luau`, `avatar_check`, `outfits_check` |
 | People | every named person looks like themselves and nobody else: `Looks.forPerson(id)` (skin by home, face by trait, haircut, build, outfit colours, a signature piece), 47 hand-set people in `PersonLooks.luau` (a `salt` re-picks a clash), the same look on every screen, in dungeons and in the street crowd. Side characters (the street crowd, Association staff, students, Hunter responders, rivals and acquaintances, the cutscene crowds) are dressed by mixing the named people's clothes (`Hunter/Wardrobe.luau`: a pool of 325 tops and 745 pieces from 346 people, tagged civilian or Hunter, class and rank; civilians never in armour, uniforms kept whole, never a named person's signature); who they are (skin, face, hair, build) still comes from `forPerson`. Police keep their uniform | `Hunter/Looks.luau`, `PersonLooks.luau`, `Wardrobe.luau`, `Engine/Party.luau` (personId), `tests/people_look_check.luau`; sheets `docs/images/people_roster.jpg`, `people_guilds.jpg`, `tools/blender/dump_layout.luau -- sheets` |
-| UI | pack-aware Hunter theme, HUD, cards, sheets, all screens checked at PC and phone | `client/UI/*` |
+| UI | pack-aware Hunter theme, HUD, cards, sheets, all screens checked at PC and phone; a polish pass over every screen (tab strips keep the open tab in view and page with arrows, `Kit.showInRow`; enchant chips that fit whole with a +N; three-across grids; group results clear of the thumb buttons; the creator's Basic shelf above the fold on a phone; toasts wrap inside the column) | `client/UI/*`; before/after sheets made with `tools/ui/screens` |
 | Buttons and motion | every button lifts, presses, ripples, shows focus and can't be sent twice; the +1 YEAR button breathes, rolls the age like an odometer, and holds to age 2 or 5 years (stopping at any card); Space/Enter/pad X age a year; a Reduced motion setting | `client/UI/Motion.luau`, `Kit.luau`, `Hud.luau`, `tests/buttons_check.luau`; GIFs with `tools/ui/frames.luau` |
 | Sound | every button, swing, spell, monster and Gate has a sound (Roblox's own library) | `client/Sfx.luau`, `docs/SFX.md` |
 | Studio plugin | install the game, preview everything, play-test buttons, the mesh importer, the bridge | `src/plugin/*`, `tools/studio_bridge/bridge.py` |
@@ -216,7 +216,6 @@ it again from the brief below.
 
 | Stream | Status | Brief (enough to restart it) |
 |---|---|---|
-| UI polish pass | running | Re-render every screen at PC and phone (`tools/ui/screens`), look at each and fix layout faults: clipped or overlapping text, panels off-screen, tap targets too small, empty states, raw tokens, spacing; the creator's Basic shelf below the fold on phone. Only `client/UI/*`, `tools/ui/*` and UI tests. |
 | Hats and hair on the round head | running | Audit every haircut under every hat, helm, hood, mask and crown on the round head; tuck hair under brims (hide or trim the hair above the brim line per headwear) instead of resizing hats; rounder fur-hat flaps; brows readable under fringes; a structural test in the look checks. Only `Hunter/R6Rig.luau`, `Looks.luau`, `Accessories.luau`, the Blender preview tools and the look tests. |
 
 ---
@@ -284,6 +283,8 @@ In order of what matters most for a real launch.
   shown, then cached): fine for a page of cards, real work in Roblox.
 - Character leftovers: on the scholar's gat, spiky hair pokes through the brim; the fur hat's ear
   flaps look boxy from 3/4.
+- On a phone, an admin's top bar (JOURNAL, ALERTS, STORE and MOD all showing) puts JOURNAL under
+  Roblox's chat icon; ordinary players don't see STORE/MOD crowding it.
 - A boss's look is placed for the size it has when dressed (after `ScaleTo`): scale a boss again
   afterwards and `BossLooks.apply(model, id, { force = true })` it again. The boss looks' kit-mesh
   pieces (`crown_spiked`, `horn_ram`, `pauldron_boss`, `core_rune`, `spine_ridge`) are untried in Roblox.
