@@ -603,10 +603,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local row = new("Frame", { Name = "InputRow", Size = UDim2.new(1, 0, 0, 32), BackgroundTransparency = 1, LayoutOrder = o(), ZIndex = Z + 7, Parent = panel }, {
 				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 			})
-			local b = box(row, tostring(opts.input.value or ""), opts.input.placeholder or "", 150, 1, "BidBox")
+			local boxW = if narrow then 120 else 150
+			local b = box(row, tostring(opts.input.value or ""), opts.input.placeholder or "", boxW, 1, "BidBox")
 			b.ZIndex = Z + 8
 			input = b
-			new("TextLabel", { Name = "Unit", Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = opts.input.unit or "million won", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, LayoutOrder = 2, ZIndex = Z + 8, Parent = row })
+			-- (the unit beside the box wraps in what's left of the row, never past the panel)
+			new("TextLabel", { Name = "Unit", Size = UDim2.new(1, -(boxW + 8), 0, 32), BackgroundTransparency = 1, Text = opts.input.unit or "million won", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, LayoutOrder = 2, ZIndex = Z + 8, Parent = row })
 		end
 		local buttons = new("Frame", { Name = "Buttons", Size = UDim2.new(1, 0, 0, 38), BackgroundTransparency = 1, LayoutOrder = o(), ZIndex = Z + 7, Parent = panel }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
@@ -717,7 +719,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			-- (a wearable: its grade, rarity and slot under its name)
 			nameLine ..= string.format('\n<font size="13" color="#9aa6c0">%s-grade %s %s</font>', v.grade or "?", string.lower(rarityName(v.rarity)), string.lower(slotName(v)))
 		end
-		local name = new("TextLabel", { Name = "ItemName", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 112), Size = UDim2.new(0.9, 0, 0, if wearing then 40 else 22), BackgroundTransparency = 1, RichText = true, Text = nameLine, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), FontFace = F.uiBold, TextSize = 17, ZIndex = Z + 23, Parent = scrim })
+		-- (a long name, an enchanted weapon's, wraps under the model rather than running off a phone)
+		local name = new("TextLabel", { Name = "ItemName", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.42, 112), Size = UDim2.new(0.9, 0, 0, if wearing then 40 else 22), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, BackgroundTransparency = 1, RichText = true, Text = nameLine, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), FontFace = F.uiBold, TextSize = 17, ZIndex = Z + 23, Parent = scrim })
 		-- the stash it goes into (a wearable: the wardrobe)
 		local stash = new("Frame", { Name = "Stash", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -24, 1, -24), Size = UDim2.fromOffset(if wearing then 140 else 110, 46), BackgroundColor3 = C.panelHi, ZIndex = Z + 21, Parent = scrim }, {
 			Kit.corner(10),
@@ -1107,14 +1110,22 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			ZIndex = Z,
 			Parent = body,
 		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
+		local catOn: GuiObject? = nil
 		for i, c in CATEGORIES do
 			local on = q.kind == c[1]
 			local color = if c[3] == "crystals" then MANA elseif c[3] == "cores" then Color3.fromRGB(255, 120, 100) elseif c[3] == "weapon" then Color3.fromRGB(232, 142, 70) elseif c[3] == "accessory" then WEAR_COLOR else GOLD
-			iconTab(cats, "Cat_" .. c[3], c[2], on, color, catIcon(c[3], 16, color), i, function()
+			local t = iconTab(cats, "Cat_" .. c[3], c[2], on, color, catIcon(c[3], 16, color), i, function()
 				if q.kind ~= c[1] then
 					setQ("kind", c[1])
 				end
 			end)
+			if on then
+				catOn = t
+			end
+		end
+		-- (a phone's strip runs past the edge: the category you're in, WEARABLES, in view)
+		if catOn then
+			Kit.showInRow(cats, catOn)
 		end
 		-- the classes (weapons, and the class a wearable is cut for)
 		if weaponsOnly or q.kind == "accessory" then
@@ -1136,12 +1147,19 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					setQ("class", nil)
 				end
 			end)
+			local classOn: GuiObject? = nil
 			for i, cls in CLASS_ORDER do
 				local color = Theme.classColor(cls)
 				local nameC = (Theme.classes[cls] and Theme.classes[cls].name) or cls
-				iconTab(classes, "Class_" .. cls, string.upper(nameC), q.class == cls, color, HunterUi.classIcon(cls, 18, color), i, function()
+				local t = iconTab(classes, "Class_" .. cls, string.upper(nameC), q.class == cls, color, HunterUi.classIcon(cls, 18, color), i, function()
 					setQ("class", if q.class == cls then nil else cls)
 				end)
+				if q.class == cls then
+					classOn = t
+				end
+			end
+			if classOn then
+				Kit.showInRow(classes, classOn)
 			end
 		end
 		-- the sort, the view, and the rest of the filters

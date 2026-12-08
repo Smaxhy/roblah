@@ -254,9 +254,12 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		local words = new("Frame", { Name = "Words", BackgroundTransparency = 1, Position = if narrow then UDim2.fromOffset(0, dioramaH + 10) else UDim2.fromOffset(dw + 14, 0), Size = if narrow then UDim2.new(1, 0, 0, 0) else UDim2.new(1, -(dw + 14), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = cardF }, { Kit.list(5) })
 		Kit.text({ Name = "Title", Text = string.format("%s-RANK GATE · %s, %s", LETTERS[rankI], tostring(lot.place), tostring(lot.city)), FontFace = F.display, TextSize = 15, TextColor3 = rankC:Lerp(Color3.new(1, 1, 1), 0.45), LayoutOrder = 1, Parent = words })
 		-- what's inside, and the risk as five pips
-		local facts = new("Frame", { Name = "Facts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), LayoutOrder = 2, Parent = words }, {
-			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
-		})
+		-- (what's inside and the risk share a line where they fit; a phone puts the risk under it)
+		local facts = new("Frame", { Name = "Facts", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 22), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = words })
+		local factsLayout = new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = facts })
+		pcall(function()
+			(factsLayout :: any).Wraps = true
+		end)
 		GuildUi.pill(facts, tostring(lot.theme), C.sub, 1)
 		local riskC = RISK_COLORS[math.clamp(lot.risk or 1, 1, 5)]
 		local pips = new("Frame", { Name = "Risk", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = facts }, {
@@ -304,7 +307,8 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 			end)
 			for i, b in lot.bidders do
 				local moodC = MOODS[b.mood or "steady"] or C.sub
-				local chipF = new("Frame", { Name = "Bidder", BackgroundColor3 = C.panelLo, Size = UDim2.fromOffset(if narrow then 104 else 132, 40), LayoutOrder = i, Parent = row }, {
+				-- (a phone: two across the card's width, so a guild's name and mood aren't cut short)
+				local chipF = new("Frame", { Name = "Bidder", BackgroundColor3 = C.panelLo, Size = if narrow then UDim2.new(0.5, -3, 0, 40) else UDim2.fromOffset(132, 40), LayoutOrder = i, Parent = row }, {
 					Kit.corner(8),
 					Kit.stroke(if b.holds then GOLD else moodC, if b.holds then 1.5 else 1, if b.holds then 0.05 else 0.5),
 				})

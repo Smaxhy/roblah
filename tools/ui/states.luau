@@ -788,6 +788,26 @@ local STATES = {
 		end,
 	},
 	{
+		name = "combat-group-six",
+		note = "Six Hunters out of a Gate (the most a party takes), two with display names as long as Roblox allows: every row's tags (YOU, CARRIED, PULLED OUT, DOWN, LEFT) stay clear of the numbers, and the six fit.",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			local hud = combat(h, "raid")
+			local six = {}
+			for _, r in GROUP_RESULTS do
+				table.insert(six, table.clone(r))
+			end
+			six[3].state = "fled" -- (you: carried, and out before the end)
+			six[4].state = "gone" -- (Bae Tae-oh: carried, and left the game)
+			table.insert(six, { name = "MoonlitWanderer_2026", userId = 9005, rank = 5, kills = 21, dealt = 30410, taken = 3120, money = 31, chests = 4, crystals = 3, weapons = 1, potions = 0, xp = 420, downs = 0, revives = 2, state = "in", bonus = { money = 8, carried = 1, xp = 34 } })
+			table.insert(six, { name = "Quietstep_Archivist", userId = 9006, rank = 2, kills = 2, dealt = 1180, taken = 960, money = 0, chests = 1, crystals = 0, weapons = 0, potions = 3, xp = 40, downs = 2, revives = 0, state = "down", carried = 25 })
+			groupDungeon(hud, { state = "won", results = six, summary = { kills = 67, seconds = 611, dealt = 87090, taken = 9990 }, objective = "The Gate is cleared. Take what's here, and leave by the way you came in.", room = { index = 4, count = 4, kind = "boss", name = "The boss room", left = 0, total = 1 } })
+			stepHud(hud, 30)
+			h.assert(h.findText("MoonlitWanderer_2026") ~= nil and h.findText("Quietstep_Archivist") ~= nil, "the six's results didn't show")
+		end,
+	},
+	{
 		name = "progress-sky",
 		note = "The long game: Hunter Level and XP, points and shards, the title worn; the constellation as a night sky (the Gate and a Fighter's Greatsword charted in part, the stars you can chart ringed in gold), a star read on its card.",
 		pack = "BitLeveling",
@@ -1446,6 +1466,22 @@ local STATES = {
 		end,
 	},
 	{
+		name = "market-nothing",
+		note = "The Auction House, BROWSE with filters nothing matches (a minimum price past anything listed): it says so, and how to see everything again.",
+		pack = "BitLeveling",
+		run = function(h)
+			pcall(h.press, "Back")
+			h.auction.tab("browse")
+			h.wait(0.3)
+			h.auction.filter("kind", "weapon")
+			h.wait(0.6)
+			h.auction.filter("min", 99999999)
+			h.wait(1.2)
+			h.assert(h.findText("Nothing for sale matches that") ~= nil, "no word for a search that found nothing")
+			noRawTokens(h, { "Market" }, true)
+		end,
+	},
+	{
 		name = "forge",
 		note = "The Forge (v0.20): an S-grade Shiny ★★★ with three enchants in hand, its numbers, FORGE, its slots, and an enchant picked for the free one.",
 		pack = "BitLeveling",
@@ -1768,6 +1804,23 @@ local STATES = {
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its Basic shelf")
 			h.assert(h.findText("Shuffle") ~= nil, "the Basic shelf has no SHUFFLE")
 			h.assert(h.findText("Fighter Basic 1") ~= nil and h.findText("Civilian Basic 1") ~= nil, "the Basic shelf's looks didn't load")
+		end,
+	},
+	{
+		name = "r6-creator-iconic",
+		note = "R6 LOOK, Presets, the last shelf (ICONIC): on a phone the shelves are one line that scrolls sideways, brought round to the one you're on, with its cards above the fold.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Creator = h.ui("R6Creator")
+			pcall(Creator.close)
+			local R6Rig = h.require(h.sharedRoot.Hunter.R6Rig)
+			local gui = overlay(h)
+			gui.DisplayOrder = 45
+			Creator.open(gui, function(action, payload)
+				return h.call(action, payload)
+			end, R6Rig, { tab = "presets", cat = "iconic" })
+			h.wait(1)
+			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its Iconic shelf")
 		end,
 	},
 	{

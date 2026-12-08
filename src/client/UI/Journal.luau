@@ -425,7 +425,8 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local cont = Journal.button(foot, "Continue", "CONTINUE", GOLD, true, dismiss, 1, "back")
 		cont.ZIndex = Z + 3
 		scrim.Activated:Connect(dismiss)
-		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -46, 0, -2) })
+		-- (pressed on the card's top corner, clear of the words under it on a narrow card)
+		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -40, 0, -28) })
 		stamp.ZIndex = Z + 4
 		local scale = new("UIScale", { Scale = 0.7, Parent = card })
 		Kit.tween(scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -778,7 +779,8 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			})
 			for i, s in bk.sections or {} do
 				local cell = new("Frame", { Name = "Section_" .. s.id, BackgroundColor3 = C.panelHi, LayoutOrder = i, Parent = grid }, { Kit.corner(8), Kit.padding(5, 8, 5, 8) })
-				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, -40, 0, 16), Text = s.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, Parent = cell })
+				-- (a phone's half-width tile: the name gives a point of size before it gives letters)
+				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Size = UDim2.new(1, -42, 0, 16), Text = s.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextScaled = narrow, FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, Parent = cell }, { new("UITextSizeConstraint", { MaxTextSize = 12, MinTextSize = 10 }) })
 				new("TextLabel", { Name = "Count", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.fromOffset(40, 16), Text = string.format("%d/%d", s.have, s.total), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, Parent = cell })
 				HunterUi.bar(cell, { value = s.have / math.max(1, s.total), color = if s.pct >= 100 then GOLD else INK, height = 6, position = UDim2.fromOffset(0, 24), size = UDim2.new(1, 0, 0, 6) })
 			end
@@ -976,6 +978,13 @@ function Journal.attach(o: any)
 		if not bar then
 			return
 		end
+		-- (a phone's top bar is shared with the game's own buttons on the left: a smaller pill
+		-- leaves them their corner)
+		local small = false
+		pcall(function()
+			local w = (bar.Parent :: any).AbsoluteSize.X
+			small = w > 1 and w < 700
+		end)
 		local b = new("TextButton", {
 			Name = "QuickJournal",
 			AutoButtonColor = true,
@@ -987,12 +996,12 @@ function Journal.attach(o: any)
 			Text = "JOURNAL",
 			RichText = true,
 			FontFace = F.display,
-			TextSize = 14,
+			TextSize = if small then 12 else 14,
 			TextColor3 = INK,
 			LayoutOrder = -1,
 			Visible = false,
 			Parent = bar,
-		}, { Kit.corner(16), Kit.stroke(INK, 1.5, 0.15), Kit.padding(0, 14, 0, 14) })
+		}, { Kit.corner(16), Kit.stroke(INK, 1.5, 0.15), Kit.padding(0, if small then 10 else 14, 0, if small then 10 else 14) })
 		Journal.motion(b)
 		b.Activated:Connect(function()
 			openJournal()

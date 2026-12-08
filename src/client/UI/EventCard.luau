@@ -584,7 +584,8 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		if sdef and ctx.state and ctx.state.life and ctx.state.life.stats and statKey then
 			kindText ..= "  ·  YOU " .. tostring(ctx.state.life.stats[statKey] or 0)
 		end
-		Kit.caps({ Name = "Kind", Text = kindText, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.inkSub, TextTransparency = fade, LayoutOrder = 2, ZIndex = 3, Parent = mid })
+		-- (wraps in its column: a long foe's name never runs under the threat meter beside it)
+		Kit.caps({ Name = "Kind", Text = kindText, FontFace = F.displayMed, TextSize = 11, TextColor3 = C.inkSub, TextTransparency = fade, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = mid })
 	end
 	if choice.stakes and clash then
 		stakeRow(ctx, mid, choice.stakes.win, "WIN", 4)

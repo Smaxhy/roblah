@@ -244,7 +244,8 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		WeaponCard.chips(r, w.enchants, { order = 3 })
 		local st = w.stats or {}
 		local grid = new("Frame", { Name = "Stats", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 4, Parent = r }, {
-			new("UIGridLayout", { CellSize = UDim2.fromOffset(if narrow then 118 else 132, 40), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			-- (a phone's column beside the model is narrow: two across in it, not one long stack)
+			new("UIGridLayout", { CellSize = if narrow then UDim2.new(0.5, -3, 0, 40) else UDim2.fromOffset(132, 40), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, cell in {
 			{ "POWER", string.format("%.1f", st.power or 0) },
