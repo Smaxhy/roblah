@@ -1065,6 +1065,14 @@ local partPool: { any } = {}
 local PART_CAP = 220
 CombatFx.PART_CAP = PART_CAP
 local partsOut = 0
+-- (each pooled part's lending: a part handed out again is a new lending, so an old animation's
+-- clock can't touch it; kept here, not on the part, so a part destroyed is simply let be)
+local genOf: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+local function genNow(p: BasePart): number?
+	return genOf[p]
+end
+local lent: { [BasePart]: boolean } = {} -- (the parts out now: a fight's end takes them all back)
+local tweening: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any -- (each one's engine tween)
 local function partCap(): number
 	local q = quality()
 	return math.floor(PART_CAP * (if q.low then 0.45 else math.clamp(q.scale, 0.45, 1)))
@@ -1099,7 +1107,8 @@ local function takePart(shape: Enum.PartType?, props: any): BasePart?
 		found = p
 	end
 	partsOut += 1
-	found:SetAttribute("FxGen", (found:GetAttribute("FxGen") or 0) + 1)
+	genOf[found] = (genOf[found] or 0) + 1
+	lent[found] = true
 	pcall(function()
 		found.Material = props.Material or Enum.Material.Neon
 		found.Color = props.Color or WHITE
@@ -1111,16 +1120,26 @@ local function takePart(shape: Enum.PartType?, props: any): BasePart?
 	return found
 end
 local function givePart(p: BasePart, gen: number)
-	if p:GetAttribute("FxGen") ~= gen or not p.Parent then
+	if genOf[p] ~= gen then
 		return
 	end
-	p:SetAttribute("FxGen", gen + 1)
-	p.Transparency = 1
+	genOf[p] = gen + 1
+	lent[p] = nil
 	partsOut -= 1
-	if #partPool < PART_CAP then
+	-- (its tween stopped first, or it would carry on drawing it after it's back)
+	local tw = tweening[p]
+	if tw then
+		tweening[p] = nil
+		pcall(tw.Cancel, tw)
+	end
+	local ok = pcall(function()
+		p.Transparency = 1
+	end)
+	if ok and p.Parent and #partPool < PART_CAP then
 		table.insert(partPool, p)
 	else
-		p:Destroy()
+		genOf[p] = nil
+		pcall(p.Destroy, p)
 	end
 end
 -- a pooled part that does f(k) over `dur` seconds and goes back to the pool
@@ -1129,9 +1148,9 @@ local function livePart(shape: Enum.PartType?, props: any, dur: number, f: ((Bas
 	if not p then
 		return nil
 	end
-	local gen = p:GetAttribute("FxGen") :: number
+	local gen = genNow(p) :: number
 	animate(dur, function(k)
-		if f and p:GetAttribute("FxGen") == gen then
+		if f and genOf[p] == gen then
 			f(p, k)
 		end
 	end, function()
@@ -1785,7 +1804,8 @@ function CombatFx._camStep(dt: number)
 		return
 	end
 	local q = quality()
-	if not q.effects then
+	if not q.effects or q.reduced then
+		-- (and Reduced motion turned on mid-shake stops it there)
 		cam.trauma, cam.punch = 0, 0
 	end
 	cam.trauma = math.max(0, cam.trauma - dt * 1.7)
@@ -2999,7 +3019,9 @@ end
 local UP = Vector3.yAxis
 local function tweenTo(inst: Instance, d: number, goals: any, style: Enum.EasingStyle?, dir: Enum.EasingDirection?)
 	pcall(function()
-		TweenService:Create(inst, TweenInfo.new(math.max(0.01, d), style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goals):Play()
+		local tw = TweenService:Create(inst, TweenInfo.new(math.max(0.01, d), style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), goals)
+		tw:Play()
+		tweening[inst] = tw
 	end)
 end
 CombatFx.tweenTo = tweenTo
@@ -3018,14 +3040,14 @@ local function tweenPart(shape: Enum.PartType?, props: any, d: number, goals: an
 	if not p then
 		return nil
 	end
-	local gen = p:GetAttribute("FxGen") :: number
+	local gen = genNow(p) :: number
 	tweenTo(p, d, goals, (o :: any).style, (o :: any).dir)
 	local after = (o :: any).after
 	local total = d
 	if after then
 		total += after[1]
 		later(d, function()
-			if p:GetAttribute("FxGen") == gen then
+			if genOf[p] == gen then
 				tweenTo(p, after[1], after[2], after[3], after[4])
 			end
 		end)
@@ -4096,17 +4118,14 @@ function CombatFx.cleanup()
 		end)
 	end
 	cam.trauma, cam.punch = 0, 0
-	-- the pool's parts out of sight (each goes back when its own clock ends)
-	pcall(function()
-		local pf = pool()
-		if pf then
-			for _, p in pf:GetChildren() do
-				if p:IsA("BasePart") and p.Name == "FxPart" then
-					p.Transparency = 1
-				end
-			end
-		end
-	end)
+	-- every pooled part back now (a clock still running for one finds it handed back, and lets be)
+	local out = {}
+	for p in lent do
+		table.insert(out, p)
+	end
+	for _, p in out do
+		givePart(p, genOf[p] or -1)
+	end
 	table.clear(recent)
 	combo.n = 0
 end
