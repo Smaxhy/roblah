@@ -1744,7 +1744,7 @@ local STATES = {
 	},
 	{
 		name = "r6-creator",
-		note = "R6 LOOK: the character creator (stage, tabs, presets by class).",
+		note = "R6 LOOK: the character creator, opened on its first tab (BODY & FACE): the stage, the tabs, UNDO / RANDOM / SAVE.",
 		pack = "BitLeveling",
 		run = function(h)
 			pcall(function()
@@ -1788,8 +1788,8 @@ local STATES = {
 		end,
 	},
 	{
-		name = "r6-creator-basic",
-		note = "R6 LOOK, Presets, the Basic shelf: simple mixes of what the game's people wear (Hunter/Wardrobe), a few per class and some civilians, and SHUFFLE.",
+		name = "r6-creator-outfit",
+		note = "R6 LOOK, OUTFIT: clothes one piece at a time (top, colour, trim, bottoms, shoes, gloves); no presets and no whole outfits in one click.",
 		pack = "BitLeveling",
 		run = function(h)
 			local Creator = h.ui("R6Creator")
@@ -1799,16 +1799,15 @@ local STATES = {
 			gui.DisplayOrder = 45
 			Creator.open(gui, function(action, payload)
 				return h.call(action, payload)
-			end, R6Rig, { tab = "presets", cat = "basic" })
+			end, R6Rig, { tab = "clothes" })
 			h.wait(1)
-			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its Basic shelf")
-			h.assert(h.findText("Shuffle") ~= nil, "the Basic shelf has no SHUFFLE")
-			h.assert(h.findText("Fighter Basic 1") ~= nil and h.findText("Civilian Basic 1") ~= nil, "the Basic shelf's looks didn't load")
+			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its outfit")
+			h.assert(h.findText("PRESETS") == nil and h.findText("WEAR MY CLASS") == nil, "the creator still offers presets")
 		end,
 	},
 	{
-		name = "r6-creator-iconic",
-		note = "R6 LOOK, Presets, the last shelf (ICONIC): on a phone the shelves are one line that scrolls sideways, brought round to the one you're on, with its cards above the fold.",
+		name = "r6-creator-gear",
+		note = "R6 LOOK, GEAR BY CLASS: armour grouped by class and rank, each piece a pick of its own, the back, the weapon, the presence and the aura; no button puts on a whole set.",
 		pack = "BitLeveling",
 		run = function(h)
 			local Creator = h.ui("R6Creator")
@@ -1818,9 +1817,10 @@ local STATES = {
 			gui.DisplayOrder = 45
 			Creator.open(gui, function(action, payload)
 				return h.call(action, payload)
-			end, R6Rig, { tab = "presets", cat = "iconic" })
+			end, R6Rig, { tab = "gear" })
 			h.wait(1)
-			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its Iconic shelf")
+			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its gear")
+			h.assert(h.findText("TRY GEAR") == nil, "the creator still tries on whole sets")
 		end,
 	},
 	{
