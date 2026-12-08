@@ -262,7 +262,7 @@ In order of what matters most for a real launch.
    Gates use the kind's own boss.
 4. **Check the new characters live:** the round head and the faces (SurfaceGui Frames on the
    FacePlate) at Roblox's own distances and lighting, weapons at the grip point while swinging,
-   gloves on the arm's end, the Basic shelf on a phone (the cards sit below the fold, in the scroll).
+   gloves on the arm's end, and picking clothes a piece at a time in the creator on a phone.
 5. **Garments on the characters.** The long robe, hooded cloak, coat skirt, draped cape and loose
    sleeves are in `kit.py`'s writer and drawn by `R6Rig` (`R6Rig.GARMENT`); re-import `kit.fbx` in
    Studio and Register the kit roles. They cost 3-7x the triangles of the old pieces, and a long robe's legs cut through it when
