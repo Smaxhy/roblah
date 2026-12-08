@@ -382,6 +382,15 @@ local function readOr(real, key, default)
 	return default
 end
 
+-- a property as a tween reads it: a part's Position is its CFrame's, as the proxy reads it (lune keeps
+-- the two apart, and a part moved by its CFrame has no Position of its own)
+local function tweenRead(real, key)
+	if key == "Position" and real:IsA("BasePart") then
+		return real.CFrame.Position
+	end
+	return real[key]
+end
+
 local function guiParentOf(real)
 	local p = real.Parent
 	while p and not (p:IsA("GuiObject") or p:IsA("LayerCollector")) do
@@ -900,7 +909,7 @@ local function startTween(tw)
 	end
 	tw.from = {}
 	for k in tw.props do
-		tw.from[k] = readOr(real, k, nil)
+		tw.from[k] = if k == "Position" and real:IsA("BasePart") then real.CFrame.Position else readOr(real, k, nil)
 	end
 	tw.start = now + tw.delay
 	tw.state = "Playing"
@@ -965,7 +974,7 @@ local function tweenService()
 			local real = realOf[inst]
 			for k, v in props do
 				-- validates tweened property names and types, like Roblox does on Create
-				local current = real[k]
+				local current = tweenRead(real, k)
 				assert(luneTypeof(current) == luneTypeof(v) or current == nil, "can't tween " .. tostring(k) .. " from " .. luneTypeof(current) .. " to " .. luneTypeof(v))
 			end
 			local a = info.args
