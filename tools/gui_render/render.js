@@ -1137,6 +1137,15 @@
     inkCache.set(key, m);
     return m;
   }
+  // the letters' height above and below the baseline without the whole-pixel rounding measureText
+  // gives at small sizes (at 11.6 px Montserrat's "l" is 8.6 px tall and "g" goes 2.3 px down;
+  // measureText says 9 and 3): measured at 10x and scaled back
+  function fineInk(font, px, text) {
+    const big = font.replace(/(\d+(?:\.\d+)?)px/, (s, v) => `${Number(v) * 10}px`);
+    if (big === font || !px) return null;
+    const m = inkMetrics(big, text);
+    return { a: m.a / 10, d: m.d / 10 };
+  }
   const rect = (l, t, r, b) => ({ l, t, r, b });
   const meet = (a, b) => rect(Math.max(a.l, b.l), Math.max(a.t, b.t), Math.min(a.r, b.r), Math.min(a.b, b.b));
   const area = (a) => Math.max(0, a.r - a.l) * Math.max(0, a.b - a.t);
@@ -1182,7 +1191,8 @@
         // the text's box is the font's ascent + descent tall (scaled by any UIScale)
         const k = r.height / Math.max(1e-6, m.fa + m.fd);
         const base = r.top + m.fa * k;
-        out.push({ ink: rect(r.left - m.l * k - sx, base - m.a * k - sy, r.left + m.r * k - sx, base + m.d * k - sy), line: rect(r.left - sx, r.top - sy, r.right - sx, r.bottom - sy), base: base - sy, span });
+        const fine = fineInk(font, parseFloat(cs.fontSize), text) || m;
+        out.push({ ink: rect(r.left - m.l * k - sx, base - m.a * k - sy, r.left + m.r * k - sx, base + m.d * k - sy), line: rect(r.left - sx, r.top - sy, r.right - sx, r.bottom - sy), base: base - sy, fineT: base - fine.a * k - sy, fineB: base + fine.d * k - sy, span });
       });
     }
     return out;
@@ -1342,7 +1352,7 @@
   };
 
   function textlint(lopts) {
-    const o = Object.assign({ tolerance: 2, lineOverlap: 0 }, lopts || {});
+    const o = Object.assign({ tolerance: 2, lineOverlap: 1 }, lopts || {});
     const issues = [];
     if (!lastRender) return { issues, texts: 0 };
     const device = o.device || lastRender.dump.device || "";
@@ -1416,12 +1426,15 @@
         else if (!t.wrap && cb.b > cb.t && (cb.t - it.ink.t > tol * k || it.ink.b - cb.b > tol * k)) issue("overflow", it, "letters above or below its box", { above: round1(Math.max(0, cb.t - it.ink.t)), below: round1(Math.max(0, it.ink.b - cb.b)), boxH: round1(cb.b - cb.t), where });
         else cutOff(it);
       } else cutOff(it);
-      // its own lines on top of each other (a LineHeight under 1, a big rich-text run, a label too short)
+      // its own lines on top of each other (a LineHeight under 1, a big rich-text run, a label too
+      // short): the letters' unrounded heights, and only lines that cross by more than
+      // `lineOverlap` (1 px). At LineHeight 1 a line's letters span about 0.94 em ("l" over "g")
+      // of the 1 em between lines, so they sit some 0.7 px apart: Roblox's default, not a flaw.
       const lines = [];
       for (const f of it.frags) {
         const ln = lines.find((l) => Math.abs(l.base - f.base) < 1);
-        if (ln) { ln.t = Math.min(ln.t, f.ink.t); ln.b = Math.max(ln.b, f.ink.b); ln.l = Math.min(ln.l, f.ink.l); ln.r = Math.max(ln.r, f.ink.r); }
-        else lines.push({ base: f.base, t: f.ink.t, b: f.ink.b, l: f.ink.l, r: f.ink.r });
+        if (ln) { ln.t = Math.min(ln.t, f.fineT); ln.b = Math.max(ln.b, f.fineB); ln.l = Math.min(ln.l, f.ink.l); ln.r = Math.max(ln.r, f.ink.r); }
+        else lines.push({ base: f.base, t: f.fineT, b: f.fineB, l: f.ink.l, r: f.ink.r });
       }
       lines.sort((a, b) => a.base - b.base);
       let worst = Infinity;
