@@ -16,12 +16,13 @@
 	need Intelligence (holy and life: Mana; venom: Agility). Each spell opens that school's
 	moves in the city, by rank.
 
-	HUNTER CRAFT: six skills any awakened Hunter can learn, whatever the class (Mana Sensing,
-	Mana Armour, Blink...).
+	HUNTER CRAFT: seven skills any awakened Hunter can learn, whatever the class (Mana Sensing,
+	Mana Armour, Blink... and Weapon Mastery, which opens every weapon family's A- and S-tier arts).
 
-	THE LIVE CITY: skills unlock moves in the walkable city (Hunter/Abilities.luau, 250 of them):
+	THE LIVE CITY: skills unlock moves in the walkable city (Hunter/Abilities.luau, over 700 of them):
 	five slots, Q E R T and an ultimate on G. A skill's description says what it unlocks there;
-	the physical arts (sword, spear, fist, archery, shield, assassination) open by class and rank.
+	the physical arts (sword, spear, fist, archery, shield, assassination) open by class and rank,
+	and each weapon family's arts by class, rank and the weapon in hand.
 
 	TALENTS: every life is born with one, rolled by rarity (the odds are shown in the creator):
 	Ordinary 52%, Promising 26%, Gifted 13%, Prodigy 6.5%, One in a Generation 2.2%, One in the
@@ -424,6 +425,8 @@ local CRAFT = {
 	{ "mana_breathing", "Mana Breathing", "Slow breaths that put the mana back where it belongs.", { yearly = { sanity = 2 } }, 2, { willpower = 40 }, "mana_sensing" },
 	{ "blink", "Blink", "Be somewhere else a few metres ahead, with nothing in between.", { clash = { agility = { base = 2 } } }, 3, { agility = 55, intelligence = 40 }, "mana_sensing" },
 	{ "gate_instinct", "Gate Instinct", "The hair on your arms rises before the reading does.", { heads = 2, clash = { luck = { base = 1 } } }, 3, { intelligence = 60 }, "mana_sensing" },
+	-- (weapon arts) the A- and S-tier arts of every weapon family need it (Hunter/Abilities_Weapons)
+	{ "weapon_mastery", "Weapon Mastery", "Years of drills until the weapon moves before you think.", { fight = { base = 1 }, heads = 1 }, 4, { vitality = 60 } },
 }
 
 local traits: any = { order = {} }
