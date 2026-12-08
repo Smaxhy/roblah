@@ -2521,8 +2521,9 @@ local function headwearOn(ctx: any)
 			fitAs(K("PhoneRing", V(0.21, 0.3, 0.3), at(x * (H + 0.1), 0, 0), trim, NEON), nil, "PhoneCup")
 		end
 	elseif hw == "hairpin" then
-		fitAs(K("Hairpin", V(0.12, 0.36, 0.12), at(0.46, 0.42, -0.2) * rot(0, 0, -30), trim, NEON), "spot")
-		fitAs(K("HairpinBead", V(0.14, 0.14, 0.14), at(0.56, 0.58, -0.2), GOLD, MET, BALL), nil, "Hairpin")
+		-- (tucked above the ear, at the side: so it meets the hair there, R6Rig.fitHead's side band)
+		fitAs(K("Hairpin", V(0.12, 0.36, 0.12), at(0.46, 0.42, -0.08) * rot(0, 0, -30), trim, NEON), "spot")
+		fitAs(K("HairpinBead", V(0.14, 0.14, 0.14), at(0.56, 0.58, -0.08), GOLD, MET, BALL), nil, "Hairpin")
 	-- (gear tiers) helms with a crest, great helms, peaked hoods, circlets, a mitre, a pointed hat
 	elseif hw == "crested_helm" or hw == "champion_helm" then
 		local champ = hw == "champion_helm"
