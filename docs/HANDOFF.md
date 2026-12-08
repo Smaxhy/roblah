@@ -216,6 +216,7 @@ it again from the brief below.
 
 | Stream | Status | Brief (enough to restart it) |
 |---|---|---|
+| No presets, no traces of the old packs | running | The user: "no presets, i want no ui traces of the previous game". The creator loses its PRESETS tab (every shelf, cards, SHUFFLE); WEAR MY CLASS and the ROLL row deal Wardrobe mixes instead of named presets; a new character starts in a random Wardrobe basic mix. Every screen, banner and toast a BitLeveling player can see is audited for the kit's older packs (crews, captains, expeditions, episodes, the Archive, sanity, the guidebook...): unused features gated off for BitLeveling, used ones reworded in the Hunter world's voice; a `no_trace_check` keeps it clean. The other packs keep working. |
 | Hats and hair on the round head | running | Audit every haircut under every hat, helm, hood, mask and crown on the round head; tuck hair under brims (hide or trim the hair above the brim line per headwear) instead of resizing hats; rounder fur-hat flaps; brows readable under fringes; a structural test in the look checks. Only `Hunter/R6Rig.luau`, `Looks.luau`, `Accessories.luau`, the Blender preview tools and the look tests. |
 
 ---
