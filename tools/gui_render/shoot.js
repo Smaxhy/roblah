@@ -4,6 +4,12 @@
     node tools/gui_render/shoot.js                 snapshot (lune run tests/gui_snapshot) + render all
     node tools/gui_render/shoot.js --render-only   just re-render the dumps already in out/dumps
     node tools/gui_render/shoot.js --dump some.json [--png some.png]   draw one dump file
+    node tools/gui_render/shoot.js --dump some/dir [--png some/dir]    draw every dump in a folder
+                                                                       (one browser for all of them)
+    --textlint out.json   also lint the text of each picture (overflow, truncation, overlap,
+                          crowding, tiny text, letter-by-letter wordmarks, spacing in the words);
+                          see GuiRender.textlint in render.js. tools/ui/textlint.luau reads it.
+    --no-png              with --textlint: lint only, no pictures
     options: --device pc|phone|tablet   --states menu,hud (prefixes work)   --scale 2 (hi-dpi PNGs)
              --bg city|dark|none   --no-topbar   --folder-padding off   --outline
   Writes tools/gui_render/out/<device>/<state>.png and tools/gui_render/out/index.html.
@@ -36,6 +42,9 @@ function parseArgs(argv) {
     else if (k === "--outline") a.outline = true;
     else if (k === "--dump") a.dump = next();
     else if (k === "--png") a.png = next();
+    else if (k === "--no-png") a.noPng = true;
+    else if (k === "--textlint") a.textlint = next();
+    else if (k === "--tolerance") a.tolerance = Number(next());
     else if (k === "--help" || k === "-h") a.help = true;
     else { console.error("unknown option " + k); process.exit(2); }
   }
@@ -128,7 +137,17 @@ async function main() {
     return;
   }
   let dumps;
-  if (args.dump) {
+  if (args.dump && fs.existsSync(args.dump) && fs.statSync(args.dump).isDirectory()) {
+    // every dump in a folder (PNGs beside them, or in --png's folder)
+    const dir = path.resolve(args.dump);
+    const pngDir = args.png ? path.resolve(args.png) : dir;
+    dumps = fs.readdirSync(dir).filter((f) => f.endsWith(".json") && f !== "manifest.json" && !f.startsWith("textlint") && wanted(args.states, f.replace(/\.json$/, ""))).sort().map((f, i) => {
+      const file = path.join(dir, f);
+      const head = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (head.format !== "gui-snapshot/1") return null;
+      return { device: head.device || path.basename(dir), state: head.state || path.basename(f, ".json"), file, index: i, manifest: null, png: path.join(pngDir, path.basename(f, ".json") + ".png") };
+    }).filter(Boolean);
+  } else if (args.dump) {
     // one file, wherever it is
     const file = path.resolve(args.dump);
     const dump = JSON.parse(fs.readFileSync(file, "utf8"));
@@ -158,6 +177,7 @@ async function main() {
   await page.goto(pathToFileURL(path.join(HERE, "render.html")).href + "?shot=1");
 
   const results = [];
+  const lintResults = [];
   for (const d of dumps) {
     const t0 = Date.now();
     const dump = JSON.parse(fs.readFileSync(d.file, "utf8"));
@@ -167,12 +187,21 @@ async function main() {
     const res = { device: d.device, state: d.state, note: dump.note, png: null, manifest: d.manifest };
     try {
       const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale }]);
-      const png = d.png || path.join(OUT, d.device, d.state + ".png");
-      fs.mkdirSync(path.dirname(png), { recursive: true });
-      await page.screenshot({ path: png, clip: { x: 0, y: 0, width: w, height: h } });
-      res.png = png;
+      let lintNote = "";
+      if (args.textlint) {
+        const lint = await page.evaluate((o) => window.GuiRender.textlint(o), { device: dump.device || d.device, tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2 });
+        lintResults.push({ device: dump.device || d.device, state: dump.state || d.state, file: d.file, screen: dump.screen, texts: lint.texts, issues: lint.issues });
+        lintNote = `  ${lint.issues.length} text issue${lint.issues.length === 1 ? "" : "s"} in ${lint.texts} texts`;
+      }
+      let png = null;
+      if (!(args.noPng && args.textlint)) {
+        png = d.png || path.join(OUT, d.device, d.state + ".png");
+        fs.mkdirSync(path.dirname(png), { recursive: true });
+        await page.screenshot({ path: png, clip: { x: 0, y: 0, width: w, height: h } });
+        res.png = png;
+      } else res.png = "(none)";
       const notes = (out && out.warnings || []).concat(pageErrors);
-      console.log(`  ${path.relative(process.cwd(), png)}  ${w}x${h}${args.scale !== 1 ? " @" + args.scale + "x" : ""}  ${Date.now() - t0} ms${notes.length ? "  (" + notes.slice(0, 3).join("; ") + ")" : ""}`);
+      console.log(`  ${png ? path.relative(process.cwd(), png) : d.device + "/" + d.state}  ${w}x${h}${args.scale !== 1 ? " @" + args.scale + "x" : ""}  ${Date.now() - t0} ms${lintNote}${notes.length ? "  (" + notes.slice(0, 3).join("; ") + ")" : ""}`);
     } catch (e) {
       res.error = e.message.split("\n")[0];
       console.log(`  ${d.device}/${d.state}: couldn't draw it: ${res.error}`);
@@ -180,6 +209,13 @@ async function main() {
     results.push(res);
   }
   await browser.close();
+  if (args.textlint) {
+    const file = path.resolve(args.textlint);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ format: "gui-textlint/1", tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2, results: lintResults }, null, 1));
+    const total = lintResults.reduce((s, r) => s + r.issues.length, 0);
+    console.log(`text lint: ${total} issue${total === 1 ? "" : "s"} in ${lintResults.length} picture${lintResults.length === 1 ? "" : "s"} -> ${path.relative(process.cwd(), file)}`);
+  }
   if (!args.dump) contactSheet(results);
   const drawn = results.filter((r) => r.png).length;
   if (!args.dump) console.log(`${drawn} of ${results.length} drawn -> ${path.relative(process.cwd(), OUT) || "."}/  (contact sheet: ${path.relative(process.cwd(), path.join(OUT, "index.html"))})`);

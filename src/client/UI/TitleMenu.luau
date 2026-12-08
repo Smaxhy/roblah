@@ -252,17 +252,93 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local vignette = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 2 }, gui)
 	make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.45, 0.85), NumberSequenceKeypoint.new(1, 0.15) }), Rotation = 90 }, vignette)
 
-	-- the logo, a letter at a time
+	-- the logo, a letter at a time. Each letter's box is as wide as its glyph and all of them
+	-- share one TextSize (the most the logo's box takes, across and down), with the same room
+	-- between every two letters: set like a word, not one letter per equal cell (where an I
+	-- floated in space and a wide N or G came out smaller than the rest)
 	local logo = make("Frame", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = if narrow then UDim2.fromScale(0.9, 0.09) else UDim2.fromScale(0.62, 0.14), BackgroundTransparency = 1, ZIndex = 10 }, gui)
 	local word = "BITLEVELING"
+	local LOGO_FONT = Enum.Font.GothamBlack
+	local LOGO_TRACK = 0.06 -- the room between two letters, in ems
+	-- each letter's advance, in ems (TextService at one size; a stand-in that doesn't tell an I
+	-- from an N, or none at all, falls back to the font's own proportions)
+	local GLYPH_EM = { B = 0.77, I = 0.35, T = 0.65, L = 0.62, E = 0.67, V = 0.79, N = 0.8, G = 0.77 }
+	local advance = {}
+	do
+		local measured, got, lo, hi = {}, 0, math.huge, 0
+		for i = 1, #word do
+			local ok, size = pcall(function()
+				return game:GetService("TextService"):GetTextSize(string.sub(word, i, i), 100, LOGO_FONT, Vector2.new(10000, 10000))
+			end)
+			if ok and typeof(size) == "Vector2" and size.X > 0 then
+				measured[i] = size.X / 100
+				got += 1
+				lo, hi = math.min(lo, measured[i]), math.max(hi, measured[i])
+			end
+		end
+		local real = got == #word and hi > lo * 1.3
+		for i = 1, #word do
+			advance[i] = if real then measured[i] else (GLYPH_EM[string.sub(word, i, i)] or 0.7)
+		end
+	end
 	local letters = {}
 	for i = 1, #word do
-		local l = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(1 / #word, 1), Position = UDim2.fromScale((i - 0.5) / #word, 0.5), BackgroundTransparency = 1, Text = string.sub(word, i, i), Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = C.manaHi, TextStrokeColor3 = Color3.fromRGB(30, 70, 180), TextStrokeTransparency = 0.25, TextTransparency = 1, ZIndex = 10 }, logo)
+		local l = make("TextLabel", { AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromScale(1 / #word, 1), Position = UDim2.fromScale((i - 1) / #word, 0.5), BackgroundTransparency = 1, Text = string.sub(word, i, i), Font = LOGO_FONT, TextScaled = true, TextColor3 = C.manaHi, TextStrokeColor3 = Color3.fromRGB(30, 70, 180), TextStrokeTransparency = 0.25, TextTransparency = 1, ZIndex = 10 }, logo)
 		table.insert(letters, l)
 		task.delay(0.15 + i * 0.06, function()
 			tween(l, 0.4, { TextTransparency = 0 })
 		end)
 	end
+	-- (until the logo has a box, each letter fills an equal cell, as before)
+	-- laid out again whenever the logo's box changes size (it shrinks into the menu's corner)
+	local logoLaidFor = Vector2.new(-1, -1)
+	local function layoutLogo()
+		local okBox, box = pcall(function()
+			return logo.AbsoluteSize
+		end)
+		if not okBox or typeof(box) ~= "Vector2" or box.X < 1 or box.Y < 1 or box == logoLaidFor then
+			return
+		end
+		logoLaidFor = box
+		-- (AbsoluteSize is on screen, after any UIScale above; TextSize is before it)
+		local k = 1
+		pcall(function()
+			local a: Instance? = logo
+			while a and a:IsA("GuiObject") do
+				local u = a:FindFirstChildOfClass("UIScale")
+				if u then
+					k *= u.Scale
+				end
+				a = a.Parent
+			end
+		end)
+		if k <= 0 then
+			k = 1
+		end
+		local ems = LOGO_TRACK * (#word - 1)
+		for _, a in advance do
+			ems += a
+		end
+		local size = math.max(1, math.floor(math.min(box.Y, box.X / ems, 100 * k) / k))
+		local em = size * k -- (an em on screen)
+		local x = (box.X - ems * em) / 2
+		for i, l in letters do
+			l.TextScaled = false
+			l.TextSize = size
+			l.Position = UDim2.fromScale(x / box.X, 0.5)
+			l.Size = UDim2.fromScale(advance[i] * em / box.X, 1)
+			x += (advance[i] + LOGO_TRACK) * em
+		end
+	end
+	layoutLogo()
+	local logoConn
+	logoConn = RunService.RenderStepped:Connect(function()
+		if not logo.Parent then
+			logoConn:Disconnect()
+			return
+		end
+		layoutLogo()
+	end)
 	local tag = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, if narrow then 0.36 else 0.38), Size = if narrow then UDim2.fromScale(0.86, 0.022) else UDim2.fromScale(0.6, 0.035), BackgroundTransparency = 1, Text = "A HUNTER'S LIFE UNDER THE GATES", TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextScaled = true, TextTransparency = 1, ZIndex = 10 }, gui)
 	tween(tag, 1.2, { TextTransparency = 0.1 })
 	local fan = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, if narrow then 28 else 16), BackgroundTransparency = 1, Text = "A non-commercial fan game set in the world of the Solo Leveling manhwa. Not affiliated with its creators.", TextWrapped = true, TextColor3 = C.sub, Font = Enum.Font.Gotham, TextSize = if narrow then 10 else 11, TextTransparency = 0.3, ZIndex = 10 }, gui)
