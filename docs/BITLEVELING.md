@@ -2375,6 +2375,7 @@ lune run tests/lore_check 60                    # the roster, meetings, stories,
 lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
 lune run tests/ui_check                         # every screen builds at desktop and phone size
 lune run tests/buttons_check                    # every button's hover, press, focus, disabled and loading; no double submit; the year button's tap, hold, keys; reduced motion
+lune run tests/ui_art_check                     # UI art (tools/ui/art): the list, the sheet splitter, publishing; off or unpublished, the screens are unchanged
 lune run tests/raidmode_check 40                # licences, the roster, the call; the headless fallback raid; how hard each rank is
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it

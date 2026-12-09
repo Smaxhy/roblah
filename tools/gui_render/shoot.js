@@ -12,6 +12,8 @@
     --no-png              with --textlint: lint only, no pictures
     options: --device pc|phone|tablet   --states menu,hud (prefixes work)   --scale 2 (hi-dpi PNGs)
              --bg city|dark|none   --no-topbar   --folder-padding off   --outline
+             --art some/manifest.json   the UI art list whose PNGs stand in for its pieces' images
+                                        (default tools/ui/art/manifest.json; --art none: hatched)
   Writes tools/gui_render/out/<device>/<state>.png and tools/gui_render/out/index.html.
   Run from anywhere; the Lune step runs from the repo root.
 */
@@ -45,6 +47,7 @@ function parseArgs(argv) {
     else if (k === "--no-png") a.noPng = true;
     else if (k === "--textlint") a.textlint = next();
     else if (k === "--tolerance") a.tolerance = Number(next());
+    else if (k === "--art") a.art = next();
     else if (k === "--help" || k === "-h") a.help = true;
     else { console.error("unknown option " + k); process.exit(2); }
   }
@@ -98,6 +101,32 @@ function collect(args) {
     }
   }
   out.sort((a, b) => a.device.localeCompare(b.device) || a.index - b.index || a.state.localeCompare(b.state));
+  return out;
+}
+
+// The UI art pieces we have on disk (tools/ui/art/manifest.json): an ImageLabel showing one is
+// drawn with its PNG instead of the hatched placeholder. A published piece by its id
+// ("rbxassetid://<id>"), any piece by "uiart://<name>" (client/UI/Art.luau's offline preview).
+function artMap(file) {
+  const map = {};
+  if (file === "none") return map;
+  const manifest = path.resolve(file || path.join(ROOT, "tools", "ui", "art", "manifest.json"));
+  let doc;
+  try { doc = JSON.parse(fs.readFileSync(manifest, "utf8")); } catch (e) { return map; }
+  for (const [name, p] of Object.entries(doc.pieces || {})) {
+    if (!p || !p.file) continue;
+    const png = path.resolve(path.dirname(manifest), p.file);
+    if (!fs.existsSync(png)) continue;
+    const url = pathToFileURL(png).href;
+    map["uiart://" + name] = url;
+    if (Number(p.id) > 0) map["rbxassetid://" + Number(p.id)] = url;
+  }
+  return map;
+}
+// a dump's own art map may name files by path: the page needs URLs
+function artUrls(map, base) {
+  const out = {};
+  for (const [k, v] of Object.entries(map || {})) out[k] = /^[a-z]+:\/\//.test(v) ? v : pathToFileURL(path.resolve(base, v)).href;
   return out;
 }
 
@@ -176,6 +205,7 @@ async function main() {
   await page.route("**/three.min.js", (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: three }));
   await page.goto(pathToFileURL(path.join(HERE, "render.html")).href + "?shot=1");
 
+  const art = artMap(args.art);
   const results = [];
   const lintResults = [];
   for (const d of dumps) {
@@ -186,7 +216,8 @@ async function main() {
     pageErrors.length = 0;
     const res = { device: d.device, state: d.state, note: dump.note, png: null, manifest: d.manifest };
     try {
-      const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale }]);
+      const pics = Object.assign({}, art, artUrls(dump.art, path.dirname(d.file)));
+      const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale, art: pics }]);
       let lintNote = "";
       if (args.textlint) {
         const lint = await page.evaluate((o) => window.GuiRender.textlint(o), { device: dump.device || d.device, tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2 });

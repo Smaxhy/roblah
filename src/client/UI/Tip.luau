@@ -9,6 +9,7 @@
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Format = require(script.Parent.Format)
+local Art = require(script.Parent.Art)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -67,6 +68,7 @@ function Tip.show(target: GuiObject, title: any, body: any)
 		Parent = gui,
 	}, { Kit.corner(4), Kit.padding(9, 11, 10, 11), Kit.list(3), Kit.depth(nil :: any, true) })
 	Kit.stroke(C.accent, 1, 0.2).Parent = frame
+	Art.dress(frame, "panel_tip") -- (Config.uiArt) a published art frame, else the drawn one
 	if head then
 		Kit.caps({ Text = string.upper(Format.escape(head)), FontFace = F.display, TextSize = 13, TextColor3 = C.accentHi, LayoutOrder = 1, ZIndex = 101, Parent = frame })
 	end

@@ -751,7 +751,9 @@
     }
 
     if (n.cls === "ImageLabel" || n.cls === "ImageButton") {
-      if (p.Image) {
+      const pic = p.Image ? artImages.get(artUrl(p.Image)) : null;
+      if (pic) paintArt(n, el, pic, radius);
+      else if (p.Image) {
         const img = document.createElement("div");
         img.className = "gr-img";
         const c = p.ImageColor3 || [255, 255, 255];
@@ -796,6 +798,106 @@
     n.el = el;
     el._grNode = n;
   }
+  // ── UI art: pictures we have on disk (tools/ui/art), drawn the way Roblox draws an image ──
+  // opts.art (shoot.js reads tools/ui/art/manifest.json) and dump.art map an Image to a file:
+  // "rbxassetid://<id>" for a published piece, "uiart://<name>" for one not published yet
+  // (client/UI/Art.luau with Art.preview). Every other Image stays a hatched placeholder.
+  let artImages = new Map();
+  function artUrl(image) {
+    const map = opts.art || {};
+    if (!image) return null;
+    if (map[image]) return map[image];
+    const m = /^(?:rbxassetid:\/\/|https?:\/\/www\.roblox\.com\/asset\/?\?id=)(\d+)$/.exec(image);
+    return m && map["rbxassetid://" + m[1]] ? map["rbxassetid://" + m[1]] : null;
+  }
+  async function loadArt(nodes) {
+    const urls = new Set();
+    const scan = (n) => {
+      if ((n.cls === "ImageLabel" || n.cls === "ImageButton") && n.p.Image) {
+        const u = artUrl(n.p.Image);
+        if (u && !artImages.has(u)) urls.add(u);
+      }
+      n.kids.forEach(scan);
+    };
+    nodes.forEach(scan);
+    await Promise.all([...urls].map((u) => new Promise((resolve) => {
+      const img = new Image();
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        artImages.set(u, ok ? img : null);
+        if (!ok) warnings.push("couldn't load UI art " + u);
+        resolve();
+      };
+      img.onload = () => done(true);
+      img.onerror = () => done(false);
+      setTimeout(() => done(false), 8000);
+      img.src = u;
+    })));
+  }
+  // a part of the picture multiplied by ImageColor3 (Roblox tints by multiplying), alpha kept
+  function tinted(img, sx, sy, sw, sh, color) {
+    const c = document.createElement("canvas");
+    c.width = sw; c.height = sh;
+    const g = c.getContext("2d");
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    if (color[0] !== 255 || color[1] !== 255 || color[2] !== 255) {
+      g.globalCompositeOperation = "multiply";
+      g.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+      g.fillRect(0, 0, sw, sh);
+      g.globalCompositeOperation = "destination-in";
+      g.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    }
+    return c;
+  }
+  // ScaleType Slice: the corners at SliceCenter's insets x SliceScale (shrunk together when the
+  // box is smaller than they are), the edges stretched along their edge, the middle both ways
+  function nineSlice(g, src, sw, sh, center, scale, w, h) {
+    const [x0, y0, x1, y1] = center || [0, 0, 0, 0];
+    if (!(x1 > x0 && y1 > y0)) { g.drawImage(src, 0, 0, sw, sh, 0, 0, w, h); return; }
+    const L = x0 * scale, R = (sw - x1) * scale, T = y0 * scale, B = (sh - y1) * scale;
+    const kx = L + R > w ? w / (L + R) : 1, ky = T + B > h ? h / (T + B) : 1;
+    const xs = [0, x0, x1, sw], ys = [0, y0, y1, sh];
+    const dx = [0, L * kx, w - R * kx, w], dy = [0, T * ky, h - B * ky, h];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
+      const a = xs[i + 1] - xs[i], b = ys[j + 1] - ys[j], c = dx[i + 1] - dx[i], d = dy[j + 1] - dy[j];
+      if (a > 0 && b > 0 && c > 0 && d > 0) g.drawImage(src, xs[i], ys[j], a, b, dx[i], dy[j], c, d);
+    }
+  }
+  function paintArt(n, el, img, radius) {
+    const p = n.p, w = n.w, h = n.h;
+    if (!(w > 0 && h > 0)) return;
+    const dpr = opts.dpr || 1;
+    const cv = document.createElement("canvas");
+    cv.className = "gr-img gr-art";
+    cv.width = Math.max(1, Math.round(w * dpr));
+    cv.height = Math.max(1, Math.round(h * dpr));
+    cv.style.width = w + "px";
+    cv.style.height = h + "px";
+    if (radius) cv.style.borderRadius = radius + "px";
+    cv.title = p.Image;
+    const g = cv.getContext("2d");
+    g.scale(dpr, dpr);
+    g.imageSmoothingQuality = "high";
+    let sx = 0, sy = 0, sw = img.naturalWidth, sh = img.naturalHeight;
+    const rs = p.ImageRectSize, ro = p.ImageRectOffset;
+    if (rs && rs[0] > 0 && rs[1] > 0) { sx = ro ? ro[0] : 0; sy = ro ? ro[1] : 0; sw = rs[0]; sh = rs[1]; }
+    const src = tinted(img, sx, sy, sw, sh, p.ImageColor3 || [255, 255, 255]);
+    g.globalAlpha = clamp(1 - (p.ImageTransparency ?? 0), 0, 1);
+    const mode = p.ScaleType || "Stretch";
+    if (mode === "Slice") nineSlice(g, src, sw, sh, p.SliceCenter, p.SliceScale ?? 1, w, h);
+    else if (mode === "Fit" || mode === "Crop") {
+      const k = mode === "Fit" ? Math.min(w / sw, h / sh) : Math.max(w / sw, h / sh);
+      g.drawImage(src, 0, 0, sw, sh, (w - sw * k) / 2, (h - sh * k) / 2, sw * k, sh * k);
+    } else if (mode === "Tile") {
+      const ts = p.TileSize || [1, 0, 1, 0];
+      const tw = udim([ts[0], ts[1]], w), th = udim([ts[2], ts[3]], h);
+      if (tw > 0 && th > 0) for (let y = 0; y < h; y += th) for (let x = 0; x < w; x += tw) g.drawImage(src, 0, 0, sw, sh, x, y, tw, th);
+    } else g.drawImage(src, 0, 0, sw, sh, 0, 0, w, h);
+    el.appendChild(cv);
+  }
+
   function sortByZ(kids) {
     return kids.map((k, i) => ({ k, i })).sort((a, b) => (a.k.p.ZIndex ?? 1) - (b.k.p.ZIndex ?? 1) || a.i - b.i).map((x) => x.k);
   }
@@ -1616,6 +1718,9 @@
     };
     guis.forEach(({ n }) => n.kids.forEach(scanFonts));
     await waitForFonts(opts.fontTimeout || 8000);
+    // the UI art pictures this dump shows (the dump's own map, then the caller's)
+    opts.art = Object.assign({}, dump.art || {}, opts.art || {});
+    await loadArt(guis.map(({ n }) => n));
 
     guis.sort((a, b) => (a.n.p.DisplayOrder ?? 0) - (b.n.p.DisplayOrder ?? 0) || a.i - b.i);
     for (const { n } of guis) {

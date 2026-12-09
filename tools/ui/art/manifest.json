@@ -1,0 +1,42 @@
+{
+  "format": "bitleveling-ui-art/1",
+  "note": "UI art pieces (tools/ui/art/README.md). Written by tools/ui/art/uiart.py; src/shared/Hunter/UiArt.luau is the same list for the game.",
+  "pieces": {
+    "button_primary": {
+      "file": null,
+      "id": 0,
+      "size": [0, 0],
+      "slice": null,
+      "sliceSet": "auto",
+      "sliceScale": 1,
+      "use": "button",
+      "tint": null,
+      "fallback": null,
+      "note": "the face of a prompt's main button (client/UI/Prompt.luau); no text in the art"
+    },
+    "panel_prompt": {
+      "file": null,
+      "id": 0,
+      "size": [0, 0],
+      "slice": null,
+      "sliceSet": "auto",
+      "sliceScale": 1,
+      "use": "panel",
+      "tint": null,
+      "fallback": null,
+      "note": "the frame of the small question card (client/UI/Prompt.luau)"
+    },
+    "panel_tip": {
+      "file": null,
+      "id": 0,
+      "size": [0, 0],
+      "slice": null,
+      "sliceSet": "auto",
+      "sliceScale": 1,
+      "use": "panel",
+      "tint": null,
+      "fallback": "panel_prompt",
+      "note": "the frame of a tooltip (client/UI/Tip.luau); until it has art of its own it wears the prompt's"
+    }
+  }
+}

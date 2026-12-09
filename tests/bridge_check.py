@@ -83,6 +83,12 @@ try:
     check(st == 404, "the kit data endpoint hands out only the kits' own files")
     st, _ = http("GET", "/data/world", headers={"Origin": "https://evil.example", "X-Bridge-Plugin": "1"})
     check(st == 403, "and never to a web page")
+    st, names = http("GET", "/ui", headers={"X-Bridge-Plugin": "1"})
+    check(st == 200 and isinstance(names, dict) and isinstance(names.get("names"), list), "the UI art list is served (the pieces with a PNG)")
+    st, _ = http("GET", "/ui/../../../etc/passwd", headers={"X-Bridge-Plugin": "1"})
+    check(st == 404, "the UI art endpoint hands out only the manifest's own pieces")
+    st, _ = http("GET", "/ui", headers={"Origin": "https://evil.example", "X-Bridge-Plugin": "1"})
+    check(st == 403, "and never to a web page")
 
     stop.set()
     t.join(timeout=30)

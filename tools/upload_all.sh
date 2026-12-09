@@ -10,9 +10,10 @@
 # network proxy adds the key to requests for apis.roblox.com, any placeholder works.)
 #
 # It uploads tools/blender/out/kit.fbx (characters, monsters, weapons, gear), out/world.fbx
-# (the city, street props, dungeons, the sparring hall) and the effect textures
-# (tools/vfx/out, when tools/vfx/upload_textures.py is there), writes their ids into
-# src/shared/Hunter/MeshAssets.luau and VfxAssets.luau, and rebuilds build/BitLeveling.rbxlx.
+# (the city, street props, dungeons, the sparring hall), the effect textures (tools/vfx/out,
+# when tools/vfx/upload_textures.py is there) and the UI art pieces that have a PNG and no id
+# yet (tools/ui/art), writes their ids into src/shared/Hunter/MeshAssets.luau, VfxAssets.luau
+# and UiArt.luau (and tools/ui/art/manifest.json), and rebuilds build/BitLeveling.rbxlx.
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/.." && pwd)"
@@ -30,5 +31,8 @@ for kit in kit world; do
 done
 if [ -f tools/vfx/upload_textures.py ]; then
 	python3 tools/vfx/upload_textures.py "$@"
+fi
+if [ -f tools/ui/art/uiart.py ]; then
+	python3 tools/ui/art/uiart.py upload "$@"
 fi
 bash tools/build_game.sh BitLeveling --no-test

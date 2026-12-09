@@ -2,7 +2,8 @@
 	THE BITLEVELING STUDIO PLUGIN: a "BitLeveling" toolbar button opens a panel with
 
 	  GAME        install the game into this place, or update it (the plugin carries a copy)
-	  MESH KIT    the Blender meshes (tools/blender): register an imported kit, or load it by id
+	  MESH KIT    the Blender meshes (tools/blender): register an imported kit, or load it by id;
+	              publish the effect textures (tools/vfx) and the UI art (tools/ui/art)
 	  PREVIEW     galleries in the editor: every monster, outfit preset, weapon, Gate
 	  CHECKS      validate the content pack, simulate lives, right here in Studio
 	  PLAY TEST   while the game runs: open a Gate, a Dungeon Break or a Red Gate, any rank
@@ -338,6 +339,64 @@ function App.build(container: Instance, plugin: any, bundled: Instance?): any
 			importing = false
 			if not ok then
 				log("Publishing the textures failed: " .. tostring(err))
+			end
+		end)
+	end)
+	-- the UI art pieces (tools/ui/art/<folder>/<name>.png, cut by tools/ui/art/uiart.py): each
+	-- published as an Image, its id written into Hunter/UiArt by its file name
+	local ku = row()
+	btn(ku, "UI art (pick the PNGs)", 1, function()
+		if importing then
+			log("A kit is being built; wait for it to finish.")
+			return
+		end
+		local art = installedModule("UiArt")
+		if not art then
+			log("This place has no LifeSim.Hunter.UiArt: install or update the game first (GAME).")
+			return
+		end
+		local okFiles, files = pcall(function()
+			return game_:GetService("StudioService"):PromptImportFilesAsync({ "png" })
+		end)
+		if not okFiles or not files or #files == 0 then
+			log("No pictures picked. Pick the pieces in tools/ui/art (each file is named after its piece).")
+			return
+		end
+		importing = true
+		task.spawn(function()
+			local ok, err = pcall(function()
+				local old, list, unknown = {}, {}, {}
+				for name, id in string.gmatch(art.Source, "\n\t\t([%w_]+) = {\n\t\t\tid = (%d+),") do
+					old[name] = tonumber(id)
+				end
+				for _, f in files do
+					local name = string.gsub(f.Name, "%.[Pp][Nn][Gg]$", "")
+					if old[name] then
+						table.insert(list, { name = name, src = { temp = f:GetTemporaryId() } })
+					else
+						table.insert(unknown, name)
+					end
+				end
+				if #unknown > 0 then
+					log("Not pieces in Hunter/UiArt (cut them with tools/ui/art/uiart.py first): " .. table.concat(unknown, ", "))
+				end
+				log(string.format("Publishing %d UI art pieces to your account...", #list))
+				local res = MeshImport.publishImages(game_, list, { log = log, done = old, prefix = "BitLeveling UI ", description = "BitLeveling UI art piece (tools/ui/art)", what = "UI art" })
+				local src = MeshImport.uiArtSource(art.Source, res.ids)
+				art.Source = src
+				local copy = ServerStorage:FindFirstChild("UiArt") or Instance.new("ModuleScript")
+				copy.Name = "UiArt"
+				copy.Source = src
+				copy.Parent = ServerStorage
+				local nf = 0
+				for _ in res.failed do
+					nf += 1
+				end
+				log(string.format("UI art: %d published, %d failed. Copy ServerStorage.UiArt over src/shared/Hunter/UiArt.luau, then run python3 tools/ui/art/uiart.py sync. Config.uiArt = true shows them.", res.published, nf))
+			end)
+			importing = false
+			if not ok then
+				log("Publishing the UI art failed: " .. tostring(err))
 			end
 		end)
 	end)
