@@ -871,6 +871,79 @@ if table.find(process.args, "hatfit") then
 	return
 end
 
+-- `-- catfit`: catalog hair on the round head -> out/catfit.json (tools/blender/preview.py hatfit:
+-- BL_HATFIT=out/catfit.json). A catalog haircut can't be loaded here, so stand-ins are made the way
+-- catalog hair is (a Handle with its HairAttachment or HatAttachment, a SpecialMesh or a MeshPart),
+-- each made for the classic head (1.25 across, its attachments 0.6 up): it holds the box one of the
+-- kit's cuts fills on a head that size, and the preview draws that cut's mesh in it. Each is worn
+-- through R6Rig.wearHair (as the game does, R6Rig.build with opts.hair), undyed and dyed; the rest of
+-- the rig is drawn as parts. CATFIT_OUT another path.
+if table.find(process.args, "catfit") then
+	local standins = {
+		{ id = "short", name = "Short, SpecialMesh + texture", mesh = "hair_messy", class = "Part", att = "HairAttachment", texture = true },
+		{ id = "long", name = "Long, MeshPart + SurfaceAppearance", mesh = "hair_long_straight", class = "MeshPart", att = "HairAttachment", surface = true },
+		{ id = "tail", name = "Ponytail, MeshPart + TextureID", mesh = "hair_ponytail_high", class = "MeshPart", att = "HairAttachment", texture = true },
+		{ id = "bob", name = "Bob, SpecialMesh, on the hat point", mesh = "hair_bob", class = "Part", att = "HatAttachment" },
+		{ id = "spiky", name = "Spikes, SpecialMesh + texture", mesh = "hair_spiky", class = "Part", att = "HairAttachment", texture = true },
+	}
+	local function standin(def): any
+		local box = R6Rig.HAIR[def.mesh] or R6Rig.HAIR.shell
+		local acc = I.new("Accessory")
+		acc.Name = def.id
+		local h = I.new(def.class)
+		h.Name = "Handle"
+		h.Size = box.size
+		h.Color = roblox.Color3.fromRGB(120, 84, 52)
+		if def.class == "Part" then
+			local sm = I.new("SpecialMesh")
+			sm.MeshType = roblox.Enum.MeshType.FileMesh
+			sm.MeshId = "rbxassetid://1"
+			sm.TextureId = if def.texture then "rbxassetid://2" else ""
+			sm.Parent = h
+		elseif def.texture then
+			h.TextureID = "rbxassetid://2"
+		end
+		if def.surface then
+			I.new("SurfaceAppearance").Parent = h
+		end
+		-- (made for the classic head: its attachment 0.6 up from the head's middle, the box where
+		-- the cut's box is on a head that size)
+		local a = I.new("Attachment")
+		a.Name = def.att
+		a.Position = roblox.Vector3.new(0, 0.6, 0) - box.centre
+		a.CFrame = roblox.CFrame.new(a.Position) -- (Lune keeps the two apart)
+		a.Parent = h
+		h.Parent = acc
+		return acc
+	end
+	local dyes = { { id = "natural", name = "Undyed (natural)" }, { id = "jet", name = "Dyed jet" }, { id = "blonde", name = "Dyed blonde" } }
+	local out = { kit = true, cuts = {}, hats = {}, rigs = {} }
+	for _, d in standins do
+		table.insert(out.cuts, { id = d.id, name = d.name })
+	end
+	for _, dye in dyes do
+		table.insert(out.hats, { kind = "dye", id = dye.id, name = dye.name })
+		for _, d in standins do
+			local look = { hair = 9243992729, hairDye = dye.id, face = "calm", eyes = "brown", skin = "light", top = "tee", topColor = "slate", trim = "royal", armor = "none" }
+			local m = R6Rig.build(look, { weapon = false, smooth = true, kit = false, face = "parts", hair = standin(d) })
+			local origin = m.PrimaryPart.CFrame
+			local parts = {}
+			for _, p in rigParts(m) do
+				if p.cf[2] > 0.2 then
+					-- (only the stand-in is drawn by a kit mesh: the cut whose box it holds)
+					p.role = if p.name == "Handle" then d.mesh else nil
+					table.insert(parts, p)
+				end
+			end
+			table.insert(out.rigs, { hat = dye.id, cut = d.id, name = dye.name .. " · " .. d.name, parts = parts, face = faceOf(m, origin) })
+		end
+	end
+	local path = process.env.CATFIT_OUT or "tools/blender/out/catfit.json"
+	fs.writeFile(path, serde.encode("json", out, false))
+	print(string.format("wrote %s: %d stand-ins, %d dyes", path, #standins, #dyes))
+	return
+end
+
 -- `-- looks`: the characters as the class lineups and the face close-ups show them -> out/looks.json
 -- (tools/blender/preview.py lineups | faces): every class from E-rank to S-rank in the outfit
 -- "wear my class" gives at that rank, weapon in hand; and heads with every expression and haircut

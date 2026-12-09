@@ -38,6 +38,14 @@
 	     (a headset's free end down by it), what rides on a moved piece moves with it, halos float
 	     above it, helms and hoods show none; the brows show under every fringe, bare-headed or not;
 	     glasses, masks and visors lie on the face's curve; the fur hat's flaps are round
+	 13. catalog hair on the round head: the head is the classic head's size, its attachments where
+	     the classic head has them; stand-ins made as catalog hair is (a Handle with its hair or hat
+	     attachment: a SpecialMesh with its texture or not, a MeshPart with a SurfaceAppearance or its
+	     own TextureID) sit where they were made to, keep their texture undyed, are tinted by a dye
+	     (flattened only where nothing tints), give way to the block style under a lid and are scaled
+	     once to a head of another size; the block hair styles: Roblox's own shapes only, at most 20
+	     parts each, hidden under the kit's sculpted cut, off the eyes and mouth, a style for every
+	     haircut and one of its own for each sculpted cut
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -1406,24 +1414,83 @@ do
 	-- 12b. over every haircut: built with the kit (its sculpted cuts, their meshes from
 	-- kit_mesh.json in the boxes the rig gave them) and without (one of each block style)
 	local TOL = FIT.lidTol
-	local function rayHits(head: any, p: any, x: number, y: number, zFace: number): boolean
-		-- (the line straight back through (x, y) meets the piece, a ball in its box, in front of the face)
-		local rel = head.CFrame:ToObjectSpace(p.CFrame)
+	-- a block piece as drawn: a ball (a Ball part, or a part a SpecialMesh sphere stretches to its
+	-- box), a wedge (a WedgePart: solid under its slope, y <= z in its unit box), a cylinder (along
+	-- X) or a box; and its half size
+	local function shapeOf(p: any): (string, any)
 		local h = p.Size / 2
+		if p:IsA("WedgePart") then
+			return "wedge", h
+		end
 		if p:IsA("Part") and p.Shape == roblox.Enum.PartType.Ball then
 			local d = math.min(h.X, h.Y, h.Z)
-			h = V3.new(d, d, d)
+			return "ball", V3.new(d, d, d)
+		elseif p:IsA("Part") and p.Shape == roblox.Enum.PartType.Cylinder then
+			local d = math.min(h.Y, h.Z)
+			return "cyl", V3.new(h.X, d, d)
 		end
 		local sm = p:FindFirstChildOfClass("SpecialMesh")
 		if sm then
 			h = h * sm.Scale
+			if sm.MeshType == roblox.Enum.MeshType.Wedge then
+				return "wedge", h
+			elseif sm.MeshType == roblox.Enum.MeshType.Brick then
+				return "box", h
+			end
+			return "ball", h
 		end
+		return "box", h
+	end
+	local function rayHits(head: any, p: any, x: number, y: number, zFace: number): boolean
+		-- (the line straight back through (x, y) meets the piece in front of the face: where it enters
+		-- the piece's shape, in its unit box: a ball's sphere, or the box's slabs, a wedge's slope and a
+		-- cylinder's round cut from them)
+		local rel = head.CFrame:ToObjectSpace(p.CFrame)
+		local kind, h = shapeOf(p)
 		local o = rel:PointToObjectSpace(V3.new(x, y, -3))
 		local d = rel:VectorToObjectSpace(V3.new(0, 0, 1))
 		o, d = V3.new(o.X / h.X, o.Y / h.Y, o.Z / h.Z), V3.new(d.X / h.X, d.Y / h.Y, d.Z / h.Z)
-		local a, b, c = d:Dot(d), 2 * o:Dot(d), o:Dot(o) - 1
-		local disc = b * b - 4 * a * c
-		return disc >= 0 and -3 + (-b - math.sqrt(disc)) / (2 * a) < zFace - 0.002
+		local enter
+		if kind == "ball" then
+			local a, b, c = d:Dot(d), 2 * o:Dot(d), o:Dot(o) - 1
+			local disc = b * b - 4 * a * c
+			enter = if disc >= 0 then (-b - math.sqrt(disc)) / (2 * a) else nil
+		else
+			local lo, hi = -math.huge, math.huge
+			local planes = { { V3.new(1, 0, 0), 1 }, { V3.new(-1, 0, 0), 1 } }
+			if kind ~= "cyl" then
+				table.move({ { V3.new(0, 1, 0), 1 }, { V3.new(0, -1, 0), 1 }, { V3.new(0, 0, 1), 1 }, { V3.new(0, 0, -1), 1 } }, 1, 4, 3, planes)
+			end
+			if kind == "wedge" then
+				table.insert(planes, { V3.new(0, 1, -1), 0 })
+			end
+			for _, pl in planes do
+				-- (keep n.(o + t d) <= k)
+				local nd, no = pl[1]:Dot(d), pl[1]:Dot(o) - pl[2]
+				if math.abs(nd) < 1e-12 then
+					if no > 0 then
+						lo = math.huge
+					end
+				elseif nd > 0 then
+					hi = math.min(hi, -no / nd)
+				else
+					lo = math.max(lo, -no / nd)
+				end
+			end
+			if kind == "cyl" then
+				local a, b, c = d.Y * d.Y + d.Z * d.Z, 2 * (o.Y * d.Y + o.Z * d.Z), o.Y * o.Y + o.Z * o.Z - 1
+				local disc = b * b - 4 * a * c
+				if a < 1e-12 then
+					lo = if c > 0 then math.huge else lo
+				elseif disc < 0 then
+					lo = math.huge
+				else
+					lo, hi = math.max(lo, (-b - math.sqrt(disc)) / (2 * a)), math.min(hi, (-b + math.sqrt(disc)) / (2 * a))
+				end
+			end
+			enter = if lo <= hi then lo else nil
+		end
+		return enter ~= nil and -3 + enter < zFace - 0.002
 	end
 	-- (with the kit a block piece is drawn as its role's mesh, the one MeshLibrary.dress welded to it:
 	-- its points, and points across its triangles; without, a ball in its box)
@@ -1461,19 +1528,35 @@ do
 			return
 		end
 		local rel = head.CFrame:ToObjectSpace(p.CFrame)
-		local h = p.Size / 2
-		if p:IsA("Part") and p.Shape == roblox.Enum.PartType.Ball then
-			local d = math.min(h.X, h.Y, h.Z)
-			h = V3.new(d, d, d)
+		local kind, h = shapeOf(p)
+		if kind == "ball" then
+			for la = -90, 90, 10 do
+				for k = 0, 35 do
+					local cl, sl, lo = math.cos(math.rad(la)), math.sin(math.rad(la)), math.rad(k * 10)
+					table.insert(out, rel * V3.new(h.X * cl * math.cos(lo), h.Y * sl, h.Z * cl * math.sin(lo)))
+				end
+			end
+			return
 		end
-		local sm = p:FindFirstChildOfClass("SpecialMesh")
-		if sm then
-			h = h * sm.Scale
-		end
-		for la = -90, 90, 10 do
-			for k = 0, 35 do
-				local cl, sl, lo = math.cos(math.rad(la)), math.sin(math.rad(la)), math.rad(k * 10)
-				table.insert(out, rel * V3.new(h.X * cl * math.cos(lo), h.Y * sl, h.Z * cl * math.sin(lo)))
+		-- (a box, a wedge or a cylinder: a grid over its box's faces, kept where it's on the shape)
+		local n = 10
+		for i = 0, n do
+			for j = 0, n do
+				local a, b = -1 + 2 * i / n, -1 + 2 * j / n
+				for _, u in { V3.new(-1, a, b), V3.new(1, a, b), V3.new(a, -1, b), V3.new(a, 1, b), V3.new(a, b, -1), V3.new(a, b, 1) } do
+					local q = u
+					if kind == "wedge" and q.Y > q.Z then
+						-- (onto the slope)
+						local m = (q.Y + q.Z) / 2
+						q = V3.new(q.X, m, m)
+					elseif kind == "cyl" then
+						local r = math.sqrt(q.Y * q.Y + q.Z * q.Z)
+						if r > 1 then
+							q = V3.new(q.X, q.Y / r, q.Z / r)
+						end
+					end
+					table.insert(out, rel * V3.new(q.X * h.X, q.Y * h.Y, q.Z * h.Z))
+				end
 			end
 		end
 	end
@@ -1503,8 +1586,8 @@ do
 			table.move(got.pts, 1, #got.pts, 1, pts)
 		end
 		for _, c in rig:GetChildren() do
-			if c:IsA("Part") and string.sub(c.Name, 1, 4) == "Hair" and c.Name ~= "HairShell" and c:GetAttribute("HatFit") == nil and c:GetAttribute("FitWith") == nil
-				and (if withKit then c:GetAttribute("CoveredBy") ~= "HairShell" else c.Transparency < 1) then
+			if (c:IsA("Part") or c:IsA("WedgePart")) and string.sub(c.Name, 1, 4) == "Hair" and c.Name ~= "HairShell" and c:GetAttribute("HatFit") == nil and c:GetAttribute("FitWith") == nil
+				and (if withKit then c:GetAttribute("CoveredBy") == nil else c.Transparency < 1) then
 				table.insert(pieces, c)
 				piecePts(head, c, pts, withKit)
 			end
@@ -1538,7 +1621,8 @@ do
 	for _, h in Looks.HAIR do
 		if h.kit then
 			table.insert(kitCuts, h)
-		elseif h.fallback ~= "none" and not seenStyle[h.fallback] then
+		end
+		if h.fallback ~= "none" and not seenStyle[h.fallback] then
 			seenStyle[h.fallback] = true
 			table.insert(blockCuts, h)
 		end
@@ -1914,6 +1998,282 @@ do
 		end
 		check(flaps >= 2 and round == flaps, string.format("the fur hat's flaps are round discs, the kit's soft disc (%d of %d)", round, flaps))
 	end
+end
+
+print("== 13. catalog hair seated and dyed on the round head; the block hair styles")
+do
+	local V3, CF, Color3, Enum = roblox.Vector3, roblox.CFrame, roblox.Color3, roblox.Enum
+	local function near(a: any, b: any, tol: number?): boolean
+		return (a - b).Magnitude <= (tol or 1e-3)
+	end
+	local function c3(rgb: { number }): any
+		return Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+	end
+	local function sameColor(a: any, b: any): boolean
+		return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01
+	end
+
+	-- 13a. the round head is the classic head's size, its attachments where the classic head has them
+	do
+		local rig = R6Rig.build({ hair = Looks.DEFAULT.hair }, { weapon = false })
+		local head = rig:FindFirstChild("Head")
+		local want = { HairAttachment = V3.new(0, 0.6, 0), HatAttachment = V3.new(0, 0.6, 0), FaceFrontAttachment = V3.new(0, 0, -0.6) }
+		local off = {}
+		for name, at in want do
+			local a = head:FindFirstChild(name)
+			if not (a and near(a.CFrame.Position, at) and near(a.Position, at)) then
+				table.insert(off, string.format("%s at %s (the classic head's: %s)", name, if a then tostring(a.CFrame.Position) else "none", tostring(at)))
+			end
+		end
+		local k = R6Rig.headScale(head)
+		check(#off == 0 and math.abs(k - 1) < 1e-3, string.format("the round head is the classic head's size (%.3f of it): its hair and hat attachments 0.6 up from its middle, its face's 0.6 in front, as catalog hair is made for", k), first(off))
+	end
+
+	-- 13b. catalog hair, made as Roblox makes it for the classic head (a Handle with its HairAttachment
+	-- or HatAttachment: a Part shaped by a SpecialMesh with its texture or without, a MeshPart with a
+	-- SurfaceAppearance or its own TextureID), worn as the game wears it (R6Rig.build with opts.hair)
+	local TEX = "rbxassetid://1"
+	local SCALE, OFFSET = V3.new(1.05, 1.02, 1.05), V3.new(0, 0.03, 0.05)
+	local ATT = V3.new(0, -0.33, 0.12)
+	local GREY = Color3.fromRGB(163, 162, 165)
+	local function standin(kind: string, attName: string?): (any, any)
+		local acc = I.new("Accessory")
+		acc.Name = "Catalog_" .. kind
+		local h
+		if kind == "textured" or kind == "plain" then
+			h = I.new("Part")
+			local sm = I.new("SpecialMesh")
+			sm.MeshType = Enum.MeshType.FileMesh
+			sm.MeshId = "rbxassetid://2"
+			sm.TextureId = if kind == "textured" then TEX else ""
+			sm.Scale, sm.Offset = SCALE, OFFSET
+			sm.Parent = h
+		else
+			h = I.new("MeshPart")
+			if kind == "surface" then
+				I.new("SurfaceAppearance").Parent = h
+			else
+				h.TextureID = TEX
+			end
+		end
+		h.Name = "Handle"
+		h.Size = V3.new(1.45, 1.1, 1.55)
+		h.Color = GREY
+		local a = I.new("Attachment")
+		a.Name = attName or "HairAttachment"
+		a.Position = ATT
+		a.CFrame = CF.new(ATT) -- (Lune keeps the two apart)
+		a.Parent = h
+		h.Parent = acc
+		return acc, h
+	end
+	-- (the handle's attachment on the head's: the same point)
+	local function seated(head: any, h: any): (boolean, number)
+		for _, a in h:GetChildren() do
+			if a:IsA("Attachment") then
+				local t = head:FindFirstChild(a.Name)
+				if t then
+					local d = ((h.CFrame * a.CFrame).Position - (head.CFrame * t.CFrame).Position).Magnitude
+					return d < 1e-3, d
+				end
+			end
+		end
+		return false, math.huge
+	end
+	local KINDS = { "textured", "surface", "meshtex", "plain" }
+	local jet = c3(Looks.color("HAIR_DYES", "jet") :: any)
+	local unseated, natural, dyed, flat, lidded = {}, {}, {}, {}, {}
+	for _, dye in { "natural", "jet" } do
+		for _, kind in KINDS do
+			for _, att in { "HairAttachment", "HatAttachment" } do
+				local acc, h = standin(kind, att)
+				local rig = R6Rig.build({ hair = Looks.DEFAULT.hair, hairDye = dye }, { weapon = false, hair = acc })
+				local head = rig:FindFirstChild("Head")
+				local label = string.format("%s on its %s, %s", kind, att, dye)
+				local ok, d = seated(head, h)
+				if acc.Parent ~= rig or rig:FindFirstChild("HairShell") or not ok then
+					table.insert(unseated, string.format("%s (%.3f off)", label, d))
+				end
+				local sm = h:FindFirstChildOfClass("SpecialMesh")
+				local sa = h:FindFirstChildOfClass("SurfaceAppearance")
+				if sm and not (near(sm.Scale, SCALE) and near(sm.Offset, OFFSET)) or not near(h.Size, V3.new(1.45, 1.1, 1.55)) then
+					table.insert(unseated, label .. " (rescaled on a head its own size)")
+				end
+				if dye == "natural" then
+					-- (undyed: as it was made)
+					local same = sameColor(h.Color, GREY)
+					if sm then
+						same = same and sm.TextureId == (if kind == "textured" then TEX else "") and near(sm.VertexColor, V3.one)
+					end
+					if kind == "surface" then
+						same = same and sa ~= nil
+					elseif kind == "meshtex" then
+						same = same and h.TextureID == TEX
+					end
+					if not same then
+						table.insert(natural, label)
+					end
+				else
+					-- (dyed: its texture kept and tinted; only a MeshPart's own texture, which nothing tints, flattened)
+					local ok2 = sameColor(h.Color, jet)
+					if kind == "textured" then
+						ok2 = ok2 and sm.TextureId == TEX and near(sm.VertexColor, V3.new(jet.R, jet.G, jet.B))
+					elseif kind == "plain" then
+						ok2 = ok2 and near(sm.VertexColor, V3.one)
+					elseif kind == "surface" then
+						ok2 = ok2 and sa ~= nil and sameColor(sa.Color, jet)
+					elseif kind == "meshtex" then
+						ok2 = ok2 and h.TextureID == ""
+						table.insert(flat, kind)
+					end
+					if not ok2 then
+						table.insert(dyed, label)
+					end
+				end
+			end
+		end
+	end
+	-- (under a lid, a catalog cut can't be cut to the hat: its block style stands in)
+	do
+		local acc = standin("textured")
+		local rig = R6Rig.build({ hair = Looks.DEFAULT.hair, hairDye = "jet", extra = "beanie" }, { weapon = false, hair = acc })
+		if acc.Parent == rig or not rig:FindFirstChild("HairShell") then
+			table.insert(lidded, "beanie")
+		end
+	end
+	check(#unseated == 0, string.format("catalog hair (%d makes, on its hair or its hat attachment) sits where it was made to on the classic head: its attachment on the head's, its size as made", #KINDS), first(unseated))
+	check(#natural == 0, "catalog hair undyed (\"natural\") keeps its own texture and colour", first(natural))
+	check(#dyed == 0 and #flat == 2, "a dye tints catalog hair's texture (a SpecialMesh's VertexColor, a SurfaceAppearance's Color); only a MeshPart's own TextureID, which nothing tints, gives way to the flat dye", first(dyed))
+	check(#lidded == 0, "under a lid, catalog hair gives way to its block style", first(lidded))
+	-- (on a head of another size, scaled to it once: its mesh, its size and its attachment's offset)
+	do
+		local m = I.new("Model")
+		local head = I.new("Part")
+		head.Name = "Head"
+		head.Size = V3.new(1.5, 1.5, 1.5)
+		head.CFrame = CF.new(0, 4.6, 0)
+		local hm = I.new("SpecialMesh")
+		hm.MeshType = Enum.MeshType.Head
+		hm.Parent = head
+		local t = I.new("Attachment")
+		t.Name = "HairAttachment"
+		t.Position = V3.new(0, 0.72, 0)
+		t.CFrame = CF.new(0, 0.72, 0)
+		t.Parent = head
+		head.Parent = m
+		local acc, h = standin("textured")
+		local k = R6Rig.headScale(head)
+		local worn = R6Rig.wearHair(m, acc, "natural")
+		R6Rig.wearHair(m, acc, "natural")
+		local sm = h:FindFirstChildOfClass("SpecialMesh")
+		local ok, d = seated(head, h)
+		check(worn and math.abs(k - 1.2) < 1e-3 and near(sm.Scale, SCALE * k) and near(sm.Offset, OFFSET * k) and near(h.Size, V3.new(1.45, 1.1, 1.55) * k)
+			and near(h:FindFirstChild("HairAttachment").CFrame.Position, ATT * k) and ok,
+			string.format("on a head 1.2 times the classic one, catalog hair is scaled to it once (its mesh %.3f, its size and its attachment's offset) and seated (%.3f off)", sm.Scale.X / SCALE.X, d))
+	end
+
+	-- 13c. the block hair: every style built from Roblox's own shapes, inside its part budget, with
+	-- the kit's sculpted cut drawn over it, none on the eyes or the mouth; each sculpted cut its own
+	local BUDGET = 20
+	local over, assets, unlinked, onFace, counts = {}, {}, {}, {}, {}
+	-- (the eyes, and the mouth: points on the face, rays from straight ahead)
+	local FACE = R6Rig.FACE
+	local rays = {}
+	for _, s in { -1, 1 } do
+		for _, du in { -0.11, -0.05, 0, 0.05, 0.11 } do
+			for _, dy in { -0.13, -0.06, 0, 0.06, 0.13 } do
+				table.insert(rays, { u = s * (FACE.eyeU + du), y = FACE.eyeY + dy })
+			end
+		end
+	end
+	for _, u in { -0.12, 0, 0.12 } do
+		for _, y in { -0.4, -0.32, -0.24 } do
+			table.insert(rays, { u = u, y = y })
+		end
+	end
+	local function blocks(head: any, p: any): boolean
+		local rel = head.CFrame:ToObjectSpace(p.CFrame)
+		local kind, h = R6Rig.pieceShape(p)
+		local dir = rel:VectorToObjectSpace(V3.zAxis)
+		local d = V3.new(dir.X / h.X, dir.Y / h.Y, dir.Z / h.Z)
+		for _, q in rays do
+			local ang = q.u / FACE.radius
+			local x, z = (FACE.radius + 0.012) * math.sin(ang), -(FACE.radius + 0.012) * math.cos(ang)
+			local o = rel:PointToObjectSpace(V3.new(x, q.y, -3))
+			local t = R6Rig.enterShape(kind, V3.new(o.X / h.X, o.Y / h.Y, o.Z / h.Z), d)
+			if t and -3 + t < z - 0.002 then
+				return true
+			end
+		end
+		return false
+	end
+	local function headIn(m: any): any
+		local head = I.new("Part")
+		head.Name = "Head"
+		head.Size = V3.new(1.25, 1.25, 1.25)
+		head.CFrame = CF.new(0, 4.5, 0)
+		head.Parent = m
+		return head
+	end
+	for _, name in R6Rig.BLOCK_ORDER do
+		local m = I.new("Model")
+		local head = headIn(m)
+		R6Rig.blockHair(m, head, name, Color3.fromRGB(70, 46, 32))
+		local n = 0
+		for _, c in m:GetChildren() do
+			if c ~= head then
+				n += 1
+				if not (c:IsA("Part") or c:IsA("WedgePart")) then
+					table.insert(assets, string.format("%s: %s is a %s", name, c.Name, c.ClassName))
+				end
+				for _, d in c:GetDescendants() do
+					if d:IsA("SpecialMesh") and (d.MeshType == Enum.MeshType.FileMesh or d.MeshId ~= "" or d.TextureId ~= "") then
+						table.insert(assets, string.format("%s: %s has a mesh file", name, c.Name))
+					end
+				end
+				if c.Name ~= "HairShell" and c.Transparency < 1 and blocks(head, c) then
+					table.insert(onFace, string.format("%s: %s", name, c.Name))
+				end
+				-- (what the kit draws over it: the sculpted hair, or a feature piece of the style's own)
+				local by = c:GetAttribute("CoveredBy")
+				if by ~= nil and (type(by) ~= "string" or not m:FindFirstChild(by)) then
+					table.insert(unlinked, string.format("%s: %s covered by %s", name, c.Name, tostring(by)))
+				end
+			end
+		end
+		table.insert(counts, string.format("%s %d", name, n))
+		if n > BUDGET then
+			table.insert(over, string.format("%s (%d)", name, n))
+		end
+		-- (standing in for one of the kit's sculpted cuts: every piece hidden under it once it's drawn)
+		local mk = I.new("Model")
+		local hk = headIn(mk)
+		R6Rig.blockHair(mk, hk, name, Color3.fromRGB(70, 46, 32), "hair_messy")
+		for _, c in mk:GetChildren() do
+			if c ~= hk and c.Name ~= "HairShell" and c:GetAttribute("CoveredBy") ~= "HairShell" then
+				table.insert(unlinked, string.format("%s: %s", name, c.Name))
+			end
+		end
+	end
+	check(#assets == 0, string.format("the %d block hair styles are built from Roblox's own shapes (Parts, wedges, balls, cylinders, SpecialMesh's built-in shapes), no mesh or texture files", #R6Rig.BLOCK_ORDER), first(assets))
+	check(#over == 0, string.format("every block hair style keeps to %d parts (%s)", BUDGET, table.concat(counts, ", ")), first(over))
+	check(#unlinked == 0, "a block hair piece's detail is hidden under the kit's piece it stands in for (CoveredBy: the sculpted hair or one of the style's features), and under one of the kit's sculpted cuts every piece is (CoveredBy HairShell)", first(unlinked))
+	check(#onFace == 0, "no block hair piece in front of the eyes or the mouth", first(onFace))
+	-- every haircut falls back to a block style, and each of the kit's sculpted cuts to its own
+	local noStyle, shared, by = {}, {}, {}
+	for _, h in Looks.HAIR do
+		if h.fallback ~= "none" and not R6Rig.BLOCK_STYLES[h.fallback or ""] then
+			table.insert(noStyle, string.format("%s (%s)", tostring(h.id), tostring(h.fallback)))
+		end
+		if h.kit then
+			if by[h.fallback] then
+				table.insert(shared, string.format("%s and %s: %s", by[h.fallback], tostring(h.id), h.fallback))
+			end
+			by[h.fallback] = tostring(h.id)
+		end
+	end
+	check(#noStyle == 0, "every haircut in Looks.HAIR falls back to a block hair style", first(noStyle))
+	check(#shared == 0, "each of the kit's sculpted cuts has its own block style, close to it", first(shared))
 end
 
 print(if failures == 0 then "\nThe player's model, its gear tiers, its rank, its effects, its animation and what it wears: all good." else string.format("\n%d check(s) failed.", failures))

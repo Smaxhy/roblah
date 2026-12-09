@@ -172,6 +172,11 @@ show:
   wears. It has volume, chunky locks, a nape, and a side-swept fringe kept above the brows (or
   a tied-back one for ponytails, buns, braids and slicked hair). The block hair's cap, back and
   fringe stand in for it. Spikes, tails, buns, side locks and long falls get meshes of their own.
+  Without the kit the block hair is drawn from parts alone: 28 styles (`R6Rig.BLOCK_STYLES`, one
+  for every sculpted cut), a cap and back, a fringe of tapered locks (WedgeParts laid on the round
+  head), side locks, tufts, and per style spikes, tails, buns, a crest or curls. Pieces named as the
+  kit's features (`HairSpike`, `HairTail`, `HairBun`, ...) are drawn by the kit's meshes; the rest
+  carry `CoveredBy` and give way to the sculpted cut.
 
 A ring is a band round the arm's end with its stone in front; claws come out of the bottom of
 the arm.
@@ -338,6 +343,14 @@ and lights; heads with every expression and haircut), then:
   row and names each one's slot.
 - **draped garments:** `preview.py lineups:garments` (the robes, the knee coat and the hood-up
   cloak; `out/lineup_garments.png`).
+- **hats over the hair:** `lune run tools/blender/dump_layout.luau -- hatfit` (`NOKIT=1` the block
+  styles, `HATFIT_CUTS=a,b` the cuts, `HATFIT_HATS=a,b` the pieces) then `BL_HATFIT=out/hatfit.json
+  preview.py hatfit` (`BL_NOKIT=1`; `BL_VIEWS=0,40,90,180`, `BL_COLS`, `BL_PX`, `BL_WIDTH`, `BL_LIFT`).
+  `HATFIT_HATS=none` gives every cut bare-headed.
+- **catalog hair:** `lune run tools/blender/dump_layout.luau -- catfit` writes `out/catfit.json`:
+  stand-ins made as catalog hair is (a Handle with its HairAttachment or HatAttachment, a SpecialMesh
+  or a MeshPart, for the classic head), worn through `R6Rig.wearHair` undyed and dyed, each drawn by
+  the kit cut whose box it holds; then `BL_HATFIT=out/catfit.json preview.py hatfit`.
 
 ![Accessories, each where it's worn, without the kit](images/player_accessories_nokit.jpg)
 ![Five pieces in each slot, without the kit](images/player_accessories_by_slot_nokit.jpg)

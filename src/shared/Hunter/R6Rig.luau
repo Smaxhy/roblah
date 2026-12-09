@@ -81,6 +81,7 @@ local function attach(part: Instance, name: string, pos: Vector3)
 	local a = Instance.new("Attachment")
 	a.Name = name
 	a.Position = pos
+	a.CFrame = CFrame.new(pos) -- (the same in Roblox; Lune keeps the two apart)
 	a.Parent = part
 	return a
 end
@@ -541,23 +542,506 @@ R6Rig.HAIR = {
 }
 
 -- ── block hair, for "no accessory" styles and when a mesh can't load ──────
+--[[ Each style is anime hair made of the shapes Roblox has built in (nothing to upload):
+	the crown   a ball stretched over the top of the head (HairCap) and one round the back of it,
+	            a shade darker (HairBack)
+	locks       long thin wedges lying on the head, each one a point: the fringe's, stopping above
+	            the brows (R6Rig.FIT's browClear), the side locks framing the face, the nape's
+	tufts       wedges standing out of the hair (spikes, a crest, a cowlick)
+	features    tails, buns, braids and curls: balls and stretched balls, under the kit's names for
+	            them (HairTail, HairBun, HairSpike ...: with the kit and no sculpted cut, the kit's
+	            plain hair draws them), and the points at their ends
+	Every piece but a feature stands in for the kit's sculpted hair (CoveredBy = "HairShell"); with
+	a sculpted cut of the kit's own (kitRole) every piece does. R6Rig.BLOCK_STYLES lists the styles
+	(each a close stand-in for one of the kit's cuts, Looks.HAIR's fallback); none is over 20 parts. ]]
+
+-- the round head's radius at a height (round about Y, its top and bottom rounded off)
+local function headRadius(y: number): number
+	local R = HEAD / 2
+	local t = math.min(1, math.abs(y) / R)
+	return R * (1 - t ^ (2 / 0.45)) ^ (0.45 / 2)
+end
+-- a point on the round head: `a` degrees round from the middle of the face (+ toward +X), at height
+-- y, `out` off it; and the way out of the head there
+local function onHead(a: number, y: number, out: number): (Vector3, Vector3)
+	y = math.clamp(y, -0.6, 0.6)
+	local slope = (headRadius(y + 0.01) - headRadius(y - 0.01)) / 0.02
+	local s, c = math.sin(math.rad(a)), math.cos(math.rad(a))
+	local n = Vector3.new(s, -slope, -c).Unit
+	local r = headRadius(y)
+	return Vector3.new(r * s, y, -r * c) + n * out, n
+end
+-- a lock: a long thin wedge (a right triangle, `t` thick) from its root edge, `w` wide about
+-- `root`, to its point at `tip` (in the head's space), turned so the two run straight between them.
+-- Its back lies on the line from root to point, `n` the way it's thick (lift 0.5: centred on the
+-- line, a tuft standing out); `hand` the side its straight edge is on
+local function lockFrame(root: Vector3, tip: Vector3, n: Vector3, w: number, t: number, hand: number, lift: number): (Vector3, CFrame)
+	local axis = tip - root
+	local D = math.max(axis.Magnitude, 0.02)
+	local d = axis / D
+	local nn = n - d * n:Dot(d)
+	nn = if nn.Magnitude > 1e-4 then nn.Unit else Vector3.xAxis
+	local q = d:Cross(nn) * hand
+	local hz = w / 2
+	local hy = math.sqrt(math.max(D * D - hz * hz, 1e-4)) / 2
+	local phi = math.atan2(hz, 2 * hy)
+	local ey = d * math.cos(phi) - q * math.sin(phi)
+	local ez = d * math.sin(phi) + q * math.cos(phi)
+	local centre = root + ey * hy + nn * (t * (0.5 - lift))
+	return Vector3.new(t, hy * 2, w), CFrame.fromMatrix(centre, ey:Cross(ez), ey, ez)
+end
+
+local BLOCK_STYLES: { [string]: any } = {}
+R6Rig.BLOCK_STYLES = BLOCK_STYLES
+-- (the styles in the order a list shows them)
+R6Rig.BLOCK_ORDER = {}
+local function hairStyle(name: string, def: any)
+	BLOCK_STYLES[name] = def
+	table.insert(R6Rig.BLOCK_ORDER, name)
+end
+
+-- the crown: the cap over the top of the head (o.cap: its size, o.at: its middle, o.tilt: its
+-- front up by that many degrees), and the back of the head down to the nape (o.back = false: none)
+local function crown(B: any, o: any)
+	B.ell("Cap", o.cap or Vector3.new(1.48, 0.84, 1.4), CFrame.new(o.at or Vector3.new(0, 0.34, 0.08)) * CFrame.Angles(math.rad(o.tilt or 12), 0, 0))
+	if o.back ~= false then
+		B.ell("Back", o.back or Vector3.new(1.38, 1.1, 1.3), CFrame.new(o.backAt or Vector3.new(0, -0.04, 0.1)), nil, B.under)
+	end
+end
+-- locks lying on the head: each { a, y1, lean, w, y0, ro, to } (its point a degrees round at
+-- height y1, `to` off the head; its root `lean` degrees back the other way at y0, `ro` off it: on
+-- the cap there), the rest from o; o.hand: every one's straight edge that side (else its lean's)
+local function locks(B: any, list: { any }, o: any)
+	for _, l in list do
+		local lean = l[3] or 0
+		B.lock({ a = l[1], y1 = l[2], lean = lean, w = l[4] or o.w, y0 = l[5] or o.y0, rootOut = l[6] or o.ro, out = l[7] or o.to, t = o.t,
+			hand = o.hand or (if lean >= 0 then 1 else -1), name = o.name, cover = o.cover, tint = o.tint })
+	end
+end
+-- the fringe over the brow (its points over the brows stop above them: R6Rig.FIT's browClear)
+local function fringe(B: any, list: { any }, o: any?)
+	o = o or {}
+	locks(B, list, { y0 = o.y0 or 0.56, w = o.w or 0.34, t = o.t or 0.07, ro = o.ro or 0.03, to = o.to or 0.012, hand = o.hand })
+end
+-- the side locks framing the face, a pair (from y0 down to y1, a degrees round; lean: the point
+-- that many degrees nearer the face)
+local function frame(B: any, o: any)
+	local lean = o.lean or 6
+	for _, s in { -1, 1 } do
+		B.lock({ a = s * ((o.a or 64) - lean), y1 = o.y1 or -0.12, lean = -s * lean, y0 = o.y0 or 0.45, w = o.w or 0.28, t = o.t or 0.07,
+			rootOut = o.ro or 0.1, out = o.to or 0.012, hand = -s, name = o.name, cover = o.cover })
+	end
+end
+-- the locks down the back of the head: n of them, from y0 (on the cap) down to y1, their points
+-- spreading `splay` of their angle round
+local function nape(B: any, o: any)
+	local n = o.n or 4
+	for i = 1, n do
+		local a = 180 + (i - (n + 1) / 2) * (o.spread or 26)
+		local lean = (a - 180) * (o.splay or 0.2)
+		B.lock({ a = a, y1 = o.y1 or -0.45, lean = -lean, y0 = o.y0 or 0.32, w = o.w or 0.36, t = o.t or 0.08, rootOut = o.ro or 0.12,
+			out = o.to or 0.03, hand = if lean >= 0 then -1 else 1, name = o.name, cover = o.cover })
+	end
+end
+-- tufts standing out of the crown: each { a, y, len, up, twist, w } (from the hair at a degrees
+-- round and height y, `len` out along the way out of the head there tipped `up` degrees toward the
+-- top; flat across the way round, turned `twist` degrees about its length)
+local function tufts(B: any, list: { any }, o: any?)
+	o = o or {}
+	for _, l in list do
+		B.tuftAt({ a = l[1], y = l[2], len = l[3], up = l[4] or 0, twist = l[5] or 0, w = l[6] or o.w or 0.26, t = o.t or 0.09,
+			depth = o.depth, name = o.name, cover = o.cover })
+	end
+end
+
+-- hair cropped close (a buzz cut, shaved sides): a cap a shade darker, over the whole head above
+-- its hairline (round the head's flat top, which a cap any closer would leave bare), and the back
+local function shaved(B: any, back: boolean?)
+	B.ell("Cap", Vector3.new(1.36, 1.0, 1.4), CFrame.new(0, 0.26, 0.08) * CFrame.Angles(math.rad(16), 0, 0), nil, B.shaved)
+	if back ~= false then
+		B.ell("Back", Vector3.new(1.3, 0.96, 1.24), CFrame.new(0, -0.06, 0.1), nil, B.shaved)
+	end
+end
+
+-- ── the styles ──
+-- (fringes: { a, y1, lean, w, y0 } each. Over the brows (11 to 33 degrees round) a point stops at
+-- 0.26 or higher; between them it may come lower)
+local F_EVEN = { { -42, 0.3, -5 }, { -21, 0.27, -2 }, { 0, 0.21, 0 }, { 21, 0.27, 2 }, { 42, 0.3, 5 } }
+local F_SWEPT = { { -46, 0.33, 14 }, { -26, 0.28, 14 }, { -6, 0.235, 14 }, { 14, 0.265, 14 }, { 34, 0.255, 16 } }
+local F_SPIKY = { { -44, 0.29, -14 }, { -22, 0.265, -8 }, { 0, 0.2, 6 }, { 22, 0.265, 10 }, { 44, 0.29, 16 } }
+local F_MESSY = { { -46, 0.27, -10 }, { -28, 0.265, 8 }, { -10, 0.22, -6 }, { 8, 0.23, 10 }, { 27, 0.27, -5 }, { 46, 0.29, 12 } }
+local F_PARTED = { { -48, 0.08, -16, 0.36, 0.58 }, { -24, 0.275, -14, 0.32 }, { 24, 0.275, 14, 0.32 }, { 48, 0.08, 16, 0.36, 0.58 } }
+local F_SHORT = { { -36, 0.33, -4 }, { -12, 0.3, 4 }, { 12, 0.3, -4 }, { 36, 0.33, 4 } }
+
+-- (a piece along a line, its Y from p0 to p1; `side` the way its X lies)
+local function along(p0: Vector3, p1: Vector3, side: Vector3?): CFrame
+	local y = (p1 - p0).Unit
+	local x = side or Vector3.xAxis
+	x = x - y * x:Dot(y)
+	x = if x.Magnitude > 1e-3 then x.Unit else (Vector3.zAxis - y * y.Z).Unit
+	return CFrame.fromMatrix((p0 + p1) / 2, x, y, x:Cross(y))
+end
+-- a stretched ball from p0 to p1, w wide (across `side`) and d deep
+local function span(B: any, name: string, p0: Vector3, p1: Vector3, w: number, d: number, cover: any, side: Vector3?): BasePart
+	local size = Vector3.new(w, (p1 - p0).Magnitude, d)
+	if cover == true then
+		return B.feature(name, size, along(p0, p1, side))
+	end
+	return B.ell(name, size, along(p0, p1, side), cover)
+end
+-- a point at the end of a feature: a wedge from `root` to `tip`, flat across `n`, hidden with the
+-- feature when the kit draws it
+local function point(B: any, of: string, root: Vector3, tip: Vector3, n: Vector3, w: number, t: number, hand: number?): BasePart
+	return B.tuft(of .. "Tip", root, tip, n, w, t, hand, "Hair" .. of)
+end
+-- a blunt-cut band of hair on the head: n straight panels round it from a0 to a1 degrees, from y0
+-- down to y1 (their lower edges level), `t` thick
+local function bluntBand(B: any, a0: number, a1: number, n: number, y0: number, y1: number, t: number)
+	for i = 1, n do
+		local a = a0 + (i - 0.5) * (a1 - a0) / n
+		local r = headRadius((y0 + y1) / 2)
+		local w = 2 * r * math.sin(math.rad(math.abs(a1 - a0) / n / 2)) + 0.05
+		local top = onHead(a, y0, 0.01)
+		local bot = onHead(a, y1, 0.012)
+		local mid = (top + bot) / 2
+		local up = (top - bot).Unit
+		local outward = Vector3.new(math.sin(math.rad(a)), 0, -math.cos(math.rad(a)))
+		local right = up:Cross(outward).Unit
+		local back = right:Cross(up)
+		B.block("Lock", Vector3.new(w, (top - bot).Magnitude, t), CFrame.fromMatrix(mid - back * (t / 2), right, up, back))
+	end
+end
+
+hairStyle("crop", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, F_EVEN)
+		frame(B, { y1 = -0.1 })
+		nape(B, {})
+		tufts(B, { { 170, 0.56, 0.2, 35, 20 } })
+	end,
+})
+hairStyle("buzz", {
+	build = function(B)
+		-- (cropped close all over, a shade darker)
+		shaved(B)
+	end,
+})
+hairStyle("pixie", {
+	build = function(B)
+		crown(B, { cap = Vector3.new(1.46, 0.84, 1.4) })
+		fringe(B, F_SWEPT)
+		frame(B, { y1 = 0.02, lean = 4 })
+		nape(B, { n = 3, y1 = -0.32, w = 0.32 })
+		tufts(B, { { 150, 0.55, 0.18, 30, -20 } })
+	end,
+})
+hairStyle("messy", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, F_MESSY)
+		frame(B, { y1 = -0.14, lean = -4 })
+		nape(B, { splay = 0.45 })
+		tufts(B, { { 140, 0.5, 0.2, 10, 30 }, { 190, 0.56, 0.22, 35, -10 }, { 235, 0.48, 0.2, 5, -30 } })
+	end,
+})
+hairStyle("shaggy", {
+	build = function(B)
+		crown(B, { cap = Vector3.new(1.5, 0.86, 1.44) })
+		fringe(B, { { -44, 0.25, -8 }, { -22, 0.26, 6 }, { 0, 0.2, -4 }, { 22, 0.26, 8 }, { 44, 0.25, 10 } }, { w = 0.36 })
+		frame(B, { y1 = -0.34, w = 0.3 })
+		for _, s in { -1, 1 } do
+			B.lock({ a = s * 104, y1 = -0.4, lean = s * -10, y0 = 0.4, w = 0.34, t = 0.08, rootOut = 0.12, out = 0.03, hand = s })
+		end
+		nape(B, { n = 5, spread = 22, y1 = -0.6, splay = 0.3 })
+		tufts(B, { { 175, 0.55, 0.18, 30, 15 } })
+	end,
+})
+hairStyle("wolf", {
+	build = function(B)
+		crown(B, { cap = Vector3.new(1.52, 0.9, 1.46), at = Vector3.new(0, 0.36, 0.09) })
+		fringe(B, F_SPIKY)
+		frame(B, { y1 = -0.26, lean = 2 })
+		-- (the back long and flicked out: a mullet's)
+		nape(B, { n = 5, spread = 24, y1 = -0.72, splay = 0.55, y0 = 0.3, w = 0.34 })
+		tufts(B, { { 120, 0.42, 0.24, -5, 20 }, { 180, 0.55, 0.24, 30, 0 }, { 240, 0.42, 0.24, -5, -20 } })
+	end,
+})
+hairStyle("spiky", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, F_SPIKY)
+		frame(B, { y1 = -0.08, lean = -6 })
+		-- (big spikes up and back: the kit draws them as its spikes)
+		for i, s in { { 150, 0.52, 0.5, 40 }, { 210, 0.52, 0.5, 40 }, { 180, 0.3, 0.46, 0 }, { 108, 0.46, 0.32, 34 }, { 252, 0.46, 0.32, 34 }, { 180, 0.6, 0.5, 70 } } do
+			B.tuftAt({ a = s[1], y = s[2], len = s[3], up = s[4], twist = (i % 2) * 40 - 20, w = 0.34, t = 0.14, depth = 0.0, name = "Spike" .. i, cover = false })
+		end
+	end,
+})
+hairStyle("mohawk", {
+	build = function(B)
+		shaved(B)
+		-- (the crest: a ridge from the brow to the nape, and spikes along it, flat across the head)
+		B.ell("Crest", Vector3.new(0.42, 0.56, 1.42), CFrame.new(0, 0.7, 0.06) * CFrame.Angles(math.rad(10), 0, 0))
+		for i, s in { { 0.6, -0.44, 0.92, -0.6 }, { 0.74, -0.18, 1.12, -0.24 }, { 0.76, 0.1, 1.14, 0.16 }, { 0.68, 0.38, 1.0, 0.56 }, { 0.42, 0.6, 0.56, 0.88 } } do
+			B.tuft("Spike" .. i, Vector3.new(0, s[1], s[2]), Vector3.new(0, s[3], s[4]), Vector3.xAxis, 0.34, 0.2, 1, false)
+		end
+	end,
+})
+hairStyle("slick", {
+	tied = true,
+	build = function(B)
+		crown(B, { cap = Vector3.new(1.42, 0.8, 1.42), at = Vector3.new(0, 0.33, 0.1), tilt = 20 })
+		-- (combed back: locks over the top toward the crown, and one loose over the brow)
+		for _, a in { -40, -14, 14, 40 } do
+			B.lock({ a = a, y1 = 0.56, lean = 0, y0 = 0.4, w = 0.32, t = 0.06, rootOut = 0.005, out = 0.1, hand = if a > 0 then 1 else -1 })
+		end
+		B.lock({ a = 14, y1 = 0.27, lean = -10, y0 = 0.5, w = 0.14, t = 0.05, rootOut = 0.03, out = 0.012 })
+		nape(B, { n = 3, y1 = -0.34, splay = 0.1 })
+	end,
+})
+hairStyle("pompadour", {
+	build = function(B)
+		crown(B, { cap = Vector3.new(1.4, 0.8, 1.42), at = Vector3.new(0, 0.32, 0.1), tilt = 16 })
+		-- (the quiff: swept up and back off the brow)
+		B.feature("Swoop", Vector3.new(1.0, 0.5, 0.86), CFrame.new(0, 0.62, -0.2) * CFrame.Angles(math.rad(-22), 0, 0))
+		for i, s in { { -22, 0.72, 0.34, 60, -20 }, { 0, 0.78, 0.38, 70, 0 }, { 22, 0.72, 0.34, 60, 20 } } do
+			local root = Vector3.new(math.sin(math.rad(s[1])) * 0.36, s[2], -0.36)
+			local dir = Vector3.new(math.sin(math.rad(s[5])) * 0.2, math.sin(math.rad(s[4])), math.cos(math.rad(s[4])) * 0.6).Unit
+			point(B, "Swoop", root, root + dir * s[3], Vector3.xAxis, 0.3, 0.1)
+		end
+		frame(B, { y1 = 0.0, w = 0.24 })
+		nape(B, { n = 3, y1 = -0.36 })
+	end,
+})
+hairStyle("undercut", {
+	build = function(B)
+		-- (shaved close at the sides and the back, a shade darker; the top long and swept over)
+		shaved(B)
+		B.feature("Swoop", Vector3.new(1.06, 0.4, 1.36), CFrame.new(0.05, 0.6, 0.04) * CFrame.Angles(math.rad(8), 0, math.rad(-6)))
+		locks(B, { { -40, 0.33, 18 }, { -18, 0.27, 18 }, { 4, 0.25, 20 }, { 26, 0.29, 22 } }, { y0 = 0.62, w = 0.36, t = 0.08, ro = 0.08, to = 0.02, hand = 1 })
+	end,
+})
+hairStyle("sidecut", {
+	build = function(B)
+		-- (one side shaved, a shade darker; the rest long and swept to the other)
+		shaved(B, false)
+		B.ell("Swoop", Vector3.new(1.18, 0.86, 1.44), CFrame.new(0.14, 0.36, 0.08) * CFrame.Angles(math.rad(12), 0, math.rad(-8)))
+		B.ell("Back", Vector3.new(1.0, 1.0, 1.2), CFrame.new(0.2, -0.02, 0.12))
+		locks(B, { { -24, 0.29, 20 }, { -4, 0.25, 22 }, { 18, 0.27, 22 }, { 40, 0.2, 18 } }, { y0 = 0.6, w = 0.36, t = 0.08, ro = 0.06, to = 0.014, hand = 1 })
+		B.lock({ a = 62, y1 = -0.3, lean = -8, y0 = 0.45, w = 0.3, t = 0.08, rootOut = 0.1, out = 0.012, hand = -1 })
+		nape(B, { n = 3, y1 = -0.45, spread = 26, splay = 0.2 })
+	end,
+})
+hairStyle("sideswept", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, { { -46, 0.33, 16 }, { -28, 0.29, 18 }, { -10, 0.25, 18 }, { 8, 0.255, 18 }, { 26, 0.26, 18 }, { 44, 0.14, 14 } }, { hand = 1 })
+		frame(B, { y1 = -0.18 })
+		nape(B, { n = 3, y1 = -0.42 })
+		tufts(B, { { 200, 0.55, 0.18, 30, 10 } })
+	end,
+})
+hairStyle("curtain", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, F_PARTED)
+		frame(B, { y1 = -0.34, a = 66, lean = 8 })
+		nape(B, { n = 4, y1 = -0.6, splay = 0.15 })
+	end,
+})
+hairStyle("bob", {
+	build = function(B)
+		crown(B, { cap = Vector3.new(1.5, 0.86, 1.44) })
+		bluntBand(B, -50, 50, 3, 0.5, 0.27, 0.07)
+		for _, s in { -1, 1 } do
+			B.feature(if s < 0 then "SideL" else "SideR", Vector3.new(0.3, 1.0, 0.98), CFrame.new(s * 0.58, -0.02, 0.12) * CFrame.Angles(0, 0, math.rad(s * 6)))
+		end
+		B.ell("Back", Vector3.new(1.36, 1.1, 1.3), CFrame.new(0, -0.06, 0.1), nil, B.under)
+		frame(B, { y1 = -0.46, a = 58, lean = 6, w = 0.3, ro = 0.08 })
+		nape(B, { n = 3, y1 = -0.54, y0 = 0.2, splay = 0.05 })
+	end,
+})
+hairStyle("hime", {
+	build = function(B)
+		crown(B, { back = Vector3.new(1.38, 1.2, 1.3), backAt = Vector3.new(0, -0.06, 0.1) })
+		-- (cut straight across: the fringe at the brow, the side locks at the cheek, the back at the waist)
+		bluntBand(B, -48, 48, 3, 0.52, 0.265, 0.07)
+		bluntBand(B, -70, -52, 1, 0.42, -0.4, 0.06)
+		bluntBand(B, 52, 70, 1, 0.42, -0.4, 0.06)
+		-- (the fall down the back, rounded over the shoulders, its ends cut straight in three panels)
+		B.feature("Fall", Vector3.new(1.32, 1.7, 0.34), CFrame.new(0, -0.36, 0.6))
+		for _, a in { 152, 180, 208 } do
+			local r = 0.64
+			local cf = CFrame.new(r * math.sin(math.rad(a)), -0.98, -r * math.cos(math.rad(a))) * CFrame.Angles(0, -math.rad(a), 0)
+			B.block("FallEnd", Vector3.new(0.46, 0.56, 0.16), cf, "HairFall")
+		end
+	end,
+})
+hairStyle("long", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, F_EVEN)
+		-- (in front of the shoulders, the locks from the temples; behind, the fall down the back, in
+		-- three long locks)
+		for _, s in { -1, 1 } do
+			local root = onHead(s * 64, 0.3, 0.06)
+			local tip = Vector3.new(s * 0.62, -1.05, -0.62)
+			B.wedge("Lock", root, tip, Vector3.new(s * 0.5, 0, -1).Unit, 0.3, 0.08, -s, 0, "HairShell")
+		end
+		B.feature("Fall", Vector3.new(1.24, 1.9, 0.26), CFrame.new(0, -0.48, 0.66))
+		for i = -1, 1 do
+			B.wedge("FallLock", Vector3.new(i * 0.36, 0.3, 0.7), Vector3.new(i * 0.44, if i == 0 then -1.62 else -1.46, 0.8), Vector3.zAxis, 0.52, 0.09,
+				if i < 0 then 1 else -1, 0, "HairFall")
+		end
+	end,
+})
+hairStyle("wavy", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, F_PARTED)
+		-- (in front of the shoulders, two waves each side; behind, the fall and its curls)
+		for _, s in { -1, 1 } do
+			span(B, "Wave", (onHead(s * 66, 0.2, 0.04)), Vector3.new(s * 0.7, -0.4, -0.42), 0.3, 0.28)
+			span(B, "Wave", Vector3.new(s * 0.7, -0.36, -0.42), Vector3.new(s * 0.6, -0.95, -0.62), 0.32, 0.26)
+		end
+		B.feature("Fall", Vector3.new(1.4, 1.8, 0.36), CFrame.new(0, -0.4, 0.68))
+		for _, s in { -1, 1 } do
+			B.ball("Curl", 0.5, Vector3.new(s * 0.42, -1.25, 0.7))
+		end
+		B.ball("Curl", 0.46, Vector3.new(0, -1.35, 0.72))
+	end,
+})
+hairStyle("ponytail", {
+	tied = true,
+	build = function(B)
+		crown(B, { tilt = 16 })
+		fringe(B, F_EVEN)
+		frame(B, { y1 = -0.06, w = 0.24 })
+		-- (tied at the nape and hanging down the back)
+		B.ball("Tie", 0.26, Vector3.new(0, -0.22, 0.66))
+		B.feature("Tail", Vector3.new(0.4, 1.0, 0.34), CFrame.new(0, -0.78, 0.78) * CFrame.Angles(math.rad(-6), 0, 0))
+		point(B, "Tail", Vector3.new(0, -1.15, 0.8), Vector3.new(0.04, -1.5, 0.8), Vector3.new(0, 0, 1), 0.34, 0.12)
+	end,
+})
+hairStyle("ponytail_high", {
+	tied = true,
+	build = function(B)
+		crown(B, { tilt = 16 })
+		fringe(B, F_EVEN)
+		frame(B, { y1 = -0.06, w = 0.24 })
+		-- (tied high at the back of the crown, the tail arcing out and down)
+		B.ball("Tie", 0.28, Vector3.new(0, 0.46, 0.62))
+		B.feature("Tail", Vector3.new(0.46, 0.7, 0.42), CFrame.new(0, 0.28, 0.9) * CFrame.Angles(math.rad(-40), 0, 0))
+		span(B, "TailEnd", Vector3.new(0, 0.12, 1.02), Vector3.new(0, -0.62, 1.0), 0.4, 0.34, "HairTail")
+		point(B, "Tail", Vector3.new(0, -0.5, 1.0), Vector3.new(0.05, -0.95, 0.96), Vector3.new(0, 0, 1), 0.34, 0.12)
+	end,
+})
+hairStyle("bun", {
+	tied = true,
+	build = function(B)
+		crown(B, { tilt = 16 })
+		fringe(B, F_SHORT, { y0 = 0.54 })
+		frame(B, { y1 = 0.0, w = 0.22 })
+		B.ball("Bun", 0.62, Vector3.new(0, 0.5, 0.56))
+		B.ball("Tie", 0.36, Vector3.new(0, 0.42, 0.42))
+	end,
+})
+hairStyle("topknot", {
+	tied = true,
+	build = function(B)
+		-- (the sides shaved close, a shade darker; the rest drawn up into a knot on the crown)
+		shaved(B)
+		B.ell("Top", Vector3.new(1.04, 0.5, 1.16), CFrame.new(0, 0.5, 0.06))
+		B.ball("Bun", 0.46, Vector3.new(0, 0.9, 0.12))
+		B.feature("Tie", Vector3.new(0.34, 0.16, 0.34), CFrame.new(0, 0.72, 0.1))
+	end,
+})
+hairStyle("twin_buns", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, F_EVEN)
+		frame(B, { y1 = -0.2 })
+		for _, s in { -1, 1 } do
+			B.ball("Bun", 0.58, Vector3.new(s * 0.42, 0.8, 0.14))
+		end
+		nape(B, { n = 3, y1 = -0.4 })
+	end,
+})
+hairStyle("braid", {
+	tied = true,
+	build = function(B)
+		crown(B, { tilt = 16 })
+		fringe(B, F_EVEN)
+		frame(B, { y1 = -0.1, w = 0.24 })
+		-- (one braid down the back: its knots alternate side to side, smaller as it goes)
+		B.ball("Tie", 0.26, Vector3.new(0, -0.24, 0.68))
+		for i = 0, 4 do
+			local d = 0.32 - i * 0.025
+			B.feature("Braid", Vector3.new(d * 1.1, d * 1.05, d), CFrame.new((i % 2 * 2 - 1) * 0.04, -0.46 - i * 0.24, 0.74) * CFrame.Angles(0, 0, math.rad((i % 2 * 2 - 1) * 20)))
+		end
+		point(B, "Braid", Vector3.new(0, -1.5, 0.74), Vector3.new(0.02, -1.8, 0.74), Vector3.new(0, 0, 1), 0.24, 0.1)
+	end,
+})
+hairStyle("twintails", {
+	build = function(B)
+		crown(B, {})
+		fringe(B, F_EVEN)
+		frame(B, { y1 = -0.16, w = 0.24 })
+		for _, s in { -1, 1 } do
+			B.ball("Tie", 0.26, Vector3.new(s * 0.62, 0.34, 0.26))
+			local top, bot = Vector3.new(s * 0.78, 0.24, 0.36), Vector3.new(s * 0.86, -0.95, 0.66)
+			B.feature("Twin", Vector3.new(0.38, (bot - top).Magnitude, 0.34), along(top, bot))
+			point(B, "Twin", bot + (top - bot).Unit * 0.12, bot + (bot - top).Unit * 0.32, Vector3.new(0, 0, 1), 0.3, 0.1)
+		end
+	end,
+})
+hairStyle("curls", {
+	build = function(B)
+		crown(B, {})
+		-- (curls all over: balls round the crown, the sides and the back, and over the brow)
+		local i = 0
+		for _, c in { { 0, 0.42, 0.3 }, { -28, 0.38, 0.28 }, { 28, 0.38, 0.28 }, { -60, 0.3, 0.34 }, { 60, 0.3, 0.34 }, { -100, 0.1, 0.38 }, { 100, 0.1, 0.38 },
+			{ -145, 0.15, 0.4 }, { 145, 0.15, 0.4 }, { 180, 0.05, 0.4 }, { -40, 0.6, 0.36 }, { 40, 0.6, 0.36 }, { 180, 0.5, 0.42 } } do
+			i += 1
+			B.ball("Curl", c[3], (onHead(c[1], c[2], c[3] * 0.25)))
+		end
+	end,
+})
+hairStyle("afro", {
+	build = function(B)
+		-- (a round cloud of curls: a big ball over the head, and curls round its outline, half in it)
+		-- (round to the ears at the sides, framing the face)
+		local at = Vector3.new(0, 0.52, 0.16)
+		B.ell("Cap", Vector3.new(1.84, 1.28, 1.72), CFrame.new(at) * CFrame.Angles(math.rad(10), 0, 0))
+		B.ell("Back", Vector3.new(1.7, 1.2, 1.42), CFrame.new(0, 0.04, 0.2), nil, B.under)
+		for _, c in { { 62, 0 }, { 34, -38 }, { 34, 38 }, { 8, -72 }, { 8, 72 }, { -30, -100 }, { -30, 100 }, { 18, -136 }, { 18, 136 }, { -16, 180 }, { 40, 180 }, { 70, 120 }, { 70, -120 } } do
+			local la, lo = math.rad(c[1]), math.rad(c[2])
+			B.ball("Curl", 0.5, at + Vector3.new(math.cos(la) * math.sin(lo) * 0.92, math.sin(la) * 0.64, -math.cos(la) * math.cos(lo) * 0.86) * 0.76)
+		end
+	end,
+})
+hairStyle("locs", {
+	build = function(B)
+		crown(B, {})
+		-- (locs hanging round the head to the shoulders, and a few over the brow's sides)
+		for _, a in { -62, -88, -115, -142, 180, 142, 115, 88, 62 } do
+			local root = onHead(a, 0.28, 0.06)
+			local tip = onHead(a, -0.5, 0.18)
+			span(B, "Tail", root, tip, 0.18, 0.18, true)
+		end
+		locks(B, { { -38, 0.27, -8 }, { -12, 0.3, -4 }, { 12, 0.3, 4 }, { 38, 0.27, 8 } }, { y0 = 0.56, w = 0.2, t = 0.09, ro = 0.03, to = 0.014 })
+	end,
+})
+
 local function blockHair(model: Model, head: BasePart, style: string, color: Color3, kitRole: string?)
 	if style == "none" then
 		return
 	end
-	local H = HEAD / 2
-	local function hp(name, size, offset, shapeType)
-		local p = shell(model, head, "Hair" .. name, size, offset, color, Enum.Material.SmoothPlastic, shapeType)
-		if kitRole then
-			-- (a sculpted haircut of the kit's own: every block piece stands in for it)
-			p:SetAttribute("CoveredBy", "HairShell")
-		end
-		return p
-	end
+	local def = BLOCK_STYLES[style] or BLOCK_STYLES.crop
 	-- (with the mesh kit, a whole sculpted haircut: tools/blender/kit.py hair_shell_mesh, or one of
-	-- the kit's own styles (kitRole: Looks.HAIR's kit); the cap, the back and the fringe stand in
-	-- for it as parts)
-	local tied = style == "ponytail" or style == "bun" or style == "braid" or style == "slick"
+	-- the kit's own styles (kitRole: Looks.HAIR's kit); the block pieces stand in for it as parts)
+	local tied = def.tied == true
 	local box = (kitRole and R6Rig.HAIR[kitRole]) or (if tied then R6Rig.HAIR.tied else R6Rig.HAIR.shell)
 	local hairShell = newPart({ Name = "HairShell", Size = box.size, Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1, CFrame = head.CFrame * CFrame.new(box.centre) })
 	hairShell:SetAttribute("KitOnly", true)
@@ -570,80 +1054,83 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 	hw.Part1 = hairShell
 	hw.Parent = hairShell
 	hairShell.Parent = model
-	-- every style has a cap (set up and back enough that its front stops above the brows)
-	covered(hp("Cap", Vector3.new(HEAD + 0.16, 0.86, HEAD + 0.18), CFrame.new(0, 0.34, 0.07)), "HairShell")
-	covered(hp("Back", Vector3.new(HEAD + 0.12, 0.92, 0.74), CFrame.new(0, 0.04, 0.27)), "HairShell")
-	if style == "messy" or style == "spiky" then
-		for i = -2, 2 do
-			hp("Spike" .. i, Vector3.new(0.3, if style == "spiky" then 0.72 else 0.56, 0.32), CFrame.new(i * 0.22, H + 0.02, 0.08 + math.abs(i) * 0.03) * CFrame.Angles(math.rad(28 + (i % 2) * 8), 0, math.rad(-i * 16)))
+	-- (a piece in the head's space; `cover`: what it stands in for with the kit: the sculpted hair,
+	-- or for a feature's detail the feature; nil for a feature, which the kit draws by its name)
+	local function piece(class: string, name: string, size: Vector3, cf: CFrame, cover: string?, tint: Color3?): BasePart
+		local p = Instance.new(class) :: BasePart
+		p.Name = "Hair" .. name
+		p.Size = size
+		p.Color = tint or color
+		p.Material = Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.CastShadow = false, false, false, true, true
+		p.CFrame = head.CFrame * cf
+		local by = if kitRole then "HairShell" else cover
+		if by then
+			p:SetAttribute("CoveredBy", by)
 		end
-	elseif style == "long" or style == "bob" then
-		local len = if style == "long" then 1.6 else 0.8
-		hp("SideL", Vector3.new(0.36, len, HEAD * 0.72), CFrame.new(-H + 0.06, H - len / 2 - 0.05, 0.12))
-		hp("SideR", Vector3.new(0.36, len, HEAD * 0.72), CFrame.new(H - 0.06, H - len / 2 - 0.05, 0.12))
-		hp("Fall", Vector3.new(HEAD + 0.06, len, 0.46), CFrame.new(0, H - len / 2 - 0.05, H - 0.08))
-		covered(hp("Fringe", Vector3.new(HEAD + 0.08, 0.2, 0.14), CFrame.new(0, H - 0.18, -H - 0.02)), "HairShell")
-	elseif style == "ponytail" then
-		hp("Tie", Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, H - 0.1, H + 0.12), Enum.PartType.Ball)
-		hp("Tail", Vector3.new(0.28, 1.2, 0.28), CFrame.new(0, H - 0.75, H + 0.24))
-	elseif style == "bun" then
-		hp("Bun", Vector3.new(0.6, 0.6, 0.6), CFrame.new(0, H + 0.2, H * 0.4), Enum.PartType.Ball)
-	elseif style == "braid" then
-		for i = 0, 3 do
-			hp("Braid" .. i, Vector3.new(0.3, 0.3, 0.3), CFrame.new(0, H - 0.5 - i * 0.3, H + 0.16), Enum.PartType.Ball)
-		end
-	elseif style == "twintails" then
-		for _, s in { -1, 1 } do
-			hp("Twin" .. s, Vector3.new(0.3, 1.1, 0.3), CFrame.new(s * (H + 0.18), H - 0.7, 0.1))
-		end
-	elseif style == "curls" then
-		for i = 0, 6 do
-			local a = i / 7 * math.pi * 2
-			hp("Curl" .. i, Vector3.new(0.42, 0.42, 0.42), CFrame.new(math.cos(a) * 0.5, H + 0.02, math.sin(a) * 0.5), Enum.PartType.Ball)
-		end
-	elseif style == "sidecut" or style == "slick" then
-		hp("Swoop", Vector3.new(HEAD * 0.78, 0.46, HEAD + 0.14), CFrame.new(if style == "sidecut" then 0.16 else 0, H - 0.02, 0) * CFrame.Angles(0, 0, math.rad(-6)))
-	elseif style == "crop" then
-		covered(hp("Fringe", Vector3.new(HEAD + 0.06, 0.16, 0.12), CFrame.new(0, H - 0.12, -H - 0.02)), "HairShell")
+		local w = Instance.new("WeldConstraint")
+		w.Part0 = head
+		w.Part1 = p
+		w.Parent = p
+		p.Parent = model
+		return p
 	end
-	-- (as parts: every block a soft round lock; and over the brow a jagged fringe of wedges)
-	for _, c in model:GetChildren() do
-		if c:IsA("Part") and c.Shape == Enum.PartType.Block and string.sub(c.Name, 1, 4) == "Hair" and c.Name ~= "HairShell" and c.Transparency == 0 then
-			local sm = Instance.new("SpecialMesh")
-			sm.MeshType = Enum.MeshType.Sphere
-			sm.Scale = if c.Name == "HairFringe" then Vector3.new(1, 1.4, 1.2) else Vector3.one
-			sm.Parent = c
-		end
+	local function coverOf(cover: any): string?
+		return if cover == false then nil elseif cover == nil then "HairShell" else cover
 	end
-	local jag = ({ crop = 5, messy = 5, spiky = 4, long = 6, bob = 6, sidecut = 4, curls = 0 })[style]
-	if jag and jag > 0 then
-		local R = HEAD / 2
-		for k = 1, jag do
-			local x = -0.5 + (k - 0.5) / jag
-			-- (short enough to stop above the brows: the lowest ends at 0.25)
-			local len = 0.09 + 0.03 * ((k * 7) % 3)
-			local a = math.asin(math.clamp(x / R, -0.95, 0.95))
-			local z = -math.sqrt(math.max(0, R * R - x * x)) - 0.045
-			-- (a lock: a soft spindle hanging from the hairline toward the brow, each leaning its way)
-			local lock = Instance.new("Part")
-			lock.Name = "HairLock"
-			lock.Size = Vector3.new(1 / jag + 0.1, len + 0.08, 0.16)
-			lock.Color = color
-			lock.Material = Enum.Material.SmoothPlastic
-			lock.CanCollide, lock.CanTouch, lock.CanQuery, lock.Massless = false, false, false, true
-			local lean = if style == "sidecut" then 18 else ((k % 2) * 2 - 1) * 9 + x * 14
-			lock.CFrame = head.CFrame * CFrame.new(x, 0.44 - len / 2, z) * CFrame.Angles(0, -a, 0) * CFrame.Angles(math.rad(-8), 0, math.rad(lean))
-			local lm = Instance.new("SpecialMesh")
-			lm.MeshType = Enum.MeshType.Sphere
-			lm.Parent = lock
-			lock:SetAttribute("CoveredBy", "HairShell")
-			local w = Instance.new("WeldConstraint")
-			w.Part0 = head
-			w.Part1 = lock
-			w.Parent = lock
-			lock.Parent = model
-		end
+	local function sphere(p: BasePart): BasePart
+		local sm = Instance.new("SpecialMesh")
+		sm.MeshType = Enum.MeshType.Sphere
+		sm.Parent = p
+		return p
 	end
+	-- (the layers underneath a shade darker, and hair shaved close darker still: over pale hair, a
+	-- touch of the skin under it would show, so it's greyed toward a mid tone)
+	local B: any = { color = color, under = shade(color, 0.84), shaved = shade(color, 0.7):Lerp(Color3.fromRGB(96, 84, 76), 0.25) }
+	-- (a ball stretched to its box, standing in for the sculpted hair)
+	function B.ell(name: string, size: Vector3, cf: CFrame, cover: string?, tint: Color3?): BasePart
+		return sphere(piece("Part", name, size, cf, coverOf(cover), tint))
+	end
+	-- (a feature, a ball stretched to its box: the kit draws it by its name)
+	function B.feature(name: string, size: Vector3, cf: CFrame, tint: Color3?): BasePart
+		return sphere(piece("Part", name, size, cf, nil, tint))
+	end
+	function B.ball(name: string, d: number, pos: Vector3, cover: string?, tint: Color3?): BasePart
+		local p = piece("Part", name, Vector3.new(d, d, d), CFrame.new(pos), cover, tint) :: Part
+		p.Shape = Enum.PartType.Ball
+		return p
+	end
+	function B.block(name: string, size: Vector3, cf: CFrame, cover: string?, tint: Color3?): BasePart
+		return piece("Part", name, size, cf, coverOf(cover), tint)
+	end
+	function B.wedge(name: string, root: Vector3, tip: Vector3, n: Vector3, w: number, t: number, hand: number, lift: number, cover: string?, tint: Color3?): BasePart
+		local size, cf = lockFrame(root, tip, n, w, t, hand, lift)
+		return piece("WedgePart", name, size, cf, cover, tint)
+	end
+	-- a lock lying on the head: its root at (a - lean, y0), its point at (a, y1)
+	function B.lock(o: any): BasePart
+		local root, n0 = onHead(o.a - (o.lean or 0), o.y0, o.rootOut or 0.02)
+		local tip, n1 = onHead(o.a, o.y1, o.out or 0.01)
+		return B.wedge(o.name or "Lock", root, tip, (n0 + n1).Unit, o.w or 0.28, o.t or 0.07, o.hand or 1, 0, coverOf(o.cover), o.tint)
+	end
+	-- a tuft standing out of the hair at (a, y) on the head (see tufts)
+	function B.tuftAt(o: any): BasePart
+		local root, n = onHead(o.a, o.y, o.depth or 0.04)
+		local side = Vector3.yAxis:Cross(n)
+		side = if side.Magnitude > 1e-3 then side.Unit else Vector3.xAxis
+		local upward = n:Cross(side).Unit
+		local up, tw = math.rad(o.up or 0), math.rad(o.twist or 0)
+		local dir = n * math.cos(up) + upward * math.sin(up)
+		local flat = side * math.cos(tw) + dir:Cross(side) * math.sin(tw)
+		return B.tuft(o.name or "Lock", root, root + dir * o.len, dir:Cross(flat), o.w or 0.26, o.t or 0.09, o.hand, o.cover)
+	end
+	-- a tuft standing out of the hair: from `root` toward `tip` (head space), flat across `n`
+	function B.tuft(name: string, root: Vector3, tip: Vector3, n: Vector3, w: number, t: number, hand: number?, cover: string?, tint: Color3?): BasePart
+		return B.wedge(name, root, tip, n, w, t, hand or 1, 0.5, coverOf(cover), tint)
+	end
+	def.build(B)
 end
 R6Rig.blockHair = blockHair
 
@@ -718,12 +1205,6 @@ local function fitAs(p: BasePart, kind: string?, with: string?): BasePart
 		p:SetAttribute("FitWith", with)
 	end
 	return p
-end
--- the round head's radius at a height (round about Y, its top and bottom rounded off)
-local function headRadius(y: number): number
-	local R = HEAD / 2
-	local t = math.min(1, math.abs(y) / R)
-	return R * (1 - t ^ (2 / 0.45)) ^ (0.45 / 2)
 end
 -- a piece on the round face: `u` along the head's curve from the middle of the face (+ toward the
 -- right, as R6Rig.FACE), at height y, its middle `out` off the head, turned to face out from it
@@ -3423,12 +3904,53 @@ local function auraOn(model: Model, parts: any, look: any, rank: number?)
 end
 
 -- ── hair accessories ───────────────────────────────────────────────────────
+--[[ Catalog hair is made for the classic head: a 2 x 1 x 1 part whose head mesh (scale 1.25) draws
+	it 1.25 across and 1.25 tall, its HairAttachment and HatAttachment 0.6 up from its middle and its
+	FaceFrontAttachment 0.6 in front. The round head here is drawn the same size (a 1.25 part, the
+	head mesh at scale 1: R6Rig.headScale is 1) and has its attachments where the classic one has
+	them, so a catalog haircut sits on it as it was made to. A head of another size scales the hair
+	with it, about the attachment (its mesh, and its attachments' offsets).
+	A dye tints the hair, its texture kept: a SpecialMesh's VertexColor and a SurfaceAppearance's
+	Color multiply its texture by the dye. A MeshPart with only a TextureID can't be tinted (its
+	colour shows only where the texture is clear): that one is flattened to the dye. "natural"
+	leaves the hair as it is. ]]
+
+-- the head's size against the classic one's (1.25 across, as its head mesh draws it)
+local function headScale(head: BasePart): number
+	local sm = head:FindFirstChildOfClass("SpecialMesh")
+	if sm and sm.MeshType == Enum.MeshType.Head then
+		return math.min(head.Size.X, head.Size.Z) * sm.Scale.X / 1.25
+	end
+	return math.min(head.Size.X, head.Size.Z) / 1.25
+end
+R6Rig.headScale = headScale
+
 -- put an accessory on by its attachment (works on any rig, server or client)
 function R6Rig.wearHair(model: Model, accessory: Instance, dye: string?)
 	local handle = accessory:FindFirstChild("Handle")
 	if not handle or not handle:IsA("BasePart") then
 		accessory:Destroy()
 		return false
+	end
+	-- (scaled to the head, once: its mesh and its attachments' offsets)
+	local head = model:FindFirstChild("Head")
+	local k = if head and head:IsA("BasePart") then headScale(head) else 1
+	if math.abs(k - 1) > 1e-3 and accessory:GetAttribute("FitScale") == nil then
+		accessory:SetAttribute("FitScale", k)
+		for _, d in handle:GetDescendants() do
+			if d:IsA("SpecialMesh") then
+				d.Scale *= k
+				d.Offset *= k
+			end
+		end
+		handle.Size *= k
+		for _, att in handle:GetChildren() do
+			if att:IsA("Attachment") then
+				local cf = att.CFrame
+				att.Position *= k
+				att.CFrame = cf.Rotation + cf.Position * k
+			end
+		end
 	end
 	local fit: Attachment? = nil
 	for _, a in handle:GetChildren() do
@@ -3437,7 +3959,8 @@ function R6Rig.wearHair(model: Model, accessory: Instance, dye: string?)
 			if target and target:IsA("Attachment") and target.Parent ~= handle then
 				fit = a
 				local part = target.Parent :: BasePart
-				handle.CFrame = target.WorldCFrame * a.CFrame:Inverse()
+				-- (target.WorldCFrame, as the rig's part has it)
+				handle.CFrame = part.CFrame * target.CFrame * a.CFrame:Inverse()
 				handle.Anchored = false
 				handle.CanCollide = false
 				handle.Massless = true
@@ -3459,16 +3982,25 @@ function R6Rig.wearHair(model: Model, accessory: Instance, dye: string?)
 	local color = Looks.color("HAIR_DYES", dye)
 	if color then
 		local c = c3(color)
+		local textured = false
 		for _, d in handle:GetDescendants() do
-			if d:IsA("SurfaceAppearance") then
-				d:Destroy()
-			elseif d:IsA("SpecialMesh") then
-				d.TextureId = ""
-				d.VertexColor = Vector3.new(1, 1, 1)
+			if d:IsA("SpecialMesh") then
+				-- (its texture tinted by the dye; with none, the part's colour shows: the dye)
+				textured = textured or d.TextureId ~= ""
+				d.VertexColor = if d.TextureId ~= "" then Vector3.new(c.R, c.G, c.B) else Vector3.one
+			elseif d:IsA("SurfaceAppearance") then
+				textured = true
+				d.Color = c
 			end
 		end
-		if handle:IsA("MeshPart") then
-			handle.TextureID = ""
+		if handle:IsA("MeshPart") and not textured then
+			-- (a mesh part's own texture can't be tinted: flattened to the dye)
+			local ok, tex = pcall(function()
+				return (handle :: MeshPart).TextureID
+			end)
+			if ok and tex ~= "" then
+				(handle :: MeshPart).TextureID = ""
+			end
 		end
 		handle.Color = c
 	end
@@ -3827,7 +4359,7 @@ local function headBox(head: BasePart, p: BasePart): (Vector3, Vector3)
 	return rel.Position - e, rel.Position + e
 end
 
--- the block hair pieces' shape (each one a ball in its box, in the head's space): how far out they
+-- the block hair pieces' shape (each one its shape in its box, R6Rig.pieceShape, in the head's space): how far out they
 -- reach in each thin band up the head and each quarter (r), and to each side in the side band (x),
 -- and how high in each thin ring out from the axis (t). Their surface is walked down its meridians
 -- and each step counted in every band and ring it crosses, so a thin band (a visor's rim) can't
@@ -3888,6 +4420,67 @@ for role, f in R6Rig.PIECE_FIT do
 	rows[14] = top
 	SHAPE[role] = rows
 end
+-- a block hair piece's shape in its box, as drawn: "ball" (a ball, or one stretched to its box by
+-- its SpecialMesh), "box", "wedge" (a WedgePart: its slope down toward -Z) or "cyl" (along X); and
+-- its half size
+local function pieceShape(p: BasePart): (string, Vector3)
+	local h = p.Size / 2
+	if p:IsA("WedgePart") then
+		return "wedge", h
+	elseif p:IsA("Part") then
+		local shape = (p :: Part).Shape
+		if shape == Enum.PartType.Ball then
+			local d = math.min(h.X, h.Y, h.Z)
+			return "ball", Vector3.new(d, d, d)
+		elseif shape == Enum.PartType.Cylinder then
+			local d = math.min(h.Y, h.Z)
+			return "cyl", Vector3.new(h.X, d, d)
+		end
+	end
+	local sm = p:FindFirstChildOfClass("SpecialMesh")
+	if sm then
+		h = h * sm.Scale
+		if sm.MeshType == Enum.MeshType.Wedge then
+			return "wedge", h
+		elseif sm.MeshType == Enum.MeshType.Brick then
+			return "box", h
+		end
+		return "ball", h
+	end
+	return "box", h
+end
+R6Rig.pieceShape = pieceShape
+-- (points round each shape, as BALL's: 13 rows up it (a cylinder's, along it), each 16 round, and
+-- the middle of a box's top, a wedge's ridge and a cylinder's ends)
+local ROWS: { [string]: { { number } } } = { ball = BALL, box = {}, wedge = {}, cyl = {} }
+do
+	local function flat(x: number, y: number, z: number): { number }
+		local row = {}
+		for _ = 1, 16 do
+			table.insert(row, x)
+			table.insert(row, y)
+			table.insert(row, z)
+		end
+		return row
+	end
+	for la = 0, 12 do
+		local v = -1 + la / 6
+		local box, wedge, cyl = {}, {}, {}
+		for k = 1, 16 do
+			local lo = math.rad(k * 22.5)
+			local c, sn = math.cos(lo), math.sin(lo)
+			local m = math.max(math.abs(c), math.abs(sn))
+			-- (round the square at this height; the wedge's is the part of it behind its slope)
+			table.move({ c / m, v, sn / m }, 1, 3, #box + 1, box)
+			table.move({ c / m, v, (1 + v) / 2 + sn / m * (1 - v) / 2 }, 1, 3, #wedge + 1, wedge)
+			table.move({ v, c, sn }, 1, 3, #cyl + 1, cyl)
+		end
+		ROWS.box[la + 1], ROWS.wedge[la + 1], ROWS.cyl[la + 2] = box, wedge, cyl
+	end
+	ROWS.box[14] = flat(0, 1, 0)
+	ROWS.wedge[14] = flat(0, 1, 1)
+	ROWS.cyl[1], ROWS.cyl[15] = flat(-1, 0, 0), flat(1, 0, 0)
+end
 local function piecesOf(head: BasePart, parts: { BasePart }, kit: boolean?): Pieces
 	local pp: Pieces = { r = table.create(PBN * 4, 0), t = table.create(PRN, -9), x = table.create(PBN * 2, 0) }
 	local r, t, x = pp.r, pp.t, pp.x
@@ -3898,16 +4491,11 @@ local function piecesOf(head: BasePart, parts: { BasePart }, kit: boolean?): Pie
 		local rel = head.CFrame:ToObjectSpace(p.CFrame)
 		local h = p.Size / 2
 		local role = kit and MeshLibrary.roleOf(p)
-		local rows = role and SHAPE[role] or BALL
-		if rows == BALL then
-			if p:IsA("Part") and p.Shape == Enum.PartType.Ball then
-				local d = math.min(h.X, h.Y, h.Z)
-				h = Vector3.new(d, d, d)
-			end
-			local sm = p:FindFirstChildOfClass("SpecialMesh")
-			if sm then
-				h = h * sm.Scale
-			end
+		local rows = role and SHAPE[role]
+		if not rows then
+			local kind
+			kind, h = pieceShape(p)
+			rows = ROWS[kind]
 		end
 		local x0, y0, z0, r00, r01, r02, r10, r11, r12, r20, r21, r22 = rel:GetComponents()
 		local hx, hy, hz = h.X, h.Y, h.Z
@@ -3975,13 +4563,13 @@ end
 
 -- the hair as the fit sees it: the sculpted cut's shape (moved: a, c) and the block pieces'
 type Hair = { prof: any?, a: number, c: number, pp: Pieces? }
--- (the block pieces that show: with the kit, those the sculpted shell doesn't stand for, which the
--- kit draws; without it, those that aren't hidden)
+-- (the block pieces that show: with the kit, those no mesh stands for (the sculpted shell, or a
+-- feature's), which the kit draws; without it, those that aren't hidden)
 local function hairPieces(model: Model, kit: boolean): { BasePart }
 	local out = {}
 	for _, c in model:GetChildren() do
-		if c:IsA("Part") and string.sub(c.Name, 1, 4) == "Hair" and c.Name ~= "HairShell" and c:GetAttribute("HatFit") == nil
-			and c:GetAttribute("FitWith") == nil and (if kit then c:GetAttribute("CoveredBy") ~= "HairShell" else c.Transparency < 1) then
+		if (c:IsA("Part") or c:IsA("WedgePart")) and string.sub(c.Name, 1, 4) == "Hair" and c.Name ~= "HairShell" and c:GetAttribute("HatFit") == nil
+			and c:GetAttribute("FitWith") == nil and (if kit then c:GetAttribute("CoveredBy") == nil else c.Transparency < 1) then
 			table.insert(out, c)
 		end
 	end
@@ -4174,36 +4762,110 @@ for _, side in { -1, 1 } do
 		end
 	end
 end
--- does a block hair piece (a ball in its box) come down in front of the brows?
+-- where a line (o + t d, in a piece's unit box) first meets its shape (R6Rig.pieceShape): t, or nil
+local function enterShape(kind: string, o: Vector3, d: Vector3): number?
+	if kind == "ball" then
+		local a, b, c = d:Dot(d), 2 * o:Dot(d), o:Dot(o) - 1
+		local disc = b * b - 4 * a * c
+		return if disc >= 0 then (-b - math.sqrt(disc)) / (2 * a) else nil
+	end
+	local t0, t1 = -math.huge, math.huge
+	-- (keep n + t v <= 0)
+	local function clip(n: number, v: number)
+		if math.abs(v) < 1e-9 then
+			if n > 0 then
+				t0 = math.huge
+			end
+		elseif v > 0 then
+			t1 = math.min(t1, -n / v)
+		else
+			t0 = math.max(t0, -n / v)
+		end
+	end
+	clip(o.X - 1, d.X)
+	clip(-o.X - 1, -d.X)
+	if kind == "cyl" then
+		local a, b, c = d.Y * d.Y + d.Z * d.Z, 2 * (o.Y * d.Y + o.Z * d.Z), o.Y * o.Y + o.Z * o.Z - 1
+		if a < 1e-12 then
+			if c > 0 then
+				return nil
+			end
+		else
+			local disc = b * b - 4 * a * c
+			if disc < 0 then
+				return nil
+			end
+			t0, t1 = math.max(t0, (-b - math.sqrt(disc)) / (2 * a)), math.min(t1, (-b + math.sqrt(disc)) / (2 * a))
+		end
+	else
+		clip(o.Y - 1, d.Y)
+		clip(-o.Y - 1, -d.Y)
+		clip(o.Z - 1, d.Z)
+		clip(-o.Z - 1, -d.Z)
+		if kind == "wedge" then
+			clip(o.Y - o.Z, d.Y - d.Z)
+		end
+	end
+	return if t0 <= t1 then t0 else nil
+end
+R6Rig.enterShape = enterShape
+-- does a block hair piece (its shape, R6Rig.pieceShape) come down in front of the brows?
 local function overBrows(head: BasePart, p: BasePart): boolean
 	local rel = head.CFrame:ToObjectSpace(p.CFrame)
-	local h = p.Size / 2
-	if p:IsA("Part") and p.Shape == Enum.PartType.Ball then
-		local d = math.min(h.X, h.Y, h.Z)
-		h = Vector3.new(d, d, d)
-	end
-	local sm = p:FindFirstChildOfClass("SpecialMesh")
-	if sm then
-		h = h * sm.Scale
-	end
+	local kind, h = pieceShape(p)
 	local dir = rel:VectorToObjectSpace(Vector3.zAxis)
 	local d = Vector3.new(dir.X / h.X, dir.Y / h.Y, dir.Z / h.Z)
-	local a = d:Dot(d)
 	for _, q in BROW_RAYS do
 		local o = rel:PointToObjectSpace(Vector3.new(q.X, q.Y, -3))
-		o = Vector3.new(o.X / h.X, o.Y / h.Y, o.Z / h.Z)
-		local b, c = 2 * o:Dot(d), o:Dot(o) - 1
-		local disc = b * b - 4 * a * c
-		if disc >= 0 and -3 + (-b - math.sqrt(disc)) / (2 * a) < q.Z - 0.002 then
+		local t = enterShape(kind, Vector3.new(o.X / h.X, o.Y / h.Y, o.Z / h.Z), d)
+		if t and -3 + t < q.Z - 0.002 then
 			return true
 		end
 	end
 	return false
 end
 
+-- the box round a block hair piece's shape (R6Rig.pieceShape) in the head's space, all of it: a
+-- tilted lock's corner can stand out of the box headBox gives it
+local function shapeBox(head: BasePart, p: BasePart, kit: boolean?): (Vector3, Vector3)
+	local rel = head.CFrame:ToObjectSpace(p.CFrame)
+	local kind, h = pieceShape(p)
+	if kit and SHAPE[MeshLibrary.roleOf(p) or ""] then
+		-- (drawn as its role's mesh, filling its box)
+		kind, h = "box", p.Size / 2
+	end
+	local ext = {}
+	for i, axis in { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis } do
+		local u = rel:VectorToObjectSpace(axis)
+		local a = Vector3.new(u.X * h.X, u.Y * h.Y, u.Z * h.Z)
+		local lo, hi = math.huge, -math.huge
+		if kind == "ball" then
+			lo, hi = -a.Magnitude, a.Magnitude
+		elseif kind == "cyl" then
+			hi = math.abs(a.X) + math.sqrt(a.Y * a.Y + a.Z * a.Z)
+			lo = -hi
+		else
+			for _, sx in { -1, 1 } do
+				for _, sy in { -1, 1 } do
+					for _, sz in { -1, 1 } do
+						-- (a wedge's corners: those under its slope)
+						if kind ~= "wedge" or sy <= sz then
+							local v = sx * a.X + sy * a.Y + sz * a.Z
+							lo, hi = math.min(lo, v), math.max(hi, v)
+						end
+					end
+				end
+			end
+		end
+		ext[i] = { lo, hi }
+	end
+	local c = rel.Position
+	return c + Vector3.new(ext[1][1], ext[2][1], ext[3][1]), c + Vector3.new(ext[1][2], ext[2][2], ext[3][2])
+end
+
 local function trimPiece(head: BasePart, p: BasePart, lids: { Lid }, rim: number, kit: boolean)
 	local function clear(): boolean
-		local lo, hi = headBox(head, p)
+		local lo, hi = shapeBox(head, p, kit)
 		return hi.Y <= rim or lidsClear(lids, rim, { a = 1, c = 0, pp = boxPieces(lo, hi) })
 			or lidsClear(lids, rim, { a = 1, c = 0, pp = piecesOf(head, { p }, kit) })
 	end
@@ -4703,10 +5365,12 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	motor("Right Hip", torsoPart, rl, CFrame.new(1, -1, 0) * R, CFrame.new(0.5, 1, 0) * R, torsoPart)
 	motor("Left Hip", torsoPart, ll, CFrame.new(-1, -1, 0) * L, CFrame.new(-0.5, 1, 0) * L, torsoPart)
 
-	-- the standard attachments (accessories find their place by these names)
-	attach(head, "HairAttachment", Vector3.new(0, HEAD / 2 - 0.05, 0))
-	attach(head, "HatAttachment", Vector3.new(0, HEAD / 2 - 0.05, 0))
-	attach(head, "FaceFrontAttachment", Vector3.new(0, 0, -HEAD / 2))
+	-- the standard attachments (accessories find their place by these names): on the head, where the
+	-- classic head has them for its size (catalog hats and hair are made for those)
+	local hs = headScale(head)
+	attach(head, "HairAttachment", Vector3.new(0, 0.6 * hs, 0))
+	attach(head, "HatAttachment", Vector3.new(0, 0.6 * hs, 0))
+	attach(head, "FaceFrontAttachment", Vector3.new(0, 0, -0.6 * hs))
 	attach(head, "FaceCenterAttachment", Vector3.new(0, 0, 0))
 	attach(torsoPart, "NeckAttachment", Vector3.new(0, 1, 0))
 	attach(torsoPart, "BodyFrontAttachment", Vector3.new(0, 0, -0.5))

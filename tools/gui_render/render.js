@@ -908,14 +908,7 @@
         scene.add(sun);
         const mat4 = (cf) => new THREE.Matrix4().set(cf[3], cf[4], cf[5], cf[0], cf[6], cf[7], cf[8], cf[1], cf[9], cf[10], cf[11], cf[2], 0, 0, 0, 1);
         for (const part of vp.parts) {
-          const s = part.size;
-          let geo;
-          if (part.shape === "Ball") geo = new THREE.SphereGeometry(Math.min(s[0], s[1], s[2]) / 2, 24, 16);
-          else if (part.shape === "Cylinder") {
-            const r = Math.min(s[1], s[2]) / 2;
-            geo = new THREE.CylinderGeometry(r, r, s[0], 28);
-            geo.rotateZ(Math.PI / 2); // Roblox cylinders run along X
-          } else geo = new THREE.BoxGeometry(s[0], s[1], s[2]);
+          const geo = partGeometry(THREE, part);
           const color = col(part.color);
           let mat;
           if (part.material === "Neon") mat = new THREE.MeshBasicMaterial({ color });
@@ -936,6 +929,69 @@
         silhouette(c2, w, h, vp);
       }
     }
+  }
+  // a part's shape as Roblox draws it: a WedgePart (or a SpecialMesh wedge) solid under its slope,
+  // up toward its back (+Z); a SpecialMesh sphere or cylinder stretched to its box (times the mesh's
+  // scale); the classic head round (the round head's profile, a superellipse turned about Y); else a
+  // Ball, a Cylinder along X or a box
+  function wedgeGeometry(THREE, x, y, z) {
+    const hx = x / 2, hy = y / 2, hz = z / 2;
+    const v = [
+      [-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz], // the bottom
+      [-hx, hy, hz], [hx, hy, hz], // the top of the back
+    ];
+    const tris = [
+      [0, 2, 1], [0, 3, 2], // bottom
+      [3, 5, 2], [3, 4, 5], // back
+      [0, 1, 5], [0, 5, 4], // the slope
+      [0, 4, 3], [1, 2, 5], // the sides
+    ];
+    const pos = [];
+    for (const t of tris) for (const i of [t[0], t[2], t[1]]) pos.push(...v[i]); // (counter-clockwise seen from outside)
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+  function partGeometry(THREE, part) {
+    const s = part.size;
+    const m = part.mesh;
+    if (part.class === "WedgePart" || (m && m.type === "Wedge")) {
+      const k = m && m.type === "Wedge" ? m.scale : [1, 1, 1];
+      return wedgeGeometry(THREE, s[0] * k[0], s[1] * k[1], s[2] * k[2]);
+    }
+    if (m && (m.type === "Sphere" || m.type === "Cylinder" || m.type === "Head")) {
+      const k = m.scale || [1, 1, 1];
+      let geo;
+      if (m.type === "Sphere") geo = new THREE.SphereGeometry(0.5, 24, 16);
+      else if (m.type === "Cylinder") {
+        geo = new THREE.CylinderGeometry(0.5, 0.5, 1, 28);
+        geo.rotateZ(Math.PI / 2);
+      } else {
+        // (the classic head: as wide as the part is deep, its height the part's; a superellipse
+        // profile, flatter on top than a ball)
+        const pts = [];
+        for (let i = 0; i <= 24; i++) {
+          const y = -0.5 + i / 24;
+          const t = Math.min(1, Math.abs(y) / 0.5);
+          pts.push(new THREE.Vector2(0.5 * Math.pow(Math.max(0, 1 - Math.pow(t, 2 / 0.45)), 0.45 / 2), y));
+        }
+        geo = new THREE.LatheGeometry(pts, 28);
+        const d = Math.min(s[0], s[2]);
+        geo.scale(d * k[0], s[1] * k[1], d * k[2]);
+        return geo;
+      }
+      geo.scale(s[0] * k[0], s[1] * k[1], s[2] * k[2]);
+      return geo;
+    }
+    if (part.shape === "Ball") return new THREE.SphereGeometry(Math.min(s[0], s[1], s[2]) / 2, 24, 16);
+    if (part.shape === "Cylinder") {
+      const r = Math.min(s[1], s[2]) / 2;
+      const geo = new THREE.CylinderGeometry(r, r, s[0], 28);
+      geo.rotateZ(Math.PI / 2); // Roblox cylinders run along X
+      return geo;
+    }
+    return new THREE.BoxGeometry(s[0], s[1], s[2]);
   }
   // ── (v0.18) the 3D stage (src/client/UI/World3D.luau): its parts, its light, and its effects
   // (particles as soft sprites from what was emitted, lights as glows, beams as ribbons of glow).
@@ -999,14 +1055,7 @@
       scene.add(sun);
       const mat4 = (cf) => new THREE.Matrix4().set(cf[3], cf[4], cf[5], cf[0], cf[6], cf[7], cf[8], cf[1], cf[9], cf[10], cf[11], cf[2], 0, 0, 0, 1);
       for (const part of world.parts || []) {
-        const s = part.size;
-        let geo;
-        if (part.shape === "Ball") geo = new THREE.SphereGeometry(Math.min(s[0], s[1], s[2]) / 2, 24, 16);
-        else if (part.shape === "Cylinder") {
-          const r = Math.min(s[1], s[2]) / 2;
-          geo = new THREE.CylinderGeometry(r, r, s[0], 28);
-          geo.rotateZ(Math.PI / 2);
-        } else geo = new THREE.BoxGeometry(s[0], s[1], s[2]);
+        const geo = partGeometry(THREE, part);
         const color = col(part.color);
         let mat;
         if (part.material === "Neon") mat = new THREE.MeshBasicMaterial({ color });

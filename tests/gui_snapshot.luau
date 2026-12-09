@@ -1609,6 +1609,19 @@ local function defaultsOf(real)
 	return defaultsCache[cls]
 end
 
+-- (a part's SpecialMesh, when one shapes it: its built-in shape (a stretched sphere, the classic
+-- head, a wedge, a cylinder) and its scale, so the renderer draws it as Roblox does)
+local function meshOf(d)
+	local sm = d:FindFirstChildOfClass("SpecialMesh")
+	if not sm then
+		return nil
+	end
+	local ok, m = pcall(function()
+		return { type = sm.MeshType.Name, scale = ENCODE.Vector3(sm.Scale), offset = ENCODE.Vector3(sm.Offset) }
+	end)
+	return if ok then m else nil
+end
+
 local function partsOf(h, vp)
 	local parts = {}
 	for _, d in vp:GetDescendants() do
@@ -1617,6 +1630,7 @@ local function partsOf(h, vp)
 				return {
 					class = d.ClassName,
 					shape = if d:IsA("Part") then d.Shape.Name else "Block",
+					mesh = meshOf(d),
 					size = ENCODE.Vector3(d.Size),
 					cframe = ENCODE.CFrame(d.CFrame),
 					color = ENCODE.Color3(d.Color),
@@ -1667,7 +1681,9 @@ local function worldOf(h)
 		if d:IsA("BasePart") and d.Transparency < 0.999 then
 			pcall(function()
 				table.insert(parts, {
+					class = d.ClassName,
 					shape = if d:IsA("Part") then d.Shape.Name else "Block",
+					mesh = meshOf(d),
 					size = ENCODE.Vector3(d.Size),
 					cframe = ENCODE.CFrame(d.CFrame),
 					color = ENCODE.Color3(d.Color),
