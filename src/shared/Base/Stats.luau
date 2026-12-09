@@ -102,6 +102,23 @@ local PERKS = {
 	},
 }
 
+-- (a game whose fights are fought in the world, `fighting.plain`: no coins in its words. The
+-- perks say what they do in plain terms, and the way of fighting reads as what you do)
+local PLAIN_WORDS = {
+	{ "Each heads hits 1 harder again", "Your hits land 1 harder again" },
+	{ "Each heads hits 1 harder", "Your hits land 1 harder" },
+	{ "each heads 1 harder again", "your hits 1 harder again" },
+	{ "each heads 1 harder", "your hits 1 harder" },
+	{ " At 200 %%s you carry a fifth coin into every fight%.", " At 200 %%s you get one more chance in every fight." },
+	{ " %(A sixth coin came at 350%.%)", "" },
+}
+local function plainWords(text: string): string
+	for _, pair in PLAIN_WORDS do
+		text = string.gsub(text, pair[1], pair[2])
+	end
+	return text
+end
+
 local NATURES = {
 	fight = { "The Strong", "+1 on %s. Trouble comes looking for you." },
 	speed = { "The Quick", "+1 on %s. Chases and close calls find you." },
@@ -148,6 +165,7 @@ function Stats.build(spec: any): any
 	local roles = Stats.roles(spec)
 	local moodName = (s.mood and s.mood.name) or "Sanity"
 	local approachNames = table.clone(Stats.APPROACH_NAMES)
+	local plain = type(spec.fighting) == "table" and spec.fighting.plain == true
 	for role, def in (spec.fighting or {}) do
 		if type(def) == "table" and def.name and approachNames[role] then
 			approachNames[role] = def.name
@@ -183,7 +201,11 @@ function Stats.build(spec: any): any
 			for tier, perk in perks do
 				local copy = table.clone(perk)
 				copy.name = words(copy.name, def.name, approachNames[role] or "", moodName)
-				copy.desc = words(copy.desc, def.name, approachNames[role] or "", moodName)
+				if plain then
+					copy.desc = words(plainWords(copy.desc), def.name, string.lower(approachNames[role] or ""), moodName)
+				else
+					copy.desc = words(copy.desc, def.name, approachNames[role] or "", moodName)
+				end
 				p[tier] = copy
 			end
 			out.perks[def.id] = p

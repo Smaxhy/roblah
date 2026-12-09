@@ -262,7 +262,7 @@ function Report.deathReport(self: any, life: any, cause: any)
 			table.insert(d.tips, string.format("You went in with only %d %s. A clinic visit is one action and a little money.", hit.before, vitalName))
 		end
 		if hit.mult and hit.mult > 1.2 then
-			table.insert(d.tips, "Adults take the City at full weight: every wound lands harder than it did when you were a child. Armor and some talents soften it.")
+			table.insert(d.tips, if pack.hunterWorld then "Adults take hits at full weight: every wound lands harder than it did when you were a child. Armor and some talents soften it." else "Adults take the City at full weight: every wound lands harder than it did when you were a child. Armor and some talents soften it.")
 		end
 	end
 	local form = pack.forms[life.form]

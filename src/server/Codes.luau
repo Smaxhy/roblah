@@ -28,6 +28,11 @@ local KINDS = {
 	outfit = true, hair = true, hairColor = true, eyes = true, accessory = true, frame = true, skin = true, mark = true, weapon = true, body = true,
 }
 
+-- (a pack's own words for the two currencies, "crystals:100, mana:5" in BitLeveling: the same as
+-- the store's keys; Codes.install sets them from the pack's names)
+local ALIAS: { [string]: string } = {}
+local premiumWord, glowWord = "lunacy", "light"
+
 function Codes.norm(code: string): string
 	local s = string.gsub(code, "%s", "")
 	return string.upper(s)
@@ -39,8 +44,13 @@ function Codes.parseGrants(text: string): ({ string }?, string?)
 	for part in string.gmatch(text, "[^,]+") do
 		local key = string.gsub(part, "%s", "")
 		local kind = string.match(key, "^([%w_]+):[%w_:]+$")
+		local alias = kind and ALIAS[string.lower(kind)]
+		if alias then
+			key = alias .. string.sub(key, #kind + 1)
+			kind = alias
+		end
 		if not kind or not KINDS[kind] then
-			return nil, "Can't give \"" .. key .. "\". Use lunacy:N, light:N, rolls:N, boost:heal or a look like outfit:id."
+			return nil, "Can't give \"" .. key .. "\". Use " .. premiumWord .. ":N, " .. glowWord .. ":N, rolls:N, boost:heal or a look like outfit:id."
 		end
 		table.insert(out, key)
 	end
@@ -51,6 +61,15 @@ function Codes.parseGrants(text: string): ({ string }?, string?)
 end
 
 function Codes.install(S)
+	local meta = S.Content and S.Content.meta or {}
+	if type(meta.premiumName) == "string" then
+		premiumWord = string.lower(string.gsub(meta.premiumName, "%s", ""))
+		ALIAS[premiumWord] = "lunacy"
+	end
+	if type(meta.glowName) == "string" then
+		glowWord = string.lower(string.gsub(meta.glowName, "%s", ""))
+		ALIAS[glowWord] = "light"
+	end
 	local cfg = {}
 	for code, def in (S.Config and S.Config.codes) or {} do
 		if type(def) == "table" then

@@ -26,6 +26,7 @@ local INTERACTION_KEYS = {
 	name = 1, desc = 1, kinds = 1, linked = 1, online = 1, minAge = 1, relMinAge = 1, relMaxAge = 1, minBond = 1, maxBond = 1,
 	cost = 1, cooldown = 1, actions = 1, result = 1, clash = 1, win = 1, lose = 1, logs = 1, scenes = 1, when = 1,
 	party = 1, member = 1, hunter = 1, sort = 1, -- (v0.19) Engine/Party.luau
+	short = 1, -- a quick button's word (the people list: "Teach")
 }
 local REL_TOKENS = { rel = 1, relName = 1, relKind = 1 }
 local CREW_TOKENS = { crew = 1, crewNames = 1, champion = 1 }

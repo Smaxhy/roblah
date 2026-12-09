@@ -2335,7 +2335,7 @@ function Party.memberView(sim: any, life: any, m: any): any
 		power = rel.power or 0,
 		does = (ROLE[rel.class or ""] or ROLE.fighter).does,
 		look = Party.lookOf(sim, life, rel),
-		appearance = { look = rel.look, age = rel.age, form = "human" },
+		appearance = { look = rel.look, age = rel.age, form = "human", person = Party.lookOf(sim, life, rel) },
 		line = Party.line(sim, life, rel, "greet", "view"),
 		roster = rel.roster,
 		archetype = Party.archetypeView(sim, life, rel),

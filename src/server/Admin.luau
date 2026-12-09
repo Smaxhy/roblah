@@ -736,7 +736,7 @@ function Admin.install(S)
 		if not report then
 			return { ok = false, error = err or "That didn't work." }
 		end
-		pushLife(target, session, report, "Something in the City shifted around you.")
+		pushLife(target, session, report, if Content.hunterWorld then "Something in the world shifted around you." else "Something in the City shifted around you.")
 		return { ok = true, toast = "Done.", admin = state() }
 	end
 end

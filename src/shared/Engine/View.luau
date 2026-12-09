@@ -265,6 +265,8 @@ function View.view(self: any, life: any): any
 					look = rel.look or Avatar.randomLook(pack, hashRoll(tostring(life.id) .. ":" .. tostring(rel.id))),
 					age = rel.age,
 					form = "human",
+					-- (BitLeveling) who they are, for their R6 look: the party screen's (Party.lookOf)
+					person = if partyOn and rel.userId == nil then Party.lookOf(self, life, rel) else nil,
 				},
 		})
 	end

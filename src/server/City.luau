@@ -68,7 +68,7 @@ function City.install(S)
 				S.pushTo(p, { daily = info, life = if life then sim:view(life) else nil })
 			end
 			if info then
-				City.news("Today in the City: " .. info.name .. ".", "accent")
+				City.news((if Content.hunterWorld then "Today: " else "Today in the City: ") .. info.name .. ".", "accent")
 			end
 		end
 	end
@@ -94,7 +94,7 @@ function City.install(S)
 	local function render(text: string, entry): string
 		local d = Content.districts[entry.district or ""]
 		local out = string.gsub(text, "{name}", entry.name)
-		out = string.gsub(out, "{district}", if d then d.name else "the City")
+		out = string.gsub(out, "{district}", if d then d.name elseif Content.hunterWorld then "the city" else "the City")
 		return out
 	end
 

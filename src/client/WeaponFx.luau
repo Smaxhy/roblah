@@ -69,6 +69,8 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
+-- (vfx layers) the composer that lays a blow's layered slashes over its own (client/FxLayers)
+local FxLayers = require(script.Parent:WaitForChild("FxLayers"))
 
 local WeaponFx = {}
 WeaponFx.parent = nil :: Instance?
@@ -481,6 +483,8 @@ STYLE.slash = function(s)
 	local r = s.reach
 	local width = (0.7 + 0.25 * s.stars) * s.scale * (if s.heavy then 1.4 else 1)
 	local color = if s.shiny then GOLD:Lerp(s.pal.color, 0.35) else s.pal.color
+	-- (vfx layers: client/FxLayers lays its inner and glow arcs in the same plane)
+	s.basis, s.span, s.width = basis, if s.fin then 280 elseif s.heavy then 200 else 160, width
 	CombatFx.slashArc(basis * CFrame.new(0, 0, 0.6), { radius = r, span = if s.fin then 280 elseif s.heavy then 200 else 160, width = width * (if s.fin then 1.3 else 1), color = color, core = s.pal.light:Lerp(Color3.new(1, 1, 1), 0.6), dur = 0.3 + s.stars * 0.03, sweep = if s.fin then 0.1 else 0.06 })
 	if s.fin then
 		-- the finisher turns all the way round: the arc behind it, a ring of the cut round the body
@@ -885,6 +889,12 @@ function WeaponFx.swing(model: Model, opts: any?)
 	local draw = STYLE[style] or STYLE.slash
 	draw(s)
 	flair(s)
+	-- (vfx layers) and the blow's layers over it (client/FxLayers): an inner white-hot arc, a
+	-- coloured rim outside its own, dust kicked at the feet; a heavy blow or a finisher an
+	-- afterimage and debris with its dust. An enchant tints them.
+	s.model, s.me = model, opts.me == true
+	s.enchant = if typeof(ench) == "Color3" then ench else nil
+	pcall(FxLayers.swing, s)
 	-- (v0.20) an enchanted weapon's swing carries its enchant's colour
 	if typeof(ench) == "Color3" then
 		local lv = tonumber(model:GetAttribute("WeaponEnchantLevel")) or 1

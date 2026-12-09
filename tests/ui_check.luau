@@ -386,7 +386,23 @@ end
 EXPECT.check = function(h)
 	check(h.has("ClashView") or h.state.applying or true, "the check plays")
 end
+-- (BitLeveling) a boss fight or a duel that isn't walked is a plain card: who, two Health bars,
+-- one line of what happened, and two buttons (client/UI/FightCard.luau). No moves to pick, no
+-- telegraphs, no coins, no turn-based screen.
+local function fightCard(h, kind: string, way: string, wayOut: string)
+	local fc = h.find("FightCard")
+	check(fc ~= nil, "the " .. kind .. " is a plain fight card")
+	check(not h.has("BattleView") and not h.has("DuelView"), "not the turn-based " .. kind .. " screen")
+	check(h.has("Bar_Them") and h.has("Bar_You"), "two Health bars: them and you")
+	check(h.has(way) and h.has(wayOut), "two buttons: " .. way .. " and " .. wayOut)
+	check(not h.has("Move_1") and not h.has("Telegraph") and not h.has("Vs"), "no moves, telegraphs or VS seal")
+	check(#withAttr(h, "Action", "strike") == 0, "no ways of fighting to pick")
+end
 EXPECT.battle = function(h)
+	if HUNTER then
+		fightCard(h, "boss fight", "Fight", "PullOut")
+		return
+	end
 	local bv = h.find("BattleView")
 	check(bv ~= nil, "the boss battle is open")
 	check(h.has("Move_1"), "with your moves")
@@ -412,10 +428,14 @@ EXPECT.battle = function(h)
 	end
 end
 EXPECT["battle-turn"] = function(h)
-	check(h.has("BattleView"), "a turn later the battle is still on")
 	if HUNTER then
-		check(#named(h, "Dot") >= 2, "the log has the turn's lines")
+		local fc = h.find("FightCard")
+		check(fc ~= nil, "a round later the fight card is still up")
+		local line = fc and h.realOf[fc]:FindFirstChild("Line", true)
+		check(line ~= nil and line.Text ~= "", "with a line of what just happened")
+		return
 	end
+	check(h.has("BattleView"), "a turn later the battle is still on")
 end
 EXPECT.activities = function(h)
 	check(h.has("Sheet"), "the activities sheet opens")
@@ -483,12 +503,12 @@ EXPECT.widgets = function(h)
 	end
 end
 EXPECT.duel = function(h)
+	if HUNTER then
+		fightCard(h, "duel", "Fight", "GiveUp")
+		return
+	end
 	check(h.has("DuelView"), "the duel screen is open")
 	check(h.has("Move_1"), "with your moves")
-	if HUNTER then
-		check(h.has("Vs"), "a VS seal between the two sides")
-		check(#withAttr(h, "Action", "yield") == 1, "yielding is a move card of its own")
-	end
 end
 EXPECT.settings = function(h)
 	check(#texts(h, "MENU") > 0 or h.has("Sheet"), "settings open")
