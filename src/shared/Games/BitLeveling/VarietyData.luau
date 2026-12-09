@@ -520,7 +520,7 @@ D.JOURNAL = {
 }
 
 -- ── the world's twists ─────────────────────────────────────────────────────────────────────
--- slot: one twist per slot a life. gate: about the Gates (its cards wait for them). window:
+-- slot (gates, place, guilds, society, mana, weather): one twist per slot a life. gate: about the Gates (its cards wait for them). window:
 -- lasts ten years of this life. mode: how the Gate world leans while it holds (HunterWorld
 -- mode fields: localGates, red, double; awaken: the chance to awaken). guild: "war" | "rise" |
 -- "fall" (Guilds.claim leans). city: "home" | "away". news: lines for the news.
@@ -644,6 +644,88 @@ D.TWISTS = {
 		grown = { "Every Hunter Counts", "With so few Hunters, every one is famous here.", {
 			{ "Learn their names", { intelligence = 1, log = "You knew them all." } },
 			{ "Thank one", { charisma = 1, log = "They seemed surprised. And happy." } } } } },
+	{ id = "double", slot = "gates", gate = true, name = "Hidden Rooms", text = "Some Gates hide a second dungeon.",
+		mode = { double = 3 },
+		news = { "A Gate hid a second dungeon again, the Association says.", "Teams now check every Gate twice." },
+		kid = { "The Secret Room", "A Hunter on TV says some Gates hide a second room inside.", {
+			{ "Ask how they find it", { intelligence = 1, log = "Look twice, they said. Then look again." } },
+			{ "Draw a secret room", { luck = 1, log = "Your map had three secret rooms." } } } },
+		grown = { "Check Twice", "The Association asks every team to check Gates twice now.", {
+			{ "Read the new guide", { intelligence = 1, log = "Short and clear. Good." } },
+			{ "Tell a Hunter you know", { charisma = 1, log = "They said thanks. They hadn't seen it." } } } } },
+	{ id = "calm_home", slot = "place", gate = true, city = "home", name = "Calm {vwCity}", text = "Few Gates open in your city.",
+		mode = { localGates = 0.65 },
+		news = { "{vwCity} has the fewest Gates in the country again.", "Families move to calm {vwCity}." },
+		kid = { "No Sirens Here", "Cousins from far away visit. They can't believe how calm {vwCity} is.", {
+			{ "Show them the park", { charisma = 1, log = "They wanted to stay forever." } },
+			{ "Show them the shelter", { intelligence = 1, log = "Clean, quiet and never used." } } } },
+		grown = { "Moving In", "New families move into {vwCity} every week.", {
+			{ "Welcome a new family", { charisma = 1, log = "They brought you a plant." } },
+			{ "Help at the school", { willpower = 1, log = "New kids, new friends." } } } } },
+	{ id = "new_line", slot = "place", city = "home", name = "{vwCity} Gets a Train", text = "A new train line crosses your city.",
+		news = { "The new {vwCity} train line opens this year.", "The {vwCity} train is full every morning." },
+		kid = { "The First Ride", "The new train opens. Kids ride free on the first day.", {
+			{ "Ride to the end", { luck = 1, log = "You saw the whole city from the window." } },
+			{ "Sit at the front", { agility = 1, log = "You waved at every station." } } } },
+		grown = { "The Long Line", "The new train goes all the way across {vwCity}.", {
+			{ "Take a job across town", { money = 1, log = "A longer trip, better pay." } },
+			{ "Ride it to the end", { sanity = 2, log = "A quiet day out." } } } } },
+	{ id = "sports", slot = "guilds", gate = true, name = "Guild Sports Day", text = "Guilds race each other every year.",
+		news = { "Guild Sports Day fills the stadium again.", "A small guild wins Guild Sports Day." },
+		kid = { "Sports Day", "Guild Hunters race at the stadium. You watch from the top seats.", {
+			{ "Cheer the loudest", { charisma = 1, log = "Your voice was gone by night." } },
+			{ "Watch how they run", { agility = 1, log = "You ran home the same way." } } } },
+		grown = { "The Fun Run", "Guild Sports Day has a fun run for everyone this year.", {
+			{ "Run it", { agility = 1, log = "You finished. That's what counts." } },
+			{ "Hand out water", { charisma = 1, log = "A thousand thank-yous." } } } } },
+	{ id = "museum", slot = "society", gate = true, name = "The Gate Museum", text = "A museum about Gates opens.",
+		news = { "The Gate Museum opens its doors.", "Record visitors at the Gate Museum this year." },
+		kid = { "School Trip", "Your class visits the Gate Museum. A real mana stone sits behind glass.", {
+			{ "Stare at the stone", { willpower = 1, log = "It glowed a little. Or you thought it did." } },
+			{ "Read every sign", { intelligence = 1, log = "The guide said you asked the best questions." } } } },
+		grown = { "Museum Helper", "The Gate Museum needs weekend helpers.", {
+			{ "Sign up", { charisma = 1, log = "You gave tours every Sunday." } },
+			{ "Just visit", { intelligence = 1, log = "A new room opened. You saw it first." } } } } },
+	{ id = "hunter_tv", slot = "society", gate = true, name = "Hunter TV Craze", text = "Hunter shows are on every channel.",
+		news = { "A Hunter show is the most watched show this year.", "Hunter TV gets a new season." },
+		kid = { "Hunter Show Night", "Everyone watches the new Hunter show. Your class talks about nothing else.", {
+			{ "Watch it too", { charisma = 1, log = "Now you can join every chat." } },
+			{ "Make your own show", { intelligence = 1, log = "Starring you and a cardboard sword." } } } },
+		grown = { "On Camera", "A Hunter show films on your street.", {
+			{ "Watch them film", { luck = 1, log = "You're in the back of one scene." } },
+			{ "Bring the crew tea", { charisma = 1, log = "The crew loved you." } } } } },
+	{ id = "mana_lamps", slot = "mana", gate = true, name = "Blue Street Lights", text = "Mana lamps light the streets.",
+		news = { "More streets switch to mana lamps.", "Mana lamps cut power bills, the city says." },
+		kid = { "Blue Lights", "The new mana lamps make the streets glow blue at night.", {
+			{ "Walk under every one", { sanity = 1, log = "Blue, blue, blue, all the way home." } },
+			{ "Ask how they work", { intelligence = 1, log = "A tiny mana stone in each one." } } } },
+		grown = { "Lamp Work", "The city hires people to fit mana lamps.", {
+			{ "Take the job", { money = 1, strength = 1, log = "Up the ladder, down the ladder." } },
+			{ "Read about it", { intelligence = 1, log = "Stones, wires and a lot of blue." } } } } },
+	{ id = "snow", slot = "weather", window = true, name = "Snowy Winters", text = "Ten winters of deep snow.",
+		news = { "The biggest snow in years.", "Schools close for snow again." },
+		kid = { "Snow Day", "Snow up to your knees. School is closed.", {
+			{ "Build a snow Hunter", { intelligence = 1, log = "It had a stick sword and a stone badge." } },
+			{ "Sled down the hill", { agility = 1, log = "Fast, cold and the best day." } } } },
+		grown = { "Shovel Duty", "Snow blocks the street again.", {
+			{ "Clear the old folks' steps", { strength = 1, charisma = 1, log = "Hot tea in every house." } },
+			{ "Stay in and read", { intelligence = 1, log = "A warm book, a cold window." } } } } },
+	{ id = "heat", slot = "weather", window = true, name = "Hot Summers", text = "Ten long, hot summers.",
+		news = { "The hottest summer on record.", "Cool rooms open across the country." },
+		kid = { "Too Hot", "It's too hot to sleep. The whole street sits outside at night.", {
+			{ "Count the stars", { willpower = 1, log = "You lost count at ninety." } },
+			{ "Play with the hose", { agility = 1, log = "Everyone got wet. Nobody minded." } } } },
+		grown = { "The Cool Room", "The library stays open late as a cool room.", {
+			{ "Help run it", { charisma = 1, log = "Fans, water and quiet." } },
+			{ "Bring a neighbour", { sanity = 1, log = "They stayed until it closed." } } } } },
+	{ id = "rain", slot = "weather", window = true, name = "Rainy Years", text = "Ten years of heavy rain.",
+		news = { "Record rain again this year.", "New drains are built across the country." },
+		kid = { "Puddle Week", "It rains all week. The puddles are huge.", {
+			{ "Jump in every one", { agility = 1, log = "Wet socks, big grin." } },
+			{ "Sail paper boats", { intelligence = 1, log = "One boat made it all the way down the street." } } } },
+		grown = { "Sandbags", "The river is high. The street fills sandbags.", {
+			{ "Carry sandbags", { strength = 1, log = "The water stayed out." } },
+			{ "Bring hot soup", { charisma = 1, log = "A long, wet, kind day." } } } } },
 }
 
 -- ── made people: a life's own cast ─────────────────────────────────────────────────────────

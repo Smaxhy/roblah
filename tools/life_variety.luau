@@ -181,6 +181,7 @@ local npcRep, npcN, sagaRep, sagaN, storyRep, storyN = 0, 0, 0, 0, 0, 0
 local yearRep, originRep, cityRep, beginRep, twistRep, repN = 0, 0, 0, 0, 0, 0
 local perLife: { { number } } = {}
 local streakExamples = {}
+local repeatedFirst: { [string]: number } = {}
 for p = 1, PLAYERS do
 	local sn = if type(surnames) == "table" and #surnames > 0 then (if type(surnames[1]) == "table" then surnames[p].name else surnames[p]) else "Han"
 	local data = V.newProfile(tostring(sn))
@@ -226,6 +227,8 @@ for p = 1, PLAYERS do
 			for _, id in first do
 				if not prev.cards[id] then
 					unseen += 1
+				else
+					repeatedFirst[id] = (repeatedFirst[id] or 0) + 1
 				end
 			end
 			local share = unseen / math.max(1, #first)
@@ -291,6 +294,21 @@ do
 		table.insert(parts, string.format("L%d %s", l, pct(s / math.max(1, #(perLife[l] or {})))))
 	end
 	say("    by life: " .. table.concat(parts, "  "))
+end
+do
+	local list = {}
+	for id, n in repeatedFirst do
+		table.insert(list, { id = id, n = n })
+	end
+	table.sort(list, function(a, b)
+		return if a.n ~= b.n then a.n > b.n else a.id < b.id
+	end)
+	local parts = {}
+	for i = 1, math.min(12, #list) do
+		table.insert(parts, string.format("%s %d", list[i].id, list[i].n))
+	end
+	numbers.streak.repeatedFirst30 = list
+	say("  the cards that came back most in a first 30 (times, of " .. tostring(PLAYERS * (STREAK - 1)) .. " lives): " .. (if #parts > 0 then table.concat(parts, ", ") else "none"))
 end
 say(string.format("  roster NPCs met again (met in the previous 3 lives): %s of meetings", pct(numbers.streak.npcRepeat)))
 say(string.format("  sagas started again: %s;  personal stories started again: %s", pct(numbers.streak.sagaRepeat), pct(numbers.streak.storyRepeat)))

@@ -26,7 +26,7 @@
 	THE DEAL (VarietyData.luau has the words): a beginning (two cards of its own), an inciting
 	event at 6-10 and its echo at 14-19, a teen turning point at 11-15 and its echo at 20-26,
 	a first notebook (or the Journal's own), whether a grandparent moves nearby, three world twists from different slots (Gate storm
-	years, a booming city, a guild feud, a festival, an awakening wave...), a cast of made
+	years, a booming city, a guild feud, a festival, an awakening wave, snowy winters...), a cast of made
 	people (three of a friend, a rival, a mentor and a neighbour: names, traits, a goal each,
 	and a small story), which roster people live in this world and who of them is this life's
 	mentor, rival and friend, which guilds rise and fall, and which sagas are open. Canon is
@@ -67,7 +67,7 @@ local NEVER_SEEN = 1.6
 -- the Gate Years each age is born in (wider than the calendar's own jitter)
 local ERA_BANDS = { before = { -30, -20 }, first_gen = { -17, -10 }, under = { 0, 5 } }
 local ERA_SHORT = { before = "Before the Gates", first_gen = "First Generation", under = "Under the Gates" }
-local SLOTS = { "gates", "place", "guilds", "society", "mana" }
+local SLOTS = { "gates", "place", "guilds", "society", "mana", "weather" }
 local GUILD_LEAN = { 0.5, 0.75, 1, 1.3, 1.7 }
 
 -- ── hashing: stable codes and rolls that never touch a life's own dice ─────────────────────
@@ -91,6 +91,20 @@ local function sdbm(s: string): number
 		h = (string.byte(s, i) + h * 65599) % 4294967296
 	end
 	return h
+end
+
+-- a 32-bit integer mix (xorshift-multiply): seeds that follow each other come out far apart
+local function mul32(h: number, m: number): number
+	local hi, lo = math.floor(h / 65536), h % 65536
+	return ((hi * m) % 65536 * 65536 + lo * m) % 4294967296
+end
+local function mix32(n: number): number
+	local h = math.floor(math.abs(n)) % 4294967296
+	for _ = 1, 3 do
+		h = bit32.bxor(h, bit32.rshift(h, 16))
+		h = mul32(h, 0x045D9F3B)
+	end
+	return bit32.bxor(h, bit32.rshift(h, 16))
 end
 
 local codes: { [string]: string } = {}
@@ -402,6 +416,11 @@ function Variety.install(pack: any): any
 	function api.lifeOpts(data: any, opts: any)
 		local rec = recordOf(data)
 		opts.novelty = rec
+		-- the life's own random stream from a well-mixed seed (MINSTD seeds that follow each
+		-- other give lives that start alike: the same city, the same first rolls)
+		if type(opts.seed) == "number" then
+			opts.seed = mix32(opts.seed) % 2147483646 + 1
+		end
 		if opts.year ~= nil or opts.mode ~= nil then
 			return
 		end
@@ -553,7 +572,18 @@ function Variety.install(pack: any): any
 			if #slots == 0 then
 				break
 			end
-			local slot = table.remove(slots, Rng.int(st, 1, #slots))
+			-- a slot whose twists this player hasn't had lately is likelier
+			local fresh = {}
+			for i, s in slots do
+				local w = 0
+				for _, t in D.TWISTS do
+					if t.slot == s then
+						w += avoid("t", t.id)
+					end
+				end
+				fresh[i] = w
+			end
+			local slot = table.remove(slots, Rng.weighted(st, fresh) or Rng.int(st, 1, #slots))
 			local choices = {}
 			for _, t in D.TWISTS do
 				if t.slot == slot then
