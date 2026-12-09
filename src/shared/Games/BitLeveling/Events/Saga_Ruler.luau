@@ -40,7 +40,7 @@ return {
 	{
 		id = "sg_rul_01",
 		title = "A Light That Speaks",
-		text = "This world line kept its Gates (non-canon). In the war you saw lights in the sky that fought the things coming through. One of them has found you: a glow in your kitchen at three in the morning, warm and very old, speaking without a mouth. The Monarchs' remnants aren't finished, it says. It needs a body here to fight them with, and it's asking to borrow yours.",
+		text = "A glow in your kitchen at three in the morning speaks without a mouth: one of the lights that fought in the sky in the war. The Monarchs' remnants aren't finished, it says. It needs a body here to fight them with, and it's asking to borrow yours. This world line kept its Gates (non-canon).",
 		weight = 4,
 		once = true,
 		tags = { "strange" },
@@ -134,7 +134,7 @@ return {
 				lose = { vitality = { -260, -120 }, sanity = -10, setFlags = { "fate_ruler_vessel" }, cause = BURN, log = "(non-canon) The general fell, and the light was torn out of you as it went. You woke up a week later in a hospital, very human, very tired." },
 			},
 			{
-				label = "Hold the general, and let the light finish it",
+				label = "Hold the general; let the light finish",
 				clash = { stat = "vitality", foe = "The remnant's last general", enemy = "gate_s", coins = 4, base = 36, coinPower = 10, fight = true, fixed = true },
 				win = { willpower = 8, sanity = 8, setFlags = { "fate_ruler_vessel" }, log = "(non-canon) You held it still for four seconds. That was all the light needed. Afterwards it left you, and you missed it more than you expected." },
 				lose = { vitality = { -220, -100 }, sanity = -8, setFlags = { "fate_ruler_vessel" }, cause = BURN, log = "(non-canon) You held it, and the light finished it, and then left a body that had given everything it had." },

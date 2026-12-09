@@ -32,7 +32,7 @@ local STAGE = {
 	hollowcourt = "The court's knights",
 }
 local HOLD = {
-	sevenbridge = { "vitality", "Hold the riverbank while the ice is broken", "Stand on the bank and keep the raiders off the crews breaking the ice. The cars come off one by one." },
+	sevenbridge = { "vitality", "Hold the bank while the ice is broken", "Stand on the bank and keep the raiders off the crews breaking the ice. The cars come off one by one." },
 	irontide = { "strength", "Hold the ring road", "Shoulder to shoulder with the construction crews and their machines. Nothing gets past the ring road." },
 	tidewall = { "agility", "Carry people out of the harbour", "The water is rising. Get the people in the low streets up the hill before it reaches them." },
 	lamplight = { "willpower", "Hold a shelter in the dark", "Keep the lamps lit at a school shelter until the national strike teams arrive." },

@@ -104,7 +104,7 @@ return {
 				lose = { vitality = { -44, -20 }, sanity = -4, setFlags = { "sgl_took" }, schedule = { event = "sg_leg_05", inYears = 2 }, cause = "Killed on a raid taken in their child's place", log = "You cleared it, slowly, and limped home. They were furious, and they sat by your bed all night." },
 			},
 			{
-				label = "Talk it through with them, and let them choose",
+				label = "Talk it through; let them choose",
 				clash = { stat = "charisma", foe = "A young Hunter who wants to prove something", coins = 2, base = 6, coinPower = 3 },
 				win = { charisma = 2, schedule = { event = "sg_leg_05", inYears = 2 }, log = "They chose to wait a year. It was their choice, and that mattered more than the waiting." },
 				lose = { sanity = -4, schedule = { event = "sg_leg_05", inYears = 2 }, log = "They went. They came back fine. You aged a year that weekend." },

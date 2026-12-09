@@ -35,7 +35,7 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_job_change", title = "Something Else to Do", weight = 6,
 		when = { minAge = 18, maxAge = 55, career = "none" },
-		text = "You've been out of work since the morning everything seemed to shift, and you can't explain, even to yourself, what it was you thought you did for a living. The job centre's adviser is very patient. She slides three leaflets across the desk: a delivery firm, a hospital porter's post, a college course in anything you like.",
+		text = "The job centre adviser slides you three leaflets: delivery, hospital porter, or a college course in anything you like. You've been out of work since the morning everything seemed to shift, and you can't explain, even to yourself, what you thought you did for a living. She is very patient.",
 		choices = {
 			{ label = "The hospital porter's job", result = { strength = 1, charisma = 1, sanity = 2, log = "You push trolleys and wheelchairs all day, and talk to everyone, and you're good at it in a way you can't account for: you always know where the exits are, and who needs a hand on the stairs." } },
 			{ label = "The college course", result = { intelligence = 2, money = -1, log = "You chose history. You don't know why. You sat in the first lecture with a notebook and the strangest sense of looking for something that should be there and isn't." } },
@@ -126,7 +126,7 @@ return K.worlds({
 		text = "The worst storm in twenty years: trees down, the power out, the river over its banks in the low streets. The whole neighbourhood is in the community hall with candles, blankets and a camping stove, and you're the one, somehow, who has organised everyone, without anyone deciding you should.",
 		choices = {
 			{ label = "Keep everyone fed and counted", result = { charisma = 2, willpower = 1, sanity = 2, log = "You made a list of everyone in the hall and checked it every hour, and sent people to knock on the doors of the ones who weren't. By morning everyone was accounted for. The council sent a letter. You've no idea why you were so good at it." } },
-			{ label = "Go and check on the old people in the low streets", clash = chk("vitality", 2, 5, 3, "A flooded street at night"),
+			{ label = "Check on the old people downhill", clash = chk("vitality", 2, 5, 3, "A flooded street at night"),
 				win = { vitality = 1, charisma = 2, log = "Four of them, in two houses, frightened and dry upstairs. You brought them back to the hall one at a time. One gave you a scarf she'd knitted for her late household, and wouldn't take it back." },
 				lose = { vitality = { -8, -3 }, condition = "fever", log = "The water was colder and faster than you'd thought. You got the old man out and got yourself a week in bed with a fever, and he visited you with soup." } },
 		},
@@ -179,7 +179,7 @@ return K.worlds({
 		when = { minAge = 50, hasRelation = "child" },
 		text = "A grandchild, four years old, lying on their back in the park beside you, points at the sky and says, 'It's big.' Then, very seriously: 'Is there anything up there?' The sky is enormous and blue and completely empty.",
 		choices = {
-			{ label = "Say: just clouds, and birds, and stars at night", result = { sanity = 5, log = "'Good,' they said, and fell asleep in the sun. You stayed there until they woke, watching the clouds, naming them: a rabbit, a boat, a dragon." } },
+			{ label = "Say: clouds, birds, and stars at night", result = { sanity = 5, log = "'Good,' they said, and fell asleep in the sun. You stayed there until they woke, watching the clouds, naming them: a rabbit, a boat, a dragon." } },
 			{ label = "Ask what they think is up there", result = { charisma = 1, sanity = 4, log = "'A giant cat,' they said, 'who's very kind.' You agreed that was probably it. They told everyone at dinner that you'd agreed." } },
 		},
 	}),
@@ -188,7 +188,7 @@ return K.worlds({
 		when = { minAge = 60, anyCareer = true },
 		text = "Your last day at work after a long time there. There's a cake, a card signed by everyone, a speech from someone who joined last year and has clearly been briefed. At the end they ask you to say a few words, and the room goes quiet.",
 		choices = {
-			{ label = "Tell them to say goodbye properly, every evening", result = { charisma = 2, sanity = 3, log = "'Before you go home,' you said. 'Every evening. Out loud.' They laughed. Some of them do it now, you've heard, and the ones who started it don't know it was you." } },
+			{ label = "Tell them to say goodbye every evening", result = { charisma = 2, sanity = 3, log = "'Before you go home,' you said. 'Every evening. Out loud.' They laughed. Some of them do it now, you've heard, and the ones who started it don't know it was you." } },
 			{ label = "Just say thank you", result = { sanity = 2, log = "You said thank you, and meant it, and cut the cake, and went home with the card in your coat pocket, and read it on the bus twice." } },
 		},
 	}),

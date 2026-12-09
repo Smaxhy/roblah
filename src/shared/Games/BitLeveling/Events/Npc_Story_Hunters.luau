@@ -135,7 +135,7 @@ add(K.story("npc_jaehyuk_nam", {
 			{ label = "Accept the bout", hint = "He's A-rank. You don't have to win. You have to stand.", clash = chk("willpower", 3, 9, 3, "<N> in the ring"),
 				win = { setFlags = { "@respect" }, charisma = 2, willpower = 2, next = { { "3", 1 }, { "3e", 1 } }, log = "You lasted ninety seconds and landed one clean hit. The hall went silent. He bowed first." },
 				lose = { vitality = { -14, -6 }, sanity = -3, next = { { "3", 1 }, { "3e", 1 } }, log = "He put you down in twenty seconds. He didn't need to make it look that easy. He did anyway." } },
-			{ label = "Ask him to teach you instead, in front of everyone", clash = chk("charisma", 2, 7, 3, "A hundred watching Hunters"),
+			{ label = "Ask him to teach you, in public", clash = chk("charisma", 2, 7, 3, "A hundred watching Hunters"),
 				win = { setFlags = { "@respect" }, close = true, intelligence = 2, next = { { "3", 1 }, { "3e", 1 } }, log = "The hall laughed, then stopped laughing when he said yes. He spent forty minutes correcting your footwork." },
 				lose = { setFlags = { "@enemy" }, sanity = -2, next = { { "3", 1 }, { "3e", 1 } }, log = "'I don't teach,' he said, and chose someone else. The cameras caught your face." } },
 			{ label = "Decline", result = { setFlags = { "@enemy" }, next = { { "3", 1 }, { "3e", 1 } }, log = "You declined. He shrugged. That clip went round the guilds for a month." } },

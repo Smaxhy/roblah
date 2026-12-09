@@ -126,7 +126,7 @@ return {
 				lose = { vitality = { -60, -24 }, sanity = -12, schedule = { event = "sg_red_06", inYears = 1 }, cause = LOST, log = "The cold came for you first this time. The rookies kept you warm, in the end." },
 			},
 			{
-				label = "Let the steadiest rookie lead, and guard the back",
+				label = "Let a steady rookie lead; guard the back",
 				clash = { stat = "agility", foe = "Whatever follows a raid in the snow", coins = 3, base = 14, coinPower = 5, fight = true, fixed = true },
 				win = { agility = 3, willpower = 3, setFlags = { "fate_red_twice" }, schedule = { event = "sg_red_06", inYears = 1 }, log = "You watched the dark behind them for two days. Nothing reached them. They'll never know how much of that was you." },
 				lose = { vitality = { -60, -24 }, sanity = -10, schedule = { event = "sg_red_06", inYears = 1 }, cause = LOST, log = "Something reached the back of the line, where you were." },

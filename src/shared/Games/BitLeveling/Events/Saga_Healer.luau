@@ -115,12 +115,12 @@ return {
 			{ label = "The sickest first", result = { willpower = 3, sanity = -6, schedule = { event = "sg_heal_06", inYears = 1 }, log = "You went bed by bed from the worst. You don't remember most of the faces. You remember the ones you didn't reach." } },
 			{ label = "The ones you can surely save", result = { intelligence = 2, sanity = -6, schedule = { event = "sg_heal_06", inYears = 1 }, log = "You chose the ten you were sure of. It was the right answer, and it felt like the wrong one for years." } },
 			{
-				label = "Everyone, a little, whatever it costs you",
+				label = "Everyone, a little, whatever it costs",
 				clash = { stat = "vitality", foe = "Forty people and one Healer", coins = 3, base = 10, coinPower = 3 },
 				win = { willpower = 5, charisma = 3, schedule = { event = "sg_heal_06", inYears = 1 }, log = "You stretched it across all forty. It shouldn't have worked. For one day, it did." },
 				lose = { vitality = { -60, -25 }, sanity = -4, schedule = { event = "sg_heal_06", inYears = 1 }, cause = "Burned out their mana healing a ward", log = "You got to thirty-one before your legs went. The others held on until morning, and so did you." },
 			},
-			{ label = "Heal the A-rank first, and make the guild pay for five more Healers", result = { charisma = 1, sanity = -2, setFlags = { "sgh_network" }, schedule = { event = "sg_heal_06", inYears = 1 }, log = "You sent his guild an invoice that made their accountant call you. Five Healers arrived by evening." } },
+			{ label = "Heal the A-rank for five more Healers", result = { charisma = 1, sanity = -2, setFlags = { "sgh_network" }, schedule = { event = "sg_heal_06", inYears = 1 }, log = "You sent his guild an invoice that made their accountant call you. Five Healers arrived by evening." } },
 		},
 	}),
 	beat({

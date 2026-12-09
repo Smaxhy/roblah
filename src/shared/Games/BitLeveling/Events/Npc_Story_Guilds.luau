@@ -182,7 +182,7 @@ add(K.story("npc_hyukjae_ong", {
 		key = "3", title = "Cargo", tags = { "people", "story", "danger" },
 		text = "A C-rank Gate has opened in the container yard, between two stacks, and one of the containers right next to it is one of Jangmi's forty-one. <N> is on the radio: he wants that container moved before the Association's measurement van arrives. Moved, not cleared.",
 		choices = {
-			{ label = "Clear the Gate and leave the container where it is", hint = "A C-rank Gate.", requires = { form = HUNTERS }, clash = mon(3, 0.85, "A C-rank Gate in a container yard"),
+			{ label = "Clear the Gate; leave the container", hint = "A C-rank Gate.", requires = { form = HUNTERS }, clash = mon(3, 0.85, "A C-rank Gate in a container yard"),
 				win = { strength = 2, setFlags = { "@caught" }, next = { "4", 1 }, log = "You cleared it. The measurement team arrived to find a closed Gate and an open container full of unregistered crystals." },
 				lose = { vitality = hurt(3, 0.6), setFlags = { "@caught" }, next = { "4", 1 }, log = "Saltgrass cleared it around you. Nobody had time to move anything. The measurement team found the container." } },
 			{ label = "Move it for him", result = { money = { 6, 14 }, setFlags = { "@complicit" }, sanity = -3, next = { "4", 1 }, log = "You and two dockers moved it to the far end of the yard. He sent you a bottle of very expensive sesame oil, which was a joke you didn't find funny." } },
@@ -268,7 +268,7 @@ add(K.story("npc_haeri_jegal", {
 		key = "1", title = "The Rankings",
 		text = "<N> runs a guild ranking blog in her lunch breaks: clear rates, casualty rates, which guilds take the Gates nobody else will. Three guild scouts read it. She wants to know what you think of her method, and whether you've ever seen a raid report from the inside.",
 		choices = {
-			{ label = "Explain how raid reports really get filed", requires = { form = HUNTERS }, result = { close = true, intelligence = 1, next = "2", log = "You told her which numbers guilds round up and which they leave out. She rewrote her whole method that night, delighted." } },
+			{ label = "Explain how reports really get filed", requires = { form = HUNTERS }, result = { close = true, intelligence = 1, next = "2", log = "You told her which numbers guilds round up and which they leave out. She rewrote her whole method that night, delighted." } },
 			{ label = "Tell her it's brilliant", result = { close = true, next = "2", log = "She went bright red and printed out her best chart to show you. It was, honestly, brilliant." } },
 			{ label = "Tell her it's a strange hobby", result = { next = "2", log = "'Everybody has one,' she said, unbothered. 'Yours is probably worse.'" } },
 		},
@@ -339,13 +339,13 @@ add(K.story("npc_kenta_morioka", {
 			{ label = "Get him on the Association's flight", clash = chk("charisma", 2, 7, 3, "A closed airport"),
 				win = { close = true, setFlags = { "@home" }, next = { "4", 1 }, log = "You made calls until a Kawasemi contact got him a seat on a cargo flight for volunteers. He hugged you at the gate so hard your back clicked." },
 				lose = { setFlags = { "@home" }, next = { "4", 1 }, log = "No seats. He took a ferry to Fukuoka and a train from there. It took two days. He made it." } },
-			{ label = "Drive him to the airport and wait with him", result = { close = true, setFlags = { "@home" }, next = { "4", 1 }, log = "Nine hours in a departure hall. He got a standby seat at three in the morning. You watched the plane until you couldn't see it." } },
+			{ label = "Drive him to the airport and wait", result = { close = true, setFlags = { "@home" }, next = { "4", 1 }, log = "Nine hours in a departure hall. He got a standby seat at three in the morning. You watched the plane until you couldn't see it." } },
 		},
 	},
 	{
 		key = "4", title = "Letters from Shinjuku", always = true, twin = false,
 		when = { minYear = 11, maxYear = 12, flags = { "@home" } },
-		text = "A letter, handwritten, from an evacuation shelter in Tokyo. <N>'s family are safe; a Healer called <N:npc_sayaka_oda> has been looking after his grandmother. He spent a week moving people out of the streets around the station. 'I saw something on the news nobody will believe,' he writes. 'One Hunter. I'll tell you when I'm home.'",
+		text = "<N> writes from an evacuation shelter in Tokyo: his family are safe, and a Healer called <N:npc_sayaka_oda> is looking after his grandmother. He spent a week helping clear the streets by the station. 'I saw something on the news nobody will believe,' he writes. 'One Hunter. I'll tell you when I'm home.'",
 		choices = {
 			{ label = "Write back every week", result = { close = true, sanity = 3, next = { "5", 1 }, log = "You wrote about nothing: the weather, the noodle shop, the owner asking after him. He said those letters were the best part of the shelter." } },
 			{ label = "Send a box of the spicy noodles", requires = { min = { money = 1 } }, result = { money = -1, close = true, next = { "5", 1 }, log = "He shared them with the whole shelter. Forty people cried, sweated and asked for more." } },

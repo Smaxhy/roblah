@@ -100,7 +100,7 @@ return {
 			{ label = "Sign with your own country", result = { money = { 200, 600 }, setFlags = { "sgn_state" }, schedule = { event = "sg_nat_05", inYears = 2 }, log = "You signed. You have a driver now, and a schedule somebody else writes." } },
 			{ label = "Stay independent", result = { willpower = 4, setFlags = { "sgn_free" }, schedule = { event = "sg_nat_05", inYears = 2 }, log = "You told them all that you'd go where the Gates were worst, and nobody could buy the order." } },
 			{
-				label = "Demand a treaty: S-rank Gates answered wherever they open",
+				label = "Demand a treaty on S-rank Gates",
 				clash = { stat = "charisma", foe = "Three governments", coins = 3, base = 16, coinPower = 6 },
 				win = { charisma = 6, setFlags = { "sgn_treaty" }, schedule = { event = "sg_nat_05", inYears = 2 }, log = "It took a year of meetings. The treaty has your name in its first line." },
 				lose = { sanity = -6, schedule = { event = "sg_nat_05", inYears = 2 }, log = "They agreed with everything you said and signed nothing." },
@@ -121,7 +121,7 @@ return {
 				lose = { vitality = { -280, -130 }, sanity = -12, schedule = { event = "sg_nat_06", inYears = 1 }, cause = "Killed fighting the war's last remnant (non-canon)", log = "It was over in three days. You don't remember the third." },
 			},
 			{
-				label = "Hold the Gate's mouth so nothing gets out",
+				label = "Hold the Gate's mouth shut",
 				clash = { stat = "vitality", foe = "Everything trying to get out", enemy = "gate_s", coins = 4, base = 40, coinPower = 10, fight = true, fixed = true },
 				win = { willpower = 10, charisma = 4, money = { 600, 1800 }, schedule = { event = "sg_nat_06", inYears = 1 }, log = "Nothing got past you for three days. The others did the rest." },
 				lose = { vitality = { -260, -120 }, sanity = -10, schedule = { event = "sg_nat_06", inYears = 1 }, cause = "Killed fighting the war's last remnant (non-canon)", log = "Three things got past you. Three, out of all of it." },

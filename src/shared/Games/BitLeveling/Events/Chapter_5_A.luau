@@ -22,7 +22,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Where the Stone Points",
-				text = "The lodestone stops turning on a Tuesday and points, hard, at the harbour. Three days later an A-rank Gate opens under the water off the breakwater: a drowned ruin, the divers say, with a stair going down and a door at the bottom of it. Taeri Dokgo calls you before the Association does. Her guild has the licence, and her sponsor wants her to find 'the lost team' on camera.",
+				text = "The lodestone points hard at the harbour, and three days later an A-rank Gate opens underwater off the breakwater: a drowned ruin, with a stair down to a door. Taeri Dokgo calls before the Association does. Her guild has the licence, and her sponsor wants 'the lost team' found on camera.",
 				dialogue = { { who = "Taeri", line = "I don't care about the camera. I care that you've got there first every time. Not this time. Come with me." } },
 				choices = {
 					{
@@ -46,7 +46,7 @@ return C.join(
 				title = "The Sunken Stair",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Black water to the knee over a floor of broken columns, and a stair that goes down into darker water. The naga have made a temple of it; their singing comes up the stair like steam. At the bottom the matriarch lies coiled round a door of green stone carved with keys, and across her coils, like a trophy, lies a sword with a kestrel on the guard.",
+				text = "At the bottom of a flooded stair, the naga matriarch lies coiled round a green stone door carved with keys. Across her coils, like a trophy, lies a sword with a kestrel on the guard. The naga have made a temple of the drowned ruin, and their singing rises up the stair like steam.",
 				choices = {
 					C.goIn({
 						n = 9,
@@ -79,14 +79,14 @@ return C.join(
 			{
 				key = "won",
 				title = "Jiwon's Sword",
-				text = "The sword is Jiwon Seonu's: her name is on the blade, worn almost smooth. Behind it the green door is carved with a thousand small keys, and in its middle is a keyhole shaped exactly like a lodestone. It doesn't open. Taeri lays her palm flat on it. 'It's a one-way door,' she says. 'It only opens from the other side.' Over the stair her sponsor's camera drone circles, recording.",
+				text = "The sword is Jiwon Seonu's; her name is worn almost smooth on the blade. Behind it, a green door carved with small keys has a keyhole shaped like a lodestone. It won't open. 'It's a one-way door,' Taeri says, palm on it. 'It only opens from the other side.' Her sponsor's drone circles, recording.",
 				choices = {
 					{
 						label = "Let Taeri carry the sword out, on camera",
 						result = { setFlags = { "hc_sword_taeri", "hc_rival_respect", "hc_clue_sword", "close_" .. TAERI }, clearFlags = { "hc_rival_grudge" }, done = true, codex = { "lx_hc_one_way_door" }, log = "She carried it up out of the water in both hands and said nothing to the camera at all. Her sponsor was furious. She took the sword straight to the Kestrel Guild and laid it on the long table." },
 					},
 					{
-						label = "Carry it out yourself, for the Kestrel Guild",
+						label = "Carry it out yourself, for Kestrel",
 						result = { setFlags = { "hc_sword_kestrel", "hc_clue_sword" }, done = true, codex = { "lx_hc_one_way_door" }, log = "You carried it up the stair yourself. Taeri walked behind you and for once said nothing. At the long table, Hyeongjun held his sister's sword across his knees for an hour without speaking." },
 					},
 					{
@@ -103,7 +103,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Brought Up the Stair",
-				text = "You come round on the breakwater wrapped in foil, coughing up harbour water. Taeri sits beside you, soaked to the skin, with a sword across her knees: Jiwon Seonu's, the name worn almost smooth on the blade. 'There's a door down there,' she says, before you can ask. 'Green. Carved with keys. It doesn't open from our side.'",
+				text = "You come round on the breakwater wrapped in foil, coughing up harbour water. Taeri sits beside you, soaked, with Jiwon Seonu's sword across her knees, the name worn almost smooth. 'There's a door down there,' she says before you can ask. 'Green. Carved with keys. It doesn't open from our side.'",
 				choices = {
 					{
 						label = "Thank her",
@@ -154,14 +154,14 @@ return C.join(
 			{
 				key = "open",
 				title = "A Polite Messenger",
-				text = "An A-rank Gate opens in a burned-out power station, and the thing inside sends out a messenger: a small, courteous fire elemental that walks through the tape and stands in front of the Association's van, crackling patiently, until someone fetches you. 'The Steward of the Ember Hall would like a word,' it says, 'with the one who has been following the seven.'",
+				text = "A small fire elemental walks out of an A-rank Gate in a burned-out power station and asks for you. It stands crackling patiently by the Association's van until someone fetches you. 'The Steward of the Ember Hall would like a word,' it says, 'with the one who has been following the seven.'",
 				choices = {
 					{
 						label = "Go and hear the Steward out",
 						result = { intelligence = 1, setFlags = { "hc_10_hear" }, next = "raid", log = "You followed the little elemental through the tape. It held the edge of the Gate aside for you like a curtain, which was unexpectedly kind." },
 					},
 					{
-						label = "Go in to close the Gate, and listen if it talks",
+						label = "Go in to close it; listen if it talks",
 						result = { strength = 1, setFlags = { "hc_10_close" }, next = "raid", log = "'Very sensible,' said the messenger, and walked back in ahead of you, lighting the way." },
 					},
 					{
@@ -176,7 +176,7 @@ return C.join(
 				title = "The Ember Hall",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Basalt columns round a lake of fire, embers drifting upward like snow falling the wrong way, hounds of smoke and cinder on the shore. On an island of black glass waits the Steward: a dragon-kin in a scholar's robe and spectacles. 'The Warden of the Long Hall employs me,' it says. 'I find it tiresome. Let us talk while you deal with my hounds. Then we must fight. It's in my contract.'",
+				text = "On an island of black glass in a lake of fire waits the Steward, a dragon-kin in a scholar's robe and spectacles. Hounds of cinder prowl the shore. 'The Warden of the Long Hall employs me,' it says. 'Let us talk while you deal with my hounds. Then we must fight. It's in my contract.'",
 				choices = {
 					C.goIn({
 						n = 10,
@@ -189,7 +189,7 @@ return C.join(
 						fled = { sanity = -5, next = "lost", log = "You pulled back to the shore. 'Quite right,' the Steward called after you. 'Send someone else. I'll tell them everything anyway.'" },
 					}),
 					{
-						label = "Hold the shore with Ujin while the raid crosses",
+						label = "Hold the shore with Ujin",
 						hint = "He's a Tanker. Holding a shore is what he's for, he says.",
 						requires = { flags = { "hc_10_ujin" }, notFlags = { "gone_" .. UJIN } },
 						clash = C.check("vitality", 5, 9, "Hounds of smoke and cinder"),
@@ -209,7 +209,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Terms of Employment",
-				text = "'The seven have found the Hall's own door,' the Steward says, cleaning its cracked spectacles on its robe. 'They push on it every day. Soon it will open on your side, where they went in: a Gate your Association will call S. My employer will be standing in it, to put them back on their shelf. You will want to be there.' It puts the spectacles back on. 'Do give the Warden my notice.'",
+				text = "The Steward says the seven will soon open the Hall's door from inside. 'They push on it every day,' it says, cleaning its cracked spectacles. 'Soon it opens on your side, a Gate your Association will call S. My employer will be in it, to put them back on their shelf. Do give the Warden my notice.'",
 				choices = {
 					{
 						label = "Ask where",
@@ -228,7 +228,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "The Steward Talks Anyway",
-				text = "You wake on the power station's cracked forecourt. The strike team finished the Steward, and they look a little dazed. 'It talked the whole time,' one of them says. 'It wanted us to tell you: the seven have found the Hall's door. It'll open on our side, where they went in. An S-rank. And its boss will be standing in it.'",
+				text = "You wake on the power station's cracked forecourt; the strike team finished the Steward. 'It talked the whole time,' one says, dazed. 'It wanted us to tell you: the seven have found the Hall's door. It'll open on our side, where they went in. An S-rank. And its boss will be standing in it.'",
 				choices = {
 					{
 						label = "Ask where",
@@ -243,7 +243,7 @@ return C.join(
 			{
 				key = "aside",
 				title = "Notes From the Shore",
-				text = "When the lake settles, the raid comes back across the causeway with a page of notes and the look of people who have been lectured. The Steward talked the whole time. The seven have found the Long Hall's own door. Soon it will open on this side, where they went in, as an S-rank Gate, and the Warden will be standing in it.",
+				text = "The raid comes back across the causeway with a page of notes; the Steward talked the whole time. The seven have found the Long Hall's own door. Soon it will open on this side, where they went in, as an S-rank Gate, and the Warden will be standing in it.",
 				choices = {
 					{
 						label = "Take the notes to the Kestrel Guild",

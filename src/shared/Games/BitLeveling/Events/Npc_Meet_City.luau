@@ -81,7 +81,7 @@ add(M({ npc = "npc_hwasoo_ahn", kind = "mentor", bond = 32, story = true, weight
 	when = { minAge = 17, form = HUNTERS, flags = LIC, minYear = 3 },
 	title = "A Refresher Course",
 	text = "The Association academy runs a refresher course for licensed Hunters, and the teacher is a B-rank Mage with silver hair who learns all thirty of your names before the first break and refuses to let anyone sit at the back.",
-	yes = { label = "Ask her the question you've been afraid to", log = "She answered it in front of everyone, kindly, and then said, 'That was the best question this term.' You've never forgotten it.", gains = { intelligence = 2 } },
+	yes = { label = "Ask her what you've been afraid to", log = "She answered it in front of everyone, kindly, and then said, 'That was the best question this term.' You've never forgotten it.", gains = { intelligence = 2 } },
 	no = { label = "Take notes", log = "Her notes were better than the textbook's. You kept them." },
 }))
 add(M({ npc = "npc_geonwoo_ham", kind = "acquaintance", bond = 26, weight = 6,
@@ -308,14 +308,14 @@ add(M({ npc = "npc_matteo_conti", kind = "acquaintance", bond = 24, weight = 4,
 add(M({ id = "nm_eunseo_ok_b", npc = "npc_eunseo_ok", kind = "friend", bond = 30, weight = 4,
 	when = { minAge = 16, district = { "seoul_guro", "seoul_mapo", "seoul_gangnam" }, minYear = 3 },
 	title = "The Ambulance Radio",
-	text = "You've sprained your ankle on the station stairs, of all the ordinary things, and the ambulance that comes is playing the worst radio station in the city at full volume. The paramedic who jumps out turns it down, kneels, puts a hand on your ankle, and it goes warm and green. 'D-rank,' she says. 'Don't tell my boss. He thinks it's the bandage.'",
+	text = "A paramedic heals your sprained ankle with a warm green glow, right on the station stairs. Her ambulance was blaring the city's worst radio station. She turns it down, kneels, and puts a hand on your ankle. 'D-rank,' she says. 'Don't tell my boss. He thinks it's the bandage.'",
 	yes = { label = "Promise not to tell", log = "'Good,' she said, and finished the bandage anyway, 'for the look of it.' She made you write down her number in case it swelled. It didn't. You called anyway, to say so, and she laughed for a full minute.", gains = { vitality = 2, charisma = 1 } },
 	no = { label = "Ask why she isn't in a guild", log = "'The guilds offered double,' she said. 'The guilds don't come to sprained ankles.' She turned the radio back up and drove off." },
 }))
 add(M({ id = "nm_gyumin_in_b", npc = "npc_gyumin_in", kind = "acquaintance", bond = 28, weight = 5,
 	when = { minAge = 16, minYear = 3, flags = { "wl_volunteer_rescue" } },
 	title = "The Training Weekend",
-	text = "Your first weekend as a volunteer with the fire service's Gate-response unit, and the firefighter running the session is ten minutes into a talk on shutter cutters when his search dog, a scruffy rescue called Bori, walks into the middle of the room and lies down on your feet. 'That means she likes you,' he says. 'That's the only test that matters here.'",
+	text = "A scruffy search dog called Bori walks into your first volunteer session and lies down on your feet. You've joined the fire service's Gate-response unit, and the firefighter was ten minutes into a talk on shutter cutters. 'That means she likes you,' he says. 'That's the only test that matters here.'",
 	yes = { label = "Stay after to help with the kit", log = "You packed cutters and stretchers with him for an hour while Bori supervised. He told you about every rescue she's made. There are a lot.", gains = { strength = 1, sanity = 2 } },
 	no = { label = "Head home", log = "Bori walked you to the door. He said, 'See you next weekend.' You went." },
 }))
@@ -337,7 +337,7 @@ add(M({ id = "nm_jongsu_tak_b", npc = "npc_jongsu_tak", kind = "acquaintance", b
 add(M({ id = "nm_geonwoo_ham_b", npc = "npc_geonwoo_ham", kind = "acquaintance", bond = 24, weight = 4,
 	when = { minAge = 18, form = HUNTERS, flags = LIC, minYear = 4 },
 	title = "The Squad's Recruitment Talk",
-	text = "The Association's rapid-response squad is recruiting, and one of its A-ranks has been sent to give a talk at the branch to a room of licensed Hunters who mostly came for the free lunch. He gives the whole talk in his grey jacket, standing very straight, and ends it: 'We don't get a share. We get there first. Questions?'",
+	text = "An A-rank from the Association's rapid-response squad gives a recruiting talk at the branch, standing very straight in his grey jacket. Most of the room came for the free lunch. He ends with: 'We don't get a share. We get there first. Questions?'",
 	yes = { label = "Ask what the worst part is", log = "'The coffee,' he said, and the room laughed, and then he said, 'and the Gates nobody wanted,' and it stopped. He found you afterwards and gave you his number, 'for when you're tired of guilds'.", gains = { willpower = 1 } },
 	no = { label = "Take the free lunch", log = "You took a sandwich. He watched the room empty with the patience of a man who'd done this before." },
 }))
@@ -345,7 +345,7 @@ add(M({ id = "nm_soyoung_bin_b", npc = "npc_soyoung_bin", kind = "acquaintance",
 	when = { minAge = 19, form = CD_UP, flags = LIC, minYear = 4, district = SEOUL },
 	title = "The Triage Lecture",
 	text = "The academy's refresher course has a guest lecturer for triage: Ironvale's chief Healer, a former A&E doctor with a voice like a scalpel. Ten minutes in she points at you. 'You. You've hidden an injury on a raid. Everyone in this room has. Raise your hand if you have.' Every hand goes up.",
-	yes = { label = "Keep your hand up and ask her why people do it", log = "'Because they think the next person needs it more,' she said. 'They're usually wrong. Report injuries. All of them.' At the end she stopped by your seat and said, 'Good question,' which, you were told, she had never been heard to say before.", gains = { intelligence = 1, vitality = 2 } },
+	yes = { label = "Keep your hand up; ask why people do it", log = "'Because they think the next person needs it more,' she said. 'They're usually wrong. Report injuries. All of them.' At the end she stopped by your seat and said, 'Good question,' which, you were told, she had never been heard to say before.", gains = { intelligence = 1, vitality = 2 } },
 	no = { label = "Put your hand down", log = "'Too late,' she said. 'I saw it.' The lecture was the most useful hour of the course." },
 }))
 

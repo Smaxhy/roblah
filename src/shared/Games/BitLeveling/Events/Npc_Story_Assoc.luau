@@ -153,7 +153,7 @@ add(K.story("npc_arin_yeon", {
 			{ label = "Help her find the crew's survivors", clash = chk("charisma", 2, 7, 3, "People who've been paid not to talk"),
 				win = { close = true, setFlags = { "@witness" }, next = { "4", 1 }, log = "Two porters, both out of the work now, both terrified. One agreed to talk. 'He knew,' she said. 'We told him the Gate felt wrong. He said go.'" },
 				lose = { next = { "4", 1 }, log = "Nobody would talk. The order sat in the file, waiting." } },
-			{ label = "Tell her what Bonggu said at the bus stop", requires = { flags = { "@met_wi" } }, result = { close = true, setFlags = { "@witness" }, next = { "4", 1 }, log = "She closed her eyes. 'Ask her who sent the porters in,' she repeated. 'I should have asked three years ago.'" } },
+			{ label = "Tell her what Bonggu said", requires = { flags = { "@met_wi" } }, result = { close = true, setFlags = { "@witness" }, next = { "4", 1 }, log = "She closed her eyes. 'Ask her who sent the porters in,' she repeated. 'I should have asked three years ago.'" } },
 		},
 	},
 	{
@@ -198,7 +198,7 @@ add(K.story("npc_hana_gi", {
 		key = "2", title = "The Shopping Centre",
 		text = "A shopping centre in the outer districts stands on three old Gate sites. By <N>'s map, it's the most likely place in the city for a new one. Her director has told her to 'get more data' for the fourth time. The centre has forty thousand visitors on a Saturday.",
 		choices = {
-			{ label = "Help her write an evacuation plan for the centre", clash = chk("intelligence", 2, 7, 3, "A shopping centre's floor plans"),
+			{ label = "Help her plan the centre's evacuation", clash = chk("intelligence", 2, 7, 3, "A shopping centre's floor plans"),
 				win = { close = true, setFlags = { "@plan" }, next = { "3", 1 }, log = "Exits, staff roles, a drill. The centre's manager signed it to get rid of you. Then, being a careful man, he ran the drill." },
 				lose = { next = { "3", 1 }, log = "The manager said thank you and put it in a drawer." } },
 			{ label = "Take it to a reporter", requires = { flags = { "met_npc_jisoo_chae" } }, result = { setFlags = { "@plan", "@press" }, next = { "3", 1 }, log = "<N:npc_jisoo_chae> ran it on page four: 'Researcher warns of Gate risk at mall'. The centre's manager ran a drill the next week, furious and frightened." } },
@@ -265,7 +265,7 @@ add(K.story("npc_youngsik_ha", {
 		key = "4", title = "The Key",
 		text = "<N>'s heart has decided. The hospital calls you, because he gave them your name. He's very small in the bed and very calm. He presses the archive's master key into your hand. 'The index is finished,' he says. 'All but one card. You decide where it goes.'",
 		choices = {
-			{ label = "Promise to file it where anyone can read it", result = { gone = true, sanity = 2, setFlags = { "@public" }, next = { "5", 1 }, log = "He smiled. 'Good,' he said. 'That's what it's for.' He died that night, the index finished." } },
+			{ label = "Promise to file it where all can read", result = { gone = true, sanity = 2, setFlags = { "@public" }, next = { "5", 1 }, log = "He smiled. 'Good,' he said. 'That's what it's for.' He died that night, the index finished." } },
 			{ label = "Promise to keep it safe", result = { gone = true, sanity = 1, next = { "5", 1 }, log = "'Safe is good,' he said. 'Safe is a start.' He died that night with the radio on." } },
 		},
 	},

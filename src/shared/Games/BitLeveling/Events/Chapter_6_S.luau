@@ -23,7 +23,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Where They Went In",
-				text = "The Gate opens on the street where the Wren Team went in, on the same patch of road between the crossing and the bus stop. The Association measures it three times and gets S three times. Stand close and you can hear something behind it, faint and regular: a knock. Three, then two. The Association is raising the city's biggest raid ever, in two parts: the outer door, then whatever is behind it.",
+				text = "An S-rank Gate opens on the very spot where the Wren Team went in. The Association measures it three times. Stand close and you can hear a knock behind it: three, then two. The Association is raising the city's biggest raid ever, in two parts: the outer door, then whatever is behind it.",
 				dialogue = { { who = "Doyeon", line = "That's a knock. Somebody's knocking. Do you hear it? That's our knock." } },
 				choices = {
 					{
@@ -53,7 +53,7 @@ return C.join(
 				title = "The Outer Door",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Through the Gate: open snow under a sky the colour of a bruise, dead pines, standing stones of ice. Ice elves watch from the treeline, waiting to see who wins. At the far end stands a door as tall as an apartment block, and before it, sharpening an axe on a boulder, a giant. 'I keep the outer door,' he says. 'I have kept it a very long time. Nobody has ever wanted to go in.'",
+				text = "Through the Gate is open snow, and a giant guarding a door as tall as an apartment block. Ice elves watch from the treeline to see who wins. The giant sharpens an axe on a boulder. 'I keep the outer door,' he says. 'I have kept it a very long time. Nobody has ever wanted to go in.'",
 				choices = {
 					C.goIn({
 						n = 11,
@@ -77,7 +77,7 @@ return C.join(
 			{
 				key = "won",
 				title = "The Door Opens Inward",
-				text = "The great door behind the giant creaks open, inward, onto a hall so long its end is a point of light. From very far away, the knocking stops. Then a voice, tiny with distance, shouting something you can't make out, over and over. The raid commander calls a halt: the second raid goes in at dawn, fresh. Nobody wants to leave the door.",
+				text = "The great door behind the giant creaks open onto a hall so long its end is a point of light. Far away, the knocking stops. Then a tiny voice shouts something you can't make out, over and over. The commander calls a halt: the second raid goes in fresh at dawn. Nobody wants to leave the door.",
 				choices = {
 					{
 						label = "Shout back",
@@ -102,7 +102,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Pulled Back Through the Snow",
-				text = "You wake in a field hospital tent pitched in the middle of the street. The raid finished the giant without you, and the door at the end of the snowfield stands open on a hall so long its end is a point of light. They say someone down there is shouting. The second raid goes in at dawn. The Healer says you can go with it if you can stand.",
+				text = "You wake in a field hospital tent in the street; the raid finished the giant without you. The door beyond the snowfield stands open on a hall so long its end is a point of light, and someone down there is shouting. The second raid goes in at dawn. The Healer says you can go if you can stand.",
 				choices = {
 					{
 						label = "Stand",
@@ -142,7 +142,7 @@ return C.join(
 			{
 				key = "open",
 				title = "The Morning After",
-				text = "The second raid gathers at dawn on the street where the Wren Team went in. Doyeon is at the tape in her old Ranger's jacket, which no longer closes. Areum has seven blankets folded over her arm. Taeri is stretching as if it's an ordinary Tuesday. Through the Gate, down the hall behind the outer door, someone is knocking. Three, then two.",
+				text = "The second raid gathers at dawn where the Wren Team went in, and behind the outer door someone is knocking: three, then two. Doyeon is at the tape in her old Ranger's jacket, which no longer closes. Areum has seven blankets over her arm. Taeri stretches as if it's an ordinary Tuesday.",
 				dialogue = { { who = "Doyeon", line = "Bring them out. Or bring yourself out. At least one of those." } },
 				choices = {
 					{
@@ -166,7 +166,7 @@ return C.join(
 				title = "The Long Hall",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "A hall so long its far end is a rumour, shelved to the ceiling on both sides, and on the shelves everything the closing Gates ever left behind: pickaxes, jackets, lunchboxes, a school bag, a bicycle, a whole ambulance. Things made of keys stand guard between the shelves and turn to watch you. At the end, in a cage of keys, seven people sit very still. Before the cage, the Warden turns round.",
+				text = "The hall is shelved to the ceiling with everything the closing Gates left behind: pickaxes, school bags, a bicycle, a whole ambulance. Things made of keys stand guard and turn to watch you. At the end, in a cage of keys, seven people sit very still. In front of the cage, the Warden turns round.",
 				choices = {
 					C.goIn({
 						n = 12,
@@ -179,7 +179,7 @@ return C.join(
 						fled = { sanity = -6, next = "lost", log = "You fell back down the Long Hall with keys ringing behind you. The raid's second line went past you the other way." },
 					}),
 					{
-						label = "Open the cage while the raid holds the Warden",
+						label = "Open the cage while the raid holds",
 						hint = "Hrodmar's lodestone was made as the twin of their key.",
 						requires = { flags = { "hc_lodestone" } },
 						clash = C.check("intelligence", 6, 16, "A cage made of keys"),
@@ -191,7 +191,7 @@ return C.join(
 			{
 				key = "won",
 				title = "The Wren Team Comes Home",
-				text = "The cage of keys opens. Jiwon Seonu stands up first, stiff, squinting, a woman who has been walking in the dark for what she'll tell you was forty-one days. 'Who are you?' she asks. Then she looks past you, down the hall, at the people running toward her from the door, and stops asking. Behind her, the six others are getting to their feet, holding on to each other.",
+				text = "The cage of keys opens, and Jiwon Seonu stands up first, stiff and squinting. She'll tell you she walked in the dark for forty-one days. 'Who are you?' she asks. Then she sees the people running toward her from the door, and stops asking. Behind her, the six others get up, holding on to each other.",
 				choices = {
 					{
 						label = "Walk them out",
@@ -216,7 +216,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "The Seven Walk Out",
-				text = "You come to on the street with a Healer's hands on your chest and the Gate still open. The rest of the raid went back in. Nobody says anything for a long time. Then, in the Gate's light, seven figures walk out slowly, holding on to each other, squinting at the sky, and behind them the raid, carrying a ring of keys like a trophy.",
+				text = "Seven figures walk slowly out of the Gate's light, holding on to each other and squinting at the sky. You'd come to on the street with a Healer's hands on your chest, while the rest of the raid went back in. Behind the seven comes the raid, carrying a ring of keys like a trophy.",
 				choices = {
 					{
 						label = "Get up",
@@ -232,7 +232,7 @@ return C.join(
 			{
 				key = "aside",
 				title = "The Cage of Keys",
-				text = "With the lodestone in the cage's lock and the raid holding the Warden off, the door of keys swings open. Seven people stand up inside, stiff and squinting. The woman at the front looks at the stone in your hand and says, in a voice worn hoarse from shouting down a very long hall: 'Hrodmar's stone. He kept his accounts, then.' Behind you, the Warden falls.",
+				text = "With the lodestone in the cage's lock and the raid holding off the Warden, the door of keys swings open. Seven stiff, squinting people stand up inside. The woman at the front sees the stone in your hand and says, hoarse: 'Hrodmar's stone. He kept his accounts, then.' Behind you, the Warden falls.",
 				choices = {
 					{
 						label = "Walk them out",

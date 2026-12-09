@@ -45,7 +45,7 @@ add(K.story("npc_gangmin_ki", {
 			{ label = "Tell him to report it", clash = chk("charisma", 2, 7, 3, "A crew that wants its pay"),
 				win = { close = true, setFlags = { "@reported_gate" }, next = { { "3", 1 }, { "3r", 1 } }, log = "He called the branch himself, from a phone box, and gave the location and hung up. The crew was furious. The Association cleared it on Monday morning before the bell." },
 				lose = { setFlags = { "@crew_went" }, next = { { "3", 1 }, { "3r", 1 } }, log = "The crew went in that night without him. They didn't clear it. They woke it up." } },
-			{ label = "Clear it with him tonight, then report it", hint = "A D-rank Gate. It's illegal without the rights.", requires = { form = HUNTERS }, clash = mon(2, 0.9, "A D-rank in a school boiler room"),
+			{ label = "Clear it with him, then report it", hint = "A D-rank Gate. It's illegal without the rights.", requires = { form = HUNTERS }, clash = mon(2, 0.9, "A D-rank in a school boiler room"),
 				win = { close = true, strength = 2, setFlags = { "@reported_gate" }, next = { { "3", 1 }, { "3r", 1 } }, log = "You cleared it by two in the morning and he called it in from the car park. The crew got nothing. The school got Monday." },
 				lose = { vitality = hurt(2, 0.6), setFlags = { "@crew_went" }, next = { { "3", 1 }, { "3r", 1 } }, log = "You didn't clear it. You got out. He made the call, too late to stop his crew going back in." } },
 		},
@@ -106,7 +106,7 @@ add(K.story("npc_seri_pang", {
 		text = "<N> calls you at midnight. Someone has started buying up her suppliers and threatening the rest, and she thinks it's one of the guilds in her ledger, cleaning up before anyone looks. She wants somebody to hold a copy of the ledger 'in case I fall off a pier'.",
 		choices = {
 			{ label = "Hold the copy", result = { close = true, setFlags = { "@copy" }, next = { "3", 1 }, log = "A memory card in an envelope, in a book on your shelf. You know exactly which book. You don't sleep well for a while." } },
-			{ label = "Tell her to take it to the Surveillance Team", clash = chk("charisma", 2, 8, 3, "A woman who hates the Association"),
+			{ label = "Send her to the Surveillance Team", clash = chk("charisma", 2, 8, 3, "A woman who hates the Association"),
 				win = { close = true, setFlags = { "@deal" }, next = { "3", 1 }, log = "'They struck me off,' she said. 'Now they want my help?' Then: 'Will they give me immunity?' That was a yes." },
 				lose = { next = { "3", 1 }, log = "She hung up. She called back an hour later and said, 'Maybe.'" } },
 		},
@@ -118,7 +118,7 @@ add(K.story("npc_seri_pang", {
 			{ label = "Get her out the back", hint = "Hunters, C to B.", requires = { form = HUNTERS }, clash = mon(4, 0.6, "Four Hunters who want the ledger"),
 				win = { close = true, strength = 2, setFlags = { "@alive" }, next = { "4", 1 }, log = "You went through the loading bay and out over the containers. She held the ledger against her chest the whole way and swore at you lovingly." },
 				lose = { vitality = hurt(4, 0.4), setFlags = { "@alive" }, next = { "4", 1 }, log = "They caught you on the loading bay. The Surveillance Team caught them. She got away with the ledger, and came to see you in hospital, which she said was 'bad for business'." } },
-			{ label = "Tell the Surveillance Team which office she's in", result = { setFlags = { "@alive" }, next = { "4", 1 }, log = "They reached her first. She was furious at you for exactly a day, and then she realised the other four were the ones from the ledger." } },
+			{ label = "Tell the Surveillance Team her office", result = { setFlags = { "@alive" }, next = { "4", 1 }, log = "They reached her first. She was furious at you for exactly a day, and then she realised the other four were the ones from the ledger." } },
 		},
 	},
 	{
@@ -163,7 +163,7 @@ add(K.story("npc_hyeonu_eun", {
 		key = "3", title = "The Offer",
 		text = "The guild has offered to settle: a large sum for the boy's mother, on condition of a gag clause. Nobody can ever say what happened. <N> has to put it to her, and he's asked you to be there, because she trusts you.",
 		choices = {
-			{ label = "Tell her it's her choice, and you'll back either", result = { close = true, next = { "4", 1 }, log = "She held the offer for a long time. Then she said, 'He'd want them to say it.' She refused." } },
+			{ label = "Say it's her choice; you'll back her", result = { close = true, next = { "4", 1 }, log = "She held the offer for a long time. Then she said, 'He'd want them to say it.' She refused." } },
 			{ label = "Tell her to take the money", result = { setFlags = { "@settled" }, next = { "4", 1 }, log = "She took it. She bought a flat with a window that gets the morning sun. She never said what happened. She didn't have to; everyone in Guro knew." } },
 		},
 	},
@@ -191,7 +191,7 @@ add(K.story("npc_wei_zhao", {
 			{ label = "Ask the question nobody asks", clash = chk("intelligence", 2, 6, 3, "Mana physics"),
 				win = { close = true, intelligence = 2, next = "2", log = "'Why doesn't a core leak?' She went pale with joy. 'Nobody,' she said, 'has ever asked me that.' You talked until the cleaners came." },
 				lose = { close = true, next = "2", log = "Your question was bad. She answered it beautifully anyway, and thanked you for coming, twice." } },
-			{ label = "Say it was the best seminar you've been to", result = { close = true, next = "2", log = "'It was the only one you've been to,' she said. 'But thank you.'" } },
+			{ label = "Say it was the best seminar ever", result = { close = true, next = "2", log = "'It was the only one you've been to,' she said. 'But thank you.'" } },
 		},
 	},
 	{
@@ -221,7 +221,7 @@ add(K.story("npc_wei_zhao", {
 		text = "<N> has rewritten the model. It's half right, which in her field is a triumph. Now she has to decide who to give it to.",
 		choices = {
 			{ label = "Tell her to publish it for everyone", result = { close = true, sanity = 4, setFlags = { "@published" }, log = "Every country, every lab, the same day. Her government was very unhappy for a month. The rest of the world wrote her letters.", codex = "lx_gates_science" } },
-			{ label = "Tell her to give it to the Association first, for safety rules", result = { close = true, sanity = 3, log = "The Association wrote the first safety standard for core research from her model. Then she published. The labs that read it first had rules waiting." } },
+			{ label = "Tell her: Association first, for safety", result = { close = true, sanity = 3, log = "The Association wrote the first safety standard for core research from her model. Then she published. The labs that read it first had rules waiting." } },
 		},
 	},
 }, { after = {
@@ -300,7 +300,7 @@ add(K.story("npc_tobias_greene", {
 		key = "3", title = "Upstairs",
 		text = "Hudson Line has offered <N> a desk: tunnel safety coordinator, regular hours, no more standing in the dark. His daughter wants him to take it. He wants to, and he doesn't. 'Who stands in the tunnel,' he asks you, 'if I'm upstairs?'",
 		choices = {
-			{ label = "Tell him to take the desk and train the next ones", clash = chk("charisma", 2, 6, 3, "A man who's always been the wall"),
+			{ label = "Tell him to train the next ones", clash = chk("charisma", 2, 6, 3, "A man who's always been the wall"),
 				win = { close = true, setFlags = { "@desk" }, next = { "4", 1 }, log = "He took it. He trains Tankers now, in a disused tunnel under Brooklyn. He still stands in front of them, the first time each one goes in." },
 				lose = { setFlags = { "@tunnel" }, next = { "4", 1 }, log = "He turned it down. 'Not yet,' he said. His daughter didn't speak to him for a week." } },
 			{ label = "Tell him to stay in the tunnels", result = { setFlags = { "@tunnel" }, next = { "4", 1 }, log = "He stayed. His daughter put a photo of him in his shield's inside strap, so he'd see it every time." } },

@@ -67,7 +67,7 @@ add(K.story("npc_haram_yang", {
 			{ label = "Ride with him", clash = chk("agility", 2, 7, 3, "A break in a street of alleys"),
 				win = { close = true, agility = 2, charisma = 2, next = { "5", 1 }, log = "He knew where everyone would be. You got the old couple from number nine out the back while he led the break the other way, down an alley it couldn't fit through. Twenty-three people got out on a scooter route." },
 				lose = { vitality = { -14, -6 }, next = { "5", 1 }, log = "You came off the back of the scooter on a corner. He went back for you. The old couple got out with the neighbours. Everyone made it." } },
-			{ label = "Call it in and point the response team the right way", clash = chk("intelligence", 2, 6, 3, "A response team that doesn't know the street"),
+			{ label = "Call it in and guide the team", clash = chk("intelligence", 2, 6, 3, "A response team that doesn't know the street"),
 				win = { intelligence = 2, next = { "5", 1 }, log = "You gave them his alley map down the phone. They came in from exactly the right side. He held the end of the street until they did." },
 				lose = { next = { "5", 1 }, log = "They came in the long way round. He held the street anyway, on his own, longer than a D-rank should." } },
 		},
@@ -167,7 +167,7 @@ add(K.story("npc_junseok_gong", {
 		text = "The Association has written to <N>, properly this time, on paper, from someone with a title: they'd like his notebooks, and they'd like him, for a research traineeship, when he finishes school. He brings you the letter and doesn't say anything for a long time.",
 		choices = {
 			{ label = "Tell him to take it", result = { close = true, sanity = 5, log = "He took it. His first job was to type all six notebooks into a database. He says it's the best boring job in the world.", codex = "lx_gates_science" } },
-			{ label = "Tell him to make them pay for the notebooks", result = { close = true, sanity = 4, charisma = 1, log = "He did. Not much, but something. He bought a better pen with it, and a seventh notebook, and kept counting." } },
+			{ label = "Tell him to charge for the notebooks", result = { close = true, sanity = 4, charisma = 1, log = "He did. Not much, but something. He bought a better pen with it, and a seventh notebook, and kept counting." } },
 		},
 	},
 }, { after = {

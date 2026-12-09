@@ -260,7 +260,7 @@ return K.worlds({
 		codex = "lx_history_memorials",
 		choices = {
 			{ label = "Find your street's stone", result = { sanity = -1, willpower = 2, log = "It was there, between the bakery's street and the school's. Someone had already left a crystal on it. You left one beside it." } },
-			{ label = "Stand at the edge and watch people find theirs", result = { sanity = 1, charisma = 1, log = "A boy found his and shouted for his grandmother. She came very slowly and sat down on the stone, and he sat beside her, and they stayed there until it got dark." } },
+			{ label = "Stand back; watch people find theirs", result = { sanity = 1, charisma = 1, log = "A boy found his and shouted for his grandmother. She came very slowly and sat down on the stone, and he sat beside her, and they stayed there until it got dark." } },
 		},
 	},
 	{

@@ -138,7 +138,7 @@ return K.worlds({
 	{
 		id = "wl_hm_shelter_floor", title = "Moving Day", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 20, maxAge = 55, minYear = 3 },
-		text = "You're looking at a new place to live. The estate agent skims over the kitchen, the bathroom and the view, and spends ten minutes on the building's 'premium shelter floor': reinforced concrete, two staircases, an Association-certified door. 'People ask about the shelter now,' she says, 'before they ask about the schools.'",
+		text = "The estate agent showing you a new flat spends ten minutes on the building's 'premium shelter floor', and hardly mentions the kitchen. It has reinforced concrete, two staircases and an Association-certified door. 'People ask about the shelter now,' she says, 'before they ask about the schools.'",
 		choices = {
 			{ label = "Ask about the schools", result = { charisma = 1, log = "She blinked, and then laughed properly for the first time, and told you about the schools, and you took the flat because of the laugh." } },
 			{ label = "Ask to see the shelter", result = { intelligence = 1, sanity = 2, log = "The door was real. The certificate was real. Somebody had painted a mural of a beach on the shelter wall. You took the flat because of the beach." } },
@@ -310,7 +310,7 @@ return K.worlds({
 	{
 		id = "wl_hm_shelter_vote", title = "The Residents' Vote", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 21, minYear = 4 },
-		text = "The residents' meeting is voting on whether to pay for the basement to be reinforced to the Association's new standard: steel doors, a second exit, a filtered air vent. It's a lot of money per flat. The man from the top floor says Gates never come to this street. The woman from the ground floor says they came to hers.",
+		text = "Your residents' meeting is voting on paying to reinforce the basement to the Association's new standard: steel doors, a second exit, filtered air. It's a lot of money per flat. The man from the top floor says Gates never come to this street. The woman from the ground floor says they came to hers.",
 		choices = {
 			{ label = "Vote yes and say why", clash = chk("charisma", 2, 4, 3, "A residents' meeting"),
 				win = { money = -2, charisma = 2, sanity = 2, log = "You talked about the old shelter, the bicycle and the spider, and the room went quiet, and the vote passed by four. The man from the top floor voted yes on the second count." },

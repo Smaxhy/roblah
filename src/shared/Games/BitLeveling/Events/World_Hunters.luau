@@ -57,7 +57,7 @@ return K.worlds({
 		},
 		codex = "lx_orgs_licence",
 		choices = {
-			{ label = "Try to look like you're coming out of one", result = { sanity = 2, charisma = 1, log = "You thought about the end of a good raid: the light at the exit, the noise of the crew, food. He took it. It's the only photograph of you that you've ever liked." } },
+			{ label = "Look like you're coming out of one", result = { sanity = 2, charisma = 1, log = "You thought about the end of a good raid: the light at the exit, the noise of the crew, food. He took it. It's the only photograph of you that you've ever liked." } },
 			{ label = "Ask what the worst one was", result = { charisma = 1, log = "He showed you, from a drawer: a B-rank Mage, mid-sneeze, licensed for five years like that. 'She refused to retake it,' he said fondly. 'Said it was honest.'" } },
 		},
 	},
@@ -68,7 +68,7 @@ return K.worlds({
 		codex = "lx_hunter_academy",
 		choices = {
 			{ label = "Take it seriously", result = { intelligence = 2, vitality = 1, log = "You re-learned the knot that holds a falling body, which you'd forgotten. Eight months later, in a collapsing cave, you used it. You never told the instructor. You should." } },
-			{ label = "Fight the instructor in the padded suit properly", clash = chk("strength", 2, 5, 3, "A retired A-rank in a padded suit"),
+			{ label = "Fight the padded instructor properly", clash = chk("strength", 2, 5, 3, "A retired A-rank in a padded suit"),
 				win = { strength = 1, charisma = 1, log = "You put him on the ground, padded suit and all, and he lay there laughing and said, 'Finally. Somebody who meant it.'" },
 				lose = { vitality = -2, sanity = 1, log = "He put you on the ground, very gently, and helped you up, and said, 'That's what the week's for.'" } },
 			{ label = "Sit at the back with the veterans", result = { sanity = 1, log = "The veterans were very funny and knew everything, and on the last day, in the car park drill, two of them forgot the shelter route." } },
@@ -124,7 +124,7 @@ return K.worlds({
 		text = "There's a tiny Gate in a dead-end alley behind the market, E-rank by the look of it, too small even for a measurement van to bother with yet. Nobody holds the rights. Nobody's even reported it. It would take you an hour to clear and the crystals would be yours. It would also be a crime.",
 		codex = "lx_hunter_law",
 		choices = {
-			{ label = "Report it and stand guard until the van comes", result = { willpower = 1, charisma = 1, log = "You stood at the alley's mouth for two hours turning people away. The van came. A licensed E-rank team cleared it by dinner. One of them bought you a fishcake." } },
+			{ label = "Report it and guard it till the van", result = { willpower = 1, charisma = 1, log = "You stood at the alley's mouth for two hours turning people away. The van came. A licensed E-rank team cleared it by dinner. One of them bought you a fishcake." } },
 			{ label = "Go in and clear it", clash = chk("strength", 2, 4, 3, "An E-rank Gate, unsanctioned"),
 				win = { money = { 1, 3 }, sanity = -2, setFlags = { "wl_unsanctioned" }, log = "You cleared it in forty minutes and sold the crystals to a man who asked no questions. It felt like nothing. That was the part that bothered you." },
 				lose = { vitality = { -10, -4 }, sanity = -3, setFlags = { "wl_unsanctioned" }, log = "It wasn't as small inside as it looked from out. You got out. Nobody knew you'd been in. That was the problem: nobody would have known if you hadn't." } },

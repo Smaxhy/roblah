@@ -70,7 +70,7 @@ local MONARCHS = {
 	{
 		key = "rakan",
 		openTitle = "The Hunt Calls",
-		openText = "This world line kept its Gates (non-canon). Since the war you've felt it on every raid: a howl under everything, more felt than heard. Tonight, in a B-rank Gate, every beast in the dungeon stops, turns to look at you, and lowers its head. Something old and hungry speaks at the back of your skull. It calls itself Rakan, the Monarch of Fangs, King of Beasts. The king is dead, it says. The hunt is not. It needs a body that can run.",
+		openText = "In a B-rank Gate, every beast stops, turns to look at you, and lowers its head. Something old and hungry speaks at the back of your skull: Rakan, the Monarch of Fangs. The king is dead, it says. The hunt is not. It needs a body that can run. This world line kept its Gates (non-canon).",
 		listenLog = "(non-canon) You didn't say yes. You didn't say no. The beasts let you walk out.",
 		ignoreLog = "You cleared the Gate the hard way. The howl followed you home, and then it faded.",
 		trialTitle = "The Trial of Fangs",
@@ -92,7 +92,7 @@ local MONARCHS = {
 	{
 		key = "sillad",
 		openTitle = "Snow Indoors",
-		openText = "This world line kept its Gates (non-canon). In an A-rank Gate after the war, it starts to snow indoors. The monsters freeze where they stand. A voice like ice settling on a lake says its name: Sillad, the Frost Monarch, King of the Snow Folk. The king is dead; the cold is not. 'You'll do,' it says. 'You already know how to stop feeling things.'",
+		openText = "In an A-rank Gate, it starts to snow indoors and the monsters freeze. A voice like ice on a lake speaks: Sillad, the Frost Monarch, King of the Snow Folk. The king is dead; the cold is not. 'You'll do,' it says. 'You know how to stop feeling things.' This world line kept its Gates (non-canon).",
 		listenLog = "(non-canon) You walked out through the snow. It didn't melt on you.",
 		ignoreLog = "You walked out and stood in the sun until you could feel your hands again.",
 		trialTitle = "The Trial of Frost",
@@ -114,7 +114,7 @@ local MONARCHS = {
 	{
 		key = "querehsha",
 		openTitle = "The Hum",
-		openText = "This world line kept its Gates (non-canon). Since the war you've heard it near every insect Gate: a hum, like a thousand voices agreeing. Today, in a nest of giant beetles, the swarm stops, parts and waits for you. 'Querehsha,' the hum says. 'The Monarch of Plagues, Queen of Insects. The queen is dead. The hive is not. It needs a mind to gather around.'",
+		openText = "In a nest of giant beetles, the swarm stops, parts, and waits for you. A hum like a thousand voices agreeing says: 'Querehsha, the Monarch of Plagues, Queen of Insects. The queen is dead. The hive is not. It needs a mind to gather around.' This world line kept its Gates (non-canon).",
 		listenLog = "(non-canon) You walked out through a corridor of perfectly still insects. The hum followed you home, very softly.",
 		ignoreLog = "You cleared the nest and stood under the shower for an hour. The hum faded.",
 		trialTitle = "The Trial of the Hive",
@@ -136,7 +136,7 @@ local MONARCHS = {
 	{
 		key = "legia",
 		openTitle = "The Footstep",
-		openText = "This world line kept its Gates (non-canon). The floor shakes a little when you walk now. On a raid after the war, a giant in an S-rank Gate, the kind that once walked through Tokyo, kneels in front of you instead of swinging. A voice as deep as bedrock speaks: Legia, the Monarch of the Beginning, King of Giants. The king fell, it says. The beginning has no end. It needs something to grow in.",
+		openText = "In an S-rank Gate, a giant kneels in front of you instead of swinging. A voice as deep as bedrock speaks: Legia, the Monarch of the Beginning. The king fell, it says. The beginning has no end. It needs something to grow in. This world line kept its Gates (non-canon).",
 		listenLog = "(non-canon) The giant stayed kneeling until you'd gone. The ground hummed under your feet all the way home.",
 		ignoreLog = "You backed out of the Gate and let an assault team take it. The rumbling faded over the next few weeks.",
 		trialTitle = "The Trial of the Giants",
@@ -158,13 +158,13 @@ local MONARCHS = {
 	{
 		key = "tarnak",
 		openTitle = "Iron Under the Skin",
-		openText = "This world line kept its Gates (non-canon). A high orc's axe broke on your arm today. You didn't feel it. Under your skin something grinds like iron on iron, and says its name: Tarnak, the Monarch of Iron Body, King of the Monstrous Humanoids. The king is dead; the iron is not. 'Your body breaks too easily,' it says. 'I can fix that.'",
+		openText = "A high orc's axe broke on your arm today. Something under your skin grinds like iron and names itself: Tarnak, the Monarch of Iron Body. The king is dead; the iron is not. 'Your body breaks too easily,' it says. 'I can fix that.' This world line kept its Gates (non-canon).",
 		listenLog = "(non-canon) That night you leaned on the kitchen counter and the stone top cracked under your hand. The grinding sounded pleased.",
 		ignoreLog = "A Healer checked the arm and couldn't find anything wrong with it, which was the problem. The grinding faded, slowly.",
 		trialTitle = "The Trial of Iron",
 		trialText = "It wants you to stand in an S-rank Gate's boss room and let the boss hit you, as hard as it can, for as long as it wants, without raising a hand. 'Iron doesn't dodge.' (non-canon)",
 		trial = { label = "Stand there", stat = "vitality", foe = "An S-rank boss", enemy = "gate_s", win = "(non-canon) It hit you until it was tired. Then you walked up to it and ended it with one hand.", lose = "It broke something iron couldn't mend in time. The voice grumbled, and held you together." },
-		alt = { label = "Stand there, and think about something else", stat = "willpower", foe = "Every blow", win = "You recited your times tables, all of them, out loud, while the boss wore itself out on you.", lose = "Somewhere past the four-hundredth blow you lost count, and then you lost more." },
+		alt = { label = "Stand there; think of something else", stat = "willpower", foe = "Every blow", win = "You recited your times tables, all of them, out loud, while the boss wore itself out on you.", lose = "Somewhere past the four-hundredth blow you lost count, and then you lost more." },
 		tempTitle = "The Temptation of Iron",
 		tempText = "Never hurt again. Never tired, never sick, never old. A body that time and claws and Gates can't touch. 'And a heart to match,' it adds, as if that were a small thing. (non-canon)",
 		yes = { label = "Take the iron", stats = { vitality = 80, strength = 6 }, sanity = -8, log = "(non-canon) Your skin went grey at the edges. When a friend called with bad news you found you felt nothing, and that frightened you, a little, for a while." },
@@ -287,7 +287,7 @@ table.insert(cards, beat({
 	when = { flags = { "sgm_crowned" } },
 	choices = {
 		{ label = "Stay among people", result = { sanity = 4, charisma = 1, log = "(non-canon) You stayed. You go to the same noodle shop. You keep the crown where nobody can see it, and every year it's a little harder to remember why you stay, and you stay anyway." } },
-		{ label = "Go through the last Gate, and rule what's on the other side", hint = "(non-canon) Your life in this world ends here.", result = { die = "Left this world through a Gate, to rule beyond it as a Monarch (non-canon)", log = "(non-canon) You walked into a Gate that had opened just for you. It closed behind you, and this world never saw you again." } },
+		{ label = "Go through, and rule the far side", hint = "(non-canon) Your life in this world ends here.", result = { die = "Left this world through a Gate, to rule beyond it as a Monarch (non-canon)", log = "(non-canon) You walked into a Gate that had opened just for you. It closed behind you, and this world never saw you again." } },
 	},
 }))
 

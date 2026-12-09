@@ -155,7 +155,7 @@ return K.worlds({
 		codex = "lx_orgs_branches",
 		choices = {
 			{ label = "Do the paperwork slowly and kindly", result = { charisma = 2, sanity = -3, log = "You did every form with him, explaining each one, and made him a cup of tea, and walked him to the door. At lunch you sat in the stairwell for a while. Everybody on counter six does, sometimes." } },
-			{ label = "Find out about the survivor's stipend for him", result = { intelligence = 1, sanity = -1, log = "His father had been on a sanctioned raid. The stipend would cover school. You made sure the forms were filed that day, and checked on them every week until it came through." } },
+			{ label = "Look into the survivor's stipend for him", result = { intelligence = 1, sanity = -1, log = "His father had been on a sanctioned raid. The stipend would cover school. You made sure the forms were filed that day, and checked on them every week until it came through." } },
 		},
 	},
 	{
@@ -225,7 +225,7 @@ return K.worlds({
 		codex = "lx_orgs_international",
 		choices = {
 			{ label = "Translate the whole claim", result = { charisma = 2, intelligence = 1, log = "It took an hour. The clerk thanked you; the Hunter hugged you, which was like being hugged by a door. She sent you a postcard from home the following year." } },
-			{ label = "Write down the key words for both of them", result = { intelligence = 1, log = "You wrote out twenty words on the back of a form, both languages. The clerk taped it to the counter. It's still there, laminated now." } },
+			{ label = "Write the key words for both of them", result = { intelligence = 1, log = "You wrote out twenty words on the back of a form, both languages. The clerk taped it to the counter. It's still there, laminated now." } },
 		},
 	},
 	{

@@ -30,10 +30,10 @@ return T.cards({
 	{
 		id = "tq_wake_child", title = "The Youth Programme", always = true, once = true, weight = 1,
 		when = { minAge = 12, maxAge = 16, flags = WOKE, notFlags = { "tq_woke" } },
-		text = "Children who awaken aren't sent anywhere near a Gate. The Association's youth programme meets in a school gym on Saturday mornings: crash mats, plastic cones, a retired teacher with a clipboard, and eleven other children who can do things nobody's parents know how to talk about. Nobody says 'training'. The games have names like Tag and Statues.",
+		text = "On Saturday mornings you go to the Association's youth programme for awakened children, in a school gym. There are crash mats, a retired teacher with a clipboard, and eleven other children who can do things their parents can't talk about. Nobody says 'training'. The games are called Tag and Statues.",
 		choices = {
 			{ label = "Play Tag like you mean it", hint = "Learn Playground Step.", result = teach("playground_step", { agility = 1, sanity = 2, setFlags = { "tq_woke", "tq_woke_child" }, log = "You were It for nine seconds. Then you worked out that the floor would let you go faster if you asked it to, and nobody caught you again all morning. The teacher wrote something on her clipboard and tried not to smile." }) },
-			{ label = "Play Statues, and don't move for anything", result = { willpower = 2, sanity = 1, setFlags = { "tq_woke", "tq_woke_child" }, log = "You stood still for eleven minutes while a boy who could throw sparks tried to make you laugh. You won. The prize was a sticker. You still have it." } },
+			{ label = "Play Statues; don't move for anything", result = { willpower = 2, sanity = 1, setFlags = { "tq_woke", "tq_woke_child" }, log = "You stood still for eleven minutes while a boy who could throw sparks tried to make you laugh. You won. The prize was a sticker. You still have it." } },
 			{ label = "Sit on the bench and watch the others", result = { intelligence = 1, sanity = 1, setFlags = { "tq_woke", "tq_woke_child" }, log = "You watched the whole morning from the bench. The teacher sat down beside you at the end and said that watching counted, and that the gym was open every Saturday, for as long as you liked." } },
 		},
 	},
@@ -67,7 +67,7 @@ return T.cards({
 		choices = {
 			{ label = "Do the term", hint = "Learn Cohort Drill.", result = teach("cohort_drill", { strength = 1, vitality = 2, setFlags = { "tq_woke", "tq_woke_youth", "tq_cohort" }, schedule = nxt("tq_youth_exam", 2), log = "Three blows, ten thousand times, in a line of forty people all doing the same three blows. By the end of term you could do it asleep, and one night, according to the bunk below, you did." }) },
 			{ label = "Sign the waiver and learn on the job", result = { money = 2, intelligence = 1, setFlags = { "tq_woke", "tq_woke_youth" }, log = "You signed. Your first real raid taught you four things the academy takes a month over, and missed out one it teaches on the first day. You found out which one later." } },
-			{ label = "Do the term, and get to know all thirty-nine of them", clash = chk("charisma", 2, 4, 3, "Forty strangers in one dormitory"),
+			{ label = "Do the term; meet all thirty-nine", clash = chk("charisma", 2, 4, 3, "Forty strangers in one dormitory"),
 				win = teach("cohort_drill", { charisma = 2, setFlags = { "tq_woke", "tq_woke_youth", "tq_cohort" }, schedule = nxt("tq_youth_exam", 2), log = "You learned the drill, and thirty-nine names, and who snored. For years afterwards there has been somebody from your cohort in nearly every raid party you've joined, and they've always saved you a place." }),
 				lose = teach("cohort_drill", { sanity = -1, setFlags = { "tq_woke", "tq_woke_youth", "tq_cohort" }, schedule = nxt("tq_youth_exam", 2), log = "You learned the drill. The names went less well: forty tired people in one dormitory don't all want a friend. You kept the drill. You kept two of the names." }) },
 		},
@@ -77,7 +77,7 @@ return T.cards({
 		when = { minAge = 18, flags = { "licensed", "tq_cohort" }, noTrait = T.id("graduation_piece") },
 		text = "Two years after your term, the academy calls its cohorts back for the last exam. It has one question: show us something we didn't teach you. Forty graduates, a sand pit, and three instructors with their arms folded.",
 		choices = {
-			learnClash("graduation_piece", "Show them the thing you've been working on at night", "Intelligence, against three instructors who have seen everything.", chk("intelligence", 2, 5, 3, "Three instructors with folded arms"),
+			learnClash("graduation_piece", "Show them your night-time work", "Intelligence, against three instructors who have seen everything.", chk("intelligence", 2, 5, 3, "Three instructors with folded arms"),
 				teach("graduation_piece", { intelligence = 1, charisma = 1, log = "It went off cleanly, a ring of mana outward across the sand, and the youngest instructor unfolded her arms. 'Where did you get that?' 'I made it.' She wrote it down in the cohort book, under your name, where it will stay." }),
 				teach("graduation_piece", { sanity = -1, log = "It went off lopsided and knocked a clipboard out of an instructor's hand. They passed you anyway. 'It needs work,' said the oldest, 'which is the point of having one.' You've been working on it ever since." })),
 			{ label = "Show them the drill, done perfectly", hint = "A new move takes more mana than an E-rank has to spare.", requires = { form = T.below(2) },
@@ -90,7 +90,7 @@ return T.cards({
 		when = { minAge = 18, flags = { "licensed", "tq_woke_youth" }, noTrait = T.id("cohort_drill") },
 		text = "The academy runs an evening class for the ones who signed the waiver: a cold hall, a row of padded posts, and an instructor who has clearly lost an argument about who has to teach it. 'Three blows,' he says to the room. 'You all think you know them. None of you know them.'",
 		choices = {
-			learn("cohort_drill", "Do the three blows until he stops wincing", nil, { strength = 1, log = "It took six weeks of Tuesdays. On the last one he walked down the row, stopped behind you, and didn't wince. He didn't say anything either. From him, you gathered, that was praise." }),
+			learn("cohort_drill", "Do the three blows till he stops wincing", nil, { strength = 1, log = "It took six weeks of Tuesdays. On the last one he walked down the row, stopped behind you, and didn't wince. He didn't say anything either. From him, you gathered, that was praise." }),
 			{ label = "Decide you've managed fine without", result = { log = "You went home. You have managed fine without. You do sometimes notice, in a raid, the way the cohort Hunters all move alike, and wonder." } },
 		},
 	},
@@ -99,9 +99,9 @@ return T.cards({
 	{
 		id = "tq_wake_prime", title = "A Second Career", always = true, once = true, weight = 1,
 		when = { minAge = 24, maxAge = 34, flags = WOKE, notFlags = { "tq_woke" } },
-		text = "You had a job, a routine and a favourite seat on the bus when it happened. The Association's intake officer has seen a hundred like you: people who awaken in the middle of a life. 'The young ones have reflexes,' she says, stamping your form. 'You've got something better. You already know how to turn up tired and do the work.'",
+		text = "You awakened mid-life, with a job, a routine and a favourite seat on the bus. The Association's intake officer has seen a hundred like you. 'The young ones have reflexes,' she says, stamping your form. 'You've got something better. You already know how to turn up tired and do the work.'",
 		choices = {
-			{ label = "Train the way you used to work: long shifts, steady", hint = "Learn Shift Worker's Pace.", result = teach("shift_workers_pace", { vitality = 3, willpower = 1, setFlags = { "tq_woke", "tq_woke_prime" }, schedule = nxt("tq_prime_hands", 3), log = "You didn't try to be fast. You tried to still be going at hour ten, the way you always had. Somewhere in the third month your mana learned the same trick: it stopped spiking and started lasting." }) },
+			{ label = "Train like you worked: long and steady", hint = "Learn Shift Worker's Pace.", result = teach("shift_workers_pace", { vitality = 3, willpower = 1, setFlags = { "tq_woke", "tq_woke_prime" }, schedule = nxt("tq_prime_hands", 3), log = "You didn't try to be fast. You tried to still be going at hour ten, the way you always had. Somewhere in the third month your mana learned the same trick: it stopped spiking and started lasting." }) },
 			{ label = "Try to keep up with the twenty-year-olds", clash = chk("vitality", 2, 5, 3, "A training hall full of twenty-year-olds"),
 				win = teach("shift_workers_pace", { agility = 1, vitality = 2, setFlags = { "tq_woke", "tq_woke_prime" }, schedule = nxt("tq_prime_hands", 3), log = "You kept up. Not by matching them: by still being there when they'd burned out. By the end of the month three of them were copying how you paced yourself, and calling it a technique." }),
 				lose = { vitality = -3, setFlags = { "tq_woke", "tq_woke_prime" }, schedule = nxt("tq_prime_hands", 3), log = "You pulled something in the first week and spent the second on a bench with an ice pack, watching them. The intake officer brought you a coffee. 'Told you,' she said. 'Different race.'" } },
@@ -145,7 +145,7 @@ return T.cards({
 	{
 		id = "tq_late_unhurried", title = "Unhurried", weight = 0, once = true,
 		when = { minAge = 37, flags = { "licensed", "tq_woke_late" }, noTrait = T.id("unhurried") },
-		text = "A raid goes wrong in the ordinary way: a second pack where the map said there'd be none. The young Hunters around you are all moving at once, in six directions. You notice that you aren't. You had a whole life before this. You have been late for trains, sat through bad news and waited in hospital corridors. Nothing behind a Gate has yet managed to rush you.",
+		text = "A raid goes wrong the ordinary way, with a second pack where the map said none, and the young Hunters scatter in six directions. You notice that you aren't moving. You had a whole life before this: late trains, bad news, hospital corridors. Nothing behind a Gate has yet managed to rush you.",
 		choices = {
 			learn("unhurried", "Stand where you are and let it come", nil, { willpower = 2, sanity = 2, log = "You planted your feet and let the first of them hit you, and it was like a wave hitting a harbour wall. The young ones formed up behind you without being told. Afterwards one of them asked how you'd stayed so calm. You said you'd raised teenagers." }),
 			{ label = "Talk the young ones back into a line", hint = "Standing through it takes more mana than your rank has.", requires = { form = T.below(3) },
@@ -171,7 +171,7 @@ return T.cards({
 		choices = {
 			{ label = "Pay attention to it", result = teach("second_dawn", { sanity = 2, willpower = 1, log = "You sat with it for a whole evening, and when you stopped holding it in, light went out of you in a ring, and the cut on your hand from that morning closed. You sat very still for a while afterwards." }) },
 			{ label = "Let the Association's researchers look", result = teach("second_dawn", { intelligence = 2, money = { 2, 6 }, log = "They put you in a room with eleven instruments and asked you to do nothing. Then they asked you to do something. Four of the instruments stopped working. They paid you for your time and asked, very politely, if you would come back." }) },
-			{ label = "Tell nobody, and find out what it does by yourself", result = teach("second_dawn", { luck = 1, log = "You found out by accident, in a bad moment of a bad raid: light, outward, and everyone near you standing straighter. Your team has agreed not to mention it. They do look at you differently." }) },
+			{ label = "Tell nobody; find out alone", result = teach("second_dawn", { luck = 1, log = "You found out by accident, in a bad moment of a bad raid: light, outward, and everyone near you standing straighter. Your team has agreed not to mention it. They do look at you differently." }) },
 		},
 	},
 })

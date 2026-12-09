@@ -43,7 +43,7 @@ return {
 	{
 		id = "sg_hol_01",
 		title = "The Second Door",
-		text = "A D-rank cave, nearly cleared. Then a torch catches a doorway at the back of the boss room that wasn't on anyone's map: smooth black stone, too regular, too cold. Beyond it a corridor slopes down into a dark the light doesn't reach. The raid leader says the words nobody wants to hear: double dungeon. (The game's own: not the Cartenon Temple, and nothing in here chooses anyone.)",
+		text = "A D-rank cave is nearly cleared when a torch finds a doorway behind the boss room: smooth black stone, too regular, too cold. A corridor beyond slopes down into the dark. The raid leader says it: double dungeon. (The game's own: not the Cartenon Temple, and nothing in here chooses anyone.)",
 		weight = 3,
 		once = true,
 		tags = { "danger", "gate", "strange" },
@@ -57,7 +57,7 @@ return {
 				lose = { vitality = { -50, -24 }, sanity = -14, setFlags = { "dd_survivor", "sgho_on" }, schedule = { event = "sg_hol_02", inYears = 1 }, codex = { "lore_double" }, cause = DD, log = "You came back up. Most of the party didn't." },
 			},
 			{
-				label = "Hold the doorway so the way back stays open",
+				label = "Hold the doorway to keep the way open",
 				clash = { stat = "vitality", foe = "A door that wants to close", coins = 3, base = 12, coinPower = 4, fixed = true },
 				win = { willpower = 3, sanity = -8, setFlags = { "dd_survivor", "sgho_on" }, schedule = { event = "sg_hol_02", inYears = 1 }, codex = { "lore_double" }, log = "The black stone tried to close on you for an hour. You didn't let it. Five people ran back through the gap you kept." },
 				lose = { vitality = { -40, -18 }, sanity = -10, setFlags = { "dd_survivor", "sgho_on" }, schedule = { event = "sg_hol_02", inYears = 1 }, codex = { "lore_double" }, cause = DD, log = "The door closed. You were on the right side of it, just." },
@@ -68,7 +68,7 @@ return {
 	beat({
 		id = "sg_hol_02",
 		title = "The Debrief",
-		text = "The Association's investigators ask the same questions for three days. Officially it was 'a dungeon anomaly'. You answer everything except the one thing you can't explain: at the bottom, in the dark, something cold seemed to turn its attention on you, the way a person notices a moth. And then it let you go. Maybe it was the fear.",
+		text = "For three days the Association's investigators ask about the 'dungeon anomaly', and you answer everything but one thing. At the bottom, in the dark, something cold seemed to notice you, the way a person notices a moth. Then it let you go. Maybe it was the fear.",
 		when = { flags = { "sgho_on" } },
 		choices = {
 			{ label = "Tell the investigators about it", result = { sanity = 3, setFlags = { "sgho_told" }, schedule = { event = "sg_hol_03", inYears = 1 }, log = "They wrote 'post-traumatic perception' on the form and gave you a counsellor's number. That helped more than you expected." } },
@@ -88,7 +88,7 @@ return {
 				lose = { sanity = -6, setFlags = { "sgho_open" }, schedule = { event = "sg_hol_04", inYears = 2 }, log = "It kept coming back. A part of you started waiting for it." },
 			},
 			{ label = "Listen to it", result = { sanity = -4, setFlags = { "sgho_open" }, schedule = { event = "sg_hol_04", inYears = 2 }, log = "You lay still and listened. It didn't speak. It only waited." } },
-			{ label = "Ask a mana researcher to measure your room", result = { intelligence = 2, setFlags = { "sgho_resist" }, schedule = { event = "sg_hol_04", inYears = 2 }, log = "She found a faint residual mana on you, 'like the cold off a freezer door', from the dungeon. Her explanation was boring and very comforting." } },
+			{ label = "Have a researcher measure your room", result = { intelligence = 2, setFlags = { "sgho_resist" }, schedule = { event = "sg_hol_04", inYears = 2 }, log = "She found a faint residual mana on you, 'like the cold off a freezer door', from the dungeon. Her explanation was boring and very comforting." } },
 		},
 	}),
 	beat({
@@ -109,7 +109,7 @@ return {
 	{
 		id = "sg_hol_05",
 		title = "The Voices Behind the Door",
-		text = "This world line kept its Gates, and from here this life is the game's own story (non-canon). After the war, the cold behind the door finally speaks. It isn't one voice. It's several, very far away, each like a king calling for a servant who never came. The ones who wore their crowns are dead. What they were is still looking for somewhere to live, and it has known your name since the black door.",
+		text = "After the war, the cold behind the door finally speaks: several far voices, like kings calling for servants. The kings are dead. What they were still wants somewhere to live, and it has known your name since the black door. This world line kept its Gates; the story is the game's own (non-canon).",
 		weight = 6,
 		once = true,
 		tags = { "strange" },

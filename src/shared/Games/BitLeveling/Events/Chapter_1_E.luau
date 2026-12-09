@@ -25,7 +25,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Probation",
-				text = "Every licence comes with a probation raid, sooner or later: an E-rank Gate kept back for the newest Hunters, and an instructor at its mouth. Yours is Doyeon Maeng, a Ranger who stopped going into Gates years ago, with a brass pin on her collar and a clipboard she never writes on. Six others wait at the tape. One, a Tanker as broad as a door, is trying very hard not to look nervous.",
+				text = "It's your probation raid: an E-rank Gate kept for new Hunters. Your instructor is Doyeon Maeng, a Ranger who stopped raiding years ago, with a brass pin and a clipboard she never writes on. Six others wait at the tape. One, a Tanker as broad as a door, is trying hard not to look nervous.",
 				dialogue = { { who = "Doyeon", line = "Rule one: nobody here is a hero today. Rule two: whatever you find in there, you show me." } },
 				choices = {
 					{
@@ -75,7 +75,7 @@ return C.join(
 			{
 				key = "won",
 				title = "The Brass Wren",
-				text = "At the Gate's mouth you show Doyeon the pin, as she told you to. She turns it over, and for a moment she stops breathing. Scratched small on the back: J.S. WREN 1. 'This came from a Gate in another part of the city,' she says. 'Years ago. It closed with seven people still inside.' The Tanker from the tape is hovering beside you with two cans of coffee, one of them for you.",
+				text = "Doyeon stops breathing for a moment when you show her the pin. Scratched on the back: J.S. WREN 1. 'This came from a Gate in another part of the city,' she says. 'Years ago. It closed with seven people still inside.' The Tanker from the tape hovers beside you with two cans of coffee, one for you.",
 				dialogue = { { who = "Doyeon", line = "You did well in there. That's the other thing I'm meant to say. You did well." } },
 				choices = {
 					{
@@ -87,7 +87,7 @@ return C.join(
 						result = { charisma = 1, setFlags = { "hc_pin_given", "hc_clue_pin" }, meet = { who = "ujin", kind = "friend", bond = 40, age = { 19, 24 } }, done = true, codex = { "lx_hc_probation" }, log = "She closed her hand around it. 'Thank you,' she said, in a voice that meant a great deal more than thank you. Ujin Seong, the Tanker, gave you the coffee and asked if you wanted to raid together sometime." },
 					},
 					{
-						label = "Keep the pin until she tells you what it is",
+						label = "Keep the pin until she explains",
 						hint = "It's yours. You found it.",
 						result = { setFlags = { "hc_pin_kept", "hc_clue_pin", "hc_wren_known" }, meet = { who = "ujin", kind = "friend", bond = 36, age = { 19, 24 } }, done = true, codex = { "lx_hc_probation", "lx_hc_wren_team" }, log = "'Fair,' she said, after a while. 'That's fair. Come to the branch on Friday. I'll tell you over noodles.' On Friday she told you about the Wren Team, and you kept the pin, and she let you." },
 					},
@@ -96,7 +96,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Probation, Passed",
-				text = "You come to on a folding cot at the Gate's mouth with a cold pack on your head. Doyeon finished the chieftain. Now she's sitting on an upturned crate, turning something over in her fingers: a brass pin shaped like a bird, from the chieftain's hoard. She is very quiet. On the next cot, the big Tanker from the tape gives you a thumbs up with a bandaged hand.",
+				text = "You wake on a cot at the Gate's mouth with a cold pack on your head; Doyeon finished the chieftain. She sits on a crate, very quiet, turning over a brass pin shaped like a bird, from the chieftain's hoard. On the next cot, the big Tanker from the tape gives you a thumbs up with a bandaged hand.",
 				choices = {
 					{
 						label = "Ask her what it is",
@@ -111,7 +111,7 @@ return C.join(
 			{
 				key = "aside",
 				title = "What the Hoard Held",
-				text = "Sorting the chieftain's hoard at the Gate's mouth, under the keys and the spoons and somebody's bicycle bell, you find a brass pin shaped like a small bird, and hand it to Doyeon. She goes very still. 'Where exactly?' Under the nest, you tell her. Under everything. She looks at the closing Gate as if it has just said her name.",
+				text = "You find a brass pin shaped like a bird in the chieftain's hoard, under keys, spoons and a bicycle bell, and hand it to Doyeon. She goes very still. 'Where exactly?' Under the nest, you tell her. Under everything. She looks at the closing Gate as if it has just said her name.",
 				choices = {
 					{
 						label = "Ask her what's wrong",
@@ -146,7 +146,7 @@ return C.join(
 			{
 				key = "open",
 				title = "The Mine Under the Car Park",
-				text = "A Gate has opened on the lowest level of a car park: an E-rank, a kobold mine, the reading says. Doyeon calls you herself. 'There's something I want looked at in there, and I don't go into Gates any more.' She sends a sketch: a small bird, seven marks beside it, an arrow. 'If you see this on a wall, remember where.'",
+				text = "Doyeon calls you herself about an E-rank Gate, a kobold mine on the lowest level of a car park. 'There's something I want looked at in there, and I don't go into Gates any more.' She sends a sketch: a small bird, seven marks beside it, an arrow. 'If you see this on a wall, remember where.'",
 				choices = {
 					{
 						label = "Call Ujin",
@@ -170,7 +170,7 @@ return C.join(
 				title = "Kobold Seam",
 				art = "underpass",
 				tags = { "gate", "story" },
-				text = "Rail lines, timber props and the tick-tick of picks in the dark: the kobolds have been mining this place since long before anyone opened a door into it. Halfway down the first gallery, a young Hunter with a spear and a famous guild's jacket strides past your party without slowing down. 'Taeri Dokgo,' she says over her shoulder. 'Try to keep up.'",
+				text = "A young Hunter in a famous guild's jacket strides past your party in the kobold mine. 'Taeri Dokgo,' she says over her shoulder. 'Try to keep up.' Around you are rail lines, timber props, and the tick-tick of picks: the kobolds were mining here long before anyone opened a door.",
 				choices = {
 					C.goIn({
 						n = 2,
@@ -210,7 +210,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Taeri's Boss",
-				text = "You come round at the Gate's mouth. Taeri Dokgo finished the tunnel-boss; her name is first on the report, and she makes sure you see it. A porter hands you a phone with a photo on it, taken behind the boss's seat: a bird scratched into the rock, seven marks beside it, an arrow pointing down. 'Your instructor said you'd want this,' the porter says.",
+				text = "You come round at the Gate's mouth; Taeri Dokgo finished the tunnel-boss, and makes sure you see her name first on the report. A porter shows you a photo from behind the boss's seat: a bird scratched in the rock, seven marks beside it, an arrow pointing down. 'Your instructor said you'd want this.'",
 				choices = {
 					{
 						label = "Thank Taeri for finishing it",
@@ -225,7 +225,7 @@ return C.join(
 			{
 				key = "marks",
 				title = "The Long Way Round",
-				text = "While the others fight, you follow the side galleries down, and down. At the bottom of a dead end, under a kobold's lamp, someone has scratched a small bird into the rock, and seven marks, and an arrow pointing deeper than the dungeon goes. When you climb back up, Taeri Dokgo is sitting on the tunnel-boss with her name already on the report.",
+				text = "Following the side galleries down, you find a small bird scratched into the rock at a dead end, with seven marks and an arrow pointing deeper than the dungeon goes. The others are fighting above. When you climb back, Taeri Dokgo is sitting on the tunnel-boss with her name already on the report.",
 				choices = {
 					{
 						label = "Show her what you found",

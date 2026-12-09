@@ -54,7 +54,7 @@ return {
 	card({
 		id = "cn_jeju_falls",
 		title = "Jeju",
-		text = "The S-rank Gate by the coast was supposed to be handled: the best raid team in the country went in this morning. At noon the emergency alert went off on every phone on the island. The raid failed. The Gate broke. Ants, the size of cars, faster than cars, are coming inland. The ferries and the planes are leaving, and there aren't enough of them.",
+		text = "The S-rank Gate on the island has broken: the country's best raid team went in this morning, and failed. At noon the alert went off on every phone. Ants the size of cars, faster than cars, are coming inland. The ferries and planes are leaving, and there aren't enough of them.",
 		art = "street",
 		tags = { "gate", "danger" },
 		choices = {

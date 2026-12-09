@@ -44,7 +44,7 @@ add(K.story("npc_gisoo_do", {
 			{ label = "Dig with him", clash = chk("vitality", 2, 8, 3, "A wall of fallen rock and a closing Gate"),
 				win = { close = true, vitality = 2, strength = 2, next = { "3", 1 }, log = "Forty minutes. You reached them with eleven to spare. All four walked out, and the Gate folded shut behind the last crate." },
 				lose = { vitality = { -20, -8 }, condition = "broken_arm", next = { "3", 1 }, cause = "Killed in a cave-in inside a Gate", log = "A second fall caught your arm. <N> and the crew got them out anyway, with six minutes left." } },
-			{ label = "Keep the trapped crew calm through the rocks", clash = chk("willpower", 2, 6, 3, "Four frightened miners in the dark"),
+			{ label = "Keep the trapped crew calm", clash = chk("willpower", 2, 6, 3, "Four frightened miners in the dark"),
 				win = { close = true, willpower = 2, next = { "3", 1 }, log = "You talked to them the whole time, through a gap the size of a fist: their kids, the baseball, anything. They didn't panic. That's why they had air." },
 				lose = { next = { "3", 1 }, log = "One of them panicked and used a lot of air shouting. They all came out, grey and gasping." } },
 		},
@@ -215,7 +215,7 @@ add(K.story("npc_yongho_kang", {
 		text = "<N> has the lease on a second restaurant, in Gangnam, with a licence on the wall and the Tuesday inspector's photo next to it. He wants you at the opening night, at the best table.",
 		choices = {
 			{ label = "Go", result = { close = true, sanity = 4, log = "The critic came. She ordered the boar. She wrote a column called 'I Was Wrong', and he framed it, and put it in the toilets." } },
-			{ label = "Ask him to save the first plate for the crew", result = { close = true, sanity = 5, charisma = 1, log = "The first plate on opening night went to the collection crew who'd caught the boar. They ate it in their work clothes at the best table. He cried in the kitchen." } },
+			{ label = "Save the first plate for the crew", result = { close = true, sanity = 5, charisma = 1, log = "The first plate on opening night went to the collection crew who'd caught the boar. They ate it in their work clothes at the best table. He cried in the kitchen." } },
 		},
 	},
 }, { after = {
@@ -358,7 +358,7 @@ add(K.story("npc_bora_kook", {
 			{ label = "Stand in the doorway", clash = chk("willpower", 2, 7, 3, "An Association order"),
 				win = { close = true, next = { "4", 1 }, log = "The embarrassed one read the petition, looked at the cage, and told his colleague they'd 'come back after the review'. They never came back." },
 				lose = { sanity = -3, next = { "4", 1 }, log = "They took two of the unpermitted ones. <N> sat on the floor of the empty room until night." } },
-			{ label = "Show them the permitted ones are thriving", clash = chk("intelligence", 2, 6, 3, "Two officers with a checklist"),
+			{ label = "Show the permitted ones are thriving", clash = chk("intelligence", 2, 6, 3, "Two officers with a checklist"),
 				win = { close = true, intelligence = 1, next = { "4", 1 }, log = "Records, weights, a growth chart, Pebble humming at the officer with the cage. He put the cage down. 'I didn't know they were like this,' he said." },
 				lose = { next = { "4", 1 }, log = "They weren't interested in growth charts. They went away with a warning, which was something." } },
 		},

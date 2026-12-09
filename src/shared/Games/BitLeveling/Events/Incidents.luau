@@ -324,7 +324,7 @@ for r = 1, 6 do
 				fled = { money = -fee, sanity = -5, log = "You called the retreat. The licence fee is gone, the Gate goes back on the Association's list, and your people are alive." },
 			}),
 			{
-				label = "Buy it and send the strike team without you",
+				label = "Buy it; send the strike team without you",
 				hint = string.format("The licence is %d million won. You run it from the Gate's mouth, on a radio that stops working ten metres in.", fee),
 				hw = "raided",
 				clash = party(check("charisma", r, r * 2, "A raid you can't see"), r, "raid"),

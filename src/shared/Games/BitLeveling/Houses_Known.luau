@@ -74,7 +74,7 @@ return {
 		perk = { "The Pharmacy on the Corner", { stats = { vitality = 6 }, sanity = 2 } },
 		card = { title = "After Closing", age = 11, text = "The shutter is half down when an old man taps on the glass. He's run out of his heart pills and the clinic is closed until Monday. Aunt Yeong-ja is in the back, counting. You know which shelf they're on.", choices = {
 			{ "Call her out to the front", { intelligence = 1, sanity = 1, log = "She gave him three days' worth and wrote it in the book. 'You never hand over what you can't name,' she told you. 'But you never send them away either.'" } },
-			{ "Sit him down and get him some barley tea while you wait", { charisma = 2, log = "By the time she came out you knew about his late sister, his cat and his left knee. She said that was half the job done." } },
+			{ "Sit him down with barley tea", { charisma = 2, log = "By the time she came out you knew about his late sister, his cat and his left knee. She said that was half the job done." } },
 		} } },
 	{ "Noh", "craft", weight = 2, seat = "the hanbok alley in Gwangjang Market", motto = "Measure the person.", crest = "arch:needle:rose:cream",
 		elder = "Grandmother Noh Sun-im", keepsake = "a bamboo ruler with her mother's name burned into it",
@@ -98,7 +98,7 @@ return {
 		perk = { "Proofread Everything", { stats = { intelligence = 2 }, growth = { intelligence = 1.03 } } },
 		card = { title = "One Letter Wrong", age = 11, era = "gates", text = "Four thousand shelter maps are stacked by the door, still warm, due at the district office in an hour. You are folding them when you see it: the arrow to Shelter Two points the wrong way down Toegye-ro.", choices = {
 			{ "Tell Uncle Gwang-ho at once", { intelligence = 2, willpower = 1, log = "He went white, then ran the press again with the paper he'd been saving. He gave you the first corrected copy and said you'd just earned a year's keep." } },
-			{ "Check the street yourself before you say anything", { agility = 1, intelligence = 1, log = "You ran there and back in nine minutes. You were right. He reprinted the lot and asked, mildly, why you'd doubted your own eyes." } },
+			{ "Check the street before you speak", { agility = 1, intelligence = 1, log = "You ran there and back in nine minutes. You were right. He reprinted the lot and asked, mildly, why you'd doubted your own eyes." } },
 		} } },
 	{ "Ra", "stage", weight = 2, seat = "a singing room above the harbour in Mokpo", motto = "Sing it to the back row.", crest = "round:wave:teal:gold",
 		elder = "Great-aunt Ra Geum-hui", keepsake = "a folding fan, split and mended",
@@ -137,7 +137,7 @@ return {
 		lore = "There has been a Yeo in an orange taxi outside Yeongdeungpo Station since the trams stopped. They know which roads flood, which close for breaks, and which back alley fits a cab with the mirrors folded in.",
 		perk = { "The Short Way", { stats = { agility = 1, luck = 1 }, money = 3 } },
 		card = { title = "The Fare", age = 12, era = "gates", text = "You're in the front seat of Uncle Pil-jun's cab when the sirens start: a break, north of the river. A woman in hospital scrubs runs up and bangs on the window. 'Severance Hospital. Please.' Every road that way will be shut in five minutes.", choices = {
-			{ "Open the atlas and call the turns for him", { "intelligence", 1, 4, 2, "Seoul with half its roads closed" }, { intelligence = 2, luck = 1, log = "Under the rail bridge, through the wholesale market, across on the old bridge. Eleven minutes. He turned the meter off at the first siren and never mentioned it." }, { intelligence = 1, log = "You sent him up a one-way street. He reversed out of it at speed, laughing, and found his own way. She made her shift." } },
+			{ "Open the atlas; call his turns", { "intelligence", 1, 4, 2, "Seoul with half its roads closed" }, { intelligence = 2, luck = 1, log = "Under the rail bridge, through the wholesale market, across on the old bridge. Eleven minutes. He turned the meter off at the first siren and never mentioned it." }, { intelligence = 1, log = "You sent him up a one-way street. He reversed out of it at speed, laughing, and found his own way. She made her shift." } },
 			{ "Keep quiet and hold on", { sanity = 1, agility = 1, log = "He drove like the city was a thing he'd built. At the hospital she tried to pay and he pretended not to see." } },
 		} } },
 	{ "Bong", "table", weight = 2, seat = "a soup kitchen by Cheongnyangni Station that never closes", motto = "Nobody leaves hungry.", crest = "round:flame:rust:cream",
@@ -162,7 +162,7 @@ return {
 		perk = { "A Teacher's Child", { stats = { intelligence = 2, willpower = 1 } } },
 		card = { title = "The Boy at the Back", age = 12, text = "Aunt Jeong-suk's classroom has thirty-one desks and thirty-one children, and one of them, at the back, can't read the board and has spent a year pretending. You noticed. Nobody else has, or nobody's said.", choices = {
 			{ "Tell her quietly after class", { intelligence = 1, charisma = 1, log = "He had glasses by the end of the month. She moved him to the front and never said who'd told her, and neither did you." } },
-			{ "Sit next to him and read the board out under your breath", { charisma = 2, sanity = 1, log = "It took her a week to work out what the muttering was. She let it carry on until the glasses came." } },
+			{ "Sit by him and read the board quietly", { charisma = 2, sanity = 1, log = "It took her a week to work out what the muttering was. She let it carry on until the glasses came." } },
 		} } },
 	{ "Mo", "land", weight = 2, seat = "the rice paddies of Icheon", motto = "The field keeps its own books.", crest = "round:grain:gold:moss",
 		elder = "Grandfather Mo Chun-sik", keepsake = "a hand sickle with a new handle and an old blade",
@@ -218,7 +218,7 @@ return {
 		perk = { "Reads the Ground", { stats = { intelligence = 2, agility = 1 } } },
 		card = { title = "The Boundary Stone", age = 11, text = "Two old farmers are shouting at each other across a ditch, each certain the persimmon tree is his. Grandfather Chang-min unrolls a map from 1934, hands you one end of the brass chain, and points at a spot in the weeds. 'There should be a stone. Find it.'", choices = {
 			{ "Pace it out from the map", { "intelligence", 1, 3, 2, "A ninety-year-old map and a lot of weeds" }, { intelligence = 2, sanity = 1, log = "Under a hand of soil, exactly where the map said: a granite marker with a number on it. The tree was on the line. They agreed to split the persimmons, which they could have done forty years ago." }, { intelligence = 1, log = "You were two metres off. He found it by where the weeds grew differently. 'The map's the question,' he said. 'The ground's the answer.'" } },
-			{ "Ask the farmers where their fathers said it was", { charisma = 2, log = "They pointed at the same spot, furious, and then heard themselves." } },
+			{ "Ask where their fathers said it was", { charisma = 2, log = "They pointed at the same spot, furious, and then heard themselves." } },
 		} } },
 	{ "In", "craft", weight = 2, seat = "a portrait studio in Jongno 3-ga", motto = "Hold still.", crest = "round:eye:ink:silver",
 		elder = "Photographer In Seok-jin", keepsake = "a wooden plate camera on a tripod",
@@ -242,7 +242,7 @@ return {
 		perk = { "Takes Things Apart", { stats = { intelligence = 2 }, growth = { intelligence = 1.03 } } },
 		card = { title = "The Radio", age = 11, era = "gates", text = "An old man sets a transistor radio on the counter. It died the night a Gate opened on his street, like everything electric did, and his late brother gave it to him. Uncle Dong-hwan is up to his elbows in a television. He nods at the radio, then at you, then at the iron.", choices = {
 			{ "Open it up", { "intelligence", 1, 4, 2, "A fifty-year-old circuit" }, { intelligence = 2, sanity = 2, log = "One capacitor, burst like a seed. You found its twin in a jar. When the radio crackled and a trot song came out, the old man sang along without knowing he was doing it." }, { intelligence = 1, log = "You found the dead part but put the new one in backwards. Uncle turned it round with tweezers, one-handed. 'Closer than I got, my first time.'" } },
-			{ "Ask about his brother while Uncle finishes", { charisma = 2, log = "A sailor. The radio had been round the world twice. Uncle fixed it for nothing after hearing that." } },
+			{ "Ask about his brother meanwhile", { charisma = 2, log = "A sailor. The radio had been round the world twice. Uncle fixed it for nothing after hearing that." } },
 		} } },
 	{ "Myung", "healer", weight = 2, seat = "the opticians' alley in Namdaemun", motto = "See for yourself.", crest = "round:eye:sky:ink",
 		elder = "Optician Myung Su-bok", keepsake = "a case of trial lenses in a velvet tray",
@@ -250,7 +250,7 @@ return {
 		perk = { "Sharp Eyes", { stats = { agility = 1, intelligence = 1 }, clash = { agility = { base = 1 } } } },
 		card = { title = "Better, or Worse?", age = 10, text = "A little girl is in the big chair, feet nowhere near the floor, refusing to read the chart because she's sure it's a test and she'll fail. Grandfather Su-bok has tried everything. He hands you the tray of lenses. 'She's frightened of me. Try.'", choices = {
 			{ "Make it a game", { "charisma", 1, 3, 2, "A six-year-old who has decided to say nothing" }, { charisma = 2, sanity = 2, log = "You told her each lens was a different pair of magic spectacles. By the eighth she was reading the bottom line. She walked out staring at leaves." }, { charisma = 1, log = "She read two lines and then hid under the chair. He finished the test with her under there. 'It still counts,' he said." } },
-			{ "Sit in the chair first and get things wrong on purpose", { charisma = 1, intelligence = 1, log = "She corrected you, loudly, all the way down the chart. He wrote her numbers down as she shouted them." } },
+			{ "Sit first; make mistakes on purpose", { charisma = 1, intelligence = 1, log = "She corrected you, loudly, all the way down the chart. He wrote her numbers down as she shouted them." } },
 		} } },
 	{ "Yeon", "craft", weight = 2, seat = "a paper workshop in Jeonju", motto = "Let out more line.", crest = "diamond:wings:sky:crimson",
 		elder = "Grandfather Yeon Hak-su", keepsake = "a shield kite with a hole in its centre, patched nine times",
@@ -338,14 +338,14 @@ return {
 		perk = { "Remembers Everything", { stats = { intelligence = 2, willpower = 1 } } },
 		card = { title = "The Empty Lot", age = 12, era = "gates", text = "Aunt Jae-ok takes you to a street the news stopped mentioning a year ago: a row of gaps where shops were. She has a notebook and a 1990s photograph. 'Ask them,' she says, nodding at the old men on the bench. 'What was here. Who. Write all of it.'", choices = {
 			{ "Ask them", { "charisma", 1, 3, 2, "Four old men who think nobody wants to know" }, { charisma = 2, intelligence = 1, log = "A stationer's, a shoe repairer, a rice shop with a parrot. They talked for three hours. It's in the museum now, typed, with your name at the bottom as 'recorder'." }, { charisma = 1, intelligence = 1, log = "They were gruff until you got the parrot's name wrong. Then all four corrected you at once, and didn't stop." } },
-			{ "Draw the street from the photograph instead", { intelligence = 2, log = "You labelled what you could. One of the old men wandered over and fixed every sign, in pencil, in handwriting older than the Gates." } },
+			{ "Draw the street from the photograph", { intelligence = 2, log = "You labelled what you could. One of the old men wandered over and fixed every sign, in pencil, in handwriting older than the Gates." } },
 		} } },
 	{ "Ye", "scholar", weight = 2, seat = "a calligraphy school in Insa-dong", motto = "The first stroke decides.", crest = "banner:brush:white:ink",
 		elder = "Master Ye Hyang-ran", keepsake = "an inkstone with a dip worn in it by four generations of grinding",
 		lore = "The Yes teach brush writing in an upstairs room that smells of pine soot. Students grind their own ink for the first month and write one horizontal line for the second, and Master Hyang-ran says most people leave before they find out what the third month is.",
 		perk = { "One Clean Stroke", { stats = { willpower = 2 }, sanity = 3 } },
 		card = { title = "One Line", age = 11, text = "A month of grinding ink. Now a brush, a sheet of white paper, and one instruction from Master Hyang-ran: a single horizontal line. You've done sixty. She has looked at each for one second and turned it face down.", choices = {
-			{ "Do the sixty-first as if it were the first", { "willpower", 1, 4, 2, "A blank sheet and a teacher who doesn't blink" }, { willpower = 2, sanity = 2, log = "She looked at it for three seconds. Then she pinned it to the wall, by the door, where the beginners can see what a line is." }, { willpower = 1, sanity = 1, log = "Face down. 'Better,' she said, which she had not said before. 'You stopped trying to impress the paper.'" } },
+			{ "Do the sixty-first like the first", { "willpower", 1, 4, 2, "A blank sheet and a teacher who doesn't blink" }, { willpower = 2, sanity = 2, log = "She looked at it for three seconds. Then she pinned it to the wall, by the door, where the beginners can see what a line is." }, { willpower = 1, sanity = 1, log = "Face down. 'Better,' she said, which she had not said before. 'You stopped trying to impress the paper.'" } },
 			{ "Ask what the third month is", { intelligence = 1, charisma = 1, log = "'A vertical line,' she said, and for the first time you saw her nearly smile." } },
 		} } },
 	{ "Hae", "sea", weight = 2, seat = "the lighthouse at Homigot, Pohang", motto = "Lit every night since.", crest = "arch:lantern:navy:gold",
@@ -354,7 +354,7 @@ return {
 		perk = { "Keeps Watch", { stats = { willpower = 2, vitality = 4 }, sanity = 1 } },
 		card = { title = "The Log", age = 10, text = "A hundred and thirty steps up, wind banging on the glass, the great lens turning. Grandfather Dong-geun opens the logbook to tonight and puts the pen in your hand. Date, weather, 'light on'. Then a blank line that he says is for whatever you see.", choices = {
 			{ "Watch for a long time before you write", { sanity = 3, intelligence = 1, log = "You wrote: 'Four squid boats, green lights. One star under the clouds. Nobody needed us.' He read it twice and said that was a perfect night." } },
-			{ "Write it fast and go and look at the lens", { agility = 1, intelligence = 1, log = "He explained every prism. You wrote 'light on' and nothing else, and he added, underneath, in his small hand: 'apprentice present'." } },
+			{ "Write it fast, then go to the lens", { agility = 1, intelligence = 1, log = "He explained every prism. You wrote 'light on' and nothing else, and he added, underneath, in his small hand: 'apprentice present'." } },
 		} } },
 	{ "Eum", "craft", weight = 2, seat = "an awning workshop behind Dongdaemun", motto = "Shade for whoever stands under it.", crest = "arch:leaf:pine:cream",
 		elder = "Aunt Eum Jeong-hui", keepsake = "a sailmaker's palm and needle",
@@ -386,7 +386,7 @@ return {
 		perk = { "Hot Water, No Questions", { stats = { vitality = 6, charisma = 1 }, sanity = 2 } },
 		card = { title = "The Boiler", age = 12, era = "gates", text = "Midnight. The boiler has gone out, and forty people from a shelter are queuing at the door: a break took their building and they haven't washed in three days. Grandmother Geum-sun gives you the brass key and a torch. 'You're the only one small enough to get behind it.'", choices = {
 			{ "Crawl in and relight it", { "agility", 1, 4, 2, "A sixty-year-old boiler in the dark" }, { agility = 2, willpower = 1, log = "It lit with a thump that singed your eyebrows. An hour later forty strangers were asleep in the hot room, and she'd refused every won." }, { agility = 1, willpower = 1, log = "You couldn't reach the pilot. So you all carried buckets from the kitchen, forty people and one family, until three. It was almost better." } },
-			{ "Hand out towels and tea at the door while she does it", { charisma = 2, log = "A small girl asked if you were the boss. You said yes. Nobody corrected you." } },
+			{ "Hand out towels and tea at the door", { charisma = 2, log = "A small girl asked if you were the boss. You said yes. Nobody corrected you." } },
 		} } },
 	{ "Jwa", "land", weight = 2, seat = "a pony pasture on the slopes of Hallasan, Jeju", motto = "Give it its head.", crest = "shield:mountain:moss:white",
 		elder = "Horseman Jwa Seong-bo", keepsake = "a braided halter of horsehair",
@@ -460,7 +460,7 @@ return {
 		perk = { "Hears Everything, Says Nothing", { stats = { charisma = 2, willpower = 1 } } },
 		card = { title = "The Chair by the Window", age = 12, text = "Hour six of somebody's braids. The woman in the chair has been talking since hour two, and what she's just said, quietly, is that she's leaving the city tomorrow and has told no one. Mama Folake's hands don't even slow. Her eyes meet yours in the mirror.", choices = {
 			{ "Say nothing, ever", { willpower = 2, sanity = 1, log = "She did leave. Her brother came asking, and you looked him in the face and knew nothing. Mama Folake gave you the good comb to hold that evening, just to hold." } },
-			{ "Hand the woman a cup of water and the tissue box", { charisma = 2, log = "She talked for another two hours and, by the end, had talked herself out of it. Nobody in the room took credit." } },
+			{ "Give her water and the tissue box", { charisma = 2, log = "She talked for another two hours and, by the end, had talked herself out of it. Nobody in the room took credit." } },
 		} } },
 	{ "Castellanos", "martial", foreign = true, seat = "a five-a-side pitch under the overpass in Guro", motto = "Ball down, head up.", crest = "hex:star:jade:white",
 		elder = "Profe Castellanos Rubén", keepsake = "a match ball signed by a team nobody else remembers",
@@ -468,7 +468,7 @@ return {
 		perk = { "Plays the Whole Pitch", { stats = { agility = 2, charisma = 1 } } },
 		card = { title = "The Last Penalty", age = 11, text = "The under-twelves' final, level at full time, and it comes down to the last kick. Yours. The other goalkeeper is enormous. Tío Rubén doesn't shout anything from the touchline; he just taps two fingers under his eyes: head up.", choices = {
 			{ "Pick your corner and hit it", { "agility", 1, 4, 2, "An eleven-year-old the size of a wardrobe" }, { agility = 2, sanity = 2, log = "Bottom left, off the post, in. You were buried under nine children. He shook the other coach's hand before he looked at you, which is how you knew it mattered." }, { agility = 1, willpower = 1, log = "He saved it. You stood there. Tío Rubén walked on, picked up the ball and made you shake the goalkeeper's hand first. 'Now you know how to do both,' he said." } },
-			{ "Ask a teammate who wants it more to take it", { charisma = 2, log = "She scored. He asked you afterwards why, and when you told him, he made you captain." } },
+			{ "Let a teammate who wants it more go", { charisma = 2, log = "She scored. He asked you afterwards why, and when you told him, he made you captain." } },
 		} } },
 	{ "Baptiste", "stage", foreign = true, seat = "a basement music room in Hongdae", motto = "Play the rests.", crest = "round:bell:navy:gold",
 		elder = "Tonton Baptiste Marcel", keepsake = "a trumpet with a dent he refuses to have fixed",
@@ -532,7 +532,7 @@ return {
 		perk = { "Never Turns Bread Face Down", { stats = { vitality = 5, luck = 1 }, sanity = 2 } },
 		card = { title = "The Piece on the Shelf", age = 10, text = "Your cousin is leaving for two years of study abroad. Before he goes, Grandfather Rustam has him bite once into a fresh loaf, then wraps the rest and puts it on the high shelf. It will stay there, hard as a brick, until he's back. Your job is to stamp the flower into tomorrow's batch.", choices = {
 			{ "Stamp every loaf dead centre", { agility = 1, sanity = 2, log = "A hundred flowers. Grandfather said the oven would know a child had done them, and that the bread would be kinder for it." } },
-			{ "Ask what happens if someone doesn't come back", { intelligence = 1, willpower = 1, log = "'Then it stays on the shelf,' he said, 'and we look at it, and that is also a way of having them home.' There is one up there older than you are." } },
+			{ "Ask what if someone doesn't come back", { intelligence = 1, willpower = 1, log = "'Then it stays on the shelf,' he said, 'and we look at it, and that is also a way of having them home.' There is one up there older than you are." } },
 		} } },
 	{ "Tolentino", "healer", foreign = true, seat = "the Sunday market at Hyehwa", motto = "Have you eaten?", crest = "round:drop:rose:white",
 		elder = "Lola Tolentino Corazon", keepsake = "a blood-pressure cuff with a cloth cover she sewed herself",
@@ -571,7 +571,7 @@ return {
 		lore = "Dieter Hartmann trained as a master limb-maker in Heidelberg and came for a six-month exchange in the first Gate Year. He's still here. The workshop fits Hunters and bystanders alike, and it has never asked a guild which of the two it was paying for.",
 		perk = { "Built to Last", { stats = { vitality = 6, intelligence = 1 }, sanity = 1 } },
 		card = { title = "First Steps", age = 13, era = "gates", text = "A girl about your age is standing between the parallel bars on a new leg, the first one that has fitted. She was on a street that a Gate broke over, a year ago, and she is gripping the bars so hard her knuckles are white. Grandfather Dieter adjusts one screw and steps back. He looks at you.", choices = {
-			{ "Stand at the far end of the bars and wait for her", { charisma = 2, sanity = 2, log = "You didn't say 'come on'. You just stood there. It took her nine minutes to cover three metres, and then she walked past you and out of the door to show her father." } },
+			{ "Wait for her at the far end of the bars", { charisma = 2, sanity = 2, log = "You didn't say 'come on'. You just stood there. It took her nine minutes to cover three metres, and then she walked past you and out of the door to show her father." } },
 			{ "Ask her what she wants it to do", { intelligence = 1, charisma = 1, log = "'Ride a bicycle.' He made her a different ankle by the next week. You held the bicycle." } },
 		} } },
 	{ "Rosales", "craft", foreign = true, seat = "the Nakwon instrument arcade", motto = "Wood remembers.", crest = "arch:tree:rust:gold",
@@ -588,7 +588,7 @@ return {
 		perk = { "Three Cups", { stats = { charisma = 2 }, sanity = 3 } },
 		card = { title = "Three Rounds", age = 11, text = "Grandmother Tsehay roasts the green beans in a pan at the table until the room is blue with smoke, and carries the pan round so that every guest can wave the smell towards themselves. Then she hands you the clay pot. The first pour has to be one unbroken thread, from a height, into cups with no handles.", choices = {
 			{ "Pour", { "agility", 1, 3, 2, "A thin stream and twelve small cups" }, { agility = 2, sanity = 1, log = "Twelve cups, not a drop on the tray. An old Korean man at the corner table, who had fought beside her grandfather, took the first one from your hands with both of his." }, { agility = 1, charisma = 1, log = "You flooded the tray. Everyone cheered, apparently that's lucky, and you poured the second round better." } },
-			{ "Ask the old man in the corner why he comes every day", { charisma = 2, log = "He told you about a hill, a winter, and a soldier who shared a blanket. Grandmother Tsehay stopped pouring to listen, though she'd heard it a hundred times." } },
+			{ "Ask the old man why he comes daily", { charisma = 2, log = "He told you about a hill, a winter, and a soldier who shared a blanket. Grandmother Tsehay stopped pouring to listen, though she'd heard it a hundred times." } },
 		} } },
 	{ "Yildirim", "scholar", foreign = true, seat = "a school in Suwon founded for orphans of the war", motto = "Every child is yours.", crest = "shield:star:crimson:white",
 		elder = "Dede Yıldırım Kemal", keepsake = "a class photograph from 1952, every face named on the back",

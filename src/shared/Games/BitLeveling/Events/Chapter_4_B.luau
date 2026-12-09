@@ -21,7 +21,7 @@ return C.join(
 			{
 				key = "open",
 				title = "A Cold Reading",
-				text = "A Gate has opened in a cold-storage depot by the docks, and its reading crept: C at first, then B within the hour. Inside, ice, and bears, the scouts say, big ones. And something else they photographed and couldn't explain: a ring of seven sleeping bags frozen to the floor of the second hall. The photo reached the Kestrel Guild within the hour, and Areum within the minute.",
+				text = "A Gate in a cold-storage depot by the docks crept from C to B in an hour. Inside are ice and big bears, and something the scouts photographed: seven sleeping bags in a ring, frozen to the floor of the second hall. The photo reached the Kestrel Guild within the hour, and Areum within the minute.",
 				choices = {
 					{
 						label = "Go in on Kestrel's strike team",
@@ -45,7 +45,7 @@ return C.join(
 				title = "The Frozen Camp",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Pillars of ice, a frozen waterfall at the back of the cavern, and breath that hangs in the air and doesn't move. In the second hall, the camp: seven sleeping bags in a ring round a stove that went out long ago, a kettle, a tin of biscuits, a notebook frozen shut. Then the floor shakes, and the bears come out of the ice to see who's touching their things.",
+				text = "In the frozen second hall you find the camp: seven sleeping bags in a ring round a long-dead stove, a kettle, biscuits, and a notebook frozen shut. Your breath hangs still in the air. Then the floor shakes, and bears come out of the ice to see who's touching their things.",
 				choices = {
 					C.goIn({
 						n = 7,
@@ -58,7 +58,7 @@ return C.join(
 						fled = { sanity = -4, next = "lost", log = "You pulled your party back to the first hall. The strike team took the Sow without you, and brought the notebook out in a sock so it wouldn't crack." },
 					}),
 					{
-						label = "Get the notebook out while Kestrel holds the bears",
+						label = "Grab the notebook; Kestrel holds bears",
 						hint = "Areum's strike team knows what's in that camp. They'll hold for you.",
 						requires = { flags = { "hc_07_kestrel" } },
 						clash = C.check("agility", 4, 7, "Bears coming out of the ice"),
@@ -66,7 +66,7 @@ return C.join(
 						lose = { vitality = { -50, -20 }, next = "aside", log = "A bear came through the Kestrel line and through you. The notebook made it out. So did you, on Areum's shoulder." },
 					},
 					{
-						label = "Get the notebook out while the strikers hold the bears",
+						label = "Grab the notebook; strikers hold bears",
 						hint = "Something frozen for years, carried at a run.",
 						requires = { notFlags = { "hc_07_kestrel" } },
 						clash = C.check("agility", 4, 9, "Bears coming out of the ice"),
@@ -78,7 +78,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Day Thirty-One",
-				text = "The notebook thaws on the dashboard of the Association's van one page at a time. Most of it is lists: food, water, who's hurt, which way. On the last written page, in small careful handwriting: Day 31. Dongil thinks we're walking in a circle the size of the world. Sena found another door today. It opened on snow and a bear and we came back. Jiwon says the next one. Always the next one.",
+				text = "The notebook thaws on the van's dashboard one page at a time. Most of it is lists: food, water, who's hurt. The last page reads: Day 31. Dongil thinks we're walking in a circle the size of the world. Sena found another door. It opened on snow and a bear. Jiwon says the next one. Always the next one.",
 				choices = {
 					{
 						label = "Take it to Hyeongjun yourself",
@@ -97,7 +97,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Out of the Cold",
-				text = "You come round in the back of an ambulance under three foil blankets. The strike team finished the Sow, and the notebook came out in a sock so it wouldn't crack. Areum is reading it in the ambulance doorway, one thawed page at a time. She reads you the last one: Day 31. Jiwon says the next one. Always the next one.",
+				text = "You come round in an ambulance under three foil blankets; the strike team finished the Sow. The notebook came out in a sock so it wouldn't crack, and Areum is reading it in the doorway, one thawed page at a time. She reads you the last one: Day 31. Jiwon says the next one. Always the next one.",
 				choices = {
 					{
 						label = "Ask her to read you all of it",
@@ -112,7 +112,7 @@ return C.join(
 			{
 				key = "aside",
 				title = "The Notebook",
-				text = "Outside, the notebook thaws in your hands one page at a time while the strike team finishes the Sow inside. Lists of food and water and who was hurt. On the last written page: Day 31. Dongil thinks we're walking in a circle the size of the world. Jiwon says the next one. Always the next one. Areum reads it over your shoulder and doesn't speak for a long time.",
+				text = "The notebook thaws in your hands while the strike team finishes the Sow inside. Lists of food, water and who was hurt. The last page: Day 31. Dongil thinks we're walking in a circle the size of the world. Jiwon says the next one. Always the next one. Areum reads it over your shoulder, silent.",
 				choices = {
 					{
 						label = "Give it to Areum",
@@ -153,7 +153,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Hyeongjun Says Stop",
-				text = "Hyeongjun Seonu comes to see you himself, which he has never done, and asks you to stop. 'Every pin on Doyeon's map is a Gate somebody nearly didn't walk out of. I lost my sister to that hall. I won't lose my niece to it, or you.' Two days later a B-rank Gate opens in a foundry, and the scouts come out with an iron plate from the dwarves inside: SEVEN OWE US. WHO PAYS?",
+				text = "Hyeongjun Seonu comes to you himself and asks you to stop. 'Every pin on Doyeon's map nearly cost someone. I lost my sister to that hall. I won't lose my niece to it, or you.' Two days later a B-rank Gate opens in a foundry, and the scouts bring out a dwarf-made iron plate: SEVEN OWE US. WHO PAYS?",
 				choices = {
 					{
 						label = "Promise him this is the last one",
@@ -174,7 +174,7 @@ return C.join(
 				title = "The Deep Forge",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Rune pillars, channels of molten metal, and an anvil ringing below like a slow heart. The dwarves wait in ranks behind their shields. Beyond them, on an iron chair with a ledger on his knee, sits their forge-lord. 'Seven came through,' he calls. 'They worked my forge a month for passage and a key, and the key was never paid for. Will you settle their account, Hunter, or fight me for it?'",
+				text = "The dwarves' forge-lord waits on an iron chair, a ledger on his knee, his dwarves in ranks behind their shields. 'Seven came through,' he calls. 'They worked my forge a month for a key, and the key was never paid for. Will you settle their account, Hunter, or fight me for it?'",
 				choices = {
 					C.goIn({
 						n = 8,
@@ -213,7 +213,7 @@ return C.join(
 			{
 				key = "won",
 				title = "The Lodestone",
-				text = "Hrodmar Ashbeard sits back on his iron chair, beaten and, it seems, satisfied. From between the pages of his ledger he takes a stone on a chain, dark and heavy, that turns in your hand to point at nothing you can see. 'The twin of the key I made them,' he says. 'It points where they went: where all the forgotten things go. Tell the seven that Hrodmar keeps his accounts.'",
+				text = "Hrodmar Ashbeard sits back on his iron chair, beaten and somehow satisfied. He gives you a dark stone on a chain, which turns to point at nothing you can see. 'The twin of the key I made them,' he says. 'It points where all forgotten things go. Tell the seven that Hrodmar keeps his accounts.'",
 				choices = {
 					{
 						label = "Hang it round your neck",
@@ -232,7 +232,7 @@ return C.join(
 			{
 				key = "paid",
 				title = "Paid in Full",
-				text = "When the last crate is counted the forge-lord closes his ledger, and the dwarves lower their shields. He takes a dark stone on a chain from between the pages and puts it in your hand; it turns by itself to point at nothing you can see. 'The twin of the key I made them,' he says. 'Now send in whoever is going to close my door. I'll not make it easy for them. Accounts are accounts.'",
+				text = "The forge-lord closes his ledger, and the dwarves lower their shields. He puts a dark stone on a chain in your hand; it turns by itself to point at nothing you can see. 'The twin of the key I made them,' he says. 'Now send in whoever will close my door. I'll not make it easy. Accounts are accounts.'",
 				choices = {
 					{
 						label = "Let the strike team close it",
@@ -247,7 +247,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Settled Without You",
-				text = "You come round on the foundry floor. The strike team finished the forge-lord, and one of them presses something cold into your hand: a dark stone on a chain, turning slowly to point at nothing. 'The dwarf said to give it to whoever came for the seven,' she says. 'He said that was you. And to tell them Hrodmar keeps his accounts.'",
+				text = "You come round on the foundry floor; the strike team finished the forge-lord. One of them puts a dark stone on a chain in your hand. It turns slowly to point at nothing. 'The dwarf said to give it to whoever came for the seven,' she says. 'That's you. And to tell them Hrodmar keeps his accounts.'",
 				choices = {
 					{
 						label = "Wear it",
