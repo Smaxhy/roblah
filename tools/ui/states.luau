@@ -39,6 +39,40 @@ local function noRawTokens(h, names: { string }, noNil: boolean?)
 	h.assert(seen > 0, "no words to check in " .. table.concat(names, ", "))
 end
 
+-- (BitLeveling) a boss moment on the open fight: the server's fight is given a game (the spec
+-- Engine/FightTurns makes for that family and phase) and the screen is sent the fight as it is
+-- now, so each kind of moment gets its picture whichever boss is up
+function States.bossMoment(h, family: string, phase: number, tip: string?)
+	-- (the moment before plays itself out first)
+	h.waitFor(function()
+		return not h.has("BossGame") and not h.has("Timing") and not h.has("Brace") and h.has("Act_attack")
+	end, 20, "a moment didn't end")
+	h.wait(0.4)
+	local S = h.S
+	local sim = S.sim
+	local life = h.serverLife()
+	h.assert(life and life.battle, "the fight is over")
+	local FightTurns = h.require(h.sharedRoot.Engine.FightTurns)
+	local spec = FightTurns.gameFor(family, phase, { rng = 4242 })
+	if tip then
+		spec.tip = tip
+	end
+	-- (its kicker names the phase the fight is in)
+	spec.phase = life.battle.phase or spec.phase
+	life.battle.game = spec
+	States.lastSpec = spec
+	local key = tostring(life.id)
+	local res = S.lifeResponse(h.session(), sim.newReport())
+	res.battle = S.Engine.Battle.view(sim, life, { [key] = life }, key)
+	for p in S.sessions do
+		S.pushTo(p, res)
+	end
+	h.waitFor(function()
+		return h.has("BossGame")
+	end, 6, "no boss moment")
+	h.wait(0.3)
+end
+
 local function hunterLife(h, rankForm: string?, class: string?)
 	-- a grown-up awakened Hunter: the form is the licence (E to S), the flag the class
 	h.admin({ op = "stat", stat = "age", value = 24 })
@@ -249,7 +283,7 @@ end
 -- client/CombatDemo.luau's scenes (the server's message shapes, with made-up numbers), and
 -- behind it a room of parts with the marks on its floor (client/CombatWorld.luau). `input`:
 -- "keys" | "pad" | "touch" (default: what the device has).
-local function combat(h, sceneName: string, input: string?)
+local function combat(h, sceneName: string, input: string?, room: string?)
 	local Abilities = h.require(h.sharedRoot.Hunter.Abilities)
 	local CombatHud = h.ui("CombatHud")
 	local CombatDemo = h.require(h.clientRoot.CombatDemo)
@@ -286,7 +320,7 @@ local function combat(h, sceneName: string, input: string?)
 	end }
 	h.world = CombatWorld.demoRoom(make, function(proxy)
 		return h.realOf[proxy]
-	end, sceneName, dev)
+	end, room or sceneName, dev)
 	h.combatHud = hud
 	return hud
 end
@@ -421,7 +455,7 @@ local function buildLife(h)
 		end
 		h.wait(0.3)
 		pcall(function()
-			for _, name in { "BattleView", "FightCard" } do
+			for _, name in { "BattleView", "FightView" } do
 				local bv = h.find(name)
 				if bv then
 					bv.Visible = false
@@ -699,6 +733,24 @@ local STATES = {
 		after = States.combatOff,
 		run = function(h)
 			combat(h, "boss")
+		end,
+	},
+	{
+		name = "combat-game",
+		note = "A walked boss's phase change (server/HunterLive/BossGames): WEAPONS LOCKED under the boss's bar, three Hunters pushing, the bind that pushes (on a phone the plate is a PUSH button too).",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "game-struggle", nil, "boss")
+		end,
+	},
+	{
+		name = "combat-runes",
+		note = "The same, a RUNE CIRCLE: the order was shown on the floor, now it's stepped (two of four done).",
+		pack = "BitLeveling",
+		after = States.combatOff,
+		run = function(h)
+			combat(h, "game-runes", nil, "boss")
 		end,
 	},
 	{
@@ -1005,7 +1057,7 @@ local STATES = {
 	},
 	{
 		name = "battle",
-		note = "A boss fight that isn't walked (BitLeveling): one plain card, their Health and yours, FIGHT or PULL OUT.",
+		note = "A boss fight that isn't walked (BitLeveling): the fight in turns, by hand. The boss and its Health with its phases, INCOMING (what it does next and what to do), the log, your party (Health, MP), and ATTACK, SKILL, GUARD, POTION, ORDERS, PULL OUT.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.closeEvent()
@@ -1020,16 +1072,148 @@ local STATES = {
 			end
 			h.admin({ op = "battle", id = "orc_warlord" })
 			h.wait(1.5)
-			h.assert(h.has(if States.pack == "BitLeveling" then "FightCard" else "BattleView"), "no battle screen")
+			h.assert(h.has(if States.pack == "BitLeveling" then "FightView" else "BattleView"), "no battle screen")
 		end,
 	},
 	{
 		name = "battle-turn",
-		note = "After FIGHT: the fight plays on by itself to its next pause (a part cleared, a new phase, badly hurt) or its end.",
+		note = "A turn played: ATTACK, a tap on the timing bar, and the turn's line, the log and the Health bars after it.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press(if States.pack == "BitLeveling" then "Fight" else "Move_1"), "no first move")
-			h.wait(3)
+			if States.pack ~= "BitLeveling" then
+				h.assert(h.press("Move_1"), "no first move")
+				h.wait(3)
+				return
+			end
+			h.assert(h.press("Act_attack"), "no ATTACK")
+			h.wait(0.5)
+			h.press("TapArea")
+			-- (a heavy blow aimed at you brings the brace ring: it plays itself out)
+			h.waitFor(function()
+				return h.has("Act_attack") and not h.has("Timing") and not h.has("Brace")
+			end, 14, "the turn didn't come back")
+			h.wait(1.2)
+		end,
+	},
+	{
+		name = "battle-skills",
+		note = "SKILL: your class skills, each with its MP cost and one short line; BACK.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Act_skill"), "no SKILL")
+			h.wait(0.4)
+			h.assert(h.has("Skills"), "no skills panel")
+		end,
+	},
+	{
+		name = "battle-orders",
+		note = "ORDERS: what your party does (your call, all out, protect me, heal me).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.press("Back")
+			h.wait(0.3)
+			h.assert(h.press("Act_order"), "no ORDERS")
+			h.wait(0.4)
+			h.assert(h.has("Orders"), "no orders panel")
+		end,
+	},
+	{
+		name = "battle-timing",
+		note = "The timing bar after ATTACK: tap while the marker is in the bright zone (Space on a PC), dead centre for a critical.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Order_protect"), "no PROTECT ME")
+			h.wait(0.4)
+			h.assert(h.press("Act_attack"), "no ATTACK")
+			h.wait(0.7)
+			h.assert(h.has("Timing") and h.has("Marker"), "no timing bar")
+		end,
+	},
+	{
+		name = "battle-game",
+		note = "A boss moment at the end boss's phase change: the Orc Warlord's WEAPONS LOCKED (tap fast, or hold, to push it back).",
+		pack = "BitLeveling",
+		run = function(h)
+			-- (the timing bar above plays itself out, and the turn with it)
+			h.waitFor(function()
+				return h.has("Act_attack") and not h.has("Timing") and not h.has("Brace")
+			end, 14, "the turn didn't come back")
+			-- the boss just over its phase mark: the next hit takes it into its second phase
+			local sim = h.S.sim
+			local life = h.serverLife()
+			local b = life and life.battle
+			h.assert(b ~= nil, "the fight is over")
+			local def = sim.pack.bosses[b.boss]
+			local mark = def.phases[b.phase] and def.phases[b.phase].at or 0.35
+			b.hp = math.floor(b.maxHp * mark) + 1
+			h.assert(h.press("Act_attack"), "no ATTACK")
+			h.wait(0.3)
+			h.press("TapArea")
+			h.waitFor(function()
+				return h.has("BossGame")
+			end, 14, "no boss moment")
+			h.wait(0.5)
+			for _ = 1, 7 do
+				h.press("PushButton")
+				h.wait(0.08)
+			end
+		end,
+	},
+	{
+		name = "battle-weakpoint",
+		note = "WEAK POINT: one spot glows at a time; tap it before it moves (keys 1-5 on a PC).",
+		pack = "BitLeveling",
+		run = function(h)
+			States.bossMoment(h, "brute", 3, nil)
+			h.press("Point_" .. tostring(States.lastSpec.glows[1]))
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "battle-runes",
+		note = "RUNE SEAL: watch the runes light up in order, then tap them back.",
+		pack = "BitLeveling",
+		run = function(h)
+			States.bossMoment(h, "undead", 2, "Watch the runes light up, then tap them in the same order.")
+			h.wait(3.2)
+			h.press("Rune_" .. tostring(States.lastSpec.order[1]))
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "battle-crystals",
+		note = "POWER CRYSTALS: break the crystals feeding the boss (a few taps each).",
+		pack = "BitLeveling",
+		run = function(h)
+			States.bossMoment(h, "giant", 4, "Break the crystals feeding it!")
+			for _ = 1, 3 do
+				h.press("Crystal_1")
+				h.wait(0.05)
+			end
+			h.press("Crystal_2")
+			h.wait(0.4)
+		end,
+	},
+	{
+		name = "battle-finish",
+		note = "The boss falls: FINISH IT, three quick rings, then the finishing blow (a flash, and the stage's camera pushes in).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.waitFor(function()
+				return not h.has("BossGame") and h.has("Act_attack")
+			end, 16, "the boss moment didn't end")
+			local life = h.serverLife()
+			local b = life and life.battle
+			h.assert(b ~= nil, "the fight is over")
+			b.hp = 1
+			b.game = nil
+			h.assert(h.press("Act_attack"), "no ATTACK")
+			h.wait(0.3)
+			h.press("TapArea")
+			h.waitFor(function()
+				return h.has("Finisher")
+			end, 14, "no finishing move")
+			h.wait(0.5)
 		end,
 	},
 	{
@@ -1037,7 +1221,7 @@ local STATES = {
 		note = "The activities sheet.",
 		run = function(h)
 			local function fightOpen(): boolean
-				return h.has("BattleView") or h.has("FightCard")
+				return h.has("BattleView") or h.has("FightView")
 			end
 			for _ = 1, 3 do
 				if not fightOpen() then
@@ -1051,8 +1235,11 @@ local STATES = {
 				end
 				if last then
 					h.press("Move_" .. last)
-				elseif h.find("PullOut") then
-					h.press("PullOut")
+				elseif h.find("Act_flee") then
+					-- (PULL OUT asks twice)
+					h.press("Act_flee")
+					h.wait(0.2)
+					h.press("Act_flee")
 				end
 				h.wait(1)
 				for _ = 1, 30 do
@@ -1309,7 +1496,7 @@ local STATES = {
 			h.wait(0.2)
 			-- (a boss fight still open from earlier states is put away: the market is a calm screen)
 			pcall(function()
-				for _, name in { "BattleView", "FightCard" } do
+				for _, name in { "BattleView", "FightView" } do
 					local bv = h.find(name)
 					if bv then
 						bv.Visible = false
@@ -1626,7 +1813,7 @@ local STATES = {
 			end
 			h.wait(0.4)
 			pcall(function()
-				for _, name in { "BattleView", "FightCard" } do
+				for _, name in { "BattleView", "FightView" } do
 					local bv = h.find(name)
 					if bv then
 						bv.Visible = false
@@ -1882,7 +2069,7 @@ local STATES = {
 			-- (a boss battle an earlier state left open sits in the cinema layer, over the overlay:
 			-- it's put away while the creator is up, as the game never shows both)
 			for _, g in h.realPlayerGui:GetChildren() do
-				if g:IsA("ScreenGui") and (g.Name == "LifeSimCinema" or g:FindFirstChild("BattleView", true) or g:FindFirstChild("FightCard", true)) then
+				if g:IsA("ScreenGui") and (g.Name == "LifeSimCinema" or g:FindFirstChild("BattleView", true) or g:FindFirstChild("FightView", true)) then
 					g.Enabled = false
 					g:SetAttribute("HiddenForCreator", true)
 				end
@@ -2343,38 +2530,82 @@ local STATES = {
 	},
 	{
 		name = "duel",
-		note = "A duel between two players that isn't walked (sample data). BitLeveling: the plain card (both Health bars, the last thing that happened, FIGHT or GIVE UP); the kit: turns, with every move's odds.",
+		note = "A duel that isn't walked (sample data). BitLeveling: the same turn screen as a boss fight (both choose at once; their Health and MP across the top, what you can see of them, your moves, GIVE UP); the kit: turns, with every move's odds.",
 		run = function(h)
 			local plain = States.pack == "BitLeveling"
-			local DuelView = h.ui(if plain then "FightCard" else "DuelView")
 			local life = h.state.life
 			local mine = life and (life.appearance or { look = life.look, age = life.age, form = life.form })
+			local theirs = mine and { look = mine.look, age = 27, form = mine.form }
+			local log = {
+				{ text = "Kwon Ji-ho guards.", tone = "muted" },
+				{ text = "Seo-yun hits Kwon Ji-ho's guard: 9.", tone = "danger" },
+				{ text = "Kwon Ji-ho drinks a potion (+21).", tone = "good" },
+				{ text = "Seo-yun gets through first with Heavy Swing: 31.", tone = "danger" },
+			}
+			if plain then
+				local FightView = h.ui("FightView")
+				local fv = FightView.open(h.ctx, overlay(h), {}, "duel")
+				States.duelView = fv
+				local bar = { time = 2.6, speed = 0.9, center = 0.6, zone = { 0.49, 0.71 }, sweet = { 0.565, 0.635 } }
+				fv:set({
+					turn = 4,
+					blood = false,
+					me = { key = "me", name = "Seo-yun", full = "Seo-yun Han", hp = 168, start = 238, floor = 60, chosen = false, steady = false, recovers = 2, mp = 64, mpMax = 120, class = "fighter", appearance = mine },
+					them = { key = "them", name = "Kwon Ji-ho", full = "Kwon Ji-ho", hp = 121, start = 214, floor = 54, chosen = true, steady = true, recovers = 1, mp = 40, mpMax = 110, class = "assassin", appearance = theirs },
+					log = log,
+					options = {
+						{ id = "attack", action = "attack", name = "Attack", hit = 32 },
+						{ id = "skill", action = "skill", name = "Skill" },
+						{ id = "guard", action = "guard", name = "Guard" },
+						{ id = "potion", action = "potion", name = "Potion", left = 2 },
+						{ id = "yield", action = "yield", name = "Give up" },
+					},
+					turns = {
+						mp = 64,
+						mpMax = 120,
+						potions = 2,
+						bar = bar,
+						skills = {
+							{ id = "basic_fighter", name = "Heavy Swing", role = "power", word = "Big hit", cost = 36, desc = "A big hit. Better odds, more damage.", tier = 1, enabled = true },
+							{ id = "sk_shoulder_charge", name = "Shoulder Charge", role = "break", word = "Break", cost = 30, desc = "Stops a charge. Blocks its next blow on you.", tier = 2, enabled = true },
+						},
+					},
+				})
+				fv:say("Good hit! You dealt 31  ·  They drank a potion")
+				h.wait(1.2)
+				h.assert(h.has("FightView"), "no duel screen")
+				return
+			end
+			local DuelView = h.ui("DuelView")
 			local dv = DuelView.open(h.ctx, overlay(h), {}, "duel")
 			States.duelView = dv
 			dv:set({
 				turn = 3,
 				blood = false,
 				me = { key = "me", name = "Seo-yun", full = "Seo-yun Han", hp = 168, start = 238, floor = 60, chosen = false, steady = true, recovers = 2, appearance = mine },
-				them = { key = "them", name = "Kwon Ji-ho", full = "Kwon Ji-ho", hp = 121, start = 214, floor = 54, chosen = true, recovers = 1, appearance = mine and { look = mine.look, age = 27, form = mine.form } },
-				log = {
-					{ text = "Kwon Ji-ho feints left, then comes in low.", tone = "muted" },
-					{ text = "Seo-yun lands a hard hit: 31 damage.", tone = "good" },
-					{ text = "Kwon Ji-ho guards and steadies.", tone = "muted" },
-					{ text = "Seo-yun reads the opening: 18 damage.", tone = "good" },
-				},
+				them = { key = "them", name = "Kwon Ji-ho", full = "Kwon Ji-ho", hp = 121, start = 214, floor = 54, chosen = true, recovers = 1, appearance = theirs },
+				log = log,
 				options = {
 					{ action = "strike", approach = "fight", stat = "strength", name = "Strike", odds = 0.71, hit = 32 },
-					{ action = "strike", approach = "speed", stat = "agility", name = "Outmaneuver", odds = 0.58, hit = 27 },
-					{ action = "strike", approach = "work", stat = "intelligence", name = "Read the fight", odds = 0.34, hit = 22 },
 					{ action = "guard", name = "Guard", desc = "Take less than half, and steady your next strike." },
-					{ action = "feint", name = "Feint", desc = "Draw their strike: if they guard, your next one lands." },
 					{ action = "recover", name = "Patch up", desc = "Heal 14 to 20 Health.", left = 2 },
 					{ action = "yield", name = "Yield", desc = "Give them the duel." },
 				},
 			})
 			-- (the opening banner says DUEL over everything for a moment first)
 			h.wait(3)
-			h.assert(h.has(if plain then "FightCard" else "DuelView"), "no duel screen")
+			h.assert(h.has("DuelView"), "no duel screen")
+		end,
+	},
+	{
+		name = "duel-timing",
+		note = "BitLeveling: the duel's timing bar after ATTACK (the tap is the player's only; the server rolls the rest).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(States.duelView ~= nil, "no duel open")
+			h.assert(h.press("Act_attack"), "no ATTACK")
+			h.wait(0.6)
+			h.assert(h.has("Timing"), "no timing bar")
 		end,
 	},
 	{

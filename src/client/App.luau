@@ -22,7 +22,7 @@ local ClashView = require(UI:WaitForChild("ClashView"))
 local BattleView = require(UI:WaitForChild("BattleView"))
 local DuelView = require(UI:WaitForChild("DuelView"))
 -- (BitLeveling) a fight that isn't walked is one plain card, not a turn-by-turn screen
-local FightCard = require(UI:WaitForChild("FightCard"))
+local FightView = require(UI:WaitForChild("FightView"))
 local Sheets = require(UI:WaitForChild("Sheets"))
 local Screens = require(UI:WaitForChild("Screens"))
 local Prompt = require(UI:WaitForChild("Prompt"))
@@ -1039,7 +1039,7 @@ function App.start()
 		end
 	end
 
-	-- (v0.16) BOSS BATTLES in turns (UI/BattleView.luau): opened by a choose response (or a
+	-- (v0.16) BOSS BATTLES in turns (UI/BattleView.luau; BitLeveling: UI/FightView.luau): opened by a choose response (or a
 	-- push, for a fight you joined), updated every turn, closed with its end
 	local battleView = nil
 	local bossIntroSeen = {}
@@ -1075,10 +1075,11 @@ function App.start()
 				Stage.bossIntro(ctx, cinemaGui, view.boss, { kicker = view.title })
 				state.cinema = false
 			end
-			-- (a game whose fights are fought in the world: the plain card, FIGHT or PULL OUT)
+			-- (BitLeveling: the fight in turns, by hand, UI/FightView: attack, a skill, guard, a
+			-- potion, orders, pull out, with its timing taps and boss moments)
 			local plain = state.info and state.info.plainFights
 			local open = if plain then function(c, layer, h)
-				return FightCard.open(c, layer, h, "battle")
+				return FightView.open(c, layer, h, "battle")
 			end else BattleView.open
 			battleView = open(ctx, cinemaGui, {
 				onAct = function(action: string, approach: string?)
@@ -1086,6 +1087,26 @@ function App.start()
 						local res = call("battleAct", { action = action, approach = approach })
 						if res then
 							applyResponse(res)
+						end
+					end)
+				end,
+				onTurn = function(choice)
+					task.spawn(function()
+						local res = call("battleTurn", choice)
+						if res then
+							applyResponse(res)
+						elseif battleView and battleView.unlock then
+							battleView:unlock()
+						end
+					end)
+				end,
+				onGame = function(result)
+					task.spawn(function()
+						local res = call("battleGame", { result = result })
+						if res then
+							applyResponse(res)
+						elseif battleView and battleView.unlock then
+							battleView:unlock()
 						end
 					end)
 				end,
@@ -1127,7 +1148,7 @@ function App.start()
 		return battleView ~= nil
 	end
 
-	-- (v0.17) DUELS in turns (UI/DuelView.luau): opened when a duel starts, updated every
+	-- (v0.17) DUELS in turns (UI/DuelView.luau; BitLeveling: UI/FightView.luau): opened when a duel starts, updated every
 	-- turn (your move, or theirs pushed to you), finished with its end
 	local duelView = nil
 	local function openDuel(view)
@@ -1147,7 +1168,7 @@ function App.start()
 			Sfx.play("bossStart")
 			local plain = state.info and state.info.plainFights
 			local open = if plain then function(c, layer, h)
-				return FightCard.open(c, layer, h, "duel")
+				return FightView.open(c, layer, h, "duel")
 			end else DuelView.open
 			duelView = open(ctx, cinemaGui, {
 				onAct = function(action: string, approach: string?)
@@ -1155,6 +1176,16 @@ function App.start()
 						local res = call("duelAct", { action = action, approach = approach })
 						if res then
 							applyResponse(res)
+						end
+					end)
+				end,
+				onTurn = function(choice)
+					task.spawn(function()
+						local res = call("duelAct", { action = choice.action, skill = choice.skill, timing = choice.timing })
+						if res then
+							applyResponse(res)
+						elseif duelView and duelView.unlock then
+							duelView:unlock()
 						end
 					end)
 				end,
