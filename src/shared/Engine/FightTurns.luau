@@ -310,18 +310,31 @@ end
 
 -- ── BOSS FAMILIES AND THEIR MOMENTS ──────────────────────────────────────────
 -- (checked in this order: a Wyvern Queen is a drake before she is anything else)
+-- (a word with a space in front starts a word: " ant " is an ant, never the end of "giant")
 local FAMILY_WORDS = {
-	{ "drake", { "dragon", "wyvern", "drake", "wyrm", "basilisk", "cockatrice" } },
-	{ "aquatic", { "naga", "kraken", "merfolk", "tide", "reef", "crab", "turtle", "tortoise", "serpent", "sea ", "shellback" } },
-	{ "demon", { "demon", "imp", "fiend", "infern", "gremlin" } },
-	{ "undead", { "wraith", "lich", "bone", "skeleton", "ghoul", "hollow", "grave", "bell", "phantom", "ghost", "spirit", "knight" } },
-	{ "insect", { "brood", "spider", "hive", "ant ", "ants", "mantis", "wasp", "hornet", "centipede", "scorpion", "beetle", "widow", "silk", "scarab" } },
-	{ "construct", { "golem", "forge", "construct", "armour", "armor", "clockwork", "gargoyle", "brass", "tin ", "mimic", "elemental" } },
-	{ "growth", { "treant", "plant", "vine", "mandrake", "spore", "thorn", "slime", "moss" } },
-	{ "giant", { "giant", "jarl", "troll", "ogre", "titan", "colossus", "minotaur" } },
-	{ "caster", { "elf", "elves", "witch", "sorcer", "mage", "shaman", "archivist", "matriarch" } },
-	{ "beast", { "bear", "wolf", "wolves", "bat", " cat", "boar", "lynx", "sow", "hound", "lion", "tiger", "lycan", "beast" } },
-	{ "brute", { "orc", "goblin", "kobold", "warlord", "chief", "captain", "brute", "bandit" } },
+	{ "drake", { "dragon", "wyvern", " drake", "wyrm", "basilisk", "cockatrice" } },
+	{ "aquatic", { "naga", "kraken", "merfolk", " tide", " reef", " crab", "turtle", "tortoise", "serpent", " sea ", "shellback", " pearl", " coral" } },
+	{ "demon", { "demon", " imp ", " imps ", "fiend", "infern", "gremlin" } },
+	{ "undead", { "wraith", " lich", " bone", "skeleton", "ghoul", " hollow", " grave", " bell ", "phantom", "ghost", " spirit", " knight", "librarian" } },
+	{ "insect", { "brood", "spider", " hive", " ant ", " ants ", "mantis", " wasp", "hornet", "centipede", "scorpion", "beetle", " widow", " silk", "scarab", " weaver" } },
+	{ "construct", { "golem", " forge", "construct", "armour", "armor", "clockwork", "gargoyle", " brass", " tin ", "mimic", "elemental", " engine", "regulator" } },
+	{ "growth", { "treant", " plant", " vine", "mandrake", " spore", "thorn", " slime", " moss", "mycelium", " briar", " root" } },
+	{ "giant", { " giant", " jarl", " troll", " ogre", " titan", "colossus", "minotaur", " thane", "labyrinth" } },
+	{ "caster", { " elf ", " elves", " witch", "sorcer", " mage", "shaman", "archivist", " priest", " oracle", " regent", " duchess" } },
+	{ "beast", { " bear", " wolf", " wolves", " bat ", " cat ", " boar", " lynx", " sow ", " hound", " lion", " tiger", " lycan", " beast", " jaguar", " roc ", " crow", " panther", " toad" } },
+	{ "brute", { " orc", " goblin", " kobold", " warlord", " chief", " captain", " brute", " bandit", " champion", " peddler" } },
+}
+-- (no word in its name: the place it holds; then how it fights)
+local PLACE_FAMILY = {
+	bamboo = "insect", bastion = "construct", bog = "growth", burrows = "insect", caldera = "construct", cathedral = "construct",
+	cavern = "brute", celestial = "construct", citadel = "caster", clockwork = "construct", colosseum = "brute", coral = "aquatic",
+	crevasse = "giant", crypt = "undead", den = "beast", drowned = "aquatic", forge = "construct", fort = "brute", giant = "giant",
+	graveyard = "undead", grove = "growth", hive = "insect", ice = "beast", jungle = "beast", lair = "drake", lavatube = "drake",
+	library = "undead", lichtower = "undead", manor = "undead", market = "brute", mine = "construct", mirror = "caster",
+	mushroom = "growth", nest = "insect", obsidian = "giant", quarry = "giant", ridge = "beast", rift = "undead", roost = "drake",
+	roots = "growth", ruin = "aquatic", saltflat = "drake", sanctum = "caster", skyisle = "beast", slime = "growth",
+	snowfield = "giant", starfall = "construct", stormpeak = "drake", subway = "undead", thornmaze = "growth", throne = "demon",
+	tomb = "undead", toybox = "construct", warcamp = "brute",
 }
 local TEMPER_FAMILY = { brute = "brute", cunning = "caster", quick = "beast" }
 
@@ -332,13 +345,17 @@ function FightTurns.familyOf(def: any, id: string?): string
 	local text = " " .. string.lower(table.concat({
 		tostring(id or ""), tostring(def and def.name or ""), tostring(def and def.monster or ""), tostring(def and def.place or ""), tostring(def and def.enemy or ""),
 	}, " ")) .. " "
-	text = string.gsub(text, "_", " ")
+	text = string.gsub(text, "[_%-',%.]", " ")
 	for _, f in FAMILY_WORDS do
 		for _, w in f[2] do
 			if string.find(text, w, 1, true) then
 				return f[1]
 			end
 		end
+	end
+	local place = type(def) == "table" and PLACE_FAMILY[tostring(def.place or "")]
+	if place then
+		return place
 	end
 	return TEMPER_FAMILY[def and def.temper or ""] or "brute"
 end

@@ -13,6 +13,10 @@
 	    party catches its breath;
 	  - the last room holds the BOSS (the stage's boss as a monster kind, far tougher than its
 	    pack, with a pack of its own and blows that are marked on the floor before they land);
+	    at each of its phase changes everyone in the room plays one short BOSS MOMENT together
+	    (server/HunterLive/BossGames: WEAPONS LOCKED, WEAK POINTS, a RUNE CIRCLE, POWER
+	    CRYSTALS, by its family): won, it staggers and is open; lost, it hurts or grows stronger;
+	    never a lock, the timer always ends it;
 	  - when the boss falls the Gate is cleared: what the raid gives lands on the life at once
 	    (Engine/Battle.finish with "won": the card's own win), and the way out opens.
 	Going down inside is real: a potion left in the pack is drunk for you at the last moment
@@ -37,9 +41,12 @@
 		D.potion(player) -> boolean
 		D.lethal(player, damage) -> boolean -- a blow that would kill: true when a potion saved them
 		D.left(player)                      -- the player left the server
+		D.gameTap(player, now) -> boolean   -- a boss moment's tap (an attack while blades are locked)
+		D.gameHit(player, pos, heavy, now) -> boolean -- a blow on a lit weak point or a crystal
 
 	To clients (Remotes.HunterLive): { dungeon = view } on every change, { dungeon = false } when
-	a player is back outside, and fx "door", "roomClear", "bossPhase", "telegraph", "telegraphEnd".
+	a player is back outside, and fx "door", "roomClear", "bossPhase", "telegraph", "telegraphEnd",
+	"bossGame" ({ game = BossGames.view | false, result? = { kind, won, line } }), "gameHit".
 ]]
 
 local Workspace = game:GetService("Workspace")
@@ -496,6 +503,14 @@ function Dungeon.install(L: any)
 		end
 	end
 
+	-- [BossGames] an end boss's phase change brings a short moment the Hunters play together
+	-- (WEAPONS LOCKED, WEAK POINTS, RUNE CIRCLE, POWER CRYSTALS: server/HunterLive/BossGames)
+	local BossGames: any = nil
+	pcall(function()
+		BossGames = require(script.Parent:WaitForChild("BossGames"))
+	end)
+	D.BossGames = BossGames
+
 	-- how much is left in a monster: nothing once it has fallen (its body is cleared away a moment
 	-- later, and a body that is gone can't be asked)
 	local function hpOf(m: any): number
@@ -693,6 +708,10 @@ function Dungeon.install(L: any)
 		local now = os.clock()
 		if (m.inertUntil or 0) > now then
 			return 0, false
+		end
+		-- (a RUNE CIRCLE's shield: most of a blow is soaked until the circle is stepped in order)
+		if m.gameShield then
+			return amount * 0.2, true
 		end
 		if m.regenerating then
 			m.regenStop = math.max(m.regenStop or 0, now + (if crit or m.armorOpen then 6 else 1.5))
@@ -1067,7 +1086,7 @@ function Dungeon.install(L: any)
 		if inst.raid then
 			phases = math.max(phases, BOSS_PHASES[inst.rank])
 		end
-		inst.boss = { m = m, def = def, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind }
+		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind }
 		hold(inst, room, HOLD_BOSS)
 		local root = m.model.PrimaryPart
 		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
@@ -2560,6 +2579,13 @@ function Dungeon.install(L: any)
 		if inst.done then
 			return
 		end
+		-- (a boss moment still running ends with the fight)
+		inst.gameAt = nil
+		if inst.game and BossGames then
+			BossGames.stop(inst.game)
+			inst.game = nil
+			fxTo(inst, "bossGame", { game = false })
+		end
 		-- (a SAFE Gate, the practice Gate: falling there is being pulled out, never the end)
 		if outcome == "lost" and storyOf(inst) and storyOf(inst).safe then
 			for player, st in inst.players do
@@ -3304,6 +3330,193 @@ function Dungeon.install(L: any)
 		end
 	end
 
+	-- ── BOSS MOMENTS (server/HunterLive/BossGames): an end boss's phase change, played together ──
+	-- The moment starts a breath after the phase's banner; while it runs the boss's marked-ground
+	-- patterns wait (WEAPONS LOCKED holds it still; a RUNE CIRCLE shields it). Its end applies
+	-- what winning or losing does, and the fight goes on either way.
+	local function tellGame(inst: any, now: number)
+		local g = inst.game
+		if not g then
+			return
+		end
+		local v = BossGames.view(g, now)
+		inst.gameKey = table.concat({ tostring(v.progress), tostring(v.need), tostring(v.round), tostring(v.watching), tostring(v.wrong) }, "|")
+		inst.gameToldAt = now
+		fxTo(inst, "bossGame", { game = v })
+	end
+	local function startGame(inst: any, room: any, boss: any, phase: number, now: number)
+		local m = boss.m
+		local root = m.model.PrimaryPart
+		if not BossGames or not root or hpOf(m) <= 0 then
+			return
+		end
+		local layout = room.layout
+		local size = layout.size or Vector2.new(60, 60)
+		local ok, g = pcall(BossGames.start, {
+			def = boss.def or { name = boss.name, monster = boss.kind },
+			id = boss.id or boss.kind,
+			phase = phase,
+			root = root,
+			center = layout.center,
+			floorY = layout.floorY,
+			span = math.min(size.X, size.Y) / 2,
+			players = standing(inst),
+			now = now,
+			parent = inst.layout.model or folder,
+			seed = (tonumber(inst.id) or 1) * 31 + phase,
+			mend = function(share: number)
+				if hpOf(m) > 0 then
+					m.hum.Health = math.min(m.hum.MaxHealth, m.hum.Health + m.hum.MaxHealth * share)
+				end
+			end,
+		})
+		if not ok or not g then
+			return
+		end
+		inst.game = g
+		if g.kind == "struggle" then
+			-- blades locked: it holds still and strikes nothing till the moment is over
+			m.busyUntil = math.max(m.busyUntil or 0, g.endAt)
+			m.cool = math.max(m.cool or 0, g.endAt + 0.4)
+			m.interruptAt = now
+			g.speedWas = m.hum.WalkSpeed
+			m.hum.WalkSpeed = 0
+		elseif g.kind == "runes" then
+			m.gameShield = true
+			pcall(function()
+				m.model:SetAttribute("Shield", 1)
+			end)
+		end
+		boss.nextPattern = math.max(boss.nextPattern or 0, g.endAt + 1.5)
+		tellGame(inst, now)
+	end
+	local function endGame(inst: any, boss: any, res: any, now: number)
+		local g = inst.game
+		inst.game = nil
+		if not g then
+			return
+		end
+		local m = boss and boss.m
+		local e = BossGames.effects(g, res)
+		if g.speedWas and m and hpOf(m) > 0 then
+			m.hum.WalkSpeed = g.speedWas
+		end
+		if m and hpOf(m) > 0 then
+			local hum = m.hum
+			if e.stagger then
+				m.busyUntil = math.max(m.busyUntil or 0, now + e.stagger)
+				m.cool = math.max(m.cool or 0, now + e.stagger)
+				m.interruptAt = now
+				local was = hum.WalkSpeed
+				hum.WalkSpeed = 0
+				task.delay(e.stagger, function()
+					if hpOf(m) > 0 and hum.WalkSpeed == 0 then
+						hum.WalkSpeed = if was > 0 then was else m.def.speed
+					end
+				end)
+				boss.nextPattern = math.max(boss.nextPattern or 0, now + e.stagger + 1)
+				local root = m.model.PrimaryPart
+				if root then
+					fxTo(inst, "stagger", { at = v3t(root.Position) })
+				end
+			end
+			if e.expose then
+				m.exposeMult, m.exposedUntil = e.expose, now + (e.exposeFor or 6)
+			end
+			if e.shieldOff then
+				m.gameShield = nil
+				pcall(function()
+					m.model:SetAttribute("Shield", nil)
+				end)
+			end
+			if e.burst then
+				hum.Health = math.max(1, hum.Health - hum.MaxHealth * e.burst)
+			end
+			if e.heal then
+				hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * e.heal)
+			end
+			if e.buff then
+				m.def.dmg *= e.buff
+			end
+			if e.hurt then
+				for _, player in g.players do
+					local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+					if h and h.Health > 0 and byPlayer[player] == inst then
+						pcall(L.strikePlayer, m, player, h.MaxHealth * e.hurt)
+					end
+				end
+			end
+		end
+		BossGames.stop(g)
+		inst.gameLast = { kind = g.kind, won = e.won == true, timedOut = res and res.timedOut or nil, at = now }
+		fxTo(inst, "bossGame", { game = false, result = { kind = g.kind, won = e.won == true, line = e.line } })
+		tell(inst)
+	end
+	local function stepGame(inst: any, boss: any, now: number)
+		local g = inst.game
+		if not g then
+			if inst.gameAt and now >= inst.gameAt then
+				local phase = inst.gamePhase
+				inst.gameAt, inst.gamePhase = nil, nil
+				local room = inst.rooms[boss.room]
+				if room then
+					startGame(inst, room, boss, phase, now)
+				end
+			end
+			return
+		end
+		if hpOf(boss.m) <= 0 then
+			-- (brought down mid-moment: it's over, nothing more to it)
+			inst.game = nil
+			BossGames.stop(g)
+			fxTo(inst, "bossGame", { game = false })
+			return
+		end
+		local where = {}
+		for _, player in g.players do
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if root and byPlayer[player] == inst and inst.players[player] == "in" then
+				where[player] = root.Position
+			end
+		end
+		local res = BossGames.step(g, now, where)
+		if res then
+			endGame(inst, boss, res, now)
+			return
+		end
+		local v = BossGames.view(g, now)
+		local key = table.concat({ tostring(v.progress), tostring(v.need), tostring(v.round), tostring(v.watching), tostring(v.wrong) }, "|")
+		if key ~= inst.gameKey or now - (inst.gameToldAt or 0) >= 1 then
+			tellGame(inst, now)
+		end
+	end
+	-- a tap from a Hunter (their attack, or the HUD's PUSH): true when a moment took it
+	function D.gameTap(player: Player, now: number?): boolean
+		local inst = byPlayer[player]
+		local g = inst and inst.game
+		if not g or inst.players[player] ~= "in" then
+			return false
+		end
+		return BossGames.tap(g, player, now or os.clock())
+	end
+	-- a blow landed (where the Hunter stands): true when it struck a weak point or a crystal
+	function D.gameHit(player: Player, pos: Vector3, heavy: boolean?, now: number?): boolean
+		local inst = byPlayer[player]
+		local g = inst and inst.game
+		if not g or inst.players[player] ~= "in" then
+			return false
+		end
+		local t = now or os.clock()
+		local hit = BossGames.hit(g, player, pos, heavy, t)
+		if hit then
+			if g.flash and g.flash.t == t then
+				fxTo(inst, "gameHit", { at = v3t(g.flash.at), kind = g.kind })
+			end
+			tellGame(inst, t)
+		end
+		return hit
+	end
+
 	-- an awake room, each step: its traps and its event, what falls in it (and what it leaves), its
 	-- waves, its boss, a run through it. True when it's done (nothing left, nothing still to come).
 	-- (a room of the chain, or the other side of a fork a split party took: GOING IN TOGETHER)
@@ -3399,8 +3612,18 @@ function Dungeon.install(L: any)
 						sayLines(inst, st.beats.phase[want])
 					end
 					boss.nextPattern = now + 1.5
+					-- [BossGames] an end boss's new phase: a moment for everyone in the room, a
+					-- breath after the banner (after the one still running, if there is one)
+					if BossGames and not boss.mid then
+						inst.gamePhase = want
+						inst.gameAt = math.max(now + 1.5, if inst.game then inst.game.endAt + 2 else 0)
+						boss.nextPattern = math.max(boss.nextPattern, inst.gameAt + 0.5)
+					end
 				end
-				if now >= boss.nextPattern then
+				if BossGames and not boss.mid and (inst.game or inst.gameAt) then
+					stepGame(inst, boss, now)
+				end
+				if now >= boss.nextPattern and not inst.game then
 					bossPattern(inst, now)
 				end
 				if now - (inst.toldAt or 0) > 0.25 and inst.bossHp ~= math.floor(bossHp) then
@@ -3408,6 +3631,10 @@ function Dungeon.install(L: any)
 					inst.toldAt = now
 					tell(inst)
 				end
+			elseif bossHp <= 0 and BossGames and (inst.game or inst.gameAt) then
+				-- (brought down with a moment running or about to: it's over)
+				inst.gameAt, inst.gamePhase = nil, nil
+				stepGame(inst, boss, now)
 			end
 		elseif left ~= room.leftSeen then
 			room.leftSeen = left
