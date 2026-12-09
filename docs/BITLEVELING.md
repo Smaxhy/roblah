@@ -216,6 +216,28 @@ walked exactly as their chapters wrote them: their rooms, their monsters and cou
   open for two seconds and takes more.
 - **A Red Gate seals** behind you, and so does a **Double Dungeon** (walked into from its card: its
   halls a rank above the Gate, its keeper two): there is no walking out, only through.
+- **A walked Double Dungeon** ("The Hollow Below", original, nothing from canon) is two floors
+  (`DungeonBuilder` layout `double`, `Games/BitLeveling/DungeonTypes.DOUBLE`):
+  - **The quiet hall** first: the place's own look, no monsters, only a black stone door at the far
+    end. Pushing it plays the `"cine"` **doorCloses**: the way back slides shut behind the party (a
+    straggler is brought through). From then there is no way out until the rules room is solved or
+    the party falls.
+  - **A long stair down** (about 45-65 studs) into **the Hollow**: its own palette (black stone, silver
+    inlay, cold blue light), pillars, chains and lanterns.
+  - **The Room of Three Rules**: a board with three short rules and icons (light the lamps in
+    order: moon, star, sun; stand still when the bell rings; never strike a watcher). Each Hunter
+    can read them again. A broken rule is punished (the lamps go out, the breaker's spot goes
+    cold, the wardens wake); lighting all three in order opens the way on.
+  - Then the Hollow's halls (one more than the rank's) and its keeper. **The Hollow Cache** by the
+    boss gives each Hunter their own: a 3-star-or-better weapon, a much better Shiny chance and four
+    times the stones. Each life's record notes the Double Dungeon and the rules it broke itself.
+  - 1,000-3,100 parts (E to S), within the Gate's budget. Offline renders: the plan, the section
+    and three views (`tests/walked_check.luau` checks the plan, the build, the rules and the walk).
+- **High-Danger** (a life in the High-Danger World, `HW.modeOf` "crisis"; `Dungeon.DANGER`):
+  monsters have x1.25-1.45 Health and x1.15-1.25 damage by rank, elites come more often (one more,
+  two affixes from C-rank), one potion instead of two, 60% of the breath between rooms and a 25%
+  rest heal, one more event room and the rest room only at S-rank. The way in, the entry
+  cutscene and the HUD say **HIGH-DANGER**. A Normal life's Gate is exactly as before.
 - **Story Gates** (`pack.storyDungeons`): a chapter's own dungeon, with its place, its rooms' names
   and monsters, its boss, and what's said in there (your party by name, the boss), shown as subtitles.
 - **Practice Gates** (`Games/BitLeveling/PracticeGates.luau`, on the DO tab once you're licensed):
@@ -707,13 +729,42 @@ it asks for the world there first (`RequestStreamAroundAsync`). The city is abou
 the server; the world kit lays about 38,000 meshes over them. `tests/city_scale_check.luau`
 checks all of this.
 
-Every few minutes (about twice as often if anyone on the server is living a High-Danger life),
-a Gate opens at one of its sites, running the same engine on a clock:
+Every few minutes on average (about 1.7 times as often if anyone on the server is living a
+High-Danger life, and more often later in the canon timeline), a Gate opens, running the same
+engine on a clock. **Pacing and placement** (`server/HunterLive/Pacing.luau`,
+`Config.hunterLive.pacing`):
+- **Burstier, not a metronome**: quiet spells (gamma-shaped, 0.4-1.8x the mean), and about a third
+  of the time a second Gate 25-60 s after the first. Over a simulated hour: Normal 15.7 Gates (was
+  15.4), gaps 25-544 s (was 150-320 s), a quarter under 75 s and a quarter over 6 minutes; the
+  mean stays about 230 s (High-Danger about 139 s).
+- **Not beside you**: about 35% open near a walking player (was 80%); the rest are picked away
+  from every player.
+- **By district and time of day**: downtown and the market by day, the harbour and New Town at
+  night (`Pacing.DISTRICT`, `Pacing.PLACE`).
+- **Anywhere open**: about a third open on open ground the map's spot finder accepts
+  (`Map.findSpot`): a street ("5th St in Hillside"), a park path, or a low rooftop (with a ramp
+  up to it, `Map.roofStair`), besides the 88 fixed sites.
+- **Always somewhere to go**: the toast says how far and which way ("820 m north-east of you"), and when no
+  Gate is near the Gate tracker points at the nearest one anywhere.
+
+What happens at a Gate:
 
 - the portal opens (blue; there is no colour per rank in canon) and people react, each by temperament: most flee, some freeze, some help others, some shelter in doorways, some stand and film;
 - police arrive and tape it off, with light bars and a siren; the Association's van arrives and measures it (the reading goes up on the news screen);
 - a raid team walks in. It's cleared and the Gate closes, or it turns **red** and seals (the street goes red around it), or it **breaks**: monsters of its rank come out and chase whoever is nearest, civilians are knocked down (no gore: they fade and are carried off), and the Association sends Hunters to contain it;
 - monsters drop **mana crystals** you can collect and sell.
+- **Shops pull their shutters down** near a Gate that's been found (110 studs; 200 for a break) and
+  roll them up when it closes (`Map.closeShops`/`openShops`, at most 14 a Gate, one part each).
+- Some people stay **calm** and walk away, and some **guide** others to a shelter, waving the
+  frozen and the filming along (`Npcs.TEMPERS`: flee 46, shelter 14, help 9, film 9, freeze 8,
+  calm 8, guide 6).
+- **A break leaves damage** (`Events.wreck`): rubble piles, scorch marks, a broken lamp post or
+  two, a wrecked car with smoke and barrier tape, about 34 non-colliding parts, at most 2 streets
+  at once. When the Gate closes an Association **repair crew** walks in after 12 s and clears it a
+  piece at a time (the tape last) over about two minutes.
+- **The broadcasts vary** (`server/HunterLive/Broadcasts.luau`): each stage (opened, found,
+  police, reading, raid, red, break, relief) has a pool of lines by rank, place, world mode and
+  whether it's red or a spreading break, never the same line twice in a row.
 
 **Walk the city** (dock) puts you in it as your R6 character. Your rank sets your health and speed;
 civilians can only run, hide and help. **RESPOND** turns the nearest incident into a card in your
@@ -2103,8 +2154,9 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
     only as tall as what is on it, its top level with the tiles.
   - **Keys** (`client/UI/Keys.luau`, shown only with a keyboard and a pointer): SPACE is
     +1 YEAR. 1, 2, 3... take an event card's choices, with the number on each choice's icon.
-    ESC closes the sheet on top, then the drawer (as a pad's B does), with an ESC cap beside the
-    sheet's X.
+    BACKSPACE closes the sheet on top, then the drawer (as a pad's B does), with a BKSP cap
+    beside the sheet's X (never while typing). Esc is left to Roblox's own menu, which a game
+    can't stop opening; the progress screen closes with J or Backspace.
   - **Hover and press:** every button lifts on hover and gives under a press (`UI/Motion`).
     This covers the menu's tiles and pages, the creator's steps, the DO entries and the story
     cards. Sheets slide up, cards and toasts pop, and a DO section's entries fade in as it

@@ -175,12 +175,13 @@ function Sheets.open(layer: Instance, title: string, onClosed, opts: { tall: boo
 		onClick = close,
 	})
 	closeButton.Parent = header
-	-- (a computer) Esc closes it too (client/App): the key cap says so, beside the X
+	-- (a computer) Backspace closes it too (client/App): the key cap says so, beside the X.
+	-- Not Esc: Roblox opens its own menu on Esc, so that key stays the menu's
 	if Keys.shown() then
-		Keys.cap("ESC", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -44, 0.5, 0), ZIndex = 2, Parent = header })
+		Keys.cap("BKSP", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -44, 0.5, 0), ZIndex = 2, Parent = header })
 		local title = header:FindFirstChildOfClass("TextLabel")
 		if title then
-			title.Size = UDim2.new(1, -108, 1, 0)
+			title.Size = UDim2.new(1, -118, 1, 0)
 		end
 	end
 	tapOut.Activated:Connect(close)

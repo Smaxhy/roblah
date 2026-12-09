@@ -1218,6 +1218,54 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 		end
 		local res = art and S.handlers.hwSkillBar(serverPlayer, session, { slot = art.slot, id = art.id })
 		check(B.familyOf(life) == "sword" and art and res and res.ok == false and string.find(tostring(res.error), "Equip", 1, true) ~= nil, "an axe's art can't go in the bar with a sword in hand: it says to equip one (" .. tostring(res and res.error) .. ")")
+		-- SWAPPING WEAPONS MID-WALK: the bar follows the weapon in hand (the server checks each second)
+		local axe = nil
+		local okW, Wp = pcall(Loader.require, shared.Hunter.Weapons)
+		for _, w in (okW and Wp.list) or {} do
+			if w.family == "axe" and not w.unique then
+				axe = "w_" .. w.id .. "_2"
+				break
+			end
+		end
+		local function barsSince(n0: number): { any }
+			local out = {}
+			for k = n0 + 1, #serverLog.one do
+				local d = serverLog.one[k]
+				if type(d) == "table" and type(d.bar) == "table" then
+					table.insert(out, d.bar)
+				end
+			end
+			return out
+		end
+		local ch = serverPlayer.Character
+		local n0 = #serverLog.one
+		fakeNow += 1.2
+		heartbeat(1.2)
+		check(#barsSince(n0) == 0, "while nothing changes, the bar isn't sent again")
+		life.gear.weapon = axe
+		local n1 = #serverLog.one
+		fakeNow += 1.2
+		heartbeat(1.2)
+		local sent = barsSince(n1)
+		local view = sent[#sent]
+		local unlockedArt = false
+		for _, id in (view and view.unlocked) or {} do
+			if art and id == art.id then
+				unlockedArt = true
+			end
+		end
+		check(axe ~= nil and #sent == 1 and view and not (view.locked and art and view.locked[art.id]) and unlockedArt, "an axe swapped in mid-walk: within a second the HUD is sent the bar again, the axe's art unlocked (" .. tostring(axe) .. ")")
+		check(ch and ch.Parent and ch:GetAttribute("WeaponFamily") == "axe", "and the axe is in the Hunter's hands", ch and ch:GetAttribute("WeaponFamily"))
+		local res2 = art and S.handlers.hwSkillBar(serverPlayer, session, { slot = art.slot, id = art.id })
+		check(res2 and res2.ok == true and ch:GetAttribute("AbilityId" .. art.slot) == art.id, "its art goes in the bar now, and the character's slot says so")
+		-- and back: the sword's bar again, the axe's art gone from it
+		life.gear.weapon = plainGear
+		local n2 = #serverLog.one
+		fakeNow += 1.2
+		heartbeat(1.2)
+		local back = barsSince(n2)
+		local bv = back[#back]
+		check(#back == 1 and bv and bv.slots[art.slot] ~= art.id and ch:GetAttribute("AbilityId" .. art.slot) ~= art.id and ch:GetAttribute("WeaponFamily") == "sword", "swapped back to the sword: the bar drops the axe's art again, on the HUD and on the character")
 	end
 	-- every proc the fights above sent had the event's exact shape
 	local bad = nil

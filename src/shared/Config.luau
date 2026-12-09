@@ -488,14 +488,20 @@ return {
 	},
 
 	-- (BitLeveling) THE LIVE CITY: Gates that open in real time in the walkable 3D city
-	-- (server/HunterLive). `every` is the seconds between new Gates (a High-Danger life on the
-	-- server makes it about half), `maxIncidents` how many run at once, `civilians` how many
+	-- (server/HunterLive). `every` sets the average seconds between new Gates (they come in quiet
+	-- spells and bursts: `pacing`; a High-Danger life on the server makes the average about half,
+	-- the era nudges it), `maxIncidents` how many run at once, `civilians` how many
 	-- people walk the streets. Admins (and anyone in Studio) get a TEST GATE button.
 	hunterLive = {
 		enabled = true,
 		opening = true, -- the opening cinematic when a player joins (a raid party walking into a Gate)
 		firstDelay = 45,
-		every = { 150, 320 },
+		every = { 150, 320 }, -- its middle is the average gap between Gates (Normal, the middle eras)
+		-- when and where (server/HunterLive/Pacing.luau; anything left out takes Pacing.DEFAULTS):
+		-- burst: after a quiet spell, the chance the next Gate follows close behind; near: the share
+		-- that open near someone walking (the rest are pointed to); spots: the share on open
+		-- ground the map finds (a street, a park path, a low roof) rather than a fixed site
+		pacing = { burst = 0.35, near = 0.35, spots = 0.35 },
 		maxIncidents = 2,
 		civilians = 72, -- (the city is big: at most 120; those nobody is near stand still)
 		traffic = { cars = 28, highway = 10, signalSeconds = 14 }, -- cars on the streets and the expressway (false: none)

@@ -299,7 +299,7 @@ check(kinds.plaza and kinds.street and kinds.park and kinds.parking and kinds.in
 local inDistrict = Map.sitesIn("market")
 check(#inDistrict == perDistrict.market and #Map.waypointsIn("downtown") > 100, "Map.sitesIn and Map.waypointsIn answer by district")
 local picked = Map.pickSite(0.99)
-check(picked ~= nil and table.find(Map.sites, picked) ~= nil, "Map.pickSite picks a site (near nobody: anywhere)")
+check(picked ~= nil and (table.find(Map.sites, picked) ~= nil or (picked.spot ~= nil and typeof(picked.pos) == "Vector3")), "Map.pickSite picks a site, or open ground the map finds (near nobody: anywhere; tests/pacing_check has the rest)")
 
 -- ── landmarks and streaming models ─────────────────────────────────────────────
 print("landmarks")

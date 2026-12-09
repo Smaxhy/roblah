@@ -61,6 +61,10 @@ local Arena = require(script:WaitForChild("Arena"))
 local Progress = require(script:WaitForChild("Progress"))
 -- (city events: breaks in waves, world bosses, Gate storms, mana surges, Red Gate alarms)
 local Events = require(script:WaitForChild("Events"))
+-- when and where the next Gate opens: quiet spells and bursts, a third near someone walking
+local Pacing = require(script:WaitForChild("Pacing"))
+-- what the city's news says at each stage of a Gate (pools by rank, place, mode, red, break)
+local Broadcasts = require(script:WaitForChild("Broadcasts"))
 
 local HunterLive = {}
 
@@ -661,13 +665,83 @@ function HunterLive.install(S)
 		broadcast()
 		newsToScreen()
 	end
+	-- the news line for a stage of this Gate (Broadcasts: never the same line twice running)
+	local function says(inc: any, key: string): string
+		local trueRank = key == "break" or key == "relief"
+		return Broadcasts.line(key, {
+			place = inc.label,
+			rank = if trueRank then inc.rank else inc.readRank,
+			kind = inc.spot or inc.place,
+			mode = inc.mode,
+			red = inc.red == true,
+			broke = inc.outcome == "break_spread" or inc.outcome == "zone_lost",
+		})
+	end
+
+	-- (the live city's Gate clock and where the next one opens: Pacing)
+	local pacer = Pacing.new(liveCfg.pacing and table.clone(liveCfg.pacing) or nil)
+	if liveCfg.every then
+		pacer.cfg.every = liveCfg.every
+	end
+	local function walkers(): { [Player]: Vector3 }
+		local out = {}
+		for _, player in Players:GetPlayers() do
+			local ch = player.Character
+			local root = ch and ch:GetAttribute("HunterLive") and ch:GetAttribute("Dungeon") == nil and ch:FindFirstChild("HumanoidRootPart")
+			if root and root:IsA("BasePart") and root.Position.Y > -200 then
+				out[player] = root.Position
+			end
+		end
+		return out
+	end
+	local function cityHour(): number
+		local h = 12
+		pcall(function()
+			h = require(script:WaitForChild("CityLife")).clock or 12
+		end)
+		return h
+	end
+	-- (the era the walking lives are in: its Gate rate shapes the city's too)
+	local function eraRate(): number
+		local m = 0
+		for _, session in S.sessions do
+			local life = lifeOf(session)
+			if life then
+				local ok, e = pcall(HW.eraOf, cfg, life.year or 0)
+				if ok and type(e) == "table" then
+					m = math.max(m, tonumber(e.mult) or 1)
+				end
+			end
+		end
+		return if m > 0 then m else 1
+	end
+	-- a compass word for a way across the city (north is -Z)
+	local COMPASS = { "east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east" }
+	local function compass(from: Vector3, to: Vector3): string
+		local a = math.atan2(to.Z - from.Z, to.X - from.X)
+		local i = math.floor((a / (math.pi * 2)) * 8 + 0.5) % 8
+		return COMPASS[i + 1]
+	end
 
 	local function spawnIncident(force: any?)
 		local modeId, mode = worldMode()
-		local site = (force and force.site) or Map.pickSite() -- (mostly near someone walking: the city is big)
+		local site = force and force.site
+		if not site then
+			local players, avoid = {}, {}
+			for _, p in walkers() do
+				table.insert(players, p)
+			end
+			for _, other in incidents do
+				table.insert(avoid, other.pos)
+			end
+			site = Pacing.pickSite(pacer, Map, { players = players, hour = cityHour(), avoid = avoid })
+			if not site then
+				return nil
+			end
+		end
 		-- no two Gates on one spot
 		for _, other in incidents do
-			if other.site == site then
+			if other.site == site or Vector3.new(other.pos.X - site.pos.X, 0, other.pos.Z - site.pos.Z).Magnitude < 40 then
 				return nil
 			end
 		end
@@ -680,6 +754,16 @@ function HunterLive.install(S)
 		inc.pos = site.pos
 		inc.label = site.label
 		inc.mode = modeId
+		inc.spot = site.spot
+		-- (a Gate on a roof: a stair goes up the building's street face, and the police, the
+		-- staff and the raid team gather at its foot)
+		if site.roof then
+			local okS, stair, foot = pcall(Map.roofStair, site, world)
+			if okS and stair then
+				inc.stair = stair
+				inc.ground = foot
+			end
+		end
 		inc.t0 = os.clock()
 		inc.wallStart = os.time()
 		inc.responded = {}
@@ -699,13 +783,22 @@ function HunterLive.install(S)
 		}
 		table.insert(incidents, inc)
 		local rw = HW.rankWord(inc.readRank)
-		stage(inc, "appeared", string.format("A Gate has opened at %s.", inc.label))
+		stage(inc, "appeared", says(inc, "appeared"))
 		fx("gateOpen", { id = inc.id })
 		if Ev then
 			Ev.gateOpened(inc) -- (city events: the Hunters near it see it open)
 		end
-		Npcs.react(inc.pos, if inc.urban then 140 else 90, Map.shelters, Map.waypoints)
-		toastAll(string.format("LIVE: A Gate has opened at %s (%s reading pending).", inc.label, rw), true)
+		Npcs.react(inc.ground or inc.pos, if inc.urban then 140 else 90, Map.shelters, Map.waypoints)
+		-- (who is near hears it's beside them; who is far off is told the way: the HUD's tracker
+		-- points at the nearest Gate too, when none is near)
+		for player, at in walkers() do
+			local d = Vector3.new(inc.pos.X - at.X, 0, inc.pos.Z - at.Z).Magnitude
+			if d <= 520 then
+				S.pushTo(player, { toast = string.format("LIVE: A Gate has opened at %s, near you (%s reading pending).", inc.label, rw) })
+			else
+				S.pushTo(player, { toast = string.format("LIVE: A Gate has opened at %s, %d m %s of you. Follow the Gate tracker.", inc.label, math.floor(d / 10 + 0.5) * 10, compass(at, inc.pos)) })
+			end
+		end
 		return inc
 	end
 
@@ -736,6 +829,17 @@ function HunterLive.install(S)
 			table.remove(incidents, i)
 		end
 		fx("gateClose", { id = inc.id })
+		-- (the shops round it open their shutters again; its broken street's repair crew comes)
+		pcall(Map.openShops, inc.id)
+		if Ev and Ev.repair then
+			pcall(Ev.repair, inc.id)
+		end
+		if inc.stair then
+			pcall(function()
+				inc.stair:Destroy()
+			end)
+			inc.stair = nil
+		end
 		broadcast()
 		newsToScreen()
 		Npcs.calm()
@@ -743,15 +847,17 @@ function HunterLive.install(S)
 
 	local function ring(inc: any, radius: number, n: number, k: number): Vector3
 		local a = (k / n) * math.pi * 2
-		return inc.pos + Vector3.new(math.cos(a) * radius, 0.7, math.sin(a) * radius)
+		return (inc.ground or inc.pos) + Vector3.new(math.cos(a) * radius, 0.7, math.sin(a) * radius)
 	end
 
 	local function tick(inc: any, now: number)
 		local t = now - inc.t0
 		local A = inc.at
 		if A.discovered and t >= A.discovered and inc.stage == "appeared" then
-			stage(inc, "discovered", string.format("Gate at %s: police are on their way.", inc.label))
+			stage(inc, "discovered", says(inc, "discovered"))
 			fx("siren", { id = inc.id, on = true })
+			-- (the shops nearest it pull their shutters down)
+			pcall(Map.closeShops, inc.id, inc.ground or inc.pos, 110)
 		end
 		if A.police and t >= A.police and not inc.police then
 			inc.police = true
@@ -760,7 +866,7 @@ function HunterLive.install(S)
 				table.insert(inc.responders, r)
 			end
 			fx("cordon", { id = inc.id, radius = 24 })
-			stage(inc, "response", string.format("Cordon up at %s. The Association's measurement team is coming.", inc.label))
+			stage(inc, "response", says(inc, "police"))
 		end
 		if A.assoc and t >= A.assoc and not inc.assoc then
 			inc.assoc = true
@@ -768,8 +874,7 @@ function HunterLive.install(S)
 				local r = Npcs.responder("staff", ring(inc, 18, 4, k + 0.5), inc.pos)
 				table.insert(inc.responders, r)
 			end
-			local text = string.format("%s reading at %s. Raid rights are being assigned.", string.upper(string.sub(HW.rankWord(inc.readRank), 1, 1)) .. string.sub(HW.rankWord(inc.readRank), 2), inc.label)
-			stage(inc, "response", text)
+			stage(inc, "response", says(inc, "reading"))
 			lifeNews(inc, string.format("LIVE: %s Gate at %s.", HW.rankWord(inc.readRank), inc.label), if inc.readRank >= 4 then "danger" else "plain")
 		end
 		if A.raid and t >= A.raid and not inc.raidSent then
@@ -782,7 +887,7 @@ function HunterLive.install(S)
 				table.insert(inc.raiders, r)
 				r.hum:MoveTo(inc.pos)
 			end
-			stage(inc, "active", string.format("A raid team is going into the %s Gate at %s.", HW.rankWord(inc.readRank), inc.label))
+			stage(inc, "active", says(inc, "raid"))
 			inc.enterAt = t + 8
 		end
 		-- the raid goes in: the Hunters vanish into the Gate
@@ -795,7 +900,7 @@ function HunterLive.install(S)
 			if inc.kind == "red" then
 				inc.red = true
 				inc.sealed = true
-				stage(inc, "active", string.format("The Gate at %s has turned RED. The raid team is sealed inside.", inc.label))
+				stage(inc, "active", says(inc, "red"))
 				fx("redGate", { id = inc.id })
 				lifeNews(inc, string.format("LIVE: A Red Gate at %s. The raid is sealed inside.", inc.label), "strange")
 				toastAll(string.format("The Gate at %s has turned red.", inc.label))
@@ -841,9 +946,10 @@ function HunterLive.install(S)
 				table.insert(inc.monsters, m)
 			end
 			inc.monstersLeft = count
-			stage(inc, "escalated", string.format("DUNGEON BREAK at %s: %s monsters are in the streets.", inc.label, HW.rankWord(inc.rank)))
+			stage(inc, "escalated", says(inc, "break"))
 			fx("break", { id = inc.id })
 			fx("siren", { id = inc.id, on = true })
+			pcall(Map.closeShops, inc.id, inc.ground or inc.pos, 200)
 			Npcs.react(inc.pos, 220, Map.shelters, Map.waypoints)
 			toastAll(string.format("DUNGEON BREAK at %s. Get to shelter.", inc.label))
 			lifeNews(inc, string.format("LIVE: Dungeon Break at %s (%s).", inc.label, HW.rankWord(inc.rank)), "danger")
@@ -863,7 +969,7 @@ function HunterLive.install(S)
 				r.fighter = true
 				table.insert(inc.responders, r)
 			end
-			stage(inc, "escalated", string.format("Hunters have arrived at the break at %s.", inc.label))
+			stage(inc, "escalated", says(inc, "relief"))
 		end
 		if inc.broken then
 			local alive = 0
@@ -994,6 +1100,14 @@ function HunterLive.install(S)
 		S.pushTo(player, S.lifeResponse(session, report))
 	end
 
+	-- (a weapon swapped mid-walk: what's in hand, the class and the rank the skill bar was last
+	-- told; checked every second, refreshGear below)
+	local gearKey: { [Player]: string } = {}
+	local function gearKeyOf(session: any): string
+		local life = lifeOf(session)
+		local gear = life and life.gear
+		return table.concat({ tostring(gear and gear.weapon), tostring(classOf(life)), tostring(rankOf(session)) }, "|")
+	end
 	local function spawnCharacter(player: Player, session: any, at: CFrame?)
 		local old = player.Character
 		if old then
@@ -1136,12 +1250,48 @@ function HunterLive.install(S)
 		model:SetAttribute("Combo", 0)
 		-- the skill bar for the HUD (and the loadout panel)
 		event:FireClient(player, { bar = barView(session) })
+		gearKey[player] = gearKeyOf(session)
 		showMana(player, session)
 		return model
+	end
+	-- a weapon swapped while walking (the inventory, the forge, the auction house: anything that
+	-- changes life.gear.weapon): the weapon in hand changes, and the skill bar follows it (the
+	-- arts need their family in hand), on the character and in the HUD
+	local function refreshGear(player: Player, session: any): boolean
+		local key = gearKeyOf(session)
+		local was = gearKey[player]
+		gearKey[player] = key
+		if was == nil or was == key then
+			return false
+		end
+		local ch = player.Character
+		local life = lifeOf(session)
+		if ch and life and ch:GetAttribute("HunterLive") then
+			local cls = classOf(life)
+			if cls and rankOf(session) > 0 then
+				ch:SetAttribute("Class", cls)
+				setBarAttributes(ch, session, life, cls)
+			end
+			local Weapons = HW.weapons()
+			pcall(function()
+				local base, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
+				if base then
+					WeaponModels.attach(ch, base, stars, shiny)
+					if list and #list > 0 then
+						WeaponModels.enchant(ch, list)
+					end
+				else
+					WeaponModels.detach(ch)
+				end
+			end)
+		end
+		event:FireClient(player, { bar = barView(session) })
+		return true
 	end
 
 	local function stopWalking(player: Player)
 		walking[player] = nil
+		gearKey[player] = nil
 		local ch = player.Character
 		if ch and ch:GetAttribute("HunterLive") then
 			ch:Destroy()
@@ -3215,7 +3365,7 @@ function HunterLive.install(S)
 		return { ok = false, error = "The Gate won't open." }
 	end
 
-	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals } }
+	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 
@@ -3290,6 +3440,7 @@ function HunterLive.install(S)
 			Ar.left(player)
 		end
 		walking[player] = nil
+		gearKey[player] = nil
 		guardUntil[player] = nil
 		guardMult[player] = nil
 		buffs[player] = nil
@@ -3346,20 +3497,21 @@ function HunterLive.install(S)
 			local session = S.sessions[player]
 			if session then
 				showMana(player, session)
+				pcall(refreshGear, player, session)
 			end
 		end
 		for _, inc in table.clone(incidents) do
 			tick(inc, now)
 		end
-		-- a new Gate, now and then (more often in a High-Danger World)
+		-- a new Gate, now and then: quiet spells, then two close together (Pacing; more often
+		-- in a High-Danger World and in the later eras)
 		if now >= nextAt then
 			local modeId = worldMode()
-			local lo, hi = liveCfg.every and liveCfg.every[1] or 150, liveCfg.every and liveCfg.every[2] or 320
-			if modeId == "crisis" then
-				lo, hi = lo * 0.55, hi * 0.55
-			end
-			nextAt = now + lo + math.random() * (hi - lo)
-			if #incidents < (liveCfg.maxIncidents or 2) and #Players:GetPlayers() > 0 then
+			-- (a city that already holds all the Gates it can: this one waits for a free slot)
+			local full = #incidents >= (liveCfg.maxIncidents or 2)
+			local gap = Pacing.nextGap(pacer, { mode = modeId, era = eraRate(), full = full })
+			nextAt = now + gap
+			if not full and #Players:GetPlayers() > 0 then
 				spawnIncident()
 			end
 		end

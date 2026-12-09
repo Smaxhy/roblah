@@ -590,9 +590,10 @@ function App.start()
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.ButtonB)
-	-- (a computer) Esc does the same: the sheet on top goes, then the drawer
+	-- (a computer) Backspace does the same: the sheet on top goes, then the drawer. Not Esc:
+	-- Roblox opens its own menu on Esc and a game cannot stop it, so Esc stays the menu's key
 	UserInputService.InputBegan:Connect(function(input)
-		if input.KeyCode ~= Enum.KeyCode.Escape then
+		if input.KeyCode ~= Enum.KeyCode.Backspace then
 			return
 		end
 		local okBox, box = pcall(function()
