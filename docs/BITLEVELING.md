@@ -1584,7 +1584,7 @@ escort prompts (the crystals its fallen monsters dropped stay as loot, and fade 
 
 ## Monsters and bosses
 
-The bestiary has **172 kinds of monster in 40 families**, E to S (`Hunter/Monsters.luau` builds
+The bestiary has **254 kinds of monster in 44 families**, E to S (`Hunter/Monsters.luau` builds
 them, `Hunter/Bestiary.luau` describes them).
 - **The families:**
   - goblins, kobolds, orcs, high orcs, ogres, trolls, giants and minotaurs
@@ -1596,8 +1596,10 @@ them, `Hunter/Bestiary.luau` describes them).
   - golems, constructs, slimes and elementals
   - undead, demons and plants
   - sea monsters, centaurs, basilisks and vermin
-- **Canon or original:** 61 kinds are canon types (goblins, orcs, giants, ice elves, naga, ants,
-  wyverns, golems, demons...), with no canon individual among them. The other 111 are the game's
+  - four families built from parts alone: sporefolk (walking mushrooms), giant wasps, shellbacks
+    (giant tortoises) and gremlins
+- **Canon or original:** 79 kinds are canon types (goblins, orcs, giants, ice elves, naga, ants,
+  wyverns, golems, demons...), with no canon individual among them. The other 175 are the game's
   own, and the codex says which is which.
 - **Packs:** a Gate lets out one family as a pack, made of fighters, a support, a leader and weaker
   kin.
@@ -2394,7 +2396,7 @@ lune run tests/builds_check                     # builds and the 24 archetypes: 
 lune run tests/wearables_check                  # 209 wearables (18 the Journal's) and 17 sets: budgets, odds, the economy table, wearing and the Jeweller, saves, the auction kind, the city
 lune run tests/auction_check                    # the Auction House across simulated servers: crashes, races, the fuzz (FUZZ=n SEEDS=n)
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
-lune run tests/monsters_check                   # 172 kinds: builds, rank scaling, packs, gaits, every special, packs fighting
+lune run tests/monsters_check                   # 254 kinds: builds, rank scaling, packs, gaits, every special, packs fighting
 lune run tests/live_ui_check                    # the news board, the R6 creator, the Auction House and the Forge build
 lune run tests/cinematics_check                 # every cutscene plays, skips, queues and gives everything back; the player camera
 lune run tools/vfx/cine_sheet.luau && python3 tools/vfx/render_cine.py   # keyframes of every cutscene (tools/vfx/shots/cine_sheet.png)

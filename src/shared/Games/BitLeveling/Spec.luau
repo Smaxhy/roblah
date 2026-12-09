@@ -688,12 +688,12 @@ return {
 			-- the bestiary's families at each rank (Hunter/Monsters): a life that fights at a Gate
 			-- learns one of its rank's families (a Bestiary codex page, lore_beast_<family>)
 			bestiary = {
-				{ "beetles", "boars", "demons", "elementals", "goblins", "golems", "kobolds", "plants", "slimes", "spiders", "undead", "vermin", "wolves" },
-				{ "ants", "aquatic", "basilisks", "beetles", "boars", "centipedes", "constructs", "dwarves", "forest_elves", "goblins", "harpies", "hounds", "kobolds", "lizardfolk", "orcs", "plants", "scorpions", "slimes", "spiders", "trolls", "undead", "vermin", "wolves" },
-				{ "ants", "aquatic", "bears", "beetles", "boars", "centaurs", "constructs", "drakes", "dwarves", "elementals", "forest_elves", "great_cats", "harpies", "lizardfolk", "mantises", "naga", "orcs", "scorpions", "slimes", "spiders", "trolls", "undead", "wolves" },
-				{ "ants", "aquatic", "bears", "centaurs", "centipedes", "constructs", "dark_elves", "demons", "drakes", "dwarves", "elementals", "forest_elves", "giants", "golems", "great_cats", "harpies", "high_orcs", "hounds", "ice_elves", "lizardfolk", "lycans", "mantises", "minotaurs", "naga", "ogres", "orcs", "plants", "slimes", "spiders", "trolls", "undead" },
-				{ "ants", "basilisks", "bears", "centaurs", "constructs", "dark_elves", "demons", "dragonkin", "drakes", "dwarves", "elementals", "giants", "golems", "great_cats", "harpies", "high_orcs", "ice_elves", "lycans", "mantises", "minotaurs", "naga", "ogres", "plants", "scorpions", "undead" },
-				{ "aquatic", "basilisks", "centipedes", "dark_elves", "demons", "dragonkin", "drakes", "elementals", "giants", "golems", "hounds", "ice_elves", "minotaurs", "undead" },
+				{ "aquatic", "beetles", "boars", "constructs", "demons", "elementals", "forest_elves", "goblins", "golems", "great_cats", "gremlins", "kobolds", "plants", "slimes", "spiders", "sporefolk", "undead", "vermin", "wasps", "wolves" },
+				{ "ants", "aquatic", "basilisks", "bears", "beetles", "boars", "centipedes", "constructs", "demons", "dwarves", "forest_elves", "goblins", "golems", "great_cats", "gremlins", "harpies", "hounds", "kobolds", "lizardfolk", "mantises", "orcs", "plants", "scorpions", "shellbacks", "slimes", "spiders", "sporefolk", "trolls", "undead", "vermin", "wasps", "wolves" },
+				{ "ants", "aquatic", "bears", "beetles", "boars", "centaurs", "constructs", "dark_elves", "drakes", "dwarves", "elementals", "forest_elves", "golems", "great_cats", "gremlins", "harpies", "ice_elves", "lizardfolk", "mantises", "naga", "orcs", "scorpions", "shellbacks", "slimes", "spiders", "sporefolk", "trolls", "undead", "wasps", "wolves" },
+				{ "ants", "aquatic", "basilisks", "bears", "centaurs", "centipedes", "constructs", "dark_elves", "demons", "drakes", "dwarves", "elementals", "forest_elves", "giants", "golems", "great_cats", "gremlins", "harpies", "high_orcs", "hounds", "ice_elves", "lizardfolk", "lycans", "mantises", "minotaurs", "naga", "ogres", "orcs", "plants", "scorpions", "shellbacks", "slimes", "spiders", "sporefolk", "trolls", "undead", "wasps", "wolves" },
+				{ "ants", "basilisks", "bears", "centaurs", "constructs", "dark_elves", "demons", "dragonkin", "drakes", "dwarves", "elementals", "forest_elves", "giants", "golems", "great_cats", "harpies", "high_orcs", "ice_elves", "lycans", "mantises", "minotaurs", "naga", "ogres", "plants", "scorpions", "shellbacks", "sporefolk", "undead", "wasps", "wolves" },
+				{ "aquatic", "basilisks", "centipedes", "dark_elves", "demons", "dragonkin", "drakes", "dwarves", "elementals", "giants", "golems", "hounds", "ice_elves", "minotaurs", "shellbacks", "undead" },
 			},
 			headlineRank = 4,
 			modes = {
@@ -741,12 +741,12 @@ return {
 				"a labyrinth that moves when nobody watches", "a plain of floating rocks", "a jungle under a green sky",
 			},
 			monsters = {
-				E = { "goblins", "goblins and their shaman", "kobold miners", "giant rats", "cave bats", "mana slimes", "cave crawlers", "skeleton soldiers", "screaming mandrakes", "a mud golem", "mana wisps" },
-				D = { "hobgoblins", "goblin wolf riders", "kobolds and their foreman", "armoured beetles", "giant spiders", "dire wolves", "dwarf miners", "lizardman skirmishers", "skeleton archers", "acid slimes", "razorback boars", "a mimic in a treasure room" },
-				C = { "orcs", "an orc war band with a shaman", "lizardmen", "naga", "cave trolls", "forest elf rangers", "a dwarf shield wall", "blade mantises", "sand scorpions", "harpies", "fire elementals", "gaunt ghouls", "centaur skirmishers" },
-				B = { "ice bears", "ogres", "high orcs", "naga sirens", "dark elf stalkers", "frost trolls", "iron golems", "wraiths", "treants", "kraken spawn", "minotaur raiders", "a dwarf runesmith's hall", "two-headed hounds" },
-				A = { "high orcs and a shaman", "stone golems", "wyverns", "ice elf hunters", "a dwarf forge-lord's hall", "dark elf sorceresses", "minotaurs", "grave knights", "demon knights", "a basilisk", "thunder tigers", "centaur lancers" },
-				S = { "a horde led by something that spoke", "dragon-kin", "something nobody had a name for", "a lich and its grave knights", "a demon noble's host", "an abyssal serpent", "a three-headed warhound", "a colossus" },
+				E = { "goblins", "goblins and their shaman", "kobold miners", "giant rats", "cave bats", "mana slimes", "cave crawlers", "skeleton soldiers", "screaming mandrakes", "a mud golem", "mana wisps", "gremlin tinkers", "a ring of sporelings", "wasp drones", "tin soldiers", "bristle piglets" },
+				D = { "hobgoblins", "goblin wolf riders", "kobolds and their foreman", "armoured beetles", "giant spiders", "dire wolves", "dwarf miners", "lizardman skirmishers", "skeleton archers", "acid slimes", "razorback boars", "a mimic in a treasure room", "orc raiders and their war-drummer", "a dwarf shield wall", "trapdoor spiders", "moss tortoises", "a clay golem", "imp firestarters" },
+				C = { "orcs", "an orc war band with a shaman", "lizardmen", "naga", "cave trolls", "forest elf rangers", "a dwarf shield wall", "blade mantises", "sand scorpions", "harpies", "fire elementals", "gaunt ghouls", "centaur skirmishers", "orc boar riders", "ice elf trappers", "forest elf thornblades", "dark elf poisoners", "ember widows", "a crypt bellringer and its dead", "snapping turtles" },
+				B = { "ice bears", "ogres", "high orcs", "naga sirens", "dark elf stalkers", "frost trolls", "iron golems", "wraiths", "treants", "kraken spawn", "minotaur raiders", "a dwarf runesmith's hall", "two-headed hounds", "storm wolves", "barrow wights", "hornet guards", "a gremlin ringleader and its gang", "dwarf stonebreakers", "forest elf hawkcallers" },
+				A = { "high orcs and a shaman", "stone golems", "wyverns", "ice elf hunters", "a dwarf forge-lord's hall", "dark elf sorceresses", "minotaurs", "grave knights", "demon knights", "a basilisk", "thunder tigers", "centaur lancers", "ice elf sentinels", "a dwarf thane's war band", "a wasp matriarch's hive", "forest elf moonbows", "dark elf shadowdancers", "ember tortoises" },
+				S = { "a horde led by something that spoke", "dragon-kin", "something nobody had a name for", "a lich and its grave knights", "a demon noble's host", "an abyssal serpent", "a three-headed warhound", "a colossus", "a dwarf deep-king and its hall", "an ice elf rimesinger", "a cinder giant", "a tortoise with an island on its back", "a dark elf inquisitor" },
 			},
 			countries = {
 				korea = {
