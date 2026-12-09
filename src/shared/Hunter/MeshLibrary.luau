@@ -31,18 +31,30 @@
 	     with Studio's 3D Importer (no API key needed), and it saves with the place.
 	  2. MeshAssets.kit, an asset id (tools/blender/upload.py uploads the kit with Open Cloud and
 	     writes the id): the server loads it with InsertService and puts it in (1).
-	  3. Nothing: everything stays parts, as before.
+	  3. The data the place carries (Hunter/KitPack, from tools/blender/pack_kit.py): with neither
+	     of those, each client builds the kit itself with EditableMesh (Hunter/KitFromData) and
+	     hands it here (setKit). It is the client's alone, so client/KitDresser dresses what the
+	     server built as well as what the client builds (cutscenes, the title, viewports).
+	  4. Nothing (EditableMesh not allowed, or it failed): everything stays parts, as before.
 
 		MeshLibrary.roleOf(part, gait?)    -- the role a part plays, or nil (shared with the
 		                                      Blender previews: tools/blender/dump_layout.luau)
 		MeshLibrary.dress(model)            -- lay the kit over a built model (no kit: nothing)
 		MeshLibrary.ready()                 -- is the kit here?
 		MeshLibrary.load()                  -- server: fetch the kit by asset id if it isn't
+		MeshLibrary.conceal                 -- (client/KitDresser) set while dressing: how a dressed
+		                                      part is hidden, fn(part, mesh?), instead of Transparency 1
+		MeshLibrary.coming                  -- (Hunter/KitFromData) set while a kit is being built:
+		                                      fn(role) -> true if that role's mesh is still to come
+		                                      (the part waits for it rather than take a stand-in)
 ]]
 
 local MeshLibrary = {}
 
 MeshLibrary.KIT_NAME = "BitLevelingMeshKit"
+-- (set from outside while dressing, or while a kit is built: see the header)
+MeshLibrary.conceal = nil :: ((BasePart, BasePart?) -> ())?
+MeshLibrary.coming = nil :: ((string) -> boolean)?
 
 -- every role the Blender kit makes (tools/blender/kit.py builds one mesh per entry)
 MeshLibrary.ROLES = {
@@ -813,11 +825,21 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 	table.sort(parts, function(a, b)
 		return order(a) < order(b)
 	end)
+	-- (how a part drawn by a mesh, or by another's, goes unseen: a client dressing what the server
+	-- built hides it only on that client, client/KitDresser)
+	local conceal = MeshLibrary.conceal
+	local coming = MeshLibrary.coming
+	local function hide(p: BasePart, m: BasePart?)
+		if conceal then
+			conceal(p, m)
+		else
+			p.Transparency = 1
+		end
+	end
 	local covered: { [string]: boolean } = {}
 	local dressedNames: { [string]: boolean } = {}
 	for _, p in model:GetDescendants() do
 		if p:IsA("BasePart") and p:GetAttribute("Dressed") and p.Parent and p.Parent:FindFirstChild(p.Name .. "Mesh") then
-			dressedNames[p.Name] = true
 			dressedNames[p.Name] = true
 			local id = p:GetAttribute("MeshId")
 			if type(id) == "string" then
@@ -829,12 +851,16 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 		local cover = p:GetAttribute("MeshCover")
 		local by = p:GetAttribute("CoveredBy")
 		if (type(cover) == "string" and covered[cover]) or (type(by) == "string" and dressedNames[by]) then
-			p.Transparency = 1
+			hide(p, nil)
 			p:SetAttribute("Dressed", true)
 			continue
 		end
 		local role = MeshLibrary.roleOf(p, gait)
 		local t = role and template(role)
+		if role and not t and coming and coming(role) then
+			-- (its mesh is still being made: it waits for it, rather than take another)
+			continue
+		end
 		if role and not t and p:GetAttribute("MeshStyle") ~= nil then
 			-- a kit without the style: the mesh the part's MeshRole or name gives (a kit-only part
 			-- with no MeshRole has no other mesh: it stays unseen)
@@ -883,7 +909,6 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 				MeshLibrary.tagCloth(m)
 			end
 			m.Parent = p.Parent
-			p.Transparency = 1
 			p:SetAttribute("Dressed", true)
 			dressedNames[p.Name] = true
 			local id = p:GetAttribute("MeshId")
@@ -896,6 +921,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 				-- (a kit-only part is unseen as a part: its mesh is what shows)
 				m.Transparency = 0
 			end
+			hide(p, m)
 			done += 1
 		end
 	end

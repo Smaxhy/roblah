@@ -27,12 +27,17 @@
 	     makes it at start from the published ids in Hunter/MeshIds.
 	  2. MeshAssets.world, an asset id (tools/blender/upload.py --kit world): load() fetches it
 	     with InsertService into (1).
-	  3. Nothing: the parts are the places, as before.
+	  3. The data the place carries (Hunter/KitPack): with neither of those, each client builds the
+	     kit with EditableMesh (Hunter/KitFromData) and hands it here (setKit); client/KitDresser
+	     then dresses the places the server built, on that client.
+	  4. Nothing: the parts are the places, as before.
 	Every place built is watched: when the kit arrives later, or more meshes land in it, the
 	city and every dungeon and hall still standing are dressed then.
 
 		WorldKit.watch(model)    -- dress a built place now and whenever the kit (or more of it) arrives
-		WorldKit.dress(model)    -- lay the kit over a built place (no kit: nothing); -> meshes laid
+		WorldKit.dress(model, hide?)  -- lay the kit over a built place (no kit: nothing); -> meshes laid
+		                         (hide(part): how a drawn part goes unseen, instead of Transparency 1:
+		                         client/KitDresser hides the server's parts on its client alone)
 		WorldKit.ready()         -- is a kit here?
 		WorldKit.load()          -- server: fetch the kit by asset id if it isn't here; listen for one
 		WorldKit.refresh()       -- dress every watched place again (the kit's arrival does this)
@@ -359,7 +364,7 @@ end
 
 -- the meshes on one part (only those it hasn't got yet); -> how many laid, and its box when the
 -- role draws what's around it (WorldCover parts inside it are hidden)
-local function dressPart(p: BasePart, kit: { [string]: MeshPart }): (number, any)
+local function dressPart(p: BasePart, kit: { [string]: MeshPart }, hide: ((BasePart) -> ())?): (number, any)
 	local role = p:GetAttribute("WorldRole")
 	if type(role) ~= "string" then
 		return 0, nil
@@ -391,7 +396,11 @@ local function dressPart(p: BasePart, kit: { [string]: MeshPart }): (number, any
 		return laid, nil
 	end
 	if not entry.keep then
-		p.Transparency = 1
+		if hide then
+			hide(p)
+		else
+			p.Transparency = 1
+		end
 	end
 	p:SetAttribute("WorldDressed", true)
 	if entry.covers then
@@ -415,7 +424,7 @@ local function inside(box: any, at: Vector3): boolean
 end
 
 -- lay the kit over a built place: every part with a WorldRole gets its pieces; -> meshes laid
-function WorldKit.dress(root: Instance): number
+function WorldKit.dress(root: Instance, hide: ((BasePart) -> ())?): number
 	if not WorldKit.ready() then
 		return 0
 	end
@@ -435,7 +444,7 @@ function WorldKit.dress(root: Instance): number
 	end
 	for _, p in all do
 		if p:IsA("BasePart") and not p:IsA("MeshPart") then
-			local ok, n, box = pcall(dressPart, p, kit)
+			local ok, n, box = pcall(dressPart, p, kit, hide)
 			if ok then
 				done += n
 				local parent = p.Parent
@@ -458,7 +467,11 @@ function WorldKit.dress(root: Instance): number
 				if p:GetAttribute("WorldAlpha") == nil then
 					p:SetAttribute("WorldAlpha", p.Transparency)
 				end
-				p.Transparency = 1
+				if hide then
+					hide(p)
+				else
+					p.Transparency = 1
+				end
 				p:SetAttribute("WorldDressed", true)
 				break
 			end

@@ -1174,7 +1174,11 @@ end
 -- the world effects a cutscene leaves go in its own folder (gone a little after it ends)
 local function folderFor(kind: string): Folder?
 	local ok, f = pcall(function()
-		return new("Folder", { Name = "Cinematic_" .. kind }, cfg.root or Workspace)
+		local folder = new("Folder", { Name = "Cinematic_" .. kind })
+		-- (built on this client: client/KitDresser dresses its extras the plain way)
+		folder:SetAttribute("ClientScene", true)
+		folder.Parent = cfg.root or Workspace
+		return folder
 	end)
 	return if ok then f else nil
 end
