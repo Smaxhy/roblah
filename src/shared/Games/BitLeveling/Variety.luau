@@ -510,19 +510,23 @@ function Variety.install(pack: any): any
 				table.insert(life.scheduled, { event = id, age = age })
 			end
 		end
-		-- an age between lo and hi with the fewest dealt cards so far (they each take a year's
-		-- random card, so spread out they leave the years as full as they were)
+		-- an age between lo and hi among the least taken by dealt cards so far (they each take a
+		-- year's random card, so spread out they leave the years as full as they were); one more
+		-- than the fewest still counts, so the same kind of card doesn't land on the same age
+		-- every life (a neighbour always at 3)
 		local taken = {}
 		local function ageIn(lo: number, hi: number): number
-			local best, bestN = lo, math.huge
-			local start = Rng.int(st, lo, hi)
-			for k = 0, hi - lo do
-				local a = lo + (start - lo + k) % (hi - lo + 1)
-				local n = taken[a] or 0
-				if n < bestN then
-					best, bestN = a, n
+			local fewest = math.huge
+			for a = lo, hi do
+				fewest = math.min(fewest, taken[a] or 0)
+			end
+			local open = {}
+			for a = lo, hi do
+				if (taken[a] or 0) <= fewest + 1 then
+					table.insert(open, a)
 				end
 			end
+			local best = open[Rng.int(st, 1, #open)] or lo
 			taken[best] = (taken[best] or 0) + 1
 			return best
 		end
