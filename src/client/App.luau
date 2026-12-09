@@ -277,7 +277,9 @@ function App.start()
 	end
 
 	-- toast
+	-- (named: a celebration banner, UI/Celebrate, steps it down under itself while it shows)
 	local toastBox = new("Frame", {
+		Name = "Toasts",
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,

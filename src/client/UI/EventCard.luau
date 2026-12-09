@@ -246,14 +246,16 @@ local function hunterStakes(ctx, parent: Instance, choice, order: number)
 	local function lead(id: string, color: Color3)
 		-- (a group of its own: the icon and the chips after it stay on one line)
 		n += 1
+		-- (as wide as the column, its chips wrapping inside it: a long chip never runs out past the
+		-- column into the threat meter beside it, and the loss sits on its own line under the win)
 		into = new("Frame", {
 			BackgroundTransparency = 1,
-			Size = UDim2.new(0, 0, 0, 20),
-			AutomaticSize = Enum.AutomaticSize.X,
+			Size = UDim2.new(1, 0, 0, 20),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			LayoutOrder = n,
 			ZIndex = 3,
 			Parent = row,
-		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
+		}, { new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), Wraps = true, SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }) })
 		local mark = Emblem.make(id, 16, color)
 		mark.LayoutOrder = 0
 		mark.ZIndex = 3

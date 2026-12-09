@@ -48,13 +48,25 @@ local function sparks(parent: Instance, color: Color3)
 	end
 end
 
+-- the banner drops over the top of its column: the column's toasts (App's "Toasts") step down
+-- under it while it shows and back up after, so a toast is never hidden behind one
+local TOAST_DROP = 96
+local function placeToasts(layer, down: boolean)
+	local toasts = layer:FindFirstChild("Toasts")
+	if toasts then
+		Kit.tween(toasts, 0.2, { Position = UDim2.fromOffset(0, if down then TOAST_DROP else 0) })
+	end
+end
+
 local function showNext(ctx, layer)
 	local opts = table.remove(queue, 1)
 	if not opts then
 		showing = false
+		placeToasts(layer, false)
 		return
 	end
 	showing = true
+	placeToasts(layer, true)
 	local color = opts.color or C.accentHi
 	local holder = new("Frame", {
 		Name = "Celebration",
