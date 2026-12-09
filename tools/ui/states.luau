@@ -585,6 +585,16 @@ local STATES = {
 		end,
 	},
 	{
+		name = "creator-clothes",
+		note = "The creator's clothes step: a top, bottoms and shoes, each with its colour row (BitLeveling).",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_clothes"), "no Clothes tab")
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
 		name = "birth",
 		note = "Born: the reveal (family, city, talent, the name).",
 		settle = 0,

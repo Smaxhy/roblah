@@ -7,6 +7,8 @@
 
 	appearance = {
 		look = { skin, hair, hairColor, outfit, mark, eyes, accessory, weapon },  -- cosmetic option ids
+		       (+ top, topColor, bottoms, bottomsColor, shoes, shoesColor: clothes a piece at a
+		       time, in a pack that has them, Avatar.PIECES)
 		age, form, sanity,
 		gear = { [slot] = gearId },
 		conditions = { conditionId, ... },
@@ -34,6 +36,11 @@ Avatar.toolKinds = Arms.has
 -- weapon is a signature weapon: drawn in the hand from 16 on, unless real gear is held.
 local CATEGORIES = { "skin", "hair", "hairColor", "outfit", "mark", "eyes", "accessory", "weapon", "frame", "body" }
 Avatar.CATEGORIES = CATEGORIES
+-- CLOTHES A PIECE AT A TIME (a pack that has them, Games/BitLeveling/Clothes): a top, bottoms and
+-- shoes, each with its colour, drawn in place of the whole outfit (an organisation's uniform still
+-- wins). Picked in the creator only: a random or default look (everyone else) keeps its outfit.
+local PIECES = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }
+Avatar.PIECES = PIECES
 
 local GREY_HAIR = { 206, 204, 198 }
 local WHITE_CLOTH = { 236, 232, 222 }
@@ -310,12 +317,14 @@ function Avatar.sanitize(pack, look, canUse)
 	if type(look) ~= "table" then
 		return clean
 	end
-	for _, category in CATEGORIES do
-		local id = look[category]
-		if type(id) == "string" then
-			local option = Avatar.option(pack, category, id)
-			if option and (canUse == nil or canUse(category, option)) then
-				clean[category] = id
+	for _, list in { CATEGORIES, PIECES } do
+		for _, category in list do
+			local id = look[category]
+			if type(id) == "string" then
+				local option = Avatar.option(pack, category, id)
+				if option and (canUse == nil or canUse(category, option)) then
+					clean[category] = id
+				end
 			end
 		end
 	end
@@ -358,6 +367,11 @@ function Avatar.signature(ap): string
 	for _, category in CATEGORIES do
 		table.insert(parts, tostring(look[category]))
 	end
+	for _, category in PIECES do
+		if look[category] ~= nil then
+			table.insert(parts, category .. "=" .. tostring(look[category]))
+		end
+	end
 	local age = ap.age or 0
 	table.insert(parts, tostring(if age < 17 then age else (if age >= 50 then age // 4 else 17)))
 	table.insert(parts, tostring(ap.form))
@@ -373,6 +387,33 @@ function Avatar.signature(ap): string
 	local s = ap.sanity or 0
 	table.insert(parts, if s >= 15 then "up" elseif s <= -20 then "down" else "mid")
 	return table.concat(parts, "|")
+end
+
+-- The outfit a look's pieces make (a top, bottoms, shoes and their colours), in the outfit
+-- words the figure is drawn from; nil when the look has no top picked (or the pack no pieces).
+function Avatar.pieces(pack, look)
+	local top = look and Avatar.option(pack, "top", look.top)
+	if not top then
+		return nil
+	end
+	local function colorOf(category: string, fallback)
+		local o = Avatar.option(pack, category, look[category])
+		return (o and o.color) or fallback
+	end
+	local out = {
+		shirt = colorOf("topColor", { 70, 74, 86 }),
+		pants = colorOf("bottomsColor", { 44, 46, 52 }),
+		shoes = colorOf("shoesColor", { 30, 30, 32 }),
+	}
+	local function wear(o, color)
+		for feature, v in (o and o.wear) or {} do
+			out[feature] = if type(v) == "number" then shade(color, v) else v
+		end
+	end
+	wear(top, out.shirt)
+	wear(Avatar.option(pack, "bottoms", look.bottoms), out.pants)
+	wear(Avatar.option(pack, "shoes", look.shoes), out.shoes)
+	return out
 end
 
 -- ── the figure ──────────────────────────────────────────────────────────────
@@ -402,6 +443,9 @@ function Avatar.build(pack, ap, opts)
 		return o or {}
 	end
 	local skinO, hairO, hairColorO, outfitO, markO = pick("skin"), pick("hair"), pick("hairColor"), pick("outfit"), pick("mark")
+	if not outfitO.uniform then
+		outfitO = Avatar.pieces(pack, look) or outfitO
+	end
 	local feminine = look.body == "feminine" -- (v0.17)
 	local eyesO, accessoryO = pick("eyes"), pick("accessory")
 	local age = ap.age or 25

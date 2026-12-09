@@ -970,8 +970,11 @@ menu**:
 | NEW LIFE | Pick the world (the Normal World at the manhwa's pace, or the High-Danger World with Gates everywhere), solo or with friends, then BEGIN. |
 | CHARACTER | Your Hunter's look for the live city, and your life's talent and class leanings. |
 | SPINS | The talent spin and the family name spin. |
-| WALK THE CITY | Straight into the live city. |
-| NEWS, ENDINGS, MARKET, GUIDE, SETTINGS | The rest. |
+| CITY | Straight into the live city. |
+| NEWS, ENDINGS, MARKET, FORGE, LEGACY, GUIDE, SETTINGS | The rest, as a row of small icon buttons. |
+
+NEW LIFE, CHARACTER, SPINS and CITY are four big tiles, each an icon and one word. EDIT LOOK is
+a small chip by your Hunter.
 
 Your Hunter turns on a podium on the right. The kit's own intro and mode select still work for
 packs without the live city (`Config.hunterLive.titleMenu = false` brings them back here too).
@@ -2063,6 +2066,51 @@ games keep theirs: the style is switched on by `theme = { style = "hunter" }` in
 - **Incidents:** Gate cards carry the Gate's rank badge. Breaks, Red Gates and Double Dungeons
   get warning tape.
 - **The death scene** ends on the life's fate.
+- **Simple screens** (for younger players too): icons first, then one to three words; one big
+  action per screen; the rest behind a tap. Main text is 14 px or more on a phone, every button
+  at least 44 px, no "..." cut-offs, no double spaces.
+  - **Life screen:** the header is face, name, age and money. Tabs are an icon with a word. Each
+    story card is its title and chips; its words open on a tap. A year's news, Gate alerts,
+    someone you met and a Journal goal are chips (NEWS 2, 3 ALERTS, MET AOI, GOAL DONE). Stats
+    are icon, short name and number. DO and LIFE carry icons; +1 YEAR is the big one.
+  - **Event card:** the title, one short line and the picture. Each choice is a big icon, its
+    words and one result chip, with the odds as a meter. Only fights show what winning (a tick)
+    and losing (a cross) bring.
+  - **Death:** the ending, its stars, your rank badge, your age, the cause and up to three short
+    moments. The rest is under READ. BEGIN A NEW LIFE is the big button.
+  - **Birth:** each card is its word and its answer (BORN INTO, CITY, PART OF THE CITY,
+    TALENT), with nothing under it but the talent's tier.
+  - **Life creator** (`client/UI/QuickStart.luau`): five numbered steps that fit a phone: LOOK
+    (body, skin, hair, eyes, mark), CLOTHES, GEAR, WHEN and CLASS. Clothes are picked a piece at
+    a time (a top, bottoms and shoes, each with a colour row), never a whole outfit in one tap.
+    The pieces are `Games/BitLeveling/Clothes.luau`. `Engine/Avatar` puts them together
+    (`Avatar.pieces`) and `Engine/Validate` checks them. People in the world still wear the
+    pack's outfits.
+  - **DO tab** (`client/UI/DoTab.luau`): one section per heading (School, Training, Hunter
+    Life, Guild, Work, Friends & Helping, Family & Home, Hobbies, Out & About, Health), only
+    the ones with something in them. Each section has the heading's icon, a count of what you
+    can still do there and a fold, and the first one starts open. Each entry has its own icon
+    (an activity's `icon` when `Emblem` draws it, else its `emblem`), with NEW on what came in
+    this year, then the rest of what you can do. A phone shows one entry a row and four before
+    "Show all".
+  - **Top bar:** the quick bar (JOURNAL, ALERTS, STORE, MOD) starts right of Roblox's own
+    buttons in the top-left corner. On a phone each pill is an icon (a book, a bell, a bag, a
+    lock) and a count, with its name as a tip.
+  - `lune run tools/ui/screens -- --png --states creator-clothes` draws the clothes step.
+- **On a computer** the same screens use the wide screen and the keys:
+  - **Layout:** the life screen is three panes (you, the story, the tabs). The life creator is
+    the figure beside the steps. Birth puts its cards two by two. The menu's NEW LIFE page is
+    only as tall as what is on it, its top level with the tiles.
+  - **Keys** (`client/UI/Keys.luau`, shown only with a keyboard and a pointer): SPACE is
+    +1 YEAR. 1, 2, 3... take an event card's choices, with the number on each choice's icon.
+    ESC closes the sheet on top, then the drawer (as a pad's B does), with an ESC cap beside the
+    sheet's X.
+  - **Hover and press:** every button lifts on hover and gives under a press (`UI/Motion`).
+    This covers the menu's tiles and pages, the creator's steps, the DO entries and the story
+    cards. Sheets slide up, cards and toasts pop, and a DO section's entries fade in as it
+    opens. Under Reduced motion all of this lands at once.
+  - **Depth:** a Hunter panel is lit from above with a faint inner edge inside its mana outline
+    (`Kit.inner`).
 - **Phone and desktop:** `lune run tools/ui/screens -- --png` draws every screen at both sizes,
   and `docs/images/ui_*.png` are before-and-after pairs. On a phone the title menu is one
   column, and the party sheet, a person's profile, the character creator and the market stack

@@ -580,7 +580,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local b = make("TextButton", { LayoutOrder = i, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = "", AutoButtonColor = true }, parent)
 		corner(b, 6)
 		stroke(b, if on then Color3.new(1, 1, 1) else ACCENT, if on then 0.1 else 0.85)
-		make("TextLabel", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Text = o.name, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = if on then F.uiBold else F.ui, TextSize = 13 }, b)
+		make("TextLabel", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Text = o.name, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LineHeight = 1.1, TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = if on then F.uiBold else F.ui, TextSize = 13 }, b)
 		-- a stripe in the colour of the class it suits
 		local cls = type(o.cls) == "string" and string.match(o.cls, "^[^,]+")
 		if cls then
@@ -604,7 +604,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			-- the tops by kind
 			for gi, groupName in TOP_GROUPS do
 				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = groupName, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 11 }, section)
-				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 30))
+				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 40))
 				for i, o in list do
 					if o.group == groupName then
 						option(g, i, o, field)
@@ -629,7 +629,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			end
 			for gi, gname in groups do
 				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = if gname == "Sculpted" then "Sculpted haircuts (they never fail to load)" else gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 11 }, section)
-				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 30))
+				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 40))
 				for i, o in list do
 					if (o.group or (if field == "hair" then "Roblox hair" else "Everyday armour")) == gname then
 						option(g, i, o, field)
@@ -637,7 +637,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				end
 			end
 		else
-			local g = grid(section, 1, UDim2.fromOffset(160, 30))
+			local g = grid(section, 1, UDim2.fromOffset(160, 40))
 			for i, o in list do
 				option(g, i, o, field)
 			end
@@ -661,7 +661,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		for i, id in worn do
 			local a = Accessories.find(id)
 			if a then
-				chip(wornRow, a.grade .. "  " .. a.name .. "  ×", true, rankColor(a.grade), function()
+				chip(wornRow, a.grade .. " " .. a.name .. " ×", true, rankColor(a.grade), function()
 					pick("accessories", Looks.toggleAccessory(look.accessories, id))
 				end, i)
 			end
@@ -677,7 +677,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			renderTab()
 		end, 0)
 		for i, s in Accessories.SLOTS do
-			local label = s.name:gsub(" &.*$", "") .. "  " .. (wornIn[s.id] or 0) .. "/" .. s.max
+			local label = s.name:gsub(" &.*$", "") .. " " .. (wornIn[s.id] or 0) .. "/" .. s.max
 			chip(slots, label, accSlot == s.id, if (wornIn[s.id] or 0) > 0 then ACCENT else nil, function()
 				accSlot = if accSlot == s.id then nil else s.id
 				-- (the stage looks at what's worn there)
@@ -733,7 +733,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			local si = Accessories.slotInfo(a.slot)
 			local slotName = if si then si.name:gsub(" &.*$", "") else a.slot
 			local who = if a.class == "any" then "" else Accessories.CLASS_NAMES[a.class] .. " · "
-			make("TextLabel", { Position = UDim2.fromOffset(40, 24), Size = UDim2.new(1, -46, 0, 34), BackgroundTransparency = 1, Text = who .. slotName .. " · " .. string.gsub(Accessories.effect(a), "%. Made for.*$", ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 10 }, b)
+			make("TextLabel", { Position = UDim2.fromOffset(40, 27), Size = UDim2.new(1, -46, 0, 33), BackgroundTransparency = 1, Text = who .. slotName .. " · " .. string.gsub(Accessories.effect(a), "%. Made for.*$", ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 10 }, b)
 			b.Activated:Connect(function()
 				pick("accessories", Looks.toggleAccessory(look.accessories, a.id))
 				local foc = SLOT_FOCUS[a.slot]

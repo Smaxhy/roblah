@@ -28,6 +28,16 @@
 	     the classic round Roblox head (a SpecialMesh Head, never dressed); the face is Frames only
 	     on three plates that sit on the head's curve, with its eyes and mouth for every
 	     expression in three eye colours and glowing; every weapon is held at the bottom of the arm
+	 12. what's worn on the head fits over every haircut, on the round head: R6Rig.HAIR_FIT is the
+	     kit's sculpted cuts' shapes and R6Rig.PIECE_FIT its block hair pieces' meshes; for every
+	     headwear, head and face extra and head, face and ear accessory over every sculpted cut (with
+	     the kit: the hair as the kit's meshes draw it) and every block style (without), no hair
+	     comes up through a lid (a hat's crown and brim, a cap, a veil, a tipped beret's top) or out of its sides above its
+	     lower edge, bands round the head sit on the hair, pins, cups and earrings sit on it (an
+	     earring or a hat's string is left unseen only under thick hair), headphone bands arc over it
+	     (a headset's free end down by it), what rides on a moved piece moves with it, halos float
+	     above it, helms and hoods show none; the brows show under every fringe, bare-headed or not;
+	     glasses, masks and visors lie on the face's curve; the fur hat's flaps are round
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -1233,6 +1243,677 @@ do
 		nf += 1
 	end
 	check(#far == 0, string.format("every weapon is held at the bottom of the arm, at its grip point (%d families, with the kit and without)", nf), first(far, 10))
+end
+
+-- ── 12. what's worn on the head, over every haircut; the brows under every fringe ──
+print("== 12. what's worn on the head fits over every haircut, and the brows show under every fringe")
+do
+	local FIT = R6Rig.FIT
+	local V3, CF = roblox.Vector3, roblox.CFrame
+	local FACE_R = R6Rig.FACE.radius
+	-- a kit mesh laid in a box (its size and CFrame, in the head's space): its points and triangles
+	local function meshIn(role: string, size: any, cf: any): ({ any }, { number })
+		local m = meshJson.roles[role]
+		local pts = {}
+		for i = 1, #m.v, 3 do
+			table.insert(pts, cf * V3.new(m.v[i] * size.X, m.v[i + 1] * size.Y, m.v[i + 2] * size.Z))
+		end
+		return pts, m.t
+	end
+	-- the lowest hair over the brows, in front of the face (seen from straight ahead: the brows are
+	-- drawn on the head's curve, just off it; their body is along u = 0.14 .. 0.28 either side, R6Rig.FACE)
+	local BROW_U = { 0.14, 0.17, 0.2, 0.23, 0.26, 0.28 }
+	local function fringeOf(pts: { any }, tris: { number }): number
+		-- (the triangles that could be in front of the brows)
+		local near = {}
+		for i = 1, #tris, 3 do
+			local a, b, c = pts[tris[i] + 1], pts[tris[i + 1] + 1], pts[tris[i + 2] + 1]
+			if math.min(a.Z, b.Z, c.Z) < -0.3 and math.max(a.Y, b.Y, c.Y) > -0.05 and math.min(a.Y, b.Y, c.Y) < 0.55
+				and math.min(math.abs(a.X), math.abs(b.X), math.abs(c.X)) < 0.42 then
+				table.insert(near, { a, b, c })
+			end
+		end
+		local lowest = 0.55
+		for _, side in { -1, 1 } do
+			for _, u in BROW_U do
+				local ang = u / FACE_R
+				local x, zFace = side * (FACE_R + 0.012) * math.sin(ang), -(FACE_R + 0.012) * math.cos(ang)
+				for y = 0.0, 0.5, 0.005 do
+					if y >= lowest then
+						break
+					end
+					for _, t in near do
+						local a, b, c = t[1], t[2], t[3]
+						local d = (b.Y - c.Y) * (a.X - c.X) + (c.X - b.X) * (a.Y - c.Y)
+						if math.abs(d) > 1e-9 then
+							local l1 = ((b.Y - c.Y) * (x - c.X) + (c.X - b.X) * (y - c.Y)) / d
+							local l2 = ((c.Y - a.Y) * (x - c.X) + (a.X - c.X) * (y - c.Y)) / d
+							local l3 = 1 - l1 - l2
+							if l1 >= 0 and l2 >= 0 and l3 >= 0 and l1 * a.Z + l2 * b.Z + l3 * c.Z < zFace - 0.002 then
+								lowest = y
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+		return lowest
+	end
+	-- 12a. R6Rig.HAIR_FIT is the kit's haircuts' shapes
+	local cuts = {}
+	for _, h in Looks.HAIR do
+		if h.kit then
+			table.insert(cuts, h.kit)
+		end
+	end
+	table.insert(cuts, "hair_shell")
+	table.insert(cuts, "hair_tied")
+	local want, wrong = {}, {}
+	for _, role in cuts do
+		local box = R6Rig.HAIR[role] or (if role == "hair_tied" then R6Rig.HAIR.tied else R6Rig.HAIR.shell)
+		if meshJson and meshJson.roles[role] then
+			local pts, tris = meshIn(role, box.size, CF.new(box.centre))
+			local prof = R6Rig.hairProfile(pts)
+			local b = math.floor(fringeOf(pts, tris) * 100 + 0.5)
+			want[role] = { b = b, t = prof.t, r = prof.r, x = prof.x }
+			local have = R6Rig.HAIR_FIT[role]
+			local same = have ~= nil and have.b == b and #have.t == #prof.t and #have.r == #prof.r and have.x ~= nil and #have.x == #prof.x
+			if same then
+				for i, v in prof.t do
+					same = same and have.t[i] == v
+				end
+				for i, v in prof.r do
+					same = same and have.r[i] == v
+				end
+				for i, v in prof.x do
+					same = same and have.x[i] == v
+				end
+			end
+			if not same then
+				table.insert(wrong, role)
+			end
+		else
+			table.insert(wrong, role .. " (no mesh)")
+		end
+	end
+	if #wrong > 0 then
+		print("        R6Rig.HAIR_FIT should be:")
+		print("R6Rig.HAIR_FIT = {")
+		for _, role in cuts do
+			local w = want[role]
+			if w then
+				print(string.format("\t%s = { b = %d, t = { %s }, r = { %s }, x = { %s } },", role, w.b, table.concat(w.t, ", "), table.concat(w.r, ", "), table.concat(w.x, ", ")))
+			end
+		end
+		print("}")
+	end
+	check(#wrong == 0, string.format("R6Rig.HAIR_FIT has the shape of each of the kit's %d haircuts (its rise, its reach, out to the sides, its fringe), from kit_mesh.json", #cuts), first(wrong))
+	-- (and R6Rig.PIECE_FIT, the block pieces' meshes: each one's reach in 13 rows up it by 16 round,
+	-- of its half size, from its points and points across its triangles, each in the row and the
+	-- direction nearest it)
+	local function pieceFit(role: string): { number }
+		local m = meshJson.roles[role]
+		local P = {}
+		for i = 1, #m.v, 3 do
+			table.insert(P, { 2 * m.v[i], 2 * m.v[i + 1], 2 * m.v[i + 2] })
+		end
+		local S = table.clone(P)
+		for i = 1, #m.t, 3 do
+			local a, b, c = P[m.t[i] + 1], P[m.t[i + 1] + 1], P[m.t[i + 2] + 1]
+			for p = 0, 6 do
+				for q = 0, 6 - p do
+					local s = 6 - p - q
+					table.insert(S, { (a[1] * p + b[1] * q + c[1] * s) / 6, (a[2] * p + b[2] * q + c[2] * s) / 6, (a[3] * p + b[3] * q + c[3] * s) / 6 })
+				end
+			end
+		end
+		local R = table.create(13 * 16, 0)
+		for _, q in S do
+			local j = math.floor(math.deg(math.atan2(q[3], q[1])) / 22.5 + 0.5) % 16
+			local k = math.clamp(math.floor((q[2] + 1) * 6 + 0.5), 0, 12)
+			local i = k * 16 + (if j == 0 then 16 else j)
+			R[i] = math.max(R[i], math.sqrt(q[1] * q[1] + q[3] * q[3]))
+		end
+		for i, v in R do
+			R[i] = math.ceil(v * 100 - 1e-6)
+		end
+		return R
+	end
+	local pieceRoles = {}
+	for role in R6Rig.PIECE_FIT do
+		table.insert(pieceRoles, role)
+	end
+	table.sort(pieceRoles)
+	local offPiece = {}
+	for _, role in pieceRoles do
+		if meshJson and meshJson.roles[role] then
+			local w, have = pieceFit(role), R6Rig.PIECE_FIT[role]
+			local same = #have == #w
+			for i, v in w do
+				same = same and have[i] == v
+			end
+			if not same then
+				table.insert(offPiece, role)
+				print(string.format("\t%s = { %s },", role, table.concat(w, ", ")))
+			end
+		else
+			table.insert(offPiece, role .. " (no mesh)")
+		end
+	end
+	check(#offPiece == 0, string.format("R6Rig.PIECE_FIT has the shape of the kit's %d meshes for block hair pieces, from kit_mesh.json", #pieceRoles), first(offPiece))
+
+	-- 12b. over every haircut: built with the kit (its sculpted cuts, their meshes from
+	-- kit_mesh.json in the boxes the rig gave them) and without (one of each block style)
+	local TOL = FIT.lidTol
+	local function rayHits(head: any, p: any, x: number, y: number, zFace: number): boolean
+		-- (the line straight back through (x, y) meets the piece, a ball in its box, in front of the face)
+		local rel = head.CFrame:ToObjectSpace(p.CFrame)
+		local h = p.Size / 2
+		if p:IsA("Part") and p.Shape == roblox.Enum.PartType.Ball then
+			local d = math.min(h.X, h.Y, h.Z)
+			h = V3.new(d, d, d)
+		end
+		local sm = p:FindFirstChildOfClass("SpecialMesh")
+		if sm then
+			h = h * sm.Scale
+		end
+		local o = rel:PointToObjectSpace(V3.new(x, y, -3))
+		local d = rel:VectorToObjectSpace(V3.new(0, 0, 1))
+		o, d = V3.new(o.X / h.X, o.Y / h.Y, o.Z / h.Z), V3.new(d.X / h.X, d.Y / h.Y, d.Z / h.Z)
+		local a, b, c = d:Dot(d), 2 * o:Dot(d), o:Dot(o) - 1
+		local disc = b * b - 4 * a * c
+		return disc >= 0 and -3 + (-b - math.sqrt(disc)) / (2 * a) < zFace - 0.002
+	end
+	-- (with the kit a block piece is drawn as its role's mesh, the one MeshLibrary.dress welded to it:
+	-- its points, and points across its triangles; without, a ball in its box)
+	local function pieceMesh(head: any, p: any): ({ any }?, { number }?)
+		for _, m in p.Parent:GetChildren() do
+			local w = m:IsA("MeshPart") and m:FindFirstChildOfClass("WeldConstraint")
+			if w and w.Part0 == p then
+				local role = m:GetAttribute("KitRole")
+				if m.Transparency < 1 and meshJson and meshJson.roles[role] then
+					return meshIn(role, m.Size, head.CFrame:ToObjectSpace(m.CFrame))
+				end
+				return nil, nil
+			end
+		end
+		return nil, nil
+	end
+	local function piecePts(head: any, p: any, out: { any }, withKit: boolean)
+		local mp, tris
+		if withKit then
+			mp, tris = pieceMesh(head, p)
+		end
+		if mp and tris then
+			table.move(mp, 1, #mp, #out + 1, out)
+			for i = 1, #tris, 3 do
+				local a, b, c = mp[tris[i] + 1], mp[tris[i + 1] + 1], mp[tris[i + 2] + 1]
+				for i1 = 0, 4 do
+					for i2 = 0, 4 - i1 do
+						local i3 = 4 - i1 - i2
+						if i1 < 4 and i2 < 4 and i3 < 4 then
+							table.insert(out, (a * i1 + b * i2 + c * i3) / 4)
+						end
+					end
+				end
+			end
+			return
+		end
+		local rel = head.CFrame:ToObjectSpace(p.CFrame)
+		local h = p.Size / 2
+		if p:IsA("Part") and p.Shape == roblox.Enum.PartType.Ball then
+			local d = math.min(h.X, h.Y, h.Z)
+			h = V3.new(d, d, d)
+		end
+		local sm = p:FindFirstChildOfClass("SpecialMesh")
+		if sm then
+			h = h * sm.Scale
+		end
+		for la = -90, 90, 10 do
+			for k = 0, 35 do
+				local cl, sl, lo = math.cos(math.rad(la)), math.sin(math.rad(la)), math.rad(k * 10)
+				table.insert(out, rel * V3.new(h.X * cl * math.cos(lo), h.Y * sl, h.Z * cl * math.sin(lo)))
+			end
+		end
+	end
+	-- the hair that shows: the sculpted cut's mesh (with the kit) and the block pieces that show
+	-- (the sculpted cut's mesh in its box, and the lowest of its fringe over the brows: by the box)
+	local shellCache = {}
+	local function shellOf(head: any, sh: any): any?
+		local key = sh:GetAttribute("MeshStyle") or sh:GetAttribute("MeshRole")
+		if not (meshJson and meshJson.roles[key]) then
+			return nil
+		end
+		local rel = head.CFrame:ToObjectSpace(sh.CFrame)
+		local id = string.format("%s %.4f %.4f %.4f %s", key, sh.Size.X, sh.Size.Y, sh.Size.Z, tostring(rel))
+		local got = shellCache[id]
+		if not got then
+			local mp, tris = meshIn(key, sh.Size, rel)
+			got = { pts = mp, tris = tris }
+			shellCache[id] = got
+		end
+		return got
+	end
+	local function shownHair(rig: any, head: any, withKit: boolean): ({ any }, { any })
+		local pts, pieces = {}, {}
+		local sh = rig:FindFirstChild("HairShell")
+		local got = withKit and sh and shellOf(head, sh)
+		if got then
+			table.move(got.pts, 1, #got.pts, 1, pts)
+		end
+		for _, c in rig:GetChildren() do
+			if c:IsA("Part") and string.sub(c.Name, 1, 4) == "Hair" and c.Name ~= "HairShell" and c:GetAttribute("HatFit") == nil and c:GetAttribute("FitWith") == nil
+				and (if withKit then c:GetAttribute("CoveredBy") ~= "HairShell" else c.Transparency < 1) then
+				table.insert(pieces, c)
+				piecePts(head, c, pts, withKit)
+			end
+		end
+		return pts, pieces
+	end
+	local function hairR(v: any): number
+		return math.sqrt(v.X * v.X + v.Z * v.Z)
+	end
+	-- the looks: every piece worn on the head (headwear that doesn't hide the hair, the extras and
+	-- accessories on the head, face and ears) over every haircut
+	local wear = {}
+	for _, hw in Looks.HEADWEAR do
+		if hw.id ~= "none" then
+			table.insert(wear, { headwear = hw.id, hides = hw.hidesHair == true })
+		end
+	end
+	-- (the extras worn on the head, the face or the ears)
+	local HEAD_EXTRAS = { glasses = true, round_glasses = true, shades = true, monocle = true, visor = true, eyepatch = true, mask = true, medical = true, half_mask = true, demon_mask = true, face_veil = true, respirator = true, headband = true, cap = true, beanie = true, earpiece = true, headset = true, earrings = true, crystal_earring = true, ear_cuffs = true, bandage = true, nose_band = true }
+	for _, e in Looks.EXTRAS do
+		if HEAD_EXTRAS[e.id] then
+			table.insert(wear, { extra = e.id })
+		end
+	end
+	for _, a in Accessories.list do
+		if a.spot == "head" or a.spot == "face" or a.spot == "ear" then
+			table.insert(wear, { accessories = { a.id } })
+		end
+	end
+	local kitCuts, blockCuts, seenStyle = {}, {}, {}
+	for _, h in Looks.HAIR do
+		if h.kit then
+			table.insert(kitCuts, h)
+		elseif h.fallback ~= "none" and not seenStyle[h.fallback] then
+			seenStyle[h.fallback] = true
+			table.insert(blockCuts, h)
+		end
+	end
+	local through, sunkRing, sunkSpot, sunkFloat, hoodHair, brows, offFace, arched, adrift = {}, {}, {}, {}, {}, {}, {}, {}, {}
+	-- (where each rider sat on its host, by the piece worn: the first cut's)
+	local riderAt = {}
+	local rigs, tucked, under, bare = 0, 0, 0, {}
+	-- (the pieces that lie on the face itself: a mask's lit line and fangs are on the mask)
+	local FACE_PIECES = { Lens = true, LensRim = true, Bridge = true, Visor = true, Mask = true, Medical = true, DemonMask = true,
+		Respirator = true, Monocle = true, MonocleRim = true, Patch = true, Bandage = true, FaceTape = true, Goggle = true, VisorStrip = true, WrapFace = true }
+	-- (the brows' body is up to 0.235 at the most raised: a fringe stops above that, the rig aims
+	-- for FIT.browClear; and in front of them, where rays from straight ahead meet them)
+	local BROW_OK = FIT.browClear - 0.01
+	local BROW_V = { 0.19, 0.205, 0.22, 0.235 }
+	-- (a piece on the face lies on the round head: the side of it toward the head no further off it
+	-- than this at either end, across the face. A flat plate as wide as the face stands off it there)
+	local FACE_OFF = 0.1
+	-- (a cap or a beanie is the kit's dome, lower toward its edge: its height, as a share of its
+	-- box's, at a share t of the box's reach out from the axis, from the dome's mesh)
+	local function domeTop(t: number): number
+		local m = meshJson and meshJson.roles.dome
+		if not m then
+			return 1
+		end
+		local best = 0
+		for i = 1, #m.v, 3 do
+			if math.sqrt(m.v[i] ^ 2 + m.v[i + 2] ^ 2) >= t * 0.5 - 0.02 then
+				best = math.max(best, m.v[i + 1] + 0.5)
+			end
+		end
+		return best
+	end
+	local function standOff(head: any, c: any): number
+		local rel = head.CFrame:ToObjectSpace(c.CFrame)
+		local s = c.Size / 2
+		local function off(q: any): number
+			return hairR(q) - R6Rig.headRadius(q.Y)
+		end
+		if c.Shape == roblox.Enum.PartType.Ball then
+			return off(rel.Position) - math.min(s.X, s.Y, s.Z)
+		end
+		if c.Shape == roblox.Enum.PartType.Cylinder then
+			-- (a disc or a lens: round the rim of its end toward the head)
+			local ex = if off(rel * V3.new(s.X, 0, 0)) < off(rel * V3.new(-s.X, 0, 0)) then s.X else -s.X
+			local d, worst = math.min(s.Y, s.Z), -1
+			for k = 0, 7 do
+				local a = k * math.pi / 4
+				worst = math.max(worst, off(rel * V3.new(ex, d * math.cos(a), d * math.sin(a))))
+			end
+			return worst
+		end
+		-- (a plate: its two ends, at its middle height, on its side toward the head)
+		local worst = -1
+		for _, sx in { -1, 1 } do
+			worst = math.max(worst, math.min(off(rel * V3.new(sx * s.X, 0, s.Z)), off(rel * V3.new(sx * s.X, 0, -s.Z))))
+		end
+		return worst
+	end
+	for _, withKit in { true, false } do
+		MeshLibrary.setKit(if withKit then kit else nil)
+		local tag = if withKit then "kit" else "parts"
+		for _, h in (if withKit then kitCuts else blockCuts) do
+			for wi = 0, #wear do
+				local w = wear[wi] or {}
+				local look = { hair = h.id, headwear = w.headwear, extra = w.extra, accessories = w.accessories }
+				local label = string.format("%s %s + %s", tag, h.id, w.headwear or w.extra or (w.accessories and w.accessories[1]) or "nothing")
+				local rig = R6Rig.build(look, { weapon = false })
+				rigs += 1
+				local head = rig:FindFirstChild("Head")
+				local pts, pieces = shownHair(rig, head, withKit)
+				local sh = rig:FindFirstChild("HairShell")
+				if withKit and h.kit and sh and sh:GetAttribute("MeshStyle") == nil then
+					tucked += 1
+				end
+				if w.hides then
+					if #pts > 0 or rig:FindFirstChild("HairShell") then
+						table.insert(hoodHair, label)
+					end
+					continue
+				end
+				-- the riders (a mic on its cup, a light on its comm unit): where the fit moved their host
+				-- they moved with it, to the same place on it over every cut, and under the hair with it.
+				-- (A band's riders spread with it, so not those; a lid stays put)
+				do
+					local seen = {}
+					for _, c in rig:GetChildren() do
+						local with = c:IsA("Part") and c:GetAttribute("HatFit") == nil and c:GetAttribute("FitWith")
+						if type(with) == "string" then
+							local host, bd = nil, math.huge
+							for _, o in rig:GetChildren() do
+								if o:IsA("Part") and o.Name == with and o ~= c then
+									local d = (o.CFrame.Position - c.CFrame.Position).Magnitude
+									if d < bd then
+										host, bd = o, d
+									end
+								end
+							end
+							local fit = host and host:GetAttribute("HatFit")
+							if host and fit ~= "ring" and fit ~= "lid" then
+								seen[c.Name] = (seen[c.Name] or 0) + 1
+								local key = string.format("%s %d %s %d", tag, wi, c.Name, seen[c.Name])
+								if host:GetAttribute("UnderHair") then
+									if not c:GetAttribute("UnderHair") then
+										table.insert(adrift, string.format("%s: the %s shows, its %s under the hair", label, c.Name, with))
+									end
+								else
+									local off = head.CFrame:ToObjectSpace(c.CFrame).Position - head.CFrame:ToObjectSpace(host.CFrame).Position
+									local was = riderAt[key]
+									if not was then
+										riderAt[key] = { off = off, label = label }
+									elseif (off - was.off).Magnitude > 0.01 then
+										table.insert(adrift, string.format("%s: the %s is %.2f off its place on the %s (as on %s)", label, c.Name, (off - was.off).Magnitude, with, was.label))
+									end
+								end
+							end
+						end
+					end
+				end
+				-- the brows: the sculpted cut's fringe (its triangles), or no block piece, in front of them
+				do
+					local low = 1
+					local got = withKit and sh and shellOf(head, sh)
+					if got then
+						got.low = got.low or fringeOf(got.pts, got.tris)
+						low = got.low
+					end
+					local blocked = low < BROW_OK
+					for _, p in pieces do
+						local mp, tris
+						if withKit then
+							mp, tris = pieceMesh(head, p)
+						end
+						if mp and tris then
+							if fringeOf(mp, tris) < BROW_OK then
+								blocked = true
+							end
+							continue
+						end
+						for _, side in { -1, 1 } do
+							for _, u in BROW_U do
+								for _, y in BROW_V do
+									local ang = u / FACE_R
+									if rayHits(head, p, side * (FACE_R + 0.012) * math.sin(ang), y, -(FACE_R + 0.012) * math.cos(ang)) then
+										blocked = true
+									end
+								end
+							end
+						end
+					end
+					if blocked then
+						table.insert(brows, if low < 1 then string.format("%s (its fringe down to %.2f)", label, low) else label .. " (a piece in front of them)")
+					end
+				end
+				if wi == 0 then
+					continue
+				end
+				local lids, rings, spots, floats, arches = {}, {}, {}, {}, {}
+				for _, c in rig:GetChildren() do
+					if c:IsA("Part") then
+						local kind = c:GetAttribute("HatFit")
+						local lo, hi = R6Rig.headBox(head, c)
+						local box = { lo = lo, hi = hi, part = c }
+						if kind == "lid" then
+							box.dome = MeshLibrary.roleOf(c) == "dome"
+							-- (one tipped under 20 degrees (a beret): its top is the plane of its upper face)
+							local rel = head.CFrame:ToObjectSpace(c.CFrame)
+							local up, half = rel.RightVector, c.Size.X
+							for _, ax in { { rel.UpVector, c.Size.Y }, { rel.LookVector, c.Size.Z } } do
+								if math.abs(ax[1].Y) > math.abs(up.Y) then
+									up, half = ax[1], ax[2]
+								end
+							end
+							if math.abs(up.Y) >= 0.94 and c.Shape ~= roblox.Enum.PartType.Ball then
+								box.up, box.mid, box.half = if up.Y < 0 then -up else up, rel.Position, half / 2
+							end
+							table.insert(lids, box)
+						elseif kind == "ring" then
+							table.insert(rings, box)
+						elseif kind == "spot" or kind == "ear" then
+							table.insert(spots, box)
+						elseif kind == "float" then
+							table.insert(floats, box)
+						elseif kind == "arch" then
+							table.insert(arches, c)
+						end
+						if FACE_PIECES[c.Name] and not c:GetAttribute("FitWith") and kind == nil and (w.extra or w.headwear) then
+							local worst = standOff(head, c)
+							if worst > FACE_OFF then
+								table.insert(offFace, string.format("%s: %s %.2f off the head", label, c.Name, worst))
+							end
+						end
+					end
+				end
+				-- lids: above the lids' lower edge, every point of the hair is inside a lid
+				if #lids > 0 then
+					local rim = math.huge
+					for _, l in lids do
+						l.f = math.min(l.hi.X, -l.lo.X, l.hi.Z, -l.lo.Z)
+						if l.f >= 0.3 then
+							rim = math.min(rim, l.lo.Y)
+						end
+					end
+					local worst, at = 0, nil
+					for _, v in pts do
+						if v.Y > rim + 0.01 then
+							local r = hairR(v)
+							local best = math.huge
+							for _, l in lids do
+								if v.Y >= l.lo.Y - 0.05 then
+									-- (how far outside this lid the point is: past its side, or over its top)
+									local top = if l.dome then l.lo.Y + (l.hi.Y - l.lo.Y) * domeTop(r / l.f)
+										elseif l.up then l.mid.Y + (l.half - (v.X - l.mid.X) * l.up.X - (v.Z - l.mid.Z) * l.up.Z) / l.up.Y
+										else l.hi.Y
+									best = math.min(best, math.max(r - l.f - TOL, v.Y - top - 0.015))
+								end
+							end
+							if best > worst then
+								worst, at = best, v
+							end
+						end
+					end
+					if worst > 0.005 then
+						table.insert(through, string.format("%s (%.2f through, at r %.2f, y %.2f)", label, worst, hairR(at), at.Y))
+					end
+				end
+				-- rings: no hair out past a ring at its height (it sits on the hair)
+				for _, rg in rings do
+					-- (its reach in each quarter: in front, at the right, behind, at the left)
+					local ext = { -rg.lo.Z, rg.hi.X, rg.hi.Z, -rg.lo.X }
+					for _, v in pts do
+						if v.Y >= rg.lo.Y and v.Y <= rg.hi.Y then
+							local e = ext[R6Rig.sectorOf(v.X, v.Z)]
+							if hairR(v) > e + 0.005 then
+								table.insert(sunkRing, string.format("%s: %s (hair %.2f out, the ring %.2f)", label, rg.part.Name, hairR(v), e))
+								break
+							end
+						end
+					end
+				end
+				-- spots: none sunk in the hair (its middle at least as far out as the hair there, near enough);
+				-- an earring or a hat's string left unseen only where the hair is out past its middle. (The
+				-- hair there: in its quarter; for a piece straight out at the side (a headphone's cup, an
+				-- earring), the hair that side in the side band, FIT.side front and back of the middle)
+				for _, sp in spots do
+					local q = (sp.lo + sp.hi) / 2
+					local rq = hairR(q)
+					local sec = R6Rig.sectorOf(q.X, q.Z)
+					local atSide = rq > 0.05 and math.abs(q.X) / rq > 0.9 and math.max(-sp.lo.Z, sp.hi.Z) <= FIT.side
+					local out = 0
+					for _, v in pts do
+						if v.Y >= sp.lo.Y and v.Y <= sp.hi.Y then
+							if atSide then
+								if math.abs(v.Z) < FIT.side and v.X * q.X > 0 then
+									out = math.max(out, math.abs(v.X))
+								end
+							elseif R6Rig.sectorOf(v.X, v.Z) == sec then
+								out = math.max(out, hairR(v))
+							end
+						end
+					end
+					if atSide then
+						rq = math.abs(q.X)
+					end
+					if sp.part:GetAttribute("UnderHair") then
+						under += 1
+						if sp.part:GetAttribute("HatFit") ~= "ear" or out < rq then
+							table.insert(bare, string.format("%s: %s (%.2f out, the hair %.2f)", label, sp.part.Name, rq, out))
+						end
+					elseif rq < out - 0.06 then
+						table.insert(sunkSpot, string.format("%s: %s (%.2f out, the hair %.2f)", label, sp.part.Name, rq, out))
+					end
+				end
+				-- floats: above the hair under them (between the nearest and furthest they come to the axis)
+				for _, fl in floats do
+					local lo, hi = fl.lo, fl.hi
+					local rIn = math.sqrt(math.max(0, math.min(math.abs(lo.X), math.abs(hi.X))) ^ 2 + math.max(0, math.min(math.abs(lo.Z), math.abs(hi.Z))) ^ 2)
+					local rOut = math.sqrt(math.max(lo.X * lo.X, hi.X * hi.X) + math.max(lo.Z * lo.Z, hi.Z * hi.Z))
+					if lo.X < 0 and hi.X > 0 and lo.Z < 0 and hi.Z > 0 then
+						rIn = 0
+					end
+					local top = -9
+					for _, v in pts do
+						local r = hairR(v)
+						if r >= rIn and r < rOut then
+							top = math.max(top, v.Y)
+						end
+					end
+					if fl.lo.Y < top - 0.02 then
+						table.insert(sunkFloat, string.format("%s: %s (from %.2f, the hair up to %.2f)", label, fl.part.Name, fl.lo.Y, top))
+						break
+					end
+				end
+				-- arches (a band over the head): no hair inside any piece of the arc, its two ends at the
+				-- cups it joins, and an end with no cup (a headset's other side) down by the head or hair:
+				-- within 0.2 of it at its own height (its straight last piece clears the hair all the way
+				-- down, so under a cut widest above the ear, an afro, the end stands off a little)
+				local ends = {}
+				for _, a in arches do
+					local rel = head.CFrame:ToObjectSpace(a.CFrame)
+					local s = a.Size / 2 - V3.new(0.01, 0.01, 0.01)
+					for _, v in pts do
+						local l = rel:PointToObjectSpace(v)
+						if math.abs(l.X) < s.X and math.abs(l.Y) < s.Y and math.abs(l.Z) < s.Z then
+							table.insert(arched, string.format("%s: hair through the %s (at y %.2f)", label, a.Name, v.Y))
+							break
+						end
+					end
+					for _, e in { -1, 1 } do
+						local q = rel * V3.new(e * a.Size.X / 2, 0, 0)
+						if math.abs(q.Y) < 0.25 then
+							table.insert(ends, { q = q, with = a:GetAttribute("FitWith") })
+						end
+					end
+				end
+				if #arches > 0 then
+					local met, cups = 0, 0
+					for _, c in rig:GetChildren() do
+						if c.Name == arches[1]:GetAttribute("FitWith") then
+							cups += 1
+						end
+					end
+					for _, e in ends do
+						local atCup = false
+						for _, c in rig:GetChildren() do
+							if c.Name == e.with and (head.CFrame:ToObjectSpace(c.CFrame).Position - e.q).Magnitude < 0.3 then
+								met += 1
+								atCup = true
+								break
+							end
+						end
+						if not atCup then
+							local by = R6Rig.headRadius(e.q.Y)
+							for _, v in pts do
+								if math.abs(v.Y - e.q.Y) < 0.05 and v.X * e.q.X > 0 and math.abs(v.Z) < 0.3 then
+									by = math.max(by, math.abs(v.X))
+								end
+							end
+							if math.abs(e.q.X) - by > 0.2 then
+								table.insert(arched, string.format("%s: %s's end with no cup %.2f out from the head", label, arches[1].Name, math.abs(e.q.X) - by))
+							end
+						end
+					end
+					if met < math.min(2, cups) then
+						table.insert(arched, string.format("%s: %s ends at %d of its %d cups", label, arches[1].Name, met, cups))
+					end
+				end
+			end
+		end
+	end
+	MeshLibrary.setKit(nil)
+	check(#through == 0, string.format("no hair comes through a hat, cap, veil or crown's lid, or out of its sides above its lower edge (%d heads, %d of them with the sculpted cut tucked under)", rigs, tucked), first(through))
+	check(#sunkRing == 0, "every band round the head (circlets, crowns, straps, headbands) sits on the hair, not in it", first(sunkRing))
+	check(#sunkSpot == 0, "every piece at the side or back of the head (pins, earrings, cups, knots, a hat's strings) sits on the hair, not in it", first(sunkSpot))
+	check(#bare == 0, string.format("an earring or a hat's string is left unseen only under thick hair (%d of them)", under), first(bare))
+	check(#sunkFloat == 0, "halos and floating shards stay above the hair", first(sunkFloat))
+	check(#arched == 0, "a headphone band arcs over the hair to its cups (a headset's other end down by the head), none of it through the hair", first(arched))
+	check(#adrift == 0, "what rides on a moved piece (a headset's mic, a comm unit's light) moves with it, the same over every cut", first(adrift))
+	check(#hoodHair == 0, "helms, hoods and the hats that hide the hair show none through them", first(hoodHair))
+	check(#brows == 0, string.format("the brows show under every fringe: no hair in front of them (up to %.3f), bare-headed or under anything worn", BROW_OK), first(brows))
+	check(#offFace == 0, string.format("glasses, masks, visors and the face wraps lie on the round face (their inner side no more than %.2f off it, end to end)", FACE_OFF), first(offFace))
+	-- the fur hat's flaps: round discs (the kit's soft disc)
+	do
+		local rig = R6Rig.build({ headwear = "fur_hat", hair = Looks.DEFAULT.hair }, { weapon = false })
+		local flaps, round = 0, 0
+		for _, c in rig:GetChildren() do
+			if c.Name == "HatFlap" then
+				flaps += 1
+				if c:IsA("Part") and c.Shape == roblox.Enum.PartType.Cylinder and math.abs(c.Size.Y - c.Size.Z) < 0.01 and MeshLibrary.roleOf(c) == "soft_disc" then
+					round += 1
+				end
+			end
+		end
+		check(flaps >= 2 and round == flaps, string.format("the fur hat's flaps are round discs, the kit's soft disc (%d of %d)", round, flaps))
+	end
 end
 
 print(if failures == 0 then "\nThe player's model, its gear tiers, its rank, its effects, its animation and what it wears: all good." else string.format("\n%d check(s) failed.", failures))

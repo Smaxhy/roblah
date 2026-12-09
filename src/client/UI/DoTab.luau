@@ -8,6 +8,13 @@
 
 	Used by the hub's DO tab on a wide screen and by the Activities sheet on a phone
 	(Sheets.activitiesContent calls DoTab.fill).
+
+	The Hunter style (BitLeveling, 50 to 90 things a year): a section per heading that has
+	something in it (info.categories, in its order), each a big row with the heading's icon, its
+	name and a count of what you can still do. Tap it to open or close it; one is open at first.
+	Inside, what's suggested or new first, then what you can do, then the rest; a phone shows the
+	first few and SHOW ALL for the others. A tile wears the activity's own icon when there's a
+	drawing for it (act.icon), else its heading's (act.emblem).
 ]]
 
 local Theme = require(script.Parent.Theme)
@@ -16,6 +23,7 @@ local Format = require(script.Parent.Format)
 local Emblem = require(script.Parent.Emblem)
 local Tip = require(script.Parent.Tip)
 local Feed = require(script.Parent.Feed)
+local Motion = require(script.Parent.Motion)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -71,7 +79,7 @@ local function grid(parent: Instance, order: number, columns: number)
 		Parent = parent,
 	}, {
 		new("UIGridLayout", {
-			CellSize = UDim2.new(1 / columns, if columns > 1 then -4 else 0, 0, TILE_H),
+			CellSize = UDim2.new(1 / columns, -math.ceil(8 * (columns - 1) / columns), 0, TILE_H),
 			CellPadding = UDim2.fromOffset(8, 8),
 			SortOrder = Enum.SortOrder.LayoutOrder,
 		}),
@@ -99,7 +107,7 @@ function DoTab.stakeText(ctx, list, limit: number?): string
 	for _, c in stakeChips(ctx, list, limit or 6) do
 		table.insert(parts, Format.color(Format.escape(c.text), c.color))
 	end
-	return table.concat(parts, "  ")
+	return table.concat(parts, " ")
 end
 
 -- what winning and losing come to, by each way of going in (only the ways that change it)
@@ -110,10 +118,10 @@ function DoTab.stanceLines(ctx, clash, stakes): string
 	local lines = {}
 	local win, lose = DoTab.stakeText(ctx, stakes.win), DoTab.stakeText(ctx, stakes.lose)
 	if win ~= "" then
-		table.insert(lines, Format.color("WIN  ", C.sub) .. win)
+		table.insert(lines, Format.color("WIN ", C.sub) .. win)
 	end
 	if lose ~= "" then
-		table.insert(lines, Format.color("LOSE  ", C.sub) .. lose)
+		table.insert(lines, Format.color("LOSE ", C.sub) .. lose)
 	end
 	for _, a in clash.approaches or {} do
 		local own = stakes.approaches and stakes.approaches[a.id]
@@ -127,7 +135,7 @@ function DoTab.stanceLines(ctx, clash, stakes): string
 				table.insert(parts, Format.color("LOSE ", C.sub) .. l)
 			end
 			if #parts > 0 then
-				table.insert(lines, "<b>" .. string.upper(Format.escape(a.name)) .. "</b>  " .. table.concat(parts, "   "))
+				table.insert(lines, "<b>" .. string.upper(Format.escape(a.name)) .. "</b> " .. table.concat(parts, " · "))
 			end
 		end
 	end
@@ -242,6 +250,7 @@ local function tile(parent: Instance, order: number, opts)
 		Tip.attach(btn, opts.name, opts.tipBody)
 	end
 	if enabled and opts.onClick then
+		Motion.attach(btn, { hover = 1.02, press = 0.96 })
 		btn.MouseEnter:Connect(function()
 			Kit.tween(stroke, 0.1, { Color = C.accentHi, Transparency = 0 })
 		end)
@@ -317,7 +326,7 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 		return
 	end
 	local jobs = life.jobs
-	heading(content, "Work", 100, C.accentHi, if jobs then jobs.title else nil)
+	heading(content, if Theme.isHunter() then "Your job" else "Work", 100, C.accentHi, if jobs then jobs.title else nil)
 	local card = new("Frame", {
 		Name = "Rank",
 		BackgroundColor3 = C.panelHi,
@@ -368,7 +377,7 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 			BackgroundTransparency = 1,
 			Size = UDim2.new(0, 0, 0, 18),
 			AutomaticSize = Enum.AutomaticSize.X,
-			Text = "NEXT  " .. string.upper(Format.escape(career.nextRank)),
+			Text = "NEXT " .. string.upper(Format.escape(career.nextRank)),
 			FontFace = F.displayMed,
 			TextSize = 12,
 			TextColor3 = C.sub,
@@ -441,19 +450,277 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 	end
 end
 
+-- (the Hunter style) each heading's icon, when its activities don't say (act.emblem)
+local HEAD_EMBLEM = {
+	school = "stat.intelligence", training = "stat.strength", hunter = "misc.fight", guild = "tab.crew", work = "tab.work",
+	social = "tab.friends", family = "tab.people", hobby = "misc.star", city = "tab.city", health = "stat.health",
+}
+-- which sections are open (kept while the game runs: a redraw after an activity keeps them)
+DoTab.open = {}
+-- what this life has already been shown, and at which age each entry first showed up: what came
+-- in this year reads NEW and goes first (a life's first look marks nothing)
+DoTab.seen = { life = nil :: any, at = {} :: { [string]: number } }
+
+local function markNew(life)
+	local seen = DoTab.seen
+	local first = seen.life ~= life.id
+	if first then
+		seen.life = life.id
+		seen.at = {}
+	end
+	local fresh = {}
+	for _, act in life.activities or {} do
+		local at = seen.at[act.id]
+		if at == nil then
+			at = if first then -1 else (life.age or 0)
+			seen.at[act.id] = at
+		end
+		if at == life.age then
+			fresh[act.id] = true
+		end
+	end
+	return fresh
+end
+
+local function actIcon(act): string
+	if Emblem.has(act.icon) then
+		return act.icon
+	end
+	if Emblem.has(act.emblem) then
+		return act.emblem
+	end
+	if act.clash then
+		return if act.clash.fight then "misc.fight" else "stat." .. tostring(act.clash.stat)
+	end
+	return "tab.do"
+end
+
+local function actTile(ctx, parent: Instance, order: number, act, run: (any) -> (), fresh: boolean?)
+	-- two chips at most: NEW, the price, then what it gives
+	local chips = {}
+	if fresh and act.enabled ~= false and not act.done then
+		table.insert(chips, { text = "NEW", color = C.good })
+	end
+	if act.cost and act.cost > 0 then
+		table.insert(chips, { text = string.upper(Format.number(act.cost) .. " " .. ctx.info.meta.currency), color = C.accent })
+	end
+	for _, c in stakeChips(ctx, act.gains, 2 - #chips) do
+		table.insert(chips, c)
+	end
+	return tile(parent, order, {
+		id = "Act_" .. act.id,
+		name = act.name,
+		icon = actIcon(act),
+		chips = chips,
+		odds = if act.clash then (act.clash.bestOdds or act.clash.odds) else nil,
+		enabled = act.enabled,
+		done = act.done,
+		reason = act.reason,
+		tipBody = act.desc,
+		onClick = function()
+			run(act)
+		end,
+	})
+end
+
+-- the Hunter style's sections: a row to open each heading, a count, and its tiles
+local function drawSections(ctx, content: Instance, life, run: (any) -> (), cols: number)
+	local cats = ctx.info.categories or { order = {} }
+	local byCat = {}
+	for i, act in life.activities or {} do
+		local cat = act.category or "other"
+		byCat[cat] = byCat[cat] or {}
+		table.insert(byCat[cat], { act = act, i = i })
+	end
+	local list, seen = {}, {}
+	for _, c in cats.order or {} do
+		if byCat[c] and not seen[c] then
+			seen[c] = true
+			table.insert(list, c)
+		end
+	end
+	local rest = {}
+	for c in byCat do
+		if not seen[c] then
+			table.insert(rest, c)
+		end
+	end
+	table.sort(rest)
+	for _, c in rest do
+		table.insert(list, c)
+	end
+	-- what's new this year first, then what you can do, then the rest
+	local fresh = markNew(life)
+	local function rank(a): number
+		local can = a.enabled ~= false and not a.done
+		if can and (fresh[a.id] or a.suggested) then
+			return 0
+		end
+		return if can then 1 else 2
+	end
+	-- (a phone: one tile a row, four before "Show all")
+	local narrow = (content :: any).AbsoluteSize.X > 0 and (content :: any).AbsoluteSize.X < 520
+	local limit = if narrow then 4 else 6
+	if narrow then
+		cols = 1
+	end
+	for idx, cat in list do
+		local entries = byCat[cat]
+		table.sort(entries, function(x, y)
+			local rx, ry = rank(x.act), rank(y.act)
+			if rx ~= ry then
+				return rx < ry
+			end
+			return x.i < y.i
+		end)
+		local can = 0
+		local icon = HEAD_EMBLEM[cat]
+		for _, e in entries do
+			if e.act.enabled ~= false and not e.act.done then
+				can += 1
+			end
+			icon = icon or e.act.emblem
+		end
+		if not Emblem.has(icon) then
+			icon = "tab.do"
+		end
+		local base = 200 + idx * 10
+		local open = DoTab.open[cat]
+		if open == nil then
+			open = idx == 1
+		end
+		local name = (type(cats[cat]) == "string" and cats[cat]) or (type(cats[cat]) == "table" and cats[cat].name) or (string.upper(string.sub(cat, 1, 1)) .. string.sub(cat, 2))
+		local head = new("TextButton", {
+			Name = "Section_" .. cat,
+			AutoButtonColor = false,
+			BackgroundColor3 = C.panel,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, 0, 0, 48),
+			Text = "",
+			LayoutOrder = base,
+			ZIndex = 2,
+			Parent = content,
+		}, { Kit.corner(8), Kit.stroke(C.stroke, 1, 0.35) })
+		local mark = new("Frame", { BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(32, 32), ZIndex = 2, Parent = head }, { Kit.corner(6) })
+		local em = Emblem.make(icon, 22)
+		em.AnchorPoint = Vector2.new(0.5, 0.5)
+		em.Position = UDim2.fromScale(0.5, 0.5)
+		em.ZIndex = 3
+		em.Parent = mark
+		Kit.raise(em, 3)
+		new("TextLabel", {
+			Name = "Word",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(50, 0),
+			Size = UDim2.new(1, -50 - 84, 1, 0),
+			Text = string.upper(name),
+			FontFace = F.display,
+			TextSize = 15,
+			TextColor3 = C.text,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextWrapped = true,
+			ZIndex = 3,
+			Parent = head,
+		})
+		-- the count: how many you can still do here
+		new("TextLabel", {
+			Name = "Count",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -40, 0.5, 0),
+			Size = UDim2.fromOffset(0, 24),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundColor3 = if can > 0 then C.accent else C.panelLo,
+			BackgroundTransparency = if can > 0 then 0.75 else 0,
+			Text = tostring(can),
+			FontFace = F.display,
+			TextSize = 14,
+			TextColor3 = if can > 0 then C.accentHi else C.faint,
+			ZIndex = 3,
+			Parent = head,
+		}, { Kit.round(), Kit.padding(0, 9, 0, 9) })
+		local arrow = new("TextLabel", {
+			Name = "Arrow",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 0),
+			Size = UDim2.fromOffset(22, 22),
+			Text = "▾",
+			FontFace = F.display,
+			TextSize = 18,
+			TextColor3 = C.sub,
+			Rotation = if open then 0 else -90,
+			ZIndex = 3,
+			Parent = head,
+		})
+		local body = new("Frame", {
+			Name = "Body_" .. cat,
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Visible = open,
+			LayoutOrder = base + 1,
+			ZIndex = 2,
+			Parent = content,
+		}, { Kit.list(8) })
+		local g = grid(body, 1, cols)
+		local hidden = {}
+		for n, e in entries do
+			local t = actTile(ctx, g, n, e.act, run, fresh[e.act.id])
+			if n > limit then
+				t.Visible = false
+				table.insert(hidden, t)
+			end
+		end
+		if #hidden > 0 then
+			local more: any
+			more = Kit.button({
+				name = "ShowAll_" .. cat,
+				text = string.format("Show all %d", #entries),
+				style = "ghost",
+				size = UDim2.new(1, 0, 0, 44),
+				order = 2,
+				textSize = 14,
+				onClick = function()
+					for _, t in hidden do
+						t.Visible = true
+					end
+					more.Visible = false
+				end,
+			})
+			more.Parent = body
+		end
+		Motion.attach(head, { hover = 1.01, press = 0.98 })
+		head.Activated:Connect(function()
+			local now = not body.Visible
+			body.Visible = now
+			DoTab.open[cat] = now
+			Kit.tween(arrow, 0.15, { Rotation = if now then 0 else -90 })
+			if now then
+				Motion.slideIn(body, 0, 10)
+			end
+			if ctx.sfx then
+				ctx.sfx("tab")
+			end
+		end)
+	end
+end
+
 -- everything under the counters. `run(act)` does an activity (the caller knows how);
 -- `close()` shuts the sheet this is drawn in, if it is one.
 function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () -> (), columns: number?)
 	local cols = columns or 2
 	drawWork(ctx, content, life, close)
 
+	if Theme.isHunter() then
+		drawSections(ctx, content, life, run, cols)
+	end
 	local cats = ctx.info.categories or { order = {} }
 	local orderOf = {}
 	for i, c in cats.order do
 		orderOf[c] = i
 	end
 	local grids = {}
-	for i, act in life.activities do
+	for i, act in (if Theme.isHunter() then {} else life.activities) do
 		local cat = act.category or "other"
 		local base = 200 + (orderOf[cat] or 9) * 100
 		if not grids[cat] then

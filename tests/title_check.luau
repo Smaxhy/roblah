@@ -4,7 +4,7 @@
 		                                         and menu.json for tools/gui_render/shoot.js)
 	  1. the title builds: the 3D scene (a Gate, six Hunters in class gear, drifting mana), the
 	     logo, PLAY
-	  2. PLAY opens the menu: CONTINUE (with a life), NEW LIFE, CHARACTER, SPINS, WALK THE CITY,
+	  2. PLAY opens the menu: CONTINUE (with a life), NEW LIFE, CHARACTER, SPINS, CITY (walk the city),
 	     NEWS, ENDINGS, MARKET, GUIDE, SETTINGS, and your Hunter on a podium
 	  3. NEW LIFE: a card per world (difficulty); the one you pick and the mode (solo, with
 	     friends) are what BEGIN starts
@@ -386,7 +386,7 @@ for _, fn in renderFns do
 end
 local menu = root:FindFirstChild("Menu")
 check(menu ~= nil, "PLAY opens the main menu")
-local want = { "CONTINUE", "NEW LIFE", "CHARACTER", "SPINS", "WALK THE CITY", "NEWS", "ENDINGS", "MARKET", "GUIDE", "SETTINGS" }
+local want = { "CONTINUE", "NEW LIFE", "CHARACTER", "SPINS", "CITY", "NEWS", "ENDINGS", "MARKET", "GUIDE", "SETTINGS" }
 local missing = {}
 for _, w in want do
 	if not findButton(menu, w) then
@@ -425,7 +425,7 @@ local function did(name)
 	return false
 end
 press(findButton(menu, "CONTINUE"))
-press(findButton(menu, "WALK THE CITY"))
+press(findButton(menu, "CITY"))
 for _, w in { "NEWS", "ENDINGS", "MARKET", "GUIDE", "SETTINGS" } do
 	press(findButton(menu, w))
 end

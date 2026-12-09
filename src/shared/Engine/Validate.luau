@@ -1848,6 +1848,48 @@ function Validate.run(pack)
 				end
 			end
 		end
+		-- clothes a piece at a time (Avatar.PIECES): a top, bottoms and shoes, each with its own
+		-- colours; what a piece puts on is in the outfit's words, a shade of its colour or a colour
+		local WEARS = {
+			shirt = true, pants = true, shoes = true, robe = true, longcoat = true, cape = true, gloves = true, armband = true,
+			sash = true, belt = true, apron = true, vest = true, tie = true, buttons = true, collar = true, hakama = true,
+			skirt = true, stripe = true, boots = true, kneepads = true, jacket = true, lapels = true, wrap = true,
+			suspenders = true, plate = true, tabard = true, straps = true, bandolier = true, cuffs = true, pauldrons = true,
+			epaulettes = true, halfcape = true, mantle = true, fur = true, scarf = true, pack = true, emblem = true,
+		}
+		for _, piece in { "top", "bottoms", "shoes" } do
+			local cat = cosmetics[piece]
+			if cat ~= nil then
+				local where = "cosmetics." .. piece
+				local colors = cosmetics[piece .. "Color"]
+				if type(cat) ~= "table" or type(cat.options) ~= "table" or #cat.options == 0 then
+					err(where, "needs a list of options")
+				elseif type(colors) ~= "table" or type(colors.options) ~= "table" or #colors.options == 0 then
+					err(where .. "Color", "a piece needs its colours")
+				else
+					local seen = {}
+					for i, o in cat.options do
+						local w = where .. " option " .. tostring(o.id or i)
+						if type(o.id) ~= "string" or seen[o.id] or type(o.name) ~= "string" then
+							err(w, "needs a unique id and a name")
+						end
+						seen[o.id or ""] = true
+						for feature, v in (type(o.wear) == "table" and o.wear) or {} do
+							if not WEARS[feature] then
+								err(w, "Avatar doesn't draw '" .. tostring(feature) .. "'")
+							elseif type(v) ~= "number" and not isColor(v) then
+								err(w, tostring(feature) .. " must be a shade (a number) or a colour { r, g, b }")
+							end
+						end
+					end
+					for i, o in colors.options do
+						if type(o.id) ~= "string" or not isColor(o.color) then
+							err(where .. "Color option " .. tostring(o.id or i), "needs an id and color = { r, g, b }")
+						end
+					end
+				end
+			end
+		end
 		-- premade characters: every pick must be a real option
 		for i, ident in cosmetics.identities or {} do
 			local where = "cosmetics.identities[" .. i .. "]"

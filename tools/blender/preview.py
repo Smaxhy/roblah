@@ -79,6 +79,32 @@ def material(rgb, kind, transparency=0.0):
 # ── meshes in Roblox space (unit cube), made once ──────────────────────────────────
 _meshes = {}
 _drapes = None
+# (BL_SHIPPED=1: each role's mesh as the game gets it, from out/kit_mesh.json, decimated, instead
+# of modelling it again: quicker, and exactly what a place with the kit draws)
+_shipped = None
+
+
+def shipped_mesh(key):
+    global _shipped
+    if _shipped is None:
+        _shipped = json.load(open(os.path.join(OUT, "kit_mesh.json")))["roles"]
+    r = _shipped.get(key)
+    if not r:
+        return None
+    v, t = r["v"], r["t"]
+    me = bpy.data.meshes.new(key)
+    me.from_pydata([(v[i], v[i + 1], v[i + 2]) for i in range(0, len(v), 3)], [], [(t[i], t[i + 1], t[i + 2]) for i in range(0, len(t), 3)])
+    me.validate(clean_customdata=False)
+    me.update()
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = key not in kit.FLAT
+    return me
 
 
 def unit_mesh(key):
@@ -87,7 +113,10 @@ def unit_mesh(key):
     global _drapes
     if _drapes is None:
         _drapes = kit.garments()  # (the draped garments: kit.py's ninth set, out/garments.json)
-    if key in kit.ROLES:
+    me = shipped_mesh(key) if os.environ.get("BL_SHIPPED") == "1" else None
+    if me is not None:
+        pass
+    elif key in kit.ROLES:
         me = kit.build_mesh(key)
     elif key in _drapes:
         me = kit.garment_mesh(key, _drapes[key])
@@ -647,9 +676,10 @@ def closeup(layout, ids, name, use_kit=True, title=None):
     return grid(name, front + back, len(ids), 9.0, 1.12, title or "BITLEVELING · CHARACTERS (Cycles)", 1800, use_kit)
 
 
-def crops(name, shots, cols, px, title, samples=12, use_kit=True):
+def crops(name, shots, cols, px, title, samples=12, use_kit=True, tilt=None):
     """Each shot rendered alone (a close crop: the camera on `target`, `width` studs across),
-    then laid out as a sheet. shots: [(model, turn, target (root space), width, label)]."""
+    then laid out as a sheet. shots: [(model, turn, target (root space), width, label)]. `tilt`:
+    how far each model is tipped toward the camera (seen a little from above)."""
     kit.reset()
     _mats.clear()
     _meshes.clear()
@@ -660,7 +690,7 @@ def crops(name, shots, cols, px, title, samples=12, use_kit=True):
         model, turn, target, width, label = shot[:5]
         pose = shot[5] if len(shot) > 5 else None
         c = Vector((i * spacing, 0, 0))
-        place(model, c, 1.0, turn, use_kit, fixed=(1.0, target), tilt=0 if not pose else 4, pose=pose)
+        place(model, c, 1.0, turn, use_kit, fixed=(1.0, target), tilt=tilt if tilt is not None else (0 if not pose else 4), pose=pose)
         centres.append((c, width))
     sc = scene_setup(px, px, 4.0, Vector((0, 0, 0)))
     sc.cycles.samples = samples
@@ -839,6 +869,39 @@ def accessories_sheets(acc, prefix="acc", use_kit=True):
     for row in acc.get("sets", []):
         cells = [(m, 24, (1.45, (0.0, -0.45, 0.0)), m["name"], None, 4) for m in row["rigs"]]
         out.append(grid(prefix + "_sets", cells, 6, 7.0, 1.6, f"BITLEVELING · EACH CLASS IN SIX ACCESSORIES AT ONCE (head, face, neck, ears, wrists, hands, waist, back; {how})", 1800, use_kit, samples=20))
+    return out
+
+
+def hatfit_sheets(data, prefix="hatfit", use_kit=True, cuts=None, hats=None, views=(0, 40), rows=8, px=150, samples=10, width=3.0, lift=0.3, cols=None):
+    """What's worn on the head over the haircuts (dump_layout -- hatfit): a row per piece, each
+    haircut asked front and three-quarter, a little from above; pages of `rows` pieces.
+    cuts / hats: the ids to show (default every one in the data); width: studs across a tile,
+    lift: how far above the head's centre it looks; cols: tiles a row (default a piece a row)."""
+    by = {(str(r["hat"]), str(r["cut"])): r for r in data["rigs"]}
+    cut_list = [c for c in data["cuts"] if not cuts or str(c["id"]) in cuts]
+    if cuts:
+        cut_list.sort(key=lambda c: cuts.index(str(c["id"])))
+    hat_list = [h for h in data["hats"] if not hats or h["id"] in hats]
+    if hats:
+        hat_list.sort(key=lambda h: hats.index(h["id"]))
+    how = "with the mesh kit" if use_kit else "as parts, no kit"
+    out = []
+    pages = [hat_list[i:i + rows] for i in range(0, len(hat_list), rows)]
+    for n, page in enumerate(pages):
+        shots = []
+        for h in page:
+            for k, c in enumerate(cut_list):
+                m = by.get((h["id"], str(c["id"])))
+                if m is None:
+                    continue
+                head = next(p for p in m["parts"] if p["name"] == "Head")
+                target = (head["cf"][0], head["cf"][1] + lift, head["cf"][2])
+                short = c["name"].split(",")[0]
+                for v, turn in enumerate(views):
+                    label = (h["name"][:22] + "\n" if k == 0 and v == 0 else "") + (short if v == 0 else "")
+                    shots.append((m, turn, target, width, label if cols is None else (h["name"][:16] + " · " if v == 0 and len(hat_list) > 1 else "") + (short if v == 0 else "")))
+        title = f"BITLEVELING · WHAT'S WORN ON THE HEAD OVER THE HAIRCUTS, page {n + 1}/{len(pages)} (each cut front and 3/4; {how})"
+        out.append(crops(f"{prefix}_p{n + 1:02d}", shots, cols or len(cut_list) * len(views), px, title, samples=samples, use_kit=use_kit, tilt=0 if width < 2 else 8))
     return out
 
 
@@ -1133,6 +1196,19 @@ def main():
         acc = json.load(open(os.environ.get("BL_ACC") or os.path.join(OUT, "accessories.json")))
         use_kit = os.environ.get("BL_NOKIT") != "1"
         accessories_sheets(acc, os.environ.get("BL_PREFIX", "") + ("" if use_kit else "nokit_") + "acc", use_kit=use_kit)
+        return
+    if what == "hatfit":
+        # (dump_layout -- hatfit writes out/hatfit.json; BL_NOKIT=1 as parts; BL_CUTS=a,b and
+        # BL_HATS=a,b the haircuts and pieces to show, BL_ROWS pieces a page, BL_PX a tile)
+        data = json.load(open(os.environ.get("BL_HATFIT") or os.path.join(OUT, "hatfit.json")))
+        use_kit = os.environ.get("BL_NOKIT") != "1" and data.get("kit", True)
+        split = lambda k: [x for x in os.environ.get(k, "").split(",") if x] or None
+        hatfit_sheets(data, os.environ.get("BL_PREFIX", "") + ("hatfit" if use_kit else "nokit_hatfit"), use_kit=use_kit,
+                      cuts=split("BL_CUTS"), hats=split("BL_HATS"), rows=int(os.environ.get("BL_ROWS") or 8),
+                      px=int(os.environ.get("BL_PX") or 170), samples=int(os.environ.get("BL_SAMPLES") or 10),
+                      views=tuple(float(v) for v in os.environ.get("BL_VIEWS", "0,40").split(",")),
+                      width=float(os.environ.get("BL_WIDTH") or 3.0), lift=float(os.environ.get("BL_LIFT") or 0.3),
+                      cols=int(os.environ["BL_COLS"]) if os.environ.get("BL_COLS") else None)
         return
     if what.startswith("people"):
         # (every named person: dump_layout -- people writes out/people.json; BL_NOKIT=1 as parts;
