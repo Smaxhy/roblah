@@ -701,13 +701,14 @@ local function bluntBand(B: any, a0: number, a1: number, n: number, y0: number, 
 		local a = a0 + (i - 0.5) * (a1 - a0) / n
 		local r = headRadius((y0 + y1) / 2)
 		local w = 2 * r * math.sin(math.rad(math.abs(a1 - a0) / n / 2)) + 0.05
-		local top = onHead(a, y0, 0.01)
-		local bot = onHead(a, y1, 0.012)
+		local top = onHead(a, y0, 0.035)
+		local bot = onHead(a, y1, 0.035)
 		local mid = (top + bot) / 2
 		local up = (top - bot).Unit
 		local outward = Vector3.new(math.sin(math.rad(a)), 0, -math.cos(math.rad(a)))
 		local right = up:Cross(outward).Unit
-		local back = right:Cross(up)
+		local back = right:Cross(up) -- (the way out of the head: the panel's face on the line, set off
+		-- the head enough that the forehead's curve between its edges stays under it)
 		B.block("Lock", Vector3.new(w, (top - bot).Magnitude, t), CFrame.fromMatrix(mid - back * (t / 2), right, up, back))
 	end
 end
@@ -783,7 +784,7 @@ hairStyle("mohawk", {
 		shaved(B)
 		-- (the crest: a ridge from the brow to the nape, and spikes along it, flat across the head)
 		B.ell("Crest", Vector3.new(0.42, 0.56, 1.42), CFrame.new(0, 0.7, 0.06) * CFrame.Angles(math.rad(10), 0, 0))
-		for i, s in { { 0.6, -0.44, 0.92, -0.6 }, { 0.74, -0.18, 1.12, -0.24 }, { 0.76, 0.1, 1.14, 0.16 }, { 0.68, 0.38, 1.0, 0.56 }, { 0.42, 0.6, 0.56, 0.88 } } do
+		for i, s in { { 0.58, -0.46, 0.82, -0.66 }, { 0.74, -0.18, 1.12, -0.24 }, { 0.76, 0.1, 1.14, 0.16 }, { 0.68, 0.38, 1.0, 0.56 }, { 0.42, 0.6, 0.56, 0.88 } } do
 			B.tuft("Spike" .. i, Vector3.new(0, s[1], s[2]), Vector3.new(0, s[3], s[4]), Vector3.xAxis, 0.34, 0.2, 1, false)
 		end
 	end,
@@ -867,14 +868,17 @@ hairStyle("hime", {
 		crown(B, { back = Vector3.new(1.38, 1.2, 1.3), backAt = Vector3.new(0, -0.06, 0.1) })
 		-- (cut straight across: the fringe at the brow, the side locks at the cheek, the back at the waist)
 		bluntBand(B, -48, 48, 3, 0.52, 0.265, 0.07)
-		bluntBand(B, -70, -52, 1, 0.42, -0.4, 0.06)
-		bluntBand(B, 52, 70, 1, 0.42, -0.4, 0.06)
-		-- (the fall down the back, rounded over the shoulders, its ends cut straight in three panels)
+		-- (the side locks hang straight past the cheeks to the jaw)
+		for _, s in { -1, 1 } do
+			B.ell("Lock", Vector3.new(0.16, 0.9, 0.36), CFrame.new(s * 0.63, -0.03, -0.16))
+		end
+		-- (the fall down the back, rounded over the head, then hanging straight in three long locks
+		-- round it, their ends level)
 		B.feature("Fall", Vector3.new(1.32, 1.7, 0.34), CFrame.new(0, -0.36, 0.6))
-		for _, a in { 152, 180, 208 } do
-			local r = 0.64
-			local cf = CFrame.new(r * math.sin(math.rad(a)), -0.98, -r * math.cos(math.rad(a))) * CFrame.Angles(0, -math.rad(a), 0)
-			B.block("FallEnd", Vector3.new(0.46, 0.56, 0.16), cf, "HairFall")
+		for _, a in { 150, 180, 210 } do
+			local r = 0.66
+			local cf = CFrame.new(r * math.sin(math.rad(a)), -0.78, -r * math.cos(math.rad(a))) * CFrame.Angles(0, -math.rad(a), 0)
+			B.ell("FallEnd", Vector3.new(0.5, 1.0, 0.24), cf, "HairFall")
 		end
 	end,
 })
@@ -885,14 +889,12 @@ hairStyle("long", {
 		-- (in front of the shoulders, the locks from the temples; behind, the fall down the back, in
 		-- three long locks)
 		for _, s in { -1, 1 } do
-			local root = onHead(s * 64, 0.3, 0.06)
-			local tip = Vector3.new(s * 0.62, -1.05, -0.62)
-			B.wedge("Lock", root, tip, Vector3.new(s * 0.5, 0, -1).Unit, 0.3, 0.08, -s, 0, "HairShell")
+			span(B, "Lock", (onHead(s * 64, 0.3, 0.05)), Vector3.new(s * 0.62, -1.02, -0.58), 0.22, 0.15)
 		end
 		B.feature("Fall", Vector3.new(1.24, 1.9, 0.26), CFrame.new(0, -0.48, 0.66))
 		for i = -1, 1 do
-			B.wedge("FallLock", Vector3.new(i * 0.36, 0.3, 0.7), Vector3.new(i * 0.44, if i == 0 then -1.62 else -1.46, 0.8), Vector3.zAxis, 0.52, 0.09,
-				if i < 0 then 1 else -1, 0, "HairFall")
+			B.wedge("FallLock", Vector3.new(i * 0.34, 0.3, 0.68), Vector3.new(i * 0.48, if i == 0 then -1.62 else -1.46, 0.74 - math.abs(i) * 0.04),
+				Vector3.new(i * 0.6, 0, 1).Unit, 0.52, 0.09, if i < 0 then 1 else -1, 0, "HairFall")
 		end
 	end,
 })
@@ -907,6 +909,7 @@ hairStyle("wavy", {
 		end
 		B.feature("Fall", Vector3.new(1.4, 1.8, 0.36), CFrame.new(0, -0.4, 0.68))
 		for _, s in { -1, 1 } do
+			span(B, "Wave", Vector3.new(s * 0.52, 0.06, 0.52), Vector3.new(s * 0.68, -0.9, 0.5), 0.32, 0.3)
 			B.ball("Curl", 0.5, Vector3.new(s * 0.42, -1.25, 0.7))
 		end
 		B.ball("Curl", 0.46, Vector3.new(0, -1.35, 0.72))
