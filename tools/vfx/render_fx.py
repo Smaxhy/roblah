@@ -22,7 +22,8 @@ the picture where it isn't, then a bloom pass. Good for judging layering, timing
     the bloom's intensity, the exposure as a gain before the tone curve, the ColorCorrection
     punch (contrast, saturation, brightness, tint) after it, the sun's rays as a radial streak
     from above the frame (Roblox draws them only toward the sun), the depth of field as a blur
-    of what lies beyond its focus (the near blur isn't drawn), the fringe as the red and cyan
+    of what lies wholly beyond its focus (a piece reaching into the focus stays sharp; the near
+    blur isn't drawn), the fringe as the red and cyan
     edge bands the game draws. Not drawn: the screen flash overlay, the camera's punch and shake.
 """
 
@@ -235,11 +236,15 @@ def sun_rays(bright, k):
     sx, sy = W * 0.5, -H * 0.15
     acc = np.zeros_like(bright)
     src = Image.fromarray((np.clip(bright, 0, 1) * 255).astype(np.uint8))
-    for i in range(1, 10):
-        sc = 1 + i * 0.035
+    # (many small steps, so the streaks run smooth instead of stacking copies of the bright parts)
+    steps = 40
+    ws = [math.exp(-i / 9) for i in range(1, steps + 1)]
+    norm = 3.6 / sum(ws)
+    for i in range(1, steps + 1):
+        sc = 1 + i * 0.008
         # (a zoom about the sun: output (x, y) samples input sun + (x - sun) / sc)
         im = src.transform((W, H), Image.AFFINE, (1 / sc, 0, sx - sx / sc, 0, 1 / sc, sy - sy / sc), resample=Image.BILINEAR)
-        acc += np.asarray(im, float) / 255 * (0.82 ** i)
+        acc += np.asarray(im, float) / 255 * (ws[i - 1] * norm)
     return acc * k * 0.9
 
 
@@ -303,6 +308,8 @@ def draw_part(cv, cam, pt):
             return None
         depth = float(np.mean([p[2] for p in pts]))
         poly = hull([(p[0], p[1]) for p in pts])
+        # (how near its nearest corner comes: a long pillar reaching into the focus is drawn sharp)
+        return (depth, "part", (poly, pt), float(min(p[2] for p in pts)))
     return (depth, "part", (poly, pt))
 
 
@@ -632,11 +639,17 @@ def render(scene, i, bursts, texmap):
     if post and post.get("enabled") and post.get("focusOn") and float(post.get("far") or 0) > 0.01:
         far_at = float(post.get("focusDistance") or 30) + float(post.get("focusRadius") or 10)
     items.sort(key=lambda x: -x[0])
+    if far_at is not None:
+        # (what lies wholly beyond the focus first, blurred; then the rest, each still far to near)
+        far = [x for x in items if (x[3] if len(x) > 3 else x[0]) >= far_at]
+        items = far + [None] + [x for x in items if (x[3] if len(x) > 3 else x[0]) < far_at]
     blurred = far_at is None
-    for depth, kind, data in items:
-        if not blurred and depth < far_at:
+    for item in items:
+        if item is None:
             cv.blur(2 + float(post["far"]) * 9)
             blurred = True
+            continue
+        depth, kind, data = item[0], item[1], item[2]
         if kind == "part":
             paint_part(cv, data)
         elif kind == "beam":

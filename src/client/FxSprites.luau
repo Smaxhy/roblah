@@ -314,8 +314,14 @@ local function fill(r: any, tex: string, info: any, o: any)
 	r.c1 = o.color1
 	r.rot = o.rot or 0
 	r.spin = o.spin or 0
-	r.bright = o.bright or 1
-	r.brightEnd = o.brightEnd
+	-- (a pale colour is near white already: its glow over 1 is eased, so pale pieces stacked on
+	-- one spot don't wash the picture out on a big screen)
+	local pale = 1 - 0.45 * math.clamp(math.min(r.c0.R, r.c0.G, r.c0.B), 0, 1)
+	local function ease(b: number?): number?
+		return if b and b > 1 then 1 + (b - 1) * pale else b
+	end
+	r.bright = ease(o.bright) or 1
+	r.brightEnd = ease(o.brightEnd)
 	r.frames = o.frames
 	r.shown = false
 	r.gen = (r.gen or 0) + 1
