@@ -70,7 +70,10 @@ local function batchCalls(em: any): any
 			return nil
 		end
 		local attr = Enum.MeshAttribute
-		local _ = attr.Vertex, attr.Face, attr.Normal, attr.UV
+		-- (each one the batch calls take must be there)
+		if attr.Vertex == nil or attr.Face == nil or attr.Normal == nil or attr.UV == nil then
+			return nil
+		end
 		return attr
 	end)
 	return if ok and E then E else nil

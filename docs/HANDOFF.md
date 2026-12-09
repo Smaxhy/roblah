@@ -76,6 +76,7 @@ in [`BITLEVELING.md`](BITLEVELING.md). The ones used most:
 ui_check  live_ui_check  lobby_check  abilities_check  enchant_check  weapons_check  auction_check
 guilds_check  events_check  cinematics_check  dungeon_build_check  dungeon_scale_check  city_scale_check
 raidmode_check  chapters_check  progression_check  party_check  plugin_check  lore_check 60
+kit_runtime_check
 ```
 
 Each runs as `lune run tests/<name>`. `city_check` is for the old City pack and times out; it's not
@@ -231,9 +232,27 @@ it again from the brief below.
 
 In order of what matters most for a real launch.
 
-1. **Publish the meshes and effect textures to Roblox.** Until this happens, the game falls back
-   to the part-built models (the "blocky" look in Studio). Only you can do it, because it needs
-   your Roblox account. Pick one:
+1. **Turn on "Mesh / Image APIs" for the place. Publishing the meshes is now optional.** The
+   Blender meshes ship inside the place with no token and no upload. `Hunter/KitPack` holds all
+   723 meshes as packed Luau: 2.57 MB, 334,627 triangles. Each player's client builds them when
+   it starts (`Hunter/KitFromData`, with EditableMesh). It then dresses everything that player
+   sees (`client/KitDresser`): the intro, title, menus, cutscenes, city, dungeons, Hunters, NPCs,
+   monsters, bosses and weapons. Roblox switches EditableMesh off in published games until
+   **you** switch it on, using either of these:
+   - Creator Dashboard: the game > **Configure > Settings** > **Enable Mesh / Image APIs**.
+   - Studio: **Experience Settings > Security** > **Allow Mesh / Image APIs**.
+
+   Read the Terms of Use that the toggle links to before you turn it on. Without the setting
+   everything stays parts, as before: nothing errors, and the client logs why. The same happens
+   on a device whose editable-memory budget runs out.
+
+   The VFX stream's EditableImage textures need the same toggle. `Config.kitFromData = false`
+   turns this path off.
+
+   Publishing is still better when you can do it. A published kit wins over the data kit. It
+   costs no build time on the client and no client memory budget. The server dresses with it,
+   so boss look pieces wear their meshes too; with the data kit they stay parts. To publish,
+   pick one:
    - **The plugin:** MESH KIT > *Build from data + publish*, pick `tools/blender/out/kit_mesh.json`,
      then again with `world_mesh.json` (unzip `world_mesh.json.gz` first). Then *Ids -> MeshIds*,
      and copy `ServerStorage.MeshIds` over `src/shared/Hunter/MeshIds.luau`. *Effect textures*:
@@ -244,9 +263,13 @@ In order of what matters most for a real launch.
    - **Open Cloud:** give a Claude session an API key through the environment's Network secrets
      (host `apis.roblox.com`, header `x-api-key`; never paste it in chat), and it can run
      `tools/upload_all.sh`.
-   Commit the two id files afterwards. The world kit has 17 new set pieces from the dungeon kinds
-   (446 meshes now), so publish `world_mesh.json` again even if you published it before. The two cloth meshes (`cape_skinned`, `scarf_skinned`) need
-   Studio's Import 3D on `kit.fbx` because they have bones.
+
+   Commit the two id files afterwards. If you published `world_mesh.json` before the dungeon
+   kinds' 17 set pieces were added (446 meshes now), publish it again. The two cloth meshes (`cape_skinned`, `scarf_skinned`)
+   need Studio's Import 3D on `kit.fbx` to publish, because they have bones. The data kit builds
+   them with their bones.
+
+   If you change a mesh in Blender, run `tools/blender/run.sh pack_kit.py` to pack it again.
 2. **The first real play-test in Studio.** Nothing here can run Roblox itself; the code is
    compiled, type-checked and tested on a fake server, but the first true run is yours. If you
    set the place up by hand (not from `build/BitLeveling.rbxlx` or the plugin's install), set

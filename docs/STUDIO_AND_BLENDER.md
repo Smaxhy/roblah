@@ -452,6 +452,76 @@ doesn't already have a kit, the server makes its MeshParts again from those ids 
 has every mesh, with no import. Every route picks up where it left off, and nothing is published
 twice.
 
+**0. With no upload at all: each client builds the meshes itself.** This needs no token and
+no Studio import, and it is how the game runs until the meshes are published.
+
+- **What ships in the place.** `tools/blender/run.sh pack_kit.py` packs `out/kit_mesh.json` and
+  `out/world_mesh.json.gz` into `src/shared/Hunter/KitPack`: 14 generated Luau modules, 2.57 MB
+  for 723 meshes. Each mesh stores:
+  - positions at 16 bits, normals at 8;
+  - the world's UVs, worked out again from world.py's tile rule, or stored where they can't be;
+  - the cloth's bone weights;
+  - indices, deflated and written as text.
+
+  Meshes over their tier's triangle cap are decimated. These are the totals (`--report` lists
+  every mesh):
+
+  | Tier | What | Meshes | Triangles | Packed |
+  |---|---|---|---|---|
+  | 1 | body, shoes, hair | 53 | 46,543 | 0.39 MB |
+  | 2 | clothes, gear, weapons | 76 | 40,610 (from 50,434) | 0.18 MB |
+  | 3 | creatures, bosses | 148 | 106,256 (from 129,392) | 0.83 MB |
+  | 4 | the world kit | 446 | 141,218 (from 147,766) | 1.11 MB |
+
+  `Hunter/KitCodec` unpacks them.
+- **Building.** `Hunter/KitFromData` runs on every client at start. For each mesh it calls
+  `AssetService:CreateEditableMesh()`, fills it with the batch calls (or one call at a time,
+  where those are missing), then turns it into a template MeshPart with
+  `AssetService:CreateMeshPartAsync(Content.fromObject(mesh))`.
+  - It works for 4 ms a frame, in tier order, so bodies and hair come first, then clothes and
+    weapons, creatures, and the world.
+  - In Lune, the character kit takes about 1 s of script over about 150 frames, and the world
+    kit about 1.5 s over about 200 frames. Nobody has timed this on a real device.
+  - The character kit goes to `Hunter/MeshLibrary` after its first tier. The world kit goes to
+    `Hunter/WorldKit` when it is whole.
+  - A published kit wins. If one is already in `ReplicatedStorage` (`BitLevelingMeshKit` or
+    `BitLevelingWorldKit`), nothing is built. If `Hunter/MeshIds` or `MeshAssets` list ids, the
+    client first waits up to 12 s for the server to make that kit. If a published kit arrives
+    later, it takes over and the build stops.
+- **Dressing.** A mesh made this way doesn't replicate. Roblox puts an unusable checkerboard
+  placeholder in place of an Object in a `Content` property. So the server keeps building parts
+  as before, and `client/KitDresser` lays the meshes over what this client sees. For the
+  server's models (Hunters, NPCs, monsters, bosses, weapons, the city, dungeons):
+  - Each covered part keeps its Transparency, which the server owns. It is hidden on this
+    client only, with `LocalTransparencyModifier`.
+  - Its mesh follows it: fades, hit flashes, colour, material and size changes, and the camera
+    fading your own character. When the part goes, its mesh goes with it.
+
+  The client's own scenes are hidden the plain way: the opening, the title and podium, the
+  cutscene extras and every ViewportFrame. A folder marked `ClientScene` counts as one of these
+  scenes. Whatever was built before a tier arrived is dressed when it arrives.
+- **When it stays parts.** It falls back to parts, and nothing errors, in these cases:
+  - EditableMesh isn't allowed;
+  - `CreateEditableMesh` returns nil because the device's editable-memory budget is spent;
+  - the first three MeshParts can't be made;
+  - the data is missing.
+
+  `KitFromData.why()` says why. Meshes already built stay in use.
+- **The setting.** EditableMesh fails in a published game until the owner turns it on, in one
+  of two places:
+  - Creator Dashboard: the game > **Configure > Settings** > **Enable Mesh / Image APIs**.
+  - Studio: **Experience Settings > Security** > **Allow Mesh / Image APIs**.
+
+  Roblox's docs say only that it fails by default in published games, so Studio play-testing
+  should work without it.
+- **Limits.** Boss look pieces that the server built without a kit stay parts (`BossLooks`
+  decides at build time); their bodies are dressed. Every client spends its own memory and
+  start-up time on this. A published kit costs neither.
+
+`tests/kit_runtime_check` covers all of this with a stand-in EditableMesh. To draw before and
+after pictures of the opening, title, a boss's intro and every monster family:
+`KIT_SCENES=out lune run tests/kit_runtime_check`, then `node tools/gui_render/kit_scenes.js out`.
+
 **1. With the plugin** (nothing else running):
 - **MESH KIT > Build from data + publish**, then pick `tools/blender/out/kit_mesh.json`. Do it
   again with `world_mesh.json` (the repo keeps it gzipped: unzip `world_mesh.json.gz` first;
@@ -904,6 +974,7 @@ lune run tests/plugin_check          # needs build/BitLevelingStudio.rbxmx (bash
 lune run tests/cloth_check           # the cloth physics and skinned kit meshes
 python3 tests/bridge_check.py
 lune run tests/live_build_check      # includes the mesh kit dressing every monster, weapon and outfit
+lune run tests/kit_runtime_check     # the kits packed in the place, built on the client, dressing everything
 python3 tests/blender_tools_check.py # the extra Blender tools on small inputs (needs the bpy venv)
 ```
 

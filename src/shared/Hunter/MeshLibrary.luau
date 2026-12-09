@@ -52,6 +52,9 @@
 local MeshLibrary = {}
 
 MeshLibrary.KIT_NAME = "BitLevelingMeshKit"
+-- (set from outside while dressing, or while a kit is built: see the header)
+MeshLibrary.conceal = nil :: ((BasePart, BasePart?) -> ())?
+MeshLibrary.coming = nil :: ((string) -> boolean)?
 
 -- every role the Blender kit makes (tools/blender/kit.py builds one mesh per entry)
 MeshLibrary.ROLES = {
