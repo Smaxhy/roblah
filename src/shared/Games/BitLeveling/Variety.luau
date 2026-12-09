@@ -490,7 +490,7 @@ function Variety.install(pack: any): any
 		local rec = if type(opts.novelty) == "table" then opts.novelty else { lives = {}, ever = "" }
 		local lives = rec.lives or {}
 		local st = { rng = Rng.seed(djb(tostring(life.id) .. ":vary") + 17) }
-		local v: any = { v = 1, twists = {}, people = {}, said = {}, roster = {}, guilds = {} }
+		local v: any = { v = 1, twists = {}, people = {}, said = {}, roster = {}, guilds = {}, born = life.district }
 		life.vary = v
 		v.seen = { c = {}, n = {}, e = if type(rec.ever) == "string" then rec.ever else "" }
 		for i, L in lives do
@@ -1064,7 +1064,7 @@ function Variety.install(pack: any): any
 			r = table.concat(roles, ","),
 			e = life.bornEra,
 			y = tostring(life.bornYear or ""),
-			d = life.district,
+			d = v.born or life.district,
 			o = life.origin,
 		})
 		while #rec.lives > KEEP do

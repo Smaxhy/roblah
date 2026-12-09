@@ -178,7 +178,7 @@ say(string.format("\n== 2. ONE PLAYER: %d players, %d lives in a row each (one p
 local surnames = (pack.surnames and pack.surnames.common) or pack.names.last
 local fresh30, freshMin, freshN = 0, 1, 0
 local npcRep, npcN, sagaRep, sagaN, storyRep, storyN = 0, 0, 0, 0, 0, 0
-local yearRep, originRep, cityRep, beginRep, twistRep, repN = 0, 0, 0, 0, 0, 0
+local yearRep, originRep, cityRep, bornRep, beginRep, twistRep, repN = 0, 0, 0, 0, 0, 0, 0
 local perLife: { { number } } = {}
 local streakExamples = {}
 local repeatedFirst: { [string]: number } = {}
@@ -198,7 +198,7 @@ for p = 1, PLAYERS do
 			table.insert(streakExamples, rec)
 		end
 		if l >= 2 then
-			local prev: any = { cards = {}, npcs = {}, sagas = {}, stories = {}, years = {}, origins = {}, cities = {}, begins = {}, twists = {} }
+			local prev: any = { cards = {}, npcs = {}, sagas = {}, stories = {}, years = {}, origins = {}, cities = {}, born = {}, begins = {}, twists = {} }
 			for k = math.max(1, l - 3), l - 1 do
 				local h = hist[k]
 				for _, c in h.cards do
@@ -216,6 +216,7 @@ for p = 1, PLAYERS do
 				prev.years[h.year] = true
 				prev.origins[h.origin] = true
 				prev.cities[h.district] = true
+				prev.born[h.reveal.district] = true
 				if h.beginning then
 					prev.begins[h.beginning] = true
 				end
@@ -269,6 +270,7 @@ for p = 1, PLAYERS do
 			yearRep += if prev.years[rec.year] then 1 else 0
 			originRep += if prev.origins[rec.origin] then 1 else 0
 			cityRep += if prev.cities[rec.district] then 1 else 0
+			bornRep += if prev.born[rec.reveal.district] then 1 else 0
 			beginRep += if rec.beginning and prev.begins[rec.beginning] then 1 else 0
 			local tw = 0
 			for _, t in rec.twists or {} do
@@ -290,6 +292,7 @@ numbers.streak = {
 	birthYearRepeat = yearRep / math.max(1, repN),
 	originRepeat = originRep / math.max(1, repN),
 	cityRepeat = cityRep / math.max(1, repN),
+	bornCityRepeat = bornRep / math.max(1, repN),
 	beginningRepeat = beginRep / math.max(1, repN),
 	twistRepeat = twistRep / math.max(1, repN),
 }
@@ -326,7 +329,7 @@ do
 end
 say(string.format("  roster NPCs met again (met in the previous 3 lives): %s of meetings", pct(numbers.streak.npcRepeat)))
 say(string.format("  sagas started again: %s;  personal stories started again: %s", pct(numbers.streak.sagaRepeat), pct(numbers.streak.storyRepeat)))
-say(string.format("  same birth year as one of the previous 3: %s;  same family: %s;  same city: %s", pct(numbers.streak.birthYearRepeat), pct(numbers.streak.originRepeat), pct(numbers.streak.cityRepeat)))
+say(string.format("  same birth year as one of the previous 3: %s;  same family: %s;  same birth city: %s;  same city at the end: %s", pct(numbers.streak.birthYearRepeat), pct(numbers.streak.originRepeat), pct(numbers.streak.bornCityRepeat), pct(numbers.streak.cityRepeat)))
 say(string.format("  same beginning: %s;  twists repeated: %s", pct(numbers.streak.beginningRepeat), pct(numbers.streak.twistRepeat)))
 
 -- ══ 3. the first five minutes ═════════════════════════════════════════════

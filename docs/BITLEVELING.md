@@ -2068,11 +2068,14 @@ Each life is dealt its own start and its own world (`Games/BitLeveling/Variety.l
   Museum, Hunter TV, power cuts; a mana-stone boom, an awakening wave, few awakenings, blue mana
   lamps; snowy winters, hot summers, rainy years. They change the Gate odds, the awakening rate,
   the news around canon and the guilds' pull. Canon headlines stay where they are.
-- **The cast:** four made people (a friend, a rival, a mentor, a neighbour) with a name, a look,
+- **The cast:** three made people (of a friend, a rival, a mentor and a neighbour) with a name, a look,
   traits and a goal with a small arc, plus which roster people are this life's mentor, rival and
   friend. Some roster people don't appear at all.
 - **Sagas:** some saga openers are closed this life and some are likelier.
-- **Retellings:** 25 activity scenes have two other tellings.
+- **Retellings:** 35 everyday activity scenes have two to four other tellings; one met in
+  the last 3 lives is rare.
+- **Where and who:** a birth city the player wasn't born in lately (unless the player or the
+  house picks one), and a rolled family that isn't the last life's.
 
 The birth reveal shows the BEGINNING and THIS WORLD in short lines.
 
