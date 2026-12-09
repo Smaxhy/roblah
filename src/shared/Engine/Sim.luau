@@ -666,6 +666,10 @@ function Sim:render(life, text: any, extra): string
 			ctx[k] = v
 		end
 	end
+	-- (pack.variety) the people this life was dealt: {vpPal}, {vpRival}...
+	if pack.variety then
+		pack.variety.tokens(self, life, ctx)
+	end
 	if extra then
 		for k, v in extra do
 			ctx[k] = v
@@ -964,6 +968,15 @@ function Sim:addRelation(life, spec)
 		return known
 	end
 	spec = Party.prepare(self, life, spec)
+	-- (pack.variety) someone this life was dealt at birth (spec.made = their role) brings their
+	-- own name, age, traits and work, and is met once
+	if type(spec) == "table" and spec.made and pack.variety then
+		local had, made = pack.variety.prepare(self, life, spec)
+		if had then
+			return had
+		end
+		spec = made
+	end
 	local kindDef = pack.relationKinds[spec.kind] or {}
 	local first, last
 	if spec.name then
@@ -1000,6 +1013,10 @@ function Sim:addRelation(life, spec)
 	}
 	life.nextRelId += 1
 	table.insert(life.relations, rel)
+	if spec.made then
+		rel.made = spec.made
+		rel.home = spec.home
+	end
 	if kindDef.heir then
 		self:highlight(life, first .. " became part of your family.")
 		self:news(life, life.first .. " took in a child, " .. first .. ".")
@@ -3602,6 +3619,10 @@ function Sim:newLife(opts)
 	if mode and mode.start then
 		self:applyModeStart(life, mode, report)
 	end
+	-- (pack.variety) this life's own world: its beginning, the world's twists, its people
+	if pack.variety and not (mode and mode.start) then
+		pack.variety.atBirth(self, life, opts, report)
+	end
 	self:rollAmbitions(life)
 	return life, report
 end
@@ -4485,6 +4506,10 @@ function Sim:eventWeight(life, event): number
 	if w > 0 and life.stale and life.stale[event.id] and not event.always and not event.story then
 		w *= 0.12
 	end
+	-- (pack.variety) what this player saw in recent lives, and this life's own world
+	if w > 0 and self.pack.variety then
+		w = self.pack.variety.weight(self, life, event, w)
+	end
 	-- (v0.15) this life's own City (fateOf): left alone are the cards that continue something
 	-- (a flag, a story, a chronicle echo), a career's own cards, and the ones always in play
 	if w > 0 and self.pack.fate ~= false and life.id and not event.always and not event.story and not event.fateFree then
@@ -4568,6 +4593,10 @@ function Sim:eligible(life, event): boolean
 		end
 	end
 	if event.story and life.story ~= event.story then
+		return false
+	end
+	-- a card in a group (`group = "<name>"`: ways of telling one moment) comes once a life, as one of them
+	if event.group and life.groups and life.groups[event.group] ~= nil and life.groups[event.group] ~= event.id then
 		return false
 	end
 	if not self:gateOpen(life, event) then
@@ -4990,6 +5019,16 @@ function Sim:advance(life: any, report: any)
 				event = nil
 			end
 		end
+		-- (one of a group came already: two queued the same year don't both show)
+		if event and event.group then
+			local had = life.groups and life.groups[event.group]
+			if had ~= nil and had ~= id then
+				event = nil
+			else
+				life.groups = life.groups or {}
+				life.groups[event.group] = id
+			end
+		end
 		if event and life.gw then
 			HunterWorld.onShow(self, life, event)
 		end
@@ -5205,6 +5244,14 @@ function Sim:ageUp(life: any)
 		if qe and qe.story and qe.story == life.story then
 			count = math.max(1, count - 1)
 			break
+		end
+	end
+	-- a card this life was dealt for this year (`takesSlot`: its beginning, its world, its
+	-- people) comes in place of a random one
+	for _, qid in life.queue do
+		local qe = self.eventsById[qid]
+		if qe and qe.takesSlot and count > 0 then
+			count -= 1
 		end
 	end
 	-- (v0.18) a follow-up of what this life is about comes without a crowd around it

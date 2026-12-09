@@ -431,6 +431,13 @@ function G.claim(sim: any, life: any, inc: any, district: any, far: boolean?)
 	local r = inc.readRank or 1
 	local theme = G.THEMES[inc.theme]
 	local list, ws = buyers(inc, dId, country, gw and gw.lost)
+	-- (Variety.luau) the guilds rising and falling in this life's world buy more, or less
+	local lean = life.vary and life.vary.guilds
+	if lean then
+		for i, g in list do
+			ws[i] *= lean[g.id] or 1
+		end
+	end
 	-- (an auction needs a raid to sell: not a Gate that broke before anyone went in)
 	if not far and #list > 0 and not inc.sought and inc.raidDay and not inc.broke then
 		local p = AUCTION_P[r] + (if inc.odd then 0.85 else 0) + (if theme and theme.rare and r >= 3 then 0.2 else 0)
