@@ -942,7 +942,7 @@ function HunterLive.install(S)
 				local best, bd = nil, if r.dungeon then 70 else 160
 				for _, m in Npcs.monsters do
 					local mr = m.model.PrimaryPart
-					if mr and m.hum.Health > 0 and (r.dungeon == nil or m.dungeon == r.dungeon) then
+					if mr and m.hum.Health > 0 and not m.watcher and (r.dungeon == nil or m.dungeon == r.dungeon) then
 						local d = (mr.Position - root.Position).Magnitude
 						if d < bd then
 							best, bd = m, d
@@ -1584,7 +1584,8 @@ function HunterLive.install(S)
 		-- (a Gate's own say, server/HunterLive/Dungeon: a boss being introduced takes nothing, a
 		-- shielded elite's bubble soaks the blow up)
 		if m.guard then
-			local through, soaked = m.guard(m, amount, crit)
+			-- (whose blow it is: a Double Dungeon's watcher must know who struck it)
+			local through, soaked = m.guard(m, amount, crit, life)
 			amount = through
 			if amount <= 0 then
 				return soaked == true
@@ -2466,7 +2467,7 @@ function HunterLive.install(S)
 				e.step = function(self: any, t: number)
 					local target, td = nil, 80
 					for _, m in Npcs.monsters do
-						local mp = monsterPos(m)
+						local mp = not m.watcher and monsterPos(m)
 						if mp then
 							local d = (mp - self.pos).Magnitude
 							if d < td then
@@ -3226,6 +3227,7 @@ function HunterLive.install(S)
 			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
 			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
 			applyStatus = applyStatus, dungeons = D, arena = Ar, progress = Prog, RANK_DMG = RANK_DMG,
+			worldMode = worldMode,
 		})
 		if okEv then
 			Ev = resEv

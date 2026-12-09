@@ -1529,6 +1529,24 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.cine(d: any)
 		Cinematics.play(d)
 	end
+	-- (a Double Dungeon's room of three rules) its bell rings: { at }; a rule broken: { rule, at }
+	function COMBAT_FX.bell(d: any)
+		local at = typeof(d.at) == "table" and Vector3.new(d.at[1], d.at[2], d.at[3]) or nil
+		if at then
+			sound("bell.hit", at, 1.6)
+			task.delay(0.9, function()
+				sound("bell.chime", at, 1.3)
+			end)
+		end
+		shake = math.max(shake, 0.15)
+	end
+	function COMBAT_FX.ruleBroken(d: any)
+		local at = typeof(d.at) == "table" and Vector3.new(d.at[1], d.at[2], d.at[3]) or nil
+		if at then
+			sound("gate.red", at, 0.8)
+		end
+		shake = math.max(shake, 0.45)
+	end
 	-- a blow that is coming, marked on the floor: { id, shape, at, time, source, radius, inner,
 	-- length, width, angle, dir }
 	function COMBAT_FX.telegraph(d: any)

@@ -952,6 +952,64 @@ do
 	step(5)
 end
 
+-- ── 7b. HIGH-DANGER: the same events, harder ──
+do
+	-- (a High-Danger life walking the city puts the city in High-Danger: init's worldMode())
+	local lifeA = sessA.profile.Data.life
+	local gw = HW.state(lifeA)
+	local was = gw.mode
+	check(E.mode() == "normal" and E.danger() == nil, "a Normal life: the city is Normal, the events as they were")
+	local function breakOf(rank: number): any
+		local site = near(siteB, siteA)
+		E.start("break", { site = site, rank = rank })
+		step(16)
+		return find("break")
+	end
+	place(A, siteA.pos + roblox.Vector3.new(14, 0, 0))
+	local evN = breakOf(2)
+	local wavesN, titleN = evN and evN.waves, evN and evN.title
+	if evN then
+		E.finish(evN, "over")
+	end
+	step(12)
+	gw.mode = "crisis"
+	check(E.mode() == "crisis" and type(E.danger()) == "table", "a High-Danger life walks in: the city is in High-Danger (E.danger)")
+	local Z = E.danger() or {}
+	local evD = breakOf(2)
+	check(evD ~= nil and evD.danger ~= nil and evD.waves == (wavesN or 0) + (Z.breakWaves or 0) and string.find(evD.title, "HIGH%-DANGER") ~= nil and titleN == "DUNGEON BREAK", string.format("a Dungeon Break pours out more waves (%s in Normal, %s in High-Danger) and says so on its banner", tostring(wavesN), tostring(evD and evD.waves)))
+	if evD then
+		-- its keeper, tougher: the same kind, more Health, harder blows
+		local kp = nil
+		for _ = 1, 14 do
+			killAll(evD.inc.monsters)
+			step(2)
+			if evD.keeper then
+				kp = evD.keeper
+				break
+			end
+		end
+		local base = kp and Monsters.DEFS[kp.kind]
+		local floorHp = base and base.hp * E.cfg.breaks.keeperHp * (Z.keeperHp or 1)
+		check(kp ~= nil and base ~= nil and (Z.keeperHp or 1) > 1 and kp.hum.MaxHealth >= floorHp * 0.98 and kp.def.dmg > base.dmg * E.cfg.breaks.keeperDmg * 1.01, string.format("its keeper is tougher: x%.2f Health, x%.2f damage (%s Health)", Z.keeperHp or 0, Z.keeperDmg or 0, tostring(kp and math.floor(kp.hum.MaxHealth))))
+		E.finish(evD, "over")
+		step(12)
+	end
+	-- a world boss: more Health for the same Hunters
+	place(A, siteA.pos + roblox.Vector3.new(30, 0, 0))
+	place(B, siteA.pos + roblox.Vector3.new(-30, 0, 0))
+	local wb = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
+	step(E.cfg.worldBoss.hold + 0.5)
+	local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
+	local normalHp = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
+	check(wb ~= nil and math.abs(wb.hum.MaxHealth - normalHp * (Z.bossHp or 1)) < 1 and (Z.bossHp or 1) > 1, string.format("a world boss rises with more Health (%d in Normal, %d in High-Danger)", normalHp, wb and wb.hum.MaxHealth or -1))
+	if wb then
+		E.finish(wb, "over")
+	end
+	step(6)
+	gw.mode = was
+	check(E.mode() == "normal", "(and back to Normal)")
+end
+
 -- ── 8. nothing left behind ──
 do
 	local stray = 0

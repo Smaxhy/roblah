@@ -515,6 +515,10 @@ return {
 			red = { leakEvery = 14 },
 			patrol = { checkpoints = 4, seconds = 240 },
 			evacuation = { civilians = 5 },
+			-- a High-Danger world (a High-Danger life walking the city): a break's extra waves and
+			-- tougher keeper, a world boss's extra Health. (A walked Gate's own High-Danger numbers:
+			-- server/HunterLive/Dungeon.luau, DANGER.)
+			danger = { breakWaves = 2, keeperHp = 1.5, keeperDmg = 1.25, keeperScale = 1.1, bossHp = 1.5 },
 		},
 	},
 

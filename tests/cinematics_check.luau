@@ -638,6 +638,8 @@ local BOSS_AT = { bossBox.center.X, bossBox.center.Y, bossBox.center.Z }
 local KINDS = {
 	{ "gateEnter", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Sunken Hall", sub = "A flooded crypt", rank = 3 }, "THE SUNKEN HALL", "room", { 0, 3, -40 } },
 	{ "gateEnter (Red)", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Crimson Ward", sub = "Snowfield", rank = 4, red = true }, "SEALED IN", "room", { 0, 3, -40 } },
+	{ "gateEnter (High-Danger)", { fx = "cine", kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "The Sunken Hall", sub = "A flooded crypt", rank = 3, danger = true }, "THE SUNKEN HALL", "room", { 0, 3, -40 } },
+	{ "doorCloses", { fx = "cine", kind = "doorCloses", at = { 0, 8.5, 8 }, look = { 0, 6, -40 }, title = "THE DOOR CLOSES", sub = "The Hollow Below", rank = 3, hold = 3 }, "THE DOOR CLOSES", "room", { 0, 3, -40 } },
 	{ "bossIntro", { fx = "cine", kind = "bossIntro", at = BOSS_AT, look = { 0, 3, 0 }, title = "Kargash", sub = "High Orc Warlord", rank = 3, monster = "warlord", scale = 1, hold = 3.5 }, "KARGASH", "room", BOSS_AT },
 	{ "bossIntro (colossal)", { fx = "cine", kind = "bossIntro", at = { 0, 12, -60 }, look = { 0, 3, 0 }, title = "The Deep One", sub = "Old as the Gate", rank = 5, scale = 3, hold = 4 }, "THE DEEP ONE", "room", { 0, 3, -60 } },
 	{ "midBoss", { fx = "cine", kind = "midBoss", at = BOSS_AT, look = { 0, 3, 0 }, title = "Gate Keeper", sub = "Iron Sentinel", rank = 3, hold = 2.5 }, "GATE KEEPER", "room", BOSS_AT },

@@ -81,6 +81,11 @@ Events.DEFAULTS = {
 	red = { leakEvery = 14, cap = 8, maxSeconds = 160 },
 	patrol = { checkpoints = 4, seconds = 240, reach = 14, bonusXp = 150, bonusMoney = 0.5 },
 	weights = { ["break"] = 30, gateStorm = 25, crystalRain = 25, redAlarm = 12, patrol = 15 },
+	-- HIGH-DANGER (a High-Danger life walking the city: init's worldMode() is "crisis"): a Dungeon
+	-- Break pours out breakWaves more waves and its keeper has keeperHp times the Health and hits
+	-- keeperDmg harder (and stands keeperScale bigger); a world boss rises with bossHp times the
+	-- Health. Normal is as above.
+	danger = { breakWaves = 2, keeperHp = 1.5, keeperDmg = 1.25, keeperScale = 1.1, bossHp = 1.5 },
 }
 
 -- what taking part pays: XP by the event's rank, money (million won) by the Hunter's own rank
@@ -221,6 +226,20 @@ function Events.install(L: any): any
 		return nil
 	end
 	E.inCity, E.cityPlayers, E.near, E.rootOf, E.crowdRank, E.rankOfPlayer = inCity, cityPlayers, near, rootOf, crowdRank, rankOfPlayer
+	-- the world the city is in (init's worldMode: High-Danger when a High-Danger life is on the
+	-- server), and the High-Danger numbers when it is (nil in Normal)
+	function E.mode(): string
+		if type(L.worldMode) == "function" then
+			local ok, m = pcall(L.worldMode)
+			if ok and m == "crisis" then
+				return "crisis"
+			end
+		end
+		return "normal"
+	end
+	function E.danger(): any
+		return if E.mode() == "crisis" then cfg.danger else nil
+	end
 
 	-- ── telling people ──
 	local function send(player: Player, data: any)
@@ -885,20 +904,23 @@ function Events.install(L: any): any
 		m.eventId = ev.id
 		m.boss = true
 		local city = math.max(1, #cityPlayers())
-		local hp = m.hum.MaxHealth * B.keeperHp * (1 + 0.5 * (city - 1))
+		-- (High-Danger: a tougher keeper; ev.danger was fixed when the break began)
+		local dz = ev.danger
+		local keeperScale = B.keeperScale * (if dz then dz.keeperScale or 1 else 1)
+		local hp = m.hum.MaxHealth * B.keeperHp * (1 + 0.5 * (city - 1)) * (if dz then dz.keeperHp or 1 else 1)
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= B.keeperDmg
+		m.def.dmg *= B.keeperDmg * (if dz then dz.keeperDmg or 1 else 1)
 		local hip = m.hum.HipHeight
 		local scaled = pcall(function()
-			m.model:ScaleTo(B.keeperScale)
+			m.model:ScaleTo(keeperScale)
 		end)
 		if scaled and math.abs(m.hum.HipHeight - hip) < 1e-3 then
-			m.hum.HipHeight = hip * B.keeperScale
+			m.hum.HipHeight = hip * keeperScale
 		end
 		m.baseHip = m.hum.HipHeight
-		m.def.size *= B.keeperScale
-		m.def.reach = (m.def.reach or 6) * B.keeperScale
+		m.def.size *= keeperScale
+		m.def.reach = (m.def.reach or 6) * keeperScale
 		if BossLooks and (m.kind or kind) then
 			pcall(BossLooks.apply, m.model, "keeper_" .. tostring(m.kind or kind), { rank = ev.rank })
 		end
@@ -947,7 +969,12 @@ function Events.install(L: any): any
 			ev.wave = 1
 			ev.level = 0
 			local city = #cityPlayers()
-			ev.waves = (B.waves[math.clamp(ev.rank, 1, 6)] or 4) + (if city >= 4 then 1 else 0)
+			-- (High-Danger: more waves, and a tougher keeper at the end of them)
+			ev.danger = E.danger()
+			ev.waves = (B.waves[math.clamp(ev.rank, 1, 6)] or 4) + (if city >= 4 then 1 else 0) + (if ev.danger then ev.danger.breakWaves or 0 else 0)
+			if ev.danger then
+				ev.title = "DUNGEON BREAK  ·  HIGH-DANGER"
+			end
 			ev.nextWave = now + B.waveEvery
 			ev.endsAt = now + B.maxSeconds
 			ev.spawnAt = { inc.pos }
