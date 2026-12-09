@@ -417,6 +417,54 @@ local function trailsOn(model: Instance, duration: number, color: ColorSequence?
 	end)
 end
 
+-- (v-boost) a textured trail along the weapon's tip (TrailTop) over its own Trail, when the
+-- effect textures were built on this client (client/FxTextures): each style's own (a blade a
+-- run of streaks lined up with the cut, a heavy weapon embers that fall, a spell glows, a fist
+-- sparks), in the enchant's colour (or the shine's gold, or the element's), hotter with the
+-- stars; a Shiny drops gold star glints along it too
+local SPRITE_TRAIL = {
+	slash = { tex = "streak", size = 1.1, aspect = 0.32, align = true, velScale = 0.02, life = 0.16, every = 0.014 },
+	smash = { tex = "ember", size = 0.55, shrink = 0.4, life = 0.4, every = 0.022, fall = true },
+	thrust = { tex = "streak", size = 1.4, aspect = 0.2, align = true, velScale = 0.02, life = 0.13, every = 0.012 },
+	shot = { tex = "dot", size = 0.4, life = 0.2, every = 0.03 },
+	throw = { tex = "dot", size = 0.45, life = 0.2, every = 0.03 },
+	spell = { tex = "glow", size = 1.1, life = 0.26, every = 0.02 },
+	gust = { tex = "glow", size = 1.3, life = 0.3, every = 0.02, alpha = 0.6 },
+	heal = { tex = "dot", size = 0.5, life = 0.45, every = 0.03 },
+	punch = { tex = "spark", size = 0.8, life = 0.12, every = 0.02, spin = 300 },
+	lash = { tex = "streak", size = 0.9, aspect = 0.3, align = true, velScale = 0.02, life = 0.2, every = 0.012 },
+	bash = { tex = "glow", size = 1.2, life = 0.2, every = 0.025 },
+}
+WeaponFx.SPRITE_TRAIL = SPRITE_TRAIL
+local function tipOf(model: Instance): Attachment?
+	for _, d in model:GetDescendants() do
+		if d:IsA("Attachment") and d.Name == "TrailTop" then
+			return d
+		end
+	end
+	return nil
+end
+local function spriteTrailOn(model: Instance, style: string, duration: number, color: Color3, stars: number, shiny: boolean): boolean
+	if not CombatFx.spriteTrail then
+		return false
+	end
+	local att = tipOf(model)
+	if not att then
+		return false
+	end
+	local function posOf(): Vector3?
+		return if att.Parent and att.Parent:IsA("BasePart") then attachmentPos(att) else nil
+	end
+	local o = table.clone(SPRITE_TRAIL[style] or SPRITE_TRAIL.slash)
+	o.bright = 2 + 0.45 * stars
+	local ok = CombatFx.spriteTrail(posOf, color, duration, o)
+	if ok and shiny then
+		CombatFx.spriteTrail(posOf, GOLD, duration, { tex = "star", size = 0.7, shrink = 0.1, life = 0.35, every = 0.05, spin = 260, bright = 3 })
+	end
+	return ok
+end
+WeaponFx.spriteTrailOn = spriteTrailOn
+
 -- ── the styles ─────────────────────────────────────────────────────────────
 -- s: { parent, root (CFrame), origin, dir, right, up, target, reach, scale, element, pal,
 --      stars, shiny, family, tip, base, focus, heavy, combo }
@@ -547,6 +595,14 @@ local function projectile(s, from: Vector3, to: Vector3, size: Vector3, speed: n
 	end
 	tween(bolt, t, { CFrame = CFrame.new(to) * (endCf - endCf.Position) }, nil, Enum.EasingStyle.Linear)
 	Debris:AddItem(bolt, t + 0.4)
+	-- (v-boost) a textured trail behind it (glows, and streaks lined up with its flight)
+	if CombatFx.spriteTrail then
+		local function posOf(): Vector3?
+			return if bolt.Parent and bolt.Transparency < 1 then bolt.Position else nil
+		end
+		pcall(CombatFx.spriteTrail, posOf, if s.shiny then GOLD else s.pal.color, t, { tex = "glow", size = L * 1.4, life = 0.18, every = 0.016, bright = 2.2 + s.stars * 0.3 })
+		pcall(CombatFx.spriteTrail, posOf, s.pal.light, t, { tex = "streak", size = L * 2, aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 2.8 })
+	end
 	task.delay(t, function()
 		bolt.Transparency = 1
 		for _, c in bolt:GetChildren() do
@@ -715,6 +771,16 @@ local function flair(s)
 	local floorY = s.root.Position.Y - 2.9
 	-- the glint: a white-hot spark on the edge, a blink of the colour
 	CombatFx.coreFlash(edge, color, (0.35 + 0.12 * s.stars) * s.scale, 0.1)
+	-- (v-boost) and as textured sprites: a star of light on the edge (bigger with the stars),
+	-- gold stars turning off a Shiny
+	local S = CombatFx._sprites and CombatFx._sprites()
+	if S then
+		local hot = if CombatFx.high() then 3 else 1.6
+		S.emit("spark", { at = edge, life = 0.2, size = { { 0, (0.9 + 0.4 * s.stars) * s.scale }, { 1, 0.2 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = Color3.new(1, 1, 1):Lerp(color, 0.3), bright = hot, rot = math.random() * 90, spin = 240 })
+		if s.shiny then
+			S.burst("star", edge, if CombatFx.high() then 4 else 2, { speed = { 1, 3 }, drag = 1.5, size = { { 0, 0.8 }, { 1, 0.15 } }, lifeRange = { 0.35, 0.6 }, rot = "random", spin = { 150, 320 }, alpha = { { 0, 1 }, { 1, 0 } }, color = GOLD, bright = hot })
+		end
+	end
 	-- ★★ and ★★★: needles of light thrown off the swing; shine: gold motes and a gold spark
 	if s.stars >= 2 then
 		CombatFx.needles(front, color, 2 + s.stars * 2, { dir = s.dir, spread = 0.7, len = 0.9 * s.scale, speed = 3 * s.scale, width = 0.07, dur = 0.18 })
@@ -788,6 +854,7 @@ function WeaponFx.swing(model: Model, opts: any?)
 	local ench = model:GetAttribute("WeaponEnchantColor")
 	local trailColor = if typeof(ench) == "Color3" then ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1):Lerp(pal.light, 0.5)), ColorSequenceKeypoint.new(0.45, pal.color), ColorSequenceKeypoint.new(1, ench) }) else nil
 	trailsOn(model, opts.duration or DURATION[style] or 0.3, trailColor)
+	pcall(spriteTrailOn, model, style, opts.duration or DURATION[style] or 0.3, if typeof(ench) == "Color3" then ench elseif shiny then GOLD else pal.color, math.clamp(stars, 1, 3), shiny)
 	local combo = tonumber(opts.combo)
 	local step = if combo then ((math.max(1, math.floor(combo)) - 1) % 4) + 1 else nil
 	local s = {
@@ -980,6 +1047,19 @@ function WeaponFx.equip(model: Model, opts: any?)
 	CombatFx.flash(at, pal.light, 1.3)
 	CombatFx.emitAt("star", CFrame.new(at), 1, color, 0.6)
 	burst(parent, at, element, 10, 0.9, if shiny then GOLD else nil)
+	-- (v-boost) star glints running along the weapon as it comes to hand (textured sprites)
+	local S = CombatFx._sprites and CombatFx._sprites()
+	if S then
+		local hot = if CombatFx.high() then 3 else 1.6
+		local stars = math.clamp(tonumber(model:GetAttribute("WeaponStars")) or 1, 1, 3)
+		for i = 1, math.min(#pieces, 2 + stars + (if shiny then 2 else 0)) do
+			local pp = pieces[i].Position + Vector3.new((math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4, (math.random() - 0.5) * 0.4)
+			S.emit("star", { at = pp, delay = (i - 1) * 0.06, life = 0.4, size = { { 0, 0.1 }, { 0.3, 0.9 + 0.2 * stars }, { 1, 0.1 } }, alpha = { { 0, 1 }, { 1, 0.2 } }, color = if shiny then GOLD else Color3.new(1, 1, 1):Lerp(color, 0.35), bright = hot, rot = math.random() * 90, spin = 200 })
+		end
+		if CombatFx.glowAt then
+			CombatFx.glowAt(at, color, 3, 0.4)
+		end
+	end
 	if not (opts and opts.sound == false) then
 		sfx("weapon", WeaponFx.familyOf(model), "equip", at)
 		if shiny then

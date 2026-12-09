@@ -529,7 +529,7 @@ for _ = 1, 30 do
 	end
 end
 local c = CombatFx.counts()
-check(c.banks <= 64 and c.lights <= 8 and c.parts <= CombatFx.PART_CAP, string.format("however much plays, the pools hold (%d emitter banks, %d lights, %d parts out)", c.banks, c.lights, c.parts))
+check(c.banks <= 64 and c.lights <= CombatFx.LIGHT_CAP and c.parts <= CombatFx.partCap() and (c.spots or 0) <= CombatFx.SPOT_CAP, string.format("however much plays, the pools hold (%d emitter banks, %d lights, %d spot lights, %d parts out of %d, tier %s)", c.banks, c.lights, c.spots or 0, c.parts, CombatFx.partCap(), tostring(c.tier)))
 runJobs()
 c = CombatFx.counts()
 check(c.parts == 0 and c.rigsBusy == 0, string.format("everything borrowed goes back (%d parts out, %d rigs busy)", c.parts, c.rigsBusy))

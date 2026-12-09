@@ -1120,6 +1120,7 @@ local function own()
 	if ensureLens() then
 		lens.grade.Enabled = true
 	end
+	pcall(function() require(script.Parent:FindFirstChild("PostFx") :: any).cutscene(true) end) -- (v-boost) the PC tier's picture
 end
 -- give them back
 local function release()
@@ -1152,6 +1153,7 @@ local function release()
 		maybeHide()
 	end
 	lensOff()
+	pcall(function() require(script.Parent:FindFirstChild("PostFx") :: any).cutscene(false) end) -- (v-boost)
 	return o
 end
 

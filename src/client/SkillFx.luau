@@ -430,6 +430,15 @@ local function projectile(a: Vector3, b: Vector3, color: Color3, glow: Color3, s
 	emitter(p, { tex = GLOW, color = glow, light = 1, bright = 3, rate = 30, locked = true, speed = { 0, 0 }, life = { 0.08, 0.12 }, size = NumberSequence.new(size * 2.4, size * 2.8), transp = NumberSequence.new(0.4, 1) })
 	emitter(p, { tex = (o :: any).tex or SPARKLE, color = glow, rate = (o :: any).rate or 50, size = size * 0.7, life = { 0.2, 0.45 }, speed = { 0, 2 }, locked = false })
 	tween(p, t, { CFrame = CFrame.lookAt(b, b + (b - a).Unit) * ((o :: any).spin or CFrame.identity) }, Enum.EasingStyle.Linear)
+	-- (v-boost) a textured trail behind it when the effect textures were built on this client:
+	-- glows in its colour and streaks lined up with its flight (client/FxSprites)
+	if CombatFx.spriteTrail then
+		local function posOf(): Vector3?
+			return if p.Parent and p.Transparency < 1 then p.Position else nil
+		end
+		pcall(CombatFx.spriteTrail, posOf, glow, t, { tex = "glow", size = size * 2.6, life = 0.2, every = 0.016, bright = 2.6, color1 = color })
+		pcall(CombatFx.spriteTrail, posOf, WHITE:Lerp(glow, 0.4), t, { tex = "streak", size = math.max(1, size * 3), aspect = 0.25, align = true, velScale = 0.03, life = 0.12, every = 0.02, bright = 3 })
+	end
 	task.delay(t, function()
 		p.Transparency = 1
 		for _, c in p:GetChildren() do

@@ -12,6 +12,20 @@
 		                   a boss's telegraphs filling, an S-rank ultimate, the combo's tenth hit
 		procs              the eight weapon-buff procs (burst, chain, slash, mark, heal, shield,
 		                   execute, echo), each in an element
+		ultimate           your own S-rank ultimates through their beats, with the PC tier's
+		                   post-processing (client/PostFx) as it stands at each instant
+	Options (v-boost):
+		--phone            a phone (touch, no keyboard): CombatFx's "low" tier
+		--pc               a PC at a high graphics level: the "high" tier (the default: as the
+		                   device reads, a PC at full graphics)
+		--published        draw the particles with the generated textures as if their ids were
+		                   published (Hunter/VfxAssets); without it, as the game ships today: Roblox's
+		                   own particle textures, and the textures built at run time
+		                   (client/FxTextures, with AssetService stubbed to allow EditableImage)
+		--tag=NAME         write flash_<page>_<NAME>_dump.json (render: flash_<page>_<NAME>)
+		--root=DIR         load src/ from another checkout (an older commit, for "before" sheets)
+	The dump also carries the textured sprites and planes (client/FxSprites.live), the
+	post-processing's state (client/PostFx.state) and CombatFx.counts() at the instant.
 	Like tools/vfx/fx_sheet.luau (whose harness this is), it plays each moment through the real
 	client code (CombatFx, SkillFx, WeaponFx, MonsterAnim, CombatWorld) on @lune/roblox instances,
 	runs the clock to the chosen instant and dumps what is on screen; render_fx.py draws it.
@@ -20,7 +34,30 @@
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
+local process = require("@lune/process")
 local Loader = require("../../tests/loader")
+
+-- (v-boost) the options
+local OPT = { phone = false, pc = false, published = false, tag = nil :: string?, root = "" }
+local wantPages = {}
+for _, a in process.args do
+	if a == "--phone" then
+		OPT.phone = true
+	elseif a == "--pc" then
+		OPT.pc = true
+	elseif a == "--published" then
+		OPT.published = true
+	elseif string.sub(a, 1, 6) == "--tag=" then
+		OPT.tag = string.sub(a, 7)
+	elseif string.sub(a, 1, 7) == "--root=" then
+		OPT.root = string.sub(a, 8)
+		if OPT.root ~= "" and string.sub(OPT.root, -1) ~= "/" then
+			OPT.root ..= "/"
+		end
+	elseif string.sub(a, 1, 2) ~= "--" then
+		wantPages[a] = true
+	end
+end
 
 local REAL = setmetatable({}, { __mode = "k" })
 local function unwrap(v)
@@ -154,13 +191,27 @@ local workspace = roblox.Instance.new("Folder")
 workspace.Name = "Workspace"
 local camera = roblox.Instance.new("Camera")
 camera.Parent = workspace
-local lighting = roblox.Instance.new("Folder")
-local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+local okL, lighting = pcall(roblox.Instance.new, "Lighting")
+if not okL then
+	lighting = roblox.Instance.new("Folder")
+end
+lighting.Name = "Lighting"
+local shared = Loader.preload(Loader.node(OPT.root .. "src/shared", "LifeSim", nil))
+-- (v-boost) EditableImage allowed, as on a place with the setting on: the textures build
+local function editableImage(size)
+	return { Size = size, WritePixelsBuffer = function() end, Destroy = function() end }
+end
+local AssetService = { CreateEditableImage = function(_, o)
+	return editableImage(o.Size)
+end }
 Loader.globals = {
 	Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
 	CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
 	NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
 	ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+	Content = { fromObject = function(o)
+		return { object = o }
+	end },
 	TweenInfo = { new = function(t, _s, _d, _r, _rev, delay)
 		return { t = t or 1, delay = delay or 0 }
 	end },
@@ -189,6 +240,17 @@ Loader.globals = {
 			end })
 		elseif name == "Lighting" then
 			return wrap(lighting)
+		elseif name == "AssetService" then
+			return AssetService
+		elseif name == "UserInputService" then
+			return setmetatable({}, { __index = function(_, k)
+				if k == "TouchEnabled" then
+					return OPT.phone
+				elseif k == "KeyboardEnabled" then
+					return not OPT.phone
+				end
+				return nil
+			end })
 		elseif name == "ReplicatedStorage" then
 			return { WaitForChild = function()
 				return shared
@@ -217,7 +279,16 @@ Loader.globals = {
 		return {}
 	end },
 }
-local client = Loader.preload(Loader.node("src/client", "Client", nil))
+local client = Loader.preload(Loader.node(OPT.root .. "src/client", "Client", nil))
+-- (a module an older checkout may not have)
+local function optional(name: string): any
+	local node = client:FindFirstChild(name)
+	if not node then
+		return nil
+	end
+	local ok, m = pcall(Loader.require, node)
+	return if ok then m else nil
+end
 local CombatFx = Loader.require(client.CombatFx)
 local WeaponFx = Loader.require(client.WeaponFx)
 local SkillFx = Loader.require(client.SkillFx)
@@ -225,9 +296,9 @@ local CombatWorld = Loader.require(client.CombatWorld)
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
 local Abilities = Loader.require(shared.Hunter.Abilities)
 local VfxAssets = Loader.require(shared.Hunter.VfxAssets)
--- (drawn as they'll look once the textures are published)
+-- (--published: drawn as they'll look once the textures are published)
 local texmap = {}
-do
+if OPT.published then
 	local names = {}
 	for k in VfxAssets.textures do
 		table.insert(names, k)
@@ -301,13 +372,42 @@ local function dump(folders, tag)
 			end
 		end
 	end
-	return { tag = tag, parts = parts, beams = beams, now = now }
+	-- (v-boost) the textured layer, the picture's post-processing, the counts
+	local out: any = { tag = tag, parts = parts, beams = beams, now = now }
+	local FxSprites = optional("FxSprites")
+	if FxSprites and FxSprites.live then
+		local ok, live = pcall(FxSprites.live)
+		out.sprites = if ok then live else nil
+	end
+	local PostFx = optional("PostFx")
+	if PostFx and PostFx.state then
+		local ok, st = pcall(PostFx.state)
+		out.post = if ok then st else nil
+	end
+	local okC, c = pcall(CombatFx.counts)
+	out.counts = if okC then c else nil
+	return out
 end
 
 local fxRoot = roblox.Instance.new("Folder")
 fxRoot.Name = "Fx"
 fxRoot.Parent = workspace
+-- (v-boost) the tier: a phone, or a PC at a high graphics level
+if OPT.phone then
+	CombatFx.forceTier = "low"
+elseif OPT.pc then
+	CombatFx.forceTier = "high"
+end
+pcall(CombatFx.refresh)
 CombatFx.init({ root = wrap(fxRoot), me = 1 })
+do
+	local T = optional("FxTextures")
+	if T and T.status then
+		local st = T.status()
+		print(string.format("textures built at run time: %s, %d (%d bytes)%s", st.state, st.built, st.bytes, if OPT.published then "; particles drawn as if published" else ""))
+	end
+	print(string.format("tier: %s", if CombatFx.tier then CombatFx.tier() else (if OPT.phone then "phone" else "pc")))
+end
 CombatWorld.init({ root = wrap(fxRoot) })
 local casterModel: any = nil
 SkillFx.init({ root = wrap(fxRoot), me = 1, shake = function() end, sound = function()
@@ -337,8 +437,6 @@ end
 local Enum = roblox.Enum
 local V = roblox.Vector3.new
 local C3 = roblox.Color3.fromRGB
-local process = require("@lune/process")
-
 -- ── where things stand ──
 local CASTER = V(0, 3, 10)
 local TARGET = V(0, 3, -8)
@@ -547,11 +645,37 @@ for _, pr in { { "burst", "fire" }, { "chain", "lightning" }, { "slash", "wind" 
 	end, { { 10, 8, 10 }, { 0, 2, 0 } } })
 end
 
-local want = {}
-for _, a in process.args do
-	want[a] = true
+-- (v-boost) your own S-rank ultimates through their beats: the post-processing as it stands
+local function ult(id: string, label: string): any
+	local ab = Abilities.byId[id]
+	local at, wait = landsAt(id)
+	return { string.format("%s (%s, S) lands", label, ab.element), wait + 0.1, function()
+		local m = message(id)
+		m.slot = "G"
+		m.tier = 6
+		SkillFx.play(m)
+	end, camOn(at, farFor(ab) * 1.2) }
 end
-local ORDER = { "moves_a", "moves_b", "shapes", "weapons", "hits", "procs" }
+PAGES.ultimate = { cols = 4, w = 420, h = 280, scenes = {
+	{ "Inferno (fire, G): the blow lands", 0.1, function()
+		SkillFx.play({ fx = "ability", ability = "inferno", element = "fire", tier = 6, slot = "G", player = 1, at = { 0, 3, 0 }, dir = { 0, 0, -1 }, floor = 0, targets = { { 6, 3, -4 }, { -5, 3, 3 } } })
+	end, { { 18, 14, 20 }, { 0, 1, 0 } } },
+	{ "Inferno: 0.15 s", 0.15, function()
+		SkillFx.play({ fx = "ability", ability = "inferno", element = "fire", tier = 6, slot = "G", player = 1, at = { 0, 3, 0 }, dir = { 0, 0, -1 }, floor = 0, targets = { { 6, 3, -4 }, { -5, 3, 3 } } })
+	end, { { 18, 14, 20 }, { 0, 1, 0 } } },
+	{ "Inferno: 0.35 s", 0.35, function()
+		SkillFx.play({ fx = "ability", ability = "inferno", element = "fire", tier = 6, slot = "G", player = 1, at = { 0, 3, 0 }, dir = { 0, 0, -1 }, floor = 0, targets = { { 6, 3, -4 }, { -5, 3, 3 } } })
+	end, { { 18, 14, 20 }, { 0, 1, 0 } } },
+	{ "Inferno: 0.8 s (settling)", 0.8, function()
+		SkillFx.play({ fx = "ability", ability = "inferno", element = "fire", tier = 6, slot = "G", player = 1, at = { 0, 3, 0 }, dir = { 0, 0, -1 }, floor = 0, targets = { { 6, 3, -4 }, { -5, 3, 3 } } })
+	end, { { 18, 14, 20 }, { 0, 1, 0 } } },
+	ult("heavens_bolt", "Heaven's bolt"),
+	ult("pillar_of_light", "Pillar of light"),
+	ult("cataclysm", "Cataclysm"),
+	ult("collapse", "Collapse"),
+} }
+local want = wantPages
+local ORDER = { "moves_a", "moves_b", "shapes", "weapons", "hits", "procs", "ultimate" }
 for _, pageName in ORDER do
 	if next(want) ~= nil and not want[pageName] then
 		continue
@@ -562,7 +686,7 @@ for _, pageName in ORDER do
 	for i, s in page.scenes do
 		scene = i
 		for _, c in fxRoot:GetChildren() do
-			if c.Name ~= "CombatFxPool" then
+			if c.Name ~= "CombatFxPool" and c.Name ~= "FxSprites" then
 				c:Destroy()
 			end
 		end
@@ -580,6 +704,11 @@ for _, pageName in ORDER do
 		now = 0
 		casterModel = nil
 		local mark = #bursts
+		-- (the camera where the panel looks from: rings and sprites face it)
+		do
+			local cm = s[4] or { { 9, 7, 11 }, { 0, 2.5, 0 } }
+			camera.CFrame = roblox.CFrame.lookAt(roblox.Vector3.new(cm[1][1], cm[1][2], cm[1][3]), roblox.Vector3.new(cm[2][1], cm[2][2], cm[2][3]))
+		end
 		local ok, err = pcall(s[3])
 		if not ok then
 			print("  (" .. s[1] .. ": " .. tostring(err) .. ")")
@@ -590,10 +719,10 @@ for _, pageName in ORDER do
 		d.cam = s[4] or { { 9, 7, 11 }, { 0, 2.5, 0 } }
 		d.missing = not ok or nil
 		out.scenes[i] = d
-		print(string.format("%-8s %-58s %3d parts %3d beams %3d bursts", pageName, string.sub(s[1], 1, 58), #d.parts, #d.beams, #bursts - mark))
+		print(string.format("%-8s %-58s %3d parts %3d beams %3d bursts %3d sprites%s", pageName, string.sub(s[1], 1, 58), #d.parts, #d.beams, #bursts - mark, if d.sprites then #d.sprites else 0, if d.post and d.post.enabled then string.format("  post: punch %.2f rays %.2f exposure %.2f focus %s", d.post.punch or 0, d.post.rays or 0, d.post.exposure or 0, tostring(d.post.focusOn)) else ""))
 	end
 	fs.writeDir("tools/vfx/shots")
-	local path = "tools/vfx/shots/flash_" .. pageName .. "_dump.json"
+	local path = "tools/vfx/shots/flash_" .. pageName .. (if OPT.tag then "_" .. OPT.tag else "") .. "_dump.json"
 	fs.writeFile(path, serde.encode("json", out))
 	print(path)
 end

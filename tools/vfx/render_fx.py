@@ -12,6 +12,18 @@ particle burst is re-simulated from its emitter's own numbers (speed, spread, dr
 lifetime, size/colour/transparency curves, orientation, flipbook) to the dumped instant and
 drawn with the generated textures (tools/vfx/out): additive where LightEmission is high, over
 the picture where it isn't, then a bloom pass. Good for judging layering, timing and colour.
+
+(v-boost) A dump from tools/vfx/flash_sheet.luau also carries:
+  - the textured sprites and planes (client/FxSprites.live): drawn with the textures as the game
+    builds them at run time (decoded from Hunter/FxTexturePack, tools/vfx/pack_textures.py, so
+    with the pack's quantising), sprites camera-facing, planes as perspective quads seen only
+    from their front, alpha-blended, their Brightness over 1 drawn as light that blooms
+  - the PC tier's post-processing (client/PostFx.state), approximated: the bloom pass scaled by
+    the bloom's intensity, the exposure as a gain before the tone curve, the ColorCorrection
+    punch (contrast, saturation, brightness, tint) after it, the sun's rays as a radial streak
+    from above the frame (Roblox draws them only toward the sun), the depth of field as a blur
+    of what lies beyond its focus (the near blur isn't drawn), the fringe as the red and cyan
+    edge bands the game draws. Not drawn: the screen flash overlay, the camera's punch and shake.
 """
 
 import json, math, os, random
@@ -30,6 +42,27 @@ BUILTIN = {
 }
 FLIP = {"smoke", "fire", "explosion"}
 _tex = {}
+_pack = None
+
+
+def pack_texture(name):
+    """a texture as the game builds it at run time (Hunter/FxTexturePack), else the PNG"""
+    global _pack
+    if _pack is None:
+        try:
+            import sys
+            sys.path.insert(0, HERE)
+            import pack_textures as PT
+            tex, data = PT.read_pack()
+            _pack = (tex, data, PT.decode)
+        except Exception as err:  # (an older checkout: the PNGs)
+            print("pack not read:", err)
+            _pack = ({}, {}, None)
+    key = "pack:" + name
+    if key not in _tex:
+        tex, data, dec = _pack
+        _tex[key] = dec(tex[name], data[name]) if dec and name in tex and name in data else texture(name)
+    return _tex[key]
 
 
 def texture(name):
@@ -104,6 +137,40 @@ class Canvas:
         base = np.array([0.05, 0.05, 0.08]) * (1 - y[..., None] * 0.4) + np.array([0.02, 0.02, 0.03]) * y[..., None]
         self.rgb = np.repeat(base, W, axis=1)
         self.glow = np.zeros((H, W, 3))
+        self.post = None
+
+    def lit(self, img, x0, y0, alpha, tint, bright):
+        """an ImageLabel over the picture: alpha-blended, its colour times its Brightness (over 1
+        is light the bloom catches)"""
+        a = np.asarray(img, float) / 255
+        h, w = a.shape[:2]
+        x1, y1 = x0 + w, y0 + h
+        cx0, cy0, cx1, cy1 = max(0, x0), max(0, y0), min(W, x1), min(H, y1)
+        if cx0 >= cx1 or cy0 >= cy1:
+            return
+        sub = a[cy0 - y0:cy1 - y0, cx0 - x0:cx1 - x0]
+        col = sub[..., :3] * np.array(tint) * bright
+        al = np.clip(sub[..., 3:4] * alpha, 0, 1)
+        reg = self.rgb[cy0:cy1, cx0:cx1]
+        self.rgb[cy0:cy1, cx0:cx1] = reg * (1 - al) + col * al
+        if bright > 1:
+            self.glow[cy0:cy1, cx0:cx1] += col * al * min(1.0, (bright - 1) * 0.6)
+
+    def blur(self, r):
+        """a gaussian blur of the picture so far (float, separable)"""
+        if r < 0.5:
+            return
+        k = np.arange(-int(r * 3), int(r * 3) + 1)
+        g = np.exp(-(k / r) ** 2 / 2)
+        g /= g.sum()
+        for attr in ("rgb", "glow"):
+            arr = getattr(self, attr)
+            pad = len(k) // 2
+            a = np.pad(arr, ((pad, pad), (0, 0), (0, 0)), mode="edge")
+            a = sum(g[i] * a[i:i + arr.shape[0]] for i in range(len(k)))
+            a = np.pad(a, ((0, 0), (pad, pad), (0, 0)), mode="edge")
+            a = sum(g[i] * a[:, i:i + arr.shape[1]] for i in range(len(k)))
+            setattr(self, attr, a)
 
     def over(self, img, x0, y0, alpha_scale=1.0, tint=(1, 1, 1)):
         a = np.asarray(img, float) / 255
@@ -131,13 +198,63 @@ class Canvas:
         self.glow[cy0:cy1, cx0:cx1] += light * glow
 
     def image(self):
+        post = self.post if (self.post and self.post.get("enabled")) else None
+        gain = 1.0
+        if post and post.get("bloom") and post["bloom"].get("intensity") is not None:
+            # (the bloom leaning in: the place's own pass, scaled by how far its intensity rose)
+            gain = float(np.clip(1 + (post["bloom"]["intensity"] - 0.4) * 0.6, 1, 2.2))
         g = Image.fromarray((np.clip(self.glow / 2, 0, 1) * 255).astype(np.uint8))
         big = np.asarray(g.filter(ImageFilter.GaussianBlur(10)), float) / 255 * 2
         small = np.asarray(g.filter(ImageFilter.GaussianBlur(3)), float) / 255 * 2
-        out = self.rgb + big * 0.9 + small * 0.6
+        out = self.rgb + (big * 0.9 + small * 0.6) * gain
+        if post:
+            out = out * (2 ** float(post.get("exposure") or 0))
+            rays = float(post.get("rays") or 0)
+            if rays > 0.01:
+                out = out + sun_rays(np.clip(out - 0.9, 0, None), rays)
         # a soft tone curve so bright stacks roll off instead of clipping
         out = 1 - np.exp(-out * 1.15)
+        if post and post.get("punchOn"):
+            # (ColorCorrection: brightness added, contrast round the middle, saturation, tint)
+            con, sat = float(post.get("contrast") or 0), float(post.get("saturation") or 0)
+            bri = 0.04 * float(post.get("punch") or 0)
+            tint = np.array(post.get("tint") or [1, 1, 1])
+            out = out + bri
+            out = (out - 0.5) * (1 + con) + 0.5
+            luma = out @ np.array([0.299, 0.587, 0.114])
+            out = luma[..., None] + (out - luma[..., None]) * (1 + sat)
+            out = out * tint
+        out = np.clip(out, 0, 1)
+        if post and float(post.get("fringe") or 0) > 0:
+            out = fringe(out, float(post["fringe"]))
         return Image.fromarray((np.clip(out, 0, 1) * 255).astype(np.uint8))
+
+
+def sun_rays(bright, k):
+    """light streaming from a sun above the frame (a radial zoom blur of what's bright)"""
+    sx, sy = W * 0.5, -H * 0.15
+    acc = np.zeros_like(bright)
+    src = Image.fromarray((np.clip(bright, 0, 1) * 255).astype(np.uint8))
+    for i in range(1, 10):
+        sc = 1 + i * 0.035
+        # (a zoom about the sun: output (x, y) samples input sun + (x - sun) / sc)
+        im = src.transform((W, H), Image.AFFINE, (1 / sc, 0, sx - sx / sc, 0, 1 / sc, sy - sy / sc), resample=Image.BILINEAR)
+        acc += np.asarray(im, float) / 255 * (0.82 ** i)
+    return acc * k * 0.9
+
+
+def fringe(out, f):
+    """the impact frame's red and cyan edge bands (client/PostFx's FxFringe)"""
+    a = min(0.55, f * 0.55)
+    bw = int(W * 0.14)
+    ramp = np.linspace(1, 0, bw)[None, :, None] * a
+    red, cyan = np.array([1.0, 0.16, 0.24]), np.array([0.16, 0.86, 1.0])
+    out = out.copy()
+    off = int(-0.01 * f * W)
+    l0 = max(0, off)
+    out[:, l0:l0 + bw] = out[:, l0:l0 + bw] * (1 - ramp[:, :out[:, l0:l0 + bw].shape[1]]) + red * ramp[:, :out[:, l0:l0 + bw].shape[1]]
+    out[:, W - bw:] = out[:, W - bw:] * (1 - ramp[:, ::-1]) + cyan * ramp[:, ::-1]
+    return out
 
 
 def floor(cv, cam):
@@ -380,6 +497,103 @@ def paint_particle(cv, cam, item):
         cv.over(img, x0, y0, alpha_scale=alpha, tint=col)
 
 
+def sprite_items(cam, sp):
+    """(v-boost) a textured sprite or plane (client/FxSprites.live) as a draw item"""
+    if sp.get("alpha", 0) <= 0.01 or sp.get("size", 0) <= 0.01:
+        return []
+    if sp["kind"] == "sprite":
+        if _holes(sp.get("pos")):
+            return []
+        q = cam.project(sp["pos"])
+        if not q:
+            return []
+        return [(q[2], "sprite", (q, sp))]
+    if _holes(sp.get("cf")):
+        return []
+    pos, rot = cf_parts(sp["cf"])
+    look = -rot[:, 2]
+    if (cam.eye - pos) @ look <= 0:
+        return []  # (a SurfaceGui shows on its front only)
+    X, Y = rot[:, 0], rot[:, 1]
+    w, h = sp["size"] * sp.get("aspect", 1), sp["size"]
+    corners = [pos + X * w / 2 + Y * h / 2, pos - X * w / 2 + Y * h / 2, pos - X * w / 2 - Y * h / 2, pos + X * w / 2 - Y * h / 2]
+    qs = [cam.project(c) for c in corners]
+    if any(q is None for q in qs):
+        return []
+    q = cam.project(pos)
+    return [((q[2] if q else np.mean([c[2] for c in qs])), "plane", (qs, sp))]
+
+
+def sprite_image(sp):
+    tex = pack_texture(sp["tex"])
+    g = int(sp.get("grid") or 1)
+    if g > 1:
+        f = int(sp.get("frame") or 0)
+        fw, fh = tex.size[0] // g, tex.size[1] // g
+        tex = tex.crop(((f % g) * fw, (f // g) * fh, (f % g + 1) * fw, (f // g + 1) * fh))
+    return tex
+
+
+def tint_of(sp):
+    col = sp.get("color") or [1, 1, 1]
+    if sp.get("dark"):
+        # (lit by the world: a dim dungeon's light)
+        return tuple(c * 0.7 for c in col), 1.0
+    return tuple(col), max(1.0, float(sp.get("bright") or 1))
+
+
+def paint_sprite(cv, cam, item):
+    q, sp = item
+    px = sp["size"] / q[2] * cam.focal
+    if px < 1:
+        return
+    wpx, hpx = max(2, int(px * sp.get("aspect", 1))), max(2, int(px))
+    img = sprite_image(sp).resize((wpx, hpx), Image.BILINEAR)
+    if abs(sp.get("rot", 0)) > 0.5:
+        img = img.rotate(-sp["rot"], expand=True, resample=Image.BILINEAR)
+    tint, bright = tint_of(sp)
+    cv.lit(img, int(q[0] - img.size[0] / 2), int(q[1] - img.size[1] / 2), sp["alpha"], tint, bright)
+
+
+def perspective_coeffs(dst, src):
+    """PIL's PERSPECTIVE: output (x, y) -> input (u, v), from four point pairs"""
+    A, b = [], []
+    for (x, y), (u, v) in zip(dst, src):
+        A.append([x, y, 1, 0, 0, 0, -u * x, -u * y])
+        A.append([0, 0, 0, x, y, 1, -v * x, -v * y])
+        b += [u, v]
+    return np.linalg.solve(np.array(A, float), np.array(b, float)).tolist()
+
+
+def paint_plane(cv, cam, item):
+    qs, sp = item
+    tex = sprite_image(sp)
+    side = 256
+    tex = tex.resize((side, side), Image.BILINEAR)
+    if abs(sp.get("rot", 0)) > 0.5:
+        tex = tex.rotate(-sp["rot"], expand=False, resample=Image.BILINEAR)
+    xs, ys = [q[0] for q in qs], [q[1] for q in qs]
+    x0, y0 = int(math.floor(min(xs))), int(math.floor(min(ys)))
+    x1, y1 = int(math.ceil(max(xs))), int(math.ceil(max(ys)))
+    if x1 < 0 or y1 < 0 or x0 > W or y0 > H or (x1 - x0) * (y1 - y0) > W * H * 4 or x1 - x0 < 2 or y1 - y0 < 2:
+        return
+    # (clip the patch to the panel, with the quad's own corners kept for the mapping)
+    cx0, cy0, cx1, cy1 = max(x0, -2), max(y0, -2), min(x1, W + 2), min(y1, H + 2)
+    dst = [(q[0] - cx0, q[1] - cy0) for q in qs]
+    src = [(0, 0), (side, 0), (side, side), (0, side)]
+    try:
+        coeffs = perspective_coeffs(dst, src)
+    except np.linalg.LinAlgError:
+        return
+    patch = tex.transform((cx1 - cx0, cy1 - cy0), Image.PERSPECTIVE, coeffs, resample=Image.BILINEAR)
+    # (outside the quad stays clear)
+    mask = Image.new("L", patch.size, 0)
+    ImageDraw.Draw(mask).polygon(dst, fill=255)
+    patch.putalpha(Image.fromarray((np.asarray(patch.getchannel("A"), float) * np.asarray(mask, float) / 255).astype(np.uint8)))
+    tint, bright = tint_of(sp)
+    cv.lit(patch, cx0, cy0, sp["alpha"], tint, bright)
+
+
 CAMS = [
     ((7, 6, 12), (0, 2.5, 0)),
     ((6, 7, 10), (0, 3, -2.5)),
@@ -409,18 +623,48 @@ def render(scene, i, bursts, texmap):
     for b in bursts:
         if b["scene"] == i + 1:
             items += particles(cam, b, scene["t"], texmap, rng)
+    for sp in scene.get("sprites") or []:
+        items += sprite_items(cam, sp)
+    post = scene.get("post")
+    cv.post = post
+    # (the depth of field: what lies beyond its focus is blurred before the rest is drawn)
+    far_at = None
+    if post and post.get("enabled") and post.get("focusOn") and float(post.get("far") or 0) > 0.01:
+        far_at = float(post.get("focusDistance") or 30) + float(post.get("focusRadius") or 10)
     items.sort(key=lambda x: -x[0])
+    blurred = far_at is None
     for depth, kind, data in items:
+        if not blurred and depth < far_at:
+            cv.blur(2 + float(post["far"]) * 9)
+            blurred = True
         if kind == "part":
             paint_part(cv, data)
         elif kind == "beam":
             paint_beam(cv, cam, data)
+        elif kind == "sprite":
+            paint_sprite(cv, cam, data)
+        elif kind == "plane":
+            paint_plane(cv, cam, data)
         else:
             paint_particle(cv, cam, data)
+    if not blurred:
+        cv.blur(2 + float(post["far"]) * 9)
     img = cv.image()
     d = ImageDraw.Draw(img)
     d.rectangle((0, H - 26, W, H), fill=(10, 10, 14))
     d.text((10, H - 20), f"{scene['tag']}  (t = {scene['t']:.2f} s)" + ("  - not drawn" if scene.get("missing") else ""), fill=(230, 230, 240))
+    # (v-boost) what's out at this instant, and the picture's state
+    c = scene.get("counts") or {}
+    bits = []
+    if c:
+        bits.append(f"{c.get('parts', 0)} parts")
+        if "sprites" in c:
+            bits.append(f"{c.get('sprites', 0)} sprites, {c.get('planes', 0)} planes")
+    if post and post.get("enabled"):
+        bits.append(f"post: punch {post.get('punch', 0):.2f} rays {post.get('rays', 0):.2f} exp +{post.get('exposure', 0):.2f}" + (" focus" if post.get("focusOn") else "") + (f" fringe {post.get('fringe', 0):.2f}" if post.get("fringe") else ""))
+    if bits:
+        d.rectangle((0, 0, W, 16), fill=(10, 10, 14))
+        d.text((6, 3), "  |  ".join(bits), fill=(190, 200, 220))
     return img
 
 
@@ -442,6 +686,9 @@ def main():
     for i, p in enumerate(panels):
         sheet.paste(p, (8 + (i % cols) * (W + 8), 8 + (i // cols) * (H + 8)))
     path = os.path.join(SHOTS, which + "_sheet.png")
+    out = [a for a in sys.argv[1:] if a.startswith("--out=")]
+    if out:
+        path = out[0][6:]
     sheet.save(path)
     print(path)
 
