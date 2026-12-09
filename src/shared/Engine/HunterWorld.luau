@@ -236,7 +236,13 @@ function HW.modeOf(sim: any, life: any): (string, any)
 		end
 		gw.mode = id
 	end
-	return id, cfg.modes[id] or cfg.modes[cfg.defaultMode]
+	local mode = cfg.modes[id] or cfg.modes[cfg.defaultMode]
+	-- (pack.variety) this life's world leans its own way: a Gate storm, a quiet decade...
+	local variety = sim.pack.variety
+	if variety and life.vary then
+		mode = variety.worldMode(sim, life, mode)
+	end
+	return id, mode
 end
 
 -- the player's Hunter rank (1..6), or 0 for someone who never awakened. A pack says which
@@ -1283,6 +1289,10 @@ function HW.year(sim: any, life: any, report: any)
 	end
 	headlineFrom(home, mode.national or 3, "national")
 	headlineFrom(abroad, mode.world or 2, "world")
+	-- (pack.variety) this life's world in the news: its guilds rising and falling, its reforms
+	if sim.pack.variety and life.vary then
+		sim.pack.variety.worldYear(sim, life, report)
+	end
 	-- the biggest headline of the year goes in the life's log
 	local top = nil
 	for i = #gw.news, 1, -1 do
@@ -1362,6 +1372,13 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		end
 		if life.year - cfg.firstYear <= (aw.firstWaveYears or 1) then
 			p *= aw.firstWave or 2
+		end
+		-- (pack.variety) a world with an awakening wave, or with few awakenings: about p x awaken
+		-- for a small chance; a sure one (p = 1) stays sure
+		local _, mode = HW.modeOf(sim, life)
+		local m = mode.awaken or 1
+		if m ~= 1 and p > 0 and p < 1 then
+			p = 1 - (1 - p) ^ m
 		end
 		if not Rng.chance(life, p) then
 			return

@@ -2113,6 +2113,39 @@ A life is not the same cards twice (`Games/BitLeveling/Roster.luau`, `Events/Npc
 In 60 simulated lives, a life met five roster people on average and repeated 7% of its cards. Two
 lives shared 14% of their cards.
 
+### Every life new (Variety.luau)
+
+Each life is dealt its own start and its own world (`Games/BitLeveling/Variety.luau`,
+`VarietyData.luau`, `Events/Var_*.luau`):
+
+- **A beginning:** one of 30 (the bakery, the twelfth floor, the laundromat, the night bus, the
+  allotment...), two cards by age 7. Some only come in certain cities or after the Gates.
+- **Moments:** an inciting moment (16), a teen moment (14), a first moment (10), early cards (24),
+  each at a dealt age; many echo years later.
+- **Three world twists** (25 in six slots, one per slot): Gate storm years, quiet years, Red
+  Gate season, hidden rooms; a booming or calm city, a new train line; a guild feud, a guild
+  rising or falling, Guild Sports Day; an Association reform, the Hunter Festival, the Gate
+  Museum, Hunter TV, power cuts; a mana-stone boom, an awakening wave, few awakenings, blue mana
+  lamps; snowy winters, hot summers, rainy years. They change the Gate odds, the awakening rate,
+  the news around canon and the guilds' pull. Canon headlines stay where they are.
+- **The cast:** three made people (of a friend, a rival, a mentor and a neighbour) with a name, a look,
+  traits and a goal with a small arc, plus which roster people are this life's mentor, rival and
+  friend (leaning toward people with a story of their own). 3 in 10 of the roster people
+  without a story don't appear in a life at all; people with a story always do, and once you
+  meet one, their story comes up twice as often (less often if you had it lately).
+- **Sagas:** some saga openers are closed this life and some are likelier.
+- **Retellings:** 35 everyday activity scenes have two to four other tellings; one met in
+  the last 3 lives is rare.
+- **Where and who:** a birth city the player wasn't born in lately (unless the player or the
+  house picks one), and a rolled family that isn't the last life's.
+
+The birth reveal shows the BEGINNING and THIS WORLD in short lines.
+
+Across lives the profile (`legacy.novelty`) keeps the last 3 lives as short codes: up to 200 cards
+and 24 people each, the deals, the sagas, the era and year, plus a small bloom of every card seen.
+It stays under 4 KB. The next life leans away from what was seen and towards what wasn't. Chapter
+beats, canon cards, always-cards and Gate cards are never weighted.
+
 ## The look
 
 BitLeveling has its own look on every screen: deep navy panels, mana-blue strokes, rank colours
@@ -2433,6 +2466,8 @@ lune run tests/fates_check 60                   # all 47 endings reachable, ever
 lune run tests/party_check 60                   # bonds, asking, accept/refuse odds, party help, risks, saves
 lune run tests/group_dungeon_check              # four Hunters in one Gate: own loadouts, the fork split, personal loot, help up, leaving, being carried, the results
 lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
+lune run tests/variety_check                    # every life new: deals, made people, two lives share <30%, 70%+ new over a player's lives, the profile record stays small
+lune run tools/life_variety -- --out /tmp/variety   # the full measurement (about 5 min): two players, one player's 10 lives, the first ages, the top 50 cards
 lune run tests/monarch_check 8                  # the Monarch classes: authorities, moves, crown gating, reigns played out
 lune run tests/ui_check                         # every screen builds at desktop and phone size
 lune run tests/buttons_check                    # every button's hover, press, focus, disabled and loading; no double submit; the year button's tap, hold, keys; reduced motion

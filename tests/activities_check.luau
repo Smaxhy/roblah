@@ -386,7 +386,9 @@ for _, act in pack.activities do
 				error("didn't run: " .. tostring(whyNot))
 			end
 			reach.runs += 1
-			if trigger and life.pending ~= trigger and life.alive then
+			-- (a scene may come as one of its other tellings, Variety.luau's retell: <id>_r<n>)
+			local pending = tostring(life.pending)
+			if trigger and pending ~= trigger and not string.match(pending, "^" .. trigger .. "_r%d+$") and life.alive then
 				table.insert(reach.noCard, act.id .. " -> " .. trigger .. " (pending " .. tostring(life.pending) .. ")")
 			end
 			fight(life)

@@ -588,6 +588,10 @@ function Server.start()
 		lantern.lunacy = Progress.onLifeEnd(data, #fresh)
 		-- (BitLeveling) the Hunter's Journey: renown, heirlooms, perks, the collection book (Legacy.luau)
 		lantern.legacy = if Content.legacy then Content.legacy.onLifeEnd(sim, life, data) else nil
+		-- (BitLeveling) what this life met goes into the player's record, so the next ones meet new things
+		if Content.variety then
+			Content.variety.onLifeEnd(sim, life, data)
+		end
 		table.insert(data.lanterns, 1, lantern)
 		-- every finished life earns a surname roll
 		data.rolls = (data.rolls or 0) + 1
@@ -955,7 +959,7 @@ function Server.start()
 		-- (BitLeveling) a house of renown may choose where its next life is born (Legacy.luau)
 		district = if Content.legacy and not shared then Content.legacy.birthplace(data, district, Content.districts) else district
 		local seed = (os.time() * 7919 + player.UserId * 104729 + math.random(1, 1000000)) % 2147483646 + 1
-		local life, report = sim:newLife({
+		local lifeOpts = {
 			seed = seed,
 			originId = origin.id,
 			rollOrigin = rolled,
@@ -982,7 +986,12 @@ function Server.start()
 			avoidStories = data.recentStories,
 			stale = data.recentEvents,
 			difficulty = (shared and shared.difficulty) or difficulty or data.difficulty,
-		})
+		}
+		-- (BitLeveling) a life of its own: its era and Gate Year, and what this player met lately (Variety.luau)
+		if Content.variety then
+			Content.variety.lifeOpts(data, lifeOpts)
+		end
+		local life, report = sim:newLife(lifeOpts)
 		data.life = life
 		-- (BitLeveling) what the house hands down: perks, an heirloom (Legacy.luau)
 		if Content.legacy then

@@ -106,6 +106,8 @@ function View.view(self: any, life: any): any
 		daily = self:dailyView(life),
 		chapter = self:chapterView(life),
 		origin = self:originView(life),
+		-- (pack.variety) what the birth reveal shows of this life's own world
+		reveal = if pack.variety then pack.variety.revealView(self, life) else nil,
 		maxHealth = self:maxHealthOf(life),
 		renown = Renown.view(self, life),
 		office = Renown.officeView(self, life),

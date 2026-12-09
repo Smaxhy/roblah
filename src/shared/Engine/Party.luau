@@ -1948,8 +1948,16 @@ function Party.rosterMeet(sim: any, life: any, report: any)
 		if type(d) == "table" and type(d.id) == "string" and not d.canon and not life.flags["met_" .. d.id] then
 			local age = if type(d.born) == "number" then (life.year or 0) - d.born else 30
 			if age >= 16 and age <= 75 and math.abs(age - life.age) <= 30 then
-				table.insert(pool, d)
-				table.insert(weights, if d.home ~= nil and d.home == life.district then 5 else 1)
+				local w = if d.home ~= nil and d.home == life.district then 5 else 1
+				-- (pack.variety) who is in this life's world, and who this player met lately
+				local variety = sim.pack.variety
+				if variety then
+					w = variety.npcWeight(sim, life, d.id, w)
+				end
+				if w > 0 then
+					table.insert(pool, d)
+					table.insert(weights, w)
+				end
 			end
 		end
 	end

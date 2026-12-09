@@ -125,7 +125,7 @@ local function guildLife(h)
 	local _, mode = HW.modeOf(sim, life)
 	local d = sim:districtDef(life)
 	local function gate(rank: number, set: any)
-		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = d, districtId = life.district, rank = rank, kind = set.kind, place = "street" })
+		local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = d, districtId = life.district, rank = rank, kind = set.kind or "gate", place = "street" })
 		HW.lifecycle(life, inc, { mode = mode, breakDays = cfg.breakDays, capacity = 1 })
 		local gw = HW.state(life)
 		gw.serial += 1

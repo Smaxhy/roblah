@@ -10,7 +10,10 @@ local Avatar = require(script.Parent.Avatar)
 
 local Validate = {}
 
-local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown = 1, tags = 1, when = 1, result = 1, choices = 1, source = 1, codex = 1, always = 1, dialogue = 1, art = 1, story = 1, lucky = 1, unlucky = 1, draws = 1, thread = 1, cutscene = 1, social = 1, terms = 1, episode = 1, step = 1, theme = 1, rare = 1, scene = 1, focus = 1, dread = 1, partyCard = 1 }
+local EVENT_KEYS = { id = 1, title = 1, text = 1, weight = 1, once = 1, cooldown = 1, tags = 1, when = 1, result = 1, choices = 1, source = 1, codex = 1, always = 1, dialogue = 1, art = 1, story = 1, lucky = 1, unlucky = 1, draws = 1, thread = 1, cutscene = 1, social = 1, terms = 1, episode = 1, step = 1, theme = 1, rare = 1, scene = 1, focus = 1, dread = 1, partyCard = 1,
+	-- (pack.variety) `group`: one of several ways to tell one moment, once a life; `takesSlot`: a
+	-- card dealt for this year comes in place of a random one
+	group = 1, takesSlot = 1 }
 -- (v0.14) an event's cutscene: client/UI/Stage.luau
 local SCENE_KEYS = { set = 1, time = 1, title = 1, kicker = 1, line = 1, voice = 1, reply = 1, color = 1, stand = 1, other = 1 }
 local SCENE_SETS = { street = 1, alley = 1, facility = 1, rooftop = 1, room = 1, nest = 1, underpass = 1, hall = 1, lake = 1, stairs = 1, gym = 1 }
@@ -363,6 +366,8 @@ function Validate.run(pack)
 	local allowCrewTokens = false -- {crew}, {crewNames}, {champion}: only inside expeditions
 	-- (BitLeveling) a pack's own Gate tokens on top of HW.tokens' (pack.hunterWorld.tokens: the guilds')
 	local packTokens = (type(pack.hunterWorld) == "table" and type(pack.hunterWorld.tokens) == "table" and pack.hunterWorld.tokens) or {}
+	-- (pack.variety) the people and the world a life was dealt: {vpPal}, {vwCity}...
+	local varietyTokens = (type(pack.variety) == "table" and type(pack.variety.TOKENS) == "table" and pack.variety.TOKENS) or {}
 	local function checkTokens(where, text, cond)
 		if type(text) == "table" then
 			-- variants: the same line written several ways
@@ -382,7 +387,7 @@ function Validate.run(pack)
 			if (token == "actor" or token == "actorDistrict") and not (cond and cond.chronicle) then
 				warn(where, "uses {" .. token .. "} without when.chronicle (it will read \"someone\")")
 			end
-			if not BASE_TOKENS[token] and not GATE_TOKENS[token] and not packTokens[token] and not (allowRelTokens and REL_TOKENS[token]) and not (allowCrewTokens and CREW_TOKENS[token]) then
+			if not BASE_TOKENS[token] and not GATE_TOKENS[token] and not packTokens[token] and not varietyTokens[token] and not (allowRelTokens and REL_TOKENS[token]) and not (allowCrewTokens and CREW_TOKENS[token]) then
 				if pack.relationKinds[token] then
 					local gated = false
 					for _, k in asList(cond and cond.hasRelation) do
@@ -702,7 +707,7 @@ function Validate.run(pack)
 				end
 			end
 			for k in (if type(r.addRelation) == "table" then r.addRelation else {}) do
-				if k ~= "kind" and k ~= "name" and k ~= "bond" and k ~= "age" and k ~= "roster" then
+				if k ~= "kind" and k ~= "name" and k ~= "bond" and k ~= "age" and k ~= "roster" and k ~= "made" then
 					err(where, "unknown addRelation key '" .. tostring(k) .. "'")
 				end
 			end

@@ -116,7 +116,9 @@ table.insert(events, {
 	once = true,
 	always = true,
 	weight = 1,
-	when = { minAge = 7, maxAge = 9 },
+	-- (one of the ways a first notebook comes: VarietyData's JOURNAL come first, at 6-9)
+	group = "journal_intro",
+	when = { minAge = 9, maxAge = 11 },
 	choices = {
 		{ label = "Write your name on the first page", result = { intelligence = 1, codex = { "lx_jr_journal" }, log = "You wrote your name, very carefully, and then the date, and then nothing else for a long time." } },
 		{ label = "Draw a Gate on the first page", result = { willpower = 1, codex = { "lx_jr_journal" }, log = "You drew a Gate the way it looks on the news: a blue tear in the air. It didn't look right. You kept trying." } },
