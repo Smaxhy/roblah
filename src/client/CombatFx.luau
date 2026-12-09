@@ -4716,6 +4716,21 @@ function CombatFx.cleanup()
 end
 
 -- (tests, and the contact sheets)
+-- (vfx layers) the pooled pieces out right now: parts, busy beam rigs, sprites and planes
+-- (client/FxLayers spends its budget by them)
+function CombatFx.piecesOut(): number
+	local busy = 0
+	for _, list in rigs do
+		for _, r in list do
+			if r.busy then
+				busy += 1
+			end
+		end
+	end
+	local S = sibling("FxSprites")
+	local sc = if S and S.counts then S.counts() else nil
+	return partsOut + busy + (if sc then (sc.sprites or 0) + (sc.planes or 0) else 0)
+end
 function CombatFx.counts(): any
 	local busy = 0
 	for _, list in rigs do

@@ -42,6 +42,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Abilities = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Abilities"))
 local CombatFx = require(script.Parent:WaitForChild("CombatFx"))
+-- (vfx layers) every move's recipe of layers across its phases, and the composer that draws them
+local FxRecipes = require(script.Parent:WaitForChild("FxRecipes"))
+local FxLayers = require(script.Parent:WaitForChild("FxLayers"))
 
 local SkillFx = {}
 SkillFx.MAX_PARTS = 90
@@ -72,6 +75,7 @@ function SkillFx.init(opts: any)
 	for k, v in opts or {} do
 		ctx[k] = v
 	end
+	pcall(FxLayers.init, { root = ctx.root, me = ctx.me, shake = ctx.shake, characterOf = ctx.characterOf })
 end
 
 -- ── colours ──
@@ -715,6 +719,8 @@ local function info(d: any): any
 	I.el = tostring(d.element or I.def.element or "mana")
 	I.slot = d.slot or I.def.slot
 	I.beats, I.decals, I.cine = 0, 0, false
+	-- (vfx layers) its recipe: the layers it's drawn in, phase by phase (client/FxRecipes)
+	I.recipe = FxRecipes.resolve(if I.def.id then I.def else { shape = d.shape, element = I.el, tier = I.tier })
 	I.targets = {}
 	for _, t in d.targets or {} do
 		table.insert(I.targets, v3(t))
@@ -2161,6 +2167,10 @@ end
 -- cracks, a sigil...), needles of light. An S-rank move or an ultimate (G) adds the cinematic:
 -- the screen's flash, the camera's punch and a slow-mo beat (CombatFx.cinematic).
 -- Bigger and brighter by tier (E 1 .. S 6). Light and shapes only: never gore.
+-- (vfx layers) The beats are now each move's recipe (client/FxRecipes: 7 layers for an E-rank
+-- move up to 12 for an S-rank, an ultimate or a Monarch's, in four or five phases) drawn by
+-- client/FxLayers: the wind-up's (SkillFx.cast), the release's, the travel's (a move that flies
+-- or reaches), the impact's, and what lingers after it. The move's own shape is drawn here.
 local function big(I: any): boolean
 	return I.tier >= 6 or I.slot == "G"
 end
@@ -2180,22 +2190,15 @@ local function impactBeat(I: any, at: Vector3, strength: number?)
 	end
 	I.beats += 1
 	local first = I.beats == 1
-	local k = math.clamp(strength or 1, 0.5, 1.8) * (0.55 + I.tier * 0.15)
-	local g = I.ground(at)
-	pcall(function()
-		CombatFx.coreFlash(at, I.pal.core, 0.9 * k, 0.16 + I.tier * 0.015)
-		CombatFx.elementBurst(at, I.el, k, { floor = I.floor, dir = I.dir })
-		if I.beats <= 2 then
-			CombatFx.shockRing(g, I.pal.core, (2 + I.tier * 0.8) * k, { dur = 0.36 + I.tier * 0.02, width = 0.2 + I.tier * 0.06, thick = 0.06 })
-		end
-		if first and I.tier >= 3 then
-			CombatFx.shockRing(g, WHITE:Lerp(I.pal.glow, 0.5), (1.2 + I.tier * 0.5) * k, { dur = 0.26, width = 0.18, thick = 0.05, delay = 0.05 })
-		end
-		if I.decals < (if I.tier >= 5 then 2 else 1) and CombatFx.decal(g, I.el, (1.2 + I.tier * 0.45) * k, 1 + I.tier * 0.3) then
-			I.decals += 1
-		end
-		CombatFx.needles(at, I.pal.glow, 3 + I.tier, { len = 1.2 * k, speed = 4 * k, width = 0.08 + I.tier * 0.01, dur = 0.22 })
-	end)
+	-- (vfx layers) its impact layers (client/FxLayers): the hit flash, the element's own impact,
+	-- the shockwave rings, debris and the cloud after it, the light and the camera's answer; the
+	-- first landing in full and what lingers after it, a later one lighter. A storm's bolt or a
+	-- construct's blow (no release seen) lands lighter too.
+	if not I.M then
+		I.M = FxLayers.begin(I, nil)
+		I.M.landed = 1
+	end
+	pcall(FxLayers.impact, I.M, at, strength)
 	if first then
 		cinematic(I, at)
 	end
@@ -2206,24 +2209,22 @@ local function handsOf(I: any): Vector3
 	return I.caster() + Vector3.new(0, 1.2, 0) + I.dir * 1.2
 end
 local castAt: { [string]: number } = {}
+local wound: { [string]: any } = {} -- (vfx layers) the move each caster is winding up
+-- (vfx layers) its release layers (client/FxLayers): the muzzle flash at the hands with its ring
+-- off the feet, the glow shell round its shape, the magic circle for a move with no wind-up, the
+-- family's and the element's own; a move whose wind-up wasn't seen snaps one first
 local function releaseBeat(d: any, I: any)
-	local hands = handsOf(I)
-	local feet = I.ground(I.at)
 	local key = tostring(d.player) .. ":" .. tostring(d.ability)
-	local wound = castAt[key] ~= nil and os.clock() - castAt[key] < 3
-	castAt[key] = nil
-	pcall(function()
-		CombatFx.coreFlash(hands, I.pal.core, 0.55 + I.tier * 0.17, 0.16)
-		CombatFx.needles(hands, I.pal.glow, 2 + I.tier, { dir = I.dir, spread = 0.55, len = 1, speed = 3.5, width = 0.07, dur = 0.18 })
-		if I.tier >= 2 then
-			CombatFx.shockRing(feet, I.pal.glow, 2 + I.tier * 0.55, { dur = 0.32, width = 0.16 + I.tier * 0.03, thick = 0.05 })
-		end
-		if not wound then
-			-- (a move with no wind-up still opens its circle, for a blink)
-			CombatFx.glyph(feet, I.pal.core, 1.6 + I.tier * 0.35, 0.4, { spin = 0.9 })
-		end
-		CombatFx.light(hands, I.pal.core, 3 + I.tier, 6, 10 + I.tier * 2, 0.3)
-	end)
+	local M = if castAt[key] ~= nil and os.clock() - castAt[key] < 3 then wound[key] else nil
+	castAt[key], wound[key] = nil, nil
+	if M then
+		FxLayers.retarget(M, I)
+	else
+		M = FxLayers.begin(I, d)
+		FxLayers.windup(M, 0)
+	end
+	I.M = M
+	pcall(FxLayers.release, M)
 end
 -- when a move lands, for the impact beat a move draws no flourish of its own for (most signature
 -- moves): where (its targets, where it was aimed, or round the caster) and after how long
@@ -2939,6 +2940,7 @@ local MONARCH_COLOR = {
 	legia = Color3.fromRGB(255, 186, 110),
 	tarnak = Color3.fromRGB(210, 218, 236),
 }
+FxLayers.MONARCH = MONARCH_COLOR -- (vfx layers: a Monarch's crown layer in its own colour)
 local METAL = Enum.Material.Metal
 -- a wolf's parts, offset (a pack is three of them)
 local function wolfParts(o: Vector3, scale: number, out: { any }, alpha: boolean?)
@@ -3760,35 +3762,15 @@ function SkillFx.cast(d: any)
 		light(holder, I.pal.glow, 10 + I.tier * 2, 2)
 		-- (mana drawn in to the hands as it gathers)
 		local hands = I.at + Vector3.new(0, 1, 0)
-		-- (v-flash) the glyph turning at the feet (and standing in front for a big move), the element
-		-- drawn in to the hands, a charge swelling on the weapon
-		castAt[tostring(d.player) .. ":" .. tostring(d.ability)] = os.clock()
-		pcall(function()
-			CombatFx.glyph(g, I.pal.core, 2.2 + I.tier * 0.55, t + 0.2, { spin = 0.22 + I.tier * 0.05 })
-			if I.tier >= 4 or big(I) then
-				CombatFx.glyph(hands + I.dir * 2.3 + Vector3.new(0, 0.4, 0), I.pal.glow, 1 + I.tier * 0.2, t + 0.15, { normal = I.dir, spin = -0.7 })
-			end
-			CombatFx.gather(hands + Vector3.new(0, 0.3, 0), I.pal.glow, 6 + I.tier * 2, 3 + I.tier * 0.45, t)
-			local tip = hands + I.dir * 0.8 + Vector3.new(0, 0.4, 0)
-			local ch = d.player and ctx.characterOf(d.player)
-			if ch then
-				for _, a in ch:GetDescendants() do
-					if a:IsA("Attachment") and a.Name == "TrailTop" and a.Parent and a.Parent:IsA("BasePart") then
-						tip = (a.Parent.CFrame * a.CFrame).Position
-						break
-					end
-				end
-			end
-			CombatFx.charge(tip, I.pal.core, t, 0.6 + I.tier * 0.12)
-			if big(I) then
-				CombatFx.shockRing(g, I.pal.glow, 6 + I.tier, { r0 = 9 + I.tier, dur = t, width = 0.3, thick = 0.05, transparency = 0.3 })
-			end
-		end)
-		for k = 0, math.max(1, math.floor(t / 0.15)) - 1 do
-			task.delay(k * 0.15, function()
-				pcall(CombatFx.puff, "inward", CFrame.new(hands), 4 + I.tier, I.pal.glow, 0.6 + I.tier * 0.08)
-			end)
-		end
+		-- (vfx layers) its wind-up layers (client/FxLayers): the element drawn in to the hands and a
+		-- charge swelling on the weapon, the glyph turning at the feet (and one standing in front of
+		-- a big move, a ring closing in on an S-rank's), a sky move's mark where it'll fall, the
+		-- caster's body glowing
+		local key = tostring(d.player) .. ":" .. tostring(d.ability)
+		castAt[key] = os.clock()
+		local M = FxLayers.begin(I, d)
+		wound[key] = M
+		pcall(FxLayers.windup, M, t)
 		task.delay(t, function()
 			pe.Enabled = false
 			pcall(CombatFx.emitAt, "flare", CFrame.new(hands), 1, I.pal.glow, 0.8 + I.tier * 0.15)
@@ -3825,6 +3807,11 @@ function SkillFx.play(d: any): boolean
 		-- (v-flash) a move that drew no flourish where it landed still lands: its impact beat
 		-- there when it gets there (and an S-rank or ultimate's cinematic with it)
 		local list, wait = landing(d, I)
+		-- (vfx layers) one that flies or reaches: its travel layers on the way (a ribbon of light,
+		-- sparks shed, the element's own trail)
+		if I.M and I.M.recipe.travels then
+			pcall(FxLayers.travel, I.M, handsOf(I), list[1], wait)
+		end
 		task.delay(wait, function()
 			if I.beats == 0 then
 				for i, at in list do
