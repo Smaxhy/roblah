@@ -18,7 +18,7 @@ return K.worlds({
 	{
 		id = "wl_ab_salvage_beach", title = "The Salvage Coast", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 10, minYear = 4, district = "us_west" },
-		text = "Every spring the salvage guilds of the California coast run a beach day: volunteers in orange vests walking the sand in long lines, picking up whatever the sea has brought back from the year of the dragon. Mostly it's concrete and glass. Sometimes it's somebody's front door, still with its number on.",
+		text = "Every spring, volunteers in orange vests walk California's beaches in long lines for the salvage guilds' beach day. They pick up whatever the sea has brought back from the year of the dragon. Mostly it's concrete and glass. Sometimes it's someone's front door, its number still on.",
 		codex = "lx_history_dragon",
 		choices = {
 			{ label = "Walk the line", result = { vitality = 1, sanity = 2, charisma = 1, log = "You found a ceramic house number, 14, and handed it in. Somebody from the salvage guild matched it to an address in an hour. Somebody's grandson came to collect it that afternoon." } },
@@ -62,7 +62,7 @@ return K.worlds({
 		codex = "lx_history_tokyo",
 		choices = {
 			{ label = "Leave flowers of your own", result = { sanity = 3, log = "You came at dawn with a bunch of chrysanthemums. There were already fresh ones there. You put yours beside them and bowed and went to work." } },
-			{ label = "Stand there for a minute on the way to work", result = { willpower = 1, sanity = 1, log = "A salaryman stood next to you, then a schoolgirl, then a delivery rider, for exactly one minute. Then everyone went on. Nobody spoke. It happens every morning." } },
+			{ label = "Stand there a minute on the way to work", result = { willpower = 1, sanity = 1, log = "A salaryman stood next to you, then a schoolgirl, then a delivery rider, for exactly one minute. Then everyone went on. Nobody spoke. It happens every morning." } },
 		},
 	},
 	{
@@ -120,7 +120,7 @@ return K.worlds({
 	{
 		id = "wl_ab_conference", title = "The Conference", weight = 6, once = true, era = "canon", tags = { "people" },
 		when = { minAge = 14, minYear = 11, maxYear = 11 },
-		text = "The International Guild Conference in America is on every screen at work: the world's biggest guilds in one room, cameras outside the hotel, commentators guessing which Korean guild will sign which foreign Hunter. Then, in the middle of the afternoon, the coverage changes. A National Level Hunter has been found dead.",
+		text = "A National Level Hunter has been found dead at the International Guild Conference in America. It had been on every screen at work all afternoon: the world's biggest guilds in one room, commentators guessing which Korean guild would sign which foreign Hunter. Then the coverage changed.",
 		codex = "lx_orgs_international",
 		choices = {
 			{ label = "Keep watching", result = { sanity = -2, intelligence = 1, log = "Nobody on the news knew anything. They said so, over and over, for hours. That was the most frightening part: that the people who were supposed to know didn't." } },
@@ -160,7 +160,7 @@ return K.worlds({
 	{
 		id = "wl_ab_card_marisol", title = "A Photograph from the Air", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 16, minYear = 4, flags = { "met_npc_marisol_vega" }, notFlags = { "gone_npc_marisol_vega" } },
-		text = "An envelope from <N:npc_marisol_vega> with a photograph inside, taken from a light aircraft over the California coast at dawn: the whole shoreline, rebuilt, gold in the early light, and in the corner of the frame, very small, a Gate in the hills. On the back: 'Found this one before anyone else. Thought of you.'",
+		text = "<N:npc_marisol_vega> sends a photo taken from a light aircraft at dawn: the rebuilt California coast, gold in the early light, and in the corner, very small, a Gate in the hills. On the back: 'Found this one before anyone else. Thought of you.'",
 		choices = {
 			{ label = "Frame it", result = { sanity = 3, log = "It's the most beautiful photograph you own, and there's a Gate in it, and you've decided that's what the world looks like now: beautiful, with a Gate in the corner." } },
 			{ label = "Ask how she found it", result = { intelligence = 1, log = "She wrote back four pages about wind, light and the way the air shimmers over a new Gate before the instruments can see it. You read it three times." } },
@@ -169,7 +169,7 @@ return K.worlds({
 	{
 		id = "wl_ab_card_wei", title = "A Letter on Lab Paper", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 16, minYear = 5, flags = { "met_npc_wei_zhao" }, notFlags = { "gone_npc_wei_zhao" } },
-		text = "A long letter from <N:npc_wei_zhao>, written on lab paper, half of it equations about how a crystal core holds its charge. The other half is about the city in autumn, the persimmons in the market, and one sentence in the middle that she's underlined twice: 'Nobody believes a core could light a city. I'll show them.'",
+		text = "<N:npc_wei_zhao> sends a long letter on lab paper: half equations about how a crystal core holds its charge, half about the city in autumn and the persimmons in the market. In the middle, underlined twice: 'Nobody believes a core could light a city. I'll show them.'",
 		codex = "lx_life_energy",
 		choices = {
 			{ label = "Write back about the persimmons", result = { charisma = 1, sanity = 2, log = "You wrote two pages about the persimmons at your own market and none about cores. She wrote back that it was the most useful letter she'd had all year." } },
@@ -191,7 +191,7 @@ return K.worlds({
 	{
 		id = "wl_ab_card_tobias", title = "From the Tunnels", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 16, minYear = 5, flags = { "met_npc_tobias_greene" }, notFlags = { "gone_npc_tobias_greene" } },
-		text = "A postcard of the New York subway from <N:npc_tobias_greene>, in handwriting like a ransom note: 'Platform at 14th Street. Gate in the tunnel, everyone out, nobody hurt, and the kids on the platform cheered. My shield's got a new dent, looks like Florida. Thought you'd want to know some days are good ones.'",
+		text = "<N:npc_tobias_greene> sends a postcard of the New York subway, in handwriting like a ransom note: 'Gate in the tunnel at 14th Street, everyone out, nobody hurt, and the kids on the platform cheered. My shield's got a new dent, looks like Florida. Some days are good ones.'",
 		choices = {
 			{ label = "Send him a drawing of the dent", result = { charisma = 1, sanity = 3, log = "You drew Florida, badly, and he put your drawing up in the Hudson Line's locker room, and the guild started calling the shield Florida." } },
 			{ label = "Keep it in your pocket for bad days", result = { sanity = 2, willpower = 1, log = "On a bad day months later you found it in your coat. Some days are good ones. You'd needed telling." } },

@@ -78,19 +78,19 @@ return {
 		when = { flags = { "sga_on" } },
 		choices = {
 			{
-				label = "Take it to the Surveillance Team, and join it",
+				label = "Take it to the Surveillance Team; join",
 				hint = "Hunters only, C-rank and up. The team that polices Hunter crime.",
 				requires = { form = MID_UP, flags = { "licensed" } },
 				result = { career = "assoc_surveillance", setFlags = { "sga_field" }, schedule = { event = "sg_assoc_04", inYears = 1 }, codex = { "lore_kha" }, log = "You took your file to the Surveillance Team. They read it twice, then gave you a badge." },
 			},
-			{ label = "Build the case yourself, from the archive", result = { intelligence = 2, setFlags = { "sga_desk" }, schedule = { event = "sg_assoc_04", inYears = 1 }, log = "You started staying late. The archive is very quiet at night." } },
+			{ label = "Build the case yourself from the archive", result = { intelligence = 2, setFlags = { "sga_desk" }, schedule = { event = "sg_assoc_04", inYears = 1 }, log = "You started staying late. The archive is very quiet at night." } },
 			{ label = "It isn't your job", result = { sanity = -2, setFlags = { "sga_dropped" }, log = "You closed the file. You think about the porters sometimes." } },
 		},
 	}),
 	beat({
 		id = "sg_assoc_04",
 		title = "The Porter Who Came Back",
-		text = "One of the missing porters is alive: an E-rank, hiding at a cousin's place in another city. He'll talk, if someone can promise him that the people he worked for won't find him. They made porters carry crystals out of Gates the Association never measured, he says, and the ones who asked questions were never hired again. Or seen.",
+		text = "One of the missing porters is alive, an E-rank hiding at a cousin's place, and he'll talk if he's protected. He says the people he worked for made porters carry crystals out of Gates the Association never measured. The ones who asked questions were never hired again. Or seen.",
 		when = { flags = { "sga_on" } },
 		choices = {
 			{

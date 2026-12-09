@@ -1885,15 +1885,23 @@ do
 				end
 				step(1)
 			end
-			for k = nF + 1, #serverLog.one do
-				local d = serverLog.one[k]
-				if type(d) == "table" then
-					if d.fx == "door" then
-						doors += 1
-					elseif d.fx == "bossPhase" then
-						phases += 1
-					elseif d.fx == "telegraph" then
-						marked += 1
+			-- (one way on per hall: a fork's second door or a maze room's dead ends open with it, and
+			-- a side room has its own, so count the halls that opened, not the doors)
+			do
+				local opened = {}
+				for k = nF + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" then
+						if d.fx == "door" then
+							if not d.side and d.room and not opened[d.room] then
+								opened[d.room] = true
+								doors += 1
+							end
+						elseif d.fx == "bossPhase" then
+							phases += 1
+						elseif d.fx == "telegraph" then
+							marked += 1
+						end
 					end
 				end
 			end

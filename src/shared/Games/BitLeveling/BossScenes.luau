@@ -288,6 +288,7 @@ BossScenes.familyTheme = {
 	wolves = "grove", bears = "ice", boars = "grove", great_cats = "grove", lycans = "grove", harpies = "ridge", drakes = "ridge",
 	dragonkin = "lair", golems = "ruin", elementals = "lair", slimes = "cavern", undead = "crypt", demons = "throne", hounds = "lair",
 	plants = "grove", aquatic = "ruin", constructs = "ruin", minotaurs = "fort", centaurs = "grove", basilisks = "cavern",
+	sporefolk = "nest", wasps = "hive", shellbacks = "ruin", gremlins = "forge",
 }
 -- words in a foe's name that say its family ("a dwarf shield wall", "ice elf hunters")
 local FAMILY_WORDS = {
@@ -307,6 +308,8 @@ local FAMILY_WORDS = {
 	{ "crab", "aquatic" }, { "armour", "constructs" }, { "armor", "constructs" }, { "mimic", "constructs" }, { "gargoyle", "constructs" },
 	{ "sentinel", "constructs" }, { "construct", "constructs" }, { "minotaur", "minotaurs" }, { "centaur", "centaurs" },
 	{ "basilisk", "basilisks" }, { "cockatrice", "basilisks" },
+	{ "sporefolk", "sporefolk" }, { "fungal", "sporefolk" }, { "wasp", "wasps" }, { "hornet", "wasps" },
+	{ "tortoise", "shellbacks" }, { "turtle", "shellbacks" }, { "shellback", "shellbacks" }, { "gremlin", "gremlins" },
 }
 -- a role that stands for its family in a fight (the pack's fighter, not its runt or its chief)
 local ROLE_WEIGHT = { warrior = 5, elite = 4, brute = 4, archer = 2, caster = 2, shaman = 2, flier = 3, ambusher = 3, burrower = 2, summoner = 1, swarm = 2, leader = 1 }

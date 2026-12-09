@@ -57,7 +57,7 @@ return K.worlds({
 		},
 		codex = "lx_orgs_licence",
 		choices = {
-			{ label = "Try to look like you're coming out of one", result = { sanity = 2, charisma = 1, log = "You thought about the end of a good raid: the light at the exit, the noise of the crew, food. He took it. It's the only photograph of you that you've ever liked." } },
+			{ label = "Look like you're coming out of one", result = { sanity = 2, charisma = 1, log = "You thought about the end of a good raid: the light at the exit, the noise of the crew, food. He took it. It's the only photograph of you that you've ever liked." } },
 			{ label = "Ask what the worst one was", result = { charisma = 1, log = "He showed you, from a drawer: a B-rank Mage, mid-sneeze, licensed for five years like that. 'She refused to retake it,' he said fondly. 'Said it was honest.'" } },
 		},
 	},
@@ -68,7 +68,7 @@ return K.worlds({
 		codex = "lx_hunter_academy",
 		choices = {
 			{ label = "Take it seriously", result = { intelligence = 2, vitality = 1, log = "You re-learned the knot that holds a falling body, which you'd forgotten. Eight months later, in a collapsing cave, you used it. You never told the instructor. You should." } },
-			{ label = "Fight the instructor in the padded suit properly", clash = chk("strength", 2, 5, 3, "A retired A-rank in a padded suit"),
+			{ label = "Fight the padded instructor properly", clash = chk("strength", 2, 5, 3, "A retired A-rank in a padded suit"),
 				win = { strength = 1, charisma = 1, log = "You put him on the ground, padded suit and all, and he lay there laughing and said, 'Finally. Somebody who meant it.'" },
 				lose = { vitality = -2, sanity = 1, log = "He put you on the ground, very gently, and helped you up, and said, 'That's what the week's for.'" } },
 			{ label = "Sit at the back with the veterans", result = { sanity = 1, log = "The veterans were very funny and knew everything, and on the last day, in the car park drill, two of them forgot the shelter route." } },
@@ -87,7 +87,7 @@ return K.worlds({
 	{
 		id = "wl_hu_streamer_ride", title = "The Camera on Your Shoulder", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 4, form = HUNTERS, flags = LIC },
-		text = "A streamer with half a million followers wants to come on your next raid: a camera on your shoulder, a microphone in your collar, and her voice in your ear the whole time asking what that noise was. The fee would pay a month's rent. The Association's filming guidance is eleven pages long.",
+		text = "A streamer with half a million followers wants to come on your next raid: a camera on your shoulder, a microphone in your collar, and her voice in your ear asking what that noise was. The fee would pay a month's rent. The Association's filming guidance is eleven pages long.",
 		codex = "lx_hunter_fame",
 		choices = {
 			{ label = "Say yes, with rules", result = { money = { 2, 4 }, charisma = 1, sanity = -1, log = "Rule one: when you say quiet, she's quiet. She kept to it, mostly. The stream got a million views, mostly of forty minutes of walking in the dark, which people loved, for reasons you'll never understand." } },
@@ -97,7 +97,7 @@ return K.worlds({
 	{
 		id = "wl_hu_outbid", title = "Outbid", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 20, minYear = 3, form = HUNTERS, flags = LIC },
-		text = "At the Association's morning raid-rights sale, you've saved for months to bid on a C-rank Gate with a known crystal seam. A buyer from a big guild, who has never been inside a Gate in his life, raises the bid by one million won without looking up from his phone. The auctioneer looks at you.",
+		text = "You've saved for months to bid on a C-rank Gate with a known crystal seam at the Association's raid-rights sale. A big guild's buyer, who's never been inside a Gate, raises the bid by a million won without looking up from his phone. The auctioneer looks at you.",
 		codex = "lx_orgs_auction",
 		choices = {
 			{ label = "Go higher", requires = { min = { money = 4 } }, clash = chk("willpower", 2, 5, 3, "A buyer with a guild's money"),
@@ -124,7 +124,7 @@ return K.worlds({
 		text = "There's a tiny Gate in a dead-end alley behind the market, E-rank by the look of it, too small even for a measurement van to bother with yet. Nobody holds the rights. Nobody's even reported it. It would take you an hour to clear and the crystals would be yours. It would also be a crime.",
 		codex = "lx_hunter_law",
 		choices = {
-			{ label = "Report it and stand guard until the van comes", result = { willpower = 1, charisma = 1, log = "You stood at the alley's mouth for two hours turning people away. The van came. A licensed E-rank team cleared it by dinner. One of them bought you a fishcake." } },
+			{ label = "Report it and guard it till the van", result = { willpower = 1, charisma = 1, log = "You stood at the alley's mouth for two hours turning people away. The van came. A licensed E-rank team cleared it by dinner. One of them bought you a fishcake." } },
 			{ label = "Go in and clear it", clash = chk("strength", 2, 4, 3, "An E-rank Gate, unsanctioned"),
 				win = { money = { 1, 3 }, sanity = -2, setFlags = { "wl_unsanctioned" }, log = "You cleared it in forty minutes and sold the crystals to a man who asked no questions. It felt like nothing. That was the part that bothered you." },
 				lose = { vitality = { -10, -4 }, sanity = -3, setFlags = { "wl_unsanctioned" }, log = "It wasn't as small inside as it looked from out. You got out. Nobody knew you'd been in. That was the problem: nobody would have known if you hadn't." } },
@@ -134,7 +134,7 @@ return K.worlds({
 	{
 		id = "wl_hu_provoked", title = "The Man Who Wants a Fight", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 17, minYear = 2, form = HUNTERS },
-		text = "A man outside a restaurant has noticed your licence and wants to prove something. He's shouting that Hunters think they're better than everyone, and shoving, and his friends are filming. Every Hunter knows the law: use mana on a civilian and it's assault with a weapon, whatever your fists actually did.",
+		text = "A man outside a restaurant spots your licence and starts shoving, shouting that Hunters think they're better than everyone. His friends are filming. Every Hunter knows the law: use mana on a civilian and it's assault with a weapon, whatever your fists did.",
 		codex = "lx_hunter_law",
 		choices = {
 			{ label = "Walk away", clash = chk("willpower", 2, 5, 3, "Your temper"),
@@ -238,7 +238,7 @@ return K.worlds({
 	{
 		id = "wl_hu_old_hunter", title = "The Old Hunter at the Branch", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 16, minYear = 6 },
-		text = "There's an old man on the bench outside the Association branch most mornings, in a coat with a faded guild patch, telling first-year stories to whoever sits down: paper licences, folding chairs, raids planned on the back of a menu. People mostly walk past. Today the bench is empty except for him.",
+		text = "An old man in a coat with a faded guild patch sits on the bench outside the Association branch most mornings, telling first-year stories: paper licences, folding chairs, raids planned on the back of a menu. People mostly walk past. Today the bench is empty except for him.",
 		codex = "lx_history_founding",
 		choices = {
 			{ label = "Sit down and listen", result = { intelligence = 1, sanity = 2, log = "He told you about the gym that became a guild, and the friends in it, and the wall they're on now. He didn't cry. He just stopped, every so often, as if he'd come to a door." } },

@@ -28,7 +28,7 @@ return K.worlds({
 	{
 		id = "wl_wk_hazard_clause", title = "The Hazard Clause", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 18, minYear = 2, anyCareer = true },
-		text = "Your new contract has a whole page you've never seen before: GATE PROVISIONS. What happens to your pay if your workplace is inside a cordon. What happens if you're 'unable to attend due to mana activity'. Whether the company is responsible if a Gate opens in the lift. You're supposed to sign it by Friday.",
+		text = "Your new contract has a page you've never seen before: GATE PROVISIONS. Your pay if your workplace is inside a cordon. What if you're 'unable to attend due to mana activity'. Whether the company is responsible if a Gate opens in the lift. You're meant to sign it by Friday.",
 		choices = {
 			{ label = "Read every word", clash = chk("intelligence", 2, 4, 3, "Six paragraphs of legal language"),
 				win = { intelligence = 2, money = 1, log = "Paragraph four said the company could dock pay for a cordon you were inside. You crossed it out, initialled it and handed it back. Nobody said a word. Your pay went up slightly with the next review." },
@@ -54,7 +54,7 @@ return K.worlds({
 	{
 		id = "wl_wk_porter_walkout", title = "The Porters' Walkout", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 17, minYear = 3 },
-		text = "The porters have walked out on a big guild that's three months behind on their day rates. There's a picket line at the guild tower's door: thirty porters with flasks and placards, PAY THE PEOPLE WHO CARRY YOU, and a news van, and the guild's raid team trying to look as if they hadn't noticed.",
+		text = "The porters are picketing a big guild that's three months behind on their day rates. Thirty of them stand at the guild tower's door with flasks and placards: PAY THE PEOPLE WHO CARRY YOU. There's a news van, and the guild's raid team is trying to look as if it hasn't noticed.",
 		codex = "lx_hunter_porters",
 		choices = {
 			{ label = "Bring the picket line food", result = { charisma = 2, sanity = 2, money = -1, log = "You brought a crate of kimbap. A porter with a moustache like a broom made a speech about solidarity with his mouth full. The guild paid in nine days." } },
@@ -115,7 +115,7 @@ return K.worlds({
 	{
 		id = "wl_wk_contained", title = "The Word 'Contained'", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 21, minYear = 3, career = "reporter" },
-		text = "The Association's bulletin about last night's break says the incident was 'contained'. You were there. It was contained in the sense that it eventually stopped. Your editor wants the bulletin's word in the headline, because the Association is the source and the Association buys advertising.",
+		text = "The Association's bulletin calls last night's break 'contained'. You were there. It was contained in the sense that it eventually stopped. Your editor wants the bulletin's word in the headline, because the Association is the source, and the Association buys advertising.",
 		codex = "lx_life_press",
 		choices = {
 			{ label = "Write what you saw", clash = chk("charisma", 2, 5, 3, "An editor with a budget"),
@@ -155,7 +155,7 @@ return K.worlds({
 		codex = "lx_orgs_branches",
 		choices = {
 			{ label = "Do the paperwork slowly and kindly", result = { charisma = 2, sanity = -3, log = "You did every form with him, explaining each one, and made him a cup of tea, and walked him to the door. At lunch you sat in the stairwell for a while. Everybody on counter six does, sometimes." } },
-			{ label = "Find out about the survivor's stipend for him", result = { intelligence = 1, sanity = -1, log = "His father had been on a sanctioned raid. The stipend would cover school. You made sure the forms were filed that day, and checked on them every week until it came through." } },
+			{ label = "Look into the survivor's stipend for him", result = { intelligence = 1, sanity = -1, log = "His father had been on a sanctioned raid. The stipend would cover school. You made sure the forms were filed that day, and checked on them every week until it came through." } },
 		},
 	},
 	{
@@ -225,7 +225,7 @@ return K.worlds({
 		codex = "lx_orgs_international",
 		choices = {
 			{ label = "Translate the whole claim", result = { charisma = 2, intelligence = 1, log = "It took an hour. The clerk thanked you; the Hunter hugged you, which was like being hugged by a door. She sent you a postcard from home the following year." } },
-			{ label = "Write down the key words for both of them", result = { intelligence = 1, log = "You wrote out twenty words on the back of a form, both languages. The clerk taped it to the counter. It's still there, laminated now." } },
+			{ label = "Write the key words for both of them", result = { intelligence = 1, log = "You wrote out twenty words on the back of a form, both languages. The clerk taped it to the counter. It's still there, laminated now." } },
 		},
 	},
 	{

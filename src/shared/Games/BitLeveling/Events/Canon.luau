@@ -54,7 +54,7 @@ return {
 	card({
 		id = "cn_jeju_falls",
 		title = "Jeju",
-		text = "The S-rank Gate by the coast was supposed to be handled: the best raid team in the country went in this morning. At noon the emergency alert went off on every phone on the island. The raid failed. The Gate broke. Ants, the size of cars, faster than cars, are coming inland. The ferries and the planes are leaving, and there aren't enough of them.",
+		text = "The S-rank Gate on the island has broken: the country's best raid team went in this morning, and failed. At noon the alert went off on every phone. Ants the size of cars, faster than cars, are coming inland. The ferries and planes are leaving, and there aren't enough of them.",
 		art = "street",
 		tags = { "gate", "danger" },
 		choices = {
@@ -102,7 +102,7 @@ return {
 	card({
 		id = "cn_rewrite",
 		title = "The World Is Rewritten",
-		text = "It's over. Then, for one long moment, everything goes white, and you understand without knowing how that time is being turned back: to before the Gates, to a world where they never opened, where nobody will remember any of this. (CANON: the story ends this way. Choosing to stay is NOT canon; the game will say so.)",
+		text = "Everything goes white, and you understand that time is being turned back: to before the Gates, to a world where they never opened, and nobody will remember any of this. (CANON: the story ends this way. Choosing to stay is NOT canon; the game will say so.)",
 		art = "street",
 		tags = { "strange" },
 		choices = {

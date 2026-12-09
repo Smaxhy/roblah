@@ -607,7 +607,156 @@ function HW.tokens(inc: any, cfg: any, situation: string?, st: any?, prank: numb
 	return t
 end
 
-local function headlineOf(inc: any, cfg: any, scope: string?): (string, string)
+-- ── the news's words for a Gate ────────────────────────────────────────────
+-- A pack can give the news pools of lines (pack.hunterWorld.news: Games/BitLeveling/NewsLines):
+-- a pool of headlines for each way a Gate ends, and short blurbs to follow one. A line can say
+-- when it fits (the rank, the place, the country, the year, the mode, who was hurt), and a
+-- life never reads the same line twice in a row. The picks come from a stream of the life's
+-- own (gw.newsPick, seeded once from the life's RNG), so a replay reads the same news and the
+-- life's own dice are never touched. Without a life (the live server) the Gate itself seeds it.
+
+local function eraWord(year: number): string
+	if year <= 1 then
+		return "first"
+	elseif year <= 7 then
+		return "settled"
+	elseif year <= 12 then
+		return "story"
+	end
+	return "after"
+end
+
+local function capFirst(s: string): string
+	return (string.gsub(s, "^%l", string.upper))
+end
+
+-- which pool an incident's headline comes from
+local function newsPool(inc: any): string
+	local o = inc.outcome
+	if o == "break_contained" and inc.unseen then
+		return "break_unseen"
+	elseif o == "cleared" or o == nil then
+		return if (inc.readRank or 1) >= 6 then "s_cleared" else "cleared"
+	end
+	return o
+end
+
+local POOL_TONE = {
+	cleared = "plain", s_cleared = "good",
+	break_contained = "danger", break_unseen = "danger", break_spread = "danger", zone_lost = "danger",
+	red_lost = "strange", red_survivors = "strange", double_lost = "strange", double_survivors = "strange",
+}
+
+-- what a line can ask of the Gate
+local function newsFacts(inc: any, cfg: any, life: any?): any
+	local r = inc.readRank or inc.rank or 1
+	local mode = if life and life.gw then life.gw.mode else (if cfg._crisisLines then "crisis" else "normal")
+	return {
+		c = if (inc.casualties or 0) > 0 then "some" else "none",
+		hl = if (inc.hunterLosses or 0) > 0 then "some" else "none",
+		r = if r <= 2 then "low" elseif r <= 4 then "mid" else "high",
+		u = inc.urban == true,
+		m = mode,
+		e = eraWord(inc.year or 0),
+		k = inc.country or "home",
+		g = inc.guild ~= nil,
+	}
+end
+
+local function newsFits(line: any, facts: any): boolean
+	for k, v in line do
+		if type(k) == "string" and facts[k] ~= v then
+			return false
+		end
+	end
+	-- a line that counts the lost is only for a Gate that lost someone
+	local text = line[1]
+	if facts.c ~= "some" and string.find(text, "{people}", 1, true) then
+		return false
+	end
+	if facts.hl ~= "some" and (string.find(text, "{hunters}", 1, true) or string.find(text, "{lost}", 1, true)) then
+		return false
+	end
+	return true
+end
+
+-- a weighted pick among the lines that fit, never `last` while another fits (a headline that
+-- asks more of the Gate is a little likelier: the place and the year show through; `flat`
+-- weighs every line the same)
+local function newsPick(st: any, lists: { any }, facts: any, last: { [string]: boolean }, flat: boolean?): string?
+	local cands, weights, fallback = {}, {}, nil
+	for _, pool in lists do
+		for _, line in pool do
+			if newsFits(line, facts) then
+				fallback = fallback or line[1]
+				if not last[line[1]] then
+					local w = 1
+					if not flat then
+						for k in line do
+							if type(k) == "string" then
+								w += 1
+							end
+						end
+					end
+					table.insert(cands, line[1])
+					table.insert(weights, w)
+				end
+			end
+		end
+	end
+	if #cands == 0 then
+		return fallback
+	end
+	return cands[Rng.weighted(st, weights) or 1]
+end
+
+-- the stream the news draws from
+local function newsStream(inc: any, life: any?): any
+	if life then
+		local gw = HW.state(life)
+		if type(gw.newsPick) ~= "table" or type(gw.newsPick.rng) ~= "number" then
+			gw.newsPick = { rng = Rng.seed((life.rng or 1) + 7919), last = {} }
+		end
+		return gw.newsPick
+	end
+	local key = table.concat({ tostring(inc.n or inc.id or 0), tostring(inc.day or 0), tostring(inc.year or 0), tostring(inc.placeName or ""), tostring(inc.outcome or "") }, "|")
+	local s = 7
+	for i = 1, #key do
+		s = (s * 31 + string.byte(key, i)) % 2147483647
+	end
+	return { rng = Rng.seed(s) }
+end
+
+local function newsTokens(inc: any, cfg: any): any
+	local rw = rankWord(inc.readRank or inc.rank or 1)
+	local country = cfg.countries[inc.country] or cfg.countries.home or {}
+	local assoc = country.association or "the Hunter Association"
+	local guild = inc.guild or "a raid team"
+	local monster = inc.monster or "monsters"
+	local dead, lost = inc.casualties or 0, inc.hunterLosses or 0
+	return {
+		rank = rw,
+		aRank = article(rw),
+		ARank = capFirst(article(rw)),
+		where = tostring(inc.placeName) .. ", " .. tostring(inc.city),
+		place = tostring(inc.placeName),
+		city = tostring(inc.city),
+		country = country.name or "the country",
+		assoc = assoc,
+		Assoc = capFirst(assoc),
+		guild = guild,
+		Guild = capFirst(guild),
+		monster = monster,
+		Monster = capFirst(monster),
+		env = inc.env or "a dungeon",
+		people = if dead == 1 then "1 person" else tostring(dead) .. " people",
+		hunters = if lost == 1 then "1 Hunter" else tostring(lost) .. " Hunters",
+		lost = tostring(lost),
+	}
+end
+
+-- the old one-line headlines: a pack with no news lines of its own
+local function plainHeadline(inc: any, cfg: any): (string, string)
 	local rw = rankWord(inc.readRank)
 	local where = inc.placeName .. ", " .. inc.city
 	local country = cfg.countries[inc.country] or {}
@@ -615,18 +764,18 @@ local function headlineOf(inc: any, cfg: any, scope: string?): (string, string)
 	if o == "zone_lost" then
 		return string.format("CATASTROPHE: an S-rank Dungeon Break overruns %s. The area is being evacuated and sealed.", inc.city), "danger"
 	elseif o == "break_spread" then
-		return string.format("DUNGEON BREAK at %s: %s monsters spread before Hunters could contain them. %d dead.", where, rw, inc.casualties), "danger"
+		return string.format("DUNGEON BREAK at %s: %s monsters spread before Hunters could contain them. %d lost.", where, rw, inc.casualties), "danger"
 	elseif o == "break_contained" then
 		if inc.unseen then
-			return string.format("An unreported %s Gate near %s broke. Hunters contained it; %d dead.", rw, where, inc.casualties), "danger"
+			return string.format("An unreported %s Gate near %s broke. Hunters contained it; %d lost.", rw, where, inc.casualties), "danger"
 		end
-		return string.format("Dungeon Break contained at %s (%s). %d dead.", where, rw, inc.casualties), "danger"
+		return string.format("Dungeon Break contained at %s (%s). %d lost.", where, rw, inc.casualties), "danger"
 	elseif o == "red_lost" then
 		return string.format("A %s raid at %s has not come out. The Association says the Gate turned red.", rw, where), "strange"
 	elseif o == "red_survivors" then
 		return string.format("Survivors walk out of a Red Gate at %s. %d Hunters did not.", where, inc.hunterLosses), "strange"
 	elseif o == "double_lost" or o == "double_survivors" then
-		return string.format("A low-rank raid at %s ended in a massacre. The Association is investigating what was inside.", where), "strange"
+		return string.format("A low-rank raid at %s ended in disaster. The Association is investigating what was inside.", where), "strange"
 	end
 	if inc.readRank >= 6 then
 		return string.format("S-RANK GATE at %s. %s fielded its top guilds; the Gate is closed.", where, country.association or "The Association"), "good"
@@ -634,10 +783,43 @@ local function headlineOf(inc: any, cfg: any, scope: string?): (string, string)
 	return string.format("%s Gate at %s cleared by %s.", rw, where, inc.guild or "a raid team"), "plain"
 end
 
+-- the headline, its tone, and a blurb to follow it (or nil)
+local function headlineOf(inc: any, cfg: any, scope: string?, life: any?): (string, string, string?)
+	local news = cfg.news
+	local pool = newsPool(inc)
+	if type(news) ~= "table" or type(news.headlines) ~= "table" or type(news.headlines[pool]) ~= "table" then
+		local text, tone = plainHeadline(inc, cfg)
+		return text, tone, nil
+	end
+	local st = newsStream(inc, life)
+	local facts = newsFacts(inc, cfg, life)
+	st.last = st.last or {}
+	local seen = st.last
+	local tokens = newsTokens(inc, cfg)
+	local line = newsPick(st, { news.headlines[pool] }, facts, { [seen[pool] or ""] = true, [seen._any or ""] = true })
+	if line == nil then
+		local text, tone = plainHeadline(inc, cfg)
+		return text, tone, nil
+	end
+	seen[pool] = line
+	seen._any = line
+	local blurb = nil
+	local group = news.groups and news.groups[pool]
+	local blurbs = news.blurbs
+	if blurbs and Rng.chance(st, news.blurbChance or 0.7) then
+		local b = newsPick(st, { (group and blurbs[group]) or {}, blurbs.any or {} }, facts, { [seen._blurb or ""] = true }, true)
+		if b then
+			seen._blurb = b
+			blurb = fill(b, tokens)
+		end
+	end
+	return fill(line, tokens), POOL_TONE[pool] or "plain", blurb
+end
+
 -- the news's line on an incident (and, for a pack with kinds of dungeon, what was inside a Gate
--- that was gone into)
-function HW.headline(inc: any, cfg: any, scope: string?): (string, string)
-	local text, tone = headlineOf(inc, cfg, scope)
+-- that was gone into). `life`, when there is one, keeps a life's news from repeating itself.
+function HW.headline(inc: any, cfg: any, scope: string?, life: any?): (string, string)
+	local text, tone, blurb = headlineOf(inc, cfg, scope, life)
 	local DT = cfg and cfg.dungeons
 	local o = inc.outcome
 	if inc.dungeon and type(DT) == "table" and type(DT.title) == "function" and o ~= "zone_lost" and o ~= "break_spread" and o ~= "break_contained" then
@@ -645,6 +827,9 @@ function HW.headline(inc: any, cfg: any, scope: string?): (string, string)
 		if name then
 			text ..= " Inside: " .. name .. "."
 		end
+	end
+	if blurb then
+		text ..= " " .. blurb
 	end
 	return text, tone
 end
@@ -1028,7 +1213,7 @@ function HW.year(sim: any, life: any, report: any)
 		-- the local news: anything that broke, anything big, anything strange (an auctioned
 		-- licence's raid is news when the auction closes: Guilds)
 		if not inc.auction and (inc.broke or inc.readRank >= cfg.headlineRank or inc.kind ~= "gate" or (inc.urban and inc.pop >= 0.8)) then
-			local text, tone = HW.headline(inc, cfg)
+			local text, tone = HW.headline(inc, cfg, nil, life)
 			HW.addNews(life, "local", text, tone)
 			inc.reported = true
 		end
@@ -1087,7 +1272,7 @@ function HW.year(sim: any, life: any, report: any)
 			end
 			-- big and strange things abroad, everything worth a headline at home
 			if tag == "national" or inc.readRank >= 4 or inc.broke or inc.kind ~= "gate" then
-				local text, tone = HW.headline(inc, cfg)
+				local text, tone = HW.headline(inc, cfg, nil, life)
 				HW.addNews(life, tag, text, tone)
 			end
 		end

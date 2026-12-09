@@ -121,7 +121,7 @@ return {
 		choices = {
 			{ label = "Tell them to stand up and go home", result = { charisma = 1, sanity = 2, log = "(non-canon) You told them, kindly and firmly, that you were a person and they should go home. Most of them did." } },
 			{ label = "Let them follow you", result = { money = { 20, 80 }, sanity = -4, setFlags = { "mr_ruler", "mr_devotees" }, log = "(non-canon) They follow you now. They bring offerings. They call you by the Monarch's name. You've stopped correcting them." } },
-			{ label = "Give them work: running the Gate shelters", result = { charisma = 3, sanity = 3, setFlags = { "mr_guardian" }, log = "(non-canon) If they want to serve something, they can serve the shelters. Forty basements on your side of the city now have someone at the door every night." } },
+			{ label = "Give them work running the shelters", result = { charisma = 3, sanity = 3, setFlags = { "mr_guardian" }, log = "(non-canon) If they want to serve something, they can serve the shelters. Forty basements on your side of the city now have someone at the door every night." } },
 		},
 	}),
 	card({
@@ -158,7 +158,7 @@ return {
 		choices = {
 			{ label = "Stand at a Gate's mouth and listen", result = { intelligence = 2, sanity = -5, setFlags = { "mr_hold_1" }, log = "(non-canon) You listened until dawn. It sounded so much like somewhere you'd lived once." } },
 			{ label = "Tell it no, out loud", clash = { stat = "willpower", foe = "The far side of every Gate", coins = 3, base = 18, coinPower = 6, fixed = true }, win = { willpower = 3, sanity = 3, log = "(non-canon) 'No,' you said, in your own voice. The pull eased off, for a while." }, lose = { sanity = -5, setFlags = { "mr_hold_1" }, log = "(non-canon) You said no. It didn't sound like your voice." } },
-			{ label = "Spend the night with friends, far from any Gate", result = { charisma = 1, sanity = 3, log = "(non-canon) You couldn't feel it at all from the karaoke booth, and your friends sang terribly, and it was perfect." } },
+			{ label = "Stay with friends, far from any Gate", result = { charisma = 1, sanity = 3, log = "(non-canon) You couldn't feel it at all from the karaoke booth, and your friends sang terribly, and it was perfect." } },
 		},
 	}),
 	card({

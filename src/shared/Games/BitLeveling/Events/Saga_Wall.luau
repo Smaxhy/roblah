@@ -64,7 +64,7 @@ return {
 				lose = { vitality = { -44, -20 }, sanity = -4, schedule = { event = "sg_wall_03", inYears = 1 }, cause = LINE, log = "The line bent around you. It didn't break, quite." },
 			},
 			{
-				label = "Fall back and funnel them into one street",
+				label = "Fall back; funnel them into one street",
 				clash = { stat = "intelligence", foe = "A break with three ways out", coins = 2, base = 10, coinPower = 4, fixed = true },
 				win = { intelligence = 2, schedule = { event = "sg_wall_03", inYears = 1 }, log = "You gave ground on purpose and made it come to you down one narrow street. The assault team said it was the cleanest containment they'd seen." },
 				lose = { vitality = { -30, -12 }, schedule = { event = "sg_wall_03", inYears = 1 }, cause = LINE, log = "It didn't take the street you gave it." },
@@ -154,7 +154,7 @@ return {
 				win = { willpower = 4, setFlags = { "fate_the_wall" }, log = "You held it. Afterwards you sat down on the kerb and couldn't get up, and you knew. You retired that week, a legend on a cane." },
 				lose = { vitality = { -120, -60 }, setFlags = { "fate_the_wall" }, cause = "Fell holding the gate line", log = "You held until you couldn't. Then the young ones held it for you." },
 			},
-			{ label = "Step back, and let the ones you trained hold it", result = { sanity = 4, setFlags = { "fate_the_wall" }, log = "You stepped back. Three Tankers you'd trained held it without you. That had been the whole point, all along." } },
+			{ label = "Step back; let your trainees hold it", result = { sanity = 4, setFlags = { "fate_the_wall" }, log = "You stepped back. Three Tankers you'd trained held it without you. That had been the whole point, all along." } },
 		},
 	}),
 }

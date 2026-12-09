@@ -65,13 +65,13 @@ return K.worlds({
 	{
 		id = "wl_ec_lamp_flicker", title = "The Lamp Flickered", weight = 2, once = true, rare = true, tags = { "strange" },
 		when = { minAge = 18, minYear = 7, flags = { "wl_crystal_lamp" } },
-		text = "The crystal lamp from your childhood, the one the salesman swore would flicker when a Gate opened nearby, is on a shelf in your own home now. At four in the morning it flickers: twice, and then steady. You lie awake watching it. In the morning the news has a Gate three streets away, opened at four.",
+		text = "At four in the morning, the crystal lamp from your childhood flickers twice, then holds steady. The salesman swore it would flicker when a Gate opened nearby. You lie awake watching it. In the morning, the news has a Gate three streets away, opened at four.",
 		result = { sanity = -1, intelligence = 1, log = "You've told nobody, because nobody would believe you, and because you're not sure you do. You've moved the lamp to where you can see it from the bed." },
 	},
 	{
 		id = "wl_ec_chart_awake", title = "Four Hundred and Twelve Days", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 16, flags = { "wl_chart_kept", "awakened" }, hasRelation = "mother" },
-		text = "{mother} asks you to come round, and is waiting in the kitchen with something in her hands: the push-up chart from inside your childhood wardrobe door, four hundred and twelve days, every day ticked in pencil. She kept it, all this time. And now there's a licence in your wallet to go with it.",
+		text = "{mother} is waiting in the kitchen with the push-up chart from inside your childhood wardrobe door: four hundred and twelve days, every one ticked in pencil. She kept it, all this time. And now there's a licence in your wallet to go with it.",
 		choices = {
 			{ label = "Put the licence on top of it", result = { sanity = 5, charisma = 1, log = "She looked at the two of them, the chart and the licence, for a long time. Then she framed them together. They hang in the hall, and every visitor has to hear about them." } },
 			{ label = "Ask why she kept it", result = { sanity = 4, log = "'Because you meant it,' she said. 'I wanted to remember that you meant it, whatever happened.'" } },
@@ -94,7 +94,7 @@ return K.worlds({
 		text = "You were the child who changed the channel whenever Hunters came on. The one who made the laminated evacuation plan. The one who was going to stay as far from the Gates as anybody can. And now there's a licence in your wallet with a rank on it.",
 		codex = "lx_hunter_late",
 		choices = {
-			{ label = "Decide that's exactly why you'll be good at it", result = { willpower = 2, intelligence = 1, log = "You know where the exits are. You've always known where the exits are. It turns out that's most of the job." } },
+			{ label = "That's why you'll be good at it", result = { willpower = 2, intelligence = 1, log = "You know where the exits are. You've always known where the exits are. It turns out that's most of the job." } },
 			{ label = "Be frightened for a while", result = { sanity = -2, willpower = 1, log = "You were frightened for a while, properly. Then you went to the academy and found that half the class were too. The good half." } },
 		},
 	},
@@ -140,7 +140,7 @@ return K.worlds({
 		codex = "lx_hunter_law",
 		choices = {
 			{ label = "Give the money to the porters' fund", result = { money = -2, sanity = 4, clearFlags = { "wl_unsanctioned" }, log = "You gave twice what you'd made, anonymously. It didn't undo anything. It let you stop thinking about it most days." } },
-			{ label = "Turn yourself in to the Surveillance Team", result = { money = -2, willpower = 3, sanity = 2, clearFlags = { "wl_unsanctioned" }, log = "The agent listened, looked at the date, sighed and wrote you a fine for trespass. 'Most people never come in,' she said. 'Don't do it again.' You haven't." } },
+			{ label = "Turn yourself in", result = { money = -2, willpower = 3, sanity = 2, clearFlags = { "wl_unsanctioned" }, log = "The agent listened, looked at the date, sighed and wrote you a fine for trespass. 'Most people never come in,' she said. 'Don't do it again.' You haven't." } },
 			{ label = "Let it lie", result = { sanity = -1, log = "You let it lie. It lies there still." } },
 		},
 	},
@@ -167,7 +167,7 @@ return K.worlds({
 	{
 		id = "wl_ec_dream_doctor", title = "Doctors and Healers", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 20, minYear = 3, flags = { "wl_dream_doctor" } },
-		text = "You drew a doctor once, with an enormous stethoscope. Doctors now work beside Healers, and argue with them: a Healer can close a wound in a minute and can't tell you why it opened. The public clinic near you is looking for volunteers who'll do the parts nobody with mana wants to do: forms, follow-ups, holding hands.",
+		text = "The public clinic near you wants volunteers for what nobody with mana wants to do: forms, follow-ups, holding hands. You once drew a doctor with an enormous stethoscope. Doctors now work beside Healers, and argue: a Healer can close a wound in a minute and can't tell you why it opened.",
 		codex = "lx_hunter_healers",
 		choices = {
 			{ label = "Volunteer at the clinic", result = { intelligence = 1, charisma = 1, sanity = 2, log = "You did the forms and the follow-ups and held a lot of hands. The clinic's Healer said you were the best thing that had happened to the place, and then fell asleep in a chair." } },
@@ -179,7 +179,7 @@ return K.worlds({
 		when = { minAge = 18, minYear = 3, flags = { "wl_dream_sky" } },
 		text = "You wanted to go to space once. You coloured the whole top of the page black. Now the sky is the thing everyone in the world watches, all the time: for Gates, for tears, for anything that moves. Nobody looks up at it for the stars any more.",
 		choices = {
-			{ label = "Go up a hill one clear night and look for the stars", result = { sanity = 4, willpower = 1, log = "You went up the hill with a flask and a blanket and looked at the stars for two hours, and didn't look for anything else, and it was the best thing you did all year." } },
+			{ label = "Go up a hill to look for the stars", result = { sanity = 4, willpower = 1, log = "You went up the hill with a flask and a blanket and looked at the stars for two hours, and didn't look for anything else, and it was the best thing you did all year." } },
 			{ label = "Join the Rooftop Watch", result = { intelligence = 1, charisma = 1, log = "The old men gave you binoculars and the night shift. You logged vans. Between vans, when nobody was looking, you looked at the stars." } },
 		},
 	},
@@ -233,7 +233,7 @@ return K.worlds({
 		text = "Your neighbours know you're a Healer, and now they knock: a paper cut, a stubbed toe, a child's grazed knee, a grandmother's bad hip. It isn't what mana is for. It's exhausting. And the grandmother's hip really is bad.",
 		codex = "lx_hunter_healers",
 		choices = {
-			{ label = "Heal the grandmother's hip, and only that", result = { charisma = 2, vitality = -1, sanity = 2, log = "She walked to the market on her own for the first time in two years. The paper cuts stopped knocking after that: the grandmother told everyone in the building you were saving yourself for things that mattered." } },
+			{ label = "Heal the grandmother's hip, only that", result = { charisma = 2, vitality = -1, sanity = 2, log = "She walked to the market on her own for the first time in two years. The paper cuts stopped knocking after that: the grandmother told everyone in the building you were saving yourself for things that mattered." } },
 			{ label = "Put a sign on the door", result = { willpower = 1, sanity = 1, log = "PLEASE NO PAPER CUTS, the sign said. HIPS WELCOME. Somebody added: AND KNEES?" } },
 		},
 	},
@@ -293,7 +293,7 @@ return K.worlds({
 		codex = "lx_orgs_auction",
 		choices = {
 			{ label = "Bid on the last lot, for the room", result = { charisma = 2, money = -1, sanity = 3, log = "The last lot was an E-rank Gate in a car park. Forty people bid on it to keep him talking. It went for the price of a small flat. The guild that won it gave the crystals to the porters' fund." } },
-			{ label = "Find him at the break, like the first time", result = { charisma = 1, sanity = 2, log = "'You watched the shoulders,' he said, delighted. 'I remember you. You watched the shoulders.' He gave you his gavel. You have no idea what to do with it." } },
+			{ label = "Find him at the break, like before", result = { charisma = 1, sanity = 2, log = "'You watched the shoulders,' he said, delighted. 'I remember you. You watched the shoulders.' He gave you his gavel. You have no idea what to do with it." } },
 		},
 	},
 	{
@@ -347,7 +347,7 @@ return K.worlds({
 	{
 		id = "wl_ec_bori_retires", title = "Bori Retires", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 14, minYear = 6, flags = { "met_npc_gyumin_in" }, notFlags = { "gone_npc_gyumin_in" } },
-		text = "Bori, the scruffy search dog of <N:npc_gyumin_in>'s Gate-response unit, is retiring after more rescues than anyone on the unit can count. The fire station is holding a party. There's a cake shaped like a bone, a certificate, and a queue of people Bori once found under rubble, waiting to say thank you.",
+		text = "Bori, the scruffy search dog of <N:npc_gyumin_in>'s unit, is retiring after more rescues than anyone can count. The fire station is having a party, with a bone-shaped cake, a certificate, and a queue of people Bori once found under rubble, waiting to say thank you.",
 		codex = "lx_orgs_response",
 		choices = {
 			{ label = "Go to the party", result = { sanity = 5, log = "She sat on everyone's feet, one at a time, very seriously. <N:npc_gyumin_in> cried all the way through his speech and blamed the cake." } },

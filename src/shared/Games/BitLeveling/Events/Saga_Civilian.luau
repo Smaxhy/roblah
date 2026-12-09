@@ -126,11 +126,11 @@ return {
 				lose = { money = -15, sanity = -6, setFlags = { "sgrep_out" }, schedule = { event = "sg_rep_06", inYears = 1 }, log = "The guild sued. The story stayed up." },
 			},
 			{
-				label = "Publish it with the families' names on it",
+				label = "Publish it with the families' names",
 				requires = { flags = { "sgrep_families" } },
 				result = { charisma = 2, setFlags = { "sgrep_out" }, schedule = { event = "sg_rep_06", inYears = 1 }, log = "Nine names, nine photographs. Nobody could call it a rumour after that." },
 			},
-			{ label = "Put it online yourself, and let it spread", hint = "Slower. Nobody can kill a story that's everywhere.", result = { charisma = 1, sanity = -3, setFlags = { "sgrep_out" }, schedule = { event = "sg_rep_06", inYears = 2 }, log = "You posted all of it, documents and all, on a Tuesday night. By the weekend it was everywhere, and the guild's lawyers didn't know whom to sue." } },
+			{ label = "Put it online yourself; let it spread", hint = "Slower. Nobody can kill a story that's everywhere.", result = { charisma = 1, sanity = -3, setFlags = { "sgrep_out" }, schedule = { event = "sg_rep_06", inYears = 2 }, log = "You posted all of it, documents and all, on a Tuesday night. By the weekend it was everywhere, and the guild's lawyers didn't know whom to sue." } },
 			{ label = "Sit on it", result = { sanity = -10, setFlags = { "sgrep_sold" }, log = "You told yourself you'd publish it when it was safer. It has never been safer." } },
 		},
 	}),
@@ -184,7 +184,7 @@ return {
 				lose = { vitality = { -40, -15 }, sanity = -6, setFlags = { "sgs_held" }, schedule = { event = "sg_shel_04", inYears = 1 }, cause = "Killed keeping a shelter door open in a Dungeon Break", log = "Something reached the street before the last of them reached the door. You got them in. You got hurt doing it." },
 			},
 			{
-				label = "Run the radio and send people to the nearest shelter",
+				label = "Run the radio; send people to shelter",
 				clash = { stat = "intelligence", foe = "Four blocks of panic", coins = 2, base = 7, coinPower = 3, fixed = true },
 				win = { intelligence = 3, setFlags = { "sgs_held" }, schedule = { event = "sg_shel_04", inYears = 1 }, log = "You sent every caller to a door that was open. Not one shelter was over capacity." },
 				lose = { sanity = -4, schedule = { event = "sg_shel_04", inYears = 1 }, log = "The radio net jammed for ten minutes at the worst time. You'll never stop thinking about those ten minutes." },
@@ -243,7 +243,7 @@ return {
 				win = { willpower = 4, sanity = -6, setFlags = { "fate_civilian_hero" }, codex = { "lore_war" }, log = "For four days you sent people to doors that were open and away from streets that weren't. When it ended, the count from the shelters was the best in the city." },
 				lose = { vitality = { -40, -15 }, sanity = -10, setFlags = { "fate_civilian_hero" }, codex = { "lore_war" }, cause = "Killed in the war at the end of the world", log = "The first basement took a hit on the third day. The net kept running from the second one." },
 			},
-			{ label = "Hand the net to the wardens and stay with your block", result = { sanity = -8, charisma = 2, codex = { "lore_war" }, log = "You sat with your neighbours in the dark and told them, every hour, what the radio said. Every hour it was a little better." } },
+			{ label = "Hand over the net; stay with your block", result = { sanity = -8, charisma = 2, codex = { "lore_war" }, log = "You sat with your neighbours in the dark and told them, every hour, what the radio said. Every hour it was a little better." } },
 		},
 	},
 
@@ -305,7 +305,7 @@ return {
 			},
 			{ label = "Sell before it falls further", result = { money = -20, schedule = { event = "sg_tyc_05", inYears = 1 }, log = "You took the loss and slept at night." } },
 			{
-				label = "Find new buyers: crystal power for whole districts",
+				label = "Sell crystal power to whole districts",
 				clash = { stat = "intelligence", foe = "Power companies that don't take meetings", coins = 2, base = 8, coinPower = 4 },
 				win = { money = { 60, 150 }, intelligence = 2, setFlags = { "sgt_power" }, schedule = { event = "sg_tyc_05", inYears = 1 }, log = "Cheap crystals, a district's heating contract, and a ten-year deal. The crash made you." },
 				lose = { money = -15, schedule = { event = "sg_tyc_05", inYears = 1 }, log = "Nobody was buying anything that month." },
@@ -359,7 +359,7 @@ return {
 		when = { minAge = 21, maxAge = 55, minYear = 3, min = { intelligence = 45 }, notFlags = { "sg_civ_arc", "world_rewritten" } },
 		choices = {
 			{ label = "Start building something", result = { setFlags = { "sg_civ_arc", "sgres_on" }, schedule = { event = "sg_res_02", inYears = 1 }, log = "You turned your spare room into a lab. The neighbours have opinions about the humming." } },
-			{ label = "Publish the idea and let someone else try", result = { intelligence = 1, log = "Your paper was cited twice. Nobody built anything." } },
+			{ label = "Publish the idea; let others try", result = { intelligence = 1, log = "Your paper was cited twice. Nobody built anything." } },
 		},
 	},
 	beat({

@@ -10,7 +10,7 @@
 	(Shared, so the client can build them too: the opening cutscene, the title screen. The live
 	city's server builds them through server/HunterLive/Monsters, which forwards here.)
 
-	About 180 kinds in 40 families, E to S. Each kind has:
+	About 250 kinds in 44 families, E to S. Each kind has:
 	  name, rank, family, role (warrior, archer, shaman, brute, elite, leader...), behaviour
 	  (server/HunterLive/MonsterAI: melee, ranged, caster, brute, swarm, flier, burrower,
 	  healer, summoner, leader), hp / dmg / speed scaled by rank, role and family, reach, aggro
@@ -111,6 +111,11 @@ local FAM = {
 	minotaurs = { gait = "biped", c = rgb(110, 76, 56), a = rgb(230, 220, 200), eye = rgb(255, 60, 60), atk = "horn", b = { plan = "humanoid", build = "hulking", head = "bull", outfit = "leather", hunch = 10, digitigrade = true }, stats = { hp = 1.1, dmg = 1.1, spd = 1 } },
 	centaurs = { gait = "centaur", c = rgb(196, 150, 112), a = rgb(110, 76, 50), eye = rgb(255, 220, 120), atk = "swing", b = { plan = "centaur", head = "human", hair = rgb(60, 40, 30), hairStyle = "long", outfit = "leather", leather = rgb(140, 110, 70), coat = rgb(120, 84, 56) }, stats = { spd = 6 } },
 	basilisks = { gait = "quad", c = rgb(90, 110, 70), a = rgb(200, 210, 120), eye = rgb(255, 255, 120), atk = "bite", b = { plan = "quad", kind = "lizard" }, stats = { hp = 1.15, spd = -2 } },
+	-- (the four families built from parts alone: no mesh of their own)
+	sporefolk = { gait = "biped", c = rgb(226, 214, 190), a = rgb(190, 70, 60), eye = rgb(230, 255, 150), atk = "slam", b = { plan = "humanoid", build = "stocky", head = "mushroom", outfit = "none", hunch = 6 }, stats = { hp = 1.05, spd = -1 } },
+	wasps = { gait = "flyer", c = rgb(230, 180, 40), a = rgb(40, 34, 30), eye = rgb(255, 120, 40), atk = "sting", b = { plan = "insect", kind = "ant", wings = true, waspBands = true, stinger = true }, stats = { hp = 0.85, dmg = 1.05, spd = 3 } },
+	shellbacks = { gait = "quad", c = rgb(110, 120, 80), a = rgb(130, 110, 70), eye = rgb(255, 220, 120), atk = "bite", b = { plan = "quad", kind = "tortoise" }, stats = { hp = 1.3, dmg = 0.95, spd = -5 } },
+	gremlins = { gait = "biped", c = rgb(96, 120, 150), a = rgb(170, 120, 60), eye = rgb(255, 230, 90), atk = "swing", b = { plan = "humanoid", build = "lean", head = "goblin", outfit = "rags", hunch = 16, goggles = true }, stats = { hp = 0.9, spd = 2 } },
 }
 Monsters.FAMILY_STYLE = FAM
 
@@ -337,6 +342,118 @@ R("centaur_lancer", "centaurs", 5, "brute", "brute", "Centaur Lancer", { s = 1.6
 R("cockatrice", "basilisks", 2, "warrior", "melee", "Cockatrice", { s = 0.9, gait = "biped", c = rgb(200, 160, 90), a = rgb(170, 60, 50), eye = rgb(255, 255, 120), atk = "peck", sp = { "gaze", "leap" }, b = { plan = "cockatrice" } })
 R("basilisk", "basilisks", 5, "brute", "brute", "Basilisk", { s = 1.9, sp = { "gaze", "tail_sweep", "spit" }, b = { legs = 4, crest = true } })
 R("elder_basilisk", "basilisks", 6, "brute", "brute", "Elder Basilisk", { s = 2.8, c = rgb(60, 80, 56), a = rgb(230, 200, 90), sp = { "gaze", "tail_sweep", "quake" }, b = { legs = 4, crest = true, spines = true, horns = true, frill = true, prop = { head = 1.15, bh = 1.15 } } })
+
+-- ── the second bestiary: more kinds in the old families, and four new ones ─────────────
+-- kobolds
+R("kobold_glowtender", "kobolds", 1, "shaman", "healer", "Kobold Glowtender", { s = 0.56, c = rgb(170, 110, 70), eye = rgb(140, 230, 255), sp = { "heal", "shard" }, atk = "cast", b = { weapon = "staff", staffTop = "lantern", hood = true, cloak = rgb(70, 90, 120) } })
+R("kobold_cartrusher", "kobolds", 2, "brute", "brute", "Kobold Cart-rusher", { s = 0.85, c = rgb(176, 84, 44), sp = { "charge", "slam" }, b = { build = "stocky", wide = 0.9, weapon = "hammer", off = "shield_tower", bracers = true, hunch = 12 } })
+-- orcs
+R("orc_raider", "orcs", 2, "warrior", "melee", "Orc Raider", { s = 1.15, c = rgb(100, 124, 72), sp = { "charge", "shield" }, b = { weapon = "cleaver", off = "shield_round", furCollar = true } })
+R("orc_javelineer", "orcs", 2, "archer", "ranged", "Orc Javelin-thrower", { s = 1.1, sp = { "javelin" }, basic = "javelin", atk = "shoot", b = { build = "lean", weapon = "javelin", javelins = true, headband = rgb(160, 40, 30) } })
+R("orc_drummer", "orcs", 2, "leader", "leader", "Orc War-drummer", { s = 1.25, c = rgb(84, 110, 64), sp = { "warcry", "stomp" }, b = { weapon = "club", drum = true, outfit = "fur", hairStyle = "topknot", hair = rgb(40, 30, 26) } })
+R("orc_boar_rider", "orcs", 3, "warrior", "melee", "Orc Boar Rider", { s = 1.2, gait = "centaur", sp = { "charge", "cleave" }, atk = "swing", b = { plan = "rider", mount = "boar", mountC = rgb(110, 80, 60), riderHead = "orc", riderBuild = "normal", weapon = "spear" } })
+-- giants
+R("cinder_giant", "giants", 6, "brute", "brute", "Cinder Giant", { s = 4.0, c = rgb(120, 90, 80), a = rgb(255, 130, 50), eye = rgb(255, 210, 90), sp = { "fire_nova", "quake", "boulder" }, b = { weapon = "hammer", big = true, forge = true, outfit = "plate", metal = rgb(60, 50, 50), hair = rgb(255, 120, 40), hairStyle = "wild", beard = rgb(255, 120, 40) } })
+-- ice elves
+R("ice_elf_trapper", "ice_elves", 3, "archer", "ranged", "Ice Elf Trapper", { s = 1.0, sp = { "web", "javelin" }, basic = "javelin", atk = "shoot", b = { weapon = "javelin", iceWeapon = true, javelins = true, rope = true, hood = true } })
+R("ice_elf_snowrunner", "ice_elves", 4, "swarm", "swarm", "Ice Elf Snowrunner", { s = 1.02, sp = { "leap", "frostbolt" }, b = { weapon = "scimitar", twin = true, iceWeapon = true, mask = rgb(220, 232, 244), sheath = true } })
+R("ice_elf_sentinel", "ice_elves", 5, "elite", "melee", "Ice Elf Sentinel", { s = 1.2, sp = { "shield", "frost_nova", "charge" }, b = { weapon = "spear", off = "shield_tower", iceWeapon = true, outfit = "plate", metal = rgb(190, 220, 245), helm = "crest" } })
+R("ice_elf_beastcaller", "ice_elves", 5, "summoner", "summoner", "Ice Elf Beastcaller", { s = 1.08, sum = "frost_wolf", sp = { "summon", "howl" }, atk = "cast", b = { weapon = "staff", staffTop = "bell", pelt = true, antlers = true, hairStyle = "topknot" } })
+R("ice_elf_rimesinger", "ice_elves", 6, "caster", "caster", "Ice Elf Rimesinger", { s = 1.15, sp = { "frostbolt", "scream", "ward" }, basic = "frostbolt", atk = "cast", b = { outfit = "robe", cloth = rgb(150, 190, 235), weapon = "staff", staffTop = "orb", iceCrown = true, collar = true, icicles = true, cape = rgb(200, 226, 250) } })
+-- forest elves
+R("forest_elf_lookout", "forest_elves", 1, "archer", "ranged", "Forest Elf Lookout", { s = 0.85, sp = { "sling" }, basic = "sling", atk = "shoot", b = { weapon = "sling", hood = true, feathers = true, build = "lean", bandolier = true } })
+R("forest_elf_snarer", "forest_elves", 2, "archer", "ranged", "Forest Elf Snarer", { s = 0.95, sp = { "web", "arrow" }, basic = "arrow", atk = "shoot", b = { weapon = "none", off = "bow", rope = true, mask = rgb(70, 96, 56) } })
+R("forest_elf_thornblade", "forest_elves", 3, "elite", "melee", "Forest Elf Thornblade", { s = 1.08, sp = { "lash", "cleave" }, b = { weapon = "glaive", vines = true, cape = rgb(90, 60, 40), hairStyle = "topknot" } })
+R("forest_elf_hawkcaller", "forest_elves", 4, "summoner", "summoner", "Forest Elf Hawkcaller", { s = 1.05, sum = "gloom_crow", sp = { "summon", "volley" }, atk = "shoot", b = { weapon = "none", off = "bow", plumes = true, bracers = true, cape = rgb(110, 90, 60) } })
+R("forest_elf_moonbow", "forest_elves", 5, "archer", "ranged", "Forest Elf Moonbow", { s = 1.12, c = rgb(236, 214, 190), eye = rgb(200, 230, 255), sp = { "arrow", "volley", "blink" }, basic = "arrow", atk = "shoot", b = { weapon = "none", off = "bow", longbow = true, quiver = true, circlet = true, halo = true, cape = rgb(200, 210, 230), hair = rgb(230, 230, 220) } })
+R("forest_elf_glade_lord", "forest_elves", 5, "leader", "leader", "Forest Elf Glade-lord", { s = 1.3, sp = { "warcry", "heal", "lash" }, b = { weapon = "sword", off = "shield_kite", antlers = true, crown = true, mantle = true, cape = rgb(60, 90, 50) } })
+-- dark elves
+R("dark_elf_poisoner", "dark_elves", 3, "archer", "ranged", "Dark Elf Poisoner", { s = 0.98, sp = { "spit", "blink" }, basic = "spit", atk = "shoot", b = { weapon = "dagger", hood = true, mask = rgb(40, 30, 50), pots = true } })
+R("dark_elf_broodkeeper", "dark_elves", 4, "summoner", "summoner", "Dark Elf Broodkeeper", { s = 1.02, sum = "weaver_spider", sp = { "summon", "web" }, atk = "cast", b = { outfit = "robe", cloth = rgb(60, 40, 70), weapon = "staff", staffTop = "skull", rope = true, circlet = true } })
+R("dark_elf_shadowdancer", "dark_elves", 5, "swarm", "swarm", "Dark Elf Shadowdancer", { s = 1.02, sp = { "blink", "cleave" }, b = { weapon = "sword", twin = true, veil = rgb(60, 30, 80), sheath = true } })
+R("dark_elf_inquisitor", "dark_elves", 6, "elite", "melee", "Dark Elf Inquisitor", { s = 1.35, sp = { "gaze", "drain", "lash" }, b = { weapon = "whip", off = "shield_kite", outfit = "plate", metal = rgb(60, 50, 80), helm = "crest", cape = rgb(70, 20, 80), trim = rgb(200, 80, 255) } })
+-- dwarves
+R("dwarf_shieldbearer", "dwarves", 2, "elite", "melee", "Dwarf Shieldbearer", { s = 0.98, sp = { "shield", "charge" }, b = { weapon = "spear", off = "shield_tower", metal = rgb(140, 130, 110) } })
+R("dwarf_boltcaster", "dwarves", 3, "archer", "ranged", "Dwarf Boltcaster", { s = 1.0, sp = { "arrow", "volley" }, basic = "arrow", atk = "shoot", b = { weapon = "crossbow", goggles = true, outfit = "leather", bandolier = true, helm = "none", hair = rgb(110, 60, 30) } })
+R("dwarf_lanternkeeper", "dwarves", 3, "shaman", "healer", "Dwarf Lanternkeeper", { s = 0.98, eye = rgb(255, 230, 140), sp = { "heal", "ward" }, atk = "cast", b = { weapon = "staff", staffTop = "lantern", outfit = "robe", cloth = rgb(90, 70, 50), hood = true, helm = "none", hair = rgb(210, 210, 200) } })
+R("dwarf_stonebreaker", "dwarves", 4, "brute", "brute", "Dwarf Stonebreaker", { s = 1.15, sp = { "quake", "slam" }, b = { weapon = "greatclub", rockhide = true, helm = "horned", metal = rgb(110, 100, 90) } })
+R("dwarf_rockcaller", "dwarves", 4, "caster", "caster", "Dwarf Rockcaller", { s = 1.0, sp = { "boulder", "quake" }, basic = "boulder", atk = "cast", b = { weapon = "staff", staffTop = "crystal", runes = rgb(255, 170, 80), outfit = "robe", cloth = rgb(110, 90, 70), stony = true, helm = "none", hair = rgb(120, 110, 100), hairStyle = "wild" } })
+R("dwarf_thane", "dwarves", 5, "leader", "leader", "Dwarf Thane", { s = 1.3, sp = { "warcry", "shield", "cleave" }, b = { weapon = "greataxe", crown = true, banner = rgb(40, 60, 110), helm = "none", hair = rgb(220, 200, 150), metal = rgb(170, 160, 140) } })
+R("dwarf_stonebinder", "dwarves", 5, "summoner", "summoner", "Dwarf Stonebinder", { s = 1.08, sum = "cobble_golem", sp = { "summon", "ward" }, atk = "cast", b = { weapon = "hammer", runes = rgb(120, 255, 200), outfit = "robe", cloth = rgb(70, 80, 90), helm = "none", hair = rgb(90, 90, 96), shards = true } })
+R("dwarf_deepking", "dwarves", 6, "leader", "leader", "Dwarf Deep-king", { s = 1.55, sp = { "warcry", "quake", "fire_nova" }, b = { weapon = "hammer", big = true, crownTall = true, cape = rgb(110, 20, 20), metal = rgb(200, 170, 90), forge = true, helm = "none", hair = rgb(240, 240, 240) } })
+-- spiders
+R("silkline_spider", "spiders", 2, "archer", "ranged", "Silkline Spider", { s = 0.95, c = rgb(200, 196, 180), a = rgb(120, 160, 200), eye = rgb(170, 220, 255), sp = { "web" }, basic = "web", b = { silk = true, fuzz = true, prop = { leg = 0.85, abd = 1.35 } } })
+R("trapdoor_spider", "spiders", 2, "burrower", "burrower", "Trapdoor Spider", { s = 1.05, c = rgb(110, 84, 60), a = rgb(200, 150, 80), eye = rgb(255, 190, 80), sp = { "burrow", "leap" }, b = { hairy = true, bigEyes = true, prop = { leg = 0.8, ceph = 1.2 } } })
+R("ember_widow", "spiders", 3, "archer", "ranged", "Ember Widow", { s = 1.2, c = rgb(30, 24, 26), a = rgb(255, 110, 40), eye = rgb(255, 160, 60), sp = { "scald", "web" }, basic = "scald", b = { fangs = true, prop = { leg = 1.15, abd = 1.25, ceph = 0.9 } } })
+R("cave_huntsman", "spiders", 4, "warrior", "melee", "Cave Huntsman", { s = 1.6, c = rgb(150, 130, 100), a = rgb(90, 70, 50), eye = rgb(255, 230, 160), sp = { "leap", "sting" }, b = { hairy = true, fuzz = true, prop = { leg = 1.45, ceph = 1.1, abd = 0.85 } } })
+-- wolves
+R("storm_wolf", "wolves", 4, "warrior", "melee", "Storm Wolf", { s = 1.35, c = rgb(70, 80, 110), a = rgb(170, 220, 255), eye = rgb(200, 240, 255), sp = { "leap", "lightning" }, b = { sparks = true, ruff = true, prop = { leg = 1.1, bl = 1.05 } } })
+R("moon_wolf", "wolves", 5, "leader", "leader", "Moonmane Wolf", { s = 1.7, c = rgb(200, 206, 220), a = rgb(150, 170, 230), eye = rgb(200, 220, 255), sp = { "howl", "blink", "leap" }, b = { mane = true, maneC = rgb(230, 236, 250), crest = true, prop = { bh = 1.15, head = 1.1 } } })
+-- bears
+R("snowdrift_cub", "bears", 2, "swarm", "swarm", "Snowdrift Cub", { s = 0.8, c = rgb(236, 240, 246), a = rgb(190, 210, 230), eye = rgb(120, 200, 255), sp = { "leap" }, b = { ruff = true, prop = { bw = 0.8, bh = 0.85, bl = 0.8, head = 1.2, leg = 0.85 } } })
+R("rimeback_bear", "bears", 3, "brute", "brute", "Rimeback Bear", { s = 1.4, c = rgb(210, 222, 236), a = rgb(140, 190, 230), eye = rgb(120, 220, 255), sp = { "frost_breath", "charge" }, b = { icicles = true, spines = true } })
+R("aurora_bear", "bears", 3, "caster", "caster", "Aurora Bear", { s = 1.3, c = rgb(60, 70, 90), a = rgb(120, 255, 200), eye = rgb(170, 255, 220), sp = { "frostbolt", "ward" }, basic = "frostbolt", b = { stripes = true, crest = true, prop = { bh = 0.95, head = 0.95 } } })
+R("hoarfrost_bear", "bears", 4, "elite", "melee", "Hoarfrost Bear", { s = 1.75, c = rgb(180, 200, 226), a = rgb(120, 180, 240), eye = rgb(140, 230, 255), sp = { "slam", "frost_nova", "charge" }, b = { frost = true, claws = true, icemane = true, prop = { bw = 1.1, head = 1.05 } } })
+-- boars
+R("bristle_piglet", "boars", 1, "swarm", "swarm", "Bristle Piglet", { s = 0.55, c = rgb(150, 110, 80), a = rgb(230, 200, 160), sp = { "charge" }, b = { bristles = true, stripes = true, prop = { bw = 0.75, bh = 0.8, bl = 0.7, leg = 0.8, head = 1.15 } } })
+-- great cats
+R("scrub_wildcat", "great_cats", 1, "swarm", "swarm", "Scrub Wildcat", { s = 0.6, c = rgb(170, 140, 100), a = rgb(110, 80, 50), eye = rgb(180, 255, 120), sp = { "leap" }, b = { ruff = true, prop = { bw = 0.7, bh = 0.75, bl = 0.7, leg = 0.8 } } })
+R("bamboo_lynx", "great_cats", 2, "ambusher", "melee", "Bamboo Lynx", { s = 0.95, c = rgb(190, 200, 120), a = rgb(70, 90, 40), eye = rgb(255, 240, 120), sp = { "ambush", "leap" }, b = { stripes = true, crest = true, tailStyle = "stub" } })
+-- harpies and birds
+R("cliff_shrike", "harpies", 4, "flier", "flier", "Cliff Shrike", { s = 1.2, gait = "flyer", c = rgb(150, 150, 160), a = rgb(40, 40, 50), eye = rgb(255, 200, 80), sp = { "dive", "cleave" }, b = { plan = "bird", tailFan = true, span = 1.1 } })
+R("harpy_matron", "harpies", 5, "leader", "leader", "Harpy Matron", { s = 1.45, c = rgb(130, 90, 80), a = rgb(200, 170, 120), eye = rgb(255, 180, 90), sp = { "warcry", "scream", "dive" }, b = { crownTall = true, span = 1.35 } })
+-- drakes
+R("crag_wyvern", "drakes", 4, "flier", "flier", "Crag Wyvern", { s = 1.7, c = rgb(120, 100, 80), a = rgb(220, 190, 140), eye = rgb(255, 200, 90), sp = { "dive", "tail_sweep" }, b = { horns = true, span = 1.0 } })
+-- golems
+R("clay_golem", "golems", 2, "brute", "brute", "Clay Golem", { s = 1.2, c = rgb(176, 110, 80), a = rgb(255, 220, 150), eye = rgb(255, 230, 160), sp = { "slam", "regen" }, b = { runes = rgb(255, 220, 150), oneEye = true } })
+R("cobble_golem", "golems", 3, "brute", "brute", "Cobble Golem", { s = 1.5, c = rgb(140, 130, 120), a = rgb(170, 220, 120), eye = rgb(200, 255, 140), sp = { "boulder", "shield" }, b = { rivets = true, moss = true } })
+-- undead
+R("skeleton_pikeman", "undead", 2, "warrior", "melee", "Skeleton Pikeman", { s = 0.95, sp = { "lash", "charge" }, b = { weapon = "glaive", rusty = true, helm = "horned", metal = rgb(110, 100, 90) } })
+R("crypt_bellringer", "undead", 3, "summoner", "summoner", "Crypt Bellringer", { s = 1.0, sum = "skeleton", sp = { "raise", "scream" }, atk = "cast", b = { weapon = "staff", staffTop = "bell", outfit = "robe_tatters", cloth = rgb(60, 56, 70), hood = true } })
+R("grave_hound", "undead", 3, "swarm", "swarm", "Grave Hound", { s = 1.0, gait = "quad", c = rgb(200, 196, 180), a = rgb(120, 200, 255), eye = rgb(120, 200, 255), atk = "bite", sp = { "leap", "howl" }, b = { plan = "quad", kind = "hound", spines = true } })
+R("barrow_wight", "undead", 4, "caster", "caster", "Barrow Wight", { s = 1.25, c = rgb(150, 160, 170), a = rgb(70, 80, 90), eye = rgb(150, 230, 255), sp = { "frostbolt", "drain" }, basic = "frostbolt", atk = "cast", b = { build = "lean", head = "ghoul", outfit = "robe", cloth = rgb(70, 80, 90), weapon = "sword", rusty = true, circlet = true } })
+-- demons
+R("imp_firestarter", "demons", 2, "caster", "caster", "Imp Firestarter", { s = 0.65, gait = "hop", c = rgb(230, 110, 40), eye = rgb(255, 230, 120), sp = { "firepot", "blink" }, basic = "firepot", atk = "cast", b = { plan = "imp", pots = true, candle = true } })
+-- aquatic
+R("brine_crab", "aquatic", 1, "swarm", "swarm", "Brine Crab", { s = 0.6, gait = "crawler", c = rgb(120, 150, 160), a = rgb(230, 230, 220), eye = rgb(20, 20, 20), atk = "lunge", sp = { "leap" }, b = { plan = "crab", barnacles = true } })
+R("merfolk_harpooner", "aquatic", 2, "archer", "ranged", "Merfolk Harpooner", { s = 1.0, c = rgb(80, 140, 140), sp = { "javelin" }, basic = "javelin", atk = "shoot", b = { weapon = "javelin", javelins = true } })
+-- mantises
+R("orchid_mantis", "mantises", 2, "ambusher", "melee", "Orchid Mantis", { s = 0.95, c = rgb(240, 190, 220), a = rgb(255, 240, 250), eye = rgb(120, 200, 120), sp = { "ambush", "leap" }, b = { crest = true, prop = { thorax = 0.8, abdomen = 0.9 } } })
+-- lycans
+R("lycan_howler", "lycans", 4, "summoner", "summoner", "Lycan Howler", { s = 1.3, c = rgb(120, 112, 100), sum = "grey_wolf", sp = { "summon", "howl" }, b = { beads = true, feathers = true } })
+-- basilisks
+R("crag_basilisk", "basilisks", 4, "brute", "brute", "Crag Basilisk", { s = 1.5, c = rgb(120, 110, 100), a = rgb(220, 140, 60), sp = { "gaze", "charge" }, b = { spines = true, plated = true } })
+-- scorpions
+R("dune_stalker", "scorpions", 4, "ambusher", "melee", "Dune Stalker", { s = 1.5, c = rgb(210, 180, 120), a = rgb(160, 120, 70), sp = { "ambush", "sting" }, b = { stingers = 2, prop = { body = 1.1, pincer = 0.85 } } })
+-- beetles
+R("stag_beetle", "beetles", 3, "warrior", "melee", "Stag Beetle", { s = 1.3, c = rgb(90, 50, 30), a = rgb(200, 160, 80), eye = rgb(255, 200, 120), sp = { "charge", "cleave" }, b = { bigHead = true, prop = { head = 1.2 } } })
+-- constructs
+R("tin_soldier", "constructs", 1, "warrior", "melee", "Tin Soldier", { s = 0.7, c = rgb(190, 170, 110), a = rgb(200, 60, 50), eye = rgb(40, 40, 40), sp = { "charge" }, b = { build = "lean", weapon = "sword", plumes = true, windkey = true, metal = rgb(190, 170, 110) } })
+R("clockwork_hound", "constructs", 2, "swarm", "swarm", "Clockwork Hound", { s = 0.9, gait = "quad", c = rgb(170, 140, 80), a = rgb(255, 200, 90), eye = rgb(120, 220, 255), atk = "bite", sp = { "leap", "charge" }, b = { plan = "quad", kind = "hound", plated = true, windkey = true } })
+-- sporefolk (ORIGINAL)
+R("fungal_sporeling", "sporefolk", 1, "swarm", "swarm", "Fungal Sporeling", { s = 0.5, sp = { "spores" }, b = { build = "lean" } })
+R("fungal_capguard", "sporefolk", 2, "warrior", "melee", "Fungal Capguard", { s = 0.95, a = rgb(150, 90, 60), sp = { "shield", "slam" }, atk = "swing", b = { weapon = "club", off = "shield_round", outfit = "leather", leather = rgb(120, 100, 80) } })
+R("fungal_sporesage", "sporefolk", 3, "shaman", "healer", "Fungal Sporesage", { s = 1.0, a = rgb(200, 120, 200), sp = { "heal", "spores" }, atk = "cast", b = { weapon = "staff", staffTop = "leaf", mushrooms = true, mossBeard = true } })
+R("fungal_bloatcap", "sporefolk", 4, "brute", "brute", "Fungal Bloatcap", { s = 1.55, a = rgb(170, 150, 60), sum = "fungal_sporeling", sp = { "slam", "spores", "split" }, b = { build = "hulking", moss = true, clawed = true, hunch = 18 } })
+R("fungal_glowcap", "sporefolk", 4, "caster", "caster", "Fungal Glowcap", { s = 1.05, c = rgb(200, 220, 230), a = rgb(80, 200, 220), eye = rgb(170, 255, 255), sp = { "shard", "spores" }, basic = "shard", atk = "cast", b = { build = "slender", bigEyes = true, weapon = "staff", staffTop = "crystal" } })
+R("fungal_elder", "sporefolk", 5, "leader", "leader", "Fungal Elder", { s = 1.6, c = rgb(200, 186, 160), a = rgb(140, 50, 60), sp = { "warcry", "heal", "spores" }, atk = "cast", b = { build = "normal", weapon = "staff", staffTop = "orb", crownTall = true, mossBeard = true, cape = rgb(110, 60, 50) } })
+-- wasps (ORIGINAL)
+R("wasp_drone", "wasps", 1, "swarm", "flier", "Wasp Drone", { s = 0.5, sp = { "dive" }, b = { prop = { abdomen = 0.9, thorax = 0.9 } } })
+R("wasp_lancer", "wasps", 2, "warrior", "flier", "Wasp Lancer", { s = 0.85, c = rgb(210, 150, 40), sp = { "sting", "dive" }, b = { spikes = true, prop = { abdomen = 1.15 } } })
+R("wasp_spitter", "wasps", 3, "archer", "ranged", "Wasp Spitter", { s = 1.0, c = rgb(200, 190, 60), sp = { "spit" }, basic = "spit", atk = "shoot", b = { bigAbdomen = true, nozzle = true } })
+R("wasp_hornet_guard", "wasps", 4, "elite", "melee", "Hornet Guard", { s = 1.3, c = rgb(150, 70, 30), a = rgb(30, 26, 24), sp = { "sting", "shield", "charge" }, b = { plated = true, bigHead = true } })
+R("wasp_matriarch", "wasps", 5, "leader", "leader", "Wasp Matriarch", { s = 1.7, c = rgb(240, 200, 60), a = rgb(60, 30, 50), eye = rgb(255, 90, 160), sum = "wasp_drone", sp = { "warcry", "summon", "sting" }, b = { crest = true, crownTall = true, bigAbdomen = true } })
+-- shellbacks (ORIGINAL)
+R("moss_tortoise", "shellbacks", 2, "brute", "brute", "Moss Tortoise", { s = 0.95, sp = { "shield", "slam" }, b = { mossy = true } })
+R("snapping_turtle", "shellbacks", 3, "warrior", "melee", "Snapping Turtle", { s = 1.15, c = rgb(90, 100, 70), a = rgb(70, 76, 56), sp = { "lash", "ambush" }, b = { ridged = true, tailStyle = "long", prop = { head = 1.3, snout = 1.4 } } })
+R("spikeshell_tortoise", "shellbacks", 4, "brute", "brute", "Spikeshell Tortoise", { s = 1.6, c = rgb(120, 110, 90), a = rgb(90, 80, 70), sp = { "charge", "shield", "tail_sweep" }, b = { shellSpikes = true } })
+R("ember_tortoise", "shellbacks", 5, "brute", "brute", "Ember Tortoise", { s = 2.1, c = rgb(70, 56, 50), a = rgb(60, 40, 36), eye = rgb(255, 200, 80), sp = { "fire_nova", "firepot", "shield" }, basic = "firepot", b = { lava = true, horns = true } })
+R("isleback_tortoise", "shellbacks", 6, "brute", "brute", "Isleback Tortoise", { s = 3.4, c = rgb(100, 110, 90), a = rgb(120, 110, 80), eye = rgb(220, 255, 160), sp = { "quake", "stomp", "regen" }, b = { isle = true, mossy = true } })
+-- gremlins (ORIGINAL)
+R("gremlin_tinker", "gremlins", 1, "swarm", "swarm", "Gremlin Tinker", { s = 0.55, sp = { "leap" }, b = { weapon = "wrench", sack = true } })
+R("gremlin_saboteur", "gremlins", 2, "archer", "ranged", "Gremlin Saboteur", { s = 0.6, c = rgb(110, 96, 140), sp = { "firepot", "blink" }, basic = "firepot", atk = "shoot", b = { weapon = "none", pots = true, bandolier = true } })
+R("gremlin_wrecker", "gremlins", 3, "brute", "brute", "Gremlin Wrecker", { s = 0.85, c = rgb(80, 104, 130), sp = { "slam", "enrage" }, b = { build = "stocky", wide = 0.85, weapon = "hammer", big = true, headband = rgb(220, 120, 40) } })
+R("gremlin_ringleader", "gremlins", 4, "leader", "leader", "Gremlin Ringleader", { s = 0.95, c = rgb(120, 90, 150), sp = { "warcry", "blink", "firepot" }, b = { weapon = "wrench", crown = true, cape = rgb(150, 40, 60), banner = rgb(150, 40, 60) } })
 
 -- ── the table every other module reads ─────────────────────────────────────────
 local AGGRO = { flier = 110, ranged = 100, caster = 100, swarm = 95, leader = 95 }
@@ -1046,6 +1163,10 @@ local function held(ctx: Ctx, arm: BasePart, kind: string, P: any, sd: number)
 		else
 			piece("Blade", V(0.12, 1.05, 0.85) * big, 1.75 * big, metal, metalM, nil, nil, nil, 0.3 * big)
 		end
+	elseif kind == "wrench" then
+		piece("WrenchHandle", V(0.2, 0.2, 1.6) * big, 0.45 * big, IRON, METAL)
+		piece("WrenchJaw", V(0.18, 0.75, 0.3) * big, 1.35 * big, STEEL, METAL)
+		piece("WrenchTooth", V(0.18, 0.18, 0.4) * big, 1.6 * big, STEEL, METAL, nil, nil, nil, 0.28 * big)
 	elseif kind == "greataxe" then
 		piece("Haft", V(0.28, 0.28, 3.4), 1.2, WOODC, WOOD)
 		piece("AxeHead", V(0.14, 1.7, 1.25), 2.55, metal, metalM, nil, nil, roleFor("axe_double"))
@@ -1095,6 +1216,16 @@ local function held(ctx: Ctx, arm: BasePart, kind: string, P: any, sd: number)
 		elseif top == "leaf" then
 			deco(ctx, shaft, "Leaves", V(0.9, 0.8, 0.9), V(0, tipY + 0.3, 0), rgb(80, 150, 60), LEAF)
 			deco(ctx, shaft, "Glow", V(0.3, 0.3, 0.3), V(0, tipY + 0.4, -0.3), d.eye, NEON, "ball")
+		elseif top == "lantern" then
+			-- (a lantern hung off a hook: its light is the healing)
+			deco(ctx, shaft, "LanternHook", V(0.14, 0.14, 0.55), V(0, tipY + 0.05, -0.25), IRON, METAL)
+			deco(ctx, shaft, "LanternTop", V(0.5, 0.12, 0.5), V(0, tipY - 0.05, -0.5), IRON, METAL)
+			deco(ctx, shaft, "LanternGlow", V(0.36, 0.5, 0.36), V(0, tipY - 0.38, -0.5), d.eye, NEON)
+			deco(ctx, shaft, "LanternBase", V(0.5, 0.12, 0.5), V(0, tipY - 0.7, -0.5), IRON, METAL)
+		elseif top == "bell" then
+			deco(ctx, shaft, "BellYoke", V(0.8, 0.14, 0.14), V(0, tipY + 0.2, 0), IRON, METAL)
+			deco(ctx, shaft, "Bell", V(0.6, 0.7, 0.6), V(0, tipY - 0.25, 0), rgb(170, 140, 70), METAL)
+			deco(ctx, shaft, "Clapper", V(0.18, 0.18, 0.18), V(0, tipY - 0.64, 0), DARK, METAL, "ball")
 		else
 			deco(ctx, shaft, "Cage", V(0.75, 0.75, 0.75), V(0, tipY + 0.3, 0), GOLD, METAL, nil, nil, roleFor("orb_cage"))
 			deco(ctx, shaft, "Orb", V(0.55, 0.55, 0.55), V(0, tipY + 0.3, 0), d.eye, NEON, "ball")
@@ -1380,6 +1511,7 @@ local QUAD = {
 	drake = { bw = 2.2, bh = 1.8, bl = 4.4, leg = 1.9, legW = 0.7, head = V(1.15, 1.0, 1.6), snout = V(0.75, 0.5, 0.9), ears = "none", tail = "long", neck = 1.1 },
 	lizard = { bw = 1.9, bh = 1.05, bl = 4.6, leg = 0.95, legW = 0.5, head = V(1.25, 0.85, 1.5), snout = V(0.85, 0.45, 0.8), ears = "none", tail = "long", neck = 0.15, legs = 3, splay = true },
 	horse = { bw = 1.7, bh = 1.6, bl = 4.3, leg = 2.3, legW = 0.45, head = V(0.9, 1.0, 1.6), snout = V(0.6, 0.6, 0.8), ears = "pointy", tail = "horse", neck = 1.2 },
+	tortoise = { bw = 2.3, bh = 1.1, bl = 2.8, leg = 0.75, legW = 0.6, head = V(0.75, 0.7, 0.85), snout = V(0.45, 0.35, 0.4), ears = "none", tail = "stub", neck = 0.25 },
 }
 
 -- a tail of `n` joints, each hanging off the one before (Tail, Tail2, Tail3...); `droop` > 0
@@ -1457,6 +1589,42 @@ PLANS.quad = function(ctx)
 	-- (the kit's body has the chest and the belly in it: these stand in for them as parts)
 	deco(ctx, body, "Chest", V(q.bw * 1.08, q.bh * 1.08, q.bl * 0.42), V(0, 0.05, -q.bl * 0.27), d.c):SetAttribute("CoveredBy", "Body")
 	deco(ctx, body, "Belly", V(q.bw * 0.82, 0.2, q.bl * 0.82), V(0, -q.bh / 2 + 0.05, 0), mix(d.c, d.a, 0.4)):SetAttribute("CoveredBy", "Body")
+	-- (a tortoise's shell: a stepped dome over the back, and what grows on it)
+	if b.kind == "tortoise" then
+		local sc = b.shellC or d.a
+		deco(ctx, body, "ShellRim", V(q.bw * 1.3, 0.22, q.bl * 1.15), V(0, q.bh * 0.15, 0.05), shade(sc, 0.8))
+		local shell = deco(ctx, body, "TortoiseShell", V(q.bw * 1.18, q.bh * 0.8, q.bl * 1.05), V(0, q.bh * 0.5, 0.05), sc, SLATE)
+		deco(ctx, shell, "ShellTop", V(q.bw * 0.82, q.bh * 0.45, q.bl * 0.72), V(0, q.bh * 0.55, 0), shade(sc, 1.1), SLATE)
+		for k = -1, 1 do
+			deco(ctx, shell, "Scute", V(q.bw * 0.3, 0.12, q.bl * 0.2), V(0, q.bh * 0.8, k * q.bl * 0.22), shade(sc, 0.75))
+		end
+		if b.mossy then
+			deco(ctx, shell, "ShellMoss", V(q.bw * 0.9, 0.2, q.bl * 0.6), V(q.bw * 0.08, q.bh * 0.86, -q.bl * 0.08), rgb(90, 140, 70), GRASS)
+		end
+		if b.ridged then
+			for _, x in { -0.3, 0, 0.3 } do
+				deco(ctx, shell, "ShellRidge", V(0.2, 0.35, q.bl * 0.85), V(x * q.bw, q.bh * 0.62 + (if x == 0 then 0.25 else 0), 0), shade(sc, 0.65))
+			end
+		end
+		if b.shellSpikes then
+			for k = 1, 5 do
+				local a = (k - 1) / 5 * math.pi * 2
+				deco(ctx, shell, "ShellSpike", V(0.3, 0.9, 0.3), V(math.cos(a) * q.bw * 0.32, q.bh * 0.75, math.sin(a) * q.bl * 0.3), BONE, nil, nil, A(math.sin(a) * 25, 0, -math.cos(a) * 25))
+			end
+		end
+		if b.lava then
+			for k = -1, 1 do
+				deco(ctx, shell, "LavaVent", V(0.18, 0.14, q.bl * 0.6), V(k * q.bw * 0.22, q.bh * 0.79, 0), rgb(255, 120, 40), NEON, nil, A(0, k * 18, 0))
+			end
+			deco(ctx, shell, "VentGlow", V(0.6, 0.6, 0.6), V(0, q.bh * 0.85, 0), rgb(255, 200, 80), NEON, "ball")
+		end
+		if b.isle then
+			-- (an islet on its back: a rock, a tree, a little green)
+			deco(ctx, shell, "IsleRock", V(q.bw * 0.4, 0.7, q.bl * 0.3), V(-q.bw * 0.15, q.bh * 0.95, q.bl * 0.12), rgb(130, 126, 118), ROCK)
+			local trunk = deco(ctx, shell, "IsleTree", V(0.3, 1.6, 0.3), V(q.bw * 0.18, q.bh * 1.3, -q.bl * 0.1), WOODC, WOOD, nil, A(0, 0, -8))
+			deco(ctx, trunk, "IsleCanopy", V(1.6, 0.9, 1.6), V(0, 0.95, 0), rgb(80, 150, 70), LEAF)
+		end
+	end
 	-- legs
 	for k = 1, legPairs do
 		local z = -q.bl / 2 + 0.55 + (k - 1) * (q.bl - 1.1) / math.max(1, legPairs - 1)
@@ -1611,6 +1779,17 @@ PLANS.insect = function(ctx)
 	if b.bigAbdomen then
 		deco(ctx, abd, "Sac", V(ab.X * 0.5, ab.Y * 0.5, 0.2), V(0, 0, ab.Z / 2), rgb(200, 255, 90), NEON)
 	end
+	-- (a wasp: dark bands round the gaster, and a sting at its tip)
+	if b.waspBands then
+		local r = abd.Size.X / ctx.s
+		for k = -1, 1, 2 do
+			deco(ctx, abd, "WaspBand", V(r * 0.16, r * 1.03, r * 1.03), V(0, 0, k * r * 0.22), d.a, nil, "cyl", A(0, 90, 0))
+		end
+	end
+	if b.stinger then
+		local r = abd.Size.Z / ctx.s
+		deco(ctx, abd, "Stinger", V(0.14, 0.14, 0.75), V(0, -r * 0.1, r * 0.5 + 0.3), shade(d.a, 1.3), nil, nil, A(-15, 0, 0))
+	end
 	-- the legs: three pairs (two for a mantis, whose front pair are its scythes)
 	local legPairs = if kind == "mantis" then 2 else 3
 	for k = 1, legPairs do
@@ -1735,6 +1914,12 @@ PLANS.crab = function(ctx)
 	deco(ctx, body, "Dome", V(shellSz.X * 0.7, 0.5, shellSz.Z * 0.7), V(0, 0.6, 0.05), shade(d.c, 1.1))
 	for k = -1, 1, 2 do
 		deco(ctx, body, "Spot", V(0.35, 0.1, 0.35), V(k * 0.45, 0.86, 0), d.a)
+	end
+	if ctx.b.barnacles then
+		for k = 0, 4 do
+			local a = k / 5 * math.pi * 2
+			deco(ctx, body, "Barnacle", V(0.32, 0.32, 0.32), V(math.cos(a) * 0.85, 0.55, math.sin(a) * 0.6), d.a, ROCK, "ball")
+		end
 	end
 	for _, sd in { 1, -1 } do
 		local stalk = deco(ctx, body, "Stalk", V(0.12, 0.55, 0.12), V(sd * 0.35, 0.65, -shellSz.Z * 0.38), shade(d.c, 0.9))
@@ -2458,7 +2643,8 @@ end
 
 PLANS.rider = function(ctx)
 	local b, d = ctx.b, ctx.d
-	local q = QUAD.wolf
+	local mount = b.mount or "wolf"
+	local q = QUAD[mount] or QUAD.wolf
 	makeRoot(ctx, V(q.bw, q.bh, q.bl), q.leg + q.bh / 2)
 	local root = ctx.root
 	local wolfC = b.mountC or rgb(84, 80, 86)
@@ -2478,15 +2664,24 @@ PLANS.rider = function(ctx)
 	deco(ctx, body, "Neck", V(q.bw * 0.6, q.bh * 0.6 + q.neck, 1.0), V(0, q.bh * 0.15 + q.neck * 0.5, -q.bl / 2 + 0.2), wolfC, nil, nil, A(-25, 0, 0))
 	-- (the mount's head and jaw are HeadM / JawM: the rider has the Head)
 	beastHead(ctx, body, q, V(0, q.bh * 0.25 + q.neck, -q.bl / 2 - 0.1), 0, "M")
-	tailChain(ctx, body, V(0, q.bh * 0.3, q.bl / 2), 2, 0.55, 1.2, wolfC, 30, 0.1)
+	if q.tail == "thin" then
+		tailChain(ctx, body, V(0, q.bh * 0.25, q.bl / 2), 2, 0.22, 1.3, wolfC, 20, 0.3)
+	else
+		tailChain(ctx, body, V(0, q.bh * 0.3, q.bl / 2), 2, 0.55, 1.2, wolfC, 30, 0.1)
+	end
+	if q.ridge then
+		for k = 1, 4 do
+			deco(ctx, body, "Spike", V(0.18, 0.5, 0.25), V(0, q.bh / 2 + 0.2, -q.bl * 0.42 + (k - 1) * 0.3), shade(wolfC, 0.6), nil, nil, A(-20, 0, 0))
+		end
+	end
 	d.c = saved
-	-- the goblin astride it
-	local P = table.clone(BUILDS.lean)
+	-- the rider astride it (a goblin, unless it says otherwise)
+	local P = table.clone(BUILDS[b.riderBuild or "lean"] or BUILDS.lean)
 	local pal = palette(ctx)
 	for _, sd in { 1, -1 } do
 		deco(ctx, body, "RiderLeg", V(0.5, 1.2, 0.5), V(sd * (q.bw / 2 + 0.2), q.bh / 2 - 0.3, 0.1), pal.skin, nil, nil, A(-20, 0, sd * 10))
 	end
-	ctx.b.head = "goblin"
+	ctx.b.head = b.riderHead or "goblin"
 	upperBody(ctx, body, V(0, q.bh / 2 + 0.15, 0.1), P, pal, 10)
 	ctx.hover = 0
 end
@@ -2880,6 +3075,23 @@ local function features(ctx: Ctx)
 		end
 		if b.mossBeard then
 			deco(ctx, torso, "MossBeard", V(1.0, 1.3, 0.3), V(0, th * 0.02, -td / 2 - 0.12), rgb(96, 136, 62), GRASS)
+		end
+		if b.drum then
+			-- (a war drum slung at the belly, its skin pale)
+			local drum = deco(ctx, torso, "Drum", V(0.8, 1.2, 1.2), V(-tw * 0.15, -th * 0.35, -td / 2 - 0.55), rgb(150, 100, 60), WOOD, "cyl", A(0, 0, 90))
+			deco(ctx, drum, "DrumSkin", V(0.08, 1.15, 1.15), V(0.42, 0, 0), rgb(236, 220, 190), FABRIC, "cyl")
+		end
+	end
+	-- (a wind-up key: in a toy soldier's back, on a clockwork hound's)
+	if b.windkey and (torso or body) then
+		local host = (torso or body) :: BasePart
+		local hs = u(host)
+		if torso then
+			local key = deco(ctx, host, "WindKey", V(0.16, 0.16, 0.8), V(0, hs.Y * 0.1, hs.Z / 2 + 0.4), GOLD, METAL)
+			deco(ctx, key, "KeyBow", V(0.12, 0.8, 0.5), V(0, 0, 0.42), GOLD, METAL)
+		else
+			local key = deco(ctx, host, "WindKey", V(0.16, 0.8, 0.16), V(0, hs.Y / 2 + 0.4, 0), GOLD, METAL)
+			deco(ctx, key, "KeyBow", V(0.12, 0.5, 0.8), V(0, 0.42, 0), GOLD, METAL)
 		end
 	end
 	-- ── in the hands ──

@@ -142,7 +142,7 @@ return {
 		text = "Your vice-master puts a phone on your desk: months of messages, from someone inside the {last} Guild to an Ironvale officer. Your bids. Your raid schedule. The name on the account is someone who's been with you since the room above the phone shop.",
 		when = { flags = { "sgg_on" } },
 		choices = {
-			{ label = "Talk to them alone, and give them a second chance", result = { charisma = 1, sanity = -3, setFlags = { "sgg_forgave" }, schedule = { event = "sg_guild_06", inYears = 1 }, log = "They cried. They said Ironvale had bought up their family's debts. You believed them, mostly." } },
+			{ label = "Talk to them alone; give a second chance", result = { charisma = 1, sanity = -3, setFlags = { "sgg_forgave" }, schedule = { event = "sg_guild_06", inYears = 1 }, log = "They cried. They said Ironvale had bought up their family's debts. You believed them, mostly." } },
 			{ label = "Hand everything to the Association", result = { willpower = 2, setFlags = { "sgg_clean" }, schedule = { event = "sg_guild_06", inYears = 1 }, log = "The Surveillance Team took the phone and your statement. Ironvale's officer lost their licence. So did your founding member." } },
 			{ label = "Bury it, to protect the guild's name", result = { sanity = -5, setFlags = { "sgg_buried" }, schedule = { event = "sg_guild_06", inYears = 1 }, log = "You moved them to a desk with no access to anything and told nobody why. The secret sat in the office like a smell." } },
 			{
@@ -174,7 +174,7 @@ return {
 				result = { intelligence = 1, setFlags = { "sgg_won" }, schedule = { event = "sg_guild_07", inYears = 1 }, log = "With the leak already on file, the Association didn't need convincing. Ironvale lost its raid rights for a year, and half its members." },
 			},
 			{
-				label = "Hold your people together and keep working",
+				label = "Keep your people together and working",
 				clash = { stat = "willpower", foe = "A guild that wants to give up", coins = 3, base = 10, coinPower = 3 },
 				win = { willpower = 3, charisma = 1, setFlags = { "sgg_won" }, schedule = { event = "sg_guild_07", inYears = 1 }, log = "You visited both of them in hospital every day and took every small Gate going. Ironvale ran out of money before you ran out of nerve." },
 				lose = { sanity = -8, setFlags = { "sgg_falling" }, schedule = { event = "sg_guild_07x", inYears = 1 }, log = "People started leaving, one apologetic message at a time." },
@@ -229,7 +229,7 @@ return {
 		when = { flags = { "sgg_on" } },
 		choices = {
 			{ label = "Lead it for the rest of your career", result = { charisma = 3, sanity = 5, setFlags = { "fate_guild_master" }, log = "You stopped raiding every Gate and started choosing which ones were worth your people. That turned out to be the harder job." } },
-			{ label = "Give the field to your vice-master and keep the desk", result = { intelligence = 2, sanity = 6, setFlags = { "fate_guild_master" }, log = "Your vice-master leads the strike teams now. You do the auctions, the contracts and the funerals, and you're good at all three." } },
+			{ label = "Give the field to your vice-master", result = { intelligence = 2, sanity = 6, setFlags = { "fate_guild_master" }, log = "Your vice-master leads the strike teams now. You do the auctions, the contracts and the funerals, and you're good at all three." } },
 			{ label = "Keep going through the Gate first", result = { strength = 2, sanity = 2, setFlags = { "fate_guild_master" }, log = "Guild master on paper, first through the Gate in practice. Your vice-master despairs of you." } },
 		},
 	}),

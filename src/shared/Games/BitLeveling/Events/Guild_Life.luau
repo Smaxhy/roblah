@@ -46,7 +46,7 @@ for _, t in TIERS do
 				lose = { vitality = { -10, -3 }, raidCall = { guild = "refuse" }, log = "You came out over the time and limping. {gdOfficer} was kind about it, which was worse." },
 			},
 			{
-				label = "Go through it with the others on test day",
+				label = "Go through it with the others",
 				hint = "They watch how you work with people you've never met.",
 				clash = { stat = "charisma", foe = "Three strangers and a test Gate", coins = t.coins, base = math.max(2, t.base - 2), coinPower = t.power },
 				win = { charisma = 1, raidCall = { guild = "accept" }, log = "You kept the other three together and out of trouble. {gdOfficer} signed your form before you'd got your breath back." },
@@ -165,7 +165,7 @@ add({
 	when = { minAge = 17, flags = MEMBER, career = CAREERS, notFlags = NOT },
 	choices = {
 		{ label = "Run the hill until you're first up it", clash = { stat = "agility", foe = "The hill, and {gdOfficer}", coins = 2, base = 8, coinPower = 3 }, win = { agility = 2, strength = 1, raidCall = { guild = "favour", n = 6 }, log = "First up the hill on the last morning. {gdOfficer} handed you the water bottle first, which in this guild is a medal." }, lose = { vitality = { -6, -2 }, agility = 1, log = "You were sick behind a tree on day two and first up the hill never. You came home fitter anyway." } },
-		{ label = "Spend the week sparring with the officers", result = { strength = 2, willpower = 1, raidCall = { guild = "meet", who = "officer" }, log = "A week of losing to people better than you. By Friday you were losing more slowly." } },
+		{ label = "Spar with the officers all week", result = { strength = 2, willpower = 1, raidCall = { guild = "meet", who = "officer" }, log = "A week of losing to people better than you. By Friday you were losing more slowly." } },
 	},
 })
 add({

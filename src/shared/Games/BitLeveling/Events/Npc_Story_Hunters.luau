@@ -135,7 +135,7 @@ add(K.story("npc_jaehyuk_nam", {
 			{ label = "Accept the bout", hint = "He's A-rank. You don't have to win. You have to stand.", clash = chk("willpower", 3, 9, 3, "<N> in the ring"),
 				win = { setFlags = { "@respect" }, charisma = 2, willpower = 2, next = { { "3", 1 }, { "3e", 1 } }, log = "You lasted ninety seconds and landed one clean hit. The hall went silent. He bowed first." },
 				lose = { vitality = { -14, -6 }, sanity = -3, next = { { "3", 1 }, { "3e", 1 } }, log = "He put you down in twenty seconds. He didn't need to make it look that easy. He did anyway." } },
-			{ label = "Ask him to teach you instead, in front of everyone", clash = chk("charisma", 2, 7, 3, "A hundred watching Hunters"),
+			{ label = "Ask him to teach you, in public", clash = chk("charisma", 2, 7, 3, "A hundred watching Hunters"),
 				win = { setFlags = { "@respect" }, close = true, intelligence = 2, next = { { "3", 1 }, { "3e", 1 } }, log = "The hall laughed, then stopped laughing when he said yes. He spent forty minutes correcting your footwork." },
 				lose = { setFlags = { "@enemy" }, sanity = -2, next = { { "3", 1 }, { "3e", 1 } }, log = "'I don't teach,' he said, and chose someone else. The cameras caught your face." } },
 			{ label = "Decline", result = { setFlags = { "@enemy" }, next = { { "3", 1 }, { "3e", 1 } }, log = "You declined. He shrugged. That clip went round the guilds for a month." } },
@@ -488,7 +488,7 @@ add(K.story("npc_yeonwoo_han", {
 	},
 	{
 		key = "4", title = "The Debts",
-		text = "Men from a loan company are waiting outside <N>'s building. The loans were her parents', taken out the year before the break. They want it all, and they've started saying the boys' names. <N> is a C-rank Tanker and could put them through a wall, which is exactly what they want her to do.",
+		text = "Men from a loan company are waiting outside <N>'s building, over her parents' loans from the year before the break. They want it all, and they've started saying the boys' names. <N> is a C-rank Tanker and could put them through a wall, which is exactly what they want.",
 		choices = {
 			{ label = "Pay some of it yourself", requires = { min = { money = 15 } }, result = { money = -15, close = true, next = { "5", 2 }, log = "You paid enough to change their tone. <N> tried to give it back for a year. You kept refusing." } },
 			{ label = "Bring in <N:npc_hyeonu_eun>", requires = { flags = { "met_npc_hyeonu_eun" } }, hint = "A lawyer who fights for people the big companies don't.", result = { close = true, intelligence = 1, next = { "5", 2 }, log = "<N:npc_hyeonu_eun> found that half the debt was interest the law doesn't allow. The company settled in a week. <N> made him dinner. He ate three helpings." } },

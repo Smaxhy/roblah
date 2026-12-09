@@ -39,7 +39,7 @@ add(K.story("npc_hyein_noh", {
 	},
 	{
 		key = "2", title = "The Cup",
-		text = "<N> faints halfway through healing a miner on a D-rank raid. You get her out. In the car, shaking, she tells you: her mana's thinning, a little more every month, like a cup someone is drinking from. Healers call it hollowing. If the Association reads it, they'll pull her licence. 'Promise you won't tell,' she says.",
+		text = "<N> faints halfway through healing a miner on a D-rank raid. In the car, shaking, she tells you her mana is thinning every month, like a cup someone is drinking from. Healers call it hollowing. If the Association finds out, they'll pull her licence. 'Promise you won't tell,' she says.",
 		tags = { "people", "story", "danger" },
 		choices = {
 			{ label = "Promise", result = { close = true, setFlags = { "@secret" }, next = { { "3s", 1 }, { "3s2", 1 } }, log = "You promised. She held your hand very tightly and said, 'Just a few more good years. That's all I want.'" } },
@@ -54,7 +54,7 @@ add(K.story("npc_hyein_noh", {
 		text = "The only Healer anyone knows who's studied hollowing is <N:npc_dukhwan_sa>, above a bakery in Busan. <N> climbs his stairs like they're a mountain. He listens to her mana for a long time with his eyes shut. 'You've been pouring from an empty jug,' he says. 'Stop pouring. For a year.'",
 		choices = {
 			{ label = "Pay for her year off", requires = { min = { money = 8 } }, result = { money = -8, close = true, next = { "4t", 1 }, log = "She tried to refuse. You'd already paid her rent. She called you a monster and then cried on your shoulder in the bakery." } },
-			{ label = "Find her porters a free Healer for the year", clash = chk("charisma", 2, 7, 3, "Every Healer in Seoul"),
+			{ label = "Find her porters a free Healer", clash = chk("charisma", 2, 7, 3, "Every Healer in Seoul"),
 				win = { close = true, charisma = 2, next = { "4t", 1 }, log = "<N:npc_eunseo_ok> and two others took her porters in turns. <N> agreed to rest only when she saw the rota." },
 				lose = { next = { "4t", 1 }, log = "Nobody would take the porters for nothing. <N> rested anyway, mostly, and worried constantly." } },
 		},
@@ -72,7 +72,7 @@ add(K.story("npc_hyein_noh", {
 		when = { flags = { "@secret", "@close" } },
 		text = "A C-rank raid goes wrong in the fourth chamber. Three wounded and only one Healer: <N>. She's already pale. She looks at you over the first of them, and you both know what healing all three would do to her.",
 		choices = {
-			{ label = "Tell her to heal one and you'll carry the rest", clash = chk("vitality", 2, 8, 3, "Two wounded Hunters and a long way out"),
+			{ label = "Heal one; you'll carry the rest", clash = chk("vitality", 2, 8, 3, "Two wounded Hunters and a long way out"),
 				win = { close = true, vitality = 2, willpower = 2, next = { "4s", 1 }, log = "You carried two of them out, one at a time, while she kept the third alive. Everyone made it. She did too." },
 				lose = { vitality = { -18, -8 }, next = { "4s", 1 }, log = "You couldn't carry them both. She healed the second anyway. She collapsed in the car park, and woke up in a hospital bed, and the Association read her." } },
 			{ label = "Let her decide", result = { gone = true, condition = "grief", sanity = -8, log = "She healed all three. They all walked out. She sat down by the entrance with a smile on her face and didn't get up. The porters of Guro carried her at the funeral." } },
@@ -150,7 +150,7 @@ add(K.story("npc_priya_nair", {
 			{ label = "Triage the door for her", clash = chk("willpower", 2, 8, 3, "Eighty people and one Healer"),
 				win = { willpower = 3, close = true, next = { "4", 1 }, log = "You decided who she saw first, for eleven hours. She never questioned one of your calls. You'll question all of them, for years." },
 				lose = { sanity = -5, next = { "4", 1 }, log = "You got some wrong. She told you, gently, that everyone does." } },
-			{ label = "Go out into the break with the Monsoon Guild", requires = { form = HUNTERS }, clash = mon(3, 0.8, "A C-rank break in the floods"),
+			{ label = "Go into the break with the Monsoon Guild", requires = { form = HUNTERS }, clash = mon(3, 0.8, "A C-rank break in the floods"),
 				win = { strength = 2, close = true, next = { "4", 1 }, log = "You and <N:npc_rohan_mehta> held a flooded junction until morning. Fewer patients reached her ward. That was the point." },
 				lose = { vitality = hurt(3, 0.6), next = { "4", 1 }, log = "You ended the night as one of her eighty. She healed you third, and told you off first." } },
 		},
@@ -180,7 +180,7 @@ add(K.story("npc_priya_nair", {
 add(K.story("npc_camille_laurent", {
 	{
 		key = "1", title = "Kimchi and Paperwork",
-		text = "<N> has a notebook full of diagrams of Korean wards: who sees the patient first, who pays, what happens when nobody can. She needs someone to explain the parts that aren't written down. 'In Lyon,' she says, 'a Gate injury is a private matter. Here it's almost a public one. Almost is the interesting part.'",
+		text = "<N> has a notebook of diagrams of Korean wards: who sees a patient first, who pays, what if nobody can. She needs someone to explain what isn't written down. 'In Lyon,' she says, 'a Gate injury is a private matter. Here it's almost a public one. Almost is the interesting part.'",
 		choices = {
 			{ label = "Take her round the public wards", result = { close = true, intelligence = 1, next = "2", log = "Three wards in a week. She filled forty pages and ate kimchi at every one of them, out of politeness and then out of love." } },
 			{ label = "Explain how it really works", clash = chk("intelligence", 2, 6, 3, "The Association's funding rules"),

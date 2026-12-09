@@ -43,7 +43,7 @@ return {
 	{
 		id = "sg_rogue_01",
 		title = "An Offer in a Car Park",
-		text = "A man in a good coat finds you in the car park after a public raid. He knows your rank, your rent and what your last raid paid. 'There are Gates the Association never hears about,' he says. 'Small ones, out of the way. My crews clear them and sell the crystals quietly. No auction, no tax, no waiting a month for your share.'",
+		text = "A man in a good coat finds you in the car park after a public raid, knowing your rank, your rent and your last pay. 'There are Gates the Association never hears about,' he says. 'Small ones, out of the way. My crews clear them and sell the crystals quietly. No auction, no tax, no waiting.'",
 		weight = 4,
 		once = true,
 		when = { minAge = 19, maxAge = 40, minYear = 3, form = { "hunter_e", "hunter_d", "hunter_c", "hunter_b" }, flags = { "licensed" }, max = { money = 150 }, notFlags = { "sg_career_arc", "world_rewritten" } },
@@ -152,7 +152,7 @@ return {
 		choices = {
 			{ label = "Accept it", result = { quitCareer = true, clearFlags = { "licensed" }, setFlags = { "fate_rogue_prison" }, sanity = -10, money = -20, schedule = { event = "sg_rogue_09", inYears = 6 }, log = "Six years. The door of your cell was the thickest thing you'd ever seen." } },
 			{
-				label = "Ask the people you saved to speak for you",
+				label = "Ask the people you saved to speak up",
 				hint = "Only if there are some.",
 				requires = { flags = { "sgr_saved_town" } },
 				result = { quitCareer = true, clearFlags = { "licensed" }, setFlags = { "fate_rogue_redeemed" }, sanity = -2, schedule = { event = "sg_rogue_09r", inYears = 2 }, log = "Half the harbour town came on a bus and filled the gallery. Two years, suspended after one." },
@@ -177,7 +177,7 @@ return {
 				win = { willpower = 3, sanity = 4, setFlags = { "fate_rogue_redeemed" }, schedule = { event = "sg_rogue_09r", inYears = 2 }, log = "You told the court everything, including what you did. Moth got twelve years. You got probation." },
 				lose = { sanity = -6, setFlags = { "fate_rogue_redeemed" }, schedule = { event = "sg_rogue_09r", inYears = 2 }, log = "You stumbled, and they went for it, and the porter's testimony carried it anyway." },
 			},
-			{ label = "Ask the Surveillance Team who's in the car", result = { sanity = 2, setFlags = { "fate_rogue_redeemed" }, schedule = { event = "sg_rogue_09r", inYears = 2 }, log = "It was theirs. They'd been guarding you for a month. You testified the next day, and it went the way the truth goes, eventually." } },
+			{ label = "Ask who's in the car", result = { sanity = 2, setFlags = { "fate_rogue_redeemed" }, schedule = { event = "sg_rogue_09r", inYears = 2 }, log = "It was theirs. They'd been guarding you for a month. You testified the next day, and it went the way the truth goes, eventually." } },
 		},
 	}),
 	beat({
@@ -188,7 +188,7 @@ return {
 		when = { flags = { "sgr_on" }, form = HUNTERS },
 		choices = {
 			{
-				label = "Clear it, and wait for the Surveillance Team",
+				label = "Clear it; wait for the Surveillance Team",
 				clash = { stat = "strength", foe = "A C-rank Gate on the harbour road", enemy = "gate_c", coins = 3, base = 13, coinPower = 5, fight = true, fixed = true },
 				win = { willpower = 3, sanity = 2, setFlags = { "sgr_saved_town" }, schedule = { event = "sg_rogue_06", inYears = 1 }, log = "You cleared it, then sat on the harbour wall until the agents came, and held out your wrists." },
 				lose = { vitality = { -44, -20 }, setFlags = { "sgr_saved_town" }, schedule = { event = "sg_rogue_06", inYears = 1 }, cause = "Killed defending a harbour town from a Gate", log = "You held it until the Association came. Then you held out your wrists." },
@@ -232,7 +232,7 @@ return {
 		choices = {
 			{ label = "Get in", result = { money = { 10, 30 }, sanity = -6, setFlags = { "sgr_relapse" }, schedule = { event = "sg_rogue_08b", inYears = 2 }, log = "You got in. It was exactly like before, and worse." } },
 			{ label = "Walk to the bus stop", result = { sanity = 4, willpower = 2, setFlags = { "sgr_straight" }, career = "construction", log = "You took the bus. You got a job with a crew rebuilding a block a Gate had flattened. It was honest, it was hard, and it was enough." } },
-			{ label = "Go to the Association and ask how to earn a licence back", result = { willpower = 3, setFlags = { "sgr_straight" }, schedule = { event = "sg_rogue_09r", inYears = 3 }, log = "The clerk looked at your record for a long time. Then she gave you a form, and a list of conditions three pages long." } },
+			{ label = "Ask how to earn a licence back", result = { willpower = 3, setFlags = { "sgr_straight" }, schedule = { event = "sg_rogue_09r", inYears = 3 }, log = "The clerk looked at your record for a long time. Then she gave you a form, and a list of conditions three pages long." } },
 		},
 	}),
 	beat({

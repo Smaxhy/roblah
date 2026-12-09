@@ -9,12 +9,12 @@ local RANKS = { "E", "D", "C", "B", "A", "S" }
 local FORMS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
 
 local OPENINGS = {
-	E = "You woke up at four in the morning with a fever that wasn't a fever. Your hands felt like someone else's for a week. The Association's measuring device gave a reading so low the technician checked it twice: {gRank}, {gClass}. Awake, but barely.",
+	E = "You woke at four in the morning with a fever that wasn't a fever, and your hands felt like someone else's for a week. The Association's reading was so low the technician checked it twice: {gRank}, {gClass}. Awake, but barely.",
 	D = "It happened in the middle of an ordinary day: a pressure behind your eyes, a rush, then everything sharper. At the {gCity} branch, the measurement came back {gRank}. A {gClass}. Enough to work. Not enough to be anyone.",
 	C = "You fainted on the subway, and when you came to, the handrail you'd grabbed was bent in your fist. The Association's reading: {gRank}, {gClass}. The technician smiled for the first time all day. Guilds would be calling.",
-	B = "Three days of sleep, and when you opened your eyes the room was too loud and too bright and far too slow. The reading at the {gCity} branch drew a supervisor out of a meeting: {gRank}, {gClass}. A guild recruiter was waiting in the lobby by the time you left.",
-	A = "You awakened in a single night, hard and all at once; the window glass in your room cracked. At the branch they had to recalibrate the device. {gRank}. {gClass}. There are maybe a few hundred like you in the country. Everyone you love is going to start treating you differently.",
-	S = "The measuring device stopped working. They brought a second one from headquarters, and it read {gRank}. {gClass}. Nobody in the room said anything for a long moment. There have been only a handful of S-ranks in the whole country's history, and now there is you, and the phones in the building have started ringing.",
+	B = "You slept for three days, and woke to a room too loud, too bright and far too slow. The reading at the {gCity} branch drew a supervisor out of a meeting: {gRank}, {gClass}. A guild recruiter was waiting in the lobby when you left.",
+	A = "You awakened in one night, so hard the window glass cracked. The branch had to recalibrate the device: {gRank}, {gClass}. There are maybe a few hundred like you in the country, and everyone you love will treat you differently now.",
+	S = "The measuring device broke, and a second one from headquarters read {gRank}, {gClass}. Nobody spoke. The country has had only a handful of S-ranks, and now there is you. Every phone in the building has started ringing.",
 }
 
 local cards = {}
@@ -23,7 +23,7 @@ for i, L in RANKS do
 		id = "aw_wake_" .. L,
 		title = "Awakening: {gRank}",
 		-- (builds) the reading shows the build too (Hunter/Builds: {gBuild}, {gArch})
-		text = OPENINGS[L] .. " The reading also showed the shape of your mana. {gBuild}. Archetype: {gArch}.",
+		text = OPENINGS[L] .. " It also showed your mana's shape: {gBuild}, archetype {gArch}.",
 		weight = 0,
 		when = { flags = { "hw_on_aw_wake_" .. L } },
 		tags = { "awakening" },
