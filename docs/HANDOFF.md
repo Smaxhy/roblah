@@ -107,6 +107,7 @@ servers, the software, and the know-how.
 | Roblox Studio MCP (built into Studio) | lets a Claude Code session on your computer run Luau in your open place and read the output: play-testing, importing meshes, checking things live | Studio: **Assistant > Manage MCP Servers**, turn it on, **Quick Connect** for Claude Code ([Roblox's guide](https://create.roblox.com/docs/studio/mcp)) |
 | This repo's Studio bridge | the same from any terminal, with no MCP; it writes the mesh id files back into the repo | `python3 tools/studio_bridge/bridge.py serve`, then the plugin's **BRIDGE > Connect** |
 | Blender MCP ([ahujasid/blender-mcp](https://github.com/ahujasid/blender-mcp)) | lets an AI drive Blender's window for hands-on modelling (the `tools/blender` scripts don't need it) | install its add-on in Blender and connect it; the MCP server runs with `uv`. `.mcp.json` in the repo starts it with `uvx mcp-for-blender@2.4.1` (safe mode, no telemetry); `tools/blender/setup_tools.sh mcp` installs uv and the add-on |
+| ForgeGUI MCP (optional, paid credits) | lets Claude search your ForgeGUI library and, only if you allow it, generate UI art on your account | `.mcp.json` has a `forgegui` server that reads the key from `FORGEGUI_API_KEY`; with no key it just fails to connect. See *ForgeGUI* below |
 | Subagents in git worktrees | how the big streams were run side by side | Claude Code's Agent tool with worktree isolation. In a cloud session, worktrees vanish with the session: merge each stream as soon as it's done |
 
 A cloud Claude Code session can't open Roblox Studio or Blender's window. It runs everything
@@ -128,6 +129,7 @@ anything inside Studio.
 | BlenderProc: dataset-style showcase renders | `blenderproc` 2.8 in its own Python 3.11 venv with `bpy==4.2.0` and `USE_EXTERNAL_BPY_MODULE=1` | optional. BlenderProc wants Blender 4.2, so it can't share the Blender 5 venv. `tools/blender/setup_tools.sh blenderproc` makes that venv (about 2 GB). `tools/blender/beauty.py` does Cycles beauty renders in the normal venv |
 | Effect textures | Python + Pillow (numpy and OpenCV for `--cv`) | `tools/vfx/make_textures.py` writes `tools/vfx/out/*.png` |
 | Sound ids | Python, internet | `python3 tools/sfx/verify_ids.py` checks every id against the Creator Store |
+| Screen mockups and UI art (optional) | a forgegui.com account (free tier, paid credits); numpy and Pillow (or OpenCV) for `tools/ui/art/uiart.py` | ForgeGUI gives PNGs only. A mockup goes to a Claude session to rebuild in Kit; art pieces go through `tools/ui/art`. Its Studio plugin isn't needed |
 | Publishing meshes from a terminal | a Roblox Open Cloud API key with asset write access | only for `tools/upload_all.sh`; the plugin and the bridge don't need one |
 
 ### Know-how by area
@@ -142,6 +144,91 @@ anything inside Studio.
 | Economy and auctions | DataStore `UpdateAsync`, idempotent operations, two-phase escrow (`BITLEVELING.md`, How a sale stays whole) |
 | Testing | Lune; the fake Roblox server in `tests/harness.luau`; the offline UI renderer |
 | Publishing | publishing from Studio, Team Test (two players, two servers for the Auction House), the Creator Dashboard (meshes and images go through moderation), the experience questionnaire for the age rating |
+| UI art | ImageLabels and nine-slice (`ScaleType.Slice`, `SliceCenter`, `SliceScale`), an Image id versus a Decal id, Roblox's 1024 px image limit, image moderation |
+
+### ForgeGUI: AI art for the screens (optional, paid credits)
+
+[ForgeGUI](https://forgegui.com) (AIMarvex Labs LLC, not part of Roblox) makes UI art from a
+text prompt. Everything it gives you is a PNG: buttons, icons, panels and frames, often several
+on one sheet. It gives no ScreenGui, no `.rbxmx` and no Luau. Our screens are drawn in code
+(`client/UI/Kit.luau`, `Theme.luau`), so a ForgeGUI picture is used in one of two ways. (Don't
+mix it up with `client/UI/ForgeUI.luau`, the weapon Forge screen.)
+
+**The mockup route** (nothing to install or upload)
+
+1. On forgegui.com, generate a picture of a whole screen in the game's look: ink-black panels,
+   brass corner brackets, condensed capitals, crimson for danger.
+2. Attach the PNG to a Claude Code session on this repo and say which screen it's for, for
+   example "Rebuild the Guild sheet to look like this, with Kit and Theme."
+3. Claude rebuilds it in Kit and Theme and checks it with
+   `lune run tools/ui/screens -- --states <state> --png --out <folder>`.
+
+**The art route** (pieces in the game; the details are in `tools/ui/art/README.md`)
+
+1. Generate the pieces with no text, on a transparent or plain background, and download the sheet.
+2. Cut it: `python3 tools/ui/art/uiart.py split sheet.png --into prompt --names panel_prompt,button_primary`.
+   This trims each piece, works out its nine-slice centre (`uiart.py slice NAME x0,y0,x1,y1` sets
+   one by hand) and writes `tools/ui/art/manifest.json` and `src/shared/Hunter/UiArt.luau`.
+3. Look at it without Studio: `lune run tests/ui_art_check -- --dump board.json`, then
+   `node tools/gui_render/shoot.js --dump board.json --png board.png --no-topbar`.
+4. Publish it with any one of these:
+   - `python3 tools/studio_bridge/bridge.py import ui` (Studio, with the plugin connected);
+   - the plugin's **MESH KIT > UI art** button;
+   - `uiart.py upload` (Open Cloud);
+   - Studio's Bulk Import, then `uiart.py set NAME=ID`.
+
+   The ids go into `UiArt.luau`.
+5. Set `Config.uiArt = true`. `client/UI/Art.luau` places each published piece (for now on the
+   prompt card, its main button and tooltips). A piece with id 0 keeps the drawn style, and the
+   words stay TextLabels.
+6. Run `lune run tests/ui_art_check`.
+
+**Letting Claude use ForgeGUI (MCP)**
+
+The repo's `.mcp.json` has a `forgegui` server. It reads the key from the `FORGEGUI_API_KEY`
+environment variable, so no key is ever stored in the repo. Without the variable the server
+fails to connect and nothing else changes. Its tools include `library_search` (free) and
+`generation_gui` (spends credits).
+
+- **Get a key.** On forgegui.com, go to **Profile > MCP API keys**. Give the key an expiry date
+  and, to start with, only the `library:read` scope. That scope is free: Claude can search your
+  library but can't generate anything.
+- **Generating spends credits.** Only make a key with `generation:write` (plus `generation:read`)
+  when you mean to. Each time, tell Claude a cap, for example "at most 3 generations".
+- **On your own computer**, run `export FORGEGUI_API_KEY=...` in the terminal before you start
+  `claude`. Don't put the key in a file in the repo.
+  - Claude Code asks once whether to use the project's servers, and `/mcp` shows whether it
+    connected.
+  - To keep it off, refuse it there, or list `forgegui` under `disabledMcpjsonServers` in
+    `.claude/settings.local.json`.
+- **In a cloud session**, add a **network secret** in the environment's settings:
+  - host `azyjlkhpdgafuobyxoax.supabase.co`;
+  - header `Authorization`, type Bearer;
+  - the key as the value.
+
+  The session's proxy then adds the key to its requests to ForgeGUI. Never paste a key into a
+  chat.
+- ForgeGUI's own Claude Code plugin (`elwinhe/forgegui-plugins`) does the same job, so you don't
+  need both.
+
+**Cautions**
+
+- **Only forgegui.com.** Make your account, keys and payments only there. Other sites use
+  similar names.
+- **The Studio plugin isn't needed.** The bridge or Studio's Bulk Import does the same job. If
+  you install it anyway:
+  - take only the plugin forgegui.com links to while you're signed in;
+  - check the creator name, because the Creator Store has look-alikes;
+  - deny **Script Injection** if it asks for it.
+- **Billing.** Pay monthly, and cancel well before it renews. Keep a screenshot as proof that
+  you cancelled. Expect a strict no-refund policy: its terms refund nothing once a period has
+  started or credits are used.
+- **Rights.** Before any art goes into the game, read forgegui.com/terms on who owns the art and
+  whether free-tier art may be used commercially.
+- **Prompts.** Never use Solo Leveling names or art, or another game's thumbnails, in a prompt or
+  as a reference.
+- **No text in the art.** Labels stay TextLabels, so the text check, the phone layouts and
+  translation keep working.
 
 ---
 
@@ -185,6 +272,7 @@ anything inside Studio.
 | Studio plugin | install the game, preview everything, play-test buttons, the mesh importer, the bridge | `src/plugin/*`, `tools/studio_bridge/bridge.py` |
 | Blender | 214 character/monster/weapon meshes and 413 world meshes, made from scripts. **In the game with no token** (the user: "I want them imported in cutscenes and everything too", "try to do it without a token"): all 723 meshes ship packed in the place (`Hunter/KitPack`, 2.57 MB) and each client builds them with EditableMesh in four tiers (body and hair first, the world last, 4 ms a frame) and dresses what it sees (`client/KitDresser`): the intro's street (facades, lamps, police cars, barriers) and party, the title and menu podium, cutscene extras, the city, dungeons, monsters, bosses' bodies, weapons and characters. Needs the place's Mesh / Image APIs setting (section 7); a published kit still wins | `tools/blender/kit.py`, `world.py`, `pack_kit.py`; `Hunter/KitFromData.luau`, `KitCodec.luau`, `client/KitDresser.luau`; `tests/kit_runtime_check.luau` |
 | VFX | 35 effect textures (an OpenCV finishing pass, `--cv`, and six normal maps), **in the game with no token**: packed in the place (`Hunter/FxTexturePack`) and built with EditableImage a few a frame (`client/FxTextures`, 16 MB on a PC, a set of 16 elsewhere), drawn as pooled camera-facing sprites and ground planes (`client/FxSprites`). **A PC high tier** (keyboard PC, graphics 7+): bloom, a colour punch on crits and ultimates, sun rays and an exposure flash on S-rank, depth of field in cutscenes and ultimates, a red/cyan edge fringe on impact frames (`client/PostFx`); caps 340 parts, 260 sprites, 36 planes (base PC 171/90/12, phone 99/36/5); sprite trails, smoke, scorch and crack marks, bouncing debris, glass shockwaves, harder monster flinches with sparks and dust, weapon swing trails in the enchant colour, glints on star and Shiny weapons. Off with Reduced motion or effects off; the Neon look if images aren't allowed | `tools/vfx/make_textures.py`, `pack_textures.py`; `client/{FxTextures,FxSprites,PostFx,CombatFx}.luau`; `tests/vfxboost_check.luau` |
+| UI art (optional) | picture pieces (ForgeGUI's, or any PNG) on the drawn screens: a sheet splitter that trims pieces and finds their nine-slice centre, an image list, a place-art helper that falls back to Kit's drawn style while a piece has no id, publishing from the bridge, the plugin or Open Cloud, and offline previews. Off until `Config.uiArt = true`; so far the prompt card, its main button and tooltips can wear it | `tools/ui/art/` (`uiart.py`, README), `Hunter/UiArt.luau`, `client/UI/Art.luau`, `.mcp.json` (`forgegui`); `tests/ui_art_check.luau` |
 | Blender tools | render QA and contact sheets (OpenCV), quad remeshing (QuadWild via QRemeshify), garments sewn from GarmentCode patterns and draped on R6, Cycles beauty renders, a BlenderProc dataset, blender-mcp | `tools/blender/{render_qa,contact_sheet,remesh,garments,beauty,bproc_dataset}.py`, `setup_tools.sh`, `.mcp.json`; [`STUDIO_AND_BLENDER.md`](STUDIO_AND_BLENDER.md) "More tools" (every dependency and licence) |
 
 ---

@@ -45,6 +45,12 @@ return {
 	-- own spot, light and landmarks; see `backdrop` on each district in Content.
 	backdrop = true,
 
+	-- UI art: picture pieces (ForgeGUI's, or any PNG) on a few screens in place of the drawn
+	-- style (client/UI/Art.luau; the pieces are in tools/ui/art, their ids in Hunter/UiArt).
+	-- Off: every screen is drawn as it always was. On: a piece shows once it has an image id;
+	-- until then that spot keeps its drawn style.
+	uiArt = false,
+
 	-- How many finished lives (lanterns) to keep per player.
 	maxLanterns = 60,
 

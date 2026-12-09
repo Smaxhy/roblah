@@ -36,6 +36,7 @@ node tools/gui_render/shoot.js --dump x.json --png x.png    draw one dump file
 node tools/gui_render/shoot.js --bg dark|none --no-topbar   backdrop / topbar overlay
 node tools/gui_render/shoot.js --folder-padding off     see the note on Folders below
 node tools/gui_render/shoot.js --outline                outline every GuiObject
+node tools/gui_render/shoot.js --art some/manifest.json  where UI art PNGs are (default tools/ui/art; none: all hatched)
 ```
 
 The Lune step alone: `lune run tests/gui_snapshot [--device phone] [--states hud] [--size 1920x1080] [--list] [--verbose]`.
@@ -195,7 +196,12 @@ the edge and takes no room), so TextScaled wrapped text came out a size too smal
 - **UIGradient on text** tints the text with the gradient's average colour; a gradient's
   effect on UIStroke isn't drawn. UIStroke LineJoinMode is ignored, and only the first stroke
   on an object is drawn.
-- **Images** (ImageLabel/ImageButton) are a hatched placeholder; the game has none right now.
+- **Images** (ImageLabel/ImageButton) are a hatched placeholder, except UI art pieces
+  (client/UI/Art.luau, tools/ui/art): an image whose id is a piece in tools/ui/art/manifest.json
+  (`rbxassetid://<id>`), or an unpublished piece in the offline preview (`uiart://<name>`), is
+  drawn from its PNG, with its nine-slice centre and slice scale, tint and transparency. A dump
+  can carry its own `art` map ({ image: PNG path relative to the dump }); tests/ui_art_check
+  `--dump` writes one. Every ScaleType is drawn (Slice, Fit, Crop, Stretch, Tile).
 - **3D** is plain Lambert/Phong shading: no shadows, no Roblox material textures.
 - Rules I couldn't check without Studio, so they're choices (say if Studio disagrees):
   - a parent's UIPadding also moves GuiObjects that sit in a Folder inside it (Kit's corner

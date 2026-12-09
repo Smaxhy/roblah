@@ -8,6 +8,7 @@ local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
 local Motion = require(script.Parent.Motion)
 local Format = require(script.Parent.Format)
+local Art = require(script.Parent.Art)
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -28,6 +29,7 @@ function Prompt.show(layer: Instance, opts)
 	}, nil, C.accent)
 	Kit.padding(18, 18, 16, 18).Parent = card
 	Kit.list(12).Parent = card
+	Art.dress(card, "panel_prompt") -- (Config.uiArt) a published art frame, else the drawn one
 
 	Kit.text({
 		Text = string.upper(Format.escape(opts.title or "")),
@@ -95,6 +97,9 @@ function Prompt.show(layer: Instance, opts)
 			end,
 		})
 		btn.Parent = row
+		if (b.style or "secondary") == "primary" then
+			Art.dress(btn, "button_primary") -- (Config.uiArt) its words stay a real TextLabel
+		end
 	end
 	-- (UI/Motion) a quick scale up as the scrim fades in
 	Motion.enter(card, 0.94)

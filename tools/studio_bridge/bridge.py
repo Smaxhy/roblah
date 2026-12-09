@@ -8,12 +8,14 @@ AI agent on the same computer. Standard library only.
     python3 tools/studio_bridge/bridge.py run "print(#workspace:GetChildren())"
     python3 tools/studio_bridge/bridge.py run --file tools/studio_bridge/smoke.luau
     python3 tools/studio_bridge/bridge.py status
-    python3 tools/studio_bridge/bridge.py import kit|world|vfx|all [--preview]
+    python3 tools/studio_bridge/bridge.py import kit|world|vfx|ui|all [--preview]
         build the Blender kits in Studio from tools/blender/out/kit_mesh.json / world_mesh.json,
         publish each mesh to your account from Studio, and write src/shared/Hunter/MeshIds.luau
         (the plugin's MeshImport does the work; it picks up where it left off if cut short);
-        vfx publishes tools/vfx/out/*.png as Images and writes their ids into Hunter/VfxAssets.luau
-    python3 tools/studio_bridge/bridge.py chunk kit|world|vfx
+        vfx publishes tools/vfx/out/*.png as Images and writes their ids into Hunter/VfxAssets.luau;
+        ui publishes the UI art pieces (tools/ui/art, the ones with a PNG and no id yet) as Images
+        and writes their ids into tools/ui/art/manifest.json and Hunter/UiArt.luau
+    python3 tools/studio_bridge/bridge.py chunk kit|world|vfx|ui
         the same, as one chunk of Luau that needs no plugin (Studio's Command Bar, or an AI tool's
         "run code" in Studio), fetching the data from `serve`; run it until it says 0 left
 
@@ -34,8 +36,10 @@ import urllib.request, urllib.error
 PORT = 28754
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 VFX_DIR = os.path.join(ROOT, "tools", "vfx", "out")
-# the only files the bridge hands to Studio: the kits as data (tools/blender), and the effect
-# textures (tools/vfx/out/*.png, as raw RGBA so Studio can put them in an EditableImage)
+UI_ART = os.path.join(ROOT, "tools", "ui", "art")
+# the only files the bridge hands to Studio: the kits as data (tools/blender), the effect
+# textures (tools/vfx/out/*.png) and the UI art pieces (tools/ui/art, the PNGs its manifest
+# names), the pictures as raw RGBA so Studio can put them in an EditableImage
 DATA = {
     "kit": os.path.join(ROOT, "tools", "blender", "out", "kit_mesh.json"),
     "world": os.path.join(ROOT, "tools", "blender", "out", "world_mesh.json"),
@@ -118,6 +122,38 @@ def vfx_names():
     return sorted(f[:-4] for f in os.listdir(VFX_DIR) if f.endswith(".png")) if os.path.isdir(VFX_DIR) else []
 
 
+def uiart():
+    if UI_ART not in sys.path:
+        sys.path.insert(0, UI_ART)
+    import uiart as mod  # tools/ui/art/uiart.py (standard library only for what the bridge uses)
+    return mod
+
+
+def ui_files():
+    """{ piece name: its PNG } for the UI art pieces that have one (tools/ui/art/manifest.json)"""
+    out = {}
+    for name, p in uiart().load_manifest(UI_ART)["pieces"].items():
+        f = p.get("file")
+        path = os.path.abspath(os.path.join(UI_ART, f)) if f else None
+        if path and path.startswith(UI_ART + os.sep) and os.path.isfile(path):
+            out[name] = path
+    return out
+
+
+def picture(path):
+    """(w, h, RGBA bytes): the standard-library reader, or Pillow for PNGs it can't read"""
+    try:
+        return png_rgba(path)
+    except ValueError:
+        try:
+            from PIL import Image
+        except ImportError:
+            raise ValueError(f"{os.path.basename(path)} isn't an 8-bit PNG: cut it with tools/ui/art/uiart.py (it writes plain RGBA)")
+        with Image.open(path) as im:
+            im = im.convert("RGBA")
+            return im.width, im.height, im.tobytes()
+
+
 class State:
     def __init__(self):
         self.jobs = deque()
@@ -191,6 +227,25 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"error": "no such texture"})
                 return
             w, h, body = png_rgba(os.path.join(VFX_DIR, name + ".png"))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("X-Width", str(w))
+            self.send_header("X-Height", str(h))
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif self.path == "/ui" and self._allowed("X-Bridge-Plugin"):
+            self._json(200, {"names": sorted(ui_files())})
+        elif self.path.startswith("/ui/") and self._allowed("X-Bridge-Plugin"):
+            path = ui_files().get(self.path[len("/ui/"):])
+            if not path:
+                self._json(404, {"error": "no such UI art piece"})
+                return
+            try:
+                w, h, body = picture(path)
+            except ValueError as e:
+                self._json(415, {"error": str(e)})
+                return
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("X-Width", str(w))
@@ -285,9 +340,9 @@ return game:GetService("HttpService"):JSONEncode({ made = r.made, skipped = r.sk
 """
 
 
-VFX_CHUNK = """
+IMAGES_CHUNK = """
 local M = _G.BitLevelingImport
-assert(M and M.publishImages, "update the BitLeveling plugin: it can't publish textures")
+assert(M and M.publishImages, "update the BitLeveling plugin: it can't publish %(what)s")
 local H = game:GetService("HttpService")
 local function get(path)
 	local res = H:RequestAsync({ Url = "http://127.0.0.1:%(port)d" .. path, Method = "GET", Headers = { ["X-Bridge-Plugin"] = "1" } })
@@ -296,16 +351,25 @@ local function get(path)
 end
 local done = H:JSONDecode(%(done)s)
 local list = {}
-for _, name in H:JSONDecode(get("/vfx").Body).names do
+for _, name in H:JSONDecode(get("/%(kind)s").Body).names do
 	if not (type(done[name]) == "number" and done[name] > 0) then
-		local r = get("/vfx/" .. name)
+		local r = get("/%(kind)s/" .. name)
 		table.insert(list, { name = name, src = { w = tonumber(r.Headers["x-width"] or r.Headers["X-Width"]), h = tonumber(r.Headers["x-height"] or r.Headers["X-Height"]), raw = r.Body } })
 	end
 end
-local out = M.publishImages(game, list, { log = print })
+local out = M.publishImages(game, list, { log = print%(extra)s })
 for name, why in out.failed do print("  failed: " .. name .. ": " .. why) end
 return H:JSONEncode(out.ids)
 """
+# the effect textures (tools/vfx/out) and the UI art (tools/ui/art), through one chunk
+IMAGE_KINDS = {
+    "vfx": {"kind": "vfx", "what": "textures", "extra": ""},
+    "ui": {"kind": "ui", "what": "UI art", "extra": ', prefix = "BitLeveling UI ", description = "BitLeveling UI art piece (tools/ui/art)", what = "UI art"'},
+}
+
+
+def images_chunk(which, port, done):
+    return IMAGES_CHUNK % dict(IMAGE_KINDS[which], port=port, done=json.dumps(json.dumps(done)))
 
 
 def run_vfx(port):
@@ -318,7 +382,7 @@ def run_vfx(port):
         if m and int(m.group(1)) > 0:
             done[name] = int(m.group(1))
     print("== the effect textures")
-    code = VFX_CHUNK % {"port": port, "done": json.dumps(json.dumps(done))}
+    code = images_chunk("vfx", port, done)
     status, res = client(port, "POST", "/run", {"code": code, "timeout": 900}, timeout=910)
     for line in res.get("output") or []:
         print(line)
@@ -330,6 +394,26 @@ def run_vfx(port):
     print(f"wrote {len(ids)} texture ids into {up.ASSETS_LUAU}: commit it")
 
 
+def run_ui(port):
+    art = uiart()
+    man = art.load_manifest(UI_ART)
+    files = ui_files()
+    done = {n: int(p.get("id") or 0) for n, p in man["pieces"].items() if int(p.get("id") or 0) > 0}
+    todo = sorted(n for n in files if n not in done)
+    print(f"== the UI art: {len(todo)} piece(s) to publish" + (f" ({', '.join(todo)})" if todo else ""))
+    if not todo:
+        print("nothing to do: every piece with a PNG has an id (cut new ones with tools/ui/art/uiart.py split)")
+        return
+    status, res = client(port, "POST", "/run", {"code": images_chunk("ui", port, done), "timeout": 900}, timeout=910)
+    for line in res.get("output") or []:
+        print(line)
+    if status != 200 or not res.get("ok"):
+        sys.exit("ERROR: " + str(res.get("error")))
+    ids = {n: int(v) for n, v in json.loads((res.get("returns") or ["{}"])[0]).items() if n in man["pieces"] and int(v) > 0}
+    art.set_ids(UI_ART, art.LUAU, ids)
+    print(f"wrote {len(ids)} UI art id(s) into tools/ui/art/manifest.json and {os.path.relpath(art.LUAU, ROOT)}: commit both")
+
+
 def standalone(port, what, limit, upload):
     """One chunk of Luau that needs no plugin: MeshImport itself, then one round of the import.
     For Studio's Command Bar, or an AI tool's "run code" in Studio (with `serve` running here)."""
@@ -337,8 +421,12 @@ def standalone(port, what, limit, upload):
     lib = lib.rstrip()
     assert lib.endswith("return MeshImport")
     head = "_G.BitLevelingImport = _G.BitLevelingImport or (function()\n" + lib + "\nend)()\n"
-    if what == "vfx":
-        body = VFX_CHUNK % {"port": port, "done": json.dumps("{}")}
+    if what in IMAGE_KINDS:
+        # (the UI art: pieces that already have an id aren't published again)
+        done = {}
+        if what == "ui":
+            done = {n: int(p.get("id") or 0) for n, p in uiart().load_manifest(UI_ART)["pieces"].items() if int(p.get("id") or 0) > 0}
+        body = images_chunk(what, port, done)
     else:
         body = IMPORT_CHUNK % {"kit": what, "port": port, "limit": limit, "upload": "true" if upload else "false"}
     return head + body
@@ -381,11 +469,11 @@ def main():
     r.add_argument("--timeout", type=float, default=60)
     r.add_argument("--json", action="store_true", help="print the raw result")
     im = sub.add_parser("import")
-    im.add_argument("kit", choices=["kit", "world", "vfx", "all"])
+    im.add_argument("kit", choices=["kit", "world", "vfx", "ui", "all"])
     im.add_argument("--preview", action="store_true", help="build for this Studio session only, don't publish")
     im.add_argument("--batch", type=int, default=40, help="meshes per round trip")
     ch = sub.add_parser("chunk", help="print a self-contained import chunk (Command Bar, an AI tool's run code)")
-    ch.add_argument("kit", choices=["kit", "world", "vfx"])
+    ch.add_argument("kit", choices=["kit", "world", "vfx", "ui"])
     ch.add_argument("--preview", action="store_true")
     ch.add_argument("--batch", type=int, default=40)
     args = ap.parse_args()
@@ -395,10 +483,12 @@ def main():
     if args.cmd == "serve":
         serve(args.port)
     elif args.cmd == "import":
-        if args.kit != "vfx":
+        if args.kit not in ("vfx", "ui"):
             run_import(args.port, ["kit", "world"] if args.kit == "all" else [args.kit], not args.preview, args.batch)
         if args.kit in ("vfx", "all") and not args.preview:
             run_vfx(args.port)
+        if args.kit in ("ui", "all") and not args.preview:
+            run_ui(args.port)
     elif args.cmd == "status":
         print(json.dumps(client(args.port, "GET", "/status")[1], indent=1))
     else:

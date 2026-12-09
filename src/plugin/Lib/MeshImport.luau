@@ -378,7 +378,9 @@ end
 
 -- publish pictures as Images (an Image's id is what a ParticleEmitter or Beam takes, unlike a
 -- Decal's). list = { { name, src } }; opts as build() (creatorId, creatorType, log, assets, wait,
--- done = { [name] = id } already published: skipped) -> { ids = { [name] = id }, failed = {} }
+-- done = { [name] = id } already published: skipped), and prefix / description (the published
+-- images' names and description) and what (the log's word for them: the UI art uses all three)
+-- -> { ids = { [name] = id }, failed = {} }
 function MeshImport.publishImages(game_: any, list: { any }, opts: any?): any
 	opts = opts or {}
 	local AssetService = opts.assets or game_:GetService("AssetService")
@@ -404,7 +406,7 @@ function MeshImport.publishImages(game_: any, list: { any }, opts: any?): any
 			out.failed[name] = "couldn't read the picture: " .. tostring(img)
 			continue
 		end
-		local params: any = { Name = (opts.prefix or "BitLeveling fx ") .. name, Description = "BitLeveling effect texture (tools/vfx)" }
+		local params: any = { Name = (opts.prefix or "BitLeveling fx ") .. name, Description = opts.description or "BitLeveling effect texture (tools/vfx)" }
 		if creatorId then
 			params.CreatorId = creatorId
 			params.CreatorType = if creatorType == "Group" then Enum.AssetCreatorType.Group else Enum.AssetCreatorType.User
@@ -428,8 +430,30 @@ function MeshImport.publishImages(game_: any, list: { any }, opts: any?): any
 		pcall(img.Destroy, img)
 		wait_(opts.gap or 0.4, opts)
 	end
-	log(string.format("effect textures: %d published", out.published))
+	log(string.format("%s: %d published", opts.what or "effect textures", out.published))
 	return out
+end
+
+-- ── UI ART (tools/ui/art/*.png -> Hunter/UiArt.luau) ──
+-- Hunter/UiArt.luau's source with these image ids written in, each in its piece's own block
+-- (`\t\t<name> = {\n\t\t\tid = <id>,`, as tools/ui/art/uiart.py writes it). Names it doesn't
+-- have are left out: -> (source, { names written }, { names it doesn't have })
+function MeshImport.uiArtSource(source: string, ids: { [string]: number }): (string, { string }, { string })
+	local wrote, missing = {}, {}
+	local names = {}
+	for name in ids do
+		table.insert(names, name)
+	end
+	table.sort(names)
+	for _, name in names do
+		local id = ids[name]
+		local n
+		if type(id) == "number" and id > 0 and string.match(name, "^[%a_][%w_]*$") then
+			source, n = string.gsub(source, "(\n\t\t" .. name .. " = {\n\t\t\tid = )%d+,", "%1" .. string.format("%d", id) .. ",", 1)
+		end
+		table.insert(if n == 1 then wrote else missing, name)
+	end
+	return source, wrote, missing
 end
 
 -- Hunter/VfxAssets.luau with these ids filled in: `names` in order (the module's own), keeping
