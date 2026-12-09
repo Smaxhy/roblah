@@ -167,7 +167,7 @@ N.groups = {
 -- the short lines that can follow a headline: its group's, and the ones any Gate can have
 N.blurbs = {
 	clear = {
-		{ "Crystal collection crews went in after the boss fell." },
+		{ "Crystal collectors went in after the boss fell." },
 		{ "The Gate closed about an hour after its boss fell." },
 		{ "The porters carried the crystals out by hand." },
 		{ "Nobody nearby was hurt.", c = "none" },

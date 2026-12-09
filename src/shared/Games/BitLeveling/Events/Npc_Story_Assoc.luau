@@ -233,7 +233,7 @@ add(K.story("npc_hana_gi", {
 add(K.story("npc_youngsik_ha", {
 	{
 		key = "1", title = "Eleven Rooms",
-		text = "<N>, the only full-time keeper of the Association's archive, asks you to help him index the first year's files on Saturdays. The archive is eleven rooms of shelves under headquarters. 'They're thin,' he says. 'Too thin. I'd like to know why before my heart decides it's done.'",
+		text = "<N>, the only full-time keeper of the Association Archive, asks you to help him index the first year's files on Saturdays. The archive is eleven rooms of shelves under headquarters. 'They're thin,' he says. 'Too thin. I'd like to know why before my heart decides it's done.'",
 		choices = {
 			{ label = "Come on Saturdays", result = { close = true, intelligence = 2, next = "2", log = "Tea, dust, the radio on low. He reads the old reports aloud and tells you which ones are lies. You've never learned so much in your life." } },
 			{ label = "Help him once", result = { next = "2", log = "One Saturday became three. He's very persuasive for a man who whispers." } },

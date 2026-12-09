@@ -83,7 +83,7 @@ return {
 				requires = { form = MID_UP, flags = { "licensed" } },
 				result = { career = "assoc_surveillance", setFlags = { "sga_field" }, schedule = { event = "sg_assoc_04", inYears = 1 }, codex = { "lore_kha" }, log = "You took your file to the Surveillance Team. They read it twice, then gave you a badge." },
 			},
-			{ label = "Build the case yourself, from archives", result = { intelligence = 2, setFlags = { "sga_desk" }, schedule = { event = "sg_assoc_04", inYears = 1 }, log = "You started staying late. The archive is very quiet at night." } },
+			{ label = "Build the case yourself from the archive", result = { intelligence = 2, setFlags = { "sga_desk" }, schedule = { event = "sg_assoc_04", inYears = 1 }, log = "You started staying late. The archive is very quiet at night." } },
 			{ label = "It isn't your job", result = { sanity = -2, setFlags = { "sga_dropped" }, log = "You closed the file. You think about the porters sometimes." } },
 		},
 	}),
