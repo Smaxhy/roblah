@@ -1,0 +1,842 @@
+--[[
+	THE EFFECTS ON A CLOCK, OFFLINE: the real client effect code (CombatFx, SkillFx, WeaponFx,
+	FxLayers, FxSprites, FxTextures, PostFx) loaded on @lune/roblox instances with the services
+	stubbed and a clock the caller moves by hand, so a move can be played, stepped to any instant,
+	dumped (for tools/vfx/render_fx.py), measured and checked for what it leaves behind.
+
+		local H = require("../tools/vfx/fx_harness")      (from tests/) or "./fx_harness" (tools/vfx)
+		local h = H.new({ tier = "high" | "base" | "low", root = "" (another checkout's dir/), })
+		h.CombatFx, h.SkillFx, h.WeaponFx, h.FxLayers (nil in an older checkout), h.Abilities, h.R6Rig
+		h.advance(t)      run the clock to t (delayed tasks, tweens, CombatFx's jobs, Debris)
+		h.now()           the clock
+		h.reset()         put everything back between scenes (and the clock to 0)
+		h.live()          what is out right now: { parts, beams, emitters, lights, sprites, planes,
+		                  pooledOut, rigs, lightsOn, highlights, loose = instances not handed to Debris }
+		h.dump(tag)       the frame as tools/vfx/render_fx.py reads it
+		h.rec             the recorder (tools/vfx/layer_audit.luau): every instance made, particle
+		                  emitted and CombatFx call, with the primitive and the phase that made it
+
+	Lune quirks handled here: a part's Position doesn't move it (its CFrame is set instead), an
+	attachment's Position and CFrame are kept in step, and CFrame.lookAt is Roblox's own.
+]]
+local roblox = require("@lune/roblox")
+local Loader = require("../../tests/loader")
+
+local H = {}
+
+-- the primitives a stack walk names a layer after (SkillFx's own and FxLayers' kinds)
+local GENERIC = {
+	part = true, emitter = true, emit = true, burst = true, light = true, flare = true, pin = true, beamPair = true,
+	fadeBeam = true, tween = true, ns2 = true, texOf = true, Q = true, root = true, crowded = true, sound = true, shake = true,
+	newPart = true, tweenPart = true, livePart = true, wrapCall = true, record = true, stackOf = true,
+}
+
+function H.new(opts: any?)
+	local O = opts or {}
+	local ROOT = O.root or ""
+	if ROOT ~= "" and string.sub(ROOT, -1) ~= "/" then
+		ROOT ..= "/"
+	end
+	local h: any = {}
+	local REAL = setmetatable({}, { __mode = "k" })
+	local function unwrap(v)
+		return REAL[v] or v
+	end
+	local now = 0
+	local queue = {}
+	local tweens = {}
+	local debris = {} -- { at, inst }
+	local debrisd = setmetatable({}, { __mode = "k" })
+	local signal = { Connect = function()
+		return { Disconnect = function() end, Connected = true }
+	end }
+
+	-- ── the recorder ──
+	local rec: any = { on = false, depth = 0, events = {}, phaseOf = nil, layerOf = nil }
+	h.rec = rec
+	-- (an anonymous function is named after the definition it sits in: E.cleave, SHAPES.pillar)
+	local defsOf: { [string]: { any } } = {}
+	local function enclosing(source: string, line: number): string?
+		local defs = defsOf[source]
+		if not defs then
+			defs = {}
+			local path = string.match(source, "([%w_%./%-]*src/client/[%w_]+%.luau)")
+			local okR, text = pcall(function()
+				return require("@lune/fs").readFile(path)
+			end)
+			if okR and text then
+				local n = 0
+				for l in string.gmatch(text .. "\n", "([^\n]*)\n") do
+					n += 1
+					local name = string.match(l, "^E%.([%w_]+)%s*=%s*function") or string.match(l, "^SHAPES%.([%w_]+)%s*=%s*function")
+					if name then
+						name = (if string.sub(l, 1, 1) == "E" then "E." else "SHAPES.") .. name
+					else
+						name = string.match(l, "^local function ([%w_]+)") or string.match(l, "^function [%w_]+[%.:]([%w_]+)") or string.match(l, "^([%w_]+)%.([%w_]+)%s*=%s*function")
+					end
+					if name then
+						table.insert(defs, { line = n, name = name })
+					end
+				end
+			end
+			defsOf[source] = defs
+		end
+		local best = nil
+		for _, d in defs do
+			if d.line <= line then
+				best = d.name
+			else
+				break
+			end
+		end
+		return best
+	end
+	local function stackOf(): (string?, string?, string)
+		-- (the innermost named primitive in an effect module, the phase its callers say, and
+		-- whether it's one of the beats every move shares or the move's own drawing)
+		local prim, phase, ctx = nil, nil, "own"
+		for level = 3, 60 do
+			local s, line, name = debug.info(level, "sln")
+			if s == nil then
+				break
+			end
+			if string.find(s, "client/SkillFx", 1, true) or string.find(s, "client/WeaponFx", 1, true) then
+				local mod = if string.find(s, "SkillFx", 1, true) then "SkillFx" else "WeaponFx"
+				if name == "impactBeat" or name == "flourish" or name == "hitAll" then
+					phase = phase or "impact"
+				elseif name == "releaseBeat" then
+					phase = phase or "release"
+				elseif name == "cast" and mod == "SkillFx" then
+					phase = phase or "windup"
+				end
+				if name == "impactBeat" or name == "releaseBeat" or name == "cinematic" or (name == "cast" and mod == "SkillFx") then
+					ctx = "beat"
+				end
+				if not prim and not GENERIC[name or ""] then
+					prim = mod .. "." .. (if name and name ~= "" then name else (enclosing(s, line) or "line" .. tostring(line)))
+				end
+			end
+		end
+		return prim, phase, ctx
+	end
+	rec.stackOf = stackOf
+	local function record(kind: string, n: number, src: string?, phase: string?)
+		if not rec.on then
+			return
+		end
+		local layer = rec.layerOf and rec.layerOf()
+		local ctx = "own"
+		if layer then
+			src, phase, ctx = "layer:" .. layer.kind, layer.phase, "recipe"
+		elseif rec.cur then
+			src, phase, ctx = rec.cur.src, rec.cur.phase or phase, rec.cur.ctx or "own"
+		elseif not src then
+			local p, ph, c = stackOf()
+			src, phase, ctx = p or "other", phase or ph, c
+		end
+		table.insert(rec.events, { t = now, kind = kind, n = n, src = src, phase = phase, ctx = ctx })
+	end
+	rec.record = record
+
+	-- (the bursts emitted, for h.dump: each with its emitter's numbers, as tools/vfx/flash_sheet
+	-- records them, while h.capture is on)
+	h.bursts, h.scene, h.capture = {}, 0, false
+	local function seq(s)
+		local out = {}
+		for _, k in s.Keypoints do
+			table.insert(out, { k.Time, k.Value })
+		end
+		return out
+	end
+	local function cseq(s)
+		local out = {}
+		for _, k in s.Keypoints do
+			table.insert(out, { k.Time, k.Value.R, k.Value.G, k.Value.B })
+		end
+		return out
+	end
+	h.seq, h.cseq = seq, cseq
+	local function burstOf(pe, n)
+		local p = pe.Parent
+		local cf, size = roblox.CFrame.new(), roblox.Vector3.one
+		if p and p:IsA("Attachment") and p.Parent and p.Parent:IsA("BasePart") then
+			cf, size = p.Parent.CFrame * p.CFrame, p.Parent.Size
+		elseif p and p:IsA("BasePart") then
+			cf, size = p.CFrame, p.Size
+		end
+		local okF, flip = pcall(function()
+			return pe.FlipbookLayout.Name
+		end)
+		table.insert(h.bursts, {
+			scene = h.scene, n = n or 1, cf = { cf:GetComponents() }, box = { size.X, size.Y, size.Z },
+			tex = pe.Texture, color = cseq(pe.Color), size = seq(pe.Size), transp = seq(pe.Transparency),
+			life = { pe.Lifetime.Min, pe.Lifetime.Max }, speed = { pe.Speed.Min, pe.Speed.Max },
+			spread = { pe.SpreadAngle.X, pe.SpreadAngle.Y }, accel = { pe.Acceleration.X, pe.Acceleration.Y, pe.Acceleration.Z },
+			drag = pe.Drag, dir = pe.EmissionDirection.Name, orient = pe.Orientation.Name, light = pe.LightEmission,
+			bright = pe.Brightness, shape = pe.Shape.Name, inout = pe.ShapeInOut.Name, squash = seq(pe.Squash),
+			flip = if okF then flip else "OneByOne", emitted = now,
+		})
+	end
+	local STUB = {
+		Emit = function(pe, count)
+			record("particles", count or 1)
+			if h.capture then
+				pcall(burstOf, pe, count)
+			end
+			if h.onEmit then
+				h.onEmit(pe, count)
+			end
+		end,
+		GetPlayingAnimationTracks = function()
+			return {}
+		end,
+	}
+	local wrap
+	local function wrapOut(v)
+		if typeof(v) == "Instance" then
+			return wrap(v)
+		elseif type(v) == "table" and getmetatable(v) == nil then
+			local out = {}
+			for k, x in v do
+				out[k] = if typeof(x) == "Instance" then wrap(x) else x
+			end
+			return out
+		end
+		return v
+	end
+	function wrap(real)
+		local proxy = {}
+		REAL[proxy] = real
+		return setmetatable(proxy, {
+			__eq = function(a, b)
+				return unwrap(a) == unwrap(b)
+			end,
+			__index = function(_, k)
+				if k == "Position" and real:IsA("BasePart") then
+					return real.CFrame.Position
+				end
+				local ok, v = pcall(function()
+					return real[k]
+				end)
+				if not ok then
+					if STUB[k] then
+						return function(_, ...)
+							return STUB[k](real, ...)
+						end
+					end
+					error(v, 2)
+				end
+				if type(v) == "function" then
+					return function(_, ...)
+						local args = table.pack(...)
+						for i = 1, args.n do
+							args[i] = unwrap(args[i])
+						end
+						return wrapOut(v(real, table.unpack(args, 1, args.n)))
+					end
+				end
+				return wrapOut(v)
+			end,
+			__newindex = function(_, k, v)
+				if k == "Position" and real:IsA("BasePart") then
+					real.CFrame = roblox.CFrame.new(unwrap(v)) * (real.CFrame - real.CFrame.Position)
+					return
+				end
+				if real:IsA("Attachment") then
+					if k == "Position" then
+						real.CFrame = roblox.CFrame.new(unwrap(v)) * (real.CFrame - real.CFrame.Position)
+					elseif k == "CFrame" then
+						real.Position = unwrap(v).Position
+					end
+				end
+				real[k] = unwrap(v)
+			end,
+		})
+	end
+	h.wrap, h.unwrap = wrap, unwrap
+	local KIND = { Part = "part", MeshPart = "part", WedgePart = "part", Beam = "beam", ParticleEmitter = "emitter", Trail = "trail",
+		PointLight = "light", SpotLight = "light", SurfaceLight = "light", Highlight = "highlight" }
+	local ProxyInstance = { new = function(className, parent)
+		local r = roblox.Instance.new(className)
+		if parent then
+			r.Parent = unwrap(parent)
+		end
+		if KIND[className] and rec.on and rec.depth == 0 then
+			record(KIND[className], 1)
+		end
+		return wrap(r)
+	end }
+
+	local workspace = roblox.Instance.new("Folder")
+	workspace.Name = "Workspace"
+	local camera = roblox.Instance.new("Camera")
+	camera.Parent = workspace
+	local okL, lighting = pcall(roblox.Instance.new, "Lighting")
+	if not okL then
+		lighting = roblox.Instance.new("Folder")
+	end
+	lighting.Name = "Lighting"
+	h.workspace, h.camera, h.lighting = workspace, camera, lighting
+	local shared = Loader.preload(Loader.node(ROOT .. "src/shared", "LifeSim", nil))
+	local function editableImage(size)
+		return { Size = size, WritePixelsBuffer = function() end, Destroy = function() end }
+	end
+	local AssetService = { CreateEditableImage = function(_, o)
+		if O.noImages then
+			error("EditableImage not allowed")
+		end
+		return editableImage(o.Size)
+	end }
+	local lookAt = function(at, target, up)
+		up = up or roblox.Vector3.new(0, 1, 0)
+		local d = target - at
+		if d.Magnitude < 1e-6 then
+			return roblox.CFrame.new(at)
+		end
+		local look = d.Unit
+		local right = look:Cross(up)
+		if right.Magnitude < 1e-6 then
+			right = look:Cross(roblox.Vector3.new(0, 0, 1))
+		end
+		right = right.Unit
+		return roblox.CFrame.fromMatrix(at, right, right:Cross(look), -look)
+	end
+	local CF = setmetatable({ lookAt = lookAt }, { __index = roblox.CFrame })
+	h.lookAt = lookAt
+	local touch = O.tier == "low"
+	Loader.globals = {
+		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
+		CFrame = CF, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font, Rect = roblox.Rect,
+		NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
+		ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
+		Content = { fromObject = function(o)
+			return { object = o }
+		end },
+		os = { clock = function()
+			return now
+		end, time = os.time, date = os.date },
+		warn = function(...)
+			if h.onWarn then
+				h.onWarn(table.concat({ ... }, " "))
+			end
+		end,
+		TweenInfo = { new = function(t, s, d, _r, _rev, delay)
+			return { t = t or 1, style = s, dir = d, delay = delay or 0 }
+		end },
+		task = {
+			delay = function(t, f, ...)
+				table.insert(queue, { at = now + (t or 0), f = f, args = table.pack(...) })
+			end,
+			spawn = function(f, ...)
+				f(...)
+			end,
+			defer = function(f, ...)
+				f(...)
+			end,
+			wait = function()
+				return 0
+			end,
+		},
+		game = { GetService = function(_, name)
+			if name == "Workspace" then
+				local w = wrap(workspace)
+				return setmetatable({}, { __index = function(_, k)
+					if k == "CurrentCamera" then
+						return wrap(camera)
+					end
+					return w[k]
+				end })
+			elseif name == "Lighting" then
+				return wrap(lighting)
+			elseif name == "AssetService" then
+				return AssetService
+			elseif name == "UserInputService" then
+				return setmetatable({}, { __index = function(_, k)
+					if k == "TouchEnabled" then
+						return touch
+					elseif k == "KeyboardEnabled" then
+						return not touch
+					end
+					return nil
+				end })
+			elseif name == "ReplicatedStorage" then
+				return { WaitForChild = function()
+					return shared
+				end }
+			elseif name == "RunService" then
+				return { RenderStepped = signal, Heartbeat = signal, BindToRenderStep = function() end, IsStudio = function()
+					return false
+				end }
+			elseif name == "Players" then
+				return { LocalPlayer = nil, GetPlayers = function()
+					return {}
+				end, GetPlayerByUserId = function()
+					return nil
+				end }
+			elseif name == "Debris" then
+				return { AddItem = function(_, inst, t)
+					local real = unwrap(inst)
+					debrisd[real] = true
+					table.insert(debris, { at = now + (t or 10), inst = real })
+				end }
+			elseif name == "TweenService" then
+				return { Create = function(_, inst, info, goals)
+					local real = unwrap(inst)
+					local from = {}
+					for k in goals do
+						from[k] = real[k]
+					end
+					local tw = { real = real, from = from, goals = goals, t0 = now + (info.delay or 0), d = math.max(1e-3, info.t or 1) }
+					return { Play = function()
+						table.insert(tweens, tw)
+					end, Cancel = function()
+						tw.dead = true
+					end, Completed = signal }
+				end }
+			end
+			return {}
+		end },
+	}
+	local client = Loader.preload(Loader.node(ROOT .. "src/client", "Client", nil))
+	h.client, h.shared = client, shared
+	local function optional(name: string): any
+		local node = client:FindFirstChild(name)
+		if not node then
+			return nil
+		end
+		local ok, m = pcall(Loader.require, node)
+		return if ok then m else nil
+	end
+	h.optional = optional
+	local CombatFx = Loader.require(client.CombatFx)
+	local SkillFx = Loader.require(client.SkillFx)
+	local WeaponFx = Loader.require(client.WeaponFx)
+	local okCW, CombatWorld = pcall(Loader.require, client.CombatWorld)
+	h.CombatFx, h.SkillFx, h.WeaponFx = CombatFx, SkillFx, WeaponFx
+	h.CombatWorld = if okCW then CombatWorld else nil
+	h.FxLayers = optional("FxLayers")
+	-- (what FxLayers is drawing right now names the layer, and its phase, of whatever it draws)
+	rec.layerOf = function()
+		return h.FxLayers and h.FxLayers.current
+	end
+	h.FxSprites = optional("FxSprites")
+	h.PostFx = optional("PostFx")
+	h.Abilities = Loader.require(shared.Hunter.Abilities)
+	h.R6Rig = Loader.require(shared.Hunter.R6Rig)
+
+	-- the effects' folder, the tier, and the modules started as the client starts them
+	local fxRoot = roblox.Instance.new("Folder")
+	fxRoot.Name = "Fx"
+	fxRoot.Parent = workspace
+	h.fxRoot = fxRoot
+	if O.tier then
+		CombatFx.forceTier = O.tier
+	end
+	pcall(CombatFx.refresh)
+	CombatFx.init({ root = wrap(fxRoot), me = 1 })
+	if h.CombatWorld then
+		pcall(h.CombatWorld.init, { root = wrap(fxRoot) })
+	end
+	h.casterModel = nil
+	h.shaken = 0
+	SkillFx.init({ root = wrap(fxRoot), me = 1, shake = function(_at, amount)
+		h.shaken = math.max(h.shaken, amount or 0)
+		record("shake", 1)
+	end, sound = function()
+		return true
+	end, characterOf = function()
+		return h.casterModel
+	end })
+	WeaponFx.parent = wrap(fxRoot)
+	if h.FxLayers and h.FxLayers.init then
+		h.FxLayers.init({ root = wrap(fxRoot), me = 1, shake = function(_at, amount)
+			h.shaken = math.max(h.shaken, amount or 0)
+		end, characterOf = function()
+			return h.casterModel
+		end })
+	end
+
+	-- every CombatFx draw call is one layer of whatever called it (its own pieces counted as the
+	-- pooled parts, sprites, planes, rigs and lights it took)
+	local CAMERA = { shake = true, shakeAt = true, punch = true, hitstop = true, slowmo = true, screenFlash = true, impactFrame = true, tint = true, vignette = true }
+	local VISUAL = {
+		"coreFlash", "shockRing", "needles", "glyph", "gather", "charge", "motes", "crystals", "elementBurst", "decal", "light", "spotBurst",
+		"puff", "emitAt", "slashArc", "streak", "bolt", "sphere", "debris", "shards", "dust", "groundRing", "flash", "afterimage", "dash",
+		"impact", "flourish", "cinematic", "distortion", "glowAt", "sparkSpray", "smokePuff", "dustKick", "ringPlane", "spriteTrail",
+		"livePart", "tweenPart", "flashModel", "sparks", "windup",
+	}
+	local function pieces(): number
+		local ok, c = pcall(CombatFx.counts)
+		if not ok then
+			return 0
+		end
+		return (c.parts or 0) + (c.sprites or 0) + (c.planes or 0) + (c.rigsBusy or 0) + (c.lightsOn or 0) + (c.spotsOn or 0)
+	end
+	h.pieces = pieces
+	local function wrapCall(name: string, fn: any)
+		return function(...)
+			if not rec.on or rec.depth > 0 then
+				rec.depth += 1
+				local r = table.pack(pcall(fn, ...))
+				rec.depth -= 1
+				if not r[1] then
+					error(r[2], 0)
+				end
+				return table.unpack(r, 2, r.n)
+			end
+			local layer = rec.layerOf and rec.layerOf()
+			local src, phase, ctx
+			if layer then
+				src, phase, ctx = "layer:" .. layer.kind, layer.phase, "recipe"
+			else
+				local _, ph, c = stackOf()
+				src, phase, ctx = "CombatFx." .. name, ph, c
+			end
+			local before = pieces()
+			rec.cur = { src = src, phase = phase, ctx = ctx }
+			rec.depth += 1
+			local r = table.pack(pcall(fn, ...))
+			rec.depth -= 1
+			rec.cur = nil
+			local got = math.max(0, pieces() - before)
+			table.insert(rec.events, { t = now, kind = if CAMERA[name] then "camera" else "pieces", n = got, src = src, phase = phase, call = name, ctx = ctx })
+			if not r[1] then
+				error(r[2], 0)
+			end
+			return table.unpack(r, 2, r.n)
+		end
+	end
+	for _, name in VISUAL do
+		if type(CombatFx[name]) == "function" then
+			CombatFx[name] = wrapCall(name, CombatFx[name])
+		end
+	end
+	for name in CAMERA do
+		if type(CombatFx[name]) == "function" then
+			CombatFx[name] = wrapCall(name, CombatFx[name])
+		end
+	end
+
+	-- ── the clock ──
+	local function lerpV(a, b, k)
+		local ok, v = pcall(function()
+			return a:Lerp(b, k)
+		end)
+		if ok then
+			return v
+		end
+		if type(a) == "number" then
+			return a + (b - a) * k
+		end
+		return if k >= 1 then b else a
+	end
+	local function stepOnce(dt: number)
+		now += dt
+		table.sort(queue, function(a, b)
+			return a.at < b.at
+		end)
+		while #queue > 0 and queue[1].at <= now do
+			local q = table.remove(queue, 1)
+			local ok, err = pcall(q.f, table.unpack(q.args, 1, q.args.n))
+			if not ok and h.onError then
+				h.onError(err)
+			end
+		end
+		pcall(CombatFx.stepJobs, dt)
+		if h.FxLayers and h.FxLayers.step then
+			pcall(h.FxLayers.step, dt)
+		end
+		local keep = {}
+		for _, tw in tweens do
+			if tw.dead then
+				continue
+			end
+			if now >= tw.t0 then
+				local k = math.clamp((now - tw.t0) / tw.d, 0, 1)
+				for key, goal in tw.goals do
+					pcall(function()
+						tw.real[key] = lerpV(tw.from[key], unwrap(goal), 1 - (1 - k) * (1 - k))
+					end)
+				end
+				if k < 1 then
+					table.insert(keep, tw)
+				end
+			else
+				table.insert(keep, tw)
+			end
+		end
+		tweens = keep
+		local left = {}
+		for _, d in debris do
+			if d.at <= now then
+				pcall(function()
+					d.inst:Destroy()
+				end)
+			else
+				table.insert(left, d)
+			end
+		end
+		debris = left
+	end
+	h.step = O.step or (1 / 60)
+	function h.advance(t: number)
+		while now < t - 1e-9 do
+			stepOnce(math.min(h.step, t - now))
+		end
+	end
+	function h.now(): number
+		return now
+	end
+	function h.at(t: number, f: () -> ())
+		table.insert(queue, { at = t, f = f, args = table.pack() })
+	end
+	function h.reset()
+		h.advance(now + 6)
+		table.clear(queue)
+		tweens = {}
+		pcall(function()
+			table.clear(CombatFx.jobs)
+		end)
+		pcall(CombatFx.cleanup)
+		if h.FxLayers and h.FxLayers.cleanup then
+			pcall(h.FxLayers.cleanup)
+		end
+		if h.CombatWorld then
+			pcall(h.CombatWorld.clear)
+		end
+		for _, c in fxRoot:GetChildren() do
+			if c.Name ~= "CombatFxPool" and c.Name ~= "FxSprites" then
+				c:Destroy()
+			end
+		end
+		for _, c in workspace:GetChildren() do
+			if c ~= fxRoot and c ~= camera then
+				c:Destroy()
+			end
+		end
+		debris = {}
+		now = 0
+		h.casterModel = nil
+		h.shaken = 0
+		table.clear(rec.events)
+	end
+	-- what is out right now
+	function h.live(): any
+		local out = { parts = 0, beams = 0, emitters = 0, lights = 0, highlights = 0, trails = 0, loose = 0, looseList = {} }
+		for _, d in fxRoot:GetDescendants() do
+			local pooled = false
+			local a = d
+			while a and a ~= fxRoot do
+				if a.Name == "CombatFxPool" or a.Name == "FxSprites" then
+					pooled = true
+					break
+				end
+				a = a.Parent
+			end
+			if pooled then
+				continue
+			end
+			local k = KIND[d.ClassName]
+			if k then
+				out[k .. "s"] = (out[k .. "s"] or 0) + 1
+			end
+			if d.Parent == fxRoot and not debrisd[d] then
+				out.loose += 1
+				table.insert(out.looseList, d.ClassName .. " " .. d.Name)
+			end
+		end
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("Highlight") then
+				out.highlights += 1
+			end
+		end
+		local ok, c = pcall(CombatFx.counts)
+		if ok then
+			out.pooledParts, out.sprites, out.planes, out.rigs, out.lightsOn, out.spotsOn = c.parts, c.sprites, c.planes, c.rigsBusy, c.lightsOn, c.spotsOn
+		end
+		if h.FxLayers and h.FxLayers.stats then
+			local okS, s = pcall(h.FxLayers.stats)
+			out.layers = if okS then s else nil
+		end
+		return out
+	end
+
+	-- the frame as tools/vfx/render_fx.py reads it (a scene of tools/vfx/flash_sheet's dump):
+	-- every visible part and beam in the workspace, the textured sprites and planes, the
+	-- post-processing, the counts. The bursts emitted so far are in h.bursts (h.capture on).
+	function h.dump(tag: string): any
+		local parts, beams = {}, {}
+		for _, d in workspace:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.99 then
+				local shape = if d:IsA("Part") then d.Shape.Name else "Block"
+				table.insert(parts, { cf = { d.CFrame:GetComponents() }, size = { d.Size.X, d.Size.Y, d.Size.Z }, color = { d.Color.R, d.Color.G, d.Color.B }, t = d.Transparency, mat = d.Material.Name, shape = shape, name = d.Name })
+			elseif d:IsA("Beam") and d.Attachment0 and d.Attachment1 and d.Attachment0.Parent and d.Attachment1.Parent then
+				local a0, a1 = d.Attachment0, d.Attachment1
+				local p0 = a0.Parent.CFrame * a0.CFrame
+				local p1 = a1.Parent.CFrame * a1.CFrame
+				table.insert(beams, {
+					p0 = { p0.Position.X, p0.Position.Y, p0.Position.Z }, x0 = { p0.XVector.X, p0.XVector.Y, p0.XVector.Z },
+					p1 = { p1.Position.X, p1.Position.Y, p1.Position.Z }, x1 = { p1.XVector.X, p1.XVector.Y, p1.XVector.Z },
+					c0 = d.CurveSize0, c1 = d.CurveSize1, w0 = d.Width0, w1 = d.Width1, color = cseq(d.Color), transp = seq(d.Transparency),
+					light = d.LightEmission, bright = d.Brightness, tex = d.Texture,
+				})
+			end
+		end
+		local out: any = { tag = tag, parts = parts, beams = beams, now = now, t = now }
+		if h.FxSprites and h.FxSprites.live then
+			local ok, live = pcall(h.FxSprites.live)
+			out.sprites = if ok then live else nil
+		end
+		if h.PostFx and h.PostFx.state then
+			local ok, st = pcall(h.PostFx.state)
+			out.post = if ok then st else nil
+		end
+		local okC, c = pcall(CombatFx.counts)
+		out.counts = if okC then c else nil
+		return out
+	end
+
+	-- A BIG GROUP FIGHT on the tier now (CombatFx.forceTier): 4 Hunters each casting an A- or
+	-- S-rank move every 1.6 s (staggered) at three of 20 monsters and swinging twice between, the
+	-- 20 monsters each striking a Hunter every 1.2 s, for 9 s, sampled every frame (1/30 s).
+	-- Returns the peaks (pooled parts, sprites, planes, lights, beam rigs, Highlights), the
+	-- particles emitted in any one second, the moves played, the composer's stats and each
+	-- move it began (h.FxLayers, when there is one).
+	function h.groupFight(): any
+		local Abilities, SkillFx, WeaponFx = h.Abilities, h.SkillFx, h.WeaponFx
+		local V, C3 = roblox.Vector3.new, roblox.Color3.fromRGB
+		local function P(v)
+			return { v.X, v.Y, v.Z }
+		end
+		local big = {}
+		for _, ab in Abilities.list do
+			if ab.tier >= 5 and ab.kind ~= "construct" and #big < 8 then
+				table.insert(big, ab)
+			end
+		end
+		h.reset()
+		local FL = h.FxLayers
+		local begun = {}
+		local begin = FL and FL.begin
+		if FL then
+			FL.resetStats()
+			FL.begin = function(...)
+				local M = begin(...)
+				table.insert(begun, M)
+				return M
+			end
+		end
+		local errs = {}
+		local onError = h.onError
+		h.onError = function(e)
+			table.insert(errs, tostring(e))
+		end
+		local hunters, monsters = {}, {}
+		for i = 1, 4 do
+			local at = V(-9 + i * 4, 3, 12)
+			hunters[i] = { at = at, model = h.rig("crystal_longsword", at, 2) }
+		end
+		for i = 1, 20 do
+			monsters[i] = V(-14 + ((i - 1) % 5) * 7, 3, -4 - math.floor((i - 1) / 5) * 6)
+		end
+		h.casterModel = hunters[1].model
+		local casts, blows, strikes = 0, 0, 0
+		for i, hu in hunters do
+			for k = 0, 4 do
+				local ab = big[((i + k) % #big) + 1]
+				local t0 = (i - 1) * 0.4 + k * 1.6
+				local tg = monsters[((i * 3 + k * 5) % 20) + 1]
+				local dir = (tg - hu.at).Unit
+				if (ab.cast or 0) > 0 then
+					h.at(t0, function()
+						SkillFx.cast({ fx = "abilityCast", ability = ab.id, element = ab.element, tier = ab.tier, slot = ab.slot, player = i, at = P(hu.at), cast = ab.cast, floor = 0 })
+					end)
+				end
+				h.at(t0 + (ab.cast or 0), function()
+					SkillFx.play({
+						fx = "ability", ability = ab.id, element = ab.element, kind = ab.kind, shape = ab.shape, tier = ab.tier, slot = ab.slot,
+						player = i, rank = 6, at = P(hu.at), dir = P(dir), floor = 0, radius = ab.radius, range = ab.range, duration = ab.duration,
+						to = P(tg), from = P(hu.at), target = P(tg), hits = ab.hits or 3,
+						targets = { P(tg), P(monsters[((i * 7 + k) % 20) + 1]), P(monsters[((i * 11 + k) % 20) + 1]) },
+					})
+					casts += 1
+				end)
+				for s = 1, 2 do
+					h.at(t0 + (ab.cast or 0) + 0.5 * s, function()
+						pcall(WeaponFx.swing, hu.model, { power = 25, combo = s, heavy = s == 2 and k % 2 == 0, direction = dir, sound = false, hit = true })
+						pcall(WeaponFx.hit, tg, "fire", 25, { sound = false })
+						blows += 1
+					end)
+				end
+			end
+		end
+		for m = 1, 20 do
+			for k = 0, 6 do
+				h.at(0.3 + (m % 6) * 0.2 + k * 1.2, function()
+					local who = hunters[(m % 4) + 1].at
+					pcall(CombatFx.impact, who + V(0, 0.5, 0), { color = C3(255, 120, 90), element = "physical", weight = 1 })
+					pcall(CombatFx.monsterHit, nil, V(0, 0, -1), 1, C3(255, 220, 160))
+					strikes += 1
+				end)
+			end
+		end
+		local peak = { parts = 0, sprites = 0, planes = 0, lights = 0, rigs = 0, highlights = 0 }
+		local win, particlePeak, particles = {}, 0, 0
+		local onEmit = h.onEmit
+		h.onEmit = function(_pe, n)
+			particles += n or 1
+			table.insert(win, { t = now, n = n or 1 })
+		end
+		local t = 0
+		while t < 9 do
+			t += 1 / 30
+			h.advance(t)
+			local c = CombatFx.counts()
+			local L = h.live()
+			peak.parts = math.max(peak.parts, c.parts)
+			peak.sprites = math.max(peak.sprites, c.sprites or 0)
+			peak.planes = math.max(peak.planes, c.planes or 0)
+			peak.lights = math.max(peak.lights, c.lightsOn)
+			peak.rigs = math.max(peak.rigs, c.rigsBusy)
+			peak.highlights = math.max(peak.highlights, L.highlights)
+			local keep, sum = {}, 0
+			for _, e in win do
+				if t - e.t <= 1 then
+					table.insert(keep, e)
+					sum += e.n
+				end
+			end
+			win = keep
+			particlePeak = math.max(particlePeak, sum)
+		end
+		h.onEmit = onEmit
+		h.onError = onError
+		if FL then
+			FL.begin = begin
+		end
+		local caps = if h.FxSprites and h.FxSprites.caps then h.FxSprites.caps() else { sprites = 0, planes = 0 }
+		return {
+			tier = CombatFx.tier(), peak = peak, particlePeak = particlePeak, particles = particles, casts = casts, blows = blows, strikes = strikes,
+			partCap = CombatFx.partCap(), caps = caps, lightCap = if CombatFx.tier() == "high" then CombatFx.LIGHT_CAP else 8,
+			stats = if FL then FL.stats() else nil, moves = begun, errors = errs,
+		}
+	end
+
+	-- a rig to cast from (R6, a weapon in hand), stood at `at`
+	function h.rig(base: string?, at: Vector3?, stars: number?, shiny: boolean?): any
+		local m = h.R6Rig.build({}, { weapon = { base = base or "crystal_longsword", stars = stars or 1, shiny = shiny == true } })
+		unwrap(m).Parent = workspace
+		if at then
+			local shift = at - roblox.Vector3.new(0, 3, 0)
+			for _, d in unwrap(m):GetDescendants() do
+				if d:IsA("BasePart") then
+					d.CFrame = d.CFrame + shift
+				end
+			end
+		end
+		return m
+	end
+	return h
+end
+
+return H
