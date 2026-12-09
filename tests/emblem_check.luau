@@ -14,10 +14,12 @@ local fs = require("@lune/fs")
 local serde = require("@lune/serde")
 local Loader = require("./loader")
 
--- Kit (which Emblem builds with) asks for TweenService when it loads; nothing here tweens
+-- Kit (which Emblem builds with) and its Motion ask for these services when they load; nothing
+-- here tweens, steps or reads input
+local LOAD_SERVICES = { TweenService = true, RunService = true, UserInputService = true }
 local game = {
 	GetService = function(_, name)
-		assert(name == "TweenService", "Emblem shouldn't need the " .. tostring(name) .. " service")
+		assert(LOAD_SERVICES[name], "Emblem shouldn't need the " .. tostring(name) .. " service")
 		return {}
 	end,
 }

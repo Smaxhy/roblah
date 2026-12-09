@@ -591,7 +591,7 @@ function SidePanel:render(...)
 						AutoButtonColor = false,
 						BackgroundTransparency = 1,
 						Size = UDim2.new(1, 0, 0, 18),
-						Text = "‹  MORE",
+						Text = "‹ MORE",
 						FontFace = F.display,
 						TextSize = 13,
 						TextColor3 = C.accentHi,
@@ -645,7 +645,7 @@ function SidePanel:badgeTab(tab: string, count: number)
 						BackgroundColor3 = C.crimson,
 						Text = "",
 						FontFace = F.display,
-						TextSize = 10,
+						TextSize = 11,
 						TextColor3 = C.text,
 						ZIndex = (b.ZIndex or 2) + 3,
 						Parent = b,
@@ -838,7 +838,7 @@ function SidePanel:drawLight(body: Instance)
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(42, 0),
 		Size = UDim2.new(1, -42, 1, 0),
-		Text = string.format("%d  <font size=\"14\">%s</font>", meta.glow or 0, string.upper(glowName)),
+		Text = string.format("%d <font size=\"14\">%s</font>", meta.glow or 0, string.upper(glowName)),
 		RichText = true,
 		FontFace = F.display,
 		TextSize = 30,
@@ -983,7 +983,7 @@ function SidePanel:drawLore(body: Instance)
 			end
 			local head = Kit.button({
 				name = "Cat_" .. cat.id,
-				text = string.format("%s %s   %d/%d", if open then "-" else "+", cat.name, catHave, #entries),
+				text = string.format("%s %s %d/%d", if open then "-" else "+", cat.name, catHave, #entries),
 				style = "ghost",
 				size = UDim2.new(1, 0, 0, 30),
 				order = order,
@@ -1145,7 +1145,7 @@ function SidePanel:drawCity(body: Instance)
 			local mine = here ~= nil and h.district == here
 			local row = card(body, nextOrder(), if mine then C.accentHi else nil)
 			Kit.text({
-				Text = Format.color(string.upper(Format.escape(h.name or h.district or "")), if mine then C.accentHi else C.text) .. (if mine then "   " .. Format.color("YOU LIVE HERE", C.faint) else ""),
+				Text = Format.color(string.upper(Format.escape(h.name or h.district or "")), if mine then C.accentHi else C.text) .. (if mine then " · " .. Format.color("YOU LIVE HERE", C.faint) else ""),
 				FontFace = F.display,
 				TextSize = 13,
 				LayoutOrder = 1,
@@ -1154,7 +1154,7 @@ function SidePanel:drawCity(body: Instance)
 			})
 			Kit.text({
 				Text = Format.color("SAFETY ", C.faint) .. Format.color(scale(h.safety or 0), if (h.safety or 0) >= 0 then C.good else C.crimsonHi)
-					.. "     " .. Format.color("PROSPERITY ", C.faint) .. Format.color(scale(h.prosperity or 0), if (h.prosperity or 0) >= 0 then C.money else C.bad),
+					.. " · " .. Format.color("PROSPERITY ", C.faint) .. Format.color(scale(h.prosperity or 0), if (h.prosperity or 0) >= 0 then C.money else C.bad),
 				FontFace = F.mono,
 				TextSize = 11,
 				LayoutOrder = 2,
@@ -1171,7 +1171,7 @@ function SidePanel:drawCity(body: Instance)
 		return if v <= -30 then C.crimsonHi elseif v < 0 then C.bad elseif v >= 30 then C.good elseif v > 0 then C.accentHi else C.sub
 	end
 	local function standingText(r: any): string
-		return string.format("%s  %s%d", string.upper(r.standing or ""), if r.value > 0 then "+" else "", r.value)
+		return string.format("%s %s%d", string.upper(r.standing or ""), if r.value > 0 then "+" else "", r.value)
 	end
 	-- a meter from -100 to +100 with a stranger in the middle
 	local function standingMeter(parent: Instance, value: number, order: number)
@@ -1269,7 +1269,7 @@ function SidePanel:drawCity(body: Instance)
 			if #rows > 0 or more > 0 then
 				if not (gr.id == "others" and #groups == 1) and gr.name and gr.name ~= "" then
 					Kit.text({
-						Text = string.format("%s  <font color=\"#%s\">%d</font>", string.upper(Format.escape(gr.name)), C.faint:ToHex(), #rows),
+						Text = string.format("%s <font color=\"#%s\">%d</font>", string.upper(Format.escape(gr.name)), C.faint:ToHex(), #rows),
 						RichText = true,
 						FontFace = F.displayMed,
 						TextSize = 12,
@@ -1348,6 +1348,7 @@ function SidePanel:drawCity(body: Instance)
 		Text = "Big things people do here go into the chronicle, and can turn up in each other's lives.",
 		FontFace = F.ui,
 		TextSize = 11,
+		LineHeight = 1.15,
 		TextColor3 = C.faint,
 		LayoutOrder = nextOrder(),
 		ZIndex = 2,
@@ -1391,7 +1392,7 @@ function SidePanel:drawStory(body: Instance)
 		heading(body, "Open cases", nextOrder(), C.strange)
 		for _, c in openCases do
 			local cc = card(body, nextOrder(), C.strange)
-			Kit.text({ Text = string.upper(Format.escape(c.name)) .. Format.color(string.format("   %d/%d", math.min(c.clues, c.of), c.of), C.strange), FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = cc })
+			Kit.text({ Text = string.upper(Format.escape(c.name)) .. Format.color(string.format(" %d/%d", math.min(c.clues, c.of), c.of), C.strange), FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = 2, Parent = cc })
 			local track = new("Frame", { BackgroundColor3 = C.panel, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 5), LayoutOrder = 2, ZIndex = 2, Parent = cc }, { Kit.corner(2) })
 			new("Frame", { BackgroundColor3 = C.strange, BorderSizePixel = 0, Size = UDim2.new(math.clamp(c.clues / math.max(1, c.of), 0.03, 1), 0, 1, 0), ZIndex = 3, Parent = track }, { Kit.corner(2) })
 		end
@@ -1402,7 +1403,7 @@ function SidePanel:drawStory(body: Instance)
 			local e = life.episodes[i]
 			local ec = if e.color then Theme.rgb(e.color) else C.strange
 			Kit.text({
-				Text = Format.color(string.upper(Format.escape(e.name or "")), ec) .. Format.color("   age " .. tostring(e.age or 0), C.faint) .. "\n" .. Format.escape(e.ending or ""),
+				Text = Format.color(string.upper(Format.escape(e.name or "")), ec) .. Format.color(" age " .. tostring(e.age or 0), C.faint) .. "\n" .. Format.escape(e.ending or ""),
 				FontFace = F.uiMedium,
 				TextSize = 12,
 				TextColor3 = C.sub,
@@ -1527,7 +1528,7 @@ function SidePanel:drawStory(body: Instance)
 		heading(body, "Your story", nextOrder(), C.sub)
 		local sc = card(body, nextOrder())
 		Kit.text({ Text = "BETWEEN STORIES", FontFace = F.display, TextSize = 16, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = sc })
-		Kit.text({ Text = if Theme.isHunter() then "Nothing has hold of you right now. Stories find people through their work, where they live and the age they live in." else "Nothing has hold of you right now. Stories find people through their work, their District and the age they live in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = sc })
+		Kit.text({ LineHeight = 1.15, Text = if Theme.isHunter() then "Nothing has hold of you right now. Stories find people through their work, where they live and the age they live in." else "Nothing has hold of you right now. Stories find people through their work, their District and the age they live in.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = sc })
 	end
 
 	-- what you chose, newest first (three, the rest is in the feed)
@@ -1549,7 +1550,7 @@ function SidePanel:drawStory(body: Instance)
 				Parent = row,
 			})
 			Kit.text({
-				Text = "<b>" .. Format.escape(m.title or "") .. "</b>" .. (if m.choice then "  " .. Format.color(Format.escape(m.choice), C.sub) else ""),
+				Text = "<b>" .. Format.escape(m.title or "") .. "</b>" .. (if m.choice then " " .. Format.color(Format.escape(m.choice), C.sub) else ""),
 				FontFace = F.serif,
 				TextSize = 13,
 				TextColor3 = C.text,
@@ -1585,7 +1586,7 @@ function SidePanel:drawStory(body: Instance)
 		heading(body, "Earlier in this life", nextOrder(), C.sub)
 		for _, st in past do
 			Kit.text({
-				Text = "<b>" .. string.upper(Format.escape(st.name or "")) .. "</b>" .. (if st.ending then "  " .. Format.color(Format.escape(st.ending), C.sub) else ""),
+				Text = "<b>" .. string.upper(Format.escape(st.name or "")) .. "</b>" .. (if st.ending then " " .. Format.color(Format.escape(st.ending), C.sub) else ""),
 				FontFace = F.serif,
 				TextSize = 13,
 				TextColor3 = C.text,
@@ -1599,12 +1600,12 @@ function SidePanel:drawStory(body: Instance)
 	-- the collection: stories this account has lived
 	local stories = self.meta and self.meta.stories
 	if stories and (stories.total or 0) > 0 then
-		heading(body, string.format("Stories lived  %d / %d", stories.lived or 0, stories.total), nextOrder())
+		heading(body, string.format("Stories lived %d / %d", stories.lived or 0, stories.total), nextOrder())
 		for i, st in stories.list do
 			local endings = #(st.endings or {})
 			Kit.text({
 				Text = Format.color(string.upper(Format.escape(st.name)), Theme.tone(st.tone))
-					.. Format.color(string.format("   %d %s  ·  %d %s", st.lives or 1, if (st.lives or 1) == 1 then "life" else "lives", endings, if endings == 1 then "ending" else "endings"), C.faint),
+					.. Format.color(string.format(" %d %s  ·  %d %s", st.lives or 1, if (st.lives or 1) == 1 then "life" else "lives", endings, if endings == 1 then "ending" else "endings"), C.faint),
 				FontFace = F.display,
 				TextSize = 13,
 				LayoutOrder = nextOrder(),
@@ -1750,17 +1751,17 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 			-- what it gives, in the numbers this life would really get
 			local gives = ""
 			if act.scene then
-				gives = "  A scene: what you choose there decides what it gives."
+				gives = " A scene: what you choose there decides what it gives."
 			else
 				local words = {}
 				for _, c in DoTab.stakeChips(ctx, act.gains or (act.stakes and act.stakes.win), 5) do
 					table.insert(words, c.text)
 				end
 				if #words > 0 then
-					gives = (if act.stakes then "  Win: " else "  Gives ") .. table.concat(words, ", ") .. "."
+					gives = (if act.stakes then " Win: " else " Gives ") .. table.concat(words, ", ") .. "."
 				end
 			end
-			Tip.attach(b, act.name, (act.desc or "") .. gives .. (if act.cost and act.cost > 0 then "  Costs " .. tostring(act.cost) .. "." else ""))
+			Tip.attach(b, act.name, (act.desc or "") .. gives .. (if act.cost and act.cost > 0 then " Costs " .. tostring(act.cost) .. "." else ""))
 			b.Activated:Connect(function()
 				if act.clash then
 					-- a risk: the person's own sheet has the odds and the ways to go in
@@ -1846,7 +1847,7 @@ function SidePanel:drawFamily(body: Instance)
 	local origin = life.origin
 	if origin then
 		Kit.text({
-			Text = Format.color("BORN TO  ", C.faint) .. "<b>" .. Format.escape(origin.name or "") .. "</b>  " .. Format.escape(origin.desc or ""),
+			Text = Format.color("BORN TO ", C.faint) .. "<b>" .. Format.escape(origin.name or "") .. "</b> " .. Format.escape(origin.desc or ""),
 			FontFace = F.serif,
 			TextSize = 13,
 			TextColor3 = C.text,
@@ -1860,7 +1861,7 @@ function SidePanel:drawFamily(body: Instance)
 	if household and household.owns then
 		Kit.text({
 			Name = "Owns",
-			Text = Format.color("OWNS  ", C.faint) .. Format.escape(household.owns),
+			Text = Format.color("OWNS ", C.faint) .. Format.escape(household.owns),
 			FontFace = F.serif,
 			TextSize = 13,
 			TextColor3 = C.text,
@@ -1873,7 +1874,7 @@ function SidePanel:drawFamily(body: Instance)
 	local jobs = {}
 	for _, rel in life.relations or {} do
 		if rel.job and (rel.kind == "mother" or rel.kind == "father") then
-			table.insert(jobs, Format.color(string.upper(Format.escape(rel.kindName or rel.kind)) .. "  ", C.faint) .. Format.escape(rel.first) .. " " .. Format.escape(rel.job) .. (if rel.alive then "" else Format.color("  (gone)", C.faint)))
+			table.insert(jobs, Format.color(string.upper(Format.escape(rel.kindName or rel.kind)) .. " ", C.faint) .. Format.escape(rel.first) .. " " .. Format.escape(rel.job) .. (if rel.alive then "" else Format.color(" (gone)", C.faint)))
 		end
 	end
 	if #jobs > 0 then
@@ -1976,7 +1977,7 @@ function SidePanel:drawBuild(body: Instance, nextOrder: () -> number)
 		Kit.caps({ Name = "Archetype", Text = string.upper(Format.escape(a.name or "")) .. "  ·  " .. string.upper(Format.escape(a.perk or "")), Size = UDim2.new(1, 0, 0, 18), FontFace = F.display, TextSize = 15, TextColor3 = C.strange, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 1, ZIndex = 2, Parent = bc })
 		Kit.text({ Text = Format.escape((a.className or "") .. " archetype. " .. (a.line or "")), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = bc })
 		if a.effect and a.effect ~= "" then
-			Kit.text({ Name = "ArchetypeEffect", Text = Format.escape(a.effect), FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.accentHi, LayoutOrder = 3, ZIndex = 2, Parent = bc })
+			Kit.text({ Name = "ArchetypeEffect", Text = Format.escape(a.effect), FontFace = F.uiMedium, TextSize = 11, LineHeight = 1.15, TextColor3 = C.accentHi, LayoutOrder = 3, ZIndex = 2, Parent = bc })
 		end
 	else
 		local leans = {}
@@ -2009,7 +2010,7 @@ function SidePanel:drawBuild(body: Instance, nextOrder: () -> number)
 		table.insert(notes, "Born " .. b.born .. ". The awakening reshaped it")
 	end
 	if #notes > 0 then
-		Kit.text({ Name = "BuildNotes", Text = Format.escape(table.concat(notes, ". ") .. "."), FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 8, ZIndex = 2, Parent = bc })
+		Kit.text({ Name = "BuildNotes", Text = Format.escape(table.concat(notes, ". ") .. "."), FontFace = F.ui, TextSize = 11, LineHeight = 1.15, TextColor3 = C.faint, LayoutOrder = 8, ZIndex = 2, Parent = bc })
 	end
 end
 
@@ -2057,6 +2058,7 @@ function SidePanel:drawYou(body: Instance)
 			Size = UDim2.new(1, -58, 0, 0),
 			FontFace = F.ui,
 			TextSize = 11,
+			LineHeight = 1.15,
 			TextColor3 = C.sub,
 			ZIndex = 3,
 			Parent = row,
@@ -2091,7 +2093,7 @@ function SidePanel:drawYou(body: Instance)
 		end
 	end
 	Kit.text({
-		Text = if current then (Format.color(Format.escape(current.name), tierColor) .. "  " .. Format.color(string.upper(tierName), C.faint)) else "No family name yet",
+		Text = if current then (Format.color(Format.escape(current.name), tierColor) .. " · " .. Format.color(string.upper(tierName), C.faint)) else "No family name yet",
 		FontFace = F.display,
 		TextSize = 18,
 		TextColor3 = C.text,
@@ -2102,7 +2104,7 @@ function SidePanel:drawYou(body: Instance)
 	local rolls = (sn and sn.rolls) or (self.meta and self.meta.rolls) or 0
 	local rollBtn = Kit.button({
 		name = "OpenSurnames",
-		text = string.format("Roll a name  (%d)", rolls),
+		text = string.format("Roll a name (%d)", rolls),
 		style = if rolls > 0 then "primary" else "ghost",
 		size = UDim2.new(1, 0, 0, 32),
 		order = 2,
@@ -2126,7 +2128,7 @@ function SidePanel:drawYou(body: Instance)
 		local rcolor = if renown.color then Theme.rgb(renown.color) else C.sub
 		local rcard = card(body, nextOrder(), if renown.rank > 0 then rcolor else nil)
 		Kit.text({
-			Text = Format.color(string.upper(Format.escape(renown.name or "")), rcolor) .. "   " .. Format.color(string.format("%d OF %d", renown.rank, renown.of or 0), C.faint),
+			Text = Format.color(string.upper(Format.escape(renown.name or "")), rcolor) .. " · " .. Format.color(string.format("%d OF %d", renown.rank, renown.of or 0), C.faint),
 			FontFace = F.display,
 			TextSize = 16,
 			LayoutOrder = 1,
@@ -2168,7 +2170,7 @@ function SidePanel:drawYou(body: Instance)
 		heading(body, "Your Office", nextOrder())
 		local ocard = card(body, nextOrder(), C.money)
 		Kit.text({
-			Text = Format.color(string.upper("The " .. Format.escape(office.name or "") .. " Office"), C.money) .. "   " .. Format.color(string.format("SIZE %d OF %d", office.size or 1, office.of or 1), C.faint),
+			Text = Format.color(string.upper("The " .. Format.escape(office.name or "") .. " Office"), C.money) .. " · " .. Format.color(string.format("SIZE %d OF %d", office.size or 1, office.of or 1), C.faint),
 			FontFace = F.display,
 			TextSize = 16,
 			LayoutOrder = 1,
@@ -2229,7 +2231,7 @@ function SidePanel:drawYou(body: Instance)
 		local hcard = card(body, nextOrder(), C.good)
 		local hname = tostring(homeV.name or "")
 		Kit.text({
-			Text = Format.color(string.upper(Format.escape(hname)), C.good) .. "   " .. Format.color("SINCE AGE " .. tostring(homeV.since or 0), C.faint),
+			Text = Format.color(string.upper(Format.escape(hname)), C.good) .. " · " .. Format.color("SINCE AGE " .. tostring(homeV.since or 0), C.faint),
 			FontFace = F.display,
 			TextSize = 15,
 			LayoutOrder = 1,
@@ -2269,7 +2271,7 @@ function SidePanel:drawYou(body: Instance)
 		local tcolor = if talent.color then Theme.rgb(talent.color) else C.accentHi
 		local tcard = card(body, nextOrder(), tcolor)
 		Kit.text({
-			Text = Format.color(string.upper(Format.escape(talent.name)), tcolor) .. "   " .. Format.color(string.upper(Format.escape(talent.tierName or talent.tier or "")), C.faint),
+			Text = Format.color(string.upper(Format.escape(talent.name)), tcolor) .. " · " .. Format.color(string.upper(Format.escape(talent.tierName or talent.tier or "")), C.faint),
 			FontFace = F.display,
 			TextSize = 16,
 			LayoutOrder = 1,
@@ -2280,7 +2282,7 @@ function SidePanel:drawYou(body: Instance)
 		if talent.asleep then
 			-- (v0.12) a gift that hasn't woken yet does nothing yet
 			Kit.text({
-				Text = Format.color("ASLEEP", C.strange) .. "  " .. Format.escape(if talent.wakes then "It wakes " .. talent.wakes .. ". Until then it does nothing at all." else "It hasn't woken yet. Until it does, it does nothing at all."),
+				Text = Format.color("ASLEEP", C.strange) .. " " .. Format.escape(if talent.wakes then "It wakes " .. talent.wakes .. ". Until then it does nothing at all." else "It hasn't woken yet. Until it does, it does nothing at all."),
 				FontFace = F.displayMed,
 				TextSize = 11,
 				TextColor3 = C.faint,
@@ -2295,7 +2297,7 @@ function SidePanel:drawYou(body: Instance)
 		end
 		if #sins > 0 or talent.resonance then
 			Kit.text({
-				Text = (if #sins > 0 then Format.color("SINS  ", C.faint) .. table.concat(sins, "  ") else "") .. (if talent.resonance then "   " .. Format.color("RESONANCE", tcolor) else ""),
+				Text = (if #sins > 0 then Format.color("SINS ", C.faint) .. table.concat(sins, " ") else "") .. (if talent.resonance then " · " .. Format.color("RESONANCE", tcolor) else ""),
 				FontFace = F.displayMed,
 				TextSize = 11,
 				LayoutOrder = 3,
@@ -2310,14 +2312,14 @@ function SidePanel:drawYou(body: Instance)
 		local bc = card(body, nextOrder())
 		local lines = {}
 		if life.lifespan then
-			table.insert(lines, string.format("<b>Lifespan</b>  about %d years (you're %d).", life.lifespan, life.age or 0) .. (if Theme.isHunter() then "" else " K Corp courses and Workshop bodies push it back."))
+			table.insert(lines, string.format("<b>Lifespan</b> about %d years (you're %d).", life.lifespan, life.age or 0) .. (if Theme.isHunter() then "" else " K Corp courses and Workshop bodies push it back."))
 		end
 		if life.bloodStage then
-			table.insert(lines, "<b>Old blood</b>  " .. Format.escape(life.bloodStage) .. ". The older the blood, the stronger it gets.")
+			table.insert(lines, "<b>Old blood</b> " .. Format.escape(life.bloodStage) .. ". The older the blood, the stronger it gets.")
 		end
 		if type(life.trainer) == "table" then
 			local t = life.trainer
-			table.insert(lines, string.format("<b>Training</b>  %s, lesson %d of %d%s.", Format.escape(t.name or "?"), t.lessons or 0, t.total or 0, if t.nextUp then ". Next: " .. Format.escape(t.nextUp) else ""))
+			table.insert(lines, string.format("<b>Training</b> %s, lesson %d of %d%s.", Format.escape(t.name or "?"), t.lessons or 0, t.total or 0, if t.nextUp then ". Next: " .. Format.escape(t.nextUp) else ""))
 		end
 		Kit.text({ Text = table.concat(lines, "\n"), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = bc })
 	end
@@ -2378,7 +2380,7 @@ function SidePanel:drawYou(body: Instance)
 			Kit.text({ Text = Format.escape(b.desc or ""), FontFace = F.serif, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2, ZIndex = 2, Parent = bc })
 			if b.teaches then
 				Kit.text({
-					Text = Format.color("TEACHES  ", C.sub) .. Format.color(string.upper(Format.escape(b.teaches)), C.good) .. (if b.teachesDesc then "  " .. Format.escape(b.teachesDesc) else ""),
+					Text = Format.color("TEACHES ", C.sub) .. Format.color(string.upper(Format.escape(b.teaches)), C.good) .. (if b.teachesDesc then " " .. Format.escape(b.teachesDesc) else ""),
 					FontFace = F.ui,
 					TextSize = 12,
 					TextColor3 = C.sub,

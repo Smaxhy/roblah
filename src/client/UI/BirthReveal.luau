@@ -95,7 +95,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 0.16, -8),
 		Size = UDim2.new(0.8, 0, 0, 18),
-		Text = if hunter then string.upper(Theme.word("newFile", "A new file")) .. "  ·  " .. string.upper(life.yearLabel or ("Year " .. tostring(life.year or ""))) else string.format("A NEW FILE  ·  YEAR %s", tostring(life.year or "")),
+		Text = if hunter then string.upper(Theme.word("newFile", "A new file")) .. " · " .. string.upper(life.yearLabel or ("Year " .. tostring(life.year or ""))) else string.format("A NEW FILE  ·  YEAR %s", tostring(life.year or "")),
 		FontFace = if hunter then F.display else F.mono,
 		TextSize = if hunter then 12 else 13,
 		TextColor3 = if hunter then C.accent else C.faint,
@@ -106,17 +106,36 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	Kit.tween(fileLine, 0.5, { TextTransparency = 0 })
 	sfx("reroll")
 
+	-- (a computer's wide screen: the reels two by two in a wider block, not one long thin column)
+	local wide = false
+	pcall(function()
+		wide = hunter and (layer :: any).AbsoluteSize.X >= 900
+	end)
 	local column = new("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.2),
+		Position = UDim2.fromScale(0.5, if wide then 0.22 else 0.2),
 		Size = UDim2.new(0.86, 0, 0.62, 0),
 		ZIndex = 51,
 		Parent = root,
-	}, { new("UISizeConstraint", { MaxSize = Vector2.new(620, math.huge) }), Kit.list(8) })
+	}, { new("UISizeConstraint", { MaxSize = Vector2.new(if wide then 920 else 620, math.huge) }), Kit.list(if wide then 12 else 8) })
+	local reels: Frame = column
+	if wide then
+		reels = new("Frame", {
+			Name = "Reels",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 1,
+			ZIndex = 51,
+			Parent = column,
+		}, {
+			new("UIGridLayout", { CellSize = UDim2.new(0.5, -6, 0, 84), CellPadding = UDim2.fromOffset(12, 12), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+	end
 
 	local function reelRow(order: number, label: string)
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = order, ZIndex = 51, Parent = column })
+		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 60), LayoutOrder = order, ZIndex = 51, Parent = reels })
 		local edge: Frame? = nil
 		if hunter then
 			-- each reel on a lit card, a bar down its left edge that lights in what it lands on
@@ -150,12 +169,12 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		})
 		local value = new("TextLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, if hunter then 16 else 15),
-			Size = UDim2.new(1, 0, 0, 28),
+			Position = UDim2.fromOffset(0, if wide then 20 elseif hunter then 16 else 15),
+			Size = UDim2.new(1, 0, 0, if wide then 32 else 28),
 			Text = "",
 			RichText = true,
 			FontFace = if hunter then F.title else F.display,
-			TextSize = 26,
+			TextSize = if wide then 30 else 26,
 			TextColor3 = C.text,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Enum.TextTruncate.AtEnd,
@@ -164,7 +183,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		})
 		local sub = new("TextLabel", {
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, if hunter then 44 else 43),
+			Position = UDim2.fromOffset(0, if wide then 52 elseif hunter then 44 else 43),
 			Size = UDim2.new(1, 0, 0, 14),
 			Text = "",
 			FontFace = F.serif,
@@ -261,10 +280,11 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		table.insert(eraPool, e.name)
 	end
 	if era and #eraPool > 0 then
-		spin(reelRow(1, "WHEN"), eraPool, era.label or "?", C.accentHi, "transition", era.note)
+		-- (the Hunter style: each card is its word and its answer, nothing under it but a talent's tier)
+		spin(reelRow(1, "WHEN"), eraPool, era.label or "?", C.accentHi, "transition", if hunter then nil else era.note)
 	end
 	if origin then
-		spin(reelRow(2, "BORN INTO"), originPool, origin.name or "?", C.text, "parry", oddsText(origin.odds))
+		spin(reelRow(2, "BORN INTO"), originPool, origin.name or "?", C.text, "parry", if hunter then nil else oddsText(origin.odds))
 	end
 	if district then
 		spin(reelRow(3, if hunter then "CITY" else "DISTRICT"), districtPool, district.name or district.id or "?", C.text, "clash", nil)
@@ -272,7 +292,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	if side and hunter then
 		-- (BitLeveling's sides are parts of the city: close to the Association or far from it)
 		local rich = side.rich == true
-		spin(reelRow(4, "PART OF THE CITY"), sidePool, side.name or side.id or "?", if rich then C.accentHi else Color3.fromRGB(206, 190, 226), if rich then "crit" else "stagger", if rich then "Near the guild towers. Help comes fast; the rent hurts." else "Cheaper, louder, and further from help.")
+		spin(reelRow(4, "PART OF THE CITY"), sidePool, side.name or side.id or "?", if rich then C.accentHi else Color3.fromRGB(206, 190, 226), if rich then "crit" else "stagger", nil)
 	elseif side then
 		local rich = side.rich == true
 		spin(reelRow(4, "SIDE OF THE WALL"), sidePool, side.name or side.id or "?", if rich then GOLD else STREET, if rich then "crit" else "stagger", if rich then "Inside the walls." else "Outside the walls.")
@@ -294,18 +314,18 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		for _, a in (ctx.info and ctx.info.affinities) or {} do
 			table.insert(pool, string.upper(a.name))
 		end
-		spin(row, pool, table.concat(parts, "  ·  "), C.text, "resonance", if talent and talent.resonance then "Your talent answers to one of them." else nil)
+		spin(row, pool, table.concat(parts, if hunter then " · " else "  ·  "), C.text, "resonance", if talent and talent.resonance and not hunter then "Your talent answers to one of them." else nil)
 	end
 
 	-- the name, last (Hunter style: a card of its own under the reels, the name set heavy)
 	if hunter then
-		local card = new("Frame", { Name = "NameCard", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 96), LayoutOrder = 99, ZIndex = 51, Parent = column })
+		local card = new("Frame", { Name = "NameCard", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if wide then 110 else 96), LayoutOrder = 99, ZIndex = 51, Parent = column })
 		local cap = Kit.caps({ Text = "Your name", FontFace = F.display, TextSize = 11, TextColor3 = C.accent, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 18), Size = UDim2.new(1, 0, 0, 14), TextTransparency = 1, ZIndex = 52, Parent = card })
 		local big = new("TextLabel", {
 			Name = "Name",
 			BackgroundTransparency = 1,
 			Position = UDim2.fromOffset(0, 34),
-			Size = UDim2.new(1, 0, 0, 46),
+			Size = UDim2.new(1, 0, 0, if wide then 58 else 46),
 			Text = string.upper(Format.escape((life.first or "") .. " " .. (life.last or ""))),
 			FontFace = F.title,
 			TextScaled = true,
@@ -313,9 +333,9 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			TextTransparency = 1,
 			ZIndex = 52,
 			Parent = card,
-		}, { new("UITextSizeConstraint", { MaxTextSize = 42, MinTextSize = 18 }) })
+		}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 54 else 42, MinTextSize = 18 }) })
 		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(176, 200, 255)), Parent = big })
-		local rule = new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 86), Size = UDim2.fromOffset(0, 2), ZIndex = 52, Parent = card }, { Kit.round() })
+		local rule = new("Frame", { BackgroundColor3 = C.accent, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if wide then 100 else 86), Size = UDim2.fromOffset(0, 2), ZIndex = 52, Parent = card }, { Kit.round() })
 		Kit.tween(cap, 0.4, { TextTransparency = 0 })
 		Kit.tween(big, 0.45, { TextTransparency = 0 })
 		Kit.tween(rule, 0.6, { Size = UDim2.fromOffset(140, 2) }, Enum.EasingStyle.Quart)
