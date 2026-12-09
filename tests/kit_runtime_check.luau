@@ -22,6 +22,11 @@
 	  6. the opening (kit there from the start, arriving late, or never), the title's party and the
 	     menu's podium, a cutscene's extras and a viewport (the creator's, an item preview): every
 	     visible part with a role wears its mesh once the kit is here, and nothing errors
+	With KIT_SCENES=<folder> it also writes the scenes it built, before the kit and after, as JSON
+	for pictures (tools/gui_render/kit_scenes.js draws them): the opening's street, its party and the
+	warlord, the title's party, the menu's podium, a boss's intro in its dungeon room (the camera
+	where client/Cinematics puts it) and a line-up of every monster family.
+		KIT_SCENES=out lune run tests/kit_runtime_check && node tools/gui_render/kit_scenes.js out
 ]]
 
 local fs = require("@lune/fs")
@@ -234,6 +239,8 @@ end }
 -- ── the stand-in mesh API (what Roblox documents: AssetService:CreateEditableMesh, the
 -- EditableMesh's Add* / Set* / Batch* calls, AssetService:CreateMeshPartAsync) ──
 local MESH_ATTR = { Vertex = "Vertex", Normal = "Normal", UV = "UV", Face = "Face", Color = "Color" }
+local SCENES = process.env.KIT_SCENES
+local geoById, geoCount = {}, 0 -- (KIT_SCENES) every mesh made, as it was given
 local function fakeAssets(o)
 	o = o or {}
 	local a = { ems = {}, parts = 0, partCalls = 0 }
@@ -245,6 +252,12 @@ local function fakeAssets(o)
 			return nil
 		end
 		local em = { v = 0, n = 0, uv = 0, t = 0, faceN = 0, faceUV = 0, bones = {}, weighted = 0, bad = {}, batch = 0 }
+		geoCount += 1
+		em.id = geoCount
+		if SCENES then
+			em.pos, em.nrm, em.idx = {}, {}, {}
+			geoById[em.id] = em
+		end
 		local function bad(msg)
 			if #em.bad < 4 then
 				table.insert(em.bad, msg)
@@ -255,6 +268,11 @@ local function fakeAssets(o)
 				bad(string.format("a triangle %s %s %s (of %d vertices)", tostring(x), tostring(y), tostring(z), em.v))
 			end
 			em.t += 1
+			if em.idx then
+				table.insert(em.idx, x - 1)
+				table.insert(em.idx, y - 1)
+				table.insert(em.idx, z - 1)
+			end
 			return em.t
 		end
 		local function corners(face, ids, limit, what)
@@ -270,6 +288,11 @@ local function fakeAssets(o)
 		function em:AddVertex(p)
 			assert(typeof(p) == "Vector3", "a vertex is a Vector3")
 			em.v += 1
+			if em.pos then
+				table.insert(em.pos, p.X)
+				table.insert(em.pos, p.Y)
+				table.insert(em.pos, p.Z)
+			end
 			return em.v
 		end
 		function em:AddNormal(n)
@@ -277,6 +300,12 @@ local function fakeAssets(o)
 				bad("a normal of length " .. n.Magnitude)
 			end
 			em.n += 1
+			if em.nrm then
+				local v = n or V3.new(0, 1, 0)
+				table.insert(em.nrm, v.X)
+				table.insert(em.nrm, v.Y)
+				table.insert(em.nrm, v.Z)
+			end
 			return em.n
 		end
 		function em:AddUV(u)
@@ -384,6 +413,9 @@ local function fakeAssets(o)
 		assert(type(opts) == "table", "with its fidelity options")
 		local p = I.new("MeshPart")
 		p.Size = V3.new(1, 1, 1)
+		if type(content.object) == "table" and content.object.id then
+			p:SetAttribute("_geo", content.object.id)
+		end
 		a.parts += 1
 		return p
 	end
@@ -400,8 +432,25 @@ local services = {
 }
 local warnings = {}
 local EnumWithMesh = setmetatable({ MeshAttribute = MESH_ATTR }, { __index = roblox.Enum })
+-- (Lune's CFrame.lookAt can face the wrong way: this one is Roblox's, built from its axes, as
+-- tests/harness has it; the opening's and the cutscenes' cameras face where they do in the game)
+local function lookAt(at, target, up)
+	up = up or V3.new(0, 1, 0)
+	local d = target - at
+	if d.Magnitude < 1e-6 then
+		return roblox.CFrame.new(at)
+	end
+	local look = d.Unit
+	local right = look:Cross(up)
+	if right.Magnitude < 1e-6 then
+		right = look:Cross(V3.new(0, 0, 1))
+	end
+	right = right.Unit
+	return roblox.CFrame.fromMatrix(at, right, right:Cross(look), -look)
+end
+local CFrameFixed = setmetatable({ lookAt = lookAt }, { __index = roblox.CFrame })
 Loader.globals = {
-	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = V3, CFrame = roblox.CFrame,
+	Instance = I, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = V3, CFrame = CFrameFixed,
 	Color3 = roblox.Color3, Enum = EnumWithMesh, Font = roblox.Font, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence,
 	NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint,
 	TweenInfo = { new = function(t)
@@ -819,6 +868,123 @@ local function meshCount(root)
 end
 -- a part dressed twice (two meshes welded to it: dressed again as each tier came, or by the
 -- dresser and its builder both)
+-- (KIT_SCENES) a scene as JSON: every part that shows (its shape, size, place, colour,
+-- material, how see-through it is on this client), every mesh by the mesh it was made from, and
+-- the camera
+local geoUsed = {}
+local function sceneParts(roots)
+	local parts = {}
+	local function c3(c)
+		return { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) }
+	end
+	for _, root in roots do
+		for _, p in root:GetDescendants() do
+			if not p:IsA("BasePart") or p.Name == "HumanoidRootPart" then
+				continue
+			end
+			local t = 1 - (1 - p.Transparency) * (1 - ltm(p))
+			if t >= 0.98 then
+				continue
+			end
+			local rec = { cf = { p.CFrame:GetComponents() }, s = { p.Size.X, p.Size.Y, p.Size.Z }, c = c3(p.Color), m = p.Material.Name, t = t }
+			if p:IsA("MeshPart") then
+				local g = p:GetAttribute("_geo")
+				if not g then
+					continue
+				end
+				rec.g = g
+				geoUsed[g] = true
+			elseif p:IsA("WedgePart") then
+				rec.sh = "Wedge"
+			elseif p:IsA("CornerWedgePart") then
+				rec.sh = "CornerWedge"
+			elseif p:IsA("Part") then
+				local sm = p:FindFirstChildWhichIsA("SpecialMesh")
+				if sm and sm.MeshType.Name == "Head" then
+					rec.sh = "Head"
+				elseif sm and sm.MeshType.Name == "Sphere" then
+					rec.sh = "Ball"
+				else
+					rec.sh = p.Shape.Name
+				end
+			else
+				rec.sh = "Block"
+			end
+			table.insert(parts, rec)
+		end
+	end
+	return parts
+end
+-- (@lune/roblox keeps a part's Position apart from its CFrame, and a script can't join them: a
+-- part placed by Position stays at the origin. Before what's built is dressed or drawn, a part
+-- whose Position was set since it was last looked at is moved there, as Roblox would have)
+local lastPos = {}
+local function settle(root)
+	for _, p in root:GetDescendants() do
+		if p:IsA("BasePart") then
+			local k = keyOf(p)
+			local cf = p.CFrame
+			-- (a class with no default for it: never set, so where its CFrame is)
+			local okP, pos = pcall(function()
+				return p.Position
+			end)
+			if not okP then
+				pos = cf.Position
+			end
+			local last = lastPos[k]
+			if (last == nil and cf.Position.Magnitude < 1e-6 and pos.Magnitude > 1e-6) or (last ~= nil and (pos - last).Magnitude > 1e-6) then
+				p.CFrame = roblox.CFrame.new(pos) * cf.Rotation
+			end
+			local here = p.CFrame.Position
+			pcall(function()
+				p.Position = here
+			end)
+			lastPos[k] = here
+		end
+	end
+end
+local function dumpScene(name, roots, camera, extra)
+	if not SCENES then
+		return
+	end
+	local scene = {
+		name = name,
+		camera = { cf = { camera.CFrame:GetComponents() }, fov = camera.FieldOfView },
+		clock = lighting.ClockTime,
+		parts = sceneParts(roots),
+	}
+	for k, v in extra or {} do
+		scene[k] = v
+	end
+	fs.writeDir(SCENES)
+	fs.writeFile(SCENES .. "/" .. name .. ".json", serde.encode("json", scene))
+	print(string.format("        (wrote %s/%s.json: %d parts)", SCENES, name, #scene.parts))
+end
+local function dumpGeo()
+	if not SCENES then
+		return
+	end
+	local out = {}
+	local function r(x)
+		return math.floor(x * 10000 + 0.5) / 10000
+	end
+	for id in geoUsed do
+		local em = geoById[id]
+		if em then
+			local v, n = table.create(#em.pos), table.create(#em.nrm)
+			for i, x in em.pos do
+				v[i] = r(x)
+			end
+			for i, x in em.nrm do
+				n[i] = r(x)
+			end
+			out[tostring(id)] = { v = v, n = n, t = em.idx }
+		end
+	end
+	fs.writeFile(SCENES .. "/geo.json", serde.encode("json", out))
+	print(string.format("        (wrote %s/geo.json)", SCENES))
+end
+
 local function doubled(root)
 	local count, bad = {}, {}
 	for _, d in root:GetDescendants() do
@@ -1209,6 +1375,7 @@ local function dresserEvery(n)
 		if f % n == 0 then
 			local folder = workspace:FindFirstChild("OpeningCutscene")
 			if folder then
+				settle(folder)
 				KitDresser.scan(folder)
 				KitDresser.flush()
 			end
@@ -1219,7 +1386,8 @@ local function dresserEvery(n)
 		table.remove(renderFns, table.find(renderFns, fn))
 	end
 end
-local function playOpening(label, arriveAt)
+local OPENING_SHOTS = { { 9.5, "street" }, { 13.6, "response" }, { 18.5, "party" }, { 37.5, "warlord" } }
+local function playOpening(label, arriveAt, tag)
 	if arriveAt ~= 0 then
 		MeshLibrary.setKit(nil)
 		WorldKit.setKit(nil)
@@ -1239,9 +1407,21 @@ local function playOpening(label, arriveAt)
 			KitDresser.again()
 		end
 		local folder = workspace:FindFirstChild("OpeningCutscene")
+		if tag and folder then
+			for _, shot in OPENING_SHOTS do
+				if not shot[tag] and now >= shot[1] then
+					shot[tag] = true
+					settle(folder)
+					KitDresser.scan(folder)
+					KitDresser.flush()
+					dumpScene("opening_" .. shot[2] .. "_" .. tag, { folder }, workspace.CurrentCamera)
+				end
+			end
+		end
 		-- (the set at its fullest: the party at the tape, the warlord out of the Gate)
 		if folder and not seen.checked and now >= 24 then
 			seen.checked = true
+			settle(folder)
 			KitDresser.scan(folder)
 			KitDresser.flush()
 			seen.bad = undressed(folder, "scene")
@@ -1275,14 +1455,14 @@ local function playOpening(label, arriveAt)
 	return ok, err, seen, cueFails
 end
 do
-	local ok, err, seen, fails = playOpening("kit at start", 0)
+	local ok, err, seen, fails = playOpening("kit at start", 0, "after")
 	check(ok and #fails == 0, "the opening plays with the kit there from the start", tostring(err) .. " " .. list(fails))
 	check(seen.checked and #seen.bad == 0 and seen.units >= 10, string.format("  its party, the warlord and the townsfolk (%d models) and the street wear the kit: %d meshes, %d of them the world's", seen.units, seen.meshes, seen.world), list(seen.bad))
 	check(seen.world >= 100, "  the street is the world kit's: facades, windows, roofs, signs, lamps, the police cars, the van, the cordon, rubble")
 	local ok2, err2, seen2, fails2 = playOpening("kit late", 8)
 	check(ok2 and #fails2 == 0, "the opening plays with the kit arriving 8 s in", tostring(err2) .. " " .. list(fails2))
 	check(seen2.checked and #seen2.bad == 0 and seen2.meshes > 100, string.format("  what was built before it came is dressed once it's here (%d meshes)", seen2.meshes), list(seen2.bad))
-	local ok3, err3, seen3, fails3 = playOpening("no kit", nil)
+	local ok3, err3, seen3, fails3 = playOpening("no kit", nil, "before")
 	check(ok3 and #fails3 == 0 and seen3.meshes == 0, "the opening plays with no kit at all (EditableMesh not allowed): parts, no meshes", tostring(err3) .. " " .. list(fails3))
 end
 
@@ -1324,12 +1504,31 @@ do
 		local okT, errT = pcall(TitleMenu.show, screen, env(false))
 		local screen2 = I.new("ScreenGui")
 		local okM, errM = pcall(TitleMenu.show, screen2, env(true))
+		settle(screen)
+		settle(screen2)
+		local function dumpViews(tag)
+			for _, pair in { { screen, "title" }, { screen2, "podium" } } do
+				for _, vp in scenes(pair[1]) do
+					local okC, camera = pcall(function()
+						return vp.CurrentCamera
+					end)
+					if not okC or not camera then
+						camera = vp:FindFirstChildWhichIsA("Camera", true)
+					end
+					if camera and #vp:GetDescendants() > 20 then
+						dumpScene(pair[2] .. "_" .. vp.Name .. "_" .. tag, { vp }, camera, { clock = 14, viewport = true })
+					end
+				end
+			end
+		end
 		if late then
+			dumpViews("before")
 			MeshLibrary.setKit(kit)
 			WorldKit.setKit(world)
 			KitDresser.scan(screen)
 			KitDresser.scan(screen2)
 			KitDresser.flush()
+			dumpViews("after")
 		end
 		local bad, rigsSeen, meshes = {}, 0, 0
 		for _, s in { screen, screen2 } do
@@ -1384,6 +1583,181 @@ do
 	check(#bad == 0 and meshCount(folder) > 40 and meshCount(vp) > 20, string.format("a cutscene's extras and a viewport's Hunter and monster, built before the kit, wear it once it's here (%d + %d meshes)", meshCount(folder), meshCount(vp)), list(bad))
 	MeshLibrary.setKit(nil)
 	WorldKit.setKit(nil)
+end
+
+-- ══ 7. (KIT_SCENES) a boss's intro and every monster family, as the server builds them ═══
+if SCENES then
+	print("7. the pictures' scenes: a boss's intro in its room, the monsters in a line")
+	local function boxOf(m)
+		local lo, hi = { math.huge, math.huge, math.huge }, { -math.huge, -math.huge, -math.huge }
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Transparency < 1 then
+				local h = p.Size / 2
+				for _, sx in { -1, 1 } do
+					for _, sy in { -1, 1 } do
+						for _, sz in { -1, 1 } do
+							local w = p.CFrame:PointToWorldSpace(V3.new(h.X * sx, h.Y * sy, h.Z * sz))
+							lo = { math.min(lo[1], w.X), math.min(lo[2], w.Y), math.min(lo[3], w.Z) }
+							hi = { math.max(hi[1], w.X), math.max(hi[2], w.Y), math.max(hi[3], w.Z) }
+						end
+					end
+				end
+			end
+		end
+		return roblox.CFrame.new((lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2, (lo[3] + hi[3]) / 2), V3.new(hi[1] - lo[1], hi[2] - lo[2], hi[3] - lo[3])
+	end
+	KitDresser.use({ KitFromData = dataSource })
+	local server = Loader.preload(Loader.node("src/server", "Server", nil))
+	local DungeonBuilder = Loader.require(server.HunterLive.DungeonBuilder)
+	local Cinematics = Loader.require(client.Cinematics)
+	-- the boss: the first with an orc's or a knight's build, its own look, in its own room
+	local bossId = nil
+	for _, id in BossLooks.ids() do
+		local info = BossLooks.info(id)
+		if info and (info.kind == "warlord" or info.kind == "high_orc") and string.match(id, "^tb_") then
+			bossId = id
+			break
+		end
+	end
+	bossId = bossId or BossLooks.ids()[1]
+	local info = BossLooks.info(bossId) or { kind = "warlord", rank = 3 }
+	local stage = I.new("Folder")
+	stage.Name = "BossRoom"
+	stage.Parent = workspace
+	local okD, layout = asServer(function()
+		return DungeonBuilder.build({ theme = DungeonBuilder.themeFor({ boss = bossId, rank = info.rank or 3, kind = "raid" }), rank = info.rank or 3, seed = 7,
+			origin = V3.new(0, 0, 0), parent = stage, stages = { { kind = "boss", boss = bossId } } })
+	end)
+	local room = okD and layout and layout.rooms and layout.rooms[#layout.rooms]
+	local spot = (room and room.bossSpot) or V3.new(0, 0, -60)
+	local okB, boss = asServer(function()
+		local m = Monsters.build(info.kind or "warlord")
+		BossLooks.apply(m, bossId, { rank = info.rank or 3 })
+		m:SetAttribute("Boss", true)
+		m:PivotTo(roblox.CFrame.new(spot + V3.new(0, 3, 0)) * roblox.CFrame.Angles(0, math.pi, 0))
+		return m
+	end)
+	local okH, hunter = asServer(function()
+		local m = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "fighter_a"), { name = "You", rank = 4, weapon = { base = families.greatsword or families.sword, stars = 3 } })
+		m:PivotTo(roblox.CFrame.new(spot + V3.new(0, 3, 26)))
+		return m
+	end)
+	if okD and okB and okH then
+		boss.Parent = stage
+		hunter.Parent = stage
+		settle(stage)
+		local floorY = if room then room.floorY else 0
+		-- (each stood on the floor, as the dungeon spawns them)
+		for _, m in { boss, hunter } do
+			local cf, size = boxOf(m)
+			m:PivotTo(roblox.CFrame.new(0, floorY - (cf.Position.Y - size.Y / 2), 0) * m:GetPivot())
+		end
+		Cinematics.configure({
+			clock = function()
+				return now
+			end,
+			models = function()
+				return { [boss] = true }
+			end,
+			cast = function(from, dir)
+				-- (the room's floor; walls left to the shot's own clearance)
+				if dir.Y < -1e-6 then
+					local t = (floorY - from.Y) / dir.Y
+					if t >= 0 and t <= 1 then
+						return t * dir.Magnitude
+					end
+				end
+				return nil
+			end,
+		})
+		local okP, plan = pcall(Cinematics.plan, { kind = "bossIntro", at = { spot.X, spot.Y + 3, spot.Z }, look = { spot.X, spot.Y + 3, spot.Z + 26 }, title = info.name or "Boss", rank = info.rank or 3, hold = 3.5 })
+		local function camAt(t)
+			local sh = plan.shots[#plan.shots]
+			for _, x in plan.shots do
+				if t < x.t0 + x.dur then
+					sh = x
+					break
+				end
+			end
+			local k = math.clamp((t - sh.t0) / math.max(1e-3, sh.dur), 0, 1)
+			local e = (Cinematics.EASE[sh.ease or "smooth"] or Cinematics.EASE.smooth)(k)
+			local eye, at = sh.move(e)
+			local fov = if sh.fov then sh.fov[1] + ((sh.fov[2] or sh.fov[1]) - sh.fov[1]) * e else 60
+			local c = I.new("Camera")
+			c.CFrame = lookAt(eye, at)
+			c.FieldOfView = fov
+			return c
+		end
+		if okP and plan and #plan.shots >= 4 then
+			-- (the intro's beats: low on its feet, the crane up it, the pull back, held wide)
+			local frames = {
+				{ "boss_1_feet", plan.shots[1], 0.9 },
+				{ "boss_2_crane", plan.shots[2], 0.45 },
+				{ "boss_3_pullback", plan.shots[3], 0.3 },
+				{ "boss_4_wide", plan.shots[4], 0.3 },
+			}
+			for _, f in frames do
+				f[4] = camAt(f[2].t0 + f[2].dur * f[3])
+				dumpScene(f[1] .. "_before", { stage }, f[4], { clock = 0, inside = true })
+			end
+			KitDresser.scan(stage)
+			KitDresser.flush()
+			for _, f in frames do
+				dumpScene(f[1] .. "_after", { stage }, f[4], { clock = 0, inside = true })
+			end
+			print("        boss: " .. bossId .. " (" .. tostring(info.kind) .. "), its room's theme: " .. tostring(layout.model and layout.model.Name))
+		else
+			print("        (the boss's intro didn't plan: " .. tostring(plan) .. ")")
+		end
+	else
+		print("        (the boss's room didn't build: " .. tostring(layout) .. " " .. tostring(boss) .. " " .. tostring(hunter) .. ")")
+	end
+	stage:Destroy()
+
+	-- every monster family in a line, as the server builds them (and a floor to stand on)
+	local line = I.new("Folder")
+	line.Name = "LineUp"
+	line.Parent = workspace
+	local floor = I.new("Part")
+	floor.Name = "Floor"
+	floor.Anchored = true
+	floor.Color = roblox.Color3.fromRGB(70, 74, 84)
+	floor.Material = roblox.Enum.Material.Concrete
+	floor.Parent = line
+	local x, z, rowDepth, widest = 0, 0, 0, 0
+	local ROW = 120
+	for _, f in famList do
+		local okM, m = asServer(function()
+			return (Monsters.build(f[2]))
+		end)
+		if okM then
+			local cf, size = boxOf(m)
+			if x + size.X > ROW then
+				x = 0
+				z -= rowDepth + 6
+				rowDepth = 0
+			end
+			local bottom = cf.Position.Y - size.Y / 2
+			m:PivotTo(roblox.CFrame.new(x + size.X / 2 - cf.Position.X, -bottom, z - size.Z / 2 - cf.Position.Z) * m:GetPivot())
+			m.Parent = line
+			x += size.X + 4
+			widest = math.max(widest, x)
+			rowDepth = math.max(rowDepth, size.Z)
+		end
+	end
+	floor.Size = V3.new(widest + 20, 1, -z + rowDepth + 30)
+	floor.CFrame = roblox.CFrame.new(widest / 2, -0.5, (z - rowDepth) / 2)
+	local cam = I.new("Camera")
+	local mid = V3.new(widest / 2, 4, (z - rowDepth) / 2)
+	cam.CFrame = lookAt(mid + V3.new(0, 26, 62), mid + V3.new(0, 2, -4))
+	cam.FieldOfView = 50
+	settle(line)
+	dumpScene("monsters_before", { line }, cam, { clock = 14 })
+	KitDresser.scan(line)
+	KitDresser.flush()
+	dumpScene("monsters_after", { line }, cam, { clock = 14 })
+	line:Destroy()
+	dumpGeo()
 end
 
 if failures > 0 then
