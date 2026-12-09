@@ -969,8 +969,9 @@ function Sim:addRelation(life, spec)
 	end
 	spec = Party.prepare(self, life, spec)
 	-- (pack.variety) someone this life was dealt at birth (spec.made = their role) brings their
-	-- own name, age, traits and work, and is met once
-	if type(spec) == "table" and spec.made and pack.variety then
+	-- own name, age, traits and work, and is met once; a roster person dealt a role in this
+	-- life (its mentor, rival or friend) meets you as that
+	if type(spec) == "table" and (spec.made or spec.roster) and pack.variety then
 		local had, made = pack.variety.prepare(self, life, spec)
 		if had then
 			return had

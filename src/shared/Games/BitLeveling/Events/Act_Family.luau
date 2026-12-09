@@ -64,7 +64,7 @@ return {
 		when = { flags = { "origin_gran" }, noRelation = "grandparent", maxAge = 4 },
 		result = { [MP] = 1, addRelation = { kind = "grandparent", bond = 80, age = { 56, 64 } }, log = "Your grandmother sang you to sleep every night." } },
 	{ id = "fam_gran_meet", title = "Grandparent Moves Nearby", text = "Your grandparent has moved two streets away, with a bag of sweets for you.", weight = 1, always = true, once = true,
-		when = { minAge = 3, maxAge = 10, noRelation = "grandparent", notFlags = { "origin_gran" }, chance = 0.3 },
+		when = { minAge = 3, maxAge = 10, noRelation = "grandparent", notFlags = { "origin_gran", "vx_nogran" }, chance = 0.3 },
 		result = { charisma = 1, addRelation = { kind = "grandparent", bond = 60, age = { 56, 66 } }, log = "Your grandparent visits every Sunday now, with sweets." } },
 	{ id = "fam_first_gate", title = "The First Gate Story", text = "{grandparent} tells you where they were the day the first Gate opened.", weight = 1, always = true, once = true,
 		when = { hasRelation = "grandparent", minAge = 8, maxAge = 20, minYear = 2, chance = 0.3 },

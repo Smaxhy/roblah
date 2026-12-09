@@ -606,9 +606,14 @@ function Effects.apply(engine, life, result, report, extraCtx)
 		end
 	end
 	if result.trigger then
-		table.insert(life.queue, result.trigger)
+		-- (pack.variety) a scene with other tellings: the one this player met least lately
+		local trig = result.trigger
+		if engine.pack.variety and engine.pack.variety.retell then
+			trig = engine.pack.variety.retell(engine, life, trig)
+		end
+		table.insert(life.queue, trig)
 		if type(life.scene) == "string" and life.scene ~= "" then
-			engine:setWhy(life, result.trigger, string.format("This follows from \"%s\".", tostring(life.scene)))
+			engine:setWhy(life, trig, string.format("This follows from \"%s\".", tostring(life.scene)))
 		end
 	end
 

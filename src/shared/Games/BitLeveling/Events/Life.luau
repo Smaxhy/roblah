@@ -6,7 +6,7 @@
 
 return {
 	-- ── early childhood ──
-	{ id = "lf_first_word", title = "First Word", text = "Your first word wasn't 'mum' or 'dad'. Your family argues about what it was for years.", weight = 6, once = true, when = { minAge = 1, maxAge = 2 }, result = { intelligence = 1, charisma = 1, log = "Your first word became a family legend." } },
+	{ id = "lf_first_word", title = "First Word", text = "Your first word wasn't 'mum' or 'dad'. Your family argues about what it was for years.", weight = 6, once = true, group = "first_moment", when = { minAge = 1, maxAge = 2 }, result = { intelligence = 1, charisma = 1, log = "Your first word became a family legend." } },
 	{ id = "lf_daycare", title = "The Daycare Fight", text = "A bigger kid at daycare took the red crayon. Every day. Today you want the red crayon.", weight = 6, when = { minAge = 3, maxAge = 6 },
 		choices = {
 			{ label = "Take it back", clash = { stat = "strength", foe = "The crayon thief", coins = 1, base = 2, coinPower = 2 }, win = { strength = 1, willpower = 1, log = "You took it back. Nobody took your crayons again." }, lose = { sanity = -2, log = "You ended up crying and the teacher gave you the blue one." } },
