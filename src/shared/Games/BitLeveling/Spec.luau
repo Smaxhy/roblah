@@ -592,9 +592,12 @@ return {
 		-- the Family Name spin (server/Surnames.luau)
 		surnames = SURNAMES,
 		-- fights are raids (Engine/Battle's raid mode): nobody picks a way of fighting off a
-		-- list. A Hunter goes in, the fight plays out, and at its pauses they push on, drink a
-		-- potion or pull out. The engine fights each exchange the way that Hunter fights best.
-		raid = { auto = true },
+		-- list. A Gate is walked in the live city; where it isn't, it is fought in TURNS
+		-- (turns = true, Engine/FightTurns): each turn the Hunter attacks, uses a class skill,
+		-- guards, drinks a potion, gives the party an order or pulls out, with a timing tap on
+		-- each blow and a minigame at an end boss's phase change. The engine fights each
+		-- exchange the way that Hunter fights best.
+		raid = { auto = true, turns = true },
 		-- no Sanity meter: nothing moves one, shows one, or leans a fight on one (Engine/Sim)
 		noSanity = true,
 		-- the walked dungeon of a chapter's Gate, and what's said in it (a raid choice's `story`)
