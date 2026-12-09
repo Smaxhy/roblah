@@ -77,7 +77,7 @@ return C.join(
 			{
 				key = "won",
 				title = "The Door Opens Inward",
-				text = "The great door behind the giant creaks open onto a hall so long its end is a point of light. Far away, the knocking stops. Then a tiny voice shouts something you can't make out, over and over. The commander calls a halt: the second raid goes in fresh at dawn. Nobody wants to leave the door.",
+				text = "The great door behind the giant creaks open onto a hall so long its end is a point of light. Far away, the knocking stops. Then a tiny voice shouts something you can't make out, over and over. The commander calls a halt: the second raid goes in at dawn. Nobody wants to leave the door.",
 				choices = {
 					{
 						label = "Shout back",
@@ -102,7 +102,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Pulled Back Through the Snow",
-				text = "You wake in a field hospital tent in the street; the raid finished the giant without you. The door beyond the snowfield stands open on a hall so long its end is a point of light, and someone down there is shouting. The second raid goes in at dawn. The Healer says you can go if you can stand.",
+				text = "You wake in a field hospital tent in the street; the raid finished the giant without you. The door beyond the snowfield opens on a hall so long its end is a point of light, and someone down there is shouting. The second raid goes in at dawn. You can go, says the Healer, if you can stand.",
 				choices = {
 					{
 						label = "Stand",
@@ -166,7 +166,7 @@ return C.join(
 				title = "The Long Hall",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "The hall is shelved to the ceiling with everything the closing Gates left behind: pickaxes, school bags, a bicycle, a whole ambulance. Things made of keys stand guard and turn to watch you. At the end, in a cage of keys, seven people sit very still. In front of the cage, the Warden turns round.",
+				text = "The hall is shelved to the ceiling with everything the closing Gates left behind: pickaxes, school bags, a bicycle, an ambulance. Things made of keys stand guard and turn to watch you. At the end, in a cage of keys, seven people sit very still. Before the cage, the Warden turns round.",
 				choices = {
 					C.goIn({
 						n = 12,
@@ -191,7 +191,7 @@ return C.join(
 			{
 				key = "won",
 				title = "The Wren Team Comes Home",
-				text = "The cage of keys opens, and Jiwon Seonu stands up first, stiff and squinting. She'll tell you she walked in the dark for forty-one days. 'Who are you?' she asks. Then she sees the people running toward her from the door, and stops asking. Behind her, the six others get up, holding on to each other.",
+				text = "The cage of keys opens, and Jiwon Seonu stands up first, stiff and squinting. She'll tell you she walked in the dark for forty-one days. 'Who are you?' she asks. Then she sees the people running to her from the door, and stops asking. The six others get up behind her, holding each other.",
 				choices = {
 					{
 						label = "Walk them out",
@@ -232,7 +232,7 @@ return C.join(
 			{
 				key = "aside",
 				title = "The Cage of Keys",
-				text = "With the lodestone in the cage's lock and the raid holding off the Warden, the door of keys swings open. Seven stiff, squinting people stand up inside. The woman at the front sees the stone in your hand and says, hoarse: 'Hrodmar's stone. He kept his accounts, then.' Behind you, the Warden falls.",
+				text = "With the lodestone in the cage's lock and the raid holding off the Warden, the door of keys swings open. Seven stiff, squinting people stand up. The woman at the front sees the stone in your hand. 'Hrodmar's stone,' she says, hoarse. 'He kept his accounts, then.' The Warden falls.",
 				choices = {
 					{
 						label = "Walk them out",

@@ -29,7 +29,7 @@ return K.worlds({
 	rw({
 		id = "wl_rwx_first_morning", title = "The First Ordinary Morning", weight = 8,
 		when = { minAge = 13 },
-		text = "You wake up early, with your heart going, sure you've overslept something important. You haven't. It's a Tuesday. The radio is talking about traffic. Your household is making breakfast and complaining about the toaster. Everything is exactly where it should be, and you sit on the edge of the bed for a long time.",
+		text = "You wake early, heart going, sure you've overslept something important. You haven't. It's a Tuesday. The radio talks about traffic, and your household is making breakfast and complaining about the toaster. Everything is exactly where it should be, and you sit on the edge of the bed for a long time.",
 		result = { sanity = 4, willpower = 1, log = "By lunchtime the feeling had gone. You couldn't have said what it had been. You ate everything on your plate, slowly, as if it might be taken away." },
 	}),
 	rw({

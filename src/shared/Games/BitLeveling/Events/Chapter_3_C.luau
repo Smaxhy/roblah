@@ -22,7 +22,7 @@ return C.join(
 			{
 				key = "open",
 				title = "A Fort With a Map in It",
-				text = "A C-rank orc fort has opened on a ring-road verge, and the Kestrel Guild wants you on the raid, member or not. Hyeongjun Seonu overpaid for the licence. Kestrel can't field a full team, so the Association lent one more spear: Taeri Dokgo, whose sponsor wants a fort for her highlight reel.",
+				text = "A C-rank orc fort has opened on a ring-road verge, and the Kestrel Guild wants you on the raid, member or not. Hyeongjun Seonu overpaid for the licence. Kestrel can't field a full team, so the Association lent a spear: Taeri Dokgo, whose sponsor wants a fort for her highlight reel.",
 				dialogue = { { who = "Hyeongjun", line = "Areum thinks there's something of my sister's in that fort. I think she's wrong. I paid for it anyway." } },
 				choices = {
 					{
@@ -77,7 +77,7 @@ return C.join(
 			{
 				key = "won",
 				title = "The Hide Map",
-				text = "The hide round the warchief's neck is a charcoal map: a long corridor of doors, each with a place's name. You know some of them. A goblin cave. A kobold seam. A web. A crypt under a market. At the end of the corridor is one word: HALL. Taeri reads it over your shoulder, still holding half a spear.",
+				text = "The hide round the warchief's neck is a charcoal map: a long corridor of doors, each with a place's name. You know some. A goblin cave. A kobold seam. A web. A crypt under a market. At the end is one word: HALL. Taeri reads it over your shoulder, still holding half a spear.",
 				dialogue = {
 					{ who = "Taeri", line = "You came for me. Don't think that means I owe you." },
 					{ who = "Taeri", line = "...Fine. I owe you." },
@@ -151,7 +151,7 @@ return C.join(
 			{
 				key = "open",
 				title = "A Gate in the Glasshouses",
-				text = "A C-rank Gate has opened among the botanical gardens' glasshouses, onto trees older than any on Earth. The reading says forest elves and wolves. Elves set traps, they talk, and they don't like visitors. Doyeon comes to the tape. 'Elves remember things,' she says. 'Ask about seven walkers.'",
+				text = "A C-rank Gate has opened among the botanical gardens' glasshouses, onto trees older than any on Earth. The reading says forest elves and wolves. Elves set traps, they talk, and they dislike visitors. Doyeon comes to the tape. 'Elves remember things,' she says. 'Ask about seven walkers.'",
 				choices = {
 					{
 						label = "Plan to talk before you fight",
@@ -173,7 +173,7 @@ return C.join(
 				title = "The Quiet Wood",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "Inside, it's dusk under trees as wide as houses, and warning arrows already stand in the bark beside your head. Lanterns hang from the branches. Wolves pace you, just out of sight. A voice calls from far ahead, clear and unhurried. 'You walk like them,' it says. 'Like people looking for a door.'",
+				text = "Inside, it's dusk under trees as wide as houses, and warning arrows already stand in the bark by your head. Lanterns hang from the branches. Wolves pace you, just out of sight. A voice calls from far ahead, unhurried. 'You walk like them,' it says. 'Like people looking for a door.'",
 				choices = {
 					C.goIn({
 						n = 6,
@@ -215,7 +215,7 @@ return C.join(
 				title = "The Elf Who Talked",
 				art = "underpass",
 				tags = { "gate", "danger", "story" },
-				text = "An elf in grey waits on the shrine steps at the heart of the wood. She tells you about seven polite walkers who followed a bell through her wood, to a hall with no other side. Then she stands. 'I am still the heart of this place,' she says, almost kindly, 'and your friends want their Gate closed.'",
+				text = "An elf in grey waits on the shrine steps. She tells you of seven polite walkers who followed a bell through her wood, to a hall with no other side. Then she stands. 'I am still the heart of this place,' she says, almost kindly, 'and your friends want their Gate closed.'",
 				choices = {
 					C.goIn({
 						n = 6,
@@ -237,7 +237,7 @@ return C.join(
 			{
 				key = "won",
 				title = "What the Elf Said",
-				text = "Ilvaren kneels with her staff broken across her knees. 'Seven came through my wood following a bell,' she says, 'asking the way to a hall with no other side. I told them the truth: the hall keeps what the doors forget, and its keeper does not give things back.' Slowly, the Gate begins to close.",
+				text = "Ilvaren kneels with her staff broken across her knees. 'Seven came through my wood following a bell,' she says, 'asking for a hall with no other side. I told them the truth: the hall keeps what the doors forget, and its keeper does not give things back.' Slowly, the Gate begins to close.",
 				choices = {
 					{
 						label = "Ask her where the door is",
@@ -256,7 +256,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "The Wood Lets You Go",
-				text = "You wake outside the glasshouses with leaves in your hair; the strike team closed the Gate while your party carried you out. Doyeon sits by your stretcher with a page of notes. 'The elf talked,' she says. 'Seven walkers. A hall with no other side, and a keeper who doesn't give things back.'",
+				text = "You wake outside the glasshouses with leaves in your hair; the strike team closed the Gate while your party carried you out. Doyeon sits by your stretcher with notes. 'The elf talked,' she says. 'Seven walkers. A hall with no other side, and a keeper who doesn't give things back.'",
 				choices = {
 					{
 						label = "Read Doyeon's notes",
@@ -271,7 +271,7 @@ return C.join(
 			{
 				key = "aside",
 				title = "From the Door",
-				text = "From the glasshouse door you hear the fight at the shrine go on a long time, then stop. The strike team comes out with notes: the elf talked before the end. Seven walkers, following a bell. A hall with no other side, where forgotten things are kept, and a keeper who doesn't give things back.",
+				text = "From the glasshouse door you hear the fight at the shrine go on a long time, then stop. The strike team comes out with notes: the elf talked before the end. Seven walkers, following a bell. A hall with no other side, where lost things are kept, and a keeper who doesn't give things back.",
 				choices = {
 					{
 						label = "Copy the notes for Doyeon",
@@ -290,7 +290,7 @@ return C.join(
 		key = "dinner",
 		title = "Your Favourite Food",
 		when = { hasRelation = { "mother", "father" } },
-		text = "Your family has made all your favourite food, which means they want to talk about something. They've read about the Gate in the glasshouses. They've read about elves. There's a newspaper folded beside your plate with a photo of the strike team carrying someone out, and they don't know it was you.",
+		text = "Your family has cooked all your favourite food, which means they want to talk. They've read about the Gate in the glasshouses, and about elves. Beside your plate is a newspaper photo of the strike team carrying someone out. They don't know it was you.",
 		choices = {
 			{ label = "Tell your mother about the Wren Team", requires = { hasRelation = "mother" }, result = { sanity = 4, charisma = 1, log = "Your mother listened all the way through and then said, 'Seven families have been waiting all this time.' She put more food on your plate, which is how she says be careful." } },
 			{ label = "Tell your father about the Wren Team", requires = { hasRelation = "father" }, result = { sanity = 4, willpower = 1, log = "Your father was quiet for a long time. Then he asked whether anyone was helping the families. You said a guild was. He said good, and meant it." } },

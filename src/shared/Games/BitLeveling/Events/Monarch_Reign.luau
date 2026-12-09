@@ -113,7 +113,7 @@ local REIGNS = {
 		},
 		c2 = {
 			title = "The Beasts Come Home",
-			text = "It starts with one dire wolf that walks out of a cleared Gate and lies down at your door (non-canon). By the end of the month there are great cats on the roof, lycans in the stairwell, and a bear the size of a van sleeping in the car park. Beasts bound in mana, waiting for their king to say what they're for.",
+			text = "It starts with one dire wolf that walks out of a cleared Gate and lies down at your door (non-canon). By month's end there are great cats on the roof, lycans in the stairwell, and a van-sized bear asleep in the car park, all bound in mana, waiting for their king to say what they're for.",
 			take = { label = "Take them as your pack", log = "(non-canon) You whistled once and they rose together. They run where you point now. The neighbours have opinions." },
 			bind = { label = "Bind them to guard their own Gates", win = "(non-canon) You sent each one back to its Gate with an order: nothing comes out of here without my leave. They went.", lose = "(non-canon) You tried to send them back. They wouldn't go. They follow you anyway, a little behind, the way a pack does." },
 			send = { label = "Send them back where they came from", win = "(non-canon) You showed them your teeth, all of them, and they went back into the Gates with their tails low. The hunger howled for a week.", lose = "(non-canon) They didn't want to go, and they made the point with their claws. Afterwards they stayed by their Gates anyway, guarding them, as if that had been your idea." },
@@ -322,7 +322,7 @@ local REIGNS = {
 		},
 		c6 = {
 			title = "The Blight",
-			text = "A Gate opens under the city's biggest park and a blight comes out of it (non-canon): grey, creeping, killing every tree it reaches and spreading towards the houses. You can feel it. It's yours, almost. You could pull it out of the ground, or take it, and keep it, and let the city know whose blight it is.",
+			text = "A grey blight creeps out of a Gate under the city's biggest park (non-canon), killing every tree it reaches and spreading towards the houses. You can feel it. It's almost yours. You could pull it out of the ground, or take it, keep it, and let the city know whose blight it is.",
 			protect = { label = "Pull the blight out, root and all", foe = "A Gate's blight", win = "(non-canon) You knelt in the grey grass for three days and pulled it out of the ground thread by thread. The park is green again. Nobody knows whom to thank.", lose = "(non-canon) You pulled out most of it. The park lost half its trees. The houses were spared." },
 			rule = { label = "Take the blight, and keep the Gate", log = "(non-canon) The blight stopped at your word, and stays stopped. The park is a wild grey garden now, around a Gate that's yours, and the city asks your permission to mow." },
 			aside = { label = "Let the Association handle it", log = "(non-canon) You watched it spread from your window. The Association burned the park to save the streets. You could have saved both." },

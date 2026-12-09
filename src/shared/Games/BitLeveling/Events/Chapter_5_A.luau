@@ -79,7 +79,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Jiwon's Sword",
-				text = "The sword is Jiwon Seonu's; her name is worn almost smooth on the blade. Behind it, a green door carved with small keys has a keyhole shaped like a lodestone. It won't open. 'It's a one-way door,' Taeri says, palm on it. 'It only opens from the other side.' Her sponsor's drone circles, recording.",
+				text = "The sword is Jiwon Seonu's; her name is worn smooth on the blade. Behind it, a green door carved with keys has a keyhole shaped like a lodestone. It won't open. 'It's a one-way door,' Taeri says, palm on it. 'It only opens from the other side.' Her sponsor's drone circles, recording.",
 				choices = {
 					{
 						label = "Let Taeri carry the sword out, on camera",
@@ -103,7 +103,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Brought Up the Stair",
-				text = "You come round on the breakwater wrapped in foil, coughing up harbour water. Taeri sits beside you, soaked, with Jiwon Seonu's sword across her knees, the name worn almost smooth. 'There's a door down there,' she says before you can ask. 'Green. Carved with keys. It doesn't open from our side.'",
+				text = "You come round on the breakwater in a foil blanket, coughing up harbour water. Taeri sits beside you, soaked, with Jiwon Seonu's sword across her knees. 'There's a door down there,' she says before you can ask. 'Green. Carved with keys. It doesn't open from our side.'",
 				choices = {
 					{
 						label = "Thank her",
@@ -118,7 +118,7 @@ return C.join(
 			{
 				key = "aside",
 				title = "The Sword on the Step",
-				text = "When the singing stops, the strike team brings up the last of it: word of a green door at the bottom carved with a thousand keys, which doesn't open from this side; and the sword the matriarch was lying on, with a kestrel on the guard and Jiwon Seonu's name worn almost smooth on the blade.",
+				text = "When the singing stops, the strike team brings up the last of it: word of a green door at the bottom, carved with a thousand keys, that doesn't open from this side. And the sword the matriarch lay on, with a kestrel on the guard and Jiwon Seonu's name worn almost smooth.",
 				choices = {
 					{
 						label = "Take the sword to the Kestrel Guild",
@@ -137,7 +137,7 @@ return C.join(
 		key = "sponsor",
 		title = "Taeri's Sponsor",
 		when = { flags = { "hc_rival_respect", "met_" .. TAERI }, notFlags = { "gone_" .. TAERI } },
-		text = "Taeri Dokgo's sponsor has dropped her: the sword went to a small guild instead of a highlight reel, and the contract had a clause about that. She tells you this sitting on the kerb outside your building at eleven at night, eating convenience-store kimbap, as if it's funny. It's mostly funny.",
+		text = "Taeri Dokgo's sponsor has dropped her: the sword went to a small guild instead of her highlight reel, and the contract had a clause about that. She tells you on the kerb outside your building at eleven at night, eating convenience-store kimbap, as if it's funny. It's mostly funny.",
 		choices = {
 			{ label = "Tell her to talk to the Kestrel Guild", result = { charisma = 1, setFlags = { "hc_taeri_kestrel", "close_" .. TAERI }, log = "'Kestrel can't afford me,' she said. Then, after a while: 'Do you think they'd have me anyway?' Areum signed her the following week, for a tenth of what she used to make." } },
 			{ label = "Tell her she never needed one", result = { setFlags = { "close_" .. TAERI }, log = "'I know,' she said. 'I just liked the cars.' She finished the kimbap and challenged you to a race to the end of the street. She won. Probably." } },
@@ -154,7 +154,7 @@ return C.join(
 			{
 				key = "open",
 				title = "A Polite Messenger",
-				text = "A small fire elemental walks out of an A-rank Gate in a burned-out power station and asks for you. It stands crackling patiently by the Association's van until someone fetches you. 'The Steward of the Ember Hall would like a word,' it says, 'with the one who has been following the seven.'",
+				text = "A small fire elemental walks out of an A-rank Gate in a burned-out power station and asks for you. It waits, crackling patiently, by the Association's van until you come. 'The Steward of the Ember Hall would like a word,' it says, 'with the one who has been following the seven.'",
 				choices = {
 					{
 						label = "Go and hear the Steward out",
@@ -209,7 +209,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Terms of Employment",
-				text = "The Steward says the seven will soon open the Hall's door from inside. 'They push on it every day,' it says, cleaning its cracked spectacles. 'Soon it opens on your side, a Gate your Association will call S. My employer will be in it, to put them back on their shelf. Do give the Warden my notice.'",
+				text = "The Steward says the seven will soon open the Hall's door from inside. 'They push on it every day,' it says, polishing its cracked spectacles. 'Soon it opens on your side as an S-rank Gate. My employer will be in it, to put them back on their shelf. Do give the Warden my notice.'",
 				choices = {
 					{
 						label = "Ask where",
@@ -228,7 +228,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "The Steward Talks Anyway",
-				text = "You wake on the power station's cracked forecourt; the strike team finished the Steward. 'It talked the whole time,' one says, dazed. 'It wanted us to tell you: the seven have found the Hall's door. It'll open on our side, where they went in. An S-rank. And its boss will be standing in it.'",
+				text = "You wake on the power station's cracked forecourt; the strike team finished the Steward. 'It talked the whole time,' one says, dazed. 'It said the seven have found the Hall's door. It'll open on our side, where they went in. An S-rank. And its boss will be standing in it.'",
 				choices = {
 					{
 						label = "Ask where",

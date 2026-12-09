@@ -52,7 +52,7 @@ return T.cards({
 	{
 		id = "tq_paeng_stitch", title = "The Long Stitch", weight = 0, once = true,
 		when = { flags = { "licensed", "tq_paeng2" }, noTrait = T.id("the_long_stitch") },
-		text = "Auntie Paeng is closing her stall, and on the last afternoon she shows you the stitch she retired on. She takes one long thread off the big spool and tells you to stand well back. 'Five of them in a tunnel, and me with one arrow's worth of mana left. I didn't have five arrows. I had one thread.'",
+		text = "On her stall's last afternoon, Auntie Paeng shows you the stitch she retired on. She takes one long thread off the big spool and tells you to stand well back. 'Five of them in a tunnel, and me with one arrow's worth of mana left. I didn't have five arrows. I had one thread.'",
 		choices = {
 			learn("the_long_stitch", "Learn the stitch she retired on", nil, { agility = 2, sanity = 2, log = "One thread of mana, through five padded posts in a row, pulled tight. She did it once. You did it on the ninth try, and she let out a breath she seemed to have been holding for some years. She gave you the spool." }),
 			{ label = "Hold the far end of the thread", hint = "A thread through five takes more mana than an E-rank has.", requires = { form = T.below(2) },
@@ -79,7 +79,7 @@ return T.cards({
 	{
 		id = "tq_eom_mountain", title = "Falling Mountain", weight = 0, once = true,
 		when = { minAge = 20, flags = { "licensed", "tq_eom" }, noTrait = T.id("falling_mountain") },
-		text = "Two years of mornings. Muyeol Eom has stopped correcting your feet, which is how you know they're right. Today he hands his stick to a bystander, which he never does, and stands on the mat without it. 'I had one move that was mine,' he says. 'I can't do it any more. I can still tell you where you're wrong.'",
+		text = "Muyeol Eom hands his stick to a bystander, which he never does, and stands on the mat without it. After two years of mornings, he's stopped correcting your feet. 'I had one move that was mine,' he says. 'I can't do it any more. I can still tell you where you're wrong.'",
 		choices = {
 			learn("falling_mountain", "Climb until he stops correcting you", nil, { strength = 2, setFlags = { "tq_eom2" }, schedule = nxt("tq_eom_knee", 3), log = "Up, and down with everything. 'Wrong.' Up. 'Wrong.' By the end of the week the gym had put a notice on the mat, and by the end of the month the notice said DO NOT STAND HERE. On the last morning he said nothing at all. He took his stick back and went to make tea." }),
 			{ label = "Hold his stick and listen", hint = "It takes a B-rank's mana to come down that hard.", requires = { form = T.below(4) },
@@ -90,7 +90,7 @@ return T.cards({
 	{
 		id = "tq_eom_knee", title = "One Knee Down", weight = 0, once = true,
 		when = { minAge = 23, flags = { "licensed", "tq_eom2" }, noTrait = T.id("one_knee_down") },
-		text = "Muyeol Eom tells you how he lost his knee. At a market break, years ago, eleven people were behind a shutter and a thing the size of a truck was coming. He put one knee down and everything he had into the street. 'I never regretted the trade,' he says. 'I want you to have the move. Not the trade.'",
+		text = "Muyeol Eom tells you how he lost his knee. At a market break, eleven people were behind a shutter and a thing the size of a truck was coming. He put one knee down and everything he had into the street. 'I never regretted the trade,' he says. 'I want you to have the move. Not the trade.'",
 		choices = {
 			learnClash("one_knee_down", "Do it once, properly, on the concrete", "Strength, against the move that ended an A-rank's career.", chk("strength", 3, 8, 4, "The move that ended an A-rank's career"),
 				teach("one_knee_down", { strength = 2, willpower = 2, log = "One knee down, and all of it into the floor. The shock went out through the walls and set off a car alarm in the street. You stood up. That was the part he'd been waiting to see. He nodded once, and his eyes were wet, and neither of you mentioned it." }),

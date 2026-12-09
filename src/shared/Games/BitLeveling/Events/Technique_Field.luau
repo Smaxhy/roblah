@@ -95,7 +95,7 @@ local OWN = {
 	},
 	{
 		"healer", "rounds", "Walking the Line",
-		"Two more years of notes. A Healer's are mostly names and what was wrong with them. But every entry ends the same way, whatever happened in the raid: 'walked the line.' After every fight you go down the party one by one and check everyone, yourself last. Lately the light has been going with you.",
+		"Two more years of notes, and every entry ends the same: 'walked the line.' A Healer's notes are mostly names and what was wrong with them. After every fight you check the party one by one, yourself last. Lately the light has been going with you.",
 		"Let the light walk the line with you", "You stopped sending it and let it follow. It went down the party the way you do, one by one, staying a moment with each, and it didn't stop when you did. The Tanker said it felt like being tucked in. He asked you not to repeat that.",
 		"willpower", "A long raid with no time to stop", "Keep it going through a whole raid",
 		"Six hours, eleven rooms, and the light never stopped walking the line. Nobody in the party noticed until the exit, when they realised nobody was limping. You were so tired you fell asleep on the collection truck. They let you.",
@@ -139,7 +139,7 @@ add({
 	{
 		id = "tq_surv_street", title = "It Comes Back at Crossings", weight = 7, cooldown = 4,
 		when = { flags = { "licensed", "hw_was_break" }, noTrait = T.id("street_sense") },
-		text = "Weeks after the break, it still happens at crossings: the lights change, the crowd steps off the kerb, and your legs want to run. Not from anything. Only to run, the way they ran that day, down the one street that turned out to be clear. Your legs knew which street. You didn't. You still don't know how.",
+		text = "Weeks after the break, your legs still want to run at every crossing. Not from anything; only the way they ran that day, down the one street that turned out to be clear. Your legs knew which street. You didn't. You still don't know how.",
 		choices = {
 			learn("street_sense", "Run it out, on purpose, every morning", nil, { agility = 1, sanity = 2, log = "You started running before work: no route, wherever your legs chose. They choose well. They always take the street with the open end. After a month the thing at crossings had stopped being a fright and become something you could call on." }),
 			learnClash("street_sense", "Go back and stand where it happened", "Mana, against the street where the Gate broke.", chk("willpower", 2, 5, 3, "The street where the Gate broke"),
@@ -151,7 +151,7 @@ add({
 	{
 		id = "tq_surv_corner", title = "Ninety Seconds", weight = 7, cooldown = 4,
 		when = { minAge = 18, flags = { "licensed", "hw_was_break" }, trait = T.id("street_sense"), noTrait = T.id("hold_the_corner") },
-		text = "The Association's incident reviewer shows you silent street-camera footage from a break. Monsters come up the road. A figure at the corner holds out both hands, and for ninety seconds nothing gets past. 'That's you,' she says. 'Would you like to tell me how?' You don't remember any of it.",
+		text = "The Association's incident reviewer shows you silent street-camera footage from a break. Monsters come up the road. A figure at the corner holds out both hands, and for ninety seconds nothing gets past. 'That's you,' she says. 'Would you tell me how?' You don't remember any of it.",
 		choices = {
 			learn("hold_the_corner", "Watch it until you remember", nil, { willpower = 1, intelligence = 1, log = "She played it eleven times. On the twelfth your hands moved along with the figure's, and you felt it: a line, drawn across the road, that you had simply decided nothing would cross. She stopped the tape. 'There it is,' she said. She wrote it up under your name." }),
 			learnClash("hold_the_corner", "Try it again, there in the room", "Mana, against a thing you did without knowing how.", chk("willpower", 2, 5, 3, "A thing you did without knowing how"),
@@ -163,7 +163,7 @@ add({
 	{
 		id = "tq_surv_breakwater", title = "The Push", weight = 6, cooldown = 5,
 		when = { minAge = 18, form = T.from(3), flags = { "licensed", "hw_was_break", "hw_saved" }, noTrait = T.id("breakwater") },
-		text = "There's a moment from the break you've never told anyone about. The air came out of the Gate like a wave, and everyone around you went down, and you didn't. You pushed. You don't know with what. The people behind you got up and ran, and they got away, and today one of them has found you, to say thank you.",
+		text = "Someone you saved at the break has found you to say thank you, and you still don't know how you did it. The air came out of the Gate like a wave, and everyone around you went down, but you didn't. You pushed, with something. The people behind you got up and ran, and got away.",
 		choices = {
 			learn("breakwater", "Find out what you pushed with", nil, { willpower = 2, log = "She told you what it had looked like from behind: the wave coming, and breaking on you like the sea on a harbour wall. With that picture in your head you found it in a week. It needs somebody behind you. You've tested it. It only works when there's somebody behind you." }),
 			learnClash("breakwater", "Try it on the range's pressure wall", "Mana, against a wall built to knock Hunters down.", chk("willpower", 3, 6, 3, "A wall built to knock Hunters down"),
@@ -199,7 +199,7 @@ add({
 	{
 		id = "tq_surv_calm", title = "No Way Out", weight = 7, cooldown = 4,
 		when = { minAge = 18, form = T.from(3), flags = { "licensed", "hw_was_red" }, noTrait = T.id("sealed_calm") },
-		text = "The Association counsellor asks what the worst part of the Red Gate was, and your answer surprises her. The first hour, looking for a way out. Once you knew there wasn't one, something in you went completely quiet. 'That's unusual,' she says, putting her pen down. 'Has it come back since?'",
+		text = "The Association counsellor asks the worst part of the Red Gate, and your answer surprises her. The first hour, looking for a way out. Once you knew there wasn't one, something in you went completely quiet. 'That's unusual,' she says, putting her pen down. 'Has it come back since?'",
 		choices = {
 			learn("sealed_calm", "Tell her yes, and learn to call it", nil, { willpower = 2, sanity = 2, log = "It took a winter of her office and a breathing exercise that felt like nothing at all. Now you can shut a door inside yourself and stand behind it, and blows land on the door. Wounds close a little, in there. She has written a paper. You're 'Hunter R'." }),
 			learnClash("sealed_calm", "Find it again at the Gate's old site", "Mana, against the place the Gate stood.", chk("willpower", 3, 6, 3, "The place the Red Gate stood"),

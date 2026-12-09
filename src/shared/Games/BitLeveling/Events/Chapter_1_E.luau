@@ -50,7 +50,7 @@ return C.join(
 				title = "The Probation Gate",
 				art = "underpass",
 				tags = { "gate", "story" },
-				text = "Through the Gate it's a limestone cave that drips. Goblins, the reading says: a nest of them in the hall, and a chieftain at the back who has been collecting shiny things. 'Hall first, then the boss,' Doyeon says. 'I'm at the mouth. Past the first bend nothing electric works, so if you need me, shout.'",
+				text = "Through the Gate is a dripping limestone cave, with a goblin nest in the hall and a chieftain at the back who collects shiny things. 'Hall first, then the boss,' Doyeon says. 'I'm at the mouth. Past the first bend nothing electric works, so if you need me, shout.'",
 				choices = {
 					C.goIn({
 						n = 1,
@@ -75,7 +75,7 @@ return C.join(
 			{
 				key = "won",
 				title = "The Brass Wren",
-				text = "Doyeon stops breathing for a moment when you show her the pin. Scratched on the back: J.S. WREN 1. 'This came from a Gate in another part of the city,' she says. 'Years ago. It closed with seven people still inside.' The Tanker from the tape hovers beside you with two cans of coffee, one for you.",
+				text = "Doyeon stops breathing for a moment when you show her the pin. On the back: J.S. WREN 1. 'This came from a Gate in another part of the city,' she says. 'Years ago. It closed with seven people still inside.' The Tanker from the tape hovers nearby with two cans of coffee, one for you.",
 				dialogue = { { who = "Doyeon", line = "You did well in there. That's the other thing I'm meant to say. You did well." } },
 				choices = {
 					{
@@ -96,7 +96,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Probation, Passed",
-				text = "You wake on a cot at the Gate's mouth with a cold pack on your head; Doyeon finished the chieftain. She sits on a crate, very quiet, turning over a brass pin shaped like a bird, from the chieftain's hoard. On the next cot, the big Tanker from the tape gives you a thumbs up with a bandaged hand.",
+				text = "You wake on a cot at the Gate's mouth with a cold pack on your head; Doyeon finished the chieftain. She sits on a crate, quiet, turning over a brass bird-shaped pin from the chieftain's hoard. On the next cot, the big Tanker from the tape gives you a thumbs up with a bandaged hand.",
 				choices = {
 					{
 						label = "Ask her what it is",
@@ -146,7 +146,7 @@ return C.join(
 			{
 				key = "open",
 				title = "The Mine Under the Car Park",
-				text = "Doyeon calls you herself about an E-rank Gate, a kobold mine on the lowest level of a car park. 'There's something I want looked at in there, and I don't go into Gates any more.' She sends a sketch: a small bird, seven marks beside it, an arrow. 'If you see this on a wall, remember where.'",
+				text = "Doyeon calls you herself about an E-rank Gate, a kobold mine under a car park. 'There's something I want looked at in there, and I don't go into Gates any more.' She sends a sketch: a small bird, seven marks beside it, an arrow. 'If you see this on a wall, remember where.'",
 				choices = {
 					{
 						label = "Call Ujin",
@@ -195,7 +195,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Seven Marks",
-				text = "Behind the boss's seat, where the kobolds had been digging toward something, the rock is scratched with a small bird, seven marks, and an arrow pointing down into solid stone. Taeri Dokgo looks at it over your shoulder. 'Graffiti,' she says. Then, more quietly: 'In a Gate that opened this morning?'",
+				text = "Behind the boss's seat, where the kobolds were digging, the rock is scratched with a small bird, seven marks, and an arrow pointing down into solid stone. 'Graffiti,' says Taeri Dokgo over your shoulder. Then, more quietly: 'In a Gate that opened this morning?'",
 				choices = {
 					{
 						label = "Tell her what it is",
@@ -210,7 +210,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Taeri's Boss",
-				text = "You come round at the Gate's mouth; Taeri Dokgo finished the tunnel-boss, and makes sure you see her name first on the report. A porter shows you a photo from behind the boss's seat: a bird scratched in the rock, seven marks beside it, an arrow pointing down. 'Your instructor said you'd want this.'",
+				text = "You come round at the Gate's mouth. Taeri Dokgo finished the tunnel-boss and made sure her name is first on the report. A porter shows you a photo from behind the boss's seat: a bird scratched in the rock, seven marks, an arrow pointing down. 'Your instructor said you'd want this.'",
 				choices = {
 					{
 						label = "Thank Taeri for finishing it",
@@ -225,7 +225,7 @@ return C.join(
 			{
 				key = "marks",
 				title = "The Long Way Round",
-				text = "Following the side galleries down, you find a small bird scratched into the rock at a dead end, with seven marks and an arrow pointing deeper than the dungeon goes. The others are fighting above. When you climb back, Taeri Dokgo is sitting on the tunnel-boss with her name already on the report.",
+				text = "Following the side galleries down, you find a small bird scratched into the rock at a dead end, with seven marks and an arrow pointing deeper than the dungeon goes. When you climb back up from the fighting, Taeri Dokgo is sitting on the tunnel-boss with her name already on the report.",
 				choices = {
 					{
 						label = "Show her what you found",
@@ -244,7 +244,7 @@ return C.join(
 		key = "news",
 		title = "On the News",
 		when = { hasRelation = { "mother", "father" } },
-		text = "A clip from the kobold raid has gone around: Taeri Dokgo on top of a tunnel-boss, and in the background, small and covered in dust, you. Your family has watched it eleven times. Somebody has paused it on the frame where you're most visible and sent a photo of the screen to everyone they know.",
+		text = "A clip from the kobold raid has gone round: Taeri Dokgo on top of a tunnel-boss, and in the background, small and dusty, you. Your family has watched it eleven times. Somebody paused it on the frame where you're clearest and sent a photo of the screen to everyone they know.",
 		choices = {
 			{ label = "Call your mother", requires = { hasRelation = "mother" }, result = { sanity = 3, charisma = 1, log = "Your mother asked if you were eating, if you were sleeping, and if the girl with the spear was nice. You said yes, mostly, and no." } },
 			{ label = "Call your father", requires = { hasRelation = "father" }, result = { sanity = 3, willpower = 1, log = "Your father said he'd watched it eleven times and then admitted it was fourteen. He asked what the kobolds smelled like. He's like that." } },

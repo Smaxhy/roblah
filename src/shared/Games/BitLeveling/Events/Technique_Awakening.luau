@@ -30,7 +30,7 @@ return T.cards({
 	{
 		id = "tq_wake_child", title = "The Youth Programme", always = true, once = true, weight = 1,
 		when = { minAge = 12, maxAge = 16, flags = WOKE, notFlags = { "tq_woke" } },
-		text = "On Saturday mornings you go to the Association's youth programme for awakened children, in a school gym. There are crash mats, a retired teacher with a clipboard, and eleven other children who can do things their parents can't talk about. Nobody says 'training'. The games are called Tag and Statues.",
+		text = "On Saturday mornings you go to the Association's youth programme for awakened children, with crash mats and a retired teacher with a clipboard. Eleven other children there can do things their parents can't talk about. Nobody says 'training'. The games are Tag and Statues.",
 		choices = {
 			{ label = "Play Tag like you mean it", hint = "Learn Playground Step.", result = teach("playground_step", { agility = 1, sanity = 2, setFlags = { "tq_woke", "tq_woke_child" }, log = "You were It for nine seconds. Then you worked out that the floor would let you go faster if you asked it to, and nobody caught you again all morning. The teacher wrote something on her clipboard and tried not to smile." }) },
 			{ label = "Play Statues; don't move for anything", result = { willpower = 2, sanity = 1, setFlags = { "tq_woke", "tq_woke_child" }, log = "You stood still for eleven minutes while a boy who could throw sparks tried to make you laugh. You won. The prize was a sticker. You still have it." } },
@@ -63,7 +63,7 @@ return T.cards({
 	{
 		id = "tq_wake_youth", title = "The Cohort", always = true, once = true, weight = 1,
 		when = { minAge = 17, maxAge = 23, flags = WOKE, notFlags = { "tq_woke" } },
-		text = "The Association's academy takes new Hunters your age in cohorts of forty: a term of dormitory bunks, runs at six in the morning, and the same three-blow drill until the instructors stop wincing. It isn't compulsory. You could do the term, or sign the waiver and go straight to work, the way half of them do.",
+		text = "The Association's academy takes new Hunters your age in cohorts of forty: dormitory bunks, runs at six, and the same three-blow drill until the instructors stop wincing. It isn't compulsory. You could do the term, or sign the waiver and go straight to work, as half of them do.",
 		choices = {
 			{ label = "Do the term", hint = "Learn Cohort Drill.", result = teach("cohort_drill", { strength = 1, vitality = 2, setFlags = { "tq_woke", "tq_woke_youth", "tq_cohort" }, schedule = nxt("tq_youth_exam", 2), log = "Three blows, ten thousand times, in a line of forty people all doing the same three blows. By the end of term you could do it asleep, and one night, according to the bunk below, you did." }) },
 			{ label = "Sign the waiver and learn on the job", result = { money = 2, intelligence = 1, setFlags = { "tq_woke", "tq_woke_youth" }, log = "You signed. Your first real raid taught you four things the academy takes a month over, and missed out one it teaches on the first day. You found out which one later." } },
@@ -122,7 +122,7 @@ return T.cards({
 	{
 		id = "tq_prime_again", title = "The Intake Officer", weight = 6, cooldown = 3,
 		when = { minAge = 24, flags = { "licensed", "tq_woke_prime" }, noTrait = T.id("shift_workers_pace") },
-		text = "You run into the intake officer who stamped your first form, in the queue at the branch canteen. She remembers you; she remembers everyone. 'You're one of my middle-of-a-life ones,' she says. 'You're pacing yourself like a twenty-year-old. Sit down. I'll tell you what the ones who last do.'",
+		text = "In the branch canteen queue you meet the intake officer who stamped your first form. She remembers everyone. 'You're one of my middle-of-a-life ones,' she says. 'You're pacing yourself like a twenty-year-old. Sit down. I'll tell you what the ones who last do.'",
 		choices = {
 			learn("shift_workers_pace", "Sit down and listen", nil, { vitality = 3, log = "It wasn't complicated. Eat before you're hungry, rest before you're tired, and never spend in the first hour what you'll want in the eighth. You'd known all of it once, in another job. Your mana took to it at once." }),
 			{ label = "Say you're in a hurry", result = { log = "'Exactly,' she said, and let you go. You thought about that 'exactly' for the rest of the day." } },
@@ -133,7 +133,7 @@ return T.cards({
 	{
 		id = "tq_wake_late", title = "Late to It", always = true, once = true, weight = 1,
 		when = { minAge = 35, flags = WOKE, notFlags = { "tq_woke" } },
-		text = "Most people who awaken at your age assume the device is broken. The technician ran it three times. In the waiting room afterwards a girl of nineteen with a brand-new licence looked at you with open pity. A year on, you have a mortgage, a bad back, and mana, and you still aren't used to the third.",
+		text = "Most people who awaken at your age assume the device is broken; the technician ran it three times. A nineteen-year-old with a new licence looked at you with open pity. A year on, you have a mortgage, a bad back and mana, and you still aren't used to the third.",
 		choices = {
 			{ label = "Let it out once, all the way, to see", hint = "Learn Late Bloom.", result = teach("late_bloom", { sanity = 2, setFlags = { "tq_woke", "tq_woke_late" }, schedule = nxt("tq_late_unhurried", 3), log = "You went out to an empty lot at night and let go of it, the way it had first come: all at once. A wave of it rolled across the gravel and flattened the weeds. You stood there laughing like a much younger person." }) },
 			{ label = "Ask what people your age are good at", clash = chk("intelligence", 2, 4, 3, "A technician with a queue"),
@@ -145,7 +145,7 @@ return T.cards({
 	{
 		id = "tq_late_unhurried", title = "Unhurried", weight = 0, once = true,
 		when = { minAge = 37, flags = { "licensed", "tq_woke_late" }, noTrait = T.id("unhurried") },
-		text = "A raid goes wrong the ordinary way, with a second pack where the map said none, and the young Hunters scatter in six directions. You notice that you aren't moving. You had a whole life before this: late trains, bad news, hospital corridors. Nothing behind a Gate has yet managed to rush you.",
+		text = "A raid goes wrong the ordinary way, with a second pack where the map said none, and the young Hunters scatter. You notice that you aren't moving. You had a whole life before this: late trains, bad news, hospital corridors. Nothing behind a Gate has yet managed to rush you.",
 		choices = {
 			learn("unhurried", "Stand where you are and let it come", nil, { willpower = 2, sanity = 2, log = "You planted your feet and let the first of them hit you, and it was like a wave hitting a harbour wall. The young ones formed up behind you without being told. Afterwards one of them asked how you'd stayed so calm. You said you'd raised teenagers." }),
 			{ label = "Talk the young ones back into a line", hint = "Standing through it takes more mana than your rank has.", requires = { form = T.below(3) },

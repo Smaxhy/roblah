@@ -276,7 +276,7 @@ add(K.story("npc_marisol_vega", {
 add(K.story("npc_tobias_greene", {
 	{
 		key = "1", title = "Mind the Gap",
-		text = "A Gate has opened in a subway tunnel under Midtown, two hundred metres from a crowded platform. <N> is standing in the tunnel mouth with his shield up, alone, while the station staff clear the platform. 'Nothing gets to the platform,' he says to you, without turning. 'You help with the people.'",
+		text = "A Gate has opened in a subway tunnel under Midtown, two hundred metres from a crowded platform. <N> stands alone in the tunnel mouth, shield up, while staff clear the platform. 'Nothing gets to the platform,' he says, without turning. 'You help with the people.'",
 		choices = {
 			{ label = "Clear the platform", clash = chk("charisma", 2, 6, 3, "A rush-hour platform"),
 				win = { close = true, charisma = 2, next = "2", log = "You got four hundred people up the stairs in six minutes. Behind you, nothing got past <N>." },

@@ -31,7 +31,7 @@ end
 add(M({ npc = "npc_jaehwan_pyo", kind = "friend", bond = 32, weight = 8, twin = false,
 	when = { minAge = 14, district = "jeju", maxYear = 5 },
 	title = "The Van",
-	text = "A coast Gate near Samyang beach, and a Jeju guild of twelve people and one battered van is clearing it: the Tangerine Guild, they call themselves. A young Ranger hands round tangerines from his grandfather's grove while they wait for the Association. 'Best on the island,' he says. 'Best in the world, actually.'",
+	text = "A Jeju guild of twelve people and one battered van, the Tangerine Guild, is clearing a coast Gate near Samyang beach. While they wait for the Association, a young Ranger hands round tangerines from his grandfather's grove. 'Best on the island,' he says. 'Best in the world, actually.'",
 	yes = { label = "Take one", log = "He was right. He told you about every tree in the grove. You promised to come and see them.", gains = { sanity = 2 } },
 	no = { label = "Say thanks, you're fine", log = "He pressed one into your hand anyway. 'For later,' he said." },
 }))
@@ -184,7 +184,7 @@ add(M({ npc = "npc_daichi_hayashi", kind = "acquaintance", bond = 20, weight = 3
 add(M({ npc = "npc_frank_odell", kind = "mentor", bond = 30, weight = 5,
 	when = { minAge = 14, district = "us_west", minYear = 2 },
 	title = "The Porch",
-	text = "An old Tanker sits on his porch every evening in a suburb in the hills, with a fishing magazine and a glass of iced tea. When the dragon came to the coast, years ago, he was on the road out, standing in front of buses. He doesn't watch the anniversary specials. He'll tell you about the buses, if you ask.",
+	text = "An old Tanker sits on his porch every evening in a hillside suburb, with a fishing magazine and iced tea. When the dragon came to the coast, years ago, he stood on the road out, in front of the buses. He doesn't watch the anniversary specials. He'll tell you about the buses, if you ask.",
 	yes = { label = "Ask", log = "He told you about two days of buses, and the people in them, and not a word about the thing in the sky. You sat with him till the street lights came on.", gains = { willpower = 1 } },
 	no = { label = "Wave as you pass", log = "He raised his glass. 'Evening,' he said, like he meant it." },
 }))
@@ -321,7 +321,7 @@ add(M({ npc = "npc_eunseo_ok", kind = "friend", bond = 32, weight = 8,
 add(M({ npc = "npc_gyumin_in", kind = "acquaintance", bond = 28, weight = 8,
 	when = { minAge = 14, flags = { "hw_was_city" } },
 	title = "Bori",
-	text = "After the Gate in the street, the fire service's Gate-response unit checks the buildings, and their dog, a scruffy rescue called Bori, finds a man trapped under a shop's collapsed shutter in two minutes flat. The firefighter holding her lead is beaming. 'Best on the unit,' he says. 'Want to say hello?'",
+	text = "Bori, the fire service's scruffy search dog, finds a man trapped under a collapsed shop shutter in two minutes flat. The unit is checking buildings after the Gate in the street. The firefighter holding her lead is beaming. 'Best on the unit,' he says. 'Want to say hello?'",
 	yes = { label = "Say hello to Bori", log = "She licked your hand and then sat on your foot. He told you about every rescue she's made. There are a lot.", gains = { sanity = 3 } },
 	no = { label = "Let them work", log = "Bori found two more people that evening. Everyone got home." },
 }))

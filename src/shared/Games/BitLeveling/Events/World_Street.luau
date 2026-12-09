@@ -97,7 +97,7 @@ return K.worlds({
 	{
 		id = "wl_st_rooftop_watch", title = "The Rooftop Watch", weight = 2, once = true, tags = { "people" },
 		when = { minAge = 14, minYear = 2 },
-		text = "Four old men on the roof of the block opposite have set up folding chairs, a flask of barley tea and two pairs of binoculars. They call themselves the Rooftop Watch. They log every Association van that passes, every siren and every Gate on the skyline, in a ledger with a ruler-straight margin.",
+		text = "Four old men on the roof opposite call themselves the Rooftop Watch. They have folding chairs, barley tea and two pairs of binoculars. They log every Association van that passes, every siren and every Gate on the skyline, in a ledger with a ruler-straight margin.",
 		choices = {
 			{ label = "Ask to join them for a night", result = { intelligence = 1, charisma = 1, sanity = 2, log = "They gave you the spare binoculars and the night shift. You logged two vans and a false alarm, and heard four complete life stories, and it was the best night you'd had in months." } },
 			{ label = "Ask what they've learned", result = { intelligence = 2, log = "'Vans go out at six and seven and come back at nine,' said the eldest. 'Whatever the papers say, the Gates keep office hours.' It wasn't true. It was nearly true." } },
@@ -219,7 +219,7 @@ return K.worlds({
 	{
 		id = "wl_st_sky_ripple", title = "The Sky Rippled", weight = 1, once = true, rare = true, tags = { "strange" },
 		when = { minAge = 8, minYear = 4 },
-		text = "At dusk, for one second, the whole sky over the city ripples, like the surface of a pond when something moves underneath it. Everyone in the street looks up at once. Then it's an ordinary evening sky again. There's nothing on the news. There's nothing on the Association's map. There's nothing anywhere.",
+		text = "At dusk, for one second, the whole sky over the city ripples like a pond with something moving underneath. Everyone in the street looks up. Then it's an ordinary evening again. There's nothing on the news, nothing on the Association's map, nothing anywhere.",
 		codex = "lx_beyond_rumours",
 		choices = {
 			{ label = "Report it to the Association", result = { intelligence = 1, log = "The line was busy for an hour. When you got through, the operator said, very kindly, that they'd had eleven thousand calls, and that their instruments had read nothing at all." } },
@@ -251,7 +251,7 @@ return K.worlds({
 	{
 		id = "wl_st_mural", title = "The Mural", weight = 2, once = true, tags = { "people" },
 		when = { minAge = 12, minYear = 4 },
-		text = "Two artists are painting a mural on the wall of the building where a Gate opened two years ago: the Gate itself, enormous, blue and gold, with the neighbourhood's own faces in the crowd fleeing it. Half the street thinks it's beautiful. The other half thinks it should be painted over tonight.",
+		text = "Two artists are painting a mural where a Gate opened two years ago: the Gate itself, huge, blue and gold, with the neighbourhood's own faces in the crowd fleeing it. Half the street thinks it's beautiful. The other half thinks it should be painted over tonight.",
 		choices = {
 			{ label = "Say you think it should stay", result = { charisma = 1, sanity = 2, log = "It stayed. Someone added a line at the bottom in small letters: EVERYONE ON THIS STREET GOT OUT. You don't know who." } },
 			{ label = "Say you think it should go", result = { willpower = 1, log = "It went, grey paint over gold. The artists didn't argue. 'Some people want to remember,' one said, 'and some people live here.'" } },
@@ -281,7 +281,7 @@ return K.worlds({
 	{
 		id = "wl_st_blue_rain", title = "Blue Rain", weight = 2, once = true, tags = { "strange" },
 		when = { minAge = 6, minYear = 3 },
-		text = "After a big raid in the hills, the rain comes down faintly blue for an hour, glittering in the streetlights: mana in the air, the news says, stirred up by a lot of crystals being moved at once. Perfectly harmless, says the Association. People are standing in it with their mouths open anyway.",
+		text = "After a big raid in the hills, the rain falls faintly blue for an hour, glittering in the streetlights. The news says it's mana in the air, stirred up by moving a lot of crystals at once. Perfectly harmless, says the Association. People stand in it with their mouths open anyway.",
 		choices = {
 			{ label = "Stand in it", result = { sanity = 3, luck = 1, log = "It felt like rain. It looked like the inside of a lamp. Your clothes glowed faintly in the dark for one night, and then didn't." } },
 			{ label = "Collect some in a jar", result = { intelligence = 1, log = "By morning the jar was full of perfectly ordinary water. You kept it anyway, on the windowsill, in case." } },

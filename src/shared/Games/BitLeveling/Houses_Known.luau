@@ -570,7 +570,7 @@ return {
 		elder = "Opa Hartmann Dieter", keepsake = "a set of plaster casts, one of every hand the workshop has made",
 		lore = "Dieter Hartmann trained as a master limb-maker in Heidelberg and came for a six-month exchange in the first Gate Year. He's still here. The workshop fits Hunters and bystanders alike, and it has never asked a guild which of the two it was paying for.",
 		perk = { "Built to Last", { stats = { vitality = 6, intelligence = 1 }, sanity = 1 } },
-		card = { title = "First Steps", age = 13, era = "gates", text = "A girl about your age is standing between the parallel bars on a new leg, the first one that has fitted. She was on a street that a Gate broke over, a year ago, and she is gripping the bars so hard her knuckles are white. Grandfather Dieter adjusts one screw and steps back. He looks at you.", choices = {
+		card = { title = "First Steps", age = 13, era = "gates", text = "A girl about your age stands between the parallel bars on a new leg, the first that has fitted. She was on a street a Gate broke over a year ago, and she grips the bars so hard her knuckles are white. Grandfather Dieter adjusts one screw and steps back. He looks at you.", choices = {
 			{ "Wait for her at the far end of the bars", { charisma = 2, sanity = 2, log = "You didn't say 'come on'. You just stood there. It took her nine minutes to cover three metres, and then she walked past you and out of the door to show her father." } },
 			{ "Ask her what she wants it to do", { intelligence = 1, charisma = 1, log = "'Ride a bicycle.' He made her a different ankle by the next week. You held the bicycle." } },
 		} } },
@@ -586,7 +586,7 @@ return {
 		elder = "Ayat Haile Tsehay", keepsake = "a clay coffee pot with a straw stopper",
 		lore = "An Ethiopian battalion fought in Korea in the 1950s, and one of its soldiers' granddaughters came back to see the hills he had talked about. The coffee house she opened pours three rounds from one pot, slowly, and no one in Chuncheon has ever been allowed to leave after only one.",
 		perk = { "Three Cups", { stats = { charisma = 2 }, sanity = 3 } },
-		card = { title = "Three Rounds", age = 11, text = "Grandmother Tsehay roasts the green beans in a pan at the table until the room is blue with smoke, and carries the pan round so that every guest can wave the smell towards themselves. Then she hands you the clay pot. The first pour has to be one unbroken thread, from a height, into cups with no handles.", choices = {
+		card = { title = "Three Rounds", age = 11, text = "Grandmother Tsehay roasts green beans in a pan at the table until the room is blue with smoke, and carries it round so every guest can wave the smell to themselves. Then she hands you the clay pot. The first pour must be one unbroken thread, from a height, into cups with no handles.", choices = {
 			{ "Pour", { "agility", 1, 3, 2, "A thin stream and twelve small cups" }, { agility = 2, sanity = 1, log = "Twelve cups, not a drop on the tray. An old Korean man at the corner table, who had fought beside her grandfather, took the first one from your hands with both of his." }, { agility = 1, charisma = 1, log = "You flooded the tray. Everyone cheered, apparently that's lucky, and you poured the second round better." } },
 			{ "Ask the old man why he comes daily", { charisma = 2, log = "He told you about a hill, a winter, and a soldier who shared a blanket. Grandmother Tsehay stopped pouring to listen, though she'd heard it a hundred times." } },
 		} } },

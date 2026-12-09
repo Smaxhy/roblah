@@ -26,7 +26,7 @@ return T.cards({
 	{
 		id = "tq_crew_brace", title = "A Hundred Kilos", weight = 8, cooldown = 4,
 		when = { flags = { "licensed" }, career = "collection_crew", minRank = 2, noTrait = T.id("porters_brace") },
-		text = "The crew lead watches you take a full crystal frame down a wet slope, and winces. 'You carry like you're apologising to it,' she says. 'Stand under it. Let it sit on your bones, not your back. And when something hits you while you're loaded, and one day it will, you don't fall. You brace.'",
+		text = "The crew lead winces as you take a full crystal frame down a wet slope. 'You carry like you're apologising to it,' she says. 'Stand under it. Let it sit on your bones, not your back. And when something hits you while you're loaded, and one day it will, you don't fall. You brace.'",
 		choices = {
 			learn("porters_brace", "Carry the frame her way for a month", nil, { vitality = 3, log = "A month of walking like a table. Then a loose rock the size of a football came down a shaft and hit you square between the shoulders, frame and all, and you were still standing when the dust cleared. The crew lead didn't even look up. 'Told you,' she said." }),
 			learnClash("porters_brace", "Take the heaviest frame to prove it", "Vitality, against a hundred and ten kilos of crystal.", chk("vitality", 2, 4, 3, "A hundred and ten kilos of crystal"),
@@ -78,7 +78,7 @@ return T.cards({
 	{
 		id = "tq_guild_volley", title = "On Your Word", weight = 8, cooldown = 4,
 		when = { minAge = 20, form = T.from(4), flags = { "licensed" }, career = "guild_hunter", minRank = 4, noTrait = T.id("squad_leaders_volley") },
-		text = "The guild's senior squad leader has booked the range tonight and told you to bring your squad, no questions. Squad leaders have a trick they explain to nobody below the rank: one word, and everything the squad has lands on one point at once. A squad leader's real weapon is four other people.",
+		text = "The guild's senior squad leader has booked the range tonight and told you to bring your squad, no questions. Squad leaders have a trick they show nobody below the rank: one word, and everything the squad has lands on one point at once. A squad leader's real weapon is four other people.",
 		choices = {
 			learn("squad_leaders_volley", "Spend the night on the range", nil, { charisma = 2, log = "The trick is that you don't shout when you want it. You shout a breath before, every time, by exactly the same breath, until four people know your lungs as well as you do. By two in the morning five bolts were landing as one. The target was not recovered." }),
 			learnClash("squad_leaders_volley", "Call it against the senior squad's time", "Charisma, against the best squad in the guild.", chk("charisma", 3, 6, 3, "The best squad in the guild"),
@@ -118,7 +118,7 @@ return T.cards({
 	{
 		id = "tq_elite_charge", title = "From the Front", weight = 8, cooldown = 4,
 		when = { minAge = 22, form = T.from(5), flags = { "licensed" }, career = "elite_guild", minRank = 3, noTrait = T.id("assault_captains_charge") },
-		text = "You're the new Assault Captain, and by custom you lead an A-rank raid's first charge from the front, where everyone can see if you mean it. The last captain walks you onto the training field, the strike team formed up behind. 'They'll go as far as you go,' she says, 'and not one step further. So.'",
+		text = "You're the new Assault Captain, and by custom you lead an A-rank raid's first charge from the front, where everyone can see if you mean it. The last captain walks you onto the field, the strike team behind. 'They'll go as far as you go,' she says, 'and not one step further. So.'",
 		tags = { "danger" },
 		choices = {
 			{ label = "Lead the charge on the next raid", clash = T.monster(5, 0.9, "An A-rank dungeon's front line"),

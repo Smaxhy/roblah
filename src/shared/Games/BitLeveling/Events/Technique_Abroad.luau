@@ -81,7 +81,7 @@ return T.cards({
 	{
 		id = "tq_ex_china", title = "The Exchange List: The Upper Yangtze", weight = 5, cooldown = 7,
 		when = { minAge = 20, form = T.from(2), flags = LIST, notDistrict = "beijing", noTrait = T.id("nine_bends_palm") },
-		text = "Old Master Fei of the Nine Bends will take one exchange guest this year, and wants it known he didn't want to. The lineage has taught in a courtyard above Chongqing for four generations, longer than there have been Gates. Its art was made for river boatmen. Mana, he says, is only a faster river.",
+		text = "Old Master Fei of the Nine Bends will take one exchange guest this year, and wants it known he didn't want to. His lineage has taught above Chongqing for four generations, longer than there have been Gates. Its art was made for river boatmen. Mana, he says, is only a faster river.",
 		choices = {
 			learn("nine_bends_palm", "Carry river water until he relents", nil, { vitality = 2, willpower = 1, setFlags = { "tq_ex_china" }, schedule = nxt("tq_ex_china_2", 4), log = "Forty days of buckets. On the forty-first he took one from you, set it on the wall, and pushed the air a hand's width in front of it. The bucket stayed where it was. The water left. 'The hand stops,' he said. 'The push arrives afterwards. Again.'" }),
 			{ label = "Push hands with his granddaughter", requires = { noTrait = T.id("nine_bends_palm") }, clash = chk("agility", 2, 5, 3, "Old Master Fei's granddaughter"),
@@ -106,7 +106,7 @@ return T.cards({
 	{
 		id = "tq_ex_india", title = "The Exchange List: Pune", weight = 5, cooldown = 7,
 		when = { minAge = 20, flags = LIST, notDistrict = "mumbai", noTrait = T.id("monsoon_breath") },
-		text = "Mr Deshpande teaches the Monsoon Breath on a rooftop in Pune at five in the morning. He's a retired railway clerk who awakened at fifty-eight as an E-rank, and has outlasted two A-ranks from his own street. 'I cannot make you stronger,' he says. 'I can make you less tired. That is worth more.'",
+		text = "Mr Deshpande teaches the Monsoon Breath on a Pune rooftop at five in the morning. A retired railway clerk, he awakened at fifty-eight as an E-rank and has outlasted two A-ranks from his street. 'I cannot make you stronger,' he says. 'I can make you less tired. That is worth more.'",
 		choices = {
 			learn("monsoon_breath", "Breathe on the rooftop for a season", nil, { willpower = 1, sanity = 3, setFlags = { "tq_ex_india" }, schedule = nxt("tq_ex_india_2", 3), log = "In for the rain, out for the flood. It sounded like nothing. By the third week you were sleeping eight hours and waking before the alarm, and by the last the fear that had lived in your shoulders since your first raid had gone out with the breath and not come back." }),
 			{ label = "Try it in a real downpour", requires = { noTrait = T.id("monsoon_breath") }, clash = chk("willpower", 2, 5, 3, "A monsoon downpour at five in the morning"),
@@ -131,7 +131,7 @@ return T.cards({
 	{
 		id = "tq_ex_europe", title = "The Exchange List: Bruges", weight = 5, cooldown = 7,
 		when = { minAge = 20, form = T.from(2), flags = LIST, noTrait = T.id("lantern_oath") },
-		text = "You're offered a season as a lay squire with the Lantern Order, in a chapter house on a canal in Bruges. A retired sergeant and four night nurses founded it after the first Gates. Nobody eats until the watch is fed. The first vow is spoken at dawn in a cold hall, and it is not a formality.",
+		text = "You're offered a season as a lay squire with the Lantern Order, on a canal in Bruges. A retired sergeant and four night nurses founded it after the first Gates. Nobody eats until the watch is fed. The first vow is spoken at dawn in a cold hall, and it is not a formality.",
 		choices = {
 			learn("lantern_oath", "Take the first vow, and mean it", nil, { willpower = 2, setFlags = { "tq_ex_europe" }, schedule = nxt("tq_ex_europe_2", 4), log = "'I will hold a light over whoever is behind me.' You said it in a hall where your breath showed, in front of forty knights and the kitchen staff, and a light came up over your shoulder that you hadn't put there. The Order's oldest knight, who is seventy and does the accounts, nodded and went back to her ledger." }),
 			{ label = "Stand the cold canal watch first", requires = { noTrait = T.id("lantern_oath") }, clash = chk("willpower", 2, 5, 3, "A January night on a canal wall"),

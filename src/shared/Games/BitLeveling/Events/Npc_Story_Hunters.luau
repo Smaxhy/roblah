@@ -488,7 +488,7 @@ add(K.story("npc_yeonwoo_han", {
 	},
 	{
 		key = "4", title = "The Debts",
-		text = "Men from a loan company are waiting outside <N>'s building. The loans were her parents', taken out the year before the break. They want it all, and they've started saying the boys' names. <N> is a C-rank Tanker and could put them through a wall, which is exactly what they want her to do.",
+		text = "Men from a loan company are waiting outside <N>'s building, over her parents' loans from the year before the break. They want it all, and they've started saying the boys' names. <N> is a C-rank Tanker and could put them through a wall, which is exactly what they want.",
 		choices = {
 			{ label = "Pay some of it yourself", requires = { min = { money = 15 } }, result = { money = -15, close = true, next = { "5", 2 }, log = "You paid enough to change their tone. <N> tried to give it back for a year. You kept refusing." } },
 			{ label = "Bring in <N:npc_hyeonu_eun>", requires = { flags = { "met_npc_hyeonu_eun" } }, hint = "A lawyer who fights for people the big companies don't.", result = { close = true, intelligence = 1, next = { "5", 2 }, log = "<N:npc_hyeonu_eun> found that half the debt was interest the law doesn't allow. The company settled in a week. <N> made him dinner. He ate three helpings." } },

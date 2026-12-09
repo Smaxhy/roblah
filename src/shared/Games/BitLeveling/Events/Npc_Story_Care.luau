@@ -180,7 +180,7 @@ add(K.story("npc_priya_nair", {
 add(K.story("npc_camille_laurent", {
 	{
 		key = "1", title = "Kimchi and Paperwork",
-		text = "<N> has a notebook of diagrams of Korean wards: who sees the patient first, who pays, what happens when nobody can. She needs someone to explain what isn't written down. 'In Lyon,' she says, 'a Gate injury is a private matter. Here it's almost a public one. Almost is the interesting part.'",
+		text = "<N> has a notebook of diagrams of Korean wards: who sees a patient first, who pays, what if nobody can. She needs someone to explain what isn't written down. 'In Lyon,' she says, 'a Gate injury is a private matter. Here it's almost a public one. Almost is the interesting part.'",
 		choices = {
 			{ label = "Take her round the public wards", result = { close = true, intelligence = 1, next = "2", log = "Three wards in a week. She filled forty pages and ate kimchi at every one of them, out of politeness and then out of love." } },
 			{ label = "Explain how it really works", clash = chk("intelligence", 2, 6, 3, "The Association's funding rules"),

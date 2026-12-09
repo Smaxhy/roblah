@@ -18,7 +18,7 @@ for r = 1, 4 do
 		title = "How It Ended",
 		chance = 0.5,
 		when = { flags = { "hc_done_" .. last }, form = C.FORMS[r], district = C.KOREA, notFlags = { "hc_told" } },
-		text = "Years after your last Gate, the news says seven people walked out of an S-rank Gate where the Wren Team went in. They're squinting, as if they'd been gone a few weeks. Your phone rings. It's Doyeon, crying too hard to speak, then a second voice. 'Are you the one who found my pin?' says Jiwon Seonu.",
+		text = "Years after your last Gate, the news says seven people walked out of an S-rank Gate where the Wren Team went in, squinting, as if gone a few weeks. Your phone rings. It's Doyeon, crying too hard to speak, then a second voice. 'Are you the one who found my pin?' says Jiwon Seonu.",
 		choices = {
 			{
 				label = "Go to the street",

@@ -65,13 +65,13 @@ return K.worlds({
 	{
 		id = "wl_ec_lamp_flicker", title = "The Lamp Flickered", weight = 2, once = true, rare = true, tags = { "strange" },
 		when = { minAge = 18, minYear = 7, flags = { "wl_crystal_lamp" } },
-		text = "The crystal lamp from your childhood, the one the salesman swore would flicker when a Gate opened nearby, is on a shelf in your own home now. At four in the morning it flickers: twice, and then steady. You lie awake watching it. In the morning the news has a Gate three streets away, opened at four.",
+		text = "At four in the morning, the crystal lamp from your childhood flickers twice, then holds steady. The salesman swore it would flicker when a Gate opened nearby. You lie awake watching it. In the morning, the news has a Gate three streets away, opened at four.",
 		result = { sanity = -1, intelligence = 1, log = "You've told nobody, because nobody would believe you, and because you're not sure you do. You've moved the lamp to where you can see it from the bed." },
 	},
 	{
 		id = "wl_ec_chart_awake", title = "Four Hundred and Twelve Days", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 16, flags = { "wl_chart_kept", "awakened" }, hasRelation = "mother" },
-		text = "{mother} asks you to come round, and is waiting in the kitchen with something in her hands: the push-up chart from inside your childhood wardrobe door, four hundred and twelve days, every day ticked in pencil. She kept it, all this time. And now there's a licence in your wallet to go with it.",
+		text = "{mother} is waiting in the kitchen with the push-up chart from inside your childhood wardrobe door: four hundred and twelve days, every one ticked in pencil. She kept it, all this time. And now there's a licence in your wallet to go with it.",
 		choices = {
 			{ label = "Put the licence on top of it", result = { sanity = 5, charisma = 1, log = "She looked at the two of them, the chart and the licence, for a long time. Then she framed them together. They hang in the hall, and every visitor has to hear about them." } },
 			{ label = "Ask why she kept it", result = { sanity = 4, log = "'Because you meant it,' she said. 'I wanted to remember that you meant it, whatever happened.'" } },
@@ -167,7 +167,7 @@ return K.worlds({
 	{
 		id = "wl_ec_dream_doctor", title = "Doctors and Healers", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 20, minYear = 3, flags = { "wl_dream_doctor" } },
-		text = "The public clinic near you wants volunteers for what nobody with mana wants to do: forms, follow-ups, holding hands. You drew a doctor once, with an enormous stethoscope. Doctors now work beside Healers, and argue with them: a Healer can close a wound in a minute and can't tell you why it opened.",
+		text = "The public clinic near you wants volunteers for what nobody with mana wants to do: forms, follow-ups, holding hands. You once drew a doctor with an enormous stethoscope. Doctors now work beside Healers, and argue: a Healer can close a wound in a minute and can't tell you why it opened.",
 		codex = "lx_hunter_healers",
 		choices = {
 			{ label = "Volunteer at the clinic", result = { intelligence = 1, charisma = 1, sanity = 2, log = "You did the forms and the follow-ups and held a lot of hands. The clinic's Healer said you were the best thing that had happened to the place, and then fell asleep in a chair." } },
@@ -347,7 +347,7 @@ return K.worlds({
 	{
 		id = "wl_ec_bori_retires", title = "Bori Retires", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 14, minYear = 6, flags = { "met_npc_gyumin_in" }, notFlags = { "gone_npc_gyumin_in" } },
-		text = "Bori, the scruffy search dog of <N:npc_gyumin_in>'s Gate-response unit, is retiring after more rescues than anyone on the unit can count. The fire station is holding a party. There's a cake shaped like a bone, a certificate, and a queue of people Bori once found under rubble, waiting to say thank you.",
+		text = "Bori, the scruffy search dog of <N:npc_gyumin_in>'s unit, is retiring after more rescues than anyone can count. The fire station is having a party, with a bone-shaped cake, a certificate, and a queue of people Bori once found under rubble, waiting to say thank you.",
 		codex = "lx_orgs_response",
 		choices = {
 			{ label = "Go to the party", result = { sanity = 5, log = "She sat on everyone's feet, one at a time, very seriously. <N:npc_gyumin_in> cried all the way through his speech and blamed the cake." } },

@@ -186,7 +186,7 @@ add(K.story("npc_arin_yeon", {
 add(K.story("npc_hana_gi", {
 	{
 		key = "1", title = "The Scar Map",
-		text = "<N> unrolls a map of the city across a lab bench, covered in red dots: every Gate that has ever closed. Over it, a sheet of tracing paper with blue dots: every Gate that's opened since. The blue sits on the red far more than it should. 'They leave something,' she says. 'A scar. And Gates like scars.'",
+		text = "<N> unrolls a city map across a lab bench, red dots for every Gate that ever closed. Over it, tracing paper with blue dots for every Gate opened since. The blue sits on the red far more than it should. 'They leave something,' she says. 'A scar. And Gates like scars.'",
 		choices = {
 			{ label = "Help her take readings at old sites", clash = chk("intelligence", 2, 6, 3, "A city of old Gate sites"),
 				win = { close = true, intelligence = 2, setFlags = { "@data" }, next = "2", log = "Nine nights, nine old sites, a sensor in a shopping bag. Every one read a little above background. She danced in the car park." },
@@ -233,7 +233,7 @@ add(K.story("npc_hana_gi", {
 add(K.story("npc_youngsik_ha", {
 	{
 		key = "1", title = "Eleven Rooms",
-		text = "The Association's archive is eleven rooms of shelves under the headquarters, and <N> is its only full-time keeper. He asks whether you'd help him index the first year's files on Saturdays. 'They're thin,' he says. 'Thinner than they should be. I'd like to know why before my heart decides it's done.'",
+		text = "<N>, the only full-time keeper of the Association's archive, asks you to help him index the first year's files on Saturdays. The archive is eleven rooms of shelves under headquarters. 'They're thin,' he says. 'Too thin. I'd like to know why before my heart decides it's done.'",
 		choices = {
 			{ label = "Come on Saturdays", result = { close = true, intelligence = 2, next = "2", log = "Tea, dust, the radio on low. He reads the old reports aloud and tells you which ones are lies. You've never learned so much in your life." } },
 			{ label = "Help him once", result = { next = "2", log = "One Saturday became three. He's very persuasive for a man who whispers." } },
@@ -241,7 +241,7 @@ add(K.story("npc_youngsik_ha", {
 	},
 	{
 		key = "2", title = "The Missing Month",
-		text = "There's a month missing from the first year's files, for one district: the outer districts of Seoul. Not lost; removed. The index card is still there, in someone's tidy hand: 'Gate, residential block. Contained.' <N> remembers the month. 'It wasn't contained,' he says. 'It was quiet. That's different.'",
+		text = "A month is missing from the first year's files for Seoul's outer districts: not lost, removed. The index card is still there, in a tidy hand: 'Gate, residential block. Contained.' <N> remembers that month. 'It wasn't contained,' he says. 'It was quiet. That's different.'",
 		choices = {
 			{ label = "Find out who signed the card", clash = chk("intelligence", 2, 7, 3, "A tidy handwriting"),
 				win = { close = true, setFlags = { "@name" }, next = { "3", 1 }, log = "The handwriting matched a director's, from the first year. He's a senior director now, three floors above the archive." },

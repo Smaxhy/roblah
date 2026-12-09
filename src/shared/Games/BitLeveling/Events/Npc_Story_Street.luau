@@ -279,7 +279,7 @@ add(K.story("npc_kwangmin_sim", {
 add(K.story("npc_okhee_mun", {
 	{
 		key = "1", title = "The Birds Come Home",
-		text = "A rooftop in Busan, a loft of grey pigeons, and <N>, who doesn't talk. You sit beside her for an hour. At the end of it every bird in the sky comes home at once, wheeling in from all over the city in a single rush, and <N> stands up. 'Gate,' she says. Twenty minutes later the sirens start.",
+		text = "Every pigeon in the sky comes home at once, wheeling in from all over Busan, and <N> stands up. You've sat beside her by her rooftop loft for an hour; she doesn't talk. 'Gate,' she says. Twenty minutes later the sirens start.",
 		choices = {
 			{ label = "Ask how she knew", clash = chk("charisma", 2, 7, 3, "A woman who doesn't talk"),
 				win = { close = true, next = "2", log = "'They feel it first,' she said. 'Then I do. Then the sirens.' That was the most she'd said in a week." },
@@ -334,7 +334,7 @@ add(K.story("npc_okhee_mun", {
 add(K.story("npc_bora_kook", {
 	{
 		key = "1", title = "Eleven",
-		text = "<N>'s back room has eleven creatures that walked out of closed Gates and turned out not to be monsters: animals from somewhere else. A six-legged thing with fur like moss climbs up your sleeve, settles on your shoulder and starts to hum. <N> stares. 'It's never done that,' she says. 'Not with anyone.'",
+		text = "A six-legged creature with fur like moss climbs your sleeve, settles on your shoulder and hums. It's one of eleven in <N>'s back room that walked out of closed Gates and turned out to be animals, not monsters. <N> stares. 'It's never done that,' she says. 'Not with anyone.'",
 		choices = {
 			{ label = "Ask if you can come back and see it", result = { close = true, setFlags = { "@moss" }, next = "2", log = "It hummed when you left, and hummed when you came back a week later. <N> named it Pebble, for no reason anyone could work out." } },
 			{ label = "Put it down very carefully", result = { next = "2", log = "It climbed straight back up. You let it. <N> laughed for the first time all day." } },

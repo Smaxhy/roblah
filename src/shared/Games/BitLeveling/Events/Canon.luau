@@ -102,7 +102,7 @@ return {
 	card({
 		id = "cn_rewrite",
 		title = "The World Is Rewritten",
-		text = "It's over. Then, for one long moment, everything goes white, and you understand without knowing how that time is being turned back: to before the Gates, to a world where they never opened, where nobody will remember any of this. (CANON: the story ends this way. Choosing to stay is NOT canon; the game will say so.)",
+		text = "Everything goes white, and you understand that time is being turned back: to before the Gates, to a world where they never opened, and nobody will remember any of this. (CANON: the story ends this way. Choosing to stay is NOT canon; the game will say so.)",
 		art = "street",
 		tags = { "strange" },
 		choices = {

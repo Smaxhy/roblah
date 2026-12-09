@@ -22,7 +22,7 @@ return C.join(
 			{
 				key = "open",
 				title = "The Crew Under the Web",
-				text = "Four porters are trapped in a D-rank spider nest, and the Kestrel Guild will pay for a rescue party. The strike team came out of the old textile warehouse Gate; the collection crew behind them didn't. The break clock is running. Kestrel's vice-master is at the tape, asking for you by name.",
+				text = "Four porters are trapped in a D-rank spider nest, and the Kestrel Guild will pay for a rescue party. The strike team came out of the textile warehouse Gate; the crew behind them didn't. The break clock is running. Kestrel's vice-master is at the tape, asking for you by name.",
 				dialogue = { { who = "Areum", line = "Doyeon says you find things. Find me four porters, and the Kestrel Guild owes you." } },
 				choices = {
 					{
@@ -78,7 +78,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Four Porters and a Letter",
-				text = "The porters come out blinking into the floodlights, and the last gives you a waxed envelope. 'It's dry,' she says. 'How is it dry?' A kestrel and a wren are drawn on it. Inside, in tired handwriting: To whoever finds this. We are the Wren Team of the Kestrel Guild. Day nine. The halls keep changing.",
+				text = "The porters come out blinking into the floodlights, and the last gives you a waxed envelope. 'It's dry,' she says. 'How is it dry?' A kestrel and a wren are drawn on it. Inside: To whoever finds this. We are the Wren Team of the Kestrel Guild. Day nine. The halls keep changing.",
 				dialogue = { { who = "Areum", line = "That's my aunt's writing. That's Jiwon's writing." } },
 				choices = {
 					{
@@ -98,7 +98,7 @@ return C.join(
 			{
 				key = "lost",
 				title = "Out of the Web",
-				text = "Your party drags you out through the web, your arm burning from the bite, as the strike team finishes the Widow. The porters come out one by one. The last presses a waxed envelope into your good hand, bone dry, with a kestrel and a wren drawn on it. 'It was in the cocoon with us,' she says.",
+				text = "Your party drags you out through the web, your arm burning from the bite, as the strike team finishes the Widow. The porters come out one by one. The last presses a waxed envelope into your hand, bone dry, with a kestrel and a wren drawn on it. 'It was in the cocoon with us,' she says.",
 				choices = {
 					{
 						label = "Give it to the Kestrel-patch woman",
@@ -113,7 +113,7 @@ return C.join(
 			{
 				key = "aside",
 				title = "Cut Loose",
-				text = "The last porter you cut free grabs your sleeve and gives you a folded letter from her cocoon. It's in a waxed envelope, bone dry in a Gate full of damp silk, with a kestrel and a wren drawn on it. When you're all out, Areum Seonu reads it under the floodlights with her hand over her mouth.",
+				text = "The last porter you cut free gives you a folded letter from her cocoon: a waxed envelope, bone dry in a Gate full of damp silk, with a kestrel and a wren drawn on it. When you're all out, Areum Seonu reads it under the floodlights with her hand over her mouth.",
 				choices = {
 					{
 						label = "Let Areum keep it",
@@ -128,7 +128,7 @@ return C.join(
 			{
 				key = "offer",
 				title = "The Kestrel Guild",
-				text = "The Kestrel Guild offers you a place, in its hall above a noodle shop. Seven photographs on the wall have a black ribbon across one corner. The guild master, Hyeongjun Seonu, a Tanker with hands like shovels, stays seated. Areum lays down the contract. 'We're small. We don't leave people behind.'",
+				text = "The Kestrel Guild offers you a place, above a noodle shop. Seven photographs on the wall have a black ribbon on one corner. Guild master Hyeongjun Seonu, a Tanker with hands like shovels, stays seated. Areum lays down the contract. 'We're small. We don't leave people behind.'",
 				dialogue = { { who = "Hyeongjun", line = "She wants you because of the letter. I want you because the porters say you went back for the last one." } },
 				choices = {
 					{
@@ -159,7 +159,7 @@ return C.join(
 			{
 				key = "open",
 				title = "Doyeon's Kitchen Table",
-				text = "Doyeon's kitchen table is a map of every Gate where a small bird and seven marks were found, each pinned in red. Eleven pins, some yours. 'They're walking,' she says. 'Under all of it.' The twelfth came this morning: a D-rank crypt under a night market, where a cleaner swears she heard a bell.",
+				text = "Doyeon's kitchen table is a map of every Gate where a small bird and seven marks were found, each pinned in red. Eleven pins, some yours. 'They're walking,' she says. 'Under all of it.' The twelfth came today: a D-rank crypt under a night market, where a cleaner swears she heard a bell.",
 				choices = {
 					{
 						label = "Ask why she never looked herself",
@@ -204,7 +204,7 @@ return C.join(
 			{
 				key = "won",
 				title = "Still Walking",
-				text = "Behind the Bell-Warden's seat, cut deep into the wall with something hard: WREN 7. STILL WALKING. DON'T LET THEM CLOSE THE DOOR. Under it, newer, in a different hand: DAY 23. At the Gate's mouth Doyeon reads your photo of it, and sits down on the kerb very suddenly, as if someone has cut a string.",
+				text = "Behind the Bell-Warden's seat, cut deep into the wall: WREN 7. STILL WALKING. DON'T LET THEM CLOSE THE DOOR. Under it, newer, in a different hand: DAY 23. At the Gate's mouth Doyeon reads your photo of it, and sits down on the kerb very suddenly, as if a string was cut.",
 				dialogue = { { who = "Doyeon", line = "I told them it was my wrist. It wasn't my wrist. I was afraid of that Gate, and I let them go in without me." } },
 				choices = {
 					{

@@ -83,7 +83,7 @@ return T.cards({
 	{
 		id = "tq_year_15", title = "Fifteen Years", weight = 0, once = true,
 		when = { flags = { "licensed", "tq_y10" }, notFlags = { "tq_y15" } },
-		text = "It's the fifteen-year Hunters' morning in the yard: six of you. The new Senior Instructor is Eunsol Maeng, once two places down the line from you. Mangil Ryu sits by the fence with barley tea, correcting her. 'A wall,' says Maeng. 'You, standing where it matters, for longer than is sensible.'",
+		text = "It's the fifteen-year Hunters' morning in the yard: six of you. The new Senior Instructor is Eunsol Maeng, once two places down the line from you. Mangil Ryu sits by the fence with barley tea, correcting her. 'A wall,' says Maeng. 'You, standing where it matters, for too long.'",
 		choices = {
 			learn("veterans_wall", "Stand where she tells you", nil, { vitality = 4, setFlags = { "tq_y15" }, schedule = nxt("tq_year_20", 5), log = "You stood. The rookies were told to get past you, and then the instructors were, and then all of them at once. Nobody did. From the fence, the old man said, 'Feet,' once, and then nothing else all morning." }),
 			{ label = "Stand in the wall with the others", hint = "The wall takes more mana than your rank holds alone.", requires = { form = T.below(4) },
@@ -108,7 +108,7 @@ return T.cards({
 	{
 		id = "tq_vet_callout", title = "The Raid Leader Who Lost His Voice", weight = 6, cooldown = 6,
 		when = { minAge = 18, form = T.from(2), flags = { "licensed", "tq_y3" }, noTrait = T.id("callout") },
-		text = "Dohyun Gyeong led freelance raids for twenty years by shouting, and after an operation on his throat he can only whisper. He's selling his van. First, he's teaching a few Hunters the one thing he says he knew: what to shout, and when. The class is in a car park, with a whistle and a whiteboard.",
+		text = "Dohyun Gyeong led freelance raids for twenty years by shouting; since an operation on his throat, he can only whisper. He's selling his van. First, he's teaching a few Hunters the one thing he says he knew: what to shout, and when. The class is in a car park, with a whistle and a board.",
 		choices = {
 			learn("callout", "Join the class", nil, { charisma = 1, log = "Three words, never four. The name of the person, the thing to do, and 'now'. He made you shout it across the car park until a window opened two streets away. He wrote on the whiteboard: GOOD." }),
 			learnClash("callout", "Lead his old party while he listens", "Charisma, against a party that has only ever followed one voice.", chk("charisma", 2, 5, 3, "A party that has only ever followed one voice"),
@@ -120,7 +120,7 @@ return T.cards({
 	{
 		id = "tq_vet_read", title = "The Notebook of Shapes", weight = 6, cooldown = 6,
 		when = { minAge = 18, form = T.from(3), flags = { "licensed", "tq_y6", "hw_was_raid" }, noTrait = T.id("old_hands_read") },
-		text = "At the end of a raid you catch yourself telling the rookies where the thing will be weak before it has finished coming out of the dark. You're right. You've been right for a while. You've never written any of it down: the way a kind of monster carries its weight, the place its mana runs thin.",
+		text = "At the end of a raid, you catch yourself telling the rookies where the thing will be weak before it's out of the dark. You're right, and have been for a while. You've never written any of it down: how a kind of monster carries its weight, where its mana runs thin.",
 		choices = {
 			learn("old_hands_read", "Write all of it down", nil, { intelligence = 2, log = "It filled a notebook: sketches, arrows, where each kind is thin. Writing it down made it something you could do on purpose. The rookies started asking to borrow the notebook. You started saying no." }),
 			learnClash("old_hands_read", "Call the weak point for a season", "Intelligence, against a season of Gates.", chk("intelligence", 2, 6, 3, "A season of Gates"),
@@ -132,7 +132,7 @@ return T.cards({
 	{
 		id = "tq_vet_economy", title = "Counting Steps", weight = 6, cooldown = 6,
 		when = { minAge = 26, form = T.from(3), flags = { "licensed", "tq_y10" }, noTrait = T.id("economy_of_motion") },
-		text = "The physiotherapist at the branch clinic treats old Hunters and has opinions about all of them. She watches you cross her room once and says: 'You walk like someone carrying a shield he put down ten years ago. Half of what you do in a fight, you do twice. I can fix that. You won't enjoy it.'",
+		text = "The branch clinic's physiotherapist treats old Hunters and has opinions about all of them. She watches you cross her room once. 'You walk like someone carrying a shield he put down ten years ago. Half of what you do in a fight, you do twice. I can fix that. You won't enjoy it.'",
 		choices = {
 			learn("economy_of_motion", "Do the exercises", nil, { vitality = 4, agility = 1, log = "Six months of walking across her room with a book on your head and a metronome ticking. You felt ridiculous. Then one raid you noticed you'd finished a fight and weren't out of breath, and that the claw that should have caught you hadn't." }),
 			learnClash("economy_of_motion", "Race the rookies round the yard, her way", "Agility, against people half your age.", chk("agility", 2, 6, 3, "People half your age"),

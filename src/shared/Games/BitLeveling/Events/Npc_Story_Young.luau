@@ -108,7 +108,7 @@ add(K.story("npc_seoyun_heo", {
 	},
 	{
 		key = "3", title = "The Science Fair",
-		text = "<N> has entered the city science fair with an experiment nobody else could do: she measured her own light against a spectrometer every day for a year. The judges have never seen anything like it. Neither has the Association researcher standing at the back of the hall with a business card.",
+		text = "<N>'s science fair project is one nobody else could do: a year of measuring her own light against a spectrometer, every day. The judges have never seen anything like it. Neither has the Association researcher waiting at the back of the hall with a business card.",
 		choices = {
 			{ label = "Push her to talk to the researcher", clash = chk("charisma", 2, 5, 3, "<N>'s shyness"),
 				win = { close = true, setFlags = { "@lab" }, next = { "4", 1 }, log = "The researcher was <N:npc_hana_gi>. She offered <N> a summer place in her lab, and a sentence <N> repeated for weeks: 'We need people who can see it from the inside.'" },

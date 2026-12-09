@@ -266,7 +266,7 @@ return K.worlds({
 	{
 		id = "wl_kp_quiet_year", era = "kept", title = "The First Quiet Year", weight = 4, once = true, tags = { "people" },
 		when = { minAge = 10, minYear = 16 },
-		text = "For the first year since the war, the Gates are back to what people still call normal: a few a month, measured, raided, closed. The news has stopped running the counter. Children are allowed to walk to school on their own again. Everybody is waiting for something worse, and it doesn't come.",
+		text = "For the first year since the war, the Gates are back to what people still call normal: a few a month, measured, raided, closed. The news has stopped running the counter. Children walk to school alone again. Everybody is waiting for something worse, and it doesn't come.",
 		codex = "lx_history_kept",
 		result = { sanity = 5, log = "By the end of the year people had started complaining about ordinary things again: the bus, the rent, the neighbours' music. It was the best sign anybody could think of." },
 	},
