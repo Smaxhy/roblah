@@ -599,9 +599,14 @@ function Effects.apply(engine, life, result, report, extraCtx)
 	if result.schedule then
 		local list = if result.schedule.event then { result.schedule } else result.schedule
 		for _, s in list do
-			table.insert(life.scheduled, { event = s.event, age = life.age + math.max(1, s.inYears or 1) })
+			-- (pack.variety) a scene with other tellings, as for a trigger below
+			local ev = s.event
+			if engine.pack.variety and engine.pack.variety.retell then
+				ev = engine.pack.variety.retell(engine, life, ev)
+			end
+			table.insert(life.scheduled, { event = ev, age = life.age + math.max(1, s.inYears or 1) })
 			if type(life.scene) == "string" and life.scene ~= "" then
-				engine:setWhy(life, s.event, string.format("This follows from \"%s\", when you were %d.", tostring(life.scene), life.age))
+				engine:setWhy(life, ev, string.format("This follows from \"%s\", when you were %d.", tostring(life.scene), life.age))
 			end
 		end
 	end

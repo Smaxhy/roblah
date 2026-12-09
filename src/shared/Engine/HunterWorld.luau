@@ -1188,9 +1188,13 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		if life.year - cfg.firstYear <= (aw.firstWaveYears or 1) then
 			p *= aw.firstWave or 2
 		end
-		-- (pack.variety) a world with an awakening wave, or with few awakenings
+		-- (pack.variety) a world with an awakening wave, or with few awakenings: about p x awaken
+		-- for a small chance; a sure one (p = 1) stays sure
 		local _, mode = HW.modeOf(sim, life)
-		p *= mode.awaken or 1
+		local m = mode.awaken or 1
+		if m ~= 1 and p > 0 and p < 1 then
+			p = 1 - (1 - p) ^ m
+		end
 		if not Rng.chance(life, p) then
 			return
 		end

@@ -19,7 +19,7 @@
 		                                 (Sim:addRelation)
 		revealView(sim, life)            what the birth reveal shows (View.view: life.reveal)
 		retell(sim, life, id)            which telling of an activity scene comes (Effects:
-		                                 result.trigger; Events/Var_Retell.luau)
+		                                 result.trigger and result.schedule; Events/Var_Retell.luau)
 		onLifeEnd(sim, life, data)       after a death (server recordDeath): what this life met
 		                                 goes into the player's record
 
@@ -63,6 +63,7 @@ local NPC_CAP = 24
 local CARD_SEEN = { 0.06, 0.14, 0.3 }
 local NPC_SEEN = { 0.15, 0.35, 0.6 }
 local DEAL_SEEN = { 0.01, 0.05, 0.2 } -- a beginning, a twist, a goal: how much rarer again
+local RETELL_SEEN = { 0.01, 0.03, 0.08 } -- a telling of an activity scene met 1, 2, 3 lives ago
 local NEVER_SEEN = 1.6
 -- the Gate Years each age is born in (wider than the calendar's own jitter)
 local ERA_BANDS = { before = { -30, -20 }, first_gen = { -17, -10 }, under = { 0, 5 } }
@@ -574,7 +575,7 @@ function Variety.install(pack: any): any
 		-- a grandparent who moves nearby (Act_Family's fam_gran_meet) comes to some lives, and
 		-- less often right after a life that had one
 		local granLast = recency(lives, "x", "gran")
-		if Rng.chance(st, if granLast == 1 then 0.75 elseif granLast then 0.55 else 0.35) then
+		if Rng.chance(st, if granLast == 1 then 0.9 elseif granLast then 0.7 else 0.15) then
 			life.flags.vx_nogran = true
 		end
 
@@ -849,7 +850,7 @@ function Variety.install(pack: any): any
 			local w = 1
 			local r = seen.cards[codeOf(tid)]
 			if r then
-				w *= CARD_SEEN[r] or 1
+				w *= RETELL_SEEN[r] or 1
 			end
 			local n = life.timesSeen and life.timesSeen[tid]
 			if type(n) == "number" and n > 0 then
