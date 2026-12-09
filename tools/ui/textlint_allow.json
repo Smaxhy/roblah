@@ -13,6 +13,11 @@
 			"other": ".Right.TextLabel.TextLabel",
 			"text": "/",
 			"reason": "A stat's floating +N (client/UI/Hud.luau popup) rises out of its row and fades within 1.1 s; the picture caught it passing over the row above."
+		},
+		{
+			"kind": "overlap",
+			"other": "LifeSimToast.Column.Toasts.",
+			"reason": "A toast is a 2.4 s notice on an opaque card over the screen (client/App.luau toast): the words under it are hidden for that moment, never drawn through each other. A celebration banner steps the toasts down under itself (UI/Celebrate placeToasts), so a toast is never hidden behind one."
 		}
 	]
 }
