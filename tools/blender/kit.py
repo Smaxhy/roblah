@@ -3605,8 +3605,9 @@ def visor_band():
 # side, its centre at 0), the way stylised anime hair is: out of clumps. Pointed locks swept along
 # smooth paths (a fringe breaking the forehead line, side locks framing the face, volume on top,
 # layered tufts at the nape; falls, tails, buns, a braid, spikes, locs) over a thin cap that tucks
-# its edge into the skin. Each lock keeps its own vertices, so the shading breaks between them, and
-# nothing is decimated (the points stay points). The afro is a solid of curls, skinned here.
+# its edge into the skin (or, for hair combed to one point, a grid along the comb's lines). Each
+# lock and curl keeps its own vertices, so the shading breaks between them, and nothing is
+# decimated (the points stay points).
 import hair  # noqa: E402
 
 HAIR_STYLES = hair.STYLES
@@ -3617,7 +3618,7 @@ _hair_meshes = {}
 
 def hair_mesh(role):
     """The haircut in the head's space (before it's fitted to its box): its locks, and any solid
-    it has (the afro's curls) skinned and added."""
+    it has skinned and added (no cut has one now)."""
     if role not in _hair_meshes:
         cut = hair.build(role)
         v, f = [list(p) for p in cut.v], [list(x) for x in cut.f]
