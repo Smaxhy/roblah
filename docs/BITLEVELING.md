@@ -88,6 +88,13 @@ with a warning line when the rank is above yours.
 events. Open **NEWS** on the dock: News, Incidents (what came of each Gate near you, and what you
 did), Record (your awakening, raids, breaks, evacuations...), Live.
 
+A Gate's headline comes from a pool for how it ended (`Games/BitLeveling/NewsLines.luau`, 96
+headlines in 10 pools and 42 short blurbs to follow them). A line can ask for a rank, a city or
+the wilds, a country, the year, a High-Danger World, or a Gate that lost people or none, so the
+place and the times show through. A life never reads the same line twice in a row: the picks
+come from the life's own news stream, so a replay reads the same news. The lost are "lost",
+"missing" or "injured", and nothing is described.
+
 ## Getting into a Gate: licences, the roster, the call, and going in
 
 Nobody strolls into a Gate, and nobody picks a "way of fighting" off a list. A Hunter gets in the
@@ -2396,6 +2403,7 @@ lune run tests/builds_check                     # builds and the 24 archetypes: 
 lune run tests/wearables_check                  # 209 wearables (18 the Journal's) and 17 sets: budgets, odds, the economy table, wearing and the Jeweller, saves, the auction kind, the city
 lune run tests/auction_check                    # the Auction House across simulated servers: crashes, races, the fuzz (FUZZ=n SEEDS=n)
 lune run tests/live_build_check                 # the live city, every look option, every monster (built and animated)
+lune run tests/news_check                       # the news's headlines: every pool, every line fits its Gate, never twice in a row, replays the same
 lune run tests/monsters_check                   # 254 kinds: builds, rank scaling, packs, gaits, every special, packs fighting
 lune run tests/live_ui_check                    # the news board, the R6 creator, the Auction House and the Forge build
 lune run tests/cinematics_check                 # every cutscene plays, skips, queues and gives everything back; the player camera

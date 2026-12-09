@@ -682,6 +682,8 @@ return {
 			-- licence auction, joining a guild (Guilds.luau, GuildList.luau, Events/Guild_*.luau)
 			guilds = require(script.Parent:WaitForChild("Guilds")),
 			tokens = require(script.Parent:WaitForChild("Guilds")).TOKENS,
+			-- the news's words for a Gate: pools of headlines and blurbs by outcome (NewsLines.luau)
+			news = require(script.Parent:WaitForChild("NewsLines")),
 			defaultMode = "normal",
 			rewriteForm = "human",
 			minCardAge = 13, -- nobody younger is put in an incident card (Roblox: children are never shown hurt)

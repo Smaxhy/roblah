@@ -1533,7 +1533,7 @@ local function settle(sim: any, life: any, lot: any, extra: any)
 			local text = if g then string.format("Auction: %s won the licence for the %s Gate at %s, %s, for %d million won.", g.name, rw, tostring(lot.place), tostring(lot.city), lot.price) else string.format("Nobody met the reserve for the %s Gate at %s: it goes on the Association's roster.", rw, tostring(lot.place))
 			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "plain", text = text })
 			-- how the raid went (the world already decided it: HW.lifecycle)
-			local line, tone = HW.headline(inc, hw)
+			local line, tone = HW.headline(inc, hw, nil, life)
 			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = tone, text = line })
 			while #life.gw.news > 48 do
 				table.remove(life.gw.news, 1)
