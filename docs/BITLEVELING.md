@@ -2070,7 +2070,9 @@ Each life is dealt its own start and its own world (`Games/BitLeveling/Variety.l
   the news around canon and the guilds' pull. Canon headlines stay where they are.
 - **The cast:** three made people (of a friend, a rival, a mentor and a neighbour) with a name, a look,
   traits and a goal with a small arc, plus which roster people are this life's mentor, rival and
-  friend. Some roster people don't appear at all.
+  friend (leaning toward people with a story of their own). 3 in 10 of the roster people
+  without a story don't appear in a life at all; people with a story always do, and once you
+  meet one, their story comes up twice as often (less often if you had it lately).
 - **Sagas:** some saga openers are closed this life and some are likelier.
 - **Retellings:** 35 everyday activity scenes have two to four other tellings; one met in
   the last 3 lives is rare.
