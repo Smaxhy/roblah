@@ -87,6 +87,12 @@ function DeathScene.play(ctx, layer: Instance, opts)
 		local view = AvatarView.new(ctx, { size = UDim2.fromScale(1, 1), framing = "full", zIndex = 62, background = C.panel })
 		view.frame.BackgroundTransparency = 1
 		view.frame.Parent = holder
+		-- (the R6 rig falls empty-handed: no blade in the last picture of a life)
+		if view.r6 and type(appearance.gear) == "table" and appearance.gear.weapon ~= nil then
+			appearance = table.clone(appearance)
+			appearance.gear = table.clone(appearance.gear)
+			appearance.gear.weapon = nil
+		end
 		view:set(appearance)
 	end)
 	pause(0.5)

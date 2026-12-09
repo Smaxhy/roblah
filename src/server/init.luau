@@ -592,7 +592,7 @@ function Server.start()
 		-- every finished life earns a surname roll
 		data.rolls = (data.rolls or 0) + 1
 		if Config.chatNews ~= false and life.age >= 95 then
-			City.news(string.format("%s %s %s at %d. %s", life.first, life.last, sim:endingPhrase(life), life.age, lantern.title or "A long life in the City."), "good")
+			City.news(string.format("%s %s %s at %d. %s", life.first, life.last, sim:endingPhrase(life), life.age, lantern.title or (if Content.hunterWorld then "A long life, well lived." else "A long life in the City.")), "good")
 		end
 		while #data.lanterns > (Config.maxLanterns or 60) do
 			local removed = false
@@ -819,8 +819,25 @@ function Server.start()
 		return { streak = data.daily.streak, day = day, glow = glow, rewards = DAILY_GLOW, unlocked = unlocked, rolls = dailyRolls, lunacy = lunacy }
 	end
 
+	-- what a pack adds to a life as it begins (server/HunterLive: the R6 look the player made),
+	-- before the first answer goes back: fn(player, session, life, payload?)
+	local lifeStartHooks: { (any, any, any, any) -> () } = {}
+	local function lifeStarted(player: Player, session, life, payload)
+		for _, fn in lifeStartHooks do
+			local ok, err = pcall(fn, player, session, life, payload)
+			if not ok then
+				warn("[LifeSim] a life-start hook failed: " .. tostring(err))
+			end
+		end
+	end
+	-- (and as a player arrives, for a life begun before the pack added it)
+	local helloHooks: { (any, any) -> () } = {}
+
 	function handlers.hello(player, session)
 		local data = session.profile.Data
+		for _, fn in helloHooks do
+			pcall(fn, player, session)
+		end
 		syncLinks(session)
 		local res = lifeResponse(session, nil)
 		res.info = info
@@ -971,6 +988,7 @@ function Server.start()
 		if Content.legacy then
 			Content.legacy.onLifeStart(sim, life, data, report)
 		end
+		lifeStarted(player, session, life, payload)
 		-- the sins this life was dealt lean the family's next talent the same way
 		if Content.affinityRoll and life.affinities then
 			data.affinities = table.clone(life.affinities)
@@ -1298,6 +1316,7 @@ function Server.start()
 		if Content.legacy then
 			Content.legacy.onLifeStart(sim, life, data, report)
 		end
+		lifeStarted(player, session, life, nil)
 		data.livesPlayed = (data.livesPlayed or 0) + 1
 		syncLinks(session)
 		sim:takeNews(life)
@@ -1485,6 +1504,8 @@ function Server.start()
 		shareWithFriends = shareWithFriends,
 		syncLinks = syncLinks,
 		startLife = startLife,
+		lifeStartHooks = lifeStartHooks,
+		helloHooks = helloHooks,
 		filterName = filterName,
 		Avatar = Avatar,
 		canUseCosmetic = canUseCosmetic,

@@ -18,6 +18,11 @@
 			"kind": "overlap",
 			"other": "LifeSimToast.Column.Toasts.",
 			"reason": "A toast is a 2.4 s notice on an opaque card over the screen (client/App.luau toast): the words under it are hidden for that moment, never drawn through each other. A celebration banner steps the toasts down under itself (UI/Celebrate placeToasts), so a toast is never hidden behind one."
+		},
+		{
+			"kind": "*",
+			"other": "LifeSimToast.Column.Celebration.",
+			"reason": "A celebration banner (client/UI/Celebrate.luau) is a 2.2 s opaque card that drops over the top of the screen: the words under it are covered for that moment, never drawn through each other."
 		}
 	]
 }

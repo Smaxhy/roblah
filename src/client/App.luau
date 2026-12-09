@@ -21,6 +21,8 @@ local EventCard = require(UI:WaitForChild("EventCard"))
 local ClashView = require(UI:WaitForChild("ClashView"))
 local BattleView = require(UI:WaitForChild("BattleView"))
 local DuelView = require(UI:WaitForChild("DuelView"))
+-- (BitLeveling) a fight that isn't walked is one plain card, not a turn-by-turn screen
+local FightCard = require(UI:WaitForChild("FightCard"))
 local Sheets = require(UI:WaitForChild("Sheets"))
 local Screens = require(UI:WaitForChild("Screens"))
 local Prompt = require(UI:WaitForChild("Prompt"))
@@ -558,7 +560,9 @@ function App.start()
 			return
 		end
 		local color = NEWS_COLORS[tone or "news"] or NEWS_COLORS.news
-		local line = string.format('<font color="%s"><b>[CITY]</b></font> %s', color, Format.escape(text))
+		-- (BitLeveling's news is the Hunter news, not the City's)
+		local tag = if Theme.isHunter() then "NEWS" else "CITY"
+		local line = string.format('<font color="%s"><b>[%s]</b></font> %s', color, tag, Format.escape(text))
 		local ok = pcall(function()
 			local channels = TextChatService:FindFirstChild("TextChannels")
 			local general = channels and channels:FindFirstChild("RBXGeneral")
@@ -569,7 +573,7 @@ function App.start()
 		end)
 		if not ok then
 			pcall(function()
-				StarterGui:SetCore("ChatMakeSystemMessage", { Text = "[City] " .. text, Color = Color3.fromRGB(224, 176, 80) })
+				StarterGui:SetCore("ChatMakeSystemMessage", { Text = (if Theme.isHunter() then "[News] " else "[City] ") .. text, Color = Color3.fromRGB(224, 176, 80) })
 			end)
 		end
 	end
@@ -1071,7 +1075,12 @@ function App.start()
 				Stage.bossIntro(ctx, cinemaGui, view.boss, { kicker = view.title })
 				state.cinema = false
 			end
-			battleView = BattleView.open(ctx, cinemaGui, {
+			-- (a game whose fights are fought in the world: the plain card, FIGHT or PULL OUT)
+			local plain = state.info and state.info.plainFights
+			local open = if plain then function(c, layer, h)
+				return FightCard.open(c, layer, h, "battle")
+			end else BattleView.open
+			battleView = open(ctx, cinemaGui, {
 				onAct = function(action: string, approach: string?)
 					task.spawn(function()
 						local res = call("battleAct", { action = action, approach = approach })
@@ -1136,7 +1145,11 @@ function App.start()
 			local places = (Config.music and Config.music.places) or {}
 			Music.moment(places.fight or "battle", 600)
 			Sfx.play("bossStart")
-			duelView = DuelView.open(ctx, cinemaGui, {
+			local plain = state.info and state.info.plainFights
+			local open = if plain then function(c, layer, h)
+				return FightCard.open(c, layer, h, "duel")
+			end else DuelView.open
+			duelView = open(ctx, cinemaGui, {
 				onAct = function(action: string, approach: string?)
 					task.spawn(function()
 						local res = call("duelAct", { action = action, approach = approach })
@@ -2145,6 +2158,35 @@ function App.start()
 		maybeTutorial()
 	end
 
+	-- (BitLeveling) a look saved in the CHARACTER creator is the life's look too: its screens redraw
+	-- you straight away (the server keeps life.r6 the same)
+	if Theme.isHunter() then
+		task.spawn(function()
+			local ok, Creator = pcall(function()
+				return require(UI:WaitForChild("R6Creator", 5)) :: any
+			end)
+			if ok and type(Creator) == "table" then
+				Creator.onSaved = function(look: any)
+					local life = state.life
+					if life and life.appearance then
+						life.appearance.r6 = look
+						hud:setLife(life)
+						side:setLife(life)
+					end
+				end
+			end
+		end)
+	end
+
+	-- (BitLeveling) the NEW LIFE creator's R6 look: the one the server keeps for you, and a haircut
+	-- fetched so the stage can draw it
+	function actions.r6Get(): any
+		return call("r6Get")
+	end
+	function actions.r6Hair(id: number): any
+		return call("r6Hair", { id = id })
+	end
+
 	function actions.newLife(originId: string, first: string, district: string?, look: any?, choices: any?)
 		local res = call("newLife", {
 			origin = originId,
@@ -2155,6 +2197,8 @@ function App.start()
 			style = choices and choices.style,
 			alloc = choices and choices.alloc,
 			era = choices and choices.era,
+			-- (BitLeveling) the R6 look picked in the creator: the one you walk the city in
+			r6 = choices and choices.r6,
 			mode = state.mode,
 			difficulty = state.difficulty,
 			confirm = state.life ~= nil and state.life.alive == true,
@@ -2284,6 +2328,7 @@ function App.start()
 			style = choices and choices.style,
 			alloc = choices and choices.alloc,
 			era = choices and choices.era,
+			r6 = choices and choices.r6,
 			mode = state.mode,
 			confirm = true,
 		})

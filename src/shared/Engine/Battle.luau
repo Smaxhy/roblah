@@ -1092,7 +1092,7 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 			targeted = b.target == "all" or b.target == a.key,
 			me = false,
 			ally = true,
-			appearance = if rel then { look = rel.look, age = rel.age, form = "human" } else nil,
+			appearance = if rel then { look = rel.look, age = rel.age, form = "human", person = if Party.enabled(sim) and rel.userId == nil then Party.lookOf(sim, hostLife, rel) else nil } else nil,
 		}
 		table.insert(allies, entry)
 		table.insert(fighters, entry)

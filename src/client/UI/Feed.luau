@@ -58,7 +58,7 @@ function Feed.thread(thread: any)
 	local def = Feed.THREADS[kind or "life"] or Feed.THREADS.life
 	local label = (if Theme.isHunter() then HUNTER_THREADS[kind or "life"] else nil) or def.label
 	if type(thread) == "table" and thread.label and thread.label ~= "" then
-		label = def.label .. " · " .. thread.label
+		label = label .. " · " .. thread.label
 	end
 	return { kind = kind or "life", label = label, color = def.color, emblem = def.emblem }
 end

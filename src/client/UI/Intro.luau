@@ -912,8 +912,8 @@ function Intro.menu(ctx, parent: Instance, opts)
 			end
 		end
 		local left = if wide then 80 else 70
-		Kit.text({ Text = "THE CITY STORE", FontFace = F.display, TextSize = if wide then 24 else 20, TextColor3 = GOLD, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(left, if wide then 16 else 12), Size = UDim2.new(1, -left - 150, 0, 26), ZIndex = 4, Parent = banner })
-		Kit.text({ Text = "Wing VIP, Lunacy with free bonuses, new looks for every life.", FontFace = F.serifItalic, TextSize = if wide then 14 else 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(left, if wide then 46 else 38), Size = UDim2.new(1, -left - 150, 0, 36), ZIndex = 4, Parent = banner })
+		Kit.text({ Text = if Theme.isHunter() then "THE STORE" else "THE CITY STORE", FontFace = F.display, TextSize = if wide then 24 else 20, TextColor3 = GOLD, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(left, if wide then 16 else 12), Size = UDim2.new(1, -left - 150, 0, 26), ZIndex = 4, Parent = banner })
+		Kit.text({ Text = if Theme.isHunter() then string.format("VIP, %s with free bonuses, new looks for every life.", (info.meta and info.meta.premiumName) or "Crystals") else "Wing VIP, Lunacy with free bonuses, new looks for every life.", FontFace = F.serifItalic, TextSize = if wide then 14 else 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(left, if wide then 46 else 38), Size = UDim2.new(1, -left - 150, 0, 36), ZIndex = 4, Parent = banner })
 		Kit.button({ name = "StartStoreOpen", text = "Open the store", style = "primary", size = UDim2.new(0, 136, 0, 40), position = UDim2.new(1, -12, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 14, zIndex = 4, parent = banner, onClick = function()
 			ctx.actions.openStore()
 		end })
@@ -943,7 +943,7 @@ function Intro.menu(ctx, parent: Instance, opts)
 	if diffs and diffs.list and #diffs.list > 0 then
 		local state = ctx.state
 		state.difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default
-		Kit.caps({ Text = "How hard is the City?", FontFace = F.display, TextSize = 14, TextColor3 = C.accentHi, LayoutOrder = nextOrder(), ZIndex = 3, Parent = colA })
+		Kit.caps({ Text = if Theme.isHunter() then "How hard is this life?" else "How hard is the City?", FontFace = F.display, TextSize = 14, TextColor3 = C.accentHi, LayoutOrder = nextOrder(), ZIndex = 3, Parent = colA })
 		local row = new("Frame", {
 			Name = "Difficulty",
 			BackgroundTransparency = 1,

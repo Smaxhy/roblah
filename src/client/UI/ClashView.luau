@@ -940,16 +940,20 @@ function ClashView.check(ctx, layer: Instance, clash)
 		em += if c == " " then 0.3 elseif string.match(c, "[%u%d]") then 0.74 else 0.52
 	end
 	local dy = if em * 12 > room then 14 else 0
+	-- (a game whose fights are fought in the world, BitLeveling: one power bar, you against them,
+	-- and the result; no coins, no numbers)
+	local plainCheck = ctx.info and ctx.info.plainFights
+	local cardH = if plainCheck then 186 else 214
 	local card = Kit.panel({
 		Name = "Check",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.new(1, -32, 0, 214 + dy),
+		Size = UDim2.new(1, -32, 0, cardH + dy),
 		AutomaticSize = Enum.AutomaticSize.None,
 		ClipsDescendants = true,
 		ZIndex = Z,
 		Parent = layer,
-	}, { new("UISizeConstraint", { MaxSize = Vector2.new(440, 214 + dy) }) }, color)
+	}, { new("UISizeConstraint", { MaxSize = Vector2.new(440, cardH + dy) }) }, color)
 
 	-- the head: the stat's mark on a tile of its color, what was tested, against what
 	local head = new("Frame", { Name = "Head", BackgroundColor3 = color, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52 + dy), ZIndex = Z, Parent = card })
@@ -959,8 +963,22 @@ function ClashView.check(ctx, layer: Instance, clash)
 	icon.Position = UDim2.fromScale(0.5, 0.5)
 	icon.ZIndex = Z + 1
 	icon.Parent = tile
-	Kit.caps({ Text = if clash.fight then "Fight  ·  " .. statName else statName .. " check", FontFace = F.display, TextSize = 19, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), Position = UDim2.fromOffset(54, 8), Size = UDim2.new(1, -66, 0, 22), ZIndex = Z, Parent = head })
+	Kit.caps({ Text = if clash.fight then (if plainCheck then "Fight" else "Fight  ·  " .. statName) else statName .. " check", FontFace = F.display, TextSize = 19, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), Position = UDim2.fromOffset(54, 8), Size = UDim2.new(1, -66, 0, 22), ZIndex = Z, Parent = head })
 	Kit.caps({ Text = against, FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(54, 30), Size = UDim2.new(1, -66, 0, 16 + dy), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = Z, Parent = head })
+
+	-- (plain) the power bar: your share of the power in the round that decided it, filling from
+	-- the middle; a line under it says how it went
+	local meter: any = nil
+	if plainCheck then
+		local box = new("Frame", { Name = "Power", BackgroundTransparency = 1, Position = UDim2.fromOffset(16, 64 + dy), Size = UDim2.new(1, -32, 0, 68), ZIndex = Z, Parent = card })
+		Kit.caps({ Text = "You", FontFace = F.display, TextSize = 13, TextColor3 = C.text, Size = UDim2.new(0.5, 0, 0, 16), ZIndex = Z, Parent = box })
+		Kit.caps({ Text = if clash.fight then "Them" else "The task", FontFace = F.display, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.5, 0, 0, 16), ZIndex = Z, Parent = box })
+		local track = new("Frame", { Name = "Track", BackgroundColor3 = C.crimson:Lerp(C.panelLo, 0.45), BorderSizePixel = 0, Position = UDim2.fromOffset(0, 22), Size = UDim2.new(1, 0, 0, 18), ZIndex = Z, Parent = box }, { Kit.round(), Kit.stroke(C.strokeHi, 1, 0.4) })
+		local fill = new("Frame", { Name = "Fill", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.fromScale(0.5, 1), ZIndex = Z + 1, Parent = track }, { Kit.round() })
+		new("Frame", { Name = "Middle", BackgroundColor3 = C.text, BackgroundTransparency = 0.3, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, -3), Size = UDim2.new(0, 2, 1, 6), ZIndex = Z + 2, Parent = track })
+		local line = Kit.caps({ Name = "Line", Text = "", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 48), Size = UDim2.new(1, 0, 0, 18), ZIndex = Z, Parent = box })
+		meter = { fill = fill, line = line }
+	end
 
 	-- the two sides: coins over a total
 	local function side(right: boolean, label: string)
@@ -989,9 +1007,12 @@ function ClashView.check(ctx, layer: Instance, clash)
 		})
 		return coins, power
 	end
-	local pCoins, pPower = side(false, "You")
-	local fCoins, fPower = side(true, "Against")
-	new("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 116 + dy), Size = UDim2.fromOffset(60, 30), Text = "VS", FontFace = F.display, TextSize = 14, TextColor3 = C.faint, ZIndex = Z, Parent = card })
+	local pCoins, pPower, fCoins, fPower
+	if not plainCheck then
+		pCoins, pPower = side(false, "You")
+		fCoins, fPower = side(true, "Against")
+		new("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 116 + dy), Size = UDim2.fromOffset(60, 30), Text = "VS", FontFace = F.display, TextSize = 14, TextColor3 = C.faint, ZIndex = Z, Parent = card })
+	end
 
 	-- the band: how it went
 	local band = new("Frame", { Name = "Band", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 44), ZIndex = Z, Parent = card })
@@ -1021,7 +1042,6 @@ function ClashView.check(ctx, layer: Instance, clash)
 		end
 	end)
 
-	local plainCheck = ctx.info and ctx.info.plainFights
 	local function coin(parent: Instance, heads: boolean, order: number)
 		local c = new("TextLabel", {
 			Size = if plainCheck then UDim2.fromOffset(16, 16) else UDim2.fromOffset(26, 26),
@@ -1040,8 +1060,37 @@ function ClashView.check(ctx, layer: Instance, clash)
 	end
 
 	task.spawn(function()
-		-- the round that decided it: the coins land one at a time, then the totals
 		local last = clash.rounds and clash.rounds[#clash.rounds]
+		local won = clash.won == true
+		if meter then
+			-- (plain) the bar swings to your share of the power, then the result
+			local p = tonumber(last and last.pPower) or 0
+			local f = tonumber(last and last.fPower) or 0
+			local share = if p + f > 0 then p / (p + f) else (if won then 0.65 else 0.35)
+			-- (a win always shows past the middle, a loss short of it)
+			share = if won then math.clamp(share, 0.55, 0.95) else math.clamp(share, 0.05, 0.45)
+			ctx.sound("coin")
+			Kit.tween(meter.fill, 0.45, { Size = UDim2.fromScale(share, 1) }, Enum.EasingStyle.Quart)
+			task.wait(0.5)
+			if isClosed then
+				return
+			end
+			local near = math.abs(share - 0.5) < 0.08
+			meter.line.Text = if won then (if near then "Just enough" elseif clash.fight then "You were stronger" else "You had it") else (if near then "So close" elseif clash.fight then "They were stronger" else "Not this time")
+			local tone = if won then C.good else C.crimsonHi
+			band.BackgroundColor3 = tone
+			band.BackgroundTransparency = 0.78
+			new("Frame", { BackgroundColor3 = tone, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 2), ZIndex = Z + 1, Parent = band })
+			result.Text = if clash.fight then (if won then "YOU WON" else "YOU LOST") else (if won then "SUCCESS" else "FAILED")
+			result.TextColor3 = tone:Lerp(Color3.new(1, 1, 1), 0.25)
+			local rsc = new("UIScale", { Scale = 1.5, Parent = result })
+			Kit.tween(rsc, 0.22, { Scale = 1 }, Enum.EasingStyle.Back)
+			ctx.sound(if won then "win" else "lose")
+			task.wait(1.25)
+			close()
+			return
+		end
+		-- the round that decided it: the coins land one at a time, then the totals
 		local pFlips: { boolean } = (last and last.p) or {}
 		local fFlips: { boolean } = (last and last.f) or {}
 		for i = 1, math.max(#pFlips, #fFlips) do
@@ -1063,7 +1112,6 @@ function ClashView.check(ctx, layer: Instance, clash)
 		task.wait(0.12)
 		pPower.Text = if last and last.pPower then tostring(last.pPower) else ""
 		fPower.Text = if last and last.fPower then tostring(last.fPower) else ""
-		local won = clash.won == true
 		pPower.TextColor3 = if won then C.good else C.sub
 		fPower.TextColor3 = if won then C.sub else C.crimsonHi
 		task.wait(0.22)

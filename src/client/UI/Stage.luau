@@ -52,6 +52,7 @@ local Vfx = require(script.Parent.Vfx)
 local Format = require(script.Parent.Format)
 -- (v0.18) the real 3D stage and its effects; a scene falls back to its ViewportFrame without them
 local World3D = require(script.Parent.World3D)
+local RigView = require(script.Parent.RigView)
 local Fx3D = require(script.Parent.Fx3D)
 
 local Engine = ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine")
@@ -727,6 +728,73 @@ local function classify(spec, torso)
 	return "body"
 end
 
+-- (BitLeveling) a person on the stage as the R6 rig they are everywhere else (UI/RigView): a
+-- copy of their rig, each part moved by the limb it hangs from (what's welded to an arm swings
+-- with it), the joints taken out (the stage moves every part itself)
+local R6_LIMBS = { ["Left Arm"] = "armL", ["Right Arm"] = "armR", ["Left Leg"] = "legL", ["Right Leg"] = "legR" }
+local function rigActor(self, model: Model, info: any)
+	local links: { [any]: { any } } = {}
+	local function link(a: any, b: any)
+		if a and b then
+			links[a] = links[a] or {}
+			links[b] = links[b] or {}
+			table.insert(links[a], b)
+			table.insert(links[b], a)
+		end
+	end
+	for _, j in model:GetDescendants() do
+		if j:IsA("WeldConstraint") then
+			link(j.Part0, j.Part1)
+		elseif j:IsA("JointInstance") and not j:IsA("Motor6D") then
+			link((j :: any).Part0, (j :: any).Part1)
+		end
+	end
+	local groupOf: { [any]: string } = {}
+	for name, g in R6_LIMBS do
+		local limb = model:FindFirstChild(name)
+		if limb then
+			groupOf[limb] = g
+			local queue = { limb }
+			while #queue > 0 do
+				local p = table.remove(queue)
+				for _, q in links[p] or {} do
+					-- (the torso and the head are the body's, whatever is welded across)
+					if groupOf[q] == nil and q:IsA("BasePart") and q.Name ~= "Torso" and q.Name ~= "Head" and q.Name ~= "HumanoidRootPart" then
+						groupOf[q] = g
+						table.insert(queue, q)
+					end
+				end
+			end
+		end
+	end
+	for _, j in model:GetDescendants() do
+		if j:IsA("JointInstance") or j:IsA("WeldConstraint") or j:IsA("Humanoid") then
+			j:Destroy()
+		end
+	end
+	for _, p in model:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+			table.insert(self.parts, { part = p, base = p.CFrame, group = groupOf[p] or "body" })
+		end
+	end
+	local k = info.scale or 1
+	self.height = info.height
+	self.headY = info.headY
+	self.hipY = 2 * k
+	local joints = {
+		legL = Vector3.new(-0.5 * k, 2 * k, 0),
+		legR = Vector3.new(0.5 * k, 2 * k, 0),
+		armL = Vector3.new(-1.5 * k, 3.5 * k, 0),
+		armR = Vector3.new(1.5 * k, 3.5 * k, 0),
+	}
+	for g, v in joints do
+		self.pivot[g] = CFrame.new(v)
+		self.pivotInv[g] = CFrame.new(-v)
+	end
+	return self
+end
+
 local function newActor(ctx, world: Instance, who)
 	local self = setmetatable({}, Actor)
 	self.parts = {}
@@ -748,6 +816,16 @@ local function newActor(ctx, world: Instance, who)
 	self.hurtT = nil
 	self.name = who.name
 	self.creature = who.creature ~= nil
+	if who.appearance and not who.dummy and not who.creature and RigView.on() then
+		local ok, rig, rinfo = pcall(RigView.model, who.appearance)
+		if ok and rig then
+			rig.Name = who.name or "Actor"
+			self.model = rig
+			rigActor(self, rig, rinfo)
+			rig.Parent = world
+			return self
+		end
+	end
 	local model = new("Model", { Name = who.name or "Actor", Parent = world })
 	self.model = model
 	local specs, info

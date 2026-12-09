@@ -235,6 +235,7 @@ function Systems.interactions(roles: any): any
 		},
 		teach = {
 			name = "Teach them something",
+			short = "Teach", -- (the people list's quick button)
 			desc = "Teaching sharpens you too.",
 			kinds = { "child", "sibling" },
 			relMinAge = 5,

@@ -92,6 +92,10 @@ local function badge(parent: Instance, text: string, color: Color3, order: numbe
 end
 
 -- the pack's stats (info.stats.order), then Sanity, money, age and renown
+-- the City pack's own statuses and its coin clash: BitLeveling's fights have none of them, so its
+-- mod menu doesn't offer to preview them
+local CITY_ONLY_FX = { Tremor = true, Rupture = true, Sinking = true, Poise = true, Charge = true, Clash = true }
+
 local function statKeys(ctx): { string }
 	local out = {}
 	for _, key in (ctx.info and ctx.info.stats and ctx.info.stats.order) or { "fortitude", "prudence", "temperance", "justice" } do
@@ -382,13 +386,32 @@ function AdminMenu.open(ctx, layer: Instance)
 
 		-- ── Codes ──
 		if tab == "Codes" then
+			-- (the pack's own words for its two currencies: the server reads them as the store's keys)
+			local premium = (ctx.info and ctx.info.lunacy) or "Lunacy"
+			local glow = (ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
+			local pKey = string.lower((string.gsub(premium, "%s", "")))
+			local gKey = string.lower((string.gsub(glow, "%s", "")))
+			-- a grant as Config writes it ("lunacy:60") -> in this pack's words ("crystals:60")
+			local function grantWords(g: string): string
+				local kind, rest = string.match(g, "^(%a+)(:.*)$")
+				if kind == "lunacy" then
+					return pKey .. rest
+				elseif kind == "light" then
+					return gKey .. rest
+				end
+				return g
+			end
 			sectionTitle(content, "Live codes (players type them in the store)", nextOrder())
 			if #(state.codes or {}) == 0 then
 				Kit.text({ Text = "No codes yet.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 			end
 			for _, c in state.codes or {} do
 				local line = row(content, nextOrder())
-				Kit.text({ Text = string.format("<b>%s</b>  ·  %s%s%s", Format.escape(c.code), Format.escape(table.concat(c.grants or {}, ", ")), if c.builtIn then "  ·  in Config" else "", if c.expires then "  ·  expires " .. os.date("%Y-%m-%d", c.expires) else ""), FontFace = F.ui, TextSize = 13, TextColor3 = C.text, Size = UDim2.new(0.7, 0, 0, 30), ZIndex = 2, Parent = line })
+				local words = {}
+				for _, g in c.grants or {} do
+					table.insert(words, if type(g) == "string" then grantWords(g) else tostring(g))
+				end
+				Kit.text({ Text = string.format("<b>%s</b>  ·  %s%s%s", Format.escape(c.code), Format.escape(table.concat(words, ", ")), if c.builtIn then "  ·  in Config" else "", if c.expires then "  ·  expires " .. os.date("%Y-%m-%d", c.expires) else ""), FontFace = F.ui, TextSize = 13, TextColor3 = C.text, Size = UDim2.new(0.7, 0, 0, 30), ZIndex = 2, Parent = line })
 				if not c.builtIn then
 					chip(line, "RemoveCode_" .. c.code, "Remove", "danger", 2, function()
 						call({ op = "codeRemove", code = c.code })
@@ -397,13 +420,11 @@ function AdminMenu.open(ctx, layer: Instance)
 			end
 			sectionTitle(content, "Make a code", nextOrder())
 			local codeBox = textBox(content, nextOrder(), "The code (3-24 letters/numbers), e.g. SUMMER")
-			local grantsBox = textBox(content, nextOrder(), "What it gives: lunacy:100, light:5, rolls:3, boost:heal, outfit:color_coat")
+			local grantsBox = textBox(content, nextOrder(), "What it gives: " .. pKey .. ":100, " .. gKey .. ":5, rolls:3, boost:heal")
 			local noteBox = textBox(content, nextOrder(), "Message when it's redeemed (optional)")
 			local daysBox = textBox(content, nextOrder(), "Days until it expires (empty = never)")
 			local presets = row(content, nextOrder())
-			local premium = (ctx.info and ctx.info.lunacy) or "Lunacy"
-			local glow = (ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
-			for i, p in { { "100 " .. premium, "lunacy:100" }, { "500 " .. premium, "lunacy:500" }, { "10 " .. glow, "light:10" }, { "5 rolls", "rolls:5" }, { "Second Wind", "boost:heal" } } do
+			for i, p in { { "100 " .. premium, pKey .. ":100" }, { "500 " .. premium, pKey .. ":500" }, { "10 " .. glow, gKey .. ":10" }, { "5 rolls", "rolls:5" }, { "Second Wind", "boost:heal" } } do
 				chip(presets, "Preset_" .. i, p[1], "secondary", i, function()
 					grantsBox.Text = if grantsBox.Text == "" then p[2] else grantsBox.Text .. ", " .. p[2]
 				end)
@@ -465,6 +486,9 @@ function AdminMenu.open(ctx, layer: Instance)
 				{ "Big shake", function(ar) ar.w:shake("huge") end },
 			}
 			for i, e in list3 do
+				if Theme.isHunter() and CITY_ONLY_FX[e[1]] then
+					continue
+				end
 				chip(fx3, "Fx3_" .. i, e[1], "secondary", i, function()
 					preview3D(e[1], e[2])
 				end)
@@ -486,10 +510,13 @@ function AdminMenu.open(ctx, layer: Instance)
 				{ "Heal", function() Vfx.heal(screen, at) end },
 				{ "Guard", function() Vfx.guard(screen, at) end },
 				{ "Damage number", function() Vfx.number(screen, at, "128", C.accentHi, true) end },
-				{ "Banner", function() Vfx.banner(screen, "Phase 2", "The lantern opens its shutter.", C.crimsonHi) end },
+				{ "Banner", function() Vfx.banner(screen, "Phase 2", if Theme.isHunter() then "The boss gets serious." else "The lantern opens its shutter.", C.crimsonHi) end },
 				{ "Confetti", function() Vfx.confetti(screen) end },
 			}
 			for i, e in list do
+				if Theme.isHunter() and CITY_ONLY_FX[e[1]] then
+					continue
+				end
 				chip(fx, "Fx_" .. i, e[1], "secondary", i, e[2])
 			end
 			return
@@ -748,7 +775,9 @@ function AdminMenu.open(ctx, layer: Instance)
 				local line = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 				local current = if key == "sanity" then life.sanity elseif key == "money" then life.money elseif key == "age" then life.age elseif key == "renown" then life.renown else life.stats[key]
 				local cap = life.caps and life.caps[key]
-				Kit.caps({ Text = key .. "  (" .. tostring(current) .. (if cap then " / " .. tostring(cap) else "") .. ")", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, Size = UDim2.new(0.4, 0, 1, 0), ZIndex = 2, Parent = line })
+				local def = ctx.info and ctx.info.stats and ctx.info.stats.defs and ctx.info.stats.defs[key]
+				local label = if def and type(def.name) == "string" then def.name else key
+				Kit.caps({ Text = label .. "  (" .. tostring(current) .. (if cap then " / " .. tostring(cap) else "") .. ")", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, Size = UDim2.new(0.4, 0, 1, 0), ZIndex = 2, Parent = line })
 				local box = textBox(line, 0, "value", UDim.new(0.24, 0))
 				box.Position = UDim2.fromScale(0.4, 0)
 				Kit.button({ name = "Set_" .. key, text = "Set", style = "secondary", size = UDim2.new(0.16, -4, 1, 0), position = UDim2.new(0.64, 4, 0, 0), textSize = 13, zIndex = 2, onClick = function()
@@ -771,7 +800,7 @@ function AdminMenu.open(ctx, layer: Instance)
 				onTarget({ op = "style", id = item.id, mastery = tonumber(masteryBox.Text) })
 			end)
 			if cat.forms and #cat.forms > 0 then
-				sectionTitle(content, "What they are (human, E.G.O, Bloodfiend...)", nextOrder())
+				sectionTitle(content, if Theme.isHunter() then "Hunter rank" else "What they are (human, E.G.O, Bloodfiend...)", nextOrder())
 				pickList(content, nextOrder(), cat.forms, "Search forms", function(item)
 					onTarget({ op = "form", id = item.id })
 				end, nil, life.form)
@@ -798,7 +827,7 @@ function AdminMenu.open(ctx, layer: Instance)
 				onTarget({ op = "rep", id = item.id, value = tonumber(repBox.Text) })
 			end)
 			sectionTitle(content, "Flags", nextOrder())
-			local flagBox = textBox(content, nextOrder(), "A flag id, e.g. color_fixer")
+			local flagBox = textBox(content, nextOrder(), if Theme.isHunter() then "A flag id, e.g. class_fighter" else "A flag id, e.g. color_fixer")
 			local flagRow = row(content, nextOrder())
 			chip(flagRow, "FlagOn", "Set", "secondary", 1, function()
 				onTarget({ op = "flag", id = flagBox.Text })
