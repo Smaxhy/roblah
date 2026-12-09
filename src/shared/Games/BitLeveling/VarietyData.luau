@@ -570,7 +570,7 @@ D.TWISTS = {
 		grown = { "A Letter from {vwCity}", "A friend in {vwCity} writes that there's work for everyone.", {
 			{ "Think about it", { intelligence = 1, log = "You kept the letter in a drawer, just in case." } },
 			{ "Write back with news", { charisma = 1, log = "Two long letters a year, after that." } } } } },
-	{ id = "feud", slot = "guilds", gate = true, guild = "war", name = "Guild Feud", text = "{vwGuildA} and {vwGuildB} feud for years.",
+	{ id = "feud", slot = "guilds", gate = true, guild = "war", name = "{vwGuildA} vs {vwGuildB}", text = "{vwGuildA} and {vwGuildB} feud for years.",
 		news = { "{vwGuildA} and {vwGuildB} clash over Gate rights again.", "{vwGuildB} outbids {vwGuildA} for a big Gate." },
 		kid = { "Two Logos", "Kids at school wear {vwGuildA} shirts or {vwGuildB} shirts. You have to pick.", {
 			{ "Pick {vwGuildA}", { charisma = 1, log = "Team {vwGuildA}. Loudly." } },
@@ -578,7 +578,7 @@ D.TWISTS = {
 		grown = { "The Feud", "{vwGuildA} and {vwGuildB} bid for the same Gates all year. The news loves it.", {
 			{ "Follow the story", { intelligence = 1, log = "You learned a lot about guilds." } },
 			{ "Ignore it", { sanity = 1, log = "Guild news, every night. You switched it off." } } } } },
-	{ id = "rising", slot = "guilds", gate = true, guild = "rise", name = "A Rising Guild", text = "{vwGuild} rises fast in this world.",
+	{ id = "rising", slot = "guilds", gate = true, guild = "rise", name = "{vwGuild} Rising", text = "{vwGuild} rises fast in this world.",
 		news = { "{vwGuild} signs its biggest raid deal yet.", "{vwGuild} opens three new offices." },
 		kid = { "The Poster", "{vwGuild}'s poster is on every bus stop.", {
 			{ "Take one home", { luck = 1, log = "It hung over your bed for years." } },
@@ -586,7 +586,7 @@ D.TWISTS = {
 		grown = { "Rising Fast", "{vwGuild} opens a new office near you.", {
 			{ "Go to the open day", { charisma = 1, log = "Free pens and a long talk about raids." } },
 			{ "Read about them", { intelligence = 1, log = "Fast, careful, and hiring." } } } } },
-	{ id = "falling", slot = "guilds", gate = true, guild = "fall", name = "A Falling Guild", text = "{vwGuild} has hard years ahead.",
+	{ id = "falling", slot = "guilds", gate = true, guild = "fall", name = "{vwGuild} Falling", text = "{vwGuild} has hard years ahead.",
 		news = { "{vwGuild} loses another big contract.", "{vwGuild} sells its old training hall." },
 		kid = { "Empty Office", "{vwGuild}'s big office is half empty now. The sign is missing a letter.", {
 			{ "Wonder why", { intelligence = 1, log = "Guilds rise and fall, your family said." } },

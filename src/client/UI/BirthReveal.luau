@@ -3,8 +3,10 @@
 		local release = BirthReveal.play(ctx, layer, life)   -- yields; a tap hurries it
 		release()                                            -- fades the black away
 	Four reels spin and stop, one after another, each with its own sound: your family, your
-	District, your side of the wall, and your talent. Then your name, and the Canto card.
-	`life` is the life view (origin, district, side, talent, first, last, year).
+	District, your side of the wall, and your talent. Then (a pack with a variety: life.reveal)
+	how this life begins, and THIS WORLD: the three ways its world leans. Then your name, and
+	the Canto card.
+	`life` is the life view (origin, district, side, talent, first, last, year, reveal).
 ]]
 
 local Theme = require(script.Parent.Theme)
@@ -208,7 +210,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			sub.FontFace = F.uiMedium
 			sub.TextTruncate = Enum.TextTruncate.AtEnd
 		end
-		return { cap = cap, value = value, sub = sub, line = line, edge = edge }
+		return { frame = row, cap = cap, value = value, sub = sub, line = line, edge = edge }
 	end
 
 	-- spin a reel through `pool`, slowing down, and land on `final`
@@ -216,7 +218,8 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		Kit.tween(row.cap, 0.2, { TextTransparency = 0 })
 		Kit.tween(row.line, 0.5, { Size = UDim2.new(1, 0, 0, 1) }, Enum.EasingStyle.Quart)
 		if not hurry and #pool > 0 then
-			local steps = 14
+			-- (quick: a life has more to reveal now, and the first minute should move)
+			local steps = 8
 			for i = 1, steps do
 				if hurry then
 					break
@@ -224,9 +227,9 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 				row.value.Text = string.upper(pool[(i % #pool) + 1])
 				row.value.TextColor3 = C.faint
 				if i % 2 == 0 then
-					sfx("coin", { volume = 0.35, pitch = 0.9 + i * 0.02 })
+					sfx("coin", { volume = 0.35, pitch = 0.9 + i * 0.03 })
 				end
-				task.wait(0.035 + (i / steps) ^ 2 * 0.12)
+				task.wait(0.03 + (i / steps) ^ 2 * 0.12)
 			end
 		end
 		row.value.Text = string.upper(final)
@@ -239,7 +242,7 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		Kit.tween(scale, 0.25, { Scale = 1 }, Enum.EasingStyle.Back)
 		sfx(landSound)
 		if not hurry then
-			task.wait(0.35)
+			task.wait(0.3)
 		end
 	end
 
@@ -315,6 +318,54 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 			table.insert(pool, string.upper(a.name))
 		end
 		spin(row, pool, table.concat(parts, if hunter then " · " else "  ·  "), C.text, "resonance", if talent and talent.resonance and not hunter then "Your talent answers to one of them." else nil)
+	end
+
+	-- (a life of its own: life.reveal, Games/BitLeveling/Variety.luau) how this life begins,
+	-- and how its world leans
+	local reveal = life.reveal
+	if type(reveal) == "table" and type(reveal.beginning) == "table" then
+		local row = reelRow(7, "BEGINNING")
+		-- (a long beginning shrinks to fit its card)
+		row.value.TextScaled = true
+		row.value.TextTruncate = Enum.TextTruncate.None
+		new("UITextSizeConstraint", { MaxTextSize = if wide then 30 else 26, MinTextSize = 14, Parent = row.value })
+		spin(row, if type(reveal.pool) == "table" then reveal.pool else {}, reveal.beginning.name or "?", C.accentHi, "parry", reveal.beginning.sub)
+	end
+	if type(reveal) == "table" and type(reveal.twists) == "table" and #reveal.twists > 0 then
+		local row = reelRow(8, "THIS WORLD")
+		row.value.Visible = false
+		row.sub.Visible = false
+		if not wide then
+			row.frame.Size = UDim2.new(1, 0, 0, if hunter then 22 + 18 * math.min(3, #reveal.twists) + 14 else 76)
+		end
+		Kit.tween(row.cap, 0.2, { TextTransparency = 0 })
+		Kit.tween(row.line, 0.5, { Size = UDim2.new(1, 0, 0, 1) }, Enum.EasingStyle.Quart)
+		if row.edge then
+			Kit.tween(row.edge, 0.25, { BackgroundColor3 = C.accentHi })
+		end
+		for i = 1, math.min(3, #reveal.twists) do
+			local t = reveal.twists[i]
+			local l = new("TextLabel", {
+				Name = "Twist" .. i,
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(0, (if hunter then 17 else 16) + (i - 1) * (if wide then 16 else 18)),
+				Size = UDim2.new(1, 0, 0, 16),
+				Text = Format.escape(tostring(t.name or "")),
+				FontFace = if hunter then F.uiMedium else F.serif,
+				-- (a long one, two guilds' names, shrinks to fit)
+				TextScaled = true,
+				TextColor3 = C.text,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextTransparency = 1,
+				ZIndex = 52,
+				Parent = row.frame,
+			}, { new("UITextSizeConstraint", { MaxTextSize = if wide then 14 else 15, MinTextSize = 10 }) })
+			Kit.tween(l, 0.25, { TextTransparency = 0 })
+			sfx("click", { volume = 0.5, pitch = 1 + i * 0.08 })
+			if not hurry then
+				task.wait(0.15)
+			end
+		end
 	end
 
 	-- the name, last (Hunter style: a card of its own under the reels, the name set heavy)

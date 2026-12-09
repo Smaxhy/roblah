@@ -928,6 +928,14 @@ function Variety.install(pack: any): any
 		if life.bornEra and ERA_SHORT[life.bornEra] then
 			out.era = { id = life.bornEra, name = ERA_SHORT[life.bornEra], year = life.bornYear }
 		end
+		-- (the reel flickers through some beginnings before it lands: only while it's shown)
+		if (life.age or 0) == 0 then
+			out.pool = {}
+			for i = 1, 8 do
+				local other = D.BEGINNINGS[(djb(tostring(life.id)) + i * 7) % #D.BEGINNINGS + 1]
+				table.insert(out.pool, other.name)
+			end
+		end
 		return out
 	end
 
