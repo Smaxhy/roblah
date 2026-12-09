@@ -487,8 +487,8 @@ twice.
 no Studio import, and it is how the game runs until the meshes are published.
 
 - **What ships in the place.** `tools/blender/run.sh pack_kit.py` packs `out/kit_mesh.json` and
-  `out/world_mesh.json.gz` into `src/shared/Hunter/KitPack`: 14 generated Luau modules, 2.57 MB
-  for 723 meshes. Each mesh stores:
+  `out/world_mesh.json.gz` into `src/shared/Hunter/KitPack`: 15 generated Luau modules, 2.81 MB
+  for 761 meshes. Each mesh stores:
   - positions at 16 bits, normals at 8;
   - the world's UVs, worked out again from world.py's tile rule, or stored where they can't be;
   - the cloth's bone weights;

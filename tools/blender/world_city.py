@@ -896,3 +896,126 @@ def scoreboard_frame():
     cap = box(w + 0.6, 0.5, 1.6, 0, h / 2 + 0.25, -0.4, r=0.1)
     grilles = merge(*[box(0.08, h - 2.4, 0.05, s * (w / 2 - 0.35), 0, -0.86) for s in (-1, 1)])
     return [("self", merge(ring_, back, cap)), ("black", grilles, "grilles")]
+
+
+from kit import cone  # noqa: E402  (a cone along an axis)
+from world_geo import remap  # noqa: E402
+
+
+# ── a street after a Dungeon Break (server/HunterLive/Events: E.wreck) and a shop shut against it
+# (Map.closeShops): scorch marks, snapped lamp posts, a wrecked car, the barrier tape, a shutter ──
+@role("scorch_mark", (0.1, 10, 9), smooth=30)
+def scorch_mark():
+    # a burnt blot on the road (the part is a flat cylinder, X up): a ragged edge, soot streaks
+    # flung out from it, the middle a little raised where the tar bubbled
+    n = 40
+    rim = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        r = 4.6 * (1 + 0.16 * math.sin(a * 5 + 0.7) + 0.08 * math.sin(a * 11 + 2.1) + 0.05 * math.sin(a * 17))
+        rim.append((r * math.cos(a), r * math.sin(a)))
+    rows = [[[p[0] * k, h, p[1] * k] for p in rim] for (k, h) in ((1.0, -0.05), (0.98, 0.0), (0.6, 0.03), (0.25, 0.05))]
+    blot = loft(rows, True, True)
+    streaks = []
+    for k in range(7):
+        a = 2 * math.pi * k / 7 + 0.4
+        r0, r1 = 3.6, 5.6 + 0.5 * math.sin(k * 2.3)
+        tri = [(r0 * math.cos(a - 0.12), r0 * math.sin(a - 0.12)), (r1 * math.cos(a), r1 * math.sin(a)), (r0 * math.cos(a + 0.12), r0 * math.sin(a + 0.12))]
+        s = prism(tri, -0.05, 0.0)
+        streaks.append(([[p[0], p[2], p[1]] for p in s[0]], [list(reversed(q)) for q in s[1]]))
+    return [("self", xup(merge(blot, *streaks)))]
+
+
+@role("lamp_stump", (0.6, 3.2, 0.6), smooth=35)
+def lamp_stump():
+    # a lamp post snapped off: its foot and flange bolted down, the shaft torn off in points, two
+    # wires hanging out of it
+    foot = lathe_at([(-1.6, 0.62), (-1.45, 0.62), (-1.35, 0.45), (-1.0, 0.34), (-0.7, 0.3)], 14)
+    shaft = lathe_at([(-0.7, 0.3), (0.9, 0.29)], 12)
+    teeth = merge(*[at(rot(cone(0.13, 0.7 + 0.25 * math.sin(k * 2.1), 5, "y"), "z", 8 * math.sin(k)), 0.24 * math.cos(a), 1.2, 0.24 * math.sin(a)) for k, a in enumerate([2 * math.pi * j / 7 for j in range(7)])])
+    bolts = merge(*[cyl(0.07, 0.12, 0.48 * math.cos(a), -1.36, 0.48 * math.sin(a), seg=6) for a in [math.pi / 4 + math.pi / 2 * k for k in range(4)]])
+    wires = merge(tube([(0.05, 1.1, 0.0), (0.25, 1.6, 0.1), (0.45, 1.4, 0.3), (0.6, 0.9, 0.4)], 0.04, 5), tube([(-0.05, 1.1, 0.05), (-0.2, 1.7, -0.1), (-0.35, 1.5, -0.3)], 0.04, 5))
+    return [("self", merge(foot, shaft, teeth)), ("iron", bolts, "bolts"), ("black", wires, "wires")]
+
+
+@role("lamp_fallen", (0.5, 0.5, 13), smooth=35)
+def lamp_fallen():
+    # the rest of the post lying in the road (along Z): torn at its foot end (-Z), kinked where it
+    # hit, its arm's bracket at the top end (+Z)
+    def at_z(z):
+        bend = 0.18 * max(0.0, 1 - abs(z - 1.5) / 3.0)
+        return 0.0, -bend
+
+    rings = []
+    for i in range(14):
+        z = -6.5 + 13 * i / 13
+        dx, dy = at_z(z)
+        r = 0.25 - 0.04 * (z + 6.5) / 13
+        rings.append([[dx + r * math.cos(a), dy + r * math.sin(a), z] for a in [2 * math.pi * k / 10 for k in range(10)]])
+    pole = loft(rings, False, True)
+    torn = merge(*[at(rot(cone(0.1, 0.45, 5, "y"), "x", -90), 0.18 * math.cos(a), 0.18 * math.sin(a), -6.6) for a in [2 * math.pi * j / 5 for j in range(5)]])
+    collar = ring(0.27, 0.07, 0, 0, 3.0, axis="z", seg=12, sides=4)
+    bracket = merge(box(0.18, 0.7, 0.18, 0, 0.35, 6.1), box(0.14, 0.14, 0.8, 0, 0.7, 5.8))
+    return [("self", merge(pole, torn, collar)), ("iron", bracket, "bracket")]
+
+
+@role("car_wreck", (6.4, 2.2, 13), covers=True, smooth=30)
+def car_wreck():
+    # a wrecked sedan: its body crumpled and its panels dented, the roof pushed in, the windows
+    # dark and broken, the bonnet bent up, a bumper hanging (its cabin and its bonnet, as parts,
+    # stand in for it without the kit: WorldCover)
+    body = blob(6.2, 2.1, 12.8, 0.25, 0.3, 24, 14, amp=0.07, freq=1.4, seed=3.1)
+    body = remap(body, lambda x, y, z: (x * (1 - 0.06 * math.exp(-((z - 2.0) / 1.6) ** 2) * (1 if x > 0 else 0)), y - 0.25 * math.exp(-((z + 4.5) / 1.8) ** 2) * (1 if y > 0 else 0), z))
+    cabin = blob(5.3, 1.25, 6.2, 0.3, 0.35, 16, 10, amp=0.1, freq=1.6, seed=1.7)
+    cabin = remap(cabin, lambda x, y, z: (x, y - 0.35 * math.exp(-((x - 0.8) / 1.6) ** 2 - (z / 2.4) ** 2) * (1 if y > 0 else 0), z))
+    cabin = at(cabin, 0, 1.6, 0.8)
+    roof = at(blob(5.0, 0.22, 5.2, 0.3, 0.3, 12, 6, amp=0.15, freq=1.4, seed=4.2), 0, 2.2, 0.8)
+    bonnet = at(rot(box(5.8, 0.25, 3.4, r=0.1), "x", 24), 0, 1.35, -5.0)
+    bumper = merge(at(rot(box(6.0, 0.5, 0.4, r=0.12), "z", 14), 0.2, -0.55, -6.55), box(6.0, 0.5, 0.4, 0, -0.5, 6.55, r=0.12))
+    lamps = merge(box(1.1, 0.4, 0.2, -2.2, 0.1, -6.45, r=0.05), box(1.1, 0.4, 0.2, 2.2, 0.1, -6.45, r=0.05))
+    return [("self", merge(body, roof, bonnet)), ("window", cabin, "glass"), ("iron", bumper, "bumpers"), ("unlit", lamps, "lamps")]
+
+
+@role("tape_barrier", (0.08, 0.5, 48), smooth=30)
+def tape_barrier():
+    # barrier tape strung between two posts (along Z): sagging, twisting a little, a black chevron
+    # printed every couple of studs
+    n = 48
+    top, bot = [], []
+    for i in range(n + 1):
+        t = i / n
+        z = -24 + 48 * t
+        sag = -0.9 * 4 * t * (1 - t)
+        tw = 0.05 * math.sin(t * math.pi * 6)
+        top.append((z, sag + 0.25, tw))
+        bot.append((z, sag - 0.25, -tw))
+    v, f = [], []
+    for i in range(n + 1):
+        for (z, y, x) in (top[i], bot[i]):
+            v.append([x - 0.03, y, z])
+            v.append([x + 0.03, y, z])
+    for i in range(n):
+        a, b = 4 * i, 4 * (i + 1)
+        f += [[a + 0, b + 0, b + 2, a + 2], [a + 1, a + 3, b + 3, b + 1], [a + 0, a + 1, b + 1, b + 0], [a + 2, b + 2, b + 3, a + 3]]
+    f += [[0, 2, 3, 1], [4 * n, 4 * n + 1, 4 * n + 3, 4 * n + 2]]
+    ribbon = (v, f)
+    marks = []
+    for k in range(20):
+        t = (k + 0.5) / 20
+        z = -24 + 48 * t
+        sag = -0.9 * 4 * t * (1 - t)
+        for s in (-1, 1):
+            marks.append(at(rot(box(0.1, 0.12, 0.9), "x", 35), s * 0.04, sag, z))
+    return [("self", ribbon), ("black", merge(*marks), "chevrons")]
+
+
+@role("shutter_roll", (6.4, 8.2, 0.35), smooth=30)
+def shutter_roll():
+    # a roller shutter pulled down over a shop door: ribbed slats, the guides either side, the
+    # drum's box over it and a bar at its foot with a handle
+    slats = merge(*[box(6.0, 0.34, 0.12, 0, -3.7 + 0.4 * k, 0.0 + (0.04 if k % 2 else 0.0)) for k in range(19)])
+    guides = merge(box(0.22, 8.2, 0.4, -3.1, -0.1, 0.0), box(0.22, 8.2, 0.4, 3.1, -0.1, 0.0))
+    drum = box(6.6, 0.9, 0.7, 0, 3.85, 0.1, r=0.12)
+    foot = box(6.0, 0.28, 0.26, 0, -3.95, -0.02, r=0.06)
+    handle = merge(box(0.9, 0.12, 0.12, 0, -3.7, -0.24), box(0.1, 0.12, 0.22, -0.4, -3.7, -0.14), box(0.1, 0.12, 0.22, 0.4, -3.7, -0.14))
+    return [("self", slats), ("trim", merge(guides, drum, foot), "frame"), ("iron", handle, "handle")]

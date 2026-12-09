@@ -836,7 +836,18 @@ local function undressed(root, mode)
 			continue
 		end
 		local dressed = p:GetAttribute("Dressed")
-		local laid = p.Parent and p.Parent:FindFirstChild(p.Name .. "Mesh")
+		-- (its own mesh: the one welded to it, as MeshLibrary.dress lays it; a boss's look can
+		-- have pieces of one name, one dressed and one drawn as a part on purpose)
+		local laid = nil
+		for _, c in (p.Parent and p.Parent:GetChildren()) or {} do
+			if c:IsA("MeshPart") and c.Name == p.Name .. "Mesh" then
+				local w = c:FindFirstChildOfClass("WeldConstraint")
+				if w == nil or w.Part0 == p then
+					laid = c
+					break
+				end
+			end
+		end
 		local covered = p:GetAttribute("CoveredBy") ~= nil or p:GetAttribute("MeshCover") ~= nil
 		if dressed and not laid and not covered then
 			-- (a piece its builder drew as a part on purpose: BossLooks without the kit)

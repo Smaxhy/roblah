@@ -633,6 +633,21 @@ do
 	end
 	check(w ~= nil and (kinds.rubble or 0) >= 3 and (kinds.scorch or 0) >= 3 and (kinds.lamp or 0) >= 1 and (kinds.car or 0) >= 1 and kinds.tape == 1, string.format("rubble piles (%d), scorch marks (%d), lamp posts snapped (%d), wrecked cars (%d), barrier tape round it", kinds.rubble or 0, kinds.scorch or 0, kinds.lamp or 0, kinds.car or 0))
 	check(parts >= 25 and parts <= 90 and solid == 0 and tagged == parts and parts == w.parts and E.wreckParts() == parts, string.format("built of parts, a sane number (%d; two streets at most at once), none in anyone's way, each tagged with its street", parts))
+	-- (each piece is drawn by the world kit where a client has it: a role of its own, or covered by
+	-- the role of the piece it's part of, a wrecked car's cabin by the car: Hunter/WorldKit)
+	local roled, coveredN, plain = 0, 0, {}
+	for _, d in (w and w.model:GetDescendants()) or {} do
+		if d:IsA("BasePart") then
+			if type(d:GetAttribute("WorldRole")) == "string" then
+				roled += 1
+			elseif d:GetAttribute("WorldCover") == true then
+				coveredN += 1
+			else
+				table.insert(plain, d.Name)
+			end
+		end
+	end
+	check(#plain == 0 and roled > 0 and coveredN > 0, string.format("each piece has the world kit's mesh: %d with a role of their own, %d drawn by the car they're part of", roled, coveredN), table.concat(plain, ", "))
 	-- its Gate goes: the crew comes, and clears it over a few minutes
 	check(w.state == "broken" and E.repair(880000) and w.state == "waiting", "while its Gate stands it stays; when the Gate has gone, the repair crew is on its way")
 	step(W.crewAfter + 2)
@@ -700,6 +715,21 @@ do
 	local down = Map.closeShops(990, shopSite.pos, 200)
 	local both = Map.closeShops(991, shopSite.pos, 100)
 	check(down > 0 and down <= 14 and Map.shutterCount() == down and both == 0, string.format("a Gate crisis: the shops nearest it pull their shutters down (%d of the %d within reach; one part each)", down, near))
+	-- (rolled down, each is the world kit's roller shutter: the plain part that rolled gives way to it)
+	step(2)
+	local rolled, plainShut = 0, 0
+	for _, shop in Map.shops do
+		for _, d in shop.model:GetChildren() do
+			if d:IsA("BasePart") and d.Name == "Shutter" then
+				if d:GetAttribute("WorldRole") == "shutter_roll" then
+					rolled += 1
+				else
+					plainShut += 1
+				end
+			end
+		end
+	end
+	check(rolled == down and plainShut == 0, string.format("once down, each shutter is the world kit's roller shutter (%d of %d)", rolled, down))
 	Map.openShops(990)
 	local still = Map.shutterCount()
 	Map.openShops(991)

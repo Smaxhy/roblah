@@ -900,12 +900,21 @@ end
 -- the heads: a dozen shapes, each with its face, ears, horns, beard
 local HEADS: { [string]: any } = {}
 HEADS.goblin = { size = V(1.2, 1.0, 1.0), deco = function(ctx, h, sz, pal)
+	-- (a gremlin's ears are greater, a bat's, and it grins: the kit's own meshes for both)
+	local gremlin = ctx.d.family == "gremlins"
 	for _, sd in { 1, -1 } do
-		deco(ctx, h, "Ear", V(1.0, 0.16, 0.42), V(sd * 0.86, 0.12, 0.05), pal.skin, nil, nil, A(0, -sd * 15, sd * 18))
+		if gremlin then
+			deco(ctx, h, "Ear", V(1.25, 0.16, 0.6), V(sd * 0.98, 0.18, 0.05), pal.skin, nil, nil, A(0, -sd * 12, sd * 24), roleFor(if sd > 0 then "ear_gremlin_r" else "ear_gremlin_l"))
+		else
+			deco(ctx, h, "Ear", V(1.0, 0.16, 0.42), V(sd * 0.86, 0.12, 0.05), pal.skin, nil, nil, A(0, -sd * 15, sd * 18))
+		end
 	end
 	deco(ctx, h, "Nose", V(0.22, 0.24, 0.55), V(0, -0.05, -0.62), shade(pal.skin, 0.9))
 	eyes(ctx, h, V(0.27, 0.13, -0.5), 0.22)
-	deco(ctx, h, "Mouth", V(0.62, 0.07, 0.05), V(0, -0.3, -0.51), DARK)
+	deco(ctx, h, "Mouth", V(0.62, if gremlin then 0.12 else 0.07, 0.05), V(0, -0.3, -0.51), DARK)
+	if gremlin then
+		deco(ctx, h, "Teeth", V(0.6, 0.16, 0.06), V(0, -0.3, -0.55), rgb(236, 230, 210), nil, nil, nil, roleFor("teeth_gremlin"))
+	end
 end }
 HEADS.kobold = { size = V(0.72, 0.68, 0.8), deco = function(ctx, h, sz, pal)
 	-- a long, flat lizard-dog snout, horns swept back, a fan of frills
@@ -1034,10 +1043,13 @@ end, size = V(1.05, 1.2, 1.1), deco = function(ctx, h, sz, pal)
 	deco(ctx, h, "Ridge", V(0.14, 0.2, sz.Z * 1.04), V(0, sz.Y / 2 + 0.06, 0), shade(ctx.b.metal or ctx.d.c, 0.8), METAL)
 end }
 HEADS.mushroom = { size = V(0.9, 0.75, 0.9), deco = function(ctx, h, sz, pal)
-	local cap = deco(ctx, h, "Cap", V(2.3, 0.8, 2.3), V(0, 0.65, 0.05), ctx.d.a, nil, nil, nil, roleFor("shell_dome"))
+	-- (the kit's cap is a dome, its rim rolled under; the gills under it are a mesh of their own)
+	local cap = deco(ctx, h, "Cap", V(2.3, 0.8, 2.3), V(0, 0.65, 0.05), ctx.d.a, nil, nil, nil, roleFor("cap_fungal", "shell_dome"))
+	deco(ctx, cap, "Gills", V(1.95, 0.16, 1.95), V(0, -0.36, 0), rgb(236, 226, 200), nil, nil, nil, roleFor("gills_fungal"))
+	local dome = kitHas("cap_fungal")
 	for k = 0, 5 do
 		local a = k / 6 * math.pi * 2
-		deco(ctx, cap, "Spot", V(0.3, 0.3, 0.3), V(math.cos(a) * 0.75, 0.38, math.sin(a) * 0.75), rgb(245, 240, 225), nil, "ball")
+		deco(ctx, cap, "Spot", V(0.3, 0.3, 0.3), V(math.cos(a) * 0.75, if dome then 0.24 else 0.38, math.sin(a) * 0.75), rgb(245, 240, 225), nil, "ball")
 	end
 	eyes(ctx, h, V(0.2, 0, -0.44), 0.14)
 end }
@@ -1051,7 +1063,7 @@ HEADS.elf = { size = V(0.85, 1.05, 0.92), deco = function(ctx, h, sz, pal)
 	for _, sd in { 1, -1 } do
 		deco(ctx, h, "Eye", V(0.2, 0.07, 0.06), V(sd * 0.19, 0.05, -sz.Z / 2 - 0.01), ctx.d.eye, NEON)
 	end
-end, mesh = "head_elf", meshSize = V(2.1, 1.05, 0.95) }
+end, mesh = "head_elf", meshSize = V(2.1, 1.05, 0.95), cover = { at = V(0, 0, 0.015), parts = { "Ear" } } }
 HEADS.dwarf = { size = V(1.2, 1.15, 1.15), deco = function(ctx, h, sz, pal)
 	local hair = ctx.b.hair or rgb(150, 70, 36)
 	local y0 = if ctx.meshHead then sz.Y / 2 - 0.6 else 0 -- the face's height in the box
@@ -1082,7 +1094,7 @@ HEADS.demon = { size = V(1.1, 1.15, 1.1), deco = function(ctx, h, sz, pal)
 		deco(ctx, h, "Ear", V(0.5, 0.14, 0.25), V(sd * (sz.X / 2 + 0.1), y0 + 0.1, 0), pal.skin, nil, nil, A(0, -sd * 20, sd * 15))
 	end
 	eyes(ctx, h, V(0.26, y0 + 0.12, -sz.Z / 2 + 0.02), 0.17)
-end, mesh = "head_demon", meshSize = V(1.5, 1.9, 1.2) }
+end, mesh = "head_demon", meshSize = V(1.5, 1.9, 1.2), cover = { at = V(0, 0.4, 0.05), parts = { "Horn", "HornTip" } } }
 HEADS.lycan = { size = V(1.0, 0.95, 1.05), role = function()
 	return roleFor("head_beast")
 end, deco = function(ctx, h, sz, pal)
@@ -1100,7 +1112,7 @@ end, deco = function(ctx, h, sz, pal)
 	else
 		eyes(ctx, h, V(0.3, 0.12, -sz.Z / 2 + 0.1), 0.17)
 	end
-end, mesh = "head_beast_maned", meshSize = V(1.8, 1.7, 1.9) }
+end, mesh = "head_beast_maned", meshSize = V(1.8, 1.7, 1.9), cover = { at = V(0, 0, 0.33), parts = { "Snout", "Nose", "Jaw", "Ear", "Fang", "Mane" } } }
 Monsters.HEADS = HEADS
 
 -- a head on a joint at the top of the torso
@@ -1115,7 +1127,32 @@ local function headOn(ctx: Ctx, torso: BasePart, at: Vector3, hunch: number, pal
 	-- (a box that holds a beard hangs lower; one that holds horns rises higher)
 	local lift = if ctx.meshHead and kind == "dwarf" then sz.Y / 2 - 0.95 elseif ctx.meshHead and kind == "demon" then sz.Y / 2 - 0.55 else sz.Y / 2 - 0.05
 	local head = joint(ctx, torso, H.name or "Head", sz, at, V(0, lift, -0.05), color, H.mat or pal.skinMat, nil, A(hunch, 0, 0), role, "Head")
+	local before = {}
+	for _, c in ctx.model:GetChildren() do
+		before[c] = true
+	end
 	H.deco(ctx, head, sz, pal)
+	-- (with no kit on this side to lay the head out by, a head whose mesh carries more than the
+	-- head is still drawn by that mesh where a client builds the kit from data, client/KitDresser:
+	-- unseen as a part, over the head and the parts that stand in for what it carries, set where
+	-- its face meets theirs (cover.at). With no kit at all, the parts are what's seen.)
+	local whole = if not ctx.meshHead and H.cover and H.mesh then roleFor(H.mesh) else nil
+	if whole then
+		local k = b.headScale or 1
+		local over = deco(ctx, head, "HeadKit", H.meshSize * k, H.cover.at * k, color, H.mat or pal.skinMat, nil, nil, whole)
+		over.Transparency = 1
+		over:SetAttribute("KitOnly", true)
+		head:SetAttribute("CoveredBy", "HeadKit")
+		local names = {}
+		for _, n in H.cover.parts do
+			names[n] = true
+		end
+		for _, c in ctx.model:GetChildren() do
+			if not before[c] and c:IsA("BasePart") and names[c.Name] then
+				c:SetAttribute("CoveredBy", "HeadKit")
+			end
+		end
+	end
 	if ctx.meshHead and kind == "dwarf" then
 		-- (the helmet sits on the head, not on top of the beard's box)
 		local cap = V(sz.X, 1.2, sz.Z)
@@ -1592,11 +1629,17 @@ PLANS.quad = function(ctx)
 	-- (a tortoise's shell: a stepped dome over the back, and what grows on it)
 	if b.kind == "tortoise" then
 		local sc = b.shellC or d.a
-		deco(ctx, body, "ShellRim", V(q.bw * 1.3, 0.22, q.bl * 1.15), V(0, q.bh * 0.15, 0.05), shade(sc, 0.8))
+		-- (the kit draws the whole shell, its rim, its dome and its plates, as one mesh on an unseen
+		-- part over them: the rim, the shell, its stepped top and its plates stand in for it)
+		local dome = deco(ctx, body, "ShellDome", V(q.bw * 1.3, q.bh * 1.15, q.bl * 1.15), V(0, q.bh * 0.7, 0.05), sc, SLATE, nil, nil, roleFor("shell_tortoise"))
+		dome.Transparency = 1
+		dome:SetAttribute("KitOnly", true)
+		deco(ctx, body, "ShellRim", V(q.bw * 1.3, 0.22, q.bl * 1.15), V(0, q.bh * 0.15, 0.05), shade(sc, 0.8)):SetAttribute("CoveredBy", "ShellDome")
 		local shell = deco(ctx, body, "TortoiseShell", V(q.bw * 1.18, q.bh * 0.8, q.bl * 1.05), V(0, q.bh * 0.5, 0.05), sc, SLATE)
-		deco(ctx, shell, "ShellTop", V(q.bw * 0.82, q.bh * 0.45, q.bl * 0.72), V(0, q.bh * 0.55, 0), shade(sc, 1.1), SLATE)
+		shell:SetAttribute("CoveredBy", "ShellDome")
+		deco(ctx, shell, "ShellTop", V(q.bw * 0.82, q.bh * 0.45, q.bl * 0.72), V(0, q.bh * 0.55, 0), shade(sc, 1.1), SLATE):SetAttribute("CoveredBy", "ShellDome")
 		for k = -1, 1 do
-			deco(ctx, shell, "Scute", V(q.bw * 0.3, 0.12, q.bl * 0.2), V(0, q.bh * 0.8, k * q.bl * 0.22), shade(sc, 0.75))
+			deco(ctx, shell, "Scute", V(q.bw * 0.3, 0.12, q.bl * 0.2), V(0, q.bh * 0.8, k * q.bl * 0.22), shade(sc, 0.75)):SetAttribute("CoveredBy", "ShellDome")
 		end
 		if b.mossy then
 			deco(ctx, shell, "ShellMoss", V(q.bw * 0.9, 0.2, q.bl * 0.6), V(q.bw * 0.08, q.bh * 0.86, -q.bl * 0.08), rgb(90, 140, 70), GRASS)
@@ -1735,7 +1778,7 @@ PLANS.insect = function(ctx)
 	if kind == "ant" then
 		-- a narrow waist, then the round gaster, hanging a little
 		deco(ctx, root, "Waist", V(0.4, 0.4, 0.6), V(0, 0.05, th.Z / 2 + 0.2), shade(d.c, 0.8))
-		abd = joint(ctx, root, "Abdomen", V(ab.X, ab.X, ab.X) * 1.05, V(0, 0.15, th.Z / 2 + 0.45), V(0, 0.1, ab.X * 0.5), shade(d.c, 0.92), shellMat, "ball", A(12, 0, 0), roleFor("abdomen_insect", "abdomen"), "Abdomen")
+		abd = joint(ctx, root, "Abdomen", V(ab.X, ab.X, ab.X) * 1.05, V(0, 0.15, th.Z / 2 + 0.45), V(0, 0.1, ab.X * 0.5), shade(d.c, 0.92), shellMat, "ball", A(12, 0, 0), roleFor(if b.waspBands then "abdomen_wasp" else "abdomen_insect", "abdomen_insect", "abdomen"), "Abdomen")
 		deco(ctx, abd, "Band", V(ab.X * 1.02, 0.12, ab.X * 0.75), V(0, 0, 0), shade(d.c, 0.75), nil, nil, A(80, 0, 0))
 	else
 		abd = joint(ctx, root, "Abdomen", ab, V(0, 0.05, th.Z / 2 - 0.05), V(0, ab.Y * 0.05, ab.Z / 2 - 0.05), shade(d.c, 0.92), shellMat, nil, A(if kind == "mantis" then -6 else 0, 0, 0), roleFor("abdomen_insect", "abdomen"), "Abdomen")
@@ -1788,7 +1831,7 @@ PLANS.insect = function(ctx)
 	end
 	if b.stinger then
 		local r = abd.Size.Z / ctx.s
-		deco(ctx, abd, "Stinger", V(0.14, 0.14, 0.75), V(0, -r * 0.1, r * 0.5 + 0.3), shade(d.a, 1.3), nil, nil, A(-15, 0, 0))
+		deco(ctx, abd, "Stinger", V(0.14, 0.14, 0.75), V(0, -r * 0.1, r * 0.5 + 0.3), shade(d.a, 1.3), nil, nil, A(-15, 0, 0), roleFor("sting_wasp"))
 	end
 	-- the legs: three pairs (two for a mantis, whose front pair are its scythes)
 	local legPairs = if kind == "mantis" then 2 else 3
@@ -1816,7 +1859,8 @@ PLANS.insect = function(ctx)
 	if b.wings then
 		for _, sd in { 1, -1 } do
 			local nm = if sd > 0 then "WingR" else "WingL"
-			local w = joint(ctx, thorax, nm, V(3.0, 0.06, 1.1), V(sd * th.X * 0.35, th.Y * 0.5, 0), V(sd * 1.5, 0, 0.2), rgb(220, 230, 240), GLASS, nil, A(0, -sd * 12, sd * 12), roleFor(if sd > 0 then "wing_insect_r" else "wing_insect_l", if sd > 0 then "wing_r" else "wing_l"), nm)
+			local own = if b.waspBands then (if sd > 0 then "wing_wasp_r" else "wing_wasp_l") else (if sd > 0 then "wing_insect_r" else "wing_insect_l")
+			local w = joint(ctx, thorax, nm, V(3.0, 0.06, 1.1), V(sd * th.X * 0.35, th.Y * 0.5, 0), V(sd * 1.5, 0, 0.2), rgb(220, 230, 240), GLASS, nil, A(0, -sd * 12, sd * 12), roleFor(own, if sd > 0 then "wing_insect_r" else "wing_insect_l", if sd > 0 then "wing_r" else "wing_l"), nm)
 			w.Transparency = 0.45
 		end
 	end

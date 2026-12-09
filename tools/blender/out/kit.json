@@ -415,11 +415,6 @@
    "tris": 1016,
    "bones": 0
   },
-  "head_dwarf": {
-   "verts": 1072,
-   "tris": 2124,
-   "bones": 0
-  },
   "beard": {
    "verts": 302,
    "tris": 600,
@@ -563,6 +558,66 @@
   "head_beast_maned": {
    "verts": 912,
    "tris": 1820,
+   "bones": 0
+  },
+  "cap_fungal": {
+   "verts": 352,
+   "tris": 700,
+   "bones": 0
+  },
+  "gills_fungal": {
+   "verts": 448,
+   "tris": 900,
+   "bones": 0
+  },
+  "wing_wasp_r": {
+   "verts": 736,
+   "tris": 1464,
+   "bones": 0
+  },
+  "wing_wasp_l": {
+   "verts": 736,
+   "tris": 1464,
+   "bones": 0
+  },
+  "sting_wasp": {
+   "verts": 132,
+   "tris": 259,
+   "bones": 0
+  },
+  "abdomen_wasp": {
+   "verts": 416,
+   "tris": 828,
+   "bones": 0
+  },
+  "shell_tortoise": {
+   "verts": 492,
+   "tris": 1000,
+   "bones": 0
+  },
+  "ear_gremlin_r": {
+   "verts": 342,
+   "tris": 680,
+   "bones": 0
+  },
+  "ear_gremlin_l": {
+   "verts": 342,
+   "tris": 680,
+   "bones": 0
+  },
+  "teeth_gremlin": {
+   "verts": 242,
+   "tris": 500,
+   "bones": 0
+  },
+  "braid_dwarf": {
+   "verts": 299,
+   "tris": 600,
+   "bones": 0
+  },
+  "ring_x": {
+   "verts": 240,
+   "tris": 480,
    "bones": 0
   },
   "body_torso": {

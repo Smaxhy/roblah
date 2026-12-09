@@ -925,16 +925,6 @@ def head_elf():
     return merge(head, ear(1), ear(-1))
 
 
-def head_dwarf():
-    head = moved(superq(0.5, 0.55), dy=0.22, sx=0.92, sy=0.56, sz=0.86)
-    beard_body = superq(0.85, 0.8)
-    beard_body = remap(beard_body[0], lambda x, y, z: (x * (0.4 + 0.6 * (y + 0.5)), y, z)), beard_body[1]
-    beard_body = moved(beard_body, dy=-0.18, dz=-0.2, sx=0.8, sy=0.62, sz=0.38)
-    braids = [moved(cone(0.5, 1.0, 6, "y"), dx=dx, dy=-0.4, dz=-0.28, sx=0.1, sy=-0.22, sz=0.1) for dx in (-0.16, 0.16)]
-    brow = moved(superq(0.5, 0.5, 14, 8), dy=0.16, dz=-0.36, sx=0.8, sy=0.12, sz=0.14)
-    return merge(head, beard_body, brow, *braids)
-
-
 def beard():
     v, f = superq(0.85, 0.8, 20, 16)
 
@@ -3058,6 +3048,181 @@ def wisp():
     return [[p[0], -p[1], p[2]] for p in v], [list(reversed(face)) for face in f]
 
 
+# ── the newer families' own (Hunter/Monsters asks for them with MeshRole) ─────────────────
+# A sporefolk's cap and the gills under it; a wasp's two-lobed wings, its sting and its banded
+# gaster; a shellback's shell of plates; a gremlin's great ears and its grin; a dwarf's braid; and
+# a ring standing on its side (a boss's halo, its collar). Front is -Z, up +Y, as the fifth set.
+def cap_fungal():
+    """A mushroom's cap (2.3 x 0.8 x 2.3 over a sporefolk's head): a low dome with its rim rolled
+    under, hollowed beneath (the gills sit in it), lumpy where the warts grow."""
+    dome = Ellipsoid((0, -0.05, 0), (1.0, 0.62, 1.0))
+    dome = Intersect(dome, HalfSpace((0, -0.16, 0), (0, -1, 0)), k=0.02)
+    rim = Torus((0, -0.15, 0), 0.9, 0.09)
+    s = Union([dome, rim], k=0.06)
+    s = Carve(s, Ellipsoid((0, -0.36, 0), (0.8, 0.26, 0.8)), k=0.04)
+    s = Displace(s, lambda P: 0.025 * sdf.noise3(P, 5.0, 1.7) * np.clip(P[:, 1] + 0.2, 0, 1), amp=0.03)
+    return unitf(skin(s, 80, 700))
+
+
+def gills_fungal():
+    """The gills under a cap (1.9 x 0.18 x 1.9, thin along Y): fine blades round a stalk's root."""
+    parts = [Cylinder((0, 0, 0), 0.2, 0.08, e=0.03)]
+    n = 28
+    for i in range(n):
+        a = 360.0 * i / n
+        ln = 0.78 if i % 2 == 0 else 0.6
+        r0 = 0.2
+        c = math.radians(a)
+        mid = (r0 + ln) / 2
+        parts.append(Box((mid * math.cos(c), 0.0, mid * math.sin(c)), ((ln - r0) / 2, 0.075 * (1.0 if i % 2 == 0 else 0.8), 0.012), r=0.006, R=sdf.rot(0, -a, 0)))
+    disc = Intersect(Union(parts, k=0.01), Cylinder((0, 0, 0), 0.92, 0.1, e=0.04))
+    return unitf(skin(disc, 96, 900))
+
+
+def abdomen_wasp():
+    """A wasp's gaster (along Z, its tip at +Z): an egg drawn out to a point, three ridged bands."""
+    prof = []
+    n = 22
+    for i in range(n + 1):
+        t = -0.5 + i / n  # -0.5 at the waist (-Z) .. 0.5 at the tip
+        u = t + 0.5
+        r = 0.5 * math.sin(math.pi * clamp(u * 0.98 + 0.02, 0, 1)) ** 0.55 * (1 - 0.55 * u ** 3)
+        r *= 1 + 0.06 * max(0.0, math.cos((u - 0.18) * math.pi * 7)) ** 6  # the bands' ridges
+        prof.append((t, max(0.015, r)))
+    return lathe(prof, 18, "z")
+
+
+def sting_wasp():
+    """A wasp's sting (0.14 x 0.14 x 0.75, along Z, its root at -Z): a needle curving down a
+    little, a socket at its root and two small barbs near the tip."""
+    s = Union([
+        Ellipsoid((0, 0, -0.42), (0.09, 0.09, 0.1)),
+        Cone((0, 0, -0.4), (0, -0.02, 0.15), 0.055, 0.03),
+        Cone((0, -0.02, 0.15), (0, -0.07, 0.5), 0.03, 0.004),
+        M(Cone((0.012, -0.04, 0.3), (0.05, -0.03, 0.2), 0.012, 0.003)),
+    ], k=0.012)
+    return unitf(skin(s, 72, 260))
+
+
+def wing_wasp(right=True):
+    """A wasp's wings (3.0 x 0.06 x 1.1, thin along Y, the root at -X): a long forewing in front
+    and a smaller hindwing behind it, both from one root, a vein along each front edge."""
+    def lobe(span, depth, z0):
+        def outline(u):
+            x = -0.5 + u * span
+            w = depth * math.sin(math.pi * clamp(0.04 + u * 0.98, 0, 1)) ** 0.75 * (1 - 0.35 * u)
+            return x, z0, z0 + max(0.01, w)
+
+        def thick(x, z, v):
+            vein = math.exp(-((v - 0.04) / 0.05) ** 2) + 0.5 * math.exp(-((v - 0.55) / 0.04) ** 2) * (1 - (x + 0.5))
+            return 0.1 + 0.35 * min(1.0, vein)
+
+        v, f = slab(outline, 22, 7, thick)
+        return swap_axes(v, "xzy"), f
+
+    v, f = merge(lobe(1.0, 0.62, -0.5), lobe(0.7, 0.42, 0.04))
+    if not right:
+        v = [[-p[0], p[1], p[2]] for p in v]
+        f = [list(reversed(fc)) for fc in f]
+    return v, f
+
+
+def shell_tortoise():
+    """A tortoise's shell (about 2.7 x 0.9 x 2.9 over its back): a high dome of plates, a groove
+    round every plate, and a rim flared out at its foot."""
+    dome = Ellipsoid((0, -0.3, 0), (1.0, 1.05, 1.1))
+    dome = Intersect(dome, HalfSpace((0, -0.42, 0), (0, -1, 0)), k=0.03)
+    rim = Warp(Torus((0, -0.4, 0), 0.98, 0.09), lambda P: P * np.array([1.0, 1.0, 1.0 / 1.1]), pad=0.12)
+    s = Union([dome, rim], k=0.08)
+    # the plates: a groove where the nearest two plate centres are about equally near
+    cents = [(0.0, 0.75, 0.0)]
+    for k in range(5):
+        a = 2 * math.pi * k / 5 + 0.3
+        cents.append((0.45 * math.cos(a), 0.55, 0.5 * math.sin(a)))
+    for k in range(10):
+        a = 2 * math.pi * k / 10
+        cents.append((0.85 * math.cos(a), 0.0, 0.93 * math.sin(a)))
+    C = np.array(cents)
+
+    def grooves(P):
+        d = np.sqrt(((P[:, None, :] - C[None, :, :]) ** 2).sum(-1))
+        d.sort(axis=1)
+        edge = np.clip((d[:, 1] - d[:, 0]) / 0.07, 0, 1)
+        top = np.clip((P[:, 1] + 0.3) / 0.25, 0, 1)
+        return -0.035 * (1 - edge) * top
+
+    s = Displace(s, grooves, amp=0.04)
+    return unitf(skin(s, 96, 1000))
+
+
+def ear_gremlin(right=True):
+    """A gremlin's ear (1.0 x 0.16 x 0.42, thin along Y, out along +X): broad at the root, a long
+    point, its edge notched, the inside sunk in a cup."""
+    def outline(u):
+        x = -0.5 + u
+        w = 0.5 * (1 - u) ** 0.7 * (0.75 + 0.25 * math.sin(math.pi * min(1.0, u * 1.6)))
+        notch = 0.12 * math.exp(-((u - 0.55) / 0.05) ** 2)
+        return x, -max(0.01, w - notch), max(0.01, w * 0.8)
+
+    def thick(x, z, v):
+        cup = math.exp(-((v - 0.5) / 0.22) ** 2) * (1 - (x + 0.5))
+        return 0.5 - 0.3 * cup
+
+    v, f = slab(outline, 18, 8, thick)
+    v = swap_axes(v, "xzy")
+    v = [[p[0], p[1] + 0.25 * (p[0] + 0.5) ** 2, p[2]] for p in v]  # (the point lifts a little)
+    if not right:
+        v = [[-p[0], p[1], p[2]] for p in v]
+        f = [list(reversed(fc)) for fc in f]
+    return v, f
+
+
+def teeth_gremlin():
+    """A gremlin's grin (0.66 x 0.2 x 0.08, across X): an upper row of pointed teeth and a lower
+    one, uneven, a gap here and there."""
+    parts = []
+    for row, y0, sgn in ((0, 0.06, -1), (1, -0.06, 1)):
+        n = 7 if row == 0 else 6
+        for i in range(n):
+            x = -0.3 + (i + 0.5) * 0.6 / n + (0.02 if row else 0.0)
+            if (i + row) % 5 == 3:
+                continue  # (a gap)
+            h = 0.09 + 0.03 * ((i * 7 + row * 3) % 3) / 2
+            parts.append(Cone((x, y0, 0), (x, y0 + sgn * h, -0.01), 0.028, 0.004))
+    parts.append(Box((0, 0.075, 0.01), (0.31, 0.012, 0.02), r=0.008))
+    parts.append(Box((0, -0.075, 0.01), (0.29, 0.012, 0.02), r=0.008))
+    return unitf(skin(Union(parts, k=0.008), 96, 500))
+
+
+def braid_dwarf():
+    """A dwarf's braid (0.2 x 0.55 x 0.2, hanging along Y): three strands plaited, narrowing,
+    a band at its top and a tuft below the tie."""
+    parts = []
+    n = 14
+    for s in range(3):
+        pts = []
+        for i in range(n + 1):
+            t = i / n
+            y = 0.42 - t * 0.8
+            a = t * math.pi * 6 + s * 2 * math.pi / 3
+            r = 0.05 * (1 - 0.3 * t)
+            pts.append(((r * math.cos(a), y, r * math.sin(a) * 0.8), 0.052 * (1 - 0.35 * t)))
+        parts += [Cone(pts[i][0], pts[i + 1][0], pts[i][1], pts[i + 1][1]) for i in range(n)]
+    parts.append(Cylinder((0, 0.44, 0), 0.075, 0.035, e=0.015))
+    parts.append(Cylinder((0, -0.36, 0), 0.05, 0.025, e=0.01))
+    parts.append(Cone((0, -0.38, 0), (0, -0.5, 0.0), 0.05, 0.02))
+    return unitf(skin(Union(parts, k=0.015), 80, 600))
+
+
+def ring_x():
+    """A ring standing on its side, its hole along X (a boss's halo of light, a collar, a ring
+    turning round it): a flat band, a fine rim on each face, notches round its outside."""
+    s = Torus((0, 0, 0), 0.44, 0.05, axis="x")
+    s = Union([s, Torus((0.03, 0, 0), 0.4, 0.016, axis="x"), Torus((-0.03, 0, 0), 0.4, 0.016, axis="x")], k=0.01)
+    s = Displace(s, lambda P: 0.01 * (np.cos(np.arctan2(P[:, 2], P[:, 1]) * 16) > 0.6), amp=0.012)
+    return unitf(skin(s, 96, 480))
+
+
 # ── the seventh set: the player's model (Hunter/R6Rig asks for these with a part's MeshStyle) ──
 # The gear tiers' plate (a sculpted and an ornate cuirass, round, layered and winged pauldrons, a
 # gorget, tassets, greaves, an ornate belt), helms with a crest and great helms, a peaked hood, a
@@ -3687,7 +3852,7 @@ ROLES = {
     "gauntlet": gauntlet, "boot": boot, "belt_pouch": belt_pouch,
     "cape_skinned": cloth_skinned, "scarf_skinned": scarf_skinned,
     # the third set: monster families (Hunter/Monsters asks for them with MeshRole)
-    "head_elf": head_elf, "head_dwarf": head_dwarf, "beard": beard, "head_insect": head_insect, "mandible": mandible,
+    "head_elf": head_elf, "beard": beard, "head_insect": head_insect, "mandible": mandible,
     "antenna": antenna, "thorax_insect": thorax_insect, "abdomen_insect": abdomen_insect, "pincer": pincer, "stinger": stinger,
     "skull": skull, "ribcage": ribcage, "bone_limb": bone_limb, "tentacle": tentacle, "shell_dome": shell_dome,
     "wing_feather_r": lambda: wing_feather(True), "wing_feather_l": lambda: wing_feather(False),
@@ -3695,6 +3860,11 @@ ROLES = {
     "fin": fin, "maw": maw, "mane": mane, "hoof_leg": hoof_leg, "claw_hand": claw_hand, "trunk_bark": trunk_bark,
     "leaf_crown": leaf_crown, "root_leg": root_leg, "flame_core": flame_core, "crystal_cluster": crystal_cluster,
     "head_demon": head_demon, "head_beast_maned": head_beast_maned,
+    # the newer families' own (and a ring on its side for a boss)
+    "cap_fungal": cap_fungal, "gills_fungal": gills_fungal, "wing_wasp_r": lambda: wing_wasp(True), "wing_wasp_l": lambda: wing_wasp(False),
+    "sting_wasp": sting_wasp, "abdomen_wasp": abdomen_wasp, "shell_tortoise": shell_tortoise,
+    "ear_gremlin_r": lambda: ear_gremlin(True), "ear_gremlin_l": lambda: ear_gremlin(False), "teeth_gremlin": teeth_gremlin,
+    "braid_dwarf": braid_dwarf, "ring_x": ring_x,
     # the fourth set: R6 characters (Hunter/R6Rig and MeshLibrary.roleOf)
     "body_torso": body_torso, "body_arm_r": lambda: body_arm(True), "body_arm_l": lambda: body_arm(False),
     "body_leg_r": lambda: body_leg(True), "body_leg_l": lambda: body_leg(False), "body_hips": body_hips,

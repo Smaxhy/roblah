@@ -2010,8 +2010,8 @@ local function shoesOn(ctx: any)
 			else Color3.fromRGB(28, 26, 26)
 		local mat = if id == "dress" or id == "loafers" then GLASS elseif shoe.metal then MET elseif shoe.wood then WOOD elseif shoe.knee then LEA else nil
 		if shoe.knee then
-			-- a tall boot to the knee (the kit's boot: foot forward at the bottom)
-			role(L("Boot", V(1.08, 1.08, 1.2), at(0, -0.47, -0.06), sc, mat), "boot")
+			-- a tall boot to the knee (the kit's tall boot, its shaft to the knee; an older kit's boot)
+			styled(role(L("Boot", V(1.08, 1.08, 1.2), at(0, -0.47, -0.06), sc, mat), "boot"), "boot_tall")
 			if shoe.metal then
 				covered(L("BootKnee", V(0.7, 0.34, 0.16), at(0, 0.02, -0.62), shade(STEEL, 1.15), MET), "Boot")
 			else
@@ -2022,6 +2022,9 @@ local function shoesOn(ctx: any)
 			local s = L(if shoe.tall then "Boot" else "Shoe", V(1.04, h, 1.16), at(0, -1 + h / 2 - 0.01, -0.06), sc, mat)
 			if shoe.tall then
 				role(s, "boot")
+			elseif shoe.low then
+				-- (a slipper, a flat: the kit's low shoe, the instep showing)
+				styled(s, "shoe_low")
 			end
 		end
 		if id == "sneakers" or id == "hightops" or shoe.trimSole then

@@ -2672,7 +2672,7 @@ function DungeonBuilder.hollow(_gate: any): any
 			pillar = function(b: any, room: any, at: Vector3): BasePart
 				-- a black column with a silver ring at a hand's height
 				local p = b:post(at, room.H, 6.4, WALL, M.Basalt, { name = "Column", role = "column_round" })
-				b:deco(V3(0.6, 7.2, 7.2), CFrame.new(at + V3(0, 5, 0)) * CFrame.Angles(0, 0, math.rad(90)), SILVER, M.Metal, { shape = CYL, name = "Inlay" })
+				b:deco(V3(0.6, 7.2, 7.2), CFrame.new(at + V3(0, 5, 0)) * CFrame.Angles(0, 0, math.rad(90)), SILVER, M.Metal, { shape = CYL, name = "Inlay", role = "ring_seal" })
 				return p
 			end,
 			cover = function(b: any, room: any, cf: CFrame): BasePart
@@ -2688,7 +2688,8 @@ function DungeonBuilder.hollow(_gate: any): any
 			b:deco(V3(0.5, room.H - 8, 0.3), base * CFrame.new(0, room.H / 2, -4.15), SILVER, M.Metal, { name = "Inlay" })
 			if i % 2 == 0 then
 				local bay = base * CFrame.new(12 * (room.spread or 1), 0, 0)
-				b:deco(V3(2.4, 1.4, 2.4), bay * CFrame.new(0, 0.7, -1.6), dark(SILVER, 0.4), M.Slate, { name = "Candle", role = "candle_ring" })
+				-- (a ring of candles: a cylinder stood up, as the kit's candle_ring is modelled)
+				b:deco(V3(1.4, 2.4, 2.4), bay * CFrame.new(0, 0.7, -1.6) * CFrame.Angles(0, 0, math.rad(90)), dark(SILVER, 0.4), M.Slate, { shape = CYL, name = "Candle", role = "candle_ring" })
 				b:glow((bay * CFrame.new(0, 2, -1.6)).Position, 0.8, GLOW, 18, 0.9, BALL, "candle")
 			end
 		end)
@@ -2702,7 +2703,7 @@ function DungeonBuilder.hollow(_gate: any): any
 		-- a cold lantern on a chain
 		local top = room.floorY + room.H
 		b:deco(V3(0.35, top - at.Y, 0.35), CFrame.new(at.X, (top + at.Y) / 2, at.Z), dark(SILVER, 0.3), M.Metal, { name = "Chain", role = "chain" })
-		b:deco(V3(2.6, 3.4, 2.6), CFrame.new(at), dark(SILVER, 0.5), M.Glass, { transparency = 0.4, name = "Lantern" })
+		b:deco(V3(2.6, 3.4, 2.6), CFrame.new(at), dark(SILVER, 0.5), M.Glass, { transparency = 0.4, name = "Lantern", role = "lantern_cage" })
 		return b:deco(V3(1.6, 1.6, 1.6), CFrame.new(at), GLOW, M.Neon, { shape = BALL, name = "Light", role = false })
 	end
 	H.boss = function(b: any, room: any)
@@ -2711,11 +2712,12 @@ function DungeonBuilder.hollow(_gate: any): any
 		-- great ring of silver on the far wall, empty in the middle
 		b:solid(V3(40, 1.6, 12), room:cf(0, 0.8, D - 6), dark(WALL, 0.1), M.Basalt, { name = "Dais", role = "dais_step" })
 		for side = -1, 1, 2 do
-			b:solid(V3(5, 26, 5), room:cf(side * 26, 13, D - 5), dark(WALL, 0.12), M.Basalt, { name = "Obelisk" })
+			b:solid(V3(5, 26, 5), room:cf(side * 26, 13, D - 5), dark(WALL, 0.12), M.Basalt, { name = "Obelisk", role = "obelisk" })
 			b:glow(room:at(side * 26, 27.5, D - 5), 2.2, GLOW, 40, 1.6, BALL, "flame")
 		end
-		local ring = b:deco(V3(0.8, 26, 26), room:cf(0, 22, D - 0.6) * CFrame.Angles(0, math.rad(90), 0), SILVER, M.Neon, { shape = CYL, transparency = 0.2, name = "Ring", role = false })
-		b:deco(V3(0.9, 21, 21), room:cf(0, 22, D - 0.7) * CFrame.Angles(0, math.rad(90), 0), ROOF, M.Basalt, { shape = CYL, name = "Ring" })
+		-- (the world kit's sealed ring draws it, its dark middle too)
+		local ring = b:deco(V3(0.8, 26, 26), room:cf(0, 22, D - 0.6) * CFrame.Angles(0, math.rad(90), 0), SILVER, M.Neon, { shape = CYL, transparency = 0.2, name = "Ring", role = "ring_seal" })
+		b:deco(V3(0.9, 21, 21), room:cf(0, 22, D - 0.7) * CFrame.Angles(0, math.rad(90), 0), ROOF, M.Basalt, { shape = CYL, name = "Ring", cover = true })
 		b:light(ring, COLD, 60, 2)
 		K.bossRing(b, room)
 	end
@@ -2734,8 +2736,8 @@ function DungeonBuilder.blackDoor(b: any, room: any, at: CFrame): BasePart
 	local into = b.into
 	b.into = d
 	for side = -1, 1, 2 do
-		b:deco(V3(0.3, 12, 12), cf * CFrame.new(0, 1, side * 1.7) * CFrame.Angles(0, math.rad(90), 0), pal("trim"), M.Metal, { shape = CYL, transparency = 0.1, name = "Ring" })
-		b:deco(V3(0.32, 10.6, 10.6), cf * CFrame.new(0, 1, side * 1.72) * CFrame.Angles(0, math.rad(90), 0), rgb(18, 18, 24), M.Basalt, { shape = CYL, name = "Ring" })
+		b:deco(V3(0.3, 12, 12), cf * CFrame.new(0, 1, side * 1.7) * CFrame.Angles(0, math.rad(90), 0), pal("trim"), M.Metal, { shape = CYL, transparency = 0.1, name = "Ring", role = "ring_seal" })
+		b:deco(V3(0.32, 10.6, 10.6), cf * CFrame.new(0, 1, side * 1.72) * CFrame.Angles(0, math.rad(90), 0), rgb(18, 18, 24), M.Basalt, { shape = CYL, name = "Ring", cover = true })
 		b:deco(V3(0.3, OH + 1, 0.2), cf * CFrame.new(0, 0, side * 1.7), cold, M.Neon, { transparency = 0.3, name = "Seam" })
 	end
 	b:light(d, cold, 22, 0.7)
@@ -2764,7 +2766,7 @@ function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vec
 			b:flat(room, side * 1.4 + math.sin(k * 0.7) * 2, z, 1.2, 2.2, dark(room.S.floor[1], 0.45), M.SmoothPlastic, 0.2, math.sin(k) * 0.2)
 		end
 		local p = openSpot(6) or room:at(-W / 4, 0, D * 0.4)
-		b:deco(V3(2.4, 1.6, 1.6), CFrame.new(p + V3(0, 0.8, 0)) * CFrame.Angles(0, r(0, 3), math.rad(90)), rgb(90, 86, 70), M.Metal, { name = "DroppedLantern" })
+		b:deco(V3(1.6, 2.4, 1.6), CFrame.new(p + V3(0, 0.8, 0)) * CFrame.Angles(0, r(0, 3), math.rad(90)), rgb(90, 86, 70), M.Metal, { name = "DroppedLantern", role = "lantern_cage" })
 		b:glow(p + V3(0, 0.9, 0), 0.8, rgb(255, 200, 120), 14, 0.8, BALL, "candle")
 		-- the cold that comes off the black door: a thread of it across the floor in front of it
 		b:flat(room, 0, D - 4, OW, 0.6, pal("glow"), M.Neon, 0.4)
@@ -2842,23 +2844,27 @@ function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vec
 		local x, z = spots[k], D * 0.56
 		local color = pal(key)
 		local base = mark(room, b:solid(V3(4, 4.5, 4), room:cf(x, 2.25, z), STONE, M.Slate, { name = "LampStand", role = "plinth" }))
-		b:deco(V3(1, 4.8, 4.8), room:cf(x, 5, z) * CFrame.Angles(0, 0, math.rad(90)), dark(SILVER, 0.3), M.Metal, { shape = CYL, name = "Bowl" })
+		b:deco(V3(1, 4.8, 4.8), room:cf(x, 5, z) * CFrame.Angles(0, 0, math.rad(90)), dark(SILVER, 0.3), M.Metal, { shape = CYL, name = "Bowl", role = "lamp_bowl" })
 		local flame = b:deco(V3(2.4, 2.4, 2.4), room:cf(x, 6.4, z), rgb(44, 48, 60), M.Glass, { shape = BALL, transparency = 0.15, name = "LampFlame", role = false })
 		flame:SetAttribute("Lamp", key)
 		-- its sign over it: a crescent moon, a six-pointed star, a sun with rays
 		local sy = 10.5
 		local sign = room:cf(x, sy, z)
+		-- (the kit draws each sign as one mesh; the parts that draw it without the kit are WorldCover)
 		if key == "moon" then
-			b:deco(V3(3.2, 3.2, 0.8), sign, color, M.Neon, { shape = BALL, name = "LampSign" })
-			b:deco(V3(2.9, 2.9, 1), sign * CFrame.new(1.1, 0.4, 0), dark(pal("wall"), 0.1), M.SmoothPlastic, { shape = BALL, name = "LampSign" })
+			-- (an unseen part the moon's mesh is laid on: its WorldAlpha keeps the mesh seen)
+			local host = b:deco(V3(3.2, 3.2, 0.8), sign, color, M.Neon, { name = "LampSign", role = "sign_moon", transparency = 1 })
+			host:SetAttribute("WorldAlpha", 0)
+			b:deco(V3(3.2, 3.2, 0.8), sign, color, M.Neon, { shape = BALL, name = "LampSign", cover = true })
+			b:deco(V3(2.9, 2.9, 1), sign * CFrame.new(1.1, 0.4, 0), dark(pal("wall"), 0.1), M.SmoothPlastic, { shape = BALL, name = "LampSign", cover = true })
 		elseif key == "star" then
 			for a = 0, 2 do
-				b:deco(V3(0.55, 4, 0.55), sign * CFrame.Angles(0, 0, math.rad(a * 60)), color, M.Neon, { name = "LampSign" })
+				b:deco(V3(0.55, 4, 0.55), sign * CFrame.Angles(0, 0, math.rad(a * 60)), color, M.Neon, if a == 0 then { name = "LampSign", role = "sign_star" } else { name = "LampSign", cover = true })
 			end
 		else
-			b:deco(V3(2.4, 2.4, 2.4), sign, color, M.Neon, { shape = BALL, name = "LampSign" })
+			b:deco(V3(2.4, 2.4, 2.4), sign, color, M.Neon, { shape = BALL, name = "LampSign", role = "sign_sun" })
 			for a = 0, 7 do
-				b:deco(V3(0.4, 1.1, 0.4), sign * CFrame.Angles(0, 0, math.rad(a * 45)) * CFrame.new(0, 2, 0), color, M.Neon, { name = "LampSign" })
+				b:deco(V3(0.4, 1.1, 0.4), sign * CFrame.Angles(0, 0, math.rad(a * 45)) * CFrame.new(0, 2, 0), color, M.Neon, { name = "LampSign", cover = true })
 			end
 		end
 		local label = Instance.new("BillboardGui")
@@ -2883,8 +2889,8 @@ function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vec
 	do
 		local at = room:at(0, H - 11, D * 0.45)
 		b:deco(V3(0.4, 11, 0.4), CFrame.new(at + V3(0, 5.5, 0)), dark(SILVER, 0.3), M.Metal, { name = "Chain", role = "chain" })
-		local bell = b:deco(V3(5, 6, 6), CFrame.new(at - V3(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), dark(SILVER, 0.15), M.Metal, { shape = CYL, name = "Bell" })
-		b:deco(V3(4.6, 4.6, 4.6), CFrame.new(at + V3(0, 1, 0)), dark(SILVER, 0.15), M.Metal, { shape = BALL, name = "Bell" })
+		local bell = b:deco(V3(5, 6, 6), CFrame.new(at - V3(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), dark(SILVER, 0.15), M.Metal, { shape = CYL, name = "Bell", role = "bell_great" })
+		b:deco(V3(4.6, 4.6, 4.6), CFrame.new(at + V3(0, 1, 0)), dark(SILVER, 0.15), M.Metal, { shape = BALL, name = "Bell", cover = true })
 		b:deco(V3(1.4, 1.4, 1.4), CFrame.new(at - V3(0, 4.8, 0)), SILVER, M.Metal, { shape = BALL, name = "Clapper" })
 		bell:SetAttribute("Bell", true)
 		b:light(bell, GLOW, 30, 0.6)
@@ -3590,7 +3596,7 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 				return
 			end
 			local what = kinds[(i + count) % #kinds + 1]
-			local pieces = if what == "bones" or what == "candles" or what == "shrooms" then 2 else 1
+			local pieces = if what == "candles" then 3 elseif what == "bones" or what == "shrooms" then 2 else 1
 			if not can(pieces) then
 				return
 			end
@@ -3634,12 +3640,19 @@ local function floorDetail(b: any, room: any, S: any, cap: number, used: () -> n
 				b:post(at.Position, h, r(1.8, 2.8), rgb(150, 90, 56):Lerp(rgb(110, 80, 60), r(0, 1)), M.Slate, { deco = true, name = "Pot", role = false })
 			elseif what == "candles" then
 				local h = r(1, 2.6)
-				b:post(at.Position, h, 0.5, rgb(226, 220, 196), M.SmoothPlastic, { deco = true, name = "Candle", role = false })
-				b:deco(V3(0.45, 0.6, 0.45), CFrame.new(at.Position + V3(0, h + 0.3, 0)), rgb(255, 200, 110), M.Neon, { name = "Flame", role = false })
+				-- (the world kit's candles draw them, lit, where a client has the kit: unseen as a
+				-- part; the candle and its flame stand in for it, seen where none is drawn. The
+				-- kit's candles are laid on a box the size of their flames, the wax below it down
+				-- to the floor: 2.5 of it tall in all, the flames' middle 1.9 of it up)
+				local k = (h + 0.6) / 2.5
+				local kit = b:deco(V3(k, k, k), CFrame.new(at.Position + V3(0, 1.9 * k, 0)) * yaw, rgb(255, 200, 110), M.Neon, { name = "Candle", role = "candle", transparency = 1 })
+				kit:SetAttribute("WorldAlpha", 0)
+				b:post(at.Position, h, 0.5, rgb(226, 220, 196), M.SmoothPlastic, { deco = true, name = "Candle", role = false, cover = true })
+				b:deco(V3(0.45, 0.6, 0.45), CFrame.new(at.Position + V3(0, h + 0.3, 0)), rgb(255, 200, 110), M.Neon, { name = "Flame", role = false, cover = true })
 			elseif what == "shrooms" then
 				local h = r(1, 2.4)
-				b:post(at.Position, h, 0.5, rgb(214, 206, 190), M.SmoothPlastic, { deco = true, name = "Stem", role = false })
-				b:deco(V3(0.5, r(1.6, 3), r(1.6, 3)), CFrame.new(at.Position + V3(0, h, 0)) * CFrame.Angles(0, 0, math.rad(90)), pale(S.light, 0.1), M.Neon, { shape = CYL, transparency = 0.15, name = "Cap", role = false })
+				b:post(at.Position, h, 0.5, rgb(214, 206, 190), M.SmoothPlastic, { deco = true, name = "Stem", role = "mushroom_stem" })
+				b:deco(V3(0.5, r(1.6, 3), r(1.6, 3)), CFrame.new(at.Position + V3(0, h, 0)) * CFrame.Angles(0, 0, math.rad(90)), pale(S.light, 0.1), M.Neon, { shape = CYL, transparency = 0.15, name = "Cap", role = "mushroom_cap" })
 			elseif what == "kelp" then
 				local h = r(3, 7)
 				b:deco(V3(0.6, h, 0.3), at * CFrame.new(0, h / 2, 0) * yaw * CFrame.Angles(r(-0.2, 0.2), 0, r(-0.2, 0.2)), rgb(60, 120, 70):Lerp(rgb(170, 70, 80), r(0, 0.4)), M.Grass, { name = "Weed", role = false })
@@ -3924,7 +3937,7 @@ local function stair(b: any, S: any, x: number, z0: number, z1: number, y0: numb
 		for k = 1, n - 1 do
 			local f = k / n
 			local y = y0 + rise * f
-			b:deco(V3(PW - 2, 0.3, 0.8), CFrame.new(x, y + 0.2, z0 - len * f), dark(S.floor[1], 0.3), S.floor[2], { name = "Tread" })
+			b:deco(V3(PW - 2, 0.3, 0.8), CFrame.new(x, y + 0.2, z0 - len * f), dark(S.floor[1], 0.3), S.floor[2], { name = "Tread", role = "stair_tread" })
 		end
 	else
 		local f = b:solid(V3(PW, 4, len), CFrame.new(x, y0 - 2, mid), S.floor[1], S.floor[2], { name = "Stair", role = false })
@@ -3973,7 +3986,7 @@ local function spiral(b: any, S: any, room: any, rise: number, s: number, ex: nu
 	local n = math.max(4, math.floor((D + WT * 2) / 10))
 	for k = 1, n - 1 do
 		local f = k / n
-		b:deco(V3(PW - 2, 0.3, 0.8), room:cf(xr, rise * f + 0.2, D + WT - (D + WT * 2) * f), dark(S.floor[1], 0.3), S.floor[2], { name = "Tread" })
+		b:deco(V3(PW - 2, 0.3, 0.8), room:cf(xr, rise * f + 0.2, D + WT - (D + WT * 2) * f), dark(S.floor[1], 0.3), S.floor[2], { name = "Tread", role = "stair_tread" })
 	end
 	-- its walls: the outer one the whole way, the ends of the landings
 	local top = rise + OH + 5

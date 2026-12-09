@@ -1682,16 +1682,6 @@
 },
 {
 "kit": "kit",
-"name": "head_dwarf",
-"tris_source": 2124,
-"tris": 1000,
-"verts": 523,
-"raw": 7214,
-"packed": 4451,
-"text": 5565
-},
-{
-"kit": "kit",
 "name": "beard",
 "tris_source": 600,
 "tris": 600,
@@ -1969,6 +1959,126 @@
 "raw": 7493,
 "packed": 6279,
 "text": 7850
+},
+{
+"kit": "kit",
+"name": "cap_fungal",
+"tris_source": 700,
+"tris": 700,
+"verts": 352,
+"raw": 5731,
+"packed": 5207,
+"text": 6510
+},
+{
+"kit": "kit",
+"name": "gills_fungal",
+"tris_source": 900,
+"tris": 900,
+"verts": 448,
+"raw": 7703,
+"packed": 6882,
+"text": 8605
+},
+{
+"kit": "kit",
+"name": "wing_wasp_r",
+"tris_source": 1464,
+"tris": 1000,
+"verts": 520,
+"raw": 7458,
+"packed": 4313,
+"text": 5395
+},
+{
+"kit": "kit",
+"name": "wing_wasp_l",
+"tris_source": 1464,
+"tris": 1000,
+"verts": 516,
+"raw": 7428,
+"packed": 3970,
+"text": 4965
+},
+{
+"kit": "kit",
+"name": "sting_wasp",
+"tris_source": 259,
+"tris": 259,
+"verts": 132,
+"raw": 1855,
+"packed": 1828,
+"text": 2285
+},
+{
+"kit": "kit",
+"name": "abdomen_wasp",
+"tris_source": 828,
+"tris": 828,
+"verts": 416,
+"raw": 5860,
+"packed": 2775,
+"text": 3470
+},
+{
+"kit": "kit",
+"name": "shell_tortoise",
+"tris_source": 1000,
+"tris": 1000,
+"verts": 492,
+"raw": 8438,
+"packed": 7546,
+"text": 9435
+},
+{
+"kit": "kit",
+"name": "ear_gremlin_r",
+"tris_source": 680,
+"tris": 680,
+"verts": 342,
+"raw": 4991,
+"packed": 2485,
+"text": 3110
+},
+{
+"kit": "kit",
+"name": "ear_gremlin_l",
+"tris_source": 680,
+"tris": 680,
+"verts": 342,
+"raw": 4993,
+"packed": 2384,
+"text": 2980
+},
+{
+"kit": "kit",
+"name": "teeth_gremlin",
+"tris_source": 500,
+"tris": 500,
+"verts": 242,
+"raw": 3909,
+"packed": 3566,
+"text": 4460
+},
+{
+"kit": "kit",
+"name": "braid_dwarf",
+"tris_source": 600,
+"tris": 600,
+"verts": 299,
+"raw": 4893,
+"packed": 4458,
+"text": 5575
+},
+{
+"kit": "kit",
+"name": "ring_x",
+"tris_source": 480,
+"tris": 480,
+"verts": 240,
+"raw": 3797,
+"packed": 3513,
+"text": 4395
 },
 {
 "kit": "kit",
@@ -7229,6 +7339,276 @@
 "raw": 492,
 "packed": 154,
 "text": 195
+},
+{
+"kit": "world",
+"name": "lamp_bowl",
+"tris_source": 440,
+"tris": 440,
+"verts": 302,
+"raw": 4159,
+"packed": 2839,
+"text": 3550
+},
+{
+"kit": "world",
+"name": "lamp_bowl__beads",
+"tris_source": 576,
+"tris": 576,
+"verts": 992,
+"raw": 10084,
+"packed": 2512,
+"text": 3140
+},
+{
+"kit": "world",
+"name": "sign_moon",
+"tris_source": 400,
+"tris": 400,
+"verts": 420,
+"raw": 4993,
+"packed": 2679,
+"text": 3350
+},
+{
+"kit": "world",
+"name": "sign_star",
+"tris_source": 168,
+"tris": 168,
+"verts": 259,
+"raw": 3759,
+"packed": 1927,
+"text": 2410
+},
+{
+"kit": "world",
+"name": "sign_sun",
+"tris_source": 384,
+"tris": 384,
+"verts": 356,
+"raw": 4386,
+"packed": 2002,
+"text": 2505
+},
+{
+"kit": "world",
+"name": "bell_great",
+"tris_source": 720,
+"tris": 720,
+"verts": 674,
+"raw": 11109,
+"packed": 6703,
+"text": 8380
+},
+{
+"kit": "world",
+"name": "bell_great__mouth",
+"tris_source": 160,
+"tris": 160,
+"verts": 140,
+"raw": 2198,
+"packed": 1373,
+"text": 1720
+},
+{
+"kit": "world",
+"name": "bell_great__bands",
+"tris_source": 576,
+"tris": 576,
+"verts": 688,
+"raw": 10682,
+"packed": 6058,
+"text": 7575
+},
+{
+"kit": "world",
+"name": "obelisk",
+"tris_source": 240,
+"tris": 240,
+"verts": 234,
+"raw": 2782,
+"packed": 1352,
+"text": 1690
+},
+{
+"kit": "world",
+"name": "obelisk__inlay",
+"tris_source": 144,
+"tris": 144,
+"verts": 288,
+"raw": 2862,
+"packed": 605,
+"text": 760
+},
+{
+"kit": "world",
+"name": "ring_seal",
+"tris_source": 864,
+"tris": 864,
+"verts": 960,
+"raw": 15181,
+"packed": 6364,
+"text": 7955
+},
+{
+"kit": "world",
+"name": "stair_tread",
+"tris_source": 156,
+"tris": 156,
+"verts": 157,
+"raw": 1787,
+"packed": 866,
+"text": 1085
+},
+{
+"kit": "world",
+"name": "scorch_mark",
+"tris_source": 376,
+"tris": 376,
+"verts": 384,
+"raw": 4565,
+"packed": 2972,
+"text": 3715
+},
+{
+"kit": "world",
+"name": "lamp_stump",
+"tris_source": 258,
+"tris": 258,
+"verts": 325,
+"raw": 3587,
+"packed": 2206,
+"text": 2760
+},
+{
+"kit": "world",
+"name": "lamp_stump__bolts",
+"tris_source": 96,
+"tris": 96,
+"verts": 152,
+"raw": 1542,
+"packed": 330,
+"text": 415
+},
+{
+"kit": "world",
+"name": "lamp_stump__wires",
+"tris_source": 70,
+"tris": 70,
+"verts": 126,
+"raw": 1750,
+"packed": 1421,
+"text": 1780
+},
+{
+"kit": "world",
+"name": "lamp_fallen",
+"tris_source": 416,
+"tris": 416,
+"verts": 492,
+"raw": 7540,
+"packed": 4191,
+"text": 5240
+},
+{
+"kit": "world",
+"name": "lamp_fallen__bracket",
+"tris_source": 24,
+"tris": 24,
+"verts": 48,
+"raw": 492,
+"packed": 189,
+"text": 240
+},
+{
+"kit": "world",
+"name": "car_wreck",
+"tris_source": 852,
+"tris": 852,
+"verts": 600,
+"raw": 8405,
+"packed": 6709,
+"text": 8390
+},
+{
+"kit": "world",
+"name": "car_wreck__glass",
+"tris_source": 288,
+"tris": 288,
+"verts": 210,
+"raw": 2749,
+"packed": 2420,
+"text": 3025
+},
+{
+"kit": "world",
+"name": "car_wreck__bumpers",
+"tris_source": 216,
+"tris": 216,
+"verts": 192,
+"raw": 2316,
+"packed": 1520,
+"text": 1900
+},
+{
+"kit": "world",
+"name": "car_wreck__lamps",
+"tris_source": 216,
+"tris": 216,
+"verts": 192,
+"raw": 2316,
+"packed": 996,
+"text": 1245
+},
+{
+"kit": "world",
+"name": "tape_barrier",
+"tris_source": 388,
+"tris": 388,
+"verts": 400,
+"raw": 4794,
+"packed": 2761,
+"text": 3455
+},
+{
+"kit": "world",
+"name": "tape_barrier__chevrons",
+"tris_source": 480,
+"tris": 480,
+"verts": 960,
+"raw": 9636,
+"packed": 2153,
+"text": 2695
+},
+{
+"kit": "world",
+"name": "shutter_roll",
+"tris_source": 228,
+"tris": 228,
+"verts": 456,
+"raw": 4584,
+"packed": 832,
+"text": 1040
+},
+{
+"kit": "world",
+"name": "shutter_roll__frame",
+"tris_source": 240,
+"tris": 240,
+"verts": 240,
+"raw": 2814,
+"packed": 1443,
+"text": 1805
+},
+{
+"kit": "world",
+"name": "shutter_roll__handle",
+"tris_source": 36,
+"tris": 36,
+"verts": 72,
+"raw": 720,
+"packed": 207,
+"text": 260
 }
 ]
 }

@@ -95,6 +95,11 @@ WorldKit.ROLES = {
 	"facade_street", "shopfront", "sign_box", "lamp_post", "lamp_arm", "lamp_head", "car_wheels", "barrier_jersey", "rubble_chunk",
 	-- the sparring hall
 	"gym_mat", "bench_gym", "weapon_rack_wall", "practice_sword", "lamp_shade", "truss_steel", "mullion_steel", "scoreboard_frame",
+	-- the Double Dungeon: its lamps' bowls and signs, the bell, the obelisks, the silver rings, the
+	-- long stair's treads (DungeonBuilder.hollow, blackDoor, doubleDress, stair)
+	"lamp_bowl", "sign_moon", "sign_star", "sign_sun", "bell_great", "obelisk", "ring_seal", "stair_tread",
+	-- a street after a break and the shops shut against it (Events.wreck, Map.closeShops)
+	"scorch_mark", "lamp_stump", "lamp_fallen", "car_wreck", "tape_barrier", "shutter_roll",
 }
 
 -- the meshes (written by tools/blender/world.py; a place without them still builds)
