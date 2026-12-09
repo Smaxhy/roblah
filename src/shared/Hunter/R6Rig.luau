@@ -552,7 +552,11 @@ R6Rig.HAIR = {
 	            them (HairTail, HairBun, HairSpike ...: with the kit and no sculpted cut, the kit's
 	            plain hair draws them), and the points at their ends
 	Every piece but a feature stands in for the kit's sculpted hair (CoveredBy = "HairShell"); with
-	a sculpted cut of the kit's own (kitRole) every piece does. R6Rig.BLOCK_STYLES lists the styles
+	a sculpted cut of the kit's own (kitRole) every piece does. A style with its sides bare (bare =
+	true: the mohawk, the top knot) has no such stand-in when it isn't standing in for its own cut:
+	the kit's plain hair would cover the head, so the kit draws its pieces one by one (under a lid,
+	where a sculpted cut too tall for it is swapped for its block style, and for Roblox hair that
+	can't load). R6Rig.BLOCK_STYLES lists the styles
 	(each a close stand-in for one of the kit's cuts, Looks.HAIR's fallback); none is over 20 parts. ]]
 
 -- the round head's radius at a height (round about Y, its top and bottom rounded off)
@@ -780,9 +784,14 @@ hairStyle("spiky", {
 	end,
 })
 hairStyle("mohawk", {
+	bare = true,
 	build = function(B)
-		shaved(B)
-		-- (the crest: a ridge from the brow to the nape, and spikes along it, flat across the head)
+		-- (only a strip down the middle, from the hairline over the top to the nape, the sides bare
+		-- as the kit's cut has them: the crest on top with spikes along it, flat across the head,
+		-- and the strip lying on the head in front of it and down the back)
+		span(B, "Strip", (onHead(0, 0.4, 0.03)), Vector3.new(0, 0.66, -0.2), 0.3, 0.2)
+		span(B, "Strip", Vector3.new(0, 0.66, 0.25), (onHead(180, 0.38, 0.03)), 0.3, 0.2)
+		span(B, "Strip", (onHead(180, 0.42, 0.03)), (onHead(180, -0.2, 0.03)), 0.3, 0.2)
 		B.ell("Crest", Vector3.new(0.42, 0.56, 1.42), CFrame.new(0, 0.7, 0.06) * CFrame.Angles(math.rad(10), 0, 0))
 		for i, s in { { 0.58, -0.46, 0.82, -0.66 }, { 0.74, -0.18, 1.12, -0.24 }, { 0.76, 0.1, 1.14, 0.16 }, { 0.68, 0.38, 1.0, 0.56 }, { 0.42, 0.6, 0.56, 0.88 } } do
 			B.tuft("Spike" .. i, Vector3.new(0, s[1], s[2]), Vector3.new(0, s[3], s[4]), Vector3.xAxis, 0.34, 0.2, 1, false)
@@ -952,12 +961,13 @@ hairStyle("bun", {
 })
 hairStyle("topknot", {
 	tied = true,
+	bare = true,
 	build = function(B)
-		-- (the sides shaved close, a shade darker; the rest drawn up into a knot on the crown)
-		shaved(B)
-		B.ell("Top", Vector3.new(1.04, 0.5, 1.16), CFrame.new(0, 0.5, 0.06))
-		B.ball("Bun", 0.46, Vector3.new(0, 0.9, 0.12))
-		B.feature("Tie", Vector3.new(0.34, 0.16, 0.34), CFrame.new(0, 0.72, 0.1))
+		-- (hair on top only, the sides and back bare as the kit's cut has them, drawn back into a
+		-- knot at the back of the crown)
+		B.ell("Top", Vector3.new(1.12, 0.5, 1.24), CFrame.new(0, 0.5, 0.04))
+		B.ball("Bun", 0.46, Vector3.new(0, 0.8, 0.4))
+		B.feature("Tie", Vector3.new(0.34, 0.16, 0.34), CFrame.new(0, 0.66, 0.3) * CFrame.Angles(math.rad(40), 0, 0))
 	end,
 })
 hairStyle("twin_buns", {
@@ -1045,18 +1055,22 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 	-- (with the mesh kit, a whole sculpted haircut: tools/blender/kit.py hair_shell_mesh, or one of
 	-- the kit's own styles (kitRole: Looks.HAIR's kit); the block pieces stand in for it as parts)
 	local tied = def.tied == true
-	local box = (kitRole and R6Rig.HAIR[kitRole]) or (if tied then R6Rig.HAIR.tied else R6Rig.HAIR.shell)
-	local hairShell = newPart({ Name = "HairShell", Size = box.size, Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1, CFrame = head.CFrame * CFrame.new(box.centre) })
-	hairShell:SetAttribute("KitOnly", true)
-	hairShell:SetAttribute("MeshRole", if tied then "hair_tied" else "hair_shell")
-	if kitRole then
-		hairShell:SetAttribute("MeshStyle", kitRole)
+	-- (sides bare and no cut of its own: no plain hair over the whole head, see above)
+	local bare = def.bare == true and not kitRole
+	if not bare then
+		local box = (kitRole and R6Rig.HAIR[kitRole]) or (if tied then R6Rig.HAIR.tied else R6Rig.HAIR.shell)
+		local hairShell = newPart({ Name = "HairShell", Size = box.size, Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1, CFrame = head.CFrame * CFrame.new(box.centre) })
+		hairShell:SetAttribute("KitOnly", true)
+		hairShell:SetAttribute("MeshRole", if tied then "hair_tied" else "hair_shell")
+		if kitRole then
+			hairShell:SetAttribute("MeshStyle", kitRole)
+		end
+		local hw = Instance.new("WeldConstraint")
+		hw.Part0 = head
+		hw.Part1 = hairShell
+		hw.Parent = hairShell
+		hairShell.Parent = model
 	end
-	local hw = Instance.new("WeldConstraint")
-	hw.Part0 = head
-	hw.Part1 = hairShell
-	hw.Parent = hairShell
-	hairShell.Parent = model
 	-- (a piece in the head's space; `cover`: what it stands in for with the kit: the sculpted hair,
 	-- or for a feature's detail the feature; nil for a feature, which the kit draws by its name)
 	local function piece(class: string, name: string, size: Vector3, cf: CFrame, cover: string?, tint: Color3?): BasePart
@@ -1069,7 +1083,7 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.CastShadow = false, false, false, true, true
 		p.CFrame = head.CFrame * cf
-		local by = if kitRole then "HairShell" else cover
+		local by = if kitRole then "HairShell" elseif bare and cover == "HairShell" then nil else cover
 		if by then
 			p:SetAttribute("CoveredBy", by)
 		end
@@ -4679,8 +4693,10 @@ R6Rig.domeAt = domeAt
 -- (a lid tipped a little (a beret: under 20 degrees) is measured as if level, its top over its
 -- middle: lower toward the side it tips to, by its slope, as far as its middle is out from the axis
 -- and the ring further)
-type Lid = { f: number, lo: number, hi: number, dome: boolean, slope: number, off: number }
-local function lidsOf(head: BasePart, parts: { BasePart }): ({ Lid }, number)
+type Lid = { f: number, lo: number, hi: number, dome: boolean, ball: boolean, slope: number, off: number }
+-- (kit: the kit draws them, a dome by its mesh; without it a lid is its part's own shape, a ball
+-- one rounding off toward its edge, and smooth: R6Rig.smoothPass will round a dome's part into one)
+local function lidsOf(head: BasePart, parts: { BasePart }, kit: boolean, smooth: boolean?): ({ Lid }, number)
 	local lids, rim = {}, math.huge
 	for _, p in parts do
 		local lo, hi = headBox(head, p)
@@ -4692,11 +4708,22 @@ local function lidsOf(head: BasePart, parts: { BasePart }): ({ Lid }, number)
 			end
 		end
 		local s = math.sqrt(u.X * u.X + u.Z * u.Z)
+		local role = MeshLibrary.roleOf(p)
+		local f = math.min(hi.X, -lo.X, hi.Z, -lo.Z)
+		local ball = not (kit and role) and pieceShape(p) == "ball"
+		if not ball and not kit and smooth == true and role ~= nil and DOME_ROLES[role] == true then
+			-- (smoothPass's sphere, a touch larger than the part: sphereMesh's 1.04, 1.06, 1.04)
+			ball = true
+			f *= 1.04
+			local mid, half = (lo.Y + hi.Y) / 2, (hi.Y - lo.Y) / 2 * 1.06
+			lo, hi = Vector3.new(lo.X, mid - half, lo.Z), Vector3.new(hi.X, mid + half, hi.Z)
+		end
 		local l = {
-			f = math.min(hi.X, -lo.X, hi.Z, -lo.Z),
+			f = f,
 			lo = lo.Y,
 			hi = hi.Y,
-			dome = MeshLibrary.roleOf(p) == "dome",
+			dome = kit and role == "dome",
+			ball = ball,
 			slope = if s > 0.02 and math.abs(u.Y) >= 0.94 then s / math.abs(u.Y) else 0,
 			off = math.sqrt(rel.Position.X ^ 2 + rel.Position.Z ^ 2),
 		}
@@ -4715,7 +4742,10 @@ local function lidsClear(lids: { Lid }, rim: number, hair: Hair): boolean
 		local ceiling = nil
 		for _, l in lids do
 			if l.f >= (r0 + r1) / 2 then
-				local top = if l.dome then l.lo + (l.hi - l.lo) * domeAt(r1 / l.f) else l.hi
+				local top = if l.dome
+					then l.lo + (l.hi - l.lo) * domeAt(r1 / l.f)
+					elseif l.ball then (l.lo + l.hi) / 2 + (l.hi - l.lo) / 2 * math.sqrt(math.max(0, 1 - ((r0 + r1) / 2 / l.f) ^ 2))
+					else l.hi
 				ceiling = math.max(ceiling or -9, top - l.slope * (r1 + l.off))
 			end
 		end
@@ -4731,7 +4761,13 @@ local function lidsClear(lids: { Lid }, rim: number, hair: Hair): boolean
 			local reach = 0
 			for _, l in lids do
 				if l.lo < y1 and l.hi > y then
-					reach = math.max(reach, l.f)
+					-- (a ball lid reaches out its widest at its middle; below that, where it's inside the
+					-- head, hair lying on the head shows under its edge, as hair does)
+					local mid, half = (l.lo + l.hi) / 2, (l.hi - l.lo) / 2
+					local dy = math.max(0, math.max(y, math.min(y1, mid)) - mid, mid - math.min(y1, math.max(y, mid)))
+					reach = math.max(reach, if l.ball
+						then math.max(l.f * math.sqrt(math.max(0, 1 - (dy / half) ^ 2)), headRadius(math.clamp(y, -0.6, 0.6)) + 0.03)
+						else l.f)
 				end
 			end
 			if out > reach + LID_TOL then
@@ -4749,7 +4785,7 @@ R6Rig.lidsClear = function(head: BasePart, model: Model, kit: boolean): boolean
 			table.insert(lp, c)
 		end
 	end
-	local lids, rim = lidsOf(head, lp)
+	local lids, rim = lidsOf(head, lp, kit)
 	return lidsClear(lids, rim, hairOf(head, model, kit))
 end
 
@@ -4996,7 +5032,7 @@ local function fitHead(ctx: any, kit: boolean)
 	end
 	-- the hair under the lids
 	if #byKind.lid > 0 then
-		local lids, rim = lidsOf(head, byKind.lid)
+		local lids, rim = lidsOf(head, byKind.lid, kit, ctx.smooth)
 		local key = kit and shellPart and shellKey(shellPart)
 		local tucked = false
 		if key and shellPart and shellPart:GetAttribute("MeshStyle") ~= nil then
@@ -5020,7 +5056,13 @@ local function fitHead(ctx: any, kit: boolean)
 						c2:Destroy()
 					end
 				end
-				blockHair(model, head, ctx.hairStyle or "crop", ctx.hairColor or Color3.fromRGB(30, 24, 20), nil)
+				-- (a cut with its sides bare, the mohawk's crest or the top knot's: what's left of it
+				-- under the lid is bare skin, as its block style's pieces, one by one in the kit's
+				-- meshes, wouldn't be)
+				local style = ctx.hairStyle or "crop"
+				if not (BLOCK_STYLES[style] and BLOCK_STYLES[style].bare) then
+					blockHair(model, head, style, ctx.hairColor or Color3.fromRGB(30, 24, 20), nil)
+				end
 				shellPart = model:FindFirstChild("HairShell") :: BasePart?
 				if shellPart then
 					browFit(head, shellPart)
@@ -5413,7 +5455,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	drawFace(head, faceLook, model)
 	-- (everything the clothes and gear share)
 	local ctx = {
-		model = model, parts = parts, look = look, skin = skin, civilian = opts.civilian == true,
+		model = model, parts = parts, look = look, skin = skin, civilian = opts.civilian == true, smooth = smooth,
 		pad = (Looks.find("BUILD", look.build) or Looks.BUILD[2]).pad,
 		col = colorOf(look, "topColor", { 52, 54, 60 }), trim = colorOf(look, "trim", { 70, 150, 255 }),
 		bottomCol = colorOf(look, "bottomColor", { 24, 24, 28 }), armorCol = colorOf(look, "armorColor", { 88, 96, 108 }),
