@@ -264,9 +264,22 @@ function Variety.install(pack: any): any
 		if ix then
 			return ix
 		end
-		ix = { exempt = {}, cont = {}, meet = {}, saga = {}, twist = {}, tellings = {}, retold = {} }
+		ix = { exempt = {}, cont = {}, meet = {}, saga = {}, twist = {}, tellings = {}, retold = {}, storied = {}, opener = {} }
 		for _, e in pack.events or {} do
 			local id = e.id
+			-- a roster person with a story of their own (Npc_Kit's ns_ beats wait on met_<id>)
+			if string.sub(id, 1, 3) == "ns_" then
+				-- (a story's opener: beat 1 again, coming up by itself once they're met)
+				if string.match(id, "^ns_.+_1r") and (e.weight or 0) > 0 then
+					ix.opener[id] = true
+				end
+				for _, f in (e.when and e.when.flags) or {} do
+					local npc = string.match(f, "^met_(.+)$")
+					if npc then
+						ix.storied[npc] = true
+					end
+				end
+			end
 			local src = tostring(e.source or "")
 			if e.always or e.story or e.takesSlot or e.weight == 0 or string.sub(id, 1, 3) == "hw_" or string.match(src, "^Chapter_") or src == "Canon" then
 				ix.exempt[id] = true
@@ -398,8 +411,14 @@ function Variety.install(pack: any): any
 		end
 		return nil
 	end
+	-- who isn't in this life's world: 3 in 10 of the people without a story of their own (the
+	-- people with a story are always somewhere; anyone this life has met is there)
+	local ABSENT = 0.3
 	local function absent(life: any, id: string): boolean
-		return roll(tostring(life.id) .. "|npc|" .. id) < 0.3
+		if index().storied[id] or life.flags["met_" .. id] then
+			return false
+		end
+		return roll(tostring(life.id) .. "|npc|" .. id) < ABSENT
 	end
 	local function npcMult(life: any, id: string, roleMult: number): number
 		local v = life.vary
@@ -409,8 +428,10 @@ function Variety.install(pack: any): any
 		if absent(life, id) then
 			return 0
 		end
+		-- (the others meet a life as often in all as the whole cast did)
+		local m = if index().storied[id] then 1 else 1 / (1 - ABSENT)
 		local i = seenOf(life).npcs[codeOf(id)]
-		return if i then NPC_SEEN[i] or 1 else 1
+		return m * (if i then NPC_SEEN[i] or 1 else 1)
 	end
 
 	-- ── before a birth ──
@@ -773,7 +794,9 @@ function Variety.install(pack: any): any
 					return 0
 				end
 				local r = recency(lives, "r", codeOf(x.id))
-				return if r then DEAL_SEEN[r] else 1
+				-- (someone with a story of their own is likelier: this life's mentor, rival or
+				-- friend brings it with them)
+				return (if r then DEAL_SEEN[r] else 1) * (if index().storied[x.id] then 3 else 1)
 			end)
 			return d and d.id
 		end
@@ -819,6 +842,12 @@ function Variety.install(pack: any): any
 				if w <= 0 then
 					return 0
 				end
+			end
+			-- a person's story, once you've met them, calls louder (the deck holds this life's own
+			-- cards too, and a met person's story is what makes a life its own); one this player
+			-- had lately is rarer again below
+			if x.opener[id] then
+				w *= 2
 			end
 			-- this life's sagas: some aren't in its world, some call louder
 			if x.saga[id] then
