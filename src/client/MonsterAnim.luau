@@ -642,7 +642,7 @@ local function animate(r: any, dt: number, t: number)
 	-- ── a flinch when it's hurt ──
 	local hurt = t - r.hurtT
 	-- (v-flash) a blow you land snaps it back harder the heavier it was, and longer
-	local hw = if r.struckT and t - r.struckT < 0.45 then 1 + (r.struckW or 1) * 0.55 else 1
+	local hw = if r.struckT and t - r.struckT < 0.45 then 1 + (r.struckW or 1) * (r.struckK or 1) * 0.55 else 1
 	local hurtDur = 0.24 + 0.06 * hw
 	if hurt >= 0 and hurt < hurtDur then
 		local e = hurt / hurtDur
@@ -708,9 +708,9 @@ local function animate(r: any, dt: number, t: number)
 	-- (v-flash) knocked back along the blow: the body thrown a little the way it was struck and
 	-- tipped away from it, then settling (the root stays where the server has it)
 	if r.struckT and not r.deathT then
-		local e = (t - r.struckT) / (0.3 + 0.05 * (r.struckW or 1))
+		local e = (t - r.struckT) / (0.3 + 0.05 * (r.struckW or 1) * (r.struckK or 1))
 		if e < 1 then
-			local w = r.struckW or 1
+			local w = (r.struckW or 1) * (r.struckK or 1)
 			local k = if e < 0.15 then ease(e / 0.15) else 1 - ease((e - 0.15) / 0.85)
 			local l = r.struckDir or Vector3.new(0, 0, 1)
 			local push = (0.18 + w * 0.2) * math.min(2.5, s) * k
@@ -756,6 +756,9 @@ function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, col
 	local t = os.clock()
 	r.hurtT = t
 	r.struckT, r.struckW = t, math.clamp(weight or 1, 0, 3)
+	-- (v-boost) a PC at the high tier: the flinch and the knockback a third heavier
+	local F0 = cfx()
+	r.struckK = if F0 and F0.high and F0.high() then 1.35 else 1
 	local l = Vector3.new(0, 0, 1)
 	if dir and dir.Magnitude > 1e-3 then
 		local flatDir = Vector3.new(dir.X, 0, dir.Z)
@@ -773,6 +776,10 @@ function MonsterAnim.struck(model: Instance, dir: Vector3?, weight: number?, col
 	local F = cfx()
 	if F and F.flashModel then
 		pcall(F.flashModel, model, color, 0.12 + 0.03 * r.struckW)
+	end
+	-- (v-boost) sparks off it along the blow, a glow, dust at its feet (CombatFx's tiers decide)
+	if F and F.monsterHit then
+		pcall(F.monsterHit, model, dir, weight, color)
 	end
 	return true
 end

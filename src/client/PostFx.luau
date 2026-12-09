@@ -1,0 +1,411 @@
+--[[
+	POST-PROCESSING FOR THE PC TIER (BitLeveling): the picture answering the fight, on a PC at a
+	high graphics level only (client/CombatFx decides the tier; a phone, a low graphics level,
+	the "Screen shake and flashes" setting off or Reduced motion keep the picture as it is).
+
+	  BLOOM     while a fight is on, the place's bloom (Lighting.LifeSimBloom, or our own
+	            FxBloom) leans in for the flash layer's Neon and the textured sprites (their
+	            Brightness runs over 1): a lower threshold, a little more intensity; a big blow
+	            kicks it for a blink. It eases back to the place's own when the fight goes quiet.
+	  PUNCH     a ColorCorrection (FxPunch) kick on a crit, a finisher and an ultimate: contrast
+	            and saturation up, a breath of the element's colour, gone in a fraction of a second.
+	  LIGHT     an S-rank move or an ultimate: the exposure flashes up and the sun's rays
+	            (FxRays) flare, then settle.
+	  FOCUS     a depth of field (FxFocus) on an ultimate's point for a moment, and in a cutscene
+	            whose shot has no focus of its own (client/Cinematics' CinematicsFocus wins).
+	  FRINGE    an impact frame's colour split: red and cyan fringes at the screen's edges for two
+	            or three frames (Roblox has no chromatic aberration; this is the look of one).
+	Every kick replaces the last one's height and decays; nothing stacks or stays.
+
+		PostFx.tune(tier, reduced, effectsOn)    client/CombatFx.quality calls it
+		PostFx.activity()                        a fight is on (every blow calls it)
+		PostFx.kick(kind, color?)                "hit" | "crit" | "heavy" | "ult" | "srank" | "execute"
+		PostFx.ultimate(at, color, o?)           the whole set: punch, light, focus, fringe
+		PostFx.cutscene(on)                      client/Cinematics' two hooks
+		PostFx.step(dt) / PostFx.cleanup() / PostFx.state()
+]]
+
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local Workspace = game:GetService("Workspace")
+
+local PostFx = {}
+
+local WHITE = Color3.new(1, 1, 1)
+PostFx.enabled = false
+-- the fight's bloom (lerped in from the place's own by how much of a fight is on)
+PostFx.BLOOM = { intensity = 0.9, size = 26, threshold = 0.88 }
+
+local st = {
+	tier = "base",
+	reduced = false,
+	active = 0, -- 0..1: how much of a fight is on
+	lastActive = -100,
+	bloomKick = 0,
+	punch = 0,
+	punchColor = WHITE,
+	punchSat = 0,
+	rays = 0,
+	exposure = 0,
+	exposureWrote = 0, -- (what we've added to Lighting.ExposureCompensation)
+	focus = 0, -- seconds of focus left
+	focusAt = nil :: Vector3?,
+	cutscene = false,
+	fringe = 0,
+}
+local fx: any = {}
+local bloomBase: any = nil -- the place's own bloom, before we leaned on it
+local bloomWrote: any = nil
+
+local function cam(): Camera?
+	local ok, c = pcall(function()
+		return Workspace.CurrentCamera
+	end)
+	return if ok then c else nil
+end
+
+local function make(class: string, name: string, props: any): Instance?
+	local ok, inst = pcall(function()
+		local e = Lighting:FindFirstChild(name)
+		if not e then
+			e = Instance.new(class)
+			e.Name = name
+			for k, v in props do
+				(e :: any)[k] = v
+			end
+			e.Parent = Lighting
+		end
+		return e
+	end)
+	return if ok then inst else nil
+end
+
+local function bloom(): any
+	if fx.bloom and fx.bloom.Parent then
+		return fx.bloom
+	end
+	local ok, b = pcall(function()
+		return Lighting:FindFirstChild("LifeSimBloom") or Lighting:FindFirstChild("FxBloom")
+	end)
+	if ok and b then
+		fx.bloom = b
+		fx.ownBloom = b.Name == "FxBloom"
+	else
+		fx.bloom = make("BloomEffect", "FxBloom", { Intensity = 0.4, Size = 24, Threshold = 0.95, Enabled = true })
+		fx.ownBloom = true
+	end
+	bloomBase, bloomWrote = nil, nil
+	return fx.bloom
+end
+
+local function punchFx(): any
+	if not (fx.punch and fx.punch.Parent) then
+		fx.punch = make("ColorCorrectionEffect", "FxPunch", { Enabled = false, Brightness = 0, Contrast = 0, Saturation = 0, TintColor = WHITE })
+	end
+	return fx.punch
+end
+local function raysFx(): any
+	if not (fx.rays and fx.rays.Parent) then
+		fx.rays = make("SunRaysEffect", "FxRays", { Enabled = false, Intensity = 0, Spread = 0.7 })
+	end
+	return fx.rays
+end
+local function focusFx(): any
+	if not (fx.focus and fx.focus.Parent) then
+		fx.focus = make("DepthOfFieldEffect", "FxFocus", { Enabled = false, FarIntensity = 0, NearIntensity = 0, FocusDistance = 30, InFocusRadius = 14 })
+	end
+	return fx.focus
+end
+local function fringeGui(): any
+	if fx.fringe and fx.fringe.gui.Parent then
+		return fx.fringe
+	end
+	local ok = pcall(function()
+		local pg = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		if not pg then
+			return
+		end
+		local gui = Instance.new("ScreenGui")
+		gui.Name = "FxFringe"
+		gui.IgnoreGuiInset = true
+		gui.ResetOnSpawn = false
+		gui.DisplayOrder = 36
+		gui.Enabled = false
+		local frames = {}
+		for i, side in { { 0, Color3.fromRGB(255, 40, 60), 0 }, { 0.86, Color3.fromRGB(40, 220, 255), 180 } } do
+			local f = Instance.new("Frame")
+			f.Name = if i == 1 then "Red" else "Cyan"
+			f.BorderSizePixel = 0
+			f.BackgroundColor3 = side[2]
+			f.BackgroundTransparency = 1
+			f.Position = UDim2.fromScale(side[1], 0)
+			f.Size = UDim2.fromScale(0.14, 1)
+			local g = Instance.new("UIGradient")
+			g.Rotation = side[3]
+			g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) })
+			g.Parent = f
+			f.Parent = gui
+			table.insert(frames, f)
+		end
+		gui.Parent = pg
+		fx.fringe = { gui = gui, frames = frames }
+	end)
+	return if ok then fx.fringe else nil
+end
+
+-- (a cutscene's own focus is Cinematics'; ours only fills a shot that has none)
+local function cinematicFocusOn(): boolean
+	local ok, on = pcall(function()
+		local f = Lighting:FindFirstChild("CinematicsFocus")
+		return f ~= nil and (f :: any).Enabled == true
+	end)
+	return ok and on == true
+end
+
+-- ── the picture back as it was ─────────────────────────────────────────────────────
+local function neutral()
+	pcall(function()
+		local b = fx.bloom
+		if b and bloomBase then
+			b.Intensity, b.Size, b.Threshold = bloomBase.Intensity, bloomBase.Size, bloomBase.Threshold
+		end
+		if b and fx.ownBloom then
+			b.Enabled = false
+		end
+	end)
+	bloomBase, bloomWrote = nil, nil
+	pcall(function()
+		if fx.punch then
+			fx.punch.Enabled = false
+			fx.punch.Brightness, fx.punch.Contrast, fx.punch.Saturation, fx.punch.TintColor = 0, 0, 0, WHITE
+		end
+	end)
+	pcall(function()
+		if fx.rays then
+			fx.rays.Enabled = false
+			fx.rays.Intensity = 0
+		end
+	end)
+	pcall(function()
+		if fx.focus then
+			fx.focus.Enabled = false
+		end
+	end)
+	pcall(function()
+		if st.exposureWrote ~= 0 then
+			Lighting.ExposureCompensation -= st.exposureWrote
+		end
+	end)
+	st.exposureWrote = 0
+	pcall(function()
+		if fx.fringe then
+			fx.fringe.gui.Enabled = false
+		end
+	end)
+	st.active, st.bloomKick, st.punch, st.punchSat, st.rays, st.exposure, st.focus, st.fringe = 0, 0, 0, 0, 0, 0, 0, 0
+	st.lastActive = -100
+end
+
+function PostFx.tune(tier: string?, reduced: boolean?, effectsOn: boolean?)
+	local was = PostFx.enabled
+	st.tier = tier or "base"
+	st.reduced = reduced == true
+	PostFx.enabled = st.tier == "high" and not st.reduced and effectsOn ~= false
+	if was and not PostFx.enabled then
+		neutral()
+	end
+end
+
+function PostFx.activity()
+	if not PostFx.enabled then
+		return
+	end
+	st.lastActive = os.clock()
+end
+
+local KICK = {
+	hit = { bloom = 0.15, punch = 0, rays = 0, exposure = 0, fringe = 0 },
+	crit = { bloom = 0.4, punch = 0.55, rays = 0, exposure = 0.08, fringe = 0.5 },
+	heavy = { bloom = 0.3, punch = 0.4, rays = 0, exposure = 0.05, fringe = 0 },
+	execute = { bloom = 0.5, punch = 0.85, rays = 0.1, exposure = 0.15, fringe = 0.9 },
+	srank = { bloom = 0.6, punch = 0.8, rays = 0.22, exposure = 0.25, fringe = 0.6 },
+	ult = { bloom = 0.75, punch = 1, rays = 0.3, exposure = 0.35, fringe = 1 },
+}
+PostFx.KICK = KICK
+function PostFx.kick(kind: string, color: Color3?)
+	if not PostFx.enabled then
+		return
+	end
+	local k = KICK[kind] or KICK.hit
+	st.lastActive = os.clock()
+	-- (each kick sets a height and decays from it: never added on top of the last)
+	st.bloomKick = math.max(st.bloomKick, k.bloom)
+	if k.punch > 0 and k.punch >= st.punch * 0.8 then
+		st.punch = math.max(st.punch, k.punch)
+		st.punchColor = if typeof(color) == "Color3" then WHITE:Lerp(color, 0.18) else WHITE
+	end
+	st.rays = math.max(st.rays, k.rays)
+	st.exposure = math.max(st.exposure, k.exposure)
+	st.fringe = math.max(st.fringe, k.fringe)
+end
+
+-- an S-rank move or an ultimate: the whole set, and the focus on where it lands
+function PostFx.ultimate(at: Vector3, color: Color3, o: any?)
+	if not PostFx.enabled then
+		return
+	end
+	PostFx.kick(if o and o.ult then "ult" else "srank", color)
+	st.focusAt = at
+	st.focus = if o and o.ult then 1.1 else 0.8
+end
+
+function PostFx.cutscene(on: boolean)
+	st.cutscene = on == true
+	if on and PostFx.enabled then
+		-- (the clock that steps us is client/CombatFx's: make sure it's running)
+		pcall(function()
+			local C = script.Parent:FindFirstChild("CombatFx")
+			local m = if C then require(C :: any) else nil
+			if m and m._clock then
+				m._clock()
+			end
+		end)
+	end
+	if not on then
+		pcall(function()
+			if fx.focus then
+				fx.focus.Enabled = false
+			end
+		end)
+	end
+end
+
+-- ── one step (client/CombatFx's clock; real time, not slowed) ─────────────────────────
+function PostFx.step(dt: number)
+	if not PostFx.enabled then
+		return
+	end
+	local now = os.clock()
+	local want = if now - st.lastActive < 3.5 then 1 else 0
+	st.active += (want - st.active) * math.min(1, dt * (if want > st.active then 6 else 0.8))
+	st.bloomKick *= math.exp(-dt * 9)
+	st.punch *= math.exp(-dt * 7)
+	st.rays *= math.exp(-dt * 2.6)
+	st.exposure *= math.exp(-dt * 5)
+	st.fringe = math.max(0, st.fringe - dt * 9)
+	st.focus = math.max(0, st.focus - dt)
+	-- the bloom: the place's own, leaning to the fight's, a kick over it
+	local b = bloom()
+	if b then
+		pcall(function()
+			-- (someone else set the place's bloom since: that's the new base)
+			if bloomWrote and (math.abs(b.Intensity - bloomWrote.Intensity) > 1e-3 or math.abs(b.Threshold - bloomWrote.Threshold) > 1e-3) then
+				bloomBase = nil
+			end
+			if not bloomBase then
+				bloomBase = { Intensity = b.Intensity, Size = b.Size, Threshold = b.Threshold }
+			end
+			local a = st.active
+			local B = PostFx.BLOOM
+			local inten = bloomBase.Intensity + (math.max(bloomBase.Intensity, B.intensity) - bloomBase.Intensity) * a + st.bloomKick
+			local thr = bloomBase.Threshold + (math.min(bloomBase.Threshold, B.threshold) - bloomBase.Threshold) * a - st.bloomKick * 0.08
+			local size = bloomBase.Size + (B.size - bloomBase.Size) * a * 0.5
+			b.Intensity, b.Threshold, b.Size = inten, math.clamp(thr, 0.5, 4), size
+			if fx.ownBloom then
+				b.Enabled = a > 0.01 or st.bloomKick > 0.01
+			end
+			bloomWrote = { Intensity = b.Intensity, Threshold = b.Threshold }
+		end)
+	end
+	-- the punch
+	local p = punchFx()
+	if p then
+		pcall(function()
+			local k = st.punch
+			p.Enabled = k > 0.01
+			p.Contrast = 0.32 * k
+			p.Saturation = 0.38 * k
+			p.Brightness = 0.04 * k
+			p.TintColor = WHITE:Lerp(st.punchColor, math.min(1, k))
+		end)
+	end
+	-- the light: the sun's rays and the exposure
+	local r = raysFx()
+	if r then
+		pcall(function()
+			r.Enabled = st.rays > 0.005
+			r.Intensity = st.rays
+		end)
+	end
+	pcall(function()
+		local add = st.exposure
+		Lighting.ExposureCompensation += add - st.exposureWrote
+		st.exposureWrote = add
+	end)
+	-- the focus
+	local f = focusFx()
+	if f then
+		pcall(function()
+			local on = (st.focus > 0 or st.cutscene) and not cinematicFocusOn()
+			f.Enabled = on
+			if on then
+				local c = cam()
+				local at = st.focusAt
+				local d = if c and at and st.focus > 0 then (c.CFrame.Position - at).Magnitude else 24
+				local k = if st.focus > 0 then math.min(1, st.focus * 3) else 0.6
+				f.FocusDistance = math.clamp(d, 2, 200)
+				f.InFocusRadius = math.clamp(d * 0.35, 8, 40)
+				f.FarIntensity = 0.42 * k
+				f.NearIntensity = 0.25 * k
+			end
+		end)
+	end
+	-- the fringe
+	if st.fringe > 0 then
+		local g = fringeGui()
+		if g then
+			pcall(function()
+				g.gui.Enabled = true
+				for i, fr in g.frames do
+					fr.BackgroundTransparency = 1 - math.min(0.55, st.fringe * 0.55)
+					fr.Position = UDim2.fromScale(if i == 1 then -0.01 * st.fringe else 0.86 + 0.01 * st.fringe, 0)
+				end
+			end)
+		end
+	elseif fx.fringe then
+		pcall(function()
+			fx.fringe.gui.Enabled = false
+		end)
+	end
+end
+
+function PostFx.cleanup()
+	st.cutscene = false
+	neutral()
+end
+
+-- (tests, the contact sheets)
+function PostFx.state(): any
+	local b = fx.bloom
+	local function read(inst: any, prop: string): any
+		local ok, v = pcall(function()
+			return inst[prop]
+		end)
+		return if ok then v else nil
+	end
+	return {
+		enabled = PostFx.enabled, tier = st.tier, reduced = st.reduced, active = st.active,
+		bloom = b and { intensity = read(b, "Intensity"), threshold = read(b, "Threshold"), size = read(b, "Size"), enabled = read(b, "Enabled") } or nil,
+		punch = st.punch, punchOn = fx.punch ~= nil and read(fx.punch, "Enabled") == true,
+		contrast = fx.punch and read(fx.punch, "Contrast") or 0, saturation = fx.punch and read(fx.punch, "Saturation") or 0,
+		tint = st.punchColor and { st.punchColor.R, st.punchColor.G, st.punchColor.B } or nil,
+		rays = st.rays, raysOn = fx.rays ~= nil and read(fx.rays, "Enabled") == true,
+		exposure = st.exposureWrote,
+		focus = st.focus, focusOn = fx.focus ~= nil and read(fx.focus, "Enabled") == true,
+		focusDistance = fx.focus and read(fx.focus, "FocusDistance") or 0, focusRadius = fx.focus and read(fx.focus, "InFocusRadius") or 0,
+		far = fx.focus and read(fx.focus, "FarIntensity") or 0,
+		fringe = st.fringe, cutscene = st.cutscene,
+	}
+end
+
+return PostFx

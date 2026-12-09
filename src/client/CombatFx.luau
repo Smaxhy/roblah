@@ -37,6 +37,26 @@
 	pooled emitter banks (at most 64, least recently used goes); flare lights from a pool of 8 (3
 	on a phone, none on Lite); slash arcs, bolts and parts from pools; one Heartbeat drives every
 	animation. Nothing collides, is queried or touched, and everything is reused or destroyed.
+
+	(v-boost) THE TEXTURES AT RUN TIME: the 35 generated textures ship inside the place
+	(Hunter/FxTexturePack) and are built at start with EditableImage (client/FxTextures, started
+	by CombatFx.init). Particles, beams and trails can't take one (their docs say asset URIs
+	only), so the textured layer is our own (client/FxSprites): camera-facing sprites (hit-sparks,
+	halos, sparks that fall and skid, smoke and dust, flames from the fire flipbook, shards,
+	leaves, bubbles...) and planes (rings and glyphs on the ground or across a blow, a slash's
+	crescent, scorch marks and glowing cracks). Where EditableImage isn't allowed or the device
+	has no room, nothing changes: the Neon flash layer and Roblox's own particles look as before.
+
+	(v-boost) THE PC TIER (CombatFx.tier() == "high": a PC at a graphics level of 7+ or
+	Automatic, with the full "3D fight effects"; a phone, a low level or Lite keep today's caps):
+	post-processing (client/PostFx: a bloom tuned for the Neon and the sprites, a colour punch on
+	crits and ultimates, the exposure and sun's rays flashing on an S-rank move, depth of field on
+	an ultimate and in cutscenes, a red/cyan fringe on an impact frame), 340 pooled parts, 14
+	flare lights and 4 spot lights pooling light on the floor, 260 sprites and 36 planes, sparks
+	that fall and skid, smoke and dust puffs, scorch and crack planes, debris that bounces, a Glass
+	shockwave that bends the picture behind a heavy blow, longer afterimages, a heavier flinch on a
+	monster struck. Reduced motion takes the post-processing away (and shake, punch, slow-mo and
+	flashes, as before); cleanup() puts every sprite, plane, light and effect back.
 ]]
 
 local RunService = game:GetService("RunService")
@@ -59,6 +79,8 @@ function CombatFx.init(opts: any)
 	for k, v in opts or {} do
 		ctx[k] = v
 	end
+	-- (v-boost) the textured layer: where it draws, and the textures built in the background
+	CombatFx._initTextures()
 end
 
 local function rootFolder(): Instance?
@@ -135,7 +157,7 @@ local function sibling(name: string): any
 	return if m then m else nil
 end
 
-local Q = { scale = 1, lights = true, effects = true, mobile = false, reduced = false, device = 1, low = false }
+local Q = { scale = 1, lights = true, effects = true, mobile = false, reduced = false, device = 1, low = false, tier = "base" }
 local qAt = -10
 -- (v-flash) the device's own graphics level (Roblox's menu: Automatic, or 1 to 10), read
 -- defensively: anything that can't be read counts as full
@@ -181,12 +203,74 @@ local function quality(): any
 		Q.lights = false
 	end
 	Q.low = Q.mobile or Q.device < 0.6 or Q.scale < 0.6
+	-- (v-boost) the tier: "high" a PC at a high graphics level with the full effects, "low" a
+	-- phone or a low level (today's caps), "base" anything between
+	local forced = CombatFx.forceTier
+	if forced == "high" or forced == "base" or forced == "low" then
+		Q.tier = forced
+		if forced == "low" then
+			Q.low = true
+		elseif forced == "high" then
+			Q.low = false
+		end
+	else
+		Q.tier = if Q.low then "low" elseif not Q.mobile and Q.device >= 0.95 and Q.scale >= 0.9 and Q.lights then "high" else "base"
+	end
+	local S = sibling("FxSprites")
+	if S and S.tune then
+		pcall(S.tune, Q.tier)
+	end
+	local P = sibling("PostFx")
+	if P and P.tune then
+		pcall(P.tune, Q.tier, Q.reduced, Q.effects)
+	end
 	return Q
 end
 CombatFx.quality = quality
+CombatFx.forceTier = nil :: string? -- (tests and the contact sheets: "high" | "base" | "low")
+-- (v-boost) which tier this client draws at, and whether it's the PC's high one
+function CombatFx.tier(): string
+	return quality().tier
+end
+function CombatFx.high(): boolean
+	return quality().tier == "high"
+end
 -- (read the settings again now: they changed)
 function CombatFx.refresh()
 	qAt = -10
+end
+
+-- (v-boost) the textured layer (client/FxSprites) and the textures it draws with
+-- (client/FxTextures): started once, in the background, never an error
+function CombatFx._initTextures()
+	pcall(function()
+		local S = sibling("FxSprites")
+		if S and S.init then
+			S.init({ root = ctx.root })
+		end
+		local T = sibling("FxTextures")
+		if T and T.start and ctx.textures ~= false then
+			T.start({ tier = if quality().tier == "high" then "high" else "base" })
+		end
+	end)
+end
+CombatFx._clock = nil :: any -- (the animation clock's starter, set below)
+-- the sprite layer, when it has textures to draw with (nil: the Neon look carries it alone)
+local function SP(): any
+	local T = sibling("FxTextures")
+	if not T or not T.ready() then
+		return nil
+	end
+	local S = sibling("FxSprites")
+	if S and CombatFx._clock then
+		CombatFx._clock()
+	end
+	return S
+end
+CombatFx._sprites = SP
+local function POST(): any
+	local P = sibling("PostFx")
+	return if P and P.enabled then P else nil
 end
 
 -- ── the budget: particles in the last moment, distance from the camera ─────────────
@@ -232,6 +316,20 @@ local function n(count: number, k: number): number
 		return 0
 	end
 	return math.max(1, math.floor(count * k + 0.5))
+end
+-- (v-boost) the PC tier, and how many textured sprites to draw for `count` at share k (more on
+-- the PC tier, fewer on a phone)
+local function hiTier(): boolean
+	return quality().tier == "high"
+end
+-- how many sprites for `count` at share k: more on the PC tier, fewer on a phone
+local function sn(count: number, k: number): number
+	local q = quality()
+	return n(count * (if q.tier == "high" then 1.5 elseif q.low then 0.5 else 1), k)
+end
+local function bright(b: number): number
+	-- (over 1 is light: the PC tier's bloom catches it; elsewhere a little hotter than flat)
+	return if hiTier() then b else 1 + (b - 1) * 0.35
 end
 
 -- ── textures ────────────────────────────────────────────────────────────────
@@ -393,7 +491,16 @@ local jobs: { any } = {}
 local clocking = false
 CombatFx.timeScale = 1 -- (v-flash) under 1 while a slow-mo beat holds: every pooled animation slows
 local function stepJobs(dt: number)
+	-- (v-boost) the picture's own clock runs in real time; the sprites slow with everything else
+	local P = sibling("PostFx")
+	if P and P.enabled then
+		pcall(P.step, dt)
+	end
 	dt *= CombatFx.timeScale
+	local S = sibling("FxSprites")
+	if S then
+		pcall(S.step, dt)
+	end
 	for i = #jobs, 1, -1 do
 		local j = jobs[i]
 		j.t += dt
@@ -407,14 +514,18 @@ local function stepJobs(dt: number)
 		end
 	end
 end
--- run f(k, dt) for k from 0 to 1 over `d` seconds, then done()
-local function animate(d: number, f: (number, number) -> (), done: (() -> ())?)
+local function startClock()
 	if not clocking then
 		clocking = true
 		pcall(function()
 			RunService.Heartbeat:Connect(stepJobs)
 		end)
 	end
+end
+CombatFx._clock = startClock
+-- run f(k, dt) for k from 0 to 1 over `d` seconds, then done()
+local function animate(d: number, f: (number, number) -> (), done: (() -> ())?)
+	startClock()
 	if #jobs >= 500 then
 		-- (never more than this at once: the oldest finishes now)
 		local old = table.remove(jobs, 1)
@@ -737,12 +848,13 @@ CombatFx.puff = puff
 
 -- ── lights: a pool that flares and dies ───────────────────────────────────────────
 local lights: { any } = {}
+CombatFx.LIGHT_CAP = 14 -- (v-boost) the PC tier's; any other PC 8, a phone 3
 local function lightCap(): number
 	local q = quality()
 	if not q.lights then
 		return 0
 	end
-	return if q.mobile then 3 else 8
+	return if q.mobile then 3 elseif q.tier == "high" then CombatFx.LIGHT_CAP else 8
 end
 function CombatFx.light(pos: Vector3, color: Color3, brightness: number, range0: number, range1: number?, dur: number?)
 	local cap = lightCap()
@@ -753,9 +865,11 @@ function CombatFx.light(pos: Vector3, color: Color3, brightness: number, range0:
 	if not pf then
 		return
 	end
-	-- a free one, or the one nearest its end
+	-- a free one, or the one nearest its end (only the first `cap` of the pool: a tier that
+	-- dropped since keeps to its own number)
 	local pick, best = nil, math.huge
-	for _, l in lights do
+	for i = 1, math.min(#lights, cap) do
+		local l = lights[i]
 		local left = l.ends - os.clock()
 		if left < best then
 			pick, best = l, left
@@ -799,6 +913,67 @@ function CombatFx.light(pos: Vector3, color: Color3, brightness: number, range0:
 			pick.light.Brightness = 0
 		end
 	end)
+end
+
+-- (v-boost) THE PC TIER'S SPOT LIGHTS: a pool of 4 SpotLights hung over a big blow, pointing
+-- down, so the floor under it lights up in its colour for a moment (only on the high tier)
+local spots: { any } = {}
+CombatFx.SPOT_CAP = 4
+function CombatFx.spotBurst(pos: Vector3, color: Color3, brightness: number, range: number, dur: number?): boolean
+	local q = quality()
+	if q.tier ~= "high" or not q.lights or share(pos) <= 0 then
+		return false
+	end
+	local pf = pool()
+	if not pf then
+		return false
+	end
+	local pick, best = nil, math.huge
+	for _, l in spots do
+		local left = l.ends - os.clock()
+		if left < best then
+			pick, best = l, left
+		end
+	end
+	if (not pick or best > 0) and #spots < CombatFx.SPOT_CAP then
+		local ok, made = pcall(function()
+			local p = newPart({ Name = "FlareSpot", Transparency = 1 }, pf)
+			local sl = Instance.new("SpotLight")
+			sl.Shadows = false
+			sl.Brightness = 0
+			sl.Angle = 70
+			sl.Face = Enum.NormalId.Bottom
+			sl.Parent = p
+			return { part = p, light = sl, ends = 0, gen = 0 }
+		end)
+		if ok then
+			table.insert(spots, made)
+			pick = made
+		end
+	end
+	if not pick then
+		return false
+	end
+	local d = dur or 0.4
+	pick.gen += 1
+	local gen = pick.gen
+	pick.ends = os.clock() + d
+	pcall(function()
+		pick.part.CFrame = CFrame.new(pos + Vector3.new(0, math.min(range * 0.45, 12), 0))
+		pick.light.Color = color
+		pick.light.Range = range
+		pick.light.Brightness = brightness
+	end)
+	animate(d, function(k)
+		if pick.gen == gen then
+			pick.light.Brightness = brightness * (1 - k) * (1 - k)
+		end
+	end, function()
+		if pick.gen == gen then
+			pick.light.Brightness = 0
+		end
+	end)
+	return true
 end
 
 -- ── pooled rigs: beams for slashes, streaks and bolts ─────────────────────────────────
@@ -896,6 +1071,19 @@ function CombatFx.slashArc(cf: CFrame, o: any?)
 		local pos = Vector3.new(math.sin(a) * radius, 0, -math.cos(a) * radius)
 		local tangent = Vector3.new(math.cos(a), 0, math.sin(a))
 		r.atts[i].CFrame = CFrame.fromMatrix(pos, tangent, Vector3.yAxis)
+	end
+	-- (v-boost) the crescent as one picture under the beams (the texture's arc: a circle of 0.9
+	-- of its half-width round a point a quarter below its middle, sweeping over the top)
+	local S = SP()
+	if S and o.plane ~= false then
+		local L = 2 * radius / 0.9
+		S.plane("slash", { at = cf.Position, normal = cf.UpVector, up = cf.LookVector, offset = 0.125, faceCamera = true, life = dur * 1.1,
+			size = { { 0, L * 0.92 }, { 0.3, L }, { 1, L * 1.04 } }, aspect = 1, alpha = { { 0, 0 }, { math.clamp((o.sweep or 0.07) / dur, 0.05, 0.4), 1 }, { 0.55, 0.75 }, { 1, 0 } },
+			color = WHITE:Lerp(color, 0.55), bright = bright(2.6) })
+		if hiTier() then
+			S.plane("slash", { at = cf.Position, normal = cf.UpVector, up = cf.LookVector, offset = 0.125, faceCamera = true, life = dur * 1.5, lift = 0.02,
+				size = { { 0, L * 1.02 }, { 1, L * 1.16 } }, aspect = 1, alpha = { { 0, 0 }, { 0.15, 0.55 }, { 1, 0 } }, color = color, bright = bright(1.8) })
+		end
 	end
 	local tex1 = tex("slash_trail")
 	for i = 1, 2 do
@@ -1062,8 +1250,11 @@ end
 -- live count is capped however much plays at once: PART_CAP on a PC, less on a phone or a low
 -- graphics level, and every part goes back (or is destroyed) when its moment ends.
 local partPool: { any } = {}
-local PART_CAP = 220
+-- (v-boost) the PC tier's budget; any other PC keeps PART_CAP_BASE (scaled by its settings as
+-- before) and a phone or a low level 45% of that
+local PART_CAP = 340
 CombatFx.PART_CAP = PART_CAP
+CombatFx.PART_CAP_BASE = 220
 local partsOut = 0
 -- (each pooled part's lending: a part handed out again is a new lending, so an old animation's
 -- clock can't touch it; kept here, not on the part, so a part destroyed is simply let be)
@@ -1075,7 +1266,10 @@ local lent: { [BasePart]: boolean } = {} -- (the parts out now: a fight's end ta
 local tweening: { [Instance]: any } = setmetatable({}, { __mode = "k" }) :: any -- (each one's engine tween)
 local function partCap(): number
 	local q = quality()
-	return math.floor(PART_CAP * (if q.low then 0.45 else math.clamp(q.scale, 0.45, 1)))
+	if q.tier == "high" then
+		return CombatFx.PART_CAP
+	end
+	return math.floor(CombatFx.PART_CAP_BASE * (if q.low then 0.45 else math.clamp(q.scale, 0.45, 1)))
 end
 CombatFx.partCap = partCap
 -- (how much of the budget is left, 0..1: the flash layer draws its extras only while there's room)
@@ -1163,6 +1357,118 @@ local function livePart(shape: Enum.PartType?, props: any, dur: number, f: ((Bas
 end
 CombatFx.livePart = livePart
 
+-- ── (v-boost) THE TEXTURED LAYER ─────────────────────────────────────────────────────
+-- the textures built on this client (client/FxTextures) drawn as sprites and planes
+-- (client/FxSprites) over the Neon: a soft glow round every white-hot core, real sparks that
+-- fly, fall and skid, smoke and dust, rings and circles as flat pictures, scorch and cracks on
+-- the floor. Each one is simply skipped (the Neon carries the look alone) when no texture could
+-- be built; the PC tier draws more of them and brighter (its bloom makes them glow).
+-- a soft glow round a point (o: { delay, bright, tex })
+local function glowAt(pos: Vector3, color: Color3, size: number, life: number, o: any?): boolean
+	local S = SP()
+	if not S then
+		return false
+	end
+	return S.emit((o and o.tex) or "glow", { at = pos, life = life, delay = o and o.delay, size = { { 0, size * 0.55 }, { 0.2, size }, { 1, size * 1.2 } }, alpha = { { 0, 0.7 }, { 1, 0 } }, color = color, bright = bright((o and o.bright) or 1.8), rot = math.random() * 360 })
+end
+CombatFx.glowAt = glowAt
+-- sparks of light thrown out (streaks lined up with their motion; they fall and skid on the
+-- floor). o: { dir, spread, speed, len, floor, gravity, drag, life }
+local function sparkSpray(pos: Vector3, color: Color3, count: number, o: any?): number
+	local S = SP()
+	if not S or count <= 0 then
+		return 0
+	end
+	o = o or {}
+	local sp = (o :: any).speed or 12
+	local len = (o :: any).len or 0.9
+	local life = (o :: any).life or 1
+	return S.burst("streak", pos, count, {
+		speed = { sp * 0.55, sp * 1.3 }, dir = (o :: any).dir, spread = (o :: any).spread or 1, down = 0.25,
+		size = { { 0, len }, { 1, len * 0.35 } }, sizeRange = { 0.6, 1.25 }, aspect = 0.2, align = true,
+		accel = Vector3.new(0, -((o :: any).gravity or 34), 0), drag = (o :: any).drag or 2.4, floor = (o :: any).floor,
+		lifeRange = { 0.25 * life, 0.55 * life }, color = WHITE:Lerp(color, 0.25), color1 = color,
+		alpha = { { 0, 1 }, { 0.65, 0.85 }, { 1, 0 } }, bright = bright(3),
+	})
+end
+CombatFx.sparkSpray = sparkSpray
+-- smoke rolling up (a flipbook, lit by the world). o: { size, rise, life }
+local function smokePuff(pos: Vector3, color: Color3, count: number, o: any?): number
+	local S = SP()
+	if not S or count <= 0 then
+		return 0
+	end
+	local s = (o and o.size) or 1.6
+	local life = (o and o.life) or 1
+	return S.burst("smoke", pos, count, {
+		speed = { 0.6, 2.2 }, down = 0.1, offset = 0.3, drag = 1.6, accel = Vector3.new(0, (o and o.rise) or 1.4, 0),
+		size = { { 0, s * 0.55 }, { 1, s * 1.5 } }, sizeRange = { 0.7, 1.2 }, lifeRange = { 0.7 * life, 1.2 * life },
+		alpha = { { 0, 0 }, { 0.12, 0.6 }, { 1, 0 } }, color = color, frames = true, rot = "random", spin = { -40, 40 }, dark = true,
+	})
+end
+CombatFx.smokePuff = smokePuff
+-- dust kicked across the floor at `feet` (Y the floor)
+local function dustKick(feet: Vector3, count: number, size: number?, color: Color3?): number
+	local S = SP()
+	if not S or count <= 0 then
+		return 0
+	end
+	local s = size or 1.4
+	return S.burst("dust", feet + Vector3.new(0, 0.35 * s, 0), count, {
+		speed = { 2.5, 6 }, down = 0.45, drag = 2.8, accel = Vector3.new(0, 0.6, 0), floor = feet.Y + 0.25 * s,
+		size = { { 0, s * 0.5 }, { 1, s * 1.6 } }, sizeRange = { 0.7, 1.3 }, lifeRange = { 0.5, 0.9 },
+		alpha = { { 0, 0 }, { 0.1, 0.55 }, { 1, 0 } }, color = color or Color3.fromRGB(170, 158, 140), rot = "random", spin = { -30, 30 }, dark = true,
+	})
+end
+CombatFx.dustKick = dustKick
+-- a ring of light as one flat picture, running out from r0 to r1 (normal: it lies across it)
+local function ringPlane(pos: Vector3, color: Color3, r0: number, r1: number, dur: number, normal: Vector3?, o: any?): boolean
+	local S = SP()
+	if not S then
+		return false
+	end
+	local a, b = 2 * r0 / 0.82, 2 * r1 / 0.82 -- (the texture's ring peaks at 0.82 of its half-width)
+	return S.plane((o and o.tex) or "ring", {
+		at = pos, normal = normal or Vector3.yAxis, faceCamera = true, life = dur * 1.15, delay = o and o.delay, lift = 0.03,
+		size = { { 0, a }, { 0.25, a + (b - a) * 0.62 }, { 1, b } }, alpha = { { 0, 1 }, { 0.45, 0.8 }, { 1, 0 } },
+		color = color, bright = bright((o and o.bright) or 2.2), rot = math.random() * 360,
+	})
+end
+CombatFx.ringPlane = ringPlane
+-- a textured trail behind something moving (a projectile, a blade's tip): sprites dropped along
+-- it for `dur` seconds (posOf() nil ends it sooner). Fewer drops on a phone.
+-- o: { tex, size, shrink, aspect, align, velScale, life, every, alpha, bright, fall, spin, color1 }
+function CombatFx.spriteTrail(posOf: () -> Vector3?, color: Color3, dur: number, o: any?): boolean
+	local S = SP()
+	if not S then
+		return false
+	end
+	o = o or {}
+	local q = quality()
+	local every = ((o :: any).every or 0.02) * (if q.tier == "high" then 1 elseif q.low then 2.5 else 1.5)
+	local size = (o :: any).size or 0.8
+	return S.trail(posOf, { tex = (o :: any).tex or "glow", dur = dur, every = every, sprite = {
+		life = (o :: any).life or 0.22, size = { { 0, size }, { 1, size * ((o :: any).shrink or 0.25) } }, aspect = (o :: any).aspect,
+		align = (o :: any).align, velScale = (o :: any).velScale, alpha = { { 0, (o :: any).alpha or 0.9 }, { 1, 0 } },
+		color = WHITE:Lerp(color, 0.3), color1 = (o :: any).color1 or color, bright = bright((o :: any).bright or 2.6),
+		accel = if (o :: any).fall then Vector3.new(0, -14, 0) else nil, rot = if (o :: any).spin then math.random() * 360 else nil, spin = (o :: any).spin,
+	} })
+end
+
+-- (v-boost) a shockwave you see through: a bubble of Glass swelling out of a big blow (the PC
+-- tier only: Roblox draws Glass bending what's behind it at a high graphics level)
+function CombatFx.distortion(pos: Vector3, radius: number, dur: number?): boolean
+	if not hiTier() or share(pos) <= 0 or room() < 0.3 then
+		return false
+	end
+	local d = dur or 0.32
+	return livePart(Enum.PartType.Ball, { Size = Vector3.one * radius * 0.3, CFrame = CFrame.new(pos), Color = Color3.fromRGB(235, 245, 255), Material = Enum.Material.Glass, Transparency = 0.7 }, d, function(p, t)
+		local e = 1 - (1 - t) ^ 3
+		p.Size = Vector3.one * radius * (0.3 + 1.7 * e)
+		p.Transparency = 0.7 + 0.3 * t
+	end) ~= nil
+end
+
 -- ── the pieces ──────────────────────────────────────────────────────────────
 local function easeOut(k: number): number
 	return 1 - (1 - k) * (1 - k)
@@ -1214,8 +1520,18 @@ function CombatFx.debris(pos: Vector3, count: number, color: Color3?, spread: nu
 		local spinA, spinB = math.random() * 6, math.random() * 6
 		local from = pos
 		local to = pos + Vector3.new(math.cos(a) * d, -0.3, math.sin(a) * d)
-		livePart(Enum.PartType.Block, { Size = Vector3.new(s, s * 0.8, s * 1.1), Color = color or Color3.fromRGB(110, 98, 86), Material = Enum.Material.Slate, CFrame = CFrame.new(from) }, 0.75, function(p, t)
-			local here = from:Lerp(to, t) + Vector3.new(0, math.sin(t * math.pi) * up, 0)
+		-- (v-boost) on the PC tier a rock lands, bounces once and skids on
+		local hi = hiTier()
+		local to2 = to + Vector3.new(math.cos(a), 0, math.sin(a)) * d * 0.35
+		livePart(Enum.PartType.Block, { Size = Vector3.new(s, s * 0.8, s * 1.1), Color = color or Color3.fromRGB(110, 98, 86), Material = Enum.Material.Slate, CFrame = CFrame.new(from) }, if hi then 1.05 else 0.75, function(p, t)
+			local here
+			if hi and t >= 0.66 then
+				local u = (t - 0.66) / 0.34
+				here = to:Lerp(to2, u) + Vector3.new(0, math.sin(u * math.pi) * up * 0.28, 0)
+			else
+				local u = if hi then t / 0.66 else t
+				here = from:Lerp(to, u) + Vector3.new(0, math.sin(u * math.pi) * up, 0)
+			end
 			p.CFrame = CFrame.new(here) * CFrame.Angles(spinA * t * 3, spinB * t * 3, 0)
 			p.Transparency = if t > 0.8 then (t - 0.8) * 5 else 0
 		end)
@@ -1394,6 +1710,35 @@ function CombatFx.impact(pos: Vector3, opts: any?)
 	end
 	CombatFx.noteHit(pos, el)
 	CombatFx.light(pos, color, 5 + w * 2.5, 6, 12 + w * 6, 0.32 + w * 0.08)
+	-- (v-boost) the textured layer: a burst of light, real sparks that fall and skid, smoke and
+	-- dust off a heavy one, a crit's star; on the PC tier the floor lights up under a big blow,
+	-- the air ripples and the picture kicks (your own blows)
+	local S = SP()
+	local floorY = opts.floor or (pos.Y - 2.6)
+	if S then
+		S.emit("burst", { at = pos, life = 0.16 + w * 0.03, size = { { 0, R * 1.2 }, { 1, R * 2.8 } }, alpha = { { 0, 0.95 }, { 1, 0 } }, color = color:Lerp(WHITE, 0.35), bright = bright(2.2), rot = math.random() * 360 })
+		sparkSpray(pos, color, sn(5 + w * 4, k), { dir = dir, spread = if dir then 0.55 else 1, speed = (9 + w * 3) * fl, len = (0.7 + w * 0.15) * fl, floor = floorY + 0.1 })
+		if w >= 2 then
+			smokePuff(pos, Color3.fromRGB(78, 72, 70), sn(2 + w, k), { size = R * 1.4 })
+			dustKick(Vector3.new(pos.X, floorY, pos.Z), sn(3 + w, k), 1 + w * 0.3)
+		end
+		if opts.crit then
+			S.emit("star", { at = pos, life = 0.3, size = { { 0, R * 2.6 }, { 1, R * 0.8 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = Color3.fromRGB(255, 224, 140), bright = bright(3.4), rot = math.random() * 90, spin = 220 })
+		end
+	end
+	if hiTier() then
+		if w >= 2 or opts.crit then
+			CombatFx.spotBurst(pos, color, 4 + w * 2, 14 + w * 5, 0.3 + w * 0.06)
+			CombatFx.distortion(pos, R * 1.6, 0.28 + w * 0.04)
+		end
+		local P = POST()
+		if P then
+			P.activity()
+			if opts.me then
+				P.kick(if w >= 3 then (if opts.crit then "execute" else "heavy") elseif opts.crit then "crit" elseif w >= 2 then "heavy" else "hit", color)
+			end
+		end
+	end
 	if opts.me then
 		CombatFx.shake(0.18 + w * 0.16 + (if opts.crit then 0.15 else 0))
 		CombatFx.punch(1 + w * 1.6)
@@ -1450,7 +1795,7 @@ end
 -- where a dodge went from: an afterimage of the body, a streak, dust at the feet
 local GHOST_NAMES = { "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg", "UpperTorso", "LowerTorso" }
 function CombatFx.afterimage(model: Instance?, color: Color3, life: number?, fallbackAt: Vector3?)
-	local l = life or 0.35
+	local l = (life or 0.35) * (if hiTier() then 1.7 else 1) -- (v-boost) the PC tier's linger longer
 	local made = 0
 	if model and share(fallbackAt) > 0 then
 		for _, name in GHOST_NAMES do
@@ -1684,6 +2029,13 @@ function CombatFx.kill(pos: Vector3, rank: number?)
 	local eye = camPos()
 	CombatFx.shockRing(pos, WHITE:Lerp(blue, 0.4), 3 + r * 0.7, { dur = 0.32, width = 0.3 + r * 0.04, thick = 0.06, normal = if eye then pos - eye else nil })
 	CombatFx.crystals(pos, blue, 4 + r, 1 + r * 0.12)
+	-- (v-boost) the crystal's shards as pictures thrown out, glints of light turning in them
+	local S = SP()
+	if S then
+		glowAt(pos, blue, 2 + r * 0.35, 0.45)
+		S.burst("shard", pos, sn(4 + r, k), { speed = { 6, 11 }, drag = 2.6, accel = Vector3.new(0, -8, 0), size = 0.8, sizeRange = { 0.6, 1.2 }, aspect = 0.55, align = true, lifeRange = { 0.4, 0.7 }, alpha = { { 0, 1 }, { 0.8, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(blue, 0.35), bright = bright(2.2) })
+		S.burst("star", pos, sn(3 + math.floor(r / 2), k), { speed = { 1.5, 4.5 }, drag = 1.5, accel = Vector3.new(0, 2, 0), size = { { 0, 1.1 }, { 1, 0.2 } }, lifeRange = { 0.5, 0.9 }, rot = "random", spin = { 120, 320 }, alpha = { { 0, 1 }, { 1, 0 } }, color = Color3.fromRGB(170, 215, 255), bright = bright(3.2) })
+	end
 	local W = sibling("WorldSfx")
 	if W and W.play then
 		pcall(W.play, "frost.shatter", pos, { volume = 0.3, pitch = 1.35 })
@@ -1775,6 +2127,10 @@ function CombatFx.playerHit(pos: Vector3, rank: number?, mine: boolean?, color: 
 	-- (v-flash) sparks off you, hot orange needles (its sound: client/HunterLive, CombatFx.hitSound)
 	CombatFx.needles(pos, Color3.fromRGB(255, 170, 90), 5 + r, { len = 1.1, speed = 4, width = 0.09, dur = 0.2, gravity = 1.2 })
 	if mine then
+		local P = POST()
+		if P then
+			P.kick(if r >= 4 then "heavy" else "hit", c)
+		end
 		CombatFx.shake(0.3 + r * 0.08)
 		CombatFx.punch(-(1.5 + r * 0.4))
 		CombatFx.vignette(Color3.fromRGB(255, 40, 40), 0.42 + r * 0.06)
@@ -2688,6 +3044,45 @@ end
 
 -- ── TRAPS, BURSTS, SLAMS: what lands when a marked blow comes down ──────────────────────
 -- a spike plate: spikes burst up through the floor across the circle, dust, and they sink
+-- (v-boost) a monster struck, on top of its flash and flinch (client/MonsterAnim.struck): sparks
+-- off its body thrown along the blow, a glow where it landed and dust kicked up at its feet. A
+-- PC at the high tier gets all of it; any other PC the sparks; a phone none (its flash is enough).
+function CombatFx.monsterHit(model: Instance?, dir: Vector3?, weight: number?, color: Color3?): boolean
+	if not model then
+		return false
+	end
+	local q = quality()
+	if q.low then
+		return false
+	end
+	local root, size = bodyOf(model)
+	if not root then
+		return false
+	end
+	local center = (root :: BasePart).Position
+	if share(center) <= 0 then
+		return false
+	end
+	local S = SP()
+	if not S then
+		return false
+	end
+	local w = math.clamp(weight or 1, 0, 3)
+	local c = color or Color3.fromRGB(255, 226, 170)
+	local d = if dir and dir.Magnitude > 1e-3 then dir.Unit else nil
+	local reach = math.clamp(math.max(size.X, size.Z) * 0.35, 0.8, 6)
+	local at = center - (if d then d * reach * 0.6 else Vector3.zero) + Vector3.new(0, size.Y * 0.1, 0)
+	local feetY = center.Y - size.Y * 0.5
+	sparkSpray(at, c, sn(4 + w * 3, 1), { dir = d, spread = if d then 0.5 else 1, speed = 10 + w * 3, len = 0.8 + w * 0.15, floor = feetY + 0.1 })
+	if q.tier == "high" then
+		glowAt(at, c, 2 + w * 0.8, 0.22)
+		if w >= 1.5 then
+			dustKick(Vector3.new(center.X, feetY, center.Z), sn(2 + w, 1), math.clamp(size.Y * 0.25, 1, 3))
+		end
+	end
+	return true
+end
+
 function CombatFx.trapSpikes(center: Vector3, radius: number, hit: boolean?)
 	local k = share(center)
 	if k <= 0 then
@@ -3070,7 +3465,7 @@ CombatFx.basis = basis
 local function lod(count: number): number
 	-- (how many pieces to build: fewer on a phone, a low graphics level or a crowded pool)
 	local q = quality()
-	local k = (if q.low then 0.55 else 1) * math.clamp(0.35 + room(), 0.35, 1)
+	local k = (if q.low then 0.55 elseif q.tier == "high" then 1.25 else 1) * math.clamp(0.35 + room(), 0.35, 1)
 	return math.max(1, math.floor(count * k + 0.5))
 end
 CombatFx.lod = lod
@@ -3152,6 +3547,12 @@ function CombatFx.coreFlash(pos: Vector3, color: Color3, size: number?, dur: num
 	local d = dur or 0.2
 	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s * 0.7, CFrame = CFrame.new(pos), Color = color, Transparency = 0.05 }, d, { Size = Vector3.one * s * 2.8, Transparency = 1 }, { style = Enum.EasingStyle.Quart })
 	tweenPart(Enum.PartType.Ball, { Size = Vector3.one * s * 0.5, CFrame = CFrame.new(pos), Color = WHITE, Transparency = 0 }, d * 0.65, { Size = Vector3.one * s * 1.6, Transparency = 1 }, { style = Enum.EasingStyle.Quart })
+	-- (v-boost) the textured layer: a soft glow round it, and a star of light turning in it
+	local S = SP()
+	if S then
+		glowAt(pos, color, s * 2.6, d * 1.9)
+		S.emit("flare", { at = pos, life = d * 1.3, size = { { 0, s * 3.2 }, { 1, s * 1 } }, alpha = { { 0, 1 }, { 1, 0 } }, color = color:Lerp(WHITE, 0.45), bright = bright(2.6), rot = math.random() * 360, spin = 70 })
+	end
 end
 -- a crisp ring of light: segments round a circle that run out from r0 to r1 and thin away.
 -- o: { r0, dur, thick, width, segs, normal (the ring lies across it: up = flat on the floor),
@@ -3173,6 +3574,16 @@ function CombatFx.shockRing(pos: Vector3, color: Color3, radius: number, o: any?
 	local r0 = math.max(0.2, (o :: any).r0 or radius * 0.18)
 	local d = (o :: any).dur or 0.32
 	local n = lod((o :: any).segs or math.clamp(math.floor(radius * 1.6 + 8), 10, 22))
+	-- (v-boost) the soft ring as one picture under the crisp segments: the PC tier keeps them
+	-- all, any other PC fewer, a phone's picture carries the ring alone
+	if (o :: any).plane ~= false and ringPlane(pos, color, r0, radius, d, if (o :: any).normal then (o :: any).normal else Vector3.yAxis, { bright = 2 }) then
+		local q = quality()
+		if q.low then
+			return
+		elseif q.tier ~= "high" then
+			n = math.max(10, math.floor(n * 0.75))
+		end
+	end
 	n = math.max(n, 6)
 	local w = (o :: any).width or math.clamp(radius * 0.09, 0.25, 1.4)
 	local th = (o :: any).thick or 0.12
@@ -3220,6 +3631,10 @@ function CombatFx.needles(pos: Vector3, color: Color3, count: number, o: any?)
 		tweenPart(nil, { Size = Vector3.new(w, w, L), CFrame = CFrame.lookAt(start, start + v), Color = if math.random() < 0.35 then WHITE else color, Transparency = 0 }, d,
 			{ Size = Vector3.new(w * 0.4, w * 0.4, L * 0.2), CFrame = CFrame.lookAt(fin, fin + v), Transparency = 1 }, { style = Enum.EasingStyle.Quart })
 	end
+	-- (v-boost) real sparks with them: they fly on, fall and skid on the floor
+	if (o :: any).sparks ~= false then
+		sparkSpray(pos, color, sn(count * 0.8, k), { dir = dir, spread = spread, speed = reach * 3.2, len = len * 0.55, floor = (o :: any).floor, gravity = 22 + ((o :: any).gravity or 0) * 14 })
+	end
 end
 -- a glyph circle: an outer ring and an inner one turning the other way, runes between them and a
 -- faint disc, that opens, turns for `dur` and fades. o: { normal, spin (turns a second), delay }
@@ -3239,9 +3654,24 @@ function CombatFx.glyph(pos: Vector3, color: Color3, radius: number, dur: number
 	end
 	local b = basis(pos, (o :: any).normal)
 	local spin = (o :: any).spin or 0.35
-	local bright = WHITE:Lerp(color, 0.35)
-	local rings = { { r = radius, n = lod(14), w = 0.16 + radius * 0.025, dirn = 1, c = color }, { r = radius * 0.66, n = lod(9), w = 0.12 + radius * 0.02, dirn = -1.6, c = bright } }
 	local open = math.min(0.18, dur * 0.3)
+	-- (v-boost) the circle itself as a picture (runes, a star, rings in rings) turning, and a
+	-- rune ring inside turning the other way; the Neon draws fewer pieces over them
+	local pictured = false
+	local S = SP()
+	if S then
+		local ok = (o :: any).plane ~= false and S.plane("magic_circle", { at = pos, normal = b.UpVector, faceCamera = true, life = dur, lift = 0.04,
+			size = { { 0, radius * 0.7 / 0.97 }, { math.clamp(open / dur, 0.05, 0.5), 2 * radius / 0.97 }, { 1, 2 * radius / 0.97 } },
+			alpha = { { 0, 0 }, { math.clamp(open / dur, 0.05, 0.5), 0.95 }, { 0.8, 0.85 }, { 1, 0 } }, color = color, bright = bright(2.2), rot = math.random() * 360, spin = spin * 360 })
+		if ok then
+			pictured = true
+			S.plane("glyph_ring", { at = pos, normal = b.UpVector, faceCamera = true, life = dur, lift = 0.07,
+				size = { { 0, radius * 0.4 }, { math.clamp(open / dur, 0.05, 0.5) * 1.3, 2 * radius * 0.6 / 0.94 }, { 1, 2 * radius * 0.6 / 0.94 } },
+				alpha = { { 0, 0 }, { math.clamp(open / dur, 0.05, 0.5) * 1.3, 1 }, { 0.8, 0.9 }, { 1, 0 } }, color = WHITE:Lerp(color, 0.35), bright = bright(2.6), rot = math.random() * 360, spin = -spin * 1.6 * 360 })
+		end
+	end
+	local bright = WHITE:Lerp(color, 0.35)
+	local rings = { { r = radius, n = lod(if pictured then 9 else 14), w = 0.16 + radius * 0.025, dirn = 1, c = color }, { r = radius * 0.66, n = lod(if pictured then 5 else 9), w = 0.12 + radius * 0.02, dirn = -1.6, c = bright } }
 	for _, ring in rings do
 		for i = 0, ring.n - 1 do
 			local a0 = i / ring.n * math.pi * 2
@@ -3256,8 +3686,8 @@ function CombatFx.glyph(pos: Vector3, color: Color3, radius: number, dur: number
 			end)
 		end
 	end
-	-- runes: small diamonds standing between the rings
-	local runes = lod(6)
+	-- runes: small diamonds standing between the rings (the picture has its own)
+	local runes = if pictured then 0 else lod(6)
 	for i = 0, runes - 1 do
 		local a0 = (i + 0.5) / runes * math.pi * 2
 		livePart(nil, { Size = Vector3.new(0.34, 0.06, 0.34), CFrame = b, Color = bright, Transparency = 1 }, dur, function(p, t)
@@ -3464,6 +3894,65 @@ BURST.physical = function(pos, pal, k, o)
 end
 BURST.ice, BURST.poison, BURST.shadow, BURST.arcane, BURST.none = BURST.frost, BURST.venom, BURST.void, BURST.mana, BURST.physical
 CombatFx.BURST = BURST
+-- (v-boost) each element's textured sprites over its Neon shapes: flames and embers, ice shards
+-- and flakes, arcs, bubbles and drips, a vortex, rays, a swirl, dust, leaves, runes, rings
+local TEXBURST: { [string]: (any, Vector3, any, number, any) -> () } = {}
+TEXBURST.fire = function(S, pos, pal, k, o)
+	S.burst("fire", pos, sn(3, 1), { speed = { 0.8, 2.6 }, offset = 0.3 * k, accel = Vector3.new(0, 5, 0), drag = 1.2, size = { { 0, 1.1 * k }, { 1, 2.4 * k } }, lifeRange = { 0.4, 0.6 }, alpha = { { 0, 0.95 }, { 0.7, 0.75 }, { 1, 0 } }, color = WHITE:Lerp(pal.core, 0.35), color1 = pal.core, frames = true, rot = "random", bright = bright(2.4) })
+	S.burst("ember", pos, sn(10, 1), { speed = { 3, 8 * math.sqrt(k) }, down = 0.1, accel = Vector3.new(0, 3, 0), drag = 1.4, size = 0.3 * math.sqrt(k), sizeRange = { 0.6, 1.3 }, lifeRange = { 0.5, 1 }, alpha = { { 0, 1 }, { 0.7, 0.9 }, { 1, 0 } }, color = pal.glow, color1 = pal.core, bright = bright(3.2) })
+	smokePuff(pos + Vector3.new(0, 0.6 * k, 0), Color3.fromRGB(58, 48, 46), sn(2, 1), { size = 1.8 * k })
+end
+TEXBURST.frost = function(S, pos, pal, k, o)
+	S.burst("shard", pos, sn(6, 1), { speed = { 5, 9 * math.sqrt(k) }, dir = o.dir, spread = if o.dir then 0.7 else 1, drag = 3, accel = Vector3.new(0, -10, 0), size = 0.9 * math.sqrt(k), sizeRange = { 0.6, 1.2 }, aspect = 0.55, align = true, lifeRange = { 0.35, 0.6 }, alpha = { { 0, 1 }, { 0.75, 0.9 }, { 1, 0 } }, color = pal.glow, bright = bright(1.8) })
+	S.burst("flake", pos, sn(8, 1), { speed = { 1, 3.5 }, drag = 1, accel = Vector3.new(0, -1.2, 0), size = 0.4 * math.sqrt(k), sizeRange = { 0.6, 1.3 }, lifeRange = { 0.7, 1.2 }, rot = "random", spin = { -200, 200 }, alpha = { { 0, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(2) })
+end
+TEXBURST.lightning = function(S, pos, pal, k, o)
+	S.burst("arc", pos, sn(3, 1), { speed = { 0, 0.6 }, size = 1.9 * k, sizeRange = { 0.7, 1.2 }, lifeRange = { 0.08, 0.16 }, rot = "random", alpha = { { 0, 1 }, { 1, 0 } }, color = pal.core, bright = bright(2.6) })
+	sparkSpray(pos, pal.glow, sn(8, 1), { speed = 14, len = 0.8, floor = o.floor, gravity = 18 })
+	S.emit("spark", { at = pos, life = 0.14, size = { { 0, 1.7 * k }, { 1, 0.7 * k } }, alpha = { { 0, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(2.4), rot = math.random() * 90 })
+end
+TEXBURST.venom = function(S, pos, pal, k, o)
+	S.burst("bubble", pos, sn(6, 1), { speed = { 0.6, 2 }, offset = 0.4 * k, accel = Vector3.new(0, 1.5, 0), drag = 1, size = { { 0, 0.2 * k }, { 0.8, 0.6 * k }, { 1, 0.85 * k } }, sizeRange = { 0.6, 1.3 }, lifeRange = { 0.45, 0.8 }, alpha = { { 0, 0.9 }, { 0.85, 0.8 }, { 1, 0 } }, color = pal.glow, bright = bright(1.6) })
+	S.burst("drip", pos, sn(7, 1), { speed = { 3, 6 }, down = 0.1, accel = Vector3.new(0, -26, 0), drag = 0.6, floor = o.floor, size = 0.45 * math.sqrt(k), aspect = 0.6, align = true, lifeRange = { 0.4, 0.7 }, alpha = { { 0, 1 }, { 1, 0 } }, color = pal.core, bright = bright(1.6) })
+end
+TEXBURST.void = function(S, pos, pal, k, o)
+	S.emit("vortex", { at = pos, life = 0.5, size = { { 0, 3.6 * k }, { 0.7, 2.2 * k }, { 1, 0.4 * k } }, alpha = { { 0, 0 }, { 0.15, 0.95 }, { 1, 0 } }, color = pal.core, color1 = pal.glow, bright = bright(1.6), rot = math.random() * 360, spin = -420 })
+	S.burst("dot", pos, sn(10, 1), { speed = { 3, 5 }, offset = 2.2 * k, size = 0.22, lifeRange = { 0.3, 0.45 }, alpha = { { 0, 0 }, { 0.3, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(2.6) })
+end
+TEXBURST.holy = function(S, pos, pal, k, o)
+	S.emit("rays", { at = pos, life = 0.55, size = { { 0, 2 * k }, { 1, 5.5 * k } }, alpha = { { 0, 1 }, { 1, 0 } }, color = WHITE:Lerp(pal.glow, 0.4), bright = bright(2.8), rot = math.random() * 360, spin = 25 })
+	S.burst("star", pos, sn(4, 1), { speed = { 1, 3 }, size = { { 0, 0.9 }, { 1, 0.2 } }, lifeRange = { 0.4, 0.7 }, rot = "random", spin = { 90, 240 }, alpha = { { 0, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(3) })
+end
+TEXBURST.wind = function(S, pos, pal, k, o)
+	S.emit("swirl", { at = pos, life = 0.45, size = { { 0, 1.5 * k }, { 1, 4.2 * k } }, alpha = { { 0, 0.95 }, { 1, 0 } }, color = pal.glow, bright = bright(2), rot = math.random() * 360, spin = 600 })
+	sparkSpray(pos, pal.glow, sn(6, 1), { speed = 10, len = 1.2, gravity = 2, drag = 3.5 })
+end
+TEXBURST.earth = function(S, pos, pal, k, o)
+	local floorY = o.floor or (pos.Y - 2.6)
+	dustKick(Vector3.new(pos.X, floorY, pos.Z), sn(6, 1), 1.6 * k, Color3.fromRGB(160, 140, 116))
+	S.burst("shard", pos, sn(4, 1), { speed = { 5, 9 }, down = 0.05, accel = Vector3.new(0, -30, 0), floor = floorY + 0.2, size = 0.7 * math.sqrt(k), sizeRange = { 0.6, 1.2 }, aspect = 0.7, rot = "random", spin = { -300, 300 }, lifeRange = { 0.5, 0.8 }, alpha = { { 0, 1 }, { 0.8, 1 }, { 1, 0 } }, color = pal.dark:Lerp(pal.core, 0.4), dark = true })
+end
+TEXBURST.water = function(S, pos, pal, k, o)
+	S.burst("drip", pos, sn(10, 1), { speed = { 4, 8 }, down = 0.05, accel = Vector3.new(0, -30, 0), drag = 0.5, floor = o.floor, size = 0.5 * math.sqrt(k), aspect = 0.6, align = true, lifeRange = { 0.45, 0.75 }, alpha = { { 0, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(1.8) })
+	S.emit("ring_soft", { at = pos, life = 0.4, size = { { 0, 1.2 * k }, { 1, 4.5 * k } }, alpha = { { 0, 0.8 }, { 1, 0 } }, color = pal.glow, bright = bright(1.6), rot = math.random() * 360 })
+end
+TEXBURST.life = function(S, pos, pal, k, o)
+	S.burst("leaf", pos, sn(8, 1), { speed = { 2, 5 }, drag = 1.6, accel = Vector3.new(0, -2.5, 0), size = 0.6 * math.sqrt(k), sizeRange = { 0.7, 1.2 }, lifeRange = { 0.8, 1.2 }, rot = "random", spin = { -260, 260 }, alpha = { { 0, 1 }, { 0.8, 1 }, { 1, 0 } }, color = pal.core, color1 = pal.glow, bright = bright(1.4) })
+	S.burst("dot", pos, sn(6, 1), { speed = { 1, 2.5 }, accel = Vector3.new(0, 2, 0), size = 0.25, lifeRange = { 0.6, 1 }, alpha = { { 0, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(2.6) })
+end
+TEXBURST.mana = function(S, pos, pal, k, o)
+	S.burst("plus", pos, sn(6, 1), { speed = { 1.5, 4 }, drag = 2, accel = Vector3.new(0, 1.5, 0), size = { { 0, 0.5 }, { 1, 0.15 } }, lifeRange = { 0.45, 0.8 }, rot = "random", spin = { -120, 120 }, alpha = { { 0, 1 }, { 1, 0 } }, color = pal.glow, bright = bright(2.6) })
+end
+TEXBURST.sound = function(S, pos, pal, k, o)
+	for j = 0, 2 do
+		S.emit("ring", { at = pos, delay = j * 0.07, life = 0.3, size = { { 0, 1 * k }, { 1, (3.4 + j * 1.6) * k } }, alpha = { { 0, 0.95 }, { 1, 0 } }, color = if j % 2 == 0 then pal.glow else pal.core, bright = bright(2.2) })
+	end
+end
+TEXBURST.physical = function(S, pos, pal, k, o)
+	S.emit("star", { at = pos, life = 0.22, size = { { 0, 2.4 * k }, { 1, 0.6 * k } }, alpha = { { 0, 1 }, { 1, 0 } }, color = WHITE:Lerp(pal.glow, 0.3), bright = bright(3), rot = math.random() * 90, spin = 180 })
+end
+TEXBURST.ice, TEXBURST.poison, TEXBURST.shadow, TEXBURST.arcane, TEXBURST.none = TEXBURST.frost, TEXBURST.venom, TEXBURST.void, TEXBURST.mana, TEXBURST.physical
+CombatFx.TEXBURST = TEXBURST
 -- an element's own burst at a point, in its colours (o: { floor, dir, color })
 function CombatFx.elementBurst(pos: Vector3, element: string?, k: number?, o: any?)
 	if share(pos) <= 0 then
@@ -3475,6 +3964,10 @@ function CombatFx.elementBurst(pos: Vector3, element: string?, k: number?, o: an
 		pal = { core = o.color, glow = (o.color :: Color3):Lerp(WHITE, 0.55), dark = (o.color :: Color3):Lerp(BLACK, 0.6) }
 	end
 	pcall(BURST[el], pos, pal, math.clamp(k or 1, 0.3, 4), o or {})
+	local S = SP()
+	if S and TEXBURST[el] then
+		pcall(TEXBURST[el], S, pos, pal, math.clamp(k or 1, 0.3, 4), o or {})
+	end
 end
 
 -- ── marks left on the ground ───────────────────────────────────────────────────────
@@ -3482,7 +3975,8 @@ end
 -- puddle (water, venom), a sigil (holy), a rift (void), grass and petals (life), a glyph (arcane),
 -- rings (sound), cut lines (wind). They stay a moment and fade; only so many at once.
 local decalsLive = 0
-CombatFx.DECAL_CAP = 10
+CombatFx.DECAL_CAP = 16 -- (v-boost) the PC tier's; any other PC 10, a phone or a low level 3
+CombatFx.DECAL_CAP_BASE = 10
 local function seams(at: Vector3, radius: number, count: number, dark: Color3, glow: Color3?, life: number, width: number?)
 	for i = 1, count do
 		local a = i / count * math.pi * 2 + math.random() * 0.7
@@ -3602,9 +4096,24 @@ DECAL.wind = function(at, pal, r, life)
 end
 DECAL.ice, DECAL.poison, DECAL.shadow, DECAL.arcane, DECAL.none = DECAL.frost, DECAL.venom, DECAL.void, DECAL.mana, DECAL.physical
 CombatFx.DECAL = DECAL
+-- (v-boost) which pictures each mark lays under its Neon
+local TEXDECAL: { [string]: any } = {
+	fire = { scorch = Color3.fromRGB(40, 26, 20), crack = Color3.fromRGB(30, 20, 16), glow = Color3.fromRGB(255, 140, 50) },
+	lightning = { scorch = Color3.fromRGB(26, 26, 36), crack = Color3.fromRGB(24, 26, 40), glow = true },
+	earth = { scorch = Color3.fromRGB(70, 58, 46), crack = Color3.fromRGB(36, 30, 26), glow = Color3.fromRGB(255, 160, 80) },
+	physical = { crack = Color3.fromRGB(44, 42, 40) },
+	void = { scorch = Color3.fromRGB(12, 4, 22), crack = Color3.fromRGB(10, 4, 20), glow = true },
+	frost = { ring = "ring_soft" },
+	water = { ring = "ring_soft" },
+	venom = { scorch = Color3.fromRGB(40, 70, 30) },
+	holy = { ring = "magic_circle" },
+}
+TEXDECAL.ice, TEXDECAL.poison, TEXDECAL.shadow, TEXDECAL.none = TEXDECAL.frost, TEXDECAL.venom, TEXDECAL.void, TEXDECAL.physical
+CombatFx.TEXDECAL = TEXDECAL
 -- a mark on the ground at `at` (its Y the floor) for an element, `radius` wide, for `life`
 function CombatFx.decal(at: Vector3, element: string?, radius: number, life: number?): boolean
-	if share(at) <= 0 or decalsLive >= (if quality().low then 3 else CombatFx.DECAL_CAP) or room() < 0.25 then
+	local q = quality()
+	if share(at) <= 0 or decalsLive >= (if q.low then 3 elseif q.tier == "high" then CombatFx.DECAL_CAP else CombatFx.DECAL_CAP_BASE) or room() < 0.25 then
 		return false
 	end
 	local el = if element and DECAL[element] then element else "physical"
@@ -3614,6 +4123,32 @@ function CombatFx.decal(at: Vector3, element: string?, radius: number, life: num
 		decalsLive -= 1
 	end)
 	pcall(DECAL[el], at + Vector3.new(0, 0.06, 0), PAL[el] or PAL.physical, math.max(0.6, radius), l)
+	-- (v-boost) the mark as a picture under the Neon: a scorch (lit by the world), cracks, and
+	-- the element's glow running in them for a moment
+	local S = SP()
+	local look = TEXDECAL[el]
+	if S and look then
+		local r = math.max(0.6, radius)
+		local pal = PAL[el] or PAL.physical
+		local spot = at + Vector3.new(0, 0.05, 0)
+		if look.scorch then
+			S.plane("scorch", { at = spot, normal = Vector3.yAxis, life = l + 0.3, lift = 0.01, rot = math.random() * 360, dark = true,
+				size = { { 0, r * 1.3 }, { 0.08, r * 2.5 }, { 1, r * 2.7 } }, alpha = { { 0, 0 }, { 0.06, 0.9 }, { 0.7, 0.8 }, { 1, 0 } }, color = look.scorch })
+		end
+		if look.crack then
+			local rot = math.random() * 360
+			S.plane("crack", { at = spot, normal = Vector3.yAxis, life = l + 0.3, lift = 0.02, rot = rot, dark = true,
+				size = { { 0, r * 1.4 }, { 0.06, r * 2.6 }, { 1, r * 2.6 } }, alpha = { { 0, 0 }, { 0.05, 1 }, { 0.75, 0.9 }, { 1, 0 } }, color = look.crack })
+			if look.glow then
+				S.plane("crack", { at = spot, normal = Vector3.yAxis, life = l * 0.7, lift = 0.03, rot = rot,
+					size = { { 0, r * 1.4 }, { 0.08, r * 2.6 }, { 1, r * 2.6 } }, alpha = { { 0, 0 }, { 0.06, 0.95 }, { 1, 0 } }, color = if look.glow == true then pal.glow else look.glow, bright = bright(2.6) })
+			end
+		end
+		if look.ring then
+			S.plane(look.ring, { at = spot, normal = Vector3.yAxis, life = l, lift = 0.03, rot = math.random() * 360, spin = 12,
+				size = { { 0, r * 0.8 }, { 0.12, r * 2.1 }, { 1, r * 2.2 } }, alpha = { { 0, 0 }, { 0.1, 0.85 }, { 0.75, 0.7 }, { 1, 0 } }, color = pal.core, bright = bright(1.8) })
+		end
+	end
 	return true
 end
 
@@ -3727,6 +4262,33 @@ function CombatFx.cinematic(pos: Vector3, color: Color3, o: any?)
 		tweenPart(Enum.PartType.Cylinder, { Size = Vector3.new(90, 0.6, 0.6), CFrame = CFrame.new(feet + Vector3.new(0, 45, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = WHITE:Lerp(color, 0.3), Transparency = 0.05 }, 0.1,
 			{ Size = Vector3.new(90, 7, 7) }, { style = Enum.EasingStyle.Quart, after = { 0.5, { Size = Vector3.new(90, 0.2, 0.2), Transparency = 1 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In } })
 		CombatFx.light(pos + Vector3.new(0, 4, 0), color, 10, 20, 50, 0.6)
+		-- (v-boost) the textured layer: a great circle opening on the floor, a ring of light, rays
+		-- and a glow at its heart, sparks raining and dust thrown off the floor; on the PC tier
+		-- the floor lights up in its colour and the air ripples
+		local S = SP()
+		if S then
+			local ult = (o :: any).ult == true
+			S.plane("magic_circle", { at = feet + Vector3.new(0, 0.06, 0), normal = Vector3.yAxis, life = if ult then 1.3 else 1, lift = 0.02, rot = math.random() * 360, spin = 40,
+				size = { { 0, 6 }, { 0.14, if ult then 26 else 20 }, { 1, if ult then 28 else 21 } }, alpha = { { 0, 0 }, { 0.1, 0.95 }, { 0.7, 0.7 }, { 1, 0 } }, color = color, bright = bright(2.4) })
+			ringPlane(feet, WHITE:Lerp(color, 0.3), 2, if ult then 28 else 22, 0.6, Vector3.yAxis, { bright = 2.2 })
+			S.emit("rays", { at = pos + Vector3.new(0, 2, 0), life = 0.8, size = { { 0, 4 }, { 1, if ult then 14 else 11 } }, alpha = { { 0, 0.8 }, { 0.6, 0.45 }, { 1, 0 } }, color = color:Lerp(WHITE, 0.35), bright = bright(2.2), rot = math.random() * 360, spin = 18 })
+			glowAt(pos + Vector3.new(0, 1.5, 0), color, if ult then 6 else 5, 0.6, { bright = 2 })
+			sparkSpray(pos + Vector3.new(0, 1, 0), color, sn(if ult then 28 else 18, 1), { speed = 22, len = 1.5, floor = floorY + 0.1, life = 1.4 })
+			dustKick(feet, sn(10, 1), 2.6)
+		end
+		if hiTier() then
+			CombatFx.spotBurst(pos, color, 10, 44, 0.8)
+			CombatFx.distortion(pos + Vector3.new(0, 1, 0), 7, 0.5)
+		end
+	end
+	-- (v-boost) the picture answers (the PC tier): punch, the sun's rays, exposure, a focus on it
+	local P = POST()
+	if P then
+		if (o :: any).mine then
+			P.ultimate(pos, color, { ult = (o :: any).ult })
+		elseif share(pos) > 0 then
+			P.kick("heavy", color)
+		end
 	end
 	if (o :: any).mine then
 		CombatFx.screenFlash(WHITE:Lerp(color, 0.35), if (o :: any).ult then 0.6 else 0.4, 0.24)
@@ -3876,6 +4438,10 @@ function CombatFx.comboHit(hits: number?, at: Vector3?): number
 			CombatFx.shockRing(feet, gold, 9 + math.min(combo.n, 50) * 0.12, { dur = 0.45, width = 0.5 })
 			CombatFx.coreFlash(center + Vector3.new(0, 1, 0), gold, 1.2, 0.2)
 			puff("motes", feet + Vector3.new(0, 0.5, 0), 14, gold, 1.3)
+			local P = POST()
+			if P then
+				P.kick("crit", gold)
+			end
 			local CW = sibling("CombatWorld")
 			if CW and CW.word and at then
 				pcall(CW.word, at + Vector3.new(0, 3, 0), string.format("%d HITS!", math.floor(combo.n / 10) * 10), gold)
@@ -4128,6 +4694,25 @@ function CombatFx.cleanup()
 	end
 	table.clear(recent)
 	combo.n = 0
+	-- (v-boost) the textured sprites and planes back in their pool, the spot lights out, the
+	-- picture's post-processing as it was
+	local S = sibling("FxSprites")
+	if S and S.cleanup then
+		pcall(S.cleanup)
+	end
+	for _, list in { spots, lights } do
+		for _, l in list do
+			l.gen += 1
+			l.ends = 0
+			pcall(function()
+				l.light.Brightness = 0
+			end)
+		end
+	end
+	local P = sibling("PostFx")
+	if P and P.cleanup then
+		pcall(P.cleanup)
+	end
 end
 
 -- (tests, and the contact sheets)
@@ -4140,7 +4725,21 @@ function CombatFx.counts(): any
 			end
 		end
 	end
-	return { banks = bankCount, lights = #lights, parts = partsOut, pooledParts = #partPool, rigsBusy = busy, jobs = #jobs, carriers = (function()
+	local S = sibling("FxSprites")
+	local sc = if S and S.counts then S.counts() else { sprites = 0, planes = 0 }
+	local spotsOn = 0
+	for _, l in spots do
+		if l.ends > os.clock() then
+			spotsOn += 1
+		end
+	end
+	local lightsOn = 0
+	for _, l in lights do
+		if l.ends and l.ends > os.clock() then
+			lightsOn += 1
+		end
+	end
+	return { banks = bankCount, lights = #lights, lightsOn = lightsOn, spots = #spots, spotsOn = spotsOn, parts = partsOut, pooledParts = #partPool, rigsBusy = busy, jobs = #jobs, sprites = sc.sprites, planes = sc.planes, tier = quality().tier, carriers = (function()
 		local c = 0
 		for _ in carried do
 			c += 1
