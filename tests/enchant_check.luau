@@ -731,7 +731,15 @@ if okInstall and serverLog.onServer then
 		flush()
 		return h1 - mm.hum.Health
 	end
-	local second, secondM = chain("w_frostbite_saber_2"), chain("w_frostbite_saber_2+momentum5")
+	-- a blow can crit at random, so compare each weapon's weakest of a few chains (crit-free)
+	local function weakest(gear: string): number
+		local low = math.huge
+		for _ = 1, 6 do
+			low = math.min(low, chain(gear))
+		end
+		return low
+	end
+	local second, secondM = weakest("w_frostbite_saber_2"), weakest("w_frostbite_saber_2+momentum5")
 	check(secondM > second * 1.1, string.format("Momentum V: the second blow of a chain lands 15%% harder (%.0f -> %.0f)", second, secondM))
 	-- an Infusion: the swing's element is the infused one, and the rig shows it
 	local cI = walk("w_frostbite_saber_2+infuse_lightning2")
