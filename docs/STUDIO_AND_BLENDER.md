@@ -176,7 +176,11 @@ show:
   for every sculpted cut), a cap and back, a fringe of tapered locks (WedgeParts laid on the round
   head), side locks, tufts, and per style spikes, tails, buns, a crest or curls. Pieces named as the
   kit's features (`HairSpike`, `HairTail`, `HairBun`, ...) are drawn by the kit's meshes; the rest
-  carry `CoveredBy` and give way to the sculpted cut.
+  carry `CoveredBy` and give way to the sculpted cut. The mohawk and the top knot have their sides
+  bare, as their kit cuts do (`bare = true`): standing in for anything but their own cut they get
+  no `HairShell` (the plain kit hair would cover the head), and their kit cut tucked under a lid
+  leaves the head bare there. Without the kit a dome lid is a ball (the smooth pass), and the fit
+  measures it as one.
 
 A ring is a band round the arm's end with its stone in front; claws come out of the bottom of
 the arm.
