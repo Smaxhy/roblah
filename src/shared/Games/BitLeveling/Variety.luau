@@ -35,7 +35,7 @@
 	THE RECORD (data.legacy.novelty, next to the Legacy and the collection book): small and
 	bounded. For each of the last 3 lives: 3-letter codes of up to 200 cards it met (earliest
 	first), up to 24 roster people, and a few short ids (beginning, inciting, first notebook,
-	twists, goals, intros, roles, era, year, city); and one 8192-bit filter of every card ever met (1366
+	twists, goals, intros, roles, era, year, city, family); and one 8192-bit filter of every card ever met (1366
 	letters). Under 4 KB in all, however many lives are played.
 ]]
 
@@ -425,6 +425,37 @@ function Variety.install(pack: any): any
 			return
 		end
 		local st = { rng = Rng.seed((tonumber(opts.seed) or 1) * 7 + 13) }
+		local last = rec.lives and rec.lives[1]
+		-- where: a city this player wasn't born in lately (by population, as the Sim rolls it);
+		-- not when the player or the house chose one
+		local districts = pack.districts
+		if opts.district == nil and opts.side == nil and type(districts) == "table" and type(districts.order) == "table" then
+			local ids, w = {}, {}
+			for _, id in districts.order do
+				local d = districts[id]
+				if type(d) == "table" then
+					local r = recency(rec.lives, "d", id)
+					table.insert(ids, id)
+					table.insert(w, (d.population or 1) * (if r then ({ 0.15, 0.35, 0.6 })[r] else 1))
+				end
+			end
+			local i = Rng.weighted(st, w)
+			if i then
+				opts.district = ids[i]
+			end
+		end
+		-- a rolled family: not the same one as the last life, when there's another to roll
+		if opts.rollOrigin and type(opts.allowedOrigins) == "table" and #opts.allowedOrigins > 1 and type(last) == "table" and type(last.o) == "string" then
+			local keep = {}
+			for _, id in opts.allowedOrigins do
+				if id ~= last.o then
+					table.insert(keep, id)
+				end
+			end
+			if #keep > 0 then
+				opts.allowedOrigins = keep
+			end
+		end
 		local eraId = opts.birthEra
 		if not (type(eraId) == "string" and ERA_BANDS[eraId]) then
 			local list = {}
@@ -1033,6 +1064,7 @@ function Variety.install(pack: any): any
 			e = life.bornEra,
 			y = tostring(life.bornYear or ""),
 			d = life.district,
+			o = life.origin,
 		})
 		while #rec.lives > KEEP do
 			table.remove(rec.lives)

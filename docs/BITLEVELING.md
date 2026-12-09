@@ -2062,10 +2062,12 @@ Each life is dealt its own start and its own world (`Games/BitLeveling/Variety.l
   allotment...), two cards by age 7. Some only come in certain cities or after the Gates.
 - **Moments:** an inciting moment (16), a teen moment (14), a first moment (10), early cards (24),
   each at a dealt age; many echo years later.
-- **Three world twists**, one each from different slots: Gate storm decade, quiet decade,
-  rare-mana boom, guild war, a guild rising or falling, an Association reform, a region surging.
-  They change the Gate odds, the awakening rate, the news around canon and the guilds' pull.
-  Canon headlines stay where they are.
+- **Three world twists** (25 in six slots, one per slot): Gate storm years, quiet years, Red
+  Gate season, hidden rooms; a booming or calm city, a new train line; a guild feud, a guild
+  rising or falling, Guild Sports Day; an Association reform, the Hunter Festival, the Gate
+  Museum, Hunter TV, power cuts; a mana-stone boom, an awakening wave, few awakenings, blue mana
+  lamps; snowy winters, hot summers, rainy years. They change the Gate odds, the awakening rate,
+  the news around canon and the guilds' pull. Canon headlines stay where they are.
 - **The cast:** four made people (a friend, a rival, a mentor, a neighbour) with a name, a look,
   traits and a goal with a small arc, plus which roster people are this life's mentor, rival and
   friend. Some roster people don't appear at all.
