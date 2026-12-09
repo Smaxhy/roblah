@@ -31,6 +31,7 @@
 		E.gateOpened(inc)         a Gate opened (spawnIncident): the "cine" gateOpen nearby
 		E.breakBegan(inc)         a Gate broke (tick): the break becomes an event
 		E.holdsBreak(inc) -> bool the event decides when that break is over
+		E.repair(incId)           the Gate has gone: its broken street's repair crew comes
 		E.hurt(m, amount, life)   a Hunter's blow on a monster (contribution)
 		E.screenLines(lines)      the plaza screen's lines, with the events'
 	and offers:
@@ -81,6 +82,17 @@ Events.DEFAULTS = {
 	red = { leakEvery = 14, cap = 8, maxSeconds = 160 },
 	patrol = { checkpoints = 4, seconds = 240, reach = 14, bonusXp = 150, bonusMoney = 0.5 },
 	weights = { ["break"] = 30, gateStorm = 25, crystalRain = 25, redAlarm = 12, patrol = 15 },
+	-- HIGH-DANGER (a High-Danger life walking the city: init's worldMode() is "crisis"): a Dungeon
+	-- Break pours out breakWaves more waves and its keeper has keeperHp times the Health and hits
+	-- keeperDmg harder (and stands keeperScale bigger); a world boss rises with bossHp times the
+	-- Health. Normal is as above.
+	danger = { breakWaves = 2, keeperHp = 1.5, keeperDmg = 1.25, keeperScale = 1.1, bossHp = 1.5 },
+	-- AFTER A BREAK: the street it leaves broken (parts only): rubble piles, scorch marks, lamp
+	-- posts snapped and lying in the road, a wrecked car or two, barrier tape round it all. When
+	-- its Gate has gone a repair crew comes (crewAfter seconds) and clears it a piece at a time
+	-- (clearEvery seconds a piece): a few minutes. At most `max` streets lie broken at once
+	-- (another break clears the oldest), and none stays past `keep` seconds.
+	wreck = { piles = { 3, 5 }, scorch = { 3, 4 }, lamps = { 1, 2 }, cars = { 1, 2 }, tape = 34, crew = 2, crewAfter = 12, clearEvery = { 8, 14 }, max = 2, keep = 900 },
 }
 
 -- what taking part pays: XP by the event's rank, money (million won) by the Hunter's own rank
@@ -221,6 +233,20 @@ function Events.install(L: any): any
 		return nil
 	end
 	E.inCity, E.cityPlayers, E.near, E.rootOf, E.crowdRank, E.rankOfPlayer = inCity, cityPlayers, near, rootOf, crowdRank, rankOfPlayer
+	-- the world the city is in (init's worldMode: High-Danger when a High-Danger life is on the
+	-- server), and the High-Danger numbers when it is (nil in Normal)
+	function E.mode(): string
+		if type(L.worldMode) == "function" then
+			local ok, m = pcall(L.worldMode)
+			if ok and m == "crisis" then
+				return "crisis"
+			end
+		end
+		return "normal"
+	end
+	function E.danger(): any
+		return if E.mode() == "crisis" then cfg.danger else nil
+	end
 
 	-- ── telling people ──
 	local function send(player: Player, data: any)
@@ -885,20 +911,23 @@ function Events.install(L: any): any
 		m.eventId = ev.id
 		m.boss = true
 		local city = math.max(1, #cityPlayers())
-		local hp = m.hum.MaxHealth * B.keeperHp * (1 + 0.5 * (city - 1))
+		-- (High-Danger: a tougher keeper; ev.danger was fixed when the break began)
+		local dz = ev.danger
+		local keeperScale = B.keeperScale * (if dz then dz.keeperScale or 1 else 1)
+		local hp = m.hum.MaxHealth * B.keeperHp * (1 + 0.5 * (city - 1)) * (if dz then dz.keeperHp or 1 else 1)
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		m.def.dmg *= B.keeperDmg
+		m.def.dmg *= B.keeperDmg * (if dz then dz.keeperDmg or 1 else 1)
 		local hip = m.hum.HipHeight
 		local scaled = pcall(function()
-			m.model:ScaleTo(B.keeperScale)
+			m.model:ScaleTo(keeperScale)
 		end)
 		if scaled and math.abs(m.hum.HipHeight - hip) < 1e-3 then
-			m.hum.HipHeight = hip * B.keeperScale
+			m.hum.HipHeight = hip * keeperScale
 		end
 		m.baseHip = m.hum.HipHeight
-		m.def.size *= B.keeperScale
-		m.def.reach = (m.def.reach or 6) * B.keeperScale
+		m.def.size *= keeperScale
+		m.def.reach = (m.def.reach or 6) * keeperScale
 		if BossLooks and (m.kind or kind) then
 			pcall(BossLooks.apply, m.model, "keeper_" .. tostring(m.kind or kind), { rank = ev.rank })
 		end
@@ -947,7 +976,12 @@ function Events.install(L: any): any
 			ev.wave = 1
 			ev.level = 0
 			local city = #cityPlayers()
-			ev.waves = (B.waves[math.clamp(ev.rank, 1, 6)] or 4) + (if city >= 4 then 1 else 0)
+			-- (High-Danger: more waves, and a tougher keeper at the end of them)
+			ev.danger = E.danger()
+			ev.waves = (B.waves[math.clamp(ev.rank, 1, 6)] or 4) + (if city >= 4 then 1 else 0) + (if ev.danger then ev.danger.breakWaves or 0 else 0)
+			if ev.danger then
+				ev.title = "DUNGEON BREAK  ·  HIGH-DANGER"
+			end
 			ev.nextWave = now + B.waveEvery
 			ev.endsAt = now + B.maxSeconds
 			ev.spawnAt = { inc.pos }
@@ -1042,12 +1076,268 @@ function Events.install(L: any): any
 		end
 		gateCine(inc.pos, { rank = inc.rank, red = false, title = "DUNGEON BREAK", sub = inc.label }, true)
 		Npcs.react(inc.pos, 220, Map.shelters, Map.waypoints)
+		-- (the street breaks with it: it stays broken until a crew clears it after)
+		local okW, errW = pcall(E.wreck, inc)
+		if not okW then
+			warn("[Events] the broken street: " .. tostring(errW))
+		end
 		begin("break", { inc = inc, incident = inc.id, rank = inc.rank, at = inc.pos })
 	end
 	function E.holdsBreak(inc: any, _t: number?): boolean
 		local ev = byIncident[inc.id]
 		return ev ~= nil and ev.kind == "break" and ev.state == "running"
 	end
+	-- ════════════════════ AFTER A BREAK: the broken street, and the crew who clear it ════════════════════
+	E.wrecks = {} :: { any }
+	local wreckSerial = 0
+	local wreckRoot: Instance? = nil
+	local function wreckFolder(): Instance
+		if wreckRoot and wreckRoot.Parent then
+			return wreckRoot
+		end
+		local f = Instance.new("Folder")
+		f.Name = "Aftermath"
+		f.Parent = (Npcs.folder and Npcs.folder.Parent) or workspace
+		wreckRoot = f
+		return f
+	end
+	local function wpart(w: any, group: any, props: any): BasePart
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = props.CastShadow == true
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		for k, v in props do
+			if k ~= "CastShadow" then
+				(p :: any)[k] = v
+			end
+		end
+		p:SetAttribute("Wreck", w.id)
+		p.Parent = w.model
+		table.insert(group.parts, p)
+		w.parts += 1
+		return p
+	end
+	local function clearOf(pos: Vector3, pad: number): boolean
+		for _, o in Map.obstacles or {} do
+			if flatDist(pos, o.pos) < (o.r or 0) + pad then
+				return false
+			end
+		end
+		return true
+	end
+	-- the street a break leaves (its Gate's ground, or the foot of a roof's stair)
+	function E.wreck(inc: any): any?
+		local W = cfg.wreck or Events.DEFAULTS.wreck
+		local at: Vector3 = inc.ground or inc.pos
+		if not at then
+			return nil
+		end
+		-- (one street to a Gate; the oldest goes when there are too many)
+		for _, w in E.wrecks do
+			if w.incident == inc.id then
+				return w
+			end
+		end
+		while #E.wrecks >= (W.max or 2) do
+			E.clearWreck(E.wrecks[1])
+		end
+		wreckSerial += 1
+		local m = Instance.new("Model")
+		m.Name = "Wreck" .. wreckSerial
+		m.Parent = wreckFolder()
+		local w = { id = wreckSerial, incident = inc.id, at = at, model = m, groups = {}, parts = 0, made = os.clock(), state = "broken", crew = {} }
+		local y = at.Y
+		local function spot(r0: number, r1: number): Vector3
+			for _ = 1, 8 do
+				local a = rng:NextNumber(0, math.pi * 2)
+				local r = rng:NextNumber(r0, r1)
+				local p = Vector3.new(at.X + math.cos(a) * r, y, at.Z + math.sin(a) * r)
+				if clearOf(p, 6) then
+					return p
+				end
+			end
+			return Vector3.new(at.X + rng:NextNumber(-r1, r1), y, at.Z + rng:NextNumber(-r1, r1))
+		end
+		local function group(kind: string, pos: Vector3): any
+			local g = { kind = kind, at = pos, parts = {} }
+			table.insert(w.groups, g)
+			return g
+		end
+		local GREYS = { Color3.fromRGB(120, 118, 112), Color3.fromRGB(98, 96, 92), Color3.fromRGB(140, 134, 124), Color3.fromRGB(84, 82, 80) }
+		local STONE = { Enum.Material.Slate, Enum.Material.Concrete, Enum.Material.Cobblestone }
+		-- rubble piles: broken slabs heaped up
+		for _ = 1, rng:NextInteger(W.piles[1], W.piles[2]) do
+			local c = spot(8, 26)
+			local g = group("rubble", c)
+			for k = 1, 4 do
+				local sz = Vector3.new(rng:NextNumber(1.6, 3.6), rng:NextNumber(0.8, 2), rng:NextNumber(1.4, 3.2))
+				local off = Vector3.new(rng:NextNumber(-2.4, 2.4), sz.Y * 0.35 + (if k == 4 then 0.9 else 0), rng:NextNumber(-2.4, 2.4))
+				wpart(w, g, { Name = "Rubble", Size = sz, CFrame = CFrame.new(c + off) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, math.pi), rng:NextNumber(-0.5, 0.5)), Color = GREYS[rng:NextInteger(1, #GREYS)], Material = STONE[rng:NextInteger(1, #STONE)], CastShadow = true })
+			end
+		end
+		-- scorch marks on the street
+		for _ = 1, rng:NextInteger(W.scorch[1], W.scorch[2]) do
+			local c = spot(0, 22)
+			local g = group("scorch", c)
+			local d = rng:NextNumber(7, 13)
+			wpart(w, g, { Name = "Scorch", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, d, d * rng:NextNumber(0.75, 1)), CFrame = CFrame.new(c + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(90)), Color = Color3.fromRGB(28, 24, 22), Material = Enum.Material.Slate, Transparency = 0.12 })
+		end
+		-- lamp posts snapped off: the stump, the pole lying across the road, its lamp beside it
+		for _ = 1, rng:NextInteger(W.lamps[1], W.lamps[2]) do
+			local c = spot(14, 30)
+			local g = group("lamp", c)
+			local yaw = rng:NextNumber(0, math.pi * 2)
+			local dir = Vector3.new(math.cos(yaw), 0, math.sin(yaw))
+			wpart(w, g, { Name = "LampStump", Size = Vector3.new(0.6, 3.2, 0.6), CFrame = CFrame.new(c + Vector3.new(0, 1.6, 0)) * CFrame.Angles(0.12, 0, 0.1), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal })
+			local mid = c + dir * 8 + Vector3.new(0, 0.3, 0)
+			wpart(w, g, { Name = "LampPole", Size = Vector3.new(0.5, 0.5, 13), CFrame = CFrame.new(mid) * CFrame.Angles(0, -yaw + math.pi / 2, 0) * CFrame.Angles(0.04, 0, 0), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal, CastShadow = true })
+			wpart(w, g, { Name = "LampHead", Size = Vector3.new(1.4, 0.4, 2), CFrame = CFrame.new(c + dir * 15.2 + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, yaw, 0.4), Color = Color3.fromRGB(70, 70, 66), Material = Enum.Material.Glass })
+		end
+		-- a wrecked car or two: on its side on the rubble, its glass gone dark, a wheel off
+		for _ = 1, rng:NextInteger(W.cars[1], W.cars[2]) do
+			local c = spot(10, 28)
+			local g = group("car", c)
+			local yaw = rng:NextNumber(0, math.pi * 2)
+			local base = CFrame.new(c) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(10, 24)))
+			local body = wpart(w, g, { Name = "WreckBody", Size = Vector3.new(6.4, 2.2, 13), CFrame = base * CFrame.new(0, 1.9, 0), Color = Color3.fromHSV(rng:NextNumber(), 0.25, 0.28), Material = Enum.Material.CorrodedMetal, CastShadow = true })
+			wpart(w, g, { Name = "WreckCabin", Size = Vector3.new(5.6, 1.2, 6.4), CFrame = base * CFrame.new(0, 3.5, 0.8) * CFrame.Angles(0.08, 0, 0), Color = Color3.fromRGB(30, 34, 40), Material = Enum.Material.Glass, Transparency = 0.25 })
+			wpart(w, g, { Name = "WreckHood", Size = Vector3.new(6, 0.3, 3.6), CFrame = base * CFrame.new(0, 3.2, -5) * CFrame.Angles(math.rad(-24), 0, 0), Color = body.Color, Material = Enum.Material.CorrodedMetal })
+			wpart(w, g, { Name = "WreckWheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.4, 2.4), CFrame = CFrame.new(c + Vector3.new(rng:NextNumber(5, 7), 0.5, rng:NextNumber(-3, 3))) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(20, 20, 22), Material = Enum.Material.SmoothPlastic })
+			pcall(function()
+				local smoke = Instance.new("Smoke")
+				smoke.Color = Color3.fromRGB(70, 70, 72)
+				smoke.Opacity = 0.18
+				smoke.RiseVelocity = 3
+				smoke.Size = 3
+				smoke.Parent = body
+			end)
+		end
+		-- barrier tape round it all: four posts, four runs of tape
+		do
+			local g = group("tape", at)
+			local R = W.tape or 34
+			local corners = {}
+			for k = 0, 3 do
+				local a = k * math.pi / 2 + math.pi / 4
+				local p = at + Vector3.new(math.cos(a) * R, 0, math.sin(a) * R)
+				table.insert(corners, p)
+				wpart(w, g, { Name = "TapePost", Size = Vector3.new(0.5, 3.4, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 1.7, 0)), Color = Color3.fromRGB(236, 120, 40), Material = Enum.Material.SmoothPlastic })
+			end
+			for k = 1, 4 do
+				local a, b = corners[k], corners[k % 4 + 1]
+				local mid = (a + b) / 2 + Vector3.new(0, 3, 0)
+				local along = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+				local yaw = math.atan2(along.X, along.Z)
+				wpart(w, g, { Name = "Tape", Size = Vector3.new(0.08, 0.5, along.Magnitude), CFrame = CFrame.new(mid) * CFrame.Angles(0, yaw, 0), Color = Color3.fromRGB(246, 204, 40), Material = Enum.Material.SmoothPlastic })
+			end
+		end
+		table.insert(E.wrecks, w)
+		return w
+	end
+	-- a broken street gone at once (the oldest, when another breaks; or when it's been too long)
+	function E.clearWreck(w: any)
+		local i = table.find(E.wrecks, w)
+		if i then
+			table.remove(E.wrecks, i)
+		end
+		for _, r in w.crew or {} do
+			pcall(Npcs.removeResponder, r)
+		end
+		w.crew = {}
+		w.state = "clear"
+		pcall(function()
+			w.model:Destroy()
+		end)
+	end
+	-- the Gate has gone: the repair crew comes
+	function E.repair(incId: any): boolean
+		for _, w in E.wrecks do
+			if w.incident == incId and w.state == "broken" then
+				local W = cfg.wreck or Events.DEFAULTS.wreck
+				w.state = "waiting"
+				w.crewAt = os.clock() + (W.crewAfter or 12)
+				return true
+			end
+		end
+		return false
+	end
+	local function stepWrecks(now: number)
+		local W = cfg.wreck or Events.DEFAULTS.wreck
+		for _, w in table.clone(E.wrecks) do
+			if now - w.made > (W.keep or 900) then
+				E.clearWreck(w)
+			elseif w.state == "waiting" and now >= (w.crewAt or math.huge) then
+				-- the Association's repair crew, at the tape
+				w.state = "repair"
+				for k = 1, (W.crew or 2) do
+					local a = k * math.pi * 2 / (W.crew or 2)
+					local ok, r = pcall(Npcs.responder, "staff", w.at + Vector3.new(math.cos(a) * ((W.tape or 34) + 6), 0.7, math.sin(a) * ((W.tape or 34) + 6)), w.at)
+					if ok and r then
+						r.crew = w.id
+						pcall(function()
+							r.model:SetAttribute("Crew", true)
+							r.model.Name = "Repair Crew"
+						end)
+						table.insert(w.crew, r)
+					end
+				end
+				w.nextClear = now + rng:NextNumber(W.clearEvery[1], W.clearEvery[2])
+				for _, p in near(w.at, 260) do
+					pcall(S.pushTo, p, { toast = "An Association repair crew has come to clear the broken street." })
+				end
+			elseif w.state == "repair" then
+				-- each to the next piece; a piece goes when its time comes (the tape last)
+				local nxt = nil
+				for _, g in w.groups do
+					if not g.cleared and g.kind ~= "tape" then
+						nxt = g
+						break
+					end
+				end
+				nxt = nxt or w.groups[#w.groups]
+				for k, r in w.crew do
+					if nxt and r.hum and r.hum.Health > 0 then
+						pcall(function()
+							r.hum:MoveTo(nxt.at + Vector3.new(k * 3 - 4, 0, 3))
+						end)
+					end
+				end
+				if now >= (w.nextClear or 0) then
+					if nxt and not nxt.cleared then
+						nxt.cleared = true
+						for _, p in nxt.parts do
+							w.parts -= 1
+							pcall(function()
+								p:Destroy()
+							end)
+						end
+					end
+					w.nextClear = now + rng:NextNumber(W.clearEvery[1], W.clearEvery[2])
+					local left = false
+					for _, g in w.groups do
+						if not g.cleared then
+							left = true
+						end
+					end
+					if not left then
+						E.clearWreck(w)
+					end
+				end
+			end
+		end
+	end
+	function E.wreckParts(): number
+		local n = 0
+		for _, w in E.wrecks do
+			n += w.parts
+		end
+		return n
+	end
+
 	-- the director's own: an unstable Gate that breaks in a few seconds
 	local function unstableGate(opts: any): any
 		local rank = math.clamp(opts.rank or crowdRank(), 1, 6)
@@ -1664,6 +1954,10 @@ function Events.install(L: any): any
 		end
 		local gap = math.min(5, now - lastSecond)
 		lastSecond = now
+		local okW, errW = pcall(stepWrecks, now)
+		if not okW then
+			warn("[Events] the repair crews: " .. tostring(errW))
+		end
 		local city = cityPlayers()
 		-- being there counts for something
 		for _, ev in E.list do

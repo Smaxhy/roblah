@@ -7,13 +7,17 @@
 	hold?, ... } on the HunterLive remote and client/HunterLive hands it to Cinematics.play:
 	  gateEnter    you step through the portal: a white-out, the Gate's swirl wrapping round the
 	               camera, a sweeping reveal of the first room, "C-RANK GATE · <title>". A Red
-	               Gate: the portal behind you turns red and seals.
+	               Gate: the portal behind you turns red and seals. A High-Danger life's
+	               (`danger`): "C-RANK GATE · HIGH-DANGER".
 	  bossIntro    low and close on its feet, a crane up to its face as it roars, a fast pull back
 	               to frame it against the room, the name slams in, then back to you facing it.
 	               Big ones (a tall model, or `scale`) get a wider shot. It lasts the boss's own
 	               `hold` (the server keeps it inert that long), cut to fit if it had to wait.
 	  midBoss      the same, punchier: a whip pan to it, a push in as it roars, out over your
 	               shoulder.
+	  doorCloses   (a Double Dungeon: the party is in the Hollow) a whip round to the way back, a
+	               slab of black stone grinding down over it, the dark, then slowly back round to
+	               the room and its rules: "DOUBLE DUNGEON · THE DOOR CLOSES".
 	  gateCleared  a beat of slow motion (hit-stop, the view narrowing), then the camera orbits
 	               you: "GATE CLEARED".
 	  gateFailed   the colour drains, a slow push out and up, a fade to black.
@@ -93,6 +97,7 @@ local KINDS = {
 	bossIntro = { prio = 9, fight = true, urgent = true },
 	midBoss = { prio = 8, fight = true, urgent = true },
 	gateEnter = { prio = 7, fight = true },
+	doorCloses = { prio = 7, fight = true },
 	gateFailed = { prio = 6, fight = true },
 	gateCleared = { prio = 6, fight = true },
 	duel = { prio = 6, fight = true },
@@ -1882,10 +1887,12 @@ end
 
 -- ── THE DIRECTION, kind by kind ──────────────────────────────────────────────────────────
 local function gateLabel(d: any, rank: number): string
+	-- (a High-Danger life's Gate says so: `danger`)
+	local tag = if d.danger then "  ·  HIGH-DANGER" else ""
 	if d.red then
-		return "RED GATE  ·  " .. LETTERS[rank] .. "-RANK"
+		return "RED GATE  ·  " .. LETTERS[rank] .. "-RANK" .. tag
 	end
-	return LETTERS[rank] .. "-RANK GATE"
+	return LETTERS[rank] .. "-RANK GATE" .. tag
 end
 
 -- YOU STEP THROUGH THE PORTAL
@@ -1981,6 +1988,74 @@ DIRECT.gateEnter = function(d, S, P)
 	-- (about the room, not you: the server may put a fresh character at the entry as it plays)
 	P.followsMe = false
 	P.cardSpec = { style = "slam", gate = true, rank = rank, red = red, kicker = gateLabel(d, rank), title = d.title or "Gate", sub = d.sub }
+end
+
+-- THE DOOR CLOSES BEHIND YOU (a Double Dungeon: the party is down in the Hollow). `at` is the
+-- middle of the way back (the server's seal is already there), `look` the room's middle. A whip
+-- round to it, a slab of black stone grinding down over it (the client's own, gone after), the
+-- thud and the dark, then slowly round to the room and its rules.
+local COLD = Color3.fromRGB(150, 200, 255)
+DIRECT.doorCloses = function(d, S, P)
+	local at = v3(d.at) or (S.me - S.facing * 10)
+	local look = v3(d.look) or (S.me + S.facing * 30)
+	local rank = rankOf(d.rank)
+	local inward = flat(look - at) or S.facing
+	local side = inward:Cross(UP).Unit
+	local floorY = groundY(at + inward * 5 + UP * 2, S.ignore)
+	local base = Vector3.new(at.X, floorY, at.Z)
+	local doorMid = base + UP * 8.5
+	local eyeNear = clearEye(doorMid, base + inward * 18 + side * 5 + UP * 5, S.ignore)
+	local eyeClose = clearEye(doorMid, base + inward * 9 + side * 2 + UP * 6, S.ignore)
+	local roomMid = look
+	P.ignore = S.ignore
+	P.followsMe = false
+	local spec = { style = "slam", rank = rank, color = COLD, kicker = "DOUBLE DUNGEON", title = d.title or "THE DOOR CLOSES", sub = "There is no way back. Follow the rules.", hold = 1.6 }
+	P.cardSpec = spec
+	-- 1. a whip round to the way back
+	P:shot(0.35, MOVES.whip(S.cam.Position, S.camAhead, doorMid, eyeNear), { ease = "inOutExpo", blur = 16, fov = { S.camFov, 58 }, collide = false })
+	-- 2. a push in as the stone comes down
+	P:shot(1.45, MOVES.dolly(eyeNear, eyeClose, doorMid + UP * 1, doorMid), { ease = "out", fov = { 58, 50 }, roll = { 0, 2 } })
+	-- 3. it's shut: a held beat on it
+	P:shot(0.9, MOVES.hold(eyeClose, doorMid, UP * 0.2), { ease = "smooth", fov = { 50, 48 }, roll = { 2, 1 } })
+	-- 4. slowly round to the room
+	P:shot(1.6, MOVES.dolly(eyeClose, eyeClose + inward * 6 + UP * 3, doorMid, roomMid), { ease = "inOut", fov = { 48, 62 }, roll = { 1, 0 } })
+	local slab: BasePart? = nil
+	P:at(0.3, function()
+		slab = part({ Name = "DoorClosesSlab", Size = Vector3.new(22, 17, 2.4), CFrame = CFrame.new(base + UP * (8.5 + 17) + inward * 1.6), Color = Color3.fromRGB(18, 18, 24), Material = Enum.Material.Basalt }, S.folder or cfg.root)
+		sound("gate.red", doorMid, { rank = rank })
+		call("CombatFx", "shake", 0.3)
+		anim(1.2, function(k)
+			if slab then
+				slab.CFrame = CFrame.new(base + UP * (8.5 + 17 * (1 - ease("in", k))) + inward * 1.6)
+			end
+		end)
+	end)
+	P:at(1.55, function()
+		call("CombatFx", "impactFrame", "black")
+		call("CombatFx", "shake", 1)
+		call("CombatFx", "sealed", doorMid, true)
+		flash(BLACK, 0.55, 0.35)
+		card(spec)
+	end)
+	P.grade = function(t: number)
+		local k = math.clamp((t - 1.5) / 0.4, 0, 1)
+		return { sat = -0.1 - 0.2 * k, con = 0.08 + 0.1 * k, tint = WHITE:Lerp(Color3.fromRGB(200, 215, 255), k) }
+	end
+	P.vignette = function(t: number)
+		return 0.25 + 0.2 * math.clamp((t - 1.5) / 0.5, 0, 1)
+	end
+	P.cleanup = {
+		function()
+			local s0 = slab
+			slab = nil
+			if s0 then
+				pcall(function()
+					s0:Destroy()
+				end)
+			end
+		end,
+	}
+	P.handBack = { face = roomMid }
 end
 
 -- A BOSS WAKES (and a lesser one: `mid`)

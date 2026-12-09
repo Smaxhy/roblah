@@ -38,6 +38,9 @@
 		Map.roads      the street grid cars drive: nodes[key] = { pos, links = { [key] = dir }, signal }
 		Map.highways   the expressway's lanes ({ points }), Map.signals, Map.lights (lit at night)
 		Map.districtAt(pos), Map.district(id), Map.sitesIn(id), Map.waypointsIn(id), Map.pickSite()
+		Map.closeShops(id, pos, r), Map.openShops(id)  shop shutters down round a Gate, and up again
+		Map.findSpot(kind, opts)  open ground for a Gate that isn't a fixed site: a street, a park path,
+		               a low roof (Map.roofStair builds its way up); Pacing.luau decides which
 ]]
 
 local Map = {}
@@ -331,6 +334,7 @@ Map.highways = {} :: { { points: { Vector3 } } }
 Map.signals = {} :: { any }
 Map.lights = {} :: { Light }
 Map.buildings = {} :: { any }
+Map.shops = {} :: { any } -- shop doors at street level ({ door, dir, ns, model }): their shutters come down in a Gate crisis
 Map.obstacles = {} :: { any } -- round things the paths go round ({ pos, r }: the fountain, the pond)
 
 local rng = Random.new(20261127)
@@ -577,6 +581,7 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 		role(deco({ Name = "Awning", Size = if nsFront then V(aw, 0.4, 4) else V(4, 0.4, aw), Position = center + F.dir * (depth + 2) + V(0, 9, 0), Color = o.awning or NEON[rng:NextInteger(1, #NEON)], Material = Enum.Material.Fabric }, m), "awning", F.turn)
 		role(deco({ Name = "Door", Size = if nsFront then V(5, 7.5, 0.3) else V(0.3, 7.5, 5), Position = center + F.dir * (depth + 0.1) + V(0, 4.4, 0), Color = Color3.fromRGB(60, 80, 96), Material = Enum.Material.Glass, Transparency = 0.3 }, m), "door_shop", F.turn)
 		table.insert(Map.shelters, center + F.dir * (depth + 3) + V(0, 0.7, 0))
+		table.insert(Map.shops, { door = center + F.dir * (depth + 0.1) + V(0, 0.6, 0), dir = F.dir, ns = nsFront, model = m })
 	end
 	-- what the parts alone draw of a facade (the kit's facade draws them itself): a cornice under
 	-- the roof, the corners, and piers up each face that part the window bands into windows
@@ -1602,7 +1607,7 @@ function Map.build(parent: Instance): Model
 	carCount = 0
 	folder = Instance.new("Model")
 	folder.Name = "BitLevelingCity"
-	for _, t in { Map.sites, Map.waypoints, Map.links, Map.wpDistrict, Map.shelters, Map.spawns, Map.districts, Map.highways, Map.signals, Map.lights, Map.buildings, Map.obstacles } do
+	for _, t in { Map.sites, Map.waypoints, Map.links, Map.wpDistrict, Map.shelters, Map.spawns, Map.districts, Map.highways, Map.signals, Map.lights, Map.buildings, Map.obstacles, Map.shops } do
 		table.clear(t)
 	end
 	table.clear(Map.marks)
@@ -2092,30 +2097,295 @@ function Map.sitesNear(pos: Vector3, radius: number): { any }
 	end
 	return out
 end
--- where the next Gate opens: most often near someone walking the city (the city is big: a Gate
--- across town is one nobody sees), else anywhere
-function Map.pickSite(roll: number?): any
-	local r = roll or math.random()
-	if r < 0.75 then
-		local near = {}
+-- ── open ground for a Gate (not only the fixed sites) ─────────────────────────────
+-- Map.findSpot(kind, opts): somewhere a Gate can open that isn't one of Map.sites, picked at
+-- random and checked. kind: "street" (a road between two crossings, off the river and its
+-- bridges), "park" (a path through Grand Park, a little off it onto the lawn) or "rooftop" (the
+-- roof of a low building on a street, with room for a stair up its street face: Map.roofStair).
+-- Every spot is inside the city's wall, clear of the pond, the fountain and the tower, and
+-- `apart` studs from everything in opts.avoid (the Gates already open). opts: near (Vector3) and
+-- radius keep it near a place; district keeps it in one (Map.DISTRICTS id); rand: [0, 1).
+-- Returns a site-shaped table: { id, kind (a place the engine knows), pos, label, district,
+-- spot = "street" | "park" | "rooftop", roof = { center, w, d, h, face } for a rooftop }.
+local spotSerial = 0
+local spotCache: any = nil
+Map.SPOT_KINDS = { "street", "park", "rooftop" }
+local function flatTo(a: Vector3, b: Vector3): number
+	return V(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+local function spotLists(): any
+	if spotCache and spotCache.n == #Map.waypoints then
+		return spotCache
+	end
+	local roads, paths, roofs = {}, {}, {}
+	-- the roads cars drive (each segment once), but over the river
+	for k0, a in Map.roads.nodes do
+		for k1 in a.links or {} do
+			local b = Map.roads.nodes[k1]
+			if b and k0 < k1 then
+				local mid = (a.pos + b.pos) / 2
+				if not (mid.Z > R.z0 - 8 and mid.Z < R.z1 + 8) then
+					local ew = a.l == b.l
+					table.insert(roads, { a = a.pos, b = b.pos, mid = mid, name = if ew then ordinal(a.l + 1) .. " St" else ordinal(a.k + 1) .. " Ave" })
+				end
+			end
+		end
+	end
+	-- the park's own paths
+	for i, list in Map.links do
+		if Map.wpDistrict[i] == "park" then
+			for _, j in list do
+				if j > i and Map.wpDistrict[j] == "park" then
+					table.insert(paths, { a = Map.waypoints[i], b = Map.waypoints[j], mid = (Map.waypoints[i] + Map.waypoints[j]) / 2 })
+				end
+			end
+		end
+	end
+	-- low roofs on a street, long enough along their street face for a stair up it
+	for _, bd in Map.buildings do
+		local c = bd.center
+		if bd.h >= 12 and bd.h <= 40 and bd.w >= 24 and bd.d >= 24 and math.abs(c.X) < HALF - 60 and math.abs(c.Z) < HALF - 60 then
+			-- (the face nearest a road: its outside within a sidewalk and a bit of the road's edge)
+			local bestK, bestL = math.huge, math.huge
+			for k = 0, N do
+				bestK = math.min(bestK, math.abs(c.X - line(k)))
+				bestL = math.min(bestL, math.abs(c.Z - line(k)))
+			end
+			local gapX, gapZ = bestK - bd.w / 2, bestL - bd.d / 2
+			local face = nil
+			if gapX <= gapZ and gapX <= ROAD / 2 + Map.SIDEWALK + 6 and bd.d >= bd.h * 1.1 + 6 then
+				local k = math.floor((c.X - line(0)) / PITCH + 0.5)
+				face = if line(k) > c.X then V(1, 0, 0) else V(-1, 0, 0)
+			elseif gapZ < gapX and gapZ <= ROAD / 2 + Map.SIDEWALK + 6 and bd.w >= bd.h * 1.1 + 6 then
+				local l = math.floor((c.Z - line(0)) / PITCH + 0.5)
+				face = if line(l) > c.Z then V(0, 0, 1) else V(0, 0, -1)
+			end
+			if face and not (c.Z > R.z0 - 20 and c.Z < R.z1 + 20) then
+				table.insert(roofs, { center = c, w = bd.w, d = bd.d, h = bd.h, face = face, mid = c })
+			end
+		end
+	end
+	spotCache = { n = #Map.waypoints, roads = roads, paths = paths, roofs = roofs }
+	return spotCache
+end
+Map.spotLists = spotLists
+function Map.findSpot(kind: string?, opts: any?): any
+	local o = opts or {}
+	local rand: () -> number = o.rand or function()
+		return math.random()
+	end
+	local k = kind or Map.SPOT_KINDS[math.clamp(math.floor(rand() * 3) + 1, 1, 3)]
+	local L = spotLists()
+	local pool = if k == "park" then L.paths elseif k == "rooftop" then L.roofs else L.roads
+	local apart = o.apart or 90
+	-- (narrowed to a place or a district first, so a pick is likely to pass)
+	local list = {}
+	for _, e in pool do
+		local ok = true
+		if o.near and flatTo(e.mid, o.near) > (o.radius or 520) then
+			ok = false
+		end
+		if ok and o.district then
+			local d = Map.districtAt(e.mid)
+			ok = d ~= nil and d.id == o.district
+		end
+		if ok then
+			table.insert(list, e)
+		end
+	end
+	if #list == 0 then
+		return nil
+	end
+	for _ = 1, 16 do
+		local e = list[math.clamp(math.floor(rand() * #list) + 1, 1, #list)]
+		local pos, label, roof = nil, nil, nil
+		local d = Map.districtAt(e.mid)
+		local dname = if d then d.name else "the city"
+		if k == "rooftop" then
+			pos = e.center + V(0, e.h + 1.6, 0)
+			label = "a rooftop in " .. dname
+			roof = { center = e.center, w = e.w, d = e.d, h = e.h, face = e.face }
+		elseif k == "park" then
+			local t = 0.25 + rand() * 0.5
+			local along = e.b - e.a
+			local side = if along.Magnitude > 1e-3 then V(-along.Z, 0, along.X).Unit else V(1, 0, 0)
+			pos = e.a + along * t + side * ((rand() * 2 - 1) * 10)
+			pos = V(pos.X, 0.6, pos.Z)
+			label = if rand() < 0.5 then "the lawns of " .. dname else "a path in " .. dname
+		else
+			local t = 0.3 + rand() * 0.4
+			pos = e.a + (e.b - e.a) * t
+			pos = V(pos.X, 0.6, pos.Z)
+			label = e.name .. " in " .. dname
+		end
+		local ok = math.abs(pos.X) < HALF - 30 and math.abs(pos.Z) < HALF - 30
+		for _, ob in Map.obstacles do
+			if ok and flatTo(pos, ob.pos) < ob.r + 14 then
+				ok = false
+			end
+		end
+		for _, a in o.avoid or {} do
+			if ok and flatTo(pos, a) < apart then
+				ok = false
+			end
+		end
+		if ok and o.near and flatTo(pos, o.near) > (o.radius or 520) then
+			ok = false
+		end
+		if ok then
+			spotSerial += 1
+			return {
+				id = "spot_" .. spotSerial,
+				kind = if k == "park" then "park" else "street",
+				spot = k,
+				pos = pos,
+				label = label,
+				district = if d then d.id else "downtown",
+				roof = roof,
+			}
+		end
+	end
+	return nil
+end
+
+-- a stair up a building's street face to a rooftop Gate (a few parts: Map.roofStair(spot, parent)
+-- -> the Model, its foot on the street). Gone with the Gate (its caller destroys it).
+function Map.roofStair(spot: any, parent: Instance?): (Model?, Vector3?)
+	local r = spot and spot.roof
+	if not r then
+		return nil, nil
+	end
+	local m = Instance.new("Model")
+	m.Name = "RoofStair"
+	local face: Vector3 = r.face
+	local along = V(face.Z, 0, -face.X) -- (along the face)
+	local half = if math.abs(face.X) > 0 then r.w / 2 else r.d / 2
+	local length = if math.abs(face.X) > 0 then r.d else r.w
+	local top = r.h + 0.6
+	local run = math.min(length - 4, math.max(top * 1.1, 14))
+	local out = r.center + face * (half + 3.4)
+	local foot = out - along * (run / 2) + V(0, 0.6, 0)
+	local head = out + along * (run / 2) + V(0, 0.6 + top - 0.6, 0)
+	local mid = (foot + head) / 2
+	local len = (head - foot).Magnitude
+	local steel = Color3.fromRGB(88, 92, 100)
+	local dir = (head - foot).Unit
+	-- (the ramp's width runs out from the wall, its length up the slope)
+	local ramp = part({ Name = "Ramp", Size = V(6, 0.8, len), CFrame = CFrame.fromMatrix(mid, face, dir:Cross(face)), Color = steel, Material = Enum.Material.DiamondPlate }, m)
+	local landAt = r.center + face * (half + 1.6) + along * (run / 2 - 3)
+	part({ Name = "Landing", Size = V(7.2, 0.8, 6), CFrame = CFrame.fromMatrix(V(landAt.X, top - 0.4, landAt.Z), face, V(0, 1, 0)), Color = steel, Material = Enum.Material.DiamondPlate }, m)
+	deco({ Name = "Rail", Size = V(0.3, 0.3, len), CFrame = ramp.CFrame * CFrame.new(2.9, 2.6, 0), Color = Color3.fromRGB(230, 190, 40), Material = Enum.Material.Metal }, m)
+	m:SetAttribute("RoofStair", true)
+	m.Parent = parent or folder
+	return m, foot
+end
+
+-- ── shutters: the shops near a Gate close up, and open again after ───────────────
+-- Map.closeShops(id, pos, radius): every shop door within radius pulls a steel shutter down
+-- (one part each, at most SHUTTER_MAX for one Gate); a shop shut by two Gates stays shut until
+-- both have gone. Map.openShops(id) rolls that Gate's back up. Map.shutterCount(): how many are down.
+local SHUTTER_MAX = 14
+local shutters: { [any]: { part: BasePart, holders: { [any]: boolean } } } = {}
+local function tween(p: BasePart, t: number, goal: any): boolean
+	return (pcall(function()
+		local TS = game:GetService("TweenService")
+		TS:Create(p, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
+	end))
+end
+function Map.closeShops(id: any, pos: Vector3, radius: number): number
+	local list = {}
+	for _, shop in Map.shops do
+		local d = V(shop.door.X - pos.X, 0, shop.door.Z - pos.Z).Magnitude
+		if d <= radius then
+			table.insert(list, { shop = shop, d = d })
+		end
+	end
+	table.sort(list, function(a, b)
+		return a.d < b.d
+	end)
+	local n = 0
+	for i = 1, math.min(#list, SHUTTER_MAX) do
+		local shop = list[i].shop
+		local s = shutters[shop]
+		if s then
+			s.holders[id] = true
+		else
+			local size = if shop.ns then V(6.4, 8.2, 0.35) else V(0.35, 8.2, 6.4)
+			local at = shop.door + shop.dir * 0.45 + V(0, 4.1, 0)
+			local p = deco({ Name = "Shutter", Size = size, CFrame = CFrame.new(at), Color = Color3.fromRGB(150, 156, 164), Material = Enum.Material.Metal }, shop.model)
+			p:SetAttribute("Shutter", true)
+			-- (it rolls down from the top of the door)
+			local start = if shop.ns then V(6.4, 0.3, 0.35) else V(0.35, 0.3, 6.4)
+			p.Size = start
+			p.CFrame = CFrame.new(at + V(0, 3.95, 0))
+			if not tween(p, 1.4, { Size = size, CFrame = CFrame.new(at) }) then
+				p.Size = size
+				p.CFrame = CFrame.new(at)
+			end
+			shutters[shop] = { part = p, holders = { [id] = true } }
+			n += 1
+		end
+	end
+	return n
+end
+function Map.openShops(id: any): number
+	local n = 0
+	for shop, s in shutters do
+		if s.holders[id] then
+			s.holders[id] = nil
+			if next(s.holders) == nil then
+				shutters[shop] = nil
+				n += 1
+				local p = s.part
+				local up = p.CFrame.Position + V(0, p.Size.Y / 2 - 0.15, 0)
+				if tween(p, 1.2, { Size = if shop.ns then V(6.4, 0.3, 0.35) else V(0.35, 0.3, 6.4), CFrame = CFrame.new(up) }) then
+					task.delay(1.3, function()
+						p:Destroy()
+					end)
+				else
+					p:Destroy()
+				end
+			end
+		end
+	end
+	return n
+end
+function Map.shutterCount(): number
+	local n = 0
+	for _ in shutters do
+		n += 1
+	end
+	return n
+end
+
+-- where the next Gate opens (server/HunterLive/Pacing.pickSite): about one in three near
+-- someone walking the city, the rest away from everyone; weighted by district and the hour;
+-- some on open ground (Map.findSpot). `roll` (0-1) stands in for the first roll (tests).
+function Map.pickSite(roll: number?, ctx: any?): any
+	local Pacing = require(script.Parent:WaitForChild("Pacing")) :: any
+	local first = roll
+	local P = Pacing.new(nil, function()
+		if first then
+			local r = first
+			first = nil
+			return r
+		end
+		return math.random()
+	end)
+	local x = ctx or {}
+	if not x.players then
+		x.players = {}
 		pcall(function()
 			for _, player in game:GetService("Players"):GetPlayers() do
 				local ch = player.Character
 				local root = ch and ch:GetAttribute("HunterLive") and ch:FindFirstChild("HumanoidRootPart")
 				if root and root:IsA("BasePart") and root.Position.Y > -200 then
-					table.insert(near, root.Position)
+					table.insert(x.players, root.Position)
 				end
 			end
 		end)
-		if #near > 0 then
-			local at = near[math.random(1, #near)]
-			local list = Map.sitesNear(at, 520)
-			if #list > 0 then
-				return list[math.random(1, #list)]
-			end
-		end
 	end
-	return Map.sites[math.random(1, #Map.sites)]
+	return Pacing.pickSite(P, Map, x) or Map.sites[math.random(1, #Map.sites)]
 end
 
 return Map

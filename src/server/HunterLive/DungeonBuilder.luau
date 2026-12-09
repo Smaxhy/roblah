@@ -48,7 +48,7 @@ DungeonBuilder.ROOM_BUDGET = {
 -- stairs and ramps between them): LAYOUT_EXTRA a room; the other side of a fork is a hall's
 -- budget again, a maze's dead end ANNEX; an arena is its one great room (a boss room's and a
 -- hall's budgets together).
-DungeonBuilder.LAYOUT_EXTRA = { descent = 50, climb = 60, maze = 40, branch = 45, islands = 45 }
+DungeonBuilder.LAYOUT_EXTRA = { descent = 50, climb = 60, maze = 40, branch = 45, islands = 45, double = 80 }
 DungeonBuilder.ANNEX = 150
 function DungeonBuilder.budget(stages: { any }, rank: number): number
 	local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
@@ -2012,7 +2012,7 @@ local PIECES: { [string]: { pillar: string, cover: string } } = {
 }
 local function pillar(b: any, room: any, at: Vector3)
 	local S = room.S
-	local kind = (PIECES[b.theme] or PIECES.cavern).pillar
+	local kind = (S.ownPieces and S.ownPieces.pillar) or (PIECES[b.theme] or PIECES.cavern).pillar
 	local H = room.H
 	local r = b.rand
 	local stone, mat = trimOf(S)
@@ -2050,7 +2050,7 @@ local function pillar(b: any, room: any, at: Vector3)
 end
 local function cover(b: any, room: any, at: Vector3, yaw: number)
 	local S = room.S
-	local kind = (PIECES[b.theme] or PIECES.cavern).cover
+	local kind = (S.ownPieces and S.ownPieces.cover) or (PIECES[b.theme] or PIECES.cavern).cover
 	local cf = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
 	local p: BasePart
 	if type(kind) == "function" then
@@ -2239,7 +2239,7 @@ end
 -- and stage.mid: a mid-boss holds the room (a ring where it stands).
 DungeonBuilder.EVENTS = { "hazard", "corridor", "ambush", "collapse", "surge", "vault", "rest", "rescue" }
 -- (the rooms that have a name of their own, whatever the place)
-local EVENT_NAMES = { corridor = "The Gauntlet", vault = "The Hoard", rest = "The Still Room", collapse = "The Breaking Hall", surge = "The Wellspring", gauntlet = "The Run" }
+local EVENT_NAMES = { corridor = "The Gauntlet", vault = "The Hoard", rest = "The Still Room", collapse = "The Breaking Hall", surge = "The Wellspring", gauntlet = "The Run", quiet = "The Quiet Hall", rules = "The Room of Three Rules" }
 -- (and what only a laid-out plan brings: a run against the clock)
 DungeonBuilder.LAYOUT_EVENTS = { "gauntlet" }
 -- shape: "circle" (marked spots), "line" (marked cracks), "drop" (wherever you stand: it falls)
@@ -2288,6 +2288,10 @@ local function eventDress(b: any, room: any): any
 			end
 		end
 		return nil
+	end
+	if ev == "quiet" or ev == "rules" then
+		-- (a Double Dungeon's two rooms: DungeonBuilder.doubleDress, further down)
+		return DungeonBuilder.doubleDress(b, room, openSpot) or out
 	end
 	if ev == "hazard" then
 		local hz = DungeonBuilder.HAZARDS[b.theme] or DungeonBuilder.HAZARDS.cavern
@@ -2442,7 +2446,9 @@ end
 -- the rank; from B up, a mid-boss half way down (two at S); now and then a vault, or a quiet
 -- room before the boss. Each planned room says which card stage it stands for (card), so the
 -- life's raid knows where its Hunter is.
---   info = { rank, kind = "raid" | "red" | "double" | "break", seed, stages = the card's }
+--   info = { rank, kind = "raid" | "red" | "double" | "break", seed, stages = the card's, mode? }
+-- mode "crisis" (a High-Danger life's Gate): one more room with something in it, and no quiet
+-- room before the boss below S. Normal plans exactly as it always has.
 --   -> { { kind, boss?, name?, shape?, event?, mid?, card } }
 -- A break is fought in its street, as one room; a card with no boss room is walked as it is.
 local EVENT_BY_RANK = {
@@ -2506,8 +2512,9 @@ function DungeonBuilder.plan(info: any): { any }
 		end
 		return if #opts > 0 then opts[math.floor(rand(1, #opts + 0.999))] else nil
 	end
-	-- a quiet room before the boss (likelier the higher the rank, always at S)
-	if rank >= 3 and rand() < ({ 0, 0, 0.45, 0.55, 0.7, 1 })[rank] and not rooms[n].mid then
+	local crisis = info.mode == "crisis"
+	-- a quiet room before the boss (likelier the higher the rank, always at S; High-Danger: only at S)
+	if rank >= 3 and rand() < (if crisis then ({ 0, 0, 0, 0, 0, 1 }) else ({ 0, 0, 0.45, 0.55, 0.7, 1 }))[rank] and not rooms[n].mid then
 		rooms[n].event = "rest"
 	end
 	-- a vault, now and then (after a mid-boss if there is one)
@@ -2532,7 +2539,7 @@ function DungeonBuilder.plan(info: any): { any }
 		local j = math.floor(rand(1, i + 0.999))
 		pool[i], pool[j] = pool[j], pool[i]
 	end
-	local want = EVENTS_N[rank] + (if rank == 1 and rand() < 0.5 then -1 else 0)
+	local want = EVENTS_N[rank] + (if rank == 1 and rand() < 0.5 then -1 else 0) + (if crisis then 1 else 0)
 	for k = 1, want do
 		local ev = pool[(k - 1) % #pool + 1]
 		local p = freeAt(2, n, ev)
@@ -2570,6 +2577,19 @@ function DungeonBuilder.plan(info: any): { any }
 	local b = table.clone(card[bossAt])
 	b.card = bossAt
 	table.insert(out, b)
+	-- A DOUBLE DUNGEON (walked): its first room is the place's own hall, quiet, with the black
+	-- door at its far end; its second, down a long stair in the Hollow, is the room of three
+	-- rules; the rest are the Hollow's halls, and its boss room (DungeonBuilder.build "double")
+	if info.kind == "double" and #out >= 3 then
+		out[1].event, out[1].shape, out[1].mid, out[1].branch = "quiet", "hall", nil, nil
+		out[2].event, out[2].shape, out[2].mid, out[2].branch = "rules", "rules", nil, nil
+		out[2].card = out[1].card
+		for p, st in out do
+			st.layout = "double"
+			st.level = if p == 1 then 1 else 2
+		end
+		return out
+	end
 	-- how the rooms are laid out: as asked, or one of the place's own (DungeonTypes layouts)
 	-- (every stage says which: st.layout; a plan is a plain list)
 	local kind = DungeonBuilder.layoutFor(info, rank)
@@ -2601,6 +2621,288 @@ pcall(function()
 	Types = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("DungeonTypes"))
 end)
 DungeonBuilder.Types = Types
+
+-- ── A DOUBLE DUNGEON: THE HOLLOW BELOW (ORIGINAL) ──────────────────────────────
+-- Walked, a Double Dungeon is two floors (plan's "double", build's "double"): the place's own
+-- first hall, far too quiet, with a black stone door at its far end; and down a long stair, the
+-- HOLLOW, a place of its own whatever the Gate opened onto: black stone, a cold light, silver
+-- inlay down every pier, mist on the floor, cold lanterns on chains. Its first room is the room of
+-- three rules (Games/BitLeveling/DungeonTypes.DOUBLE): the rules on a board by the way on, three
+-- lamps (a moon, a star, a sun), a bell under the roof, and watchers on plinths along the walls.
+-- Nothing here is a canon place: no temple, no statues that judge, no commandments.
+local DOUBLE = (Types and Types.DOUBLE) or {
+	name = "The Hollow Below", first = "The Quiet Hall", rulesRoom = "The Room of Three Rules", lamps = { "moon", "star", "sun" },
+	palette = { floor = { 30, 32, 40 }, wall = { 22, 24, 32 }, roof = { 12, 12, 18 }, trim = { 168, 180, 200 }, light = { 150, 190, 255 }, glow = { 120, 220, 255 }, moon = { 200, 220, 255 }, star = { 255, 236, 150 }, sun = { 255, 170, 90 } },
+	rules = {
+		{ id = "lamps", text = "Light the lamps in order: moon, star, sun.", icon = "lamps" },
+		{ id = "bell", text = "When the bell rings, stand still.", icon = "bell" },
+		{ id = "watchers", text = "Never strike a watcher.", icon = "eye" },
+	},
+}
+DungeonBuilder.DOUBLE = DOUBLE
+local function pal(key: string): Color3
+	local c = DOUBLE.palette[key] or { 128, 128, 128 }
+	return rgb(c[1], c[2], c[3])
+end
+EVENT_NAMES.quiet = DOUBLE.first or EVENT_NAMES.quiet
+EVENT_NAMES.rules = DOUBLE.rulesRoom or EVENT_NAMES.rules
+local hollowCache: any = nil
+function DungeonBuilder.hollow(_gate: any): any
+	if hollowCache then
+		return hollowCache
+	end
+	local FLOOR, WALL, ROOF, SILVER, COLD, GLOW = pal("floor"), pal("wall"), pal("roof"), pal("trim"), pal("light"), pal("glow")
+	local H: any = {
+		title = DOUBLE.name,
+		names = { halls = { "The Cold Gallery", "The Silent Walk", "The Black Nave", "The Long Dark", "The Still Stair" }, boss = "The Bottom of the Hollow" },
+		floor = { FLOOR, M.Slate },
+		wall = { WALL, M.Basalt },
+		roof = { ROOF, M.Basalt },
+		trim = { dark(SILVER, 0.55), M.Slate },
+		-- (a silver inlay round every room, at a hand's height and under the roof)
+		bands = { { 4, 0.5, SILVER, M.Metal }, { -6, 0.5, SILVER, M.Metal } },
+		light = COLD,
+		bright = 1.7,
+		door = "slab",
+		doorColor = rgb(20, 20, 26),
+		doorMaterial = M.Basalt,
+		arch = "arch_stone",
+		detail = { floor = "flags", centre = "runes", scatter = { "rubble", "candles" }, ceiling = "chains", pool = COLD, accent = SILVER },
+		ownPieces = {
+			pillar = function(b: any, room: any, at: Vector3): BasePart
+				-- a black column with a silver ring at a hand's height
+				local p = b:post(at, room.H, 6.4, WALL, M.Basalt, { name = "Column", role = "column_round" })
+				b:deco(V3(0.6, 7.2, 7.2), CFrame.new(at + V3(0, 5, 0)) * CFrame.Angles(0, 0, math.rad(90)), SILVER, M.Metal, { shape = CYL, name = "Inlay" })
+				return p
+			end,
+			cover = function(b: any, room: any, cf: CFrame): BasePart
+				return b:solid(V3(9, 3.6, 4.4), cf * CFrame.new(0, 1.8, 0), dark(WALL, 0.05), M.Basalt, { name = "Block", role = "ruin_block" })
+			end,
+		},
+	}
+	H.dress = function(b: any, room: any)
+		local r = b.rand
+		-- black piers down the walls, a silver line up each, a cold candle in every other bay
+		b:sides(room, 24, function(base, i)
+			b:solid(V3(5, room.H, 4), base * CFrame.new(0, room.H / 2, -2), dark(WALL, 0.08), M.Basalt, { name = "Pier", role = "pier_stone" })
+			b:deco(V3(0.5, room.H - 8, 0.3), base * CFrame.new(0, room.H / 2, -4.15), SILVER, M.Metal, { name = "Inlay" })
+			if i % 2 == 0 then
+				local bay = base * CFrame.new(12 * (room.spread or 1), 0, 0)
+				b:deco(V3(2.4, 1.4, 2.4), bay * CFrame.new(0, 0.7, -1.6), dark(SILVER, 0.4), M.Slate, { name = "Candle", role = "candle_ring" })
+				b:glow((bay * CFrame.new(0, 2, -1.6)).Position, 0.8, GLOW, 18, 0.9, BALL, "candle")
+			end
+		end)
+		-- a silver line down the middle of the floor, and cold mist pooled low
+		b:flat(room, 0, room.D / 2, 1, room.D - 10, SILVER, M.Metal)
+		for _ = 1, 3 do
+			b:disc(room:at(r(-room.W / 3, room.W / 3), 0.2, r(24, room.D - 24)), r(18, 28), pale(COLD, 0.3), M.Neon, 0.9)
+		end
+	end
+	H.hang = function(b: any, room: any, at: Vector3): BasePart
+		-- a cold lantern on a chain
+		local top = room.floorY + room.H
+		b:deco(V3(0.35, top - at.Y, 0.35), CFrame.new(at.X, (top + at.Y) / 2, at.Z), dark(SILVER, 0.3), M.Metal, { name = "Chain", role = "chain" })
+		b:deco(V3(2.6, 3.4, 2.6), CFrame.new(at), dark(SILVER, 0.5), M.Glass, { transparency = 0.4, name = "Lantern" })
+		return b:deco(V3(1.6, 1.6, 1.6), CFrame.new(at), GLOW, M.Neon, { shape = BALL, name = "Light", role = false })
+	end
+	H.boss = function(b: any, room: any)
+		local D = room.D
+		-- the bottom of the Hollow: a black dais, two obelisks with cold light in their tops, and a
+		-- great ring of silver on the far wall, empty in the middle
+		b:solid(V3(40, 1.6, 12), room:cf(0, 0.8, D - 6), dark(WALL, 0.1), M.Basalt, { name = "Dais", role = "dais_step" })
+		for side = -1, 1, 2 do
+			b:solid(V3(5, 26, 5), room:cf(side * 26, 13, D - 5), dark(WALL, 0.12), M.Basalt, { name = "Obelisk" })
+			b:glow(room:at(side * 26, 27.5, D - 5), 2.2, GLOW, 40, 1.6, BALL, "flame")
+		end
+		local ring = b:deco(V3(0.8, 26, 26), room:cf(0, 22, D - 0.6) * CFrame.Angles(0, math.rad(90), 0), SILVER, M.Neon, { shape = CYL, transparency = 0.2, name = "Ring", role = false })
+		b:deco(V3(0.9, 21, 21), room:cf(0, 22, D - 0.7) * CFrame.Angles(0, math.rad(90), 0), ROOF, M.Basalt, { shape = CYL, name = "Ring" })
+		b:light(ring, COLD, 60, 2)
+		K.bossRing(b, room)
+	end
+	hollowCache = H
+	return H
+end
+
+-- the black door at the end of the quiet hall: one slab of black stone, a silver ring cut in it,
+-- a thread of cold light down its seam (one part to destroy, like any door; DungeonBuilder's door)
+function DungeonBuilder.blackDoor(b: any, room: any, at: CFrame): BasePart
+	local cf = at * CFrame.new(0, (OH + 1) / 2, 0)
+	local cold = pal("glow")
+	local d = b:solid(V3(OW + 2, OH + 1, 3.2), cf, rgb(18, 18, 24), M.Basalt, { name = "Door", role = "door_slab" })
+	d:SetAttribute("Door", true)
+	d:SetAttribute("BlackDoor", true)
+	local into = b.into
+	b.into = d
+	for side = -1, 1, 2 do
+		b:deco(V3(0.3, 12, 12), cf * CFrame.new(0, 1, side * 1.7) * CFrame.Angles(0, math.rad(90), 0), pal("trim"), M.Metal, { shape = CYL, transparency = 0.1, name = "Ring" })
+		b:deco(V3(0.32, 10.6, 10.6), cf * CFrame.new(0, 1, side * 1.72) * CFrame.Angles(0, math.rad(90), 0), rgb(18, 18, 24), M.Basalt, { shape = CYL, name = "Ring" })
+		b:deco(V3(0.3, OH + 1, 0.2), cf * CFrame.new(0, 0, side * 1.7), cold, M.Neon, { transparency = 0.3, name = "Seam" })
+	end
+	b:light(d, cold, 22, 0.7)
+	b.into = into
+	return d
+end
+
+-- what the Double Dungeon's two rooms hold (eventDress hands them here): the quiet hall's signs
+-- that someone came this way, and the room of three rules' set. Returns the room's `extra`.
+function DungeonBuilder.doubleDress(b: any, room: any, openSpot: (number) -> Vector3?): any
+	local out: any = {}
+	local W, D, H = room.W, room.D, room.H
+	local r = b.rand
+	if room.event == "quiet" then
+		-- too quiet: the lamps burn low, a trail of footprints runs to the black door and stops
+		-- short of it, and a lantern somebody dropped still burns on its side
+		for _, l in b.into:GetDescendants() do
+			if l:IsA("PointLight") then
+				l.Brightness *= 0.55
+			end
+		end
+		local n = math.floor(D / 14)
+		for k = 1, n do
+			local z = 40 + (k - 1) * ((D - 58) / math.max(1, n - 1))
+			local side = if k % 2 == 0 then 1 else -1
+			b:flat(room, side * 1.4 + math.sin(k * 0.7) * 2, z, 1.2, 2.2, dark(room.S.floor[1], 0.45), M.SmoothPlastic, 0.2, math.sin(k) * 0.2)
+		end
+		local p = openSpot(6) or room:at(-W / 4, 0, D * 0.4)
+		b:deco(V3(2.4, 1.6, 1.6), CFrame.new(p + V3(0, 0.8, 0)) * CFrame.Angles(0, r(0, 3), math.rad(90)), rgb(90, 86, 70), M.Metal, { name = "DroppedLantern" })
+		b:glow(p + V3(0, 0.9, 0), 0.8, rgb(255, 200, 120), 14, 0.8, BALL, "candle")
+		-- the cold that comes off the black door: a thread of it across the floor in front of it
+		b:flat(room, 0, D - 4, OW, 0.6, pal("glow"), M.Neon, 0.4)
+		out.quiet = { door = room:at(0, 0, D - 8) }
+		return out
+	end
+	-- THE ROOM OF THREE RULES
+	local rules: any = { lamps = {}, watchers = {}, order = table.clone(DOUBLE.lamps or { "moon", "star", "sun" }) }
+	out.rules = rules
+	local SILVER, GLOW = pal("trim"), pal("glow")
+	local STONE = dark(pal("wall"), 0.05)
+	-- 1. the board: the rules, each with its sign, on the far wall to the left of the way on
+	local bx, by = -(OW / 2 + 22), 11
+	local board = b:solid(V3(28, 15, 1.2), room:cf(bx, by, D - 0.7), dark(pal("wall"), 0.2), M.Slate, { name = "RuleBoard", role = "relief_panel" })
+	b:deco(V3(29.6, 16.6, 0.8), room:cf(bx, by, D - 0.4), SILVER, M.Metal, { name = "RuleFrame" })
+	board:SetAttribute("RuleBoard", true)
+	rules.board = board
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Rules"
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 30
+	gui.LightInfluence = 0
+	gui.Parent = board
+	local head = Instance.new("TextLabel")
+	head.Name = "Head"
+	head.BackgroundTransparency = 1
+	head.Size = UDim2.fromScale(1, 0.2)
+	head.Position = UDim2.fromScale(0, 0.02)
+	head.Font = Enum.Font.GothamBlack
+	head.TextScaled = true
+	head.TextColor3 = SILVER
+	head.Text = "THE RULES OF THIS ROOM"
+	head.Parent = gui
+	for k, rule in DOUBLE.rules do
+		local row = Instance.new("TextLabel")
+		row.Name = "Rule" .. k
+		row.BackgroundTransparency = 1
+		row.Size = UDim2.fromScale(0.7, 0.2)
+		row.Position = UDim2.fromScale(0.27, 0.05 + k * 0.24)
+		row.Font = Enum.Font.GothamBold
+		row.TextScaled = true
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.TextColor3 = Color3.fromRGB(230, 236, 248)
+		row.Text = string.format("%d. %s", k, string.upper(rule.text))
+		row.Parent = gui
+		-- its sign, in parts, standing proud of the board at the row's left
+		local y = by + 7.5 - (0.05 + k * 0.24 + 0.1) * 15
+		local at = room:cf(bx - 10.5, y, D - 1.6)
+		if rule.icon == "lamps" then
+			for j, key in rules.order do
+				b:deco(V3(1.1, 1.1, 1.1), at * CFrame.new((j - 2) * 1.5, 0, 0), pal(key), M.Neon, { shape = BALL, name = "Sign" })
+			end
+		elseif rule.icon == "bell" then
+			b:deco(V3(1.6, 2, 2), at * CFrame.Angles(0, 0, math.rad(90)), SILVER, M.Metal, { shape = CYL, name = "Sign" })
+			b:deco(V3(1.2, 1.2, 1.2), at * CFrame.new(0, 1.1, 0), SILVER, M.Metal, { shape = BALL, name = "Sign" })
+		else
+			b:deco(V3(3, 1.4, 0.3), at, rgb(236, 240, 250), M.SmoothPlastic, { shape = BALL, name = "Sign" })
+			b:deco(V3(0.8, 0.8, 0.4), at * CFrame.new(0, 0, 0.1), rgb(20, 24, 40), M.SmoothPlastic, { shape = BALL, name = "Sign" })
+			b:deco(V3(3.6, 0.35, 0.3), at * CFrame.new(0, 0, 0.3) * CFrame.Angles(0, 0, math.rad(35)), rgb(255, 80, 80), M.Neon, { name = "Sign" })
+		end
+	end
+	b:glow(room:at(bx, by + 9.5, D - 2), 0.9, GLOW, 26, 1.2, BALL, "candle")
+	-- 2. the three lamps, across the room (never standing in the order they're lit in)
+	local spots = { -W * 0.3, 0, W * 0.3 }
+	local keys = table.clone(rules.order)
+	for _ = 1, 6 do
+		local i, j = math.floor(r(1, 3.999)), math.floor(r(1, 3.999))
+		keys[i], keys[j] = keys[j], keys[i]
+	end
+	if keys[1] == rules.order[1] and keys[2] == rules.order[2] then
+		keys[1], keys[3] = keys[3], keys[1]
+	end
+	for k, key in keys do
+		local x, z = spots[k], D * 0.56
+		local color = pal(key)
+		local base = mark(room, b:solid(V3(4, 4.5, 4), room:cf(x, 2.25, z), STONE, M.Slate, { name = "LampStand", role = "plinth" }))
+		b:deco(V3(1, 4.8, 4.8), room:cf(x, 5, z) * CFrame.Angles(0, 0, math.rad(90)), dark(SILVER, 0.3), M.Metal, { shape = CYL, name = "Bowl" })
+		local flame = b:deco(V3(2.4, 2.4, 2.4), room:cf(x, 6.4, z), rgb(44, 48, 60), M.Glass, { shape = BALL, transparency = 0.15, name = "LampFlame", role = false })
+		flame:SetAttribute("Lamp", key)
+		-- its sign over it: a crescent moon, a six-pointed star, a sun with rays
+		local sy = 10.5
+		local sign = room:cf(x, sy, z)
+		if key == "moon" then
+			b:deco(V3(3.2, 3.2, 0.8), sign, color, M.Neon, { shape = BALL, name = "LampSign" })
+			b:deco(V3(2.9, 2.9, 1), sign * CFrame.new(1.1, 0.4, 0), dark(pal("wall"), 0.1), M.SmoothPlastic, { shape = BALL, name = "LampSign" })
+		elseif key == "star" then
+			for a = 0, 2 do
+				b:deco(V3(0.55, 4, 0.55), sign * CFrame.Angles(0, 0, math.rad(a * 60)), color, M.Neon, { name = "LampSign" })
+			end
+		else
+			b:deco(V3(2.4, 2.4, 2.4), sign, color, M.Neon, { shape = BALL, name = "LampSign" })
+			for a = 0, 7 do
+				b:deco(V3(0.4, 1.1, 0.4), sign * CFrame.Angles(0, 0, math.rad(a * 45)) * CFrame.new(0, 2, 0), color, M.Neon, { name = "LampSign" })
+			end
+		end
+		local label = Instance.new("BillboardGui")
+		label.Name = "LampName"
+		label.Size = UDim2.fromOffset(110, 28)
+		label.StudsOffset = Vector3.new(0, 3, 0)
+		label.MaxDistance = 90
+		label.Parent = flame
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Size = UDim2.fromScale(1, 1)
+		t.Font = Enum.Font.GothamBlack
+		t.TextScaled = true
+		t.TextColor3 = color
+		t.TextStrokeTransparency = 0.4
+		t.Text = string.upper(key)
+		t.Parent = label
+		b:disc(room:at(x, 0, z), 12, SILVER, M.Metal, 0.3)
+		table.insert(rules.lamps, { id = key, flame = flame, base = base, at = room:at(x, 6.4, z), color = color })
+	end
+	-- 3. the bell, hung from the roof over the middle of the room
+	do
+		local at = room:at(0, H - 11, D * 0.45)
+		b:deco(V3(0.4, 11, 0.4), CFrame.new(at + V3(0, 5.5, 0)), dark(SILVER, 0.3), M.Metal, { name = "Chain", role = "chain" })
+		local bell = b:deco(V3(5, 6, 6), CFrame.new(at - V3(0, 1.5, 0)) * CFrame.Angles(0, 0, math.rad(90)), dark(SILVER, 0.15), M.Metal, { shape = CYL, name = "Bell" })
+		b:deco(V3(4.6, 4.6, 4.6), CFrame.new(at + V3(0, 1, 0)), dark(SILVER, 0.15), M.Metal, { shape = BALL, name = "Bell" })
+		b:deco(V3(1.4, 1.4, 1.4), CFrame.new(at - V3(0, 4.8, 0)), SILVER, M.Metal, { shape = BALL, name = "Clapper" })
+		bell:SetAttribute("Bell", true)
+		b:light(bell, GLOW, 30, 0.6)
+		rules.bell = bell
+	end
+	-- 4. the watchers' plinths, along the walls (what stands on them comes with the Gate's own)
+	for _, z in { D * 0.3, D * 0.8 } do
+		for side = -1, 1, 2 do
+			local x = side * (W / 2 - 16)
+			mark(room, b:post(room:at(x, 0, z), 1.2, 9, STONE, M.Slate, { name = "WatcherPlinth", role = "plinth" }))
+			b:disc(room:at(x, 1.25, z), 7, GLOW, M.Neon, 0.75)
+			table.insert(rules.watchers, room:at(x, 1.2, z))
+		end
+	end
+	-- a cold ring on the floor in front of the way on (it opens when the lamps are lit right)
+	b:flat(room, 0, D - 5, OW + 6, 0.6, GLOW, M.Neon, 0.5)
+	return out
+end
 do
 	local folder = script.Parent and script.Parent:FindFirstChild("Themes")
 	for _, mod in (if folder then folder:GetChildren() else {}) do
@@ -3775,7 +4077,7 @@ local function link(a: any, sideA: string, offA: number, bRoom: any, sideB: stri
 end
 
 -- ── build ───────────────────────────────────────────────────────────────────
-local LAID = { descent = true, climb = true, maze = true, branch = true }
+local LAID = { descent = true, climb = true, maze = true, branch = true, double = true }
 local CHAIN = { linear = true, gauntlet = true, rush = true, islands = true, arena = true }
 DungeonBuilder.LAYOUT_KINDS = { "linear", "branch", "descent", "climb", "arena", "maze", "gauntlet", "islands", "rush" }
 
@@ -4005,6 +4307,43 @@ function DungeonBuilder.build(spec: any): any
 				table.insert(from.annexes, room)
 			end
 		end
+	elseif kindOf == "double" then
+		-- A DOUBLE DUNGEON: the place's own first hall (quiet, the black door at its far end), a long
+		-- stair down from it into the Hollow (its own palette: DungeonBuilder.hollow), and the
+		-- Hollow's rooms one after another, the room of three rules first and the boss room last
+		local HS = DungeonBuilder.hollow(S)
+		local zNear, y = origin.Z + 22, origin.Y
+		for i, st in stages do
+			local kind = kindOfStage(st)
+			local scene, tall = sceneOf(st)
+			local shape = if st.event == "rules" then "hall" else shapeOf(kind, st)
+			local W, D, H = roomSize(kind, rank, rand, i, tall, shape)
+			if st.event == "rules" then
+				-- (a square room, high enough for its bell)
+				W, D, H = math.max(W, 150), math.max(math.min(D, W + 20), 150), math.max(H, 46)
+			end
+			local room = mkRoom(i, st, kind, W, D, H, origin.X, y, zNear, if i == 1 then S else HS, rank, spread, #stages, scene, tall)
+			room.level = if i == 1 then 1 else 2
+			if st.event == "rules" then
+				room.shape = "rules"
+			end
+			rooms[i] = room
+			units[i] = room
+			if i > 1 then
+				link(rooms[i - 1], "far", 0, room, "near", 0)
+			end
+			if i == 1 then
+				-- (the way down is long: the Hollow lies well under the first floor)
+				local drop = math.floor(40 + rank * 3 + rand(0, 6))
+				local run = math.floor(drop * 2.3 + 8)
+				room.stairAfter = { drop = drop, run = run }
+				room.stoneDoor = true
+				zNear -= D + WT * 2 + run
+				y -= drop
+			else
+				zNear -= D + WT * 2
+			end
+		end
 	elseif kindOf == "branch" then
 		-- a fork: two narrow halls side by side between a hall that forks and one where they meet
 		local zNear = origin.Z + 22
@@ -4097,6 +4436,7 @@ function DungeonBuilder.build(spec: any): any
 	local built: { [any]: any } = {}
 	local detailed = {}
 	local function buildRoom(room: any, i: number, holderName: string): any
+		local S = room.S or S -- (a Double Dungeon's Hollow is a place of its own)
 		local c0 = b.count
 		local holder = Instance.new("Model")
 		holder.Name = holderName
@@ -4113,7 +4453,7 @@ function DungeonBuilder.build(spec: any): any
 				b:disc(room:at(0, 0, 7), 12, b.accent, M.Neon, 0.55)
 			end
 			for _, g in room.doorGaps do
-				local d = door(b, room, S, gapCF(room, g.side, g.off))
+				local d = if room.stoneDoor then DungeonBuilder.blackDoor(b, room, gapCF(room, g.side, g.off)) else door(b, room, S, gapCF(room, g.side, g.off))
 				table.insert(doorParts, { part = d, to = g.to, annex = g.annex })
 				if not doorPart and not g.annex then
 					doorPart = d
@@ -4125,7 +4465,8 @@ function DungeonBuilder.build(spec: any): any
 			if room.stairAfter and rooms[i + 1] then
 				local nxt = rooms[i + 1]
 				local z0 = room.zNear - room.D - WT
-				stair(b, S, room.cx, z0, nxt.zNear + WT, room.floorY, nxt.floorY)
+				-- (a Double Dungeon's stair down is the Hollow's already)
+				stair(b, if room.stoneDoor then (nxt.S or S) else S, room.cx, z0, nxt.zNear + WT, room.floorY, nxt.floorY)
 			end
 			if room.climbAfter then
 				spiral(b, S, room, room.climbAfter.rise, room.climbAfter.s, room.climbAfter.ex)
@@ -4279,6 +4620,9 @@ function DungeonBuilder.build(spec: any): any
 			hazards = extra.hazards,
 			chestSpots = extra.chestSpots,
 			restSpot = extra.restSpot,
+			rules = extra.rules,
+			quiet = extra.quiet,
+			level = room.level,
 			cage = extra.cage,
 			cageSpot = extra.cageSpot,
 			islands = islands,
@@ -4395,7 +4739,7 @@ function DungeonBuilder.build(spec: any): any
 			local cap = math.min(math.floor(det.budget * share), det.own + allow)
 			b.into = det.holder
 			local start = b.count
-			floorDetail(b, det.room, S, cap, function(): number
+			floorDetail(b, det.room, det.room.S or S, cap, function(): number
 				return det.own + b.count - start
 			end, det.seed)
 			carry = allow - (b.count - start)
@@ -4413,6 +4757,8 @@ function DungeonBuilder.build(spec: any): any
 		theme = id,
 		red = red,
 		kind = kindOf,
+		-- (a Double Dungeon: which rooms are the Hollow's)
+		double = if kindOf == "double" then true else nil,
 	}
 	if spec.parent then
 		model.Parent = spec.parent

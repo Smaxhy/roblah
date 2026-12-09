@@ -953,4 +953,35 @@ function DungeonTypes.gateLook(id: string?): any
 	return { swirl = c3(g.swirl, 0.25), inner = c3(g.rim, 0.1), rim = c3(g.rim), glow = c3(g.swirl, 0.15), hint = g.hint, hintColor = c3(g.rim) }
 end
 
+-- ── A DOUBLE DUNGEON, WALKED (ORIGINAL) ────────────────────────────────────────────────
+-- Whatever place a Double Dungeon's Gate opens onto, walked it is two floors (server/HunterLive/
+-- DungeonBuilder's "double" layout; Dungeon.luau's DOUBLE DUNGEON): the place's own first hall,
+-- calm and far too quiet, with a black stone door at its far end; behind it a long stair down
+-- to THE HOLLOW BELOW, a floor of its own (its own palette, its own set pieces), which closes
+-- behind the party. Its first room posts three rules; following them opens the way on, breaking
+-- one is punished. Nothing here is a canon place, a canon temple or a canon rule: no statues
+-- that judge, no commandments, nothing that chooses anyone (Events/Saga_Hollow says the same).
+--   rules  { id, text (short, for a wall plaque), icon (what's drawn beside it), why (said when
+--          it's broken) }      lamps  the lamps' order (rule "lamps")
+DungeonTypes.DOUBLE = {
+	name = "The Hollow Below",
+	first = "The Quiet Hall",
+	door = "The Black Door",
+	rulesRoom = "The Room of Three Rules",
+	lore = "Some Gates have a floor under the floor. Hunters who came back up from one describe the same things: a hall too quiet, a black stone door, a stair down into the cold, and rules written on a wall.",
+	-- the Hollow's own look (r, g, b): black stone, a cold light, silver inlay
+	palette = {
+		floor = { 30, 32, 40 }, wall = { 22, 24, 32 }, roof = { 12, 12, 18 }, trim = { 168, 180, 200 },
+		light = { 150, 190, 255 }, glow = { 120, 220, 255 }, moon = { 200, 220, 255 }, star = { 255, 236, 150 }, sun = { 255, 170, 90 },
+	},
+	rules = {
+		{ id = "lamps", text = "Light the lamps in order: moon, star, sun.", icon = "lamps", why = "A lamp was lit out of order." },
+		{ id = "bell", text = "When the bell rings, stand still.", icon = "bell", why = "Someone moved while the bell rang." },
+		{ id = "watchers", text = "Never strike a watcher.", icon = "eye", why = "Someone struck a watcher." },
+	},
+	lamps = { "moon", "star", "sun" },
+	-- what it gives each Hunter who walks out (opened by each for themselves)
+	reward = { name = "The Hollow Cache", minStars = 3, shinyBoost = 10, pay = 4 },
+}
+
 return DungeonTypes

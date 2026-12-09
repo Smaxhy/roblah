@@ -576,7 +576,7 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	end
 	if state ~= was then
 		if state == "enter" then
-			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.objective then "  ·  " .. d.objective else ""), color = if d.kind == "red" then K.danger else C.accentHi, hold = 2.4 })
+			self:moment({ title = d.title or (rankWord .. "GATE"), sub = rankWord .. (KIND_WORD[d.kind or "raid"] or "RAID") .. (if d.danger then "  ·  HIGH-DANGER" else "") .. (if d.objective then "  ·  " .. d.objective else ""), color = if d.kind == "red" or d.danger then K.danger else C.accentHi, hold = 2.4 })
 		elseif state == "cleared" then
 			local room = d.room
 			self:moment({ title = "ROOM CLEARED", sub = if room and room.count and room.index and room.index < room.count then string.format("%d of %d. The way on is open.", room.index, room.count) else "The way on is open.", color = K.heal, hold = 1.8 })
@@ -606,7 +606,7 @@ function CombatHud:paintTracker()
 	if d then
 		local room = d.room or {}
 		local carried, fork = type(d.carried) == "table" and d.carried or {}, type(d.fork) == "table" and d.fork or {}
-		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(armedNow), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft) }, "|")
+		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(armedNow), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft) }, "|")
 	else
 		local n = self.s.nearby
 		key = table.concat({ "n", tostring(n and n.title), tostring(n and n.kind), tostring(n and n.rank), tostring(n and n.red), tostring(n and n.danger), tostring(n and n.canRespond), tostring(n and n.text), tostring(self.s.identity.class) }, "|")
@@ -632,7 +632,11 @@ function CombatHud:paintTracker()
 		local kindWord = KIND_WORD[d.kind or "raid"] or string.upper(tostring(d.kind))
 		-- (a phone's plate is narrow: the short word)
 		self.trackKind.Text = if self.wide then string.format("%s-RANK  ·  %s", RANKS[rank], kindWord) else string.format("%s-RANK · %s", RANKS[rank], if d.kind == "break" then "BREAK" else kindWord)
-		self.trackKind.TextColor3 = if d.kind == "red" or d.kind == "break" then C.crimsonHi else Theme.rankColors[rank]:Lerp(WHITE, 0.3)
+		-- (a High-Danger life's Gate: the tag, short on a phone)
+		if d.danger then
+			self.trackKind.Text = if self.wide then self.trackKind.Text .. "  ·  HIGH-DANGER" else string.format("%s-RANK · HIGH-DANGER", RANKS[rank])
+		end
+		self.trackKind.TextColor3 = if d.kind == "red" or d.kind == "break" or d.danger then C.crimsonHi else Theme.rankColors[rank]:Lerp(WHITE, 0.3)
 		local room = d.room
 		self.trackRoom.Visible = room ~= nil
 		self.trackLeft.Visible = room ~= nil and room.total ~= nil

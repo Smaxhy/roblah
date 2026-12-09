@@ -32,7 +32,7 @@
 	  gamepad   the stick or the D-pad moves from star to star (the view follows); A reads it, A
 	            again charts it, X charts it; the right stick pans; LB / RB jump between the Gate
 	            and your class's constellation; Y changes the tab; B closes
-	  keys      J or Esc closes
+	  keys      J or Backspace closes (Esc is Roblox's own menu)
 	The card beside the sky (under it on a phone) says what the star does, what it costs and why
 	it can't be charted yet; under it, the constellation's own count and the way to release it
 	(mana shards, or the life's money).
@@ -1133,7 +1133,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			return
 		end
 		local key = inp.KeyCode
-		if key == Enum.KeyCode.Escape or key == Enum.KeyCode.J or key == Enum.KeyCode.ButtonB or key == Enum.KeyCode.ButtonSelect then
+		if (key == Enum.KeyCode.Backspace and not processed) or key == Enum.KeyCode.J or key == Enum.KeyCode.ButtonB or key == Enum.KeyCode.ButtonSelect then
 			ProgressionPanel.close()
 		elseif key == Enum.KeyCode.ButtonX and tab == "sky" then
 			chartFocused()

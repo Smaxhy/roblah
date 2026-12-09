@@ -12,7 +12,8 @@
 	           (WorldBossCore), which carries the giant's own Humanoid: every blow, move, curse,
 	           burn, parry and kill credit of the live city works on it unchanged.
 	  HEALTH   set when it has risen, from the Hunters in the city (Config hpPerDmg x each one's
-	           rank's blow, summed), and more for each Hunter who joins the fight later.
+	           rank's blow, summed), and more for each Hunter who joins the fight later; in a
+	           High-Danger world (Events E.danger()) all of it times danger.bossHp.
 	  BLOWS    its own, all marked on the floor first (fx "telegraph", drawn by client/
 	           CombatWorld like a dungeon boss's): a stomp where you stand, a sweep in front of
 	           it, a quake down a line, falling rock, a shockwave that leaves the middle safe, and
@@ -478,6 +479,13 @@ function WorldBoss.kind(E: any, L: any): any
 			ev.counted[p] = true
 		end
 		hp = math.max(hp, cfg.hpPerDmg * RANK_DMG[1])
+		-- (High-Danger: it rises with more Health; Events.DEFAULTS.danger.bossHp)
+		ev.dangerHp = 1
+		local dz = E.danger and E.danger()
+		if dz and tonumber(dz.bossHp) then
+			ev.dangerHp = tonumber(dz.bossHp) :: number
+			hp *= ev.dangerHp
+		end
 		ev.hum.MaxHealth = hp
 		ev.hum.Health = hp
 		ev.maxHp = hp
@@ -577,7 +585,7 @@ function WorldBoss.kind(E: any, L: any): any
 		if m == ev.proxy and ev.active and not ev.counted[player] then
 			ev.counted[player] = true
 			local r = math.clamp(math.max(1, E.rankOfPlayer(player)), 1, 6)
-			local add = cfg.hpPerDmg * RANK_DMG[r] * 0.6
+			local add = cfg.hpPerDmg * RANK_DMG[r] * 0.6 * (ev.dangerHp or 1)
 			local hum = ev.hum
 			if hum.Health > 0 then
 				local share = hum.Health / math.max(1, hum.MaxHealth)

@@ -106,11 +106,47 @@ local MID_SCALE = 1.55
 -- are inert and can't be hurt until it's over (the client's cutscene can be skipped; this can't)
 local HOLD_BOSS, HOLD_MID = 3.5, 2.5
 Dungeon.HOLD_BOSS, Dungeon.HOLD_MID = HOLD_BOSS, HOLD_MID
+-- ── HIGH-DANGER: a life in the High-Danger world (Engine/HunterWorld.modeOf: "crisis") walks the
+-- same Gate, worse. Its monsters (the boss and the mid-boss too) take DANGER.hp times as much
+-- putting down and hit DANGER.dmg harder, on top of the curve; a hall holds DANGER.elites more
+-- elite, each likelier (eliteChance more), and from C up an elite has two affixes (Normal: only
+-- at S); the pack holds DANGER.potions potion (Normal: two; a chest tops it up to potionCap);
+-- the breath between rooms is DANGER.breath of Normal's and a quiet room gives back DANGER.rest
+-- of a Hunter's Health (Normal: 0.4). DungeonBuilder.plan adds a room with something in it and
+-- skips the quiet room before the boss below S. Story and practice Gates keep their own numbers.
+-- A Normal life's Gate is exactly as it was.
+local DANGER = {
+	hp = { 1.25, 1.25, 1.3, 1.35, 1.4, 1.45 },
+	dmg = { 1.15, 1.15, 1.18, 1.2, 1.22, 1.25 },
+	elites = 1,
+	eliteChance = 0.15,
+	secondAffixFrom = 3,
+	potions = 1,
+	potionCap = 2,
+	breath = 0.6,
+	rest = 0.25,
+}
+Dungeon.DANGER = DANGER
 Dungeon.TUNING = {
 	PACK = PACK, PACK_STORY = PACK_STORY, WAVES = WAVES, CURVE_HP = CURVE_HP, CURVE_DMG = CURVE_DMG, ELITES = ELITES,
 	ELITE_CHANCE = ELITE_CHANCE, AFFIXES = AFFIXES, SUPPORT = SUPPORT, TACTICS = TACTICS, BREATH = BREATH,
 	BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, BOSS_PHASES = BOSS_PHASES, MID_HP = MID_HP, MID_DMG = MID_DMG, POTIONS = POTIONS,
+	DANGER = DANGER,
 }
+-- (what a dungeon's own numbers come to: High-Danger on top of the curve)
+local function dangerHp(inst: any): number
+	return if inst.danger then DANGER.hp[math.clamp(inst.rank, 1, 6)] else 1
+end
+local function dangerDmg(inst: any): number
+	return if inst.danger then DANGER.dmg[math.clamp(inst.rank, 1, 6)] else 1
+end
+local function potionsOf(inst: any): number
+	return if inst and inst.danger then DANGER.potions else POTIONS
+end
+local function breathOf(inst: any): number
+	return (if inst.raid then BREATH[inst.rank] else 0.18) * (if inst.danger then DANGER.breath else 1)
+end
+Dungeon.potionsOf, Dungeon.breathOf = potionsOf, breathOf
 
 -- ── a plain stand-in for the builder: a chain of square rooms out of big grey parts ─────────
 local function greybox(spec: any): any
@@ -493,7 +529,9 @@ function Dungeon.install(L: any)
 		local timer = nil
 		if room and room.state == "active" then
 			-- what this room asks of you
-			if room.event == "collapse" and room.collapseAt then
+			if (room.event == "quiet" or room.event == "rules") and D.double then
+				objective = D.double.objective(inst, room) or objective
+			elseif room.event == "collapse" and room.collapseAt then
 				timer = math.max(0, math.floor(room.collapseAt - os.clock()))
 				objective = string.format("The roof is coming down: get through (%ds)", timer)
 			elseif room.event == "gauntlet" and room.runAt then
@@ -535,6 +573,9 @@ function Dungeon.install(L: any)
 			rank = inst.rank,
 			kind = inst.kind,
 			theme = inst.theme,
+			-- (the life's world: "crisis" is High-Danger, and the HUD says so)
+			mode = inst.mode,
+			danger = inst.danger or nil,
 			-- (count is the rooms of the Gate as walked, the boss room included: a long raid's halls
 			-- are more than its card's stages)
 			room = if room then {
@@ -698,6 +739,12 @@ function Dungeon.install(L: any)
 			m.tactics = TACTICS[inst.rank]
 			m.def.aggro = (m.def.aggro or 90) * m.tactics.aggro
 		end
+		if inst.danger then
+			local hp = m.hum.MaxHealth * dangerHp(inst)
+			m.hum.MaxHealth = hp
+			m.hum.Health = hp
+			m.def.dmg *= dangerDmg(inst)
+		end
 		m.lastHp = m.hum.Health
 		-- (a mana surge in the room: everything in it is driven on by it)
 		if room.surge then
@@ -791,7 +838,7 @@ function Dungeon.install(L: any)
 	-- the old way: now and then one, from D up.
 	local OLD_AFFIXES = AFFIXES[2]
 	local function pickElites(inst: any, room: any)
-		if room.kind == "boss" or inst.kind == "break" or inst.rank < 2 then
+		if room.kind == "boss" or inst.kind == "break" or (inst.rank < 2 and not inst.danger) then
 			return
 		end
 		local pool = {}
@@ -811,16 +858,19 @@ function Dungeon.install(L: any)
 			end
 			return
 		end
-		local want = ELITES[inst.rank] + (if sealed then 1 else 0)
+		-- (High-Danger: one more, each likelier, two affixes from C up)
+		local want = ELITES[inst.rank] + (if sealed then 1 else 0) + (if inst.danger then DANGER.elites else 0)
+		local chance = ELITE_CHANCE[inst.rank] + (if inst.danger then DANGER.eliteChance else 0)
+		local twoFrom = if inst.danger then DANGER.secondAffixFrom else 6
 		local list = AFFIXES[inst.rank]
 		local made = 0
 		for k = 1, want do
 			local roll = ((inst.id * 13 + room.index * 7 + k * 31) % 100) / 100
-			if (sealed and k == 1) or roll < ELITE_CHANCE[inst.rank] then
+			if (sealed and k == 1) or roll < chance then
 				local m = pool[((inst.id + room.index * 5 + k * 3) % #pool) + 1]
 				if m and not m.elite then
 					local i = (inst.id * 3 + room.index + k * 5) % #list
-					local second = if inst.rank >= 6 then list[((i + 3) % #list) + 1] else nil
+					local second = if inst.rank >= twoFrom and #list > 1 then list[((i + 3) % #list) + 1] else nil
 					makeElite(inst, m, list[i + 1], second)
 					made += 1
 				end
@@ -945,13 +995,13 @@ function Dungeon.install(L: any)
 			return
 		end
 		local players = playersIn(inst)
-		local curve = if inst.raid then CURVE_HP[inst.rank] else 1
+		local curve = (if inst.raid then CURVE_HP[inst.rank] else 1) * dangerHp(inst)
 		local kindHp = m.hum.MaxHealth / curve
 		local floorHp = (Monsters.RANK_HP and Monsters.RANK_HP[inst.rank] or kindHp) * 1.4
 		local hp = math.max(kindHp, floorHp) * curve * MID_HP * (1 + 0.5 * (players - 1))
 		m.hum.MaxHealth = hp
 		m.hum.Health = hp
-		local floorDmg = (Monsters.RANK_DMG and Monsters.RANK_DMG[inst.rank] or m.def.dmg) * 1.2 * (if inst.raid then CURVE_DMG[inst.rank] else 1)
+		local floorDmg = (Monsters.RANK_DMG and Monsters.RANK_DMG[inst.rank] or m.def.dmg) * 1.2 * (if inst.raid then CURVE_DMG[inst.rank] else 1) * dangerDmg(inst)
 		m.def.dmg = math.max(m.def.dmg, floorDmg) * MID_DMG
 		m.def.reach = (m.def.reach or 6) * 1.3
 		m.mid = true
@@ -1050,7 +1100,7 @@ function Dungeon.install(L: any)
 			elseif ev == "gauntlet" then
 				-- (a run: a few of them on your heels, no more)
 				room.waves = { math.max(2, math.floor(n * 0.35 + 0.5)) }
-			elseif ev == "vault" or ev == "rest" then
+			elseif ev == "vault" or ev == "rest" or ev == "quiet" or ev == "rules" then
 				room.waves = {}
 			else
 				for k = 2, #WAVES[inst.rank] do
@@ -1558,10 +1608,10 @@ function Dungeon.install(L: any)
 	-- raid's hit harder the higher the rank, with its monsters.)
 	local TRAP_DMG = { 14, 24, 40, 70, 120, 220 }
 	local function trapDmg(inst: any): number
-		return TRAP_DMG[math.clamp(inst.rank, 1, 6)] * (if inst.raid then CURVE_DMG[inst.rank] else 1)
+		return TRAP_DMG[math.clamp(inst.rank, 1, 6)] * (if inst.raid then CURVE_DMG[inst.rank] else 1) * dangerDmg(inst)
 	end
 	setTraps = function(inst: any, room: any)
-		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" then
+		if room.kind == "boss" or inst.kind == "break" or room.event == "rest" or room.event == "corridor" or room.event == "gauntlet" or room.event == "quiet" or room.event == "rules" then
 			return
 		end
 		local spawns = room.layout.spawns or {}
@@ -1625,12 +1675,495 @@ function Dungeon.install(L: any)
 		p.Parent = inst.layout.model or folder
 		return p
 	end
+	-- ── A DOUBLE DUNGEON, WALKED (DungeonBuilder's "double"; Games/BitLeveling/DungeonTypes.DOUBLE) ──
+	-- Its first room is the place's own hall and nothing in it moves: the way on is the BLACK DOOR,
+	-- pushed open by whoever holds its prompt (DD.push), and a long stair down into the Hollow. The
+	-- Hollow's first room is THE ROOM OF THREE RULES: a moment after the first Hunter walks in, the
+	-- way back closes behind them (a slab of black stone; anyone still on the stair is brought
+	-- through; cine "doorCloses"), and the rules on its wall stand:
+	--   lamps     the three lamps are lit in order (moon, star, sun): a lamp out of order is broken
+	--   bell      while the bell rings (every 16-22 s, never while the wardens are up) nobody moves
+	--   watchers  the stone watchers along the walls are never struck (a blow on one, any blow)
+	-- Breaking one PUNISHES the party: the lamps go out, a ring of cold falls where the one who broke
+	-- it stands, and the wardens wake (a pack of the place's own monsters, to be put down before a
+	-- lamp can be lit again). Following them OPENS THE WAY: the third lamp lit, the watchers crumble
+	-- and the door on opens. There is no way out (Dungeon's leave refuses, as in a Red Gate) until
+	-- the boss is down or the party falls. Each Hunter keeps their own: the rules read to them on
+	-- their own (the board's prompt), what they broke on their own record, their own Hollow Cache
+	-- at the end (DD.reward: personal loot, a carried Hunter's at their own rank), their own line on
+	-- the life's record.
+	local DOUBLE = (Builder and Builder.DOUBLE) or {
+		name = "The Hollow Below", lamps = { "moon", "star", "sun" },
+		rules = { { id = "lamps", text = "Light the lamps in order: moon, star, sun.", why = "A lamp was lit out of order." }, { id = "bell", text = "When the bell rings, stand still.", why = "Someone moved while the bell rang." }, { id = "watchers", text = "Never strike a watcher.", why = "Someone struck a watcher." } },
+		reward = { name = "The Hollow Cache", minStars = 3, shinyBoost = 10, pay = 4 },
+	}
+	local DD: any = { BELL = { 16, 22 }, BELL_HOLD = 2.5, BELL_GRACE = 1, MOVE = 3, CLOSE_AFTER = 2.5, BREAK_COOL = 3 }
+	D.double = DD
+	DD.DOUBLE = DOUBLE
+	local function ruleOf(id: string): any
+		for _, r in DOUBLE.rules or {} do
+			if r.id == id then
+				return r
+			end
+		end
+		return { id = id, text = id, why = "A rule was broken." }
+	end
+	local function rootOfPlayer(player: any): BasePart?
+		local ch = player and player.Character
+		return ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	end
+	local function flatGap(a: Vector3, b: Vector3): number
+		return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+	end
+	local function insideLayout(layout: any, p: Vector3): boolean
+		local off = p - layout.center
+		return math.abs(off.X) <= layout.size.X / 2 + 1 and math.abs(off.Z) <= layout.size.Y / 2 + 1
+	end
+	local function aliveIn(room: any): number
+		local n = 0
+		for _, m in room.monsters or {} do
+			if hpOf(m) > 0 then
+				n += 1
+			end
+		end
+		return n
+	end
+	-- (the player whose life struck a blow)
+	local function playerOfLife(inst: any, life: any): Player?
+		if not life then
+			return nil
+		end
+		for player in inst.players do
+			local s = S.sessions[player]
+			if s and s.profile and s.profile.Data and s.profile.Data.life == life then
+				return player
+			end
+		end
+		return nil
+	end
+	local function prompt(parent: Instance, action: string, object: string, hold: number, fn: (Player) -> ()): any
+		local p = Instance.new("ProximityPrompt")
+		p.ActionText = action
+		p.ObjectText = object
+		p.HoldDuration = hold
+		p.MaxActivationDistance = 14
+		p.RequiresLineOfSight = false
+		p.Triggered:Connect(fn)
+		p.Parent = parent
+		return p
+	end
+
+	-- THE QUIET HALL: nothing comes; the black door waits to be pushed
+	function DD.quiet(inst: any, room: any)
+		room.waitPush = true
+		fxTo(inst, "story", { who = "", line = "Nothing moves in here. No monsters, no sound. It's far too quiet.", tone = "plain" })
+		task.delay(3.5, function()
+			if not inst.done and not room.pushed then
+				fxTo(inst, "story", { who = "", line = "At the far end there's a door of black stone, and cold coming off it.", tone = "plain" })
+			end
+		end)
+		local door = room.door
+		if door then
+			room.pushPrompt = prompt(door, "Push the black door", "The Black Door", 1.5, function(player: Player)
+				DD.push(inst, room, player)
+			end)
+		end
+	end
+	function DD.push(inst: any, room: any, player: Player): boolean
+		if room.pushed or inst.done or byPlayer[player] ~= inst or inst.players[player] ~= "in" then
+			return false
+		end
+		room.pushed = true
+		room.pushedBy = player
+		if room.pushPrompt then
+			pcall(function()
+				room.pushPrompt.Enabled = false
+			end)
+		end
+		fxTo(inst, "story", { who = "", line = player.Name .. " pushes the black door. It grinds open on a long stair down into the cold.", tone = "danger" })
+		tell(inst)
+		return true
+	end
+
+	-- THE ROOM OF THREE RULES
+	function DD.rulesStart(inst: any, room: any, now: number)
+		room.rules = { phase = "closing", closeAt = now + DD.CLOSE_AFTER, lit = 0, breaks = 0, broken = {}, by = {}, rings = 0, watchers = {}, lamps = {} }
+		fxTo(inst, "story", { who = "", line = "The stair ends in a room of black stone. It's cold enough to see your breath.", tone = "plain" })
+		tell(inst)
+	end
+	-- the way back closes behind them; whoever is still on the stair is brought through
+	function DD.close(inst: any, room: any, now: number)
+		local st = room.rules
+		st.phase = "posted"
+		local L0 = room.layout
+		local near = L0.near or (L0.center + Vector3.new(0, 0, L0.size.Y / 2))
+		local dir = Vector3.new(L0.center.X - near.X, 0, L0.center.Z - near.Z)
+		dir = if dir.Magnitude > 0.1 then dir.Unit else Vector3.new(0, 0, -1)
+		local ow = (Builder and Builder.OPENING_WIDTH) or 20
+		local oh = (Builder and Builder.OPENING_HEIGHT) or 16
+		local slab = Instance.new("Part")
+		slab.Name = "HollowSeal"
+		slab.Anchored = true
+		slab.Size = Vector3.new(ow + 2, oh + 1, 3)
+		local sealPos = near + Vector3.new(0, (oh + 1) / 2, 0) - dir * 1.6
+		slab.CFrame = CFrame.new(sealPos)
+		slab.Color = Color3.fromRGB(18, 18, 24)
+		slab.Material = Enum.Material.Basalt
+		slab:SetAttribute("Seal", true)
+		slab.Parent = inst.layout.model or folder
+		room.closedSeal = slab
+		for player, ps in inst.players do
+			local root = rootOfPlayer(player)
+			if ps == "in" and root and not insideLayout(L0, root.Position) then
+				local to = near + dir * (12 + (player.UserId % 5) * 2) + Vector3.new(0, 3, 0)
+				root.CFrame = CFrame.new(to)
+				pcall(function()
+					root.Position = to
+				end)
+				L.event:FireClient(player, { fx = "story", who = "", line = "Something pulls you down the last steps. The stone closes right behind you.", tone = "danger" })
+			end
+		end
+		inst.sealedIn = true
+		cineTo(inst, { kind = "doorCloses", at = v3t(sealPos), look = v3t(L0.center + Vector3.new(0, 6, 0)), title = "THE DOOR CLOSES", sub = DOUBLE.name, rank = inst.rank, hold = 3 })
+		fxTo(inst, "sealed", { at = v3t(sealPos) })
+		-- the rules, read out once the door is shut (and on the board, for anyone to read again)
+		local lines = { { line = "Behind you the black stone has closed. There is no handle on this side.", tone = "danger" }, { line = "Words are cut into the far wall: THE RULES OF THIS ROOM.", tone = "plain" } }
+		for k, r in DOUBLE.rules do
+			table.insert(lines, { line = string.format("Rule %d: %s", k, r.text), tone = "plain" })
+		end
+		local delay = 3.2
+		for _, l in lines do
+			task.delay(delay, function()
+				if not inst.done then
+					fxTo(inst, "story", { who = "", line = l.line, tone = l.tone })
+				end
+			end)
+			delay += 2.2
+		end
+		-- the lamps take a hand to light; the board reads the rules to whoever asks
+		for _, lamp in (L0.rules and L0.rules.lamps) or {} do
+			local own = { id = lamp.id, flame = lamp.flame, lit = false, color = lamp.color, at = lamp.at }
+			table.insert(st.lamps, own)
+			if lamp.flame then
+				own.prompt = prompt(lamp.flame, "Light the lamp", "The " .. string.upper(string.sub(lamp.id, 1, 1)) .. string.sub(lamp.id, 2) .. " lamp", 0.6, function(player: Player)
+					DD.light(inst, room, lamp.id, player)
+				end)
+			end
+		end
+		local board = L0.rules and L0.rules.board
+		if board then
+			prompt(board, "Read the rules", "The Rules", 0, function(player: Player)
+				DD.read(inst, player)
+			end)
+		end
+		-- the watchers: the place's own monsters, gone to stone on their plinths (they never move)
+		local spots = (L0.rules and L0.rules.watchers) or {}
+		local kinds = packOf(inst, room, #spots, 53)
+		for i, at in spots do
+			local m = spawnInto(inst, room, at, kinds[i])
+			if m then
+				local k = table.find(room.monsters, m)
+				if k then
+					table.remove(room.monsters, k)
+					room.total = math.max(0, (room.total or 1) - 1)
+				end
+				DD.stone(inst, room, m)
+				table.insert(st.watchers, m)
+			end
+		end
+		st.nextBell = now + 12
+		tell(inst)
+	end
+	-- a watcher: stone, still, untouchable, and a rule
+	function DD.stone(inst: any, room: any, m: any)
+		m.watcher = true
+		m.busyUntil = math.huge
+		m.cool = math.huge
+		m.def.aggro = 0
+		m.def.dmg = 0
+		m.hum.WalkSpeed = 0
+		m.hum.MaxHealth = 1e6
+		m.hum.Health = 1e6
+		pcall(function()
+			m.hum.DisplayName = "Watcher"
+		end)
+		m.guard = function(_m: any, _amount: number, _crit: boolean?, life: any): (number, boolean?)
+			DD.breakRule(inst, room, "watchers", playerOfLife(inst, life))
+			return 0, false
+		end
+		pcall(function()
+			m.model:SetAttribute("Watcher", true)
+			for _, p in m.model:GetDescendants() do
+				if p:IsA("BasePart") and p.Transparency < 1 then
+					p.Color = Color3.fromRGB(70, 74, 86)
+					p.Material = Enum.Material.Slate
+				end
+			end
+			local hl = Instance.new("Highlight")
+			hl.Name = "WatcherGlow"
+			hl.FillTransparency = 1
+			hl.OutlineColor = Color3.fromRGB(150, 200, 255)
+			hl.OutlineTransparency = 0.4
+			hl.DepthMode = Enum.HighlightDepthMode.Occluded
+			hl.Parent = m.model
+		end)
+	end
+	-- the rules read to one Hunter on their own
+	function DD.read(inst: any, player: Player)
+		if byPlayer[player] ~= inst then
+			return
+		end
+		for k, r in DOUBLE.rules do
+			L.event:FireClient(player, { fx = "story", who = "", line = string.format("Rule %d: %s", k, r.text), tone = "plain" })
+		end
+	end
+	function DD.light(inst: any, room: any, id: string, player: Player): boolean
+		local st = room.rules
+		if not st or st.phase ~= "posted" or room.solved or inst.done or byPlayer[player] ~= inst or inst.players[player] ~= "in" then
+			return false
+		end
+		if aliveIn(room) > 0 then
+			L.event:FireClient(player, { fx = "story", who = "", line = "Not while the wardens are up. Bring them down first.", tone = "danger" })
+			return false
+		end
+		local lamp = nil
+		for _, l in st.lamps do
+			if l.id == id then
+				lamp = l
+			end
+		end
+		if not lamp or lamp.lit then
+			return false
+		end
+		local order = DOUBLE.lamps or { "moon", "star", "sun" }
+		if order[st.lit + 1] ~= id then
+			return DD.breakRule(inst, room, "lamps", player)
+		end
+		lamp.lit = true
+		st.lit += 1
+		pcall(function()
+			lamp.flame.Material = Enum.Material.Neon
+			lamp.flame.Color = lamp.color or Color3.new(1, 1, 1)
+			lamp.flame.Transparency = 0
+			local l = Instance.new("PointLight")
+			l.Name = "Lit"
+			l.Color = lamp.color or Color3.new(1, 1, 1)
+			l.Range = 30
+			l.Brightness = 2
+			l.Parent = lamp.flame
+		end)
+		fxTo(inst, "story", { who = "", line = string.format("%s lights the %s lamp (%d of %d).", player.Name, id, st.lit, #order), tone = "party" })
+		if st.lit >= #order then
+			DD.solve(inst, room)
+		end
+		tell(inst)
+		return true
+	end
+	-- a rule broken: the lamps go out, cold falls where the one who broke it stands, the wardens wake
+	function DD.breakRule(inst: any, room: any, id: string, player: Player?): boolean
+		local st = room.rules
+		local now = os.clock()
+		if not st or st.phase ~= "posted" or room.solved or inst.done or now < (st.cool or 0) then
+			return false
+		end
+		st.cool = now + DD.BREAK_COOL
+		st.breaks += 1
+		st.broken[id] = (st.broken[id] or 0) + 1
+		inst.rulesBroken = (inst.rulesBroken or 0) + 1
+		if player then
+			st.by[player] = (st.by[player] or 0) + 1
+		end
+		st.lit = 0
+		for _, lamp in st.lamps do
+			lamp.lit = false
+			pcall(function()
+				lamp.flame.Material = Enum.Material.Glass
+				lamp.flame.Color = Color3.fromRGB(44, 48, 60)
+				lamp.flame.Transparency = 0.15
+				local l = lamp.flame:FindFirstChild("Lit")
+				if l then
+					l:Destroy()
+				end
+			end)
+		end
+		local rule = ruleOf(id)
+		fxTo(inst, "story", { who = "", line = tostring(rule.why) .. " The lamps go out. The wardens wake.", tone = "danger" })
+		fxTo(inst, "ruleBroken", { rule = id, at = v3t(room.layout.center) })
+		-- the cold, where the one who broke it stands
+		local root = player and rootOfPlayer(player)
+		if root then
+			local p = root.Position
+			telegraph(inst, "circle", Vector3.new(p.X, room.layout.floorY, p.Z), { radius = 9, source = "hazard", status = "weaken" }, 1.2, trapDmg(inst) * 1.5, nil)
+		end
+		-- the wardens: a pack of the place's own, by the watchers
+		local spawns = room.layout.spawns or {}
+		local n = math.min(#spawns, 2 + math.floor(inst.rank / 2) + math.max(0, playersIn(inst) - 1) + (if inst.danger then 1 else 0))
+		local kinds = packOf(inst, room, n, 31 + st.breaks)
+		for i = 1, n do
+			spawnInto(inst, room, spawns[((st.breaks * 5 + i * 3) % #spawns) + 1], kinds[i], { wave = 1 })
+		end
+		st.nextBell = math.max(st.nextBell or 0, now + 8)
+		tell(inst)
+		return true
+	end
+	function DD.solve(inst: any, room: any)
+		local st = room.rules
+		room.solved = true
+		st.phase = "solved"
+		st.bell = nil
+		for _, m in st.watchers do
+			local r = m.model and m.model.PrimaryPart
+			if r then
+				fxTo(inst, "kill", { at = v3t(r.CFrame.Position), rank = inst.rank })
+			end
+			pcall(Npcs.removeMonster, m)
+		end
+		st.watchers = {}
+		for _, lamp in st.lamps do
+			if lamp.prompt then
+				pcall(function()
+					lamp.prompt.Enabled = false
+				end)
+			end
+		end
+		fxTo(inst, "story", { who = "", line = if st.breaks == 0 then "The three lamps burn together. The watchers crumble to dust, and the way on opens. You kept every rule." else "The three lamps burn together. The watchers crumble to dust, and the way on opens.", tone = "party" })
+	end
+	-- each step of the room: the door closing, the bell
+	function DD.rulesStep(inst: any, room: any, now: number)
+		local st = room.rules
+		if not st then
+			return
+		end
+		if st.phase == "closing" then
+			if now >= st.closeAt then
+				DD.close(inst, room, now)
+			end
+			return
+		end
+		if st.phase ~= "posted" or room.solved then
+			return
+		end
+		-- (the lamps can't be lit while the wardens are up)
+		local fighting = aliveIn(room) > 0
+		for _, lamp in st.lamps do
+			if lamp.prompt then
+				local want = not fighting and not lamp.lit
+				if lamp.prompt.Enabled ~= want then
+					pcall(function()
+						lamp.prompt.Enabled = want
+					end)
+				end
+			end
+		end
+		local bell = st.bell
+		if bell then
+			if now >= bell.from and not bell.pos then
+				bell.pos = {}
+				for _, player in standing(inst) do
+					local root = rootOfPlayer(player)
+					if root then
+						bell.pos[player] = root.Position
+					end
+				end
+			elseif bell.pos and now <= bell.to and not bell.broke then
+				for player, was in bell.pos do
+					local root = rootOfPlayer(player)
+					if root and inst.players[player] == "in" and flatGap(root.Position, was) > DD.MOVE then
+						bell.broke = true
+						DD.breakRule(inst, room, "bell", player)
+						break
+					end
+				end
+			end
+			if now > bell.to then
+				st.bell = nil
+				st.nextBell = now + DD.BELL[1] + ((inst.id * 7 + st.rings * 5) % (DD.BELL[2] - DD.BELL[1] + 1))
+				if not bell.broke then
+					fxTo(inst, "story", { who = "", line = "The bell falls quiet. You can move again.", tone = "plain" })
+				end
+				tell(inst)
+			end
+		elseif fighting then
+			st.nextBell = math.max(st.nextBell or 0, now + 6)
+		elseif now >= (st.nextBell or math.huge) then
+			st.rings += 1
+			st.bell = { from = now + DD.BELL_GRACE, to = now + DD.BELL_GRACE + DD.BELL_HOLD }
+			local bp = room.layout.rules and room.layout.rules.bell
+			fxTo(inst, "bell", { at = v3t(if bp then bp.CFrame.Position else room.layout.center) })
+			fxTo(inst, "story", { who = "", line = "The bell rings. Stand still!", tone = "danger" })
+			tell(inst)
+		end
+	end
+	-- what the room asks right now (the HUD's objective)
+	function DD.objective(inst: any, room: any): string?
+		if room.event == "quiet" then
+			return if room.pushed then "The black door is open: go down" else "Find the way on: push the black door"
+		end
+		local st = room.rules
+		if room.event ~= "rules" or not st then
+			return nil
+		end
+		if st.phase == "closing" then
+			return "Everyone in: the way back is closing"
+		elseif room.solved then
+			return "The way on is open"
+		elseif aliveIn(room) > 0 then
+			return "A rule was broken: bring down the wardens"
+		elseif st.bell then
+			return "The bell is ringing: STAND STILL"
+		end
+		return string.format("Follow the rules: light the lamps in order (%d of %d lit)", st.lit, #(DOUBLE.lamps or { 1, 2, 3 }))
+	end
+	-- THE END of a Double Dungeon walked out of: a line on each life's record (and its counts)
+	function DD.record(inst: any, outcome: string)
+		if inst.kind ~= "double" or outcome ~= "won" then
+			return
+		end
+		local rules = nil
+		for _, room in inst.rooms do
+			if room.rules then
+				rules = room.rules
+			end
+		end
+		for player, st in inst.players do
+			local life = if st ~= "fled" then lifeOfPlayer(player) else nil
+			if life then
+				local key = tostring(life.id)
+				local report = inst.reports[key] or sim.newReport()
+				inst.reports[key] = report
+				local mine = rules and rules.by[player] or 0
+				local line = if rules and rules.breaks == 0
+					then "You walked out of a Double Dungeon. Under the first hall there was a second, and three rules on its wall. Nobody broke one."
+					elseif mine == 1 then "You walked out of a Double Dungeon. Under the first hall there was a second, and three rules on its wall. You broke one of them once, and it cost you."
+					elseif mine > 1 then string.format("You walked out of a Double Dungeon. Under the first hall there was a second, and three rules on its wall. You broke them %d times, and it cost you.", mine)
+					else "You walked out of a Double Dungeon. Under the first hall there was a second, and three rules on its wall. Not everyone kept them."
+				sim:applyResult(life, { log = line }, report)
+				pcall(function()
+					local gw = HW.state(life)
+					gw.counts = gw.counts or {}
+					gw.counts.doubleWalked = (gw.counts.doubleWalked or 0) + 1
+					if rules and rules.breaks == 0 then
+						gw.counts.doubleClean = (gw.counts.doubleClean or 0) + 1
+					end
+				end)
+			end
+		end
+	end
+
 	startEvent = function(inst: any, room: any)
 		local ev = room.event
 		if not ev or not inst.raid then
 			return
 		end
 		local now = os.clock()
+		-- (a Double Dungeon's two rooms: DD, above)
+		if ev == "quiet" then
+			DD.quiet(inst, room)
+			return
+		elseif ev == "rules" then
+			DD.rulesStart(inst, room, now)
+			return
+		end
 		local c = room.layout.center
 		local floorY = room.layout.floorY
 		if ev == "ambush" then
@@ -1717,10 +2250,10 @@ function Dungeon.install(L: any)
 			for _, player in standing(inst) do
 				local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 				if h then
-					h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * 0.4)
+					h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * (if inst.danger then DANGER.rest else 0.4))
 				end
 				local w = L.walking[player]
-				if w and (w.potions or 0) < POTIONS then
+				if w and (w.potions or 0) < potionsOf(inst) then
 					w.potions = (w.potions or 0) + 1
 					pcall(function()
 						player.Character:SetAttribute("Potions", w.potions)
@@ -1755,6 +2288,12 @@ function Dungeon.install(L: any)
 	local function stepEvent(inst: any, room: any, now: number)
 		local ev = room.event
 		if not ev or not inst.raid or room.holdUntil then
+			return
+		end
+		if ev == "rules" then
+			DD.rulesStep(inst, room, now)
+			return
+		elseif ev == "quiet" then
 			return
 		end
 		local layout = room.layout
@@ -1884,7 +2423,7 @@ function Dungeon.install(L: any)
 	-- Hunter in there can open it once: mana crystals' worth of money, sometimes a potion for
 	-- the road, sometimes a weapon (a boss's chest, often).
 	local CHEST_PAY = { 1, 2, 4, 8, 16, 40 }
-	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean)
+	local function spawnChest(inst: any, at: Vector3, floorY: number, big: boolean, rare: string?)
 		local model = Instance.new("Model")
 		model.Name = if big then "BossChest" else "Chest"
 		local s = if big then 1.6 else 1
@@ -1902,8 +2441,9 @@ function Dungeon.install(L: any)
 			p.Parent = model
 			return p
 		end
-		local wood = Color3.fromRGB(110, 70, 42)
-		local metal = if big then Color3.fromRGB(214, 172, 70) else Color3.fromRGB(120, 124, 132)
+		-- (the Hollow Cache: black stone banded in silver, a cold light in it)
+		local wood = if rare then Color3.fromRGB(26, 28, 36) else Color3.fromRGB(110, 70, 42)
+		local metal = if rare then Color3.fromRGB(190, 200, 220) elseif big then Color3.fromRGB(214, 172, 70) else Color3.fromRGB(120, 124, 132)
 		local body = part("Body", Vector3.new(4, 2.2, 2.6), CFrame.new(base + Vector3.new(0, 1.1 * s, 0)), wood, Enum.Material.Wood)
 		model.PrimaryPart = body
 		local lid = part("Lid", Vector3.new(4.1, 0.9, 2.7), CFrame.new(base + Vector3.new(0, 2.65 * s, 0)), wood:Lerp(Color3.new(0, 0, 0), 0.1), Enum.Material.Wood)
@@ -1911,7 +2451,7 @@ function Dungeon.install(L: any)
 			part("Band", Vector3.new(0.3, 3.2, 2.8), CFrame.new(base + Vector3.new(x * s, 1.6 * s, 0)), metal, Enum.Material.Metal).CanCollide = false
 		end
 		part("Lock", Vector3.new(0.6, 0.7, 0.3), CFrame.new(base + Vector3.new(0, 2.1 * s, 1.4 * s)), metal, Enum.Material.Metal).CanCollide = false
-		local glow = part("Glow", Vector3.new(3.6, 0.2, 2.2), CFrame.new(base + Vector3.new(0, 2.25 * s, 0)), if big then Color3.fromRGB(255, 210, 120) else Color3.fromRGB(140, 200, 255), Enum.Material.Neon)
+		local glow = part("Glow", Vector3.new(3.6, 0.2, 2.2), CFrame.new(base + Vector3.new(0, 2.25 * s, 0)), if rare then Color3.fromRGB(120, 220, 255) elseif big then Color3.fromRGB(255, 210, 120) else Color3.fromRGB(140, 200, 255), Enum.Material.Neon)
 		glow.CanCollide = false
 		glow.Transparency = 0.35
 		local light = Instance.new("PointLight")
@@ -1921,14 +2461,14 @@ function Dungeon.install(L: any)
 		light.Parent = glow
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Open"
-		prompt.ObjectText = if big then "The boss's hoard" else "A chest"
+		prompt.ObjectText = if rare then tostring((DOUBLE.reward or {}).name or "A rare cache") elseif big then "The boss's hoard" else "A chest"
 		prompt.HoldDuration = 0.6
 		prompt.MaxActivationDistance = 10
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = body
-		model:SetAttribute("Chest", if big then "boss" else "room")
+		model:SetAttribute("Chest", if rare then rare elseif big then "boss" else "room")
 		model.Parent = folder
-		local chest = { model = model, opened = {}, big = big, body = body, lid = lid, scale = s, inst = inst }
+		local chest = { model = model, opened = {}, big = big, body = body, lid = lid, scale = s, inst = inst, rare = rare }
 		inst.chests = inst.chests or {}
 		table.insert(inst.chests, chest)
 		prompt.Triggered:Connect(function(player: Player)
@@ -1956,7 +2496,20 @@ function Dungeon.install(L: any)
 		local lootRank, mult = G.lootOf(inst, player)
 		local pay = math.max(1, math.floor(CHEST_PAY[math.clamp(lootRank, 1, 6)] * (if big then 3 else 1) * mult + 0.5))
 		local result: any = { money = pay, log = if big then string.format("You opened the boss's hoard: %d million won in mana stones.", pay) else string.format("You found a chest in the Gate: %d million won in mana stones.", pay) }
-		if math.random() < (if big then 0.55 else 0.12) then
+		if chest.rare == "hollow" then
+			-- THE HOLLOW CACHE (a Double Dungeon walked out of): a weapon of three stars or more, every
+			-- time, a far better chance of a shiny one, and more stones (DungeonTypes.DOUBLE.reward)
+			local R = DOUBLE.reward or {}
+			pay = math.max(1, math.floor(pay * (tonumber(R.pay) or 4) + 0.5))
+			result.money = pay
+			result.loot = { rank = lootRank, chance = 1, minStars = tonumber(R.minStars) or 3, shinyBoost = tonumber(R.shinyBoost) or 10 }
+			result.log = string.format("You opened %s: %d million won in cold mana stones, and a weapon that has waited a long time down there for someone.", tostring(R.name or "the Hollow Cache"), pay)
+			pcall(function()
+				local gw = HW.state(life)
+				gw.counts = gw.counts or {}
+				gw.counts.hollowCaches = (gw.counts.hollowCaches or 0) + 1
+			end)
+		elseif math.random() < (if big then 0.55 else 0.12) then
 			result.loot = { rank = lootRank, chance = 1 }
 			result.log ..= " And a weapon."
 		end
@@ -1965,7 +2518,7 @@ function Dungeon.install(L: any)
 			pcall(L.onChest, player, session)
 		end
 		local gotPotion = false
-		if w and not inst.done and (w.potions or 0) < 3 and math.random() < (if big then 1 else 0.35) then
+		if w and not inst.done and (w.potions or 0) < (if inst.danger then DANGER.potionCap else 3) and math.random() < (if big then 1 else 0.35) then
 			w.potions = (w.potions or 0) + 1
 			gotPotion = true
 			if player.Character then
@@ -1977,7 +2530,7 @@ function Dungeon.install(L: any)
 			res.toast = "A potion, too."
 		end
 		S.pushTo(player, res)
-		local p = chest.body.Position
+		local p = chest.body.CFrame.Position
 		G.note(inst, player, { chests = 1, money = pay, weapons = if result.loot then 1 else 0, potions = if gotPotion then 1 else 0 })
 		if G.isGroup(inst) then
 			-- PERSONAL LOOT: everyone opens each chest for themselves. What you found is told to
@@ -2088,6 +2641,10 @@ function Dungeon.install(L: any)
 			end
 			-- (whoever carried a Hunter through it: the carry bonus, on their life)
 			G.carryBonus(inst, outcome)
+			-- (a Double Dungeon walked out of: a line on each one's record)
+			if D.double then
+				pcall(D.double.record, inst, outcome)
+			end
 			local reports = Battle.finish(sim, hostLife, lives, outcome, inst.reports)
 			for player in inst.players do
 				local life, session = lifeOfPlayer(player)
@@ -2158,6 +2715,10 @@ function Dungeon.install(L: any)
 		instances[inst.id] = nil
 		for _, room in inst.rooms do
 			for _, m in room.monsters or {} do
+				pcall(Npcs.removeMonster, m)
+			end
+			-- (a Double Dungeon's watchers, never counted among the room's monsters)
+			for _, m in (room.rules and room.rules.watchers) or {} do
 				pcall(Npcs.removeMonster, m)
 			end
 		end
@@ -2253,6 +2814,13 @@ function Dungeon.install(L: any)
 			typeId = (slot and slot.inc and slot.inc.dungeon) or b.dungeon
 		end
 		local raid = story == nil and kind ~= "break"
+		-- THE WORLD the host's life lives in: High-Danger ("crisis") makes a raid or a break worse
+		-- (DANGER); a story or practice Gate is as written
+		local mode = "normal"
+		pcall(function()
+			mode = HW.modeOf(sim, life) or "normal"
+		end)
+		local danger = mode == "crisis" and story == nil
 		if Builder then
 			pcall(function()
 				spec.theme = (story and type(Builder.themes) == "table" and table.find(Builder.themes, story.theme) and story.theme) or Builder.themeFor({ boss = if last.kind == "boss" then last.boss else nil, kind = kind, rank = rank, dungeon = typeId })
@@ -2286,7 +2854,7 @@ function Dungeon.install(L: any)
 		-- practice Gate, and a break, are walked as written. Each room keeps the card stage it
 		-- stands for (room.card), for the life's raid.
 		if raid and Builder and type(Builder.plan) == "function" then
-			local ok, planned = pcall(Builder.plan, { rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme })
+			local ok, planned = pcall(Builder.plan, { rank = rank, kind = kind, seed = spec.seed, stages = stages, theme = spec.theme, mode = if danger then "crisis" else "normal" })
 			if ok and type(planned) == "table" and #planned >= #stages then
 				stages = planned
 				spec.stages = stages
@@ -2325,6 +2893,8 @@ function Dungeon.install(L: any)
 			story = if story then b.story else nil,
 			-- (a walked raid: its rank's numbers, waves and rooms; a story Gate keeps its own)
 			raid = raid,
+			mode = mode,
+			danger = danger or nil,
 			layout = layout,
 			rooms = {},
 			at = 1,
@@ -2397,12 +2967,12 @@ function Dungeon.install(L: any)
 		local ch = L.spawnCharacter(player, session, inst.layout.entry)
 		local w = L.walking[player]
 		if w then
-			w.potions = POTIONS
+			w.potions = potionsOf(inst)
 			w.dungeon = inst.id
 		end
 		if ch then
 			ch:SetAttribute("Dungeon", inst.id)
-			ch:SetAttribute("Potions", POTIONS)
+			ch:SetAttribute("Potions", potionsOf(inst))
 			-- the life's own Health, as a share of the body it has here
 			local h = ch:FindFirstChildOfClass("Humanoid")
 			if h and life then
@@ -2418,7 +2988,11 @@ function Dungeon.install(L: any)
 			local e = inst.layout.entry.Position
 			local first = inst.rooms[1] and inst.rooms[1].layout
 			local toward = if first then first.center + Vector3.new(0, 6, 0) else e + Vector3.new(0, 0, -40)
-			L.event:FireClient(player, { fx = "cine", kind = "gateEnter", at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = inst.kind == "red" or nil })
+			L.event:FireClient(player, { fx = "cine", kind = "gateEnter", at = v3t(e), look = v3t(toward), title = inst.title, sub = inst.place, rank = inst.rank, red = inst.kind == "red" or nil, danger = inst.danger or nil })
+		end
+		-- (High-Danger: said once, on the way in)
+		if inst.danger then
+			L.event:FireClient(player, { fx = "story", who = "", line = "HIGH-DANGER: what lives in here is stronger, there are more elites, and you carry one potion.", tone = "danger" })
 		end
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then
@@ -2866,7 +3440,7 @@ function Dungeon.install(L: any)
 				end
 			end
 		end
-		local waiting = room.dropping or (room.restUntil ~= nil and now < room.restUntil) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
+		local waiting = room.dropping or (room.restUntil ~= nil and now < room.restUntil) or (room.event == "quiet" and not room.pushed) or (room.event == "rules" and not room.solved) or (room.wave or 1) < #(room.waves or {}) or (room.event == "gauntlet" and inst.raid and room.runAt ~= nil and not room.runDone)
 		return left == 0 and not waiting
 	end
 
@@ -3363,7 +3937,7 @@ function Dungeon.install(L: any)
 				end
 			end
 			fxTo(inst, "roomClear", { room = side.index, at = v3t(at), side = true })
-			local breath = if inst.raid then BREATH[inst.rank] else 0.18
+			local breath = breathOf(inst)
 			for _, p in standing(inst) do
 				if side.who[p] then
 					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
@@ -3691,6 +4265,10 @@ function Dungeon.install(L: any)
 			rewardCrystals(inst, room.layout.bossSpot or at, 3 + inst.rank, floorY)
 			finish(inst, "won")
 			pcall(spawnChest, inst, room.layout.bossSpot or at, floorY, true)
+			-- (a Double Dungeon walked out of: the Hollow Cache, each Hunter's own to open)
+			if inst.kind == "double" then
+				pcall(spawnChest, inst, (room.layout.bossSpot or at) + Vector3.new(0, 0, 12), floorY, true, "hollow")
+			end
 			return
 		end
 		-- a mid-boss down: its bar goes, and it leaves a chest and crystals
@@ -3706,7 +4284,7 @@ function Dungeon.install(L: any)
 				end
 			end
 			rewardCrystals(inst, at, 2, floorY)
-		elseif room.event ~= "rest" and room.event ~= "collapse" then
+		elseif room.event ~= "rest" and room.event ~= "collapse" and room.event ~= "quiet" and room.event ~= "rules" then
 			-- sometimes a hall leaves a chest (about as many in a long Gate as in a short one)
 			if ((inst.id * 11 + room.index * 17) % 100) < (inst.chestOdds or 40) then
 				pcall(spawnChest, inst, at + Vector3.new(0, 0, 6), floorY, false)
@@ -3746,7 +4324,7 @@ function Dungeon.install(L: any)
 		-- (a fork a split party took both ways of: the other side's way on, and what it leaves)
 		G.sideDone(inst, room)
 		-- the party catches its breath
-		local breath = if inst.raid then BREATH[inst.rank] else 0.18
+		local breath = breathOf(inst)
 		for _, player in standing(inst) do
 			local h = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 			if h then

@@ -2,7 +2,9 @@
 	LIVE NPCs in the walkable city (server-side, so everyone sees the same people react):
 		civilians   R6 people walking the sidewalks. Each has a temperament that decides what
 		            they do when a Gate opens near them (ORIGINAL): most flee, some freeze, some
-		            help others, some shelter in a doorway, a few stand and film it.
+		            help others, some shelter in a doorway, a few stand and film it; and some
+		            keep their heads: they walk calmly away, or guide the people round them to
+		            a shelter, waving them along.
 		responders  police at the cordon, the Association's measurement team, Hunters going in
 		monsters    what comes out in a Dungeon Break: one family a Gate, in a pack fit for its
 		            rank (a leader, a shaman or an archer, fighters, weaker kin), each fighting
@@ -71,21 +73,25 @@ local function streamWhole(model: Model)
 	end)
 end
 
-local TEMPERS = { flee = 55, freeze = 9, help = 10, shelter = 16, film = 10 }
+-- (calm: walks away at a steady pace; guide: walks to a shelter waving everyone near along)
+local TEMPERS = { flee = 46, freeze = 8, help = 9, shelter = 14, film = 9, calm = 8, guide = 6 }
+local TEMPER_ORDER = { "flee", "freeze", "help", "shelter", "film", "calm", "guide" }
+Npcs.TEMPERS = TEMPERS
 local function temper(): string
 	local total = 0
-	for _, w in TEMPERS do
-		total += w
+	for _, id in TEMPER_ORDER do
+		total += TEMPERS[id] or 0
 	end
 	local r = rng:NextNumber() * total
-	for id, w in TEMPERS do
-		r -= w
+	for _, id in TEMPER_ORDER do
+		r -= TEMPERS[id] or 0
 		if r <= 0 then
 			return id
 		end
 	end
 	return "flee"
 end
+Npcs.temper = temper
 
 function Npcs.init(parent: Instance)
 	local shared = ReplicatedStorage:WaitForChild("LifeSim")
@@ -262,6 +268,16 @@ local function phone(model: Model)
 	end
 end
 
+-- an arm up, waving people along (raisedArm keeps where it was: it comes down with the rest)
+local function wave(model: Model)
+	local torsoPart = model:FindFirstChild("Torso")
+	local shoulder = torsoPart and torsoPart:FindFirstChild("Left Shoulder") :: Motor6D?
+	if shoulder and not raisedArm[model] then
+		raisedArm[model] = shoulder.C0
+		shoulder.C0 = shoulder.C0 * CFrame.Angles(0, 0, math.rad(-150))
+	end
+end
+
 -- a civilian reacts to an incident at `pos` (radius r)
 function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoints: { Vector3 })
 	for _, c in Npcs.civilians do
@@ -298,6 +314,30 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				c.target = best or waypoints[rng:NextInteger(1, #waypoints)]
 				c.hum.WalkSpeed = rng:NextNumber(14, 18)
 				animate(c.model, "run")
+			elseif c.temper == "calm" then
+				-- no running: a steady walk away, down the streets
+				c.state = "calm"
+				local refuge = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil
+				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
+				c.target = refuge or root.Position + (if away.Magnitude > 0 then away.Unit else Vector3.new(1, 0, 0)) * 140
+				c.hum.WalkSpeed = rng:NextNumber(9, 11)
+				animate(c.model, "walk")
+			elseif c.temper == "guide" then
+				-- to the nearest shelter away from it, an arm up, calling the people near along
+				local best, bd = nil, math.huge
+				for _, s in shelters do
+					local d = (s - root.Position).Magnitude
+					if d < bd and (s - pos).Magnitude > 40 then
+						best, bd = s, d
+					end
+				end
+				c.state = "guide"
+				c.target = best or (if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil) or root.Position + Vector3.new(0, 0, 120)
+				c.hum.WalkSpeed = rng:NextNumber(11, 13)
+				c.led = 0
+				c.waved = true
+				wave(c.model)
+				animate(c.model, "walk")
 			elseif c.temper == "film" then
 				c.state = "film"
 				local dir = (root.Position - pos)
@@ -419,14 +459,16 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 			if pm then
 				pm:Destroy()
 			end
-			-- the arm comes back down
+			-- the arm comes back down (the right one held a phone; the left one waved)
 			local was = raisedArm[c.model]
 			local torsoPart = c.model:FindFirstChild("Torso")
-			local shoulder = torsoPart and torsoPart:FindFirstChild("Right Shoulder") :: Motor6D?
+			local shoulder = torsoPart and torsoPart:FindFirstChild(if c.waved then "Left Shoulder" else "Right Shoulder") :: Motor6D?
 			if was and shoulder then
 				shoulder.C0 = was
 			end
 			raisedArm[c.model] = nil
+			c.waved = nil
+			c.led = nil
 			animate(c.model, "walk")
 		end
 		if c.state == "walk" then
@@ -452,15 +494,33 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 				c.target = waypoints[nxt]
 			end
 			c.hum:MoveTo(c.target)
-		elseif c.state == "flee" or c.state == "help" or c.state == "shelter" or c.state == "film" then
+		elseif c.state == "flee" or c.state == "help" or c.state == "shelter" or c.state == "film" or c.state == "calm" or c.state == "guide" then
 			if c.target then
 				c.hum:MoveTo(c.target)
 				if (root.Position - c.target).Magnitude < 4 then
 					if c.state == "film" and c.danger then
 						root.CFrame = CFrame.lookAt(root.Position, Vector3.new(c.danger.X, root.Position.Y, c.danger.Z))
 						animate(c.model, "idle")
-					elseif c.state == "shelter" then
+					elseif c.state == "shelter" or c.state == "calm" or c.state == "guide" then
 						animate(c.model, "idle")
+					end
+				end
+			end
+			-- a guide waves the people near along to the shelter it's making for (a few at most)
+			if c.state == "guide" and c.target and (c.led or 0) < 6 then
+				for _, o in Npcs.civilians do
+					local orr = o.model.PrimaryPart
+					if o ~= c and orr and (o.state == "walk" or o.state == "freeze" or o.state == "film") and (orr.Position - root.Position).Magnitude < 16 then
+						o.state = "shelter"
+						o.danger = c.danger
+						o.target = c.target + Vector3.new(rng:NextNumber(-4, 4), 0, rng:NextNumber(-4, 4))
+						o.until_ = c.until_
+						o.hum.WalkSpeed = rng:NextNumber(10, 13)
+						animate(o.model, "walk")
+						c.led = (c.led or 0) + 1
+						if c.led >= 6 then
+							break
+						end
 					end
 				end
 			end

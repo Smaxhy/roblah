@@ -621,6 +621,29 @@ local function drive()
 		h.wait(0.5)
 		check(age() == a0 and counts.client == 0, "not with a sheet open")
 		table.remove(Sheets.stack, table.find(Sheets.stack, fake))
+		-- Esc is Roblox's own menu (a game cannot stop it): the sheet's close key is Backspace
+		local shut = 0
+		local fakeClose = function()
+			shut += 1
+		end
+		table.insert(Sheets.stack, fakeClose)
+		tapKey("Escape")
+		h.settle()
+		check(shut == 0, "Esc leaves the sheet alone (Roblox's menu has that key)")
+		tapKey("Backspace")
+		h.settle()
+		check(shut == 1, "Backspace closes the sheet on top")
+		uis.GetFocusedTextBox = function()
+			return {}
+		end
+		tapKey("Backspace")
+		h.settle()
+		check(shut == 1, "not Backspace while a box has the keyboard")
+		uis.GetFocusedTextBox = nil
+		local i = table.find(Sheets.stack, fakeClose)
+		if i then
+			table.remove(Sheets.stack, i)
+		end
 		-- the Auction House (a whole-screen window of its own, not a sheet)
 		h.actions.openAuctionHouse()
 		h.settle()

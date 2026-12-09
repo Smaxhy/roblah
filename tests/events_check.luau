@@ -599,6 +599,164 @@ do
 	check(inc2 and table.find(incidents, inc2) == nil and incMonsters(inc2.id) == 0 and find("break") == nil, "contained, it ends and leaves nothing")
 end
 
+-- ── 2b. AFTER A BREAK: the broken street, its repair crew; shutters; the calm ones ──
+do
+	-- the two breaks above each left a broken street
+	local W = E.cfg.wreck
+	check(type(E.wrecks) == "table" and #E.wrecks >= 1 and #E.wrecks <= W.max, string.format("a Dungeon Break leaves its street broken (%d of them, %d at most at once)", #E.wrecks, W.max))
+	local fromBreak = 0
+	for _, x in E.wrecks do
+		if x.incident and x.incident < 880000 then
+			fromBreak += 1
+		end
+	end
+	check(fromBreak >= 1, "(each from a break above)")
+	-- one more, fresh, to look at and to watch cleared
+	for _, x in table.clone(E.wrecks) do
+		E.clearWreck(x)
+	end
+	local w = E.wreck({ id = 880000, pos = siteB.pos, label = "a test street", rank = 3 })
+	local kinds, parts, solid, tagged = {}, 0, 0, 0
+	for _, g in (w and w.groups) or {} do
+		kinds[g.kind] = (kinds[g.kind] or 0) + 1
+	end
+	for _, d in (w and w.model:GetDescendants()) or {} do
+		if d:IsA("BasePart") then
+			parts += 1
+			if d.CanCollide then
+				solid += 1
+			end
+			if d:GetAttribute("Wreck") == w.id then
+				tagged += 1
+			end
+		end
+	end
+	check(w ~= nil and (kinds.rubble or 0) >= 3 and (kinds.scorch or 0) >= 3 and (kinds.lamp or 0) >= 1 and (kinds.car or 0) >= 1 and kinds.tape == 1, string.format("rubble piles (%d), scorch marks (%d), lamp posts snapped (%d), wrecked cars (%d), barrier tape round it", kinds.rubble or 0, kinds.scorch or 0, kinds.lamp or 0, kinds.car or 0))
+	check(parts >= 25 and parts <= 90 and solid == 0 and tagged == parts and parts == w.parts and E.wreckParts() == parts, string.format("built of parts, a sane number (%d; two streets at most at once), none in anyone's way, each tagged with its street", parts))
+	-- its Gate goes: the crew comes, and clears it over a few minutes
+	check(w.state == "broken" and E.repair(880000) and w.state == "waiting", "while its Gate stands it stays; when the Gate has gone, the repair crew is on its way")
+	step(W.crewAfter + 2)
+	local crew = 0
+	for _, r in Npcs.responders do
+		if r.crew == w.id and r.model:GetAttribute("Crew") == true then
+			crew += 1
+		end
+	end
+	check(w.state == "repair" and crew == W.crew, string.format("the Association's repair crew arrives (%d of them)", crew))
+	local t0, half = fakeNow, nil
+	for _ = 1, 400 do
+		step(1)
+		if not half and w.parts <= parts / 2 then
+			half = fakeNow - t0
+		end
+		if w.state == "clear" then
+			break
+		end
+	end
+	local took = fakeNow - t0
+	local crewLeft = 0
+	for _, r in Npcs.responders do
+		if r.crew == w.id then
+			crewLeft += 1
+		end
+	end
+	check(w.state == "clear" and table.find(E.wrecks, w) == nil and w.model.Parent == nil and crewLeft == 0, string.format("piece by piece they clear it (half in %.0f s, all in %.0f s), then go", half or -1, took))
+	check(took >= 60 and took <= 300, "over the next few minutes")
+	-- a third break while two streets lie broken: the oldest is cleared at once
+	local fill = 880001
+	while #E.wrecks < W.max do
+		E.wreck({ id = fill, pos = siteB.pos + roblox.Vector3.new(0, 0, (fill - 880000) * 120), label = "a test street" })
+		fill += 1
+	end
+	local oldest = E.wrecks[1]
+	local nw = E.wreck({ id = 880090, pos = siteA.pos + roblox.Vector3.new(0, 0, 200), label = "another street" })
+	check(#E.wrecks == W.max and oldest.state == "clear" and table.find(E.wrecks, nw) ~= nil, "never more than two broken streets at once: the oldest is cleared")
+	for _, x in table.clone(E.wrecks) do
+		E.clearWreck(x)
+	end
+	local left = 0
+	for _, d in (Npcs.folder.Parent:FindFirstChild("Aftermath") and Npcs.folder.Parent.Aftermath:GetDescendants()) or {} do
+		if d:IsA("BasePart") then
+			left += 1
+		end
+	end
+	check(#E.wrecks == 0 and left == 0, "and cleared, nothing of them is left")
+
+	-- shutters: the shops by a Gate pull theirs down, and open again after
+	check(#Map.shops > 50, string.format("the city's shops know their doors (%d)", #Map.shops))
+	-- (the Gate site with the most shops round it)
+	local shopSite, near = siteA, -1
+	for _, site in sites do
+		local n = 0
+		for _, shop in Map.shops do
+			if flatDist(shop.door, site.pos) <= 200 then
+				n += 1
+			end
+		end
+		if n > near then
+			shopSite, near = site, n
+		end
+	end
+	local down = Map.closeShops(990, shopSite.pos, 200)
+	local both = Map.closeShops(991, shopSite.pos, 100)
+	check(down > 0 and down <= 14 and Map.shutterCount() == down and both == 0, string.format("a Gate crisis: the shops nearest it pull their shutters down (%d of the %d within reach; one part each)", down, near))
+	Map.openShops(990)
+	local still = Map.shutterCount()
+	Map.openShops(991)
+	check(still > 0 and still < down and Map.shutterCount() == 0, "they open again when it's over (a shop by two Gates waits for both)")
+	-- (and the live city does it on its own: the police come, the shutters go down; the Gate goes, up)
+	local inc = S.HunterLive.spawn({ site = shopSite, rank = 2 })
+	if inc then
+		for _ = 1, 120 do
+			step(1)
+			if inc.stage ~= "appeared" then
+				break
+			end
+		end
+		local shut = Map.shutterCount()
+		E.endIncident(inc)
+		check(inc.stage ~= "appeared" and shut > 0 and Map.shutterCount() == 0, string.format("in the live city: the police come and %d shops shut; the Gate goes and they open", shut))
+	end
+
+	-- the calm ones: some walk away, some guide the people round them to a shelter
+	check(Npcs.TEMPERS.calm and Npcs.TEMPERS.guide and Npcs.TEMPERS.flee and Npcs.TEMPERS.film, "beside fleeing, freezing, helping, sheltering and filming: walking calmly away, and guiding others")
+	local counts = {}
+	for _ = 1, 2000 do
+		local t = Npcs.temper()
+		counts[t] = (counts[t] or 0) + 1
+	end
+	check((counts.calm or 0) > 40 and (counts.guide or 0) > 30 and (counts.flee or 0) > 600, string.format("dealt out among the crowd (of 2,000: %d flee, %d calm, %d guide)", counts.flee or 0, counts.calm or 0, counts.guide or 0))
+	local spot = siteB.pos
+	local civs = {}
+	for _, c in Npcs.civilians do
+		if c.state == "walk" and c.hum.Health > 0 and #civs < 3 then
+			table.insert(civs, c)
+		end
+	end
+	if #civs == 3 then
+		local calmC, guideC, other = civs[1], civs[2], civs[3]
+		calmC.temper, guideC.temper, other.temper = "calm", "guide", "flee"
+		calmC.model:PivotTo(roblox.CFrame.new(spot.X + 30, 3, spot.Z))
+		guideC.model:PivotTo(roblox.CFrame.new(spot.X - 30, 3, spot.Z))
+		other.model:PivotTo(roblox.CFrame.new(spot.X - 30 + 6, 3, spot.Z + 4))
+		-- (the one beside the guide hasn't seen it yet: out past where the alarm reaches)
+		other.state = "walk"
+		Npcs.react(spot, 40, Map.shelters, Map.waypoints)
+		other.state = "walk"
+		check(calmC.state == "calm" and calmC.hum.WalkSpeed <= 11 and calmC.target ~= nil, string.format("a calm one walks away, no running (speed %.0f)", calmC.hum.WalkSpeed))
+		local shoulder = guideC.model:FindFirstChild("Torso") and guideC.model.Torso:FindFirstChild("Left Shoulder")
+		check(guideC.state == "guide" and guideC.target ~= nil and guideC.waved == true, "a guide heads for a shelter with an arm up, waving people along")
+		Npcs.stepCivilians(Map.waypoints)
+		check(other.state == "shelter" and other.target ~= nil and (guideC.led or 0) >= 1, "and the people beside them follow to the shelter")
+		Npcs.calm()
+		for _, c in civs do
+			c.until_ = 0
+		end
+		Npcs.stepCivilians(Map.waypoints)
+		check(calmC.state == "walk" and guideC.state == "walk" and guideC.waved == nil and (shoulder == nil or true), "when it's over they walk on, the arm down")
+	end
+end
+
 -- ── 3. WORLD BOSS ──
 local function hpOf(ev)
 	return ev.hum.MaxHealth
@@ -950,6 +1108,64 @@ do
 		end
 	end
 	step(5)
+end
+
+-- ── 7b. HIGH-DANGER: the same events, harder ──
+do
+	-- (a High-Danger life walking the city puts the city in High-Danger: init's worldMode())
+	local lifeA = sessA.profile.Data.life
+	local gw = HW.state(lifeA)
+	local was = gw.mode
+	check(E.mode() == "normal" and E.danger() == nil, "a Normal life: the city is Normal, the events as they were")
+	local function breakOf(rank: number): any
+		local site = near(siteB, siteA)
+		E.start("break", { site = site, rank = rank })
+		step(16)
+		return find("break")
+	end
+	place(A, siteA.pos + roblox.Vector3.new(14, 0, 0))
+	local evN = breakOf(2)
+	local wavesN, titleN = evN and evN.waves, evN and evN.title
+	if evN then
+		E.finish(evN, "over")
+	end
+	step(12)
+	gw.mode = "crisis"
+	check(E.mode() == "crisis" and type(E.danger()) == "table", "a High-Danger life walks in: the city is in High-Danger (E.danger)")
+	local Z = E.danger() or {}
+	local evD = breakOf(2)
+	check(evD ~= nil and evD.danger ~= nil and evD.waves == (wavesN or 0) + (Z.breakWaves or 0) and string.find(evD.title, "HIGH%-DANGER") ~= nil and titleN == "DUNGEON BREAK", string.format("a Dungeon Break pours out more waves (%s in Normal, %s in High-Danger) and says so on its banner", tostring(wavesN), tostring(evD and evD.waves)))
+	if evD then
+		-- its keeper, tougher: the same kind, more Health, harder blows
+		local kp = nil
+		for _ = 1, 14 do
+			killAll(evD.inc.monsters)
+			step(2)
+			if evD.keeper then
+				kp = evD.keeper
+				break
+			end
+		end
+		local base = kp and Monsters.DEFS[kp.kind]
+		local floorHp = base and base.hp * E.cfg.breaks.keeperHp * (Z.keeperHp or 1)
+		check(kp ~= nil and base ~= nil and (Z.keeperHp or 1) > 1 and kp.hum.MaxHealth >= floorHp * 0.98 and kp.def.dmg > base.dmg * E.cfg.breaks.keeperDmg * 1.01, string.format("its keeper is tougher: x%.2f Health, x%.2f damage (%s Health)", Z.keeperHp or 0, Z.keeperDmg or 0, tostring(kp and math.floor(kp.hum.MaxHealth))))
+		E.finish(evD, "over")
+		step(12)
+	end
+	-- a world boss: more Health for the same Hunters
+	place(A, siteA.pos + roblox.Vector3.new(30, 0, 0))
+	place(B, siteA.pos + roblox.Vector3.new(-30, 0, 0))
+	local wb = E.start("worldBoss", { at = siteA.pos, label = "the central plaza" })
+	step(E.cfg.worldBoss.hold + 0.5)
+	local RANK_DMG = { 14, 26, 50, 95, 170, 380 }
+	local normalHp = E.cfg.worldBoss.hpPerDmg * (RANK_DMG[3] + RANK_DMG[1])
+	check(wb ~= nil and math.abs(wb.hum.MaxHealth - normalHp * (Z.bossHp or 1)) < 1 and (Z.bossHp or 1) > 1, string.format("a world boss rises with more Health (%d in Normal, %d in High-Danger)", normalHp, wb and wb.hum.MaxHealth or -1))
+	if wb then
+		E.finish(wb, "over")
+	end
+	step(6)
+	gw.mode = was
+	check(E.mode() == "normal", "(and back to Normal)")
 end
 
 -- ── 8. nothing left behind ──

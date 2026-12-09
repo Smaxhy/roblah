@@ -1529,6 +1529,24 @@ function HunterLive.start(opts: any?)
 	function COMBAT_FX.cine(d: any)
 		Cinematics.play(d)
 	end
+	-- (a Double Dungeon's room of three rules) its bell rings: { at }; a rule broken: { rule, at }
+	function COMBAT_FX.bell(d: any)
+		local at = typeof(d.at) == "table" and Vector3.new(d.at[1], d.at[2], d.at[3]) or nil
+		if at then
+			sound("bell.hit", at, 1.6)
+			task.delay(0.9, function()
+				sound("bell.chime", at, 1.3)
+			end)
+		end
+		shake = math.max(shake, 0.15)
+	end
+	function COMBAT_FX.ruleBroken(d: any)
+		local at = typeof(d.at) == "table" and Vector3.new(d.at[1], d.at[2], d.at[3]) or nil
+		if at then
+			sound("gate.red", at, 0.8)
+		end
+		shake = math.max(shake, 0.45)
+	end
 	-- a blow that is coming, marked on the floor: { id, shape, at, time, source, radius, inner,
 	-- length, width, angle, dir }
 	function COMBAT_FX.telegraph(d: any)
@@ -2361,7 +2379,32 @@ function HunterLive.start(opts: any?)
 							text = string.format("%s%s", tostring(best.label or ""), if best.headline then ". " .. tostring(best.headline) else ""),
 						})
 					else
-						hud:setNearby(nil)
+						-- none near: the tracker points the way to the nearest one open anywhere in
+						-- the city (most Gates open away from you), so there's always somewhere to go
+						local far, fd = nil, math.huge
+						for _, snap in incidents do
+							local d = (v3(snap.pos) - hrp.Position).Magnitude
+							if d < fd then
+								far, fd = snap, d
+							end
+						end
+						if far then
+							local letter = ({ "E", "D", "C", "B", "A", "S" })[far.rank] or "?"
+							local to = v3(far.pos) - hrp.Position
+							local ways = { "E", "SE", "S", "SW", "W", "NW", "N", "NE" }
+							local way = ways[(math.floor((math.atan2(to.Z, to.X) / (math.pi * 2)) * 8 + 0.5) % 8) + 1]
+							hud:setNearby({
+								title = if far.broke then "Dungeon Break across town" elseif far.red then "Red Gate across town" else "Nearest Gate",
+								kind = string.format("%s-RANK  ·  %d m %s", letter, math.floor(fd / 10 + 0.5) * 10, way),
+								rank = far.rank,
+								red = far.red == true,
+								danger = far.broke == true or far.red == true,
+								canRespond = false,
+								text = string.format("%s: head %s", tostring(far.label or "somewhere in the city"), way),
+							})
+						else
+							hud:setNearby(nil)
+						end
 					end
 					refreshTarget()
 				end
