@@ -35,6 +35,11 @@ Progress.RECORD_LUNACY = 3
 
 local S = nil -- the server's shared table, set by install
 
+-- what the pack calls its premium currency ("Lunacy", "Crystals")
+local function premiumWord(): string
+	return (S and S.Content and S.Content.meta and S.Content.meta.premiumName) or "Lunacy"
+end
+
 local function today(): number
 	return math.floor(os.time() / 86400)
 end
@@ -316,7 +321,7 @@ function Progress.install(shared)
 				return { ok = false, error = "Paid rerolls aren't available where you live (Roblox's rules on paid random items)." }
 			end
 			if not Progress.spendLunacy(data, Progress.PREMIUM_COST) then
-				return { ok = false, error = "Not enough Lunacy." }
+				return { ok = false, error = "Not enough " .. premiumWord() .. "." }
 			end
 			data.talentPity = (data.talentPity or 0) + 1
 			from = if data.talentPity >= Progress.PITY_AT then Progress.PITY_FROM else Progress.PREMIUM_FROM
@@ -330,7 +335,7 @@ function Progress.install(shared)
 				return { ok = false, error = "No free rerolls left today.", needLunacy = Progress.REROLL_COST }
 			end
 			if not Progress.spendLunacy(data, Progress.REROLL_COST) then
-				return { ok = false, error = "Not enough Lunacy." }
+				return { ok = false, error = "Not enough " .. premiumWord() .. "." }
 			end
 		end
 		local id = S.sim:rollTalent(rngState(), from, affinitiesOf(data))

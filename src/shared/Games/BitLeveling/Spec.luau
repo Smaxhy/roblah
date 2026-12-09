@@ -158,11 +158,14 @@ return {
 		mood = { name = "Composure" },
 	},
 
+	-- the four ways a fight goes, in plain words (fights are fought in the world: nobody picks one
+	-- off a list, and nothing here is a coin; `plain` words the stat perks that way too)
 	fighting = {
-		fight = { name = "Strike" },
-		speed = { name = "Outmaneuver" },
-		work = { name = "Read the fight" },
-		charm = { name = "Rally" },
+		plain = true,
+		fight = { name = "Hit hard" },
+		speed = { name = "Move fast" },
+		work = { name = "Think fast" },
+		charm = { name = "Talk" },
 	},
 
 	world = {

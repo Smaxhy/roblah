@@ -22,6 +22,7 @@
 		Creator.open(gui, call, R6Rig, opts?)   opts.tab / opts.slot open on a tab, a slot; opts.cat
 		                                        (a class) the accessories made for it
 		Creator.close()
+		Creator.onSaved = fn(look)               -- the app: a look was saved (its screens redraw you)
 	Server calls (unchanged): r6Get -> { look, rank, class? }, r6Save { look }, r6Hair { id }.
 ]]
 
@@ -36,7 +37,8 @@ local okKit, Kit = pcall(function()
 	return require(script.Parent:WaitForChild("Kit")) :: any
 end)
 
-local Creator = {}
+local Creator: any = {}
+Creator.onSaved = nil :: ((any) -> ())?
 local open: Frame? = nil
 local conns: { any } = {}
 
@@ -826,6 +828,10 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			look = Looks.clean(res.look or look)
 			savedLook = look
 			status.Text = "Saved. This is how you'll look in the city."
+			-- (the life's screens draw the same character: the app hears of it)
+			if Creator.onSaved then
+				pcall(Creator.onSaved, look)
+			end
 		else
 			status.Text = "Couldn't save. Try again."
 		end

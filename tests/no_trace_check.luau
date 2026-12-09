@@ -8,11 +8,15 @@
 
 	Boots the real server and client (tools/ui/rig.luau), drives BitLeveling through every
 	screen tools/ui/states.luau knows, and reads the text of each one: every visible label,
-	button and text box. Also reads the whole guide the server sends. Any word on the list
+	button and text box, and the hover tip of everything on screen that has one. Also reads
+	the whole guide the server sends, every tab of the mod menu (admins see it too), the
+	chat tag the server gives the player, and every news line, toast and alert the server
+	pushes while the states run (news goes to the chat, not the screen). Any word on the list
 	below fails the check, with the state and the line it was found in.
 
 		lune run tests/no_trace_check                     pc and phone
 		lune run tests/no_trace_check -- --device phone   one device
+		  ... -- --device pc --states hud,death           only these states (a quick look)
 
 	Each device runs in a Lune process of its own (a process boots the client once).
 ]]
@@ -43,7 +47,12 @@ end
 if not args.device then
 	local failed = {}
 	for _, device in { "pc", "phone" } do
-		local r = process.exec("lune", { "run", "tests/no_trace_check", "--", "--device", device }, { stdio = "inherit" })
+		local argv = { "run", "tests/no_trace_check", "--", "--device", device }
+		if type(args.states) == "string" then
+			table.insert(argv, "--states")
+			table.insert(argv, args.states)
+		end
+		local r = process.exec("lune", argv, { stdio = "inherit" })
 		if not r.ok then
 			table.insert(failed, device)
 		end
@@ -69,6 +78,9 @@ local WORDS = {
 	"distortion", "distortions",
 	"preset", "presets", "lost the thread", "daily lantern", "3:13",
 	"coin flip", "flip coins", "heads in every clash",
+	-- the City pack's people and powers
+	"sinner", "sinners", "ego", "e g o", "bloodfiend", "bloodfiends", "limbus", "abnormality", "abnormalities",
+	"tremor", "rupture", "sinking", "poise",
 }
 -- capitalised only: the City pack's proper name (BitLeveling's city is a plain "city")
 local CASED = { "the City", "The City" }
@@ -82,6 +94,8 @@ local ALLOW = {
 	"ferry crew", "railyard crew", "salvage crew", -- guild names (GuildList.luau)
 	"strike captains", "strike captain", "raid captain", -- guild officer titles, a Hunter title
 	"cleaning crews", -- a goal's line (JourneyQuests.luau)
+	"bicycle workshop", -- a family's seat (Houses_Known.luau: a bike repair shop, not a City Workshop)
+	"hobgoblin captain", "bone captain", "captain tinplate", -- monsters (the mod menu's Fights tab)
 }
 -- and in one state only
 local STATE_ALLOW = {
@@ -128,6 +142,7 @@ States.pack = "BitLeveling"
 
 local found = 0
 local seen = {}
+local tipsRead, pushesRead = 0, 0 -- (so a reader that quietly reads nothing fails)
 local function scan(where: string, text: string?)
 	if type(text) ~= "string" or text == "" then
 		return
@@ -152,6 +167,26 @@ local function scanScreen(h, where: string)
 			end
 		end
 	end
+	-- the hover tips of what's on screen (UI/Tip.luau keeps each attached tip's words)
+	local okT, Tip = pcall(h.ui, "Tip")
+	if okT and type(Tip) == "table" and type(Tip.attached) == "table" then
+		for target, t in Tip.attached do
+			local real = h.realOf[target] or target
+			local okV, shown = pcall(h.visible, real)
+			if okV and shown then
+				tipsRead += 1
+				scan(where .. " (tip)", Tip.textOf(t.title))
+				scan(where .. " (tip)", Tip.textOf(t.body))
+			end
+		end
+	end
+	-- the chat tag the server gives the player ("[Rank E Hunter]")
+	local okA, tag = pcall(function()
+		return h.gui.Parent:GetAttribute("LifeSimTag")
+	end)
+	if okA then
+		scan(where .. " (chat tag)", tag)
+	end
 end
 
 -- every string in a table (the guide)
@@ -168,22 +203,84 @@ local function scanTable(where: string, t: any, depth: number?)
 	end
 end
 
+-- (--states a,b: only those states, for a quick look; the full run needs them all)
+local only = nil
+if type(args.states) == "string" then
+	only = {}
+	for name in string.gmatch(args.states, "[^,]+") do
+		only[name] = true
+	end
+end
+
+-- what the server pushes that isn't on the screen: news (shown in the chat), toasts that may be
+-- gone by the time a state is read, alerts. Each is read as it arrives.
+local PUSHED_TEXT = { "news", "toast", "world", "celebrate", "chronicle", "gateAlert", "invite", "daily", "battleDone", "duelDone" }
+local current = "boot"
+local function onPush(payload: any)
+	if type(payload) ~= "table" then
+		return
+	end
+	pushesRead += 1
+	for _, key in PUSHED_TEXT do
+		local v = payload[key]
+		if type(v) == "string" then
+			scan(current .. " (pushed " .. key .. ")", v)
+		elseif type(v) == "table" then
+			scanTable(current .. " (pushed " .. key .. ")", v)
+		end
+	end
+end
+
 print(string.format("No-trace check: BitLeveling on %s", DEVICE))
 local h = Rig.boot(DEVICE, { pack = "BitLeveling" })
 local ran = 0
+-- listen to the Push remote the app listens to (the server makes it when it starts, in a state)
+local listening = false
+local function listen()
+	if listening then
+		return
+	end
+	pcall(function()
+		local remotes = h.sharedRoot:FindFirstChild("Remotes")
+		local push = remotes and remotes:FindFirstChild("Push")
+		if push then
+			local remote = if h.realOf[push] then push else h.wrap(push) -- (a proxy already, or not)
+			remote.OnClientEvent:Connect(onPush)
+			listening = true
+		end
+	end)
+end
+local startApp = h.startApp
+function h.startApp(...)
+	startApp(...)
+	listen()
+end
+-- (--states: every state up to the last one asked for runs, as each builds on the one before;
+-- only those asked for are read)
+local last = 0
+for i, s in States.list do
+	if States.forPack(s, "BitLeveling") and (not only or only[s.name]) then
+		last = i
+	end
+end
 Rig.run(h, function()
 	local first = true
-	for _, s in States.list do
+	for i, s in States.list do
+		if i > last then
+			break
+		end
 		if not States.forPack(s, "BitLeveling") then
 			continue
 		end
+		current = s.name
 		if not first then
 			pcall(h.dismissDaily)
 		end
 		local ok = pcall(s.run, h)
+		listen()
 		pcall(h.dismissDaily)
 		h.wait(s.settle or 0.6)
-		if ok then
+		if ok and (not only or only[s.name]) then
 			ran += 1
 			scanScreen(h, s.name)
 		end
@@ -191,6 +288,29 @@ Rig.run(h, function()
 			pcall(s.after, h)
 		end
 		first = false
+	end
+	-- the mod menu, every tab of it (admins are players too)
+	if DEVICE == "pc" then
+		current = "mod menu"
+		pcall(h.closeSheets)
+		local okM = pcall(function()
+			assert(h.press("QuickMod"), "no MOD button")
+			h.wait(0.8)
+			for _, tab in { "Server", "Player", "Talents", "Look", "Power", "Fights", "Codes", "Effects" } do
+				if h.press("AdminTab_" .. tab) then
+					h.wait(0.5)
+					scanScreen(h, "mod menu/" .. tab)
+				else
+					found += 1
+					print("  FAIL  no " .. tab .. " tab in the mod menu")
+				end
+			end
+		end)
+		if not okM then
+			found += 1
+			print("  FAIL  the mod menu didn't open")
+		end
+		pcall(h.closeSheets)
 	end
 	-- the guide, every tab of it (only one tab is on screen in a state)
 	if DEVICE == "pc" then
@@ -206,7 +326,15 @@ Rig.run(h, function()
 	end
 end, function() end, 7200)
 
-if ran < 36 then
+if not listening then
+	print("  FAIL  couldn't listen to the server's pushes")
+	found += 1
+end
+if not only and (tipsRead == 0 or pushesRead == 0) then
+	print(string.format("  FAIL  read %d tips and %d pushes: a reader is broken", tipsRead, pushesRead))
+	found += 1
+end
+if ran < 36 and not only then
 	print(string.format("  FAIL  only %d states ran", ran))
 	found += 1
 end
@@ -214,4 +342,4 @@ if found > 0 then
 	print(string.format("BitLeveling on %s: %d traces in %d states", DEVICE, found, ran))
 	process.exit(1)
 end
-print(string.format("BitLeveling on %s: no traces in %d states", DEVICE, ran))
+print(string.format("BitLeveling on %s: no traces in %d states (%d tips, %d server pushes)", DEVICE, ran, tipsRead, pushesRead))

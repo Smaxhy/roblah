@@ -533,7 +533,7 @@ function Lobby.show(ctx, parent: Instance, opts)
 				heading(panel, "When", nextO(), C.sub)
 				local list = {}
 				if info.rollEra then
-					table.insert(list, { id = nil, title = if Theme.isHunter() then "Any time" else "The City decides", sub = if Theme.isHunter() then "Left to chance" else "Any age", tip = "Everyone is born into the same age. Which one is the City's business.", fixed = mode ~= nil and mode.era ~= nil })
+					table.insert(list, { id = nil, title = if Theme.isHunter() then "Any time" else "The City decides", sub = if Theme.isHunter() then "Left to chance" else "Any age", tip = if Theme.isHunter() then "Everyone is born into the same age, picked at random." else "Everyone is born into the same age. Which one is the City's business.", fixed = mode ~= nil and mode.era ~= nil })
 				end
 				for _, e in info.eras do
 					table.insert(list, { id = e.id, title = e.name, sub = e.years, tip = e.desc, fixed = mode ~= nil and mode.era ~= nil and mode.era ~= e.id })

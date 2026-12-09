@@ -45,6 +45,15 @@ local function resolve(v: any): string?
 	return if type(v) == "string" then v else nil
 end
 
+-- what a tip says, as it would show now (a tip's title or body may be a function)
+function Tip.textOf(v: any): string?
+	return resolve(v)
+end
+
+-- every attached tip's title and body, by its target (weak keys: a destroyed target drops
+-- out). tests/no_trace_check reads the tips on a screen along with its text.
+Tip.attached = setmetatable({}, { __mode = "k" }) :: { [any]: { title: any, body: any } }
+
 function Tip.show(target: GuiObject, title: any, body: any)
 	local gui = layer
 	if not gui then
@@ -89,6 +98,7 @@ end
 
 function Tip.attach(target: GuiObject, title: any, body: any)
 	target.Active = true
+	Tip.attached[target] = { title = title, body = body }
 	target.MouseEnter:Connect(function()
 		Tip.show(target, title, body)
 	end)

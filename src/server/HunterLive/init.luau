@@ -3129,6 +3129,11 @@ function HunterLive.install(S)
 	function handlers.r6Save(player, session, payload)
 		local look = Looks.clean(type(payload) == "table" and payload.look or nil)
 		session.profile.Data.r6 = look
+		-- (the life's screens draw the same character: Engine/Sim appearance.r6)
+		local life = session.profile.Data.life
+		if type(life) == "table" then
+			life.r6 = look
+		end
 		task.spawn(ensureHair, look.hair)
 		-- walking? the new look goes on straight away
 		if walking[player] then
@@ -3136,6 +3141,29 @@ function HunterLive.install(S)
 		end
 		return { ok = true, look = look }
 	end
+	-- ONE CHARACTER: the look picked in the NEW LIFE creator (payload.r6) is the look walked in, and
+	-- the life's screens draw it too (life.r6, Engine/Sim appearance.r6: client/UI/RigView)
+	table.insert(S.lifeStartHooks or {}, function(player: Player, session: any, life: any, payload: any)
+		local data = session.profile.Data
+		if type(payload) == "table" and type(payload.r6) == "table" then
+			data.r6 = Looks.clean(payload.r6)
+		end
+		life.r6 = lookOf(session)
+		task.spawn(ensureHair, life.r6.hair)
+		if walking[player] then
+			spawnCharacter(player, session)
+		end
+	end)
+	-- (a life begun before this: it takes the look the player walks in)
+	table.insert(S.helloHooks or {}, function(_player: Player, session: any)
+		local life = session.profile.Data.life
+		if type(life) == "table" and type(life.r6) ~= "table" then
+			life.r6 = lookOf(session)
+		end
+		if type(life) == "table" and type(life.r6) == "table" then
+			task.spawn(ensureHair, life.r6.hair)
+		end
+	end)
 	function handlers.r6Hair(_player, _session, payload)
 		local id = type(payload) == "table" and tonumber(payload.id) or nil
 		if not id then

@@ -260,7 +260,7 @@ function Store.install(S)
 			return { ok = false, error = "You already have that." }
 		end
 		if (data.lunacy or 0) < item.lunacy then
-			return { ok = false, error = string.format("You need %d Lunacy (you have %d).", item.lunacy, data.lunacy or 0) }
+			return { ok = false, error = string.format("You need %d %s (you have %d).", item.lunacy, S.Content.meta.premiumName or "Lunacy", data.lunacy or 0) }
 		end
 		data.lunacy -= item.lunacy
 		local report = grant(data, item)

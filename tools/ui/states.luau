@@ -421,9 +421,11 @@ local function buildLife(h)
 		end
 		h.wait(0.3)
 		pcall(function()
-			local bv = h.find("BattleView")
-			if bv then
-				bv.Visible = false
+			for _, name in { "BattleView", "FightCard" } do
+				local bv = h.find(name)
+				if bv then
+					bv.Visible = false
+				end
 			end
 		end)
 	end
@@ -638,6 +640,20 @@ local STATES = {
 		run = function(h)
 			h.clearPending()
 			local ok = pcall(h.admin, { op = "event", id = if States.pack == "BitLeveling" then "lf_bully" else "life_school_fight" })
+			if not ok then
+				h.liveYears(1)
+			end
+			h.wait(0.8)
+			h.quiet()
+		end,
+	},
+	{
+		name = "event-long",
+		note = "A card with a long scene: its opening sentence, MORE for the rest, the choices in sight.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.clearPending()
+			local ok = pcall(h.admin, { op = "event", id = "tq_ex_japan" })
 			if not ok then
 				h.liveYears(1)
 			end
@@ -989,7 +1005,7 @@ local STATES = {
 	},
 	{
 		name = "battle",
-		note = "A boss fought in turns: HP bars, the telegraphed move, the moves.",
+		note = "A boss fight that isn't walked (BitLeveling): one plain card, their Health and yours, FIGHT or PULL OUT.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.closeEvent()
@@ -1004,15 +1020,15 @@ local STATES = {
 			end
 			h.admin({ op = "battle", id = "orc_warlord" })
 			h.wait(1.5)
-			h.assert(h.has("BattleView"), "no battle screen")
+			h.assert(h.has(if States.pack == "BitLeveling" then "FightCard" else "BattleView"), "no battle screen")
 		end,
 	},
 	{
 		name = "battle-turn",
-		note = "After a turn: the hits land, the boss's next move is telegraphed.",
+		note = "After FIGHT: the fight plays on by itself to its next pause (a part cleared, a new phase, badly hurt) or its end.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Move_1"), "no first move")
+			h.assert(h.press(if States.pack == "BitLeveling" then "Fight" else "Move_1"), "no first move")
 			h.wait(3)
 		end,
 	},
@@ -1020,8 +1036,11 @@ local STATES = {
 		name = "activities",
 		note = "The activities sheet.",
 		run = function(h)
+			local function fightOpen(): boolean
+				return h.has("BattleView") or h.has("FightCard")
+			end
 			for _ = 1, 3 do
-				if not h.has("BattleView") then
+				if not fightOpen() then
 					break
 				end
 				local last = nil
@@ -1032,10 +1051,12 @@ local STATES = {
 				end
 				if last then
 					h.press("Move_" .. last)
+				elseif h.find("PullOut") then
+					h.press("PullOut")
 				end
 				h.wait(1)
 				for _ = 1, 30 do
-					if not h.has("BattleView") then
+					if not fightOpen() then
 						break
 					end
 					h.press("Continue")
@@ -1065,6 +1086,16 @@ local STATES = {
 		run = function(h)
 			h.closeSheets()
 			h.actions.openYouPanel()
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
+		name = "hub-people",
+		note = "The side panel: PEOPLE (your family and the people you know, each with their R6 portrait).",
+		run = function(h)
+			h.closeSheets()
+			h.actions.openFamily()
 			h.wait(0.6)
 			h.quiet()
 		end,
@@ -1278,9 +1309,11 @@ local STATES = {
 			h.wait(0.2)
 			-- (a boss fight still open from earlier states is put away: the market is a calm screen)
 			pcall(function()
-				local bv = h.find("BattleView")
-				if bv then
-					bv.Visible = false
+				for _, name in { "BattleView", "FightCard" } do
+					local bv = h.find(name)
+					if bv then
+						bv.Visible = false
+					end
 				end
 			end)
 			-- something to sell, money for the deposits and the bids
@@ -1593,9 +1626,11 @@ local STATES = {
 			end
 			h.wait(0.4)
 			pcall(function()
-				local bv = h.find("BattleView")
-				if bv then
-					bv.Visible = false
+				for _, name in { "BattleView", "FightCard" } do
+					local bv = h.find(name)
+					if bv then
+						bv.Visible = false
+					end
 				end
 			end)
 			-- a rich Hunter with materials, and a weapon worth enchanting
@@ -1847,7 +1882,7 @@ local STATES = {
 			-- (a boss battle an earlier state left open sits in the cinema layer, over the overlay:
 			-- it's put away while the creator is up, as the game never shows both)
 			for _, g in h.realPlayerGui:GetChildren() do
-				if g:IsA("ScreenGui") and (g.Name == "LifeSimCinema" or g:FindFirstChild("BattleView", true)) then
+				if g:IsA("ScreenGui") and (g.Name == "LifeSimCinema" or g:FindFirstChild("BattleView", true) or g:FindFirstChild("FightCard", true)) then
 					g.Enabled = false
 					g:SetAttribute("HiddenForCreator", true)
 				end
@@ -2291,12 +2326,13 @@ local STATES = {
 	},
 	{
 		name = "duel",
-		note = "A duel between two players, in turns (sample data): both sides, the last turn, your moves with their odds.",
+		note = "A duel between two players that isn't walked (sample data). BitLeveling: the plain card (both Health bars, the last thing that happened, FIGHT or GIVE UP); the kit: turns, with every move's odds.",
 		run = function(h)
-			local DuelView = h.ui("DuelView")
+			local plain = States.pack == "BitLeveling"
+			local DuelView = h.ui(if plain then "FightCard" else "DuelView")
 			local life = h.state.life
 			local mine = life and (life.appearance or { look = life.look, age = life.age, form = life.form })
-			local dv = DuelView.open(h.ctx, overlay(h), {})
+			local dv = DuelView.open(h.ctx, overlay(h), {}, "duel")
 			States.duelView = dv
 			dv:set({
 				turn = 3,
@@ -2305,7 +2341,7 @@ local STATES = {
 				them = { key = "them", name = "Kwon Ji-ho", full = "Kwon Ji-ho", hp = 121, start = 214, floor = 54, chosen = true, recovers = 1, appearance = mine and { look = mine.look, age = 27, form = mine.form } },
 				log = {
 					{ text = "Kwon Ji-ho feints left, then comes in low.", tone = "muted" },
-					{ text = "Seo-yun wins the clash with Strike: 31 damage.", tone = "good" },
+					{ text = "Seo-yun lands a hard hit: 31 damage.", tone = "good" },
 					{ text = "Kwon Ji-ho guards and steadies.", tone = "muted" },
 					{ text = "Seo-yun reads the opening: 18 damage.", tone = "good" },
 				},
@@ -2321,7 +2357,7 @@ local STATES = {
 			})
 			-- (the opening banner says DUEL over everything for a moment first)
 			h.wait(3)
-			h.assert(h.has("DuelView"), "no duel screen")
+			h.assert(h.has(if plain then "FightCard" else "DuelView"), "no duel screen")
 		end,
 	},
 	{

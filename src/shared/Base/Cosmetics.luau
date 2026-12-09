@@ -282,7 +282,7 @@ return {
 		options = {
 			{ id = "none", name = "None" },
 			{ id = "pipe", name = "Iron Pipe", kind = "crowbar", color = { 110, 110, 116 } },
-			{ id = "knife", name = "Workshop Knife", kind = "knife" },
+			{ id = "knife", name = "Utility Knife", kind = "knife" },
 			{ id = "blade", name = "Plain Blade", kind = "sword" },
 			{ id = "revolver", name = "Old Revolver", kind = "pistol" },
 			{ id = "sledge", name = "Sledgehammer", kind = "hammer", glow = 1 },

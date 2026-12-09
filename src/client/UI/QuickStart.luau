@@ -7,10 +7,14 @@
 	Right (below): tabs, each a grid you tap: Looks (premade characters), Skin, Hair, Face,
 	Outfit, Weapon, Extras, and Sins (lean toward two of the seven; your talent and its rerolls).
 	The Hunter style (BitLeveling) has no premade characters and no whole outfits: five steps,
-	numbered, one thing each: LOOK (body, skin, hair, face), CLOTHES (a top, bottoms and shoes,
-	each with a row of colours: a piece at a time, Games/BitLeveling/Clothes), GEAR, WHEN, CLASS.
-	Bottom: your talent, and BE BORN.
-	You don't pick your family, District or side of the wall: the City rolls them when you're
+	numbered, one thing each: LOOK (skin, build, hair, hair colour, eyes, expression), CLOTHES (a
+	top, bottoms and shoes, the tops and bottoms each with a row of colours: a piece at a time),
+	GEAR (on the head, the face and the hands; a card frame), WHEN, CLASS. Bottom: your talent,
+	and BE BORN. ONE CHARACTER: the stage is the R6 rig the live city walks (UI/RigView), the
+	pickers are the CHARACTER creator's own lists (Hunter/Looks: every top, bottom and pair of
+	shoes), and the look you're born in (payload.r6) is the look you walk the city in. It starts
+	as the look you have; RANDOM deals a new face and one basic outfit (Hunter/Wardrobe).
+	You don't pick your family, District or side of the wall: they're rolled when you're
 	born (BirthReveal). Packs that still let you pick (info.creatorPicks) get a "More" button
 	that opens the long creator.
 ]]
@@ -25,6 +29,7 @@ local Emblem = require(script.Parent.Emblem)
 local Lobby = require(script.Parent.Lobby)
 local HunterUi = require(script.Parent.HunterUi)
 local Tip = require(script.Parent.Tip)
+local RigView = require(script.Parent.RigView)
 
 local Avatar = AvatarView.Avatar
 
@@ -56,10 +61,12 @@ local TABS = {
 	{ id = "sins", name = "Sins" },
 }
 -- the Hunter style's steps: one thing each, numbered across the top
+-- (r6: the R6 look's fields, Hunter/Looks, when the stage is the R6 rig; categories: the old
+-- figure's, otherwise; r6Also: the old look's categories that still show, after the R6 fields)
 local HUNTER_TABS = {
-	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" } },
-	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" } },
-	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" } },
+	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "build", "hair", "hairDye", "eyes", "face" } },
+	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
+	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves" }, r6Also = { "frame" } },
 	{ id = "when", name = "When" },
 	{ id = "sins", name = "Class" },
 }
@@ -70,6 +77,9 @@ end
 local FIRST_PIECES = { top = "tee", topColor = "charcoal", bottoms = "trousers", bottomsColor = "black", shoes = "sneakers", shoesColor = "white" }
 -- categories shown as round color swatches
 local SWATCH = { skin = true, hairColor = true, eyes = true, frame = true, topColor = true, bottomsColor = true, shoesColor = true }
+-- (the R6 look) the lists shown as round colour swatches, and the tops by kind
+local R6_SWATCH = { SKIN = true, PALETTE = true, EYES = true, HAIR_DYES = true }
+local TOP_GROUPS = { "Everyday", "Coats", "Uniforms", "Robes", "Combat", "Traditional" }
 
 local HEADER_H = 52
 local FOOTER_H = 74
@@ -197,8 +207,12 @@ function QuickStart.new(ctx, parent: Instance)
 
 	local modeId = nil
 	local typed = ""
-	local eraPick: string? = nil -- nil: the City decides
+	local eraPick: string? = nil -- nil: it's rolled at birth
 	local look = nil
+	-- (the R6 look: the one you walk the city in; touched once you've picked something)
+	local r6look: any = nil
+	local r6Touched = false
+	local r6Asked = false
 	local tab = "looks"
 	local talentCard = nil
 	local figure = nil
@@ -208,6 +222,7 @@ function QuickStart.new(ctx, parent: Instance)
 	local tabButtons = {}
 	local wide = false
 	local fillOptions -- forward
+	local showFigureLater -- forward
 
 	local function meta()
 		return ctx.state.meta or {}
@@ -254,7 +269,58 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 		end
 	end
+	-- (the R6 look) a basic outfit on a fresh face: RANDOM, and a player with no look yet
+	local function dealR6(): any
+		local m = RigView.modules()
+		local Looks = m.Looks
+		local r = Looks.random(function(a: number, b: number): number
+			return math.random(a, b)
+		end, { civilian = true })
+		local Wardrobe = m.Wardrobe
+		if Wardrobe and Wardrobe.basicFor then
+			local okB, b = pcall(Wardrobe.basicFor, "civilian", math.random(1, 1000000))
+			if okB and b then
+				r = Wardrobe.applyBasic(r, b)
+			end
+		end
+		r.gear = "none"
+		return Looks.clean(r)
+	end
+	local fetchHair -- forward
+	local function ensureR6()
+		if r6look or not RigView.on() then
+			return
+		end
+		local Looks = RigView.modules().Looks
+		local life = ctx.state.life
+		local have = life and life.appearance and life.appearance.r6
+		r6look = if type(have) == "table" then Looks.clean(have) else dealR6()
+		-- (the look the server keeps for you: the one you walk in now)
+		if not r6Asked and ctx.actions.r6Get then
+			r6Asked = true
+			task.spawn(function()
+				local res = ctx.actions.r6Get()
+				if res and type(res.look) == "table" and not r6Touched then
+					r6look = Looks.clean(res.look)
+					fetchHair(r6look.hair)
+					if frame.Visible then
+						showFigureLater()
+						if tab == "body" or tab == "clothes" or tab == "extras" then
+							fillOptions()
+						end
+					end
+				end
+			end)
+		end
+	end
 	local function showFigure(bump: boolean?)
+		if figure and r6look and RigView.on() then
+			figure:set({ r6 = r6look, age = 24, rank = 0, form = "human" })
+			if bump then
+				pulse(figureScale)
+			end
+			return
+		end
 		if figure and look then
 			local mode = modeOf(ctx, modeId)
 			figure:set({ look = look, age = 24, form = (mode and mode.form) or "human", sanity = 10 })
@@ -262,6 +328,22 @@ function QuickStart.new(ctx, parent: Instance)
 				pulse(figureScale)
 			end
 		end
+	end
+	function showFigureLater()
+		showFigure(false)
+	end
+	-- a haircut the server hasn't fetched yet: ask for it, then draw it
+	function fetchHair(id: any)
+		local cache = (game:GetService("ReplicatedStorage") :: any):FindFirstChild("HunterHairCache")
+		if type(id) ~= "number" or id <= 0 or not ctx.actions.r6Hair or (cache and cache:FindFirstChild(tostring(id))) then
+			return
+		end
+		task.spawn(function()
+			local res = ctx.actions.r6Hair(id)
+			if res and res.ok and r6look and r6look.hair == id then
+				showFigure(false)
+			end
+		end)
 	end
 	local function glowName(): string
 		return (ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
@@ -296,6 +378,12 @@ function QuickStart.new(ctx, parent: Instance)
 	local function randomLook()
 		local cos = cosmetics()
 		ensureLook()
+		if RigView.on() then
+			-- (one basic outfit on a new face: never a whole set picked for you)
+			r6look = dealR6()
+			r6Touched = true
+			fetchHair(r6look.hair)
+		end
 		for _, category in (cos and cos.order) or {} do
 			local choices = {}
 			for _, option in cos[category].options do
@@ -404,6 +492,8 @@ function QuickStart.new(ctx, parent: Instance)
 				show = ctx.info ~= nil and ctx.info.eras ~= nil and #ctx.info.eras > 1 and not (mode and mode.era) and not ctx.state.together
 			elseif t.id == "weapon" and ctx.info and ctx.info.creatorWeapons == false then
 				show = false -- weapons are found, bought or issued in a life
+			elseif t.r6 and RigView.on() then
+				show = true
 			else
 				for _, category in t.categories or {} do
 					if cos and cos[category] then
@@ -566,7 +656,7 @@ function QuickStart.new(ctx, parent: Instance)
 				AnchorPoint = Vector2.new(0, 1),
 				Position = UDim2.new(0, 4, 1, -4),
 				Size = UDim2.new(1, -8, 0, 26),
-				Text = string.upper(Format.escape(ident.name)),
+				Text = Format.escape(string.upper(ident.name)),
 				TextWrapped = true,
 				FontFace = F.displayMed,
 				TextSize = 11,
@@ -585,12 +675,12 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 	end
 
-	local function fillCategories(def)
+	local function fillCategories(def, startOrder: number?)
 		local cos = cosmetics()
 		if not cos then
 			return
 		end
-		local order = 0
+		local order = startOrder or 0
 		for _, category in def.categories or {} do
 			local cat = cos[category]
 			if category == "weapon" and ctx.info and ctx.info.creatorWeapons == false then
@@ -632,7 +722,7 @@ function QuickStart.new(ctx, parent: Instance)
 							AutoButtonColor = false,
 							BackgroundColor3 = if on then C.panelHi else C.panelLo,
 							BorderSizePixel = 0,
-							Text = string.upper(Format.escape(option.name)) .. (if lockText then "\n" .. Format.color(lockText, C.faint) else ""),
+							Text = Format.escape(string.upper(option.name)) .. (if lockText then "\n" .. Format.color(lockText, C.faint) else ""),
 							RichText = true,
 							TextWrapped = true,
 							FontFace = F.displayMed,
@@ -662,6 +752,147 @@ function QuickStart.new(ctx, parent: Instance)
 				end
 			end
 		end
+	end
+
+	-- ── (the R6 look) the CHARACTER creator's lists, a piece at a time ──────────
+	-- Picking repaints the row in place (the list stays where you scrolled it).
+	local function fillR6(def): number
+		local Looks = RigView.modules().Looks
+		local order = 0
+		for _, field in def.r6 do
+			local listName = Looks.FIELDS[field]
+			local list = listName and Looks[listName]
+			if not list then
+				continue
+			end
+			local label = Looks.LABELS[field] or field
+			local cur = Looks.find(listName, r6look[field])
+			order += 1
+			local head = Kit.caps({
+				Name = "Field_" .. field,
+				Text = label .. (if cur then "  ·  " .. cur.name else ""),
+				FontFace = F.displayMed,
+				TextSize = 12,
+				TextColor3 = C.sub,
+				TextTruncate = Enum.TextTruncate.AtEnd,
+				LayoutOrder = order,
+				Parent = options,
+			})
+			local swatch = R6_SWATCH[listName] == true
+			local buttons: { [any]: any } = {}
+			local function paint()
+				for id, b in buttons do
+					local on = r6look[field] == id
+					b.stroke.Color = if on then (if swatch then Color3.new(1, 1, 1) else C.accentHi) else C.stroke
+					b.stroke.Thickness = if on then (if swatch then 3 else 2) else 1
+					b.stroke.Transparency = if on then 0 else 0.35
+					if not swatch then
+						b.button.BackgroundColor3 = if on then C.panelHi else C.panelLo
+					end
+				end
+				local now = Looks.find(listName, r6look[field])
+				head.Text = string.upper(label .. (if now then "  ·  " .. now.name else ""))
+			end
+			local function choose(o: any, scale: UIScale?)
+				r6look[field] = o.id
+				r6Touched = true
+				sfx("click")
+				pulse(scale)
+				paint()
+				if field == "hair" then
+					fetchHair(o.id)
+				end
+				showFigure(true)
+			end
+			local function addTo(g: Instance, i: number, o: any)
+				local b
+				if swatch then
+					b = new("TextButton", {
+						Name = "LookOption",
+						AutoButtonColor = false,
+						BackgroundColor3 = if o.color then Theme.rgb(o.color) else C.panelHi,
+						BorderSizePixel = 0,
+						Text = if o.color then "" else "–",
+						FontFace = F.display,
+						TextSize = 16,
+						TextColor3 = C.text,
+						LayoutOrder = i,
+						Parent = g,
+					}, { Kit.corner(22) })
+				else
+					b = new("TextButton", {
+						Name = "LookOption",
+						AutoButtonColor = false,
+						BackgroundColor3 = C.panelLo,
+						BorderSizePixel = 0,
+						Text = Format.escape(string.upper(o.name)),
+						TextWrapped = true,
+						FontFace = F.displayMed,
+						TextSize = 13,
+						TextColor3 = C.text,
+						LayoutOrder = i,
+						Parent = g,
+					}, { Kit.corner(2), Kit.padding(0, 8, 0, 8) })
+				end
+				b:SetAttribute("Field", field)
+				b:SetAttribute("Option", tostring(o.id))
+				local st = Kit.stroke(C.stroke, 1, 0.35)
+				st.Parent = b
+				local scale = popIn(b, i)
+				buttons[o.id] = { button = b, stroke = st }
+				b.Activated:Connect(function()
+					choose(o, scale)
+				end)
+			end
+			if swatch then
+				order += 1
+				local g = grid(order, UDim2.fromOffset(44, 44))
+				for i, o in list do
+					addTo(g, i, o)
+				end
+			else
+				-- (the tops by kind; the haircuts the kit sculpted first)
+				local groups: { any } = { { items = list } }
+				if field == "top" then
+					groups = {}
+					for _, gname in TOP_GROUPS do
+						local items = {}
+						for _, o in list do
+							if o.group == gname then
+								table.insert(items, o)
+							end
+						end
+						if #items > 0 then
+							table.insert(groups, { name = gname, items = items })
+						end
+					end
+				elseif field == "hair" then
+					local sculpted, others = {}, {}
+					for _, o in list do
+						table.insert(if o.group == "Sculpted" then sculpted else others, o)
+					end
+					groups = {}
+					if #sculpted > 0 then
+						table.insert(groups, { name = "Sculpted", items = sculpted })
+					end
+					table.insert(groups, { name = if #sculpted > 0 then "More hair" else nil, items = others })
+				end
+				local cell = UDim2.new(if wide then 1 / 3 else 0.5, -6, 0, 44)
+				for _, grp in groups do
+					if grp.name then
+						order += 1
+						Kit.caps({ Text = grp.name, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = order, Parent = options })
+					end
+					order += 1
+					local g = grid(order, cell)
+					for i, o in grp.items do
+						addTo(g, i, o)
+					end
+				end
+			end
+			paint()
+		end
+		return order
 	end
 
 	local function fillSins()
@@ -737,7 +968,7 @@ function QuickStart.new(ctx, parent: Instance)
 						BackgroundTransparency = 1,
 						Position = UDim2.fromOffset(70, 12),
 						Size = UDim2.new(1, -110, 0, 22),
-						Text = string.upper(Format.escape(a.name)),
+						Text = Format.escape(string.upper(a.name)),
 						FontFace = F.title,
 						TextSize = 18,
 						TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.2),
@@ -841,7 +1072,7 @@ function QuickStart.new(ctx, parent: Instance)
 					BackgroundTransparency = 1,
 					Position = UDim2.fromOffset(14, 6),
 					Size = UDim2.new(1, -40, 0, 22),
-					Text = string.upper(Format.escape(a.name)),
+					Text = Format.escape(string.upper(a.name)),
 					FontFace = F.display,
 					TextSize = 17,
 					TextColor3 = color,
@@ -945,7 +1176,7 @@ function QuickStart.new(ctx, parent: Instance)
 			Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35).Parent = b
 			local scale = popIn(b, i)
 			Kit.text({
-				Text = Format.color(string.upper(Format.escape(e.name)), if on then C.accentHi else C.text) .. (if plain then "" else " · " .. Format.color(string.upper(Format.escape(e.years or "")), C.faint)),
+				Text = Format.color(Format.escape(string.upper(e.name)), if on then C.accentHi else C.text) .. (if plain then "" else " · " .. Format.color(Format.escape(string.upper(e.years or "")), C.faint)),
 				FontFace = F.display,
 				TextSize = 16,
 				LayoutOrder = 1,
@@ -953,7 +1184,7 @@ function QuickStart.new(ctx, parent: Instance)
 			})
 			if plain then
 				-- (the years on a line of their own; what the age is like only once it's picked)
-				Kit.text({ Text = string.upper(Format.escape(e.years or "")), FontFace = F.displayMed, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 2, Parent = b })
+				Kit.text({ Text = Format.escape(string.upper(e.years or "")), FontFace = F.displayMed, TextSize = 14, TextColor3 = C.faint, LayoutOrder = 2, Parent = b })
 				if on and e.desc and e.desc ~= "" then
 					-- (one sentence of it: the rest is the story's to tell)
 					local first = string.match(e.desc, "^(.-[%.!?])%s") or e.desc
@@ -965,7 +1196,7 @@ function QuickStart.new(ctx, parent: Instance)
 			if e.has and #e.has > 0 and not plain then
 				local parts = {}
 				for _, h in e.has do
-					table.insert(parts, string.upper(Format.escape(h)))
+					table.insert(parts, Format.escape(string.upper(h)))
 				end
 				Kit.text({ Text = table.concat(parts, "   ·   "), FontFace = F.displayMed, TextSize = 11, TextColor3 = if on then C.accentHi else C.faint, LayoutOrder = 3, Parent = b })
 			end
@@ -982,6 +1213,7 @@ function QuickStart.new(ctx, parent: Instance)
 		clear(options)
 		talentCard = nil
 		ensureLook()
+		ensureR6()
 		if tab == "looks" then
 			fillLooks()
 		elseif tab == "when" then
@@ -991,7 +1223,14 @@ function QuickStart.new(ctx, parent: Instance)
 		else
 			for _, t in tabList() do
 				if t.id == tab then
-					fillCategories(t)
+					if t.r6 and RigView.on() and r6look then
+						local after = fillR6(t)
+						if t.r6Also then
+							fillCategories({ categories = t.r6Also }, after)
+						end
+					else
+						fillCategories(t)
+					end
 				end
 			end
 		end
@@ -1008,10 +1247,10 @@ function QuickStart.new(ctx, parent: Instance)
 			local color = if t.color then Theme.rgb(t.color) else C.accentHi
 			if Theme.isHunter() then
 				-- (what kind on top, small; the talent's name under it, in its colour)
-				local tier = if t.tierName and t.tierName ~= "" then " · " .. string.upper(Format.escape(t.tierName)) else ""
-				talentChip.Text = Format.color("TALENT" .. tier, C.faint) .. "\n" .. Format.color(string.upper(Format.escape(t.name)), color)
+				local tier = if t.tierName and t.tierName ~= "" then " · " .. Format.escape(string.upper(t.tierName)) else ""
+				talentChip.Text = Format.color("TALENT" .. tier, C.faint) .. "\n" .. Format.color(Format.escape(string.upper(t.name)), color)
 			else
-				talentChip.Text = Format.color("TALENT ", C.faint) .. Format.color(string.upper(Format.escape(t.name)), color) .. "\n" .. Format.color(string.upper(Format.escape(t.tierName or "")), color)
+				talentChip.Text = Format.color("TALENT ", C.faint) .. Format.color(Format.escape(string.upper(t.name)), color) .. "\n" .. Format.color(Format.escape(string.upper(t.tierName or "")), color)
 			end
 			talentChip.Visible = true
 		else
@@ -1029,6 +1268,11 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 		end
 		ensureLook()
+		ensureR6()
+		-- (the R6 look you made: the one you walk the city in)
+		if r6look and RigView.on() then
+			choices.r6 = table.clone(r6look)
+		end
 		-- packs that still pick a family: the first one you have (the long creator picks properly)
 		local origin = nil
 		if ctx.info and ctx.info.creatorPicks then
@@ -1114,7 +1358,7 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 		Kit.text({
 			Name = "ModeName",
-			Text = string.upper(Format.escape(headText)),
+			Text = Format.escape(string.upper(headText)),
 			FontFace = F.display,
 			TextSize = 22,
 			TextColor3 = color,
@@ -1173,6 +1417,7 @@ function QuickStart.new(ctx, parent: Instance)
 		buildHeader()
 		-- (the look first: the stage draws it, whichever tab the creator opens on)
 		ensureLook()
+		ensureR6()
 		buildStage()
 		buildTabs()
 		if not tabButtons[tab] then
@@ -1192,6 +1437,9 @@ function QuickStart.new(ctx, parent: Instance)
 		refresh = function(id: string?)
 			modeId = id
 			look = nil
+			r6look = nil
+			r6Touched = false
+			r6Asked = false
 			typed = ""
 			if not tabButtons[tab] then
 				tab = "looks"

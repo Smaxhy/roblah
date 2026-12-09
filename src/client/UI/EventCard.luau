@@ -136,6 +136,39 @@ function EventCard.firstLine(clash): string?
 	return string.format("Evenly quick (Speed %d to %d): nobody gets a free strike.", mine, theirs)
 end
 
+-- (the Hunter style) the opening of a scene for a young player: whole sentences up to about
+-- `limit` characters; a first sentence longer than that alone (up to half as long again), or cut
+-- at a word with an ellipsis. A text not much longer than the limit is shown whole.
+function EventCard.opening(text: string, limit: number): string
+	if #text <= limit + 20 then
+		return text
+	end
+	local cut, first, i = 0, nil, 1
+	while true do
+		local s, e = string.find(text, "[.!?][\"']?%s", i)
+		if not s then
+			break
+		end
+		first = first or e
+		if e > limit then
+			break
+		end
+		cut, i = e, e + 1
+	end
+	if cut >= 20 then
+		return (string.gsub(string.sub(text, 1, cut), "%s+$", ""))
+	end
+	if first and first <= limit * 1.5 then
+		return (string.gsub(string.sub(text, 1, first), "%s+$", ""))
+	end
+	-- (one long sentence: cut at a word, the dots say there's more)
+	local stop = limit
+	while stop > limit * 0.6 and string.sub(text, stop, stop) ~= " " do
+		stop -= 1
+	end
+	return (string.gsub(string.sub(text, 1, stop), "[%s,;:%-]+$", "")) .. "…"
+end
+
 function EventCard.shorten(text: string, limit: number): string
 	if #text <= limit + 30 then
 		return text
@@ -1083,38 +1116,34 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 	-- long scenes show their opening; "More" reads the rest
 	local full = pending.text or ""
 	local short = EventCard.shorten(full, 150)
-	if Theme.isHunter() and #full > 100 then
-		-- (the Hunter style: the opening sentences up to about a line and a half; MORE under it
-		-- says there's more, so no dots)
-		local cut, i = 0, 1
-		while true do
-			local s, e = string.find(full, "[.!?][\"']?%s", i)
-			if not s or e > 100 then
-				break
-			end
-			cut, i = e, e + 1
-		end
-		short = if cut >= 20 then (string.gsub(string.sub(full, 1, cut), "%s+$", "")) else full
+	if Theme.isHunter() then
+		-- (the Hunter style, for young players: about one sentence, MORE for the rest)
+		short = EventCard.opening(full, 120)
 	end
 	local textLabel = Kit.text({ Name = "EventText", Text = Format.escape(short), FontFace = F.serif, TextSize = if dark then 15 else 16, TextColor3 = if dark then C.text:Lerp(C.sub, 0.25) else C.ink, LineHeight = if dark then 1.25 else 1.2, LayoutOrder = 3, ZIndex = 2, Parent = body })
 	if short ~= full then
+		-- (a clear pill to tap: MORE opens the rest, LESS puts it away again)
 		local more = new("TextButton", {
 			Name = "More",
 			AutoButtonColor = false,
-			BackgroundTransparency = 1,
-			Size = UDim2.new(0, 80, 0, 20),
+			BackgroundColor3 = if dark then C.panelHi else C.paperHi,
+			BackgroundTransparency = if dark then 0.2 else 0,
+			BorderSizePixel = 0,
+			Size = UDim2.new(0, 0, 0, 26),
+			AutomaticSize = Enum.AutomaticSize.X,
 			Text = "MORE ▾",
 			FontFace = F.display,
-			TextSize = if dark then 12 else 13,
+			TextSize = 13,
 			TextColor3 = if dark then C.accentHi else C.crimson,
-			TextXAlignment = Enum.TextXAlignment.Left,
 			LayoutOrder = 3,
 			ZIndex = 2,
 			Parent = body,
-		})
+		}, { Kit.round(), Kit.padding(0, 12, 0, 12), Kit.stroke(if dark then C.accent else C.paperEdge, 1, 0.4) })
+		local opened = false
 		more.Activated:Connect(function()
-			textLabel.Text = Format.escape(full)
-			more:Destroy()
+			opened = not opened
+			textLabel.Text = Format.escape(if opened then full else short)
+			more.Text = if opened then "LESS ▴" else "MORE ▾"
 		end)
 	end
 	if pending.crew and #pending.crew > 0 then

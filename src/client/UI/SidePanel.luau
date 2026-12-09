@@ -2330,7 +2330,7 @@ function SidePanel:drawYou(body: Instance)
 		local nc = card(body, nextOrder())
 		Kit.text({ Text = "NONE YET", FontFace = F.display, TextSize = 15, TextColor3 = C.sub, LayoutOrder = 1, ZIndex = 2, Parent = nc })
 		Kit.text({
-			Text = "Nobody in the City invents a way of fighting. Associations, Fingers, Wings and Offices train their own: join one, or find someone who was trained there.",
+			Text = if Theme.isHunter() then "Nobody invents a way of fighting alone. Guilds and schools train their own: join one, or find someone who was trained there." else "Nobody in the City invents a way of fighting. Associations, Fingers, Wings and Offices train their own: join one, or find someone who was trained there.",
 			FontFace = F.serif,
 			TextSize = 12,
 			TextColor3 = C.sub,

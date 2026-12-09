@@ -13,12 +13,18 @@
 
 	The figure's parts come from ctx.info.avatar (cosmetics and the looks of
 	gear, conditions and forms), sent by the server on hello.
+
+	(BitLeveling) A game whose player is an R6 rig (the Hunter style) draws that rig here instead,
+	every figure on every screen: UI/RigView builds each look once and hands a copy to each view.
+	There's no height chart behind it. In a scrolling list (the people you know) a figure is only
+	built once its row scrolls into sight, so a long list costs only the rows you see.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local RigView = require(script.Parent.RigView)
 
 local Avatar = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Avatar"))
 
@@ -76,6 +82,7 @@ function AvatarView.new(ctx, opts)
 	self.angle = opts.angle or -18
 	self.signature = nil
 	self.info = nil
+	self.r6 = RigView.on()
 
 	local holder = new("Frame", {
 		Name = "Avatar",
@@ -89,7 +96,7 @@ function AvatarView.new(ctx, opts)
 		ClipsDescendants = true,
 		ZIndex = opts.zIndex or 1,
 	}, { Kit.corner(2) })
-	if opts.chart then
+	if opts.chart and not self.r6 then
 		-- mugshot height chart: faint lines behind the figure
 		for i = 1, 5 do
 			new("Frame", {
@@ -123,13 +130,20 @@ function AvatarView.new(ctx, opts)
 
 	if opts.spin then
 		-- turn slowly while shown; stop for good once removed from the screen
+		-- (the R6 rig sways side to side instead: its face stays in sight)
+		local start = os.clock()
+		local base = self.angle
 		task.spawn(function()
 			local shown = false
 			while true do
 				task.wait()
 				if holder.Parent then
 					shown = true
-					self.angle = (self.angle + 0.6) % 360
+					if self.r6 then
+						self.angle = base + math.sin((os.clock() - start) * 0.7) * 38
+					else
+						self.angle = (self.angle + 0.6) % 360
+					end
 					self:aim()
 				elseif shown then
 					break
@@ -147,7 +161,17 @@ function AvatarView:aim()
 		return
 	end
 	local target, dist
-	if self.framing == "full" then
+	if self.r6 then
+		-- (the R6 rig: framed as the party screen frames it, NpcProfile.kit.portrait)
+		if self.framing == "full" then
+			local h = math.max(info.height, info.top or 0)
+			target = Vector3.new(0, h * 0.52, 0)
+			dist = h * 2.5
+		else
+			target = Vector3.new(0, info.headY - info.headSize * 0.26, 0)
+			dist = info.headSize * 5.9
+		end
+	elseif self.framing == "full" then
 		local h = math.max(info.height, info.top or 0) -- room for a tall hat
 		target = Vector3.new(0, h * 0.5, 0)
 		dist = h * 2.25
@@ -159,8 +183,107 @@ function AvatarView:aim()
 	self.camera.CFrame = CFrame.lookAt(target + offset, target)
 end
 
+-- the scrolling list this view sits in, if any (its figure waits until it's in sight)
+local function scrollerOf(inst: Instance): ScrollingFrame?
+	local p = inst.Parent
+	while p do
+		if p:IsA("ScrollingFrame") then
+			return p :: ScrollingFrame
+		end
+		if p:IsA("LayerCollector") then
+			return nil
+		end
+		p = p.Parent
+	end
+	return nil
+end
+
+local function inSight(frame: GuiObject, scroller: ScrollingFrame): boolean
+	local a, s = frame.AbsolutePosition, frame.AbsoluteSize
+	local b, t = scroller.AbsolutePosition, scroller.AbsoluteSize
+	local margin = 80
+	return a.Y + s.Y >= b.Y - margin and a.Y <= b.Y + t.Y + margin and a.X + s.X >= b.X - margin and a.X <= b.X + t.X + margin
+end
+
+function AvatarView:setRig(appearance)
+	local portrait = self.framing == "portrait"
+	local sig = RigView.key(appearance, portrait)
+	if sig == "" or sig == self.signature then
+		return
+	end
+	-- (not on a screen yet: look again once the caller has put it somewhere)
+	if self.frame.Parent == nil and not self.deferred then
+		self.deferred = true
+		self.pending = appearance
+		task.defer(function()
+			local want = self.pending
+			self.pending = nil
+			if want then
+				self:setRig(want)
+			end
+		end)
+		return
+	end
+	-- (in a list: wait until the row is in sight)
+	local scroller = self.frame.Parent and scrollerOf(self.frame)
+	if scroller and not inSight(self.frame, scroller) then
+		self.pending = appearance
+		if not self.waiting then
+			self.waiting = {}
+			local function check()
+				local want = self.pending
+				if want and self.frame.Parent and inSight(self.frame, scroller) then
+					self.pending = nil
+					for _, c in self.waiting or {} do
+						c:Disconnect()
+					end
+					self.waiting = nil
+					self:setRig(want)
+				end
+			end
+			pcall(function()
+				table.insert(self.waiting, scroller:GetPropertyChangedSignal("CanvasPosition"):Connect(check))
+				table.insert(self.waiting, self.frame:GetPropertyChangedSignal("AbsolutePosition"):Connect(check))
+			end)
+		end
+		return
+	end
+	self.signature = sig
+	local copy, info = RigView.model(appearance, { portrait = portrait })
+	if not copy then
+		return
+	end
+	if self.rig then
+		self.rig:Destroy()
+	else
+		RigView.shown(1)
+		pcall(function()
+			self.frame.Destroying:Connect(function()
+				RigView.shown(-1)
+			end)
+		end)
+	end
+	if portrait then
+		-- (head and shoulders: what's below the chest is never in the picture)
+		local cut = info.headY - info.headSize * 1.9
+		for _, d in copy:GetDescendants() do
+			if d:IsA("BasePart") and d.Position.Y + d.Size.Y / 2 < cut then
+				d:Destroy()
+			end
+		end
+	end
+	copy.Parent = self.model
+	self.rig = copy
+	self.info = info
+	self:aim()
+end
+
 function AvatarView:set(appearance)
 	if not appearance then
+		return
+	end
+	if self.r6 then
+		self:setRig(appearance)
 		return
 	end
 	local sig = Avatar.signature(appearance)

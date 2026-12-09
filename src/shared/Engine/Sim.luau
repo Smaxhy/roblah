@@ -382,7 +382,7 @@ function Sim:setActor(life, event)
 		local e = self:chronicleMatch(life, acts)
 		if e then
 			local d = self.pack.districts[e.district or ""]
-			life.actor = { name = e.name or "someone", district = if d then d.name else "the City", userId = e.userId }
+			life.actor = { name = e.name or "someone", district = if d then d.name elseif self.pack.hunterWorld then "the city" else "the City", userId = e.userId }
 		end
 	end
 end
@@ -430,6 +430,9 @@ function Sim:lifeRoll(life)
 	end
 end
 
+-- (the classes a Hunter's look can show: Hunter/Abilities.CLASSES)
+local R6_CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+
 -- Everything the avatar needs to draw this character as they are right now.
 function Sim:appearance(life)
 	if not life.look then
@@ -457,6 +460,19 @@ function Sim:appearance(life)
 		end
 		look.outfit = outfit
 	end
+	-- (BitLeveling) the R6 look this character was made with (the NEW LIFE creator's picks, or the
+	-- CHARACTER creator's: server/HunterLive keeps life.r6), with the rank and class it shows
+	local r6, rank, class = nil, nil, nil
+	if type(life.r6) == "table" then
+		r6 = life.r6
+		rank = HunterWorld.playerRank(self, life)
+		for _, id in R6_CLASSES do
+			if life.flags and life.flags["class_" .. id] then
+				class = id
+				break
+			end
+		end
+	end
 	return {
 		look = look,
 		age = life.age,
@@ -464,6 +480,9 @@ function Sim:appearance(life)
 		sanity = life.sanity,
 		gear = gear,
 		conditions = conditions,
+		r6 = r6,
+		rank = rank,
+		class = class,
 	}
 end
 
@@ -643,7 +662,7 @@ function Sim:render(life, text: any, extra): string
 		sender = "a friend",
 		actor = if life.actor then life.actor.name else "someone",
 		office = if life.household and life.household.office then life.household.office else "the family's",
-		actorDistrict = if life.actor then life.actor.district else "the City",
+		actorDistrict = if life.actor then life.actor.district elseif pack.hunterWorld then "the city" else "the City",
 		style = self:styleName(life),
 	}
 	for kind in pack.relationKinds do
@@ -1365,6 +1384,9 @@ function Sim:whyOf(life, event): string?
 	end
 	for _, tag in event.tags or {} do
 		if tag == "danger" or tag == "night" or tag == "crime" then
+			if self.pack.hunterWorld then
+				return "Ordinary danger. It happens more in rough parts of town, and to Hunters."
+			end
 			return "The City's ordinary danger. It happens more in rough Districts and in the " .. self:sideDef(life).name .. "."
 		end
 	end
@@ -3934,7 +3956,7 @@ function Sim:sceneView(life: any, event: any): any
 			name = rel.first,
 			role = if other.role then self:render(life, other.role) else nil,
 			pose = other.pose,
-			appearance = { look = rel.look or Avatar.randomLook(self.pack, hashRoll(rel.first .. tostring(rel.id))), age = rel.age or 30, form = "human" },
+			appearance = { look = rel.look or Avatar.randomLook(self.pack, hashRoll(rel.first .. tostring(rel.id))), age = rel.age or 30, form = "human", person = if Party.enabled(self) and rel.userId == nil then Party.lookOf(self, life, rel) else nil },
 		}
 	elseif type(other.name) == "string" then
 		local name = self:render(life, other.name)
