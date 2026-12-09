@@ -53,6 +53,7 @@ UV_TILE = 8.0  # world.py: box-projected UVs, 8 studs a tile
 KIT_CAP = 1000
 KIT_CAPS = {"robe_long": 1600, "cloak_hooded": 1600, "coat_skirt_draped": 1400, "cape_draped": 1400}
 KIT_CAP_FIRST = 1400  # (the body and the hair, seen closest and most: kept whole up to this)
+KIT_CAP_HAIR = 3600  # (the sculpted haircuts: their pointed locks and the grooves between them are the cut)
 WORLD_CAP = 1200
 # (hard-surface world meshes keep every triangle: a collapse would round off their trims)
 WORLD_KEEP = re.compile(r"facade|crane|chain|tracery|window|chandelier|container|gym_mat|door|rose_|scaffold|truss|mullion")
@@ -557,7 +558,7 @@ def main():
 
     infos = {}
     for name in kit_names:
-        cap = KIT_CAPS.get(name, KIT_CAP_FIRST if tiers[name] == 1 else KIT_CAP)
+        cap = KIT_CAPS.get(name, KIT_CAP_HAIR if name.startswith("hair_") else KIT_CAP_FIRST if tiers[name] == 1 else KIT_CAP)
         infos[name] = pack_one("kit", name, kit[name], cap, False, tiers[name])
     packs.append(("kit", kit_names, infos))
     winfos = {}

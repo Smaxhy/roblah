@@ -261,11 +261,19 @@ works.
   thicker arms for broad and heavy (`body_arm_r_thick`, `_l_thick`), open hands at rest
   (`hand_rest_r`, `_l`: the fist's box, so the same kit-only part places either), a nose
   (`face_nose`, on the flat of the face).
-- **24 sculpted haircuts** (`hair_wolf` ... `hair_shaggy`): each sculpted in the head's space
-  from a cap that stands off the skull by a thickness that changes round the head, cut along a
-  hairline, with locks, falls, tails, buns and braids blended in. R6Rig places the kit-only
-  `HairShell` with each one's own box, `R6Rig.HAIR[role]`, which `kit.py` prints and writes to
-  `out/kit.json` (`tests/player_look_check` checks they agree).
+- **24 sculpted haircuts** (`hair_wolf` ... `hair_shaggy`): modelled in `tools/blender/hair.py`,
+  in the head's space, the way stylised anime hair is: out of clumps. Each lock is a lens swept
+  along a smooth path that swells and tapers to a point: a fringe breaking the forehead line (its
+  tips above the brows, which R6Rig draws in the hair's colour), side locks framing the face,
+  volume on top from the crown's whorl, layered tufts at the back and the nape, and what the cut
+  is (falls, tails, buns, a braid, spikes, locs, a crest), laid over a thin cap that tucks its
+  edge into the skin. Each lock keeps its own vertices, so the shading breaks between clumps and
+  one dye colour still reads as strands; nothing is decimated (about 1,800 to 3,500 triangles a
+  cut; `pack_kit.py` keeps them whole up to `KIT_CAP_HAIR`). The afro is a solid of curls,
+  skinned by `kit.py`. The front hairlines stay above the brows and nothing lies on the face's
+  plates. R6Rig places the kit-only `HairShell` with each one's own box, `R6Rig.HAIR[role]`,
+  which `kit.py` prints and writes to `out/kit.json` (`tests/player_look_check` checks they
+  agree, and works out `R6Rig.HAIR_FIT` from the meshes).
 - Thin shells resist one decimation pass: `squeeze` decimates again to the role's budget.
 
 **The eighth set: what a Hunter wears (8 roles, also in `MeshLibrary.PLAYER_ROLES`).** Small, a
