@@ -939,7 +939,7 @@ local STATES = {
 	},
 	{
 		name = "check",
-		note = "A check (a stat against the odds): the coins and the result.",
+		note = "A check (a stat against the odds): the power bar and the result.",
 		pack = "BitLeveling",
 		settle = 0,
 		run = function(h)
@@ -972,11 +972,11 @@ local STATES = {
 	},
 	{
 		name = "fight",
-		note = "The fight screen (an incident's fight), mid-fight.",
+		note = "The fight screen (an incident's fight), mid-fight: one power bar, you against them.",
 		pack = "BitLeveling",
 		settle = 0,
 		run = function(h)
-			h.wait(2.2)
+			h.wait(1.2)
 		end,
 	},
 	{

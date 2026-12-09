@@ -6344,6 +6344,7 @@ function Sim:interactionsFor(life, rel)
 			table.insert(list, {
 				id = id,
 				name = self:render(life, def.name, tokens),
+				short = if type(def.short) == "string" then self:render(life, def.short, tokens) else nil, -- (a quick button's word)
 				desc = desc,
 				enabled = enabled,
 				reason = why,

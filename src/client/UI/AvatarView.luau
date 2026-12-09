@@ -226,13 +226,13 @@ function AvatarView:setRig(appearance)
 	end
 	-- (in a list: wait until the row is in sight)
 	local scroller = self.frame.Parent and scrollerOf(self.frame)
-	if scroller and not inSight(self.frame, scroller) then
+	if scroller and not (self.placed and inSight(self.frame, scroller)) then
 		self.pending = appearance
 		if not self.waiting then
 			self.waiting = {}
 			local function check()
 				local want = self.pending
-				if want and self.frame.Parent and inSight(self.frame, scroller) then
+				if want and self.placed and self.frame.Parent and inSight(self.frame, scroller) then
 					self.pending = nil
 					for _, c in self.waiting or {} do
 						c:Disconnect()
@@ -244,6 +244,19 @@ function AvatarView:setRig(appearance)
 			pcall(function()
 				table.insert(self.waiting, scroller:GetPropertyChangedSignal("CanvasPosition"):Connect(check))
 				table.insert(self.waiting, self.frame:GetPropertyChangedSignal("AbsolutePosition"):Connect(check))
+				-- (a row thrown away unseen lets go of its list)
+				table.insert(self.waiting, self.frame.Destroying:Connect(function()
+					for _, c in self.waiting or {} do
+						c:Disconnect()
+					end
+					self.waiting = nil
+				end))
+			end)
+			-- (a new row's place in its list is only known after the next layout pass: until
+			-- then every row reads as being at the top, in sight)
+			task.delay(0.05, function()
+				self.placed = true
+				check()
 			end)
 		end
 		return

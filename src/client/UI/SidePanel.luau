@@ -1739,7 +1739,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 				BackgroundColor3 = C.panel,
 				BorderSizePixel = 0,
 				Size = UDim2.new(1 / #quick, -4, 1, 0),
-				Text = string.upper(Format.escape(act.name)),
+				Text = string.upper(act.short or act.name),
 				FontFace = F.displayMed,
 				TextSize = 11,
 				TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1817,7 +1817,7 @@ function SidePanel:drawFamily(body: Instance)
 			}, { Kit.round(), Kit.stroke(if i <= left then C.good else C.stroke, 1, 0.2) })
 		end
 		Kit.caps({
-			Text = if left > 0 then string.format("%d of %d times with people left this year", left, per) else "No time left for people this year",
+			Text = if left > 0 then string.format("Time with people: %d of %d left", left, per) else "No time for people left",
 			Size = UDim2.new(1, -(per * 20 + 8), 1, 0),
 			FontFace = F.display,
 			TextSize = 13,

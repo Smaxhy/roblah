@@ -825,7 +825,7 @@ function QuickStart.new(ctx, parent: Instance)
 						AutoButtonColor = false,
 						BackgroundColor3 = C.panelLo,
 						BorderSizePixel = 0,
-						Text = Format.escape(string.upper(o.name)),
+						Text = string.upper(o.name), -- (plain text: no rich-text escapes)
 						TextWrapped = true,
 						FontFace = F.displayMed,
 						TextSize = 13,
