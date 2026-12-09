@@ -65,14 +65,14 @@ local ELEMENT_STATUS = { fire = "burn", venom = "bleed", frost = "sinking", void
 -- the groups a Bane can be against: every monster family (Hunter/Monsters) is in one
 Enchants.BANE_ORDER = { "beasts", "insects", "greenskins", "giants", "undead", "demons", "dragons", "elementals", "gatefolk" }
 Enchants.BANES = {
-	beasts = { name = "Beasts", families = { "vermin", "wolves", "bears", "boars", "great_cats", "lycans", "centaurs", "harpies" } },
-	insects = { name = "Insects", families = { "ants", "beetles", "mantises", "centipedes", "scorpions", "spiders" } },
-	greenskins = { name = "Goblinkind", families = { "goblins", "kobolds", "orcs", "high_orcs" } },
+	beasts = { name = "Beasts", families = { "vermin", "wolves", "bears", "boars", "great_cats", "lycans", "centaurs", "harpies", "shellbacks" } },
+	insects = { name = "Insects", families = { "ants", "beetles", "mantises", "centipedes", "scorpions", "spiders", "wasps" } },
+	greenskins = { name = "Goblinkind", families = { "goblins", "kobolds", "orcs", "high_orcs", "gremlins" } },
 	giants = { name = "Giants and Golems", families = { "ogres", "trolls", "giants", "minotaurs", "golems", "constructs" } },
 	undead = { name = "the Undead", families = { "undead" } },
 	demons = { name = "Demons", families = { "demons", "hounds" } },
 	dragons = { name = "Dragonkind", families = { "drakes", "dragonkin", "lizardfolk", "naga", "basilisks" } },
-	elementals = { name = "Elementals", families = { "elementals", "slimes", "plants", "aquatic" } },
+	elementals = { name = "Elementals", families = { "elementals", "slimes", "plants", "aquatic", "sporefolk" } },
 	gatefolk = { name = "Gate-Folk", families = { "ice_elves", "forest_elves", "dark_elves", "dwarves" } },
 }
 Enchants.baneOf = {} -- monster family -> bane group
