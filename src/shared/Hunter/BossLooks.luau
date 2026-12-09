@@ -335,6 +335,46 @@ BossLooks.PLACE, BossLooks.MID, BossLooks.BOSS, BossLooks.WORLD = PLACE, MID, BO
 -- the size it may use (L.u, a fifth of the model's height or length) and its grandeur (L.g).
 -- piece: { name, style, at, n, s }.
 
+-- the kit's mesh a piece of only its shape is drawn by, by its name: only where the piece has the
+-- mesh's proportions (a spike stands taller than it is wide, a crest is thin across, a leaf thin
+-- through). A ring on its side (a halo, a collar) is the kit's ring_x.
+local AUTO_ROLE: { [string]: string } = {
+	CrownPoint = "spike", Thorn = "spike", Flare = "spike", Shard = "crystal_y", Spine = "spine_y", Tooth = "fang",
+	Chain = "chain_v", Crest = "hair_crest", HelmCrest = "hair_crest", HelmFin = "fin", Leaf = "petal", Beard = "beard",
+	Helm = "helm_great", Horn = "horn_z",
+}
+local RING_NAMES = { Halo = true, Collar = true, VoidRing = true }
+local function autoRole(name: string, shape: string?, s: Vector3): string?
+	if shape == "cyl" then
+		local round = math.abs(s.Y - s.Z) <= 0.06 * math.max(s.Y, s.Z)
+		return if RING_NAMES[name] and round and s.X <= s.Y * 0.4 then "ring_x" else nil
+	end
+	local r = if shape == nil then AUTO_ROLE[name] else nil
+	if not r then
+		return nil
+	end
+	local fits
+	if r == "spike" or r == "crystal_y" or r == "fang" or r == "chain_v" or r == "spine_y" then
+		fits = s.Y >= math.max(s.X, s.Z) * 1.4
+	elseif r == "hair_crest" or r == "fin" then
+		fits = s.X <= math.min(s.Y, s.Z) * 0.6
+	elseif r == "petal" then
+		fits = s.Y <= math.min(s.X, s.Z) * 0.6 and s.Z >= s.X * 0.9
+	elseif r == "horn_z" then
+		fits = s.Z >= math.max(s.X, s.Y) * 1.8
+		if not fits and s.Y >= math.max(s.X, s.Z) * 1.8 then
+			-- (one standing up: the kit's upright horn, its tip curling forward)
+			return "horn_y"
+		end
+	elseif r == "beard" then
+		fits = s.Z <= math.min(s.X, s.Y) * 0.6 and s.X >= s.Z * 2
+	else
+		fits = true
+	end
+	return if fits then r else nil
+end
+BossLooks.autoRole = autoRole
+
 -- a new part welded to `host`, at `cf` in the host's space (or nothing, past the budget)
 local function put(L: any, host: BasePart, name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, shape: string?, tr: number?, role: string?): BasePart
 	if L.added >= L.budget then
@@ -368,9 +408,15 @@ local function put(L: any, host: BasePart, name: string, size: Vector3, cf: CFra
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p:SetAttribute("BossPiece", true)
-	if role and L.kit then
-		-- (with the kit: the boss mesh it asks for, Monsters.bossDetail's)
-		p:SetAttribute("MeshRole", role)
+	local own = role or autoRole(name, shape, p.Size)
+	local by = L.coverBy
+	if by and by.Parent then
+		-- (it stands in for a kit-only piece's mesh: hidden when that's drawn, else seen as itself)
+		p:SetAttribute("CoveredBy", by.Name)
+	elseif own then
+		-- (the kit's mesh for it: laid on here when this side has the kit, and by each client that
+		-- builds one from data when the server hasn't, client/KitDresser: never left a block)
+		p:SetAttribute("MeshRole", own)
 	else
 		-- (drawn as the part: the kit leaves it be)
 		p:SetAttribute("Dressed", true)
@@ -382,6 +428,26 @@ local function put(L: any, host: BasePart, name: string, size: Vector3, cf: CFra
 	p.Parent = L.model
 	L.added += 1
 	return p
+end
+
+-- an unseen piece only the kit draws (its mesh in place of several parts: a pointed hat, a
+-- mushroom's cap); the parts that stand in for it without the kit are handed to `cover`
+local function kitOnly(L: any, host: BasePart, name: string, size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?, role: string): BasePart
+	local p = put(L, host, name, size, cf, color, mat, nil, 1, role)
+	if p ~= host then
+		p:SetAttribute("KitOnly", true)
+	end
+	return p
+end
+-- the pieces `fn` puts stand in for a kit-only one (hidden when its mesh is drawn, else seen)
+local function covering(L: any, by: BasePart, fn: () -> ())
+	local was = L.coverBy
+	L.coverBy = if by:GetAttribute("KitOnly") then by else nil
+	local ok, err = pcall(fn)
+	L.coverBy = was
+	if not ok then
+		error(err, 0)
+	end
 end
 
 -- an unseen hub on a Motor6D named Spin<k> (client/MonsterAnim turns it about its own Y): what's
@@ -417,13 +483,13 @@ local function hub(L: any, host: BasePart, cf: CFrame): BasePart?
 end
 
 -- a wing of its own on a Motor6D LookWingR / LookWingL (MonsterAnim beats it)
-local function wingOn(L: any, host: BasePart, hinge: CFrame, sd: number, size: Vector3, color: Color3, mat: Enum.Material?, tr: number?): BasePart?
+local function wingOn(L: any, host: BasePart, hinge: CFrame, sd: number, size: Vector3, color: Color3, mat: Enum.Material?, tr: number?, role: string?): BasePart?
 	if L.added >= L.budget then
 		L.over += 1
 		return nil
 	end
 	local hang = CF(sd * size.X / 2, 0, 0)
-	local p = put(L, host, "Wing", size, hinge * hang, color, mat, nil, tr)
+	local p = put(L, host, "Wing", size, hinge * hang, color, mat, nil, tr, role)
 	if p == host then
 		return nil
 	end
@@ -663,19 +729,27 @@ PIECES.hat = function(L, p)
 	local h, brim = st[2] * w * 0.5 * g, st[3] * w * 0.5 * g
 	local style = p.style
 	if style == "wizard" or style == "witch" then
-		put(L, host, "HatBrim", V(0.12, brim * 2, brim * 2), cf * CF(0, 0.06, 0) * ANG(0, 0, 90), shade(c, 0.85), FABRIC, "cyl")
-		local k = 4
-		for i = 1, k do
-			local f = 1 - (i - 1) / k
-			put(L, host, "Hat", V(w * 0.95 * f * g, h / k, w * 0.95 * f * g), cf * CF((i - 1) * w * 0.04 * g, h / k * (i - 0.5), (i - 1) * w * 0.05 * g) * ANG(i * 4, 0, -i * 3), c, FABRIC)
-		end
+		-- (the kit's pointed hat, its brim drooping and its tip bent over; its tiers without it)
+		local whole = kitOnly(L, host, "HatPointed", V(brim * 2, h * 1.05, brim * 2), cf * CF(0, h * 0.5, 0), c, FABRIC, "hat_pointed")
+		covering(L, whole, function()
+			put(L, host, "HatBrim", V(0.12, brim * 2, brim * 2), cf * CF(0, 0.06, 0) * ANG(0, 0, 90), shade(c, 0.85), FABRIC, "cyl")
+			local k = 4
+			for i = 1, k do
+				local f = 1 - (i - 1) / k
+				put(L, host, "Hat", V(w * 0.95 * f * g, h / k, w * 0.95 * f * g), cf * CF((i - 1) * w * 0.04 * g, h / k * (i - 0.5), (i - 1) * w * 0.05 * g) * ANG(i * 4, 0, -i * 3), c, FABRIC)
+			end
+		end)
 		put(L, host, "HatBand", V(w * 1.0 * g, h * 0.08, w * 1.0 * g), cf * CF(0, h * 0.1, 0), L.e, NEON)
 	elseif style == "mushroom" then
-		put(L, host, "Cap", V(h, brim * 2, brim * 2), cf * CF(0, h * 0.4, 0) * ANG(0, 0, 90), c, SMOOTH, "cyl")
-		put(L, host, "Cap", V(h * 0.7, brim * 1.5, brim * 1.5), cf * CF(0, h * 0.9, 0) * ANG(0, 0, 90), c, SMOOTH, "cyl")
-		for _, at in around(5, brim * 0.6) do
-			put(L, host, "Spot", V(w * 0.25, 0.1, w * 0.25) * g, cf * CF(0, h * 1.26, 0) * at, PAPER)
-		end
+		-- (the kit's cap, its rim rolled under; two discs and their spots without it)
+		local whole = kitOnly(L, host, "MushHat", V(brim * 2.05, h * 1.3, brim * 2.05), cf * CF(0, h * 0.62, 0), c, SMOOTH, "cap_fungal")
+		covering(L, whole, function()
+			put(L, host, "Cap", V(h, brim * 2, brim * 2), cf * CF(0, h * 0.4, 0) * ANG(0, 0, 90), c, SMOOTH, "cyl")
+			put(L, host, "Cap", V(h * 0.7, brim * 1.5, brim * 1.5), cf * CF(0, h * 0.9, 0) * ANG(0, 0, 90), c, SMOOTH, "cyl")
+			for _, at in around(5, brim * 0.6) do
+				put(L, host, "Spot", V(w * 0.25, 0.1, w * 0.25) * g, cf * CF(0, h * 1.26, 0) * at, PAPER)
+			end
+		end)
 	elseif style == "tricorn" then
 		for _, at in around(3, w * 0.45 * g, nil, math.pi) do
 			put(L, host, "Hat", V(w * 0.95 * g, h, w * 0.3 * g), cf * CF(0, h * 0.6, 0) * at * ANG(-10, 0, 0), c, FABRIC)
@@ -784,14 +858,27 @@ end
 local HALOS = { ring = "e", crescent = "a", moon = "e", rose = "a", star = "e", sun = "e", web = "a", flare = "e", leaf = "a" }
 -- a ring of n short bars round a circle of radius R in the (Y, Z) plane of `cf` (a halo that is
 -- a ring, not a disc)
+-- (a whole ring is the kit's ring on its side, ring_x, where a client has the kit: its bars stand
+-- in for it, seen as themselves where none is drawn)
 local function ringOf(L: any, h: BasePart, cf: CFrame, R: number, n: number, thick: number, c: Color3, mat: Enum.Material?, tr: number?, from: number?, to: number?, name: string?)
 	local a0, a1 = from or 0, to or math.pi * 2
 	local step = (a1 - a0) / n
 	local len = R * math.abs(step) * 1.08
-	for i = 1, n do
-		local a = a0 + step * (i - 0.5)
-		put(L, h, name or "Halo", V(thick, len, thick * 1.6), cf * CF(0, math.sin(a) * R, math.cos(a) * R) * ANG(-math.deg(a), 0, 0), c, mat or NEON, nil, tr)
+	local function bars()
+		for i = 1, n do
+			local a = a0 + step * (i - 0.5)
+			put(L, h, name or "Halo", V(thick, len, thick * 1.6), cf * CF(0, math.sin(a) * R, math.cos(a) * R) * ANG(-math.deg(a), 0, 0), c, mat or NEON, nil, tr)
+		end
 	end
+	if from == nil and to == nil and L.added + n < L.budget then
+		local d = (R + thick * 0.8) * 2
+		local ring = kitOnly(L, h, (name or "Halo") .. "Ring", V(thick * 1.4, d, d), cf, c, mat or NEON, "ring_x")
+		if ring ~= h then
+			covering(L, ring, bars)
+			return
+		end
+	end
+	bars()
 end
 
 PIECES.halo = function(L, p)
@@ -1180,6 +1267,12 @@ local WINGS = {
 	feather = { "c", FABRIC, 0 }, bat = { "a", SMOOTH, 0.1 }, crystal = { "e", GLASS, 0.3 }, leaf = { "leaf", LEAFM, 0 }, brass = { "brass", METAL, 0 },
 	insect = { "ice", GLASS, 0.45 }, ragged = { "dark", FABRIC, 0.2 }, seraph = { "a", GLASS, 0.2 }, void = { "a", NEON, 0.4 }, fin = { "a", SMOOTH, 0.2 },
 }
+-- (the kit's wing for each style, right and left: in the X-Z plane, the root at the body, the
+-- leading edge forward, as the part is; its bone and feathers stand in for the mesh's own)
+local WING_ROLE = {
+	feather = "wing_feather", seraph = "wing_feather", leaf = "wing_feather", bat = "wing", brass = "wing", fin = "wing",
+	ragged = "wing_ragged", void = "wing_ragged", insect = "wing_insect", crystal = "wing_insect",
+}
 PIECES.wings = function(L, p)
 	local style = p.style or "feather"
 	local st = WINGS[style] or WINGS.feather
@@ -1196,16 +1289,25 @@ PIECES.wings = function(L, p)
 			local z = if L.upright then ms.Z / 2 + 0.1 else ms.Z * (0.05 - (k - 1) * 0.2)
 			local hinge = CF(sd * ms.X * 0.2, y, z) * ANG(0, sd * -20, sd * (22 - (k - 2) * 25))
 			local size = V(span * (1 - (k - 1) * 0.15), 0.14 * g, chord)
+			local role = (WING_ROLE[style] or "wing") .. (if sd > 0 then "_r" else "_l")
 			local w
 			if k == 1 then
-				w = wingOn(L, main, hinge, sd, size, c, st[2], st[3])
+				w = wingOn(L, main, hinge, sd, size, c, st[2], st[3], role)
 			else
-				w = put(L, main, "Wing", size, hinge * CF(sd * size.X / 2, 0, 0), c, st[2], nil, st[3])
+				w = put(L, main, "Wing", size, hinge * CF(sd * size.X / 2, 0, 0), c, st[2], nil, st[3], role)
 			end
-			if w and style ~= "seraph" then
-				put(L, w, "WingBone", V(size.X * 1.02, 0.25 * g, 0.25 * g), CF(0, 0.05, -chord * 0.42), if style == "brass" then GOLD else shade(L.c, 0.7), if style == "brass" then METAL else SMOOTH)
-				if style == "feather" or style == "leaf" or style == "crystal" then
-					put(L, w, "Feather", V(size.X * 0.55, 0.1 * g, chord * 0.4), CF(sd * size.X * 0.15, -0.04, chord * 0.42), if style == "crystal" then L.a else shade(c, 0.85), st[2], nil, st[3])
+			if w and w ~= main and style ~= "seraph" then
+				local was = L.coverBy
+				L.coverBy = w
+				local ok, err = pcall(function()
+					put(L, w, "WingBone", V(size.X * 1.02, 0.25 * g, 0.25 * g), CF(0, 0.05, -chord * 0.42), if style == "brass" then GOLD else shade(L.c, 0.7), if style == "brass" then METAL else SMOOTH)
+					if style == "feather" or style == "leaf" or style == "crystal" then
+						put(L, w, "Feather", V(size.X * 0.55, 0.1 * g, chord * 0.4), CF(sd * size.X * 0.15, -0.04, chord * 0.42), if style == "crystal" then L.a else shade(c, 0.85), st[2], nil, st[3])
+					end
+				end)
+				L.coverBy = was
+				if not ok then
+					error(err, 0)
 				end
 			end
 		end
@@ -1264,6 +1366,7 @@ local ORBIT = {
 	silk = { "paper", FABRIC, V(0.5, 0.7, 0.5), "ball" }, spores = { "e", NEON, V(0.3, 0.3, 0.3), "ball", 0.3 }, wisps = { "e", NEON, V(0.4, 0.4, 0.4), "ball", 0.4 },
 	feathers = { "a", FABRIC, V(0.2, 0.9, 0.3) },
 }
+local ORBIT_ROLE = { shards = "crystal_y", prisms = "crystal_y", sparks = "spike", stones = "boulder", feathers = "feather_y", leaves = "petal" }
 PIECES.orbit = function(L, p)
 	local style = p.style or "shards"
 	local st = ORBIT[style] or ORBIT.shards
@@ -1287,7 +1390,7 @@ PIECES.orbit = function(L, p)
 		if style == "books" then
 			c = if i % 3 == 0 then L.e elseif i % 3 == 1 then L.a else shade(L.c, 1.3)
 		end
-		local item = put(L, h, "Orbit", size, at * tilt, c, st[2], st[4], st[5])
+		local item = put(L, h, "Orbit", size, at * tilt, c, st[2], st[4], st[5], ORBIT_ROLE[style])
 		if style == "candles" and item ~= h then
 			put(L, item, "Flame", V(0.18, 0.3, 0.18) * L.u * g, CF(0, size.Y * 0.6, 0), L.e, NEON, "ball")
 		elseif style == "void" and item ~= h then
@@ -1595,7 +1698,10 @@ PIECES.mushrooms = function(L, p)
 		if host then
 			local sz = (0.6 + (i % 2) * 0.35) * u
 			put(L, host, "Stem", V(0.2 * u, sz * 0.7, 0.2 * u), cf * CF(0, sz * 0.3, 0), PAPER)
-			put(L, host, "MushCap", V(sz * 0.35, sz, sz), cf * CF(0, sz * 0.7, 0) * ANG(0, 0, 90), col(L, st[1]), st[2], "cyl")
+			local cap = kitOnly(L, host, "MushBloom", V(sz, sz * 0.4, sz), cf * CF(0, sz * 0.72, 0), col(L, st[1]), st[2], "cap_fungal")
+			covering(L, cap, function()
+				put(L, host, "MushCap", V(sz * 0.35, sz, sz), cf * CF(0, sz * 0.7, 0) * ANG(0, 0, 90), col(L, st[1]), st[2], "cyl")
+			end)
 		end
 	end
 end

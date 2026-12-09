@@ -56,6 +56,17 @@ local function load(): any
 				m.Wardrobe = require(H:WaitForChild("Wardrobe") :: any)
 			end)
 			mods = m
+			-- (a figure built before the kit came is built for parts: R6Rig fits the head and smooths
+			-- the pieces for the kit only when it's there. When the body's kit comes, or a published
+			-- one, the templates are built again; the copies on show are dressed where they are)
+			pcall(function()
+				local KitFromData = require(H:WaitForChild("KitFromData") :: any)
+				KitFromData.onChange(function(kitName: string)
+					if kitName ~= "world" then
+						RigView.forget()
+					end
+				end)
+			end)
 		end)
 	end
 	return mods or nil
@@ -414,7 +425,17 @@ function RigView.stats(): any
 	return { builds = counts.builds, copies = counts.copies, templates = #order, live = counts.live }
 end
 
--- forget every template (a test, or the kit's tier changing what a build looks like)
+-- forget the templates (the kit's tier changing what a build looks like): the next of each look is
+-- built again, with the kit
+function RigView.forget()
+	for _, t in templates do
+		t:Destroy()
+	end
+	table.clear(templates)
+	table.clear(order)
+end
+
+-- forget every template and the counts (a test)
 function RigView.reset()
 	for _, t in templates do
 		t:Destroy()

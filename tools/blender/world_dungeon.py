@@ -219,7 +219,7 @@ def torch_sconce():
     return [("self", handle), ("black", head, "head"), ("iron", bracket, "bracket")]
 
 
-@role("candle", (0.8, 1.04, 0.8), smooth=50)
+@role("candle", (0.8, 1.04, 0.8), covers=True, smooth=50)
 def candle():
     flames = merge(flame_shape(0.95, 0.22, 0.3, 8), at(flame_shape(0.7, 0.16, 1.3, 7), 0.5, -0.45, 0.15), at(flame_shape(0.65, 0.15, 2.6, 7), -0.42, -0.6, -0.2))
     wax = merge(lathe_at([(-1.9, 0.26), (-0.4, 0.24), (-0.32, 0.12)], 10), lathe_at([(-1.9, 0.2), (-0.85, 0.19), (-0.78, 0.1)], 9, 0.5, 0, 0.15),
@@ -1405,3 +1405,126 @@ def toy_block():
     panels = merge(*[rot(box(5.2, 5.2, 0.3, 0, 0, -s / 2 - 0.1, r=0.2), "y", 90 * k) for k in range(4)])
     glyphs = merge(*[rot(merge(box(0.7, 3.2, 0.3, -1.1, 0, -s / 2 - 0.3), box(0.7, 3.2, 0.3, 1.1, 0, -s / 2 - 0.3), box(2.9, 0.7, 0.3, 0, 0.2, -s / 2 - 0.3)), "y", 90 * k) for k in range(4)])
     return [("self", core), ("pale", panels, "panels"), ("white", glyphs, "letters")]
+
+
+# ── the Double Dungeon (DungeonBuilder.hollow, blackDoor, doubleDress): its lamps' bowls and signs,
+# the bell, the obelisks, the silver rings, the long stair's treads ─────────────────────────────
+def band_xy(outer, inner, depth, z=0.0):
+    """A flat band between two matching outlines in the X-Y plane (a crescent, a ring with a
+    gap), extruded `depth` along Z: quads only, so a concave band stays whole."""
+    n = len(outer)
+    z0, z1 = z - depth / 2, z + depth / 2
+    v = [[p[0], p[1], z1] for p in outer] + [[p[0], p[1], z1] for p in inner] + [[p[0], p[1], z0] for p in outer] + [[p[0], p[1], z0] for p in inner]
+    O1, I1, O0, I0 = 0, n, 2 * n, 3 * n
+    f = []
+    for i in range(n - 1):
+        j = i + 1
+        f.append([O1 + i, O1 + j, I1 + j, I1 + i])  # the front (+Z), the outlines counter-clockwise
+        f.append([O0 + i, I0 + i, I0 + j, O0 + j])  # the back
+        f.append([O1 + i, O0 + i, O0 + j, O1 + j])  # the outer edge
+        f.append([I1 + i, I1 + j, I0 + j, I0 + i])  # the inner edge
+    f.append([O1, I1, I0, O0])
+    f.append([O1 + n - 1, O0 + n - 1, I0 + n - 1, I1 + n - 1])
+    return v, f
+
+
+@role("lamp_bowl", (1, 4.8, 4.8), smooth=40)
+def lamp_bowl():
+    # a shallow silver bowl on a short foot, a beaded rim (upright: the part is a cylinder, X up)
+    bowl = lathe_at([(-0.5, 0.9), (-0.42, 1.2), (-0.3, 0.7), (-0.18, 1.1), (0.0, 1.9), (0.3, 2.3), (0.42, 2.4), (0.5, 2.25), (0.38, 2.05), (0.1, 1.6), (-0.05, 0.4)], 20)
+    beads = merge(*[at(blob(0.22, 0.18, 0.22, 0.9, 0.9, 6, 4), 2.35 * math.cos(a), 0.46, 2.35 * math.sin(a)) for a in [math.pi * k / 8 for k in range(16)]])
+    return [("self", xup(bowl)), ("trim", xup(beads), "beads")]
+
+
+@role("sign_moon", (3.2, 3.2, 0.8), covers=True, smooth=40)
+def sign_moon():
+    # a crescent moon standing on its points' line, a raised rim round it
+    n = 26
+    outer, inner = [], []
+    for i in range(n):
+        t = i / (n - 1)
+        a = math.radians(45 + 270 * t)
+        outer.append((1.6 * math.cos(a), 1.6 * math.sin(a)))
+        inner.append((0.55 + 1.15 * math.cos(a), 1.15 * math.sin(a)))
+    # (the inner curve closes on the outer at both tips)
+    inner[0], inner[-1] = outer[0], outer[-1]
+    face = band_xy(outer, inner, 0.5)
+    rim = band_xy([(p[0] * 1.06, p[1] * 1.06) for p in outer], outer, 0.8)
+    return [("self", merge(face, rim))]
+
+
+@role("sign_star", (0.55, 4, 0.55), covers=True, smooth=30)
+def sign_star():
+    # a six-pointed star (the part is its upright bar: the star reaches past it either side)
+    pts = []
+    for k in range(6):
+        a = math.radians(90 + 60 * k)
+        b0, b1 = a - math.radians(30), a + math.radians(30)
+        tip = (2.0 * math.cos(a), 2.0 * math.sin(a))
+        pts.append(prism([(0.82 * math.cos(b0), 0.82 * math.sin(b0)), tip, (0.82 * math.cos(b1), 0.82 * math.sin(b1))], -0.25, 0.25))
+    hexagon = prism([(0.95 * math.cos(math.radians(60 * k)), 0.95 * math.sin(math.radians(60 * k))) for k in range(6)], -0.32, 0.32)
+    boss = at(blob(0.7, 0.7, 0.5, 0.8, 0.8, 10, 6), 0, 0, -0.3)
+    return [("self", merge(hexagon, boss, *pts))]
+
+
+@role("sign_sun", (2.4, 2.4, 2.4), covers=True, smooth=40)
+def sign_sun():
+    # a sun: a domed disc and eight rays, straight and wavy by turns
+    disc = merge(cyl(1.2, 0.5, axis="z", seg=24), at(blob(1.9, 1.9, 0.7, 0.8, 0.8, 16, 8), 0, 0, -0.25))
+    rays = []
+    for k in range(8):
+        a = math.radians(45 * k)
+        ln = 2.55 if k % 2 == 0 else 2.2
+        b0, b1 = a - math.radians(9), a + math.radians(9)
+        tri = [(1.15 * math.cos(b0), 1.15 * math.sin(b0)), (ln * math.cos(a), ln * math.sin(a)), (1.15 * math.cos(b1), 1.15 * math.sin(b1))]
+        rays.append(prism(tri, -0.18, 0.18))
+    return [("self", merge(disc, *rays))]
+
+
+@role("bell_great", (5, 6, 6), covers=True, smooth=45)
+def bell_great():
+    # a great bell hung mouth down (the part is a cylinder, X up): flared lip, waist, shoulder,
+    # a domed head and the crown it hangs by; two raised bands round it
+    shell = lathe_at([(-2.5, 3.05), (-2.3, 3.1), (-2.05, 2.85), (-1.2, 2.45), (0.4, 2.25), (1.8, 2.25), (2.6, 2.05), (3.3, 1.55), (3.8, 0.8), (4.0, 0.1)], 24)
+    inside = lathe_at([(-2.45, 2.75), (-1.5, 2.2), (1.2, 1.9), (2.6, 1.3)], 20)
+    bands = merge(ring(2.33, 0.1, 0, 0.9, 0, seg=24, sides=4), ring(2.3, 0.1, 0, 1.6, 0, seg=24, sides=4), ring(2.9, 0.09, 0, -2.0, 0, seg=24, sides=4))
+    crown = merge(ring(0.6, 0.18, 0, 4.55, 0, axis="z", seg=12, sides=5), ring(0.6, 0.18, 0, 4.55, 0, axis="x", seg=12, sides=5))
+    return [("self", xup(merge(shell, crown))), ("dark", xup(inside), "mouth"), ("trim", xup(bands), "bands")]
+
+
+@role("obelisk", (5, 26, 5), smooth=25)
+def obelisk():
+    # a black obelisk: a stepped foot, a shaft narrowing to a pyramid, silver lines cut down it
+    foot = merge(box(5.0, 1.0, 5.0, 0, -12.5, 0, r=0.06), box(4.4, 0.8, 4.4, 0, -11.6, 0, r=0.06))
+    shaft = loft([[[3.6 / 2 * sx, -11.2, 3.6 / 2 * sz] for (sx, sz) in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                  [[2.5 / 2 * sx, 10.6, 2.5 / 2 * sz] for (sx, sz) in ((-1, -1), (1, -1), (1, 1), (-1, 1))]], True, False)
+    tip = loft([[[2.5 / 2 * sx, 10.6, 2.5 / 2 * sz] for (sx, sz) in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                [[0.05 * sx, 13.0, 0.05 * sz] for (sx, sz) in ((-1, -1), (1, -1), (1, 1), (-1, 1))]], False, True)
+    lines = []
+    for k in range(4):
+        face = merge(box(0.22, 17.0, 0.1, 0, -1.4, -1.55), box(1.6, 0.22, 0.1, 0, 6.6, -1.3), box(1.4, 0.22, 0.1, 0, -9.6, -1.75))
+        lines.append(rot(face, "y", 90 * k))
+    return [("self", merge(foot, shaft, tip)), ("trim", merge(*lines), "inlay")]
+
+
+@role("ring_seal", (0.3, 12, 12), covers=True, smooth=30)
+def ring_seal():
+    # a silver ring set on its side (the part is a cylinder, its X the ring's axis): a flat band, a
+    # raised rim on each edge and a notch every eighth of the way round
+    band = lathe_at([(-0.15, 5.4), (-0.15, 6.0), (0.15, 6.0), (0.15, 5.4)], 32)
+    rims = merge(ring(5.95, 0.07, 0, 0.13, 0, seg=32, sides=4), ring(5.95, 0.07, 0, -0.13, 0, seg=32, sides=4))
+    notches = merge(*[at(box(0.5, 0.4, 0.5), 5.7 * math.cos(a), 0, 5.7 * math.sin(a)) for a in [math.pi * k / 4 for k in range(8)]])
+    return [("self", xaxis(merge(band, rims, notches)))]
+
+
+@role("stair_tread", (16, 0.3, 0.8), smooth=30)
+def stair_tread():
+    # a stone step's nosing on a stair's slope: a rounded front edge, worn low in the middle
+    prof = [(-0.4, -0.15), (0.4, -0.15), (0.4, 0.1), (0.2, 0.15), (-0.25, 0.15), (-0.4, 0.05)]
+    n = 12
+    rows = []
+    for i in range(n + 1):
+        x = -8 + 16 * i / n
+        wear = 0.06 * math.cos(math.pi * x / 16) ** 2
+        rows.append([[x, y - (wear if y > 0 else 0.0), z] for (z, y) in prof])
+    return [("self", loft(rows, True, True, True))]

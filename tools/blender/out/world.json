@@ -4730,6 +4730,288 @@
    ],
    "tris": 192
   },
+  "scorch_mark": {
+   "pieces": [
+    [
+     "scorch_mark",
+     "self",
+     [
+      0.0,
+      0.0245,
+      0.0371
+     ],
+     [
+      1.0,
+      1.1274,
+      1.2038
+     ]
+    ]
+   ],
+   "covers": false,
+   "keep": false,
+   "ref": [
+    0.1,
+    10.0,
+    9.0
+   ],
+   "tris": 376
+  },
+  "lamp_stump": {
+   "pieces": [
+    [
+     "lamp_stump",
+     "self",
+     [
+      0.0,
+      0.0086,
+      0.0
+     ],
+     [
+      2.0667,
+      1.0171,
+      2.0149
+     ]
+    ],
+    [
+     "lamp_stump__bolts",
+     "iron",
+     [
+      0.0,
+      -0.425,
+      0.0
+     ],
+     [
+      1.3647,
+      0.0375,
+      1.3334
+     ]
+    ],
+    [
+     "lamp_stump__wires",
+     "black",
+     [
+      0.2093,
+      0.4086,
+      0.0934
+     ],
+     [
+      1.703,
+      0.2628,
+      1.2774
+     ]
+    ]
+   ],
+   "covers": false,
+   "keep": false,
+   "ref": [
+    0.6,
+    3.2,
+    0.6
+   ],
+   "tris": 424
+  },
+  "lamp_fallen": {
+   "pieces": [
+    [
+     "lamp_fallen",
+     "self",
+     [
+      0.0,
+      -0.0544,
+      -0.0125
+     ],
+     [
+      1.36,
+      1.4687,
+      1.025
+     ]
+    ],
+    [
+     "lamp_fallen__bracket",
+     "iron",
+     [
+      0.0,
+      0.77,
+      0.4462
+     ],
+     [
+      0.36,
+      1.54,
+      0.0615
+     ]
+    ]
+   ],
+   "covers": false,
+   "keep": false,
+   "ref": [
+    0.5,
+    0.5,
+    13.0
+   ],
+   "tris": 440
+  },
+  "car_wreck": {
+   "pieces": [
+    [
+     "car_wreck",
+     "self",
+     [
+      0.0023,
+      0.2774,
+      -0.0011
+     ],
+     [
+      0.9891,
+      1.5468,
+      1.0094
+     ]
+    ],
+    [
+     "car_wreck__glass",
+     "window",
+     [
+      0.0036,
+      0.7283,
+      0.0622
+     ],
+     [
+      0.852,
+      0.5846,
+      0.487
+     ]
+    ],
+    [
+     "car_wreck__bumpers",
+     "iron",
+     [
+      0.0111,
+      -0.25,
+      0.0
+     ],
+     [
+      0.9597,
+      0.8539,
+      1.0385
+     ]
+    ],
+    [
+     "car_wreck__lamps",
+     "unlit",
+     [
+      0.0,
+      0.0455,
+      -0.4962
+     ],
+     [
+      0.8594,
+      0.1818,
+      0.0154
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    6.4,
+    2.2,
+    13.0
+   ],
+   "tris": 1572
+  },
+  "tape_barrier": {
+   "pieces": [
+    [
+     "tape_barrier",
+     "self",
+     [
+      0.0,
+      -0.9,
+      0.0
+     ],
+     [
+      2.0,
+      2.8,
+      1.0
+     ]
+    ],
+    [
+     "tape_barrier__chevrons",
+     "black",
+     [
+      0.0,
+      -0.9855,
+      0.0
+     ],
+     [
+      2.25,
+      2.849,
+      0.9668
+     ]
+    ]
+   ],
+   "covers": false,
+   "keep": false,
+   "ref": [
+    0.08,
+    0.5,
+    48.0
+   ],
+   "tris": 868
+  },
+  "shutter_roll": {
+   "pieces": [
+    [
+     "shutter_roll",
+     "self",
+     [
+      0.0,
+      -0.0122,
+      0.0571
+     ],
+     [
+      0.9375,
+      0.9195,
+      0.4571
+     ]
+    ],
+    [
+     "shutter_roll__frame",
+     "trim",
+     [
+      0.0,
+      0.0061,
+      0.2857
+     ],
+     [
+      1.0312,
+      1.0366,
+      2.0
+     ]
+    ],
+    [
+     "shutter_roll__handle",
+     "iron",
+     [
+      0.0,
+      -0.4512,
+      -0.4714
+     ],
+     [
+      0.1406,
+      0.0146,
+      0.7714
+     ]
+    ]
+   ],
+   "covers": false,
+   "keep": false,
+   "ref": [
+    6.4,
+    8.2,
+    0.35
+   ],
+   "tris": 504
+  },
   "arch_stone": {
    "pieces": [
     [
@@ -5209,7 +5491,7 @@
      ]
     ]
    ],
-   "covers": false,
+   "covers": true,
    "keep": false,
    "ref": [
     0.8,
@@ -9088,6 +9370,270 @@
    ],
    "tris": 684
   },
+  "lamp_bowl": {
+   "pieces": [
+    [
+     "lamp_bowl",
+     "self",
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      1.0,
+      1.0
+     ]
+    ],
+    [
+     "lamp_bowl__beads",
+     "trim",
+     [
+      0.46,
+      0.0,
+      0.0
+     ],
+     [
+      0.18,
+      1.025,
+      1.0194
+     ]
+    ]
+   ],
+   "covers": false,
+   "keep": false,
+   "ref": [
+    1.0,
+    4.8,
+    4.8
+   ],
+   "tris": 1016
+  },
+  "sign_moon": {
+   "pieces": [
+    [
+     "sign_moon",
+     "self",
+     [
+      -0.0764,
+      0.0,
+      0.0
+     ],
+     [
+      0.9024,
+      1.0595,
+      1.0
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    3.2,
+    3.2,
+    0.8
+   ],
+   "tris": 400
+  },
+  "sign_star": {
+   "pieces": [
+    [
+     "sign_star",
+     "self",
+     [
+      0.0,
+      0.0,
+      -0.2001
+     ],
+     [
+      6.2984,
+      1.0,
+      1.5639
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    0.55,
+    4.0,
+    0.55
+   ],
+   "tris": 168
+  },
+  "sign_sun": {
+   "pieces": [
+    [
+     "sign_sun",
+     "self",
+     [
+      0.0,
+      0.0,
+      -0.0729
+     ],
+     [
+      2.125,
+      2.125,
+      0.3542
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    2.4,
+    2.4,
+    2.4
+   ],
+   "tris": 384
+  },
+  "bell_great": {
+   "pieces": [
+    [
+     "bell_great",
+     "self",
+     [
+      0.283,
+      0.0,
+      0.0
+     ],
+     [
+      1.566,
+      1.0333,
+      1.0333
+     ]
+    ],
+    [
+     "bell_great__mouth",
+     "dark",
+     [
+      0.015,
+      0.0,
+      0.0
+     ],
+     [
+      1.01,
+      0.9167,
+      0.9167
+     ]
+    ],
+    [
+     "bell_great__bands",
+     "trim",
+     [
+      -0.039,
+      0.0,
+      0.0
+     ],
+     [
+      0.758,
+      0.9967,
+      0.9967
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    5.0,
+    6.0,
+    6.0
+   ],
+   "tris": 1456
+  },
+  "obelisk": {
+   "pieces": [
+    [
+     "obelisk",
+     "self",
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      1.0,
+      1.0
+     ]
+    ],
+    [
+     "obelisk__inlay",
+     "trim",
+     [
+      0.0,
+      -0.0538,
+      0.0
+     ],
+     [
+      0.72,
+      0.6538,
+      0.72
+     ]
+    ]
+   ],
+   "covers": false,
+   "keep": false,
+   "ref": [
+    5.0,
+    26.0,
+    5.0
+   ],
+   "tris": 384
+  },
+  "ring_seal": {
+   "pieces": [
+    [
+     "ring_seal",
+     "self",
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.3333,
+      1.0033,
+      1.0033
+     ]
+    ]
+   ],
+   "covers": true,
+   "keep": false,
+   "ref": [
+    0.3,
+    12.0,
+    12.0
+   ],
+   "tris": 864
+  },
+  "stair_tread": {
+   "pieces": [
+    [
+     "stair_tread",
+     "self",
+     [
+      0.0,
+      0.0,
+      0.0
+     ],
+     [
+      1.0,
+      1.0,
+      1.0
+     ]
+    ]
+   ],
+   "covers": false,
+   "keep": false,
+   "ref": [
+    16.0,
+    0.3,
+    0.8
+   ],
+   "tris": 156
+  },
   "traffic_signal_red": {
    "pieces": [
     [
@@ -10524,6 +11070,66 @@
    "tris": 24,
    "verts": 48
   },
+  "scorch_mark": {
+   "tris": 376,
+   "verts": 386
+  },
+  "lamp_stump": {
+   "tris": 258,
+   "verts": 359
+  },
+  "lamp_stump__bolts": {
+   "tris": 96,
+   "verts": 152
+  },
+  "lamp_stump__wires": {
+   "tris": 70,
+   "verts": 126
+  },
+  "lamp_fallen": {
+   "tris": 416,
+   "verts": 492
+  },
+  "lamp_fallen__bracket": {
+   "tris": 24,
+   "verts": 48
+  },
+  "car_wreck": {
+   "tris": 852,
+   "verts": 684
+  },
+  "car_wreck__glass": {
+   "tris": 288,
+   "verts": 239
+  },
+  "car_wreck__bumpers": {
+   "tris": 216,
+   "verts": 192
+  },
+  "car_wreck__lamps": {
+   "tris": 216,
+   "verts": 192
+  },
+  "tape_barrier": {
+   "tris": 388,
+   "verts": 400
+  },
+  "tape_barrier__chevrons": {
+   "tris": 480,
+   "verts": 960
+  },
+  "shutter_roll": {
+   "tris": 228,
+   "verts": 456
+  },
+  "shutter_roll__frame": {
+   "tris": 240,
+   "verts": 240
+  },
+  "shutter_roll__handle": {
+   "tris": 36,
+   "verts": 72
+  },
   "arch_stone": {
    "tris": 1896,
    "verts": 1812
@@ -11295,9 +11901,57 @@
   "toy_block__letters": {
    "tris": 144,
    "verts": 288
+  },
+  "lamp_bowl": {
+   "tris": 440,
+   "verts": 330
+  },
+  "lamp_bowl__beads": {
+   "tris": 576,
+   "verts": 992
+  },
+  "sign_moon": {
+   "tris": 400,
+   "verts": 440
+  },
+  "sign_star": {
+   "tris": 168,
+   "verts": 259
+  },
+  "sign_sun": {
+   "tris": 384,
+   "verts": 424
+  },
+  "bell_great": {
+   "tris": 720,
+   "verts": 674
+  },
+  "bell_great__mouth": {
+   "tris": 160,
+   "verts": 140
+  },
+  "bell_great__bands": {
+   "tris": 576,
+   "verts": 688
+  },
+  "obelisk": {
+   "tris": 240,
+   "verts": 234
+  },
+  "obelisk__inlay": {
+   "tris": 144,
+   "verts": 288
+  },
+  "ring_seal": {
+   "tris": 864,
+   "verts": 960
+  },
+  "stair_tread": {
+   "tris": 156,
+   "verts": 157
   }
  },
- "total_tris": 147766,
+ "total_tris": 156778,
  "largest": [
   [
    "facade_brick__host_pale",

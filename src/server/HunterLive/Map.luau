@@ -2292,6 +2292,18 @@ local function tween(p: BasePart, t: number, goal: any): boolean
 		TS:Create(p, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), goal):Play()
 	end))
 end
+-- a shutter as it hangs once it's down: the world kit's roller shutter (Hunter/WorldKit, laid on
+-- by each client with the kit). The one that rolls is a plain part: a world mesh is laid where its
+-- part stands, so the shutter that's down is put in its place when it has rolled.
+local function shutterDown(shop: any, at: Vector3, size: Vector3): BasePart
+	local p = deco({ Name = "Shutter", Size = size, CFrame = CFrame.new(at), Color = Color3.fromRGB(150, 156, 164), Material = Enum.Material.Metal }, shop.model)
+	p:SetAttribute("Shutter", true)
+	if not shop.ns then
+		p:SetAttribute("WorldTurn", 90)
+	end
+	p:SetAttribute("WorldRole", "shutter_roll")
+	return p
+end
 function Map.closeShops(id: any, pos: Vector3, radius: number): number
 	local list = {}
 	for _, shop in Map.shops do
@@ -2312,17 +2324,25 @@ function Map.closeShops(id: any, pos: Vector3, radius: number): number
 		else
 			local size = if shop.ns then V(6.4, 8.2, 0.35) else V(0.35, 8.2, 6.4)
 			local at = shop.door + shop.dir * 0.45 + V(0, 4.1, 0)
-			local p = deco({ Name = "Shutter", Size = size, CFrame = CFrame.new(at), Color = Color3.fromRGB(150, 156, 164), Material = Enum.Material.Metal }, shop.model)
-			p:SetAttribute("Shutter", true)
-			-- (it rolls down from the top of the door)
+			-- (it rolls down from the top of the door, then the shutter that's down takes its place)
 			local start = if shop.ns then V(6.4, 0.3, 0.35) else V(0.35, 0.3, 6.4)
-			p.Size = start
-			p.CFrame = CFrame.new(at + V(0, 3.95, 0))
-			if not tween(p, 1.4, { Size = size, CFrame = CFrame.new(at) }) then
-				p.Size = size
-				p.CFrame = CFrame.new(at)
+			local p = deco({ Name = "Shutter", Size = start, CFrame = CFrame.new(at + V(0, 3.95, 0)), Color = Color3.fromRGB(150, 156, 164), Material = Enum.Material.Metal }, shop.model)
+			p:SetAttribute("Shutter", true)
+			local s = { part = p, holders = { [id] = true } }
+			shutters[shop] = s
+			local function settle()
+				if shutters[shop] == s and s.part == p and p.Parent then
+					s.part = shutterDown(shop, at, size)
+					p:Destroy()
+				end
 			end
-			shutters[shop] = { part = p, holders = { [id] = true } }
+			if tween(p, 1.4, { Size = size, CFrame = CFrame.new(at) }) then
+				if not pcall(task.delay, 1.45, settle) then
+					settle()
+				end
+			else
+				settle()
+			end
 			n += 1
 		end
 	end
@@ -2337,6 +2357,13 @@ function Map.openShops(id: any): number
 				shutters[shop] = nil
 				n += 1
 				local p = s.part
+				if p:GetAttribute("WorldRole") then
+					-- (the shutter that's down goes; a plain one rolls up in its place)
+					local was = p
+					p = deco({ Name = "Shutter", Size = was.Size, CFrame = was.CFrame, Color = was.Color, Material = was.Material }, was.Parent)
+					p:SetAttribute("Shutter", true)
+					was:Destroy()
+				end
 				local up = p.CFrame.Position + V(0, p.Size.Y / 2 - 0.15, 0)
 				if tween(p, 1.2, { Size = if shop.ns then V(6.4, 0.3, 0.35) else V(0.35, 0.3, 6.4), CFrame = CFrame.new(up) }) then
 					task.delay(1.3, function()

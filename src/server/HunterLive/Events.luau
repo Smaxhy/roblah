@@ -1111,7 +1111,10 @@ function Events.install(L: any): any
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		for k, v in props do
-			if k ~= "CastShadow" then
+			if k == "WorldRole" or k == "WorldCover" then
+				-- (what the world kit draws it as: Hunter/WorldKit, on each client that has the kit)
+				p:SetAttribute(k, v)
+			elseif k ~= "CastShadow" then
 				(p :: any)[k] = v
 			end
 		end
@@ -1176,7 +1179,7 @@ function Events.install(L: any): any
 			for k = 1, 4 do
 				local sz = Vector3.new(rng:NextNumber(1.6, 3.6), rng:NextNumber(0.8, 2), rng:NextNumber(1.4, 3.2))
 				local off = Vector3.new(rng:NextNumber(-2.4, 2.4), sz.Y * 0.35 + (if k == 4 then 0.9 else 0), rng:NextNumber(-2.4, 2.4))
-				wpart(w, g, { Name = "Rubble", Size = sz, CFrame = CFrame.new(c + off) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, math.pi), rng:NextNumber(-0.5, 0.5)), Color = GREYS[rng:NextInteger(1, #GREYS)], Material = STONE[rng:NextInteger(1, #STONE)], CastShadow = true })
+				wpart(w, g, { Name = "Rubble", WorldRole = "rubble_chunk", Size = sz, CFrame = CFrame.new(c + off) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, math.pi), rng:NextNumber(-0.5, 0.5)), Color = GREYS[rng:NextInteger(1, #GREYS)], Material = STONE[rng:NextInteger(1, #STONE)], CastShadow = true })
 			end
 		end
 		-- scorch marks on the street
@@ -1184,7 +1187,7 @@ function Events.install(L: any): any
 			local c = spot(0, 22)
 			local g = group("scorch", c)
 			local d = rng:NextNumber(7, 13)
-			wpart(w, g, { Name = "Scorch", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, d, d * rng:NextNumber(0.75, 1)), CFrame = CFrame.new(c + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(90)), Color = Color3.fromRGB(28, 24, 22), Material = Enum.Material.Slate, Transparency = 0.12 })
+			wpart(w, g, { Name = "Scorch", WorldRole = "scorch_mark", Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.1, d, d * rng:NextNumber(0.75, 1)), CFrame = CFrame.new(c + Vector3.new(0, 0.06, 0)) * CFrame.Angles(0, rng:NextNumber(0, math.pi), math.rad(90)), Color = Color3.fromRGB(28, 24, 22), Material = Enum.Material.Slate, Transparency = 0.12 })
 		end
 		-- lamp posts snapped off: the stump, the pole lying across the road, its lamp beside it
 		for _ = 1, rng:NextInteger(W.lamps[1], W.lamps[2]) do
@@ -1192,10 +1195,11 @@ function Events.install(L: any): any
 			local g = group("lamp", c)
 			local yaw = rng:NextNumber(0, math.pi * 2)
 			local dir = Vector3.new(math.cos(yaw), 0, math.sin(yaw))
-			wpart(w, g, { Name = "LampStump", Size = Vector3.new(0.6, 3.2, 0.6), CFrame = CFrame.new(c + Vector3.new(0, 1.6, 0)) * CFrame.Angles(0.12, 0, 0.1), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal })
+			wpart(w, g, { Name = "LampStump", WorldRole = "lamp_stump", Size = Vector3.new(0.6, 3.2, 0.6), CFrame = CFrame.new(c + Vector3.new(0, 1.6, 0)) * CFrame.Angles(0.12, 0, 0.1), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal })
 			local mid = c + dir * 8 + Vector3.new(0, 0.3, 0)
-			wpart(w, g, { Name = "LampPole", Size = Vector3.new(0.5, 0.5, 13), CFrame = CFrame.new(mid) * CFrame.Angles(0, -yaw + math.pi / 2, 0) * CFrame.Angles(0.04, 0, 0), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal, CastShadow = true })
-			wpart(w, g, { Name = "LampHead", Size = Vector3.new(1.4, 0.4, 2), CFrame = CFrame.new(c + dir * 15.2 + Vector3.new(0, 0.3, 0)) * CFrame.Angles(0, yaw, 0.4), Color = Color3.fromRGB(70, 70, 66), Material = Enum.Material.Glass })
+			wpart(w, g, { Name = "LampPole", WorldRole = "lamp_fallen", Size = Vector3.new(0.5, 0.5, 13), CFrame = CFrame.new(mid) * CFrame.Angles(0, -yaw + math.pi / 2, 0) * CFrame.Angles(0.04, 0, 0), Color = Color3.fromRGB(40, 42, 46), Material = Enum.Material.Metal, CastShadow = true })
+			-- (its lamp lying on its side: the kit's lamp head, dark)
+			wpart(w, g, { Name = "LampHead", WorldRole = "lamp_head", Size = Vector3.new(1.4, 2, 1.4), CFrame = CFrame.new(c + dir * 15.2 + Vector3.new(0, 0.7, 0)) * CFrame.Angles(0, yaw, 0.4) * CFrame.Angles(math.rad(90), 0, 0), Color = Color3.fromRGB(70, 70, 66), Material = Enum.Material.Glass })
 		end
 		-- a wrecked car or two: on its side on the rubble, its glass gone dark, a wheel off
 		for _ = 1, rng:NextInteger(W.cars[1], W.cars[2]) do
@@ -1203,10 +1207,11 @@ function Events.install(L: any): any
 			local g = group("car", c)
 			local yaw = rng:NextNumber(0, math.pi * 2)
 			local base = CFrame.new(c) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, math.rad(rng:NextNumber(10, 24)))
-			local body = wpart(w, g, { Name = "WreckBody", Size = Vector3.new(6.4, 2.2, 13), CFrame = base * CFrame.new(0, 1.9, 0), Color = Color3.fromHSV(rng:NextNumber(), 0.25, 0.28), Material = Enum.Material.CorrodedMetal, CastShadow = true })
-			wpart(w, g, { Name = "WreckCabin", Size = Vector3.new(5.6, 1.2, 6.4), CFrame = base * CFrame.new(0, 3.5, 0.8) * CFrame.Angles(0.08, 0, 0), Color = Color3.fromRGB(30, 34, 40), Material = Enum.Material.Glass, Transparency = 0.25 })
-			wpart(w, g, { Name = "WreckHood", Size = Vector3.new(6, 0.3, 3.6), CFrame = base * CFrame.new(0, 3.2, -5) * CFrame.Angles(math.rad(-24), 0, 0), Color = body.Color, Material = Enum.Material.CorrodedMetal })
-			wpart(w, g, { Name = "WreckWheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.4, 2.4), CFrame = CFrame.new(c + Vector3.new(rng:NextNumber(5, 7), 0.5, rng:NextNumber(-3, 3))) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(20, 20, 22), Material = Enum.Material.SmoothPlastic })
+			-- (the kit's wrecked car draws its body, its cabin and its bonnet: those two are WorldCover)
+			local body = wpart(w, g, { Name = "WreckBody", WorldRole = "car_wreck", Size = Vector3.new(6.4, 2.2, 13), CFrame = base * CFrame.new(0, 1.9, 0), Color = Color3.fromHSV(rng:NextNumber(), 0.25, 0.28), Material = Enum.Material.CorrodedMetal, CastShadow = true })
+			wpart(w, g, { Name = "WreckCabin", WorldCover = true, Size = Vector3.new(5.6, 1.2, 6.4), CFrame = base * CFrame.new(0, 3.5, 0.8) * CFrame.Angles(0.08, 0, 0), Color = Color3.fromRGB(30, 34, 40), Material = Enum.Material.Glass, Transparency = 0.25 })
+			wpart(w, g, { Name = "WreckHood", WorldCover = true, Size = Vector3.new(6, 0.3, 3.6), CFrame = base * CFrame.new(0, 3.2, -5) * CFrame.Angles(math.rad(-24), 0, 0), Color = body.Color, Material = Enum.Material.CorrodedMetal })
+			wpart(w, g, { Name = "WreckWheel", WorldRole = "wheel", Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 2.4, 2.4), CFrame = CFrame.new(c + Vector3.new(rng:NextNumber(5, 7), 0.5, rng:NextNumber(-3, 3))) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(20, 20, 22), Material = Enum.Material.SmoothPlastic })
 			pcall(function()
 				local smoke = Instance.new("Smoke")
 				smoke.Color = Color3.fromRGB(70, 70, 72)
@@ -1225,14 +1230,14 @@ function Events.install(L: any): any
 				local a = k * math.pi / 2 + math.pi / 4
 				local p = at + Vector3.new(math.cos(a) * R, 0, math.sin(a) * R)
 				table.insert(corners, p)
-				wpart(w, g, { Name = "TapePost", Size = Vector3.new(0.5, 3.4, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 1.7, 0)), Color = Color3.fromRGB(236, 120, 40), Material = Enum.Material.SmoothPlastic })
+				wpart(w, g, { Name = "TapePost", WorldRole = "cordon_post", Size = Vector3.new(0.5, 3.4, 0.5), CFrame = CFrame.new(p + Vector3.new(0, 1.7, 0)), Color = Color3.fromRGB(236, 120, 40), Material = Enum.Material.SmoothPlastic })
 			end
 			for k = 1, 4 do
 				local a, b = corners[k], corners[k % 4 + 1]
 				local mid = (a + b) / 2 + Vector3.new(0, 3, 0)
 				local along = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
 				local yaw = math.atan2(along.X, along.Z)
-				wpart(w, g, { Name = "Tape", Size = Vector3.new(0.08, 0.5, along.Magnitude), CFrame = CFrame.new(mid) * CFrame.Angles(0, yaw, 0), Color = Color3.fromRGB(246, 204, 40), Material = Enum.Material.SmoothPlastic })
+				wpart(w, g, { Name = "Tape", WorldRole = "tape_barrier", Size = Vector3.new(0.08, 0.5, along.Magnitude), CFrame = CFrame.new(mid) * CFrame.Angles(0, yaw, 0), Color = Color3.fromRGB(246, 204, 40), Material = Enum.Material.SmoothPlastic })
 			end
 		end
 		table.insert(E.wrecks, w)

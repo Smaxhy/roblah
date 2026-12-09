@@ -76,10 +76,15 @@ MeshLibrary.ROLES = {
 	-- cloth with bones: it swings (client/ClothPhysics, SmartBone-compatible)
 	"cape_skinned", "scarf_skinned",
 	-- the third set: monster families (Hunter/Monsters asks for them with MeshRole)
-	"head_elf", "head_dwarf", "beard", "head_insect", "mandible", "antenna", "thorax_insect", "abdomen_insect",
+	"head_elf", "beard", "head_insect", "mandible", "antenna", "thorax_insect", "abdomen_insect",
 	"pincer", "stinger", "skull", "ribcage", "bone_limb", "tentacle", "shell_dome",
 	"wing_feather_r", "wing_feather_l", "wing_insect_r", "wing_insect_l", "fin", "maw", "mane", "hoof_leg",
 	"claw_hand", "trunk_bark", "leaf_crown", "root_leg", "flame_core", "crystal_cluster", "head_demon", "head_beast_maned",
+	-- (the newer families' own: a sporefolk's cap and the gills under it, a wasp's wings, sting and
+	-- banded gaster, a shellback's shell, a gremlin's ears and grin, a dwarf's braid; and a ring on
+	-- its side, a boss's halo or collar: Hunter/BossLooks)
+	"cap_fungal", "gills_fungal", "wing_wasp_r", "wing_wasp_l", "sting_wasp", "abdomen_wasp", "shell_tortoise",
+	"ear_gremlin_r", "ear_gremlin_l", "teeth_gremlin", "braid_dwarf", "ring_x",
 	-- the fourth set: R6 characters (Hunter/R6Rig): the body on its torso, arms and legs (the head is
 	-- the round Roblox head, and there are no hands), the kit-only hips, shoes and boots
 	"body_torso", "body_arm_r", "body_arm_l", "body_leg_r", "body_leg_l", "body_hips",
@@ -638,11 +643,16 @@ local CREATURE_NAMES: { [string]: string | (BasePart, Vector3, string) -> string
 	Pelvis = "pelvis", SegLeg = "leg_insect", Shin = "leg_insect", TalonLeg = "leg_insect", BatLeg = "leg_insect",
 	DrakeLeg = "leg_quad", HindLeg = "leg_quad", FrontLeg = "leg_quad", RiderLeg = "leg", Waist = "segment",
 	Pronotum = "shell_dome", Barding = "armor_plate", Wisp = "wisp",
+	-- (a dwarf's braids, hanging: plaited)
+	Braid = function(_, s)
+		return if longest(s) == "y" then "braid_dwarf" else nil
+	end,
 	-- what it wears (the rig's clothes' meshes, where the piece has their shape)
 	Bracer = "bracer", Greave = "tube_plate", FurBoot = "tube", Tasset = "plate", Gorget = "collar", Kilt = "skirt_pleat",
 	Hem = "band_flare", Mantle = "mantle", Rib = "band_cord", Belt = "band", Necklace = "band_cord", Beads = "band_cord",
 	Band = "band", Circlet = "band", HelmRim = "band", Sash = "band_wide",
 }
+MeshLibrary.CREATURE_NAMES = CREATURE_NAMES
 -- (a mimic's chest and its lid; a toad's or a cockatrice's body; a fire elemental's tongues)
 local GAIT_NAMES: { [string]: { [string]: string } } = {
 	hop = { Chest = "chest_box", Lid = "chest_lid", Tongue = "tongue", Body = "body_quad" },
