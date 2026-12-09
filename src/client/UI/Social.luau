@@ -116,7 +116,7 @@ function Social.rankings(ctx, layer: Instance, startBoard: string?)
 				BackgroundTransparency = 1,
 				Position = UDim2.new(0, 44, 0, 7),
 				Size = UDim2.new(1, -150, 0, 20),
-				Text = string.upper(Format.escape(e.name or "?")) .. (if e.you then "  (YOU)" else ""),
+				Text = string.upper(Format.escape(e.name or "?")) .. (if e.you then " (YOU)" else ""),
 				FontFace = F.displayMed,
 				TextSize = 15,
 				TextColor3 = nameColor,
@@ -347,7 +347,7 @@ function Social.store(ctx, layer: Instance)
 				Kit.corner(18), Kit.stroke(w[4], 1, 0.3), Kit.padding(0, 14, 0, 40),
 			})
 			emblem(pill, w[1], 24, UDim2.new(0, -32, 0.5, 0), Vector2.new(0, 0.5), w[4])
-			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. '  <font color="#' .. w[4]:ToHex() .. '" size="20">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
+			new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, RichText = true, Text = w[2] .. ' <font color="#' .. w[4]:ToHex() .. '" size="20">' .. Format.number(w[3]) .. "</font>", FontFace = F.display, TextSize = 12, TextColor3 = C.sub, ZIndex = 4, Parent = pill })
 		end
 		-- have a code?
 		local codeRow = new("Frame", { Name = "CodeRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 3, ZIndex = 3, Parent = hero })
@@ -357,7 +357,7 @@ function Social.store(ctx, layer: Instance)
 			BorderSizePixel = 0,
 			Size = UDim2.new(1, -128, 1, 0),
 			Text = "",
-			PlaceholderText = "Have a code? Type it here",
+			PlaceholderText = "Type a code",
 			PlaceholderColor3 = C.faint,
 			ClearTextOnFocus = false,
 			FontFace = F.mono,
@@ -422,13 +422,14 @@ function Social.store(ctx, layer: Instance)
 			end })
 			b.Parent = aisles
 			emblem(b, if name == "Featured" then "misc.star" elseif name == "Everything" then "tab.store" else (ICON_BY_TIER[name] or "tab.store"), 22, UDim2.new(0.5, 0, 0, 7), Vector2.new(0.5, 0), if on then C.ink else GOLD)
-			Kit.caps({ Text = name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 16), ZIndex = 4, Parent = b })
+			-- (a short word on the button: "All" for everything; a long aisle name takes two lines)
+			Kit.caps({ Text = if name == "Everything" then "All" else name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 30), ZIndex = 4, Parent = b })
 		end
 
 		-- the promise, up front
 		local promise = new("Frame", { Name = "Promise", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = -1, ZIndex = 2, Parent = content }, { Kit.corner(4), Kit.padding(10, 12, 10, 12), Kit.stroke(C.strange, 1, 0.3) })
 		Kit.text({
-			Text = if looks then Format.color("LOOKS ONLY.  ", C.strange) .. Format.escape(note or "Nothing here changes your odds, your money or your score.") else Format.color("HOW IT WORKS.  ", C.strange) .. Format.escape(note or ""),
+			Text = if looks then Format.color("LOOKS ONLY: ", C.strange) .. Format.escape(note or "Nothing here changes your odds, your money or your score.") else Format.color("HOW IT WORKS: ", C.strange) .. Format.escape(note or ""),
 			FontFace = F.uiMedium,
 			TextSize = 13,
 			TextColor3 = C.sub,
@@ -531,7 +532,7 @@ function Social.store(ctx, layer: Instance)
 			end
 			-- paid random items show their odds before you buy
 			if item.random and item.odds then
-				Kit.text({ Text = Format.color("ODDS  ", C.strange) .. Format.escape(item.odds), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 4, ZIndex = 3, Parent = body })
+				Kit.text({ Text = Format.color("ODDS: ", C.strange) .. Format.escape(item.odds), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 4, ZIndex = 3, Parent = body })
 			end
 			if item.reason then
 				Kit.text({ Text = Format.escape(item.reason), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.faint, LayoutOrder = 5, ZIndex = 3, Parent = body })
@@ -542,7 +543,7 @@ function Social.store(ctx, layer: Instance)
 					name = "Buy",
 					text = if inLunacy
 						then (if item.affordable == false then string.format("Need %d %s", item.lunacy or 0, premium) else string.format("%d %s", item.lunacy or 0, premium))
-						else string.format("R$ %d%s", item.price or 0, if item.test then "  (test)" else ""),
+						else string.format("R$ %d%s", item.price or 0, if item.test then " (test)" else ""),
 					style = if inLunacy and item.affordable == false then "secondary" else "primary",
 					size = UDim2.new(0, if big then 220 else 170, 0, if big then 44 else 36),
 					order = 6,
@@ -671,7 +672,7 @@ function Social.duels(ctx, layer: Instance)
 		for i, t in targets do
 			Sheets.personCard(ctx, content, i + 1, {
 				appearance = t.appearance,
-				title = Format.escape(t.name) .. (if t.rough then Format.color("  BLOOD DUEL", C.crimsonHi) else ""),
+				title = Format.escape(t.name) .. (if t.rough then Format.color("  ·  BLOOD DUEL", C.crimsonHi) else ""),
 				lines = { if t.character then Format.escape(t.character) else "Between lives", if t.blocked then Format.color(Format.escape(t.blocked), C.faint) else nil },
 				accent = if t.rough then C.crimson else C.accent,
 				dim = t.blocked ~= nil,
@@ -761,7 +762,7 @@ function Social.crew(ctx, layer: Instance)
 				local readyTogether = crew.together and crew.together.ready and crew.together.ready[tostring(m.userId)]
 				Sheets.personCard(ctx, content, nextOrder(), {
 					appearance = character and character.appearance,
-					title = Format.escape(m.name) .. (if m.leader then Format.color("  " .. string.upper(capW), C.accent) else "") .. (if m.ready then Format.color("  READY", C.good) else "") .. (if readyTogether then Format.color("  CHARACTER MADE", C.strange) else ""),
+					title = Format.escape(m.name) .. (if m.leader then Format.color("  ·  " .. string.upper(capW), C.accent) else "") .. (if m.ready then Format.color("  ·  READY", C.good) else "") .. (if readyTogether then Format.color("  ·  CHARACTER MADE", C.strange) else ""),
 					lines = { if character then Format.escape(string.format("%s %s, %d", character.first, character.last, character.age)) else "Between lives" },
 					accent = if m.leader then C.accent else C.strange,
 					extra = if crew.captain and not m.leader then function(column)
@@ -871,7 +872,7 @@ function Social.crew(ctx, layer: Instance)
 					if ex.crewMax >= #crew.members then
 						any = true
 						Sheets.row(content, nextOrder(), {
-							title = Format.escape(ex.name) .. Format.color("  " .. string.upper(ex.kind), C.faint),
+							title = Format.escape(ex.name) .. Format.color("  ·  " .. string.upper(ex.kind), C.faint),
 							desc = Format.escape(ex.desc),
 							meta = if ex.enabled then string.format("%s of up to %d  ·  tap to propose", Theme.word("Crew", "Crew"), ex.crewMax) else (ex.reason or "Not available"),
 							metaColor = if ex.enabled then C.accent else C.faint,
@@ -907,7 +908,7 @@ function Social.crew(ctx, layer: Instance)
 			end
 			for _, p in state.players or {} do
 				Sheets.row(content, nextOrder(), {
-					title = Format.escape(p.name) .. (if p.inCrew then Format.color("  in a " .. crewW, C.faint) else ""),
+					title = Format.escape(p.name) .. (if p.inCrew then Format.color("  ·  in a " .. crewW, C.faint) else ""),
 					meta = "Tap to invite",
 					onClick = function()
 						ctx.actions.crewCall("crewInvite", { userId = p.userId }, refresh)
@@ -978,7 +979,7 @@ function Social.goals(ctx, layer: Instance)
 				Sheets.sectionTitle(content, "Side quests", 20)
 			end
 			Sheets.row(content, 21, {
-				title = Format.escape(q.name) .. Format.color(string.format("   %d/%d", q.step, q.steps), C.strange),
+				title = Format.escape(q.name) .. Format.color(string.format("  ·  %d/%d", q.step, q.steps), C.strange),
 				desc = Format.escape(q.stepText or ""),
 				meta = if q.hint then Format.escape(q.hint) else "",
 				accent = C.strange,

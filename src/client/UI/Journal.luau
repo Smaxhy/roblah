@@ -134,16 +134,46 @@ function Journal.chip(parent: Instance, text: string, color: Color3, order: numb
 	return chip
 end
 -- a reward line as a chip: its kind's word in its color, then what it is
-function Journal.rewardChip(parent: Instance, line: any, order: number): TextLabel
+function Journal.rewardChip(parent: Instance, line: any, order: number): Frame
 	local k = KIND[line.kind] or { word = string.upper(line.kind or "?"), color = C.sub }
 	local color = if line.kind == "relic" then rgb(line.color, k.color) else k.color
+	local edge = if line.missing then C.crimsonHi else color
 	-- (the chip's word says what kind it is: "Title: ", "Relic: " and the like go)
 	local what = string.gsub(line.text or "", "^[%a%-]+[%a ]*: ", "", 1)
-	local text = string.format('<font color="%s"><b>%s</b></font>  %s', hex(color), k.word, what)
 	if line.pending then
-		text ..= '  <font color="#9aa6c0">(catalog pending)</font>'
+		what ..= ' <font color="#9aa6c0">(catalog pending)</font>'
 	end
-	return Journal.chip(parent, text, if line.missing then C.crimsonHi else color, order)
+	-- its kind's word, then what it is: two labels with room between them
+	local chip = new("Frame", {
+		Name = "Chip",
+		BackgroundColor3 = C.panelLo,
+		BackgroundTransparency = 0.05,
+		Size = UDim2.new(0, 0, 0, 22),
+		AutomaticSize = Enum.AutomaticSize.X,
+		LayoutOrder = order or 0,
+		Parent = parent,
+	}, {
+		Kit.corner(6),
+		Kit.padding(0, 8, 0, 8),
+		Kit.stroke(edge, 1, 0.5),
+		new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
+	})
+	for i, words in { "<b>" .. k.word .. "</b>", what } do
+		new("TextLabel", {
+			Name = if i == 1 then "Kind" else "What",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = words,
+			RichText = true,
+			FontFace = F.uiMedium,
+			TextSize = 12,
+			TextColor3 = if i == 1 then color else edge,
+			LayoutOrder = i,
+			Parent = chip,
+		})
+	end
+	return chip
 end
 -- a row of chips that wraps
 function Journal.chipRow(parent: Instance, order: number, name: string?): Frame
@@ -428,7 +458,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		cont.ZIndex = Z + 3
 		scrim.Activated:Connect(dismiss)
 		-- (pressed on the card's top corner, clear of the words under it on a narrow card)
-		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -40, 0, -28) })
+		local stamp = Kit.stamp(card, "CLAIMED", GOLD, { Position = UDim2.new(1, -76, 0, -22) })
 		stamp.ZIndex = Z + 4
 		local scale = new("UIScale", { Scale = 0.7, Parent = card })
 		Kit.tween(scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -471,18 +501,23 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 
 	-- ── a quest's card ──
 	local function goalLine(parent: Instance, g: any, order: number, color: Color3)
-		local f = new("Frame", { Name = "Goal", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = order, Parent = parent })
+		-- (a long goal wraps onto a second line, its bar under it)
+		local f = new("Frame", { Name = "Goal", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, Parent = parent }, {
+			new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }),
+		})
+		local top = new("Frame", { Name = "Top", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, Parent = f })
 		new("TextLabel", {
 			Name = "Label",
 			BackgroundTransparency = 1,
-			Size = UDim2.new(1, -70, 0, 18),
+			Size = UDim2.new(1, -74, 0, 18),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			Text = (if g.met then "✓  " else "") .. (g.label or ""),
-			TextTruncate = Enum.TextTruncate.AtEnd,
+			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			FontFace = F.uiMedium,
 			TextSize = 13,
 			TextColor3 = if g.met then STATE.done.color else C.text,
-			Parent = f,
+			Parent = top,
 		})
 		new("TextLabel", {
 			Name = "Count",
@@ -495,9 +530,9 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			FontFace = F.uiBold,
 			TextSize = 13,
 			TextColor3 = if g.met then STATE.done.color else C.sub,
-			Parent = f,
+			Parent = top,
 		})
-		HunterUi.bar(f, { value = (g.have or 0) / math.max(1, g.need or 1), color = if g.met then STATE.done.color else color, height = 6, position = UDim2.fromOffset(0, 21), size = UDim2.new(1, 0, 0, 6) })
+		HunterUi.bar(f, { value = (g.have or 0) / math.max(1, g.need or 1), color = if g.met then STATE.done.color else color, height = 6, order = 2, size = UDim2.new(1, 0, 0, 6) })
 	end
 
 	local function questCard(r: any)
@@ -618,7 +653,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local strip = HunterUi.row(body, nextOrder(), INK, nil)
 		Kit.padding(10, 12, 10, 12).Parent = strip
 		new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = strip })
-		Kit.text({ Name = "Progress", Text = string.format('<b>%d</b> of %d quests done in this life   <font color="%s">%d ready</font>   %d in progress', counts.done or 0, counts.total or 0, hex(GOLD), counts.ready or 0, counts.active or 0), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, Parent = strip })
+		Kit.text({ Name = "Progress", Text = string.format('<b>%d</b> of %d quests done in this life  ·  <font color="%s">%d ready</font>  ·  %d in progress', counts.done or 0, counts.total or 0, hex(GOLD), counts.ready or 0, counts.active or 0), FontFace = F.uiMedium, TextSize = 14, TextColor3 = C.text, LayoutOrder = 1, Parent = strip })
 		HunterUi.bar(strip, { value = (counts.done or 0) / math.max(1, counts.total or 1), color = INK, height = 8, order = 2 })
 		-- the arcs in this tab: a filter
 		local arcs, seen = {}, {}
@@ -690,7 +725,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			local list = groups[g[1]]
 			if #list > 0 then
 				any = true
-				heading(string.format("%s   %d", g[2], #list), STATE[g[1]].color)
+				heading(string.format("%s (%d)", g[2], #list), STATE[g[1]].color)
 				local limit = if g[1] == "done" and not showDone then 6 else #list
 				for i, r in list do
 					if i > limit then
@@ -775,7 +810,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		-- the collection book at a glance
 		local bk = lg.book
 		if bk then
-			heading(string.format("THE COLLECTION BOOK   %d%%", bk.pct or 0), INK)
+			heading(string.format("THE COLLECTION BOOK · %d%%", bk.pct or 0), INK)
 			local grid = new("Frame", { Name = "BookGlance", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = body }, {
 				new("UIGridLayout", { CellSize = UDim2.new(if narrow then 0.5 else 0.25, -6, 0, 44), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
@@ -862,7 +897,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 	end
 	local function tabText(word: string, kind: string): string
 		local n = readyIn(kind)
-		return if n > 0 then string.format("%s  %d", word, n) else word
+		return if n > 0 then string.format("%s (%d)", word, n) else word
 	end
 	if journal then
 		m.tab("main", tabText("MAIN", "main"), function()

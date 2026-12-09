@@ -230,7 +230,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		badge.Parent = stage
 		Kit.raise(badge, 3)
 		if lot.odd then
-			new("TextLabel", { Name = "Odd", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 8), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(176, 150, 255), Text = "UNUSUAL READING", TextColor3 = C.panelLo, FontFace = F.display, TextSize = 10, ZIndex = 3, Parent = stage }, { Kit.corner(4), Kit.padding(0, 6, 0, 6) })
+			new("TextLabel", { Name = "Odd", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 8), Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(176, 150, 255), Text = "UNUSUAL READING", TextColor3 = C.panelLo, FontFace = F.display, TextSize = 11, ZIndex = 3, Parent = stage }, { Kit.corner(4), Kit.padding(0, 6, 0, 6) })
 		end
 		-- the countdown, along the diorama's foot
 		local leftText
@@ -265,12 +265,12 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		local pips = new("Frame", { Name = "Risk", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, LayoutOrder = 2, Parent = facts }, {
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center }),
 		})
-		new("TextLabel", { Name = "RiskWord", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "RISK ", FontFace = F.display, TextSize = 10, TextColor3 = C.faint, LayoutOrder = 0, Parent = pips })
+		new("TextLabel", { Name = "RiskWord", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = "RISK", FontFace = F.display, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 0, Parent = pips }, { Kit.padding(0, 3, 0, 0) })
 		for i = 1, 5 do
 			local on = i <= (lot.risk or 1)
 			new("Frame", { Name = "Pip", BackgroundColor3 = if on then riskC else C.panelLo, Size = UDim2.fromOffset(12, 12), LayoutOrder = i, Parent = pips }, { Kit.corner(3), Kit.stroke(riskC, 1, if on then 0.2 else 0.7) })
 		end
-		new("TextLabel", { Name = "RiskName", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = " " .. string.upper(tostring(lot.riskName or "")), FontFace = F.display, TextSize = 10, TextColor3 = riskC, LayoutOrder = 6, Parent = pips })
+		new("TextLabel", { Name = "RiskName", BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 20), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(tostring(lot.riskName or "")), FontFace = F.display, TextSize = 11, TextColor3 = riskC, LayoutOrder = 6, Parent = pips }, { Kit.padding(0, 0, 0, 3) })
 
 		-- the bid bar: the reserve, the top bid, the likely yield along one line
 		local y1 = (lot.yield and lot.yield[1]) or 0
@@ -278,15 +278,15 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		local price = lot.price or 0
 		local reserve = lot.reserve or 0
 		local top = math.max(y2, price, reserve, 1) * 1.1
-		local barWrap = new("Frame", { Name = "BidBar", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), LayoutOrder = 3, Parent = words })
-		local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, Position = UDim2.fromOffset(0, 14), Size = UDim2.new(1, 0, 0, 12), Parent = barWrap }, { Kit.corner(6) })
+		local barWrap = new("Frame", { Name = "BidBar", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 47), LayoutOrder = 3, Parent = words })
+		local track = new("Frame", { Name = "Track", BackgroundColor3 = C.panelLo, Position = UDim2.fromOffset(0, 16), Size = UDim2.new(1, 0, 0, 12), Parent = barWrap }, { Kit.corner(6) })
 		-- (the yield's stretch, green: a bid under it should pay)
 		new("Frame", { Name = "Yield", BackgroundColor3 = GuildUi.GREEN, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.fromScale(y1 / top, 0), Size = UDim2.fromScale(math.max(0.01, (y2 - y1) / top), 1), ZIndex = 2, Parent = track }, { Kit.corner(6) })
 		local filled = math.clamp(math.max(price, if lot.holder then price else 0) / top, 0, 1)
 		new("Frame", { Name = "Fill", BackgroundColor3 = if lot.mine then GOLD else MOODS.steady, BorderSizePixel = 0, Size = UDim2.fromScale(filled, 1), ZIndex = 3, Parent = track }, { Kit.corner(6) })
 		new("Frame", { Name = "Reserve", AnchorPoint = Vector2.new(0.5, 0), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.new(reserve / top, 0, 0, -3), Size = UDim2.fromOffset(2, 18), ZIndex = 4, Parent = track })
-		new("TextLabel", { Name = "YieldWord", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 12), Text = string.format("LIKELY YIELD %s–%s M", num(y1), num(y2)), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 10, TextColor3 = GuildUi.GREEN, Parent = barWrap })
-		new("TextLabel", { Name = "ReserveWord", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 12), Text = string.format("RESERVE %s", num(reserve)), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = C.faint, Parent = barWrap })
+		new("TextLabel", { Name = "YieldWord", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 14), Text = string.format(if narrow then "YIELD %s–%s M" else "LIKELY YIELD %s–%s M", num(y1), num(y2)), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 11, TextColor3 = GuildUi.GREEN, Parent = barWrap })
+		new("TextLabel", { Name = "ReserveWord", BackgroundTransparency = 1, Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 14), Text = string.format("RESERVE %s", num(reserve)), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 11, TextColor3 = C.faint, Parent = barWrap })
 		-- the top bid
 		local topText
 		if closed then
@@ -296,7 +296,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		else
 			topText = string.format("NO BIDS YET · opens at %s million won", num(lot.reserve))
 		end
-		new("TextLabel", { Name = "Top", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 29), Size = UDim2.new(1, 0, 0, 15), Text = topText, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 13, TextColor3 = if lot.mine or lot.won then GOLD else C.text, Parent = barWrap })
+		new("TextLabel", { Name = "Top", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 15), Text = topText, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 13, TextColor3 = if lot.mine or lot.won then GOLD else C.text, Parent = barWrap })
 
 		-- the guilds bidding, as their crests
 		if #(lot.bidders or {}) > 0 then
@@ -308,7 +308,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 			for i, b in lot.bidders do
 				local moodC = MOODS[b.mood or "steady"] or C.sub
 				-- (a phone: two across the card's width, so a guild's name and mood aren't cut short)
-				local chipF = new("Frame", { Name = "Bidder", BackgroundColor3 = C.panelLo, Size = if narrow then UDim2.new(0.5, -3, 0, 40) else UDim2.fromOffset(132, 40), LayoutOrder = i, Parent = row }, {
+				local chipF = new("Frame", { Name = "Bidder", BackgroundColor3 = C.panelLo, Size = if narrow then UDim2.new(0.5, -3, 0, 40) else UDim2.fromOffset(160, 40), LayoutOrder = i, Parent = row }, {
 					Kit.corner(8),
 					Kit.stroke(if b.holds then GOLD else moodC, if b.holds then 1.5 else 1, if b.holds then 0.05 else 0.5),
 				})
@@ -325,7 +325,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 				elseif b.rival then
 					mood ..= " · RIVAL"
 				end
-				new("TextLabel", { Name = "Mood", BackgroundTransparency = 1, Position = UDim2.fromOffset(40, 21), Size = UDim2.new(1, -44, 0, 13), Text = mood, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 10, TextColor3 = if b.holds then GOLD else moodC, Parent = chipF })
+				new("TextLabel", { Name = "Mood", BackgroundTransparency = 1, Position = UDim2.fromOffset(40, 20), Size = UDim2.new(1, -44, 0, 15), Text = mood, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 11, TextColor3 = if b.holds then GOLD else moodC, Parent = chipF })
 			end
 		end
 		if #(lot.bids or {}) > 0 then

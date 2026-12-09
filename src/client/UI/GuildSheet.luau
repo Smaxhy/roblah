@@ -179,7 +179,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		Kit.text({ Text = if g.strike then "✓ On the strike list: your guild's Gates alert you with access." else "Not on the strike list yet: reach Strike Team, or earn favour (ask for a place on it).", FontFace = F.uiMedium, TextSize = 12, TextColor3 = if g.strike then GuildUi.GREEN else GuildUi.AMBER, LayoutOrder = 2, Parent = info })
 		for i, b in { { "FAVOUR", g.favour or 0, color }, { "LOYALTY", g.loyalty or 0, Color3.fromRGB(122, 214, 150) } } do
 			local line = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2 + i, Parent = info })
-			Kit.caps({ Text = b[1], Size = UDim2.new(0, 70, 1, 0), TextSize = 10, Parent = line })
+			Kit.caps({ Text = b[1], Size = UDim2.new(0, 70, 1, 0), TextSize = 11, Parent = line })
 			HunterUi.bar(line, { value = b[2] / 100, color = b[3], height = 8, size = UDim2.new(1, -110, 0, 8), position = UDim2.new(0, 72, 0.5, -4) })
 			new("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, 0), Size = UDim2.new(0, 34, 1, 0), Text = tostring(b[2]), TextXAlignment = Enum.TextXAlignment.Right, FontFace = F.display, TextSize = 12, TextColor3 = C.text, Parent = line })
 		end
@@ -352,9 +352,10 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		elseif g.known and #g.known > 0 then
 			line = string.format("%d you know", #g.known)
 		end
-		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, cs + 30), Size = UDim2.new(1, -8, 0, 13), Text = string.upper(line), TextScaled = true, FontFace = F.display, TextColor3 = if g.mine then color elseif g.known and #g.known > 0 then GuildUi.GREEN else C.faint, Parent = t }, { new("UITextSizeConstraint", { MaxTextSize = 10 }) })
+		-- (its city at a size you can read, on two lines when it needs them)
+		new("TextLabel", { Name = "Line", BackgroundTransparency = 1, Position = UDim2.new(0, 4, 0, cs + 31), Size = UDim2.new(1, -8, 0, 24), Text = string.upper(line), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, FontFace = F.display, TextSize = 11, TextColor3 = if g.mine then color elseif g.known and #g.known > 0 then GuildUi.GREEN else C.faint, Parent = t })
 		if (g.sRanks or 0) > 0 then
-			new("TextLabel", { Name = "SRank", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Theme.rankColors[6], Text = if g.sRanks == 1 then "S" else tostring(g.sRanks) .. "×S", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 10, Parent = t }, { Kit.corner(4), Kit.padding(0, 4, 0, 4) })
+			new("TextLabel", { Name = "SRank", AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Theme.rankColors[6], Text = if g.sRanks == 1 then "S" else tostring(g.sRanks) .. "×S", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 11, Parent = t }, { Kit.corner(4), Kit.padding(0, 4, 0, 4) })
 		end
 		return t
 	end
@@ -404,7 +405,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end)
 		local W = math.min(guiW * 0.94, 980) - 48
 		local cellW = math.floor((W - (cols - 1) * 8) / cols)
-		local cellH = if narrow then 104 else 120
+		local cellH = if narrow then 114 else 124
 		local order = 10
 		local shown = 0
 		for _, t in TIERS do
@@ -462,7 +463,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				cr.Position = UDim2.fromOffset(6, 6)
 				cr.Parent = b
 				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(52, 8), Size = UDim2.new(1, -58, 0, 18), Text = tostring(rg.short), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiBold, TextSize = 13, TextColor3 = C.text, Parent = b })
-				new("TextLabel", { Name = "Tier", BackgroundTransparency = 1, Position = UDim2.fromOffset(52, 27), Size = UDim2.new(1, -58, 0, 14), Text = string.upper(tostring(rg.tierName)) .. " · " .. LETTERS[math.clamp(rg.grade or 1, 1, 6)], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = TIER_COLORS[rg.tier] or C.sub, Parent = b })
+				new("TextLabel", { Name = "Tier", BackgroundTransparency = 1, Position = UDim2.fromOffset(52, 27), Size = UDim2.new(1, -58, 0, 14), Text = string.upper(tostring(rg.tierName)) .. " · " .. LETTERS[math.clamp(rg.grade or 1, 1, 6)], TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 11, TextColor3 = TIER_COLORS[rg.tier] or C.sub, Parent = b })
 				Motion.attach(b :: any, { sound = "confirm" })
 				b.Activated:Connect(function()
 					Motion.run(b, function()
@@ -527,19 +528,21 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		new("TextLabel", { Name = "Motto", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), RichText = true, Text = mottoLine, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.serif or F.uiMedium, TextSize = 13, TextColor3 = Color3.fromRGB(230, 232, 240), LayoutOrder = 3, Parent = hw })
 		if (g.sRanks or 0) > 0 then
-			new("TextLabel", { Name = "SRanks", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), Text = if g.sRanks == 1 then "ONE OF THE FEW GUILDS WITH AN S-RANK HUNTER" else string.format("%d S-RANK HUNTERS ON ITS BOOKS", g.sRanks), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 10, TextColor3 = Color3.fromRGB(255, 206, 110), LayoutOrder = 4, Parent = hw })
+			new("TextLabel", { Name = "SRanks", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = if g.sRanks == 1 then "ONE OF THE FEW GUILDS WITH AN S-RANK HUNTER" else string.format("%d S-RANK HUNTERS ON ITS BOOKS", g.sRanks), TextXAlignment = Enum.TextXAlignment.Left, FontFace = F.display, TextSize = 11, TextColor3 = Color3.fromRGB(255, 206, 110), LayoutOrder = 4, Parent = hw })
 		end
 		-- its master (their figure) and officers, beside its reputation
 		section("Who runs it", po())
 		local leaders = new("Frame", { Name = "Leaders", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = po(), Parent = body })
-		local pw = if narrow then 104 else 132
-		local ph = if narrow then 150 else 176
+		local pw = if narrow then 116 else 132
+		local ph = if narrow then 156 else 176
 		local fig = new("Frame", { Name = "Master", BackgroundColor3 = C.panelLo, Size = UDim2.fromOffset(pw, ph), Parent = leaders }, { Kit.corner(10), Kit.stroke(color, 1, 0.45) })
 		local master = g.master or {}
 		-- (head to feet, the way every named person is drawn: GuildUi.masterLook, GuildUi.figure)
 		GuildUi.figure(fig, GuildUi.masterLook(st.id and st or id, master), { name = "MasterPortrait", size = UDim2.new(1, -8, 1, -44), aspect = (pw - 8) / (ph - 44), position = UDim2.fromOffset(4, 4), zIndex = 2, cornerRadius = 8 })
-		new("TextLabel", { Name = "MasterName", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -20), Size = UDim2.new(1, -12, 0, 16), Text = tostring(master.name or "?"), TextScaled = true, FontFace = F.uiBold, TextColor3 = C.text, Parent = fig }, { new("UITextSizeConstraint", { MaxTextSize = 13 }) })
-		new("TextLabel", { Name = "MasterRole", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -6), Size = UDim2.new(1, -12, 0, 13), Text = string.format("MASTER · %s-RANK", LETTERS[math.clamp(master.rank or 1, 1, 6)]), TextScaled = true, FontFace = F.display, TextColor3 = Theme.rankColor(master.rank or 1), Parent = fig }, { new("UITextSizeConstraint", { MaxTextSize = 10 }) })
+		-- (their name and rank under the figure, at a size you can read: a long name wraps)
+		local caption = new("Frame", { Name = "Caption", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 6, 1, -5), Size = UDim2.new(1, -12, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 3, Parent = fig }, { Kit.list(2) })
+		new("TextLabel", { Name = "MasterName", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, Text = tostring(master.name or "?"), FontFace = F.uiBold, TextSize = 12, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 3, Parent = caption })
+		new("TextLabel", { Name = "MasterRole", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 13), Text = string.format("MASTER · %s-RANK", LETTERS[math.clamp(master.rank or 1, 1, 6)]), FontFace = F.display, TextSize = 11, TextColor3 = Theme.rankColor(master.rank or 1), LayoutOrder = 2, ZIndex = 3, Parent = caption })
 		local side = new("Frame", { Name = "Side", BackgroundTransparency = 1, Position = UDim2.fromOffset(pw + 12, 0), Size = UDim2.new(1, -(pw + 12), 0, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = leaders }, { Kit.list(6) })
 		local repBox = new("Frame", { Name = "Reputation", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 92), LayoutOrder = 1, Parent = side }, { Kit.corner(8), Kit.padding(8, 12, 8, 12) })
 		GuildUi.trend(repBox, g.trend, color:Lerp(Color3.new(1, 1, 1), 0.15), UDim2.fromScale(1, 1), { labels = true, short = narrow })
@@ -547,11 +550,12 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			if i > 3 then
 				break
 			end
-			local r = new("Frame", { Name = "Officer", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 1 + i, Parent = side }, { Kit.corner(6) })
+			-- (the name and the role wrap, and the row grows: nothing is cut)
+			local r = new("Frame", { Name = "Officer", BackgroundColor3 = C.panelHi, Size = UDim2.new(1, 0, 0, 30), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1 + i, Parent = side }, { Kit.corner(6), new("UIPadding", { PaddingBottom = UDim.new(0, 7) }) })
 			local rb = HunterUi.rankBadge(off.rank or 1, 22)
 			rb.Position = UDim2.fromOffset(6, 4)
 			rb.Parent = r
-			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(34, 0), Size = UDim2.new(1, -40, 1, 0), RichText = true, Text = string.format('%s  <font color="#9aa6c0">· %s</font>', tostring(off.name), tostring(off.role or "Officer")), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, Parent = r })
+			new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(34, 7), Size = UDim2.new(1, -40, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, RichText = true, Text = string.format('%s <font color="#9aa6c0">· %s</font>', tostring(off.name), tostring(off.role or "Officer")), TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, Parent = r })
 		end
 		-- the people you know there
 		section(string.format("People you know there · %d", #(g.known or {})), po())

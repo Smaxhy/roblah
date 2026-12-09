@@ -134,23 +134,29 @@ function Arsenal.tile(parent: Instance, item: any, order: number, opts: any): Fr
 	-- (v0.20) an enchanted weapon's enchants, as chips in their colours
 	local enchants = if okCard and WeaponCard then WeaponCard.enchantsOf(item.id) else {}
 	if #enchants > 0 then
-		local chips = WeaponCard.chips(tile, enchants, { order = 2, size = UDim2.new(1, 0, 0, 16), textSize = 10 })
+		local chips = WeaponCard.chips(tile, enchants, { order = 2, size = UDim2.new(1, 0, 0, 18), textSize = 11 })
 		if chips then
 			chips.ZIndex = 3
 		end
 	end
+	-- (buffs) a weapon's own buff: its mark, its name in gold, its one line
+	local buff = if okCard and WeaponCard then WeaponCard.buffOf(item.id) else nil
+	if buff then
+		WeaponCard.buffLine(tile, buff, { order = 3, zIndex = 3 })
+	end
 	-- (fixed-height text areas, so every tile in a grid lines up and nothing spills)
-	if item.effect and item.effect ~= "" then
-		Kit.text({ Text = Format.escape(item.effect), FontFace = F.uiMedium, TextSize = 12, TextColor3 = if opts.dim then C.faint else C.accentHi, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 44), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
+	local effect = if buff then WeaponCard.withoutBuff(item.effect, buff) else item.effect
+	if effect and effect ~= "" then
+		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 12, TextColor3 = if opts.dim then C.faint else C.accentHi, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 44), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 4, ZIndex = 3, Parent = tile })
 	end
 	if opts.big and item.desc and item.desc ~= "" and #enchants == 0 then
-		Kit.text({ Text = Format.escape(item.desc), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 30), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 4, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = Format.escape(item.desc), FontFace = F.serifItalic, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 30), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 5, ZIndex = 3, Parent = tile })
 	end
 	if opts.note then
-		Kit.text({ Text = opts.note, FontFace = F.displayMed, TextSize = 12, TextColor3 = opts.noteColor or C.faint, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 5, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = opts.note, FontFace = F.displayMed, TextSize = 12, TextColor3 = opts.noteColor or C.faint, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 6, ZIndex = 3, Parent = tile })
 	end
 	if opts.buttons and #opts.buttons > 0 then
-		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 6, ZIndex = 3, Parent = tile }, {
+		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 7, ZIndex = 3, Parent = tile }, {
 			Kit.list(8, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right),
 		})
 		for i, b in opts.buttons do
@@ -316,7 +322,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 	if #past > 0 then
 		table.sort(past)
 		Kit.text({
-			Text = Format.color("LIMITS BROKEN  ", C.strange) .. table.concat(past, "   "),
+			Text = Format.color("LIMITS BROKEN", C.strange) .. "  ·  " .. table.concat(past, "  ·  "),
 			FontFace = F.displayMed,
 			TextSize = 13,
 			TextColor3 = C.text,
@@ -400,7 +406,7 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 		Kit.corner(6),
 		Kit.stroke(if item then r.color else C.stroke, 1, if item and not dim then 0.15 else 0.5),
 		Kit.padding(6, 8, 6, 8),
-		Kit.list(2),
+		Kit.list(4),
 	})
 	if item then
 		new("Frame", { BackgroundColor3 = r.color, BorderSizePixel = 0, Size = UDim2.new(1, 16, 0, 22), Position = UDim2.fromOffset(-8, -6), ZIndex = 2, Parent = new("Folder", { Name = "Glow", Parent = tile }) }, {
@@ -408,28 +414,30 @@ local function wearTile(parent: Instance, item: any?, slotName: string, order: n
 			new("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(1, 1) }), Rotation = 90 }),
 		})
 	end
+	-- (every line wraps and the tile grows: the rows of the grid stand as tall as their tallest)
 	Kit.caps({
 		Text = string.upper(slotName) .. (if item then "  ·  " .. (item.grade or "?") .. "  ·  " .. string.upper(r.name) else "  ·  EMPTY"),
-		Size = UDim2.new(1, 0, 0, 13),
-		TextSize = 10,
+		Size = UDim2.new(1, 0, 0, 14),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		TextWrapped = true,
+		TextSize = 11,
 		TextColor3 = if item then r.color else C.faint,
-		TextTruncate = Enum.TextTruncate.AtEnd,
 		LayoutOrder = 1,
 		ZIndex = 3,
 		Parent = tile,
 	})
 	if item then
-		Kit.text({ Text = Format.escape(item.name or "?"), FontFace = F.displayMed, TextSize = 14, TextColor3 = if dim then C.faint else C.text, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 17), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 2, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = Format.escape(item.name or "?"), FontFace = F.displayMed, TextSize = 14, TextColor3 = if dim then C.faint else C.text, Size = UDim2.new(1, 0, 0, 17), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 		local effect = item.effect or ""
 		if item.setName then
 			effect = item.setName .. ". " .. effect
 		end
-		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 11, TextColor3 = if dim then C.faint elseif item.synergyOn then C.strange else C.accentHi, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 40), TextWrapped = true, TextTruncate = Enum.TextTruncate.AtEnd, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = Format.escape(effect), FontFace = F.uiMedium, TextSize = 11, TextColor3 = if dim then C.faint elseif item.synergyOn then C.strange else C.accentHi, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, LayoutOrder = 3, ZIndex = 3, Parent = tile })
 	else
-		Kit.text({ Text = "Gates, chests, the Jeweller and quests.", FontFace = F.serifItalic, TextSize = 11, TextColor3 = C.faint, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 30), LayoutOrder = 2, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = "Gates, chests, the Jeweller and quests.", FontFace = F.serifItalic, TextSize = 11, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 2, ZIndex = 3, Parent = tile })
 	end
 	if note then
-		Kit.text({ Text = note, FontFace = F.displayMed, TextSize = 11, TextColor3 = noteColor or C.faint, AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, 0, 0, 14), TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, LayoutOrder = 4, ZIndex = 3, Parent = tile })
+		Kit.text({ Text = note, FontFace = F.displayMed, TextSize = 11, TextColor3 = noteColor or C.faint, Size = UDim2.new(1, 0, 0, 14), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 4, ZIndex = 3, Parent = tile })
 	end
 	if buttons and #buttons > 0 then
 		local row = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 24), LayoutOrder = 5, ZIndex = 3, Parent = tile }, {
@@ -451,6 +459,46 @@ local function wearColumns(content: Instance): number
 	return if w >= 760 then 4 elseif w >= 520 then 3 else 2
 end
 
+-- a grid of wear tiles whose rows grow to fit (a UIGridLayout's cells are one fixed height, so
+-- a long effect was cut off): add(i, tile) puts the tile in its row, and every tile of a row
+-- stands as tall as the row's tallest
+local function wearGrid(parent: Instance, order: number, columns: number, name: string): (Frame, (number, Frame) -> ())
+	local holder = new("Frame", { Name = name, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = 2, Parent = parent }, {
+		Kit.list(8),
+	})
+	local rows: { Frame } = {}
+	local width = UDim2.new(1 / columns, -math.ceil(8 * (columns - 1) / columns), 0, 0)
+	local function add(i: number, tile: Frame)
+		local at = math.ceil(i / columns)
+		local row = rows[at]
+		if not row then
+			-- (each tile stretched to the row's tallest; the size check below does it too where a
+			-- layout can't)
+			local layout = Kit.list(8, Enum.FillDirection.Horizontal)
+			pcall(function()
+				(layout :: any).ItemLineAlignment = Enum.ItemLineAlignment.Stretch
+			end)
+			row = new("Frame", { Name = "Row", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = at, ZIndex = 2, Parent = holder }, { layout })
+			rows[at] = row
+			local thisRow = row
+			Kit.onChange(thisRow, "AbsoluteSize", function()
+				local h = thisRow.AbsoluteSize.Y
+				for _, t in thisRow:GetChildren() do
+					local fit = t:FindFirstChild("RowHeight")
+					if fit and fit:IsA("UISizeConstraint") and math.abs(fit.MinSize.Y - h) > 0.5 and t:IsA("GuiObject") and t.AbsoluteSize.Y < h - 0.5 then
+						fit.MinSize = Vector2.new(0, h)
+					end
+				end
+			end)
+		end
+		tile.Size = width
+		tile.AutomaticSize = Enum.AutomaticSize.Y
+		new("UISizeConstraint", { Name = "RowHeight", Parent = tile })
+		tile.Parent = row
+	end
+	return holder, add
+end
+
 -- the gear page's WEARING section: the slots, the build's synergies, the sets you have pieces
 -- of, the wardrobe and where it all comes from (with the odds)
 function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextOrder: () -> number)
@@ -464,11 +512,10 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 	end
 	heading(content, string.format("Wearing  ·  %d of %d", worn, #W.slots), nextOrder(), C.accentHi)
 	if #(W.totals or {}) > 0 then
-		Kit.text({ Name = "WornTotals", Text = "All of it: " .. table.concat(W.totals, "   "), FontFace = F.displayMed, TextSize = 13, TextColor3 = C.good, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.text({ Name = "WornTotals", Text = "All of it: " .. table.concat(W.totals, "  ·  "), FontFace = F.displayMed, TextSize = 13, TextColor3 = C.good, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 	end
 	local cols = wearColumns(content)
-	local g = grid(content, nextOrder(), cols, 112)
-	g.Name = "WornSlots"
+	local g, addTile = wearGrid(content, nextOrder(), cols, "WornSlots")
 	for i, s in W.slots do
 		local buttons = nil
 		if s.item then
@@ -476,17 +523,17 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 				ctx.actions.wear("wearRemove", { slot = s.id }, refresh)
 			end } }
 		end
-		wearTile(g, s.item, s.name, i, buttons)
+		addTile(i, wearTile(g, s.item, s.name, i, buttons))
 	end
 	-- the archetype's synergies
 	for _, syn in W.synergies or {} do
-		Kit.text({ Text = Format.color(string.upper(Format.escape(syn.name)), C.strange) .. "  " .. Format.escape(syn.desc or ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		Kit.text({ Text = Format.color(string.upper(Format.escape(syn.name)), C.strange) .. "  ·  " .. Format.escape(syn.desc or ""), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.text, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 	end
 	-- the sets: worn and owned pieces, each bonus lit when it's on
 	if #(W.sets or {}) > 0 then
 		heading(content, "Wearable sets", nextOrder(), C.accentHi)
 		for _, st in W.sets do
-			local lines = { Format.color(string.upper(Format.escape(st.name)), if st.worn >= 2 then C.accentHi else C.sub) .. Format.color(string.format("   %d of %d worn%s", st.worn, st.of, if st.have > st.worn then string.format(" (%d owned)", st.have) else ""), C.faint) }
+			local lines = { Format.color(string.upper(Format.escape(st.name)), if st.worn >= 2 then C.accentHi else C.sub) .. Format.color(string.format("  ·  %d of %d worn%s", st.worn, st.of, if st.have > st.worn then string.format(" (%d owned)", st.have) else ""), C.faint) }
 			for _, t in st.tiers do
 				table.insert(lines, Format.color(string.format("%s %d pieces: ", if t.on then "●" else "○", t.n), if t.on then C.good else C.faint) .. Format.color(Format.escape(t.desc), if t.on then C.text else C.faint))
 			end
@@ -518,8 +565,7 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 			end
 			return (a.name or "") < (b.name or "")
 		end)
-		local wg = grid(content, nextOrder(), cols, 130)
-		wg.Name = "Wardrobe"
+		local wg, addWear = wearGrid(content, nextOrder(), cols, "Wardrobe")
 		for i, it in list do
 			local buttons = {
 				{ text = "Wear", style = "primary", enabled = it.canWear ~= false, onClick = function()
@@ -529,7 +575,7 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 					ctx.actions.wear("wearSell", { id = it.id }, refresh)
 				end },
 			}
-			wearTile(wg, it, it.kindName or it.kind or "", i, buttons, if it.canWear == false then (it.why or "Not yet") else nil, C.crimsonHi)
+			addWear(i, wearTile(wg, it, it.kindName or it.kind or "", i, buttons, if it.canWear == false then (it.why or "Not yet") else nil, C.crimsonHi))
 		end
 	end
 	-- the Jeweller, and where wearables come from
@@ -566,7 +612,7 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 			return order
 		end
 		Kit.text({
-			Text = Format.color(Format.number(life.money), C.money) .. "  " .. ctx.info.meta.currency .. Format.color("     new stock every year  ·  sells back at 35% of worth", C.faint),
+			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color("  ·  new stock every year  ·  sells back at 35% of worth", C.faint),
 			FontFace = F.displayMed,
 			TextSize = 15,
 			LayoutOrder = nextOrder(),
@@ -574,27 +620,26 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 			Parent = sheet.content,
 		})
 		Kit.text({ Text = "Worked pieces for Hunters: rings, chains, bands and mantles with a little mana set in each. Nothing here is for Robux, and a price is a price.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
-		local g = grid(sheet.content, nextOrder(), columnsFor(sheet.content), 150)
-		g.Name = "Stock"
+		local g, addStock = wearGrid(sheet.content, nextOrder(), columnsFor(sheet.content), "Stock")
 		for i, it in W.shop or {} do
 			local note, color
 			if not it.enabled and it.reason then
 				note, color = it.reason, C.faint
 			else
-				note = Format.number(it.price) .. " " .. ctx.info.meta.currency .. (if it.listPrice then "  (was " .. Format.number(it.listPrice) .. ")" else "")
+				note = Format.number(it.price) .. " " .. ctx.info.meta.currency .. (if it.listPrice then " (was " .. Format.number(it.listPrice) .. ")" else "")
 				color = C.money
 			end
 			if it.canWear == false and it.why then
 				note ..= "  ·  " .. it.why
 			end
-			wearTile(g, it, it.kindName or it.kind or "", i, if it.enabled then { { text = "Buy", style = "primary", onClick = function()
+			addStock(i, wearTile(g, it, it.kindName or it.kind or "", i, if it.enabled then { { text = "Buy", style = "primary", onClick = function()
 				ctx.actions.wear("wearBuy", { id = it.id }, function()
 					fill()
 					if after then
 						after()
 					end
 				end)
-			end } } else nil, note, color)
+			end } } else nil, note, color))
 		end
 		heading(sheet.content, "Where wearables come from", nextOrder(), C.faint)
 		Kit.text({ Text = Format.escape(table.concat(W.odds or {}, "\n")), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })
@@ -621,7 +666,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			return order
 		end
 		Kit.text({
-			Text = Format.color(Format.number(life.money), C.money) .. "  " .. ctx.info.meta.currency .. Format.color("     buying doesn't use an action  ·  what you replace goes in your stash", C.faint),
+			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color("  ·  buying doesn't use an action  ·  what you replace goes in your stash", C.faint),
 			FontFace = F.displayMed,
 			TextSize = 15,
 			LayoutOrder = nextOrder(),
@@ -682,7 +727,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			elseif not item.enabled and item.reason then
 				note, color = item.reason, C.faint
 			else
-				note = Format.number(item.price) .. " " .. ctx.info.meta.currency .. (if item.listPrice then Format.color("  (was " .. Format.number(item.listPrice) .. ")", C.faint) else "")
+				note = Format.number(item.price) .. " " .. ctx.info.meta.currency .. (if item.listPrice then Format.color(" (was " .. Format.number(item.listPrice) .. ")", C.faint) else "")
 				color = C.money
 			end
 			Arsenal.tile(g :: any, it, i, {

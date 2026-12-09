@@ -930,19 +930,29 @@ function ClashView.check(ctx, layer: Instance, clash)
 	local Z = 4
 	local scrim = Kit.scrim(layer, Z - 1)
 	Kit.tween(scrim, 0.15, { BackgroundTransparency = 0.5 })
+	-- (what it's against can be a long list of foes: it gets a second line, and the card grows
+	-- by that much, rather than being cut off; a guess from its letters when nothing's laid out)
+	local against = string.upper("against " .. tostring(clash.foe and clash.foe.name or "the odds"))
+	local layerW = Kit.measure(layer, "AbsoluteSize").X
+	local room = math.min(440, (if layerW > 1 then layerW else 360) - 32) - 66
+	local em = 0
+	for c in string.gmatch(against, utf8.charpattern) do
+		em += if c == " " then 0.3 elseif string.match(c, "[%u%d]") then 0.74 else 0.52
+	end
+	local dy = if em * 12 > room then 14 else 0
 	local card = Kit.panel({
 		Name = "Check",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.45),
-		Size = UDim2.new(1, -32, 0, 214),
+		Size = UDim2.new(1, -32, 0, 214 + dy),
 		AutomaticSize = Enum.AutomaticSize.None,
 		ClipsDescendants = true,
 		ZIndex = Z,
 		Parent = layer,
-	}, { new("UISizeConstraint", { MaxSize = Vector2.new(440, 214) }) }, color)
+	}, { new("UISizeConstraint", { MaxSize = Vector2.new(440, 214 + dy) }) }, color)
 
 	-- the head: the stat's mark on a tile of its color, what was tested, against what
-	local head = new("Frame", { Name = "Head", BackgroundColor3 = color, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), ZIndex = Z, Parent = card })
+	local head = new("Frame", { Name = "Head", BackgroundColor3 = color, BackgroundTransparency = 0.86, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52 + dy), ZIndex = Z, Parent = card })
 	local tile = new("Frame", { BackgroundColor3 = color, BackgroundTransparency = 0.7, BorderSizePixel = 0, Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(32, 32), ZIndex = Z, Parent = head }, { Kit.corner(6), Kit.stroke(color, 1, 0.3) })
 	local icon = Emblem.make("stat." .. tostring(clash.stat or ""), 20, color:Lerp(Color3.new(1, 1, 1), 0.4))
 	icon.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -950,14 +960,14 @@ function ClashView.check(ctx, layer: Instance, clash)
 	icon.ZIndex = Z + 1
 	icon.Parent = tile
 	Kit.caps({ Text = if clash.fight then "Fight  ·  " .. statName else statName .. " check", FontFace = F.display, TextSize = 19, TextColor3 = color:Lerp(Color3.new(1, 1, 1), 0.3), Position = UDim2.fromOffset(54, 8), Size = UDim2.new(1, -66, 0, 22), ZIndex = Z, Parent = head })
-	Kit.caps({ Text = "against " .. tostring(clash.foe and clash.foe.name or "the odds"), FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(54, 30), Size = UDim2.new(1, -66, 0, 16), TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = Z, Parent = head })
+	Kit.caps({ Text = against, FontFace = F.displayMed, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(54, 30), Size = UDim2.new(1, -66, 0, 16 + dy), TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, ZIndex = Z, Parent = head })
 
 	-- the two sides: coins over a total
 	local function side(right: boolean, label: string)
 		local col = new("Frame", {
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(if right then 1 else 0, 0),
-			Position = UDim2.new(if right then 1 else 0, if right then -14 else 14, 0, 60),
+			Position = UDim2.new(if right then 1 else 0, if right then -14 else 14, 0, 60 + dy),
 			Size = UDim2.new(0.5, -40, 0, 100),
 			ZIndex = Z,
 			Parent = card,
@@ -981,7 +991,7 @@ function ClashView.check(ctx, layer: Instance, clash)
 	end
 	local pCoins, pPower = side(false, "You")
 	local fCoins, fPower = side(true, "Against")
-	new("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 116), Size = UDim2.fromOffset(60, 30), Text = "VS", FontFace = F.display, TextSize = 14, TextColor3 = C.faint, ZIndex = Z, Parent = card })
+	new("TextLabel", { BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 116 + dy), Size = UDim2.fromOffset(60, 30), Text = "VS", FontFace = F.display, TextSize = 14, TextColor3 = C.faint, ZIndex = Z, Parent = card })
 
 	-- the band: how it went
 	local band = new("Frame", { Name = "Band", BackgroundColor3 = C.panelLo, BorderSizePixel = 0, AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 44), ZIndex = Z, Parent = card })

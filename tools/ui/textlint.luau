@@ -12,8 +12,8 @@
 	  truncated  TextTruncate cut it to "..."
 	  overlap    two texts' letters on top of each other (not a shadow copy of the same words)
 	  crowding   two texts' letters under 2 px apart, side by side or one over the other
-	  lines      a wrapped text's own lines touching or overlapping (LineHeight too small for
-	             the font's ascenders and descenders)
+	  lines      a wrapped text's own lines crossing by more than 1 px (LineHeight under 1, a big
+	             rich-text run); LineHeight 1 leaves about 0.06 em between lines and isn't one
 	  tiny       drawn under 11 px on a phone, 10 px on a PC (TextScaled's size, UIScale in)
 	  letters    a word built a letter at a time (single-letter labels in a row) with uneven
 	             room between the letters, letters on top of each other, or mixed sizes
