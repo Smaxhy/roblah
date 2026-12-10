@@ -676,6 +676,82 @@ part-built sets the fight scenes use), with your own R6 figure standing in it. T
 floor telegraphs, damage numbers and lock-on marker are parts in the world. `docs/GUI_RESEARCH.md`
 is what the HUD was designed from.
 
+The places are BitLeveling's own (`Games/BitLeveling/Places.luau`): a city street at dusk (shop
+signs, a convenience store's awning, a bus stop, delivery scooters), a back alley, an apartment's
+living room with the city in the window, a guild office after hours (desks, screens, a mana-crystal
+case), a Hunter training hall (mats, dummies, the mana-measuring pillar, a rank board), a rooftop
+with a water tank and laundry, the riverside park at dusk with a lit bridge, a subway platform, a
+Gate site behind a cordon (scaffolding, a crane, floodlights) and the Association's plaza (white
+stone, a fountain, flags, a big screen). Each `replaces` some of the 27 stock sets the kit made for
+the City (its Nest, a Wing's facility, the Great Lake...), so anything that names one, a card, a
+vignette, a boss's arena or a street fight, builds BitLeveling's place instead.
+`lune run tools/backdrop/scene -- --places all --pack BitLeveling --device banner` renders them.
+
+## The city behind the menus (client/BackdropSkyline)
+
+Behind the life-sim screens and the intro stands a live 3D city of BitLeveling's own: a modern,
+Seoul-like Hunter city, original (no real logos), built far from the origin on the client only.
+`Spec.backdrop = "skyline"`; `Config.backdrop = false` turns it off. The kit's other packs keep
+their own backdrops (the City pack's `client/BackdropCity`), which BitLeveling never loads.
+
+**Layers, near to far:** a street with shops, signs, lamps and cars; mid blocks of apartments and
+offices with lit windows, rooftop tanks, antennas and billboards (Korean and English lines of the
+world's own); downtown's towers, the Hunter Association tower (a lit crest, a beacon, searchlights)
+and the Guild Quarter's six towers crowned in their guilds' colours with their crests
+(BitLeveling's own: Skyforge, Ironvale, Silver Lynx, Azure Tide, Crimson Kite, Morning Star, each
+lit from the Gate Year it was founded); the river with three bridges (one cable-stayed, one a lit
+arch), traffic streaming across, a train, reflections; mountains and a far haze. In the air:
+Gates hanging over the city (`client/GateVfx` whirlpools, with cheap stand-ins further off),
+mana-crystal glows, birds, drones and helicopters. The camera drifts slowly, and each layer drifts
+at its own pace.
+
+**It follows the life** (`App.luau` passes the life's district, age, year and world to
+`setArea`): the hour (dawn, day, dusk, night), the weather (rain, snow), the era (before the Gates
+an ordinary city with ordinary billboards; the Gate Storm Years with Gates across the sky), the
+world's twists (Red Gate Season tints it red, a quiet decade calms it, a festival lights lanterns
+by the river), and the life's moments: a Dungeon Break that spread (smoke, emergency lights, a
+broken street, a police car), a Red Gate (a red sky), a world boss (a huge shape on the horizon,
+its core and eyes lit), an S-rank Gate (a giant Gate over the river). Behind a busy screen (a
+sheet, the creator, the lobby) it goes calmer and darker, so the words stay readable.
+
+**Shots** (`build`, `setArea`, `cinematic`, `shot`, `shake`, as the City's backdrop had): the
+title, the menus' wide skyline, the intro's five lines (the sky opened over the river, a Gate in a
+cordoned street, rooftops before dawn, the Association tower from its plaza, the city at dawn from
+the hill), the guild towers, the bridge, an aerial, a life in Gangnam, Mapo or Guro, and a birth.
+18 shots in all (`Plan.SHOTS`, with the older names the City's intro used as aliases); `lune run tools/backdrop/scene -- --list` lists the 28 offline takes.
+
+**Cost:** PC about 5,200 parts (5,300 instances) for the calm city, up to 6,100 with a Dungeon
+Break in the street; a phone gets the lite version, about 2,200 to 2,700 parts (783 lit windows
+instead of 2,136, 224 lamps instead of 446, 46 cars instead of 132, fewer reflections, lighter
+Gates, half-rate animation). The City pack's old skyline was about 1,300. Far towers are simple
+blocks; the street, plaza and rooftop sets are built only when a shot needs them (a few at a
+time over frames) and dropped after the camera leaves (two kept on a phone, three on PC); while
+you walk the live city it takes itself out of Workspace (`init.client.luau` pauses it). Its props
+carry the same `WorldRole` attributes the walkable city's do (`server/HunterLive/Map.luau`) under a
+`ClientScene` folder, so `client/KitDresser` dresses them with the Blender world kit when
+EditableMesh is on; without it they stay good-looking parts.
+
+## Nothing from the old game
+
+The kit BitLeveling grew from shipped another game (the City pack: Districts, Nests, Wings, the
+Backstreets, Fingers, E.G.O) and Undermere. None of it reaches a BitLeveling session:
+- the City's skyline and Undermere's crater are never loaded (the backdrop is picked by
+  `Spec.backdrop`);
+- every stock 3D set is replaced by a place of BitLeveling's own (above);
+- every creature foe is drawn as a Gate monster of its family (`shape = "hunter:<family>"`:
+  Engine/Creatures builds it from `Hunter/Monsters`, the live city's own monsters), not the City's
+  Sweepers, Distortions or Abnormalities;
+- the avatar catalog leaves out the City's looks (`cityLooks = false`: its uniforms, Nest suits,
+  E.G.O coats, Bloodfiend reds, `city = true` in `Base/Cosmetics`);
+- no flat pictures, no City emblems, cutscene palettes or world-event music;
+- every sound and music id is Roblox's own, Pro Sound Effects, the client's engine files or APM
+  music, each named (`python3 tools/sfx/verify_ids.py` checks them on the Creator Store).
+
+`lune run tools/audit/old_models` lists all of it, file:line, with what keeps each out (35 found
+before this pass, 0 now). `lune run tests/no_old_models_check` runs that audit and then drives a
+real session through 125 screens: no old module is required, no creature is built in a City
+shape, no flat picture is drawn, and no instance carries an asset id from an unknown source.
+
 ## The live city (server/HunterLive)
 
 A walkable city built on the server (so everyone shares it), big enough to get lost in: a grid of
@@ -2498,6 +2574,9 @@ lune run tests/cinematics_check                 # every cutscene plays, skips, q
 lune run tools/vfx/cine_sheet.luau && python3 tools/vfx/render_cine.py   # keyframes of every cutscene (tools/vfx/shots/cine_sheet.png)
 lune run tests/outfits_check                    # every outfit option, preset and accessory builds; old saves load; the creator offers no presets
 lune run tests/no_trace_check                   # BitLeveling shows nothing of the games before it (pc and phone)
+lune run tests/no_old_models_check              # nothing built or played from the old games: the audit, then a real session through 125 screens
+lune run tools/audit/old_models                 # the audit's whole list, file:line (-- --bad: only what isn't kept out)
+lune run tools/backdrop/scene -- --takes all --out /tmp/sky   # the city behind the menus, every take (then node tools/gui_render/shoot.js --scene /tmp/sky)
 lune run tests/player_look_check                # the gear tiers, the kit's player roles, the rank's presence, the effects on a body, the stances, accessories in eight slots
 lune run tests/plugin_check                     # the Studio plugin (after bash tools/build_plugin.sh)
 python3 tests/bridge_check.py                   # the Studio bridge
