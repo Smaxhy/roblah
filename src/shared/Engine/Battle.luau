@@ -958,6 +958,14 @@ Battle.TURNS_HP = 1.2
 Battle.TURNS_POWER = 1.6
 Battle.TURNS_BASE = 0 -- added to the boss's side of every blow against blow
 Battle.TURNS_ODDS = 0.72 -- and your odds of winning one, scaled
+-- (by the boss's rank, E..S: its blows in turns, so each rank clears about as often as the old
+-- fight did there: tools/fight_balance)
+Battle.TURNS_RANK_POWER = { 1, 1, 0.9, 1.15, 0.75, 1.3 }
+local GATE_RANK = { gate_e = 1, gate_d = 2, gate_c = 3, gate_b = 4, gate_a = 5, gate_s = 6 }
+function Battle.turnsPower(def: any, power: number): number
+	local rank = tonumber(def and def.rank) or GATE_RANK[tostring(def and def.enemy or "")] or 0
+	return math.floor(power * Battle.TURNS_POWER * (Battle.TURNS_RANK_POWER[rank] or 1) + 0.5)
+end
 function Battle.turnsHp(b: any, hp: number): number
 	if b and b.turns then
 		return math.floor(hp * Battle.TURNS_HP + 0.5)
@@ -1568,7 +1576,7 @@ local function resolveTurns(sim: any, hostLife: any, lives: any, into: any?): (a
 		b.charged = true
 		addLog(b, def.name .. " gathers its strength for " .. (move.name or "a huge blow") .. "!", "danger")
 	elseif lands then
-		local power = math.floor(((move.power or 8) + phasePower) * Battle.TURNS_POWER + 0.5)
+		local power = Battle.turnsPower(def, (move.power or 8) + phasePower)
 		if mode == "charged" then
 			power = math.floor(power * Battle.CHARGE_MULT + 0.5)
 			b.charged = nil
@@ -1697,7 +1705,7 @@ local function turnsView(sim: any, b: any, def: any, move: any, phasePower: numb
 	local mode = bossMode(b)
 	local lands = mode == "move" or mode == "charged"
 	local info = FightTurns.incoming(mode, move.heavy == true, move.target == "all")
-	local power = math.floor(((move.power or 8) + phasePower) * Battle.TURNS_POWER + 0.5)
+	local power = Battle.turnsPower(def, (move.power or 8) + phasePower)
 	if mode == "charged" or mode == "gather" then
 		power = math.floor(power * Battle.CHARGE_MULT + 0.5)
 	end

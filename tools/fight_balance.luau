@@ -5,6 +5,7 @@
 
 		lune run tools/fight_balance                       40 fights a cell, every rank
 		lune run tools/fight_balance -- --per 80 --worlds normal,crisis
+		lune run tools/fight_balance -- --modes average --ranks B,A --rankpower 1,1,1,1.1,0.8,1
 
 	Rows: E..S. Columns, for each world:
 	  OLD      the fight plays itself to its pauses (push), with a potion when badly hurt and out
@@ -55,6 +56,14 @@ for k, v in args do
 		Battle[k] = tonumber(v)
 	elseif type(FightTurns[k]) == "number" and tonumber(v) then
 		FightTurns[k] = tonumber(v)
+	end
+end
+-- (and --rankpower 1,1,1,1.1,0.8,1 sets Battle.TURNS_RANK_POWER, E..S)
+if type(args.rankpower) == "string" then
+	local i = 0
+	for part in string.gmatch(args.rankpower, "[^,]+") do
+		i += 1
+		Battle.TURNS_RANK_POWER[i] = tonumber(part) or 1
 	end
 end
 
@@ -253,6 +262,10 @@ if process.env.FIGHT_BALANCE_LIB ~= "1" then
 		end
 		print(head)
 		for rk = 1, 6 do
+			-- (--ranks B,A: only those rows)
+			if type(args.ranks) == "string" and not string.find("," .. string.upper(args.ranks) .. ",", "," .. RANKS[rk] .. ",", 1, true) then
+				continue
+			end
 			local row = "  " .. RANKS[rk] .. "   "
 			for _, m in modes do
 				local w, d = Balance.cell(per, rk, rk, 0.34, world, m)
