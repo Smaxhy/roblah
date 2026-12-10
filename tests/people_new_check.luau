@@ -534,6 +534,20 @@ for _, who in AMBIENT do
 		else
 			table.insert(ambBad, who .. ": the remembering choice is never open in play")
 		end
+		-- a moment that speaks of Gates, sirens, cordons, Hunters or guilds never comes in the rewritten world
+		for i = 1, 3 do
+			local words = string.lower(tostring(cards[i].title) .. " " .. tostring(cards[i].text))
+			local gateWords = false
+			for _, wd in { "%f[%a]gates?%f[%A]", "%f[%a]hunters?%f[%A]", "%f[%a]guild", "association", "%f[%a]sirens?%f[%A]", "cordon", "%f[%a]raids?%f[%A]" } do
+				if string.find(words, wd) then
+					gateWords = true
+				end
+			end
+			local kept = table.find((cards[i].when and cards[i].when.notFlags) or {}, "world_rewritten") ~= nil
+			if gateWords and not kept then
+				table.insert(ambBad, ids[i] .. " speaks of the Gates and can come in the rewritten world")
+			end
+		end
 		-- only the first comes by lot; the second and third never come to someone who missed it
 		if (cards[1].weight or 0) <= 0 or (cards[2].weight or 0) > 0 or (cards[3].weight or 0) > 0 then
 			table.insert(ambBad, who .. ": the first moment comes by lot and the others only when brought")

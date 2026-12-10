@@ -770,7 +770,8 @@ check(#named <= 2, "canon people are named only on the news, at a distance (" ..
 print("== 5. the flag graph")
 -- flags the engine sets itself (and, integrated, the hooks)
 local ENGINE_PREFIX = { "met_", "class_", "hw_on_", "pt_on_", "met_cast_" }
-local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true }
+-- (gd_member: Guilds.luau sets it while a life is in a guild)
+local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true, gd_member = true }
 if integrated then
 	for _, f in HOOK_FLAGS do
 		ENGINE_FLAGS[f] = true

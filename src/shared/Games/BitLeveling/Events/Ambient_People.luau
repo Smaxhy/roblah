@@ -7,6 +7,10 @@
 	in the job, still in the guild). The third remembers what you chose the first time (a flag
 	set by that choice).
 
+	`gates = true` on a person or on one moment says its words need the Gates (a cordon, a
+	siren, a guild): it never comes in canon's rewritten world. The others have no Gates in
+	their words and come in every world.
+
 	Ids: amb_<who>_1..3. Flags: amb_<who>_1, amb_<who>_2 (the moment happened) and one
 	amb_<who>_<word> for the choice the last moment calls back to.
 
@@ -15,12 +19,11 @@
 
 local K = require(script.Parent:WaitForChild("Npc_Kit"))
 
-local REWRITTEN = { "world_rewritten" }
 local GUILD = { "guild_hunter", "elite_guild" }
 
 local out: { any } = {}
 
--- one person, three moments: { who, weight, gap = { years to the 2nd, years to the 3rd }, when = { w1, w2, w3 }, { title, text, choices }, ... }
+-- one person, three moments: { who, weight, gap = { years to the 2nd, years to the 3rd }, gates?, when = { w1, w2, w3 }, { title, text, gates?, choices }, ... }
 local function person(d: any)
 	for i = 1, 3 do
 		local m = d[i]
@@ -29,7 +32,10 @@ local function person(d: any)
 		local nots = table.clone(w.notFlags or {})
 		if i > 1 then
 			table.insert(flags, "amb_" .. d.who .. "_" .. (i - 1))
-			-- nobody remembers a small kindness across a world that started again
+		end
+		-- a moment with Gates in its words never comes in canon's rewritten world; one without
+		-- them does (a desk-mate is a desk-mate in every world)
+		if (d.gates or m.gates) and not table.find(nots, "world_rewritten") then
 			table.insert(nots, "world_rewritten")
 		end
 		w.flags = if #flags > 0 then flags else nil
@@ -108,7 +114,7 @@ person({
 	},
 	{
 		title = "The Vote",
-		text = "School council vote. Chorong is standing, of course, against a boy who has promised longer breaks and can't deliver them. She's losing. She finds you at the gate with her notebook, looking as if she'd rather eat it. 'I need someone to say I'm fair.'",
+		text = "School council vote. Chorong is standing, of course, against a boy who has promised longer breaks and can't deliver them. She's losing. She finds you at the school doors with her notebook, looking as if she'd rather eat it. 'I need someone to say I'm fair.'",
 		choices = {
 			{ "Tell the hamster story to the class", { charisma = 2, sanity = 2, log = "You told them how you owned up and she wrote 'told the truth' instead of your crime, then cleaned the cage with you. People laughed, then they voted. She won by six. She wrote your name in the notebook, under 'owed'." }, requires = { flags = { "amb_chorong_owned" } } },
 			{ "Stand up and say it plainly", { charisma = 2, log = "'She's strict with everyone, and hardest on herself.' It wasn't a clever speech. It was true, and people know true when they hear it. She lost by two votes and said it was the best anyone had done for her." } },
@@ -137,7 +143,7 @@ person({
 		},
 	},
 	{
-		title = "The Field Guide",
+		title = "The Field Guide", gates = true,
 		text = "The Gates have brought new creatures, and the Association has put out a call for anyone who can draw what Hunters describe. Ujin has sent in forty pages. He's waiting for the post and can't sit down. 'They'll want a grown-up,' he says. 'They always want a grown-up.'",
 		choices = {
 			{ "'I picked you first. So will they.'", { sanity = 3, charisma = 1, log = "He laughed for the first time that week. The letter came on the Friday: a card, a desk and a small wage for after school. He put your name down as his reference. Under 'relationship' he wrote 'team'." }, requires = { flags = { "amb_ujin_first" } } },
@@ -241,7 +247,7 @@ person({
 		},
 	},
 	{
-		title = "The Day the Sirens Went",
+		title = "The Day the Sirens Went", gates = true,
 		text = "A Gate has opened two streets from the office and the sirens are going. Everybody is heading for the stairs. Pilho is standing at the door counting heads with a clipboard, shaking so much the pen rattles. He's one short. 'Stockroom,' he says. 'Someone's in the stockroom.'",
 		choices = {
 			{ "'You did my Saturday. I'll do this.'", { willpower = 2, sanity = 2, agility = 1, log = "You ran. The work-experience lad was in there with headphones on, pricing staplers. You were both on the stairs in a minute. Pilho ticked the last box, and his hands stopped shaking only then." }, requires = { flags = { "amb_pilho_no" } } },
@@ -274,7 +280,7 @@ person({
 		},
 	},
 	{
-		title = "Above and Below",
+		title = "Above and Below", gates = true,
 		text = "The shelter siren, the middle of the night. The stairwell is full of people in coats and pyjamas. Mrs. Sookja is on the second landing with her stick, going down one step at a time, letting everyone push past. She sees you and looks away on purpose.",
 		choices = {
 			{ "'I owe you a plate. Take my arm.'", { sanity = 3, charisma = 1, log = "'It was too salty,' she said, and took your arm. You went down together, slowly. In the shelter she handed out boiled sweets from her coat like a general giving medals, and saved you two." }, requires = { flags = { "amb_sookja_plate" } } },
@@ -315,7 +321,7 @@ person({
 })
 
 person({
-	who = "dokyun", weight = 5, gap = { 3, 4 },
+	who = "dokyun", gates = true, weight = 5, gap = { 3, 4 },
 	when = { { minAge = 17, minYear = 1 }, { minAge = 20, minYear = 3 }, { minAge = 24, minYear = 5 } },
 	{
 		title = "The Delivery Rider",
@@ -347,9 +353,9 @@ person({
 -- ── guildmates ───────────────────────────────────────────────────────────────
 
 person({
-	who = "sebin", weight = 9, gap = { 2, 3 },
+	who = "sebin", gates = true, weight = 9, gap = { 2, 3 },
 	when = {
-		{ minAge = 18, flags = { "gd_member" }, career = GUILD, notFlags = REWRITTEN },
+		{ minAge = 18, flags = { "gd_member" }, career = GUILD },
 		{ minAge = 20, flags = { "gd_member" }, career = GUILD },
 		{ minAge = 23, flags = { "gd_member" }, career = GUILD },
 	},
@@ -381,9 +387,9 @@ person({
 })
 
 person({
-	who = "hyobin", weight = 9, gap = { 2, 4 },
+	who = "hyobin", gates = true, weight = 9, gap = { 2, 4 },
 	when = {
-		{ minAge = 18, flags = { "gd_member" }, career = GUILD, notFlags = REWRITTEN },
+		{ minAge = 18, flags = { "gd_member" }, career = GUILD },
 		{ minAge = 20, flags = { "gd_member" }, career = GUILD },
 		{ minAge = 24, flags = { "gd_member" }, career = GUILD },
 	},
@@ -415,9 +421,9 @@ person({
 })
 
 person({
-	who = "noeul", weight = 9, gap = { 2, 4 },
+	who = "noeul", gates = true, weight = 9, gap = { 2, 4 },
 	when = {
-		{ minAge = 19, flags = { "gd_member" }, career = GUILD, notFlags = REWRITTEN },
+		{ minAge = 19, flags = { "gd_member" }, career = GUILD },
 		{ minAge = 21, flags = { "gd_member" }, career = GUILD },
 		{ minAge = 25, flags = { "gd_member" }, career = GUILD },
 	},

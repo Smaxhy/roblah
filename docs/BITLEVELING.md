@@ -2118,11 +2118,11 @@ Measured over 36 played lives (`tools/story_audit`, a casual player at the keys;
 | | Before | After |
 |---|---|---|
 | Lives with a question asked | 0 | 36 of 36 |
-| Lives whose question was tested / pressed / answered | 0 | 36 / 33 / 30 |
-| Lives that opened an arc in childhood / the awakening years / the climb / the peak / the legacy | 0 | 36 / 36 / 33 / 32 / 30 |
-| Arcs finished in a life | 0 | 4.4 on average |
-| Lives ending in a story fate | 0 | 28 of 36 (17 different fates; 6 before) |
-| Lives ending in one of the four general fates (the world rewritten, the other line, a Dungeon Break, a life) | 31 of 36 | 4 of 36 |
+| Lives whose question was tested / pressed / answered | 0 | 36 / 31 / 26 |
+| Lives that opened an arc in childhood / the awakening years / the climb / the peak / the legacy | 0 | 36 / 36 / 33 / 30 / 26 |
+| Arcs finished in a life | 0 | 4.2 on average |
+| Lives ending in a story fate | 0 | 24 of 36 (21 different fates in all; 6 before) |
+| Lives ending in one of the four general fates (the world rewritten, the other line, a Dungeon Break, a life) | 31 of 36 | 5 of 36 |
 | Lives with an epilogue | 0 | 36 of 36 |
 
 `tests/arcs_check` plays every arc down every choice (it must start, branch and reach each of
@@ -2803,10 +2803,10 @@ buttons on the dock.
 - The rewritten world doesn't turn your years back.
 - The story's director deals an act's arc as soon as one fits, so a first-time player meets the
   arcs that open youngest most often (in 36 audit lives: Granny Oh's Stall 16 and The Vacant Lot
-  14 of the five childhood arcs; The Kid on the Wall 24 against Everyone Who's Left 6). A
+  14 of the five childhood arcs; The Kid on the Wall 19 against Everyone Who's Left 7). A
   returning player's lives rotate, because an arc dealt in their last lives waits while a fresh
   one fits. Arcs that open later in their act, or that need a licensed Hunter at the right age,
-  are rarer in casual play: The One Who Woke, The Last Raid and The Signature did not come up
+  are rarer in casual play: The One Who Woke, The Last Raid and The Call List did not come up
   in those 36 lives (`arcs_check` plays each of them through directly). Dealing by lot at the act's start and
   then waiting for that arc's window would even this out.
 - The live city is one shared city: it's "your city" for whoever walks it, whatever their life's city is.
