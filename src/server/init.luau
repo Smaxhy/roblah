@@ -1049,7 +1049,7 @@ function Server.start()
 	end
 
 	-- one-time flags the client keeps on the account (seen the intro, done the tutorial)
-	local FLAG_KEYS = { seenIntro = true, tutorialDone = true }
+	local FLAG_KEYS = { seenIntro = true, tutorialDone = true, skyHintDone = true }
 	function handlers.setFlag(_player, session, payload)
 		if type(payload) ~= "table" or not FLAG_KEYS[payload.key] then
 			return { ok = false, error = "Bad request." }

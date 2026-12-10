@@ -804,7 +804,7 @@ for i = 1, N do
 	for n = 1, 5 do
 		if life.age >= actHi[n] then
 			actLives[n] += 1
-			if s.acts[n] then
+			if s.acts["a" .. n] or s.acts[n] then
 				actArcs[n] += 1
 			end
 		end

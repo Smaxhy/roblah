@@ -1473,7 +1473,7 @@ function Hud:attachStatTips(grid: any)
 				local perks = self.life and self.life.perks and self.life.perks[key]
 				if perks then
 					for _, p in perks.have do
-						table.insert(lines, "✓ " .. p.name .. ": " .. p.desc)
+						table.insert(lines, "Have " .. p.name .. ": " .. p.desc)
 					end
 					if perks.next then
 						table.insert(lines, "At " .. tostring(perks.next.at) .. ": " .. perks.next.name .. ". " .. perks.next.desc)

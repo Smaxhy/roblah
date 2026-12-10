@@ -389,12 +389,34 @@ function CombatHud:paintIdentity()
 		local b = HunterUi.rankBadge(rank, size)
 		b.Parent = self.badgeAt
 	end
-	local class = id.class and Theme.classes[string.lower(id.class)]
-	self.nameLabel.Text = if rank >= 1 then string.format("%s-RANK %s", RANKS[rank] or "?", string.upper((class and class.name) or "HUNTER")) else "CIVILIAN"
-	self.nameLabel.TextColor3 = if rank >= 1 then Theme.rankColors[rank]:Lerp(WHITE, 0.35) else C.sub
-	self.nameLabel.Position = UDim2.fromOffset(if rank >= 1 then self.badgeAt.Size.X.Offset + 6 else 0, 0)
-	self.subLabel.Position = UDim2.fromOffset(if rank >= 1 then self.badgeAt.Size.X.Offset + 6 else 0, self.subLabel.Position.Y.Offset)
-	self.subLabel.Text = if id.weapon and id.weapon ~= "" then tostring(id.weapon) elseif rank >= 1 then tostring(id.name or "") else "No licence. Get clear, or help someone."
+	-- YOUR CLASS, by the health bar: the rank's badge, the class's badge, and the class's name
+	-- in its colour ("No class yet" when there isn't one); the rank in words under it
+	local classId = id.class and string.lower(id.class) or nil
+	local class = classId and Theme.classes[classId]
+	local size = self.badgeAt.Size.X.Offset
+	local x = if rank >= 1 then size + 4 else 0
+	local host = self.badgeAt.Parent
+	local was = host and host:FindFirstChild("ClassMark")
+	if was then
+		was:Destroy()
+	end
+	if class and host then
+		local cb = HunterUi.classBadge(classId, size)
+		cb.Name = "ClassMark"
+		cb.Position = UDim2.fromOffset(x, 0)
+		cb.Parent = host
+		x += size + 6
+	elseif rank >= 1 then
+		x += 2
+	end
+	self.nameLabel.Text = if class then string.upper(class.name) elseif rank >= 1 then "NO CLASS YET" else "CIVILIAN"
+	self.nameLabel.TextColor3 = if class then class.color:Lerp(WHITE, 0.2) elseif rank >= 1 then Theme.rankColors[rank]:Lerp(WHITE, 0.35) else C.sub
+	self.nameLabel.Position = UDim2.fromOffset(x, 0)
+	self.nameLabel.Size = UDim2.new(1, -x, 0, self.nameLabel.Size.Y.Offset)
+	self.subLabel.Position = UDim2.fromOffset(x, self.subLabel.Position.Y.Offset)
+	self.subLabel.Size = UDim2.new(1, -x, 0, self.subLabel.Size.Y.Offset)
+	local rankWords = if rank >= 1 then string.format("%s-RANK HUNTER", RANKS[rank] or "?") else nil
+	self.subLabel.Text = if rankWords and id.weapon and id.weapon ~= "" then (rankWords .. "  ·  " .. tostring(id.weapon)) elseif rankWords then rankWords else "No licence. Get clear, or help someone."
 	self.hunter = rank >= 1
 	self.mp.track.Visible = id.class ~= nil
 	self:paintActions()

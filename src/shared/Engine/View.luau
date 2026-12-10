@@ -382,12 +382,42 @@ function View.view(self: any, life: any): any
 	end
 	v.activities = {}
 	local workCtx = self:workCtx(life)
+	-- (pack.doList caps) a capped set, like the class skills, lists only its first few: the
+	-- ones you can do now first
+	local caps = pack.activityCategories and pack.activityCategories.doCaps
+	local capped: { [string]: { any } } = {}
+	if caps then
+		for _, act in pack.activities do
+			if act.listCap and caps[act.listCap] and not act.unlisted then
+				local visible, enabled = self:activityState(life, act)
+				if visible then
+					capped[act.listCap] = capped[act.listCap] or {}
+					table.insert(capped[act.listCap], { act = act, on = enabled })
+				end
+			end
+		end
+	end
+	local capKeep: { [string]: boolean } = {}
+	for key, list in capped do
+		local n = 0
+		for pass = 1, 2 do
+			for _, c in list do
+				if n < caps[key] and (c.on == (pass == 1)) then
+					n += 1
+					capKeep[c.act.id] = true
+				end
+			end
+		end
+	end
 	for _, act in pack.activities do
 		local visible, enabled, why = self:activityState(life, act)
 		-- (pack.doList) only what the DO tab lists: an `unlisted` activity is still in the
 		-- content (cards, quests and the server can use it), just not offered here, and a kept
 		-- one may be listed only between two ages (listFrom, listTo)
 		if visible and (act.unlisted or (act.listFrom and life.age < act.listFrom) or (act.listTo and life.age > act.listTo)) then
+			visible = false
+		end
+		if visible and act.listCap and caps and caps[act.listCap] and not capKeep[act.id] then
 			visible = false
 		end
 		if visible then

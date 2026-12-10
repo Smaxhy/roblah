@@ -272,9 +272,21 @@ function Story.install(pack: any): any
 				end
 			end
 		end
+		-- (an older save kept the acts by number: they move to the string keys, so the table is
+		-- never part one and part the other)
+		local numbered = {}
+		for k in s.acts do
+			if type(k) == "number" then
+				table.insert(numbered, k)
+			end
+		end
+		for _, k in numbered do
+			s.acts["a" .. k] = s.acts["a" .. k] or s.acts[k]
+			s.acts[k] = nil
+		end
 		-- this act's arc
 		for n, act in Story.ACTS do
-			if age >= act.open[1] and age <= act.open[2] and not s.acts[n] then
+			if age >= act.open[1] and age <= act.open[2] and not (s.acts["a" .. n] or s.acts[n]) then
 				if running(life) >= Story.MAX_RUNNING and n < 5 then
 					break
 				end
@@ -302,7 +314,8 @@ function Story.install(pack: any): any
 						end
 					end
 					local id = open[Rng.weighted(s, weights) or 1]
-					s.acts[n] = id
+					-- (a string key: act 2 dealt before act 1 made a sparse array, which a save can't hold)
+					s.acts["a" .. n] = id
 					queue(life, Arc.arcs[id].opener)
 				end
 				break

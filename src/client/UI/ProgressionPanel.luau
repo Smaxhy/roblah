@@ -234,6 +234,46 @@ function ProgressionPanel.demoCall(level: number?, class: string?): (string, any
 	end
 end
 
+-- ── the first look: how the sky works, in three lines, once ───────────────────
+-- (shown the first time the sky opens; closing it sets the account's flag skyHintDone, which
+-- App copies onto the player as the attribute SkyHintDone)
+local Players = game:GetService("Players")
+function ProgressionPanel.hintSeen(): boolean
+	local ok, seen = pcall(function()
+		return Players.LocalPlayer:GetAttribute("SkyHintDone")
+	end)
+	return ok and seen == true
+end
+function ProgressionPanel.showHint(parent: Instance, z: number, input: string, narrow: boolean, call: any)
+	local tapWord = if input == "touch" or narrow then "Tap" elseif input == "pad" then "Press A on" else "Click"
+	local box = make("Frame", { Name = "SkyHint", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(if narrow then 300 else 380, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BorderSizePixel = 0, ZIndex = z }, parent)
+	Kit.corner(box, 10)
+	Kit.stroke(box, GOLD, 2, 0.1)
+	Kit.padding(box, 16, 16, 16, 16)
+	Kit.list(box, 8)
+	Kit.label(box, { Name = "HintHead", Text = "HOW THE SKY WORKS", FontFace = F.display, TextSize = 16, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = z + 1 })
+	local lines = {
+		"1. Gold rings are stars you can chart now. Each one makes you a little stronger.",
+		"2. " .. tapWord .. " a star to read it, then again to chart it. It costs points: one each Hunter Level.",
+		"3. Not sure? NEXT STEP shows the best pick.",
+	}
+	for i, t in lines do
+		Kit.label(box, { Name = "HintLine" .. i, Text = t, FontFace = F.uiMedium, TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 1 + i, ZIndex = z + 1 })
+	end
+	local ok = make("TextButton", { Name = "HintOk", LayoutOrder = 9, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "GOT IT", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = z + 1 }, box)
+	Kit.corner(ok, 6)
+	ok.Activated:Connect(function()
+		box:Destroy()
+		pcall(function()
+			Players.LocalPlayer:SetAttribute("SkyHintDone", true)
+		end)
+		task.spawn(function()
+			pcall(call, "setFlag", { key = "skyHintDone", value = true })
+		end)
+	end)
+	return box
+end
+
 -- ── the panel ────────────────────────────────────────────────────────────────
 function ProgressionPanel.open(gui: Instance, opts: any?): any
 	ProgressionPanel.close()
@@ -689,6 +729,24 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.padding(box, 10, 12, 10, 12)
 		Kit.list(box, 6)
 		card.box = box
+		-- NEXT STEP: the one thing to do now, in words, and a button that shows you where
+		local nextBox = make("Frame", { Name = "NextStep", BackgroundColor3 = GOLD:Lerp(C.ink, 0.82), BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 0, ZIndex = Z + 4 }, box)
+		Kit.corner(nextBox, 8)
+		Kit.stroke(nextBox, GOLD, 1.5, 0.2)
+		Kit.padding(nextBox, 10, 12, 10, 12)
+		Kit.list(nextBox, 4)
+		Kit.label(nextBox, { Name = "NextHead", Text = "NEXT STEP", FontFace = F.display, TextSize = 12, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 5 })
+		card.nextLine = Kit.label(nextBox, { Name = "NextLine", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 2, ZIndex = Z + 5 })
+		card.nextGo = make("TextButton", { Name = "ShowNext", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "SHOW ME", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 5 }, nextBox)
+		Kit.corner(card.nextGo, 6)
+		card.nextGo.Activated:Connect(function()
+			local id = card.best
+			if id and sky.stars and sky.stars[id] then
+				local b = sky.stars[id].button
+				lookAt(b.Position.X.Offset, b.Position.Y.Offset)
+				sky.focus(id)
+			end
+		end)
 		-- the constellations: one chip each (the Gate, your class's first)
 		local chips = make("ScrollingFrame", { Name = "Constellations", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, if narrow then 34 else 60), CanvasSize = UDim2.new(), AutomaticCanvasSize = if narrow then Enum.AutomaticSize.X else Enum.AutomaticSize.None, ScrollingDirection = Enum.ScrollingDirection.X, ScrollBarThickness = if narrow then 3 else 0, LayoutOrder = 1, ZIndex = Z + 4 }, box)
 		if narrow then
@@ -773,7 +831,57 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		card.givesHead = Kit.label(box, { Name = "GivesHead", Text = "WHAT YOUR SKY GIVES", FontFace = F.display, TextSize = 12, TextColor3 = C.manaHi, LayoutOrder = 10, ZIndex = Z + 4 })
 		card.gives = Kit.label(box, { Name = "Gives", Text = "", FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.good, LayoutOrder = 11, ZIndex = Z + 4 })
 	end
+	-- the best star to chart now: one you can chart, in your class's sky first, then the Gate's,
+	-- the cheapest first (nil when there is none)
+	local function bestStar(): string?
+		local best, bestRank, bestCost = nil, math.huge, math.huge
+		for _, n in P.nodeList do
+			local state = stateOfStar(n.id)
+			if state == "open" then
+				local rank = if n.tree == view.classKey then 0 elseif n.tree == "general" then 1 else 2
+				if rank < bestRank or (rank == bestRank and n.cost < bestCost) then
+					best, bestRank, bestCost = n.id, rank, n.cost
+				end
+			end
+		end
+		return best
+	end
+	local function paintNext()
+		if not card.nextLine then
+			return
+		end
+		local best = bestStar()
+		card.best = best
+		for id, s in sky.stars or {} do
+			if id == best then
+				s.halo.Visible = true
+				s.halo.BackgroundColor3 = GOLD
+				s.halo.BackgroundTransparency = 0.55
+			elseif s.state ~= "charted" then
+				s.halo.Visible = false
+			end
+		end
+		local avail = view.available or 0
+		if best then
+			local n = P.nodes[best]
+			local function esc(t: string): string
+				return (string.gsub(string.gsub(string.gsub(t or "", "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
+			end
+			card.nextLine.Text = string.format("Chart <font color=\"#%s\">%s</font> (%d point%s). %s", Kit.hex(GOLD), esc(n.name), n.cost, if n.cost == 1 then "" else "s", esc(n.desc))
+			card.nextGo.Visible = focus ~= best
+		elseif avail <= 0 then
+			local need = math.max(0, (view.need or 0) - (view.into or 0))
+			card.nextLine.Text = if need > 0
+				then string.format("Earn a point: you get one each Hunter Level. %s XP to the next.", fmt(need))
+				else "Earn points from Hunter Levels and titles."
+			card.nextGo.Visible = false
+		else
+			card.nextLine.Text = "Nothing you can chart yet. Start from a constellation's first star, next to the Gate."
+			card.nextGo.Visible = false
+		end
+	end
 	paintCard = function()
+		paintNext()
 		for id, c in card.chips do
 			local on = id == showTree
 			c.stroke.Transparency = if on then 0 else 0.5
@@ -790,7 +898,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			card.desc.Text = n.desc
 			card.status.Text = if state == "charted" then "Charted. It's yours."
 				elseif state == "open" then (if input == "pad" then "You can chart it now (X, or A again)." elseif input == "touch" or narrow then "You can chart it now (tap it again)." else "You can chart it now (click it again).")
-				else (why or "")
+				else (if why and why ~= "" then "Needs: " .. why else "")
 			card.status.TextColor3 = if state == "charted" then C.good elseif state == "open" then GOLD else C.sub
 			card.chart.Visible = state == "open"
 		else
@@ -1063,6 +1171,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 					end
 				end
 				sky.focus(focus or tree.root)
+			end
+			if not ProgressionPanel.hintSeen() then
+				ProgressionPanel.showHint(holder, Z + 20, input, narrow, call)
 			end
 			if input == "pad" and focus and sky.stars[focus] then
 				pcall(function()

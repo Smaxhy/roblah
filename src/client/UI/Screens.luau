@@ -167,7 +167,7 @@ function Screens.newLife(ctx, parent: Instance, layer: Instance)
 		local backRow = new("Frame", { Name = "BackRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 28), LayoutOrder = nextOrder(), Parent = scroll })
 		Kit.button({
 			name = "BackToQuick",
-			text = if info.modes and #info.modes > 0 then "‹ Quick creator" else "‹ Menu",
+			text = if info.modes and #info.modes > 0 then "Back to creator" else "Back to menu",
 			style = "ghost",
 			size = UDim2.new(0, 150, 1, 0),
 			textSize = 13,

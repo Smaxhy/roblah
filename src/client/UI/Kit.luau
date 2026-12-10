@@ -662,6 +662,37 @@ function Kit.measure(inst: Instance, prop: string, none: Vector2?): Vector2
 end
 local measure = Kit.measure
 
+-- A CHEVRON drawn with two bars (no font glyph: Gotham can't draw arrows, they come out as
+-- boxes). dir: "right" | "left" | "down" | "up". Centred in `parent` unless placed after.
+function Kit.chevron(parent: Instance?, size: number, color: Color3, dir: string?, z: number?): Frame
+	local holder = Kit.new("Frame", {
+		Name = "Chevron",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromOffset(size, size),
+		ZIndex = z or 3,
+		Parent = parent,
+	})
+	local rot = ({ right = 0, down = 90, left = 180, up = 270 })[dir or "right"] or 0
+	local inner = Kit.new("Frame", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Rotation = rot, ZIndex = z or 3, Parent = holder })
+	local len = math.floor(size * 0.5)
+	local thick = math.max(2, math.floor(size / 7))
+	for _, sign in { -1, 1 } do
+		Kit.new("Frame", {
+			BackgroundColor3 = color,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0.5, 0, 0.5, sign * math.floor(len * 0.36)),
+			Size = UDim2.fromOffset(len, thick),
+			Rotation = sign * 45,
+			ZIndex = z or 3,
+			Parent = inner,
+		}, { Kit.new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	end
+	return holder
+end
+
 -- How wide an item of a row is: its measure once laid out, else a self-sizing pill's text and
 -- padding, so a row can be worked out the moment it's built.
 local function rowWidthOf(item: GuiObject): number
@@ -848,7 +879,7 @@ function Kit.rowHint(row: ScrollingFrame, bg: Color3)
 			BackgroundColor3 = bg,
 			BorderSizePixel = 0,
 			AutoButtonColor = false,
-			Text = if right then "›" else "‹",
+			Text = "",
 			TextXAlignment = if right then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left,
 			TextColor3 = C.text,
 			FontFace = F.title,
@@ -864,6 +895,9 @@ function Kit.rowHint(row: ScrollingFrame, bg: Color3)
 			}),
 			Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 4), PaddingRight = UDim.new(0, 4) }),
 		})
+		local mark = Kit.chevron(b, 18, C.text, if right then "right" else "left", z + 2)
+		mark.AnchorPoint = Vector2.new(if right then 1 else 0, 0.5)
+		mark.Position = UDim2.new(if right then 1 else 0, 0, 0.5, 0)
 		b.Activated:Connect(function()
 			if not Kit.alive(row) then
 				return

@@ -661,7 +661,14 @@ local function choiceButton(ctx, parent: Instance, choice, order: number)
 		icon.Parent = badge
 		Kit.raise(icon, 4)
 	else
-		new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Text = "›", FontFace = F.display, TextSize = 24, TextColor3 = if dark then C.text else C.ink, TextTransparency = fade, ZIndex = 4, Parent = badge })
+		local chev = Kit.chevron(badge, 18, if dark then C.text else C.ink, "right", 4)
+		if fade and fade > 0 then
+			for _, d in chev:GetDescendants() do
+				if d:IsA("Frame") and d.BackgroundTransparency < 1 then
+					d.BackgroundTransparency = fade
+				end
+			end
+		end
 	end
 	-- (a computer: the number key that takes it, on the badge's corner; EventCard.show numbers them)
 	if choice.enabled and hunter and Keys.shown() then
@@ -1131,7 +1138,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			BorderSizePixel = 0,
 			Size = UDim2.new(0, 0, 0, 26),
 			AutomaticSize = Enum.AutomaticSize.X,
-			Text = "MORE ▾",
+			Text = "MORE",
 			FontFace = F.display,
 			TextSize = 13,
 			TextColor3 = if dark then C.accentHi else C.crimson,
@@ -1143,7 +1150,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		more.Activated:Connect(function()
 			opened = not opened
 			textLabel.Text = Format.escape(if opened then full else short)
-			more.Text = if opened then "LESS ▴" else "MORE ▾"
+			more.Text = if opened then "LESS" else "MORE"
 		end)
 	end
 	if pending.crew and #pending.crew > 0 then
@@ -1273,7 +1280,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			AnchorPoint = Vector2.new(1, 1),
 			Position = UDim2.new(1, -8, 1, -4),
 			Size = UDim2.fromOffset(60, 14),
-			Text = "TAP ›",
+			Text = "TAP",
 			FontFace = F.displayMed,
 			TextSize = 11,
 			TextColor3 = C.faint,
@@ -1320,7 +1327,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			-- type it out
 			typing = true
 			lineLabel.Text = ""
-			hint.Text = if i < #pending.dialogue then "TAP ›" else "TAP ✓"
+			hint.Text = if i < #pending.dialogue then "TAP" else "TAP: DONE"
 			task.spawn(function()
 				local n = #fullLine
 				local step = math.max(1, math.floor(n / 40))
@@ -1370,7 +1377,7 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			AutoButtonColor = false,
 			BackgroundTransparency = 1,
 			Size = UDim2.new(0, 120, 0, 18),
-			Text = "SKIP TO CHOICES ›",
+			Text = "SKIP TO CHOICES",
 			FontFace = F.display,
 			TextSize = 12,
 			TextColor3 = if dark then C.accentHi else C.crimson,

@@ -244,6 +244,7 @@ function Base.build(spec: any, folder: Instance?): any
 		spec.doList.apply(pack.activities)
 		local groups = spec.doList.groups
 		pack.activityCategories.doOrder = groups.order
+		pack.activityCategories.doCaps = spec.doList.caps
 		for _, g in groups.order do
 			pack.activityCategories[g] = groups[g]
 		end

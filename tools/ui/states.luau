@@ -399,8 +399,14 @@ end
 -- THE LONG GAME (client/UI/ProgressionPanel.luau): a Fighter some way in (the panel's own demo
 -- record, put on the server's profile so the real handlers answer: server/HunterLive/
 -- Progress.luau), on its own layer, at a tab. With no live server, the panel's own stand-in.
-local function progress(h, tab: string, input: string?)
+local function progress(h, tab: string, input: string?, keepHint: boolean?)
 	States.progressOff(h)
+	-- (the sky's first-look hint shows once a player: progress-hint keeps it, the rest close it)
+	if keepHint then
+		pcall(function()
+			game:GetService("Players").LocalPlayer:SetAttribute("SkyHintDone", false)
+		end)
+	end
 	h.closeSheets()
 	local Panel = h.ui("ProgressionPanel")
 	local call = nil
@@ -421,6 +427,10 @@ local function progress(h, tab: string, input: string?)
 	Panel.open(overlay(h), { call = call, input = input or (if dev.touch then "touch" else "keys"), tab = tab })
 	h.wait(0.4)
 	h.assert(h.has("ProgressionPanel"), "the panel didn't open")
+	if not keepHint and h.find("HintOk") then
+		h.press("HintOk")
+		h.wait(0.2)
+	end
 end
 function States.progressOff(h)
 	pcall(function()
@@ -948,6 +958,16 @@ local STATES = {
 		end,
 	},
 	{
+		name = "progress-hint",
+		note = "The sky's first look: three short lines on how it works and GOT IT (shown once).",
+		pack = "BitLeveling",
+		after = States.progressOff,
+		run = function(h)
+			progress(h, "sky", nil, true)
+			h.assert(h.has("SkyHint"), "no first-look hint")
+		end,
+	},
+	{
 		name = "progress-sky",
 		note = "The long game: Hunter Level and XP, points and shards, the title worn; the constellation as a night sky (the Gate and a Fighter's Greatsword charted in part, the stars you can chart ringed in gold), a star read on its card.",
 		pack = "BitLeveling",
@@ -1317,16 +1337,6 @@ local STATES = {
 		run = function(h)
 			h.closeSheets()
 			h.actions.openStory()
-			h.wait(0.6)
-			h.quiet()
-		end,
-	},
-	{
-		name = "hub-city",
-		note = "The side panel: the city (today, the server's news, who you know of).",
-		run = function(h)
-			h.closeSheets()
-			h.actions.openCityPanel()
 			h.wait(0.6)
 			h.quiet()
 		end,

@@ -399,6 +399,11 @@ function App.start()
 	state.info = hello.info
 	ctx.info = hello.info
 	state.meta = hello.meta
+	-- (the skill sky's first-look hint, once: client/UI/ProgressionPanel reads it off the player)
+	pcall(function()
+		local flags = hello.meta and hello.meta.flags
+		player:SetAttribute("SkyHintDone", (flags and flags.skyHintDone) == true)
+	end)
 	state.talent = hello.talent
 	-- (blueprint) the game's look: its colors, its places to fight, its effects, its backdrop
 	pcall(Theme.apply, hello.info.theme)

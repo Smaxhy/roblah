@@ -29,6 +29,10 @@ DoList.groups = {
 -- each heading's emblem (the client's own drawings)
 DoList.emblems = { grow = "stat.strength", hunter = "misc.fight", life = "tab.people", health = "stat.health" }
 
+-- the class skills ("Learn ...") list two at a time, the ones you can learn now first: a
+-- Fighter at 30 has six or seven open, and the tab stays short (Engine/View)
+DoList.caps = { learn = 2 }
+
 -- id -> heading, or { heading, from, to } for one listed only between two ages
 DoList.keep = {
 	-- grow
@@ -79,10 +83,11 @@ DoList.keep = {
 
 -- THE GAINS, SOFTENED (the user: "nerf the buffs you get"): what an activity adds to a stat is
 -- about half what it was, never below +1 (+2~4 -> +1~2, +1~3 -> +1~2, +1 stays +1). Losses,
--- money and heals stay as they were (a heal is Vitality coming back: anything over +4 at its
--- best).
+-- money and Vitality stay as they were: Vitality is your health (a heal is Vitality coming
+-- back), and halving it cut how long lives last (60 headless lives: reaching 50 fell from 91%
+-- to 81%).
 DoList.GAIN = 0.5
-local STATS = { "strength", "agility", "intelligence", "charisma", "luck", "willpower", "vitality" }
+local STATS = { "strength", "agility", "intelligence", "charisma", "luck", "willpower" }
 local function half(n: number): number
 	if n <= 0 then
 		return n
@@ -109,8 +114,8 @@ end
 DoList.softenResult = softenResult
 
 -- Marks a list of activities: a kept one gets its heading (`doGroup`) and its ages
--- (`listFrom`, `listTo`); the class skills ("learn_...") are kept under grow; the rest are
--- `unlisted`. Every activity's gains are softened.
+-- (`listFrom`, `listTo`); the class skills ("learn_...") are kept under grow, two at a time
+-- (`listCap`); the rest are `unlisted`. Every activity's gains are softened.
 function DoList.apply(list: { any })
 	for _, act in list do
 		-- (once: a pack built twice in one place shares these tables)
@@ -122,6 +127,7 @@ function DoList.apply(list: { any })
 		local k = DoList.keep[act.id]
 		if k == nil and type(act.id) == "string" and string.sub(act.id, 1, 6) == "learn_" then
 			k = "grow"
+			act.listCap = "learn"
 		end
 		if k == nil then
 			act.unlisted = true

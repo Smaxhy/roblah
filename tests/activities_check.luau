@@ -544,9 +544,16 @@ do
 				if life.age >= 12 and life.age <= 70 and not life.pending then
 					-- (what it LISTS: pack.doList keeps the tab short; the rest stay in the content)
 					local n2, shownN = 0, 0
+					-- (a capped set, the class skills, lists at most its cap: Engine/View)
+					local caps = pack.activityCategories.doCaps or {}
+					local capN: { [string]: number } = {}
 					for _, act in pack.activities do
 						local v, en = sim:activityState(life, act)
 						local listed = not act.unlisted and not (act.listFrom and life.age < act.listFrom) and not (act.listTo and life.age > act.listTo)
+						if v and listed and act.listCap and caps[act.listCap] then
+							capN[act.listCap] = (capN[act.listCap] or 0) + 1
+							listed = capN[act.listCap] <= caps[act.listCap]
+						end
 						if v and listed and not act.shop and not act.market then
 							shownN += 1
 							if en and not isSkill(act) then
