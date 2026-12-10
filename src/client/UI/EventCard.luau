@@ -1610,6 +1610,20 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 		local host: any = card.Parent
 		local room = if host and host:IsA("GuiObject") then host.AbsoluteSize.Y else 0
 		local tall = (card :: any).AbsoluteSize.Y / math.max(scale.Scale, 0.01)
+		-- before the card's own height is laid out, a phone card with four ways in or more is
+		-- known to be too tall (a Gate incident): it starts in its scrolling frame
+		if tall <= 0 and room > 0 and Theme.isHunter() and host.AbsoluteSize.X < 470 then
+			local ways = 0
+			for _, b in allButtons do
+				if b.Name == "Choice" then
+					ways += 1
+				end
+			end
+			if ways >= 4 then
+				toScroll(host)
+				return 1
+			end
+		end
 		if room > 0 and tall * 0.85 > room - 24 and Theme.isHunter() then
 			toScroll(host)
 			return 1
