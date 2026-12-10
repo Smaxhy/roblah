@@ -221,6 +221,21 @@ local function fight(life: any)
 			Loader.finishBattle(sim, life)
 		end
 	end
+	-- a sparring round in turns (the practice hall's instructor, acx_spar): fight it out, and
+	-- yield if it drags. A life left mid-duel can't age: it stood still at that age for the
+	-- rest of the run and pulled that year's average down (as in variety_lib)
+	if life.alive and life.duel and life.duel.npc then
+		local rounds = 0
+		while life.alive and life.duel and life.duel.npc and rounds < 40 do
+			rounds += 1
+			if not sim:sparAct(life, if rounds % 4 == 0 then "guard" else "attack", { timing = { hit = 0.7, guard = 0.7 } }) then
+				break
+			end
+		end
+		if life.duel and life.duel.npc and not sim:sparAct(life, "yield") then
+			life.duel = nil
+		end
+	end
 end
 -- answer whatever is waiting: the first card with `first` (a choice index), the rest at random
 local cardsSeen: { [string]: number } = {}
@@ -509,6 +524,7 @@ do
 	local listedMax = 0
 	local done: { [string]: number } = {}
 	local errors, range = {}, {}
+	local stuck: { string } = {}
 	local died, ages = 0, 0
 	local talks = 0
 	local socialSeen = {}
@@ -640,7 +656,12 @@ do
 				if life.alive and life.stats[sim.vital] < max * 0.5 then
 					life.stats[sim.vital] = math.floor(max * 0.75)
 				end
-				Loader.ageUp(sim, life)
+				local before = life.age
+				local _, why = Loader.ageUp(sim, life)
+				if life.alive and life.age == before then
+					table.insert(stuck, string.format("life %d at %d: %s", n, life.age, tostring(why)))
+					break
+				end
 			end
 			if not life.alive then
 				died += 1
@@ -687,6 +708,7 @@ do
 	print("    things the DO tab offers at the start of a year, class skills aside (average, fewest): " .. table.concat(row, ", "))
 	check(#errors == 0, "no life errors", table.concat(errors, " | "))
 	check(#range == 0, "the stats stay in their range", table.concat(range, " | ", 1, math.min(#range, 6)))
+	check(#stuck == 0, "every life ages a year when its year is spent (no fight left open)", table.concat(stuck, " | "))
 	check(#low == 0, string.format("from 12 to 70 a typical life always has 5 or more things to do (the leanest year: %.0f)", worst), table.concat(low, ", "))
 	check(listedMax <= 24, string.format("and the DO tab stays short: at most 24 listed in any year (the longest: %d)", listedMax))
 	check(grand >= LIVES // 2, "most lives meet a grandparent")

@@ -422,6 +422,20 @@ local function play(seed: number, maxAge: number): any
 		if life.pending or not life.alive then
 			continue
 		end
+		-- a sparring round in turns (the practice hall, acx_spar) left open can't age: fight it
+		-- out, or yield (a stuck life never reached 30 and dropped out of the comparison)
+		if life.duel and life.duel.npc then
+			local rounds = 0
+			while life.alive and life.duel and life.duel.npc and rounds < 40 do
+				rounds += 1
+				if not sim:sparAct(life, if rounds % 4 == 0 then "guard" else "attack", { timing = { hit = 0.7, guard = 0.7 } }) then
+					break
+				end
+			end
+			if life.duel and life.duel.npc and not sim:sparAct(life, "yield") then
+				life.duel = nil
+			end
+		end
 		sim:ageUp(life)
 	end
 	return life
@@ -431,11 +445,16 @@ local function spread(withBuilds: boolean): any
 	if not withBuilds then
 		pack.builds = nil
 	end
-	local out = { n = 0, p = 0, s = 0, w = 0, rest = 0, restN = 0, gap = 0 }
+	local out = { n = 0, p = 0, s = 0, w = 0, rest = 0, restN = 0, gap = 0, picks = {}, statSum = {}, statN = 0 }
 	local ok, err = pcall(function()
 		for seed = 1, LIVES do
 			local life = play(7000 + seed, 30)
 			if life.alive and life.age >= 30 then
+				-- every stat of every life at 30 (the same stat's average, any build)
+				out.statN += 1
+				for _, k in B.STATS do
+					out.statSum[k] = (out.statSum[k] or 0) + life.stats[k]
+				end
 				-- the profile it has, or the one it would have had
 				local b = if withBuilds then life.build else (function()
 					life.build = nil
@@ -443,6 +462,7 @@ local function spread(withBuilds: boolean): any
 				end)()
 				local vital = sim.vital
 				if b.p ~= vital and b.w ~= vital then
+					table.insert(out.picks, { p = b.p, w = b.w })
 					out.n += 1
 					out.p += life.stats[b.p]
 					out.w += life.stats[b.w]
@@ -480,7 +500,18 @@ check(avg(on.gap, on.n) > avg(off.gap, off.n) + 5, string.format("by 30 the prim
 check(avg(on.p, on.n) > avg(on.rest, on.restN) + 5, "by 30 the primary is well above the other stats")
 -- (the weak stat against the same stats grown without builds: which stats are weak differs from
 -- which are "the others", and some stats grow faster than others in any life)
-check(avg(on.p, on.n) > avg(off.p, off.n) and avg(on.w, on.n) < avg(off.w, off.n), string.format("the primary ends higher and the weak stat lower than the same stats without builds (%.1f against %.1f; %.1f against %.1f)", avg(on.p, on.n), avg(off.p, off.n), avg(on.w, on.n), avg(off.w, off.n)))
+-- Against the same stat: each life's primary and weak stat, against that very stat's average in
+-- the lives grown without builds (all of them). Comparing with the no-build lives' own would-be
+-- weak stats also compares WHICH stats came out weak in each sample (a few points either way
+-- in 40 lives), which can hide the build's own pull.
+local baseP, baseW = 0, 0
+for _, pick in on.picks do
+	baseP += avg(off.statSum[pick.p] or 0, off.statN)
+	baseW += avg(off.statSum[pick.w] or 0, off.statN)
+end
+baseP, baseW = avg(baseP, #on.picks), avg(baseW, #on.picks)
+print(string.format("        the same stats without builds: primary %.1f, weak %.1f (each stat's average over %d lives)", baseP, baseW, off.statN))
+check(avg(on.p, on.n) > baseP and avg(on.w, on.n) < baseW, string.format("the primary ends higher and the weak stat lower than the same stats without builds (%.1f against %.1f; %.1f against %.1f)", avg(on.p, on.n), baseP, avg(on.w, on.n), baseW))
 else
 	print("        (skipped)")
 end

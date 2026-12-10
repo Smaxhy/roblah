@@ -622,7 +622,8 @@ What's there:
   coast, New York, Chicago, Houston, Mumbai, Delhi, Bengaluru, London, Manchester, Edinburgh,
   Paris, Marseille, Lyon, Berlin, Munich, Hamburg, Moscow, St Petersburg, Vladivostok, Sao Paulo,
   Rio de Janeiro, Toronto, Vancouver, Montreal. Each city has `country`, `city`, Gate odds, its own guilds
-  (`GuildList`), a news tone (`NewsLines`) and a short line. The canon timeline's `country` /
+  (`GuildList`), a news tone (`NewsLines`), a short line and an outing of its own on the DO tab
+  (`Activities_Life`, `ac_city_<id>`: Dotonbori food night, a panda park, the Seawall...). The canon timeline's `country` /
   `abroad` handling covers every country: a canon event in another country reads as foreign news.
 - **The creator** (`client/UI/QuickStart.luau`; the three new steps are `client/UI/BirthSteps.luau`).
   Steps: WHERE, FAMILY, LOOK, CLOTHES, GEAR, WHEN, CLASS, TALENT. On a phone the step bar scrolls
@@ -674,6 +675,14 @@ What's there:
 - **Only Studio shows:** the reel's sounds and timing, and the country tap's slide on a real
   phone (the test rig can't place items in a list, so its picture scrolls there itself).
 - `Kit.chevron` drew "<" for "right"; it points the way it says now.
+- Long family names (Tolentino, Tsujimura) fit: the HUD's wide panel shrinks the name, and the
+  death card puts the years and the age under it.
+- Test fixes found on the way: `activities_check` and `builds_check` now finish the practice
+  hall's spar duel (`acx_spar`, choice 2) like `variety_lib` does. A life left mid-duel couldn't
+  age and stood still to the end of the run; activities_check now fails on that outright.
+  `builds_check` compares each life's primary and weak stat with that same stat's average in the
+  no-build lives (it compared with the no-build lives' own would-be weak stats, which also
+  compared which stats came out weak, and 40 lives' worth of that noise flipped it).
 
 ---
 

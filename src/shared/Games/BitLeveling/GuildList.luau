@@ -519,7 +519,7 @@ local ROWS = {
 	-- China
 	{ id = "huangpu_pilot", short = "Huangpu Pilot", tier = "mid", home = "shanghai", spec = { "water", "strange" }, year = 3, color = "blue", kind = "workers", origin = "the river pilots who guide the big ships up the Huangpu" },
 	{ id = "longtang", short = "Longtang", tier = "small", home = "shanghai", spec = { "vermin", "undead" }, year = 6, color = "grey", kind = "watch", origin = "the neighbours of one old block of lane houses" },
-	{ id = "pearl_river_crew", short = "Pearl River Crew", tier = "small", home = "guangzhou", spec = { "water", "insects" }, year = 5, color = "teal", kind = "crew", origin = "the porters of the riverside wholesale halls" },
+	{ id = "pearl_river_porters", short = "Pearl River Porters", tier = "small", home = "guangzhou", spec = { "water", "insects" }, year = 5, color = "teal", kind = "crew", origin = "the porters of the riverside wholesale halls" },
 	{ id = "bamboo_teahouse", short = "Bamboo Teahouse", tier = "small", home = "chengdu", spec = { "elves", "beasts" }, year = 6, color = "green", kind = "family", origin = "a teahouse owner and her regulars, who argue about tea between raids" },
 	-- the States
 	{ id = "lakefront_works", short = "Lakefront Works", tier = "mid", home = "chicago", spec = { "water", "mines" }, year = 3, color = "navy", kind = "workers", origin = "the steelworkers of the old South Side mills" },
