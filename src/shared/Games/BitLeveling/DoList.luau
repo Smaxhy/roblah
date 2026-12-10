@@ -4,8 +4,8 @@
 	Hunter path, under four headings. Everything else stays in the content (cards, quests and
 	tests still use it) and is only left off the list (`unlisted`, Engine/View).
 
-		grow     the stats: train, run, study, a quiet hour (MP), school exams, university, the
-		         class skills ("Learn ...")
+		grow     the stats: train, run, study, a quiet hour (MP), the Hunter gym and mana drills
+		         once awakened, school exams, university, the class skills ("Learn ...")
 		hunter   the Hunter path: the news and the museum as a child, the safety course, the mana
 		         screening and the academy, the licence, the roster, the guild's strike list, the
 		         practice Gate, selling crystals
@@ -36,6 +36,8 @@ DoList.keep = {
 	drills = "grow",
 	study = "grow",
 	reflect = "grow",
+	bl_hunter_gym = "grow",
+	bl_mana_control = "grow",
 	ac_exams = "grow",
 	ac_uni_apply = "grow",
 	ac_lectures = "grow",

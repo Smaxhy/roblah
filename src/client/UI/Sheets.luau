@@ -561,7 +561,7 @@ end
 -- ── Activities ──────────────────────────────────────────────────────────────
 
 function Sheets.activities(ctx, layer: Instance)
-	local sheet = Sheets.open(layer, "Activities")
+	local sheet = Sheets.open(layer, if Theme.isHunter() then "Do this year" else "Activities")
 	Sheets.activitiesContent(ctx, sheet.content, layer, sheet.close)
 	return sheet
 end
@@ -1342,6 +1342,8 @@ function Sheets.ledgerContent(ctx, content, onChanged)
 end
 
 local TABS = { "Career", "People", "Gear", "Quests", "Friends", "City", "Ledger" }
+-- (the Hunter style: people are the PEOPLE tab and the city is walked, so the sheet keeps five)
+local HUNTER_TABS = { "Career", "Gear", "Quests", "Friends", "Ledger" }
 
 -- The quest log: what each side quest wants from you next.
 function Sheets.questsContent(ctx, content)
@@ -1387,7 +1389,11 @@ function Sheets.questsContent(ctx, content)
 end
 
 function Sheets.life(ctx, layer: Instance, startTab: string?)
-	local sheet = Sheets.open(layer, "Life")
+	local TABS = if Theme.isHunter() then HUNTER_TABS else TABS
+	if startTab and not table.find(TABS, startTab) then
+		startTab = nil
+	end
+	local sheet = Sheets.open(layer, if Theme.isHunter() then "Life & job" else "Life")
 	-- Seven tabs: one row when there's room, two on a phone. Never hidden off the edge.
 	local tabs = new("Frame", {
 		BackgroundTransparency = 1,
@@ -1472,7 +1478,7 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 	for i, name in TABS do
 		local b = Kit.button({
 			-- (the Hunter style's ledger of past lives is its Records)
-			text = if name == "Ledger" and Theme.isHunter() then "Records" else name,
+			text = if Theme.isHunter() and name == "Ledger" then "Records" elseif Theme.isHunter() and name == "Career" then "Job" else name,
 			style = "secondary",
 			size = UDim2.new(0, 68, 0, 34),
 			order = i,

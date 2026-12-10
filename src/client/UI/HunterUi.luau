@@ -417,6 +417,97 @@ function HunterUi.classBadge(classId: string?, size: number?): Frame
 	return disc
 end
 
+--[[
+	THE CLASS TAG: your class, plainly, next to your name ("it's not obvious enough which class
+	I am"). The class's badge and its name in words, in the class's colour; before an awakening
+	(or with no class) a hollow ring and "No class yet". It is as wide as its words.
+
+		HunterUi.classTag(classId?, { size = 22, textSize = 15, rank = "C-RANK" })
+		HunterUi.setClassTag(tag, classId?, rank?)   (the same tag, for a new class or rank)
+]]
+function HunterUi.classTag(classId: string?, opts: any?): Frame
+	local o = opts or {}
+	local s = o.size or 22
+	local tag = new("Frame", {
+		Name = "ClassTag",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(0, s),
+		AutomaticSize = Enum.AutomaticSize.X,
+	}, {
+		new("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, math.max(4, math.floor(s / 3))),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+	tag:SetAttribute("Size", s)
+	tag:SetAttribute("TextSize", o.textSize or 15)
+	HunterUi.setClassTag(tag, classId, o.rank)
+	return tag
+end
+
+function HunterUi.setClassTag(tag: Frame, classId: string?, rank: string?)
+	local id = classId and string.lower(classId) or nil
+	if tag:GetAttribute("Shown") == (tostring(id) .. ":" .. tostring(rank)) then
+		return
+	end
+	tag:SetAttribute("Shown", tostring(id) .. ":" .. tostring(rank))
+	for _, ch in tag:GetChildren() do
+		if not ch:IsA("UIListLayout") then
+			ch:Destroy()
+		end
+	end
+	local s = tag:GetAttribute("Size") or 22
+	local ts = tag:GetAttribute("TextSize") or 15
+	local def = id and Theme.classes[id]
+	local mark: Frame
+	if def then
+		mark = HunterUi.classBadge(id, s)
+	else
+		-- a hollow ring: no class (yet)
+		mark = new("Frame", {
+			Name = "ClassBadge",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(s, s),
+		}, {
+			new("UICorner", { CornerRadius = UDim.new(1, 0) }),
+			new("UIStroke", { Color = Theme.colors.faint, Thickness = 1.5, Transparency = 0.2 }),
+		})
+	end
+	mark.LayoutOrder = 1
+	mark.Parent = tag
+	Kit.raise(mark, (tag.ZIndex or 1) + 1)
+	new("TextLabel", {
+		Name = "ClassName",
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(0, s),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = if def then string.upper(def.name) else "NO CLASS YET",
+		FontFace = Theme.fonts.display,
+		TextSize = ts,
+		TextColor3 = if def then def.color:Lerp(WHITE, 0.2) else Theme.colors.sub,
+		LayoutOrder = 2,
+		ZIndex = (tag.ZIndex or 1) + 1,
+		Parent = tag,
+	})
+	if rank and rank ~= "" then
+		new("TextLabel", {
+			Name = "RankWord",
+			BackgroundTransparency = 1,
+			Size = UDim2.fromOffset(0, s),
+			AutomaticSize = Enum.AutomaticSize.X,
+			Text = rank,
+			FontFace = Theme.fonts.displayMed,
+			TextSize = math.max(11, ts - 3),
+			TextColor3 = Theme.colors.sub,
+			LayoutOrder = 3,
+			ZIndex = (tag.ZIndex or 1) + 1,
+			Parent = tag,
+		})
+	end
+end
+
 -- ── rarity, hazards, glow, meters ───────────────────────────────────────────
 function HunterUi.stars(n: number, max: number?, size: number?, color: Color3?): TextLabel
 	local m = max or 5

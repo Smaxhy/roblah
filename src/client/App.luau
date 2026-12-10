@@ -127,8 +127,14 @@ local function layerGui(playerGui: Instance, name: string, order: number, shifte
 		local w = math.min(if full then Layout.mainWidth :: number elseif roomy then 660 else Theme.sizes.columnWidth, abs.X / s - 16)
 		local h = abs.Y / s - (if full then 2 * Layout.MARGIN else 16)
 		column.Size = UDim2.fromOffset(w, h)
-		-- the life column steps left on a wide screen so it and the hub sit centered together
-		column.Position = UDim2.new(0.5, if shifted then Layout.mainShift * s else 0, 0.5, 0)
+		-- the life column steps left on a wide screen so it and the hub sit centered together;
+		-- with three panels it never steps so far that the left one (beside it) leaves the screen
+		local shift = if shifted then Layout.mainShift else 0
+		if full and Layout.leftWidth then
+			local half = abs.X / s / 2
+			shift = math.max(shift, Layout.MARGIN + (Layout.leftWidth :: number) + Layout.GAP + w / 2 - half)
+		end
+		column.Position = UDim2.new(0.5, shift * s, 0.5, 0)
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	Layout.changed:Connect(fit)
@@ -1897,7 +1903,12 @@ function App.start()
 	function actions.openActivities()
 		if state.life and state.life.alive and not state.busy and not state.applying then
 			sound("click")
-			Sheets.activities(ctx, sheetColumn)
+			if side and side.wide then
+				-- (a wide screen has DO in the hub already: no second copy over the story)
+				side:open("activities")
+			else
+				Sheets.activities(ctx, sheetColumn)
+			end
 		end
 	end
 
@@ -2806,16 +2817,38 @@ function App.start()
 	local statsLesson = packTutorial.stats or { title = "Four virtues", text = "Fortitude is your body, Prudence your mind, Temperance your calm, Justice your nerve. Sanity tilts every coin you flip: above zero you land heads more often, below zero less." }
 	local fightsLesson = packTutorial.fights or { title = "Fights and checks", text = "Most risks are a quick check of one virtue. Real fights use your discipline, and its status builds with every heads. Disciplines are taught by organisations: you'll find one, or it'll find you." }
 	local hunterTour = Theme.isHunter()
+	-- (five steps, each at the thing it names; on a wide screen the hub's own tabs)
+	local function hubTab(id: string): any
+		local panel = side and side.wide and side.right
+		return panel and panel.buttons and panel.buttons[id]
+	end
 	local TUTORIAL = {
-		{ target = function() return hud.header end, title = if hunterTour then "Your record" else "Your file", text = if hunterTour then "Who you are: name, age, where you live, and your money." else "Who you are: name, age, where you live, and your money. Tap it to see your district." },
-		{ target = function() return hud.statsPanel end, title = statsLesson.title, text = statsLesson.text },
-		{ target = function() return hud.ageButton end, title = "Live a year", text = "Each press is a year. Things happen to you; some of them ask you to decide." },
-		{ target = function() return hud.activitiesButton end, title = "Spend your year", text = if hunterTour then "You get a few actions a year: train, study, work, explore, take a trip." else "You get a few actions a year: train, study, work, explore, take a trip. Today's City event is in here too." },
-		{ target = function() return hud.lifeButton end, title = "Your life", text = "Career, people, gear, quests, friends. Climb a career all the way to the top, or don't." },
-		{ target = function() return hud.root:FindFirstChild("Nav") end, title = "Everything else", text = if hunterTour then "Your story, your family, the city and who you know of in it, goals, your team, rankings, and the guide: what everything does." else "Your story, your family, the City and who you know of in it, goals, your crew, rankings, and the guidebook: what everything does." },
-		{ target = nil, title = fightsLesson.title, text = fightsLesson.text },
-		{ target = nil, title = "Stay alive", text = if hunterTour then "Gates kill people young. Heal when you're hurt, stay out of Gates above your rank, and don't take every fight." else "The City kills people young. Heal at clinics, be indoors before 3:13, and don't take every fight." },
-		{ target = nil, title = "You're not alone", text = if hunterTour then "Big deeds on this server go into the chronicle and turn up in other lives. Teams start lives together, age up together, and can duel." else "Big deeds on this server go into the chronicle and turn up in other lives. Crews start lives together, age up together, and can duel." },
+		{
+			target = function()
+				return if hud.full then hud.left else hud.header
+			end,
+			title = "This is you",
+			text = if hunterTour then "Your name, your class and your stats. Stats grow as you live." else "Your name, your age, your money and your stats. Stats grow as you live.",
+		},
+		{ target = function() return hud.ageButton end, title = "Live a year", text = "Press +1 YEAR to live a year. Things happen, and some ask you to choose." },
+		{
+			target = function()
+				return hubTab("activities") or hud.activitiesButton
+			end,
+			title = "Do things",
+			text = "You get a few actions each year: train, study, work. Pick them in DO.",
+		},
+		{
+			target = function()
+				local panel = side and side.wide and side.right
+				return if panel then panel.bar else hud.root:FindFirstChild("Nav")
+			end,
+			title = "Find things",
+			text = "People, your story, your stats and the rest are one tap away up here.",
+		},
+		if hunterTour
+			then { target = function() return hud.walkButton end, title = "Walk the city", text = "Go out as your Hunter: Gates, fights, people. Come back to your life any time." }
+			else { target = function() return hud.lifeButton end, title = "Your life", text = "Career, people, gear and quests. Climb a career all the way to the top, or don't." },
 	}
 
 	function actions.startTutorial()
@@ -2865,8 +2898,22 @@ function App.start()
 		side:open("lore")
 	end
 
+	function actions.walkCity()
+		if not (state.life and state.life.alive) then
+			toast("Start a life first. The city opens once you're born.")
+			return
+		end
+		sound("click")
+		task.spawn(call, "hwWalk", { on = true })
+	end
+
+	-- (no CITY tab any more: what asked for it walks the city where there is one)
 	function actions.openCityPanel()
-		side:open("city")
+		if Theme.isHunter() then
+			actions.walkCity()
+		else
+			side:open("story")
+		end
 	end
 
 	function actions.openStory()
@@ -3031,6 +3078,21 @@ function App.start()
 			end)
 		end
 		bar.ChildAdded:Connect(livePill)
+		local function fitTopbar()
+			local ok, inset = pcall(function()
+				return GuiService.TopbarInset
+			end)
+			if ok and typeof(inset) == "Rect" and inset.Height > 20 and inset.Max.X > 200 then
+				local h = math.min(small and 34 or 32, inset.Height - 8)
+				bar.AnchorPoint = Vector2.new(1, 0.5)
+				bar.Position = UDim2.fromOffset(inset.Max.X - 8, inset.Min.Y + inset.Height / 2)
+				bar.Size = UDim2.fromOffset(math.max(120, inset.Width - 16), h)
+			end
+		end
+		pcall(function()
+			GuiService:GetPropertyChangedSignal("TopbarInset"):Connect(fitTopbar)
+		end)
+		fitTopbar()
 		local function pill(name: string, text: string, color: Color3, order: number, icon: string, onClick)
 			local b = new("TextButton", {
 				Name = name,

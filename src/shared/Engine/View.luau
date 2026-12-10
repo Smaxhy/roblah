@@ -141,6 +141,10 @@ function View.view(self: any, life: any): any
 	-- (builds) the life's build and archetype (pack.builds), and what it wears (pack.wearables)
 	if pack.builds then
 		v.build = pack.builds.view(self, life)
+		-- the class it awakened into (the life screen shows it by the name: HunterUi.lifeClass)
+		if pack.builds.classOf then
+			v.hunterClass = pack.builds.classOf(life)
+		end
 	end
 	if wear then
 		v.wearables = wear.view(self, life)
@@ -395,7 +399,7 @@ function View.view(self: any, life: any): any
 				desc = self:render(life, act.desc),
 				category = act.doGroup or act.category,
 				icon = self:activityIcon(act),
-				emblem = activityEmblem(self, if act.doGroup then { category = act.doGroup, result = act.result, win = act.win } else act),
+				emblem = activityEmblem(self, act),
 				done = life.actUsed[act.id] == life.age,
 				gains = if act.result then self:stakesOf(act.result, nil, nil, life, workCtx) elseif act.win then self:stakesOf(act.win, nil, nil, life, workCtx) else nil,
 				-- a risk: what each way of going in would win or cost

@@ -399,7 +399,15 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 	if not jobs or #jobs.list == 0 then
 		return
 	end
-	local g = grid(content, 102, 1)
+	local g = new("Frame", {
+		Name = "Jobs",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 102,
+		ZIndex = 2,
+		Parent = content,
+	}, { Kit.list(Theme.space.s) })
 	for i, job in jobs.list do
 		local clash = job.clash
 		local chips = {}
@@ -422,9 +430,11 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 			end
 		end
 		local canDo = not job.done and (life.actionsLeft or 0) > 0 and not life.pending
-		tile(g, i, {
+		local line, more = DoTab.firstLine(job.line)
+		DoTab.card(g, i, {
 			id = "Job_" .. tostring(job.index),
 			name = job.name,
+			line = if job.twist and job.twist.line then job.twist.line else line,
 			icon = if clash.fight then "misc.fight" else "stat." .. tostring(clash.stat),
 			chips = chips,
 			odds = clash.bestOdds or clash.odds,
@@ -432,7 +442,7 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 			done = job.done and job.won,
 			failed = job.done and not job.won,
 			reason = if not job.done and (life.actionsLeft or 0) <= 0 then "No actions left this year" else nil,
-			tipBody = if job.twist and job.twist.line then ((job.line or "") .. "\n\n" .. job.twist.line) else job.line,
+			tipBody = if job.twist and job.twist.line then job.line elseif more then job.line else nil,
 			accent = if job.twist then C.strange else C.accentLo,
 			onClick = if canDo
 				then function()
@@ -450,12 +460,13 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 	end
 end
 
--- (the Hunter style) each heading's icon, when its activities don't say (act.emblem)
+-- (the Hunter style) each group's icon, when its activities don't say (act.emblem)
 local HEAD_EMBLEM = {
+	grow = "stat.strength", life = "tab.people",
 	school = "stat.intelligence", training = "stat.strength", hunter = "misc.fight", guild = "tab.crew", work = "tab.work",
 	social = "tab.friends", family = "tab.people", hobby = "misc.star", city = "tab.city", health = "stat.health",
 }
--- which sections are open (kept while the game runs: a redraw after an activity keeps them)
+-- (kept for callers that still set it; every group is open now)
 DoTab.open = {}
 -- what this life has already been shown, and at which age each entry first showed up: what came
 -- in this year reads NEW and goes first (a life's first look marks nothing)
@@ -486,54 +497,305 @@ local function actIcon(act): string
 	if Emblem.has(act.icon) then
 		return act.icon
 	end
+	if act.clash then
+		local id = if act.clash.fight then "misc.fight" else "stat." .. tostring(act.clash.stat)
+		if Emblem.has(id) then
+			return id
+		end
+	end
+	-- the stat it raises most, so a list of cards isn't one icon over and over
+	local best, bestKey = 0, nil
+	for _, g in act.gains or {} do
+		if g.key and (g.max or 0) > best and Emblem.has("stat." .. g.key) then
+			best, bestKey = g.max, g.key
+		end
+	end
+	if bestKey then
+		return "stat." .. bestKey
+	end
 	if Emblem.has(act.emblem) then
 		return act.emblem
-	end
-	if act.clash then
-		return if act.clash.fight then "misc.fight" else "stat." .. tostring(act.clash.stat)
 	end
 	return "tab.do"
 end
 
-local function actTile(ctx, parent: Instance, order: number, act, run: (any) -> (), fresh: boolean?)
-	-- two chips at most: NEW, the price, then what it gives
+-- the first sentence of a description: the card's one line (the rest is a hover away)
+local function firstLine(desc: string?): (string, boolean)
+	local s = desc or ""
+	local stop = string.find(s, "[%.!?] ")
+	if stop and stop < #s then
+		return string.sub(s, 1, stop), true
+	end
+	return s, false
+end
+DoTab.firstLine = firstLine
+
+-- the group heading: its icon, its name, and how many you can still do
+local function groupHead(parent: Instance, order: number, icon: string, name: string, can: number, total: number)
+	local row = new("Frame", {
+		Name = "Group",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 28),
+		LayoutOrder = order,
+		ZIndex = 2,
+		Parent = parent,
+	})
+	local em = Emblem.make(if Emblem.has(icon) then icon else "tab.do", 20)
+	em.AnchorPoint = Vector2.new(0, 0.5)
+	em.Position = UDim2.new(0, 2, 0.5, 0)
+	em.ZIndex = 3
+	em.Parent = row
+	Kit.raise(em, 3)
+	new("TextLabel", {
+		Name = "Word",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(30, 0),
+		Size = UDim2.new(1, -30 - 90, 1, 0),
+		Text = string.upper(name),
+		FontFace = F.display,
+		TextSize = 15,
+		TextColor3 = C.accentHi,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		ZIndex = 3,
+		Parent = row,
+	})
+	new("TextLabel", {
+		Name = "Count",
+		BackgroundTransparency = 1,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.new(0, 90, 1, 0),
+		Text = if can > 0 then (tostring(can) .. " TO DO") elseif total > 0 then "ALL DONE" else "",
+		FontFace = F.displayMed,
+		TextSize = 12,
+		TextColor3 = if can > 0 then C.sub else C.faint,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		ZIndex = 3,
+		Parent = row,
+	})
+	-- a hairline under the heading
+	new("Frame", {
+		BackgroundColor3 = C.stroke,
+		BackgroundTransparency = 0.5,
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 0, 1, 0),
+		Size = UDim2.new(1, 0, 0, 1),
+		ZIndex = 2,
+		Parent = row,
+	})
+	return row
+end
+
+--[[
+	One DO card, full width, as tall as its words need (nothing is cut off):
+
+	  [icon]  Name of the thing (wraps)                         62%
+	          What it is, in one line (wraps)
+	          [3 MILLION WON] [+3 STR] [NEW]     <- chips wrap onto a second row if they must
+
+	opts = { id, name, line, tipBody, icon, chips = { { text, color } }, odds, enabled, done,
+	failed, reason, accent, onClick }
+]]
+local function card(parent: Instance, order: number, opts)
+	local SP = Theme.space
+	local enabled = opts.enabled ~= false
+	local dim = if enabled then 0 else 0.45
+	local btn: any = new("TextButton", {
+		Name = opts.id or "Card",
+		AutoButtonColor = false,
+		BackgroundColor3 = C.panelLo,
+		BackgroundTransparency = if enabled then 0 else 0.35,
+		BorderSizePixel = 0,
+		Text = "",
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = order,
+		ZIndex = 2,
+		Parent = parent,
+	}, { Kit.corner(6), Kit.padding(SP.m, SP.m, SP.m, SP.m) })
+	local restColor = if opts.done then C.good elseif opts.failed then C.bad else (opts.accent or C.stroke)
+	local restAlpha = if opts.done or opts.failed then 0.25 elseif opts.accent then 0.4 else 0.5
+	local stroke = Kit.stroke(restColor, 1, restAlpha)
+	stroke.Parent = btn
+	-- the icon
+	local badge = new("Frame", {
+		Name = "Badge",
+		BackgroundColor3 = C.panel,
+		BackgroundTransparency = dim,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(36, 36),
+		ZIndex = 2,
+		Parent = btn,
+	}, { Kit.corner(6) })
+	local icon = Emblem.make(opts.icon or "tab.do", 22)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.ZIndex = 3
+	icon.Parent = badge
+	Kit.raise(icon, 3)
+	-- the odds, top right (checks and fights)
+	local rightW = 0
+	if opts.odds then
+		rightW = 52
+		new("TextLabel", {
+			Name = "Odds",
+			BackgroundTransparency = 1,
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 0),
+			Size = UDim2.fromOffset(48, 20),
+			Text = tostring(math.floor(opts.odds * 100 + 0.5)) .. "%",
+			FontFace = F.mono,
+			TextSize = 16,
+			TextColor3 = oddsColor(opts.odds),
+			TextTransparency = dim,
+			TextXAlignment = Enum.TextXAlignment.Right,
+			ZIndex = 3,
+			Parent = btn,
+		})
+	end
+	-- the words: name, one line, chips
+	local col = new("Frame", {
+		Name = "Words",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(36 + SP.m, 0),
+		Size = UDim2.new(1, -(36 + SP.m) - rightW, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ZIndex = 2,
+		Parent = btn,
+	}, { Kit.list(SP.xs) })
+	new("TextLabel", {
+		Name = "Name",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Text = Format.escape(opts.name or ""),
+		FontFace = F.displayMed,
+		TextSize = 15,
+		TextColor3 = C.text,
+		TextTransparency = dim,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		LayoutOrder = 1,
+		ZIndex = 3,
+		Parent = col,
+	})
+	local line = if not enabled and opts.reason then opts.reason else opts.line
+	if line and line ~= "" then
+		new("TextLabel", {
+			Name = "Line",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Text = Format.escape(line),
+			FontFace = F.ui,
+			TextSize = 13,
+			TextColor3 = if not enabled and opts.reason then C.faint else C.sub,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			LayoutOrder = 2,
+			ZIndex = 3,
+			Parent = col,
+		})
+	end
 	local chips = {}
+	if opts.done or opts.failed then
+		table.insert(chips, { text = if opts.done then "DONE" else "FAILED", color = if opts.done then C.good else C.bad })
+	end
+	for _, c in opts.chips or {} do
+		table.insert(chips, c)
+	end
+	if #chips > 0 then
+		local row = new("Frame", {
+			Name = "Chips",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 3,
+			ZIndex = 2,
+			Parent = col,
+		}, {
+			new("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				Padding = UDim.new(0, SP.xs),
+				Wraps = true,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+			}),
+		})
+		for i, c in chips do
+			local chip = Feed.chip(c.text, c.color, i)
+			chip.Size = UDim2.new(0, 0, 0, 20)
+			chip.TextTransparency = dim
+			chip.ZIndex = 3
+			chip.Parent = row
+		end
+	end
+	if opts.tipBody and opts.tipBody ~= "" then
+		Tip.attach(btn, opts.name, opts.tipBody)
+	end
+	if enabled and opts.onClick then
+		Motion.attach(btn, { hover = 1.01, press = 0.97 })
+		btn.MouseEnter:Connect(function()
+			Kit.tween(stroke, 0.1, { Color = C.accentHi, Transparency = 0 })
+		end)
+		btn.MouseLeave:Connect(function()
+			Kit.tween(stroke, 0.1, { Color = restColor, Transparency = restAlpha })
+			Kit.tween(btn, 0.1, { BackgroundColor3 = C.panelLo })
+		end)
+		btn.MouseButton1Down:Connect(function()
+			Kit.tween(btn, 0.06, { BackgroundColor3 = C.panelHi })
+		end)
+		btn.Activated:Connect(opts.onClick)
+	end
+	return btn
+end
+DoTab.card = card
+
+local function actCard(ctx, parent: Instance, order: number, act, run: (any) -> (), fresh: boolean?)
+	-- the price first, then what it gives, then NEW
+	local chips = {}
+	if act.cost and act.cost > 0 then
+		table.insert(chips, { text = string.upper(Format.number(act.cost) .. " " .. ctx.info.meta.currency), color = C.money })
+	end
+	for _, c in stakeChips(ctx, act.gains, 3) do
+		table.insert(chips, c)
+	end
 	if fresh and act.enabled ~= false and not act.done then
 		table.insert(chips, { text = "NEW", color = C.good })
 	end
-	if act.cost and act.cost > 0 then
-		table.insert(chips, { text = string.upper(Format.number(act.cost) .. " " .. ctx.info.meta.currency), color = C.accent })
-	end
-	for _, c in stakeChips(ctx, act.gains, 2 - #chips) do
-		table.insert(chips, c)
-	end
-	return tile(parent, order, {
+	local line, more = firstLine(act.desc)
+	return card(parent, order, {
 		id = "Act_" .. act.id,
 		name = act.name,
+		line = line,
+		tipBody = if more then act.desc else nil,
 		icon = actIcon(act),
 		chips = chips,
 		odds = if act.clash then (act.clash.bestOdds or act.clash.odds) else nil,
 		enabled = act.enabled,
 		done = act.done,
 		reason = act.reason,
-		tipBody = act.desc,
 		onClick = function()
 			run(act)
 		end,
 	})
 end
 
--- the Hunter style's sections: a row to open each heading, a count, and its tiles
-local function drawSections(ctx, content: Instance, life, run: (any) -> (), cols: number)
+-- (the Hunter style) a few groups, always open, a card per thing; a group of one joins the
+-- next one (no lone headings), and a short list has no headings at all
+local function drawSections(ctx, content: Instance, life, run: (any) -> ())
 	local cats = ctx.info.categories or { order = {} }
 	local byCat = {}
+	local total = 0
 	for i, act in life.activities or {} do
 		local cat = act.category or "other"
 		byCat[cat] = byCat[cat] or {}
 		table.insert(byCat[cat], { act = act, i = i })
+		total += 1
 	end
 	local list, seen = {}, {}
-	for _, c in cats.order or {} do
+	for _, c in cats.doOrder or cats.order or {} do
 		if byCat[c] and not seen[c] then
 			seen[c] = true
 			table.insert(list, c)
@@ -549,6 +811,24 @@ local function drawSections(ctx, content: Instance, life, run: (any) -> (), cols
 	for _, c in rest do
 		table.insert(list, c)
 	end
+	-- a lone one joins the group after it (the last one, the group before it)
+	if #list > 1 then
+		local i = 1
+		while i <= #list and #list > 1 do
+			local c = list[i]
+			if #byCat[c] == 1 then
+				local into = list[i + 1] or list[i - 1]
+				for _, e in byCat[c] do
+					e.i += 10000
+					table.insert(byCat[into], e)
+				end
+				byCat[c] = nil
+				table.remove(list, i)
+			else
+				i += 1
+			end
+		end
+	end
 	-- what's new this year first, then what you can do, then the rest
 	local fresh = markNew(life)
 	local function rank(a): number
@@ -558,12 +838,7 @@ local function drawSections(ctx, content: Instance, life, run: (any) -> (), cols
 		end
 		return if can then 1 else 2
 	end
-	-- (a phone: one tile a row, four before "Show all")
-	local narrow = (content :: any).AbsoluteSize.X > 0 and (content :: any).AbsoluteSize.X < 520
-	local limit = if narrow then 4 else 6
-	if narrow then
-		cols = 1
-	end
+	local headings = total > 4 and #list > 1
 	for idx, cat in list do
 		local entries = byCat[cat]
 		table.sort(entries, function(x, y)
@@ -581,127 +856,23 @@ local function drawSections(ctx, content: Instance, life, run: (any) -> (), cols
 			end
 			icon = icon or e.act.emblem
 		end
-		if not Emblem.has(icon) then
-			icon = "tab.do"
-		end
 		local base = 200 + idx * 10
-		local open = DoTab.open[cat]
-		if open == nil then
-			open = idx == 1
-		end
 		local name = (type(cats[cat]) == "string" and cats[cat]) or (type(cats[cat]) == "table" and cats[cat].name) or (string.upper(string.sub(cat, 1, 1)) .. string.sub(cat, 2))
-		local head = new("TextButton", {
-			Name = "Section_" .. cat,
-			AutoButtonColor = false,
-			BackgroundColor3 = C.panel,
-			BorderSizePixel = 0,
-			Size = UDim2.new(1, 0, 0, 48),
-			Text = "",
-			LayoutOrder = base,
-			ZIndex = 2,
-			Parent = content,
-		}, { Kit.corner(8), Kit.stroke(C.stroke, 1, 0.35) })
-		local mark = new("Frame", { BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(32, 32), ZIndex = 2, Parent = head }, { Kit.corner(6) })
-		local em = Emblem.make(icon, 22)
-		em.AnchorPoint = Vector2.new(0.5, 0.5)
-		em.Position = UDim2.fromScale(0.5, 0.5)
-		em.ZIndex = 3
-		em.Parent = mark
-		Kit.raise(em, 3)
-		new("TextLabel", {
-			Name = "Word",
-			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(50, 0),
-			Size = UDim2.new(1, -50 - 84, 1, 0),
-			Text = string.upper(name),
-			FontFace = F.display,
-			TextSize = 15,
-			TextColor3 = C.text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextWrapped = true,
-			ZIndex = 3,
-			Parent = head,
-		})
-		-- the count: how many you can still do here
-		new("TextLabel", {
-			Name = "Count",
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -40, 0.5, 0),
-			Size = UDim2.fromOffset(0, 24),
-			AutomaticSize = Enum.AutomaticSize.X,
-			BackgroundColor3 = if can > 0 then C.accent else C.panelLo,
-			BackgroundTransparency = if can > 0 then 0.75 else 0,
-			Text = tostring(can),
-			FontFace = F.display,
-			TextSize = 14,
-			TextColor3 = if can > 0 then C.accentHi else C.faint,
-			ZIndex = 3,
-			Parent = head,
-		}, { Kit.round(), Kit.padding(0, 9, 0, 9) })
-		local arrow = new("TextLabel", {
-			Name = "Arrow",
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -10, 0.5, 0),
-			Size = UDim2.fromOffset(22, 22),
-			Text = "▾",
-			FontFace = F.display,
-			TextSize = 18,
-			TextColor3 = C.sub,
-			Rotation = if open then 0 else -90,
-			ZIndex = 3,
-			Parent = head,
-		})
+		if headings then
+			groupHead(content, base, icon or "tab.do", name, can, #entries)
+		end
 		local body = new("Frame", {
-			Name = "Body_" .. cat,
+			Name = "Group_" .. cat,
 			BackgroundTransparency = 1,
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			Visible = open,
 			LayoutOrder = base + 1,
 			ZIndex = 2,
 			Parent = content,
-		}, { Kit.list(8) })
-		local g = grid(body, 1, cols)
-		local hidden = {}
+		}, { Kit.list(Theme.space.s) })
 		for n, e in entries do
-			local t = actTile(ctx, g, n, e.act, run, fresh[e.act.id])
-			if n > limit then
-				t.Visible = false
-				table.insert(hidden, t)
-			end
+			actCard(ctx, body, n, e.act, run, fresh[e.act.id])
 		end
-		if #hidden > 0 then
-			local more: any
-			more = Kit.button({
-				name = "ShowAll_" .. cat,
-				text = string.format("Show all %d", #entries),
-				style = "ghost",
-				size = UDim2.new(1, 0, 0, 44),
-				order = 2,
-				textSize = 14,
-				onClick = function()
-					for _, t in hidden do
-						t.Visible = true
-					end
-					more.Visible = false
-				end,
-			})
-			more.Parent = body
-		end
-		Motion.attach(head, { hover = 1.01, press = 0.98 })
-		head.Activated:Connect(function()
-			local now = not body.Visible
-			body.Visible = now
-			DoTab.open[cat] = now
-			Kit.tween(arrow, 0.15, { Rotation = if now then 0 else -90 })
-			if now then
-				Motion.slideIn(body, 0, 10)
-			end
-			if ctx.sfx then
-				ctx.sfx("tab")
-			end
-		end)
 	end
 end
 
@@ -712,7 +883,7 @@ function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () ->
 	drawWork(ctx, content, life, close)
 
 	if Theme.isHunter() then
-		drawSections(ctx, content, life, run, cols)
+		drawSections(ctx, content, life, run)
 	end
 	local cats = ctx.info.categories or { order = {} }
 	local orderOf = {}

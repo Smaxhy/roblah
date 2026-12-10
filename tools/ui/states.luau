@@ -1277,7 +1277,8 @@ local STATES = {
 			h.actions.openActivities()
 			h.wait(0.6)
 			h.quiet()
-			h.assert(h.has("Sheet"), "no activities sheet")
+			-- (a phone: the DO sheet; a wide screen: the hub's DO tab)
+			h.assert(h.has("Sheet") or h.has("ActionsLeft"), "no DO list")
 		end,
 	},
 	{

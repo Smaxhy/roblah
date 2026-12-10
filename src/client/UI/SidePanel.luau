@@ -139,7 +139,9 @@ function SidePanel:layout()
 	local panels = Layout.panels(w)
 	local sideW = if panels then panels.hub else Layout.hubWidth(w)
 	local wide = sideW > 0
-	if wide == self.wide and self.built and self.sideW == sideW and self.h == h and (panels ~= nil) == (self.mainWidth ~= nil) then
+	-- (the width too: the life column's shift depends on it, and a stale shift pushed the left
+	-- panel off the screen when the window grew after the first layout)
+	if wide == self.wide and self.built and self.sideW == sideW and self.h == h and self.w == w and (panels ~= nil) == (self.mainWidth ~= nil) then
 		return
 	end
 	self.wide, self.sideW, self.h, self.w = wide, sideW, h, w
@@ -153,14 +155,14 @@ function SidePanel:layout()
 		self.mainWidth = panels.center
 		self.leftWidth = panels.left
 		self.left = nil
-		self.right = self:makePanel("Right", UDim2.new(0, panels.hubX, 0, Layout.MARGIN), sideW, h - 2 * Layout.MARGIN, { "activities", "family", "story", "you", "city", "more" }, "right", true)
+		self.right = self:makePanel("Right", UDim2.new(0, panels.hubX, 0, Layout.MARGIN), sideW, h - 2 * Layout.MARGIN, { "activities", "family", "story", "you", "more" }, "right", true)
 	elseif wide then
 		-- everything in one hub on the right: what to do this year, today's City, Light, you, the
 		-- archive. The life column steps left (self.shift) so the two sit centered.
 		local half = Layout.COLUMN / 2
 		self.shift = -(Layout.GAP + sideW) / 2
 		self.left = nil
-		self.right = self:makePanel("Right", UDim2.new(0.5, self.shift + half + Layout.GAP, 0, 8), sideW, h - 16, { "activities", "family", "story", "you", "city", "more" }, "right", true)
+		self.right = self:makePanel("Right", UDim2.new(0.5, self.shift + half + Layout.GAP, 0, 8), sideW, h - 16, { "activities", "family", "story", "you", "more" }, "right", true)
 	else
 		self.shift = 0
 		self.left, self.right = nil, nil
@@ -392,7 +394,7 @@ function SidePanel:makeDrawer(width: number, height: number)
 		ZIndex = 5,
 		Parent = self.root,
 	})
-	local panel = self:makePanel("Drawer", UDim2.fromOffset(-width - 20, 8), width, height - 16, { "family", "story", "you", "city", "more" }, "drawer")
+	local panel = self:makePanel("Drawer", UDim2.fromOffset(-width - 20, 8), width, height - 16, { "family", "story", "you", "more" }, "drawer")
 	panel.frame.ZIndex = 6
 	Kit.raise(panel.frame, 6)
 	local close = Kit.button({
@@ -436,6 +438,10 @@ end
 
 -- Opens a tab: slides the drawer in on a phone, or flashes the docked panel on a wide screen.
 function SidePanel:open(tab: string)
+	if tab == "city" then
+		-- (no CITY tab any more: the city is walked, the life screen's WALK THE CITY button)
+		tab = "story"
+	end
 	if self.wide then
 		local panel = self.right or self.left
 		if panel then
@@ -494,15 +500,14 @@ function SidePanel:setHolds(list)
 end
 function SidePanel:setChronicle(list)
 	self.chronicle = list or {}
-	self:render("city")
+	self:render("story")
 end
 function SidePanel:addChronicle(entry)
-	self:markNew("city")
 	table.insert(self.chronicle, 1, entry)
 	while #self.chronicle > 12 do
 		table.remove(self.chronicle)
 	end
-	self:render("city")
+	self:render("story")
 end
 function SidePanel:setSurnames(state)
 	self.surnames = state
@@ -586,20 +591,16 @@ function SidePanel:render(...)
 				end
 				if UNDER_MORE[tab] then
 					-- a way back to MORE, above the page
-					local back = new("TextButton", {
-						Name = "BackToMore",
-						AutoButtonColor = false,
-						BackgroundTransparency = 1,
-						Size = UDim2.new(1, 0, 0, 18),
-						Text = "‹ MORE",
-						FontFace = F.display,
-						TextSize = 13,
-						TextColor3 = C.accentHi,
-						TextXAlignment = Enum.TextXAlignment.Left,
-						LayoutOrder = -100,
-						ZIndex = 2,
-						Parent = panel.body,
+					local back = Kit.button({
+						name = "BackToMore",
+						text = "Back to More",
+						style = "ghost",
+						size = UDim2.new(1, 0, 0, Theme.buttonH.small),
+						order = -100,
+						textSize = 13,
+						zIndex = 2,
 					})
+					back.Parent = panel.body
 					local slot = panel.slot
 					back.Activated:Connect(function()
 						self.tab[slot] = "more"
@@ -621,7 +622,7 @@ end
 -- What counts as new: someone new in your life (PEOPLE), a story that moved on (STORY), a rank
 -- or form you've grown into (YOU), the City's news (CITY), Archive finds (MORE, from the app).
 -- Looking at the tab clears it. On a phone the same badges sit on the HUD's tabs (Hud:setNavBadge).
-local NAV_OF = { family = "family", story = "story", you = "you", city = "city", more = "menu" }
+local NAV_OF = { family = "family", story = "story", you = "you", more = "menu" }
 
 function SidePanel:badgeTab(tab: string, count: number)
 	self.badges = self.badges or {}
@@ -733,47 +734,56 @@ function SidePanel:watchLife(view: any)
 	end
 end
 
--- ── More: the rest of the game, as tiles ─────────────────────────────────────
+-- ── More: the rest of the game, one flat list ───────────────────────────────
+-- Each row is an icon, a name and one line of what it is, a tap from here. Grouped under three
+-- small headings (this life, other players, the game). The Life sheet's pages (job, gear,
+-- quests, past lives) open straight from here.
 local MORE = {
-	{ id = "goals", name = "Goals", icon = "tab.goals", tip = "What this life is working toward, and what it earns.", action = "openGoals" },
-	{ id = "crew", name = "Crew", icon = "tab.crew", tip = "Live alongside friends: start together, run expeditions, duel.", action = "openCrew" },
-	{ id = "ranks", name = "Rankings", icon = "tab.ranks", tip = "The best lives on this server, and of all time.", action = "openRankings" },
-	{ id = "light", name = "Light", icon = "tab.light", tip = "What you've earned across lives, and what it opens.", tab = "light" },
-	{ id = "lore", name = "Archive", icon = "tab.lore", tip = "Everything this life has learned about the City.", tab = "lore" },
-	{ id = "store", name = "Store", icon = "tab.store", tip = "Rolls, looks and passes.", action = "openStore" },
-	{ id = "guide", name = "Guidebook", icon = "tab.guide", tip = "How everything works, a page at a time.", action = "openGuide" },
-	{ id = "menu", name = "Menu", icon = "tab.menu", tip = "Sound, display, family name, help.", action = "openMenu" },
+	{ head = "This life" },
+	{ id = "job", name = "Job", icon = "tab.work", line = "Your rank, your pay and this year's jobs.", life = "Career" },
+	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear" },
+	{ id = "quests", name = "Quests", icon = "act.map", line = "Side quests, and what each one wants next.", life = "Quests" },
+	{ id = "goals", name = "Goals", icon = "tab.goals", line = "What this life is working toward.", action = "openGoals" },
+	{ head = "Other players" },
+	{ id = "crew", name = "Crew", icon = "tab.crew", line = "Play with friends: start together, raid together.", action = "openCrew" },
+	{ id = "friends", name = "Friends", icon = "tab.friends", line = "Your Roblox friends in this game.", life = "Friends" },
+	{ id = "ranks", name = "Rankings", icon = "tab.ranks", line = "The best lives on this server, and of all time.", action = "openRankings" },
+	{ head = "The game" },
+	{ id = "lore", name = "Archive", icon = "tab.lore", line = "What you've learned about Gates and monsters.", tab = "lore" },
+	{ id = "light", name = "Light", icon = "tab.light", line = "What you've earned across lives.", tab = "light" },
+	{ id = "records", name = "Past lives", icon = "misc.year", line = "Every life you've lived, and how it ended.", life = "Ledger" },
+	{ id = "store", name = "Store", icon = "tab.store", line = "Rolls, looks and passes.", action = "openStore" },
+	{ id = "guide", name = "Guidebook", icon = "tab.guide", line = "How everything works, a page at a time.", action = "openGuide" },
+	{ id = "menu", name = "Menu", icon = "tab.menu", line = "Sound, screen size, family name, help.", action = "openMenu" },
+}
+local HUNTER_LINES = {
+	crew = "Play with friends: start lives together, raid, duel.",
+	lore = "What this life has learned about Gates and monsters.",
 }
 
 function SidePanel:drawMore(body: Instance, slot: string)
-	heading(body, "More", 1, C.accentHi)
-	local grid = new("Frame", {
-		Name = "MoreTiles",
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		LayoutOrder = 2,
-		ZIndex = 2,
-		Parent = body,
-	}, {
-		new("UIGridLayout", { CellSize = UDim2.new(0.5, -4, 0, 58), CellPadding = UDim2.fromOffset(8, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
-	})
-	for i, item in MORE do
+	local order = 0
+	for _, item in MORE do
+		order += 1
+		if item.head then
+			heading(body, item.head, order, C.accentHi)
+			continue
+		end
 		if item.id == "store" and not (self.ctx.info and self.ctx.info.storeOpen) then
 			continue
 		end
-		local tip = item.tip
+		local line = item.line
 		if Theme.isHunter() then
-			tip = HUNTER_TIPS[item.id] or tip
+			line = HUNTER_LINES[item.id] or line
 			if item.id == "store" then
-				tip = string.format("%s, boosts and looks.", (self.ctx.info and self.ctx.info.lunacy) or "Crystals")
+				line = string.format("%s, boosts and looks.", (self.ctx.info and self.ctx.info.lunacy) or "Crystals")
 			end
 		end
-		DoTab.tile(grid, i, {
+		DoTab.card(body, order, {
 			id = "Hub_" .. item.id,
 			name = ownName(self.ctx, item.id, item.name),
+			line = line,
 			icon = item.icon,
-			tipBody = tip,
 			onClick = function()
 				if self.ctx.sfx then
 					self.ctx.sfx("tab")
@@ -781,6 +791,11 @@ function SidePanel:drawMore(body: Instance, slot: string)
 				if item.tab then
 					self.tab[slot] = item.tab
 					self:render()
+				elseif item.life then
+					if self.drawer then
+						self:closeDrawer()
+					end
+					self.ctx.actions.openLife(item.life)
 				else
 					local fn = self.ctx.actions[item.action]
 					if fn then
@@ -1334,16 +1349,6 @@ function SidePanel:drawCity(body: Instance)
 			end
 		end
 	end
-	-- this server's chronicle
-	heading(body, "On this server", nextOrder())
-	if #self.chronicle == 0 then
-		Kit.text({ Text = "Nothing yet. Somebody here is about to make history.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
-	end
-	for _, entry in self.chronicle do
-		local row = card(body, nextOrder())
-		Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = row })
-		Kit.caps({ Text = ago(entry.at), FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 2, ZIndex = 2, Parent = row })
-	end
 	Kit.text({
 		Text = "Big things people do here go into the chronicle, and can turn up in each other's lives.",
 		FontFace = F.ui,
@@ -1613,6 +1618,23 @@ function SidePanel:drawStory(body: Instance)
 				Parent = body,
 			})
 		end
+	end
+	self:drawChronicle(body, nextOrder)
+end
+
+-- this server's chronicle: big deeds people here have done (on STORY; it was on CITY)
+function SidePanel:drawChronicle(body: Instance, nextOrder: () -> number)
+	heading(body, "On this server", nextOrder())
+	if #self.chronicle == 0 then
+		Kit.text({ Text = "Nothing yet. Somebody here is about to make history.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = body })
+	end
+	for i, entry in self.chronicle do
+		if i > 6 then
+			break
+		end
+		local row = card(body, nextOrder())
+		Kit.text({ Text = Format.escape(entry.text), FontFace = F.serif, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, ZIndex = 2, Parent = row })
+		Kit.caps({ Text = ago(entry.at), FontFace = F.displayMed, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 2, ZIndex = 2, Parent = row })
 	end
 end
 
@@ -2064,15 +2086,26 @@ function SidePanel:drawYou(body: Instance)
 			Parent = row,
 		})
 		row.AutomaticSize = Enum.AutomaticSize.Y
-		if class then
-			local def = Theme.classes[class]
-			local crow = new("Frame", { Name = "Class", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 2, ZIndex = 2, Parent = lic })
-			local cb = HunterUi.classBadge(class, 32)
-			cb.Position = UDim2.fromOffset(8, 1)
-			cb.Parent = crow
-			Kit.raise(cb, 3)
-			Kit.caps({ Name = "ClassName", Text = def.name, Position = UDim2.fromOffset(58, 0), Size = UDim2.new(1, -58, 0, 16), FontFace = F.display, TextSize = 13, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.25), ZIndex = 3, Parent = crow })
-			Kit.text({ Text = def.line, Position = UDim2.fromOffset(58, 17), Size = UDim2.new(1, -58, 0, 0), FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, ZIndex = 3, Parent = crow })
+		-- YOUR CLASS: what it is, what it's good at, the stats it leans on ("No class yet" before
+		-- an awakening)
+		heading(body, "Your class", nextOrder())
+		local def = class and Theme.classes[class]
+		local ccard = card(body, nextOrder(), if def then def.color else nil)
+		ccard.Name = "YourClass"
+		local crow = new("Frame", { Name = "Class", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 1, ZIndex = 2, Parent = ccard })
+		local mark
+		if def then
+			mark = HunterUi.classBadge(class, 44)
+		else
+			mark = new("Frame", { Name = "ClassBadge", BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44) }, { Kit.round(), Kit.stroke(C.faint, 1.5, 0.2) })
+		end
+		mark.Parent = crow
+		Kit.raise(mark, 3)
+		local words = new("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(56, 0), Size = UDim2.new(1, -56, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, ZIndex = 2, Parent = crow }, { Kit.list(Theme.space.xs) })
+		Kit.caps({ Name = "ClassName", Text = if def then def.name else "No class yet", Size = UDim2.new(1, 0, 0, 22), FontFace = F.title, TextSize = 19, TextColor3 = if def then def.color:Lerp(Color3.new(1, 1, 1), 0.2) else C.sub, LayoutOrder = 1, ZIndex = 3, Parent = words })
+		Kit.text({ Name = "ClassLine", Text = if def then def.line else "You get a class when you awaken. Your build leans you toward one.", FontFace = F.ui, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, ZIndex = 3, Parent = words })
+		if def then
+			Kit.text({ Name = "ClassStats", Text = Format.color("LEANS ON ", C.sub) .. Format.escape(def.stats), FontFace = F.displayMed, TextSize = 12, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.35), LayoutOrder = 3, ZIndex = 3, Parent = words })
 		end
 		-- (builds) THE BUILD: the shape of the stats and the archetype (Hunter/Builds)
 		if type(life.build) == "table" then

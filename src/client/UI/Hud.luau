@@ -18,6 +18,9 @@ local Tip = require(script.Parent.Tip)
 local Layout = require(script.Parent.Layout)
 local Feed = require(script.Parent.Feed)
 local HunterUi = require(script.Parent.HunterUi)
+-- (the Hunter style) a phone's file card: the name, the age, the class (and a row of chips when
+-- there are any)
+local HEAD_H = 108
 
 local C = Theme.colors
 local F = Theme.fonts
@@ -287,7 +290,7 @@ function Hud.build(ctx, parent)
 
 	-- ── FILE card ──
 	local hunterHead = Theme.isHunter()
-	self.headerH = if hunterHead then 84 else 112
+	self.headerH = if hunterHead then HEAD_H else 112
 	local header = Kit.panel({
 		Name = "Header",
 		Size = UDim2.new(1, 0, 0, self.headerH),
@@ -374,9 +377,14 @@ function Hud.build(ctx, parent)
 		-- (the file number and the city are on the district sheet, a tap on the file away)
 		self.fileLabel.Visible = false
 		self.placeLabel.Visible = false
-		self.nameLabel.Position = UDim2.new(0, TEXT_X, 0, 4)
+		self.nameLabel.Position = UDim2.new(0, TEXT_X, 0, 2)
 		self.moneyLabel.Position = UDim2.new(1, 0, 0, 8)
 		currencyCaption.Position = UDim2.new(1, 0, 0, 34)
+		self.subDials.frame.Position = UDim2.new(0, TEXT_X, 0, 36)
+		-- YOUR CLASS, by the name: its badge and its name in its colour
+		self.headClass = HunterUi.classTag(nil, { size = 22, textSize = 15 })
+		self.headClass.Position = UDim2.fromOffset(TEXT_X, 60)
+		self.headClass.Parent = header
 	end
 	self.chips = new("ScrollingFrame", {
 		BackgroundTransparency = 1,
@@ -416,18 +424,17 @@ function Hud.build(ctx, parent)
 	-- Goals, the archive (lore), the City, your crew, the rankings, and the menu
 	-- (sound, display, family name, help, the store where there is one, the mod menu)
 	local navItems = {
-		{ id = "family", text = "People", action = "openFamily", w = 0.22, icon = "tab.people" },
-		{ id = "story", text = "Story", action = "openStory", w = 0.2, icon = "tab.story" },
-		{ id = "you", text = "You", action = "openYouPanel", w = 0.16, icon = "tab.you" },
-		{ id = "city", text = "City", action = "openCityPanel", w = 0.18, icon = "tab.city" },
-		{ id = "menu", text = "More", action = "openMorePanel", w = 0.24, icon = "tab.menu" },
+		{ id = "family", text = "People", action = "openFamily", w = 0.27, icon = "tab.people" },
+		{ id = "story", text = "Story", action = "openStory", w = 0.25, icon = "tab.story" },
+		{ id = "you", text = "You", action = "openYouPanel", w = 0.2, icon = "tab.you" },
+		{ id = "menu", text = "More", action = "openMorePanel", w = 0.28, icon = "tab.menu" },
 	}
 	for i, item in navItems do
 		local b = Kit.button({
 			name = "Nav_" .. item.id,
 			text = if hunterHead then "" else item.text,
 			style = if item.id == "menu" then "paper" else "ghost",
-			size = UDim2.new(if hunterHead then 0.2 else item.w, -5, 1, 0),
+			size = UDim2.new(if hunterHead then 1 / #navItems else item.w, -5, 1, 0),
 			order = i,
 			textSize = 13,
 			onClick = function()
@@ -666,20 +673,26 @@ function Hud.build(ctx, parent)
 		Parent = activities,
 	}, { Kit.corner(2) })
 
+	local walkStyle = Theme.isHunter()
 	local menu, setMenu = Kit.button({
-		name = "LifeMenu",
-		text = "Life",
+		name = if walkStyle then "WalkCity" else "LifeMenu",
+		text = if walkStyle then "Walk" else "Life",
 		style = "secondary",
 		size = UDim2.new(0.3, -6, 0, 56),
 		position = UDim2.new(1, 0, 0.5, 0),
 		anchor = Vector2.new(1, 0.5),
 		textSize = 17,
 		onClick = function()
-			ctx.actions.openLife()
+			if walkStyle and ctx.actions.walkCity then
+				ctx.actions.walkCity()
+			else
+				ctx.actions.openLife()
+			end
 		end,
 	})
 	menu.Parent = bar
 	self.lifeButton = menu
+	self.walkButton = if walkStyle then menu else nil
 	self.setMenuEnabled = setMenu
 
 	if Theme.isHunter() then
@@ -713,7 +726,8 @@ function Hud.build(ctx, parent)
 			end)
 		end
 		face(activities, "tab.do", "DO")
-		face(menu, "tab.you", "LIFE")
+		face(menu, "tab.city", "WALK")
+		Tip.attach(menu, "Walk the city", "Go out into the city as your Hunter: Gates, fights, people.")
 	end
 	self.actionBar = bar
 	self:buildAgeButton(bar)
@@ -1702,18 +1716,24 @@ function Hud:buildLeft()
 	if self.licence then
 		-- (the Hunter style: no file number, no world, no second age line, no job and no city
 		-- here: the stage says the age, the licence the rank, and the rest is a tap away)
-		chipTop = 344
+		chipTop = 392
 		self.leftFile.Visible = false
 		self.leftDifficulty.Visible = false
 		self.leftDials.frame.Visible = false
 		self.leftWork.Visible = false
 		self.leftPlace.Visible = false
-		self.licence.Position = UDim2.fromOffset(0, 278)
+		-- the class gets a row of its own under the name, big enough to read at a glance
+		stage.Size = UDim2.new(1, 0, 0, 248)
+		self.leftName.Position = UDim2.fromOffset(0, 258)
+		self.leftClass = HunterUi.classTag(nil, { size = 26, textSize = 17 })
+		self.leftClass.Position = UDim2.fromOffset(0, 294)
+		self.leftClass.Parent = left
+		self.licence.Position = UDim2.fromOffset(0, 330)
 		-- the money on a row of its own under the licence: "12 MILLION WON"
 		local moneyRow = new("Frame", {
 			Name = "MoneyRow",
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(0, 310),
+			Position = UDim2.fromOffset(0, 360),
 			Size = UDim2.new(1, 0, 0, 24),
 			Parent = left,
 		}, { Kit.list(6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center) })
@@ -1869,30 +1889,48 @@ function Hud:setLife(life)
 				pill.Parent = self.licence
 				Tip.attach(pill, "Unawakened", "No mana has woken in you. Most people never awaken; some do, at any age.")
 			end
-			if class then
-				local def = Theme.classes[class]
-				local cpill = new("Frame", {
-					Name = "ClassPill",
-					BackgroundColor3 = def.color:Lerp(Color3.new(0, 0, 0), 0.72),
-					BorderSizePixel = 0,
-					Size = UDim2.fromOffset(0, 22),
-					AutomaticSize = Enum.AutomaticSize.X,
-					LayoutOrder = 2,
-					Parent = self.licence,
-				}, {
-					Kit.round(),
-					Kit.stroke(def.color, 1.2, 0.3),
-					Kit.padding(0, 9, 0, 3),
-					Kit.list(4, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center),
-				})
-				local icon = HunterUi.classIcon(class, 16)
-				icon.LayoutOrder = 1
-				icon.Parent = cpill
-				new("TextLabel", { BackgroundTransparency = 1, Size = UDim2.fromOffset(0, 22), AutomaticSize = Enum.AutomaticSize.X, Text = string.upper(def.name), FontFace = F.display, TextSize = 11, TextColor3 = def.color:Lerp(Color3.new(1, 1, 1), 0.3), LayoutOrder = 2, Parent = cpill })
-				Tip.attach(cpill, def.name, def.line)
-			end
 		end
 		self.figure:set(life.appearance)
+	end
+	-- YOUR CLASS, plainly, by the name (left panel and the phone's file card)
+	if hunter then
+		local classId = if rank then Hud.classOf(life) else nil
+		for _, tag in { self.leftClass, self.headClass } do
+			if tag then
+				HunterUi.setClassTag(tag, classId)
+				if not tag:GetAttribute("Tipped") then
+					tag:SetAttribute("Tipped", true)
+					Tip.attach(tag, function()
+						local id = self.life and Hud.rankOf(self.life) and Hud.classOf(self.life)
+						local def = id and Theme.classes[id]
+						return if def then def.name else "No class yet"
+					end, function()
+						local id = self.life and Hud.rankOf(self.life) and Hud.classOf(self.life)
+						local def = id and Theme.classes[id]
+						return if def then (def.line .. " Leans on " .. def.stats .. ".") else "You get a class when you awaken."
+					end)
+				end
+			end
+		end
+		-- a quiet line of the class's colour along the panel's top
+		if self.left then
+			local accent = self.left:FindFirstChild("ClassAccent")
+			if not accent then
+				accent = new("Frame", {
+					Name = "ClassAccent",
+					BorderSizePixel = 0,
+					BackgroundTransparency = 0.35,
+					Position = UDim2.new(0, -14, 0, -12),
+					Size = UDim2.new(1, 28, 0, 3),
+					ZIndex = 3,
+					Parent = self.left,
+				})
+			end
+			accent.Visible = classId ~= nil
+			if classId then
+				accent.BackgroundColor3 = Theme.classColor(classId)
+			end
+		end
 	end
 
 	for _, chip in self.chips:GetChildren() do
@@ -1934,7 +1972,7 @@ function Hud:setLife(life)
 	end
 	if hunter then
 		self.chips.Visible = order > 0 or self.full == true
-		self:setHeaderH(if order > 0 then 112 else 84)
+		self:setHeaderH(if order > 0 then HEAD_H + 28 else HEAD_H)
 	end
 
 	local vitalKey = info.stats and info.stats.vital
@@ -2130,6 +2168,11 @@ function Hud:setWide(wide: boolean, leftW: number?)
 			age.Position = UDim2.new(0.5, 0, 0.5, 0)
 			age.Size = UDim2.new(0.4, -4, 0, 70)
 		end
+	end
+	-- the walk button says all of it where there's room
+	local walkWord = self.walkButton and self.walkButton:FindFirstChild("Word", true)
+	if walkWord then
+		walkWord.Text = if wide then "WALK THE CITY" else "WALK"
 	end
 	self:layout()
 end
