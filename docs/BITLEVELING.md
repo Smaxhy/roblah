@@ -677,14 +677,16 @@ floor telegraphs, damage numbers and lock-on marker are parts in the world. `doc
 is what the HUD was designed from.
 
 The places are BitLeveling's own (`Games/BitLeveling/Places.luau`): a city street at dusk (shop
-signs, a convenience store's awning, a bus stop, delivery scooters), a back alley, an apartment's
-living room with the city in the window, a guild office after hours (desks, screens, a mana-crystal
-case), a Hunter training hall (mats, dummies, the mana-measuring pillar, a rank board), a rooftop
-with a water tank and laundry, the riverside park at dusk with a lit bridge, a subway platform, a
-Gate site behind a cordon (scaffolding, a crane, floodlights) and the Association's plaza (white
-stone, a fountain, flags, a big screen). Each `replaces` some of the 27 stock sets the kit made for
-the City (its Nest, a Wing's facility, the Great Lake...), so anything that names one, a card, a
-vignette, a boss's arena or a street fight, builds BitLeveling's place instead.
+signs, a convenience store's awning, a bus stop, delivery scooters), a covered night market (stalls
+under striped awnings, paper lanterns, a stall of little mana-crystal charms), a back alley, an
+apartment's living room with the city in the window, a guild office after hours (desks, screens, a
+mana-crystal case), a Hunter training hall (mats, dummies, the mana-measuring pillar, a rank board),
+a rooftop with a water tank and laundry, the riverside park at dusk with a lit bridge, a subway
+platform, a Gate site behind a cordon (scaffolding, a crane, floodlights) and the Association's
+plaza (white stone, a fountain, flags, a big screen). Each `replaces` some of the 27 stock sets the
+kit made for the City (its Nest, a Wing's facility, the Great Lake...), so anything that names one,
+a card, a vignette, a boss's arena or a street fight, builds BitLeveling's place instead. A scuffle
+in the street is dealt among the eight open-air ones (`fights = "street"`).
 `lune run tools/backdrop/scene -- --places all --pack BitLeveling --device banner` renders them.
 
 ## The city behind the menus (client/BackdropSkyline)

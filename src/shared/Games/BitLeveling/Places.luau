@@ -6,6 +6,7 @@
 	"office", a vignette on the roof, a fight dealt among the street fights, all land here.
 
 		hunter_street     a Seoul shop street at dusk: signs, a convenience store, poles and wires
+		hunter_market     a covered night market: stalls under awnings, paper lanterns, charm stall
 		hunter_alley      the lane behind the villas: red brick, gas meters, AC units, a water tank
 		hunter_room       an apartment's living room: the sofa, the low table, the city in the window
 		hunter_office     a guild's office after hours: desks, screens, a mana-crystal case, a banner
@@ -86,7 +87,75 @@ return {
 			{ "glow", 4, -6, 9, { 230, 240, 255 } },
 		},
 		fights = "street",
-		replaces = { "street", "market", "arcade", "noodle", "parking" },
+		replaces = { "street", "parking" },
+	},
+	{
+		id = "hunter_market",
+		time = "night",
+		ground = { color = { 62, 58, 56 }, material = "concrete", size = { 72, 30 } },
+		skyline = { z = -40, rows = 1, color = { 26, 28, 46 }, lit = 0.45 },
+		parts = {
+			-- the shop fronts behind the stalls, and the market's long see-through roof on its trusses
+			{ "row", "building", from = -36, to = 36, step = 9, z = -14, jitter = 0.3, color = { 88, 76, 72 }, h = 12, depth = 6, lit = 0.55 },
+			{ "box", 0, 9.2, -7, 72, 0.25, 11, { 160, 178, 196 }, "glass", 0.62 },
+			{ "row", "pillar", from = -33, to = 33, step = 22, z = -11.8, height = 9, color = { 92, 96, 108 } },
+			{ "box", -33, 9, -7, 0.3, 0.4, 11, { 92, 96, 108 }, "metal" },
+			{ "box", -11, 9, -7, 0.3, 0.4, 11, { 92, 96, 108 }, "metal" },
+			{ "box", 11, 9, -7, 0.3, 0.4, 11, { 92, 96, 108 }, "metal" },
+			{ "box", 33, 9, -7, 0.3, 0.4, 11, { 92, 96, 108 }, "metal" },
+			-- the stalls: counters, striped awnings, a bulb under each, a sign board over each
+			{ "box", -16, 0.6, -9.2, 6, 1.2, 2, { 150, 110, 70 }, "wood" },
+			{ "box", -16, 3.2, -8.8, 6.6, 0.2, 2.6, { 200, 70, 60 }, "fabric" },
+			{ "box", -16, 4.4, -10.1, 5, 1, 0.15, { 255, 200, 120 }, "neon", 0.2 },
+			{ "box", -6.5, 0.6, -9.2, 6, 1.2, 2, { 210, 210, 206 }, "plastic" },
+			{ "box", -6.5, 3.2, -8.8, 6.6, 0.2, 2.6, { 60, 120, 190 }, "fabric" },
+			{ "box", -6.5, 4.4, -10.1, 5, 1, 0.15, { 140, 210, 255 }, "neon", 0.2 },
+			{ "box", 6.5, 0.6, -9.2, 6, 1.2, 2, { 150, 110, 70 }, "wood" },
+			{ "box", 6.5, 3.2, -8.8, 6.6, 0.2, 2.6, { 230, 170, 50 }, "fabric" },
+			{ "box", 6.5, 4.4, -10.1, 5, 1, 0.15, { 255, 150, 110 }, "neon", 0.2 },
+			{ "box", 16, 0.6, -9.2, 6, 1.2, 2, { 70, 80, 110 }, "metal" },
+			{ "box", 16, 3.2, -8.8, 6.6, 0.2, 2.6, { 70, 70, 140 }, "fabric" },
+			{ "box", 16, 4.4, -10.1, 5, 1, 0.15, { 120, 190, 255 }, "neon", 0.2 },
+			{ "ball", -16, 2.8, -8.6, 0.5, { 255, 220, 160 }, "neon" },
+			{ "ball", -6.5, 2.8, -8.6, 0.5, { 255, 236, 200 }, "neon" },
+			{ "ball", 6.5, 2.8, -8.6, 0.5, { 255, 220, 160 }, "neon" },
+			{ "ball", 16, 2.8, -8.6, 0.5, { 200, 230, 255 }, "neon" },
+			-- what they sell: rice cakes in red sauce, fish cakes on skewers, fruit, and at the last
+			-- one little mana-crystal charms for new Hunters, glowing blue
+			{ "box", -17.2, 1.35, -9, 2.2, 0.3, 1.2, { 200, 50, 40 }, "plastic" },
+			{ "box", -14.6, 1.5, -9, 1.6, 0.6, 1.2, { 190, 150, 100 }, "plastic" },
+			{ "ball", -8.1, 1.45, -9, 0.7, { 240, 140, 40 }, "plastic" },
+			{ "ball", -7.3, 1.45, -9.2, 0.7, { 250, 160, 50 }, "plastic" },
+			{ "ball", -6.5, 1.45, -9, 0.7, { 120, 180, 60 }, "plastic" },
+			{ "ball", -5.7, 1.45, -9.2, 0.7, { 220, 50, 60 }, "plastic" },
+			{ "ball", -4.9, 1.45, -9, 0.7, { 240, 210, 70 }, "plastic" },
+			{ "box", 6.5, 1.4, -9, 4.4, 0.4, 1.2, { 230, 220, 196 }, "fabric" },
+			{ "box", 15, 1.5, -9, 0.5, 0.7, 0.5, { 120, 200, 255 }, "neon", 0.1 },
+			{ "box", 16, 1.5, -9, 0.5, 0.9, 0.5, { 160, 220, 255 }, "neon", 0.1 },
+			{ "box", 17, 1.5, -9, 0.5, 0.6, 0.5, { 90, 170, 255 }, "neon", 0.1 },
+			{ "glow", 16, -7, 6, { 110, 190, 255 } },
+			-- stools by the food stall, paper lanterns hung down the lane
+			{ "cyl", -19, 0.45, -6.6, 0.9, 0.9, { 210, 60, 60 }, "plastic" },
+			{ "cyl", -17, 0.45, -6.4, 0.9, 0.9, { 60, 110, 200 }, "plastic" },
+			{ "cyl", -13.4, 0.45, -6.6, 0.9, 0.9, { 210, 60, 60 }, "plastic" },
+			{ "ball", -27, 7.2, -5.5, 1.2, { 255, 120, 90 }, "neon", 0.15 },
+			{ "ball", -16.5, 7.4, -5.5, 1.2, { 255, 190, 110 }, "neon", 0.15 },
+			{ "ball", -6, 7.2, -5.5, 1.2, { 255, 120, 90 }, "neon", 0.15 },
+			{ "ball", 4.5, 7.4, -5.5, 1.2, { 255, 190, 110 }, "neon", 0.15 },
+			{ "ball", 15, 7.2, -5.5, 1.2, { 255, 120, 90 }, "neon", 0.15 },
+			{ "ball", 25.5, 7.4, -5.5, 1.2, { 255, 190, 110 }, "neon", 0.15 },
+			{ "box", 0, 8.1, -5.5, 60, 0.06, 0.06, { 24, 24, 28 }, "plastic" },
+			-- crates and baskets stacked at the stall ends
+			{ "box", -11.1, 0.4, -8.4, 1.2, 0.8, 1, { 120, 90, 60 }, "wood" },
+			{ "box", -11.1, 1.2, -8.4, 1, 0.7, 0.9, { 130, 100, 66 }, "wood" },
+			{ "box", 11.1, 0.4, -8.4, 1.2, 0.8, 1, { 120, 90, 60 }, "wood" },
+			{ "cyl", 0, 0.4, -8.6, 1.2, 0.8, { 170, 140, 90 }, "fabric" },
+			{ "glow", -16, -6, 7, { 255, 200, 140 } },
+			{ "glow", 0, -4, 9, { 255, 190, 130 } },
+			{ "glow", 6.5, -6, 7, { 255, 200, 140 } },
+		},
+		fights = "street",
+		replaces = { "market", "noodle", "arcade" },
 	},
 	{
 		id = "hunter_alley",
@@ -417,6 +486,7 @@ return {
 			{ "row", "pillar", from = -30, to = 30, step = 5, z = -3.8, height = 0.9, color = { 160, 164, 172 } },
 			{ "row", "building", from = -60, to = 60, step = 14, z = -44, jitter = 2, color = { 160, 180, 200 }, h = 28, depth = 8, lit = 0.1 },
 		},
+		fights = "street",
 		replaces = { "plaza", "nest", "facility" },
 	},
 }
