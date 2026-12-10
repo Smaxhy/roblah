@@ -39,6 +39,13 @@ Rig.DEVICES = {
 	wide = { name = "wide", width = 1920, height = 1080, inset = 58, touch = false, keyboard = true, mouse = true },
 	phone = { name = "phone", width = 390, height = 844, inset = 58, touch = true, keyboard = false, mouse = false },
 	tablet = { name = "tablet", width = 1024, height = 768, inset = 58, touch = true, keyboard = false, mouse = false },
+	-- the common PC sizes the life screen must hold at (the play-test's was 1712 x 838)
+	pc1280 = { name = "pc1280", width = 1280, height = 720, inset = 58, touch = false, keyboard = true, mouse = true },
+	pc1366 = { name = "pc1366", width = 1366, height = 768, inset = 58, touch = false, keyboard = true, mouse = true },
+	pc1712 = { name = "pc1712", width = 1712, height = 838, inset = 58, touch = false, keyboard = true, mouse = true },
+	pc2560 = { name = "pc2560", width = 2560, height = 1440, inset = 58, touch = false, keyboard = true, mouse = true },
+	phonesmall = { name = "phonesmall", width = 360, height = 640, inset = 58, touch = true, keyboard = false, mouse = false },
+	phoneland = { name = "phoneland", width = 844, height = 390, inset = 58, touch = true, keyboard = false, mouse = false },
 }
 
 -- ── what @lune/roblox doesn't have ──────────────────────────────────────────

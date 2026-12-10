@@ -650,6 +650,29 @@ local STATES = {
 		end,
 	},
 	{
+		name = "tutorial",
+		note = "The first life's short tour: step 1, a callout sized to its words, pointing at what it names, SKIP and NEXT.",
+		run = function(h)
+			h.waitFor(function()
+				return h.state.life ~= nil and h.state.life.alive
+			end, 30, "no life after the birth")
+			h.waitFor(function()
+				return h.has("TutorialCard")
+			end, 30, "the tour didn't start")
+			h.wait(0.8)
+		end,
+	},
+	{
+		name = "tutorial-step",
+		note = "The tour, a step on: the callout moves to the next thing it names.",
+		run = function(h)
+			if h.has("NextStep") then
+				h.press("NextStep")
+			end
+			h.wait(0.8)
+		end,
+	},
+	{
 		name = "hud",
 		note = "A life some years in: the life column, the log, the stats, the dock.",
 		run = function(h)
