@@ -16,6 +16,7 @@
 		hunter_subway     a subway platform: screen doors, the line's colour, a train standing in
 		hunter_site       a site cordoned off near a Gate: scaffolding, a crane, floodlights
 		hunter_plaza      the Association's plaza: white stone, a fountain, flags, a big screen
+		hunter_school     a school's front yard: the cream building, the clock, the gate, a hoop
 
 	Original places (no real brands or logos); the Gates and mana crystals are the world's own.
 	tests/no_old_models_check makes sure every stock set is replaced here.
@@ -488,5 +489,58 @@ return {
 		},
 		fights = "street",
 		replaces = { "plaza", "nest", "facility" },
+	},
+	{
+		-- a school's front yard in the afternoon: the cream building and its rows of windows, the
+		-- clock, the gate, the yard's painted lines, a hoop and the trees by the fence. Every card
+		-- set at school lands here (before, "school" fell back to an apartment's living room)
+		id = "hunter_school",
+		time = "dusk",
+		words = { "school", "classroom", "academy" },
+		ground = { color = { 168, 120, 92 }, material = "concrete", size = { 80, 34 } },
+		skyline = { z = -46, rows = 1, color = { 120, 134, 160 }, lit = 0.1 },
+		parts = {
+			-- the school: four storeys of cream concrete, a darker band at each floor
+			{ "box", 0, 8, -16, 56, 16, 6, { 232, 222, 196 }, "concrete" },
+			{ "box", 0, 16.2, -16, 57, 0.5, 6.6, { 150, 140, 126 }, "concrete" },
+			{ "box", 0, 4, -12.9, 56, 0.3, 0.3, { 176, 164, 140 }, "concrete" },
+			{ "box", 0, 8, -12.9, 56, 0.3, 0.3, { 176, 164, 140 }, "concrete" },
+			{ "box", 0, 12, -12.9, 56, 0.3, 0.3, { 176, 164, 140 }, "concrete" },
+			-- classroom windows, three floors of them (a few lit in the late sun)
+			{ "row", "pillar", from = -24, to = 24, step = 4, z = -12.95, height = 0.05, color = { 232, 222, 196 } },
+			{ "box", -16, 6, -12.95, 14, 2.2, 0.1, { 120, 160, 200 }, "glass" },
+			{ "box", 16, 6, -12.95, 14, 2.2, 0.1, { 255, 226, 170 }, "neon", 0.35 },
+			{ "box", -16, 10, -12.95, 14, 2.2, 0.1, { 255, 226, 170 }, "neon", 0.35 },
+			{ "box", 16, 10, -12.95, 14, 2.2, 0.1, { 120, 160, 200 }, "glass" },
+			{ "box", -16, 14, -12.95, 14, 2.2, 0.1, { 120, 160, 200 }, "glass" },
+			{ "box", 16, 14, -12.95, 14, 2.2, 0.1, { 120, 160, 200 }, "glass" },
+			-- the front doors under a little roof, the clock over them
+			{ "box", 0, 1.7, -12.95, 6, 3.4, 0.1, { 70, 96, 120 }, "glass" },
+			{ "box", 0, 3.7, -12.2, 8, 0.3, 1.8, { 150, 140, 126 }, "concrete" },
+			{ "cyl", 0, 11.5, -12.8, 2.6, 0.2, { 245, 245, 240 }, "plastic" },
+			{ "box", 0, 11.9, -12.65, 0.15, 0.9, 0.05, { 30, 30, 34 }, "metal" },
+			{ "box", 0.3, 11.5, -12.62, 0.7, 0.12, 0.05, { 30, 30, 34 }, "metal" },
+			-- the gate: two stone posts, the low wall and the open gate's rails
+			{ "box", -8, 1.6, -6, 1.4, 3.2, 1.4, { 190, 184, 172 }, "concrete" },
+			{ "box", 8, 1.6, -6, 1.4, 3.2, 1.4, { 190, 184, 172 }, "concrete" },
+			{ "box", -8, 2.4, -5.25, 1, 1.4, 0.1, { 60, 70, 90 }, "metal" },
+			{ "box", -24, 0.7, -6, 30, 1.4, 0.6, { 190, 184, 172 }, "concrete" },
+			{ "box", 24, 0.7, -6, 30, 1.4, 0.6, { 190, 184, 172 }, "concrete" },
+			{ "box", -24, 2.2, -6, 30, 0.12, 0.12, { 70, 110, 90 }, "metal" },
+			{ "box", 24, 2.2, -6, 30, 0.12, 0.12, { 70, 110, 90 }, "metal" },
+			{ "box", -11.5, 0.9, -5.6, 5, 1.8, 0.12, { 90, 96, 104 }, "metal" },
+			-- the yard: painted lines, a basketball hoop, a bench, trees along the fence
+			{ "box", 0, 0.03, -1, 40, 0.04, 0.2, { 245, 245, 240 }, "plastic" },
+			{ "cyl", 18, 0.03, -1, 6, 0.04, { 245, 245, 240 }, "plastic", 0.5 },
+			{ "box", 26, 3, -3, 0.3, 6, 0.3, { 70, 74, 84 }, "metal" },
+			{ "box", 26, 5.8, -2.4, 2.2, 1.5, 0.1, { 245, 245, 240 }, "plastic" },
+			{ "cyl", 26, 5.1, -1.8, 1, 0.1, { 230, 90, 40 }, "metal" },
+			{ "box", -18, 0.5, -4, 4, 0.2, 1, { 150, 100, 60 }, "wood" },
+			{ "box", -18, 0.25, -4, 3.6, 0.5, 0.2, { 70, 74, 84 }, "metal" },
+			{ "ball", 22, 0.35, 1.5, 0.7, { 230, 120, 50 }, "plastic" },
+			{ "row", "tree", from = -34, to = 34, step = 11, z = -8.5, jitter = 1, color = { 96, 150, 80 } },
+			-- the neighbourhood behind it
+			{ "row", "building", from = -60, to = 60, step = 12, z = -34, jitter = 2, color = { 180, 176, 170 }, h = 20, depth = 8, lit = 0.15 },
+		},
 	},
 }
