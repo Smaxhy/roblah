@@ -10,12 +10,15 @@
 ]]
 local process = require("@lune/process")
 local serde = require("@lune/serde")
+local fs = require("@lune/fs")
 local Rig = require("./rig")
 local States = require("./states")
 
 local verbose = table.find(process.args, "--verbose") ~= nil
 local h = Rig.boot("pc", { pack = "BitLeveling", verbose = verbose })
 local fails, passes = 0, 0
+local finished = false
+local pairJson: string? = nil
 local function check(ok: boolean, what: string)
 	if ok then
 		passes += 1
@@ -128,6 +131,24 @@ Rig.run(h, function()
 		return h.state.life ~= nil and h.state.life.alive
 	end, 30, "no life after the birth")
 	h.wait(6)
+	-- the life screen's own figures (the HUD's portrait and its full figure)
+	local lifeFig = nil
+	for _, m in h.realPlayerGui:GetDescendants() do
+		if m:IsA("Model") and m:GetAttribute("R6Look") and m:FindFirstAncestorWhichIsA("ViewportFrame") and m:FindFirstAncestor("Hud") then
+			if verbose or process.env.PAIR_OUT then
+				print("  figure: " .. m:GetFullName() .. " face " .. tostring(m:GetAttribute("FaceDrawn")))
+			end
+			-- (the full figure, Hud.You, before the header's head-and-shoulders portrait)
+			if not lifeFig or m:FindFirstAncestor("You") then
+				lifeFig = m
+			end
+		end
+	end
+	check(lifeFig ~= nil, "the life screen draws the R6 character")
+	if lifeFig then
+		check(has(lifeFig, "HoodDown"), "the life screen's figure wears the hoodie")
+		check(lifeFig:GetAttribute("FaceDrawn") == want.face, string.format("the life screen's figure wears the face picked (%s)", tostring(lifeFig:GetAttribute("FaceDrawn"))))
+	end
 	local ap = h.state.life and h.state.life.appearance
 	local r6 = ap and ap.r6
 	check(type(r6) == "table", "the life's appearance carries the R6 look")
@@ -153,6 +174,36 @@ Rig.run(h, function()
 	if ch then
 		check(has(ch, "HoodDown"), "the city's character wears the hoodie")
 		check(ch:GetAttribute("FaceDrawn") == want.face, string.format("the city's character wears the face picked (%s)", tostring(ch:GetAttribute("FaceDrawn"))))
+	end
+	-- PAIR_OUT=dir: the two figures' parts, for tools/avatar/look_shot (side by side)
+	local pairOut = process.env.PAIR_OUT
+	if pairOut and lifeFig and ch then
+		local function partsOf(m)
+			local root = m:FindFirstChild("Torso") or m:FindFirstChild("HumanoidRootPart")
+			local inv = root.CFrame:Inverse()
+			local out = {}
+			for _, d in m:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 then
+					local sm = d:FindFirstChildOfClass("SpecialMesh")
+					local c = inv * d.CFrame
+					table.insert(out, {
+						shape = if d:IsA("Part") then d.Shape.Name else "Block",
+						mesh = if sm then { sm.MeshType.Name, sm.Scale.X, sm.Scale.Y, sm.Scale.Z, sm.Offset.X, sm.Offset.Y, sm.Offset.Z } else nil,
+						size = { d.Size.X, d.Size.Y, d.Size.Z },
+						cf = { c:GetComponents() },
+						color = { d.Color.R, d.Color.G, d.Color.B },
+						material = d.Material.Name,
+						transparency = d.Transparency,
+					})
+				end
+			end
+			return out
+		end
+		-- (written after the run: a file write yields to Lune, which the harness's driver can't)
+		pairJson = serde.encode("json", {
+			{ label = "LIFE SCREEN: the figure on the life screen", parts = partsOf(lifeFig) },
+			{ label = "CITY: the character you walk", parts = partsOf(ch) },
+		})
 	end
 
 	-- UNLOCKS: the starter set is free, the rest is earned or bought, and it is kept in the profile
@@ -196,5 +247,17 @@ Rig.run(h, function()
 	local a = Unlocks.audit()
 	check(a.total > 0 and a.reachable == a.total, string.format("every piece has a way to get it (%d of %d)", a.reachable, a.total))
 	print(string.format("%d passed, %d failed", passes, fails))
+	finished = true
 end, nil, 600)
+if pairJson and process.env.PAIR_OUT then
+	fs.writeFile(process.env.PAIR_OUT .. "/pair.json", pairJson)
+	print("  wrote " .. process.env.PAIR_OUT .. "/pair.json")
+end
+if not finished then
+	fails += 1
+	print("  FAIL  the walk-through stopped before its end:")
+	for i = math.max(1, #h.errors - 2), #h.errors do
+		print("        " .. tostring(h.errors[i]))
+	end
+end
 process.exit(if fails > 0 then 1 else 0)

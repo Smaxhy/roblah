@@ -7,7 +7,7 @@
 		node tools/gui_render/shoot.js --dump out.json --png out.png --bg none --no-topbar
 	Sets: faces (every expression, eye colour and glow), tops, bottoms, shoes, sets (every class's
 	rank sets E..S), one (a single look from LOOK_JSON=...), or a path to a JSON list of
-	{ label, look, rank?, class?, civilian? }.
+	{ label, look, rank?, class?, civilian? } or { label, parts } (tools/ui/look_flow PAIR_OUT=dir).
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -137,7 +137,38 @@ for i, c in cells do
 	local r, k = (i - 1) // perRow, (i - 1) % perRow
 	local x0, y0 = 12 + k * (cw * #VIEWS + 12), 12 + r * (ch + 22)
 	label(c.label, x0, y0, cw * #VIEWS)
-	local ok, model = pcall(R6Rig.build, c.look, { name = "Shot", rank = c.rank, class = c.class, civilian = c.civilian })
+	local ok, model
+	if c.parts then
+		-- (a figure saved from a run, tools/ui/look_flow PAIR_OUT: stood up at the origin, facing the camera)
+		ok, model = pcall(function()
+			local m = I.new("Model")
+			local low = math.huge
+			for _, p in c.parts do
+				local part = I.new("Part")
+				part.Shape = roblox.Enum.PartType[p.shape] or roblox.Enum.PartType.Block
+				part.Size = roblox.Vector3.new(p.size[1], p.size[2], p.size[3])
+				part.CFrame = roblox.CFrame.new(table.unpack(p.cf))
+				part.Color = roblox.Color3.new(p.color[1], p.color[2], p.color[3])
+				part.Material = roblox.Enum.Material[p.material] or roblox.Enum.Material.Plastic
+				part.Transparency = p.transparency
+				if p.mesh then
+					local sm = I.new("SpecialMesh")
+					sm.MeshType = roblox.Enum.MeshType[p.mesh[1]]
+					sm.Scale = roblox.Vector3.new(p.mesh[2], p.mesh[3], p.mesh[4])
+					sm.Offset = roblox.Vector3.new(p.mesh[5], p.mesh[6], p.mesh[7])
+					sm.Parent = part
+				end
+				part.Parent = m
+				low = math.min(low, part.CFrame.Position.Y - part.Size.Y / 2)
+			end
+			for _, d in m:GetChildren() do
+				d.CFrame = roblox.CFrame.new(0, -low, 0) * d.CFrame
+			end
+			return m
+		end)
+	else
+		ok, model = pcall(R6Rig.build, c.look, { name = "Shot", rank = c.rank, class = c.class, civilian = c.civilian })
+	end
 	if not ok then
 		print("FAILED " .. c.label .. ": " .. tostring(model))
 		continue
