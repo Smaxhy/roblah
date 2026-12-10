@@ -13,6 +13,10 @@
 		  --calls gui.json         replay the backdrop calls a GUI dump recorded (tools/ui/screens
 		                           records them: dump.backdropCalls) as a take named after the dump
 		  --stats                  print the part and instance counts of each take
+		  --places a,b|all --pack Id   a game's 3D places instead (client/UI/Stage, as a card's
+		                           diorama shows them: Stage.usePlaces(pack.places), Stage.buildSet,
+		                           the diorama's camera), one take per place; --time day|night|dusk
+		                           (default the place's own); --device banner for the card's shape
 	Then: node tools/gui_render/shoot.js --scene DIR/<take>.json [--dump gui.json] --png out.png
 ]]
 
@@ -64,7 +68,7 @@ do
 end
 local MODULE = if type(args.module) == "string" then args.module else "skyline"
 local DEVICE = if type(args.device) == "string" then args.device else "pc"
-local SCREENS = { pc = { 1440, 900 }, phone = { 390, 844 }, wide = { 1920, 1080 }, tablet = { 1024, 768 } }
+local SCREENS = { pc = { 1440, 900 }, phone = { 390, 844 }, wide = { 1920, 1080 }, tablet = { 1024, 768 }, banner = { 900, 300 } }
 local SCREEN = SCREENS[DEVICE] or SCREENS.pc
 local OUT = if type(args.out) == "string" then args.out else "tools/backdrop/out/" .. MODULE .. "/" .. DEVICE
 
@@ -437,7 +441,7 @@ function Rand:Clone(): any
 end
 
 local MODULES = { skyline = "BackdropSkyline", city = "BackdropCity" }
-local function loadBackdrop(env: any): any
+local function loadBackdrop(env: any, path: { string }?): any
 	Loader.clear()
 	local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 	local client = Loader.preload(Loader.node("src/client", "Client", nil))
@@ -452,6 +456,12 @@ local function loadBackdrop(env: any): any
 	local game = { Workspace = env.workspace, Lighting = env.lighting }
 	function game:GetService(name)
 		local s = env.services[name]
+		if s == nil and path then
+			-- (a UI module asks for more than a backdrop does: a folder stands in)
+			s = I.new("Folder")
+			s.Name = tostring(name)
+			env.services[name] = s
+		end
 		if s == nil then
 			error("no service " .. tostring(name) .. " offline", 2)
 		end
@@ -499,6 +509,15 @@ local function loadBackdrop(env: any): any
 		end }, { __index = os }),
 		debug = setmetatable({ profilebegin = function() end, profileend = function() end }, { __index = debug }),
 	}
+	if path then
+		-- (another client module: { "UI", "Stage" }; with the shared tree, for the pack)
+		local node = client
+		for _, name in path do
+			node = node:FindFirstChild(name)
+			assert(node, "no module client/" .. table.concat(path, "/"))
+		end
+		return Loader.require(node), shared
+	end
 	local node = client:FindFirstChild(MODULES[MODULE] or MODULE)
 	assert(node, "no module client/" .. tostring(MODULES[MODULE] or MODULE))
 	return Loader.require(node)
@@ -762,8 +781,62 @@ local function runTake(name: string, steps: { any }): any
 	return env, mod
 end
 
+-- ── a place (--places): built the way a card's diorama builds it ─────────────
+local function runPlace(setId: string): (any, any)
+	local env = newEnv()
+	local Stage, shared = loadBackdrop(env, { "UI", "Stage" })
+	if type(args.pack) == "string" then
+		Loader.require(shared.Config).pack = args.pack
+	end
+	local pack = Loader.require(shared.Pack)
+	Stage.usePlaces(pack.places)
+	local world = I.new("Model")
+	world.Name = "Place"
+	world.Parent = env.workspace
+	local time = if type(args.time) == "string" then args.time else nil
+	local ok, meta, light = pcall(Stage.buildSet, world, setId, time, nil, setId .. ":0")
+	if not ok then
+		table.insert(env.errors, "build " .. setId .. ": " .. tostring(meta))
+		return env, nil
+	end
+	-- the ViewportFrame's light, as the scene's: its ambient, and a sun along its direction
+	local L = env.lighting
+	local function rgb(t: any, d: any): any
+		return if type(t) == "table" then roblox.Color3.fromRGB(t[1], t[2], t[3]) else d
+	end
+	L.Ambient = rgb(light and light.ambient, roblox.Color3.fromRGB(150, 150, 160))
+	L.OutdoorAmbient = L.Ambient
+	L.Brightness = 2
+	local night = (meta and meta.time == "night") or time == "night"
+	L.ClockTime = if night then 22 else 14
+	local cam = env.camera
+	cam.FieldOfView = 34
+	cam.CFrame = CF.lookAt(roblox.Vector3.new(1.5, 5.4, 19), roblox.Vector3.new(0, 3.6, 0))
+	env.run(0.5)
+	return env, nil
+end
+
 -- ── which takes ─────────────────────────────────────────────────────────────
 local jobs = {}
+if type(args.places) == "string" then
+	local names = {}
+	if args.places == "all" then
+		local env = newEnv()
+		local Stage, shared = loadBackdrop(env, { "UI", "Stage" })
+		if type(args.pack) == "string" then
+			Loader.require(shared.Config).pack = args.pack
+		end
+		Stage.usePlaces(Loader.require(shared.Pack).places)
+		names = Stage.setIds()
+	else
+		for name in string.gmatch(args.places, "[^,%s]+") do
+			table.insert(names, name)
+		end
+	end
+	for _, name in names do
+		table.insert(jobs, { name = name, place = true })
+	end
+end
 if type(args.calls) == "string" then
 	for file in string.gmatch(args.calls, "[^,]+") do
 		local doc = serde.decode("json", fs.readFile(file))
@@ -786,7 +859,7 @@ if type(args.takes) == "string" then
 	end
 end
 if #jobs == 0 then
-	print("nothing to do: --takes a,b | --calls gui.json | --list")
+	print("nothing to do: --takes a,b | --calls gui.json | --places a,b --pack Id | --list")
 	process.exit(1)
 end
 
@@ -794,7 +867,12 @@ fs.writeDir(OUT)
 local bad = 0
 for _, job in jobs do
 	local t0 = os.clock()
-	local env, mod = runTake(job.name, job.steps)
+	local env, mod
+	if job.place then
+		env, mod = runPlace(job.name)
+	else
+		env, mod = runTake(job.name, job.steps)
+	end
 	local doc, counts = dumpScene(env, job.name, mod)
 	fs.writeFile(OUT .. "/" .. job.name .. ".json", serde.encode("json", doc, false))
 	local real = 0

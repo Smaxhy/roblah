@@ -10,6 +10,9 @@
 	kind: knife, pole, pistol, sword, katana, greatsword, spear, axe, hammer, gauntlet,
 	censer; color tints the blade or head, trim the guard or tassel.
 	identities: premade characters the creator offers first (any locked pick falls back).
+	city = true marks a look drawn from the City (its Nests, Offices, Syndicates, E.G.O and
+	Bloodfiends); a game set anywhere else says spec.cityLooks = false and Base/init.luau leaves
+	those out, with every uniform (tests/no_old_models_check).
 ]]
 
 return {
@@ -100,7 +103,7 @@ return {
 			{ id = "midnight", name = "Midnight Blue", color = { 36, 44, 96 }, glow = 3 },
 			{ id = "ember", name = "Ember", color = { 240, 110, 40 }, glow = 3 },
 			{ id = "snow", name = "Snow", color = { 232, 230, 226 }, record = "old_bones" },
-			{ id = "enkephalin", name = "Glow Green", color = { 110, 255, 140 }, record = "head_of_research" },
+			{ id = "enkephalin", city = true, name = "Glow Green", color = { 110, 255, 140 }, record = "head_of_research" },
 			{ id = "gold", name = "Gold", color = { 230, 180, 60 }, record = "color" },
 			{ id = "dawn", name = "Dawn", color = { 255, 196, 140 }, daily = 7 },
 			-- the store
@@ -123,11 +126,11 @@ return {
 			{ id = "aug_blue", name = "Glowing Blue", color = { 90, 200, 255 }, glow = 2 },
 			{ id = "aug_violet", name = "Glowing Violet", color = { 190, 110, 255 }, glow = 3 },
 			{ id = "aug_amber", name = "Glowing Amber", color = { 255, 180, 60 }, glow = 3 },
-			{ id = "light_gold", name = "Bright Gold", color = { 255, 230, 140 }, record = "survived_white_nights" },
-			{ id = "ego_glow", name = "Sunlit Glow", color = { 255, 214, 120 }, record = "ego" },
+			{ id = "light_gold", city = true, name = "Bright Gold", color = { 255, 230, 140 }, record = "survived_white_nights" },
+			{ id = "ego_glow", city = true, name = "Sunlit Glow", color = { 255, 214, 120 }, record = "ego" },
 			-- rare reds
-			{ id = "bf_red", name = "Blood Red", color = { 214, 32, 44 }, record = "bf_rec_kindred", glow = 1 },
-			{ id = "bf_garnet", name = "Garnet", color = { 150, 20, 40 }, store = "pass_bloodline" },
+			{ id = "bf_red", city = true, name = "Blood Red", color = { 214, 32, 44 }, record = "bf_rec_kindred", glow = 1 },
+			{ id = "bf_garnet", city = true, name = "Garnet", color = { 150, 20, 40 }, store = "pass_bloodline" },
 		},
 	},
 
@@ -143,8 +146,8 @@ return {
 			{ id = "mechanic", name = "Mechanic", shirt = { 90, 100, 90 }, pants = { 70, 76, 70 }, shoes = { 40, 36, 30 }, gloves = { 50, 50, 50 }, belt = { 80, 60, 40 } },
 			{ id = "night_coat", name = "Night Coat", shirt = { 60, 60, 70 }, pants = { 36, 36, 40 }, shoes = { 24, 24, 26 }, longcoat = { 46, 44, 52 }, collar = { 30, 30, 36 }, buttons = { 150, 150, 160 } },
 			-- the well-off
-			{ id = "nest_suit", name = "Office Suit", shirt = { 230, 228, 222 }, pants = { 34, 36, 44 }, shoes = { 20, 20, 24 }, vest = { 34, 36, 44 }, tie = { 40, 60, 110 }, glow = 2 },
-			{ id = "nest_formal", name = "Formal Coat", shirt = { 236, 232, 224 }, pants = { 26, 26, 30 }, shoes = { 16, 16, 18 }, longcoat = { 26, 26, 30 }, buttons = { 214, 172, 84 }, glow = 4 },
+			{ id = "nest_suit", city = true, name = "Office Suit", shirt = { 230, 228, 222 }, pants = { 34, 36, 44 }, shoes = { 20, 20, 24 }, vest = { 34, 36, 44 }, tie = { 40, 60, 110 }, glow = 2 },
+			{ id = "nest_formal", city = true, name = "Formal Coat", shirt = { 236, 232, 224 }, pants = { 26, 26, 30 }, shoes = { 16, 16, 18 }, longcoat = { 26, 26, 30 }, buttons = { 214, 172, 84 }, glow = 4 },
 			-- hired blades and guilds
 			{ id = "fixer_coat", uniform = true, name = "Wanderer's Long Coat", shirt = { 50, 48, 56 }, pants = { 34, 34, 40 }, shoes = { 24, 22, 22 }, longcoat = { 40, 38, 46 }, gloves = { 30, 30, 30 }, glow = 1, scarf = { 120, 30, 36 }, boots = { 24, 22, 22 } },
 			{ id = "office_jacket", uniform = true, name = "Office Jacket", shirt = { 210, 206, 196 }, pants = { 44, 46, 52 }, shoes = { 28, 26, 26 }, vest = { 80, 70, 60 }, armband = { 200, 170, 90 }, glow = 2, jacket = { 80, 70, 60 }, lapels = { 60, 52, 46 } },
@@ -172,7 +175,7 @@ return {
 			{ id = "guest_attire", uniform = true, name = "Guest Attire", shirt = { 236, 226, 200 }, pants = { 120, 90, 60 }, shoes = { 60, 40, 30 }, vest = { 150, 110, 70 }, buttons = { 220, 190, 120 }, record = "booked" },
 			{ id = "ego_mantle", uniform = true, name = "Hero's Mantle", shirt = { 40, 30, 30 }, pants = { 30, 24, 24 }, shoes = { 20, 16, 16 }, cape = { 200, 60, 40 }, sash = { 255, 214, 120 }, record = "ego" },
 			-- more of the City
-			{ id = "rat_jacket", name = "Rat Jacket", shirt = { 90, 84, 70 }, pants = { 60, 56, 50 }, shoes = { 40, 36, 30 }, longcoat = { 76, 70, 58 }, armband = { 160, 40, 40 } },
+			{ id = "rat_jacket", city = true, name = "Rat Jacket", shirt = { 90, 84, 70 }, pants = { 60, 56, 50 }, shoes = { 40, 36, 30 }, longcoat = { 76, 70, 58 }, armband = { 160, 40, 40 } },
 			{ id = "courier_vest", name = "Courier Vest", shirt = { 200, 190, 170 }, pants = { 52, 56, 64 }, shoes = { 36, 32, 28 }, vest = { 210, 120, 40 }, belt = { 50, 40, 30 } },
 			-- v0.8: more everyday clothes, free, each with its own shape
 			{ id = "workshop_apron", name = "Work Apron", shirt = { 120, 110, 100 }, pants = { 54, 50, 46 }, shoes = { 40, 34, 28 }, apron = { 96, 70, 44 }, gloves = { 60, 46, 34 }, belt = { 70, 50, 34 } },
@@ -202,10 +205,10 @@ return {
 			{ id = "leather_jacket", name = "Leather Jacket", shirt = { 150, 150, 156 }, pants = { 40, 42, 50 }, shoes = { 30, 26, 24 }, jacket = { 74, 50, 36 }, lapels = { 56, 38, 28 }, boots = { 34, 28, 24 } },
 			{ id = "skirt_blouse", name = "Skirt and Blouse", shirt = { 232, 226, 214 }, pants = { 40, 44, 66 }, shoes = { 30, 28, 30 }, skirt = { 44, 50, 84 }, collar = { 200, 196, 186 }, tie = { 150, 40, 44 } },
 			{ id = "dockhand", name = "Dockhand", shirt = { 84, 104, 124 }, pants = { 56, 60, 66 }, shoes = { 40, 34, 28 }, straps = { 70, 54, 40 }, boots = { 50, 40, 30 }, gloves = { 90, 70, 50 } },
-			{ id = "nest_blazer", name = "Blazer", shirt = { 236, 234, 226 }, pants = { 50, 52, 60 }, shoes = { 22, 22, 26 }, jacket = { 36, 44, 76 }, lapels = { 28, 34, 60 }, tie = { 170, 140, 60 }, glow = 2 },
+			{ id = "nest_blazer", city = true, name = "Blazer", shirt = { 236, 234, 226 }, pants = { 50, 52, 60 }, shoes = { 22, 22, 26 }, jacket = { 36, 44, 76 }, lapels = { 28, 34, 60 }, tie = { 170, 140, 60 }, glow = 2 },
 			{ id = "long_scarf", name = "Long Scarf", shirt = { 96, 90, 84 }, pants = { 54, 52, 50 }, shoes = { 36, 32, 30 }, scarf = { 170, 50, 46 }, cuffs = { 76, 72, 68 }, belt = { 40, 36, 34 } },
 			{ id = "scrap_hauler", name = "Scrap Hauler", shirt = { 110, 96, 70 }, pants = { 70, 64, 52 }, shoes = { 46, 40, 32 }, pack = { 96, 110, 80 }, kneepads = { 70, 70, 76 }, boots = { 50, 44, 36 }, gloves = { 70, 60, 46 } },
-			{ id = "old_district", name = "Old-Fashioned Wear", shirt = { 214, 206, 188 }, pants = { 52, 56, 70 }, shoes = { 40, 34, 30 }, hakama = { 52, 56, 70 }, wrap = { 60, 64, 80 }, belt = { 120, 40, 40 } },
+			{ id = "old_district", city = true, name = "Old-Fashioned Wear", shirt = { 214, 206, 188 }, pants = { 52, 56, 70 }, shoes = { 40, 34, 30 }, hakama = { 52, 56, 70 }, wrap = { 60, 64, 80 }, belt = { 120, 40, 40 } },
 			{ id = "fur_collar_coat", name = "Fur-Collared Coat", shirt = { 80, 76, 72 }, pants = { 44, 42, 44 }, shoes = { 26, 24, 24 }, longcoat = { 70, 56, 46 }, fur = { 150, 130, 104 }, gloves = { 40, 34, 30 } },
 			{ id = "market_tabard", name = "Market Guild Tabard", shirt = { 150, 140, 120 }, pants = { 70, 62, 50 }, shoes = { 44, 36, 28 }, tabard = { 60, 110, 96 }, belt = { 70, 50, 34 }, boots = { 50, 40, 30 } },
 			{ id = "hired_guard", name = "Hired Guard", shirt = { 70, 72, 80 }, pants = { 46, 48, 54 }, shoes = { 28, 26, 26 }, plate = { 120, 124, 132 }, pauldrons = { 120, 124, 132 }, boots = { 34, 32, 32 }, kneepads = { 100, 104, 112 }, glow = 2 },
@@ -215,13 +218,13 @@ return {
 			{ id = "one_shoulder", name = "One-Shoulder Cloak", shirt = { 60, 62, 70 }, pants = { 40, 40, 46 }, shoes = { 26, 24, 26 }, halfcape = { 40, 70, 90 }, gloves = { 36, 36, 40 }, boots = { 30, 28, 30 }, glow = 2 },
 			{ id = "work_harness", name = "Rigger's Harness", shirt = { 180, 110, 50 }, pants = { 60, 60, 64 }, shoes = { 40, 36, 32 }, straps = { 40, 40, 44 }, kneepads = { 40, 40, 44 }, boots = { 46, 40, 34 }, gloves = { 50, 50, 54 } },
 			-- old blood
-			{ id = "bf_formal", uniform = true, name = "Crimson Formal", shirt = { 40, 18, 24 }, pants = { 20, 16, 18 }, shoes = { 14, 12, 12 }, longcoat = { 60, 14, 22 }, buttons = { 200, 160, 90 }, record = "bf_rec_kindred", mantle = { 60, 14, 22 }, cuffs = { 200, 160, 90 } },
-			{ id = "bf_noble", uniform = true, name = "Noble's Cape", shirt = { 236, 228, 220 }, pants = { 30, 20, 24 }, shoes = { 16, 12, 12 }, cape = { 120, 14, 30 }, collar = { 200, 160, 90 }, gloves = { 236, 228, 220 }, store = "pass_bloodline", fur = { 30, 20, 24 }, cuffs = { 200, 160, 90 } },
+			{ id = "bf_formal", city = true, uniform = true, name = "Crimson Formal", shirt = { 40, 18, 24 }, pants = { 20, 16, 18 }, shoes = { 14, 12, 12 }, longcoat = { 60, 14, 22 }, buttons = { 200, 160, 90 }, record = "bf_rec_kindred", mantle = { 60, 14, 22 }, cuffs = { 200, 160, 90 } },
+			{ id = "bf_noble", city = true, uniform = true, name = "Noble's Cape", shirt = { 236, 228, 220 }, pants = { 30, 20, 24 }, shoes = { 16, 12, 12 }, cape = { 120, 14, 30 }, collar = { 200, 160, 90 }, gloves = { 236, 228, 220 }, store = "pass_bloodline", fur = { 30, 20, 24 }, cuffs = { 200, 160, 90 } },
 			-- the store's coats (sold only if the game's store has the item; otherwise unlocked with the meta currency)
-			{ id = "egolook_penitence", uniform = true, name = "Pale Coat", shirt = { 236, 232, 222 }, pants = { 210, 204, 190 }, shoes = { 150, 120, 70 }, cape = { 240, 236, 228 }, sash = { 214, 172, 84 }, store = "look_ego" },
-			{ id = "egolook_lament", uniform = true, name = "Mourning Coat", shirt = { 236, 236, 236 }, pants = { 20, 20, 22 }, shoes = { 14, 14, 16 }, longcoat = { 22, 22, 26 }, tie = { 236, 236, 236 }, gloves = { 236, 236, 236 }, store = "look_ego" },
-			{ id = "egolook_justitia", uniform = true, name = "Judge's Coat", shirt = { 120, 120, 126 }, pants = { 70, 70, 76 }, shoes = { 30, 30, 34 }, longcoat = { 90, 90, 98 }, sash = { 214, 172, 84 }, buttons = { 214, 172, 84 }, store = "look_ego" },
-			{ id = "egolook_lamp", uniform = true, name = "Lamp Coat", shirt = { 30, 36, 70 }, pants = { 24, 26, 50 }, shoes = { 18, 18, 30 }, longcoat = { 34, 40, 90 }, buttons = { 255, 214, 120 }, collar = { 255, 214, 120 }, store = "look_ego" },
+			{ id = "egolook_penitence", city = true, uniform = true, name = "Pale Coat", shirt = { 236, 232, 222 }, pants = { 210, 204, 190 }, shoes = { 150, 120, 70 }, cape = { 240, 236, 228 }, sash = { 214, 172, 84 }, store = "look_ego" },
+			{ id = "egolook_lament", city = true, uniform = true, name = "Mourning Coat", shirt = { 236, 236, 236 }, pants = { 20, 20, 22 }, shoes = { 14, 14, 16 }, longcoat = { 22, 22, 26 }, tie = { 236, 236, 236 }, gloves = { 236, 236, 236 }, store = "look_ego" },
+			{ id = "egolook_justitia", city = true, uniform = true, name = "Judge's Coat", shirt = { 120, 120, 126 }, pants = { 70, 70, 76 }, shoes = { 30, 30, 34 }, longcoat = { 90, 90, 98 }, sash = { 214, 172, 84 }, buttons = { 214, 172, 84 }, store = "look_ego" },
+			{ id = "egolook_lamp", city = true, uniform = true, name = "Lamp Coat", shirt = { 30, 36, 70 }, pants = { 24, 26, 50 }, shoes = { 18, 18, 30 }, longcoat = { 34, 40, 90 }, buttons = { 255, 214, 120 }, collar = { 255, 214, 120 }, store = "look_ego" },
 			{ id = "vip_coat", uniform = true, name = "VIP Coat", shirt = { 240, 240, 244 }, pants = { 40, 42, 50 }, shoes = { 20, 20, 24 }, longcoat = { 200, 204, 214 }, tie = { 120, 130, 160 }, buttons = { 230, 232, 240 }, store = "pass_vip" },
 			-- (v0.17) more to wear: the trainers, the factions, the bosses, and everyday clothes
 			{ id = "trainer_wraps", name = "Training Wraps", shirt = { 70, 66, 62 }, pants = { 50, 48, 46 }, shoes = { 30, 28, 26 }, wrap = { 220, 214, 200 }, belt = { 30, 28, 26 }, hakama = { 46, 44, 52 }, gloves = { 220, 214, 200 } },
@@ -239,7 +242,7 @@ return {
 			{ id = "lantern_coat", uniform = true, name = "The Lantern's Coat", shirt = { 50, 40, 30 }, pants = { 40, 32, 26 }, shoes = { 26, 20, 16 }, longcoat = { 120, 84, 46 }, mantle = { 90, 60, 34 }, buttons = { 220, 180, 90 }, gloves = { 40, 30, 22 }, glow = 6 },
 			{ id = "evening_coat_skirt", name = "Evening Coat and Skirt", shirt = { 230, 226, 220 }, pants = { 30, 28, 34 }, shoes = { 30, 28, 34 }, jacket = { 40, 30, 46 }, skirt = { 40, 30, 46 }, collar = { 220, 200, 150 } },
 			{ id = "pleated_jacket", name = "Jacket and Pleated Skirt", shirt = { 220, 220, 214 }, pants = { 40, 40, 46 }, shoes = { 30, 28, 30 }, jacket = { 120, 40, 50 }, skirt = { 40, 40, 50 }, boots = { 30, 28, 30 } },
-			{ id = "nest_day_dress", name = "Day Dress", shirt = { 240, 236, 226 }, pants = { 200, 196, 186 }, shoes = { 120, 90, 70 }, skirt = { 90, 120, 150 }, vest = { 90, 120, 150 }, collar = { 250, 250, 246 }, tie = { 200, 160, 80 } },
+			{ id = "nest_day_dress", city = true, name = "Day Dress", shirt = { 240, 236, 226 }, pants = { 200, 196, 186 }, shoes = { 120, 90, 70 }, skirt = { 90, 120, 150 }, vest = { 90, 120, 150 }, collar = { 250, 250, 246 }, tie = { 200, 160, 80 } },
 		},
 	},
 
@@ -251,7 +254,7 @@ return {
 			{ id = "scar", name = "Old Scar" },
 			{ id = "ink", name = "Ink Lines", glow = 1 },
 			{ id = "patch", name = "Eye Patch", glow = 2 },
-			{ id = "family_tattoo", name = "Family Tattoo", style = "ink", color = { 30, 30, 40 }, record = "big_sibling" },
+			{ id = "family_tattoo", city = true, name = "Family Tattoo", style = "ink", color = { 30, 30, 40 }, record = "big_sibling" },
 			{ id = "gold_freckles", name = "Gold Freckles", style = "freckles", color = { 214, 172, 84 }, glow = 3 },
 		},
 	},
@@ -272,8 +275,8 @@ return {
 			{ id = "monocle", name = "Monocle", style = "monocle", glow = 3 },
 			{ id = "half_mask", name = "Half Mask", style = "halfmask", glow = 3 },
 			{ id = "red_visor", name = "Combat Visor", style = "visor", color = { 255, 60, 60 }, glow = 4 },
-			{ id = "big_shades", name = "Big Brother's Shades", style = "sunglasses", color = { 20, 20, 24 }, record = "big_sibling" },
-			{ id = "manager_visor", name = "Green Visor", style = "visor", color = { 90, 255, 120 }, record = "branch_manager" },
+			{ id = "big_shades", city = true, name = "Big Brother's Shades", style = "sunglasses", color = { 20, 20, 24 }, record = "big_sibling" },
+			{ id = "manager_visor", city = true, name = "Green Visor", style = "visor", color = { 90, 255, 120 }, record = "branch_manager" },
 		},
 	},
 
@@ -292,11 +295,11 @@ return {
 			{ id = "axe", name = "Fire Axe", kind = "axe", glow = 2 },
 			{ id = "greatsword", name = "Greatsword", kind = "greatsword", glow = 3 },
 			{ id = "censer", name = "Bell Censer", kind = "censer", glow = 3 },
-			{ id = "liu_gauntlet", name = "Furnace Gauntlet", kind = "gauntlets", color = { 210, 90, 40 }, trim = { 255, 170, 60 }, glow = 3 },
-			{ id = "zwei_mace", name = "Shield Mace", kind = "shield", color = { 44, 58, 104 }, trim = { 200, 204, 214 }, glow = 3 },
-			{ id = "crimson_greatsword", name = "Crimson Greatsword", kind = "greatsword", color = { 170, 24, 30 }, trim = { 40, 20, 20 }, record = "color" },
-			{ id = "hardblood_spear", name = "Blood Lance", kind = "spear", color = { 150, 14, 24 }, trim = { 60, 10, 16 }, record = "bf_rec_kindred" },
-			{ id = "green_baton", name = "Containment Baton", kind = "baton", color = { 50, 60, 54 }, trim = { 90, 230, 120 }, record = "branch_manager" },
+			{ id = "liu_gauntlet", city = true, name = "Furnace Gauntlet", kind = "gauntlets", color = { 210, 90, 40 }, trim = { 255, 170, 60 }, glow = 3 },
+			{ id = "zwei_mace", city = true, name = "Shield Mace", kind = "shield", color = { 44, 58, 104 }, trim = { 200, 204, 214 }, glow = 3 },
+			{ id = "crimson_greatsword", city = true, name = "Crimson Greatsword", kind = "greatsword", color = { 170, 24, 30 }, trim = { 40, 20, 20 }, record = "color" },
+			{ id = "hardblood_spear", city = true, name = "Blood Lance", kind = "spear", color = { 150, 14, 24 }, trim = { 60, 10, 16 }, record = "bf_rec_kindred" },
+			{ id = "green_baton", city = true, name = "Containment Baton", kind = "baton", color = { 50, 60, 54 }, trim = { 90, 230, 120 }, record = "branch_manager" },
 			-- the store: Signature Arms
 			{ id = "gilded_katana", name = "Gilded Katana", kind = "katana", color = { 255, 214, 120 }, trim = { 30, 24, 20 }, store = "look_arms" },
 			{ id = "jade_halberd", name = "Jade Halberd", kind = "halberd", color = { 110, 220, 160 }, trim = { 214, 172, 84 }, store = "look_arms" },
@@ -331,8 +334,8 @@ return {
 			{ id = "trident", name = "Trident", kind = "trident", glow = 2 },
 			{ id = "harpoon", name = "Whaler's Harpoon", kind = "harpoon", glow = 2 },
 			{ id = "lantern_pole", name = "Lamplighter's Pole", kind = "lanternpole", glow = 2 },
-			{ id = "ring_brush", name = "Great Brush", kind = "brush", color = { 60, 40, 30 }, trim = { 190, 40, 110 }, glow = 3 },
-			{ id = "dieci_key", name = "Key of Knowledge", kind = "key", glow = 3 },
+			{ id = "ring_brush", city = true, name = "Great Brush", kind = "brush", color = { 60, 40, 30 }, trim = { 190, 40, 110 }, glow = 3 },
+			{ id = "dieci_key", city = true, name = "Key of Knowledge", kind = "key", glow = 3 },
 			{ id = "tuning_fork", name = "Tuning Fork", kind = "tuningfork", glow = 3 },
 			{ id = "war_fan", name = "War Fan", kind = "fan", glow = 2 },
 			{ id = "whip", name = "Whip", kind = "whip", glow = 2 },
@@ -342,18 +345,18 @@ return {
 			{ id = "shotgun", name = "Scattergun", kind = "shotgun", glow = 3 },
 			{ id = "crossbow", name = "Crossbow", kind = "crossbow", glow = 2 },
 			{ id = "tower_shield", name = "Shield and Mace", kind = "shield", color = { 44, 58, 104 }, trim = { 200, 204, 214 }, glow = 3 },
-			{ id = "nail_and_hammer", name = "Nail and Hammer", kind = "nailhammer", glow = 3 },
-			{ id = "twin_gauntlets", name = "Furnace Gauntlets", kind = "gauntlets", color = { 210, 90, 40 }, trim = { 255, 170, 60 }, glow = 3 },
-			{ id = "middle_chain", name = "Vengeance Chain", kind = "chain", glow = 3 },
+			{ id = "nail_and_hammer", city = true, name = "Nail and Hammer", kind = "nailhammer", glow = 3 },
+			{ id = "twin_gauntlets", city = true, name = "Furnace Gauntlets", kind = "gauntlets", color = { 210, 90, 40 }, trim = { 255, 170, 60 }, glow = 3 },
+			{ id = "middle_chain", city = true, name = "Vengeance Chain", kind = "chain", glow = 3 },
 			{ id = "briefcase", name = "Locked Briefcase", kind = "briefcase", glow = 2 },
-			{ id = "courier_trunk", name = "Courier Trunk", kind = "trunk", glow = 3 },
-			{ id = "kurokumo_blade", name = "Dark Wave Blade", kind = "katana", color = { 60, 70, 110 }, trim = { 150, 30, 40 }, glow = 3 },
-			{ id = "shi_blade", name = "Longblade", kind = "saber", color = { 200, 204, 214 }, trim = { 180, 30, 40 }, glow = 3 },
-			{ id = "cinq_rapier", name = "Fencer's Rapier", kind = "rapier", color = { 230, 232, 240 }, trim = { 214, 172, 84 }, glow = 3 },
-			{ id = "index_blade", name = "Proxy's Blade", kind = "greatsword", color = { 224, 228, 240 }, trim = { 40, 60, 120 }, glow = 3 },
-			{ id = "thumb_rifle", name = "Long Gun", kind = "rifle", color = { 40, 30, 30 }, trim = { 120, 70, 40 }, glow = 3 },
-			{ id = "wcorp_baton", name = "Charge Baton", kind = "baton", color = { 60, 70, 90 }, trim = { 90, 200, 255 }, glow = 3 },
-			{ id = "bf_scythe", name = "Blood Scythe", kind = "scythe", color = { 150, 14, 24 }, trim = { 60, 10, 16 }, glow = 3 },
+			{ id = "courier_trunk", city = true, name = "Courier Trunk", kind = "trunk", glow = 3 },
+			{ id = "kurokumo_blade", city = true, name = "Dark Wave Blade", kind = "katana", color = { 60, 70, 110 }, trim = { 150, 30, 40 }, glow = 3 },
+			{ id = "shi_blade", city = true, name = "Longblade", kind = "saber", color = { 200, 204, 214 }, trim = { 180, 30, 40 }, glow = 3 },
+			{ id = "cinq_rapier", city = true, name = "Fencer's Rapier", kind = "rapier", color = { 230, 232, 240 }, trim = { 214, 172, 84 }, glow = 3 },
+			{ id = "index_blade", city = true, name = "Proxy's Blade", kind = "greatsword", color = { 224, 228, 240 }, trim = { 40, 60, 120 }, glow = 3 },
+			{ id = "thumb_rifle", city = true, name = "Long Gun", kind = "rifle", color = { 40, 30, 30 }, trim = { 120, 70, 40 }, glow = 3 },
+			{ id = "wcorp_baton", city = true, name = "Charge Baton", kind = "baton", color = { 60, 70, 90 }, trim = { 90, 200, 255 }, glow = 3 },
+			{ id = "bf_scythe", city = true, name = "Blood Scythe", kind = "scythe", color = { 150, 14, 24 }, trim = { 60, 10, 16 }, glow = 3 },
 		},
 	},
 
@@ -361,8 +364,8 @@ return {
 	-- to a free one). { id, name, desc, look = { category = optionId } }
 	identities = {
 		-- free: every piece is yours from the start, and no two look alike
-		{ id = "backstreets_kid", name = "Red Hoodie", desc = "Red hoodie, scuffed sneakers, hair that won't lie flat.", look = { skin = "honey", hair = "messy", hairColor = "umber", eyes = "brown", outfit = "hoodie", mark = "freckles", accessory = "none" } },
-		{ id = "rat", name = "Shorn and Scarred", desc = "Shaved head, an old scar, a jacket two sizes up.", look = { skin = "olive", hair = "shorn", hairColor = "ink", eyes = "brown", outfit = "rat_jacket", mark = "scar", accessory = "earring" } },
+		{ id = "backstreets_kid", city = true, name = "Red Hoodie", desc = "Red hoodie, scuffed sneakers, hair that won't lie flat.", look = { skin = "honey", hair = "messy", hairColor = "umber", eyes = "brown", outfit = "hoodie", mark = "freckles", accessory = "none" } },
+		{ id = "rat", city = true, name = "Shorn and Scarred", desc = "Shaved head, an old scar, a jacket two sizes up.", look = { skin = "olive", hair = "shorn", hairColor = "ink", eyes = "brown", outfit = "rat_jacket", mark = "scar", accessory = "earring" } },
 		{ id = "courier", name = "Courier", desc = "Orange vest, red scarf, a delivery due before three.", look = { skin = "umber", hair = "ponytail", hairColor = "chestnut", eyes = "amber", outfit = "courier_vest", accessory = "scarf_red" } },
 		{ id = "medic", name = "Street Medic", desc = "White gloves, a red armband, nobody turned away.", look = { skin = "fair", hair = "bob", hairColor = "platinum", eyes = "blue", outfit = "street_medic", accessory = "glasses" } },
 		{ id = "apprentice", name = "Smithy Apprentice", desc = "Leather apron, burnt gloves, a headband for the sweat.", look = { skin = "bronze", hair = "crop", hairColor = "rust", eyes = "hazel", outfit = "workshop_apron", accessory = "headband" } },
@@ -392,7 +395,7 @@ return {
 			{ id = "crimson", name = "Crimson", color = { 196, 50, 42 }, glow = 2 },
 			{ id = "teal", name = "Teal", color = { 96, 186, 178 }, glow = 2 },
 			{ id = "violet", name = "Violet", color = { 176, 128, 226 }, glow = 3 },
-			{ id = "enkephalin", name = "Glow Green", color = { 110, 255, 140 }, record = "branch_manager" },
+			{ id = "enkephalin", city = true, name = "Glow Green", color = { 110, 255, 140 }, record = "branch_manager" },
 			{ id = "gold", name = "Gold", color = { 255, 214, 120 }, record = "color" },
 			-- the store
 			{ id = "platinum", name = "Platinum", color = { 226, 230, 240 }, store = "pass_vip" },

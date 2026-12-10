@@ -72,7 +72,11 @@ local function gateYear(y: number): string
 	return "Gate Year " .. tostring(y)
 end
 
-return {
+-- the everyday places (Places.luau): a street, an alley, a room, an office... each standing in for
+-- the stock sets made for the City pack, which a BitLeveling session never builds
+local EverydayPlaces = require(script.Parent:WaitForChild("Places"))
+
+local spec = {
 	id = "BitLeveling",
 	-- a fan work: the Robux store stays off (Config.store.sellInFanPacks)
 	fanWork = true,
@@ -384,9 +388,14 @@ return {
 	-- with the Association tower, guild towers, Gates in the sky; its hour, weather and moods follow
 	-- the life). Never the City pack's skyline.
 	backdrop = "skyline",
+	-- the shared avatar catalog without the looks drawn from the City (its uniforms, Nest suits,
+	-- E.G.O coats, Bloodfiend reds: Base/Cosmetics `city = true`). Clothes.luau adds BitLeveling's
+	-- own tops, bottoms and shoes.
+	cityLooks = false,
 
 	-- the 3D sets fights and cutscenes happen in (client/UI/Stage.luau). Fights with monsters
-	-- (fights = "nest") are dealt among these; a scuffle in the street stays on the stock streets.
+	-- (fights = "nest") are dealt among these; a scuffle in the street is dealt among the
+	-- everyday places (Places.luau, appended at the end of this file: fights = "street").
 	places = {
 		{
 			id = "gate_street",
@@ -412,7 +421,8 @@ return {
 				{ "box", 6, 0.2, -12, 2.2, 0.4, 1.4, { 58, 58, 64 }, "concrete" },
 				{ "box", -5, 0.03, -12.5, 7, 0.06, 0.8, { 18, 18, 24 }, "slate" },
 			},
-			-- (a plain "street" card keeps the stock street: this is the street with a Gate in it)
+			-- (a plain "street" card gets the everyday street, Places.luau: this is the one with a
+			-- Gate in it)
 			words = { "gate", "crossing", "dungeon break" },
 			fights = "nest",
 		},
@@ -962,3 +972,9 @@ return {
 		},
 	},
 }
+
+for _, place in EverydayPlaces do
+	table.insert(spec.places, place)
+end
+
+return spec

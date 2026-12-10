@@ -673,6 +673,15 @@ function Stage.usePlaces(places: any)
 			if recipe.inside then
 				INSIDE_PLACES[recipe.id] = true
 			end
+			-- (a game's own place can stand in for stock sets: replaces = { "street", "alley" }.
+			-- Everything that asks for one of those, a card's art, a vignette, a fight dealt among
+			-- the street fights, gets this place built instead)
+			for _, stock in recipe.replaces or {} do
+				if type(stock) == "string" then
+					SETS[stock] = SETS[recipe.id]
+					INSIDE_PLACES[stock] = if recipe.inside then true else nil
+				end
+			end
 			if recipe.fights == "street" then
 				table.insert(own, recipe.id)
 			elseif recipe.fights == "nest" and not table.find(NEST_FIGHTS, recipe.id) then
