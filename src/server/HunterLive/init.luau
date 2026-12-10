@@ -244,6 +244,20 @@ function HunterLive.install(S)
 	Npcs.init(world)
 	Npcs.spawnCivilians(liveCfg.civilians or 24, Map.waypoints)
 	pcall(function() require(script:WaitForChild("CityLife")).start(world, Map, liveCfg) end) -- (the city's clock, weather, lights and traffic)
+	-- (the cars wait for the civilians on a crossing too, not only for players: they drove
+	-- through the people crossing)
+	pcall(function()
+		require(script:WaitForChild("CityLife")).walkers = function(): { Vector3 }
+			local out = {}
+			for _, c in Npcs.civilians do
+				local root = c.model and c.model.PrimaryPart
+				if root and c.model.Parent and c.state ~= "down" then
+					table.insert(out, root.Position)
+				end
+			end
+			return out
+		end
+	end)
 	local hairCache = ReplicatedStorage:FindFirstChild("HunterHairCache") or Instance.new("Folder")
 	hairCache.Name = "HunterHairCache"
 	hairCache.Parent = ReplicatedStorage

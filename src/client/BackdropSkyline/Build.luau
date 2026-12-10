@@ -972,7 +972,8 @@ function Build:traffic(f: Instance)
 		local toward = (l.b.Z - l.a.Z) > 1 or (math.abs(l.b.Z - l.a.Z) <= 1 and l.b.X > l.a.X)
 		for k = 1, l.n do
 			local c = self:part(folder, V(3.4, 2.4, 7.6), CFrame.new(a), CAR_COLORS[self.rng:NextInteger(1, #CAR_COLORS)], M.SmoothPlastic, { Name = "Car" })
-			table.insert(self.reg.cars, { p = c, lane = li, t = (k - 1) / l.n + self.rng:NextNumber(0, 0.5 / l.n), speed = l.speed * self.rng:NextNumber(0.85, 1.15), head = toward, day = c.Color })
+			-- (one speed a lane: a faster car never closes on the one ahead and drives through it)
+			table.insert(self.reg.cars, { p = c, lane = li, t = (k - 1) / l.n + self.rng:NextNumber(0, 0.5 / l.n), speed = l.speed, head = toward, day = c.Color })
 		end
 	end
 	self.reg.lanes = lanes

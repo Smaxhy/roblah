@@ -265,6 +265,40 @@ table.insert(renderFns, function()
 	end
 end)
 
+-- and every frame: nobody stands or runs inside a car (the police cars, the van as it drives in)
+local crashes, crashSeen = {}, {}
+table.insert(renderFns, function()
+	local folder = workspace:FindFirstChild("OpeningCutscene")
+	if not folder then
+		return
+	end
+	local cars = {}
+	for _, m in folder:GetChildren() do
+		if m.Name == "PoliceCar" or m.Name == "Van" then
+			local body = m:FindFirstChild("Body")
+			if body then
+				table.insert(cars, { name = m.Name, cf = body.CFrame, half = body.Size / 2 + roblox.Vector3.new(0.4, 0, 0.4) })
+			end
+		end
+	end
+	for _, m in folder:GetChildren() do
+		if m:IsA("Model") and m:GetAttribute("R6Look") then
+			local root = m:FindFirstChild("HumanoidRootPart")
+			local pos = if root then root.CFrame.Position else m:GetPivot().Position
+			for _, c in cars do
+				local l = c.cf:PointToObjectSpace(pos)
+				if math.abs(l.X) <= c.half.X + 0.9 and math.abs(l.Z) <= c.half.Z + 0.9 then
+					local key = m.Name .. " in the " .. c.name
+					if not crashSeen[key] then
+						crashSeen[key] = true
+						table.insert(crashes, string.format("%s at %.1f s", key, now))
+					end
+				end
+			end
+		end
+	end
+end)
+
 local ok, err = pcall(Opening.play)
 check(ok, "the opening plays to the end" .. (if ok then string.format(" (%.1f s, %d frames)", now, frames) else ": " .. tostring(err)))
 local cueFails = {}
@@ -282,6 +316,7 @@ end
 check(classes.TANKER and classes.FIGHTER and classes.MAGE and classes.ASSASSIN and classes.RANGER and classes.HEALER, "one of every class")
 check(seen.weapons == 6, "each carries a weapon")
 check(seen.monster, "a monster forces its way out")
+check(#crashes == 0, "nobody stands or runs inside a car, or is driven into (the police cars, the van)" .. (if #crashes > 0 then ": " .. table.concat(crashes, "; ") else ""))
 check(#gates == 2 and gates[1].opened and gates[2].opened and gates[2].surges >= 6, "the sky and the street Gates open, and the street one surges as the party goes in")
 check(workspace:FindFirstChild("OpeningCutscene") == nil, "the set is gone afterwards")
 check(lighting:FindFirstChild("OpeningBloom") == nil and lighting:FindFirstChild("OpeningGrade") == nil and lighting.ClockTime == 14, "the lighting is put back")

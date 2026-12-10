@@ -7,7 +7,7 @@
 	                only says what time it is, and whether it rains.
 	  the weather   now and then (every 6 to 12 minutes) clear, rain or fog
 	  the traffic   cars driving the streets (Map.roads) as tweened models in their lanes: they
-	                stop at red lights and for people on the crossing, turn at the crossings, and
+	                stop at red lights and for people on the crossing (players and civilians), turn at the crossings, and
 	                never two in one lane of a block; more cars run the expressway's lanes. A
 	                budget (Config.hunterLive.traffic.cars, .highway), off with traffic = false.
 	  the signals   each signalled crossing turns, north-south then east-west, the lenses with it
@@ -21,6 +21,7 @@
 		CityLife.step(dt)                           -- its loop calls it (the tests call it themselves)
 		CityLife.clock, CityLife.weather, CityLife.isNight(), CityLife.cars, CityLife.highway
 		CityLife.setClock(hours), CityLife.setWeather(kind)     -- admin tools, tests
+		CityLife.walkers = fn() -> { Vector3 }   -- who else the cars wait for (the civilians)
 ]]
 
 local CityLife = {}
@@ -227,14 +228,21 @@ local function axisOf(dir: Vector3): string
 	return if math.abs(dir.X) > 0.5 then "ew" else "ns"
 end
 
--- people on the crossing (players walking the city): the car waits
+-- people on the crossing (players, and the civilians walking the city: they cross corner to
+-- corner, at the crossing's edge): the car waits, and one already crossing waits at its far side
+CityLife.CROSSING = 10 -- studs past the road's half-width that count as on the crossing (the whole road
+-- across, short of the corners where the walkers turn: those are 31 studs from its middle)
 local function peopleOn(node: any): boolean
+	local r = S.map.ROAD / 2 + CityLife.CROSSING
 	for _, p in S.people do
-		if (Vector3.new(p.X, 0, p.Z) - Vector3.new(node.pos.X, 0, node.pos.Z)).Magnitude < S.map.ROAD / 2 + 4 then
+		if (Vector3.new(p.X, 0, p.Z) - Vector3.new(node.pos.X, 0, node.pos.Z)).Magnitude < r then
 			return true
 		end
 	end
 	return false
+end
+CityLife.peopleOn = function(node: any): boolean
+	return S ~= nil and peopleOn(node)
 end
 
 local function spawnCar(parent: Instance, keys: { string }): any?
@@ -364,7 +372,8 @@ function CityLife.step(dt: number)
 			S.map.setSignal(s, CityLife.green(entry.node, s.axis))
 		end
 	end
-	-- where the people are (cars wait for them on the crossings)
+	-- where the people are (cars wait for them on the crossings): the players, and the walkers
+	-- the server moves (CityLife.walkers, set by server/HunterLive: its civilians)
 	table.clear(S.people)
 	pcall(function()
 		for _, player in service("Players"):GetPlayers() do
@@ -375,6 +384,13 @@ function CityLife.step(dt: number)
 			end
 		end
 	end)
+	if CityLife.walkers then
+		pcall(function()
+			for _, at in CityLife.walkers() do
+				table.insert(S.people, at)
+			end
+		end)
+	end
 	for _, car in CityLife.cars do
 		local ok, err = pcall(stepCar, car)
 		if not ok and not S.warned then

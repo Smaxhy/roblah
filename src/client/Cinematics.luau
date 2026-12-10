@@ -1832,8 +1832,39 @@ local function pillar(folder: Instance?, feet: Vector3, color: Color3, height: n
 		end
 	end)
 end
--- people running from a spot (client-only: a moment of the city's panic in the shot)
+-- the live city's cars (server/HunterLive/CityLife's Traffic folder), for the people in a shot
+-- to keep clear of: { [Model] = true } read where they are each frame
+local function trafficCars(): { BasePart }
+	local out = {}
+	pcall(function()
+		local live = Workspace:FindFirstChild("BitLevelingLive")
+		local traffic = live and live:FindFirstChild("Traffic")
+		for _, car in (traffic and traffic:GetChildren()) or {} do
+			local root = if car:IsA("Model") then (car.PrimaryPart or car:FindFirstChildWhichIsA("BasePart")) else nil
+			if root then
+				table.insert(out, root)
+			end
+		end
+	end)
+	return out
+end
+-- is a spot clear of every car (a car's footprint and a step more)?
+local function clearOfCars(cars: { BasePart }, p: Vector3): boolean
+	for _, root in cars do
+		local ok, l = pcall(function()
+			return root.CFrame:PointToObjectSpace(p)
+		end)
+		if ok and math.abs(l.X) < 5.5 and math.abs(l.Z) < 9 and math.abs(l.Y) < 8 then
+			return false
+		end
+	end
+	return true
+end
+
+-- people running from a spot (client-only: a moment of the city's panic in the shot). A runner
+-- stops short of a car (the live city's traffic drives through the shot) and goes on when it's by
 local function runners(folder: Instance?, from: Vector3, away: Vector3, side: Vector3, n: number, life: number)
+	local cars = trafficCars()
 	local okR = pcall(function()
 		local shared = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
 		local hunter = shared and shared:FindFirstChild("Hunter")
@@ -1875,9 +1906,17 @@ local function runners(folder: Instance?, from: Vector3, away: Vector3, side: Ve
 				end
 			end)
 			local delay = (i - 1) * 0.12
+			local went, lastT = 0, 0
 			anim(life, function(k)
 				local t = math.max(0, k * life - delay)
-				local p = p0 + dir * speed * t
+				local step = speed * math.max(0, t - lastT)
+				lastT = t
+				local p = p0 + dir * went
+				-- (a car ahead: wait for it, don't run through it)
+				if clearOfCars(cars, p + dir * (step + 2)) then
+					went += step
+					p = p0 + dir * went
+				end
 				m:PivotTo(aim(p, p + dir))
 			end)
 		end

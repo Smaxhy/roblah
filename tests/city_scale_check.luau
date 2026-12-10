@@ -733,6 +733,37 @@ do
 		end
 	end
 	check(waited and went, "a car waits at a red light and goes on the green")
+	-- a civilian on the crossing (not a player): the car waits on the green too, and goes once
+	-- they're across
+	local corner = node.pos + V3.new(Map.ROAD / 2 + 3, 0, 0)
+	CityLife.walkers = function()
+		return { corner }
+	end
+	car.at, car.dir, car.state, car.untilT = node.key, into, "wait", 0
+	while not CityLife.green(node, axis, CityLife.t + 0.05) do
+		CityLife.t += 0.5
+	end
+	local held = true
+	for _ = 1, 10 do
+		CityLife.step(0.05)
+		if car.state ~= "wait" then
+			held = false
+		end
+	end
+	local walkerOn = CityLife.peopleOn(node)
+	CityLife.walkers = function()
+		return { node.pos + V3.new(Map.ROAD / 2 + 22, 0, Map.ROAD / 2 + 22) }
+	end
+	local goes = false
+	for _ = 1, 200 do
+		CityLife.step(0.1)
+		if car.state ~= "wait" then
+			goes = true
+			break
+		end
+	end
+	check(walkerOn and held and goes, "a car waits on the green for a civilian on the crossing, and goes when they're across")
+	CityLife.walkers = nil
 end
 CityLife.stop()
 

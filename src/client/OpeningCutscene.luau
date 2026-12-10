@@ -52,6 +52,37 @@ local OpeningCutscene = {}
 local SET = Vector3.new(0, 0, 3000)
 local GATE_Z = 150
 local LINE_Z = 118 -- the party's line, in front of the cordon
+
+-- WHERE THE CARS STAND (the play-test: "cars crashing into NPCs"). Every car's footprint on the
+-- street (x, z, its turn in degrees, half its width and half its length, wheels included), the
+-- van's where it brakes and the lane it drives up. Nobody is placed in one, the people running
+-- keep their own lanes (x within RUN_LANE of the middle), and a runner who would step into one
+-- steps round it.
+local POLICE_X, POLICE_Z, POLICE_TURN = 15.5, 104, 10
+local VAN_X, VAN_FROM, VAN_TO = -15, 40, 85 -- (the van stops short of the police car behind it)
+local RUN_LANE = 7
+local CARS = {
+	{ x = -POLICE_X, z = POLICE_Z, turn = POLICE_TURN, hw = 3.5, hl = 6.6 },
+	{ x = POLICE_X, z = POLICE_Z, turn = -POLICE_TURN, hw = 3.5, hl = 6.6 },
+	{ x = VAN_X, z = VAN_TO, turn = 0, hw = 3.7, hl = 8.1 },
+}
+local VAN_LANE = { x0 = VAN_X - 3.7, x1 = VAN_X + 3.7, z0 = VAN_FROM - 8.1, z1 = VAN_TO + 8.1 }
+-- is a spot (x, z) at least r clear of every car and the van's lane?
+local function clearOfCars(x: number, z: number, r: number): boolean
+	for _, c in CARS do
+		local a = math.rad(c.turn)
+		local dx, dz = x - c.x, z - c.z
+		local lx = math.cos(a) * dx - math.sin(a) * dz
+		local lz = math.sin(a) * dx + math.cos(a) * dz
+		if math.abs(lx) <= c.hw + r and math.abs(lz) <= c.hl + r then
+			return false
+		end
+	end
+	if x >= VAN_LANE.x0 - r and x <= VAN_LANE.x1 + r and z >= VAN_LANE.z0 - r and z <= VAN_LANE.z1 + r then
+		return false
+	end
+	return true
+end
 local LENGTH = 52.5
 
 local LINES = {
@@ -361,8 +392,8 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 		role(part({ Name = "Barrier", Size = Vector3.new(3.4, 2, 0.4), Position = at(k * 3.6, 1.6, 126), Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, cordon), "barrier_panel")
 	end
 	role(part({ Name = "Tape", Size = Vector3.new(40, 0.16, 0.05), Position = at(0, 2.5, 125.8), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon }, cordon), "cordon_belt", 90)
-	for _, x in { -14, 14 } do
-		local body = CFrame.new(at(x, 0, 104)) * CFrame.Angles(0, math.rad(if x < 0 then 25 else -25), 0)
+	for _, c in { CARS[1], CARS[2] } do
+		local body = CFrame.new(at(c.x, 0, c.z)) * CFrame.Angles(0, math.rad(c.turn), 0)
 		local car = group("PoliceCar", folder)
 		role(part({ Name = "Body", Size = Vector3.new(6.4, 2.4, 13), CFrame = body * CFrame.new(0, 2, 0), Color = Color3.fromRGB(236, 236, 236) }, car), "car_police")
 		covered(part({ Name = "Stripe", Size = Vector3.new(6.5, 0.8, 7), CFrame = body * CFrame.new(0, 2.2, 0), Color = Color3.fromRGB(20, 40, 110) }, car))
@@ -431,10 +462,30 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 		return m
 	end
 	local crowd = {}
+	local stood = {}
 	for k = 1, 8 do
 		local m = person(100 + k, true)
-		local x = (if k % 2 == 0 then 1 else -1) * (8 + rng:NextNumber() * 8)
-		m:PivotTo(CFrame.lookAt(at(x, 3, 92 + rng:NextNumber() * 5), at(0, 3, GATE_Z)))
+		-- (on the pavement: in front of the right-hand police car, behind the left-hand one, where
+		-- no car stands or drives, clear of the runners' lanes and of each other)
+		local x, z = 0, 0
+		for _ = 1, 40 do
+			if k % 2 == 0 then
+				x, z = rng:NextNumber(12.5, 22), rng:NextNumber(84, 95)
+			else
+				x, z = -rng:NextNumber(12.5, 22), rng:NextNumber(113, 121)
+			end
+			local apart = true
+			for _, o in stood do
+				if (Vector2.new(x, z) - o).Magnitude < 2.6 then
+					apart = false
+				end
+			end
+			if apart and clearOfCars(x, z, 1.5) and math.abs(x) > RUN_LANE + 2.5 then
+				break
+			end
+		end
+		table.insert(stood, Vector2.new(x, z))
+		m:PivotTo(CFrame.lookAt(at(x, 3, z), at(0, 3, GATE_Z)))
 		local arm = m:FindFirstChild("Right Arm") :: BasePart?
 		if arm and k % 3 ~= 0 then
 			R6Rig.shell(m, arm, "Phone", Vector3.new(0.5, 0.9, 0.12), CFrame.new(0, -1.1, -0.4), Color3.fromRGB(20, 20, 24), Enum.Material.Glass)
@@ -446,7 +497,8 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 	for k = 1, 9 do
 		local m = person(300 + k, false)
 		m.Parent = folder
-		table.insert(runners, { model = m, x = rng:NextNumber(-11, 11), z0 = GATE_Z - 12 - rng:NextNumber() * 18, speed = rng:NextNumber(15, 21), delay = rng:NextNumber(0, 1.4) })
+		-- (down the middle of the road, from in front of the cordon: never where a car is)
+		table.insert(runners, { model = m, x = rng:NextNumber(-RUN_LANE, RUN_LANE), z0 = GATE_Z - 28 - rng:NextNumber() * 18, speed = rng:NextNumber(15, 21), delay = rng:NextNumber(0, 1.4) })
 	end
 	return bars, crowd, runners, van
 end
@@ -979,16 +1031,16 @@ function OpeningCutscene.play()
 			crowdLoop = snd(function()
 				return WorldSfx.city("panic", at(0, 3, GATE_Z - 34), { near = 30, far = 260, duration = 5.4, volume = 1.2 })
 			end)
-			for i, x in { -14, 14 } do
+			for i, x in { -POLICE_X, POLICE_X } do
 				sirens[i] = snd(function()
-					return WorldSfx.city("siren", at(x, 5, 104), { near = 30, far = 420, pitch = if i == 1 then 1 else 1.06, volume = 0.85 })
+					return WorldSfx.city("siren", at(x, 5, POLICE_Z), { near = 30, far = 420, pitch = if i == 1 then 1 else 1.06, volume = 0.85 })
 				end)
 			end
 		end },
 		-- the van brakes in
 		{ 12.0, function()
-			van:PivotTo(CFrame.new(at(-15, 4, 40)))
-			move(van, CFrame.new(at(-15, 4, 92)) * CFrame.Angles(0, math.rad(12), 0), 2.2)
+			van:PivotTo(CFrame.new(at(VAN_X, 4, VAN_FROM)))
+			move(van, CFrame.new(at(VAN_X, 4, VAN_TO)), 2.2)
 			snd(function()
 				return WorldSfx.play("vanArrive", van)
 			end)
@@ -999,18 +1051,18 @@ function OpeningCutscene.play()
 			end)
 			task.delay(0.5, function()
 				snd(function()
-					return WorldSfx.city("radio", at(-14, 5, 104))
+					return WorldSfx.city("radio", at(-POLICE_X, 5, POLICE_Z))
 				end)
 			end)
 		end },
 		{ 14.3, function()
-			Fx.smoke(folder, at(-15, 1, 92), Color3.fromRGB(80, 80, 90))
+			Fx.smoke(folder, at(VAN_X, 1, VAN_TO), Color3.fromRGB(80, 80, 90))
 			snd(function()
-				return WorldSfx.city("door", at(-15, 4, 92))
+				return WorldSfx.city("door", at(VAN_X, 4, VAN_TO))
 			end)
 			task.delay(0.4, function()
 				snd(function()
-					return WorldSfx.city("radio", at(-15, 5, 92), { pitch = 1.08 })
+					return WorldSfx.city("radio", at(VAN_X, 5, VAN_TO), { pitch = 1.08 })
 				end)
 			end)
 		end },
@@ -1362,7 +1414,7 @@ function OpeningCutscene.play()
 			return at(4 - 3 * k, 1.6, GATE_Z - 46 + 10 * k), gateC + Vector3.new(0, -3, 0), 58
 		elseif t < 15 then
 			local k = ease((t - 12) / 3)
-			return at(-30 + 6 * k, 7, 84 + 6 * k), at(-15, 4, 92), 50
+			return at(-30 + 6 * k, 7, 84 + 6 * k), at(VAN_X, 4, VAN_TO), 50
 		elseif t < 19 then
 			-- they walk toward the camera (it stands between them and the Gate)
 			local k = ease((t - 15) / 4)
@@ -1413,7 +1465,16 @@ function OpeningCutscene.play()
 						r.anim = loopAnim(r.model, R6Rig, "run", 1.6)
 					end
 					local z = r.z0 - r.speed * r.t
-					r.model:PivotTo(CFrame.lookAt(at(r.x, 3, z), at(r.x, 3, z - 10)))
+					-- (a car in the way: step round it, towards the middle of the road)
+					local x = r.x
+					for _ = 1, 8 do
+						if clearOfCars(x, z, 1.3) then
+							break
+						end
+						x -= math.sign(x + 1e-3) * 1.5
+					end
+					r.x = x
+					r.model:PivotTo(CFrame.lookAt(at(x, 3, z), at(x, 3, z - 10)))
 				end
 			end
 		end
