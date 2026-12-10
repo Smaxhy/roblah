@@ -493,6 +493,59 @@ In order of what matters most for a real launch.
   afterwards and `BossLooks.apply(model, id, { force = true })` it again. The boss looks' kit-mesh
   pieces (`crown_spiked`, `horn_ram`, `pauldron_boss`, `core_rune`, `spine_ridge`) are untried in Roblox.
 
+### After the play-test of the walked city (five bugs)
+
+The user's Studio play-test (Play Solo): walking the city crashed the game, many Blender meshes
+stayed parts round the bosses, the neon was a mess, the fight minigames lagged, and cars drove
+into people in the cutscenes. What changed, and what only Studio can confirm:
+
+- **Walking the city** (`client/KitDresser`, `Hunter/WorldKit.dressOne/undressOne`). The client
+  used to lay about 38,000 MeshParts over the whole city (16,700 inside the old 1,024-stud
+  streaming radius), a whole unit a frame (up to 590 at once), again on every kit tier, on top of
+  the server's 27,000-part city and the 5,000-part menu city, with all 761 EditableMeshes alive.
+  Now: the live city is dressed a part at a time near the camera (RADIUS 260 studs, undressed past
+  1.35x that), nearest first, CAP 2,600 meshes; people and monsters within 220 studs (bosses 420),
+  70 at once; a phone 170 / 1,000 / 30. At spawn that's about 480 parts and 1,000 meshes. A
+  **safe mode** takes every mesh off and stops the kit build when memory grows 1,500 MB over the
+  start (phone 600) or passes 6,500 MB (phone 2,000), or after 8 dressing errors: the city stays
+  plain parts and walkable. The menu's city is taken down while you walk and built again after.
+  Streaming holds 512 studs round each client (place file, template, plugin install; the server
+  warns past 640). Measure it offline: `lune run tools/perf/city_budget`. Only Studio shows the
+  real memory and frame time, and whether 260 studs is far enough to not see the plain parts.
+- **The Blender kit built on the client** (`Hunter/KitFromData`): each EditableMesh is turned
+  into opaque content (`AssetService:CreateDataModelContentAsync`) and destroyed once its MeshPart
+  is made, so the editable budget only holds the few being built; where that call is refused the
+  mesh is kept, up to 300,000 triangles (phone 110,000). Identical meshes are built once (13 in
+  the world kit), what's asked for near the camera is built first, the world starts alongside the
+  people's tiers, and the build stops if memory grows 900 MB (phone 350). Creatures and bosses
+  are packed at 640 triangles at most and the world at 640 (hard-surface pieces merge flat faces):
+  394,341 -> 357,029 triangles. `CreateDataModelContentAsync` on a client is untried in a real
+  place: the Output says which way it went ("let go" or "kept"). The published kit (the plugin's
+  "Build from data + publish", then "Ids -> MeshIds") still wins and is the full fix.
+- **Neon** (`Hunter/NeonRule`, `client/LightGuard`): a big bright Neon surface (bigger than about
+  5x5 studs, not a thin trim, not dark, not faint) is built plain in the city and the dungeons, and
+  made plain on the client for anything else; signs (`Sign`), the boss moments' marks and parts
+  marked `NeonOK` keep their Neon, a dungeon's sky stays Neon but dimmed. The city's lit window
+  bands and road lines aren't Neon any more. LightGuard caps bloom at 0.4 shared (less when more
+  than 6,000 sq studs of Neon glow), threshold 1.3, sun rays 0.12 shared, exposure 0.3, and
+  publishes the limits on Lighting (`Guard*` attributes) for PostFx to aim inside. Measure:
+  `lune run tools/perf/neon_budget`. Only Studio shows how the city reads at night without its
+  glowing windows (warm SmoothPlastic now) and whether a plain effect shell looks right.
+- **Minigames**: FightView's moments step every rendered frame (RenderStepped) instead of
+  `task.wait(1/30)`; the walked boss moments tell the HUD at most every 0.12 s and take 12 taps a
+  second from a client. Not felt on a real device yet.
+- **Cars and people**: the opening's layout (`OpeningCutscene` CARS, VAN_*, RUN_LANE) is checked
+  frame by frame in `tests/cutscene_check`. The live city's cars wait for civilians on a crossing
+  (`CityLife.walkers`), but a civilian doesn't wait for a car already crossing; a cinematic's
+  runners stop short of a car (`Cinematics.runners`). With many civilians a busy crossing may hold
+  its cars longer.
+- **What the Output says** (one `[BitLeveling]` line a stage): `walk:` in and out of the live city;
+  `backdrop:` the menu's city taken down and built again; `kit:` published / waiting / building,
+  a line a tier, then the totals and whether each EditableMesh was let go or kept, or why it
+  stopped; `dresser: on:` its limits, a status line every 10 s while the world meshes change, and
+  `dresser: SAFE MODE (...)` with the reason; `light:` when the bloom is held back for the Neon
+  about; `streaming:` the radius the server found (a warning past 640).
+
 ---
 
 ## 8. Continuing with Claude Code
