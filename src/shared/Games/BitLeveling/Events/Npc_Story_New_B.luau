@@ -103,9 +103,9 @@ add(K.story("npc_onyu_gyeong", {
 -- ── Chaerin Myeong: behind the tape ───────────────────────────────────────────
 add(K.story("npc_chaerin_myeong", {
 	{ key = "1", title = "The Car Park",
-		text = "<N> wants to write what a raid costs. Not the loot: the porter's wife in the hospital car park at three in the morning. Her editor says nobody prints that. She has the wife's address and no nerve to knock. 'Come with me? You've a kind face. I've a camera face.'",
+		text = "<N> wants to write what a raid costs. Not the loot: the porter's mother in the hospital car park at three in the morning. Her editor says nobody prints that. She has the mother's address and no nerve to knock. 'Come with me? You've a kind face. I've a camera face.'",
 		choices = {
-			{ label = "Go, and carry her camera bag", result = { close = true, charisma = 1, setFlags = { "@knock" }, next = "2", log = "The wife made tea and talked for two hours. <N> took no photos, and wrote the best thing she's ever written. Page nine. Four hundred letters came." } },
+			{ label = "Go, and carry her camera bag", result = { close = true, charisma = 1, setFlags = { "@knock" }, next = "2", log = "The mother made tea and talked for two hours. <N> took no photos, and wrote the best thing she's ever written. Page nine. Four hundred letters came." } },
 			{ label = "Tell her to go without the camera", result = { next = "2", log = "She stood on the step for ten minutes. Then she knocked. Page nine. Four hundred letters. 'I nearly took a picture of the door. I'm glad I didn't.'" } },
 		} },
 	{ key = "2", title = "Round the Side", tags = { "people", "story", "danger" },
@@ -129,7 +129,7 @@ add(K.story("npc_chaerin_myeong", {
 	{ key = "4", title = "Where to Knock",
 		text = "A press pen, two streets back from a Gate. A rookie in it is eyeing a lamp post. <N> is beside him, older, with a notebook and no camera. 'You can't see anything from here,' he says. 'No,' says <N>. 'Come on. I'll show you where to knock.'",
 		choices = {
-			{ label = "Ask if she remembers the porter's wife", requires = { flags = { "@knock" } }, result = { close = true, sanity = 3, log = "'Two hours, a pot of tea, and you carrying my camera bag so I couldn't cheat.' She tapped the rookie's head with her notebook. 'That's the job. That, and the tape.'" } },
+			{ label = "Ask about the porter's mother", requires = { flags = { "@knock" } }, result = { close = true, sanity = 3, log = "'Two hours, a pot of tea, and you carrying my camera bag so I couldn't cheat.' She tapped the rookie's head with her notebook. 'That's the job. That, and the tape.'" } },
 			{ label = "Buy her a coffee, for once", result = { close = true, sanity = 2, log = "'With your last coins?' 'No.' 'Then it doesn't count.' But she drank it. Her name was on that morning's front page. She hadn't mentioned it." } },
 		} },
 }, { after = {

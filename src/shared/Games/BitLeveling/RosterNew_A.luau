@@ -164,7 +164,7 @@ return {
 		story = {
 			"Forty-four flats. I know every name, every key, and who still owes for the lift repair.",
 			"When the sirens go, I do the roll call on the roof. We have never been short. We are not going to start.",
-			"My husband said I should have been a general. He was right. He usually was, about me.",
+			"My mother said I should have been a general. She was right. She usually was, about me.",
 			"They say I'm bossy. Then the lights go out, and whose door do they knock on? Exactly.",
 		},
 		say = {
@@ -285,7 +285,7 @@ return {
 			"People think I tell fortunes. I don't. I pour the tea and watch how they hold the cup.",
 			"A Hunter holds it with both hands, like something that might be taken away. I give those ones the good pot.",
 			"I know who's in debt, who's in trouble and who hasn't slept. I fix what I can with what I sell.",
-			"My husband said I was nosy. I said I was thorough. We were both right for fifty years.",
+			"My sister said I was nosy. I said I was thorough. We were both right for fifty years.",
 		},
 		say = {
 			{ "Sit. You're holding your shoulders up by your ears.", "Ah. The usual? No. Something else today." }, { "I'll come. I'm curious.", "Very well. I'll bring a flask." },
@@ -299,7 +299,7 @@ return {
 		story = {
 			"I went for my hip check-up. They had the stone in the lobby. I put my hand on it for a joke. It was not a joke.",
 			"E-rank. At seventy. My son cried. My granddaughter lent me her trainers.",
-			"I raised four children and buried a husband. A goblin is not the worst thing I've had in my kitchen.",
+			"I raised four children through two floods. A goblin is not the worst thing I've had in my kitchen.",
 			"They put me at the back with the bags. I carry the bags. Then I go to the front anyway.",
 		},
 		say = {
@@ -422,10 +422,10 @@ return {
 			"When a Gate shuts an airport, somebody has to feed the people stuck in it. I live ten minutes away. So.",
 			"I've had forty-one guests this year. A Hunter team from Peru. A choir. A man with a parrot.",
 			"I teach history. I tell my class: this is history, too. Not the Gates. The dinners.",
-			"My wife says we need a bigger table. She says it every year, and then she buys more chairs.",
+			"My sister says we need a bigger table. She says it every year, and then she buys more chairs.",
 		},
 		say = {
-			{ "Welcome, welcome! Have you eaten?", "You're here! Sit, the game's about to start." }, { "With pleasure. Let me tell my wife.", "I'll come. I'll bring the board." },
+			{ "Welcome, welcome! Have you eaten?", "You're here! Sit, the game's about to start." }, { "With pleasure. Let me tell my sister.", "I'll come. I'll bring the board." },
 			{ "I've six for dinner. I can't.", "Not on a school night, my friend." }, { "Class! Pay attention! I mean, look out!", "This will be in the lesson tomorrow!" },
 			{ "It's all right. I've marked worse.", "Ah! Give me a moment." }, { "Safe journey. Come back hungry.", "Our door is open. I mean that." },
 			{ "A book! I'll read it to the class.", "A new game! Tonight, we play." },

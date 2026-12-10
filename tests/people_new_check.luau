@@ -1,0 +1,416 @@
+--[[
+	THE NEW PEOPLE (BitLeveling: Roster2.luau = RosterNew_A/B/C, their meeting cards
+	Events/Npc_Meet_New_*.luau and their stories Events/Npc_Story_New_*.luau).
+		lune run tests/people_new_check
+	  1. WHO THEY ARE: 80+ people, each with a want and a flaw, a home that is one of the game's
+	     districts, and (from abroad) an `abroad` tag; non-Hunters, children and elders among
+	     them; 210+ in the whole roster
+	  2. MEETING THEM: every one has a meeting card that adds them with their met_ flag; a card's
+	     words fit (300 characters, labels 40), on both world lines
+	  3. A LOOK: Looks.forPerson gives each a look, and no two of them (or anyone else on the
+	     roster) share a signature
+	  4. THEIR STORIES, PLAYED BY THE ENGINE: 30+ have a story; every one is started from its
+	     first beat and walked down every open choice (a clash both won and lost, as a Hunter and
+	     as not one): each beat is fit to come when it is due, every choice leads to the next beat
+	     or ends the story, every beat is reached, and the story has an ending
+	  5. CALLBACKS: every story's last beat has a choice that is only there because of an earlier
+	     choice (a flag an earlier beat of the same story sets), it says so in words, and the walk
+	     reaches it
+	  6. THE REWRITTEN WORLD: every story has its 'someone familiar' card
+	Exit code 1 on any failure.
+]]
+
+local process = require("@lune/process")
+local Loader = require("./loader")
+local V = require("./variety_lib")
+
+local ctx = V.boot()
+local sim, pack, root = ctx.sim, ctx.pack, ctx.root
+local Conditions = ctx.Engine.Conditions
+local gameNode = root.Games.BitLeveling
+local Roster2 = Loader.require(gameNode.Roster2)
+local Roster = Loader.require(gameNode.Roster)
+local Kit = Loader.require(gameNode.Events.Npc_Kit)
+local Looks = Loader.require(root.Hunter.Looks)
+
+local failures = 0
+local function check(ok: boolean, msg: string)
+	print((if ok then "  ok    " else "  FAIL  ") .. msg)
+	if not ok then
+		failures += 1
+	end
+end
+local function list(t: { string }, max: number?): string
+	local out = {}
+	for i = 1, math.min(#t, max or 12) do
+		table.insert(out, t[i])
+	end
+	return table.concat(out, "; ") .. (if #t > (max or 12) then string.format(" (+%d more)", #t - (max or 12)) else "")
+end
+local function len(s: string): number
+	return utf8.len(s) or #s
+end
+local byId = sim.eventsById
+
+-- ══ 1. who they are ══════════════════════════════════════════════════════
+print("== 1. who they are")
+local new: { [string]: any } = {}
+local bad = {}
+local nNew, nCivil, nChild, nElder, nAbroad, nRanked = 0, 0, 0, 0, 0, 0
+for _, d in Roster2 do
+	nNew += 1
+	new[d.id] = d
+	if type(d.want) ~= "string" or #d.want < 8 then
+		table.insert(bad, d.id .. ": no want")
+	end
+	if type(d.flaw) ~= "string" or #d.flaw < 8 then
+		table.insert(bad, d.id .. ": no flaw")
+	end
+	if not pack.districts[d.home] then
+		table.insert(bad, d.id .. ": home '" .. tostring(d.home) .. "' isn't a district")
+	end
+	if d.abroad ~= nil then
+		nAbroad += 1
+		if type(d.abroad) ~= "string" or not string.match(d.abroad, "^[a-z_]+$") then
+			table.insert(bad, d.id .. ": abroad should be a tag like 'sao_paulo'")
+		end
+	end
+	if d.rank then
+		nRanked += 1
+	else
+		nCivil += 1
+	end
+	if d.born >= -8 then
+		nChild += 1
+	elseif d.born <= -60 then
+		nElder += 1
+	end
+end
+local nRoster = 0
+for _ in Roster do
+	nRoster += 1
+end
+check(nNew >= 80, string.format("%d new people (80+); the roster has %d (210+)", nNew, nRoster))
+check(nRoster >= 210, "the whole roster is 210 or more")
+check(#bad == 0, "each has a want, a flaw and a home district" .. (if #bad > 0 then ": " .. list(bad) else ""))
+check(nCivil >= 40 and nChild >= 8 and nElder >= 8 and nAbroad >= 20, string.format("a mixed cast: %d who never awakened, %d Hunters, %d children, %d elders, %d from abroad", nCivil, nRanked, nChild, nElder, nAbroad))
+
+-- ══ 2. meeting them ══════════════════════════════════════════════════════
+print("== 2. meeting them")
+local function eachResult(e: any, fn: (any) -> ())
+	if e.result then
+		fn(e.result)
+	end
+	for _, c in e.choices or {} do
+		for _, r in { c.result, c.win, c.lose, c.fled } do
+			if type(r) == "table" then
+				fn(r)
+			end
+		end
+	end
+end
+local function wordsOf(e: any, into: { string })
+	local n = len(tostring(e.text))
+	if n > 300 then
+		table.insert(into, string.format("%s text %d", e.id, n))
+	end
+	for i, c in e.choices or {} do
+		local l = len(tostring(c.label))
+		if l > 40 then
+			table.insert(into, string.format("%s#%d label %d", e.id, i, l))
+		end
+	end
+end
+local noMeet, badMeet, long = {}, {}, {}
+local meetCards = 0
+for id, d in new do
+	local slug = string.sub(id, 5)
+	local any = false
+	for _, mid in { "nm_" .. slug, "nm_" .. slug .. "_k" } do
+		local e = byId[mid]
+		if e then
+			any = true
+			meetCards += 1
+			wordsOf(e, long)
+			local sets = false
+			eachResult(e, function(r)
+				if r.addRelation and r.addRelation.roster == id and table.find(r.setFlags or {}, "met_" .. id) then
+					sets = true
+				end
+			end)
+			if not sets then
+				table.insert(badMeet, mid)
+			end
+			if not table.find((e.when or {}).notFlags or {}, "met_" .. id) then
+				table.insert(badMeet, mid .. " (could meet them twice)")
+			end
+		end
+	end
+	if not any then
+		table.insert(noMeet, id)
+	end
+end
+check(#noMeet == 0, string.format("every one has a meeting card (%d cards, both world lines)", meetCards) .. (if #noMeet > 0 then ": " .. list(noMeet) else ""))
+check(#badMeet == 0, "every meeting adds them once, with their met_ flag" .. (if #badMeet > 0 then ": " .. list(badMeet) else ""))
+
+-- ══ 3. a look ════════════════════════════════════════════════════════════
+print("== 3. a look")
+local sigs: { [string]: string } = {}
+local noLook, clash = {}, {}
+for _, d in Roster do
+	local base = d.look and d.look.preset
+	local ok, look = pcall(Looks.forPerson, d.id, base, { rank = d.rank, class = d.class, born = d.born })
+	if not ok or type(look) ~= "table" then
+		if new[d.id] then
+			table.insert(noLook, d.id)
+		end
+	else
+		local sig = Looks.signature(look, nil)
+		if sigs[sig] and (new[d.id] or new[sigs[sig]]) then
+			table.insert(clash, d.id .. " = " .. sigs[sig])
+		end
+		sigs[sig] = d.id
+	end
+end
+check(#noLook == 0, "Looks.forPerson gives every new person a look" .. (if #noLook > 0 then ": " .. list(noLook) else ""))
+check(#clash == 0, "no new person shares a signature with anyone on the roster" .. (if #clash > 0 then ": " .. list(clash) else ""))
+
+-- ══ 4. their stories, played ═════════════════════════════════════════════
+print("== 4. their stories, played by the engine")
+local function deep(t: any, seen: any): any
+	if type(t) ~= "table" then
+		return t
+	end
+	seen = seen or {}
+	if seen[t] then
+		return seen[t]
+	end
+	local out = {}
+	seen[t] = out
+	for k, v in t do
+		out[deep(k, seen)] = deep(v, seen)
+	end
+	return out
+end
+local function setStats(life: any, v: number)
+	for k in life.stats do
+		if k ~= "vitality" and k ~= "sanity" then
+			life.stats[k] = v
+		end
+	end
+	life.stats.vitality = 100
+	life.stats.sanity = 100
+end
+local stories = {}
+for _, s in Kit.stories do
+	if new[s.npc] then
+		table.insert(stories, s)
+	end
+end
+table.sort(stories, function(a, b)
+	return a.slug < b.slug
+end)
+local playBad, cbBad, noAfter = {}, {}, {}
+local paths, steps, endings = 0, 0, 0
+local seedN = 71000
+for _, s in stories do
+	local d = new[s.npc]
+	local prefix = "ns_" .. s.slug .. "_"
+	local reached: { [string]: boolean } = {}
+	local ended = 0
+	-- callbacks: a last-beat choice that needs one of the story's own flags
+	local setBy: { [string]: string } = {}
+	for key, id in s.keys do
+		local e = byId[id]
+		if e then
+			wordsOf(e, long)
+			eachResult(e, function(r)
+				for _, f in r.setFlags or {} do
+					if string.sub(f, 1, #prefix) == prefix and string.sub(f, 1, 5 + #prefix) ~= "done_" .. prefix then
+						setBy[f] = setBy[f] or key
+					end
+				end
+			end)
+		end
+		if byId[id .. "_k"] then
+			wordsOf(byId[id .. "_k"], long)
+		end
+	end
+	local callbacks: { [string]: boolean } = {}
+	local nCallbacks = 0
+	for key, id in s.keys do
+		if #(s.edges[key] or {}) == 0 then
+			local e = byId[id]
+			for i, c in (e and e.choices) or {} do
+				for _, f in (c.requires and c.requires.flags) or {} do
+					if string.sub(f, 1, #prefix) == prefix then
+						if not setBy[f] or setBy[f] == key then
+							table.insert(cbBad, string.format("%s#%d waits on %s, which no earlier beat sets", id, i, f))
+						else
+							callbacks[id .. "#" .. i] = false
+							nCallbacks += 1
+						end
+					end
+				end
+			end
+		end
+	end
+	if nCallbacks == 0 then
+		table.insert(cbBad, s.slug .. ": no last-beat choice that remembers an earlier one")
+	end
+	if not byId["nr_" .. s.slug] then
+		table.insert(noAfter, s.slug)
+	else
+		wordsOf(byId["nr_" .. s.slug], long)
+	end
+
+	local function walk(life: any, cardId: string, depth: number, seenSig: any)
+		local e = byId[cardId]
+		if not e or depth > 10 or paths > 6000 then
+			return
+		end
+		local ok, why = Conditions.check(e.when, life, pack, { noChance = true })
+		if not ok then
+			table.insert(playBad, string.format("%s isn't fit to come when it's due (age %d, year %d): %s", cardId, life.age, life.year, tostring(why)))
+			return
+		end
+		local key = string.sub(cardId, #prefix + 1)
+		reached[key] = true
+		local shown = sim:render(life, e.text)
+		if string.find(shown, "<N", 1, true) or string.find(shown, "<F", 1, true) then
+			table.insert(playBad, cardId .. " shows a raw name token")
+		end
+		local anyOpen = false
+		for idx, c in e.choices do
+			if Conditions.check(c.requires, life, pack, { noChance = true }) then
+				anyOpen = true
+				if callbacks[cardId .. "#" .. idx] ~= nil then
+					callbacks[cardId .. "#" .. idx] = true
+				end
+				for _, stat in (if c.clash then { 400, 0 } else { 60 }) do
+					local L = deep(life)
+					setStats(L, stat)
+					L.pending = cardId
+					L.queue = {}
+					L.scheduled = {}
+					local r = sim:choose(L, idx, nil)
+					if L.battle then
+						Loader.finishBattle(sim, L)
+					end
+					if L.run then
+						Loader.finishRun(sim, L)
+					end
+					L.pending = nil
+					steps += 1
+					if not r then
+						table.insert(playBad, cardId .. "#" .. idx .. " couldn't be chosen")
+					elseif L.alive then
+						local nexts = {}
+						for _, sc in L.scheduled do
+							if string.sub(sc.event, 1, #prefix) == prefix then
+								table.insert(nexts, sc)
+							end
+						end
+						if #nexts == 0 then
+							paths += 1
+							if #(s.edges[key] or {}) > 0 and not (c.lose and stat == 0) then
+								-- (a beat that leads on must lead on, whatever is chosen)
+								table.insert(playBad, cardId .. "#" .. idx .. " left the story with nothing scheduled")
+							else
+								ended += 1
+							end
+						else
+							local sig = {}
+							for f in L.flags do
+								if string.sub(f, 1, #prefix) == prefix then
+									table.insert(sig, f)
+								end
+							end
+							table.sort(sig)
+							local sk = table.concat(sig, ",") .. "|" .. nexts[1].event
+							if not seenSig[sk] then
+								seenSig[sk] = true
+								local fit = 0
+								for _, sc in nexts do
+									local M = deep(L)
+									M.year += sc.age - M.age
+									M.age = sc.age
+									M.scheduled = {}
+									local ne = byId[sc.event]
+									if ne and Conditions.check(ne.when, M, pack, { noChance = true }) then
+										fit += 1
+										walk(M, sc.event, depth + 1, seenSig)
+									end
+								end
+								if fit == 0 then
+									table.insert(playBad, string.format("%s#%d: none of the next beats is fit to come (%s)", cardId, idx, nexts[1].event))
+								end
+							end
+						end
+					else
+						paths += 1
+					end
+				end
+			end
+		end
+		if not anyOpen then
+			table.insert(playBad, cardId .. " leaves no choice open")
+		end
+	end
+
+	for _, form in { "human", "hunter_c" } do
+		seedN += 1
+		local data = V.newProfile("People")
+		local life = V.startLife(ctx, data, seedN, { era = "gates" })
+		life.scheduled, life.queue, life.pending = {}, {}, nil
+		local first = byId[s.first]
+		local w = (first and first.when) or {}
+		-- a canon year when they are old enough to have been met, and a life old enough for the story
+		life.year = math.clamp(math.max(2, (w.minYear or 2)), 2, 8)
+		life.age = math.max(w.minAge or 0, 20)
+		life.flags.world_rewritten = nil
+		life.flags.world_line_kept = nil
+		life.form = form
+		life.flags.licensed = if form == "human" then nil else true
+		life.flags.awakened = if form == "human" then nil else true
+		life.flags["met_" .. s.npc] = true
+		life.flags["gone_" .. s.npc] = nil
+		if first then
+			walk(life, s.first, 1, {})
+		else
+			table.insert(playBad, s.slug .. ": no first beat")
+		end
+	end
+	for key in s.keys do
+		if not reached[key] then
+			table.insert(playBad, s.slug .. ": beat " .. key .. " is never reached")
+		end
+	end
+	if ended == 0 then
+		table.insert(playBad, s.slug .. ": never reaches an ending")
+	end
+	endings += ended
+	for where, hit in callbacks do
+		if not hit then
+			table.insert(cbBad, where .. " is never open on any path")
+		end
+	end
+	local _ = d
+end
+check(#stories >= 30, string.format("%d of the new people have a story of their own (30+)", #stories))
+check(#playBad == 0, string.format("every story starts, branches and ends in the engine (%d paths, %d choices made, %d endings)", paths, steps, endings) .. (if #playBad > 0 then ": " .. list(playBad, 20) else ""))
+
+-- ══ 5. callbacks ═════════════════════════════════════════════════════════
+print("== 5. callbacks")
+check(#cbBad == 0, "every story's last beat has a choice an earlier choice opens, and play reaches it" .. (if #cbBad > 0 then ": " .. list(cbBad, 20) else ""))
+
+-- ══ 6. the rewritten world, and the words ════════════════════════════════
+print("== 6. the rewritten world, and the words")
+check(#noAfter == 0, "every story has its card for the rewritten world" .. (if #noAfter > 0 then ": " .. list(noAfter) else ""))
+check(#long == 0, "every new card's words fit (text 300, labels 40)" .. (if #long > 0 then ": " .. list(long, 30) else ""))
+
+if failures > 0 then
+	print(string.format("\n%d check(s) failed.", failures))
+	process.exit(1)
+end
+print("\nPEOPLE NEW CHECK: all passed")

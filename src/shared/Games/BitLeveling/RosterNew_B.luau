@@ -122,7 +122,7 @@ return {
 		story = {
 			"They put the press in a pen two streets back. You can't see anything from two streets back. So I don't stay in the pen.",
 			"My editor says a photo isn't worth a hospital bill. My editor hasn't seen the photo.",
-			"I want to write what a raid costs. Not the loot. The porter's wife in the car park. Nobody prints that.",
+			"I want to write what a raid costs. Not the loot. The porter's mother in the car park. Nobody prints that.",
 			"I've been thrown out of four Gate sites. The fifth one let me stay. That's the story I'm writing now.",
 		},
 		say = {
@@ -279,7 +279,7 @@ return {
 			"I measure Gates. I point the gauge, I read the number, I write it down. People live or don't by what I write.",
 			"A guild man once asked me to 'round it'. Down, he meant. I measured it again, in front of him. It was higher.",
 			"I take three readings. Always three. My team thinks it's fussy. None of my Gates has ever been called wrong.",
-			"At home I can't choose a restaurant. My wife picks. Out here, I know exactly what I think. It's on the dial.",
+			"At home I can't choose a restaurant. My brother picks. Out here, I know exactly what I think. It's on the dial.",
 		},
 		say = {
 			{ "Stand back from the gauge, please.", "Hm. You. Twelve point four. Oh, I mean hello." }, { "I'll come. I'll take readings.", "All right. Three readings first." },
@@ -341,7 +341,7 @@ return {
 			"Route 17. Past the old mill Gate, the market Gate, and the one by the school. Twelve years. Never late.",
 			"When the sirens go, the rule says stop and wait. I stop. I let on anybody who's running. Then I don't wait.",
 			"I know my regulars. The nurse on the 6:10. The boy with the cello. If one's missing, I slow down at their stop.",
-			"My wife says I love that bus more than her. I say the bus has never asked me to paint the kitchen.",
+			"My sister says I love that bus more than my own family. I say the bus has never asked me to paint the kitchen.",
 		},
 		say = {
 			{ "Behind the line, please. Oh. Morning!", "You're on the 6:10 today? You're early." }, { "After my last run.", "All right. Hold the rail." },

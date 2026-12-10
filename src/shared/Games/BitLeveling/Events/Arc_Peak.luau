@@ -355,7 +355,7 @@ add(A.arc({
 		{ key = "5", title = "The Empty Chair", art = "hall",
 			text = "The third Saturday. One chair is empty this year. Everyone in the hall knows whose it was, and nobody has moved it. They are waiting to see what you do with it.",
 			choices = {
-				{ "Keep the chair at the table", { sanity = 2, willpower = 1, setFlags = { "@chair" }, next = { "6", 1 }, log = "You put a cup of tea in front of it. By the end somebody had drunk the tea. Nobody owned up. That felt right." } },
+				{ "Keep the chair at the table", { sanity = 2, willpower = 1, setFlags = { "@chair" }, next = { "6", 1 }, log = "You put a cup of tea in front of it. By the end somebody had finished the tea. Nobody owned up. That felt right." } },
 				{ "Give the chair to someone new", { charisma = 1, sanity = 2, setFlags = { "@new" }, next = { "6", 1 }, log = "A girl of nine who'd come with her grandfather. She asked whose chair it was. Eleven people told her, all at once." } },
 			} },
 		{ key = "6", title = "The Last Saturday of the Month", art = "hall",
