@@ -1787,6 +1787,166 @@ end)
 -- (v0.17) twelve more shapes, in their own module, registered the same way
 require(script.Parent.Creatures17)(register, { BRASS = BRASS, STEEL = STEEL, IRON = IRON, BONE = BONE, SOOT = SOOT, shade = shade, mix = mix })
 
+-- ── "hunter:<family>": a Gate monster of the game's own (BitLeveling) ──────────
+-- The live city's monsters (Hunter/Monsters.luau, built from Parts) drawn as a creature, so a
+-- fight screen or a cutscene shows the same goblin, orc or naga the streets and the Gates do,
+-- not one of the stock shapes above (those were made for the City pack). The variant is a
+-- Hunter monster family ("goblins", "naga"...); the seed picks one of its fighters. Where the
+-- Hunter folder can't be built (an offline check with no Instances), a plain original Gate
+-- beast stands in. Any family name is kept as it is (Creatures.openVariants).
+Creatures.openVariants = { hunter = true }
+local hunterMonsters: any = nil
+local function monstersModule(): any
+	if hunterMonsters == nil then
+		hunterMonsters = false
+		pcall(function()
+			local hunter = script.Parent.Parent:FindFirstChild("Hunter")
+			local mod = hunter and hunter:FindFirstChild("Monsters")
+			if mod then
+				hunterMonsters = require(mod :: any)
+			end
+		end)
+	end
+	return hunterMonsters or nil
+end
+local HUNTER_MATERIAL = { Neon = "neon", Metal = "metal", DiamondPlate = "metal", CorrodedMetal = "metal", Foil = "metal", Fabric = "fabric", Wood = "wood", WoodPlanks = "wood" }
+local hunterCache: { [string]: any } = {}
+-- one Hunter monster's parts, in its own space (feet at y = 0, facing -Z), scaled to a fight
+-- screen's size; nil where it can't be built here
+local function hunterParts(kind: string): any?
+	if hunterCache[kind] ~= nil then
+		return hunterCache[kind] or nil
+	end
+	hunterCache[kind] = false
+	local M = monstersModule()
+	if not M or not M.DEFS[kind] then
+		return nil
+	end
+	local ok, list = pcall(function()
+		local model = M.build(kind)
+		local out = {}
+		local lo, hi = math.huge, -math.huge
+		for _, d in model:GetDescendants() do
+			if d:IsA("BasePart") and d.Transparency < 0.95 then
+				local cf, size = d.CFrame, d.Size
+				local shapeName = "box"
+				if d:IsA("Part") then
+					if d.Shape == Enum.PartType.Ball then
+						shapeName = "ball"
+					elseif d.Shape == Enum.PartType.Cylinder then
+						-- (a Roblox cylinder lies along its X; a creature's stands along its Y)
+						shapeName = "cyl"
+						cf = cf * CFrame.Angles(0, 0, math.rad(90))
+						size = Vector3.new(size.Y, size.X, size.Z)
+					end
+				end
+				local rx, ry, rz = cf:ToEulerAnglesXYZ()
+				local c = d.Color
+				table.insert(out, {
+					name = d.Name,
+					shape = shapeName,
+					size = { size.X, size.Y, size.Z },
+					pos = { cf.Position.X, cf.Position.Y, cf.Position.Z },
+					rot = { deg(rx), deg(ry), deg(rz) },
+					color = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) },
+					material = HUNTER_MATERIAL[d.Material.Name] or (if d.Material.Name == "Neon" then "neon" else "plastic"),
+					eye = d.Material == Enum.Material.Neon,
+				})
+				lo = math.min(lo, cf.Position.Y - size.Y / 2)
+				hi = math.max(hi, cf.Position.Y + size.Y / 2)
+			end
+		end
+		model:Destroy()
+		-- a fight screen's creatures stand 3 to 9 units tall
+		local h = hi - lo
+		local k = if h > 9 then 9 / h elseif h < 3 and h > 0 then 3 / h else 1
+		for _, p in out do
+			p.pos = { p.pos[1] * k, (p.pos[2] - lo) * k, p.pos[3] * k }
+			p.size = { p.size[1] * k, p.size[2] * k, p.size[3] * k }
+		end
+		return { parts = out, height = h * k }
+	end)
+	if ok and list and #list.parts > 0 then
+		hunterCache[kind] = list
+		return list
+	end
+	return nil
+end
+-- the family's fighter for this seed (a warrior, a brute, an elite... before a caster or a pet)
+local FIGHTER_ROLES = { warrior = 1, brute = 1, elite = 1, leader = 2, ambusher = 2, swarm = 3 }
+local function hunterKind(family: string?, seed: number): string?
+	local M = monstersModule()
+	local list = M and family and M.FAMILIES[family]
+	if not list or #list == 0 then
+		return nil
+	end
+	local best = {}
+	local bestRank = math.huge
+	for _, id in list do
+		local d = M.DEFS[id]
+		local r = d and FIGHTER_ROLES[d.role] or 9
+		if r < bestRank then
+			best, bestRank = { id }, r
+		elseif r == bestRank then
+			table.insert(best, id)
+		end
+	end
+	return best[seed % #best + 1]
+end
+register("hunter", { color = { 90, 96, 110 }, eye = { 120, 200, 255 } }, nil, function(b, ctx)
+	local kind = hunterKind(ctx.variant, ctx.seed)
+	local built = kind and hunterParts(kind)
+	local eye, eyeMat = b:lit(ctx.eye)
+	b:group("root", { 0, 0, 0 }, function()
+		b:group("body", { 0, 1, 0 }, function()
+			if built then
+				for _, p in built.parts do
+					local color = if p.eye then eye else p.color
+					local mat = if p.eye then eyeMat else p.material
+					if p.shape == "ball" then
+						b:ball(p.name, p.size[1], p.pos, color, mat)
+					elseif p.shape == "cyl" then
+						b:cyl(p.name, p.size[1], p.size[2], p.pos, color, mat, p.rot)
+					else
+						b:box(p.name, p.size, p.pos, color, mat, p.rot)
+					end
+				end
+				b:face({ 0, built.height * 0.86, -0.4 }, math.max(0.8, built.height * 0.2))
+				b.height = built.height
+			else
+				-- the stand-in: a hunched Gate beast of plain blocks, two lit eyes
+				local hide = ctx.body
+				local dark = shade(hide, 0.6)
+				for _, side in { -1, 1 } do
+					b:bone("Leg", { 0.5 * side, 1.6, 0.2 }, { 0.6 * side, 0.1, 0.1 }, 0.5, 0.55, dark, "plastic")
+					b:bone("Arm", { 1.05 * side, 3.1, -0.2 }, { 1.2 * side, 1.4, -0.7 }, 0.42, 0.42, hide, "plastic")
+					b:box("Claw", { 0.5, 0.3, 0.5 }, { 1.2 * side, 1.2, -0.8 }, BONE, "plastic")
+				end
+				b:box("Torso", { 1.8, 1.9, 1.1 }, { 0, 2.6, 0 }, hide, "plastic", { 14, 0, 0 })
+				b:box("Head", { 1.0, 0.9, 1.0 }, { 0, 3.7, -0.55 }, hide, "plastic")
+				b:box("Jaw", { 0.8, 0.3, 0.6 }, { 0, 3.2, -0.85 }, dark, "plastic")
+				for _, side in { -1, 1 } do
+					b:box("Eye", { 0.22, 0.12, 0.05 }, { 0.24 * side, 3.8, -1.06 }, eye, eyeMat)
+					b:box("Horn", { 0.16, 0.5, 0.16 }, { 0.36 * side, 4.3, -0.4 }, BONE, "plastic", { -20, 0, side * 20 })
+				end
+				b:face({ 0, 3.7, -0.6 }, 1.1)
+				b.height = 4.4
+			end
+		end)
+	end)
+	b.angle = 26
+	b:bob("body", 0.04, 0.35)
+	if ctx.pose == "strike" then
+		b:turn("body", 14)
+		b:shift("root", 0, 0, -0.4)
+	elseif ctx.pose == "hurt" then
+		b:turn("body", -12, 0, 6)
+	elseif ctx.pose == "down" then
+		b:turn("body", 80, 0, 0)
+		b:shift("root", 0, -0.6, 1.0)
+	end
+end)
+
 -- ── putting it together ─────────────────────────────────────────────────────
 
 -- def -> the shape id that will be drawn, its variant (if it has them), and the seed
@@ -1809,7 +1969,7 @@ function Creatures.resolve(def)
 		if not (variant and table.find(list, variant)) then
 			variant = list[seed % #list + 1]
 		end
-	else
+	elseif not (Creatures.openVariants and Creatures.openVariants[shape]) then
 		variant = nil
 	end
 	return shape, variant, seed
