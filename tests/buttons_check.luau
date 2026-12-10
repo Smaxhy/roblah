@@ -406,7 +406,7 @@ local function drive()
 	end
 	check(seen >= 1 and #missing == 0, string.format("every Kit button on screen has motion (%d%s)", seen, if #missing > 0 then "; not: " .. table.concat(missing, ", ") else ""))
 	check(Motion.stateOf(ageBtn) ~= nil, "the year button has motion")
-	local dockNames = if TOUCH then { "Nav_family", "Nav_story", "Nav_you" } else { "Tab_family", "Tab_story", "Tab_city" }
+	local dockNames = if TOUCH then { "Nav_family", "Nav_story", "Nav_you" } else { "Tab_family", "Tab_story", "Tab_you" }
 	for _, name in dockNames do
 		local b = h.find(name)
 		check(b ~= nil and Motion.stateOf(b) ~= nil, name .. " has motion")

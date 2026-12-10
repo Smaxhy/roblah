@@ -284,9 +284,10 @@ for _, diff in { "normal", "crisis" } do
 	end
 end
 
--- a life in Jeju at Year 6 is evacuated, and Jeju comes back after the fourth raid
+-- a life in Jeju at Year 6 is evacuated, and Jeju comes back after the fourth raid (born the
+-- year the Gates opened, so Jeju falls when the life is six: "under" is born after the fall now)
 do
-	local life = sim:newLife({ seed = 31337, birthEra = "under", district = "jeju" })
+	local life = sim:newLife({ seed = 31337, birthEra = "gate_year", district = "jeju" })
 	local evacuated, sawFall, restored = false, false, false
 	local guard = 0
 	while life.alive and life.year <= 12 and guard < 40 do

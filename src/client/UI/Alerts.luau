@@ -81,9 +81,14 @@ local function ensure(): Frame
 	if stack and stack.Parent then
 		return stack :: Frame
 	end
-	local player = Players.LocalPlayer
-	local pg = player and player:FindFirstChildOfClass("PlayerGui")
-	local gui = new("ScreenGui", { Name = "AlertsGui", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 45, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = pg })
+	local pg = nil
+	pcall(function()
+		pg = Players.LocalPlayer:FindFirstChild("PlayerGui")
+	end)
+	local gui = new("ScreenGui", { Name = "AlertsGui", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 45, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
+	pcall(function()
+		gui.Parent = pg
+	end)
 	return Alerts.mount(gui)
 end
 
@@ -104,16 +109,22 @@ function Alerts.level(color: any): string
 end
 
 local function width(): number
-	local host = stack and stack.Parent
-	local w = if host and host:IsA("GuiObject") then (host :: GuiObject).AbsoluteSize.X else 0
+	local w = 0
+	pcall(function()
+		local host: any = stack and stack.Parent
+		w = if host and host:IsA("GuiObject") then host.AbsoluteSize.X else 0
+		if w <= 0 then
+			local cam = game:GetService("Workspace").CurrentCamera
+			w = if cam then cam.ViewportSize.X else 0
+		end
+		-- (the toast layer is scaled: its own width in its own units)
+		local scale = host and host:FindFirstChildOfClass("UIScale")
+		if scale and scale.Scale > 0 then
+			w = w / scale.Scale
+		end
+	end)
 	if w <= 0 then
-		local cam = workspace.CurrentCamera
-		w = if cam then cam.ViewportSize.X else 800
-	end
-	-- (the toast layer is scaled: its own width in its own units)
-	local scale = host and host:FindFirstChildOfClass("UIScale")
-	if scale and scale.Scale > 0 then
-		w = w / scale.Scale
+		w = 800
 	end
 	return math.max(220, math.min(Alerts.WIDTH, w - 2 * Theme.space.l))
 end

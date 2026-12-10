@@ -1104,7 +1104,9 @@ do
 				end
 			end
 		end
-		check(cards == 3 and open == 1, string.format("three member cards and one open place (%d, %d)", cards, open))
+		-- (the ask above is a roll: a yes makes four members and no open place, a no three and one)
+		local members = #(view.members or {})
+		check(cards == members and members >= 3 and cards + open == (view.max or 4), string.format("a card for each member and an open place for each free one (%d of %d, %d open)", cards, members, open))
 		check(rows == #view.candidates or rows == 24, string.format("a row for everyone you could ask (%d)", rows))
 		check(vps > 0 and rigs == vps, string.format("every portrait is an R6 Hunter (%d of %d)", rigs, vps))
 		local badge = find(root, "RankBadge")

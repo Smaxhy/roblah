@@ -549,7 +549,7 @@ EXPECT["battle-finish"] = function(h)
 	check(h.has("FinishRing"), "with its ring to tap")
 end
 EXPECT.activities = function(h)
-	check(h.has("Sheet"), "the activities sheet opens")
+	check(h.has("Sheet") or h.has("ActionsLeft"), "the DO list opens (a sheet on a phone, the hub's DO tab on a wide screen)")
 end
 EXPECT.board = function(h)
 	if HUNTER then
