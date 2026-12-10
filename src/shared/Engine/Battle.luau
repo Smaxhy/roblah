@@ -960,7 +960,7 @@ Battle.TURNS_BASE = 0 -- added to the boss's side of every blow against blow
 Battle.TURNS_ODDS = 0.72 -- and your odds of winning one, scaled
 -- (by the boss's rank, E..S: its blows in turns, so each rank clears about as often as the old
 -- fight did there: tools/fight_balance)
-Battle.TURNS_RANK_POWER = { 1, 1, 0.9, 1.15, 0.75, 1.3 }
+Battle.TURNS_RANK_POWER = { 1, 1, 0.9, 1.15, 0.75, 1 }
 local GATE_RANK = { gate_e = 1, gate_d = 2, gate_c = 3, gate_b = 4, gate_a = 5, gate_s = 6 }
 function Battle.turnsPower(def: any, power: number): number
 	local rank = tonumber(def and def.rank) or GATE_RANK[tostring(def and def.enemy or "")] or 0

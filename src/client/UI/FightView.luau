@@ -1456,6 +1456,9 @@ function FightView:timing(bar: any, title: string, fn: (number) -> ())
 		local elapsed = 0
 		while not done and self.root and alive(f) do
 			elapsed += step()
+			if done or not self.root or not alive(f) then
+				break -- (the moment went away while it waited)
+			end
 			local cycle = (elapsed / bar.speed) % 2
 			pos = if cycle <= 1 then cycle else 2 - cycle
 			marker.Position = UDim2.fromScale(pos, 0.5)
@@ -1519,6 +1522,9 @@ function FightView:brace(title: string, fn: (number) -> ())
 	task.spawn(function()
 		while not done and self.root and alive(f) do
 			elapsed += step()
+			if done or not self.root or not alive(f) then
+				break -- (the moment went away while it waited)
+			end
 			local k = math.max(0.4, 3 - 2 * (elapsed / B.close))
 			ring.Size = UDim2.fromOffset(size * k, size * k)
 			if elapsed >= B.time then
@@ -1636,6 +1642,9 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 		task.spawn(function()
 			while not done and self.root and alive(f) do
 				local dt = step()
+				if done or not self.root or not alive(f) then
+					break -- (the moment went away while it waited)
+				end
 				elapsed += dt
 				if holding then
 					held += dt * HOLD_RATE
@@ -1764,6 +1773,9 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 		task.spawn(function()
 			while not done and self.root and alive(f) do
 				elapsed += step()
+				if done or not self.root or not alive(f) then
+					break -- (the moment went away while it waited)
+				end
 				timer.Size = UDim2.fromScale(math.max(0, 1 - elapsed / total), 1)
 				if elapsed - roundAt >= window and not done then
 					round += 1
@@ -1819,6 +1831,9 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 					t0 += dt
 					elapsed += dt
 				end
+				if done or not self.root or not alive(f) then
+					return -- (the moment went away while it showed the order)
+				end
 				lightUp(i, false)
 				while t0 < each and not done do
 					local dt = step()
@@ -1826,11 +1841,17 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 					elapsed += dt
 				end
 			end
+			if done or not self.root or not alive(f) then
+				return
+			end
 			watching = false
 			status.Text = "YOUR TURN!"
 			status.TextColor3 = C.accentHi
 			while not done and self.root and alive(f) do
 				elapsed += step()
+				if done or not self.root or not alive(f) then
+					break -- (the moment went away while it waited)
+				end
 				timer.Size = UDim2.fromScale(math.max(0, 1 - elapsed / total), 1)
 				if elapsed >= total then
 					finish(true)
@@ -1872,6 +1893,9 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 		task.spawn(function()
 			while not done and self.root and alive(f) do
 				elapsed += step()
+				if done or not self.root or not alive(f) then
+					break -- (the moment went away while it waited)
+				end
 				timer.Size = UDim2.fromScale(math.max(0, 1 - elapsed / total), 1)
 				if elapsed >= total then
 					finish(true)
@@ -1952,10 +1976,16 @@ function FightView:finisher(fn: ((string) -> ())?)
 			end
 		end
 		self.tapFn = current
-		while got == nil and t < close + 0.5 and self.root do
+		while got == nil and t < close + 0.5 and self.root and alive(ring) do
 			t += step()
+			if not alive(ring) then
+				break -- (the screen closed while it waited)
+			end
 			local k = math.max(0.4, 2.6 - 1.6 * (t / close))
 			ring.Size = UDim2.fromOffset(size * k, size * k)
+		end
+		if not self.root or not alive(f) then
+			return
 		end
 		got = got or 0
 		score += got

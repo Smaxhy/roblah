@@ -1746,17 +1746,18 @@ then the place it holds, then how it fights.
 
 **Balance** (`tools/fight_balance.luau`, 40 fights a cell): a Hunter of the Gate's rank with
 middling stats and average hands clears about as often as the old fight that played itself.
-Its bosses hit a little harder by rank in turns (`Battle.TURNS_RANK_POWER`, E..S: 1, 1, 0.9,
-1.15, 0.75, 1.3) to keep it so:
+Its bosses hit a little harder or softer by rank in turns (`Battle.TURNS_RANK_POWER`, E..S:
+1, 1, 0.9, 1.15, 0.75, 1) to keep it so (and `tests/raidmode_check` still holds for a fight
+pushed through without taps):
 
 | Clear % (even rank) | E | D | C | B | A | S |
 |---|---|---|---|---|---|---|
 | Normal world: the old fight | 100 | 100 | 80 | 62 | 95 | 22 |
-| Normal world: in turns, average hands | 100 | 100 | 85 | 65 | 90 | 28 |
-| Normal world: no taps at all | 98 | 98 | 60 | 35 | 62 | 5 |
-| Normal world: every tap perfect | 100 | 100 | 92 | 95 | 100 | 62 |
+| Normal world: in turns, average hands | 100 | 100 | 85 | 65 | 90 | 30 |
+| Normal world: no taps at all | 98 | 98 | 60 | 35 | 62 | 8 |
+| Normal world: every tap perfect | 100 | 100 | 92 | 95 | 100 | 72 |
 | High-Danger: the old fight | 100 | 100 | 75 | 55 | 90 | 12 |
-| High-Danger: in turns, average hands | 100 | 98 | 72 | 57 | 88 | 12 |
+| High-Danger: in turns, average hands | 100 | 98 | 72 | 57 | 88 | 25 |
 
 A strong Hunter (70% of the rank's caps) clears almost always either way; good hands are worth
 it, and a Hunter who never taps still clears most low Gates.
