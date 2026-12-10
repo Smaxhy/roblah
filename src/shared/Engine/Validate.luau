@@ -2291,7 +2291,7 @@ function Validate.run(pack)
 	end
 
 	-- (v0.19) the roster and the party (Engine/Party.luau)
-	local ROSTER_KEYS = { id = 1, first = 1, last = 1, born = 1, rank = 1, class = 1, guild = 1, role = 1, home = 1, personality = 1, likes = 1, dislikes = 1, backstory = 1, lines = 1, look = 1, recruit = 1, canon = 1, note = 1, gender = 1, title = 1 }
+	local ROSTER_KEYS = { id = 1, first = 1, last = 1, born = 1, rank = 1, class = 1, guild = 1, role = 1, home = 1, personality = 1, likes = 1, dislikes = 1, backstory = 1, lines = 1, look = 1, recruit = 1, canon = 1, note = 1, gender = 1, title = 1, abroad = 1, want = 1, flaw = 1 }
 	local LINE_KINDS = { greet = 1, accept = 1, refuse = 1, battle = 1, hurt = 1, farewell = 1, gift = 1 }
 	local seenRoster = {}
 	for i, d in rosterList do

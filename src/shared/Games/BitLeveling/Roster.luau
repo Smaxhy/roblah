@@ -31,7 +31,7 @@
 	Nobody here is S-rank: Korea's S-ranks are canon's to count.
 ]]
 
-return {
+local ROSTER: { any } = {
 	-- ══ SEOUL'S HUNTERS ══════════════════════════════════════════════════════════
 	{
 		id = "npc_dasol_yeo", first = "Dasol", last = "Yeo", born = -19, rank = "E", class = "fighter",
@@ -3275,3 +3275,11 @@ return {
 		recruit = { difficulty = 2, wantsPay = 3 },
 	},
 }
+
+-- part two: 85 more people (children, elders, neighbours, people who work beside the Gates,
+-- and Hunters from home and abroad), written short in RosterNew_A/B/C and opened out by Roster2
+for _, person in require(script.Parent:WaitForChild("Roster2")) do
+	table.insert(ROSTER, person)
+end
+
+return ROSTER
