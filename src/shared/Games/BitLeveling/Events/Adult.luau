@@ -10,38 +10,42 @@ local HIGH = { "hunter_b", "hunter_a", "hunter_s" }
 
 return {
 	-- ── anyone ──
-	{ id = "ad_first_room", title = "A Room of Your Own", text = "You've found a room: a rooftop studio with a view of the guild towers and a heater that works when it wants to.", weight = 6, once = true, when = { minAge = 19, maxAge = 30 },
+	{ id = "ad_first_room", title = "A Room of Your Own", text = "You've found a room: a rooftop studio, six flights up, with a view of the guild towers and a heater that works when it feels like it. The landlady counts the stairs out loud for you, twice, as a warning. The rent is most of your wages.", weight = 6, once = true, when = { minAge = 19, maxAge = 30 },
 		choices = {
 			{ label = "Take it", result = { money = -2, sanity = 3, log = "Your own four walls. You lay on the floor the first night and just listened." } },
-			{ label = "Stay at home and save", result = { money = 2, sanity = -1, log = "Your mother was quietly delighted." } },
+			{ label = "Stay at home and save", result = { money = 2, sanity = -1, log = "Your mother was quietly delighted, and bought the good rice to prove it." } },
 		} },
-	{ id = "ad_insurance", title = "Gate Insurance", text = "A salesman at your door: Gate insurance. 'Breaks don't check whose building they're in,' he says.", weight = 5, cooldown = 6, when = { minAge = 22, minYear = 2 },
+	{ id = "ad_insurance", title = "Gate Insurance", text = "A salesman at your door with a clipboard and a wet umbrella: Gate insurance. 'A break doesn't check whose building it's in,' he says, and shows you a photo of a street a lot like yours, minus the roofs. He has his pen out already.", weight = 5, cooldown = 6, when = { minAge = 22, minYear = 2 },
 		choices = {
-			{ label = "Buy a policy", result = { money = -3, sanity = 2, setFlags = { "gate_insured" }, log = "You signed. You felt slightly stupid and slightly safer." } },
-			{ label = "Shut the door", result = { log = "He went next door." } },
+			{ label = "Buy a policy", result = { money = -3, sanity = 2, setFlags = { "gate_insured" }, log = "You signed. You felt a bit silly and a bit safer, and put the policy in the drawer with the takeaway menus." } },
+			{ label = "Shut the door", result = { log = "He went next door. Through the wall you heard the same speech and, you supposed, the same photo. Next door signed." } },
 		} },
-	{ id = "ad_neighbor_hunter", title = "The Hunter Next Door", text = "The new neighbour is a Hunter: a quiet D-rank who comes home at odd hours smelling of caves.", weight = 5, once = true, when = { minAge = 18, minYear = 2 },
+	{ id = "ad_neighbor_hunter", title = "The Hunter Next Door", text = "The new neighbour is a Hunter: a quiet D-rank who comes home at odd hours smelling of caves, mud to the knee, with a sword wrapped in a bin bag so as not to scare the lift. Their light is on at four in the morning. You can smell instant noodles.", weight = 5, once = true, when = { minAge = 18, minYear = 2 },
 		choices = {
 			{ label = "Bring them something to eat", result = { charisma = 1, addRelation = { kind = "acquaintance", bond = 40, age = { 22, 40 } }, log = "They ate it standing in the doorway and told you about a goblin that tried to steal their boots." } },
-			{ label = "Keep to yourself", result = { log = "You nodded at each other in the lift for years." } },
+			{ label = "Keep to yourself", result = { log = "You nodded at each other in the lift for years. Once, after a bad week on the news, you nearly knocked." } },
 		} },
-	{ id = "ad_rent_hike", title = "The Rent Goes Up", text = "Your landlord says the building's been reassessed: it's now in a 'high Gate-activity zone', and the insurance costs are being passed on.", weight = 5, cooldown = 5, when = { minAge = 20, minYear = 3 },
+	{ id = "ad_rent_hike", title = "The Rent Goes Up", text = "A letter under the door. Your landlord says the building's been reassessed: it's now in a 'high Gate-activity zone', and the insurance costs are being passed on to you. The nearest Gate this year was nine streets away and lasted an afternoon. He's drawn a smiley face on the letter.", weight = 5, cooldown = 5, when = { minAge = 20, minYear = 3 },
 		choices = {
-			{ label = "Argue", clash = { stat = "charisma", foe = "The landlord", coins = 2, base = 6, coinPower = 3 }, win = { charisma = 1, log = "He halved the increase, grumbling." }, lose = { money = -2, sanity = -1, log = "He didn't budge." } },
-			{ label = "Pay it", result = { money = -3, log = "You paid. Everyone pays." } },
+			{ label = "Argue", clash = { stat = "charisma", foe = "The landlord", coins = 2, base = 6, coinPower = 3 }, win = { charisma = 1, log = "You brought a map, a ruler and the dates. He halved the increase, grumbling." }, lose = { money = -2, sanity = -1, log = "He didn't budge. 'Nine streets is nothing to a goblin,' he said." } },
+			{ label = "Pay it", result = { money = -3, log = "You paid. Everyone pays. You drew a face on the bank slip. It wasn't smiling." } },
 		} },
-	{ id = "ad_family_dinner", title = "Family Dinner", text = "The whole family is together for the holiday. Your aunt has opinions about everyone's life.", weight = 6, cooldown = 3, when = { minAge = 18, maxAge = 60 },
+	{ id = "ad_family_dinner", title = "Family Dinner", text = "The whole family is together for the holiday: eleven people, one table, your aunt at the head of it. She has opinions on your job, your hair and your cousin's new flat, and she's working round the table clockwise. You're next but one. The dumplings are very good.", weight = 6, cooldown = 3, when = { minAge = 18, maxAge = 60 },
 		choices = {
 			{ label = "Smile through it", result = { willpower = 1, sanity = 1, log = "You survived. The food was very good." } },
-			{ label = "Talk back", clash = { stat = "charisma", foe = "Your aunt", coins = 2, base = 5, coinPower = 2 }, win = { charisma = 2, sanity = 2, log = "Your cousins applauded you in the car park." }, lose = { sanity = -3, log = "It became a fight. Your mother cried." } },
+			{ label = "Talk back", clash = { stat = "charisma", foe = "Your aunt", coins = 2, base = 5, coinPower = 2 }, win = { charisma = 2, sanity = 2, log = "Your cousins applauded you in the car park." }, lose = { sanity = -3, log = "It became a row. Your mother went quiet, and your aunt took the last dumpling." } },
 		} },
-	{ id = "ad_blackout", title = "Blackout", text = "A Gate opened at a power substation across the city and half the district has no electricity.", weight = 5, cooldown = 4, when = { minAge = 14, minYear = 1 }, result = { sanity = -2, log = "Three days of candles and cold rice. When the lights came back on the whole block cheered." } },
-	{ id = "ad_mana_stocks", title = "Crystal Futures", text = "A coworker won't shut up about mana crystal stocks. 'Every Gate is money,' he says. 'Every break is a dip to buy.'", weight = 4, cooldown = 8, when = { minAge = 22, minYear = 3 },
+	{ id = "ad_blackout", title = "Blackout", text = "A Gate opened at a power substation across the river and half the district has gone dark: no lifts, no fridges, no phones by morning. From your window the street is black, except for one flat where somebody has lit every candle they own.", weight = 5, cooldown = 4, when = { minAge = 14, minYear = 1 },
+		choices = {
+			{ label = "Share your food before it spoils", result = { charisma = 1, sanity = 1, money = -1, log = "Nine flats, one gas ring, everything from everybody's freezer. It was the best meal the building ever had. When the lights came back on the third day, people were almost sorry." } },
+			{ label = "Sit tight with candles and cold rice", result = { sanity = -2, willpower = 1, log = "Three days of candles and cold rice. When the lights came back the whole block cheered, and you found you'd read two books." } },
+		} },
+	{ id = "ad_mana_stocks", title = "Crystal Futures", text = "A co-worker won't stop talking about mana crystal stocks. He has charts on his phone and a new watch. 'Every Gate is money,' he says, leaning on your desk. 'Every break is a dip to buy.' Last month he said the same about umbrellas.", weight = 4, cooldown = 8, when = { minAge = 22, minYear = 3 },
 		choices = {
 			{ label = "Invest a little", clash = { stat = "luck", foe = "The crystal market", coins = 2, base = 6, coinPower = 3 }, win = { money = { 4, 12 }, log = "A guild cleared a huge A-rank Gate and the price went the other way from what he said. You made money anyway." }, lose = { money = -4, log = "A new deposit was found in Russia and the price collapsed." } },
-			{ label = "Keep your savings where they are", result = { log = "You kept your money in the bank." } },
+			{ label = "Keep your savings where they are", result = { log = "You kept your money in the bank. He sold the watch in the spring. He has a chart about that, too." } },
 		} },
-	{ id = "ad_hospital_visit", title = "Visiting Hours", text = "A relative is in hospital after being caught near a Dungeon Break. They're going to be fine. They keep saying so.", weight = 4, cooldown = 6, when = { minAge = 16, minYear = 2, hasRelation = "mother" },
+	{ id = "ad_hospital_visit", title = "Visiting Hours", text = "A relative is in hospital after being caught near a Dungeon Break: a cracked rib, and a story that gets bigger each time. They're going to be fine. They keep saying so, loudly, to the whole ward. The ward is mostly Gate injuries, and very tired of the story.", weight = 4, cooldown = 6, when = { minAge = 16, minYear = 2, hasRelation = "mother" },
 		choices = {
 			{ label = "Visit every day", result = { charisma = 1, sanity = -1, relationBond = { kind = "mother", amount = 8 }, log = "You brought fruit and sat with them. Most of the ward was Gate injuries." } },
 			{ label = "Pay for a Hunter healer", hint = "Healers are expensive.", result = { money = -8, relationBond = { kind = "mother", amount = 12 }, log = "A C-rank Healer came for twenty minutes and they walked out the next morning." } },
@@ -53,26 +57,26 @@ return {
 			{ label = "Make a life together", result = { setFlags = { "partnered" }, sanity = 4, addRelation = { kind = "acquaintance", bond = 70, age = { 22, 45 } }, log = "You started a household together. Two names on the door." } },
 			{ label = "Not yet", result = { log = "Not yet." } },
 		} },
-	{ id = "ad_burnout", title = "Burnout", text = "You've been working without a break for so long you can't remember the last day off.", weight = 5, cooldown = 4, when = { minAge = 24, maxAge = 60 },
+	{ id = "ad_burnout", title = "Burnout", text = "You can't remember your last day off. This morning you put your keys in the fridge and the milk in your bag, and stood at the bus stop for ten minutes on a Sunday. Your body is sending you a letter. So far you haven't opened it.", weight = 5, cooldown = 4, when = { minAge = 24, maxAge = 60 },
 		choices = {
-			{ label = "Take a week off", result = { money = -1, sanity = 5, log = "You slept for two days and walked by the river for five." } },
-			{ label = "Push through", result = { money = 2, sanity = -4, vitality = -3, log = "You pushed through. It cost something." } },
+			{ label = "Take a week off", result = { money = -1, sanity = 5, log = "You slept for two days and walked by the river for five. On day six you were bored, which the doctor says is the point." } },
+			{ label = "Push through", result = { money = 2, sanity = -4, vitality = -3, log = "You pushed through. The work got done. The milk thing happened twice more." } },
 		} },
-	{ id = "ad_volunteer", title = "Rebuilding", text = "A block near yours was damaged in a break. Volunteers are clearing rubble at weekends.", weight = 5, cooldown = 4, when = { minAge = 16, minYear = 2 },
+	{ id = "ad_volunteer", title = "Rebuilding", text = "A block near yours was hit in a break: three shopfronts gone, a bakery with no front wall and its oven still standing. Volunteers clear rubble at weekends. There's a sign-up sheet at the corner shop, and a second sheet for people who can only give money.", weight = 5, cooldown = 4, when = { minAge = 16, minYear = 2 },
 		choices = {
 			{ label = "Volunteer", result = { strength = 1, charisma = 2, sanity = 2, log = "You hauled rubble for three Saturdays. An old man gave you a jar of kimchi you'll remember forever." } },
-			{ label = "Donate instead", result = { money = -1, sanity = 1, log = "You sent money. It's something." } },
+			{ label = "Donate instead", result = { money = -1, sanity = 1, log = "You sent money. It bought a wheelbarrow. Somebody painted your name on it, spelled wrong." } },
 		} },
-	{ id = "ad_journalist", title = "A Journalist Calls", text = "A reporter wants to interview people from your neighbourhood about 'life near the Gates'.", weight = 3, once = true, when = { minAge = 20, minYear = 3 },
+	{ id = "ad_journalist", title = "A Journalist Calls", text = "A reporter is going door to door for a piece on 'life near the Gates'. She has a camera operator, a fluffy microphone and eleven seconds of airtime to fill. Your neighbour has already said something daft. She's smiling at you as if you might do better.", weight = 3, once = true, when = { minAge = 20, minYear = 3 },
 		choices = {
 			{ label = "Talk to them", clash = { stat = "charisma", foe = "A camera", coins = 1, base = 5, coinPower = 2 }, win = { charisma = 2, log = "You were on the evening news for eleven seconds. Your mother recorded it." }, lose = { sanity = -2, log = "They used the clip where you stammered." } },
-			{ label = "Decline", result = { log = "You said no." } },
+			{ label = "Decline", result = { log = "You said no. Your neighbour was on the news instead, saying the daft thing. People stopped him in the street for a month." } },
 		} },
 
 	-- ── the unawakened ──
-	{ id = "ad_civ_envy", title = "The Ones Who Woke Up", text = "A classmate who awakened as a C-rank just bought a car that costs more than your parents' apartment.", weight = 5, cooldown = 6, when = { minAge = 20, maxAge = 45, minYear = 3, form = "human" },
+	{ id = "ad_civ_envy", title = "The Ones Who Woke Up", text = "A classmate who awakened as a C-rank has bought a car that costs more than your parents' flat. He parks it outside the reunion and is nice about it, which is worse. He was bottom in maths. You lent him your notes for three years.", weight = 5, cooldown = 6, when = { minAge = 20, maxAge = 45, minYear = 3, form = "human" },
 		choices = {
-			{ label = "Be happy for them", result = { willpower = 1, sanity = -1, log = "You meant it, mostly." } },
+			{ label = "Be happy for them", result = { willpower = 1, sanity = -1, log = "You meant it, mostly. He gave you a lift home. He still can't do fractions." } },
 			{ label = "Work harder", result = { intelligence = 1, money = 1, sanity = -2, log = "You took the extra project. Nobody awakens from overtime, but it pays." } },
 		} },
 	{ id = "ad_civ_cordon_job", title = "Cordon Duty", text = "The district office is hiring civilians to staff Gate cordons: tape, crowd control, the radio.", weight = 4, once = true, when = { minAge = 19, maxAge = 45, minYear = 1, form = "human" },
@@ -80,7 +84,7 @@ return {
 			{ label = "Sign up", result = { money = 2, willpower = 2, setFlags = { "cordon_staff" }, log = "You got a vest and a radio. Most days nothing happened. Some days you saw a Gate up close." } },
 			{ label = "No", result = { log = "You let someone else do it." } },
 		} },
-	{ id = "ad_civ_hero", title = "The Delivery Rider", text = "A delivery rider in your area has been on the news: during a break he ferried people out on his scooter, one at a time, eleven trips.", weight = 3, once = true, when = { minAge = 16, minYear = 2 }, result = { willpower = 1, sanity = 2, log = "You don't have to awaken to be brave. You thought about him for a long time." } },
+	{ id = "ad_civ_hero", title = "The Delivery Rider", text = "A delivery rider from your area is on the news. During a break he ferried people out on his scooter, one at a time: eleven trips, the last with a grandmother on the back holding her cat. He's no Hunter. Asked why he did it, he says: 'I knew the short cuts.'", weight = 3, once = true, when = { minAge = 16, minYear = 2 }, result = { willpower = 1, sanity = 2, log = "You don't have to awaken to be brave. You thought about him for a long time, and learned two short cuts of your own." } },
 
 	-- ── Hunters: work and society (canon structure, original people) ──
 	{ id = "hn_register_late", title = "The Licence", text = "You've been an unregistered Hunter long enough. A neighbour noticed you carrying a fridge up four flights.", weight = 8, once = true, when = { minAge = 14, form = HUNTERS, flags = { "unregistered" } },
@@ -166,16 +170,16 @@ return {
 
 	-- ── old age ──
 	{ id = "el_grandchild", title = "A Grandchild", text = "Your child has a child.", weight = 4, once = true, when = { minAge = 50, hasRelation = "child" }, result = { sanity = 5, charisma = 1, log = "You held them and forgot every Gate you ever saw." } },
-	{ id = "el_memories", title = "The Way It Was", text = "A young person asks you what the world was like before the Gates.", weight = 4, once = true, when = { minAge = 45, minYear = 12 },
+	{ id = "el_memories", title = "The Way It Was", text = "A young person asks what the world was like before the Gates. They mean it kindly, the way you'd ask about steam trains. They have never seen a sky with nothing in it to be afraid of, and they're waiting, pen out. It's for homework.", weight = 4, once = true, when = { minAge = 45, minYear = 12, notFlags = { "world_rewritten" } },
 		choices = {
 			{ label = "Tell them the truth", result = { intelligence = 1, sanity = 2, log = "You told them about summers when the sky was just the sky. They didn't quite believe you." } },
-			{ label = "Say it wasn't so different", result = { log = "You lied. It was very different." } },
+			{ label = "Say it wasn't so different", result = { log = "You lied. It was very different. They wrote 'not so different' and got a B." } },
 		} },
-	{ id = "el_health_scare", title = "The Scan", text = "The doctor wants to talk about your scan results.", weight = 5, cooldown = 5, tags = { "danger" }, when = { minAge = 58 },
+	{ id = "el_health_scare", title = "The Scan", text = "The doctor wants to talk about your scan. She has the picture up on the light box and a pen in her hand, and she is choosing her words. 'It's early,' she says. 'Early is good. But it means changes, and you won't like any of them.'", weight = 5, cooldown = 5, tags = { "danger" }, when = { minAge = 58 },
 		choices = {
-			{ label = "Do everything she says", result = { money = -4, vitality = { 4, 10 }, sanity = -2, log = "Pills, walks, no salt. It worked, for now." } },
+			{ label = "Do everything she says", result = { money = -4, vitality = { 4, 10 }, sanity = -2, log = "Pills, walks, no salt. You grumbled every day. It worked, for now." } },
 			{ label = "Ignore it", clash = { stat = "luck", foe = "Your own body", coins = 2, base = 8, coinPower = 3 }, win = { log = "It turned out to be nothing much." }, lose = { vitality = { -30, -12 }, log = "It wasn't nothing.", cause = "Died of an illness they ignored" } },
 		} },
-	{ id = "el_park", title = "The Park Bench", text = "You've started spending mornings on the same park bench, feeding pigeons and arguing with the old man who has the next one.", weight = 5, cooldown = 3, when = { minAge = 62 }, result = { sanity = 3, charisma = 1, log = "You've solved most of the world's problems on that bench." } },
+	{ id = "el_park", title = "The Park Bench", text = "You've started spending mornings on the same park bench, feeding pigeons and arguing with the old man who has the next one. He says the pigeons like him better. He brings the cheap seed. You've never learned his name, and he has never asked for yours.", weight = 5, cooldown = 3, when = { minAge = 62 }, result = { sanity = 3, charisma = 1, log = "You've solved most of the world's problems on that bench. The pigeons, for the record, like you better." } },
 	{ id = "el_old_hunter", title = "Old Hunters", text = "A reunion of the Hunters you raided with, years ago. Fewer chairs than there used to be.", weight = 4, once = true, when = { minAge = 50, form = HUNTERS }, result = { sanity = 2, willpower = 2, log = "You toasted the empty chairs with barley tea and told the same stories as always." } },
 }

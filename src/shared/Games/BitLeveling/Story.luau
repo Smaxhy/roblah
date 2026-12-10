@@ -93,6 +93,8 @@ function Story.verdict(life: any): (string?, number, number)
 end
 
 function Story.install(pack: any): any
+	-- the shared Base cards most lives see, in this game's own words (Rewrites.luau)
+	require(script.Parent:WaitForChild("Rewrites")).apply(pack)
 	local api: any = { ACTS = Story.ACTS, arcs = Arc.arcs, arcOrder = Arc.order, spines = Arc.spines, spineOrder = Arc.spineOrder, tokens = Arc.tokens, verdict = Story.verdict }
 	pack.story = api
 	local byId: { [string]: any } = {}

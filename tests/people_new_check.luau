@@ -20,6 +20,9 @@
 	  7. THE PEOPLE AROUND YOU (Events/Ambient_People.luau): twelve classmates, co-workers,
 	     neighbours and guildmates, three moments each; the engine plays every chain down every
 	     choice; the last moment has a choice only the first moment's choice opens
+	  8. THE MAIN PATH, REWRITTEN (Rewrites.luau for the shared Base cards, and the game's own
+	     most-seen cards): every rewritten card is in the pack with its new words, a picture of
+	     60 characters or more, and words that fit
 	Exit code 1 on any failure.
 ]]
 
@@ -528,6 +531,54 @@ end
 check(ambCards == #AMBIENT * 3, string.format("%d people around you, three moments each (%d cards)", #AMBIENT, ambCards))
 check(#ambBad == 0, string.format("every chain plays in the engine down every choice (%d paths), and %d of %d last moments remember the first", ambPaths, ambCallbacks, #AMBIENT) .. (if #ambBad > 0 then ": " .. list(ambBad, 20) else ""))
 check(#ambLong == 0, "their words fit (text 300, labels 40)" .. (if #ambLong > 0 then ": " .. list(ambLong, 40) else ""))
+
+-- ══ 8. the main path, rewritten ══════════════════════════════════════════
+print("== 8. the main path, rewritten")
+local Rewrites = Loader.require(gameNode.Rewrites)
+local OWN_REWRITES = {
+	"fam_gran_meet", "fam_parent_birthday", "fam_moving_out", "lf_test", "ad_first_room", "ad_insurance", "ad_neighbor_hunter",
+	"ad_rent_hike", "ad_family_dinner", "ad_blackout", "ad_mana_stocks", "ad_hospital_visit", "ad_burnout", "ad_volunteer",
+	"ad_journalist", "ad_civ_envy", "ad_civ_hero", "el_memories", "el_health_scare", "el_park",
+}
+local rwBad, rwLong = {}, {}
+local rwCount = 0
+for id, w in Rewrites.cards do
+	local e = byId[id]
+	rwCount += 1
+	if not e then
+		table.insert(rwBad, id .. " isn't in the pack")
+	else
+		if w.text and e.text ~= w.text then
+			table.insert(rwBad, id .. " doesn't show its new words")
+		end
+		for i, cw in w.choices or {} do
+			local c = e.choices and e.choices[i]
+			if not c then
+				table.insert(rwBad, id .. " has no choice " .. i)
+			elseif (cw.log and not (c.result and c.result.log == cw.log)) or (cw.win and not (c.win and c.win.log == cw.win)) or (cw.lose and not (c.lose and c.lose.log == cw.lose)) then
+				table.insert(rwBad, id .. "#" .. i .. " doesn't show its new log")
+			end
+		end
+		if w.log and not (e.result and e.result.log == w.log) then
+			table.insert(rwBad, id .. " doesn't show its new log")
+		end
+		wordsOf(e, rwLong)
+	end
+end
+for _, id in OWN_REWRITES do
+	local e = byId[id]
+	rwCount += 1
+	if not e then
+		table.insert(rwBad, id .. " isn't in the pack")
+	else
+		wordsOf(e, rwLong)
+		if len(tostring(e.text)) < 150 then
+			table.insert(rwBad, id .. " is still a one-liner")
+		end
+	end
+end
+check(rwCount >= 30 and #rwBad == 0, string.format("%d main-path cards carry their new words", rwCount) .. (if #rwBad > 0 then ": " .. list(rwBad, 20) else ""))
+check(#rwLong == 0, "and the words fit (text 300, labels 40)" .. (if #rwLong > 0 then ": " .. list(rwLong, 40) else ""))
 
 if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
