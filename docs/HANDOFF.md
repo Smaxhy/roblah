@@ -334,6 +334,36 @@ None of their code, art or sound reaches a BitLeveling session (`tests/no_old_mo
 City pack's skyline (`client/BackdropCity`) and Undermere's crater (`client/Backdrop`) load only
 for those packs; BitLeveling's backdrop is `client/BackdropSkyline`.
 
+### The life screen after the play-test pass (the user: "change this WHOLE gui layout")
+
+| What | How it is now | Files |
+|---|---|---|
+| Life screen (PC) | three panels that always fit (no stale shift pushing the left one off-screen): YOU on the left (the character, name, **class tag** in its colour by the rank, money, stat bars), the life feed and event cards in the middle with a big **+1 YEAR** under them, the hub on the right with five tabs **DO, PEOPLE, STORY, YOU, MORE** (no CITY). STORE and MOD sit under Roblox's top bar (`GuiService.TopbarInset`) | `client/App.luau`, `UI/Hud.luau`, `UI/SidePanel.luau`, `UI/Layout.luau` |
+| Life screen (phone) | header with name, dials and the class tag; the action bar is **DO, +1 YEAR, WALK** | `UI/Hud.luau` |
+| The city | **WALK THE CITY** on the action bar (Hunter) once you're born (`actions.walkCity`, the server still refuses a walk with no living life). The old CITY tab's chronicle is at the end of STORY | `UI/Hud.luau`, `client/App.luau`, `UI/SidePanel.luau` |
+| DO | a short list under four headings, **Grow, Hunter, Life & Money, Health** (`Games/BitLeveling/DoList.luau`: a keep list; every other activity is `unlisted`, still in the content). One card look (`DoTab.card`): a drawn icon, the name, one plain line, chips that wrap (price, gains, NEW). A heading with one card folds into the next. Class skills list two at a time (`listCap`, Engine/View). `lune run tools/do_counts [-- --names]` counts it by age | `UI/DoTab.luau`, `Engine/View.luau`, `Base/init.luau` |
+| MORE | one flat list with headings (This life, Other players, The game): Job, Gear, Quests, Goals, Team, Friends, Rankings, Archive, Mana, Past lives, Store, Guidebook, Menu. The Hunter Life sheet is "Life & job" with Job, Gear, Quests, Friends, Records | `UI/SidePanel.luau`, `UI/Sheets.luau` |
+| YOU | a **Your class** card first: the badge, the class in its colour, one line, LEANS ON (its stats, `Theme.classes[id].stats`), or "No class yet". The fight/city HUD shows the class badge and name by the health bar | `UI/SidePanel.luau`, `UI/HunterUi.luau` (`classTag`), `UI/CombatHud.luau` |
+| Tour | five short steps (This is you, Live a year, Do things, Find things, Walk the city), each card sized to its words, placed by its target, SKIP on every step | `UI/Tutorial.luau`, `client/App.luau` (TUTORIAL) |
+| Skill tree | NEXT STEP box at the top of the card (the best star to chart now, SHOW ME), "Needs: ..." on locked stars, and a three-line first-look hint (`skyHintDone` flag, shown once) | `UI/ProgressionPanel.luau`, `server/init.luau` (FLAG_KEYS) |
+| Alerts | **one system** (`UI/Alerts.luau`): info, good, warning, danger, each with a colour, a drawn icon and a UiSounds cue; four at most, repeats merged as "x3", danger stays until tapped; App's and HunterLive's toasts and LiveEvents' Gate alerts all use it | `UI/Alerts.luau` |
+| Spacing | one scale in `Theme.space` (4, 8, 12, 16, 24, 32) and button heights in `Theme.buttonH` | `UI/Theme.luau` |
+| Glyphs | no font arrows or ticks on the life screen: `Kit.chevron` draws them | `UI/Kit.luau`, `UI/EventCard.luau` |
+
+**Softer buffs.** Birth talents (`Games/BitLeveling/Skills.luau`, `SOFTEN = 0.4`: growth
+`1 + (g - 1) * 0.4`, flat stats x0.4; the descriptions are made from the numbers), build growth
+(`Hunter/Builds.luau`: primary x1.2, solo x1.25, secondary x1.1, weak x0.85), and DO gains
+(`DoList.GAIN = 0.5`, never under +1; Vitality and money unchanged). `lune run tools/life_numbers
+-- --lives 60` prints awakening, ranks, stats at 30 and lifespan.
+
+**UI shots.** Devices `pc1280`, `pc1366`, `pc1712`, `pc2560`, `phonesmall`, `phoneland` in
+`tools/ui/rig.luau`; states `tutorial`, `tutorial-step`, `alerts`, `progress-hint` in
+`tools/ui/states.luau`.
+
+**Saves.** `life.spine.acts` keys are strings now (`a1`, `a2`, ...): a number-keyed table with
+gaps isn't saveable (`tests/run` "sparse array"); old saves are moved over when read
+(`Story.luau`).
+
 ---
 
 ## 6. Work in progress when this page was written

@@ -11,7 +11,7 @@
 		         practice Gate, selling crystals
 		life     people and money: meet people, visit family, odd jobs, shifts, overtime, a risky
 		         job, the shops
-		health   a doctor, a Hunter Healer
+		health   a doctor, a Hunter Healer, a weekend of sleep
 
 	A few are listed only at some ages (the children's ones), `ages = { from, to }`.
 	`tools/do_counts.luau` counts what the DO tab shows by age, before and after.
@@ -78,6 +78,7 @@ DoList.keep = {
 	shop = "life",
 	-- health
 	healer = "health",
+	ac_sleep = "health", -- (free rest: a way to get your health back with no money)
 	bl_healer = "health",
 }
 

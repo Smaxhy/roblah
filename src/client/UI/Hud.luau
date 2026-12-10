@@ -1751,6 +1751,8 @@ function Hud:buildLeft()
 		leftCurrency.TextSize = 12
 		leftCurrency.LayoutOrder = 2
 		leftCurrency.Parent = moneyRow
+		self.leftStage = stage
+		self.leftMoneyRow = moneyRow
 	end
 	self.leftChips = new("Frame", {
 		Name = "ChipSlot",
@@ -1760,6 +1762,37 @@ function Hud:buildLeft()
 		ClipsDescendants = true,
 		Parent = left,
 	})
+	if self.licence then
+		self:layoutLeft(false)
+	end
+end
+
+-- (the Hunter style) the left panel top to bottom: the figure takes the room that's left, then
+-- the name, the class, the licence, the money, the chips (only when there are some) and the
+-- stats on the bottom edge, so there's never a hole between them on any screen height
+local LEFT_ROWS = { name = 10, class = 46, licence = 82, money = 112, chips = 144 }
+local LEFT_CHIPS_H = 52
+function Hud:layoutLeft(hasChips: boolean)
+	if not (self.leftStage and self.licence) then
+		return
+	end
+	local statsH = self.statCount * 32 + 50
+	local below = LEFT_ROWS.chips + (if hasChips then LEFT_CHIPS_H else 0) + Theme.space.s + statsH
+	self.leftStage.Size = UDim2.new(1, 0, 1, -below)
+	local function at(d: number): UDim2
+		return UDim2.new(0, 0, 1, d - below)
+	end
+	self.leftName.Position = at(LEFT_ROWS.name)
+	if self.leftClass then
+		self.leftClass.Position = at(LEFT_ROWS.class)
+	end
+	self.licence.Position = at(LEFT_ROWS.licence)
+	if self.leftMoneyRow then
+		self.leftMoneyRow.Position = at(LEFT_ROWS.money)
+	end
+	self.leftChips.Position = at(LEFT_ROWS.chips)
+	self.leftChips.Size = UDim2.new(1, 0, 0, if hasChips then LEFT_CHIPS_H else 0)
+	self.leftChips.Visible = hasChips
 end
 
 function Hud:show(visible: boolean)
@@ -1973,6 +2006,7 @@ function Hud:setLife(life)
 	if hunter then
 		self.chips.Visible = order > 0 or self.full == true
 		self:setHeaderH(if order > 0 then HEAD_H + 28 else HEAD_H)
+		self:layoutLeft(order > 0)
 	end
 
 	local vitalKey = info.stats and info.stats.vital
