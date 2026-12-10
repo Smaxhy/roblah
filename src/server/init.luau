@@ -879,6 +879,21 @@ function Server.start()
 	local function startLife(player: Player, session, payload, shared)
 		local data = session.profile.Data
 		payload = if type(payload) == "table" then payload else {}
+		-- (a pack with countries: the creator's WHERE step picks the birthplace, and its FAMILY
+		-- and TALENT spins must both be done before the birth; the creator says so with `spins`)
+		local picked = if Content.countries and not shared and type(payload.district) == "string" and Content.districts[payload.district] then payload.district else nil
+		if payload.spins == true and not shared then
+			local d = picked and Content.districts[picked]
+			if not d then
+				return { ok = false, error = "Pick where you're born first." }
+			end
+			if not Surnames.spunFor(data, d.country) then
+				return { ok = false, error = "Spin your family name first.", need = "family" }
+			end
+			if Progress.enabled() and data.talentSpun ~= true then
+				return { ok = false, error = "Spin your talent first.", need = "talent" }
+			end
+		end
 		local current = data.life
 		if current and current.alive then
 			if payload.confirm ~= true then
@@ -933,7 +948,7 @@ function Server.start()
 			end
 		end
 		local first = filterName(player, payload.first)
-		local district = if shared and shared.district then shared.district elseif not rolled and type(payload.district) == "string" and Content.districts[payload.district] then payload.district else nil
+		local district = if shared and shared.district then shared.district elseif picked then picked elseif not rolled and type(payload.district) == "string" and Content.districts[payload.district] then payload.district else nil
 		-- the look is checked against what this player has unlocked
 		local look = if type(payload.look) == "table" then Avatar.sanitize(Content, payload.look, canUseCosmetic(data)) else nil
 		-- no weapon at the start in a pack where weapons are found, bought or issued in a life
@@ -970,9 +985,9 @@ function Server.start()
 			end
 			modeId = mode.id
 		end
-		local surname, surnameTraits = Surnames.forLife(data)
-		-- (BitLeveling) a house of renown may choose where its next life is born (Legacy.luau)
-		district = if Content.legacy and not shared then Content.legacy.birthplace(data, district, Content.districts) else district
+		-- (BitLeveling) a house of renown may choose where its next life is born (Legacy.luau);
+		-- a birthplace picked in the creator wins over it
+		district = if Content.legacy and not shared and not picked then Content.legacy.birthplace(data, district, Content.districts) else district
 		local seed = (os.time() * 7919 + player.UserId * 104729 + math.random(1, 1000000)) % 2147483646 + 1
 		local lifeOpts = {
 			seed = seed,
@@ -980,12 +995,10 @@ function Server.start()
 			rollOrigin = rolled,
 			allowedOrigins = allowedOrigins,
 			first = first,
-			last = surname,
 			district = district,
 			side = shared and shared.side,
 			look = look,
 			traits = traits,
-			bonusTraits = surnameTraits,
 			style = if type(payload.style) == "string" and not rolled then payload.style else nil,
 			alloc = alloc,
 			-- (a lobby's host picks the age for everyone)
@@ -1005,6 +1018,28 @@ function Server.start()
 		-- (BitLeveling) a life of its own: its era and Gate Year, and what this player met lately (Variety.luau)
 		if Content.variety then
 			Content.variety.lifeOpts(data, lifeOpts)
+		end
+		-- the family name: a pack with countries spins it from the birth country's names, so the
+		-- birthplace is settled first (rolled here when nothing chose one)
+		if Content.countries then
+			if not (lifeOpts.district and Content.districts[lifeOpts.district]) then
+				local total = 0
+				for _, id in Content.districts.order do
+					total += Content.districts[id].birthWeight or 1
+				end
+				local r = math.random() * total
+				for _, id in Content.districts.order do
+					r -= Content.districts[id].birthWeight or 1
+					if r <= 0 then
+						lifeOpts.district = id
+						break
+					end
+				end
+				lifeOpts.district = lifeOpts.district or Content.districts.order[1]
+			end
+			lifeOpts.last, lifeOpts.bonusTraits = Surnames.forBirth(data, Content.districts[lifeOpts.district].country)
+		else
+			lifeOpts.last, lifeOpts.bonusTraits = Surnames.forLife(data)
 		end
 		local life, report = sim:newLife(lifeOpts)
 		data.life = life

@@ -2312,6 +2312,8 @@ function App.start()
 			era = choices and choices.era,
 			-- (BitLeveling) the R6 look picked in the creator: the one you walk the city in
 			r6 = choices and choices.r6,
+			-- (BitLeveling) the creator's FAMILY and TALENT spins are done (the server checks)
+			spins = choices and choices.spins,
 			mode = state.mode,
 			difficulty = state.difficulty,
 			confirm = state.life ~= nil and state.life.alive == true,
@@ -2793,6 +2795,47 @@ function App.start()
 			end
 			if after then
 				after(if ok then res else nil)
+			end
+		end)
+	end
+
+	-- (the creator's TALENT step) the spin that reveals the talent this life was dealt
+	function actions.talentSpin(after)
+		task.spawn(function()
+			local res = call("talentSpin", {})
+			if res then
+				state.talent = res.talent or state.talent
+			end
+			if after then
+				after(res)
+			end
+		end)
+	end
+
+	-- (the creator's FAMILY step) one spin for a family name from the birth country's names,
+	-- and, with a name already there, which one this life carries
+	function actions.familySpin(country: string, after)
+		task.spawn(function()
+			local res = call("familySpin", { country = country })
+			if res and res.surnames then
+				state.surnames = res.surnames
+				pcall(function()
+					side:setSurnames(state.surnames)
+				end)
+			end
+			if after then
+				after(res)
+			end
+		end)
+	end
+	function actions.familyPick(country: string, pick: string, after)
+		task.spawn(function()
+			local res = call("familyPick", { country = country, pick = pick })
+			if res and res.surnames then
+				state.surnames = res.surnames
+			end
+			if after then
+				after(res)
 			end
 		end)
 	end

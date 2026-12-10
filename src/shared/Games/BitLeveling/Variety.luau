@@ -727,7 +727,13 @@ function Variety.install(pack: any): any
 		local roles = table.clone(D.PEOPLE_ORDER)
 		table.remove(roles, Rng.int(st, 1, #roles))
 		local usedGoals = {}
+		-- (they grow up where the life does: the birth country's names, Countries.luau)
 		local names = pack.names or {}
+		local home = (pack.districts and pack.districts[life.district or ""]) or {}
+		local country = life.bornCountry or home.country
+		if names.byCountry and country and names.byCountry[country] then
+			names = names.byCountry[country]
+		end
 		for _, role in roles do
 			local p = D.PEOPLE[role]
 			local first = Rng.pick(st, names.first or { "Sam" })

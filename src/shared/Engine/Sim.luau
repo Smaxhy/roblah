@@ -741,8 +741,29 @@ function Sim:castName(life, cast): string
 	return cast.name
 end
 
-function Sim:randomName(life)
-	return Rng.pick(life, self.pack.names.first), Rng.pick(life, self.pack.names.last)
+-- a country's names (pack.names.byCountry: BitLeveling's Countries.luau), or the pack's own
+function Sim:namesOf(country: string?)
+	local by = self.pack.names.byCountry
+	return (by and country and by[country]) or self.pack.names
+end
+
+-- a person's name. `who`: nil for someone the life meets where it lives now (that place's
+-- names); "family" for the people it is born among (the birth country's); "mother" and
+-- "father" the same, from that country's women's and men's first names. Always two draws.
+function Sim:randomName(life, who: string?)
+	local here = self.pack.districts[life.district or ""]
+	local country = here and here.country
+	if who then
+		country = life.bornCountry or country
+	end
+	local names = self:namesOf(country)
+	local firsts = names.first
+	if who == "mother" and names.f and #names.f > 0 then
+		firsts = names.f
+	elseif who == "father" and names.m and #names.m > 0 then
+		firsts = names.m
+	end
+	return Rng.pick(life, firsts), Rng.pick(life, names.last)
 end
 
 -- ── state changes (used by Effects) ─────────────────────────────────────────
@@ -1015,7 +1036,7 @@ function Sim:addRelation(life, spec)
 			first, last = spec.name, ""
 		end
 	else
-		first, last = self:randomName(life)
+		first, last = self:randomName(life, if kindDef.family then "family" else nil)
 		if kindDef.family then
 			last = life.last
 		end
@@ -3327,7 +3348,7 @@ function Sim:addFamily(life, family)
 	for _, kind in { "mother", "father" } do
 		if family[kind] then
 			local gap = (kinds[kind] and kinds[kind].ageGap) or { 20, 35 }
-			local first = select(1, self:randomName(life))
+			local first = select(1, self:randomName(life, kind))
 			table.insert(life.relations, {
 				id = life.nextRelId,
 				kind = kind,
@@ -3349,7 +3370,7 @@ function Sim:addFamily(life, family)
 	end
 	local siblings = if family.siblings then Rng.roll(life, family.siblings) else 0
 	for _ = 1, siblings do
-		local first = select(1, self:randomName(life))
+		local first = select(1, self:randomName(life, "family"))
 		table.insert(life.relations, {
 			id = life.nextRelId,
 			kind = "sibling",
@@ -3467,13 +3488,21 @@ function Sim:newLife(opts)
 		origin = self:rollOrigin(life, opts.allowedOrigins, want) or origin
 	end
 	life.origin = origin.id
-	local rf, rl = self:randomName(life)
-	life.first = if opts.first and opts.first ~= "" then opts.first else rf
-	life.last = if opts.last and opts.last ~= "" then opts.last else rl
+	-- (the name's two draws come here; the names are picked once the birthplace is known, from
+	-- that country's lists)
+	local nameDraw1, nameDraw2 = Rng.next(life), Rng.next(life)
 	life.look = if type(opts.look) == "table" then Avatar.sanitize(pack, opts.look) else Avatar.randomLook(pack, self:lifeRoll(life))
 	life.bornYear = life.year
 	-- some origins fix where you're born (an L Corp family lives in its District)
 	life.district = if origin.district and pack.districts[origin.district] then origin.district else self:rollDistrict(life, opts.district)
+	-- where the life was born, for good (its country's names are its family's)
+	life.bornDistrict = life.district
+	life.bornCountry = (pack.districts[life.district] or {}).country
+	local birthNames = self:namesOf(life.bornCountry)
+	local rf = birthNames.first[1 + math.floor(nameDraw1 * #birthNames.first)]
+	local rl = birthNames.last[1 + math.floor(nameDraw2 * #birthNames.last)]
+	life.first = if opts.first and opts.first ~= "" then opts.first else rf
+	life.last = if opts.last and opts.last ~= "" then opts.last else rl
 	Known.learnPlace(self, life)
 	life.form = origin.form or "human"
 	local district = self:districtDef(life)

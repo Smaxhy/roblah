@@ -131,6 +131,8 @@ end
 function Progress.takeTalent(data): string?
 	local id = ensurePending(data)
 	data.pendingTalent = nil
+	-- (the next life's creator spins for its talent again)
+	data.talentSpun = nil
 	return id
 end
 
@@ -160,6 +162,8 @@ function Progress.talentState(player: Player?, session)
 		pityLeft = Progress.PITY_AT - (data.talentPity or 0),
 		pityAt = Progress.PITY_AT,
 		restricted = restrictedFor(player, session),
+		-- the life creator's TALENT step: has this birth's talent been spun (revealed) yet?
+		spun = data.talentSpun == true,
 	}
 end
 
@@ -343,11 +347,24 @@ function Progress.install(shared)
 			return { ok = false, error = "No talents to roll." }
 		end
 		data.pendingTalent = id
+		data.talentSpun = true
 		local view = Progress.talentView(id, data)
 		if premium and view and view.rank >= tierIndex(Progress.PITY_FROM) then
 			data.talentPity = 0
 		end
 		return { ok = true, talent = Progress.talentState(player, session), rolled = view, meta = S.metaView(data) }
+	end
+
+	-- the life creator's TALENT step: the spin that reveals the talent this life was dealt
+	-- (free, once a birth; after it, the usual rerolls). Answers the talent it lands on.
+	function handlers.talentSpin(player, session)
+		if not Progress.enabled() then
+			return { ok = false, error = "No talents in this game." }
+		end
+		local data = session.profile.Data
+		local id = ensurePending(data)
+		data.talentSpun = true
+		return { ok = true, talent = Progress.talentState(player, session), rolled = Progress.talentView(id, data) }
 	end
 
 	-- the sins a player leans toward (up to two); they shape the next talent rolls
