@@ -147,6 +147,7 @@ function HunterLive.install(S)
 	local Looks = require(hunter:WaitForChild("Looks"))
 	local R6Rig = require(hunter:WaitForChild("R6Rig"))
 	local Accessories = require(hunter:WaitForChild("Accessories"))
+	local OneLook = require(hunter:WaitForChild("OneLook"))
 	-- (v0.20) ENCHANTS IN THE FIGHT (Hunter/Enchants, Hunter/Forge): what the weapon in hand's
 	-- enchants do here. Grouped: enchantsOf below; weaponMult and combatOf (damage, speed, crits);
 	-- hurt (Executioner, Gatebreaker, Bane, Leech); strikePlayer (Thorns); the attack (Momentum, an
@@ -1144,47 +1145,31 @@ function HunterLive.install(S)
 		if old then
 			old:Destroy()
 		end
-		local look = lookOf(session)
+		-- ONE CHARACTER: the life's own look (life.r6: what the life screens draw), and what it
+		-- earned on top of it, built as every viewport builds it (Hunter/OneLook)
+		local life = lifeOf(session)
+		local look = if life and type(life.r6) == "table" then life.r6 else lookOf(session)
 		local hair = nil
 		local tpl = ensureHair(look.hair)
 		if tpl then
 			hair = tpl:Clone()
 		end
-		-- the life's own weapon, at its rarity, replaces the look's
-		local item = nil
-		local life = lifeOf(session)
-		local Weapons = HW.weapons()
-		if life and Weapons then
-			local base, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
-			if base then
-				item = { base = base, stars = stars, shiny = shiny, enchants = list }
-			end
-		end
-		-- the charm the life wears (an accessory, Hunter/Accessories) is drawn on the rig too
-		local worn = nil
-		local charm = life and life.gear and life.gear.charm
-		if type(charm) == "string" and Accessories.find(charm) then
-			worn = { charm }
-		end
-		-- (builds) and what's worn (Hunter/Wearables), as many as the rig can draw together
-		local wornAttr = ""
+		-- (builds) what's worn (Hunter/Wearables): the accessories the rig draws for it
+		local wornIds, wornAttr = nil, ""
 		if Wear and life then
 			local ok, ids, attr = pcall(Wear.visuals, sim, life)
 			if ok then
-				-- (the look's own first, then what's worn, as many as fit: Accessories.fit)
-				local all = table.clone(worn or {})
-				for _, a in ids do
-					table.insert(all, a)
-				end
-				worn = Accessories.fit(all)
+				wornIds = ids
 				wornAttr = attr or ""
 			end
 		end
 		local bl = buildLive(life)
 		local prank = rankOf(session)
-		-- (the class and the weapon's element: the gear tier a look can wear at this rank, and the
-		-- colour the rank shows in: Hunter/R6Rig presence)
-		local model = R6Rig.build(look, { name = player.Name, hair = hair, weapon = item, rank = prank, accessories = worn, class = classOf(life), element = if item and Weapons then Weapons.elementOf(item.base) else nil })
+		local o = OneLook.opts({ r6 = look, rank = prank, class = classOf(life), gear = life and life.gear, worn = wornIds })
+		local item = if type(o.weapon) == "table" then o.weapon else nil
+		o.name = player.Name
+		o.hair = hair
+		local model = R6Rig.build(look, o)
 		-- (enchants: the weapon glows in the enchant's colour, an Infusion recolours it)
 		if item and item.enchants and #item.enchants > 0 then
 			pcall(WeaponModels.enchant, model, item.enchants)

@@ -35,41 +35,71 @@ local RigView = {}
 RigView.MAX_TEMPLATES = 48
 
 -- ── the modules (found once, only in a game that has them) ────────────────
+-- (not found yet is not "never": the Hunter folder can replicate a moment after this client's
+-- scripts start. A miss used to be kept for good, and every figure fell back to the old block
+-- look for the whole session: the creator's figure, the life screens, and the look sent at BE
+-- BORN. It's looked for again every few seconds, and the first miss is logged)
 local mods: any = nil
+local nextTry = 0
+local warned = false
 local function load(): any
-	if mods == nil then
-		mods = false
-		pcall(function()
-			local Shared = ReplicatedStorage:FindFirstChild("LifeSim") or ReplicatedStorage:WaitForChild("LifeSim", 5)
-			local H = Shared and Shared:FindFirstChild("Hunter")
-			if not H then
-				return
-			end
-			local m: any = { R6Rig = require(H:WaitForChild("R6Rig") :: any), Looks = require(H:WaitForChild("Looks") :: any) }
-			pcall(function()
-				m.Accessories = require(H:WaitForChild("Accessories") :: any)
-			end)
-			pcall(function()
-				m.Weapons = require(H:WaitForChild("Weapons") :: any)
-			end)
-			pcall(function()
-				m.Wardrobe = require(H:WaitForChild("Wardrobe") :: any)
-			end)
-			mods = m
-			-- (a figure built before the kit came is built for parts: R6Rig fits the head and smooths
-			-- the pieces for the kit only when it's there. When the body's kit comes, or a published
-			-- one, the templates are built again; the copies on show are dressed where they are)
-			pcall(function()
-				local KitFromData = require(H:WaitForChild("KitFromData") :: any)
-				KitFromData.onChange(function(kitName: string)
-					if kitName ~= "world" then
-						RigView.forget()
-					end
-				end)
-			end)
-		end)
+	if mods then
+		return mods
 	end
-	return mods or nil
+	if os.clock() < nextTry then
+		return nil
+	end
+	local found: any = nil
+	local _, err = pcall(function()
+		local Shared = ReplicatedStorage:FindFirstChild("LifeSim") or ReplicatedStorage:WaitForChild("LifeSim", 5)
+		local H = Shared and (Shared:FindFirstChild("Hunter") or Shared:WaitForChild("Hunter", 5))
+		if not H then
+			error("no LifeSim.Hunter folder yet")
+		end
+		local m: any = { R6Rig = require(H:WaitForChild("R6Rig") :: any), Looks = require(H:WaitForChild("Looks") :: any) }
+		pcall(function()
+			m.Accessories = require(H:WaitForChild("Accessories") :: any)
+		end)
+		pcall(function()
+			m.Weapons = require(H:WaitForChild("Weapons") :: any)
+		end)
+		pcall(function()
+			m.Wardrobe = require(H:WaitForChild("Wardrobe") :: any)
+		end)
+		pcall(function()
+			m.OneLook = require(H:WaitForChild("OneLook", 2) :: any)
+		end)
+		pcall(function()
+			m.WeaponModels = require(H:WaitForChild("WeaponModels", 2) :: any)
+		end)
+		pcall(function()
+			m.Unlocks = require(H:WaitForChild("Unlocks", 2) :: any)
+		end)
+		m.folder = H
+		found = m
+	end)
+	if not found then
+		nextTry = os.clock() + 3
+		if not warned then
+			warned = true
+			warn("[BitLeveling] rigview: the R6 rig didn't load (" .. tostring(err) .. "); trying again")
+		end
+		return nil
+	end
+	mods = found
+	print("[BitLeveling] rigview: the R6 rig is in: every figure is your R6 character")
+	-- (a figure built before the kit came is built for parts: R6Rig fits the head and smooths
+	-- the pieces for the kit only when it's there. When the body's kit comes, or a published
+	-- one, the templates are built again, and the figures on show are rebuilt (RigView.onChange))
+	pcall(function()
+		local KitFromData = require(found.folder:WaitForChild("KitFromData") :: any)
+		KitFromData.onChange(function(kitName: string)
+			if kitName ~= "world" then
+				RigView.forget()
+			end
+		end)
+	end)
+	return mods
 end
 RigView.modules = load
 
@@ -185,7 +215,13 @@ local function extrasOf(ap: any, portrait: boolean): any
 	local m = load()
 	local out: any = { rank = 0 }
 	local desc = type(ap.person) == "table" and ap.person or nil
-	if type(ap.r6) == "table" then
+	if type(ap.r6) == "table" and m.OneLook then
+		-- your character: built as the city builds it (Hunter/OneLook), its weapon, charm and
+		-- wearables on top of the look
+		local o = m.OneLook.opts(ap, { portrait = portrait })
+		o.npc = true
+		return o
+	elseif type(ap.r6) == "table" then
 		out.rank = tonumber(ap.rank) or 0
 		out.class = if type(ap.class) == "string" then ap.class else nil
 		out.civilian = out.rank <= 0
@@ -238,6 +274,7 @@ function RigView.key(ap: any, portrait: boolean?): string
 		tostring(x.class),
 		tostring(x.civilian),
 		tostring(x.weaponKey),
+		tostring(x.element),
 		table.concat(x.accessories or {}, ","),
 		if hairFor(look.hair) then "h" else "b",
 		tostring(body) .. "/" .. tostring(head),
@@ -282,10 +319,15 @@ local function build(look: any, x: any): Model?
 		class = x.class,
 		weapon = x.weapon,
 		accessories = x.accessories,
+		element = x.element,
 		hair = if hair then hair:Clone() else nil,
 	})
 	if not ok or not model then
 		return nil
+	end
+	-- (the weapon's enchants glow on it, as in the city: server/HunterLive spawnCharacter)
+	if type(x.weapon) == "table" and type(x.weapon.enchants) == "table" and #x.weapon.enchants > 0 and m.WeaponModels then
+		pcall(m.WeaponModels.enchant, model, x.weapon.enchants)
 	end
 	counts.builds += 1
 	-- (the figure stands still: no joints, every part anchored where it was built)
@@ -398,7 +440,7 @@ function RigView.model(ap: any, opts: any?): (Model?, any)
 	end
 	local x = extrasOf(ap, portrait)
 	local body, headK = ageScale(ap.age)
-	local base = table.concat({ lookKey(look), tostring(x.rank), tostring(x.class), tostring(x.civilian), tostring(x.weaponKey), table.concat(x.accessories or {}, ","), if hairFor(look.hair) then "h" else "b" }, "#")
+	local base = table.concat({ lookKey(look), tostring(x.rank), tostring(x.class), tostring(x.civilian), tostring(x.weaponKey), tostring(x.element), table.concat(x.accessories or {}, ","), if hairFor(look.hair) then "h" else "b" }, "#")
 	local t = templates[base]
 	if t then
 		touch(base)
@@ -427,12 +469,21 @@ end
 
 -- forget the templates (the kit's tier changing what a build looks like): the next of each look is
 -- built again, with the kit
+local forgetters: { () -> () } = {}
 function RigView.forget()
 	for _, t in templates do
 		t:Destroy()
 	end
 	table.clear(templates)
 	table.clear(order)
+	-- (the figures on show are built again too: client/UI/AvatarView listens)
+	for _, fn in forgetters do
+		task.spawn(fn)
+	end
+end
+-- fn() each time the templates are dropped (a kit tier came)
+function RigView.onForget(fn: () -> ())
+	table.insert(forgetters, fn)
 end
 
 -- forget every template and the counts (a test)

@@ -210,7 +210,7 @@ end
 -- the parts a look adds to the six R6 parts (clothes, gear, accessories; not the face's plates,
 -- block hair, a weapon, or the mesh kit's own kit-only parts: the hips belong to every body, are
 -- invisible as parts and are drawn only by the kit)
-local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true, FaceBit = true }
+local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true, FaceBit = true, BodyFill = true }
 local function extraParts(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do

@@ -99,7 +99,7 @@ local Accessories = Loader.require(shared.Hunter.Accessories)
 local PlayerFx = Loader.require(client.PlayerFx)
 local PlayerAnim = Loader.require(client.PlayerAnim)
 
-local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true, FaceBit = true }
+local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true, FaceBit = true, BodyFill = true }
 local function extraParts(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do

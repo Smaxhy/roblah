@@ -41,8 +41,10 @@
 	  - Hunters, NPCs and monsters are dressed within UNIT_RADIUS (a boss within BOSS_RADIUS), at
 	    most UNITS at once, and undressed again past UNIT_RADIUS x FAR
 	  - SAFE MODE: a dressing error too many, or the client's memory growing past MEM_GROWTH MB
-	    (or over MEM_HARD MB), stops all dressing, takes the city's meshes off and halts the kit
-	    build (KitFromData.halt): the plain parts stay, and the city is always walkable
+	    (or over MEM_HARD MB), stops the world's dressing, takes the city's meshes off and halts
+	    the kit build (KitFromData.halt): the plain parts stay, and the city is always walkable.
+	    The characters already built (tiers 1-2 come first) still dress the menus' viewports and
+	    your own character (KitDresser.stillDressed): one character everywhere
 	Scenes the client builds itself (the menu's city, the opening, cutscenes, viewports) are
 	dressed whole, as before. Each stage logs one "[BitLeveling] dresser:" line.
 		KitDresser.tick()              -- the near/far pass (start runs it four times a second)
@@ -569,13 +571,30 @@ function KitDresser.isSafe(): (boolean, string?)
 end
 
 -- ── dressing a unit ─────────────────────────────────────────────────────────
+-- what safe mode still dresses: a character in a menu's viewport or a scene the client built,
+-- and your own character (a few dozen meshes: the city's thousands are what safe mode is for)
+local function stillDressed(unit: Instance, kind: string, mode: string): boolean
+	if kind ~= "model" then
+		return false
+	end
+	if mode == "scene" then
+		return true
+	end
+	local plr = game:GetService("Players").LocalPlayer
+	return plr ~= nil and plr.Character == unit
+end
+KitDresser.stillDressed = stillDressed
+
 function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
-	if not unit or not unit.Parent or safeMode then
+	if not unit or not unit.Parent then
 		return 0
 	end
 	kind = kind or (if isUnitModel(unit) then "model" else "world")
 	mode = mode or KitDresser.modeOf(unit)
 	if mode == nil then
+		return 0
+	end
+	if safeMode and not stillDressed(unit, kind :: string, mode :: string) then
 		return 0
 	end
 	if mode == "live" and not fromData() then
@@ -1081,8 +1100,30 @@ function KitDresser.start(opts: any?)
 	local hb
 	hb = game:GetService("RunService").Heartbeat:Connect(function()
 		if safeMode then
-			-- (nothing more is dressed; the parts that come are let be)
-			table.clear(pending)
+			-- (nothing more is dressed in the world; the characters in the menus' viewports and your
+			-- own still are, so the creator and the life screens keep the Blender look)
+			pcall(function()
+				local n = 0
+				while #pending > 0 and n < 64 do
+					local d = table.remove(pending)
+					n += 1
+					if d.Parent and d:IsA("BasePart") and d:GetAttribute("KitRole") == nil then
+						local unit, kind = KitDresser.unitOf(d)
+						if unit and kind == "model" then
+							local mode = KitDresser.modeOf(unit)
+							if mode and stillDressed(unit, kind, mode) then
+								KitDresser.want(unit, kind)
+							end
+						end
+					end
+				end
+				if #pending > 512 then
+					table.clear(pending)
+				end
+				if next(queued) ~= nil and MeshLibrary.ready() then
+					KitDresser.flush(KitDresser.BUDGET / 2)
+				end
+			end)
 			return
 		end
 		local t0 = os.clock()

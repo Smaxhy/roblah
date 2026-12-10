@@ -1356,6 +1356,10 @@ local function dressTop(ctx: any)
 	end
 	if (top.bulk or top.open or top.vest) and not ctx.armoured then
 		T("Body", V(2.02 + pad * 2, 2.04, 1.02 + pad * 2), at(0, 0.02, 0), if top.vest then trim else col, cloth)
+	elseif pad > 0 then
+		-- (the build's chest: the kit's torso mesh is as deep as the build, the plain Torso part is
+		-- not; without it a waistcoat's panels, buttons and prints stood off the chest with a gap)
+		covered(T("BodyFill", V(2 + pad * 2, 2, 1 + pad * 2), at(0, 0, 0), torso.Color, if mail then MET else cloth), "Torso")
 	end
 
 	-- the sleeves (and what's worn on the arms)

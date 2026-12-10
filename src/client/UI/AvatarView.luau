@@ -291,11 +291,36 @@ function AvatarView:setRig(appearance)
 	self:aim()
 end
 
+-- every view showing an R6 figure, so a kit tier arriving rebuilds what's on show
+local live = setmetatable({}, { __mode = "k" })
+local listening = false
+local function rebuildShown()
+	for view in live do
+		local want = view.lastAppearance
+		if want and view.frame and view.frame.Parent then
+			view.signature = nil
+			pcall(view.setRig, view, want)
+		end
+	end
+end
+
 function AvatarView:set(appearance)
 	if not appearance then
 		return
 	end
+	if not self.r6 and RigView.on() then
+		-- (the R6 rig came after this view was made: the old figure goes)
+		self.r6 = true
+		self.signature = nil
+		self.model:ClearAllChildren()
+	end
 	if self.r6 then
+		self.lastAppearance = appearance
+		live[self] = true
+		if not listening then
+			listening = true
+			RigView.onForget(rebuildShown)
+		end
 		self:setRig(appearance)
 		return
 	end

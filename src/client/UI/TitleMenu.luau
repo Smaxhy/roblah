@@ -19,7 +19,7 @@
 	action (App passes them in), so this screen only decides what to show.
 
 		local title = TitleMenu.show(parent, env)   -> { gui, menu(), destroy() }
-	env = { R6Rig, Looks, GateVfx?, look?, rank?, direct? (straight to the menu), hasLife, lifeLine, difficulties = { { id, name,
+	env = { R6Rig, Looks, OneLook?, GateVfx?, look?, rank?, direct? (straight to the menu), hasLife, lifeLine, difficulties = { { id, name,
 	        desc } }, difficulty, modes = { { id, name, desc } }, on = { continue, newLife(difficultyId,
 	        modeId), together, character, lifeCreator, talentSpin, surnameSpin, walk, news, endings,
 	        market, forge (v0.20), guide, settings } }
@@ -374,7 +374,10 @@ function TitleMenu.show(parent: Instance, env: any): any
 			if not (env.R6Rig and look) then
 				return
 			end
-			local ok, m = pcall(env.R6Rig.build, look, { name = "You", rank = env.rank })
+			-- (built as everywhere else: Hunter/OneLook, from the life's appearance)
+			local opts: any = if env.OneLook then env.OneLook.opts(env.ap or { rank = env.rank }) else { rank = env.rank }
+			opts.name = "You"
+			local ok, m = pcall(env.R6Rig.build, look, opts)
 			if ok and m then
 				for _, d in m:GetDescendants() do
 					if d:IsA("BasePart") then
@@ -652,8 +655,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 			newLifePage()
 		end
 	end
-	function handle.setLook(look: any)
+	function handle.setLook(look: any, ap: any?)
 		env.look = look
+		env.ap = ap
 		if preview then
 			preview.set(look)
 		end

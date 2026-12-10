@@ -462,7 +462,7 @@ function Sim:appearance(life)
 	end
 	-- (BitLeveling) the R6 look this character was made with (the NEW LIFE creator's picks, or the
 	-- CHARACTER creator's: server/HunterLive keeps life.r6), with the rank and class it shows
-	local r6, rank, class = nil, nil, nil
+	local r6, rank, class, worn = nil, nil, nil, nil
 	if type(life.r6) == "table" then
 		r6 = life.r6
 		rank = HunterWorld.playerRank(self, life)
@@ -470,6 +470,15 @@ function Sim:appearance(life)
 			if life.flags and life.flags["class_" .. id] then
 				class = id
 				break
+			end
+		end
+		-- (the wearables worn, as the accessories the rig draws: the same the city draws,
+		-- Hunter/OneLook)
+		local wear = self.pack.wearables
+		if wear and wear.visuals then
+			local ok, ids = pcall(wear.visuals, self, life)
+			if ok and type(ids) == "table" and #ids > 0 then
+				worn = ids
 			end
 		end
 	end
@@ -483,6 +492,7 @@ function Sim:appearance(life)
 		r6 = r6,
 		rank = rank,
 		class = class,
+		worn = worn,
 	}
 end
 

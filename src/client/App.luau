@@ -2519,6 +2519,7 @@ function App.start()
 		title = TitleMenu.show(menuHolder, {
 			R6Rig = R6Rig,
 			Looks = hunter and lib("Looks"),
+			OneLook = hunter and lib("OneLook"),
 			GateVfx = if okG then GateVfx else nil,
 			direct = direct,
 			hasLife = hasLife,
@@ -2604,7 +2605,13 @@ function App.start()
 		task.spawn(function()
 			local res = call("r6Get")
 			if title and res and res.look then
-				title.setLook(res.look)
+				-- (ONE CHARACTER: a life on the go shows its own character, with what it earned)
+				local ap = state.life and state.life.alive and state.life.appearance
+				if type(ap) == "table" and type(ap.r6) == "table" then
+					title.setLook(ap.r6, ap)
+				else
+					title.setLook(res.look, { rank = res.rank, class = res.class })
+				end
 			end
 		end)
 		updateScene()
