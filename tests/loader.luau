@@ -124,6 +124,12 @@ local sources = {}
 -- Modules to swap out in tests, keyed by source path.
 Loader.overrides = {}
 
+-- Forget every module loaded so far: the next require runs it again (a fresh client per run,
+-- tools/backdrop/scene.luau)
+function Loader.clear()
+	table.clear(cache)
+end
+
 function Loader.isNode(v): boolean
 	return type(v) == "table" and getmetatable(v) == nodeMeta
 end
