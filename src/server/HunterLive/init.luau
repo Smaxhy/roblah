@@ -115,7 +115,8 @@ function HunterLive.install(S)
 	pcall(function()
 		local ws = game:GetService("Workspace")
 		if not ws.StreamingEnabled then
-			warn("[BitLeveling] Workspace.StreamingEnabled is off: every client holds the whole city (27,000 parts). Turn it on in Studio (Workspace properties), with StreamingTargetRadius 512")
+			-- (a line, not a warning: the offline tests' Workspace has it off)
+			print("[BitLeveling] streaming: OFF, so every client holds the whole city (27,000 parts). Turn Workspace.StreamingEnabled on in Studio, with StreamingTargetRadius 512")
 		elseif ws.StreamingTargetRadius > 640 then
 			warn("[BitLeveling] Workspace.StreamingTargetRadius is " .. tostring(ws.StreamingTargetRadius) .. ": set it to 512 in Studio (Workspace properties), or each client holds most of the city")
 		else
