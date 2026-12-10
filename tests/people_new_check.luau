@@ -19,7 +19,8 @@
 	  6. THE REWRITTEN WORLD: every story has its 'someone familiar' card
 	  7. THE PEOPLE AROUND YOU (Events/Ambient_People.luau): twelve classmates, co-workers,
 	     neighbours and guildmates, three moments each; the engine plays every chain down every
-	     choice; the last moment has a choice only the first moment's choice opens
+	     choice: each moment brings the next (scheduled, and fit to come when it is due); the last
+	     moment has a choice only the first moment's choice opens
 	  8. THE MAIN PATH, REWRITTEN (Rewrites.luau for the shared Base cards, and the game's own
 	     most-seen cards): every rewritten card is in the pack with its new words, a picture of
 	     60 characters or more, and words that fit
@@ -459,7 +460,7 @@ for _, who in AMBIENT do
 			table.insert(ambBad, who .. ": the last moment remembers nothing from the first")
 		end
 		-- play it: every choice of the first, then of the second, then of the third
-		local function fitLife(i: number, from: any?): any
+		local function fitLife(i: number, from: any?, atAge: number?): any
 			local L
 			if from then
 				L = deep(from)
@@ -470,7 +471,7 @@ for _, who in AMBIENT do
 				L.flags.world_line_kept = nil
 			end
 			local w = cards[i].when or {}
-			local age = math.max(w.minAge or 8, L.age + (if from then 1 else 0))
+			local age = atAge or math.max(w.minAge or 8, L.age + (if from then 1 else 0))
 			L.year = math.clamp(math.max(L.year + (age - L.age), w.minYear or -30), -30, 12)
 			L.age = age
 			L.scheduled, L.queue, L.pending = {}, {}, nil
@@ -501,6 +502,7 @@ for _, who in AMBIENT do
 					local M = deep(L)
 					setStats(M, 60)
 					M.pending = ids[i]
+					M.scheduled = {}
 					local r = sim:choose(M, idx, nil)
 					M.pending = nil
 					if not r then
@@ -508,7 +510,18 @@ for _, who in AMBIENT do
 					elseif not M.flags[ids[i]] then
 						table.insert(ambBad, ids[i] .. "#" .. idx .. " doesn't mark the moment as having happened")
 					elseif i < 3 then
-						play(i + 1, fitLife(i + 1, M))
+						-- they come back: the next moment is scheduled, and fits when it is due
+						local due = nil
+						for _, sc in M.scheduled do
+							if sc.event == ids[i + 1] then
+								due = sc.age
+							end
+						end
+						if not due then
+							table.insert(ambBad, ids[i] .. "#" .. idx .. " doesn't bring the next moment")
+						else
+							play(i + 1, fitLife(i + 1, M, due))
+						end
 					else
 						ambPaths += 1
 					end
@@ -521,7 +534,10 @@ for _, who in AMBIENT do
 		else
 			table.insert(ambBad, who .. ": the remembering choice is never open in play")
 		end
-		-- the second and third never come to someone who missed the first
+		-- only the first comes by lot; the second and third never come to someone who missed it
+		if (cards[1].weight or 0) <= 0 or (cards[2].weight or 0) > 0 or (cards[3].weight or 0) > 0 then
+			table.insert(ambBad, who .. ": the first moment comes by lot and the others only when brought")
+		end
 		local stranger = fitLife(3, nil)
 		if Conditions.check(cards[3].when, stranger, pack, { noChance = true }) then
 			table.insert(ambBad, ids[3] .. " can come without the moments before it")

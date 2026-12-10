@@ -2,8 +2,10 @@
 	THE PEOPLE AROUND YOU (ORIGINAL GAME CONTENT). Not friends on the roster, not rivals, not anyone
 	with a story of their own: the classmate at the next desk, the co-worker by the microwave, the
 	neighbour through the wall, the guildmate who packs the bags. Twelve of them, three small
-	moments each, years apart. The second and third moments only come if the first one did, and
-	the third remembers what you chose the first time (a flag set by that choice).
+	moments each, years apart. The first comes by lot; each one then brings the next `gap` years
+	later (scheduled, so they really do come back, if the life still fits: still at school, still
+	in the job, still in the guild). The third remembers what you chose the first time (a flag
+	set by that choice).
 
 	Ids: amb_<who>_1..3. Flags: amb_<who>_1, amb_<who>_2 (the moment happened) and one
 	amb_<who>_<word> for the choice the last moment calls back to.
@@ -18,7 +20,7 @@ local GUILD = { "guild_hunter", "elite_guild" }
 
 local out: { any } = {}
 
--- one person, three moments: { who, group, title, when = { w1, w2, w3 }, { text, choices }, ... }
+-- one person, three moments: { who, weight, gap = { years to the 2nd, years to the 3rd }, when = { w1, w2, w3 }, { title, text, choices }, ... }
 local function person(d: any)
 	for i = 1, 3 do
 		local m = d[i]
@@ -38,10 +40,14 @@ local function person(d: any)
 			local set = table.clone(r.setFlags or {})
 			table.insert(set, "amb_" .. d.who .. "_" .. i)
 			r.setFlags = set
+			if i < 3 then
+				-- whatever you chose, they come back: the next moment, some years on
+				r.schedule = { event = "amb_" .. d.who .. "_" .. (i + 1), inYears = d.gap[i] }
+			end
 			table.insert(choices, { label = c[1], requires = c.requires, result = r })
 		end
 		for _, e in K.world({
-			id = "amb_" .. d.who .. "_" .. i, era = "all", title = m.title, weight = d.weight or 4, once = true,
+			id = "amb_" .. d.who .. "_" .. i, era = "all", title = m.title, weight = if i == 1 then d.weight else 0, once = true,
 			tags = { "people" }, when = w, text = m.text, choices = choices,
 		}) do
 			table.insert(out, e)
@@ -52,7 +58,7 @@ end
 -- ── classmates ───────────────────────────────────────────────────────────────
 
 person({
-	who = "bada",
+	who = "bada", weight = 10, gap = { 3, 4 },
 	when = { { minAge = 7, maxAge = 10 }, { minAge = 10, maxAge = 13 }, { minAge = 14, maxAge = 18 } },
 	{
 		title = "The Desk-Mate",
@@ -82,7 +88,7 @@ person({
 })
 
 person({
-	who = "chorong",
+	who = "chorong", weight = 10, gap = { 3, 4 },
 	when = { { minAge = 8, maxAge = 11 }, { minAge = 11, maxAge = 14 }, { minAge = 14, maxAge = 18 } },
 	{
 		title = "The Class Monitor",
@@ -112,7 +118,7 @@ person({
 })
 
 person({
-	who = "ujin",
+	who = "ujin", weight = 10, gap = { 3, 3 },
 	when = { { minAge = 9, maxAge = 12 }, { minAge = 12, maxAge = 15 }, { minAge = 15, maxAge = 18, minYear = 1 } },
 	{
 		title = "Last One Picked",
@@ -144,7 +150,7 @@ person({
 -- ── co-workers ───────────────────────────────────────────────────────────────
 
 person({
-	who = "mansik",
+	who = "mansik", weight = 6, gap = { 3, 4 },
 	when = {
 		{ minAge = 19, form = "human", anyCareer = true },
 		{ minAge = 22, form = "human", anyCareer = true },
@@ -178,7 +184,7 @@ person({
 })
 
 person({
-	who = "ahyoung",
+	who = "ahyoung", weight = 6, gap = { 3, 4 },
 	when = {
 		{ minAge = 24, form = "human", anyCareer = true },
 		{ minAge = 26, form = "human", anyCareer = true },
@@ -212,7 +218,7 @@ person({
 })
 
 person({
-	who = "pilho",
+	who = "pilho", weight = 6, gap = { 3, 5 },
 	when = {
 		{ minAge = 20, form = "human", anyCareer = true },
 		{ minAge = 23, form = "human", anyCareer = true },
@@ -248,7 +254,7 @@ person({
 -- ── neighbours ───────────────────────────────────────────────────────────────
 
 person({
-	who = "sookja",
+	who = "sookja", weight = 5, gap = { 3, 4 },
 	when = { { minAge = 18 }, { minAge = 21 }, { minAge = 25, minYear = 1 } },
 	{
 		title = "The Broom",
@@ -279,7 +285,7 @@ person({
 })
 
 person({
-	who = "garam",
+	who = "garam", weight = 5, gap = { 3, 5 },
 	when = { { minAge = 16 }, { minAge = 19 }, { minAge = 24 } },
 	{
 		title = "The Recorder",
@@ -309,7 +315,7 @@ person({
 })
 
 person({
-	who = "dokyun",
+	who = "dokyun", weight = 5, gap = { 3, 4 },
 	when = { { minAge = 17, minYear = 1 }, { minAge = 20, minYear = 3 }, { minAge = 24, minYear = 5 } },
 	{
 		title = "The Delivery Rider",
@@ -341,7 +347,7 @@ person({
 -- ── guildmates ───────────────────────────────────────────────────────────────
 
 person({
-	who = "sebin",
+	who = "sebin", weight = 9, gap = { 2, 3 },
 	when = {
 		{ minAge = 18, flags = { "gd_member" }, career = GUILD, notFlags = REWRITTEN },
 		{ minAge = 20, flags = { "gd_member" }, career = GUILD },
@@ -375,7 +381,7 @@ person({
 })
 
 person({
-	who = "hyobin",
+	who = "hyobin", weight = 9, gap = { 2, 4 },
 	when = {
 		{ minAge = 18, flags = { "gd_member" }, career = GUILD, notFlags = REWRITTEN },
 		{ minAge = 20, flags = { "gd_member" }, career = GUILD },
@@ -409,7 +415,7 @@ person({
 })
 
 person({
-	who = "noeul",
+	who = "noeul", weight = 9, gap = { 2, 4 },
 	when = {
 		{ minAge = 19, flags = { "gd_member" }, career = GUILD, notFlags = REWRITTEN },
 		{ minAge = 21, flags = { "gd_member" }, career = GUILD },
