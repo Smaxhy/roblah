@@ -243,15 +243,31 @@ local SCENES = process.env.KIT_SCENES
 local geoById, geoCount = {}, 0 -- (KIT_SCENES) every mesh made, as it was given
 local function fakeAssets(o)
 	o = o or {}
-	local a = { ems = {}, parts = 0, partCalls = 0 }
+	local a = { ems = {}, parts = 0, partCalls = 0, destroyed = 0, opaqueCalls = 0 }
+	if o.opaque then
+		-- (AssetService:CreateDataModelContentAsync: a result and opaque content for the mesh)
+		function a:CreateDataModelContentAsync(content)
+			a.opaqueCalls += 1
+			if o.opaque == "full" then
+				return "StorageLimitExceeded", nil
+			end
+			return true, { object = content.object, opaque = true }
+		end
+	end
 	function a:CreateEditableMesh()
 		if o.disallow then
 			error("EditableMesh is not enabled for this experience", 0)
 		end
-		if o.budget and #a.ems >= o.budget then
+		if o.budget and (#a.ems - a.destroyed) >= o.budget then
 			return nil
 		end
 		local em = { v = 0, n = 0, uv = 0, t = 0, faceN = 0, faceUV = 0, bones = {}, weighted = 0, bad = {}, batch = 0 }
+		function em:Destroy()
+			if not em.destroyed then
+				em.destroyed = true
+				a.destroyed += 1
+			end
+		end
 		geoCount += 1
 		em.id = geoCount
 		if SCENES then
@@ -352,9 +368,6 @@ local function fakeAssets(o)
 				bad(string.format("weights %d (sum %.3f) on vertex %d", #ws, sum, vid))
 			end
 			em.weighted += 1
-		end
-		function em:Destroy()
-			em.destroyed = true
 		end
 		if o.batch then
 			em.BatchAdd = function(_, attr, data)
@@ -766,6 +779,51 @@ do
 	local noParts = fakeAssets({ noParts = true })
 	local okC, kC, rC = pcall(build, "kit", noParts)
 	check(okC and kC == nil and noParts.partCalls <= KitFromData.GIVE_UP + KitFromData.AT_ONCE, string.format("MeshParts refused: it stops after the first few (%d tried)", noParts.partCalls), rC and rC.why)
+	-- opaque content (Roblox's docs: an EditableMesh that no longer changes made opaque content,
+	-- then destroyed): each is let go once its MeshPart is made, so a budget of 25 alive builds all
+	local op = fakeAssets({ opaque = true, budget = 25 })
+	local okO, kO, rO = pcall(build, "kit", op)
+	local alive = #op.ems - op.destroyed
+	check(okO and kO ~= nil and rO.made == #idx.kit and rO.opaque == true and rO.freed == #idx.kit and alive == 0 and #rO.meshes == 0, string.format("opaque content: each EditableMesh is let go once its MeshPart is made, so a budget of 25 alive builds all %d (%d freed, %d alive)", rO and rO.made or -1, rO and rO.freed or -1, alive), rO and rO.why)
+	local opw = fakeAssets({ opaque = true, budget = 25 })
+	local okOW, kOW, rOW = pcall(build, "world", opw)
+	check(okOW and kOW ~= nil and rOW.made == #idx.world and rOW.freed + rOW.shared == #idx.world, string.format("the world kit the same way: %d of %d (%d built, %d identical twins copied)", rOW and rOW.made or -1, #idx.world, rOW and rOW.freed or -1, rOW and rOW.shared or -1), rOW and rOW.why)
+	-- where opaque content is refused (its storage spent), the meshes are kept, up to a cap
+	local full = fakeAssets({ opaque = "full" })
+	local okK, kK, rK = pcall(build, "kit", full, { keepTris = 60000 })
+	check(okK and kK ~= nil and rK.opaque == false and rK.kept == rK.made and rK.keptTris <= 60000 and rK.made < #idx.kit and string.find(rK.why or "", "kept", 1, true) ~= nil, string.format("opaque content refused: the meshes are kept alive, up to a cap (%d meshes, %d triangles kept; the rest stay parts)", rK and rK.kept or -1, rK and rK.keptTris or -1), rK and rK.why)
+	-- identical meshes are built once
+	local twins = 0
+	for _, c in (kOW and kOW:GetChildren() or {}) do
+		if c.Name == "car_hatch__trim" or c.Name == "car_police__lamps" then
+			twins += 1
+		end
+	end
+	check(rOW and rOW.shared >= 10 and twins == 2 and #opw.ems == #idx.world - rOW.shared, string.format("identical meshes (a car's trims, lamps and tails) are built once and copied: %d copies, %d EditableMeshes for %d meshes", rOW and rOW.shared or -1, #opw.ems, #idx.world))
+	-- what's asked for (on screen, near) is built first, whatever its tier
+	local order = {}
+	local want = idx.world[#idx.world][1]
+	local asked = false
+	local okU = pcall(build, "world", fakeAssets({ opaque = true }), { urgent = function()
+		if not asked then
+			asked = true
+			return want
+		end
+		return nil
+	end, onPart = function(name)
+		table.insert(order, name)
+	end })
+	check(okU and order[1] == want, string.format("what's asked for is built first, whatever its place in the order (%s first, asked for %s)", tostring(order[1]), want))
+	-- the client's memory too high (or safe mode): it stops, what's built stays
+	local n2 = 0
+	local okH, kH, rH = pcall(build, "kit", fakeAssets({ opaque = true }), { healthy = function()
+		n2 += 1
+		if n2 > 30 then
+			return false, "the client's memory is high"
+		end
+		return true
+	end })
+	check(okH and kH ~= nil and rH.made == 30 and string.find(rH.why or "", "memory", 1, true) ~= nil, string.format("the memory too high: it stops, the %d built stay, the rest stay parts", rH and rH.made or -1), rH and rH.why)
 	local okD, kD, rD = pcall(build, "kit", fakeAssets({}), { entries = {} })
 	check(okD and kD == nil and rD.why ~= nil, "no data in the place: no kit, nothing errors")
 	local okE, kE = pcall(build, "kit", fakeAssets({}), { entries = { idx.kit[1], { "not_a_mesh", idx.kit[1][2], 10, 20, 3, 1, 1 } } })
@@ -786,6 +844,9 @@ local dataSource = { source = function()
 	return "data"
 end }
 KitDresser.use({ MeshLibrary = MeshLibrary, WorldKit = WorldKit, Monsters = Monsters, KitFromData = dataSource, Workspace = workspace, keyOf = keyOf })
+-- (sections 4-6 check that everything CAN wear its mesh: no radius, no cap. Section 5b checks the
+-- limits the live city is dressed with on a real client)
+KitDresser.limits = false
 local kitHas = {}
 for _, c in kit:GetChildren() do
 	kitHas[c.Name] = true
@@ -1362,6 +1423,194 @@ do
 	check(okS2 and KitDresser.dress(other) == 0 and meshCount(other) == 0, "with a published kit, the server's models are left to the server")
 	KitDresser.use({ KitFromData = dataSource })
 	check(KitDresser.unitOf(torso) == rig and KitDresser.modeOf(rig) == "live" and KitDresser.modeOf(sceneRoot:FindFirstChildWhichIsA("Model")) == "scene", "units and how they're hidden: the server's live, the client's own scenes plain")
+end
+
+-- ══ 5b. the live city near the camera only: a radius, a cap, undressing, safe mode ═══════
+print("5b. the live city is dressed near the camera only, within a cap, and taken off again far away")
+do
+	KitDresser.reset()
+	KitDresser.limits = true
+	local focus = V3.new(0, 4, 0)
+	KitDresser.use({ focus = function()
+		return focus
+	end })
+	local server = Loader.preload(Loader.node("src/server", "Server", nil))
+	local Map = Loader.require(server.HunterLive.Map)
+	-- (the city section 4 built steps aside: Map.build hands back a city that's still standing)
+	local oldRoot = liveRoot:FindFirstChild("City")
+	local oldCity = oldRoot and oldRoot:FindFirstChild("BitLevelingCity")
+	if oldCity then
+		oldCity.Parent = nil
+	end
+	local okMap, city = asServer(function()
+		local root = I.new("Folder")
+		root.Name = "City2"
+		root.Parent = liveRoot
+		return Map.build(root)
+	end)
+	if not (okMap and city) then
+		check(false, "the live city builds for the limits check", tostring(city))
+	else
+		settle(city)
+		local roled = 0
+		for _, d in city:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("WorldRole") ~= nil then
+				roled += 1
+			end
+			KitDresser.consider(d)
+		end
+		KitDresser.flush()
+		local spawnAt = Map.spawns[1] or V3.new(0, 2, 0)
+		focus = spawnAt
+		local function run()
+			local frames, worst = 0, 0
+			for _ = 1, 4000 do
+				frames += 1
+				local f0 = os.clock()
+				local laidNow = KitDresser.stepWorld(KitDresser.BUDGET)
+				worst = math.max(worst, os.clock() - f0)
+				if laidNow == 0 then
+					break
+				end
+			end
+			return frames, worst
+		end
+		KitDresser.tick(1)
+		local t1 = os.clock()
+		local frames, worst = run()
+		local tAll = os.clock() - t1
+		local st = KitDresser.stats()
+		-- what's dressed is all near, and everything near (with a mesh) is dressed
+		local farDressed, nearBare, meshes = {}, {}, 0
+		for _, d in city:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("WorldRole") ~= nil then
+				local dist = (d.CFrame.Position - focus).Magnitude
+				local dressed = d:GetAttribute("WorldDressed") == true
+				if dressed and dist > KitDresser.RADIUS then
+					table.insert(farDressed, d:GetFullName())
+				end
+				local pieces = WorldKit.pieces(d)
+				if not dressed and dist <= KitDresser.RADIUS and pieces and #pieces > 0 and worldHas[pieces[1].mesh] and ltm(d) < 1 and d.Transparency < 0.95 then
+					table.insert(nearBare, d:GetFullName())
+				end
+			elseif d:IsA("MeshPart") and d:GetAttribute("WorldPiece") then
+				meshes += 1
+			end
+		end
+		print(string.format("        %d parts with a WorldRole filed; %d dressed within %d studs: %d meshes (the whole city: about 38,000); %d frames, the longest %.1f ms here, %.2f s in all", st.worldParts, st.worldDressed, KitDresser.RADIUS, st.worldMeshes, frames, worst * 1000, tAll))
+		check(st.worldParts == roled, string.format("every live part with a WorldRole is filed (%d of %d)", st.worldParts, roled))
+		check(#farDressed == 0, "nothing past the radius is dressed", list(farDressed))
+		check(#nearBare == 0, "everything within the radius is dressed (under the cap)", list(nearBare))
+		check(meshes == st.worldMeshes and meshes > 100 and meshes <= KitDresser.CAP, string.format("the meshes laid are the ones counted, and under the cap (%d, cap %d)", meshes, KitDresser.CAP))
+		-- the camera moves away: what's left behind is undressed, the parts shown again
+		local before = st.worldDressed
+		focus = spawnAt + V3.new(900, 0, 0)
+		KitDresser.tick(2)
+		run()
+		local stillOld, hiddenBare = {}, {}
+		local meshes2 = 0
+		for _, d in city:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("WorldRole") ~= nil then
+				local dist = (d.CFrame.Position - spawnAt).Magnitude
+				if dist <= KitDresser.RADIUS and (d.CFrame.Position - focus).Magnitude > KitDresser.RADIUS * KitDresser.FAR then
+					if d:GetAttribute("WorldDressed") then
+						table.insert(stillOld, d:GetFullName())
+					elseif ltm(d) >= 1 then
+						table.insert(hiddenBare, d:GetFullName())
+					end
+				end
+			elseif d:IsA("MeshPart") and d:GetAttribute("WorldPiece") then
+				meshes2 += 1
+			end
+		end
+		local st2 = KitDresser.stats()
+		check(#stillOld == 0 and #hiddenBare == 0 and before > 0, string.format("walked 900 studs away: the %d parts left behind are undressed and shown again", before), list(stillOld) .. list(hiddenBare))
+		check(meshes2 == st2.worldMeshes and st2.worldMeshes <= KitDresser.CAP and st2.worldMeshes > 100, string.format("the new street is dressed instead (%d meshes, cap %d)", st2.worldMeshes, KitDresser.CAP))
+		-- a small cap: never more than it, nearest first
+		KitDresser.CAP = 150
+		focus = spawnAt
+		KitDresser.tick(3)
+		run()
+		KitDresser.tick(4)
+		run()
+		local st3 = KitDresser.stats()
+		local maxNear, minBare = 0, math.huge
+		for _, d in city:GetDescendants() do
+			if d:IsA("BasePart") and d:GetAttribute("WorldRole") ~= nil and (WorldKit.pieces(d) or {})[1] then
+				local dist = (d.CFrame.Position - focus).Magnitude
+				if d:GetAttribute("WorldDressed") then
+					maxNear = math.max(maxNear, dist)
+				elseif dist <= KitDresser.RADIUS then
+					minBare = math.min(minBare, dist)
+				end
+			end
+		end
+		check(st3.worldMeshes <= 150 + 12, string.format("a cap of 150: %d meshes laid", st3.worldMeshes))
+		check(maxNear <= minBare + 1, string.format("at the cap, the nearest are the ones dressed (furthest dressed %.0f studs, nearest bare %.0f)", maxNear, minBare))
+		KitDresser.CAP = 2600
+		-- units: a far Hunter waits, a near one is dressed, and it's undressed when it's far again
+		local okR, rig = asServer(function()
+			return R6Rig.build(Looks.DEFAULT, { name = "Walker", rank = 2 })
+		end)
+		if okR and rig then
+			rig.Parent = liveRoot
+			settle(rig)
+			local at = rig:GetPivot().Position
+			focus = at + V3.new(600, 0, 0)
+			KitDresser.dress(rig)
+			local farMeshes = meshCount(rig)
+			focus = at + V3.new(10, 0, 0)
+			KitDresser.tick(5)
+			KitDresser.flush()
+			local nearMeshes = meshCount(rig)
+			focus = at + V3.new(800, 0, 0)
+			KitDresser.tick(6)
+			local backMeshes = meshCount(rig)
+			local hiddenParts = 0
+			for _, d in rig:GetDescendants() do
+				if d:IsA("BasePart") and not d:IsA("MeshPart") and ltm(d) >= 1 then
+					hiddenParts += 1
+				end
+			end
+			check(farMeshes == 0 and nearMeshes > 5 and backMeshes == 0 and hiddenParts == 0, string.format("a Hunter far off waits (%d meshes), is dressed near (%d), and undressed far again (%d left, %d parts still hidden)", farMeshes, nearMeshes, backMeshes, hiddenParts))
+		else
+			check(false, "a Hunter builds for the units check", tostring(rig))
+		end
+		-- safe mode: everything comes off, nothing more is laid, and the city is the server's parts
+		focus = spawnAt
+		KitDresser.tick(7)
+		run()
+		local halted = nil
+		KitDresser.use({ KitFromData = { source = dataSource.source, halt = function(why)
+			halted = why
+		end } })
+		KitDresser.safe("a test")
+		local left, hidden = 0, 0
+		for _, d in city:GetDescendants() do
+			if d:IsA("MeshPart") and d:GetAttribute("WorldPiece") then
+				left += 1
+			elseif d:IsA("BasePart") and d:GetAttribute("WorldRole") ~= nil and ltm(d) >= 1 then
+				hidden += 1
+			end
+		end
+		KitDresser.tick(8)
+		local after = KitDresser.stepWorld(nil)
+		check(left == 0 and hidden == 0 and after == 0 and halted == "a test" and KitDresser.isSafe(), string.format("safe mode: the city's meshes come off (%d left, %d parts hidden), nothing more is laid, the kit build is halted", left, hidden))
+		local collide = 0
+		for _, d in city:GetDescendants() do
+			if d:IsA("BasePart") and d.Name == "Asphalt" and d.CanCollide then
+				collide += 1
+			end
+		end
+		check(collide > 0, "the ground still collides in safe mode: the city is walkable")
+		KitDresser.use({ KitFromData = dataSource })
+		city:Destroy()
+	end
+	if oldCity then
+		oldCity.Parent = oldRoot
+	end
+	KitDresser.reset()
+	KitDresser.limits = false
 end
 
 -- ══ 6. the opening, the title, a cutscene's extras, viewports ══════════════

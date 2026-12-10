@@ -42,6 +42,8 @@
 		WorldKit.load()          -- server: fetch the kit by asset id if it isn't here; listen for one
 		WorldKit.refresh()       -- dress every watched place again (the kit's arrival does this)
 		WorldKit.pieces(part)    -- the pieces a part gets ({ mesh, look, c, s }) or nil
+		WorldKit.dressOne(part, hide?) / WorldKit.undressOne(part, show?)   -- one part's meshes on
+		                         and off again (client/KitDresser: the live city near the camera)
 ]]
 
 local WorldKit = {}
@@ -483,6 +485,76 @@ function WorldKit.dress(root: Instance, hide: ((BasePart) -> ())?): number
 		end
 	end
 	return done
+end
+
+-- ── one part at a time (client/KitDresser dresses what's near the camera, and takes it off again
+-- when it's far: the live city never wears every mesh at once) ──────────────────────────────
+-- dress one part with a WorldRole; -> meshes laid, and the WorldCover parts around it it hid
+-- (its siblings inside the box of a role that draws what's around it)
+function WorldKit.dressOne(p: BasePart, hide: ((BasePart) -> ())?): (number, { BasePart })
+	local hid = {}
+	if not WorldKit.ready() then
+		return 0, hid
+	end
+	local kit = meshes()
+	if next(kit) == nil then
+		return 0, hid
+	end
+	local ok, n, box = pcall(dressPart, p, kit, hide)
+	if not ok then
+		return 0, hid
+	end
+	local parent = p.Parent
+	if box and parent then
+		for _, s in parent:GetChildren() do
+			if s:IsA("BasePart") and s:GetAttribute("WorldCover") == true and not s:GetAttribute("WorldDressed") and inside(box, s.CFrame.Position) then
+				if s:GetAttribute("WorldAlpha") == nil then
+					s:SetAttribute("WorldAlpha", s.Transparency)
+				end
+				if hide then
+					hide(s)
+				else
+					s.Transparency = 1
+				end
+				s:SetAttribute("WorldDressed", true)
+				table.insert(hid, s)
+			end
+		end
+	end
+	return n, hid
+end
+
+-- take a part's meshes off again (what dressOne laid); `show(part)` makes it seen again (the way
+-- it was hidden: KitDresser gives back its LocalTransparencyModifier). -> meshes taken off
+function WorldKit.undressOne(p: BasePart, show: ((BasePart) -> ())?): number
+	local n = 0
+	for _, c in p:GetChildren() do
+		if c:IsA("MeshPart") and c:GetAttribute("WorldPiece") then
+			c:Destroy()
+			n += 1
+		end
+	end
+	if p:GetAttribute("WorldDressed") then
+		p:SetAttribute("WorldDressed", nil)
+		if show then
+			show(p)
+		else
+			local a = p:GetAttribute("WorldAlpha")
+			p.Transparency = if type(a) == "number" then a else 0
+		end
+	end
+	return n
+end
+
+-- is this mesh in the kit (built yet)?
+function WorldKit.has(name: string): boolean
+	return WorldKit.ready() and meshes()[name] ~= nil
+end
+
+-- how many meshes a part would get (0: none; the kit's pieces for its role)
+function WorldKit.count(p: BasePart): number
+	local pieces = WorldKit.pieces(p)
+	return if pieces then #pieces else 0
 end
 
 -- ── places that wait for the kit ────────────────────────────────────────────

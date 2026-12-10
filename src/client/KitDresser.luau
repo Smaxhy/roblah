@@ -31,6 +31,25 @@
 	With a published kit (in ReplicatedStorage) the server dresses its own models: live units are
 	left to it, and only the client's own scenes are dressed here (when the kit is late).
 
+	LIMITS (the play-test: "walk the city fully crashes out the game"). The live city is about
+	27,000 parts, 15,600 of them with a WorldRole: dressed whole it was 38,000 MeshParts on one
+	client, laid a whole folder at a time (up to 590 in one frame), on top of the server's own
+	copy in Studio's Play Solo. Now, in the live world:
+	  - the city is dressed a part at a time, nearest the camera first, only within RADIUS studs;
+	    a part further than RADIUS x FAR is undressed (its meshes go, the part shows again)
+	  - at most CAP world meshes are laid at once; at the cap the furthest go first
+	  - Hunters, NPCs and monsters are dressed within UNIT_RADIUS (a boss within BOSS_RADIUS), at
+	    most UNITS at once, and undressed again past UNIT_RADIUS x FAR
+	  - SAFE MODE: a dressing error too many, or the client's memory growing past MEM_GROWTH MB
+	    (or over MEM_HARD MB), stops all dressing, takes the city's meshes off and halts the kit
+	    build (KitFromData.halt): the plain parts stay, and the city is always walkable
+	Scenes the client builds itself (the menu's city, the opening, cutscenes, viewports) are
+	dressed whole, as before. Each stage logs one "[BitLeveling] dresser:" line.
+		KitDresser.tick()              -- the near/far pass (start runs it four times a second)
+		KitDresser.stats()             -- { worldMeshes, worldParts, worldDressed, units, safe, why }
+		KitDresser.safe(reason)        -- safe mode now
+		KitDresser.limits = false      -- (tests) the old way: dress everything, no radius, no cap
+
 		KitDresser.start(opts?)        -- client: watch Workspace and PlayerGui, and the kits arriving
 		KitDresser.unitOf(part)        -- the unit a part belongs to, and its kind ("model", "world")
 		KitDresser.modeOf(unit)        -- "scene", "live", or nil (not shown: leave it)
@@ -45,9 +64,33 @@
 local KitDresser = {}
 
 KitDresser.BUDGET = 0.003 -- seconds of dressing a frame
+KitDresser.limits = true -- radius, cap and undressing in the live world (tests may turn it off)
+KitDresser.RADIUS = 260 -- the live city is dressed within this many studs of the camera
+KitDresser.UNIT_RADIUS = 220 -- Hunters, NPCs and monsters
+KitDresser.BOSS_RADIUS = 420 -- a boss (it's big, and it's the point)
+KitDresser.FAR = 1.35 -- undressed past RADIUS x FAR (a margin, so walking back and forth doesn't churn)
+KitDresser.CAP = 2600 -- world meshes laid at once
+KitDresser.UNITS = 70 -- units (not bosses) dressed at once
+KitDresser.MEM_GROWTH = 1500 -- MB the client may grow by while dressing before safe mode
+KitDresser.MEM_HARD = 6500 -- MB over which dressing stops whatever the growth
+KitDresser.ERRORS = 8 -- dressing errors before safe mode
+KitDresser.CELL = 64 -- the grid the live city's parts are filed in
+-- (a phone: a smaller radius and cap; start sets these)
+KitDresser.PHONE = { RADIUS = 170, UNIT_RADIUS = 150, BOSS_RADIUS = 300, CAP = 1000, UNITS = 30, MEM_GROWTH = 600, MEM_HARD = 2000 }
 
 local MeshLibrary: any, WorldKit: any, Monsters: any, KitFromData: any = nil, nil, nil, nil
 local Workspace: any = nil
+-- where the camera is (nil: unknown, so nothing is held back by distance)
+local focusAt: () -> Vector3? = function(): Vector3?
+	local ok, at = pcall(function()
+		local cam = Workspace and Workspace.CurrentCamera
+		return cam and cam.CFrame.Position or nil
+	end)
+	return if ok then at else nil
+end
+local function log(line: string)
+	print("[BitLeveling] dresser: " .. line)
+end
 -- (an instance is its own key in Roblox; the tests' stand-in instances need a tag)
 local keyOf: (Instance) -> any = function(i: Instance): any
 	return i
@@ -106,6 +149,15 @@ local records: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any -- par
 local queued: { [any]: any } = {} -- unit -> { unit, kind }
 local seen: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
 local bossWatched: { [any]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- (live units dressed here, with the records of their parts, so they can be undressed again;
+-- and the units waiting to come near)
+local units: { [any]: any } = {} -- unit key -> { unit, recs = { rec... }, boss }
+local unitCount = 0
+local waiting: { [any]: any } = {} -- unit key -> { unit, kind }
+local dressingUnit: any = nil -- (the unit being dressed: track files its records under it)
+local safeMode = false
+local safeWhy: string? = nil
+local errors = 0
 
 local function meshAlpha(rec: any, t: number): number
 	-- (a part only its mesh draws, KitOnly or a socket, is 1 as a part: its mesh shows unless the
@@ -182,6 +234,9 @@ local function track(p: BasePart, m: BasePart?)
 	end
 	local rec = { part = p, mesh = m, base = p.Transparency, conns = {} }
 	records[keyOf(p)] = rec
+	if dressingUnit then
+		table.insert(dressingUnit.recs, rec)
+	end
 	if m then
 		m:SetAttribute("KitClient", true)
 		m.Transparency = meshAlpha(rec, p.Transparency)
@@ -244,6 +299,11 @@ local function worldHide(p: BasePart)
 	p:SetAttribute("KitHidden", true)
 end
 
+local function worldShow(p: BasePart)
+	p.LocalTransparencyModifier = 0
+	p:SetAttribute("KitHidden", nil)
+end
+
 -- (a copy of a live-dressed part in a scene: hidden the plain way)
 local function hideCopies(unit: Instance)
 	for _, d in unit:GetDescendants() do
@@ -267,8 +327,247 @@ local function fromData(): boolean
 	return KitFromData ~= nil and KitFromData.source() == "data"
 end
 
+local function posOf(i: Instance): Vector3?
+	local ok, at = pcall(function()
+		if i:IsA("BasePart") then
+			return (i :: BasePart).CFrame.Position
+		end
+		local m = i :: any
+		if m.PrimaryPart then
+			return m.PrimaryPart.CFrame.Position
+		end
+		return m:GetPivot().Position
+	end)
+	return if ok then at else nil
+end
+
+local function limited(): boolean
+	return KitDresser.limits == true
+end
+
+-- ── the live city, a part at a time ─────────────────────────────────────────
+-- every live part with a WorldRole is filed in a grid by where it stands; what's within RADIUS
+-- of the camera is dressed, nearest first, and undressed again when it's far
+local wrecs: { [any]: any } = {} -- part key -> { part, key, at, cell, laid, hid, v, dressed }
+local wlist: { any } = {} -- (the same records, for the round-robin check that they still exist)
+local grid: { [string]: { [any]: any } } = {}
+local dressedW: { [any]: any } = {} -- part key -> record (dressed now)
+local worldLaid = 0 -- world meshes laid in the live city now
+local kitVersion = 1 -- a kit tier arriving: dressed parts are topped up with the new meshes
+local candidates: { any } = {} -- nearest first, to dress
+local candAt = 0
+local lastFocus: Vector3? = nil
+local lastGather = -math.huge
+local gridDirty = true
+local sweepAt = 1
+local movers: { [any]: any } = {}
+
+local function cellOf(at: Vector3): (number, number)
+	return math.floor(at.X / KitDresser.CELL), math.floor(at.Z / KitDresser.CELL)
+end
+
+local function fileWorld(p: BasePart)
+	local key = keyOf(p)
+	if wrecs[key] then
+		return
+	end
+	local at = posOf(p)
+	if not at then
+		return
+	end
+	local cx, cz = cellOf(at)
+	local cell = cx .. ":" .. cz
+	local rec = { part = p, key = key, at = at, cell = cell, laid = 0, hid = {}, v = 0, dressed = false }
+	wrecs[key] = rec
+	table.insert(wlist, rec)
+	if not p.Anchored then
+		-- (a traffic car's parts, welded to a root that moves: refiled as it goes)
+		rec.mover = true
+		movers[key] = rec
+	end
+	local g = grid[cell]
+	if not g then
+		g = {}
+		grid[cell] = g
+	end
+	g[key] = rec
+	gridDirty = true
+end
+
+local function forgetWorld(rec: any)
+	wrecs[rec.key] = nil
+	local g = grid[rec.cell]
+	if g then
+		g[rec.key] = nil
+		if next(g) == nil then
+			grid[rec.cell] = nil
+		end
+	end
+	if dressedW[rec.key] then
+		dressedW[rec.key] = nil
+		worldLaid -= rec.laid
+	end
+	movers[rec.key] = nil
+	rec.gone = true
+end
+
+-- (a part that moves: its place and its cell brought up to date)
+local function refile(rec: any)
+	local at = posOf(rec.part)
+	if not at then
+		return
+	end
+	rec.at = at
+	local cx, cz = cellOf(at)
+	local cell = cx .. ":" .. cz
+	if cell ~= rec.cell then
+		local g = grid[rec.cell]
+		if g then
+			g[rec.key] = nil
+			if next(g) == nil then
+				grid[rec.cell] = nil
+			end
+		end
+		rec.cell = cell
+		local ng = grid[cell]
+		if not ng then
+			ng = {}
+			grid[cell] = ng
+		end
+		ng[rec.key] = rec
+		gridDirty = true
+	end
+end
+
+local function undressWorld(rec: any)
+	if not rec.dressed then
+		return
+	end
+	local p = rec.part
+	if p.Parent then
+		pcall(WorldKit.undressOne, p, worldShow)
+	end
+	for _, c in rec.hid do
+		if c.Parent then
+			worldShow(c)
+			c:SetAttribute("WorldDressed", nil)
+		end
+	end
+	rec.hid = {}
+	rec.dressed = false
+	rec.v = 0
+	dressedW[rec.key] = nil
+	worldLaid -= rec.laid
+	rec.laid = 0
+end
+
+local function dressWorld(rec: any): number
+	local p = rec.part
+	if not p.Parent then
+		forgetWorld(rec)
+		return 0
+	end
+	local ok, n, hid = pcall(WorldKit.dressOne, p, worldHide)
+	if not ok then
+		errors += 1
+		return 0
+	end
+	rec.v = kitVersion
+	if n > 0 or p:GetAttribute("WorldDressed") then
+		if not rec.dressed then
+			rec.dressed = true
+			dressedW[rec.key] = rec
+		end
+		rec.laid += n
+		worldLaid += n
+		for _, c in hid or {} do
+			table.insert(rec.hid, c)
+		end
+	end
+	return n
+end
+
+-- ── units (Hunters, NPCs, monsters, bosses) dressed live, and undressed when they're far ──────
+local function undressUnit(u: any)
+	for _, rec in u.recs do
+		local p = rec.part
+		local was = current(rec)
+		if was then
+			drop(rec)
+		end
+		if rec.mesh then
+			pcall(function()
+				rec.mesh:Destroy()
+			end)
+		end
+		if was and p.Parent then
+			p.LocalTransparencyModifier = 0
+			p:SetAttribute("KitHidden", nil)
+			p:SetAttribute("Dressed", nil)
+		end
+	end
+	u.recs = {}
+	if units[u.key] then
+		units[u.key] = nil
+		unitCount -= 1
+	end
+end
+
+local function unitRadius(unit: Instance): number
+	return if unit:GetAttribute("Boss") then KitDresser.BOSS_RADIUS else KitDresser.UNIT_RADIUS
+end
+
+-- may this live unit be dressed now? (near enough, and room for it)
+local function unitNear(unit: Instance): boolean
+	if not limited() then
+		return true
+	end
+	local focus = focusAt()
+	local at = focus and posOf(unit)
+	if not (focus and at) then
+		return true
+	end
+	if (at - focus).Magnitude > unitRadius(unit) then
+		return false
+	end
+	if not unit:GetAttribute("Boss") and unitCount >= KitDresser.UNITS and not units[keyOf(unit)] then
+		return false
+	end
+	return true
+end
+
+-- ── safe mode ───────────────────────────────────────────────────────────────
+function KitDresser.safe(reason: string)
+	if safeMode then
+		return
+	end
+	safeMode = true
+	safeWhy = reason
+	warn("[BitLeveling] dresser: SAFE MODE (" .. reason .. "): no more Blender meshes are laid; the city goes back to plain parts and stays walkable")
+	local list = {}
+	for _, rec in dressedW do
+		table.insert(list, rec)
+	end
+	for _, rec in list do
+		pcall(undressWorld, rec)
+	end
+	table.clear(candidates)
+	table.clear(queued)
+	table.clear(waiting)
+	pcall(function()
+		if KitFromData and KitFromData.halt then
+			KitFromData.halt(reason)
+		end
+	end)
+end
+
+function KitDresser.isSafe(): (boolean, string?)
+	return safeMode, safeWhy
+end
+
+-- ── dressing a unit ─────────────────────────────────────────────────────────
 function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
-	if not unit or not unit.Parent then
+	if not unit or not unit.Parent or safeMode then
 		return 0
 	end
 	kind = kind or (if isUnitModel(unit) then "model" else "world")
@@ -287,13 +586,34 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 		if not WorldKit.ready() then
 			return 0
 		end
+		if mode == "live" and limited() then
+			-- (the live city goes a part at a time, by distance: filed, and dressed by tick)
+			if unit:IsA("BasePart") and unit:GetAttribute("WorldRole") ~= nil then
+				fileWorld(unit :: BasePart)
+			else
+				for _, d in unit:GetChildren() do
+					if d:IsA("BasePart") and d:GetAttribute("WorldRole") ~= nil then
+						fileWorld(d)
+					end
+				end
+			end
+			return 0
+		end
 		local ok, n = pcall(WorldKit.dress, unit, if mode == "live" then worldHide else nil)
+		if not ok then
+			errors += 1
+		end
 		return if ok then n else 0
 	end
 	if not MeshLibrary.ready() then
 		return 0
 	end
 	if mode == "live" and serverDressed(unit) then
+		return 0
+	end
+	if mode == "live" and not unitNear(unit) then
+		-- (far off, or no room: it waits until it comes near)
+		waiting[keyOf(unit)] = { unit = unit, kind = kind }
 		return 0
 	end
 	if unit:GetAttribute("Gait") and not bossWatched[keyOf(unit)] then
@@ -308,6 +628,17 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 	local done = 0
 	local before = MeshLibrary.conceal
 	MeshLibrary.conceal = if mode == "live" then liveHide else nil
+	local u = nil
+	if mode == "live" then
+		local key = keyOf(unit)
+		u = units[key]
+		if not u then
+			u = { unit = unit, key = key, recs = {} }
+			units[key] = u
+			unitCount += 1
+		end
+		dressingUnit = u
+	end
 	local ok, err = pcall(function()
 		-- a boss the server marked (its detail needs the kit, which the server hasn't)
 		if Monsters and unit:GetAttribute("Gait") and unit:GetAttribute("Boss") and not unit:GetAttribute("BossDetail") then
@@ -315,8 +646,10 @@ function KitDresser.dress(unit: Instance, kind: string?, mode: string?): number
 		end
 		done = MeshLibrary.dress(unit)
 	end)
+	dressingUnit = nil
 	MeshLibrary.conceal = before
 	if not ok then
+		errors += 1
 		warn("[BitLeveling] dressing " .. unit:GetFullName() .. " failed: " .. tostring(err))
 	end
 	return done
@@ -366,6 +699,13 @@ function KitDresser.consider(d: Instance)
 	if d:IsA("BasePart") and d:GetAttribute("KitRole") == nil and d:GetAttribute("WorldPiece") == nil then
 		local unit, kind = KitDresser.unitOf(d)
 		if unit then
+			if kind == "world" and limited() and d:GetAttribute("WorldRole") ~= nil and KitDresser.modeOf(unit) == "live" then
+				-- (the live city: this one part is filed, not its whole folder)
+				if not safeMode then
+					fileWorld(d :: BasePart)
+				end
+				return
+			end
 			KitDresser.want(unit, kind)
 		end
 	end
@@ -390,6 +730,233 @@ function KitDresser.again(only: string?)
 	for _, key in gone do
 		seen[key] = nil
 	end
+	if only == nil or only == "world" then
+		-- (the live city: what's dressed near the camera gets the new meshes too)
+		kitVersion += 1
+		gridDirty = true
+	end
+	if only == nil or only == "model" then
+		for key, w in waiting do
+			queued[key] = w
+		end
+		table.clear(waiting)
+	end
+end
+
+-- ── near and far (four times a second) ──────────────────────────────────────
+-- what's dressed and far goes; what's near and not dressed yet is lined up, nearest first; the
+-- units that waited and have come near are queued; and those far away are undressed
+function KitDresser.tick(now: number?)
+	if safeMode or not limited() then
+		return
+	end
+	now = now or os.clock()
+	if errors >= KitDresser.ERRORS then
+		KitDresser.safe(errors .. " dressing errors")
+		return
+	end
+	local focus = focusAt()
+	if not focus then
+		return
+	end
+	local R = KitDresser.RADIUS
+	local far = R * KitDresser.FAR
+	-- (what moves, refiled)
+	for _, rec in movers do
+		if rec.part.Parent then
+			refile(rec)
+		end
+	end
+	-- the world: far ones off, the gone forgotten
+	local off = {}
+	for _, rec in dressedW do
+		if not rec.part.Parent then
+			table.insert(off, rec)
+		elseif (rec.at - focus).Magnitude > far then
+			table.insert(off, rec)
+		end
+	end
+	for _, rec in off do
+		if rec.part.Parent then
+			undressWorld(rec)
+		else
+			forgetWorld(rec)
+		end
+	end
+	-- (a few of the filed records checked each pass: those whose part is gone are let go)
+	local n = #wlist
+	local checks = math.min(n, 400)
+	for _ = 1, checks do
+		if sweepAt > #wlist then
+			sweepAt = 1
+		end
+		local rec = wlist[sweepAt]
+		if rec == nil then
+			break
+		end
+		if rec.gone or not rec.part.Parent then
+			if not rec.gone then
+				forgetWorld(rec)
+			end
+			wlist[sweepAt] = wlist[#wlist]
+			wlist[#wlist] = nil
+		else
+			sweepAt += 1
+		end
+	end
+	-- what's near, nearest first (again when the camera has moved, the grid changed or a tier came)
+	local moved = lastFocus == nil or (focus - (lastFocus :: Vector3)).Magnitude > 16
+	if moved or gridDirty or now - lastGather > 2 then
+		lastFocus = focus
+		lastGather = now
+		gridDirty = false
+		local list = {}
+		local cx, cz = cellOf(focus)
+		local span = math.ceil(R / KitDresser.CELL)
+		for i = cx - span, cx + span do
+			for j = cz - span, cz + span do
+				local g = grid[i .. ":" .. j]
+				if g then
+					for _, rec in g do
+						if rec.v ~= kitVersion then
+							local d = (rec.at - focus).Magnitude
+							if d <= R then
+								rec.d = d
+								table.insert(list, rec)
+							end
+						end
+					end
+				end
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.d < b.d
+		end)
+		candidates = list
+		candAt = 1
+		-- (the meshes the nearest need and the kit hasn't built yet: asked for first)
+		if KitFromData and KitFromData.ask and KitFromData.state and KitFromData.state("world") == "building" then
+			local asked = 0
+			for k = 1, math.min(#list, 60) do
+				for _, piece in WorldKit.pieces(list[k].part) or {} do
+					if not WorldKit.has(piece.mesh) then
+						KitFromData.ask("world", piece.mesh)
+						asked += 1
+					end
+				end
+				if asked > 24 then
+					break
+				end
+			end
+		end
+	end
+	-- at the cap: the dressed ones outside the radius go first, furthest first, for nearer ones
+	if worldLaid >= KitDresser.CAP and candAt <= #candidates then
+		local out = {}
+		for _, rec in dressedW do
+			local d = (rec.at - focus).Magnitude
+			if d > R then
+				rec.d = d
+				table.insert(out, rec)
+			end
+		end
+		table.sort(out, function(a, b)
+			return a.d > b.d
+		end)
+		for _, rec in out do
+			if worldLaid < KitDresser.CAP * 0.9 then
+				break
+			end
+			undressWorld(rec)
+		end
+	end
+	-- units: far ones off; those that waited and are near now, queued
+	local offU = {}
+	for _, u in units do
+		local unit = u.unit
+		if not unit.Parent then
+			table.insert(offU, u)
+		else
+			local at = posOf(unit)
+			if at and (at - focus).Magnitude > unitRadius(unit) * KitDresser.FAR then
+				table.insert(offU, u)
+			end
+		end
+	end
+	for _, u in offU do
+		undressUnit(u)
+		if u.unit.Parent then
+			waiting[u.key] = { unit = u.unit, kind = "model" }
+		end
+	end
+	local back = {}
+	for key, w in waiting do
+		if not w.unit.Parent then
+			table.insert(back, key)
+		elseif unitNear(w.unit) then
+			queued[key] = w
+			table.insert(back, key)
+		end
+	end
+	for _, key in back do
+		waiting[key] = nil
+	end
+end
+
+-- dress the next near parts of the live city, for up to `budget` seconds (nil: every candidate);
+-- -> meshes laid
+function KitDresser.stepWorld(budget: number?): number
+	if safeMode or not WorldKit or not WorldKit.ready() or not fromData() then
+		return 0
+	end
+	local t0 = os.clock()
+	local laid = 0
+	while candAt <= #candidates do
+		if worldLaid >= KitDresser.CAP then
+			break
+		end
+		local rec = candidates[candAt]
+		candAt += 1
+		if not rec.gone and rec.v ~= kitVersion then
+			laid += dressWorld(rec)
+		end
+		if budget and os.clock() - t0 > budget then
+			break
+		end
+	end
+	return laid
+end
+
+function KitDresser.stats(): any
+	local filed = 0
+	for _ in wrecs do
+		filed += 1
+	end
+	local dressed = 0
+	for _ in dressedW do
+		dressed += 1
+	end
+	local waitingN = 0
+	for _ in waiting do
+		waitingN += 1
+	end
+	return { worldMeshes = worldLaid, worldParts = filed, worldDressed = dressed, units = unitCount, waiting = waitingN, safe = safeMode, why = safeWhy, errors = errors }
+end
+
+-- (tests) forget everything filed (a fresh client)
+function KitDresser.reset()
+	table.clear(wrecs)
+	table.clear(wlist)
+	table.clear(grid)
+	table.clear(movers)
+	table.clear(dressedW)
+	table.clear(candidates)
+	table.clear(units)
+	table.clear(waiting)
+	table.clear(queued)
+	worldLaid, unitCount, candAt, errors = 0, 0, 1, 0
+	lastFocus, lastGather, gridDirty = nil, -math.huge, true
+	safeMode, safeWhy = false, nil
 end
 
 -- a live part's property changed (its own Changed event calls this; the tests call it by hand)
@@ -432,6 +999,7 @@ function KitDresser.use(mods: any)
 	KitFromData = mods.KitFromData or KitFromData
 	Workspace = mods.Workspace or Workspace
 	keyOf = mods.keyOf or keyOf
+	focusAt = mods.focus or focusAt
 end
 
 local started = false
@@ -452,9 +1020,32 @@ function KitDresser.start(opts: any?)
 		return require(hunter:WaitForChild("Monsters"))
 	end)
 	Monsters = if okM then M else nil
+	-- a phone: a smaller radius and cap
+	pcall(function()
+		local UIS = game:GetService("UserInputService")
+		if UIS.TouchEnabled and not UIS.KeyboardEnabled then
+			for k, v in KitDresser.PHONE do
+				(KitDresser :: any)[k] = v
+			end
+		end
+	end)
+	log(string.format("on: the city's Blender meshes within %d studs of the camera (at most %d at once), people and monsters within %d (at most %d), safe mode past +%d MB", KitDresser.RADIUS, KitDresser.CAP, KitDresser.UNIT_RADIUS, KitDresser.UNITS, KitDresser.MEM_GROWTH))
 	-- every tier of a kit, and a published kit arriving: dress everything again
-	KitFromData.onChange(function(kitName: string)
+	KitFromData.onChange(function(kitName: string, what: string?)
+		if what == "progress" then
+			-- (more meshes built mid-tier: the live city near the camera tops up, units again)
+			if kitName == "world" then
+				kitVersion += 1
+				gridDirty = true
+			else
+				KitDresser.again("model")
+			end
+			return
+		end
 		KitDresser.again(if kitName == "world" then "world" else "model")
+		if what == "failed" then
+			log("the " .. kitName .. " kit failed to build; those stay plain parts (" .. tostring(KitFromData.why(kitName)) .. ")")
+		end
 	end)
 	pcall(function()
 		game:GetService("ReplicatedStorage").ChildAdded:Connect(function(c)
@@ -484,26 +1075,81 @@ function KitDresser.start(opts: any?)
 			watch(gui)
 		end
 	end)
-	game:GetService("RunService").Heartbeat:Connect(function()
-		local t0 = os.clock()
-		-- the parts that came: their units queued (looked at in what time there is)
-		local n = 0
-		while #pending > 0 and (n < 64 or os.clock() - t0 < KitDresser.BUDGET / 2) do
-			local d = table.remove(pending)
-			n += 1
-			if d.Parent then
-				KitDresser.consider(d)
-			end
+	local hb
+	hb = game:GetService("RunService").Heartbeat:Connect(function()
+		if safeMode then
+			-- (nothing more is dressed; the parts that come are let be)
+			table.clear(pending)
+			return
 		end
-		if next(queued) ~= nil and (MeshLibrary.ready() or WorldKit.ready()) then
-			KitDresser.flush(KitDresser.BUDGET)
+		local t0 = os.clock()
+		local ok, err = pcall(function()
+			-- the parts that came: their units queued (looked at in what time there is)
+			local n = 0
+			while #pending > 0 and (n < 64 or os.clock() - t0 < KitDresser.BUDGET / 2) do
+				local d = table.remove(pending)
+				n += 1
+				if d.Parent then
+					KitDresser.consider(d)
+				end
+			end
+			if next(queued) ~= nil and (MeshLibrary.ready() or WorldKit.ready()) then
+				KitDresser.flush(KitDresser.BUDGET / 2)
+			end
+			local left = KitDresser.BUDGET - (os.clock() - t0)
+			if left > 0 then
+				KitDresser.stepWorld(left)
+			end
+		end)
+		if not ok then
+			errors += 1
+			warn("[BitLeveling] dresser: a frame's dressing failed: " .. tostring(err))
 		end
 	end)
-	-- (a safety net, once a second)
+	local _ = hb
+	-- near and far, four times a second; the sweep once a second; the memory every two
 	task.spawn(function()
+		local Stats = nil
+		pcall(function()
+			Stats = game:GetService("Stats")
+		end)
+		local function mem(): number?
+			local ok, mb = pcall(function()
+				return (Stats :: any):GetTotalMemoryUsageMb()
+			end)
+			return if ok and type(mb) == "number" then mb else nil
+		end
+		local base = mem()
+		local beat = 0
+		local reported = 0
 		while true do
-			task.wait(1)
-			KitDresser.sweep()
+			task.wait(0.25)
+			beat += 1
+			local ok, err = pcall(KitDresser.tick)
+			if not ok then
+				errors += 1
+				warn("[BitLeveling] dresser: the near/far pass failed: " .. tostring(err))
+			end
+			if beat % 4 == 0 then
+				pcall(KitDresser.sweep)
+			end
+			if beat % 8 == 0 and not safeMode then
+				local now = mem()
+				if now and base then
+					if now - base > KitDresser.MEM_GROWTH then
+						KitDresser.safe(string.format("the client's memory grew %d MB since the start, to %d MB", now - base, now))
+					elseif now > KitDresser.MEM_HARD then
+						KitDresser.safe(string.format("the client's memory is %d MB", now))
+					end
+				end
+			end
+			-- (a line now and then while the city is being dressed: what it holds)
+			if beat % 40 == 0 and not safeMode and worldLaid ~= reported then
+				reported = worldLaid
+				local s = KitDresser.stats()
+				local now = mem()
+				log(string.format("%d world meshes on %d parts near you (%d filed), %d people and monsters dressed%s", s.worldMeshes, s.worldDressed, s.worldParts, s.units, if now then string.format("; memory %d MB", now) else ""))
+			end
 		end
 	end)
 end

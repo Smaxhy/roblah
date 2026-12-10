@@ -265,20 +265,62 @@ end
 
 -- ── a kit ───────────────────────────────────────────────────────────────────
 --[[ opts (all optional; the tests hand them in):
-	assets      AssetService (CreateEditableMesh, CreateMeshPartAsync)
+	assets      AssetService (CreateEditableMesh, CreateMeshPartAsync, CreateDataModelContentAsync)
 	content     fn(em) -> the Content a MeshPart is made from (Content.fromObject)
 	wait        fn() yields a frame (task.wait)
 	spawn       fn(f) runs f, which may yield (task.spawn)
 	clock       fn() -> seconds (os.clock)
 	entries     the meshes to build (KitCodec.entries(kitName))
 	stop        fn() -> true to stop (a published kit has come)
+	healthy     fn() -> ok, why: false stops the build (the client's memory is high, safe mode)
+	urgent      fn() -> a mesh name to build next, or nil (what's on screen and near goes first)
 	onPart      fn(name, part, entry)       each MeshPart made
 	onTier      fn(tier)                    every mesh of a tier made (or failed)
+	opaque      false: never turn a mesh into opaque content (keep every EditableMesh)
+	keepTris    the most triangles kept alive in EditableMeshes (when they can't be let go)
+	kept        { tris } shared by builds, counting what's kept alive across them
+	budgetFn    fn() -> the budget a frame now (two builds side by side share one)
 	budget, atOnce
-   report: { made, failed, total, tris, why?, failures = { [name] = why }, meshes = { em... } } ]]
+   report: { made, failed, total, tris, why?, failures = { [name] = why }, meshes = { em... },
+             freed (EditableMeshes let go once their MeshPart was made from opaque content),
+             kept (alive: their MeshPart draws them), keptTris, shared (identical meshes made once),
+             opaque (true/false: whether opaque content worked here; nil: never tried) } ]]
+
+-- Roblox's docs (EditableMesh, "Memory limits"): editable meshes have a strict client budget; one
+-- that no longer changes can be made opaque content with AssetService:CreateDataModelContentAsync,
+-- used in its place, and the EditableMesh destroyed to give its memory back. A MeshPart made
+-- from that content keeps the geometry, so only AT_ONCE editable meshes are alive at a time.
+-- Where that isn't there (an older engine, the storage budget spent) the MeshPart is made from
+-- the EditableMesh itself, which then stays alive (report.meshes), up to keepTris triangles.
+KitFromData.KEEP_TRIS = 300000 -- (PC; a phone keeps 110,000: start sets it)
+local function opaqueOf(assets: any, content: any): any
+	local ok, a, b = pcall(function()
+		return assets:CreateDataModelContentAsync(content)
+	end)
+	if not ok then
+		return nil, tostring(a)
+	end
+	-- (a CreateContentResult and the Content; a plain Content from a stand-in)
+	local result, made = a, b
+	if made == nil and typeof(a) ~= "EnumItem" then
+		made, result = a, nil
+	end
+	local good = result == nil
+	if not good then
+		local okE, success = pcall(function()
+			return Enum.CreateContentResult.Success
+		end)
+		good = (okE and result == success) or tostring(result) == "Enum.CreateContentResult.Success" or result == true
+	end
+	if good and made ~= nil then
+		return made, nil
+	end
+	return nil, "CreateDataModelContentAsync: " .. tostring(result)
+end
+
 function KitFromData.build(kitName: string, opts: any?): (any, any)
 	opts = opts or {}
-	local report = { made = 0, failed = 0, total = 0, tris = 0, why = nil :: string?, failures = {}, meshes = {} }
+	local report = { made = 0, failed = 0, total = 0, tris = 0, why = nil :: string?, failures = {}, meshes = {}, freed = 0, kept = 0, keptTris = 0, shared = 0, opaque = nil :: boolean? }
 	local entries = opts.entries or KitCodec.entries(kitName)
 	report.total = #entries
 	if #entries == 0 then
@@ -294,6 +336,8 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 	local clock = opts.clock or os.clock
 	local budget = opts.budget or KitFromData.BUDGET
 	local atOnce = opts.atOnce or KitFromData.AT_ONCE
+	local keepTris = opts.keepTris or KitFromData.KEEP_TRIS
+	local useOpaque = opts.opaque ~= false
 	local kit = Instance.new("Model")
 	kit.Name = KitFromData.KITS[kitName] or kitName
 	kit:SetAttribute("FromData", true)
@@ -301,16 +345,18 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 	-- each tier's count, to say when one is done
 	local tierLeft: { [number]: number } = {}
 	local tierOf: { [string]: number } = {}
+	local byName: { [string]: any } = {}
 	for _, e in entries do
 		local tier = e[7] or 0
 		tierOf[e[1]] = tier
 		tierLeft[tier] = (tierLeft[tier] or 0) + 1
+		byName[e[1]] = e
 	end
 	local function finished(entry: any)
 		local tier = tierOf[entry[1]]
 		tierLeft[tier] -= 1
 		if tierLeft[tier] == 0 and opts.onTier then
-			-- (a tier is done once every tier before it is: they're built in order)
+			-- (a tier is done once every tier before it is)
 			local earlier = 0
 			for t, left in tierLeft do
 				if t < tier and left > 0 then
@@ -338,55 +384,200 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 		end
 	end
 
+	-- identical meshes (the same packed data under two names: a car's trims, lamps and tails) are
+	-- built once and the MeshPart copied for the others
+	local copiesOf: { [string]: { any } } = {}
+	local copyOf: { [string]: string } = {}
+	do
+		local first: { [string]: string } = {}
+		for _, e in entries do
+			local ok, text = pcall(KitCodec.text, e)
+			if ok and type(text) == "string" and type(e.bones) ~= "table" then
+				local f = first[text]
+				if f then
+					copyOf[e[1]] = f
+					copiesOf[f] = copiesOf[f] or {}
+					table.insert(copiesOf[f], e)
+				else
+					first[text] = e[1]
+				end
+			end
+		end
+	end
+
 	local running = 0
 	local tried, okParts = 0, 0
 	local stopped = false
 	local frameStart = clock()
+	local done: { [string]: boolean } = {}
 	local function fail(entry: any, why: string)
 		report.failed += 1
 		report.failures[entry[1]] = why
 	end
+	local function place(entry: any, part: any, tris: number)
+		part.Name = entry[1]
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part:SetAttribute("KitData", true)
+		if type(entry.bones) == "table" and #entry.bones > 0 then
+			pcall(addBones, part, entry.bones)
+		end
+		part.Parent = kit
+		report.made += 1
+		report.tris += tris
+		if opts.onPart then
+			pcall(opts.onPart, entry[1], part, entry)
+		end
+	end
 	local function makePart(entry: any, em: any, mesh: any)
-		local ok, part = pcall(function()
-			return assets:CreateMeshPartAsync(content(em), partOpts())
-		end)
-		tried += 1
-		if ok and part then
-			okParts += 1
-			part.Name = entry[1]
-			part.Anchored = true
-			part.CanCollide = false
-			part.CanQuery = false
-			part.CanTouch = false
-			part:SetAttribute("KitData", true)
-			if type(entry.bones) == "table" and #entry.bones > 0 then
-				pcall(addBones, part, entry.bones)
+		local part, err = nil, nil
+		-- opaque content first: the EditableMesh can go once its MeshPart is made
+		if useOpaque and report.opaque ~= false then
+			local opaque, why = opaqueOf(assets, content(em))
+			if opaque ~= nil then
+				local ok, p = pcall(function()
+					return assets:CreateMeshPartAsync(opaque, partOpts())
+				end)
+				if ok and p then
+					part = p
+					report.opaque = true
+					report.freed += 1
+					pcall(function()
+						em:Destroy()
+					end)
+				else
+					err = tostring(p)
+					report.opaque = false
+					report.opaqueWhy = "a MeshPart from opaque content: " .. tostring(p)
+				end
+			else
+				report.opaque = false
+				report.opaqueWhy = why
 			end
-			part.Parent = kit
-			report.made += 1
-			report.tris += mesh.nt
-			if opts.onPart then
-				pcall(opts.onPart, entry[1], part, entry)
+		end
+		if part == nil then
+			-- from the EditableMesh itself, which the MeshPart then draws (kept alive)
+			local ok, p = pcall(function()
+				return assets:CreateMeshPartAsync(content(em), partOpts())
+			end)
+			if ok and p then
+				part = p
+				table.insert(report.meshes, em)
+				report.kept += 1
+				report.keptTris += mesh.nt
+				if opts.kept then
+					opts.kept.tris += mesh.nt
+				end
+			else
+				err = tostring(p)
+				pcall(function()
+					em:Destroy()
+				end)
+			end
+		end
+		tried += 1
+		if part then
+			okParts += 1
+			place(entry, part, mesh.nt)
+			-- (and the same mesh under its other names)
+			for _, c in copiesOf[entry[1]] or {} do
+				if not done[c[1]] then
+					done[c[1]] = true
+					local okC, copy = pcall(function()
+						return part:Clone()
+					end)
+					if okC and copy then
+						for _, b in copy:GetChildren() do
+							b:Destroy()
+						end
+						report.shared += 1
+						place(c, copy, 0)
+					else
+						fail(c, "couldn't copy " .. entry[1] .. "'s MeshPart: " .. tostring(copy))
+					end
+					finished(c)
+				end
 			end
 		else
-			fail(entry, "couldn't make its MeshPart: " .. tostring(part))
+			fail(entry, "couldn't make its MeshPart: " .. tostring(err))
+			for _, c in copiesOf[entry[1]] or {} do
+				if not done[c[1]] then
+					done[c[1]] = true
+					fail(c, "its twin " .. entry[1] .. " failed")
+					finished(c)
+				end
+			end
 			if okParts == 0 and tried >= KitFromData.GIVE_UP then
 				stopped = true
-				report.why = report.why or ("MeshParts can't be made from editable meshes here: " .. tostring(part))
+				report.why = report.why or ("MeshParts can't be made from editable meshes here: " .. tostring(err))
 			end
 		end
 		finished(entry)
 		running -= 1
 	end
 
-	for _, entry in entries do
-		if stopped or (opts.stop and opts.stop()) then
+	-- the next to build: an urgent one (on screen, near), else the next in the index's order
+	local at = 1
+	local function nextEntry(): any
+		if opts.urgent then
+			for _ = 1, 8 do
+				local ok, name = pcall(opts.urgent)
+				if not ok or name == nil then
+					break
+				end
+				local e = byName[name]
+				local first = e and copyOf[name]
+				if first then
+					e = byName[first]
+				end
+				if e and not done[e[1]] then
+					return e
+				end
+			end
+		end
+		while at <= #entries do
+			local e = entries[at]
+			at += 1
+			if not done[e[1]] and not copyOf[e[1]] then
+				return e
+			end
+		end
+		return nil
+	end
+
+	while true do
+		local entry = nextEntry()
+		if entry == nil then
+			break
+		end
+		done[entry[1]] = true
+		local why = nil
+		if not stopped and opts.stop and opts.stop() then
 			stopped = true
-			fail(entry, "stopped")
+		end
+		if not stopped and opts.healthy then
+			local okH, fine, msg = pcall(opts.healthy)
+			if okH and fine == false then
+				stopped = true
+				why = tostring(msg or "the client's memory is high")
+				report.why = report.why or why
+			end
+		end
+		if stopped then
+			fail(entry, why or report.why or "stopped")
 			finished(entry)
+			for _, c in copiesOf[entry[1]] or {} do
+				if not done[c[1]] then
+					done[c[1]] = true
+					fail(c, "stopped")
+					finished(c)
+				end
+			end
 			continue
 		end
-		if clock() - frameStart > budget then
+		if clock() - frameStart > (if opts.budgetFn then opts.budgetFn() else budget) then
 			wait()
 			frameStart = clock()
 		end
@@ -397,6 +588,15 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 		local okMesh, mesh = pcall(KitCodec.load, entry)
 		if not okMesh then
 			fail(entry, "its data didn't unpack: " .. tostring(mesh))
+			finished(entry)
+			continue
+		end
+		if report.opaque == false and (if opts.kept then opts.kept.tris else report.keptTris) + mesh.nt > keepTris then
+			-- (each one kept alive costs the device's editable budget: past the measured cap, the
+			-- rest stay parts rather than run it dry)
+			stopped = true
+			report.why = string.format("%d triangles are kept in editable meshes (the cap; opaque content isn't available here: %s)", report.keptTris, tostring(report.opaqueWhy))
+			fail(entry, report.why :: string)
 			finished(entry)
 			continue
 		end
@@ -423,12 +623,19 @@ function KitFromData.build(kitName: string, opts: any?): (any, any)
 			finished(entry)
 			continue
 		end
-		table.insert(report.meshes, em)
 		running += 1
 		spawn(makePart, entry, em, mesh)
 	end
 	while running > 0 do
 		wait()
+	end
+	-- (any copy whose twin never came: counted, so every tier ends)
+	for _, e in entries do
+		if not done[e[1]] then
+			done[e[1]] = true
+			fail(e, "stopped")
+			finished(e)
+		end
 	end
 	report.stopped = stopped
 	KitCodec.forget()
@@ -507,35 +714,99 @@ local function hand(kitName: string, kit: any)
 	end
 end
 
-local function buildOne(kitName: string)
+-- what's wanted now (on screen, near the camera): built ahead of the index's order
+local asked: { [string]: { string } } = { kit = {}, world = {} }
+local askedSet: { [string]: { [string]: boolean } } = { kit = {}, world = {} }
+function KitFromData.ask(kitName: string, name: string)
+	local set = askedSet[kitName]
+	if set and not set[name] and states[kitName] == "building" then
+		set[name] = true
+		table.insert(asked[kitName], name)
+	end
+end
+local function nextAsked(kitName: string): string?
+	local q = asked[kitName]
+	if q and #q > 0 then
+		return table.remove(q, 1)
+	end
+	return nil
+end
+
+-- stop building (client/KitDresser's safe mode): what's built stays, the rest stay parts
+local halted: string? = nil
+function KitFromData.halt(reason: string)
+	halted = reason
+end
+
+local function log(line: string)
+	print("[BitLeveling] kit: " .. line)
+end
+
+-- the client's memory, to stop before it's too much (the play-test: "walk the city crashes")
+KitFromData.MEM_GROWTH = 900 -- MB the client may grow by while the kits build
+local memBase: number? = nil
+local function memNow(): number?
+	local ok, mb = pcall(function()
+		return game:GetService("Stats"):GetTotalMemoryUsageMb()
+	end)
+	return if ok and type(mb) == "number" then mb else nil
+end
+local checks = 0
+local function healthy(): (boolean, string?)
+	if halted then
+		return false, "stopped: " .. halted
+	end
+	checks += 1
+	if checks % 16 == 0 and memBase then
+		local now = memNow()
+		if now and now - memBase > KitFromData.MEM_GROWTH then
+			return false, string.format("the client's memory grew %d MB while building (to %d MB)", now - memBase, now)
+		end
+	end
+	return true, nil
+end
+
+local kept = { tris = 0 } -- (both kits' triangles kept alive in EditableMeshes)
+local shares = { kit = 1, world = 0.5 } -- (each build's share of the budget a frame)
+
+local function buildOne(kitName: string, share: number?)
 	-- a published kit wins: here already, or coming from ids the server makes it from
 	if published(kitName) then
 		states[kitName] = "published"
+		log("the published " .. kitName .. " kit is in the place: nothing is built here")
 		emit(kitName, "published")
 		return
 	end
 	if listed(kitName) then
 		states[kitName] = "waiting"
+		log("the " .. kitName .. " kit has published ids: waiting for the server to make it")
 		local t0 = os.clock()
 		while os.clock() - t0 < KitFromData.WAIT and not published(kitName) do
 			task.wait(0.25)
 		end
 		if published(kitName) then
 			states[kitName] = "published"
+			log("the published " .. kitName .. " kit came: nothing is built here")
 			emit(kitName, "published")
 			return
 		end
+		log("the published " .. kitName .. " kit didn't come in " .. KitFromData.WAIT .. " s: building it here instead")
 	end
 	states[kitName] = "building"
 	local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
 	local pending: { [string]: boolean } = {}
+	local tris = 0
 	for _, e in KitCodec.entries(kitName) do
 		pending[e[1]] = true
+		tris += e[6] or 0
 	end
 	counts[kitName] = { 0, 0, #KitCodec.entries(kitName) }
+	local t0 = os.clock()
+	log(string.format("building the %s kit on this client: %d meshes, %d triangles (no published kit)", kitName, #KitCodec.entries(kitName), tris))
 	local handed = false
 	local kitModel: any = nil
 	local yielded = false
+	local sinceHand = 0
 	local function stop(): boolean
 		if published(kitName) then
 			yielded = true
@@ -544,19 +815,53 @@ local function buildOne(kitName: string)
 		return false
 	end
 	if kitName == "kit" then
-		-- (a part whose mesh is still to come waits for it)
+		-- (a part whose mesh is still to come waits for it, and asks for it first)
 		MeshLibrary.coming = function(role: string): boolean
-			return pending[role] == true
+			if pending[role] == true then
+				KitFromData.ask("kit", role)
+				return true
+			end
+			return false
 		end
 	end
-	local kit, report = KitFromData.build(kitName, {
+	local report: any = nil
+	local kit, rep = KitFromData.build(kitName, {
 		stop = stop,
+		healthy = healthy,
+		urgent = function()
+			return nextAsked(kitName)
+		end,
+		budgetFn = function()
+			return KitFromData.BUDGET * (shares[kitName] or 1)
+		end,
+		atOnce = math.max(2, math.floor(KitFromData.AT_ONCE * (share or 1))),
+		kept = kept,
 		onPart = function(name: string, part: any)
 			pending[name] = nil
 			counts[kitName][1] += 1
 			kitModel = part.Parent
+			-- (what's built so far is used as it comes: the world's meshes near the camera, a
+			-- boss's that were asked for, don't wait for the whole tier)
+			sinceHand += 1
+			if sinceHand >= 24 and handed and not published(kitName) then
+				sinceHand = 0
+				if kitName == "world" then
+					pcall(function()
+						require(script.Parent:WaitForChild("WorldKit")).setKit(kitModel)
+					end)
+				end
+				emit(kitName, "progress")
+			elseif kitName == "world" and not handed and kitModel and not published(kitName) then
+				handed = true
+				sinceHand = 0
+				pcall(function()
+					require(script.Parent:WaitForChild("WorldKit")).setKit(kitModel)
+				end)
+			end
 		end,
 		onTier = function(tier: number)
+			local made = counts[kitName][1]
+			log(string.format("%s tier %d done (%s): %d of %d meshes so far, %.1f s", kitName, tier, KitFromData.TIER_NAMES[tier] or "?", made, counts[kitName][3], os.clock() - t0))
 			if kitName == "kit" and not handed and tier >= KitFromData.FIRST_TIER and kitModel and not published(kitName) then
 				handed = true
 				hand("kit", kitModel)
@@ -564,6 +869,7 @@ local function buildOne(kitName: string)
 			emit(kitName, "tier" .. tier)
 		end,
 	})
+	report = rep
 	if kitName == "kit" then
 		MeshLibrary.coming = nil
 	end
@@ -574,6 +880,7 @@ local function buildOne(kitName: string)
 			hand(kitName, nil)
 		end
 		states[kitName] = "published"
+		log("a published " .. kitName .. " kit arrived while building: it's the one used")
 		emit(kitName, "published")
 		return
 	end
@@ -583,14 +890,18 @@ local function buildOne(kitName: string)
 		if handed then
 			hand(kitName, nil)
 		end
-		warn("[BitLeveling] the " .. kitName .. " meshes stay parts: " .. tostring(report.why))
+		warn("[BitLeveling] kit: the " .. kitName .. " meshes stay parts: " .. tostring(report.why))
 		emit(kitName, "failed")
 		return
 	end
 	built[kitName] = kit
+	local how = if report.opaque == true
+		then string.format("%d EditableMeshes let go once their MeshPart was made (opaque content)", report.freed)
+		else string.format("opaque content isn't available here (%s): %d EditableMeshes kept alive, %d triangles", tostring(report.opaqueWhy or "not tried"), report.kept, report.keptTris)
+	log(string.format("the %s kit is ready: %d of %d meshes built (%d triangles, %d shared with an identical twin) in %.1f s; %s", kitName, report.made, report.total, report.tris, report.shared, os.clock() - t0, how))
 	if report.why then
 		reasons[kitName] = report.why
-		warn(string.format("[BitLeveling] %d of %d %s meshes built; the rest stay parts: %s", report.made, report.total, kitName, report.why))
+		warn(string.format("[BitLeveling] kit: %d of %d %s meshes built; the rest stay parts: %s", report.made, report.total, kitName, report.why))
 	end
 	hand(kitName, kit)
 	states[kitName] = "ready"
@@ -602,10 +913,26 @@ local function buildOne(kitName: string)
 			if c.Name == KitFromData.KITS[kitName] and not c:GetAttribute("FromData") and states[kitName] == "ready" then
 				hand(kitName, nil)
 				states[kitName] = "published"
+				log("a published " .. kitName .. " kit arrived: it's the one used now")
 				emit(kitName, "published")
 			end
 		end)
 	end)
+end
+
+KitFromData.TIER_NAMES = { "the body and hair", "clothes, gear and weapons", "creatures and bosses", "the world" }
+
+local function run(kitName: string, share: number?)
+	local ok, err = pcall(buildOne, kitName, share)
+	if not ok then
+		states[kitName] = "failed"
+		reasons[kitName] = tostring(err)
+		pcall(function()
+			require(script.Parent:WaitForChild("MeshLibrary")).coming = nil
+		end)
+		warn("[BitLeveling] kit: the " .. kitName .. " meshes stay parts: " .. tostring(err))
+		emit(kitName, "failed")
+	end
 end
 
 function KitFromData.start()
@@ -613,19 +940,36 @@ function KitFromData.start()
 		return
 	end
 	started = true
+	memBase = memNow()
+	pcall(function()
+		local UIS = game:GetService("UserInputService")
+		if UIS.TouchEnabled and not UIS.KeyboardEnabled then
+			KitFromData.KEEP_TRIS = 110000
+			KitFromData.MEM_GROWTH = 350
+		end
+	end)
+	-- the characters first (the opening and the menus show them); once their clothes and weapons
+	-- are in, the world builds beside the creatures, each at half the pace, so what's near the
+	-- camera in the city (asked for by client/KitDresser) doesn't wait for every monster
 	task.spawn(function()
-		for _, kitName in { "kit", "world" } do
-			local ok, err = pcall(buildOne, kitName)
-			if not ok then
-				states[kitName] = "failed"
-				reasons[kitName] = tostring(err)
-				pcall(function()
-					require(script.Parent:WaitForChild("MeshLibrary")).coming = nil
-				end)
-				warn("[BitLeveling] the " .. kitName .. " meshes stay parts: " .. tostring(err))
-				emit(kitName, "failed")
+		local worldStarted = false
+		local function startWorld()
+			if not worldStarted then
+				worldStarted = true
+				-- (side by side: half the budget each while both build)
+				shares.kit = if states.kit == "building" then 0.5 else 1
+				shares.world = if states.kit == "building" then 0.5 else 1
+				task.spawn(run, "world", shares.world)
 			end
 		end
+		KitFromData.onChange(function(kitName: string, what: string)
+			if kitName == "kit" and (what == "tier2" or what == "tier3" or what == "ready" or what == "failed" or what == "published") then
+				startWorld()
+			end
+		end)
+		run("kit", 1)
+		shares.world = 1
+		startWorld()
 	end)
 end
 
