@@ -72,13 +72,13 @@ local function option(field: string, id: string)
 	return nil
 end
 local PICKS = {
-	{ tab = "clothes", field = "top", id = "hoodie", part = "HoodDown" },
+	{ tab = "clothes", field = "top", id = "hoodie", other = "tee", part = "HoodDown" },
 	{ tab = "clothes", field = "topColor", id = "crimson" },
-	{ tab = "clothes", field = "bottom", id = "cargo" },
+	{ tab = "clothes", field = "bottom", id = "cargo", other = "jeans" },
 	{ tab = "clothes", field = "bottomColor", id = "olive" },
-	{ tab = "clothes", field = "shoes", id = "boots" },
+	{ tab = "clothes", field = "shoes", id = "boots", other = "sneakers" },
 	{ tab = "body", field = "eyes", id = "green" },
-	{ tab = "body", field = "face", id = "grin" },
+	{ tab = "body", field = "face", id = "grin", other = "calm" },
 	{ tab = "body", field = "skin", id = "tan" },
 }
 
@@ -98,6 +98,12 @@ Rig.run(h, function()
 	for _, p in PICKS do
 		h.press("Tab_" .. p.tab)
 		h.wait(0.4)
+		-- (the starter set is small, so the dealt look may wear it already: another piece first)
+		local o = p.other and option(p.field, p.other)
+		if o then
+			h.press(o)
+			h.wait(0.4)
+		end
 		local before = sig(stageRig())
 		local b = option(p.field, p.id)
 		check(b ~= nil, string.format("the %s tab shows %s = %s", p.tab, p.field, p.id))
@@ -148,6 +154,47 @@ Rig.run(h, function()
 		check(has(ch, "HoodDown"), "the city's character wears the hoodie")
 		check(ch:GetAttribute("FaceDrawn") == want.face, string.format("the city's character wears the face picked (%s)", tostring(ch:GetAttribute("FaceDrawn"))))
 	end
+
+	-- UNLOCKS: the starter set is free, the rest is earned or bought, and it is kept in the profile
+	local Unlocks = h.require(h.sharedRoot.Hunter.Unlocks)
+	local owned = data.cosmetics
+	check(type(owned) == "table", "the profile keeps the pieces owned (data.cosmetics)")
+	owned = owned or {}
+	check(Unlocks.owns(owned, "top", "hoodie") and Unlocks.owns(owned, "face", "calm"), "the starter pieces are owned")
+	check(not Unlocks.owns(owned, "top", "puffer"), "a bought piece (the puffer jacket) starts locked")
+	local saved = h.call("r6Save", { look = (function()
+		local l = table.clone(data.r6)
+		l.top = "puffer"
+		return l
+	end)() })
+	check(saved and saved.look and saved.look.top ~= "puffer", "saving a locked piece keeps the old one on (" .. tostring(saved and saved.look and saved.look.top) .. ")")
+	data.glow = 0
+	local poor = h.call("r6Unlock", { field = "top", id = "puffer", pay = "mana" })
+	check(poor and not poor.ok, "buying with no Mana is refused")
+	local rule = Unlocks.rule("top", "puffer")
+	data.glow = (rule.mana or 1) + 2
+	local bought = h.call("r6Unlock", { field = "top", id = "puffer", pay = "mana" })
+	check(bought and bought.ok and data.glow == 2, string.format("buying the puffer jacket spends %s Mana (left %s)", tostring(rule.mana), tostring(data.glow)))
+	check(Unlocks.owns(data.cosmetics, "top", "puffer"), "the puffer jacket is owned after it is bought")
+	local again = h.call("r6Save", { look = (function()
+		local l = table.clone(data.r6)
+		l.top = "puffer"
+		return l
+	end)() })
+	check(again and again.look and again.look.top == "puffer", "the bought piece saves")
+	local round2 = serde.decode("json", serde.encode("json", { c = data.cosmetics }))
+	check(Unlocks.owns(round2.c, "top", "puffer"), "the pieces owned last through a save and load (every life)")
+	-- a rank set unlocks when the life reaches its rank
+	local fresh = {}
+	local _, sets = Unlocks.grant(fresh, { rank = 3, class = "fighter", age = 20 })
+	local letters = {}
+	for _, s in sets do
+		table.insert(letters, s.rank)
+	end
+	table.sort(letters)
+	check(#sets == 3 and fresh[Unlocks.setKey("fighter", "C")] == true and not fresh[Unlocks.setKey("fighter", "B")], "reaching C-rank as a Fighter unlocks the E, D and C sets (" .. table.concat(letters, ",") .. ")")
+	local a = Unlocks.audit()
+	check(a.total > 0 and a.reachable == a.total, string.format("every piece has a way to get it (%d of %d)", a.reachable, a.total))
 	print(string.format("%d passed, %d failed", passes, fails))
 end, nil, 600)
 process.exit(if fails > 0 then 1 else 0)
