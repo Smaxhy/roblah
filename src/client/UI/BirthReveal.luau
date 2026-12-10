@@ -5,8 +5,9 @@
 	Four reels spin and stop, one after another, each with its own sound: your family, your
 	District, your side of the wall, and your talent. Then (a pack with a variety: life.reveal)
 	how this life begins, and THIS WORLD: the three ways its world leans. Then your name, and
-	the Canto card.
-	`life` is the life view (origin, district, side, talent, first, last, year, reveal).
+	the Canto card. (A pack with countries, BitLeveling: the city shows its country under it, and
+	a city picked in the creator's WHERE step lands at once, marked YOU PICKED IT.)
+	`life` is the life view (origin, district, side, talent, first, last, year, reveal, born).
 ]]
 
 local Theme = require(script.Parent.Theme)
@@ -290,7 +291,17 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 		spin(reelRow(2, "BORN INTO"), originPool, origin.name or "?", C.text, "parry", if hunter then nil else oddsText(origin.odds))
 	end
 	if district then
-		spin(reelRow(3, if hunter then "CITY" else "DISTRICT"), districtPool, district.name or district.id or "?", C.text, "clash", nil)
+		-- (a pack with countries: the city and its country; a place picked in the creator
+		-- lands straight away, no spin, as it was your choice. An old life has neither.)
+		local picked = type(life.born) == "table" and life.born.picked == true
+		local countryName = nil
+		for _, c in (ctx.info and ctx.info.city and ctx.info.city.countries) or {} do
+			if c.id == district.country then
+				countryName = c.name
+			end
+		end
+		local under = if countryName then string.upper(countryName) .. (if picked then "  ·  YOU PICKED IT" else "") else nil
+		spin(reelRow(3, if hunter then "CITY" else "DISTRICT"), if picked then {} else districtPool, district.name or district.id or "?", C.text, "clash", under)
 	end
 	if side and hunter then
 		-- (BitLeveling's sides are parts of the city: close to the Association or far from it)

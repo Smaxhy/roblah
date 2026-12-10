@@ -1043,6 +1043,10 @@ function Server.start()
 		end
 		local life, report = sim:newLife(lifeOpts)
 		data.life = life
+		-- (the reveal knows the place was chosen in the creator, not rolled)
+		if picked and life.district == picked then
+			life.bornPicked = true
+		end
 		-- (BitLeveling) what the house hands down: perks, an heirloom (Legacy.luau)
 		if Content.legacy then
 			Content.legacy.onLifeStart(sim, life, data, report)
@@ -1072,6 +1076,8 @@ function Server.start()
 		res.log = tail(life.log, LOG_TAIL)
 		res.meta = metaView(data)
 		res.talent = Progress.talentState(player, session)
+		-- (the birth used this creator's spins up: the next creator starts with none)
+		res.surnames = Surnames.state(data)
 		return res
 	end
 

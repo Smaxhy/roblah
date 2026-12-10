@@ -14,9 +14,14 @@
 	pickers are the CHARACTER creator's own lists (Hunter/Looks: every top, bottom and pair of
 	shoes), and the look you're born in (payload.r6) is the look you walk the city in. It starts
 	as the look you have; RANDOM deals a new face and one basic outfit (Hunter/Wardrobe).
-	You don't pick your family, District or side of the wall: they're rolled when you're
-	born (BirthReveal). Packs that still let you pick (info.creatorPicks) get a "More" button
-	that opens the long creator.
+	BitLeveling (a pack with countries) adds three steps of its own (UI/BirthSteps): WHERE (a
+	country, then a city) first, FAMILY (a slot spin for your family name, from that country's
+	names) second, and TALENT (a spin that shows the talent you were dealt) last. BE BORN stays
+	locked, and says what's left, until both spins are done; RANDOM NAME on the stage deals a
+	first name from the picked country.
+	Other packs: you don't pick your family, District or side of the wall: they're rolled when
+	you're born (BirthReveal). Packs that still let you pick (info.creatorPicks) get a "More"
+	button that opens the long creator.
 ]]
 
 local Theme = require(script.Parent.Theme)
@@ -30,6 +35,8 @@ local Lobby = require(script.Parent.Lobby)
 local HunterUi = require(script.Parent.HunterUi)
 local Tip = require(script.Parent.Tip)
 local RigView = require(script.Parent.RigView)
+local BirthSteps = require(script.Parent.BirthSteps)
+local Alerts = require(script.Parent.Alerts)
 
 local Avatar = AvatarView.Avatar
 
@@ -63,13 +70,20 @@ local TABS = {
 -- the Hunter style's steps: one thing each, numbered across the top
 -- (r6: the R6 look's fields, Hunter/Looks, when the stage is the R6 rig; categories: the old
 -- figure's, otherwise; r6Also: the old look's categories that still show, after the R6 fields)
+-- (where, family, talent: UI/BirthSteps, a pack with countries; the others hide them)
 local HUNTER_TABS = {
+	{ id = "where", name = "Where", birth = true },
+	{ id = "family", name = "Family", birth = true },
 	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "build", "hair", "hairDye", "eyes", "face" } },
 	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
 	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves", "back", "marks" }, r6Also = { "frame" } },
 	{ id = "when", name = "When" },
 	{ id = "sins", name = "Class" },
+	{ id = "talent", name = "Talent", birth = true },
 }
+-- (a step this narrow or less: the step bar scrolls sideways instead, a phone's eight steps)
+local STEP_MIN = 70
+local AMBER = Color3.fromRGB(240, 170, 70)
 local function tabList()
 	return if Theme.isHunter() then HUNTER_TABS else TABS
 end
@@ -236,6 +250,29 @@ function QuickStart.new(ctx, parent: Instance)
 	local wide = false
 	local fillOptions -- forward
 	local showFigureLater -- forward
+	local paintBorn -- forward: the footer and the step bar say what's left
+	local openStep -- forward
+	local stepScroll = false -- (the step bar scrolls sideways: too narrow for every step)
+	local stepHint: any = nil
+	-- (BitLeveling) the WHERE, FAMILY and TALENT steps
+	local birth = BirthSteps.new(ctx, {
+		sfx = sfx,
+		changed = function()
+			if paintBorn then
+				paintBorn()
+			end
+		end,
+		refill = function(id: string)
+			if tab == id and frame.Visible then
+				fillOptions()
+			end
+		end,
+		goTo = function(id: string)
+			if openStep then
+				openStep(id)
+			end
+		end,
+	})
 
 	local function meta()
 		return ctx.state.meta or {}
@@ -469,17 +506,19 @@ function QuickStart.new(ctx, parent: Instance)
 				end
 			end,
 		}).Parent = stage
-		-- the name, written on the stage
+		-- the name, written on the stage (BitLeveling: RANDOM NAME beside it deals one from the
+		-- country you picked)
+		local dice = birth.on()
 		local box: any = new("TextBox", {
 			Name = "FirstName",
 			BackgroundColor3 = C.panel,
 			BackgroundTransparency = 0.15,
 			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0.5, 1),
-			Position = UDim2.new(0.5, 0, 1, -8),
-			Size = UDim2.new(1, -16, 0, 34),
+			AnchorPoint = Vector2.new(0, 1),
+			Position = UDim2.new(0, 8, 1, -8),
+			Size = UDim2.new(1, if dice then -132 else -16, 0, 34),
 			Text = typed,
-			PlaceholderText = "Name (blank for a random one)",
+			PlaceholderText = if dice then "Your first name" else "Name (blank for a random one)",
 			PlaceholderColor3 = C.faint,
 			ClearTextOnFocus = false,
 			FontFace = F.display,
@@ -493,6 +532,25 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 			typed = box.Text
 		end)
+		if dice then
+			Kit.button({
+				name = "RandomName",
+				text = "Random name",
+				style = "secondary",
+				size = UDim2.new(0, 112, 0, 34),
+				position = UDim2.new(1, -8, 1, -8),
+				anchor = Vector2.new(1, 1),
+				textSize = 12,
+				onClick = function()
+					local n = birth.randomFirst()
+					if n then
+						typed = n
+						box.Text = n
+						sfx("reroll")
+					end
+				end,
+			}).Parent = stage
+		end
 	end
 
 	-- ── the tabs ────────────────────────────────────────────────────────────
@@ -501,7 +559,9 @@ function QuickStart.new(ctx, parent: Instance)
 		local cos = cosmetics()
 		for _, t in tabList() do
 			local show = false
-			if t.id == "looks" then
+			if t.birth then
+				show = birth.shown(t.id)
+			elseif t.id == "looks" then
 				show = cos ~= nil and cos.identities ~= nil and #cos.identities > 0 and not Theme.isHunter()
 			elseif t.wholeOutfits and Theme.isHunter() then
 				show = false -- (BitLeveling: no whole outfits in one tap)
@@ -534,11 +594,22 @@ function QuickStart.new(ctx, parent: Instance)
 			local on = id == tab
 			b.button.TextColor3 = if on then C.text else C.faint
 			if b.word then
+				-- (a spin step that's done shows a tick; one still to do, an amber dot)
+				local done = birth.done(id)
 				b.word.TextColor3 = if on then C.text else C.sub
-				b.num.BackgroundColor3 = if on then C.accentHi else C.panelLo
-				b.num.TextColor3 = if on then C.onAccent else C.sub
+				b.num.Text = if done == true then "✓" else tostring(b.index or "")
+				b.num.BackgroundColor3 = if on then C.accentHi elseif done == true then C.good:Lerp(C.panelLo, 0.55) else C.panelLo
+				b.num.TextColor3 = if on then C.onAccent elseif done == true then C.good else C.sub
+				if b.dot then
+					b.dot.Visible = done == false
+				end
 			end
 			Kit.tween(b.bar, 0.2, { Size = UDim2.new(if on then 1 else 0, 0, 0, 3) }, Enum.EasingStyle.Quart)
+		end
+		-- (a step bar that scrolls: the step you're on in view)
+		local cur = tabButtons[tab]
+		if stepScroll and cur then
+			Kit.showInRow(tabsBar, cur.button)
 		end
 	end
 
@@ -547,6 +618,18 @@ function QuickStart.new(ctx, parent: Instance)
 		tabButtons = {}
 		local steps = visibleTabs()
 		local hunter = Theme.isHunter()
+		-- (the Hunter style's steps share the row; too many for it, as on a phone with all
+		-- eight, and the row scrolls sideways, each step at a width its word fits)
+		local rowW = panel.AbsoluteSize.X - 28
+		local chooserW = if wide then rowW * 0.58 - 10 else rowW
+		stepScroll = hunter and #steps > 0 and chooserW > 1 and chooserW / #steps < STEP_MIN
+		if hunter then
+			tabsBar.CanvasSize = if stepScroll then UDim2.fromOffset(#steps * STEP_MIN + (#steps - 1) * 4, 0) else UDim2.new(0, 0, 0, 0)
+			tabsBar.CanvasPosition = Vector2.new(0, 0)
+			if stepScroll and not stepHint then
+				stepHint = Kit.rowHint(tabsBar, C.panel)
+			end
+		end
 		for i, t in steps do
 			local b = new("TextButton", {
 				Name = "Tab_" .. t.id,
@@ -570,13 +653,13 @@ function QuickStart.new(ctx, parent: Instance)
 				Size = UDim2.new(0, 0, 0, 3),
 				Parent = b,
 			})
-			tabButtons[t.id] = { button = b, bar = bar }
+			tabButtons[t.id] = { button = b, bar = bar, index = i }
 			if hunter then
 				-- (a step: its number on a dot, the word under it; the steps share the row)
 				local word = b.Text
 				b.Text = ""
 				b.AutomaticSize = Enum.AutomaticSize.None
-				b.Size = UDim2.new(1 / #steps, -4, 1, 0)
+				b.Size = if stepScroll then UDim2.new(0, STEP_MIN, 1, 0) else UDim2.new(1 / #steps, -4, 1, 0)
 				local pad = b:FindFirstChildOfClass("UIPadding")
 				if pad then
 					pad:Destroy()
@@ -603,6 +686,19 @@ function QuickStart.new(ctx, parent: Instance)
 				})
 				tabButtons[t.id].num = num
 				tabButtons[t.id].word = label
+				if t.id == "family" or t.id == "talent" then
+					-- (a spin still to do: an amber dot on its number)
+					tabButtons[t.id].dot = new("Frame", {
+						Name = "ToDo",
+						BackgroundColor3 = AMBER,
+						BorderSizePixel = 0,
+						Position = UDim2.new(0.5, 7, 0, 0),
+						Size = UDim2.fromOffset(9, 9),
+						Visible = false,
+						ZIndex = 3,
+						Parent = b,
+					}, { Kit.round() })
+				end
 			end
 			Motion.attach(b, { hover = 1.04, press = 0.94 })
 			b.Activated:Connect(function()
@@ -1202,7 +1298,8 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 			paint()
 		end
-		if ctx.state.talent then
+		-- (BitLeveling: the talent has a step of its own, TALENT, after this one)
+		if ctx.state.talent and not birth.shown("talent") then
 			order += 1
 			heading("Your talent", order)
 			order += 1
@@ -1287,7 +1384,9 @@ function QuickStart.new(ctx, parent: Instance)
 		talentCard = nil
 		ensureLook()
 		ensureR6()
-		if tab == "looks" then
+		if tab == "where" or tab == "family" or tab == "talent" then
+			talentCard = birth.fill(tab, options, wide)
+		elseif tab == "looks" then
 			fillLooks()
 		elseif tab == "when" then
 			fillWhen()
@@ -1315,6 +1414,23 @@ function QuickStart.new(ctx, parent: Instance)
 		if not talentChip then
 			return
 		end
+		-- (BitLeveling, before both spins: what's still to do, ticked off as it's done)
+		local fam, tal = birth.done("family"), birth.done("talent")
+		if fam == false or tal == false then
+			local function line(ok: boolean, word: string): string
+				return Format.color(if ok then "✓ " else "• ", if ok then C.good else AMBER) .. Format.color(word, if ok then C.sub else C.text)
+			end
+			local parts = {}
+			if fam ~= nil then
+				table.insert(parts, line(fam == true, "FAMILY NAME"))
+			end
+			if tal ~= nil then
+				table.insert(parts, line(tal == true, "TALENT"))
+			end
+			talentChip.Text = table.concat(parts, "\n")
+			talentChip.Visible = true
+			return
+		end
 		local t = ctx.state.talent and ctx.state.talent.talent
 		if t then
 			local color = if t.color then Theme.rgb(t.color) else C.accentHi
@@ -1331,7 +1447,31 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 	end
 
+	-- open a step (BE BORN sends you to the spin it's waiting for; NEXT buttons)
+	function openStep(id: string)
+		if not tabButtons[id] then
+			return
+		end
+		if tab ~= id then
+			tab = id
+			sfx("tab")
+		end
+		paintTabs()
+		fillOptions()
+	end
+
 	local function begin()
+		-- (BitLeveling) both spins first: BE BORN says which, and takes you there
+		local missing = birth.missing()
+		if missing then
+			Motion.sound("deny")
+			Alerts.push(if missing == "family" then "Spin your family name first." else "Spin your talent first.", { level = "warning", title = "NOT YET", key = "creator-spins" })
+			if bornBtn then
+				Kit.shake(bornBtn, 5, 0.25)
+			end
+			openStep(missing)
+			return
+		end
 		local choices = { traits = {}, style = nil, alloc = nil, era = eraPick }
 		if not (ctx.info and ctx.info.rollEra) and eraPick == nil then
 			for _, e in (ctx.info and ctx.info.eras) or {} do
@@ -1369,7 +1509,12 @@ function QuickStart.new(ctx, parent: Instance)
 		if ctx.state.together then
 			ctx.actions.togetherReady(origin, typed, nil, look, choices)
 		else
-			ctx.actions.newLife(origin, typed, nil, look, choices)
+			-- (BitLeveling) the place picked in WHERE; the server checks the spins were done
+			local district = birth.district()
+			if birth.on() then
+				choices.spins = true
+			end
+			ctx.actions.newLife(origin, typed, district, look, choices)
 		end
 	end
 
@@ -1392,25 +1537,66 @@ function QuickStart.new(ctx, parent: Instance)
 		})
 		Motion.attach(talentChip, { hover = 1.02, press = 0.97 })
 		talentChip.Activated:Connect(function()
-			if tab ~= "sins" and tabButtons.sins then
-				tab = "sins"
-				sfx("tab")
-				paintTabs()
-				fillOptions()
+			-- (the spin still to do, else the talent's own step, else the class step)
+			local go = birth.missing() or (if tabButtons.talent then "talent" else "sins")
+			if tab ~= go and tabButtons[go] then
+				openStep(go)
 			end
 		end)
 		paintTalent()
+		-- BE BORN, locked until both spins are done: it says what's left, and a press takes you
+		-- there
+		local missing = birth.missing()
+		local label = if ctx.state.together then "I'm ready" else "Be born"
 		bornBtn = Kit.button({
 			name = "BeBorn",
-			text = if ctx.state.together then "I'm ready" else "Be born",
-			style = "primary",
+			text = if missing then "" else label,
+			style = if missing then "secondary" else "primary",
 			size = UDim2.new(0.5, -4, 1, 0),
 			position = UDim2.new(1, 0, 0, 0),
 			anchor = Vector2.new(1, 0),
 			textSize = 20,
 			onClick = begin,
 		})
+		bornBtn:SetAttribute("Locked", missing ~= nil)
+		if missing then
+			bornBtn:SetAttribute("UiSound", "none")
+			local lock = Emblem.make("misc.lock", 14, C.sub)
+			lock.AnchorPoint = Vector2.new(0, 0.5)
+			lock.Position = UDim2.new(0, 10, 0, 15)
+			lock.Parent = bornBtn
+			new("TextLabel", {
+				Name = "Label",
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(0, 4),
+				Size = UDim2.new(1, 0, 0, 22),
+				Text = string.upper(label),
+				FontFace = F.display,
+				TextSize = 18,
+				TextColor3 = C.sub,
+				Parent = bornBtn,
+			})
+			new("TextLabel", {
+				Name = "Why",
+				BackgroundTransparency = 1,
+				Position = UDim2.fromOffset(4, 27),
+				Size = UDim2.new(1, -8, 0, 15),
+				Text = if missing == "family" then "Spin your family name" else "Spin your talent",
+				FontFace = F.uiBold,
+				TextSize = 12,
+				TextColor3 = AMBER,
+				Parent = bornBtn,
+			})
+		end
 		bornBtn.Parent = footer
+	end
+	-- (a spin landed, the place changed: the footer and the step bar again)
+	function paintBorn()
+		if not frame.Visible and not footer:FindFirstChild("BeBorn") then
+			return
+		end
+		buildFooter()
+		paintTabs()
 	end
 
 	-- ── the header ──────────────────────────────────────────────────────────
@@ -1488,9 +1674,22 @@ function QuickStart.new(ctx, parent: Instance)
 	end
 	panel:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		local before = wide
+		local scrolled = stepScroll
 		arrange()
 		if before ~= wide and frame.Visible then
 			fillOptions()
+		end
+		-- (the step bar: shared out or scrolling, for the new width)
+		if frame.Visible and Theme.isHunter() then
+			local rowW = panel.AbsoluteSize.X - 28
+			local chooserW = if wide then rowW * 0.58 - 10 else rowW
+			local n = 0
+			for _ in tabButtons do
+				n += 1
+			end
+			if n > 0 and chooserW > 1 and (chooserW / n < STEP_MIN) ~= scrolled then
+				buildTabs()
+			end
 		end
 	end)
 
@@ -1524,7 +1723,8 @@ function QuickStart.new(ctx, parent: Instance)
 			r6Touched = false
 			r6Asked = false
 			typed = ""
-			if not tabButtons[tab] then
+			-- (BitLeveling: a new life starts at the first step, WHERE)
+			if not tabButtons[tab] or birth.on() then
 				tab = "looks"
 			end
 			render()
@@ -1533,7 +1733,11 @@ function QuickStart.new(ctx, parent: Instance)
 			if talentCard then
 				talentCard.refresh()
 			end
-			paintTalent()
+			if birth.on() then
+				paintBorn()
+			else
+				paintTalent()
+			end
 		end,
 		openTab = function(id: string)
 			tab = id

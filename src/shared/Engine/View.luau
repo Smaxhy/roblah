@@ -73,7 +73,12 @@ function View.view(self: any, life: any): any
 			name = district.name or life.district,
 			number = district.number or 0,
 			corp = district.corp,
+			-- (a pack with countries) the country and city it's in
+			country = district.country,
+			city = district.city,
 		},
+		-- (a pack with countries) where this life was born, and whether the creator picked it
+		born = if life.bornDistrict then { district = life.bornDistrict, country = life.bornCountry, picked = life.bornPicked == true } else nil,
 		side = { id = life.side, name = side.name or life.side, short = side.short or life.side, rich = life.side == pack.sides.order[1] },
 		zone = self:zoneLabel(life),
 		livingCost = self:livingCost(life),

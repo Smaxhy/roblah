@@ -685,7 +685,9 @@ function Kit.chevron(parent: Instance?, size: number, color: Color3, dir: string
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.new(0.5, 0, 0.5, sign * math.floor(len * 0.36)),
 			Size = UDim2.fromOffset(len, thick),
-			Rotation = sign * 45,
+			-- (Rotation turns clockwise: the upper bar leans down to the right, the lower bar up,
+			-- so the two meet at the right, ">" for "right")
+			Rotation = -sign * 45,
 			ZIndex = z or 3,
 			Parent = inner,
 		}, { Kit.new("UICorner", { CornerRadius = UDim.new(1, 0) }) })

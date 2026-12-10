@@ -607,6 +607,20 @@ local STATES = {
 		end,
 	},
 	{
+		name = "creator-where",
+		note = "The creator's WHERE step (BitLeveling): a country (Japan picked), then a city, each with its Gates, its news and its guilds.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_where"), "no WHERE step")
+			h.wait(0.4)
+			h.assert(h.press("Country_japan"), "no Japan card")
+			h.wait(0.4)
+			h.assert(h.press("City_osaka"), "no Osaka card after picking Japan")
+			h.wait(0.6)
+			h.quiet()
+		end,
+	},
+	{
 		name = "creator-when",
 		note = "The creator's WHEN tab: the era you're born into (born under the Gates is picked).",
 		run = function(h)
@@ -641,10 +655,69 @@ local STATES = {
 		end,
 	},
 	{
+		name = "creator-locked",
+		note = "BE BORN before the spins (BitLeveling): back home to Seoul, BE BORN is locked and says what's left; pressing it opens FAMILY with a warning.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_where"), "no WHERE step")
+			h.wait(0.3)
+			h.press("Country_korea")
+			h.wait(0.3)
+			h.press("City_seoul_gangnam")
+			h.wait(0.3)
+			local born = h.find("BeBorn")
+			h.assert(born ~= nil and h.realOf[born]:GetAttribute("Locked") == true, "BE BORN isn't locked before the spins")
+			h.assert(h.findText("Spin your family name") ~= nil, "BE BORN doesn't say to spin the family name")
+			h.press("BeBorn")
+			h.wait(0.6)
+			h.assert(h.has("FamilySlot"), "a locked BE BORN didn't open the FAMILY step")
+			h.quiet()
+		end,
+	},
+	{
+		name = "creator-family",
+		note = "The creator's FAMILY step (BitLeveling): the slot spins through Korea's names and lands on one, in its tier's colour.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("FamilySpin"), "no family SPIN")
+			h.wait(3.2)
+			h.assert(h.has("FamilyResult"), "the family spin didn't land")
+			h.quiet()
+		end,
+	},
+	{
+		name = "creator-talent",
+		note = "The creator's TALENT step (BitLeveling): the spin lands on the talent this life was dealt, then its card and rerolls.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.assert(h.press("Tab_talent"), "no TALENT step")
+			h.wait(0.4)
+			h.assert(h.press("TalentSpin"), "no talent SPIN")
+			h.wait(2.9)
+			h.assert(h.state.talent and h.state.talent.spun == true, "the talent wasn't spun")
+			h.quiet()
+		end,
+	},
+	{
 		name = "birth",
 		note = "Born: the reveal (family, city, talent, the name).",
 		settle = 0,
 		run = function(h)
+			-- (BitLeveling: both spins come first; a run that skipped their states does them here)
+			local sn = h.state.surnames
+			local spun = sn and sn.birth and sn.birth.spins and next(sn.birth.spins) ~= nil
+			if h.has("Tab_family") and not spun then
+				h.press("Tab_family")
+				h.wait(0.3)
+				h.press("FamilySpin")
+				h.wait(3)
+			end
+			if h.has("Tab_talent") and not (h.state.talent and h.state.talent.spun) then
+				h.press("Tab_talent")
+				h.wait(0.3)
+				h.press("TalentSpin")
+				h.wait(4.5)
+			end
 			h.assert(h.press("BeBorn"), "no BE BORN")
 			for _ = 1, 12 do
 				if not h.has("Cutscene") then

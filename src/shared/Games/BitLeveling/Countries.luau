@@ -12,9 +12,11 @@
 	and Gates are canon's kind of thing; every name below is an ordinary name of the country, and
 	none is a canon person's (no Jinwoo, Haein, Thomas, Christopher, Siddharth, Zhigang, Yuri...).
 
-	A country: { id, name, short, adj, flag = { {r,g,b} x3 }, flagDir = "h" | "v", line,
+	A country: { id, name, short, adj, flag = { {r,g,b} x3 }, flagDir = "h" | "v", dot?, line,
 	  first = { m = { ... }, f = { ... } }, last = { ... } }
 	  flag      three stripes in the country's colours (the WHERE cards draw them)
+  dot       a disc over them: { colors = { {r,g,b}, ... } (two: top and bottom halves), x, y,
+            size } (x, y: its centre, 0..1; size: a share of the flag's height)
 	  line      a short line for the WHERE card (simple words: young players read it)
 	  first     first names (m and f: a mother and a father are named from their own list)
 	  last      family names of the people around you (your own family's comes from the spin)
@@ -29,7 +31,7 @@ local W, R, B = { 245, 245, 245 }, { 205, 46, 58 }, { 0, 71, 160 }
 Countries.byId = {
 	korea = {
 		name = "South Korea", short = "Korea", adj = "Korean",
-		flag = { W, R, B }, flagDir = "h",
+		flag = { W, W, W }, flagDir = "h", dot = { colors = { R, B }, x = 0.5, y = 0.5, size = 0.6 },
 		line = "Where the story happens. Lots of Gates and famous guilds.",
 		first = {
 			m = { "Minjun", "Seojun", "Doyun", "Jiho", "Hajun", "Eunwoo", "Siwoo", "Junseo", "Taeyang", "Hyunwoo", "Dongha", "Jaewon", "Sungmin", "Kyungho", "Yejun", "Geonwoo" },
@@ -39,7 +41,7 @@ Countries.byId = {
 	},
 	japan = {
 		name = "Japan", short = "Japan", adj = "Japanese",
-		flag = { W, { 188, 0, 45 }, W }, flagDir = "h",
+		flag = { W, W, W }, flagDir = "h", dot = { colors = { { 188, 0, 45 } }, x = 0.5, y = 0.5, size = 0.6 },
 		line = "Huge cities, old temples, and proud guilds.",
 		first = {
 			m = { "Haruto", "Ren", "Sota", "Kaito", "Yuto", "Daisuke", "Kenta", "Shun", "Takumi", "Riku", "Hayato", "Kosuke", "Yuma", "Itsuki" },
@@ -49,7 +51,7 @@ Countries.byId = {
 	},
 	china = {
 		name = "China", short = "China", adj = "Chinese",
-		flag = { { 222, 41, 16 }, { 255, 222, 0 }, { 222, 41, 16 } }, flagDir = "h",
+		flag = { { 222, 41, 16 }, { 222, 41, 16 }, { 222, 41, 16 } }, flagDir = "h", dot = { colors = { { 255, 222, 0 } }, x = 0.24, y = 0.32, size = 0.38 },
 		line = "Giant cities. Hunters there work for the state.",
 		first = {
 			m = { "Hao", "Jun", "Yifan", "Rui", "Bo", "Tao", "Kai", "Peng", "Lei", "Zhen", "Wei", "Haoran", "Zihan", "Jie" },
@@ -69,7 +71,7 @@ Countries.byId = {
 	},
 	india = {
 		name = "India", short = "India", adj = "Indian",
-		flag = { { 255, 153, 51 }, W, { 19, 136, 8 } }, flagDir = "h",
+		flag = { { 255, 153, 51 }, W, { 19, 136, 8 } }, flagDir = "h", dot = { colors = { { 0, 0, 128 } }, x = 0.5, y = 0.5, size = 0.26 },
 		line = "Busy, crowded cities. A Gate is never far from people.",
 		first = {
 			m = { "Arjun", "Rohan", "Vikram", "Kabir", "Nikhil", "Dev", "Aditya", "Ravi", "Sameer", "Anil", "Vivek", "Rahul", "Imran", "Kiran" },
@@ -119,7 +121,7 @@ Countries.byId = {
 	},
 	brazil = {
 		name = "Brazil", short = "Brazil", adj = "Brazilian",
-		flag = { { 0, 156, 59 }, { 255, 223, 0 }, { 0, 39, 118 } }, flagDir = "h",
+		flag = { { 0, 156, 59 }, { 0, 156, 59 }, { 0, 156, 59 } }, flagDir = "h", dot = { colors = { { 255, 223, 0 }, { 0, 39, 118 } }, x = 0.5, y = 0.5, size = 0.62 },
 		line = "Big cities, beaches, and loud, happy guilds.",
 		first = {
 			m = { "Joao", "Pedro", "Lucas", "Gabriel", "Mateus", "Rafael", "Thiago", "Bruno", "Caio", "Davi", "Enzo", "Gustavo", "Vinicius", "Felipe" },
@@ -129,7 +131,7 @@ Countries.byId = {
 	},
 	canada = {
 		name = "Canada", short = "Canada", adj = "Canadian",
-		flag = { { 216, 6, 33 }, W, { 216, 6, 33 } }, flagDir = "v",
+		flag = { { 216, 6, 33 }, W, { 216, 6, 33 } }, flagDir = "v", dot = { colors = { { 216, 6, 33 } }, x = 0.5, y = 0.5, size = 0.4 },
 		line = "Big forests, long winters, and friendly guilds.",
 		first = {
 			m = { "Liam", "Noah", "Ethan", "Logan", "Owen", "Nathan", "Mathieu", "Olivier", "Tyler", "Jacob", "Benjamin", "Samuel", "Xavier", "Felix" },
@@ -187,7 +189,9 @@ function Countries.view(): { any }
 	local out = {}
 	for _, id in Countries.order do
 		local c = Countries.byId[id]
-		table.insert(out, { id = id, name = c.name, short = c.short, adj = c.adj, flag = c.flag, flagDir = c.flagDir, line = c.line })
+		-- (first: the creator's random-name button; last: the names it flickers through before
+		-- the family spin lands)
+		table.insert(out, { id = id, name = c.name, short = c.short, adj = c.adj, flag = c.flag, flagDir = c.flagDir, dot = c.dot, line = c.line, first = c.first, last = c.last })
 	end
 	return out
 end

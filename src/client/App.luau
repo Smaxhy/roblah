@@ -1270,6 +1270,11 @@ function App.start()
 		if res.talent then
 			state.talent = res.talent
 		end
+		-- (a birth: the family name it carries, and the creator's spins used up)
+		if res.surnames then
+			state.surnames = res.surnames
+			side:setSurnames(state.surnames)
+		end
 		if res.crew ~= nil then
 			state.crew = res.crew or nil
 			hud:setCrewAge(state.crew and state.crew.age)
