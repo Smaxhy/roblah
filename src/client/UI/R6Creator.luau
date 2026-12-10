@@ -1,6 +1,12 @@
 --[[
-	THE R6 CREATOR (BitLeveling): your character for walking the live city, built on the real
-	R6 rig (Hunter/R6Rig.luau).
+	THE WARDROBE (BitLeveling): your one character (the life screens, the menus and the live city
+	all draw it), built on the real R6 rig (Hunter/R6Rig.luau) as everywhere else
+	(Hunter/OneLook: your rank, class, weapon, charm and what you wear on top of the look).
+	What you own and what's locked (Hunter/Unlocks): every piece shows; a locked one has a lock,
+	how to get it (a rank, an age, a job, a Journal quest) or its price, and picking it tries it
+	on. BUY pays Mana (or the life's won) and it's yours in every life. RANK SETS shows each
+	class's six sets, E to S, yours and still to earn, each one to try on. A locked piece tried on
+	comes off when you save.
 
 	Left, a lit stage: the rig on a glowing dais before a curved backdrop, turning slowly; drag
 	to turn it, scroll or pinch to zoom, BODY / FACE to frame it. Along its top: RANK E..S
@@ -23,7 +29,8 @@
 		                                        (a class) the accessories made for it
 		Creator.close()
 		Creator.onSaved = fn(look)               -- the app: a look was saved (its screens redraw you)
-	Server calls (unchanged): r6Get -> { look, rank, class? }, r6Save { look }, r6Hair { id }.
+	Server calls: r6Get -> { look, rank, class?, gear, worn, owned, mana, won }, r6Save { look },
+	r6Unlock { field, id | acc, pay = "mana" | "won" }, r6Hair { id }.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -106,7 +113,7 @@ local SWATCH_LISTS = { SKIN = true, PALETTE = true, EYES = true, HAIR_DYES = tru
 local TOP_GROUPS = { "Everyday", "Coats", "Uniforms", "Robes", "Combat", "Traditional" }
 -- fields the creator never offers: the gear tier ("my class's gear at my rank") is a whole set
 -- in one pick
-local NOT_OFFERED = { gear = true }
+local NOT_OFFERED = { gear = true, weapon = true }
 
 function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, opts: any?)
 	Creator.close()
@@ -122,6 +129,19 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		Wardrobe = nil
 	end
 	local hairCache = ReplicatedStorage:WaitForChild("HunterHairCache", 5)
+	-- (what's owned, and the options every place builds your character with)
+	local okU, Unlocks = pcall(function()
+		return require(Shared:WaitForChild("Hunter"):WaitForChild("Unlocks", 5) :: any)
+	end)
+	if not okU then
+		Unlocks = nil
+	end
+	local okO, OneLook = pcall(function()
+		return require(Shared:WaitForChild("Hunter"):WaitForChild("OneLook", 5) :: any)
+	end)
+	if not okO then
+		OneLook = nil
+	end
 
 	-- the tabs: Looks.TABS without its Presets, and no field that wears a whole set
 	local TABS = {}
@@ -136,13 +156,24 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			table.insert(TABS, { id = t.id, name = t.name, accessories = t.accessories, fields = fields })
 		end
 	end
+	-- (and the rank sets: each class's six, yours and still to earn)
+	table.insert(TABS, 1, { id = "sets", name = "Rank Sets", sets = true, fields = {} })
 
 	-- ── state ──
 	local look = Looks.clean(nil)
 	local savedLook = look
 	local history: { any } = {}
 	local myRank, myClass = 0, nil
-	local currentTab = TABS[1]
+	local myGear, myWorn = nil, nil
+	local owned: any = {}
+	local mana, won = 0, nil
+	local function locked(field: string, id: any): boolean
+		return Unlocks ~= nil and not Unlocks.owns(owned, field, id)
+	end
+	local function accLocked(id: string): boolean
+		return Unlocks ~= nil and not Unlocks.ownsAcc(owned, id)
+	end
+	local currentTab = TABS[2]
 	for _, t in TABS do
 		if t.id == opts.tab then
 			currentTab = t
@@ -174,14 +205,16 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	stroke(frame, ACCENT, 0.35, 1.5)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 205)) }, frame)
 	open = frame
-	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "HUNTER CREATOR", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 200, 255), FontFace = F.display, TextSize = if narrow then 18 else 28 }, frame)
+	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "WARDROBE", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 200, 255), FontFace = F.display, TextSize = if narrow then 18 else 28 }, frame)
 	if not narrow then
-		make("TextLabel", { Position = UDim2.fromOffset(18, 42), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "Your look in the live city. Your rank is never chosen here: it's what you awaken at.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
+		make("TextLabel", { Position = UDim2.fromOffset(18, 42), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "One look everywhere: your life, the menus and the city. Locked pieces show how to get them.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
 	end
 	local rankChip = make("TextLabel", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 8 else 16), Size = UDim2.fromOffset(0, if narrow then 24 else 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = CARD, Text = "UNAWAKENED", TextColor3 = C.text, FontFace = F.display, TextSize = if narrow then 11 else 15 }, frame)
 	pad(rankChip, if narrow then 10 else 14, 0)
 	corner(rankChip, 100)
 	stroke(rankChip, ACCENT, 0.5)
+	-- your Mana (what BUY pays with)
+	local manaChip = make("TextLabel", { Name = "Mana", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -M, 0, if narrow then 36 else 50), Size = UDim2.fromOffset(0, if narrow then 18 else 20), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = Color3.fromRGB(150, 200, 255), FontFace = F.display, TextSize = if narrow then 11 else 13 }, frame)
 
 	-- ── the stage ──
 	local LEFT = 0.5
@@ -401,7 +434,11 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			rig = nil
 		end
 		local rank = previewRank or myRank
-		local ok, m = pcall(R6Rig.build, look, { name = "Preview", hair = hairFor(look.hair), rank = rank, class = myClass or stageClass() })
+		-- (built as your life and the city build you: Hunter/OneLook; a rank chip previews one)
+		local bo: any = if OneLook then OneLook.opts({ r6 = look, rank = rank, class = myClass or stageClass(), gear = myGear, worn = myWorn }) else { rank = rank, class = myClass or stageClass() }
+		bo.name = "Preview"
+		bo.hair = hairFor(look.hair)
+		local ok, m = pcall(R6Rig.build, look, bo)
 		if ok and m then
 			-- (the root holds still; the rest stays free for the idle animation)
 			for _, d in m:GetDescendants() do
@@ -476,6 +513,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 
 	local status: TextLabel
 	local renderTab: () -> ()
+	local renderSets: () -> () = function() end
+	local lastPick: any = nil
+	local buyBar: () -> () = function() end
 	local renderTabs: () -> ()
 	local function snapshot(): any
 		local s = table.clone(look)
@@ -506,7 +546,20 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		remember()
 		local new = snapshot()
 		new[field] = value
+		if field == "accessories" then
+			-- (the accessory just put on, if any: BUY's)
+			local added = nil
+			for _, id in value or {} do
+				if not table.find(look.accessories or {}, id) then
+					added = id
+				end
+			end
+			lastPick = if added then { acc = added } else nil
+		else
+			lastPick = { field = field, id = value }
+		end
 		setLook(new)
+		buyBar()
 	end
 	-- RANDOM: a new face and body (Looks.random), in a basic outfit (Hunter/Wardrobe) for your class,
 	-- or any class or a civilian's before you awaken
@@ -531,6 +584,10 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			end
 		end
 		r.gear = "none"
+		if Unlocks then
+			-- (only what you own: RANDOM never puts on a locked piece)
+			r = Unlocks.restrict(r, owned)
+		end
 		setLook(r)
 	end
 
@@ -579,10 +636,27 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	local function option(parent: Instance, i: number, o: any, field: string)
 		local on = look[field] == o.id
-		local b = make("TextButton", { LayoutOrder = i, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = "", AutoButtonColor = true }, parent)
+		local shut = locked(field, o.id)
+		local b = make("TextButton", { Name = "Option", LayoutOrder = i, BackgroundColor3 = if on then ACCENT_DEEP else CARD, Text = "", AutoButtonColor = true }, parent)
+		b:SetAttribute("Field", field)
+		b:SetAttribute("Option", tostring(o.id))
+		b:SetAttribute("Locked", shut)
 		corner(b, 6)
-		stroke(b, if on then Color3.new(1, 1, 1) else ACCENT, if on then 0.1 else 0.85)
-		make("TextLabel", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Text = o.name, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LineHeight = 1.1, TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = if on then F.uiBold else F.ui, TextSize = 13 }, b)
+		stroke(b, if on then Color3.new(1, 1, 1) else (if shut then GOLDISH else ACCENT), if on then 0.1 else 0.85)
+		if shut then
+			-- (locked: the name, and under it a lock and the short way to get it; a long name
+			-- gives a point or two of size; the whole way shows when it is tried on)
+			local name = make("TextLabel", { Position = UDim2.fromOffset(12, 3), Size = UDim2.new(1, -16, 0, 17), BackgroundTransparency = 1, Text = o.name, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextColor3 = if on then Color3.new(1, 1, 1) else C.sub, FontFace = if on then F.uiBold else F.ui, TextSize = 13 }, b)
+			make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 11 }, name)
+			local lockIcon = make("Frame", { Name = "Lock", Position = UDim2.fromOffset(13, 26), Size = UDim2.fromOffset(9, 7), BackgroundColor3 = GOLDISH, BorderSizePixel = 0 }, b)
+			corner(lockIcon, 2)
+			local shackle = make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, 1), Size = UDim2.fromOffset(5, 5), BackgroundTransparency = 1 }, lockIcon)
+			corner(shackle, 100)
+			stroke(shackle, GOLDISH, 0, 1.5)
+			make("TextLabel", { Name = "Why", Position = UDim2.fromOffset(26, 20), Size = UDim2.new(1, -30, 0, 16), BackgroundTransparency = 1, Text = Unlocks.short(Unlocks.rule(field, o.id)), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.ui, TextSize = 11 }, b)
+		else
+			make("TextLabel", { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -16, 1, 0), BackgroundTransparency = 1, Text = o.name, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, LineHeight = 1.1, TextColor3 = if on then Color3.new(1, 1, 1) else C.text, FontFace = if on then F.uiBold else F.ui, TextSize = 13 }, b)
+		end
 		-- a stripe in the colour of the class it suits
 		local cls = type(o.cls) == "string" and string.match(o.cls, "^[^,]+")
 		if cls then
@@ -721,9 +795,15 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		local g = grid(body, 7, UDim2.fromOffset(236, 64), 6)
 		for i, a in list do
 			local on = table.find(worn, a.id) ~= nil
-			local b = make("TextButton", { LayoutOrder = i, BackgroundColor3 = if on then CARD_HI else CARD, Text = "", AutoButtonColor = true }, g)
+			local shut = accLocked(a.id)
+			local b = make("TextButton", { Name = "Accessory", LayoutOrder = i, BackgroundColor3 = if on then CARD_HI else CARD, Text = "", AutoButtonColor = true }, g)
+			b:SetAttribute("Accessory", a.id)
+			b:SetAttribute("Locked", shut)
 			corner(b, 8)
-			stroke(b, if on then Color3.new(1, 1, 1) else rankColor(a.grade), if on then 0 else 0.6, if on then 2 else 1)
+			stroke(b, if on then Color3.new(1, 1, 1) else (if shut then GOLDISH else rankColor(a.grade)), if on then 0 else 0.6, if on then 2 else 1)
+			if shut then
+				make("TextLabel", { Name = "Why", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -6, 1, -4), Size = UDim2.new(1, -46, 0, 13), BackgroundTransparency = 1, Text = "LOCKED · " .. Unlocks.short(Unlocks.accRule(a.id)), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 10, ZIndex = 2 }, b)
+			end
 			local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(24, 24), BackgroundColor3 = rankColor(a.grade):Lerp(Color3.new(0, 0, 0), 0.45), Text = a.grade, TextColor3 = rankColor(a.grade):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 15 }, b)
 			corner(badge, 100)
 			-- its colours: the piece and its stone
@@ -735,12 +815,71 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			local si = Accessories.slotInfo(a.slot)
 			local slotName = if si then si.name:gsub(" &.*$", "") else a.slot
 			local who = if a.class == "any" then "" else Accessories.CLASS_NAMES[a.class] .. " · "
-			make("TextLabel", { Position = UDim2.fromOffset(40, 27), Size = UDim2.new(1, -46, 0, 33), BackgroundTransparency = 1, Text = who .. slotName .. " · " .. string.gsub(Accessories.effect(a), "%. Made for.*$", ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 10 }, b)
+			-- (locked: who and where on one line, the way to get it under it; its effect shows on
+			-- the buy card when it is tried on)
+			make("TextLabel", { Position = UDim2.fromOffset(40, 27), Size = UDim2.new(1, -46, 0, if shut then 14 else 33), BackgroundTransparency = 1, Text = if shut then who .. slotName else who .. slotName .. " · " .. string.gsub(Accessories.effect(a), "%. Made for.*$", ""), TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = C.sub, FontFace = F.ui, TextSize = 10 }, b)
 			b.Activated:Connect(function()
 				pick("accessories", Looks.toggleAccessory(look.accessories, a.id))
 				local foc = SLOT_FOCUS[a.slot]
 				setFocus(foc or "body")
 			end)
+		end
+	end
+
+	-- ── the rank sets: each class's six, E to S; yours to wear, the rest to try on ──
+	renderSets = function()
+		local classes = {}
+		if myClass then
+			table.insert(classes, myClass)
+		end
+		for _, cls in Looks.CLASSES do
+			if cls.id ~= myClass then
+				table.insert(classes, cls.id)
+			end
+		end
+		local order = 0
+		for _, cls in classes do
+			local first = Looks.gearSet(cls, 1)
+			if not (first and first.cls == cls) then
+				-- (a class with no sets of its own)
+				continue
+			end
+			local cdef = Looks.find("CLASSES", cls)
+			order += 1
+			header(body, (cdef and cdef.name or cls) .. (if cls == myClass then " (your class)" else ""), order, "a set for each rank")
+			order += 1
+			local g = grid(body, order, UDim2.fromOffset(236, 62), 6)
+			for i = 1, 6 do
+				local letter = Looks.RANK_LETTERS[i]
+				local set = Looks.gearSet(cls, i)
+				if set and set.cls == cls then
+					local mine = Unlocks == nil or owned[Unlocks.setKey(cls, letter)] == true
+					local b = make("TextButton", { Name = "RankSet", LayoutOrder = i, BackgroundColor3 = CARD, Text = "", AutoButtonColor = true }, g)
+					b:SetAttribute("Set", cls .. ":" .. letter)
+					b:SetAttribute("Locked", not mine)
+					corner(b, 8)
+					stroke(b, if mine then rankColor(letter) else GOLDISH, if mine then 0.3 else 0.65, if mine then 2 else 1)
+					local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = rankColor(letter):Lerp(Color3.new(0, 0, 0), 0.45), Text = letter, TextColor3 = rankColor(letter):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 15 }, b)
+					corner(badge, 100)
+					-- (a long name gives a point or two of size on a phone)
+					local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
+					make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 11 }, setName)
+					make("TextLabel", { Position = UDim2.fromOffset(42, 29), Size = UDim2.new(1, -48, 0, 28), BackgroundTransparency = 1, Text = if mine then "Yours. Tap to try it on." else "Reach " .. letter .. "-rank as a " .. (cdef and cdef.name or cls) .. ".", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = if mine then C.sub else GOLDISH, FontFace = F.ui, TextSize = 11 }, b)
+					b.Activated:Connect(function()
+						-- (each piece goes on as a pick of its own; the stage shows the set's rank)
+						remember()
+						local new = Looks.wearSet(snapshot(), set)
+						new.gear = "none"
+						previewRank = i
+						paintStage()
+						setLook(new)
+						lastPick = nil
+						if status then
+							status.Text = if mine then set.name .. ": yours to wear." else set.name .. ": tried on. Earn it to keep it."
+						end
+					end)
+				end
+			end
 		end
 	end
 
@@ -750,7 +889,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				c:Destroy()
 			end
 		end
-		if currentTab.accessories then
+		if currentTab.sets then
+			renderSets()
+		elseif currentTab.accessories then
 			renderAccessories()
 		else
 			for order, field in currentTab.fields do
@@ -825,9 +966,14 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		status.Text = "Saving..."
 		local res = call("r6Save", { look = look })
 		if res and res.ok then
+			local tried = Unlocks ~= nil and select(2, Unlocks.restrict(look, owned)) == true
 			look = Looks.clean(res.look or look)
 			savedLook = look
-			status.Text = "Saved. This is how you'll look in the city."
+			previewRank = nil
+			paintStage()
+			rebuild()
+			renderTab()
+			status.Text = if tried then "Saved. The locked pieces you tried on came off." else "Saved. This is you in your life and in the city."
 			-- (the life's screens draw the same character: the app hears of it)
 			if Creator.onSaved then
 				pcall(Creator.onSaved, look)
@@ -839,11 +985,82 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	button(5, "CLOSE", C.panelHi, 90, Creator.close)
 	local _ = savedLook
 
+	-- ── BUY: the locked piece just tried on, with its price (Mana, or this life's won) ──
+	local buyCard = make("Frame", { Name = "BuyCard", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = INK, BackgroundTransparency = 0.1, Visible = false, ZIndex = 5 }, stage)
+	corner(buyCard, 8)
+	stroke(buyCard, GOLDISH, 0.4)
+	pad(buyCard, 8, 6)
+	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, buyCard)
+	local buyText = make("TextLabel", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 16), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Text = "", TextWrapped = true, TextColor3 = GOLDISH, FontFace = F.uiBold, TextSize = 12, ZIndex = 5 }, buyCard)
+	local buyRow = make("Frame", { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 30), BackgroundTransparency = 1, ZIndex = 5 }, buyCard)
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder }, buyRow)
+	local function buyButton(order: number, name: string, pay: string): TextButton
+		local b = make("TextButton", { Name = name, LayoutOrder = order, Size = UDim2.fromOffset(0, 30), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(70, 110, 190), Text = "", TextColor3 = Color3.new(1, 1, 1), FontFace = F.display, TextSize = 13, AutoButtonColor = true, ZIndex = 5 }, buyRow)
+		pad(b, 12, 0)
+		corner(b, 6)
+		b.Activated:Connect(function()
+			local p = lastPick
+			if not p then
+				return
+			end
+			local res = call("r6Unlock", { field = p.field, id = p.id, acc = p.acc, pay = pay })
+			if res and res.ok then
+				owned = if type(res.owned) == "table" then res.owned else owned
+				mana = tonumber(res.mana) or mana
+				won = tonumber(res.won) or won
+				manaChip.Text = mana .. " MANA"
+				status.Text = "It's yours now, in every life."
+				if Creator.onBought then
+					pcall(Creator.onBought, res)
+				end
+				renderTab()
+				buyBar()
+			else
+				status.Text = (res and res.error) or "Couldn't buy it. Try again."
+			end
+		end)
+		return b
+	end
+	local buyMana = buyButton(1, "BuyMana", "mana")
+	local buyWon = buyButton(2, "BuyWon", "won")
+	buyBar = function()
+		local p = lastPick
+		local rule = nil
+		if p and Unlocks then
+			if p.acc and accLocked(p.acc) then
+				rule = Unlocks.accRule(p.acc)
+			elseif p.field and Unlocks.GATED[p.field] and locked(p.field, p.id) then
+				rule = Unlocks.rule(p.field, p.id)
+			end
+		end
+		buyCard.Visible = rule ~= nil
+		if not rule then
+			return
+		end
+		buyText.Text = "LOCKED: " .. Unlocks.why(rule)
+		local acc = p.acc and Accessories.find(p.acc)
+		if acc then
+			buyText.Text ..= "\n" .. acc.name .. ": " .. string.gsub(Accessories.effect(acc), "%. Made for.*$", "")
+		end
+		buyMana.Visible = rule.mana ~= nil
+		buyMana.Text = if rule.mana then "BUY · " .. rule.mana .. " MANA" else ""
+		buyWon.Visible = rule.won ~= nil and won ~= nil
+		buyWon.Text = if rule.won then "BUY · " .. rule.won .. "M WON" else ""
+	end
+
 	-- ── what the server knows: your look, your rank, your class ──
 	task.spawn(function()
 		local res = call("r6Get")
 		myRank = (res and tonumber(res.rank)) or 0
 		myClass = res and (res.class or res.hunterClass)
+		if res then
+			owned = if type(res.owned) == "table" then res.owned else owned
+			mana = tonumber(res.mana) or 0
+			won = tonumber(res.won)
+			myGear = if type(res.gear) == "table" then res.gear else nil
+			myWorn = if type(res.worn) == "table" then res.worn else nil
+			manaChip.Text = mana .. " MANA"
+		end
 		if type(myClass) ~= "string" or not Looks.find("CLASSES", myClass) then
 			myClass = nil
 		end

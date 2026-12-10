@@ -26,7 +26,7 @@
 	              can be equipped (server: hwSkillBar).
 	  Moves       every move's effect is client/SkillFx (fx "ability", "abilityTick",
 	              "abilityCast" from the server).
-	  Dock        NEWS (the Hunter news board), WALK THE CITY, R6 LOOK (the creator), and
+	  Dock        NEWS (the Hunter news board), WALK THE CITY, WARDROBE (your look, what you own and the rank sets), and
 	              HUNTER LV n: the long game (client/UI/ProgressionPanel.luau; J or a controller's
 	              View button while you walk): the level, the constellation, mastery, titles.
 	  Long game   the server's { prog } messages (server/HunterLive/Progress.luau): a level up,
@@ -2495,7 +2495,7 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end)
-	dockButton("R6 LOOK", 3, Color3.fromRGB(200, 170, 255), function()
+	dockButton("WARDROBE", 3, Color3.fromRGB(200, 170, 255), function()
 		Creator.open(gui, call, R6Rig)
 	end)
 	local Market = require(script.Parent:WaitForChild("UI"):WaitForChild("MarketUI"))

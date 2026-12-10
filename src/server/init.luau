@@ -747,6 +747,8 @@ function Server.start()
 		end
 	end
 
+	-- (fn(session, res) on every life response: server/HunterLive adds what the life unlocked)
+	local responseHooks: { (any, any) -> () } = {}
 	local function lifeResponse(session, report)
 		local data = session.profile.Data
 		local life = data.life
@@ -765,6 +767,12 @@ function Server.start()
 			recordDeath(session, life)
 			res.lantern = lanternFor(data, life.id)
 			res.meta = metaView(data)
+		end
+		for _, fn in responseHooks do
+			local ok, err = pcall(fn, session, res)
+			if not ok then
+				warn("[BitLeveling] a response hook failed: " .. tostring(err))
+			end
 		end
 		return res
 	end
@@ -1522,6 +1530,7 @@ function Server.start()
 		startLife = startLife,
 		lifeStartHooks = lifeStartHooks,
 		helloHooks = helloHooks,
+		responseHooks = responseHooks,
 		filterName = filterName,
 		Avatar = Avatar,
 		canUseCosmetic = canUseCosmetic,

@@ -2093,7 +2093,7 @@ local STATES = {
 	},
 	{
 		name = "r6-creator",
-		note = "R6 LOOK: the character creator, opened on its first tab (BODY & FACE): the stage, the tabs, UNDO / RANDOM / SAVE.",
+		note = "WARDROBE: your one character, opened on BODY & FACE: the stage, the tabs (RANK SETS first), locked pieces with how to get them, UNDO / RANDOM / SAVE.",
 		pack = "BitLeveling",
 		run = function(h)
 			pcall(function()
@@ -2187,6 +2187,68 @@ local STATES = {
 			end, R6Rig, { tab = "hair" })
 			h.wait(1)
 			h.assert(h.has("R6Creator") or h.has("Creator"), "the creator didn't open on its hair")
+		end,
+	},
+	{
+		name = "wardrobe-sets",
+		note = "WARDROBE, RANK SETS: each class's six sets, E to S (your class first): yours to wear, the rest locked with the rank that earns them; tap one to try it on.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Creator = h.ui("R6Creator")
+			pcall(Creator.close)
+			local R6Rig = h.require(h.sharedRoot.Hunter.R6Rig)
+			local gui = overlay(h)
+			gui.DisplayOrder = 45
+			Creator.open(gui, function(action, payload)
+				return h.call(action, payload)
+			end, R6Rig, { tab = "sets" })
+			h.wait(1)
+			h.assert(h.has("R6Creator"), "the wardrobe didn't open on its rank sets")
+			local sets, shut = 0, 0
+			for _, d in h.realPlayerGui:GetDescendants() do
+				if d:IsA("TextButton") and d.Name == "RankSet" and d:GetAttribute("Set") ~= nil and d:FindFirstAncestor("R6Creator") then
+					sets += 1
+					if d:GetAttribute("Locked") == true then
+						shut += 1
+					end
+				end
+			end
+			h.assert(sets == 36 and shut > 0, string.format("the rank sets: %d shown, %d locked", sets, shut))
+			-- (one tried on: a C-rank set; the stage shows it at its rank)
+			for _, d in h.realPlayerGui:GetDescendants() do
+				if d:IsA("TextButton") and d.Name == "RankSet" and d:GetAttribute("Set") == "mage:C" then
+					h.press(h.wrap(d))
+					break
+				end
+			end
+			h.wait(0.6)
+		end,
+	},
+	{
+		name = "wardrobe-locked",
+		note = "WARDROBE, OUTFIT: a locked top tried on: the lock and how to get it on every locked piece, and a BUY card with its Mana price on the stage.",
+		pack = "BitLeveling",
+		run = function(h)
+			local Creator = h.ui("R6Creator")
+			pcall(Creator.close)
+			local R6Rig = h.require(h.sharedRoot.Hunter.R6Rig)
+			local gui = overlay(h)
+			gui.DisplayOrder = 45
+			Creator.open(gui, function(action, payload)
+				return h.call(action, payload)
+			end, R6Rig, { tab = "clothes" })
+			h.wait(1)
+			local target = nil
+			for _, d in h.realPlayerGui:GetDescendants() do
+				if d:IsA("TextButton") and d.Name == "Option" and d:GetAttribute("Locked") == true and d:GetAttribute("Field") == "top" and d:GetAttribute("Option") == "puffer" then
+					target = d
+					break
+				end
+			end
+			h.assert(target ~= nil, "no locked top in the wardrobe")
+			h.press(h.wrap(target))
+			h.wait(0.6)
+			h.assert(h.has("BuyCard"), "trying on a locked piece shows no BUY card")
 		end,
 	},
 	{

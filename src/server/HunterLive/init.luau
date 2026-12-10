@@ -148,6 +148,7 @@ function HunterLive.install(S)
 	local R6Rig = require(hunter:WaitForChild("R6Rig"))
 	local Accessories = require(hunter:WaitForChild("Accessories"))
 	local OneLook = require(hunter:WaitForChild("OneLook"))
+	local Unlocks = require(hunter:WaitForChild("Unlocks"))
 	-- (v0.20) ENCHANTS IN THE FIGHT (Hunter/Enchants, Hunter/Forge): what the weapon in hand's
 	-- enchants do here. Grouped: enchantsOf below; weaponMult and combatOf (damage, speed, crits);
 	-- hurt (Executioner, Gatebreaker, Bane, Leech); strikePlayer (Thorns); the attack (Momentum, an
@@ -409,6 +410,84 @@ function HunterLive.install(S)
 			end
 		end
 	end
+
+	-- ── what the player owns for their character (Hunter/Unlocks) ──
+	-- (kept in data.cosmetics, across lives. A player who had a look before the unlocks came keeps
+	-- every piece of it; a new one starts with the starter set)
+	local function ownedOf(session: any): any
+		local data = session.profile.Data
+		data.cosmetics = data.cosmetics or {}
+		if not data.r6unlocks then
+			data.r6unlocks = 1
+			if type(data.r6) == "table" then
+				Unlocks.grandfather(data.cosmetics, data.r6)
+			end
+			local life = data.life
+			if type(life) == "table" and type(life.r6) == "table" then
+				Unlocks.grandfather(data.cosmetics, life.r6)
+			end
+		end
+		return data.cosmetics
+	end
+	-- what a life has done that unlocks pieces: its rank and class, age, job, Journal quests, the
+	-- accessories it bought
+	local function unlockInfo(life: any): any
+		if type(life) ~= "table" then
+			return { rank = 0 }
+		end
+		local quests = {}
+		local jr = life.jr
+		if type(jr) == "table" and type(jr.st) == "table" then
+			for id, st in jr.st do
+				if st == "c" or st == "r" then
+					quests[id] = true
+				end
+			end
+		end
+		local bought = {}
+		local charm = life.gear and life.gear.charm
+		if type(charm) == "string" then
+			table.insert(bought, charm)
+		end
+		for _, id in life.stash or {} do
+			if type(id) == "string" and Accessories.find(id) then
+				table.insert(bought, id)
+			end
+		end
+		return {
+			rank = if life.alive then HW.playerRank(sim, life) else 0,
+			class = classOf(life),
+			age = life.age,
+			career = life.career and life.career.id,
+			quests = quests,
+			bought = bought,
+		}
+	end
+	-- what the life has earned now -> the new pieces and rank sets (for the moment that says so)
+	local function grantUnlocks(session: any): ({ any }, { any })
+		local owned = ownedOf(session)
+		local ok, pieces, sets = pcall(Unlocks.grant, owned, unlockInfo(lifeOf(session)))
+		if not ok then
+			warn("[BitLeveling] unlocks: " .. tostring(pieces))
+			return {}, {}
+		end
+		return pieces, sets
+	end
+	do
+		local dealt = firstLook
+		firstLook = function(session: any): any
+			local look = dealt(session)
+			return (Unlocks.restrict(look, ownedOf(session)))
+		end
+	end
+	-- (after every life action: what it unlocked, for the client's moment: res.unlocked)
+	table.insert(S.responseHooks or {}, function(session: any, res: any)
+		local pieces, sets = grantUnlocks(session)
+		if #pieces > 0 or #sets > 0 then
+			res.unlocked = { pieces = pieces, sets = sets }
+			res.meta = S.metaView(session.profile.Data)
+		end
+	end)
 	local function skillCount(life: any, class: string): number
 		local n = 0
 		for _, t in life.traits or {} do
@@ -3307,11 +3386,80 @@ function HunterLive.install(S)
 		return { ok = false, error = "Nobody near you needs help right now." }
 	end
 	function handlers.r6Get(_player, session)
-		-- (the rank and class: the creator's rank badge, its RANDOM's outfit)
-		return { ok = true, look = lookOf(session), rank = rankOf(session), class = classOf(lifeOf(session)) }
+		-- (the rank and class: the creator's rank badge, its RANDOM's outfit; what's owned and the
+		-- Mana and won to buy more: the wardrobe's locks)
+		local pieces, sets = grantUnlocks(session)
+		local data = session.profile.Data
+		local life = lifeOf(session)
+		-- (what the life carries and wears on top of the look: the wardrobe builds you as the city does)
+		local worn = nil
+		if Wear and life then
+			local ok, ids = pcall(Wear.visuals, sim, life)
+			worn = if ok then ids else nil
+		end
+		return {
+			ok = true, look = if life and type(life.r6) == "table" then life.r6 else lookOf(session), rank = rankOf(session), class = classOf(life),
+			gear = if life and type(life.gear) == "table" then { weapon = life.gear.weapon, charm = life.gear.charm } else nil, worn = worn,
+			owned = ownedOf(session), mana = data.glow or 0, won = if life then life.money else nil,
+			unlocked = if #pieces > 0 or #sets > 0 then { pieces = pieces, sets = sets } else nil,
+		}
+	end
+	-- buy a piece: { field, id } or { acc = id }, paid with Mana (pay = "mana") or the life's won
+	function handlers.r6Unlock(_player, session, payload)
+		if type(payload) ~= "table" then
+			return { ok = false, error = "Bad request." }
+		end
+		local owned = ownedOf(session)
+		local data = session.profile.Data
+		local rule, key
+		if type(payload.acc) == "string" and Accessories.find(payload.acc) then
+			rule, key = Unlocks.accRule(payload.acc), Unlocks.accKey(payload.acc)
+		elseif type(payload.field) == "string" and Unlocks.GATED[payload.field] and payload.id ~= nil then
+			local listName = Looks.FIELDS[payload.field]
+			local found = nil
+			for _, d in (listName and Looks[listName]) or {} do
+				if tostring(d.id) == tostring(payload.id) then
+					found = d.id
+				end
+			end
+			if found == nil then
+				return { ok = false, error = "Unknown piece." }
+			end
+			rule, key = Unlocks.rule(payload.field, found), Unlocks.key(payload.field, found)
+		else
+			return { ok = false, error = "Unknown piece." }
+		end
+		if rule.free or owned[key] then
+			return { ok = true, owned = owned, mana = data.glow or 0 }
+		end
+		if not rule.mana then
+			return { ok = false, error = Unlocks.why(rule) .. " to get it." }
+		end
+		local life = lifeOf(session)
+		if payload.pay == "won" then
+			if not life then
+				return { ok = false, error = "Start a life first." }
+			end
+			if life.pending then
+				return { ok = false, error = "Decide first." }
+			end
+			if (life.money or 0) < rule.won then
+				return { ok = false, error = "Needs " .. rule.won .. " million won." }
+			end
+			life.money -= rule.won
+		else
+			if (data.glow or 0) < rule.mana then
+				return { ok = false, error = "Not enough Mana." }
+			end
+			data.glow -= rule.mana
+		end
+		owned[key] = true
+		return { ok = true, owned = owned, mana = data.glow or 0, won = if life then life.money else nil, meta = S.metaView(data), life = if life then sim:view(life) else nil }
 	end
 	function handlers.r6Save(player, session, payload)
 		local look = Looks.clean(type(payload) == "table" and payload.look or nil)
+		-- (only what's owned: a locked piece tried on goes back to a starter one)
+		look = Unlocks.restrict(look, ownedOf(session))
 		session.profile.Data.r6 = look
 		-- (the life's screens draw the same character: Engine/Sim appearance.r6)
 		local life = session.profile.Data.life
@@ -3330,7 +3478,7 @@ function HunterLive.install(S)
 	table.insert(S.lifeStartHooks or {}, function(player: Player, session: any, life: any, payload: any)
 		local data = session.profile.Data
 		if type(payload) == "table" and type(payload.r6) == "table" then
-			data.r6 = Looks.clean(payload.r6)
+			data.r6 = (Unlocks.restrict(Looks.clean(payload.r6), ownedOf(session)))
 		end
 		life.r6 = lookOf(session)
 		task.spawn(ensureHair, life.r6.hair)

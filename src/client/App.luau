@@ -1246,10 +1246,26 @@ function App.start()
 		return duelView ~= nil
 	end
 
+	-- (BitLeveling) what a life just unlocked for your character: a short moment (Hunter/Unlocks)
+	local function unlockedMoment(u: any)
+		local RANKS = { "E", "D", "C", "B", "A", "S" }
+		for _, st in u.sets or {} do
+			Alerts.push(st.name .. " is yours. Try it on in the Wardrobe.", { title = (RANKS[st.rank] or "") .. "-RANK SET UNLOCKED", level = "good", key = "set:" .. tostring(st.cls) .. tostring(st.rank), hold = 5 })
+		end
+		local n = #(u.pieces or {})
+		if n > 0 and #(u.sets or {}) == 0 then
+			local first = u.pieces[1].name
+			Alerts.push(if n == 1 then first .. " is in your Wardrobe now." else first .. " and " .. (n - 1) .. " more are in your Wardrobe now.", { title = "NEW CLOTHES", level = "good", key = "unlocked" })
+		end
+	end
+
 	local function applyInner(res)
 		if res.meta then
 			state.meta = res.meta
 			side:setMeta(state.meta)
+		end
+		if res.unlocked and Theme.isHunter() then
+			pcall(unlockedMoment, res.unlocked)
 		end
 		if res.talent then
 			state.talent = res.talent
@@ -2246,6 +2262,39 @@ function App.start()
 	-- fetched so the stage can draw it
 	function actions.r6Get(): any
 		return call("r6Get")
+	end
+	-- buy a piece for your character (Hunter/Unlocks): { field, id } or { acc }, pay "mana" | "won"
+	function actions.r6Unlock(payload: any): any
+		local res = call("r6Unlock", payload)
+		if res and res.ok and (res.meta or res.life) then
+			applyResponse(res)
+		end
+		return res
+	end
+	-- THE WARDROBE (UI/R6Creator): your look, what you own and what's locked, the rank sets
+	function actions.openWardrobe(tab: string?)
+		local ok, Creator = pcall(function()
+			return require(UI:WaitForChild("R6Creator", 5)) :: any
+		end)
+		local okR, R6Rig = pcall(function()
+			return require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("R6Rig", 5)) :: any
+		end)
+		if ok and Creator and okR and R6Rig then
+			sound("click")
+			local holder = gui:FindFirstChild("WardrobeLayer")
+			if not holder then
+				holder = Instance.new("ScreenGui")
+				holder.Name = "WardrobeLayer"
+				holder.ResetOnSpawn = false
+				holder.IgnoreGuiInset = true
+				holder.DisplayOrder = 45
+				holder.Parent = gui.Parent
+			end
+			Creator.onBought = function(res: any)
+				applyResponse(res)
+			end
+			Creator.open(holder, call, R6Rig, { tab = tab })
+		end
 	end
 	function actions.r6Hair(id: number): any
 		return call("r6Hair", { id = id })

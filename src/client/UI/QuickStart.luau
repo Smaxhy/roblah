@@ -66,7 +66,7 @@ local TABS = {
 local HUNTER_TABS = {
 	{ id = "body", name = "Look", categories = { "body", "skin", "hair", "hairColor", "eyes", "mark" }, r6 = { "skin", "build", "hair", "hairDye", "eyes", "face" } },
 	{ id = "clothes", name = "Clothes", categories = { "top", "topColor", "bottoms", "bottomsColor", "shoes", "shoesColor" }, r6 = { "top", "topColor", "bottom", "bottomColor", "shoes" } },
-	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves" }, r6Also = { "frame" } },
+	{ id = "extras", name = "Gear", categories = { "weapon", "accessory", "frame" }, r6 = { "headwear", "extra", "gloves", "back", "marks" }, r6Also = { "frame" } },
 	{ id = "when", name = "When" },
 	{ id = "sins", name = "Class" },
 }
@@ -213,6 +213,19 @@ function QuickStart.new(ctx, parent: Instance)
 	local r6look: any = nil
 	local r6Touched = false
 	local r6Asked = false
+	-- (what the player owns for their character: Hunter/Unlocks; r6Get's, else the meta's copy)
+	local r6Owned: any = nil
+	local function ownedMap(): any
+		if r6Owned then
+			return r6Owned
+		end
+		local m = ctx.state and ctx.state.meta
+		return (m and m.cosmetics) or {}
+	end
+	local function unlocksMod(): any
+		local m = RigView.modules()
+		return m and m.Unlocks
+	end
 	local tab = "looks"
 	local talentCard = nil
 	local figure = nil
@@ -284,6 +297,11 @@ function QuickStart.new(ctx, parent: Instance)
 			end
 		end
 		r.gear = "none"
+		local U = m.Unlocks
+		if U then
+			-- (a new player owns the starter set: RANDOM deals from what's owned)
+			r = U.restrict(r, ownedMap())
+		end
 		return Looks.clean(r)
 	end
 	local fetchHair -- forward
@@ -300,6 +318,9 @@ function QuickStart.new(ctx, parent: Instance)
 			r6Asked = true
 			task.spawn(function()
 				local res = ctx.actions.r6Get()
+				if res and type(res.owned) == "table" then
+					r6Owned = res.owned
+				end
 				if res and type(res.look) == "table" and not r6Touched then
 					r6look = Looks.clean(res.look)
 					fetchHair(r6look.hair)
@@ -793,6 +814,7 @@ function QuickStart.new(ctx, parent: Instance)
 				local now = Looks.find(listName, r6look[field])
 				head.Text = string.upper(label .. (if now then "  ·  " .. now.name else ""))
 			end
+			local U = unlocksMod()
 			local function choose(o: any, scale: UIScale?)
 				r6look[field] = o.id
 				r6Touched = true
@@ -803,6 +825,31 @@ function QuickStart.new(ctx, parent: Instance)
 					fetchHair(o.id)
 				end
 				showFigure(true)
+				-- a locked piece: it's tried on; how to get it, or BUY it now
+				if U and not U.owns(ownedMap(), field, o.id) then
+					local rule = U.rule(field, o.id)
+					if rule.mana and ctx.prompt and ctx.actions.r6Unlock then
+						ctx.prompt({
+							title = "Unlock " .. o.name .. "?",
+							text = string.format("Spend %d Mana (you have %d). It stays yours in every life. Or: %s.", rule.mana, tonumber(meta().glow) or 0, U.why(rule)),
+							buttons = {
+								{ label = "Just try it on", style = "ghost" },
+								{ label = "Unlock", style = "primary", onClick = function()
+									local res = ctx.actions.r6Unlock({ field = field, id = o.id, pay = "mana" })
+									if res and res.ok then
+										r6Owned = if type(res.owned) == "table" then res.owned else r6Owned
+										ctx.toast(o.name .. " is yours now.")
+										fillOptions()
+									else
+										ctx.toast((res and res.error) or "Couldn't unlock it.")
+									end
+								end },
+							},
+						})
+					else
+						ctx.toast("Locked: " .. U.why(rule) .. ". It comes off when you're born.")
+					end
+				end
 			end
 			local function addTo(g: Instance, i: number, o: any)
 				local b
@@ -836,6 +883,28 @@ function QuickStart.new(ctx, parent: Instance)
 				end
 				b:SetAttribute("Field", field)
 				b:SetAttribute("Option", tostring(o.id))
+				local shut = U ~= nil and not U.owns(ownedMap(), field, o.id)
+				b:SetAttribute("Locked", shut)
+				if shut and not swatch then
+					-- (locked: the name to the top, a lock, and how to get it under it)
+					b.TextYAlignment = Enum.TextYAlignment.Top
+					b.TextColor3 = C.sub
+					new("TextLabel", {
+						Name = "Why",
+						AnchorPoint = Vector2.new(0, 1),
+						Position = UDim2.new(0, 0, 1, -3),
+						Size = UDim2.new(1, 0, 0, 12),
+						BackgroundTransparency = 1,
+						Text = U.short(U.rule(field, o.id)),
+						TextTruncate = Enum.TextTruncate.AtEnd,
+						FontFace = F.ui,
+						TextSize = 11,
+						TextColor3 = Theme.rankTrim,
+						Parent = b,
+					})
+					local lockIcon = new("Frame", { Name = "Lock", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, 4), Size = UDim2.fromOffset(8, 7), BackgroundColor3 = Theme.rankTrim, BorderSizePixel = 0, Parent = b }, { Kit.corner(2) })
+					local _ = lockIcon
+				end
 				local st = Kit.stroke(C.stroke, 1, 0.35)
 				st.Parent = b
 				local scale = popIn(b, i)
@@ -1276,6 +1345,16 @@ function QuickStart.new(ctx, parent: Instance)
 		-- (the R6 look you made: the one you walk the city in)
 		if r6look and RigView.on() then
 			choices.r6 = table.clone(r6look)
+			local U = unlocksMod()
+			if U then
+				-- (a locked piece tried on comes off: you're born in what you own)
+				local kept, changed = U.restrict(choices.r6, ownedMap())
+				choices.r6 = kept
+				if changed then
+					r6look = RigView.modules().Looks.clean(kept)
+					ctx.toast("The locked pieces you tried on came off. Earn or unlock them in the Wardrobe.")
+				end
+			end
 		end
 		-- packs that still pick a family: the first one you have (the long creator picks properly)
 		local origin = nil

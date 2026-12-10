@@ -716,6 +716,21 @@ function Sheets.gearContent(ctx, content, refresh, layer)
 			Kit.text({ Text = "Empty.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 		end
 	end
+	if Theme.isHunter() and ctx.actions.openWardrobe then
+		-- (the clothes and gear your character wears: what you own, what's locked, the rank sets)
+		local wardrobe = Kit.button({
+			name = "Wardrobe",
+			text = "Wardrobe",
+			style = "secondary",
+			size = UDim2.new(1, 0, 0, 44),
+			order = nextOrder(),
+			zIndex = 2,
+			onClick = function()
+				ctx.actions.openWardrobe("sets")
+			end,
+		})
+		wardrobe.Parent = content
+	end
 	local shopButton = Kit.button({
 		text = if Theme.isHunter() then "Visit a shop" else "Visit a workshop",
 		style = "primary",
@@ -1394,6 +1409,21 @@ function Sheets.life(ctx, layer: Instance, startTab: string?)
 		startTab = nil
 	end
 	local sheet = Sheets.open(layer, if Theme.isHunter() then "Life & job" else "Life")
+	if Theme.isHunter() and ctx.actions.openWardrobe then
+		-- (your look: one tap from here, two from the life screen)
+		local wardrobe = Kit.button({
+			name = "Wardrobe",
+			text = "Wardrobe: your look and gear",
+			style = "secondary",
+			size = UDim2.new(1, 0, 0, 40),
+			order = -1,
+			zIndex = 2,
+			onClick = function()
+				ctx.actions.openWardrobe()
+			end,
+		})
+		wardrobe.Parent = sheet.content
+	end
 	-- Seven tabs: one row when there's room, two on a phone. Never hidden off the edge.
 	local tabs = new("Frame", {
 		BackgroundTransparency = 1,
