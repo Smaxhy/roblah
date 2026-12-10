@@ -7,11 +7,11 @@
 	now and then (SURPRISE, 15%) it is drawn from flat weights: a bookish family's child who
 	turns out to be all legs. It is dealt from a dice of its own (a hash of the life's id), so
 	the life's own dice roll exactly as they would without it.
-		at birth      primary +6 (+8 with no secondary), secondary +3, weak -3
+		at birth      primary +3 (+4 with no secondary), secondary +2, weak -2
 		growth        every gain in a stat (training, raids, events, childhood, lessons) is
-		              multiplied: primary x1.4 (x1.5 alone), secondary x1.2, weak x0.75
-		Vitality      is the body: its "growth" is what a heal brings back (x1.25, x1.1, x0.9),
-		              and the profile moves its ceiling (+12%, +6%, -5% max Vitality)
+		              multiplied: primary x1.2 (x1.25 alone), secondary x1.1, weak x0.85
+		Vitality      is the body: its "growth" is what a heal brings back (x1.12, x1.05, x0.95),
+		              and the profile moves its ceiling (+6%, +3%, -3% max Vitality)
 	When a Hunter AWAKENS the profile is drawn again from what it was: the class leans to the
 	profile (a class whose main stat is the primary is twice as likely), then the profile leans
 	to the class (65% it stays, 15% the class's main stat takes over as primary, 20% the mana
@@ -30,7 +30,7 @@
 		Builds.awaken(rand, build, class, lean)          the profile after an awakening
 		Builds.archetypeFor(class, build)                the archetype
 		Builds.growth(build, key, vital?)                the growth multiplier
-		Builds.label(build)                              "Primary: Agility (x1.4 growth) · ..."
+		Builds.label(build)                              "Primary: Agility (x1.2 growth) · ..."
 		Builds.forNpc(key, class?, lean?)                an NPC's build
 		Builds.hooks                                     what the engine calls (pack.builds)
 ]]
@@ -41,11 +41,13 @@ Builds.STATS = { "strength", "agility", "intelligence", "vitality", "willpower",
 Builds.NAMES = { strength = "Strength", agility = "Agility", intelligence = "Intelligence", vitality = "Vitality", willpower = "Mana", charisma = "Charisma", luck = "Luck" }
 Builds.SHORT = { strength = "STR", agility = "AGI", intelligence = "INT", vitality = "VIT", willpower = "MP", charisma = "CHA", luck = "LCK" }
 Builds.VITAL = "vitality"
--- the growth multipliers (solo: a primary with no secondary beside it)
-Builds.GROWTH = { primary = 1.4, solo = 1.5, secondary = 1.2, weak = 0.75 }
-Builds.VITAL_GROWTH = { primary = 1.25, solo = 1.3, secondary = 1.1, weak = 0.9 }
-Builds.HEALTH = { primary = 0.12, solo = 0.15, secondary = 0.06, weak = -0.05 }
-Builds.NUDGE = { primary = 6, solo = 8, secondary = 3, weak = -3 }
+-- the growth multipliers (solo: a primary with no secondary beside it). Softened by about half
+-- (the user: "nerf the buffs you get"; were x1.4, x1.5, x1.2, x0.75 and x1.25, x1.3, x1.1, x0.9,
+-- the birth nudge +6, +8, +3, -3, and the ceiling +12%, +15%, +6%, -5%)
+Builds.GROWTH = { primary = 1.2, solo = 1.25, secondary = 1.1, weak = 0.85 }
+Builds.VITAL_GROWTH = { primary = 1.12, solo = 1.15, secondary = 1.05, weak = 0.95 }
+Builds.HEALTH = { primary = 0.06, solo = 0.08, secondary = 0.03, weak = -0.03 }
+Builds.NUDGE = { primary = 3, solo = 4, secondary = 2, weak = -2 }
 Builds.SECONDARY_CHANCE = 0.75
 Builds.SURPRISE = 0.15
 -- what an awakening does to the profile: keep it, the class's stat takes over, reshaped
@@ -483,7 +485,7 @@ local function mult(x: number): string
 end
 Builds.mult = mult
 
--- "Primary: Agility (×1.4 growth) · Secondary: Luck · Weak: Vitality"
+-- "Primary: Agility (×1.2 growth) · Secondary: Luck · Weak: Vitality"
 function Builds.label(build: any): string
 	if type(build) ~= "table" or not build.p then
 		return ""

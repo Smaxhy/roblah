@@ -274,7 +274,9 @@ local function spend(ctx: any, life: any, brain: any)
 		end
 		local open = {}
 		for _, a in pack.activities do
-			if not a.shop and not a.market and a.move == nil then
+			-- (only what the DO tab lists: pack.doList's unlisted ones are never offered)
+			local listed = not a.unlisted and not (a.listFrom and life.age < a.listFrom) and not (a.listTo and life.age > a.listTo)
+			if listed and not a.shop and not a.market and a.move == nil then
 				local _, enabled = sim:activityState(life, a)
 				if enabled then
 					table.insert(open, a.id)

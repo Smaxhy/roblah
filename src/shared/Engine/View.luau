@@ -380,6 +380,12 @@ function View.view(self: any, life: any): any
 	local workCtx = self:workCtx(life)
 	for _, act in pack.activities do
 		local visible, enabled, why = self:activityState(life, act)
+		-- (pack.doList) only what the DO tab lists: an `unlisted` activity is still in the
+		-- content (cards, quests and the server can use it), just not offered here, and a kept
+		-- one may be listed only between two ages (listFrom, listTo)
+		if visible and (act.unlisted or (act.listFrom and life.age < act.listFrom) or (act.listTo and life.age > act.listTo)) then
+			visible = false
+		end
 		if visible then
 			table.insert(v.activities, {
 				id = act.id,
@@ -387,9 +393,9 @@ function View.view(self: any, life: any): any
 				caseId = act.caseId,
 				turf = act.turfFoe == true or nil,
 				desc = self:render(life, act.desc),
-				category = act.category,
+				category = act.doGroup or act.category,
 				icon = self:activityIcon(act),
-				emblem = activityEmblem(self, act),
+				emblem = activityEmblem(self, if act.doGroup then { category = act.doGroup, result = act.result, win = act.win } else act),
 				done = life.actUsed[act.id] == life.age,
 				gains = if act.result then self:stakesOf(act.result, nil, nil, life, workCtx) elseif act.win then self:stakesOf(act.win, nil, nil, life, workCtx) else nil,
 				-- a risk: what each way of going in would win or cost

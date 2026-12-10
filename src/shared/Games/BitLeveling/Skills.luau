@@ -636,11 +636,75 @@ local TIER_ORDER = { "common", "uncommon", "rare", "epic", "legendary", "unreal"
 local function slug(s: string): string
 	return (string.gsub(string.lower(s), "[^%w]+", "_"))
 end
+-- BIRTH TALENTS, SOFTENED (the user: "nerf the buffs you get"). The numbers above are the old
+-- ones; every talent keeps its shape at about 40% of its old bonus (a third to a half): growth
+-- x1.5 -> x1.2, x1.25 -> x1.1; 20% less damage -> 10%; +4% hit -> +2%; +10 Vitality -> +4;
+-- Attack, power and strikes are whole steps, so they halve (never below +1); max MP and a year's
+-- Vitality and MP about 40%; start money halved. The description is written again from the
+-- numbers it ends up with (summary), so it always says what the talent does.
+local SOFTEN = 0.4
+local function soft(n: number): number
+	if n == 0 then
+		return 0
+	end
+	local v = math.max(1, math.floor(math.abs(n) * SOFTEN + 0.5))
+	return if n < 0 then -v else v
+end
+local function softGrowth(g: number): number
+	return math.floor((1 + (g - 1) * SOFTEN) * 100 + 0.5) / 100
+end
+local function softSteps(c: any)
+	if type(c) ~= "table" then
+		return
+	end
+	for _, k in { "base", "coinPower", "coins" } do
+		if type(c[k]) == "number" then
+			c[k] = math.max(1, math.floor(c[k] / 2))
+		end
+	end
+end
+local function soften(e: any)
+	if type(e.growth) == "number" then
+		e.growth = softGrowth(e.growth)
+	elseif type(e.growth) == "table" then
+		for k, g in e.growth do
+			e.growth[k] = softGrowth(g)
+		end
+	end
+	if e.toughness then
+		e.toughness = math.floor((1 - (1 - e.toughness) * 0.5) * 100 + 0.5) / 100
+	end
+	if e.heads then
+		e.heads = math.max(1, math.floor(e.heads / 2 + 0.5))
+	end
+	if e.sanity then
+		e.sanity = soft(e.sanity)
+	end
+	for _, k in { "stats", "yearly" } do
+		if type(e[k]) == "table" then
+			for stat, n in e[k] do
+				if type(n) == "number" then
+					e[k][stat] = soft(n)
+				end
+			end
+		end
+	end
+	if e.money then
+		e.money = math.max(1, math.floor(e.money / 2 + 0.5))
+	end
+	softSteps(e.fight)
+	if type(e.clash) == "table" then
+		for _, c in e.clash do
+			softSteps(c)
+		end
+	end
+end
 for _, tier in TIER_ORDER do
 	for _, t in T[tier] do
 		local id = "tal_" .. slug(t[1])
+		soften(t[3])
 		Mana.convert(t[3])
-		local def: any = { name = t[1], desc = t[4] or summary(t[3], true), talent = tier, affinity = t[2] }
+		local def: any = { name = t[1], desc = summary(t[3], true), talent = tier, affinity = t[2] }
 		for k, v in t[3] do
 			def[k] = v
 		end

@@ -23,6 +23,8 @@ local GATE_TOKENS = { gRank = 1, gARank = 1, gTrueRank = 1, gPlace = 1, gCity = 
 local ACTIVITY_KEYS = {
 	id = 1, name = 1, desc = 1, minAge = 1, maxAge = 1, cost = 1, cooldown = 1, when = 1, result = 1, clash = 1, win = 1, lose = 1,
 	category = 1, move = 1, daily = 1, icon = 1, family = 1, schools = 1, shop = 1, market = 1, turfFoe = 1, caseId = 1,
+	-- (spec.doList) what the DO tab lists: its heading, the ages it's listed at, or not at all
+	doGroup = 1, listFrom = 1, listTo = 1, unlisted = 1, softened = 1,
 }
 local CLASH_KEYS = { stat = 1, foe = 1, coins = 1, base = 1, coinPower = 1, sanity = 1, ignoreSanity = 1, assist = 1, fight = 1, status = 1, fixed = 1, enemy = 1, speed = 1, temper = 1, boss = 1, party = 1 }
 local INTERACTION_KEYS = {

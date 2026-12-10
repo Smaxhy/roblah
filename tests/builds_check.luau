@@ -145,7 +145,7 @@ check(bad == 0, "primary, secondary and weak are different stats", bad)
 check(math.abs(surprises / N - B.SURPRISE) < 0.03, string.format("about %d%% are surprises (%.1f%%)", B.SURPRISE * 100, surprises / N * 100))
 check(agiPrimary / N > flatAgi / N * 1.8, string.format("a life that leans to Agility gets it as primary far more (%.0f%% against %.0f%%)", agiPrimary / N * 100, flatAgi / N * 100))
 local label = B.label({ p = "agility", s = "luck", w = "vitality" })
-check(label == "Primary: Agility (×1.4 growth) · Secondary: Luck · Weak: Vitality", "the label reads " .. label)
+check(label == "Primary: Agility (×1.2 growth) · Secondary: Luck · Weak: Vitality", "the label reads " .. label)
 
 -- ── 3. newborns ───────────────────────────────────────────────────────────
 print("\n3. newborns")
@@ -208,7 +208,7 @@ do
 	end
 	local gS, gC, gL = gain("strength"), gain("charisma"), gain("luck")
 	check(gS > gC and gC > gL, string.format("+5 training: primary %d, a plain stat %d, weak %d", gS, gC, gL))
-	-- a gain of 1 feels it too: the fraction lands by chance (on average x1.4, x1, x0.75)
+	-- a gain of 1 feels it too: the fraction lands by chance (on average x1.2, x1, x0.85)
 	local seq = 0
 	local function dice(p: number): boolean
 		seq += 1

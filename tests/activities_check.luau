@@ -14,7 +14,7 @@
 	     for; every scene "Spend the day together" can open comes up for its people
 	  5. lives: headless lives from birth to old age (ordinary ones, and Hunters), doing what
 	     the DO tab and the people list offer at random: none errors, the stats stay in their
-	     range, and from 12 to 70 there are always plenty of things to do (12 or more)
+	     range, and from 12 to 70 the DO tab always offers something (5 or more) and stays short (24 at most)
 	Exit code 1 on any failure.
 ]]
 
@@ -506,6 +506,7 @@ do
 		table.insert(ORIGINS, o.id)
 	end
 	local avail: { [number]: { number } } = {}
+	local listedMax = 0
 	local done: { [string]: number } = {}
 	local errors, range = {}, {}
 	local died, ages = 0, 0
@@ -541,15 +542,21 @@ do
 				end
 				-- what the DO tab offers at the start of the year
 				if life.age >= 12 and life.age <= 70 and not life.pending then
-					local n2 = 0
+					-- (what it LISTS: pack.doList keeps the tab short; the rest stay in the content)
+					local n2, shownN = 0, 0
 					for _, act in pack.activities do
 						local v, en = sim:activityState(life, act)
-						if v and en and not act.shop and not act.market and not isSkill(act) then
-							n2 += 1
+						local listed = not act.unlisted and not (act.listFrom and life.age < act.listFrom) and not (act.listTo and life.age > act.listTo)
+						if v and listed and not act.shop and not act.market then
+							shownN += 1
+							if en and not isSkill(act) then
+								n2 += 1
+							end
 						end
 					end
 					avail[life.age] = avail[life.age] or {}
 					table.insert(avail[life.age], n2)
+					listedMax = math.max(listedMax, shownN)
 				end
 				-- spend the year's time: activities at random from what's open, then people
 				local spins = 0
@@ -665,15 +672,16 @@ do
 			if age % 6 == 0 or age == 12 or age == 70 then
 				table.insert(row, string.format("%d: %.0f (min %d)", age, avg, mn))
 			end
-			if avg < 12 then
+			if avg < 5 then
 				table.insert(low, string.format("%d: %.1f", age, avg))
 			end
 		end
 	end
-	print("    things to do at the start of a year, class skills aside (average, fewest): " .. table.concat(row, ", "))
+	print("    things the DO tab offers at the start of a year, class skills aside (average, fewest): " .. table.concat(row, ", "))
 	check(#errors == 0, "no life errors", table.concat(errors, " | "))
 	check(#range == 0, "the stats stay in their range", table.concat(range, " | ", 1, math.min(#range, 6)))
-	check(#low == 0, string.format("from 12 to 70 a typical life always has 12 or more things to do (the leanest year: %.0f)", worst), table.concat(low, ", "))
+	check(#low == 0, string.format("from 12 to 70 a typical life always has 5 or more things to do (the leanest year: %.0f)", worst), table.concat(low, ", "))
+	check(listedMax <= 24, string.format("and the DO tab stays short: at most 24 listed in any year (the longest: %d)", listedMax))
 	check(grand >= LIVES // 2, "most lives meet a grandparent")
 end
 

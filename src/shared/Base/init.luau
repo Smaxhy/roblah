@@ -238,6 +238,16 @@ function Base.build(spec: any, folder: Instance?): any
 	end
 	append(pack.activities, deepCopy(spec.activities))
 	append(pack.activities, requireChild(folder, "Activities"))
+	-- (spec.doList) a game that lists only some of its activities on the DO tab: the rest are
+	-- `unlisted` (still in the content), the kept ones under the list's own headings
+	if spec.doList then
+		spec.doList.apply(pack.activities)
+		local groups = spec.doList.groups
+		pack.activityCategories.doOrder = groups.order
+		for _, g in groups.order do
+			pack.activityCategories[g] = groups[g]
+		end
+	end
 
 	-- ── gear ──
 	local gearSpec = spec.gear or {}

@@ -602,6 +602,9 @@ local spec = {
 	-- with its own icon (act.*). The kit's own activities are re-filed there under these
 	-- headings, with prices in million won, so the kit's versions are dropped here.
 	dropActivities = { "train", "drills", "study", "mingle", "reflect", "healer", "shop", "treat", "odd_jobs", "double_shift", "risky_job", "visit_family", "move_up", "move_down", "move_away" },
+	-- ...and of those, the DO tab LISTS only a few under four headings (DoList.luau: grow,
+	-- hunter, life, health); the rest stay in the content, unlisted
+	doList = require(script.Parent:WaitForChild("DoList")),
 	activityCategories = {
 		order = { "school", "training", "hunter", "guild", "work", "social", "family", "hobby", "city", "health" },
 		school = "School",
@@ -622,6 +625,8 @@ local spec = {
 		activityEmblems = {
 			school = "stat.intelligence", training = "stat.strength", hunter = "misc.fight", guild = "tab.crew", work = "tab.work",
 			social = "tab.friends", family = "tab.people", hobby = "misc.star", city = "tab.city", health = "stat.health",
+			-- (the DO list's own headings, DoList.luau)
+			grow = "stat.strength", life = "tab.people",
 		},
 		-- (v0.19) the party (Engine/Party.luau) and the game's named NPCs (Roster.luau)
 		party = Interactions.party,
