@@ -986,7 +986,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local _ = savedLook
 
 	-- ── BUY: the locked piece just tried on, with its price (Mana, or this life's won) ──
-	local buyCard = make("Frame", { Name = "BuyCard", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -76), Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = INK, BackgroundTransparency = 0.1, Visible = false, ZIndex = 5 }, stage)
+	-- (over the piece's name under the figure, which it says itself, so the figure stays in sight)
+	local buyCard = make("Frame", { Name = "BuyCard", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -36), Size = UDim2.new(1, -24, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = INK, BackgroundTransparency = 0.1, Visible = false, ZIndex = 5 }, stage)
 	corner(buyCard, 8)
 	stroke(buyCard, GOLDISH, 0.4)
 	pad(buyCard, 8, 6)
@@ -1037,10 +1038,12 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		if not rule then
 			return
 		end
-		buyText.Text = "LOCKED: " .. Unlocks.why(rule)
 		local acc = p.acc and Accessories.find(p.acc)
+		local def = p.field and Looks.FIELDS[p.field] and Looks.find(Looks.FIELDS[p.field], p.id)
+		local name = if acc then acc.name elseif def then def.name else nil
+		buyText.Text = (if name then string.upper(name) .. " IS LOCKED: " else "LOCKED: ") .. Unlocks.why(rule)
 		if acc then
-			buyText.Text ..= "\n" .. acc.name .. ": " .. string.gsub(Accessories.effect(acc), "%. Made for.*$", "")
+			buyText.Text ..= "\n" .. string.gsub(Accessories.effect(acc), "%. Made for.*$", "")
 		end
 		buyMana.Visible = rule.mana ~= nil
 		buyMana.Text = if rule.mana then "BUY · " .. rule.mana .. " MANA" else ""
