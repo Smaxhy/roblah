@@ -1046,6 +1046,7 @@ function HunterLive.start(opts: any?)
 	end
 
 	-- every control, whatever it was pressed with (the HUD's buttons, a key, a controller)
+	local gameTapAt = 0
 	hudAction = function(action: string, data: any?)
 		local ch = player.Character
 		local hunter = ch ~= nil and (ch:GetAttribute("Rank") or 0) > 0
@@ -1085,8 +1086,13 @@ function HunterLive.start(opts: any?)
 		elseif action == "potion" then
 			Event:FireServer("potion")
 		elseif action == "gameTap" then
-			-- (a boss moment's PUSH: the server counts it, a few a second at most)
-			Event:FireServer("bossGame")
+			-- (a boss moment's PUSH: the server counts it, a few a second at most, so taps faster
+			-- than it counts aren't sent)
+			local t = os.clock()
+			if t - (gameTapAt or 0) >= 1 / 12 then
+				gameTapAt = t
+				Event:FireServer("bossGame")
+			end
 		elseif action == "lock" then
 			toggleLock()
 		elseif action == "leave" then

@@ -61,10 +61,11 @@ BossGames.TUNE = {
 local T = BossGames.TUNE
 
 BossGames.WORDS = {
-	struggle = { title = "WEAPONS LOCKED", tip = "It has locked blades with you! Attack fast to push it back!" },
-	weakpoint = { title = "WEAK POINTS", tip = "Hit the glowing spot on it before it moves!" },
-	runes = { title = "RUNE CIRCLE", tip = "Watch the runes on the floor light up, then step on them in the same order!" },
-	crystals = { title = "POWER CRYSTALS", tip = "Break the crystals! They are feeding it." },
+	-- (one short line each: what to do, nothing else)
+	struggle = { title = "WEAPONS LOCKED", tip = "Attack fast to push it back!" },
+	weakpoint = { title = "WEAK POINTS", tip = "Hit the glowing spot before it moves!" },
+	runes = { title = "RUNE CIRCLE", tip = "Watch the runes, then step on them in order!" },
+	crystals = { title = "POWER CRYSTALS", tip = "Break the crystals feeding it!" },
 }
 local RUNE_COLORS = {
 	Color3.fromRGB(255, 96, 96),
@@ -126,6 +127,8 @@ local function part(g: any, props: any): BasePart?
 		for k, v in props do
 			x[k] = v
 		end
+		-- (the moment's own marks are the one bright thing to aim at: kept Neon, Hunter/NeonRule)
+		x:SetAttribute("NeonOK", true)
 		x.Parent = g.parent
 		return x
 	end)
@@ -135,8 +138,15 @@ local function part(g: any, props: any): BasePart?
 	end
 	return nil
 end
+-- (written only when it changes: a step paints every mark, and an unchanged write still costs)
+local painted: { [any]: string } = setmetatable({}, { __mode = "k" }) :: any
 local function paint(p: BasePart?, color: Color3, transparency: number)
 	if p then
+		local key = string.format("%.3f,%.3f,%.3f,%.2f", color.R, color.G, color.B, transparency)
+		if painted[p] == key then
+			return
+		end
+		painted[p] = key
 		pcall(function()
 			p.Color = color
 			p.Transparency = transparency
@@ -320,10 +330,15 @@ function BossGames.follow(g: any)
 		local at = cf.Position
 		cf = CFrame.new(at.X, g.floorY + g.pointLift, at.Z) * CFrame.Angles(0, yaw, 0)
 	end
+	-- (one write each, and only when the boss has moved: a standing boss's points aren't sent again)
+	local last = g.followedAt
+	if last and (last.Position - cf.Position).Magnitude < 0.05 and last.LookVector:Dot(cf.LookVector) > 0.9999 then
+		return
+	end
+	g.followedAt = cf
 	for i, p in g.pointParts do
 		pcall(function()
 			p.CFrame = cf * CFrame.new(g.offsets[i])
-			p.Position = p.CFrame.Position
 		end)
 	end
 end
@@ -509,6 +524,25 @@ function BossGames.step(g: any, now: number, where: { [any]: Vector3 }?): any?
 		return g.result
 	end
 	return nil
+end
+
+-- how often the HUD is told a moment's meter moved (seconds): a struggle's taps come in at a
+-- dozen a second from each Hunter, and each one was a message to everyone in the fight
+BossGames.TELL_EVERY = 0.12
+-- (two of the callers' keys "progress|need|round|watching|wrong": anything but the progress
+-- changed, so it's told at once)
+function BossGames.urgent(was: string?, now: string): boolean
+	if type(was) ~= "string" then
+		return true
+	end
+	local a = string.split(was, "|")
+	local b = string.split(now, "|")
+	for i = 2, math.max(#a, #b) do
+		if a[i] ~= b[i] then
+			return true
+		end
+	end
+	return false
 end
 
 -- what the HUD shows (client/UI/CombatHud.luau setGame)

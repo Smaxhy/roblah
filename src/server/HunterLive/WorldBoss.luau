@@ -629,7 +629,9 @@ function WorldBoss.kind(E: any, L: any): any
 			return
 		end
 		local v = BossGames.view(g, now)
-		if gameKeyOf(v) ~= ev.gameKey or now - (ev.gameToldAt or 0) >= 1 then
+		local key = gameKeyOf(v)
+		local since = now - (ev.gameToldAt or 0)
+		if key ~= ev.gameKey and (BossGames.urgent(ev.gameKey, key) or since >= BossGames.TELL_EVERY) or since >= 1 then
 			tellGame(ev, now)
 		end
 	end

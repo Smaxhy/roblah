@@ -3486,7 +3486,10 @@ function Dungeon.install(L: any)
 		end
 		local v = BossGames.view(g, now)
 		local key = table.concat({ tostring(v.progress), tostring(v.need), tostring(v.round), tostring(v.watching), tostring(v.wrong) }, "|")
-		if key ~= inst.gameKey or now - (inst.gameToldAt or 0) >= 1 then
+		-- (a new round, the order shown, a wrong rune: told at once; the meter filling: at most
+		-- every BossGames.TELL_EVERY, not once per tap of every Hunter; nothing new: once a second)
+		local since = now - (inst.gameToldAt or 0)
+		if key ~= inst.gameKey and (BossGames.urgent(inst.gameKey, key) or since >= BossGames.TELL_EVERY) or since >= 1 then
 			tellGame(inst, now)
 		end
 	end

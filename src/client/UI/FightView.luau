@@ -92,11 +92,26 @@ local HOLD_RATE = 4.4 -- (WEAPONS LOCKED: holding pushes this many times a secon
 local FightView = {}
 FightView.__index = FightView
 
--- one frame's step on whatever clock the game runs on (a virtual one in tests)
+-- one frame's step on whatever clock the game runs on (a virtual one in tests). Every frame the
+-- screen draws (RenderStepped), so a marker or a ring moves smoothly and a tap is judged where
+-- it's shown (it was every other frame at best, task.wait(1/30): the timing bar jumped)
+local RunService: any = nil
+pcall(function()
+	RunService = game:GetService("RunService")
+end)
 local function step(): number
-	local dt = task.wait(1 / 30)
+	local dt = nil
+	if RunService then
+		local ok, d = pcall(function()
+			return RunService.RenderStepped:Wait()
+		end)
+		dt = if ok then d else nil
+	end
 	if type(dt) ~= "number" or dt <= 0 then
-		return 1 / 30
+		dt = task.wait()
+	end
+	if type(dt) ~= "number" or dt <= 0 then
+		return 1 / 60
 	end
 	return math.min(dt, 0.1)
 end
@@ -1717,16 +1732,24 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 		if not t then
 			return
 		end
-		t.button.BackgroundColor3 = if on then (c or t.color) else t.color:Lerp(BLACK, 0.55)
-		t.core.BackgroundTransparency = if on then 0 else 0.25
+		-- (one obvious target: the lit one is bright and white-edged, the rest stay faint)
+		local faint = spec.kind ~= "crystals"
+		t.button.BackgroundColor3 = if on then (c or t.color) else t.color:Lerp(BLACK, if faint then 0.72 else 0.55)
+		t.button.BackgroundTransparency = if on or not faint then 0 else 0.35
+		t.core.BackgroundTransparency = if on then 0 elseif faint then 0.6 else 0.25
 		if t.stroke then
 			t.stroke.Color = if on then WHITE else t.color
+			t.stroke.Thickness = if on then 4 else 2
+			t.stroke.Transparency = if on then 0 elseif faint then 0.55 else 0.15
 		end
 		if on and not reduced() then
 			local sc = t.button:FindFirstChildOfClass("UIScale") or new("UIScale", { Parent = t.button })
 			sc.Scale = 1.18
 			Kit.tween(sc, 0.2, { Scale = 1 })
 		end
+	end
+	for i = 1, n do
+		lightUp(i, false)
 	end
 	local total = spec.time or 8
 
@@ -1756,7 +1779,6 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 			end
 			if i == lit then
 				result.hits += 1
-				Vfx.burst(self.root, self:at(nil, Vector2.new(0.5, 0.5)), C.money, 8, 60)
 				if self.ctx and self.ctx.sound then
 					pcall(self.ctx.sound, "hit")
 				end
@@ -1883,7 +1905,6 @@ function FightView:playGame(spec: any, fn: (any) -> ())
 					t.stroke.Transparency = 0.8
 				end
 				t.core.Visible = false
-				Vfx.burst(self.root, self:at(nil, Vector2.new(0.5, 0.5)), C.strange, 10, 70)
 				status.Text = string.format("%d / %d", result.broken, n)
 				if result.broken >= n then
 					finish(false)

@@ -859,7 +859,7 @@ function CombatHud:buildGame()
 	self.gameKicker = label({ Name = "Kicker", Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -96, 0, 13), FontFace = F.title, TextSize = 11, TextColor3 = C.sub, Parent = f })
 	self.gameLeft = label({ Name = "Left", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = UDim2.fromOffset(80, 16), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
 	self.gameTitle = label({ Name = "Title", Position = UDim2.fromOffset(12, 23), Size = UDim2.new(1, -24, 0, 24), FontFace = F.title, TextSize = if wide then 22 else 19, Parent = f })
-	self.gameTip = label({ Name = "Tip", Position = UDim2.fromOffset(12, 49), Size = UDim2.new(1, -24, 0, 32), FontFace = F.uiBold, TextSize = if wide then 13 else 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = f })
+	self.gameTip = label({ Name = "Tip", Position = UDim2.fromOffset(12, 49), Size = UDim2.new(1, -24, 0, 32), FontFace = F.uiBold, TextSize = if wide then 16 else 14, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = f })
 	self.gameMeter = meter(f, { name = "Progress", color = K.gold, height = 10, position = UDim2.new(0, 12, 1, -22), size = UDim2.new(1, -120, 0, 10) })
 	self.gameMeter.ghost.Visible = false -- (it only fills: nothing pale left behind)
 	self.gamePips = new("Frame", { Name = "Pips", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 1, -26), Size = UDim2.new(1, -120, 0, 18), Parent = f }, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center) })
@@ -912,9 +912,9 @@ function CombatHud:paintGame()
 	self.gameTitle.TextColor3 = color:Lerp(WHITE, 0.2)
 	local tip = tostring(g.tip or "")
 	if kind == "runes" and not g.watching then
-		tip = if g.wrong then "Wrong rune! Start again from the first one." else "Now step on the runes in the same order!"
+		tip = if g.wrong then "Wrong rune! Start from the first." else "Now step on them in the same order!"
 	elseif kind == "struggle" and self.touch then
-		tip = "Tap fast to push it back! (ATTACK, or here)"
+		tip = "Tap fast to push it back!"
 	end
 	self.gameTip.Text = tip
 	self.gameTip.TextColor3 = if g.wrong then K.danger else C.text
