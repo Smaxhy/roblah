@@ -2538,9 +2538,9 @@ local STATES = {
 			local theirs = mine and { look = mine.look, age = 27, form = mine.form }
 			local log = {
 				{ text = "Kwon Ji-ho guards.", tone = "muted" },
-				{ text = "Seo-yun hits Kwon Ji-ho's guard: 9.", tone = "danger" },
-				{ text = "Kwon Ji-ho drinks a potion (+21).", tone = "good" },
-				{ text = "Seo-yun gets through first with Heavy Swing: 31.", tone = "danger" },
+				{ text = "Seo-yun hits Kwon Ji-ho's guard: 9.", tone = "good" },
+				{ text = "Kwon Ji-ho drinks a potion (+21).", tone = "muted" },
+				{ text = "Seo-yun gets through first with Heavy Swing: 31.", tone = "good" },
 			}
 			if plain then
 				local FightView = h.ui("FightView")

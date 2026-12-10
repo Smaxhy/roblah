@@ -32,8 +32,9 @@ local Pvp = {}
 local LOG_KEEP = 16
 local RECOVERS = 2
 
-local function addLog(d, text: string, tone: string?)
-	table.insert(d.log, { text = text, tone = tone })
+-- (`by` and `kind` say whose line it is: Pvp.view colours it for whoever is looking)
+local function addLog(d, text: string, tone: string?, by: string?, kind: string?)
+	table.insert(d.log, { text = text, tone = tone, by = by, kind = kind })
 	while #d.log > LOG_KEEP do
 		table.remove(d.log, 1)
 	end
@@ -444,10 +445,10 @@ function Pvp.resolveTurns(sim: any, d: any, lives: any): any
 			if s.action == "potion" then
 				s.recovers -= 1
 				heal = math.floor((Rng.int(d.rng, 10, 16) + math.floor(maxHpOf(sim, life) * 0.06)) * Pvp.POTION_BONUS)
-				addLog(d, string.format("%s drinks a potion (+%d).", s.name, heal), "good")
+				addLog(d, string.format("%s drinks a potion (+%d).", s.name, heal), "good", s.key, "heal")
 			elseif roleOf(s) == "heal" then
 				heal = math.floor(maxHpOf(sim, life) * FightTurns.healShare(s.skill.tier) + 0.5)
-				addLog(d, string.format("%s uses %s (+%d).", s.name, s.skill.name, heal), "good")
+				addLog(d, string.format("%s uses %s (+%d).", s.name, s.skill.name, heal), "good", s.key, "heal")
 			end
 			if heal > 0 then
 				s.hp = math.min(math.max(s.start, s.hp), s.hp + heal)
@@ -475,7 +476,7 @@ function Pvp.resolveTurns(sim: any, d: any, lives: any): any
 			local dmg = land(w, l, blowOf(sim, w, lives[w.key], roleOf(w)))
 			entries[w.key].won = true
 			turn.clash = { winner = w.key }
-			addLog(d, string.format("%s gets through first%s: %d.", w.name, if w.skill then " with " .. w.skill.name else "", dmg), "danger")
+			addLog(d, string.format("%s gets through first%s: %d.", w.name, if w.skill then " with " .. w.skill.name else "", dmg), "danger", w.key, "hit")
 		else
 			for _, pair in { { A, B }, { B, A } } do
 				local x, y = pair[1], pair[2]
@@ -504,7 +505,7 @@ function Pvp.resolveTurns(sim: any, d: any, lives: any): any
 					end
 					local dmg = land(x, y, amount)
 					entries[x.key].won = true
-					addLog(d, string.format("%s " .. how .. ": %d.", x.name, y.name, dmg), "danger")
+					addLog(d, string.format("%s " .. how .. ": %d.", x.name, y.name, dmg), "danger", x.key, "hit")
 				end
 			end
 			if not OFFENSE[rA] and not OFFENSE[rB] and rA == "guard" and rB == "guard" then
@@ -543,7 +544,7 @@ function Pvp.resolveTurns(sim: any, d: any, lives: any): any
 	d.turn += 1
 	if d.done then
 		local w = d.sides[d.winner]
-		addLog(d, (w and w.name or "Someone") .. " wins the duel.", "good")
+		addLog(d, (w and w.name or "Someone") .. " wins the duel.", "good", d.winner, "win")
 	end
 	return turn
 end
@@ -724,7 +725,7 @@ function Pvp.resolve(sim: any, d: any, lives: any): any
 	d.turn += 1
 	if d.done then
 		local w = d.sides[d.winner]
-		addLog(d, (w and w.name or "Someone") .. " wins the duel.", "good")
+		addLog(d, (w and w.name or "Someone") .. " wins the duel.", "good", d.winner, "win")
 	end
 	return turn
 end
@@ -818,7 +819,20 @@ function Pvp.view(sim: any, d: any, lives: any, key: string): any
 		them = sideView(them, lives[them.key]),
 		options = Pvp.options(sim, d, lives, key),
 		last = d.last,
-		log = d.log,
+		log = (function()
+			-- your hits, heals and win are good news to you; theirs aren't
+			local out = {}
+			for i, line in d.log do
+				if line.by and line.kind then
+					local mine = line.by == key
+					local tone = if mine then "good" elseif line.kind == "heal" then "muted" else "danger"
+					out[i] = { text = line.text, tone = tone }
+				else
+					out[i] = { text = line.text, tone = line.tone }
+				end
+			end
+			return out
+		end)(),
 		done = d.done,
 		winner = d.winner,
 		won = d.done and d.winner == key or nil,

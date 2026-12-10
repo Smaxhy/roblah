@@ -438,6 +438,17 @@ do
 	check(both and d.sides[kb].brace == 0, "junk is a miss")
 	local turn = Pvp.resolve(sim, d, lives)
 	check(turn and (turn.entries[1].dealt or 0) > 0 and d.sides[kb].hp < d.sides[kb].start, "an attack on a guard gets a little through")
+	-- the log in each side's colours: your hit is good news to you, bad news to them
+	local function toneOf(view: any, needle: string): string?
+		for _, line in view.log do
+			if string.find(line.text, needle, 1, true) then
+				return line.tone
+			end
+		end
+		return nil
+	end
+	local hitLine = d.sides[ka].name .. " hits"
+	check(toneOf(Pvp.view(sim, d, lives, ka), hitLine) == "good" and toneOf(Pvp.view(sim, d, lives, kb), hitLine) == "danger", "the log is coloured for whoever reads it (your hit: good; theirs: danger)")
 	Pvp.choose(sim, d, lives, ka, "yield")
 	Pvp.choose(sim, d, lives, kb, "attack")
 	Pvp.resolve(sim, d, lives)
