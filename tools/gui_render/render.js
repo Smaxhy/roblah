@@ -1700,7 +1700,11 @@
     const back = document.createElement("canvas");
     back.className = "gr-backdrop";
     root.appendChild(back);
-    if (window.GuiBackdrop) window.GuiBackdrop.draw(back, W, H, opts.dpr, opts.backdrop);
+    // (a backdrop-scene/1 from tools/backdrop/scene.luau: the real 3D backdrop, drawn in 3D)
+    if (opts.scene && window.GuiScene) {
+      const r = window.GuiScene.draw(back, W, H, opts.dpr, opts.scene);
+      for (const w of (r && r.warnings) || []) warnings.push(w);
+    } else if (window.GuiBackdrop) window.GuiBackdrop.draw(back, W, H, opts.dpr, opts.backdrop);
     // (v0.18) a 3D stage up: it is what's behind the GUI, not the city
     if (dump.world) drawWorld(back, W, H, opts.dpr, dump.world);
 

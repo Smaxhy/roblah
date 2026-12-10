@@ -1413,6 +1413,31 @@ function Harness.boot(dev, opts)
 	end })
 	Loader.overrides["src/client/Backdrop.luau"] = noop
 	Loader.overrides["src/client/BackdropCity.luau"] = noop
+	-- (BitLeveling's skyline) its calls are written down instead, so a picture can show the real
+	-- 3D skyline behind the GUI: tools/ui/rig puts them in each dump (backdropCalls) and
+	-- tools/backdrop/scene --calls replays them
+	local backdropCalls = {}
+	local function plainCopy(v: any, depth: number): any
+		if type(v) ~= "table" or depth > 6 then
+			return if type(v) == "function" or type(v) == "userdata" then nil else v
+		end
+		local out = {}
+		for k, x in v do
+			if type(k) == "string" or type(k) == "number" then
+				out[k] = plainCopy(x, depth + 1)
+			end
+		end
+		return out
+	end
+	Loader.overrides["src/client/BackdropSkyline/init.luau"] = setmetatable({}, { __index = function(_, method)
+		return function(...)
+			local call = { method }
+			for i = 1, select("#", ...) do
+				call[i + 1] = plainCopy((select(i, ...)), 0)
+			end
+			table.insert(backdropCalls, call)
+		end
+	end })
 
 	-- every source is read up front (Lune's fs calls can't run inside the scheduler's coroutines)
 	sharedRoot = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
@@ -1463,6 +1488,7 @@ function Harness.boot(dev, opts)
 	local h = {
 		device = dev,
 		Loader = Loader,
+		backdropCalls = backdropCalls,
 		roblox = roblox,
 		pack = pack,
 		Config = Config,

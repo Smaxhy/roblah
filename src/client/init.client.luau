@@ -60,8 +60,11 @@ end)
 if live then
 	task.spawn(function()
 		local ok, err = pcall(function()
+			-- (the backdrop the live city pauses while you walk it: the game's own. BitLeveling's
+			-- is the Hunter skyline; the City pack's skyline is never loaded here)
+			local own = if Config.pack == nil or Config.pack == "City" then "BackdropCity" else "BackdropSkyline"
 			require(script:WaitForChild("HunterLive")).start({
-				backdrops = { require(script:WaitForChild("BackdropCity")), require(script:WaitForChild("Backdrop")) },
+				backdrops = { require(script:WaitForChild(own)) },
 			})
 		end)
 		if not ok then

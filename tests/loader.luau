@@ -123,6 +123,14 @@ local sources = {}
 
 -- Modules to swap out in tests, keyed by source path.
 Loader.overrides = {}
+-- Called with each module's source path as it's required (nil: nobody's listening).
+Loader.onRequire = nil :: ((string) -> ())?
+
+-- Forget every module loaded so far: the next require runs it again (a fresh client per run,
+-- tools/backdrop/scene.luau)
+function Loader.clear()
+	table.clear(cache)
+end
 
 function Loader.isNode(v): boolean
 	return type(v) == "table" and getmetatable(v) == nodeMeta
@@ -159,6 +167,10 @@ function Loader.require(node)
 		error("Attempted to require a non-ModuleScript: " .. Node.GetFullName(node), 2)
 	end
 	local key = rawget(node, "_source")
+	-- (tests/no_old_models_check: every module a session asks for, stood in for or not)
+	if Loader.onRequire then
+		Loader.onRequire(key)
+	end
 	if Loader.overrides[key] ~= nil then
 		return Loader.overrides[key]
 	end

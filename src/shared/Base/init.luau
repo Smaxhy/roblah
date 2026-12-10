@@ -300,6 +300,39 @@ function Base.build(spec: any, folder: Instance?): any
 
 	-- ── looks ──
 	pack.cosmetics = deepCopy(Cosmetics)
+	-- a game not set in the City leaves out the looks drawn from it (spec.cityLooks = false):
+	-- the options marked `city = true` in Base/Cosmetics, every uniform (the City's Offices,
+	-- Associations and Syndicates issue them), and the premade people who wear any of those.
+	-- Its own looks (spec.looks, below) come after and are kept whatever they say.
+	if spec.cityLooks == false then
+		local dropped = {}
+		for category, cat in pack.cosmetics do
+			if type(cat) == "table" and type(cat.options) == "table" then
+				local kept = {}
+				for _, o in cat.options do
+					if type(o) == "table" and (o.city or o.uniform) then
+						dropped[category .. ":" .. tostring(o.id)] = true
+					else
+						table.insert(kept, o)
+					end
+				end
+				cat.options = kept
+			end
+		end
+		local people = {}
+		for _, ident in pack.cosmetics.identities or {} do
+			local ok = type(ident) == "table" and not ident.city
+			for category, id in (ok and ident.look) or {} do
+				if dropped[category .. ":" .. tostring(id)] then
+					ok = false
+				end
+			end
+			if ok then
+				table.insert(people, ident)
+			end
+		end
+		pack.cosmetics.identities = people
+	end
 	for category, options in (spec.looks or {}) do
 		local cat = pack.cosmetics[category]
 		if type(cat) == "table" and type(cat.options) == "table" and type(options) == "table" then

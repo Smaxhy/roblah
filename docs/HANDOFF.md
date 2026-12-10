@@ -89,6 +89,10 @@ kit_runtime_check
 Each runs as `lune run tests/<name>`. `city_check` is for the old City pack and times out; it's not
 part of BitLeveling.
 
+Nothing from the kit's old games (the City pack, Undermere) may reach a BitLeveling session:
+`lune run tests/no_old_models_check` (a real session through every screen, plus the audit), and
+`lune run tools/audit/old_models` prints the whole list, file:line, with what keeps each out.
+
 ### See the screens without Studio
 
 ```
@@ -97,7 +101,19 @@ lune run tools/ui/screens -- --states hud,market --png --out /tmp/shots   # PC a
 ```
 
 This renders the real client UI offline (ViewportFrames included). States live in
-`tools/ui/states.luau`.
+`tools/ui/states.luau`. Each dump also records the calls the client made to the 3D backdrop
+behind it (`backdropCalls`), so the menus can be drawn over the city they really sit on:
+
+```
+lune run tools/backdrop/scene -- --list                                   # the backdrop's takes
+lune run tools/backdrop/scene -- --takes all --device phone --out /tmp/sky --stats
+node tools/gui_render/shoot.js --scene /tmp/sky --png /tmp/sky_png        # the 3D city alone
+lune run tools/backdrop/scene -- --calls /tmp/shots/pc/hud.json --out /tmp/sky
+node tools/gui_render/shoot.js --dump /tmp/shots/pc/hud.json --scene /tmp/sky/hud.json --png hud.png
+lune run tools/backdrop/scene -- --places all --pack BitLeveling --device banner --out /tmp/places
+```
+
+The last one builds a game's 3D places the way a card's diorama shows them (Stage.usePlaces).
 
 ---
 
@@ -272,6 +288,9 @@ fails to connect and nothing else changes. Its tools include `library_search` (f
 | Wearables | 209 pieces in 11 slots (head, face, neck, ears, wrists, hands, waist, back, ring, chest...), E to S grade, Common to Legendary, with stats; 17 sets with 2/3/5-piece bonuses and archetype synergies; drops from Gates, boss rooms and chests (odds shown on the gear page), 35% from a dungeon kind's own set; the Jeweller (10 pieces a year); quest pieces and the Journal's 18 never drop or sell in shops; they trade on the Auction House | `Hunter/Wearables.luau`, `client/UI/Arsenal.luau`, `tests/wearables_check.luau` |
 | Events | world bosses, break waves, Gate storms, crystal rain, red alarms, patrols | `server/HunterLive/Events.luau`, `WorldBoss.luau`, `client/LiveEvents.luau` |
 | Cutscenes | Gate enter, boss intro, mid-boss, cleared, failed, Gate open, world boss, event start; the player camera | `client/Cinematics.luau`, `PlayerCamera.luau` |
+| The city behind the menus | BitLeveling's own Seoul-like Hunter city behind the life-sim UI and the intro (the user: "improve it a lot"): near streets, mid blocks, far towers, mountains and the river; the Hunter Association tower, six guild towers in their colours and crests, a cable-stayed bridge and a lit arch bridge with traffic, lit windows, rooftops, billboards, Gates in the sky and the street (GateVfx), mana crystals, birds, drones, helicopters, a train. Hour and weather follow the life; era and world twists (before the Gates, Gate Storm Years, Red Gate Season, a festival); moods for a Dungeon Break, a Red Gate, a world boss on the horizon and an S-rank Gate over the river; a calmer, darker look behind busy screens; 18 camera shots (title, menus, the intro's five, guilds, bridge, aerial, five life views, three mood views), 28 offline takes. PC about 5,200-6,100 parts, phone (lite) 2,200-2,700. The City pack's skyline is never loaded for BitLeveling | `client/BackdropSkyline/*` (init, Plan, Build, Sets), `tools/backdrop/*` |
+| Everyday places | eleven 3D places of BitLeveling's own (a street at dusk, a covered night market, an alley, an apartment, a guild office, a training hall, a rooftop, the riverside, a subway platform, a Gate site, the Association's plaza) stand in for all 27 stock sets the kit made for the City, in card dioramas, vignettes and street fights (dealt among the eight open-air ones) | `Games/BitLeveling/Places.luau`, `client/UI/Stage.luau` (`replaces`) |
+| Nothing from the old game | BitLeveling's foes are drawn as its own Gate monsters (`hunter:<family>` in Engine/Creatures, built from Hunter/Monsters), the avatar catalog drops the City's looks (`cityLooks = false`), every sound and music id is Roblox's own, Pro Sound Effects or APM. An audit lists everything (35 found before, 0 now) and a test drives a real session through 125 screens | `tools/audit/old_models.luau`, `tests/no_old_models_check.luau` |
 | Long game | Hunter Level, the star chart, move mastery, titles, the daily bounty board | `Hunter/Progression.luau`, `server/HunterLive/Progress.luau` |
 | Characters | R6 creator, 106 accessories in slots, outfits, hair, rank gear and auras, draped garments (GarmentCode) on the rig. The user's character direction: **no hands** (weapons held at the arm's end at Roblox's grip point, `R6Rig.holdWeapon`; gloves are a cap over the arm's end), **the round classic Roblox head**, **anime faces** (big eyes in the eye colour with highlights and a lid line, thin brows, a small mouth; 10 expressions and glowing eyes, all Frames), **no noses and no ears**; the body, clothes, armour, garments, hair and auras otherwise as they were. **No presets** (the user: "no presets", "no clothing presets"): clothes are picked a piece at a time (no PRESETS tab, no WEAR MY CLASS, no ROLL AN OUTFIT, no whole class sets); UNDO / RANDOM / SAVE / CLOSE; RANDOM deals a face plus one Wardrobe basic for the class; a new character starts in a random `Wardrobe.basicFor(class)`; old saves that wore "gear = rank" load as that set's single pieces. The life creator (QuickStart) has no LOOKS or CLOTHES preset tabs either (clothes come back piece by piece in the simpler-screens pass) **Hats and hair**: every headwear and head, face and ear piece fits over every haircut, with and without the mesh kit: hair is squashed or trimmed under lids and brims (a sculpted cut that would squash too far swaps for its block style), bands, goggles, circlets and crowns sit on the hair, helms and hoods hide it, glasses and masks follow the face's curve, brows show under every fringe, the fur hat's flaps are round, headphones and a headset arc over the top with the cups on the hair at the sides, and small riders (a mic, a comm light) move with their piece; `tests/player_look_check.luau` section 12 checks it. **Hair without the kit** (what players see until the place's Mesh / Image APIs setting is on): 28 block styles (`R6Rig.BLOCK_STYLES`, anime hair from Parts, WedgeParts and balls only: tapered fringe locks that break the forehead line above the brows, side locks framing the face, layered tufts, a silhouette per style, at most 18 parts each), and every sculpted cut has its own (`Looks.HAIR` fallback: twin buns, high and low ponytails, hime, mohawk, undercut, afro, pompadour, wolf, locs, ...); their pieces carry `CoveredBy` so the kit's sculpted cut replaces them, except that the mohawk and the top knot keep their sides bare (no plain kit shell; their kit cut tucked under a lid leaves the head bare). Without the kit a beanie's or a cap's dome is fitted as the ball it's drawn as. Roblox catalog hair (`R6Rig.wearHair`) sits on the round head where it sits on the classic head (the head is that size; its hair, hat and face attachments are at the classic 0.6), is scaled to a head of another size, and keeps its texture: a dye tints it (a SpecialMesh's VertexColor, a SurfaceAppearance's Color), and only a MeshPart with nothing but its own TextureID is flattened to the dye; section 13 checks both | `Hunter/Looks.luau`, `R6Rig.luau`, `Accessories.luau`, `Wardrobe.luau`, `client/UI/R6Creator.luau`; `tests/player_look_check.luau`, `avatar_check`, `outfits_check` |
 | People | every named person looks like themselves and nobody else: `Looks.forPerson(id)` (skin by home, face by trait, haircut, build, outfit colours, a signature piece), 47 hand-set people in `PersonLooks.luau` (a `salt` re-picks a clash), the same look on every screen, in dungeons and in the street crowd. Side characters (the street crowd, Association staff, students, Hunter responders, rivals and acquaintances, the cutscene crowds) are dressed by mixing the named people's clothes (`Hunter/Wardrobe.luau`: a pool of 325 tops and 745 pieces from 346 people, tagged civilian or Hunter, class and rank; civilians never in armour, uniforms kept whole, never a named person's signature); who they are (skin, face, hair, build) still comes from `forPerson`. Police keep their uniform | `Hunter/Looks.luau`, `PersonLooks.luau`, `Wardrobe.luau`, `Engine/Party.luau` (personId), `tests/people_look_check.luau`; sheets `docs/images/people_roster.jpg`, `people_guilds.jpg`, `tools/blender/dump_layout.luau -- sheets` |
@@ -308,6 +327,9 @@ tools/                      build scripts, the UI renderer, Blender, VFX, the St
 ```
 
 Games other than BitLeveling in the repo (City, Undermere, Emberhold) are the kit's older packs.
+None of their code, art or sound reaches a BitLeveling session (`tests/no_old_models_check`): the
+City pack's skyline (`client/BackdropCity`) and Undermere's crater (`client/Backdrop`) load only
+for those packs; BitLeveling's backdrop is `client/BackdropSkyline`.
 
 ---
 
@@ -428,6 +450,16 @@ In order of what matters most for a real launch.
   attachment, a SpecialMesh or a MeshPart); real catalog meshes, and how a dye's tint reads on each
   one's texture, are only seen in Studio. A tint multiplies the texture, so a light dye on a dark
   texture stays dark; a MeshPart hair with only its own TextureID is flattened to the dye.
+- The city behind the menus (`client/BackdropSkyline`) is checked offline by `tools/backdrop/scene`
+  and its renderer, which approximate Roblox's lighting, fog, atmosphere and bloom. Only Studio
+  shows: the real look of the hour and weather presets (Atmosphere haze, the night's bloom on the
+  windows), the GateVfx whirlpools hanging in the sky at distance, the Blender kit's world meshes
+  dressed on the skyline (`KitDresser`, with EditableMesh on; parts otherwise), the frame rate on a
+  phone with the lite version (about 2,200-2,700 parts) and the slow parallax drift.
+- The text check flags one thing on a phone: the Dungeon Break incident card (`incident-break`, four
+  ways in under a two-line title) runs 5.5 px off the bottom. Offline the card's automatic height is
+  never measured, so `EventCard`'s `fit()` never moves it into its `CardScroll` as it does in
+  Roblox; it was there before the skyline (ed77c0b). Studio shows whether the card scrolls.
 - A boss's look is placed for the size it has when dressed (after `ScaleTo`): scale a boss again
   afterwards and `BossLooks.apply(model, id, { force = true })` it again. The boss looks' kit-mesh
   pieces (`crown_spiked`, `horn_ram`, `pauldron_boss`, `core_rune`, `spine_ridge`) are untried in Roblox.

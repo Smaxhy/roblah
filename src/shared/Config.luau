@@ -441,10 +441,9 @@ return {
 			uplifting = { 9041839737, 1837072312, 9041844265, 1837060654, 9042612250 }, -- Transcendance, Flower Duet, Whirlpool, The Last Fall, Restored
 			semi = { 1837106380, 1837072359, 1837062973, 9039328128, 9041840070, 1837084291, 9042614810 }, -- Gymnopedie, Moonlight Sonata, Battle of Honour, Blood Moon Lullaby, Gravity, Higher Ground, Override
 			scary = { 1837059475 }, -- Limitless Reach
-			intense = { 1837068276, 9046420614, 1837064012, 9038213562, 1837081677, 9042611959, 9040003655, 1837059570, 9040002148, 9041848481, 9042613158, 1837064066 },
+			intense = { 1837068276, 9046420614, 1837064012, 9038213562, 1837081677, 9042611959, 9040003655, 1837059570, 9040002148, 9041848481, 9042613158, 1837064066 }, -- Deadly Assasin, Mask Of Fear, The Nemesis, Swing Shime, System Shock, Stand Off, Terrorscape, Venture Beyond, Phalange, Movements, Inevitable, The Destroyer
 			battle = { 9038213241, 9046408415, 1837063626, 9038220273, 9038213597, 9046407900, 1845149698 }, -- Gekido, Furious, The Executioner, Zengeance, Kyoso, My Thunder, Seek N Destroy
 			vocal = { 1837065029, 9038212468, 1837083988 }, -- You Stand Alone, Hunt Me Down, Shadows
-			extra = { 122692586554943, 135720954799216, 134075603974035 },
 			-- quieter tracks for the lore panel, the menus and slow years. Paste ids you're
 			-- allowed to use (the Creator Store's music library is free for Roblox games).
 			relaxing = { 1837106380, 1837072359, 1837064422, 1837085693, 1837072312 }, -- Gymnopedie, Moonlight Sonata, Revelation, Ascendant, Flower Duet

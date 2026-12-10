@@ -11,7 +11,8 @@
 			opts.short = true: a five-second title sting (every later join).
 			Any key, a tap, a gamepad button or Skip ends it.
 			intro (from the pack) = { cold = { place, from, to, stamp, line }, cards = { { word,
-			line, shot, color } }, title, subtitle, lines (older packs: plain narration) }
+			line, shot, color } }, title, subtitle, lines (plain narration), shots (one camera
+			shot per line) }
 		Intro.menu(ctx, parent, opts) -> { frame, first, destroy }
 			The mode select: Continue (if a life is going), one card per game mode (locked
 			ones show how to open them), then With friends / Guidebook / Archive / Menu.
@@ -402,8 +403,13 @@ function Intro.play(ctx, gui: ScreenGui, intro, onDone, opts)
 	local function montage(): boolean
 		local cards = intro.cards
 		if not cards or #cards == 0 then
-			-- older packs: typed narration lines
-			for _, text in intro.lines or {} do
+			-- typed narration lines, each on its own camera shot when the pack names them
+			-- (intro.shots: BitLeveling's skyline flies sky, street, rooftop, Association, dawn)
+			for i, text in intro.lines or {} do
+				local s = intro.shots and intro.shots[i]
+				if type(s) == "string" then
+					shot(s, i == 1)
+				end
 				local l = caption(Format.escape(text), 0.5, 26)
 				l.MaxVisibleGraphemes = 0
 				local n = utf8.len(text) or #text
