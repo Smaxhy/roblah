@@ -14,7 +14,7 @@
 			elementColor = function(element) -> Color3,
 			onAction = function(action, data),   "attack" "heavy" "dodge" "block" { on } "potion"
 			                                     "lock" "skill" { slot } "leave" "respond" "help"
-			                                     "loadout" "back" "continue"
+			                                     "loadout" "back" "continue" "gameTap"
 		})
 		hud:setVisible(on)
 		hud:layout(screen, input)        the screen changed, or the player picked up a controller
@@ -31,6 +31,8 @@
 		hud:hit(n?)                      a blow of yours landed (the running count)
 		hud:hurt(share)                  a blow landed on you (0..1 of your Health)
 		hud:moment({ title, sub, color, hold })                a line across the middle
+		hud:setGame(view | nil)          a boss moment (server/HunterLive/BossGames.view): what
+		                                 it is, what to do, how far along, the time left
 		hud:loot({ what, pay, big, weapon, potion, carried })   what you found in a Gate walked
 		                                 together (yours alone), a moment at the right
 		hud:groupResults({ outcome, title, rank, results })   your own results when you pull out
@@ -40,6 +42,8 @@
 	THE PIECES (each a named child, so tests and the rig can find them):
 		Vitals    rank, class, Health, MP, dodge charges, potions            top left      [1]
 		Boss      a boss's (or a duel opponent's) name, Health, phases       top centre    [2]
+		BossGame  a boss moment: WEAPONS LOCKED, WEAK POINTS, RUNE CIRCLE,   under the boss
+		          POWER CRYSTALS (on touch, WEAPONS LOCKED's plate pushes too)
 		Target    what you are locked on to                                  under it      [16]
 		Tracker   the Gate, the room, monsters left, the objective, the way  top right     [3]
 		          out; in the city: the nearest Gate and what you can do
@@ -323,6 +327,7 @@ function CombatHud:layout(screen: Vector2?, input: string?)
 	self:buildVitals()
 	self:buildTracker()
 	self:buildBoss()
+	self:buildGame()
 	self:buildTarget()
 	self:buildParty()
 	self:buildCombo()
@@ -552,8 +557,13 @@ function CombatHud:setDungeon(d: any, silent: boolean?)
 	if type(d) ~= "table" then
 		self.s.dungeon = nil
 		self.leaveArmed = nil
+		-- (out of the Gate: a boss moment of it goes too; a world boss's is the city's own)
+		if self.s.game and not self.s.game.world then
+			self.s.game = nil
+		end
 		self:paintTracker()
 		self:paintBoss()
+		self:paintGame()
 		self:paintParty()
 		self:paintDown()
 		return
@@ -803,6 +813,138 @@ function CombatHud:paintBoss()
 	self:placeTarget()
 end
 
+-- ── a boss moment (server/HunterLive/BossGames): under the boss's bar [2, 17] ───────
+-- What it is, what to do (and the bind that does it), how far along (a meter for WEAPONS
+-- LOCKED, a pip a step for the rest) and how long is left. On a touch screen WEAPONS LOCKED's
+-- whole plate is a PUSH button too (as is ATTACK). Nothing here is required: the moment ends on
+-- its own when its time is up.
+local GAME_COLOR = { struggle = K.danger, weakpoint = K.gold, runes = K.mp, crystals = Color3.fromRGB(120, 230, 220) }
+CombatHud.GAME_COLOR = GAME_COLOR
+function CombatHud:buildGame()
+	local wide = self.wide
+	local w = if wide then math.clamp(self.w * 0.38, 340, 560) else self.w - self.m * 2
+	local h = if wide then 112 else 108
+	local f = plate({ Name = "BossGame", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, self.m + 64), Size = UDim2.fromOffset(w, h), Visible = false, Parent = self.root }, K.gold, 0.12)
+	self.gameKicker = label({ Name = "Kicker", Position = UDim2.fromOffset(12, 8), Size = UDim2.new(1, -96, 0, 13), FontFace = F.title, TextSize = 11, TextColor3 = C.sub, Parent = f })
+	self.gameLeft = label({ Name = "Left", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 6), Size = UDim2.fromOffset(80, 16), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
+	self.gameTitle = label({ Name = "Title", Position = UDim2.fromOffset(12, 23), Size = UDim2.new(1, -24, 0, 24), FontFace = F.title, TextSize = if wide then 22 else 19, Parent = f })
+	self.gameTip = label({ Name = "Tip", Position = UDim2.fromOffset(12, 49), Size = UDim2.new(1, -24, 0, 32), FontFace = F.uiBold, TextSize = if wide then 13 else 12, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Parent = f })
+	self.gameMeter = meter(f, { name = "Progress", color = K.gold, height = 10, position = UDim2.new(0, 12, 1, -22), size = UDim2.new(1, -120, 0, 10) })
+	self.gameMeter.ghost.Visible = false -- (it only fills: nothing pale left behind)
+	self.gamePips = new("Frame", { Name = "Pips", BackgroundTransparency = 1, Position = UDim2.new(0, 10, 1, -26), Size = UDim2.new(1, -120, 0, 18), Parent = f }, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center) })
+	self.gameCount = label({ Name = "Count", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 1, -27), Size = UDim2.fromOffset(96, 18), FontFace = F.title, TextSize = 14, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Right, Parent = f })
+	self.gameKeys = new("Frame", { Name = "Keys", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 1, -27), Size = UDim2.fromOffset(100, 18), Visible = false, Parent = f }, { Kit.list(4, Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Right, Enum.VerticalAlignment.Center) })
+	local clock = new("Frame", { Name = "Clock", BackgroundTransparency = 1, Position = UDim2.new(0, 8, 1, -5), Size = UDim2.new(1, -16, 0, 3), Parent = f })
+	self.gameClock = new("Frame", { Name = "Fill", BackgroundColor3 = K.gold, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), Parent = clock }, { new("UICorner", { CornerRadius = UDim.new(1, 0) }) })
+	-- (a touch screen: the plate itself is a PUSH button while blades are locked)
+	local push = new("TextButton", { Name = "PushArea", BackgroundTransparency = 1, Text = "", Size = UDim2.fromScale(1, 1), ZIndex = 6, Visible = false, Parent = f })
+	on(push, "MouseButton1Down", function()
+		self:act("gameTap")
+	end)
+	self.gamePush = push
+	self.game = f
+	self.gameKind = nil
+end
+-- the server's view of it ({ kind, title, tip, left, time, progress, need, round, watching,
+-- showLeft, wrong, hunters, world? }), or nil when it's over
+function CombatHud:setGame(g: any)
+	self.s.game = if type(g) == "table" then g else nil
+	if self.s.game then
+		self.s.gameAt = self.clock
+	end
+	self:paintGame()
+end
+function CombatHud:paintGame()
+	if not self.game then
+		return
+	end
+	local g = self.s.game
+	if type(g) ~= "table" then
+		if self.game.Visible then
+			self.game.Visible = false
+			self:placeTarget()
+		end
+		return
+	end
+	local kind = tostring(g.kind or "struggle")
+	local color: Color3 = GAME_COLOR[kind] or K.gold
+	local wasShown = self.game.Visible
+	self.game.Visible = true
+	local stroke = self.game:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Color = color
+		stroke.Transparency = 0.1
+	end
+	local hunters = tonumber(g.hunters) or 1
+	self.gameKicker.Text = "BOSS MOMENT" .. (if hunters > 1 then string.format("  ·  ALL %d OF YOU", hunters) else "")
+	self.gameTitle.Text = tostring(g.title or "")
+	self.gameTitle.TextColor3 = color:Lerp(WHITE, 0.2)
+	local tip = tostring(g.tip or "")
+	if kind == "runes" and not g.watching then
+		tip = if g.wrong then "Wrong rune! Start again from the first one." else "Now step on the runes in the same order!"
+	elseif kind == "struggle" and self.touch then
+		tip = "Tap fast to push it back! (ATTACK, or here)"
+	end
+	self.gameTip.Text = tip
+	self.gameTip.TextColor3 = if g.wrong then K.danger else C.text
+	self.gameClock.BackgroundColor3 = color
+	-- how far along
+	local need = math.max(1, tonumber(g.need) or 1)
+	local have = math.clamp(tonumber(g.progress) or 0, 0, need)
+	local struggle = kind == "struggle"
+	self.gameMeter.track.Visible = struggle
+	self.gamePips.Visible = not struggle
+	if struggle then
+		self.gameMeter.fill.BackgroundColor3 = color
+		setMeter(self.gameMeter, have, need)
+	else
+		local key = kind .. "|" .. need
+		if self.gameKind ~= key then
+			self.gameKind = key
+			for _, c in self.gamePips:GetChildren() do
+				if c.Name == "Pip" then
+					c:Destroy()
+				end
+			end
+			for i = 1, math.min(need, 8) do
+				pip(self.gamePips, 14, i, color)
+			end
+		end
+		local i = 0
+		for _, c in self.gamePips:GetChildren() do
+			if c.Name == "Pip" then
+				i = c.LayoutOrder
+				lightPip(c, i <= have, color)
+			end
+		end
+	end
+	-- the count, or (WEAPONS LOCKED on a keyboard or a controller) the bind that pushes
+	local binds = CombatHud.BINDS[self.input] or {}
+	local showKeys = struggle and not self.touch and binds.attack ~= nil and binds.attack ~= ""
+	self.gameCount.Text = if g.watching then "WATCH" elseif struggle then "" else string.format("%d / %d", have, need)
+	self.gameKeys.Visible = showKeys
+	if showKeys and not self.gameKeys:FindFirstChild("Key") then
+		keycap(self.gameKeys, binds.attack, 1)
+	end
+	self.gamePush.Visible = self.touch and struggle
+	self:paintGameClock()
+	if not wasShown then
+		self:placeTarget()
+	end
+end
+-- the time left (counted down here between the server's words)
+function CombatHud:paintGameClock()
+	local g = self.s.game
+	if type(g) ~= "table" or not self.game or not self.game.Visible then
+		return
+	end
+	local total = math.max(0.1, tonumber(g.time) or 1)
+	local left = math.max(0, (tonumber(g.left) or 0) - (self.clock - (self.s.gameAt or self.clock)))
+	self.gameClock.Size = UDim2.fromScale(math.clamp(left / total, 0, 1), 1)
+	self.gameLeft.Text = string.format("%ds", math.ceil(left))
+	self.gameLeft.TextColor3 = if left <= 2 then K.danger else C.text
+end
+
 -- ── the target: what you're locked on to [16] ─────────────────────────────────
 function CombatHud:buildTarget()
 	local wide = self.wide
@@ -828,6 +970,13 @@ function CombatHud:placeTarget()
 	local y = self.boss.Position.Y.Offset
 	if self.boss.Visible then
 		y += self.boss.Size.Y.Offset + 6
+	end
+	-- (a boss moment hangs right under the boss's bar; the rest step down under it)
+	if self.game then
+		self.game.Position = UDim2.new(0.5, 0, 0, y)
+		if self.game.Visible then
+			y += self.game.Size.Y.Offset + 6
+		end
 	end
 	self.target.Position = UDim2.new(0.5, 0, 0, y)
 	if self.party and not self.wide then
@@ -1490,6 +1639,7 @@ function CombatHud:paintAll()
 	self:paintVitals()
 	self:paintTracker()
 	self:paintBoss()
+	self:paintGame()
 	self:paintTarget()
 	self:paintParty()
 	self:paintBar()
@@ -1507,6 +1657,10 @@ function CombatHud:step(dt: number)
 	stepMeter(self.mp, dt)
 	stepMeter(self.bossBar, dt)
 	stepMeter(self.targetBar, dt)
+	if self.gameMeter then
+		stepMeter(self.gameMeter, dt)
+		self:paintGameClock()
+	end
 	-- cooldown sweeps: the shade drains, the seconds count, the slot flashes when it's back [10]
 	for _, slot in SLOTS do
 		local u = self.slotUi[slot]

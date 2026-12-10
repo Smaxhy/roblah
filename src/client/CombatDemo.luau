@@ -14,6 +14,9 @@
 			"boss"      the boss room: its bar, its second phase, a move coming back
 			"red"       a Red Gate's boss, low on Health and out of potions
 			"duel"      another Hunter, in the open
+			"game-struggle"  the boss room's phase change: WEAPONS LOCKED, three of you pushing
+			"game-runes"     the same, a RUNE CIRCLE (the order shown, then stepped)
+			"game-weakpoint" the same, WEAK POINTS (two of three hit)
 			"won" "lost" "fled"   how a dungeon ends
 		CombatDemo.show(hud, scene, dangerColor?)   puts a scene on a CombatHud
 		CombatDemo.script(me?) -> { { at = seconds, message = <what the server would send> } ... }
@@ -99,6 +102,20 @@ function CombatDemo.scene(name: string, Abilities: any?): any
 		s.cooldowns = { Q = { left = 1.2, length = 4 }, R = { left = 6.8, length = 8 }, G = { left = 31, length = 60 } }
 		s.hits = 27
 		s.moment = { title = "PHASE 2", sub = "Orc Warlord", danger = true }
+	elseif string.sub(name, 1, 5) == "game-" then
+		-- a boss moment at the boss's phase change (server/HunterLive/BossGames.view's shape)
+		s.vitals = { hp = 300, maxHp = 420, mana = 148, manaMax = 320, potions = 1, dodges = 2, dodgeMax = 2, blocking = false, combo = 0 }
+		s.dungeon = dungeon({ state = "boss", room = { index = 3, count = 3, kind = "boss", name = "The boss room", left = 1, total = 1 }, objective = "Bring down Orc Warlord", boss = { name = "Orc Warlord", title = "Chief of the war band", hp = 3310, maxHp = 9600, phase = 2, phases = 3 }, potions = 1 })
+		s.party = PARTY
+		s.cooldowns = {}
+		local kind = string.sub(name, 6)
+		if kind == "runes" then
+			s.game = { kind = "runes", family = "undead", title = "RUNE CIRCLE", tip = "Watch the runes on the floor light up, then step on them in the same order!", phase = 2, time = 20.2, left = 13.4, hunters = 3, progress = 2, need = 4 }
+		elseif kind == "weakpoint" then
+			s.game = { kind = "weakpoint", family = "brute", title = "WEAK POINTS", tip = "Hit the scar on its arm when it glows, from its side!", phase = 3, time = 15.5, left = 6.1, hunters = 1, progress = 2, need = 3, round = 3 }
+		else
+			s.game = { kind = "struggle", family = "brute", title = "WEAPONS LOCKED", tip = "It has locked blades with you! Attack fast to push it back!", phase = 2, time = 6, left = 3.6, hunters = 3, progress = 31, need = 44 }
+		end
 	elseif name == "red" then
 		s.vitals = { hp = 72, maxHp = 420, mana = 12, manaMax = 320, potions = 0, dodges = 2, dodgeMax = 2, blocking = false, combo = 1, status = "burn,chill" }
 		s.dungeon = dungeon({ id = 77, state = "boss", title = "A Red Gate", rank = 4, kind = "red", room = { index = 4, count = 4, kind = "boss", name = "The throne in the snow", left = 1, total = 1 }, objective = "Bring down Wraith Lord", boss = { name = "Wraith Lord", title = "What the reading missed", hp = 1340, maxHp = 14200, phase = 3, phases = 3 }, potions = 0 })
@@ -128,10 +145,14 @@ function CombatDemo.show(hud: any, scene: any, danger: Color3?)
 	end
 	hud:setNearby(scene.nearby)
 	if scene.dungeon then
-		hud:setDungeon(scene.dungeon)
+		-- (a boss moment's scene is well into the boss room: its welcome was said long ago)
+		hud:setDungeon(scene.dungeon, scene.game ~= nil)
 	end
 	hud:setParty(scene.party)
 	hud:setTarget(scene.target)
+	if scene.game and hud.setGame then
+		hud:setGame(scene.game)
+	end
 	if (scene.hits or 0) > 0 then
 		hud:hit(scene.hits)
 	end

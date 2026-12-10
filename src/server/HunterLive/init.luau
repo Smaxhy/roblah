@@ -20,7 +20,11 @@
 	                                                  { cooldown = { slot, left, id }, mana = { cur, max, regen } },
 	                                                  { noMana = { slot, need, have } },
 	                                                  { prog = { level, xp, gain, levelUp, titles, mastery, view } }
-	                                 client -> server "attack", "skill" { slot, aim? = { x, y, z } }
+	                                 client -> server "attack", "skill" { slot, aim? = { x, y, z } },
+	                                                  "bossGame" (a boss moment's PUSH tap: server/
+	                                                  HunterLive/BossGames; while blades are locked an
+	                                                  "attack" is a tap too, and a blow can strike a
+	                                                  lit weak point or a power crystal)
 	A walking Hunter's character carries Mana, ManaMax, ManaRegen (refreshed every second) and
 	Ability<slot>, AbilityId<slot>, Cooldown<slot>, Element<slot> for each slot.
 
@@ -2838,6 +2842,14 @@ function HunterLive.install(S)
 			end
 			return
 		end
+		-- (a boss moment: WEAPONS LOCKED takes a locked Hunter's attacks, and the HUD's PUSH, as
+		-- taps; server/HunterLive/BossGames limits how many count)
+		if action == "bossGame" or action == "attack" or action == "heavy" then
+			local took = (D and D.gameTap and D.gameTap(player, now)) or (Ev and Ev.gameTap and Ev.gameTap(player, now))
+			if took or action == "bossGame" then
+				return
+			end
+		end
 		if (action == "dodge" or action == "attack" or action == "heavy") and not canMove(player) then
 			return -- (stunned: petrified, knocked flat)
 		end
@@ -3036,6 +3048,10 @@ function HunterLive.install(S)
 						end
 					end
 				end
+			end
+			-- (a boss moment: the blow on a lit weak point, or on a power crystal near you)
+			if (D and D.gameHit and D.gameHit(player, root.Position, heavy or plunge, os.clock())) or (Ev and Ev.gameHit and Ev.gameHit(player, root.Position, heavy or plunge, os.clock())) then
+				hitAny = true
 			end
 			-- (buffs) the weapon's buff, once a blow, on the first foe it landed on
 			if wbuff and first then

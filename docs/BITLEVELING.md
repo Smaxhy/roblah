@@ -1697,6 +1697,99 @@ In a life, raids end in a **boss room** and Red Gates in a throne: **32 bosses**
 through the Gate's halls (see "Getting into a Gate"), and friends on the server able to join. A
 Red Gate's boss is a rank above the reading, so pull out if you must.
 
+### A boss fight in a life, turn by turn
+
+A raid's boss (and a duel, below) is fought by hand on one screen, `client/UI/FightView.luau`
+(the rules: `Engine/FightTurns.luau`; the fight: `Engine/Battle.luau`'s turns mode, served by
+`server/Battles.luau`):
+- **What you see:** the boss on the 3D stage with its Gate badge, name and Health bar (its phases
+  marked), your party's cards (you with Health and MP, then each ally), the last few lines of
+  the fight and one line for this turn.
+- **INCOMING:** what the boss does next, a turn ahead, and what helps: a heavy blow (guard it,
+  or tap when it lands), a charge (a skill that breaks it, or a big hit, stops it), a blow on
+  everyone (guard, or heal first), a plain attack.
+- **Your moves:** ATTACK; SKILL (your class's skills, each with its MP cost and a short line);
+  GUARD; POTION; ORDERS when you have a party (your call, all out, protect me, heal me); PULL OUT.
+  Keys 1-9 on a keyboard, Space for taps, a pad moves between them, big buttons on a phone.
+- **Quick moments** (never a lock: with nothing pressed, the normal result plays):
+  - the **timing bar** on an attack or a skill: tap while the marker is in the bright zone for a
+    stronger hit, dead centre for a critical;
+  - the **brace ring** when a heavy blow lands on you: tap as it closes to cut the damage;
+  - a **boss minigame** at each phase change of an end boss, two or three per family, picked to
+    fit it (`FightTurns.GAMES`): WEAK POINT (tap the glowing spot before it moves), WEAPONS
+    LOCKED (tap fast, or hold, to push its blade back), RUNE SEAL (watch the runes, repeat the
+    order), POWER CRYSTALS (break the crystals feeding it). Won (by half the party or more): a
+    big hit on it, and it staggers. Failed or timed out: it hits back, grows angrier, shields
+    itself or mends a little;
+  - the **finishing move** when it falls: three quick rings, then the camera pushes in on the
+    stage with a flash (gentler with Reduced motion). For show: the fight is already won.
+- **Fair:** the screen sends only your choice and what it measured (a number from 0 to 1, a
+  game's hits or order); the server clamps it, so a tap never counts for more than a perfect
+  one, and rolls everything itself.
+
+| Family | Its moments, phase by phase |
+|---|---|
+| brute (orcs, goblins, kobolds) | weapons locked, weak point |
+| giant (giants, trolls, ogres, colossi) | weapons locked, weak point, power crystals |
+| beast (bears, wolves, great cats) | weak point, weapons locked |
+| insect (ants, spiders, mantises) | power crystals, weak point |
+| drake (dragons, wyverns, basilisks) | weak point, weapons locked, rune seal |
+| undead (bone, wraiths, liches) | rune seal, power crystals |
+| construct (golems, forges, clockwork) | weak point, rune seal, power crystals |
+| caster (elves, shamans, witches) | rune seal, power crystals |
+| aquatic (naga, krakens, crabs) | weak point, rune seal |
+| demon | rune seal, weapons locked, power crystals |
+| growth (treants, slimes, spores) | power crystals, weak point |
+
+A boss's family comes from the words in its name (from their start: a giant is never an ant),
+then the place it holds, then how it fights.
+
+**Balance** (`tools/fight_balance.luau`, 40 fights a cell): a Hunter of the Gate's rank with
+middling stats and average hands clears about as often as the old fight that played itself.
+Its bosses hit a little harder or softer by rank in turns (`Battle.TURNS_RANK_POWER`, E..S:
+1, 1, 0.9, 1.15, 0.75, 1) to keep it so (and `tests/raidmode_check` still holds for a fight
+pushed through without taps):
+
+| Clear % (even rank) | E | D | C | B | A | S |
+|---|---|---|---|---|---|---|
+| Normal world: the old fight | 100 | 100 | 80 | 62 | 95 | 22 |
+| Normal world: in turns, average hands | 100 | 100 | 85 | 65 | 90 | 30 |
+| Normal world: no taps at all | 98 | 98 | 60 | 35 | 62 | 8 |
+| Normal world: every tap perfect | 100 | 100 | 92 | 95 | 100 | 72 |
+| High-Danger: the old fight | 100 | 100 | 75 | 55 | 90 | 12 |
+| High-Danger: in turns, average hands | 100 | 98 | 72 | 57 | 88 | 25 |
+
+A strong Hunter (70% of the rank's caps) clears almost always either way; good hands are worth
+it, and a Hunter who never taps still clears most low Gates.
+
+**Duels** (`Engine/Pvp.luau`, `server/Duels.luau`) use the same screen and moves (no orders;
+GIVE UP for PULL OUT): both sides choose, then the turn resolves at once on the server; the
+timing taps are the player's own; INCOMING shows what you can see of the other side.
+
+### Boss moments in walked fights
+
+In a walked Gate, an end boss's phase change (and a world boss's) brings one **boss moment** for
+everyone in the fight, 1 to 4 Hunters (`server/HunterLive/BossGames.luau`, from `Dungeon.luau`
+and `WorldBoss.luau`), picked from the same family table:
+- **WEAPONS LOCKED:** it locks blades and holds still; everyone attacks fast (or taps the PUSH
+  plate on a phone) to fill the meter in 6 seconds. Won: it staggers for 4 s and takes more.
+- **WEAK POINTS:** glowing points stand out round its body (a colossus's at a Hunter's reach
+  round its feet) and light up one at a time: hit the lit one from its side before it moves on.
+  One miss is allowed.
+- **RUNE CIRCLE:** runes on the floor light up in an order while its shield goes up; step on
+  them in the same order (anyone in the party can take the next one); a wrong rune starts again.
+  Won: the shield breaks.
+- **POWER CRYSTALS:** crystals rise round the room and mend it while any stands; break them all.
+  Won: they burst on it.
+
+More Hunters, a little more to do (more pushes, a round, a rune or a crystal more). Won: it
+staggers and takes half again as much for 8 seconds. Lost: everyone in it loses a share of
+Health, or it mends, or its blows grow; the fight goes on either way, and every moment ends by
+its own time. The server counts it all: at most 12 pushes a second each, a blow only from the
+point's side and within reach, a step only on the pad. The HUD shows a BOSS MOMENT plate under
+the boss's bar (title, what to do, the meter or pips, the seconds left, the attack key on a
+keyboard or pad).
+
 ### Unique bosses
 
 **Every boss has a model of its own** (`Hunter/BossLooks.luau`). A boss still stands on a monster
@@ -2473,6 +2566,10 @@ lune run tests/ui_check                         # every screen builds at desktop
 lune run tests/buttons_check                    # every button's hover, press, focus, disabled and loading; no double submit; the year button's tap, hold, keys; reduced motion
 lune run tests/ui_art_check                     # UI art (tools/ui/art): the list, the sheet splitter, publishing; off or unpublished, the screens are unchanged
 lune run tests/raidmode_check 40                # licences, the roster, the call; the headless fallback raid; how hard each rank is
+lune run tests/fight_turns_check                # fights in turns: every move, clamped taps, the boss minigames won/failed/timed out, pulling out, giving up, fair duels; always ends
+lune run tests/boss_games_check                 # walked boss moments: every kind won, failed and timed out, alone and in fours; two Gates' end bosses played
+lune run tools/fight_balance -- --per 40        # clear rates by rank: the old fight against no, average and perfect hands
+lune run tests/ui_check -- --device pc --states battle,duel   # only those screens checked (the states before them still run)
 lune run tests/dungeon_build_check              # every dungeon place builds at every rank: rooms, doors, spawns, bosses that fit
 lune run tests/mana_check                       # MP instead of Willpower and Sanity, everywhere a player can see or feel it
 lune run tests/progression_check                # the long game: levels, the sky's rules, mastery, titles; XP granted on a live server

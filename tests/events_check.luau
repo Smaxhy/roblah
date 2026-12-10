@@ -13,7 +13,8 @@
 	  3. WORLD BOSS: it rises (the "cine" worldBoss to every Hunter in the city, with the hold);
 	     while it rises it can't be touched; then its Health is set by who is there (more
 	     Hunters, more Health); its marked blows take a share of the Health of the Hunter they
-	     land on (an E-rank isn't one-shot); its phases bring roars and adds; it pays out by
+	     land on (an E-rank isn't one-shot); its phases bring roars and adds, and a boss moment
+	     for the Hunters round it (WEAPONS LOCKED for a giant: pushed through the remote); it pays out by
 	     contribution, with the top damage first, the title and the Boss bounty's count
 	  4. GATE STORM opens several Gates at once; a Hunter standing at one seals it; the rest close
 	  5. MANA SURGE drops crystals over a district; picking one up counts; what's left fades
@@ -875,6 +876,77 @@ do
 	end)
 	local v = hud[#hud] and hud[#hud].liveEvents[1]
 	check(v and v.boss and v.boss.name == ev.boss.name and v.boss.maxHp > 0 and v.boss.phase == 2 and type(v.top) == "table" and v.top[1] and v.top[1].name == "Ada" and v.top[1].me == true and type(v.bounty) == "number", "the HUD gets the boss's Health and phase, the top damage list and the bounty")
+	-- its new phase brings a boss moment for the Hunters round it (server/HunterLive/BossGames;
+	-- every kind is played in tests/boss_games_check): played here through the remote and blows
+	do
+		local nG = #log.to
+		for _ = 1, 16 do
+			if ev.game then
+				break
+			end
+			-- (both of them on their feet round it)
+			place(A, ev.home + roblox.Vector3.new(20, 0, 0))
+			place(B, ev.home + roblox.Vector3.new(-20, 0, 0))
+			step(0.25)
+		end
+		local g = ev.game
+		check(g ~= nil and g.n == 2 and table.find(g.players, A) ~= nil and table.find(g.players, B) ~= nil, "a moment after the new phase, a boss moment starts for the two Hunters round it", g and g.kind)
+		local toldA = sentTo(A, nG, function(d)
+			return d.fx == "bossGame" and type(d.game) == "table" and d.world == true
+		end)
+		local toldC = sentTo(C, nG, function(d)
+			return d.fx == "bossGame"
+		end)
+		check(g and #toldA >= 1 and toldA[1].game.kind == g.kind and toldA[1].game.hunters == 2 and #toldC == 0, "they're told (fx bossGame: what it is, the two of them); C, out of the city, isn't", g and g.kind)
+		if g then
+			local nE = #log.to
+			local guard = 0
+			while ev.game == g and guard < 300 do
+				guard += 1
+				if g.kind == "struggle" then
+					-- (pushes come in by the remote: the HUD's PUSH button, or an attack)
+					for _ = 1, 2 do
+						log.onServer(A, "bossGame")
+						log.onServer(B, "attack")
+						fakeNow += 0.1
+					end
+				elseif g.kind == "weakpoint" then
+					local lit = g.order[g.round]
+					if lit then
+						local at = g.pointParts[lit].CFrame.Position
+						local mid = g.root.Position
+						local dir = roblox.Vector3.new(at.X - mid.X, 0, at.Z - mid.Z).Unit
+						local stand = at + dir * 2
+						place(A, stand)
+						E.gameHit(A, roblox.Vector3.new(stand.X, 3, stand.Z), false, fakeNow)
+					end
+				elseif g.kind == "runes" then
+					if fakeNow - g.startAt >= g.showFor then
+						local want = g.order[g.progress + 1]
+						if want then
+							place(A, g.padAt[want])
+						end
+					end
+				else
+					for i, at in g.crystalAt do
+						if g.crystalHp[i] > 0 then
+							place(A, at + roblox.Vector3.new(2, 0, 0))
+							E.gameHit(A, roblox.Vector3.new(at.X + 2, 3, at.Z), true, fakeNow)
+							break
+						end
+					end
+				end
+				step(0.25)
+			end
+			local over = sentTo(A, nE, function(d)
+				return d.fx == "bossGame" and d.game == false and type(d.result) == "table"
+			end)
+			check(ev.game == nil and ev.gameLast and ev.gameLast.won == true and over[1] and over[1].result.won == true and type(over[1].result.line) == "string", "played together, it's won, and they're told (" .. g.kind .. ")", ev.gameLast and ev.gameLast.won)
+			check((ev.proxy.exposedUntil or 0) > fakeNow and #g.parts == 0, "won: it staggers and is open for a while; the moment's parts are gone")
+			place(A, ev.home + roblox.Vector3.new(30, 0, 0))
+			place(B, ev.home + roblox.Vector3.new(-30, 0, 0))
+		end
+	end
 	-- the rest of the fight: A does most of it, B some; C walks in late and joins
 	local life = function(sess)
 		return sess.profile.Data.life

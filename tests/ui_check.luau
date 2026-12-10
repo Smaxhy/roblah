@@ -18,6 +18,7 @@
 
 		lune run tests/ui_check                     both sizes for BitLeveling, desktop for Emberhold
 		lune run tests/ui_check -- --device phone   one device (pc | phone | tablet | wide)
+		lune run tests/ui_check -- --device pc --states battle,duel   only those states (a quick look)
 		lune run tests/ui_check -- --pack Emberhold
 
 	Each device runs in a Lune process of its own (a process boots the client once).
@@ -310,6 +311,58 @@ EXPECT["combat-boss"] = function(h)
 	end
 	check(marks >= 2, string.format("its blows are marked on the floor, built from parts (%d)", marks))
 end
+-- a walked boss's phase change: the moment's plate under its bar (server/HunterLive/BossGames)
+local function bossMomentPlate(h, title: string): any
+	combatBasics(h)
+	local root = combatHud(h) :: any
+	local plate = root and root:FindFirstChild("BossGame") :: any
+	check(plate ~= nil and plate.Visible and #textsIn(plate, "^" .. title .. "$") == 1, "a boss moment's plate: " .. title)
+	check(plate ~= nil and #textsIn(plate, "^BOSS MOMENT  ·  ALL 3 OF YOU$") == 1, "it says it's for all of them (3 Hunters)")
+	local clock = plate and plate:FindFirstChild("Clock") :: any
+	check(clock ~= nil and clock.Visible ~= false and #textsIn(plate, "^%d+S$") == 1, "with the time left (a bar and the seconds)")
+	local boss = root and root:FindFirstChild("Boss") :: any
+	check(boss ~= nil and boss.Visible and plate ~= nil and plate.Position.Y.Offset > boss.Position.Y.Offset, "it sits under the boss's bar")
+	noOldWords(h, "the boss moment")
+	return plate
+end
+EXPECT["combat-game"] = function(h)
+	if not HUNTER then
+		return
+	end
+	local plate = bossMomentPlate(h, "WEAPONS LOCKED")
+	local meter = plate and plate:FindFirstChild("Progress", true) :: any
+	check(meter ~= nil and meter.Visible, "WEAPONS LOCKED fills a meter as they push")
+	local push = plate and plate:FindFirstChild("PushArea") :: any
+	if h.device.touch then
+		check(push ~= nil and push.Visible and push:IsA("TextButton"), "on a phone the plate is a PUSH button too")
+		check(plate ~= nil and #textsIn(plate, "TAP FAST TO PUSH IT BACK") == 1, "and says to tap fast")
+	else
+		check(push == nil or not push.Visible, "(on a keyboard it isn't a button)")
+		local caps = 0
+		for _, d in (plate and plate:GetDescendants()) or {} do
+			if d.Name == "Key" and d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
+				caps += 1
+			end
+		end
+		check(caps >= 1, "on a keyboard it shows the bind that pushes")
+	end
+end
+EXPECT["combat-runes"] = function(h)
+	if not HUNTER then
+		return
+	end
+	local plate = bossMomentPlate(h, "RUNE CIRCLE")
+	local pips = plate and plate:FindFirstChild("Pips") :: any
+	local n, lit = 0, 0
+	for _, c in (pips and pips:GetChildren()) or {} do
+		if c.Name == "Pip" then
+			n += 1
+		end
+	end
+	check(pips ~= nil and pips.Visible and n == 4, string.format("a pip for each rune (%d)", n))
+	check(plate ~= nil and #textsIn(plate, "^2 / 4$") == 1 and #textsIn(plate, "SAME ORDER") == 1, "two of four stepped, and what to do next")
+	local _ = lit
+end
 EXPECT["combat-pad"] = function(h)
 	if not HUNTER or h.device.touch then
 		return
@@ -386,56 +439,114 @@ end
 EXPECT.check = function(h)
 	check(h.has("ClashView") or h.state.applying or true, "the check plays")
 end
--- (BitLeveling) a boss fight or a duel that isn't walked is a plain card: who, two Health bars,
--- one line of what happened, and two buttons (client/UI/FightCard.luau). No moves to pick, no
--- telegraphs, no coins, no turn-based screen.
-local function fightCard(h, kind: string, way: string, wayOut: string)
-	local fc = h.find("FightCard")
-	check(fc ~= nil, "the " .. kind .. " is a plain fight card")
-	check(not h.has("BattleView") and not h.has("DuelView"), "not the turn-based " .. kind .. " screen")
-	check(h.has("Bar_Them") and h.has("Bar_You"), "two Health bars: them and you")
-	check(h.has(way) and h.has(wayOut), "two buttons: " .. way .. " and " .. wayOut)
-	check(not h.has("Move_1") and not h.has("Telegraph") and not h.has("Vs"), "no moves, telegraphs or VS seal")
-	check(#withAttr(h, "Action", "strike") == 0, "no ways of fighting to pick")
+-- (BitLeveling) a boss fight or a duel that isn't walked is played by hand, in turns, on one
+-- screen (client/UI/FightView.luau): the foe and its Health, INCOMING (what it does next), a short
+-- log, the fighters (YOU, ALLY), and the moves: ATTACK, SKILL, GUARD, POTION, ORDERS (with a
+-- party), PULL OUT / GIVE UP. No coins, no ways of fighting to pick, none of the old words.
+local OLD_WORDS = { "COIN", "CLASH", "OUTMANEUVER", "READ THE FIGHT", "RALLY" }
+local function noOldWords(h, root: Instance?)
+	if not root then
+		return
+	end
+	local real = h.realOf[root] or root
+	for _, d in real:GetDescendants() do
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Visible then
+			local up = string.upper(d.Text)
+			for _, w in OLD_WORDS do
+				if string.find(up, w, 1, true) then
+					check(false, "no old fight words on the fight screen (" .. d.Name .. ": " .. d.Text .. ")")
+					return
+				end
+			end
+		end
+	end
+end
+local function fightView(h, kind: string, wayOut: string)
+	local fv = h.find("FightView")
+	check(fv ~= nil, "the " .. kind .. " is the turn screen")
+	check(not h.has("BattleView") and not h.has("DuelView") and not h.has("FightCard"), "not the old screens")
+	check(not h.has("Move_1") and #withAttr(h, "Action", "strike") == 0, "no ways of fighting to pick")
+	for _, a in { "attack", "skill", "guard", "potion", wayOut } do
+		check(h.has("Act_" .. a), "the " .. a .. " move is there")
+	end
+	check(h.has("Incoming"), "the foe's next move shows ahead (INCOMING)")
+	check(h.has("Hp"), "the foe's Health bar")
+	check(fv ~= nil and #textsIn(h.realOf[fv] or fv, "^YOU$") == 1, "you are labelled YOU")
+	noOldWords(h, fv)
+	return fv
 end
 EXPECT.battle = function(h)
 	if HUNTER then
-		fightCard(h, "boss fight", "Fight", "PullOut")
+		local fv = fightView(h, "boss fight", "flee")
+		check(h.has("Act_order"), "with a party, ORDERS")
+		check(#withAttr(h, "Ally", true) >= 2, "the party stands in the fight (allies)")
+		check(#texts(h, "^ALLY$") >= 2, "and each ally is labelled ALLY")
+		check(#named(h, "PhaseMark") > 0, "the boss's phases are marked on its Health bar")
+		check(fv ~= nil and under(h.realOf[fv], "GateSlot") ~= nil, "the boss's Gate badge is by its name")
 		return
 	end
 	local bv = h.find("BattleView")
 	check(bv ~= nil, "the boss battle is open")
 	check(h.has("Move_1"), "with your moves")
 	check(h.has("Telegraph"), "the boss's next move is telegraphed")
-	if HUNTER then
-		local real = h.realOf[bv]
-		check(under(real, "GateSlot") and under(real, "GateBadge") ~= nil, "the boss's Gate badge is by its name")
-		local ticks = 0
-		for _, d in real:GetDescendants() do
-			if d.Name == "Tick" then
-				ticks += 1
-			end
-		end
-		check(ticks >= 9, "the boss's Health bar is segmented")
-		check(#named(h, "PhaseMark") > 0 or (h.state.battle == nil), "its phases are marked on it")
-		check(#withAttr(h, "Ally", true) >= 2, "the party stands in the fight (allies)")
-		check(#textsIn(real, "^ALLY$") >= 2, "and each ally is labelled ALLY")
-		check(#textsIn(real, "^YOU$") == 1, "you are labelled YOU")
-		-- (raid mode: nobody picks a way of fighting; the moves are push on, a potion and pull out)
-		local strikes = withAttr(h, "Action", "strike")
-		check(#strikes == 0 and #withAttr(h, "Action", "push") == 1 and #withAttr(h, "Action", "flee") == 1, "no ways of fighting to pick: one way on, a potion, a way out")
-		check(#texts(h, "^TARGET") >= 1, "the telegraph says who it's aimed at")
-	end
 end
 EXPECT["battle-turn"] = function(h)
 	if HUNTER then
-		local fc = h.find("FightCard")
-		check(fc ~= nil, "a round later the fight card is still up")
-		local line = fc and h.realOf[fc]:FindFirstChild("Line", true)
+		local fv = fightView(h, "boss fight", "flee")
+		local line = fv and h.realOf[fv]:FindFirstChild("ResultLine", true)
 		check(line ~= nil and line.Text ~= "", "with a line of what just happened")
+		local lines = fv and h.realOf[fv]:FindFirstChild("Lines", true)
+		local n = 0
+		for _, d in (lines and lines:GetDescendants() or {}) do
+			if d:IsA("TextLabel") and d.Text ~= "" then
+				n += 1
+			end
+		end
+		check(n >= 1, "and the log")
 		return
 	end
 	check(h.has("BattleView"), "a turn later the battle is still on")
+end
+EXPECT["battle-skills"] = function(h)
+	local sk = h.find("Skills")
+	check(sk ~= nil, "SKILL opens your skills")
+	check(#named(h, "Back") >= 1, "with a way back")
+	local n = 0
+	for _, d in (sk and h.realOf[sk]:GetDescendants() or {}) do
+		if string.sub(d.Name, 1, 6) == "Skill_" then
+			n += 1
+		end
+	end
+	check(n >= 1, "each skill a button")
+	check(#texts(h, "MP") >= 1, "with its MP cost")
+end
+EXPECT["battle-orders"] = function(h)
+	check(h.has("Orders"), "ORDERS opens the party's orders")
+	check(h.has("Order_protect") and h.has("Order_heal"), "protect me, heal me")
+end
+local function timingBar(h)
+	check(h.has("Timing"), "the timing bar is up")
+	check(h.has("Zone") and h.has("Sweet") and h.has("Marker"), "a bright zone, a dead centre and a moving marker")
+	check(h.has("TapArea"), "the whole bar is a tap target")
+end
+EXPECT["battle-timing"] = timingBar
+local function bossGame(kind: string)
+	return function(h)
+		local g = h.find("BossGame")
+		check(g ~= nil, "a boss moment is up")
+		check(g ~= nil and g:GetAttribute("Game") == kind, "it is " .. kind)
+		check(h.has("GameTimer"), "with its timer")
+		check(not h.has("Act_attack") or not h.find("Act_attack").Visible, "the moves wait under it")
+		noOldWords(h, h.find("FightView"))
+	end
+end
+EXPECT["battle-game"] = bossGame("struggle")
+EXPECT["battle-weakpoint"] = bossGame("weakpoint")
+EXPECT["battle-runes"] = bossGame("runes")
+EXPECT["battle-crystals"] = bossGame("crystals")
+EXPECT["battle-finish"] = function(h)
+	check(h.has("Finisher"), "the finishing move")
+	check(h.has("FinishRing"), "with its ring to tap")
 end
 EXPECT.activities = function(h)
 	check(h.has("Sheet"), "the activities sheet opens")
@@ -504,12 +615,15 @@ EXPECT.widgets = function(h)
 end
 EXPECT.duel = function(h)
 	if HUNTER then
-		fightCard(h, "duel", "Fight", "GiveUp")
+		fightView(h, "duel", "yield")
+		check(not h.has("Act_order") and not h.has("Act_flee"), "a duel has no orders and no PULL OUT, only GIVE UP")
+		check(#texts(h, "^ALLY$") == 0, "and no allies")
 		return
 	end
 	check(h.has("DuelView"), "the duel screen is open")
 	check(h.has("Move_1"), "with your moves")
 end
+EXPECT["duel-timing"] = timingBar
 EXPECT.settings = function(h)
 	check(#texts(h, "MENU") > 0 or h.has("Sheet"), "settings open")
 end
@@ -590,11 +704,29 @@ local function newErrors(): { string }
 	return out
 end
 local ran = 0
+-- (--states: only those are checked; the states before them still run, unchecked, as in
+-- tools/ui/screens, since a state builds on the ones before it)
+local only: { [string]: boolean }? = nil
+local last = 0
+if type(args.states) == "string" then
+	only = {}
+	for name in string.gmatch(args.states, "[^,]+") do
+		(only :: any)[name] = true
+	end
+	for i, s in States.list do
+		if (only :: any)[s.name] then
+			last = i
+		end
+	end
+end
 Rig.run(h, function()
 	local first = true
-	for _, s in States.list do
+	for i, s in States.list do
 		if not States.forPack(s, PACK) then
 			continue
+		end
+		if only and i > last then
+			break
 		end
 		if not first then
 			pcall(h.dismissDaily)
@@ -602,11 +734,20 @@ Rig.run(h, function()
 		local ok, err = pcall(s.run, h)
 		pcall(h.dismissDaily)
 		h.wait(s.settle or 0.6)
+		if only and not only[s.name] then
+			-- (a state before the wanted ones: run, not checked)
+			if s.after then
+				pcall(s.after, h)
+			end
+			newErrors()
+			first = false
+			continue
+		end
 		print(string.format("%s", s.name))
 		check(ok, "builds" .. (if ok then "" else ": " .. tostring(err)))
 		if ok then
 			ran += 1
-			if first then
+			if first and not only then
 				lookChecks(h)
 			end
 			local e = EXPECT[s.name]
@@ -626,7 +767,7 @@ Rig.run(h, function()
 	end
 end, function() end, 7200)
 
-check(ran >= (if HUNTER then 36 else 18), string.format("the screens ran (%d)", ran))
+check(ran >= (if only then 1 elseif HUNTER then 36 else 18), string.format("the screens ran (%d)", ran))
 if failures > 0 then
 	print(string.format("%s on %s: %d FAILED", PACK, DEVICE, failures))
 	process.exit(1)

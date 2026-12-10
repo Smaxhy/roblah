@@ -5930,6 +5930,18 @@ function Sim:choose(life: any, index: number, approachId: string?)
 		sceneCtx = sceneCtx or {}
 		sceneCtx.episode = event.episode
 	end
+	-- (turns mode) a sparring round with someone the game plays: a duel in turns (Engine/Pvp),
+	-- on the same screen as a boss fight. Its win and lose land when it ends (Sim:sparAct).
+	if choice.spar and self.pack.raid and self.pack.raid.turns then
+		local Pvp: any = require(script.Parent.Pvp) :: any
+		life.duel = { npc = true, state = Pvp.startNpc(self, life, choice.spar, { eventId = event.id, choice = index }) }
+		report.duel = true
+		life.sceneRel = nil
+		life.scene = nil
+		life.focusLink = nil
+		life.actor = nil
+		return report
+	end
 	-- (v0.16) a big boss: a battle in turns instead of one clash (Engine/Battle.luau)
 	-- (a list of bosses: this time, one of them)
 	local battleId = choice.battle
@@ -5996,6 +6008,90 @@ function Sim:battleAct(life: any, action: string, approach: string?)
 		return nil, "There's no fight going on."
 	end
 	local reports, why = Battle.act(self, life, { [key] = life }, key, action, approach)
+	if not reports then
+		return nil, why or "Waiting for the others."
+	end
+	return reports[key] or newReport()
+end
+
+-- (turns mode) a sparring duel with someone the game plays (life.duel = { npc = true, state }):
+-- the duel and the lives it's fought between
+function Sim:sparOf(life: any): (any, any)
+	local d = life and life.duel and life.duel.npc and life.duel.state
+	if type(d) ~= "table" then
+		return nil, nil
+	end
+	return d, { [tostring(life.id)] = life, [d.npc or "npc"] = d.npcLife }
+end
+
+function Sim:sparView(life: any): any
+	local Pvp: any = require(script.Parent.Pvp) :: any
+	local d, lives = self:sparOf(life)
+	if not d then
+		return nil
+	end
+	return Pvp.view(self, d, lives, tostring(life.id))
+end
+
+-- your move this turn (action: attack | skill | guard | potion | yield; extra: { skill, timing });
+-- the NPC moves too, and the turn plays out. At the end, the choice's win or lose lands.
+-- Returns the report, with report.duelDone (the last view) when it's over.
+function Sim:sparAct(life: any, action: string, extra: any?)
+	local Pvp: any = require(script.Parent.Pvp) :: any
+	local d, lives = self:sparOf(life)
+	if not d then
+		return nil, "There's no duel going on."
+	end
+	local key = tostring(life.id)
+	local _both, why = Pvp.choose(self, d, lives, key, action, nil, extra)
+	if why then
+		return nil, why
+	end
+	Pvp.resolve(self, d, lives)
+	if not d.done then
+		return newReport()
+	end
+	local reports = Pvp.finish(self, d, lives)
+	local report = reports[key] or newReport()
+	local origin = d.origin or {}
+	local event = origin.eventId and self.eventsById[origin.eventId]
+	local choice = event and event.choices and event.choices[origin.choice or 0]
+	if choice and life.alive then
+		if d.winner == key then
+			Effects.apply(self, life, choice.win, report)
+		elseif choice.lose then
+			Effects.apply(self, life, Battle.withoutHealth(choice.lose, self.vital), report)
+		end
+	end
+	local final = Pvp.view(self, d, lives, key)
+	life.duel = nil
+	report.duelDone = final
+	if life.alive then
+		self:advance(life, report)
+	end
+	return report
+end
+
+-- (turns mode: pack.raid.turns) this turn's choice ({ action, skill?, timing?, order? }), and a
+-- boss moment's result, for a fight fought alone
+function Sim:battleTurn(life: any, choice: any)
+	local key = tostring(life.id)
+	if not life.battle then
+		return nil, "There's no fight going on."
+	end
+	local reports, why = Battle.turn(self, life, { [key] = life }, key, choice)
+	if not reports then
+		return nil, why or "Waiting for the others."
+	end
+	return reports[key] or newReport()
+end
+
+function Sim:battleGame(life: any, input: any, elapsed: number?)
+	local key = tostring(life.id)
+	if not life.battle then
+		return nil, "There's no fight going on."
+	end
+	local reports, why = Battle.game(self, life, { [key] = life }, key, input, elapsed)
 	if not reports then
 		return nil, why or "Waiting for the others."
 	end

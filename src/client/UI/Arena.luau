@@ -10,7 +10,7 @@
 	  arena:strike(fromKey, toKey, { heavy, crit, status, color })   -- a lunge, a slash, a hit
 	  arena:clash(aKey, bKey)                    -- two strikes meet in the middle
 	  arena:guard(key)  arena:heal(key)  arena:status(key, id)  arena:phase(key, color)
-	  arena:down(key)   arena:victory(key)
+	  arena:down(key)   arena:victory(key)   arena:push(key, amount, seconds)   -- a finishing blow's camera
 	  arena:screenPos(key, height?) -> Vector2   -- where to put a number on the GUI
 	  arena:close()
 
@@ -445,6 +445,36 @@ function Arena:victory(key, color: Color3?)
 	a.pose = "raise"
 	Fx3D.victory(self.w, Vector3.new(a.x, a.y + (a.height or 5) * 0.9, a.z + 0.5), color)
 	sfxAt("clashWin", Vector3.new(a.x, a.y + 3, a.z))
+end
+
+-- (a finishing blow, UI/FightView) the camera pushes in on someone, holds, and eases back.
+-- amount: how much of the way to them (0..1)
+function Arena:push(key, amount: number?, seconds: number?)
+	local a = self.actors[key]
+	local from = self.camBase
+	if not a or not from or self.closed then
+		return
+	end
+	local at = Vector3.new(a.x, a.y + (a.height or 5) * 0.6, a.z)
+	local to = CFrame.lookAt(from.Position:Lerp(at, math.clamp(amount or 0.35, 0, 0.8)), at)
+	local dur = seconds or 0.5
+	task.spawn(function()
+		local t = 0
+		while t < dur and not self.closed do
+			t += task.wait()
+			self.camBase = from:Lerp(to, 1 - (1 - math.min(1, t / dur)) ^ 3)
+		end
+		task.wait(0.8)
+		t = 0
+		while t < dur and not self.closed do
+			t += task.wait()
+			self.camBase = to:Lerp(from, 1 - (1 - math.min(1, t / dur)) ^ 2)
+		end
+		if not self.closed then
+			self.camBase = from
+		end
+	end)
+	duck(0.4, 0.8)
 end
 
 function Arena:close()

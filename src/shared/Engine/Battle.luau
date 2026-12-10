@@ -61,6 +61,7 @@
 local Effects = require(script.Parent.Effects)
 local Rng = require(script.Parent.Rng)
 local Party = require(script.Parent.Party)
+local FightTurns = require(script.Parent.FightTurns)
 
 local Battle = {}
 
@@ -179,6 +180,11 @@ local function pickNext(sim, b, rng)
 	local idx = Rng.weighted(rng, weights) or 1
 	local move = moves[idx]
 	b.next = move.id
+	-- (turns mode) a heavy move may be gathered for a turn first, and land much harder after:
+	-- the turn it gathers, it says so, and a break or a hard enough turn stops it
+	if b.turns and move.heavy and Rng.chance(rng, Battle.CHARGE_CHANCE) then
+		b.charging = true
+	end
 	local targets = {}
 	for _, f in b.fighters do
 		if active(b, f) then
@@ -254,17 +260,26 @@ local STRIKE = {
 	tanker = { mult = 0.45, verb = "shield-bashes it" },
 	healer = { mult = 0.35, verb = "strikes when it turns" },
 }
-local function allyAct(sim, b, a, lives, order, rng, reportOf)
+local function allyAct(sim, b, a, lives, order, rng, reportOf, command: string?, commandBy: string?)
 	a.guarding = false
 	local pow = 1 + 0.06 * (a.power or 0)
+	-- (turns mode) the order the party was given this turn
+	if command == "attack" then
+		pow *= 1.3
+	elseif command == "protect" then
+		pow *= 0.5
+		a.guarding = true
+	end
 	if a.class == "healer" then
-		-- the worst off of you, if anyone needs it
-		local worst, worstRatio, worstLife = nil, 0.7, nil
+		-- the worst off of you, if anyone needs it (ordered to heal you: you, unless you're whole)
+		local worst, worstRatio, worstLife = nil, if command == "attack" then 0.35 else 0.7, nil
 		for _, f in order do
 			local life = lives[f.key]
 			if life and life.alive and active(b, f) then
 				local ratio = (life.stats[sim.vital] or 0) / math.max(1, sim:maxHealthOf(life))
-				if ratio < worstRatio then
+				if command == "heal" and f.key == commandBy and ratio < 1 then
+					worst, worstRatio, worstLife = f, -1, life
+				elseif ratio < worstRatio then
 					worst, worstRatio, worstLife = f, ratio, life
 				end
 			end
@@ -282,7 +297,7 @@ local function allyAct(sim, b, a, lives, order, rng, reportOf)
 			return
 		end
 	elseif a.class == "tanker" then
-		a.guarding = true
+		a.guarding = command ~= "attack"
 	end
 	local s = STRIKE[a.class] or STRIKE.fighter
 	local d = math.floor(Party.ALLY_BLOW[a.rank] * s.mult * pow * (if a.hurt then 0.6 else 1) + 0.5) + Rng.int(rng, -2, 2)
@@ -294,12 +309,15 @@ local function allyAct(sim, b, a, lives, order, rng, reportOf)
 	b.hp = math.max(0, b.hp - d)
 	a.dealt += d
 	if b.did then
-		if a.class == "tanker" then
+		if a.class == "tanker" and a.guarding then
 			table.insert(b.did, { key = a.key, name = a.name, did = "guard" })
 		end
 		table.insert(b.did, { key = a.key, name = a.name, did = "strike", amount = d, crit = crit or nil })
 	end
-	if a.class == "tanker" then
+	if b.turns then
+		b.dealtTurn = (b.dealtTurn or 0) + d
+	end
+	if a.class == "tanker" and a.guarding then
 		addLog(b, string.format("%s plants a shield in front of the party and %s: %d damage.", allyLabel(a), s.verb, d), "good")
 	else
 		addLog(b, string.format("%s %s%s: %d damage.", allyLabel(a), s.verb, if crit then ", a clean hit" else "", d), "good")
@@ -352,6 +370,7 @@ local function enterStage(sim: any, b: any, rng: any, first: boolean?)
 		end
 	end
 	hp += math.floor((def.hp or 100) * 0.18 * up) + math.floor((def.hp or 100) * 0.6 * math.max(0, inIt - 1))
+	hp = Battle.turnsHp(b, hp)
 	b.hp, b.maxHp, b.phase = hp, hp, 1
 	if not first then
 		addLog(b, bark(def, "start", rng) or (def.name .. "."), "danger")
@@ -388,6 +407,12 @@ function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, s
 		b.auto = true
 		b.checkpoint = "start"
 		b.seq = 0
+		-- (turns mode: pack.raid.turns) every turn is the fighters' own to choose (Battle.turn)
+		if sim.pack.raid.turns then
+			b.turns = true
+			b.hp = Battle.turnsHp(b, b.hp)
+			b.maxHp = b.hp
+		end
 	end
 	if type(origin.stages) == "table" and #origin.stages > 0 then
 		b.stages = {}
@@ -409,7 +434,7 @@ function Battle.begin(sim: any, life: any, bossId: string, origin: any): (any, s
 	local allies = Party.allies(sim, life, def)
 	if allies then
 		b.allies = allies
-		local extra = math.floor((def.hp or 100) * 0.18 * #allies)
+		local extra = Battle.turnsHp(b, math.floor((def.hp or 100) * 0.18 * #allies))
 		b.hp += extra
 		b.maxHp += extra
 		local names = {}
@@ -436,7 +461,7 @@ function Battle.join(sim: any, hostLife: any, life: any): (any, string?)
 	local def = Battle.def(sim, b.boss)
 	table.insert(b.fighters, newFighter(life))
 	-- a boss holds out longer against more of you
-	local extra = math.floor((def.hp or 100) * 0.6)
+	local extra = Battle.turnsHp(b, math.floor((def.hp or 100) * 0.6))
 	b.maxHp += extra
 	b.hp += extra
 	life.battleWith = tostring(hostLife.id)
@@ -521,6 +546,29 @@ function Battle.act(sim: any, hostLife: any, lives: any, key: string, action: st
 		if action == "strike" or action == "guard" then
 			action = "push"
 		end
+		-- (turns mode) between the fight's own pauses, a potion or pulling out is this turn's
+		-- choice; with others in the fight, pushing on is this turn's sensible choice
+		if b.turns and b.checkpoint == "turn" and (action == "recover" or action == "flee") then
+			return Battle.turn(sim, hostLife, lives, key, { action = if action == "recover" then "potion" else "flee" })
+		end
+		if b.turns and action == "push" then
+			local humans = 0
+			for _, other in b.fighters do
+				if active(b, other) and lives[other.key] and lives[other.key].alive then
+					humans += 1
+				end
+			end
+			if humans > 1 then
+				f.acted = { action = "push" }
+				f.ready = true
+				for _, other in b.fighters do
+					if active(b, other) and not other.acted and lives[other.key] and lives[other.key].alive then
+						return nil, nil -- waiting for the others
+					end
+				end
+				return Battle.resolve(sim, hostLife, lives)
+			end
+		end
 		if action == "recover" then
 			local report = sim.newReport()
 			f.recovers -= 1
@@ -567,6 +615,13 @@ function Battle.resolve(sim: any, hostLife: any, lives: any, into: any?): (any, 
 	local b = hostLife.battle
 	if not b or b.outcome then
 		return nil, "There's no fight going on."
+	end
+	if b.turns then
+		local res, why = Battle.resolveTurns(sim, hostLife, lives, into)
+		if hostLife.battle then
+			hostLife.battle.checkpoint = "turn"
+		end
+		return res, why
 	end
 	local def = defOf(sim, b)
 	local rng = hostLife -- (Rng draws from the host life's own stream)
@@ -868,6 +923,858 @@ function Battle.pick(sim: any, b: any, f: any, life: any): any
 	return { action = "strike", approach = best }
 end
 
+-- ── TURNS MODE (pack.raid.turns): every turn is yours to choose ──────────────────────────────
+--[[
+	Each turn every fighter picks one action (Battle.turn): attack, a class skill (costs MP),
+	guard, a potion, or pull out; with a party, an order to the allies rides along. An attack or
+	a skill carries its timing (choice.timing.hit, 0..1: the timing bar), and a heavy blow aimed
+	at you its brace (choice.timing.guard, 0..1: the brace ring). Both are clamped
+	(FightTurns.clamp): nothing does better than a perfect tap, and no tap is the normal result.
+
+	The boss shows its next move one turn ahead (the view's turns.incoming): a blow, a heavy
+	blow, a blow on everyone, or a CHARGE (a heavy move gathered for a turn, then landing much
+	harder: a break skill, or enough damage that turn, stops it). An end boss's phase change
+	brings a minigame (b.game, FightTurns.gameFor by its family): the fighters play it and send
+	what happened (Battle.game); won, it staggers (damage, and it loses its next move); failed or
+	timed out, it costs Health or makes the boss stronger for a while. A game nobody finished
+	is settled as timed out when the next turn is chosen: the fight never waits on it.
+
+	The older actions still work: push plays on by itself (each fighter's sensible choice,
+	Battle.autoChoice), recover is a potion, flee pulls out.
+]]
+Battle.CHARGE_CHANCE = 0.4
+Battle.CHARGE_MULT = 1.8
+Battle.FURY_MULT = 1.3
+Battle.WEAK_MULT = 0.7
+Battle.WARD_MULT = 0.6
+Battle.BREAK_SHARE = 0.1 -- of the boss's Health, in one turn: knocks it out of a charge
+Battle.AUTO_TIMING = 0.55 -- an average Hunter's hands (push: the fight plays itself)
+Battle.GAME_GRACE = 4 -- seconds past a game's time before an answer counts as too late
+Battle.POTION_BONUS = 1.35 -- a potion that costs a turn heals more than the free one did
+-- a fight in turns gives a Hunter more to work with (skills, taps, breaking a charge): its
+-- bosses hold out longer and hit a little harder, so an average pair of hands clears about as
+-- often as the fight that played itself did (tools/fight_balance)
+Battle.TURNS_HP = 1.2
+Battle.TURNS_POWER = 1.6
+Battle.TURNS_BASE = 0 -- added to the boss's side of every blow against blow
+Battle.TURNS_ODDS = 0.72 -- and your odds of winning one, scaled
+-- (by the boss's rank, E..S: its blows in turns, so each rank clears about as often as the old
+-- fight did there: tools/fight_balance)
+Battle.TURNS_RANK_POWER = { 1, 1, 0.9, 1.15, 0.75, 1 }
+local GATE_RANK = { gate_e = 1, gate_d = 2, gate_c = 3, gate_b = 4, gate_a = 5, gate_s = 6 }
+function Battle.turnsPower(def: any, power: number): number
+	local rank = tonumber(def and def.rank) or GATE_RANK[tostring(def and def.enemy or "")] or 0
+	return math.floor(power * Battle.TURNS_POWER * (Battle.TURNS_RANK_POWER[rank] or 1) + 0.5)
+end
+function Battle.turnsHp(b: any, hp: number): number
+	if b and b.turns then
+		return math.floor(hp * Battle.TURNS_HP + 0.5)
+	end
+	return hp
+end
+
+local CLASSES = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
+local function classOf(life: any): string?
+	local gw = life and life.gw
+	if type(gw) == "table" and type(gw.class) == "string" then
+		return gw.class
+	end
+	for _, c in CLASSES do
+		if life and life.flags and life.flags["class_" .. c] then
+			return c
+		end
+	end
+	return nil
+end
+Battle.classOf = classOf
+
+-- a fighter's turn-mode state: their MP pool and class, the first time it's needed
+local function ensureTurn(sim: any, f: any, life: any)
+	if f.mpMax == nil then
+		f.mpMax = FightTurns.mpMax(sim, life)
+		f.mp = f.mpMax
+	end
+	if f.class == nil then
+		f.class = classOf(life) or false
+	end
+end
+
+local function bossMode(b: any): string
+	if (b.stun or 0) > 0 then
+		return "stunned"
+	elseif b.charging then
+		return "gather"
+	elseif b.charged then
+		return "charged"
+	end
+	return "move"
+end
+Battle.bossMode = bossMode
+
+local function isEndBoss(b: any, def: any): boolean
+	if b.stages then
+		return b.stages[b.stage].kind == "boss"
+	end
+	return def.kind == nil or def.kind == "boss"
+end
+
+-- the way of fighting with the best expected exchange against this move, and its odds
+local function bestWay(sim: any, b: any, def: any, move: any, f: any, life: any, aimed: boolean): (string?, number, string?)
+	local _c, _b, _cp, phasePower = bossNumbers(def, b)
+	local incoming = (move.power or 8) + phasePower
+	local best, bestScore, bestOdds, bestStat = nil, -math.huge, 0, nil
+	for _, id in (sim.pack.approaches and sim.pack.approaches.order) or {} do
+		local a: any = sim.pack.approaches[id]
+		if a.stat and not a.bloodless and sim:approachOpen(life, a, { fight = true, stat = a.stat }) then
+			local odds = 1
+			if aimed then
+				local spec = strikeSpec(def, b, move, a.stat)
+				spec.base += Battle.TURNS_BASE
+				if f.steady then
+					spec.base = math.max(1, spec.base - 2)
+				end
+				local p: any = sim:clashPreview(life, spec, true)
+				odds = p.odds or 0
+				for _, ap: any in p.approaches or {} do
+					if ap.id == id then
+						odds = ap.odds or odds
+					end
+				end
+			end
+			local score = odds * blow(life, a.stat, true, not aimed, f.steady) + (1 - odds) * blow(life, a.stat, false, false, f.steady)
+			if aimed then
+				score -= (1 - odds) * incoming
+			end
+			if score > bestScore then
+				best, bestScore, bestOdds, bestStat = id, score, odds, a.stat
+			end
+		end
+	end
+	return best, bestOdds, bestStat
+end
+
+local function skillById(sim: any, f: any, life: any, id: any): any
+	if type(id) ~= "string" then
+		return nil
+	end
+	for _, s in FightTurns.skillsOf(sim, life, f.class or nil, f.mpMax) do
+		if s.id == id then
+			return s
+		end
+	end
+	return nil
+end
+
+-- what a fighter does when they don't choose for themselves (push): the sensible thing
+function Battle.autoChoice(sim: any, b: any, f: any, life: any): any
+	ensureTurn(sim, f, life)
+	local def = defOf(sim, b)
+	local move = moveDef(def, b, b.next)
+	local mode = bossMode(b)
+	local aimed = (mode == "move" or mode == "charged") and (b.target == "all" or b.target == f.key)
+	local t = Battle.AUTO_TIMING
+	local function have(role: string): any
+		for _, s in FightTurns.skillsOf(sim, life, f.class or nil, f.mpMax) do
+			if s.role == role and (f.mp or 0) >= s.cost then
+				return s
+			end
+		end
+		return nil
+	end
+	local function use(s: any): any
+		return { action = "skill", skill = s, hit = t, brace = t }
+	end
+	local ratio = (life.stats[sim.vital] or 0) / math.max(1, sim:maxHealthOf(life))
+	local heal = have("heal")
+	if heal and ratio < 0.45 then
+		return use(heal)
+	end
+	if mode == "gather" then
+		local s = have("break") or have("power")
+		return if s then use(s) else { action = "attack", hit = t, brace = t }
+	end
+	if mode == "charged" and aimed then
+		local s = have("shield") or have("break")
+		return if s then use(s) else { action = "guard", hit = t, brace = t }
+	end
+	local _, odds = bestWay(sim, b, def, move, f, life, aimed)
+	if aimed and move.heavy and odds < 0.3 and not f.steady then
+		local s = have("shield")
+		return if s then use(s) else { action = "guard", hit = t, brace = t }
+	end
+	local weaken = have("weaken")
+	if weaken and (b.weak or 0) <= 0 and (move.heavy or move.target == "all") then
+		return use(weaken)
+	end
+	local power = have("power")
+	if power and mode ~= "stunned" then
+		return use(power)
+	end
+	return { action = "attack", hit = t, brace = t }
+end
+
+-- a choice as a client sent it, made safe: nil and why when it can't be done
+local ACTIONS = { attack = true, skill = true, guard = true, potion = true, flee = true }
+function Battle.cleanChoice(sim: any, b: any, f: any, life: any, choice: any): (any, string?)
+	if type(choice) ~= "table" or type(choice.action) ~= "string" or not ACTIONS[choice.action] then
+		return nil, "Pick a move."
+	end
+	ensureTurn(sim, f, life)
+	local timing = if type(choice.timing) == "table" then choice.timing else {}
+	local c: any = { action = choice.action, hit = FightTurns.clamp(timing.hit), brace = FightTurns.clamp(timing.guard) }
+	if c.action == "skill" then
+		local s = skillById(sim, f, life, choice.skill)
+		if not s then
+			return nil, "You don't have that skill."
+		end
+		if (f.mp or 0) < s.cost then
+			return nil, "Not enough MP."
+		end
+		c.skill = s
+	elseif c.action == "potion" and (f.recovers or 0) <= 0 then
+		return nil, "No potions left."
+	elseif c.action == "flee" then
+		c.clean = b.checkpoint == "start" and b.turn == 1
+	end
+	if b.allies and type(choice.order) == "string" and FightTurns.ORDER[choice.order] then
+		c.order = choice.order
+	end
+	return c, nil
+end
+
+-- (turns mode) one fighter's choice for this turn. Returns { [key] = report } when the turn
+-- resolved (everyone still in has chosen), nil and nil while it waits for the others.
+function Battle.turn(sim: any, hostLife: any, lives: any, key: string, choice: any): (any, string?)
+	local b = hostLife and hostLife.battle
+	if not b or b.outcome then
+		return nil, "There's no fight going on."
+	end
+	if not b.turns then
+		return nil, "This fight plays itself."
+	end
+	if b.physical then
+		return nil, "You're inside the Gate: fight it there."
+	end
+	local f = fighterOf(b, key)
+	local life = lives[key]
+	if not f or not active(b, f) or not life or not life.alive then
+		return nil, "You're out of this fight."
+	end
+	if f.acted then
+		return nil, "You've already chosen this turn."
+	end
+	local c, why = Battle.cleanChoice(sim, b, f, life, choice)
+	if not c then
+		return nil, why
+	end
+	local reports = {}
+	-- a boss moment nobody finished: its time ran out
+	if b.game then
+		Battle.settleGame(sim, hostLife, lives, reports)
+		if not hostLife.battle then
+			return reports, nil
+		end
+	end
+	f.acted = c
+	f.ready = true
+	for _, other in b.fighters do
+		if active(b, other) and not other.acted and lives[other.key] and lives[other.key].alive then
+			return nil, nil -- waiting for the others
+		end
+	end
+	return Battle.resolve(sim, hostLife, lives, reports)
+end
+
+-- (turns mode) a boss moment's result from one fighter: { hits | taps | order | broken, ... }
+-- (FightTurns.scoreGame). `elapsed`: seconds since the game opened, when the caller knows.
+-- Settles once everyone still in has played.
+function Battle.game(sim: any, hostLife: any, lives: any, key: string, input: any, elapsed: number?): (any, string?)
+	local b = hostLife and hostLife.battle
+	if not b or b.outcome then
+		return nil, "There's no fight going on."
+	end
+	local g = b.game
+	if not g then
+		return nil, "There's nothing to play right now."
+	end
+	local f = fighterOf(b, key)
+	if not f or not active(b, f) then
+		return nil, "You're out of this fight."
+	end
+	g.inputs = g.inputs or {}
+	if g.inputs[key] ~= nil then
+		return nil, "You've already played."
+	end
+	local late = type(elapsed) == "number" and elapsed > (g.time or 8) + Battle.GAME_GRACE
+	g.inputs[key] = if late or type(input) ~= "table" then false else input
+	for _, other in b.fighters do
+		if active(b, other) and g.inputs[other.key] == nil and lives[other.key] and lives[other.key].alive then
+			return nil, nil -- waiting for the others
+		end
+	end
+	return Battle.settleGame(sim, hostLife, lives, {}), nil
+end
+
+-- the game's public spec, as the screen needs it (no inputs)
+local function gameView(g: any): any
+	if not g then
+		return nil
+	end
+	local out = {}
+	for k, v in g do
+		if k ~= "inputs" then
+			out[k] = v
+		end
+	end
+	return out
+end
+
+-- a boss moment is over: how it went (half the fighters or more won it: won), and what that does
+function Battle.settleGame(sim: any, hostLife: any, lives: any, reports: any): any
+	local b = hostLife.battle
+	local g = b and b.game
+	if not g then
+		return reports
+	end
+	b.game = nil
+	local def = defOf(sim, b)
+	local n, wins, perfects, timedOut = 0, 0, 0, true
+	for _, f in b.fighters do
+		local life = lives[f.key]
+		if active(b, f) and life and life.alive then
+			local input = g.inputs and g.inputs[f.key]
+			local r = FightTurns.scoreGame(g, if input then input else nil)
+			n += 1
+			if r.won then
+				wins += 1
+			end
+			if r.perfect then
+				perfects += 1
+			end
+			if not r.timedOut then
+				timedOut = false
+			end
+		end
+	end
+	local won = n > 0 and wins >= math.ceil(n / 2)
+	local perfect = won and perfects >= n
+	local line
+	if won then
+		local dmg = math.floor(b.maxHp * (if perfect then FightTurns.PERFECT_DAMAGE else FightTurns.WIN_DAMAGE) + 0.5)
+		b.hp = math.max(1, b.hp - dmg)
+		b.stun = 1
+		b.charging, b.charged = nil, nil
+		line = (FightTurns.WIN_LINE[g.kind] or "It staggers!") .. string.format(" %d damage.", dmg)
+		addLog(b, line, "good")
+	else
+		local fail = FightTurns.FAIL[g.kind] or FightTurns.FAIL.weakpoint
+		line = (if timedOut then "Too slow! " else "") .. fail.line
+		if fail.hurt then
+			for _, f in b.fighters do
+				local life = lives[f.key]
+				if active(b, f) and life and life.alive then
+					local hp = life.stats[sim.vital] or 0
+					local amount = math.min(math.floor(sim:maxHealthOf(life) * fail.hurt + 0.5), hp - 1)
+					reports[f.key] = reports[f.key] or sim.newReport()
+					f.taken += hurt(sim, life, reports[f.key], amount, def.cause or ("Killed by " .. def.name), nil, hostLife)
+				end
+			end
+		elseif fail.fury then
+			b.fury = fail.fury
+		elseif fail.ward then
+			b.ward = fail.ward
+		elseif fail.heal then
+			b.hp = math.min(b.maxHp, b.hp + math.floor(b.maxHp * fail.heal + 0.5))
+		end
+		addLog(b, line, "danger")
+	end
+	b.lastGame = { kind = g.kind, title = g.title, won = won, perfect = perfect, timedOut = timedOut and not won, line = line, turn = b.turn }
+	return reports
+end
+
+-- (turns mode) the turn plays out: the fighters act (fastest first), the allies, then the boss.
+local function resolveTurns(sim: any, hostLife: any, lives: any, into: any?): (any, string?)
+	local b = hostLife.battle
+	local def = defOf(sim, b)
+	local rng = hostLife
+	local reports = into or {}
+	b.lines, b.did = {}, {}
+	b.dealtTurn = 0
+	local function reportOf(key: string)
+		reports[key] = reports[key] or sim.newReport()
+		return reports[key]
+	end
+	local move = moveDef(def, b, b.next)
+	local _coins, _base, _coinPower, phasePower = bossNumbers(def, b)
+	local mode = bossMode(b)
+	local lands = mode == "move" or mode == "charged"
+	local heavyNow = move.heavy == true or mode == "charged"
+	local turn: any = { turn = b.turn, move = move.name, moveText = move.text, target = b.target, entries = {}, heavy = heavyNow, stage = b.stage, mode = mode }
+	local function seal()
+		turn.bossHp, turn.bossMaxHp = b.hp, b.maxHp
+		turn.hp, turn.mp = {}, {}
+		for _, f in b.fighters do
+			local life = lives[f.key]
+			turn.hp[f.key] = if life and life.alive then (life.stats[sim.vital] or 0) else 0
+			turn.mp[f.key] = f.mp
+		end
+		for _, a in b.allies or {} do
+			turn.hp[a.key] = a.hp
+		end
+		turn.allies, turn.lines = b.did, b.lines
+		b.did, b.lines = nil, nil
+	end
+	-- who still fights, fastest first (anyone who didn't choose: the sensible thing, a turn
+	-- that nobody chose for them is a guard)
+	local order = {}
+	local command, commandBy = nil, nil
+	for _, f in b.fighters do
+		local life = lives[f.key]
+		if active(b, f) and life and life.alive then
+			ensureTurn(sim, f, life)
+			local act = f.acted
+			if act == nil then
+				act = { action = "guard", hit = 0, brace = 0 }
+			elseif act.action == "strike" then
+				act = { action = "attack", hit = Battle.AUTO_TIMING, brace = Battle.AUTO_TIMING }
+			elseif act.action == "recover" then
+				act = { action = "potion", hit = 0, brace = 0 }
+			elseif act.action == "push" then
+				act = Battle.autoChoice(sim, b, f, life)
+			end
+			f.acted = act
+			if act.order and not command then
+				command, commandBy = act.order, f.key
+			end
+			table.insert(order, f)
+		elseif active(b, f) and not (life and life.alive) then
+			f.down = true
+		end
+	end
+	table.sort(order, function(x, y)
+		local lx, ly = lives[x.key], lives[y.key]
+		return ((lx.stats.speed or 0) > (ly.stats.speed or 0))
+	end)
+	local ward = if (b.ward or 0) > 0 then Battle.WARD_MULT else 1
+
+	local struck = {} -- keys the boss's blow is settled for (beaten aside, blocked, or fled)
+	local tankShield = nil
+	local broke = false
+	for _, f in order do
+		local life = lives[f.key]
+		local report = reportOf(f.key)
+		local aimed = lands and (b.target == "all" or b.target == f.key)
+		local act = f.acted
+		local entry: any = { key = f.key, name = f.name, action = act.action }
+		life.scene = b.title or def.name
+		f.shield = nil
+		if act.action == "flee" then
+			f.fled = true
+			struck[f.key] = true
+			if aimed and not act.clean then
+				local dealt = math.floor(((move.power or 8) + phasePower) * 0.5)
+				entry.taken = hurt(sim, life, report, dealt, def.cause or ("Killed by " .. def.name), nil, rng)
+			end
+			addLog(b, f.name .. " pulls out.", "muted")
+		elseif act.action == "potion" then
+			f.recovers -= 1
+			local heal = math.floor((Rng.int(rng, 10, 16) + math.floor(sim:maxHealthOf(life) * 0.06)) * Battle.POTION_BONUS)
+			Effects.apply(sim, life, { [sim.vital or "health"] = heal, sanity = 2 }, report)
+			entry.healed = heal
+			addLog(b, f.name .. " drinks a potion: +" .. heal .. " Health.", "good")
+		elseif act.action == "guard" then
+			f.guard = true
+			f.steady = true
+			entry.guard = true
+			addLog(b, f.name .. " guards.", "muted")
+		elseif act.action == "attack" or act.action == "skill" then
+			local s = act.skill
+			local role = s and s.role or "attack"
+			if s then
+				f.mp = math.max(0, (f.mp or 0) - (s.cost or 0))
+				entry.skill, entry.role = s.name, s.role
+			end
+			local _way, odds, statKey = bestWay(sim, b, def, move, f, life, aimed)
+			statKey = statKey or (sim.roles and sim.roles.fight) or "strength"
+			local t = act.hit or 0
+			entry.grade = FightTurns.grade(t)
+			local mult = FightTurns.hitMult(t) * ward
+			if t >= FightTurns.PERFECT then
+				entry.crit = true
+			end
+			local d = 0
+			if role == "attack" or role == "power" then
+				local skillMult = if role == "power" then FightTurns.power(s and s.tier) else 1
+				if aimed then
+					-- a blow against its blow: win it and yours lands and theirs doesn't
+					local p = odds * Battle.TURNS_ODDS * (if mode == "charged" then 0.6 else 1)
+					local won = Rng.chance(rng, FightTurns.oddsWith(p, t, if role == "power" then FightTurns.POWER_ODDS else 0))
+					entry.won = won
+					if won then
+						d = math.floor(blow(life, statKey, true, false, f.steady) * mult * skillMult + 0.5)
+						struck[f.key] = true
+						addLog(b, string.format("%s %s: %d damage.%s", f.name, if s then "uses " .. s.name else "beats its blow aside", d, if entry.crit then " Critical!" else ""), "good")
+					else
+						d = blow(life, statKey, false, false, f.steady)
+						if s then
+							d += math.floor(blow(life, statKey, true, true, false) * 0.3)
+						end
+						addLog(b, f.name .. " is pushed back" .. (if d > 0 then " (" .. d .. " damage)" else "") .. ".", "danger")
+					end
+				else
+					entry.won = true
+					entry.free = true
+					d = math.floor(blow(life, statKey, true, true, f.steady) * mult * skillMult + 0.5)
+					addLog(b, string.format("%s %s: %d damage.%s", f.name, if s then "uses " .. s.name else "hits it while it's busy", d, if entry.crit then " Critical!" else ""), "good")
+				end
+			elseif role == "break" then
+				d = math.floor(blow(life, statKey, true, true, f.steady) * 0.9 * mult + 0.5)
+				entry.won = true
+				if mode == "gather" or mode == "charged" then
+					broke = true
+				elseif aimed then
+					struck[f.key] = true
+					entry.blocked = true
+				end
+				addLog(b, string.format("%s uses %s: %d damage.", f.name, s.name, d), "good")
+			elseif role == "weaken" then
+				d = math.floor(blow(life, statKey, true, true, f.steady) * 0.6 * mult + 0.5)
+				entry.won = true
+				b.weak = 2 -- (this turn's blow and the next one: it counts down at the turn's end)
+				addLog(b, string.format("%s uses %s: %d damage, and it's weaker for a while.", f.name, s.name, d), "good")
+			elseif role == "shield" then
+				local take = FightTurns.shieldTake(s.tier)
+				f.shield = take
+				if f.class == "tanker" then
+					tankShield = math.min(tankShield or 1, take + 0.15)
+				end
+				addLog(b, string.format("%s uses %s.", f.name, s.name), "good")
+			elseif role == "heal" then
+				local share = FightTurns.healShare(s.tier)
+				local heal = math.floor(sim:maxHealthOf(life) * share + 0.5)
+				Effects.apply(sim, life, { [sim.vital or "health"] = heal }, report)
+				entry.healed = heal
+				if f.class == "healer" then
+					for _, other in order do
+						local ol = lives[other.key]
+						if other ~= f and ol and ol.alive then
+							local h = math.floor(sim:maxHealthOf(ol) * share * 0.7 + 0.5)
+							Effects.apply(sim, ol, { [sim.vital or "health"] = h }, reportOf(other.key))
+						end
+					end
+					for _, a in b.allies or {} do
+						if not a.down then
+							a.hp = math.min(a.maxHp, a.hp + math.floor(a.maxHp * 0.25))
+						end
+					end
+				end
+				addLog(b, string.format("%s uses %s: +%d Health.", f.name, s.name, heal), "good")
+			end
+			if d > 0 then
+				b.hp = math.max(0, b.hp - d)
+				f.dealt += d
+				b.dealtTurn += d
+				entry.dealt = d
+				sim:tally(life, "battleStrikes")
+			end
+			if role ~= "shield" and role ~= "heal" then
+				f.steady = false
+			end
+		end
+		entry.braced = FightTurns.grade(act.brace or 0)
+		table.insert(turn.entries, entry)
+		if b.hp <= 0 then
+			break
+		end
+	end
+	if tankShield then
+		for _, f in order do
+			f.shield = math.min(f.shield or 1, tankShield)
+		end
+		for _, a in b.allies or {} do
+			a.shielded = true
+		end
+	end
+
+	-- the party's turn, with the order it was given
+	if b.allies and b.hp > 0 then
+		for _, a in b.allies do
+			if not a.down and b.hp > 0 then
+				allyAct(sim, b, a, lives, order, rng, reportOf, command, commandBy)
+			end
+		end
+	end
+	turn.command = command
+
+	if b.hp <= 0 then
+		if b.stages and b.stage < #b.stages then
+			turn.stageCleared = true
+			turn.clearedName = def.name
+			addLog(b, def.name .. (if b.stages[b.stage].kind == "boss" then " is down." else ": cleared."), "good")
+			local healer = false
+			for _, a in b.allies or {} do
+				if not a.down and a.class == "healer" then
+					healer = true
+				end
+			end
+			for _, f in b.fighters do
+				local life = lives[f.key]
+				f.guard, f.acted, f.steady, f.shield = false, nil, false, nil
+				f.hurtAt = nil
+				if active(b, f) and life and life.alive then
+					local heal = math.floor(sim:maxHealthOf(life) * (if healer then 0.26 else 0.16))
+					Effects.apply(sim, life, { [sim.vital or "health"] = heal }, reportOf(f.key))
+					f.mp = math.min(f.mpMax or 100, (f.mp or 0) + math.floor((f.mpMax or 100) * 0.4))
+				end
+			end
+			for _, a in b.allies or {} do
+				a.shielded = nil
+			end
+			b.charging, b.charged, b.stun, b.fury, b.weak, b.ward, b.game = nil, nil, nil, nil, nil, nil, nil
+			b.stage += 1
+			enterStage(sim, b, rng)
+			seal()
+			b.last = turn
+			b.turn += 1
+			pickNext(sim, b, rng)
+			return reports
+		end
+		turn.finisher = isEndBoss(b, def)
+		seal()
+		b.last = turn
+		local done: any = Battle.finish(sim, hostLife, lives, "won", reports)
+		return done, nil
+	end
+
+	-- a charge knocked out of it: a break, or a hard enough turn
+	if (mode == "gather" or mode == "charged") and (broke or b.dealtTurn >= b.maxHp * Battle.BREAK_SHARE) then
+		b.charging, b.charged = nil, nil
+		turn.broke = true
+		lands = false
+		addLog(b, "You knock it out of its charge!", "good")
+	end
+
+	-- a phase change, once it's hurt enough; an end boss's brings a boss moment
+	local nextPhase = def.phases and def.phases[b.phase]
+	if nextPhase and b.hp <= b.maxHp * (nextPhase.at or 0.5) then
+		b.phase += 1
+		turn.phase = b.phase
+		addLog(b, nextPhase.line or (def.name .. " changes."), "danger")
+		if isEndBoss(b, def) then
+			b.game = FightTurns.gameFor(FightTurns.familyOf(def, b.boss), b.phase, rng)
+			turn.game = b.game.kind
+		end
+	end
+
+	-- the boss's turn
+	local spared = {}
+	if mode == "stunned" then
+		b.stun = math.max(0, (b.stun or 1) - 1)
+		addLog(b, def.name .. " is stunned and can't move.", "good")
+	elseif mode == "gather" and not turn.broke then
+		b.charging = nil
+		b.charged = true
+		addLog(b, def.name .. " gathers its strength for " .. (move.name or "a huge blow") .. "!", "danger")
+	elseif lands then
+		local power = Battle.turnsPower(def, (move.power or 8) + phasePower)
+		if mode == "charged" then
+			power = math.floor(power * Battle.CHARGE_MULT + 0.5)
+			b.charged = nil
+		end
+		if (b.fury or 0) > 0 then
+			power = math.floor(power * Battle.FURY_MULT + 0.5)
+		end
+		if (b.weak or 0) > 0 then
+			power = math.max(1, math.floor(power * Battle.WEAK_MULT + 0.5))
+		end
+		turn.power = power
+		if b.allies then
+			local aimedAt = b.target and b.target ~= "all" and fighterOf(b, b.target)
+			if aimedAt and not struck[b.target] then
+				for _, a in b.allies do
+					local always = command == "protect" and commandBy == b.target
+					if not a.down and a.guarding and a.class == "tanker" and (always or Rng.chance(rng, 0.5)) then
+						local took = allyTake(b, a, math.ceil(power * 0.5))
+						a.blocked += took
+						spared[b.target] = true
+						addLog(b, string.format("%s takes the blow meant for %s (%d).", allyLabel(a), aimedAt.name, took), "good")
+						break
+					end
+				end
+			end
+			for _, a in b.allies do
+				if not a.down and (b.target == "all" or b.target == a.key) then
+					local dmg = if b.target == "all" then math.ceil(power * 0.6) else power
+					if a.guarding then
+						dmg = math.ceil(dmg * 0.5)
+					end
+					if a.shielded then
+						dmg = math.ceil(dmg * 0.4)
+					end
+					local took = allyTake(b, a, dmg)
+					addLog(b, string.format("%s: %s (%d to %s).", def.name, move.name or "a blow", took, a.name), "danger")
+				end
+			end
+		end
+		for _, f in order do
+			local life = lives[f.key]
+			if active(b, f) and life.alive and not struck[f.key] and not spared[f.key] and (b.target == "all" or b.target == f.key) then
+				local dmg = power
+				local brace = f.acted and f.acted.brace or 0
+				if f.guard then
+					dmg = math.ceil(dmg * FightTurns.guardTake(if heavyNow then brace else 0))
+				elseif heavyNow then
+					dmg = math.ceil(dmg * FightTurns.dodgeTake(brace))
+				end
+				if f.shield then
+					dmg = math.ceil(dmg * f.shield)
+				end
+				local taken = hurt(sim, life, reportOf(f.key), dmg, def.cause or ("Killed by " .. def.name), move.condition, rng)
+				f.taken += taken
+				for _, e in turn.entries do
+					if e.key == f.key then
+						e.taken = (e.taken or 0) + taken
+					end
+				end
+				addLog(b, def.name .. ": " .. (move.name or "a blow") .. " (" .. taken .. " to " .. f.name .. ").", "danger")
+				if not life.alive then
+					f.down = true
+					addLog(b, f.name .. " goes down.", "danger")
+				end
+			end
+		end
+	end
+	for _, k in { "fury", "weak", "ward" } do
+		if (b[k] or 0) > 0 then
+			b[k] -= 1
+		end
+	end
+	for _, a in b.allies or {} do
+		a.shielded = nil
+	end
+	for _, f in b.fighters do
+		f.guard = false
+		f.acted = nil
+		f.ready = false
+		if f.mpMax then
+			f.mp = math.min(f.mpMax, (f.mp or 0) + math.floor(f.mpMax * FightTurns.MP_REGEN + 0.5))
+		end
+	end
+	seal()
+	b.last = turn
+
+	local left = 0
+	for _, f in b.fighters do
+		local life = lives[f.key]
+		if active(b, f) and life and life.alive then
+			left += 1
+		end
+	end
+	if left == 0 then
+		local anyFled = false
+		for _, f in b.fighters do
+			if f.fled then
+				anyFled = true
+			end
+		end
+		local done: any = Battle.finish(sim, hostLife, lives, if anyFled then "fled" else "lost", reports)
+		return done, nil
+	end
+	b.turn += 1
+	-- the charged blow keeps its target (another, if they're gone); everything else is a new move
+	if b.charged then
+		local t = b.target and b.target ~= "all" and fighterOf(b, b.target)
+		local ta = b.target and allyOf(b, b.target)
+		if b.target ~= "all" and not ((t and active(b, t)) or (ta and not ta.down)) then
+			for _, f in b.fighters do
+				if active(b, f) then
+					b.target = f.key
+					break
+				end
+			end
+		end
+	elseif not (b.stun and b.stun > 0) then
+		pickNext(sim, b, rng)
+	end
+	return reports
+end
+Battle.resolveTurns = resolveTurns
+
+-- (turns mode) what the viewer can do this turn, and what's coming
+local function turnsView(sim: any, b: any, def: any, move: any, phasePower: number, me: any, myLife: any, viewerKey: string?): any
+	local mode = bossMode(b)
+	local lands = mode == "move" or mode == "charged"
+	local info = FightTurns.incoming(mode, move.heavy == true, move.target == "all")
+	local power = Battle.turnsPower(def, (move.power or 8) + phasePower)
+	if mode == "charged" or mode == "gather" then
+		power = math.floor(power * Battle.CHARGE_MULT + 0.5)
+	end
+	if (b.fury or 0) > 0 then
+		power = math.floor(power * Battle.FURY_MULT + 0.5)
+	end
+	if (b.weak or 0) > 0 then
+		power = math.max(1, math.floor(power * Battle.WEAK_MULT + 0.5))
+	end
+	local aimed = b.target == "all" or b.target == viewerKey
+	local incoming = {
+		kind = info.kind,
+		word = info.word,
+		tip = info.tip,
+		name = if mode == "stunned" then "Stunned" else move.name,
+		text = move.text,
+		power = if mode == "stunned" then 0 else power,
+		mine = aimed and mode ~= "stunned",
+		all = b.target == "all",
+		fury = (b.fury or 0) > 0 or nil,
+		weak = (b.weak or 0) > 0 or nil,
+		ward = (b.ward or 0) > 0 or nil,
+	}
+	local out: any = {
+		mode = mode,
+		incoming = incoming,
+		game = gameView(b.game),
+		lastGame = b.lastGame,
+		turn = b.turn,
+	}
+	if not (me and myLife and myLife.alive and active(b, me)) then
+		return out
+	end
+	ensureTurn(sim, me, myLife)
+	out.mp, out.mpMax, out.potions = me.mp, me.mpMax, me.recovers
+	out.chosen = me.acted ~= nil
+	out.brace = lands and aimed and (move.heavy == true or mode == "charged")
+	out.bar = FightTurns.bar(b.turn * 31 + #b.log + (tonumber(viewerKey) or 0))
+	local skills = {}
+	local any = false
+	for _, s in FightTurns.skillsOf(sim, myLife, me.class or nil, me.mpMax) do
+		local ok = (me.mp or 0) >= s.cost
+		any = any or ok
+		table.insert(skills, { id = s.id, name = s.name, role = s.role, word = s.word, cost = s.cost, desc = s.desc, tier = s.tier, enabled = ok })
+	end
+	out.skills = skills
+	local _way, odds, statKey = bestWay(sim, b, def, move, me, myLife, lands and aimed)
+	local hit = if statKey then blow(myLife, statKey, true, not (lands and aimed), me.steady) else 0
+	local heal = math.floor((13 + math.floor(sim:maxHealthOf(myLife) * 0.06)) * Battle.POTION_BONUS)
+	local actions = {
+		{ id = "attack", name = "Attack", desc = if lands and aimed then "Hit it before it hits you." else "A free hit while it's busy.", hit = hit, odds = if lands and aimed then odds * Battle.TURNS_ODDS else nil, timing = true },
+		{ id = "skill", name = "Skill", desc = "Use a class skill. Costs MP.", enabled = any },
+		{ id = "guard", name = "Guard", desc = "Take much less from its blow. Your next hit is stronger." },
+		{ id = "potion", name = "Potion", desc = string.format("Heal about %d Health. Uses your turn.", heal), left = me.recovers, enabled = (me.recovers or 0) > 0 },
+	}
+	if b.allies then
+		table.insert(actions, { id = "order", name = "Orders", desc = "Tell your party what to do." })
+		local orders = {}
+		for _, o in FightTurns.ORDERS do
+			table.insert(orders, { id = o.id, name = o.name, desc = o.desc })
+		end
+		out.orders = orders
+	end
+	table.insert(actions, { id = "flee", name = "Pull out", desc = if b.checkpoint == "start" and b.turn == 1 then "Leave before it starts." elseif aimed and lands then "Leave the fight, taking a parting blow." else "Leave the fight." })
+	out.actions = actions
+	return out
+end
+Battle.turnsView = turnsView
+
 -- (raid mode) the turns run on until the next checkpoint: the fight ends, a stage is cleared,
 -- someone is badly hurt, or it has simply gone on a long while. Returns { [key] = report }.
 local RUN_TURNS = 10
@@ -884,8 +1791,12 @@ function Battle.run(sim: any, hostLife: any, lives: any): (any, string?)
 		for _, f in b.fighters do
 			local life = lives[f.key]
 			if active(b, f) and life and life.alive and not f.acted then
-				f.acted = Battle.pick(sim, b, f, life)
+				f.acted = if b.turns then Battle.autoChoice(sim, b, f, life) else Battle.pick(sim, b, f, life)
 			end
+		end
+		-- (turns mode) a fight left to play itself lets a boss moment pass
+		if b.turns and b.game then
+			b.game = nil
 		end
 		Battle.resolve(sim, hostLife, lives, reports)
 		local now = hostLife.battle
@@ -1004,7 +1915,7 @@ function Battle.finish(sim: any, hostLife: any, lives: any, outcome: string, rep
 			potions = math.max(0, RECOVERS - (f.recovers or RECOVERS))
 		end
 	end
-	hostLife.battleDone = { outcome = outcome, boss = def.name, id = b.boss, potions = potions, last = b.last, log = b.log }
+	hostLife.battleDone = { outcome = outcome, boss = def.name, id = b.boss, potions = potions, last = b.last, log = b.log, turns = b.turns, finisher = if outcome == "won" and b.last and b.last.finisher then true else nil }
 	hostLife.battle = nil
 	-- (BitLeveling) the card the fight came from learns how it went (Engine/HunterWorld.afterChoice)
 	if sim.battleHook and event and choice then
@@ -1060,6 +1971,9 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 			steady = f.steady,
 			recovers = f.recovers,
 			dealt = f.dealt,
+			mp = f.mp,
+			mpMax = f.mpMax,
+			class = if f.class then f.class else nil,
 			targeted = b.target == "all" or b.target == f.key,
 			me = f.key == viewerKey,
 			look = life and life.look,
@@ -1226,6 +2140,8 @@ function Battle.view(sim: any, hostLife: any, lives: any, viewerKey: string?): a
 		played = b.played,
 		checkpoint = if b.auto and b.checkpoint and options then { reason = b.checkpoint, text = Battle.checkpointLine(b, def) } else nil,
 		threat = threat,
+		-- (turns mode) your actions this turn, and what's coming
+		turns = if b.turns then turnsView(sim, b, def, move, phasePower, me, myLife, viewerKey) else nil,
 	}
 end
 

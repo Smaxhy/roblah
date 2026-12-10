@@ -1091,6 +1091,9 @@ function HunterLive.start(opts: any?)
 			end
 		elseif action == "potion" then
 			Event:FireServer("potion")
+		elseif action == "gameTap" then
+			-- (a boss moment's PUSH: the server counts it, a few a second at most)
+			Event:FireServer("bossGame")
 		elseif action == "lock" then
 			toggleLock()
 		elseif action == "leave" then
@@ -1736,6 +1739,34 @@ function HunterLive.start(opts: any?)
 				pcall(CombatFx.impactFrame, "black")
 				pcall(CombatFx.shake, 1)
 			end
+		end
+	end
+	-- a boss moment (server/HunterLive/BossGames): { game = view | false, result? = { kind, won,
+	-- line }, world? }: the plate under the boss's bar, and a line across the middle at its end
+	function COMBAT_FX.bossGame(d: any)
+		local was = hud.s and hud.s.game
+		if type(d.game) == "table" then
+			local g = table.clone(d.game)
+			g.world = d.world == true or nil
+			hud:setGame(g)
+			local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			if not was and hrp then
+				sound("bell.hit", hrp.Position, 1.2)
+			end
+		else
+			hud:setGame(nil)
+			local r = d.result
+			if type(r) == "table" then
+				hud:moment({ title = if r.won then "YOU DID IT!" else "IT GOT THROUGH!", sub = r.line, color = if r.won then K.heal else K.danger, hold = 2 })
+			end
+		end
+	end
+	-- a lit weak point or a power crystal struck: { at, kind }
+	function COMBAT_FX.gameHit(d: any)
+		if d.at and near(d.at) then
+			local at = v3(d.at)
+			CombatWorld.word(at + Vector3.new(0, 3, 0), if d.kind == "crystals" then "SHATTERED" else "WEAK POINT!", K.gold)
+			sound("weapon.blunt.hit", at, 1, 1.2)
 		end
 	end
 	-- a potion drunk: { player, at, amount, saved }

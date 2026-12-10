@@ -22,6 +22,11 @@
 	           guards, dodges and parries work (a parry exposes it).
 	  ROARS    at each new phase (66%, 33%) and now and then: everything near is staggered, and
 	           ADDS come (its own family, at the crowd's rank).
+	  MOMENTS  a breath after each new phase's roar, the Hunters round it play one short moment
+	           together (server/HunterLive/BossGames, picked by its family): WEAPONS LOCKED,
+	           WEAK POINTS round its feet, a RUNE CIRCLE in the street, POWER CRYSTALS. Won, it
+	           staggers and is open (or its shield breaks, or the crystals' blast hurts it); lost,
+	           it hurts them or grows stronger. Its marked-ground blows wait while one runs.
 	  ENDS     when it falls (everyone who took part is paid by their part: XP, money, shards,
 	           the Boss bounty's count, the world boss titles) or when its time is up (it sinks
 	           back under the street; a small share is paid).
@@ -121,6 +126,14 @@ function WorldBoss.kind(E: any, L: any): any
 	pcall(function()
 		BossLooks = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):FindFirstChild("BossLooks"))
 	end)
+	-- (each new phase brings a moment for the Hunters round it: server/HunterLive/BossGames)
+	local BossGames: any = L.BossGames
+	if not BossGames then
+		pcall(function()
+			BossGames = require(script.Parent:WaitForChild("BossGames"))
+		end)
+	end
+	K.BossGames = BossGames
 
 	local function bossPos(ev: any): Vector3
 		local r = ev.root
@@ -196,7 +209,7 @@ function WorldBoss.kind(E: any, L: any): any
 			local hit = false
 			if ev.state == "running" and ev.active then
 				local now = os.clock()
-				local mult = (1 + 0.12 * (ev.phase - 1)) * (if (ev.proxy.weakUntil or 0) > now then (ev.proxy.weakMult or 1) else 1)
+				local mult = (1 + 0.12 * (ev.phase - 1)) * (if (ev.proxy.weakUntil or 0) > now then (ev.proxy.weakMult or 1) else 1) * (ev.gameBuff or 1)
 				for _, p in E.cityPlayers() do
 					local r = E.rootOf(p)
 					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
@@ -464,6 +477,181 @@ function WorldBoss.kind(E: any, L: any): any
 		ev.startText = string.format("WORLD BOSS: %s, %s, is rising at %s. Every Hunter in the city, bring it down together!", pick.name, pick.title, spot.label)
 	end
 
+	-- ── BOSS MOMENTS (server/HunterLive/BossGames): each new phase, the Hunters round it play one ──
+	-- (its marked-ground blows wait while it runs; what winning or losing does is applied here)
+	local function gameSend(ev: any, msg: any)
+		for _, p in E.near(ev.home, 420) do
+			E.send(p, msg)
+		end
+	end
+	local function gameKeyOf(v: any): string
+		return table.concat({ tostring(v.progress), tostring(v.need), tostring(v.round), tostring(v.watching), tostring(v.wrong) }, "|")
+	end
+	local function tellGame(ev: any, now: number)
+		local v = BossGames.view(ev.game, now)
+		ev.gameKey, ev.gameToldAt = gameKeyOf(v), now
+		gameSend(ev, { fx = "bossGame", game = v, world = true })
+	end
+	local function shieldGuard(m: any, amount: number): (number, boolean?)
+		if m.gameShield then
+			return amount * 0.2, true
+		end
+		return amount, nil
+	end
+	local function startGame(ev: any, now: number)
+		local here = bossPos(ev)
+		local players = {}
+		for _, p in E.near(here, 160) do
+			local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if h and h.Health > 0 then
+				table.insert(players, p)
+			end
+		end
+		if #players == 0 or not ev.root then
+			return
+		end
+		local folder = Instance.new("Folder")
+		folder.Name = "BossGame"
+		folder.Parent = Npcs.folder
+		table.insert(ev.parts, folder)
+		local ok, g = pcall(BossGames.start, {
+			def = { name = tostring(ev.boss.name) .. ", " .. tostring(ev.boss.title or ""), monster = ev.boss.kind },
+			id = ev.boss.kind,
+			phase = ev.phase,
+			root = ev.root,
+			center = Vector3.new(here.X, ev.floorY, here.Z),
+			floorY = ev.floorY,
+			span = 60,
+			players = players,
+			now = now,
+			parent = folder,
+			seed = (tonumber(ev.id) or 1) * 17 + ev.phase,
+			pointRadius = math.clamp((ev.height or 30) * 0.22, 6, 16),
+			pointLift = 4,
+			mend = function(share: number)
+				local hum = ev.hum
+				if hum and hum.Health > 0 then
+					hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * share)
+				end
+			end,
+		})
+		if not ok or not g then
+			return
+		end
+		ev.game = g
+		if g.kind == "struggle" then
+			-- (locked with it: it stands its ground till the moment is over)
+			g.speedWas = ev.hum.WalkSpeed
+			ev.hum.WalkSpeed = 0
+		elseif g.kind == "runes" then
+			ev.proxy.gameShield = true
+			g.guardWas = ev.proxy.guard
+			ev.proxy.guard = shieldGuard
+			setAttr(ev, "Shield", 1)
+		end
+		ev.nextMove = math.max(ev.nextMove or 0, g.endAt + 1.5)
+		tellGame(ev, now)
+	end
+	local function endGame(ev: any, res: any, now: number)
+		local g = ev.game
+		ev.game = nil
+		if not g then
+			return
+		end
+		local e = BossGames.effects(g, res)
+		local hum = ev.hum
+		if g.speedWas and hum then
+			hum.WalkSpeed = g.speedWas
+		end
+		if e.shieldOff or g.kind == "runes" then
+			ev.proxy.gameShield = nil
+			if ev.proxy.guard == shieldGuard then
+				ev.proxy.guard = g.guardWas
+			end
+			setAttr(ev, "Shield", nil)
+		end
+		if hum and hum.Health > 0 then
+			if e.stagger then
+				local was = hum.WalkSpeed
+				hum.WalkSpeed = 0
+				task.delay(e.stagger, function()
+					if ev.active and hum.Health > 0 and hum.WalkSpeed == 0 then
+						hum.WalkSpeed = if was > 0 then was else ev.proxy.def.speed
+					end
+				end)
+				ev.nextMove = math.max(ev.nextMove or 0, now + e.stagger + 1)
+				gameSend(ev, { fx = "stagger", at = v3t(bossPos(ev)) })
+			end
+			if e.expose then
+				ev.proxy.exposeMult, ev.proxy.exposedUntil = e.expose, now + (e.exposeFor or 6)
+			end
+			if e.burst then
+				hum.Health = math.max(1, hum.Health - hum.MaxHealth * e.burst)
+			end
+			if e.heal then
+				hum.Health = math.min(hum.MaxHealth, hum.Health + hum.MaxHealth * e.heal)
+			end
+			if e.buff then
+				ev.gameBuff = (ev.gameBuff or 1) * e.buff
+			end
+			if e.hurt then
+				for _, p in g.players do
+					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+					if h and h.Health > 0 then
+						pcall(L.strikePlayer, ev.proxy, p, h.MaxHealth * e.hurt)
+					end
+				end
+			end
+		end
+		BossGames.stop(g)
+		ev.gameLast = { kind = g.kind, won = e.won == true, timedOut = res and res.timedOut or nil, at = now }
+		gameSend(ev, { fx = "bossGame", game = false, world = true, result = { kind = g.kind, won = e.won == true, line = e.line } })
+	end
+	local function stepGame(ev: any, now: number)
+		local g = ev.game
+		if not g then
+			if ev.gameAt and now >= ev.gameAt then
+				ev.gameAt = nil
+				startGame(ev, now)
+			end
+			return
+		end
+		local where = {}
+		for _, p in g.players do
+			local r = E.rootOf(p)
+			if r then
+				where[p] = r.Position
+			end
+		end
+		local res = BossGames.step(g, now, where)
+		if res then
+			endGame(ev, res, now)
+			return
+		end
+		local v = BossGames.view(g, now)
+		if gameKeyOf(v) ~= ev.gameKey or now - (ev.gameToldAt or 0) >= 1 then
+			tellGame(ev, now)
+		end
+	end
+	K.stepGame = stepGame
+	function K.gameTap(ev: any, player: Player, now: number): boolean
+		return ev.game ~= nil and BossGames.tap(ev.game, player, now)
+	end
+	function K.gameHit(ev: any, player: Player, pos: Vector3, heavy: boolean?, now: number): boolean
+		local g = ev.game
+		if not g then
+			return false
+		end
+		local hit = BossGames.hit(g, player, pos, heavy, now)
+		if hit then
+			if g.flash and g.flash.t == now then
+				gameSend(ev, { fx = "gameHit", at = v3t(g.flash.at), kind = g.kind })
+			end
+			tellGame(ev, now)
+		end
+		return hit
+	end
+
 	-- risen: it can fight, and be fought
 	local function activate(ev: any, now: number)
 		placeAt(ev, ev.floorY)
@@ -542,6 +730,14 @@ function WorldBoss.kind(E: any, L: any): any
 			end
 			E.announce(string.format("%s is enraged at %s. %s", ev.boss.name, ev.label, line), "danger", false)
 			ev.nextMove = now + 2
+			-- (and a moment for the Hunters round it, a breath after the roar)
+			if BossGames then
+				ev.gameAt = math.max(now + 2, if ev.game then ev.game.endAt + 2 else 0)
+				ev.nextMove = math.max(ev.nextMove, ev.gameAt + 0.5)
+			end
+		end
+		if BossGames and (ev.game or ev.gameAt) then
+			stepGame(ev, now)
 		end
 		-- walking to the Hunters (never far from where it rose)
 		if now >= ev.nextWalk then
@@ -575,7 +771,7 @@ function WorldBoss.kind(E: any, L: any): any
 				spawnAdds(ev, 2)
 			end
 		end
-		if now >= ev.nextMove then
+		if now >= ev.nextMove and not ev.game then
 			pattern(ev, now)
 		end
 	end
@@ -597,6 +793,13 @@ function WorldBoss.kind(E: any, L: any): any
 
 	function K.finish(ev: any, outcome: string)
 		ev.active = false
+		-- (a moment still running ends with it)
+		ev.gameAt = nil
+		if ev.game and BossGames then
+			BossGames.stop(ev.game)
+			ev.game = nil
+			gameSend(ev, { fx = "bossGame", game = false, world = true })
+		end
 		if ev.proxy then
 			Npcs.removeMonster(ev.proxy)
 		end

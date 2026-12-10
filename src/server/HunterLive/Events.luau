@@ -33,6 +33,8 @@
 		E.holdsBreak(inc) -> bool the event decides when that break is over
 		E.repair(incId)           the Gate has gone: its broken street's repair crew comes
 		E.hurt(m, amount, life)   a Hunter's blow on a monster (contribution)
+		E.gameTap(player, now), E.gameHit(player, pos, heavy, now) -> bool   a world boss's
+		                          moment (server/HunterLive/BossGames) took a tap or a blow
 		E.screenLines(lines)      the plaza screen's lines, with the events'
 	and offers:
 		E.start(kind, opts?) -> ev?, inc?   start one now (admins, tests; opts: rank, site, at)
@@ -343,6 +345,33 @@ function Events.install(L: any): any
 		if K and K.hurt then
 			pcall(K.hurt, ev, m, amount, player)
 		end
+	end
+
+	-- a boss moment (the world boss's, server/HunterLive/BossGames): a Hunter's tap, or a blow
+	-- from where they stand; true when a running event's moment took it
+	function E.gameTap(player: Player, now: number): boolean
+		for _, ev in E.list do
+			local K = KINDS[ev.kind]
+			if ev.state == "running" and K and K.gameTap then
+				local ok, took = pcall(K.gameTap, ev, player, now)
+				if ok and took then
+					return true
+				end
+			end
+		end
+		return false
+	end
+	function E.gameHit(player: Player, pos: Vector3, heavy: boolean?, now: number): boolean
+		for _, ev in E.list do
+			local K = KINDS[ev.kind]
+			if ev.state == "running" and K and K.gameHit then
+				local ok, hit = pcall(K.gameHit, ev, player, pos, heavy, now)
+				if ok and hit then
+					return true
+				end
+			end
+		end
+		return false
 	end
 
 	-- ── paying out ──

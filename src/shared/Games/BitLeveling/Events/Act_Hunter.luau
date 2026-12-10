@@ -11,6 +11,12 @@ return {
 			{ label = "A stronger Hunter", clash = { stat = "strength", foe = "A stronger Hunter", coins = 2, base = 5, coinPower = 3 },
 				win = { strength = 2, agility = 1, log = "You landed the last blow, and they asked for your name." },
 				lose = { strength = 1, vitality = -2, log = "You lost, badly, and learned three new things." } },
+			-- (a duel in turns with the hall's instructor, Engine/Pvp.startNpc: the clash is the
+			-- one-tap fallback where fights aren't fought in turns)
+			{ label = "A full round with the instructor", spar = { name = "Instructor Yoo Da-bin", strength = 1, class = "fighter" },
+				clash = { stat = "strength", foe = "The hall's instructor", coins = 2, base = 5, coinPower = 3 },
+				win = { strength = 2, agility = 1, log = "You won the round. The instructor bowed and wrote your name on the board." },
+				lose = { strength = 1, agility = 1, log = "The instructor won the round, then showed you exactly where you opened up." } },
 			{ label = "A nervous rookie", result = { charisma = 1, strength = 1, log = "You went easy, and taught them to keep their guard up." } },
 			{ label = "Footwork drills alone", result = { agility = 2, log = "You danced around the mat until your feet knew the way." } },
 		} },

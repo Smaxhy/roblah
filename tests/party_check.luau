@@ -546,7 +546,7 @@ do
 	-- a battle without a party is unchanged
 	local solo = adultLife(6061, 3)
 	Battle.begin(sim, solo, "orc_warlord", {})
-	check(solo.battle and solo.battle.allies == nil and solo.battle.hp == pack.bosses.orc_warlord.hp, "a fight alone is the same fight it always was")
+	check(solo.battle and solo.battle.allies == nil and solo.battle.hp == Battle.turnsHp(solo.battle, pack.bosses.orc_warlord.hp), "a fight alone is the same fight it always was (in turns, its Health is the turns fight's)")
 	solo.battle = nil
 end
 

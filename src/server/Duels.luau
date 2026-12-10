@@ -10,6 +10,10 @@
 	player who has chosen can go ahead (the other guards). Leaving the server mid-duel yields.
 		handlers.duelAct { action, approach }    your move this turn
 		handlers.duelGo {}                        go ahead without the other's move
+	(turns mode: pack.raid.turns) duelAct takes { action = attack | skill | guard | potion | yield,
+	skill?, timing = { hit?, guard? } } (Engine/Pvp: the engine clamps the taps). A sparring round
+	with someone the game plays (an event choice's `spar`: life.duel = { npc = true, state }) is
+	fought on the same screen: duelAct plays your move and theirs (Sim:sparAct).
 
 	* You can challenge a linked friend or a crewmate who is online, alive and free (no open
 	  decision, not on an expedition), both 14 or older. One duel per pair per year of life.
@@ -299,7 +303,7 @@ function Duels.install(S)
 		local key = duelOf[player.UserId]
 		local entry = key and active[key]
 		local life = session.profile.Data.life
-		if not entry and life and life.duel then
+		if not entry and life and life.duel and not life.duel.npc then
 			-- a duel that ended without us (the server restarted, or the other side left)
 			life.duel = nil
 		end
@@ -311,6 +315,28 @@ function Duels.install(S)
 			return { ok = false, error = "Bad request." }
 		end
 		local entry, life = entryFor(player, session)
+		local timing = nil
+		if type(payload.timing) == "table" then
+			local function num(x: any): number?
+				return if type(x) == "number" and x == x then x else nil
+			end
+			timing = { hit = num(payload.timing.hit), guard = num(payload.timing.guard) }
+		end
+		local extra = { skill = if type(payload.skill) == "string" then payload.skill else nil, timing = timing }
+		-- (turns mode) a sparring round with someone the game plays
+		if not entry and life and life.duel and life.duel.npc then
+			local report, why = sim:sparAct(life, payload.action, extra)
+			if not report then
+				return { ok = false, error = why }
+			end
+			local res = S.lifeResponse(session, report)
+			if report.duelDone then
+				res.duelDone = report.duelDone
+			else
+				res.duel = sim:sparView(life)
+			end
+			return res
+		end
 		if not entry or not life then
 			return { ok = false, error = "There's no duel going on." }
 		end
@@ -319,7 +345,7 @@ function Duels.install(S)
 		end
 		local lives = livesOf(entry)
 		local approach = if type(payload.approach) == "string" then payload.approach else nil
-		local both, why = Pvp.choose(sim, entry.d, lives, tostring(life.id), payload.action, approach)
+		local both, why = Pvp.choose(sim, entry.d, lives, tostring(life.id), payload.action, approach, extra)
 		if why then
 			return { ok = false, error = why }
 		end
@@ -352,13 +378,28 @@ function Duels.install(S)
 	if baseHello then
 		function handlers.hello(player, session, payload)
 			local life = session.profile.Data.life
-			if life and life.duel and not duelOf[player.UserId] then
+			if life and life.duel and not life.duel.npc and not duelOf[player.UserId] then
 				life.duel = nil
 			end
 			local res = baseHello(player, session, payload)
 			local entry = duelOf[player.UserId] and active[duelOf[player.UserId]]
 			if type(res) == "table" and entry then
 				res.duel = viewFor(entry, player.UserId)
+			elseif type(res) == "table" and life and life.duel and life.duel.npc then
+				res.duel = sim:sparView(life)
+			end
+			return res
+		end
+	end
+
+	-- (turns mode) a sparring round starts from a choice: its screen opens with the reply
+	local baseChoose = handlers.choose
+	if baseChoose then
+		function handlers.choose(player, session, payload)
+			local res = baseChoose(player, session, payload)
+			local life = session.profile.Data.life
+			if type(res) == "table" and res.ok and life and life.duel and life.duel.npc then
+				res.duel = sim:sparView(life)
 			end
 			return res
 		end

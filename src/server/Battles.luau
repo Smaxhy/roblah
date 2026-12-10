@@ -14,6 +14,12 @@
 	  own; the turn resolves when everyone still standing has chosen.
 	* handlers.battleGo {}            after BATTLE_WAIT seconds, anyone who has chosen can go
 	  ahead without whoever hasn't (they guard).
+	* (turns mode: pack.raid.turns, Engine/FightTurns) handlers.battleTurn { action, skill?,
+	  order?, timing = { hit?, guard? } }   your choice this turn: attack, a skill, guard, a
+	  potion, pull out; the timing taps are numbers 0..1 and the engine clamps them (nothing
+	  beats a perfect tap). handlers.battleGame { result }   what happened in a boss moment
+	  (hits, taps, a rune order, crystals broken): the engine scores it, clamped to a perfect
+	  run, and an answer that comes in long after the game's time counts as timed out.
 	Every fighter gets the new state pushed after every move; the one who acted gets it as the
 	reply. A fighter who leaves the server is out of the fight; a host who leaves keeps the
 	fight on their life and can finish it alone.
@@ -31,6 +37,7 @@ function Battles.install(S)
 	local Battle = S.Engine.Battle
 
 	local fightersOf = {} -- [hostUserId] = { userIds }, the host first
+	local gameOpen = {} -- [hostUserId] = { game, at }: when the fight's boss moment opened
 	local hostOf = {} -- [userId] = hostUserId, for anyone in someone's fight (the host too)
 	local turnSince = {} -- [hostUserId] = os.clock() when the current turn opened
 
@@ -61,6 +68,7 @@ function Battles.install(S)
 		end
 		fightersOf[hostId] = nil
 		turnSince[hostId] = nil
+		gameOpen[hostId] = nil
 	end
 
 	-- who a player is fighting alongside: their own fight, or the one they joined
@@ -147,6 +155,11 @@ function Battles.install(S)
 			done = hostLife.battleDone
 		end
 		turnSince[hostId] = os.clock()
+		-- (turns mode) a boss moment just opened: its clock starts now
+		local g = hostLife and hostLife.battle and hostLife.battle.game
+		if g and not (gameOpen[hostId] and gameOpen[hostId].game == g) then
+			gameOpen[hostId] = { game = g, at = os.clock() }
+		end
 		local mine = broadcast(hostId, reports, actingUserId, done)
 		if done then
 			forget(hostId)
@@ -345,14 +358,81 @@ function Battles.install(S)
 		end
 		local hostLife, lives = gather(hostId)
 		-- (raid mode: going ahead plays on to the next checkpoint; whoever hasn't pressed fights on)
+		-- (turns mode: one turn, and whoever hasn't chosen guards)
 		local reports, why
-		if hostLife and hostLife.battle and hostLife.battle.auto then
+		if hostLife and hostLife.battle and hostLife.battle.turns then
+			reports, why = Battle.resolve(sim, hostLife, lives)
+		elseif hostLife and hostLife.battle and hostLife.battle.auto then
 			reports, why = Battle.run(sim, hostLife, lives)
 		else
 			reports, why = Battle.resolve(sim, hostLife, lives)
 		end
 		if not reports then
 			return { ok = false, error = why }
+		end
+		return afterTurn(hostId, reports, player.UserId) or { ok = true }
+	end
+
+	-- (turns mode) a choice for this turn, with its taps
+	local function num(x: any): number?
+		return if type(x) == "number" and x == x then x else nil
+	end
+	function handlers.battleTurn(player, session, payload)
+		if type(payload) ~= "table" or type(payload.action) ~= "string" then
+			return { ok = false, error = "Bad request." }
+		end
+		local life = session.profile.Data.life
+		local hostId = hostFor(player, life)
+		if not hostId then
+			return { ok = false, error = "There's no fight going on." }
+		end
+		local hostLife, lives = gather(hostId)
+		local timing = if type(payload.timing) == "table" then { hit = num(payload.timing.hit), guard = num(payload.timing.guard) } else nil
+		local choice = {
+			action = payload.action,
+			skill = if type(payload.skill) == "string" then payload.skill else nil,
+			order = if type(payload.order) == "string" then payload.order else nil,
+			timing = timing,
+		}
+		local reports, why = Battle.turn(sim, hostLife, lives, tostring(life.id), choice)
+		if not reports and why then
+			return { ok = false, error = why }
+		end
+		if not reports then
+			local mine = broadcast(hostId, nil, player.UserId, nil)
+			return mine or { ok = true }
+		end
+		return afterTurn(hostId, reports, player.UserId) or { ok = true }
+	end
+
+	-- (turns mode) a boss moment's result: only the fields a game has, as numbers
+	function handlers.battleGame(player, session, payload)
+		local life = session.profile.Data.life
+		local hostId = hostFor(player, life)
+		if not hostId then
+			return { ok = false, error = "There's no fight going on." }
+		end
+		local raw = type(payload) == "table" and payload.result
+		local input = nil
+		if type(raw) == "table" then
+			input = { hits = num(raw.hits), taps = num(raw.taps), broken = num(raw.broken), left = num(raw.left), mistakes = num(raw.mistakes), timedOut = raw.timedOut == true }
+			if type(raw.order) == "table" then
+				input.order = {}
+				for i = 1, math.min(8, #raw.order) do
+					input.order[i] = num(raw.order[i]) or -1
+				end
+			end
+		end
+		local hostLife, lives = gather(hostId)
+		local open = gameOpen[hostId]
+		local elapsed = if open and hostLife and hostLife.battle and open.game == hostLife.battle.game then os.clock() - open.at else nil
+		local reports, why = Battle.game(sim, hostLife, lives, tostring(life.id), input, elapsed)
+		if not reports and why then
+			return { ok = false, error = why }
+		end
+		if not reports then
+			local mine = broadcast(hostId, nil, player.UserId, nil)
+			return mine or { ok = true }
 		end
 		return afterTurn(hostId, reports, player.UserId) or { ok = true }
 	end
