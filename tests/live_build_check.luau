@@ -133,12 +133,12 @@ do
 	local aura = m:FindFirstChild("Torso") and m.Torso:FindFirstChild("AuraAttachment")
 	check(aura ~= nil and aura:FindFirstChild("Aura") ~= nil, "an aura is particles on the body")
 	local glowing = false
-	for _, plate in m:GetChildren() do
-		if plate.Name == "FacePlate" and plate:FindFirstChild("Glow") ~= nil then
+	for _, bit in m:GetChildren() do
+		if bit.Name == "FaceBit" and bit:GetAttribute("FaceKind") == "glow" and bit.Material == roblox.Enum.Material.Neon then
 			glowing = true
 		end
 	end
-	check(glowing, "glowing eyes are drawn unlit on the face")
+	check(glowing, "glowing eyes are drawn lit on the face")
 	local helm = R6Rig.build(Looks.applyPreset(Looks.DEFAULT, "tank"), { name = "Helm" })
 	check(helm:FindFirstChild("Helm") ~= nil and helm:FindFirstChild("BlockHair") == nil, "a helmet covers the hair")
 end

@@ -439,7 +439,7 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 					if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
 						-- back to what it was (a lens stays see-through; a part under a mesh stays hidden)
 						local base = p:GetAttribute("BaseT")
-						p.Transparency = if type(base) == "number" then base elseif p.Name == "FacePlate" then 1 else 0
+						p.Transparency = if type(base) == "number" then base else 0
 					end
 				end
 				c.hum.PlatformStand = false
@@ -543,7 +543,7 @@ function Npcs.knockDown(c: any)
 	c.until_ = os.clock() + 25
 	animate(c.model, "idle")
 	for _, p in c.model:GetDescendants() do
-		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" and p.Name ~= "FacePlate" then
+		if p:IsA("BasePart") and p.Name ~= "HumanoidRootPart" then
 			if p:GetAttribute("BaseT") == nil then
 				p:SetAttribute("BaseT", p.Transparency)
 			end

@@ -99,7 +99,7 @@ local Accessories = Loader.require(shared.Hunter.Accessories)
 local PlayerFx = Loader.require(client.PlayerFx)
 local PlayerAnim = Loader.require(client.PlayerAnim)
 
-local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true, FacePlate = true }
+local BODY = { HumanoidRootPart = true, Torso = true, Head = true, ["Left Arm"] = true, ["Right Arm"] = true, ["Left Leg"] = true, ["Right Leg"] = true, FaceBit = true }
 local function extraParts(model): number
 	local n = 0
 	for _, d in model:GetDescendants() do
@@ -398,8 +398,8 @@ do
 		return nil
 	end
 	local function glowFace(model)
-		for _, plate in model:GetChildren() do
-			if plate.Name == "FacePlate" and plate:FindFirstChild("Glow") ~= nil then
+		for _, bit in model:GetChildren() do
+			if bit.Name == "FaceBit" and bit:GetAttribute("FaceKind") == "glow" then
 				return true
 			end
 		end
@@ -1061,28 +1061,29 @@ do
 			if not (sm and sm.MeshType == roblox.Enum.MeshType.Head) or head:GetAttribute("Dressed") or rig:FindFirstChild("HeadMesh") or head.Transparency ~= 0 then
 				table.insert(heads, tag .. " look " .. i)
 			end
-			-- the face: three plates (the middle, an eye each), Frames only (nothing to upload)
-			local zones = {}
-			for _, p in rig:GetChildren() do
-				if p.Name == "FacePlate" then
-					local z = p:GetAttribute("FaceZone")
-					zones[z] = (zones[z] or 0) + 1
-					for _, g in p:GetDescendants() do
-						if not (g:IsA("SurfaceGui") or g:IsA("Frame") or g:IsA("UICorner") or g:IsA("UIStroke") or g:IsA("PointLight") or g:IsA("WeldConstraint")) then
-							table.insert(faces, tag .. " look " .. i .. ": a " .. g.ClassName .. " on the face")
-						end
+			-- the face: thin parts on the head (FaceBit), welded to it; nothing in a SurfaceGui (a
+			-- ViewportFrame never draws one), nothing to upload
+			local bits = 0
+			for _, p in rig:GetDescendants() do
+				if p.Name == "FaceBit" and p:IsA("BasePart") then
+					bits += 1
+					local wc = p:FindFirstChildOfClass("WeldConstraint")
+					if not (wc and wc.Part0 == head) then
+						table.insert(faces, tag .. " look " .. i .. ": a face piece not welded to the head")
 					end
+				elseif p:IsA("SurfaceGui") or p:IsA("Decal") then
+					table.insert(faces, tag .. " look " .. i .. ": a " .. p.ClassName .. " on " .. p.Parent.Name)
 				end
 			end
-			if zones.C ~= 1 or zones.L ~= 1 or zones.R ~= 1 then
-				table.insert(faces, tag .. " look " .. i .. ": the face isn't its three plates")
+			if bits < 20 then
+				table.insert(faces, tag .. " look " .. i .. ": the face is " .. bits .. " pieces")
 			end
 		end
 	end
 	MeshLibrary.setKit(nil)
 	check(#bad == 0, string.format("no hand, fist, nose or ear on any character: no such part, no hand_*, face_nose, body_head or ear mesh (%d rigs, with the kit and without)", rigs), first(bad))
 	check(#heads == 0, "the Head is the classic round Roblox head (a SpecialMesh Head), with the kit and without", first(heads))
-	check(#faces == 0, "the face is drawn in Frames, UICorner and UIStroke only, on its three plates", first(faces))
+	check(#faces == 0, "the face is drawn in parts welded to the head (no SurfaceGui: a viewport shows it)", first(faces))
 	local unused = {}
 	for _, r in MeshLibrary.ROLES do
 		-- (a monster's hand_beast is a monster's; a person has none)
@@ -1093,99 +1094,75 @@ do
 	check(#unused == 0 and kitJson ~= nil and kitJson.roles.hand_r == nil and kitJson.roles.face_nose == nil and kitJson.roles.body_head == nil and kitJson.roles.arm_cap ~= nil,
 		"the kit has no hand, nose or sculpted head (and has the cap over the arm's end)", first(unused))
 
-	-- the plates sit on the head's curve: each touches it at its middle and its edges stay close
+	-- the face's pieces sit on the head's curve: each one's middle just off it, none sunk into it
+	-- and none standing off it
 	local fit = {}
 	local rig = R6Rig.build({ face = "calm" }, { weapon = false })
 	local head = rig:FindFirstChild("Head") :: BasePart
 	local R = R6Rig.FACE.radius
 	for _, p in rig:GetChildren() do
-		if p.Name == "FacePlate" and p:IsA("BasePart") then
-			local front = p.CFrame * roblox.CFrame.new(0, 0, -p.Size.Z / 2)
-			for _, dx in { 0, -p.Size.X / 2, p.Size.X / 2 } do
-				local at = head.CFrame:PointToObjectSpace((front * roblox.CFrame.new(dx, 0, 0)).Position)
-				local d = math.sqrt(at.X * at.X + at.Z * at.Z)
-				if d < R or d > R + 0.06 then
-					table.insert(fit, string.format("%s at %.2f: %.3f from the head's axis", tostring(p:GetAttribute("FaceZone")), dx, d))
-				end
+		if p.Name == "FaceBit" and p:IsA("BasePart") then
+			local at = head.CFrame:PointToObjectSpace(p.CFrame.Position)
+			local d = math.sqrt(at.X * at.X + at.Z * at.Z)
+			-- (the head is round about Y, its top and bottom rounded off: the face is in its middle band)
+			if at.Z > 0 or d > R + 0.06 or (math.abs(at.Y) < 0.3 and d < R) then
+				table.insert(fit, string.format("%s at (%.2f, %.2f): %.3f from the head's axis", tostring(p:GetAttribute("FaceKind")), at.X, at.Y, d))
 			end
 		end
 	end
-	check(#fit == 0, string.format("the face sits on the round head's curve: every plate touches it and no edge stands more than 0.06 off it (radius %.3f)", R), first(fit))
+	check(#fit == 0, string.format("the face sits on the round head's curve: every piece just off it, on its front (radius %.3f)", R), first(fit))
 
 	-- every expression, in three eye colours and glowing: the eyes (a white, an iris in the eye's
 	-- colour with a pupil and two highlights, the lash line, the brow) and the mouth; and no two
 	-- expressions are drawn the same
 	local missing, sigs, same = {}, {}, {}
-	local function frames(g: Instance?): { any }
-		local out = {}
-		if g then
-			for _, f in g:GetDescendants() do
-				if f:IsA("Frame") then
-					table.insert(out, f)
-				end
-			end
-		end
-		return out
-	end
 	local exprs = 0
+	local function near(col: any, rgb: { number }?): boolean
+		return rgb ~= nil and math.abs(col.R * 255 - rgb[1]) < 1.5 and math.abs(col.G * 255 - rgb[2]) < 1.5 and math.abs(col.B * 255 - rgb[3]) < 1.5
+	end
 	for _, fdef in Looks[Looks.FIELDS.face] do
 		for _, eyes in { "brown", "blue", "green" } do
 			for _, glow in { "none", "blue" } do
 				exprs += 1
 				local m = R6Rig.build({ face = fdef.id, eyes = eyes, eyeGlow = glow }, { weapon = false })
-				local plates = {}
-				for _, p in m:GetChildren() do
-					if p.Name == "FacePlate" then
-						plates[p:GetAttribute("FaceZone")] = p
-					end
-				end
+				local head = m:FindFirstChild("Head") :: BasePart
 				local label = fdef.id .. "/" .. eyes .. "/" .. glow
 				local eyeRgb = Looks.color("EYES", eyes)
-				for _, z in { "L", "R" } do
-					local p = plates[z]
-					local fs = frames(p and p:FindFirstChild("Face"))
-					local whites, irisOk, pupils, highlights = 0, false, 0, 0
-					for _, f in fs do
-						if f.ClipsDescendants then
-							whites += 1
-							local iris = f:FindFirstChildOfClass("Frame")
-							if iris and iris:FindFirstChildOfClass("UIStroke") then
-								for _, c in iris:GetChildren() do
-									if c:IsA("Frame") then
-										local col = c.BackgroundColor3
-										if eyeRgb and glow == "none" and math.abs(col.R * 255 - eyeRgb[1]) < 1.5 and math.abs(col.G * 255 - eyeRgb[2]) < 1.5 and math.abs(col.B * 255 - eyeRgb[3]) < 1.5 then
-											irisOk = true
-										end
-										if col.R < 0.1 and col.G < 0.1 and col.B < 0.1 then
-											pupils += 1
-										end
-										if col.R > 0.99 and col.G > 0.99 and col.B > 0.99 then
-											highlights += 1
-										end
-									end
-								end
+				-- (each side of the face: the one seen on the left is the head's +X)
+				local count = { [-1] = {}, [1] = {} }
+				local parts = {}
+				for _, p in m:GetChildren() do
+					if p.Name == "FaceBit" then
+						local at = head.CFrame:PointToObjectSpace(p.CFrame.Position)
+						local kind = p:GetAttribute("FaceKind")
+						local side = if at.X > 0.05 then -1 elseif at.X < -0.05 then 1 else 0
+						if side ~= 0 then
+							local c = count[side]
+							c[kind] = (c[kind] or 0) + 1
+							if kind == "iris" and near(p.Color, eyeRgb) then
+								c.irisOk = true
 							end
 						end
-					end
-					if glow ~= "none" then
-						irisOk = #frames(p and p:FindFirstChild("Glow")) >= 2
-						pupils = 1
-					end
-					if whites ~= 1 or not irisOk or pupils < 1 or highlights < 2 or #fs < 14 then
-						table.insert(missing, string.format("%s %s: %d frames, white %d, iris %s, pupil %d, highlights %d", label, z, #fs, whites, tostring(irisOk), pupils, highlights))
-					end
-				end
-				local mouth = frames(plates.C and plates.C:FindFirstChild("Face"))
-				if #mouth < 3 then
-					table.insert(missing, label .. ": the mouth (" .. #mouth .. " frames)")
-				end
-				if eyes == "brown" and glow == "none" then
-					local parts = {}
-					for _, z in { "L", "C" } do
-						for _, f in frames(plates[z] and plates[z]:FindFirstChild("Face")) do
-							table.insert(parts, string.format("%.3f,%.3f,%.3f,%.3f,%.0f", f.Position.X.Scale, f.Position.Y.Scale, f.Size.X.Scale, f.Size.Y.Scale, f.Rotation))
+						if kind == "mouth" then
+							count.mouth = (count.mouth or 0) + 1
+						end
+						if eyes == "brown" and glow == "none" then
+							table.insert(parts, string.format("%s %.3f,%.3f,%.3f,%.3f", kind, at.X, at.Y, p.Size.X, p.Size.Y))
 						end
 					end
+				end
+				for _, side in { -1, 1 } do
+					local c = count[side]
+					local irisOk = if glow ~= "none" then (c.glow or 0) >= 2 else c.irisOk == true
+					if (c.white or 0) ~= 1 or not irisOk or (c.pupil or 0) < 1 or (c.shine or 0) < 2 or (c.lash or 0) < 3 or (c.brow or 0) < 2 then
+						table.insert(missing, string.format("%s side %d: white %d, iris %s, pupil %d, lights %d, lashes %d, brow %d", label, side, c.white or 0, tostring(irisOk), c.pupil or 0, c.shine or 0, c.lash or 0, c.brow or 0))
+					end
+				end
+				if (count.mouth or 0) < 1 then
+					table.insert(missing, label .. ": no mouth")
+				end
+				if eyes == "brown" and glow == "none" then
+					table.sort(parts)
 					local sig = table.concat(parts, "|")
 					if sigs[sig] then
 						table.insert(same, fdef.id .. " = " .. sigs[sig])
@@ -1195,7 +1172,7 @@ do
 			end
 		end
 	end
-	check(#missing == 0, string.format("every expression draws its eyes (a white, an iris in the eye's colour, a pupil, two highlights, the lashes, a brow) and its mouth, in three eye colours and glowing (%d faces)", exprs), first(missing))
+	check(#missing == 0, string.format("every expression draws its eyes (a white, an iris in the eye's colour, a pupil, two lights, the lashes, a brow) and its mouth, in three eye colours and glowing (%d faces)", exprs), first(missing))
 	check(#same == 0, "no two expressions are drawn the same", first(same))
 
 	-- weapons: held at the bottom of the arm, where Roblox's RightGripAttachment is (no fist):

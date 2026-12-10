@@ -2,7 +2,7 @@
 	R6 RIG: builds a real R6 character (Humanoid, the six classic parts, Motor6D joints,
 	the standard attachments) from a look (Hunter/Looks.luau), entirely out of Parts: the
 	clothes and the Hunter gear are shells welded to each limb, the face is drawn on the round
-	head (three plates on its curve), and the hair is a Roblox hair accessory (or block hair if it
+	head in thin parts (FaceBit: they show in a ViewportFrame too), and the hair is a Roblox hair accessory (or block hair if it
 	can't load). Runs on the server (players' characters, NPCs) and on the client (the creator's
 	preview, in a ViewportFrame's WorldModel).
 
@@ -13,7 +13,7 @@
 		R6Rig.pose(model, CFrame.new(...))     -- move the whole rig (keeps the joints)
 		R6Rig.wearHair(model, accessory, dye)  -- put a hair accessory on
 		R6Rig.ANIMS                            -- the R6 animation ids (idle, walk, run, jump, fall)
-		R6Rig.FACE                             -- where the face's plates and eyes are on the head
+		R6Rig.FACE                             -- where the face's zones and eyes are on the head
 		    -- opts.class and opts.rank: the life's class and Hunter rank (1 E .. 6 S). A look whose
 		    -- gear is "rank" wears its class's gear tier at that rank (Looks.gearSet); and unless its
 		    -- presence is "plain", the rank shows (R6Rig.presence): an aura from faint (E) to intense
@@ -123,23 +123,26 @@ local function colorOf(look: any, field: string, fallback: { number }): Color3
 	return c3(Looks.color("PALETTE", look[field]), fallback)
 end
 
--- ── the face: drawn on the round head ──────────────────────────────────────────
+-- ── the face: drawn on the round head, in parts ────────────────────────────────
 --[[ The head is the classic round one (a SpecialMesh Head) and the face is drawn on it the way an
-	anime character's is, all in Frames (UICorner, UIStroke: nothing to upload):
+	anime character's is, out of thin parts laid on the head's curve (FaceBit: a flat oval, a
+	SpecialMesh ball squashed thin, or a flat bar). Parts, not a SurfaceGui: a ViewportFrame never
+	draws a SurfaceGui, so a face drawn in one was missing from every menu's figure (the creator,
+	the life screens, the fights), and an expression picked there changed nothing you could see.
+	Parts draw the same everywhere: the city, every viewport, a cutscene.
 	  the eyes   big and a little taller than wide: a white, an iris in the person's eye colour
-	             (darker at the top, lighter below, a dark rim), a pupil and two highlights; a
-	             thick upper lash line that thickens toward the outer corner and ends in a flick,
-	             a fine lower one, a crease above an open eye
+	             (darker at the top, the colour itself below), a pupil and two highlights; the
+	             upper lid (skin) cuts the eye where the mood puts it, a thick lash line along it
+	             that thickens toward the outer corner, a fine lower one; a lower lid lifts in a
+	             smile
 	  the brows  thin, in the hair's colour, the style's (Looks.BROWS) set by the mood
 	  the mouth  small, and it carries the mood: a line that turns up or down, a smile, a smirk
 	             (one corner up), open (the teeth along the top; a snarl shows both rows)
 	No nose and no ears: the round head is the classic Roblox one, and the face is the eyes, the
 	brows and the mouth (glasses, masks and face extras sit where the eyes and the mouth are).
-	The head is round, so the face isn't one flat plate: three thin plates, each named FacePlate
-	(FaceZone C, L, R), each touching the head where it sits: the middle one (the mouth) and one
-	at each eye (the eye, its brow, the cheek under it). A feature is placed by where it is
-	on the face: u across it (studs along the head's curve, + toward the side seen on the right),
-	y up from the head's centre (R6Rig.FACE).
+	A feature is placed by where it is on the face: u across it (studs along the head's curve, +
+	toward the side seen on the right), y up from the head's centre (R6Rig.FACE). Each sits a hair
+	off the head (its layer: what's drawn over what), turned to face out from it, welded to it.
 	Every expression is a set of numbers here:
 		lid     how far the upper lid comes down over the eye (0 open .. 0.5 heavy)
 		tilt    the lid's angle (+ fierce, the inner corner down; - worried)
@@ -168,184 +171,142 @@ local BROWS = {
 R6Rig.EXPRESSIONS = EXPRESSIONS
 
 local FACE_R = HEAD / 2 -- (the round head's radius)
-local FACE_PPS = 240 -- (canvas pixels to a stud)
-local FACE_GAP = 0.012 -- (the drawn side, just off the head)
+local FACE_GAP = 0.012 -- (the face's first layer, just off the head)
+local FACE_STEP = 0.003 -- (each layer over the one under it)
+local FACE_T = 0.003 -- (each piece's thickness)
 local EYE_U, EYE_Y = 0.235, -0.03 -- (where the eyes are: glasses, goggles and masks sit on them)
 local EYE_W, EYE_H = 0.25, 0.29
--- the plates: each one's middle on the face (u, y) and its size
+-- (the face's zones, kept for what sits on it: the mouth's middle, and each eye with its brow)
 local FACE_ZONES = {
 	C = { u = 0, y = -0.235, w = 0.36, h = 0.47 },
 	L = { u = -EYE_U, y = 0.01, w = 0.42, h = 0.58 },
 	R = { u = EYE_U, y = 0.01, w = 0.42, h = 0.58 },
 }
-R6Rig.FACE = { zones = FACE_ZONES, radius = FACE_R, eyeU = EYE_U, eyeY = EYE_Y, eyeW = EYE_W, eyeH = EYE_H }
+R6Rig.FACE = { zones = FACE_ZONES, radius = FACE_R, eyeU = EYE_U, eyeY = EYE_Y, eyeW = EYE_W, eyeH = EYE_H, gap = FACE_GAP, step = FACE_STEP }
+-- the layers, back to front
+-- (the lashes, the brows, a scar or a blush across an eye are on a layer above it)
+local LAYER = { white = 1, iris = 2, irisLo = 3, pupil = 4, shine = 5, lash = 7, brow = 7, mouth = 1, mouthIn = 2, mouthTop = 3, mark = 7, markTop = 8, blush = 7 }
 
-local BLACK = Color3.new(0, 0, 0)
 local WHITE_PURE = Color3.new(1, 1, 1)
+local BLACK = Color3.new(0, 0, 0)
 
--- a Frame on a gui (or inside another Frame), at (x, y) its centre, w x h, in its parent's scale
-local function faceFrame(parent: Instance, x: number, y: number, w: number, h: number, color: Color3, r: number?, rot: number?, t: number?): Frame
-	local f = Instance.new("Frame")
-	f.BorderSizePixel = 0
-	f.AnchorPoint = Vector2.new(0.5, 0.5)
-	f.Position = UDim2.fromScale(x, y)
-	f.Size = UDim2.fromScale(w, h)
-	f.Rotation = rot or 0
-	f.BackgroundColor3 = color
-	f.BackgroundTransparency = t or 0
-	if r then
-		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(r, 0)
-		c.Parent = f
-	end
-	f.Parent = parent
-	return f
-end
-local function stroke(f: Frame, color: Color3, px: number, t: number?)
-	local s = Instance.new("UIStroke")
-	s.Color = color
-	s.Thickness = px
-	s.Transparency = t or 0
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = f
+-- the round head's radius at a height (as headRadius below: round about Y, its top and bottom
+-- rounded off)
+local function faceRim(y: number): number
+	local t = math.min(1, math.abs(y) / FACE_R)
+	return FACE_R * (1 - t ^ (2 / 0.45)) ^ (0.45 / 2)
 end
 
--- the three plates, welded to the head, each touching it where it sits
-local function facePlates(head: BasePart, model: Model): any
-	local plates = {}
-	for _, key in { "C", "L", "R" } do
-		local z = FACE_ZONES[key]
-		local plate = newPart({
-			Name = "FacePlate",
-			Size = Vector3.new(z.w, z.h, 0.02),
-			Transparency = 1,
-			CastShadow = false,
-			-- (turned round the head to where it sits; its drawn side FACE_GAP off the head)
-			CFrame = head.CFrame * CFrame.Angles(0, z.u / FACE_R, 0) * CFrame.new(0, z.y, -(FACE_R + FACE_GAP - 0.01)),
-		})
-		plate:SetAttribute("FaceZone", key)
-		local w = Instance.new("WeldConstraint")
-		w.Part0 = head
-		w.Part1 = plate
-		w.Parent = plate
-		plate.Parent = model
-		local gui = Instance.new("SurfaceGui")
-		gui.Name = "Face"
-		gui.Face = Enum.NormalId.Front
-		gui.CanvasSize = Vector2.new(math.floor(z.w * FACE_PPS + 0.5), math.floor(z.h * FACE_PPS + 0.5))
-		gui.LightInfluence = 1
-		gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-		gui.Parent = plate
-		plates[key] = { plate = plate, gui = gui, zone = z }
+-- the face being drawn: the head it's on, and the model the pieces go in
+type FaceCtx = { head: BasePart, model: Model, n: number }
+
+--[[ one piece of the face at (u, y), w x h studs, turned `rot` degrees (clockwise as you look at
+	the face), on a layer; "oval" (the default), "bar" (square ends) or "dot". t: see-through.
+	kind: what it is (FaceKind: white, iris, pupil, shine, lid, lash, brow, mouth, mark, glow...) ]]
+local function bit(F: FaceCtx, kind: string, u: number, y: number, w: number, h: number, color: Color3, layer: number, rot: number?, t: number?, shape: string?, glow: boolean?): BasePart
+	local r = faceRim(y) + FACE_GAP + layer * FACE_STEP
+	local a = u / FACE_R
+	-- (+u is the side seen on the right: the head's -X; the piece's front faces out from the head)
+	local cf = F.head.CFrame * CFrame.new(-r * math.sin(a), y, -r * math.cos(a)) * CFrame.Angles(0, a, 0) * CFrame.Angles(0, 0, math.rad(rot or 0))
+	local p = newPart({
+		Name = "FaceBit",
+		Size = Vector3.new(math.max(w, 0.006), math.max(h, 0.006), FACE_T),
+		Color = color,
+		Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic,
+		Transparency = t or 0,
+		CastShadow = false,
+		CFrame = cf,
+	})
+	if shape ~= "bar" then
+		local m = Instance.new("SpecialMesh")
+		m.MeshType = Enum.MeshType.Sphere
+		m.Parent = p
 	end
-	return plates
-end
--- the plate's unlit gui for glowing eyes and mana (made when it's needed)
-local function glowGui(pl: any): SurfaceGui
-	if pl.glow then
-		return pl.glow
+	p:SetAttribute("FaceKind", kind)
+	if t and t > 0 then
+		-- (what it goes back to after a fade: server/HunterLive/Npcs)
+		p:SetAttribute("BaseT", t)
 	end
-	local g = Instance.new("SurfaceGui")
-	g.Name = "Glow"
-	g.Face = Enum.NormalId.Front
-	g.CanvasSize = pl.gui.CanvasSize
-	g.LightInfluence = 0
-	g.Brightness = 2.5
-	g.AlwaysOnTop = false
-	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-	g.Parent = pl.plate
-	pl.glow = g
-	return g
+	local wc = Instance.new("WeldConstraint")
+	wc.Part0 = F.head
+	wc.Part1 = p
+	wc.Parent = p
+	p.Parent = F.model
+	F.n += 1
+	return p
 end
--- a shape at (u, y) on the face, w x h studs, on a plate (its "Face" gui, or `gui`)
-local function put(pl: any, u: number, y: number, w: number, h: number, color: Color3, r: number?, rot: number?, t: number?, gui: Instance?): Frame
-	local z = pl.zone
-	return faceFrame(gui or pl.gui, 0.5 + (u - z.u) / z.w, 0.5 - (y - z.y) / z.h, w / z.w, h / z.h, color, r, rot, t)
-end
--- the plate a mark at (u, y) falls on
-local function plateAt(P: any, u: number, y: number): any
-	if math.abs(u) < 0.12 or y < -0.27 then
-		return P.C
-	end
-	return if u < 0 then P.L else P.R
+-- a point (du, dy) from (u0, y0), turned by `rot` degrees clockwise as seen
+local function turned(u0: number, y0: number, du: number, dy: number, rot: number): (number, number)
+	local a = math.rad(rot)
+	-- (clockwise on the face: +u is to the right, +y up)
+	return u0 + du * math.cos(a) + dy * math.sin(a), y0 - du * math.sin(a) + dy * math.cos(a)
 end
 
 -- one eye (side -1: the one seen on the left, the character's right; +1 the other)
-local function drawEye(P: any, side: number, ex: any, look: any, eye: Color3, skin: Color3, lash: Color3, browCol: Color3, glowC: Color3?)
-	local pl = if side < 0 then P.L else P.R
+local function drawEye(F: FaceCtx, side: number, ex: any, look: any, eye: Color3, skin: Color3, lash: Color3, browCol: Color3, glowC: Color3?): number
 	local u0 = side * EYE_U
 	local lid, under = ex.lid or 0, (ex.under or 0) * 0.8
-	-- (the lid's angle as the Frames turn: + clockwise; + tilt brings the inner corner down)
+	-- (the lid's angle as seen: + clockwise; + tilt brings the inner corner down)
 	local tilt = -(ex.tilt or 0) * side
 	local slope = math.tan(math.rad(tilt))
 	local top = EYE_Y + EYE_H / 2 - lid * EYE_H
 	local bottom = EYE_Y - EYE_H / 2 + under * EYE_H
-	-- the white, as much of it as the lids leave open (cut level with the lid's lower end)
-	local wTop = top - math.abs(slope) * EYE_W * 0.4
-	local h = math.max(0.035, wTop - bottom)
-	local wy = (wTop + bottom) / 2
-	local white = put(pl, u0, wy, EYE_W, h, Color3.fromRGB(250, 250, 252), 0.42)
-	white.ClipsDescendants = true
-	-- the iris, as if the eye were wide open (the lids cut it), looking a touch inward
-	local irisW, irisH = EYE_W * 0.8, EYE_H * 0.92
-	local ix, iy = 0.5 - side * 0.012 / EYE_W, 0.5 - ((EYE_Y - 0.008) - wy) / h
+	-- the eye is what the lids leave open: no skin laid over it (a skin-coloured piece on the
+	-- round head shows as a patch in the light), the white itself is cut to the opening and turned a
+	-- little with the lid's angle; the iris, the pupil and the lights shrink with it
+	local openH = math.max(top - bottom, EYE_H * 0.3)
+	local midY = (top + bottom) / 2
+	local k = openH / EYE_H
+	local eyeRot = tilt * 0.55
+	bit(F, "white", u0, midY, EYE_W, openH, Color3.fromRGB(250, 250, 252), LAYER.white, eyeRot)
+	-- the iris, looking a touch inward: dark at the top, its colour below, the pupil, two lights
 	local base = glowC or eye
-	local iris = faceFrame(white, ix, iy, irisW / EYE_W, irisH / h, base:Lerp(BLACK, if glowC then 0.2 else 0.45), 1)
-	stroke(iris, base:Lerp(BLACK, 0.65), 1.5)
-	faceFrame(iris, 0.5, 0.62, 0.88, 0.62, base, 1)
-	faceFrame(iris, 0.5, 0.82, 0.6, 0.26, base:Lerp(WHITE_PURE, 0.4), 1, 0, 0.15)
-	faceFrame(iris, 0.5, 0.47, 0.42, 0.5, if glowC then glowC:Lerp(WHITE_PURE, 0.6) else Color3.fromRGB(16, 12, 18), 1)
-	-- two highlights, the light from the upper left (the same in both eyes)
-	faceFrame(iris, 0.31, 0.27, 0.36, 0.3, WHITE_PURE, 1)
-	faceFrame(iris, 0.7, 0.72, 0.17, 0.14, WHITE_PURE, 1, 0, 0.1)
-	-- the upper lash line: along the lid at its angle, thicker toward the outer corner, a flick
-	local T = 0.042
-	local function seg(du: number, dy: number, len: number, thick: number, turn: number, t: number?): Frame
-		return put(pl, u0 + du, top + dy - du * slope, len, thick, lash, 1, tilt + turn, t)
-	end
-	seg(0, 0.004, EYE_W * 0.62, T, 0)
-	seg(side * EYE_W * 0.36, -0.006, EYE_W * 0.36, T * 1.18, side * 14)
-	seg(-side * EYE_W * 0.37, -0.011, EYE_W * 0.3, T * 0.72, -side * 16)
-	seg(side * (EYE_W / 2 + 0.022), -0.02, 0.07, T * 0.7, -side * 34)
-	-- the crease above an open eye
-	if lid < 0.2 then
-		seg(side * 0.012, 0.048, EYE_W * 0.56, 0.011, side * 5, 0.45).BackgroundColor3 = shade(skin, 0.68)
-	end
-	-- the lower lid: a fine line at the outer half, or (in a smile) curving up under the eye
+	local iu, iy = u0 - side * 0.012, midY - 0.006 * k
+	local irisW, irisH = EYE_W * 0.8, openH * 0.93
+	local ik = math.min(1, 0.45 + k * 0.55)
+	irisW *= ik
+	bit(F, if glowC then "glow" else "iris", iu, iy, irisW, irisH, base:Lerp(BLACK, if glowC then 0.2 else 0.5), LAYER.iris, eyeRot, nil, nil, glowC ~= nil)
+	bit(F, if glowC then "glow" else "iris", iu, iy - irisH * 0.1, irisW * 0.84, irisH * 0.66, base, LAYER.irisLo, eyeRot, nil, nil, glowC ~= nil)
+	bit(F, "pupil", iu, iy + irisH * 0.02, irisW * 0.4, irisH * 0.46, if glowC then glowC:Lerp(WHITE_PURE, 0.6) else Color3.fromRGB(16, 12, 18), LAYER.pupil, eyeRot, nil, nil, glowC ~= nil)
+	-- (the light from the upper left, the same in both eyes)
+	bit(F, "shine", iu - irisW * 0.18, iy + irisH * 0.22, irisW * 0.34, irisH * 0.27, WHITE_PURE, LAYER.shine)
+	bit(F, "shine", iu + irisW * 0.2, iy - irisH * 0.2, irisW * 0.15, irisH * 0.12, WHITE_PURE, LAYER.shine)
+	-- the upper lash line along the lid: thicker toward the outer corner, a flick
+	local T = 0.04
+	top = midY + openH / 2
+	bottom = midY - openH / 2
+	local lu, ly = turned(u0, top, 0, 0.004, tilt)
+	bit(F, "lash", lu, ly, EYE_W * 1.02, T, lash, LAYER.lash, tilt)
+	local ou, oy = turned(u0, top, side * EYE_W * 0.4, -0.008, tilt)
+	bit(F, "lash", ou, oy, EYE_W * 0.4, T * 1.25, lash, LAYER.lash, tilt + side * 14)
+	local fu, fy = turned(u0, top, side * (EYE_W / 2 + 0.02), -0.022, tilt)
+	bit(F, "lash", fu, fy, 0.075, T * 0.7, lash, LAYER.lash, tilt - side * 34)
+	-- the lower lid's line: a fine line at the outer half, or (in a smile) along the lifted lid
 	if under > 0 then
-		put(pl, u0, bottom + 0.002, EYE_W * 0.62, 0.016, lash, 1, 0, 0.25)
-		for _, o in { -1, 1 } do
-			put(pl, u0 + o * EYE_W * 0.36, bottom - 0.006, EYE_W * 0.18, 0.014, lash, 1, o * 22, 0.35)
-		end
+		bit(F, "lash", u0, bottom + 0.004, EYE_W * 0.7, 0.016, lash, LAYER.lash, 0, 0.25)
 	else
-		put(pl, u0 + side * EYE_W * 0.2, bottom - 0.002, EYE_W * 0.42, 0.012, lash, 1, -side * 4, 0.4)
+		bit(F, "lash", u0 + side * EYE_W * 0.2, bottom + 0.008, EYE_W * 0.44, 0.012, lash, LAYER.lash, -side * 4, 0.35)
 	end
 	if ex.bags then
-		put(pl, u0, bottom - 0.04, EYE_W * 0.62, 0.016, shade(skin, 0.76), 1, 0, 0.35)
+		bit(F, "mark", u0, EYE_Y - EYE_H / 2 - 0.035, EYE_W * 0.62, 0.016, shade(skin, 0.76), LAYER.mark, 0, 0.3)
 	end
 	-- the brow: thin, the inner end fuller, the tail thinner and turned down
 	local b = BROWS[look.brows or "straight"] or BROWS.straight
-	local raised = if ex.raise and side == 1 then 0.035 else 0
-	local by = EYE_Y + 0.235 + (b.lift or 0) * 0.8 + (ex.brow and ex.brow[1] or 0) + raised
-	local brot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
-	local bslope = math.tan(math.rad(brot))
-	local bt = b.t * 0.62
-	put(pl, u0 - side * 0.045, by + side * 0.045 * bslope, 0.125, bt * 1.1, browCol, 1, brot)
-	put(pl, u0 + side * 0.065, by - side * 0.065 * bslope - 0.006, 0.11, bt * 0.78, browCol, 1, brot + side * 12)
-	-- glowing eyes: the iris lit (unlit by the world: it shines), and a halo round the eye
-	if glowC then
-		local g = glowGui(pl)
-		local clip = put(pl, u0, wy, EYE_W, h, glowC, 0.42, 0, 1, g)
-		clip.ClipsDescendants = true
-		faceFrame(clip, ix, iy, irisW / EYE_W, irisH / h, glowC, 1, 0, 0.1)
-		put(pl, u0, EYE_Y, EYE_W * 1.55, EYE_H * 1.15, glowC, 1, 0, 0.78, g)
+	if (look.brows or "straight") ~= "none" then
+		local raised = if ex.raise and side == 1 then 0.035 else 0
+		local by = EYE_Y + 0.235 + (b.lift or 0) * 0.8 + (ex.brow and ex.brow[1] or 0) + raised
+		local brot = -(b.tilt + (ex.brow and ex.brow[2] or 0)) * side
+		local bslope = math.tan(math.rad(brot))
+		local bt = b.t * 0.62
+		bit(F, "brow", u0 - side * 0.045, by + side * 0.045 * bslope, 0.13, bt * 1.15, browCol, LAYER.brow, brot)
+		bit(F, "brow", u0 + side * 0.065, by - side * 0.065 * bslope - 0.006, 0.11, bt * 0.8, browCol, LAYER.brow, brot + side * 12)
 	end
-	return h
+	-- how open it is (the lids' gap)
+	return top - bottom - math.abs(slope) * EYE_W * 0.4
 end
 
--- the mouth (on the middle plate): small, and it carries the mood
-local function drawMouth(P: any, ex: any, skin: Color3)
-	local pl = P.C
+-- the mouth: small, and it carries the mood
+local function drawMouth(F: FaceCtx, ex: any, skin: Color3)
 	local m = ex.mouth
 	local w = m.w * 0.62
 	local y = -0.31 + (0.75 - m.y) * 0.5
@@ -357,57 +318,58 @@ local function drawMouth(P: any, ex: any, skin: Color3)
 		local oh = m.open * 0.7 + 0.04
 		local yc = y + 0.012 - oh / 2
 		local inside = Color3.fromRGB(110, 30, 40)
-		local o = put(pl, 0, yc, w, oh, inside, 1)
-		stroke(o, dark, 1.2)
-		put(pl, 0, yc + oh / 4, w, oh / 2, inside, 0.2)
-		put(pl, 0, yc - oh * 0.2, w * 0.55, oh * 0.42, Color3.fromRGB(226, 112, 120), 1)
-		put(pl, 0, yc + oh / 2 - 0.013, w * 0.84, 0.022, Color3.fromRGB(250, 248, 244), 0.3)
+		bit(F, "mouth", 0, yc, w + 0.012, oh + 0.012, dark, LAYER.mouth)
+		bit(F, "mouth", 0, yc, w, oh, inside, LAYER.mouthIn)
+		bit(F, "mouth", 0, yc - oh * 0.2, w * 0.55, oh * 0.42, Color3.fromRGB(226, 112, 120), LAYER.mouthTop)
+		bit(F, "mouth", 0, yc + oh / 2 - 0.016, w * 0.8, 0.024, Color3.fromRGB(250, 248, 244), LAYER.mouthTop, 0, nil, "bar")
 		if curve < 0 then
-			put(pl, 0, yc - oh / 2 + 0.013, w * 0.7, 0.02, Color3.fromRGB(250, 248, 244), 0.3)
+			bit(F, "mouth", 0, yc - oh / 2 + 0.016, w * 0.66, 0.02, Color3.fromRGB(250, 248, 244), LAYER.mouthTop, 0, nil, "bar")
 		end
 		-- (the corners: up in a grin, down in a snarl)
 		for _, s in { -1, 1 } do
-			put(pl, s * (w / 2 + 0.008), y + 0.006 + curve * 0.012, 0.03, 0.014, dark, 1, -s * curve * 30)
+			bit(F, "mouth", s * (w / 2 + 0.008), y + 0.006 + curve * 0.012, 0.034, 0.016, dark, LAYER.mouth, -s * curve * 30)
 		end
 		return
 	end
 	-- closed: a line in three strokes, its ends turned up (a smile) or down; a smirk lifts one
-	local mid = w * 0.44
-	local endLen = w * 0.32
+	local mid = w * 0.46
+	local endLen = w * 0.34
 	local aL, aR, aM = curve * 28, -curve * 28, 0
 	if m.lift then
 		aL, aR, aM = 4, -36, -5
 	end
 	-- (thick enough to read in a 120 px portrait and across the street)
-	local thick = if curve >= 0.6 then 0.03 else 0.026
-	put(pl, 0, y, mid, thick, dark, 1, aM)
+	local thick = if curve >= 0.6 then 0.032 else 0.028
+	bit(F, "mouth", 0, y, mid, thick, dark, LAYER.mouth, aM)
 	local yL = y + (mid / 2) * math.tan(math.rad(aM)) + 0.5 * endLen * math.sin(math.rad(aL))
 	local yR = y - (mid / 2) * math.tan(math.rad(aM)) + 0.5 * endLen * math.sin(math.rad(-aR))
-	put(pl, -(mid / 2 + endLen * 0.42), yL, endLen, thick * 0.92, dark, 1, aL)
-	put(pl, mid / 2 + endLen * 0.42, yR, endLen, thick * 0.92, dark, 1, aR)
+	bit(F, "mouth", -(mid / 2 + endLen * 0.42), yL, endLen, thick * 0.92, dark, LAYER.mouth, aL)
+	bit(F, "mouth", mid / 2 + endLen * 0.42, yR, endLen, thick * 0.92, dark, LAYER.mouth, aR)
 	if m.lift then
 		-- (the corner pulled up: a small dimple beside it)
-		put(pl, mid / 2 + endLen * 0.95, yR + 0.024, 0.012, 0.03, shade(skin, 0.7), 1, -20, 0.3)
+		bit(F, "mouth", mid / 2 + endLen * 0.95, yR + 0.024, 0.014, 0.03, shade(skin, 0.7), LAYER.mouth, -20, 0.3)
 	elseif curve >= 0.6 then
 		-- (a smile's lower lip, a hint of it)
-		put(pl, 0, y - 0.022, w * 0.3, 0.012, skin:Lerp(Color3.fromRGB(200, 100, 110), 0.35), 1, 0, 0.35)
+		bit(F, "mouth", 0, y - 0.024, w * 0.3, 0.014, skin:Lerp(Color3.fromRGB(200, 100, 110), 0.35), LAYER.mouth, 0, 0.35)
 	end
 end
 
--- scars, freckles, paint, and the mana glow (unlit)
-local function drawMarks(P: any, look: any, skin: Color3, squinting: boolean)
+-- scars, freckles, paint, and the mana glow
+local function drawMarks(F: FaceCtx, look: any, skin: Color3, squinting: boolean)
 	local mark = look.marks or "none"
 	local scar = shade(skin, 0.7):Lerp(Color3.fromRGB(150, 80, 80), 0.25)
+	-- (a mark sits over the face, under the eyes' lids where it crosses an eye)
 	local function line(u: number, y: number, w: number, h: number, rot: number, color: Color3, t: number?)
-		return put(plateAt(P, u, y), u, y, w, h, color, 1, rot, t)
+		return bit(F, "mark", u, y, w, h, color, LAYER.mark, rot, t)
 	end
 	local function dot(u: number, y: number, r: number, color: Color3, t: number?)
-		return put(plateAt(P, u, y), u, y, r, r * 1.1, color, 1, 0, t)
+		return bit(F, "mark", u, y, r, r * 1.1, color, LAYER.mark, 0, t)
 	end
 	if mark == "scar_eye" then
-		line(0.25, 0.01, 0.03, 0.44, 8, scar)
+		-- (over the lid: a scar across a closed eye shows on the lid too)
+		bit(F, "mark", 0.25, 0.01, 0.03, 0.44, scar, LAYER.lash, 8)
 		for k = -1, 1 do
-			line(0.25 + k * 0.008, 0.01 + k * 0.12, 0.08, 0.016, 8, scar, 0.25)
+			bit(F, "mark", 0.25 + k * 0.008, 0.01 + k * 0.12, 0.08, 0.016, scar, LAYER.lash, 8, 0.25)
 		end
 	elseif mark == "scar_cheek" then
 		line(-0.29, -0.16, 0.036, 0.18, 35, scar)
@@ -417,41 +379,41 @@ local function drawMarks(P: any, look: any, skin: Color3, squinting: boolean)
 		line(0.27, -0.17, 0.034, 0.2, 45, scar)
 		line(0.27, -0.17, 0.034, 0.2, -45, scar)
 	elseif mark == "scar_lip" then
-		line(0.075, -0.31, 0.028, 0.13, 10, scar)
+		bit(F, "mark", 0.075, -0.31, 0.028, 0.13, scar, LAYER.mouthTop, 10)
 	elseif mark == "claw" then
 		for k = 0, 2 do
 			line(-0.33 + k * 0.07, -0.13, 0.024, 0.26, 18, scar)
 		end
 	elseif mark == "burn" then
 		local burn = skin:Lerp(Color3.fromRGB(170, 86, 76), 0.45)
-		dot(-0.32, 0.06, 0.22, burn, 0.25)
-		dot(-0.36, -0.08, 0.16, burn, 0.3)
-		dot(-0.26, 0.16, 0.14, burn, 0.35)
+		dot(-0.34, -0.12, 0.2, burn, 0.25)
+		dot(-0.38, -0.24, 0.14, burn, 0.3)
+		dot(-0.3, -0.02, 0.1, burn, 0.35)
 	elseif mark == "freckles" then
-		for _, uy in { { -0.16, -0.1 }, { -0.12, -0.15 }, { -0.21, -0.15 }, { 0.16, -0.1 }, { 0.12, -0.15 }, { 0.21, -0.15 }, { -0.05, -0.115 }, { 0.05, -0.115 } } do
-			dot(uy[1], uy[2], 0.02, shade(skin, 0.7))
+		for _, uy in { { -0.16, -0.13 }, { -0.12, -0.17 }, { -0.21, -0.17 }, { 0.16, -0.13 }, { 0.12, -0.17 }, { 0.21, -0.17 }, { -0.05, -0.135 }, { 0.05, -0.135 } } do
+			dot(uy[1], uy[2], 0.022, shade(skin, 0.7))
 		end
 	elseif mark == "beauty" then
-		dot(0.17, -0.235, 0.028, Color3.fromRGB(50, 30, 26))
+		dot(0.17, -0.235, 0.03, Color3.fromRGB(50, 30, 26))
 	elseif mark == "blush" then
 		for _, u in { -0.29, 0.29 } do
-			put(plateAt(P, u, -0.15), u, -0.15, 0.17, 0.07, Color3.fromRGB(240, 120, 130), 1, 0, 0.55)
+			bit(F, "blush", u, -0.17, 0.17, 0.07, Color3.fromRGB(240, 120, 130), LAYER.blush, 0, 0.55)
 		end
 	elseif mark == "dark_circles" then
 		for _, u in { -EYE_U, EYE_U } do
-			line(u, -0.19, 0.18, 0.035, 0, shade(skin, 0.74), 0.3)
+			line(u, -0.2, 0.18, 0.035, 0, shade(skin, 0.74), 0.3)
 		end
 	elseif mark == "war_paint" then
 		local paint = c3(Looks.color("PALETTE", look.trim), { 160, 28, 36 })
 		for _, u in { -EYE_U, EYE_U } do
-			line(u - 0.035, -0.17, 0.04, 0.15, 0, paint)
-			line(u + 0.035, -0.17, 0.04, 0.15, 0, paint)
+			line(u - 0.035, -0.24, 0.04, 0.13, 0, paint)
+			line(u + 0.035, -0.24, 0.04, 0.13, 0, paint)
 		end
 	elseif mark == "tear" then
-		dot(-EYE_U, -0.2, 0.04, Color3.fromRGB(40, 60, 120))
+		dot(-EYE_U, -0.21, 0.04, Color3.fromRGB(40, 60, 120))
 	end
 
-	-- veins of mana by the eyes (unlit), and the light the glow gives off
+	-- veins of mana by the eyes (they glow), and the light the glow gives off
 	local glow = Looks.color("EYE_GLOW", look.eyeGlow)
 	local veins = mark == "mana_veins"
 	if not glow and not veins then
@@ -460,23 +422,23 @@ local function drawMarks(P: any, look: any, skin: Color3, squinting: boolean)
 	local gc = c3(glow or { 90, 180, 255 })
 	if veins then
 		for _, side in { -1, 1 } do
-			local pl = if side < 0 then P.L else P.R
-			local g = glowGui(pl)
 			local u = side * EYE_U
-			put(pl, u + side * 0.06, -0.19, 0.018, 0.15, gc, 1, side * -20, 0.15, g)
-			put(pl, u + side * 0.12, -0.16, 0.016, 0.11, gc, 1, side * -50, 0.2, g)
-			put(pl, u - side * 0.02, -0.21, 0.014, 0.1, gc, 1, side * 15, 0.25, g)
+			bit(F, "glow", u + side * 0.06, -0.21, 0.018, 0.15, gc, LAYER.markTop, side * -20, 0.15, nil, true)
+			bit(F, "glow", u + side * 0.12, -0.18, 0.016, 0.11, gc, LAYER.markTop, side * -50, 0.2, nil, true)
+			bit(F, "glow", u - side * 0.02, -0.23, 0.014, 0.1, gc, LAYER.markTop, side * 15, 0.25, nil, true)
 		end
 	end
 	local light = Instance.new("PointLight")
+	light.Name = "EyeLight"
 	light.Color = gc
 	light.Range = 4
 	light.Brightness = if squinting then 0.6 else 0.8
-	light.Parent = P.C.plate
+	light.Parent = F.head
 end
 
-local function drawFace(head: BasePart, look: any, model: Model): BasePart
-	local P = facePlates(head, model)
+-- the whole face on the head -> how many pieces it took
+local function drawFace(head: BasePart, look: any, model: Model): number
+	local F: FaceCtx = { head = head, model = model, n = 0 }
 	local eye = c3(Looks.color("EYES", look.eyes), { 70, 44, 28 })
 	local skin = c3(Looks.color("SKIN", look.skin), { 234, 196, 160 })
 	local ex = EXPRESSIONS[look.face or "calm"] or EXPRESSIONS.calm
@@ -487,22 +449,19 @@ local function drawFace(head: BasePart, look: any, model: Model): BasePart
 	local glowC = if glowRgb then c3(glowRgb) else nil
 	local open = 0
 	for _, side in { -1, 1 } do
-		open = drawEye(P, side, ex, look, eye, skin, lash, browCol, glowC)
+		open = drawEye(F, side, ex, look, eye, skin, lash, browCol, glowC)
 	end
-	drawMouth(P, ex, skin)
+	drawMouth(F, ex, skin)
 	if ex.blush then
 		for _, side in { -1, 1 } do
-			local pl = if side < 0 then P.L else P.R
-			local u = side * 0.29
-			put(pl, u, -0.155, 0.13, 0.05, Color3.fromRGB(240, 120, 130), 1, 0, 0.62)
-			for k = -1, 1 do
-				put(pl, u + k * 0.03, -0.155, 0.01, 0.04, Color3.fromRGB(226, 96, 110), 1, 20, 0.45)
-			end
+			bit(F, "blush", side * 0.29, -0.175, 0.13, 0.05, Color3.fromRGB(240, 120, 130), LAYER.blush, 0, 0.6)
 		end
 	end
-	drawMarks(P, look, skin, open < EYE_H * 0.6)
-	return P.C.plate
+	drawMarks(F, look, skin, open < EYE_H * 0.6)
+	model:SetAttribute("FaceDrawn", look.face or "calm")
+	return F.n
 end
+R6Rig.drawFace = drawFace
 
 -- (a part that only stands in for detail another part's mesh has: Hunter/MeshLibrary hides it
 -- once that part wears its mesh)

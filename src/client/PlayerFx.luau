@@ -297,7 +297,7 @@ function PlayerFx.runes(model: Model, color: Color3?, time: number?): boolean
 end
 
 -- ghosts of the body's own meshes where it was (a dash, a dodge): the largest pieces it shows
-local GHOST_SKIP = { HumanoidRootPart = true, FacePlate = true }
+local GHOST_SKIP = { HumanoidRootPart = true, FaceBit = true }
 local function ghostPieces(model: Model, cap: number): { BasePart }
 	local list = {}
 	for _, d in model:GetDescendants() do
