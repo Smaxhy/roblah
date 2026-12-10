@@ -102,7 +102,9 @@ local function part(props: any, parent: Instance): BasePart
 	return p
 end
 
--- opts: { red: boolean?, rank: number?, arms: number?, quality: "full" | "lite" }
+-- opts: { red: boolean?, rank: number?, arms: number?, quality: "full" | "lite", thick: number? }
+-- (thick: how much thicker the rim, the arms and the horizon are drawn than at a street Gate's
+-- size; a Gate hundreds of studs across in the backdrop's sky, client/BackdropSkyline, needs it)
 function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any?): any
 	opts = opts or {}
 	local self = setmetatable({}, GateVfx)
@@ -115,6 +117,7 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	self.surgeAmt = 0
 	self.alive = true
 	local lite = opts.quality == "lite"
+	local thick = math.max(1, tonumber(opts.thick) or 1)
 	local pal = PALETTES[if self.red then "red" else "blue"]
 	-- (a known place's own colours over the blue; a Red Gate is red whatever it opened onto)
 	local look = opts.look
@@ -151,7 +154,7 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	for i = 0, rimN - 1 do
 		local a = i / rimN * math.pi * 2
 		local w = radius * 2 * math.pi / rimN * 1.25
-		seg("Rim", { a = a, r = radius * (0.97 + math.random() * 0.06), wob = math.random() * 6 }, Vector3.new(w, 0.35 + math.random() * 0.35, 0.4), pal.rim, 0.05)
+		seg("Rim", { a = a, r = radius * (0.97 + math.random() * 0.06), wob = math.random() * 6 }, Vector3.new(w, (0.35 + math.random() * 0.35) * thick, 0.4 * thick), pal.rim, 0.05)
 	end
 	-- what of the place clings to the rim (opts.look.hint: GateVfx.HINTS)
 	local hint = look and look.hint and GateVfx.HINTS[look.hint]
@@ -180,7 +183,7 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 				local len = radius * (0.42 - 0.24 * u) * (r0 - r1 + 0.4)
 				local width = 0.34 * (1 - u * 0.5) * math.max(0.6, radius / 10)
 				local color = pal.armOuter:Lerp(pal.armInner, u)
-				seg(layer, { base = base, u = u, r = r, twist = twist, speed = speed }, Vector3.new(math.max(0.4, len), width, 0.34), color, 0.05 + (1 - u) * 0.18)
+				seg(layer, { base = base, u = u, r = r, twist = twist, speed = speed }, Vector3.new(math.max(0.4, len), width, 0.34 * thick), color, 0.05 + (1 - u) * 0.18)
 			end
 		end
 	end
@@ -190,7 +193,7 @@ function GateVfx.new(parent: Instance, center: CFrame, radius: number, opts: any
 	local horN = if lite then 14 else 20
 	for i = 0, horN - 1 do
 		local a = i / horN * math.pi * 2
-		seg("Horizon", { a = a, r = radius * 0.27 }, Vector3.new(radius * 0.27 * 2 * math.pi / horN * 1.15, 0.22, 0.44), pal.horizon, 0)
+		seg("Horizon", { a = a, r = radius * 0.27 }, Vector3.new(radius * 0.27 * 2 * math.pi / horN * 1.15, 0.22 * thick, 0.44 * thick), pal.horizon, 0)
 	end
 
 	-- the core: a holder for the light and the inflow emitters, turned with the arms

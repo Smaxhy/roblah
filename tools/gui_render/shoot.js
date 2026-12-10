@@ -6,6 +6,9 @@
     node tools/gui_render/shoot.js --dump some.json [--png some.png]   draw one dump file
     node tools/gui_render/shoot.js --dump some/dir [--png some/dir]    draw every dump in a folder
                                                                        (one browser for all of them)
+    node tools/gui_render/shoot.js --scene some.json|dir [--png out.png|dir]   a 3D backdrop on its own
+    node tools/gui_render/shoot.js --dump gui.json --scene some.json --png out.png   the GUI over it
+                          (a backdrop-scene/1 from tools/backdrop/scene.luau; drawn by backdrop3d.js)
     --textlint out.json   also lint the text of each picture (overflow, truncation, overlap,
                           crowding, tiny text, letter-by-letter wordmarks, spacing in the words);
                           see GuiRender.textlint in render.js. tools/ui/textlint.luau reads it.
@@ -43,6 +46,7 @@ function parseArgs(argv) {
     else if (k === "--folder-padding") a.folderPadding = next() !== "off";
     else if (k === "--outline") a.outline = true;
     else if (k === "--dump") a.dump = next();
+    else if (k === "--scene") a.scene = next();
     else if (k === "--png") a.png = next();
     else if (k === "--no-png") a.noPng = true;
     else if (k === "--textlint") a.textlint = next();
@@ -165,6 +169,8 @@ async function main() {
     console.log(fs.readFileSync(__filename, "utf8").split("*/")[0].replace(/^[\s\S]*?\/\*/, ""));
     return;
   }
+  if (args.scene && !args.dump) return shootScenes(args);
+  const sceneDoc = args.scene ? JSON.parse(fs.readFileSync(path.resolve(args.scene), "utf8")) : null;
   let dumps;
   if (args.dump && fs.existsSync(args.dump) && fs.statSync(args.dump).isDirectory()) {
     // every dump in a folder (PNGs beside them, or in --png's folder)
@@ -217,7 +223,7 @@ async function main() {
     const res = { device: d.device, state: d.state, note: dump.note, png: null, manifest: d.manifest };
     try {
       const pics = Object.assign({}, art, artUrls(dump.art, path.dirname(d.file)));
-      const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale, art: pics }]);
+      const out = await page.evaluate(([dumpArg, o]) => window.renderDump(dumpArg, o), [dump, { scene: sceneDoc, backdrop: args.bg, topbar: args.topbar, folderPadding: args.folderPadding, outline: args.outline, dpr: args.scale, art: pics }]);
       let lintNote = "";
       if (args.textlint) {
         const lint = await page.evaluate((o) => window.GuiRender.textlint(o), { device: dump.device || d.device, tolerance: Number.isFinite(args.tolerance) ? args.tolerance : 2 });
@@ -251,6 +257,43 @@ async function main() {
   const drawn = results.filter((r) => r.png).length;
   if (!args.dump) console.log(`${drawn} of ${results.length} drawn -> ${path.relative(process.cwd(), OUT) || "."}/  (contact sheet: ${path.relative(process.cwd(), path.join(OUT, "index.html"))})`);
   if (drawn === 0) process.exit(1);
+}
+
+// the 3D backdrops on their own (backdrop-scene/1 files): one browser for all of them
+async function shootScenes(args) {
+  const src = path.resolve(args.scene);
+  let files;
+  if (fs.statSync(src).isDirectory()) files = fs.readdirSync(src).filter((f) => f.endsWith(".json")).sort().map((f) => path.join(src, f));
+  else files = [src];
+  files = files.filter((f) => wanted(args.states, path.basename(f, ".json")));
+  const { chromium } = require("playwright");
+  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--ignore-gpu-blocklist"] });
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: args.scale });
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error" && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
+  const three = fs.readFileSync(path.join(HERE, "vendor", "three.min.js"), "utf8");
+  await page.route("**/three.min.js", (route) => route.fulfill({ status: 200, contentType: "application/javascript", body: three }));
+  await page.goto(pathToFileURL(path.join(HERE, "render.html")).href + "?shot=1");
+  let drawn = 0;
+  for (const file of files) {
+    const scene = JSON.parse(fs.readFileSync(file, "utf8"));
+    if (scene.format !== "backdrop-scene/1") continue;
+    const [w, h] = scene.screen;
+    await page.setViewportSize({ width: w, height: h });
+    errors.length = 0;
+    const t0 = Date.now();
+    const out = await page.evaluate(([sc, o]) => window.renderScene(sc, o), [scene, { dpr: args.scale }]);
+    let png = args.png ? path.resolve(args.png) : file.replace(/\.json$/, ".png");
+    if (files.length > 1 && args.png) png = path.join(path.resolve(args.png), path.basename(file, ".json") + ".png");
+    fs.mkdirSync(path.dirname(png), { recursive: true });
+    await page.screenshot({ path: png, clip: { x: 0, y: 0, width: w, height: h } });
+    drawn++;
+    const notes = ((out && out.warnings) || []).concat(errors);
+    console.log(`  ${path.relative(process.cwd(), png)}  ${w}x${h}  ${scene.parts.length} parts  ${Date.now() - t0} ms${notes.length ? "  (" + notes.slice(0, 3).join("; ") + ")" : ""}`);
+  }
+  await browser.close();
+  if (!drawn) process.exit(1);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

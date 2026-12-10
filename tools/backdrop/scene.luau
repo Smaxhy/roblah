@@ -23,8 +23,24 @@ local roblox = require("@lune/roblox")
 local Loader = require("../../tests/loader")
 
 local I = roblox.Instance
-local CF = roblox.CFrame
 local Enum = roblox.Enum
+
+-- (Lune's CFrame.lookAt hands back the matrix transposed, the yaw mirrored; its fromMatrix is
+-- right, so lookAt is built on it here as Roblox does it)
+local CF = setmetatable({}, { __index = roblox.CFrame })
+function CF.lookAt(at: any, target: any, upHint: any?): any
+	local look = target - at
+	if look.Magnitude < 1e-9 then
+		return roblox.CFrame.new(at)
+	end
+	look = look.Unit
+	local right = look:Cross(upHint or roblox.Vector3.new(0, 1, 0))
+	if right.Magnitude < 1e-6 then
+		right = look:Cross(roblox.Vector3.new(0, 0, 1))
+	end
+	right = right.Unit
+	return roblox.CFrame.fromMatrix(at, right, right:Cross(look), -look)
+end
 
 -- ── command line ────────────────────────────────────────────────────────────
 local args = {}
@@ -95,6 +111,28 @@ roblox.implementMethod("Model", "PivotTo", function(self, cf)
 		end
 	end
 end)
+-- the sun and the moon (Roblox works them out from ClockTime and GeographicLatitude: the sun
+-- rises in the east, +X, stands south, +Z, at noon in the north, and sets in the west)
+local function sunDirection(clock: number, latitude: number): any
+	local h = (clock - 12) / 24 * math.pi * 2
+	local phi = math.rad(latitude)
+	local up = math.cos(phi) * math.cos(h)
+	local east = -math.sin(h)
+	local north = -math.sin(phi) * math.cos(h)
+	return roblox.Vector3.new(east, up, -north).Unit
+end
+roblox.implementMethod("Lighting", "GetSunDirection", function(self)
+	return sunDirection(self.ClockTime, self.GeographicLatitude)
+end)
+roblox.implementMethod("Lighting", "GetMoonDirection", function(self)
+	return sunDirection((self.ClockTime + 12) % 24, self.GeographicLatitude)
+end)
+pcall(function()
+	roblox.implementProperty("Camera", "ViewportSize", function()
+		return roblox.Vector2.new(SCREEN[1], SCREEN[2])
+	end, function() end)
+end)
+
 local stubSignal = { Connect = function()
 	return { Disconnect = function() end, Connected = true }
 end, Wait = function() end }
@@ -516,6 +554,13 @@ local function hidden(d: any): boolean
 	return false
 end
 
+-- an attachment's frame in the world (Lune doesn't work WorldCFrame out)
+local function attWorld(att: any): CFrame
+	local host = att.Parent
+	local base = if host and host:IsA("BasePart") then host.CFrame elseif host and host:IsA("Attachment") then attWorld(host) else CFrame.new()
+	return base * att.CFrame
+end
+
 local function dumpScene(env: any, take: string, mod: any): (any, any)
 	local parts, lights, emitters, texts = {}, {}, {}, {}
 	local counts = { parts = 0, instances = 0, lights = 0, emitters = 0, guis = 0, meshparts = 0, byFolder = {} }
@@ -544,6 +589,7 @@ local function dumpScene(env: any, take: string, mod: any): (any, any)
 			counts.byFolder[f] = (counts.byFolder[f] or 0) + 1
 			if d.Transparency < 0.99 then
 				table.insert(parts, {
+					name = d.Name,
 					class = d.ClassName,
 					shape = if d:IsA("Part") then d.Shape.Name else "Block",
 					size = v3(d.Size),
@@ -557,7 +603,7 @@ local function dumpScene(env: any, take: string, mod: any): (any, any)
 		elseif d:IsA("Light") then
 			counts.lights += 1
 			local host = d.Parent
-			local pos = if host and host:IsA("BasePart") then host.CFrame.Position elseif host and host:IsA("Attachment") then host.WorldPosition else nil
+			local pos = if host and host:IsA("BasePart") then host.CFrame.Position elseif host and host:IsA("Attachment") then attWorld(host).Position else nil
 			if pos and d.Enabled then
 				table.insert(lights, { kind = d.ClassName, pos = v3(pos), color = c3(d.Color), range = r3(d.Range), brightness = r3(d.Brightness) })
 			end
@@ -571,8 +617,9 @@ local function dumpScene(env: any, take: string, mod: any): (any, any)
 				box = v3(host.Size)
 				up = v3(host.CFrame.UpVector)
 			elseif host and host:IsA("Attachment") then
-				pos = host.WorldPosition
-				up = v3(host.WorldCFrame.UpVector)
+				local w = attWorld(host)
+				pos = w.Position
+				up = v3(w.UpVector)
 			end
 			if pos and d.Enabled and d.Rate > 0 then
 				table.insert(emitters, {
@@ -589,9 +636,16 @@ local function dumpScene(env: any, take: string, mod: any): (any, any)
 			counts.guis += 1
 			local host = d.Parent
 			if host and host:IsA("BasePart") then
-				local label = d:FindFirstChildWhichIsA("TextLabel", true)
-				if label and label.Text ~= "" then
-					table.insert(texts, { cframe = cf12(host.CFrame), size = v3(host.Size), face = d.Face.Name, text = label.Text, color = c3(label.TextColor3) })
+				for _, label in d:GetDescendants() do
+					if label:IsA("TextLabel") and label.Text ~= "" and label.Visible then
+						local pos, sz = label.Position, label.Size
+						table.insert(texts, {
+							cframe = cf12(host.CFrame), size = v3(host.Size), face = d.Face.Name, text = label.Text, color = c3(label.TextColor3),
+							bg = if label.BackgroundTransparency < 1 then c3(label.BackgroundColor3) else nil,
+							box = { pos.X.Scale, pos.Y.Scale, sz.X.Scale, sz.Y.Scale },
+							transparency = r3(label.TextTransparency),
+						})
+					end
 				end
 			end
 		end
@@ -653,6 +707,8 @@ local function dumpScene(env: any, take: string, mod: any): (any, any)
 			outdoor = c3(L.OutdoorAmbient),
 			exposure = r3(L.ExposureCompensation),
 			latitude = r3(L.GeographicLatitude),
+			sun = v3(L:GetSunDirection()),
+			moon = v3(L:GetMoonDirection()),
 			fog = { start = r3(L.FogStart), finish = r3(L.FogEnd), color = c3(L.FogColor) },
 			atmosphere = if atmo then { density = r3(atmo.Density), offset = r3(atmo.Offset), color = c3(atmo.Color), decay = c3(atmo.Decay), glare = r3(atmo.Glare), haze = r3(atmo.Haze) } else nil,
 			grade = grade,

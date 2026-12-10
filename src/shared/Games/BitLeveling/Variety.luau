@@ -1017,7 +1017,8 @@ function Variety.install(pack: any): any
 		for _, t in v.twists do
 			local def = TWIST[t.id]
 			if def then
-				table.insert(out.twists, { id = t.id, name = fill(def.name, toks), text = fill(def.text, toks) })
+				-- (from, to: the years a ten-year twist holds; the skyline behind the life follows them)
+				table.insert(out.twists, { id = t.id, name = fill(def.name, toks), text = fill(def.text, toks), from = t.from, to = t.to })
 			end
 		end
 		if life.bornEra and ERA_SHORT[life.bornEra] then

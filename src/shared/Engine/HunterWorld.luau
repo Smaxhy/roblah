@@ -872,6 +872,7 @@ local function remember(gw: any, inc: any)
 		kind = inc.kind,
 		place = inc.placeName,
 		city = inc.city,
+		district = inc.district, -- (the skyline behind the life: client/BackdropSkyline)
 		outcome = inc.outcome,
 		dead = inc.casualties,
 		lost = inc.hunterLosses,
@@ -1775,7 +1776,16 @@ function HW.summary(sim: any, life: any): any
 	for i = #gw.news, math.max(1, #gw.news - 2), -1 do
 		table.insert(latest, gw.news[i])
 	end
+	-- (the skyline behind the life, client/BackdropSkyline) this year's Gates in the life's own
+	-- district: a break, a Red Gate or an S-rank one shows behind the screens
+	local here = {}
+	for _, r in gw.recent do
+		if r.year == life.year and r.district == life.district and #here < 4 then
+			table.insert(here, { kind = r.kind, rank = r.rank and HW.rankLetter(r.trueRank or r.rank) or nil, broke = r.broke or nil, outcome = r.outcome })
+		end
+	end
 	return {
+		here = here,
 		mode = gw.mode,
 		modeName = mode.name,
 		gateYear = life.year - cfg.firstYear,
