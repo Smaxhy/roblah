@@ -2700,6 +2700,33 @@ local STATES = {
 		end,
 	},
 	{
+		name = "alerts",
+		note = "Every notice in one look (UI/Alerts): info, good, a warning, a danger that waits for a tap, and the same one three times merged as x3.",
+		settle = 0,
+		run = function(h)
+			h.pressText("KEEP LIVING")
+			h.wait(0.3)
+			h.closeSheets()
+			local Alerts = h.ui("Alerts")
+			Alerts.clear()
+			h.wait(0.3)
+			Alerts.push("You saved 2 million won this year.", { level = "info" })
+			for _ = 1, 3 do
+				Alerts.push("+40 XP: a Gate cleared", { level = "good" })
+			end
+			Alerts.push("Not enough MP for Power Strike (12 MP).", { level = "warning" })
+			Alerts.push("A red Gate opened near the river. Stay clear.", { level = "danger", title = "Gate alert", icon = "act.gate" })
+			h.wait(0.6)
+			h.assert(Alerts.count() == 4, "four alerts on screen")
+			h.assert(h.findText("x3") ~= nil, "the same one merged as x3")
+		end,
+		after = function(h)
+			pcall(function()
+				h.ui("Alerts").clear()
+			end)
+		end,
+	},
+	{
 		name = "surnames",
 		note = "The family name spin.",
 		run = function(h)

@@ -1927,6 +1927,10 @@ local function makeHelpers(h)
 	-- banner at a time, about 3 s each: a few years of found lore can queue up a minute)
 	function h.quiet(maxSeconds: number?)
 		local toastGui = h.realPlayerGui:FindFirstChild("LifeSimToast")
+		-- (an alert that waits for a tap, UI/Alerts danger: tapped away, as a player would)
+		pcall(function()
+			h.ui("Alerts").clear(true)
+		end)
 		for _ = 1, (maxSeconds or 60) * 10 do
 			local busy = false
 			if toastGui then

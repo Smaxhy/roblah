@@ -28,6 +28,7 @@ local Screens = require(UI:WaitForChild("Screens"))
 local Prompt = require(UI:WaitForChild("Prompt"))
 local Social = require(UI:WaitForChild("Social"))
 local Celebrate = require(UI:WaitForChild("Celebrate"))
+local Alerts = require(UI:WaitForChild("Alerts"))
 local Layout = require(UI:WaitForChild("Layout"))
 local Format = require(UI:WaitForChild("Format"))
 local SidePanel = require(UI:WaitForChild("SidePanel"))
@@ -301,43 +302,15 @@ function App.start()
 		Sfx.play(SOUND_ALIAS[name] or name)
 	end
 
-	-- toast
-	-- (named: a celebration banner, UI/Celebrate, steps it down under itself while it shows)
-	local toastBox = new("Frame", {
-		Name = "Toasts",
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Parent = toastColumn,
-	}, { Kit.list(6, nil, Enum.HorizontalAlignment.Center) })
-	local function toast(text: string)
-		text = string.upper(text)
-		-- (as wide as its words, but never wider than the column: a long one wraps instead of
-		-- running off a phone's edges)
-		local maxW = math.max(200, toastColumn.Size.X.Offset - 24)
-		local natural = #text * 8.4
-		pcall(function()
-			natural = game:GetService("TextService"):GetTextSize(text, 14, Enum.Font.GothamMedium, Vector2.new(4000, 100)).X
-		end)
-		local t = new("TextLabel", {
-			BackgroundColor3 = C.panelHi,
-			Size = UDim2.new(0, math.min(maxW, math.ceil(natural) + 36), 0, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			Text = text,
-			TextWrapped = true,
-			FontFace = F.uiMedium,
-			TextSize = 14,
-			TextColor3 = C.text,
-			Parent = toastBox,
-		}, { Kit.corner(2), Kit.padding(9, 16, 9, 16), Kit.stroke(C.accent, 1, 0.3), new("UISizeConstraint", { MinSize = Vector2.new(0, 36) }) })
-		-- (UI/Motion) in with a little pop, out the same way as everything else
-		Motion.enter(t, 0.9)
-		task.delay(2.4, function()
-			Motion.exit(t, 0.94)
-			Kit.tween(t, 0.3, { BackgroundTransparency = 1, TextTransparency = 1 })
-			task.wait(0.3)
-			t:Destroy()
-		end)
+	-- toast: every notice is one card in one stack (UI/Alerts: a level's colour, icon and sound,
+	-- the same one again merged as "x3", a danger one kept until tapped). The stack is named
+	-- "Toasts": a celebration banner, UI/Celebrate, steps it down under itself while it shows.
+	Alerts.mount(toastColumn)
+	-- toast(text) | toast(text, "good") | toast(text, color) (an old caller's colour: red is a
+	-- warning, green good) | toast(text, { level, title, sticky, key, ... })
+	local function toast(text: string, how: any?)
+		local opts = if type(how) == "table" then how elseif type(how) == "string" then { level = how } else { level = Alerts.level(how) }
+		Alerts.push(text, opts)
 	end
 
 	local state = { info = nil, meta = nil, life = nil, busy = false, world = nil, crew = nil }
@@ -366,13 +339,13 @@ function App.start()
 			ctx.hud:setBusy(false)
 		end
 		if not ok or type(res) ~= "table" then
-			toast(if Theme.isHunter() then "No answer. Try again." else "Lost the thread. Try again.")
+			toast(if Theme.isHunter() then "No answer. Try again." else "Lost the thread. Try again.", "warning")
 			return nil
 		end
 		state.lastError = nil
 		if not res.ok then
 			state.lastError = res.error
-			toast(res.error or "That didn't work.")
+			toast(res.error or "That didn't work.", "warning")
 			return nil
 		end
 		return res
@@ -2905,7 +2878,7 @@ function App.start()
 
 	function actions.walkCity()
 		if not (state.life and state.life.alive) then
-			toast("Start a life first. The city opens once you're born.")
+			toast("Start a life first. The city opens once you're born.", "warning")
 			return
 		end
 		sound("click")

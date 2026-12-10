@@ -817,6 +817,10 @@ function Rig.helpers(h)
 	-- toasts and celebration banners come and go on their own: wait them out
 	function h.quiet(maxSeconds: number?)
 		local toastGui = h.realPlayerGui:FindFirstChild("LifeSimToast")
+		-- (an alert that waits for a tap, UI/Alerts danger: tapped away, as a player would)
+		pcall(function()
+			h.ui("Alerts").clear(true)
+		end)
 		for _ = 1, (maxSeconds or 60) * 10 do
 			local busy = false
 			if toastGui then

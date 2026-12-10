@@ -358,10 +358,10 @@ function CombatHud:buildVitals()
 	local wide = self.wide
 	local w = if wide then 300 else 186
 	local f = new("Frame", { Name = "Vitals", BackgroundTransparency = 1, Position = UDim2.fromOffset(self.m, self.m), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Parent = self.root }, { Kit.list(4) })
-	local idH = if wide then 34 else 28
+	local idH = if wide then 36 else 30
 	local id = new("Frame", { Name = "Identity", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, idH), LayoutOrder = 1, Parent = f })
 	self.badgeAt = new("Frame", { Name = "Badge", BackgroundTransparency = 1, Size = UDim2.fromOffset(idH, idH), Parent = id })
-	self.nameLabel = label({ Name = "Name", Position = UDim2.fromOffset(idH + 6, 0), Size = UDim2.new(1, -idH - 6, 0, idH * 0.56), FontFace = F.title, TextSize = if wide then 15 else 13, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = id })
+	self.nameLabel = label({ Name = "Name", Position = UDim2.fromOffset(idH + 6, 0), Size = UDim2.new(1, -idH - 6, 0, idH * 0.56), FontFace = F.title, TextSize = if wide then 17 else 15, TextStrokeTransparency = 0.55, TextTruncate = Enum.TextTruncate.AtEnd, Parent = id })
 	self.subLabel = label({ Name = "Sub", Position = UDim2.fromOffset(idH + 6, idH * 0.56), Size = UDim2.new(1, -idH - 6, 0, idH * 0.44), FontFace = F.uiBold, TextSize = 11, TextColor3 = C.sub, TextStrokeTransparency = 0.6, TextTruncate = Enum.TextTruncate.AtEnd, Parent = id })
 	self.hp = meter(f, { name = "Health", tag = "HP", color = K.hp, height = if wide then 18 else 16, text = if wide then 12 else 11, order = 2 })
 	self.mp = meter(f, { name = "Mana", tag = "MP", color = K.mp, height = if wide then 14 else 13, text = 11, order = 3, size = UDim2.new(0.86, 0, 0, if wide then 14 else 13) })
@@ -415,8 +415,17 @@ function CombatHud:paintIdentity()
 	self.nameLabel.Size = UDim2.new(1, -x, 0, self.nameLabel.Size.Y.Offset)
 	self.subLabel.Position = UDim2.fromOffset(x, self.subLabel.Position.Y.Offset)
 	self.subLabel.Size = UDim2.new(1, -x, 0, self.subLabel.Size.Y.Offset)
-	local rankWords = if rank >= 1 then string.format("%s-RANK HUNTER", RANKS[rank] or "?") else nil
-	self.subLabel.Text = if rankWords and id.weapon and id.weapon ~= "" then (rankWords .. "  ·  " .. tostring(id.weapon)) elseif rankWords then rankWords else "No licence. Get clear, or help someone."
+	local rankWords = if rank >= 1 then string.format("%s-RANK", RANKS[rank] or "?") else nil
+	-- (the weapon's own name, without its element: "Frostbite Saber", not "... · frost")
+	local weapon = if id.weapon then tostring(id.weapon) else ""
+	local cut = string.find(weapon, " ·", 1, true)
+	if cut then
+		weapon = string.sub(weapon, 1, cut - 1)
+	end
+	if not self.wide then
+		weapon = "" -- (a phone's corner has room for the rank, not the sword's name too)
+	end
+	self.subLabel.Text = if rankWords and weapon ~= "" then (rankWords .. "  ·  " .. weapon) elseif rankWords then (rankWords .. " HUNTER") else "No licence. Get clear, or help someone."
 	self.hunter = rank >= 1
 	self.mp.track.Visible = id.class ~= nil
 	self:paintActions()

@@ -46,6 +46,7 @@ local Workspace = game:GetService("Workspace")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local GateVfx = require(script.Parent:WaitForChild("GateVfx"))
 local MonsterAnim = require(script.Parent:WaitForChild("MonsterAnim"))
 local SkillFx = require(script.Parent:WaitForChild("SkillFx"))
@@ -153,21 +154,11 @@ function HunterLive.start(opts: any?)
 		return b
 	end
 
-	local toastHolder = make("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 70), Size = UDim2.fromOffset(520, 200), BackgroundTransparency = 1 }, gui)
-	make("UIListLayout", { Padding = UDim.new(0, 6), HorizontalAlignment = Enum.HorizontalAlignment.Center }, toastHolder)
-	local function toast(text: string, color: Color3?)
-		local t = make("TextLabel", {
-			Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = C.panel, BackgroundTransparency = 0.1,
-			Text = text, TextWrapped = true, TextColor3 = color or C.text, FontFace = F.uiBold, TextSize = 15,
-		}, toastHolder)
-		make("UIPadding", { PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12) }, t)
-		make("UICorner", { CornerRadius = UDim.new(0, 6) }, t)
-		make("UIStroke", { Color = color or C.accent, Transparency = 0.4 }, t)
-		task.delay(5, function()
-			TweenService:Create(t, TweenInfo.new(0.5), { TextTransparency = 1, BackgroundTransparency = 1 }):Play()
-			task.wait(0.5)
-			t:Destroy()
-		end)
+	-- (one alert look in the city and in a life: UI/Alerts. A colour from an old caller maps to a
+	-- level: red a warning, green good, the rest info; or name the level)
+	local function toast(text: string, how: any?)
+		local opts = if type(how) == "table" then how elseif type(how) == "string" then { level = how } else { level = Alerts.level(how) }
+		Alerts.push(text, opts)
 	end
 	HunterLive.toast = toast
 
@@ -933,7 +924,7 @@ function HunterLive.start(opts: any?)
 		if manaNow() < ab.mana then
 			if os.clock() - lastNoMana > 1.5 then
 				lastNoMana = os.clock()
-				toast(string.format("Not enough MP for %s (%d MP).", ab.name, ab.mana), C.crimsonHi)
+				toast(string.format("Not enough MP for %s (%d MP).", ab.name, ab.mana), { level = "warning", key = "mp|" .. tostring(ab.name) })
 			end
 			abilitySfx("noMana", slot) -- (sfx)
 			return
@@ -1496,11 +1487,11 @@ function HunterLive.start(opts: any?)
 			if ab and mm.awakened then
 				moment({ title = string.upper(tostring(mm.name or ab.name)), sub = ab.name .. " has AWAKENED (mastery V)", color = GOLD, hold = 2.6 })
 			elseif ab then
-				toast(string.format("%s: mastery %s", ab.name, ({ "I", "II", "III", "IV", "V" })[mm.rank] or tostring(mm.rank)), GOLD)
+				toast(string.format("%s: mastery %s", ab.name, ({ "I", "II", "III", "IV", "V" })[mm.rank] or tostring(mm.rank)), "good")
 			end
 		end
 		if (msg.gain or 0) >= 40 and WHY[msg.why] then
-			toast(string.format("+%d XP: %s", msg.gain, WHY[msg.why]), Color3.fromRGB(190, 170, 255))
+			toast(string.format("+%d XP: %s", msg.gain, WHY[msg.why]), { level = "good", key = "xp|" .. tostring(msg.why) })
 		end
 	end
 

@@ -1,0 +1,379 @@
+--[[
+	ALERTS: one way the game tells you something (the user: "better alerts"). Every notice, in
+	a life or out in the city, is one card in one stack at the top of the screen:
+
+		Alerts.mount(parent)                      where the stack lives (App: the toast layer)
+		Alerts.push(text, opts?) -> card          show one
+			opts.level   "info" | "good" | "warning" | "danger"   (default "info")
+			opts.title   a short heading over the words ("GATE ALERT")
+			opts.icon    an Emblem id in place of the level's own
+			opts.color   a colour in place of the level's own
+			opts.key     the same key (or the same words) on screen again is merged: "x3"
+			opts.sticky  stays until tapped (danger does by default)
+			opts.hold    seconds before a minor one fades (info 3, good 3.5, warning 5)
+			opts.quiet   no sound
+		Alerts.dismiss(key)                       close the one with that key
+		Alerts.clear()                            close every one
+		Alerts.level(color) -> level              a caller's old colour as a level
+
+	Each level has a colour, a drawn icon and a sound (client/UiSounds cues):
+		info     gold    bell     "toast"
+		good     green   tick     "notify"
+		warning  amber   "!"      "notifyLow"
+		danger   red     swords   "danger"     (stays until you tap it)
+
+	At most four show: a fifth closes the oldest minor one first. The same alert again within
+	its life is merged ("x3") and its timer starts over, and a sound plays at most once in a
+	short while, so a burst of the same notice is one card and one sound.
+]]
+
+local Players = game:GetService("Players")
+
+local Theme = require(script.Parent.Theme)
+local Kit = require(script.Parent.Kit)
+local Motion = require(script.Parent.Motion)
+local Emblem = require(script.Parent.Emblem)
+
+local C = Theme.colors
+local F = Theme.fonts
+local new = Kit.new
+
+local Alerts = {}
+
+local AMBER = Color3.fromRGB(240, 170, 70)
+Alerts.LEVELS = {
+	info = { color = C.accentHi, icon = "misc.bell", sound = "toast", hold = 3 },
+	good = { color = C.good, icon = "misc.check", sound = "notify", hold = 3.5 },
+	warning = { color = AMBER, icon = "!", sound = "notifyLow", hold = 5 },
+	danger = { color = C.crimsonHi, icon = "misc.fight", sound = "danger", sticky = true },
+}
+Alerts.MAX = 4
+Alerts.WIDTH = 420
+local SOUND_GAP = 0.6 -- (seconds: one sound per level at most this often)
+
+local stack: Frame? = nil
+local live: { any } = {} -- the cards on screen, oldest first
+local lastSound: { [string]: number } = {}
+Alerts.shown = 0 -- (tests read these)
+Alerts.merged = 0
+
+-- the stack: a column at the top of `parent`, named "Toasts" (UI/Celebrate steps it down under
+-- a celebration banner while one shows)
+function Alerts.mount(parent: Instance): Frame
+	if stack and stack.Parent == parent then
+		return stack :: Frame
+	end
+	local f = new("Frame", {
+		Name = "Toasts",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ZIndex = 20,
+		Parent = parent,
+	}, { Kit.list(Theme.space.s, nil, Enum.HorizontalAlignment.Center), Kit.padding(Theme.space.s, 0, 0, 0) })
+	stack = f
+	live = {}
+	return f
+end
+
+-- (with no app to mount it, e.g. the city on its own: a layer of its own)
+local function ensure(): Frame
+	if stack and stack.Parent then
+		return stack :: Frame
+	end
+	local player = Players.LocalPlayer
+	local pg = player and player:FindFirstChildOfClass("PlayerGui")
+	local gui = new("ScreenGui", { Name = "AlertsGui", ResetOnSpawn = false, IgnoreGuiInset = false, DisplayOrder = 45, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Parent = pg })
+	return Alerts.mount(gui)
+end
+
+-- an old caller's colour as a level: red is a warning, green good, the rest info
+function Alerts.level(color: any): string
+	if typeof(color) ~= "Color3" then
+		return "info"
+	end
+	local function near(a: Color3, b: Color3): boolean
+		return math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.25
+	end
+	if near(color, C.crimsonHi) or near(color, C.crimson) or near(color, C.bad) then
+		return "warning"
+	elseif near(color, C.good) then
+		return "good"
+	end
+	return "info"
+end
+
+local function width(): number
+	local host = stack and stack.Parent
+	local w = if host and host:IsA("GuiObject") then (host :: GuiObject).AbsoluteSize.X else 0
+	if w <= 0 then
+		local cam = workspace.CurrentCamera
+		w = if cam then cam.ViewportSize.X else 800
+	end
+	-- (the toast layer is scaled: its own width in its own units)
+	local scale = host and host:FindFirstChildOfClass("UIScale")
+	if scale and scale.Scale > 0 then
+		w = w / scale.Scale
+	end
+	return math.max(220, math.min(Alerts.WIDTH, w - 2 * Theme.space.l))
+end
+
+-- a drawn "!" (Gotham has the glyph, but a drawn one sits square in its badge at any size)
+local function bang(parent: Instance, size: number, color: Color3)
+	local f = new("Frame", { Name = "Bang", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(size, size), ZIndex = 23, Parent = parent })
+	local t = math.max(3, math.floor(size * 0.16))
+	new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.1, 0), Size = UDim2.new(0, t, 0.52, 0), ZIndex = 23, Parent = f }, { Kit.corner(t) })
+	new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.9, 0), Size = UDim2.fromOffset(t + 1, t + 1), ZIndex = 23, Parent = f }, { Kit.corner(t) })
+	return f
+end
+
+-- a drawn X (to close a sticky one)
+local function cross(parent: Instance, size: number, color: Color3)
+	local f = new("Frame", { Name = "Close", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -Theme.space.s, 0, Theme.space.s), Size = UDim2.fromOffset(size, size), ZIndex = 24, Parent = parent })
+	for _, r in { 45, -45 } do
+		new("Frame", { BackgroundColor3 = color, BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 0, 2), Rotation = r, ZIndex = 24, Parent = f }, { Kit.corner(1) })
+	end
+	return f
+end
+
+local function close(card: any)
+	if card.gone then
+		return
+	end
+	card.gone = true
+	local i = table.find(live, card)
+	if i then
+		table.remove(live, i)
+	end
+	local f = card.frame
+	Motion.exit(f, 0.94)
+	Kit.tween(f, 0.22, { BackgroundTransparency = 1 })
+	for _, d in f:GetDescendants() do
+		if d:IsA("TextLabel") then
+			Kit.tween(d, 0.22, { TextTransparency = 1 })
+		elseif d:IsA("UIStroke") then
+			Kit.tween(d, 0.22, { Transparency = 1 })
+		end
+	end
+	task.delay(0.24, function()
+		f:Destroy()
+	end)
+end
+
+local function arm(card: any)
+	card.serial += 1
+	if card.sticky then
+		return
+	end
+	local mine = card.serial
+	task.delay(card.hold, function()
+		if card.serial == mine then
+			close(card)
+		end
+	end)
+end
+
+local function playSound(level: string, quiet: boolean?)
+	if quiet then
+		return
+	end
+	local now = os.clock()
+	if lastSound[level] and now - lastSound[level] < SOUND_GAP then
+		return
+	end
+	lastSound[level] = now
+	Motion.sound(Alerts.LEVELS[level].sound)
+	if level == "danger" then
+		Motion.haptic("deny")
+	end
+end
+
+function Alerts.push(text: string, opts: any?): any
+	local o = opts or {}
+	local level = if Alerts.LEVELS[o.level or ""] then o.level else "info"
+	local def = Alerts.LEVELS[level]
+	text = tostring(text or "")
+	if text == "" and not o.title then
+		return nil
+	end
+	local key = o.key or (level .. "|" .. (o.title or "") .. "|" .. text)
+	local host = ensure()
+	-- the same one again: one card, counted
+	for _, card in live do
+		if card.key == key and not card.gone then
+			card.count += 1
+			Alerts.merged += 1
+			card.body.Text = text
+			card.countLabel.Text = "x" .. tostring(card.count)
+			card.countLabel.Visible = true
+			Motion.pop(card.frame, 1.05)
+			playSound(level, o.quiet)
+			arm(card)
+			return card
+		end
+	end
+	-- room for it: the oldest minor one goes first
+	while #live >= Alerts.MAX do
+		local victim = nil
+		for _, card in live do
+			if not card.sticky then
+				victim = card
+				break
+			end
+		end
+		close(victim or live[1])
+	end
+	local color = o.color or def.color
+	local sticky = if o.sticky ~= nil then o.sticky == true else def.sticky == true
+	local W = width()
+	local ICON = 32
+	local pad = Theme.space.m
+	local f = new("TextButton", {
+		Name = "Alert",
+		AutoButtonColor = false,
+		Text = "",
+		BackgroundColor3 = C.panelHi,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(W, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ZIndex = 21,
+		LayoutOrder = Alerts.shown + 1,
+		Parent = host,
+	}, {
+		Kit.corner(8),
+		Kit.stroke(color, 1.5, 0.15),
+		new("UISizeConstraint", { MinSize = Vector2.new(0, ICON + 2 * pad) }),
+	})
+	f:SetAttribute("Level", level)
+	f:SetAttribute("Sticky", sticky)
+	-- the level's colour down the left edge
+	new("Frame", { Name = "Edge", BackgroundColor3 = color, BorderSizePixel = 0, Size = UDim2.new(0, 4, 1, 0), ZIndex = 22, Parent = f }, { Kit.corner(2) })
+	-- the icon
+	local badge = new("Frame", {
+		Name = "Icon",
+		BackgroundColor3 = color:Lerp(C.panel, 0.72),
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(pad + 4, pad),
+		Size = UDim2.fromOffset(ICON, ICON),
+		ZIndex = 22,
+		Parent = f,
+	}, { Kit.corner(ICON), Kit.stroke(color, 1, 0.35) })
+	local icon = o.icon or def.icon
+	if icon == "!" then
+		bang(badge, ICON - 8, color)
+	else
+		local e = Emblem.make(icon, ICON - 8, color)
+		e.AnchorPoint = Vector2.new(0.5, 0.5)
+		e.Position = UDim2.fromScale(0.5, 0.5)
+		e.ZIndex = 23
+		e.Parent = badge
+	end
+	-- the words: a heading if there's one, and the line
+	local left = pad + 4 + ICON + Theme.space.m
+	-- (room on the right for the count, and the close mark on a sticky one)
+	local right = (if sticky then 30 else pad) + 32
+	local words = new("Frame", {
+		Name = "Words",
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(left, pad),
+		Size = UDim2.new(1, -left - right, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ZIndex = 22,
+		Parent = f,
+	}, { Kit.list(2), Kit.padding(0, 0, pad, 0) })
+	if o.title and o.title ~= "" then
+		new("TextLabel", {
+			Name = "Title",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			Text = string.upper(tostring(o.title)),
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			FontFace = F.display,
+			TextSize = 14,
+			TextColor3 = color,
+			LayoutOrder = 1,
+			ZIndex = 22,
+			Parent = words,
+		})
+	end
+	local body = new("TextLabel", {
+		Name = "Text",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Text = text,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		FontFace = F.uiMedium,
+		TextSize = 15,
+		LineHeight = 1.1,
+		TextColor3 = C.text,
+		LayoutOrder = 2,
+		ZIndex = 22,
+		Parent = words,
+	}, { new("UISizeConstraint", { MinSize = Vector2.new(0, ICON) }) })
+	body.TextYAlignment = if o.title then Enum.TextYAlignment.Top else Enum.TextYAlignment.Center
+	-- the count when it's merged ("x3"), and a close mark on a sticky one
+	local countLabel = new("TextLabel", {
+		Name = "Count",
+		BackgroundColor3 = color:Lerp(C.panel, 0.6),
+		BorderSizePixel = 0,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, if sticky then -30 else -pad, 0, pad + 6),
+		Size = UDim2.fromOffset(0, 20),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = "x1",
+		FontFace = F.uiBold,
+		TextSize = 12,
+		TextColor3 = C.text,
+		Visible = false,
+		ZIndex = 23,
+		Parent = f,
+	}, { Kit.corner(10), Kit.padding(0, 6, 0, 6) })
+	if sticky then
+		cross(f, 14, C.sub)
+	end
+	local card = { frame = f, body = body, countLabel = countLabel, key = key, count = 1, sticky = sticky, hold = o.hold or def.hold or 4, serial = 0, level = level }
+	table.insert(live, card)
+	Alerts.shown += 1
+	f.Activated:Connect(function()
+		close(card)
+	end)
+	-- in: a little drop and pop; danger rings once more
+	Motion.enter(f, 0.9)
+	if level == "danger" then
+		task.delay(0.3, function()
+			if not card.gone then
+				Motion.pulse(badge, 2)
+			end
+		end)
+	end
+	playSound(level, o.quiet)
+	arm(card)
+	return card
+end
+
+function Alerts.dismiss(key: string)
+	for _, card in table.clone(live) do
+		if card.key == key then
+			close(card)
+		end
+	end
+end
+
+-- (stickyOnly: just the ones that wait for a tap)
+function Alerts.clear(stickyOnly: boolean?)
+	for _, card in table.clone(live) do
+		if card.sticky or not stickyOnly then
+			close(card)
+		end
+	end
+end
+
+function Alerts.count(): number
+	return #live
+end
+
+return Alerts

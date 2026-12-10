@@ -15,7 +15,7 @@
 	and over its place in the city, a BEAM of light up into the sky with its name and how far it
 	is (one over each of a Gate storm's open Gates; a green one over the nearest shelter while
 	you're leading someone there), so it can be found from anywhere in a big city. A new event
-	slides a banner in at the top for a few seconds; one that's over shows what you earned.
+	puts an alert at the top (UI/Alerts) when one starts; one that's over shows what you earned.
 
 		LiveEvents.init(opts?)   opts: gui (the ScreenGui's parent), world (the markers'),
 		                         character() -> Model?, me (UserId); left out: the local player's
@@ -29,6 +29,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
+local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
 local C, F = Theme.colors, Theme.fonts
 
 local LiveEvents = {}
@@ -131,22 +132,6 @@ function LiveEvents.init(opts: any?)
 	}, screen)
 	make("UIListLayout", { Padding = UDim.new(0, if compact then 6 else 8), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = if compact then Enum.HorizontalAlignment.Left else Enum.HorizontalAlignment.Right }, panel)
 	st.panel = panel
-	local banner = make("Frame", {
-		Name = "Banner", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, if compact then 96 else 104), Size = UDim2.fromOffset(math.min(460, screenSize.X - 24), 58),
-		BackgroundColor3 = C.panel, BackgroundTransparency = 0.12, Visible = false,
-	}, screen)
-	make("UIStroke", { Color = C.crimson, Thickness = 2 }, banner)
-	st.bannerTag = label({ Name = "Tag", Text = "", FontFace = F.display, TextSize = 13, TextColor3 = C.crimsonHi, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(0, 6) }, banner)
-	st.bannerTitle = label({ Name = "Title", Text = "", FontFace = F.display, TextSize = 24, TextScaled = true, TextWrapped = false, AutomaticSize = Enum.AutomaticSize.None, TextXAlignment = Enum.TextXAlignment.Center, Position = UDim2.fromOffset(8, 22), Size = UDim2.new(1, -16, 0, 26) }, banner)
-	make("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 12 }, st.bannerTitle)
-	st.banner = banner
-	if compact then
-		-- (on a phone the banner heads the cards' column: the top of the screen is the HUD's)
-		banner.AnchorPoint = Vector2.new(0, 0)
-		banner.Size = UDim2.fromOffset(st.width, 52)
-		banner.LayoutOrder = -100
-		banner.Parent = panel
-	end
 	local markers = make("Folder", { Name = "LiveEventMarkers" }, world)
 	st.world = markers
 	-- every frame: the timers count down, the distances change, banners and results fade
@@ -299,19 +284,22 @@ local function paint(c: any, v: any)
 	c.mine.Text = "YOUR PART: " .. (if #bits > 0 then table.concat(bits, " · ") else "get there and help")
 end
 
--- a few seconds of banner when something starts
+-- when something starts: an alert (UI/Alerts, the one look every notice has). A boss, a
+-- break or a red alarm is danger, kept until you tap it or the event ends; the rest fade.
+local DANGER = { worldBoss = true, ["break"] = true, redAlarm = true }
 local function bannerFor(v: any)
 	if st.seen[v.id] then
 		return
 	end
+	local ch = st.character()
+	if not (ch ~= nil and ch:GetAttribute("HunterLive") == true) then
+		return -- (only out in the city: in a life, the city's events wait)
+	end
 	st.seen[v.id] = true
 	local K = LiveEvents.KINDS[v.kind] or { word = "EVENT", color = C.accent }
-	st.bannerTag.Text = K.word
-	st.bannerTag.TextColor3 = K.color
 	local plainTitle = string.upper(tostring(v.title or "")) == K.word
-	st.bannerTitle.Text = if plainTitle and v.sub then tostring(v.sub) else tostring(v.title or "") .. (if v.sub then "  ·  " .. tostring(v.sub) else "")
-	st.banner.Visible = true
-	st.bannerUntil = os.clock() + 4.5
+	local line = if plainTitle and v.sub then tostring(v.sub) else tostring(v.title or "") .. (if v.sub then ": " .. tostring(v.sub) else "")
+	Alerts.push(line, { level = if DANGER[v.kind] then "danger" else "warning", title = K.word, icon = "act.gate", color = K.color, key = "live:" .. tostring(v.id) })
 end
 
 local function setEvents(list: { any })
@@ -354,6 +342,7 @@ local function setEvents(list: { any })
 		if not live[id] then
 			c.frame:Destroy()
 			st.cards[id] = nil
+			Alerts.dismiss("live:" .. tostring(id))
 		end
 	end
 	-- (a phone: the column on the left has to stay clear of the touch controls, so the first
@@ -529,11 +518,6 @@ function LiveEvents.frame()
 			bb.Enabled = walking
 		end
 	end
-	if st.bannerUntil and now >= st.bannerUntil then
-		st.banner.Visible = false
-		st.bannerUntil = nil
-	end
-	st.banner.Visible = st.banner.Visible and walking
 	for i = #st.results, 1, -1 do
 		local r = st.results[i]
 		if now >= r.untilT then

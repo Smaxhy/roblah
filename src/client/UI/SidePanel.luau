@@ -1745,12 +1745,13 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 		end
 	end
 	if alive and #quick > 0 then
-		row.Size = UDim2.new(1, 0, 0, 96)
+		-- (the words wrap to two short lines in a button, never "ASK ABOUT THEIR P...")
+		row.Size = UDim2.new(1, 0, 0, 106)
 		local bar = new("Frame", {
 			Name = "Quick",
 			BackgroundTransparency = 1,
 			Position = UDim2.fromOffset(6, 64),
-			Size = UDim2.new(1, -12, 0, 26),
+			Size = UDim2.new(1, -12, 0, 36),
 			ZIndex = 4,
 			Parent = row,
 		}, { Kit.list(6, Enum.FillDirection.Horizontal) })
@@ -1764,12 +1765,12 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 				Text = string.upper(act.short or act.name),
 				FontFace = F.displayMed,
 				TextSize = 11,
-				TextTruncate = Enum.TextTruncate.AtEnd,
+				TextWrapped = true,
 				TextColor3 = C.accentHi,
 				LayoutOrder = i,
 				ZIndex = 5,
 				Parent = bar,
-			}, { Kit.corner(2), Kit.stroke(C.accentLo, 1, 0.3) })
+			}, { Kit.corner(2), Kit.stroke(C.accentLo, 1, 0.3), Kit.padding(2, 4, 2, 4) })
 			-- what it gives, in the numbers this life would really get
 			local gives = ""
 			if act.scene then
