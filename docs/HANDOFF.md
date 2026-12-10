@@ -86,6 +86,7 @@ ui_check  live_ui_check  lobby_check  abilities_check  enchant_check  weapons_ch
 guilds_check  events_check  cinematics_check  dungeon_build_check  dungeon_scale_check  city_scale_check
 raidmode_check  chapters_check  progression_check  party_check  plugin_check  lore_check 60
 kit_runtime_check  arcs_check  people_new_check  fates_check  variety_check
+birthplace_check  creator_spins_check  family_names_check  houses_check  surnames_check
 ```
 
 Each runs as `lune run tests/<name>`. `city_check` is for the old City pack and times out; it's not
@@ -268,7 +269,8 @@ fails to connect and nothing else changes. Its tools include `library_search` (f
 | The story of a life | the user: "improve the story". Every life is about **one of six questions** (courage, loyalty, worth, truth, home, a promise): asked in childhood, tested at the awakening or at not awakening, pressed in mid-career, answered late, each stage naming what you chose before. **Five acts by age** (childhood, the awakening years, the climb, the peak, the legacy); the director deals one of the act's arcs that fits the life: **25 branching arcs, 156 cards** (a rival who becomes a brother-in-arms or an enemy, a small guild's rise and the offer to sell it, a mentor's last raid, the only Hunter in town, a sibling who awakens when you don't, a top rank's call list, a Gate that took someone, and a nurse, a smith, a clerk, a reporter and a teacher who never awaken). Callbacks name the real earlier choice. The death record ends with an **epilogue**: the question and your answers, how each arc ended, who you grew close to and lost. 31 of the most-seen cards rewritten (`Rewrites.luau` gives the shared base cards this game's words). Small engine hooks only (`Sim` year and kill, `Report` death) | `Story.luau`, `Events/Arc_Kit.luau`, `Events/Arc_*.luau`, `Events/Spine_Cards.luau`, `FatesStory.luau`, `Rewrites.luau`, `tools/story_audit.luau`, `tests/arcs_check.luau` |
 | People | **213 original NPCs** (128, and 85 more: the user: "add even more characters, NPCs") with voices, a want and a flaw, and **77 personal stories**; the 85 new ones are 55 who never awakened, 30 Hunters, 10 children, 12 elders and 24 from abroad (an `abroad` city tag), each with a meeting card and a look of their own, 32 with a story whose last beat remembers an earlier choice; **12 people around you** (classmates, co-workers, neighbours, guildmates: three moments each, years apart); bonds; a party of up to four | `Roster.luau`, `Roster2.luau`, `RosterNew_A/B/C.luau`, `Events/Npc_Meet_New_*.luau`, `Events/Npc_Story_New_*.luau`, `Events/Ambient_People.luau`, `Engine/Party.luau`, `server/HunterParty.luau`, `tests/people_new_check.luau` |
 | Things to do each year | the DO tab has **486 activities** under 10 headings (School, Training, Hunter Life, Guild, Work, Friends & Helping, Family & Home, Hobbies, Out & About, Health): about 53 at age 12 and 84-94 a year as an adult (was 9 and 19). Club, school-council, university, academy, apprenticeship (Forge, Association clerk, guild intern), café, hobby, race, pet, volunteering, Hunter (mentor, charity raid, academy teacher, TV, sponsor) and later-life chains open cards (99 activity cards, weight 0) with perks (12 new), wearables, contacts and an **Everyday Life** Journal arc (23 quests); grandparents and 17 family events by age; 28 new interactions and 15 social scenes. `spec.activityCategories` -> `info.categories`; each activity's view entry carries `emblem` (by heading, `pack.activityEmblems`) besides its `act.*` icon; only `family = true` activities spend the people budget | `Games/BitLeveling/Activities*.luau`, `Events/Act_*.luau`, `Interactions.luau`, `JourneyQuests.luau`; `tests/activities_check.luau` |
-| Houses | family names in six tiers, each with a crest, words, perk and story; the Family Name spin | `Houses*.luau`, `server/Surnames.luau` |
+| Houses | family names in six tiers, each with a crest, words, perk and story; the Family Name spin. **By country**: every birth country has its own names with the same tiers, odds and pity; Korea keeps its full set, the other ten countries have 14-48 common names and one house in each tier above Common (50 houses, `Houses_World.luau`) | `Houses*.luau`, `Countries.luau`, `server/Surnames.luau` |
+| Where you're born | the user: "give player a location birth option with names that they can choose which country with appropriate surnames", "make family and skill rolls mandatory in character creation". **40 birth cities in 11 countries** (Korea 8 with Seoul's three districts, Japan 4, China 4, USA 4, India 3, UK 3, France 3, Germany 3, Russia 3, Canada 3, Brazil 2), each with Gate odds, guilds, a news tone and a short line. The creator's WHERE, FAMILY and TALENT steps; BE BORN stays locked until both spins are done; your family and the people around you have your country's names | `Countries.luau`, `Spec.luau` districts, `client/UI/BirthSteps.luau`, `QuickStart.luau` |
 | Classes | six classes, 72 skills, 12 magic schools, 329 live moves, 70 birth talents; five non-canon Monarch classes | `Skills.luau`, `MonarchSkills.luau`, `Hunter/Abilities.luau` |
 | Health and MP | MP replaces Willpower and Sanity everywhere | `tests/mana_check.luau` |
 | Weapons | 15 families per class (90), ★1-3 and Shiny, nine elements, enchants, the Forge (deterministic, no chance), a pricey economy | `Hunter/Weapons.luau`, `Enchants.luau`, `Forge.luau`, `server/HunterForge.luau`, `client/UI/ForgeUI.luau` |
@@ -604,6 +606,74 @@ the same as your normal life look", "I want outfits to become unlockable or buya
   raid leader coat's epaulettes are wide. Old tools still look for `FacePlate`
   (`tools/blender/dump_layout.luau`, `tools/avatar/r6_sheet.luau` face sheet); look_shot draws
   the faces now.
+
+### The birth steps: where you're born, the family name and the talent (mandatory spins)
+
+The user: "give player a location birth option with names that they can choose which country with
+appropriate surnames etc" and "make family and skill rolls mandatory in character creation".
+What's there:
+
+- **Countries and cities** (`Games/BitLeveling/Countries.luau`, `Spec.world.districts`). Eleven
+  countries in `Countries.order`: Korea, Japan, China, the USA, India, the UK, France, Germany,
+  Russia, Brazil, Canada. Each has a name, a short line, a flag (three stripes and maybe a disc,
+  `dot`), first names (`m`, `f`) and the family names of the people around you (`last`). 40
+  cities (27 new): Korea's eight (Seoul's Gangnam, Mapo and Guro, Incheon, Busan, Gwangju, Daegu,
+  Jeju), Tokyo, Osaka, Sapporo, Fukuoka, Beijing, Shanghai, Guangzhou, Chengdu, the California
+  coast, New York, Chicago, Houston, Mumbai, Delhi, Bengaluru, London, Manchester, Edinburgh,
+  Paris, Marseille, Lyon, Berlin, Munich, Hamburg, Moscow, St Petersburg, Vladivostok, Sao Paulo,
+  Rio de Janeiro, Toronto, Vancouver, Montreal. Each city has `country`, `city`, Gate odds, its own guilds
+  (`GuildList`), a news tone (`NewsLines`) and a short line. The canon timeline's `country` /
+  `abroad` handling covers every country: a canon event in another country reads as foreign news.
+- **The creator** (`client/UI/QuickStart.luau`; the three new steps are `client/UI/BirthSteps.luau`).
+  Steps: WHERE, FAMILY, LOOK, CLOTHES, GEAR, WHEN, CLASS, TALENT. On a phone the step bar scrolls
+  (fixed 70 px steps, an arrow hint). FAMILY and TALENT carry an amber dot until spun, then a tick.
+  - WHERE: a country grid (flag and name), then the country's cities as cards (name, line, Gate
+    odds, news tone, guilds). A city tap marks the card in place; a country tap slides its cities
+    into view on a phone. Changing country after a family spin says to spin again (the spin is
+    per country).
+  - FAMILY: a slot reel of the country's names (`familySpin`), landing in the tier's colour with
+    sounds (`spinWin`; `shimmer` for Old House and Hunter Family, `slam` for Storied and up; a
+    shake from Hunter Family up; a celebration for Storied and First Line). Then the house card (words, lore, perk) or the tier's flavour, and,
+    if the family already has a name in that country, "Which name do you carry?" (`familyPick`).
+    The button says what a spin costs: "Spin (N left)", "Free spin", or "No spins left".
+  - TALENT: a slot reel that lands on the talent this life was dealt (`talentSpin`, free), then
+    the usual talent card with the same rerolls as before (free rerolls a day, Rare+ for
+    Crystals, the odds). The card's buttons take two rows when narrow.
+  - BE BORN is locked (a lock, "Spin your family name" or "Spin your talent") until both spins
+    are done; pressing it then warns ("NOT YET") and opens the missing step. The footer chip
+    lists what's left.
+  - The first name box has RANDOM NAME: a first name from the picked country.
+- **Server** (`server/Surnames.luau`, `server/Progress.luau`, `server/init.luau` startLife):
+  - `familySpin { country }` uses one earned roll. With no rolls left, the first spin for that
+    country in this birth is free (`birthSpin.free`), so a new life is never blocked; a free spin
+    moves no pity count. A second spin with no rolls is refused.
+  - `familyPick { country, pick }`: the new name or the family's old one there.
+  - `talentSpin`: shows the dealt talent (`data.talentSpun`); rerolls are unchanged.
+  - `startLife { district, spins = true }` checks a real city, the family spin for its country
+    and the talent spin ("Spin your family name first.", `need`). The birth uses the spins up
+    (the next creator spins again) and sends `res.surnames` back. A crew start (`shared`) and an
+    old client (no `spins`) skip the checks; an old client gets a family name the old way.
+  - A WHERE pick wins over the Legacy birthplace perk (`Content.legacy.birthplace` runs only
+    when nothing was picked).
+- **Names by country** (`Engine/Sim` `namesOf`, `randomName(life, who)`, `Engine/Variety`):
+  your parents (a mother from `f`, a father from `m`), siblings and relatives carry your family
+  name and your country's first names; the people you meet where you live (Variety's locals,
+  acquaintances) get that country's names, and a life that moves meets the new country's names.
+  Foreign Hunters, the roster's named people and canon names are left as they are; no canon
+  character is ever family or a friend.
+- **The life view** (`Engine/View`): `district` has `country` and `city`; `born = { district,
+  country, picked }`. BirthReveal shows the city with its country and "YOU PICKED IT". Old saves
+  and lives without `bornDistrict` still load and build their view.
+- **Checks:** `birthplace_check` (every country and city, born where picked, canon news at home
+  and abroad), `creator_spins_check` (locked until both spins, rolls and the free spin, the
+  talent reroll rules, old clients and old lives), `family_names_check` (family and locals have
+  their country's names, foreign people keep theirs), `houses_check` section 4 (every country's
+  list). States `creator-where`, `creator-locked`, `creator-family`, `creator-talent-ready`,
+  `creator-talent` in `tools/ui/states.luau`; `States.spins(h)` does both spins for any driver
+  that presses BE BORN (look_flow, gui_snapshot and game_steps do it too).
+- **Only Studio shows:** the reel's sounds and timing, and the country tap's slide on a real
+  phone (the test rig can't place items in a list, so its picture scrolls there itself).
+- `Kit.chevron` drew "<" for "right"; it points the way it says now.
 
 ---
 

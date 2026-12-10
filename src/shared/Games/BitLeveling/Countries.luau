@@ -15,8 +15,8 @@
 	A country: { id, name, short, adj, flag = { {r,g,b} x3 }, flagDir = "h" | "v", dot?, line,
 	  first = { m = { ... }, f = { ... } }, last = { ... } }
 	  flag      three stripes in the country's colours (the WHERE cards draw them)
-  dot       a disc over them: { colors = { {r,g,b}, ... } (two: top and bottom halves), x, y,
-            size } (x, y: its centre, 0..1; size: a share of the flag's height)
+	  dot       a disc over them: { colors = { {r,g,b}, ... } (two: top and bottom halves), x, y,
+	            size } (x, y: its centre, 0..1; size: a share of the flag's height)
 	  line      a short line for the WHERE card (simple words: young players read it)
 	  first     first names (m and f: a mother and a father are named from their own list)
 	  last      family names of the people around you (your own family's comes from the spin)
