@@ -295,92 +295,30 @@ function TitleMenu.show(parent: Instance, env: any): any
 	local vignette = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 2 }, gui)
 	make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.45, 0.85), NumberSequenceKeypoint.new(1, 0.15) }), Rotation = 90 }, vignette)
 
-	-- the logo, a letter at a time. Each letter's box is as wide as its glyph and all of them
-	-- share one TextSize (the most the logo's box takes, across and down), with the same room
-	-- between every two letters: set like a word, not one letter per equal cell (where an I
-	-- floated in space and a wide N or G came out smaller than the rest)
+	-- the logo: one label for the whole word, revealed a letter at a time (MaxVisibleGraphemes).
+	-- (It was a label per letter, each as wide as its glyph: Roblox drops the text of a label too
+	-- narrow for it, so the thin letters, an I, an L, a T, went missing on some screens.)
 	local logo = make("Frame", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = if narrow then UDim2.fromScale(0.9, 0.09) else UDim2.fromScale(0.62, 0.14), BackgroundTransparency = 1, ZIndex = 10 }, gui)
 	local word = "BITLEVELING"
-	local LOGO_FONT = Enum.Font.GothamBlack
-	local LOGO_TRACK = 0.06 -- the room between two letters, in ems
-	-- each letter's advance, in ems (TextService at one size; a stand-in that doesn't tell an I
-	-- from an N, or none at all, falls back to the font's own proportions)
-	local GLYPH_EM = { B = 0.77, I = 0.35, T = 0.65, L = 0.62, E = 0.67, V = 0.79, N = 0.8, G = 0.77 }
-	local advance = {}
-	do
-		local measured, got, lo, hi = {}, 0, math.huge, 0
+	local wordLabel = make("TextLabel", { Name = "Word", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = word, Font = Enum.Font.GothamBlack, TextScaled = true, TextWrapped = false, TextColor3 = C.manaHi, TextStrokeColor3 = Color3.fromRGB(30, 70, 180), TextStrokeTransparency = 0.25, TextTransparency = 1, ZIndex = 10 }, logo)
+	local letters = { wordLabel }
+	pcall(function()
+		wordLabel.MaxVisibleGraphemes = 0
+	end)
+	task.delay(0.15, function()
+		tween(wordLabel, 0.5, { TextTransparency = 0 })
 		for i = 1, #word do
-			local ok, size = pcall(function()
-				return game:GetService("TextService"):GetTextSize(string.sub(word, i, i), 100, LOGO_FONT, Vector2.new(10000, 10000))
+			if not wordLabel.Parent then
+				return
+			end
+			pcall(function()
+				wordLabel.MaxVisibleGraphemes = i
 			end)
-			if ok and typeof(size) == "Vector2" and size.X > 0 then
-				measured[i] = size.X / 100
-				got += 1
-				lo, hi = math.min(lo, measured[i]), math.max(hi, measured[i])
-			end
+			task.wait(0.06)
 		end
-		local real = got == #word and hi > lo * 1.3
-		for i = 1, #word do
-			advance[i] = if real then measured[i] else (GLYPH_EM[string.sub(word, i, i)] or 0.7)
-		end
-	end
-	local letters = {}
-	for i = 1, #word do
-		local l = make("TextLabel", { AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.fromScale(1 / #word, 1), Position = UDim2.fromScale((i - 1) / #word, 0.5), BackgroundTransparency = 1, Text = string.sub(word, i, i), Font = LOGO_FONT, TextScaled = true, TextColor3 = C.manaHi, TextStrokeColor3 = Color3.fromRGB(30, 70, 180), TextStrokeTransparency = 0.25, TextTransparency = 1, ZIndex = 10 }, logo)
-		table.insert(letters, l)
-		task.delay(0.15 + i * 0.06, function()
-			tween(l, 0.4, { TextTransparency = 0 })
-		end)
-	end
-	-- (until the logo has a box, each letter fills an equal cell, as before)
-	-- laid out again whenever the logo's box changes size (it shrinks into the menu's corner)
-	local logoLaidFor = Vector2.new(-1, -1)
-	local function layoutLogo()
-		local okBox, box = pcall(function()
-			return logo.AbsoluteSize
-		end)
-		if not okBox or typeof(box) ~= "Vector2" or box.X < 1 or box.Y < 1 or box == logoLaidFor then
-			return
-		end
-		logoLaidFor = box
-		-- (AbsoluteSize is on screen, after any UIScale above; TextSize is before it)
-		local k = 1
 		pcall(function()
-			local a: Instance? = logo
-			while a and a:IsA("GuiObject") do
-				local u = a:FindFirstChildOfClass("UIScale")
-				if u then
-					k *= u.Scale
-				end
-				a = a.Parent
-			end
+			wordLabel.MaxVisibleGraphemes = -1
 		end)
-		if k <= 0 then
-			k = 1
-		end
-		local ems = LOGO_TRACK * (#word - 1)
-		for _, a in advance do
-			ems += a
-		end
-		local size = math.max(1, math.floor(math.min(box.Y, box.X / ems, 100 * k) / k))
-		local em = size * k -- (an em on screen)
-		local x = (box.X - ems * em) / 2
-		for i, l in letters do
-			l.TextScaled = false
-			l.TextSize = size
-			l.Position = UDim2.fromScale(x / box.X, 0.5)
-			l.Size = UDim2.fromScale(advance[i] * em / box.X, 1)
-			x += (advance[i] + LOGO_TRACK) * em
-		end
-	end
-	layoutLogo()
-	local logoConn
-	logoConn = RunService.RenderStepped:Connect(function()
-		if not logo.Parent then
-			logoConn:Disconnect()
-			return
-		end
-		layoutLogo()
 	end)
 	local tag = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, if narrow then 0.36 else 0.38), Size = if narrow then UDim2.fromScale(0.86, 0.022) else UDim2.fromScale(0.6, 0.035), BackgroundTransparency = 1, Text = "A HUNTER'S LIFE UNDER THE GATES", TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextScaled = true, TextTransparency = 1, ZIndex = 10 }, gui)
 	tween(tag, 1.2, { TextTransparency = 0.1 })
@@ -472,7 +410,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 			stroke(f, C.mana, 0.4, 1.4)
 			make("UIPadding", { PaddingTop = UDim.new(0, 12), PaddingLeft = UDim.new(0, 14), PaddingRight = UDim.new(0, 14), PaddingBottom = UDim.new(0, 14) }, f)
 			make("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, f)
-			local back = make("TextButton", { Name = "Back", LayoutOrder = -1, Size = UDim2.fromOffset(104, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, Text = "◀ BACK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 15 }, f)
+			local back = make("TextButton", { Name = "Back", LayoutOrder = -1, Size = UDim2.fromOffset(104, 44), BackgroundColor3 = C.panelHi, BackgroundTransparency = 0.1, Text = "BACK", TextColor3 = C.text, Font = Enum.Font.GothamBold, TextSize = 14, ZIndex = 15 }, f)
 			corner(back, 22)
 			stroke(back, C.mana, 0.5)
 			sounds(back, "open")
@@ -560,7 +498,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 				chosenMode = "together"
 				newLifePage()
 			end)
-			local go = bigButton(f, 30, "BEGIN ▶", C.mana, function()
+			local go = bigButton(f, 30, "BEGIN", C.mana, function()
 				sc.surge()
 				if chosenMode == "together" then
 					if on.together then
@@ -635,17 +573,21 @@ function TitleMenu.show(parent: Instance, env: any): any
 				end
 			end, true), "confirm")
 		end
-		tile(col, 2, "✦", "NEW LIFE", C.mana, newLifePage, not env.hasLife)
+		tile(col, 2, "+", "NEW LIFE", C.mana, newLifePage, not env.hasLife)
 		-- then three tiles side by side: an icon and a word each
 		local trio = make("Frame", { Name = "Trio", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, if narrow then 96 else 104), BackgroundTransparency = 1, ZIndex = 12 }, col)
-		make("UIGridLayout", { CellSize = UDim2.new(1 / 3, -7, 1, 0), CellPadding = UDim2.fromOffset(10, 0), SortOrder = Enum.SortOrder.LayoutOrder }, trio)
+		-- (the city is walked in a life: CITY is there once a life has started, not before)
+		local cells = if env.hasLife then 3 else 2
+		make("UIGridLayout", { CellSize = UDim2.new(1 / cells, if cells == 3 then -7 else -5, 1, 0), CellPadding = UDim2.fromOffset(10, 0), SortOrder = Enum.SortOrder.LayoutOrder }, trio)
 		tile(trio, 1, "◆", "CHARACTER", C.manaHi, characterPage)
 		tile(trio, 2, "★", "SPINS", C.gold, spinsPage)
-		sounds(tile(trio, 3, "⚔", "CITY", Color3.fromRGB(150, 230, 170), function()
-			if on.walk then
-				on.walk()
-			end
-		end), "confirm")
+		if env.hasLife then
+			sounds(tile(trio, 3, "⚔", "CITY", Color3.fromRGB(150, 230, 170), function()
+				if on.walk then
+					on.walk()
+				end
+			end), "confirm")
+		end
 		if env.hasLife then
 			-- (with a life to go back to, NEW LIFE is a tile like the rest: one lit button)
 			local nl = col:FindFirstChild("Tile_NEWLIFE")
@@ -732,6 +674,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 	if env.direct then
 		for _, l in letters do
 			l.TextTransparency = 0
+			pcall(function()
+				l.MaxVisibleGraphemes = -1
+			end)
 		end
 		handle.menu()
 	end

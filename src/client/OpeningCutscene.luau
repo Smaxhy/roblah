@@ -590,6 +590,29 @@ function OpeningCutscene.play()
 		return WorldSfx.gate("hum", skyC, { rank = 6, near = 160, far = 1000, volume = 1.4 })
 	end)
 	local streetHum, sirens, crowdLoop, march = nil, {}, nil, nil
+	-- (music) the opening's own track under everything (Config.music.places.opening), from the
+	-- first frame; it fades out with the opening, and the title screen's own track takes over
+	local music: Sound? = nil
+	pcall(function()
+		local okC, Cfg = pcall(require, shared:WaitForChild("Config", 5))
+		local m = if okC and type(Cfg) == "table" then Cfg.music else nil
+		if type(m) ~= "table" or m.enabled == false then
+			return
+		end
+		local list = m.moods and m.moods[(m.places and m.places.opening) or "hero"]
+		if type(list) ~= "table" or #list == 0 then
+			return
+		end
+		local s = Instance.new("Sound")
+		s.Name = "OpeningMusic"
+		s.SoundId = "rbxassetid://" .. tostring(list[math.random(1, #list)])
+		s.Volume = 0
+		s.Looped = true
+		s.Parent = game:GetService("SoundService")
+		s:Play()
+		tween(s, 2.5, { Volume = (m.volume or 0.35) * 1.4 })
+		music = s
+	end)
 
 	-- the party, in their class presets, standing out of shot until they walk up
 	local party = {}
@@ -791,7 +814,9 @@ function OpeningCutscene.play()
 		for i, l in letters do
 			letterX[i] = (x + advance[i] * em / 2) / box.X
 			l.TextSize = size
-			l.Size = UDim2.fromScale(advance[i] * em / box.X, 1)
+			-- (each box is wider than its letter, centred on it: Roblox drops a label's text when the
+			-- box is too narrow for the glyph, and a T or a V reaches past its own advance)
+			l.Size = UDim2.fromScale((advance[i] + 0.9) * em / box.X, 1)
 			l.Position = UDim2.fromScale(letterX[i], l.Position.Y.Scale)
 			x += (advance[i] + TITLE_TRACK) * em
 		end
@@ -1506,6 +1531,13 @@ function OpeningCutscene.play()
 	-- (sound) every loop the opening started fades out with it (skipped or not)
 	for _, h in loops do
 		pcall(h.stop, h, 0.6)
+	end
+	if music then
+		local m = music
+		tween(m, 1.4, { Volume = 0 })
+		task.delay(1.5, function()
+			m:Destroy()
+		end)
 	end
 	for _, l in letters do
 		tween(l, 0.4, { TextTransparency = 1 })

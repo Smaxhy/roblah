@@ -672,6 +672,8 @@ function App.start()
 		return p
 	end
 	local function sizeMenu(): (boolean, number)
+		menuHolder.AnchorPoint = Vector2.new(0.5, 0)
+		menuHolder.Position = UDim2.fromScale(0.5, 0)
 		local gui = menuGui()
 		local abs = if gui then gui.AbsoluteSize else Vector2.zero
 		if abs.X <= 0 or abs.Y <= 0 then
@@ -2490,7 +2492,22 @@ function App.start()
 				return
 			end
 			local sc = Layout.scaleFor(abs)
-			menuHolder.Size = UDim2.new(0, math.max(320, math.floor(abs.X / sc)), 1, 0)
+			-- the whole screen, edge to edge, wherever the main column sits: under Roblox's top bar
+			-- too (this layer keeps the inset), and centred on the screen, not on the column
+			local inset = 0
+			pcall(function()
+				if not gui.IgnoreGuiInset then
+					inset = GuiService:GetGuiInset().Y
+				end
+			end)
+			local off = Vector2.zero
+			pcall(function()
+				local centre = mainColumn.AbsolutePosition - gui.AbsolutePosition + mainColumn.AbsoluteSize / 2
+				off = (Vector2.new(abs.X / 2, (abs.Y - inset) / 2) - centre) / sc
+			end)
+			menuHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+			menuHolder.Position = UDim2.new(0.5, math.floor(off.X + 0.5), 0.5, math.floor(off.Y + 0.5))
+			menuHolder.Size = UDim2.fromOffset(math.max(320, math.ceil(abs.X / sc) + 2), math.ceil((abs.Y + inset) / sc) + 2)
 		end
 		sizeTitle()
 		do
@@ -2498,6 +2515,11 @@ function App.start()
 			if gui and not titleSized then
 				titleSized = true
 				gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+					if title then
+						sizeTitle()
+					end
+				end)
+				mainColumn:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
 					if title then
 						sizeTitle()
 					end

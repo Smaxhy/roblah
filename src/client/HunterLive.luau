@@ -138,7 +138,9 @@ function HunterLive.start(opts: any?)
 
 	-- ── the GUI: a dock on the left, the walk HUD, toasts ──
 	local gui = make("ScreenGui", { Name = "HunterLiveGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 40, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, playerGui)
-	local dock = make("Frame", { Name = "Dock", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(118, 200), BackgroundTransparency = 1 }, gui)
+	local dock = make("Frame", { Name = "Dock", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(118, 200), BackgroundTransparency = 1, Visible = false }, gui)
+	-- (the dock is for walking the city: the title, the menus and the life screens have their own
+	-- buttons, so it stays away until you step out, and goes again when you step back in)
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, dock)
 	local function dockButton(text: string, order: number, color: Color3, onClick: () -> ()): TextButton
 		local b = make("TextButton", {
@@ -2191,6 +2193,7 @@ function HunterLive.start(opts: any?)
 			return
 		end
 		HunterLive.walking = on
+		dock.Visible = on
 		relayout()
 		hud:setVisible(on)
 		if not on then
@@ -2516,7 +2519,8 @@ function HunterLive.start(opts: any?)
 	-- admins (and anyone testing in Studio) can open a Gate on demand
 	task.spawn(function()
 		local res = call("adminState")
-		if res and res.ok then
+		-- (test buttons only in Studio: the plugin's PLAY TEST list does the same in a live game)
+		if res and res.ok and RunService:IsStudio() then
 			local rank = 3
 			dockButton("TEST GATE", 10, C.crimsonHi, function()
 				local r = call("hwAdminSpawn", { rank = rank })

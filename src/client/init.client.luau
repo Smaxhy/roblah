@@ -6,6 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local shared = ReplicatedStorage:WaitForChild("LifeSim")
 local okCfg, Config = pcall(require, shared:WaitForChild("Config"))
 local live = okCfg and type(Config) == "table" and type(Config.hunterLive) == "table" and Config.hunterLive.enabled ~= false
+-- (BitLeveling) one soft glow, whoever turns bloom on, and neon that doesn't blind (client/LightGuard)
+pcall(function()
+	require(script:WaitForChild("LightGuard")).start()
+end)
 -- (BitLeveling) sound, before anything shows: the effects mix and its sources (Config.sfx), every
 -- button's click and hover (UiSounds watches PlayerGui), and the 3D world's library (WorldSfx).
 -- The app's own Sfx.start later is a no-op; a missing sound just stays quiet.

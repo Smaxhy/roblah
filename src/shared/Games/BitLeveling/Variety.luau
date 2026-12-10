@@ -66,8 +66,8 @@ local DEAL_SEEN = { 0.01, 0.05, 0.2 } -- a beginning, a twist, a goal: how much 
 local RETELL_SEEN = { 0.01, 0.03, 0.08 } -- a telling of an activity scene met 1, 2, 3 lives ago
 local NEVER_SEEN = 1.6
 -- the Gate Years each age is born in (wider than the calendar's own jitter)
-local ERA_BANDS = { before = { -30, -20 }, first_gen = { -17, -10 }, under = { 0, 5 } }
-local ERA_SHORT = { before = "Before the Gates", first_gen = "First Generation", under = "Under the Gates" }
+local ERA_BANDS = { before = { -30, -20 }, first_gen = { -15, -10 }, gate_year = { -1, 2 }, under = { 6, 12 }, second_wave = { 16, 22 } }
+local ERA_SHORT = { before = "Before the Gates", first_gen = "First Generation", gate_year = "Year of the Gates", under = "Under the Gates", second_wave = "Second Wave" }
 local SLOTS = { "gates", "place", "guilds", "society", "mana", "weather" }
 local GUILD_LEAN = { 0.5, 0.75, 1, 1.3, 1.7 }
 
@@ -479,6 +479,11 @@ function Variety.install(pack: any): any
 			end
 		end
 		local eraId = opts.birthEra
+		-- (a player who picked when to be born is born then, to the year: the bands below spread
+		-- only the lives the world places)
+		if type(eraId) == "string" and ERA_BANDS[eraId] then
+			return
+		end
 		if not (type(eraId) == "string" and ERA_BANDS[eraId]) then
 			local list = {}
 			for _, e in (pack.calendar and pack.calendar.eras) or {} do

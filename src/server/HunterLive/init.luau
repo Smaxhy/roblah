@@ -3202,6 +3202,11 @@ function HunterLive.install(S)
 	function handlers.hwWalk(player, session, payload)
 		local on = type(payload) == "table" and payload.on == true
 		if on then
+			-- (the city is walked in a life: none started yet, or it's over, and it stays closed)
+			local life = lifeOf(session)
+			if not (life and life.alive) then
+				return { ok = false, error = "Start a life first. The city opens once you're born." }
+			end
 			spawnCharacter(player, session)
 			event:FireClient(player, { walk = true })
 		else

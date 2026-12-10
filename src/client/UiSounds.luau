@@ -83,7 +83,7 @@ local CUES: { [string]: any } = {
 	notify = { layers = { L("ui_notify", 0.32, 1, { len = 1.8, fade = 0.5 }) } },
 	notifyLow = { layers = { L("ui_notifyLow", 0.3, 1, { len = 2, fade = 0.6 }) } },
 	rankUp = { layers = {
-		L("ui_aura", 0.38, 1),
+		L("ui_aura", 0.38, 1, { len = 1.2, fade = 0.35 }),
 		L("mg_powerup", 0.22, 1, { delay = 0.05 }),
 		L("mg_deepboom", 0.18, 1.2, { len = 1.2, fade = 0.6 }),
 		L("ho_tree", 0.18, 1.1, { delay = 0.3, len = 2.2, fade = 1 }),
@@ -148,7 +148,7 @@ local CUES: { [string]: any } = {
 		L("ui_tick", 0.15, 1.2, { rep = 5, gap = 0.05, pitchStep = 1.04, repFall = 0.95 }),
 	} },
 	intro = { layers = { L("mg_deepboom", 0.4, 0.95, { len = 2.4, fade = 1.2 }), L("he_fall", 0.15, 0.8, { delay = 0.15, len = 2, fade = 1 }) } },
-	resonance = { layers = { L("ui_aura", 0.34, { 0.9, 0.95 }), L("ho_chimes1", 0.14, 0.9, { delay = 0.05 }) } },
+	resonance = { layers = { L("ui_aura", 0.34, { 0.9, 0.95 }, { len = 1.1, fade = 0.35 }), L("ho_chimes1", 0.14, 0.9, { delay = 0.05, len = 1.2, fade = 0.3 }) } }, -- (cut short: the aura runs on, and a few picks in a row piled up)
 	bossStart = { layers = {
 		L("ct_gong", 0.34, 0.8, { len = 4, fade = 2 }),
 		L("mg_deepboom", 0.42, 0.8, { len = 2.5, fade = 1.2 }),

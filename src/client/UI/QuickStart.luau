@@ -899,6 +899,11 @@ function QuickStart.new(ctx, parent: Instance)
 		local affinities = (ctx.info and ctx.info.affinities) or {}
 		local st = ctx.state.talent
 		local picked = table.clone((st and st.affinities) or {})
+		if Theme.isHunter() then
+			while #picked > 1 do
+				table.remove(picked)
+			end
+		end
 		local order = 0
 		if ctx.info and ctx.info.affinityPick == false then
 			affinities = {}
@@ -916,7 +921,7 @@ function QuickStart.new(ctx, parent: Instance)
 		end
 		if #affinities > 0 then
 			order += 1
-			heading(if Theme.isHunter() then string.format("Pick two %s", (ctx.info and ctx.info.affinityWord) or "classes") else string.format("Lean toward two %s · their talents %dx as likely", (ctx.info and ctx.info.affinityWord) or "sins", (st and st.affinityWeight) or 3), order)
+			heading(if Theme.isHunter() then "Pick your class" else string.format("Lean toward two %s · their talents %dx as likely", (ctx.info and ctx.info.affinityWord) or "sins", (st and st.affinityWeight) or 3), order)
 			order += 1
 			-- (Hunter style) the classes as cards: their mark, their role, their main stat, a line
 			-- about them; one to a row on a phone so the words have room
@@ -1039,9 +1044,8 @@ function QuickStart.new(ctx, parent: Instance)
 							table.remove(picked, at)
 							sfx("click")
 						else
-							if #picked >= 2 then
-								table.remove(picked, 1)
-							end
+							-- (one class: a new pick replaces the old one)
+							table.clear(picked)
 							table.insert(picked, a.id)
 							sfx("resonance")
 						end

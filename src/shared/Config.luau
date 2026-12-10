@@ -447,13 +447,16 @@ return {
 			-- quieter tracks for the lore panel, the menus and slow years. Paste ids you're
 			-- allowed to use (the Creator Store's music library is free for Roblox games).
 			relaxing = { 1837106380, 1837072359, 1837064422, 1837085693, 1837072312 }, -- Gymnopedie, Moonlight Sonata, Revelation, Ascendant, Flower Duet
+			-- (BitLeveling) the title screen: big and bright, not the piano of the creator
+			title = { 9041839737, 9041844265, 1837060654, 9042612250 }, -- Transcendance, Whirlpool, The Last Fall, Restored
 		},
 		-- which mood plays where (the client picks the first that applies)
 		-- Quick checks, the lore panel and celebrations don't change the music any more.
 		places = {
+			opening = "hero", -- (BitLeveling) the opening cinematic: Last Charge, Releasing the Beast, Gatekeeper
 			intro = "vocal",
 			introNight = "scary", -- the join cinematic at 3:13
-			menu = "semi",
+			menu = "title",
 			creator = "semi",
 			duel = "battle",
 			fight = "battle",
