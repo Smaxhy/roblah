@@ -81,6 +81,18 @@ Theme.sizes = {
 	pad = 12,
 }
 
+-- ONE SPACING SCALE (the user: "guis also have bad spacings"). Every padding, gap and margin on
+-- the life screen, its hub, the DO tab, the tour and the alerts is one of these:
+--   xs 4   inside a chip, between an icon and its word
+--   s  8   between rows of a list, between chips
+--   m  12  the inner padding of every card, sheet and panel
+--   l  16  between sections; a panel's margin from the screen's edge
+--   xl 24  between big blocks
+--   xxl 32 around a lone message
+Theme.space = { xs = 4, s = 8, m = 12, l = 16, xl = 24, xxl = 32 }
+-- the height of every button in a row (a row's buttons are always the same height)
+Theme.buttonH = { small = 36, normal = 44, big = 56, year = 72 }
+
 function Theme.rgb(t): Color3
 	if typeof(t) == "Color3" then
 		return t
