@@ -207,6 +207,8 @@ function Server.start()
 		noSanity = Content.noSanity == true or nil,
 		-- (a game whose places are built from parts, never drawn as flat pictures)
 		noFlatArt = Content.noFlatArt == true or nil,
+		-- (a game's own scene kit: its card banners and fight cutscenes, client/UI/Stage.useKit)
+		sceneKit = if type(Content.sceneKit) == "string" then Content.sceneKit else nil,
 		-- (fights in plain numbers, no coins: Engine/Battle's raid mode)
 		plainFights = (Content.raid ~= nil and Content.raid.auto == true) or nil,
 	}

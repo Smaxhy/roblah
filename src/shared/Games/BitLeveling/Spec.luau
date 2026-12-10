@@ -758,6 +758,29 @@ local spec = {
 	-- own tops, bottoms and shoes.
 	cityLooks = false,
 
+	-- where a card with no `art` of its own is, by its words (checked in this order, before the
+	-- places' own words): each is a place client/UI/HunterScenes builds for the card's banner
+	artWords = {
+		{ "cordon", "gate_street" }, { "police line", "gate_street" },
+		{ "academy", "hunter_school" }, { "classroom", "school" }, { "class trip", "school" }, { "homework", "school" },
+		{ "nursery", "school" }, { "kindergarten", "school" }, { "school", "school" }, { "teacher", "school" },
+		{ "hospital", "clinic" }, { "ward", "clinic" }, { "nurse", "clinic" }, { "infirmary", "clinic" }, { "healer", "clinic" },
+		{ "kitchen", "home" }, { "living room", "home" }, { "bedroom", "home" }, { "your room", "home" }, { "dinner table", "home" },
+		{ "upstairs", "home" }, { "your pet", "home" }, { "pet", "home" }, { "grandmother", "home" }, { "grandfather", "home" },
+		{ "studio", "studio" }, { "broadcast", "studio" }, { "on air", "studio" }, { "camera crew", "studio" }, { "talk show", "studio" },
+		{ "cafe", "cafe" }, { "café", "cafe" }, { "coffee", "cafe" }, { "bakery", "cafe" }, { "tea shop", "cafe" },
+		{ "gym", "gym" }, { "dojo", "gym" }, { "sparring", "gym" }, { "training hall", "gym" },
+		{ "concert", "theater" }, { "rehearsal", "theater" }, { "audition", "theater" }, { "auditions", "theater" }, { "on stage", "theater" },
+		{ "gig", "theater" }, { "recital", "theater" },
+		{ "park", "park" }, { "playground", "park" }, { "swings", "park" }, { "picnic", "park" },
+		{ "supermarket", "market" }, { "the mall", "market" }, { "market", "market" },
+		{ "bus stop", "bus" }, { "bus", "bus" }, { "subway", "hunter_subway" }, { "metro", "hunter_subway" }, { "train station", "train" },
+		{ "rooftop", "rooftop" }, { "river", "hunter_riverside" }, { "harbour", "hunter_riverside" }, { "harbor", "hunter_riverside" },
+		{ "port", "hunter_riverside" }, { "mountain", "outskirts" }, { "ridge", "outskirts" }, { "farm", "outskirts" },
+		{ "village", "outskirts" }, { "countryside", "outskirts" }, { "library", "library" }, { "bookshop", "library" },
+		{ "restaurant", "diner" }, { "canteen", "diner" }, { "noodles", "diner" },
+	},
+
 	-- the 3D sets fights and cutscenes happen in (client/UI/Stage.luau). Fights with monsters
 	-- (fights = "nest") are dealt among these; a scuffle in the street is dealt among the
 	-- everyday places (Places.luau, appended at the end of this file: fights = "street").
@@ -844,7 +867,8 @@ local spec = {
 				{ "ball", -16, 1, -12, 3, { 80, 84, 96 }, "slate" },
 				{ "ball", 16, 1, -13, 3.5, { 80, 84, 96 }, "slate" },
 			},
-			words = { "red gate", "snow", "ice" },
+			-- (only a Red Gate: a card about snow in the street is the street, snowed under)
+			words = { "red gate" },
 			fights = "nest",
 		},
 	},
@@ -989,6 +1013,9 @@ local spec = {
 		storyDungeons = StoryDungeons,
 		-- no flat pictures: a card's place is built from parts (client/UI/Stage.diorama)
 		noFlatArt = true,
+		-- this world's own card scenes and fight sets (client/UI/HunterScenes, HunterCuts): a
+		-- snowy street, a classroom, a Gate behind police tape, a dungeon room...
+		sceneKit = "hunter",
 		-- the Association's practice Gates: safe story Gates (server/HunterLive/Dungeon)
 		practiceGates = require(script.Parent:WaitForChild("PracticeGates")),
 		-- class skills and birth talents (Skills.luau): talents lean to Hunter classes

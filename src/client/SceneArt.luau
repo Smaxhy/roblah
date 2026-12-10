@@ -238,7 +238,7 @@ local function build(ctx: Ctx, ops, parent: Instance, uw: number, uh: number)
 	end
 end
 
-function SceneArt.draw(parent: Instance, scene: string, seed: number?, opts: { fade: Color3? }?): Frame
+function SceneArt.draw(parent: Instance, scene: string, seed: number?, opts: { fade: Color3?, card: any?, env: any? }?): Frame
 	-- (a game that builds its places from parts, not pictures: client/UI/Stage.diorama, set by App.
 	-- In such a game a place that won't build is left dark: never a picture.)
 	if SceneArt.diorama then

@@ -481,9 +481,19 @@ function Base.build(spec: any, folder: Instance?): any
 			end
 		end
 	end
+	-- (a game's own words for where a card is: { word, scene }, checked before the places' words)
+	local gameWords = {}
+	for _, w in spec.artWords or {} do
+		if type(w) == "table" and type(w[1]) == "string" and type(w[2]) == "string" then
+			table.insert(gameWords, { string.lower(w[1]), w[2] })
+			if not table.find(pack.scenes, w[2]) then
+				table.insert(pack.scenes, w[2])
+			end
+		end
+	end
 	for _, e in events do
 		if type(e) == "table" and e.art == nil then
-			e.art = Base.artFor(e, placeWords)
+			e.art = Base.artFor(e, placeWords, gameWords)
 		end
 	end
 
@@ -542,11 +552,17 @@ local ART_WORDS = {
 	{ "castle", "hall" }, { "hall", "hall" }, { "temple", "hall" }, { "kitchen", "home" }, { "home", "home" },
 	{ "bedroom", "home" }, { "cart", "bus" }, { "carriage", "bus" }, { "inn", "diner" }, { "diner", "diner" },
 }
-function Base.artFor(e: any, placeWords: any?): string
+function Base.artFor(e: any, placeWords: any?, gameWords: any?): string
 	local function plain(t: any): string
 		return if type(t) == "table" then tostring(t[1] or "") else tostring(t or "")
 	end
 	local hay = string.lower(plain(e.title) .. " " .. plain(e.text))
+	-- (a game's own words for its places come first: spec.artWords, in order)
+	for _, w in gameWords or {} do
+		if string.find(hay, "%f[%w]" .. w[1] .. "%f[%W]") then
+			return w[2]
+		end
+	end
 	for _, w in placeWords or {} do
 		if string.find(hay, "%f[%w]" .. w[1] .. "%f[%W]") then
 			return w[2]

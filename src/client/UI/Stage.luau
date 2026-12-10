@@ -826,7 +826,7 @@ local function newActor(ctx, world: Instance, who)
 	self.name = who.name
 	self.creature = who.creature ~= nil
 	if who.appearance and not who.dummy and not who.creature and RigView.on() then
-		local ok, rig, rinfo = pcall(RigView.model, who.appearance)
+		local ok, rig, rinfo = pcall(RigView.model, who.appearance, if who.portrait then { portrait = true } else nil)
 		if ok and rig then
 			rig.Name = who.name or "Actor"
 			self.model = rig
@@ -933,8 +933,194 @@ end
 -- into a ViewportFrame, the player's own figure stands in it when there is one, and the camera
 -- drifts slowly across it unless effects are off. Returns the ViewportFrame (named "SceneArt",
 -- like the picture it replaces).
+-- (BitLeveling) A GAME'S OWN SCENE KIT: its card banners and fight sets built by its own module
+-- (client/UI/HunterScenes.luau, set by App from info.sceneKit). A card's place is built as a real
+-- place (a street of shops, a classroom, a Gate behind police tape), at the card's hour and
+-- season, with you in it in the pose the place gives you.
+Stage.scenes = nil
+function Stage.useKit(kit: string?)
+	if kit == "hunter" then
+		local ok, mod = pcall(function()
+			return require(script.Parent:WaitForChild("HunterScenes"))
+		end)
+		Stage.scenes = if ok then mod else nil
+		if not ok then
+			warn("[Stage] the hunter scenes didn't load: " .. tostring(mod))
+		end
+	else
+		Stage.scenes = nil
+	end
+end
+-- (a scene kit draws every place itself: none goes through the flat pictures' aliases)
+function Stage.ownsScene(scene: string?): boolean
+	return Stage.scenes ~= nil and type(scene) == "string"
+end
+
+-- the hand of a figure on the stage (the bottom of its right arm), and which way it faces
+local function handOf(actor: any): (Vector3?, Vector3)
+	local facing = Vector3.new(-math.sin(actor.yaw), 0, -math.cos(actor.yaw))
+	local arm = actor.model and actor.model:FindFirstChild("Right Arm")
+	if arm and arm:IsA("BasePart") then
+		return (arm.CFrame * CFrame.new(0, -arm.Size.Y / 2, 0)).Position, facing
+	end
+	return nil, facing
+end
+Stage.handOf = handOf
+
+-- what a pose puts in your hands: a snow shovel, an umbrella, a book
+local function holdProp(world: Instance, actor: any, pose: string)
+	local hand, facing = handOf(actor)
+	if not hand then
+		return
+	end
+	local function part(size: Vector3, cf: CFrame, color: Color3, mat: Enum.Material?): Part
+		local p = makePart({ size = { size.X, size.Y, size.Z }, pos = { 0, 0, 0 }, color = color, material = "plastic" })
+		p.CFrame = cf
+		if mat then
+			p.Material = mat
+		end
+		p.Parent = world
+		return p
+	end
+	local function rod(a: Vector3, b: Vector3, thick: number, color: Color3)
+		return part(Vector3.new(thick, thick, (b - a).Magnitude), CFrame.lookAt((a + b) / 2, b), color, Enum.Material.Wood)
+	end
+	if pose == "shovel" then
+		-- (the blade out to one side of you, so the banner sees it and not just its handle)
+		local side = Vector3.new(-facing.Z, 0, facing.X)
+		local blade = Vector3.new(hand.X, 0.3, hand.Z) + facing * 1.0 - side * 2.0
+		local grip = hand + Vector3.new(0, 0.7, 0) - facing * 0.5
+		rod(grip, blade + Vector3.new(0, 0.35, 0), 0.3, Color3.fromRGB(150, 110, 70))
+		rod(grip - side * 0.45, grip + side * 0.45, 0.26, Color3.fromRGB(30, 30, 34))
+		local face = CFrame.lookAt(blade, blade + facing) * CFrame.Angles(math.rad(-10), 0, 0)
+		part(Vector3.new(2.8, 0.16, 2.2), face, Color3.fromRGB(30, 110, 220))
+		part(Vector3.new(2.8, 0.7, 0.16), face * CFrame.new(0, 0.32, 1.05), Color3.fromRGB(24, 90, 190))
+		part(Vector3.new(2.2, 0.5, 1.4), face * CFrame.new(0, 0.34, -0.1), Color3.fromRGB(240, 244, 250), Enum.Material.Snow)
+	elseif pose == "umbrella" then
+		local head = actor:headPos()
+		local top = Vector3.new(head.X, head.Y + 1.9, head.Z) + facing * 0.3
+		rod(hand, top, 0.14, Color3.fromRGB(40, 40, 44))
+		local canopy = part(Vector3.new(4.8, 1.3, 4.8), CFrame.new(top), Color3.fromRGB(36, 54, 110), Enum.Material.Fabric)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = canopy
+		part(Vector3.new(0.3, 0.5, 0.3), CFrame.new(top + Vector3.new(0, 0.9, 0)), Color3.fromRGB(40, 40, 44))
+	elseif pose == "read" then
+		part(Vector3.new(1.6, 1.1, 0.2), CFrame.lookAt(hand + facing * 0.3 + Vector3.new(0, 0.5, 0), hand + facing * 2 + Vector3.new(0, 2.5, 0)), Color3.fromRGB(176, 60, 52))
+	end
+end
+
+-- you in a pose: arms and legs set, sitting where there's a seat
+local function posePlayer(actor: any, pose: string?, meta: any)
+	local a = actor.angles
+	if pose == "walk" then
+		a.legL, a.legR, a.armL, a.armR = 0.5, -0.5, -0.42, 0.42
+	elseif pose == "guard" then
+		a.armR, a.armL = 1.25, 0.85
+		a.legL, a.legR = 0.25, -0.2
+	elseif pose == "ready" then
+		a.armR, a.armL = 0.55, -0.1
+	elseif pose == "present" then
+		a.armR, a.armL = 1.5, 0.15
+	elseif pose == "shovel" then
+		a.armR, a.armL = 0.95, 0.85
+		a.legL, a.legR = 0.3, -0.25
+		actor.lean = -0.22
+	elseif pose == "umbrella" then
+		a.armR = 1.35
+	elseif pose == "sit" or pose == "read" then
+		actor.sit = 1
+		a.legL, a.legR = 1.45, 1.45
+		a.armL = if pose == "read" then 1.05 else 0.45
+		a.armR = a.armL
+		local hipY = actor.hipY or 2
+		actor.y = (meta.seat or 1.6) - hipY * 0.38
+	end
+	actor:place()
+end
+Stage.posePlayer = posePlayer
+
+local function hunterDiorama(ctx: any, parent: Instance, scene: string?, seed: number?, opts: any?): ViewportFrame?
+	local Scenes = Stage.scenes
+	local life = ctx and ctx.state and ctx.state.life
+	local env = Scenes.envFor(scene, opts and opts.card, life, opts and opts.env)
+	local z = (parent :: any).ZIndex or 1
+	-- the sky behind it all (a gradient; the 3D in front of it is see-through where it's empty)
+	local sky = new("Frame", { Name = "SceneSky", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, ZIndex = z, Parent = parent })
+	local grad = new("UIGradient", { Rotation = 90, Parent = sky })
+	local vf = new("ViewportFrame", {
+		Name = "SceneArt",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BackgroundColor3 = Color3.fromRGB(10, 12, 18),
+		BorderSizePixel = 0,
+		ZIndex = z,
+	})
+	local world = Instance.new("WorldModel")
+	world.Parent = vf
+	local ok, meta = pcall(Scenes.build, world, scene, env, seed)
+	if not ok or type(meta) ~= "table" then
+		vf:Destroy()
+		sky:Destroy()
+		error("the scene " .. tostring(scene) .. " did not build: " .. tostring(meta))
+	end
+	grad.Color = ColorSequence.new(rgb(meta.sky[1]), rgb(meta.sky[2]))
+	vf.Ambient = rgb(meta.light.ambient, Color3.fromRGB(150, 150, 160))
+	vf.LightColor = rgb(meta.light.color, Color3.fromRGB(255, 246, 232))
+	local dir = meta.light.dir or { -0.5, -1, -0.3 }
+	vf.LightDirection = Vector3.new(dir[1], dir[2], dir[3])
+	vf:SetAttribute("Scene", tostring(scene or "street"))
+	vf:SetAttribute("Diorama", tostring(meta.set))
+	vf:SetAttribute("Time", tostring(env.time))
+	vf:SetAttribute("Season", tostring(env.season))
+	vf:SetAttribute("Weather", tostring(env.weather))
+	vf:SetAttribute("Parts", meta.parts)
+	vf:SetAttribute("BuildMs", math.floor((meta.firstMs or meta.ms or 0) * 10 + 0.5) / 10)
+	-- you, in the place's pose (a shovel or an umbrella only out in the street)
+	local at = meta.at or { -2.4, 0.8 }
+	local pose = env.pose or meta.pose or "stand"
+	if (pose == "shovel" or pose == "umbrella") and meta.kind ~= "city" then
+		pose = meta.pose or "stand"
+	end
+	vf:SetAttribute("Pose", pose)
+	if life and life.appearance and not (opts and opts.empty) then
+		pcall(function()
+			local you = newActor(ctx, world, { appearance = life.appearance, name = "", x = at[1], z = at[2], portrait = meta.weapon ~= true })
+			if you then
+				you.y = meta.y or 0
+				you.yaw = FACE.camera + (meta.yaw or 0)
+				posePlayer(you, pose, meta)
+				holdProp(world, you, pose)
+			end
+		end)
+	end
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 34
+	local c = meta.cam
+	-- (level with your chest, close enough that you fill most of the banner's height; the
+	-- place's upper floors and its sky over you)
+	local y0 = meta.y or 0
+	local eye = if c then Vector3.new(c.eye[1], c.eye[2], c.eye[3]) else Vector3.new(at[1] * 0.4 + 1.3, y0 + 3.6, at[2] + 12)
+	local look = if c then Vector3.new(c.at[1], c.at[2], c.at[3]) else Vector3.new(at[1] * 0.5, y0 + 3.25, at[2] - 1)
+	cam.CFrame = CFrame.lookAt(eye, look)
+	cam.Parent = vf
+	vf.CurrentCamera = cam
+	if Kit.effects then
+		pcall(function()
+			local TweenService = game:GetService("TweenService")
+			local to = CFrame.lookAt(eye + Vector3.new(-1.6, 0.25, -0.6), look + Vector3.new(-0.4, 0, 0))
+			TweenService:Create(cam, TweenInfo.new(12, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { CFrame = to }):Play()
+		end)
+	end
+	vf.Parent = parent
+	return vf
+end
+
 local NIGHT_SCENES = { night = true, alley = true, syndicate = true, nest = true, wing = true, distortion = true, underpass = true, ruins = true, sewer = true, red = true, gate = true }
 function Stage.diorama(ctx: any, parent: Instance, scene: string?, seed: number?, opts: any?): ViewportFrame?
+	if Stage.scenes then
+		return hunterDiorama(ctx, parent, scene, seed, opts)
+	end
 	local setId = Stage.setFor(scene, "street")
 	local time = if (scene and NIGHT_SCENES[scene]) or INSIDE_PLACES[setId] == nil and (seed or 0) % 3 == 0 then "night" else "day"
 	local vf = new("ViewportFrame", {

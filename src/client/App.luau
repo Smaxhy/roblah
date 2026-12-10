@@ -388,6 +388,8 @@ function App.start()
 		end
 	end)
 	pcall(Stage.usePlaces, hello.info.places)
+	-- (BitLeveling) the game's own scene kit: its card banners and fight sets (UI/HunterScenes)
+	pcall(Stage.useKit, hello.info.sceneKit)
 	-- (blueprint) the 2D banner of a card set in one of the game's places draws that place's scene
 	pcall(function()
 		local SceneArt = require(script.Parent:WaitForChild("SceneArt")) :: any
@@ -395,7 +397,7 @@ function App.start()
 		SceneArt.diorama = if hello.info.noFlatArt
 			then function(parent, scene, seed, opts)
 				-- (a place of the game's own is built as itself; the alias is only for flat art)
-				local own = table.find(Stage.setIds(), scene) ~= nil
+				local own = table.find(Stage.setIds(), scene) ~= nil or Stage.ownsScene(scene)
 				return Stage.diorama(ctx, parent, if own then scene elseif SceneArt.alias and SceneArt.alias[scene] then SceneArt.alias[scene] else scene, seed, opts)
 			end
 			else nil

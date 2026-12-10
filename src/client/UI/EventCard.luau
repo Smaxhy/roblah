@@ -1065,7 +1065,8 @@ function EventCard.show(ctx, layer: Instance, pending, onChoose, onSuggest)
 			seed = (seed * 31 + string.byte(pending.id, i)) % 100000
 		end
 		local ok = pcall(function()
-			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper })
+			-- (the card itself goes along: a scene kit reads its hour and season from its words)
+			local drawn = art.draw(banner, pending.art, seed, { fade = C.paper, card = { title = pending.title, text = pending.text } })
 			-- a little life in it (a flickering sign, rain, a passing train), unless effects are off
 			if drawn and Kit.effects and art.animate then
 				art.animate(drawn)
