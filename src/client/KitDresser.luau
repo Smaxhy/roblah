@@ -490,21 +490,24 @@ end
 -- ── units (Hunters, NPCs, monsters, bosses) dressed live, and undressed when they're far ──────
 local function undressUnit(u: any)
 	for _, rec in u.recs do
-		local p = rec.part
-		local was = current(rec)
-		if was then
-			drop(rec)
-		end
+		-- (one at a time, each guarded: a unit that was destroyed mid-way still lets go of the rest)
 		if rec.mesh then
 			pcall(function()
 				rec.mesh:Destroy()
 			end)
 		end
-		if was and p.Parent then
-			p.LocalTransparencyModifier = 0
-			p:SetAttribute("KitHidden", nil)
-			p:SetAttribute("Dressed", nil)
-		end
+		pcall(function()
+			local p = rec.part
+			local was = current(rec)
+			if was then
+				drop(rec)
+			end
+			if was and p.Parent then
+				p.LocalTransparencyModifier = 0
+				p:SetAttribute("KitHidden", nil)
+				p:SetAttribute("Dressed", nil)
+			end
+		end)
 	end
 	u.recs = {}
 	if units[u.key] then

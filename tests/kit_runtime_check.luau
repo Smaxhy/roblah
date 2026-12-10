@@ -1576,6 +1576,28 @@ do
 		else
 			check(false, "a Hunter builds for the units check", tostring(rig))
 		end
+		-- a boss the server placed is dressed further out than a Hunter (its arena is big)
+		local okB, boss = asServer(function()
+			local ids = BossLooks.ids()
+			local info = BossLooks.info(ids[1])
+			local model = Monsters.build(info and info.kind or "warlord")
+			BossLooks.apply(model, ids[1], { rank = info and info.rank or 4 })
+			model:SetAttribute("Boss", true)
+			return model
+		end)
+		if okB and boss then
+			boss.Parent = liveRoot
+			local at = boss:GetPivot().Position
+			local mid = (KitDresser.UNIT_RADIUS + KitDresser.BOSS_RADIUS) / 2
+			focus = at + V3.new(mid, 0, 0)
+			KitDresser.tick(6.5)
+			KitDresser.dress(boss)
+			local bossMeshes = meshCount(boss)
+			check(bossMeshes > 5, string.format("a boss %d studs off (past a Hunter's %d) is dressed: %d meshes", mid, KitDresser.UNIT_RADIUS, bossMeshes))
+			boss:Destroy()
+		else
+			check(false, "a boss builds for the units check", tostring(boss))
+		end
 		-- safe mode: everything comes off, nothing more is laid, and the city is the server's parts
 		focus = spawnAt
 		KitDresser.tick(7)
