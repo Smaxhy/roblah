@@ -170,6 +170,15 @@ function V.recordDeath(ctx: any, data: any, life: any)
 	local f = ctx.HW.fateOf(ctx.sim, life)
 	if f then
 		data.fates[f.id] = (data.fates[f.id] or 0) + 1
+		-- (pack.story) the other endings the life had earned are found too, as on the server
+		local story = (ctx.pack :: any).story
+		if story and story.alsoEarned then
+			for _, fid in story.alsoEarned(ctx.sim, life) do
+				if fid ~= f.id then
+					data.fates[fid] = (data.fates[fid] or 0) + 1
+				end
+			end
+		end
 	end
 	if ctx.pack.legacy then
 		pcall(ctx.pack.legacy.onLifeEnd, ctx.sim, life, data)

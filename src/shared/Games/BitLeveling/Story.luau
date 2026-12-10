@@ -19,7 +19,8 @@
 	and how it was answered at each stage, how its arcs ended, and who it changed (the roster
 	people it grew close to, and the ones it lost). Engine/Report asks for it (pack.story.epilogue).
 
-	HOOKS (small): Engine/Sim's year asks pack.story.year; Engine/Report's death asks
+	HOOKS (small): Engine/Sim's year asks pack.story.year, and Sim:kill asks pack.story.atDeath
+	(the verdict is settled before the fate is read); Engine/Report's death asks
 	pack.story.epilogue; birth and tokens ride on pack.variety's own hooks (wrapped in install).
 	Canon is untouched: nothing here changes a canon event, and every card that needs the Gates
 	says (non-canon) after Gate Year 12, through {nc}.
@@ -139,10 +140,18 @@ function Story.install(pack: any): any
 		end
 		local s: any = { v = 1, rng = Rng.seed(djb(tostring(life.id) .. ":story") + 31), acts = {} }
 		life.spine = s
+		-- (a question this player's last lives were asked isn't asked again while a fresh one is left)
 		local stale = life.stale or {}
-		local weights = {}
+		local weights, fresh = {}, 0
 		for _, q in Arc.spineOrder do
-			table.insert(weights, if stale[Arc.spines[q].stages.ask] then 0.12 else 1)
+			local old = stale[Arc.spines[q].stages.ask] == true
+			fresh += if old then 0 else 1
+			table.insert(weights, if old then 0 else 1)
+		end
+		if fresh == 0 then
+			for i in weights do
+				weights[i] = 1
+			end
 		end
 		local pickQ = opts and opts.spine
 		if not (pickQ and Arc.spines[pickQ]) then
@@ -168,14 +177,41 @@ function Story.install(pack: any): any
 	local function queue(life: any, id: string)
 		table.insert(life.scheduled, { event = id, age = life.age })
 	end
+	-- arcs in full swing: open, not ended, with a beat due within two years (an arc waiting out
+	-- a long gap, like a childhood one that comes back at thirty, doesn't hold up the next act)
 	local function running(life: any): number
+		local soon = {}
+		for _, s in life.scheduled or {} do
+			if type(s.event) == "string" and string.sub(s.event, 1, 4) == "arc_" and (s.age or 0) <= life.age + 2 then
+				soon[string.match(s.event, "^arc_([%w]+)_") or ""] = true
+			end
+		end
 		local n = 0
 		for _, id in Arc.order do
-			if life.flags["arc_" .. id .. "_on"] and not life.flags["arc_" .. id .. "_done"] then
+			if soon[id] and life.flags["arc_" .. id .. "_on"] and not life.flags["arc_" .. id .. "_done"] then
 				n += 1
 			end
 		end
 		return n
+	end
+
+	-- the verdict so far, as flags: sp_verdict_a / sp_verdict_b, and the answer's own fate
+	-- (FatesStory.luau). Settled every year, and once more when the life ends (Sim:kill).
+	function api.settle(life: any)
+		local info = spineOf(life)
+		if not info then
+			return
+		end
+		local flags = life.flags
+		local v = Story.verdict(life)
+		flags.sp_verdict_a = if v == "a" then true else nil
+		flags.sp_verdict_b = if v == "b" then true else nil
+		for lean, fid in info.fate or {} do
+			flags[fid] = if v == lean then true else nil
+		end
+	end
+	function api.atDeath(_sim: any, life: any)
+		api.settle(life)
 	end
 
 	function api.year(sim: any, life: any, _report: any)
@@ -219,9 +255,7 @@ function Story.install(pack: any): any
 				end
 			end
 			-- the verdict so far (a fate can wait on it)
-			local v = Story.verdict(life)
-			flags.sp_verdict_a = if v == "a" then true else nil
-			flags.sp_verdict_b = if v == "b" then true else nil
+			api.settle(life)
 		end
 		-- an arc that ended since last year is one of the life's moments
 		s.told = s.told or {}
@@ -255,6 +289,16 @@ function Story.install(pack: any): any
 					end
 				end
 				if #open > 0 and (lastChance or Rng.chance(s, 0.4)) then
+					-- (an arc this player's last lives were dealt waits while a fresh one fits)
+					local fresh = 0
+					for _, w in weights do
+						fresh += if w >= 1 then 1 else 0
+					end
+					if fresh > 0 then
+						for i, w in weights do
+							weights[i] = if w >= 1 then 1 else 0
+						end
+					end
 					local id = open[Rng.weighted(s, weights) or 1]
 					s.acts[n] = id
 					queue(life, Arc.arcs[id].opener)
@@ -339,6 +383,43 @@ function Story.install(pack: any): any
 		end
 		if #cold > 0 then
 			table.insert(out, "You never did mend things with " .. names(cold) .. ".")
+		end
+		-- the other endings this life earned (only once it has ended)
+		if life.alive == false and life.fate then
+			local also = {}
+			local byFate = {}
+			for _, f in (pack.hunterWorld and pack.hunterWorld.fates) or {} do
+				byFate[f.id] = f
+			end
+			for _, fid in api.alsoEarned(sim, life) do
+				if #also < 4 then
+					table.insert(also, byFate[fid].name)
+				end
+			end
+			if #also > 0 then
+				table.insert(out, "This life also earned: " .. names(also) .. ".")
+			end
+		end
+		return out
+	end
+
+	-- ── the other endings a life earned ──
+	-- A life is filed under one fate (the highest; HunterWorld.fateOf). Every other fate that fits
+	-- it when it ends (another arc's strong ending, its question's answer, the sky it ended under)
+	-- was earned as well: the record names them, and the player's collection counts them.
+	function api.alsoEarned(sim: any, life: any): { string }
+		local out = {}
+		local cause = string.lower(tostring(life.cause or ""))
+		for _, f in (pack.hunterWorld and pack.hunterWorld.fates) or {} do
+			if f.id ~= life.fate and (f.priority or 0) > 0 then
+				local fits = f.cause == nil or string.find(cause, string.lower(f.cause), 1, true) ~= nil
+				if fits and f.when and next(f.when) ~= nil and not Conditions.check(f.when, life, pack, { noChance = true }) then
+					fits = false
+				end
+				if fits then
+					table.insert(out, f.id)
+				end
+			end
 		end
 		return out
 	end

@@ -37,10 +37,10 @@ add(A.spine({
 				{ "Wait for the tank", { intelligence = 1, log = "Nine minutes. The tank arrived with a sandwich. Nobody got hurt, and that was your doing too." }, as = "waited for the tank, like the manual says", lean = "b" },
 			} },
 		civ = { title = "Smoke on the Stairs", art = "apartment",
-			text = "Smoke in the stairwell. The fire crew is four minutes out, and Mrs. Lim on the fourth floor can't manage stairs. Long ago you {spAsk}.",
+			text = "Smoke in the stairwell. The fire engine is four minutes out, and Mrs. Lim on the fourth floor can't manage stairs. Long ago you {spAsk}.",
 			choices = {
 				{ "Go up for Mrs. Lim", { vitality = -6, charisma = 2, log = "You carried her down with her cat in your hood. She still sends you kimchi." }, as = "went up through the smoke for Mrs. Lim", lean = "a" },
-				{ "Knock on every door going down", { intelligence = 1, charisma = 1, log = "Eleven doors. The crew carried Mrs. Lim out. They said the knocking saved the third floor." }, as = "knocked on every door on your way out", lean = "b" },
+				{ "Knock on every door going down", { intelligence = 1, charisma = 1, log = "Eleven doors. The firefighters carried Mrs. Lim out. They said the knocking saved the third floor." }, as = "knocked on every door on your way out", lean = "b" },
 			} },
 	},
 	press = {
@@ -75,17 +75,17 @@ add(A.spine({
 add(A.spine({
 	id = "loyalty", name = "Loyalty", question = "Who do you stand by when it costs you?",
 	ask = { title = "Picking Teams", art = "school",
-		text = "You're captain for the school relay. Your best friend runs like a wardrobe falling downstairs. The fastest kid in the year is standing right there.",
+		text = "You get to pick the school relay team. Your best friend runs like a wardrobe falling downstairs. The fastest kid in the year is standing right there.",
 		choices = {
 			{ "Pick your friend first", { charisma = 1, sanity = 2, log = "You came fourth of five. Your friend ran the whole way with a grin like a slice of melon." }, as = "picked your slow best friend first for the relay", lean = "a" },
 			{ "Pick the fastest kid", { agility = 1, log = "You won. Your friend clapped from the wall, a bit too hard." }, as = "picked the fastest kid and won the relay", lean = "b" },
 		} },
 	test = {
 		hunter = { title = "Two Letters", art = "guild_office",
-			text = "Two letters on your bed. A big guild, with a signing bonus. And the tiny crew that trained with you before your rank was known. Long ago you {spAsk}.",
+			text = "Two letters on your bed. A big guild, with a signing bonus. And the tiny team that trained with you before your rank was known. Long ago you {spAsk}.",
 			choices = {
-				{ "Stay with the tiny crew", { charisma = 1, sanity = 2, log = "They bought you fried chicken with the last of the kitty. It tasted like a medal." }, as = "turned down a big guild for your first crew", lean = "a" },
-				{ "Sign with the big guild", { money = 6, log = "You sent the old crew a cake. The card took you an hour to write." }, as = "signed with the big guild and sent your old crew a cake", lean = "b" },
+				{ "Stay with the tiny team", { charisma = 1, sanity = 2, log = "They bought you fried chicken with the last of the kitty. It tasted like a medal." }, as = "turned down a big guild for your first team", lean = "a" },
+				{ "Sign with the big guild", { money = 6, log = "You sent the old team a cake. The card took you an hour to write." }, as = "signed with the big guild and sent your old team a cake", lean = "b" },
 			} },
 		civ = { title = "The Better Offer", art = "street",
 			text = "The corner shop gave you your first job when nobody would. Now a chain store offers double. The shop's fridge is held shut with tape. Long ago you {spAsk}.",
@@ -278,11 +278,11 @@ add(A.spine({
 -- ── PROMISE ─────────────────────────────────────────────────────────────────
 add(A.spine({
 	id = "promise", name = "A Promise", question = "Do you keep your word after it stops being easy?",
-	ask = { title = "Captain the Goldfish", art = "apartment",
-		text = "Your friend is away all summer and has left you Captain, a goldfish. One pinch of food, every morning at seven. Cartoons are also at seven.",
+	ask = { title = "Admiral the Goldfish", art = "apartment",
+		text = "Your friend is away all summer and has left you Admiral, a goldfish. One pinch of food, every morning at seven. Cartoons are also at seven.",
 		choices = {
-			{ "Seven sharp, every morning", { willpower = 1, sanity = 1, log = "Sixty-one mornings. Captain got fat and glossy. You never did learn how the cartoon ended." }, as = "fed a friend's goldfish at seven every morning all summer", lean = "a" },
-			{ "Feed him when you remember", { luck = 1, log = "Captain lived. He looked at you strangely for the rest of his life." }, as = "fed a friend's goldfish whenever you remembered", lean = "b" },
+			{ "Seven sharp, every morning", { willpower = 1, sanity = 1, log = "Sixty-one mornings. Admiral got fat and glossy. You never did learn how the cartoon ended." }, as = "fed a friend's goldfish at seven every morning all summer", lean = "a" },
+			{ "Feed him when you remember", { luck = 1, log = "Admiral lived. He looked at you strangely for the rest of his life." }, as = "fed a friend's goldfish whenever you remembered", lean = "b" },
 		} },
 	test = {
 		hunter = { title = "Ten Gates", art = "training_hall",
@@ -312,11 +312,11 @@ add(A.spine({
 				{ "Pay for movers instead", { money = -1, sanity = -2, log = "The movers were careful. Your friend said it was fine. The piano arrived with one new scratch." }, as = "paid movers to keep a promise for you", lean = "b" },
 			} },
 	},
-	answer = { title = "Captain the Second", art = "apartment",
+	answer = { title = "Admiral the Second", art = "apartment",
 		text = "A child is going away and holds out a bowl: one goldfish. 'Seven every morning. Promise?' You once {spAsk}; later you {spTest}.",
 		choices = {
-			{ "'Seven sharp. I promise.'", { sanity = 4, log = "You set an alarm you didn't need. Captain the Second got fat and glossy." }, lean = "a" },
-			{ "'I'll do my best. That's the honest one.'", { sanity = 4, log = "The child thought about it and shook your hand. You did your best. It was plenty." }, lean = "b" },
+			{ "'Seven sharp. I promise.'", { sanity = 4, log = "You set an alarm you didn't need. Admiral the Second got fat and glossy." }, lean = "a" },
+			{ "'I'll try.' That's the honest one.", { sanity = 4, log = "The child thought about it and shook your hand. You did your best. It was plenty." }, lean = "b" },
 		} },
 	verdict = {
 		a = "{first}'s word was a thing you could build a house on.",
