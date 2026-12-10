@@ -865,6 +865,10 @@ end
 
 -- ── what's shown: the life's, the shot's, or what a tool forced ─────────────
 local MENU_R = { spot = "skyline", time = "dusk", weather = "clear", calm = false, twists = {}, gates = 1, hero = true, era = "late" }
+-- (a menu full of words: the same view, calmer)
+local MENU_CALM = table.clone(MENU_R)
+MENU_CALM.calm = true
+MENU_CALM.key = "menu-calm"
 
 local function lookNow(): any
 	local R = S.R or MENU_R
@@ -1337,7 +1341,7 @@ function Skyline.setArea(area: any, cut: boolean?)
 	area = area or {}
 	S.area = area
 	if area.life == nil and area.district == nil then
-		S.R = nil
+		S.R = if area.busy == true then MENU_CALM else nil
 	else
 		S.R = Plan.read(area)
 	end

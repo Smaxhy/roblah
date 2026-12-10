@@ -380,7 +380,10 @@ return {
 	theme = {
 		style = "hunter",
 	},
-	backdrop = "city",
+	-- behind the UI: BitLeveling's own Hunter city (client/BackdropSkyline: a Seoul-like skyline
+	-- with the Association tower, guild towers, Gates in the sky; its hour, weather and moods follow
+	-- the life). Never the City pack's skyline.
+	backdrop = "skyline",
 
 	-- the 3D sets fights and cutscenes happen in (client/UI/Stage.luau). Fights with monsters
 	-- (fights = "nest") are dealt among these; a scuffle in the street stays on the stock streets.
@@ -501,6 +504,8 @@ return {
 			"The world calls them Hunters. You might become one. You might not.",
 			"You're about to be born.",
 		},
+		-- the skyline's camera shot under each line (client/BackdropSkyline/Plan.luau SHOTS)
+		shots = { "sky", "street", "rooftop", "association", "dawn" },
 	},
 
 	-- two worlds, picked on the start screen (and they change how the Gates behave:

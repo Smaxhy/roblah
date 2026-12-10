@@ -57,9 +57,15 @@ function BirthReveal.play(ctx, layer: Instance, life): () -> ()
 	Kit.tween(root, 0.35, { BackgroundTransparency = 0 })
 	local hunter = Theme.isHunter()
 	if hunter then
-		-- (Hunter style) the dark of a new life is deep navy, with mana rising from below
+		-- (Hunter style) the dark of a new life is deep navy, with mana rising from below; the city
+		-- at dawn (the skyline behind, client/BackdropSkyline) shows faintly through its top
 		root.BackgroundColor3 = C.shade
-		new("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(10, 14, 30), Color3.fromRGB(4, 6, 14)), Parent = root })
+		new("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(Color3.fromRGB(10, 14, 30), Color3.fromRGB(4, 6, 14)),
+			Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.3, 0.2), NumberSequenceKeypoint.new(0.55, 0.08), NumberSequenceKeypoint.new(1, 0.04) }),
+			Parent = root,
+		})
 		new("Frame", {
 			Name = "Glow",
 			BackgroundColor3 = C.accent,

@@ -60,8 +60,25 @@ end)
 local DeathScene = require(UI:WaitForChild("DeathScene"))
 local ChapterCard = require(UI:WaitForChild("ChapterCard"))
 local Tutorial = require(UI:WaitForChild("Tutorial"))
-local BackdropMere = require(script.Parent:WaitForChild("Backdrop"))
-local BackdropCity = require(script.Parent:WaitForChild("BackdropCity"))
+-- (blueprint) the backdrop behind the UI is the game's own (pack.backdrop, sent with hello) and
+-- is only loaded once it's known: "skyline" (BitLeveling's Hunter city, client/BackdropSkyline),
+-- "city" (the City pack's skyline, client/BackdropCity), "crater" (a lit crater town,
+-- client/Backdrop) or "none". A game never loads another game's backdrop.
+local BACKDROP_MODULES = { skyline = "BackdropSkyline", city = "BackdropCity", crater = "Backdrop" }
+local function backdropModule(style: string?): any?
+	local name = style and BACKDROP_MODULES[style]
+	if not name then
+		return nil
+	end
+	local ok, m = pcall(function()
+		return require(script.Parent:WaitForChild(name))
+	end)
+	if not ok then
+		warn("[LifeSim] backdrop " .. tostring(name) .. " failed to load: " .. tostring(m))
+		return nil
+	end
+	return m
+end
 local Music = require(script.Parent:WaitForChild("Music"))
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 -- (BitLeveling) a Hunter rank that rises (an awakening, a re-awakening) is a moment in the city
@@ -175,7 +192,7 @@ function App.start()
 	-- "none", sent with hello); the old packs default to theirs
 	local NO_BACKDROP = { build = function() end, setArea = function() end, cinematic = function() end }
 	local cityBackdrop = Config.pack == nil or Config.pack == "City"
-	local Backdrop: any = if cityBackdrop then BackdropCity else BackdropMere
+	local Backdrop: any = NO_BACKDROP
 
 	local _, mainColumn = layerGui(playerGui, "LifeSimMain", 5, true)
 	-- the side panels (lore, the city, you): docked on wide screens, a drawer on phones
@@ -409,15 +426,11 @@ function App.start()
 		require(UI:WaitForChild("Fx3D")).useVfx(hello.info.vfx)
 	end)
 	local backdropStyle = hello.info.backdrop or (if cityBackdrop then "city" else "crater")
-	Backdrop = if backdropStyle == "city" then BackdropCity elseif backdropStyle == "crater" then BackdropMere else NO_BACKDROP
-	if Config.backdrop and backdropStyle ~= "none" then
+	-- (Config.backdrop = false: nothing is loaded or built at all)
+	Backdrop = (Config.backdrop and backdropModule(backdropStyle)) or NO_BACKDROP
+	if Backdrop ~= NO_BACKDROP then
 		task.spawn(function()
-			local ok, err
-			if backdropStyle == "city" then
-				ok, err = pcall(BackdropCity.build, hello.info.city and hello.info.city.districts)
-			else
-				ok, err = pcall(BackdropMere.build)
-			end
+			local ok, err = pcall(Backdrop.build, hello.info.city and hello.info.city.districts)
 			if not ok then
 				warn("[LifeSim] backdrop failed: " .. tostring(err))
 			end
@@ -713,6 +726,22 @@ function App.start()
 		return run and run.kind
 	end
 
+	-- (the skyline) what of a life the backdrop shows: its year and age, the Gate era, this year's
+	-- Gates in its city, the world's twists, the card in front of you
+	local function backdropLife(life: any): any
+		local hw = life.hw
+		return {
+			id = life.id,
+			age = life.age,
+			year = life.year,
+			gateYear = hw and hw.gateYear,
+			beforeGates = hw and hw.beforeGates,
+			here = hw and hw.here,
+			twists = life.reveal and life.reveal.twists,
+			pending = life.pending and life.pending.id,
+		}
+	end
+
 	-- music and the backdrop follow where you are and what's going on
 	local function updateScene()
 		local mcfg = Config.music
@@ -750,6 +779,8 @@ function App.start()
 				Music.setMood(mood)
 			end
 		end
+		-- (the skyline) a screen full of words gets a calmer view behind it
+		local busy = #Sheets.stack > 0 or (currentScreen ~= "hud" and currentScreen ~= "menu" and currentScreen ~= "death" and currentScreen ~= "loading")
 		if life and life.district then
 			local d = districtInfo(life.district.id)
 			local index = 1
@@ -765,7 +796,14 @@ function App.start()
 				world = state.world and state.world.id,
 				run = runKind(),
 				custom = d and d.backdrop,
+				-- (BitLeveling's skyline: the hour, the weather, the era and this year's Gates;
+				-- the City pack's skyline ignores these)
+				screen = currentScreen,
+				busy = busy,
+				life = backdropLife(life),
 			})
+		elseif backdropStyle == "skyline" then
+			pcall(Backdrop.setArea, { screen = currentScreen, busy = busy })
 		end
 	end
 
@@ -2140,6 +2178,10 @@ function App.start()
 				if era.id == res.life.openingEra and era.opening then
 					Cutscene.play(ctx, cinemaGui, { style = "age", kicker = "Year " .. tostring(res.life.year or ""), title = era.name, lines = era.opening })
 				end
+			end
+			-- (the skyline) a birth: the city at dawn behind the reveal
+			if backdropStyle == "skyline" and res.life.district then
+				pcall(Backdrop.setArea, { district = res.life.district.id, screen = "birth", busy = false, life = backdropLife(res.life) })
 			end
 			local release = BirthReveal.play(ctx, cinemaGui, res.life)
 			for _, e in res.log or {} do

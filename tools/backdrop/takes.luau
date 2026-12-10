@@ -92,13 +92,28 @@ for _, t in list do
 end
 
 -- the calls a GUI dump recorded (tools/ui/screens: dump.backdropCalls = { { method, args... } })
--- replayed as a take: build first, every call, then let it settle
+-- replayed as a take: build first, then what still holds when the picture was taken (the last
+-- setArea; the last cinematic if it is still on, and the shots after it), then let it settle
 function Takes.fromCalls(calls: { any }, state: string?): { any }
 	local steps = { build() }
-	for _, c in calls do
-		if c[1] ~= "build" then
-			table.insert(steps, c)
-			table.insert(steps, { "wait", 0.2 })
+	local lastArea, lastCine = nil, nil
+	for i, c in calls do
+		if c[1] == "setArea" then
+			lastArea = i
+		elseif c[1] == "cinematic" then
+			lastCine = i
+		end
+	end
+	if lastArea then
+		table.insert(steps, calls[lastArea])
+	end
+	if lastCine and calls[lastCine][2] == true then
+		for i = lastCine, #calls do
+			local c = calls[i]
+			if c[1] == "cinematic" or c[1] == "shot" then
+				table.insert(steps, c)
+				table.insert(steps, { "wait", 0.2 })
+			end
 		end
 	end
 	table.insert(steps, { "wait", 9 })

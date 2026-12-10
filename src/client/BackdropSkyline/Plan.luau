@@ -254,7 +254,8 @@ local function incidentMood(here: { any }?): string?
 		local m, s = nil, 0
 		if inc.outcome == "zone_lost" and (inc.rank == "S" or inc.rank == "N") then
 			m, s = "boss", 4
-		elseif inc.broke or inc.outcome == "break_spread" or inc.outcome == "zone_lost" then
+		elseif inc.outcome == "break_spread" or inc.outcome == "zone_lost" then
+			-- (a break the Association contained the same day leaves no mark on the skyline)
 			m, s = "break", 3
 		elseif inc.kind == "red" then
 			m, s = "red", 2

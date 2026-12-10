@@ -604,6 +604,8 @@ function Rig.dump(h, name: string, note: string?): (string, number)
 		defaults = defaults,
 		guis = guis,
 		world = Rig.world(h.world),
+		-- the skyline's calls so far (tools/backdrop/scene --calls draws the 3D skyline for them)
+		backdropCalls = if h.backdropCalls and #h.backdropCalls > 0 then h.backdropCalls else nil,
 	}
 	return serde.encode("json", doc, false), count
 end
