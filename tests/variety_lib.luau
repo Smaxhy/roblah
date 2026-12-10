@@ -245,6 +245,20 @@ local function answer(ctx: any, life: any, brain: any, rec: any)
 		if life.run then
 			Loader.finishRun(sim, life)
 		end
+		-- a sparring round in turns (the practice hall's instructor): fight it out, and yield if
+		-- it drags; a life left mid-duel can't age, and would stand still for the rest of the test
+		if life.duel and life.duel.npc then
+			local rounds = 0
+			while life.alive and life.duel and life.duel.npc and rounds < 40 do
+				rounds += 1
+				if not sim:sparAct(life, if rounds % 4 == 0 then "guard" else "attack", { timing = { hit = 0.7, guard = 0.7 } }) then
+					break
+				end
+			end
+			if life.duel and life.duel.npc and not sim:sparAct(life, "yield") then
+				life.duel = nil
+			end
+		end
 	end
 end
 
