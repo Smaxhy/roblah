@@ -617,6 +617,16 @@ local STATES = {
 			h.wait(0.4)
 			h.assert(h.press("City_osaka"), "no Osaka card after picking Japan")
 			h.wait(0.6)
+			h.assert(h.has("City_tokyo") and not h.has("City_busan"), "the cities aren't Japan's after picking Japan")
+			-- (a phone: the list slides down to the cities after a country tap; the rig can't
+			-- place items in a list, so the picture scrolls there itself)
+			if h.device.touch then
+				local opts = h.find("Options")
+				if opts then
+					opts.CanvasPosition = Vector2.new(0, 290)
+				end
+				h.wait(0.3)
+			end
 			h.quiet()
 		end,
 	},
@@ -686,15 +696,31 @@ local STATES = {
 		end,
 	},
 	{
-		name = "creator-talent",
-		note = "The creator's TALENT step (BitLeveling): the spin lands on the talent this life was dealt, then its card and rerolls.",
+		name = "creator-talent-ready",
+		note = "The creator's TALENT step before its spin (BitLeveling): the slot waits on ?, and BE BORN says to spin the talent.",
 		pack = "BitLeveling",
 		run = function(h)
 			h.assert(h.press("Tab_talent"), "no TALENT step")
 			h.wait(0.4)
+			h.assert(h.has("TalentSlot") and h.has("TalentSpin"), "the TALENT step has no slot or SPIN button")
+			h.assert(h.findText("Spin your talent") ~= nil, "BE BORN doesn't say to spin the talent")
+			h.quiet()
+		end,
+	},
+	{
+		name = "creator-talent",
+		note = "The creator's TALENT step (BitLeveling): the spin lands on the talent this life was dealt, then its card and rerolls; BE BORN opens.",
+		pack = "BitLeveling",
+		run = function(h)
+			if not h.has("TalentSpin") then
+				h.assert(h.press("Tab_talent"), "no TALENT step")
+				h.wait(0.4)
+			end
 			h.assert(h.press("TalentSpin"), "no talent SPIN")
-			h.wait(2.9)
+			h.wait(4.5)
 			h.assert(h.state.talent and h.state.talent.spun == true, "the talent wasn't spun")
+			local born = h.find("BeBorn")
+			h.assert(born ~= nil and h.realOf[born]:GetAttribute("Locked") ~= true, "BE BORN is still locked after both spins")
 			h.quiet()
 		end,
 	},
@@ -704,20 +730,7 @@ local STATES = {
 		settle = 0,
 		run = function(h)
 			-- (BitLeveling: both spins come first; a run that skipped their states does them here)
-			local sn = h.state.surnames
-			local spun = sn and sn.birth and sn.birth.spins and next(sn.birth.spins) ~= nil
-			if h.has("Tab_family") and not spun then
-				h.press("Tab_family")
-				h.wait(0.3)
-				h.press("FamilySpin")
-				h.wait(3)
-			end
-			if h.has("Tab_talent") and not (h.state.talent and h.state.talent.spun) then
-				h.press("Tab_talent")
-				h.wait(0.3)
-				h.press("TalentSpin")
-				h.wait(4.5)
-			end
+			States.spins(h)
 			h.assert(h.press("BeBorn"), "no BE BORN")
 			for _ = 1, 12 do
 				if not h.has("Cutscene") then
@@ -2973,6 +2986,25 @@ States.overlay = overlay
 States.hunterLife = hunterLife
 
 -- is this state for the pack being driven?
+-- The creator's two spins (BitLeveling's FAMILY and TALENT steps), if they're there and not done:
+-- BE BORN stays locked until both are. A creator without the steps is left alone.
+function States.spins(h)
+	local sn = h.state.surnames
+	local spun = sn and sn.birth and sn.birth.spins and next(sn.birth.spins) ~= nil
+	if h.has("Tab_family") and not spun then
+		h.press("Tab_family")
+		h.wait(0.3)
+		h.press("FamilySpin")
+		h.wait(3)
+	end
+	if h.has("Tab_talent") and not (h.state.talent and h.state.talent.spun) then
+		h.press("Tab_talent")
+		h.wait(0.3)
+		h.press("TalentSpin")
+		h.wait(4.5)
+	end
+end
+
 function States.forPack(s, pack: string): boolean
 	if s.pack == nil then
 		return true

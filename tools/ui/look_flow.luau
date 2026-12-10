@@ -119,6 +119,7 @@ Rig.run(h, function()
 		end
 	end
 	-- each pick stayed (picking one piece didn't reset another)
+	States.spins(h) -- BE BORN waits for the family and talent spins
 	h.assert(h.press("BeBorn"), "no BE BORN")
 	for _ = 1, 12 do
 		if not h.has("Cutscene") then

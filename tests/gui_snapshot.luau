@@ -69,6 +69,25 @@ local DEVICES = {
 }
 local DEFAULT_DEVICES = { "pc", "phone" }
 
+-- BitLeveling's creator: BE BORN (and I'M READY) wait for the FAMILY and TALENT spins.
+-- A creator without those steps is left alone.
+local function birthSpins(h)
+	local sn = h.state.surnames
+	local spun = sn and sn.birth and sn.birth.spins and next(sn.birth.spins) ~= nil
+	if h.has("Tab_family") and not spun then
+		h.press("Tab_family")
+		h.wait(0.3)
+		h.press("FamilySpin")
+		h.wait(3)
+	end
+	if h.has("Tab_talent") and not (h.state.talent and h.state.talent.spun) then
+		h.press("Tab_talent")
+		h.wait(0.3)
+		h.press("TalentSpin")
+		h.wait(4.5)
+	end
+end
+
 -- (v0.17) leave whatever fight is on screen: a boss battle's last move is Get out, a duel's
 -- is Yield; then Continue until the screen has gone
 local function leaveFights(h)
@@ -215,6 +234,7 @@ local STEPS = {
 		note = "Be born pressed: the age you were born into, in three lines (the opening cutscene), before the birth reveal.",
 		settle = 0,
 		run = function(h)
+			birthSpins(h)
 			h.assert(h.press("BeBorn"), "no Be born button")
 			h.waitFor(function()
 				return h.has("Cutscene")
@@ -237,6 +257,7 @@ local STEPS = {
 		settle = 0,
 		run = function(h)
 			if not h.has("Cutscene") and not h.has("BirthReveal") then
+				birthSpins(h)
 				h.assert(h.press("BeBorn"), "no Be born button")
 			end
 			-- tap through the opening
@@ -278,6 +299,7 @@ local STEPS = {
 		note = "The life starts on the HUD and the quick tour points at the file card.",
 		run = function(h)
 			if not (h.state.life and h.state.life.alive) and h.has("BeBorn") then
+				birthSpins(h)
 				h.press("BeBorn") -- the birth states were skipped
 			end
 			h.waitFor(function()
@@ -743,6 +765,7 @@ local STEPS = {
 		name = "lobby-ready",
 		note = "Back in the lobby with everyone ready: the host can start.",
 		run = function(h)
+			birthSpins(h)
 			h.assert(h.press("BeBorn"), "no I'M READY button")
 			h.settle()
 			h.wait(0.8)
@@ -786,6 +809,7 @@ local STEPS = {
 			h.assert(h.press("MakeTogether"), "no Make my character button")
 			h.wait(0.8)
 			h.settle()
+			birthSpins(h)
 			h.assert(h.press("BeBorn"), "no I'M READY button")
 			h.settle()
 			h.wait(0.6)

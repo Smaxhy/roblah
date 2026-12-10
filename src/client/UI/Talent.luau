@@ -87,7 +87,11 @@ function Talent.card(ctx, parent: Instance, order: number)
 	local bar = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 4, Parent = frame }, {
 		Kit.list(6, Enum.FillDirection.Horizontal),
 	})
-	local note = Kit.text({ Name = "Note", Text = "", FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 5, Parent = frame })
+	-- (a narrow card, a phone: REROLL takes the first row and the other two the second)
+	local bar2 = new("Frame", { Name = "Bar2", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 5, Visible = false, Parent = frame }, {
+		Kit.list(6, Enum.FillDirection.Horizontal),
+	})
+	local note = Kit.text({ Name = "Note", Text = "", FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 6, Parent = frame })
 
 	local busy = false
 	local api = {}
@@ -122,12 +126,52 @@ function Talent.card(ctx, parent: Instance, order: number)
 	end
 
 	local function clearBar()
-		for _, c in bar:GetChildren() do
-			if c:IsA("GuiObject") then
-				c:Destroy()
+		for _, row in { bar, bar2 } do
+			for _, c in row:GetChildren() do
+				if c:IsA("GuiObject") then
+					c:Destroy()
+				end
 			end
 		end
 	end
+
+	-- the three buttons in one row (170 + 130 + 64 and the gaps) when they fit, else two rows
+	local ONE_ROW = 170 + 130 + 64 + 12
+	local function layoutBar()
+		if not Kit.alive(bar) then
+			return
+		end
+		local function find(n: string)
+			return bar:FindFirstChild(n) or bar2:FindFirstChild(n)
+		end
+		local reroll, premium, odds = find("Reroll"), find("RerollPremium"), find("Odds")
+		local w = bar.AbsoluteSize.X
+		local narrow = w > 0 and w < ONE_ROW
+		bar2.Visible = narrow
+		if narrow then
+			if reroll then
+				reroll.Size = UDim2.new(1, 0, 1, 0)
+				reroll.Parent = bar
+			end
+			if premium then
+				premium.Size = UDim2.new(0.6, -3, 1, 0)
+				premium.Parent = bar2
+			end
+			if odds then
+				odds.Size = if premium then UDim2.new(0.4, -3, 1, 0) else UDim2.new(1, 0, 1, 0)
+				odds.Parent = bar2
+			end
+		else
+			for _, pair in { { reroll, 170 }, { premium, 130 }, { odds, 64 } } do
+				local b = pair[1]
+				if b then
+					b.Size = UDim2.new(0, pair[2], 1, 0)
+					b.Parent = bar
+				end
+			end
+		end
+	end
+	bar:GetPropertyChangedSignal("AbsoluteSize"):Connect(layoutBar)
 
 	local function land(st, rolled)
 		local names = talentNames(ctx)
@@ -260,6 +304,8 @@ function Talent.card(ctx, parent: Instance, order: number)
 		note.Text = if st.restricted
 			then "Free rerolls come back every day."
 			else string.format("%s %s  ·  free rerolls come back every day", Format.color(tostring(st.lunacy or 0), LUNACY), Format.escape(premiumName))
+		layoutBar()
+		task.defer(layoutBar)
 	end
 
 	api.frame = frame

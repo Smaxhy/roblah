@@ -40,6 +40,24 @@ return function(leaveFights)
 		return ids[1]
 	end
 
+	-- a creator with FAMILY and TALENT spin steps: BE BORN waits for both
+	local function birthSpins(h)
+		local sn = h.state.surnames
+		local spun = sn and sn.birth and sn.birth.spins and next(sn.birth.spins) ~= nil
+		if h.has("Tab_family") and not spun then
+			h.press("Tab_family")
+			h.wait(0.3)
+			h.press("FamilySpin")
+			h.wait(3)
+		end
+		if h.has("Tab_talent") and not (h.state.talent and h.state.talent.spun) then
+			h.press("Tab_talent")
+			h.wait(0.3)
+			h.press("TalentSpin")
+			h.wait(4.5)
+		end
+	end
+
 	local function grownUp(h)
 		local life = h.state.life
 		if life and life.age < 22 then
@@ -94,6 +112,7 @@ return function(leaveFights)
 			note = "Be born: the birth reveal (family, place, side, then the name).",
 			settle = 0,
 			run = function(h)
+				birthSpins(h)
 				h.assert(h.press("BeBorn"), "no Be born button")
 				for _ = 1, 14 do
 					if not h.has("Cutscene") then

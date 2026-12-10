@@ -496,6 +496,22 @@ function BirthSteps.new(ctx, hooks)
 		})
 	end
 
+	-- (a phone: after a country tap its cities sit below the fold, so the list slides down to
+	-- the country's line; nothing moves when they already show)
+	local function bringIntoView(sc: any, name: string)
+		task.delay(0.05, function()
+			local item = Kit.alive(sc) and sc:FindFirstChild(name)
+			if not item then
+				return
+			end
+			local top = item.AbsolutePosition.Y - sc.AbsolutePosition.Y + sc.CanvasPosition.Y
+			if top + 120 <= sc.CanvasPosition.Y + sc.AbsoluteSize.Y then
+				return
+			end
+			Kit.tween(sc, 0.35, { CanvasPosition = Vector2.new(0, math.max(0, top - SP.s)) })
+		end)
+	end
+
 	-- ── WHERE ──
 	local function fillWhere(options: Instance, wide: boolean)
 		ensure()
@@ -552,6 +568,7 @@ function BirthSteps.new(ctx, hooks)
 				if hooks and hooks.refill then
 					hooks.refill("where")
 				end
+				bringIntoView(options, "CountryLine")
 			end)
 		end
 		local cur = countryById(pickCountry)
@@ -567,6 +584,18 @@ function BirthSteps.new(ctx, hooks)
 			})
 		end
 		heading(options, "Pick a city", 5)
+		local cards = {}
+		local function paintCities()
+			for _, card in cards do
+				local on = card.id == pickDistrict
+				card.button.BackgroundColor3 = if on then C.panelHi else C.panelLo
+				card.stroke.Color = if on then C.accentHi else C.stroke
+				card.stroke.Thickness = if on then 2 else 1
+				card.stroke.Transparency = if on then 0 else 0.35
+				card.label.Text = (if on then "✓  " else "") .. card.title
+				card.label.TextColor3 = if on then C.accentHi else C.text
+			end
+		end
 		for i, d in citiesOf(pickCountry) do
 			local on = d.id == pickDistrict
 			local b = new("TextButton", {
@@ -580,8 +609,11 @@ function BirthSteps.new(ctx, hooks)
 				LayoutOrder = 5 + i,
 				Parent = options,
 			}, { Kit.corner(8), Kit.padding(10, 12, 10, 14), Kit.list(3) })
-			Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35).Parent = b
-			Kit.text({ Name = "CityName", Text = (if on then "✓  " else "") .. Format.escape(string.upper(d.name or d.id)), FontFace = F.display, TextSize = 16, TextColor3 = if on then C.accentHi else C.text, LayoutOrder = 1, Parent = b })
+			local stroke = Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35)
+			stroke.Parent = b
+			local title = Format.escape(string.upper(d.name or d.id))
+			local label = Kit.text({ Name = "CityName", Text = (if on then "✓  " else "") .. title, FontFace = F.display, TextSize = 16, TextColor3 = if on then C.accentHi else C.text, LayoutOrder = 1, Parent = b })
+			table.insert(cards, { id = d.id, button = b, stroke = stroke, label = label, title = title })
 			if d.short and d.short ~= "" then
 				Kit.text({ Name = "CityLine", Text = Format.escape(d.short), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, Parent = b })
 			end
@@ -608,10 +640,9 @@ function BirthSteps.new(ctx, hooks)
 				pickCountry = d.country
 				sfx("click")
 				scale.Scale = 0.95
+				Kit.tween(scale, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
 				changed()
-				if hooks and hooks.refill then
-					hooks.refill("where")
-				end
+				paintCities()
 			end)
 		end
 		nextButton(options, 99, if familySpun() then "Next: your look" else "Next: spin your family name", if familySpun() then "body" else "family")
@@ -895,7 +926,7 @@ function BirthSteps.new(ctx, hooks)
 			end
 			if #parts > 0 then
 				heading(below, "The odds", o())
-				Kit.text({ Name = "FamilyOdds", Text = table.concat(parts, "  ·  "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = o(), Parent = below })
+				Kit.text({ Name = "FamilyOdds", Text = table.concat(parts, "  ·  "), FontFace = F.uiMedium, TextSize = 12, LineHeight = 1.25, TextColor3 = C.sub, LayoutOrder = o(), Parent = below })
 			end
 			if sn.pityAt and sn.pityTier and rolls > 0 then
 				local left = math.max(1, sn.pityAt - (sn.pity or 0))
@@ -934,7 +965,9 @@ function BirthSteps.new(ctx, hooks)
 		if not st then
 			return nil
 		end
-		heading(options, "Your talent", 1)
+		if not st.spun then
+			heading(options, "Your talent", 1) -- (once spun, the card says it itself)
+		end
 		if st.spun then
 			local card = Talent.card(ctx, options, 2)
 			say(options, "Your class makes matching talents more likely when you reroll.", 3)
@@ -1032,7 +1065,7 @@ function BirthSteps.new(ctx, hooks)
 		end
 		if #parts > 0 then
 			heading(below, "The odds", 3)
-			Kit.text({ Name = "TalentOdds", Text = table.concat(parts, "  ·  "), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 4, Parent = below })
+			Kit.text({ Name = "TalentOdds", Text = table.concat(parts, "  ·  "), FontFace = F.uiMedium, TextSize = 12, LineHeight = 1.25, TextColor3 = C.sub, LayoutOrder = 4, Parent = below })
 		end
 		return nil
 	end
