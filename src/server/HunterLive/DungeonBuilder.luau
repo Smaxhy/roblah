@@ -121,6 +121,13 @@ pcall(function()
 	BossScenes = require(shared:WaitForChild("Games"):WaitForChild("BitLeveling"):WaitForChild("BossScenes"))
 end)
 
+-- Neon only for small accents (Hunter/NeonRule): a big bright surface is built plain instead, a
+-- sky stays Neon but dimmed
+local NeonRule: any = nil
+pcall(function()
+	NeonRule = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("NeonRule"))
+end)
+
 -- the world kit (Hunter/WorldKit): Blender meshes over the parts, now or when the kit arrives
 local WorldKit: any = nil
 pcall(function()
@@ -243,6 +250,9 @@ local function make(self: any, class: string, size: Vector3, cf: CFrame, color: 
 	local role = if o and o.role ~= nil then o.role else roleOf(p.Name, p.Material, self.theme)
 	if role then
 		p:SetAttribute("WorldRole", role)
+	end
+	if NeonRule and p.Material == M.Neon and not (o and o.neon) then
+		NeonRule.fit(p)
 	end
 	p.Parent = (o and o.parent) or self.into
 	self.count += 1

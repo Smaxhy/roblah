@@ -67,6 +67,7 @@ local DB = Loader.require(server.HunterLive.DungeonBuilder)
 local BossScenes = Loader.require(shared.Games.BitLeveling.BossScenes)
 local Bosses = Loader.require(shared.Games.BitLeveling.Bosses)
 local Monsters = Loader.require(shared.Hunter.Monsters)
+local NeonRule = Loader.require(shared.Hunter.NeonRule)
 
 local ONLY = process.args[1]
 local failures = 0
@@ -190,6 +191,13 @@ local function examine(theme: string, rank: number, stages: { any }, label: stri
 		if d:IsA("BasePart") then
 			count += 1
 			t(d.Anchored, d.Name .. " is anchored")
+			-- (Neon for small accents only: no big bright surface, Hunter/NeonRule)
+			if d.Material == roblox.Enum.Material.Neon and not d:GetAttribute("NeonOK") and not NeonRule.ACCENT[d.Name] then
+				local okShape, shape = pcall(function()
+					return (d :: any).Shape
+				end)
+				t(not NeonRule.big(d.Size, d.Color, d.Transparency, if okShape then shape else nil), d.Name .. ": a big Neon surface")
+			end
 			if not d.CanCollide then
 				t(not d.CanQuery and not d.CanTouch, d.Name .. ": decoration that can still be queried or touched")
 			end

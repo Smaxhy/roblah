@@ -80,6 +80,14 @@ local function make(class: string, name: string, props: any): Instance?
 	return if ok then inst else nil
 end
 
+-- a limit client/LightGuard keeps (an attribute on Lighting), or nil
+local function guard(name: string): number?
+	local ok, v = pcall(function()
+		return Lighting:GetAttribute(name)
+	end)
+	return if ok and type(v) == "number" then v else nil
+end
+
 local function bloom(): any
 	if fx.bloom and fx.bloom.Parent then
 		return fx.bloom
@@ -310,7 +318,28 @@ function PostFx.step(dt: number)
 			local inten = bloomBase.Intensity + (math.max(bloomBase.Intensity, B.intensity) - bloomBase.Intensity) * a + st.bloomKick
 			local thr = bloomBase.Threshold + (math.min(bloomBase.Threshold, B.threshold) - bloomBase.Threshold) * a - st.bloomKick * 0.08
 			local size = bloomBase.Size + (B.size - bloomBase.Size) * a * 0.5
-			b.Intensity, b.Threshold, b.Size = inten, math.clamp(thr, 0.5, 4), size
+			-- (inside client/LightGuard's limits, so the two never write over each other a frame,
+			-- and the fight's bloom doesn't stack on the place's)
+			local gMax, gThr, gSize = guard("GuardBloomMax"), guard("GuardBloomThreshold"), guard("GuardBloomSize")
+			if gMax then
+				inten = math.min(inten, gMax)
+			end
+			if gThr then
+				thr = math.max(thr, gThr)
+			end
+			if gSize then
+				size = math.min(size, gSize)
+			end
+			thr = math.clamp(thr, 0.5, 4)
+			if math.abs(b.Intensity - inten) > 1e-3 then
+				b.Intensity = inten
+			end
+			if math.abs(b.Threshold - thr) > 1e-3 then
+				b.Threshold = thr
+			end
+			if math.abs(b.Size - size) > 1e-2 then
+				b.Size = size
+			end
 			if fx.ownBloom then
 				b.Enabled = a > 0.01 or st.bloomKick > 0.01
 			end
@@ -323,9 +352,9 @@ function PostFx.step(dt: number)
 		pcall(function()
 			local k = st.punch
 			p.Enabled = k > 0.01
-			p.Contrast = 0.32 * k
-			p.Saturation = 0.38 * k
-			p.Brightness = 0.04 * k
+			p.Contrast = 0.22 * k
+			p.Saturation = 0.26 * k
+			p.Brightness = 0.03 * k
 			p.TintColor = WHITE:Lerp(st.punchColor, math.min(1, k))
 		end)
 	end
@@ -333,14 +362,30 @@ function PostFx.step(dt: number)
 	local r = raysFx()
 	if r then
 		pcall(function()
-			r.Enabled = st.rays > 0.005
-			r.Intensity = st.rays
+			local on = st.rays > 0.005
+			if r.Enabled ~= on then
+				r.Enabled = on
+			end
+			local gRays = guard("GuardRaysMax")
+			local want = if gRays then math.min(st.rays, gRays) else st.rays
+			if math.abs(r.Intensity - want) > 1e-3 then
+				r.Intensity = want
+			end
 		end)
 	end
 	pcall(function()
+		-- (what's ours is added on the place's own exposure, inside the guard's ceiling: a clamp
+		-- never eats the place's own, and taking ours off never leaves it lower than it was)
+		local base = Lighting.ExposureCompensation - st.exposureWrote
+		local gExp = guard("GuardExposureMax")
 		local add = st.exposure
-		Lighting.ExposureCompensation += add - st.exposureWrote
-		st.exposureWrote = add
+		if gExp then
+			add = math.clamp(add, 0, math.max(0, gExp - base))
+		end
+		if math.abs(add - st.exposureWrote) > 1e-3 then
+			Lighting.ExposureCompensation = base + add
+			st.exposureWrote = add
+		end
 	end)
 	-- the focus
 	local f = focusFx()

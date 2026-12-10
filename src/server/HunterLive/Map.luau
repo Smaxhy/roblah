@@ -344,6 +344,11 @@ local WorldKit: any = nil
 pcall(function()
 	WorldKit = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("WorldKit"))
 end)
+-- Neon only for small accents (Hunter/NeonRule): a big bright surface is built plain instead
+local NeonRule: any = nil
+pcall(function()
+	NeonRule = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("NeonRule"))
+end)
 -- a part's role for the world kit; `turn` (degrees about Y) turns the mesh to face the street
 local function role(p: BasePart, name: string, turn: number?): BasePart
 	p:SetAttribute("WorldRole", name)
@@ -382,6 +387,9 @@ local function part(props: any, parent: Instance?): BasePart
 	p.Material = Enum.Material.SmoothPlastic
 	for k, v in props do
 		(p :: any)[k] = v
+	end
+	if NeonRule and p.Material == Enum.Material.Neon then
+		NeonRule.fit(p)
 	end
 	p.Parent = parent or folder
 	return p
@@ -536,8 +544,9 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 	for f = 1, floors do
 		local y = 0.6 + f * storey - 4
 		local lit = rng:NextNumber() < 0.55
-		local col = if lit then Color3.fromRGB(255, 226, 160) else Color3.fromRGB(30, 38, 50)
-		local mat = if lit then Enum.Material.Neon else Enum.Material.Glass
+		-- (a lit floor is a warm pane, not Neon: 4,580 glowing bands were the city's neon smear)
+		local col = if lit then Color3.fromRGB(214, 186, 132) else Color3.fromRGB(30, 38, 50)
+		local mat = if lit then Enum.Material.SmoothPlastic else Enum.Material.Glass
 		local kind = if f == 1 and (look == "shops" or look == "apartment" or look == "brick") then "windows_shop" else WINDOWS[look] or "windows_apartment"
 		for _, fk in FACE_ORDER do
 			if not hide[fk] then
@@ -545,7 +554,7 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 				local ns = fk == "n" or fk == "s"
 				local size = if ns then V(w + 0.2, 2.6, 0.2) else V(0.2, 2.6, d + 0.2)
 				local out = F.dir * (if ns then d / 2 else w / 2)
-				role(deco({ Name = "Band", Size = size, Position = center + out + V(0, y, 0), Color = col, Material = mat, Transparency = if lit then 0.25 else 0 }, m), kind, F.turn)
+				role(deco({ Name = "Band", Size = size, Position = center + out + V(0, y, 0), Color = col, Material = mat }, m), kind, F.turn)
 			end
 		end
 	end
@@ -563,6 +572,7 @@ local function building(parent: Instance, center: Vector3, w: number, d: number,
 			local tall = math.min(h * 0.45, 26)
 			local at = center + F.dir * ((if ns then d / 2 else w / 2) + 1.3) + (if ns then V(w / 2 - 3, h * 0.55, 0) else V(0, h * 0.55, d / 2 - 3))
 			local sign = role(deco({ Name = "Sign", Size = if ns then V(2.6, tall, 0.6) else V(0.6, tall, 2.6), Position = at, Color = c, Material = Enum.Material.Neon }, m), "sign_blade", F.turn)
+			sign:SetAttribute("NeonOK", true)
 			local light = Instance.new("PointLight")
 			light.Color = c
 			light.Range = 16
@@ -1371,7 +1381,7 @@ local function bridge(root: Model, k: number, grand: boolean)
 	local len = R.z1 - R.z0
 	local zMid = (R.z0 + R.z1) / 2
 	part({ Name = "Deck", Size = V(ROAD, 2.5, len), Position = V(x, -1.25, zMid), Color = ASPHALT, Material = Enum.Material.Asphalt }, m)
-	deco({ Name = "Lane", Size = V(0.6, 0.05, len - 8), Position = V(x, 0.03, zMid), Color = Color3.fromRGB(230, 210, 120), Material = Enum.Material.Neon, Transparency = 0.35 }, m)
+	deco({ Name = "Lane", Size = V(0.6, 0.05, len - 8), Position = V(x, 0.03, zMid), Color = Color3.fromRGB(230, 210, 120), Material = Enum.Material.SmoothPlastic, Transparency = 0.2 }, m)
 	for side = -1, 1, 2 do
 		part({ Name = "BridgeWalk", Size = V(6, 3.1, len), Position = V(x + side * (ROAD / 2 + 3), -0.95, zMid), Color = CONCRETE, Material = Enum.Material.Concrete }, m)
 		part({ Name = "Parapet", Size = V(0.8, 3.4, len), Position = V(x + side * (ROAD / 2 + 6.4), 2.3, zMid), Color = Color3.fromRGB(196, 196, 190), Material = Enum.Material.Concrete }, m)
@@ -1433,7 +1443,7 @@ local function expressway(root: Model)
 		local mid = (a + b) / 2
 		part({ Name = "Deck", Size = if alongX then V(len, 3, wid) else V(wid, 3, len), Position = V(mid.X, y - 1.5, mid.Z), Color = concrete, Material = Enum.Material.Concrete, CastShadow = true }, m)
 		deco({ Name = "Tarmac", Size = if alongX then V(len, 0.1, wid - 4) else V(wid - 4, 0.1, len), Position = V(mid.X, y + 0.04, mid.Z), Color = ASPHALT, Material = Enum.Material.Asphalt }, m)
-		deco({ Name = "Lane", Size = if alongX then V(len, 0.05, 0.6) else V(0.6, 0.05, len), Position = V(mid.X, y + 0.12, mid.Z), Color = Color3.fromRGB(240, 240, 236), Material = Enum.Material.Neon, Transparency = 0.4 }, m)
+		deco({ Name = "Lane", Size = if alongX then V(len, 0.05, 0.6) else V(0.6, 0.05, len), Position = V(mid.X, y + 0.12, mid.Z), Color = Color3.fromRGB(240, 240, 236), Material = Enum.Material.SmoothPlastic, Transparency = 0.25 }, m)
 		for side = -1, 1, 2 do
 			local off = if alongX then V(0, 0, side * (wid / 2 - 0.5)) else V(side * (wid / 2 - 0.5), 0, 0)
 			-- (the spur joins the east-west deck from the north: an opening in its north barrier)
@@ -1528,10 +1538,10 @@ local function buildRoads(root: Model, nodes: any)
 		for l = 0, N do
 			-- one centre line per segment
 			if k < N and ewSegment(k, l) == "road" and nodes[key(k, l)] and nodes[key(k + 1, l)] then
-				deco({ Name = "Lane", Size = V(PITCH - ROAD - 18, 0.05, 0.6), Position = V((line(k) + line(k + 1)) / 2, 0.02, line(l)), Color = yellow, Material = Enum.Material.Neon, Transparency = 0.35 }, m)
+				deco({ Name = "Lane", Size = V(PITCH - ROAD - 18, 0.05, 0.6), Position = V((line(k) + line(k + 1)) / 2, 0.02, line(l)), Color = yellow, Material = Enum.Material.SmoothPlastic, Transparency = 0.2 }, m)
 			end
 			if l < N and nsSegment(k, l) == "road" and nodes[key(k, l)] and nodes[key(k, l + 1)] then
-				deco({ Name = "Lane", Size = V(0.6, 0.05, PITCH - ROAD - 18), Position = V(line(k), 0.02, (line(l) + line(l + 1)) / 2), Color = yellow, Material = Enum.Material.Neon, Transparency = 0.35 }, m)
+				deco({ Name = "Lane", Size = V(0.6, 0.05, PITCH - ROAD - 18), Position = V(line(k), 0.02, (line(l) + line(l + 1)) / 2), Color = yellow, Material = Enum.Material.SmoothPlastic, Transparency = 0.2 }, m)
 			end
 		end
 	end
