@@ -17,6 +17,9 @@
 	     choice (a flag an earlier beat of the same story sets), it says so in words, and the walk
 	     reaches it
 	  6. THE REWRITTEN WORLD: every story has its 'someone familiar' card
+	  7. THE PEOPLE AROUND YOU (Events/Ambient_People.luau): twelve classmates, co-workers,
+	     neighbours and guildmates, three moments each; the engine plays every chain down every
+	     choice; the last moment has a choice only the first moment's choice opens
 	Exit code 1 on any failure.
 ]]
 
@@ -408,6 +411,123 @@ check(#cbBad == 0, "every story's last beat has a choice an earlier choice opens
 print("== 6. the rewritten world, and the words")
 check(#noAfter == 0, "every story has its card for the rewritten world" .. (if #noAfter > 0 then ": " .. list(noAfter) else ""))
 check(#long == 0, "every new card's words fit (text 300, labels 40)" .. (if #long > 0 then ": " .. list(long, 30) else ""))
+
+-- ══ 7. the people around you ═════════════════════════════════════════════
+print("== 7. the people around you")
+local AMBIENT = { "bada", "chorong", "ujin", "mansik", "ahyoung", "pilho", "sookja", "garam", "dokyun", "sebin", "hyobin", "noeul" }
+local ambBad, ambLong = {}, {}
+local ambCards, ambPaths, ambCallbacks = 0, 0, 0
+for _, who in AMBIENT do
+	local ids = { "amb_" .. who .. "_1", "amb_" .. who .. "_2", "amb_" .. who .. "_3" }
+	local cards = {}
+	for i, id in ids do
+		cards[i] = byId[id]
+		if not cards[i] then
+			table.insert(ambBad, id .. " is missing")
+		else
+			ambCards += 1
+			wordsOf(cards[i], ambLong)
+			if #cards[i].choices < 2 then
+				table.insert(ambBad, id .. " has fewer than two choices")
+			end
+		end
+	end
+	if cards[1] and cards[2] and cards[3] then
+		-- the choice the last moment remembers: a flag only a first-moment choice sets
+		local setFirst: { [string]: boolean } = {}
+		eachResult(cards[1], function(r)
+			for _, f in r.setFlags or {} do
+				if f ~= ids[1] then
+					setFirst[f] = true
+				end
+			end
+		end)
+		local remembers = 0
+		for _, c in cards[3].choices do
+			for _, f in (c.requires and c.requires.flags) or {} do
+				if setFirst[f] then
+					remembers += 1
+				else
+					table.insert(ambBad, ids[3] .. " waits on " .. f .. ", which the first moment never sets")
+				end
+			end
+		end
+		if remembers == 0 then
+			table.insert(ambBad, who .. ": the last moment remembers nothing from the first")
+		end
+		-- play it: every choice of the first, then of the second, then of the third
+		local function fitLife(i: number, from: any?): any
+			local L
+			if from then
+				L = deep(from)
+			else
+				seedN += 1
+				L = V.startLife(ctx, V.newProfile("Around"), seedN, { era = "gates" })
+				L.flags.world_rewritten = nil
+				L.flags.world_line_kept = nil
+			end
+			local w = cards[i].when or {}
+			local age = math.max(w.minAge or 8, L.age + (if from then 1 else 0))
+			L.year = math.clamp(math.max(L.year + (age - L.age), w.minYear or -30), -30, 12)
+			L.age = age
+			L.scheduled, L.queue, L.pending = {}, {}, nil
+			if w.form == "human" then
+				L.form = "human"
+				L.career = { id = "office", rank = 1, years = 0, rankYears = 0, district = L.district }
+			elseif w.career then
+				L.form = "hunter_c"
+				L.flags.awakened, L.flags.licensed = true, true
+				L.career = { id = w.career[1], rank = 1, years = 0, rankYears = 0 }
+				L.flags.gd_member = true
+			end
+			return L
+		end
+		local reachedCallback = false
+		local function play(i: number, L: any)
+			local e = cards[i]
+			local ok, why = Conditions.check(e.when, L, pack, { noChance = true })
+			if not ok then
+				table.insert(ambBad, string.format("%s isn't fit to come (age %d, year %d): %s", ids[i], L.age, L.year, tostring(why)))
+				return
+			end
+			for idx, c in e.choices do
+				if Conditions.check(c.requires, L, pack, { noChance = true }) then
+					if c.requires and c.requires.flags then
+						reachedCallback = true
+					end
+					local M = deep(L)
+					setStats(M, 60)
+					M.pending = ids[i]
+					local r = sim:choose(M, idx, nil)
+					M.pending = nil
+					if not r then
+						table.insert(ambBad, ids[i] .. "#" .. idx .. " couldn't be chosen")
+					elseif not M.flags[ids[i]] then
+						table.insert(ambBad, ids[i] .. "#" .. idx .. " doesn't mark the moment as having happened")
+					elseif i < 3 then
+						play(i + 1, fitLife(i + 1, M))
+					else
+						ambPaths += 1
+					end
+				end
+			end
+		end
+		play(1, fitLife(1, nil))
+		if reachedCallback then
+			ambCallbacks += 1
+		else
+			table.insert(ambBad, who .. ": the remembering choice is never open in play")
+		end
+		-- the second and third never come to someone who missed the first
+		local stranger = fitLife(3, nil)
+		if Conditions.check(cards[3].when, stranger, pack, { noChance = true }) then
+			table.insert(ambBad, ids[3] .. " can come without the moments before it")
+		end
+	end
+end
+check(ambCards == #AMBIENT * 3, string.format("%d people around you, three moments each (%d cards)", #AMBIENT, ambCards))
+check(#ambBad == 0, string.format("every chain plays in the engine down every choice (%d paths), and %d of %d last moments remember the first", ambPaths, ambCallbacks, #AMBIENT) .. (if #ambBad > 0 then ": " .. list(ambBad, 20) else ""))
+check(#ambLong == 0, "their words fit (text 300, labels 40)" .. (if #ambLong > 0 then ": " .. list(ambLong, 40) else ""))
 
 if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
