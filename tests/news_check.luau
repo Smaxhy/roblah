@@ -47,7 +47,8 @@ local TOKENS = { rank = 1, aRank = 1, ARank = 1, where = 1, place = 1, city = 1,
 local KEYS = {
 	c = { none = 1, some = 1 }, hl = { none = 1, some = 1 }, r = { low = 1, mid = 1, high = 1 }, u = { [true] = 1, [false] = 1 },
 	m = { crisis = 1, normal = 1 }, e = { first = 1, settled = 1, story = 1, after = 1 },
-	k = { korea = 1, japan = 1, usa = 1, china = 1, india = 1, home = 1 }, g = { [true] = 1 },
+	k = { korea = 1, japan = 1, usa = 1, china = 1, india = 1, uk = 1, france = 1, germany = 1, russia = 1, brazil = 1, canada = 1, home = 1 }, g = { [true] = 1 },
+	t = { calm = 1, loud = 1, official = 1, proud = 1, worried = 1 },
 }
 local UNSAFE = { "dead", "death", "died", "kill", "blood", "corpse", "massacre", "gore", "slaughter" }
 check(type(news) == "table" and type(news.headlines) == "table", "the pack has the news's lines (Spec.hunterWorld.news)")

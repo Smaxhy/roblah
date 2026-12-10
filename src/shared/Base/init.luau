@@ -180,6 +180,8 @@ function Base.build(spec: any, folder: Instance?): any
 		def.charterCost = def.charterCost or def.moveCost or 1500
 		def.charterShare = def.charterShare or def.share or 0.3
 		def.population = def.population or 1
+		-- how often a rolled birth lands here (a chosen birthplace ignores it)
+		def.birthWeight = def.birthWeight or def.population
 		pack.districts[d.id] = def
 		table.insert(pack.districts.order, d.id)
 	end

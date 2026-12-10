@@ -458,7 +458,7 @@ function Variety.install(pack: any): any
 				if type(d) == "table" then
 					local r = recency(rec.lives, "d", id)
 					table.insert(ids, id)
-					table.insert(w, (d.population or 1) * (if r then ({ 0.15, 0.35, 0.6 })[r] else 1))
+					table.insert(w, (d.birthWeight or d.population or 1) * (if r then ({ 0.15, 0.35, 0.6 })[r] else 1))
 				end
 			end
 			local i = Rng.weighted(st, w)

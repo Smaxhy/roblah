@@ -24,4 +24,34 @@ require(script:WaitForChild("Variety")).install(pack)
 require(script:WaitForChild("Story")).install(pack)
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
 require(script:WaitForChild("Clothes")).install(pack)
+-- (the life creator's WHERE step) the countries a life can be born in, the names people have
+-- there (Sim:randomName reads pack.names.byCountry), and each city's card: how often Gates open,
+-- and a few of its own guilds (Countries.luau, GuildList.luau)
+do
+	local Countries = require(script:WaitForChild("Countries"))
+	pack.countries = Countries.view()
+	pack.names.byCountry = Countries.names()
+	local TIER = { top = 1, major = 2, mid = 3, small = 4 }
+	local byHome = {}
+	for _, g in require(script:WaitForChild("GuildList")) do
+		byHome[g.home] = byHome[g.home] or {}
+		table.insert(byHome[g.home], g)
+	end
+	for _, id in pack.districts.order do
+		local d = pack.districts[id]
+		d.gateWord = Countries.gateWord(d)
+		d.toneWord = Countries.tones[d.newsTone or "calm"] or "Calm"
+		local list = byHome[id] or {}
+		table.sort(list, function(a, b)
+			if TIER[a.tier] ~= TIER[b.tier] then
+				return (TIER[a.tier] or 9) < (TIER[b.tier] or 9)
+			end
+			return a.name < b.name
+		end)
+		d.guilds = {}
+		for i = 1, math.min(3, #list) do
+			table.insert(d.guilds, list[i].name)
+		end
+	end
+end
 return pack

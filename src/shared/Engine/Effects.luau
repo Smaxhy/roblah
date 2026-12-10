@@ -460,12 +460,18 @@ function Effects.apply(engine, life, result, report, extraCtx)
 	if result.district then
 		local to = result.district
 		if to == "random" then
-			-- (v0.12) anywhere but here: running from something
-			local others = {}
+			-- (v0.12) anywhere but here: running from something (somewhere in the same
+			-- country when there is one: a life doesn't flee to the far side of the world)
+			local others, abroad = {}, {}
+			local here = pack.districts[life.district]
 			for _, d in pack.districts.order or {} do
 				if d ~= life.district then
-					table.insert(others, d)
+					local def = pack.districts[d]
+					table.insert(if here and def and def.country ~= here.country then abroad else others, d)
 				end
+			end
+			if #others == 0 then
+				others = abroad
 			end
 			to = if #others > 0 then Rng.pick(life, others) else life.district
 		end

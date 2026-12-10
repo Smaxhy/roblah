@@ -339,6 +339,7 @@ function HW.spawn(st: any, ctx: any): any
 		district = ctx.districtId,
 		city = d.city or d.name or "the city",
 		country = d.country or "home",
+		tone = d.newsTone, -- (how the city's own news sounds: a news line's `t`)
 		env = Rng.pick(st, cfg.envs) or "a cave",
 		monster = Rng.pick(st, monsters) or "monsters",
 		stage = "appeared",
@@ -666,6 +667,7 @@ local function newsFacts(inc: any, cfg: any, life: any?): any
 		e = eraWord(inc.year or 0),
 		k = inc.country or "home",
 		g = inc.guild ~= nil,
+		t = inc.tone or "calm",
 	}
 end
 
@@ -962,7 +964,12 @@ local function canonYear(sim: any, life: any, report: any, cfg: any)
 				-- the news, for everyone the news reaches (public events only)
 				if c.public ~= false and c.headline then
 					local here = c.country == nil or c.country == d.country
-					local text = if here or not c.abroad then c.headline else c.abroad
+					local text = c.headline
+					if not here then
+						-- foreign news: its own line, or the headline under the country's name
+						local from = cfg.countries[c.country]
+						text = c.abroad or string.format("From %s: %s", (from and from.name) or "abroad", c.headline)
+					end
 					HW.addNews(life, "canon", text, c.tone or "plain", { canon = c.id })
 					sim:push(life, report, { kind = "world", text = "NEWS: " .. text })
 				end

@@ -3371,7 +3371,7 @@ function Sim:rollDistrict(life, preferred: string?): string
 	end
 	local weights = {}
 	for i, id in districts.order do
-		weights[i] = districts[id].population or 1
+		weights[i] = districts[id].birthWeight or districts[id].population or 1
 	end
 	return districts.order[Rng.weighted(life, weights) or 1]
 end
@@ -6832,6 +6832,13 @@ function Sim:cityInfo()
 			color = d.color,
 			music = d.music,
 			backdrop = d.backdrop,
+			-- (a pack with countries: the creator's WHERE step)
+			country = d.country,
+			city = d.city,
+			short = d.short,
+			gateWord = d.gateWord,
+			toneWord = d.toneWord,
+			guilds = d.guilds,
 		})
 	end
 	local sides = {}
@@ -6848,7 +6855,7 @@ function Sim:cityInfo()
 			color = s.color,
 		})
 	end
-	return { districts = districts, sides = sides, word = pack.meta.districtWord or "District" }
+	return { districts = districts, sides = sides, word = pack.meta.districtWord or "District", countries = pack.countries }
 end
 
 

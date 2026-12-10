@@ -14,7 +14,8 @@
 		m   = "crisis"            only in a High-Danger World
 		e   = "first" | "settled" | "story" | "after"   the year: the first Gates (0-1), the
 		      years after (2-7), the years of the story (8-12), and after it
-		k   = "korea" | "japan" | "usa" | "china" | "india"   the country
+		k   = "korea" | "japan" | "usa" | "china" | "india" | "uk" | ...   the country (Countries.luau)
+		t   = "calm" | "loud" | "official" | "proud" | "worried"   the city's news tone (newsTone)
 		g   = true                a guild is named for the raid
 	The words fill in from the Gate:
 		{rank} C-rank    {where} the place, the city    {place}    {city}    {country}
@@ -217,6 +218,24 @@ N.blurbs = {
 		{ "Bureau agents are taking statements.", k = "usa" },
 		{ "A full report is due tomorrow.", k = "china" },
 		{ "Crowds gathered at the barriers to watch.", k = "india" },
+		-- the rest of the Hunter world (Countries.luau)
+		{ "The Association's map shows the area safe again.", k = "uk" },
+		{ "The Bureau thanked the people who stayed indoors.", k = "france" },
+		{ "The Office says the Gate was measured to the decimal.", k = "germany" },
+		{ "The Directorate gave the all-clear by radio.", k = "russia" },
+		{ "People clapped from their windows as the Hunters left.", k = "brazil" },
+		{ "Volunteers handed out hot drinks at the barriers.", k = "canada" },
+		-- how the city's own news sounds (a district's newsTone)
+		{ "Local news covered it with a calm, careful report.", t = "calm" },
+		{ "Nobody on the street seemed very surprised.", t = "calm" },
+		{ "The local papers put it on the front page in giant letters.", t = "loud" },
+		{ "Talk shows argued about it all evening.", t = "loud" },
+		{ "The official statement was three lines long.", t = "official" },
+		{ "State news ran the report without pictures.", t = "official" },
+		{ "The city's paper called its Hunters the best in the country.", t = "proud" },
+		{ "Locals say their guilds would have done it faster.", t = "proud" },
+		{ "People are asking how many more Gates the city can take.", t = "worried" },
+		{ "Some families have started to keep a bag packed by the door.", t = "worried" },
 	},
 }
 

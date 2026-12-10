@@ -510,18 +510,132 @@ local ROWS = {
 	{ id = "fast_local", short = "Fast Local", tier = "small", home = "mumbai", spec = { "strange", "vermin" }, year = 6, color = "lime", kind = "crew", origin = "the commuters of one morning fast train, who walked out of a Gate that opened in their carriage" },
 	{ id = "spice_lane", short = "Spice Lane", tier = "small", home = "mumbai", spec = { "beasts", "fire" }, year = 5, color = "amber", kind = "family", origin = "the spice traders of a market lane in Dadar" },
 	{ id = "sandbar", short = "Sandbar", tier = "small", home = "mumbai", spec = { "water", "elves" }, year = 7, color = "pink", kind = "club", origin = "a beach football team from Juhu" },
+	-- ── the rest of the Hunter world (Countries.luau): a guild or two in every birth city ──
+	-- Japan
+	{ id = "dotonbori_lantern", short = "Dotonbori Lantern", tier = "mid", home = "osaka", spec = { "water", "vermin" }, year = 3, color = "orange", kind = "family", origin = "the food-stall families of the canal street, who closed a Gate under their own lanterns" },
+	{ id = "kitchen_town", short = "Kitchen Town", tier = "small", home = "osaka", spec = { "fire", "beasts" }, year = 6, color = "red", kind = "crew", origin = "the knife and pot sellers of the city's kitchenware street" },
+	{ id = "snow_lantern", short = "Snow Lantern", tier = "small", home = "sapporo", spec = { "frost", "beasts" }, year = 5, color = "white", kind = "club", origin = "the volunteers who build the city's snow festival every winter" },
+	{ id = "yatai_row", short = "Yatai Row", tier = "small", home = "fukuoka", spec = { "water", "vermin" }, year = 6, color = "amber", kind = "family", origin = "the owners of the riverside food stalls, who roll their carts clear of every Gate" },
+	-- China
+	{ id = "huangpu_pilot", short = "Huangpu Pilot", tier = "mid", home = "shanghai", spec = { "water", "strange" }, year = 3, color = "blue", kind = "workers", origin = "the river pilots who guide the big ships up the Huangpu" },
+	{ id = "longtang", short = "Longtang", tier = "small", home = "shanghai", spec = { "vermin", "undead" }, year = 6, color = "grey", kind = "watch", origin = "the neighbours of one old block of lane houses" },
+	{ id = "pearl_river_crew", short = "Pearl River Crew", tier = "small", home = "guangzhou", spec = { "water", "insects" }, year = 5, color = "teal", kind = "crew", origin = "the porters of the riverside wholesale halls" },
+	{ id = "bamboo_teahouse", short = "Bamboo Teahouse", tier = "small", home = "chengdu", spec = { "elves", "beasts" }, year = 6, color = "green", kind = "family", origin = "a teahouse owner and her regulars, who argue about tea between raids" },
+	-- the States
+	{ id = "lakefront_works", short = "Lakefront Works", tier = "mid", home = "chicago", spec = { "water", "mines" }, year = 3, color = "navy", kind = "workers", origin = "the steelworkers of the old South Side mills" },
+	{ id = "elevated", short = "Elevated", tier = "small", home = "chicago", spec = { "fliers", "vermin" }, year = 6, color = "grey", kind = "crew", origin = "the train crews of the city's elevated lines" },
+	{ id = "launch_pad", short = "Launch Pad", tier = "small", home = "houston", spec = { "strange", "fire" }, year = 5, color = "white", kind = "scholars", origin = "engineers from the space centre, who count down to every raid like a launch" },
+	{ id = "bayou", short = "Bayou", tier = "small", home = "houston", spec = { "water", "beasts" }, year = 6, color = "green", kind = "rescue", origin = "the flood-rescue boat crews of the bayous" },
+	-- India
+	{ id = "old_fort_watch", short = "Old Fort Watch", tier = "mid", home = "delhi", spec = { "undead", "demons" }, year = 3, color = "red", kind = "watch", origin = "the night guards of the old city's monuments" },
+	{ id = "chai_stall", short = "Chai Stall", tier = "small", home = "delhi", spec = { "vermin", "fire" }, year = 6, color = "amber", kind = "family", origin = "tea sellers from the busiest railway platform in the city" },
+	{ id = "garden_city", short = "Garden City", tier = "small", home = "bengaluru", spec = { "strange", "elves" }, year = 5, color = "lime", kind = "scholars", origin = "programmers who wrote the first app to track Gate readings" },
+	-- the United Kingdom
+	{ id = "thameside", short = "Thameside", tier = "major", home = "london", spec = { "water", "undead" }, year = 2, color = "navy", kind = "security", origin = "the river police and the lifeboat crews of the Thames" },
+	{ id = "deep_line", short = "Deep Line", tier = "mid", home = "london", spec = { "strange", "vermin" }, year = 4, color = "red", kind = "workers", origin = "the night engineers who keep the Underground running" },
+	{ id = "camden_lock", short = "Camden Lock", tier = "small", home = "london", spec = { "vermin", "beasts" }, year = 6, color = "violet", kind = "club", origin = "stallholders from the canal-side market" },
+	{ id = "mill_town", short = "Mill Town", tier = "small", home = "manchester", spec = { "mines", "orcs" }, year = 5, color = "brown", kind = "workers", origin = "the families who kept the last cotton mill running" },
+	{ id = "raincoat", short = "Raincoat", tier = "small", home = "manchester", spec = { "water", "undead" }, year = 7, color = "cyan", kind = "club", origin = "a five-a-side football team that has never once called off a match for rain" },
+	{ id = "castle_rock", short = "Castle Rock", tier = "small", home = "edinburgh", spec = { "undead", "strange" }, year = 5, color = "grey", kind = "scholars", origin = "the guides who walk visitors through the old city's vaults" },
+	-- France
+	{ id = "seine_boatmen", short = "Seine Boatmen", tier = "major", home = "paris", spec = { "water", "fliers" }, year = 2, color = "blue", kind = "veterans", origin = "the fire brigade's river divers and the crews of the river boats" },
+	{ id = "montmartre", short = "Montmartre", tier = "small", home = "paris", spec = { "strange", "fliers" }, year = 6, color = "pink", kind = "agency", origin = "street painters from the hill, who sketch every Gate before they go in" },
+	{ id = "old_port", short = "Old Port", tier = "mid", home = "marseille", spec = { "water", "fire" }, year = 4, color = "orange", kind = "workers", origin = "the fish sellers and boat crews of the old harbour" },
+	{ id = "calanques", short = "Calanques", tier = "small", home = "marseille", spec = { "water", "beasts" }, year = 6, color = "teal", kind = "club", origin = "a climbing club from the white cliffs" },
+	{ id = "silk_passage", short = "Silk Passage", tier = "small", home = "lyon", spec = { "strange", "insects" }, year = 5, color = "violet", kind = "family", origin = "the grandchildren of the silk weavers, who know every hidden passage in the old town" },
+	-- Germany
+	{ id = "spree_guard", short = "Spree Guard", tier = "major", home = "berlin", spec = { "undead", "strange" }, year = 2, color = "black", kind = "security", origin = "the city's transit police and its bridge engineers" },
+	{ id = "tempelhof", short = "Tempelhof", tier = "small", home = "berlin", spec = { "fliers", "vermin" }, year = 6, color = "cyan", kind = "club", origin = "kite flyers and skaters from the old airfield" },
+	{ id = "alpine", short = "Alpine", tier = "mid", home = "munich", spec = { "frost", "beasts" }, year = 3, color = "white", kind = "rescue", origin = "the mountain rescue teams of the Alps south of the city" },
+	{ id = "english_garden", short = "English Garden", tier = "small", home = "munich", spec = { "elves", "water" }, year = 6, color = "green", kind = "club", origin = "the river surfers who ride the standing wave in the city park" },
+	{ id = "warehouse_row", short = "Warehouse Row", tier = "small", home = "hamburg", spec = { "water", "vermin" }, year = 5, color = "brown", kind = "workers", origin = "the dock workers of the old brick warehouses" },
+	{ id = "elbe_pilot", short = "Elbe Pilot", tier = "small", home = "hamburg", spec = { "water", "frost" }, year = 6, color = "blue", kind = "crew", origin = "the river pilots who bring the big ships up the Elbe" },
+	-- Russia
+	{ id = "metro_lantern", short = "Metro Lantern", tier = "major", home = "moscow", spec = { "undead", "frost" }, year = 2, color = "crimson", kind = "veterans", origin = "the engineers who keep the deep metro running through the winters" },
+	{ id = "snowplough", short = "Snowplough", tier = "small", home = "moscow", spec = { "frost", "vermin" }, year = 6, color = "white", kind = "workers", origin = "the drivers of the city's winter snowplough fleet" },
+	{ id = "white_nights", short = "White Nights", tier = "mid", home = "st_petersburg", spec = { "strange", "water" }, year = 4, color = "indigo", kind = "scholars", origin = "museum keepers from the palace on the river" },
+	{ id = "drawbridge", short = "Drawbridge", tier = "small", home = "st_petersburg", spec = { "water", "undead" }, year = 6, color = "teal", kind = "crew", origin = "the night crews who raise the river bridges so the ships can pass" },
+	{ id = "golden_horn", short = "Golden Horn", tier = "small", home = "vladivostok", spec = { "water", "frost" }, year = 5, color = "gold", kind = "crew", origin = "the crews of the port's icebreakers" },
+	-- Brazil
+	{ id = "paulista", short = "Paulista", tier = "major", home = "sao_paulo", spec = { "orcs", "insects" }, year = 2, color = "green", kind = "agency", origin = "a security firm that guarded the towers on the city's great avenue" },
+	{ id = "liberdade", short = "Liberdade", tier = "small", home = "sao_paulo", spec = { "vermin", "strange" }, year = 6, color = "red", kind = "family", origin = "the shopkeepers of the lantern-lit market streets" },
+	{ id = "sugarloaf", short = "Sugarloaf", tier = "mid", home = "rio", spec = { "fliers", "water" }, year = 4, color = "amber", kind = "club", origin = "the cable-car crews and climbers of the city's famous rock" },
+	{ id = "samba_school", short = "Samba School", tier = "small", home = "rio", spec = { "beasts", "fire" }, year = 6, color = "pink", kind = "family", origin = "a samba school whose drummers lead every Hunters' parade" },
+	-- Canada
+	{ id = "maple_shield", short = "Maple Shield", tier = "major", home = "toronto", spec = { "frost", "beasts" }, year = 2, color = "red", kind = "veterans", origin = "the city's ice-rescue teams, who went private when the Gates came" },
+	{ id = "streetcar", short = "Streetcar", tier = "small", home = "toronto", spec = { "vermin", "undead" }, year = 6, color = "crimson", kind = "crew", origin = "the drivers of the red streetcars" },
+	{ id = "cedar_coast", short = "Cedar Coast", tier = "small", home = "vancouver", spec = { "elves", "water" }, year = 5, color = "jade", kind = "rescue", origin = "the coast guard volunteers of the inlet" },
+	{ id = "mount_royal", short = "Mount Royal", tier = "small", home = "montreal", spec = { "frost", "elves" }, year = 5, color = "navy", kind = "club", origin = "a cross-country ski club from the mountain park" },
+	{ id = "underground_city", short = "Underground City", tier = "small", home = "montreal", spec = { "vermin", "strange" }, year = 6, color = "grey", kind = "watch", origin = "the shopkeepers of the tunnels under downtown" },
 }
 
 -- ── what a row is made into ─────────────────────────────────────────────────
 local COUNTRY_OF = {
 	seoul_gangnam = "korea", seoul_mapo = "korea", seoul_guro = "korea", incheon = "korea", busan = "korea", gwangju = "korea",
 	daegu = "korea", jeju = "korea", tokyo = "japan", us_west = "usa", new_york = "usa", beijing = "china", mumbai = "india",
+	osaka = "japan",
+	sapporo = "japan",
+	fukuoka = "japan",
+	shanghai = "china",
+	guangzhou = "china",
+	chengdu = "china",
+	chicago = "usa",
+	houston = "usa",
+	delhi = "india",
+	bengaluru = "india",
+	london = "uk",
+	manchester = "uk",
+	edinburgh = "uk",
+	paris = "france",
+	marseille = "france",
+	lyon = "france",
+	berlin = "germany",
+	munich = "germany",
+	hamburg = "germany",
+	moscow = "russia",
+	st_petersburg = "russia",
+	vladivostok = "russia",
+	sao_paulo = "brazil",
+	rio = "brazil",
+	toronto = "canada",
+	vancouver = "canada",
+	montreal = "canada",
 }
 local CITY_OF = {
 	seoul_gangnam = "Seoul", seoul_mapo = "Seoul", seoul_guro = "Seoul", incheon = "Incheon", busan = "Busan", gwangju = "Gwangju",
 	daegu = "Daegu", jeju = "Jeju", tokyo = "Tokyo", us_west = "Los Angeles", new_york = "New York", beijing = "Beijing", mumbai = "Mumbai",
+	osaka = "Osaka",
+	sapporo = "Sapporo",
+	fukuoka = "Fukuoka",
+	shanghai = "Shanghai",
+	guangzhou = "Guangzhou",
+	chengdu = "Chengdu",
+	chicago = "Chicago",
+	houston = "Houston",
+	delhi = "Delhi",
+	bengaluru = "Bengaluru",
+	london = "London",
+	manchester = "Manchester",
+	edinburgh = "Edinburgh",
+	paris = "Paris",
+	marseille = "Marseille",
+	lyon = "Lyon",
+	berlin = "Berlin",
+	munich = "Munich",
+	hamburg = "Hamburg",
+	moscow = "Moscow",
+	st_petersburg = "St Petersburg",
+	vladivostok = "Vladivostok",
+	sao_paulo = "Sao Paulo",
+	rio = "Rio de Janeiro",
+	toronto = "Toronto",
+	vancouver = "Vancouver",
+	montreal = "Montreal",
 }
-local COUNTRY_NAME = { korea = "Korea", japan = "Japan", usa = "the States", china = "China", india = "India" }
+local COUNTRY_NAME = {
+	korea = "Korea", japan = "Japan", usa = "the States", china = "China", india = "India",
+	uk = "Britain", france = "France", germany = "Germany", russia = "Russia", brazil = "Brazil", canada = "Canada",
+}
 -- where its hall can be (a district's own neighbourhoods)
 local PLACES = {
 	seoul_gangnam = { "Gangnam", "Samseong-dong", "Yeoksam" },
@@ -537,6 +651,33 @@ local PLACES = {
 	new_york = { "Brooklyn", "Queens", "Midtown" },
 	beijing = { "Chaoyang", "Haidian", "Daxing" },
 	mumbai = { "Dadar", "Andheri", "Colaba" },
+	osaka = { "Namba", "Umeda", "Tennoji" },
+	sapporo = { "Susukino", "Odori", "Kita-ku" },
+	fukuoka = { "Hakata", "Tenjin", "Nakasu" },
+	shanghai = { "Pudong", "Jing'an", "Xuhui" },
+	guangzhou = { "Tianhe", "Yuexiu", "Panyu" },
+	chengdu = { "Jinjiang", "Wuhou", "Gaoxin" },
+	chicago = { "the Loop", "Pilsen", "the South Side" },
+	houston = { "Montrose", "Midtown", "the Heights" },
+	delhi = { "Old Delhi", "Karol Bagh", "Dwarka" },
+	bengaluru = { "Koramangala", "Indiranagar", "Whitefield" },
+	london = { "Southwark", "Camden", "Whitechapel" },
+	manchester = { "Ancoats", "Salford", "the Northern Quarter" },
+	edinburgh = { "Leith", "the Old Town", "Morningside" },
+	paris = { "Montmartre", "Belleville", "the Marais" },
+	marseille = { "the Old Port", "Le Panier", "La Joliette" },
+	lyon = { "Croix-Rousse", "Vieux Lyon", "Confluence" },
+	berlin = { "Kreuzberg", "Mitte", "Neukolln" },
+	munich = { "Schwabing", "Haidhausen", "Pasing" },
+	hamburg = { "Altona", "the Speicherstadt", "Ottensen" },
+	moscow = { "Arbat", "Zamoskvorechye", "Sokolniki" },
+	st_petersburg = { "Vasilyevsky Island", "the Petrograd Side", "Kolomna" },
+	vladivostok = { "the Golden Horn", "Russky Island", "Pervaya Rechka" },
+	sao_paulo = { "Liberdade", "Moema", "Pinheiros" },
+	rio = { "Lapa", "Botafogo", "Tijuca" },
+	toronto = { "Kensington Market", "North York", "Leslieville" },
+	vancouver = { "Gastown", "Kitsilano", "Mount Pleasant" },
+	montreal = { "the Plateau", "Old Montreal", "Mile End" },
 }
 -- the districts a guild works besides its home (a mid guild takes the first, a major two)
 local NEAR = {
@@ -553,6 +694,33 @@ local NEAR = {
 	new_york = { "us_west" },
 	beijing = {},
 	mumbai = {},
+	osaka = { "fukuoka" },
+	sapporo = {},
+	fukuoka = { "osaka" },
+	shanghai = { "guangzhou" },
+	guangzhou = { "shanghai" },
+	chengdu = {},
+	chicago = { "new_york" },
+	houston = { "us_west" },
+	delhi = { "mumbai" },
+	bengaluru = { "mumbai" },
+	london = { "manchester", "edinburgh" },
+	manchester = { "london" },
+	edinburgh = { "manchester" },
+	paris = { "lyon", "marseille" },
+	marseille = { "lyon" },
+	lyon = { "paris", "marseille" },
+	berlin = { "hamburg", "munich" },
+	munich = { "berlin" },
+	hamburg = { "berlin" },
+	moscow = { "st_petersburg" },
+	st_petersburg = { "moscow" },
+	vladivostok = {},
+	sao_paulo = { "rio" },
+	rio = { "sao_paulo" },
+	toronto = { "montreal" },
+	vancouver = {},
+	montreal = { "toronto" },
 }
 local PALETTE = {
 	red = { 220, 70, 62 }, crimson = { 204, 44, 72 }, orange = { 245, 142, 54 }, amber = { 255, 184, 64 }, gold = { 240, 204, 86 },
@@ -704,6 +872,8 @@ local MOTTOS = {
 	"Higher, and home again.", "Pull together.", "The garden grows back.", "The kettle's always on.", "First to the cordon.",
 	"Keep the line moving.", "The coast is ours.", "Under every bridge, a watch.", "The forge never cools.",
 }
+-- (the rest of the Hunter world: Countries.luau's ordinary names)
+local COUNTRY_NAMES = require(script.Parent:WaitForChild("Countries")).names()
 local OFFICER_ROLES = { "vice master", "strike captain", "head Healer", "scout", "quartermaster" }
 local STAT_OF = { fighter = "strength", tanker = "strength", mage = "intelligence", healer = "willpower", ranger = "agility", assassin = "agility" }
 
@@ -738,7 +908,7 @@ for _, g in LIST do
 	usedMottos[g.motto] = true
 end
 local function personName(country: string, seed: string): string
-	local pool = NAMES[country] or NAMES.korea
+	local pool = NAMES[country] or COUNTRY_NAMES[country] or NAMES.korea
 	for i = 0, 400 do
 		local name = pick(pool.first, seed .. ":f" .. i) .. " " .. pick(pool.last, seed .. ":l" .. i)
 		if not usedNames[name] then

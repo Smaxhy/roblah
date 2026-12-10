@@ -136,7 +136,7 @@ end
 print("1. the guilds load and are original")
 do
 	local list = Guilds.list
-	check(#list >= 100 and #list <= 140, string.format("about 120 guilds (%d)", #list))
+	check(#list >= 100 and #list <= 180, string.format("about 160 guilds, in 40 cities of 11 countries (%d)", #list))
 	local ids, names, tiers, countries = {}, {}, {}, {}
 	local dupes = 0
 	for _, g in list do
@@ -864,11 +864,11 @@ do
 		G.state(pl).offer = { id = "ironvale", year = pl.year, kind = "poach" }
 		check(letterRaw(pl) == nil, "and a poach's letter fills its tokens too (" .. tostring(letterRaw(pl) or "ok") .. ")")
 	end
-	-- the directory at 120 guilds: short entries, with the people you know and each guild's name over the years
+	-- the directory at 160 guilds: short entries (about 750 bytes a guild), with the people you know and each guild's name over the years
 	local dv = G.view(sim, sc)
 	local e = dv.directory[1]
 	local size = #serde.encode("json", dv.directory)
-	check(e and e.history == nil and type(e.grade) == "number" and type(e.trend) == "table" and #e.trend >= 2 and size < 90000, string.format("the directory's entries are short (%d guilds, %d bytes), with a grade and a trend", #dv.directory, size))
+	check(e and e.history == nil and type(e.grade) == "number" and type(e.trend) == "table" and #e.trend >= 2 and size < 750 * #dv.directory, string.format("the directory's entries are short (%d guilds, %d bytes), with a grade and a trend", #dv.directory, size))
 	local t0 = os.clock()
 	for _ = 1, 20 do
 		G.view(sim, sc)
