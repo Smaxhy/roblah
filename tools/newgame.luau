@@ -107,7 +107,7 @@ local function projectFor(id: string): string
       "$properties": {
         "StreamingEnabled": true,
         "StreamingMinRadius": 160,
-        "StreamingTargetRadius": 1024,
+        "StreamingTargetRadius": 512,
         "StreamingIntegrityMode": "MinimumRadiusPause",
         "StreamOutBehavior": "Opportunistic",
         "FallenPartsDestroyHeight": -5000

@@ -2200,9 +2200,19 @@ function HunterLive.start(opts: any?)
 			-- (a rank that rose while you were living your life is celebrated as you step out)
 			task.delay(1.5, Cinematics.tryPending)
 		end
+		-- (the menu's city is taken down while you walk, and built again when you're back)
 		for _, b in Backdrops do
-			b.paused = on
+			if type(b.setPaused) == "function" then
+				local ok, err = pcall(b.setPaused, on)
+				if not ok then
+					warn("[BitLeveling] backdrop: " .. tostring(err))
+					b.paused = on
+				end
+			else
+				b.paused = on
+			end
 		end
+		print(if on then "[BitLeveling] walk: you're in the live city (the server's city streams in around you)" else "[BitLeveling] walk: back to your life")
 		-- (Tab is the lock-on key while you walk: Roblox's player list gives it up for that long)
 		pcall(function()
 			local StarterGui = game:GetService("StarterGui")

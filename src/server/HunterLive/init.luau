@@ -110,6 +110,18 @@ function HunterLive.install(S)
 			end
 		end
 	end)
+	-- streaming: the city is about 2,500 studs across; a client holding 1024 studs round it holds
+	-- most of it (the place file and the plugin's install set 512; scripts can't change it)
+	pcall(function()
+		local ws = game:GetService("Workspace")
+		if not ws.StreamingEnabled then
+			warn("[BitLeveling] Workspace.StreamingEnabled is off: every client holds the whole city (27,000 parts). Turn it on in Studio (Workspace properties), with StreamingTargetRadius 512")
+		elseif ws.StreamingTargetRadius > 640 then
+			warn("[BitLeveling] Workspace.StreamingTargetRadius is " .. tostring(ws.StreamingTargetRadius) .. ": set it to 512 in Studio (Workspace properties), or each client holds most of the city")
+		else
+			print("[BitLeveling] streaming: each client holds the city within " .. tostring(ws.StreamingTargetRadius) .. " studs of it")
+		end
+	end)
 	-- the Blender mesh kit: in the place already, or fetched by its asset id (Hunter/MeshLibrary)
 	task.spawn(function()
 		-- (published from Studio by the plugin's MeshImport: made from their ids, Hunter/KitFromIds)

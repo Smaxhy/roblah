@@ -56,6 +56,7 @@ local list = {
 	-- ── the intro and the menus ──
 	{ "title", "The title: the skyline across the river, the Association tower, a Gate over it.", { build(), { "cinematic", true }, { "shot", "title", true }, { "wait", 9 } } },
 	{ "skyline", "The menus' shot: the whole skyline, wide and slow.", { build(), { "shot", "skyline", true }, { "wait", 9 } } },
+	{ "walked", "Back from walking the live city: taken down while you walked (setPaused), built again, the menus' shot.", { build(), { "shot", "skyline", true }, { "wait", 2 }, { "setPaused", true }, { "wait", 2 }, { "setPaused", false }, { "wait", 4 }, { "shot", "skyline", true }, { "wait", 6 } } },
 	{ "intro_sky", "Intro line 1: the sky opened (a Gate over the river at night).", { build(), { "cinematic", true }, { "shot", "sky", true }, { "wait", 8 } } },
 	{ "intro_street", "Intro line 2: a Gate in a street, cordoned off, mana crystals round it.", { build(), { "cinematic", true }, { "shot", "street", true }, { "wait", 8 } } },
 	{ "intro_rooftop", "Intro line 3: rooftops before dawn, someone wakes up with power.", { build(), { "cinematic", true }, { "shot", "rooftop", true }, { "wait", 8 } } },

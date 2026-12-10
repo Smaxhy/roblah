@@ -19,9 +19,11 @@
 		Skyline.calm(on?)                -- the quiet look behind a busy screen (nil: the area's)
 		Skyline.stats()                  -- what it built: parts, instances, by folder; the quality
 		Skyline.paused                   -- HunterLive sets it while you walk the live city
+		Skyline.setPaused(on)            -- the same, and the city is taken down (freed) while you
+		                                    walk, then built again when you're back
 
 	Phones get a lighter city (Build.BUDGET.lite) and lighter Gates. While paused (the live city)
-	it takes itself out of Workspace and gives the light back; under a 3D fight stage
+	it is taken down altogether (its parts destroyed, built again on return) and gives the light back; under a 3D fight stage
 	(UI/World3D, "LifeSimWorldGrade" in Lighting) it leaves the light and the camera alone.
 ]]
 
@@ -956,6 +958,69 @@ local function goAway(kind: string)
 	end
 end
 
+-- ── taken down while you walk the live city (its 2,200-6,100 parts and their meshes freed: the
+-- play-test's "walk the city crashes"), built again when you're back ──────────────────────
+local function tearDown(): number
+	local n = 0
+	pcall(function()
+		RunService:UnbindFromRenderStep("LifeSimSkyline")
+	end)
+	if S.root then
+		pcall(function()
+			for _, d in S.root:GetDescendants() do
+				if d:IsA("BasePart") then
+					n += 1
+				end
+			end
+			S.root:Destroy()
+		end)
+	end
+	S.root, S.B = nil, nil
+	S.built, S.ready = false, false
+	S.sets, S.gates, S.jobs = {}, {}, {}
+	S.rain, S.snow, S.weatherHost = nil, nil, nil
+	S.carParts, S.carCfs, S.gParts, S.gCfs = nil, nil, nil, nil
+	S.away, S.areaKey = nil, nil
+	S.torn = true
+	return n
+end
+
+local function rebuild()
+	if not S.torn or Skyline.paused then
+		return
+	end
+	S.torn = false
+	task.spawn(function()
+		local t0 = os.clock()
+		local ok, err = pcall(Skyline.build)
+		if ok then
+			print(string.format("[BitLeveling] backdrop: the menu's city is built again (%.1f s)", os.clock() - t0))
+		else
+			warn("[BitLeveling] backdrop: the menu's city couldn't be built again: " .. tostring(err))
+		end
+	end)
+end
+
+-- HunterLive: on while you walk the live city (the menu's city is taken down), off when you're back
+function Skyline.setPaused(on: boolean)
+	Skyline.paused = on == true
+	if Skyline.paused then
+		if S.ready and not S.torn then
+			if S.away and S.away ~= "paused" then
+				-- (under a 3D stage: its light given back first)
+				S.away = nil
+			end
+			if S.away ~= "paused" then
+				goAway("paused")
+			end
+			local n = tearDown()
+			print(string.format("[BitLeveling] backdrop: the menu's city is taken down while you walk (%d parts freed)", n))
+		end
+	else
+		rebuild()
+	end
+end
+
 local function comeBack()
 	local was = S.away
 	S.away = nil
@@ -1234,6 +1299,11 @@ end
 local function step(dt: number)
 	dt = math.min(dt, 0.1)
 	local away = if Skyline.paused == true then "paused" elseif Lighting:FindFirstChild("LifeSimWorldGrade") then "world" else nil
+	if away == "paused" and S.ready and not S.torn then
+		-- (paused by the plain field, or while it was being built: taken down all the same)
+		task.defer(Skyline.setPaused, true)
+		return
+	end
 	if away ~= S.away and S.ready then
 		if away then
 			if S.away then
@@ -1338,6 +1408,7 @@ local function spotOf(R: any): (string, string)
 end
 
 function Skyline.setArea(area: any, cut: boolean?)
+	rebuild()
 	area = area or {}
 	S.area = area
 	if area.life == nil and area.district == nil then
@@ -1364,6 +1435,7 @@ function Skyline.setArea(area: any, cut: boolean?)
 end
 
 function Skyline.cinematic(on: boolean)
+	rebuild()
 	S.cine = on == true
 	if not S.ready then
 		return
@@ -1385,6 +1457,7 @@ function Skyline.cinematic(on: boolean)
 end
 
 function Skyline.shot(name: string, cut: boolean?)
+	rebuild()
 	S.source = "shot"
 	S.areaKey = nil
 	if not S.ready then
