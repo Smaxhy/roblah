@@ -2179,7 +2179,7 @@ function App.start()
 					Cutscene.play(ctx, cinemaGui, { style = "age", kicker = "Year " .. tostring(res.life.year or ""), title = era.name, lines = era.opening })
 				end
 			end
-			-- (the skyline) a birth: the city at dawn behind the reveal
+			-- (the skyline) a birth: the city at dawn, waiting behind the reveal for when it ends
 			if backdropStyle == "skyline" and res.life.district then
 				pcall(Backdrop.setArea, { district = res.life.district.id, screen = "birth", busy = false, life = backdropLife(res.life) })
 			end
