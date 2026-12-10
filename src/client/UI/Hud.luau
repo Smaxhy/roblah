@@ -1635,6 +1635,7 @@ function Hud:buildLeft()
 		ctx.actions.openLife()
 	end)
 	self.stage = stage
+	-- (a long name, Seo-yun Tsujimura, shrinks to fit rather than losing its end)
 	self.leftName = new("TextLabel", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(0, 240),
@@ -1642,11 +1643,12 @@ function Hud:buildLeft()
 		Text = "",
 		FontFace = F.display,
 		TextSize = 27,
+		TextScaled = true,
 		TextColor3 = C.text,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		Parent = left,
-	})
+	}, { new("UITextSizeConstraint", { MaxTextSize = 27, MinTextSize = 16 }) })
 	self.leftDials = dialRow({ name = "LeftSub", position = UDim2.fromOffset(0, 272), size = UDim2.new(1, -110, 0, 16), textSize = 13, ageColor = C.accentHi, parent = left })
 	self.leftWork = Kit.caps({ Position = UDim2.fromOffset(0, 290), Size = UDim2.new(1, -110, 0, 16), TextSize = 12, TextColor3 = C.accent, TextTruncate = Enum.TextTruncate.AtEnd, Parent = left })
 	-- your nature: the stat you lean on

@@ -333,13 +333,25 @@ function DeathScene.fateReveal(ctx, root: GuiObject, life, opts, pause, skipped)
 		Size = UDim2.fromOffset(0, 22),
 		AutomaticSize = Enum.AutomaticSize.X,
 		RichText = true,
-		Text = string.upper(Format.escape(who)) .. Format.color((if years ~= "" then "   ·   " .. years else "") .. "   ·   AGE " .. tostring(life.age or 0), C.sub),
+		Text = string.upper(Format.escape(who)),
 		FontFace = F.display,
 		TextSize = 14,
 		TextColor3 = C.text,
 		LayoutOrder = 2,
 		ZIndex = Z + 1,
 		Parent = whoRow,
+	})
+	Kit.caps({
+		Name = "WhoWhen",
+		Text = (if years ~= "" then years .. "  ·  " else "") .. "AGE " .. tostring(life.age or 0),
+		FontFace = F.display,
+		TextSize = 12,
+		TextColor3 = C.sub,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 14),
+		LayoutOrder = 7,
+		ZIndex = Z + 1,
+		Parent = card,
 	})
 	-- the record closes: a seal in the corner
 	local sealLayer = new("Folder", { Name = "SealLayer", Parent = card })
