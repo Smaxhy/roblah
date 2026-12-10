@@ -447,6 +447,10 @@ In order of what matters most for a real launch.
   windows), the GateVfx whirlpools hanging in the sky at distance, the Blender kit's world meshes
   dressed on the skyline (`KitDresser`, with EditableMesh on; parts otherwise), the frame rate on a
   phone with the lite version (about 2,200-2,700 parts) and the slow parallax drift.
+- The text check flags one thing on a phone: the Dungeon Break incident card (`incident-break`, four
+  ways in under a two-line title) runs 5.5 px off the bottom. Offline the card's automatic height is
+  never measured, so `EventCard`'s `fit()` never moves it into its `CardScroll` as it does in
+  Roblox; it was there before the skyline (ed77c0b). Studio shows whether the card scrolls.
 - A boss's look is placed for the size it has when dressed (after `ScaleTo`): scale a boss again
   afterwards and `BossLooks.apply(model, id, { force = true })` it again. The boss looks' kit-mesh
   pieces (`crown_spiked`, `horn_ram`, `pauldron_boss`, `core_rune`, `spine_ridge`) are untried in Roblox.
