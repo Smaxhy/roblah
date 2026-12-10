@@ -160,7 +160,7 @@ for n = 1, LIVES do
 		local w = ev and ev.when
 		if w and type(w.flags) == "table" then
 			for _, f in w.flags do
-				local from = setsFlag[f]
+				local from = if f == "world_line_kept" or f == "world_rewritten" then nil else setsFlag[f]
 				if from then
 					for id in from do
 						if seenIds[id] and seenIds[id] < i and id ~= c.id then
@@ -192,17 +192,21 @@ for n = 1, LIVES do
 		born = life.bornYear, city = life.district, origin = life.origin, cards = #st.cards, callbacks = callbacks, byAct = byAct,
 		awakened = flags.awakened == true or flags.hunter == true or (life.career ~= nil and string.sub(tostring(life.career), 1, 7) == "hunter_"),
 		career = life.career, beginning = rec.beginning, sagas = rec.sagas, storiesOpened = #rec.stories, chapters = #rec.chapters, met = #rec.met,
-		spine = flags.spine_q and tostring(life.spineQ or "") or nil,
 	}
-	-- the spine and the arcs, when the pack has them (Spine.luau writes life.spine)
+	-- the spine and the arcs, when the pack has them (Story.luau writes life.spine)
+	local story = (pack :: any).story
 	if type(life.spine) == "table" then
-		info.spine = life.spine.question
-		info.spineStages = life.spine.stages
-		info.arcs = life.spine.arcs
+		info.spine = life.spine.q
+		info.acts = {}
+		for n = 1, 5 do
+			info.acts[n] = life.spine.acts[n] or "-"
+		end
+		info.verdict = story and story.verdict(life) or nil
+		info.epilogue = story and story.epilogue(sim, life) or nil
 	end
 	local arcFlags = {}
 	for f in flags do
-		if string.sub(f, 1, 4) == "arc_" or string.sub(f, 1, 6) == "spine_" then
+		if string.sub(f, 1, 4) == "arc_" or string.match(f, "^sp_%a+$") or string.match(f, "^sp_%a+_[ab]$") or string.sub(f, 1, 5) == "sp_q_" then
 			table.insert(arcFlags, f)
 		end
 	end
@@ -235,6 +239,9 @@ for n = 1, LIVES do
 		end
 		table.insert(out, "")
 		table.insert(out, string.format("ENDING at %d: %s. FATE: %s", life.age, tostring(life.cause), fate))
+		for _, line in info.epilogue or {} do
+			table.insert(out, "EPILOGUE: " .. line)
+		end
 		table.insert(out, "flags: " .. table.concat(arcFlags, " "))
 		fs.writeFile(OUT .. "/life_" .. n .. ".txt", table.concat(out, "\n"))
 	end
@@ -305,7 +312,7 @@ end
 say("")
 say("LIVES")
 for _, l in lives do
-	say(string.format("  %2d %-22s age %3d  %-9s cards %3d  cb %2d  fate %-24s spine %s", l.n, l.name, l.age, if l.awakened then "hunter" else "no rank", l.cards, l.callbacks, l.fate, tostring(l.spine or "-")))
+	say(string.format("  %2d %-20s age %3d  %-7s cards %3d  cb %2d  fate %-22s spine %-8s %-5s arcs %s", l.n, l.name, l.age, if l.awakened then "hunter" else "no rank", l.cards, l.callbacks, l.fate, tostring(l.spine or "-"), tostring(l.verdict or "-"), table.concat(l.acts or {}, ",")))
 end
 fs.writeFile(OUT .. "/summary.txt", table.concat(S, "\n"))
 

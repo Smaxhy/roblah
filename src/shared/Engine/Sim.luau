@@ -5238,6 +5238,11 @@ function Sim:ageUp(life: any)
 
 	-- (v0.18) a focus that has run its course lets go
 	Focus.tick(self, life)
+	-- (pack.story) the life's own story: its question's next stage and this act's arc come due
+	-- as follow-ups (Games/BitLeveling/Story.luau)
+	if pack.story and pack.story.year then
+		pack.story.year(self, life, report)
+	end
 	-- follow-ups that are due this year go first
 	local still = {}
 	for _, s in life.scheduled do
