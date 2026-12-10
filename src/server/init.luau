@@ -581,6 +581,13 @@ function Server.start()
 				data.glow = (data.glow or 0) + 1
 			end
 			data.fates[life.fate] = (data.fates[life.fate] or 0) + 1
+			-- (pack.story) the other endings this life had earned are found too (no Glow for those)
+			if Content.story and Content.story.alsoEarned then
+				local ok, also = pcall(Content.story.alsoEarned, sim, life)
+				for _, fid in (if ok and type(also) == "table" then also else {}) do
+					data.fates[fid] = (data.fates[fid] or 0) + 1
+				end
+			end
 			if Config.chatNews ~= false and (lantern.fateRarity or 0) >= 4 then
 				City.news(string.format("%s %s's life ended as %s.", life.first, life.last, lantern.title or life.fate), "good")
 			end

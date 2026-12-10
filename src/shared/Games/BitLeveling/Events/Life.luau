@@ -39,10 +39,10 @@ return {
 			{ label = "Read the books on the shelf", result = { intelligence = 2, log = "You'd finished half the classroom library by the end of term." } },
 			{ label = "Race everyone at break time", result = { agility = 2, log = "You were the fastest in the year, and you made sure everyone knew." } },
 		} },
-	{ id = "lf_test", title = "The Big Test", text = "The class has a big test this week. Your parents have been talking about cram school.", weight = 7, cooldown = 3, when = { minAge = 8, maxAge = 17 },
+	{ id = "lf_test", title = "The Big Test", text = "Big test on Friday: fractions, and a map of rivers you've never seen. Your parents have started saying 'cram school' in the kitchen when they think you can't hear. Your desk-mate says he has a system. His system is a lucky pencil.", weight = 7, cooldown = 3, when = { minAge = 8, maxAge = 17 },
 		choices = {
-			{ label = "Study every night", clash = { stat = "intelligence", foe = "The test", coins = 2, base = 4, coinPower = 2 }, win = { intelligence = 2, sanity = 1, log = "Top five in the class. Your mother put the paper on the fridge." }, lose = { intelligence = 1, sanity = -2, log = "You studied the wrong chapters." } },
-			{ label = "Wing it", clash = { stat = "luck", foe = "The test", coins = 1, base = 5, coinPower = 2 }, win = { sanity = 2, log = "Somehow you passed. You told nobody how." }, lose = { sanity = -2, log = "You didn't pass. Your father went very quiet." } },
+			{ label = "Study every night", clash = { stat = "intelligence", foe = "The test", coins = 2, base = 4, coinPower = 2 }, win = { intelligence = 2, sanity = 1, log = "Top five in the class. Your mother put the paper on the fridge." }, lose = { intelligence = 1, sanity = -2, log = "You studied the wrong chapters, and knew them very well. The rivers were all in the other one." } },
+			{ label = "Wing it", clash = { stat = "luck", foe = "The test", coins = 1, base = 5, coinPower = 2 }, win = { sanity = 2, log = "Somehow you passed. You told nobody how. Your desk-mate says it was the pencil." }, lose = { sanity = -2, log = "You didn't pass. Your father went very quiet." } },
 		} },
 	{ id = "lf_stray", title = "The Stray", text = "A thin stray cat has been sleeping under the stairs of your building.", weight = 5, once = true, when = { minAge = 6, maxAge = 14 },
 		choices = {

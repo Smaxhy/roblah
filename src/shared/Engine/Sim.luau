@@ -1182,6 +1182,10 @@ function Sim:kill(life, report, cause: string)
 	end
 	life.alive = false
 	life.cause = cause
+	-- (pack.story) the life's story settles what it was about before its fate is read
+	if (self.pack :: any).story and (self.pack :: any).story.atDeath then
+		pcall((self.pack :: any).story.atDeath, self, life)
+	end
 	-- (BitLeveling) the fate this life ended in (Engine/HunterWorld.fateOf, pack.hunterWorld.fates)
 	if self.pack.hunterWorld and self.pack.hunterWorld.fates then
 		local f = HunterWorld.fateOf(self, life)
@@ -5238,6 +5242,11 @@ function Sim:ageUp(life: any)
 
 	-- (v0.18) a focus that has run its course lets go
 	Focus.tick(self, life)
+	-- (pack.story) the life's own story: its question's next stage and this act's arc come due
+	-- as follow-ups (Games/BitLeveling/Story.luau)
+	if pack.story and pack.story.year then
+		pack.story.year(self, life, report)
+	end
 	-- follow-ups that are due this year go first
 	local still = {}
 	for _, s in life.scheduled do

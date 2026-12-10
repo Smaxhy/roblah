@@ -2039,14 +2039,95 @@ up, and every card says it's non-canon:
 - **Other paths:** becoming a National Level Hunter, lending your body to a Ruler, the
   Association's chair.
 
-Every life ends in one of **47 fates** (`Games/BitLeveling/Fates.luau`), rarity 1 to 5. Seven of
-them are the ways a reign can end.
+Every life ends in one of **83 fates** (`Games/BitLeveling/Fates.luau`, and the story's 36 in
+`FatesStory.luau`: see "The story of a life" below), rarity 1 to 5. Seven of them are the ways a
+reign can end.
 - The death scene ends on the fate: its name in its rarity's colour, stars, a CANON or NON-CANON
   mark, and the epitaph.
 - The life's record is titled with it, and your profile collects them. A new one pays 1 Mana,
   and rare ones make the server's news.
 - The **ENDINGS** tab on the news board lists the ones you've found and a hint for each one you
   haven't.
+
+## The story of a life (Story.luau)
+
+An audit came first (`tools/story_audit`, 36 lives read from birth to the end). A life then was
+139 cards with nothing joining them: no through-line, peak and legacy years of unrelated
+vignettes, an ending decided by one choice (31 of 36 lives ended in one of four general fates),
+no epilogue, and about thirty main-path cards of one flat line. So every life now has a story.
+
+**The spine: one question.** Each life is dealt one of six questions at birth
+(`Events/Spine_Cards.luau`). Each has two honest answers, and neither is the wrong one.
+
+| Question | | The two answers (fates) |
+|---|---|---|
+| Courage | When it's time to step forward, do you? | Scared, and Went Anyway / Looked Before Every Leap |
+| Loyalty | Who do you stand by when it costs you? | The One Who Stayed / A Road of Your Own |
+| Worth | Are you enough without being the star? | The Best Tree in the Play / The Bigger Part |
+| Truth | Will you tell the truth when a lie is easier? | The Soup Needed Salt / A Kind Word First |
+| Home | Do you stay for your own, or go where you're needed? | Never Far from Home / Where the Need Was |
+| A Promise | Do you keep your word after it stops being easy? | A Word You Could Build On / An Honest Maybe |
+
+It is **asked** in childhood (8-11), **tested** at the awakening (a year after the licence) or
+at not awakening (17-20: a life with no rank gets its own card and a real story), **pressed** in
+mid-career (29-38) and **answered** late (57-63). Each stage names what this life chose at the
+stages before it ("Long ago you held a smaller kid's hand and jumped together"). Three stages
+answered the same way are a verdict and its fate; anything else is a mixed life, and says so.
+
+**Five acts by age**, each with its own arcs. The director (`pack.story.year`) deals a life
+**one arc an act** that fits who the life has become (a Hunter, someone who never awakened, a
+world with no Gates), leaning away from arcs this player met in recent lives. At most two run
+at once.
+
+| Act | Ages | Arcs (cards; who; endings) |
+|---|---|---|
+| Childhood | 0-12 | **Granny Oh's Stall** (7; a dumpling cart and its secret; 3), **The Rooftop Club** (6; four kids and a biscuit tin; 3), **The Dog Under the Stairs** (6; 2), **The Yellow Bike** (6; 2), **The Vacant Lot** (6; 3) |
+| The Awakening Years | 13-21 | **The Other One** (7; a rival who ends as a brother or sister-in-arms, a lasting enemy, or someone you respect), **Letters to Sol** (6; 3), **The One Who Woke** (7; no rank: your sibling awakens and you don't; 4), **The Closed Gate** (6; a Gate took someone, and the search for answers; 4), **The Last Raid** (7; Hunter: a mentor's last raid; 4), **The Wet Socks** (6; 3), **Notes in the Margin** (6; 3) |
+| The Climb | 22-35 | **Five on One Licence** (7; Hunter: a small guild's rise, and the offer to sell it; 5), **The Only Hunter in Town** (7; Hunter: a town you protect; 4), **Ward Nine** (6; no rank: a nurse on the Gate ward; 3), **Ironmonger's Row** (6; no rank: a smith; 4), **Counter Seven** (6; no rank: an Association clerk and a stamp; 4), **The Local Page** (6; no rank: a reporter; 3), **Room 3-B** (6; no rank: a teacher; 3) |
+| The Peak | 36-55 | **The Call List** (6; Hunter: a top rank's burden, carried alone or shared; 4), **The Signature** (6; Hunter: who you vouch for; 4), **The Flat Next Door** (6; 2), **The Pigeons** (6; 2) |
+| The Legacy | 56 on | **The Kid on the Wall** (6; 2), **Everyone Who's Left** (6; 2) |
+
+That is **25 arcs, 156 cards** (`Events/Arc_Childhood`, `Arc_Early`, `Arc_Awakening`, `Arc_Climb`,
+`Arc_Peak`, built with `Events/Arc_Kit.luau`). Every arc branches on what you choose and ends
+more than one way, and every arc's later cards name the earlier choice (a callback token that
+only reads flags the same arc set). Arcs with no Gates in their words play in every world,
+including canon's rewritten one; arcs that need the Gates say (non-canon) after Gate Year 12.
+No arc uses a canon person, guild or event.
+
+**Endings that are earned.** 36 story fates (`FatesStory.luau`) join the 47: 12 for the spine's
+answers and 24 for the arcs' strong endings (Rivals for Life, The Kettle Five, Haetgol's Hunter,
+Ward Nine, The Stamp Not Given, Half the List, A Thousand Dinners...). Each one's hint in the
+ENDINGS tab says how it is reached. The general fates (a quiet life, the world rewritten, the
+other line) now rank below a story a life actually finished. A life is shown one fate, and the
+other fates it earned are counted in the collection too (`pack.story.alsoEarned`).
+
+**The epilogue.** The death screen's record now ends with what the life was about: its question
+and what it chose at each stage, how each of its arcs ended, the people it grew close to and
+the ones it lost (`pack.story.epilogue`, shown by `Engine/Report`).
+
+**The main path, rewritten.** The audit lists the 150 cards most lives see. 31 of the weakest
+were rewritten: 20 of the game's own (`Adult`, `Life`, `Act_Family`) and 11 shared base cards,
+which keep their general words for other games and get BitLeveling's in `Rewrites.luau`.
+
+**Hooks (small).** `Engine/Sim`'s year calls `pack.story.year`; `Sim:kill` calls
+`pack.story.atDeath` before the fate is read; `Engine/Report`'s death record calls
+`pack.story.epilogue`. Nothing else in the engine changed.
+
+Measured over 36 played lives (`tools/story_audit`, a casual player at the keys; before -> after):
+
+| | Before | After |
+|---|---|---|
+| Lives with a question asked | 0 | 36 of 36 |
+| Lives whose question was tested / pressed / answered | 0 | 36 / 31 / 26 |
+| Lives that opened an arc in childhood / the awakening years / the climb / the peak / the legacy | 0 | 36 / 36 / 33 / 30 / 26 |
+| Arcs finished in a life | 0 | 4.2 on average |
+| Lives ending in a story fate | 0 | 24 of 36 (21 different fates in all; 6 before) |
+| Lives ending in one of the four general fates (the world rewritten, the other line, a Dungeon Break, a life) | 31 of 36 | 5 of 36 |
+| Lives with an epilogue | 0 | 36 of 36 |
+
+`tests/arcs_check` plays every arc down every choice (it must start, branch and reach each of
+its endings), checks that every callback names a flag its own arc sets, and plays whole lives
+to see the spine asked, tested, pressed and answered. `tests/fates_check` reaches all 83 fates.
 
 ## The Hunter's Chapters
 
@@ -2260,18 +2341,32 @@ classes, the other houses and the crises it was too young or too low for.
 A life is not the same cards twice (`Games/BitLeveling/Roster.luau`, `Events/Npc_*.luau`,
 `Events/World_*.luau`, `LoreExtra.luau`).
 
-- **128 original people** in the roster: Hunters of every rank and class, guild members,
-  Association staff, healers, collection crews, reporters, shopkeepers, researchers, retired and
-  rogue Hunters, late awakeners. Each has a voice of their own (their own lines for greeting,
+- **213 original people** in the roster (128 in `Roster.luau`, 85 more in `Roster2.luau` from
+  `RosterNew_A/B/C.luau`): Hunters of every rank and class, guild members, Association staff,
+  healers, collection crews, reporters, shopkeepers, researchers, retired and rogue Hunters, late
+  awakeners. The 85 new ones widen the cast: 55 who never awakened (teachers, shopkeepers,
+  reporters, doctors, smiths, drivers, Association clerks, family friends), 10 children and
+  classmates, 12 elders, rivals and comic relief, and 24 from abroad (each keeps a home district
+  and carries an `abroad` tag such as `lagos`, `dublin` or `hanoi` for a city list to map). Each
+  new person also has a **want** and a **flaw**. Each has a voice of their own (their own lines for greeting,
   accepting, refusing, fighting, being hurt, parting and gifts), likes and dislikes, and four or
   five lines of backstory that open as the bond grows. None is a canon character.
 - **Meeting them:** every one has a card that brings them in where a life would really meet them:
   the day after an incident you both came through, a raid, a guild, the Association, school,
   work, the street you live on, a saga. Anyone you meet can be bonded with and asked into your
   party.
-- **45 personal stories:** four or five beats each over the years, branching on what you choose
-  and on how close you are. A story starts once you've met its person, however you met them.
+- **77 personal stories** (45, and 32 for the new people in `Events/Npc_Story_New_A/B/C.luau`):
+  four or five beats each over the years, branching on what you choose and on how close you
+  are. In the 32 new ones the last beat **remembers**: one of its choices is only there because
+  of something you chose earlier in that story, and says so. A story starts once you've met its person, however you met them.
   Getting close or falling out in the story moves the real bond, and the bond moves the story.
+- **The people around you** (`Events/Ambient_People.luau`): twelve small recurring people who
+  are not on the roster: three classmates (Bada who borrows everything, Chorong the class
+  monitor, Ujin who is picked last), three co-workers (Mansik and the microwave, Ahyoung the new
+  starter, Pilho and his "quick word"), three neighbours (Mrs. Sookja's broom, Garam's recorder,
+  Dokyun the delivery rider) and three guildmates (Sebin who names the bags, Hyobin who makes
+  everyone stretch, Noeul the tank who fears spiders). Each has three moments years apart, and
+  the third remembers what you chose in the first.
 - **232 world and life events:** most come once in a life, and 31 have variants so they read
   differently from one life to the next.
   - Many are tied to what the life has been through: chains that leave a mark and come back years
@@ -2633,7 +2728,10 @@ roles for the player's model; the eighth: 8 for what it wears; the ninth: 6 drap
 ```
 lune run tools/checkgame BitLeveling            # validate, lint, headless lives
 lune run tests/hunterworld_check 100            # the world simulation's behaviour (see below)
-lune run tests/fates_check 60                   # all 47 endings reachable, every life ends in one
+lune run tests/fates_check 60                   # all 83 endings reachable, every life ends in one
+lune run tests/arcs_check                       # the story: every arc starts, branches and ends each way; callbacks name a real earlier choice; the spine is asked, tested, pressed, answered; the epilogue
+lune run tests/people_new_check                 # the 85 new people: who they are, meeting cards, looks, every story played down every choice, the last beat's callback; the people around you; the rewritten main-path cards
+lune run tools/story_audit -- --lives 36 --out /tmp/audit   # read lives as stories: the spine, arcs by act, fates, the 150 most-seen cards
 lune run tests/party_check 60                   # bonds, asking, accept/refuse odds, party help, risks, saves
 lune run tests/group_dungeon_check              # four Hunters in one Gate: own loadouts, the fork split, personal loot, help up, leaving, being carried, the results
 lune run tests/lore_check 60                    # the roster, meetings, stories, world events, the codex; how often cards repeat
@@ -2703,6 +2801,14 @@ buttons on the dock.
 
 - The canon brief was gathered from search summaries, not by reading chapters; items marked LIKELY or lower should be checked against the chapter.
 - The rewritten world doesn't turn your years back.
+- The story's director deals an act's arc as soon as one fits, so a first-time player meets the
+  arcs that open youngest most often (in 36 audit lives: Granny Oh's Stall 16 and The Vacant Lot
+  14 of the five childhood arcs; The Kid on the Wall 19 against Everyone Who's Left 7). A
+  returning player's lives rotate, because an arc dealt in their last lives waits while a fresh
+  one fits. Arcs that open later in their act, or that need a licensed Hunter at the right age,
+  are rarer in casual play: The One Who Woke, The Last Raid and The Call List did not come up
+  in those 36 lives (`arcs_check` plays each of them through directly). Dealing by lot at the act's start and
+  then waiting for that arc's window would even this out.
 - The live city is one shared city: it's "your city" for whoever walks it, whatever their life's city is.
 - NPC monsters and Hunters use simple chase-and-strike AI (no pathfinding around buildings); dungeon rooms are open floors, so it holds there.
 - The Robux store is off (`fanWork = true`): Solo Leveling is someone else's IP.

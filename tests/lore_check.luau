@@ -255,7 +255,7 @@ local CLASH = { brave = "cautious", cautious = "reckless", kind = "cold", cheerf
 local RANKS = { E = 1, D = 2, C = 3, B = 4, A = 5, S = 6 }
 local CLASSES = { fighter = 1, mage = 1, assassin = 1, tanker = 1, ranger = 1, healer = 1 }
 local LINE_KINDS = { "greet", "accept", "refuse", "battle", "hurt", "farewell", "gift" }
-local ROSTER_KEYS = { id = 1, first = 1, last = 1, born = 1, rank = 1, class = 1, guild = 1, role = 1, home = 1, personality = 1, likes = 1, dislikes = 1, backstory = 1, lines = 1, look = 1, recruit = 1, canon = 1, note = 1, gender = 1, title = 1 }
+local ROSTER_KEYS = { id = 1, first = 1, last = 1, born = 1, rank = 1, class = 1, guild = 1, role = 1, home = 1, personality = 1, likes = 1, dislikes = 1, backstory = 1, lines = 1, look = 1, recruit = 1, canon = 1, note = 1, gender = 1, title = 1, abroad = 1, want = 1, flaw = 1 }
 -- names that belong to canon (docs/BITLEVELING_CANON.md): no roster NPC may carry one
 local CANON_NAMES = {
 	"jinwoo", "hae-in", "haein", "gunhee", "jinchul", "jong-in", "jongin", "yoonho", "dongwook", "tae-gyu", "taegyu", "jongsoo", "jinho",
@@ -770,7 +770,8 @@ check(#named <= 2, "canon people are named only on the news, at a distance (" ..
 print("== 5. the flag graph")
 -- flags the engine sets itself (and, integrated, the hooks)
 local ENGINE_PREFIX = { "met_", "class_", "hw_on_", "pt_on_", "met_cast_" }
-local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true }
+-- (gd_member: Guilds.luau sets it while a life is in a guild)
+local ENGINE_FLAGS = { world_rewritten = true, monarch_war = true, aw_done = true, reawakened = true, gd_member = true }
 if integrated then
 	for _, f in HOOK_FLAGS do
 		ENGINE_FLAGS[f] = true

@@ -298,6 +298,16 @@ function Report.deathReport(self: any, life: any, cause: any)
 		d.fate = { id = fate.id, name = fate.name, desc = self:render(life, fate.desc or ""), rarity = fate.rarity or 1, canon = fate.canon ~= false }
 		table.insert(d.lines, 1, string.format("FATE: %s%s. %s", fate.name, if fate.canon == false then " (non-canon)" else "", d.fate.desc))
 	end
+	-- (pack.story) the epilogue: what the life was about, how its arcs ended, who it changed
+	if pack.story and pack.story.epilogue then
+		local ok, lines = pcall(pack.story.epilogue, self, life)
+		if ok and type(lines) == "table" then
+			d.epilogue = lines
+			for i, line in lines do
+				table.insert(d.lines, (if fate then 1 else 0) + i, line)
+			end
+		end
+	end
 	return d
 end
 

@@ -170,6 +170,15 @@ function V.recordDeath(ctx: any, data: any, life: any)
 	local f = ctx.HW.fateOf(ctx.sim, life)
 	if f then
 		data.fates[f.id] = (data.fates[f.id] or 0) + 1
+		-- (pack.story) the other endings the life had earned are found too, as on the server
+		local story = (ctx.pack :: any).story
+		if story and story.alsoEarned then
+			for _, fid in story.alsoEarned(ctx.sim, life) do
+				if fid ~= f.id then
+					data.fates[fid] = (data.fates[fid] or 0) + 1
+				end
+			end
+		end
 	end
 	if ctx.pack.legacy then
 		pcall(ctx.pack.legacy.onLifeEnd, ctx.sim, life, data)
@@ -235,6 +244,20 @@ local function answer(ctx: any, life: any, brain: any, rec: any)
 		end
 		if life.run then
 			Loader.finishRun(sim, life)
+		end
+		-- a sparring round in turns (the practice hall's instructor): fight it out, and yield if
+		-- it drags; a life left mid-duel can't age, and would stand still for the rest of the test
+		if life.duel and life.duel.npc then
+			local rounds = 0
+			while life.alive and life.duel and life.duel.npc and rounds < 40 do
+				rounds += 1
+				if not sim:sparAct(life, if rounds % 4 == 0 then "guard" else "attack", { timing = { hit = 0.7, guard = 0.7 } }) then
+					break
+				end
+			end
+			if life.duel and life.duel.npc and not sim:sparAct(life, "yield") then
+				life.duel = nil
+			end
 		end
 	end
 end

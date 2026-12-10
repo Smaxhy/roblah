@@ -900,3 +900,206 @@ and at three), `keep = true` (can't be sold), `value` (what a Workshop pays), `p
 
 **People.** `marry = true` (a household made a marriage, when `pack.marriage.on`) and
 `reconcile = true` (a rival becomes a friend); without a scene's person, the first of that kind.
+
+---
+
+## BitLeveling: a life's story, arcs and new people
+
+BitLeveling's content lives in `src/shared/Games/BitLeveling/`. Every ModuleScript in its
+`Events/` folder is loaded by itself, so a new file needs no project edit. These are the kits
+for the story work. Run `lune run tests/arcs_check` and `lune run tests/people_new_check` after
+changing any of it.
+
+### The spine: one question for each life (`Events/Spine_Cards.luau`)
+
+`Story.luau` deals each life one question at birth. It is **asked** in childhood, **tested** at
+the awakening (or at not awakening), **pressed** in mid-career and **answered** late.
+
+```lua
+add(A.spine({
+	id = "courage", name = "Courage", question = "When it's time to step forward, do you?",
+	ask = { title = "The High Board", art = "school", text = "...",
+		choices = {
+			{ "Shut your eyes and jump", { agility = 1, log = "..." }, as = "jumped off the high board with your eyes shut", lean = "a" },
+			{ "Climb back down", { intelligence = 1, log = "..." }, as = "climbed back down the ladder past everyone", lean = "b" },
+		} },
+	test = { hunter = { ... }, civ = { ... } },   -- one card for a Hunter, one for a life that never awakened
+	press = { hunter = { ... }, civ = { ... } },
+	answer = { ... },
+	verdict = { a = "...", b = "...", mixed = "..." },
+	fate = { a = "fate_sp_forward", b = "fate_sp_steady" },
+}))
+```
+
+- Every choice **leans** `a` or `b`. Both are ways to live; neither is the wrong one.
+- `as` finishes the sentence "you ...". Later cards write `{spAsk}`, `{spTest}` and `{spPress}`
+  to name what this life chose, and the epilogue repeats them.
+- Three stages answered the same way are a verdict, and the verdict's fate. A mixed life gets
+  the `mixed` line and no spine fate.
+
+### An arc: 6 to 12 cards over years (`Events/Arc_*.luau`, built with `Events/Arc_Kit.luau`)
+
+```lua
+add(A.arc({
+	id = "stall", name = "Granny Oh's Stall", act = 1, era = "any", open = { 6, 9 },
+	tokens = {
+		stallHow = { { "@fold", "folding dumplings with cold fingers" }, { "@count", "counting her coins into a tin" }, "helping at her cart" },
+	},
+	endings = {
+		cart = { "Granny Oh's cart still squeaks under the bridge every Sunday, with {first}'s hands on the ladle.", fate = "fate_stall" },
+		kept = { "{first} kept a dented ladle on the kitchen wall for the rest of their life." },
+	},
+	beats = {
+		{ key = "1", title = "Granny Oh's Stall", art = "market", text = "...",
+			choices = {
+				{ "Fold dumplings", { strength = 1, setFlags = { "@fold" }, next = { "2", 2 }, log = "..." } },
+				{ "Count the coins", { intelligence = 1, setFlags = { "@count" }, next = { "2", 2 }, log = "..." } },
+			} },
+		-- ...
+		{ key = "6", title = "The Squeaky Wheel", text = "... You remember {stallHow} ...",
+			choices = {
+				{ "Take the ladle", { ending = "cart", log = "..." }, req = { flags = { "@kept" } } },
+				{ "Hang it on the wall", { ending = "kept", log = "..." } },
+			} },
+	},
+}))
+```
+
+- **`act`** 1 to 5 (childhood 0-12, the awakening years 13-21, the climb 22-35, the peak 36-55,
+  the legacy 56 on) and **`open = { lo, hi }`**, the ages the first card can come. The director
+  deals a life one arc an act, and at most two run at once.
+- **`era`**: `"any"` has no Gates in its words and reads true in every world. `"gates"` is for
+  Gate Year 1 on and never the rewritten world; the kit ends its text with `{nc}`, which says
+  " (non-canon)" on the world line that kept its Gates.
+- **`who`**: `"hunter"`, `"civ"` (never awakened) or `"any"`, for the opener.
+- **Beats** chain with `next = "<key>"` or `{ "<key>", years }`. A list of those schedules each
+  one, and each beat's own `when` decides which comes. `ending = "<name>"` closes the arc.
+- **`"@word"`** in any flag list is the arc's own flag (`arc_<id>_word`).
+- **Callbacks**: a token lists `{ "@flag", "words" }` pairs and the words for when none is set.
+  A later card writes `{token}`. The flags must be set by a beat of the same arc, so a callback
+  always names a real earlier choice (`arcs_check` fails otherwise).
+- **Endings** leave a line for the epilogue (`{first}` is the player's first name). A strong
+  ending can name a `fate`: add it to `FatesStory.luau` with a hint that foreshadows it.
+
+Write a new arc so that **different choices reach different endings**, give at least one last
+card a choice that only an earlier choice opens (`req = { flags = { "@x" } }`), and keep canon
+people and events out of it: an arc is the game's own.
+
+### A new person (`RosterNew_A/B/C.luau`, read by `Roster2.luau`)
+
+```lua
+{ "haesol_gam", "Haesol", "Gam", -38, role = "a primary-school teacher who turns Gate drills into games the children ask to play", home = "seoul_guro",
+	is = { "kind", "cautious" }, likes = { "books", "board games" }, dislikes = { "fire bells" },
+	want = "thirty children who can get out in ninety seconds", flaw = "never believes a drill went well enough", look = "office", hard = 4,
+	story = { "four lines of backstory, in their own voice", "...", "...", "..." },
+	say = {   -- in this order: greet, accept, refuse, battle, hurt, farewell, gift (two lines each)
+		{ "Indoor voice, please. Oh! It's you.", "..." }, { "I'll come, if I'm back by the bell.", "..." },
+		{ "Not in term time.", "..." }, { "Statues! Ducklings! COUNT!", "..." },
+		{ "It's nothing. Is everyone here?", "..." }, { "Walk, don't run.", "..." }, { "A new game for the class! Thank you.", "..." },
+	} },
+```
+
+- The four plain values are the slug (the id is `npc_<slug>`), first name, last name and `born`.
+  `born` is a Gate Year (the Gates open in year 0). Nobody awakens before year 0, so a ranked
+  person must be old enough to have awakened after it.
+- `home` is one of the game's districts. Someone from elsewhere keeps a district as `home` and
+  carries `abroad = "<city>"`, a tag a city list can map later.
+- `rank` and `class` go together or not at all (`guild`, `minRank` and `pay` are for Hunters).
+  `is` holds two or three traits that don't clash; `look` is a `Hunter/Looks` preset; `hard`
+  (1 to 5) is how hard they are to recruit.
+- `want` and `flaw` are one short line each: what they are after, and what gets in their way.
+- The name must not contain a canon name, and must be new to the roster.
+- **A look comes by itself** (`Looks.forPerson`). If `people_look_check` says two people share a
+  signature, give one a `salt` in `Hunter/PersonLooks.luau`.
+- They walk the live city with everyone else: `server/HunterLive/Npcs.luau` reads the roster.
+
+Then a **meeting card** (`Events/Npc_Meet_New_*.luau`):
+
+```lua
+K.simple({ npc = "npc_haesol_gam", kind = "acquaintance", bond = 26, story = true, weight = 6,
+	when = { minAge = 8, minYear = 1 },
+	title = "Statues, Ducklings, Counting",
+	text = "The siren test goes off, and a class of small children on the pavement freezes. 'Ducklings!' calls their teacher. ...",
+	yes = { label = "Ask how she taught them that", log = "...", gains = { intelligence = 1 } },
+	no = { label = "Get out of the ducklings' way", log = "..." },
+})
+```
+
+`yes` adds them to the life with their `met_` flag; `no` lets them pass. The kit works out the
+years they can be met from `born`, and makes the twin card for the world line that kept its
+Gates. `story = true` promises a story: the kit schedules `ns_<slug>_1` a year later, so the
+story must exist or the pack will not validate.
+
+And, for at least a third of new people, a **story** of 4 to 8 beats (`Events/Npc_Story_New_*.luau`):
+
+```lua
+K.story("npc_haesol_gam", {
+	{ key = "1", title = "Stand There and Look Dangerous", text = "<N> has the class drill down to fifty-one seconds. ...",
+		choices = {
+			{ label = "Be a dinosaur Gate", result = { close = true, charisma = 1, next = "2", log = "..." } },
+			{ label = "Be a serious Gate", result = { next = "2", log = "..." } },
+		} },
+	{ key = "2", title = "Twenty-Nine", text = "...",
+		choices = {
+			{ label = "Go back in for him", clash = K.check("agility", 2, 5, 3, "A corridor, a hutch and a siren"),
+				win = { close = true, setFlags = { "@rabbit" }, next = "3", log = "..." },
+				lose = { next = "3", log = "..." } },
+			{ label = "Hold the line while she goes", result = { willpower = 1, next = "3", log = "..." } },
+		} },
+	-- ... beat 3 ...
+	{ key = "4", title = "...", text = "...",
+		choices = {
+			{ label = "Ask after the rabbit", requires = { flags = { "@rabbit" } }, result = { close = true, log = "..." } },
+			{ label = "Time the drill for her", result = { log = "..." } },
+		} },
+}, { after = { text = "...", hello = "Say hello", helloLog = "..." } })
+```
+
+- `<N>` is their first name and `<F>` their full name.
+- `next = "2"` or `{ "2", years }` brings the next beat. `close`, `cold` and `gone` move the
+  real bond. `"@flag"` is the story's own flag (`ns_<slug>_flag`).
+- **The last beat remembers**: one of its choices waits on a flag an earlier beat's choice set,
+  and says so in words. `people_new_check` plays every story down every choice and fails a story
+  whose last beat remembers nothing, or whose remembering choice can never open.
+- `after` is the card for canon's rewritten world, where they are a stranger who seems familiar.
+
+### The people around you (`Events/Ambient_People.luau`)
+
+Small recurring people who are not on the roster: a classmate, a co-worker, a neighbour, a
+guildmate. Each is `person({ who, when = { w1, w2, w3 }, { moment 1 }, { moment 2 }, { moment 3 } })`:
+three cards years apart (`amb_<who>_1..3`). The second and third only come if the first did,
+and one choice of the third waits on a flag a choice of the first set. Keep them light: one
+picture, one joke, one small trade-off.
+
+### The shared cards in this game's words (`Rewrites.luau`)
+
+`Base/Events.luau` is shared by every game built from the blueprint, so its cards stay short and
+general. BitLeveling gives the ones most lives see its own words in `Rewrites.luau`
+(`[id] = { text, log, choices = { [n] = { label, log, win, lose } } }`). Only words change there:
+never an id, a number, a condition or a clash. `Story.install` applies it.
+
+### Finding weak cards (`tools/story_audit.luau`)
+
+```
+lune run tools/story_audit -- --lives 36 --out /tmp/audit --dump 12 --top 150
+```
+
+It plays lives with the real engine and writes each one out as a story (`life_<n>.txt`), the
+150 cards most lives see with their words and lengths (`top_cards.txt`), and what a story needs
+counted (`summary.txt`, `numbers.json`): the question and where it was asked, tested, pressed
+and answered; which arcs each act dealt and how they ended; callbacks; the fates. A main-path
+card under about 150 characters with no picture in it is a rewrite candidate.
+
+### Words
+
+- Card text 300 characters or fewer, choice labels 40 or fewer (`card_text_check` fails over
+  360 and 48).
+- Simple words a younger player knows. One clear picture, then the choice. Show the thing
+  (ice on the inside of the window) instead of naming the feeling (it was a hard winter).
+- Every choice costs something or gives something up. No choice is only "the good one".
+- Friendship, family, loyalty and courage. No romance; relatives are parents, grandparents,
+  brothers, sisters, aunts, uncles and cousins.
+- Nothing here may name the Monarchs, the Rulers or the thing behind the awakening in a line
+  the player reads (`lore_check`), and canon people appear only in the news.
+- Run `python3 tests/safety_scan.py src/shared/Games/BitLeveling` (0 hits) and
+  `lune run tests/no_trace_check`.

@@ -19,6 +19,9 @@ pack.legacy = require(script:WaitForChild("Legacy"))
 -- (a life of its own) each life's own world, beginning and people, and new things for a player
 -- who keeps playing (Variety.luau)
 require(script:WaitForChild("Variety")).install(pack)
+-- (a life's story) the question a life is about, the arc each act deals it, and the epilogue
+-- (Story.luau, Events/Arc_Kit.luau)
+require(script:WaitForChild("Story")).install(pack)
 -- (the life creator) clothes a piece at a time: a top, bottoms and shoes, each in its colour
 require(script:WaitForChild("Clothes")).install(pack)
 return pack

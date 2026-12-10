@@ -13,9 +13,18 @@
 
 	The seven reign fates (fate_reign_*, non-canon) are how a crowned vessel's reign ended
 	(Events/Monarch_Reign.luau); they sit above the five crowns.
+
+	The story's fates (FatesStory.luau, 36: the twelve answers to a life's question at 42, and
+	the arcs' strong endings at 44 to 49) are added at the end of this list. They sit above The
+	Rewritten (40) and The World Line That Stayed (30): what a life did says more than which sky
+	it ended under. S-Rank, National Hero (51) stays above them, Gone Too Soon (47) and Forty
+	Years an E-Rank (45) among them; An Old Hunter and A Quiet Life (31) sit just above The
+	World Line That Stayed, which used to hide them. Every other fate a life had earned when it
+	ended is found too (Story.luau's alsoEarned): the record names them, and the collection
+	counts them.
 ]]
 
-return {
+local FATES: { any } = {
 	-- ── the reigns (non-canon; Events/Monarch_Reign.luau): how a crowned vessel's years ended.
 	-- Above the five crowns (priority 100), so a reign is remembered for what it became ──
 	{
@@ -473,7 +482,7 @@ return {
 		name = "S-Rank, National Hero",
 		canon = true,
 		rarity = 4,
-		priority = 34,
+		priority = 51,
 		desc = "One of the very few. Guilds bid billions for you, the news followed you home, and whole cities slept because you were in them.",
 		epitaph = "{first} was the one they called.",
 		hint = "Awaken at S-rank.",
@@ -495,7 +504,7 @@ return {
 		name = "Forty Years an E-Rank",
 		canon = true,
 		rarity = 2,
-		priority = 28,
+		priority = 45,
 		desc = "You never measured higher than E. You carried, dug and held the back of other people's raids for decades, and outlived most of the A-ranks you carried for.",
 		epitaph = "{first} always came home with the crates.",
 		hint = "Awaken at E-rank, and keep working until you're old.",
@@ -506,7 +515,7 @@ return {
 		name = "An Old Hunter",
 		canon = true,
 		rarity = 2,
-		priority = 24,
+		priority = 31,
 		desc = "Most Hunters don't get old. You did: a licence in a drawer, a knee that knows the weather, and a reunion with fewer chairs every year.",
 		epitaph = "{first} outlived the Gates' odds.",
 		hint = "Be a licensed Hunter, and live past seventy.",
@@ -517,7 +526,7 @@ return {
 		name = "Gone Too Soon",
 		canon = true,
 		rarity = 1,
-		priority = 22,
+		priority = 47,
 		desc = "You got your licence and went into the Gates young, and one of them kept you.",
 		epitaph = "{first} had so much further to go.",
 		hint = "A licensed Hunter who dies before twenty-six.",
@@ -529,7 +538,7 @@ return {
 		name = "A Quiet Life",
 		canon = true,
 		rarity = 1,
-		priority = 10,
+		priority = 31,
 		desc = "You never awakened. You watched the Gates on the news, ran from the sirens when you had to, and lived a long, ordinary life in an extraordinary world.",
 		epitaph = "{first} lived through all of it, and kept the kettle on.",
 		hint = "Never awaken, and live past seventy.",
@@ -547,3 +556,13 @@ return {
 		when = {},
 	},
 }
+
+-- the story's own fates (FatesStory.luau: a life's question answered, and its arcs' strong
+-- endings) go in just above "A Life", which stays last
+local life = table.remove(FATES)
+for _, f in require(script.Parent:WaitForChild("FatesStory")) do
+	table.insert(FATES, f)
+end
+table.insert(FATES, life)
+
+return FATES

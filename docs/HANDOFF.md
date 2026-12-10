@@ -18,7 +18,9 @@ BitLeveling is a Roblox **BitLife-style life sim in the Solo Leveling world**, w
 walkable 3D city** on top.
 
 - **The life sim (menus, a year at a time):** you are born, grow up, awaken (or don't), get a
-  licence, join a guild, climb E to S, and end in one of 47 fates. Leveling happens through the
+  licence, join a guild, climb E to S, and end in one of 83 fates. Every life has a story: a
+  question asked in childhood, tested at the awakening (or at not awakening), pressed in
+  mid-career and answered at the end, with one big branching arc in each of five acts. Leveling happens through the
   menus, like BitLife. A Gate's boss and a duel are fought **turn by turn, by hand**: each turn
   you pick ATTACK, a class SKILL (for MP), GUARD, a POTION, an ORDER to your party, or PULL OUT
   (GIVE UP in a duel), seeing the boss's next move first (INCOMING). Quick taps make a hit
@@ -83,7 +85,7 @@ in [`BITLEVELING.md`](BITLEVELING.md). The ones used most:
 ui_check  live_ui_check  lobby_check  abilities_check  enchant_check  weapons_check  auction_check
 guilds_check  events_check  cinematics_check  dungeon_build_check  dungeon_scale_check  city_scale_check
 raidmode_check  chapters_check  progression_check  party_check  plugin_check  lore_check 60
-kit_runtime_check
+kit_runtime_check  arcs_check  people_new_check  fates_check  variety_check
 ```
 
 Each runs as `lune run tests/<name>`. `city_check` is for the old City pack and times out; it's not
@@ -261,9 +263,10 @@ fails to connect and nothing else changes. Its tools include `library_search` (f
 |---|---|---|
 | Engine | the life sim: years, stats, careers, cards, conditions, effects, saves | `src/shared/Engine/*` |
 | World sim | Gates discovered, raided, broken; Red Gates, Double Dungeons; Normal and High-Danger worlds; canon timeline on the news | `Engine/HunterWorld.luau`, `Games/BitLeveling/Events/Incidents.luau` |
-| Content | 58 event files: chapters, saga, world events, NPC meetings and stories, guild life, raids | `Games/BitLeveling/Events/*` |
-| Story | 12 Hunter's Chapters (E to S), each with its own walked story Gate; 47 fates and an endings book | `Events/Chapter_*.luau`, `StoryDungeons.luau`, `Fates.luau` |
-| People | 128 original NPCs with voices and 45 personal stories; bonds; a party of up to four | `Roster.luau`, `Engine/Party.luau`, `server/HunterParty.luau` |
+| Content | 84 event files: chapters, sagas, the spine and the arcs, world events, NPC meetings and stories, the people around you, guild life, raids | `Games/BitLeveling/Events/*` |
+| Story | 12 Hunter's Chapters (E to S), each with its own walked story Gate; **83 fates** (47, and 36 the story's arcs and questions earn) and an endings book | `Events/Chapter_*.luau`, `StoryDungeons.luau`, `Fates.luau`, `FatesStory.luau` |
+| The story of a life | the user: "improve the story". Every life is about **one of six questions** (courage, loyalty, worth, truth, home, a promise): asked in childhood, tested at the awakening or at not awakening, pressed in mid-career, answered late, each stage naming what you chose before. **Five acts by age** (childhood, the awakening years, the climb, the peak, the legacy); the director deals one of the act's arcs that fits the life: **25 branching arcs, 156 cards** (a rival who becomes a brother-in-arms or an enemy, a small guild's rise and the offer to sell it, a mentor's last raid, the only Hunter in town, a sibling who awakens when you don't, a top rank's call list, a Gate that took someone, and a nurse, a smith, a clerk, a reporter and a teacher who never awaken). Callbacks name the real earlier choice. The death record ends with an **epilogue**: the question and your answers, how each arc ended, who you grew close to and lost. 31 of the most-seen cards rewritten (`Rewrites.luau` gives the shared base cards this game's words). Small engine hooks only (`Sim` year and kill, `Report` death) | `Story.luau`, `Events/Arc_Kit.luau`, `Events/Arc_*.luau`, `Events/Spine_Cards.luau`, `FatesStory.luau`, `Rewrites.luau`, `tools/story_audit.luau`, `tests/arcs_check.luau` |
+| People | **213 original NPCs** (128, and 85 more: the user: "add even more characters, NPCs") with voices, a want and a flaw, and **77 personal stories**; the 85 new ones are 55 who never awakened, 30 Hunters, 10 children, 12 elders and 24 from abroad (an `abroad` city tag), each with a meeting card and a look of their own, 32 with a story whose last beat remembers an earlier choice; **12 people around you** (classmates, co-workers, neighbours, guildmates: three moments each, years apart); bonds; a party of up to four | `Roster.luau`, `Roster2.luau`, `RosterNew_A/B/C.luau`, `Events/Npc_Meet_New_*.luau`, `Events/Npc_Story_New_*.luau`, `Events/Ambient_People.luau`, `Engine/Party.luau`, `server/HunterParty.luau`, `tests/people_new_check.luau` |
 | Things to do each year | the DO tab has **486 activities** under 10 headings (School, Training, Hunter Life, Guild, Work, Friends & Helping, Family & Home, Hobbies, Out & About, Health): about 53 at age 12 and 84-94 a year as an adult (was 9 and 19). Club, school-council, university, academy, apprenticeship (Forge, Association clerk, guild intern), café, hobby, race, pet, volunteering, Hunter (mentor, charity raid, academy teacher, TV, sponsor) and later-life chains open cards (99 activity cards, weight 0) with perks (12 new), wearables, contacts and an **Everyday Life** Journal arc (23 quests); grandparents and 17 family events by age; 28 new interactions and 15 social scenes. `spec.activityCategories` -> `info.categories`; each activity's view entry carries `emblem` (by heading, `pack.activityEmblems`) besides its `act.*` icon; only `family = true` activities spend the people budget | `Games/BitLeveling/Activities*.luau`, `Events/Act_*.luau`, `Interactions.luau`, `JourneyQuests.luau`; `tests/activities_check.luau` |
 | Houses | family names in six tiers, each with a crest, words, perk and story; the Family Name spin | `Houses*.luau`, `server/Surnames.luau` |
 | Classes | six classes, 72 skills, 12 magic schools, 329 live moves, 70 birth talents; five non-canon Monarch classes | `Skills.luau`, `MonarchSkills.luau`, `Hunter/Abilities.luau` |
