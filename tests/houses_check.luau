@@ -206,6 +206,46 @@ do
 	check(#named == 0, "no house's history names a canon person" .. (if #named > 0 then ": " .. some(named) else ""))
 end
 
+-- 4. every country a life can be born in has its own names (the FAMILY step spins from them)
+print("4. every country's own names")
+do
+	local Countries = Loader.require(root.Games.BitLeveling.Countries)
+	local short, stray, parts = {}, {}, {}
+	for _, c in Countries.order do
+		local lists = def.byCountry and def.byCountry[c]
+		local counts = {}
+		for _, t in def.tiers do
+			local n = #((lists and lists[t.id]) or {})
+			table.insert(counts, tostring(n))
+			if n < (if t.id == "common" then 12 else 1) then
+				table.insert(short, c .. " " .. t.id .. " " .. n)
+			end
+			for _, name in (lists and lists[t.id]) or {} do
+				if not table.find(def.names[t.id] or {}, name) then
+					table.insert(stray, c .. ": " .. name .. " is not a " .. t.id .. " name")
+				end
+			end
+		end
+		table.insert(parts, c .. " " .. table.concat(counts, "/"))
+	end
+	check(#short == 0, "every country has a dozen common names and a house in every tier above (" .. table.concat(parts, ", ") .. ")" .. (if #short > 0 then ": short " .. some(short) else ""))
+	check(#stray == 0, "every country's names are names of the spin, in the same tier" .. (if #stray > 0 then ": " .. some(stray) else ""))
+	local noCountry = {}
+	for _, h in Houses.list do
+		if not Countries.byId[h.country] then
+			table.insert(noCountry, h.name .. " (" .. tostring(h.country) .. ")")
+		end
+	end
+	check(#noCountry == 0, "every house belongs to a country a life can be born in" .. (if #noCountry > 0 then ": " .. some(noCountry) else ""))
+	local abroad = 0
+	for _, h in Houses.list do
+		if h.country ~= "korea" then
+			abroad += 1
+		end
+	end
+	check(abroad >= 50, string.format("%d houses outside Korea, five or more in each other country", abroad))
+end
+
 if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
 	process.exit(1)

@@ -349,7 +349,79 @@ local COMMON = {
 	{ "Saetang", "'Of the Tang clan': a Chinese family that became a Thai one and kept the receipt.", 1 },
 	{ "Tamati", "A Maori form of 'Thomas'. The family tree goes back to a canoe.", 1 },
 	{ "Kealoha", "'The loved one', in Hawaiian. A name that is a greeting.", 1 },
+	-- the rest of the Hunter world: names of the countries a life can be born in (Countries.luau)
+	{ "Tremblay", "'Aspen grove', in old French. The commonest name in Quebec: every class had three.", 1 },
+	{ "Gagnon", "Once a nickname for a guard dog. Loyal, stubborn, and very hard to wake.", 1 },
+	{ "Roy", "'The king', in old French. The kingdom is a duplex with stairs on the outside.", 1 },
+	{ "Bouchard", "A butcher's name, or a loudmouth's. The family argues about which, loudly.", 1 },
+	{ "Cote", "'The hillside'. No Cote in living memory has lived on flat ground.", 1 },
+	{ "Gauthier", "'Ruler of the army'. These days it runs a hockey team of nine-year-olds.", 1 },
+	{ "Lavoie", "'The road'. Somebody lived beside it, and somebody always leaves on it.", 1 },
+	{ "Bernard", "'Brave as a bear'. France's second name, which it takes personally.", 1 },
+	{ "Petit", "'Small'. The family is, without one exception, very tall.", 1 },
+	{ "Durand", "'The one who lasts'. Durands have outlived every car they ever owned.", 1 },
+	{ "Leroy", "'The king's man'. Which king, and what for, nobody wrote down.", 1 },
+	{ "Girard", "'Strong spear', in old Frankish. Now a family of librarians.", 1 },
+	{ "Bonnet", "A cap. Somebody's best hat, eight hundred years ago, became a name.", 1 },
+	{ "Lambert", "'Bright land'. The family farm is a window box, but it is a bright one.", 1 },
+	{ "Muller", "The miller: Germany's commonest name. Somewhere a stream still turns the wheel.", 1 },
+	{ "Fischer", "The fisherman. Your grandfather still goes out at dawn, for the quiet.", 1 },
+	{ "Hoffmann", "'The man of the farmyard': a steward who ran the yard and kept the books.", 1 },
+	{ "Klein", "'Small'. Said of a youngest son long ago; the family stayed fond of the joke.", 1 },
+	{ "Wolf", "One syllable, one animal. A bold child's nickname, kept for six hundred years.", 1 },
+	{ "Neumann", "'The new man'. The family has been new in town since the thirteen hundreds.", 1 },
+	{ "Popov", "'The priest's son'. A cousin of the Popescus, a long way further north.", 1 },
+	{ "Petrov", "'Peter's son': Peter means 'rock', and the family acts like it.", 1 },
+	{ "Vasiliev", "'Vasily's son', from an old word for 'kingly'. The kingdom was a bakery.", 1 },
+	{ "Novikov", "'The newcomer's son'. The newcomer arrived about five hundred years ago.", 1 },
+	{ "Fedorov", "'Fyodor's son': 'a gift', in Greek. Your grandmother says it still applies.", 1 },
+	{ "Lebedev", "'Swan'. For somebody graceful, or somebody with a very long neck.", 1 },
+	{ "Pavlov", "'Pavel's son'. A bell rings at every Pavlov dinner; it is a family joke.", 1 },
+	{ "Kozlov", "'The goat's'. A goatherd somewhere back there, or a man with a fine beard.", 1 },
+	{ "Souza", "From a river in the north of Portugal. Brazil has more Souzas than it had pebbles.", 1 },
+	{ "Rodrigues", "'Rodrigo's child', the Portuguese way: a cousin to every Rodriguez.", 1 },
+	{ "Alves", "'Alvaro's child'. There is an Alvaro in every generation, to be safe.", 1 },
+	{ "Lima", "A river in Portugal, a city in Peru, and your uncle's car repair shop.", 1 },
+	{ "Gomes", "'A man', plainly. Plain and strong, like the family's coffee.", 1 },
+	{ "Ribeiro", "'The stream'. A family that settles by running water, and swims in it.", 1 },
+	{ "Almeida", "From the Arabic for 'the table'. There is always room at this one.", 1 },
+	{ "Barbosa", "'Bearded'. The beards come and go; the name stays.", 1 },
+	{ "Rocha", "'Rock'. The family is famously hard to move.", 1 },
 }
+
+--[[ WHOSE NAMES THEY ARE: the common names of each country a life can be born in (a name can be
+	common in more than one). The houses say their own country (`country`, Houses_World.luau);
+	every house without one is Korea's (the families seated abroad among them came to Korea). ]]
+local COUNTRY_COMMON = {
+	korea = {
+		"Kim", "Lee", "Park", "Choi", "Jung", "Kang", "Cho", "Yoon", "Jang", "Lim", "Han", "Oh", "Seo", "Shin", "Kwon", "Hwang", "Ahn", "Song", "Jeon", "Hong",
+		"Yoo", "Go", "Moon", "Yang", "Son", "Bae", "Baek", "Heo", "Nam", "Sim", "Kwak", "Sung", "Cha", "Joo", "Woo", "Koo", "Min", "Ryu", "Jin", "Ji", "Do", "Ma",
+		"Hyun", "Cheon", "Won", "Sin", "Yi", "Rhee", "Pak", "Jeong", "Chung", "Jo", "Yun", "Im", "Suh", "Ko", "Paik",
+	},
+	japan = { "Sato", "Suzuki", "Takahashi", "Tanaka", "Watanabe", "Ito", "Yamamoto", "Nakamura", "Kobayashi", "Yoshida", "Yamada", "Sasaki", "Inoue", "Kimura", "Hayashi", "Mori", "Ishikawa", "Ogawa" },
+	china = { "Wang", "Li", "Zhang", "Chen", "Huang", "Zhao", "Wu", "Zhou", "Xu", "Sun", "Zhu", "Guo", "Lin", "Gao", "Luo" },
+	usa = {
+		"Smith", "Jones", "Taylor", "Brown", "Wilson", "Walker", "Wright", "Clark", "Baker", "Cooper", "Carter", "Miller", "Turner", "Parker", "Mason", "Fletcher",
+		"Chandler", "Sawyer", "Fisher", "Shepherd", "Hall", "Green", "Young", "Evans", "Murphy", "Kelly", "Campbell", "Stewart",
+		"Garcia", "Rodriguez", "Martinez", "Lopez", "Hernandez", "Torres", "Flores", "Rivera", "Reyes", "Morales", "Castillo", "Herrera", "Mendoza", "Molina",
+		"Delgado", "Cruz", "Romero", "Nguyen", "Kowalski", "Cohen",
+	},
+	india = { "Sharma", "Patel", "Singh", "Kumar", "Gupta", "Khan", "Das", "Mehta", "Verma", "Joshi", "Rao", "Desai", "Nair", "Rahman", "Chowdhury" },
+	uk = {
+		"Smith", "Jones", "Taylor", "Brown", "Wilson", "Walker", "Wright", "Clark", "Baker", "Cooper", "Carter", "Miller", "Turner", "Parker", "Mason", "Fletcher",
+		"Chandler", "Sawyer", "Fisher", "Shepherd", "Hall", "Green", "Young", "Evans", "Murphy", "Kelly", "Campbell", "Stewart", "Patel", "Khan", "Singh",
+	},
+	france = { "Martin", "Dubois", "Lefebvre", "Fournier", "Mercier", "Fontaine", "Chevalier", "Rousseau", "Bernard", "Petit", "Durand", "Leroy", "Girard", "Bonnet", "Lambert", "Diallo", "Traore" },
+	germany = { "Schmidt", "Schneider", "Weber", "Meyer", "Wagner", "Becker", "Schulz", "Koch", "Richter", "Zimmermann", "Vogel", "Keller", "Muller", "Fischer", "Hoffmann", "Klein", "Wolf", "Neumann", "Yilmaz", "Kaya" },
+	russia = { "Ivanov", "Smirnov", "Kuznetsov", "Sokolov", "Volkov", "Morozov", "Popov", "Petrov", "Vasiliev", "Novikov", "Fedorov", "Lebedev", "Pavlov", "Kozlov" },
+	brazil = { "Silva", "Santos", "Oliveira", "Pereira", "Costa", "Ferreira", "Carvalho", "Souza", "Rodrigues", "Alves", "Lima", "Gomes", "Ribeiro", "Almeida", "Barbosa", "Rocha" },
+	canada = {
+		"Smith", "Jones", "Taylor", "Brown", "Wilson", "Walker", "Wright", "Clark", "Baker", "Cooper", "Carter", "Miller", "Turner", "Parker", "Mason", "Fletcher",
+		"Chandler", "Sawyer", "Fisher", "Shepherd", "Hall", "Green", "Young", "Evans", "Murphy", "Kelly", "Campbell", "Stewart",
+		"Martin", "Fournier", "Mercier", "Chevalier", "Rousseau", "Tremblay", "Gagnon", "Roy", "Bouchard", "Cote", "Gauthier", "Lavoie",
+	},
+}
+Houses.countryCommon = COUNTRY_COMMON
 
 -- ── helpers ───────────────────────────────────────────────────────────────
 local function slugOf(name: string): string
@@ -466,6 +538,12 @@ local FILES = {
 	{ "epic", "Houses_Hunter" },
 	{ "legendary", "Houses_Storied", "storied" },
 	{ "mythic", "Houses_Storied", "first" },
+	-- (the rest of the Hunter world: a house of each tier for every other country)
+	{ "uncommon", "Houses_World", "uncommon" },
+	{ "rare", "Houses_World", "rare" },
+	{ "epic", "Houses_World", "epic" },
+	{ "legendary", "Houses_World", "legendary" },
+	{ "mythic", "Houses_World", "mythic" },
 }
 
 local names: { [string]: { string } } = { common = {} }
@@ -523,6 +601,7 @@ for _, f in FILES do
 			weight = spec.weight or 1,
 			foreign = spec.foreign == true,
 			rival = spec.rival,
+			country = spec.country or "korea",
 		}
 		houses[name] = house
 		table.insert(list, house)
@@ -571,6 +650,33 @@ Houses.count = (function()
 	return n
 end)()
 
+-- each country's own names, tier by tier: the Family Name spin for a life born there draws from
+-- its country's list (the same tiers, odds and pity). countryOf: a name's first country (an old
+-- save's name finds its country by it).
+local Countries = require(script.Parent:WaitForChild("Countries"))
+local byCountry: { [string]: { [string]: { string } } } = {}
+local countryOf: { [string]: string } = {}
+for _, c in Countries.order do
+	local lists: { [string]: { string } } = { common = {} }
+	for _, n in COUNTRY_COMMON[c] or {} do
+		if flavor[n] ~= nil and table.find(names.common, n) then
+			table.insert(lists.common, n)
+			countryOf[n] = countryOf[n] or c
+		end
+	end
+	byCountry[c] = lists
+end
+for _, h in list do
+	local lists = byCountry[h.country]
+	if lists then
+		lists[h.tier] = lists[h.tier] or {}
+		table.insert(lists[h.tier], h.name)
+		countryOf[h.name] = countryOf[h.name] or h.country
+	end
+end
+Houses.byCountry = byCountry
+Houses.countryOf = countryOf
+
 -- pack.surnames (server/Surnames.luau): the tiers that have names
 local stocked = {}
 for _, t in Houses.tiers do
@@ -587,6 +693,9 @@ Houses.surnames = {
 	flavor = flavor,
 	houses = houses,
 	album = true,
+	byCountry = byCountry,
+	countryOf = countryOf,
+	homeCountry = "korea",
 }
 
 return Houses
