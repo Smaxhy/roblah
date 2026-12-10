@@ -598,7 +598,9 @@ for _, f in FILES do
 			perk = perkName,
 			perkText = perkText,
 			trait = traitId,
-			weight = spec.weight or 1,
+			-- (a family that came to Korea from abroad is a rare draw in a Korean spin, so the
+			-- names you spin read as your country's; the house and its story are unchanged)
+			weight = (spec.weight or 1) * (if spec.foreign == true then 0.15 else 1),
 			foreign = spec.foreign == true,
 			rival = spec.rival,
 			country = spec.country or "korea",
