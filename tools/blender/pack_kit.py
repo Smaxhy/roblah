@@ -54,9 +54,15 @@ KIT_CAP = 1000
 KIT_CAPS = {"robe_long": 1600, "cloak_hooded": 1600, "coat_skirt_draped": 1400, "cape_draped": 1400}
 KIT_CAP_FIRST = 1400  # (the body and the hair, seen closest and most: kept whole up to this)
 KIT_CAP_HAIR = 3600  # (the sculpted haircuts: their pointed locks and the grooves between them are the cut)
-WORLD_CAP = 1200
-# (hard-surface world meshes keep every triangle: a collapse would round off their trims)
+# (the play-test: "a lot of the Blender meshes didn't get converted" around bosses: the device's
+# editable-mesh budget ran out before the creatures and the world. Creatures, bosses and the world
+# are seen smaller and in numbers, so they're lighter)
+KIT_CAP_CREATURE = 640  # tier 3: creatures and bosses
+WORLD_CAP = 640
+# (hard-surface world meshes aren't collapsed, which would round off their trims: their flat
+# faces are merged instead (Blender's planar decimation), which keeps every edge and corner)
 WORLD_KEEP = re.compile(r"facade|crane|chain|tracery|window|chandelier|container|gym_mat|door|rose_|scaffold|truss|mullion")
+WORLD_PLANAR_MIN = 300  # (planar-merge a hard-surface mesh with more triangles than this)
 
 
 # ── reading ──────────────────────────────────────────────────────────────────
@@ -160,7 +166,7 @@ def world_order(names, roles):
 
 
 # ── decimation (Blender's collapse; the normals carried over from the full mesh) ──────────
-def decimate(name, e, target):
+def decimate(name, e, target, planar=False):
     import bpy
     import bmesh  # (after bpy: it's one of bpy's own modules)
 
@@ -191,9 +197,15 @@ def decimate(name, e, target):
     low = bpy.data.objects.new(name + "_low", low_me)
     scene.collection.objects.link(low)
     dec = low.modifiers.new("dec", "DECIMATE")
-    dec.decimate_type = "COLLAPSE"
-    dec.ratio = max(0.02, min(1.0, target / max(1, welded)))
-    dec.use_collapse_triangulate = True
+    if planar:
+        # (coplanar faces merged: the silhouette, every edge and corner kept)
+        dec.decimate_type = "DISSOLVE"
+        dec.angle_limit = math.radians(1.0)
+        low.modifiers.new("tri", "TRIANGULATE")
+    else:
+        dec.decimate_type = "COLLAPSE"
+        dec.ratio = max(0.02, min(1.0, target / max(1, welded)))
+        dec.use_collapse_triangulate = True
     dt = low.modifiers.new("normals", "DATA_TRANSFER")
     dt.object = src
     dt.use_loop_data = True
@@ -535,6 +547,16 @@ def main():
             except Exception as ex:  # (a role Blender can't decimate is kept whole)
                 print("  %s: kept whole (%s)" % (name, ex))
                 src = e
+        elif not no_dec and keep and nt0 > WORLD_PLANAR_MIN and not e.get("w"):
+            try:
+                low = decimate(name, e, cap, planar=True)
+                if len(low["t"]) < nt0 * 0.9:
+                    src = low
+                    if "uv" in e:
+                        src["uv"] = None
+            except Exception as ex:
+                print("  %s: kept whole (%s)" % (name, ex))
+                src = e
         proj, store = None, False
         if kitName == "world":
             fit = fit_projection(e)
@@ -558,7 +580,7 @@ def main():
 
     infos = {}
     for name in kit_names:
-        cap = KIT_CAPS.get(name, KIT_CAP_HAIR if name.startswith("hair_") else KIT_CAP_FIRST if tiers[name] == 1 else KIT_CAP)
+        cap = KIT_CAPS.get(name, KIT_CAP_HAIR if name.startswith("hair_") else KIT_CAP_FIRST if tiers[name] == 1 else KIT_CAP_CREATURE if tiers[name] == 3 else KIT_CAP)
         infos[name] = pack_one("kit", name, kit[name], cap, False, tiers[name])
     packs.append(("kit", kit_names, infos))
     winfos = {}
