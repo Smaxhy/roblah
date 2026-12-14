@@ -229,25 +229,61 @@ function HunterLive.start(opts: any?)
 		return { a, b }
 	end
 
+	-- the ground the police work from: the server's scene (Map.gateScene: the tape's posts pulled
+	-- in short of the walls, the cars and the van on open street), at a roof Gate its stair's foot
+	local function sceneOf(g: any): (Vector3, any)
+		local snap = g.snap or {}
+		local base = if type(snap.ground) == "table" then v3(snap.ground) else g.pos
+		local sc = snap.scene
+		if type(sc) == "table" and type(sc.y) == "number" then
+			base = Vector3.new(base.X, sc.y, base.Z)
+		end
+		return base, (if type(sc) == "table" then sc else nil)
+	end
 	local function cordon(g: any, radius: number)
 		if g.cordon then
 			return
 		end
 		local f = make("Folder", { Name = "Cordon" }, g.model)
 		g.cordon = f
-		local n = 14
-		for k = 0, n - 1 do
-			local a = k / n * math.pi * 2
-			local p = g.pos + Vector3.new(math.cos(a) * radius, 1.6, math.sin(a) * radius)
-			fxPart({ Size = Vector3.new(3.6, 2, 0.4), CFrame = CFrame.lookAt(p, g.pos) , Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, f)
-			local a2 = (k + 0.5) / n * math.pi * 2
-			local p2 = g.pos + Vector3.new(math.cos(a2) * radius, 2.4, math.sin(a2) * radius)
-			fxPart({ Size = Vector3.new(radius * math.pi * 2 / n, 0.18, 0.05), CFrame = CFrame.lookAt(p2, g.pos) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon, Transparency = 0.15 }, f)
+		local base, sc = sceneOf(g)
+		local ring = {}
+		if sc and type(sc.posts) == "table" and #sc.posts >= 3 then
+			for _, p in sc.posts do
+				table.insert(ring, Vector3.new(p[1], base.Y, p[2]))
+			end
+		else
+			for k = 0, 13 do
+				local a = k / 14 * math.pi * 2
+				table.insert(ring, base + Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius))
+			end
+		end
+		-- a post at each point, the tape from each to the next (it follows the walls)
+		local n = #ring
+		for k = 1, n do
+			local p = ring[k] + Vector3.new(0, 1.6, 0)
+			local face = Vector3.new(base.X, p.Y, base.Z)
+			fxPart({ Size = Vector3.new(0.5, 3.2, 0.5), CFrame = if (face - p).Magnitude > 0.1 then CFrame.lookAt(p, face) else CFrame.new(p), Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, f)
+			local q = ring[k % n + 1] + Vector3.new(0, 1.6, 0)
+			local len = (q - p).Magnitude
+			if len > 0.5 then
+				local mid = (p + q) / 2 + Vector3.new(0, 0.8, 0)
+				fxPart({ Size = Vector3.new(0.05, 0.18, len), CFrame = CFrame.lookAt(mid, q + Vector3.new(0, 0.8, 0)), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon, Transparency = 0.15 }, f)
+			end
 		end
 		g.lightbars = {}
-		for k, yaw in { 0.6, 2.4 } do
-			local p = g.pos + Vector3.new(math.cos(yaw * k) * (radius + 9), 0, math.sin(yaw * k) * (radius + 9))
-			for _, l in policeCar(f, p, yaw) do
+		local cars = {}
+		if sc and type(sc.cars) == "table" then
+			for _, c in sc.cars do
+				table.insert(cars, { Vector3.new(c[1], base.Y, c[2]), c[3] })
+			end
+		elseif not sc then
+			for k, yaw in { 0.6, 2.4 } do
+				table.insert(cars, { base + Vector3.new(math.cos(yaw * k) * (radius + 9), 0, math.sin(yaw * k) * (radius + 9)), yaw })
+			end
+		end
+		for _, c in cars do
+			for _, l in policeCar(f, c[1], c[2]) do
 				table.insert(g.lightbars, l)
 			end
 		end
@@ -257,9 +293,17 @@ function HunterLive.start(opts: any?)
 		if g.van then
 			return
 		end
+		local ground, sc = sceneOf(g)
+		local at, yaw = ground + Vector3.new(-g.size - 14, 0, 8), math.rad(80)
+		if sc then
+			if type(sc.van) ~= "table" then
+				return -- (no open street for it here: the measuring is done from the cars)
+			end
+			at, yaw = Vector3.new(sc.van[1], ground.Y, sc.van[2]), sc.van[3]
+		end
 		local f = make("Folder", { Name = "Van" }, g.model)
 		g.van = f
-		local base = CFrame.new(g.pos + Vector3.new(-g.size - 14, 0, 8)) * CFrame.Angles(0, math.rad(80), 0)
+		local base = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
 		local body = fxPart({ Size = Vector3.new(7, 7, 16), CFrame = base * CFrame.new(0, 4, 0), Color = Color3.fromRGB(240, 242, 246) }, f)
 		fxPart({ Size = Vector3.new(7.1, 1.2, 16.1), CFrame = base * CFrame.new(0, 3.2, 0), Color = Color3.fromRGB(28, 70, 160) }, f)
 		fxPart({ Size = Vector3.new(6.2, 2.4, 0.2), CFrame = base * CFrame.new(0, 5.6, -8.05), Color = Color3.fromRGB(30, 40, 52), Material = Enum.Material.Glass }, f)
@@ -267,7 +311,8 @@ function HunterLive.start(opts: any?)
 		make("TextLabel", { Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0, 0.1), BackgroundTransparency = 1, Text = "HUNTER ASSOCIATION", TextColor3 = Color3.fromRGB(28, 70, 160), TextScaled = true, Font = Enum.Font.GothamBlack }, gui)
 		make("TextLabel", { Size = UDim2.fromScale(1, 0.25), Position = UDim2.fromScale(0, 0.62), BackgroundTransparency = 1, Text = "GATE MEASUREMENT", TextColor3 = Color3.fromRGB(60, 70, 90), TextScaled = true, Font = Enum.Font.GothamBold }, gui)
 		-- the measuring device on a tripod, aimed at the Gate
-		local dev = fxPart({ Size = Vector3.new(1.4, 1, 1.8), CFrame = CFrame.lookAt(g.pos + Vector3.new(-g.size - 4, 4, 4), g.core.Position), Color = Color3.fromRGB(40, 44, 52), Material = Enum.Material.Metal }, f)
+		local devAt = (base * CFrame.new(-6, 0, 0)).Position + Vector3.new(0, 4, 0)
+		local dev = fxPart({ Size = Vector3.new(1.4, 1, 1.8), CFrame = CFrame.lookAt(devAt, g.core.Position), Color = Color3.fromRGB(40, 44, 52), Material = Enum.Material.Metal }, f)
 		fxPart({ Size = Vector3.new(0.2, 3.4, 0.2), CFrame = dev.CFrame * CFrame.new(0, -2.1, 0), Color = Color3.fromRGB(60, 60, 66) }, f)
 		local lens = fxPart({ Size = Vector3.new(0.6, 0.6, 0.1), CFrame = dev.CFrame * CFrame.new(0, 0, -0.95), Color = Color3.fromRGB(90, 220, 140), Material = Enum.Material.Neon }, f)
 		make("Beam", {
@@ -375,19 +420,42 @@ function HunterLive.start(opts: any?)
 		local seen = {}
 		for _, snap in incidents do
 			seen[snap.id] = true
-			local g = gates[snap.id] or buildGate(snap)
+			-- (each Gate and each piece of its scene on its own: one that breaks can't stop the rest)
+			local okG, g = pcall(function()
+				return gates[snap.id] or buildGate(snap)
+			end)
+			if not okG or not g then
+				healthFail("gates", "Gate " .. tostring(snap.id) .. ": " .. tostring(g))
+				continue
+			end
 			g.snap = snap
-			recolor(g, snap)
+			local function piece(name: string, fn: () -> ())
+				local okP, err = pcall(fn)
+				if not okP then
+					healthFail("gates", name .. ": " .. tostring(err))
+				end
+			end
+			piece("colour", function()
+				recolor(g, snap)
+			end)
 			if snap.police then
-				cordon(g, 24)
+				piece("police tape", function()
+					cordon(g, 24)
+				end)
 			end
 			if snap.assoc then
-				van(g)
+				piece("van", function()
+					van(g)
+				end)
 			end
 			if snap.broke or snap.stage == "escalated" then
-				cracks(g)
+				piece("cracks", function()
+					cracks(g)
+				end)
 			end
-			siren(g, snap.stage == "discovered" or snap.stage == "response" or snap.stage == "escalated")
+			piece("siren", function()
+				siren(g, snap.stage == "discovered" or snap.stage == "response" or snap.stage == "escalated")
+			end)
 		end
 		for id, g in gates do
 			if not seen[id] then

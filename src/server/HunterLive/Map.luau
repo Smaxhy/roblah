@@ -2290,6 +2290,172 @@ function Map.roofStair(spot: any, parent: Instance?): (Model?, Vector3?)
 	return m, foot
 end
 
+-- ── the ground round a Gate: where the tape, the cars and the people can stand ────────
+-- Every building is a box on the plan (Map.buildings), so "is there a wall here" is arithmetic,
+-- the same offline as in Studio (and nothing has to be streamed in to know it).
+-- Map.openAt(pos, margin): not in a building (by margin), a fountain or the pond, and inside the
+-- city. Map.lineOpen(a, b, margin): a straight walk a..b crosses none of those.
+-- Map.standSpot(center, radius, angle): a spot about radius from center near that angle that is
+-- open, with a clear line from center (a quarter turn either way at most; else nearer in).
+-- Map.gateScene(center, radius): the police tape's posts (each pulled in short of a wall), the two
+-- patrol cars across the street at either end and the Association's van, all on open ground.
+local function nearBuildings(center: Vector3, reach: number): { any }
+	local out = {}
+	for _, bd in Map.buildings do
+		local c = bd.center
+		if math.abs(c.X - center.X) < reach + bd.w / 2 and math.abs(c.Z - center.Z) < reach + bd.d / 2 then
+			table.insert(out, bd)
+		end
+	end
+	return out
+end
+local function openIn(list: { any }, pos: Vector3, margin: number): boolean
+	if math.abs(pos.X) > HALF - 4 or math.abs(pos.Z) > HALF - 4 then
+		return false
+	end
+	for _, bd in list do
+		local c = bd.center
+		if math.abs(pos.X - c.X) < bd.w / 2 + margin and math.abs(pos.Z - c.Z) < bd.d / 2 + margin then
+			return false
+		end
+	end
+	for _, ob in Map.obstacles do
+		if flatTo(pos, ob.pos) < ob.r + margin then
+			return false
+		end
+	end
+	return true
+end
+local function lineIn(list: { any }, a: Vector3, b: Vector3, margin: number): boolean
+	local len = flatTo(a, b)
+	local steps = math.max(1, math.ceil(len / 2.5))
+	for k = 0, steps do
+		if not openIn(list, a:Lerp(b, k / steps), margin) then
+			return false
+		end
+	end
+	return true
+end
+function Map.openAt(pos: Vector3, margin: number?): boolean
+	local m = margin or 1.5
+	return openIn(nearBuildings(pos, m + 2), pos, m)
+end
+function Map.lineOpen(a: Vector3, b: Vector3, margin: number?): boolean
+	local m = margin or 1.5
+	local mid = (a + b) / 2
+	return lineIn(nearBuildings(mid, flatTo(a, b) / 2 + m + 2), a, b, m)
+end
+local function standIn(list: { any }, center: Vector3, radius: number, angle: number, margin: number): Vector3
+	-- (near the angle asked first, then further round, then nearer in; at worst where it is)
+	for _, f in { 1, 0.8, 0.6, 0.45, 0.3 } do
+		for k = 0, 32 do
+			local turn = (if k % 2 == 0 then 1 else -1) * math.ceil(k / 2) * (math.pi / 16)
+			local a = angle + turn
+			local p = center + V(math.cos(a) * radius * f, 0, math.sin(a) * radius * f)
+			if openIn(list, p, margin) and lineIn(list, center, p, margin * 0.5) then
+				return p
+			end
+		end
+	end
+	return center
+end
+function Map.standSpot(center: Vector3, radius: number, angle: number, margin: number?): Vector3
+	return standIn(nearBuildings(center, radius + 8), center, radius, angle, margin or 2)
+end
+-- how far you can go from center along a flat direction before a wall (up to `upTo`)
+local function runIn(list: { any }, center: Vector3, dir: Vector3, upTo: number, margin: number): number
+	local d = 0
+	while d < upTo do
+		local nxt = math.min(upTo, d + 2)
+		if not openIn(list, center + dir * nxt, margin) then
+			return d
+		end
+		d = nxt
+	end
+	return upTo
+end
+function Map.gateScene(center: Vector3, radius: number?, gateSize: number?): any
+	local r = radius or 24
+	local list = nearBuildings(center, r + 40)
+	-- the tape: 14 posts round it, each pulled in short of a wall (it runs along the walls)
+	local posts = {}
+	local n = 14
+	for k = 0, n - 1 do
+		local a = k / n * math.pi * 2
+		local dir = V(math.cos(a), 0, math.sin(a))
+		local run = runIn(list, center, dir, r, 1.2)
+		table.insert(posts, center + dir * run)
+	end
+	-- the street's way: the axis with the longer open run through it
+	local function both(dir: Vector3): number
+		return runIn(list, center, dir, 90, 2) + runIn(list, center, -dir, 90, 2)
+	end
+	local axis = if both(V(1, 0, 0)) >= both(V(0, 0, 1)) then V(1, 0, 0) else V(0, 0, 1)
+	local side = V(-axis.Z, 0, axis.X)
+	local yawAlong = math.atan2(axis.X, axis.Z) -- (a car's length is its own Z)
+	-- a car-sized box (7 by 13) clear of walls
+	local function carFits(at: Vector3, yaw: number): boolean
+		local cf = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
+		for _, o in { V(0, 0, 0), V(3.5, 0, 6.5), V(-3.5, 0, 6.5), V(3.5, 0, -6.5), V(-3.5, 0, -6.5) } do
+			if not openIn(list, cf:PointToWorldSpace(o), 0.8) then
+				return false
+			end
+		end
+		return lineIn(list, center, at, 1)
+	end
+	local cars = {}
+	for _, sgn in { 1, -1 } do
+		local placed = false
+		-- (across the street at an angle, a roadblock; else parked along it)
+		for _, turn in { if sgn > 0 then 70 else -70, 0 } do
+			for _, out in { r + 9, r + 5, r + 14, r + 2 } do
+				for _, lat in { 0, 4, -4, 8, -8, 12, -12 } do
+					local at = center + axis * (sgn * out) + side * lat
+					local yaw = yawAlong + math.rad(turn)
+					if carFits(at, yaw) then
+						table.insert(cars, { pos = at, yaw = yaw })
+						placed = true
+						break
+					end
+				end
+				if placed then
+					break
+				end
+			end
+			if placed then
+				break
+			end
+		end
+	end
+	-- the van: along the street, inside the far car, to one side
+	local van = nil
+	local size = gateSize or 14
+	for _, sgn in { -1, 1 } do
+		for _, lat in { 9, -9, 5, -5, 12, -12 } do
+			for _, out in { size + 10, size + 6, size + 14 } do
+				local at = center + axis * (sgn * out) + side * lat
+				local apart = true
+				for _, c in cars do
+					if flatTo(c.pos, at) < 12 then
+						apart = false
+					end
+				end
+				if apart and carFits(at, yawAlong) then
+					van = { pos = at, yaw = yawAlong }
+					break
+				end
+			end
+			if van then
+				break
+			end
+		end
+		if van then
+			break
+		end
+	end
+	return { posts = posts, cars = cars, van = van, axis = axis }
+end
+
 -- ── shutters: the shops near a Gate close up, and open again after ───────────────
 -- Map.closeShops(id, pos, radius): every shop door within radius pulls a steel shutter down
 -- (one part each, at most SHUTTER_MAX for one Gate); a shop shut by two Gates stays shut until

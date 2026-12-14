@@ -73,6 +73,59 @@ local function streamWhole(model: Model)
 	end)
 end
 
+-- THE GATES IN THE STREET (server/HunterLive keeps them here, by incident id): nobody starts in
+-- one, wanders into one, or runs through one. A civilian's MoveTo is a straight line, so a way
+-- out is only taken if that line stays CLEAR studs off every Gate (the police tape is at 24).
+Npcs.CLEAR = 32
+Npcs.dangers = {} :: { [any]: { pos: Vector3, r: number } }
+function Npcs.addDanger(id: any, pos: Vector3, r: number?)
+	Npcs.dangers[id] = { pos = pos, r = r or Npcs.CLEAR }
+end
+function Npcs.removeDanger(id: any)
+	Npcs.dangers[id] = nil
+end
+local function flatDist(a: Vector3, b: Vector3): number
+	return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+end
+-- how near the straight line a..b comes to c (on the ground)
+local function segDist(a: Vector3, b: Vector3, c: Vector3): number
+	local ab = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local ac = Vector3.new(c.X - a.X, 0, c.Z - a.Z)
+	local len2 = ab:Dot(ab)
+	local t = if len2 > 0 then math.clamp(ac:Dot(ab) / len2, 0, 1) else 0
+	return (ac - ab * t).Magnitude
+end
+Npcs.segDist = segDist
+-- a straight walk from a to b that keeps clear of every Gate (one that starts inside a Gate's
+-- ring only has to lead out of it, further from it all the way)
+local function pathClear(a: Vector3, b: Vector3): boolean
+	for _, d in Npcs.dangers do
+		local here = flatDist(a, d.pos)
+		if here < d.r then
+			local there = flatDist(b, d.pos)
+			local out = Vector3.new(a.X - d.pos.X, 0, a.Z - d.pos.Z)
+			local go = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+			if there < here + 10 or (out.Magnitude > 0.1 and go.Magnitude > 0.1 and out.Unit:Dot(go.Unit) < 0.2) then
+				return false
+			end
+		elseif segDist(a, b, d.pos) < d.r then
+			return false
+		end
+	end
+	return true
+end
+Npcs.pathClear = pathClear
+-- a spot to stand on, clear of every Gate by `margin` more than its ring
+local function spotClear(p: Vector3, margin: number?): boolean
+	for _, d in Npcs.dangers do
+		if flatDist(p, d.pos) < d.r + (margin or 0) then
+			return false
+		end
+	end
+	return true
+end
+Npcs.spotClear = spotClear
+
 -- (calm: walks away at a steady pace; guide: walks to a shelter waving everyone near along)
 local TEMPERS = { flee = 46, freeze = 8, help = 9, shelter = 14, film = 9, calm = 8, guide = 6 }
 local TEMPER_ORDER = { "flee", "freeze", "help", "shelter", "film", "calm", "guide" }
@@ -163,13 +216,21 @@ local function startPoint(waypoints: { Vector3 }): number
 			local i = rng:NextInteger(1, #waypoints)
 			local d = Map.district and Map.district(Map.wpDistrict[i])
 			local busy = d and d.busy or 1
-			if rng:NextNumber() < busy / 3 then
+			if rng:NextNumber() < busy / 3 and spotClear(waypoints[i], 30) then
 				return i
 			end
 		end
 	end
+	-- (never in a Gate's ring)
+	for _ = 1, 12 do
+		local i = rng:NextInteger(1, #waypoints)
+		if spotClear(waypoints[i], 30) then
+			return i
+		end
+	end
 	return rng:NextInteger(1, #waypoints)
 end
+Npcs.startPoint = startPoint
 
 -- (the crowd: each one their own person, seeded per server, and no two alike while they're
 -- about: Hunter/Looks.forPerson with the signatures already in the street; dressed in the named
@@ -215,11 +276,32 @@ end
 local function nextWaypoint(c: any, waypoints: { Vector3 }, links: { { number } }?): number
 	if links and c.wp and links[c.wp] and #links[c.wp] > 0 then
 		local around = links[c.wp]
+		-- (a street that leads into a Gate, or past one too close, isn't taken while it stands)
+		if next(Npcs.dangers) ~= nil then
+			local from = waypoints[c.wp]
+			local safe = {}
+			for _, i in around do
+				if waypoints[i] and spotClear(waypoints[i], 8) and (not from or pathClear(from, waypoints[i])) then
+					table.insert(safe, i)
+				end
+			end
+			if #safe > 0 then
+				around = safe
+			elseif c.prevWp and waypoints[c.prevWp] then
+				return c.prevWp -- (a dead end at the tape: back the way it came)
+			end
+		end
 		local pick = around[rng:NextInteger(1, #around)]
 		if pick == c.prevWp and #around > 1 then
 			pick = around[rng:NextInteger(1, #around)]
 		end
 		return pick
+	end
+	for _ = 1, 8 do
+		local i = rng:NextInteger(1, #waypoints)
+		if spotClear(waypoints[i], 8) then
+			return i
+		end
 	end
 	return rng:NextInteger(1, #waypoints)
 end
@@ -227,14 +309,21 @@ Npcs.nextWaypoint = nextWaypoint
 
 -- somewhere to run to, away from `danger`: a point of the walking graph 110-240 studs from it
 local function refugeFrom(waypoints: { Vector3 }, from: Vector3, danger: Vector3): Vector3?
+	-- (away from it from where they stand: further from the Gate than now, and by a straight run
+	-- that never crosses its ring, nor any other Gate's)
+	local now = flatDist(from, danger)
 	local best, score = nil, -math.huge
 	for _, p in waypoints do
-		local d = (p - danger).Magnitude
+		local d = flatDist(p, danger)
 		local me = (p - from).Magnitude
-		if d > 110 and me < 320 then
-			local s = math.min(d, 240) - me * 0.4
-			if s > score then
-				best, score = p, s
+		if d > 110 and me < 320 and d > now and pathClear(from, p) then
+			local inside = now < Npcs.CLEAR
+			local clear = inside or segDist(from, p, danger) >= Npcs.CLEAR
+			if clear then
+				local s = math.min(d, 240) - me * 0.4
+				if s > score then
+					best, score = p, s
+				end
 			end
 		end
 	end
@@ -306,12 +395,16 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				local best, bd = nil, math.huge
 				for _, s in shelters do
 					local d = (s - root.Position).Magnitude
-					if d < bd and (s - pos).Magnitude > 30 then
+					if d < bd and (s - pos).Magnitude > 30 and pathClear(root.Position, s) and segDist(root.Position, s, pos) >= Npcs.CLEAR then
 						best, bd = s, d
 					end
 				end
+				if not best then
+					best = if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil
+				end
 				c.state = "shelter"
-				c.target = best or waypoints[rng:NextInteger(1, #waypoints)]
+				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
+				c.target = best or root.Position + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(1, 0, 0)) * 140
 				c.hum.WalkSpeed = rng:NextNumber(14, 18)
 				animate(c.model, "run")
 			elseif c.temper == "calm" then
@@ -327,12 +420,13 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				local best, bd = nil, math.huge
 				for _, s in shelters do
 					local d = (s - root.Position).Magnitude
-					if d < bd and (s - pos).Magnitude > 40 then
+					if d < bd and (s - pos).Magnitude > 40 and pathClear(root.Position, s) and segDist(root.Position, s, pos) >= Npcs.CLEAR then
 						best, bd = s, d
 					end
 				end
 				c.state = "guide"
-				c.target = best or (if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil) or root.Position + Vector3.new(0, 0, 120)
+				local away = Vector3.new(root.Position.X - pos.X, 0, root.Position.Z - pos.Z)
+				c.target = best or (if linksFor(waypoints) then refugeFrom(waypoints, root.Position, pos) else nil) or root.Position + (if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)) * 120
 				c.hum.WalkSpeed = rng:NextNumber(11, 13)
 				c.led = 0
 				c.waved = true
@@ -342,7 +436,15 @@ function Npcs.react(pos: Vector3, radius: number, shelters: { Vector3 }, waypoin
 				c.state = "film"
 				local dir = (root.Position - pos)
 				dir = Vector3.new(dir.X, 0, dir.Z)
-				c.target = pos + (if dir.Magnitude > 0 then dir.Unit else Vector3.new(1, 0, 0)) * rng:NextNumber(34, 50)
+				c.target = pos + (if dir.Magnitude > 0 then dir.Unit else Vector3.new(1, 0, 0)) * rng:NextNumber(Npcs.CLEAR + 6, Npcs.CLEAR + 20)
+				-- (from their own side of it, on open ground: one with a wall between films from where they are)
+				local Map = cityMap()
+				if Map and type(Map.lineOpen) == "function" then
+					local okL, open = pcall(Map.lineOpen, root.Position, c.target, 1)
+					if okL and not open then
+						c.target = if (root.Position - pos).Magnitude >= Npcs.CLEAR + 4 then root.Position else root.Position + (if dir.Magnitude > 0 then dir.Unit else Vector3.new(1, 0, 0)) * 30
+					end
+				end
 				c.hum.WalkSpeed = 8
 				phone(c.model)
 				animate(c.model, "walk")
@@ -422,7 +524,7 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 				c.hum.Health = c.hum.MaxHealth
 				c.state = "walk"
 				-- (no PivotTo offline: the tests' models are moved part by part)
-				c.wp = rng:NextInteger(1, #waypoints)
+				c.wp = startPoint(waypoints)
 				c.target = nil
 				local to = CFrame.new(waypoints[c.wp] + Vector3.new(0, 3, 0))
 				if not pcall(function()
@@ -481,10 +583,58 @@ function Npcs.stepCivilians(waypoints: { Vector3 })
 				continue
 			end
 			c.resting = false
+			-- (a walker in a Gate's ring, or about to cross one, steps back out of it first, the
+			-- shortest way out, and picks its streets again from there)
+			local inRing = nil
+			for _, d in Npcs.dangers do
+				if flatDist(root.Position, d.pos) < d.r + 4 then
+					inRing = d
+					break
+				end
+			end
+			if inRing then
+				local out = Vector3.new(root.Position.X - inRing.pos.X, 0, root.Position.Z - inRing.pos.Z)
+				out = if out.Magnitude > 0.1 then out.Unit else Vector3.new(1, 0, 0)
+				local to = inRing.pos + out * (inRing.r + 24)
+				c.target = Vector3.new(to.X, root.Position.Y, to.Z)
+				c.wp = nil
+				c.hum:MoveTo(c.target)
+				continue
+			end
+			if c.target and next(Npcs.dangers) ~= nil and not pathClear(root.Position, c.target) then
+				c.target = nil
+				c.wp = nil
+			end
 			if not c.target then
-				-- (back to the graph: from the point nearest where it stands)
+				-- (back to the graph: from the point nearest where it stands, by a way clear of the Gates)
 				if links and not (c.wp and (waypoints[c.wp] - root.Position).Magnitude < 40) then
 					c.wp = nearestWaypoint(waypoints, root.Position)
+					if next(Npcs.dangers) ~= nil and not pathClear(root.Position, waypoints[c.wp]) then
+						local best, bd = nil, math.huge
+						for i, p in waypoints do
+							local d = (p - root.Position).Magnitude
+							if d < bd and d < 200 and spotClear(p, 8) and pathClear(root.Position, p) then
+								best, bd = i, d
+							end
+						end
+						if not best then
+							-- (no clear street from here: a walk on, away from the nearest Gate)
+							local near, nd = nil, math.huge
+							for _, d in Npcs.dangers do
+								local dd = flatDist(root.Position, d.pos)
+								if dd < nd then
+									near, nd = d, dd
+								end
+							end
+							local out = if near then Vector3.new(root.Position.X - near.pos.X, 0, root.Position.Z - near.pos.Z) else Vector3.new(1, 0, 0)
+							out = if out.Magnitude > 0.1 then out.Unit else Vector3.new(1, 0, 0)
+							c.wp = nil
+							c.target = root.Position + out * 60
+							c.hum:MoveTo(c.target)
+							continue
+						end
+						c.wp = best
+					end
 				end
 				c.target = waypoints[c.wp or rng:NextInteger(1, #waypoints)]
 			elseif (Vector3.new(root.Position.X - c.target.X, 0, root.Position.Z - c.target.Z)).Magnitude < 4 then

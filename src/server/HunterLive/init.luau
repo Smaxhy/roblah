@@ -730,6 +730,10 @@ function HunterLive.install(S)
 			monsters = inc.monstersLeft or 0, startedAt = inc.wallStart, outcome = inc.outcome,
 			police = inc.police == true, assoc = inc.assoc == true, raid = inc.raidSent == true, inside = inc.inside == true,
 			headline = inc.headline,
+			-- (the ground the police work from: a roof Gate's stair foot; the tape's posts, the two
+			-- cars and the van, placed on open ground by Map.gateScene: x, z and a yaw each)
+			ground = if inc.ground then { inc.ground.X, inc.ground.Y, inc.ground.Z } else nil,
+			scene = inc.sceneWire,
 			-- (guilds) who holds the licence: a city guild's id, "player", or nil (the roster); at auction
 			owner = inc.owner, ownerName = inc.ownerShort or inc.ownerName, auction = inc.auction == true,
 		}
@@ -876,6 +880,28 @@ function HunterLive.install(S)
 				inc.ground = foot
 			end
 		end
+		-- (the ground round it: where the tape, the cars and the people stand; and a ring the
+		-- city's walkers keep out of, and never run through)
+		do
+			local base = inc.ground or inc.pos
+			local size = 8 + (inc.readRank or 1) * 3
+			local okS, scene = pcall(Map.gateScene, base, 24, size)
+			if okS and scene then
+				inc.scene = scene
+				local wire = { y = base.Y, posts = {}, cars = {} }
+				for _, p in scene.posts do
+					table.insert(wire.posts, { math.floor(p.X * 10) / 10, math.floor(p.Z * 10) / 10 })
+				end
+				for _, c in scene.cars do
+					table.insert(wire.cars, { c.pos.X, c.pos.Z, c.yaw })
+				end
+				if scene.van then
+					wire.van = { scene.van.pos.X, scene.van.pos.Z, scene.van.yaw }
+				end
+				inc.sceneWire = wire
+			end
+			Npcs.addDanger(inc.id, base, Npcs.CLEAR)
+		end
 		inc.t0 = os.clock()
 		inc.wallStart = os.time()
 		inc.responded = {}
@@ -940,6 +966,7 @@ function HunterLive.install(S)
 		if i then
 			table.remove(incidents, i)
 		end
+		Npcs.removeDanger(inc.id)
 		fx("gateClose", { id = inc.id })
 		-- (the shops round it open their shutters again; its broken street's repair crew comes)
 		pcall(Map.openShops, inc.id)
@@ -957,9 +984,15 @@ function HunterLive.install(S)
 		Npcs.calm()
 	end
 
+	-- (a spot round it on open ground, with a clear line to it: never in a wall or a shop)
 	local function ring(inc: any, radius: number, n: number, k: number): Vector3
 		local a = (k / n) * math.pi * 2
-		return (inc.ground or inc.pos) + Vector3.new(math.cos(a) * radius, 0.7, math.sin(a) * radius)
+		local base = inc.ground or inc.pos
+		local ok, at = pcall(Map.standSpot, base, radius, a)
+		if ok and typeof(at) == "Vector3" then
+			return at + Vector3.new(0, 0.7, 0)
+		end
+		return base + Vector3.new(math.cos(a) * radius, 0.7, math.sin(a) * radius)
 	end
 
 	local function tick(inc: any, now: number)
@@ -1062,7 +1095,9 @@ function HunterLive.install(S)
 			fx("break", { id = inc.id })
 			fx("siren", { id = inc.id, on = true })
 			pcall(Map.closeShops, inc.id, inc.ground or inc.pos, 200)
-			Npcs.react(inc.pos, 220, Map.shelters, Map.waypoints)
+			-- (a break: the ring nobody walks into grows, and everyone near runs)
+			Npcs.addDanger(inc.id, inc.ground or inc.pos, Npcs.CLEAR + 12)
+			Npcs.react(inc.ground or inc.pos, 220, Map.shelters, Map.waypoints)
 			toastAll(string.format("DUNGEON BREAK at %s. Get to shelter.", inc.label))
 			lifeNews(inc, string.format("LIVE: Dungeon Break at %s (%s).", inc.label, HW.rankWord(inc.rank)), "danger")
 			-- the Association sends Hunters to contain it (later, in a stretched world)
