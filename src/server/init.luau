@@ -1612,6 +1612,17 @@ function Server.start()
 			warn("[BitLeveling] " .. name .. " failed to start: " .. tostring(err))
 		end
 	end
+	-- the Studio plugin dragged into the place (not the Plugins folder): it can't run from there,
+	-- and the person thinks it's installed. Say so, in the Output and in the health block.
+	pcall(function()
+		local at = Health.misplacedPlugin and Health.misplacedPlugin(game)
+		if at then
+			warn("[BitLeveling] " .. tostring(Health.PLUGIN_ADVICE) .. " (found at " .. at .. ")")
+			Health.fail("studio plugin", "inside the place at " .. at .. ": delete it there, install it as a plugin (HOW_TO)")
+		elseif Health.misplacedPlugin then
+			Health.ok("studio plugin", "not inside the place")
+		end
+	end)
 	install("city", function() City.install(S) end)
 	install("crews", function() Crews.install(S) end)
 	install("world events", function() WorldEvents.install(S) end)

@@ -62,6 +62,42 @@ do
 	Health.print({})
 	Health.fail("fourth", "late")
 	check(#printed == 2 and string.find(printed[2], "fourth FAILED", 1, true) ~= nil, "a failure after the block adds one line")
+	-- the plugin dragged into the place is found (by name, or by its parts), and nothing else is
+	local function inst(name: string, class: string, kids: { any }?, parent: any?): any
+		local o: any = { Name = name, kids = kids or {}, parent = parent }
+		for _, k in o.kids do
+			k.parent = o
+		end
+		function o:GetChildren()
+			return o.kids
+		end
+		function o:FindFirstChild(n: string)
+			for _, k in o.kids do
+				if k.Name == n then
+					return k
+				end
+			end
+			return nil
+		end
+		function o:IsA(c: string)
+			return c == class
+		end
+		function o:GetFullName()
+			return if o.parent then o.parent:GetFullName() .. "." .. o.Name else o.Name
+		end
+		return o
+	end
+	local function dm(services: { [string]: any }): any
+		return { GetService = function(_, n: string)
+			return services[n] or inst(n, "Service")
+		end }
+	end
+	local ws = inst("Workspace", "Service", { inst("BitLevelingStudio", "Folder", { inst("Main", "Script"), inst("Lib", "Folder") }) })
+	check(Health.misplacedPlugin(dm({ Workspace = ws })) == "Workspace.BitLevelingStudio", "the plugin dragged into Workspace is found", Health.misplacedPlugin(dm({ Workspace = ws })))
+	local renamed = inst("ServerStorage", "Service", { inst("Stuff", "Folder", { inst("MyTools", "Folder", { inst("Main", "Script"), inst("Lib", "Folder"), inst("LifeSimKit", "Folder") }) }) })
+	check(Health.misplacedPlugin(dm({ ServerStorage = renamed })) == "ServerStorage.Stuff.MyTools", "a renamed copy one folder down is found by its parts")
+	local clean = inst("ServerScriptService", "Service", { inst("LifeSimKit", "Folder", { inst("Install", "Script"), inst("Shared", "Folder") }) })
+	check(Health.misplacedPlugin(dm({ ServerScriptService = clean })) == nil, "the installed game alone isn't taken for the plugin")
 	Health.reset()
 	studio = false
 	Health.fail("x", "y")

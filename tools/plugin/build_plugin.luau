@@ -26,6 +26,13 @@ for _, d in kit:GetDescendants() do
 		end
 	end
 end
+-- (dragged into a place, the plugin's own Main is the one script that runs: it only warns. Every
+-- script of the game's copy must be off, or two copies of the game would start)
+for _, d in kit:GetDescendants() do
+	if d:IsA("Script") and not d.Disabled then
+		error("a script inside the plugin's game copy is still on: " .. d:GetFullName())
+	end
+end
 local version = "dev"
 local ok, res = pcall(process.exec, "git", { "rev-parse", "--short", "HEAD" })
 if ok and res.ok then

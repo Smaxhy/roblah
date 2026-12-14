@@ -145,6 +145,47 @@ function Health.block(others: { any }?): string
 	return head .. "\n" .. table.concat(rows, "\n")
 end
 
+-- the Studio plugin put INSIDE the place (dragged into the Explorer instead of the Plugins
+-- folder: the play-test's Workspace.BitLevelingStudio): its path, or nil. It's known by its name,
+-- or by its parts (a Main script, a Lib folder and the game's copy, LifeSimKit, side by side).
+-- Two levels under the services a place keeps things in.
+Health.PLUGIN_NAME = "BitLevelingStudio"
+function Health.misplacedPlugin(dm: any?): string?
+	local found: string? = nil
+	pcall(function()
+		local g = dm or game
+		local function isPlugin(x: Instance): boolean
+			if x.Name == Health.PLUGIN_NAME then
+				return true
+			end
+			return x:FindFirstChild("Lib") ~= nil and x:FindFirstChild("Main") ~= nil and x:FindFirstChild("LifeSimKit") ~= nil
+		end
+		for _, name in { "Workspace", "ReplicatedStorage", "ServerStorage", "ServerScriptService", "StarterGui", "StarterPack", "StarterPlayer", "ReplicatedFirst", "Lighting" } do
+			local okS, svc = pcall(function()
+				return g:GetService(name)
+			end)
+			if okS and svc then
+				for _, a in svc:GetChildren() do
+					if isPlugin(a) then
+						found = a:GetFullName()
+						return
+					end
+					if a:IsA("Folder") or a:IsA("Model") then
+						for _, b in a:GetChildren() do
+							if isPlugin(b) then
+								found = b:GetFullName()
+								return
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+	return found
+end
+Health.PLUGIN_ADVICE = "the Studio plugin is inside the place: delete it from the Explorer and install it as a plugin (Plugins tab > Plugins Folder, put BitLevelingStudio.rbxmx there, restart Studio; see HOW_TO)"
+
 -- print the block once (Studio only); later failures add a line each
 function Health.print(others: { any }?)
 	if Health.printed then
