@@ -40,6 +40,18 @@ for _, file in fs.readDir("games") do
 		end
 	end
 end
+-- the live server holds at most 16 (Players.MaxPlayers can't be set from a script: the place
+-- file carries it, and the place's Game Settings > Places > Max Players must say the same)
+do
+	local tree = serde.decode("json", fs.readFile("games/BitLeveling.project.json")).tree
+	local props = tree.Players and tree.Players["$properties"] or {}
+	if props.MaxPlayers == 16 and props.CharacterAutoLoads == false then
+		print("  ok    games/BitLeveling.project.json: a server holds at most 16 players")
+	else
+		failures += 1
+		print(string.format("  FAIL  games/BitLeveling.project.json: Players.MaxPlayers should be 16 (it is %s)", tostring(props.MaxPlayers)))
+	end
+end
 if failures > 0 then
 	process.exit(1)
 end

@@ -3902,17 +3902,30 @@ function HunterLive.install(S)
 	-- ── the clock ──
 	local nextAt = os.clock() + (liveCfg.firstDelay or 45)
 	local acc, accNpc = 0, 0
+	-- (each part of the city's step on its own: one that breaks in a real server says so once,
+	-- in the Output and in Studio's health block, and the rest, the dungeons too, keep going)
+	local stepSaid: { [string]: boolean } = {}
+	local function guarded(name: string, fn: (...any) -> (), ...: any)
+		local ok, err = pcall(fn, ...)
+		if not ok and not stepSaid[name] then
+			stepSaid[name] = true
+			warn("[HunterLive] " .. name .. ": " .. tostring(err))
+			if S.Health then
+				pcall(S.Health.fail, "city " .. name, err)
+			end
+		end
+	end
 	RunService.Heartbeat:Connect(function(dt)
 		acc += dt
 		accNpc += dt
 		local now = os.clock()
 		if accNpc >= 0.25 then
 			accNpc = 0
-			Npcs.stepCivilians(Map.waypoints)
-			Npcs.stepMonsters(onHit)
-			stepResponders(now)
-			stepActive(now) -- zones, burns, heals over time, constructs
-			stepStatuses(now) -- what monsters' specials left on Hunters
+			guarded("civilians", Npcs.stepCivilians, Map.waypoints)
+			guarded("monsters", Npcs.stepMonsters, onHit)
+			guarded("responders", stepResponders, now)
+			guarded("zones", stepActive, now) -- zones, burns, heals over time, constructs
+			guarded("statuses", stepStatuses, now) -- what monsters' specials left on Hunters
 			if D then
 				local okD, errD = pcall(D.step, now)
 				if not okD then
@@ -3962,7 +3975,7 @@ function HunterLive.install(S)
 			end
 		end
 		for _, inc in table.clone(incidents) do
-			tick(inc, now)
+			guarded("Gates", tick, inc, now)
 		end
 		-- a new Gate, now and then: quiet spells, then two close together (Pacing; more often
 		-- in a High-Danger World and in the later eras)
@@ -3973,7 +3986,7 @@ function HunterLive.install(S)
 			local gap = Pacing.nextGap(pacer, { mode = modeId, era = eraRate(), full = full })
 			nextAt = now + gap
 			if not full and #Players:GetPlayers() > 0 then
-				spawnIncident()
+				guarded("new Gate", spawnIncident)
 			end
 		end
 	end)

@@ -511,7 +511,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			BackgroundTransparency = 1,
 			Size = UDim2.new(1, -74, 0, 18),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			Text = (if g.met then "DONE  " else "") .. (g.label or ""),
+			Text = (if g.met then "DONE: " else "") .. (g.label or ""),
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			FontFace = F.uiMedium,

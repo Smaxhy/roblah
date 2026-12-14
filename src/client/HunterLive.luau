@@ -542,8 +542,35 @@ function HunterLive.start(opts: any?)
 			pcall(AbilitySfx[call], ...)
 		end
 	end
+	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
+	-- you isn't drawn, so the fights you can't see cost your device nothing; yours always are)
+	local FAR_FX = {
+		ability = true, abilityTick = true, abilityCast = true, proc = true, dmg = true, hit = true, swing = true,
+		slash = true, stagger = true, windup = true, plunge = true, parry = true, dodge = true, dodged = true,
+		block = true, kill = true,
+	}
+	local function tooFar(d: any): boolean
+		if not FAR_FX[d.fx] or d.player == player.UserId then
+			return false
+		end
+		local ch = player.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not r then
+			return false
+		end
+		for _, key in { "at", "to", "from" } do
+			local t = d[key]
+			if type(t) == "table" and type(t[1]) == "number" and type(t[3]) == "number" then
+				return Vector3.new(t[1] - r.Position.X, 0, t[3] - r.Position.Z).Magnitude > 900
+			end
+		end
+		return false
+	end
 	local function onFx(d: any)
 		local kind = d.fx
+		if tooFar(d) then
+			return
+		end
 		if kind == "fell" then
 			-- (a fall in a fight: this life ends. YOU FELL says so; the server takes you out of the
 			-- city a moment later and the life's own end plays: client/UI/FellScreen)
