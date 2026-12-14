@@ -83,6 +83,14 @@ local function num(n: number?): string
 	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	return (out:gsub("^,", ""))
 end
+-- money in words (Engine/Money: past a thousand million it's billions), and as a tight tag
+local Money = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money"))
+local function cash(n: number?): string
+	return Money.say(n or 0)
+end
+local function short(n: number?): string
+	return Money.short(n or 0)
+end
 local function left(s: number?): string
 	s = math.max(0, math.floor(s or 0))
 	if s <= 0 then
@@ -362,7 +370,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	end
 	local function act(action: string, payload: any, quiet: boolean?)
 		payload = payload or {}
-		if type(payload) == "table" and payload.query == nil and (action == "mkBid" or action == "mkBuy" or action == "mkCancel" or action == "mkSell" or action == "mkClaim") then
+		if type(payload) == "table" and payload.query == nil and (action == "mkBid" or action == "mkBuy" or action == "mkCancel" or action == "mkSell" or action == "mkQuick" or action == "mkClaim") then
 			payload.query = q
 		end
 		local res = call(action, payload)
@@ -549,9 +557,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			local setName = v.setName or (w and w.set and wearMod() and wearMod().setById[w.set] and wearMod().setById[w.set].name)
 			return string.format('<font color="#%s">%s</font> %s-grade %s%s', hex(colorOf(v)), rarityName(v.rarity), v.grade or (w and w.gradeLetter) or "?", string.lower(slotName(v)), if setName then " · " .. setName .. " set" else "")
 		elseif v.kind == "crystals" then
-			return string.format("%s mana crystals · about %s each", num(v.qty), num(v.unit))
+			return string.format("%s mana crystals · about %s each", num(v.qty), cash(v.unit))
 		end
-		return string.format("%s %s-rank cores · about %s each", num(v.qty), v.grade or "?", num(v.unit))
+		return string.format("%s %s-rank cores · about %s each", num(v.qty), v.grade or "?", cash(v.unit))
 	end
 	local function priceWord(v: any): string
 		if v.mode == "auction" then
@@ -621,7 +629,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				new("UIListLayout", { Padding = UDim.new(0, 3), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
 			label(payBox, "PayWord", opts.pay.word or "YOU PAY", 11, C.faint, F.display, 1).ZIndex = Z + 8
-			label(payBox, "PayAmount", string.format('<font color="#%s">%s</font> <font size="13">million won</font>', hex(color), num(opts.pay.amount)), 26, color, F.display, 2).ZIndex = Z + 8
+			label(payBox, "PayAmount", string.format('<font color="#%s">%s</font>', hex(color), cash(opts.pay.amount)), 26, color, F.display, 2).ZIndex = Z + 8
 			for i, l in opts.pay.lines or {} do
 				label(payBox, "PayLine", l, 12, C.sub, F.uiMedium, 2 + i).ZIndex = Z + 8
 			end
@@ -665,12 +673,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				word = "THE LEAST YOU CAN BID",
 				amount = least,
 				lines = {
-					string.format("It stands at %s with %d bid%s, %s left. A bid beats the high bid by 5%%.", num(v.price), v.bids or 0, if v.bids == 1 then "" else "s", left(v.left)),
-					string.format("Your bid is held from your money (%s now). Beaten, it comes straight back; won, it pays for it. No fee for you: the house's %s comes out of the seller's side.", num(money), pct(market and market.fee)),
+					string.format("It stands at %s with %d bid%s, %s left. A bid beats the high bid by 5%%.", cash(v.price), v.bids or 0, if v.bids == 1 then "" else "s", left(v.left)),
+					string.format("Your bid is held from your money (%s now). Beaten, it comes straight back; won, it pays for it. No fee for you: the house's %s comes out of the seller's side.", cash(money), pct(market and market.fee)),
 				},
 			},
-			lines = if v.buyout then { string.format("Or buy it out now for %s.", num(v.buyout)) } else nil,
-			input = { value = least, placeholder = "your bid", unit = "million won (at least " .. num(least) .. ")" },
+			lines = if v.buyout then { string.format("Or buy it out now for %s.", cash(v.buyout)) } else nil,
+			input = { value = least, placeholder = "your bid", unit = "million won (at least " .. cash(least) .. ")" },
 			button = "PLACE BID",
 			onConfirm = function(input: TextBox?)
 				local amount = input and numberIn(input)
@@ -693,12 +701,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			pay = {
 				amount = price,
 				lines = {
-					string.format("Your money: %s → <b>%s</b>%s", num(money), num(math.max(0, after)), if after < 0 then ' <font color="#f06e64">(not enough)</font>' else ""),
+					string.format("Your money: %s → <b>%s</b>%s", cash(money), cash(math.max(0, after)), if after < 0 then ' <font color="#f06e64">(not enough)</font>' else ""),
 					string.format("No fee for you: the price is all you pay. The house's %s comes out of the seller's side, and they're paid on their server, or when they next play.", pct(market and market.fee)),
 				},
 			},
 			lines = { if v.kind == "accessory" then "It's yours at once, in your wardrobe (the gear page puts it on)." else "It's yours at once, in your stash (or as soon as you have room for it)." },
-			button = "BUY FOR " .. num(price),
+			button = "BUY FOR " .. cash(price),
 			enabled = after >= 0,
 			onConfirm = function()
 				local res = act("mkBuy", { id = v.id })
@@ -715,7 +723,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			color = C.crimsonHi,
 			lines = {
 				"It comes off the Auction House and back to you.",
-				string.format("The house keeps the %s million won deposit (it's only given back when something sells).", num(v.deposit or 0)),
+				string.format("The house keeps the %s deposit (it's only given back when something sells).", cash(v.deposit or 0)),
 			},
 			button = "TAKE IT BACK",
 			onConfirm = function()
@@ -843,7 +851,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		-- the price and the clock, along the bottom
 		local foot = new("Frame", { Name = "Foot", AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 8, 1, -6), Size = UDim2.new(1, -16, 0, 34), BackgroundTransparency = 1, ZIndex = Z + 1, Parent = cardF })
 		label(foot, "PriceWord", priceWord(v), 11, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(0.55, 0, 0, 13), TextWrapped = false })
-		label(foot, "Price", num(v.price) .. " M", 16, GOLD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(0, 13), Size = UDim2.new(0.6, 0, 0, 20), TextWrapped = false })
+		label(foot, "Price", short(v.price), 16, GOLD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(0, 13), Size = UDim2.new(0.6, 0, 0, 20), TextWrapped = false })
 		local bidsText = if v.mode == "auction" then string.format("%d bid%s\n", v.bids or 0, if v.bids == 1 then "" else "s") else ""
 		local t = label(foot, "Timer", bidsText .. left(v.left), 11, if (v.left or 0) < 3600 then BAD else C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0.42, 0, 1, 0), TextWrapped = false, TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Bottom })
 		timer(t, v.left, bidsText .. "%s")
@@ -926,7 +934,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			new("UIListLayout", { FillDirection = Enum.FillDirection.Vertical, HorizontalAlignment = Enum.HorizontalAlignment.Right, SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		local word = if v.mode == "auction" then (if (v.bids or 0) > 0 then "BID " else "START ") else ""
-		new("TextLabel", { Name = "Price", Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = word .. num(v.price) .. " M", TextColor3 = GOLD, FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = Z, Parent = holder })
+		new("TextLabel", { Name = "Price", Size = UDim2.fromOffset(0, 18), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = word .. short(v.price), TextColor3 = GOLD, FontFace = F.display, TextSize = 14, LayoutOrder = 1, ZIndex = Z, Parent = holder })
 		local meta = new("TextLabel", { Name = "Timer", Size = UDim2.fromOffset(0, 14), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "", TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 11, LayoutOrder = 2, ZIndex = Z, Parent = holder }) :: TextLabel
 		local bidsText = if v.mode == "auction" then string.format("%d bid%s · ", v.bids or 0, if v.bids == 1 then "" else "s") else ""
 		meta.Text = bidsText .. left(v.left)
@@ -954,7 +962,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end, 2, "Bid")
 			end
 			if v.buyout then
-				button(side, "BUY " .. num(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
+				button(side, "BUY " .. cash(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
 					askBuy(v)
 				end, 3, "Buy")
 			end
@@ -1128,7 +1136,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			-- (its own name, on up to two lines, under a shorter model)
 			ItemPreview.item(spot, previewItem(v), { size = UDim2.new(1, -10, 0, 74), position = UDim2.fromOffset(5, 5), zIndex = Z + 1, corner = 7 })
 			label(spot, "ItemName", plainName(v), 12, colorOf(v):Lerp(Color3.new(1, 1, 1), 0.25), F.uiBold, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 83), Size = UDim2.new(1, -16, 0, 30), TextYAlignment = Enum.TextYAlignment.Top })
-			local line = if name == "Featured_ending" then string.format('<font color="#f06e64">%s</font> · %s M', left(v.left), num(v.price)) elseif name == "Featured_hot" then string.format("%d bid%s · %s M", v.bids or 0, if v.bids == 1 then "" else "s", num(v.price)) else string.format('<font color="#ffc85a">%s</font> · %s M', if v.kind == "weapon" then string.format("power %.1f", v.power or 0) elseif v.kind == "accessory" then (v.grade or "?") .. "-grade " .. string.lower(slotName(v)) else (v.grade or "") .. "-rank", num(v.price))
+			local line = if name == "Featured_ending" then string.format('<font color="#f06e64">%s</font> · %s', left(v.left), short(v.price)) elseif name == "Featured_hot" then string.format("%d bid%s · %s", v.bids or 0, if v.bids == 1 then "" else "s", short(v.price)) else string.format('<font color="#ffc85a">%s</font> · %s', if v.kind == "weapon" then string.format("power %.1f", v.power or 0) elseif v.kind == "accessory" then (v.grade or "?") .. "-grade " .. string.lower(slotName(v)) else (v.grade or "") .. "-rank", short(v.price))
 			label(spot, "Line", line, 12, C.sub, F.uiMedium, 0, { AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(8, 118), Size = UDim2.new(1, -16, 0, 18), TextWrapped = false })
 		end
 	end
@@ -1402,7 +1410,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local hist = if type(v.history) == "table" then v.history else {}
 		local wrap = new("Frame", { Name = "BidChart", BackgroundColor3 = C.panelLo, Size = UDim2.new(1, 0, 0, 120), LayoutOrder = order, ZIndex = Z, Parent = parent }, { Kit.corner(8), Kit.stroke(MANA, 1, 0.6) })
 		if #hist == 0 then
-			label(wrap, "Empty", if v.mode == "auction" then string.format("No bids yet. It starts at <b>%s</b>: the first bid takes it there.", num(v.start or v.price)) else string.format("A fixed price: <b>%s</b>, no bidding. The first to buy it has it.", num(v.price)), 12, C.sub, F.uiMedium, 0, { Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 0, 0) })
+			label(wrap, "Empty", if v.mode == "auction" then string.format("No bids yet. It starts at <b>%s</b>: the first bid takes it there.", cash(v.start or v.price)) else string.format("A fixed price: <b>%s</b>, no bidding. The first to buy it has it.", cash(v.price)), 12, C.sub, F.uiMedium, 0, { Position = UDim2.fromOffset(12, 12), Size = UDim2.new(1, -24, 0, 0) })
 			return wrap
 		end
 		local start = v.start or hist[1]
@@ -1432,8 +1440,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		-- the start price, as a line
 		local sh = math.clamp((start - lo) / math.max(1, hi - lo), 0, 1)
 		new("Frame", { Name = "StartLine", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 0, 1 - sh, 0), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = C.faint, BorderSizePixel = 0, ZIndex = Z + 2, Parent = plot })
-		label(wrap, "Top", string.format("LAST %d BIDS · HIGH %s", n, num(hist[n])), 11, C.sub, F.display, 0, { Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
-		label(wrap, "Bottom", string.format("started at %s · %s over the start", num(start), pct((hist[n] - start) / math.max(1, start))), 11, C.faint, F.uiMedium, 0, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -5), Size = UDim2.new(1, -24, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
+		label(wrap, "Top", string.format("LAST %d BIDS · HIGH %s", n, cash(hist[n])), 11, C.sub, F.display, 0, { Position = UDim2.fromOffset(12, 5), Size = UDim2.new(1, -24, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
+		label(wrap, "Bottom", string.format("started at %s · %s over the start", cash(start), pct((hist[n] - start) / math.max(1, start))), 11, C.faint, F.uiMedium, 0, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -5), Size = UDim2.new(1, -24, 0, 14), AutomaticSize = Enum.AutomaticSize.None })
 		return wrap
 	end
 	local function renderDetail()
@@ -1519,13 +1527,13 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		label(priceBox, "PriceWord", priceWord(v), 11, C.faint, F.display, 1)
-		label(priceBox, "Price", string.format('%s <font size="13" color="#9aa6c0">million won</font>', num(v.price)), 28, GOLD, F.display, 2)
+		label(priceBox, "Price", string.format('%s', cash(v.price)), 28, GOLD, F.display, 2)
 		local clock = label(priceBox, "Timer", "", 12, if (v.left or 0) < 3600 then BAD else C.sub, F.uiMedium, 3)
 		local meta = string.format("%s%s left · sold by %s", if v.mode == "auction" then string.format("%d bid%s · ", v.bids or 0, if v.bids == 1 then "" else "s") else "", "%s", v.seller or "a Hunter")
 		clock.Text = string.format(meta, left(v.left))
 		timer(clock, v.left, meta)
 		if v.mode == "auction" and v.minBid then
-			label(priceBox, "MinBid", string.format("The next bid: at least %s.%s", num(v.minBid), if v.buyout then string.format(" Buy it out: %s.", num(v.buyout)) else ""), 12, C.sub, F.uiMedium, 4)
+			label(priceBox, "MinBid", string.format("The next bid: at least %s.%s", cash(v.minBid), if v.buyout then string.format(" Buy it out: %s.", cash(v.buyout)) else ""), 12, C.sub, F.uiMedium, 4)
 		end
 		local acts = hlist(priceBox, "Actions", 36, 8, 5)
 		if v.mine then
@@ -1539,7 +1547,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end, 1, "Bid")
 			end
 			if v.buyout then
-				button(acts, "BUY NOW · " .. num(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
+				button(acts, "BUY NOW · " .. cash(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
 					askBuy(v)
 				end, 2, "Buy")
 			end
@@ -1549,7 +1557,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		if worth > 0 then
 			local ratio = (v.price or 0) / math.max(1, worth)
 			local verdict = if ratio <= 0.85 then string.format('<font color="#7ad68c">%s under its worth</font>', pct(1 - ratio)) elseif ratio >= 1.2 then string.format('<font color="#f06e64">%s over its worth</font>', pct(ratio - 1)) else "about what it's worth"
-			label(info, "Suggest", string.format("SUGGESTED PRICE: about <b>%s</b> (its worth%s). At %s it's %s.", num(worth), if v.kind == "weapon" then ", enchants and all" else "", num(v.price), verdict), 12, C.sub, F.uiMedium, o())
+			label(info, "Suggest", string.format("SUGGESTED PRICE: about <b>%s</b> (its worth%s). At %s it's %s.", cash(worth), if v.kind == "weapon" then ", enchants and all" else "", cash(v.price), verdict), 12, C.sub, F.uiMedium, o())
 		end
 
 		-- the rest, under both
@@ -1826,22 +1834,22 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		local lines = {}
 		if isMat then
 			local s = if selling.kind == "crystals" then market.sellables.crystalSuggest else market.sellables.coreSuggest[selling.grade]
-			table.insert(lines, string.format("Suggested: %s each (%s for %s)%s.", num(unitSuggest), num(suggested), num(qty), if s and s.recent then string.format(", from %d recent sale%s", s.sales or 0, if s.sales == 1 then "" else "s") else " (what an hour of play brings)"))
+			table.insert(lines, string.format("Suggested: %s each (%s for %s)%s.", cash(unitSuggest), cash(suggested), num(qty), if s and s.recent then string.format(", from %d recent sale%s", s.sales or 0, if s.sales == 1 then "" else "s") else " (what an hour of play brings)"))
 		elseif isWear then
-			table.insert(lines, string.format("Suggested: %s (its worth, by its grade and rarity)%s.", num(worth), if recent then string.format("; recent sales of this piece point to %s", num(recent)) else ""))
+			table.insert(lines, string.format("Suggested: %s (its worth, by its grade and rarity)%s.", cash(worth), if recent then string.format("; recent sales of this piece point to %s", cash(recent)) else ""))
 		else
-			table.insert(lines, string.format("Suggested: %s (its worth, enchants and all)%s.", num(worth), if recent then string.format("; recent sales of this weapon point to %s", num(recent)) else ""))
+			table.insert(lines, string.format("Suggested: %s (its worth, enchants and all)%s.", cash(worth), if recent then string.format("; recent sales of this weapon point to %s", cash(recent)) else ""))
 		end
-		table.insert(lines, string.format('Deposit now: <font color="#ffc85a">%s million won</font>, given back when it sells (kept if it doesn\'t, or if you take it back).', num(deposit)))
+		table.insert(lines, string.format('Deposit now: <font color="#ffc85a">%s</font>, given back when it sells (kept if it doesn\'t, or if you take it back).', cash(deposit)))
 		if form.mode == "auction" then
-			table.insert(lines, string.format("If it sells at %s: the house keeps %s (%s), you get %s and the deposit back. Bids beat the high bid by 5%%; a bid in the last minute adds a minute.", num(price), num(fee), pct(market.fee), num(price - fee)))
+			table.insert(lines, string.format("If it sells at %s: the house keeps %s (%s), you get %s and the deposit back. Bids beat the high bid by 5%%; a bid in the last minute adds a minute.", cash(price), cash(fee), pct(market.fee), cash(price - fee)))
 		else
-			table.insert(lines, string.format("When it sells: the house keeps %s (%s), you get %s and the deposit back.", num(fee), pct(market.fee), num(price - fee)))
+			table.insert(lines, string.format("When it sells: the house keeps %s (%s), you get %s and the deposit back.", cash(fee), pct(market.fee), cash(price - fee)))
 		end
 		for i, l in lines do
 			label(receipt, "Note", l, 13, C.sub, F.uiMedium, i)
 		end
-		label(receipt, "YouGet", string.format('YOU GET <font color="#ffc85a">%s</font> million won', num(price - fee)), 18, C.text, F.display, 10)
+		label(receipt, "YouGet", string.format('YOU GET <font color="#ffc85a">%s</font>', cash(price - fee)), 18, C.text, F.display, 10)
 		local go = chipRow(36)
 		button(go, "REVIEW AND LIST", GOLD, market.alive == true, function()
 			read()
@@ -1865,8 +1873,8 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					word = "DEPOSIT NOW",
 					amount = deposit,
 					lines = {
-						if form.mode == "auction" then string.format("An auction for %d hours, starting at %s%s.", hours, num(p), if form.buyout then string.format(", buyout %s", num(form.buyout)) else ", no buyout") else string.format("A fixed price of %s, for %d hours.", num(p), hours),
-						string.format("Sold at %s: the house keeps %s, you get %s and the deposit back. Unsold: it comes back to you.", num(p), num(fee2), num(p - fee2)),
+						if form.mode == "auction" then string.format("An auction for %d hours, starting at %s%s.", hours, cash(p), if form.buyout then string.format(", buyout %s", cash(form.buyout)) else ", no buyout") else string.format("A fixed price of %s, for %d hours.", cash(p), hours),
+						string.format("Sold at %s: the house keeps %s, you get %s and the deposit back. Unsold: it comes back to you.", cash(p), cash(fee2), cash(p - fee2)),
 					},
 				},
 				lines = { if isWear and shown.equipped then "You wear it: it comes off, leaves your life now and is held by the house." else "It leaves your life now and is held by the house." },
@@ -1877,13 +1885,36 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			})
 		end, 1, "Review")
 	end
+	-- SELL NOW: the house buys it on the spot (half its worth), no listing and no wait
+	local function quickSell(itemPayload: any, shown: any, price: number)
+		confirm({
+			title = "SELL NOW?",
+			item = shown,
+			itemWord = "YOU SELL",
+			pay = { word = "THE HOUSE PAYS YOU NOW", amount = price, lines = { "No waiting, no fee. Listing it for players can get more, but only if someone buys it." } },
+			lines = { if shown and shown.equipped then "You have it on: it comes off and is gone." else "It is gone once you sell it." },
+			button = "SELL NOW",
+			onConfirm = function()
+				act("mkQuick", { item = itemPayload })
+			end,
+		})
+	end
+	-- a card's two ways to sell: SELL NOW (on the spot) and LIST (for players, for more)
+	local function sellButtons(side: Instance, v: any, quick: number?, itemPayload: any, onList: () -> (), key: string)
+		if quick and quick > 0 then
+			button(side, "SELL NOW · " .. short(quick), C.good, true, function()
+				quickSell(itemPayload, v, quick)
+			end, 2, "Quick" .. key)
+		end
+		button(side, "LIST", GOLD, true, onList, 3, "Sell" .. key)
+	end
 	local function renderSell()
 		if not market.alive then
 			note("Start a life to sell what it carries. What the house owes you waits for it.")
 			return
 		end
 		local lim = market.limits or {}
-		note(string.format("You have %d of %d listings up. Pick what to sell.", lim.listed or 0, lim.listings or 8))
+		note(string.format("SELL NOW: the house pays you on the spot. LIST: other players can buy it, for more. (%d of %d listings up.)", lim.listed or 0, lim.listings or 8))
 		if selling then
 			renderSellForm()
 			return
@@ -1896,10 +1927,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		for _, v in s.weapons or {} do
 			card(nextOrder(), v, function(side)
 				local worth = v.suggest and v.suggest.worth or v.value
-				new("TextLabel", { Name = "Worth", Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "≈ " .. num(worth) .. " M", TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, LayoutOrder = 1, ZIndex = Z, Parent = side })
-				button(side, "SELL", GOLD, true, function()
+				new("TextLabel", { Name = "Worth", Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "≈ " .. short(worth), TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, LayoutOrder = 1, ZIndex = Z, Parent = side })
+				sellButtons(side, v, v.quick, { kind = "weapon", gear = v.gear }, function()
 					pickToSell("weapon", v)
-				end, 2, "Sell")
+				end, "")
 			end)
 		end
 		-- (builds) wearables: the wardrobe's, then what's worn (selling a worn one takes it off)
@@ -1911,10 +1942,10 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		for i, v in wears do
 			card(nextOrder(), v, function(side)
 				local worth = v.suggest and v.suggest.worth or v.value
-				new("TextLabel", { Name = "Worth", Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "≈ " .. num(worth) .. " M", TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, LayoutOrder = 1, ZIndex = Z, Parent = side })
-				button(side, "SELL", GOLD, true, function()
+				new("TextLabel", { Name = "Worth", Size = UDim2.fromOffset(0, 32), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Text = "≈ " .. short(worth), TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12, LayoutOrder = 1, ZIndex = Z, Parent = side })
+				sellButtons(side, v, v.quick, { kind = "accessory", gear = v.gear }, function()
 					pickToSell("accessory", v)
-				end, 2, "SellWear" .. i)
+				end, "Wear" .. i)
 			end)
 		end
 		heading("MATERIALS")
@@ -1923,9 +1954,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			any = true
 			local v = { kind = "crystals", name = string.format("Mana Crystals (you have %s)", num(s.crystals)), qty = s.crystals, unit = s.crystalSuggest and s.crystalSuggest.worth or 2, rarity = "rare", effect = "Shards of the crystals monsters carry. The Forge takes them.", enchants = {} }
 			card(nextOrder(), v, function(side)
-				button(side, "SELL", GOLD, true, function()
+				sellButtons(side, v, s.crystalsQuick, { kind = "crystals", qty = math.min(s.crystals, 9999) }, function()
 					pickToSell("crystals", v)
-				end, 2, "SellCrystals")
+				end, "Crystals")
 			end)
 		end
 		for g = 1, 6 do
@@ -1934,9 +1965,9 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				any = true
 				local v = { kind = "cores", grade = LETTERS[g], coreGrade = g, name = string.format("%s-rank Monster Cores (you have %s)", LETTERS[g], num(n)), qty = n, unit = s.coreSuggest and s.coreSuggest[g] and s.coreSuggest[g].worth or 1, rarity = "epic", effect = "A Gate boss's core. The Forge takes them for weapons of this grade or lower.", enchants = {} }
 				card(nextOrder(), v, function(side)
-					button(side, "SELL", GOLD, true, function()
+					sellButtons(side, v, s.coresQuick and s.coresQuick[g], { kind = "cores", grade = g, qty = math.min(n, 99) }, function()
 						pickToSell("cores", v, g)
-					end, 2, "SellCores" .. g)
+					end, "Cores" .. g)
 				end)
 			end
 		end
@@ -1959,7 +1990,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			elseif v.status == "ending" then
 				status = '<font color="#9aa6c0">ENDED: SETTLING</font>'
 			elseif v.mode == "auction" then
-				status = if (v.bids or 0) > 0 then string.format('<font color="#7ad68c">%d BID%s</font> · high bid %s', v.bids, if v.bids == 1 then "" else "S", num(v.price)) else "NO BIDS YET"
+				status = if (v.bids or 0) > 0 then string.format('<font color="#7ad68c">%d BID%s</font> · high bid %s', v.bids, if v.bids == 1 then "" else "S", cash(v.price)) else "NO BIDS YET"
 			else
 				status = "FIXED PRICE"
 			end
@@ -1970,12 +2001,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 						askCancel(v)
 					end, 2, "Cancel", "danger")
 				end
-			end, status .. string.format(" · deposit %s", num(v.deposit)))
+			end, status .. string.format(" · deposit %s", cash(v.deposit)))
 		end
 		if #(market.locker or {}) > 0 or (market.wallet or 0) > 0 then
 			heading("WAITING FOR YOU")
 			if (market.wallet or 0) > 0 then
-				note(string.format("%s million won waits for your next life.", num(market.wallet)))
+				note(string.format("%s waits for your next life.", cash(market.wallet)))
 			end
 			for _, v in market.locker or {} do
 				card(nextOrder(), v, function(side)
@@ -1990,7 +2021,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 	-- ── MY BIDS ──
 	local function renderBids()
 		local lim = market.limits or {}
-		note(string.format("%d of %d bids out. Held from your money: %s million won (bids and deposits).", lim.bidding or 0, lim.bids or 20, num(market.held)))
+		note(string.format("%d of %d bids out. Held from your money: %s (bids and deposits).", lim.bidding or 0, lim.bids or 20, cash(market.held)))
 		if #(market.myBids or {}) == 0 then
 			note("No bids out. BROWSE and BID: your money is held, and comes straight back if someone beats you.")
 		end
@@ -2001,11 +2032,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			elseif v.status == "ending" then
 				status = '<font color="#9aa6c0">ENDED: SETTLING</font>'
 			elseif v.leading then
-				status = string.format('<font color="#7ad68c">YOU LEAD</font> with %s', num(v.myBid))
+				status = string.format('<font color="#7ad68c">YOU LEAD</font> with %s', cash(v.myBid))
 			elseif v.outbid then
-				status = string.format('<font color="#e2564c">OUTBID</font> · your %s came back · high bid %s', num(v.myBid), num(v.price))
+				status = string.format('<font color="#e2564c">OUTBID</font> · your %s came back · high bid %s', cash(v.myBid), cash(v.price))
 			else
-				status = string.format('<font color="#e2564c">OUTBID</font> (your %s is on its way back) · high bid %s', num(v.myBid), num(v.price))
+				status = string.format('<font color="#e2564c">OUTBID</font> (your %s is on its way back) · high bid %s', cash(v.myBid), cash(v.price))
 			end
 			card(nextOrder(), v, function(side)
 				priceBlock(side, v)
@@ -2066,7 +2097,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			where = '<font color="#ffb050"><b>THIS SERVER ONLY</b></font> (offline)'
 		end
 		-- (two short lines at most, on a phone too: where it is, your money, who pays the fee)
-		sub.Text = string.format('%s  ·  You have <font color="#ffc85a"><b>%s million won</b></font>%s  ·  Sellers pay %s', where, num(market.money), if (market.held or 0) > 0 then string.format(" (%s held)", num(market.held)) else "", pct(market.fee))
+		sub.Text = string.format('%s  ·  You have <font color="#ffc85a"><b>%s</b></font>%s  ·  Sellers pay %s', where, cash(market.money), if (market.held or 0) > 0 then string.format(" (%s held)", cash(market.held)) else "", pct(market.fee))
 		local lim = market.limits or {}
 		local tabs = m.tabsBar
 		pcall(function()

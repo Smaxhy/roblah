@@ -23,4 +23,6 @@ return {
 	HunterWorld = require(script.HunterWorld),
 	-- (BitLeveling) being carried through a Gate above your rank: the one set of fair rules
 	Carry = require(script.Carry),
+	-- money in words, the same everywhere: "12 million won", "1.25 billion won"
+	Money = require(script.Money),
 }

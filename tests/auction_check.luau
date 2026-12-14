@@ -773,7 +773,7 @@ local function newServer(opts: any?): any
 			end,
 		})
 		local ah = server.ah
-		for name, fn in { mkOpen = ah.open, mkSearch = ah.search, mkSell = ah.sell, mkCancel = ah.cancel, mkBuy = ah.buy, mkBid = ah.bid, mkClaim = ah.claimNow } do
+		for name, fn in { mkOpen = ah.open, mkSearch = ah.search, mkSell = ah.sell, mkQuick = ah.quickSell, mkCancel = ah.cancel, mkBuy = ah.buy, mkBid = ah.bid, mkClaim = ah.claimNow } do
 			S.handlers[name] = fn
 		end
 	end)
@@ -1137,6 +1137,33 @@ Sched.advance(2)
 local bo = ask(BUY, "mkBuy", { id = core.listing })
 Sched.run()
 check(bc.ok and bo.ok and lifeOf(BUY).mats.crystals == 120 and lifeOf(BUY).mats.cores[4] == 5, "bought: the crystals and the cores are the buyer's", bc.error or bo.error)
+
+print("\n── SELL NOW: the house buys it on the spot ──")
+do
+	local QS = 104
+	addPlayer(QS, "Quick", newLifeData(100, { GEARS[13] }, 300, { 0, 4, 0, 0, 0, 0 }))
+	join(A, QS)
+	Sched.run()
+	local open = ask(QS, "mkOpen", {})
+	local w = nil
+	for _, v in (open.market and open.market.sellables and open.market.sellables.weapons) or {} do
+		if v.gear == GEARS[13] then
+			w = v
+		end
+	end
+	check(w and type(w.quick) == "number" and w.quick >= 1 and w.quick < (w.suggest and w.suggest.worth or math.huge) + 1, "the SELL tab says what SELL NOW pays for each piece (half its worth)", w and w.quick)
+	local m0 = lifeOf(QS).money
+	local res = ask(QS, "mkQuick", { item = { kind = "weapon", gear = GEARS[13] } })
+	check(res.ok and not owns(QS, GEARS[13]) and lifeOf(QS).money == m0 + (w and w.quick or -1), "SELL NOW: the weapon leaves, the money comes in at once (no listing, no deposit)", res.error)
+	local again = ask(QS, "mkQuick", { item = { kind = "weapon", gear = GEARS[13] } })
+	check(not again.ok, "and it can't be sold twice", again.error)
+	local c0, m1 = Forge.mats(lifeOf(QS)).crystals, lifeOf(QS).money
+	passTime(3)
+	local mats = ask(QS, "mkQuick", { item = { kind = "crystals", qty = 100 } })
+	check(mats.ok and Forge.mats(lifeOf(QS)).crystals == c0 - 100 and lifeOf(QS).money > m1, "crystals sell on the spot too", mats.error)
+	local hist = dataOf(QS).auction.hist
+	check(hist and #hist >= 1 and hist[#hist].why == "quick", "and HISTORY remembers it")
+end
 
 print("\n── an offline seller is paid on their next join ──")
 local gOff = GEARS[60]

@@ -176,6 +176,9 @@ function AuctionHouse.new(S: any, opts: any?): any
 	local Weapons = HW.weapons()
 	local Forge = HW.forge and HW.forge()
 	local items = Items.bind(Weapons, Forge, Content.gear)
+	local Money = S.Engine.Money or { say = function(x: number): string
+		return tostring(x) .. " million won"
+	end }
 	local now: () -> number = opts.now or os.time
 	local clock: () -> number = opts.clock or os.clock
 	local jobId = opts.jobId or (function()
@@ -400,6 +403,8 @@ function AuctionHouse.new(S: any, opts: any?): any
 			return string.format("%s came back to you: that listing was never made.", name)
 		elseif e.why == "refunded" then
 			return string.format("Your %s million won came back: that bid never went in.", n(e.money))
+		elseif e.why == "quick" then
+			return string.format("You sold %s to the house for %s.", name, Money.say(e.price or 0))
 		elseif e.why == "migrated" then
 			return string.format("%s came back from the old Hunters' Market.", name)
 		end
@@ -954,6 +959,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				v.equipped = equipped
 				v.suggest = suggest(item)
 				v.value = v.suggest.prefill
+				v.quick = ah.quickPrice(item) -- (SELL NOW: what the house pays on the spot)
 				table.insert(out.weapons, v)
 			end
 		end
@@ -969,6 +975,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 				v.equipped = worn
 				v.suggest = suggest(item)
 				v.value = v.suggest.prefill
+				v.quick = ah.quickPrice(item)
 				table.insert(out.accessories, v)
 			end
 		end
@@ -983,9 +990,13 @@ function AuctionHouse.new(S: any, opts: any?): any
 		local m = (Forge and Forge.mats(life)) or life.mats or { crystals = 0, cores = {} }
 		out.crystals = m.crystals or 0
 		out.crystalSuggest = suggest({ k = "c", q = 1 })
+		-- (SELL NOW for materials: all of them at once, up to what one sale takes)
+		out.crystalsQuick = if out.crystals > 0 then ah.quickPrice({ k = "c", q = math.min(out.crystals, Items.MAX_CRYSTALS) }) else nil
+		out.coresQuick = {}
 		for r = 1, 6 do
 			out.cores[r] = (m.cores and m.cores[r]) or 0
 			out.coreSuggest[r] = suggest({ k = "o", r = r, q = 1 })
+			out.coresQuick[r] = if out.cores[r] > 0 then ah.quickPrice({ k = "o", r = r, q = math.min(out.cores[r], Items.MAX_CORES) }) else 0
 		end
 		return out
 	end
@@ -1289,6 +1300,53 @@ function AuctionHouse.new(S: any, opts: any?): any
 		end
 		unlock(uid)
 		return reply(player, session, res, payload)
+	end
+
+	-- ── SELL NOW (the quick sale): the house buys it on the spot for QUICK_SHARE of its worth.
+	-- No listing, no wait, no deposit, no other player: it leaves the life and the money comes
+	-- in, in one step on this server's own profile (nothing to settle anywhere else).
+	local QUICK_SHARE = 0.5
+	ah.QUICK_SHARE = QUICK_SHARE
+	function ah.quickPrice(item: any): number
+		return math.max(1, math.floor(items.worth(item) * QUICK_SHARE))
+	end
+	function ah.quickSell(player: any, session: any, payload: any): any
+		local data = session.profile.Data
+		local life = lifeOf(data)
+		if not life or not life.alive then
+			return { ok = false, error = "You need a living life to sell from." }
+		end
+		if type(payload) ~= "table" then
+			return { ok = false, error = "Pick something to sell." }
+		end
+		local item, why = items.fromRequest(payload.item or payload)
+		if not item then
+			return { ok = false, error = why }
+		end
+		local has, whyNot = items.has(life, item)
+		if not has then
+			return { ok = false, error = whyNot }
+		end
+		local uid = player.UserId
+		if tooSoon(uid) then
+			return { ok = false, error = "One moment..." }
+		end
+		if not lock(uid, true) then
+			return { ok = false, error = "Still working on your last move." }
+		end
+		life = lifeOf(data)
+		local pay = ah.quickPrice(item)
+		if not life or not items.has(life, item) or not items.take(life, item) then
+			unlock(uid)
+			return reply(player, session, { ok = false, error = "That changed while you waited. Look again." }, payload)
+		end
+		life.money = (life.money or 0) + pay
+		remember(book(data), { why = "quick", item = item, price = pay, money = pay })
+		unlock(uid)
+		if S.lifeResponse then
+			S.pushTo(player, S.lifeResponse(session, sim.newReport()))
+		end
+		return reply(player, session, { ok = true, sold = pay, toast = string.format("Sold %s for %s.", items.name(item), Money.say(pay)) }, payload)
 	end
 
 	-- ── BID and BUY ──
@@ -1695,6 +1753,9 @@ function AuctionHouse.install(S: any): any?
 	end
 	function handlers.mkSell(player, session, payload)
 		return S.AuctionHouse.sell(player, session, payload)
+	end
+	function handlers.mkQuick(player, session, payload)
+		return S.AuctionHouse.quickSell(player, session, payload)
 	end
 	function handlers.mkCancel(player, session, payload)
 		return S.AuctionHouse.cancel(player, session, payload)
