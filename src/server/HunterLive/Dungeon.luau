@@ -3704,7 +3704,7 @@ function Dungeon.install(L: any)
 				inst.allies = inst.allies or {}
 				table.insert(inst.allies, r)
 				inst.rescued = (inst.rescued or 0) + 1
-				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or at) })
+				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or room.layout.center) })
 				fxTo(inst, "story", { who = who.name, line = "I owe you one. I'll see this Gate through with you.", tone = "party" })
 			end
 		end

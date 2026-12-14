@@ -963,6 +963,14 @@ do
 			rig:SetAttribute("AbilityId" .. slot, id)
 		end
 		localPlayer.Character = rig
+		-- (the life's screens: the menus go while you walk, the alerts' layer stays up over the HUD)
+		local lifeMain = I.new("ScreenGui")
+		lifeMain.Name = "LifeSimMain"
+		lifeMain.Parent = playerGui
+		local lifeToast = I.new("ScreenGui")
+		lifeToast.Name = "LifeSimToast"
+		lifeToast.DisplayOrder = 10
+		lifeToast.Parent = playerGui
 		local okRun, errRun = pcall(function()
 			if captured.charAdded then
 				captured.charAdded(rig)
@@ -986,6 +994,7 @@ do
 			end
 		end)
 		check(okRun, "walking: the HUD takes the bar, a cooldown and mana, and refreshes", errRun)
+		check(not lifeMain.Enabled and lifeToast.Enabled and lifeToast.DisplayOrder > 40, "walking hides the life's menus but keeps the alerts on, over the walk HUD (every toast in the city shows)")
 		local bar = playerGui:FindFirstChild("SkillBar", true)
 		local slotsFound = 0
 		for _, slot in Abilities.SLOTS do

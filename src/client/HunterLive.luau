@@ -2185,6 +2185,12 @@ function HunterLive.start(opts: any?)
 	local hidden: { ScreenGui } = {}
 	local savedLighting: any = nil
 	local playerList: boolean? = nil
+	-- the life's screens that stay up while you walk: the alerts (UI/Alerts lives in LifeSimToast,
+	-- and every toast in the city goes there: a Gate that won't let you in, not enough MP, what you
+	-- picked up). It used to be switched off with the rest, so in a real place nothing the city
+	-- said ever showed. While walking it sits over the walk HUD.
+	local KEEP_ON = { LifeSimToast = 46 }
+	local keptOrder: { [ScreenGui]: number } = {}
 	function HunterLive.setWalking(on: boolean)
 		if on == HunterLive.walking then
 			return
@@ -2200,6 +2206,13 @@ function HunterLive.start(opts: any?)
 			setTarget(nil, false)
 			CombatWorld.clear()
 			pcall(CombatFx.cleanup)
+			-- (the last Gate's state goes with you: walking out again starts clean)
+			if dungeon then
+				dungeon = nil
+				pcall(function()
+					hud:setDungeon(false, true)
+				end)
+			end
 		else
 			watchWorld()
 			PlayerCamera.setActive(true)
@@ -2233,8 +2246,13 @@ function HunterLive.start(opts: any?)
 			table.clear(hidden)
 			for _, g in playerGui:GetChildren() do
 				if g:IsA("ScreenGui") and g ~= gui and string.sub(g.Name, 1, 7) == "LifeSim" and g.Enabled then
-					g.Enabled = false
-					table.insert(hidden, g)
+					if KEEP_ON[g.Name] then
+						keptOrder[g] = g.DisplayOrder
+						g.DisplayOrder = KEEP_ON[g.Name]
+					else
+						g.Enabled = false
+						table.insert(hidden, g)
+					end
 				end
 			end
 			savedLighting = { ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
@@ -2269,6 +2287,12 @@ function HunterLive.start(opts: any?)
 				g.Enabled = true
 			end
 			table.clear(hidden)
+			for g, order in keptOrder do
+				pcall(function()
+					g.DisplayOrder = order
+				end)
+			end
+			table.clear(keptOrder)
 			if savedLighting then
 				Lighting.ClockTime = savedLighting.ClockTime
 				Lighting.Brightness = savedLighting.Brightness

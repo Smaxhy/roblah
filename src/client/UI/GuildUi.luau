@@ -38,6 +38,8 @@ local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local GuildUi = {}
+-- (what attach() was handed: declared before every function that reads it)
+local hooked: any = nil
 
 local WHITE = Color3.new(1, 1, 1)
 local GREEN = Color3.fromRGB(122, 214, 150)
@@ -681,7 +683,6 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 end
 
 -- ── on the life screen: ALERTS and GUILD beside PARTY ──────────────────────
-local hooked: any = nil
 
 function GuildUi.attach(o: any)
 	hooked = o

@@ -2288,14 +2288,16 @@ function App.start()
 		end)
 		if ok and Creator and okR and R6Rig then
 			sound("click")
-			local holder = gui:FindFirstChild("WardrobeLayer")
+			-- (the wardrobe's own layer, right in PlayerGui: this used an undefined `gui`, so in a
+			-- real place the WARDROBE button errored and nothing opened)
+			local holder = playerGui:FindFirstChild("WardrobeLayer")
 			if not holder then
 				holder = Instance.new("ScreenGui")
 				holder.Name = "WardrobeLayer"
 				holder.ResetOnSpawn = false
 				holder.IgnoreGuiInset = true
 				holder.DisplayOrder = 45
-				holder.Parent = gui.Parent
+				holder.Parent = playerGui
 			end
 			Creator.onBought = function(res: any)
 				applyResponse(res)
@@ -3155,6 +3157,10 @@ function App.start()
 				return
 			end
 			Motion.attach(b :: any, { hover = 1.06, press = 0.92 })
+			-- (an ImageButton has no Text: asking for its signal throws in a real place)
+			if not b:IsA("TextButton") then
+				return
+			end
 			b:GetPropertyChangedSignal("Text"):Connect(function()
 				if (b :: any).Visible then
 					Motion.bump(b)
