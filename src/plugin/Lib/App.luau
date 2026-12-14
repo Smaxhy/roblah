@@ -156,8 +156,144 @@ function App.build(container: Instance, plugin: any, bundled: Instance?): any
 	end)
 	refreshGame()
 
+	-- what the game reads at run time, in this place: Hunter.<name> in the installed game
+	-- (ServerScriptService.LifeSimKit.Shared in edit mode; ReplicatedStorage.LifeSim while playing)
+	local function installedModules(name: string): { ModuleScript }
+		local out = {}
+		local function add(h: Instance?)
+			local m = h and h:FindFirstChild(name)
+			if m and m:IsA("ModuleScript") then
+				table.insert(out, m)
+			end
+		end
+		local kit = Install.installed(game_)
+		local sh = kit and kit:FindFirstChild("Shared")
+		add(sh and sh:FindFirstChild("Hunter"))
+		local ls = game_:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
+		if ls and not ls:GetAttribute("PluginPreview") then
+			add(ls:FindFirstChild("Hunter"))
+		end
+		return out
+	end
+	local function installedModule(name: string): ModuleScript?
+		return installedModules(name)[1]
+	end
+	-- MeshIds from the place's kits: ServerStorage.MeshIds (to copy into the repo) and the
+	-- installed game's own Hunter.MeshIds, so a place built again still finds them
+	local function writeMeshIds(): (number, number)
+		local src = MeshImport.idsSource(game_)
+		local m = ServerStorage:FindFirstChild("MeshIds")
+		if not m then
+			m = Instance.new("ModuleScript")
+			m.Name = "MeshIds"
+			m.Parent = ServerStorage
+		end
+		m.Source = src
+		for _, live in installedModules("MeshIds") do
+			live.Source = src
+		end
+		local ids = MeshImport.ids(game_)
+		local nk, nw = 0, 0
+		for _ in ids.kit do
+			nk += 1
+		end
+		for _ in ids.world do
+			nw += 1
+		end
+		return nk, nw
+	end
+
+	-- ── THE 3D MODELS ──
+	header("3D MODELS (Blender)")
+	note("One click puts every Blender model in this place: it publishes them to your Roblox account (6 at a time, about 5-15 minutes) and keeps them here. Then save the place. Press it again if it stops: it goes on where it stopped.")
+	local modelsStatus = note("")
+	local function hunterFolder(): Instance?
+		local kit = Install.installed(game_) or bundled
+		local sh = kit and kit:FindFirstChild("Shared")
+		return sh and sh:FindFirstChild("Hunter")
+	end
+	local function refreshModels()
+		local h = hunterFolder()
+		if not h then
+			modelsStatus.Text = "Install the game first (GAME, above)."
+			modelsStatus.TextColor3 = C.bad
+			return
+		end
+		local okC, k1, k2 = pcall(MeshImport.count, game_, h, "kit")
+		local okW, w1, w2 = pcall(MeshImport.count, game_, h, "world")
+		if okC and okW then
+			local done = k1 == k2 and w1 == w2 and k2 > 0
+			modelsStatus.Text = string.format("In this place: characters %d of %d, city %d of %d.%s", k1, k2, w1, w2, if done then " All in. Save the place, then Play." else "")
+			modelsStatus.TextColor3 = if done then C.good elseif k1 + w1 > 0 then C.accent else C.sub
+		end
+	end
+	local putting = false
+	local stopAsked = false
+	local pr = make("Frame", { LayoutOrder = nextOrder(), Size = UDim2.new(1, 0, 0, 44), BackgroundTransparency = 1 }, scroll)
+	make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6) }, pr)
+	ui.putModels = btn(pr, "PUT THE 3D MODELS IN", 0.72, function()
+		if putting then
+			log("Already putting the models in. Watch this log.")
+			return
+		end
+		if RunService:IsRunning() then
+			log("Stop the play test first (the models go into the place, not into a test).")
+			return
+		end
+		local h = hunterFolder()
+		if not h then
+			log("Install the game first (GAME > Install / Update game).")
+			return
+		end
+		putting = true
+		stopAsked = false
+		ui.putModels.Text = "PUTTING THEM IN..."
+		task.spawn(function()
+			local ok, res = pcall(MeshImport.putIn, game_, h, {
+				log = log,
+				stop = function()
+					return stopAsked
+				end,
+			})
+			putting = false
+			ui.putModels.Text = "PUT THE 3D MODELS IN"
+			if not ok then
+				log("Putting the models in failed: " .. tostring(res))
+			else
+				local nk, nw = writeMeshIds()
+				local nf, first = 0, nil
+				for name, why in res.failed do
+					nf += 1
+					first = first or (name .. ": " .. why)
+				end
+				log(string.format("Done in %d s: %d published now, %d were here already, %d failed. The place has %d character and %d city models.", math.floor(res.seconds), res.published, res.skipped, nf, nk, nw))
+				if res.why and res.why ~= "stopped" then
+					log("It stopped: " .. tostring(res.why))
+					log("If that says sign in, beta, or permission: see HOW_TO.txt, 'If the models button stops'.")
+				elseif nf > 0 then
+					log(string.format("%d didn't go in (first: %s). Press the button again to try them again.", nf, tostring(first)))
+				end
+				if nk + nw > 0 then
+					log("NOW SAVE THE PLACE (File > Save, or Ctrl+S), then press Play. The Output should then say: [BitLeveling] kit: the character, clothes, monster and weapon models are in the place.")
+				end
+			end
+			refreshModels()
+		end)
+	end)
+	ui.putModels.TextSize = 15
+	ui.putModels.Font = Enum.Font.GothamBold
+	ui.putModels.BackgroundColor3 = C.accent
+	ui.putModels.TextColor3 = C.bg
+	btn(pr, "Stop", 0.28, function()
+		if putting then
+			stopAsked = true
+			log("Stopping after the meshes being published now...")
+		end
+	end)
+	refreshModels()
+
 	-- ── MESH KIT ──
-	header("MESH KIT (Blender)")
+	header("OTHER WAYS (older)")
 	local kitStatus = note("")
 	local roles: { string } = {}
 	local function loadRoles()
@@ -249,13 +385,6 @@ function App.build(container: Instance, plugin: any, bundled: Instance?): any
 			refreshKit()
 		end)
 	end
-	-- what the game reads at run time, in this place: ReplicatedStorage.LifeSim.Hunter.<name>
-	local function installedModule(name: string): ModuleScript?
-		local ls = game_:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
-		local h = ls and ls:FindFirstChild("Hunter")
-		local m = h and h:FindFirstChild(name)
-		return if m and m:IsA("ModuleScript") then m else nil
-	end
 	local kd = row()
 	btn(kd, "Build from data + publish", 0.4, function()
 		fromData(true)
@@ -264,27 +393,8 @@ function App.build(container: Instance, plugin: any, bundled: Instance?): any
 		fromData(false)
 	end)
 	btn(kd, "Ids -> MeshIds", 0.3, function()
-		local src = MeshImport.idsSource(game_)
-		local m = ServerStorage:FindFirstChild("MeshIds")
-		if not m then
-			m = Instance.new("ModuleScript")
-			m.Name = "MeshIds"
-			m.Parent = ServerStorage
-		end
-		m.Source = src
-		local live = installedModule("MeshIds")
-		if live then
-			live.Source = src
-		end
-		Selection:Set({ m })
-		local ids = MeshImport.ids(game_)
-		local nk, nw = 0, 0
-		for _ in ids.kit do
-			nk += 1
-		end
-		for _ in ids.world do
-			nw += 1
-		end
+		local nk, nw = writeMeshIds()
+		Selection:Set({ ServerStorage:FindFirstChild("MeshIds") })
 		log(string.format("ServerStorage.MeshIds: %d character and %d world mesh ids. Copy it over src/shared/Hunter/MeshIds.luau.", nk, nw))
 	end)
 	local kv = row()

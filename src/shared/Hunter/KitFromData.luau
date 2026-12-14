@@ -262,6 +262,7 @@ local function addBones(part: any, bones: { any })
 		made[i] = bone
 	end
 end
+KitFromData.addBones = addBones -- (the Studio plugin bakes the published cloth meshes the same way)
 
 -- ── a kit ───────────────────────────────────────────────────────────────────
 --[[ opts (all optional; the tests hand them in):
@@ -769,12 +770,43 @@ end
 local kept = { tris = 0 } -- (both kits' triangles kept alive in EditableMeshes)
 local shares = { kit = 1, world = 0.5 } -- (each build's share of the budget a frame)
 
+KitFromData.WORDS = { kit = "character, clothes, monster and weapon", world = "city and dungeon" }
+-- a published kit's count against what the game carries: made, missing, total
+local function publishedCount(kitName: string): (number, number, number)
+	local k = published(kitName)
+	local want: { [string]: boolean } = {}
+	local total = 0
+	for _, e in KitCodec.entries(kitName) do
+		want[e[1]] = true
+		total += 1
+	end
+	local have = 0
+	if k then
+		for _, d in k:GetDescendants() do
+			if d:IsA("MeshPart") and want[d.Name] then
+				want[d.Name] = nil
+				have += 1
+			end
+		end
+	end
+	return have, total - have, total
+end
+local function usePublished(kitName: string, how: string)
+	states[kitName] = "published"
+	local have, missing, total = publishedCount(kitName)
+	counts[kitName] = { have, missing, total }
+	if total > 0 and missing > 0 then
+		reasons[kitName] = string.format("the models in the place are %d of %d: press the plugin's PUT THE 3D MODELS IN again to finish (the rest are blocks)", have, total)
+		warn(string.format("[BitLeveling] kit: the place has %d of %d %s models; the other %d are blocks. Press the plugin's PUT THE 3D MODELS IN again, then save.", have, total, KitFromData.WORDS[kitName] or kitName, missing))
+	end
+	log(string.format("the %s models are in the place (%d of %d, %s): nothing is built here", KitFromData.WORDS[kitName] or kitName, have, total, how))
+	emit(kitName, "published")
+end
+
 local function buildOne(kitName: string, share: number?)
 	-- a published kit wins: here already, or coming from ids the server makes it from
 	if published(kitName) then
-		states[kitName] = "published"
-		log("the published " .. kitName .. " kit is in the place: nothing is built here")
-		emit(kitName, "published")
+		usePublished(kitName, "saved in the place")
 		return
 	end
 	if listed(kitName) then
@@ -785,9 +817,7 @@ local function buildOne(kitName: string, share: number?)
 			task.wait(0.25)
 		end
 		if published(kitName) then
-			states[kitName] = "published"
-			log("the published " .. kitName .. " kit came: nothing is built here")
-			emit(kitName, "published")
+			usePublished(kitName, "made from MeshIds")
 			return
 		end
 		log("the published " .. kitName .. " kit didn't come in " .. KitFromData.WAIT .. " s: building it here instead")

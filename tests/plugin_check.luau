@@ -15,6 +15,7 @@ local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
 local Loader = require("./loader")
+local task = require("@lune/task")
 local I = roblox.Instance
 
 local failures = 0
@@ -313,6 +314,161 @@ do
 		had.Parent = rs
 	end
 	check(KitFromIds.ensure("kit", { ids = {}, assets = assets, storage = rs }) == 0, "no ids: nothing happens (parts)")
+
+	-- the ONE BUTTON (MeshImport.putIn): the meshes the game carries (Hunter/KitPack), no file to
+	-- pick, published a few at once, kept in the place by role with their ids; twins share an id;
+	-- a cloth mesh keeps its bones; a second press publishes nothing again; refused from the
+	-- start, it stops and says why
+	do
+		local hunter = shared.Hunter
+		local KitCodec = Loader.require(hunter.KitCodec)
+		local kitE, worldE = KitCodec.entries("kit"), KitCodec.entries("world")
+		local only: { [string]: boolean } = {}
+		for i = 1, 3 do
+			only[kitE[i][1]] = true
+		end
+		local cape = nil
+		for _, e in kitE do
+			if type(e.bones) == "table" and #e.bones > 0 then
+				cape = e[1]
+				only[cape] = true
+				break
+			end
+		end
+		local twinA, twinB = nil, nil
+		do
+			local seen = {}
+			for _, e in worldE do
+				local text = KitCodec.text(e)
+				if seen[text] then
+					twinA, twinB = seen[text], e[1]
+					break
+				end
+				seen[text] = e[1]
+			end
+		end
+		if twinA then
+			only[twinA], only[twinB] = true, true
+		end
+		only[worldE[1][1]] = true
+		local fakeT = 0
+		local inFlight, most, ups, refusedOnce = 0, 0, 0, false
+		local refuse = false
+		local function newEm()
+			local em: any = { verts = 0, tris = 0, bones = 0 }
+			function em:AddVertex()
+				self.verts += 1
+				return self.verts
+			end
+			function em:AddTriangle()
+				self.tris += 1
+				return self.tris
+			end
+			function em:AddNormal()
+				return 1
+			end
+			function em:AddUV()
+				return 1
+			end
+			function em:SetFaceNormals() end
+			function em:SetFaceUVs() end
+			function em:AddBone()
+				self.bones += 1
+				return self.bones
+			end
+			function em:SetVertexBones() end
+			function em:SetVertexBoneWeights() end
+			function em:Destroy() end
+			return em
+		end
+		local oneAssets = {
+			CreateEditableMesh = function()
+				return newEm()
+			end,
+			CreateAssetAsync = function(_, em, assetType, params)
+				assert(assetType == roblox.Enum.AssetType.Mesh and em.tris > 0 and params.CreatorId == 99 and string.find(params.Name, "BitLeveling ", 1, true) == 1, "each mesh published as a Mesh, by its creator")
+				inFlight += 1
+				most = math.max(most, inFlight)
+				task.wait()
+				inFlight -= 1
+				if refuse then
+					return roblox.Enum.CreateAssetResult.PermissionDenied, "You don't have permission"
+				end
+				if not refusedOnce then
+					refusedOnce = true
+					error("Too many requests", 0)
+				end
+				ups += 1
+				return roblox.Enum.CreateAssetResult.Success, 80000 + ups
+			end,
+			CreateMeshPartAsync = function(_, content)
+				assert(type(content) == "table" and content.uri and string.find(content.uri, "rbxassetid://8", 1, true), "a MeshPart from the published id")
+				return I.new("MeshPart")
+			end,
+		}
+		local o = {
+			assets = oneAssets, creatorId = 99, only = only, atOnce = 3,
+			clock = function()
+				return fakeT
+			end,
+			wait = function(s)
+				fakeT += (s or 0.03)
+				task.wait()
+			end,
+			spawn = function(f, ...)
+				task.spawn(f, ...)
+			end,
+		}
+		local rs1 = dm:GetService("ReplicatedStorage")
+		for _, n in { "BitLevelingMeshKit", "BitLevelingWorldKit" } do
+			local k = rs1:FindFirstChild(n)
+			if k then
+				k:Destroy()
+			end
+		end
+		local want = 0
+		for _ in only do
+			want += 1
+		end
+		local r = MeshImport.putIn(dm, hunter, o)
+		local mk, wk = rs1:FindFirstChild("BitLevelingMeshKit"), rs1:FindFirstChild("BitLevelingWorldKit")
+		local inPlace = 0
+		for _, k in { mk, wk } do
+			for _, d in (k and k:GetChildren()) or {} do
+				if d:IsA("MeshPart") and type(d:GetAttribute("MeshAsset")) == "number" and only[d.Name] then
+					inPlace += 1
+				end
+			end
+		end
+		check(r.why == nil and inPlace == want and r.made == want, string.format("one press puts every mesh in the place, from the data the game carries (%d of %d, %s)", inPlace, want, tostring(r.why)))
+		check(most > 1 and most <= 3, string.format("a few are published at once (at most %d at a time)", most))
+		check(refusedOnce and next(r.failed) == nil, "a mesh refused a moment (too many requests) is tried again")
+		if twinA then
+			local a, b = wk and wk:FindFirstChild(twinA), wk and wk:FindFirstChild(twinB)
+			check(a ~= nil and b ~= nil and a:GetAttribute("MeshAsset") == b:GetAttribute("MeshAsset") and r.shared >= 1 and ups == want - r.shared, "identical meshes are published once and share the id")
+		end
+		local capePart = cape and mk and mk:FindFirstChild(cape)
+		check(capePart ~= nil and capePart:FindFirstChildOfClass("Bone") ~= nil, "a cloth mesh is kept with its bones")
+		local k1, k2 = MeshImport.count(dm, hunter, "kit")
+		check(k1 == 4 and k2 == #kitE, string.format("the panel counts what's in (%d of %d characters)", k1, k2))
+		local before = ups
+		local r2 = MeshImport.putIn(dm, hunter, o)
+		check(ups == before and r2.skipped == want and r2.made == 0, "pressed again, nothing is published twice")
+		for _, k in { mk, wk } do
+			if k then
+				k:Destroy()
+			end
+		end
+		refuse = true
+		local r3 = MeshImport.putIn(dm, hunter, o)
+		check(r3.why ~= nil and string.find(r3.why, "permission", 1, true) ~= nil and r3.made == 0, "refused from the start, it stops and says Roblox's own words: " .. tostring(r3.why))
+		for _, n in { "BitLevelingMeshKit", "BitLevelingWorldKit" } do
+			local k = rs1:FindFirstChild(n)
+			if k then
+				k:Destroy()
+			end
+		end
+	end
 
 	-- the effect textures: pictures into EditableImages, published as Images, ids into VfxAssets
 	local wrote, published = {}, 0

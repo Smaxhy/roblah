@@ -352,6 +352,339 @@ function MeshImport.build(game_: any, kitName: string, entries: { [string]: Entr
 	return report
 end
 
+-- ── ONE BUTTON: EVERY MESH THE GAME CARRIES, PUBLISHED AND KEPT IN THE PLACE ──
+--[[
+	MeshImport.putIn(game_, hunter, opts) -> report
+
+	hunter: the game's Shared.Hunter folder (KitCodec, KitFromData and KitPack in it: the installed
+	game's, or the plugin's own copy). No file to pick: the meshes come from the data the game
+	already carries (tools/blender/pack_kit.py), the same ones each client would build.
+
+	For each kit (the characters, clothes, monsters and weapons first, then the city and dungeons):
+	  - a mesh already in the place with its id is skipped, so pressing again after a stop goes on
+	    where it stopped and nothing is published twice
+	  - identical meshes (the same data under two names) are published once and share the id
+	  - AT_ONCE meshes are published at the same time, each with AssetService:CreateAssetAsync as a
+	    Mesh. (Roblox's docs, Dec 2026: until CreatePlatformContentAsync is released, CreateAssetAsync
+	    in Studio refuses a Model whose tree holds an EditableMesh, so the meshes can't go up as one
+	    Model; this is the fastest way that works.)
+	  - each published mesh becomes a MeshPart made from its id (CreateMeshPartAsync), named by its
+	    role, with MeshAsset = its id, in ReplicatedStorage.BitLevelingMeshKit / BitLevelingWorldKit.
+	    They save with the place, and the game uses them over the meshes it would build at run time.
+	  - Roblox refusing the first GIVE_UP meshes (not signed in, no permission, a Studio beta
+	    feature off) stops it with Roblox's own words; a mesh refused a moment (too many at once) is
+	    tried again after a pause for every worker
+	opts: kits ({ "kit", "world" }), only ({ [name] = true }), atOnce, log(msg), assets, wait(s), spawn(f, ...), clock(),
+	      creatorId, creatorType ("User" / "Group"; default: the place's owner if it's a group, else
+	      the person signed in to Studio), stop() -> true to stop, gap (seconds between starts)
+	report: { published, made, skipped, shared, total, failed = { [name] = why }, stopped, why?,
+	          seconds, kits = { [kitName] = { total, made, skipped, failed } } }
+]]
+MeshImport.AT_ONCE = 6
+MeshImport.GIVE_UP = 4 -- the first this many refused, with none taken: stop and say why
+MeshImport.TRIES = 4
+
+-- who owns what's published: the place's group when it's a group's place, else the Studio user
+function MeshImport.creator(game_: any, opts: any?): (number?, string?)
+	opts = opts or {}
+	if opts.creatorId then
+		return opts.creatorId, opts.creatorType or "User"
+	end
+	local okG, gid, isGroup = pcall(function()
+		return game_.CreatorId, game_.CreatorType == Enum.CreatorType.Group
+	end)
+	if okG and isGroup and type(gid) == "number" and gid > 0 then
+		return gid, "Group"
+	end
+	local ok, uid = pcall(function()
+		return game_:GetService("StudioService"):GetUserId()
+	end)
+	if ok and type(uid) == "number" and uid > 0 then
+		return uid, "User"
+	end
+	return nil, nil
+end
+
+-- how many of a kit's meshes the place has (with ids), of how many the game carries
+function MeshImport.count(game_: any, hunter: Instance, kitName: string): (number, number)
+	local okC, KitCodec = pcall(require, hunter:FindFirstChild("KitCodec") :: any)
+	local entries = if okC then KitCodec.entries(kitName) else {}
+	local kit = MeshImport.container(game_, kitName, false)
+	local have = 0
+	if kit then
+		local want = {}
+		for _, e in entries do
+			want[e[1]] = true
+		end
+		for _, d in kit:GetDescendants() do
+			if d:IsA("MeshPart") and idOf(d) and want[d.Name] then
+				want[d.Name] = nil
+				have += 1
+			end
+		end
+	end
+	return have, #entries
+end
+
+function MeshImport.putIn(game_: any, hunter: Instance, opts: any?): any
+	opts = opts or {}
+	local AssetService = opts.assets or game_:GetService("AssetService")
+	local log = opts.log or function(_m) end
+	local wait = opts.wait or task.wait
+	local spawn = opts.spawn or task.spawn
+	local clock = opts.clock or os.clock
+	local atOnce = opts.atOnce or MeshImport.AT_ONCE
+	local KitCodec = require(hunter:FindFirstChild("KitCodec") :: any)
+	local KitFromData = require(hunter:FindFirstChild("KitFromData") :: any)
+	local creatorId, creatorType = MeshImport.creator(game_, opts)
+	local report = { published = 0, made = 0, skipped = 0, shared = 0, total = 0, failed = {}, stopped = false, why = nil :: string?, seconds = 0, kits = {} }
+	local t0 = clock()
+	local tried, taken = 0, 0
+	local pauseUntil = 0
+	local lastErr: string? = nil
+
+	local function params(name: string): any
+		local p: any = { Name = "BitLeveling " .. name, Description = "BitLeveling Blender mesh (tools/blender), published by the BitLeveling Studio plugin" }
+		if creatorId then
+			p.CreatorId = creatorId
+			p.CreatorType = if creatorType == "Group" then Enum.AssetCreatorType.Group else Enum.AssetCreatorType.User
+		end
+		return p
+	end
+	local function stopNow(): boolean
+		if report.why then
+			return true
+		end
+		if opts.stop then
+			local ok, yes = pcall(opts.stop)
+			if ok and yes then
+				report.stopped = true
+				report.why = "stopped"
+				return true
+			end
+		end
+		return false
+	end
+	-- one mesh: built into an EditableMesh and published -> its id, or nil and why
+	local function publish(e: any): (number?, string?)
+		local okMesh, mesh = pcall(KitCodec.load, e)
+		if not okMesh then
+			return nil, "its data didn't unpack: " .. tostring(mesh)
+		end
+		local okEm, em = pcall(function()
+			return AssetService:CreateEditableMesh()
+		end)
+		if not okEm or em == nil then
+			return nil, "EditableMesh can't be made in this Studio: " .. tostring(em)
+		end
+		local okFill, err = pcall(KitFromData.fill, em, mesh, e)
+		if not okFill then
+			pcall(em.Destroy, em)
+			return nil, "couldn't build it: " .. tostring(err)
+		end
+		local id, why = nil, nil
+		for t = 1, MeshImport.TRIES do
+			while clock() < pauseUntil and not report.why do
+				wait(0.25)
+			end
+			if report.why then
+				why = why or report.why
+				break
+			end
+			tried += 1
+			local okUp, result, extra = pcall(AssetService.CreateAssetAsync, AssetService, em, Enum.AssetType.Mesh, params(e[1]))
+			if okUp and result == Enum.CreateAssetResult.Success and type(extra) == "number" and extra > 0 then
+				id = extra
+				taken += 1
+				break
+			end
+			why = if okUp then tostring(result) .. (if extra ~= nil then ": " .. tostring(extra) else "") else tostring(result)
+			lastErr = why
+			if taken == 0 and tried >= MeshImport.GIVE_UP then
+				report.why = "Roblox didn't take the first " .. tried .. " meshes: " .. tostring(why)
+				break
+			end
+			-- (too many at once, or a moment's trouble: every worker waits, then it goes again)
+			pauseUntil = math.max(pauseUntil, clock() + 2 * t * t)
+		end
+		pcall(em.Destroy, em)
+		return id, if id then nil else ("couldn't publish: " .. tostring(why))
+	end
+	local function meshPart(id: number): (any, string?)
+		local ok, part = pcall(meshPartFrom, AssetService, Content.fromUri("rbxassetid://" .. id), "rbxassetid://" .. id)
+		if ok and part then
+			return part, nil
+		end
+		return nil, tostring(part)
+	end
+	local function place(kit: Instance, e: any, part: any, id: number, n: number)
+		local name = e[1]
+		local old = kit:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+		part.Name = name
+		part.Anchored = true
+		part.CanCollide = false
+		part.CanQuery = false
+		part.CanTouch = false
+		part.CFrame = CFrame.new((n % 24) * 4, 0, (n // 24) * 4)
+		part:SetAttribute("MeshAsset", id)
+		part:SetAttribute("KitBaked", true)
+		if type(e.bones) == "table" and #e.bones > 0 and KitFromData.addBones then
+			pcall(KitFromData.addBones, part, e.bones)
+		end
+		part.Parent = kit
+	end
+
+	for _, kitName in opts.kits or { "kit", "world" } do
+		if stopNow() then
+			break
+		end
+		local entries = KitCodec.entries(kitName)
+		if opts.only then
+			-- (just these: the tests, or a retry of a few)
+			local some = {}
+			for _, e in entries do
+				if opts.only[e[1]] then
+					table.insert(some, e)
+				end
+			end
+			entries = some
+		end
+		local kr = { total = #entries, made = 0, skipped = 0, failed = 0 }
+		report.kits[kitName] = kr
+		report.total += #entries
+		if #entries == 0 then
+			continue
+		end
+		local kit = MeshImport.container(game_, kitName, true) :: Instance
+		local have: { [string]: number } = {}
+		for _, d in kit:GetDescendants() do
+			local id = d:IsA("MeshPart") and idOf(d)
+			if id then
+				have[d.Name] = id
+			end
+		end
+		-- identical meshes: the first of each is published, the rest share its id
+		local twinsOf: { [string]: { any } } = {}
+		local isTwin: { [string]: boolean } = {}
+		do
+			local first: { [string]: string } = {}
+			for _, e in entries do
+				local ok, text = pcall(KitCodec.text, e)
+				if ok and type(text) == "string" and type(e.bones) ~= "table" then
+					local f = first[text]
+					if f then
+						isTwin[e[1]] = true
+						twinsOf[f] = twinsOf[f] or {}
+						table.insert(twinsOf[f], e)
+					else
+						first[text] = e[1]
+					end
+				end
+			end
+		end
+		local n = 0
+		for _ in have do
+			n += 1
+		end
+		local function copies(e: any, part: any, id: number)
+			for _, c in twinsOf[e[1]] or {} do
+				if not have[c[1]] then
+					local okC, copy = pcall(function()
+						return part:Clone()
+					end)
+					if okC and copy then
+						place(kit, c, copy, id, n)
+						n += 1
+						have[c[1]] = id
+						kr.made += 1
+						report.made += 1
+						report.shared += 1
+					end
+				end
+			end
+		end
+		local queue = {}
+		for _, e in entries do
+			if have[e[1]] then
+				kr.skipped += 1
+				report.skipped += 1
+				-- (a twin whose first is here but it isn't: copied below)
+			elseif not isTwin[e[1]] then
+				table.insert(queue, e)
+			end
+		end
+		for _, e in entries do
+			local id = have[e[1]]
+			if id and twinsOf[e[1]] then
+				local part = kit:FindFirstChild(e[1])
+				if part then
+					copies(e, part, id)
+				end
+			end
+		end
+		log(string.format("%s: %d meshes, %d already in the place, %d to publish (%d at once)", if kitName == "kit" then "Characters, clothes, monsters, weapons" else "City and dungeons", #entries, kr.skipped, #queue, atOnce))
+		local running = 0
+		local function one(e: any)
+			local id, why = publish(e)
+			if id then
+				local part, perr = meshPart(id)
+				if part then
+					place(kit, e, part, id, n)
+					n += 1
+					have[e[1]] = id
+					kr.made += 1
+					report.made += 1
+					report.published += 1
+					copies(e, part, id)
+				else
+					report.failed[e[1]] = "published as " .. id .. ", but its MeshPart couldn't be made: " .. tostring(perr)
+					kr.failed += 1
+				end
+			else
+				report.failed[e[1]] = why or "?"
+				kr.failed += 1
+			end
+			if not have[e[1]] then
+				for _, c in twinsOf[e[1]] or {} do
+					report.failed[c[1]] = "its twin " .. e[1] .. " wasn't published"
+					kr.failed += 1
+				end
+			end
+			running -= 1
+		end
+		for i, e in queue do
+			if stopNow() then
+				break
+			end
+			while running >= atOnce do
+				wait(0.05)
+			end
+			if stopNow() then
+				break
+			end
+			running += 1
+			spawn(one, e)
+			if i % 25 == 0 then
+				log(string.format("  %d of %d published so far (%d s)", report.published, #queue, math.floor(clock() - t0)))
+			end
+			if opts.gap then
+				wait(opts.gap)
+			end
+		end
+		while running > 0 do
+			wait(0.1)
+		end
+		log(string.format("%s kit: %d of %d in the place now (%d failed)", kitName, kr.skipped + kr.made, kr.total, kr.failed))
+	end
+	pcall(KitCodec.forget)
+	report.seconds = clock() - t0
+	report.lastError = lastErr
+	return report
+end
+
 -- ── EFFECT TEXTURES (tools/vfx/out/*.png -> Hunter/VfxAssets.luau) ──
 -- one picture into an EditableImage: src = { w, h, raw = RGBA bytes as a string } (the bridge
 -- decodes the PNG), or { temp = "rbxtemp://..." } (a file picked in Studio: File:GetTemporaryId())
