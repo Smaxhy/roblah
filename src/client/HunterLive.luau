@@ -2415,7 +2415,13 @@ function HunterLive.start(opts: any?)
 	-- and every toast in the city goes there: a Gate that won't let you in, not enough MP, what you
 	-- picked up). It used to be switched off with the rest, so in a real place nothing the city
 	-- said ever showed. While walking it sits over the walk HUD.
-	local KEEP_ON = { LifeSimToast = 46 }
+	-- LifeSimParty too: the screens the city's own stations open on it (the Forge at the
+	-- weaponsmith's anvil, the Auction House's stand, the Gate-rights board at the HQ, a Gate
+	-- alert's banner) used to open on a layer switched off for the walk, so pressing J at the
+	-- anvil, or the stand's prompt, did nothing anyone could see. They sit over the walk HUD
+	-- (40), under the alerts.
+	local KEEP_ON = { LifeSimToast = 46, LifeSimParty = 44 }
+	HunterLive.KEEP_ON = KEEP_ON
 	local keptOrder: { [ScreenGui]: number } = {}
 	function HunterLive.setWalking(on: boolean)
 		if on == HunterLive.walking then

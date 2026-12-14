@@ -979,6 +979,12 @@ do
 		lifeToast.Name = "LifeSimToast"
 		lifeToast.DisplayOrder = 10
 		lifeToast.Parent = playerGui
+		-- (the layer the city's stations open their screens on: the Forge's anvil, the Auction
+		-- House's stand, the HQ's Gate-rights board)
+		local lifeParty = I.new("ScreenGui")
+		lifeParty.Name = "LifeSimParty"
+		lifeParty.DisplayOrder = 8
+		lifeParty.Parent = playerGui
 		local okRun, errRun = pcall(function()
 			if captured.charAdded then
 				captured.charAdded(rig)
@@ -1003,6 +1009,7 @@ do
 		end)
 		check(okRun, "walking: the HUD takes the bar, a cooldown and mana, and refreshes", errRun)
 		check(not lifeMain.Enabled and lifeToast.Enabled and lifeToast.DisplayOrder > 40, "walking hides the life's menus but keeps the alerts on, over the walk HUD (every toast in the city shows)")
+		check(lifeParty.Enabled and lifeParty.DisplayOrder > 40 and lifeParty.DisplayOrder < lifeToast.DisplayOrder, "walking keeps the stations' layer on over the walk HUD: the Forge at the anvil, the Auction House's stand and the HQ's board open where you can see them", lifeParty.DisplayOrder)
 		-- low Health says plainly that you can die out here; a fall shows YOU FELL over the city
 		do
 			local Alerts = Loader.require(client.UI.Alerts)
