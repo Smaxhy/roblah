@@ -434,6 +434,7 @@ do
 	-- stones that float round the hand by design, aside), and no shaft, grip or riser goes through
 	-- a forearm
 	local FLOATS = { codex = true, runestones = true }
+	local WeaponModels = Loader.require(shared.Hunter.WeaponModels)
 	local through, loose = {}, {}
 	MeshLibrary.setKit(kit)
 	local okW, errW = pcall(function()
@@ -445,7 +446,8 @@ do
 				local nearest, held, beside = math.huge, false, false
 				for _, p in rig:GetChildren() do
 					local wc = p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Weapon" and p:FindFirstChildOfClass("WeldConstraint")
-					if wc and wc.Part0 == arm then
+					-- (through the weapon's wrist, if it has one)
+					if wc and WeaponModels.armOf(p) == arm then
 						held = true
 						local q = p.CFrame:PointToObjectSpace(grip)
 						local hs = p.Size / 2

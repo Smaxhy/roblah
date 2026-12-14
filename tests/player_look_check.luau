@@ -93,6 +93,7 @@ local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local Looks = Loader.require(shared.Hunter.Looks)
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
+local WeaponModels = Loader.require(shared.Hunter.WeaponModels)
 local MeshLibrary = Loader.require(shared.Hunter.MeshLibrary)
 local Weapons = Loader.require(shared.Hunter.Weapons)
 local Accessories = Loader.require(shared.Hunter.Accessories)
@@ -1193,9 +1194,10 @@ do
 				for _, p in armed:GetChildren() do
 					local wc = p:IsA("BasePart") and string.sub(p.Name, 1, 6) == "Weapon" and p.Transparency < 0.95 and p:FindFirstChildOfClass("WeldConstraint")
 					-- (on the arm, or the kit's mesh over a piece on the arm)
+					-- (through the weapon's wrist, if it has one: WeaponModels.armOf)
 					local host = wc and wc.Part0
 					local under = host and host:FindFirstChildOfClass("WeldConstraint")
-					if host and (host == arm or (host:GetAttribute("WeaponPiece") and under and under.Part0 == arm)) then
+					if host and (WeaponModels.armOf(p) == arm or (host:GetAttribute("WeaponPiece") and under and WeaponModels.armOf(host) == arm)) then
 						any = true
 						-- (the distance from the grip point to the piece's box)
 						local q = p.CFrame:PointToObjectSpace(grip.Position)

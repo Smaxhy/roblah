@@ -2576,18 +2576,170 @@ local function addTrail(part: BasePart, top: Attachment, bottom: Attachment, sta
 	return t
 end
 
+-- R6 has no hands: a weapon is held at the bottom of the arm, where Roblox's RightGripAttachment
+-- is. The builders stand a staff, a bow or a slab a little in front of the arm's end (where a fist
+-- used to be); each arm's pieces slide back along the arm until the nearest is within GRIP_REACH
+-- of the grip point, but never so far that a shaft, a riser or a bow's limb runs up into the
+-- forearm. (A shield strapped on the forearm's side stays where it is.)
+local GRIP_REACH = 0.3
+local HELD = { Grip = true, Shaft = true, Haft = true, Handle = true, Riser = true, Stock = true }
+local function intoForearm(arm: BasePart, pieces: { BasePart }, shift: Vector3): boolean
+	for _, p in pieces do
+		local s = p.Size
+		local long = math.max(s.X, s.Y, s.Z)
+		local mid = s.X + s.Y + s.Z - long - math.min(s.X, s.Y, s.Z)
+		local name = string.sub(p.Name, 7)
+		if (HELD[name] or string.sub(name, 1, 4) == "Limb") and long >= 1.8 * mid and mid <= 0.34 and long >= 0.4 then
+			local axis = if long == s.X then p.CFrame.RightVector elseif long == s.Y then p.CFrame.UpVector else p.CFrame.LookVector
+			for k = 0, 8 do
+				local q = arm.CFrame:PointToObjectSpace(p.CFrame.Position + shift + axis * (long * (k / 8 - 0.5)))
+				if math.abs(q.X) < 0.41 and math.abs(q.Z) < 0.41 and q.Y > -0.57 and q.Y < 0.95 then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+local function gripGap(arm: BasePart, pieces: { BasePart }): (number, Vector3)
+	local grip = (arm.CFrame * CFrame.new(0, -1, 0)).Position
+	local best, off = math.huge, Vector3.zero
+	for _, p in pieces do
+		if p.Transparency < 0.95 then
+			local q = p.CFrame:PointToObjectSpace(grip)
+			local hs = p.Size / 2
+			local c = Vector3.new(math.clamp(q.X, -hs.X, hs.X), math.clamp(q.Y, -hs.Y, hs.Y), math.clamp(q.Z, -hs.Z, hs.Z))
+			local d = (q - c).Magnitude
+			if d < best then
+				best = d
+				off = arm.CFrame:VectorToObjectSpace(p.CFrame:VectorToWorldSpace(c - q))
+			end
+		end
+	end
+	return best, off
+end
+local function holdAtArmEnd(model: Model)
+	for _, side in { "Right", "Left" } do
+		local arm = model:FindFirstChild(side .. " Arm")
+		if not (arm and arm:IsA("BasePart")) then
+			continue
+		end
+		local mine = {}
+		for _, p in model:GetChildren() do
+			local wc = p:IsA("BasePart") and p:GetAttribute("WeaponPiece") and p:FindFirstChildOfClass("WeldConstraint")
+			if wc and wc.Part0 == arm then
+				table.insert(mine, p)
+			end
+		end
+		for _ = 1, 3 do
+			local d, off = gripGap(arm, mine)
+			-- (only what stands in front of the arm's end comes back; not what's beside it)
+			if d == math.huge or d <= GRIP_REACH + 0.02 or off.Z >= 0 or -off.Z < math.abs(off.X) then
+				break
+			end
+			local back = math.min(d - GRIP_REACH, -off.Z)
+			while back > 0.01 and intoForearm(arm, mine, arm.CFrame:VectorToWorldSpace(Vector3.new(0, 0, back))) do
+				back -= 0.02
+			end
+			if back <= 0.01 then
+				break
+			end
+			local shift = arm.CFrame:VectorToWorldSpace(Vector3.new(0, 0, back))
+			for _, p in mine do
+				local old = p:FindFirstChildOfClass("WeldConstraint")
+				if old then
+					old:Destroy()
+				end
+				p.CFrame = p.CFrame + shift
+				local w = Instance.new("WeldConstraint")
+				w.Part0 = arm
+				w.Part1 = p
+				w.Parent = p
+			end
+		end
+	end
+end
+
+
+-- (v-models) THE WRIST. R6 has no wrist, so a weapon welded to the arm turns with the whole arm:
+-- a spear or a staff held upright pointed at the sky behind the head when the arm came forward
+-- to thrust, and a mace ended its smash pointing up. A weapon that stands up out of the fist (a
+-- pole, a staff, an axe, a mace: its tip more than WRIST_MIN degrees above level) gets a wrist:
+-- an unseen part at the arm's end ("WeaponWristRight"), joined to the arm by a Motor6D ("Right
+-- Wrist", C0 at the arm's end), and the weapon's pieces welded to it instead of the arm. As built
+-- it changes nothing (the joint is straight); client/PlayerAnim turns it in a fight so the weapon
+-- points where the blow goes (level for a thrust, overhead then down for a smash, at the foe for
+-- a spell). The model's WeaponAim attribute is the weapon's own pitch with the arm hanging (its
+-- tip's angle above level ahead, in degrees), which PlayerAnim aims from.
+local WRIST_MIN = 15
+local AIMED = { slash = true, smash = true, thrust = true, spell = true, heal = true, gust = true, throw = true }
+WeaponModels.WRIST_MIN = WRIST_MIN
+-- the weapon's pitch on a limb, from its trail (tip and base) in the limb's space
+local function pitchOf(limb: BasePart, part: BasePart, top: Attachment, bottom: Attachment): number?
+	local a = limb.CFrame:PointToObjectSpace((part.CFrame * top.CFrame).Position)
+	local b = limb.CFrame:PointToObjectSpace((part.CFrame * bottom.CFrame).Position)
+	local d = a - b
+	if Vector3.new(0, d.Y, d.Z).Magnitude < 0.2 then
+		return nil
+	end
+	return math.deg(math.atan2(d.Y, -d.Z))
+end
+local function giveWrist(model: Model, limb: BasePart, side: string)
+	local wrist = Instance.new("Part")
+	wrist.Name = "WeaponWrist" .. side
+	wrist.Size = Vector3.new(0.2, 0.2, 0.2)
+	wrist.Transparency = 1
+	wrist.CanCollide = false
+	wrist.CanTouch = false
+	wrist.CanQuery = false
+	wrist.Massless = true
+	wrist.CastShadow = false
+	wrist.CFrame = limb.CFrame * CFrame.new(0, -1, 0)
+	wrist:SetAttribute("WeaponWrist", side)
+	local joint = Instance.new("Motor6D")
+	joint.Name = side .. " Wrist"
+	joint.Part0 = limb
+	joint.Part1 = wrist
+	joint.C0 = CFrame.new(0, -1, 0)
+	joint.C1 = CFrame.new()
+	joint.Parent = wrist
+	-- (every piece on this arm now rides the wrist)
+	for _, p in model:GetChildren() do
+		local wc = p:IsA("BasePart") and p:GetAttribute("WeaponPiece") and p:FindFirstChildOfClass("WeldConstraint")
+		if wc and wc.Part0 == limb then
+			wc:Destroy()
+			local w = Instance.new("WeldConstraint")
+			w.Part0 = wrist
+			w.Part1 = p
+			w.Parent = p
+		end
+	end
+	wrist.Parent = model
+	return wrist
+end
+-- the arm a weapon piece is held by (through its wrist, if it has one)
+function WeaponModels.armOf(p: Instance): BasePart?
+	local wc = p:FindFirstChildOfClass("WeldConstraint")
+	local host = wc and wc.Part0
+	if host and host:GetAttribute("WeaponWrist") then
+		local j = host:FindFirstChildOfClass("Motor6D")
+		host = j and j.Part0
+	end
+	return if host and host:IsA("BasePart") then host else nil
+end
+
 -- take a weapon off a rig: its parts, the kit's meshes over them, its attributes
 function WeaponModels.detach(model: Model)
 	for _, d in model:GetChildren() do
 		if d:IsA("BasePart") then
 			local weld = d:FindFirstChildOfClass("WeldConstraint")
 			local over = weld and weld.Part0
-			if d:GetAttribute("WeaponPiece") or (d:IsA("MeshPart") and over and over:GetAttribute("WeaponPiece")) then
+			if d:GetAttribute("WeaponPiece") or d:GetAttribute("WeaponWrist") or (d:IsA("MeshPart") and over and over:GetAttribute("WeaponPiece")) then
 				d:Destroy()
 			end
 		end
 	end
-	for _, key in { "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle", "WeaponEnchant", "WeaponEnchantColor", "WeaponEnchantLevel" } do
+	for _, key in { "WeaponAim", "WeaponBase", "WeaponFamily", "WeaponElement", "WeaponStars", "WeaponShiny", "WeaponClass", "WeaponGrade", "WeaponStyle", "WeaponEnchant", "WeaponEnchantColor", "WeaponEnchantLevel" } do
 		model:SetAttribute(key, nil)
 	end
 	-- a fist that wore a gauntlet gets its own look back
@@ -2759,6 +2911,28 @@ function WeaponModels.attach(model: Model, base: string, stars: number?, shiny: 
 		light.Parent = core
 	end
 
+	-- held at the arm's end (where Roblox's grip point is); a weapon that stands up out of the
+	-- fist gets its wrist, so a fight can point it where the blow goes
+	holdAtArmEnd(model)
+	local aim: number? = nil
+	if fam and AIMED[fam.fx] then
+		local sides = {}
+		for _, t in trails do
+			local wc = t.part:FindFirstChildOfClass("WeldConstraint")
+			local limb = wc and wc.Part0
+			if limb == right or limb == left then
+				local pitch = pitchOf(limb :: BasePart, t.part, t.top, t.bottom)
+				if pitch and pitch > WRIST_MIN then
+					aim = aim or pitch
+					sides[if limb == right then "Right" else "Left"] = limb
+				end
+			end
+		end
+		for side, limb in sides do
+			giveWrist(model, limb, side)
+		end
+	end
+	model:SetAttribute("WeaponAim", if aim then math.floor(aim + 0.5) else nil)
 	model:SetAttribute("WeaponBase", w.id)
 	model:SetAttribute("WeaponFamily", w.family)
 	model:SetAttribute("WeaponElement", w.element)

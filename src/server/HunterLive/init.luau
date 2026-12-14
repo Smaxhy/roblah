@@ -142,6 +142,11 @@ function HunterLive.install(S)
 			local ready = WorldKit.load()
 			print(if ready then "[BitLeveling] world kit ready: the city and the dungeons use the Blender meshes" else "[BitLeveling] no world kit yet: the places are parts until one arrives")
 		end
+		-- (v-models) each group of 3D models as the server draws them (Studio's health block)
+		pcall(function()
+			local hf = Shared:WaitForChild("Hunter")
+			require(hf:WaitForChild("ModelHealth")).run(require(hf:WaitForChild("Health")), hf, "server")
+		end)
 	end)
 	local hunter = Shared:WaitForChild("Hunter")
 	local Looks = require(hunter:WaitForChild("Looks"))
@@ -1414,6 +1419,11 @@ function HunterLive.install(S)
 					WeaponModels.attach(ch, base, stars, shiny)
 					if list and #list > 0 then
 						WeaponModels.enchant(ch, list)
+					end
+					-- (with the models in the place, the server dresses its own: the new weapon too)
+					local okML, ML = pcall(require, hunter:WaitForChild("MeshLibrary"))
+					if okML and ML.ready() then
+						ML.dress(ch)
 					end
 				else
 					WeaponModels.detach(ch)
@@ -3242,12 +3252,16 @@ function HunterLive.install(S)
 		local mult = if heavy then 2.6 elseif plunge then 2.2 else STEP_MULT[math.clamp(step, 1, 4)] * (if step > 4 then 1.15 else 1)
 		-- the weapon's element and power colour and size its swing and its impacts (client/WeaponFx)
 		local element, power = "none", 1
+		local mends = false -- (a healing weapon: a Lantern, a Rod, a Scepter, a Bell...)
 		local Weapons = HW.weapons()
 		if life and Weapons then
 			local wbase, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
 			if wbase then
 				element = Weapons.elementFor(wbase, list) or "none"
 				power = Weapons.power(wbase, stars, shiny)
+				local wd = Weapons.byId[wbase]
+				local fam = wd and Weapons.FAMILIES[wd.family]
+				mends = fam ~= nil and fam.fx == "heal"
 			end
 		end
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
@@ -3327,6 +3341,18 @@ function HunterLive.install(S)
 			-- (a boss moment: the blow on a lit weak point, or on a power crystal near you)
 			if (D and D.gameHit and D.gameHit(player, root.Position, heavy or plunge, os.clock())) or (Ev and Ev.gameHit and Ev.gameHit(player, root.Position, heavy or plunge, os.clock())) then
 				hitAny = true
+			end
+			-- (v-models) a healing weapon's blow mends: each blow that lands heals you and the
+			-- Hunters near you a little, the last of a chain more (a Healer's, a little more still)
+			if mends and hitAny then
+				local share = (if last then 0.04 else 0.015) * (if class == "healer" then ROLE.heal else 1)
+				casterNow = player -- (never the duel's other side)
+				local near = playersIn(root.Position, 14)
+				casterNow = nil
+				for _, p in near do
+					healPlayer(p, share)
+				end
+				procFx("heal", element, prank, player, root.Position)
 			end
 			-- (buffs) the weapon's buff, once a blow, on the first foe it landed on
 			if wbuff and first then

@@ -7,6 +7,11 @@
 
 	  idle         the chest rises and falls; the head drifts
 	  run          the body leans into the run, more the faster it goes
+	  sprint       (v-models) running at full speed on the ground: the anime sprint (SPRINT): a
+	               deep lean, the head up, and the Animator's own run swung wider (each limb's
+	               swing read from its Motor6D.Transform this frame and carried further: a long
+	               stride, big arm swings); its start and its footfalls tell client/RunFx
+	               (PlayerAnim.events), which draws the wind
 	  stance       in a fight (locked on, a blow in the last few seconds, blocking, in a dungeon or
 	               a duel) the body takes its weapon's stance (STANCES):
 	                 blade (one-handed), twohand, dual, spear, bow, staff, shield, fists
@@ -41,6 +46,10 @@ local PlayerAnim = {}
 
 local JOINTS = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip" }
 PlayerAnim.JOINTS = JOINTS
+-- (v-models) a weapon that stands up out of the fist has a wrist (Hunter/WeaponModels): turned so
+-- the weapon points where the blow goes, whatever the arm is doing
+local WRISTS = { "Right Wrist", "Left Wrist" }
+PlayerAnim.WRISTS = WRISTS
 local FAR, NEAR = 140, 60
 local COMBAT_HOLD = 5 -- seconds a fight's stance holds after the last blow
 
@@ -68,7 +77,7 @@ end
 
 --[[ A pose is a set of turns, in degrees, on the body's own terms (the same for every rig):
 		root = { lean (+ forward), twist (+ the chest turns to its right), roll, drop (studs: R6 legs
-		         don't bend, so only a roll drops far) }
+		         don't bend, so only a roll drops far), push (studs: the body lunges ahead) }
 		neck = { nod (+ down), turn (+ to its right), tilt }
 		ra / la = { fwd (+ the arm swings forward), out (+ out to the side), twist }
 		rl / ll = { fwd (+ the leg swings forward), out }
@@ -98,7 +107,7 @@ local GUARDS = {
 local SWINGS = {
 	slash = { from = { root = { 0, 30, 0 }, ra = { 150, 30, 0 }, la = { 20, 10, 0 } }, to = { root = { 14, -34, 0 }, ra = { 50, -46, 0 }, la = { -10, 20, 0 } } },
 	smash = { from = { root = { -12, 0, 0 }, ra = { 170, 0, 0 }, la = { 165, -6, 0 } }, to = { root = { 26, -4, 0, 0.12 }, ra = { 36, -8, 0 }, la = { 34, -10, 0 } } },
-	thrust = { from = { root = { -4, 22, 0 }, ra = { 10, 6, 0 }, la = { 30, 10, 0 } }, to = { root = { 16, -26, 0, 0.04 }, ra = { 92, -6, 0 }, la = { -6, 20, 0 } } },
+	thrust = { from = { root = { -4, 22, 0, 0, -0.15 }, ra = { 10, 6, 0 }, la = { 30, 10, 0 } }, to = { root = { 16, -26, 0, 0.04, 0.45 }, ra = { 92, -6, 0 }, la = { -6, 20, 0 }, rl = { -14, 0 }, ll = { 16, 0 } } },
 	punch = { from = { root = { 0, 18, 0 }, ra = { 30, -10, 0 }, la = { 60, -16, 0 } }, to = { root = { 10, -24, 0, 0.03 }, ra = { 94, -8, 0 }, la = { 30, 10, 0 } } },
 	bash = { from = { root = { -4, -12, 0 }, ra = { 10, 10, 0 }, la = { 40, -10, 0 } }, to = { root = { 16, 18, 0, 0.04 }, ra = { 20, 20, 0 }, la = { 96, -20, 0 } } },
 	lash = { from = { root = { -6, 24, 0 }, ra = { 165, 20, 0 }, la = { 10, 14, 0 } }, to = { root = { 12, -22, 0 }, ra = { 66, -10, 0 }, la = { 0, 18, 0 } } },
@@ -113,7 +122,7 @@ SWINGS.rising = { from = { root = { 8, 26, 0, 0.12 }, ra = { -20, 24, 0 }, la = 
 SWINGS.spin = { from = { root = { 6, 44, 0, 0.08 }, ra = { 84, 70, 0 }, la = { 30, 30, 0 } }, to = { root = { 12, -30, 0, 0.12 }, ra = { 92, 82, 0 }, la = { 24, 44, 0 } }, spin = 360 }
 SWINGS.slam = { from = { root = { -20, 0, 0, -0.12 }, neck = { -16, 0, 0 }, ra = { 178, 4, 0 }, la = { 175, -4, 0 } }, to = { root = { 34, -4, 0, 0.55 }, neck = { 14, 0, 0 }, ra = { 30, -6, 0 }, la = { 28, -8, 0 }, rl = { 22, 0 }, ll = { -26, 0 } } }
 SWINGS.sweep = { from = { root = { 2, 52, 0 }, ra = { 64, -20, 0 }, la = { 60, 40, 0 } }, to = { root = { 8, -52, 0, 0.06 }, ra = { 72, -40, 0 }, la = { 50, 22, 0 } } }
-SWINGS.pierce = { from = { root = { -8, 32, 0 }, ra = { 0, 10, 0 }, la = { 20, 10, 0 }, rl = { -10, 0 }, ll = { 10, 0 } }, to = { root = { 26, -30, 0, 0.22 }, neck = { -12, 0, 0 }, ra = { 98, -6, 0 }, la = { 82, -10, 0 }, rl = { -32, 0 }, ll = { 32, 0 } } }
+SWINGS.pierce = { from = { root = { -8, 32, 0, 0, -0.2 }, ra = { 0, 10, 0 }, la = { 20, 10, 0 }, rl = { -10, 0 }, ll = { 10, 0 } }, to = { root = { 26, -30, 0, 0.22, 0.8 }, neck = { -12, 0, 0 }, ra = { 98, -6, 0 }, la = { 82, -10, 0 }, rl = { -32, 0 }, ll = { 32, 0 } } }
 SWINGS.hook = { from = { root = { 0, 28, 0 }, ra = { 30, 44, 0 }, la = { 60, -16, 0 } }, to = { root = { 8, -38, 0, 0.04 }, ra = { 90, -44, 0 }, la = { 40, 10, 0 } } }
 SWINGS.uppercut = { from = { root = { 12, 18, 0, 0.3 }, ra = { -12, 10, 0 }, la = { 60, -16, 0 } }, to = { root = { -16, -22, 0, -0.12 }, neck = { -18, 0, 0 }, ra = { 168, -10, 0 }, la = { 20, 20, 0 } } }
 SWINGS.cross = { from = { root = { -4, 0, 0 }, ra = { 150, 40, 0 }, la = { 150, 40, 0 } }, to = { root = { 16, 0, 0, 0.1 }, ra = { 60, -52, 0 }, la = { 60, -52, 0 } } }
@@ -148,14 +157,57 @@ local KIND_COMBO = {
 	dual = { { "slash" }, { "slash", mirror = true }, { "cross" }, { "spin", fin = true } },
 }
 PlayerAnim.KIND_COMBO = KIND_COMBO
+
+-- (v-models) WHERE THE WEAPON POINTS: the angle of a wristed weapon's tip above level ahead, in
+-- degrees, the body's own (the wrist makes up whatever the arm and the lean add). In a stance, by
+-- kind; in a blow, from its start to its end (a backhand the other way). A spear stays level
+-- through its thrust and its sweep; a mace or an axe goes up over the head, then down; a staff
+-- comes down to point at the foe for a spell and goes up high for a heal.
+local AIM = {
+	stance = { blade = 50, twohand = 40, dual = 40, spear = 4, staff = 80 },
+	swing = {
+		slash = { 115, 5 }, smash = { 125, -25 }, thrust = { 8, 0 }, sweep = { 2, 2 }, pierce = { 10, -4 },
+		rising = { -15, 120 }, spin = { 12, 12 }, slam = { 135, -35 }, overhead = { 110, 30 },
+		spell = { 95, 28 }, gust = { 60, 18 }, heal = { 82, 100 }, throw = { 40, 6 }, lash = { 115, 0 },
+		castQ = { 90, 22 }, castE = { 40, 10 }, castR = { 60, 16 }, castT = { 100, 96 }, castG = { 70, 104 },
+	},
+	victory = 96,
+}
+PlayerAnim.AIM = AIM
+-- acc's aim += target, weighted (a blow's weighs more than the stance under it)
+local function aimAt(acc: any, target: number?, w: number)
+	if target and w > 0 then
+		acc.aim[1] += target * w
+		acc.aim[2] += w
+	end
+end
+PlayerAnim.aimAt = aimAt
 -- (each weapon kind's own windup is its swing's "from", drawn deeper)
+-- (v-models) THE ANIME SPRINT: at full speed on the ground. `lean` is held; the run's own swing (the
+-- Animator's, read back from each joint's Transform) is carried `arms` / `legs` times further.
+-- `a` is one frame of it (the sheets: tools/avatar/weapon_poses). FROM / FULL: the speeds (studs a
+-- second) it starts and is whole at.
+local SPRINT = {
+	lean = { root = { 20, 0, 0, 0.06 }, neck = { -16, 0, 0 }, ra = { 0, 7, 0 }, la = { 0, 7, 0 } },
+	arms = 0.85, legs = 0.7, from = 15, full = 22,
+	a = { root = { 31, 0, 0, 0.06 }, neck = { -24, 0, 0 }, ra = { 78, 7, 0 }, la = { -70, 7, 0 }, rl = { -62, 0 }, ll = { 58, 0 } },
+}
+PlayerAnim.SPRINT = SPRINT
+-- what the sprint tells the wind (client/RunFx sets these): start(model), footfall(model, side), dodge(model, dir)
+PlayerAnim.events = {} :: { start: ((Model) -> ())?, footfall: ((Model, string) -> ())?, dodge: ((Model, Vector3?) -> ())? }
+local function emit(name: string, ...: any)
+	local fn = (PlayerAnim.events :: any)[name]
+	if fn then
+		pcall(fn, ...)
+	end
+end
 local VICTORY = { root = { -6, 0, 0 }, neck = { -16, 8, 0 }, ra = { 172, 4, 0 }, la = { -8, 26, 0 }, rl = { 0, 4 }, ll = { 0, 4 } }
 local RECOIL = { root = { -14, 0, 0 }, neck = { -18, 0, 0 }, ra = { -18, 30, 0 }, la = { -18, 30, 0 } }
 
 -- ── poses as joint turns ─────────────────────────────────────────────────────────
 local KEYS = { "root", "neck", "ra", "la", "rl", "ll" }
 local function blank(): any
-	return { root = { 0, 0, 0, 0 }, neck = { 0, 0, 0 }, ra = { 0, 0, 0 }, la = { 0, 0, 0 }, rl = { 0, 0 }, ll = { 0, 0 } }
+	return { root = { 0, 0, 0, 0, 0 }, neck = { 0, 0, 0 }, ra = { 0, 0, 0 }, la = { 0, 0, 0 }, rl = { 0, 0 }, ll = { 0, 0 }, aim = { 0, 0 } }
 end
 -- acc += pose * w
 local function add(acc: any, pose: any?, w: number, mirror: boolean?)
@@ -193,15 +245,28 @@ local function A(x: number, y: number, z: number): CFrame
 end
 -- the turns into each joint's own frame (R6: shoulders and hips turn about their Z to swing, the
 -- left side mirrored; the neck and the root: X nods, Z turns, Y rolls)
+-- (v-models) a wristed weapon's bend (degrees, + tips it forward and down) for an arm swung `fwd`:
+-- the weapon's own pitch (p.hold) plus the arm's swing, less the lean, brought to the aim; none
+-- when nothing aims it (out of a fight: as built)
+local function bendOf(p: any, fwd: number): number
+	local a = p.aim
+	if not (p.hold and a and a[2] > 0.001) then
+		return 0
+	end
+	return math.min(1, a[2]) * (p.hold + fwd - p.root[1] - a[1] / a[2])
+end
+PlayerAnim.bendOf = bendOf
 local function toC0(p: any): { [string]: CFrame }
 	local r, n = p.root, p.neck
 	return {
-		RootJoint = CFrame.new(0, 0, -(r[4] or 0)) * A(r[1], r[3] or 0, -r[2]),
+		RootJoint = CFrame.new(0, -(r[5] or 0), -(r[4] or 0)) * A(r[1], r[3] or 0, -r[2]),
 		Neck = A(n[1], n[3] or 0, -n[2]),
 		["Right Shoulder"] = A(-p.ra[2], p.ra[3] or 0, p.ra[1]),
 		["Left Shoulder"] = A(-p.la[2], -(p.la[3] or 0), -p.la[1]),
 		["Right Hip"] = A(-p.rl[2], 0, p.rl[1]),
 		["Left Hip"] = A(-p.ll[2], 0, -p.ll[1]),
+		["Right Wrist"] = A(-bendOf(p, p.ra[1]), 0, 0),
+		["Left Wrist"] = A(-bendOf(p, p.la[1]), 0, 0),
 	}
 end
 PlayerAnim.toC0 = toC0
@@ -216,11 +281,29 @@ local localModel: Model? = nil
 local function motors(model: Model): { [string]: Motor6D }
 	local out = {}
 	for _, d in model:GetDescendants() do
-		if d:IsA("Motor6D") and table.find(JOINTS, d.Name) then
+		if d:IsA("Motor6D") and (table.find(JOINTS, d.Name) or table.find(WRISTS, d.Name)) then
 			out[d.Name] = d
 		end
 	end
 	return out
+end
+-- a weapon swapped (a new one, or none): its wrists are new joints
+local function refreshWrists(t: any)
+	local key = t.model:GetAttribute("WeaponBase")
+	if key == t.weapon then
+		return
+	end
+	t.weapon = key
+	for _, name in WRISTS do
+		t.motors[name] = nil
+		t.base[name] = nil
+	end
+	for _, d in t.model:GetDescendants() do
+		if d:IsA("Motor6D") and table.find(WRISTS, d.Name) then
+			t.motors[d.Name] = d
+			t.base[d.Name] = d.C0
+		end
+	end
 end
 
 function PlayerAnim.attach(model: Model): any
@@ -237,7 +320,7 @@ function PlayerAnim.attach(model: Model): any
 		base[name] = m.C0
 	end
 	t = {
-		model = model, motors = ms, base = base, phase = math.random() * 10, w = { stance = 0, guard = 0, lean = 0 },
+		model = model, motors = ms, base = base, weapon = model:GetAttribute("WeaponBase"), phase = math.random() * 10, w = { stance = 0, guard = 0, lean = 0, sprint = 0 }, sprinting = false, stride = 0, stepAt = 0,
 		combatUntil = 0, swing = nil, windup = nil, dodge = nil, recoil = nil, victory = nil, applied = false, frame = 0,
 	}
 	tracked[model] = t
@@ -279,8 +362,8 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	local model = t.model
 	local p = blank()
 	local root = model:FindFirstChild("HumanoidRootPart") :: BasePart?
-	local speed = 0
-	if root then
+	local speed = t.speedOverride or 0 -- (tests set speedOverride)
+	if root and not t.speedOverride then
 		local ok, v = pcall(function()
 			return root.AssemblyLinearVelocity
 		end)
@@ -300,8 +383,58 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	local breathe = math.sin((clock + t.phase) * 1.6) * (1 - moving)
 	add(p, { root = { breathe * 1.2, 0, 0 }, neck = { -breathe * 0.8, math.sin((clock + t.phase) * 0.37) * 3 * (1 - t.w.stance), 0 }, ra = { 0, 1.5 + breathe, 0 }, la = { 0, 1.5 + breathe, 0 } }, 1)
 	add(p, { root = { 11, 0, 0 }, neck = { -8, 0, 0 } }, t.w.lean)
+	-- the anime sprint: at full speed, on the ground, not in a fight's stance
+	local grounded = true
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if hum then
+		pcall(function()
+			grounded = hum.FloorMaterial ~= Enum.Material.Air
+		end)
+	end
+	local sprintTo = if grounded and not fighting then math.clamp((speed - SPRINT.from) / (SPRINT.full - SPRINT.from), 0, 1) else 0
+	t.w.sprint += (sprintTo - t.w.sprint) * math.min(1, dt * (if sprintTo > t.w.sprint then 6 else 10))
+	if t.w.sprint > 0.01 then
+		add(p, SPRINT.lean, t.w.sprint)
+		-- (the run swung wider: each limb's swing this frame, from the Animator, carried further)
+		local function swingOf(name: string): number
+			local m = t.motors[name]
+			if not m then
+				return 0
+			end
+			local ok, z = pcall(function()
+				local _, _, rz = m.Transform:ToEulerAnglesXYZ()
+				return math.deg(rz)
+			end)
+			return if ok and type(z) == "number" and z == z then z else 0
+		end
+		local sk = t.w.sprint
+		local rh, lh = swingOf("Right Hip"), swingOf("Left Hip")
+		p.ra[1] += swingOf("Right Shoulder") * SPRINT.arms * sk
+		p.la[1] -= swingOf("Left Shoulder") * SPRINT.arms * sk
+		p.rl[1] += rh * SPRINT.legs * sk
+		p.ll[1] -= lh * SPRINT.legs * sk
+		-- (a footfall: the legs pass each other; R6's hips are mirrored, so the right leg's
+		-- forward swing less the left's is rh + lh)
+		local stride = rh + lh
+		t.stepAt += dt
+		if t.sprinting and (stride > 0) ~= (t.stride > 0) and math.abs(stride - t.stride) > 4 and t.stepAt > 0.14 then
+			t.stepAt = 0
+			emit("footfall", model, if stride > 0 then "Left" else "Right")
+		end
+		t.stride = stride
+	end
+	-- (its start: the wind round the legs)
+	if not t.sprinting and t.w.sprint > 0.6 then
+		t.sprinting = true
+		emit("start", model)
+	elseif t.sprinting and t.w.sprint < 0.25 then
+		t.sprinting = false
+	end
 	-- the weapon's stance, and the guard over it
+	local hold = model:GetAttribute("WeaponAim")
+	p.hold = if type(hold) == "number" then hold else nil
 	add(p, STANCES[kind], t.w.stance)
+	aimAt(p, AIM.stance[kind], t.w.stance)
 	add(p, GUARDS[if kind == "shield" or kind == "bow" then kind else "other"], t.w.guard)
 	-- a heavy blow's wind-up: the swing's start, drawn deeper, low
 	local w = t.windup
@@ -313,6 +446,8 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			local sw = SWINGS[w.style] or SWINGS.slash
 			local amt = ease(math.clamp(e, 0, 1)) * (if e > 1 then math.max(0, 1 - (e - 1) / 0.4) else 1)
 			add(p, sw.from, amt * 1.15)
+			local wa = AIM.swing[w.style]
+			aimAt(p, wa and wa[1], amt * 4)
 			add(p, { root = { 8, 0, 0, 0.35 } }, amt)
 		end
 	end
@@ -345,6 +480,14 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 				lerpPose(sw.to, sw.from, strike, weight * s.power, p)
 			else
 				lerpPose(sw.from, sw.to, strike, weight * s.power, p)
+			end
+			local sa = AIM.swing[s.style]
+			if sa then
+				local a0, a1 = sa[1], sa[2]
+				if s.mirror then
+					a0, a1 = a1, a0
+				end
+				aimAt(p, a0 + (a1 - a0) * strike, weight * 4)
 			end
 			if sw.spin then
 				-- a spinning finisher: the whole body turns once through the strike
@@ -383,7 +526,9 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 		if e >= 1 then
 			t.victory = nil
 		else
-			add(p, VICTORY, ease(math.min(1, e * 4)) * (1 - ease(math.max(0, (e - 0.75) / 0.25))))
+			local vw = ease(math.min(1, e * 4)) * (1 - ease(math.max(0, (e - 0.75) / 0.25)))
+			add(p, VICTORY, vw)
+			aimAt(p, AIM.victory, vw * 4)
 		end
 	end
 	return p
@@ -391,6 +536,7 @@ end
 
 -- this frame's offsets onto the joints (C0 = built C0 * the turn)
 local function apply(t: any, dt: number)
+	refreshWrists(t)
 	local p = PlayerAnim.poseOf(t, dt)
 	local c0 = toC0(p)
 	for name, m in t.motors do
@@ -566,6 +712,7 @@ function PlayerAnim.dodge(model: Model, dir: Vector3?)
 		fwd, side = fwd / n, side / n
 	end
 	t.dodge = { at = clock, dur = 0.42, fwd = fwd, side = side }
+	emit("dodge", model, dir)
 end
 function PlayerAnim.recoil(model: Model, amount: number?)
 	local t = PlayerAnim.attach(model)

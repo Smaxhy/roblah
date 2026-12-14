@@ -166,6 +166,73 @@ Rig.run(h, function()
 	check(icons ~= nil and icons.ok == true, "icons: every icon draws", icons and icons.note)
 	check(alerts ~= nil and alerts.ok == true, "alerts: the alerts load", alerts and alerts.note)
 	check(rec.list.animations ~= nil and rec.list["kit/mesh"] ~= nil, "animations and the Mesh API are checked (here they can't load: no ContentProvider)")
+	-- (v-models) each group of 3D models has its line: here no models are in the place and the
+	-- Mesh API can't build them, so each says blocks and why (and what to press)
+	local GROUPS = { "characters", "weapons", "monsters", "bosses", "city" }
+	local lines, notBlocks = {}, {}
+	for _, g in GROUPS do
+		local e = rec.list["models: " .. g]
+		if e then
+			table.insert(lines, g)
+			if e.ok ~= false or not string.find(tostring(e.note), "blocks", 1, true) or not string.find(tostring(e.note), "PUT THE 3D MODELS IN", 1, true) then
+				table.insert(notBlocks, g .. ": " .. tostring(e.ok) .. " " .. tostring(e.note))
+			end
+		end
+	end
+	check(#lines == #GROUPS, "every group of 3D models has its own line (characters, weapons, monsters, bosses, city)", table.concat(lines, ", "))
+	check(#notBlocks == 0, "with no models in the place each says blocks, why, and what to press", table.concat(notBlocks, "; "))
+	-- the server's side: blocks there are the clients' to dress
+	local srec = { list = {} }
+	local srecorder = {
+		ok = function(name, note)
+			srec.list[name] = { ok = true, note = note }
+		end,
+		fail = function(name, err)
+			srec.list[name] = { ok = false, note = tostring(err) }
+		end,
+	}
+	local ModelHealth = h.require(h.sharedRoot.Hunter.ModelHealth)
+	ModelHealth.run(srecorder, h.sharedRoot.Hunter, "server")
+	local sbad = {}
+	for _, g in GROUPS do
+		local e = srec.list["models: " .. g]
+		if not (e and e.ok == true and string.find(tostring(e.note), "clients dress", 1, true)) then
+			table.insert(sbad, g .. ": " .. tostring(e and e.note))
+		end
+	end
+	check(#sbad == 0, "on the server, no models in the place is fine: the clients dress them", table.concat(sbad, "; "))
+	-- with a kit: the character, the mace (turning at its wrist), the goblin and the boss's look are models
+	local MeshLibrary = h.require(h.sharedRoot.Hunter.MeshLibrary)
+	local Instance = h.Loader.globals.Instance
+	local kit = Instance.new("Model")
+	kit.Name = MeshLibrary.KIT_NAME
+	for _, role in MeshLibrary.ROLES do
+		local m = Instance.new("MeshPart")
+		m.Name = role
+		m.Parent = kit
+	end
+	MeshLibrary.setKit(kit)
+	local krec = { list = {} }
+	local krecorder = {
+		ok = function(name, note)
+			krec.list[name] = { ok = true, note = note }
+		end,
+		fail = function(name, err)
+			krec.list[name] = { ok = false, note = tostring(err) }
+		end,
+	}
+	ModelHealth.run(krecorder, h.sharedRoot.Hunter, "client")
+	MeshLibrary.setKit(nil)
+	local kbad = {}
+	for _, g in { "characters", "weapons", "monsters", "bosses" } do
+		local e = krec.list["models: " .. g]
+		if not (e and e.ok == true and string.find(tostring(e.note), "models: ", 1, true)) then
+			table.insert(kbad, g .. ": " .. tostring(e and e.note))
+		end
+	end
+	check(#kbad == 0, "with a kit the characters, weapons, monsters and bosses are models", table.concat(kbad, "; "))
+	local wl = krec.list["models: weapons"]
+	check(wl ~= nil and string.find(tostring(wl.note), "turns at the wrist", 1, true) ~= nil, "and the mace has its wrist", wl and wl.note)
 	local server = 0
 	for _, e in (type(rec.printed) == "table" and rec.printed) or {} do
 		if e.side == "server" and e.name == "dungeon entry" then

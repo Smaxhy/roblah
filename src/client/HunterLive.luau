@@ -796,6 +796,7 @@ function HunterLive.start(opts: any?)
 	-- the monsters' legs, wings, tails and coils move on this client (client/MonsterAnim)
 	MonsterAnim.start()
 	pcall(function() require(script.Parent:WaitForChild("PlayerAnim")).start() require(script.Parent:WaitForChild("PlayerFx")).start() end) -- (the Hunters' stances, moves and the effects on them: client/PlayerAnim, client/PlayerFx)
+	pcall(function() require(script.Parent:WaitForChild("RunFx")).start({ root = fxRoot }) end) -- (v-models) the wind of a sprint and a dash: client/RunFx
 
 	-- animate: spin the swirls, flash the light bars, wail the sirens, shake, tint near danger
 	local clock = 0

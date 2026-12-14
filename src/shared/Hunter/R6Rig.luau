@@ -2536,90 +2536,6 @@ local function armorOn(ctx: any)
 	end
 end
 
--- R6 has no hands: a weapon is held at the bottom of the arm, where Roblox's RightGripAttachment
--- is. WeaponModels stands a staff, a bow or a slab a little in front of the arm's end (where a fist
--- used to be); each arm's pieces slide back along the arm until the nearest is within GRIP_REACH
--- of the grip point, but never so far that a shaft, a riser or a bow's limb runs up into the
--- forearm. (A shield strapped on the forearm's side stays where it is.)
-local GRIP_REACH = 0.3
-local HELD = { Grip = true, Shaft = true, Haft = true, Handle = true, Riser = true, Stock = true }
-local function intoForearm(arm: BasePart, pieces: { BasePart }, shift: Vector3): boolean
-	for _, p in pieces do
-		local s = p.Size
-		local long = math.max(s.X, s.Y, s.Z)
-		local mid = s.X + s.Y + s.Z - long - math.min(s.X, s.Y, s.Z)
-		local name = string.sub(p.Name, 7)
-		if (HELD[name] or string.sub(name, 1, 4) == "Limb") and long >= 1.8 * mid and mid <= 0.34 and long >= 0.4 then
-			local axis = if long == s.X then p.CFrame.RightVector elseif long == s.Y then p.CFrame.UpVector else p.CFrame.LookVector
-			for k = 0, 8 do
-				local q = arm.CFrame:PointToObjectSpace(p.CFrame.Position + shift + axis * (long * (k / 8 - 0.5)))
-				if math.abs(q.X) < 0.41 and math.abs(q.Z) < 0.41 and q.Y > -0.57 and q.Y < 0.95 then
-					return true
-				end
-			end
-		end
-	end
-	return false
-end
-local function gripGap(arm: BasePart, pieces: { BasePart }): (number, Vector3)
-	local grip = (arm.CFrame * CFrame.new(0, -1, 0)).Position
-	local best, off = math.huge, Vector3.zero
-	for _, p in pieces do
-		if p.Transparency < 0.95 then
-			local q = p.CFrame:PointToObjectSpace(grip)
-			local hs = p.Size / 2
-			local c = Vector3.new(math.clamp(q.X, -hs.X, hs.X), math.clamp(q.Y, -hs.Y, hs.Y), math.clamp(q.Z, -hs.Z, hs.Z))
-			local d = (q - c).Magnitude
-			if d < best then
-				best = d
-				off = arm.CFrame:VectorToObjectSpace(p.CFrame:VectorToWorldSpace(c - q))
-			end
-		end
-	end
-	return best, off
-end
-local function holdWeapon(model: Model)
-	for _, side in { "Right", "Left" } do
-		local arm = model:FindFirstChild(side .. " Arm")
-		if not (arm and arm:IsA("BasePart")) then
-			continue
-		end
-		local mine = {}
-		for _, p in model:GetChildren() do
-			local wc = p:IsA("BasePart") and p:GetAttribute("WeaponPiece") and p:FindFirstChildOfClass("WeldConstraint")
-			if wc and wc.Part0 == arm then
-				table.insert(mine, p)
-			end
-		end
-		for _ = 1, 3 do
-			local d, off = gripGap(arm, mine)
-			-- (only what stands in front of the arm's end comes back; not what's beside it)
-			if d == math.huge or d <= GRIP_REACH + 0.02 or off.Z >= 0 or -off.Z < math.abs(off.X) then
-				break
-			end
-			local back = math.min(d - GRIP_REACH, -off.Z)
-			while back > 0.01 and intoForearm(arm, mine, arm.CFrame:VectorToWorldSpace(Vector3.new(0, 0, back))) do
-				back -= 0.02
-			end
-			if back <= 0.01 then
-				break
-			end
-			local shift = arm.CFrame:VectorToWorldSpace(Vector3.new(0, 0, back))
-			for _, p in mine do
-				local old = p:FindFirstChildOfClass("WeldConstraint")
-				if old then
-					old:Destroy()
-				end
-				p.CFrame = p.CFrame + shift
-				local w = Instance.new("WeldConstraint")
-				w.Part0 = arm
-				w.Part1 = p
-				w.Parent = p
-			end
-		end
-	end
-end
-
 -- the weapon a rig carries: a real weapon (opts.weapon = { base, stars, shiny }, from a life's
 -- equipped gear) or the look's own pick (a workshop weapon, ★)
 local function weaponOn(model: Model, _parts: any, look: any, item: any?)
@@ -2631,7 +2547,7 @@ local function weaponOn(model: Model, _parts: any, look: any, item: any?)
 			WeaponModels.attach(model, kind, 1, false)
 		end
 	end
-	holdWeapon(model)
+	-- (WeaponModels.attach holds it at the arm's end itself, and gives a pole its wrist)
 end
 
 -- ── on the face and round the neck ──

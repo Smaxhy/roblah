@@ -94,8 +94,11 @@ local function posesOf(w: any): { any }
 	local fam = Weapons.FAMILIES[w.family]
 	local style = (fam and fam.fx) or "slash"
 	local out = { { "rest", PlayerAnim.blank() } }
+	local AIM = PlayerAnim.AIM or { stance = {}, swing = {} }
+	local aimAt = PlayerAnim.aimAt or function() end
 	local st = PlayerAnim.blank()
 	add(st, PlayerAnim.STANCES[kind], 1)
+	aimAt(st, AIM.stance[kind], 1)
 	table.insert(out, { "stance " .. kind, st })
 	for step = 1, 4 do
 		local c = PlayerAnim.comboStep(style, kind, step, false)
@@ -105,6 +108,11 @@ local function posesOf(w: any): { any }
 			add(p, PlayerAnim.STANCES[kind], 1)
 			local which = if c.mirror then (if phase == "from" then "to" else "from") else phase
 			add(p, sw[which], c.power or 1, c.mirror)
+			aimAt(p, AIM.stance[kind], 1)
+			local a = AIM.swing[c.style]
+			if a then
+				aimAt(p, if which == "from" then a[1] else a[2], 4)
+			end
 			table.insert(out, { string.format("M1 %d %s %s", step, c.style, phase), p })
 		end
 	end
@@ -119,6 +127,8 @@ end
 -- pose a rig: each joint's Part1 placed from its Part0 (C0 x turn x C1^-1), and every piece
 -- welded on a limb carried with it
 local function posed(model: any, pose: any)
+	local hold = model:GetAttribute("WeaponAim")
+	pose.hold = if type(hold) == "number" then hold else nil
 	local c0 = PlayerAnim.toC0(pose)
 	local limbs = {}
 	for _, n in { "HumanoidRootPart", "Torso", "Head", "Right Arm", "Left Arm", "Right Leg", "Left Leg" } do
@@ -143,7 +153,7 @@ local function posed(model: any, pose: any)
 			end
 		end
 	end
-	local order = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip" }
+	local order = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip", "Right Wrist", "Left Wrist" }
 	for _, name in order do
 		for _, m in model:GetDescendants() do
 			if m:IsA("Motor6D") and m.Name == name and m.Part0 and m.Part1 then

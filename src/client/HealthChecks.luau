@@ -9,6 +9,8 @@
 	  alerts       the alerts' module and its layer (UI/Alerts)
 	  kit/mesh     what the Mesh API made of the kit (Hunter/KitFromData: built, building, or
 	               why not: EditableMesh not allowed, out of memory...)
+	  models: ...  each group of 3D models (characters, weapons, monsters, bosses, city) as this
+	               client draws them: models, or blocks and why (Hunter/ModelHealth)
 	Then it waits for the app and the live city to finish starting (at most WAIT seconds), asks
 	the server for its own list (the Request remote's "health"), and prints the one block
 	(Studio only: Health.print).
@@ -133,6 +135,20 @@ function HealthChecks.run(Health: any, ctx: any)
 			return false, string.format("Mesh API: no meshes (%s), parts are used", tostring(why or state))
 		end
 		return true, string.format("Mesh API: %s (%s of %s meshes)%s", state, tostring(made), tostring(total), if why then ", " .. tostring(why) else "")
+	end)
+	-- (v-models) each group of 3D models: shown as models, fell back to blocks (and why), or
+	-- failed (Hunter/ModelHealth); a kit still being built here gets a little longer first
+	pcall(function()
+		local KitFromData = require(hunter:FindFirstChild("KitFromData") :: any)
+		local t1 = os.clock()
+		while os.clock() - t1 < 30 and (KitFromData.state("kit") == "building" or KitFromData.state("kit") == "waiting") do
+			task.wait(1)
+		end
+	end)
+	check(Health, "models", function()
+		local ModelHealth = require(hunter:FindFirstChild("ModelHealth") :: any)
+		ModelHealth.run(Health, hunter, "client")
+		return true, "each group below"
 	end)
 	local others = nil
 	pcall(function()
