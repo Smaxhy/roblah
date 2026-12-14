@@ -565,10 +565,19 @@ do
 	local civ = hunter(3105, 0, nil, "seoul_gangnam")
 	local _, whyC = G.walkIn(sim, civ, gate(civ, 1))
 	check(type(whyC) == "string" and string.find(whyC, "licensed", 1, true) ~= nil, "a civilian is told only licensed Hunters go in (" .. tostring(whyC) .. ")")
+	-- a card waiting in the life (the life screen is hidden while you walk): it steps aside, the
+	-- raid opens, and the waiting card is the very next one after it
 	local waiting = hunter(3106, 2, nil, "seoul_gangnam")
 	waiting.pending = other
-	local _, whyP = G.walkIn(sim, waiting, gate(waiting, 2))
-	check(type(whyP) == "string" and string.find(whyP, "BACK", 1, true) ~= nil, "a card waiting in the life: told to go back and answer it (" .. tostring(whyP) .. ")")
+	local okP, whyP = goThrough(waiting, gate(waiting, 2))
+	check(okP and waiting.queue[1] == other, "a card waiting in the life steps aside: the raid opens, and the card comes back next (" .. tostring(whyP) .. ", next " .. tostring(waiting.queue[1]) .. ")")
+	-- the same, through the Hunter app's alert (Guilds.act): the raid first, the card after
+	local waiting2 = hunter(3107, 2, nil, "seoul_gangnam")
+	local inc2 = gate(waiting2, 2)
+	local alert = G.addAlert(waiting2, { kind = "gate", action = "raid", inc = inc2, year = waiting2.year, title = "GATE ALERT", text = "test" })
+	waiting2.pending = other
+	local rep2, whyA2 = G.act(sim, waiting2, alert.id)
+	check(rep2 ~= nil and waiting2.pending ~= nil and waiting2.pending ~= other and string.match(tostring(waiting2.pending), "^hw_raid") ~= nil and table.find(waiting2.queue, other) ~= nil, "an alert's GO IN with a card waiting: the raid card opens, the waiting card keeps its place (" .. tostring(whyA2) .. ", " .. tostring(waiting2.pending) .. ")")
 	local auc = gate(free, 3, { auction = true })
 	local _, whyA = G.walkIn(sim, free, auc)
 	check(type(whyA) == "string" and string.find(string.lower(whyA), "bid", 1, true) ~= nil, "a Gate at auction: told to bid (" .. tostring(whyA) .. ")")

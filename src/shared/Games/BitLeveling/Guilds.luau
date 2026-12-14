@@ -1760,7 +1760,7 @@ function G.act(sim: any, life: any, id: number): (any?, string?)
 	if a.year ~= life.year then
 		return nil, "That Gate closed long ago."
 	end
-	if life.pending or life.battle or life.battleWith or life.duel or life.run then
+	if life.battle or life.battleWith or life.duel or life.run then
 		return nil, "Finish what you're doing first."
 	end
 	local acc = G.access(sim, life, a.inc)
@@ -1768,9 +1768,18 @@ function G.act(sim: any, life: any, id: number): (any?, string?)
 	if not acc.ok then
 		return nil, acc.how
 	end
+	-- (a card waiting in the life steps aside for the Gate, and comes back right after it)
+	local aside = G.setAside(sim, life, nil)
 	local id2, why = G.raidCard(sim, life, a.inc, acc)
 	if not id2 then
+		G.putBack(life, aside)
 		return nil, why
+	end
+	-- (the raid first in line: the card set aside is next)
+	local at = table.find(life.queue, id2)
+	if aside and at and at > 1 then
+		table.remove(life.queue, at)
+		table.insert(life.queue, 1, id2)
 	end
 	local report = sim.newReport and sim.newReport() or { entries = {} }
 	a.done = true
@@ -1838,6 +1847,43 @@ function G.hireAtTape(life: any, inc: any): any
 	return c
 end
 
+-- The card a life has waiting (life.pending) steps aside: it goes back to the front of the
+-- queue, as it was, and opens again after what comes first. `except`: the card about to be put
+-- up anyway (the same raid card waiting is dropped, not doubled). Returns the card set aside.
+function G.setAside(sim: any, life: any, except: string?): string?
+	local id = life.pending
+	if not id then
+		return nil
+	end
+	life.pending = nil
+	life.sceneRel, life.focusLink, life.actor = nil, nil, nil
+	if id == except then
+		return nil
+	end
+	table.insert(life.queue, 1, id)
+	-- (it's shown again later: not counted as seen twice)
+	if life.timesSeen and life.timesSeen[id] then
+		life.timesSeen[id] = math.max(0, life.timesSeen[id] - 1)
+	end
+	local ev = sim.eventsById and sim.eventsById[id]
+	if ev and ev.story and life.storyBeats then
+		life.storyBeats = math.max(0, life.storyBeats - 1)
+	end
+	return id
+end
+
+-- (the Gate didn't open after all: the card set aside is the one waiting again)
+function G.putBack(life: any, id: string?)
+	if not id or life.pending then
+		return
+	end
+	local at = table.find(life.queue, id)
+	if at then
+		table.remove(life.queue, at)
+	end
+	life.pending = id
+end
+
 function G.walkIn(sim: any, life: any, inc: any): (string?, string?, any)
 	if not life.alive then
 		return nil, "This life is over.", nil
@@ -1847,9 +1893,6 @@ function G.walkIn(sim: any, life: any, inc: any): (string?, string?, any)
 	end
 	if life.run then
 		return nil, "You're on a raid already. Finish it first.", nil
-	end
-	if life.pending then
-		return nil, "A choice is waiting in your life. Tap BACK, answer it, then come back to the Gate.", nil
 	end
 	local acc = G.access(sim, life, inc)
 	if not acc.ok and acc.route == "owned" and G.canHire(sim, life, inc) then
@@ -1864,6 +1907,10 @@ function G.walkIn(sim: any, life: any, inc: any): (string?, string?, any)
 	if not want then
 		return nil, "There's no raid for that Gate.", acc
 	end
+	-- (a card waiting in the life never blocks the Gate: it steps aside, and is the next card
+	-- after the raid. It used to refuse with "answer it first", and a Hunter in the city, whose
+	-- life screen is hidden, couldn't go in at all)
+	local aside = G.setAside(sim, life, want)
 	-- (a try that never opened left its card in the queue, flagged: start it clean)
 	for i = #life.queue, 1, -1 do
 		if life.queue[i] == want then
@@ -1873,6 +1920,7 @@ function G.walkIn(sim: any, life: any, inc: any): (string?, string?, any)
 	life.flags["hw_on_" .. want] = nil
 	local id, why = G.raidCard(sim, life, inc, acc)
 	if not id then
+		G.putBack(life, aside)
 		return nil, why, acc
 	end
 	local at = table.find(life.queue, id)
