@@ -1191,25 +1191,17 @@ function HunterLive.install(S)
 	local Ar: any = nil
 	-- (who is casting right now: heals and buffs never land on the caster's duel opponent)
 	local casterNow: Player? = nil
-	local function injure(player: Player, session: any, rank: number, label: string)
-		local life = lifeOf(session)
-		if not life or life.pending then
-			return
-		end
-		local prank = HW.playerRank(sim, life)
-		local base = ({ { 6, 14 }, { 11, 26 }, { 20, 44 }, { 34, 75 }, { 60, 130 }, { 110, 240 } })[math.clamp(rank, 1, 6)]
-		local f = 0.5 / (1 + prank * 0.3)
-		local report = sim.newReport and sim.newReport() or { entries = {} }
-		local result = {
-			vitality = { -math.floor(base[2] * f), -math.max(1, math.floor(base[1] * f)) },
-			sanity = -4,
-			log = string.format("You were caught in the Dungeon Break at %s and brought down in the street. Paramedics got to you.", label),
-			cause = "Killed in a Dungeon Break in the street",
-		}
-		sim:applyResult(life, result, report)
-		HW.addHistory(life, { kind = "break", rank = rank, place = label, role = "caught", live = true, alive = life.alive })
-		S.pushTo(player, S.lifeResponse(session, report))
-	end
+	-- FALLING IN A FIGHT ENDS THE LIFE (one life is one life). Who last hurt each Hunter, and
+	-- when (strikePlayer keeps it): a character that drops within FELL_WINDOW seconds of a blow
+	-- fell in a fight; anything else (a reset, a fall out of the world) is just back on your feet.
+	-- `fell` (set further down, once stopWalking exists) shows the fall, takes the Hunter out of
+	-- the city and plays the life's end on its own screen.
+	local FELL_WINDOW = 12
+	local FELL_HOLD = 4.5
+	local lastHurt: { [Player]: any } = {}
+	-- (out of the fight in the city: after CITY_REST seconds, CITY_REGEN of Health a second)
+	local CITY_REST, CITY_REGEN = 8, 0.03
+	local fell: any = nil
 
 	-- (a weapon swapped mid-walk: what's in hand, the class and the rank the skill bar was last
 	-- told; checked every second, refreshGear below)
@@ -1292,9 +1284,21 @@ function HunterLive.install(S)
 			if Prog then
 				Prog.down(player)
 			end
-			local by = model:GetAttribute("LastHitRank")
-			if by then
-				injure(player, session, by, tostring(model:GetAttribute("LastHitAt") or "the street"))
+			-- (a fall in a fight: the life ends, through the life's own death)
+			local hurt = lastHurt[player]
+			lastHurt[player] = nil
+			if hurt and os.clock() - hurt.t <= FELL_WINDOW and fell then
+				local life = lifeOf(session)
+				if life and life.alive then
+					local where = tostring(model:GetAttribute("LastHitAt") or hurt.at or "the street")
+					local letter = if hurt.rank then HW.rankLetter(hurt.rank) else nil
+					local what = if letter then (if letter == "E" or letter == "A" or letter == "S" then "an " else "a ") .. letter .. "-rank monster" else "a monster"
+					local report = sim.newReport()
+					sim:kill(life, report, string.format("Fell fighting %s %s", what, if where == "the street" then "in the street" else "at " .. where))
+					pcall(HW.addHistory, life, { kind = "break", rank = hurt.rank or 1, place = where, role = "fell", live = true, alive = false })
+					fell(player, session, report, "city")
+					return
+				end
 			end
 			task.delay(4, function()
 				if walking[player] and player.Parent then
@@ -1392,6 +1396,38 @@ function HunterLive.install(S)
 			ch:Destroy()
 		end
 		player.Character = nil
+	end
+
+	-- A LIFE THAT ENDED OUT HERE (the city, or a Gate walked into): the life is already over
+	-- (Sim:kill, on `report`). The record is filed now; on screen, YOU FELL says what happened
+	-- and what it means, then the Hunter is taken out of the city and the life's own end plays
+	-- (its last scene, its fate, the record, BEGIN A NEW LIFE).
+	fell = function(player: Player, session: any, report: any, where: string, res: any?)
+		local life = lifeOf(session)
+		local out = res or S.lifeResponse(session, report)
+		event:FireClient(player, {
+			fx = "fell",
+			hold = FELL_HOLD,
+			where = where,
+			cause = life and life.cause or nil,
+			name = life and life.first or nil,
+			age = life and life.age or nil,
+		})
+		lastHurt[player] = nil
+		task.delay(FELL_HOLD, function()
+			-- (gone, or a new life already begun: nothing of this one is left to show)
+			if not player.Parent or lifeOf(session) ~= life then
+				return
+			end
+			if D and D.of and D.of(player) then
+				pcall(D.forget, player)
+			end
+			stopWalking(player)
+			event:FireClient(player, { walk = false, dungeon = false })
+			out.applyAll = true
+			out.fell = true
+			S.pushTo(player, out)
+		end)
 	end
 
 	-- A BLOW ON A PLAYER (a monster's, or a boss's marked ground). A Hunter in the middle of a
@@ -1605,6 +1641,9 @@ function HunterLive.install(S)
 		if amount >= h.Health and D and D.lethal(victim, amount) then
 			fx("dmg", { at = { hp.X, hp.Y + 3, hp.Z }, amount = 0, kind = "player", player = victim.UserId, saved = true })
 			return 0
+		end
+		if amount > 0 then
+			lastHurt[victim] = { t = now, rank = m and tonumber(m.rank) or nil, at = ch:GetAttribute("LastHitAt") }
 		end
 		h:TakeDamage(amount)
 		if D then
@@ -2790,6 +2829,10 @@ function HunterLive.install(S)
 			strikePlayer = strikePlayer,
 			dropCrystal = dropCrystal,
 			fx = fx,
+			-- (a life that ended in there: YOU FELL, then the life's own end)
+			fell = function(...)
+				return fell(...)
+			end,
 			-- (a Gate cleared, pulled out of or lost: the long game's XP)
 			onFinish = function(inst: any, outcome: string)
 				if Prog then
@@ -3574,7 +3617,7 @@ function HunterLive.install(S)
 		return { ok = false, error = "The Gate won't open." }
 	end
 
-	S.HunterLive = { spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
+	S.HunterLive = { FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 
@@ -3702,11 +3745,21 @@ function HunterLive.install(S)
 		end
 		acc = 0
 		-- mana refills; the HUD reads it off the character
-		for player in walking do
+		for player, w in walking do
 			local session = S.sessions[player]
 			if session then
 				showMana(player, session)
 				pcall(refreshGear, player, session)
+				-- (out in the city and out of the fight a while: Health comes back slowly, so
+				-- backing off is a real way out. Not in a Gate or the sparring hall.)
+				local hurt = lastHurt[player]
+				if not w.dungeon and not (Ar and Ar.of and Ar.of(player)) and (not hurt or now - hurt.t >= CITY_REST) then
+					local ch = player.Character
+					local h = ch and ch:FindFirstChildOfClass("Humanoid")
+					if h and h.Health > 0 and h.Health < h.MaxHealth then
+						h.Health = math.min(h.MaxHealth, h.Health + h.MaxHealth * CITY_REGEN)
+					end
+				end
 			end
 		end
 		for _, inc in table.clone(incidents) do

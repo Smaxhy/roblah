@@ -442,7 +442,19 @@ function HunterLive.start(opts: any?)
 	end
 	local function onFx(d: any)
 		local kind = d.fx
-		if kind == "ability" then
+		if kind == "fell" then
+			-- (a fall in a fight: this life ends. YOU FELL says so; the server takes you out of the
+			-- city a moment later and the life's own end plays: client/UI/FellScreen)
+			local ok, err = pcall(function()
+				local FellScreen = require(script.Parent:WaitForChild("UI"):WaitForChild("FellScreen")) :: any
+				FellScreen.show(playerGui, d)
+			end)
+			if not ok then
+				warn("[BitLeveling] fell: " .. tostring(err))
+				toast("You fell. This life ends here.", { level = "danger", title = "YOU FELL" })
+			end
+			return
+		elseif kind == "ability" then
 			SkillFx.play(d)
 			abilitySfx("play", d) -- (sfx)
 			return
@@ -1804,7 +1816,7 @@ function HunterLive.start(opts: any?)
 	-- someone is down ({ player, name, at }), or helped back up ({ player, by, name, byName })
 	function COMBAT_FX.down(d: any)
 		if mine(d) then
-			hud:moment({ title = "YOU'RE DOWN", sub = "A teammate can help you up.", color = K.danger, hold = 2 })
+			hud:moment({ title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, this life ends.", color = K.danger, hold = 3 })
 		end
 	end
 	function COMBAT_FX.revived(d: any)
@@ -2345,6 +2357,9 @@ function HunterLive.start(opts: any?)
 	end)
 	local lastManaAttr: number? = nil
 	local lastIdentity = ""
+	-- (the LOW HEALTH warning: under this share, once per dip, at most every 20 seconds)
+	local LOW_HP = 0.3
+	local lowWarned, lowWarnAt = false, -100
 	task.spawn(function()
 		while true do
 			task.wait(0.1)
@@ -2353,6 +2368,19 @@ function HunterLive.start(opts: any?)
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if hum and hrp then
+					-- (low Health: say plainly that you can die out here, and what to do; once per dip)
+					local ratio = hum.Health / math.max(1, hum.MaxHealth)
+					if ratio > 0 and ratio < LOW_HP then
+						if not lowWarned and os.clock() - lowWarnAt > 20 then
+							lowWarned, lowWarnAt = true, os.clock()
+							local inGate = dungeon ~= nil or ch:GetAttribute("Dungeon") ~= nil
+							toast(if inGate
+								then "You can fall in here. Fall with nobody to help you up, and this life ends. Drink a potion (X), back off, or pull out."
+								else "You can die out here, and a fall in a fight ends this life. Back off: out of the fight, your Health comes back.", { level = "warning", title = "LOW HEALTH", key = "lowhp" })
+						end
+					elseif ratio >= LOW_HP + 0.2 then
+						lowWarned = false
+					end
 					local rank = ch:GetAttribute("Rank") or 0
 					local cls = ch:GetAttribute("Class")
 					-- who you are: rank, class, the weapon in your hand
