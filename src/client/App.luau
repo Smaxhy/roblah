@@ -3256,7 +3256,15 @@ function App.start()
 		end
 	end
 
-	function actions.showNewLife()
+	function actions.showNewLife(full: boolean?)
+		-- (a game with the one-screen creator: every new life starts there, at its first step,
+		-- WHERE (a country, then a city). The long file is only its MORE button: before, the death
+		-- screen's "Begin a new life" opened the long file, which has no countries at all.)
+		local info = state.info or {}
+		if not full and ((info.buildPresets and #info.buildPresets > 0) or state.talent or info.modernCreator) then
+			actions.showQuickStart(state.mode or (info.modes and info.modes[1] and info.modes[1].id) or nil)
+			return
+		end
 		showScreen("newLife")
 		newLifeScreen.refresh()
 		ctx.music("creator")

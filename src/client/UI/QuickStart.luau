@@ -1649,7 +1649,7 @@ function QuickStart.new(ctx, parent: Instance)
 				anchor = Vector2.new(1, 0),
 				textSize = 12,
 				onClick = function()
-					ctx.actions.showNewLife()
+					ctx.actions.showNewLife(true)
 				end,
 			}).Parent = header
 		end
