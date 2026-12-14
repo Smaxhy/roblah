@@ -87,6 +87,7 @@ guilds_check  events_check  cinematics_check  dungeon_build_check  dungeon_scale
 raidmode_check  chapters_check  progression_check  party_check  plugin_check  lore_check 60
 kit_runtime_check  arcs_check  people_new_check  fates_check  variety_check
 birthplace_check  creator_spins_check  family_names_check  houses_check  surnames_check
+health_check  sprint_check  cutscene_check  player_look_check
 ```
 
 Each runs as `lune run tests/<name>`. `city_check` is for the old City pack and times out; it's not
@@ -385,7 +386,10 @@ it again from the brief below.
 
 In order of what matters most for a real launch.
 
-1. **Turn on "Mesh / Image APIs" for the place. Publishing the meshes is now optional.** The
+0. **Press PUT THE 3D MODELS IN in the plugin, save, Play** (HOW_TO.txt STEP 3; see "After the
+   play-test 'it looks like an old Roblox game'" below). The health block's "models" lines then
+   say which groups show as models. Paste ServerStorage.MeshIds into `Hunter/MeshIds.luau`.
+1. **Or turn on "Mesh / Image APIs" for the place. Publishing the meshes is now optional.** The
    Blender meshes ship inside the place with no token and no upload. `Hunter/KitPack` holds all
    761 meshes as packed Luau: 2.81 MB, 394,341 triangles (288 for characters, monsters and
    weapons; 473 for the world). Each player's client builds them when it starts
@@ -683,6 +687,59 @@ What's there:
   `builds_check` compares each life's primary and weak stat with that same stat's average in the
   no-build lives (it compared with the no-build lives' own would-be weak stats, which also
   compared which stats came out weak, and 40 lives' worth of that noise flipped it).
+
+### After the play-test "it looks like an old Roblox game" (models and looks)
+
+The user's Studio play-test: the game looked messy, "like an old Roblox game", the Blender models
+mostly didn't show, faces were missing in the creator, weapons sat wrong in the hand, the neon was
+too bright, the intro showed two Gates (one floating), cutscenes "didn't work", the plugin had
+been dragged into the place. What changed (each with a line in the Studio health block):
+
+- **One button puts every Blender model in the place** (`plugin/Lib/MeshImport.putIn`, the
+  plugin's 3D MODELS (Blender) > PUT THE 3D MODELS IN). Each kit and world mesh is built in Studio
+  from the packed data and published as its own Mesh asset (`AssetService:CreateAssetAsync`, six at
+  a time, retries, twins once, Stop and go on later), the MeshParts are saved in the place's kits
+  and `ServerStorage.MeshIds` is written. `CreateAssetAsync` with a whole Model holding
+  EditableMeshes is refused in Studio today, so one-asset-per-mesh is the fast path. The game
+  prefers what's in the place, then the run-time EditableMesh build, then parts. Steps for the
+  user: HOW_TO.txt "STEP 3". Paste ServerStorage.MeshIds back into `Hunter/MeshIds.luau` to keep
+  them in later builds.
+- **The plugin inside a place** says so (`plugin/Main.server.luau`, `Health.misplacedPlugin`),
+  and its game copy's scripts are all off (`tools/plugin/build_plugin.luau` fails otherwise).
+- **Models per group** (`Hunter/ModelHealth`): characters, weapons, monsters, bosses (the server's
+  look pieces), city: "N pieces, saved in the place / built by the Mesh API", or "blocks" and why.
+- **Faces with the models in**: the kit dressed every face piece (FaceBit) by its shape as a
+  "stud"/"seam" mesh and hid it, so any figure with the kit had no eyes or mouth.
+  `MeshLibrary.roleOf` never dresses a face piece (`player_look_check` 11 checks it).
+- **Weapons in the hand**: the grip at the arm's end is in `WeaponModels.attach` (a weapon swapped
+  mid-walk sits right too). A pole, staff, axe or mace whose hold is pitched gets a **wrist**: an
+  unseen part on a Motor6D ("Right Wrist"/"Left Wrist", C0 = the arm's end) that `PlayerAnim` aims
+  per stance and per swing style (`PlayerAnim.AIM`): spears stay level through a thrust, maces go
+  up and smash down, staffs point at the foe for a spell and up for a heal. A healing weapon's
+  blow heals the Hunters near (server/HunterLive M1). Offline sheet: `tools/avatar/weapon_poses`.
+- **Anime sprint** (`PlayerAnim` SPRINT: deep lean, the run's swing amplified) and **white wind
+  strokes** (`client/RunFx`: crescents round the legs at the sprint's start and on a dash, a streak
+  off each footfall; tapered FaceCamera Beams, an FxSprites swirl when the textures are built;
+  capped, lighter on phones). `tests/sprint_check`.
+- **The intro** (`client/OpeningCutscene`): one Gate, on the street (the sky Gate is gone; the
+  film starts at `START` = 5.2 s); a big white SKIP (Space/Enter, a pad's A/B); each frame in a
+  pcall, a time limit, the camera put back; softer windows, signs and lamps.
+- **Cutscenes** (`client/Cinematics`): one taken while the camera was still the menus'
+  (Scriptable) gave it back Scriptable and froze the walking player; now a walking player always
+  gets Roblox's camera. Each kind adds a health line when it first plays (`Health.seen`). A card
+  clash that breaks closes (`UI/ClashView`).
+- **Light**: the built place had Voxel lighting, no shadows and a grey ambient. The project now
+  sets ShadowMap, shadows, the environment's light and a darker ambient (`tools/newgame` writes
+  it); the plugin's Install moves an old place to ShadowMap; the client turns shadows on; the
+  health block names the Technology. Bloom is subtler (`LightGuard`: 0.3 shared, threshold 1.4),
+  Neon toned further, the menu city lights big parts plain at night, the Gate light is dimmer.
+- **Old games**: a BitLeveling build leaves out the City pack's skyline and Undermere's crater
+  (`globIgnorePaths`, written by `tools/newgame` from the game's `backdrop`).
+- **Outfits** (parts fallback): pauldrons a size smaller and flatter; a green first-aid cross on
+  the medic pack. `tools/avatar/class_sheet` draws every class's set at chosen ranks.
+- Only Studio can confirm: the uploads and the "kit:" line; the wrist Motor6D on a live character;
+  the sprint over Roblox's run; the wind strokes' look; Space skipping the intro; the camera after
+  each cutscene; that the round Head mesh in a ViewportFrame sits under the face pieces.
 
 ---
 
