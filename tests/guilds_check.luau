@@ -504,6 +504,76 @@ do
 	check(#wrong == 0, "each route has its raid card" .. (if #wrong > 0 then " (" .. table.concat(wrong, ", ") .. ")" else ""))
 end
 
+-- ══ 3b. walking up to a Gate in the live city (Guilds.walkIn: server/HunterLive/GateAccess) ══
+print("3b. walking up to a live Gate: the raid opens, or you're told why")
+do
+	-- what the server does after walkIn: the queue's first card opens, its GO IN is taken
+	local function goThrough(life: any, inc: any): (boolean, string?)
+		local id, why = G.walkIn(sim, life, inc)
+		if not id then
+			return false, why
+		end
+		sim:advance(life, sim.newReport())
+		if life.pending ~= id then
+			return false, "the raid card didn't open (" .. tostring(life.pending) .. ")"
+		end
+		local go = nil
+		for i, c in sim.eventsById[id].choices do
+			if c.go then
+				go = i
+				break
+			end
+		end
+		local rep, err = sim:choose(life, go, nil)
+		return rep ~= nil and life.battle ~= nil, err
+	end
+	-- a free E-rank Hunter (no guild) at an unclaimed E Gate: in
+	local e = hunter(3101, 1, nil, "seoul_gangnam")
+	local ok, why = goThrough(e, gate(e, 1))
+	check(ok, "a licensed E-rank with no guild walks into an unclaimed E Gate" .. (if why then " (" .. why .. ")" else ""))
+	-- the year's cards already waiting: the raid still opens first, and they wait their turn
+	local busy = hunter(3102, 2, nil, "seoul_gangnam")
+	local other = nil
+	for id, ev in sim.eventsById do
+		if ev.choices and not ev.when and not string.find(id, "^hw_") then
+			other = id
+			break
+		end
+	end
+	busy.queue = { other, other }
+	ok, why = goThrough(busy, gate(busy, 2))
+	check(ok and table.find(busy.queue, other) ~= nil, "with cards already queued the raid opens first, and they keep their place" .. (if why then " (" .. why .. ")" else ""))
+	-- a try that never opened (its card left queued and flagged): the next try still goes in
+	local stale = hunter(3103, 2, nil, "seoul_gangnam")
+	local sg = gate(stale, 2)
+	local first = G.walkIn(sim, stale, sg)
+	stale.queue = { other, first :: any }
+	ok, why = goThrough(stale, sg)
+	check(first ~= nil and ok, "a raid card stuck in the queue from an earlier try doesn't block the next one" .. (if why then " (" .. why .. ")" else ""))
+	-- another guild's Gate at or under your rank: hired at the tape (a day contract), in
+	local free = hunter(3104, 3, nil, "seoul_gangnam")
+	local held = gate(free, 2)
+	G.setOwner(held, Guilds.byId.ironvale)
+	local idH, _, accH = G.walkIn(sim, free, held)
+	check(idH ~= nil and string.match(idH, "_contract$") ~= nil and accH and accH.hired and accH.hired.fee > 0, "another guild's Gate under your rank: its recruiter hires you at the tape (" .. tostring(idH) .. ")")
+	-- above your rank, it doesn't: refused, and told how
+	local hi = gate(free, 4)
+	G.setOwner(hi, Guilds.byId.ironvale)
+	local idHi, whyHi = G.walkIn(sim, free, hi)
+	check(idHi == nil and type(whyHi) == "string" and string.find(whyHi, "Join", 1, true) ~= nil, "another guild's Gate above your rank: no hire, and how to get in (" .. tostring(whyHi) .. ")")
+	-- every refusal says why, in words
+	local civ = hunter(3105, 0, nil, "seoul_gangnam")
+	local _, whyC = G.walkIn(sim, civ, gate(civ, 1))
+	check(type(whyC) == "string" and string.find(whyC, "licensed", 1, true) ~= nil, "a civilian is told only licensed Hunters go in (" .. tostring(whyC) .. ")")
+	local waiting = hunter(3106, 2, nil, "seoul_gangnam")
+	waiting.pending = other
+	local _, whyP = G.walkIn(sim, waiting, gate(waiting, 2))
+	check(type(whyP) == "string" and string.find(whyP, "BACK", 1, true) ~= nil, "a card waiting in the life: told to go back and answer it (" .. tostring(whyP) .. ")")
+	local auc = gate(free, 3, { auction = true })
+	local _, whyA = G.walkIn(sim, free, auc)
+	check(type(whyA) == "string" and string.find(string.lower(whyA), "bid", 1, true) ~= nil, "a Gate at auction: told to bid (" .. tostring(whyA) .. ")")
+end
+
 -- ══ 4. alerts ══════════════════════════════════════════════════════════════
 print("4. alerts")
 do

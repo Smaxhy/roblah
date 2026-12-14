@@ -1831,6 +1831,76 @@ function G.raidCard(sim: any, life: any, gateInc: any, acc: any): (string?, stri
 	return id2, nil
 end
 
+-- ── WALKING UP TO A GATE IN THE LIVE CITY (server/HunterLive/GateAccess: its banner's prompt) ──
+-- Everything that can stop a Hunter going in, said plainly, and the raid card put first in the
+-- queue so it's the one that opens (it went to the back: any card already waiting opened instead,
+-- the walk-in did nothing, and the next try said a raid was already waiting).
+-- A guild that holds a Gate at or under your rank hires you at the tape (a day contract), so a
+-- licensed Hunter without a guild can go into most Gates near their rank.
+-- Returns (event id, access) or (nil, why, access).
+function G.canHire(sim: any, life: any, inc: any): boolean
+	local gd = G.state(life)
+	local prank = prankOf(sim, life)
+	local g = inc.owner and G.byId[inc.owner]
+	return g ~= nil and prank > 0 and life.flags.licensed == true and inc.owner ~= gd.guild and not inc.auction
+		and (inc.readRank or 1) <= prank and inc.kind ~= "red" and inc.kind ~= "double"
+end
+
+function G.hireAtTape(life: any, inc: any): any
+	local gd = G.state(life)
+	local g = G.byId[inc.owner]
+	local p = G.PAY[math.clamp(inc.readRank or 1, 1, 6)]
+	local fee = math.max(1, math.floor((p[1] + p[2]) * 0.25))
+	local c = { guild = g.id, guildName = g.name, short = g.short, fee = fee, year = life.year, tape = true }
+	gd.contracts[keyOf(inc)] = c
+	return c
+end
+
+function G.walkIn(sim: any, life: any, inc: any): (string?, string?, any)
+	if not life.alive then
+		return nil, "This life is over.", nil
+	end
+	if life.battle or life.battleWith or life.duel then
+		return nil, "You're already in a fight. Finish it first.", nil
+	end
+	if life.run then
+		return nil, "You're on a raid already. Finish it first.", nil
+	end
+	if life.pending then
+		return nil, "A choice is waiting in your life. Tap BACK, answer it, then come back to the Gate.", nil
+	end
+	local acc = G.access(sim, life, inc)
+	if not acc.ok and acc.route == "owned" and G.canHire(sim, life, inc) then
+		local c = G.hireAtTape(life, inc)
+		acc = G.access(sim, life, inc)
+		acc.hired = c
+	end
+	if not acc.ok then
+		return nil, acc.label .. ": " .. acc.how, acc
+	end
+	local want = G.cardFor(sim, inc, acc.route)
+	if not want then
+		return nil, "There's no raid for that Gate.", acc
+	end
+	-- (a try that never opened left its card in the queue, flagged: start it clean)
+	for i = #life.queue, 1, -1 do
+		if life.queue[i] == want then
+			table.remove(life.queue, i)
+		end
+	end
+	life.flags["hw_on_" .. want] = nil
+	local id, why = G.raidCard(sim, life, inc, acc)
+	if not id then
+		return nil, why, acc
+	end
+	local at = table.find(life.queue, id)
+	if at and at > 1 then
+		table.remove(life.queue, at)
+		table.insert(life.queue, 1, id)
+	end
+	return id, nil, acc
+end
+
 -- the openings of the guild routes' raid cards ({gScene})
 G.SCENES = {
 	licence = {

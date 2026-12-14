@@ -2990,6 +2990,10 @@ function App.start()
 			return
 		end
 		sound("click")
+		-- (a card left waiting can't be seen out there, and no Gate lets you in until it's answered)
+		if state.life.pending then
+			toast("A choice is waiting in your life. Gates won't let you in until you answer it.", { level = "warning", title = "ANSWER IT FIRST" })
+		end
 		task.spawn(call, "hwWalk", { on = true })
 	end
 
@@ -3314,7 +3318,12 @@ function App.start()
 			return
 		end
 		if payload.toast then
-			toast(payload.toast)
+			-- (the server can say how loud: a Gate that won't let you in is a warning with a heading)
+			if type(payload.toastLevel) == "string" then
+				toast(payload.toast, { level = payload.toastLevel, title = if type(payload.toastTitle) == "string" then payload.toastTitle else nil })
+			else
+				toast(payload.toast)
+			end
 		end
 		-- (v0.20) a forge station in the city opened the Forge for us
 		if payload.openForge then
