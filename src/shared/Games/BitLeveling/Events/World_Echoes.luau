@@ -186,7 +186,7 @@ return K.worlds({
 	{
 		id = "wl_ec_morning_star", title = "The Morning Star", weight = 3, once = true, tags = { "people" },
 		when = { minAge = 16, minYear = 6, flags = { "wl_morning_star" } },
-		text = "The boxing gym on your old street has new owners and a new sign. The Morning Star Guild, the five regulars who awakened in the first year and taught the neighbourhood on Saturdays, is gone. At the memorial wall, on the second row, you find three of their names together.",
+		text = "The boxing gym on your old street has new owners and a new sign. The gym's own little team, the five regulars who awakened in the first year and taught the neighbourhood on Saturdays, is gone. At the memorial wall, on the second row, you find three of their names together.",
 		codex = "lx_history_founding",
 		choices = {
 			{ label = "Find the two who are left", clash = chk("charisma", 1, 4, 2, "Years and silence"),

@@ -36,7 +36,9 @@ return {
 	{
 		id = "guild_hunter", hunter = true,
 		name = "Guild Hunter",
-		desc = "A small or mid-size guild that buys raid rights and puts you on its strike teams. Steadier pay, a Healer you know by name, and a guild master who decides where you go. (Taken here, one of your city's guilds signs you; the guild directory (ALERTS, then GUILD) lets you apply to the one you choose.)",
+		desc = "A small or mid-size guild that buys raid rights and puts you on its strike teams. Steadier pay, a Healer you know by name, and a guild master who decides where you go. You get it by joining a guild you pick: ALERTS, then GUILD.",
+		-- (never taken from the job list: a guild signs you only when you apply to it and it says yes)
+		applyVia = "Join a guild first: ALERTS, then GUILD",
 		ranks = { "Trainee", "Member", "Strike Team", "Squad Leader", "Guild Officer" },
 		salary = { 20, 30, 44, 62, 90 },
 		minAge = 17,
@@ -48,7 +50,8 @@ return {
 	{
 		id = "elite_guild", hunter = true,
 		name = "Major Guild Strike Team",
-		desc = "One of the big guilds: A-rank Gates, sponsorships, the evening news. They don't take anyone below B-rank. (Taken here, one of your city's major guilds signs you; the guild directory (ALERTS, then GUILD) lets you apply to the one you choose.)",
+		desc = "One of the big guilds: A-rank Gates, sponsorships, the evening news. They don't take anyone below B-rank. You get it by joining a major guild you pick: ALERTS, then GUILD.",
+		applyVia = "Join a major guild first: ALERTS, then GUILD",
 		ranks = { "Strike Member", "Strike Lead", "Assault Captain", "Executive", "Vice Guild Master" },
 		salary = { 40, 60, 90, 130, 190 },
 		minAge = 18,

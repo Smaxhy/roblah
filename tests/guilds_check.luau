@@ -21,7 +21,7 @@
 	     raid in the news; an unsold lot goes to the roster
 	  6. joining: apply, the test or interview card, accepted (the career and the guild) or
 	     refused; ranks from the career ladder; poached; leaving; a guild career with no guild
-	     (an old save, the jobs list) is given one; a life saved before guilds still loads
+	     (an old save) goes on freelance and the job list can't sign you; a life saved before guilds still loads
 	  7. lives: headless lives through the menus and cards, and how often each route happens
 	Exit code 1 on any failure.
 ]]
@@ -946,11 +946,28 @@ do
 	local ms = (os.clock() - t0) / 20 * 1000
 	check(ms < 40, string.format("the guild view builds quickly at this scale (%.1f ms)", ms))
 	-- the jobs list and old saves
+	-- nobody is put in a guild they didn't pick: the guild careers aren't on the job list (a guild
+	-- signs you when you apply to it), and a guild career without a guild carries on freelance
 	local j = hunter(6301, 3, nil, "busan")
+	local okJ, whyJ = sim:careerState(j, "guild_hunter")
 	sim:joinCareer(j, "guild_hunter")
 	G.ensure(sim, j)
-	local jg = Guilds.byId[G.state(j).guild or ""]
-	check(jg ~= nil and table.find(jg.districts, "busan") ~= nil, "a Guild Hunter from the jobs list is given one of their city's guilds (" .. tostring(jg and jg.name) .. ")")
+	check(not okJ and type(whyJ) == "string" and string.find(whyJ, "GUILD", 1, true) ~= nil and G.state(j).guild == nil and (j.career == nil or j.career.id ~= "guild_hunter"), "the job list can't sign you to a guild: it says to join one first (" .. tostring(whyJ) .. ")")
+	local stray = hunter(6303, 3, "guild_hunter", "busan", 3)
+	G.ensure(sim, stray)
+	check(G.state(stray).guild == nil and stray.career and stray.career.id == "freelance_hunter" and stray.career.rank == 3, "a guild career with no guild (an old save) goes on freelance, rank kept, not into a guild picked for it")
+	local chose = hunter(6304, 3, nil, "busan")
+	local busanGuild = nil
+	for _, g in Guilds.list do
+		if table.find(g.districts, "busan") and g.open ~= false then
+			busanGuild = g
+			break
+		end
+	end
+	if busanGuild then
+		G.join(sim, chose, busanGuild.id, {})
+	end
+	check(busanGuild ~= nil and G.state(chose).guild == busanGuild.id and chose.career and chose.career.id == G.careerFor(busanGuild, 3), "joining the guild you picked signs you, on its career")
 	local old = hunter(6302, 4, "elite_guild", "seoul_gangnam", 3)
 	old.gd = nil
 	-- (saved before guilds: an incident board without owners)
@@ -963,9 +980,9 @@ do
 			old.year += 1
 		end
 	end)
-	check(okYear and old.gd ~= nil and Guilds.byId[old.gd.guild or ""] ~= nil and Guilds.byId[old.gd.guild].tier ~= "small", "a life saved before guilds plays on, in a major guild of its city")
+	check(okYear and old.gd ~= nil and old.gd.guild == nil and old.career and old.career.id == "freelance_hunter", "a life saved before guilds plays on, freelance (no guild is picked for it)")
 	local okView, v = pcall(G.view, sim, old)
-	check(okView and v and v.guild and #v.directory == #Guilds.list, "and its guild view and directory build")
+	check(okView and v and #v.directory == #Guilds.list, "and its guild view and directory build")
 	local okJson = pcall(function()
 		serde.decode("json", serde.encode("json", old))
 	end)

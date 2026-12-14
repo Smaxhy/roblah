@@ -367,9 +367,14 @@ function GateAccess.live(GA: any, L: any)
 		c.n = -inc.id
 		c.live = true
 		c.placeName = inc.label or inc.placeName
-		c.city = d.city or d.name or "the city"
-		c.district = life.district
-		c.country = d.country or "home"
+		-- (the live city is one city, Seoul, held by its own six guilds: a Gate in it is that city's
+		-- whoever's life walks it, so no Seoul guild's licence reads as one in Tokyo)
+		local liveCfg = (S.Config and S.Config.hunterLive) or {}
+		local liveCity, liveCountry = liveCfg.cityName or "Seoul", liveCfg.country or "korea"
+		local home = (d.city == liveCity or d.name == liveCity) and d.country == liveCountry
+		c.city = liveCity
+		c.country = if home then (d.country or liveCountry) else liveCountry
+		c.district = if home then life.district else (if sim.pack.districts and sim.pack.districts.seoul_gangnam then "seoul_gangnam" else life.district)
 		-- (what the street can see: a break that's out, not the engine's plan)
 		c.broke = inc.breakOut == true
 		c.pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }

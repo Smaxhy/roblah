@@ -314,37 +314,19 @@ function G.ensure(sim: any, life: any)
 	local cid = life.career and life.career.id
 	local inCareer = cid ~= nil and G.CAREER_RANKS[cid] ~= nil
 	if inCareer and not gd.guild then
-		local pick = nil
-		if life.flags.hc_kestrel then
-			pick = "kestrel"
-		else
-			local d = sim:districtDef(life)
-			local wantHigh = cid == "elite_guild"
-			local options, ws = {}, {}
-			for _, g in G.guildsIn(life.district, nil) do
-				local high = g.tier == "major" or g.tier == "top"
-				if high == wantHigh and g.open ~= false then
-					table.insert(options, g.id)
-					table.insert(ws, g.wealth + 10)
-				end
-			end
-			if #options == 0 then
-				for _, g in G.guildsIn(nil, d.country) do
-					if g.open ~= false then
-						table.insert(options, g.id)
-						table.insert(ws, g.wealth + 10)
-					end
-				end
-			end
-			local i = Rng.weighted(gd, ws)
-			pick = i and options[i]
-		end
-		if pick then
-			gd.guild = pick
+		-- Nobody is put in a guild they didn't pick. The one card that signs you (the Kestrel
+		-- Guild's chapter, a choice you make) names its guild; any other guild career without
+		-- one (an old save) carries on as a freelancer, rank kept, and can apply to any guild.
+		if life.flags.hc_kestrel and G.byId.kestrel then
+			gd.guild = "kestrel"
 			gd.joined = gd.joined or life.year
 			gd.favour = math.max(gd.favour or 0, 20)
 			gd.loyalty = math.max(gd.loyalty or 0, 30)
 			count(gd, "join_career")
+		elseif sim.pack.careers and sim.pack.careers.freelance_hunter then
+			life.career.id = "freelance_hunter"
+			inCareer = false
+			count(gd, "freelance_kept")
 		end
 	elseif not inCareer and gd.guild then
 		gd.former = gd.former or {}
