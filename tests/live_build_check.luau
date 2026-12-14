@@ -376,7 +376,9 @@ do
 						-- (the head is the round Roblox head: its SpecialMesh Head)
 						local sm = p:FindFirstChildOfClass("SpecialMesh")
 						local isHead = p.Name == "Head" and sm ~= nil and sm.MeshType == roblox.Enum.MeshType.Head
-						if not isBall and not isHead then
+						-- (the face is drawn already, flat pieces on the head: the kit never dresses it)
+						local isFace = p.Name == "FaceBit"
+						if not isBall and not isHead and not isFace then
 							table.insert(hard, "look " .. i .. "/" .. p.Name)
 						end
 					end
