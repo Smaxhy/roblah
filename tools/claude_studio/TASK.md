@@ -12,7 +12,7 @@ Studio. Talk to them in short, simple words.
 - Run this read-only check in Studio (edit mode) and show the user the result. It says whether
   the place is published, whether Roblox allows the mesh building, and which uploaded models the
   place has:
-  `tools/studio_bridge/check.luau` from the repo below (or ask the user to paste it).
+  `check.luau` in this folder (the same file is `tools/studio_bridge/check.luau` in the repo).
 
 ## 2. Get the game's source
 The game is built from code in the user's GitHub repo, not edited by hand in Studio. Changes made
