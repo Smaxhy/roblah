@@ -94,7 +94,7 @@ local K = CombatHud.COLORS
 
 -- what each control is bound to, by the input in use (touch: the button is the bind) [18, 20]
 CombatHud.BINDS = {
-	keys = { attack = "LMB", heavy = "RMB", dodge = "SHIFT", block = "F", potion = "X", lock = "TAB", loadout = "K", help = "H", Q = "Q", E = "E", R = "R", T = "T", G = "G" },
+	keys = { attack = "LMB", heavy = "RMB", dodge = "SHIFT", block = "F", potion = "X", lock = "TAB", loadout = "K", bag = "B", help = "H", Q = "Q", E = "E", R = "R", T = "T", G = "G" },
 	pad = { attack = "RB", heavy = "RT", dodge = "B", block = "LB", potion = "D-UP", lock = "R3", loadout = "", help = "", Q = "LT+X", E = "LT+Y", R = "LT+B", T = "LT+RB", G = "LT+RT" },
 	touch = {},
 }
@@ -573,6 +573,8 @@ function CombatHud:buildTracker()
 	self.respondBtn = button("Respond", 1, C.crimson, "respond")
 	self.helpBtn = button("Help", 2, K.heal, "help")
 	self.loadoutBtn = button("Loadout", 3, K.guard, "loadout")
+	-- (your gear: the life's Gear page, in the city and inside a Gate)
+	self.gearBtn = button("Gear", 3, Color3.fromRGB(150, 230, 170), "bag")
 	self.backBtn = button("Back", 4, C.strokeHi, "back")
 	self.leaveBtn = button("Leave", 5, C.crimson, "leave", not wide)
 	if not wide then
@@ -647,7 +649,7 @@ function CombatHud:paintTracker()
 	if d then
 		local room = d.room or {}
 		local carried, fork = type(d.carried) == "table" and d.carried or {}, type(d.fork) == "table" and d.fork or {}
-		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(armedNow), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft) }, "|")
+		key = table.concat({ "d", tostring(d.id), tostring(d.state), tostring(d.kind), tostring(d.rank), tostring(d.title), tostring(room.index), tostring(room.count), tostring(room.kind), tostring(room.left), tostring(room.total), tostring(d.objective), tostring(d.danger), tostring(d.twists), tostring(armedNow), tostring(carried.share), tostring(fork.open), tostring(fork.left), tostring(fork.split), tostring(fork.mine), tostring(fork.otherLeft) }, "|")
 	else
 		local n = self.s.nearby
 		key = table.concat({ "n", tostring(n and n.title), tostring(n and n.kind), tostring(n and n.rank), tostring(n and n.red), tostring(n and n.danger), tostring(n and n.canRespond), tostring(n and n.text), tostring(self.s.identity.class) }, "|")
@@ -696,8 +698,10 @@ function CombatHud:paintTracker()
 				self.leftFill.Size = UDim2.fromScale(math.clamp(1 - left / math.max(1, room.total), 0, 1), 1)
 			end
 		end
-		self.objective.Text = tostring(d.objective or "")
-		self.objective.Visible = d.objective ~= nil and d.objective ~= ""
+		-- (this run's twist, under the objective while the Gate is being walked)
+		local twistLine = if type(d.twists) == "string" and d.twists ~= "" and d.state ~= "won" and d.state ~= "lost" then d.twists else nil
+		self.objective.Text = tostring(d.objective or "") .. (if twistLine then "\n" .. twistLine else "")
+		self.objective.Visible = (d.objective ~= nil and d.objective ~= "") or twistLine ~= nil
 		local inside = d.state ~= "won" and d.state ~= "lost" and d.state ~= "fled"
 		-- (going in together) the carried tag; a fork left open, or the party split at one
 		-- (a phone's plate has no line to spare: there it takes the place of the kind of Gate)
@@ -729,6 +733,7 @@ function CombatHud:paintTracker()
 		self.respondBtn.Visible = false
 		self.helpBtn.Visible = false
 		self.loadoutBtn.Visible = false
+		self.gearBtn.Visible = inside and d.kind ~= "duel"
 		self.backBtn.Visible = false
 		self.leaveBtn.Visible = inside and d.kind ~= "duel"
 		if self.trackMid then
@@ -758,6 +763,7 @@ function CombatHud:paintTracker()
 		self.respondBtn.Visible = n ~= nil and n.canRespond ~= false
 		self.helpBtn.Visible = true
 		self.loadoutBtn.Visible = self.s.identity.class ~= nil
+		self.gearBtn.Visible = true
 		self.backBtn.Visible = true
 		self.leaveBtn.Visible = false
 		if self.trackMid then
@@ -776,6 +782,7 @@ function CombatHud:paintTracker()
 	self.respondBtn.Text = "RESPOND"
 	self.helpBtn.Text = bind("HELP", keys.help)
 	self.loadoutBtn.Text = bind("SKILLS", keys.loadout)
+	self.gearBtn.Text = bind("GEAR", keys.bag)
 	self.backBtn.Text = if self.wide then "BACK TO LIFE" else "BACK"
 end
 

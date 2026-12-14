@@ -140,12 +140,49 @@ Dungeon.TUNING = {
 	BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, BOSS_PHASES = BOSS_PHASES, MID_HP = MID_HP, MID_DMG = MID_DMG, POTIONS = POTIONS,
 	DANGER = DANGER,
 }
--- (what a dungeon's own numbers come to: High-Danger on top of the curve)
+-- ── THIS GATE'S TWIST: a walked raid draws one by its seed (from C up, now and then a second),
+-- so the same place plays differently from one run to the next. Each is said on the way in and
+-- stays on the HUD under the objective. hp/dmg: the monsters' (bosses too); pack: more in every
+-- wave; drops: a crystal likelier; chests: a chest likelier in every hall (of 100); elites: more.
+local TWISTS = {
+	{ id = "swarm", name = "Swarming", line = "More monsters in every wave, but each one is weaker.", hp = 0.8, pack = 2 },
+	{ id = "veins", name = "Rich veins", line = "Monsters drop mana crystals far more often.", drops = 1.8 },
+	{ id = "tough", name = "Hardened", line = "Monsters are tougher, and there are more chests.", hp = 1.25, chests = 15 },
+	{ id = "fierce", name = "Fierce", line = "Monsters hit harder, but go down faster.", dmg = 1.25, hp = 0.85 },
+	{ id = "hoard", name = "Hoard", line = "There are many more chests in here.", chests = 25 },
+	{ id = "champions", name = "Champions", line = "More elites, and every crystal is likelier.", elites = 1, drops = 1.3 },
+}
+Dungeon.TWISTS = TWISTS
+local function twistsFor(seed: number, rank: number): { any }
+	local n = #TWISTS
+	local a = (math.floor(seed) * 7 + 3) % n + 1
+	local out = { TWISTS[a] }
+	if rank >= 3 and (math.floor(seed / 7)) % 3 == 0 then
+		local b = (a + 1 + math.floor(seed / 3) % (n - 1)) % n + 1
+		if b ~= a then
+			table.insert(out, TWISTS[b])
+		end
+	end
+	return out
+end
+Dungeon.twistsFor = twistsFor
+local function twist(inst: any, key: string, base: number): number
+	local v = base
+	for _, t in inst.twists or {} do
+		local k = t[key]
+		if k then
+			v = if key == "pack" or key == "chests" or key == "elites" then v + k else v * k
+		end
+	end
+	return v
+end
+Dungeon.twist = twist
+-- (what a dungeon's own numbers come to: High-Danger on top of the curve, and the Gate's twist)
 local function dangerHp(inst: any): number
-	return if inst.danger then DANGER.hp[math.clamp(inst.rank, 1, 6)] else 1
+	return twist(inst, "hp", if inst.danger then DANGER.hp[math.clamp(inst.rank, 1, 6)] else 1)
 end
 local function dangerDmg(inst: any): number
-	return if inst.danger then DANGER.dmg[math.clamp(inst.rank, 1, 6)] else 1
+	return twist(inst, "dmg", if inst.danger then DANGER.dmg[math.clamp(inst.rank, 1, 6)] else 1)
 end
 local function potionsOf(inst: any): number
 	return if inst and inst.danger then DANGER.potions else POTIONS
@@ -593,6 +630,14 @@ function Dungeon.install(L: any)
 			-- (the life's world: "crisis" is High-Danger, and the HUD says so)
 			mode = inst.mode,
 			danger = inst.danger or nil,
+			-- (this run's twist, for the HUD: "Swarming · Rich veins")
+			twists = (function()
+				local names = {}
+				for _, t in inst.twists or {} do
+					table.insert(names, t.name)
+				end
+				return if #names > 0 then table.concat(names, " · ") else nil
+			end)(),
 			-- (count is the rooms of the Gate as walked, the boss room included: a long raid's halls
 			-- are more than its card's stages)
 			room = if room then {
@@ -760,7 +805,7 @@ function Dungeon.install(L: any)
 			m.tactics = TACTICS[inst.rank]
 			m.def.aggro = (m.def.aggro or 90) * m.tactics.aggro
 		end
-		if inst.danger then
+		if inst.danger or inst.twists then
 			local hp = m.hum.MaxHealth * dangerHp(inst)
 			m.hum.MaxHealth = hp
 			m.hum.Health = hp
@@ -880,7 +925,7 @@ function Dungeon.install(L: any)
 			return
 		end
 		-- (High-Danger: one more, each likelier, two affixes from C up)
-		local want = ELITES[inst.rank] + (if sealed then 1 else 0) + (if inst.danger then DANGER.elites else 0)
+		local want = ELITES[inst.rank] + (if sealed then 1 else 0) + (if inst.danger then DANGER.elites else 0) + math.floor(twist(inst, "elites", 0))
 		local chance = ELITE_CHANCE[inst.rank] + (if inst.danger then DANGER.eliteChance else 0)
 		local twoFrom = if inst.danger then DANGER.secondAffixFrom else 6
 		local list = AFFIXES[inst.rank]
@@ -1104,7 +1149,7 @@ function Dungeon.install(L: any)
 		local story = storyOf(inst)
 		local sroom = story and story.rooms and story.rooms[room.index]
 		local spawns = room.layout.spawns or {}
-		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + 2 * (players - 1))
+		local n = math.min(#spawns, (if inst.raid then PACK else PACK_STORY)[inst.rank] + 2 * (players - 1) + math.floor(twist(inst, "pack", 0)))
 		if room.kind == "boss" then
 			n = math.max(2, math.floor(n * 0.4))
 		end
@@ -1166,6 +1211,81 @@ function Dungeon.install(L: any)
 	end
 
 	-- a blow that is coming: marked on the floor, then it lands on whoever is still in it
+	-- ── FALLING ROCK: a real stone from the roof. A dark shadow grows on the floor where it will
+	-- land (the warning), the stone drops in the last moment, lands as rubble and is gone a few
+	-- seconds later (or with the Gate: it hangs under the dungeon's model). Its harm is the
+	-- telegraph's, at the same moment. Parts: "RockShadow", "FallingRock" (never solid: the rubble
+	-- can't block a way through or a spawn).
+	local ROCK_FALL = 0.45 -- (seconds from the roof to the floor)
+	local ROCK_STAYS = 5 -- (seconds the rubble lies there before it fades)
+	D.ROCK_FALL, D.ROCK_STAYS = ROCK_FALL, ROCK_STAYS
+	local function tweenTo(part: Instance, time: number, props: { [string]: any }, accel: boolean?)
+		local ok = pcall(function()
+			local info = TweenInfo.new(time, if accel then Enum.EasingStyle.Quad else Enum.EasingStyle.Linear, Enum.EasingDirection.In)
+			game:GetService("TweenService"):Create(part, info, props):Play()
+		end)
+		if not ok then
+			for k, v in props do
+				(part :: any)[k] = v
+			end
+		end
+	end
+	local function dropRock(inst: any, at: Vector3, radius: number, after: number, roofY: number?)
+		local model = inst.layout and inst.layout.model
+		if not model or not model.Parent then
+			return
+		end
+		local size = math.clamp(radius * 0.9, 3, 14)
+		local top = roofY or (at.Y + 40)
+		local shadow = Instance.new("Part")
+		shadow.Name = "RockShadow"
+		shadow.Anchored, shadow.CanCollide, shadow.CanQuery, shadow.CanTouch, shadow.CastShadow = true, false, false, false, false
+		shadow.Shape = Enum.PartType.Cylinder
+		shadow.Material = Enum.Material.SmoothPlastic
+		shadow.Color = Color3.fromRGB(12, 10, 10)
+		shadow.Transparency = 0.75
+		shadow.Size = Vector3.new(0.2, radius * 0.6, radius * 0.6)
+		shadow.CFrame = CFrame.new(at + Vector3.new(0, 0.12, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		shadow.Parent = model
+		tweenTo(shadow, math.max(0.1, after), { Size = Vector3.new(0.2, radius * 2, radius * 2), Transparency = 0.35 })
+		local rock = Instance.new("Part")
+		rock.Name = "FallingRock"
+		rock.Anchored, rock.CanCollide, rock.CanQuery, rock.CanTouch = true, false, false, false
+		rock.Material = Enum.Material.Slate
+		rock.Color = Color3.fromRGB(96, 88, 80)
+		rock.Size = Vector3.new(size, size * 0.8, size * 1.1)
+		local spin = CFrame.Angles(math.random() * 3, math.random() * 3, math.random() * 3)
+		local land = CFrame.new(at + Vector3.new(0, size * 0.3, 0)) * spin
+		rock.CFrame = CFrame.new(at.X, top - size / 2, at.Z) * spin
+		rock.Transparency = 1
+		rock.Parent = model
+		task.delay(math.max(0, after - ROCK_FALL), function()
+			if rock.Parent then
+				rock.Transparency = 0
+				tweenTo(rock, math.min(ROCK_FALL, after), { CFrame = land }, true)
+			end
+		end)
+		task.delay(after, function()
+			if shadow.Parent then
+				shadow:Destroy()
+			end
+			if rock.Parent then
+				rock.CFrame = land
+				task.delay(ROCK_STAYS, function()
+					if rock.Parent then
+						tweenTo(rock, 0.8, { Transparency = 1 })
+						task.delay(0.9, function()
+							if rock.Parent then
+								rock:Destroy()
+							end
+						end)
+					end
+				end)
+			end
+		end)
+	end
+	D.dropRock = dropRock
+
 	local function telegraph(inst: any, shape: string, at: Vector3, opts: any, after: number, dmg: number, m: any)
 		teleId += 1
 		local id = teleId
@@ -2327,13 +2447,17 @@ function Dungeon.install(L: any)
 		local hz = hazardOf(inst)
 		local dmg = trapDmg(inst)
 		-- rocks where you stand (a falling-rocks hazard, a collapsing roof)
+		local roofY = floorY + (tonumber(layout.height) or 40) - 1
 		local function rocks(n: number, radius: number, after: number, mult: number)
 			local k = 0
 			for _, p in here do
 				if inRoom(p) and k < n then
 					k += 1
 					local j = Vector3.new(math.random(-6, 6), 0, math.random(-6, 6))
-					telegraph(inst, "circle", Vector3.new(p.X, floorY, p.Z) + j, { radius = radius, source = "hazard", status = "stun" }, after, dmg * mult, nil)
+					local at = Vector3.new(p.X, floorY, p.Z) + j
+					telegraph(inst, "circle", at, { radius = radius, source = "hazard", status = "stun" }, after, dmg * mult, nil)
+					-- (and a real stone comes down on the mark)
+					dropRock(inst, at, radius, after, roofY)
 				end
 			end
 		end
@@ -2408,6 +2532,13 @@ function Dungeon.install(L: any)
 					maxHp = math.max(maxHp, h and h.MaxHealth or 0)
 				end
 				telegraph(inst, "circle", Vector3.new(layout.center.X, floorY, layout.center.Z), { radius = radius, source = "collapse", status = "stun" }, math.max(0.5, left), math.max(dmg * 3, maxHp * 0.45), nil)
+				-- (the roof itself: big stones all over the floor, each with its shadow first)
+				local half = Vector3.new(layout.size.X / 2 - 12, 0, layout.size.Y / 2 - 12)
+				for k = 1, 9 do
+					local fx, fz = ((k * 37) % 100) / 100 * 2 - 1, ((k * 61 + 23) % 100) / 100 * 2 - 1
+					local at = Vector3.new(layout.center.X + fx * half.X, floorY, layout.center.Z + fz * half.Z)
+					dropRock(inst, at, 10, math.max(0.5, left) + (k % 3) * 0.15, roofY)
+				end
 			end
 			-- (once the countdown is shown, it's kept fresh)
 			if math.floor(left) ~= room.toldLeft then
@@ -2850,7 +2981,10 @@ function Dungeon.install(L: any)
 		-- (far from the city and from each other: a long S-rank Gate runs 4,500 studs and more
 		-- down -Z, and its widest rooms and sky take 600 across)
 		local origin = Vector3.new(6000 + (serial % 8) * 900, -1600, 6000 + math.floor(serial / 8) % 4 * 5600)
-		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0), origin = origin, parent = folder, stages = stages, red = kind == "red" }
+		-- (the seed: the life, the Gate, the turn, and this run's own salt, so walking the same
+		-- place again isn't the same walk; D.salt pins it, for the checks)
+		local salt = if D.salt ~= nil then D.salt else (os.time() % 9973) * 13 + math.random(0, 999)
+		local spec = { rank = rank, seed = (tonumber(life.id) or 0) * 31 + serial * 7 + (b.turn or 0) + salt, origin = origin, parent = folder, stages = stages, red = kind == "red" }
 		local story = b.story and storyDefs[b.story]
 		-- THE PLACE: the kind of place the incident's Gate opened onto (Engine/HunterWorld picks one
 		-- for every Gate: Games/BitLeveling/DungeonTypes), else the boss's own (BossScenes), else
@@ -2997,6 +3131,12 @@ function Dungeon.install(L: any)
 			end
 			inst.dropChance = math.clamp(0.3 * PACK_STORY[rank] * 1.35 / math.max(1, expect), 0.05, 0.3)
 			inst.chestOdds = math.clamp(math.floor(80 / math.max(1, fights)), 12, 40)
+			-- (this run's twist: a story Gate, a break and a Double Dungeon keep theirs as written)
+			if kind ~= "double" then
+				inst.twists = twistsFor(spec.seed, rank)
+				inst.dropChance = math.min(0.6, twist(inst, "drops", inst.dropChance))
+				inst.chestOdds = math.min(90, twist(inst, "chests", inst.chestOdds))
+			end
 		end
 		b.physical = true
 		b.checkpoint = nil
@@ -3041,6 +3181,18 @@ function Dungeon.install(L: any)
 		-- (High-Danger: said once, on the way in)
 		if inst.danger then
 			L.event:FireClient(player, { fx = "story", who = "", line = "HIGH-DANGER: what lives in here is stronger, there are more elites, and you carry one potion.", tone = "danger" })
+		end
+		-- (this run's twist, said once the way in has been shown)
+		if inst.twists and #inst.twists > 0 then
+			local lines = {}
+			for _, t in inst.twists do
+				table.insert(lines, t.name .. ": " .. t.line)
+			end
+			task.delay(if inst.danger then 7 else 4.5, function()
+				if byPlayer[player] == inst and not inst.done then
+					L.event:FireClient(player, { fx = "story", who = "This Gate", line = table.concat(lines, " "), tone = "info" })
+				end
+			end)
 		end
 		-- (the host's raid party comes in behind them)
 		if player == inst.host then

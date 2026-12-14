@@ -569,7 +569,7 @@ do
 				player.Character.Humanoid.Health = player.Character.Humanoid.MaxHealth
 				-- (a raid's monsters have the rank's numbers)
 				for _, m in alive(room) do
-					if not m.elite and not m.mid and not m.boss and not m.summoned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4]) > 1 then
+					if not m.elite and not m.mid and not m.boss and not m.summoned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1)) > 1 then
 						curveOk = false
 					end
 				end
@@ -625,7 +625,24 @@ do
 		check(sawWave, string.format("a hall's monsters come in waves: half of one down, and the next pours in (up to wave %d)", maxWave))
 		check(sawMid and midHeld, "while the camera has the mid-boss, it takes no harm (its guard and a ForceField)")
 		check(midOpen, "and after its hold, blows get through")
-		check(curveOk, string.format("a B-rank raid's monsters have %.2fx their kind's Health", TUNE.CURVE_HP[4]))
+		check(curveOk, string.format("a B-rank raid's monsters have %.2fx their kind's Health (times this run's twist)", TUNE.CURVE_HP[4]))
+		-- (this run's twist: one or two, the same for the same seed, and not the same for every seed)
+		do
+			local seen, same = {}, true
+			for seed = 1, 60 do
+				local a, b = Dungeon.twistsFor(seed, 4), Dungeon.twistsFor(seed, 4)
+				same = same and #a == #b and a[1] == b[1]
+				for _, t in a do
+					seen[t.id] = true
+				end
+			end
+			local kinds = 0
+			for _ in seen do
+				kinds += 1
+			end
+			check(type(inst.twists) == "table" and #inst.twists >= 1 and #inst.twists <= 2 and type(inst.twists[1].name) == "string", "a walked raid draws a twist for the run (" .. tostring(inst.twists and inst.twists[1] and inst.twists[1].name) .. ")")
+			check(same and kinds == #Dungeon.TWISTS, string.format("the same seed draws the same twist, and every twist comes up (%d of %d)", kinds, #Dungeon.TWISTS))
+		end
 		local _ = sawThird
 		-- the boss room
 		local room = inst.rooms[inst.at]
@@ -979,6 +996,31 @@ do
 		standIn(player, room, 60)
 		step(16)
 		check(#marks(n, "hazard") > 0, "rocks come down where you stand, marked first")
+		-- (real stones: a shadow grows where one will land, it drops, lies as rubble, and is gone)
+		local function named(name: string): { BasePart }
+			local out = {}
+			for _, d in inst.layout.model:GetDescendants() do
+				if d.Name == name and d:IsA("BasePart") then
+					table.insert(out, d)
+				end
+			end
+			return out
+		end
+		check(#named("FallingRock") > 0, string.format("the roof's stones are real parts in the hall (%d lying there)", #named("FallingRock")))
+		do
+			local at = room.layout.center + Vector3.new(30, 0, 0)
+			at = Vector3.new(at.X, room.layout.floorY, at.Z)
+			local r0, s0 = #named("FallingRock"), #named("RockShadow")
+			D.dropRock(inst, at, 7, 1.2, room.layout.floorY + room.layout.height - 1)
+			local rocksNow, shadowsNow = named("FallingRock"), named("RockShadow")
+			local mine = rocksNow[#rocksNow]
+			check(#shadowsNow == s0 + 1 and #rocksNow == r0 + 1 and mine.CFrame.Position.Y > at.Y + 20 and mine.Transparency == 1 and not mine.CanCollide, "a stone starts hidden up by the roof, its shadow already on the floor (the warning)")
+			step(5)
+			local landed = mine.Parent ~= nil and math.abs(mine.CFrame.Position.Y - at.Y) < 8 and mine.Transparency == 0
+			check(landed and #named("RockShadow") <= s0, "when its mark goes off it has landed, and its shadow is gone")
+			step(math.ceil((D.ROCK_STAYS + 1.2) / 0.25))
+			check(mine.Parent == nil, "a few seconds later the rubble is cleared away")
+		end
 		local view = nil
 		for _, d in sentSince(n) do
 			if type(d.dungeon) == "table" then
