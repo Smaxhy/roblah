@@ -547,8 +547,9 @@ local STATES = {
 			h.waitFor(function()
 				return h.has("OpeningCutsceneGui")
 			end, 5, "the opening didn't start")
-			-- (the letters land by 49.5 s and the shimmer across them is over by 50.3)
-			h.wait(50.8)
+			-- (the letters land by 49.5 s and the shimmer across them is over by 50.3, on the
+			-- opening's clock; it starts at its START, the first shots cut)
+			h.wait(50.8 - (tonumber(Opening.START) or 0))
 			h.assert(h.has("OpeningCutsceneGui"), "the opening ended early")
 		end,
 		after = function(h)

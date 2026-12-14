@@ -983,6 +983,16 @@ do
 	Cinematics.abort()
 	frame(DT)
 	check(not Cinematics.active() and #Cinematics.queued() == 0 and (restored()), "abort (walking ended) puts everything back at once", select(2, restored()))
+	-- a Gate entered as the walk begins: the camera is still the menus' (Scriptable) when it's taken
+	resetCamera()
+	cam.CameraType = Enum.CameraType.Scriptable
+	Cinematics.play({ kind = "gateEnter", at = { 0, 3, 0 }, look = { 0, 3, -40 }, title = "A Gate", rank = 2 })
+	run(7)
+	check(not Cinematics.active() and cam.CameraType == Enum.CameraType.Custom and cam.CameraSubject == myHum, "taken from the menus' camera as the walk began: the walking player gets Roblox's camera back, not a stuck one", cam.CameraType)
+	-- each kind says how it went (Studio's health block)
+	local said = {}
+	local realR = Cinematics._report
+	check(type(realR) == "function", "the cutscenes report to the health block")
 end
 
 print("9. the player's camera")

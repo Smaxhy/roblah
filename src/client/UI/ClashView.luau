@@ -1060,6 +1060,8 @@ function ClashView.check(ctx, layer: Instance, clash)
 	end
 
 	task.spawn(function()
+		-- (a scene that breaks closes, so the life never waits on it)
+		local okRun, errRun = pcall(function()
 		local last = clash.rounds and clash.rounds[#clash.rounds]
 		local won = clash.won == true
 		if meter then
@@ -1129,6 +1131,11 @@ function ClashView.check(ctx, layer: Instance, clash)
 		ctx.sound(if won then "win" else "lose")
 		task.wait(1.25)
 		close()
+		end)
+		if not okRun then
+			warn("[ClashView] " .. tostring(errRun))
+			close()
+		end
 	end)
 	closed.Event:Wait()
 	closed:Destroy()

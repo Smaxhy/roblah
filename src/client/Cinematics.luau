@@ -141,6 +141,34 @@ local function call(path: string, fn: string, ...): any
 	local ok, res = pcall(f, ...)
 	return if ok then res else nil
 end
+-- (Studio's health block: each kind of cutscene that plays says so once, OK or FAILED and why)
+local HealthMod: any = nil
+local function report(kind: string?, ok: boolean, note: string?)
+	if HealthMod == nil then
+		local found = pcall(function()
+			local ls = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
+			local h = ls and ls:FindFirstChild("Hunter")
+			local m = h and h:FindFirstChild("Health")
+			HealthMod = if m then require(m :: any) else false
+		end)
+		if not found then
+			HealthMod = false
+		end
+	end
+	if not HealthMod then
+		return
+	end
+	local name = "cutscene " .. tostring(kind or "?")
+	pcall(function()
+		if ok then
+			HealthMod.seen(name, note)
+		else
+			HealthMod.fail(name, note)
+		end
+	end)
+end
+Cinematics._report = report
+
 local function new(className: string, props: any, parent: Instance?): any
 	local inst = Instance.new(className)
 	for k, v in props do
@@ -1057,9 +1085,11 @@ local function bind()
 			pcall(Cinematics.undo)
 		end)
 		RunService:BindToRenderStep("CinematicsCamera", base + 2, function(dt)
+			local kindNow = cur and cur.kind
 			local ok, err = pcall(Cinematics.step, dt)
 			if not ok then
 				warn("[Cinematics] " .. tostring(err))
+				report(kindNow, false, "a frame failed, so it was stopped and the camera given back: " .. tostring(err))
 				Cinematics.abort()
 			end
 		end)
@@ -1220,6 +1250,7 @@ local function start(item: any): boolean
 	if not ok or #plan.shots == 0 then
 		if not ok then
 			warn("[Cinematics] " .. tostring(kind) .. ": " .. tostring(err))
+			report(kind, false, "it didn't start: " .. tostring(err))
 		end
 		if folder then
 			folder:Destroy()
@@ -1295,6 +1326,11 @@ local function handBack(was: any, fast: boolean)
 	local fromCF, fromFov = c.CFrame, c.FieldOfView
 	local _, root, hum = me()
 	local ct = (o and o.cameraType) or Enum.CameraType.Custom
+	-- (a cutscene that took the camera while it was still the menus' (Scriptable: a Gate
+	-- entered as the walk began) gives the walking player Roblox's own camera, never a stuck one)
+	if ct == Enum.CameraType.Scriptable and hum and hum.Health > 0 and (cfg.walking == nil or cfg.walking()) then
+		ct = Enum.CameraType.Custom
+	end
 	pcall(function()
 		c.CameraType = ct
 		if hum and hum.Health > 0 then
@@ -1349,6 +1385,11 @@ local function finish(skipped: boolean)
 	if not back then
 		unbind()
 	end
+	if was then
+		local c = Workspace.CurrentCamera
+		local ct = c and c.CameraType
+		report(was.kind, true, string.format("played%s; the camera is %s again", if skipped then " (skipped)" else "", if ct then ct.Name else "?"))
+	end
 end
 
 -- every frame, after Roblox's camera: the shot (or the ease back to the player)
@@ -1373,6 +1414,7 @@ function Cinematics.step(dt: number)
 			local ok, err = pcall(cue.f)
 			if not ok then
 				warn("[Cinematics] cue: " .. tostring(err))
+				report(cur and cur.kind, false, "a cue failed (it played on): " .. tostring(err))
 			end
 		end
 		if not cur or cur.plan ~= plan then

@@ -15,6 +15,7 @@
 		Health.run(name, fn, ...) -> (ok, ...)   fn in a pcall; the result kept under name
 		Health.ok(name, note?)                   an OK (a FAILED already kept stays FAILED)
 		Health.fail(name, err)                   a FAILED (the first error is the one kept)
+		Health.seen(name, note?)                 an OK that comes later in play (a line of its own, once)
 		Health.entries() -> { { name, ok, note, side? } }   in the order first seen
 		Health.block(others?) -> string          the block (others: the server's entries)
 		Health.studio() -> boolean               RunService:IsStudio(), false if it can't say
@@ -71,6 +72,23 @@ function Health.ok(name: string, note: string?)
 	e.ok = true
 	if note ~= nil then
 		e.note = note
+	end
+end
+
+-- an OK for something that happens later in play (a cutscene that played): after the block is
+-- out it adds one line of its own, the first time only
+function Health.seen(name: string, note: string?)
+	local e = entry(name)
+	if e.ok ~= nil then
+		if e.ok == true and note ~= nil then
+			e.note = note
+		end
+		return
+	end
+	e.ok = true
+	e.note = note
+	if Health.printed and not Health.quiet and Health.studio() then
+		print(string.format("[BitLeveling] health (%s): %s OK  %s", Health.side, e.name, e.note or ""))
 	end
 end
 
