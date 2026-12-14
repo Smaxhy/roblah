@@ -351,6 +351,10 @@ function Builder:along(room: any, side: string, every: number, fn: (CFrame, numb
 		end
 		-- (along a side with a ledge, what stands by the wall stands on the ledge; where a pier
 		-- juts out, nothing)
+		-- (where the room's outline cuts a corner or pushes rock out of the wall: nothing)
+		if room.outline and DungeonBuilder.outlineBusy(room, side, s) then
+			continue
+		end
 		local lift = 0
 		if room.wallAt and (side == "left" or side == "right") then
 			local at = room.wallAt(side, s)
@@ -698,6 +702,14 @@ local function overhead(b: any, room: any, S: any)
 	local every = 42 * math.min(room.spread or 1, 1.3)
 	local nx = math.max(2, math.floor(room.W / every + 0.5))
 	local nz = math.max(2, math.floor(room.D / every + 0.5))
+	-- (never much further apart than that: a room just short of the next lamp's worth kept its
+	-- middle dark)
+	if room.W / nx > every * 1.2 then
+		nx += 1
+	end
+	if room.D / nz > every * 1.2 then
+		nz += 1
+	end
 	local y = math.min(room.H - 5, math.max(22, (room.tall or 0) + 4))
 	for i = 1, nx do
 		for j = 1, nz do
@@ -2177,6 +2189,237 @@ local function planTerrain(room: any, rand: any)
 			return nil
 		end
 	end
+	DungeonBuilder.planOutline(room, rand)
+end
+
+-- ── a room's outline: not every room a box ─────────────────────────────────
+-- A hall can have its corners cut (an eight-sided room), its far end drawn in (an apse), rock
+-- pushed out of its walls (a cave: natural places only), or its roof springing from curved
+-- haunches (a vault: built places with a roof). Everything that stands in the floor is terrain
+-- (mark: listed for monsters, spawns keep clear), never across the way through, never in front of
+-- a way in or out; what stands along a wall leaves the cut corners and the rock alone (along).
+-- room.outline = { kind, cut = { nl, nr, fl, fr }, masses = { { side, z, w, p, h } }, haunch }
+local NATURAL = {}
+for _, name in { "Rock", "Slate", "Basalt", "Ground", "Glacier", "Ice", "Sand", "Sandstone", "Mud", "LeafyGrass", "Grass", "Limestone", "Pebble", "CrackedLava", "Salt", "Snow" } do
+	local ok, m = pcall(function()
+		return (M :: any)[name]
+	end)
+	if ok and m then
+		NATURAL[m] = true
+	end
+end
+DungeonBuilder.OUTLINES = { "octagon", "apse", "cave", "vault" }
+local NO_OUTLINE = { ledge = true, alcoves = true, corridor = true, gauntlet = true, islands = true, rules = true, arena = true }
+function DungeonBuilder.planOutline(room: any, rand: any)
+	local S = room.S
+	if room.kind ~= "halls" or room.annex or room.islands or not S or S.sideWalls or NO_OUTLINE[room.shape or ""] then
+		return
+	end
+	if room.event == "corridor" or room.event == "quiet" or room.event == "rules" or room.event == "gauntlet" then
+		return
+	end
+	local W, D, H = room.W, room.D, room.H
+	if W < 90 or D < 90 then
+		return
+	end
+	local natural = NATURAL[S.wall[2]] == true
+	local roll = rand()
+	local kind
+	if natural then
+		kind = if roll < 0.4 then "cave" elseif roll < 0.65 then "octagon" elseif roll < 0.82 then "apse" else nil
+	else
+		kind = if roll < 0.3 then "octagon" elseif roll < 0.5 then "apse" elseif roll < 0.78 then "vault" else nil
+		if kind == "vault" and S.sky then
+			kind = "octagon"
+		end
+	end
+	if not kind then
+		return
+	end
+	local base = math.clamp(math.min(W, D) * 0.2, 18, 36)
+	local cut = { nl = base, nr = base, fl = base, fr = base }
+	if kind == "apse" then
+		local deep = math.clamp(math.min(W * 0.3, D * 0.3), 24, 48)
+		cut = { nl = if rand() < 0.5 then 0 else base * 0.6, nr = 0, fl = deep, fr = deep }
+		cut.nr = cut.nl
+	elseif kind == "vault" then
+		cut = { nl = 0, nr = 0, fl = 0, fr = 0 }
+		if rand() < 0.5 then
+			cut = { nl = base * 0.8, nr = base * 0.8, fl = base * 0.8, fr = base * 0.8 }
+		end
+	end
+	-- (never in front of a way in or out: a cut stops short of every gap in its two walls)
+	local gaps = room.gaps
+	local function gapsOn(side: string): { number }
+		if gaps then
+			return gaps[side] or {}
+		end
+		return if side == "near" or side == "far" then { 0 } else {}
+	end
+	local room1 = room.index == 1
+	local function limit(key: string, endSide: string, wallSide: string, sx: number, atFar: boolean)
+		local c = cut[key]
+		for _, g in gapsOn(endSide) do
+			-- (along the end wall: the gap's distance from this corner)
+			c = math.min(c, W / 2 - sx * g - OW / 2 - 9)
+		end
+		for _, g in gapsOn(wallSide) do
+			local fromCorner = if atFar then D - g else g
+			c = math.min(c, fromCorner - OW / 2 - 9)
+		end
+		-- (and clear of what the room's own plan stands in its floor)
+		local plan = room.plan or {}
+		for _, list in { plan.pillars or {}, plan.covers or {} } do
+			for _, q in list do
+				local edge = (W / 2 - sx * q.x) + (if atFar then D - q.z else q.z)
+				c = math.min(c, edge - 9 * 1.42 - 4)
+			end
+		end
+		cut[key] = if c >= 12 then c else 0
+	end
+	limit("nl", "near", "left", -1, false)
+	limit("nr", "near", "right", 1, false)
+	limit("fl", "far", "left", -1, true)
+	limit("fr", "far", "right", 1, true)
+	local masses = {}
+	if kind == "cave" then
+		-- rock pushed out of both side walls, between the corners
+		for _, sx in { -1, 1 } do
+			local side = if sx < 0 then "left" else "right"
+			local z0 = (if sx < 0 then cut.nl else cut.nr) + 16
+			local z1 = D - (if sx < 0 then cut.fl else cut.fr) - 16
+			local n = math.clamp(math.floor((z1 - z0) / 46), 1, 4)
+			for k = 1, n do
+				local z = z0 + (k - 0.5) * (z1 - z0) / n + rand(-6, 6)
+				local w = rand(14, 24)
+				local pr = rand(7, math.min(16, W * 0.1))
+				local ok = true
+				for _, g in gapsOn(side) do
+					if math.abs(g - z) < w / 2 + OW / 2 + 8 then
+						ok = false
+					end
+				end
+				if room1 and z < 60 then
+					ok = false
+				end
+				local plan = room.plan or {}
+				for _, list in { plan.pillars or {}, plan.covers or {} } do
+					for _, q in list do
+						if (W / 2 - sx * q.x) < pr + 14 and math.abs(q.z - z) < w / 2 + 12 then
+							ok = false
+						end
+					end
+				end
+				if ok then
+					table.insert(masses, { side = side, sx = sx, z = z, w = w, p = pr, h = rand(math.min(22, H * 0.5), H * 0.85), yaw = rand(-0.2, 0.2) })
+				end
+			end
+		end
+	end
+	local any = #masses > 0 or kind == "vault"
+	for _, c in cut do
+		if c > 0 then
+			any = true
+		end
+	end
+	if not any then
+		return
+	end
+	room.outline = { kind = kind, cut = cut, masses = masses, haunch = if kind == "vault" then math.clamp(H * 0.24, 8, 14) else nil, natural = natural }
+end
+-- (along a wall: is this spot taken by the outline? s as Builder:along measures it)
+local function outlineBusy(room: any, side: string, s: number): boolean
+	local o = room.outline
+	if not o then
+		return false
+	end
+	local c = o.cut
+	local W, D = room.W, room.D
+	if side == "left" then
+		if (c.nl > 0 and s < c.nl + 5) or (c.fl > 0 and s > D - c.fl - 5) then
+			return true
+		end
+	elseif side == "right" then
+		if (c.nr > 0 and s < c.nr + 5) or (c.fr > 0 and s > D - c.fr - 5) then
+			return true
+		end
+	elseif side == "near" then
+		if (c.nl > 0 and s < c.nl + 5) or (c.nr > 0 and s > W - c.nr - 5) then
+			return true
+		end
+	else
+		if (c.fl > 0 and s < c.fl + 5) or (c.fr > 0 and s > W - c.fr - 5) then
+			return true
+		end
+	end
+	for _, m in o.masses do
+		if m.side == side and math.abs(s - m.z) < m.w / 2 + 5 then
+			return true
+		end
+	end
+	return false
+end
+DungeonBuilder.outlineBusy = outlineBusy
+
+local function buildOutline(b: any, room: any)
+	local o = room.outline
+	if not o then
+		return
+	end
+	local S = room.S
+	local W, D, H = room.W, room.D, room.H
+	local r = b.rand
+	local stone, smat = trimOf(S)
+	local t = 6
+	-- (its four lamps don't count against the room's own: what it dresses after keeps its lights)
+	local glows = b.glows
+	-- the cut corners: a wall across each, floor to roof (rock, in a cave)
+	for key, c in o.cut do
+		if c > 0 then
+			local sx = if key == "nl" or key == "fl" then -1 else 1
+			local far = key == "fl" or key == "fr"
+			local sz = if far then -1 else 1
+			local zc = if far then D else 0
+			local ax, az = sx * (W / 2 - c), zc
+			local bx, bz = sx * W / 2, zc + sz * c
+			local mx, mz = (ax + bx) / 2, (az + bz) / 2
+			local inv = 1 / math.sqrt(2)
+			local nx, nz = sx * inv, -sz * inv -- (toward the corner)
+			local cx, cz = mx + nx * t / 2, mz + nz * t / 2
+			local yaw = math.atan2(sz, sx)
+			local len = c * math.sqrt(2) + t * 1.4
+			local cf = room:cf(cx, H / 2 - 1, cz) * CFrame.Angles(0, yaw, 0)
+			if o.kind == "cave" then
+				local rock = b:solid(V3(len, H + 2, t + 4), cf * CFrame.Angles(r(-0.04, 0.04), r(-0.06, 0.06), r(-0.03, 0.03)), pale(S.wall[1], 0.03), S.wall[2], { name = "Rock" })
+				mark(room, rock)
+				-- (a glow in the rock: the corner isn't left in the dark)
+				b:glow(room:at(mx - nx * 4, 10, mz - nz * 4), 1.2, S.light, 40, 1.6, BALL, "flame")
+			else
+				mark(room, b:solid(V3(len, H + 2, t), cf, S.wall[1], S.wall[2], { name = "CornerWall", role = false }))
+				-- (a plinth along its foot, in the place's trim, and a light on it)
+				b:deco(V3(len - t, 1.6, 1.2), room:cf(mx - nx * 0.5, 0.8, mz - nz * 0.5) * CFrame.Angles(0, yaw, 0), stone, smat, { name = "Course" })
+				local face = CFrame.new(room:at(mx - nx * 0.2, 0, mz - nz * 0.2)) * CFrame.Angles(0, math.atan2(sx, sz), 0)
+				b:torch(face, S.light, 12, 0.6)
+			end
+		end
+	end
+	-- rock pushed out of the walls
+	for _, m in o.masses do
+		local x = m.sx * (W / 2 - m.p / 2 + 1.5)
+		local cf = room:cf(x, m.h / 2 - 1, m.z) * CFrame.Angles(r(-0.05, 0.05), m.yaw, r(-0.06, 0.06))
+		mark(room, b:solid(V3(m.p + 3, m.h, m.w), cf, pale(S.wall[1], r(0, 0.06)), S.wall[2], { name = "Rock" }))
+	end
+	-- a vaulted roof: curved haunches down both long walls, a course at their foot
+	local a = o.haunch
+	if a then
+		for _, sx in { -1, 1 } do
+			local pos = room:at(sx * (W / 2 - a / 2), H - a / 2, D / 2)
+			local cf = CFrame.fromMatrix(pos, V3(0, 0, sx), V3(0, -1, 0), V3(sx, 0, 0))
+			b:deco(V3(D, a, a), cf, (S.roof or S.wall)[1], (S.roof or S.wall)[2], { wedge = true, name = "Haunch", role = false })
+			b:deco(V3(1, 1.4, D), room:cf(sx * (W / 2 - 0.5), H - a - 0.7, D / 2), stone, smat, { name = "Course" })
+		end
+	end
+	b.glows = glows
 end
 
 local function buildTerrain(b: any, room: any)
@@ -2217,6 +2460,7 @@ local function buildTerrain(b: any, room: any)
 		-- a light on the high ground
 		b:glow(room:at(L.side * (W / 2 - 3), L.h + 13, (L.z0 + L.z1) / 2), 1.4, S.light, 50, 1.8, BALL, "flame")
 	end
+	buildOutline(b, room)
 	local F = plan.fins
 	if F then
 		for _, z in F.at do
@@ -2471,8 +2715,8 @@ local EVENT_BY_RANK = {
 }
 local EVENTS_N = { 1, 1, 2, 3, 4, 5 }
 local SHAPE_BY_RANK = {
-	{ "hall", "gallery", "cavern" },
-	{ "hall", "gallery", "cavern", "pillars" },
+	{ "hall", "gallery", "cavern", "pillars", "ledge" },
+	{ "hall", "gallery", "cavern", "pillars", "ledge", "alcoves" },
 	{ "hall", "gallery", "cavern", "pillars", "ledge", "alcoves" },
 	{ "hall", "gallery", "cavern", "pillars", "ledge", "alcoves" },
 	{ "hall", "gallery", "cavern", "pillars", "ledge", "alcoves" },
