@@ -804,7 +804,7 @@ function OpeningCutscene.play()
 	skip.TextColor3 = Color3.fromRGB(14, 18, 30)
 	skip.Font = Enum.Font.GothamBlack
 	skip.TextSize = 26
-	skip.Text = if keys then "SKIP  [Space]" else "SKIP  >>"
+	skip.Text = if keys then "SKIP (Space)" else "SKIP >>"
 	skip.AutoButtonColor = true
 	skip.ZIndex = 9
 	skip:SetAttribute("UiSound", "close") -- (sound: client/UiSounds clicks every button)
