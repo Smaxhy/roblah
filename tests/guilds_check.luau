@@ -998,6 +998,49 @@ do
 	check(okJson, "the life saves (no functions, no mixed tables)")
 end
 
+-- ══ 6b. founding your own guild ══════════════════════════════════════════
+print("6b. founding a guild of your own, when you choose to")
+do
+	local spec = pack.hunterWorld or {}
+	local function affiliation(life: any): string?
+		local ok, a = pcall(function()
+			return spec.affiliation(sim, life)
+		end)
+		return if ok then a else nil
+	end
+	for _, way in { 1, 2 } do
+		local life = hunter(7700 + way, 2, nil, nil)
+		life.flags.sg_career_arc = true -- (another story going: it used to block the card for good)
+		local rep, err = sim:doActivity(life, "bl_found_guild")
+		local guard = 0
+		while rep and not life.pending and #life.queue > 0 and guard < 4 do
+			guard += 1
+			sim:advance(life)
+		end
+		check(rep ~= nil and life.pending == "sg_guild_found", string.format("DO, Found a guild: the form is in front of you (%s, %s)", tostring(err), tostring(life.pending)))
+		if life.pending == "sg_guild_found" then
+			sim:choose(life, way, nil)
+			check(life.flags.sgg_on and life.flags.sgg_own and affiliation(life) == "own", string.format("%s: the guild is yours (%s)", if way == 1 then "with your own savings" else "with an investor's money", tostring(affiliation(life))))
+		end
+		local again = sim:doActivity(life, "bl_found_guild")
+		check(again == nil, "and you can't found a second one")
+	end
+	-- "Not yet" doesn't close the door
+	local life = hunter(7710, 1, nil, nil)
+	sim:doActivity(life, "bl_found_guild")
+	local guard = 0
+	while not life.pending and #life.queue > 0 and guard < 4 do
+		guard += 1
+		sim:advance(life)
+	end
+	if life.pending == "sg_guild_found" then
+		sim:choose(life, 3, nil)
+	end
+	life.actionsLeft = 4
+	local back = sim:doActivity(life, "bl_found_guild")
+	check(back ~= nil and not life.flags.sgg_on, "Not yet: the form waits, and DO can bring it back")
+end
+
 -- ══ 7. lives ═══════════════════════════════════════════════════════════════
 print(string.format("7. %d headless lives through the menus and cards", N))
 do

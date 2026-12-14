@@ -56,9 +56,34 @@ return {
 			{
 				label = "Take an investor's money",
 				hint = "A crystal-trading firm will pay for everything. They'd like a say.",
-				result = { money = 10, setFlags = { "sg_career_arc", "sgg_on", "sgg_investor" }, schedule = { event = "sg_guild_02", inYears = 1 }, codex = { "lore_rights" }, log = "The firm paid the fee, the rent and a year of salaries. Their man sits in on your meetings and takes notes." },
+				-- (the guild is still yours: the firm owns a share, not the name)
+				result = { money = 10, setFlags = { "sg_career_arc", "sgg_on", "sgg_own", "sgg_investor" }, schedule = { event = "sg_guild_02", inYears = 1 }, codex = { "lore_rights" }, log = "The firm paid the fee, the rent and a year of salaries. Their man sits in on your meetings and takes notes." },
 			},
-			{ label = "Not yet", result = { log = "You put the form in a drawer. It's still there." } },
+			{ label = "Not yet", result = { log = "You put the form in a drawer. It's still there. (DO, then Guild: found it any time.)" } },
+		},
+	},
+	-- FOUNDING ONE WHEN YOU CHOOSE (the DO tab's "Found a guild", Activities.luau bl_found_guild):
+	-- the same form, never by chance, as often as you put it off
+	{
+		id = "sg_guild_found",
+		title = "A Guild of Your Own",
+		text = "The Association's clerk hands you the form: a name, a master, three licensed members and a fee. The fee is the easy part. The hard part is everything after.",
+		weight = 0,
+		-- (not while on another guild's payroll: that guild's strike list is yours)
+		when = { minAge = 20, flags = { "licensed" }, notFlags = { "sgg_on", "world_rewritten" }, career = { "none", "collection_crew", "freelance_hunter", "assoc_surveillance", "assoc_staff", "police", "paramedic", "office", "construction", "reporter", "researcher", "shop" } },
+		choices = {
+			{
+				label = "Found it with your own savings",
+				hint = "50 {currency}. Nobody owns a piece of you.",
+				requires = { min = { money = 50 } },
+				result = { money = -50, setFlags = { "sg_career_arc", "sgg_on", "sgg_own" }, schedule = { event = "sg_guild_02", inYears = 1 }, codex = { "lore_rights" }, log = "You registered the {last} Guild in a rented room above a phone shop. Three members, one desk, and a sign you painted yourself." },
+			},
+			{
+				label = "Take an investor's money",
+				hint = "A crystal-trading firm pays for it all. They'd like a say.",
+				result = { money = 10, setFlags = { "sg_career_arc", "sgg_on", "sgg_own", "sgg_investor" }, schedule = { event = "sg_guild_02", inYears = 1 }, codex = { "lore_rights" }, log = "The firm paid the fee, the rent and a year of salaries. Their man sits in on your meetings and takes notes." },
+			},
+			{ label = "Not yet", result = { log = "You fold the form and keep it. The desk will be there." } },
 		},
 	},
 	beat({

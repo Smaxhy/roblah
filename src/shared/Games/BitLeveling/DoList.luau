@@ -59,6 +59,7 @@ DoList.keep = {
 	bl_roster_up = "hunter",
 	bl_guild_raid = "hunter",
 	bl_guild_raid_up = "hunter",
+	bl_found_guild = "hunter",
 	bl_licence = "hunter",
 	bl_licence_up = "hunter",
 	bl_practice_E = "hunter",
