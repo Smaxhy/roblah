@@ -79,6 +79,23 @@ function Install.install(game: any, bundled: Instance, opts: any?): any
 			ws.StreamingTargetRadius = Install.STREAM_TARGET
 		end
 	end)
+	-- the light: a place made long ago has Roblox's oldest lighting (Voxel or Compatibility: no
+	-- sun shadows, a flat grey ambient: "it looks like an old Roblox game"). Only Studio and
+	-- plugins can change Technology; a place on ShadowMap or Future already is left as it is
+	pcall(function()
+		local L = game:GetService("Lighting")
+		local tech = (L :: any).Technology
+		if tech == Enum.Technology.Voxel or tech == Enum.Technology.Compatibility or tech == Enum.Technology.Legacy then
+			(L :: any).Technology = Enum.Technology.ShadowMap
+		end
+		L.GlobalShadows = true
+		if L.EnvironmentDiffuseScale < 0.5 then
+			L.EnvironmentDiffuseScale = 1
+		end
+		if L.EnvironmentSpecularScale < 0.5 then
+			L.EnvironmentSpecularScale = 1
+		end
+	end)
 	-- an edit-mode copy of LifeSim left by a preview would shadow the real one on Play
 	local rs = game:GetService("ReplicatedStorage")
 	local stale = rs:FindFirstChild("LifeSim")
