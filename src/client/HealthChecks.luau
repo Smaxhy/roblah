@@ -7,6 +7,7 @@
 	  faces        a Hunter built here (Hunter/R6Rig): its face drawn on its round head
 	  icons        every icon (UI/Emblem) drawn once
 	  alerts       the alerts' module and its layer (UI/Alerts)
+	  lighting     the place's Lighting.Technology (Voxel or Compatibility is the old flat look)
 	  kit/mesh     what the Mesh API made of the kit (Hunter/KitFromData: built, building, or
 	               why not: EditableMesh not allowed, out of memory...)
 	  models: ...  each group of 3D models (characters, weapons, monsters, bosses, city) as this
@@ -122,6 +123,20 @@ function HealthChecks.run(Health: any, ctx: any)
 	while os.clock() - t0 < HealthChecks.WAIT and not (started("app") and started("city walk") and started("skills")) do
 		task.wait(1)
 	end
+	-- the light: Roblox's oldest (Voxel, Compatibility) has no sun shadows and looks flat ("an
+	-- old Roblox game"); only Studio (or the plugin's Install) can change Technology
+	check(Health, "lighting", function()
+		local L = game:GetService("Lighting")
+		local okT, tech = pcall(function()
+			return (L :: any).Technology
+		end)
+		local name = if okT and tech then tech.Name else "?"
+		local shadows = L.GlobalShadows
+		if name == "Voxel" or name == "Compatibility" or name == "Legacy" then
+			return false, string.format("%s lighting (old, flat): in Studio, Lighting > Technology > ShadowMap or Future, then save (or the plugin's Install / Update game)", name)
+		end
+		return true, string.format("%s, shadows %s", name, if shadows then "on" else "off")
+	end)
 	check(Health, "kit/mesh", function()
 		local mod = hunter and hunter:FindFirstChild("KitFromData")
 		if not mod then

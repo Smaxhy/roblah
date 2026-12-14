@@ -215,6 +215,13 @@ function LightGuard.start()
 		return
 	end
 	started = true
+	-- (sun shadows: a place made with them off looks flat; the place file turns them on, this
+	-- covers one that doesn't)
+	pcall(function()
+		if not Lighting.GlobalShadows then
+			Lighting.GlobalShadows = true
+		end
+	end)
 	for _, e in Lighting:GetChildren() do
 		watch(e)
 	end
