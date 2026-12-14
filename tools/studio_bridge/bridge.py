@@ -44,6 +44,10 @@ DATA = {
     "kit": os.path.join(ROOT, "tools", "blender", "out", "kit_mesh.json"),
     "world": os.path.join(ROOT, "tools", "blender", "out", "world_mesh.json"),
 }
+# (in the game-files zip the meshes and textures sit in their own folders next to tools/)
+if not os.path.isfile(DATA["kit"]) and os.path.isdir(os.path.join(ROOT, "3_BlenderMeshes")):
+    DATA = {k: os.path.join(ROOT, "3_BlenderMeshes", k + "_mesh.json") for k in DATA}
+    VFX_DIR = os.path.join(ROOT, "4_EffectTextures")
 
 
 def png_rgba(path):
