@@ -14,7 +14,8 @@
 		                                 `wearable` (grade, kind, class, worth), so this module
 		                                 needs nothing else
 
-	local items = Items.bind(Weapons, Forge, gearDefs)   (gearDefs: the pack's gear, for names)
+	local items = Items.bind(Weapons, Forge, gearDefs, Bag?)   (gearDefs: the pack's gear, for
+	                                names; Bag: Engine/Bag, the stash's and wardrobe's room)
 		items.fromRequest(raw)          -> item | nil, why   (what a client asked to sell)
 		items.valid(item)               a well-formed item (read back from a store)
 		items.code(item), items.fromCode(code, qty)          the short form the index keeps
@@ -62,7 +63,7 @@ Items.MAX_CRYSTALS = 9999
 Items.MAX_CORES = 99
 Items.DEPOSIT = 0.01 -- of the item's worth, a 12 hours listed (1% for 12h, 2% for 24h, 4% for 48h)
 
-function Items.bind(Weapons: any, Forge: any, gearDefs: any)
+function Items.bind(Weapons: any, Forge: any, gearDefs: any, Bag: any?)
 	local lib = {}
 	local GRADES = Weapons.GRADES
 	local CRYSTAL, CORE = materialWorth(Forge)
@@ -78,7 +79,13 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any)
 		local def = rawget(gearDefs, id) or gearDefs[id]
 		return if type(def) == "table" and type(def.wearable) == "table" then def else nil
 	end
-	local WARDROBE_MAX = 60 -- Hunter/Wearables.WARDROBE_MAX
+	-- the room in the stash and the wardrobe (Engine/Bag: a bigger bag and a home add to it)
+	local function stashCap(life: any): number
+		return if Bag and Bag.cap then Bag.cap(life) else 40
+	end
+	local function wardrobeCap(life: any): number
+		return if Bag and Bag.wearCap then Bag.wearCap(life) else 60
+	end
 
 	local function int(n: any): number?
 		n = tonumber(n)
@@ -372,7 +379,6 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any)
 	end
 
 	-- ── the life's side ─────────────────────────────────────────────────────
-	local STASH_MAX = 30
 	local function weaponAt(life: any, gearId: string): (string?, number?)
 		if life.gear and life.gear.weapon == gearId then
 			return "hand", nil
@@ -486,11 +492,11 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any)
 			if (life.gear == nil or life.gear.weapon == nil) and gearDefs[item.g] then
 				return true, nil
 			end
-			if #(life.stash or {}) >= STASH_MAX then
+			if #(life.stash or {}) >= stashCap(life) then
 				return false, "your stash is full"
 			end
 		elseif item.k == "a" then
-			if type(life.wardrobe) == "table" and #life.wardrobe >= WARDROBE_MAX then
+			if type(life.wardrobe) == "table" and #life.wardrobe >= wardrobeCap(life) then
 				return false, "your wardrobe is full"
 			end
 		end
@@ -503,7 +509,7 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any)
 			if type(life.wardrobe) ~= "table" then
 				life.wardrobe = {}
 			end
-			if #life.wardrobe >= WARDROBE_MAX then
+			if #life.wardrobe >= wardrobeCap(life) then
 				return false
 			end
 			table.insert(life.wardrobe, item.g)
@@ -519,7 +525,7 @@ function Items.bind(Weapons: any, Forge: any, gearDefs: any)
 				return true
 			end
 			life.stash = life.stash or {}
-			if #life.stash >= STASH_MAX then
+			if #life.stash >= stashCap(life) then
 				return false
 			end
 			table.insert(life.stash, item.g)

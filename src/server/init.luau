@@ -1325,6 +1325,13 @@ function Server.start()
 		end)
 	end
 
+	-- a bigger bag (Engine/Bag): more room in the stash and the wardrobe
+	function handlers.upgradeBag(player, session)
+		return lifeAction(player, session, function(life)
+			return sim:upgradeBag(life)
+		end)
+	end
+
 	function handlers.dropGear(player, session, payload)
 		if type(payload) ~= "table" or type(payload.slot) ~= "string" then
 			return { ok = false, error = "Bad request." }

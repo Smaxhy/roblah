@@ -2107,6 +2107,17 @@ function App.start()
 		end
 	end
 
+	-- a bigger bag (Engine/Bag): more room in the stash and the wardrobe
+	function actions.upgradeBag(after)
+		local res = call("upgradeBag", {})
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+
 	function actions.dropGear(slot: string, after)
 		local res = call("dropGear", { slot = slot })
 		if res then

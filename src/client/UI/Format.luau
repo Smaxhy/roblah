@@ -27,6 +27,26 @@ function Format.number(n: number): string
 	return (if negative then "-" else "") .. out
 end
 
+-- money in words, the same as the server says it (Engine/Money): "12 million won", and past a
+-- thousand million, "1.25 billion won". money(n, info) takes the pack's own unit; moneyShort
+-- is a tight tag for a button ("12M", "1.25B").
+local okMoney, Money = pcall(function()
+	return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money")) :: any
+end)
+function Format.money(n: number?, info: any?): string
+	local unit = info and info.meta and info.meta.currency
+	if okMoney and Money then
+		return Money.say(tonumber(n) or 0, unit)
+	end
+	return Format.number(tonumber(n) or 0) .. " " .. (unit or "million won")
+end
+function Format.moneyShort(n: number?): string
+	if okMoney and Money then
+		return Money.short(tonumber(n) or 0)
+	end
+	return Format.number(tonumber(n) or 0)
+end
+
 function Format.signed(n: number): string
 	return (if n > 0 then "+" else "") .. Format.number(n)
 end

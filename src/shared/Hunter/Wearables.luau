@@ -85,7 +85,17 @@ Wearables.WORTH = { 2, 8, 30, 120, 520, 2600 }
 Wearables.RARITY_WORTH = { common = 1, uncommon = 1.6, rare = 2.6, epic = 4.5, legendary = 8 }
 Wearables.SHOP_MARKUP = 1.6
 Wearables.SELL_BACK = 0.35
-Wearables.WARDROBE_MAX = 60
+Wearables.WARDROBE_MAX = 60 -- (the base: a bigger bag and a home's storage add to it, Engine/Bag)
+local okBag, Bag = pcall(function()
+	return require((script.Parent.Parent :: any):WaitForChild("Engine", 5):WaitForChild("Bag", 5)) :: any
+end)
+-- how many wearables this life's wardrobe holds
+function Wearables.cap(life: any): number
+	if okBag and Bag and Bag.wearCap then
+		return Bag.wearCap(life)
+	end
+	return Wearables.WARDROBE_MAX
+end
 Wearables.SHOP_SIZE = 10
 -- the drop odds (shown in game)
 Wearables.ODDS = {
@@ -1195,7 +1205,7 @@ function hooks.give(sim: any, life: any, id: string, extra: { any }?, how: strin
 		return true
 	end
 	local wr = wardrobe(life)
-	if #wr >= Wearables.WARDROBE_MAX then
+	if #wr >= Wearables.cap(life) then
 		local pay = Wearables.sellValue(id)
 		life.money += pay
 		if extra then
@@ -1244,7 +1254,7 @@ function hooks.remove(sim: any, life: any, slot: string): (boolean, string?)
 		return false, "Nothing worn there."
 	end
 	local wr = wardrobe(life)
-	if #wr >= Wearables.WARDROBE_MAX then
+	if #wr >= Wearables.cap(life) then
 		return false, "Your wardrobe is full."
 	end
 	life.gear[slot] = nil
@@ -1306,7 +1316,7 @@ function hooks.buy(sim: any, life: any, id: string): (boolean, string?)
 	if (life.money or 0) < price then
 		return false, "Needs " .. price .. " million won"
 	end
-	if #wardrobe(life) >= Wearables.WARDROBE_MAX then
+	if #wardrobe(life) >= Wearables.cap(life) then
 		return false, "Your wardrobe is full."
 	end
 	life.money -= price
@@ -1718,7 +1728,7 @@ function hooks.view(sim: any, life: any): any
 	return {
 		slots = slots,
 		wardrobe = wr,
-		wardrobeMax = Wearables.WARDROBE_MAX,
+		wardrobeMax = Wearables.cap(life),
 		sets = setRows,
 		synergies = syn,
 		shop = shop,

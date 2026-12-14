@@ -2886,7 +2886,7 @@ function HunterLive.start(opts: any?)
 		for _, it in res.carried or {} do
 			row(string.format("%s: %s", SLOT_WORD[it.slot] or tostring(it.slot), tostring(it.name)), RARITY_COL[it.rarity] or C.text)
 		end
-		row(string.format("STASH  (%d)", #(res.stash or {})), C.accentHi, 14, F.display)
+		row(if res.stashCap then string.format("STASH  (%d / %d)", #(res.stash or {}), tonumber(res.stashCap) or 0) else string.format("STASH  (%d)", #(res.stash or {})), C.accentHi, 14, F.display)
 		if #(res.stash or {}) == 0 then
 			row("Empty. What you swap out goes here.", C.sub, 14)
 		end
@@ -2895,7 +2895,7 @@ function HunterLive.start(opts: any?)
 		end
 		row("MATERIALS", C.accentHi, 14, F.display)
 		row(string.format("Crystals: %d    Monster cores: %d", tonumber(res.crystals) or 0, tonumber(res.cores) or 0), C.text)
-		row(string.format("Money: %s million won", tostring(res.money or 0)), C.good)
+		row("Money: " .. (if type(res.moneyText) == "string" then res.moneyText else tostring(res.money or 0) .. " million won"), C.good)
 		if res.inGate then
 			row(string.format("Potions left: %d (X drinks one)", tonumber(res.potions) or 0), C.good)
 		end

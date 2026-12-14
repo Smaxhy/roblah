@@ -334,7 +334,34 @@ function Arsenal.gear(ctx, content, refresh, layer)
 
 	-- the stash
 	local stash = life.stash or {}
-	heading(content, string.format("Stash  ·  %d", #stash), nextOrder())
+	local bag = life.bag
+	heading(content, if bag then string.format("Stash  ·  %d / %d", #stash, bag.cap) else string.format("Stash  ·  %d", #stash), nextOrder())
+	-- (Engine/Bag) the bag: how much the stash holds, and a bigger one
+	if bag and ctx.actions.upgradeBag then
+		local row = new("Frame", { Name = "BagRow", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 44), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		local note = bag.name .. ": room for " .. bag.cap .. "." .. (if (bag.home or 0) > 0 then " Your home adds " .. bag.home .. "." else "")
+		if bag.nextCost then
+			note ..= " A " .. bag.nextName .. " holds " .. bag.nextCap .. "."
+		end
+		Kit.text({ Text = note, FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, Size = UDim2.new(1, -170, 0, 44), TextYAlignment = Enum.TextYAlignment.Center, ZIndex = 2, Parent = row })
+		if bag.nextCost then
+			local up = Kit.button({
+				name = "BiggerBag",
+				text = "Bigger bag · " .. Format.moneyShort(bag.nextCost),
+				style = "secondary",
+				size = UDim2.new(0, 160, 0, 40),
+				position = UDim2.new(1, 0, 0.5, 0),
+				anchor = Vector2.new(1, 0.5),
+				textSize = 13,
+				zIndex = 2,
+				enabled = (life.money or 0) >= bag.nextCost,
+				onClick = function()
+					ctx.actions.upgradeBag(refresh)
+				end,
+			})
+			up.Parent = row
+		end
+	end
 	if #stash == 0 then
 		Kit.text({ Text = "What you replace comes here instead of the bin. Take it back out whenever you like, or sell it to a " .. (if Theme.isHunter() then "shop." else "Workshop."), FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
 	else

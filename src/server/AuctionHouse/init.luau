@@ -175,7 +175,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 	local HW = S.Engine.HunterWorld
 	local Weapons = HW.weapons()
 	local Forge = HW.forge and HW.forge()
-	local items = Items.bind(Weapons, Forge, Content.gear)
+	local items = Items.bind(Weapons, Forge, Content.gear, S.Engine and S.Engine.Bag)
 	local Money = S.Engine.Money or { say = function(x: number): string
 		return tostring(x) .. " million won"
 	end }

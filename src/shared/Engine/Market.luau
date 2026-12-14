@@ -245,7 +245,8 @@ function Market.moveIn(self: any, life: any, id: string, extra: { any })
 	if life.home and life.home.id ~= id then
 		Market.sellHome(self, life, extra)
 	end
-	life.home = { id = id, since = life.age }
+	-- (room: the home's storage, more room in the stash and the wardrobe: Engine/Bag)
+	life.home = { id = id, since = life.age, room = if (def.storage or 0) > 0 then def.storage else nil }
 	life.flags.owns_home = true
 	table.insert(extra, { kind = "system", tone = "good", text = "Home now: " .. def.name .. "." })
 	self:highlight(life, "Moved into " .. def.name .. ".")

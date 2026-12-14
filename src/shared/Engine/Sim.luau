@@ -44,6 +44,8 @@ local Battle: any = require(script.Parent.Battle) :: any
 local Party: any = require(script.Parent.Party) :: any
 
 local HunterWorld = require(script.Parent.HunterWorld)
+local Bag = require(script.Parent.Bag)
+local Money = require(script.Parent.Money)
 
 local Sim = {}
 Sim.__index = Sim
@@ -57,7 +59,7 @@ local LIFE_VERSION = 2
 Sim.LIFE_VERSION = LIFE_VERSION
 
 local NEWS_LIMIT = 12
-local STASH_MAX = 30
+-- (the stash's room: Engine/Bag.cap, bigger with a bigger bag and a home's storage)
 
 local function newReport()
 	return { entries = {}, clash = nil, died = false, outbox = {} }
@@ -1595,7 +1597,7 @@ function Sim:giveGear(life, id: string, extra)
 	if at then
 		table.remove(life.stash, at)
 	end
-	if old and self.pack.gear[old] and #life.stash < STASH_MAX and not table.find(life.stash, old) then
+	if old and self.pack.gear[old] and #life.stash < Bag.cap(life) and not table.find(life.stash, old) then
 		table.insert(life.stash, old)
 		table.insert(extra, { kind = "system", tone = "good", text = "You now carry " .. aOrAn(def.name) .. ". Your " .. self.pack.gear[old].name .. " goes in your stash." })
 	elseif old and self.pack.gear[old] then
@@ -1648,8 +1650,10 @@ function Sim:buyGear(life, id: string)
 	if not life.alive then
 		return nil, "This life is over."
 	end
-	if life.pending then
-		return nil, "Decide first."
+	-- (a card waiting doesn't stop a purchase: the walked city keeps one waiting most of the time.
+	-- A run's minigame does.)
+	if life.run then
+		return nil, "Not now."
 	end
 	if (life.gear and life.gear[def.slot] == id) or (life.stash and table.find(life.stash, id)) then
 		return nil, "You already have one."
@@ -1745,6 +1749,28 @@ function Sim:sellGear(life, id: string)
 	life.money += pay
 	local report = newReport()
 	self:push(life, report, { kind = "log", text = "You sold your " .. def.name .. " to a workshop that didn't ask where it came from.", deltas = { money = pay } })
+	return report
+end
+
+-- a bigger bag: more room in the stash and the wardrobe (Engine/Bag)
+function Sim:upgradeBag(life)
+	if not life.alive then
+		return nil, "This life is over."
+	end
+	if life.run then
+		return nil, "Not now."
+	end
+	local before = Bag.name(life)
+	local cost = Bag.nextCost(life)
+	local ok, why = Bag.upgrade(life)
+	if not ok then
+		if why == "Not enough money." and cost then
+			return nil, "Needs " .. Money.say(cost, self.pack.meta.currency) .. "."
+		end
+		return nil, why
+	end
+	local report = newReport()
+	self:push(life, report, { kind = "log", text = string.format("You traded your %s for a %s. Your stash now holds %d.", before, Bag.name(life), Bag.cap(life)), deltas = { money = -(cost :: number) } })
 	return report
 end
 

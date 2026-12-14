@@ -31,6 +31,7 @@ local Root = script.Parent.Parent.Parent
 local Engine = Root:WaitForChild("Engine")
 local HW = require(Engine:WaitForChild("HunterWorld"))
 local Effects = require(Engine:WaitForChild("Effects"))
+local Bag = require(Engine:WaitForChild("Bag"))
 local Guilds = require(script.Parent:WaitForChild("Guilds"))
 local hunterFolder = Root:FindFirstChild("Hunter")
 local Weapons = if hunterFolder and hunterFolder:FindFirstChild("Weapons") then require(hunterFolder:FindFirstChild("Weapons") :: any) else nil
@@ -564,7 +565,7 @@ local function giveWeapon(sim: any, life: any, base: string, st: number, extra: 
 	local cb, cs, csh = Weapons.parse(life.gear and life.gear.weapon)
 	local held = if cb then Weapons.power(cb, cs, csh) else 0
 	life.stash = life.stash or {}
-	if power > held or #life.stash >= 30 then
+	if power > held or #life.stash >= Bag.cap(life) then
 		sim:giveGear(life, id, extra)
 	elseif not table.find(life.stash, id) then
 		table.insert(life.stash, id)

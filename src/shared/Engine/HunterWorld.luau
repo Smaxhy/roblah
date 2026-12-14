@@ -43,6 +43,7 @@
 
 local Rng = require(script.Parent.Rng)
 local Conditions = require(script.Parent.Conditions)
+local Bag = require(script.Parent.Bag)
 
 local HW = {}
 
@@ -1691,7 +1692,7 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		sim:giveGear(life, id, extra)
 	else
 		life.stash = life.stash or {}
-		if #life.stash < 30 and not table.find(life.stash, id) then
+		if #life.stash < Bag.cap(life) and not table.find(life.stash, id) then
 			table.insert(life.stash, id)
 			table.insert(extra, { kind = "system", text = "It's not better than what you carry. It goes in your stash (sell it in the market)." })
 		else

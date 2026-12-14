@@ -1617,7 +1617,8 @@ join(MA, 301)
 Sched.run()
 check(owns(301, GEARS[201]) and owns(301, GEARS[202]) and lifeOf(301).money == 177 and dataOf(301).marketEscrow == nil and (dataOf(301).marketWallet or 0) == 0, "the old escrow's weapons are back in the life and the wallet is paid in")
 local full = newLifeData(0, { GEARS[210] })
-for k = 1, 30 do
+-- (a full stash: Engine/Bag's room for a new life, 40)
+for k = 1, 40 do
 	table.insert(full.life.stash, GEARS[220 + k])
 end
 full.marketEscrow = { GEARS[215] }

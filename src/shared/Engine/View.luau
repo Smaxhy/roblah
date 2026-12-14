@@ -9,6 +9,7 @@ local Renown = require(script.Parent.Renown)
 local Avatar = require(script.Parent.Avatar)
 local Expedition = require(script.Parent.Expedition)
 local Jobs = require(script.Parent.Jobs)
+local Bag = require(script.Parent.Bag)
 -- (v0.19) the party (pack.party): nil everywhere for a pack without one
 local Party: any = require(script.Parent.Party) :: any
 
@@ -179,8 +180,9 @@ function View.view(self: any, life: any): any
 			if ok and life.money < price then
 				ok, why = false, "Needs " .. price .. " " .. pack.meta.currency
 			end
-			if ok and (not life.alive or life.pending) then
-				ok, why = false, if life.pending then "Decide first" else "This life is over"
+			-- (a card waiting doesn't close the shop: the walked city keeps one waiting most of the time)
+			if ok and (not life.alive or life.run) then
+				ok, why = false, if life.run then "Not now" else "This life is over"
 			end
 			table.insert(v.shop, {
 				id = id,
@@ -480,6 +482,7 @@ function View.view(self: any, life: any): any
 	v.feats = self:featsView(life)
 	v.phase = self:phaseView(life)
 	v.stash = self:stashView(life)
+	v.bag = Bag.view(life)
 	v.sets = {}
 	for _, s in self:activeSets(life) do
 		table.insert(v.sets, { id = s.id, name = s.name, pieces = s.pieces, desc = s.bonus.desc })

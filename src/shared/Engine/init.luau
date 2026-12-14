@@ -25,4 +25,6 @@ return {
 	Carry = require(script.Carry),
 	-- money in words, the same everywhere: "12 million won", "1.25 billion won"
 	Money = require(script.Money),
+	-- how much a life keeps that it isn't carrying, and the bigger bags
+	Bag = require(script.Bag),
 }

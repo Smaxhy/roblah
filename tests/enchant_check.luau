@@ -810,8 +810,12 @@ if okInstall and serverLog.onServer then
 		check(res and res.ok and res.gear == "w_frostbite_saber_2+ruin1" and life.gear.weapon == res.gear and life.money == m0 - cost.money and res.forge and #res.forge.weapons == 1, "fgEnchant: the server takes the cost and the weapon in hand is enchanted", res and res.error)
 		local bad = S.handlers.fgRaise(serverPlayer, session, { gear = "w_frostbite_saber_2+ruin1", enchant = "keen" })
 		check(bad and bad.ok == false and type(bad.error) == "string" and life.gear.weapon == "w_frostbite_saber_2+ruin1", "a step that makes no sense is refused, and nothing changes")
+		-- (a card waiting in the life, as in the walked city or a home, doesn't stop the Forge)
+		life.pending = { id = "bl_waiting", title = "A card", choices = {} }
 		local forged = S.handlers.fgForge(serverPlayer, session, { gear = "w_frostbite_saber_2+ruin1" })
-		check(forged and forged.ok and life.gear.weapon == "w_frostbite_saber_3+ruin1", "fgForge: ★★ to ★★★, the enchant kept", forged and forged.error)
+		check(forged and forged.ok and life.gear.weapon == "w_frostbite_saber_3+ruin1", "fgForge: ★★ to ★★★, the enchant kept, with a card waiting", forged and forged.error)
+		check(life.pending ~= nil and life.pending.id == "bl_waiting", "the waiting card is still there after a forge")
+		life.pending = nil
 		local n = #pushed
 		S.HunterForge.openFor(serverPlayer)
 		check(#pushed == n + 1 and pushed[#pushed].payload.openForge == true and pushed[#pushed].payload.forge ~= nil, "openFor tells the player's screen to open the Forge")

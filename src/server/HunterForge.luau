@@ -65,7 +65,9 @@ function HunterForge.install(S)
 		if not life then
 			return { ok = false, error = "You need a living life to use the Forge." }
 		end
-		if life.pending or life.run then
+		-- (a card waiting in the life doesn't stop it: the walked city keeps one waiting most of the
+		-- time, and a star on a sword changes no choice on the table. A run's minigame does.)
+		if life.run then
 			return { ok = false, error = "Not now: finish what's in front of you first.", forge = Forge.view(life) }
 		end
 		local before = life.money
