@@ -1045,6 +1045,54 @@ do
 			check(fellGui ~= nil and fellGui.DisplayOrder > 46 and string.sub(fellGui.Name, 1, 7) ~= "LifeSim", "YOU FELL sits over the walk HUD and the alerts (walking doesn't hide it)")
 			flush()
 			check(playerGui:FindFirstChild("HunterFell") == nil, "and it goes by itself, for the life's own end")
+			-- the BAG: B (or the dock's BAG) opens what you carry and own, from the server's hwBag
+			local reqInvoke = request.InvokeServer
+			request.InvokeServer = function(self, action, payload)
+				if action == "hwBag" then
+					return { ok = true, carried = { { slot = "weapon", name = "Frostbite Saber", rarity = "rare" } }, stash = { { name = "Iron Dagger", rarity = "common" } }, money = 12, crystals = 40, cores = 2, inGate = false, rank = 4 }
+				end
+				return reqInvoke(self, action, payload)
+			end
+			local okBag, errBag = pcall(function()
+				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
+			end)
+			local bagGui = playerGui:FindFirstChild("Bag", true)
+			local bagText = ""
+			for _, d in (bagGui and bagGui:GetDescendants()) or {} do
+				if d:IsA("TextLabel") then
+					bagText ..= d.Text .. "|"
+				end
+			end
+			check(okBag and bagGui ~= nil and bagGui.Visible and string.find(bagText, "Frostbite Saber", 1, true) ~= nil and string.find(bagText, "Iron Dagger", 1, true) ~= nil and string.find(bagText, "Crystals: 40", 1, true) ~= nil, "B opens the BAG: the weapon in hand, the stash, crystals and money", errBag or bagText)
+			local dockBag = false
+			for _, d in playerGui:GetDescendants() do
+				if d:IsA("TextButton") and d.Text == "BAG" then
+					dockBag = true
+				end
+			end
+			check(dockBag, "the walk's dock has a BAG button (phones have no B key)")
+			pcall(function()
+				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
+			end)
+			check(bagGui ~= nil and not bagGui.Visible, "B again closes it")
+			request.InvokeServer = reqInvoke
+			-- a refusal from the server is said on screen (a move, a blow, a potion)
+			table.clear(said)
+			Alerts.push = function(text, opts)
+				table.insert(said, { text = text, opts = opts })
+				return nil
+			end
+			pcall(function()
+				captured.client({ denied = { key = "potion", text = "Potions are for Gates: you get them as you go in." } })
+			end)
+			local saidDenied = false
+			for _, a in said do
+				if string.find(tostring(a.text), "Potions are for Gates", 1, true) then
+					saidDenied = true
+				end
+			end
+			check(saidDenied, "a refused potion, move or blow says why on screen")
+			Alerts.push = push0
 		end
 		local bar = playerGui:FindFirstChild("SkillBar", true)
 		local slotsFound = 0
@@ -2633,6 +2681,48 @@ do
 					step(40)
 				end
 				S.lifeResponse = lr0
+			end)()
+			-- 8. SAID, NOT SWALLOWED: a blow from someone who never awakened, a potion out in the
+			-- street, an empty slot all say why; and the BAG lists what the life carries and owns
+			;(function()
+				local function saidSince(n0: number, key: string): any
+					for k = n0 + 1, #serverLog.one do
+						local d = serverLog.one[k]
+						if type(d) == "table" and type(d.denied) == "table" and string.find(tostring(d.denied.key), key, 1, true) then
+							return d.denied
+						end
+					end
+					return nil
+				end
+				local kid = sim:newLife({ seed = 5070, difficulty = "normal" })
+				kid.age, kid.year = 15, 8
+				kid.pending, kid.queue, kid.scheduled = nil, {}, {}
+				session.profile.Data.life = kid
+				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
+				fakeNow += 20
+				local n0 = #serverLog.one
+				pcall(serverLog.onServer, serverPlayer, "attack")
+				local civ = saidSince(n0, "civilian")
+				check(civ ~= nil and string.find(civ.text, "awakened", 1, true) ~= nil, "a blow from someone who never awakened says why nothing happens", civ and civ.text)
+				n0 = #serverLog.one
+				pcall(serverLog.onServer, serverPlayer, "potion")
+				local pot = saidSince(n0, "potion")
+				check(pot ~= nil and string.find(pot.text, "Gate", 1, true) ~= nil, "a potion in the street says potions are for Gates", pot and pot.text)
+				pcall(S.handlers.hwWalk, serverPlayer, session, { on = false })
+				local me = grown(5071, "hunter_c")
+				me.gear = me.gear or {}
+				me.gear.weapon = "w_warlord_blade_2"
+				me.stash = { "w_galestring_1" }
+				session.profile.Data.life = me
+				local okBag, bag = pcall(S.handlers.hwBag, serverPlayer, session)
+				local names = ""
+				for _, it in (okBag and type(bag) == "table" and bag.carried) or {} do
+					names ..= tostring(it.name) .. "|"
+				end
+				for _, it in (okBag and type(bag) == "table" and bag.stash) or {} do
+					names ..= tostring(it.name) .. "|"
+				end
+				check(okBag and type(bag) == "table" and bag.ok and #bag.carried >= 1 and #bag.stash == 1 and type(bag.crystals) == "number" and not string.find(names, "w_", 1, true), "the BAG lists the weapon in hand and the stash by name, with the Forge's crystals (" .. names .. ")", if okBag then nil else bag)
 			end)()
 			S.sessions[rival] = nil
 			table.remove(otherPlayers, table.find(otherPlayers, rival))

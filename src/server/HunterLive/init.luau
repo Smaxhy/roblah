@@ -602,6 +602,7 @@ function HunterLive.install(S)
 	end
 	-- (the long game, server/HunterLive/Progress.luau: installed below, asked by the fight)
 	local Prog: any = nil
+	local deny: (Player, string, string) -> () = function() end -- (below: a refusal, said)
 	-- a Hunter's mana: the pool grows with rank (and Intelligence and Mana), and refills
 	local function manaOf(player: Player, session: any): any
 		local life = lifeOf(session)
@@ -2237,6 +2238,19 @@ function HunterLive.install(S)
 		return off.Magnitude > 0.5 and flat(mr.CFrame.LookVector):Dot(off.Unit) < -0.3
 	end
 
+	-- a move, a blow or a potion that can't happen says why (at most once every few seconds a
+	-- reason), on the player's own screen
+	local denied: { [Player]: { [string]: number } } = setmetatable({}, { __mode = "k" }) :: any
+	deny = function(player: Player, key: string, text: string)
+		local mine = denied[player] or {}
+		denied[player] = mine
+		local now = os.clock()
+		if now - (mine[key] or -100) < 4 then
+			return
+		end
+		mine[key] = now
+		event:FireClient(player, { denied = { key = key, text = text } })
+	end
 	local function castAbility(player: Player, session: any, slot: string, aim: any)
 		local life = lifeOf(session)
 		local class = classOf(life)
@@ -2245,6 +2259,10 @@ function HunterLive.install(S)
 		local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local h = ch and ch:FindFirstChildOfClass("Humanoid")
 		if not life or not class or prank <= 0 or not ch or not root or not h or h.Health <= 0 then
+			-- (said, not swallowed: a key that does nothing reads as a broken game)
+			if life and h and h.Health > 0 then
+				deny(player, "noclass", if prank <= 0 then "You haven't awakened, so you have no moves. Only Hunters fight monsters." else "You have no class yet, so your move bar is empty.")
+			end
 			return
 		end
 		if Ar and not Ar.canAct(player) then
@@ -2267,7 +2285,13 @@ function HunterLive.install(S)
 		local id = barOf(session, life, class)[slot]
 		local ab = id and Abilities.byId[id]
 		-- (buffs) a weapon art needs its family in hand
-		if not ab or not Abilities.usable(ab, class, set, prank, familyOf(life)) then
+		if not ab then
+			deny(player, "empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			return
+		end
+		if not Abilities.usable(ab, class, set, prank, familyOf(life)) then
+			local why = Abilities.lockReason(ab, class, set, prank, nil, familyOf(life)) or "locked"
+			deny(player, "locked" .. slot, string.format("You can't use %s yet (%s). Press K to change the move on %s.", tostring(ab.name), why, slot))
 			return
 		end
 		-- (the move as this Hunter casts it: charted stars, its mastery, the title worn)
@@ -2815,108 +2839,138 @@ function HunterLive.install(S)
 
 	-- ── DUNGEONS (server/HunterLive/Dungeon.luau): a raid is walked into and fought ──
 	if liveCfg.dungeons ~= false then
-		D = Dungeon.install({
-			S = S,
-			sim = sim,
-			HW = HW,
-			Npcs = Npcs,
-			event = event,
-			walking = walking,
-			lifeOf = lifeOf,
-			rankOf = rankOf,
-			spawnCharacter = spawnCharacter,
-			stopWalking = stopWalking,
-			strikePlayer = strikePlayer,
-			dropCrystal = dropCrystal,
-			fx = fx,
-			-- (a life that ended in there: YOU FELL, then the life's own end)
-			fell = function(...)
-				return fell(...)
-			end,
-			-- (a Gate cleared, pulled out of or lost: the long game's XP)
-			onFinish = function(inst: any, outcome: string)
-				if Prog then
-					Prog.gateEnd(inst, outcome)
-				end
-				-- (enchants and the Forge: a Gate cleared leaves its crystals and its boss's core)
-				if outcome == "won" then
-					local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
-					for who, st in inst.players or {} do
-						local ps = S.sessions[who]
-						local plife = ps and lifeOf(ps)
-						if plife and st ~= "fled" then
-							Forge.gain(plife, Forge.GAIN.clear[r], r, 1)
-							S.pushTo(who, { toast = string.format("Forge spoils: %d mana crystals and %s-rank monster core.", Forge.GAIN.clear[r], HW.rankLetter(r)) })
-							-- (builds) the boss room's own chance of a wearable
-							wearFound(who, ps, plife, "boss", inst)
+		local ok_, err_ = pcall(function()
+			D = Dungeon.install({
+				S = S,
+				sim = sim,
+				HW = HW,
+				Npcs = Npcs,
+				event = event,
+				walking = walking,
+				lifeOf = lifeOf,
+				rankOf = rankOf,
+				spawnCharacter = spawnCharacter,
+				stopWalking = stopWalking,
+				strikePlayer = strikePlayer,
+				dropCrystal = dropCrystal,
+				fx = fx,
+				-- (a life that ended in there: YOU FELL, then the life's own end)
+				fell = function(...)
+					return fell(...)
+				end,
+				-- (a Gate cleared, pulled out of or lost: the long game's XP)
+				onFinish = function(inst: any, outcome: string)
+					if Prog then
+						Prog.gateEnd(inst, outcome)
+					end
+					-- (enchants and the Forge: a Gate cleared leaves its crystals and its boss's core)
+					if outcome == "won" then
+						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+						for who, st in inst.players or {} do
+							local ps = S.sessions[who]
+							local plife = ps and lifeOf(ps)
+							if plife and st ~= "fled" then
+								Forge.gain(plife, Forge.GAIN.clear[r], r, 1)
+								S.pushTo(who, { toast = string.format("Forge spoils: %d mana crystals and %s-rank monster core.", Forge.GAIN.clear[r], HW.rankLetter(r)) })
+								-- (builds) the boss room's own chance of a wearable
+								wearFound(who, ps, plife, "boss", inst)
+							end
 						end
 					end
-				end
-			end,
-			-- (a chest opened in a Gate: the bounty board counts it; the Forge gets its crystals)
-			onChest = function(player: Player, session: any)
-				if Prog and Prog.chest then
-					Prog.chest(player, session)
-				end
-				local inst = D and D.of(player)
-				local clife = lifeOf(session)
-				if inst and clife then
-					local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
-					Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0))
-					-- (builds) and maybe a wearable
-					wearFound(player, session, clife, "chest", inst)
-				end
-			end,
-		})
+				end,
+				-- (a chest opened in a Gate: the bounty board counts it; the Forge gets its crystals)
+				onChest = function(player: Player, session: any)
+					if Prog and Prog.chest then
+						Prog.chest(player, session)
+					end
+					local inst = D and D.of(player)
+					local clife = lifeOf(session)
+					if inst and clife then
+						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
+						Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0))
+						-- (builds) and maybe a wearable
+						wearFound(player, session, clife, "chest", inst)
+					end
+				end,
+			})
+		end)
+		if S.Health then
+			if ok_ then
+				S.Health.ok("dungeon entry")
+			else
+				S.Health.fail("dungeon entry", err_)
+				warn("[BitLeveling] dungeon entry failed to start: " .. tostring(err_))
+			end
+		end
 	end
 
 	-- ── DUELS (server/HunterLive/Arena.luau): fought for real, in a sparring hall ──
 	if liveCfg.duels ~= false then
-		Ar = Arena.install({
-			S = S,
-			sim = sim,
-			event = event,
-			walking = walking,
-			lifeOf = lifeOf,
-			rankOf = rankOf,
-			spawnCharacter = spawnCharacter,
-			stopWalking = stopWalking,
-			strikePlayer = strikePlayer,
-			fx = fx,
-			RANK_DMG = RANK_DMG,
-		})
+		local ok_, err_ = pcall(function()
+			Ar = Arena.install({
+				S = S,
+				sim = sim,
+				event = event,
+				walking = walking,
+				lifeOf = lifeOf,
+				rankOf = rankOf,
+				spawnCharacter = spawnCharacter,
+				stopWalking = stopWalking,
+				strikePlayer = strikePlayer,
+				fx = fx,
+				RANK_DMG = RANK_DMG,
+			})
+		end)
+		if S.Health then
+			if ok_ then
+				S.Health.ok("duels hall")
+			else
+				S.Health.fail("duels hall", err_)
+				warn("[BitLeveling] duels hall failed to start: " .. tostring(err_))
+			end
+		end
 	end
 
 	-- ── THE LONG GAME (server/HunterLive/Progress.luau): XP, Hunter Level, the constellation,
 	-- mastery and titles; the fight above asks it what this Hunter's moves and blows are worth ──
 	if liveCfg.progression ~= false then
-		Prog = Progress.install({
-			S = S,
-			sim = sim,
-			HW = HW,
-			event = event,
-			Npcs = Npcs,
-			walking = walking,
-			lifeOf = lifeOf,
-			rankOf = rankOf,
-			classOf = classOf,
-			barOf = barOf,
-			manaOf = manaOf,
-			RANK_HP = RANK_HP,
-			RANK_SPEED = RANK_SPEED,
-			-- (enchants: Vigor's share of max Health, which the stars' Health builds on)
-			hpMult = function(session: any): number
-				return enchantsOf(lifeOf(session)).hp * (1 + (buildLive(lifeOf(session)).hp or 0))
-			end,
-			-- (builds: a Shadowstep's or a set's pace)
-			speedMult = function(session: any): number
-				return 1 + (buildLive(lifeOf(session)).speed or 0)
-			end,
-			Progression = require(hunter:WaitForChild("Progression")),
-			inDuel = function(p: Player): boolean
-				return Ar ~= nil and Ar.of(p) ~= nil
-			end,
-		})
+		local ok_, err_ = pcall(function()
+			Prog = Progress.install({
+				S = S,
+				sim = sim,
+				HW = HW,
+				event = event,
+				Npcs = Npcs,
+				walking = walking,
+				lifeOf = lifeOf,
+				rankOf = rankOf,
+				classOf = classOf,
+				barOf = barOf,
+				manaOf = manaOf,
+				RANK_HP = RANK_HP,
+				RANK_SPEED = RANK_SPEED,
+				-- (enchants: Vigor's share of max Health, which the stars' Health builds on)
+				hpMult = function(session: any): number
+					return enchantsOf(lifeOf(session)).hp * (1 + (buildLive(lifeOf(session)).hp or 0))
+				end,
+				-- (builds: a Shadowstep's or a set's pace)
+				speedMult = function(session: any): number
+					return 1 + (buildLive(lifeOf(session)).speed or 0)
+				end,
+				Progression = require(hunter:WaitForChild("Progression")),
+				inDuel = function(p: Player): boolean
+					return Ar ~= nil and Ar.of(p) ~= nil
+				end,
+			})
+		end)
+		if S.Health then
+			if ok_ then
+				S.Health.ok("hunter level")
+			else
+				S.Health.fail("hunter level", err_)
+				warn("[BitLeveling] hunter level failed to start: " .. tostring(err_))
+			end
+		end
 	end
 
 	-- a Hunter player's attack and abilities (client asks; server decides)
@@ -2951,8 +3005,16 @@ function HunterLive.install(S)
 			return
 		end
 		if action == "potion" then
-			if D then
-				D.potion(player)
+			local drank = D ~= nil and D.potion(player)
+			if not drank then
+				local inGate = D ~= nil and D.of(player) ~= nil
+				local ch0 = player.Character
+				local h0 = ch0 and ch0:FindFirstChildOfClass("Humanoid")
+				local left = (w.potions or 0)
+				deny(player, "potion", if not inGate then "Potions are for Gates: you get them as you go in. Out here, step out of the fight and your Health comes back."
+					elseif left <= 0 then "No potions left."
+					elseif h0 and h0.Health >= h0.MaxHealth then "Your Health is full."
+					else "You can't drink one now.")
 			end
 			return
 		end
@@ -3044,6 +3106,9 @@ function HunterLive.install(S)
 			prank = math.max(1, prank)
 		end
 		if prank <= 0 or w.blocking then
+			if prank <= 0 then
+				deny(player, "civilian", "You haven't awakened, so you can't fight. Keep away from monsters: Hunters and the police deal with them.")
+			end
 			return
 		end
 		local ch = player.Character
@@ -3332,6 +3397,64 @@ function HunterLive.install(S)
 			setBarAttributes(player.Character, session, life, class)
 		end
 		return { ok = true, bar = barView(session) }
+	end
+	-- THE BAG: what this life carries and owns, for the walk's BAG panel (client/HunterLive): the
+	-- weapon and gear in hand, the stash, the Forge's crystals and cores, money, and the potions
+	-- left (inside a Gate)
+	function handlers.hwBag(player, session)
+		local life = lifeOf(session)
+		if not life then
+			return { ok = false, error = "Start a life first." }
+		end
+		local Weapons = HW.weapons()
+		local function item(id: string, slot: string?): any
+			local def = sim.pack.gear and sim.pack.gear[id]
+			if def then
+				return { id = id, slot = slot or def.slot, name = def.name, rarity = def.rarity or "common", effect = def.effect }
+			end
+			local okW, base, stars, shiny, ench = pcall(Weapons.parse, id)
+			if okW and base then
+				local okL, label = pcall(Weapons.label, base, stars or 1, shiny, ench)
+				return { id = id, slot = slot or "weapon", name = if okL then label else tostring(base), rarity = if (stars or 1) >= 3 then "epic" elseif (stars or 1) >= 2 then "rare" else "common", stars = stars }
+			end
+			return { id = id, slot = slot or "?", name = tostring(id), rarity = "common" }
+		end
+		local carried = {}
+		for slot, id in life.gear or {} do
+			if type(id) == "string" then
+				table.insert(carried, item(id, slot))
+			end
+		end
+		table.sort(carried, function(a, b)
+			return tostring(a.slot) < tostring(b.slot)
+		end)
+		local stash = {}
+		for _, id in life.stash or {} do
+			if type(id) == "string" then
+				table.insert(stash, item(id))
+			end
+		end
+		local mats = { crystals = 0, cores = 0 }
+		pcall(function()
+			local m = Forge.mats(life)
+			mats.crystals = m.crystals or 0
+			for _, n in m.cores or {} do
+				mats.cores += n
+			end
+		end)
+		local w = walking[player]
+		local inGate = D ~= nil and D.of(player) ~= nil
+		return {
+			ok = true,
+			carried = carried,
+			stash = stash,
+			money = life.money or 0,
+			crystals = mats.crystals,
+			cores = mats.cores,
+			potions = if inGate and w then (w.potions or 0) else nil,
+			inGate = inGate,
+			rank = HW.playerRank(sim, life),
+		}
 	end
 	function handlers.hwWalk(player, session, payload)
 		local on = type(payload) == "table" and payload.on == true

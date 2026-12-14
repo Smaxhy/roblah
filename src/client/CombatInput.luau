@@ -13,6 +13,7 @@
 	  lock         Tab, or middle click                            R3
 	  moves        Q E R T, and G                                  LT + X Y B RB, and LT + RT
 	  help, skills H, K
+	  the bag      B (what you carry and own)
 	  the long game J (a controller: the View button)
 	Jumping, moving and the camera are Roblox's own, on every input: Space still jumps, and a
 	right click held and dragged still turns the camera.
@@ -160,6 +161,9 @@ local function began(input: any, processed: boolean?)
 		act("help")
 	elseif key == Enum.KeyCode.K then
 		act("loadout")
+	elseif key == Enum.KeyCode.B then
+		-- what you carry and own (the BAG)
+		act("bag")
 	elseif key == Enum.KeyCode.J or key == Enum.KeyCode.ButtonSelect then
 		-- the long game: level, the constellation, mastery, titles (client/UI/ProgressionPanel)
 		act("progress")

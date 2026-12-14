@@ -1592,40 +1592,73 @@ function Server.start()
 		syncLinks(aSession)
 		syncLinks(bSession)
 	end
-	City.install(S)
-	Crews.install(S)
-	WorldEvents.install(S)
-	Store.install(S)
-	S.Store = Store
-	Codes.install(S) -- (v0.17) redeem codes: Config.codes and the mod menu's
-	Progress.install(S)
-	S.Progress = Progress
-	Guide.install(S)
-	Duels.install(S)
+	-- every system starts through Hunter/Health (a pcall each: one that breaks can't stop the
+	-- rest, the request plumbing below least of all); the client's Studio block lists them
+	local Health: any = nil
+	pcall(function()
+		local mod = Shared:FindFirstChild("Hunter") and Shared.Hunter:FindFirstChild("Health")
+		if mod then
+			Health = require(mod)
+		end
+	end)
+	if not Health then
+		Health = { run = function(_n: string, fn: any, ...: any) return pcall(fn, ...) end, ok = function() end, fail = function() end, entries = function() return {} end, studio = function() return false end }
+	end
+	Health.side = "server"
+	S.Health = Health
+	local function install(name: string, fn: () -> ())
+		local ok, err = Health.run(name, fn)
+		if not ok then
+			warn("[BitLeveling] " .. name .. " failed to start: " .. tostring(err))
+		end
+	end
+	install("city", function() City.install(S) end)
+	install("crews", function() Crews.install(S) end)
+	install("world events", function() WorldEvents.install(S) end)
+	install("store", function()
+		Store.install(S)
+		S.Store = Store
+	end)
+	install("codes", function() Codes.install(S) end) -- (v0.17) redeem codes: Config.codes and the mod menu's
+	install("progress", function()
+		Progress.install(S)
+		S.Progress = Progress
+	end)
+	install("guide", function() Guide.install(S) end)
+	install("duels", function() Duels.install(S) end)
 	-- (v0.16) turn-based boss fights, alone or with the crew (after Crews: it wraps choose)
-	Battles.install(S)
-	info.modes = Progress.modesInfo()
-	info.affinities = Progress.affinitiesInfo()
+	install("battles", function() Battles.install(S) end)
+	pcall(function()
+		info.modes = Progress.modesInfo()
+		info.affinities = Progress.affinitiesInfo()
+		info.talentTiers = if Progress.enabled() then sim:talentOdds(nil) else nil
+	end)
 	info.affinityResonance = Content.affinityResonance
 	-- (BitLeveling) what a pack calls its affinities (the kit's own word is "sins")
 	info.affinityWord = Content.affinityWord
 	info.affinityTab = Content.affinityTab
 	info.affinityLabel = Content.affinityLabel
-	info.talentTiers = if Progress.enabled() then sim:talentOdds(nil) else nil
 	info.lunacy = Content.meta.premiumName or "Lunacy"
 	info.storeOpen = Store.enabled == true
-	Surnames.install(S)
-	Admin.install(S)
+	install("surnames", function() Surnames.install(S) end)
+	install("admin", function() Admin.install(S) end)
 	-- (BitLeveling) the live city: Gates on a clock, R6 characters, NPCs (server/HunterLive)
-	HunterLive.install(S)
+	install("live city", function() HunterLive.install(S) end)
 	-- (BitLeveling) the Hunters' Market: weapons between players (server/HunterMarket)
-	HunterMarket.install(S)
+	install("market", function() HunterMarket.install(S) end)
 	-- (BitLeveling) the Forge: stars and enchants for your weapons (server/HunterForge)
-	HunterForge.install(S)
+	install("forge", function() HunterForge.install(S) end)
 	-- (BitLeveling) bonds with everyone you meet, and a party of NPCs (server/HunterParty)
-	require(script.HunterParty).install(S)
+	install("party", function() require(script.HunterParty).install(S) end)
 	-- (BitLeveling) the Hunter's Journey: the Journal and the Legacy book (server/HunterJourney)
-	require(script.HunterJourney).install(S)
+	install("journey", function() require(script.HunterJourney).install(S) end)
+	-- (Studio) the server's half of the health block: what started, what didn't (client/HealthChecks)
+	function handlers.health(_player, _session)
+		if not Health.studio() then
+			return { ok = false }
+		end
+		return { ok = true, entries = Health.entries() }
+	end
 
 	-- ── request plumbing ────────────────────────────────────────────────────
 
@@ -1660,6 +1693,8 @@ function Server.start()
 		session.busy = false
 		if not ok then
 			warn("[LifeSim] " .. action .. " failed for " .. player.Name .. ": " .. tostring(res))
+			-- (Studio's health block: a request that broke, by name, with its error)
+			pcall(Health.fail, "request " .. action, res)
 			return { ok = false, error = "Something went wrong. Your save is safe." }
 		end
 		return res
