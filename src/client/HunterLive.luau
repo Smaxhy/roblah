@@ -903,7 +903,14 @@ function HunterLive.start(opts: any?)
 			elseif new == Enum.HumanoidStateType.Freefall then
 				play("fall")
 			elseif new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running then
-				play("idle")
+				-- (landing on the move goes straight back to the walk: Running only fires when the
+				-- speed changes, so a jump taken at a run used to come down into the idle)
+				local moving = hum.MoveDirection.Magnitude > 0.1
+				if moving then
+					play("walk", math.clamp(hum.WalkSpeed / 14, 0.6, 2))
+				else
+					play("idle")
+				end
 			end
 		end)
 	end

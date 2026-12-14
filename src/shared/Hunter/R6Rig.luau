@@ -3088,8 +3088,9 @@ local function backOn(ctx: any)
 		straps(shade(col, 0.7))
 	elseif b == "medic_pack" then
 		T("Pack", V(1.5, 1.5, 0.6), at(0, 0, Z + 0.32), col, fabric)
-		T("PackCrossV", V(0.22, 0.7, 0.04), at(0, 0.05, Z + 0.64), Color3.fromRGB(200, 40, 50))
-		T("PackCrossH", V(0.7, 0.22, 0.04), at(0, 0.05, Z + 0.64), Color3.fromRGB(200, 40, 50))
+		-- (a green first-aid cross: a red cross on white is the Red Cross's own emblem)
+		T("PackCrossV", V(0.22, 0.7, 0.04), at(0, 0.05, Z + 0.64), Color3.fromRGB(46, 160, 104))
+		T("PackCrossH", V(0.7, 0.22, 0.04), at(0, 0.05, Z + 0.64), Color3.fromRGB(46, 160, 104))
 		straps(shade(col, 0.7))
 	elseif b == "guitar_case" then
 		local g = at(0.1, 0.1, Z + 0.3) * rot(0, 0, -18)
@@ -4054,7 +4055,17 @@ local function smoothPass(ctx: any)
 				standIn(model, p, p.Name .. CYL_NAME, Vector3.new(top - bottom, d, d), arm.CFrame * CFrame.new(0, (top + bottom) / 2, 0) * UP, p.Color, p.Material, CYL, bottom ~= -0.86)
 			end
 		elseif role and DOME_ROLES[role] then
-			sphereMesh(p, Vector3.new(1.04, 1.06, 1.04))
+			-- (a pauldron as a whole ball was a balloon on the shoulder: drawn a size smaller and
+			-- flatter, riding a little high, it reads as a plate over the arm's top)
+			if string.sub(role, 1, 8) == "pauldron" then
+				sphereMesh(p, Vector3.new(0.9, 0.78, 0.9))
+				local m = p:FindFirstChildOfClass("SpecialMesh")
+				if m then
+					m.Offset = Vector3.new(0, s.Y * 0.08, 0)
+				end
+			else
+				sphereMesh(p, Vector3.new(1.04, 1.06, 1.04))
+			end
 		elseif role and ROUND_SMALL[role] then
 			sphereMesh(p)
 		elseif not free then
