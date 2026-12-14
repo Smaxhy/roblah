@@ -1839,6 +1839,47 @@ function HunterLive.install(S)
 		end
 		return Vector3.new(pos.X + off.X, pos.Y, pos.Z + off.Z)
 	end
+	-- WHICH WAY A BLOW OR A MOVE GOES. A Roblox character faces the way it walks, not the way
+	-- the player clicks, so a blow went where the back of the head pointed. Now: toward the
+	-- player's aim (the foe they're locked on, the point under the mouse) when they sent one;
+	-- and if no foe is in front that way but one is within reach, toward that one (a click with
+	-- a monster beside you lands on it). Returns a flat unit vector.
+	local function faceDir(root: BasePart, aim: any, reach: number, player: Player?): Vector3
+		local pos = root.Position
+		local look = flat(root.CFrame.LookVector)
+		if type(aim) == "table" and type(aim[1]) == "number" and type(aim[3]) == "number" then
+			local x, z = aim[1], aim[3]
+			if x == x and z == z and math.abs(x) < 1e5 and math.abs(z) < 1e5 then
+				local off = Vector3.new(x - pos.X, 0, z - pos.Z)
+				if off.Magnitude > 1.5 then
+					look = off.Unit
+				end
+			end
+		end
+		local front, near, nd = false, nil, math.huge
+		for _, m in hittable() do
+			local mp = monsterPos(m)
+			if mp and not (m.rival and m.player == player) then
+				local off = Vector3.new(mp.X - pos.X, 0, mp.Z - pos.Z)
+				local d = off.Magnitude
+				local r = reach + (m.def and m.def.size or 1) * 2
+				if d < r and math.abs(mp.Y - pos.Y) < 14 then
+					if d < 3 or look:Dot(off.Unit) > 0.35 then
+						front = true
+						break
+					end
+					if d < nd then
+						near, nd = off, d
+					end
+				end
+			end
+		end
+		if not front and near and near.Magnitude > 0.1 then
+			look = near.Unit
+		end
+		return look
+	end
+
 	-- how far a dash or blink can go before a wall
 	local rayParams = RaycastParams.new()
 	rayParams.FilterType = Enum.RaycastFilterType.Exclude
@@ -2376,7 +2417,7 @@ function HunterLive.install(S)
 			-- (class roles) a Mage's blasts and fields hit harder
 			local dmg = base * (ab.mult or 0) * (if class == "mage" and (ab.kind == "aoe" or ab.kind == "zone") then ROLE.area else 1)
 			local pos = root.Position
-			local look = flat(root.CFrame.LookVector)
+			local look = faceDir(root, aim, math.clamp(ab.range or ab.radius or 12, 8, 40), player)
 			local floorY = pos.Y - (h.HipHeight + root.Size.Y / 2)
 			local hits = 0
 			local msg: any = {
@@ -3240,7 +3281,7 @@ function HunterLive.install(S)
 			if not root.Parent or h.Health <= 0 then
 				return
 			end
-			local look = root.CFrame.LookVector
+			local look = faceDir(root, type(data) == "table" and data.aim or nil, if heavy then 12 elseif plunge then 10 else 9, player)
 			local hitAny = false
 			local struck = {}
 			local last = heavy or plunge or step >= math.min(4, cs.chain)

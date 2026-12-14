@@ -1053,6 +1053,22 @@ function HunterLive.start(opts: any?)
 		local p = if hit then hit.Position else ray.Origin + ray.Direction * 60
 		return { p.X, p.Y, p.Z }
 	end
+	-- (your character turns to where you strike: the server sends the blow that way too, so a
+	-- click on a monster beside you lands on it)
+	local function faceAim(aim: { number }?)
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not aim or not hrp then
+			return
+		end
+		local p = hrp.Position
+		local to = Vector3.new(aim[1], p.Y, aim[3])
+		if (to - p).Magnitude > 1.5 and (to - p).Magnitude < 120 then
+			pcall(function()
+				hrp.CFrame = CFrame.lookAt(p, to)
+			end)
+		end
+	end
 	local lastNoMana = 0
 	-- (a key that does nothing reads as a broken game: say why, at most every few seconds)
 	local nudged: { [string]: number } = {}
@@ -1097,7 +1113,9 @@ function HunterLive.start(opts: any?)
 		local guess = math.max(0.4, ab.cd * 0.5)
 		readyAt[slot] = os.clock() + guess
 		hud:setCooldown(slot, guess, ab.cd)
-		Event:FireServer("skill", { slot = slot, aim = aimPoint() })
+		local aim = aimPoint()
+		faceAim(aim)
+		Event:FireServer("skill", { slot = slot, aim = aim })
 	end
 	HunterLive.useAbility = useAbility
 
@@ -1236,11 +1254,13 @@ function HunterLive.start(opts: any?)
 						local v = hrp.AssemblyLinearVelocity
 						hrp.AssemblyLinearVelocity = Vector3.new(v.X * 0.25, -95, v.Z * 0.25)
 						PlayerCamera.kick("plunge")
-						Event:FireServer("attack", { air = true })
+						Event:FireServer("attack", { air = true, aim = aimPoint() })
 						return
 					end
 				end
-				Event:FireServer(action)
+				local aim = aimPoint()
+				faceAim(aim)
+				Event:FireServer(action, { aim = aim })
 			end
 		elseif action == "dodge" then
 			tryDodge()
@@ -2683,13 +2703,29 @@ function HunterLive.start(opts: any?)
 
 	-- keys, the mouse, a controller (client/CombatInput); the HUD shows the binds of whichever
 	-- the player is using
-	local promptsShown = 0
-	ProximityPromptService.PromptShown:Connect(function()
-		promptsShown += 1
+	-- (the prompts showing now, each by itself: a count went wrong when a prompt was destroyed
+	-- while it showed, a crystal picked up or a Gate gone, and E never cast again)
+	local promptsShown: { [any]: boolean } = {}
+	ProximityPromptService.PromptShown:Connect(function(prompt)
+		promptsShown[prompt] = true
 	end)
-	ProximityPromptService.PromptHidden:Connect(function()
-		promptsShown = math.max(0, promptsShown - 1)
+	ProximityPromptService.PromptHidden:Connect(function(prompt)
+		promptsShown[prompt] = nil
 	end)
+	local function promptOnE(): boolean
+		for prompt in promptsShown do
+			local ok, live = pcall(function()
+				return prompt.Parent ~= nil and prompt.Enabled and prompt:IsDescendantOf(Workspace) and prompt.KeyboardKeyCode == Enum.KeyCode.E
+			end)
+			if ok and live then
+				return true
+			end
+			if not ok or not prompt.Parent then
+				promptsShown[prompt] = nil
+			end
+		end
+		return false
+	end
 	CombatInput.start({
 		active = function()
 			-- (the long game's panel has the controls while it's open; a cutscene, while it plays)
@@ -2702,7 +2738,23 @@ function HunterLive.start(opts: any?)
 			relayout()
 		end,
 		promptOpen = function()
-			return promptsShown > 0
+			return promptOnE()
+		end,
+		onSwallowed = function(input)
+			-- (Studio's health block names a big layer that takes the clicks meant for blows)
+			if os.clock() - (HunterLive.swallowCheck or -100) < 10 then
+				return
+			end
+			HunterLive.swallowCheck = os.clock()
+			local pos = input.Position
+			local screen = combatGui.AbsoluteSize
+			for _, o in playerGui:GetGuiObjectsAtPosition(pos.X, pos.Y) do
+				local big = o.AbsoluteSize.X > screen.X * 0.5 and o.AbsoluteSize.Y > screen.Y * 0.5
+				if big and o.Visible and (o.Active or o:IsA("GuiButton")) then
+					healthFail("clicks", "a click on the world was taken by " .. o:GetFullName() .. " (it covers the screen)")
+					return
+				end
+			end
 		end,
 	})
 	relayout()

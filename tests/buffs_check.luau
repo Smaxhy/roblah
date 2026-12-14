@@ -1267,6 +1267,45 @@ if okInstall and serverLog.onServer and S.HunterLive and S.HunterLive.buffs then
 		local bv = back[#back]
 		check(#back == 1 and bv and bv.slots[art.slot] ~= art.id and ch:GetAttribute("AbilityId" .. art.slot) ~= art.id and ch:GetAttribute("WeaponFamily") == "sword", "swapped back to the sword: the bar drops the axe's art again, on the HUD and on the character")
 	end
+	-- WHERE A CLICK GOES: a blow goes toward the player's aim, and with nothing in front of
+	-- them it turns to a foe within reach (a Roblox character faces the way it walks, not the
+	-- way the mouse points, and blows went at nothing)
+	do
+		local function one(x: number, z: number): any
+			for _, m in table.clone(Npcs.monsters) do
+				Npcs.removeMonster(m)
+			end
+			return spawnAt(x, z)
+		end
+		local ch = walk(plainGear)
+		-- (facing -Z: a monster beside, none in front)
+		local side = one(6, 0)
+		local h0 = side.hum.Health
+		fakeNow += 30
+		ch:PivotTo(roblox.CFrame.new(0, 3, 0))
+		pcall(serverLog.onServer, serverPlayer, "attack")
+		flush()
+		check(side.hum.Health < h0, "a click with a monster beside you (none in front) lands on it", side.hum.Health)
+		-- (one behind, the mouse on it)
+		local back = one(0, 6)
+		local b0 = back.hum.Health
+		fakeNow += 2
+		ch:PivotTo(roblox.CFrame.new(0, 3, 0))
+		pcall(serverLog.onServer, serverPlayer, "attack", { aim = { 0, 3, 6 } })
+		flush()
+		check(back.hum.Health < b0, "a click on a monster behind you lands on it", back.hum.Health)
+		-- (one out of reach is still out of reach)
+		local far = one(0, 30)
+		local f0 = far.hum.Health
+		fakeNow += 2
+		ch:PivotTo(roblox.CFrame.new(0, 3, 0))
+		pcall(serverLog.onServer, serverPlayer, "attack", { aim = { 0, 3, 30 } })
+		flush()
+		check(far.hum.Health == f0, "one well out of reach isn't hit (a blow still has its reach)")
+		for _, m in table.clone(Npcs.monsters) do
+			Npcs.removeMonster(m)
+		end
+	end
 	-- every proc the fights above sent had the event's exact shape
 	local bad = nil
 	for _, d in allProcs do
