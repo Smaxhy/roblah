@@ -1601,7 +1601,10 @@ function Sim:giveGear(life, id: string, extra)
 		table.insert(life.stash, old)
 		table.insert(extra, { kind = "system", tone = "good", text = "You now carry " .. aOrAn(def.name) .. ". Your " .. self.pack.gear[old].name .. " goes in your stash." })
 	elseif old and self.pack.gear[old] then
-		table.insert(extra, { kind = "system", text = "You traded in your " .. self.pack.gear[old].name .. " for " .. aOrAn(def.name) .. "." })
+		-- (the stash is full: the old one is traded in, for what a shop would pay for it)
+		local back = if self.pack.gear[old].keep then 0 else self:gearValue(old)
+		life.money += back
+		table.insert(extra, { kind = "system", text = "Your stash is full, so you traded in your " .. self.pack.gear[old].name .. (if back > 0 then " for " .. Money.say(back, self.pack.meta.currency) else "") .. ".", deltas = if back > 0 then { money = back } else nil })
 	else
 		table.insert(extra, { kind = "system", tone = "good", text = "You now carry " .. aOrAn(def.name) .. "." })
 	end
@@ -1658,7 +1661,8 @@ function Sim:buyGear(life, id: string)
 	if (life.gear and life.gear[def.slot] == id) or (life.stash and table.find(life.stash, id)) then
 		return nil, "You already have one."
 	end
-	if def.unique then
+	local shelf = self:onShelf(life, id, def)
+	if def.unique and not shelf then
 		return nil, "That isn't for sale."
 	end
 	if def.minAge and life.age < def.minAge then
@@ -1668,20 +1672,27 @@ function Sim:buyGear(life, id: string)
 	if not ok then
 		return nil, why
 	end
-	local price = self:priceFor(life, def.price or 0)
+	local price = self:priceFor(life, (if shelf then def.shelfPrice else def.price) or 0)
 	if life.money < price then
-		return nil, "Needs " .. price .. " " .. self.pack.meta.currency
+		return nil, "Needs " .. Money.say(price, self.pack.meta.currency)
 	end
 	local report = newReport()
 	life.money -= price
 	local extra = {}
 	self:giveGear(life, id, extra)
 	self:push(life, report, { kind = "event", title = "Bought: " .. def.name, thread = "you" })
-	self:push(life, report, { kind = "log", text = def.buyLog or ("You paid " .. price .. " " .. self.pack.meta.currency .. " for " .. aOrAn(def.name) .. "."), deltas = if price > 0 then { money = -price } else nil })
+	self:push(life, report, { kind = "log", text = def.buyLog or ("You paid " .. Money.say(price, self.pack.meta.currency) .. " for " .. aOrAn(def.name) .. "."), deltas = if price > 0 then { money = -price } else nil })
 	for _, e in extra do
 		self:push(life, report, e)
 	end
 	return report
+end
+
+-- (the shop's shelf) a piece not always for sale that the shop has this year (pack.gearShelf,
+-- with the piece's shelfPrice: BitLeveling's weapons, Hunter/Forge.onShelf)
+function Sim:onShelf(life, id: string, def: any): boolean
+	local f = (self.pack :: any).gearShelf
+	return def ~= nil and def.shelfPrice ~= nil and type(f) == "function" and f(life, id, def) == true
 end
 
 -- (v0.13) the stash: what you own but aren't carrying. Equip from it (swapping what's in that
@@ -2082,6 +2093,32 @@ function Sim:marketsView(life: any): any
 end
 function Sim:homeView(life: any): any
 	return Market.homeView(self, life)
+end
+
+-- (pack.homes.shop) a home bought outright from the shop, and sold back for half
+function Sim:buyHome(life: any, id: string): (any, string?)
+	local report = newReport()
+	local ok, why = Market.buyHome(self, life, id, report)
+	if not ok then
+		return nil, why
+	end
+	return report
+end
+function Sim:sellHome(life: any): (any, string?)
+	if not life.alive then
+		return nil, "This life is over."
+	end
+	if not life.home then
+		return nil, "You don't own a home."
+	end
+	local report = newReport()
+	local extra = {}
+	Market.sellHome(self, life, extra)
+	life.flags.owns_home = nil
+	for _, e in extra do
+		self:push(life, report, e)
+	end
+	return report
 end
 
 -- (v0.13) turf wars (Engine/Turf.luau), cases (Engine/Cases.luau), feats and phases (Engine/Feats.luau)

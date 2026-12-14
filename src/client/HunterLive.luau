@@ -2863,7 +2863,7 @@ function HunterLive.start(opts: any?)
 			TextColor3 = color or C.text, FontFace = font or F.uiMedium, TextSize = size or 15, ZIndex = 32,
 		}, bagList)
 	end
-	local SLOT_WORD = { weapon = "Weapon", armor = "Armour", tool = "Weapon", coat = "Coat", charm = "Charm" }
+	local SLOT_WORD = { weapon = "Weapon", armor = "Armour", tool = "Weapon", coat = "Coat", charm = "Charm", ride = "Ride" }
 	local function fillBag(res: any)
 		for _, c in bagList:GetChildren() do
 			if c:IsA("GuiObject") then

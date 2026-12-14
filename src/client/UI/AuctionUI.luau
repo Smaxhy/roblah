@@ -962,7 +962,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 				end, 2, "Bid")
 			end
 			if v.buyout then
-				button(side, "BUY " .. cash(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
+				button(side, "BUY " .. short(v.buyout), C.good, (market.money or 0) >= v.buyout, function()
 					askBuy(v)
 				end, 3, "Buy")
 			end

@@ -12,7 +12,11 @@ end
 local forge = hunter and hunter:FindFirstChild("Forge")
 if forge then
 	require(forge :: any).installGear(pack)
+	-- (the shop's shelf) weapons not always for sale come round a year at a time (Sim:onShelf)
+	pack.gearShelf = (require(forge :: any) :: any).onShelf
 end
+-- (homes) places of your own: bought in the shop's HOMES tab, walked into in the city
+pack.homes = require(script:WaitForChild("Homes"))
 -- (the Hunter's Journey) the Journal, the legacy across lives and the collection book
 pack.journey = require(script:WaitForChild("Journey"))
 pack.legacy = require(script:WaitForChild("Legacy"))

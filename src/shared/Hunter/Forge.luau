@@ -51,6 +51,10 @@ Forge.ECONOMY = {
 	buffWorth = { named = 1.3, masterwork = 1.15 },
 	-- workshops sell the weapons marked for them (Weapons.list `price`, grades E..C) at ★ and ★★
 	workshopStars = 2,
+	-- (the shop's shelf) the rest come round a year at a time, one weapon of each class, grade and
+	-- tier, at this much over their worth: every class at every grade and rarity, B..S included
+	shelfMarkup = 1.25,
+	shelfNamed = 1.4, -- (a named weapon on the shelf: dearer again)
 	-- a workshop buys any weapon back for this much of its worth (and of its enchants' cost)
 	sellBack = 0.35,
 	enchantBack = 0.25,
@@ -489,6 +493,9 @@ function Forge.gearDef(plainDef: any, gearId: string): any?
 	def.name = Weapons.label(base, stars :: number, shiny, list)
 	def.price = 0
 	def.unique = true
+	-- (an enchanted weapon is never on the shop's shelf)
+	def.shelf = nil
+	def.shelfPrice = nil
 	def.value = Forge.sellValue(gearId)
 	def.enchanted = true
 	Enchants.clash(def, list, fam.stat)
@@ -527,7 +534,88 @@ function Forge.installGear(pack: any)
 	})
 end
 
--- the plain weapons' prices and values (Games/BitLeveling/Gear.luau calls this on gearList)
+-- ── the shop's shelf ──────────────────────────────────────────────────────
+-- What a workshop doesn't always sell comes round on a shelf, a year at a time: for each class,
+-- grade and tier, one weapon (the same all year for a life, another the next). A tier is the
+-- stars and the shine: "3" (★★★), "s1" (Shiny ★), and for B..S also "1", "2" and "s3". A named
+-- weapon (every A and S one is) comes round at a dearer markup; the Journal's uniques never do:
+-- those are earned, not bought.
+Forge.SHELF_TIERS = { low = { "3", "s1" }, high = { "1", "2", "3", "s1", "s3" } }
+local function tierOf(stars: number, shiny: boolean?): string
+	return (if shiny then "s" else "") .. tostring(stars)
+end
+local function shelfKey(w: any, stars: number, shiny: boolean?): string?
+	if w.unique then
+		return nil
+	end
+	local tier = tierOf(stars, shiny)
+	if not table.find(if w.grade >= 4 then Forge.SHELF_TIERS.high else Forge.SHELF_TIERS.low, tier) then
+		return nil
+	end
+	return w.class .. ":" .. w.grade .. ":" .. tier
+end
+local pools: { [string]: { string } }? = nil
+local function shelfPools(): { [string]: { string } }
+	if pools then
+		return pools
+	end
+	local out: { [string]: { string } } = {}
+	for _, w in Weapons.list do
+		for _, t in Forge.SHELF_TIERS.high do
+			local shiny = string.sub(t, 1, 1) == "s"
+			local stars = tonumber(if shiny then string.sub(t, 2) else t) :: number
+			local key = shelfKey(w, stars, shiny)
+			if key then
+				out[key] = out[key] or {}
+				table.insert(out[key], w.id)
+			end
+		end
+	end
+	pools = out
+	return out
+end
+Forge.shelfPools = shelfPools
+local function hash(s: string): number
+	local h = 5381
+	for i = 1, #s do
+		h = (h * 33 + string.byte(s, i)) % 2147483647
+	end
+	return h
+end
+-- this year's shelf for a life: { [shelf key] = weapon base }
+local cache = { at = "", picks = {} :: { [string]: string } }
+function Forge.shelfFor(life: any): { [string]: string }
+	local at = tostring(life and life.id or life and life.seed or "?") .. ":" .. tostring(life and life.age or 0)
+	if cache.at == at then
+		return cache.picks
+	end
+	local picks = {}
+	for key, list in shelfPools() do
+		picks[key] = list[(hash(at .. ":" .. key) % #list) + 1]
+	end
+	cache.at, cache.picks = at, picks
+	return picks
+end
+-- is this weapon on the life's shelf this year? (pack.gearShelf: Engine/View and Sim:buyGear)
+function Forge.onShelf(life: any, _id: string, def: any): boolean
+	local wpn = def and def.weapon
+	if not wpn or type(def.shelf) ~= "string" then
+		return false
+	end
+	return Forge.shelfFor(life)[def.shelf] == wpn.base
+end
+-- what the shelf asks for it
+function Forge.shelfPrice(base: string, stars: number, shiny: boolean?): number?
+	local w = Weapons.byId[base]
+	if not w or not shelfKey(w, stars, shiny) then
+		return nil
+	end
+	return math.max(1, round(Forge.plainWorth(base, stars, shiny) * E.shelfMarkup * (if w.buff then E.shelfNamed else 1)))
+end
+
+-- the plain weapons' prices and values (Games/BitLeveling/Gear.luau calls this on gearList):
+-- a workshop's own stock has a price; the rest are `unique` (not always for sale), and those that
+-- come round on the shelf carry their shelf key and shelf price
 function Forge.priceGear(items: { any })
 	for _, item in items do
 		local wpn = item.weapon
@@ -536,6 +624,14 @@ function Forge.priceGear(items: { any })
 			item.price = p or 0
 			item.unique = p == nil
 			item.value = Forge.sellValue(item.id)
+			if p == nil then
+				local w = Weapons.byId[wpn.base]
+				local key = w and shelfKey(w, wpn.stars, wpn.shiny)
+				if key then
+					item.shelf = key
+					item.shelfPrice = Forge.shelfPrice(wpn.base, wpn.stars, wpn.shiny)
+				end
+			end
 		end
 	end
 end

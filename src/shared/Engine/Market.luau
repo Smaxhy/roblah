@@ -22,6 +22,7 @@
 ]]
 
 local Conditions = require(script.Parent.Conditions)
+local Money = require(script.Parent.Money)
 
 local Market = {}
 
@@ -233,7 +234,7 @@ function Market.sellHome(self: any, life: any, extra: { any }): number
 	local got = math.floor((def.price or 0) * 0.5 + 0.5)
 	life.money += got
 	life.home = nil
-	table.insert(extra, { kind = "log", text = "You sold " .. def.name .. " for " .. got .. " " .. self.pack.meta.currency .. ".", deltas = { money = got } })
+	table.insert(extra, { kind = "log", text = "You sold " .. def.name .. " for " .. Money.say(got, self.pack.meta.currency) .. ".", deltas = { money = got } })
 	return got
 end
 
@@ -332,6 +333,85 @@ function Market.homeHideout(self: any, life: any): number
 	return if def then math.clamp(def.hideout or 0, 0, 0.6) else 0
 end
 
+-- (pack.homes.shop: BitLeveling) buying a home outright from the shop's HOMES tab: the price,
+-- then moving in (the old place is sold for half). Returns the report, or nil and why not.
+function Market.homeState(self: any, life: any, id: string): (boolean, string?, number)
+	local def = Market.homeDef(self, id)
+	if not def then
+		return false, "No such home.", 0
+	end
+	local price = self:priceFor(life, def.price or 0)
+	if life.home and life.home.id == id then
+		return false, "You live here", price
+	end
+	if not life.alive then
+		return false, "This life is over", price
+	end
+	if life.run then
+		return false, "Not now", price
+	end
+	if def.minAge and life.age < def.minAge then
+		return false, "Age " .. def.minAge .. "+", price
+	elseif life.age < 18 then
+		return false, "Age 18+", price
+	end
+	-- (what the old place fetches counts toward the new one)
+	local old = life.home and Market.homeDef(self, life.home.id)
+	local back = if old then math.floor((old.price or 0) * 0.5 + 0.5) else 0
+	if life.money + back < price then
+		return false, "Needs " .. Money.say(price, self.pack.meta.currency), price
+	end
+	return true, nil, price
+end
+function Market.buyHome(self: any, life: any, id: string, report: any): (boolean, string?)
+	local ok, why, price = Market.homeState(self, life, id)
+	if not ok then
+		return false, why
+	end
+	local def = Market.homeDef(self, id)
+	local extra = {}
+	-- (sell the old place first, so its money pays toward this one)
+	if life.home then
+		Market.sellHome(self, life, extra)
+	end
+	life.money -= price
+	self:push(life, report, { kind = "event", title = "Bought: " .. def.name, thread = "you" })
+	self:push(life, report, { kind = "log", text = "You paid " .. Money.say(price, self.pack.meta.currency) .. " for " .. def.name .. ".", deltas = { money = -price } })
+	Market.moveIn(self, life, id, extra)
+	for _, e in extra do
+		self:push(life, report, e)
+	end
+	return true, nil
+end
+-- every home the shop sells, and whether this life can buy it now
+function Market.homesView(self: any, life: any): any
+	local h = self.pack.homes
+	if not (h and h.shop) then
+		return nil
+	end
+	local out = {}
+	for _, id in h.order or {} do
+		local def = h[id]
+		if def then
+			local ok, why, price = Market.homeState(self, life, id)
+			table.insert(out, {
+				id = id,
+				name = def.name,
+				desc = def.desc,
+				price = price,
+				upkeep = def.upkeep or 0,
+				storage = def.storage or 0,
+				tier = def.tier or 1,
+				safety = def.safety or 0,
+				enabled = ok,
+				reason = why,
+				owned = life.home ~= nil and life.home.id == id,
+			})
+		end
+	end
+	return out
+end
+
 function Market.homeView(self: any, life: any): any
 	local def = life.home and Market.homeDef(self, life.home.id)
 	if not def then
@@ -348,6 +428,8 @@ function Market.homeView(self: any, life: any): any
 		safety = def.safety or 0,
 		hideout = def.hideout or 0,
 		sellFor = math.floor((def.price or 0) * 0.5 + 0.5),
+		storage = def.storage or 0,
+		tier = def.tier,
 	}
 end
 

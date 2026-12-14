@@ -10,7 +10,7 @@
 
 local Guide = {}
 
-local SLOT_NAMES = { tool = "Weapon", coat = "Armor", charm = "Charm" }
+local SLOT_NAMES = { tool = "Weapon", coat = "Armor", charm = "Charm", weapon = "Weapon", armor = "Armor", ride = "Ride" }
 local RARITY_COLORS = {
 	common = { 190, 190, 196 },
 	uncommon = { 120, 200, 140 },

@@ -6,6 +6,11 @@
 	    check agrees
 	  - a card waiting in the life doesn't close the shop or stop a purchase (the walked city
 	    keeps one waiting most of the time)
+	  - weapons for every class at every grade and rarity: the workshop's own (E..C, ★ and ★★)
+	    always, the rest on a shelf a year at a time; a shelf weapon can be bought, one not on
+	    the shelf can't, and next year's shelf is another
+	  - the expensive end: armour, charms and rides at every rank, homes in billions
+	  - homes: bought from the shop, the old one sold for half, their storage in the bag
 
 	Run: lune run tests/shop_check
 ]]
@@ -133,6 +138,165 @@ do
 	local rep2 = sim:buyGear(life, "gw_jacket")
 	check(rep2 == nil, "in a run's minigame the shop waits")
 	life.run = nil
+end
+
+-- ── weapons for every class, grade and rarity ──
+print("WEAPONS FOR EVERY CLASS AND RARITY")
+do
+	local Forge = Loader.require(root.Hunter.Forge)
+	local life = hunter(13)
+	life.money = 1e9
+	local view = sim:view(life)
+	local seen, rarities, shelfOne, offShelf = {}, {}, nil, nil
+	for _, it in view.shop or {} do
+		if it.slot == "weapon" then
+			seen[tostring(it.class) .. ":" .. tostring(it.rank)] = true
+			rarities[it.rarity] = true
+			if it.shelf and not shelfOne and it.rank and it.rank >= 4 then
+				shelfOne = it
+			end
+		end
+	end
+	local missing = {}
+	for _, c in { "fighter", "assassin", "ranger", "mage", "tanker", "healer" } do
+		for g = 1, 6 do
+			if not seen[c .. ":" .. g] then
+				table.insert(missing, c .. " " .. g)
+			end
+		end
+	end
+	check(#missing == 0, "the shop has a weapon for every class at every grade, E to S", table.concat(missing, ", "))
+	local rmiss = {}
+	for _, r in { "common", "rare", "epic", "legendary", "unreal" } do
+		if not rarities[r] then
+			table.insert(rmiss, r)
+		end
+	end
+	check(#rmiss == 0, "and at every rarity: ★, ★★, ★★★, Shiny and Shiny ★★★", table.concat(rmiss, ", "))
+	-- a shelf weapon can be bought; one of the same kind not on the shelf can't
+	if shelfOne then
+		local def = pack.gear[shelfOne.id]
+		check(shelfOne.price == sim:priceFor(life, def.shelfPrice) and def.shelfPrice > Forge.plainWorth(def.weapon.base, def.weapon.stars, def.weapon.shiny), "a shelf weapon costs its worth and a markup", shelfOne.price)
+		local m0 = life.money
+		local rep, why = sim:buyGear(life, shelfOne.id)
+		check(rep ~= nil and (life.gear.weapon == shelfOne.id or table.find(life.stash or {}, shelfOne.id) ~= nil) and life.money == m0 - shelfOne.price, "buying a B-grade-or-better shelf weapon works", why)
+		for _, id in pack.gear.order do
+			local d = pack.gear[id]
+			if d.shelf == def.shelf and d.weapon.base ~= def.weapon.base then
+				offShelf = id
+				break
+			end
+		end
+	end
+	if offShelf then
+		local rep2 = sim:buyGear(life, offShelf)
+		check(rep2 == nil, "one of the same class, grade and tier that isn't on the shelf this year can't be bought")
+	end
+	-- next year: another shelf
+	local before = Forge.shelfFor(life)
+	local copy = {}
+	for k, v in before do
+		copy[k] = v
+	end
+	life.age += 1
+	local after = Forge.shelfFor(life)
+	local changed = 0
+	for k, v in after do
+		if copy[k] ~= v then
+			changed += 1
+		end
+	end
+	check(changed > 0, "next year the shelf has other weapons", changed)
+	-- named weapons and the Journal's uniques never come round
+	local leak = nil
+	for _, id in pack.gear.order do
+		local d = pack.gear[id]
+		local w = d.weapon and Weapons.byId[d.weapon.base]
+		if d.shelf and w and w.unique then
+			leak = id
+		end
+	end
+	check(leak == nil, "the Journal's uniques are never on the shelf", leak)
+	-- an enchanted weapon is never on it either
+	local ench = pack.gear["w_frostbite_saber_2+ruin1"]
+	check(ench ~= nil and ench.shelf == nil and ench.unique == true, "an enchanted weapon is never on the shelf")
+end
+
+-- ── the expensive end ──
+print("THE EXPENSIVE END")
+do
+	local function slotRange(slot: string): (number, number, number)
+		local lo, hi, n = math.huge, 0, 0
+		for _, id in pack.gear.order do
+			local d = pack.gear[id]
+			if d.slot == slot and not d.unique then
+				n += 1
+				lo = math.min(lo, d.price or 0)
+				hi = math.max(hi, d.price or 0)
+			end
+		end
+		return n, lo, hi
+	end
+	local na, _, ha = slotRange("armor")
+	check(na >= 10 and ha >= 5000, "armour for every rank, up to billions", string.format("%d pieces, top %d", na, ha))
+	local nc, _, hc = slotRange("charm")
+	check(nc >= 100 and hc >= 5000, "charms up to billions", hc)
+	local nr, lr, hr = slotRange("ride")
+	check(nr >= 6 and lr <= 5 and hr >= 10000 and table.find(pack.gear.slots, "ride") ~= nil, "rides from a bicycle to a helicopter, a gear slot of their own", string.format("%d rides %d..%d", nr, lr, hr))
+	local fastest = 0
+	for _, id in pack.gear.order do
+		local d = pack.gear[id]
+		if d.slot == "ride" then
+			check(type(d.citySpeed) == "number" and d.citySpeed > 1 and d.citySpeed < 2, d.name .. " is faster round the city", d.citySpeed)
+			fastest = math.max(fastest, d.citySpeed or 0)
+		end
+	end
+	local life = hunter(14)
+	life.money = 50
+	check(sim:buyGear(life, "gw_ride_scooter") ~= nil and life.gear.ride == "gw_ride_scooter", "a scooter, bought, is the ride you have")
+end
+
+-- ── homes ──
+print("HOMES")
+do
+	local Market = Loader.require(root.Engine.Market)
+	local life = hunter(15)
+	life.money = 100
+	local view = sim:view(life)
+	check(type(view.homes) == "table" and #view.homes == 6 and view.homes[1].enabled and not view.homes[6].enabled, "the shop sells six homes; the first is in reach, the last isn't", view.homes and #view.homes)
+	local top = pack.homes[pack.homes.order[#pack.homes.order]]
+	check(top.price >= 10000 and Money.say(top.price) == "50 billion won", "the top home costs billions, and says so", Money.say(top.price))
+	-- (prices are the life's own: Sim:priceFor, a career or a district can take some off)
+	local p1, p2 = sim:priceFor(life, 40), sim:priceFor(life, 180)
+	local rep, why = sim:buyHome(life, "home_rooftop")
+	check(rep ~= nil and life.home and life.home.id == "home_rooftop" and life.money == 100 - p1 and Bag.cap(life) == 50, "a rooftop room: paid for, moved in, and 10 more room in the stash", why)
+	life.money = 200
+	local rep2, why2 = sim:buyHome(life, "home_officetel")
+	check(rep2 ~= nil and life.home.id == "home_officetel" and life.money == 200 + 20 - p2 and Bag.cap(life) == 60, "moving up: the old place sold for half toward the new one", why2)
+	local again = sim:buyHome(life, "home_officetel")
+	check(again == nil, "you can't buy the home you live in")
+	local m1 = life.money
+	local sold = sim:sellHome(life)
+	check(sold ~= nil and life.home == nil and life.money == m1 + 90 and Bag.cap(life) == 40, "selling it back: half its price, and the room goes with it")
+	check(Market.homesView(sim, life)[1].owned == false, "the shop shows nothing owned after selling")
+	-- a home's upkeep is paid a year
+	sim:buyHome(life, "home_rooftop")
+	local m0 = life.money
+	Market.homeYear(sim, life, sim.newReport())
+	check(life.money == m0 - pack.homes.home_rooftop.upkeep, "a home costs its upkeep a year")
+end
+
+-- ── money in words ──
+print("MONEY IN WORDS")
+do
+	check(Money.say(12) == "12 million won" and Money.say(999) == "999 million won" and Money.say(1000) == "1 billion won" and Money.say(1250) == "1.25 billion won", "past a thousand million it's billions", Money.say(1250))
+	local life = hunter(16)
+	life.money = 1
+	local _, why = sim:buyGear(life, "gw_captain_harness")
+	check(type(why) == "string", "a refusal says why", why)
+	life.form = "hunter_s"
+	local _, why2 = sim:buyGear(life, "gw_captain_harness")
+	check(why2 == "Needs " .. Money.say(sim:priceFor(life, 9000)) and string.find(why2, "billion won", 1, true) ~= nil, "an expensive refusal says billions", why2)
 end
 
 print(if failures == 0 then "\nshop_check: all held" else string.format("\nshop_check: %d FAILED", failures))

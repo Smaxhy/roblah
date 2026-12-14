@@ -2107,6 +2107,26 @@ function App.start()
 		end
 	end
 
+	-- (homes) a home of your own from the shop's HOMES tab, and selling it back
+	function actions.buyHome(id: string, after)
+		local res = call("buyHome", { id = id })
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+	function actions.sellHome(after)
+		local res = call("sellHome", {})
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+
 	-- a bigger bag (Engine/Bag): more room in the stash and the wardrobe
 	function actions.upgradeBag(after)
 		local res = call("upgradeBag", {})

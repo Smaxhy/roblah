@@ -742,7 +742,8 @@ local spec = {
 		hunter_s = { name = "S-rank Hunter", desc = "A national asset. Korea, in canon, recognised ten in the story's whole history. Guilds bid in billions; the news follows you home.", hunterRank = 6, wage = 60, capBonus = { all = 380 }, clash = { base = 24, coinPower = 5, coins = 1 }, headsFloor = 22, color = { 255, 90, 90 } },
 	},
 
-	gear = { slots = { "weapon", "armor", "charm" }, items = {} },
+	-- (ride: a way round the city, faster on foot's legs in the walked city: Gear.luau citySpeed)
+	gear = { slots = { "weapon", "armor", "charm", "ride" }, items = {} },
 
 	-- the look (client/UI/Theme.luau): the Hunter style is the title screen's, everywhere: deep
 	-- navy panels, mana-blue glow, bold Gotham type, Hunter rank colors, dark cards

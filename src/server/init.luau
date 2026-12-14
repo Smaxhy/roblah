@@ -1325,6 +1325,21 @@ function Server.start()
 		end)
 	end
 
+	-- (pack.homes.shop) a home of your own, bought outright, and sold back for half
+	function handlers.buyHome(player, session, payload)
+		if type(payload) ~= "table" or type(payload.id) ~= "string" then
+			return { ok = false, error = "Bad request." }
+		end
+		return lifeAction(player, session, function(life)
+			return sim:buyHome(life, payload.id)
+		end)
+	end
+	function handlers.sellHome(player, session)
+		return lifeAction(player, session, function(life)
+			return sim:sellHome(life)
+		end)
+	end
+
 	-- a bigger bag (Engine/Bag): more room in the stash and the wardrobe
 	function handlers.upgradeBag(player, session)
 		return lifeAction(player, session, function(life)

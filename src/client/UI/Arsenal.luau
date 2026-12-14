@@ -47,6 +47,8 @@ local SLOT = {
 	-- (BitLeveling's slots)
 	weapon = { name = "Weapon", icon = "misc.fight" },
 	armor = { name = "Armour", icon = "tab.you" },
+	ride = { name = "Ride", icon = "act.bike" },
+	home = { name = "Home", icon = "act.house" },
 	-- (builds: what's worn, Hunter/Wearables)
 	head = { name = "Head", icon = "stat.mind" },
 	face = { name = "Face", icon = "tab.you" },
@@ -677,12 +679,106 @@ end
 
 -- ── the Workshop ───────────────────────────────────────────────────────────
 
-local TABS = { { id = "all", name = "All" }, { id = "tool", name = "Weapons" }, { id = "coat", name = "Coats" }, { id = "charm", name = "Charms" }, { id = "arm", name = "Arms" }, { id = "set", name = "Sets" } }
+-- the shop's tabs: one per kind of thing the pack sells (its gear slots), then homes and sets
+local TAB_NAMES = { weapon = "Weapons", tool = "Weapons", armor = "Armour", coat = "Coats", charm = "Charms", arm = "Arms", ride = "Rides" }
+local CLASS_NAMES = { fighter = "Fighter", mage = "Mage", assassin = "Assassin", tanker = "Tank", ranger = "Ranger", healer = "Healer" }
+local CLASS_ORDER = { "fighter", "assassin", "ranger", "mage", "tanker", "healer" }
+local GRADES = { "E", "D", "C", "B", "A", "S" }
+local PAGE = 30
+Arsenal.SHOP_PAGE = PAGE
+
+local function shopTabs(ctx, life): { any }
+	local present, anySet = {}, false
+	for _, it in life.shop or {} do
+		present[it.slot] = true
+		if it.set ~= nil then
+			anySet = true
+		end
+	end
+	local tabs = {}
+	-- (the old packs keep an All tab first; a Hunter's shop is too big for one page)
+	if not Theme.isHunter() then
+		table.insert(tabs, { id = "all", name = "All" })
+	end
+	local seen = {}
+	for _, slot in (ctx.info and ctx.info.gearSlots) or { "tool", "coat", "charm", "arm" } do
+		local name = TAB_NAMES[slot]
+		if name and present[slot] and not seen[name] then
+			seen[name] = true
+			table.insert(tabs, { id = slot, name = name })
+		end
+	end
+	if type(life.homes) == "table" and #life.homes > 0 then
+		table.insert(tabs, { id = "homes", name = "Homes" })
+	end
+	if anySet then
+		table.insert(tabs, { id = "set", name = "Sets" })
+	end
+	return tabs
+end
+
+-- a row of small buttons that wraps on a narrow screen
+local function chips(parent: Instance, order: number, width: number, list: { any }, current: string, pick: (string) -> ()): Frame
+	local row = new("Frame", { Name = "Chips", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = 2, Parent = parent })
+	new("UIGridLayout", { CellSize = UDim2.fromOffset(width, 34), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = row })
+	for i, c in list do
+		local b = Kit.button({
+			name = "Chip_" .. c.id,
+			text = c.name,
+			style = if c.id == current then "primary" else "ghost",
+			size = UDim2.fromOffset(width, 34),
+			order = i,
+			zIndex = 2,
+			textSize = 13,
+			onClick = function()
+				pick(c.id)
+			end,
+		})
+		b.Parent = row
+	end
+	return row
+end
+
+-- the HOMES tab: a home of your own (pack.homes.shop; Engine/Market.homesView)
+local function homesTab(ctx, content: Instance, life: any, nextOrder: () -> number, fill: () -> ())
+	Kit.text({ Text = "A home of your own. A bigger home is a bigger place to walk round in the city, with a forge bench, a gear rack and more room for your things. Your old home is sold for half when you move.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+	local g = grid(content, nextOrder(), columnsFor(content), 200)
+	for i, h in life.homes or {} do
+		local bits = { "Size " .. tostring(h.tier) .. " of 6", "+" .. tostring(h.storage) .. " room", Format.money(h.upkeep, ctx.info) .. " a year" }
+		local note, color
+		if h.owned then
+			note, color = "You live here", C.good
+		elseif not h.enabled and h.reason then
+			note, color = h.reason, C.faint
+		else
+			note, color = Format.money(h.price, ctx.info), C.money
+		end
+		local buttons = nil
+		if h.owned and ctx.actions.sellHome then
+			buttons = { { text = "Sell for " .. Format.moneyShort(math.floor(h.price * 0.5 + 0.5)), style = "ghost", width = 150, onClick = function()
+				ctx.actions.sellHome(fill)
+			end } }
+		elseif h.enabled and ctx.actions.buyHome then
+			buttons = { { text = "Buy", style = "primary", onClick = function()
+				ctx.actions.buyHome(h.id, fill)
+			end } }
+		end
+		Arsenal.tile(g, { name = h.name, rarity = ({ "common", "uncommon", "rare", "epic", "legendary", "unreal" })[h.tier] or "common", slot = "home", desc = h.desc, effect = table.concat(bits, "  ·  ") }, i, {
+			dim = not h.enabled and not h.owned,
+			carried = h.owned,
+			note = note,
+			noteColor = color,
+			buttons = buttons,
+		})
+	end
+end
 
 function Arsenal.shop(ctx, layer: Instance)
 	local Sheets = require(script.Parent.Sheets) :: any
 	local sheet = Sheets.open(layer, if Theme.isHunter() then "Shop" else "Workshop", nil, { tall = true, wide = true })
-	local tab = "all"
+	local tab: string? = nil
+	local class, rank = "all", "all"
+	local shown = PAGE
 	local function fill()
 		clear(sheet.content)
 		local life = ctx.state.life
@@ -693,7 +789,7 @@ function Arsenal.shop(ctx, layer: Instance)
 			return order
 		end
 		Kit.text({
-			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color("  ·  buying doesn't use an action  ·  what you replace goes in your stash", C.faint),
+			Text = Format.color(Format.money(life.money, ctx.info), C.money) .. Format.color("  ·  buying doesn't use an action  ·  what you replace goes in your stash", C.faint),
 			FontFace = F.displayMed,
 			TextSize = 15,
 			LayoutOrder = nextOrder(),
@@ -701,38 +797,74 @@ function Arsenal.shop(ctx, layer: Instance)
 			Parent = sheet.content,
 		})
 		-- tabs
-		local bar = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content }, {
-			Kit.list(6, Enum.FillDirection.Horizontal),
-		})
-		for i, t in TABS do
-			local b = Kit.button({
-				text = t.name,
-				style = if t.id == tab then "primary" else "ghost",
-				size = UDim2.new(0, 92, 0, 30),
-				order = i,
-				zIndex = 2,
-				textSize = 13,
-				onClick = function()
-					tab = t.id
-					fill()
-				end,
-			})
-			b.Parent = bar
+		local tabs = shopTabs(ctx, life)
+		if tab == nil or not (function()
+			for _, t in tabs do
+				if t.id == tab then
+					return true
+				end
+			end
+			return false
+		end)() then
+			tab = if tabs[1] then tabs[1].id else "all"
 		end
-		-- the stock, grouped by rarity, best first
+		chips(sheet.content, nextOrder(), 96, tabs, tab :: string, function(id)
+			tab, class, rank, shown = id, "all", "all", PAGE
+			fill()
+		end)
+		if tab == "homes" then
+			homesTab(ctx, sheet.content, life, nextOrder, fill)
+			return
+		end
+		local weapons = tab == "weapon" or tab == "tool"
+		-- (weapons: by class and by grade, every class at every grade)
+		if weapons then
+			local classes = { { id = "all", name = "All" } }
+			local have = {}
+			for _, item in life.shop or {} do
+				if item.slot == tab and item.class then
+					have[item.class] = true
+				end
+			end
+			for _, c in CLASS_ORDER do
+				if have[c] then
+					table.insert(classes, { id = c, name = CLASS_NAMES[c] })
+				end
+			end
+			if #classes > 2 then
+				chips(sheet.content, nextOrder(), 86, classes, class, function(id)
+					class, shown = id, PAGE
+					fill()
+				end)
+			end
+			local ranks = { { id = "all", name = "All" } }
+			for _, gl in GRADES do
+				table.insert(ranks, { id = gl, name = gl .. "-grade" })
+			end
+			chips(sheet.content, nextOrder(), 86, ranks, rank, function(id)
+				rank, shown = id, PAGE
+				fill()
+			end)
+		end
+		-- the stock, grouped by rarity (weapons: by grade), best first
 		local list = {}
 		for _, item in life.shop or {} do
 			if tab == "all" or item.slot == tab or (tab == "set" and item.set ~= nil) then
-				table.insert(list, item)
+				if (class == "all" or item.class == class) and (rank == "all" or item.grade == rank) then
+					table.insert(list, item)
+				end
 			end
 		end
 		table.sort(list, function(a, b)
 			if tab == "set" and (a.set or "") ~= (b.set or "") then
 				return (a.set or "") < (b.set or "")
 			end
+			if weapons and (a.rank or 0) ~= (b.rank or 0) then
+				return (a.rank or 0) < (b.rank or 0)
+			end
 			local ra, rb = Arsenal.rarity(a.rarity).rank, Arsenal.rarity(b.rarity).rank
 			if ra ~= rb then
-				return ra > rb
+				return if weapons then ra < rb else ra > rb
 			end
 			return (a.price or 0) < (b.price or 0)
 		end)
@@ -740,10 +872,13 @@ function Arsenal.shop(ctx, layer: Instance)
 		local g = nil
 		local cols = columnsFor(sheet.content)
 		for i, item in list do
-			local group = if tab == "set" then (sets[item.set] or item.set) else Arsenal.rarity(item.rarity).name
+			if i > shown then
+				break
+			end
+			local group = if tab == "set" then (sets[item.set] or item.set) elseif weapons and item.grade then item.grade .. "-grade" else Arsenal.rarity(item.rarity).name
 			if group ~= lastGroup then
 				lastGroup = group
-				heading(sheet.content, group, nextOrder(), if tab == "set" then C.accentHi else Arsenal.rarity(item.rarity).color)
+				heading(sheet.content, group, nextOrder(), if tab == "set" or weapons then C.accentHi else Arsenal.rarity(item.rarity).color)
 				g = grid(sheet.content, nextOrder(), cols, 180)
 			end
 			local it = table.clone(item)
@@ -754,8 +889,11 @@ function Arsenal.shop(ctx, layer: Instance)
 			elseif not item.enabled and item.reason then
 				note, color = item.reason, C.faint
 			else
-				note = Format.number(item.price) .. " " .. ctx.info.meta.currency .. (if item.listPrice then Format.color(" (was " .. Format.number(item.listPrice) .. ")", C.faint) else "")
+				note = Format.money(item.price, ctx.info) .. (if item.listPrice then Format.color(" (was " .. Format.moneyShort(item.listPrice) .. ")", C.faint) else "")
 				color = C.money
+			end
+			if item.shelf and not item.owned then
+				note ..= Format.color("  ·  this year only", C.faint)
 			end
 			Arsenal.tile(g :: any, it, i, {
 				dim = not item.enabled and not item.owned,
@@ -766,6 +904,21 @@ function Arsenal.shop(ctx, layer: Instance)
 					ctx.actions.buyGear(item.id, fill)
 				end } } else nil,
 			})
+		end
+		if #list > shown then
+			local more = Kit.button({
+				name = "ShowMore",
+				text = string.format("Show more (%d left)", #list - shown),
+				style = "ghost",
+				size = UDim2.new(1, 0, 0, 40),
+				order = nextOrder(),
+				zIndex = 2,
+				onClick = function()
+					shown += PAGE
+					fill()
+				end,
+			})
+			more.Parent = sheet.content
 		end
 		if #list == 0 then
 			Kit.text({ Text = "Nothing here for you yet.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = sheet.content })

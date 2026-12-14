@@ -10,10 +10,14 @@ local Avatar = require(script.Parent.Avatar)
 local Expedition = require(script.Parent.Expedition)
 local Jobs = require(script.Parent.Jobs)
 local Bag = require(script.Parent.Bag)
+local Market: any = require(script.Parent.Market) :: any
+local Money = require(script.Parent.Money)
 -- (v0.19) the party (pack.party): nil everywhere for a pack without one
 local Party: any = require(script.Parent.Party) :: any
 
 local View = {}
+
+local GRADE_LETTERS = { "E", "D", "C", "B", "A", "S" }
 
 -- a deterministic roll from a string (the same as Sim's): looks for people with no stored look
 local function hashRoll(key: string)
@@ -120,6 +124,8 @@ function View.view(self: any, life: any): any
 		hold = Renown.holdOf(self, life.district),
 		markets = self:marketsView(life),
 		home = self:homeView(life),
+		-- (pack.homes.shop) the homes the shop sells
+		homes = Market.homesView(self, life),
 		crisis = self:crisisView(life),
 		mood = self:moodView(life),
 		-- (v0.18) what the life is about right now (Engine/Focus.luau)
@@ -165,8 +171,11 @@ function View.view(self: any, life: any): any
 		v.shop = {}
 		for _, id in pack.gear.order or {} do
 			local g = pack.gear[id]
-			if g.unique then
-				continue -- boss drops and other unique items aren't for sale
+			-- boss drops and other unique items aren't for sale (unless the shop's shelf has it
+			-- this year: Sim:onShelf)
+			local shelf = g.unique and self:onShelf(life, id, g)
+			if g.unique and not shelf then
+				continue
 			end
 			local owned = (life.gear ~= nil and life.gear[g.slot] == id) or (life.stash ~= nil and table.find(life.stash, id) ~= nil)
 			local ok, why = true, nil
@@ -176,9 +185,10 @@ function View.view(self: any, life: any): any
 			if ok then
 				ok, why = Conditions.check(g.requires, life, pack, { noChance = true })
 			end
-			local price = self:priceFor(life, g.price or 0)
+			local listed = (if shelf then g.shelfPrice else g.price) or 0
+			local price = self:priceFor(life, listed)
 			if ok and life.money < price then
-				ok, why = false, "Needs " .. price .. " " .. pack.meta.currency
+				ok, why = false, "Needs " .. Money.say(price, pack.meta.currency)
 			end
 			-- (a card waiting doesn't close the shop: the walked city keeps one waiting most of the time)
 			if ok and (not life.alive or life.run) then
@@ -189,7 +199,7 @@ function View.view(self: any, life: any): any
 				name = g.name,
 				slot = g.slot,
 				price = price,
-				listPrice = if price ~= (g.price or 0) then g.price else nil,
+				listPrice = if price ~= listed then listed else nil,
 				desc = g.desc or "",
 				effect = g.effect or "",
 				enabled = ok,
@@ -199,6 +209,11 @@ function View.view(self: any, life: any): any
 				look = g.look,
 				minAge = g.minAge,
 				set = g.set,
+				-- (a weapon: its class and grade, for the shop's filters; shelf: this year only)
+				class = g.weapon and g.weapon.class or nil,
+				rank = g.weapon and g.weapon.grade or g.rank or nil,
+				grade = if g.weapon then GRADE_LETTERS[g.weapon.grade] elseif g.rank then GRADE_LETTERS[g.rank] else nil,
+				shelf = shelf or nil,
 			})
 		end
 	end
