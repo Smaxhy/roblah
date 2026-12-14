@@ -104,31 +104,31 @@ Plan.TIMES = {
 		clock = 5.55, brightness = 1.6, ambient = { 58, 58, 84 }, outdoor = { 96, 96, 138 }, exposure = 0.3,
 		atmo = { density = 0.3, offset = 0.22, color = { 150, 140, 190 }, decay = { 70, 76, 130 }, glare = 0.35, haze = 2 },
 		grade = { tint = { 236, 236, 255 }, brightness = 0, contrast = 0.1, saturation = 0.02 },
-		bloom = { 0.85, 28, 0.88 }, clouds = { cover = 0.5, density = 0.45, color = { 190, 170, 210 } }, rays = 0.04, lit = 0.4, lamps = true, stars = true,
+		bloom = { 0.27, 18, 1.4 }, clouds = { cover = 0.5, density = 0.45, color = { 190, 170, 210 } }, rays = 0.04, lit = 0.4, lamps = true, stars = true,
 	},
 	dawn = {
 		clock = 6.3, brightness = 2.2, ambient = { 82, 72, 92 }, outdoor = { 140, 118, 132 }, exposure = 0.12,
 		atmo = { density = 0.3, offset = 0.28, color = { 238, 178, 158 }, decay = { 132, 120, 166 }, glare = 0.45, haze = 2 },
 		grade = { tint = { 255, 240, 230 }, brightness = 0.02, contrast = 0.08, saturation = 0.1 },
-		bloom = { 0.6, 26, 0.92 }, clouds = { cover = 0.52, density = 0.45, color = { 255, 214, 204 } }, rays = 0.12, lit = 0.18, lamps = true,
+		bloom = { 0.19, 18, 1.4 }, clouds = { cover = 0.52, density = 0.45, color = { 255, 214, 204 } }, rays = 0.12, lit = 0.18, lamps = true,
 	},
 	day = {
 		clock = 13.8, brightness = 2.6, ambient = { 96, 98, 108 }, outdoor = { 136, 138, 148 }, exposure = 0,
 		atmo = { density = 0.27, offset = 0.3, color = { 196, 212, 232 }, decay = { 104, 114, 130 }, glare = 0, haze = 1 },
 		grade = { tint = { 255, 252, 246 }, brightness = 0, contrast = 0.07, saturation = 0.08 },
-		bloom = { 0.35, 24, 0.97 }, clouds = { cover = 0.55, density = 0.5, color = { 255, 255, 255 } }, rays = 0.03, lit = 0, lamps = false,
+		bloom = { 0.11, 18, 1.4 }, clouds = { cover = 0.55, density = 0.5, color = { 255, 255, 255 } }, rays = 0.03, lit = 0, lamps = false,
 	},
 	dusk = {
 		clock = 17.72, brightness = 2.2, ambient = { 86, 66, 76 }, outdoor = { 150, 110, 112 }, exposure = 0.08,
 		atmo = { density = 0.3, offset = 0.3, color = { 255, 166, 120 }, decay = { 112, 72, 118 }, glare = 0.55, haze = 1.7 },
 		grade = { tint = { 255, 236, 222 }, brightness = 0, contrast = 0.12, saturation = 0.14 },
-		bloom = { 0.8, 28, 0.9 }, clouds = { cover = 0.5, density = 0.5, color = { 255, 176, 146 } }, rays = 0.16, lit = 0.5, lamps = true,
+		bloom = { 0.26, 18, 1.4 }, clouds = { cover = 0.5, density = 0.5, color = { 255, 176, 146 } }, rays = 0.16, lit = 0.5, lamps = true,
 	},
 	night = {
 		clock = 0.6, brightness = 1.4, ambient = { 46, 50, 80 }, outdoor = { 80, 88, 132 }, exposure = 0.38,
 		atmo = { density = 0.3, offset = 0.2, color = { 74, 90, 148 }, decay = { 30, 38, 74 }, glare = 0, haze = 1.6 },
 		grade = { tint = { 222, 230, 255 }, brightness = 0, contrast = 0.14, saturation = 0.06 },
-		bloom = { 1.05, 30, 0.84 }, clouds = { cover = 0.42, density = 0.4, color = { 70, 80, 120 } }, rays = 0, lit = 0.62, lamps = true, stars = true,
+		bloom = { 0.3, 18, 1.4 }, clouds = { cover = 0.42, density = 0.4, color = { 70, 80, 120 } }, rays = 0, lit = 0.62, lamps = true, stars = true,
 	},
 }
 -- the weather on top of an hour (each field a change: `*` multiplies, `+` adds, the rest replace)
@@ -143,7 +143,7 @@ Plan.MOODS = {
 	red = { time = "dusk", atmo = { color = { 220, 60, 56 }, decay = { 90, 16, 24 }, density = 0.4, glare = 0.6, haze = 2.4 }, tint = { 255, 196, 190 }, contrast = 0.2, saturation = -0.05, clouds = { cover = 0.7, density = 0.6, color = { 170, 50, 50 } }, ambient = { 96, 46, 50 }, outdoor = { 150, 70, 70 }, redGates = true },
 	["break"] = { time = "dusk", atmo = { color = { 150, 96, 80 }, decay = { 70, 50, 56 }, density = 0.44, glare = 0.3, haze = 3.2 }, tint = { 255, 222, 206 }, contrast = 0.2, saturation = -0.12, clouds = { cover = 0.8, density = 0.65, color = { 110, 90, 90 } }, lit = 0.3, set = "break", shot = "break", sirens = true, lightning = 0.04 },
 	boss = { time = "dusk", atmo = { color = { 78, 64, 100 }, decay = { 30, 22, 44 }, density = 0.26, glare = 0.3, haze = 1.8 }, tint = { 236, 220, 255 }, contrast = 0.22, saturation = -0.15, clouds = { cover = 0.9, density = 0.75, color = { 80, 70, 100 } }, brightness = 1.6, lit = 0.35, set = "boss", shot = "boss", lightning = 0.12 },
-	sgate = { time = "night", atmo = { color = { 70, 110, 220 }, decay = { 20, 30, 80 }, density = 0.34, glare = 0, haze = 2 }, tint = { 214, 228, 255 }, contrast = 0.16, saturation = 0.05, ambient = { 56, 72, 130 }, outdoor = { 90, 120, 200 }, bloom = { 1.3, 32, 0.8 }, set = "sgate", shot = "sgate", stopTraffic = true },
+	sgate = { time = "night", atmo = { color = { 70, 110, 220 }, decay = { 20, 30, 80 }, density = 0.34, glare = 0, haze = 2 }, tint = { 214, 228, 255 }, contrast = 0.16, saturation = 0.05, ambient = { 56, 72, 130 }, outdoor = { 90, 120, 200 }, bloom = { 0.3, 18, 1.4 }, set = "sgate", shot = "sgate", stopTraffic = true },
 }
 -- behind a busy screen: soft, darker, slower
 Plan.CALM = { brightness = -0.07, contrast = -0.04, saturation = -0.16, bloom = 0.6, dof = { far = 0.72, near = 0, focus = 24, radius = 20 }, drift = 0.35 }

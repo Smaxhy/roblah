@@ -1,5 +1,6 @@
 {
   "name": "BitLeveling",
+  "globIgnorePaths": [ "../src/client/Backdrop.luau", "../src/client/BackdropCity.luau" ],
   "tree": {
     "$className": "DataModel",
     "ServerScriptService": {

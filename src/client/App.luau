@@ -71,8 +71,14 @@ local function backdropModule(style: string?): any?
 	if not name then
 		return nil
 	end
+	-- (a build leaves out the other games' backdrops: tools/newgame. Not there, there's none)
+	local mod = script.Parent:FindFirstChild(name) or script.Parent:WaitForChild(name, 5)
+	if not mod then
+		warn("[LifeSim] backdrop " .. tostring(name) .. " isn't in this build: no backdrop behind the menus")
+		return nil
+	end
 	local ok, m = pcall(function()
-		return require(script.Parent:WaitForChild(name))
+		return require(mod)
 	end)
 	if not ok then
 		warn("[LifeSim] backdrop " .. tostring(name) .. " failed to load: " .. tostring(m))

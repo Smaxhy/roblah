@@ -1,5 +1,6 @@
 {
   "name": "BitLevelingKit",
+  "globIgnorePaths": [ "../src/client/Backdrop.luau", "../src/client/BackdropCity.luau" ],
   "tree": {
     "$className": "Folder",
     "Install": { "$path": "../src/Install.server.luau" },

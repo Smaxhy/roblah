@@ -71,11 +71,30 @@ local function useGame(id: string)
 	print(string.format("Config.pack = %q, dataStoreName = %q", id, "LifeSim_" .. id .. "_v1"))
 end
 
+-- (the backdrops behind the UI that belong to other games: a build leaves them out, so a game
+-- never ships another game's skyline or crater town. BitLeveling draws its own, "skyline")
+local BACKDROP_FILES = { city = "BackdropCity.luau", crater = "Backdrop.luau" }
+local function ignoresFor(id: string, indent: string): string
+	local spec = fs.isFile(GAMES .. "/" .. id .. "/Spec.luau") and fs.readFile(GAMES .. "/" .. id .. "/Spec.luau") or ""
+	local own = string.match(spec, '\n%s*backdrop%s*=%s*"(%w+)"') or "city"
+	local list = {}
+	for style, file in BACKDROP_FILES do
+		if style ~= own then
+			table.insert(list, '"../src/client/' .. file .. '"')
+		end
+	end
+	table.sort(list)
+	if #list == 0 then
+		return ""
+	end
+	return indent .. '"globIgnorePaths": [ ' .. table.concat(list, ", ") .. " ],\n"
+end
+
 local function projectFor(id: string): string
 	return string.format(
 		[[{
   "name": "%s",
-  "tree": {
+%s  "tree": {
     "$className": "DataModel",
     "ServerScriptService": {
       "$className": "ServerScriptService",
@@ -117,6 +136,7 @@ local function projectFor(id: string): string
 }
 ]],
 		id,
+		ignoresFor(id, "  "),
 		id,
 		id
 	)
@@ -127,7 +147,7 @@ local function kitFor(id: string): string
 	return string.format(
 		[[{
   "name": "%sKit",
-  "tree": {
+%s  "tree": {
     "$className": "Folder",
     "Install": { "$path": "../src/Install.server.luau" },
     "Shared": {
@@ -149,6 +169,7 @@ local function kitFor(id: string): string
 }
 ]],
 		id,
+		ignoresFor(id, "  "),
 		id,
 		id
 	)

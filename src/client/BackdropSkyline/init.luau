@@ -52,7 +52,7 @@ local BASE = {
 	diffuse = 0.35,
 	specular = 0.7,
 	atmo = { Color = rgb(110, 110, 140), Decay = rgb(70, 56, 90), Glare = 0.2, Haze = 2.4, Offset = 0.1, Density = 0.36 },
-	bloom = { 0.8, 30, 0.9 },
+	bloom = { 0.26, 18, 1.4 },
 	grade = { TintColor = rgb(236, 236, 255), Brightness = 0.04, Contrast = 0.08, Saturation = 0.02 },
 }
 
@@ -381,13 +381,45 @@ end
 local LAMP_WARM, LAMP_BLUE, LAMP_OFF = rgb(255, 206, 140), rgb(130, 200, 255), rgb(70, 70, 74)
 local HEAD, TAIL = rgb(255, 244, 222), rgb(255, 46, 36)
 
+-- (the play-test: "the neon is too bright and messy". Neon stays where it is small or a thin
+-- band (a lit floor, a lamp, a rim), in a toned colour (its brightest channel at most NEON_TOP, as
+-- client/LightGuard tones it; the hour repaints these, so it's done here too). A big surface lit
+-- after dark (Hunter/NeonRule) is a pale SmoothPlastic face instead)
+local NeonRule: any = nil
+pcall(function()
+	NeonRule = require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim", 5):WaitForChild("Hunter", 5):WaitForChild("NeonRule", 5) :: any)
+end)
+local NEON_TOP = 0.7
+local function toned(c: Color3): Color3
+	local hi = math.max(c.R, c.G, c.B)
+	if hi <= NEON_TOP then
+		return c
+	end
+	local k = NEON_TOP / hi
+	return Color3.new(c.R * k, c.G * k, c.B * k)
+end
+local function glow(p: BasePart, color: Color3, band: boolean?)
+	local big = false
+	if NeonRule and not band then
+		local ok, res = pcall(NeonRule.big, p.Size, color, p.Transparency, (p :: any).Shape)
+		big = ok and res == true
+	end
+	if big then
+		p.Material = M.SmoothPlastic
+		p.Color = color:Lerp(rgb(255, 255, 255), 0.15)
+	else
+		p.Material = M.Neon
+		p.Color = toned(color)
+	end
+end
+Skyline._glow = glow
+
 local FNS: any = {}
 function FNS.windows(e: any, d: any)
 	local p = e.p
 	if e.r < d.lit then
-		p.Color = e.lit
-		p.Material = M.Neon
 		p.Transparency = e.onT or 0
+		glow(p, e.lit, true)
 	else
 		p.Color = e.day
 		p.Material = e.dayMat
@@ -397,9 +429,8 @@ end
 function FNS.glows(e: any, d: any)
 	local p = e.p
 	if d.night then
-		p.Color = e.on
-		p.Material = M.Neon
 		p.Transparency = e.onT
+		glow(p, e.on)
 	else
 		p.Color = e.off
 		p.Material = e.offMat
@@ -436,8 +467,7 @@ function FNS.crowns(e: any, d: any)
 	end
 	local p = e.p
 	if up and d.night then
-		p.Color = e.on
-		p.Material = M.Neon
+		glow(p, e.on)
 	elseif up then
 		p.Color = e.on
 		p.Material = M.SmoothPlastic
@@ -463,8 +493,7 @@ function FNS.assoc(e: any, d: any)
 		return
 	end
 	if d.night and not before then
-		p.Color = e.on
-		p.Material = M.Neon
+		glow(p, e.on)
 	else
 		p.Color = e.off
 		p.Material = e.offMat
@@ -477,8 +506,7 @@ function FNS.mana(e: any, d: any)
 		return
 	end
 	p.Transparency = e.offT or 0
-	p.Color = if d.mana then e.on:Lerp(rgb(255, 255, 255), 0.25) else e.on
-	p.Material = M.Neon
+	glow(p, if d.mana then e.on:Lerp(rgb(255, 255, 255), 0.25) else e.on)
 end
 function FNS.cars(e: any, d: any)
 	local p = e.p
