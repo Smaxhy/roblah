@@ -1,11 +1,12 @@
 --[[
-	THE OPENING (BitLeveling): about fifty seconds, Skip ends it any time.
+	THE OPENING (BitLeveling): about forty-five seconds, SKIP (or Space / Enter / a controller's
+	A or B) ends it any time.
 
 	A set is built far from everything, client-only, and the camera cuts between shots:
-	   0- 6  SKY      the sky tears open over the city: a Gate in the clouds, lightning, mana
-	                  falling like meteors
-	   6-12  STREET   a Gate opens in a street at night: a shockwave, the asphalt cracks, people
-	                  run past the camera
+	 5.2-12  STREET   (v-models: it starts here; ONE Gate, on the ground. The old opening began
+	                  with a second Gate in the clouds, which read as a Gate floating in the air)
+	                  a quiet street at night, then a Gate opens in it: a shockwave, the asphalt
+	                  cracks, people run past the camera
 	  12-15  RESPONSE the Association's van brakes in behind the police cordon
 	  15-35  THE RAID six Hunters walk up, each a different class in that class's gear, and each
 	                  gets a moment: the Tanker's shield slam, the Fighter's greatsword, the
@@ -85,9 +86,12 @@ local function clearOfCars(x: number, z: number, r: number): boolean
 end
 local LENGTH = 52.5
 
+-- (v-models) the clock starts here: the street, not the sky
+local START = 5.2
+OpeningCutscene.START = START
 local LINES = {
-	{ 0.8, 5.6, "Ten years ago, the sky opened." },
-	{ 6.4, 11.6, "Gates. Doors to somewhere else, with monsters on the other side." },
+	{ 5.4, 8.4, "Ten years ago, the first Gate opened." },
+	{ 8.8, 11.8, "Gates. Doors to somewhere else, with monsters on the other side." },
 	{ 12.2, 14.8, "Then people began to wake up with power." },
 	{ 15.2, 17.4, "The world calls them Hunters." },
 	{ 35.4, 37.6, "Most raids are routine." },
@@ -170,7 +174,7 @@ function Fx.flash(folder: Instance, pos: Vector3, color: Color3, size: number, l
 	local l = Instance.new("PointLight")
 	l.Color = color
 	l.Range = size * 3
-	l.Brightness = 6
+	l.Brightness = 3
 	l.Parent = p
 	tween(p, life, { Size = Vector3.one * size, Transparency = 1 })
 	tween(l, life, { Brightness = 0 })
@@ -356,14 +360,18 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 				local lit = rng:NextNumber() < 0.7
 				local col = if lit then (if rng:NextNumber() < 0.75 then Color3.fromRGB(255, 214, 150) else Color3.fromRGB(150, 200, 255)) else Color3.fromRGB(26, 32, 44)
 				local kind = if f == 1 and look ~= "office" then "windows_shop" else WINDOWS[look]
-				role(part({ Name = "Band", Size = Vector3.new(0.3, 2.4, 22.2), Position = c + Vector3.new(-side * (w / 2 + 0.05), f * 8 - 3, 0), Color = col, Material = if lit then Enum.Material.Neon else Enum.Material.Glass, Transparency = if lit then 0.2 else 0 }, b), kind, turn)
+				-- (v-models: calmer) a lit window is a warm pane; only one in five glows
+				local glows = lit and rng:NextNumber() < 0.2
+				role(part({ Name = "Band", Size = Vector3.new(0.3, 2.4, 22.2), Position = c + Vector3.new(-side * (w / 2 + 0.05), f * 8 - 3, 0), Color = if lit and not glows then col:Lerp(Color3.fromRGB(40, 40, 50), 0.35) else col, Material = if glows then Enum.Material.Neon elseif lit then Enum.Material.SmoothPlastic else Enum.Material.Glass, Transparency = if glows then 0.45 else 0 }, b), kind, turn)
 			end
 			role(part({ Name = "Roof", Size = Vector3.new(w + 1, 1, 23), Position = c + Vector3.new(0, h + 0.5, 0), Color = Color3.fromRGB(58, 58, 62), Material = Enum.Material.Slate }, b), "roof_parapet")
 			if rng:NextNumber() < 0.45 then
-				local sign = role(part({ Name = "Sign", Size = Vector3.new(0.6, rng:NextInteger(10, 20), 2.4), Position = c + Vector3.new(-side * (w / 2 + 1.5), h * 0.45, 0), Color = ({ Color3.fromRGB(255, 70, 110), Color3.fromRGB(70, 200, 255), Color3.fromRGB(255, 190, 60), Color3.fromRGB(150, 110, 255) })[rng:NextInteger(1, 4)], Material = Enum.Material.Neon }, b), "sign_blade", turn)
+				-- (v-models: calmer) signs in softer colours, lit from within rather than blazing
+				local sign = role(part({ Name = "Sign", Size = Vector3.new(0.6, rng:NextInteger(10, 20), 2.4), Position = c + Vector3.new(-side * (w / 2 + 1.5), h * 0.45, 0), Color = ({ Color3.fromRGB(210, 90, 120), Color3.fromRGB(90, 170, 210), Color3.fromRGB(220, 170, 80), Color3.fromRGB(140, 120, 210) })[rng:NextInteger(1, 4)], Material = Enum.Material.Neon, Transparency = 0.35 }, b), "sign_blade", turn)
 				local l = Instance.new("PointLight")
 				l.Color = sign.Color
-				l.Range = 14
+				l.Brightness = 0.6
+				l.Range = 12
 				l.Parent = sign
 			end
 		end
@@ -383,7 +391,7 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 		end
 	end
 	for z = -40, 260, 12 do
-		part({ Size = Vector3.new(0.5, 0.05, 6), Position = at(0, 0.02, z), Color = Color3.fromRGB(220, 200, 110), Material = Enum.Material.Neon, Transparency = 0.4 }, folder)
+		part({ Size = Vector3.new(0.5, 0.05, 6), Position = at(0, 0.02, z), Color = Color3.fromRGB(200, 184, 120), Material = Enum.Material.SmoothPlastic, Transparency = 0.2 }, folder)
 	end
 	-- the cordon, the police cars and their light bars
 	local bars = {}
@@ -391,7 +399,7 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 	for k = -5, 5 do
 		role(part({ Name = "Barrier", Size = Vector3.new(3.4, 2, 0.4), Position = at(k * 3.6, 1.6, 126), Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, cordon), "barrier_panel")
 	end
-	role(part({ Name = "Tape", Size = Vector3.new(40, 0.16, 0.05), Position = at(0, 2.5, 125.8), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon }, cordon), "cordon_belt", 90)
+	role(part({ Name = "Tape", Size = Vector3.new(40, 0.16, 0.05), Position = at(0, 2.5, 125.8), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.SmoothPlastic }, cordon), "cordon_belt", 90)
 	for _, c in { CARS[1], CARS[2] } do
 		local body = CFrame.new(at(c.x, 0, c.z)) * CFrame.Angles(0, math.rad(c.turn), 0)
 		local car = group("PoliceCar", folder)
@@ -590,9 +598,10 @@ function OpeningCutscene.play()
 	Lighting.FogColor = Color3.fromRGB(14, 18, 34)
 	local bloom = Instance.new("BloomEffect")
 	bloom.Name = "OpeningBloom"
-	bloom.Intensity = 1.1
-	bloom.Size = 30
-	bloom.Threshold = 0.85
+	-- (v-models) subtle: the play-test called the old one neon soup
+	bloom.Intensity = 0.4
+	bloom.Size = 18
+	bloom.Threshold = 0.96
 	bloom.Parent = Lighting
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "OpeningGrade"
@@ -606,8 +615,7 @@ function OpeningCutscene.play()
 	folder:SetAttribute("ClientScene", true)
 	folder.Parent = Workspace
 	local bars, _crowd, runners, van = buildSet(folder, R6Rig, Looks)
-	local skyC = at(0, 150, GATE_Z + 140)
-	local skyGate = GateVfx.new(folder, CFrame.new(skyC) * CFrame.Angles(math.rad(-20), 0, 0), 34, { rank = 6 })
+	-- (one Gate, standing on the street)
 	local gateC = at(0, 13, GATE_Z)
 	local gate = GateVfx.new(folder, CFrame.new(gateC), 11.5, { rank = 4 })
 
@@ -637,9 +645,6 @@ function OpeningCutscene.play()
 	-- the night over the city, and the Gate in the clouds humming far above
 	local nightWind = snd(function()
 		return WorldSfx.play("nightWind")
-	end)
-	local skyHum = snd(function()
-		return WorldSfx.gate("hum", skyC, { rank = 6, near = 160, far = 1000, volume = 1.4 })
 	end)
 	local streetHum, sirens, crowdLoop, march = nil, {}, nil, nil
 	-- (music) the opening's own track under everything (Config.music.places.opening), from the
@@ -782,20 +787,36 @@ function OpeningCutscene.play()
 			tween(card, 0.3, { Position = UDim2.new(-0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end)
 	end
+	-- (v-models) SKIP: big and plain to see, low on the right (clear of Roblox's own buttons up
+	-- top), with its key on a PC (Space or Enter; a controller's A or B)
+	local UIS = game:GetService("UserInputService")
+	local keys = false
+	pcall(function()
+		keys = UIS.KeyboardEnabled
+	end)
 	local skip = Instance.new("TextButton")
-	skip.AnchorPoint = Vector2.new(1, 0)
-	skip.Position = UDim2.new(1, -16, 0, 16)
-	skip.Size = UDim2.fromOffset(110, 34)
-	skip.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-	skip.BackgroundTransparency = 0.2
-	skip.TextColor3 = Color3.fromRGB(220, 226, 240)
-	skip.Font = Enum.Font.GothamBold
-	skip.TextSize = 15
-	skip.Text = "SKIP >"
+	skip.Name = "Skip"
+	skip.AnchorPoint = Vector2.new(1, 1)
+	skip.Position = UDim2.new(1, -24, 1, -24)
+	skip.Size = UDim2.fromOffset(if keys then 220 else 190, 64)
+	skip.BackgroundColor3 = Color3.fromRGB(245, 247, 252)
+	skip.BackgroundTransparency = 0.05
+	skip.TextColor3 = Color3.fromRGB(14, 18, 30)
+	skip.Font = Enum.Font.GothamBlack
+	skip.TextSize = 26
+	skip.Text = if keys then "SKIP  [Space]" else "SKIP  >>"
+	skip.AutoButtonColor = true
 	skip.ZIndex = 9
 	skip:SetAttribute("UiSound", "close") -- (sound: client/UiSounds clicks every button)
 	skip.Parent = gui
-	Instance.new("UICorner").Parent = skip
+	local skipCorner = Instance.new("UICorner")
+	skipCorner.CornerRadius = UDim.new(0, 14)
+	skipCorner.Parent = skip
+	local skipStroke = Instance.new("UIStroke")
+	skipStroke.Color = Color3.fromRGB(120, 180, 255)
+	skipStroke.Thickness = 3
+	skipStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	skipStroke.Parent = skip
 	-- the title: one label a letter, so they can drop in one by one. Set like a word: each
 	-- letter's box as wide as its glyph, one TextSize for all (the most the title's box takes),
 	-- the same room between every two (not one letter per equal cell, where an I floated in
@@ -908,6 +929,27 @@ function OpeningCutscene.play()
 	skip.Activated:Connect(function()
 		done = true
 	end)
+	local skipKey: any = nil
+	pcall(function()
+		skipKey = UIS.InputBegan:Connect(function(input: InputObject, _processed: boolean)
+			local k = input.KeyCode
+			if k == Enum.KeyCode.Space or k == Enum.KeyCode.Return or k == Enum.KeyCode.KeypadEnter or k == Enum.KeyCode.ButtonA or k == Enum.KeyCode.ButtonB then
+				done = true
+			end
+		end)
+	end)
+	-- (it says so: a slow breath on its border for the first few seconds)
+	task.spawn(function()
+		for _ = 1, 4 do
+			if done or not skip.Parent then
+				break
+			end
+			tween(skipStroke, 0.6, { Thickness = 6 })
+			task.wait(0.6)
+			tween(skipStroke, 0.6, { Thickness = 3 })
+			task.wait(0.6)
+		end
+	end)
 	tween(fade, 1.4, { BackgroundTransparency = 1 })
 
 	-- models gliding somewhere over time (stepped by the main loop below)
@@ -946,60 +988,27 @@ function OpeningCutscene.play()
 		return if arm then (arm.CFrame * CFrame.new(0, -1.2, 0)).Position else m.root.CFrame.Position
 	end
 	local cues = {
-		-- the sky splits: the high Gate opens with lightning and meteors
-		{ 0.6, function()
-			skyGate:open(2.4)
-			snd(function()
-				return WorldSfx.gate("open", skyC, { rank = 6, near = 200, far = 1100, volume = 1.3 })
-			end)
-		end },
-		{ 1.4, function()
-			Fx.bolt(folder, skyC + Vector3.new(-40, 20, 0), skyC + Vector3.new(-10, -40, -20), Color3.fromRGB(180, 210, 255))
-			Lighting.Brightness = 3
-			tween(Lighting, 0.4, { Brightness = 1.2 })
-			snd(function()
-				return WorldSfx.play("lightning", skyC + Vector3.new(-25, -10, -10), { far = 1500 })
-			end)
-			snd(function()
-				return WorldSfx.play("thunder", skyC + Vector3.new(-25, -10, -10))
-			end)
-		end },
-		{ 2.3, function()
-			for k = 1, 5 do
-				task.delay(k * 0.35, function()
-					local from = skyC + Vector3.new(math.random(-60, 60), math.random(-10, 10), math.random(-20, 20))
-					local to = at(math.random(-120, 120), 0, math.random(200, 400))
-					snd(function()
-						return WorldSfx.play("meteor", from, { pitch = 0.9 + k * 0.05 })
+		-- (v-models) the quiet before it: the street lamps flicker as the air hums
+		{ 5.4, function()
+			for _, l in folder:GetDescendants() do
+				if l:IsA("SpotLight") then
+					local b0 = l.Brightness
+					task.delay(math.random() * 0.4, function()
+						l.Brightness = b0 * 0.2
+						task.wait(0.08)
+						l.Brightness = b0
 					end)
-					Fx.projectile(folder, from, to, Color3.fromRGB(120, 180, 255), 2.4, 1.4, function()
-						snd(function()
-							return WorldSfx.play("meteorImpact", to)
-						end)
-					end)
-				end)
+				end
 			end
-		end },
-		{ 3.6, function()
-			Fx.bolt(folder, skyC + Vector3.new(30, 25, 0), skyC + Vector3.new(60, -60, -10), Color3.fromRGB(200, 220, 255))
-			Lighting.Brightness = 3.4
-			tween(Lighting, 0.4, { Brightness = 1.2 })
-			shake = 0.5
-			snd(function()
-				return WorldSfx.play("lightning", skyC + Vector3.new(45, -20, -5), { far = 1500, pitch = 0.95 })
-			end)
-			snd(function()
-				return WorldSfx.play("thunder", skyC + Vector3.new(45, -20, -5), { pitch = 0.92 })
-			end)
 		end },
 		-- a Gate opens in the street
 		{ 6.2, function()
 			gate:open(1.4)
 			Fx.ring(folder, at(0, 0.3, GATE_Z), Color3.fromRGB(120, 190, 255), 50, 1.2)
-			Fx.flash(folder, gateC, Color3.fromRGB(190, 225, 255), 30, 0.8)
+			Fx.flash(folder, gateC, Color3.fromRGB(190, 225, 255), 18, 0.6)
 			shake = 1.2
-			-- (sound) the cut to the street: the sky's sounds go, the street Gate tears open and hums
-			for _, h in { skyHum, nightWind } do
+			-- (sound) the night wind goes, the street Gate tears open and hums
+			for _, h in { nightWind } do
 				if h then
 					pcall(h.stop, h, 0.6)
 				end
@@ -1406,12 +1415,10 @@ function OpeningCutscene.play()
 
 	-- ── the camera, shot by shot ──
 	local function shot(t: number): (Vector3, Vector3, number)
-		if t < 6 then
-			local k = ease(t / 6)
-			return at(-10 + 6 * k, 3, 20 + 30 * k), skyC + Vector3.new(0, -10 * k, 0), 62 - 10 * k
-		elseif t < 12 then
-			local k = ease((t - 6) / 6)
-			return at(4 - 3 * k, 1.6, GATE_Z - 46 + 10 * k), gateC + Vector3.new(0, -3, 0), 58
+		if t < 12 then
+			-- (one shot down the street: a slow push in, low, the Gate opening ahead)
+			local k = ease(math.clamp((t - START) / (12 - START), 0, 1))
+			return at(6 - 5 * k, 1.8 - 0.2 * k, GATE_Z - 58 + 22 * k), gateC + Vector3.new(0, -4 + 1 * k, 0), 52 + 4 * k
 		elseif t < 15 then
 			local k = ease((t - 12) / 3)
 			return at(-30 + 6 * k, 7, 84 + 6 * k), at(VAN_X, 4, VAN_TO), 50
@@ -1442,16 +1449,17 @@ function OpeningCutscene.play()
 		return at(0, 6, GATE_Z + 40), at(0, 6, GATE_Z + 80), 70
 	end
 
+	-- (the camera goes back to what it was when it's over, skipped or not)
+	local savedCam = { type = camera.CameraType, subject = camera.CameraSubject, fov = camera.FieldOfView }
 	camera.CameraType = Enum.CameraType.Scriptable
-	local t = 0
+	local t = START
 	local flashed = false
 	local tunnel = {}
-	local conn = RunService.RenderStepped:Connect(function(dt)
+	local function frame(dt: number)
 		t += dt
 		tNow = t
 		stepMovers()
 		gate:step(dt)
-		skyGate:step(dt)
 		while nextCue <= #cues and t >= cues[nextCue][1] do
 			cue(cues[nextCue][2])
 			nextCue += 1
@@ -1584,11 +1592,36 @@ function OpeningCutscene.play()
 		if t >= LENGTH then
 			done = true
 		end
+	end
+	-- (a frame that errors can't hold the opening: the clock still runs out, and it ends anyway
+	-- a few seconds past its length whatever happens)
+	local frameErr = false
+	local conn = RunService.RenderStepped:Connect(function(dt)
+		local before = t
+		local ok, err = pcall(frame, dt)
+		if not ok then
+			if t == before then
+				t += dt
+			end
+			if t >= LENGTH then
+				done = true
+			end
+			if not frameErr then
+				frameErr = true
+				warn("[BitLeveling] opening frame failed: " .. tostring(err))
+				OpeningCutscene.lastError = tostring(err)
+			end
+		end
 	end)
-	while not done do
+	local began = os.clock()
+	while not done and os.clock() - began < (LENGTH - START) + 8 do
 		task.wait()
 	end
 	conn:Disconnect()
+	if skipKey then
+		skipKey:Disconnect()
+	end
+	skip.Visible = false
 	-- (sound) every loop the opening started fades out with it (skipped or not)
 	for _, h in loops do
 		pcall(h.stop, h, 0.6)
@@ -1614,7 +1647,14 @@ function OpeningCutscene.play()
 	for k, v in saved do
 		(Lighting :: any)[k] = v
 	end
-	camera.FieldOfView = 70
+	pcall(function()
+		camera.FieldOfView = savedCam.fov or 70
+		camera.CameraType = if savedCam.type == Enum.CameraType.Scriptable then Enum.CameraType.Custom else savedCam.type
+		if savedCam.subject then
+			camera.CameraSubject = savedCam.subject
+		end
+	end)
+	OpeningCutscene.finished = os.clock()
 	tween(fade, 0.8, { BackgroundTransparency = 1 })
 	task.delay(0.9, function()
 		gui:Destroy()

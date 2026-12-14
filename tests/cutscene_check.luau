@@ -220,7 +220,7 @@ Loader.globals = {
 local gates = {}
 Loader.overrides["src/client/GateVfx.luau"] = {
 	new = function(parent, cf, radius, opts)
-		local g = { opened = false, surges = 0 }
+		local g = { opened = false, surges = 0, y = cf.Position.Y }
 		function g.open()
 			g.opened = true
 		end
@@ -317,8 +317,20 @@ check(classes.TANKER and classes.FIGHTER and classes.MAGE and classes.ASSASSIN a
 check(seen.weapons == 6, "each carries a weapon")
 check(seen.monster, "a monster forces its way out")
 check(#crashes == 0, "nobody stands or runs inside a car, or is driven into (the police cars, the van)" .. (if #crashes > 0 then ": " .. table.concat(crashes, "; ") else ""))
-check(#gates == 2 and gates[1].opened and gates[2].opened and gates[2].surges >= 6, "the sky and the street Gates open, and the street one surges as the party goes in")
+-- (v-models) one Gate, on the street: the old one in the clouds read as a Gate floating in the air
+local gateY = gates[1] and gates[1].y
+check(#gates == 1 and gates[1].opened and gates[1].surges >= 6, "ONE Gate opens (none in the sky), and it surges as the party goes in", #gates)
+check(gateY == nil or gateY < 20, "and it stands on the street, not in the air", gateY)
 check(workspace:FindFirstChild("OpeningCutscene") == nil, "the set is gone afterwards")
+check(cam.CameraType ~= roblox.Enum.CameraType.Scriptable, "the camera is given back (not left Scriptable)", cam.CameraType)
+-- (v-models) SKIP: big and plain to see, with its key on a PC
+local skipBtn = nil
+for _, d in playerGui:GetDescendants() do
+	if d.Name == "Skip" and d:IsA("TextButton") then
+		skipBtn = d
+	end
+end
+check(skipBtn ~= nil and skipBtn.Size.Y.Offset >= 56 and skipBtn.Size.X.Offset >= 180 and skipBtn.TextSize >= 24, "SKIP is a big button", skipBtn and tostring(skipBtn.Size))
 check(lighting:FindFirstChild("OpeningBloom") == nil and lighting:FindFirstChild("OpeningGrade") == nil and lighting.ClockTime == 14, "the lighting is put back")
 local gui = playerGui:FindFirstChild("OpeningCutsceneGui")
 -- (the gui fades and goes 0.9 s after; run the clock on)

@@ -453,7 +453,8 @@ function GateVfx:step(dt: number)
 	local world = self.world or self.model:FindFirstAncestorWhichIsA("WorldRoot") or Workspace
 	self.world = world
 	world:BulkMoveTo(self.parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
-	self.light.Brightness = (2.6 + self.rank * 0.35) * pulse * (1 + self.surgeAmt) * s * (GateVfx.night or 1) -- (brighter at night: client/CityHud)
+	-- (v-models: calmer, the play-test's "neon soup") a glow that lights the street, not a floodlight
+	self.light.Brightness = (1.5 + self.rank * 0.2) * pulse * (1 + 0.6 * self.surgeAmt) * s * (GateVfx.night or 1) -- (brighter at night: client/CityHud)
 	-- (v-fx) a Red Gate, or one surging, crackles: arcs of light jump across its rim
 	if self.fx and world == Workspace and (self.red or self.surgeAmt > 0.4) and self.scale > 0.5 and self.time > self.crackleAt then
 		self.crackleAt = self.time + (if self.red then 0.5 else 0.25) + math.random() * 0.6
@@ -487,7 +488,7 @@ function GateVfx.flash(parent: Instance, at: Vector3, color: Color3, size: numbe
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = size * 3
-	light.Brightness = 5
+	light.Brightness = 2.5
 	light.Parent = p
 	TweenService:Create(p, TweenInfo.new(life, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * size, Transparency = 1 }):Play()
 	TweenService:Create(light, TweenInfo.new(life), { Brightness = 0 }):Play()

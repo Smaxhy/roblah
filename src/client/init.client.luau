@@ -88,7 +88,15 @@ if bitLeveling then
 end
 if live and Config.hunterLive.opening ~= false then
 	start("opening", function()
-		require(script:WaitForChild("OpeningCutscene")).play()
+		local OC = require(script:WaitForChild("OpeningCutscene"))
+		OC.play()
+		-- (Studio's health block: it ran to its end, and gave the camera back)
+		if OC.lastError then
+			Health.fail("opening", "it ended, but a frame failed: " .. tostring(OC.lastError))
+		else
+			local cam = game:GetService("Workspace").CurrentCamera
+			Health.ok("opening", string.format("played and ended; the camera is %s again", if cam then cam.CameraType.Name else "?"))
+		end
 	end)
 end
 -- (BitLeveling) capes, robe tails and scarves made with bones swing (SmartBone-style)
