@@ -480,7 +480,7 @@ local emitted = 0
 -- (@lune/roblox has real classes and properties but no events and no Emit: a thin proxy answers those)
 local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true }
 -- what the server says to clients, and the handler it listens with (the live server test)
-local serverLog = { all = {}, one = {}, onServer = nil }
+local serverLog = { all = {}, one = {}, onServer = nil, died = {} }
 REMOTE = {
 	FireAllClients = function(_, data)
 		table.insert(serverLog.all, data)
@@ -551,6 +551,14 @@ function wrap(real)
 				return function(_, n)
 					emitted += n or 0
 				end
+			end
+			if k == "Died" then
+				-- (the live server's falls: the test calls what it connected, by the humanoid's full name;
+				-- offline the same instance comes back as a new value each time it's read)
+				return { Connect = function(_, fn)
+					serverLog.died[real:GetFullName()] = fn
+					return { Disconnect = function() end, Connected = true }
+				end }
 			end
 			if EVENTS[k] then
 				return signal
@@ -963,6 +971,14 @@ do
 			rig:SetAttribute("AbilityId" .. slot, id)
 		end
 		localPlayer.Character = rig
+		-- (the life's screens: the menus go while you walk, the alerts' layer stays up over the HUD)
+		local lifeMain = I.new("ScreenGui")
+		lifeMain.Name = "LifeSimMain"
+		lifeMain.Parent = playerGui
+		local lifeToast = I.new("ScreenGui")
+		lifeToast.Name = "LifeSimToast"
+		lifeToast.DisplayOrder = 10
+		lifeToast.Parent = playerGui
 		local okRun, errRun = pcall(function()
 			if captured.charAdded then
 				captured.charAdded(rig)
@@ -986,6 +1002,107 @@ do
 			end
 		end)
 		check(okRun, "walking: the HUD takes the bar, a cooldown and mana, and refreshes", errRun)
+		check(not lifeMain.Enabled and lifeToast.Enabled and lifeToast.DisplayOrder > 40, "walking hides the life's menus but keeps the alerts on, over the walk HUD (every toast in the city shows)")
+		-- low Health says plainly that you can die out here; a fall shows YOU FELL over the city
+		do
+			local Alerts = Loader.require(client.UI.Alerts)
+			local said: { any } = {}
+			local push0 = Alerts.push
+			Alerts.push = function(text, opts)
+				table.insert(said, { text = text, opts = opts })
+				return nil
+			end
+			local okLow, errLow = pcall(function()
+				hum.Health = 50
+				for _ = 1, 2 do
+					for _, co in threads do
+						if coroutine.status(co) == "suspended" then
+							local ok, err = coroutine.resume(co)
+							if not ok then
+								error(err, 0)
+							end
+						end
+					end
+				end
+			end)
+			local low = nil
+			for _, a in said do
+				if type(a.opts) == "table" and a.opts.title == "LOW HEALTH" then
+					low = a
+				end
+			end
+			check(okLow and low ~= nil and string.find(low.text, "die", 1, true) ~= nil and string.find(low.text, "this life", 1, true) ~= nil, "low Health warns that you can die out here and that a fall ends the life", errLow or (low and low.text))
+			hum.Health = 300
+			Alerts.push = push0
+			local okFell, errFell = pcall(function()
+				captured.client({ fx = "fell", where = "city", hold = 4.5, cause = "Fell fighting a C-rank monster at the market" })
+			end)
+			local fellGui = playerGui:FindFirstChild("HunterFell")
+			local title = fellGui and fellGui:FindFirstChild("Title", true)
+			local what = fellGui and fellGui:FindFirstChild("What", true)
+			local cause = fellGui and fellGui:FindFirstChild("Cause", true)
+			check(okFell and title ~= nil and title.Text == "YOU FELL" and what ~= nil and string.find(what.Text, "ends here", 1, true) ~= nil and cause ~= nil and string.find(cause.Text, "C-rank", 1, true) ~= nil, "a fall shows YOU FELL over the city: what happened, and that this life ends", errFell)
+			check(fellGui ~= nil and fellGui.DisplayOrder > 46 and string.sub(fellGui.Name, 1, 7) ~= "LifeSim", "YOU FELL sits over the walk HUD and the alerts (walking doesn't hide it)")
+			flush()
+			check(playerGui:FindFirstChild("HunterFell") == nil, "and it goes by itself, for the life's own end")
+			-- the BAG: B (or the dock's BAG) opens what you carry and own, from the server's hwBag
+			local reqInvoke = request.InvokeServer
+			request.InvokeServer = function(self, action, payload)
+				if action == "hwBag" then
+					return { ok = true, carried = { { slot = "weapon", name = "Frostbite Saber", rarity = "rare" } }, stash = { { name = "Iron Dagger", rarity = "common" } }, money = 12, crystals = 40, cores = 2, inGate = false, rank = 4 }
+				end
+				return reqInvoke(self, action, payload)
+			end
+			local okBag, errBag = pcall(function()
+				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
+			end)
+			local bagGui = playerGui:FindFirstChild("Bag", true)
+			local bagText = ""
+			for _, d in (bagGui and bagGui:GetDescendants()) or {} do
+				if d:IsA("TextLabel") then
+					bagText ..= d.Text .. "|"
+				end
+			end
+			check(okBag and bagGui ~= nil and bagGui.Visible and string.find(bagText, "Frostbite Saber", 1, true) ~= nil and string.find(bagText, "Iron Dagger", 1, true) ~= nil and string.find(bagText, "Crystals: 40", 1, true) ~= nil, "B opens the BAG: the weapon in hand, the stash, crystals and money", errBag or bagText)
+			local dockBag = false
+			for _, d in playerGui:GetDescendants() do
+				if d:IsA("TextButton") and d.Text == "BAG" then
+					dockBag = true
+				end
+			end
+			check(dockBag, "the walk's dock has a BAG button (phones have no B key)")
+			pcall(function()
+				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
+			end)
+			check(bagGui ~= nil and not bagGui.Visible, "B again closes it")
+			request.InvokeServer = reqInvoke
+			-- a refusal from the server is said on screen (a move, a blow, a potion)
+			table.clear(said)
+			Alerts.push = function(text, opts)
+				table.insert(said, { text = text, opts = opts })
+				return nil
+			end
+			pcall(function()
+				captured.client({ denied = { key = "potion", text = "Potions are for Gates: you get them as you go in." } })
+			end)
+			local saidDenied = false
+			for _, a in said do
+				if string.find(tostring(a.text), "Potions are for Gates", 1, true) then
+					saidDenied = true
+				end
+			end
+			check(saidDenied, "a refused potion, move or blow says why on screen")
+			Alerts.push = push0
+			local bad = {}
+			for key in HunterLive.badProps or {} do
+				table.insert(bad, key)
+			end
+			local Kit = Loader.require(client.UI.Kit)
+			for key in Kit.badProps or {} do
+				table.insert(bad, key)
+			end
+			check(#bad == 0, "every property the walk's GUI sets is one Roblox takes", table.concat(bad, ", "))
+		end
 		local bar = playerGui:FindFirstChild("SkillBar", true)
 		local slotsFound = 0
 		for _, slot in Abilities.SLOTS do
@@ -2483,6 +2600,138 @@ do
 				serverLog.onServer(serverPlayer, "leaveDungeon")
 				serverLog.onServer(rival, "leaveDungeon")
 				step(40)
+			end)()
+			-- 7. FALLING: a fall in a fight ends the life (YOU FELL, then the life's own end, out of
+			-- the city); a fall with no blow (a reset) is only back on your feet; in a Gate walked
+			-- together, a Hunter who is down has BLEED_OUT seconds for a hand up, and can't walk out
+			;(function()
+				local HW = Engine.HunterWorld
+				local D = S.HunterLive.dungeons
+				local function died(p: any)
+					local h = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+					local fn = h and serverLog.died[unwrap(h):GetFullName()]
+					if h then
+						h.Health = 0
+					end
+					if fn then
+						fn()
+					end
+					return fn ~= nil
+				end
+				local lr0 = S.lifeResponse
+				S.lifeResponse = function(sess)
+					local l = sess.profile.Data.life
+					return { ok = true, life = { alive = l.alive, cause = l.cause }, lantern = if l.alive then nil else { cause = l.cause } }
+				end
+				local me = grown(5030, "hunter_c")
+				session.profile.Data.life = me
+				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
+				local first = serverPlayer.Character
+				fakeNow += 20
+				local hooked = died(serverPlayer)
+				flush()
+				check(hooked and me.alive and serverPlayer.Character ~= nil and serverPlayer.Character ~= first, "a fall with no blow (a reset) isn't a death: back on your feet, the life goes on")
+				fakeNow += 20
+				table.clear(pushed)
+				local nOne = #serverLog.one
+				local strike = S.HunterLive.buffs.strikePlayer
+				local hum = serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+				local took = strike({ rank = 3, def = { dmg = 10 } }, serverPlayer, hum.MaxHealth * 3)
+				died(serverPlayer)
+				local fellMsg = nil
+				for k = nOne + 1, #serverLog.one do
+					local d = serverLog.one[k]
+					if type(d) == "table" and d.fx == "fell" then
+						fellMsg = d
+					end
+				end
+				check(took > 0 and not me.alive and type(me.cause) == "string" and string.find(me.cause, "Fell fighting a C-rank monster", 1, true) ~= nil, "a fall in a fight ends the life, through the life's own death (" .. tostring(me.cause) .. ")")
+				check(fellMsg ~= nil and fellMsg.where == "city" and (fellMsg.hold or 0) >= 3, "YOU FELL is shown first, a few seconds over the city")
+				flush()
+				local final = nil
+				for _, e in pushed do
+					if e.p == serverPlayer and type(e.res) == "table" and e.res.fell then
+						final = e.res
+					end
+				end
+				check(final ~= nil and final.applyAll == true and final.lantern ~= nil and serverPlayer.Character == nil, "then out of the city, and the life's end plays on its own screen (its last scene, the record)")
+				-- (in a Gate together: down is a wait for a hand up, never a way out)
+				local host = grown(5031, "hunter_c")
+				HW.state(host).mode = "normal"
+				session.profile.Data.life = host
+				local mate = grown(5032, "hunter_c")
+				rivalSession.profile.Data.life = mate
+				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
+				table.clear(pushed)
+				local res = S.handlers.choose(serverPlayer, session, {})
+				flush()
+				local joined = S.handlers.battleJoin(rival, rivalSession, { host = 7 })
+				local inst = D.of(serverPlayer)
+				check(type(res) == "table" and res.dungeon == true and type(joined) == "table" and joined.dungeon == true and inst ~= nil and D.of(rival) == inst, "two Hunters walk into one Gate together")
+				if inst then
+					fakeNow += 20
+					local nTold = #serverLog.one
+					died(rival)
+					local downLine = nil
+					for k = nTold + 1, #serverLog.one do
+						local d = serverLog.one[k]
+						if type(d) == "table" and d.fx == "story" and type(d.line) == "string" and string.find(d.line, "You're down", 1, true) then
+							downLine = d.line
+						end
+					end
+					check(inst.players[rival] == "down" and downLine ~= nil and string.find(downLine, "seconds", 1, true) ~= nil and string.find(downLine, "life ends", 1, true) ~= nil, "down in a Gate together: how long a teammate has to help you up, and that the life ends if nobody does", downLine)
+					serverLog.onServer(rival, "leaveDungeon")
+					check(D.of(rival) == inst and inst.players[rival] == "down", "a Hunter who is down can't walk out of it")
+					flush()
+					check(not mate.alive and type(mate.cause) == "string" and string.find(mate.cause, "Fell inside", 1, true) ~= nil and D.of(rival) == nil, "nobody helped in time: that life ends (" .. tostring(mate.cause) .. ")")
+					check(host.alive and D.of(serverPlayer) == inst and not inst.done, "and the others fight on")
+					D.finish(inst, "fled")
+					serverLog.onServer(serverPlayer, "leaveDungeon")
+					step(40)
+				end
+				S.lifeResponse = lr0
+			end)()
+			-- 8. SAID, NOT SWALLOWED: a blow from someone who never awakened, a potion out in the
+			-- street, an empty slot all say why; and the BAG lists what the life carries and owns
+			;(function()
+				local function saidSince(n0: number, key: string): any
+					for k = n0 + 1, #serverLog.one do
+						local d = serverLog.one[k]
+						if type(d) == "table" and type(d.denied) == "table" and string.find(tostring(d.denied.key), key, 1, true) then
+							return d.denied
+						end
+					end
+					return nil
+				end
+				local kid = sim:newLife({ seed = 5070, difficulty = "normal" })
+				kid.age, kid.year = 15, 8
+				kid.pending, kid.queue, kid.scheduled = nil, {}, {}
+				session.profile.Data.life = kid
+				pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
+				fakeNow += 20
+				local n0 = #serverLog.one
+				pcall(serverLog.onServer, serverPlayer, "attack")
+				local civ = saidSince(n0, "civilian")
+				check(civ ~= nil and string.find(civ.text, "awakened", 1, true) ~= nil, "a blow from someone who never awakened says why nothing happens", civ and civ.text)
+				n0 = #serverLog.one
+				pcall(serverLog.onServer, serverPlayer, "potion")
+				local pot = saidSince(n0, "potion")
+				check(pot ~= nil and string.find(pot.text, "Gate", 1, true) ~= nil, "a potion in the street says potions are for Gates", pot and pot.text)
+				pcall(S.handlers.hwWalk, serverPlayer, session, { on = false })
+				local me = grown(5071, "hunter_c")
+				me.gear = me.gear or {}
+				me.gear.weapon = "w_warlord_blade_2"
+				me.stash = { "w_galestring_1" }
+				session.profile.Data.life = me
+				local okBag, bag = pcall(S.handlers.hwBag, serverPlayer, session)
+				local names = ""
+				for _, it in (okBag and type(bag) == "table" and bag.carried) or {} do
+					names ..= tostring(it.name) .. "|"
+				end
+				for _, it in (okBag and type(bag) == "table" and bag.stash) or {} do
+					names ..= tostring(it.name) .. "|"
+				end
+				check(okBag and type(bag) == "table" and bag.ok and #bag.carried >= 1 and #bag.stash == 1 and type(bag.crystals) == "number" and not string.find(names, "w_", 1, true), "the BAG lists the weapon in hand and the stash by name, with the Forge's crystals (" .. names .. ")", if okBag then nil else bag)
 			end)()
 			S.sessions[rival] = nil
 			table.remove(otherPlayers, table.find(otherPlayers, rival))

@@ -264,6 +264,8 @@ function Dungeon.install(L: any)
 	-- GOING IN TOGETHER (the group's own parts: further down, "GOING IN TOGETHER"). What a view, the
 	-- allies and the step ask of it is looked up here, once it's there.
 	local G: any = {}
+	-- (down, with the others fighting on: this long for a hand up, or the life ends)
+	local BLEED_OUT = 40
 	-- (being carried: Engine/Carry's rules)
 	local Carry = Engine.Carry or require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Carry"))
 
@@ -2634,10 +2636,13 @@ function Dungeon.install(L: any)
 				n += 1
 			end
 			alone = n <= 1 and not (b.allies and #b.allies > 0)
+			-- (who was alive going into the end: a life that ends here goes out through YOU FELL)
+			local aliveBefore: { [Player]: boolean } = {}
 			-- where everyone stood: their Health goes back to their life, as a share of what it holds
 			for player, st in inst.players do
 				local life = lifeOfPlayer(player)
 				if life then
+					aliveBefore[player] = life.alive == true
 					local ch = player.Character
 					local h = ch and ch:FindFirstChildOfClass("Humanoid")
 					local ratio = if h and h.Health > 0 then h.Health / math.max(1, h.MaxHealth) else 0
@@ -2654,13 +2659,20 @@ function Dungeon.install(L: any)
 						-- (carried through it: their share of the raid's pay, Engine/Battle.finish)
 						f.carried = G.shareOf(inst, player)
 					end
-					if st == "down" and outcome == "lost" and alone then
-						-- nobody to carry them out
+					if st == "down" and outcome == "lost" and life.alive then
+						-- nobody left standing to carry them out: the life ends in there (alone, or the
+						-- whole party down; a teammate who pulled out with you down carried you, "fled")
 						local def = Battle.def(sim, b.boss)
 						local report = sim.newReport()
-						sim:applyResult(life, { [sim.vital] = -(max * 4), cause = (def and def.cause) or "Killed inside a Gate" }, report)
+						sim:applyResult(life, { [sim.vital] = -(max * 4), cause = (def and def.cause) or "Fell inside a Gate" }, report)
+						if life.alive then
+							sim:kill(life, report, (def and def.cause) or "Fell inside a Gate")
+						end
 						inst.reports[tostring(life.id)] = report
-					else
+						if not alone then
+							G.note(inst, player, { fell = 1 })
+						end
+					elseif life.alive then
 						life.stats[sim.vital] = math.max(1, math.floor(max * math.max(ratio, if st == "down" then 0.05 else 0.02)))
 					end
 				end
@@ -2672,14 +2684,24 @@ function Dungeon.install(L: any)
 				pcall(D.double.record, inst, outcome)
 			end
 			local reports = Battle.finish(sim, hostLife, lives, outcome, inst.reports)
+			local gone = {}
 			for player in inst.players do
 				local life, session = lifeOfPlayer(player)
 				if life and session and player.Parent then
 					local res = S.lifeResponse(session, reports and reports[tostring(life.id)] or nil)
 					res.battleDone = life.battleDone or { outcome = outcome }
 					res.dungeonDone = { outcome = outcome }
-					S.pushTo(player, res)
+					if aliveBefore[player] and not life.alive and L.fell then
+						-- (the life ended in here: YOU FELL first, then the life's own end)
+						table.insert(gone, player)
+						L.fell(player, session, nil, "dungeon", res)
+					else
+						S.pushTo(player, res)
+					end
 				end
+			end
+			for _, player in gone do
+				D.forget(player)
 			end
 		end
 		-- whatever is still alive in there goes with the Gate (a fork's other side too)
@@ -3110,6 +3132,12 @@ function Dungeon.install(L: any)
 			end
 			return
 		end
+		-- (down, with the others still fighting: you wait for a hand up; nobody walks out of it)
+		if inst.players[player] == "down" then
+			local left = math.max(0, math.ceil((inst.downAt and inst.downAt[player] or os.clock()) + BLEED_OUT - os.clock()))
+			L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, this life ends.", left), tone = "danger" })
+			return
+		end
 		inst.players[player] = "fled"
 		local life = lifeOfPlayer(player)
 		-- (going in together: you leave on your own, with what you got; the others are told)
@@ -3123,6 +3151,20 @@ function Dungeon.install(L: any)
 		end
 		putOutside(player)
 		inst.players[player] = "fled"
+	end
+
+	-- a Hunter whose life ended in there leaves the raid's books (the city takes them out)
+	function D.forget(player: Player)
+		local inst = byPlayer[player]
+		if inst then
+			G.unmark(inst, player)
+			inst.players[player] = nil
+			if inst.downAt then
+				inst.downAt[player] = nil
+			end
+		end
+		byPlayer[player] = nil
+		wasWalking[player] = nil
 	end
 
 	-- their character fell in there
@@ -3704,7 +3746,7 @@ function Dungeon.install(L: any)
 				inst.allies = inst.allies or {}
 				table.insert(inst.allies, r)
 				inst.rescued = (inst.rescued or 0) + 1
-				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or at) })
+				fxTo(inst, "rescued", { name = who.name, at = v3t(r.model.PrimaryPart and r.model.PrimaryPart.Position or room.layout.center) })
 				fxTo(inst, "story", { who = who.name, line = "I owe you one. I'll see this Gate through with you.", tone = "party" })
 			end
 		end
@@ -3737,7 +3779,7 @@ function Dungeon.install(L: any)
 	local FORK_OPEN = 15
 	local REVIVE_HOLD = 3
 	local REVIVE_HP = 0.35
-	Dungeon.FORK_OPEN, Dungeon.REVIVE_HOLD, Dungeon.REVIVE_HP = FORK_OPEN, REVIVE_HOLD, REVIVE_HP
+	Dungeon.FORK_OPEN, Dungeon.REVIVE_HOLD, Dungeon.REVIVE_HP, Dungeon.BLEED_OUT = FORK_OPEN, REVIVE_HOLD, REVIVE_HP, BLEED_OUT
 	Npcs.CARRIED_AGGRO = Carry.AGGRO
 
 	local function nameOf(player: any): string
@@ -4001,8 +4043,45 @@ function Dungeon.install(L: any)
 		inst.marks = inst.marks or {}
 		inst.marks[player] = p
 		fxTo(inst, "down", { player = player.UserId, name = nameOf(player), at = v3t(at) })
-		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up.", nameOf(player)), "danger")
-		L.event:FireClient(player, { fx = "story", who = "", line = "You're down. A teammate can help you up, or you can leave with what you got.", tone = "danger" })
+		sayToOthers(inst, player, string.format("%s is down. Hold the prompt where they fell to help them up: %d seconds, or their life ends.", nameOf(player), BLEED_OUT), "danger")
+		L.event:FireClient(player, { fx = "story", who = "", line = string.format("You're down. A teammate has %d seconds to help you up. If nobody does, this life ends.", BLEED_OUT), tone = "danger" })
+		-- (nobody came: the life ends where it fell; a practice Gate only pulls you out)
+		inst.downAt = inst.downAt or {}
+		local at0 = os.clock()
+		inst.downAt[player] = at0
+		task.delay(BLEED_OUT, function()
+			if inst.done or inst.players[player] ~= "down" or (inst.downAt and inst.downAt[player]) ~= at0 then
+				return
+			end
+			G.bleedOut(inst, player)
+		end)
+	end
+	function G.bleedOut(inst: any, player: any)
+		G.unmark(inst, player)
+		inst.downAt[player] = nil
+		local st = storyOf(inst)
+		local life, session = lifeOfPlayer(player)
+		if (st and st.safe) or not (life and session and life.alive) or not L.fell then
+			-- (a practice Gate: carried out, alive)
+			inst.players[player] = "fled"
+			G.sendResults(inst, player, "fled")
+			putOutside(player)
+			tell(inst)
+			return
+		end
+		local report = sim.newReport()
+		local letter = RANK_LETTER[math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)] or ""
+		sim:kill(life, report, string.format("Fell inside %s %s-rank Gate, and nobody reached them in time", if letter == "E" or letter == "A" or letter == "S" then "an" else "a", letter))
+		G.note(inst, player, { fell = 1 })
+		inst.players[player] = nil
+		byPlayer[player] = nil
+		wasWalking[player] = nil
+		sayToOthers(inst, player, string.format("%s fell. Nobody reached them in time.", nameOf(player)), "danger")
+		tell(inst)
+		L.fell(player, session, report, "dungeon")
+		if #standing(inst) == 0 then
+			finish(inst, "lost")
+		end
 	end
 	-- a teammate gets them back on their feet (where they fell, a share of their Health)
 	function D.revive(helper: Player, downed: Player): boolean
@@ -4340,7 +4419,7 @@ function Dungeon.install(L: any)
 			end
 		end
 		if down and not inst.done then
-			out.objective = if #standing(inst) > 0 then "You're down: a teammate can help you up, or leave with what you got" else "You're down"
+			out.objective = if #standing(inst) > 0 then string.format("You're down: a teammate has %d seconds to help you up, or this life ends", BLEED_OUT) else "You're down"
 		end
 		if inst.done then
 			out.results = G.results(inst, player)

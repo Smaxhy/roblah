@@ -368,6 +368,10 @@ if dumpPath then
 	print("wrote " .. dumpPath)
 end
 
+-- (Kit.new skips a property Roblox won't take, and says so: here that's a failure)
+for key in (Loader.require(uiRoot.Kit).badProps or {}) do
+	table.insert(failures, "a property Roblox won't take: " .. key)
+end
 if #failures > 0 then
 	for _, f in failures do
 		print("FAIL " .. f)

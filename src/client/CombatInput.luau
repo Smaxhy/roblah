@@ -13,6 +13,7 @@
 	  lock         Tab, or middle click                            R3
 	  moves        Q E R T, and G                                  LT + X Y B RB, and LT + RT
 	  help, skills H, K
+	  the bag      B (what you carry and own)
 	  the long game J (a controller: the View button)
 	Jumping, moving and the camera are Roblox's own, on every input: Space still jumps, and a
 	right click held and dragged still turns the camera.
@@ -23,6 +24,7 @@
 			                                       "lock" "skill" { slot } "help" "loadout" "progress"
 			onInput = function(kind),              "keys" | "pad" | "touch", when it changes
 			promptOpen = function() -> boolean,    E belongs to a ProximityPrompt while one shows
+			onSwallowed = function(input),         a left click the GUI took (to find a layer eating clicks)
 		})
 		CombatInput.kind() -> "keys" | "pad" | "touch"
 		CombatInput.step(dt)                       every frame (a held left click becomes a heavy blow)
@@ -108,7 +110,18 @@ local function act(action: string, data: any?)
 end
 
 local function began(input: any, processed: boolean?)
-	if not opts or processed or not opts.active() then
+	if not opts then
+		return
+	end
+	if processed then
+		-- (a left click the GUI took: the walk tells Studio's health block what took it, when
+		-- it covers the screen, since that would eat every blow)
+		if opts.onSwallowed and input.UserInputType == Enum.UserInputType.MouseButton1 and opts.active() then
+			pcall(opts.onSwallowed, input)
+		end
+		return
+	end
+	if not opts.active() then
 		return
 	end
 	local key, t = input.KeyCode, input.UserInputType
@@ -160,6 +173,9 @@ local function began(input: any, processed: boolean?)
 		act("help")
 	elseif key == Enum.KeyCode.K then
 		act("loadout")
+	elseif key == Enum.KeyCode.B then
+		-- what you carry and own (the BAG)
+		act("bag")
 	elseif key == Enum.KeyCode.J or key == Enum.KeyCode.ButtonSelect then
 		-- the long game: level, the constellation, mastery, titles (client/UI/ProgressionPanel)
 		act("progress")

@@ -84,9 +84,14 @@ for k, kind in KINDS do
 				life.flags.aw_done, life.flags.licensed, life.flags.class_fighter = true, true, true
 			end
 			if kind.id == "guild" and life.age >= 22 and not life.flags.gd_member then
-				life.flags.gd_member = true
+				-- (a real guild of the life's own city: the job list can't sign a guild career)
 				pcall(function()
-					sim:joinCareer(life, "guild_hunter")
+					local G = pack.hunterWorld and pack.hunterWorld.guilds
+					local d = pack.districts and pack.districts[life.district]
+					local here = G and G.guildsIn(life.district, d and d.country) or {}
+					if here[1] then
+						G.join(sim, life, here[1].id, {})
+					end
 				end)
 			end
 			local vit = pack.stats.vital or "vitality"

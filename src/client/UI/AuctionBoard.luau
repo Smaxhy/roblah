@@ -321,7 +321,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 				new("TextLabel", { Name = "Name", BackgroundTransparency = 1, Position = UDim2.fromOffset(40, 4), Size = UDim2.new(1, -44, 0, 16), Text = tostring(b.name), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.uiBold, TextSize = 12, TextColor3 = if b.mood == "out" then C.faint else C.text, Parent = chipF })
 				local mood = string.upper(b.mood or "")
 				if b.holds then
-					mood = "♛ ON TOP"
+					mood = "ON TOP"
 				elseif b.rival then
 					mood ..= " · RIVAL"
 				end

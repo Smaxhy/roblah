@@ -6633,6 +6633,10 @@ function Sim:careerState(life, id: string): (boolean, string?)
 	if life.age < (def.minAge or 16) then
 		return false, "Age " .. (def.minAge or 16) .. "+"
 	end
+	-- (def.applyVia: a career only an organisation's own yes gives, never the job list's: say how)
+	if def.applyVia then
+		return false, def.applyVia
+	end
 	if def.sides and not Util.contains(def.sides, life.side) then
 		local s = self.pack.sides[def.sides[1]]
 		return false, "Only in " .. (if s then s.short else def.sides[1])

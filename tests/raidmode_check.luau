@@ -56,6 +56,14 @@ local function hunter(seed: number, rank: number, share: number, career: string?
 	life.queue = {}
 	life.scheduled = {}
 	life.career = if career then { id = career, rank = 2, years = 2 } else nil
+	if career == "guild_hunter" or career == "elite_guild" then
+		-- (a guild's Hunter is in a real guild of the city: nobody is put in one by chance)
+		local G = HW.config(pack).guilds
+		local country = sim.pack.districts and sim.pack.districts[life.district] and sim.pack.districts[life.district].country
+		local here = G.guildsIn(life.district, country)
+		G.state(life).guild = here[1] and here[1].id or G.list[1].id
+		G.state(life).joined = life.year
+	end
 	for _, key in CORE do
 		life.stats[key] = math.floor(sim:statCap(life, key) * share)
 	end

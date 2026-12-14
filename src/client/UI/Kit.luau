@@ -13,6 +13,33 @@ local F = Theme.fonts
 
 local Kit = {}
 
+-- one property a real Roblox won't take (a name it doesn't have, a value of the wrong type) is
+-- skipped and said once, not fatal: the rest of the screen still builds (and, in Studio, the
+-- health block names it: Hunter/Health "ui")
+local function setProp(inst: any, k: string, v: any)
+	inst[k] = v
+end
+local function connectProp(inst: any, k: string, fn: any)
+	inst[k]:Connect(fn)
+end
+local said: { [string]: boolean } = {}
+local function badProp(className: string, k: any, err: any)
+	local key = className .. "." .. tostring(k)
+	if said[key] then
+		return
+	end
+	said[key] = true
+	warn("[BitLeveling] " .. key .. " can't be set: " .. tostring(err))
+	pcall(function()
+		local hunter = game:GetService("ReplicatedStorage"):FindFirstChild("LifeSim")
+		local mod = hunter and hunter:FindFirstChild("Hunter") and hunter.Hunter:FindFirstChild("Health")
+		if mod then
+			require(mod :: any).fail("ui", key .. ": " .. tostring(err))
+		end
+	end)
+end
+Kit.badProps = said
+
 function Kit.new(className: string, props, children)
 	local inst = Instance.new(className)
 	local parent = nil
@@ -21,9 +48,15 @@ function Kit.new(className: string, props, children)
 			if k == "Parent" then
 				parent = v
 			elseif type(v) == "function" then
-				(inst :: any)[k]:Connect(v)
+				local ok, err = pcall(connectProp, inst, k, v)
+				if not ok then
+					badProp(className, k, err)
+				end
 			else
-				(inst :: any)[k] = v
+				local ok, err = pcall(setProp, inst, k, v)
+				if not ok then
+					badProp(className, k, err)
+				end
 			end
 		end
 	end

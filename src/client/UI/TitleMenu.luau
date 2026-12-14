@@ -235,13 +235,33 @@ local function tile(parent: Instance, order: number, glyph: string, title: strin
 	corner(b, 12)
 	local st = stroke(b, color, if hero then 0.15 else 0.55, if hero then 2 else 1.4)
 	make("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 178, 200)), Rotation = 90 }, b)
+	-- (the icon: an emblem's id ("misc.star") is drawn from frames, UI/Emblem, which every device
+	-- shows; plain ASCII ("+") is text. No symbol glyphs: a font without one shows a box)
+	local isEmblem = string.match(glyph, "^%a+%.[%w_]+$") ~= nil
+	local function icon(parent: Instance, size: number, tint: Color3, textSize: number, props: any)
+		local drawn = if isEmblem then emblem(glyph, size, tint) else nil
+		if drawn then
+			drawn.Name = "Icon"
+			drawn.AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5)
+			drawn.Position = props.Position or UDim2.fromScale(0.5, 0.5)
+			drawn.ZIndex = props.ZIndex or 14
+			for _, d in drawn:GetDescendants() do
+				if d:IsA("GuiObject") then
+					d.ZIndex = (props.ZIndex or 14) + 1
+				end
+			end
+			drawn.Parent = parent
+			return
+		end
+		make("TextLabel", { Name = "Icon", AnchorPoint = props.AnchorPoint or Vector2.new(0.5, 0.5), Position = props.Position or UDim2.fromScale(0.5, 0.5), Size = props.Size or UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = if isEmblem then "" else glyph, TextColor3 = tint, Font = Enum.Font.GothamBlack, TextSize = textSize, ZIndex = props.ZIndex or 14 }, parent)
+	end
 	if hero then
 		local disc = make("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = color, BackgroundTransparency = 0.1, ZIndex = 13 }, b)
 		corner(disc, 23)
-		make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = glyph, TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 24, ZIndex = 14 }, disc)
+		icon(disc, 26, C.ink, 24, { ZIndex = 14 })
 		make("TextLabel", { Name = "Word", Position = UDim2.fromOffset(74, 0), Size = UDim2.new(1, -84, 1, 0), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.text, Font = Enum.Font.GothamBlack, TextSize = 24, ZIndex = 13 }, b)
 	else
-		make("TextLabel", { Name = "Icon", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(40, 36), BackgroundTransparency = 1, Text = glyph, TextColor3 = color, Font = Enum.Font.GothamBlack, TextSize = 30, ZIndex = 13 }, b)
+		icon(b, 34, color, 30, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(40, 36), ZIndex = 13 })
 		make("TextLabel", { Name = "Word", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.new(1, -12, 0, 20), BackgroundTransparency = 1, Text = title, TextColor3 = C.text, Font = Enum.Font.GothamBlack, TextSize = tileWord, ZIndex = 13 }, b)
 	end
 	local rest = st.Transparency
@@ -457,7 +477,13 @@ function TitleMenu.show(parent: Instance, env: any): any
 		corner(mark, 11)
 		stroke(mark, color, if selected then 0 else 0.3, 2)
 		if selected then
-			make("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "✓", TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 14, ZIndex = 15 }, mark)
+			local tick = emblem("misc.check", 16, C.ink)
+			if tick then
+				tick.AnchorPoint = Vector2.new(0.5, 0.5)
+				tick.Position = UDim2.fromScale(0.5, 0.5)
+				tick.ZIndex = 15
+				tick.Parent = mark
+			end
 		end
 		local hasDesc = desc ~= ""
 		make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(48, if hasDesc then 12 else 0), Size = UDim2.new(1, -58, 0, if hasDesc then 22 else 64), BackgroundTransparency = 1, Text = title, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = if selected then color:Lerp(Color3.new(1, 1, 1), 0.3) else C.text, Font = Enum.Font.GothamBlack, TextSize = 17, ZIndex = 14 }, b)
@@ -570,7 +596,7 @@ function TitleMenu.show(parent: Instance, env: any): any
 		tween(col, 0.4, { Position = UDim2.new(0, 0, 0.56, 0) }, Enum.EasingStyle.Quart)
 		-- the main thing to do, big and lit: carry on with your life, or start one
 		if env.hasLife then
-			sounds(tile(col, 1, "▶", "CONTINUE", C.gold, function()
+			sounds(tile(col, 1, "misc.play", "CONTINUE", C.gold, function()
 				if on.continue then
 					on.continue()
 				end
@@ -582,10 +608,10 @@ function TitleMenu.show(parent: Instance, env: any): any
 		-- (the city is walked in a life: CITY is there once a life has started, not before)
 		local cells = if env.hasLife then 3 else 2
 		make("UIGridLayout", { CellSize = UDim2.new(1 / cells, if cells == 3 then -7 else -5, 1, 0), CellPadding = UDim2.fromOffset(10, 0), SortOrder = Enum.SortOrder.LayoutOrder }, trio)
-		tile(trio, 1, "◆", "CHARACTER", C.manaHi, characterPage)
-		tile(trio, 2, "★", "SPINS", C.gold, spinsPage)
+		tile(trio, 1, "tab.you", "CHARACTER", C.manaHi, characterPage)
+		tile(trio, 2, "misc.star", "SPINS", C.gold, spinsPage)
 		if env.hasLife then
-			sounds(tile(trio, 3, "⚔", "CITY", Color3.fromRGB(150, 230, 170), function()
+			sounds(tile(trio, 3, "misc.fight", "CITY", Color3.fromRGB(150, 230, 170), function()
 				if on.walk then
 					on.walk()
 				end

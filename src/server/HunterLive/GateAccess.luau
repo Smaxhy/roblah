@@ -367,9 +367,14 @@ function GateAccess.live(GA: any, L: any)
 		c.n = -inc.id
 		c.live = true
 		c.placeName = inc.label or inc.placeName
-		c.city = d.city or d.name or "the city"
-		c.district = life.district
-		c.country = d.country or "home"
+		-- (the live city is one city, Seoul, held by its own six guilds: a Gate in it is that city's
+		-- whoever's life walks it, so no Seoul guild's licence reads as one in Tokyo)
+		local liveCfg = (S.Config and S.Config.hunterLive) or {}
+		local liveCity, liveCountry = liveCfg.cityName or "Seoul", liveCfg.country or "korea"
+		local home = (d.city == liveCity or d.name == liveCity) and d.country == liveCountry
+		c.city = liveCity
+		c.country = if home then (d.country or liveCountry) else liveCountry
+		c.district = if home then life.district else (if sim.pack.districts and sim.pack.districts.seoul_gangnam then "seoul_gangnam" else life.district)
 		-- (what the street can see: a break that's out, not the engine's plan)
 		c.broke = inc.breakOut == true
 		c.pos = { inc.pos.X, inc.pos.Y, inc.pos.Z }
@@ -424,9 +429,11 @@ function GateAccess.live(GA: any, L: any)
 		end
 		model:SetAttribute("Owner", inc.owner)
 		model:SetAttribute("OwnerName", inc.ownerName)
-		local prompt = model:FindFirstChild("EnterGate", true) :: ProximityPrompt?
-		if prompt then
-			prompt.ObjectText = ownerText(inc)
+		for _, name in { "EnterGate", "EnterGateDoor" } do
+			local prompt = model:FindFirstChild(name, true) :: ProximityPrompt?
+			if prompt then
+				prompt.ObjectText = ownerText(inc)
+			end
 		end
 	end
 
@@ -514,6 +521,29 @@ function GateAccess.live(GA: any, L: any)
 				enterLive(player, inc)
 			end)
 		end)
+		-- the Gate itself is a way in too (players walk up to the swirl, not to the flag beside it):
+		-- an unseen door at its heart with the same prompt
+		do
+			local door = Instance.new("Part")
+			door.Name = "GateDoor"
+			door.Anchored = true
+			door.CanCollide = false
+			door.CanQuery = false
+			door.CanTouch = false
+			door.Transparency = 1
+			door.Size = Vector3.new(2, 2, 2)
+			door.CFrame = CFrame.new(inc.pos + Vector3.new(0, 4, 0))
+			door.Parent = model
+			local p2 = prompt:Clone()
+			p2.Name = "EnterGateDoor"
+			p2.MaxActivationDistance = 18
+			p2.Parent = door
+			pcall(function()
+				p2.Triggered:Connect(function(player)
+					enterLive(player, inc)
+				end)
+			end)
+		end
 		model.PrimaryPart = pole
 		model:SetAttribute("Incident", inc.id)
 		model.Parent = folder
@@ -759,29 +789,26 @@ function GateAccess.live(GA: any, L: any)
 
 	-- ── going to a live Gate, and walking in ──
 	enterLive = function(player: Player, inc: any)
+		-- (every way this can refuse says why, on screen: a warning the walk HUD shows)
+		local function refuse(text: string, title: string?)
+			pcall(S.pushTo, player, { toast = text, toastLevel = "warning", toastTitle = title or "CAN'T GO IN" })
+		end
 		local session = S.sessions[player]
 		local life = session and GA.lifeOf(session)
 		if not life then
+			refuse("Start a life first.")
 			return
 		end
 		GA.settleEscrow(life)
 		if not table.find(L.incidents, inc) or inc.closing then
-			pcall(S.pushTo, player, { toast = "That Gate is closing." })
+			refuse("That Gate is closing.")
 			return
 		end
 		local li = lifeInc(life, inc)
-		local acc = G.access(sim, life, li)
-		if not acc.ok then
-			pcall(S.pushTo, player, { toast = acc.label .. ": " .. acc.how })
-			return
-		end
-		if life.pending or life.battle or life.battleWith or life.duel or life.run then
-			pcall(S.pushTo, player, { toast = "Finish what's in front of you first." })
-			return
-		end
-		local id, why = G.raidCard(sim, life, li, acc)
+		-- (Games/BitLeveling/Guilds.walkIn: access, a contract at the tape, the raid card first in line)
+		local id, why, acc = G.walkIn(sim, life, li)
 		if not id then
-			pcall(S.pushTo, player, { toast = why })
+			refuse(why or "The cordon won't let you through.")
 			return
 		end
 		local report = sim.newReport and sim.newReport() or { entries = {} }
@@ -795,16 +822,32 @@ function GateAccess.live(GA: any, L: any)
 				break
 			end
 		end
-		local res = nil
-		if life.pending == id and goIndex and S.handlers.choose then
-			local ok, out = pcall(S.handlers.choose, player, session, { index = goIndex })
-			res = if ok then out else nil
+		if life.pending ~= id or not goIndex or not S.handlers.choose then
+			warn(string.format("[GateAccess] the raid card %s didn't open (pending %s)", tostring(id), tostring(life.pending)))
+			refuse("The cordon officer waves you back: try again in a moment.")
+			return
+		end
+		local ok, out = pcall(S.handlers.choose, player, session, { index = goIndex })
+		local res = if ok and type(out) == "table" then out else nil
+		if not ok then
+			warn("[GateAccess] going in failed: " .. tostring(out))
+		end
+		if res and res.ok == false then
+			refuse(tostring(res.error or "You couldn't go in."))
+			return
 		end
 		res = res or (if S.lifeResponse then S.lifeResponse(session, report) else { ok = true })
 		if type(res) == "table" then
 			res.applyAll = true
-			res.toast = acc.label .. ": you go through."
+			local hired = acc and acc.hired
+			res.toast = if hired then string.format("%s hires you at the tape: %d million won, and a share. You go through.", tostring(hired.guildName or "A guild"), hired.fee or 0) else (tostring(acc and acc.label or "The Gate") .. ": you go through.")
 			pcall(S.pushTo, player, res)
+		end
+		-- (the dungeon couldn't be built: the raid is fought on the life screen, so you're brought
+		-- back to it, told why)
+		if life.battle and not (res and res.dungeon) and L.walking[player] and S.handlers.hwWalk then
+			pcall(S.handlers.hwWalk, player, session, { on = false })
+			refuse("The inside of this Gate couldn't be built here: you fight its raid on your life screen.", "THE GATE")
 		end
 	end
 

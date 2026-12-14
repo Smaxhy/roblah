@@ -104,6 +104,15 @@ local function named(h, name: string): { Instance }
 	end
 	return out
 end
+local function withPrefix(h, prefix: string): { Instance }
+	local out = {}
+	for _, d in all(h) do
+		if string.sub(d.Name, 1, #prefix) == prefix then
+			table.insert(out, d)
+		end
+	end
+	return out
+end
 local function withAttr(h, key: string, value: any?): { Instance }
 	local out = {}
 	for _, d in all(h) do
@@ -145,6 +154,27 @@ EXPECT["creator-class"] = function(h)
 	if HUNTER then
 		check(#texts(h, "^FIGHTER$") > 0 and #texts(h, "^HEALER$") > 0, "the class cards name the six classes")
 	end
+end
+-- every country a card of its own, none on top of another, inside its frame
+EXPECT["creator-where"] = function(h)
+	if not HUNTER then
+		return
+	end
+	local want = #((h.ctx.info and h.ctx.info.city and h.ctx.info.city.countries) or {})
+	local cards = withPrefix(h, "Country_")
+	check(want >= 10 and #cards == want, string.format("the WHERE step shows every country (%d of %d)", #cards, want))
+	local spots, clash = {}, 0
+	for _, b in cards do
+		local p = (b :: any).Position
+		local key = string.format("%.3f:%d:%d", p.X.Scale, math.floor(p.X.Offset), math.floor(p.Y.Offset))
+		if spots[key] then
+			clash += 1
+		end
+		spots[key] = true
+	end
+	local grid = cards[1] and (cards[1] :: any).Parent
+	local rows = math.ceil(#cards / 4)
+	check(clash == 0 and grid and grid.Size.Y.Offset >= math.ceil(#cards / 4) * 58 and rows >= 1, "each country card has its own place, and the frame is as tall as its rows (no layout has to size it)")
 end
 EXPECT.birth = function(h)
 	check(h.has("BirthReveal"), "the birth reveal plays")
@@ -659,6 +689,14 @@ EXPECT.death = function(h)
 		check(rec ~= nil, "the record leads with the fate")
 		check(#texts(h, "^BEGIN A NEW LIFE$") == 1, "one way on (no second copy at the end)")
 		check(#texts(h, "FILE IT THE") == 0, "the record is filed in plain words")
+		-- the next life starts in the same creator as the first, at WHERE (a country, then a
+		-- city): before, BEGIN A NEW LIFE opened the long file, which has no countries
+		if h.pressText("BEGIN A NEW LIFE") then
+			h.wait(1)
+			check(h.has("QuickStart") and h.has("Tab_where"), "BEGIN A NEW LIFE opens the creator at WHERE, where a country is picked")
+			local want = #((h.ctx.info and h.ctx.info.city and h.ctx.info.city.countries) or {})
+			check(want >= 10 and #withPrefix(h, "Country_") == want, string.format("every country is a card to pick (%d of %d)", #withPrefix(h, "Country_"), want))
+		end
 	else
 		check(h.has("Death") or #texts(h, "BEGIN A NEW LIFE") > 0, "the end-of-life screen")
 	end
@@ -696,7 +734,9 @@ local function newErrors(): { string }
 	local out = {}
 	for i = errorsSeen + 1, #h.errors do
 		local e = h.errors[i]
-		if string.sub(e, 1, 9) ~= "warning: " then
+		-- (a property Roblox wouldn't take is only a warning in game, where the screen still builds,
+		-- but it's an error here)
+		if string.sub(e, 1, 9) ~= "warning: " or string.find(e, "can't be set", 1, true) then
 			table.insert(out, e)
 		end
 	end

@@ -245,7 +245,7 @@ function OfficeSheet.open(ctx, layer: Instance, opts: any?)
 		for i, r in o.rooms or {} do
 			local note = Format.escape(r.desc or "")
 			if r.owned then
-				actionRow(rcard, i, "Room_" .. r.id, "✓ " .. Format.escape(r.name), note, nil, nil, false, nil)
+				actionRow(rcard, i, "Room_" .. r.id, Format.escape(r.name) .. " (yours)", note, nil, nil, false, nil)
 			elseif not r.open then
 				actionRow(rcard, i, "Room_" .. r.id, Format.escape(r.name), note .. "  Needs " .. Format.escape(tostring(r.needs or "a bigger building")) .. ".", "No space yet", "ghost", false, nil)
 			else

@@ -55,7 +55,7 @@
 		Moment    entering, ROOM CLEARED, a boss's new phase                 middle        [17]
 		Summary   GATE CLEARED / fallen / pulled out, with the numbers       middle        [17]
 		          (walked together: each Hunter's own results, UI/GroupResults)
-		Down      you're down: a teammate can help you up, or pull out        middle, low
+		Down      you're down: a teammate can help you up in time, or the life ends   middle, low
 		Loot      what you found, yours alone (a Gate walked together)       right
 		The Tracker also shows Carried (the share you keep) and Fork (a fork left open, the
 		party split at one) while you're in a Gate walked together.
@@ -1600,7 +1600,7 @@ function CombatHud:groupResults(d: any)
 	self:summary({ state = d.outcome or "fled", title = d.title, rank = d.rank, results = d.results, early = d.outcome == "fled" or d.outcome == nil })
 end
 
--- DOWN: a teammate can help you up (or you pull out with what you got)
+-- DOWN: a teammate can help you up, in time, or the life ends (server/HunterLive/Dungeon: BLEED_OUT)
 function CombatHud:buildDown()
 	local w = math.min(if self.wide then 420 else 330, self.w - 2 * self.m)
 	local f = plate({ Name = "Down", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, if self.wide then 0.56 else 0.34, 0), Size = UDim2.fromOffset(w, 0), AutomaticSize = Enum.AutomaticSize.Y, Visible = false, ZIndex = 12, Parent = self.root }, C.crimson, 0.15)
@@ -1624,7 +1624,9 @@ function CombatHud:paintDown()
 				standing += 1
 			end
 		end
-		self.downLine.Text = if standing > 0 then "A teammate can help you up: they hold the prompt where you fell. Or pull out, with what you got." else "Nobody is left standing to help you up. Pull out, with what you got."
+		self.downLine.Text = if standing > 0
+			then "A teammate can help you up: they hold the prompt where you fell. If nobody does in time, this life ends."
+			else "Nobody is left standing to help you up."
 	end
 end
 

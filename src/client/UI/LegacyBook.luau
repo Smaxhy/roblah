@@ -127,7 +127,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Kit.stroke(if here then GOLD elseif t.reached then INK else C.stroke, if here then 1.5 else 1, if t.reached then 0.3 else 0.6),
 				new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Kit.text({ Name = "Name", Text = string.format('<b>%s</b> · <font color="%s">%d</font>%s', t.name, hex(C.faint), t.at, if t.reached then " ✓" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if t.reached then GOLD else C.sub, LayoutOrder = 1, Parent = cell })
+			Kit.text({ Name = "Name", Text = string.format('<b>%s</b> · <font color="%s">%d</font>%s', t.name, hex(C.faint), t.at, if t.reached then " (reached)" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if t.reached then GOLD else C.sub, LayoutOrder = 1, Parent = cell })
 			Kit.text({ Name = "Unlock", Text = t.unlock or "", FontFace = F.ui, TextSize = 11, TextColor3 = if t.reached then C.text else C.faint, LayoutOrder = 2, Parent = cell })
 		end
 
@@ -243,7 +243,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local row = Journal.chipRow(parent, order, "Milestones")
 		for i, mk in s.marks or {} do
 			local color = if mk.claimed or mk.reached then GOLD else C.faint
-			Journal.chip(row, string.format("<b>%d%%</b>: %s%s", mk.at, mk.text or "", if mk.claimed then " ✓" else ""), color, i, false)
+			Journal.chip(row, string.format("<b>%d%%</b>: %s%s", mk.at, mk.text or "", if mk.claimed then " (claimed)" else ""), color, i, false)
 		end
 	end
 	local function collectionPage()
@@ -357,7 +357,7 @@ function LegacyBook.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 				Kit.padding(6, 10, 6, 10),
 				new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
-			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", r.name, if r.have then " ✓" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if r.have then GOLD else C.text, LayoutOrder = 1, Parent = cell })
+			Kit.text({ Name = "Name", Text = string.format("<b>%s</b>%s", r.name, if r.have then " (have)" else ""), FontFace = F.uiMedium, TextSize = 13, TextColor3 = if r.have then GOLD else C.text, LayoutOrder = 1, Parent = cell })
 			Kit.text({ Name = "Desc", Text = r.desc or "", FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, LayoutOrder = 2, Parent = cell })
 			Kit.text({ Name = "Pays", Text = string.format("+%d renown%s", r.renown or 0, if r.perk then "  ·  perk: " .. r.perk else ""), FontFace = F.ui, TextSize = 11, TextColor3 = if r.have then INK else C.faint, LayoutOrder = 3, Parent = cell })
 		end

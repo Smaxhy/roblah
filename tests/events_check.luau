@@ -482,8 +482,21 @@ do
 	local c = toA[1]
 	check(#toA == 1 and #toB == 0 and #toC == 0, string.format("the cine gateOpen goes to the Hunter near it only (A %d, B %d, C %d)", #toA, #toB, #toC))
 	check(c ~= nil and type(c.at) == "table" and math.abs(c.at[1] - inc.pos.X) < 1 and math.abs(c.at[3] - inc.pos.Z) < 1 and c.rank == inc.readRank and c.red == false and type(c.title) == "string", "with the Gate's place, its rank, red = false and a title")
+	-- (the scene round it: the tape's posts, the cars and the van on open ground, sent with it; a
+	-- ring the walkers keep out of while it stands)
+	local sw = inc.sceneWire
+	check(type(sw) == "table" and #sw.posts == 14 and #sw.cars >= 1, "it carries its scene: the tape's 14 posts and the patrol cars' spots", sw and #sw.posts)
+	local inWall = 0
+	for _, p in (sw and sw.posts) or {} do
+		if not Map.openAt(roblox.Vector3.new(p[1], 0.6, p[2]), 0.3) then
+			inWall += 1
+		end
+	end
+	check(inWall == 0, "no post of its tape stands in a wall", inWall)
+	check(Npcs.dangers[inc.id] ~= nil, "the city's walkers keep out of its ring while it stands")
 	E.endIncident(inc)
 	check(table.find(incidents, inc) == nil, "(and it can be closed again)")
+	check(Npcs.dangers[inc.id] == nil, "(and walk past where it was once it's gone)")
 end
 
 -- ── 2. DUNGEON BREAK ──

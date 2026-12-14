@@ -68,6 +68,9 @@ local HunterLive = {
 	setWalking = nil :: ((boolean) -> ())?,
 	call = nil :: any,
 	toast = nil :: any,
+	nudge = nil :: any,
+	openBag = nil :: any,
+	badProps = nil :: any,
 }
 local started = false
 
@@ -80,10 +83,41 @@ local function v3(t: any): Vector3
 	return Vector3.new(t[1], t[2], t[3])
 end
 
+-- (the health report, Hunter/Health: what broke here, by name, for Studio's block)
+local Health: any = nil
+pcall(function()
+	Health = require(ReplicatedStorage:WaitForChild("LifeSim"):WaitForChild("Hunter"):WaitForChild("Health", 5) :: any)
+end)
+local function healthFail(name: string, err: any)
+	if Health then
+		pcall(Health.fail, name, err)
+	end
+end
+local function healthOk(name: string, note: string?)
+	if Health then
+		pcall(Health.ok, name, note)
+	end
+end
+
+-- one property a real Roblox doesn't take (a name the engine doesn't have, a value of the wrong
+-- type) is skipped and reported, not fatal: everything built after it still is
+local function setProp(inst: any, k: string, v: any)
+	inst[k] = v
+end
+local badProps: { [string]: boolean } = {}
+HunterLive.badProps = badProps
 local function make(className: string, props: any, parent: Instance?): any
 	local inst = Instance.new(className)
 	for k, v in props do
-		(inst :: any)[k] = v
+		local ok, err = pcall(setProp, inst, k, v)
+		if not ok then
+			local key = className .. "." .. tostring(k)
+			if not badProps[key] then
+				badProps[key] = true
+				warn("[BitLeveling] " .. key .. " can't be set: " .. tostring(err))
+				healthFail("city ui", key .. ": " .. tostring(err))
+			end
+		end
 	end
 	if parent then
 		inst.Parent = parent
@@ -195,25 +229,61 @@ function HunterLive.start(opts: any?)
 		return { a, b }
 	end
 
+	-- the ground the police work from: the server's scene (Map.gateScene: the tape's posts pulled
+	-- in short of the walls, the cars and the van on open street), at a roof Gate its stair's foot
+	local function sceneOf(g: any): (Vector3, any)
+		local snap = g.snap or {}
+		local base = if type(snap.ground) == "table" then v3(snap.ground) else g.pos
+		local sc = snap.scene
+		if type(sc) == "table" and type(sc.y) == "number" then
+			base = Vector3.new(base.X, sc.y, base.Z)
+		end
+		return base, (if type(sc) == "table" then sc else nil)
+	end
 	local function cordon(g: any, radius: number)
 		if g.cordon then
 			return
 		end
 		local f = make("Folder", { Name = "Cordon" }, g.model)
 		g.cordon = f
-		local n = 14
-		for k = 0, n - 1 do
-			local a = k / n * math.pi * 2
-			local p = g.pos + Vector3.new(math.cos(a) * radius, 1.6, math.sin(a) * radius)
-			fxPart({ Size = Vector3.new(3.6, 2, 0.4), CFrame = CFrame.lookAt(p, g.pos) , Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, f)
-			local a2 = (k + 0.5) / n * math.pi * 2
-			local p2 = g.pos + Vector3.new(math.cos(a2) * radius, 2.4, math.sin(a2) * radius)
-			fxPart({ Size = Vector3.new(radius * math.pi * 2 / n, 0.18, 0.05), CFrame = CFrame.lookAt(p2, g.pos) * CFrame.Angles(0, math.rad(90), 0), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon, Transparency = 0.15 }, f)
+		local base, sc = sceneOf(g)
+		local ring = {}
+		if sc and type(sc.posts) == "table" and #sc.posts >= 3 then
+			for _, p in sc.posts do
+				table.insert(ring, Vector3.new(p[1], base.Y, p[2]))
+			end
+		else
+			for k = 0, 13 do
+				local a = k / 14 * math.pi * 2
+				table.insert(ring, base + Vector3.new(math.cos(a) * radius, 0, math.sin(a) * radius))
+			end
+		end
+		-- a post at each point, the tape from each to the next (it follows the walls)
+		local n = #ring
+		for k = 1, n do
+			local p = ring[k] + Vector3.new(0, 1.6, 0)
+			local face = Vector3.new(base.X, p.Y, base.Z)
+			fxPart({ Size = Vector3.new(0.5, 3.2, 0.5), CFrame = if (face - p).Magnitude > 0.1 then CFrame.lookAt(p, face) else CFrame.new(p), Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, f)
+			local q = ring[k % n + 1] + Vector3.new(0, 1.6, 0)
+			local len = (q - p).Magnitude
+			if len > 0.5 then
+				local mid = (p + q) / 2 + Vector3.new(0, 0.8, 0)
+				fxPart({ Size = Vector3.new(0.05, 0.18, len), CFrame = CFrame.lookAt(mid, q + Vector3.new(0, 0.8, 0)), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon, Transparency = 0.15 }, f)
+			end
 		end
 		g.lightbars = {}
-		for k, yaw in { 0.6, 2.4 } do
-			local p = g.pos + Vector3.new(math.cos(yaw * k) * (radius + 9), 0, math.sin(yaw * k) * (radius + 9))
-			for _, l in policeCar(f, p, yaw) do
+		local cars = {}
+		if sc and type(sc.cars) == "table" then
+			for _, c in sc.cars do
+				table.insert(cars, { Vector3.new(c[1], base.Y, c[2]), c[3] })
+			end
+		elseif not sc then
+			for k, yaw in { 0.6, 2.4 } do
+				table.insert(cars, { base + Vector3.new(math.cos(yaw * k) * (radius + 9), 0, math.sin(yaw * k) * (radius + 9)), yaw })
+			end
+		end
+		for _, c in cars do
+			for _, l in policeCar(f, c[1], c[2]) do
 				table.insert(g.lightbars, l)
 			end
 		end
@@ -223,9 +293,17 @@ function HunterLive.start(opts: any?)
 		if g.van then
 			return
 		end
+		local ground, sc = sceneOf(g)
+		local at, yaw = ground + Vector3.new(-g.size - 14, 0, 8), math.rad(80)
+		if sc then
+			if type(sc.van) ~= "table" then
+				return -- (no open street for it here: the measuring is done from the cars)
+			end
+			at, yaw = Vector3.new(sc.van[1], ground.Y, sc.van[2]), sc.van[3]
+		end
 		local f = make("Folder", { Name = "Van" }, g.model)
 		g.van = f
-		local base = CFrame.new(g.pos + Vector3.new(-g.size - 14, 0, 8)) * CFrame.Angles(0, math.rad(80), 0)
+		local base = CFrame.new(at) * CFrame.Angles(0, yaw, 0)
 		local body = fxPart({ Size = Vector3.new(7, 7, 16), CFrame = base * CFrame.new(0, 4, 0), Color = Color3.fromRGB(240, 242, 246) }, f)
 		fxPart({ Size = Vector3.new(7.1, 1.2, 16.1), CFrame = base * CFrame.new(0, 3.2, 0), Color = Color3.fromRGB(28, 70, 160) }, f)
 		fxPart({ Size = Vector3.new(6.2, 2.4, 0.2), CFrame = base * CFrame.new(0, 5.6, -8.05), Color = Color3.fromRGB(30, 40, 52), Material = Enum.Material.Glass }, f)
@@ -233,7 +311,8 @@ function HunterLive.start(opts: any?)
 		make("TextLabel", { Size = UDim2.fromScale(1, 0.5), Position = UDim2.fromScale(0, 0.1), BackgroundTransparency = 1, Text = "HUNTER ASSOCIATION", TextColor3 = Color3.fromRGB(28, 70, 160), TextScaled = true, Font = Enum.Font.GothamBlack }, gui)
 		make("TextLabel", { Size = UDim2.fromScale(1, 0.25), Position = UDim2.fromScale(0, 0.62), BackgroundTransparency = 1, Text = "GATE MEASUREMENT", TextColor3 = Color3.fromRGB(60, 70, 90), TextScaled = true, Font = Enum.Font.GothamBold }, gui)
 		-- the measuring device on a tripod, aimed at the Gate
-		local dev = fxPart({ Size = Vector3.new(1.4, 1, 1.8), CFrame = CFrame.lookAt(g.pos + Vector3.new(-g.size - 4, 4, 4), g.core.Position), Color = Color3.fromRGB(40, 44, 52), Material = Enum.Material.Metal }, f)
+		local devAt = (base * CFrame.new(-6, 0, 0)).Position + Vector3.new(0, 4, 0)
+		local dev = fxPart({ Size = Vector3.new(1.4, 1, 1.8), CFrame = CFrame.lookAt(devAt, g.core.Position), Color = Color3.fromRGB(40, 44, 52), Material = Enum.Material.Metal }, f)
 		fxPart({ Size = Vector3.new(0.2, 3.4, 0.2), CFrame = dev.CFrame * CFrame.new(0, -2.1, 0), Color = Color3.fromRGB(60, 60, 66) }, f)
 		local lens = fxPart({ Size = Vector3.new(0.6, 0.6, 0.1), CFrame = dev.CFrame * CFrame.new(0, 0, -0.95), Color = Color3.fromRGB(90, 220, 140), Material = Enum.Material.Neon }, f)
 		make("Beam", {
@@ -341,19 +420,42 @@ function HunterLive.start(opts: any?)
 		local seen = {}
 		for _, snap in incidents do
 			seen[snap.id] = true
-			local g = gates[snap.id] or buildGate(snap)
+			-- (each Gate and each piece of its scene on its own: one that breaks can't stop the rest)
+			local okG, g = pcall(function()
+				return gates[snap.id] or buildGate(snap)
+			end)
+			if not okG or not g then
+				healthFail("gates", "Gate " .. tostring(snap.id) .. ": " .. tostring(g))
+				continue
+			end
 			g.snap = snap
-			recolor(g, snap)
+			local function piece(name: string, fn: () -> ())
+				local okP, err = pcall(fn)
+				if not okP then
+					healthFail("gates", name .. ": " .. tostring(err))
+				end
+			end
+			piece("colour", function()
+				recolor(g, snap)
+			end)
 			if snap.police then
-				cordon(g, 24)
+				piece("police tape", function()
+					cordon(g, 24)
+				end)
 			end
 			if snap.assoc then
-				van(g)
+				piece("van", function()
+					van(g)
+				end)
 			end
 			if snap.broke or snap.stage == "escalated" then
-				cracks(g)
+				piece("cracks", function()
+					cracks(g)
+				end)
 			end
-			siren(g, snap.stage == "discovered" or snap.stage == "response" or snap.stage == "escalated")
+			piece("siren", function()
+				siren(g, snap.stage == "discovered" or snap.stage == "response" or snap.stage == "escalated")
+			end)
 		end
 		for id, g in gates do
 			if not seen[id] then
@@ -440,9 +542,48 @@ function HunterLive.start(opts: any?)
 			pcall(AbilitySfx[call], ...)
 		end
 	end
+	-- (a full server is 16 Hunters: a blow, a move, a number or a proc far across the city from
+	-- you isn't drawn, so the fights you can't see cost your device nothing; yours always are)
+	local FAR_FX = {
+		ability = true, abilityTick = true, abilityCast = true, proc = true, dmg = true, hit = true, swing = true,
+		slash = true, stagger = true, windup = true, plunge = true, parry = true, dodge = true, dodged = true,
+		block = true, kill = true,
+	}
+	local function tooFar(d: any): boolean
+		if not FAR_FX[d.fx] or d.player == player.UserId then
+			return false
+		end
+		local ch = player.Character
+		local r = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not r then
+			return false
+		end
+		for _, key in { "at", "to", "from" } do
+			local t = d[key]
+			if type(t) == "table" and type(t[1]) == "number" and type(t[3]) == "number" then
+				return Vector3.new(t[1] - r.Position.X, 0, t[3] - r.Position.Z).Magnitude > 900
+			end
+		end
+		return false
+	end
 	local function onFx(d: any)
 		local kind = d.fx
-		if kind == "ability" then
+		if tooFar(d) then
+			return
+		end
+		if kind == "fell" then
+			-- (a fall in a fight: this life ends. YOU FELL says so; the server takes you out of the
+			-- city a moment later and the life's own end plays: client/UI/FellScreen)
+			local ok, err = pcall(function()
+				local FellScreen = require(script.Parent:WaitForChild("UI"):WaitForChild("FellScreen")) :: any
+				FellScreen.show(playerGui, d)
+			end)
+			if not ok then
+				warn("[BitLeveling] fell: " .. tostring(err))
+				toast("You fell. This life ends here.", { level = "danger", title = "YOU FELL" })
+			end
+			return
+		elseif kind == "ability" then
 			SkillFx.play(d)
 			abilitySfx("play", d) -- (sfx)
 			return
@@ -600,30 +741,47 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
+	-- (each step on its own: one that breaks on a message, in a real engine, never stops the
+	-- steps after it, so walking in or out, the bar and the dungeon's HUD still hear it)
+	local eventErrors: { [string]: boolean } = {}
+	local function step(name: string, fn: any, arg: any)
+		local ok, err = pcall(fn, arg)
+		if not ok and not eventErrors[name] then
+			eventErrors[name] = true
+			warn("[BitLeveling] the live city's " .. name .. " failed: " .. tostring(err))
+			healthFail("city " .. name, err)
+		end
+	end
 	Event.OnClientEvent:Connect(function(d)
 		if type(d) ~= "table" then
 			return
 		end
 		if d.incidents then
-			apply(d.incidents)
+			step("gates", apply, d.incidents)
 		end
 		if d.fx then
-			onFx(d)
+			step("effects", onFx, d)
 		end
 		if d.walk ~= nil and HunterLive.setWalking then
-			HunterLive.setWalking(d.walk == true)
+			step("walk", HunterLive.setWalking, d.walk == true)
 		end
 		-- the skill bar: what's in it, a cooldown the server started, mana, a cast refused
 		if HunterLive.onBar then
-			HunterLive.onBar(d)
+			step("skill bar", HunterLive.onBar, d)
 		end
 		-- the dungeon you're in and what happens in it (telegraphs, numbers, phases, the end)
 		if HunterLive.onCombat then
-			HunterLive.onCombat(d)
+			step("dungeon hud", HunterLive.onCombat, d)
 		end
 		-- the long game: XP, a level, a title, a move's mastery
 		if type(d.prog) == "table" and HunterLive.onProg then
-			HunterLive.onProg(d.prog)
+			step("hunter level", HunterLive.onProg, d.prog)
+		end
+		-- a move, a blow or a potion the server refused, and why
+		if type(d.denied) == "table" and type(d.denied.text) == "string" then
+			step("refusals", function(x: any)
+				toast(x.text, { level = "warning", key = "denied|" .. tostring(x.key) })
+			end, d.denied)
 		end
 		pcall(function() require(script.Parent:FindFirstChild("LiveEvents") :: any).on(d) end) -- (city events: client/LiveEvents, the events HUD)
 		pcall(function() require(script.Parent:FindFirstChild("PlayerFx") :: any).on(d) end) -- (on the Hunters' own bodies: client/PlayerFx, which hands the moves to client/PlayerAnim)
@@ -702,6 +860,17 @@ function HunterLive.start(opts: any?)
 				tracks[id] = t
 			end
 		end
+		-- (Studio's health block: the idle must have loaded, or the place can't fetch the ids)
+		task.delay(4, function()
+			local idle = tracks.idle
+			if not idle then
+				healthFail("animations", "no idle track could be made on your character")
+			elseif (idle.Length or 0) <= 0 then
+				healthFail("animations", "the idle animation never loaded on your character (" .. tostring(R6Rig.ANIMS.idle) .. ")")
+			else
+				healthOk("animations")
+			end
+		end)
 		local current = nil
 		local function play(id: string, speed: number?)
 			local t = tracks[id]
@@ -911,14 +1080,52 @@ function HunterLive.start(opts: any?)
 		local p = if hit then hit.Position else ray.Origin + ray.Direction * 60
 		return { p.X, p.Y, p.Z }
 	end
+	-- (your character turns to where you strike: the server sends the blow that way too, so a
+	-- click on a monster beside you lands on it)
+	local function faceAim(aim: { number }?)
+		local ch = player.Character
+		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not aim or not hrp then
+			return
+		end
+		local p = hrp.Position
+		local to = Vector3.new(aim[1], p.Y, aim[3])
+		if (to - p).Magnitude > 1.5 and (to - p).Magnitude < 120 then
+			pcall(function()
+				hrp.CFrame = CFrame.lookAt(p, to)
+			end)
+		end
+	end
 	local lastNoMana = 0
+	-- (a key that does nothing reads as a broken game: say why, at most every few seconds)
+	local nudged: { [string]: number } = {}
+	local function nudge(key: string, text: string)
+		if os.clock() - (nudged[key] or -100) < 4 then
+			return
+		end
+		nudged[key] = os.clock()
+		toast(text, { level = "warning", key = "nudge|" .. key })
+	end
+	HunterLive.nudge = nudge
 	useAbility = function(slot: string)
 		local ch = player.Character
-		if not ch or not ch:GetAttribute("Class") then
+		if not ch then
+			return
+		end
+		if not ch:GetAttribute("Class") then
+			if (ch:GetAttribute("Rank") or 0) <= 0 then
+				nudge("civilian", "You haven't awakened, so you have no moves. Only Hunters fight monsters.")
+			else
+				nudge("noclass", "You have no class yet, so your move bar is empty.")
+			end
 			return
 		end
 		local ab = slotMove(slot)
-		if not ab or (readyAt[slot] or 0) > os.clock() then
+		if not ab then
+			nudge("empty" .. slot, string.format("Nothing on %s yet. Press K (or SKILLS) to pick a move for it.", slot))
+			return
+		end
+		if (readyAt[slot] or 0) > os.clock() then
 			return
 		end
 		if manaNow() < ab.mana then
@@ -933,7 +1140,9 @@ function HunterLive.start(opts: any?)
 		local guess = math.max(0.4, ab.cd * 0.5)
 		readyAt[slot] = os.clock() + guess
 		hud:setCooldown(slot, guess, ab.cd)
-		Event:FireServer("skill", { slot = slot, aim = aimPoint() })
+		local aim = aimPoint()
+		faceAim(aim)
+		Event:FireServer("skill", { slot = slot, aim = aim })
 	end
 	HunterLive.useAbility = useAbility
 
@@ -1055,6 +1264,9 @@ function HunterLive.start(opts: any?)
 				useAbility(data.slot)
 			end
 		elseif action == "attack" or action == "heavy" then
+			if not hunter and ch and (dungeon == nil) then
+				nudge("civilian", "You haven't awakened, so you can't fight. Keep away from monsters: Hunters and the police deal with them.")
+			end
 			if hunter then
 				-- struck in mid-air, high enough: a plunge (down hard, the blow lands with you)
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -1069,11 +1281,13 @@ function HunterLive.start(opts: any?)
 						local v = hrp.AssemblyLinearVelocity
 						hrp.AssemblyLinearVelocity = Vector3.new(v.X * 0.25, -95, v.Z * 0.25)
 						PlayerCamera.kick("plunge")
-						Event:FireServer("attack", { air = true })
+						Event:FireServer("attack", { air = true, aim = aimPoint() })
 						return
 					end
 				end
-				Event:FireServer(action)
+				local aim = aimPoint()
+				faceAim(aim)
+				Event:FireServer(action, { aim = aim })
 			end
 		elseif action == "dodge" then
 			tryDodge()
@@ -1116,6 +1330,10 @@ function HunterLive.start(opts: any?)
 		elseif action == "progress" then
 			if HunterLive.openProgress then
 				HunterLive.openProgress()
+			end
+		elseif action == "bag" then
+			if HunterLive.openBag then
+				HunterLive.openBag()
 			end
 		elseif action == "back" then
 			call("hwWalk", { on = false })
@@ -1804,7 +2022,7 @@ function HunterLive.start(opts: any?)
 	-- someone is down ({ player, name, at }), or helped back up ({ player, by, name, byName })
 	function COMBAT_FX.down(d: any)
 		if mine(d) then
-			hud:moment({ title = "YOU'RE DOWN", sub = "A teammate can help you up.", color = K.danger, hold = 2 })
+			hud:moment({ title = "YOU'RE DOWN", sub = "A teammate can help you up. If nobody does in time, this life ends.", color = K.danger, hold = 3 })
 		end
 	end
 	function COMBAT_FX.revived(d: any)
@@ -2185,6 +2403,12 @@ function HunterLive.start(opts: any?)
 	local hidden: { ScreenGui } = {}
 	local savedLighting: any = nil
 	local playerList: boolean? = nil
+	-- the life's screens that stay up while you walk: the alerts (UI/Alerts lives in LifeSimToast,
+	-- and every toast in the city goes there: a Gate that won't let you in, not enough MP, what you
+	-- picked up). It used to be switched off with the rest, so in a real place nothing the city
+	-- said ever showed. While walking it sits over the walk HUD.
+	local KEEP_ON = { LifeSimToast = 46 }
+	local keptOrder: { [ScreenGui]: number } = {}
 	function HunterLive.setWalking(on: boolean)
 		if on == HunterLive.walking then
 			return
@@ -2197,9 +2421,20 @@ function HunterLive.start(opts: any?)
 			Cinematics.abort()
 			PlayerCamera.setActive(false)
 			panel.Visible = false
+			local bagPanel = gui:FindFirstChild("Bag")
+			if bagPanel then
+				bagPanel.Visible = false
+			end
 			setTarget(nil, false)
 			CombatWorld.clear()
 			pcall(CombatFx.cleanup)
+			-- (the last Gate's state goes with you: walking out again starts clean)
+			if dungeon then
+				dungeon = nil
+				pcall(function()
+					hud:setDungeon(false, true)
+				end)
+			end
 		else
 			watchWorld()
 			PlayerCamera.setActive(true)
@@ -2233,8 +2468,13 @@ function HunterLive.start(opts: any?)
 			table.clear(hidden)
 			for _, g in playerGui:GetChildren() do
 				if g:IsA("ScreenGui") and g ~= gui and string.sub(g.Name, 1, 7) == "LifeSim" and g.Enabled then
-					g.Enabled = false
-					table.insert(hidden, g)
+					if KEEP_ON[g.Name] then
+						keptOrder[g] = g.DisplayOrder
+						g.DisplayOrder = KEEP_ON[g.Name]
+					else
+						g.Enabled = false
+						table.insert(hidden, g)
+					end
 				end
 			end
 			savedLighting = { ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
@@ -2269,6 +2509,12 @@ function HunterLive.start(opts: any?)
 				g.Enabled = true
 			end
 			table.clear(hidden)
+			for g, order in keptOrder do
+				pcall(function()
+					g.DisplayOrder = order
+				end)
+			end
+			table.clear(keptOrder)
 			if savedLighting then
 				Lighting.ClockTime = savedLighting.ClockTime
 				Lighting.Brightness = savedLighting.Brightness
@@ -2321,14 +2567,32 @@ function HunterLive.start(opts: any?)
 	end)
 	local lastManaAttr: number? = nil
 	local lastIdentity = ""
-	task.spawn(function()
-		while true do
-			task.wait(0.1)
+	-- (the LOW HEALTH warning: under this share, once per dip, at most every 20 seconds)
+	local LOW_HP = 0.3
+	local lowWarned, lowWarnAt = false, -100
+	-- (one tick of the walk's HUD; a tick that breaks is reported once and the next one runs:
+	-- the HUD never freezes for the rest of the session)
+	local hudBroke = false
+	local function hudTick()
+		do
 			if HunterLive.walking then
 				local ch = player.Character
 				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
 				local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 				if hum and hrp then
+					-- (low Health: say plainly that you can die out here, and what to do; once per dip)
+					local ratio = hum.Health / math.max(1, hum.MaxHealth)
+					if ratio > 0 and ratio < LOW_HP then
+						if not lowWarned and os.clock() - lowWarnAt > 20 then
+							lowWarned, lowWarnAt = true, os.clock()
+							local inGate = dungeon ~= nil or ch:GetAttribute("Dungeon") ~= nil
+							toast(if inGate
+								then "You can fall in here. Fall with nobody to help you up, and this life ends. Drink a potion (X), back off, or pull out."
+								else "You can die out here, and a fall in a fight ends this life. Back off: out of the fight, your Health comes back.", { level = "warning", title = "LOW HEALTH", key = "lowhp" })
+						end
+					elseif ratio >= LOW_HP + 0.2 then
+						lowWarned = false
+					end
 					local rank = ch:GetAttribute("Rank") or 0
 					local cls = ch:GetAttribute("Class")
 					-- who you are: rank, class, the weapon in your hand
@@ -2451,17 +2715,44 @@ function HunterLive.start(opts: any?)
 				end
 			end
 		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.1)
+			local okTick, errTick = pcall(hudTick)
+			if not okTick and not hudBroke then
+				hudBroke = true
+				warn("[BitLeveling] the walk's HUD failed a tick: " .. tostring(errTick))
+				healthFail("walk hud", errTick)
+			end
+		end
 	end)
 
 	-- keys, the mouse, a controller (client/CombatInput); the HUD shows the binds of whichever
 	-- the player is using
-	local promptsShown = 0
-	ProximityPromptService.PromptShown:Connect(function()
-		promptsShown += 1
+	-- (the prompts showing now, each by itself: a count went wrong when a prompt was destroyed
+	-- while it showed, a crystal picked up or a Gate gone, and E never cast again)
+	local promptsShown: { [any]: boolean } = {}
+	ProximityPromptService.PromptShown:Connect(function(prompt)
+		promptsShown[prompt] = true
 	end)
-	ProximityPromptService.PromptHidden:Connect(function()
-		promptsShown = math.max(0, promptsShown - 1)
+	ProximityPromptService.PromptHidden:Connect(function(prompt)
+		promptsShown[prompt] = nil
 	end)
+	local function promptOnE(): boolean
+		for prompt in promptsShown do
+			local ok, live = pcall(function()
+				return prompt.Parent ~= nil and prompt.Enabled and prompt:IsDescendantOf(Workspace) and prompt.KeyboardKeyCode == Enum.KeyCode.E
+			end)
+			if ok and live then
+				return true
+			end
+			if not ok or not prompt.Parent then
+				promptsShown[prompt] = nil
+			end
+		end
+		return false
+	end
 	CombatInput.start({
 		active = function()
 			-- (the long game's panel has the controls while it's open; a cutscene, while it plays)
@@ -2474,10 +2765,33 @@ function HunterLive.start(opts: any?)
 			relayout()
 		end,
 		promptOpen = function()
-			return promptsShown > 0
+			return promptOnE()
+		end,
+		onSwallowed = function(input)
+			-- (Studio's health block names a big layer that takes the clicks meant for blows)
+			if os.clock() - (HunterLive.swallowCheck or -100) < 10 then
+				return
+			end
+			HunterLive.swallowCheck = os.clock()
+			local pos = input.Position
+			local screen = combatGui.AbsoluteSize
+			for _, o in playerGui:GetGuiObjectsAtPosition(pos.X, pos.Y) do
+				local big = o.AbsoluteSize.X > screen.X * 0.5 and o.AbsoluteSize.Y > screen.Y * 0.5
+				if big and o.Visible and (o.Active or o:IsA("GuiButton")) then
+					healthFail("clicks", "a click on the world was taken by " .. o:GetFullName() .. " (it covers the screen)")
+					return
+				end
+			end
 		end,
 	})
 	relayout()
+	healthOk("skills", string.format("input on (%s), %d moves known, bar of %d", CombatInput.kind(), (function()
+		local n = 0
+		for _ in Abilities.byId do
+			n += 1
+		end
+		return n
+	end)(), #Abilities.SLOTS))
 
 	-- ── the dock ──
 	local Board = require(script.Parent:WaitForChild("UI"):WaitForChild("HunterBoard"))
@@ -2510,6 +2824,88 @@ function HunterLive.start(opts: any?)
 		dockButton("FORGE", 4, Color3.fromRGB(255, 150, 70), function()
 			ForgeUI.open(gui, call, toast)
 		end)
+	end
+	-- THE BAG (B, or the dock's BAG): what this life carries and owns, while you walk: the weapon
+	-- and gear in hand, the stash, the Forge's crystals and cores, money, the potions left in a
+	-- Gate (server: hwBag). Changing what you carry is the life's Gear page.
+	local RARITY_COL = {
+		common = Color3.fromRGB(190, 190, 196), uncommon = Color3.fromRGB(110, 196, 120), rare = Color3.fromRGB(96, 160, 236),
+		epic = Color3.fromRGB(178, 110, 236), legendary = Color3.fromRGB(240, 186, 70), unreal = Color3.fromRGB(236, 80, 120),
+	}
+	local bag = make("Frame", { Name = "Bag", Visible = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.new(1, -24, 0.8, 0), BackgroundColor3 = C.panel, BackgroundTransparency = 0.03, ZIndex = 30 }, gui)
+	make("UISizeConstraint", { MaxSize = Vector2.new(460, 520) }, bag)
+	make("UICorner", { CornerRadius = UDim.new(0, 10) }, bag)
+	make("UIStroke", { Color = C.accent, Transparency = 0.35, Thickness = 1.4 }, bag)
+	make("TextLabel", { Name = "Title", Position = UDim2.fromOffset(16, 10), Size = UDim2.new(1, -70, 0, 26), BackgroundTransparency = 1, Text = "BAG", TextColor3 = C.accentHi, FontFace = F.display, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 31 }, bag)
+	local bagClose = make("TextButton", { Name = "Close", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 10), Size = UDim2.fromOffset(44, 34), BackgroundColor3 = C.panelHi, Text = "X", TextColor3 = C.text, FontFace = F.display, TextSize = 16, ZIndex = 31 }, bag)
+	make("UICorner", { CornerRadius = UDim.new(0, 6) }, bagClose)
+	local bagList = make("ScrollingFrame", { Name = "List", Position = UDim2.fromOffset(12, 50), Size = UDim2.new(1, -24, 1, -62), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 5, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ZIndex = 31 }, bag)
+	make("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, bagList)
+	local function bagRow(order: number, text: string, color: Color3?, size: number?, font: any?): TextLabel
+		return make("TextLabel", {
+			Name = "Row", LayoutOrder = order, Size = UDim2.new(1, -8, 0, 0), AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1, Text = text, RichText = false, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
+			TextColor3 = color or C.text, FontFace = font or F.uiMedium, TextSize = size or 15, ZIndex = 32,
+		}, bagList)
+	end
+	local SLOT_WORD = { weapon = "Weapon", armor = "Armour", tool = "Weapon", coat = "Coat", charm = "Charm" }
+	local function fillBag(res: any)
+		for _, c in bagList:GetChildren() do
+			if c:IsA("GuiObject") then
+				c:Destroy()
+			end
+		end
+		local n = 0
+		local function row(text: string, color: Color3?, size: number?, font: any?)
+			n += 1
+			return bagRow(n, text, color, size, font)
+		end
+		if type(res) ~= "table" or res.ok == false then
+			row((type(res) == "table" and res.error) or "Your bag couldn't be opened. Try again in a moment.", C.crimsonHi)
+			return
+		end
+		row("IN YOUR HANDS", C.accentHi, 14, F.display)
+		if #(res.carried or {}) == 0 then
+			row("Nothing yet. Weapons drop in Gates, sit in caches, or come from the Market.", C.sub, 14)
+		end
+		for _, it in res.carried or {} do
+			row(string.format("%s: %s", SLOT_WORD[it.slot] or tostring(it.slot), tostring(it.name)), RARITY_COL[it.rarity] or C.text)
+		end
+		row(string.format("STASH  (%d)", #(res.stash or {})), C.accentHi, 14, F.display)
+		if #(res.stash or {}) == 0 then
+			row("Empty. What you swap out goes here.", C.sub, 14)
+		end
+		for _, it in res.stash or {} do
+			row(tostring(it.name), RARITY_COL[it.rarity] or C.text)
+		end
+		row("MATERIALS", C.accentHi, 14, F.display)
+		row(string.format("Crystals: %d    Monster cores: %d", tonumber(res.crystals) or 0, tonumber(res.cores) or 0), C.text)
+		row(string.format("Money: %s million won", tostring(res.money or 0)), C.good)
+		if res.inGate then
+			row(string.format("Potions left: %d (X drinks one)", tonumber(res.potions) or 0), C.good)
+		end
+		row("To change what you carry, open your life's Gear page (MORE, then Gear).", C.faint, 13)
+	end
+	local function openBag()
+		if bag.Visible then
+			bag.Visible = false
+			return
+		end
+		bag.Visible = true
+		fillBag({ ok = true, carried = {}, stash = {} })
+		task.spawn(function()
+			fillBag(call("hwBag"))
+		end)
+	end
+	HunterLive.openBag = openBag
+	bagClose.Activated:Connect(function()
+		bag.Visible = false
+	end)
+	local okBag = pcall(function()
+		dockButton("BAG", 0, Color3.fromRGB(150, 230, 170), openBag)
+	end)
+	if okBag then
+		healthOk("inventory", "BAG on the dock and B")
 	end
 	-- the long game: the Hunter Level, the constellation, mastery, titles (client/UI/ProgressionPanel)
 	progDock = dockButton("HUNTER LV", 6, GOLD, openProgress)

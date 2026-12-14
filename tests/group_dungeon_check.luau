@@ -470,7 +470,7 @@ local function driver()
 		check(prompt and prompt.ActionText == "Help up" and prompt.HoldDuration == 3, "where Jun fell, a prompt to hold: Help up (3 seconds)")
 		check(#fxTo(hana.p, "down", n1) == 1 and findText(fxTo(hana.p, "story", n1), "help them up"), "the others are told where")
 		local vj = lastView(jun.p)
-		check(vj and vj.down and string.find(tostring(vj.objective), "help you up", 1, true), "Jun's HUD: down, a teammate can help them up (or leave)", vj and vj.objective)
+		check(vj and vj.down and string.find(tostring(vj.objective), "help you up", 1, true) and string.find(tostring(vj.objective), "life ends", 1, true), "Jun's HUD: down, a teammate can help them up in time, or the life ends", vj and vj.objective)
 		local sig = prompt and h.signalsOf[prompt] and h.signalsOf[prompt].Triggered
 		if sig then
 			sig:Fire(hana.p)

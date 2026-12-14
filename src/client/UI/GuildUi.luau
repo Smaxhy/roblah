@@ -38,6 +38,8 @@ local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
 local GuildUi = {}
+-- (what attach() was handed: declared before every function that reads it)
+local hooked: any = nil
 
 local WHITE = Color3.new(1, 1, 1)
 local GREEN = Color3.fromRGB(122, 214, 150)
@@ -437,7 +439,7 @@ function GuildUi.accessLine(parent: Instance, acc: any?, order: number)
 		return
 	end
 	local color = if acc.ok then GREEN else AMBER
-	local head = if acc.ok then ("✓ ACCESS · " .. string.upper(acc.label or "")) else ("NO ACCESS · " .. string.upper(acc.label or ""))
+	local head = if acc.ok then ("ACCESS · " .. string.upper(acc.label or "")) else ("NO ACCESS · " .. string.upper(acc.label or ""))
 	Kit.text({ Name = "Access", Text = head, FontFace = F.display, TextSize = 11, TextColor3 = color, LayoutOrder = order, Parent = parent })
 	if acc.how and acc.how ~= "" then
 		Kit.text({ Name = "How", Text = acc.how, FontFace = F.ui, TextSize = 12, TextColor3 = if acc.ok then C.sub else color:Lerp(C.sub, 0.4), LayoutOrder = order + 1, Parent = parent })
@@ -529,7 +531,7 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 					b.Parent = slot
 				end
 			end)
-			Kit.text({ Name = "Title", Text = (if not a.read then "● " else "") .. (a.title or "ALERT"), FontFace = F.display, TextSize = 12, TextColor3 = tone, LayoutOrder = 1, Parent = words })
+			Kit.text({ Name = "Title", Text = (if not a.read then "NEW: " else "") .. (a.title or "ALERT"), FontFace = F.display, TextSize = 12, TextColor3 = tone, LayoutOrder = 1, Parent = words })
 			Kit.text({ Name = "Text", Text = a.text or "", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, LayoutOrder = 2, Parent = words })
 			if a.access and a.kind ~= "red" and a.kind ~= "break" and a.kind ~= "lost" then
 				GuildUi.accessLine(words, a.access, 3)
@@ -681,7 +683,6 @@ function GuildUi.openAlerts(gui: Instance, call: (string, any?) -> any, opts: an
 end
 
 -- ── on the life screen: ALERTS and GUILD beside PARTY ──────────────────────
-local hooked: any = nil
 
 function GuildUi.attach(o: any)
 	hooked = o

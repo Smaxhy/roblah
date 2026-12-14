@@ -2288,14 +2288,16 @@ function App.start()
 		end)
 		if ok and Creator and okR and R6Rig then
 			sound("click")
-			local holder = gui:FindFirstChild("WardrobeLayer")
+			-- (the wardrobe's own layer, right in PlayerGui: this used an undefined `gui`, so in a
+			-- real place the WARDROBE button errored and nothing opened)
+			local holder = playerGui:FindFirstChild("WardrobeLayer")
 			if not holder then
 				holder = Instance.new("ScreenGui")
 				holder.Name = "WardrobeLayer"
 				holder.ResetOnSpawn = false
 				holder.IgnoreGuiInset = true
 				holder.DisplayOrder = 45
-				holder.Parent = gui.Parent
+				holder.Parent = playerGui
 			end
 			Creator.onBought = function(res: any)
 				applyResponse(res)
@@ -2988,6 +2990,10 @@ function App.start()
 			return
 		end
 		sound("click")
+		-- (a card left waiting can't be seen out there, and no Gate lets you in until it's answered)
+		if state.life.pending then
+			toast("A choice is waiting in your life. Gates won't let you in until you answer it.", { level = "warning", title = "ANSWER IT FIRST" })
+		end
 		task.spawn(call, "hwWalk", { on = true })
 	end
 
@@ -3155,6 +3161,10 @@ function App.start()
 				return
 			end
 			Motion.attach(b :: any, { hover = 1.06, press = 0.92 })
+			-- (an ImageButton has no Text: asking for its signal throws in a real place)
+			if not b:IsA("TextButton") then
+				return
+			end
 			b:GetPropertyChangedSignal("Text"):Connect(function()
 				if (b :: any).Visible then
 					Motion.bump(b)
@@ -3246,7 +3256,15 @@ function App.start()
 		end
 	end
 
-	function actions.showNewLife()
+	function actions.showNewLife(full: boolean?)
+		-- (a game with the one-screen creator: every new life starts there, at its first step,
+		-- WHERE (a country, then a city). The long file is only its MORE button: before, the death
+		-- screen's "Begin a new life" opened the long file, which has no countries at all.)
+		local info = state.info or {}
+		if not full and ((info.buildPresets and #info.buildPresets > 0) or state.talent or info.modernCreator) then
+			actions.showQuickStart(state.mode or (info.modes and info.modes[1] and info.modes[1].id) or nil)
+			return
+		end
 		showScreen("newLife")
 		newLifeScreen.refresh()
 		ctx.music("creator")
@@ -3308,7 +3326,12 @@ function App.start()
 			return
 		end
 		if payload.toast then
-			toast(payload.toast)
+			-- (the server can say how loud: a Gate that won't let you in is a warning with a heading)
+			if type(payload.toastLevel) == "string" then
+				toast(payload.toast, { level = payload.toastLevel, title = if type(payload.toastTitle) == "string" then payload.toastTitle else nil })
+			else
+				toast(payload.toast)
+			end
 		end
 		-- (v0.20) a forge station in the city opened the Forge for us
 		if payload.openForge then

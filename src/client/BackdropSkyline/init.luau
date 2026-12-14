@@ -1299,9 +1299,14 @@ end
 local function step(dt: number)
 	dt = math.min(dt, 0.1)
 	local away = if Skyline.paused == true then "paused" elseif Lighting:FindFirstChild("LifeSimWorldGrade") then "world" else nil
-	if away == "paused" and S.ready and not S.torn then
-		-- (paused by the plain field, or while it was being built: taken down all the same)
-		task.defer(Skyline.setPaused, true)
+	if away == "paused" then
+		-- (paused by the plain field, or while it was being built: taken down all the same.) The
+		-- camera is never touched while paused: a rebuild still going when you walked back into
+		-- the live city used to fall through to stepCamera here and hold the camera Scriptable on
+		-- the menu's shot every frame, so the second walk showed the menu city, not your Hunter.
+		if S.ready and not S.torn then
+			task.defer(Skyline.setPaused, true)
+		end
 		return
 	end
 	if away ~= S.away and S.ready then
@@ -1385,8 +1390,14 @@ function Skyline.build(_districts: any?)
 	S.B:city(root)
 	S.B:billboards(root:FindFirstChild("City") or root)
 	weatherParts()
-	root.Parent = Workspace
 	S.ready = true
+	-- (walked back into the live city while this was going up: no light or camera of ours, and
+	-- it comes straight down again)
+	if Skyline.paused then
+		task.defer(Skyline.setPaused, true)
+		return
+	end
+	root.Parent = Workspace
 	-- a life that was already waiting: straight to its view
 	if S.area and not S.cine and S.source == "area" then
 		S.areaKey = nil

@@ -1411,6 +1411,8 @@ do
 	DEFS["act.hospital"] = same("stat.health")
 	DEFS["act.stetho"] = same("stat.health")
 	DEFS["act.run"] = same("stat.speed")
+	-- (the title's CONTINUE: a play mark, a diamond with its left half cut away)
+	DEFS["misc.play"] = { c = { 232, 186, 74 }, ops = { { t = "R", x = 8.5, y = 12, w = 14, h = 14, i = "a", r = 45, cut = { r = -45, a = 0.5, b = 1 } } } }
 end
 
 -- (the quick bar on a phone) a pill that leads with its icon, its words left to the caller (a
