@@ -616,7 +616,7 @@ function BirthSteps.new(ctx, hooks)
 				card.stroke.Color = if on then C.accentHi else C.stroke
 				card.stroke.Thickness = if on then 2 else 1
 				card.stroke.Transparency = if on then 0 else 0.35
-				card.label.Text = (if on then "✓  " else "") .. card.title
+				card.label.Text = (if on then "> " else "") .. card.title
 				card.label.TextColor3 = if on then C.accentHi else C.text
 			end
 		end
@@ -636,7 +636,7 @@ function BirthSteps.new(ctx, hooks)
 			local stroke = Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35)
 			stroke.Parent = b
 			local title = Format.escape(string.upper(d.name or d.id))
-			local label = Kit.text({ Name = "CityName", Text = (if on then "✓  " else "") .. title, FontFace = F.display, TextSize = 16, TextColor3 = if on then C.accentHi else C.text, LayoutOrder = 1, Parent = b })
+			local label = Kit.text({ Name = "CityName", Text = (if on then "> " else "") .. title, FontFace = F.display, TextSize = 16, TextColor3 = if on then C.accentHi else C.text, LayoutOrder = 1, Parent = b })
 			table.insert(cards, { id = d.id, button = b, stroke = stroke, label = label, title = title })
 			if d.short and d.short ~= "" then
 				Kit.text({ Name = "CityLine", Text = Format.escape(d.short), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = 2, Parent = b })
@@ -804,7 +804,7 @@ function BirthSteps.new(ctx, hooks)
 				BackgroundTransparency = 1,
 				Position = UDim2.fromOffset(10, 7),
 				Size = UDim2.new(1, -20, 0, 14),
-				Text = string.upper((if on then "✓ " else "") .. caption),
+				Text = string.upper((if on then "> " else "") .. caption),
 				FontFace = F.display,
 				TextSize = 11,
 				TextColor3 = if on then C.text else C.faint,

@@ -1093,6 +1093,15 @@ do
 			end
 			check(saidDenied, "a refused potion, move or blow says why on screen")
 			Alerts.push = push0
+			local bad = {}
+			for key in HunterLive.badProps or {} do
+				table.insert(bad, key)
+			end
+			local Kit = Loader.require(client.UI.Kit)
+			for key in Kit.badProps or {} do
+				table.insert(bad, key)
+			end
+			check(#bad == 0, "every property the walk's GUI sets is one Roblox takes", table.concat(bad, ", "))
 		end
 		local bar = playerGui:FindFirstChild("SkillBar", true)
 		local slotsFound = 0

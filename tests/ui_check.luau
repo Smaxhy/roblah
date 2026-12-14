@@ -734,7 +734,9 @@ local function newErrors(): { string }
 	local out = {}
 	for i = errorsSeen + 1, #h.errors do
 		local e = h.errors[i]
-		if string.sub(e, 1, 9) ~= "warning: " then
+		-- (a property Roblox wouldn't take is only a warning in game, where the screen still builds,
+		-- but it's an error here)
+		if string.sub(e, 1, 9) ~= "warning: " or string.find(e, "can't be set", 1, true) then
 			table.insert(out, e)
 		end
 	end

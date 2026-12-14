@@ -289,7 +289,7 @@ function Journal.tile(parent: Instance, line: any, size: number, order: number?)
 				BackgroundTransparency = 1,
 				Size = UDim2.new(1, 0, 0.62, 0),
 				Position = UDim2.fromScale(0, 0.08),
-				Text = "✦",
+				Text = "*",
 				TextScaled = true,
 				FontFace = F.display,
 				TextColor3 = color,
@@ -511,7 +511,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			BackgroundTransparency = 1,
 			Size = UDim2.new(1, -74, 0, 18),
 			AutomaticSize = Enum.AutomaticSize.Y,
-			Text = (if g.met then "✓  " else "") .. (g.label or ""),
+			Text = (if g.met then "DONE  " else "") .. (g.label or ""),
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			FontFace = F.uiMedium,
@@ -606,7 +606,7 @@ function Journal.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		end
 		if r.bonus then
 			local bw = Journal.chipRow(col, 31, "Bonus")
-			Kit.caps({ Name = "BonusLabel", Text = if r.bonus.met then "Bonus ✓" else "Bonus", Size = UDim2.new(0, 60, 0, 22), TextColor3 = if r.bonus.met then GOLD else C.faint, LayoutOrder = 0, Parent = bw })
+			Kit.caps({ Name = "BonusLabel", Text = if r.bonus.met then "Bonus: done" else "Bonus", Size = UDim2.new(0, 60, 0, 22), TextColor3 = if r.bonus.met then GOLD else C.faint, LayoutOrder = 0, Parent = bw })
 			Journal.chip(bw, r.bonus.label or "", if r.bonus.met then GOLD else C.sub, 1)
 			for i, l in r.bonus.reward or {} do
 				Journal.rewardChip(bw, l, 1 + i)

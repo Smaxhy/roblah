@@ -72,7 +72,7 @@ local WHY = {
 	refunded = { "REFUNDED", Color3.fromRGB(150, 180, 255) },
 	migrated = { "OLD MARKET", Color3.fromRGB(180, 180, 190) },
 }
-local SORTS = { { "ending", "ENDING SOON" }, { "price", "PRICE ↑" }, { "price_desc", "PRICE ↓" }, { "newest", "NEWEST" } }
+local SORTS = { { "ending", "ENDING SOON" }, { "price", "PRICE: LOW FIRST" }, { "price_desc", "PRICE: HIGH FIRST" }, { "newest", "NEWEST" } }
 local CATEGORIES = { { nil, "EVERYTHING", "all" }, { "weapon", "WEAPONS", "weapon" }, { "accessory", "WEARABLES", "accessory" }, { "crystals", "CRYSTALS", "crystals" }, { "cores", "CORES", "cores" } }
 local WEAR_COLOR = Color3.fromRGB(190, 120, 255)
 local CLASS_ORDER = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
@@ -1217,11 +1217,11 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			q.page = 1
 			search()
 		end, "FilterSort")
-		c("▦ GRID", view == "grid", function()
+		c("GRID", view == "grid", function()
 			view = "grid"
 			render()
 		end, "ViewGrid")
-		c("☰ LIST", view == "list", function()
+		c("LIST", view == "list", function()
 			view = "list"
 			render()
 		end, "ViewList")
@@ -1232,7 +1232,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 					on += 1
 				end
 			end
-			c(if showFilters then "FILTERS ▴" elseif on > 0 then string.format("FILTERS (%d) ▾", on) else "FILTERS ▾", on > 0, function()
+			c(if showFilters then "HIDE FILTERS" elseif on > 0 then string.format("FILTERS (%d)", on) else "FILTERS", on > 0, function()
 				showFilters = not showFilters
 				render()
 			end, "FilterToggle")
@@ -1361,12 +1361,12 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		if (b.pages or 1) > 1 then
 			local pager = chipRow(34)
-			chip(pager, "◀ PREV", false, function()
+			chip(pager, "< PREV", false, function()
 				q.page = math.max(1, (b.page or 1) - 1)
 				search()
 			end, 1, "PrevPage")
 			chip(pager, string.format("%d / %d", b.page or 1, b.pages or 1), true, function() end, 2, "PageNo")
-			chip(pager, "NEXT ▶", false, function()
+			chip(pager, "NEXT >", false, function()
 				q.page = math.min(b.pages or 1, (b.page or 1) + 1)
 				search()
 			end, 3, "NextPage")
@@ -1391,7 +1391,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 			if mag < 10 and math.floor(mag) ~= mag then
 				word = string.format("%.1f", mag)
 			end
-			label(r, "Delta", (if up then "▲ +" else "▼ -") .. word, 12, if up then GOOD else BAD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 - COLS[3], 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
+			label(r, "Delta", (if up then "+" else "-") .. word, 12, if up then GOOD else BAD, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 - COLS[3], 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
 		elseif b then
 			label(r, "Delta", "=", 12, C.faint, F.display, 0, { AutomaticSize = Enum.AutomaticSize.None, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(1 - COLS[3], 0, 1, 0), TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, TextWrapped = false })
 		end
@@ -1447,7 +1447,7 @@ function AuctionUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((st
 		end
 		local color = colorOf(v)
 		local top = chipRow(34)
-		chip(top, "◀ BACK TO THE SHOP", false, function()
+		chip(top, "< BACK TO THE SHOP", false, function()
 			detail = nil
 			render()
 		end, 1, "DetailBack")

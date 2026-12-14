@@ -103,7 +103,7 @@ end
 
 -- each kind's mark and colour (plain marks every font has; no emoji)
 local BUFF_MARK: { [string]: { any } } = {
-	nova = { "✦", Color3.fromRGB(255, 160, 80) },
+	nova = { "*", Color3.fromRGB(255, 160, 80) },
 	chain = { "→", Color3.fromRGB(130, 190, 255) },
 	mark = { "◆", Color3.fromRGB(200, 140, 255) },
 	lifesteal = { "♥", Color3.fromRGB(240, 110, 130) },
@@ -117,7 +117,7 @@ local BUFF_MARK: { [string]: { any } } = {
 	fury = { "▲", Color3.fromRGB(255, 120, 80) },
 	precision = { "◇", Color3.fromRGB(220, 230, 255) },
 }
-local BUFF_DEFAULT = { "✦", Color3.fromRGB(255, 200, 90) }
+local BUFF_DEFAULT = { "*", Color3.fromRGB(255, 200, 90) }
 WeaponCard.BUFF_MARK = BUFF_MARK
 
 local function esc(s: string): string

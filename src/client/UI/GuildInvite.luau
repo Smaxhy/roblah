@@ -318,7 +318,7 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 	})
 	text(perksBox, "PerksLabel", "PERKS", 11, C.faint, F.display, 1)
 	for i, p in offer.perks or {} do
-		text(perksBox, "Perk", string.format('<font color="#7ad696">✓</font>  %s', tostring(p)), 13, C.text, F.uiMedium, 1 + i)
+		text(perksBox, "Perk", string.format('<font color="#7ad696">+</font>  %s', tostring(p)), 13, C.text, F.uiMedium, 1 + i)
 	end
 	local spec = new("Frame", { Name = "Specialty", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = o(), ZIndex = Z, Parent = scroll })
 	local specList = new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, VerticalAlignment = Enum.VerticalAlignment.Center, Parent = spec })

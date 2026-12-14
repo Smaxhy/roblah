@@ -70,6 +70,7 @@ local HunterLive = {
 	toast = nil :: any,
 	nudge = nil :: any,
 	openBag = nil :: any,
+	badProps = nil :: any,
 }
 local started = false
 
@@ -104,6 +105,7 @@ local function setProp(inst: any, k: string, v: any)
 	inst[k] = v
 end
 local badProps: { [string]: boolean } = {}
+HunterLive.badProps = badProps
 local function make(className: string, props: any, parent: Instance?): any
 	local inst = Instance.new(className)
 	for k, v in props do
