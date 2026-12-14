@@ -99,7 +99,7 @@ local function projectFor(id: string): string
         "Client": { "$path": "../src/client" }
       }
     },
-    "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false } },
+    "Players": { "$className": "Players", "$properties": { "CharacterAutoLoads": false, "MaxPlayers": 16 } },
     "ReplicatedStorage": { "$className": "ReplicatedStorage" },
     "Lighting": { "$className": "Lighting" },
     "Workspace": {
