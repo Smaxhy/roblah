@@ -1068,6 +1068,11 @@ do
 			for _, p in rig:GetDescendants() do
 				if p.Name == "FaceBit" and p:IsA("BasePart") then
 					bits += 1
+					-- (the kit never dresses the face: a piece dressed by its shape was a stud mesh
+					-- and the eye itself hidden)
+					if p:GetAttribute("Dressed") or (p.Transparency >= 0.99 and not p:GetAttribute("BaseT")) then
+						table.insert(faces, tag .. " look " .. i .. ": a face piece (" .. tostring(p:GetAttribute("FaceKind")) .. ") was dressed by the kit and hidden")
+					end
 					local wc = p:FindFirstChildOfClass("WeldConstraint")
 					if not (wc and wc.Part0 == head) then
 						table.insert(faces, tag .. " look " .. i .. ": a face piece not welded to the head")

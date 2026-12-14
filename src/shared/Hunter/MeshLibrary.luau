@@ -416,6 +416,12 @@ function MeshLibrary.roleOf(part: BasePart, gait: string?): string?
 	if not drawable(part) then
 		return nil
 	end
+	-- the face is drawn already (R6Rig's FaceBit: flat ovals on the round head). Dressed by its
+	-- shape it became a "stud" or a "seam" mesh and the piece was hidden: no eyes, no mouth, with
+	-- the kit in (the play-test: "faces don't show in the character creator")
+	if part.Name == "FaceBit" or part:GetAttribute("FaceKind") ~= nil then
+		return nil
+	end
 	-- the mesh a part would rather wear (R6Rig: a gear tier's piece, a build's body, a haircut)
 	local style = part:GetAttribute("MeshStyle")
 	if type(style) == "string" and ROLE_SET[style] then
