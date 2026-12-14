@@ -299,6 +299,31 @@ do
 	check(why2 == "Needs " .. Money.say(sim:priceFor(life, 9000)) and string.find(why2, "billion won", 1, true) ~= nil, "an expensive refusal says billions", why2)
 end
 
+-- no amount is put in words by hand any more: every "%d million won" goes through Engine/Money
+do
+	local fs = require("@lune/fs")
+	local bad = {}
+	local function scan(dir: string)
+		for _, name in fs.readDir(dir) do
+			local path = dir .. "/" .. name
+			if fs.isDir(path) then
+				scan(path)
+			elseif string.sub(name, -5) == ".luau" then
+				local n = 0
+				for line in string.gmatch(fs.readFile(path), "[^\n]+") do
+					n += 1
+					local code = string.match(line, "^(.-)%-%-") or line
+					if string.find(code, "%%d million won", 1, false) or string.find(code, "%%d %%s\", [^,]+, [%w%.]*meta%.currency") then
+						table.insert(bad, path .. ":" .. n)
+					end
+				end
+			end
+		end
+	end
+	scan("src")
+	check(#bad == 0, "no money is said by hand (\"%d million won\"): Engine/Money says it everywhere", table.concat(bad, ", "))
+end
+
 print(if failures == 0 then "\nshop_check: all held" else string.format("\nshop_check: %d FAILED", failures))
 if failures > 0 then
 	process.exit(1)

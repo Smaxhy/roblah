@@ -29,6 +29,8 @@
 ]]
 
 local D = {}
+-- money in words (Engine/Money): "10 billion won"
+local HoldMoney = require(script.Parent.Parent.Parent:WaitForChild("Engine"):WaitForChild("Money"))
 
 D.BANDS = { [0] = "Youth", "E-rank", "D-rank", "C-rank", "B-rank", "A-rank", "S-rank", "Twilight" }
 D.LETTER = { "E", "D", "C", "B", "A", "S" }
@@ -698,7 +700,7 @@ for i, n in { 10, 100, 1000, 10000 } do
 	Q({ id = "s_m_" .. n, kind = "side", arc = "fortune", band = ({ 1, 3, 5, 6 })[i],
 		title = ({ "Rent Money", "Comfortable", "A Billionaire", "Gate Fortune" })[i],
 		text = ({ "Enough in the bank to stop worrying about rent.", "A hundred million won. Your parents have stopped asking.", "A billion won. People start inviting you to things.", "Ten billion won. A guild would bid that for an S-rank Gate." })[i],
-		goals = { G("peak", nil, n, string.format("Hold %s million won at once", if n >= 1000 then string.format("%d,%03d", n // 1000, n % 1000) else tostring(n))) },
+		goals = { G("peak", nil, n, "Hold " .. HoldMoney.say(n) .. " at once") },
 		open = if i > 1 then { after = { "s_m_" .. ({ 10, 100, 1000 })[i - 1] } } else { age = 16 },
 		reward = ({ { stats = { luck = 1 } }, { houseRep = 5 }, { houseRep = 15, perk = "perk_family_savings" }, { houseRep = 40, title = "Gate Tycoon" } })[i] })
 end

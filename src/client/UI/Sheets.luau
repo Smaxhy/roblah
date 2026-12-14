@@ -633,7 +633,7 @@ function Sheets.activitiesContent(ctx, content: Instance, layer: Instance, leave
 			task.delay(0.25, function()
 				Sheets.wardPicker(ctx, layer, {
 					title = "Move to which " .. ctx.info.city.word .. "?",
-					note = "You'll arrive in " .. (ctx.info.meta.arrivalName or "the Gutters") .. ". Moving costs " .. Format.number(act.cost or 0) .. " " .. ctx.info.meta.currency .. " and an action.",
+					note = "You'll arrive in " .. (ctx.info.meta.arrivalName or "the Gutters") .. ". Moving costs " .. Format.money(act.cost or 0, ctx.info) .. " and an action.",
 					currentId = life.district.id,
 					excludeCurrent = true,
 					onPick = function(id)
@@ -761,7 +761,7 @@ function Sheets.shop(ctx, layer: Instance)
 			return order
 		end
 		Kit.text({
-			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color("  ·  buying doesn't use an action", C.faint),
+			Text = Format.color(Format.money(life.money, ctx.info), C.money) .. Format.color("  ·  buying doesn't use an action", C.faint),
 			FontFace = F.displayMed,
 			TextSize = 15,
 			LayoutOrder = nextOrder(),
@@ -782,7 +782,7 @@ function Sheets.shop(ctx, layer: Instance)
 					elseif not item.enabled and item.reason then
 						meta = item.reason .. "  ·  " .. meta
 					else
-						meta = string.format("%s %s  ·  %s", Format.number(item.price), ctx.info.meta.currency, meta)
+						meta = string.format("%s  ·  %s", Format.money(item.price, ctx.info), meta)
 					end
 					row(sheet.content, nextOrder(), {
 						title = Format.escape(item.name),
@@ -830,7 +830,7 @@ function Sheets.market(ctx, layer: Instance, marketId: string)
 			return
 		end
 		Kit.text({
-			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color("  ·  buying doesn't use an action", C.faint),
+			Text = Format.color(Format.money(life.money, ctx.info), C.money) .. Format.color("  ·  buying doesn't use an action", C.faint),
 			FontFace = F.displayMed,
 			TextSize = 15,
 			LayoutOrder = nextOrder(),
@@ -867,7 +867,7 @@ function Sheets.market(ctx, layer: Instance, marketId: string)
 				local text = Format.stakeChip(ctx.info, s)
 				table.insert(gives, text)
 			end
-			local price = if g.price > 0 then string.format("%s %s", Format.number(g.price), ctx.info.meta.currency) else "Free"
+			local price = if g.price > 0 then Format.money(g.price, ctx.info) else "Free"
 			local meta = if g.enabled then price else ((g.reason or "") .. "  ·  " .. price)
 			if #gives > 0 then
 				meta ..= "  ·  " .. table.concat(gives, " ")
@@ -922,7 +922,7 @@ local function careerTab(ctx, content, sheet)
 			else ""
 		row(content, nextOrder(), {
 			title = Format.escape(c.rank .. " · " .. c.name),
-			desc = string.format("Rank %d of %d  ·  %s %s a year  ·  %d year%s in", c.rankIndex, c.rankCount, Format.number(c.salary), ctx.info.meta.currency, c.years, if c.years == 1 then "" else "s"),
+			desc = string.format("Rank %d of %d  ·  %s a year  ·  %d year%s in", c.rankIndex, c.rankCount, Format.money(c.salary, ctx.info), c.years, if c.years == 1 then "" else "s"),
 			meta = progress,
 			highlight = true,
 		})
@@ -946,7 +946,7 @@ local function careerTab(ctx, content, sheet)
 				title = Format.escape(job.name),
 				desc = Format.escape(EventCard.shorten(job.desc or "", 120)),
 				meta = if job.enabled
-					then string.format("Start as %s  ·  %s %s a year here", job.firstRank, Format.number(job.salary), ctx.info.meta.currency)
+					then string.format("Start as %s  ·  %s a year here", job.firstRank, Format.money(job.salary, ctx.info))
 					else (job.reason or "Not available"),
 				metaColor = if job.enabled then C.accent else C.faint,
 				enabled = job.enabled,
@@ -1103,7 +1103,7 @@ function Sheets.person(ctx, layer: Instance, rel)
 	for _, act in list do
 		local meta = {}
 		if act.cost and act.cost > 0 then
-			table.insert(meta, Format.number(act.cost) .. " " .. ctx.info.meta.currency)
+			table.insert(meta, Format.money(act.cost, ctx.info))
 		end
 		if act.clash then
 			table.insert(meta, EventCard.oddsLine(act.clash))

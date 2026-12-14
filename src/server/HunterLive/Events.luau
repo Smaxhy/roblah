@@ -144,6 +144,14 @@ Events.gone = gone
 
 function Events.install(L: any): any
 	local S, sim, HW, Npcs, Map = L.S, L.sim, L.HW, L.Npcs, L.Map
+	-- money in words (Engine/Money): "12 million won", "1.25 billion won"
+	local function cash(n: any): string
+		local M = S and S.Engine and S.Engine.Money
+		if M then
+			return M.say(tonumber(n) or 0)
+		end
+		return tostring(n) .. " million won"
+	end
 	local event, walking = L.event, L.walking
 	local lifeOf, rankOf = L.lifeOf, L.rankOf
 	local Prog = L.progress
@@ -460,8 +468,8 @@ function Events.install(L: any): any
 				end
 			end
 			r.summary = { id = ev.id, kind = ev.kind, title = ev.title, outcome = outcome, money = r.money, shards = r.shards, place = e.place, of = #list }
-			r.log = string.format("The Association paid you for your part in the %s (%s): %d million won.", string.lower(ev.title), ev.sub or "the city", r.money)
-			r.toast = string.format("%s: your part, #%d of %d. +%d million won, +%d shards", ev.title, e.place, #list, r.money, r.shards)
+			r.log = string.format("The Association paid you for your part in the %s (%s): %s.", string.lower(ev.title), ev.sub or "the city", cash(r.money))
+			r.toast = string.format("%s: your part, #%d of %d. +%s, +%d shards", ev.title, e.place, #list, cash(r.money), r.shards)
 			pcall(give, e.player, session, r)
 			paid[e.player] = { xp = r.xp, money = r.money, shards = r.shards, place = e.place, of = #list }
 		end
@@ -886,7 +894,7 @@ function Events.install(L: any): any
 							pcall(give, p, session, {
 								xp = EV.xp, money = money, shards = 0, why = "escort", stats = { escorted = 1 },
 								log = "You led a frightened stranger out of a Dungeon Break to a shelter. The Association sent a thank-you, and a little money.",
-								toast = string.format("Safe! You got someone to a shelter. +%d million won", money),
+								toast = string.format("Safe! You got someone to a shelter. +%s", cash(money)),
 								summary = { id = ev.id, kind = "escort", title = ev.title },
 							})
 						end
@@ -1820,7 +1828,7 @@ function Events.install(L: any): any
 							pcall(give, p, session, {
 								xp = PA.bonusXp, money = money, shards = 2, why = "patrol", stats = { patrols = 1 },
 								log = "You walked the Association's patrol from end to end. The day's first one comes with a bonus.",
-								toast = string.format("Patrol done! Today's bonus: +%d million won", money),
+								toast = string.format("Patrol done! Today's bonus: +%s", cash(money)),
 								summary = { id = ev.id, kind = "patrol", title = ev.title },
 							})
 						else

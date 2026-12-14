@@ -34,11 +34,27 @@ local okMoney, Money = pcall(function()
 	return require(game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Engine"):WaitForChild("Money")) :: any
 end)
 function Format.money(n: number?, info: any?): string
-	local unit = info and info.meta and info.meta.currency
-	if okMoney and Money then
-		return Money.say(tonumber(n) or 0, unit)
+	local unit = (info and info.meta and info.meta.currency) or "million won"
+	local v = tonumber(n) or 0
+	if okMoney and Money and string.match(unit, "^million%s") then
+		return Money.say(v, unit)
 	end
-	return Format.number(tonumber(n) or 0) .. " " .. (unit or "million won")
+	-- (another game's money, not counted in millions: the number with its commas)
+	return Format.number(v) .. " " .. unit
+end
+-- the amount and its unit apart, for a big number over a small caption: (1250) -> "1.25",
+-- "billion won"; (12) -> "12", "million won"; another game's unit: "1,200", "crowns"
+function Format.moneyParts(n: number?, info: any?): (string, string)
+	local unit = (info and info.meta and info.meta.currency) or "million won"
+	n = tonumber(n) or 0
+	if okMoney and Money and string.match(unit, "^million%s") and math.abs(n :: number) >= 1000 then
+		local said = Money.say(n, unit)
+		local amount, rest = string.match(said, "^(%S+)%s+(.+)$")
+		if amount and rest then
+			return amount, rest
+		end
+	end
+	return Format.number(n :: number), unit
 end
 function Format.moneyShort(n: number?): string
 	if okMoney and Money then
@@ -103,6 +119,10 @@ function Format.stakeChip(info, s): (string, string)
 		return name, "plain"
 	end
 	local tone = if lo >= 0 then (if s.key == "money" then "money" else "good") elseif hi <= 0 then "bad" else "mixed"
+	-- (one sure amount of money: said in words, billions past a thousand million)
+	if s.key == "money" and lo == hi then
+		return (if lo > 0 then "+" else "") .. Format.money(lo, info), tone
+	end
 	return Format.stake(lo, hi) .. " " .. name, tone
 end
 
@@ -147,7 +167,8 @@ function Format.deltas(deltas, info): string
 			else
 				color = if d > 0 then C.good else C.bad
 			end
-			table.insert(parts, Format.color(Format.signed(d) .. " " .. label, color))
+			local words = if key == "money" then (if d > 0 then "+" else "") .. Format.money(d, info) else Format.signed(d) .. " " .. label
+			table.insert(parts, Format.color(words, color))
 		end
 	end
 	return table.concat(parts, "   ")

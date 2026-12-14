@@ -355,7 +355,7 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
 		Size = UDim2.new(0.28, 0, 1, 0),
-		Text = Format.number(career.salary or 0) .. " " .. ctx.info.meta.currency,
+		Text = Format.money(career.salary or 0, ctx.info),
 		FontFace = F.mono,
 		TextSize = 13,
 		TextColor3 = C.money,
@@ -412,7 +412,7 @@ local function drawWork(ctx, content: Instance, life, close: () -> ())
 		local clash = job.clash
 		local chips = {}
 		if job.pay and job.pay > 0 then
-			table.insert(chips, { text = "+" .. Format.number(job.pay) .. " " .. ctx.info.meta.currency, color = C.money })
+			table.insert(chips, { text = "+" .. Format.money(job.pay, ctx.info), color = C.money })
 		end
 		for _, c in stakeChips(ctx, job.stakes and job.stakes.win, 3) do
 			if c.text ~= "PAY" and #chips < 3 then
@@ -756,7 +756,7 @@ local function actCard(ctx, parent: Instance, order: number, act, run: (any) -> 
 	-- the price first, then what it gives, then NEW
 	local chips = {}
 	if act.cost and act.cost > 0 then
-		table.insert(chips, { text = string.upper(Format.number(act.cost) .. " " .. ctx.info.meta.currency), color = C.money })
+		table.insert(chips, { text = string.upper(Format.money(act.cost, ctx.info)), color = C.money })
 	end
 	for _, c in stakeChips(ctx, act.gains, 3) do
 		table.insert(chips, c)
@@ -900,7 +900,7 @@ function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () ->
 		end
 		local chips = stakeChips(ctx, act.gains, 3)
 		if act.cost and act.cost > 0 then
-			table.insert(chips, 1, { text = Format.number(act.cost) .. " " .. ctx.info.meta.currency, color = C.accent })
+			table.insert(chips, 1, { text = Format.money(act.cost, ctx.info), color = C.accent })
 		end
 		tile(grids[cat], i, {
 			id = "Act_" .. act.id,
@@ -936,7 +936,7 @@ function DoTab.fill(ctx, content: Instance, life, run: (any) -> (), close: () ->
 		for i, ex in exps do
 			local chips = { { text = string.upper(ex.purpose or ex.kind or "TRIP"), color = C.strange } }
 			if ex.cost and ex.cost > 0 then
-				table.insert(chips, { text = Format.number(ex.cost) .. " " .. ctx.info.meta.currency, color = C.accent })
+				table.insert(chips, { text = Format.money(ex.cost, ctx.info), color = C.accent })
 			end
 			if (ex.crewMax or 1) > 1 then
 				local crewW = string.upper(Theme.word("Crew", "Crew"))

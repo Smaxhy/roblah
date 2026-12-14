@@ -27,6 +27,7 @@ local TweenService = game:GetService("TweenService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
+local Format = require(script.Parent:WaitForChild("Format"))
 local F = Theme.fonts
 
 local NpcProfile = {}
@@ -434,7 +435,7 @@ local function interactionMeta(it: any, currency: string): (string, Color3)
 		color = Kit.oddsColor(p)
 	end
 	if it.cost and it.cost > 0 then
-		table.insert(bits, tostring(it.cost) .. " " .. currency)
+		table.insert(bits, Format.money(it.cost, { meta = { currency = currency } }))
 	end
 	if not it.enabled and it.reason then
 		table.insert(bits, it.reason)

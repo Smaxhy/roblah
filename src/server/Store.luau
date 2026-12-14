@@ -114,7 +114,7 @@ function Store.install(S)
 			end
 			life.conditions = still
 		elseif kind == "ahn" then
-			result = { money = amount, log = string.format("A Fortune: %d %s, delivered in a plain envelope.", amount, S.Content.meta.currency or "") }
+			result = { money = amount, log = string.format("A Fortune: %s, delivered in a plain envelope.", if S.Engine and S.Engine.Money then S.Engine.Money.say(amount, S.Content.meta.currency) else tostring(amount) .. " " .. tostring(S.Content.meta.currency or "")) }
 		elseif kind == "mastery" then
 			result = { mastery = amount, log = "A Master's Lesson: an afternoon with someone who has done this for forty years. Your {style} is sharper." }
 		else

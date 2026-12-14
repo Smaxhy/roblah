@@ -36,8 +36,19 @@
 
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local Enchants = require(script.Parent:WaitForChild("Enchants"))
+-- money in words (Engine/Money): "1.25 billion won" past a thousand million
+local okMoney, Money = pcall(function()
+	return require((script.Parent.Parent :: any):WaitForChild("Engine", 5):WaitForChild("Money", 5)) :: any
+end)
+local function cash(n: number): string
+	if okMoney and Money then
+		return Money.say(n)
+	end
+	return tostring(math.floor(n)) .. " million won"
+end
 
 local Forge = {}
+Forge.cash = cash
 Forge.Enchants = Enchants
 
 Forge.ECONOMY = {
@@ -261,7 +272,7 @@ end
 -- can this life pay it? (and what's short, in words)
 function Forge.afford(life: any, cost: any): (boolean, string?)
 	if (life.money or 0) < cost.money then
-		return false, string.format("You need %s million won (you have %s).", Forge.num(cost.money), Forge.num(math.floor(life.money or 0)))
+		return false, string.format("You need %s (you have %s).", cash(cost.money), cash(math.floor(life.money or 0)))
 	end
 	local m = Forge.mats(life)
 	if m.crystals < cost.crystals then
@@ -291,12 +302,12 @@ function Forge.num(n: number): string
 	local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
 	return (out:gsub("^,", ""))
 end
--- a cost in words: "1,250 million won, 36 mana crystals, 2 A-rank cores"
+-- a cost in words: "1.25 billion won, 36 mana crystals, 2 A-rank cores"
 function Forge.costText(cost: any?): string
 	if not cost then
 		return ""
 	end
-	local bits = { Forge.num(cost.money) .. " million won", cost.crystals .. " mana crystals" }
+	local bits = { cash(cost.money), cost.crystals .. " mana crystals" }
 	if (cost.cores or 0) > 0 then
 		table.insert(bits, cost.cores .. " " .. Weapons.GRADES[cost.coreGrade] .. "-rank core" .. (if cost.cores == 1 then "" else "s"))
 	end

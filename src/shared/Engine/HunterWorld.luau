@@ -1698,7 +1698,7 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 		else
 			local pay = if F then F.sellValue(id) else math.max(1, math.floor(power * 2))
 			life.money += pay
-			table.insert(extra, { kind = "system", text = string.format("Your stash is full. A broker took it for %d million won.", pay) })
+			table.insert(extra, { kind = "system", text = string.format("Your stash is full. A broker took it for %s.", (require(script.Parent.Money) :: any).say(pay)) })
 		end
 	end
 	local gw = HW.state(life)

@@ -89,6 +89,16 @@ Wearables.WARDROBE_MAX = 60 -- (the base: a bigger bag and a home's storage add 
 local okBag, Bag = pcall(function()
 	return require((script.Parent.Parent :: any):WaitForChild("Engine", 5):WaitForChild("Bag", 5)) :: any
 end)
+-- money in words (Engine/Money): "1.25 billion won" past a thousand million
+local okMoney, Money = pcall(function()
+	return require((script.Parent.Parent :: any):WaitForChild("Engine", 5):WaitForChild("Money", 5)) :: any
+end)
+local function cash(n: any): string
+	if okMoney and Money then
+		return Money.say(tonumber(n) or 0)
+	end
+	return tostring(n) .. " million won"
+end
 -- how many wearables this life's wardrobe holds
 function Wearables.cap(life: any): number
 	if okBag and Bag and Bag.wearCap then
@@ -1209,7 +1219,7 @@ function hooks.give(sim: any, life: any, id: string, extra: { any }?, how: strin
 		local pay = Wearables.sellValue(id)
 		life.money += pay
 		if extra then
-			table.insert(extra, { kind = "system", text = string.format("%s: %s. Your wardrobe is full: a broker took it for %d million won.", how or "Wearable", w.name, pay) })
+			table.insert(extra, { kind = "system", text = string.format("%s: %s. Your wardrobe is full: a broker took it for %s.", how or "Wearable", w.name, cash(pay)) })
 		end
 		return true
 	end
@@ -1314,7 +1324,7 @@ function hooks.buy(sim: any, life: any, id: string): (boolean, string?)
 	end
 	local price = if sim.priceFor then sim:priceFor(life, Wearables.price(id)) else Wearables.price(id)
 	if (life.money or 0) < price then
-		return false, "Needs " .. price .. " million won"
+		return false, "Needs " .. cash(price)
 	end
 	if #wardrobe(life) >= Wearables.cap(life) then
 		return false, "Your wardrobe is full."
@@ -1365,7 +1375,7 @@ function hooks.act(sim: any, life: any, what: string, payload: any): (any, strin
 		if not ok then
 			return nil, res
 		end
-		text, tone = string.format("The Jeweller wrapped up the %s for %s million won.", w.name, tostring(res)), "good"
+		text, tone = string.format("The Jeweller wrapped up the %s for %s.", w.name, cash(res)), "good"
 	elseif what == "sell" then
 		if not w then
 			return nil, "Unknown item."
@@ -1374,7 +1384,7 @@ function hooks.act(sim: any, life: any, what: string, payload: any): (any, strin
 		if not pay then
 			return nil, why
 		end
-		text = string.format("The Jeweller bought the %s for %d million won.", w.name, pay)
+		text = string.format("The Jeweller bought the %s for %s.", w.name, cash(pay))
 	else
 		return nil, "Bad request."
 	end
@@ -1709,7 +1719,7 @@ function hooks.view(sim: any, life: any): any
 			it.price = price
 			it.listPrice = if price ~= Wearables.price(id) then Wearables.price(id) else nil
 			it.enabled = life.alive ~= false and (life.money or 0) >= price and life.age >= 12
-			it.reason = if life.age < 12 then "Age 12+" elseif (life.money or 0) < price then "Needs " .. price .. " million won" else nil
+			it.reason = if life.age < 12 then "Age 12+" elseif (life.money or 0) < price then "Needs " .. cash(price) else nil
 			table.insert(shop, it)
 		end
 	end

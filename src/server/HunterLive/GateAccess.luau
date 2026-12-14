@@ -51,6 +51,14 @@ local LIVE_ALERT_GAP = 40 -- seconds between live alerts to one Hunter
 local LICENCE_HOLD = 240 -- seconds a live licence holds the Gate before the Association's team goes in
 
 function GateAccess.install(S: any): any
+	-- money in words (Engine/Money): "12 million won", "1.25 billion won"
+	local function cash(n: any): string
+		local M = S and S.Engine and S.Engine.Money
+		if M then
+			return M.say(tonumber(n) or 0)
+		end
+		return tostring(n) .. " million won"
+	end
 	local Content = S.Content
 	local hw = Content and Content.hunterWorld
 	local G = hw and hw.guilds
@@ -643,7 +651,7 @@ function GateAccess.live(GA: any, L: any)
 			life.money += e.amount or 0
 			gd.escrow[lot.key] = nil
 			if p then
-				pcall(S.pushTo, p, { toast = string.format("Outbid on the Gate at %s: your %d million won deposit came back.", tostring(lot.place), e.amount or 0), guilds = GA.view(p, life) })
+				pcall(S.pushTo, p, { toast = string.format("Outbid on the Gate at %s: your %s deposit came back.", tostring(lot.place), cash(e.amount or 0)), guilds = GA.view(p, life) })
 			end
 		end
 	end
@@ -695,7 +703,7 @@ function GateAccess.live(GA: any, L: any)
 				local acc = G.access(sim, life, li)
 				local a = G.addAlert(life, {
 					kind = "licence", live = true, title = string.format("LICENCE WON · %s", rw),
-					text = string.format(S.say("You hold the licence for the Gate at %s (%d million won). Go to it and walk in; your crew can come too."), tostring(lot.place), lot.paid),
+					text = string.format(S.say("You hold the licence for the Gate at %s (%s). Go to it and walk in; your crew can come too."), tostring(lot.place), cash(lot.paid)),
 					tone = "good", action = if acc.ok then "go" else "none", access = acc, inc = li, rank = lot.rank, gateKind = inc.kind, owner = "you",
 				})
 				pcall(S.pushTo, p, { toast = a.title .. ": " .. a.text, gateAlert = { id = a.id, title = a.title, text = a.text, tone = a.tone, action = a.action, live = true }, guilds = GA.view(p, life) })
@@ -713,7 +721,7 @@ function GateAccess.live(GA: any, L: any)
 						pcall(S.pushTo, op, { toast = oa.title .. ": " .. oa.text, gateAlert = { id = oa.id, title = oa.title, text = oa.text, tone = oa.tone, action = oa.action, live = true } })
 					end
 				end
-				news(string.format("%s won the licence for the %s Gate at %s for %d million won.", p.DisplayName, rw, tostring(lot.place), lot.paid), "good")
+				news(string.format("%s won the licence for the %s Gate at %s for %s.", p.DisplayName, rw, tostring(lot.place), cash(lot.paid)), "good")
 				return
 			end
 			-- (the winner left: their deposit waits in escrow and comes back, and the guilds that
@@ -732,7 +740,7 @@ function GateAccess.live(GA: any, L: any)
 			paintBanner(inc)
 		end
 		if g then
-			news(string.format("%s won the licence for the %s Gate at %s for %d million won. Its strike team is on the way.", g.name, rw, tostring(lot.place), lot.price), "plain")
+			news(string.format("%s won the licence for the %s Gate at %s for %s. Its strike team is on the way.", g.name, rw, tostring(lot.place), cash(lot.price)), "plain")
 		else
 			news(string.format("Nobody met the reserve for the Gate at %s: it goes on the Association's roster.", tostring(lot.place)), "plain")
 		end
@@ -756,10 +764,10 @@ function GateAccess.live(GA: any, L: any)
 		gd.escrow = gd.escrow or {}
 		local held = (gd.escrow[lot.key] and gd.escrow[lot.key].amount) or 0
 		if amount < G.minBid(lot) then
-			return { ok = false, error = string.format("The bid has to be at least %d million won.", G.minBid(lot)) }
+			return { ok = false, error = string.format("The bid has to be at least %s.", cash(G.minBid(lot))) }
 		end
 		if amount - held > life.money then
-			return { ok = false, error = string.format("You'd need %d million won on hand: the whole bid is held as a deposit.", amount) }
+			return { ok = false, error = string.format("You'd need %s on hand: the whole bid is held as a deposit.", cash(amount)) }
 		end
 		local prev = lot.holder
 		local ok, why = G.place(lot, who, player.DisplayName, amount)
@@ -779,11 +787,11 @@ function GateAccess.live(GA: any, L: any)
 		lot.nextNpc = os.clock() + 2 + math.random() * 3
 		for p in L.walking do
 			if p ~= player and p.Parent then
-				pcall(S.pushTo, p, { toast = string.format("%s bid %d million won for the Gate at %s.", player.DisplayName, amount, tostring(lot.place)) })
+				pcall(S.pushTo, p, { toast = string.format("%s bid %s for the Gate at %s.", player.DisplayName, cash(amount), tostring(lot.place)) })
 			end
 		end
 		local res = GA.respond(player, session, nil)
-		res.toast = string.format("You hold the top bid: %d million won (held as a deposit).", amount)
+		res.toast = string.format("You hold the top bid: %s (held as a deposit).", cash(amount))
 		return res
 	end
 
@@ -840,7 +848,7 @@ function GateAccess.live(GA: any, L: any)
 		if type(res) == "table" then
 			res.applyAll = true
 			local hired = acc and acc.hired
-			res.toast = if hired then string.format("%s hires you at the tape: %d million won, and a share. You go through.", tostring(hired.guildName or "A guild"), hired.fee or 0) else (tostring(acc and acc.label or "The Gate") .. ": you go through.")
+			res.toast = if hired then string.format("%s hires you at the tape: %s, and a share. You go through.", tostring(hired.guildName or "A guild"), cash(hired.fee or 0)) else (tostring(acc and acc.label or "The Gate") .. ": you go through.")
 			pcall(S.pushTo, player, res)
 		end
 		-- (the dungeon couldn't be built: the raid is fought on the life screen, so you're brought

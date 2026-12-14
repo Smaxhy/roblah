@@ -50,6 +50,14 @@ local Progress = {}
 
 function Progress.install(L: any): any
 	local S, sim, HW = L.S, L.sim, L.HW
+	-- money in words (Engine/Money): "12 million won", "1.25 billion won"
+	local function cash(n: any): string
+		local M = S and S.Engine and S.Engine.Money
+		if M then
+			return M.say(tonumber(n) or 0)
+		end
+		return tostring(n) .. " million won"
+	end
 	local event = L.event
 	local walking = L.walking
 	local lifeOf, rankOf, classOf, barOf = L.lifeOf, L.rankOf, L.classOf, L.barOf
@@ -363,7 +371,7 @@ function Progress.install(L: any): any
 					if life and sim.applyResult then
 						local report = sim.newReport and sim.newReport() or { entries = {} }
 						pcall(function()
-							sim:applyResult(life, { money = pay, log = string.format("The Association paid out a bounty: %s (%d million won).", def.name, pay) }, report)
+							sim:applyResult(life, { money = pay, log = string.format("The Association paid out a bounty: %s (%s).", def.name, cash(pay)) }, report)
 						end)
 					end
 					grant(player, session, BOUNTY_PAY.xp[e.tier], "bounty", { bounty = { id = e.id, name = def.name, money = pay, shards = BOUNTY_PAY.shards[e.tier] }, bounties = bountyView(player, session) })
@@ -839,7 +847,7 @@ function Progress.install(L: any): any
 				return { ok = false, error = "Your life can't pay for it right now." }
 			end
 			if (tonumber(life.money) or 0) < cost.money then
-				return { ok = false, error = string.format("That takes %d million won.", cost.money) }
+				return { ok = false, error = string.format("That takes %s.", cash(cost.money)) }
 			end
 			local report = sim.newReport and sim.newReport() or { entries = {} }
 			sim:applyResult(life, { money = -cost.money, log = "You paid the Association's assessors to redraw your field chart from the beginning." }, report)

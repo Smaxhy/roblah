@@ -113,7 +113,7 @@ function Market.goodState(self: any, life: any, marketId: string, m: any, g: any
 		return true, false, "Decide first", price
 	end
 	if life.money < price then
-		return true, false, "Needs " .. price .. " " .. self.pack.meta.currency, price
+		return true, false, "Needs " .. Money.say(price, self.pack.meta.currency), price
 	end
 	return true, true, nil, price
 end
@@ -165,7 +165,7 @@ function Market.buy(self: any, life: any, marketId: string, goodId: string, repo
 	local result = table.clone(g.result or {})
 	result.money = -price + (if type(result.money) == "number" then result.money else 0)
 	if not result.log then
-		result.log = "You paid " .. price .. " " .. self.pack.meta.currency .. " for " .. g.name .. "."
+		result.log = "You paid " .. Money.say(price, self.pack.meta.currency) .. " for " .. g.name .. "."
 	end
 	self:applyResult(life, result, report)
 	return report, nil
@@ -271,7 +271,7 @@ function Market.homeYear(self: any, life: any, report: any)
 		life.money += back
 		life.home = nil
 		life.flags.owns_home = nil
-		self:push(life, report, { kind = "system", tone = "bad", text = "You couldn't keep up with " .. def.name .. ". It was taken back, and you got " .. back .. " " .. self.pack.meta.currency .. " for it.", deltas = { money = back } })
+		self:push(life, report, { kind = "system", tone = "bad", text = "You couldn't keep up with " .. def.name .. ". It was taken back, and you got " .. Money.say(back, self.pack.meta.currency) .. " for it.", deltas = { money = back } })
 		return
 	end
 	local deltas: { [string]: number } = {}

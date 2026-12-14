@@ -30,6 +30,7 @@ local Workspace = game:GetService("Workspace")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
+local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local C, F = Theme.colors, Theme.fonts
 
 local LiveEvents = {}
@@ -259,7 +260,7 @@ local function paint(c: any, v: any)
 	end
 	c.bounty.Visible = type(v.bounty) == "number"
 	if type(v.bounty) == "number" then
-		c.bounty.Text = string.format("Association bounty: about %s million won for a fair share", commas(v.bounty))
+		c.bounty.Text = string.format("Association bounty: about %s for a fair share", Format.money(v.bounty))
 	end
 	local m = type(v.mine) == "table" and v.mine or {}
 	local bits = {}
@@ -397,7 +398,7 @@ local function ended(e: any)
 	label({ Name = "Text", Text = tostring(e.text or ""), TextSize = 12, TextColor3 = C.sub, LayoutOrder = 2 }, f)
 	local r = e.reward
 	if type(r) == "table" then
-		local line = string.format("+%s XP  ·  +%s million won  ·  +%s shards", commas(tonumber(r.xp) or 0), commas(tonumber(r.money) or 0), commas(tonumber(r.shards) or 0))
+		local line = string.format("+%s XP  ·  +%s  ·  +%s shards", commas(tonumber(r.xp) or 0), Format.money(tonumber(r.money) or 0), commas(tonumber(r.shards) or 0))
 		if r.place and r.of then
 			line ..= string.format("  ·  your part: #%d of %d", r.place, r.of)
 		end

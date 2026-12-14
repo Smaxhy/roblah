@@ -47,6 +47,8 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local Theme = require(script.Parent:WaitForChild("UI"):WaitForChild("Theme"))
 local Alerts = require(script.Parent:WaitForChild("UI"):WaitForChild("Alerts"))
+-- money in words, the same everywhere (UI/Format.money: Engine/Money)
+local Format = require(script.Parent:WaitForChild("UI"):WaitForChild("Format"))
 local GateVfx = require(script.Parent:WaitForChild("GateVfx"))
 local MonsterAnim = require(script.Parent:WaitForChild("MonsterAnim"))
 local SkillFx = require(script.Parent:WaitForChild("SkillFx"))
@@ -1692,7 +1694,7 @@ function HunterLive.start(opts: any?)
 		if type(msg.bounty) == "table" then
 			moment({
 				title = "BOUNTY: " .. string.upper(tostring(msg.bounty.name or "")),
-				sub = string.format("Paid: %d million won, %d mana shards", tonumber(msg.bounty.money) or 0, tonumber(msg.bounty.shards) or 0),
+				sub = string.format("Paid: %s, %d mana shards", Format.money(tonumber(msg.bounty.money) or 0), tonumber(msg.bounty.shards) or 0),
 				color = GOLD,
 				hold = 2.4,
 			})

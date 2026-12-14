@@ -382,7 +382,7 @@ function Arsenal.gear(ctx, content, refresh, layer)
 				ctx.actions.equipGear(item.id, refresh)
 			end } }
 			if item.value then
-				table.insert(buttons, { text = "Sell " .. Format.number(item.value), style = "ghost", width = 110, onClick = function()
+				table.insert(buttons, { text = "Sell " .. Format.moneyShort(item.value), style = "ghost", width = 110, onClick = function()
 					ctx.actions.sellGear(item.id, refresh)
 				end })
 			end
@@ -600,7 +600,7 @@ function Arsenal.wearing(ctx, content: Instance, refresh, layer: Instance, nextO
 				{ text = "Wear", style = "primary", enabled = it.canWear ~= false, onClick = function()
 					ctx.actions.wear("wearEquip", { id = it.id }, refresh)
 				end },
-				{ text = "Sell " .. Format.number(it.value or 0), width = 84, onClick = function()
+				{ text = "Sell " .. Format.moneyShort(it.value or 0), width = 84, onClick = function()
 					ctx.actions.wear("wearSell", { id = it.id }, refresh)
 				end },
 			}
@@ -641,7 +641,7 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 			return order
 		end
 		Kit.text({
-			Text = Format.color(Format.number(life.money), C.money) .. " " .. ctx.info.meta.currency .. Format.color("  ·  new stock every year  ·  sells back at 35% of worth", C.faint),
+			Text = Format.color(Format.money(life.money, ctx.info), C.money) .. Format.color("  ·  new stock every year  ·  sells back at 35% of worth", C.faint),
 			FontFace = F.displayMed,
 			TextSize = 15,
 			LayoutOrder = nextOrder(),
@@ -655,7 +655,7 @@ function Arsenal.jeweller(ctx, layer: Instance, after)
 			if not it.enabled and it.reason then
 				note, color = it.reason, C.faint
 			else
-				note = Format.number(it.price) .. " " .. ctx.info.meta.currency .. (if it.listPrice then " (was " .. Format.number(it.listPrice) .. ")" else "")
+				note = Format.money(it.price, ctx.info) .. (if it.listPrice then " (was " .. Format.moneyShort(it.listPrice) .. ")" else "")
 				color = C.money
 			end
 			if it.canWear == false and it.why then

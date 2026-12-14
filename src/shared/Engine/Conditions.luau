@@ -286,7 +286,7 @@ function Conditions.check(cond, life, pack, opts): (boolean, string?)
 			local v = Conditions.statValue(life, key)
 			if v == nil or v < n then
 				if key == "money" then
-					return false, "Needs " .. n .. " " .. pack.meta.currency
+					return false, "Needs " .. (require(script.Parent.Money) :: any).say(n, pack.meta.currency)
 				end
 				return false, "Needs " .. statName(pack, key) .. " " .. n
 			end

@@ -25,6 +25,7 @@ local TweenService = game:GetService("TweenService")
 
 local Theme = require(script.Parent:WaitForChild("Theme"))
 local NpcProfile = require(script.Parent:WaitForChild("NpcProfile"))
+local Format = require(script.Parent:WaitForChild("Format"))
 local F = Theme.fonts
 local Kit = NpcProfile.kit
 local C = Kit.C
@@ -270,7 +271,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local y = v.you or {}
 		title.Text = string.format("YOUR PARTY · <font color=\"#%s\">%d / %d</font>", Kit.hex(C.mana), v.count or 0, v.max or 4)
 		local rankText = if (y.rank or 0) > 0 then string.format("<font color=\"#%s\"><b>%s-rank %s</b></font>", Kit.hex(if y.rank == 6 then C.gold else Kit.rankColor(y.rank)), LETTERS[y.rank], y.className or "Hunter") else "<b>Unawakened</b>"
-		you.Text = string.format("%s  ·  %s  ·  Charisma %d  ·  Reputation %d  ·  %s %s  ·  Time for people: %d left", y.name or "You", rankText, y.charisma or 0, y.fame or 0, tostring(y.money or 0), currency, y.socialLeft or 0)
+		you.Text = string.format("%s  ·  %s  ·  Charisma %d  ·  Reputation %d  ·  %s  ·  Time for people: %d left", y.name or "You", rankText, y.charisma or 0, y.fame or 0, Format.money(y.money or 0, { meta = { currency = currency } }), y.socialLeft or 0)
 
 		local order = 0
 		local function nextOrder(): number
@@ -383,7 +384,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 			Kit.stroke(b, if pick then C.gold else C.stroke, if pick then 1.5 else 1, 0.1)
 			Kit.label(b, { Text = g.name, FontFace = F.uiBold, TextSize = 13, TextColor3 = if g.enabled then C.text else C.faint, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -124, 0, 18), ZIndex = Z + 24 })
 			Kit.label(b, { Text = g.desc or "", FontFace = F.ui, TextSize = 11, TextColor3 = C.sub, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(10, 26), Size = UDim2.new(1, -96, 0, 16), ZIndex = Z + 24 })
-			Kit.label(b, { Text = if (g.price or 0) > 0 then tostring(g.price) .. " " .. currency else "free", FontFace = F.mono, TextSize = 12, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 6), Size = UDim2.fromOffset(108, 18), ZIndex = Z + 24 })
+			Kit.label(b, { Text = if (g.price or 0) > 0 then Format.money(g.price, { meta = { currency = currency } }) else "free", FontFace = F.mono, TextSize = 12, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 6), Size = UDim2.fromOffset(108, 18), ZIndex = Z + 24 })
 			if pick then
 				Kit.label(b, { Text = "YOUR PICK", FontFace = F.display, TextSize = 11, TextColor3 = C.gold, TextXAlignment = Enum.TextXAlignment.Right, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 30), Size = UDim2.fromOffset(80, 16), ZIndex = Z + 24 })
 			end
@@ -450,7 +451,7 @@ function PartySheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local stampLabel = Kit.label(card, { Name = "Stamp", Text = stamp, FontFace = F.display, TextSize = if narrow then 20 else 30, TextColor3 = color, Position = UDim2.fromOffset(x, if narrow then 44 else 56), Size = UDim2.new(1, -x - pad, 0, if narrow then 30 else 40), Rotation = -3, ZIndex = Z + 33 })
 		local line = r.line
 		Kit.label(card, { Name = "Line", Text = if line then "\u{201C}" .. line .. "\u{201D}" else "", FontFace = F.serifItalic, TextSize = if narrow then 14 else 16, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Position = UDim2.fromOffset(x, if narrow then 82 else 104), Size = UDim2.new(1, -x - pad, 0, if narrow then 128 else 76), ZIndex = Z + 32 })
-		local foot = if r.odds ~= nil then string.format("at %s odds%s", Kit.pct(r.odds), if r.fee then string.format("  ·  you paid their fee: %d %s", r.fee, currency) else "") else (sub or "")
+		local foot = if r.odds ~= nil then string.format("at %s odds%s", Kit.pct(r.odds), if r.fee then string.format("  ·  you paid their fee: %s", Format.money(r.fee, { meta = { currency = currency } })) else "") else (sub or "")
 		if narrow then
 			Kit.label(card, { Name = "Foot", Text = foot, FontFace = F.uiMedium, TextSize = 11, TextColor3 = C.sub, TextWrapped = true, AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 12, 1, -14), Size = UDim2.new(1, -134, 0, 34), ZIndex = Z + 32 })
 		else

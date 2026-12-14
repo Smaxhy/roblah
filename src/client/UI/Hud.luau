@@ -248,7 +248,7 @@ local function statBar(parent, def, order, key: string?)
 end
 
 -- floating "+3" / "-2" next to a label when a number changes
-local function popup(anchor: GuiObject, delta: number, positive: Color3?, negative: Color3?)
+local function popup(anchor: GuiObject, delta: number, positive: Color3?, negative: Color3?, say: ((number) -> string)?)
 	if delta == 0 or not anchor.Parent then
 		return
 	end
@@ -257,7 +257,7 @@ local function popup(anchor: GuiObject, delta: number, positive: Color3?, negati
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -2, 0, 2),
 		Size = UDim2.new(0, 60, 0, 16),
-		Text = (if delta > 0 then "+" else "") .. Format.number(delta),
+		Text = (if delta > 0 then "+" else "") .. (if say then say(delta) else Format.number(delta)),
 		FontFace = F.display,
 		TextSize = 14,
 		TextColor3 = if delta > 0 then (positive or C.good) else (negative or C.bad),
@@ -364,6 +364,7 @@ function Hud.build(ctx, parent)
 		Parent = header,
 	})
 	local currencyCaption = Kit.caps({
+		Name = "CurrencyCaption",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 46),
 		Size = UDim2.new(0, 120, 0, 14),
@@ -373,6 +374,7 @@ function Hud.build(ctx, parent)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = header,
 	})
+	self.currencyCaption = currencyCaption
 	if hunterHead then
 		-- (the file number and the city are on the district sheet, a tap on the file away)
 		self.fileLabel.Visible = false
@@ -1704,6 +1706,7 @@ function Hud:buildLeft()
 		Parent = left,
 	})
 	local leftCurrency = Kit.caps({
+		Name = "LeftCurrency",
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 292),
 		Size = UDim2.new(0, 110, 0, 12),
@@ -1713,6 +1716,7 @@ function Hud:buildLeft()
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = left,
 	})
+	self.leftCurrency = leftCurrency
 	-- what's on file: injuries, what you are, what you carry, the state of the City
 	local chipTop = 352
 	if self.licence then
@@ -1879,8 +1883,16 @@ function Hud:setLife(life)
 	local sameLife = previous ~= nil and previous.id == life.id
 	local aged = sameLife and (life.age or 0) > (previous.age or 0)
 	self.subDials:set(life, work, aged)
-	self.moneyLabel.Text = Format.number(life.money)
+	-- (past a thousand million it's billions: "1.25" over "billion won", Engine/Money)
+	local amount, unit = Format.moneyParts(life.money, self.info)
+	self.moneyLabel.Text = amount
 	self.moneyLabel.TextColor3 = if life.money < 0 then C.bad else C.money
+	if self.currencyCaption then
+		self.currencyCaption.Text = unit
+	end
+	if self.leftCurrency then
+		self.leftCurrency.Text = unit
+	end
 	if self.left then
 		self.leftFile.Text = self.fileLabel.Text
 		self.leftName.Text = self.nameLabel.Text
@@ -2104,7 +2116,9 @@ function Hud:setLife(life)
 		else
 			popup(self.headsLabel, (life.sanity or 0) - (previous.sanity or 0), C.strange, C.crimsonHi)
 		end
-		popup(self.moneyLabel, life.money - previous.money, C.money, C.bad)
+		-- (money: "+12M", "+1.25B" for a Hunter's millions; another game's money as a number)
+		local unitIsMillions = string.match(tostring(self.info.meta.currency or ""), "^million%s") ~= nil
+		popup(self.moneyLabel, life.money - previous.money, C.money, C.bad, if unitIsMillions then Format.moneyShort else nil)
 		local fx = self.ctx.fx
 		if fx then
 			local vital = (self.info.stats and self.info.stats.vital) or "fortitude"

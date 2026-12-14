@@ -291,6 +291,14 @@ Dungeon.greybox = greybox
 function Dungeon.install(L: any)
 	local S, sim, HW, Npcs = L.S, L.sim, L.HW, L.Npcs
 	local Engine = S.Engine
+	-- money in words (Engine/Money): "12 million won", "1.25 billion won"
+	local function cash(n: any): string
+		local M = S and S.Engine and S.Engine.Money
+		if M then
+			return M.say(tonumber(n) or 0)
+		end
+		return tostring(n) .. " million won"
+	end
 	local Battle = Engine.Battle
 	local Monsters = Npcs.Monsters
 	local D = {}
@@ -2647,7 +2655,7 @@ function Dungeon.install(L: any)
 		-- (a carried Hunter's chest is worth what it would be at their own rank: Engine/Carry)
 		local lootRank, mult = G.lootOf(inst, player)
 		local pay = math.max(1, math.floor(CHEST_PAY[math.clamp(lootRank, 1, 6)] * (if big then 3 else 1) * mult + 0.5))
-		local result: any = { money = pay, log = if big then string.format("You opened the boss's hoard: %d million won in mana stones.", pay) else string.format("You found a chest in the Gate: %d million won in mana stones.", pay) }
+		local result: any = { money = pay, log = if big then string.format("You opened the boss's hoard: %s in mana stones.", cash(pay)) else string.format("You found a chest in the Gate: %s in mana stones.", cash(pay)) }
 		if chest.rare == "hollow" then
 			-- THE HOLLOW CACHE (a Double Dungeon walked out of): a weapon of three stars or more, every
 			-- time, a far better chance of a shiny one, and more stones (DungeonTypes.DOUBLE.reward)
@@ -2655,7 +2663,7 @@ function Dungeon.install(L: any)
 			pay = math.max(1, math.floor(pay * (tonumber(R.pay) or 4) + 0.5))
 			result.money = pay
 			result.loot = { rank = lootRank, chance = 1, minStars = tonumber(R.minStars) or 3, shinyBoost = tonumber(R.shinyBoost) or 10 }
-			result.log = string.format("You opened %s: %d million won in cold mana stones, and a weapon that has waited a long time down there for someone.", tostring(R.name or "the Hollow Cache"), pay)
+			result.log = string.format("You opened %s: %s in cold mana stones, and a weapon that has waited a long time down there for someone.", tostring(R.name or "the Hollow Cache"), cash(pay))
 			pcall(function()
 				local gw = HW.state(life)
 				gw.counts = gw.counts or {}
@@ -4135,7 +4143,7 @@ function Dungeon.install(L: any)
 					local key = tostring(life.id)
 					local report = inst.reports[key] or sim.newReport()
 					inst.reports[key] = report
-					sim:applyResult(life, { money = money, log = string.format("You carried %d Hunter%s through a %s-rank Gate. The Association pays %d million won for it.", n, if n == 1 then "" else "s", RANK_LETTER[gate], money) }, report)
+					sim:applyResult(life, { money = money, log = string.format("You carried %d Hunter%s through a %s-rank Gate. The Association pays %s for it.", n, if n == 1 then "" else "s", RANK_LETTER[gate], cash(money)) }, report)
 					local ok, wst = pcall(HW.state, life)
 					if ok and type(wst) == "table" then
 						wst.counts = wst.counts or {}

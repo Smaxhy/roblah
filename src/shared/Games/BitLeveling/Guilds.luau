@@ -39,6 +39,11 @@
 
 local Engine = script.Parent.Parent.Parent:WaitForChild("Engine")
 local Rng = require(Engine:WaitForChild("Rng"))
+-- money in words (Engine/Money): "1.25 billion won" past a thousand million
+local Money = require(Engine:WaitForChild("Money"))
+local function cash(n: any): string
+	return Money.say(tonumber(n) or 0)
+end
 -- (HunterWorld reads the guilds from the pack, never requires this module: no cycle)
 local HW = require(Engine:WaitForChild("HunterWorld"))
 local LIST = require(script.Parent:WaitForChild("GuildList"))
@@ -552,7 +557,7 @@ function G.access(sim: any, life: any, inc: any): any
 	end
 	local c = gd.contracts[key]
 	if c then
-		return { ok = true, route = "contract", label = "Contract: " .. tostring(c.short or c.guildName or "a guild"), how = cap(string.format("%s hired you: %d million won to go in, and a share of the crystals.", tostring(c.guildName or "A guild"), c.fee or 0)) }
+		return { ok = true, route = "contract", label = "Contract: " .. tostring(c.short or c.guildName or "a guild"), how = cap(string.format("%s hired you: %s to go in, and a share of the crystals.", tostring(c.guildName or "A guild"), cash(c.fee or 0))) }
 	end
 	local inv = gd.invites[key]
 	if inv then
@@ -812,7 +817,7 @@ local function contractOffer(sim: any, life: any, incs: { any })
 	G.addAlert(life, {
 		kind = "contract",
 		title = string.format("CONTRACT · %s · %s", g.short, rw),
-		text = cap(string.format("%s needs a %s Hunter for the Gate at %s: %d million won to go in, and a share of the crystals.", g.name, LETTERS[math.clamp(prank, 1, 6)] .. "-rank", where(inc), fee)),
+		text = cap(string.format("%s needs a %s Hunter for the Gate at %s: %s to go in, and a share of the crystals.", g.name, LETTERS[math.clamp(prank, 1, 6)] .. "-rank", where(inc), cash(fee))),
 		tone = "good", action = "raid", access = acc, inc = compact(inc), rank = inc.readRank, gateKind = inc.kind, owner = g.name,
 	})
 end
@@ -1409,7 +1414,7 @@ function G.place(lot: any, who: string, name: string, amount: number): (boolean,
 		return false, "That auction is closed."
 	end
 	if amount < G.minBid(lot) then
-		return false, string.format("The bid has to be at least %d million won.", G.minBid(lot))
+		return false, string.format("The bid has to be at least %s.", cash(G.minBid(lot)))
 	end
 	if lot.holder == who then
 		return false, "You already hold the top bid."
@@ -1468,7 +1473,7 @@ local function refund(life: any, lot: any, report: any?, extra: any?)
 	if held > 0 then
 		life.money += held
 		lot.mine = 0
-		local line = { kind = "system", text = string.format("Outbid on the %s-rank Gate at %s: your %d million won deposit came back.", LETTERS[lot.rank], tostring(lot.place), held) }
+		local line = { kind = "system", text = string.format("Outbid on the %s-rank Gate at %s: your %s deposit came back.", LETTERS[lot.rank], tostring(lot.place), cash(held)) }
 		if extra then
 			table.insert(extra, line)
 		end
@@ -1494,13 +1499,13 @@ local function settle(sim: any, life: any, lot: any, extra: any)
 		local acc = G.access(sim, life, inc)
 		G.addAlert(life, {
 			kind = "licence", title = string.format("LICENCE WON · %s · %s", rw, tostring(lot.city)),
-			text = string.format("You won the licence for the Gate at %s for %d million won. Lead the raid when you're ready.", tostring(lot.place), lot.paid),
+			text = string.format("You won the licence for the Gate at %s for %s. Lead the raid when you're ready.", tostring(lot.place), cash(lot.paid)),
 			tone = "good", action = "raid", access = acc, inc = inc, rank = lot.rank, gateKind = inc.kind, owner = "you",
 		})
-		table.insert(extra, { kind = "system", tone = "good", text = string.format("AUCTION: you won the licence for the %s Gate at %s (%d million won).", rw, tostring(lot.place), lot.paid) })
+		table.insert(extra, { kind = "system", tone = "good", text = string.format("AUCTION: you won the licence for the %s Gate at %s (%s).", rw, tostring(lot.place), cash(lot.paid)) })
 		sim:news(life, string.format("%s won a Gate licence at auction.", life.first))
 		if life.gw then
-			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "good", text = string.format("Auction: a %s Gate's licence at %s goes to %s %s for %d million won.", rw, tostring(lot.place), life.first, life.last, lot.paid) })
+			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "good", text = string.format("Auction: a %s Gate's licence at %s goes to %s %s for %s.", rw, tostring(lot.place), life.first, life.last, cash(lot.paid)) })
 		end
 	else
 		refund(life, lot, nil, extra)
@@ -1512,14 +1517,14 @@ local function settle(sim: any, life: any, lot: any, extra: any)
 			inc.guild = g.name
 			count(gd, "npc_won")
 			if (lot.mineEver or 0) > 0 then
-				G.addAlert(life, { kind = "lost", title = "AUCTION LOST · " .. rw, text = string.format("%s won the licence for the Gate at %s, at %d million won.", g.name, tostring(lot.place), lot.price), tone = "plain", action = "none", rank = lot.rank, owner = g.name })
+				G.addAlert(life, { kind = "lost", title = "AUCTION LOST · " .. rw, text = string.format("%s won the licence for the Gate at %s, at %s.", g.name, tostring(lot.place), cash(lot.price)), tone = "plain", action = "none", rank = lot.rank, owner = g.name })
 			end
 		else
 			inc.guild = "an Association roster party"
 			count(gd, "unsold")
 		end
 		if life.gw and hw then
-			local text = if g then string.format("Auction: %s won the licence for the %s Gate at %s, %s, for %d million won.", g.name, rw, tostring(lot.place), tostring(lot.city), lot.price) else string.format("Nobody met the reserve for the %s Gate at %s: it goes on the Association's roster.", rw, tostring(lot.place))
+			local text = if g then string.format("Auction: %s won the licence for the %s Gate at %s, %s, for %s.", g.name, rw, tostring(lot.place), tostring(lot.city), cash(lot.price)) else string.format("Nobody met the reserve for the %s Gate at %s: it goes on the Association's roster.", rw, tostring(lot.place))
 			table.insert(life.gw.news, { year = life.year, age = life.age, tag = "local", tone = "plain", text = text })
 			-- how the raid went (the world already decided it: HW.lifecycle)
 			local line, tone = HW.headline(inc, hw, nil, life)
@@ -1574,11 +1579,11 @@ function G.bid(sim: any, life: any, lotId: string, amount: number): (any?, strin
 		return nil, "Finish what you're doing first."
 	end
 	if amount < G.minBid(lot) then
-		return nil, string.format("The bid has to be at least %d million won.", G.minBid(lot))
+		return nil, string.format("The bid has to be at least %s.", cash(G.minBid(lot)))
 	end
 	local more = amount - (lot.mine or 0)
 	if more > life.money then
-		return nil, string.format("You'd need %d million won on hand: the whole bid is held as a deposit.", amount)
+		return nil, string.format("You'd need %s on hand: the whole bid is held as a deposit.", cash(amount))
 	end
 	local ok, why = G.place(lot, "player", life.first .. " " .. life.last, amount)
 	if not ok then
@@ -1590,13 +1595,13 @@ function G.bid(sim: any, life: any, lotId: string, amount: number): (any?, strin
 	count(gd, "bids")
 	local report = sim.newReport and sim.newReport() or { entries = {} }
 	local extra = {}
-	table.insert(extra, { kind = "system", text = string.format("You bid %d million won for the %s-rank Gate at %s. The deposit is held.", amount, LETTERS[lot.rank], tostring(lot.place)) })
+	table.insert(extra, { kind = "system", text = string.format("You bid %s for the %s-rank Gate at %s. The deposit is held.", cash(amount), LETTERS[lot.rank], tostring(lot.place)) })
 	-- the guilds answer at once
 	G.npcRound(gd, lot, 0.5)
 	if lot.holder ~= "player" then
 		refund(life, lot, nil, extra)
 		count(gd, "outbid")
-		table.insert(extra, { kind = "system", tone = "bad", text = string.format("%s raised to %d million won.", tostring(lot.holderName), lot.price) })
+		table.insert(extra, { kind = "system", tone = "bad", text = string.format("%s raised to %s.", tostring(lot.holderName), cash(lot.price)) })
 	end
 	for _, e in extra do
 		sim:push(life, report, e)

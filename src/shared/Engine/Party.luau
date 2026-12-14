@@ -43,6 +43,11 @@ local Effects = require(script.Parent.Effects)
 local HW = require(script.Parent.HunterWorld)
 -- (BitLeveling) a party member of the Gate's rank carrying you through it: Engine/Carry's rules
 local Carry = require(script.Parent.Carry)
+-- money in words (Engine/Money): the pack's own unit, and billions past a thousand million
+local Money = require(script.Parent.Money)
+local function money(n: number, sim: any): string
+	return Money.say(n, sim and sim.pack and sim.pack.meta and sim.pack.meta.currency)
+end
 
 local Party = {}
 
@@ -833,7 +838,7 @@ function Party.odds(sim: any, life: any, rel: any): (number, { any }, string?)
 		if life.money >= fee then
 			p += add(string.format("You can pay the fee they want (%d)", fee), 0.06)
 		else
-			p += add(string.format("They want %d %s up front; you have %d", fee, sim.pack.meta.currency, life.money), -0.24)
+			p += add(string.format("They want %s up front; you have %s", money(fee, sim), money(life.money, sim)), -0.24)
 		end
 	end
 	local danger = Party.danger(sim, life)
@@ -910,7 +915,7 @@ function Party.ask(sim: any, life: any, rel: any, report: any): any
 		out.line = say(sim, life, report, rel, "accept")
 		Party.addMember(sim, life, rel, extra, "Said yes when you asked them to join your party.")
 		if out.fee then
-			table.insert(extra, { kind = "system", text = string.format("You paid %s's fee: %d %s.", rel.first, out.fee, sim.pack.meta.currency) })
+			table.insert(extra, { kind = "system", text = string.format("You paid %s's fee: %s.", rel.first, money(out.fee, sim)) })
 		end
 		rel.bond = math.min(100, (rel.bond or 0) + 3)
 	else
@@ -1204,7 +1209,7 @@ function Party.payShares(sim: any, life: any, gained: number, sup: any, report: 
 	end
 	total = math.min(total, math.max(0, life.money))
 	life.money -= total
-	sim:push(life, report, { kind = "system", text = string.format("Their shares of the take: %d %s (%s).", total, sim.pack.meta.currency, table.concat(parts, ", ")), deltas = { money = -total } })
+	sim:push(life, report, { kind = "system", text = string.format("Their shares of the take: %s (%s).", money(total, sim), table.concat(parts, ", ")), deltas = { money = -total } })
 end
 
 -- a member is gone (killed in a fight). how: the line for it
@@ -1563,10 +1568,10 @@ function Party.effect(sim: any, life: any, result: any, target: any, extra: { an
 			m.unpaid = 0
 			m.prepaid = (m.prepaid or 0) + math.max(0, math.floor(result.partyPay))
 			m.loyalty = math.clamp(m.loyalty + 10, 0, 100)
-			table.insert(extra, { kind = "system", tone = "good", text = string.format("You paid %s %d %s.", target.first, owed, sim.pack.meta.currency), deltas = { money = -owed } })
+			table.insert(extra, { kind = "system", tone = "good", text = string.format("You paid %s %s.", target.first, money(owed, sim)), deltas = { money = -owed } })
 		else
 			m.loyalty = math.clamp(m.loyalty - 8, 0, 100)
-			table.insert(extra, { kind = "system", tone = "bad", text = string.format("You don't have the %d %s you owe %s. They saw you count it twice.", owed, sim.pack.meta.currency, target.first) })
+			table.insert(extra, { kind = "system", tone = "bad", text = string.format("You don't have the %s you owe %s. They saw you count it twice.", money(owed, sim), target.first) })
 		end
 	end
 	if result.partyJoin and type(target) == "table" and target.alive and not m and not Party.isCanon(sim, target) then
@@ -1581,7 +1586,7 @@ function Party.effect(sim: any, life: any, result: any, target: any, extra: { an
 		if back > 0 then
 			life.money += back
 			st.stolen = 0
-			table.insert(extra, { kind = "system", tone = "good", text = string.format("You got %d %s of it back.", back, sim.pack.meta.currency), deltas = { money = back } })
+			table.insert(extra, { kind = "system", tone = "good", text = string.format("You got %s of it back.", money(back, sim)), deltas = { money = back } })
 		end
 	end
 end
@@ -1697,13 +1702,13 @@ function Party.describe(sim: any, life: any, rel: any, def: any, desc: string): 
 		local fee = Party.feeOf(sim, rel)
 		local text = desc .. string.format(" Chance they say yes: %d%%.", math.floor(p * 100 + 0.5))
 		if fee > 0 then
-			text ..= string.format(" They'd want %d %s to join.", fee, sim.pack.meta.currency)
+			text ..= string.format(" They'd want %s to join.", money(fee, sim))
 		end
 		return text, { odds = p, factors = factors, why = why, fee = if fee > 0 then fee else nil }
 	elseif kind == "gift" then
 		local g = Party.giftPlan(sim, life, rel)
 		if g then
-			return desc .. string.format(" You'd give them: %s (%d %s).", g.name, g.price or 0, sim.pack.meta.currency), { gift = g.id, cost = g.price }
+			return desc .. string.format(" You'd give them: %s (%s).", g.name, money(g.price or 0, sim)), { gift = g.id, cost = g.price }
 		end
 	elseif kind == "past" then
 		local lines = Party.backstory(sim, life, rel)
@@ -1834,7 +1839,7 @@ function Party.interact(sim: any, life: any, rel: any, def: any, option: any, re
 			end
 		end
 		result.money = nil
-		sim:push(life, report, { kind = "system", text = string.format("%s: %d %s.", g.name, g.price or 0, sim.pack.meta.currency), deltas = { money = -(g.price or 0) } })
+		sim:push(life, report, { kind = "system", text = string.format("%s: %s.", g.name, money(g.price or 0, sim)), deltas = { money = -(g.price or 0) } })
 		Effects.apply(sim, life, result, report, tokens)
 		if m then
 			local up = if liked then 9 elseif disliked then -5 else 4
@@ -2049,7 +2054,7 @@ function Party.yearly(sim: any, life: any, report: any)
 			else
 				m.unpaid = (m.unpaid or 0) + 1
 				m.loyalty = math.max(0, m.loyalty - 14)
-				sim:push(life, report, { kind = "system", tone = "bad", text = string.format("You couldn't pay %s's retainer this year (%d %s). They noticed.", rel.first, due, sim.pack.meta.currency) })
+				sim:push(life, report, { kind = "system", tone = "bad", text = string.format("You couldn't pay %s's retainer this year (%s). They noticed.", rel.first, money(due, sim)) })
 			end
 		end
 		-- leaving: age, loyalty, their own reasons, and (once) a betrayal
@@ -2075,9 +2080,9 @@ function Party.yearly(sim: any, life: any, report: any)
 				rel.kind = if sim.pack.relationKinds.rival then "rival" else rel.kind
 				rel.bond = math.min(rel.bond or 0, 8)
 				rel.leftParty = life.age
-				Party.note(life, rel, string.format("Sold your party out and took %d %s with them.", stolen, sim.pack.meta.currency))
-				partyLog(life, string.format("%s betrayed the party and took %d %s.", fullName(rel), stolen, sim.pack.meta.currency))
-				sim:push(life, report, { kind = "system", tone = "bad", text = string.format("%s is gone, and %d %s with them.", fullName(rel), stolen, sim.pack.meta.currency), deltas = { money = -stolen } })
+				Party.note(life, rel, string.format("Sold your party out and took %s with them.", money(stolen, sim)))
+				partyLog(life, string.format("%s betrayed the party and took %s.", fullName(rel), money(stolen, sim)))
+				sim:push(life, report, { kind = "system", tone = "bad", text = string.format("%s is gone, and %s with them.", fullName(rel), money(stolen, sim)), deltas = { money = -stolen } })
 				cardQueued = Party.queueCard(sim, life, "betray", rel)
 			else
 				local p = 0.025 + (if m.loyalty < 40 then 0.07 else 0) + (if (m.unpaid or 0) >= 1 then 0.12 else 0)
@@ -2097,7 +2102,7 @@ function Party.yearly(sim: any, life: any, report: any)
 		end
 	end
 	if paid > 0 then
-		sim:push(life, report, { kind = "system", text = string.format("You paid your party's retainers: %d %s.", paid, sim.pack.meta.currency), deltas = { money = -paid } })
+		sim:push(life, report, { kind = "system", text = string.format("You paid your party's retainers: %s.", money(paid, sim)), deltas = { money = -paid } })
 	end
 	-- someone who heard of you asks to join (a name, a rank, room in the party)
 	if not cardQueued and #st.members < Party.maxOf(sim) and HW.playerRank(sim, life) >= 2 and Party.fame(sim, life) >= 0.2 and Rng.chance(life, 0.08) then

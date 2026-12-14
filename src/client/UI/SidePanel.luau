@@ -2284,12 +2284,12 @@ function SidePanel:drawYou(body: Instance)
 			table.insert(bits, string.format("%s%d Sanity a year", if homeV.sanity > 0 then "+" else "", homeV.sanity))
 		end
 		if (homeV.income or 0) > 0 then
-			table.insert(bits, string.format("%s rent in a year", Format.number(homeV.income)))
+			table.insert(bits, string.format("%s rent in a year", Format.money(homeV.income, self.ctx.info)))
 		end
-		table.insert(bits, string.format("%s a year to keep", Format.number(homeV.upkeep or 0)))
+		table.insert(bits, string.format("%s a year to keep", Format.money(homeV.upkeep or 0, self.ctx.info)))
 		Kit.text({ Text = table.concat(bits, "  ·  "), FontFace = F.mono, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 3, ZIndex = 2, Parent = hcard })
 		Kit.text({
-			Text = string.format("A letting agent would buy it back for %s %s. If you can't pay the upkeep, it's taken back.", Format.number(homeV.sellFor or 0), self.ctx.info.meta.currency),
+			Text = string.format("A letting agent would buy it back for %s. If you can't pay the upkeep, it's taken back.", Format.money(homeV.sellFor or 0, self.ctx.info)),
 			FontFace = F.serifItalic,
 			TextSize = 11,
 			TextColor3 = C.faint,

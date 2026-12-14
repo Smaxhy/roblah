@@ -28,6 +28,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local GuildUi = require(script.Parent:WaitForChild("GuildUi"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
+local Format = require(script.Parent:WaitForChild("Format"))
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -175,7 +176,7 @@ function GuildSheet.open(gui: Instance, call: (string, any?) -> any, opts: any?)
 		local info = HunterUi.row(body, 4, nil)
 		Kit.padding(10, 12, 10, 12).Parent = info
 		Kit.list(6).Parent = info
-		Kit.text({ Text = string.format("Your title: <b>%s</b> · pay %s million won a year · joined in Gate Year %s", tostring(g.title or g.rankName), tostring(g.salary or 0), tostring(g.joined or "?")), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, Parent = info })
+		Kit.text({ Text = string.format("Your title: <b>%s</b> · pay %s a year · joined in Gate Year %s", tostring(g.title or g.rankName), Format.money(g.salary or 0), tostring(g.joined or "?")), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.text, LayoutOrder = 1, Parent = info })
 		Kit.text({ Text = if g.strike then "On the strike list: your guild's Gates alert you with access." else "Not on the strike list yet: reach Strike Team, or earn favour (ask for a place on it).", FontFace = F.uiMedium, TextSize = 12, TextColor3 = if g.strike then GuildUi.GREEN else GuildUi.AMBER, LayoutOrder = 2, Parent = info })
 		for i, b in { { "FAVOUR", g.favour or 0, color }, { "LOYALTY", g.loyalty or 0, Color3.fromRGB(122, 214, 150) } } do
 			local line = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 16), LayoutOrder = 2 + i, Parent = info })

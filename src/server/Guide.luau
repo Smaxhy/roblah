@@ -219,7 +219,7 @@ local function build(S)
 			if g.unique then
 				table.insert(sub, "not sold: boss drops and rewards")
 			elseif g.price then
-				table.insert(sub, string.format("%d %s", g.price, currency))
+				table.insert(sub, if S and S.Engine and S.Engine.Money then S.Engine.Money.say(g.price, currency) else string.format("%d %s", g.price, currency))
 			end
 			if g.minAge then
 				table.insert(sub, "age " .. g.minAge .. "+")

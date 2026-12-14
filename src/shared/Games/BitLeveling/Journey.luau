@@ -510,7 +510,7 @@ function Journey.rewardLines(sim: any, life: any, r: any): { any }
 		table.insert(out, { kind = "perk", id = r.perk, text = "Next-life perk: " .. (if p then p.name else r.perk), missing = p == nil })
 	end
 	if r.money then
-		table.insert(out, { kind = "money", text = string.format("%s million won", if r.money >= 1000 then string.format("%d,%03d", r.money // 1000, r.money % 1000) else tostring(r.money)) })
+		table.insert(out, { kind = "money", text = (require(Engine:WaitForChild("Money")) :: any).say(r.money) })
 	end
 	if r.stats then
 		local bits = {}

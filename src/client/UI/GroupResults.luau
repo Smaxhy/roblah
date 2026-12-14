@@ -20,6 +20,7 @@
 
 local Theme = require(script.Parent.Theme)
 local Kit = require(script.Parent.Kit)
+local Format = require(script.Parent.Format)
 
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
@@ -142,7 +143,7 @@ local function bonusLine(r: any): string?
 	if type(b) ~= "table" or (tonumber(b.carried) or 0) <= 0 then
 		return nil
 	end
-	return string.format("Carry bonus: carried %d through, +%s million won, +%s XP", b.carried, num(b.money), num(b.xp))
+	return string.format("Carry bonus: carried %d through, +%s, +%s XP", b.carried, Format.money(b.money), num(b.xp))
 end
 
 -- a line under the name, indented to the name, that wraps (never cut, never over the next)

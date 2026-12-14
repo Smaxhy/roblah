@@ -9,7 +9,7 @@
 		Money.say(48000)       "48 billion won"
 		Money.say(2400000)     "2.4 trillion won"
 		Money.say(-1500)       "-1.5 billion won"
-		Money.say(40, "crowns")   "40 crowns"   (a unit that isn't "million ...": as it is)
+		Money.say(40, "crowns")   "40 crowns"   (a unit that isn't "million ...": as it is, no commas)
 		Money.short(1250)      "1.25B"   (a tight label: M, B, T)
 		Money.num(1250)        "1.25 billion"   (the amount without the unit's last word)
 	Whole millions below a thousand are said exactly as before ("12 million won").
@@ -66,8 +66,8 @@ function Money.say(n: number, currency: string?): string
 	local unit = currency or Money.unit
 	local rest = string.match(unit, "^million%s+(.+)$")
 	if not rest then
-		-- (a money that isn't counted in millions: the amount and its unit, as they are)
-		return (if math.abs(n) >= 10000 then commas(n) else tostring(math.floor(n + 0.5))) .. " " .. unit
+		-- (a money that isn't counted in millions: the amount and its unit, exactly as before)
+		return tostring(if n == math.floor(n) then math.floor(n) else n) .. " " .. unit
 	end
 	return Money.num(n) .. " " .. rest
 end

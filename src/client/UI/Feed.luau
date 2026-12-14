@@ -105,7 +105,9 @@ function Feed.deltaChips(parent: Instance, deltas, info, startOrder: number): nu
 			end
 			local color = if key == "money" and d > 0 then C.money elseif d > 0 then C.good else C.bad
 			order += 1
-			Feed.chip(Format.signed(d) .. " " .. label, color, order).Parent = parent
+			-- (money in words: billions past a thousand million, Engine/Money)
+			local words = if key == "money" then (if d > 0 then "+" else "") .. Format.money(d, info) else Format.signed(d) .. " " .. label
+			Feed.chip(words, color, order).Parent = parent
 		end
 	end
 	return order

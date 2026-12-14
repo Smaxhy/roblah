@@ -4303,7 +4303,7 @@ function Sim:newLifeFromHeir(parent, relId: number, seed: number)
 	self:rollAmbitions(life)
 	local report = newReport()
 	self:push(life, report, { kind = "year", text = "Age " .. life.age, year = life.year })
-	local inherited = if life.money > 0 then (" You inherited " .. life.money .. " " .. pack.meta.currency .. ".") else ""
+	local inherited = if life.money > 0 then (" You inherited " .. Money.say(life.money, pack.meta.currency) .. ".") else ""
 	self:push(life, report, {
 		kind = "log",
 		text = "You are " .. life.first .. ", child of " .. parent.first .. " " .. parent.last .. ", in " .. self:zoneLabel(life) .. "." .. inherited,
@@ -4435,7 +4435,7 @@ function Sim:passive(life: any, report: any)
 		if salary > 0 then
 			life.money += salary
 			deltas.money = (deltas.money or 0) + salary
-			table.insert(notes, "Earned " .. salary .. " " .. pack.meta.currency .. " as " .. aOrAn(def.ranks[c.rank]) .. ".")
+			table.insert(notes, "Earned " .. Money.say(salary, pack.meta.currency) .. " as " .. aOrAn(def.ranks[c.rank]) .. ".")
 		end
 		applyYearly(def.yearly)
 		-- the work you've done counts: enough jobs (pack.jobs.perRank) make it certain, and a
@@ -4461,7 +4461,7 @@ function Sim:passive(life: any, report: any)
 		if cost > 0 then
 			life.money -= cost
 			deltas.money = (deltas.money or 0) - cost
-			table.insert(notes, "Rent in " .. (side.short or life.side) .. " cost " .. cost .. " " .. pack.meta.currency .. ".")
+			table.insert(notes, "Rent in " .. (side.short or life.side) .. " cost " .. Money.say(cost, pack.meta.currency) .. ".")
 		end
 		if life.money < 0 then
 			self:changeSanity(life, -2, deltas)
@@ -6302,7 +6302,7 @@ function Sim:activityState(life, act): (boolean, boolean, string?)
 	end
 	local cost = self:activityCost(life, act)
 	if cost > 0 and life.money < cost then
-		return true, false, "Needs " .. cost .. " " .. self.pack.meta.currency
+		return true, false, "Needs " .. Money.say(cost, self.pack.meta.currency)
 	end
 	if act.cooldown and life.actUsed[act.id] and life.age - life.actUsed[act.id] < act.cooldown then
 		local wait = act.cooldown - (life.age - life.actUsed[act.id])
@@ -6490,7 +6490,7 @@ function Sim:interactionState(life, rel, id: string): (boolean, boolean, string?
 	end
 	local cost = def.cost or 0
 	if cost > 0 and life.money < cost then
-		return true, false, "Needs " .. cost .. " " .. self.pack.meta.currency
+		return true, false, "Needs " .. Money.say(cost, self.pack.meta.currency)
 	end
 	local last = rel.talked and rel.talked[id]
 	if def.cooldown and last and life.age - last < def.cooldown then

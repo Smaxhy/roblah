@@ -24,6 +24,11 @@ local Theme = require(script.Parent:WaitForChild("Theme"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local HunterUi = require(script.Parent:WaitForChild("HunterUi"))
 local GuildUi = require(script.Parent:WaitForChild("GuildUi"))
+local Format = require(script.Parent:WaitForChild("Format"))
+-- money in words (Engine/Money): "12 million won", "1.25 billion won"
+local function cash(n: number?): string
+	return Format.money(n or 0)
+end
 local C, F = Theme.colors, Theme.fonts
 local new = Kit.new
 
@@ -177,7 +182,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 			sub.Text = "Start a life to bid."
 			return
 		end
-		sub.Text = string.format("On hand: <b>%s</b> million won · a bid is held in full as a deposit, and comes back if you're outbid%s", num(view.money), if view.rank then "" else " · only licensed Hunters bid")
+		sub.Text = string.format("On hand: <b>%s</b> · a bid is held in full as a deposit, and comes back if you're outbid%s", cash(view.money), if view.rank then "" else " · only licensed Hunters bid")
 	end
 	local function apply(res: any)
 		if not res then
@@ -290,11 +295,11 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 		-- the top bid
 		local topText
 		if closed then
-			topText = if lot.won then string.format("YOU WON IT · %s million won", num(lot.paid or lot.price)) elseif lot.winner then string.format("SOLD to %s · %s million won", tostring(lot.winner), num(lot.price)) else "UNSOLD · it went to the roster"
+			topText = if lot.won then string.format("YOU WON IT · %s", cash(lot.paid or lot.price)) elseif lot.winner then string.format("SOLD to %s · %s", tostring(lot.winner), cash(lot.price)) else "UNSOLD · it went to the roster"
 		elseif lot.holder then
-			topText = if lot.mine then string.format("YOU HOLD THE TOP BID · %s million won", num(lot.price)) else string.format("TOP BID %s million won · %s", num(lot.price), tostring(lot.holder))
+			topText = if lot.mine then string.format("YOU HOLD THE TOP BID · %s", cash(lot.price)) else string.format("TOP BID %s · %s", cash(lot.price), tostring(lot.holder))
 		else
-			topText = string.format("NO BIDS YET · opens at %s million won", num(lot.reserve))
+			topText = string.format("NO BIDS YET · opens at %s", cash(lot.reserve))
 		end
 		new("TextLabel", { Name = "Top", BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 32), Size = UDim2.new(1, 0, 0, 15), Text = topText, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, FontFace = F.display, TextSize = 13, TextColor3 = if lot.mine or lot.won then GOLD else C.text, Parent = barWrap })
 
@@ -339,7 +344,7 @@ function AuctionBoard.open(gui: Instance, call: (string, any?) -> any, opts: any
 			Kit.text({ Name = "LastBids", Text = "Last bids: " .. table.concat(list, " · "), FontFace = F.ui, TextSize = 11, TextColor3 = C.faint, LayoutOrder = 5, Parent = words })
 		end
 		if (lot.held or 0) > 0 then
-			Kit.text({ Name = "Held", Text = string.format("Your deposit held: %s million won", num(lot.held)), FontFace = F.uiMedium, TextSize = 12, TextColor3 = GOLD, LayoutOrder = 6, Parent = words })
+			Kit.text({ Name = "Held", Text = string.format("Your deposit held: %s", cash(lot.held)), FontFace = F.uiMedium, TextSize = 12, TextColor3 = GOLD, LayoutOrder = 6, Parent = words })
 		end
 		if not closed then
 			local buttons = GuildUi.buttonRow(words, 7)

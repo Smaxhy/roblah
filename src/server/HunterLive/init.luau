@@ -3441,7 +3441,7 @@ function HunterLive.install(S)
 		Forge.gain(life, (Forge.GAIN.pickup[math.clamp(rank, 1, 6)] or 1) + (if fortune > 0 then 1 else 0))
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
 		local res = S.lifeResponse(session, report)
-		res.toast = string.format("+%d million won: a %s mana crystal", pay, HW.rankWord(rank))
+		res.toast = string.format("+%s: a %s mana crystal", if S.Engine.Money then S.Engine.Money.say(pay) else tostring(pay) .. " million won", HW.rankWord(rank))
 		S.pushTo(player, res)
 	end
 	crystals.DescendantAdded:Connect(function(d)
@@ -3714,7 +3714,7 @@ function HunterLive.install(S)
 				return { ok = false, error = "Decide first." }
 			end
 			if (life.money or 0) < rule.won then
-				return { ok = false, error = "Needs " .. rule.won .. " million won." }
+				return { ok = false, error = "Needs " .. (if S.Engine.Money then S.Engine.Money.say(rule.won) else tostring(rule.won) .. " million won") .. "." }
 			end
 			life.money -= rule.won
 		else

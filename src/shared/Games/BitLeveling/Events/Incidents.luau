@@ -34,6 +34,11 @@
 ]]
 
 local HW = require(script.Parent.Parent.Parent.Parent:WaitForChild("Engine"):WaitForChild("HunterWorld"))
+-- money in words (Engine/Money): "1.25 billion won" past a thousand million
+local Money = require(script.Parent.Parent.Parent.Parent:WaitForChild("Engine"):WaitForChild("Money"))
+local function cash(n: any): string
+	return Money.say(tonumber(n) or 0)
+end
 
 local RANKS = HW.RANKS
 local HUNTERS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
@@ -318,14 +323,14 @@ for r = 1, 6 do
 		} },
 		-- your own guild: the licence is yours to buy
 		{ suffix = "_own", title = "Gate Licence: {gRank} Gate at {gPlace}", choices = {
-			strike("Buy the licence and lead the raid", string.format("The licence is %d million won, paid to {gAssoc} whether you clear it or not. Every crystal that comes out is the guild's.", fee), {
+			strike("Buy the licence and lead the raid", string.format("The licence is %s, paid to {gAssoc} whether you clear it or not. Every crystal that comes out is the guild's.", cash(fee)), {
 				win = { strength = 2 + math.floor(r / 2), willpower = 1 + math.floor(r / 3), money = haul(pay, fee), sanity = 1, charisma = 1 + math.floor(FAME[r] / 6), loot = { rank = r, chance = 0.85, shinyBoost = 1.5 }, meet = { role = "a Hunter from the boss room at {gPlace}", hunter = true, rank = { r, hi(r) }, chance = 0.3, bond = { 28, 42 }, age = { 21, 48 } }, log = "You took the boss. The Gate shivered when it died, and an hour later it folded shut behind the collection team. Your name went on the report first." },
 				lose = { money = -fee, vitality = hurt(r, 1), sanity = -7, log = "The boss put you through a wall. The rest of the team finished it while a healer kept you breathing.", cause = "Killed by a Gate's boss" },
 				fled = { money = -fee, sanity = -5, log = "You called the retreat. The licence fee is gone, the Gate goes back on the Association's list, and your people are alive." },
 			}),
 			{
 				label = "Buy it; send the strike team without you",
-				hint = string.format("The licence is %d million won. You run it from the Gate's mouth, on a radio that stops working ten metres in.", fee),
+				hint = string.format("The licence is %s. You run it from the Gate's mouth, on a radio that stops working ten metres in.", cash(fee)),
 				hw = "raided",
 				clash = party(check("charisma", r, r * 2, "A raid you can't see"), r, "raid"),
 				win = { charisma = 2, money = { math.floor(pay[1] * 1.6) - fee, math.floor(pay[2] * 1.6) - fee }, log = "They came out in four hours with the crates full and nobody carried. You signed the collection receipt with a hand that had finally stopped shaking." },

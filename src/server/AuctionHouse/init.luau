@@ -366,7 +366,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		end
 		if (data.marketWallet or 0) > 0 then
 			life.money = (life.money or 0) + data.marketWallet
-			table.insert(notes, string.format("%d million won from the Auction House was paid into this life.", data.marketWallet))
+			table.insert(notes, string.format("%s from the Auction House was paid into this life.", Money.say(data.marketWallet)))
 			data.marketWallet = 0
 		end
 		return notes
@@ -390,19 +390,19 @@ function AuctionHouse.new(S: any, opts: any?): any
 	local function noteFor(e: any): string
 		local name = if e.item and items.valid(e.item) then items.name(e.item) else "your listing"
 		if e.why == "won" then
-			return string.format("You won %s for %s million won.", name, n(e.price))
+			return string.format("You won %s for %s.", name, Money.say(e.price or 0))
 		elseif e.why == "sold" then
-			return string.format("SOLD: %s for %s million won. The house kept %s as its fee; %s is yours%s.", name, n(e.price), n(e.fee), n((e.money or 0) - (e.dep or 0)), if (e.dep or 0) > 0 then string.format(" (and your %s deposit back)", n(e.dep)) else "")
+			return string.format("SOLD: %s for %s. The house kept %s as its fee; %s is yours%s.", name, Money.say(e.price or 0), Money.say(e.fee or 0), Money.say((e.money or 0) - (e.dep or 0)), if (e.dep or 0) > 0 then string.format(" (and your %s deposit back)", Money.say(e.dep)) else "")
 		elseif e.why == "outbid" then
-			return string.format("Outbid on %s: your %s million won came back.", name, n(e.money))
+			return string.format("Outbid on %s: your %s came back.", name, Money.say(e.money or 0))
 		elseif e.why == "expired" then
-			return string.format("%s didn't sell. It came back to you (the house kept the %s deposit).", name, n(e.dep))
+			return string.format("%s didn't sell. It came back to you (the house kept the %s deposit).", name, Money.say(e.dep or 0))
 		elseif e.why == "cancelled" then
-			return string.format("You took %s back (the house kept the %s deposit).", name, n(e.dep))
+			return string.format("You took %s back (the house kept the %s deposit).", name, Money.say(e.dep or 0))
 		elseif e.why == "returned" then
 			return string.format("%s came back to you: that listing was never made.", name)
 		elseif e.why == "refunded" then
-			return string.format("Your %s million won came back: that bid never went in.", n(e.money))
+			return string.format("Your %s came back: that bid never went in.", Money.say(e.money or 0))
 		elseif e.why == "quick" then
 			return string.format("You sold %s to the house for %s.", name, Money.say(e.price or 0))
 		elseif e.why == "migrated" then
@@ -1207,7 +1207,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		local auction = payload.mode == "auction"
 		local price = int(payload.price)
 		if not price or price < 1 or price > CFG.maxPrice then
-			return { ok = false, error = "Pick a price between 1 and 10,000,000 million won." }
+			return { ok = false, error = "Pick a price between 1 million and 10 trillion won." }
 		end
 		local buyout = nil
 		if auction then
@@ -1240,7 +1240,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		end
 		local dep = items.deposit(item, hours)
 		if (life.money or 0) < dep then
-			return { ok = false, error = string.format("The listing deposit is %d million won (you get it back when it sells).", dep) }
+			return { ok = false, error = string.format("The listing deposit is %s (you get it back when it sells).", Money.say(dep)) }
 		end
 		if tooSoon(uid) then
 			return { ok = false, error = "One moment..." }
@@ -1410,10 +1410,10 @@ function AuctionHouse.new(S: any, opts: any?): any
 			amount = int(payload.amount)
 			local least = Ledger.minBid(L)
 			if not amount or amount < least then
-				return done({ ok = false, error = string.format("The least you can bid is %d million won.", least) })
+				return done({ ok = false, error = string.format("The least you can bid is %s.", Money.say(least)) })
 			end
 			if amount > CFG.maxPrice then
-				return done({ ok = false, error = "A bid is at most 10,000,000 million won." })
+				return done({ ok = false, error = "A bid is at most 10 trillion won." })
 			end
 			if L.buyout and amount >= L.buyout then
 				return done({ ok = false, error = REFUSED.over })
@@ -1433,7 +1433,7 @@ function AuctionHouse.new(S: any, opts: any?): any
 		end
 		life = lifeOf(data)
 		if not life or (life.money or 0) < amount then
-			return done({ ok = false, error = string.format("You need %d million won (you have %d).", amount, math.floor(life and life.money or 0)) })
+			return done({ ok = false, error = string.format("You need %s (you have %s).", Money.say(amount), Money.say(math.floor(life and life.money or 0))) })
 		end
 		-- 1) the money leaves the life, into escrow
 		local opId = newId("B")
@@ -1470,22 +1470,22 @@ function AuctionHouse.new(S: any, opts: any?): any
 				S.pushTo(player, S.lifeResponse(session, sim.newReport()))
 			end
 			if buyout then
-				return done({ ok = true, toast = string.format("Bought: %s, for %d million won.", name, amount) })
+				return done({ ok = true, toast = string.format("Bought: %s, for %s.", name, Money.say(amount)) })
 			end
-			return done({ ok = true, toast = string.format("You're the highest bidder on %s at %d million won. If someone beats it, the money comes straight back.", name, amount) })
+			return done({ ok = true, toast = string.format("You're the highest bidder on %s at %s. If someone beats it, the money comes straight back.", name, Money.say(amount)) })
 		elseif okU then
 			-- refused, and nothing was written: the money comes straight back
 			a.out[opId] = nil
 			payTo(data, amount)
 			local why = REFUSED[outcome] or "That bid can't go in."
 			if outcome == "low" and L2 and L2.high then
-				why = string.format("Someone bid first: the least now is %d million won.", Ledger.minBid(L2))
+				why = string.format("Someone bid first: the least now is %s.", Money.say(Ledger.minBid(L2)))
 			elseif outcome == "closed" or outcome == "missing" then
 				cacheDrop(id)
 			end
 			return done({ ok = false, error = why })
 		end
-		return done({ ok = false, error = string.format("The Auction House is slow to answer. Your %d million won is held: it comes back by itself if the bid didn't go in.", amount) })
+		return done({ ok = false, error = string.format("The Auction House is slow to answer. Your %s is held: it comes back by itself if the bid didn't go in.", Money.say(amount)) })
 	end
 	function ah.bid(player: any, session: any, payload: any): any
 		return placeBid(player, session, payload, false)

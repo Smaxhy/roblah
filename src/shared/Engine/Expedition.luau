@@ -60,7 +60,7 @@ function Expedition.state(sim, life, id: string): (boolean, boolean, string?)
 		return true, false, "No actions left this year"
 	end
 	if (def.cost or 0) > 0 and life.money < def.cost then
-		return true, false, "Needs " .. def.cost .. " " .. sim.pack.meta.currency
+		return true, false, "Needs " .. (require(script.Parent.Money) :: any).say(def.cost, sim.pack.meta.currency)
 	end
 	local last = life.expUsed and life.expUsed[id]
 	if def.cooldown and last and life.age - last < def.cooldown then
