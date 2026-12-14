@@ -63,6 +63,7 @@ local HunterLive = {
 	onBar = nil :: ((any) -> ())?,
 	onCombat = nil :: ((any) -> ())?,
 	openLoadout = nil :: (() -> ())?,
+	openGear = nil :: (() -> ())?, -- (set by App: the life's Gear page, on a layer the walk keeps)
 	openProgress = nil :: (() -> ())?,
 	onProg = nil :: ((any) -> ())?,
 	setWalking = nil :: ((boolean) -> ())?,
@@ -2420,7 +2421,7 @@ function HunterLive.start(opts: any?)
 	-- alert's banner) used to open on a layer switched off for the walk, so pressing J at the
 	-- anvil, or the stand's prompt, did nothing anyone could see. They sit over the walk HUD
 	-- (40), under the alerts.
-	local KEEP_ON = { LifeSimToast = 46, LifeSimParty = 44 }
+	local KEEP_ON = { LifeSimToast = 46, LifeSimParty = 44, LifeSimGear = 45 }
 	HunterLive.KEEP_ON = KEEP_ON
 	local keptOrder: { [ScreenGui]: number } = {}
 	function HunterLive.setWalking(on: boolean)
@@ -2901,6 +2902,14 @@ function HunterLive.start(opts: any?)
 		row("To change what you carry, open your life's Gear page (MORE, then Gear).", C.faint, 13)
 	end
 	local function openBag()
+		-- (the BAG is the life's own Gear page, the same one MORE, then Gear opens: equip, take
+		-- off, sell and shop from it anywhere, a Gate included. App sets HunterLive.openGear; the
+		-- list below is only for a game without that page)
+		if HunterLive.openGear then
+			bag.Visible = false
+			HunterLive.openGear()
+			return
+		end
 		if bag.Visible then
 			bag.Visible = false
 			return

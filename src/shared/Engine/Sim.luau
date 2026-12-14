@@ -1686,7 +1686,9 @@ function Sim:equipGear(life, id: string)
 	if not life.alive then
 		return nil, "This life is over."
 	end
-	if life.pending or life.run then
+	-- (a card waiting doesn't stop it: the walked city and a Gate open the Gear page while one
+	-- waits, and swapping a sword changes no choice already on the table. A run's minigame does.)
+	if life.run then
 		return nil, "Not now."
 	end
 	local def = self.pack.gear and self.pack.gear[id]
@@ -1726,7 +1728,8 @@ function Sim:sellGear(life, id: string)
 	if not life.alive then
 		return nil, "This life is over."
 	end
-	if life.pending or life.run then
+	-- (a quick sale from the stash: never held up by a card waiting)
+	if life.run then
 		return nil, "Not now."
 	end
 	local at = life.stash and table.find(life.stash, id)

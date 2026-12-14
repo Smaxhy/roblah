@@ -229,6 +229,9 @@ function App.start()
 		Parent = playerGui,
 	})
 	local _, toastColumn = layerGui(playerGui, "LifeSimToast", 10)
+	-- the Gear page wherever you are: over the walked city and inside a Gate (the BAG, the
+	-- dungeon HUD's GEAR) it opens here, on a layer the walk keeps on (client/HunterLive KEEP_ON)
+	local _, gearColumn = layerGui(playerGui, "LifeSimGear", 11)
 	-- (v0.19) the PARTY screen and people's profiles: whole-screen, over the sheets, under fights
 	local partyGui = new("ScreenGui", {
 		Name = "LifeSimParty",
@@ -1924,6 +1927,19 @@ function App.start()
 			sound("click")
 			Sheets.life(ctx, sheetColumn, tab)
 		end
+	end
+	-- the same Gear page as MORE, then Gear: from the walked city's BAG and a Gate's GEAR button
+	-- (the life screens are hidden while you walk, so it opens on its own layer)
+	function actions.openGear()
+		if state.life then
+			sound("click")
+			Sheets.life(ctx, gearColumn, "Gear")
+		end
+	end
+	if Theme.isHunter() and script.Parent:FindFirstChild("HunterLive") then
+		pcall(function()
+			(require(script.Parent:WaitForChild("HunterLive")) :: any).openGear = actions.openGear
+		end)
 	end
 
 	-- (v0.18) your own Office: the sign, the building, rooms, the roster, the lab

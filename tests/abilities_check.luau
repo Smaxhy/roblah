@@ -1083,6 +1083,24 @@ do
 			end)
 			check(bagGui ~= nil and not bagGui.Visible, "B again closes it")
 			request.InvokeServer = reqInvoke
+			-- with the life screens there (App sets HunterLive.openGear), the BAG is the life's own
+			-- Gear page, the same one MORE, then Gear opens: equip, take off and sell, in a Gate too
+			local opened = 0
+			HunterLive.openGear = function()
+				opened += 1
+			end
+			pcall(function()
+				captured.input({ KeyCode = roblox.Enum.KeyCode.B, UserInputType = roblox.Enum.UserInputType.Keyboard }, false)
+			end)
+			check(opened == 1 and not bagGui.Visible, "B opens the life's Gear page when there is one (the same page as MORE, then Gear)")
+			local gearBtn = nil
+			for _, d in playerGui:GetDescendants() do
+				if d:IsA("TextButton") and d.Name == "Gear" and string.find(d.Text, "GEAR", 1, true) then
+					gearBtn = d
+				end
+			end
+			check(gearBtn ~= nil and gearBtn.Visible, "the HUD has a GEAR button too (inside a Gate the dock is gone, and phones have no B)", gearBtn and gearBtn.Text)
+			HunterLive.openGear = nil
 			-- a refusal from the server is said on screen (a move, a blow, a potion)
 			table.clear(said)
 			Alerts.push = function(text, opts)
