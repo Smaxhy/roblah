@@ -75,6 +75,7 @@ local Homes = require(script:WaitForChild("Homes"))
 local Travel = require(script:WaitForChild("Travel"))
 -- (NPC teammates that fight like Hunters: server/HunterLive/Allies)
 local AlliesLib = require(script:WaitForChild("Allies"))
+local NpcHuntersLib = require(script:WaitForChild("NpcHunters"))
 
 local HunterLive = {}
 
@@ -1213,6 +1214,13 @@ function HunterLive.install(S)
 			for k = 1, n do
 				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos)
 				r.fighter = true
+				-- (the Association sends Hunters of the break's own rank, a tank and a healer first,
+				-- each with its class's real moves: server/HunterLive/Allies, NpcHunters)
+				r.rank = inc.rank
+				local cls = Npcs.dressAlly and Npcs.dressAlly(r, inc.rank, NpcHuntersLib.ROTATION[(k - 1) % #NpcHuntersLib.ROTATION + 1])
+				r.hum.MaxHealth = math.floor(NpcHuntersLib.ALLY_HP[math.clamp(inc.rank, 1, 6)] * ((cls and cls.hp) or 1))
+				r.hum.Health = r.hum.MaxHealth
+				r.model:SetAttribute("Rank", inc.rank)
 				table.insert(inc.responders, r)
 			end
 			stage(inc, "escalated", says(inc, "relief"))
@@ -1297,6 +1305,8 @@ function HunterLive.install(S)
 	-- Hunters (NPC) fight the monsters out in the street (and a raid's party in its Gate): each as
 	-- its class (server/HunterLive/Allies); the plain swipe below only if that didn't load
 	local function stepResponders(now: number)
+		-- (the hostile NPC Hunters who fell: server/HunterLive/NpcHunters)
+		pcall(NpcHuntersLib.step, now)
 		for _, r in Npcs.responders do
 			if AlliesMod and r.kind == "hunter" and r.fighter and r.model.Parent then
 				if r.hum.Health > 0 then
@@ -1936,6 +1946,10 @@ function HunterLive.install(S)
 
 	-- what a monster's hit does
 	local function onHit(m: any, kind: string, victim: any)
+		-- (a hostile NPC Hunter fights only those it was sent against: server/HunterLive/NpcHunters)
+		if m.only and not m.only(kind, victim) then
+			return
+		end
 		local pos = m.model.PrimaryPart.Position
 		m.model:SetAttribute("Attacking", (m.model:GetAttribute("Attacking") or 0) + 1) -- the client swings the limb (client/MonsterAnim)
 		if kind == "player" then
@@ -2248,7 +2262,7 @@ function HunterLive.install(S)
 			for player in walking do
 				local session = S.sessions[player]
 				if session and lifeOf(session) == life then
-					D.dealt(player, amount, m.hum.Health <= 0)
+					D.dealt(player, amount, m.hum.Health <= 0, m)
 					break
 				end
 			end
@@ -2396,6 +2410,8 @@ function HunterLive.install(S)
 			end
 			Npcs.hurtAlly = mod.hurt
 			Npcs.dressAlly = mod.dress
+			-- (NPC Hunters on both sides, made from their real movesets: server/HunterLive/NpcHunters)
+			Npcs.hunters = NpcHuntersLib.install({ Npcs = Npcs, MonsterAI = Npcs.MonsterAI, fx = fx })
 		else
 			warn("[HunterLive] Allies didn't install: " .. tostring(mod))
 		end
@@ -2725,6 +2741,10 @@ function HunterLive.install(S)
 		event:FireClient(player, { cooldown = { slot = slot, left = cd + cast, id = ab.id }, mana = { cur = math.floor(mana.cur), max = mana.max, regen = mana.regen } })
 		if Prog then
 			Prog.used(player, session, ab)
+		end
+		-- (a Gate's boss sees heals and ultimates cast at it: server/HunterLive/BossMind)
+		if D and D.noteCast then
+			pcall(D.noteCast, player, ab)
 		end
 
 		-- the Hunter's base damage: rank, the weapon (as the attack), the class's main stat,

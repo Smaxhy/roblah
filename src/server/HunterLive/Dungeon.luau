@@ -584,7 +584,15 @@ function Dungeon.install(L: any)
 		BossGames = require(script.Parent:WaitForChild("BossGames"))
 	end)
 	D.BossGames = BossGames
+	-- [BossMind] a boss that reads the fight: who to go after, what to do, how to answer an
+	-- ultimate (server/HunterLive/BossMind)
+	local BossMind: any = nil
+	pcall(function()
+		BossMind = require(script.Parent:WaitForChild("BossMind"))
+	end)
+	D.BossMind = BossMind
 
+	local room0Obstacles: (inst: any) -> { any }?
 	-- how much is left in a monster: nothing once it has fallen (its body is cleared away a moment
 	-- later, and a body that is gone can't be asked)
 	local function hpOf(m: any): number
@@ -829,6 +837,10 @@ function Dungeon.install(L: any)
 		-- (a RAID BOSS: too strong to face alone; m.raidTake is kept by the step from who's fighting)
 		if m.raidBoss then
 			amount *= m.raidTake or RAID_BOSS.take[1]
+		end
+		-- (a boss bracing against an ultimate: BossMind's answer, a moment long)
+		if (m.braceUntil or 0) > now and BossMind then
+			amount *= BossMind.TUNE.brace.take
 		end
 		-- (a RUNE CIRCLE's shield: most of a blow is soaked until the circle is stepped in order)
 		if m.gameShield then
@@ -1177,6 +1189,10 @@ function Dungeon.install(L: any)
 			hl.Parent = m.model
 		end)
 		inst.boss = { m = m, def = def, name = name, title = title, phase = 1, phases = 2, nextPattern = os.clock() + 5, maxHp = math.floor(hp), mid = true, room = room.index, kind = kind }
+		if BossMind then
+			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
+			m.mind = inst.boss.mind
+		end
 		hold(inst, room, HOLD_MID)
 		local root = m.model.PrimaryPart
 		cineTo(inst, { kind = "midBoss", at = v3t(if root then root.Position else at), look = lookAt(room), title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_MID, red = inst.kind == "red" or nil })
@@ -1271,6 +1287,10 @@ function Dungeon.install(L: any)
 		end
 		inst.boss = { m = m, def = def, id = room.bossId, name = name, title = title, phase = 1, phases = phases, nextPattern = os.clock() + 6, maxHp = math.floor(m.hum.MaxHealth), room = room.index, kind = kind,
 			enchanted = enchanted or nil, raidBoss = raidBoss or nil, startedAt = os.clock() + HOLD_BOSS }
+		if BossMind then
+			inst.boss.mind = BossMind.new(inst.boss, m.def.family, inst.rank)
+			m.mind = inst.boss.mind
+		end
 		hold(inst, room, HOLD_BOSS)
 		local root = m.model.PrimaryPart
 		cineTo(inst, { kind = "bossIntro", at = v3t(if root then root.Position else at), look = lookAt(room), title = name, sub = title, rank = inst.rank, monster = kind, scale = scale, hold = HOLD_BOSS, red = inst.kind == "red" or nil })
@@ -1495,6 +1515,9 @@ function Dungeon.install(L: any)
 					elseif shape == "cone" then
 						inside = off.Magnitude <= opts.radius and (off.Magnitude < 2 or off.Unit:Dot(opts.dir) >= math.cos(math.rad((opts.angle or 60) / 2)))
 					end
+					if inside and opts.cover and BossMind and BossMind.covered(opts.from or at, root.Position, opts.cover) then
+						inside = false -- (behind a pillar)
+					end
 					if inside then
 						hitAny = true
 						local took = L.strikePlayer(m, player, dmg)
@@ -1511,7 +1534,8 @@ function Dungeon.install(L: any)
 			-- (and on the raid's NPC party standing in it: server/HunterLive/Allies)
 			for _, r in inst.allies or {} do
 				local rr = r.model and r.model.PrimaryPart
-				if rr and r.hum.Health > 0 and not r.knocked and insideTele(shape, at, opts, rr.Position) and Npcs.hurtAlly then
+				if rr and r.hum.Health > 0 and not r.knocked and insideTele(shape, at, opts, rr.Position) and Npcs.hurtAlly
+				and not (opts.cover and BossMind and BossMind.covered(opts.from or at, rr.Position, opts.cover)) then
 					hitAny = true
 					pcall(Npcs.hurtAlly, r, dmg)
 				end
@@ -1524,6 +1548,66 @@ function Dungeon.install(L: any)
 	end
 	D.telegraph = telegraph
 
+	-- the pillars of the room the Gate is at (a boss uses them: BossMind's cover blow, a charge
+	-- into one), or nil when it has none
+	room0Obstacles = function(inst: any): { any }?
+		local room = inst.rooms and inst.rooms[inst.at]
+		local obs = room and room.layout and room.layout.obstacles
+		if obs and #obs > 0 then
+			return obs
+		end
+		return nil
+	end
+
+	-- [BossMind] its answer to an ultimate: brace (takes less, then it's open, then it answers),
+	-- leap clear and charge the caster, or answer at once on the caster
+	function D.bossReact(inst: any, boss: any, re: any, now: number)
+		local m = boss.m
+		if not m or hpOf(m) <= 0 or not BossMind then
+			return
+		end
+		local B = BossMind.TUNE.brace
+		boss.reactions = (boss.reactions or 0) + 1
+		boss.lastReaction = re.kind
+		boss.forceTarget = re.who
+		if re.kind == "brace" then
+			m.braceUntil = now + B.time
+			pcall(function()
+				m.model:SetAttribute("Bracing", true)
+			end)
+			fxTo(inst, "story", { who = "", line = boss.name .. " braces against the blow.", tone = "danger" })
+			boss.queue = { "slam" }
+			boss.nextPattern = math.max(boss.nextPattern or 0, now + B.time)
+			task.delay(B.time, function()
+				pcall(function()
+					m.model:SetAttribute("Bracing", nil)
+				end)
+				if not inst.done and hpOf(m) > 0 then
+					m.exposedUntil, m.exposeMult = os.clock() + B.openFor, math.max(m.exposeMult or 1, B.open)
+				end
+			end)
+		elseif re.kind == "evade" then
+			m.braceUntil = now + 0.9
+			local r = m.model.PrimaryPart
+			local who = re.who
+			local wr = if type(who) == "table" and rawget(who, "model") ~= nil then (who.model and who.model.PrimaryPart) else (who.Character and who.Character:FindFirstChild("HumanoidRootPart"))
+			if r and wr then
+				local away = Vector3.new(r.Position.X - wr.Position.X, 0, r.Position.Z - wr.Position.Z)
+				away = if away.Magnitude > 0.1 then away.Unit else Vector3.new(0, 0, 1)
+				pcall(function()
+					m.hum:MoveTo(r.Position + away * 16)
+				end)
+			end
+			fxTo(inst, "story", { who = "", line = boss.name .. " leaps clear of it.", tone = "danger" })
+			boss.queue = { "charge" }
+			boss.nextPattern = math.min(boss.nextPattern or (now + 1), now + 1.2)
+		else
+			fxTo(inst, "story", { who = "", line = boss.name .. " turns on whoever did that.", tone = "danger" })
+			boss.queue = { "chase" }
+			boss.nextPattern = math.min(boss.nextPattern or (now + 1), now + 0.8)
+		end
+	end
+
 	-- the boss's own blows, beyond what its kind does: marked ground, one pattern at a time
 	local function bossPattern(inst: any, now: number)
 		local boss = inst.boss
@@ -1533,8 +1617,58 @@ function Dungeon.install(L: any)
 		if not root or #targets == 0 then
 			return
 		end
-		local target = targets[math.random(1, #targets)]
-		local troot = target.Character and target.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		-- [BossMind] who it goes after: the one it has its reasons for (threat, the healer, the
+		-- one hanging back, the one nearly down, whoever taunted it); a random one without a mind
+		local mind = boss.mind
+		local function rootOfT(t: any): BasePart?
+			-- (an NPC ally is a plain table with a body; a player is a Player)
+			if type(t) == "table" and rawget(t, "model") ~= nil then
+				return t.model.PrimaryPart
+			end
+			return t.Character and t.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		end
+		local target: any = targets[math.random(1, #targets)]
+		local why = nil
+		if mind and BossMind then
+			local fighters = {}
+			local here0 = root.Position
+			for _, p in targets do
+				local pr = rootOfT(p)
+				local ph = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+				if pr and ph then
+					local alone = true
+					for _, q in targets do
+						local qr = q ~= p and rootOfT(q)
+						if qr and (qr.Position - pr.Position).Magnitude < BossMind.TUNE.bunch then
+							alone = false
+						end
+					end
+					table.insert(fighters, { key = p, pos = pr.Position, share = ph.Health / math.max(1, ph.MaxHealth), class = p.Character:GetAttribute("Class"), dist = (pr.Position - here0).Magnitude, alone = alone })
+				end
+			end
+			for _, r in inst.allies or {} do
+				local rr = rootOfT(r)
+				if rr and r.hum.Health > 0 and not r.knocked then
+					table.insert(fighters, { key = r, pos = rr.Position, share = r.hum.Health / math.max(1, r.hum.MaxHealth), class = r.class, dist = (rr.Position - here0).Magnitude, ally = true })
+				end
+			end
+			local pv = Npcs.provoked and Npcs.provoked[m]
+			local provoker = nil
+			if pv and (pv.untilT or 0) > now then
+				provoker = pv.player or pv.responder
+			end
+			-- (an answer to an ultimate goes to whoever cast it)
+			if boss.forceTarget ~= nil then
+				provoker = provoker or boss.forceTarget
+				boss.forceTarget = nil
+			end
+			local f
+			f, why = BossMind.pickTarget(mind, fighters, now, boss.phase, provoker)
+			if f then
+				target = f.key
+			end
+		end
+		local troot = rootOfT(target)
 		if not troot then
 			return
 		end
@@ -1578,11 +1712,41 @@ function Dungeon.install(L: any)
 			if phase >= 4 and inst.raid and rank >= 6 then
 				table.insert(pool, "meteor")
 			end
+			-- (a room with pillars: a blow across the whole room that only cover stops)
+			if phase >= 2 and inst.raid and room0Obstacles(inst) then
+				table.insert(pool, "cover")
+			end
 		end
-		local pick = pool[math.random(1, #pool)]
-		-- (never the same move twice running)
-		if pick == boss.lastMove then
-			pick = pool[(table.find(pool, pick) :: number % #pool) + 1]
+		local pick = nil
+		-- (a combo's next blow comes before anything else)
+		if boss.queue and #boss.queue > 0 then
+			pick = table.remove(boss.queue, 1)
+			if not table.find(pool, pick) then
+				pick = nil
+			end
+		end
+		if pick == nil and mind and BossMind then
+			local bunch = 0
+			for _, p in targets do
+				local pr = rootOfT(p)
+				if p ~= target and pr and (pr.Position - troot.Position).Magnitude < BossMind.TUNE.bunch then
+					bunch += 1
+				end
+			end
+			local follow
+			pick, follow = BossMind.pickMove(mind, pool, {
+				dist = (troot.Position - root.Position).Magnitude, bunch = bunch, phase = phase, rank = rank,
+				enraged = boss.enraged, lastMove = boss.lastMove, cover = room0Obstacles(inst) ~= nil,
+			})
+			boss.queue = follow
+			boss.why = why
+		end
+		if pick == nil then
+			pick = pool[math.random(1, #pool)]
+			-- (never the same move twice running)
+			if pick == boss.lastMove then
+				pick = pool[(table.find(pool, pick) :: number % #pool) + 1]
+			end
 		end
 		-- (a new phase opens with its SIGNATURE: a big blow marked on the floor, by rank)
 		if boss.signature then
@@ -1594,7 +1758,8 @@ function Dungeon.install(L: any)
 		boss.moves[pick] = (boss.moves[pick] or 0) + 1
 		local wait = math.max(0.7, 1.25 - 0.12 * phase)
 		if boss.enraged then
-			wait *= ENRAGE.wait
+			-- (enraged is quicker, never unreadable)
+			wait = math.max(0.65, wait * ENRAGE.wait)
 		end
 		local big = false
 		local function perp(v: Vector3): Vector3
@@ -1608,7 +1773,7 @@ function Dungeon.install(L: any)
 					if inst.done or hpOf(m) <= 0 then
 						return
 					end
-					local r = target.Character and target.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+					local r = rootOfT(target)
 					local spot = if r then Vector3.new(r.Position.X, floorY, r.Position.Z) else there
 					telegraph(inst, "circle", spot, { radius = 10 }, wait, base * 1.2, m)
 				end)
@@ -1641,8 +1806,33 @@ function Dungeon.install(L: any)
 			-- a slam where you stand
 			telegraph(inst, "circle", there, { radius = 12 + phase * 2 }, wait, base * 1.4, m)
 		elseif pick == "charge" then
-			-- a charge down a line
+			-- a charge down a line (into a pillar, if you put one between you: it's stunned, open)
 			telegraph(inst, "line", here, { dir = dir, length = 70, width = 12 }, wait, base * 1.6, m)
+			local obs = room0Obstacles(inst)
+			if obs and BossMind then
+				task.delay(wait, function()
+					if inst.done or hpOf(m) <= 0 then
+						return
+					end
+					local r = rootOfT(target)
+					if r and BossMind.covered(here, Vector3.new(r.Position.X, floorY, r.Position.Z), obs) then
+						boss.crashes = (boss.crashes or 0) + 1
+						m.exposedUntil, m.exposeMult = os.clock() + 3, math.max(m.exposeMult or 1, 1.5)
+						boss.nextPattern = math.max(boss.nextPattern or 0, os.clock() + 3)
+						local mr = m.model.PrimaryPart
+						if mr then
+							fxTo(inst, "bossOpen", { at = { mr.Position.X, mr.Position.Y, mr.Position.Z }, time = 3 })
+						end
+						fxTo(inst, "story", { who = "", line = boss.name .. " crashes into the pillar. Hit it now!", tone = "good" })
+					end
+				end)
+			end
+		elseif pick == "cover" then
+			-- a blast across the whole room: only a pillar between you and it keeps you safe
+			local span = math.max(layout.size.X, layout.size.Y) * 1.2
+			telegraph(inst, "circle", here, { radius = span, cover = room0Obstacles(inst), from = here }, wait * 2, base * 1.8, m)
+			fxTo(inst, "story", { who = "", line = "Get behind a pillar!", tone = "danger" })
+			big = true
 		elseif pick == "sweep" then
 			-- a sweep in front of it
 			telegraph(inst, "cone", here, { dir = dir, radius = 30, angle = 110 }, wait * 0.85, base * 1.2, m)
@@ -1717,6 +1907,10 @@ function Dungeon.install(L: any)
 		end
 		-- (and the next one: quicker in each phase, quicker still at A and S; a mid-boss, slower)
 		local gap = math.max(3.2, 7 - phase * 1.2) + math.random() * 1.5
+		-- (a combo: the next blow follows close behind, still marked first)
+		if boss.queue and #boss.queue > 0 then
+			gap = math.min(gap, wait + 0.9)
+		end
 		if inst.raid and not boss.mid then
 			gap *= ({ 1, 1, 0.97, 0.93, 0.88, 0.82 })[rank]
 		elseif boss.mid then
@@ -3886,8 +4080,12 @@ function Dungeon.install(L: any)
 	end
 
 	-- what a player did to a monster, and what was done to them (for the summary)
-	function D.dealt(player: Player, amount: number, killed: boolean)
+	function D.dealt(player: Player, amount: number, killed: boolean, m: any?)
 		local inst = byPlayer[player]
+		-- (the boss remembers who hurts it: BossMind's threat)
+		if m and m.mind and BossMind then
+			BossMind.noteDealt(m.mind, player, amount, os.clock())
+		end
 		if inst then
 			inst.dealt += amount
 			if killed then
@@ -3895,6 +4093,14 @@ function Dungeon.install(L: any)
 			end
 			-- (and on their own record: the group's results)
 			G.note(inst, player, { dealt = amount, kills = if killed then 1 else 0 })
+		end
+	end
+	-- a move cast in a Gate (server/HunterLive castAbility): the boss sees heals and ultimates
+	function D.noteCast(player: Player, ab: any)
+		local inst = byPlayer[player]
+		local mind = inst and inst.boss and inst.boss.mind
+		if mind and BossMind then
+			BossMind.noteCast(mind, player, ab, os.clock())
 		end
 	end
 	function D.took(player: Player, amount: number)
@@ -4303,6 +4509,18 @@ function Dungeon.install(L: any)
 				if boss.raidBoss then
 					local n = #standing(inst) + 0.5 * alliesUp(inst)
 					m.raidTake = RAID_BOSS.take[math.clamp(math.floor(n), 1, #RAID_BOSS.take)]
+				end
+				-- (a fair warning before the clock runs out)
+				if not boss.mid and not boss.enraged and not boss.warned and inst.raid and boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank] - 15 then
+					boss.warned = true
+					fxTo(inst, "story", { who = "", line = boss.name .. " is getting angry. Bring it down in the next 15 seconds!", tone = "danger" })
+				end
+				-- [BossMind] an ultimate cast at it: it answers (now and then)
+				if boss.mind and BossMind and not inst.game then
+					local re = BossMind.react(boss.mind, now)
+					if re then
+						pcall(D.bossReact, inst, boss, re, now)
+					end
 				end
 				-- ENRAGE: too long a fight, or nearly down
 				if not boss.mid and not boss.enraged and inst.raid and ((boss.startedAt and now - boss.startedAt >= ENRAGE_AFTER[inst.rank]) or ratio <= ENRAGE.at) then

@@ -1095,6 +1095,10 @@ function Npcs.stepMonsters(onHit: (any, string, any) -> ())
 			-- Npcs.CARRIED_AGGRO, Engine/Carry.AGGRO; server/HunterLive/Dungeon's GOING IN TOGETHER)
 			local bs = bd
 			for _, v in Npcs.targetsNear(root.CFrame.Position, bd) do
+				-- (a hostile NPC Hunter goes only after those it was sent against)
+				if m.only and not m.only(v.kind, v.victim) then
+					continue
+				end
 				local d = (v.pos - root.CFrame.Position).Magnitude
 				local s = d
 				if v.kind == "player" then

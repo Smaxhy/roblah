@@ -40,6 +40,18 @@
 	Some carry a CLASS UPGRADE (Hunter/NpcMoveset.ODDS: S-rank up to a Monarch, rarely),
 	with the Ladder's body, its subclass's and upgrades' moves, and a Monarch's moves at the top
 	(the model's UpTier and ClassTitle attributes say so).
+
+	The third pass (the owner: "improve NPCs overall, their skills"): every NPC Hunter fights
+	with its REAL MOVESET (Hunter/NpcHunter over Hunter/NpcMoveset: its class's moves at its
+	rank, from C up its subclass's, its upgrades' and, rarely, a Monarch's), and the move's own
+	numbers drive what it does: a strong move hits harder, a Mage whose move is a beam burns a
+	line through everything between it and its target, a summoner (a Beastcaller, or a set built
+	round constructs) calls a familiar that fights beside it for a while. Its ultimate waits for
+	the right moment (Hunter/NpcHunter.ultNow: a crowd, a boss at half, a friend nearly down, a
+	healer's for someone in trouble). It steps out of any marked ground, a Gate's or the street's
+	(MonsterAI's telegraphs, MonsterAI.zones). A boss remembers what it does (its threat:
+	server/HunterLive/BossMind), so a hard-hitting NPC draws the boss off you, and a Tanker's taunt
+	really holds one.
 ]]
 
 local Allies = {}
@@ -86,16 +98,28 @@ function Allies.install(L: any): any
 	local provoked = L.provoked
 	local D = L.D -- () -> the Dungeon module (or nil)
 
-	local Ladder: any, Sub: any, Moveset: any = nil, nil, nil
+	local Ladder: any, Sub: any, Moveset: any, NpcHunter: any, BossMind: any, MonsterAI: any = nil, nil, nil, nil, nil, nil
 	pcall(function()
 		local hunter = game:GetService("ReplicatedStorage"):WaitForChild("LifeSim"):WaitForChild("Hunter")
 		Ladder = require(hunter:WaitForChild("Ladder"))
 		Sub = require(hunter:WaitForChild("Subclasses"))
 		Moveset = require(hunter:WaitForChild("NpcMoveset"))
+		NpcHunter = require(hunter:WaitForChild("NpcHunter"))
+	end)
+	pcall(function()
+		BossMind = require(script.Parent:WaitForChild("BossMind"))
+		MonsterAI = require(script.Parent:WaitForChild("MonsterAI"))
 	end)
 	-- the moves an ally's class draws at its rank (its own: Hunter/Abilities)
 	local MOVES: { [string]: { [number]: any } } = {}
-	local function movesFor(class: string, rank: number): any
+	local function movesFor(class: string, rank: number, sub: string?): any
+		-- (the real moveset: Hunter/NpcMoveset, its subclass's from C up)
+		if Moveset then
+			local ok, set = pcall(Moveset.pick, class, sub, rank, 0)
+			if ok and type(set) == "table" and next(set) ~= nil then
+				return set
+			end
+		end
 		MOVES[class] = MOVES[class] or {}
 		local hit = MOVES[class][rank]
 		if hit then
@@ -117,10 +141,29 @@ function Allies.install(L: any): any
 	-- (Hunter/NpcMoveset, the one place NPC Hunters' movesets are picked)
 	local function upMovesFor(class: string, rank: number, sub: string?, tier: number): any
 		if not sub or tier <= 0 or not Moveset then
-			return movesFor(class, rank)
+			return movesFor(class, rank, sub)
 		end
 		local ok, set = pcall(Moveset.pick, class, sub, rank, tier)
-		return if ok and set then set else movesFor(class, rank)
+		return if ok and set then set else movesFor(class, rank, sub)
+	end
+	-- a move's weight against a plain quick move (Hunter/NpcHunter.strength), kept in a band so
+	-- one odd move never makes an ally a one-shot machine or a feather
+	local function weight(ab: any, slot: string, norm: number): number
+		if not (NpcHunter and ab) then
+			return 1
+		end
+		local ok, w = pcall(NpcHunter.strength, ab, slot)
+		return if ok then math.clamp(w / norm, 0.8, 1.6) else 1
+	end
+	-- a summoner: a Beastcaller, or a set built round what it calls up
+	local function summonerOf(r: any, moves: any): boolean
+		if r.summoner == nil then
+			local ok, role = pcall(function()
+				return NpcHunter and NpcHunter.roleOf(r.class, r.sub, moves)
+			end)
+			r.summoner = ok and role == "summoner"
+		end
+		return r.summoner
 	end
 	local function rootOf(r: any): BasePart?
 		return r.model and r.model.PrimaryPart
@@ -160,6 +203,13 @@ function Allies.install(L: any): any
 			end
 			if not sub then
 				t = 0
+				-- (no upgrade, but from C up a Hunter has picked a subclass: its moves come too)
+				if NpcHunter then
+					local ok, s2 = pcall(NpcHunter.subFor, classOf(r), math.clamp(r.rank or 1, 1, 6), (r.ally and r.ally.name) or tostring(r))
+					if ok then
+						sub = s2
+					end
+				end
 			end
 			r.upTier, r.sub = t, sub
 			if a then
@@ -227,7 +277,16 @@ function Allies.install(L: any): any
 		if crit then
 			amount *= 1.7
 		end
+		-- (a world boss is the Hunters' to bring down: the Association's squad holds it)
+		if m.worldBoss then
+			amount *= 0.35
+		end
 		pcall(hurt, m, amount, r.hostLife, crit, nil, element)
+		-- (a boss remembers who hurts it: an NPC that hits hard draws it off the players)
+		if m.mind and BossMind then
+			BossMind.noteDealt(m.mind, r, amount, os.clock())
+		end
+		r.dealt = (r.dealt or 0) + amount
 	end
 	local function draw(r: any, ab: any, at: Vector3, to: Vector3, targets: { Vector3 }?, extra: any?)
 		if not ab then
@@ -298,6 +357,13 @@ function Allies.install(L: any): any
 
 	-- ── marked ground: a boss's telegraph this ally is standing in (Dungeon keeps them) ──
 	local function dangerAt(r: any, pos: Vector3): Vector3?
+		-- (the street's: what a monster or a hostile Hunter has marked on the ground)
+		if MonsterAI and MonsterAI.dangerAt then
+			local ok, away = pcall(MonsterAI.dangerAt, pos, r.dungeon)
+			if ok and away then
+				return away
+			end
+		end
 		local Dg = D and D()
 		if not (Dg and Dg.dangerAt and r.dungeon) then
 			return nil
@@ -530,7 +596,32 @@ function Allies.install(L: any): any
 		-- 5. the ultimate: its class's own big move, every so often, when it's worth it
 		if now >= r.ultAt and dist <= math.max(reach, 30) then
 			local crowd = monstersNear(r, tp, 16)
-			if #crowd >= 3 or target.boss or target.elite then
+			local friendLow, downed = 0, 0
+			for _, f in near do
+				if share(f) < Allies.LOW then
+					friendLow += 1
+				end
+			end
+			if downedNear(r, pos) then
+				downed = 1
+			end
+			local worth = #crowd >= 3 or target.boss or target.elite
+			if NpcHunter then
+				local bossShare = if target.boss then target.hum.Health / math.max(1, target.hum.MaxHealth) else 1
+				local phase = target.boss and target.model and target.model:GetAttribute("Enraged") == true and not r.sawEnrage
+				if phase then
+					r.sawEnrage = true
+				end
+				local ok, yes = pcall(NpcHunter.ultNow, {
+					role = NpcHunter.roleOf(class, r.sub, moves), crowd = #crowd, boss = target.boss == true, bossShare = bossShare,
+					phase = phase, elite = target.elite ~= nil, friendLow = friendLow, downed = downed,
+				})
+				-- (a boss already down to its last legs, or the fight going badly: now. A long
+				-- wait with nothing worth it: use it anyway, on a crowd of two)
+				worth = (ok and yes) or (now - r.ultAt > 25 and #crowd >= 2)
+			end
+			if worth then
+				r.ults = (r.ults or 0) + 1
 				r.ultAt = now + Allies.ULT_EVERY
 				local spots = {}
 				if class == "healer" then
@@ -572,14 +663,20 @@ function Allies.install(L: any): any
 				draw(r, moves.T or moves.R, pos, pos, spots)
 			elseif class == "fighter" then
 				for _, m in monstersNear(r, tp, 10) do
-					hit(r, m, b * 1.7, moves.R and moves.R.element)
+					hit(r, m, b * 1.7 * weight(moves.R, "R", 1.15), moves.R and moves.R.element)
 					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
 				end
 				draw(r, moves.R or moves.Q, pos, tp, spots)
 			elseif class == "assassin" then
 				local behind = flat(target.model.PrimaryPart.CFrame.LookVector):Dot(flat(pos - tp)) < -0.3
-				hit(r, target, b * 3 * (if behind then 1.4 else 1), moves.E and moves.E.element)
+				hit(r, target, b * 3 * (if behind then 1.4 else 1) * weight(moves.E, "E", 1.05), moves.E and moves.E.element)
 				draw(r, moves.E or moves.Q, pos, tp, { tp })
+			elseif class == "ranger" and summonerOf(r, moves) then
+				-- (a Beastcaller: its familiar comes and fights beside it for a while)
+				r.familiar = { untilT = now + 8, at = tp, next = now + 0.5, ab = moves.Q or moves.G }
+				r.summons = (r.summons or 0) + 1
+				hit(r, target, b * 1.2, moves.Q and moves.Q.element)
+				draw(r, moves.Q or moves.R, pos, tp, { tp })
 			elseif class == "ranger" then
 				local list = monstersNear(r, pos, cls.reach)
 				table.sort(list, function(a, c)
@@ -591,17 +688,52 @@ function Allies.install(L: any): any
 				end
 				draw(r, moves.R or moves.Q, pos, tp, spots)
 			elseif class == "mage" then
-				for _, m in monstersNear(r, tp, 12) do
-					hit(r, m, b * 2, moves.R and moves.R.element)
-					table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+				-- its strongest blast of Q and R; a beam burns a line through everything between
+				local mv = moves.R or moves.Q
+				if moves.Q and moves.R and weight(moves.Q, "Q", 1) > weight(moves.R, "R", 1.15) then
+					mv = moves.Q
 				end
-				draw(r, moves.R or moves.Q, pos, tp, spots)
+				local w = weight(mv, mv and mv.slot or "R", if mv and mv.slot == "Q" then 1 else 1.15)
+				if mv and mv.kind == "beam" then
+					local dir = flat(tp - pos)
+					local len = math.clamp((mv.range or 40) + 6, 20, 80)
+					for _, m in monstersNear(r, pos, len) do
+						local rel = (m.model.PrimaryPart :: BasePart).Position - pos
+						local along = rel:Dot(dir)
+						local off = (Vector3.new(rel.X, 0, rel.Z) - dir * along).Magnitude
+						if along > -2 and along <= len and off <= math.max(4, (mv.width or 4)) + (m.def.size or 1) then
+							hit(r, m, b * 2.2 * w, mv.element)
+							table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+						end
+					end
+					r.beams = (r.beams or 0) + 1
+				else
+					for _, m in monstersNear(r, tp, math.clamp((mv and mv.radius) or 12, 8, 16)) do
+						hit(r, m, b * 2 * w, mv and mv.element)
+						table.insert(spots, (m.model.PrimaryPart :: BasePart).Position)
+					end
+				end
+				draw(r, mv, pos, tp, spots)
 			else
 				hit(r, target, b * 1.4, "holy")
 				draw(r, moves.R or moves.Q, pos, tp, { tp })
 			end
 			r.cool = now + cls.cd
 			return
+		end
+		-- (its familiar, while it lasts: a bite on what's nearest it every second)
+		local fam = r.familiar
+		if fam and now < fam.untilT and now >= fam.next then
+			fam.next = now + 1
+			local near_ = monstersNear(r, tp, 12)
+			if #near_ > 0 then
+				hit(r, near_[1], b * 0.6, fam.ab and fam.ab.element)
+				fam.bites = (fam.bites or 0) + 1
+				r.familiarBites = (r.familiarBites or 0) + 1
+				pcall(fx, "proc", { kind = "burst", from = v3t(tp + Vector3.new(2, 1, 2)), to = v3t((near_[1].model.PrimaryPart :: BasePart).Position), rank = r.rank, element = fam.ab and fam.ab.element })
+			end
+		elseif fam and now >= fam.untilT then
+			r.familiar = nil
 		end
 		-- 7. its blow
 		if dist <= reach + 1 and now >= r.cool then
