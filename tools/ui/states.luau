@@ -558,8 +558,18 @@ end
 
 local STATES = {
 	{
+		name = "title",
+		note = "The title: the Gate behind six Hunters, BITLEVELING, PLAY.",
+		pack = "BitLeveling",
+		run = function(h)
+			h.startApp()
+			h.wait(2.5)
+			h.assert(h.has("BitLevelingTitle"), "no title screen")
+		end,
+	},
+	{
 		name = "loading",
-		note = "The loading screen at the very start (client/UI/LoadingScreen): one Gate on a night street, BITLEVELING, the bar, a tip.",
+		note = "The loading screen at the very start (client/UI/LoadingScreen; shown here over the title, which it covers whole): one Gate on a night street, BITLEVELING, the bar, a tip.",
 		pack = "BitLeveling",
 		settle = 0,
 		run = function(h)
@@ -577,16 +587,6 @@ local STATES = {
 			if ls then
 				ls.destroy()
 			end
-		end,
-	},
-	{
-		name = "title",
-		note = "The title: the Gate behind six Hunters, BITLEVELING, PLAY.",
-		pack = "BitLeveling",
-		run = function(h)
-			h.startApp()
-			h.wait(2.5)
-			h.assert(h.has("BitLevelingTitle"), "no title screen")
 		end,
 	},
 	{
