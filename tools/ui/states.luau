@@ -399,6 +399,47 @@ end
 -- THE LONG GAME (client/UI/ProgressionPanel.luau): a Fighter some way in (the panel's own demo
 -- record, put on the server's profile so the real handlers answer: server/HunterLive/
 -- Progress.luau), on its own layer, at a tab. With no live server, the panel's own stand-in.
+-- THE FIGHT CINEMA (client/UI/FightCine.luau): a film played on the 3D stage, stopped at a
+-- moment; the stage's parts and its camera go behind the GUI (h.world). The rig keeps the 3D
+-- stage flat for the other states, so the film gets a ctx with the default settings.
+local CINE_PARTY = {
+	{ name = "Han Jae-won", class = "tanker", appearance = { person = { person = "cine:han", class = "tanker", rank = 4 }, age = 31, form = "human" } },
+	{ name = "Seo Ye-rin", class = "healer", appearance = { person = { person = "cine:seo", class = "healer", rank = 3 }, age = 26, form = "human" } },
+	{ name = "Bae Tae-oh", class = "mage", appearance = { person = { person = "cine:bae", class = "mage", rank = 3 }, age = 23, form = "human" } },
+}
+local CINE_BOSS = { id = "orc_warlord", name = "Orc Warlord", title = "Boss of a C-rank Gate", phases = 2, enemy = { id = "gate_c", name = "Orc Warlord", kind = "creature" } }
+local CINE_FOE = { id = "gate_c", name = "Orc Raider", kind = "creature", eye = { 255, 120, 90 } }
+function States.cineOff(h)
+	local FightCine = h.ui("FightCine")
+	if FightCine.current then
+		FightCine.current.skipped = true
+		pcall(h.waitFor, function()
+			return FightCine.current == nil
+		end, 5, "the film never ended")
+	end
+	h.world = nil
+end
+local function cine(h, kind: string, at: number, start: (any, any, any) -> ())
+	States.cineOff(h)
+	h.closeSheets()
+	h.clearPending()
+	local FightCine = h.ui("FightCine")
+	FightCine.offline = true
+	local settings = {}
+	local meta = setmetatable({ settings = settings }, { __index = h.state.meta or {} })
+	local st = setmetatable({ meta = meta }, { __index = h.state })
+	local ctx = setmetatable({ state = st }, { __index = h.ctx })
+	h.vtask.spawn(function()
+		start(FightCine, ctx, h.ctx.cinemaLayer)
+	end)
+	h.waitFor(function()
+		local f = FightCine.current
+		return f ~= nil and f.kind == kind and f.t >= at
+	end, 40, "the " .. kind .. " film never got to " .. at .. " s")
+	local f = FightCine.current
+	h.world = { root = h.realOf[f.folder] or f.folder, camera = f.cam, fov = f.fov or 40, clock = 0.4, ambient = { 104, 108, 132 } }
+end
+
 local function progress(h, tab: string, input: string?, keepHint: boolean?, level: number?, class: string?)
 	States.progressOff(h)
 	-- (the sky's first-look hint shows once a player: progress-hint keeps it, the rest close it)
@@ -824,6 +865,102 @@ local STATES = {
 			hunterLife(h, "hunter_c", "fighter")
 			h.wait(0.5)
 			h.quiet()
+		end,
+	},
+	{
+		name = "cine-boss",
+		note = "A Gate boss walks in (FightCine.bossIntro): the party in the Gate's chamber, the boss's roar, its name card low on the left, SKIP.",
+		pack = "BitLeveling",
+		settle = 0,
+		after = States.cineOff,
+		run = function(h)
+			cine(h, "bossIntro", 3.35, function(FightCine, ctx, layer)
+				FightCine.bossIntro(ctx, layer, CINE_BOSS, { fighters = CINE_PARTY })
+			end)
+		end,
+	},
+	{
+		name = "cine-boss-ready",
+		note = "The boss intro's last shot: over your shoulder at the boss, the party squared up.",
+		pack = "BitLeveling",
+		settle = 0,
+		after = States.cineOff,
+		run = function(h)
+			cine(h, "bossIntro", 5.7, function(FightCine, ctx, layer)
+				FightCine.bossIntro(ctx, layer, CINE_BOSS, { fighters = CINE_PARTY })
+			end)
+		end,
+	},
+	{
+		name = "cine-boss-drop",
+		note = "A boss that drops from above (a spider's nest): the landing, its ring of dust.",
+		pack = "BitLeveling",
+		settle = 0,
+		after = States.cineOff,
+		run = function(h)
+			cine(h, "bossIntro", 2.3, function(FightCine, ctx, layer)
+				FightCine.bossIntro(ctx, layer, { id = "brood_mother", name = "Brood Mother", title = "Boss of a D-rank Gate", phases = 2, enemy = { id = "gate_d", name = "Brood Mother", kind = "creature" } }, { fighters = CINE_PARTY })
+			end)
+		end,
+	},
+	{
+		name = "cine-clash",
+		note = "A card's fight starts (FightCine.clash): you and the foe meet in the middle, time held.",
+		pack = "BitLeveling",
+		settle = 0,
+		after = States.cineOff,
+		run = function(h)
+			cine(h, "clash", 1.52, function(FightCine, ctx, layer)
+				FightCine.clash(ctx, layer, { enemy = CINE_FOE, fight = true })
+			end)
+		end,
+	},
+	{
+		name = "cine-win",
+		note = "A card's fight won (FightCine.outcome): the blow that ends it.",
+		pack = "BitLeveling",
+		settle = 0,
+		after = States.cineOff,
+		run = function(h)
+			cine(h, "win", 1.16, function(FightCine, ctx, layer)
+				FightCine.outcome(ctx, layer, { enemy = CINE_FOE, fight = true, won = true })
+			end)
+		end,
+	},
+	{
+		name = "cine-lost",
+		note = "A card's fight lost: thrown to one knee, YOU LOST.",
+		pack = "BitLeveling",
+		settle = 0,
+		after = States.cineOff,
+		run = function(h)
+			cine(h, "loss", 2.4, function(FightCine, ctx, layer)
+				FightCine.outcome(ctx, layer, { enemy = CINE_FOE, fight = true, won = false })
+			end)
+		end,
+	},
+	{
+		name = "cine-finish",
+		note = "A boss in turns brought down (FightCine.finisher): your finishing blow from above.",
+		pack = "BitLeveling",
+		settle = 0,
+		after = States.cineOff,
+		run = function(h)
+			cine(h, "finisher", 2.8, function(FightCine, ctx, layer)
+				FightCine.finisher(ctx, layer, { boss = CINE_BOSS, fighters = CINE_PARTY, grade = "Grade A" })
+			end)
+		end,
+	},
+	{
+		name = "cine-clear",
+		note = "The boss falls apart in light; the party gathers: GATE CLEARED.",
+		pack = "BitLeveling",
+		settle = 0,
+		after = States.cineOff,
+		run = function(h)
+			cine(h, "finisher", 6.9, function(FightCine, ctx, layer)
+				FightCine.finisher(ctx, layer, { boss = CINE_BOSS, fighters = CINE_PARTY, grade = "Grade A" })
+			end)
 		end,
 	},
 	{
