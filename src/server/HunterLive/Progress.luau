@@ -107,11 +107,13 @@ function Progress.install(L: any): any
 	local function bonusesOf(session: any): (any, { any }, boolean)
 		local c = entry(session)
 		local key = classKeyOf(session)
-		if c.B == nil or c.key ~= key or c.dirty then
+		-- (the class upgrade the rank lets count: server/HunterLive/Upgrades, Hunter/Ladder)
+		local cap = if L.upCap then L.upCap(session) else nil
+		if c.B == nil or c.key ~= key or c.dirty or c.cap ~= cap then
 			-- a class's chart that no longer fits beside the Gate gives its newest stars back first
 			Progression.fit(c.state, key)
-			c.B, c.mods = Progression.bonuses(c.state, key)
-			c.key, c.dirty = key, false
+			c.B, c.mods = Progression.bonuses(c.state, key, cap)
+			c.key, c.dirty, c.cap = key, false, cap
 			c.plain = plainOf(c.B, c.mods)
 		end
 		return c.B, c.mods, c.plain
@@ -523,6 +525,8 @@ function Progress.install(L: any): any
 		end
 	end
 	P.ceilingOf = ceilingOf
+	-- (the class upgrades, server/HunterLive/Upgrades: the record, and a change to it)
+	P.stateOf, P.changed, P.classKeyOf, P.view, P.push = stateOf, changed, classKeyOf, view, push
 
 	-- ── the fight asks ──
 	function P.moveFor(_player: Player, session: any, ab: any, class: string?): any
@@ -616,6 +620,12 @@ function Progress.install(L: any): any
 		end
 	end
 
+	-- (a change to the record from outside: a class upgrade)
+	P.after = function(player: Player, session: any)
+		changed(session)
+		body(player, session, false)
+		badge(player, session)
+	end
 	function P.joined(player: Player, session: any, model: Model)
 		local _, _, plain = bonusesOf(session)
 		if not plain then

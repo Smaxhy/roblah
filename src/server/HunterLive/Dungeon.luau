@@ -3390,6 +3390,13 @@ function Dungeon.install(L: any)
 				inst.chestOdds = math.min(90, twist(inst, "chests", inst.chestOdds))
 			end
 		end
+		-- (a class trial's sealed Gate, Games/BitLeveling/TrialGates: far harder than its rank,
+		-- said on the way in as the run's twist)
+		if story and type(story.trial) == "table" then
+			local tr = story.trial
+			inst.trial = tr
+			inst.twists = { { id = "trial", name = "Sealed Gate", line = tostring(tr.line or "Everything in here is far stronger than its rank."), hp = tonumber(tr.hp) or 1.5, dmg = tonumber(tr.dmg) or 1.3 } }
+		end
 		b.physical = true
 		b.checkpoint = nil
 		-- (the codex's page on the place: opened by walking into one, LoreExtra lx_dg_<place>)
