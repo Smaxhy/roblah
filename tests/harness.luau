@@ -271,6 +271,7 @@ end
 local proxyOf = byInstance()
 local signalsOf = {}
 local propSignals = {}
+local attrSignals = {}
 local vpCamera = byInstance() -- ViewportFrame (real) -> Camera (real)
 local avatarOf = byInstance() -- ViewportFrame (real) -> { framing, appearance, ... }
 local cleared = byInstance() -- instance (real) -> { [property] = true }: a reference set to nothing
@@ -568,6 +569,16 @@ function Methods.SetAttribute(p, k, v)
 	if sig then
 		sig:Fire(k)
 	end
+	local one = attrSignals[p] and attrSignals[p][k]
+	if one then
+		one:Fire()
+	end
+end
+-- (one attribute's signal: the live city's server watches a body's HunterLevel)
+function Methods.GetAttributeChangedSignal(p, k)
+	attrSignals[p] = attrSignals[p] or {}
+	attrSignals[p][k] = attrSignals[p][k] or Signal.new()
+	return attrSignals[p][k]
 end
 function Methods.GetAttribute(p, k)
 	return realOf[p]:GetAttribute(k)
