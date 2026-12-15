@@ -55,7 +55,7 @@ local H = S.handlers
 local def = pack.surnames
 check(type(def) == "table" and #def.tiers >= 3, string.format("the game has family names in %d tiers", #def.tiers))
 local data: any = { rolls = 0 }
-local session = { profile = { Data = data } }
+local session = { openingFinished = true, profile = { Data = data } }
 local state = H.surnames(nil, session).surnames
 
 -- 1. the tiers

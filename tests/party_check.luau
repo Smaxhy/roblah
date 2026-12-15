@@ -886,7 +886,7 @@ local S = {
 	end,
 }
 HunterParty.install(S)
-local session = { profile = { Data = { life = uiLife } } }
+local session = { openingFinished = true, profile = { Data = { life = uiLife } } }
 local calls = {}
 local function call(action: string, payload: any?): any
 	table.insert(calls, { action = action, payload = payload })

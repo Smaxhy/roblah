@@ -1456,7 +1456,7 @@ do
 		alive = true, form = "hunter_s", age = 30, year = 10, flags = {}, traits = all, gear = {},
 		stats = { strength = 260, agility = 260, intelligence = 300, vitality = 300, willpower = 260, charisma = 60, luck = 12 },
 	}
-	local session = { profile = { Data = { life = life } } }
+	local session = { openingFinished = true, profile = { Data = { life = life } } }
 	local S = {
 		Content = pack, sim = sim, Engine = Engine, Config = Config, handlers = {},
 		sessions = { [serverPlayer] = session },
@@ -2683,7 +2683,7 @@ do
 				l.stats.vitality = sim:maxHealthOf(l)
 				return l
 			end
-			local rivalSession: any = { profile = { Data = { life = grown(5002, "hunter_c"), links = { ["7"] = true }, settings = {} } } }
+			local rivalSession: any = { openingFinished = true, profile = { Data = { life = grown(5002, "hunter_c"), links = { ["7"] = true }, settings = {} } } }
 			S.sessions[rival] = rivalSession
 			session.profile.Data.life = grown(5001, "hunter_c")
 			session.profile.Data.links = { ["8"] = true }

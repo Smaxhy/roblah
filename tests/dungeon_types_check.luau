@@ -566,7 +566,7 @@ local players = 0
 local function goIn(life: any): (any, any)
 	players += 1
 	local player = { Name = "Hunter" .. players, UserId = players, Parent = workspace }
-	local session = { profile = { Data = { life = life } } }
+	local session = { openingFinished = true, profile = { Data = { life = life } } }
 	W.sessions[player] = session
 	local ok = D.enter(player, session)
 	local inst = if ok then D.of(player) else nil

@@ -609,10 +609,10 @@ local Live = Loader.require(server.HunterLive)
 local life: any = newLife(77)
 life.form, life.age, life.flags, life.traits, life.gear, life.money = "hunter_s", 30, { class_fighter = true }, {}, {}, 0
 life.stats = { strength = 200, agility = 260, intelligence = 100, vitality = 300, willpower = 100, charisma = 60, luck = 12 }
-local session = { profile = { Data = { life = life } }, player = serverPlayer }
+local session = { openingFinished = true, profile = { Data = { life = life } }, player = serverPlayer }
 local buyerLife: any = newLife(78)
 buyerLife.gear, buyerLife.stash, buyerLife.money = {}, {}, 0
-local buyerSession = { profile = { Data = { life = buyerLife } }, player = buyerPlayer }
+local buyerSession = { openingFinished = true, profile = { Data = { life = buyerLife } }, player = buyerPlayer }
 local pushed = {}
 local S = {
 	Content = pack, sim = sim, Engine = Engine, Config = Config, handlers = {},

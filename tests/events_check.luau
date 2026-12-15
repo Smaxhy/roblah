@@ -321,9 +321,9 @@ local function hunter(seed: number, form: string): any
 	HW.state(l).mode = "normal"
 	return l
 end
-local sessA = { profile = { Data = { life = hunter(4101, "hunter_c") } } }
-local sessB = { profile = { Data = { life = hunter(4102, "hunter_e") } } }
-local sessC = { profile = { Data = { life = hunter(4103, "hunter_d") } } }
+local sessA = { openingFinished = true, profile = { Data = { life = hunter(4101, "hunter_c") } } }
+local sessB = { openingFinished = true, profile = { Data = { life = hunter(4102, "hunter_e") } } }
+local sessC = { openingFinished = true, profile = { Data = { life = hunter(4103, "hunter_d") } } }
 local pushed = {}
 local S = {
 	Content = pack, sim = sim, Engine = Engine, Config = Config, handlers = {},

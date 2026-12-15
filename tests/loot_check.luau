@@ -108,7 +108,7 @@ do
 	local life = hunter(7, "mage")
 	local pushed = {}
 	local target = { UserId = 77, Name = "Tester" }
-	local session = { profile = { Data = { life = life, links = {} } } }
+	local session = { openingFinished = true, profile = { Data = { life = life, links = {} } } }
 	local S = {
 		sim = sim, Content = pack, handlers = handlers, Engine = Engine,
 		Config = { admin = { studio = true } }, sessions = { [target] = session },
