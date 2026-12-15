@@ -88,7 +88,6 @@ raidmode_check  chapters_check  progression_check  party_check  plugin_check  lo
 kit_runtime_check  arcs_check  people_new_check  fates_check  variety_check
 birthplace_check  creator_spins_check  family_names_check  houses_check  surnames_check
 health_check  sprint_check  cutscene_check  player_look_check  opening_check
-health_check  sprint_check  cutscene_check  player_look_check
 npc_ai_check  guild_war_check  coop_check
 ```
 
