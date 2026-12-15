@@ -746,6 +746,18 @@ meta.__index = function(p, key)
 	if key == "TextFits" then
 		return true
 	end
+	-- (a Sound offline: loaded at once, a few seconds long; the engine works these out itself)
+	if cls == "Sound" then
+		if key == "IsLoaded" then
+			return true
+		elseif key == "TimeLength" then
+			return 3
+		elseif key == "Loaded" then
+			signalsOf[p] = signalsOf[p] or {}
+			signalsOf[p][key] = signalsOf[p][key] or Signal.new()
+			return signalsOf[p][key]
+		end
+	end
 	-- (@lune/roblox keeps a part's Position apart from its CFrame; the engine works one out of the
 	-- other: here a part's Position is always its CFrame's)
 	if key == "Position" and real:IsA("BasePart") then

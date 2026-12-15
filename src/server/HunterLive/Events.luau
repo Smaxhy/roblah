@@ -1286,7 +1286,7 @@ function Events.install(L: any): any
 				local mid = (a + b) / 2 + Vector3.new(0, 3, 0)
 				local along = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
 				local yaw = math.atan2(along.X, along.Z)
-				wpart(w, g, { Name = "Tape", WorldRole = "tape_barrier", Size = Vector3.new(0.08, 0.5, along.Magnitude), CFrame = CFrame.new(mid) * CFrame.Angles(0, yaw, 0), Color = Color3.fromRGB(246, 204, 40), Material = Enum.Material.SmoothPlastic })
+				wpart(w, g, { Name = "Tape", WorldRole = "tape_barrier", Size = Vector3.new(0.15, 0.5, along.Magnitude), CFrame = CFrame.new(mid) * CFrame.Angles(0, yaw, 0), Color = Color3.fromRGB(246, 204, 40), Material = Enum.Material.SmoothPlastic })
 			end
 		end
 		table.insert(E.wrecks, w)

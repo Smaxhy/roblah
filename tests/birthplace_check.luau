@@ -161,7 +161,8 @@ local function driver()
 		wait(0.2)
 		return raw(action, payload) or {}
 	end
-	p("hello")
+	-- (once the opening is over or skipped, as client/App says it)
+	p("hello", { openingFinished = true })
 	local wrong, firstBad, n = {}, {}, 0
 	for ci, c in countries do
 		-- (each country's last city, so the first one isn't the only one ever tried)

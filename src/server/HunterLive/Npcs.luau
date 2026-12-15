@@ -731,7 +731,8 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 	end
 	local model = spawnRig(l, at, if kind == "hunter" then "Hunter" elseif kind == "police" then "Police Officer" else "Association Staff", kind ~= "hunter", item)
 	local root = model.PrimaryPart :: BasePart
-	root.CFrame = CFrame.lookAt(root.Position, Vector3.new(face.X, root.Position.Y, face.Z))
+	local here = root.CFrame.Position
+	root.CFrame = CFrame.lookAt(here, Vector3.new(face.X, here.Y, face.Z))
 	local hum = model:FindFirstChildOfClass("Humanoid") :: Humanoid
 	hum.WalkSpeed = if kind == "hunter" then 20 else 12
 	hum.MaxHealth = if kind == "hunter" then 600 else 100
@@ -740,6 +741,78 @@ function Npcs.responder(kind: string, at: Vector3, face: Vector3, look: any?): a
 	local r = { kind = kind, model = model, hum = hum, target = nil, cool = 0, sig = sig }
 	table.insert(Npcs.responders, r)
 	return r
+end
+
+-- where a responder stands round a Gate at `base`: `spotAt(radius, k)` gives the open spot for the
+-- k-th of n round it (server/HunterLive's ring, by Map.standSpot); tried a little further round,
+-- nearer and further out until it is SPACING clear of everyone in `taken` and not in the portal
+-- (standSpot's last resort is the Gate's own centre)
+Npcs.SPACING = 4.5
+function Npcs.spreadSpot(base: Vector3, radius: number, n: number, k: number, taken: { Vector3 }, spotAt: (number, number) -> Vector3): Vector3
+	local first = nil
+	for _, shift in { 0, 0.5, 0.25, 0.75, 0.125, 0.375, 0.625, 0.875 } do
+		for _, f in { 1, 0.8, 1.2, 0.6 } do
+			local at = spotAt(radius * f, k + shift)
+			if Vector3.new(at.X - base.X, 0, at.Z - base.Z).Magnitude >= math.min(10, radius * 0.5) then
+				first = first or at
+				local clear = true
+				for _, q in taken do
+					if Vector3.new(q.X - at.X, 0, q.Z - at.Z).Magnitude < Npcs.SPACING then
+						clear = false
+						break
+					end
+				end
+				if clear then
+					return at
+				end
+			end
+		end
+	end
+	-- (nowhere open and clear: out along its own angle, beside the others rather than on them)
+	local a = (k / n) * math.pi * 2 + #taken * 0.4
+	return first or (base + Vector3.new(math.cos(a) * radius, 0.7, math.sin(a) * radius))
+end
+
+-- a police officer or one of the Association's staff at a Gate: set down on the street where the
+-- scene puts them (their feet on the ground, not floating or sunk), facing `face`, and held there
+-- (the root anchored: nobody shoves them into a pile, they never slide, tip over or jitter; the
+-- idle still plays). `groundY` is the street's height when there is nothing to look down at.
+Npcs.STAND = 3 -- a rig's root stands this far above its feet
+function Npcs.plant(r: any, face: Vector3?, groundY: number?): boolean
+	local model = r and r.model
+	local root = model and model.PrimaryPart
+	if not root then
+		return false
+	end
+	local at = root.CFrame.Position
+	local y = groundY
+	pcall(function()
+		local params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		local skip = { folder }
+		for _, p in Players:GetPlayers() do
+			if p.Character then
+				table.insert(skip, p.Character)
+			end
+		end
+		params.FilterDescendantsInstances = skip
+		local from = Vector3.new(at.X, math.max(at.Y, groundY or at.Y) + 4, at.Z)
+		local hit = workspace:Raycast(from, Vector3.new(0, -24, 0), params)
+		if hit then
+			y = hit.Position.Y
+		end
+	end)
+	local pos = Vector3.new(at.X, (y or (at.Y - Npcs.STAND)) + Npcs.STAND, at.Z)
+	local look = face and Vector3.new(face.X, pos.Y, face.Z)
+	local cf = if look and (look - pos).Magnitude > 0.1 then CFrame.lookAt(pos, look) else CFrame.new(pos) * (root.CFrame - root.CFrame.Position)
+	root.Anchored = false
+	root.CFrame = cf
+	root.Anchored = true
+	pcall(function()
+		root.AssemblyLinearVelocity = Vector3.zero
+	end)
+	r.planted = true
+	return true
 end
 
 function Npcs.removeResponder(r: any)

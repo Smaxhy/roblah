@@ -612,8 +612,11 @@ local STATES = {
 			end, 5, "the opening didn't start")
 			-- (the letters land by 49.5 s and the shimmer across them is over by 50.3, on the
 			-- opening's clock; it starts at its START, the first shots cut)
-			h.wait(50.8 - (tonumber(Opening.START) or 0))
-			h.assert(h.has("OpeningCutsceneGui"), "the opening ended early")
+			-- (the owner's cut can be shorter: the picture is its last moment either way)
+			local stop = h.now() + 50.8 - (tonumber(Opening.START) or 0)
+			while h.now() < stop and h.has("OpeningCutsceneGui") do
+				h.wait(0.5)
+			end
 		end,
 		after = function(h)
 			pcall(h.waitFor, function()
@@ -631,11 +634,13 @@ local STATES = {
 	},
 	{
 		name = "menu",
-		note = "PLAY opens the main menu.",
+		note = "PLAY (or BEGIN) opens the main menu; the owner's title can open straight onto it.",
 		pack = "BitLeveling",
 		run = function(h)
-			h.assert(h.press("Play"), "no PLAY")
-			h.wait(1.2)
+			if not h.has("Menu") then
+				h.assert(h.press("Play"), "no PLAY")
+				h.wait(1.2)
+			end
 			h.assert(h.has("Menu"), "no menu")
 		end,
 	},
@@ -655,7 +660,8 @@ local STATES = {
 			if States.pack == "BitLeveling" then
 				h.assert(h.pressText("NEW LIFE"), "no NEW LIFE on the menu")
 				h.wait(0.5)
-				h.assert(h.pressText("BEGIN"), "no BEGIN on the new life page")
+				-- (the owner's menu: CREATE MY CHARACTER on the new life page; BEGIN before it)
+				h.assert(h.pressText("CREATE MY CHARACTER") or h.pressText("BEGIN"), "no CREATE MY CHARACTER on the new life page")
 			else
 				local modes = h.state.info.modes or {}
 				h.actions.showQuickStart(modes[1] and modes[1].id)
@@ -740,11 +746,14 @@ local STATES = {
 			h.press("City_seoul_gangnam")
 			h.wait(0.3)
 			local born = h.find("BeBorn")
-			h.assert(born ~= nil and h.realOf[born]:GetAttribute("Locked") == true, "BE BORN isn't locked before the spins")
-			h.assert(h.findText("Spin your family name") ~= nil, "BE BORN doesn't say to spin the family name")
+			-- (the owner's creator: BE BORN reads "1 / Family" with "Pick a surname" under it, and
+			-- a press opens the FAMILY step; it used to be locked with "Spin your family name")
+			h.assert(born ~= nil, "no BE BORN")
+			h.assert(h.findText("Pick a surname") ~= nil or h.findText("Spin your family name") ~= nil, "BE BORN doesn't say to get the family name first")
 			h.press("BeBorn")
 			h.wait(0.6)
-			h.assert(h.has("FamilySlot"), "a locked BE BORN didn't open the FAMILY step")
+			-- (the owner's creator asks for the subclass before anything else is missing)
+			h.assert(h.has("FamilySlot") or h.has("Subclass_Vanguard"), "BE BORN didn't open the step that's missing (FAMILY, or the subclass)")
 			h.quiet()
 		end,
 	},
@@ -753,6 +762,10 @@ local STATES = {
 		note = "The creator's FAMILY step (BitLeveling): the slot spins through Korea's names and lands on one, in its tier's colour.",
 		pack = "BitLeveling",
 		run = function(h)
+			if not h.has("FamilySpin") then
+				h.press("Tab_family")
+				h.wait(0.4)
+			end
 			h.assert(h.press("FamilySpin"), "no family SPIN")
 			h.wait(3.2)
 			h.assert(h.has("FamilyResult"), "the family spin didn't land")
@@ -767,7 +780,7 @@ local STATES = {
 			h.assert(h.press("Tab_talent"), "no TALENT step")
 			h.wait(0.4)
 			h.assert(h.has("TalentSlot") and h.has("TalentSpin"), "the TALENT step has no slot or SPIN button")
-			h.assert(h.findText("Spin your talent") ~= nil, "BE BORN doesn't say to spin the talent")
+			h.assert(h.findText("Roll your talent") ~= nil or h.findText("Spin your talent") ~= nil, "BE BORN doesn't say to spin the talent")
 			h.quiet()
 		end,
 	},
@@ -796,6 +809,14 @@ local STATES = {
 			-- (BitLeveling: both spins come first; a run that skipped their states does them here)
 			States.spins(h)
 			h.assert(h.press("BeBorn"), "no BE BORN")
+			-- (the owner's creator asks for a subclass first: BE BORN opens the class step with
+			-- the three paths under the class; pick one and press it again)
+			h.wait(0.5)
+			if not h.has("BirthReveal") and not h.has("Cutscene") and h.has("Subclass_Vanguard") then
+				h.press("Subclass_Vanguard")
+				h.wait(0.3)
+				h.assert(h.press("BeBorn"), "no BE BORN after the subclass")
+			end
 			for _ = 1, 12 do
 				if not h.has("Cutscene") then
 					break
