@@ -461,7 +461,9 @@ function World3D:tint(color: Color3, seconds: number?)
 		if conn then
 			conn:Disconnect()
 		end
-		fx.TintColor = Color3.new(1, 1, 1)
+		pcall(function()
+			fx.TintColor = Color3.new(1, 1, 1)
+		end)
 	end
 	conn = RunService.Heartbeat:Connect(function(dt)
 		if finished then
@@ -469,8 +471,11 @@ function World3D:tint(color: Color3, seconds: number?)
 		end
 		t += dt
 		local k = math.clamp(t / dur, 0, 1)
-		fx.TintColor = color:Lerp(Color3.new(1, 1, 1), k)
-		if k >= 1 then
+		-- (a scene skipped mid-tint has closed its stage: the effect is gone)
+		local ok = pcall(function()
+			fx.TintColor = color:Lerp(Color3.new(1, 1, 1), k)
+		end)
+		if k >= 1 or not ok then
 			finish()
 		end
 	end)
