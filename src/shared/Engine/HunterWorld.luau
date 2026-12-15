@@ -1471,7 +1471,16 @@ function HW.awakening(sim: any, life: any, cfg: any)
 	-- main stat past what the rank asks), and even then rarely. The Leveler is called in readily
 	-- and climbs to S. One re-assessment card at a time; never past the country's cap.
 	local ra = aw.reassess
-	if prank >= 1 and prank < 6 and ra and not life.pending and not life.flags.hw_reassess_waiting and life.age <= (ra.maxAge or 55) then
+	if prank >= 1 and prank < 6 and ra then
+		-- (one roll a year, where the old chance of a second awakening rolled: a seeded life's
+		-- later rolls, its Gates and its world, stay what they were)
+		local roll: number? = nil
+		if not life.flags.reawakened and life.age <= (aw.reawakenMaxAge or 45) then
+			roll = Rng.next(life)
+		end
+		if life.pending or life.flags.hw_reassess_waiting or life.age > (ra.maxAge or 55) then
+			return
+		end
 		local lv = life.flags.leveler == true
 		local rule = if lv and ra.leveler then ra.leveler else ra
 		local counts = gw.counts or {}
@@ -1482,7 +1491,7 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		end
 		local earned = raids >= ((rule.raids or ra.raids)[prank] or math.huge) and main >= ((rule.stat or ra.stat)[prank] or math.huge)
 		local cap = HW.rankCap(sim, life, cfg)
-		if earned and prank < cap and Rng.chance(life, rule.chance or ra.chance or 0) then
+		if earned and prank < cap and (roll or Rng.next(life)) < (rule.chance or ra.chance or 0) then
 			local up = math.min(cap, prank + (if not lv and Rng.chance(life, 0.2) then 2 else 1))
 			local id = (ra.card or "aw_reassess_") .. HW.rankLetter(up)
 			if up > prank and sim.eventsById[id] then

@@ -858,8 +858,9 @@ local function answer(life: any, t: any, bold: number)
 				pick = i
 			end
 		end
-		-- (an awakened Hunter registers: the licence is the Journal's whole middle)
-		if string.sub(ev.id, 1, 3) == "aw_" then
+		-- (an awakened Hunter registers: the licence is the Journal's whole middle; since Rank Day,
+		-- the licence comes on Licence Day at 16)
+		if string.sub(ev.id, 1, 3) == "aw_" or ev.id == "rd_licence" then
 			pick = open[1]
 		end
 		-- (a careful player goes in rested)
@@ -904,6 +905,11 @@ for _, route in ROUTES do
 				answer(life, t, BOLD)
 				if not life.alive then
 					break
+				end
+				-- (Rank Day at 12 measured them already: this route's Hunter is of its own rank)
+				if route.rank and not forced and life.flags.rank_day and life.form ~= "human" and not life.pending then
+					forced = true
+					life.form = "hunter_" .. string.lower(LETTER[route.rank])
 				end
 				-- a Hunter of this rank: they awaken at 16 the way the world awakens anyone (the
 				-- card, the class's leaning; they register)

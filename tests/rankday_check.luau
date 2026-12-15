@@ -175,7 +175,8 @@ do
 	check(lev >= 5 and lev <= 60, string.format("the Leveler is about 1 in 250 (%d in %d)", lev, N))
 	check(aw.rankDay.leveler <= 1 / 250 + 1e-9, "and never likelier than 1 in 250")
 	local card = sim.eventsById.aw_rankday_E
-	check(card ~= nil and string.find(card.text, "S 0.5%", 1, true) ~= nil and string.find(card.text, "250", 1, true) ~= nil, "the odds are on the card (every rank, and the Leveler's)")
+	local hint = card and card.choices[1].hint or ""
+	check(card ~= nil and string.find(hint, "S 0.5%", 1, true) ~= nil and string.find(hint, "250", 1, true) ~= nil, "the odds are on the card (every rank, and the Leveler's)")
 	-- Korea: no S before canon's 10th S-rank; after it, the 11th
 	local earlyS = 0
 	for i = 1, 3000 do

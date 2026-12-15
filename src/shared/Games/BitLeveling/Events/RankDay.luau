@@ -29,15 +29,15 @@ local FORMS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hun
 
 local ODDS = "Rank Day odds: E 50%, D 26%, C 13.5%, B 7%, A 3%, S 0.5%. One child in 250, the orb can't read at all."
 
-local OPENING = "You're twelve, and today is Rank Day. Every child your age in {gCity} goes to the Association's exam centre. The line is long and the hall smells of floor polish. In the middle stands the orb: a ball of glass as big as a car tyre, cold and dark. 'Hand flat on top,' says the tester. You put your hand on it."
+local OPENING = "Rank Day. Every twelve-year-old in {gCity} lines up at the Association's exam centre. You put your hand on the orb, a ball of glass as big as a car tyre."
 
 local REVEAL = {
-	E = "A faint glow, low in the glass. It flickers and settles. 'E-rank,' says the tester, kindly. {gClass}. Most of the hall got the same. Most Hunters ever have.",
-	D = "Light climbs a little way up the glass and holds. 'D-rank. A {gClass}.' The tester stamps your card. A few kids behind you clap.",
-	C = "The orb glows a steady blue, halfway up. The tester looks up for the first time today. 'C-rank. {gClass}. That's a good number.' Somebody in the line whistles.",
-	B = "Light floods the glass, bright enough to make you squint. The tester calls a supervisor over. 'B-rank. A {gClass}.' Phones come out all along the line.",
-	A = "The orb blazes white and the whole hall goes quiet. The supervisor checks the reading three times. 'A-rank. {gClass}.' There are only a few hundred A-ranks in the country. Your parent is holding on to the railing.",
-	S = "The orb blazes, goes white, then cracks with a sound like ice on a lake. The supervisor runs. A second orb comes from the back room. It reads the same: S-rank, {gClass}. Nobody moves. Then every phone in the hall rings at once.",
+	E = "A faint glow, low in the glass. 'E-rank,' says the tester, kindly. {gClass}. Most of the hall got the same. Most Hunters ever have.",
+	D = "Light climbs a little way up the glass and holds. 'D-rank. A {gClass}.' A few kids behind you clap.",
+	C = "The orb glows a steady blue, halfway up. The tester looks up for the first time today. 'C-rank. {gClass}. A good number.'",
+	B = "Light floods the glass. A supervisor hurries over. 'B-rank. A {gClass}.' Phones come out all down the line.",
+	A = "The orb blazes white and the hall goes quiet. The supervisor checks it three times. 'A-rank. {gClass}.' Your parent grips the railing.",
+	S = "The orb blazes white, then cracks like ice. A second orb reads the same: S-rank, {gClass}. Nobody moves. Then every phone in the hall rings.",
 }
 
 local FLAVOUR = {
@@ -57,7 +57,7 @@ for i, L in RANKS do
 		setFlags = { "awakened", "unregistered" },
 		clearFlags = { "hw_on_aw_rankday_" .. L },
 		codex = { "lore_rank_day", "lore_ranks", "lore_classes" },
-		log = "Your rank card says {gRank}, {gClass}. It's yours for life, unless you earn a re-assessment one day.",
+		log = "Your rank card says {gRank}, {gClass}, archetype {gArch}. It's yours for life, unless you earn a re-assessment.",
 	}
 	local extra = table.clone(FLAVOUR[L].result)
 	extra.form = FORMS[i]
@@ -71,7 +71,7 @@ for i, L in RANKS do
 	table.insert(cards, {
 		id = "aw_rankday_" .. L,
 		title = "Rank Day: {gRank}",
-		text = OPENING .. " " .. REVEAL[L] .. " It also showed your mana's shape: {gBuild}, archetype {gArch}. " .. ODDS,
+		text = OPENING .. " " .. REVEAL[L],
 		weight = 0,
 		art = "hunter_plaza",
 		when = { flags = { "hw_on_aw_rankday_" .. L } },
@@ -79,7 +79,8 @@ for i, L in RANKS do
 		choices = {
 			{
 				label = if L == "S" then "Wave at the cameras" else "Take your rank card home",
-				hint = "Your rank is on file now. The Hunter licence can wait until you're older (DO: Get your licence).",
+				-- (the odds, shown: the user's "odds shown")
+				hint = ODDS .. " A licence can wait until you're older.",
 				result = main,
 			},
 			{ label = FLAVOUR[L].label, result = extra },
@@ -91,7 +92,7 @@ end
 table.insert(cards, {
 	id = "aw_leveler",
 	title = "Rank Day: The Orb Can't Read You",
-	text = OPENING .. " The orb lights at once: E. Then the light keeps climbing. D. C. B. A. Past the top of the glass, past S, and still climbing, until the numbers on the screen turn to question marks and the orb rings like a bell. The supervisor pulls the plug. A second orb does the same. In the end they write E on your card, because E was the last number the machine could hold, and a note under it: UNBOUNDED. RE-TEST EVERY YEAR. The rulebook has one page on it. It happens to about one child in 250. They call it a Leveler: a Hunter who keeps on growing, past every ceiling. No voice in your head. No messages. Just you, and an orb that couldn't find the top of you.",
+	text = "Rank Day, at the exam centre in {gCity}. The orb lights: E. Then it keeps climbing, past A, past S, until the screen shows only question marks and the orb rings like a bell. They write E on your card, the last number it could hold, and under it: UNBOUNDED. A Leveler. No voice, no messages, just you.",
 	weight = 0,
 	art = "hunter_plaza",
 	rare = true,
@@ -100,7 +101,7 @@ table.insert(cards, {
 	choices = {
 		{
 			label = "Keep it quiet",
-			hint = "A Leveler is re-tested every year and climbs all the way to S. As a Hunter, your level has no ceiling.",
+			hint = "One child in 250. Re-tested as you grow, all the way to S; as a Hunter, no level ceiling.",
 			result = { form = "hunter_e", setFlags = { "awakened", "unregistered", "leveler_quiet" }, clearFlags = { "hw_on_aw_leveler" }, willpower = 2, codex = { "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "Your card says E. The note under it says UNBOUNDED. You fold the note very small and keep it in your shoe." },
 		},
 		{
@@ -116,7 +117,7 @@ local LATER = { { event = "rd_s_school", inYears = 1 }, { event = "rd_s_recognis
 table.insert(cards, {
 	id = "rd_s_news",
 	title = "{gHeadline}",
-	text = "By evening it's on every channel: {gHeadline}, a twelve-year-old from {gCity}. Reporters wait outside your door. Your school's phone won't stop ringing. Thick envelopes come by courier from the biggest guilds in the country, offering to pay for everything until you're old enough to sign. Your family sits at the kitchen table, reading them, very quietly.",
+	text = "By evening it's on every channel: {gHeadline}, a twelve-year-old from {gCity}. Reporters wait outside your door. Envelopes come from the biggest guilds in the country, offering to pay for everything until you're grown. Your family sits at the kitchen table, reading them quietly.",
 	weight = 0,
 	art = "hunter_street",
 	when = { flags = { "awakened" }, form = "hunter_s" },
