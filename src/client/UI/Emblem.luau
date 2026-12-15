@@ -1355,6 +1355,47 @@ function Emblem.make(id: string, size: number, color: Color3?, ink: Color3?): Fr
 	else
 		line = mix(accent, BONE, INK_MIX)
 	end
+	-- (the Hunter look: an icon big enough to read sits on a holographic badge, a navy diamond
+	-- with a glowing edge in its own colour, the icon a little smaller inside it)
+	if Theme.flags.system and size >= 22 then
+		local inner = math.floor(size * 0.68 + 0.5)
+		local icon = render(def, inner, inksOf(accent, line), "Icon")
+		local holder = new("Frame", { Name = "Emblem", BackgroundTransparency = 1, Size = UDim2.fromOffset(size, size) })
+		local tint = Color3.fromRGB(accent[1], accent[2], accent[3])
+		local plate = new("Frame", {
+			Name = "Badge",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.7, 0.7),
+			Rotation = 45,
+			BackgroundColor3 = Theme.colors.panelLo,
+			BackgroundTransparency = 0.1,
+			BorderSizePixel = 0,
+			Parent = holder,
+		}, {
+			new("UICorner", { CornerRadius = UDim.new(0, 2) }),
+			new("UIStroke", { Color = tint, Thickness = 1.2, Transparency = 0.25 }),
+			new("UIGradient", { Rotation = 45, Color = ColorSequence.new(tint:Lerp(Color3.new(1, 1, 1), 0.1), Color3.new(1, 1, 1)), Transparency = NumberSequence.new(0.55, 0) }),
+		})
+		-- (a faint outer ring of the same light)
+		new("Frame", {
+			Name = "Halo",
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.new(1, 4, 1, 4),
+			BackgroundTransparency = 1,
+			Parent = plate,
+		}, {
+			new("UICorner", { CornerRadius = UDim.new(0, 3) }),
+			new("UIStroke", { Color = tint, Thickness = 1, Transparency = 0.78 }),
+		})
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.5)
+		icon.ZIndex = plate.ZIndex + 1
+		icon.Parent = holder
+		holder:SetAttribute("EmblemId", id)
+		return holder
+	end
 	local frame = render(def, size, inksOf(accent, line), "Emblem")
 	frame:SetAttribute("EmblemId", id)
 	return frame

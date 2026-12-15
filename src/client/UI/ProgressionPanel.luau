@@ -67,7 +67,7 @@ local GATE_COLOR = Color3.fromRGB(84, 170, 255)
 local ROMAN = { "I", "II", "III", "IV", "V" }
 local SLOT_ORDER = { Q = 1, E = 2, R = 3, T = 4, G = 5 }
 local KIND_WORD = { small = "STAR", notable = "NOTABLE STAR", keystone = "KEYSTONE" }
-local BASE = 24 -- pixels for one unit of the sky, at zoom 1
+local BASE = 32 -- pixels for one unit of the sky, at zoom 1
 
 local modules: any = nil
 local function mods(): any
@@ -251,11 +251,11 @@ function ProgressionPanel.showHint(parent: Instance, z: number, input: string, n
 	Kit.stroke(box, GOLD, 2, 0.1)
 	Kit.padding(box, 16, 16, 16, 16)
 	Kit.list(box, 8)
-	Kit.label(box, { Name = "HintHead", Text = "HOW THE SKY WORKS", FontFace = F.display, TextSize = 16, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = z + 1 })
+	Kit.label(box, { Name = "HintHead", Text = "HOW TO LEVEL UP", FontFace = F.display, TextSize = 16, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 20), LayoutOrder = 1, ZIndex = z + 1 })
 	local lines = {
-		"1. Gold rings are stars you can chart now. Each one makes you a little stronger.",
-		"2. " .. tapWord .. " a star to read it, then again to chart it. It costs points: one each Hunter Level.",
-		"3. Not sure? NEXT STEP shows the best pick.",
+		"1. Beat monsters and collect crystals for XP. Level up to earn skill points.",
+   "2. "..tapWord.." a gold ring to see its bonus. Choose Unlock to spend your points.",
+   "3. Move slots open at levels 3, 5, 8 and 12. Some moves also need a rank or skill.",
 	}
 	for i, t in lines do
 		Kit.label(box, { Name = "HintLine" .. i, Text = t, FontFace = F.uiMedium, TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 1 + i, ZIndex = z + 1 })
@@ -356,7 +356,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 	local tabBtns: { [string]: any } = {}
 	local body = make("Frame", { Name = "Body", BackgroundTransparency = 1, Position = UDim2.fromOffset(M, tabsY + (if narrow then 40 else 44)), Size = UDim2.new(1, -M * 2, 1, -(tabsY + (if narrow then 40 else 44)) - M), ZIndex = Z + 2 }, frame)
 	local setTab: (string) -> ()
-	for i, t in { { "sky", "THE SKY" }, { "mastery", "MASTERY" }, { "titles", "TITLES" }, { "bounties", "BOUNTIES" } } do
+	for i, t in { { "sky", "SKILLS" }, { "mastery", "MASTERY" }, { "titles", "TITLES" }, { "bounties", "BOUNTIES" } } do
 		local b = make("TextButton", { Name = "Tab_" .. t[1], LayoutOrder = i, Size = UDim2.new(1 / 4, -4, 1, 0), BackgroundColor3 = C.panelHi, AutoButtonColor = true, Text = t[2], TextColor3 = C.sub, FontFace = F.display, TextSize = if narrow then 13 else 15, ZIndex = Z + 3 }, tabs)
 		Kit.corner(b, 6)
 		local st = Kit.stroke(b, C.stroke, 1.2, 0.2)
@@ -382,13 +382,13 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			xpText.Text = string.format("%s / %s XP  ·  LEVEL %d NEXT", fmt(view.into or 0), fmt(need), lv + 1)
 		else
 			fill.Size = UDim2.fromScale(1, 1)
-			xpText.Text = "THE LAST RENEWAL STAMP · LEVEL " .. tostring(view.max or P.MAX_LEVEL)
+			xpText.Text =  "MAX LEVEL " .. tostring(view.max or P.MAX_LEVEL)
 		end
 		local avail = view.available or 0
 		pointsLabel.Text = string.format("<b>%d</b> %s", avail, if narrow then (if avail == 1 then "POINT" else "POINTS") elseif avail == 1 then "POINT TO CHART" else "POINTS TO CHART")
 		shardsLabel.Text = string.format("<b>%s</b> %s", fmt(view.shards or (view.state and view.state.shards) or 0), if narrow then "SHARDS" else "MANA SHARDS")
 		local t = view.state and view.state.title and P.titleById[view.state.title]
-		titleLabel.Text = if t then (if narrow then "" else "TITLE: ") .. "<b>" .. string.upper(t.name) .. "</b>" else "NO TITLE"
+		titleLabel.Text = if t then (if narrow then "" else "TITLE: ") .. "<b>" .. string.upper(t.name) .. "</b>" else "E 3  •  R 5  •  T 8  •  G 12"
 		local earned = 0
 		for _ in (view.state and view.state.titles) or {} do
 			earned += 1
@@ -735,12 +735,13 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		Kit.stroke(nextBox, GOLD, 1.5, 0.2)
 		Kit.padding(nextBox, 10, 12, 10, 12)
 		Kit.list(nextBox, 4)
-		Kit.label(nextBox, { Name = "NextHead", Text = "NEXT STEP", FontFace = F.display, TextSize = 12, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 5 })
+		Kit.label(nextBox, { Name = "NextHead", Text = "SUGGESTED SKILL", FontFace = F.display, TextSize = 12, TextColor3 = GOLD, Size = UDim2.new(1, 0, 0, 14), LayoutOrder = 1, ZIndex = Z + 5 })
 		card.nextLine = Kit.label(nextBox, { Name = "NextLine", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 14, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 2, ZIndex = Z + 5 })
 		card.nextGo = make("TextButton", { Name = "ShowNext", LayoutOrder = 3, Size = UDim2.new(1, 0, 0, 36), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "SHOW ME", TextColor3 = C.ink, FontFace = F.display, TextSize = 14, ZIndex = Z + 5 }, nextBox)
 		Kit.corner(card.nextGo, 6)
 		card.nextGo.Activated:Connect(function()
 			local id = card.best
+   if id and focus==id then chartFocused() return end
 			if id and sky.stars and sky.stars[id] then
 				local b = sky.stars[id].button
 				lookAt(b.Position.X.Offset, b.Position.Y.Offset)
@@ -787,7 +788,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 		card.kind = Kit.label(box, { Name = "StarKind", Text = "", RichText = true, FontFace = F.uiBold, TextSize = 11, TextColor3 = C.sub, LayoutOrder = 3, ZIndex = Z + 4 })
 		card.desc = Kit.label(box, { Name = "StarDoes", Text = "", FontFace = F.uiMedium, TextSize = 13, TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 18), TextColor3 = C.text, LayoutOrder = 4, ZIndex = Z + 4 })
 		card.status = Kit.label(box, { Name = "StarStatus", Text = "", FontFace = F.uiBold, TextSize = 12, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 16), TextColor3 = C.sub, LayoutOrder = 5, ZIndex = Z + 4 })
-		card.chart = make("TextButton", { Name = "Chart", LayoutOrder = 6, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "CHART THIS STAR", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = Z + 4 }, box)
+		card.chart = make("TextButton", { Name = "Chart", LayoutOrder = 6, Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = GOLD, AutoButtonColor = true, Text = "UNLOCK SKILL", TextColor3 = C.ink, FontFace = F.display, TextSize = 15, ZIndex = Z + 4 }, box)
 		Kit.corner(card.chart, 6)
 		card.chart.Activated:Connect(chartFocused)
 		-- the constellation shown: its count, and the way to release it
@@ -867,8 +868,9 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			local function esc(t: string): string
 				return (string.gsub(string.gsub(string.gsub(t or "", "&", "&amp;"), "<", "&lt;"), ">", "&gt;"))
 			end
-			card.nextLine.Text = string.format("Chart <font color=\"#%s\">%s</font> (%d point%s). %s", Kit.hex(GOLD), esc(n.name), n.cost, if n.cost == 1 then "" else "s", esc(n.desc))
-			card.nextGo.Visible = focus ~= best
+			card.nextLine.Text = string.format("Learn <font color=\"#%s\">%s</font> (%d point%s). %s", Kit.hex(GOLD), esc(n.name), n.cost, if n.cost == 1 then "" else "s", esc(n.desc))
+			card.nextGo.Visible=true
+    card.nextGo.Text=if focus==best then "UNLOCK  •  "..n.cost.." PT" else "VIEW SKILL"
 		elseif avail <= 0 then
 			local need = math.max(0, (view.need or 0) - (view.into or 0))
 			card.nextLine.Text = if need > 0
@@ -876,7 +878,7 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 				else "Earn points from Hunter Levels and titles."
 			card.nextGo.Visible = false
 		else
-			card.nextLine.Text = "Nothing you can chart yet. Start from a constellation's first star, next to the Gate."
+			card.nextLine.Text = "Choose the first skill near the center, then follow its lines."
 			card.nextGo.Visible = false
 		end
 	end
@@ -896,13 +898,13 @@ function ProgressionPanel.open(gui: Instance, opts: any?): any
 			card.name.TextColor3 = col:Lerp(WHITE, 0.4)
 			card.kind.Text = string.format("%s  ·  %d POINT%s  ·  %s", KIND_WORD[n.kind] or "STAR", n.cost, if n.cost == 1 then "" else "S", string.upper(P.trees[n.tree].name))
 			card.desc.Text = n.desc
-			card.status.Text = if state == "charted" then "Charted. It's yours."
-				elseif state == "open" then (if input == "pad" then "You can chart it now (X, or A again)." elseif input == "touch" or narrow then "You can chart it now (tap it again)." else "You can chart it now (click it again).")
+			card.status.Text = if state == "charted" then "Unlocked"
+				elseif state == "open" then "Ready to unlock"
 				else (if why and why ~= "" then "Needs: " .. why else "")
 			card.status.TextColor3 = if state == "charted" then C.good elseif state == "open" then GOLD else C.sub
 			card.chart.Visible = state == "open"
 		else
-			card.name.Text = "Pick a star"
+			card.name.Text = "Choose a skill"
 			card.name.TextColor3 = C.text
 			card.kind.Text = ""
 			card.desc.Text = "Each one is a little stronger, a little quicker, or changes how a kind of move works. You chart one by spending points: one a Hunter Level, and more from titles. Start from a constellation's first star, and go on from the ones you have."

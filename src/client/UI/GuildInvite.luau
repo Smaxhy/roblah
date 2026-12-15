@@ -353,6 +353,8 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 		(list :: any).Wraps = true
 	end)
 	local answered = false
+	local armed: TextButton? = nil
+	local armedAt = 0
 	local STYLE = { { "Accept", GOLD, "confirm" }, { "Decline", C.panelHi, "back" }, { "AskMore", Color3.fromRGB(120, 170, 255), "confirm" } }
 	for i, ch in pending.choices or {} do
 		local st = STYLE[i] or { "Choice" .. i, C.panelHi, "confirm" }
@@ -379,6 +381,17 @@ local function build(gui: ScreenGui, offer: any, opts: any): Frame
 			b.Activated:Connect(function()
 				if answered then
 					return
+				end
+				if light then
+					if armed ~= b or os.clock()-armedAt > 5 then
+						armed, armedAt = b, os.clock()
+						b.Text = if i == 3 then "JOIN IF WON?" else "CONFIRM JOIN?"
+						task.delay(5,function()
+							if b.Parent then b.Text = string.upper(choiceLabel(i,ch)) end
+						end)
+						return
+					end
+					if os.clock()-armedAt < .35 then return end
 				end
 				Motion.run(b, function()
 					answered = true

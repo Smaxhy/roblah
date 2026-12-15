@@ -1573,7 +1573,7 @@ function Sim:gearIn(life)
 	return list
 end
 
-function Sim:giveGear(life, id: string, extra)
+function Sim:giveGear(life, id: string, extra, selected: boolean?)
 	local def = self.pack.gear and self.pack.gear[id]
 	if not def then
 		return false
@@ -1588,8 +1588,15 @@ function Sim:giveGear(life, id: string, extra)
 	if old == id then
 		return false
 	end
-	life.gear[def.slot] = id
-	-- (v0.13) what it replaces goes in your stash, not the bin (Sim:equipGear swaps back)
+	if def.slot=="weapon" and old and not selected then
+        life.stash=life.stash or {}
+        if table.find(life.stash,id) or #life.stash>=STASH_MAX then return false end
+        table.insert(life.stash,id)
+        table.insert(extra,{kind="system",tone="good",text=def.name.." stored. Choose Equip in Inventory to switch."})
+        return true
+    end
+    life.gear[def.slot] = id
+    -- (v0.13) what it replaces goes in your stash, not the bin (Sim:equipGear swaps back)
 	life.stash = life.stash or {}
 	local at = table.find(life.stash, id)
 	if at then
@@ -1654,7 +1661,8 @@ function Sim:buyGear(life, id: string)
 	if (life.gear and life.gear[def.slot] == id) or (life.stash and table.find(life.stash, id)) then
 		return nil, "You already have one."
 	end
-	if def.unique then
+	if def.slot=="weapon" and life.gear and life.gear.weapon and #(life.stash or {})>=STASH_MAX then return nil,"Your bag is full." end
+    if def.unique then
 		return nil, "That isn't for sale."
 	end
 	if def.minAge and life.age < def.minAge then
@@ -1698,7 +1706,7 @@ function Sim:equipGear(life, id: string)
 	end
 	local report = newReport()
 	local extra = {}
-	self:giveGear(life, id, extra)
+	self:giveGear(life, id, extra, true)
 	for _, e in extra do
 		self:push(life, report, e)
 	end
@@ -1762,7 +1770,16 @@ function Sim:dropGear(life, slot: string)
 	end
 	local report = newReport()
 	local extra = {}
-	self:loseGear(life, slot, extra)
+	local id = life.gear[slot]
+	local def = self.pack.gear[id]
+	if not def or def.slot ~= slot then return nil, "Unknown equipment slot." end
+	life.stash = life.stash or {}
+	if not table.find(life.stash, id) then
+		if #life.stash >= STASH_MAX then return nil, "Stash full. Sell an item first." end
+		table.insert(life.stash, id)
+	end
+	life.gear[slot] = nil
+	table.insert(extra, {kind = "system", text = def.name .. " moved to your stash."})
 	for _, e in extra do
 		e.tone = nil
 		self:push(life, report, e)
@@ -5203,7 +5220,7 @@ end
 
 
 
-function Sim:ageUp(life: any)
+function Sim:ageUp(life: any, examOnly: boolean?)
 	if not life.alive then
 		return nil, "This life is over."
 	end
@@ -5229,11 +5246,38 @@ function Sim:ageUp(life: any)
 	self:push(life, report, yearEntry)
 	self:pushRecap(life, report)
 	Talent.wakeCheck(self, life, report)
+ if examOnly and life.age==12 and pack.hunterWorld then
+  for i=#life.scheduled,1,-1 do
+   if life.scheduled[i].age<=12 then table.remove(life.scheduled,i) end
+  end
+  HunterWorld.awakening(self,life,HunterWorld.config(pack))
+  self:push(life,report,{kind="system",text="Your exam is ready. Collect your licence, then open Hunter Hub to enter the city."})
+  self:advance(life,report)
+  return report
+ end
 
-	self:rollWorld(life, report)
+ self:rollWorld(life, report)
 	-- (BitLeveling) the Gates: the world's own incidents this year (Engine/HunterWorld.luau)
 	if self.pack.hunterWorld then
 		HunterWorld.year(self, life, report)
+  local rent=(if life.flags.ownsCornerShop then 2 else 0)+(if life.flags.ownsGuildLodge then 5 else 0)
+  local homeTier=life.flags.homeTier or 0
+  if life.alive and homeTier>=1 then
+    local old=life.stats.intelligence or 0
+    if old<100 then
+        life.stats.intelligence=math.min(100,old+1)
+        self:push(life,report,{kind="log",text="A year of reading in your study raised Intelligence by 1."})
+    end
+    rent+=if homeTier>=3 then 35 elseif homeTier>=2 then 8 else 0
+  end
+  if life.alive and rent>0 then
+   life.money+=rent
+   self:push(life,report,{kind="log",text="Your city property earned "..rent.." million won.",deltas={money=rent}})
+  end
+  local card=if life.age==8 then "station_key" elseif life.age==13 then (if life.flags.station_map then "station_route" elseif life.flags.station_bell then "station_signal" else nil) else nil
+  if card and self.eventsById[card] and life.alive then table.insert(life.queue,1,card) end
+  local tip=({[11]="Next birthday is your Hunter exam. Collect your licence to enter the city.",[12]="Collect your licence, then open Hunter Hub to try a public raid.",[13]="E moves now open at level 3.",[14]="R moves now open at level 5.",[15]="T moves now open at level 8.",[16]="Ultimate moves now open at level 12. Check your rank and skills in Combat moves."})[life.age]
+  if tip then self:push(life,report,{kind="system",text=tip}) end
 	end
 	self:rollCrisis(life, report)
 	-- (v0.12) a year with a mood of its own (Engine/Mood.luau); a hard year has none
@@ -5257,8 +5301,11 @@ function Sim:ageUp(life: any)
 		Market.householdYear(self, life, report)
 		Turf.year(self, life, report)
 	end
-	if life.alive and life.stats[self.vital] <= 0 then
-		-- an old body running out is old age, not wounds (unless it was something specific)
+	if life.alive and pack.hunterWorld and life.age<=12 and life.difficulty=="crisis" then
+  life.stats[self.vital]=math.max(15,life.stats[self.vital])
+ end
+ if life.alive and life.stats[self.vital] <= 0 then
+  -- an old body running out is old age, not wounds (unless it was something specific)
 		local causes = pack.deathCauses.oldAge
 		if life.age >= math.max(65, Body.lifespan(self, life) - 5) and causes then
 			self:kill(life, report, if type(causes) == "table" then Rng.pick(life, causes) else causes)

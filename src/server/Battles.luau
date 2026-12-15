@@ -269,7 +269,11 @@ function Battles.install(S)
 			else
 				res.battle = viewFor(player.UserId, player.UserId)
 			end
-			task.defer(invite, player, life)
+			if session.gatePartyMode then
+                if life.battle then life.battle.inviteOnly=true end
+            else
+                task.defer(invite, player, life)
+            end
 		end
 		return res
 	end
@@ -287,7 +291,16 @@ function Battles.install(S)
 			return { ok = false, error = "Finish what you're doing first." }
 		end
 		local crew = S.Crews and S.Crews.crewOf and S.Crews.crewOf(player.UserId)
-		if not crew or not table.find(crew.members, hostId) then
+		local offer=S.raidOffers and S.raidOffers[player]
+        local hostRecord=lifeOfUser(hostId)
+        local invited=offer and offer.host==hostId and offer.untilTime>=os.clock() and hostRecord and hostRecord.battle==offer.battle
+        if invited and (not life.flags.licensed or life.age<12 or not session.openingFinished) then
+            return {ok=false,error="A Hunter licence is required."}
+        end
+        if not invited and hostRecord and hostRecord.battle and hostRecord.battle.inviteOnly then
+            return {ok=false,error="This raid requires a current invitation."}
+        end
+        if not invited and (not crew or not table.find(crew.members, hostId)) then
 			return { ok = false, error = S.say("You can only join your crew's fights.") }
 		end
 		local hostLife = lifeOfUser(hostId)
@@ -305,6 +318,7 @@ function Battles.install(S)
 		if not ok then
 			return { ok = false, error = why }
 		end
+		if invited then S.raidOffers[player]=nil end
 		table.insert(fightersOf[hostId], player.UserId)
 		hostOf[player.UserId] = hostId
 		markCarried(hostId)

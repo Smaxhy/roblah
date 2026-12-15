@@ -211,7 +211,8 @@ function App.start()
 		DisplayOrder = 6,
 		Parent = playerGui,
 	})
-	local _, sheetColumn = layerGui(playerGui, "LifeSimSheets", 7)
+	local _, sheetColumn = layerGui(playerGui, "LifeSimSheets", 36)
+    local _,quickColumn=layerGui(playerGui,"HunterTools",51)
 	local _, modalColumn = layerGui(playerGui, "LifeSimModal", 8)
 	local _, clashColumn = layerGui(playerGui, "LifeSimClash", 9)
 	local cinemaGui = new("ScreenGui", {
@@ -355,7 +356,7 @@ function App.start()
 	local hello = nil
 	for _ = 1, 30 do
 		local ok, res = pcall(function()
-			return Request:InvokeServer("hello")
+			return Request:InvokeServer("hello", {openingFinished=true})
 		end)
 		if ok and type(res) == "table" and res.ok then
 			hello = res
@@ -414,15 +415,20 @@ function App.start()
 	local backdropStyle = hello.info.backdrop or (if cityBackdrop then "city" else "crater")
 	-- (Config.backdrop = false: nothing is loaded or built at all)
 	Backdrop = (Config.backdrop and backdropModule(backdropStyle)) or NO_BACKDROP
-	if Backdrop ~= NO_BACKDROP then
-		task.spawn(function()
-			local ok, err = pcall(Backdrop.build, hello.info.city and hello.info.city.districts)
+	local title=nil
+ local backdropStarted=false
+ local function ensureBackdrop()
+  if backdropStarted or Backdrop==NO_BACKDROP then return end
+  backdropStarted=true
+  task.spawn(function()
+   local ok, err = pcall(Backdrop.build, hello.info.city and hello.info.city.districts)
 			if not ok then
 				warn("[LifeSim] backdrop failed: " .. tostring(err))
 			end
 		end)
 	end
-	loading.setTitle(hello.info.meta.title)
+	if not (Config.hunterLive and Config.hunterLive.enabled~=false and Config.hunterLive.titleMenu~=false) then ensureBackdrop() end
+ loading.setTitle(hello.info.meta.title)
 
 	local hud = Hud.build(ctx, mainColumn)
 	ctx.hud = hud
@@ -795,7 +801,22 @@ function App.start()
 		end
 	end
 
+    local previousChat=nil
 	local function showScreen(name: string)
+        pcall(function()
+            local chat=game:GetService("StarterGui")
+            if name=="menu" or name=="newLife" or name=="quick" or name=="lobby" then
+                if previousChat==nil then previousChat=chat:GetCoreGuiEnabled(Enum.CoreGuiType.Chat) end
+                chat:SetCoreGuiEnabled(Enum.CoreGuiType.Chat,false)
+            elseif previousChat~=nil then
+                chat:SetCoreGuiEnabled(Enum.CoreGuiType.Chat,previousChat)
+                previousChat=nil
+            end
+        end)
+  if name~='menu' and name~='loading' then
+   if title then title.destroy() title=nil end
+   ensureBackdrop()
+  end
 		for key, frame in screens do
 			frame.Visible = key == name
 		end
@@ -1074,7 +1095,7 @@ function App.start()
 		-- (BitLeveling) a raid that is WALKED has no fight screen: the Hunter's own character is
 		-- inside the Gate (server/HunterLive/Dungeon.luau). If this player isn't in there (they
 		-- came back mid-raid), ask to be put back in.
-		if view and view.physical then
+		if view and (view.physical or (Players.LocalPlayer.Character and Players.LocalPlayer.Character:GetAttribute("Dungeon"))) then
 			if battleView then
 				battleView:close()
 				battleView = nil
@@ -1098,7 +1119,8 @@ function App.start()
 			if view and view.boss and (tonumber(view.turn) or 1) <= 1 and not bossIntroSeen[key] and Stage.enabled(ctx, "fight") then
 				bossIntroSeen[key] = true
 				state.cinema = true
-				Stage.bossIntro(ctx, cinemaGui, view.boss, { kicker = view.title })
+				local ok,why=pcall(Stage.bossIntro,ctx, cinemaGui, view.boss, { kicker = view.title })
+    if not ok then warn(why) end
 				state.cinema = false
 			end
 			-- (BitLeveling: the fight in turns, by hand, UI/FightView: attack, a skill, guard, a
@@ -1402,6 +1424,60 @@ function App.start()
 	end
 
 	function applyResponse(res)
+        if res.grade then
+            local scene=new("ScreenGui",{Name="ExamResult",DisplayOrder=130,ResetOnSpawn=false,Parent=playerGui})
+            local rank=tostring(res.grade)
+            local rgb=Color3.fromRGB
+            local tint=({S=rgb(255,200,91),A=rgb(216,143,255),B=rgb(108,167,255),C=rgb(89,233,193),D=rgb(154,205,225)})[rank] or rgb(192,202,223)
+            local reduced=state.meta and state.meta.settings and state.meta.settings.motion=="reduced"
+            local bg=new("TextButton",{Size=UDim2.fromScale(1,1),Text="",AutoButtonColor=false,BackgroundColor3=rgb(5,10,23),Parent=scene})
+            local function tween(o,t,props)
+                game:GetService("TweenService"):Create(o,TweenInfo.new(t,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),props):Play()
+            end
+            local function caption(t,y,h)
+                local a=new("TextLabel",{Text=t,TextColor3=tint,BackgroundTransparency=1,Font=Enum.Font.GothamBold,TextScaled=true,AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,y),Size=UDim2.fromScale(.84,h),Parent=bg,ZIndex=5})
+                return a
+            end
+            caption("H U N T E R   /   A S S O C I A T I O N",.12,.025)
+            local status=caption("READING MANA",.81,.035)
+            local seal=new("Frame",{Position=UDim2.fromScale(.5,.46),AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromScale(.62,.44),BackgroundTransparency=1,Parent=bg})
+            new("UIAspectRatioConstraint",{AspectRatio=1,Parent=seal})
+            local grade=caption("·",.46,.21)
+            grade.Font=Enum.Font.GothamBlack
+            for i=1,3 do
+                local ring=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.58+i*.12,.58+i*.12),Rotation=if reduced then 45 else i*100,BackgroundTransparency=1,Parent=seal})
+                new("UICorner",{CornerRadius=UDim.new(if i==2 then .5 else .08,0),Parent=ring})
+                new("UIStroke",{Color=tint,Thickness=if i==2 then 3 else 1,Transparency=.18*i,Parent=ring})
+                if not reduced then tween(ring,1.52,{Rotation=if i==1 then -135 else 45}) end
+            end
+            local ready=false
+            bg.Activated:Connect(function() if ready then scene:Destroy() end end)
+            task.spawn(function()
+                if not reduced then
+                    for i=1,12 do
+                        if not scene.Parent then return end
+                        grade.Text=string.format("%02d",i*8)
+                        task.wait(.052+i*.008)
+                    end
+                end
+                if not scene.Parent then return end
+                ready=true
+                grade.Text=rank
+                status.Text="RANK  "..rank.."    /    LICENCE GRANTED"
+                caption("TAP TO CONTINUE",.92,.021)
+                if reduced then return end
+                local scale=new("UIScale",{Scale=1.65,Parent=grade})
+                tween(scale,.42,{Scale=1})
+                bg.BackgroundColor3=tint:Lerp(rgb(5,10,23),.74)
+                tween(bg,.8,{BackgroundColor3=rgb(5,10,23)})
+                for i=1,32 do
+                    local a=i*math.pi/16
+                    local ray=new("Frame",{AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Rotation=i*11.25,Size=UDim2.fromOffset(18+i%4*7,2),BorderSizePixel=0,BackgroundColor3=tint,Parent=seal})
+                    tween(ray,.55+i%5*.08,{Position=UDim2.fromScale(.5+math.cos(a),.5+math.sin(a)),BackgroundTransparency=1})
+                end
+            end)
+            game:GetService("Debris"):AddItem(scene,10)
+        end
 		state.applying = true
 		local ok, err = pcall(applyInner, res)
 		state.applying = false
@@ -1777,7 +1853,7 @@ function App.start()
 	function actions.openStore()
 		if not state.busy then
 			sound("click")
-			Social.store(ctx, sheetColumn)
+			Social.store(ctx, quickColumn)
 		end
 	end
 
@@ -1995,7 +2071,8 @@ function App.start()
 		end)
 		if okF and Forge then
 			sound("click")
-			Forge.open(partyGui, call, toast, view)
+			local liveGui=playerGui:FindFirstChild("HunterLiveGui")
+    Forge.open(if not partyGui.Enabled and liveGui then liveGui else partyGui, call, toast, view)
 		end
 	end
 	-- the Auction House (client/UI/AuctionUI, under the market's name MarketUI): from the menu,
@@ -2288,14 +2365,14 @@ function App.start()
 		end)
 		if ok and Creator and okR and R6Rig then
 			sound("click")
-			local holder = gui:FindFirstChild("WardrobeLayer")
+			local holder = playerGui:FindFirstChild("WardrobeLayer")
 			if not holder then
 				holder = Instance.new("ScreenGui")
 				holder.Name = "WardrobeLayer"
 				holder.ResetOnSpawn = false
 				holder.IgnoreGuiInset = true
 				holder.DisplayOrder = 45
-				holder.Parent = gui.Parent
+				holder.Parent = playerGui
 			end
 			Creator.onBought = function(res: any)
 				applyResponse(res)
@@ -2304,7 +2381,8 @@ function App.start()
 		end
 	end
 	function actions.r6Hair(id: number): any
-		return call("r6Hair", { id = id })
+        local ok,result=pcall(function() return Request:InvokeServer("r6Hair",{id=id}) end)
+        return if ok and type(result)=="table" then result else {ok=false,available=false}
 	end
 
 	function actions.newLife(originId: string, first: string, district: string?, look: any?, choices: any?)
@@ -2320,6 +2398,8 @@ function App.start()
 			-- (BitLeveling) the R6 look picked in the creator: the one you walk the city in
 			r6 = choices and choices.r6,
 			-- (BitLeveling) the creator's FAMILY and TALENT spins are done (the server checks)
+			hunterClass = choices and choices.hunterClass,
+            raidPath = choices and choices.raidPath,
 			spins = choices and choices.spins,
 			mode = state.mode,
 			difficulty = state.difficulty,
@@ -2497,7 +2577,6 @@ function App.start()
 		end)
 		useTitle = okTitle and okCfg and type(Cfg) == "table" and type(Cfg.hunterLive) == "table" and Cfg.hunterLive.enabled ~= false and Cfg.hunterLive.titleMenu ~= false
 	end
-	local title = nil
 	local titleSized = false
 	function actions.showTitleMenu(direct: boolean?)
 		if title then
@@ -2586,7 +2665,15 @@ function App.start()
 			difficulty = state.difficulty or (state.meta and state.meta.difficulty) or diffs.default,
 			modes = info.modes,
 			on = {
-				continue = function()
+    replay=function()
+     if not title or not title.gui.Visible then return end
+     local current=title
+     current.hide()
+     local ok,err=pcall(function() require(script.Parent.OpeningCutscene).play() end)
+     if not ok then warn(err) end
+     if title==current then current.showAgain() end
+    end,
+    continue = function()
 					showScreen("hud")
 					if state.life and state.life.pending then
 						openEvent()
@@ -2601,11 +2688,23 @@ function App.start()
 					state.difficulty = diffId
 					actions.openLobby()
 				end,
-				character = function()
-					local Creator = ui("R6Creator")
-					if Creator and R6Rig then
-						Creator.open(menuHolder, call, R6Rig)
+				slots = function(slot)
+					local res = call("characterSlots",{slot=slot})
+					if not slot then return res end
+					if not res or not res.ok then return end
+					state.life = res.life
+					hud:resetLog(res.log or {})
+					state.surnames, state.talent, state.meta = res.surnames, res.talent, res.meta
+					state.together = false
+					if res.life and res.life.alive then
+						applyResponse(res)
+						showScreen("hud")
+					else
+						actions.showQuickStart(modeId)
 					end
+				end,
+				character = function()
+					actions.showQuickStart(modeId)
 				end,
 				lifeCreator = function()
 					actions.showQuickStart(modeId)
@@ -2617,7 +2716,8 @@ function App.start()
 					actions.openSurnames()
 				end,
 				walk = function()
-					task.spawn(call, "hwWalk", { on = true })
+					showScreen("hud")
+					actions.walkCity()
 				end,
 				news = function()
 					local Board = ui("HunterBoard")
@@ -2931,7 +3031,7 @@ function App.start()
 			text = "People, your story, your stats and the rest are one tap away up here.",
 		},
 		if hunterTour
-			then { target = function() return hud.walkButton end, title = "Walk the city", text = "Go out as your Hunter: Gates, fights, people. Come back to your life any time." }
+			then { target = function() return hud.walkButton end, title = "Hunter hub", text = "Gear, skills and crews are here. Pass the exam at 12 to explore the city and enter Gates." }
 			else { target = function() return hud.lifeButton end, title = "Your life", text = "Career, people, gear and quests. Climb a career all the way to the top, or don't." },
 	}
 
@@ -2983,15 +3083,87 @@ function App.start()
 	end
 
 	function actions.walkCity()
-		if not (state.life and state.life.alive) then
-			toast("Start a life first. The city opens once you're born.", "warning")
-			return
-		end
-		sound("click")
-		task.spawn(call, "hwWalk", { on = true })
-	end
+    local life=state.life
+    if not life or not life.alive or state.busy then return end
+    local prev=playerGui:FindFirstChild("LifeSimDispatch")
+    if prev then prev:Destroy() end
+    local rgb=Color3.fromRGB
+    local gui=new("ScreenGui",{Name="LifeSimDispatch",DisplayOrder=34,ResetOnSpawn=false,Parent=playerGui})
+    local bg=new("TextButton",{Size=UDim2.fromScale(1,1),Text="",AutoButtonColor=false,BackgroundColor3=rgb(3,8,18),BackgroundTransparency=.23,Parent=gui})
+    local panel=new("Frame",{Size=UDim2.fromScale(.91,.84),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),BackgroundColor3=rgb(14,24,39),Parent=bg})
+    new("UISizeConstraint",{MaxSize=Vector2.new(490,570),Parent=panel})
+    new("UICorner",{CornerRadius=UDim.new(0,18),Parent=panel})
+    local function close() gui:Destroy() end
+    bg.Activated:Connect(close)
+    local hw=life.hw or {}
+    local ready=not hw.rewritten and hw.licensed and hw.rank and life.age>=12
+    local mint=rgb(106,229,204)
+    local function title(t,y,size,color)
+        new("TextLabel",{Position=UDim2.fromOffset(18,y),Size=UDim2.new(1,-80,0,26),BackgroundTransparency=1,Text=t,TextSize=size,TextColor3=color,Font=Enum.Font.GothamBold,TextXAlignment=Enum.TextXAlignment.Left,Parent=panel})
+    end
+    title("HUNTER HUB   /   "..tostring(life.age).." YRS",12,13,mint)
+    title(if hw.rewritten then "Rewritten timeline" elseif ready then hw.rank.." rank   ·   Licensed" else (if life.age>=12 then "Collect your licence" else "Exam at age 12"),39,21,rgb(237,244,251))
+    local x=new("TextButton",{Size=UDim2.fromOffset(52,48),Position=UDim2.new(1,-62,0,14),BackgroundTransparency=1,Text="Close",TextSize=15,TextColor3=mint,Font=Enum.Font.GothamBold,Parent=panel})
+    x.Activated:Connect(close)
+    local list=new("ScrollingFrame",{Position=UDim2.fromOffset(14,80),Size=UDim2.new(1,-28,1,-94),BorderSizePixel=0,BackgroundTransparency=1,AutomaticCanvasSize=Enum.AutomaticSize.Y,CanvasSize=UDim2.new(),ScrollBarThickness=4,ScrollBarImageColor3=mint,Parent=panel})
+    new("UIListLayout",{Padding=UDim.new(0,11),SortOrder=Enum.SortOrder.LayoutOrder,Parent=list})
+    local count=0
+    local function row(label,detail,fn)
+        count+=1
+        local b=new("TextButton",{Text="",LayoutOrder=count,Size=UDim2.new(1,-8,0,88),BackgroundColor3=if count==1 then rgb(22,81,84) else rgb(27,42,62),Parent=list})
+        new("UICorner",{CornerRadius=UDim.new(0,10),Parent=b})
+        for i,t in {label,detail} do
+            new("TextLabel",{Position=UDim2.fromOffset(14,if i==1 then 6 else 30),Size=UDim2.new(1,-28,0,if i==1 then 23 else 52),Text=t,TextWrapped=true,TextSize=if i==1 then 16 else 14,Font=if i==1 then Enum.Font.GothamBold else Enum.Font.Gotham,TextColor3=if i==1 then mint else rgb(213,225,238),BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left,Parent=b})
+        end
+        b.Activated:Connect(function() close() fn() end)
+    end
+    if hw.rewritten then
+        row("Restore the Gate timeline","Reopen the Gates at your current age. Earlier saves without a rank record return at E if licensed.",function()
+            local res=call("restoreTimeline",{})
+            if res and res.ok then applyResponse(res) else Alerts.push((res and res.error) or "Could not return.",{level="info"}) end
+        end)
+        row("Keep this timeline","Continue living without Gates. You can return here later.",function() end)
+    elseif ready then
+        row("Enter city","Use the street stop to reach the market forge or your home.",function() call("hwWalk",{on=true}) end)
+        do
+            row("Public raid","Costs 1 action. Choose Go In on the raid card. Special gates appear by chance.",function()
+                local res=call("publicRaid",{})
+                if res then applyResponse(res) end
+            end)
+        end
+    else
+        if life.age < 12 then
+            row("Skip to 12  •  Hunter exam","Skip childhood events and rewards. You still take the exam.",function()
+                local res = call("skipChildhood",{})
+                if res and res.ok then applyResponse(res) end
+            end)
+        end
+        row("Return to your timeline","Age up to 12, finish the exam and collect your licence to unlock raids and the city.",function() end)
+    end
 
-	-- (no CITY tab any more: what asked for it walks the city where there is one)
+    row("Inventory & equipment","Inspect stored items and choose what to equip.",function()
+        local layer=playerGui:FindFirstChild("HunterLiveGui")
+        if layer then require(script.Parent.UI.CityBag).toggle(layer,call) else actions.openLife("Gear") end
+    end)
+
+    local okLive,live=pcall(require,script.Parent:FindFirstChild("HunterLive"))
+    if not okLive or type(live)~="table" then live={} end
+    if live.openProgress then row("Level & skill tree","Earn XP in combat. Spend points on stars. Rank comes from your exam.",live.openProgress) end
+    if ready and live.openLoadout then row("Combat moves & magic","Q starts ready. E, R, T and G need ages 13–16 and levels 3, 5, 8 and 12.",live.openLoadout) end
+    row("Settings","Sound, music and screen size.",actions.openMenu)
+    row("Play together","Form a crew to invite friends to raids.",actions.openCrew)
+    if ready then
+        for _,p in Players:GetPlayers() do
+            if p~=player and p.Character and p.Character:GetAttribute("HunterLive") then
+                row("Meet @"..p.Name,"Join a Roblox friend in this server’s city.",function() call("meetFriend",{uid=p.UserId}) end)
+            end
+        end
+    end
+
+    if actions.openAuction then row("Gate auctions","Bid for private raid rights. Public raids remain free of bids.",actions.openAuction) end
+end
+
+-- (no CITY tab any more: what asked for it walks the city where there is one)
 	function actions.openCityPanel()
 		if Theme.isHunter() then
 			actions.walkCity()
@@ -3116,7 +3288,7 @@ function App.start()
 				adminSheet = nil
 				return
 			end
-			adminSheet = AdminMenu.open(ctx, sheetColumn)
+			adminSheet = AdminMenu.open(ctx, quickColumn)
 		end
 	end
 
@@ -3128,7 +3300,7 @@ function App.start()
 			ResetOnSpawn = false,
 			IgnoreGuiInset = true,
 			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-			DisplayOrder = 40,
+			DisplayOrder = 52,
 			Parent = playerGui,
 		})
 		-- (it starts at x 116: Roblox's own buttons hold the top-left corner, 12 to 104 px. On a
@@ -3235,7 +3407,7 @@ function App.start()
 			end
 			return Request:InvokeServer("admin", payload)
 		end)
-		after(if ok then res else nil)
+		after(if ok and type(res)=="table" then res else {ok=false,error="Could not reach the server."})
 	end
 
 	function actions.continueHeir(id: number)
@@ -3580,7 +3752,7 @@ function App.start()
 	end)
 
 	-- the daily streak, once the first screen is up
-	if hello.daily then
+	if hello.daily and not useTitle then
 		task.delay(1.5, function()
 			Celebrate.daily(ctx, modalColumn, hello.daily)
 		end)
@@ -3602,7 +3774,12 @@ function App.start()
 		if firstJoin then
 			task.spawn(call, "setFlag", { key = "seenIntro", value = true })
 		end
-		actions.showTitleMenu(false)
+		if hello.life and hello.life.battle and hello.life.battle.physical then
+			showScreen("hud")
+			task.defer(function() call("dungeonEnter", {}) end)
+		else
+			actions.showTitleMenu(true)
+		end
 	elseif firstJoin then
 		state.life = hello.life
 		showScreen("menu")

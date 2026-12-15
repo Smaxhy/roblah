@@ -517,9 +517,9 @@ function BirthSteps.new(ctx, hooks)
 		ensure()
 		heading(options, "Where you're born", 1)
 		say(options, "Pick a country, then a city. Your family and the people you meet come from there.", 2)
-		local cols = if wide then 4 else 3
-		local grid = new("Frame", { Name = "Countries", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 3, Parent = options }, {
-			new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -6, 0, 58), CellPadding = UDim2.fromOffset(SP.s, SP.s), SortOrder = Enum.SortOrder.LayoutOrder }),
+		local cols = if wide then 3 else 2
+		local grid = new("Frame", { Name = "Countries", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#countries()/cols)*(64+SP.s)), LayoutOrder = 3, Parent = options }, {
+			new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -SP.s, 0, 62), CellPadding = UDim2.fromOffset(SP.s, SP.s), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, c in countries() do
 			local on = c.id == pickCountry
@@ -548,8 +548,7 @@ function BirthSteps.new(ctx, hooks)
 				TextColor3 = if on then C.accentHi else C.text,
 				Parent = b,
 			})
-			local scale = popIn(b, i)
-			Motion.attach(b, { hover = 1.03, press = 0.95 })
+			local scale = new("UIScale",{Scale=1,Parent=b})
 			b.Activated:Connect(function()
 				if pickCountry == c.id then
 					return
@@ -630,7 +629,7 @@ function BirthSteps.new(ctx, hooks)
 			if type(d.guilds) == "table" and #d.guilds > 0 then
 				Kit.text({ Name = "CityGuilds", Text = Format.color("Guilds here:", C.faint) .. " " .. Format.escape(table.concat(guildNames(d.guilds), ", ")), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 4, Parent = b })
 			end
-			local scale = popIn(b, i)
+			local scale = new("UIScale",{Scale=1,Parent=b})
 			Motion.attach(b, { hover = 1.01, press = 0.97 })
 			b.Activated:Connect(function()
 				if pickDistrict == d.id then

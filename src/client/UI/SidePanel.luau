@@ -65,7 +65,7 @@ local function scroller(parent: Instance, position: UDim2, size: UDim2)
 		ScrollBarImageColor3 = C.stroke,
 		ZIndex = 2,
 		Parent = parent,
-	}, { Kit.padding(2, 12, 16, 12), Kit.list(8) })
+	}, { Kit.padding(12, 16, 24, 16), Kit.list(12) })
 end
 
 local function heading(parent: Instance, text: string, order: number, color: Color3?)
@@ -181,7 +181,7 @@ end
 
 -- SIX TABS, ONE ROW. Everything else (Light, the Archive, Goals, Crew, Rankings, the Store,
 -- the Guidebook, the Menu) is one tap further, under MORE.
-local TAB_NAMES = { lore = "Archive", city = "City", you = "You", activities = "Do", light = "Light", story = "Story", family = "People", more = "More" }
+local TAB_NAMES = { lore = "Archive", city = "City", you = "Stats", activities = "Actions", light = "Light", story = "Goals", family = "Bonds", more = "More" }
 local TAB_ICONS = { activities = "tab.do", family = "tab.people", story = "tab.story", you = "tab.you", city = "tab.city", more = "tab.menu" }
 local TAB_H, TAB_GAP = 48, 6
 -- pages that live under MORE: the tab bar shows MORE lit while one of them is open
@@ -215,7 +215,7 @@ local HUB = {
 	{ id = "ranks", text = "Ranks", action = "openRankings" },
 	{ id = "store", text = "Store", action = "openStore" },
 	{ id = "guide", text = "Guide", action = "openGuide" },
-	{ id = "menu", text = "Menu", action = "openMenu" },
+	{ id = "menu", text = "Menu", action = "showMenu" },
 }
 
 function SidePanel:makePanel(name: string, position: UDim2, width: number, height: number, tabs, slot: string, hub: boolean?)
@@ -382,6 +382,7 @@ function SidePanel:makePanel(name: string, position: UDim2, width: number, heigh
 end
 
 function SidePanel:makeDrawer(width: number, height: number)
+    if self.root.AbsoluteSize.X>0 then width=math.min(width,408,math.floor(self.root.AbsoluteSize.X*.92)) end
 	local scrim = new("TextButton", {
 		Name = "DrawerScrim",
 		AutoButtonColor = false,
@@ -740,21 +741,19 @@ end
 -- quests, past lives) open straight from here.
 local MORE = {
 	{ head = "This life" },
-	{ id = "job", name = "Job", icon = "tab.work", line = "Your rank, your pay and this year's jobs.", life = "Career" },
+
 	{ id = "gear", name = "Gear", icon = "act.shield", line = "Weapons and armour: what you wear into a Gate.", life = "Gear" },
-	{ id = "quests", name = "Quests", icon = "act.map", line = "Side quests, and what each one wants next.", life = "Quests" },
-	{ id = "goals", name = "Goals", icon = "tab.goals", line = "What this life is working toward.", action = "openGoals" },
+
 	{ head = "Other players" },
 	{ id = "crew", name = "Crew", icon = "tab.crew", line = "Play with friends: start together, raid together.", action = "openCrew" },
 	{ id = "friends", name = "Friends", icon = "tab.friends", line = "Your Roblox friends in this game.", life = "Friends" },
-	{ id = "ranks", name = "Rankings", icon = "tab.ranks", line = "The best lives on this server, and of all time.", action = "openRankings" },
+
 	{ head = "The game" },
-	{ id = "lore", name = "Archive", icon = "tab.lore", line = "What you've learned about Gates and monsters.", tab = "lore" },
-	{ id = "light", name = "Light", icon = "tab.light", line = "What you've earned across lives.", tab = "light" },
+
 	{ id = "records", name = "Past lives", icon = "misc.year", line = "Every life you've lived, and how it ended.", life = "Ledger" },
 	{ id = "store", name = "Store", icon = "tab.store", line = "Rolls, looks and passes.", action = "openStore" },
-	{ id = "guide", name = "Guidebook", icon = "tab.guide", line = "How everything works, a page at a time.", action = "openGuide" },
-	{ id = "menu", name = "Menu", icon = "tab.menu", line = "Sound, screen size, family name, help.", action = "openMenu" },
+
+	{ id = "menu", name = "Settings", icon = "tab.menu", line = "Audio, interface, motion and effects.", action = "openMenu" },
 }
 local HUNTER_LINES = {
 	crew = "Play with friends: start lives together, raid, duel.",
@@ -797,6 +796,7 @@ function SidePanel:drawMore(body: Instance, slot: string)
 					end
 					self.ctx.actions.openLife(item.life)
 				else
+                    if self.drawer then self:closeDrawer() end
 					local fn = self.ctx.actions[item.action]
 					if fn then
 						fn()
@@ -1659,7 +1659,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 		BackgroundColor3 = C.panelLo,
 		BackgroundTransparency = if alive then 0 else 0.4,
 		BorderSizePixel = 0,
-		Size = UDim2.new(1, 0, 0, 64),
+		Size = UDim2.new(1, 0, 0, 54),
 		Text = "",
 		LayoutOrder = order,
 		ZIndex = 2,
@@ -1667,14 +1667,14 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	}, { Kit.corner(2) })
 	local stroke = Kit.stroke(C.stroke, 1, 0.3)
 	stroke.Parent = row
-	local fig = AvatarView.new(ctx, { size = UDim2.fromOffset(52, 56), framing = "portrait", background = C.panel, zIndex = 3 })
+	local fig = AvatarView.new(ctx, { size = UDim2.fromOffset(42, 46), framing = "portrait", background = C.panel, zIndex = 3 })
 	fig.frame.Position = UDim2.fromOffset(4, 4)
 	fig.frame.Parent = row
 	fig:set(rel.appearance)
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(64, 5),
-		Size = UDim2.new(1, -72, 0, 18),
+		Position = UDim2.fromOffset(53, 2),
+		Size = UDim2.new(1, -60, 0, 18),
 		Text = Format.escape(rel.name),
 		FontFace = F.display,
 		TextSize = 15,
@@ -1695,8 +1695,8 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	end
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(64, 23),
-		Size = UDim2.new(1, -72, 0, 16),
+		Position = UDim2.fromOffset(53, 19),
+		Size = UDim2.new(1, -60, 0, 16),
 		Text = Format.escape(kindText) .. (if alive then "  ·  age " .. tostring(rel.age) elseif rel.fate then "  ·  " .. Format.escape(rel.fate) else "  ·  gone at " .. tostring(rel.age)) .. (if rel.heir and alive then "  ·  heir" else ""),
 		FontFace = F.ui,
 		TextSize = 12,
@@ -1711,7 +1711,7 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	local word = if not alive then "Remembered" elseif bond >= 80 then "Close" elseif bond >= 55 then "Warm" elseif bond >= 30 then "Distant" else "Strained"
 	new("TextLabel", {
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(64, 42),
+		Position = UDim2.fromOffset(53, 36),
 		Size = UDim2.fromOffset(84, 14),
 		Text = string.upper(word),
 		FontFace = F.displayMed,
@@ -1725,8 +1725,8 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 		BackgroundColor3 = C.panel,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 150, 0, 49),
-		Size = UDim2.new(1, -160, 0, 5),
+		Position = UDim2.new(0, 139, 0, 43),
+		Size = UDim2.new(1, -148, 0, 5),
 		ZIndex = 3,
 		Parent = row,
 	}, { Kit.corner(1) })
@@ -1746,12 +1746,12 @@ function SidePanel:personRow(body: Instance, order: number, rel)
 	end
 	if alive and #quick > 0 then
 		-- (the words wrap to two short lines in a button, never "ASK ABOUT THEIR P...")
-		row.Size = UDim2.new(1, 0, 0, 106)
+		row.Size = UDim2.new(1, 0, 0, 92)
 		local bar = new("Frame", {
 			Name = "Quick",
 			BackgroundTransparency = 1,
-			Position = UDim2.fromOffset(6, 64),
-			Size = UDim2.new(1, -12, 0, 36),
+			Position = UDim2.fromOffset(6, 54),
+			Size = UDim2.new(1, -12, 0, 32),
 			ZIndex = 4,
 			Parent = row,
 		}, { Kit.list(6, Enum.FillDirection.Horizontal) })

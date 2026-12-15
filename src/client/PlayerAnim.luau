@@ -52,7 +52,7 @@ PlayerAnim.KINDS = {
 	scythe = "twohand", halberd = "twohand", glaive = "twohand",
 	twinswords = "dual", axes = "dual", daggers = "dual", sai = "dual", kusarigama = "dual", chakram = "dual",
 	spear = "spear", trident = "spear", lance = "spear", javelin = "spear",
-	bow = "bow", longbow = "bow", crossbow = "bow", arbalest = "bow",
+	bow = "bow", recurve = "bow", longbow = "bow", crossbow = "bow", arbalest = "bow",
 	staff = "staff", wand = "staff", orb = "staff", crystal = "staff", tome = "staff", codex = "staff", tablet = "staff",
 	warfan = "staff", censer = "staff", thurible = "staff", bell = "staff", rod = "staff", scepter = "staff", crescent = "staff",
 	shield = "shield", buckler = "shield", towershield = "shield",
@@ -129,7 +129,7 @@ PlayerAnim.SWINGS = SWINGS
 -- each style's chain of four: distinct blows, the fourth a big finisher (a heavy blow is the
 -- finisher drawn out; mirror: the same arc the other way, a backhand)
 local COMBOS = {
-	slash = { { "slash" }, { "slash", mirror = true }, { "rising" }, { "spin", fin = true } },
+    slash = { {"slash"}, {"sweep",mirror=true}, {"rising"}, {"slam",fin=true} },
 	smash = { { "smash" }, { "slash", mirror = true, power = 1.1 }, { "rising", power = 1.1 }, { "slam", fin = true } },
 	thrust = { { "thrust" }, { "sweep" }, { "thrust", quick = true }, { "pierce", fin = true } },
 	punch = { { "punch" }, { "punch", mirror = true }, { "hook" }, { "uppercut", fin = true } },
@@ -262,6 +262,8 @@ local function kindOfModel(model: Model): string
 	return PlayerAnim.kindOf(model:GetAttribute("WeaponFamily") :: string?)
 end
 local function styleOfModel(model: Model): string
+    local stance=kindOfModel(model)
+    if stance=="bow" then return "shot" elseif stance=="staff" then return "spell" end
 	local s = model:GetAttribute("WeaponStyle")
 	if type(s) == "string" and SWINGS[s] then
 		return s
@@ -291,17 +293,34 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 	local kind = kindOfModel(model)
 	local fighting = clock < t.combatUntil or model:GetAttribute("Blocking") == true or (model == localModel and myLock)
 	-- (blended toward their targets, so nothing snaps)
-	local k = math.min(1, dt * 8)
-	local moving = math.clamp((speed - 2) / 10, 0, 1)
-	t.w.stance += ((if fighting then 1 - 0.7 * moving else 0) - t.w.stance) * k
-	t.w.guard += ((if model:GetAttribute("Blocking") == true then 1 else 0) - t.w.guard) * math.min(1, dt * 14)
-	t.w.lean += (math.clamp(speed / 26, 0, 1) - t.w.lean) * math.min(1, dt * 5)
+	local k = 1-math.exp(-dt*9)
+    local moving=math.clamp((speed-2)/10,0,1)
+    local run=math.clamp((speed-14)/15,0,1)
+    t.stride=(t.stride or 0)+math.min(dt,.06)*math.clamp(4.5+speed*.38,0,16)
+    t.drive=(t.drive or 0)+(moving-(t.drive or 0))*k
+    if not t.windup and not t.swing and not t.dodge then
+        local sway=math.sin(t.stride)
+        local contact=math.cos(2*t.stride)
+        local armed=model:GetAttribute("WeaponFamily") and not model:GetAttribute("Sheathed")
+        local pump=if armed then 6+run*4 else 14+run*10
+        local reach=(13+run*12)*sway
+        add(p,{root={1.2*contact,3*sway,1.8*sway,.045*contact},neck={-contact,-3*sway,-sway},
+          ra={-pump*sway,2+run*3,-3*sway},la={pump*sway,2+run*3,3*sway},
+          rl={reach,1},ll={-reach,1}},t.drive)
+    end
+	t.w.stance += ((if model:GetAttribute("Sheathed") then 0 elseif fighting then 1 - (if kind=="bow" or kind=="staff" then .44 else .68)*moving elseif model:GetAttribute("WeaponFamily") then (if kind=="twohand" or kind=="staff" then .62 elseif kind=="bow" then .47 else .32)*(1-.55*moving) else 0) - t.w.stance) * k
+	t.w.guard += ((if model:GetAttribute("Blocking") == true then 1 else 0) - t.w.guard) * (1-math.exp(-dt*16))
+	t.w.lean += (math.clamp(speed / 26, 0, 1) - t.w.lean) * (1-math.exp(-dt*6))
 	-- breathing, and the run's lean
 	local breathe = math.sin((clock + t.phase) * 1.6) * (1 - moving)
 	add(p, { root = { breathe * 1.2, 0, 0 }, neck = { -breathe * 0.8, math.sin((clock + t.phase) * 0.37) * 3 * (1 - t.w.stance), 0 }, ra = { 0, 1.5 + breathe, 0 }, la = { 0, 1.5 + breathe, 0 } }, 1)
-	add(p, { root = { 11, 0, 0 }, neck = { -8, 0, 0 } }, t.w.lean)
+	add(p, { root = { 13, 0, 0 }, neck = { -8, 0, 0 } }, t.w.lean)
 	-- the weapon's stance, and the guard over it
-	add(p, STANCES[kind], t.w.stance)
+    local swingWeight=if t.swing or t.windup then .14 else 1
+    add(p, STANCES[kind], t.w.stance*swingWeight)
+    if kind=="staff" or kind=="bow" then
+        add(p,{root={0,0,breathe*.8,0},ra={breathe*2,0,0},la={-breathe*1.6,0,0}},t.w.stance*swingWeight)
+    end
 	add(p, GUARDS[if kind == "shield" or kind == "bow" then kind else "other"], t.w.guard)
 	-- a heavy blow's wind-up: the swing's start, drawn deeper, low
 	local w = t.windup
@@ -326,15 +345,15 @@ function PlayerAnim.poseOf(t: any, dt: number): any
 			local sw = SWINGS[s.style] or SWINGS.slash
 			-- (v-flash) snappier: drawn back past the start (anticipation), struck in a blink and
 			-- carried past the end (follow-through), held, then let go
-			local a = if s.fin then 0.2 else 0.13
-			local b = a + (if s.fin then 0.14 else 0.12)
+            local a=if s.style=="shot" then .33 elseif s.style=="spell" then .29 elseif s.fin then .26 else .16
+            local b=if s.style=="shot" then .45 elseif s.style=="spell" then .54 elseif s.fin then .47 else .37
 			local strike, weight
 			if e < a then
 				local k = e / a
 				strike, weight = -0.18 * ease(k), ease(math.min(1, k * 1.6))
 			elseif e < b then
 				local k = (e - a) / (b - a)
-				strike, weight = -0.18 + 1.28 * (1 - (1 - k) ^ 4), 1
+				strike, weight = -0.18 + 1.28 * (1 - (1 - k) ^ 2), 1
 			elseif e < 0.62 then
 				strike, weight = 1.1 - 0.1 * ease((e - b) / (0.62 - b)), 1
 			else
@@ -597,10 +616,11 @@ function PlayerAnim.on(d: any)
 		return
 	end
 	local fx = d.fx
-	if fx == "swing" or fx == "plunge" then
+    if d.staged then return end
+	if fx=="drawBlade" or fx == "swing" or fx == "plunge" then
 		local ch = characterOf(d.player)
 		if ch then
-			PlayerAnim.swing(ch, { combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "slam" else nil })
+			PlayerAnim.swing(ch, { dur=d.duration, combo = d.combo, heavy = d.heavy == true or fx == "plunge", style = if fx == "plunge" then "slam" else nil })
 		end
 	elseif fx == "windup" then
 		local ch = characterOf(d.player)

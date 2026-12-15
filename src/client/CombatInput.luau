@@ -133,7 +133,7 @@ local function began(input: any, processed: boolean?)
 		act("lock")
 	-- the mouse
 	elseif t == Enum.UserInputType.MouseButton1 then
-		leftHeld = 0
+        leftHeld=nil
 		act("attack")
 	elseif t == Enum.UserInputType.MouseButton2 then
 		local pos = input.Position
@@ -147,6 +147,8 @@ local function began(input: any, processed: boolean?)
 			return
 		end
 		act("skill", { slot = KEY_SLOT[name] })
+    elseif key==Enum.KeyCode.LeftControl or key==Enum.KeyCode.ButtonL3 then
+        act("sprint",{on=true})
 	elseif key == Enum.KeyCode.LeftShift then
 		act("dodge")
 	elseif key == Enum.KeyCode.F then
@@ -171,7 +173,9 @@ local function ended(input: any)
 		return
 	end
 	local key, t = input.KeyCode, input.UserInputType
-	if key == Enum.KeyCode.ButtonL2 then
+	if key==Enum.KeyCode.LeftControl or key==Enum.KeyCode.ButtonL3 then
+        act("sprint",{on=false})
+    elseif key == Enum.KeyCode.ButtonL2 then
 		padLayer = false
 	elseif key == Enum.KeyCode.F or key == Enum.KeyCode.ButtonL1 then
 		-- (a guard that went up always comes down, walking or not)

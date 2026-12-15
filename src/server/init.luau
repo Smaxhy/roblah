@@ -787,7 +787,8 @@ function Server.start()
 		end
 		syncLinks(session)
 		local lookBefore = Avatar.signature(sim:appearance(life))
-		local report, err = fn(life)
+		local wasLicensed = life.flags.licensed
+        local report, err = fn(life)
 		if not report then
 			return { ok = false, error = err }
 		end
@@ -804,8 +805,23 @@ function Server.start()
 		if not life.alive then
 			news = {} -- a death is announced by notifyDeath
 		end
-		local res = lifeResponse(session, report)
-		if report.outbox and #report.outbox > 0 then
+		if not wasLicensed and life.flags.licensed and not (life.gear and life.gear.weapon) then
+            local base="jr_licence_blade"
+            for class,id in {mage="apprentice_wand",assassin="alley_twins",healer="field_lantern",ranger="hunting_bow",tanker="riot_shield"} do
+                if life.flags["class_"..class] then base=id break end
+            end
+            if sim:giveGear(life,"w_"..base.."_1",report.entries) then life.flags.classKitIssued=true end
+        end
+        local res = lifeResponse(session, report)
+        if not wasLicensed and life.flags.licensed and res.life and res.life.hw then
+            res.grade = res.life.hw.rank
+            if res.grade == "S" then
+                for _, other in Players:GetPlayers() do
+                    pushTo(other,{toast = "HUNTER NEWS   /   @" .. player.Name .. " earned an S rank!"})
+                end
+            end
+        end
+        if report.outbox and #report.outbox > 0 then
 			task.defer(deliver, player, report.outbox)
 		end
 		if #news > 0 or Avatar.signature(sim:appearance(life)) ~= lookBefore then
@@ -853,6 +869,49 @@ function Server.start()
 	end
 	-- (and as a player arrives, for a life begun before the pack added it)
 	local helloHooks: { (any, any) -> () } = {}
+
+	local function startHunterRecord(data)
+        local legacy = data.hunterHonors or {}
+        local titles = data.hlProg and data.hlProg.titles or {}
+        for _,id in {"gate_50","wboss_10","wboss_top"} do
+            if titles[id] then legacy[id] = true end
+        end
+        data.hunterHonors = legacy
+        data.hlProg = {xp=0, titles=table.clone(legacy)}
+        data.hlBounty = nil
+    end
+
+    function handlers.characterSlots(player, session, payload)
+		local data = session.profile.Data
+		local slots = data.characterSlots or {}
+		local active = data.activeSlot or 1
+		local target = type(payload) == "table" and payload.slot
+		if target then
+			if target ~= 1 and target ~= 2 and target ~= 3 then return {ok=false,error="Invalid slot."} end
+			local l = data.life
+			if player.Character or Crews.crewOf(player.UserId) or (l and (l.battle or l.battleWith or l.duel or l.run or l.pending)) then
+				return {ok=false,error="Finish the current activity, leave the city and exit your crew first."}
+			end
+			if target ~= active then
+				slots[tostring(active)] = l
+                data.hunterSlots = data.hunterSlots or {}
+                data.hunterSlots[tostring(active)] = {prog=data.hlProg,bounty=data.hlBounty}
+                local record = data.hunterSlots[tostring(target)] or {}
+                data.hunterSlots[tostring(target)] = nil
+                data.hlProg, data.hlBounty = record.prog, record.bounty
+				data.life = slots[tostring(target)]
+				slots[tostring(target)] = nil
+				data.characterSlots, data.activeSlot = slots, target
+			end
+			return handlers.hello(player,session)
+		end
+		local rows = {}
+		for i=1,3 do
+			local l = if i==active then data.life else slots[tostring(i)]
+			rows[i] = if l then string.format("%s %s  /  %d%s",l.first,l.last,l.age,if l.alive then "" else " (ended)") else "Empty"
+		end
+		return {ok=true,rows=rows,active=active}
+	end
 
 	function handlers.hello(player, session)
 		local data = session.profile.Data
@@ -1044,7 +1103,16 @@ function Server.start()
 			lifeOpts.last, lifeOpts.bonusTraits = Surnames.forLife(data)
 		end
 		local life, report = sim:newLife(lifeOpts)
-		data.life = life
+		if type(payload.hunterClass) == "string" then
+			for _, class in ((Content.hunterWorld and Content.hunterWorld.awakening and Content.hunterWorld.awakening.classes) or {}) do
+				if class.id == payload.hunterClass then life.chosenClass = class.id break end
+			end
+		end
+        if payload.raidPath=="Vanguard" or payload.raidPath=="Scout" or payload.raidPath=="Arcanist" then
+            life.flags.raidPath=payload.raidPath
+        end
+startHunterRecord(data)
+        data.life = life
 		-- (the reveal knows the place was chosen in the creator, not rolled)
 		if picked and life.district == picked then
 			life.bornPicked = true
@@ -1118,7 +1186,61 @@ function Server.start()
 	end
 
 	-- in a crew that ages together, Age Up is a ready check (server/Crews.luau)
-	function handlers.ageUp(player, session)
+	function handlers.skipChildhood(player, session)
+		if Crews.crewOf(player.UserId) then return {ok=false,error="Leave the crew before skipping years."} end
+		return lifeAction(player,session,function(life)
+			if not life.alive or life.age >= 12 or life.pending or life.run or life.battle or life.battleWith or life.duel or #life.queue > 0 then
+				return nil,"Finish your current event before skipping to the exam."
+			end
+			local age, year = life.age, life.year
+			life.year += 11 - life.age
+			life.age = 11
+			local report, err = sim:ageUp(life,true)
+			if not report then life.age, life.year = age, year end
+			return report, err
+		end)
+	end
+
+	function handlers.restoreTimeline(player,session)
+        return lifeAction(player,session,function(life)
+            if not life.alive or not life.flags.world_rewritten then return nil,"This timeline is already active." end
+            if life.pending or life.battle or life.battleWith or life.run or life.duel then return nil,"Finish your current event first." end
+            local old=life.returnToGates
+            local form=old and old.form
+            if not form and life.flags.licensed and life.age>=12 then
+                for id,def in sim.pack.forms do if def.hunterRank==1 then form=id break end end
+            end
+            local report=sim.newReport()
+            local lines={}
+            if form and sim.pack.forms[form] and life.age>=12 then
+                sim:setForm(life,form,lines)
+                if old and old.licensed then life.flags.licensed=true end
+            end
+            life.flags.world_rewritten=nil
+            life.flags.world_line_kept=true
+            life.returnToGates=nil
+            for _,e in lines do sim:push(life,report,e) end
+            sim:push(life,report,{kind="log",text="The Gates have returned. Your age and memories are unchanged."})
+            return report
+        end)
+    end
+    function handlers.publicRaid(player, session, payload)
+        return lifeAction(player,session,function(life)
+            if not life.alive or life.age < 12 or not life.flags.licensed then return nil,"Collect your licence at age 12 first." end
+            if life.pending or life.run or life.battle or life.battleWith or life.duel or #life.queue > 0 then return nil,"Finish your current event first." end
+            if type(payload)=="table" and payload.double then return nil,"Double gates only appear by chance." end
+            if (life.actionsLeft or 0)<1 then return nil,"Age up to restore actions." end
+            if Engine.HunterWorld.playerRank(sim,life) < 1 then return nil,"Complete the Hunter exam first." end
+            if not Engine.HunterWorld.seekRaid(sim,life,{public=true,offset=-1}) then
+                return nil,"No Gate available in this year. Check your timeline."
+            end
+            life.actionsLeft -= 1
+            local report = sim.newReport()
+            sim:advance(life,report)
+            return report
+        end)
+    end
+    function handlers.ageUp(player, session)
 		local synced = Crews.ageUp and Crews.ageUp(player, session)
 		if synced then
 			return synced
@@ -1379,7 +1501,8 @@ function Server.start()
 		if not life then
 			return { ok = false, error = "That heir can't continue." }
 		end
-		data.life = life
+startHunterRecord(data)
+        data.life = life
 		if Content.legacy then
 			Content.legacy.onLifeStart(sim, life, data, report)
 		end
@@ -1618,6 +1741,35 @@ function Server.start()
 	Admin.install(S)
 	-- (BitLeveling) the live city: Gates on a clock, R6 characters, NPCs (server/HunterLive)
 	HunterLive.install(S)
+	if game:GetService("RunService"):IsStudio() then
+ local b=Instance.new("BindableFunction",script)
+ b.Name="Probe"
+ b.OnInvoke=function(n,a)
+ local p=Players:GetPlayers()[1]
+ local s=S.sessions[p]
+ local life=s.profile.Data.life
+ if n=="init" then
+ s.openingFinished=true
+ if not life then local r=handlers.newLife(p,s,{confirm=true}) if not r.ok then return r.error end life=s.profile.Data.life end
+ life.age=18 life.flags.licensed=true life.flags.class_fighter=true life.stats[sim.vital]=sim:maxHealthOf(life) life.pending=nil life.queue={} life.actionsLeft=5
+ for id,f in sim.pack.forms do if f.hunterRank==4 then life.form=id break end end
+ life.stats[sim.vital]=sim:maxHealthOf(life)
+ return {life.form,life.year}
+ elseif n=="boss" then
+ local d=S.HunterLive.dungeons.of(p)
+ local room=d.rooms[#d.rooms]
+ d.at=#d.rooms
+ p.Character:PivotTo(CFrame.new(room.layout.center+Vector3.new(0,4,0)))
+ return {room.kind,room.state}
+ elseif n=="state" then
+ local d=S.HunterLive.dungeons.of(p)
+ return {pending=life.pending and life.pending.id,battle=life.battle and life.battle.boss,physical=life.battle and life.battle.physical,room=d and d.at,status=d and d.rooms[d.at] and d.rooms[d.at].state}
+ end
+ if n=="hwGuildHome" or n=="hwPlaces" then return handlers[n](p,s,a or {}) end
+ local r=handlers[n](p,s,a or {})
+ return {ok=r.ok,error=r.error,dungeon=r.dungeon}
+ end
+end
 	-- (BitLeveling) the Hunters' Market: weapons between players (server/HunterMarket)
 	HunterMarket.install(S)
 	-- (BitLeveling) the Forge: stars and enchants for your weapons (server/HunterForge)
@@ -1643,6 +1795,12 @@ function Server.start()
 		if not session then
 			return { ok = false, error = "Your save is still loading. Try again in a moment." }
 		end
+		if action == "hello" and type(payload) == "table" and payload.openingFinished == true then
+			session.openingFinished = true
+		end
+		if not session.openingFinished and (action == "hwWalk" or action == "meetFriend" or action == "dungeonEnter" or action == "publicRaid" or action == "choose" or action == "ageUp" or action == "skipChildhood" or action == "newLife") then
+			return {ok=false,error="Finish or skip the opening first."}
+		end
 		local now = os.clock()
 		if now - session.windowStart > RATE_WINDOW then
 			session.windowStart = now
@@ -1665,7 +1823,14 @@ function Server.start()
 		return res
 	end
 
-	local function onPlayerAdded(player: Player)
+	local admitted = {}
+    Players.PlayerRemoving:Connect(function(p) admitted[p]=nil end)
+    local function onPlayerAdded(player: Player)
+        if admitted[player] then return end
+        local n=0
+        for _ in admitted do n+=1 end
+        if n>=16 then player:Kick("City full (16). Please join another server.") return end
+        admitted[player]=true
 		local profile = store:StartSessionAsync("Player_" .. player.UserId, {
 			Cancel = function()
 				return player.Parent ~= Players
@@ -1695,6 +1860,10 @@ function Server.start()
 			return
 		end
 		sessions[player] = { profile = profile, player = player, busy = false, windowStart = 0, windowCount = 0 }
+        local prefs=profile.Data.settings or {}
+        player:SetAttribute("IntroPref",prefs.intro or "short")
+        player:SetAttribute("EffectsVolume",prefs.sfxVolume or .8)
+        player:SetAttribute("IntroMusic",if prefs.music==false then 0 else prefs.musicVolume or .6)
 	end
 
 	Players.PlayerAdded:Connect(onPlayerAdded)

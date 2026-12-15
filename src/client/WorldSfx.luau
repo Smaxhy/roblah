@@ -58,7 +58,7 @@ local WorldSfx = {}
 
 WorldSfx.MAX_VOICES = 40
 WorldSfx.GAP = 0.03
-WorldSfx.GAIN = 0.75 -- the world's level against the UI's
+WorldSfx.GAIN=.38
 WorldSfx.enabled = true
 WorldSfx.onPlay = nil :: ((name: string, id: string, at: any) -> ())? -- (tests and debugging)
 WorldSfx.stats = { played = 0, dropped = 0, failed = 0 }
@@ -144,7 +144,7 @@ S("armor.rattle", { vol = 0.35, pitch = { 0.9, 1.1 }, range = 70, v = {
 } })
 S("blade.draw", { vol = 0.5, pitch = { 0.95, 1.1 }, range = 80, v = {
 	{ 9119742466, "Sword Draw Clang Unsheathing Two Sabers 1 (SFX)" }, -- PSE
-	{ 12222225, "unsheath.wav" }, -- Roblox (the classic sword drawn)
+    {9119744642,"Sword Draw Clang Unsheathing Two Sabers 29"},
 } })
 S("equip.gear", { vol = 0.45, pitch = { 0.95, 1.1 }, range = 70, v = {
 	{ 17208323435, "Roblox GUI - Equip" }, -- Roblox
@@ -1703,7 +1703,7 @@ WorldSfx.BUILT_IN = {
 -- the client's older sound files, no longer shipped, and Roblox's own 2009 uploads of the same
 -- files (creator Roblox, user 1; each asset's description is its old path, "\sounds\<file>")
 WorldSfx.LEGACY_ID = {
-	["swordslash.wav"] = 12222216, ["swordlunge.wav"] = 12222208, ["unsheath.wav"] = 12222225,
+	["swordslash.wav"] = 12222216, ["swordlunge.wav"] = 12222208, ["unsheath.wav"] = 9119742466,
 	["electronicpingshort.wav"] = 12221990, ["collide.wav"] = 12221984, ["hit.wav"] = 12222046,
 	["swoosh.wav"] = 12222200, ["glassbreak.wav"] = 12222005, ["halloweenthunder.wav"] = 12222030,
 	["halloweenlightning.wav"] = 12222019, ["rocket whoosh 01.wav"] = 12222095, ["button.wav"] = 12221967,
@@ -1999,7 +1999,8 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 		s.SoundId = id
 		local lo, hi = def.pitch[1], def.pitch[2]
 		s.PlaybackSpeed = math.clamp(pitch * (lo + rng:NextNumber() * (hi - lo)), 0.2, 3)
-		s.Volume = math.clamp(vol * (def.vol or 0.6) * (0.92 + rng:NextNumber() * 0.16), 0, 3)
+		local opening=workspace:FindFirstChild("OpeningCutscene")
+  s.Volume = math.clamp((if opening then .19 else 1) * vol * (def.vol or 0.6) * (0.92 + rng:NextNumber() * 0.16), 0, .56)
 		s.Looped = loop == true
 		s.RollOffMode = Enum.RollOffMode.InverseTapered
 		s.RollOffMinDistance = (opts and type(opts.near) == "number" and opts.near) or def.min or 10
@@ -2366,7 +2367,7 @@ function WorldSfx.loop(name: string, at: any?, opts: any?): any?
 	end
 	function handle.setVolume(_self: any, v: number)
 		pcall(function()
-			s.Volume = entry.baseVolume * v
+        s.Volume=math.clamp(entry.baseVolume*v,0,.56)
 		end)
 	end
 	if opts and type(opts.duration) == "number" and opts.duration > 0 then

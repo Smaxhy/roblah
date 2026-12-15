@@ -35,13 +35,13 @@ local Workspace = game:GetService("Workspace")
 
 local LightGuard = {}
 
-local MAX_INTENSITY = 0.4 -- shared by every bloom that's on
-local MIN_THRESHOLD = 1.3
+local MAX_INTENSITY = 0.13 -- shared by every bloom that's on
+local MIN_THRESHOLD = 1.7
 local MAX_SIZE = 22
 local MAX_RAYS = 0.12 -- shared by every SunRaysEffect that's on
 local MAX_EXPOSURE = 0.3
-local NEON_CAP = 0.75 -- a neon colour brighter than this (its largest channel) is scaled down...
-local NEON_SCALE = 0.75 -- ...so its largest channel is this
+local NEON_CAP = 0.61 -- a neon colour brighter than this (its largest channel) is scaled down...
+local NEON_SCALE = 0.61 -- ...so its largest channel is this
 local GLOW_BUDGET = 6000 -- square studs of full-bright Neon about before the bloom is cut
 local GLOW_FLOOR = 0.35 -- the bloom budget never drops below this share of MAX_INTENSITY
 local PER_FRAME = 300 -- parts looked at a frame

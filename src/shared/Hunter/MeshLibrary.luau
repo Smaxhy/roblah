@@ -406,10 +406,10 @@ MeshLibrary.rigRole = rigRole
 -- a part the kit draws: not a mesh already, and seen (or kit-only: R6Rig's hips and gloves' caps
 -- are invisible as parts and exist only for the kit to draw)
 local function drawable(part: BasePart): boolean
-	if part:IsA("MeshPart") then
-		return false
+	if part:IsA("MeshPart") or part.Name=="FaceBit" or part.Name=="TrouserPanel" or part.Name=="ShoulderYoke" or part.Name=="WovenTabard" or part.Name=="Braid" then
+  return false
 	end
-	return part.Transparency < 0.95 or part:GetAttribute("KitOnly") == true
+	return part.Transparency < 0.95 or part:GetAttribute("KitOnly") == true or type(part:GetAttribute("MeshId"))=="string"
 end
 
 function MeshLibrary.roleOf(part: BasePart, gait: string?): string?
@@ -513,7 +513,7 @@ function roleByName(part: BasePart, gait: string?): string?
 	elseif n == "Torso" then
 		return if gait == "golem" then "torso_golem" else "torso_biped"
 	elseif n == "Body" then
-		if gait == "quad" then
+		if gait == "quad" or gait == "centaur" then
 			return "body_quad"
 		elseif gait == "crawler" then
 			return "carapace"
@@ -540,7 +540,7 @@ function roleByName(part: BasePart, gait: string?): string?
 		return "arm"
 	elseif n == "LegR" or n == "LegL" then
 		if string.match(raw, "%d$") then
-			return if gait == "quad" then "leg_quad" else "leg_insect"
+			return if gait=="quad" or gait=="centaur" then "leg_quad" elseif gait=="biped" or gait=="float" then "leg" elseif gait=="golem" then "leg_golem" else "leg_insect"
 		end
 		return if gait == "golem" then "leg_golem" else "leg"
 	elseif n == "Tail" then
@@ -656,7 +656,7 @@ MeshLibrary.CREATURE_NAMES = CREATURE_NAMES
 -- (a mimic's chest and its lid; a toad's or a cockatrice's body; a fire elemental's tongues)
 local GAIT_NAMES: { [string]: { [string]: string } } = {
 	hop = { Chest = "chest_box", Lid = "chest_lid", Tongue = "tongue", Body = "body_quad" },
-	biped = { Body = "body_flyer" },
+	biped = { Body = "torso_biped" },
 	orbit = { Tongue = "flame_core", Trail = "flame_core" },
 	centaur = { Body = "body_quad" },
 }
@@ -814,6 +814,83 @@ function MeshLibrary.tagCloth(m: BasePart)
 end
 
 -- lay the kit over a built model: every part with a role gets its mesh
+-- MeshPart textures override the underlying tint. Share a small dyed tile per material and colour.
+local detailMaps,slots={},{}
+local nextTile=1
+local function detailSurface(m,p,role)
+    if not game:GetService("RunService"):IsClient() or not m:IsA("MeshPart") or m:FindFirstChildOfClass("SurfaceAppearance") then return end
+    local key
+    local profile=p:GetAttribute("Profile")
+    if profile=="Blade" or profile=="Point" or profile=="Arc" then key="bevel"
+    elseif profile=="Coat" or profile=="Pullover" or profile=="Sleeve" or profile=="Trouser" then key=profile
+    elseif profile=="Grip" or profile=="Boot" then key="hide"
+    elseif p:GetAttribute("Profile")=="Quillon" or p:GetAttribute("Profile")=="Collar" then key="trim"
+    elseif p:GetAttribute("Profile")=="Drape" then key="drape"
+    elseif p.Name=="HairShell" then key="hair"
+    elseif p.Material==Enum.Material.Fabric then key="weave"
+    elseif p.Material==Enum.Material.Leather then key="hide"
+    elseif p.Material==Enum.Material.Metal and p.Size.Magnitude>.55 then key="steel"
+    end
+    if not key then return end
+    local dye=p.Color
+    local id=key..dye:ToHex()
+    if not detailMaps[id] then
+        local size=Vector2.new(64,64)
+        local img=game:GetService("AssetService"):CreateEditableImage({Size=size})
+        if not img then return end
+        local pixels=buffer.create(64*64*4)
+        local rng=Random.new(8701)
+        local tau=math.pi*2/64
+        for y=0,63 do
+            local row=rng:NextNumber(-8,8)
+            for x=0,63 do
+                local u,v=x*tau,y*tau
+                local grain=rng:NextNumber(-1,1)
+                local tone
+                if key=="weave" then
+                    tone=219+grain*7+row*.16+2*math.cos(16*u)*math.sin(16*v)+3*math.sin(3*u+v)
+                elseif key=="Coat" or key=="Pullover" or key=="Sleeve" or key=="Trouser" then
+                    -- UV-independent weave. Cuffs, pockets and seams are fitted geometry.
+                    tone=221+grain*3+2*math.cos(16*u)*math.sin(16*v)+2*math.cos(4*u-2*v)
+
+                elseif key=="drape" then
+                    tone=220+grain*5+10*math.cos(8*u+.3*math.sin(v))
+                    if x==1 or x==62 or y==61 then tone=161 end
+                elseif key=="bevel" then
+                    local f=x%32
+                    tone=if f>=12 and f<=19 then 274 elseif f<3 or f>28 then 157 elseif f<12 then 221 else 186
+                    tone+=5*math.sin(2*v+u)+grain*2
+                elseif key=="trim" then
+                    tone=if y<6 or y>57 then 156 else 226+18*math.cos(4*u)+grain*3
+                elseif key=="hide" then
+                    tone=226+grain*15+7*math.sin(5*u+math.cos(7*v))+6*math.cos(13*v+math.sin(8*u))
+                elseif key=="hair" then
+                    local strand=u+.055*math.sin(2*v)+.018*math.sin(5*v)
+                    tone=219+6*math.cos(9*strand)+4*math.cos(15*strand)+8*math.sin(v*2)+grain*2
+                else
+                    tone=231+row+4*grain+13*math.cos(3*u+v)+6*math.cos(7*u)
+                end
+                local gain=tone/222
+                local sheen=math.max(0,tone-227)*(if key=="bevel" then .52 elseif key=="hair" then .36 else .12)
+                local r=math.clamp(math.floor(dye.R*255*gain+sheen),0,255)
+                local g=math.clamp(math.floor(dye.G*255*gain+sheen),0,255)
+                local b=math.clamp(math.floor(dye.B*255*gain+sheen),0,255)
+                buffer.writeu32(pixels,4*(x+y*64),4278190080+r+256*g+65536*b)
+            end
+        end
+        img:WritePixelsBuffer(Vector2.zero,size,pixels)
+        if slots[nextTile] then detailMaps[slots[nextTile]]=nil end
+        slots[nextTile]=id
+        nextTile=nextTile%96+1
+        detailMaps[id]=Content.fromObject(img)
+    end
+    m.TextureContent=detailMaps[id]
+    m.Color=Color3.new(1,1,1)
+    m:SetAttribute("DyedDetail",true)
+end
+MeshLibrary.detailSurface=detailSurface
+local profiles=require(script.Parent:WaitForChild("TailoredMeshes"))
+if game:GetService("RunService"):IsClient() then profiles.start() end
 function MeshLibrary.dress(model: Instance, gait: string?): number
 	if not MeshLibrary.ready() then
 		return 0
@@ -824,7 +901,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 	-- the parts that carry MeshCover = its id: dress the sockets first, then hide what they cover
 	local parts = {}
 	for _, p in model:GetDescendants() do
-		if p:IsA("BasePart") and not p:GetAttribute("Dressed") then
+		if p:IsA("BasePart") and not p:IsA("MeshPart") and not p:GetAttribute("Dressed") then
 			table.insert(parts, p)
 		end
 	end
@@ -866,7 +943,10 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			continue
 		end
 		local role = MeshLibrary.roleOf(p, gait)
-		local t = role and template(role)
+        local profile=p:GetAttribute("Profile")
+        local custom=profile and profiles.ready[profile]
+        if custom then role=profile end
+        local t=custom or (role and template(role))
 		if role and not t and coming and coming(role) then
 			-- (its mesh is still being made: it waits for it, rather than take another)
 			continue
@@ -910,6 +990,7 @@ function MeshLibrary.dress(model: Instance, gait: string?): number
 			m.Reflectance = p.Reflectance
 			m.Transparency = p.Transparency
 			m.CastShadow = p.CastShadow
+            -- (the generated knit texture made every outfit look messy: off, clean colours instead)
 			local w = Instance.new("WeldConstraint")
 			w.Part0 = p
 			w.Part1 = m

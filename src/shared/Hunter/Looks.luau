@@ -176,6 +176,8 @@ Looks.HAIR = {
 
 -- the face is drawn on the head (no decal ids to go missing): eyes, brows, mouth
 Looks.FACE = {
+    {id="curious",name="Curious"},
+    {id="daring",name="Daring"},
 	{ id = "calm", name = "Calm" },
 	{ id = "focused", name = "Focused" },
 	{ id = "smile", name = "Smile" },
@@ -188,6 +190,9 @@ Looks.FACE = {
 	{ id = "resolute", name = "Resolute" },
 }
 Looks.EYES = {
+    {id="glacier",name="Glacier • narrow",color={79,199,234}},
+    {id="rose",name="Rose • round",color={199,84,125}},
+    {id="serpent",name="Jade • slit",color={69,193,131}},
 	{ id = "brown", name = "Brown", color = { 70, 44, 28 } },
 	{ id = "dark", name = "Near Black", color = { 24, 20, 20 } },
 	{ id = "hazel", name = "Hazel", color = { 120, 96, 50 } },
@@ -836,7 +841,7 @@ Looks.PRESENCE = {
 
 Looks.DEFAULT = {
 	skin = "light", face = "calm", eyes = "brown", brows = "straight",
-	hair = 9243992729, hairDye = "jet",
+	hair = "k_messy", hairDye = "jet",
 	top = "jacket", topColor = "charcoal", trim = "mana",
 	bottom = "cargo", bottomColor = "black",
 	shoes = "boots", gloves = "none",

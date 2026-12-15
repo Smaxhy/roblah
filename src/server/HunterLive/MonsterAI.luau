@@ -1026,6 +1026,20 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 	end
 	-- the one place a monster's path goes round what stands in a room (MonsterAI.steer)
 	local function go(p: Vector3)
+        if not m.boss and dist and dist<46 then
+            local push=Vector3.zero
+            for _,ally in ctx.allies(m,10) do
+                local other=ally~=m and ally.model and ally.model.PrimaryPart
+                if other then
+                    local off=(root.Position-other.Position)*Vector3.new(1,0,1)
+                    local space=if ally.boss then 10 else math.clamp((def.reach or 6)*.86,5.5,8)
+                    if off.Magnitude<space then
+                        push+=(if off.Magnitude>.01 then off.Unit else Vector3.new(math.cos(m.flank*4),0,math.sin(m.flank*4)))*(space-off.Magnitude)
+                    end
+                end
+            end
+            if push.Magnitude>.05 then p+=push.Unit*math.min(6,push.Magnitude*1.35) end
+        end
 		if m.obstacles or m.ledge then
 			p = MonsterAI.steer(m, root.CFrame.Position, p)
 		end
@@ -1112,7 +1126,7 @@ function MonsterAI.step(m: any, target: any, kind: string?, pos: Vector3?, dist:
 		-- (a Gate's pack from C up spreads further round, at A and S all the way round)
 		local a = m.flank * (1 + (if tac then tac.flank or 0 else 0) * 1.4)
 		local dir = Vector3.new(away.X * math.cos(a) - away.Z * math.sin(a), 0, away.X * math.sin(a) + away.Z * math.cos(a))
-		goal = pos + dir * def.reach * 0.6
+		goal = pos + dir * def.reach * 0.81
 	end
 	-- (a leader lets its pack go in first, while it still has one)
 	if beh == "leader" and dist < 16 and dist > def.reach and m.hum.Health > m.hum.MaxHealth * 0.6 and #ctx.allies(m, 25) >= 2 and math.floor(now) % 6 < 2 then

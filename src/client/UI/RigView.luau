@@ -255,7 +255,7 @@ local function hairFor(id: any): Instance?
 	end
 	local cache = ReplicatedStorage:FindFirstChild("HunterHairCache")
 	local a = cache and cache:FindFirstChild(tostring(id))
-	return a
+    return if a and a:FindFirstChild("Handle") then a else nil
 end
 
 function RigView.key(ap: any, portrait: boolean?): string

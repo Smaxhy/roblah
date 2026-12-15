@@ -1106,10 +1106,16 @@ function CombatFx.slashArc(cf: CFrame, o: any?)
 		local h = math.clamp(head, 0.02, 0.98)
 		return ns({ { 0, math.min(1, base + fade) }, { math.max(0.001, h - 0.02), math.min(1, base * 0.3 + fade) }, { math.min(0.999, h + 0.001), 1 }, { 1, 1 } })
 	end
+    local follow=o.follow
+    local startPos=follow and follow.Position
 	animate(dur, function(t)
 		if r.gen ~= gen then
 			return
 		end
+        if follow and follow.Parent and startPos then
+            local delta=follow.Position-startPos
+            if delta.Magnitude<18 then r.part.CFrame=cf+delta end
+        end
 		local head = math.clamp(t * dur / sweep, 0, 1) * 2 -- (0..2 across the two beams)
 		local fade = math.clamp((t * dur - sweep) / math.max(0.01, dur - sweep), 0, 1)
 		for i = 1, 2 do

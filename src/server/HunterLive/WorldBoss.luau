@@ -37,12 +37,19 @@ local WorldBoss = {}
 -- the colossi (original monsters of the kit, scaled up): kind, scale, name, title, the
 -- status its blows leave once it's angry, and a line for each new phase
 WorldBoss.ROSTER = {
+    {id="vigil",kind="hollow_king",scale=2.3,name="Vigil",title="Monarch of the Empty Throne",status="chill",signature="eclipse",lines={"The crown darkens. Watch the outer ring.","A second ring closes around the throne."}},
+    {id="arcflash",kind="storm_wyvern",scale=2.1,name="Arcflash",title="Monarch of Storms",status="stun",signature="fork",lines={"Two lightning fronts split the avenue.","The lightning forks again behind the first strike."}},
+    {id="vesper",kind="threehead_hound",scale=2.6,name="Vesper",title="the Furnace Hound",status="burn",signature="trident",lines={"Three jaws open. Stand between the flames.","The centre jaw spits a second flame."}},
 	{ id = "rimeheart", kind = "frost_giant", scale = 1.6, name = "Rimeheart", title = "the Frost Giant", status = "chill", lines = { "Frost spreads across the street from its feet.", "Its breath turns the air to falling ice." } },
 	{ id = "bastion", kind = "colossus", scale = 2, name = "Bastion", title = "the Rock Colossus", status = "stun", lines = { "The runes on its body burn brighter.", "It tears up the road to throw at you." } },
 	{ id = "oldcairn", kind = "stone_giant", scale = 1.8, name = "Old Cairn", title = "the Mountain That Walks", status = "stun", lines = { "Boulders break loose from its shoulders.", "The ground shakes with every step it takes." } },
 	{ id = "cinderjaw", kind = "magma_golem", scale = 3, name = "Cinderjaw", title = "the Cinder Colossus", status = "burn", lines = { "Its cracks pour out heat.", "The street under it starts to glow." } },
 	{ id = "ashmaw", kind = "dragonkin", scale = 2.2, name = "Ashmaw", title = "the Ember Wyrm", status = "burn", lines = { "It spreads its wings over the rooftops.", "Embers rain down on the whole block." } },
 	{ id = "hollowcoil", kind = "sand_wyrm", scale = 3, name = "Hollowcoil", title = "the Wyrm Under the Street", status = "stun", lines = { "It coils through the broken road.", "The street buckles in waves around it." } },
+    {id="cathedral",kind="sunken_citadel",scale=2.1,name="Salt Cathedral",title="the City Below",status="stun",lines={"The plates of its shell grind together.","A drowned bell sounds beneath the road."}},
+    {id="tessera",kind="prism_mother",scale=2.4,name="Tessera",title="the Glass Brood",status="chill",lines={"A web of ice runs between the lamps.","Every shard reflects a different street."}},
+    {id="kiln",kind="furnace_train",scale=2.15,name="Kiln",title="the Engine Below",status="burn",lines={"The rails turn white with heat.","The pavement splits beneath its armour."}},
+    {id="lastwinter",kind="winter_packlord",scale=2.65,name="Last Winter",title="the Voice of the Pass",status="chill",lines={"The howl bounces off the apartments.","Frost closes over the rooftops."}},
 }
 
 -- its blows: the shape on the floor, how long it shows, and what share of the Health of the
@@ -290,7 +297,11 @@ function WorldBoss.kind(E: any, L: any): any
 		if phase >= 3 then
 			table.insert(pool, "cataclysm")
 		end
-		local pick = pool[rng:NextInteger(1, #pool)]
+		if ev.boss.signature then
+            table.insert(pool,ev.boss.signature)
+        end
+        local pick = if ev.boss.signature and ev.signaturePhase~=phase then ev.boss.signature else pool[rng:NextInteger(1,#pool)]
+        ev.signaturePhase=phase
 		if pick == ev.lastMove then
 			pick = pool[(table.find(pool, pick) :: number % #pool) + 1]
 		end
@@ -304,7 +315,31 @@ function WorldBoss.kind(E: any, L: any): any
 				setAttr(ev, "Charging", nil)
 			end)
 		end
-		if pick == "stomp" then
+		if pick=="eclipse" then
+            for ring=1,(if phase>=3 then 2 else 1) do
+                local count=if ring==1 then 8 else 5
+                local radius=if ring==1 then 26 else 14
+                for i=1,count do
+                    local a=i*math.pi*2/count+ring*.32
+                    telegraph(ev,"circle",here+Vector3.new(math.cos(a),0,math.sin(a))*radius,{radius=7},1.6+.75*(ring-1),.2,angry)
+                end
+            end
+            calm(2.4)
+        elseif pick=="fork" then
+            for i=-1,1 do
+                local v=CFrame.Angles(0,i*.53,0):VectorToWorldSpace(dir)
+                telegraph(ev,"line",here,{length=78,width=6,dir=v},1.35+math.abs(i)*.45,.19,angry)
+            end
+            if phase>=3 then telegraph(ev,"circle",there,{radius=11},2.4,.15,angry) end
+            calm(2.45)
+        elseif pick=="trident" then
+            for i=-1,1 do
+                local v=CFrame.Angles(0,i*.91,0):VectorToWorldSpace(dir)
+                telegraph(ev,"cone",here,{radius=54,angle=28,dir=v},1.65,.21,angry)
+            end
+            if phase>=3 then telegraph(ev,"line",here,{length=68,width=8,dir=dir},2.5,.18,angry) end
+            calm(2.55)
+        elseif pick == "stomp" then
 			local o = M.stomp
 			telegraph(ev, "circle", there, { radius = o.radius + 2 * phase }, o.after * speed, o.share, angry)
 			calm(o.after * speed)
@@ -382,7 +417,13 @@ function WorldBoss.kind(E: any, L: any): any
 		if not spot then
 			error("nowhere for it to rise")
 		end
-		ev.boss = pick
+		ev.enchanted = rng:NextNumber()<0.25
+        if ev.enchanted then
+            pick = table.clone(pick)
+            pick.name = "Stormbound "..pick.name
+            pick.title = "Group hunt • Increased weapon cache drops"
+        end
+        ev.boss = pick
 		ev.home = spot.pos
 		ev.label = spot.label
 		ev.floorY = spot.pos.Y
@@ -429,9 +470,29 @@ function WorldBoss.kind(E: any, L: any): any
 		model:SetAttribute("Boss", true)
 		model:SetAttribute("BossName", pick.name)
 		model:SetAttribute("WorldBoss", true)
+        if pick.signature then
+            local tint=({fork=Color3.fromRGB(90,198,255),eclipse=Color3.fromRGB(188,129,255),trident=Color3.fromRGB(255,111,53)})[pick.signature]
+            local glow=Instance.new("PointLight",root)
+            glow.Color=tint glow.Range=30 glow.Brightness=1.6
+            local embers=Instance.new("ParticleEmitter",root)
+            embers.Color=ColorSequence.new(tint,Color3.new(1,1,1))
+            embers.Texture="rbxasset://textures/particles/sparkles_main.dds"
+            embers.Rate=15 embers.Speed=NumberRange.new(4,10) embers.Lifetime=NumberRange.new(.6,1.35)
+            embers.SpreadAngle=Vector2.new(65,65) embers.LightEmission=.85
+            embers.Size=NumberSequence.new(.68,0)
+        end
 		model:SetAttribute("LiveEvent", ev.id)
 		model:SetAttribute("Rank", ev.rank)
 		hum.DisplayName = pick.name
+        if ev.enchanted then
+            local aura=Instance.new("Highlight")
+            aura.FillColor=Color3.fromRGB(104,86,184)
+            aura.OutlineColor=Color3.fromRGB(164,192,237)
+            aura.FillTransparency=.82
+            aura.DepthMode=Enum.HighlightDepthMode.Occluded
+            aura.Parent=model
+            game:GetService("TweenService"):Create(aura,TweenInfo.new(1.3,Enum.EasingStyle.Sine,Enum.EasingDirection.InOut,-1,true),{FillTransparency=.56}):Play()
+        end
 		hum.WalkSpeed = 0
 		pcall(function()
 			hum.NameDisplayDistance = 500
@@ -669,6 +730,7 @@ function WorldBoss.kind(E: any, L: any): any
 			ev.counted[p] = true
 		end
 		hp = math.max(hp, cfg.hpPerDmg * RANK_DMG[1])
+        if ev.enchanted then hp = math.max(hp*1.6, cfg.hpPerDmg*RANK_DMG[5]*2) end
 		-- (High-Danger: it rises with more Health; Events.DEFAULTS.danger.bossHp)
 		ev.dangerHp = 1
 		local dz = E.danger and E.danger()
@@ -823,7 +885,7 @@ function WorldBoss.kind(E: any, L: any): any
 			end
 			for k = 1, math.clamp(6 + fought * 2, 6, 16) do
 				local a = k * 2.399
-				local c = L.dropCrystal(Vector3.new(here.X + math.cos(a) * (6 + k * 1.5), 0, here.Z + math.sin(a) * (6 + k * 1.5)), ev.rank, ev.floorY)
+				local c = L.dropCrystal(Vector3.new(here.X + math.cos(a) * (6 + k * 1.5), 0, here.Z + math.sin(a) * (6 + k * 1.5)), ev.rank, ev.floorY,nil,ev.enchanted)
 				if c then
 					c:SetAttribute("Event", ev.id)
 				end

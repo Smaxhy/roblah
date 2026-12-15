@@ -1296,8 +1296,13 @@ local function stepCamera(dt: number)
 	S.cutNow = false
 end
 
+local sinceUpdate=0
 local function step(dt: number)
-	dt = math.min(dt, 0.1)
+ sinceUpdate+=dt
+ if workspace:FindFirstChild("OpeningCutscene") then return end
+ if not S.cine and sinceUpdate<1/24 then return end
+ dt=math.min(sinceUpdate,.1)
+ sinceUpdate=0
 	local away = if Skyline.paused == true then "paused" elseif Lighting:FindFirstChild("LifeSimWorldGrade") then "world" else nil
 	if away == "paused" and S.ready and not S.torn then
 		-- (paused by the plain field, or while it was being built: taken down all the same)
@@ -1329,7 +1334,7 @@ local function step(dt: number)
 			S.lightDirty = false
 		end
 	end
-	S.runJobs(if S.lite then 500 else 1400)
+	S.runJobs(if S.lite then 190 else 600)
 	animate(dt)
 end
 
@@ -1372,7 +1377,7 @@ function Skyline.build(_districts: any?)
 		task.wait()
 		cam = Workspace.CurrentCamera
 	end
-	S.lite = isPhone()
+	S.lite = isPhone() or Skyline.quality~="full"
 	S.frame = frameNow()
 	S.B = Build.new(S.frame, S.lite, 1131)
 	effects()

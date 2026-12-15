@@ -851,7 +851,7 @@ function Screens.death(ctx, parent: Instance)
 		zIndex = 3,
 		parent = bar,
 		onClick = function()
-			ctx.actions.showNewLife()
+			ctx.actions.showQuickStart(ctx.state.mode)
 		end,
 	})
 	local scroll = new("ScrollingFrame", {
@@ -1084,7 +1084,7 @@ function Screens.death(ctx, parent: Instance)
 			size = UDim2.new(1, 0, 0, 46),
 			order = nextOrder(),
 			onClick = function()
-				ctx.actions.showNewLife()
+				ctx.actions.showQuickStart(ctx.state.mode)
 			end,
 		})
 		again.Parent = scroll

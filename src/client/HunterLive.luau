@@ -109,7 +109,24 @@ function HunterLive.start(opts: any?)
 	started = true
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
-	local Shared = ReplicatedStorage:WaitForChild("LifeSim")
+	-- The prompt can replicate after the character, including after a streamed respawn.
+	local function hideOwnPrompt(obj)
+		if obj:IsA("ProximityPrompt") and obj.Name=="DuelPrompt" then
+    local owner=obj:GetAttribute("OwnerUserId")
+    obj.Enabled=owner~=nil and owner~=player.UserId and not (player.Character and obj:IsDescendantOf(player.Character))
+		end
+	end
+	game:GetService("ProximityPromptService").PromptShown:Connect(hideOwnPrompt)
+	Workspace.DescendantAdded:Connect(function(obj)
+		if obj.Name == "DuelPrompt" then hideOwnPrompt(obj) end
+	end)
+	for _,who in Players:GetPlayers() do
+   if who.Character then
+    local obj=who.Character:FindFirstChild("DuelPrompt",true)
+    if obj then hideOwnPrompt(obj) end
+   end
+  end
+  local Shared = ReplicatedStorage:WaitForChild("LifeSim")
 	local Config = require(Shared:WaitForChild("Config"))
 	local Remotes = Shared:WaitForChild("Remotes")
 	local Request = Remotes:WaitForChild("Request") :: RemoteFunction
@@ -139,18 +156,28 @@ function HunterLive.start(opts: any?)
 
 	-- ── the GUI: a dock on the left, the walk HUD, toasts ──
 	local gui = make("ScreenGui", { Name = "HunterLiveGui", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 40, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, playerGui)
-	local dock = make("Frame", { Name = "Dock", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.fromOffset(118, 200), BackgroundTransparency = 1, Visible = false }, gui)
+	local dock = make("ScrollingFrame", { Name = "Dock", AutomaticCanvasSize=Enum.AutomaticSize.Y, CanvasSize=UDim2.new(), ScrollBarThickness=3, BorderSizePixel=0, AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0), Size = UDim2.new(0,108,.54,0), BackgroundTransparency = 1, Visible = false }, gui)
 	-- (the dock is for walking the city: the title, the menus and the life screens have their own
 	-- buttons, so it stays away until you step out, and goes again when you step back in)
 	make("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, dock)
 	local function dockButton(text: string, order: number, color: Color3, onClick: () -> ()): TextButton
 		local b = make("TextButton", {
-			Size = UDim2.new(1, 0, 0, 40), LayoutOrder = order, BackgroundColor3 = C.panel, BackgroundTransparency = 0.08,
-			AutoButtonColor = true, Text = text, TextColor3 = color, FontFace = F.display, TextSize = 15,
+			Name = 'Action_'..order, Size = UDim2.new(1, -6, 0, 38), LayoutOrder = order, BackgroundColor3 = Color3.fromRGB(15,27,42), BackgroundTransparency = 0.06,
+			AutoButtonColor = true, Text = text, TextColor3 = if order<=0 then C.accentHi else Color3.fromRGB(220,233,241), Font = Enum.Font.GothamBold, TextSize = 12,
 		}, dock)
 		make("UICorner", { CornerRadius = UDim.new(0, 6) }, b)
-		make("UIStroke", { Color = color, Transparency = 0.45, Thickness = 1.4 }, b)
-		b.Activated:Connect(onClick)
+        make("UIStroke",{Color=Color3.fromRGB(102,164,179),Transparency=.67,Thickness=1,ApplyStrokeMode=Enum.ApplyStrokeMode.Border},b)
+		local busy = false
+		b.Activated:Connect(function()
+			if busy then return end
+			busy = true
+			local ok, err = pcall(onClick)
+			busy = false
+			if not ok then
+				warn("[City menu] " .. text .. ": " .. tostring(err))
+				Alerts.push("Couldn't open " .. text .. ". Try again.", {level="info"})
+			end
+		end)
 		return b
 	end
 
@@ -440,8 +467,27 @@ function HunterLive.start(opts: any?)
 			pcall(AbilitySfx[call], ...)
 		end
 	end
+    local chainLabel=make("TextLabel",{Name="Chain",Visible=false,Size=UDim2.fromOffset(168,27),AnchorPoint=Vector2.new(.5,0),Position=UDim2.fromScale(.5,.68),BackgroundColor3=C.panel,BackgroundTransparency=.16,TextSize=13,Font=Enum.Font.GothamBold,TextColor3=C.accentHi},gui)
+    make("UICorner",{CornerRadius=UDim.new(0,7)},chainLabel)
+    local sequence=0
 	local function onFx(d: any)
 		local kind = d.fx
+        if kind=="drawBlade" then
+            local who=Players:GetPlayerByUserId(d.player)
+            if who and who.Character then
+                local anim=require(script.Parent.PlayerAnim)
+                anim.on(d)
+                if who==player then
+                    sequence+=1
+                    local token=sequence
+                    chainLabel.Visible=true
+                    chainLabel.Text="M"..d.combo.."    "..string.rep("◆ ",d.combo)..string.rep("◇ ",4-d.combo)..(if d.combo==4 then " FINISH" else "")
+                    chainLabel.TextColor3=if d.combo==4 then Color3.fromRGB(255,201,107) else C.accentHi
+                    task.delay(.98,function() if token==sequence then chainLabel.Visible=false end end)
+                end
+            end
+            return
+        end
 		if kind == "ability" then
 			SkillFx.play(d)
 			abilitySfx("play", d) -- (sfx)
@@ -500,7 +546,7 @@ function HunterLive.start(opts: any?)
 			if ch and ch:GetAttribute("WeaponFamily") then
 				local first = type(d.targets) == "table" and d.targets[1]
 				-- (vfx) whose blow, how heavy, which of the chain, and whether it landed
-				drawn = pcall(WeaponFx.swing, ch, { direction = dir, power = d.power, target = if first then v3(first) else nil, parent = fxRoot, me = d.player == player.UserId, heavy = d.heavy == true, combo = d.combo, hit = d.hit == true })
+				drawn = pcall(WeaponFx.swing, ch, { sound=false, direction = dir, power = d.power, target = if first then v3(first) else nil, parent = fxRoot, me = d.player == player.UserId, heavy = d.heavy == true, combo = d.combo, hit = d.hit == true })
 			end
 			if not drawn then
 				local col = if d.hit then Color3.fromRGB(190, 230, 255) else Color3.fromRGB(120, 160, 220)
@@ -528,12 +574,19 @@ function HunterLive.start(opts: any?)
 				end
 			end
 			local family = ch and ch:GetAttribute("WeaponFamily")
-			if not drawn then
-				sound(if WorldSfx then "weapon." .. tostring(family or "sword") .. ".swing" else SLASH, at, if d.player == player.UserId then 1 else 0.8, nil, { rank = d.rank, power = d.power })
-			end
-			if type(d.targets) == "table" and WorldSfx then
+			do
+                local pitch=if d.heavy then .82 else .96+((tonumber(d.combo) or 1)%4)*.045
+                local gain=if d.player==player.UserId then .8 else .38
+                local ok,played=pcall(function()
+                    return WorldSfx.weapon(family or "sword","swing",at,{rank=d.rank,power=d.power,volume=gain,pitch=pitch,style=ch and ch:GetAttribute("WeaponStyle")})
+                end)
+                if d.heavy or not ok or not played then
+                    sound(if d.heavy then 9120728883 else 9119749145,at,gain*.55,pitch)
+                end
+            end
+            if type(d.targets) == "table" and WorldSfx then
 				for i, t in d.targets do
-					if i <= 4 then
+					if i <= 2 then
 						pcall(WorldSfx.weapon, family or "sword", "hit", v3(t), { power = d.power, delay = 0.04 + i * 0.02 })
 					end
 				end
@@ -600,17 +653,185 @@ function HunterLive.start(opts: any?)
 		end
 	end
 
-	Event.OnClientEvent:Connect(function(d)
+
+    local function raidDialog(d)
+        local old=gui:FindFirstChild("RaidOptions")
+        if old then old:Destroy() end
+        local panel=make("Frame",{Name="RaidOptions",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.88,.76),BackgroundColor3=Color3.fromRGB(14,20,34),ZIndex=90},gui)
+        make("UISizeConstraint",{MaxSize=Vector2.new(370,352)},panel)
+        make("UICorner",{CornerRadius=UDim.new(0,14)},panel)
+        make("UIStroke",{Color=C.accentHi,Transparency=.45},panel)
+        local list=make("ScrollingFrame",{Position=UDim2.fromOffset(14,14),Size=UDim2.new(1,-28,1,-28),BackgroundTransparency=1,ScrollBarThickness=3,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y,ZIndex=91},panel)
+        make("UIListLayout",{Padding=UDim.new(0,7),SortOrder=Enum.SortOrder.LayoutOrder},list)
+        local function row(title,order,fn)
+            local btn=make("TextButton",{Text=title,Font=Enum.Font.GothamMedium,TextSize=15,TextWrapped=true,TextColor3=if fn then Color3.new(1,1,1) else C.accentHi,BackgroundColor3=Color3.fromRGB(32,49,73),BackgroundTransparency=if fn then 0 else 1,LayoutOrder=order,Size=UDim2.new(1,-5,0,44),ZIndex=92},list)
+            make("UICorner",{CornerRadius=UDim.new(0,8)},btn)
+            if fn then btn.Activated:Connect(fn) end
+        end
+        local function close() panel:Destroy() end
+        local function choose(mode,target)
+            close()
+            local r=call("raidChoice",{mode=mode,target=target})
+            if not r or not r.ok then toast((r and r.error) or "Gate unavailable",C.crimsonHi) end
+            if r and r.waiting then toast("Waiting for a teammate • 35s",C.accentHi) end
+        end
+        row("Cancel",99,close)
+        task.delay(if d.raidInvite then 40 else 35,close)
+        if d.readyInvite then
+            row(d.readyInvite.." wants to raid with you",0)
+            row("Accept and travel to the Gate",1,function()
+                close()
+                local r=call("raidReady",{host=d.host,serial=d.serial})
+                if not r or not r.ok then toast((r and r.error) or "Invitation expired.",C.crimsonHi) end
+            end)
+            row("Above your rank, rewards are reduced.",2)
+        elseif d.raidInvite then
+            row(d.raidInvite.." invited you to a raid",0)
+            local function join(carried)
+                local r=call("battleJoin",{host=d.host,carried=carried})
+                if r and r.needCarry and not carried then
+                    list:ClearAllChildren()
+                    make("UIListLayout",{SortOrder=Enum.SortOrder.LayoutOrder},list)
+                    row("Join with reduced rewards",1,function() join(true) end)
+                    row("Decline",2,close)
+                else
+                    close()
+                    if not r or not r.ok then toast((r and r.error) or "Raid unavailable",C.crimsonHi) end
+                end
+            end
+            row("Join raid",1,function() join(false) end)
+        else
+            row("GATE  /  Choose your party",0)
+            row("Enter solo",1,function() choose("solo") end)
+            row("Wait for a guildmate",2,function() choose("guild") end)
+            row("Friends and crew  /  any distance",3)
+            task.spawn(function()
+                local n=0
+                for _,p in game.Players:GetPlayers() do
+                    if p~=game.Players.LocalPlayer then
+                        local ok,yes=pcall(function() return game.Players.LocalPlayer:IsFriendsWithAsync(p.UserId) end)
+                        if not panel.Parent then return end
+                        if (ok and yes) or table.find(d.crew or {},p.UserId) then
+                            n+=1
+                            row(p.DisplayName.."  @"..p.Name,4+n,function() choose("friend",p.UserId) end)
+                        end
+                    end
+                end
+                if n==0 and panel.Parent then row("No friends or crew in this server",5) end
+            end)
+        end
+    end
+    Event.OnClientEvent:Connect(function(d)
+        if type(d)=="table" and (d.raidChoice or d.raidInvite or d.readyInvite) then raidDialog(d) return end
+        if type(d)=="table" and d.apartment then
+            require(script.Parent.UI.CityBag).home(gui,{house=d.apartment},call)
+            return
+        end
+        if type(d)=="table" and d.arrival then
+            toast("Home • Use the desk to renovate or the door to go outside.",C.accentHi)
+            return
+        end
+        if type(d)=="table" and d.pathFx then
+            local tween=game:GetService("TweenService")
+            local guard=d.pathFx=="Vanguard"
+            local arc=d.pathFx=="Arcanist"
+            local origin=if arc or not player.Character then d.point else player.Character:GetPivot().Position
+            for i=1,6 do
+                local a=i*math.pi/3
+                local part=Instance.new("Part")
+                part.Name=d.pathFx part.Anchored=true part.CanCollide=false part.CanTouch=false part.CanQuery=false part.CastShadow=false
+                part.Material=Enum.Material.Neon part.Transparency=.32
+                part.Color=if guard then Color3.fromRGB(82,237,172) elseif arc then Color3.fromRGB(181,114,255) else Color3.fromRGB(103,201,255)
+                local cf=CFrame.new(origin)*CFrame.Angles(0,a,0)
+                part.Size=if guard then Vector3.new(2,.2,.13) elseif arc then Vector3.new(.23,3,.23) else Vector3.new(.09,.09,3)
+                part.CFrame=if guard then cf*CFrame.new(0,-2,-2) elseif arc then cf*CFrame.new(0,5,-2)*CFrame.Angles(.45,0,0) else cf
+                part.Parent=workspace
+                tween:Create(part,TweenInfo.new(if guard then .55 else .32),{Transparency=1,CFrame=if guard then cf*CFrame.new(0,2,-2) elseif arc then cf else cf*CFrame.new(0,0,-6)}):Play()
+                game:GetService("Debris"):AddItem(part,.6)
+            end
+            return
+        end
 		if type(d) ~= "table" then
 			return
 		end
+        if d.fx=="bagReward" then require(script.Parent.UI.CityBag).reward(gui,d) return end
+        if d.fx=="rangedShot" then
+            local a,b=v3(d.at),v3(d.to)
+            local cam=Workspace.CurrentCamera
+            if not cam or (a-cam.CFrame.Position).Magnitude>190 or (b-a).Magnitude<.1 then return end
+            local unit=(b-a).Unit
+            a+=unit*math.min(2,(b-a).Magnitude*.4)
+            local tint=({frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
+            local size=if d.heavy then .26 elseif d.finisher then .18 else .11
+            local length=(b-a).Magnitude
+            if d.arrow then
+                local duration=math.clamp(length/185,.07,.45)
+                local cf=CFrame.lookAt(a,b)
+                for _,spec in {{0,.072,2.4,Color3.fromRGB(209,171,109)},{-1.22,.16,.36,tint},{1,.14,.42,Color3.fromRGB(232,246,255)}} do
+                    local shaft=fxPart({Name="ArrowFlight",Size=Vector3.new(spec[2],spec[2],spec[3]),Color=spec[4],Material=Enum.Material.Neon,CFrame=cf*CFrame.new(0,0,spec[1])},fxRoot)
+                    game:GetService("TweenService"):Create(shaft,TweenInfo.new(duration,Enum.EasingStyle.Linear),{CFrame=shaft.CFrame+(b-a)}):Play()
+                    game:GetService("Debris"):AddItem(shaft,duration)
+                end
+            else
+            for i=1,2 do
+                local width=if i==1 then size else size*3.2
+                local ray=fxPart({Name="SpellTrace",Size=Vector3.new(width,width,length),CFrame=CFrame.lookAt((a+b)*.5,b),Color=if i==1 then Color3.new(1,1,1) else tint,Transparency=if i==1 then .12 else .72,Material=Enum.Material.Neon},fxRoot)
+                game:GetService("Debris"):AddItem(ray,.27)
+                game:GetService("TweenService"):Create(ray,TweenInfo.new(.21),{Transparency=1,Size=Vector3.new(.02,.02,length)}):Play()
+            end
+            end
+            if d.player==player.UserId and WorldSfx then
+                pcall(WorldSfx.magic,d.element or "arcane","cast",a,{volume=.4,pitch=if d.heavy then .86 else 1.06})
+            end
+            if (d.heavy or d.finisher) and (cam.CFrame.Position-b).Magnitude<115 and require(script.Parent.UI.Kit).effects~=false then
+                local anchor=fxPart({Name="SpellDust",Size=Vector3.one*.2,Position=b,Transparency=1},fxRoot)
+                local sparks=Instance.new("ParticleEmitter",anchor)
+                sparks.Texture="rbxasset://textures/particles/sparkles_main.dds"
+                sparks.Rate=0 sparks.Lifetime=NumberRange.new(.2,.48) sparks.Speed=NumberRange.new(8,19)
+                sparks.Acceleration=Vector3.new(0,-29,0) sparks.SpreadAngle=Vector2.new(100,100)
+                sparks.Size=NumberSequence.new(.38,0) sparks.LightEmission=.85
+                sparks.Color=ColorSequence.new(Color3.new(1,1,1),tint)
+                sparks:Emit(if d.heavy then 15 else 8)
+                Debris:AddItem(anchor,.6)
+            end
+            local impact=fxPart({Name="SpellBloom",Shape=Enum.PartType.Ball,Size=Vector3.one*.36,Position=b,Color=tint,Material=Enum.Material.Neon},fxRoot)
+            game:GetService("Debris"):AddItem(impact,.35)
+            game:GetService("TweenService"):Create(impact,TweenInfo.new(.29),{Transparency=1,Size=Vector3.one*(if d.finisher then 4 else 1.8)}):Play()
+            return
+        end
 		if d.incidents then
 			apply(d.incidents)
 		end
 		if d.fx then
-			onFx(d)
+            if (d.fx=="swing" or d.fx=="drawBlade" or d.fx=="windup") and d.player~=player.UserId and type(d.at)=="table" then
+                local root=player.Character and player.Character.PrimaryPart
+                if not HunterLive.walking or not root or (root.Position-v3(d.at)).Magnitude>220 then return end
+            end
+            onFx(d)
+            if d.fx=="drawBlade" then return end
 		end
-		if d.walk ~= nil and HunterLive.setWalking then
+        if d.course then toast(d.course,C.accentHi) end
+		if d.transit and HunterLive.walking then
+    local old=gui:FindFirstChild("CityLine")
+    if old then old:Destroy() end
+    local frame=make("ScrollingFrame",{Name="CityLine",BackgroundColor3=C.panel,Size=UDim2.fromScale(.8,.68),AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),ZIndex=91,ScrollBarThickness=4,CanvasSize=UDim2.new(),AutomaticCanvasSize=Enum.AutomaticSize.Y},gui)
+    make("UISizeConstraint",{MaxSize=Vector2.new(318,310)},frame)
+    make("UIListLayout",{Padding=UDim.new(0,6),SortOrder=Enum.SortOrder.LayoutOrder},frame)
+    for i,name in {"Close","Busan","Tokyo","New York","Singapore","Reykjavik","Dubai","Taipei","Association","Market","Residence","Park","Plaza"} do
+     if name==d.transit then continue end
+     local destination=if i>8 then "Seoul   /   "..name else name
+     local btn=make("TextButton",{Size=UDim2.new(1,-6,0,48),Text=if i==1 then "CITY LINE    /    Close ×" else "→   "..destination,Font=Enum.Font.GothamBold,TextSize=16,TextColor3=C.accentHi,BackgroundColor3=Color3.fromRGB(32,48,68),LayoutOrder=i,ZIndex=92},frame)
+     btn.Activated:Connect(function()
+      frame:Destroy()
+      if i>1 then
+       local res=call("hwTrain",{to=name})
+       if res and res.ok and HunterLive.route then HunterLive.route(nil) end
+       toast(if res and res.ok then "Welcome to "..name else (res and res.error or "Try again."),C.accentHi)
+      end
+     end)
+    end
+   end
+   if d.walk ~= nil and HunterLive.setWalking then
 			HunterLive.setWalking(d.walk == true)
 		end
 		-- the skill bar: what's in it, a cooldown the server started, mana, a cast refused
@@ -648,6 +869,7 @@ function HunterLive.start(opts: any?)
 		local ch = player.Character
 		local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 		for _, g in gates do
+            if not hrp or (hrp.Position-g.pos).Magnitude>380 then continue end
 			if g.snap.broke and math.random() < dt * 0.8 then
 				g.vfx:surge(0.6) -- a broken Gate keeps heaving
 			end
@@ -698,7 +920,8 @@ function HunterLive.start(opts: any?)
 				return animator:LoadAnimation(a)
 			end)
 			if ok and t then
-				t.Looped = id ~= "jump"
+				t.Priority = if id=="idle" or id=="idle2" then Enum.AnimationPriority.Idle else Enum.AnimationPriority.Movement
+                t.Looped = id ~= "jump"
 				tracks[id] = t
 			end
 		end
@@ -722,7 +945,7 @@ function HunterLive.start(opts: any?)
 		play("idle")
 		hum.Running:Connect(function(speed)
 			if speed > 0.6 then
-				play("walk", math.clamp(speed / 14, 0.6, 2))
+				play(if speed>19 and tracks.run then "run" else "walk", math.clamp(speed / 14, 0.6, 2))
 			else
 				play("idle")
 			end
@@ -733,7 +956,7 @@ function HunterLive.start(opts: any?)
 			elseif new == Enum.HumanoidStateType.Freefall then
 				play("fall")
 			elseif new == Enum.HumanoidStateType.Landed or new == Enum.HumanoidStateType.Running then
-				play("idle")
+                play(if hum.MoveDirection.Magnitude>.05 then "walk" else "idle")
 			end
 		end)
 	end
@@ -757,13 +980,13 @@ function HunterLive.start(opts: any?)
 		Players.PlayerAdded:Connect(watchPlayer)
 	end)
 	player.CharacterAdded:Connect(function(ch)
-		if ch:GetAttribute("HunterLive") or ch:WaitForChild("Humanoid", 3) then
+		if ch:WaitForChild("Humanoid", 5) and ch:WaitForChild("HumanoidRootPart",5) and ch==player.Character then
 			task.spawn(animateCharacter, ch)
 			if HunterLive.walking then
 				task.defer(function()
 					local cam = Workspace.CurrentCamera
 					local hum = ch:FindFirstChildOfClass("Humanoid")
-					if cam and hum then
+					if HunterLive.walking and player.Character == ch and cam and hum then
 						cam.CameraType = Enum.CameraType.Custom
 						cam.CameraSubject = hum
 					end
@@ -878,6 +1101,15 @@ function HunterLive.start(opts: any?)
 		local ok, size = pcall(function()
 			return combatGui.AbsoluteSize
 		end)
+        if ok and size and size.Y>0 then
+            local compact=size.Y<560 or size.X<760
+            local top=if compact then math.min(154,gui.AbsoluteSize.Y*.42) else 174
+            dock.Position=UDim2.fromOffset(12,top)
+            dock.AnchorPoint=Vector2.zero
+            dock.Size=UDim2.fromOffset(if compact then 113 else 144,math.clamp(gui.AbsoluteSize.Y-top-(if compact then 116 else 96),88,510))
+            dock.ScrollBarImageColor3=C.accentHi
+            dock.ScrollBarThickness=4
+        end
 		hud:layout(if ok and typeof(size) == "Vector2" and size.X > 50 then size else nil, CombatInput.kind())
 	end
 	pcall(function()
@@ -1050,6 +1282,7 @@ function HunterLive.start(opts: any?)
 	hudAction = function(action: string, data: any?)
 		local ch = player.Character
 		local hunter = ch ~= nil and (ch:GetAttribute("Rank") or 0) > 0
+        if action=="sprint" then Event:FireServer("sprint",data) return end
 		if action == "skill" then
 			if type(data) == "table" and type(data.slot) == "string" then
 				useAbility(data.slot)
@@ -1073,7 +1306,7 @@ function HunterLive.start(opts: any?)
 						return
 					end
 				end
-				Event:FireServer(action)
+                Event:FireServer(action,{aim=aimPoint()})
 			end
 		elseif action == "dodge" then
 			tryDodge()
@@ -1106,6 +1339,7 @@ function HunterLive.start(opts: any?)
 			end
 		elseif action == "help" then
 			local res = call("hwHelp")
+            if res and not res.ok and HunterLive.nearestGate then HunterLive.nearestGate() return end
 			if res and (res.toast or res.error) then
 				toast(res.toast or res.error, if res.ok then C.good else C.sub)
 			end
@@ -1213,13 +1447,11 @@ function HunterLive.start(opts: any?)
 		end
 	end
 	local function statLine(ab: any): string
-		local parts = { string.format("%d MP", ab.mana), string.format("%gs cooldown", ab.cd) }
-		table.insert(parts, if ab.cast > 0 then string.format("%gs cast", ab.cast) else "instant")
-		local el = Abilities.ELEMENTS[ab.element]
-		table.insert(parts, (if el then el.name else ab.element) .. " " .. ab.shape)
-		if ab.mult > 0 then
-			table.insert(parts, string.format("x%.1f power", ab.mult))
-		end
+        local parts={string.format("%d MP",ab.mana),string.format("%.1fs CD",ab.cd)}
+        if (ab.mult or 0)>0 then table.insert(parts,string.format("%.2fx%s",ab.mult,if ab.tick then " / tick" else " power")) end
+        if ab.range then table.insert(parts,string.format("%g studs",ab.range)) end
+        if ab.radius then table.insert(parts,string.format("%g radius",ab.radius)) end
+        if ab.buff and ab.buff.speed then table.insert(parts,string.format("+%d%% speed",math.round((ab.buff.speed-1)*100))) end
 		if ab.heal then
 			table.insert(parts, string.format("heals %d%%", math.floor(ab.heal * 100 + 0.5)))
 		end
@@ -1292,7 +1524,7 @@ function HunterLive.start(opts: any?)
 			end
 			return a.ab.name < b.ab.name
 		end)
-		footer.Text = string.format("%d %s moves shown. Keys: Q E R T G. Higher tiers hit harder and cost more mana.", #rows, Abilities.SLOT_INFO[pickSlot].name)
+        footer.Text=string.format("%d moves   •   %s   •   Compare power, reach and MP before equipping.",#rows,pickSlot)
 		for i, r in rows do
 			if i > 80 then
 				break
@@ -1300,13 +1532,13 @@ function HunterLive.start(opts: any?)
 			local ab = r.ab
 			local equipped = barState.slots and barState.slots[pickSlot] == ab.id
 			local col = elColor(ab.element, "core")
-			local rowF = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 62), BackgroundColor3 = if equipped then C.panelHi:Lerp(col, 0.18) else C.panel, BackgroundTransparency = if r.unlocked then 0 else 0.35, ZIndex = 22 }, list)
+			local rowF = make("Frame", { LayoutOrder = i, Size = UDim2.new(1, 0, 0, 82), BackgroundColor3 = if equipped then C.panelHi:Lerp(col, 0.18) else C.panel, BackgroundTransparency = if r.unlocked then 0 else 0.35, ZIndex = 22 }, list)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, rowF)
 			make("Frame", { Size = UDim2.new(0, 4, 1, 0), BackgroundColor3 = col, BorderSizePixel = 0, ZIndex = 23 }, rowF)
-			make("TextLabel", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -130, 0, 18), BackgroundTransparency = 1, Text = string.format("%s  [%s]  %s", ab.name, Abilities.TIER_LETTER[ab.tier], string.upper(ab.group)), TextColor3 = if r.unlocked then C.text else C.faint, FontFace = F.uiBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
-			make("TextLabel", { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -130, 0, 16), BackgroundTransparency = 1, Text = statLine(effMove(ab.id) or ab), TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35), FontFace = F.uiMedium, TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
-			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 20), BackgroundTransparency = 1, Text = ab.desc, TextColor3 = C.sub, FontFace = F.serif, TextSize = 11, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
-			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "EQUIPPED" elseif r.unlocked then "EQUIP" else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.ink else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 10, TextWrapped = true, ZIndex = 23 }, rowF)
+			make("TextLabel", { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -130, 0, 18), BackgroundTransparency = 1, Text = string.format("%s  [%s]  %s", ab.name, Abilities.TIER_LETTER[ab.tier], string.upper(ab.shape)), TextColor3 = if r.unlocked then C.text else C.faint, FontFace = F.uiBold, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
+			make("TextLabel", { Position = UDim2.fromOffset(12, 22), Size = UDim2.new(1, -130, 0, 16), BackgroundTransparency = 1, Text = statLine(effMove(ab.id) or ab), TextColor3 = col:Lerp(Color3.new(1, 1, 1), 0.35), FontFace = F.uiMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
+			make("TextLabel", { Position = UDim2.fromOffset(12, 38), Size = UDim2.new(1, -130, 0, 38), BackgroundTransparency = 1, Text = ab.desc, TextColor3 = C.sub, FontFace = F.uiMedium, TextSize = 12, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 23 }, rowF)
+			local act = make("TextButton", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(110, 34), BackgroundColor3 = if equipped then C.accentLo elseif r.unlocked then C.accent else C.panelLo, AutoButtonColor = r.unlocked and not equipped, Text = if equipped then "EQUIPPED" elseif r.unlocked then "EQUIP   "..pickSlot else (r.why or "LOCKED"), TextColor3 = if r.unlocked then C.ink else C.faint, FontFace = F.display, TextSize = if r.unlocked then 14 else 10, TextWrapped = true, ZIndex = 23 }, rowF)
 			make("UICorner", { CornerRadius = UDim.new(0, 6) }, act)
 			if r.unlocked and not equipped then
 				act.Activated:Connect(function()
@@ -1378,7 +1610,7 @@ function HunterLive.start(opts: any?)
 	local GOLD = Color3.fromRGB(255, 206, 110)
 	local function paintProgDock()
 		if progDock and type(prog) == "table" and prog.level then
-			progDock.Text = string.format("HUNTER LV %d", prog.level)
+			progDock.Text = string.format("TREE  /  LV %d", prog.level)
 		end
 	end
 	-- (the record changed: the moves on the bar are recosted and renamed)
@@ -1529,7 +1761,16 @@ function HunterLive.start(opts: any?)
 	end
 	-- a cutscene: { kind, at, look, title, sub, rank, red, hold, ... } (client/Cinematics)
 	function COMBAT_FX.cine(d: any)
-		Cinematics.play(d)
+		if d.kind=="gateEnter" or d.kind=="bossIntro" or d.kind=="midBoss" or d.kind=="doorCloses" then
+    Cinematics.abort()
+    local ch=player.Character
+    local h=ch and ch:FindFirstChildOfClass("Humanoid")
+    local cam=Workspace.CurrentCamera
+    if h and cam then cam.CameraSubject=h cam.CameraType=Enum.CameraType.Custom end
+    toast(if d.kind=="gateEnter" then "Get ready! Enemies arrive in 6 seconds." else (d.title or "Boss").."  •  Get ready to dodge!", C.accentHi)
+    return
+   end
+   Cinematics.play(d)
 	end
 	-- (a Double Dungeon's room of three rules) its bell rings: { at }; a rule broken: { rule, at }
 	function COMBAT_FX.bell(d: any)
@@ -1852,7 +2093,8 @@ function HunterLive.start(opts: any?)
 				c.LocalTransparencyModifier = 1
 				promptsOn(c, false)
 				for _, l in c:GetChildren() do
-					if l:IsA("Light") then
+                    if l:IsA("BasePart") then l.LocalTransparencyModifier=1 end
+					if l:IsA("Light") or l:IsA("Sparkles") then
 						l.Enabled = false
 					end
 				end
@@ -1907,6 +2149,7 @@ function HunterLive.start(opts: any?)
 		end
 		if d.dungeon ~= nil then
 			local was = dungeon
+   if d.dungeon and gui:FindFirstChild("Residences") then gui.Residences:Destroy() end
 			dungeon = if type(d.dungeon) == "table" then d.dungeon else nil
 			-- (a room cleared or a new phase is said once: by this message or by its fx,
 			-- whichever comes first)
@@ -1922,6 +2165,12 @@ function HunterLive.start(opts: any?)
 					lastPhase.phase, lastPhase.at = boss.phase, now
 				end
 			end
+			dock.Visible = HunterLive.walking and dungeon == nil
+            if dungeon then
+                for _,name in {"HomeBrief","RaidOptions"} do
+                    local f=gui:FindFirstChild(name) if f then f:Destroy() end
+                end
+            end
 			hud:setDungeon(dungeon or false, silent)
 			if not dungeon then
 				CombatWorld.clear()
@@ -2141,7 +2390,23 @@ function HunterLive.start(opts: any?)
 			return best and { core = best.core, size = best.size, vfx = best.vfx, center = best.center, red = best.snap.red == true }
 		end,
 	})
-	PlayerCamera.start({
+	task.spawn(function()
+        local score=require(script.Parent.Music)
+        while gui.Parent do
+            local cue=nil
+            if HunterLive.walking then
+                local hour=Lighting.ClockTime
+                cue=if hour<6 or hour>=18 then "cityNight" else "cityDay"
+                if dungeon then
+                    cue=if dungeon.boss and dungeon.state~="cleared" then "raidBoss" else "raidDepths"
+                end
+            end
+            score.scene(cue)
+            task.wait(.65)
+        end
+        score.scene(nil)
+    end)
+    PlayerCamera.start({
 		root = fxRoot,
 		target = function()
 			return if target and target.locked and alive(target.model) then target.model else nil
@@ -2186,11 +2451,30 @@ function HunterLive.start(opts: any?)
 	local savedLighting: any = nil
 	local playerList: boolean? = nil
 	function HunterLive.setWalking(on: boolean)
-		if on == HunterLive.walking then
+		if on == HunterLive.walking and not on then
 			return
 		end
-		HunterLive.walking = on
-		dock.Visible = on
+		if on and HunterLive.walking then
+            local ch=player.Character
+            local hum=ch and ch:FindFirstChildOfClass("Humanoid")
+            if hum and Workspace.CurrentCamera then
+                Workspace.CurrentCamera.CameraSubject=hum
+                Workspace.CurrentCamera.CameraType=Enum.CameraType.Custom
+            end
+            dock.Visible = not dungeon and not (ch and ch:GetAttribute("Dungeon"))
+            hud:setVisible(true)
+            PlayerCamera.setActive(true)
+            return
+        end
+        HunterLive.walking = on
+  if gui:FindFirstChild("CityLine") then gui.CityLine:Destroy() end
+  if not on and gui:FindFirstChild("Residences") then gui.Residences:Destroy() end
+        if not on then
+            for _,name in {"HomeBrief","RaidOptions","CityBag"} do
+                local old=gui:FindFirstChild(name) if old then old:Destroy() end
+            end
+        end
+		dock.Visible = on and not dungeon
 		relayout()
 		hud:setVisible(on)
 		if not on then
@@ -2205,6 +2489,16 @@ function HunterLive.start(opts: any?)
 			PlayerCamera.setActive(true)
 			-- (a rank that rose while you were living your life is celebrated as you step out)
 			task.delay(1.5, Cinematics.tryPending)
+			-- A late menu camera can still be aimed at the distant skyline after loading.
+			task.delay(1.1, function()
+				local ch = player.Character
+				local cam = Workspace.CurrentCamera
+				local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+				if HunterLive.walking and cam and ch and hum and (cam.CFrame.Position-ch:GetPivot().Position).Magnitude > 500 then
+					cam.CameraSubject = hum
+					cam.CameraType = Enum.CameraType.Custom
+				end
+			end)
 		end
 		-- (the menu's city is taken down while you walk, and built again when you're back)
 		for _, b in Backdrops do
@@ -2232,21 +2526,39 @@ function HunterLive.start(opts: any?)
 		if on then
 			table.clear(hidden)
 			for _, g in playerGui:GetChildren() do
-				if g:IsA("ScreenGui") and g ~= gui and string.sub(g.Name, 1, 7) == "LifeSim" and g.Enabled then
+				if g:IsA("ScreenGui") and g.Name~="LifeSimQuickBar" and g ~= gui and string.sub(g.Name, 1, 7) == "LifeSim" and g.Enabled then
 					g.Enabled = false
 					table.insert(hidden, g)
 				end
 			end
-			savedLighting = { ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
-			Lighting.ClockTime = 17.4
-			Lighting.Brightness = 2
-			Lighting.FogStart = 200
-			Lighting.FogEnd = 1400
-			local atmo = Lighting:FindFirstChildOfClass("Atmosphere")
-			if atmo then
-				savedLighting.density = atmo.Density
-				atmo.Density = 0.3
-			end
+			savedLighting = { Ambient=Lighting.Ambient,OutdoorAmbient=Lighting.OutdoorAmbient, ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }
+            Lighting.ClockTime=16.15
+            Lighting.Ambient=Color3.fromRGB(66,72,93)
+            Lighting.OutdoorAmbient=Color3.fromRGB(128,142,163)
+            Lighting.Brightness=1.84
+            Lighting.FogStart=360 Lighting.FogEnd=1950
+            local atmosphere=Lighting:FindFirstChildOfClass("Atmosphere")
+            if not atmosphere then
+                atmosphere=Instance.new("Atmosphere")
+                atmosphere.Name="CityAir"
+                atmosphere.Color=Color3.fromRGB(202,224,251)
+                atmosphere.Decay=Color3.fromRGB(243,180,132)
+                atmosphere.Glare=.14 atmosphere.Haze=1.05 atmosphere.Offset=.12
+                atmosphere.Parent=Lighting
+                savedLighting.air=atmosphere
+            else savedLighting.density=atmosphere.Density end
+            atmosphere.Density=.246
+            if not Lighting:FindFirstChildOfClass("Sky") then
+                local sky=Instance.new("Sky")
+                sky.Name="CitySky" sky.SunAngularSize=9 sky.StarCount=1800
+                sky.Parent=Lighting savedLighting.sky=sky
+            end
+            if not Workspace.Terrain:FindFirstChildOfClass("Clouds") then
+                local clouds=Instance.new("Clouds")
+                clouds.Name="CityClouds" clouds.Cover=.32 clouds.Density=.42
+                clouds.Color=Color3.fromRGB(255,244,227)
+                clouds.Parent=Workspace.Terrain savedLighting.clouds=clouds
+            end
 			local cam = Workspace.CurrentCamera
 			local ch = player.Character
 			local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -2266,11 +2578,13 @@ function HunterLive.start(opts: any?)
 			end)
 		else
 			for _, g in hidden do
-				g.Enabled = true
+				if g.Parent then g.Enabled = true end
 			end
 			table.clear(hidden)
 			if savedLighting then
-				Lighting.ClockTime = savedLighting.ClockTime
+				Lighting.Ambient=savedLighting.Ambient
+   Lighting.OutdoorAmbient=savedLighting.OutdoorAmbient
+   Lighting.ClockTime = savedLighting.ClockTime
 				Lighting.Brightness = savedLighting.Brightness
 				Lighting.FogEnd = savedLighting.FogEnd
 				Lighting.FogStart = savedLighting.FogStart
@@ -2278,6 +2592,8 @@ function HunterLive.start(opts: any?)
 				if atmo and savedLighting.density then
 					atmo.Density = savedLighting.density
 				end
+                for _,obj in {savedLighting.air,savedLighting.clouds,savedLighting.sky} do obj:Destroy() end
+                savedLighting=nil
 			end
 		end
 	end
@@ -2285,8 +2601,17 @@ function HunterLive.start(opts: any?)
 	-- every frame: the sweeps and fades, the telegraphs filling, the lock
 	RunService.RenderStepped:Connect(function(dt)
 		if HunterLive.walking then
-			CombatInput.step(dt)
-			hud:step(dt)
+			local cam=Workspace.CurrentCamera
+   local ch=player.Character
+   if cam and ch and cam.CameraType==Enum.CameraType.Scriptable and not Cinematics.active() and not Cinematics.returning() then
+    local h=ch:FindFirstChildOfClass("Humanoid")
+    if h and h.Health>0 and ch:GetAttribute("HunterLive") then
+     cam.CameraSubject=h
+     cam.CameraType=Enum.CameraType.Custom
+    end
+   end
+   CombatInput.step(dt)
+   hud:step(dt)
 			CombatWorld.step(dt)
 			faceTarget(dt)
 		end
@@ -2408,7 +2733,10 @@ function HunterLive.start(opts: any?)
 						end
 					end
 					nearest = best
-					if best then
+                    local region=if hrp.Position.X>3300 and hrp.Position.Z< -3300 then "Taipei" elseif hrp.Position.X < -3300 and hrp.Position.Z < -3300 then "Reykjavik" elseif hrp.Position.X>3300 and hrp.Position.Z>3300 then "Dubai" elseif hrp.Position.Z< -3300 then "Singapore" elseif hrp.Position.X>3300 then "Busan" elseif hrp.Position.X< -3300 then "Tokyo" elseif hrp.Position.Z>3300 then "New York" else nil
+                    if region and not dungeon then
+                        hud:setNearby({title=region,kind="SKY RUN",canRespond=false,text="Follow the 10 lit steps. Take City Line to Seoul for gates."})
+                    elseif best then
 						local letter = ({ "E", "D", "C", "B", "A", "S" })[best.rank] or "?"
 						hud:setNearby({
 							title = if best.broke then "Dungeon Break" elseif best.red then "Red Gate" else "A Gate near you",
@@ -2482,12 +2810,155 @@ function HunterLive.start(opts: any?)
 	-- ── the dock ──
 	local Board = require(script.Parent:WaitForChild("UI"):WaitForChild("HunterBoard"))
 	local Creator = require(script.Parent:WaitForChild("UI"):WaitForChild("R6Creator"))
-	dockButton("NEWS", 1, C.accentHi, function()
-		Board.open(gui, call, incidents)
-	end)
-	dockButton("WALK THE CITY", 2, Color3.fromRGB(120, 210, 160), function()
+	do
+   local target,places,order,index=nil,nil,{"Forge","Market","Station","Association","Home","School","Plaza"},0
+   local nav=make("TextLabel",{Name="Directions",Visible=false,Position=UDim2.fromScale(.5,.15),AnchorPoint=Vector2.new(.5,0),Size=UDim2.fromOffset(224,34),BackgroundColor3=C.panel,TextColor3=C.accentHi,TextSize=15,Font=Enum.Font.GothamBold},gui)
+   make("UICorner",{CornerRadius=UDim.new(0,9)},nav)
+   function HunterLive.route(name)
+    if not name then target=nil places=nil return end
+    local res=call("hwPlaces",{})
+    places=res and res.places
+    target=places and places[name] and name or nil
+    if name and not target then toast("Location unavailable",C.crimsonHi) end
+   end
+   function HunterLive.nearestGate()
+        local root=player.Character and player.Character.PrimaryPart
+        local closest,dist=nil,math.huge
+        if root then
+            for _,snap in incidents do
+                if snap.pos and not snap.closing then
+                    local point=v3(snap.pos)
+                    local gap=(point-root.Position).Magnitude
+                    if gap<dist then closest=snap dist=gap end
+                end
+            end
+        end
+        if not closest then toast("No open gate nearby. Help a frozen civilian within 10 studs.",C.sub) return end
+        places=places or {}
+        target="Gate "..tostring(closest.id)
+        places[target]=v3(closest.pos)
+        toast("Route set. Approach the gate and hold E to choose your party.",C.good)
+   end
+   dockButton("MAP",0,C.accentHi,function()
+    local bag=gui:FindFirstChild("CityBag")
+    if bag then bag:Destroy() end
+    local old=gui:FindFirstChild("CityMap")
+    if old then old:Destroy() return end
+    local res=call("hwPlaces",{})
+    if not res or not res.places then toast((res and res.error) or "Map unavailable",C.crimsonHi) return end
+    places=res.places
+    local order=if res.city then {"Station","Forge","Plaza","Course","Finish"} else order
+    if target and not places[target] then target=nil end
+    local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+    if not root or not dock.Visible then return end
+    local here=root.Position
+    local frame=make("Frame",{Name="CityMap",AnchorPoint=Vector2.new(.5,.5),Position=UDim2.fromScale(.5,.5),Size=UDim2.fromScale(.86,.78),BackgroundColor3=C.panel,ZIndex=80},gui)
+    make("UISizeConstraint",{MaxSize=Vector2.new(550,360)},frame)
+    make("UICorner",{CornerRadius=UDim.new(0,14)},frame)
+    local function label(t,pos,size)
+     return make("TextButton",{Text=t,Position=pos,Size=size,BackgroundTransparency=1,Font=Enum.Font.GothamBold,TextColor3=C.accentHi,TextSize=13,ZIndex=83},frame)
+    end
+    label(string.upper(res.city or "Seoul").."   /   N ↑",UDim2.fromOffset(0,2),UDim2.fromOffset(170,35)).Activated:Connect(function() target=nil frame:Destroy() end)
+    label("Close  ×",UDim2.new(1,-88,0,2),UDim2.fromOffset(85,35)).Activated:Connect(function() frame:Destroy() end)
+    local plot=make("Frame",{Position=UDim2.fromOffset(12,40),Size=UDim2.new(1,-150,1,-54),BackgroundColor3=Color3.fromRGB(17,34,49),ClipsDescendants=true,ZIndex=81},frame)
+    local size=10
+    for i=1,7 do
+        for _,horizontal in {false,true} do
+            make("Frame",{Position=if horizontal then UDim2.fromScale(0,i/8) else UDim2.fromScale(i/8,0),Size=if horizontal then UDim2.new(1,0,0,1) else UDim2.new(0,1,1,0),BorderSizePixel=0,BackgroundColor3=Color3.fromRGB(36,59,80),ZIndex=81},plot)
+        end
+    end
+    for _,v in places do size=math.max(size,math.abs(v.X-here.X),math.abs(v.Z-here.Z)) end
+    if not res.city then
+        for _,snap in incidents do
+            if not snap.closing then
+                local point=v3(snap.pos)
+                size=math.max(size,math.abs(point.X-here.X),math.abs(point.Z-here.Z))
+            end
+        end
+    end
+    local function pin(v,t)
+     local b=label(t,UDim2.fromScale(.5+.41*(v.X-here.X)/size,.5+.41*(v.Z-here.Z)/size),UDim2.fromOffset(24,24))
+     b.Parent=plot b.AnchorPoint=Vector2.new(.5,.5) b.BackgroundTransparency=.05 b.BackgroundColor3=C.panel
+     make("UICorner",{CornerRadius=UDim.new(1,0)},b)
+     return b
+    end
+    if not res.city then
+        for _,snap in incidents do
+            if snap.closing then continue end
+            local pt=v3(snap.pos)
+            local marker=pin(pt,({"E","D","C","B","A","S"})[snap.rank] or "?")
+            marker.BackgroundColor3=if snap.broke then Color3.fromRGB(140,46,57) else Color3.fromRGB(76,62,151)
+            marker.TextColor3=Color3.new(1,1,1)
+            marker.Activated:Connect(function()
+                target="Gate "..tostring(snap.id)
+                places[target]=pt
+                frame:Destroy()
+            end)
+        end
+    end
+    for i,name in order do
+     local point=places[name]
+     if not point then continue end
+     local function route() target=name frame:Destroy() end
+     pin(point,tostring(i)).Activated:Connect(route)
+     label(i.."   "..name.."  "..math.floor((here-point).Magnitude),UDim2.new(1,-136,(i-1)*.112,35),UDim2.new(0,132,.11,0)).Activated:Connect(route)
+    end
+    pin(here,"▲").TextColor3=Color3.fromRGB(255,190,88)
+    label("Clear route",UDim2.new(1,-136,1,-30),UDim2.fromOffset(132,29)).Activated:Connect(function() target=nil frame:Destroy() end)
+   end)
+   dock:GetPropertyChangedSignal("Visible"):Connect(function()
+    local map=gui:FindFirstChild("CityMap")
+    if map and not dock.Visible then map:Destroy() end
+   end)
+   local run
+   run=dockButton("RUN  /  CTRL",1,C.accentHi,function()
+    Event:FireServer("sprint",{on=not (player.Character and player.Character:GetAttribute("Sprinting"))})
+   end)
+   task.spawn(function()
+    while gui.Parent do
+     task.wait(.12)
+     nav.Visible=false
+     if not HunterLive.walking or dungeon then target=nil index=0 continue end
+     run.Text=if player.Character and player.Character:GetAttribute("Sprinting") then "WALK" else "RUN  /  CTRL"
+     local cam=Workspace.CurrentCamera
+     local root=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+     if target and places and places[target] and root and cam then
+      local delta=places[target]-root.Position
+      local dir=cam.CFrame:VectorToObjectSpace(delta*Vector3.new(1,0,1))
+      local oct=math.floor(math.atan2(dir.X,-dir.Z)*4/math.pi+.5)%8+1
+      nav.Text=if delta.Magnitude<14 then target.."  •  Arrived" else ({"↑","↗","→","↘","↓","↙","←","↖"})[oct].."   "..target.."   "..math.floor(delta.Magnitude).." studs"
+      nav.Visible=true
+     end
+    end
+   end)
+  end
+  local draw=dockButton("SHEATHE",3,C.accentHi,function() Event:FireServer("weaponToggle") end)
+   task.spawn(function()
+       while draw.Parent do
+           local ch=player.Character
+           draw.Text=if ch and ch:GetAttribute("Sheathed") then "DRAW WEAPON" else "SHEATHE"
+           task.wait(.25)
+       end
+   end)
+   dockButton("HOME",7,C.accentHi,function()
+
+   require(script.Parent.UI.Residences)(gui,call,HunterLive.route,toast)
+  end)
+
+    dockButton("◆   INVENTORY",-1,C.accentHi,function()
+        require(script.Parent.UI.CityBag).toggle(gui,call)
+    end)
+    dock:GetPropertyChangedSignal("Visible"):Connect(function()
+        local bag=gui:FindFirstChild("CityBag")
+        if bag and not dock.Visible then bag:Destroy() end
+        local titles=gui:FindFirstChild("CityTitles")
+        if titles and not dock.Visible then titles:Destroy() end
+    end)
+
+    local exitButton=dockButton("EXIT CITY",-2,C.good,function()
 		if HunterLive.walking then
-			call("hwWalk", { on = false })
+            local res=call("hwWalk",{on=false})
+            if not res or not res.ok then toast((res and res.error) or "Cannot leave right now.",C.crimsonHi) end
 		else
 			local res = call("hwWalk", { on = true })
 			if not res or res.ok == false then
@@ -2495,39 +2966,35 @@ function HunterLive.start(opts: any?)
 			end
 		end
 	end)
-	dockButton("WARDROBE", 3, Color3.fromRGB(200, 170, 255), function()
-		Creator.open(gui, call, R6Rig)
-	end)
-	local Market = require(script.Parent:WaitForChild("UI"):WaitForChild("MarketUI"))
-	dockButton("MARKET", 4, Color3.fromRGB(255, 200, 90), function()
-		Market.open(gui, call, toast)
-	end)
-	-- (v0.20) the Forge: stars and enchants for your weapons (client/UI/ForgeUI)
-	local okForge, ForgeUI = pcall(function()
-		return require(script.Parent:WaitForChild("UI"):WaitForChild("ForgeUI"))
-	end)
-	if okForge and ForgeUI then
-		dockButton("FORGE", 4, Color3.fromRGB(255, 150, 70), function()
-			ForgeUI.open(gui, call, toast)
-		end)
-	end
 	-- the long game: the Hunter Level, the constellation, mastery, titles (client/UI/ProgressionPanel)
-	progDock = dockButton("HUNTER LV", 6, GOLD, openProgress)
+    local lastSecond=-1
+    game:GetService("RunService").Heartbeat:Connect(function()
+        if not dock.Visible then return end
+        local ch=player.Character
+        local left=math.max(0,math.ceil((ch and ch:GetAttribute("CombatUntil") or 0)-workspace:GetServerTimeNow()))
+        if left==lastSecond then return end
+        lastSecond=left
+        exitButton.Text=if left>0 then "COMBAT  "..left.."s" else "EXIT CITY"
+        exitButton.TextColor3=if left>0 then C.crimsonHi else C.accentHi
+    end)
+    dockButton("MOVES",2,C.accentHi,function() HunterLive.openLoadout() end)
+    progDock=dockButton("SKILL TREE",4,GOLD,openProgress)
 	paintProgDock()
+
 	-- your party: who's with you, who you could ask, their odds (client/UI/PartySheet)
 	local okParty, PartySheet = pcall(function()
 		return require(script.Parent:WaitForChild("UI"):WaitForChild("PartySheet"))
 	end)
 	if okParty and PartySheet then
 		dockButton("PARTY", 5, Color3.fromRGB(84, 170, 255), function()
-			PartySheet.open(gui, call, {})
+			PartySheet.open(gui, call, {toast=toast,currency="million won"})
 		end)
 	end
 	-- admins (and anyone testing in Studio) can open a Gate on demand
 	task.spawn(function()
 		local res = call("adminState")
 		-- (test buttons only in Studio: the plugin's PLAY TEST list does the same in a live game)
-		if res and res.ok and RunService:IsStudio() then
+		if res and res.ok and RunService:IsStudio() and script:GetAttribute("ShowTestTools") then
 			local rank = 3
 			dockButton("TEST GATE", 10, C.crimsonHi, function()
 				local r = call("hwAdminSpawn", { rank = rank })
@@ -2542,7 +3009,14 @@ function HunterLive.start(opts: any?)
 				local r = call("hwAdminSpawn", { rank = math.random(2, 4), kind = "red" })
 				toast((r and (r.toast or r.error)) or "No answer.", if r and r.ok then C.accentHi else C.crimsonHi)
 			end)
-			dock.Size = UDim2.fromOffset(118, 340)
+            relayout()
+		end
+	end)
+	-- Restore a raid entered before this client finished loading.
+	task.defer(function()
+		local ch = player.Character
+		if ch and ch:GetAttribute("Dungeon") and not dungeon then
+			call("dungeonEnter", {})
 		end
 	end)
 	local _ = Config

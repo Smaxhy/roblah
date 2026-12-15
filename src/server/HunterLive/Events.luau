@@ -62,8 +62,8 @@ local Events = {}
 Events.DEFAULTS = {
 	enabled = true,
 	auto = true, -- the director starts events by itself
-	first = 180,
-	every = { 240, 420 },
+	first = 420,
+	every = { 720, 1140 },
 	cineRadius = 250, -- a Gate opening is shown to Hunters this near
 	cineGap = 6, -- (and not more often than this, to one Hunter, unless it's red)
 	minPoints = 0.5, -- what it takes to be paid
@@ -78,7 +78,7 @@ Events.DEFAULTS = {
 		keeperScale = 1.35,
 	},
 	evacuation = { civilians = 5, radius = 170, shelterReach = 18, xp = 45 },
-	worldBoss = { first = 480, every = { 1200, 1800 }, hold = 4, hpPerDmg = 700, maxSeconds = 600, minPlayers = 1, leash = 110 },
+	worldBoss = { first = 840, every = { 1560, 2280 }, hold = 4, hpPerDmg = 700, maxSeconds = 600, minPlayers = 1, leash = 110 },
 	storm = { gates = { 3, 5 }, seconds = 170, breakAfter = 100, sealRadius = 30, sealBase = 6, sealPerRank = 2 },
 	rain = { seconds = 150, every = 3, per = 2, cap = 24, radius = 75 },
 	red = { leakEvery = 14, cap = 8, maxSeconds = 160 },

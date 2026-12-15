@@ -81,7 +81,7 @@ Sfx.MAX_VOICES = { ui = 12, world = 32 }
 Sfx.LEGACY = {
 	["swordslash.wav"] = 12222216,
 	["swordlunge.wav"] = 12222208,
-	["unsheath.wav"] = 12222225,
+	["unsheath.wav"] = 9119742466,
 	["electronicpingshort.wav"] = 12221990,
 	["collide.wav"] = 12221984,
 	["hit.wav"] = 12222046,
@@ -353,7 +353,7 @@ function Sfx.play(name: string, opts: { volume: number?, pitch: number? }?)
 		local s = template:Clone()
 		local spread = VARIED[name] or 0
 		local wobble = if spread > 0 then 1 + (math.random() * 2 - 1) * spread else 1
-		s.Volume = base * (playerVolume / 0.8) * ((opts and opts.volume) or 1) * (if spread > 0 then 0.92 + math.random() * 0.16 else 1)
+		s.Volume = math.min(.45,base)*playerVolume*.72 * ((opts and opts.volume) or 1) * (if spread > 0 then 0.92 + math.random() * 0.16 else 1)
 		s.PlaybackSpeed = ((opts and opts.pitch) or 1) * wobble * (if e then e.pitch else 1)
 		s.Parent = (opts and (opts :: any).parent) or group
 		pcall(function()
@@ -379,7 +379,7 @@ function Sfx.setVolume(v: number)
 	for _, vc in voices do
 		if vc.loop and vc.base then
 			pcall(function()
-				vc.s.Volume = vc.base * (playerVolume / 0.8)
+        vc.s.Volume = math.min(.45,vc.base)*playerVolume*.72
 			end)
 		end
 	end

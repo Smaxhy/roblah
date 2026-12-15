@@ -313,40 +313,7 @@ function G.ensure(sim: any, life: any)
 	local gd = G.state(life)
 	local cid = life.career and life.career.id
 	local inCareer = cid ~= nil and G.CAREER_RANKS[cid] ~= nil
-	if inCareer and not gd.guild then
-		local pick = nil
-		if life.flags.hc_kestrel then
-			pick = "kestrel"
-		else
-			local d = sim:districtDef(life)
-			local wantHigh = cid == "elite_guild"
-			local options, ws = {}, {}
-			for _, g in G.guildsIn(life.district, nil) do
-				local high = g.tier == "major" or g.tier == "top"
-				if high == wantHigh and g.open ~= false then
-					table.insert(options, g.id)
-					table.insert(ws, g.wealth + 10)
-				end
-			end
-			if #options == 0 then
-				for _, g in G.guildsIn(nil, d.country) do
-					if g.open ~= false then
-						table.insert(options, g.id)
-						table.insert(ws, g.wealth + 10)
-					end
-				end
-			end
-			local i = Rng.weighted(gd, ws)
-			pick = i and options[i]
-		end
-		if pick then
-			gd.guild = pick
-			gd.joined = gd.joined or life.year
-			gd.favour = math.max(gd.favour or 0, 20)
-			gd.loyalty = math.max(gd.loyalty or 0, 30)
-			count(gd, "join_career")
-		end
-	elseif not inCareer and gd.guild then
+	if gd.guild and (not G.byId[gd.guild] or not inCareer) then
 		gd.former = gd.former or {}
 		gd.former[gd.guild] = life.year
 		gd.guild = nil
@@ -448,16 +415,9 @@ function G.claim(sim: any, life: any, inc: any, district: any, far: boolean?)
 			return
 		end
 	end
-	if #list > 0 and Rng.chance(gd, CLAIM_P[r]) then
-		local i = Rng.weighted(gd, ws)
-		setOwner(inc, list[i or 1])
-		count(gd, "claimed")
-	else
-		setOwner(inc, nil)
-		-- the roster: whoever signs up, or the Association's own team
-		inc.guild = if r >= 5 then "an Association-assembled strike team" else "an Association roster party"
-		count(gd, "roster")
-	end
+	setOwner(inc, nil)
+    inc.guild = "Association open roster"
+    count(gd, "roster")
 end
 
 -- a live city's Gate (server/HunterLive/GateAccess): one of the city's own guilds, or the roster
@@ -478,12 +438,8 @@ function G.claimLive(st: any, inc: any, ids: { string }): boolean
 			table.insert(ws, w)
 		end
 	end
-	if #list > 0 and Rng.chance(st, CLAIM_P[r]) then
-		setOwner(inc, list[Rng.weighted(st, ws) or 1])
-		return true
-	end
 	setOwner(inc, nil)
-	return false
+    return false
 end
 
 -- the guild a licence was bought out from under: a rival of yours, or another guild of the city
@@ -556,7 +512,8 @@ function G.access(sim: any, life: any, inc: any): any
 	local gd = G.state(life)
 	local prank = prankOf(sim, life)
 	local key = keyOf(inc)
-	if prank <= 0 then
+    if inc.owner and inc.owner ~= "own" and inc.owner ~= "player" and not G.byId[inc.owner] then setOwner(inc,nil) end
+    if prank <= 0 then
 		return { ok = false, route = "none", label = "Civilian", how = "Only licensed Hunters go into Gates. Keep clear of the cordon." }
 	end
 	if not life.flags.licensed then
@@ -642,7 +599,7 @@ local function compact(inc: any): any
 		n = inc.n, key = inc.key, rank = inc.rank, readRank = inc.readRank, kind = inc.kind, place = inc.place, placeName = inc.placeName,
 		city = inc.city, country = inc.country, district = inc.district, env = inc.env, monster = inc.monster, outcome = inc.outcome,
 		casualties = inc.casualties, hunterLosses = inc.hunterLosses, year = inc.year, broke = inc.broke == true, urban = inc.urban,
-		owner = inc.owner, ownerName = inc.ownerName, ownerShort = inc.ownerShort, guild = inc.guild, theme = inc.theme, odd = inc.odd,
+		owner = inc.owner, ownerName = inc.ownerName, ownerShort = inc.ownerShort, guild = inc.guild, dungeon = inc.dungeon, theme = inc.theme, odd = inc.odd,
 		auction = inc.auction, raidDay = inc.raidDay, responseDay = inc.responseDay, foundDay = inc.foundDay, breakDays = inc.breakDays,
 		live = inc.live, pos = inc.pos, rival = inc.rival,
 	}

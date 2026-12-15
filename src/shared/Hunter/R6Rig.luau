@@ -36,6 +36,7 @@ local Looks = require(script.Parent:WaitForChild("Looks"))
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local WeaponModels = require(script.Parent:WaitForChild("WeaponModels"))
 local MeshLibrary = require(script.Parent:WaitForChild("MeshLibrary"))
+local Outfit = require(script.Parent:WaitForChild("Outfit"))
 
 local R6Rig = {}
 
@@ -150,6 +151,8 @@ end
 		brow    { lift, tilt } added to the brow style's own
 		mouth   { w, y, curve (+ up), open, lift (one corner up: a smirk) } ]]
 local EXPRESSIONS = {
+    curious={lid=.025,tilt=-3,brow={.025,-3},raise=true,mouth={w=.16,y=.75,curve=.12}},
+    daring={lid=.17,tilt=9,brow={.015,7},raise=true,mouth={w=.25,y=.745,curve=.54,lift=1}},
 	calm = { lid = 0.1, brow = { 0, 0 }, mouth = { w = 0.2, y = 0.75, curve = 0.35 } },
 	focused = { lid = 0.26, tilt = 6, brow = { -0.015, 8 }, mouth = { w = 0.15, y = 0.75 } },
 	smile = { lid = 0.06, under = 0.28, brow = { 0.015, -4 }, mouth = { w = 0.26, y = 0.73, curve = 1 } },
@@ -171,8 +174,8 @@ local BROWS = {
 R6Rig.EXPRESSIONS = EXPRESSIONS
 
 local FACE_R = HEAD / 2 -- (the round head's radius)
-local FACE_GAP = 0.012 -- (the face's first layer, just off the head)
-local FACE_STEP = 0.003 -- (each layer over the one under it)
+local FACE_GAP = 0.027 -- (the face's first layer, just off the head)
+local FACE_STEP = 0.005 -- (each layer over the one under it)
 local FACE_T = 0.003 -- (each piece's thickness)
 local EYE_U, EYE_Y = 0.235, -0.03 -- (where the eyes are: glasses, goggles and masks sit on them)
 local EYE_W, EYE_H = 0.25, 0.29
@@ -246,6 +249,9 @@ end
 local function drawEye(F: FaceCtx, side: number, ex: any, look: any, eye: Color3, skin: Color3, lash: Color3, browCol: Color3, glowC: Color3?): number
 	local u0 = side * EYE_U
 	local lid, under = ex.lid or 0, (ex.under or 0) * 0.8
+    local eyeType=look.eyes
+    if eyeType=="glacier" then lid+=.12 under+=.04
+    elseif eyeType=="rose" then lid=math.max(0,lid-.13) end
 	-- (the lid's angle as seen: + clockwise; + tilt brings the inner corner down)
 	local tilt = -(ex.tilt or 0) * side
 	local slope = math.tan(math.rad(tilt))
@@ -264,10 +270,11 @@ local function drawEye(F: FaceCtx, side: number, ex: any, look: any, eye: Color3
 	local iu, iy = u0 - side * 0.012, midY - 0.006 * k
 	local irisW, irisH = EYE_W * 0.8, openH * 0.93
 	local ik = math.min(1, 0.45 + k * 0.55)
-	irisW *= ik
+    irisW *= ik*(if eyeType=="rose" then 1.08 elseif eyeType=="glacier" then .84 else .95)
+    local pupilWidth=if eyeType=="serpent" then .18 elseif eyeType=="rose" then .53 else .4
 	bit(F, if glowC then "glow" else "iris", iu, iy, irisW, irisH, base:Lerp(BLACK, if glowC then 0.2 else 0.5), LAYER.iris, eyeRot, nil, nil, glowC ~= nil)
 	bit(F, if glowC then "glow" else "iris", iu, iy - irisH * 0.1, irisW * 0.84, irisH * 0.66, base, LAYER.irisLo, eyeRot, nil, nil, glowC ~= nil)
-	bit(F, "pupil", iu, iy + irisH * 0.02, irisW * 0.4, irisH * 0.46, if glowC then glowC:Lerp(WHITE_PURE, 0.6) else Color3.fromRGB(16, 12, 18), LAYER.pupil, eyeRot, nil, nil, glowC ~= nil)
+	bit(F, "pupil", iu, iy + irisH * 0.02, irisW * pupilWidth, irisH * (if eyeType=='serpent' then .76 else .46), if glowC then glowC:Lerp(WHITE_PURE, 0.6) else Color3.fromRGB(16, 12, 18), LAYER.pupil, eyeRot, nil, nil, glowC ~= nil)
 	-- (the light from the upper left, the same in both eyes)
 	bit(F, "shine", iu - irisW * 0.18, iy + irisH * 0.22, irisW * 0.34, irisH * 0.27, WHITE_PURE, LAYER.shine)
 	bit(F, "shine", iu + irisW * 0.2, iy - irisH * 0.2, irisW * 0.15, irisH * 0.12, WHITE_PURE, LAYER.shine)
@@ -1018,7 +1025,7 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 	local bare = def.bare == true and not kitRole
 	if not bare then
 		local box = (kitRole and R6Rig.HAIR[kitRole]) or (if tied then R6Rig.HAIR.tied else R6Rig.HAIR.shell)
-		local hairShell = newPart({ Name = "HairShell", Size = box.size, Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1, CFrame = head.CFrame * CFrame.new(box.centre) })
+		local hairShell = newPart({ Name = "HairShell", Size = box.size*Vector3.new(1.015,1.018,1.025), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1, CFrame = head.CFrame * CFrame.new(box.centre) })
 		hairShell:SetAttribute("KitOnly", true)
 		hairShell:SetAttribute("MeshRole", if tied then "hair_tied" else "hair_shell")
 		if kitRole then
@@ -1041,8 +1048,9 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 		p.TopSurface = Enum.SurfaceType.Smooth
 		p.BottomSurface = Enum.SurfaceType.Smooth
 		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.CastShadow = false, false, false, true, true
-		p.CFrame = head.CFrame * cf
-		local by = if kitRole then "HairShell" elseif bare and cover == "HairShell" then nil else cover
+		local front=cf.Position.Z<-.39 and cf.Position.Y>-.13 and cf.Position.Y<.34
+  p.CFrame=head.CFrame*(if front then cf+Vector3.new(0,.085,.035) else cf)
+  local by = if bare and cover == "HairShell" then nil else cover
 		if by then
 			p:SetAttribute("CoveredBy", by)
 		end
@@ -1266,7 +1274,12 @@ local function garmentOn(ctx: any, role: string, name: string, color: Color3, ma
 	end
 	local narrow = R6Rig.GARMENT_NARROW[role] or 1
 	sx, sz = sx * narrow, sz * narrow
-	local size = Vector3.new(g.size.X * sx, g.size.Y, g.size.Z * sz)
+	-- Keep fitted sleeves outside the arm even with a broad build.
+ if g.part=="Right Arm" or g.part=="Left Arm" then
+  sx=math.max(sx,(limb.Size.X+.06)/g.size.X)
+  sz=math.max(sz,(limb.Size.Z+.06)/g.size.Z)
+ end
+ local size = Vector3.new(g.size.X * sx, g.size.Y, g.size.Z * sz)
 	local centre = Vector3.new(g.centre.X * sx, g.centre.Y, g.centre.Z * sz)
 	local p = kitOnly(ctx.model, limb, name, size, limb.CFrame * CFrame.new(centre), color, material or FAB, role)
 	for _, c in covers or {} do
@@ -1351,10 +1364,34 @@ local function dressTop(ctx: any)
 	local mail = top.sleeves == "mail"
 	-- the torso: the cloth itself (under a vest or surcoat, the shirt or the mail)
 	torso.Color = if top.vest then trim elseif top.surcoat then STEEL elseif top.waistcoat then trim else col
-	if mail then
-		torso.Material = MET
-	end
-	if (top.bulk or top.open or top.vest) and not ctx.armoured then
+    torso.Material=if mail then MET else cloth
+	if not ctx.armoured and not mail and not top.vest and not top.surcoat and not top.waistcoat then
+   local edge=shade(col,.63)
+   local piping=trim:Lerp(col,.32)
+   local z=FZ-.045
+   local w=1+pad
+   local body=role(T("TailoredBody" ,V(2*w+.018,1.995,1+2*pad+.024),at(0,.01,0),col,cloth),"torso_shell")
+   body:SetAttribute("Profile",if top.open or top.belt or top.collar then "Coat" else "Pullover")
+   torso:SetAttribute("CoveredBy","TailoredBody")
+   if top.id~='tee' and top.id~='tank' and not top.open and not top.buttons and not top.zips and not top.print and not top.strings and not top.emblem then
+    for _,side in {-1,1} do
+     T("ShoulderYoke",V(.64,.16,.036),at(side*(w-.43),.72,z)*rot(0,0,side*12),edge,Enum.Material.Leather)
+     T("EdgeStitch",V(.66,.035,.048),at(side*(w-.37),.61,z)*rot(0,0,side*12),piping,cloth)
+     T("WaistDart",V(.095,.74,.04),at(side*(w-.15),-.39,z)*rot(0,0,-side*9),edge,cloth)
+    end
+    if not top.collar then
+     for _,side in {-1,1} do
+      T("NeckBinding",V(.49,.095,.055),at(side*.21,.86,z)*rot(0,0,side*27),edge,cloth)
+     end
+    end
+   end
+   if top.id=="tee" or top.id=="tank" then
+    T("ChestPocket",V(.41,.37,.036),at(-.47,.26,z),shade(col,.84),FAB)
+    T("PocketLip",V(.435,.054,.047),at(-.47,.45,z-.012),shade(col,1.16),FAB)
+    T("WovenTag",V(.086,.126,.037),at(-.59,.195,z-.033),trim,FAB)
+   end
+   if not top.belt and not tier then T("RibHem",V(2*w+.06,.135,1.065+2*pad),at(0,-.911,0),edge,cloth) end
+  elseif (top.bulk or top.open or top.vest) and not ctx.armoured then
 		T("Body", V(2.02 + pad * 2, 2.04, 1.02 + pad * 2), at(0, 0.02, 0), if top.vest then trim else col, cloth)
 	elseif pad > 0 then
 		-- (the build's chest: the kit's torso mesh is as deep as the build, the plain Torso part is
@@ -1377,13 +1414,14 @@ local function dressTop(ctx: any)
 			arm.Color = skin
 		elseif s == "short" then
 			arm.Color = skin
-			A("Sleeve", V(1.07, 0.74, 1.07), at(0, 0.64, 0), col, cloth)
+            role(A("Sleeve",V(1.16,.94,1.16),at(0,.56,0),col,cloth),"sleeve_cap")
+            if not top.cuffs then A("RolledHem",V(1.09,.075,1.09),at(0,.145,0),shade(col,.76),cloth) end
 			if top.cuffs then
-				A("SleeveCuff", V(1.09, 0.1, 1.09), at(0, 0.3, 0), cuffCol)
+				A("SleeveCuff", V(1.09, 0.1, 1.09), at(0, 0.145, 0), cuffCol)
 			end
 		elseif s == "rolled" then
 			arm.Color = skin
-			A("Sleeve", V(1.06, 1.02, 1.06), at(0, 0.5, 0), sleeveCol, cloth)
+			A("Sleeve", V(1.115, 1.02, 1.115), at(0, 0.5, 0), sleeveCol, cloth)
 			A("Roll", V(1.12, 0.2, 1.12), at(0, -0.02, 0), shade(sleeveCol, 0.88), cloth)
 		elseif s == "bell" or s == "layered" or s == "wide" then
 			local made
@@ -1410,18 +1448,24 @@ local function dressTop(ctx: any)
 			-- (a robe's sleeves, with the kit: the draped loose sleeve from the shoulder, over them all;
 			-- not under a gear tier, whose bracers and shoulders it would hide)
 			if top.robe and not ctx.armoured and not ctx.tier then
-				garmentOn(ctx, if side == "Left" then "sleeve_loose_l" else "sleeve_loose_r", side .. "LooseSleeve", col, cloth, made)
+				-- Retain the flared cuffs and the wrist gap.
+    A("BraidedCuff",V(1.13,.09,1.13),at(0,-.865,0),trim,MET)
 			end
 			ctx.sleeved[side] = true
 		else -- long, mail, puffy
 			arm.Color = sleeveCol
+            arm.Material=cloth
+			if not mail and s ~= "puffy" and not ctx.armoured and not ctx.tier then
+				local fitted=role(A("TailoredSleeve", V(1.066, 1.55, 1.066), at(0, .218, 0), sleeveCol, cloth), "sleeve_long")
+                fitted:SetAttribute("Profile","Sleeve")
+			end
 			if mail then
 				arm.Material = MET
 			end
 			if top.cuffs == "fur" then
 				A("FurCuff", V(1.2, 0.3, 1.2), at(0, -0.5, 0), fur)
 			else
-				A("Cuff", V(1.08, 0.14, 1.08), at(0, -0.62, 0), cuffCol, if top.cuffs == "rune" then NEON else nil)
+				A("Cuff", V(1.105, 0.16, 1.105), at(0, -0.62, 0), cuffCol, if top.cuffs == "rune" then NEON else nil)
 			end
 			if s == "puffy" then
 				for k, y in { 0.52, -0.08 } do
@@ -1472,7 +1516,16 @@ local function dressTop(ctx: any)
 
 	-- the front
 	if top.open then
-		T("Shirt", V(0.62, 1.98, 0.04), at(0, 0, FZ - 0.015), shirt)
+        local lining=if top.shirt then shirt else (if luma(col)>.56 then Color3.fromRGB(35,42,55) else Color3.fromRGB(205,211,217))
+        T("Shirt",V(.55,1.83,.038),at(0,.075,FZ-.035),lining,FAB)
+        T("CrewNeck",V(.59,.105,.055),at(0,.894,FZ-.059),shade(lining,.74),FAB)
+        if top.rib then
+            for _,side in {-1,1} do
+                T("JacketBinding",V(.042,1.22,.052),at(side*.329,-.29,FZ-.05),shade(col,.58),cloth)
+                T("PocketEdge",V(.34,.055,.05),at(side*.645,-.43,FZ-.055)*rot(0,0,side*38),shade(col,.54),LEA)
+            end
+            T("ZipPull",V(.065,.14,.045),at(.334,.09,FZ-.098),trim,MET)
+        end
 		for _, o in { -1, 1 } do
 			T("Lapel", V(0.2, 1.08, 0.06), at(o * 0.4, 0.44, FZ - 0.03) * rot(0, 0, o * -14), shade(col, 0.72), cloth)
 		end
@@ -1601,7 +1654,10 @@ local function dressTop(ctx: any)
 		end
 	end
 	if top.pocket then
-		T("Pocket", V(1.2, 0.45, 0.05), at(0, -0.62, FZ - 0.02), shade(col, 0.82))
+        T("Pocket",V(1.19,.47,.07),at(0,-.55,FZ-.055),shade(col,.81),cloth)
+        for _,side in {-1,1} do
+            T("PocketRib",V(.064,.41,.035),at(.5*side,-.52,FZ-.108)*rot(0,0,side*22),shade(col,1.23),cloth)
+        end
 	end
 	if top.pockets then
 		for _, x in { -0.5, 0.5 } do
@@ -1613,7 +1669,8 @@ local function dressTop(ctx: any)
 	end
 	if top.strings then
 		for _, x in { -0.18, 0.18 } do
-			T("String", V(0.05, 0.56, 0.04), at(x, 0.62, FZ - 0.02), WHITE)
+			T("String", V(0.05, 0.56, 0.04), at(x, 0.62, FZ - 0.056), WHITE)
+            T("CordTip",V(.056,.097,.05),at(x,.32,FZ-.057),trim,MET)
 		end
 	end
 	if top.tie then
@@ -1747,13 +1804,19 @@ local function dressTop(ctx: any)
 	end
 	if top.tails then
 		local len = if top.tails == "ankle" then 2.7 elseif top.tails == "tatter" then 2.3 else 1.6
+        if top.tails~="tatter" then
+            local skirt=T("SplitDrape",V(2.48+pad*2,len+.15,1.46+pad*2),at(0,-.864-len/2,.055),col,cloth)
+            skirt.Transparency=1
+            skirt:SetAttribute("KitOnly",true)
+            skirt:SetAttribute("Profile","Drape")
+        end
 		local y = -0.95 - len / 2
 		if top.tails == "tatter" then
 			for k, l in { 2.2, 2.6, 1.8 } do
 				T("RobeTail", V(0.72, l, 0.08), at(-0.7 + (k - 1) * 0.7, -0.95 - l / 2, BZ + 0.06) * rot(-4, 0, (k % 2) * 4 - 2), shade(col, 1 - (k % 2) * 0.08))
 			end
 		else
-			T("RobeTail", V(2.06 + pad * 2, len, 0.1), at(0, y, BZ + 0.04) * rot(-4, 0, 0), col, cloth)
+			covered(T("RobeTail", V(2.06 + pad * 2, len, 0.1), at(0, y, BZ + 0.04) * rot(-4, 0, 0), col, cloth),"SplitDrape")
 		end
 		for _, o in { -1, 1 } do
 			if top.tails == "tatter" then
@@ -1761,8 +1824,8 @@ local function dressTop(ctx: any)
 				T("RobeTail", V(0.4, len * 0.85, 0.08), at(o * (0.79 + pad), -0.95 - len * 0.42, FZ - 0.04) * rot(3, 0, o * 3), shade(col, 0.92), cloth)
 				continue
 			end
-			T("CoatSide", V(0.1, len, 1.06 + pad * 2), at(o * (1.03 + pad), y, 0.02) * rot(0, 0, o * 3), shade(col, 0.95), cloth)
-			T("CoatFront", V(0.52, len, 0.1), at(o * (0.79 + pad), y, FZ - 0.03) * rot(3, 0, 0), col, cloth)
+            covered(T("CoatSide", V(0.1, len, 1.06 + pad * 2), at(o * (1.03 + pad), y, 0.02) * rot(0, 0, o * 3), shade(col, 0.95), cloth),"SplitDrape")
+            covered(T("CoatFront", V(0.52, len, 0.1), at(o * (0.79 + pad), y, FZ - 0.03) * rot(3, 0, 0), col, cloth),"SplitDrape")
 			if top.cuffs == "rune" then
 				T("CoatEdge", V(0.08, len, 0.12), at(o * (0.55 + pad), y, FZ - 0.05) * rot(3, 0, 0), trim, if top.runes then NEON else nil)
 			end
@@ -1772,7 +1835,7 @@ local function dressTop(ctx: any)
 		-- (over a robe skirt in the bottoms, a long robe stops at the calf: the layers show)
 		local under = ctx.bottom.robe ~= nil or ctx.bottom.skirt == "long"
 		local len = if top.robe == "knee" then 1.25 elseif under then 1.42 else 1.98
-		local made = robeSkirt(ctx, len, col, trim, {
+		local made = robeSkirt(ctx, len, col, trim, { -- keep the contrasting hem
 			slit = if top.robe == "split" then ctx.bottomCol else nil,
 			panel = if top.tabard then trim elseif top.stole then nil else nil,
 			runes = top.runes == true,
@@ -1782,7 +1845,12 @@ local function dressTop(ctx: any)
 		-- shins stands over the skirt; a robe skirt in the bottoms still shows under its hem. Not
 		-- under a gear tier: its belt, mantle and runes would go under the cloth)
 		if top.robe == "long" and not ctx.armoured and not ctx.tier then
-			garmentOn(ctx, "robe_long", "RobeLong", col, cloth, made)
+			-- Follow the fitted skirt instead of hiding the sash and chest under a second full robe.
+   local front=-(.68+pad)
+   for _,side in {-1,1} do
+    T("Braid",V(.062,len,.043),at(side*.27,-.9-len/2,front),trim,Enum.Material.Fabric)
+   end
+   T("WovenTabard",V(.46,len-.09,.05),at(0,-.9-len/2,front),shade(col,.74),Enum.Material.Fabric)
 		end
 	end
 	if top.trail then
@@ -1851,6 +1919,12 @@ local function dressBottom(ctx: any)
 		else
 			leg.Color = col
 			leg.Material = mat
+            if not b.wide and not b.skirt then leg:SetAttribute("Profile","Trouser") end
+    if not b.wide and not b.rips and not b.skirt and not ctx.armoured then
+
+     L("PocketWelt",V(.38,.052,.054),at(o*.238,.67,-.533)*rot(0,0,-o*26),shade(col,.64),mat)
+     L("Outseam",V(.035,.74,.064),at(o*.482,.55,.07),shade(col,.72),mat)
+    end
 		end
 		if b.seams then
 			L("Seam", V(0.04, 1.9, 0.04), at(o * 0.51, 0.02, 0), shade(col, 1.25))
@@ -1983,6 +2057,16 @@ local function shoesOn(ctx: any)
 		else
 			local h = if shoe.tall then 0.7 elseif shoe.high then 0.56 elseif shoe.low then 0.16 elseif shoe.tabi then 0.5 else 0.36
 			local s = L(if shoe.tall then "Boot" else "Shoe", V(1.04, h, 1.16), at(0, -1 + h / 2 - 0.01, -0.06), sc, mat)
+            if not shoe.low and not shoe.wood and not shoe.tabi and not shoe.metal then
+                s:SetAttribute("Profile","Boot")
+                s.Material=LEA
+                if shoe.tall then
+                    L("BootWelt",V(1.047,.062,1.18),at(0,-.912,-.064),shade(sc,1.5),LEA)
+                    for i=0,2 do
+                        L("Lace",V(.42,.039,.045),at(0,-.67+i*.092,-.54+i*.045)*rot(0,0,if i%2==0 then 8 else -8),shade(sc,1.72),FAB)
+                    end
+                end
+            end
 			if shoe.tall then
 				role(s, "boot")
 			elseif shoe.low then
@@ -2648,16 +2732,16 @@ local function extraOn(ctx: any)
 	if e == "glasses" or e == "shades" then
 		-- (on the round face: the lenses on the eyes, the frame's bar round the curve over them)
 		for _, s in { -1, 1 } do
-			K("Lens", V(0.34, 0.24, 0.04), faceAt(s * EYE_U, 0.0, 0.06), if e == "shades" then dark else Color3.fromRGB(200, 220, 240), GLASS).Transparency = if e == "shades" then 0 else 0.6
+			K("Lens", V(0.285, 0.19, 0.035), faceAt(s * EYE_U, EYE_Y, 0.06), if e == "shades" then dark else Color3.fromRGB(200, 220, 240), GLASS).Transparency = if e == "shades" then 0 else 0.6
 		end
-		facePanels(K, "Bridge", 1.08, 0.05, 0.05, 0.14, 0.06, dark, SMOOTH, 5)
+		facePanels(K, "Bridge", .89, 0.05, 0.05, 0.14, 0.06, dark, SMOOTH, 5)
 	elseif e == "round_glasses" then
 		for _, s in { -1, 1 } do
-			K("Lens", V(0.03, 0.3, 0.3), faceAt(s * EYE_U, 0.0, 0.06) * rot(0, 90, 0), Color3.fromRGB(210, 225, 240), GLASS, CYL).Transparency = 0.6
+			K("Lens", V(0.03, 0.255, 0.255), faceAt(s * EYE_U, EYE_Y, 0.06) * rot(0, 90, 0), Color3.fromRGB(210, 225, 240), GLASS, CYL).Transparency = 0.6
 			-- (a thin gold loop round the lens, the kit's loop, just behind it on the face)
-			styled(K("LensRim", V(0.02, 0.34, 0.34), faceAt(s * EYE_U, 0.0, 0.035) * rot(0, 90, 0), GOLD, MET, CYL), "loop_x")
+			styled(K("LensRim", V(0.02, .285, .285), faceAt(s * EYE_U, EYE_Y, 0.035) * rot(0, 90, 0), GOLD, MET, CYL), "loop_x")
 		end
-		facePanels(K, "Bridge", 1.08, 0.04, 0.04, 0.17, 0.06, GOLD, MET, 5)
+		facePanels(K, "Bridge", .89, 0.04, 0.04, 0.17, 0.06, GOLD, MET, 5)
 	elseif e == "visor" then
 		-- (round the face to its mounts at the temples)
 		seeThrough(facePanels(K, "Visor", HEAD * 0.96, 0.26, 0.06, 0.02, 0.08, trim:Lerp(Color3.new(0.1, 0.1, 0.12), 0.4), GLASS, 5), 0.45)
@@ -2665,7 +2749,7 @@ local function extraOn(ctx: any)
 			K("VisorMount", V(0.12, 0.2, 0.3), at(s * (H + 0.04), 0.02, -0.4), dark)
 		end
 	elseif e == "mask" then
-		facePanels(K, "Mask", HEAD * 0.86, 0.5, 0.08, -0.3, 0.04, Color3.fromRGB(30, 30, 34), nil, 3)
+		facePanels(K, "Mask", HEAD * 0.77, 0.41, 0.08, -0.3, 0.04, Color3.fromRGB(30, 30, 34), nil, 3)
 	elseif e == "headband" then
 		fitAs(K("Band", V(HEAD + 0.06, 0.16, HEAD + 0.06), at(0, 0.32, 0), trim), "ring")
 		fitAs(K("BandTail", V(0.14, 0.5, 0.04), at(0.12, 0.1, H + 0.06) * rot(0, 0, 14), trim), nil, "Band")
@@ -2721,7 +2805,7 @@ local function extraOn(ctx: any)
 		-- (a short lit line across the front of the mask, on its curve)
 		K("MaskLine", V(0.5, 0.04, 0.05), faceAt(0, -0.22, 0.12), trim, NEON)
 	elseif e == "demon_mask" then
-		facePanels(K, "DemonMask", HEAD * 0.92, 0.5, 0.1, -0.3, 0.05, Color3.fromRGB(120, 24, 30), nil, 3)
+		styled(K("DemonMask",V(HEAD*.94,.48,.31),at(0,-.32,-H+.035),Color3.fromRGB(102,29,39),LEA),"mask_half")
 		for _, s in { -1, 1 } do
 			K("Fang", V(0.08, 0.18, 0.04), faceAt(s * 0.16, -0.46, 0.11), BONE)
 		end
@@ -3911,13 +3995,17 @@ R6Rig.headScale = headScale
 -- put an accessory on by its attachment (works on any rig, server or client)
 function R6Rig.wearHair(model: Model, accessory: Instance, dye: string?)
 	local handle = accessory:FindFirstChild("Handle")
-	if not handle or not handle:IsA("BasePart") then
+    if not handle or not handle:IsA("BasePart") or handle:FindFirstChildOfClass("WrapLayer") then
 		accessory:Destroy()
 		return false
 	end
 	-- (scaled to the head, once: its mesh and its attachments' offsets)
 	local head = model:FindFirstChild("Head")
-	local k = if head and head:IsA("BasePart") then headScale(head) else 1
+	local k = if head and head:IsA("BasePart") then headScale(head)*.96 else 1
+    if not handle:FindFirstChild("HairAttachment") and not handle:FindFirstChild("HatAttachment") and accessory:IsA("Accessory") then
+        local att=Instance.new("Attachment")
+        att.Name="HairAttachment" att.CFrame=accessory.AttachmentPoint att.Parent=handle
+    end
 	if math.abs(k - 1) > 1e-3 and accessory:GetAttribute("FitScale") == nil then
 		accessory:SetAttribute("FitScale", k)
 		for _, d in handle:GetDescendants() do
@@ -3935,13 +4023,23 @@ function R6Rig.wearHair(model: Model, accessory: Instance, dye: string?)
 			end
 		end
 	end
+    local hairPoint=handle:FindFirstChild("HairAttachment") or handle:FindFirstChild("HatAttachment")
+    if hairPoint and hairPoint:IsA("Attachment") and hairPoint.Position.Magnitude>1.55 then
+        accessory:Destroy()
+        return false
+    end
 	local fit: Attachment? = nil
 	for _, a in handle:GetChildren() do
 		if a:IsA("Attachment") then
-			local target = model:FindFirstChild(a.Name, true)
+			local target = head and head:FindFirstChild(a.Name)
 			if target and target:IsA("Attachment") and target.Parent ~= handle then
-				fit = a
-				local part = target.Parent :: BasePart
+				for _,joint in handle:GetChildren() do
+     if joint.Name=="AccessoryWeld" and joint:IsA("JointInstance") then joint:Destroy() end
+    end
+    handle.CanTouch=false
+    handle.CanQuery=false
+    fit = a
+    local part = target.Parent :: BasePart
 				-- (target.WorldCFrame, as the rig's part has it)
 				handle.CFrame = part.CFrame * target.CFrame * a.CFrame:Inverse()
 				handle.Anchored = false
@@ -3973,19 +4071,20 @@ function R6Rig.wearHair(model: Model, accessory: Instance, dye: string?)
 				d.VertexColor = if d.TextureId ~= "" then Vector3.new(c.R, c.G, c.B) else Vector3.one
 			elseif d:IsA("SurfaceAppearance") then
 				textured = true
-				d.Color = c
+                d.Color=c:Lerp(Color3.new(1,1,1),.18)
 			end
 		end
-		if handle:IsA("MeshPart") and not textured then
-			-- (a mesh part's own texture can't be tinted: flattened to the dye)
-			local ok, tex = pcall(function()
-				return (handle :: MeshPart).TextureID
-			end)
-			if ok and tex ~= "" then
-				(handle :: MeshPart).TextureID = ""
-			end
-		end
-		handle.Color = c
+        local hasMap=handle:IsA("MeshPart") and handle.TextureID~=""
+        if not textured and hasMap then
+            local surface=Instance.new("SurfaceAppearance")
+            local ok=pcall(function()
+                surface.ColorMap=handle.TextureID
+                surface.Color=c:Lerp(Color3.new(1,1,1),.18)
+                surface.Parent=handle
+            end)
+            if not ok then surface:Destroy() else textured=true end
+        end
+        handle.Color=if textured then Color3.new(1,1,1) else c
 	end
 	accessory.Parent = model
 	return true
@@ -5413,7 +5512,7 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	colors.RightArmColor3 = skin
 	colors.LeftLegColor3 = skin
 	colors.RightLegColor3 = skin
-	colors.Parent = model
+	-- Parent only after all limb swatches are set. Roblox reapplies every channel on a change.
 
 	local parts = { Torso = torsoPart, Head = head, ["Left Arm"] = la, ["Right Arm"] = ra, ["Left Leg"] = ll, ["Right Leg"] = rl }
 	-- (no kit in the place: the body and the clothes take rounded shapes from parts)
@@ -5439,13 +5538,33 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 		ctx.armoured = not opts.civilian and ((chest ~= nil and chest ~= "breast") or COVERS_CHEST[look.armor] == true)
 		ctx.tier = if not opts.civilian and adef then adef.set else nil
 	end
-	dressTop(ctx)
-	dressBottom(ctx)
-	shoesOn(ctx)
-	glovesOn(ctx)
-	kitParts(ctx)
+	-- the clothes: tailored meshes, one piece per limb (Hunter/Outfit); the old part-built tops
+	-- and bottoms stay below for reference but are no longer used
+	local outfitOk = opts.oldClothes ~= true and Outfit.dress(ctx, Looks)
+	if not outfitOk then
+		dressTop(ctx)
+		dressBottom(ctx)
+	end
+ -- Armour gets a continuous undersuit beneath its separate plates.
+ if ctx.armoured or ctx.tier then
+  for _,side in SKIN_SIDES do
+   local arm=parts[side.." Arm"]
+   local leg=parts[side.." Leg"]
+   if arm.Color==skin then arm.Color=shade(ctx.col,.66) end
+   if leg.Color==skin then leg.Color=shade(ctx.bottomCol,.8) end
+  end
+ end
+ if not outfitOk then shoesOn(ctx) end
+	if not (outfitOk and Outfit.gloves(ctx)) then
+		glovesOn(ctx)
+	end
+	if not outfitOk then
+		kitParts(ctx)
+	end
 	if not opts.civilian then
-		armorOn(ctx)
+		if not (outfitOk and Outfit.armor(ctx, Looks)) then
+			armorOn(ctx)
+		end
 		if opts.weapon ~= false then
 			weaponOn(model, parts, look, opts.weapon)
 		end
@@ -5453,9 +5572,13 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	extraOn(ctx)
 	local hwDef = Looks.find("HEADWEAR", look.headwear)
 	if not (opts.civilian and hwDef and hwDef.combat) then
-		headwearOn(ctx)
+		if not (outfitOk and Outfit.headwear(ctx, Looks)) then
+			headwearOn(ctx)
+		end
 	end
-	backOn(ctx)
+	if not (outfitOk and Outfit.back(ctx)) then
+		backOn(ctx)
+	end
 	ctx.worn = worn
 	accessoriesOn(ctx)
 	if not opts.civilian then
@@ -5470,50 +5593,41 @@ function R6Rig.build(rawLook: any, opts: any?): Model
 	colors.RightArmColor3 = ra.Color
 	colors.LeftLegColor3 = ll.Color
 	colors.RightLegColor3 = rl.Color
+ colors.Parent=model
 
 	-- hair: an accessory if we have one, block hair if not (or if it won't fit)
 	local hairDef = Looks.find("HAIR", look.hair) or Looks.HAIR[1]
 	local hw = Looks.find("HEADWEAR", look.headwear)
-	local worn = false
-	-- (a catalog haircut can't be cut to a hat: under a lid, its block style stands in)
-	local lidded = false
-	for _, c in model:GetChildren() do
-		if c:GetAttribute("HatFit") == "lid" then
-			lidded = true
-			break
-		end
-	end
+    -- Catalog ids retain their saved selection and use local sculpted equivalents.
 	local dye = Looks.color("HAIR_DYES", look.hairDye) or hairDef.natural or { 30, 24, 20 }
 	ctx.hairStyle, ctx.hairColor = hairDef.fallback or "crop", c3(dye)
-	if hw and hw.hidesHair then
-		worn = true -- (under the helmet or hood)
-	elseif opts.hair and hairDef.id ~= 0 and not lidded then
-		worn = R6Rig.wearHair(model, opts.hair, look.hairDye)
-	end
-	if not worn then
-		blockHair(model, head, hairDef.fallback or "crop", c3(dye), hairDef.kit)
-	end
+    -- Use the same authored mesh roles in creator, portraits and live rigs.
+    if hairDef.id~=0 then
+        local style=hairDef.fallback or "messy"
+        local kit=hairDef.kit
+        if not kit then
+            local alias={crop="undercut",sidecut="sideswept",bun="topknot",curls="messy"}
+            style=alias[style] or style
+            for _,entry in Looks.HAIR do
+                if entry.kit and entry.fallback==style then kit=entry.kit break end
+            end
+        end
+        if not kit then kit="hair_messy" style="messy" end
+        if hw and hw.hidesHair then kit="hair_buzz" style="buzz" end
+        blockHair(model,head,style,c3(dye),kit)
+    end
 	-- (what's on the head, fitted over the hair: R6Rig.fitHead; opts.kit says whether the kit will
 	-- dress the rig, when it isn't the place's own kit that decides)
 	if not (hw and hw.hidesHair) then
 		fitHead(ctx, if opts.kit ~= nil then opts.kit == true else MeshLibrary.ready())
 	end
-	-- (a hood up in a draped cloak: with the kit, the hair goes under it. The sculpted haircut
-	-- isn't made; the block hair that stood in for it stands in for the cloak instead)
-	local hood = ctx.garments and ctx.garments.cloak_hooded
-	if hood then
-		local shellPart = model:FindFirstChild("HairShell")
-		if shellPart then
-			shellPart:Destroy()
-		end
-		for _, p in model:GetDescendants() do
-			if p:IsA("BasePart") and (string.sub(p.Name, 1, 4) == "Hair" or p.Name == "Handle") then
-				p:SetAttribute("CoveredBy", hood.Name)
-			end
-		end
-	end
-	model:SetAttribute("R6Look", true)
-	if smooth then
+    -- Keep a fitted hairline under open hoods, even before the cloth mesh loads.
+    if ctx.garments and ctx.garments.cloak_hooded then
+        local shell=model:FindFirstChild("HairShell")
+        if shell and shell:IsA("BasePart") then shell.Size*=Vector3.new(.96,.95,.96) end
+    end
+    model:SetAttribute("R6Look",true)
+	if smooth and not outfitOk then
 		smoothPass(ctx)
 		roundBody(ctx)
 	end

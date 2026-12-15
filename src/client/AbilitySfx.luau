@@ -523,8 +523,39 @@ function AbilitySfx.cue(move: any, beat: string, o: any?): { any }
 		local ok, cat = pcall(Wd.weaponCategory, ab.family)
 		o.category = if ok then cat else "blade"
 	end
-	local key = AbilitySfx.keyOf(o.element or (ab and ab.element))
-	return merged(expand(rawBeat(ab, beat, o), EL[key].magic, weightOf(tier), ab and ab.family))
+    local key = AbilitySfx.keyOf(o.element or (ab and ab.element))
+    local layers=merged(expand(rawBeat(ab,beat,o),EL[key].magic,weightOf(tier),ab and ab.family))
+    local class=o.casterClass or (ab and ab.class)
+    local accents={
+        fighter={"ab.flourish.blade","blade.hit",.94,.035},
+        assassin={"ab.flourish.knife","void.reverse",1.17,.078},
+        tanker={"ab.flourish.shield","air.pound",.81,.06},
+        mage={"ab.flourish.magic","holy.swell",1.04,.12},
+        ranger={"bow.release","arrow.hit",1.08,.04},
+        healer={"ab.flourish.bell","heal.fall",1.1,.15}
+    }
+    local accent=accents[class]
+    local big=(o.slot or (ab and ab.slot))=="G"
+    if accent and (beat=="release" or beat=="impact") then
+        local release=beat=="release"
+        local voice=accent[if release then 1 else 2]
+        local shape=ab and ab.shape
+        if not release and (shape=="renew" or shape=="cleanse" or (ab and ab.heal and ab.mult==0)) then voice="heal.fall" end
+        local step=accent[3]*(if big then .89 elseif tier<=2 then 1.04 else 1)
+        local unique={}
+        for _,layer in layers do
+            if layer[1]~=voice then
+                layer[2]*=if release then .84 else .91
+                table.insert(unique,layer)
+            end
+        end
+        table.insert(unique,1,{voice,if big then .65 elseif release then .49 else .34,step,if release then 0 else accent[4]})
+        layers=unique
+    end
+    -- Leave headroom for a second cast and for the impact, especially on phones.
+    local limit=if big then 6 elseif beat=="tail" then 2 else 4
+    while #layers>limit do table.remove(layers) end
+    return layers
 end
 function AbilitySfx.procCue(kind: string, combo: string?, element: string?): { any }
 	local raw = (combo and COMBO[combo]) or PROC[kind] or (kind == "pop" and MARK_POP) or PROC.burst
@@ -774,7 +805,7 @@ local function read(d: any): any?
 		prio = AbilitySfx.priority(tier, slot, mine), group = AbilitySfx.groupOf(ab, d.shape),
 	}
 	P.key = AbilitySfx.keyOf(P.element)
-	P.o = { element = P.element, tier = tier, slot = slot, shape = d.shape }
+	P.o = { casterClass=d.casterClass, element = P.element, tier = tier, slot = slot, shape = d.shape }
 	P.to = v3(d.to)
 	if not P.to then
 		local dir = v3(d.dir, Vector3.new(0, 0, -1)) :: Vector3

@@ -110,8 +110,8 @@ add({
 		{ label = "Sign with {gdOtherShort}", hint = "A guild buys the Gates; you go in on its strike list.", result = { raidCall = { guild = "recruit" }, log = "You signed and posted it back the same afternoon. A badge with {gdOtherShort}'s crest arrived two days later." } },
 		{ label = "Say no, for now", hint = "There are other guilds, and other years.", result = { raidCall = { guild = "decline" }, log = "You wrote back politely. {gdOtherMaster} replied with one line: 'The door stays open.'" } },
 		{
-			label = "Ask for more",
-			hint = "A signing bonus, if you can talk them into it.",
+			label = "Join if they pay a bonus",
+			hint = "Win the negotiation to sign with this guild. Lose and the offer expires.",
 			clash = { stat = "charisma", foe = "{gdOtherMaster}'s budget", coins = 2, base = 7, coinPower = 3 },
 			win = { money = { 3, 10 }, raidCall = { guild = "recruit" }, log = "{gdOtherMaster} laughed on the phone and wrote a signing bonus into the contract. You signed it." },
 			lose = { raidCall = { guild = "decline" }, log = "{gdOtherMaster} said the offer was the offer. By the time you'd thought it over, the place had gone to someone else." },

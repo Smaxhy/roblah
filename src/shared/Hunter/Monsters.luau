@@ -454,6 +454,18 @@ R("gremlin_tinker", "gremlins", 1, "swarm", "swarm", "Gremlin Tinker", { s = 0.5
 R("gremlin_saboteur", "gremlins", 2, "archer", "ranged", "Gremlin Saboteur", { s = 0.6, c = rgb(110, 96, 140), sp = { "firepot", "blink" }, basic = "firepot", atk = "shoot", b = { weapon = "none", pots = true, bandolier = true } })
 R("gremlin_wrecker", "gremlins", 3, "brute", "brute", "Gremlin Wrecker", { s = 0.85, c = rgb(80, 104, 130), sp = { "slam", "enrage" }, b = { build = "stocky", wide = 0.85, weapon = "hammer", big = true, headband = rgb(220, 120, 40) } })
 R("gremlin_ringleader", "gremlins", 4, "leader", "leader", "Gremlin Ringleader", { s = 0.95, c = rgb(120, 90, 150), sp = { "warcry", "blink", "firepot" }, b = { weapon = "wrench", crown = true, cape = rgb(150, 40, 60), banner = rgb(150, 40, 60) } })
+R("fuse_runner","gremlins",1,"warrior","melee","Fuse Runner",{s=.67,c=rgb(137,82,58),eye=rgb(242,198,66),sp={"leap","firepot"},b={pots=true,weapon="wrench",headband=rgb(255,132,52)}})
+R("amber_larva","centipedes",2,"swarm","swarm","Amber Larva",{s=.78,c=rgb(211,153,60),a=rgb(75,59,39),sp={"burrow","sting"},b={segs=5,spines=true}})
+R("glass_hound","wolves",3,"warrior","melee","Glass Hound",{s=1.1,c=rgb(82,119,150),eye=rgb(166,246,243),sp={"ambush","leap"},b={crest=true,mane=true,maneC=rgb(123,196,217),prop={bh=.88,head=1.14}}})
+R("mantle_weaver","spiders",3,"archer","ranged","Mantle Weaver",{s=1.12,c=rgb(125,69,49),a=rgb(201,147,72),sp={"web","firepot"},basic="firepot",atk="shoot",b={shards=true,prop={leg=1.27}}})
+R("ruin_smith","gremlins",4,"leader","leader","Ruin Smith",{s=1.29,c=rgb(110,135,125),sp={"shield","summon","firepot"},sum="fuse_runner",b={build="stocky",weapon="hammer",bandolier=true,banner=rgb(237,132,48)}})
+R("reef_guard","shellbacks",4,"brute","brute","Reef Guard",{s=1.63,c=rgb(41,111,113),eye=rgb(244,178,125),sp={"tail_sweep","regen","charge"},b={ridged=true,horns=true,shellSpikes=true}})
+R("polar_husk","golems",5,"brute","brute","Polar Husk",{s=2.48,c=rgb(74,114,151),eye=rgb(179,251,255),sp={"quake","shield","charge"},b={crystals=4,runes=rgb(151,221,255)}})
+R("ashcaller","dark_elves",5,"leader","leader","Ashcaller",{s=1.38,sum="mantle_weaver",sp={"summon","drain","fire_nova"},atk="cast",b={outfit="robe",cloth=rgb(62,41,54),weapon="staff",staffTop="crescent",cape=rgb(193,67,61)}})
+R("prism_mother","spiders",6,"leader","leader","Prism Mother",{s=2.36,sum="phase_spider",c=rgb(56,44,86),a=rgb(124,219,237),eye=rgb(240,198,255),sp={"blink","web","summon"},b={shards=true,prop={leg=1.16,ceph=1.22}}})
+R("furnace_train","centipedes",6,"brute","brute","Furnace Train",{s=1.96,c=rgb(61,56,60),a=rgb(236,120,54),eye=rgb(255,203,66),sp={"burrow","charge","fire_nova"},b={plated=true,spines=true,segs=11}})
+R("winter_packlord","wolves",6,"leader","leader","Winter Packlord",{s=2.18,c=rgb(69,81,104),eye=rgb(164,237,254),sp={"howl","summon","leap"},sum="glass_hound",b={mane=true,maneC=rgb(179,217,242),crest=true,prop={bh=1.24,head=1.15}}})
+R("sunken_citadel","shellbacks",6,"brute","brute","Sunken Citadel",{s=3.12,c=rgb(42,95,98),a=rgb(204,166,112),eye=rgb(146,253,216),sp={"quake","regen","tail_sweep"},b={isle=true,horns=true,ridged=true,mossy=true}})
 
 -- ── the table every other module reads ─────────────────────────────────────────
 local AGGRO = { flier = 110, ranged = 100, caster = 100, swarm = 95, leader = 95 }

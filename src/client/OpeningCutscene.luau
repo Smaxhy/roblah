@@ -6,7 +6,7 @@
 	                  falling like meteors
 	   6-12  STREET   a Gate opens in a street at night: a shockwave, the asphalt cracks, people
 	                  run past the camera
-	  12-15  RESPONSE the Association's van brakes in behind the police cordon
+  12-15  ARRIVAL  Lightning splits across the street and reveals the party.
 	  15-35  THE RAID six Hunters walk up, each a different class in that class's gear, and each
 	                  gets a moment: the Tanker's shield slam, the Fighter's greatsword, the
 	                  Mage's circle and fireball, the Assassin's vanish, the Ranger's arrow, the
@@ -86,13 +86,13 @@ end
 local LENGTH = 52.5
 
 local LINES = {
-	{ 0.8, 5.6, "Ten years ago, the sky opened." },
-	{ 6.4, 11.6, "Gates. Doors to somewhere else, with monsters on the other side." },
-	{ 12.2, 14.8, "Then people began to wake up with power." },
-	{ 15.2, 17.4, "The world calls them Hunters." },
-	{ 35.4, 37.6, "Most raids are routine." },
-	{ 37.8, 40.2, "Some aren't." },
-	{ 41.0, 46.6, "And somewhere behind every Gate, a story that isn't anyone else's." },
+ {1,4.2,"Seoul   /   The night the first Gate opened"},
+ {4.4,8.2,"While hunters fought, you were growing up."},
+ {12.2,18.9,"Train your body for the front line, or study to grow your mana."},
+ {20,27,"At twelve, the Hunter exam decides your rank."},
+ {28,34.8,"Your licence opens the city. Choose a subclass at home."},
+ {35.3,40,"Bring a friend. A fallen teammate can still be saved."},
+ {41,46.6,"Your first goal   /   Pass the exam at twelve."},
 }
 
 -- the party: a class each, in that class's preset (Looks.PRESETS), with a weapon to match.
@@ -103,7 +103,7 @@ local PARTY = {
 	{ class = "MAGE", line = "Bends mana into fire and frost.", preset = "mage_a", color = Color3.fromRGB(110, 170, 255), x = 5, z = -2, weapon = { base = "sage_staff", stars = 3 }, look = { top = "robe", topColor = "navy", trim = "gold" } },
 	{ class = "ASSASSIN", line = "Strikes before you see it.", preset = "assassin_a", color = Color3.fromRGB(180, 110, 255), x = -9, z = -5, weapon = { base = "shadowglass", stars = 2, shiny = true }, look = { top = "hoodie", topColor = "black", build = "slim" } },
 	{ class = "RANGER", line = "Never misses twice.", preset = "ranger_a", color = Color3.fromRGB(120, 220, 130), x = 9, z = -5, weapon = { base = "wyvern_longbow", stars = 3 }, look = { top = "trench", topColor = "forest" } },
-	{ class = "HEALER", line = "Brings everyone home.", preset = "healer_a", color = Color3.fromRGB(140, 255, 210), x = 0, z = -7, weapon = { base = "mercy_lantern", stars = 2 }, look = { top = "medic", topColor = "white", trim = "teal" } },
+	{ class = "HEALER", line = "Brings everyone home.", preset = "healer_a", color = Color3.fromRGB(140, 255, 210), x = -2.85, z = -4, weapon = { base = "mercy_lantern", stars = 2 }, look = { top = "medic", topColor = "white", trim = "teal" } },
 }
 
 -- ── little builders ─────────────────────────────────────────────────────────
@@ -149,7 +149,7 @@ end
 local Fx = {}
 
 function Fx.ring(folder: Instance, pos: Vector3, color: Color3, radius: number, life: number, height: number?)
-	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height or 0.3, 1, 1), CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = Enum.Material.Neon, Transparency = 0.1 }, folder)
+	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height or 0.3, 1, 1), CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 0.1 }, folder)
 	tween(p, life, { Size = Vector3.new(height or 0.3, radius * 2, radius * 2), Transparency = 1 })
 	Debris:AddItem(p, life + 0.1)
 end
@@ -159,18 +159,18 @@ function Fx.burst(folder: Instance, pos: Vector3, color: Color3, count: number, 
 	for _ = 1, count do
 		local dir = rng:NextUnitVector()
 		local s = rng:NextNumber(0.2, 0.6)
-		local p = part({ Size = Vector3.new(s, s, s * 3), CFrame = CFrame.lookAt(pos, pos + dir), Color = color, Material = Enum.Material.Neon }, folder)
+		local p = part({ Size = Vector3.new(s, s, s * 3), CFrame = CFrame.lookAt(pos, pos + dir), Color = color, Material = Enum.Material.SmoothPlastic }, folder)
 		tween(p, life, { CFrame = CFrame.lookAt(pos + dir * speed * rng:NextNumber(0.5, 1), pos + dir * (speed + 1)), Transparency = 1, Size = Vector3.new(0.05, 0.05, s) })
 		Debris:AddItem(p, life + 0.1)
 	end
 end
 
 function Fx.flash(folder: Instance, pos: Vector3, color: Color3, size: number, life: number)
-	local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * size * 0.3, Position = pos, Color = color, Material = Enum.Material.Neon, Transparency = 0.05 }, folder)
+	local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * size * 0.3, Position = pos, Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 0.05 }, folder)
 	local l = Instance.new("PointLight")
 	l.Color = color
 	l.Range = size * 3
-	l.Brightness = 6
+ l.Brightness=.72
 	l.Parent = p
 	tween(p, life, { Size = Vector3.one * size, Transparency = 1 })
 	tween(l, life, { Brightness = 0 })
@@ -178,7 +178,7 @@ function Fx.flash(folder: Instance, pos: Vector3, color: Color3, size: number, l
 end
 
 function Fx.pillar(folder: Instance, pos: Vector3, color: Color3, height: number, life: number)
-	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, 0.5, 0.5), CFrame = CFrame.new(pos + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = Enum.Material.Neon, Transparency = 0.2 }, folder)
+	local p = part({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(height, 0.5, 0.5), CFrame = CFrame.new(pos + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 0.2 }, folder)
 	tween(p, 0.35, { Size = Vector3.new(height, 5, 5) }, Enum.EasingStyle.Back)
 	task.delay(life - 0.6, function()
 		tween(p, 0.6, { Size = Vector3.new(height, 0.2, 0.2), Transparency = 1 })
@@ -188,7 +188,7 @@ function Fx.pillar(folder: Instance, pos: Vector3, color: Color3, height: number
 	local l = Instance.new("PointLight")
 	l.Color = color
 	l.Range = 30
-	l.Brightness = 4
+ l.Brightness=.65
 	l.Parent = p
 	Debris:AddItem(p, life + 0.1)
 end
@@ -203,14 +203,14 @@ function Fx.circle(folder: Instance, pos: Vector3, color: Color3, radius: number
 		local segs = 28
 		for i = 1, segs do
 			local a = (i / segs) * math.pi * 2
-			local p = part({ Size = Vector3.new(r * math.pi * 2 / segs + 0.05, 0.08, 0.16), CFrame = CFrame.new(pos) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.1, r), Color = color, Material = Enum.Material.Neon, Transparency = 1 }, m)
+			local p = part({ Size = Vector3.new(r * math.pi * 2 / segs + 0.05, 0.08, 0.16), CFrame = CFrame.new(pos) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.1, r), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1 }, m)
 			tween(p, 0.4 + i * 0.01, { Transparency = 0.05 })
 			table.insert(parts, { p = p, r = r, a = a, dir = if k == 1 then 1 else -1 })
 		end
 	end
 	for i = 1, 8 do
 		local a = i / 8 * math.pi * 2
-		local p = part({ Size = Vector3.new(0.6, 0.1, 0.6), CFrame = CFrame.new(pos) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.12, radius * 0.86) * CFrame.Angles(0, math.rad(45), 0), Color = Color3.new(1, 1, 1):Lerp(color, 0.4), Material = Enum.Material.Neon, Transparency = 1 }, m)
+		local p = part({ Size = Vector3.new(0.6, 0.1, 0.6), CFrame = CFrame.new(pos) * CFrame.Angles(0, a, 0) * CFrame.new(0, 0.12, radius * 0.86) * CFrame.Angles(0, math.rad(45), 0), Color = Color3.new(1, 1, 1):Lerp(color, 0.4), Material = Enum.Material.SmoothPlastic, Transparency = 1 }, m)
 		tween(p, 0.5, { Transparency = 0 })
 		table.insert(parts, { p = p, r = radius * 0.86, a = a, dir = -1, rune = true })
 	end
@@ -238,7 +238,7 @@ end
 
 -- something thrown: a glowing orb with a trail that flies to a point, then bursts
 function Fx.projectile(folder: Instance, from: Vector3, to: Vector3, color: Color3, size: number, time: number, onHit: (() -> ())?)
-	local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * size, Position = from, Color = color, Material = Enum.Material.Neon }, folder)
+	local p = part({ Shape = Enum.PartType.Ball, Size = Vector3.one * size, Position = from, Color = color, Material = Enum.Material.SmoothPlastic }, folder)
 	local a0 = Instance.new("Attachment")
 	a0.Position = Vector3.new(0, size * 0.4, 0)
 	a0.Parent = p
@@ -257,7 +257,7 @@ function Fx.projectile(folder: Instance, from: Vector3, to: Vector3, color: Colo
 	local l = Instance.new("PointLight")
 	l.Color = color
 	l.Range = 18
-	l.Brightness = 4
+ l.Brightness=.7
 	l.Parent = p
 	local tw = tween(p, time, { Position = to }, Enum.EasingStyle.Linear)
 	tw.Completed:Connect(function()
@@ -276,7 +276,7 @@ function Fx.slash(folder: Instance, cf: CFrame, color: Color3, length: number)
 	local segs = 9
 	for i = 1, segs do
 		local a = math.rad(-70 + 140 * (i - 1) / (segs - 1))
-		local p = part({ Size = Vector3.new(0.12, 0.35, length / segs * 1.6), CFrame = cf * CFrame.Angles(a, 0, 0) * CFrame.new(0, 0, -length * 0.5), Color = color, Material = Enum.Material.Neon, Transparency = 1 }, folder)
+		local p = part({ Size = Vector3.new(0.12, 0.35, length / segs * 1.6), CFrame = cf * CFrame.Angles(a, 0, 0) * CFrame.new(0, 0, -length * 0.5), Color = color, Material = Enum.Material.SmoothPlastic, Transparency = 1 }, folder)
 		task.delay(i * 0.015, function()
 			p.Transparency = 0.05
 			tween(p, 0.35, { Transparency = 1, Size = Vector3.new(0.05, 0.1, length / segs * 2) })
@@ -302,8 +302,8 @@ function Fx.bolt(folder: Instance, a: Vector3, b: Vector3, color: Color3)
 		local nextP = a:Lerp(b, k) + (if i < steps then rng:NextUnitVector() * (b - a).Magnitude * 0.05 else Vector3.zero)
 		local mid = (prev + nextP) / 2
 		local p = part({ Size = Vector3.new(0.5, 0.5, (nextP - prev).Magnitude), CFrame = CFrame.lookAt(mid, nextP), Color = color, Material = Enum.Material.Neon }, folder)
-		tween(p, 0.35, { Transparency = 1, Size = Vector3.new(0.1, 0.1, (nextP - prev).Magnitude) })
-		Debris:AddItem(p, 0.4)
+		tween(p, 0.68, { Transparency = 1, Size = Vector3.new(0.1, 0.1, (nextP - prev).Magnitude) })
+		Debris:AddItem(p, 0.72)
 		prev = nextP
 	end
 end
@@ -313,7 +313,8 @@ end
 -- is here, built on this client: client/KitDresser; WorldTurn turns it to face the street, a
 -- WorldCover part is drawn by the mesh around it. With no kit the parts are the set, as ever.)
 local function role(p: BasePart, name: string, turn: number?): BasePart
-	p:SetAttribute("WorldRole", name)
+ if name:find("^facade_") or name:find("^windows_") or name=="roof_parapet" then return p end
+ p:SetAttribute("WorldRole", name)
 	if turn and turn ~= 0 then
 		p:SetAttribute("WorldTurn", turn)
 	end
@@ -350,17 +351,36 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 			local look = FACADES[kitRng:NextInteger(1, #FACADES)]
 			local b = group("Building", folder)
 			local mass = role(part({ Name = "Mass", Size = Vector3.new(w, h, 22), Position = c + Vector3.new(0, h / 2, 0), Color = Color3.fromRGB(rng:NextInteger(40, 70), rng:NextInteger(44, 72), rng:NextInteger(52, 84)), Material = Enum.Material.Concrete }, b), "facade_" .. look)
-			mass:SetAttribute("WorldHost", true)
+   local function trim(name,x,y,dz,sx,sy,sz,col,mat)
+    return part({Name=name,Position=c+Vector3.new(-side*(w/2+x),y,dz),Size=Vector3.new(sx,sy,sz),Material=mat or Enum.Material.Concrete,Color=col},b)
+   end
+   local frame=Color3.fromRGB(37,48,62)
+   local trimColor=if k%2==0 then Color3.fromRGB(175,95,71) else Color3.fromRGB(45,103,109)
+   for _,dz in {-10.6,-5.3,0,5.3,10.6} do trim("Pier",.32,h/2,dz,.8,h,.55,frame) end
+   trim("Shop fascia",1,7,0,2.4,1.4,22,trimColor)
+   trim("Canopy light",2.1,6.32,0,.12,.1,21,Color3.fromRGB(255,195,120),Enum.Material.Neon)
+   for _,dz in {-8,-2.6,2.6,8} do
+    trim("Storefront",.42,3,dz,.16,5.7,4.7,Color3.fromRGB(74,101,122),Enum.Material.Glass)
+    trim("Door rail",.54,2,dz,.16,.12,4.7,frame)
+   end
 			-- a band of windows on every floor, lit or dark, looking out over the street
 			for f = 1, math.floor(h / 8) do
 				local lit = rng:NextNumber() < 0.7
 				local col = if lit then (if rng:NextNumber() < 0.75 then Color3.fromRGB(255, 214, 150) else Color3.fromRGB(150, 200, 255)) else Color3.fromRGB(26, 32, 44)
 				local kind = if f == 1 and look ~= "office" then "windows_shop" else WINDOWS[look]
-				role(part({ Name = "Band", Size = Vector3.new(0.3, 2.4, 22.2), Position = c + Vector3.new(-side * (w / 2 + 0.05), f * 8 - 3, 0), Color = col, Material = if lit then Enum.Material.Neon else Enum.Material.Glass, Transparency = if lit then 0.2 else 0 }, b), kind, turn)
+    if f>1 then
+     for j=1,4 do
+      local dz=(j-2.5)*5.3
+      local bright=lit and (k+j+f)%3~=0
+      trim("Window",.17,f*8-3,dz,.18,3.8,4.45,if bright then col:Lerp(frame,.26) else Color3.fromRGB(39,55,72),if bright then Enum.Material.SmoothPlastic else Enum.Material.Glass)
+      trim("Mullion",.29,f*8-3,dz,.12,3.85,.13,frame)
+     end
+     trim("Lintel",.48,f*8-5.1,0,1,.28,22,frame)
+    end
 			end
 			role(part({ Name = "Roof", Size = Vector3.new(w + 1, 1, 23), Position = c + Vector3.new(0, h + 0.5, 0), Color = Color3.fromRGB(58, 58, 62), Material = Enum.Material.Slate }, b), "roof_parapet")
 			if rng:NextNumber() < 0.45 then
-				local sign = role(part({ Name = "Sign", Size = Vector3.new(0.6, rng:NextInteger(10, 20), 2.4), Position = c + Vector3.new(-side * (w / 2 + 1.5), h * 0.45, 0), Color = ({ Color3.fromRGB(255, 70, 110), Color3.fromRGB(70, 200, 255), Color3.fromRGB(255, 190, 60), Color3.fromRGB(150, 110, 255) })[rng:NextInteger(1, 4)], Material = Enum.Material.Neon }, b), "sign_blade", turn)
+				local sign = role(part({ Name = "Sign", Size = Vector3.new(0.6, rng:NextInteger(10, 20), 2.4), Position = c + Vector3.new(-side * (w / 2 + 1.5), h * 0.45, 0), Color = ({ Color3.fromRGB(255, 70, 110), Color3.fromRGB(70, 200, 255), Color3.fromRGB(255, 190, 60), Color3.fromRGB(150, 110, 255) })[rng:NextInteger(1, 4)], Material = Enum.Material.SmoothPlastic }, b), "sign_blade", turn)
 				local l = Instance.new("PointLight")
 				l.Color = sign.Color
 				l.Range = 14
@@ -372,26 +392,28 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 			local base = at(side * 13, 0, -30 + k * 26)
 			local lamp = group("Lamp", folder)
 			role(part({ Name = "Pole", Size = Vector3.new(0.5, 15, 0.5), Position = base + Vector3.new(0, 7.5, 0), Color = Color3.fromRGB(30, 30, 34), Material = Enum.Material.Metal }, lamp), "lamp_street", turn)
-			local head = covered(part({ Name = "Lamp", Size = Vector3.new(1.4, 0.4, 2), Position = base + Vector3.new(-side * 1.6, 15, 0), Color = Color3.fromRGB(255, 232, 190), Material = Enum.Material.Neon }, lamp))
+			covered(part({Name="LampArm",Size=Vector3.new(2,.25,.3),Position=base+Vector3.new(-side*.91,14.95,0),Color=Color3.fromRGB(34,40,47)},lamp))
+   local head = covered(part({ Name = "Lamp", Size = Vector3.new(1.4, 0.4, 2), Position = base + Vector3.new(-side * 1.6, 15, 0), Color = Color3.fromRGB(255, 232, 190), Material = Enum.Material.SmoothPlastic }, lamp))
 			local l = Instance.new("SpotLight")
 			l.Face = Enum.NormalId.Bottom
 			l.Range = 30
 			l.Angle = 110
-			l.Brightness = 2.4
+			l.Brightness = .48
 			l.Color = Color3.fromRGB(255, 220, 170)
 			l.Parent = head
 		end
 	end
 	for z = -40, 260, 12 do
-		part({ Size = Vector3.new(0.5, 0.05, 6), Position = at(0, 0.02, z), Color = Color3.fromRGB(220, 200, 110), Material = Enum.Material.Neon, Transparency = 0.4 }, folder)
+		part({ Size = Vector3.new(0.5, 0.05, 6), Position = at(0, 0.02, z), Color = Color3.fromRGB(220, 200, 110), Material = Enum.Material.SmoothPlastic, Transparency = 0.4 }, folder)
 	end
 	-- the cordon, the police cars and their light bars
 	local bars = {}
 	local cordon = group("Cordon", folder)
-	for k = -5, 5 do
+ for k=-5,5 do
+  if math.abs(k)<4 then continue end
 		role(part({ Name = "Barrier", Size = Vector3.new(3.4, 2, 0.4), Position = at(k * 3.6, 1.6, 126), Color = if k % 2 == 0 then Color3.fromRGB(240, 130, 30) else Color3.fromRGB(240, 240, 240) }, cordon), "barrier_panel")
 	end
-	role(part({ Name = "Tape", Size = Vector3.new(40, 0.16, 0.05), Position = at(0, 2.5, 125.8), Color = Color3.fromRGB(250, 220, 40), Material = Enum.Material.Neon }, cordon), "cordon_belt", 90)
+ -- Leave the central approach open for the party.
 	for _, c in { CARS[1], CARS[2] } do
 		local body = CFrame.new(at(c.x, 0, c.z)) * CFrame.Angles(0, math.rad(c.turn), 0)
 		local car = group("PoliceCar", folder)
@@ -405,11 +427,11 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 		end
 		-- (the light bar flashes: it stays a part, over the mesh's own beacons)
 		for j, col in { Color3.fromRGB(255, 40, 40), Color3.fromRGB(40, 90, 255) } do
-			local b = part({ Name = "Beacon", Size = Vector3.new(1.6, 0.5, 0.9), CFrame = body * CFrame.new(j * 2 - 3, 5.3, 0.6), Color = col, Material = Enum.Material.Neon }, car)
+			local b = part({ Name = "Beacon", Size = Vector3.new(1.6, 0.5, 0.9), CFrame = body * CFrame.new(j * 2 - 3, 5.3, 0.6), Color = col, Material = Enum.Material.SmoothPlastic }, car)
 			local l = Instance.new("PointLight")
 			l.Color = col
 			l.Range = 22
-			l.Brightness = 3
+   l.Brightness=.5
 			l.Parent = b
 			table.insert(bars, b)
 		end
@@ -434,7 +456,7 @@ local function buildSet(folder: Instance, R6Rig: any, Looks: any)
 	covered(part({ Name = "Stripe", Size = Vector3.new(7.1, 1.2, 16.1), CFrame = CFrame.new(at(0, 3.2, 0)), Color = Color3.fromRGB(28, 70, 160) }, van))
 	covered(part({ Name = "Windscreen", Size = Vector3.new(6.6, 2.4, 0.2), CFrame = CFrame.new(at(0, 5.2, -8.05)), Color = Color3.fromRGB(30, 40, 50), Material = Enum.Material.Glass }, van))
 	for _, x in { -2.6, 2.6 } do
-		covered(part({ Name = "Headlight", Size = Vector3.new(1.2, 0.6, 0.2), CFrame = CFrame.new(at(x, 2.6, -8.05)), Color = Color3.fromRGB(255, 250, 220), Material = Enum.Material.Neon }, van))
+		covered(part({ Name = "Headlight", Size = Vector3.new(1.2, 0.6, 0.2), CFrame = CFrame.new(at(x, 2.6, -8.05)), Color = Color3.fromRGB(255, 250, 220), Material = Enum.Material.SmoothPlastic }, van))
 	end
 	for _, wx in { -3.2, 3.2 } do
 		for _, wz in { -5, 5 } do
@@ -560,7 +582,8 @@ local function ease(k: number): number
 	return k * k * (3 - 2 * k)
 end
 
-function OpeningCutscene.play()
+function OpeningCutscene.play(pref: string?, cancelled: (() -> boolean)?, reveal: (() -> ())?)
+    local short=pref=="short"
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
 	local shared = ReplicatedStorage:WaitForChild("LifeSim", 20)
@@ -580,24 +603,27 @@ function OpeningCutscene.play()
 	end
 
 	-- night, fog, bloom, and a grade that can flash red
-	local saved = { ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart, FogColor = Lighting.FogColor }
-	Lighting.ClockTime = 0.3
-	Lighting.Brightness = 1.2
-	Lighting.Ambient = Color3.fromRGB(40, 46, 70)
-	Lighting.OutdoorAmbient = Color3.fromRGB(50, 56, 84)
+	local oldView,oldType,oldFov=camera.CFrame,camera.CameraType,camera.FieldOfView
+ local saved = { ExposureCompensation=Lighting.ExposureCompensation, ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart, FogColor = Lighting.FogColor }
+ Lighting.ClockTime=18.65
+ Lighting.ExposureCompensation=-.24
+ Lighting.Brightness = 1.2
+ Lighting.Ambient=Color3.fromRGB(84,91,113)
+ Lighting.OutdoorAmbient=Color3.fromRGB(99,113,133)
 	Lighting.FogStart = 140
 	Lighting.FogEnd = 760
 	Lighting.FogColor = Color3.fromRGB(14, 18, 34)
 	local bloom = Instance.new("BloomEffect")
-	bloom.Name = "OpeningBloom"
-	bloom.Intensity = 1.1
+ bloom.Intensity=.10
+ bloom.Name="OpeningBloom"
 	bloom.Size = 30
-	bloom.Threshold = 0.85
+	bloom.Threshold = 1.6
 	bloom.Parent = Lighting
 	local grade = Instance.new("ColorCorrectionEffect")
 	grade.Name = "OpeningGrade"
-	grade.Saturation = 0.1
-	grade.Contrast = 0.1
+ grade.Saturation=-.08
+ grade.Contrast=.085
+ grade.TintColor=Color3.fromRGB(209,231,255)
 	grade.Parent = Lighting
 
 	local folder = Instance.new("Folder")
@@ -606,16 +632,19 @@ function OpeningCutscene.play()
 	folder:SetAttribute("ClientScene", true)
 	folder.Parent = Workspace
 	local bars, _crowd, runners, van = buildSet(folder, R6Rig, Looks)
-	local skyC = at(0, 150, GATE_Z + 140)
-	local skyGate = GateVfx.new(folder, CFrame.new(skyC) * CFrame.Angles(math.rad(-20), 0, 0), 34, { rank = 6 })
-	local gateC = at(0, 13, GATE_Z)
-	local gate = GateVfx.new(folder, CFrame.new(gateC), 11.5, { rank = 4 })
+	local waiting = Instance.new("Folder")
+	for _, model in _crowd do model.Parent = waiting end
+	for _, r in runners do r.model.Parent = waiting end
+	local gateC = at(0,11.5,GATE_Z)
+local gate = GateVfx.new(folder,CFrame.new(gateC),11.5,{rank=4})
+local skyC=gateC+Vector3.new(0,39,14)
+ -- Only the street Gate exists.
 
 	-- (sound) every sound cue is guarded like the rest; the loops it starts (hums, sirens, the
 	-- crowd) are kept here and faded out when the opening ends or is skipped
 	local loops = {}
 	local function snd(fn: () -> any?): any?
-		if not WorldSfx then
+		if not folder.Parent or not WorldSfx then
 			return nil
 		end
 		local ok, h = pcall(fn)
@@ -627,7 +656,9 @@ function OpeningCutscene.play()
 	end
 	local function ui(name: string, opts: any?)
 		if UiSounds then
-			pcall(UiSounds.play, name, opts)
+			local mix=table.clone(opts or {})
+   mix.volume=.16
+   pcall(UiSounds.play, name, mix)
 		end
 	end
 	snd(function()
@@ -661,8 +692,7 @@ function OpeningCutscene.play()
 		s.Volume = 0
 		s.Looped = true
 		s.Parent = game:GetService("SoundService")
-		s:Play()
-		tween(s, 2.5, { Volume = (m.volume or 0.35) * 1.4 })
+
 		music = s
 	end)
 
@@ -691,7 +721,7 @@ function OpeningCutscene.play()
 			local root = m:FindFirstChild("HumanoidRootPart") :: BasePart
 			root.Anchored = true
 			m:PivotTo(CFrame.new(at(p.x, 3, LINE_Z + p.z - 40)))
-			m.Parent = folder
+			m.Parent = waiting
 			table.insert(party, { def = p, model = m, root = root, inside = false, walk = nil, idle = nil })
 		end
 	end
@@ -728,8 +758,8 @@ function OpeningCutscene.play()
 	letterbox(gui)
 	local caption = Instance.new("TextLabel")
 	caption.AnchorPoint = Vector2.new(0.5, 1)
-	caption.Position = UDim2.new(0.5, 0, 0.87, -10)
-	caption.Size = UDim2.new(0.8, 0, 0, 40)
+ caption.Position=UDim2.fromScale(.5,.972)
+ caption.Size=UDim2.fromScale(.86,.06)
 	caption.BackgroundTransparency = 1
 	caption.TextColor3 = Color3.fromRGB(230, 236, 255)
 	caption.TextStrokeTransparency = 0.5
@@ -738,12 +768,14 @@ function OpeningCutscene.play()
 	caption.Text = ""
 	caption.TextTransparency = 1
 	caption.ZIndex = 3
-	caption.Parent = gui
+ caption.Parent=gui
+ local cap=Instance.new("UITextSizeConstraint",caption)
+ cap.MaxTextSize=24
 	-- the class card (slides in from the left for each Hunter's moment)
 	local card = Instance.new("Frame")
 	card.AnchorPoint = Vector2.new(0, 0.5)
 	card.Position = UDim2.new(-0.5, 0, 0.5, 0)
-	card.Size = UDim2.fromScale(0.34, 0.16)
+ card.Size=UDim2.fromScale(.245,.112)
 	card.BackgroundColor3 = Color3.fromRGB(8, 10, 18)
 	card.BackgroundTransparency = 0.25
 	card.BorderSizePixel = 0
@@ -777,22 +809,24 @@ function OpeningCutscene.play()
 		cardTitle.TextColor3 = Color3.new(1, 1, 1):Lerp(p.color, 0.45)
 		cardLine.Text = p.line
 		card.Position = UDim2.new(-0.5, 0, 0.5, 0)
-		tween(card, 0.4, { Position = UDim2.new(0.04, 0, 0.5, 0) }, Enum.EasingStyle.Back)
-		task.delay(2.4, function()
+  tween(card,.24,{Position=UDim2.fromScale(.045,.72)},Enum.EasingStyle.Quart)
+  local currentTitle=p.class
+  task.delay(1.26,function()
+   if not card.Parent or cardTitle.Text~=currentTitle then return end
 			tween(card, 0.3, { Position = UDim2.new(-0.5, 0, 0.5, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 		end)
 	end
 	local skip = Instance.new("TextButton")
 	skip.AnchorPoint = Vector2.new(1, 0)
 	skip.Position = UDim2.new(1, -16, 0, 16)
-	skip.Size = UDim2.fromOffset(110, 34)
-	skip.BackgroundColor3 = Color3.fromRGB(20, 24, 34)
-	skip.BackgroundTransparency = 0.2
+	skip.Size = UDim2.fromOffset(174, 48)
+	skip.BackgroundColor3 = Color3.fromRGB(16, 86, 100)
+	skip.BackgroundTransparency = 0
 	skip.TextColor3 = Color3.fromRGB(220, 226, 240)
 	skip.Font = Enum.Font.GothamBold
 	skip.TextSize = 15
-	skip.Text = "SKIP >"
-	skip.ZIndex = 9
+ skip.Text="SKIP INTRO  >"
+	skip.ZIndex = 100
 	skip:SetAttribute("UiSound", "close") -- (sound: client/UiSounds clicks every button)
 	skip.Parent = gui
 	Instance.new("UICorner").Parent = skip
@@ -898,7 +932,7 @@ function OpeningCutscene.play()
 	sub.BackgroundTransparency = 1
 	sub.Font = Enum.Font.GothamMedium
 	sub.TextScaled = true
-	sub.Text = "Not every Hunter is the hero of the story."
+ sub.Text = ""
 	sub.TextColor3 = Color3.fromRGB(200, 210, 230)
 	sub.TextTransparency = 1
 	sub.ZIndex = 9
@@ -908,7 +942,46 @@ function OpeningCutscene.play()
 	skip.Activated:Connect(function()
 		done = true
 	end)
-	tween(fade, 1.4, { BackgroundTransparency = 1 })
+    local loaded=false
+    camera.CameraType=Enum.CameraType.Scriptable
+    camera.CFrame=CFrame.lookAt(at(-10,22,54),skyC:Lerp(gateC,.38))
+    task.spawn(function()
+        local dresser=require(script.Parent.KitDresser)
+        local library=require(hunter:WaitForChild("TailoredMeshes"))
+        library.start()
+        local deadline=os.clock()+4
+        repeat task.wait(.06) until library.ready.Drape or os.clock()>deadline or done
+        for _,hero in party do
+            if not folder.Parent then return end
+            pcall(dresser.dress,hero.model,"model","scene")
+            for _,light in hero.model:GetDescendants() do
+                if light:IsA("Light") then light.Brightness=math.min(.13,light.Brightness) light.Range=math.min(7,light.Range) end
+            end
+        end
+        local batch={}
+        if music then table.insert(batch,music) end
+        for _,root in {folder,waiting} do
+            for _,v in root:GetDescendants() do
+                if v:IsA("MeshPart") or v:IsA("Decal") or v:IsA("SpecialMesh") or v:IsA("SurfaceAppearance") or v:IsA("Animation") or v:IsA("Sound") or v:IsA("ParticleEmitter") or v:IsA("Beam") then
+                    table.insert(batch,v)
+                end
+            end
+        end
+        pcall(function() game:GetService("ContentProvider"):PreloadAsync(batch) end)
+        loaded=true
+    end)
+    local limit=os.clock()+9
+    repeat task.wait() until done or loaded or (cancelled and cancelled()) or os.clock()>limit
+    if not loaded or (cancelled and cancelled()) then done=true end
+    if not done then
+        for i=1,5 do RunService.RenderStepped:Wait() end
+        if reveal then reveal() end
+        if music and music.IsLoaded then
+            music:Play()
+            tween(music,1.8,{Volume=.075*(player:GetAttribute("IntroMusic") or .6)})
+        end
+        tween(fade,.74,{BackgroundTransparency=1})
+    end
 
 	-- models gliding somewhere over time (stepped by the main loop below)
 	local movers = {}
@@ -931,7 +1004,31 @@ function OpeningCutscene.play()
 	end
 
 	-- ── the cues: things that happen once, at a time ──
-	local shake = 0
+    local shake=0
+    local carry={
+        RANGER={Left={26,-10,-14}}, FIGHTER={Right={36,-22,9}},
+        MAGE={Right={10,0,9}}, TANKER={Left={17,-36,-12}},
+        HEALER={Right={20,0,12}}, ASSASSIN={Left={9,0,-12},Right={9,0,12}}
+    }
+    local poseConn=RunService.PreSimulation:Connect(function()
+        for _,hero in party do
+            if hero.model.Parent~=folder then continue end
+            local torso=hero.model:FindFirstChild("Torso")
+            if not torso then continue end
+            for side,angles in carry[hero.def.class] or {} do
+                local joint=torso:FindFirstChild(side.." Shoulder")
+                if not joint then continue end
+                local elapsed=tNow-(hero.aimStart or -10)
+                local aim=math.clamp(math.min(elapsed/.38,(1.48-elapsed)/.45),0,1)
+                local weight=if tNow<19 or hero.entering then 1 else math.max(aim,math.clamp((19.35-tNow)/.35,0,1))
+                if weight>0 then
+                    local rot=joint.C0.Rotation
+                    local pose=CFrame.fromOrientation(math.rad(angles[1]+aim*42),math.rad(angles[2]),math.rad(angles[3]))
+                    joint.Transform=joint.Transform:Lerp(rot:Inverse()*pose*rot,weight)
+                end
+            end
+        end
+    end)
 	local function cue(fn: () -> ())
 		local ok, err = pcall(fn)
 		if not ok then
@@ -948,14 +1045,15 @@ function OpeningCutscene.play()
 	local cues = {
 		-- the sky splits: the high Gate opens with lightning and meteors
 		{ 0.6, function()
-			skyGate:open(2.4)
+			
 			snd(function()
-				return WorldSfx.gate("open", skyC, { rank = 6, near = 200, far = 1100, volume = 1.3 })
+    -- distant rumble before the street opens
+    return WorldSfx.gate("open", skyC, { rank = 6, near = 200, far = 1100, volume = 1.3 })
 			end)
 		end },
 		{ 1.4, function()
 			Fx.bolt(folder, skyC + Vector3.new(-40, 20, 0), skyC + Vector3.new(-10, -40, -20), Color3.fromRGB(180, 210, 255))
-			Lighting.Brightness = 3
+   Lighting.Brightness=1.95
 			tween(Lighting, 0.4, { Brightness = 1.2 })
 			snd(function()
 				return WorldSfx.play("lightning", skyC + Vector3.new(-25, -10, -10), { far = 1500 })
@@ -982,7 +1080,7 @@ function OpeningCutscene.play()
 		end },
 		{ 3.6, function()
 			Fx.bolt(folder, skyC + Vector3.new(30, 25, 0), skyC + Vector3.new(60, -60, -10), Color3.fromRGB(200, 220, 255))
-			Lighting.Brightness = 3.4
+   Lighting.Brightness=1.95
 			tween(Lighting, 0.4, { Brightness = 1.2 })
 			shake = 0.5
 			snd(function()
@@ -1019,66 +1117,67 @@ function OpeningCutscene.play()
 				local a = rng:NextNumber(0, math.pi * 2)
 				local len = rng:NextNumber(6, 18)
 				local mid = at(math.cos(a) * len * 0.6, 0.06, GATE_Z + math.sin(a) * len * 0.6)
-				local crack = part({ Size = Vector3.new(rng:NextNumber(0.3, 0.8), 0.06, len), CFrame = CFrame.lookAt(mid, at(0, 0.06, GATE_Z)), Color = Color3.fromRGB(110, 180, 255), Material = Enum.Material.Neon, Transparency = 1 }, folder)
+				local crack = part({ Size = Vector3.new(rng:NextNumber(0.3, 0.8), 0.06, len), CFrame = CFrame.lookAt(mid, at(0, 0.06, GATE_Z)), Color = Color3.fromRGB(110, 180, 255), Material = Enum.Material.SmoothPlastic, Transparency = 1 }, folder)
 				tween(crack, 0.3, { Transparency = 0.15 })
 			end
 		end },
 		{ 6.9, function()
+            if short then return end
+            for _, model in _crowd do model.Parent = folder end
 			for _, r in runners do
 				r.go = true
 			end
-			-- (sound) people running past the camera, and the police cars' sirens at the cordon
-			crowdLoop = snd(function()
-				return WorldSfx.city("panic", at(0, 3, GATE_Z - 34), { near = 30, far = 260, duration = 5.4, volume = 1.2 })
-			end)
-			for i, x in { -POLICE_X, POLICE_X } do
-				sirens[i] = snd(function()
-					return WorldSfx.city("siren", at(x, 5, POLICE_Z), { near = 30, far = 420, pitch = if i == 1 then 1 else 1.06, volume = 0.85 })
-				end)
-			end
+
 		end },
-		-- the van brakes in
-		{ 12.0, function()
-			van:PivotTo(CFrame.new(at(VAN_X, 4, VAN_FROM)))
-			move(van, CFrame.new(at(VAN_X, 4, VAN_TO)), 2.2)
-			snd(function()
-				return WorldSfx.play("vanArrive", van)
-			end)
-			task.delay(0.85, function()
-				snd(function()
-					return WorldSfx.city("brake", van, { volume = 1.1 })
-				end)
-			end)
-			task.delay(0.5, function()
-				snd(function()
-					return WorldSfx.city("radio", at(-POLICE_X, 5, POLICE_Z))
-				end)
-			end)
-		end },
-		{ 14.3, function()
-			Fx.smoke(folder, at(VAN_X, 1, VAN_TO), Color3.fromRGB(80, 80, 90))
-			snd(function()
-				return WorldSfx.city("door", at(VAN_X, 4, VAN_TO))
-			end)
-			task.delay(0.4, function()
-				snd(function()
-					return WorldSfx.city("radio", at(VAN_X, 5, VAN_TO), { pitch = 1.08 })
-				end)
-			end)
-		end },
-		-- the party walks up
+        {12.15,function()
+            for _,m in party do
+                local foot=at(m.def.x,.12,LINE_Z-40+m.def.z)
+                for j=1,7 do
+                    local d=Vector3.new(math.cos(j*2.4),0,math.sin(j*2.4))
+                    local spark=part({Size=Vector3.new(.07,.55,.07),Position=foot+d*2,Color=m.def.color,Material=Enum.Material.Neon},folder)
+                    tween(spark,.91,{Position=foot+d*.65+Vector3.new(0,j*.57,0),Transparency=.75})
+                    Debris:AddItem(spark,.96)
+                end
+            end
+        end},
+        {13.26,function()
+            local ice=Color3.fromRGB(155,226,255)
+            local hub=at(0,10,LINE_Z-41)
+            Fx.bolt(folder,hub+Vector3.new(-5,40,1),hub,ice)
+            for _,m in party do
+                local foot=at(m.def.x,.12,LINE_Z-40+m.def.z)
+                Fx.bolt(folder,hub,foot,ice)
+                local column=part({Shape=Enum.PartType.Cylinder,Size=Vector3.new(11,4,4),CFrame=CFrame.new(foot+Vector3.new(0,5.5,0))*CFrame.Angles(0,0,math.pi/2),Material=Enum.Material.Neon,Color=ice,Transparency=.08},folder)
+                tween(column,1.05,{Size=Vector3.new(14,.05,.05),Transparency=1})
+                Debris:AddItem(column,1.1)
+                Fx.ring(folder,foot,m.def.color,3.8,.65,.08)
+                Fx.burst(folder,foot+Vector3.yAxis,m.def.color,6,4,.58)
+                m.model:PivotTo(CFrame.lookAt(foot+Vector3.new(0,2.88,0),foot+Vector3.new(0,2.88,1)))
+                m.model.Parent=folder
+            end
+            Fx.flash(folder,hub,ice,7,.54)
+            shake=.32
+            snd(function() return WorldSfx.play("thunder",hub,{volume=.38}) end)
+        end},
 		{ 14.8, function()
 			for _, m in party do
+				m.model.Parent = folder
 				m.walk = loopAnim(m.model, R6Rig, "walk", 0.8)
 				m.walking = true
 			end
 			-- (sound) six Hunters' footsteps, and the sirens step back for their moments
-			local lead = heroAt(1)
+			for _,model in _crowd do model.Parent=waiting end
+   for _,hero in party do
+    for _,light in hero.model:GetDescendants() do
+     if light:IsA("Light") then light.Brightness=math.min(.2,light.Brightness) end
+    end
+   end
+   local lead = heroAt(1)
 			march = snd(function()
 				return WorldSfx.play("march", if lead then lead.root else at(0, 3, LINE_Z - 20))
 			end)
 			for _, h in sirens do
-				pcall(h.set, h, 0.35)
+				pcall(h.setVolume,h,.18)
 			end
 		end },
 		{ 19.0, function()
@@ -1188,9 +1287,10 @@ function OpeningCutscene.play()
 					end
 				end
 				task.delay(0.6, function()
-					local target = start * CFrame.new(10, 0, -6)
+					if not folder.Parent then return end
+     local target = start * CFrame.new(-2, 0, -6)
 					for k = 1, 4 do
-						local ghost = part({ Size = Vector3.new(2, 5, 1), CFrame = start:Lerp(target, k / 4), Color = h.def.color, Material = Enum.Material.Neon, Transparency = 0.5 }, folder)
+						local ghost = part({ Size = Vector3.new(2, 5, 1), CFrame = start:Lerp(target, k / 4), Color = h.def.color, Material = Enum.Material.SmoothPlastic, Transparency = 0.5 }, folder)
 						tween(ghost, 0.5, { Transparency = 1 })
 						Debris:AddItem(ghost, 0.6)
 					end
@@ -1216,12 +1316,13 @@ function OpeningCutscene.play()
 			local h = heroAt(5)
 			if h then
 				showCard(h.def)
-				swingArm(h.model, "Left", 0.3, 0.9, 0.2)
+                h.aimStart=tNow
 				snd(function()
 					return WorldSfx.weapon("bow", "draw", h.root)
 				end)
 				task.delay(0.9, function()
-					local from = handOf(h) + Vector3.new(0, 2, 0)
+                    local grip=h.model:FindFirstChild("WeaponGrip")
+                    local from=if grip then grip.Position+Vector3.new(0,.15,.12) else h.model["Left Arm"].Position
 					snd(function()
 						return WorldSfx.weapon("bow", "swing", from, { stars = 3 })
 					end)
@@ -1260,7 +1361,7 @@ function OpeningCutscene.play()
 		-- the break: the Gate heaves red, a Warlord forces its way out
 		{ 35.6, function()
 			gate:surge(1.2)
-			grade.TintColor = Color3.fromRGB(255, 170, 170)
+   grade.TintColor=Color3.fromRGB(255,215,205)
 			tween(grade, 1.5, { TintColor = Color3.fromRGB(255, 225, 225) })
 			shake = 1.4
 			if brute then
@@ -1275,11 +1376,11 @@ function OpeningCutscene.play()
 				return WorldSfx.play("rumble", at(0, 0, GATE_Z - 6), { volume = 1.2 })
 			end)
 			if streetHum then
-				pcall(streetHum.set, streetHum, 1)
+				pcall(streetHum.setVolume,streetHum,.55)
 			end
 			task.delay(0.45, function()
 				snd(function()
-					return WorldSfx.monster(brute or "orc", "aggro", brute or at(0, 6, GATE_Z - 6), { size = 2.1, volume = 1.3 })
+return nil
 				end)
 			end)
 		end },
@@ -1289,7 +1390,7 @@ function OpeningCutscene.play()
 				brute:SetAttribute("Attacking", 1)
 				shake = 1.6
 				snd(function()
-					return WorldSfx.monster(brute, "attack", brute, { size = 2.1 })
+return nil
 				end)
 				snd(function()
 					return WorldSfx.magic("earth", "nova", at(0, 0.4, GATE_Z - 12), { volume = 0.9 })
@@ -1299,7 +1400,7 @@ function OpeningCutscene.play()
 			if t1 then
 				Fx.ring(folder, t1.root.CFrame.Position, Color3.fromRGB(255, 200, 80), 30, 0.7, 1) -- the taunt
 				snd(function()
-					return WorldSfx.play("taunt", t1.root)
+return nil
 				end)
 			end
 		end },
@@ -1320,7 +1421,7 @@ function OpeningCutscene.play()
 						return WorldSfx.magic("fire", "impact", target, { volume = 1.2 })
 					end)
 					snd(function()
-						return WorldSfx.monster(brute, "hurt", brute, { size = 2.1 })
+return nil
 					end)
 				end)
 			end
@@ -1353,7 +1454,7 @@ function OpeningCutscene.play()
 					return WorldSfx.magic("arcane", "explosion", at(0, 6, GATE_Z - 12))
 				end)
 				snd(function()
-					return WorldSfx.monster(brute, "hurt", brute, { size = 2.1, pitch = 0.9 })
+return nil
 				end)
 				task.delay(0.8, function()
 					brute.Parent = nil
@@ -1380,10 +1481,10 @@ function OpeningCutscene.play()
 			end
 			-- (sound) the sirens fade behind them; the Gate fills the ears
 			for _, h in sirens do
-				pcall(h.set, h, 0.12)
+				pcall(h.setVolume,h,.06)
 			end
 			if streetHum then
-				pcall(streetHum.set, streetHum, 1.3)
+				pcall(streetHum.setVolume,streetHum,.68)
 			end
 		end },
 		-- into the whirlpool: a rush that rises and rises
@@ -1406,15 +1507,23 @@ function OpeningCutscene.play()
 
 	-- ── the camera, shot by shot ──
 	local function shot(t: number): (Vector3, Vector3, number)
-		if t < 6 then
+        if t>=12 and (t<19 or (short and t<40.4)) then
+            if t<14.8 then
+                local k=ease((t-12)/2.8)
+                return at(1+5*k,2.7-1.4*k,106-5*k),at(0,7-3.6*k,78),63-9*k
+            end
+            local k=math.clamp((t-14.8)/4.2,0,1)
+            local z=LINE_Z-40*(1-k)
+            return at(6-9*k,1.3+1.6*k,z+23-6*k),at(0,3.4,z),54-9*k
+        elseif t < 6 then
 			local k = ease(t / 6)
-			return at(-10 + 6 * k, 3, 20 + 30 * k), skyC + Vector3.new(0, -10 * k, 0), 62 - 10 * k
+            return at(-10+15*k,22-18*k,54+38*k),skyC:Lerp(gateC,.38+.62*k),65-16*k
 		elseif t < 12 then
 			local k = ease((t - 6) / 6)
-			return at(4 - 3 * k, 1.6, GATE_Z - 46 + 10 * k), gateC + Vector3.new(0, -3, 0), 58
+			return at(7 - 12*k, 1.8 + 4*k, GATE_Z - 49 + 13*k), gateC + Vector3.new(0,-5+4*k,0), 61-8*k
 		elseif t < 15 then
 			local k = ease((t - 12) / 3)
-			return at(-30 + 6 * k, 7, 84 + 6 * k), at(VAN_X, 4, VAN_TO), 50
+			return at(-4 + 2*k, 4.5, 94+3*k), at(VAN_X, 3.4, VAN_FROM+(VAN_TO-VAN_FROM)*math.min(1,1-(1-k)^4)), 60
 		elseif t < 19 then
 			-- they walk toward the camera (it stands between them and the Gate)
 			local k = ease((t - 15) / 4)
@@ -1427,12 +1536,12 @@ function OpeningCutscene.play()
 			if h then
 				local p = h.root.CFrame.Position
 				local side = if h.def.x >= 0 then 1 else -1
-				return p + Vector3.new(side * (5 - 1.5 * k), 1.2 + k * 0.4, 8 - 2 * k), p + Vector3.new(0, 1.2, 0), 46 - 6 * k
+				return p + Vector3.new(-side*(3.8-2.6*k), .35+1.2*k, 10.4-k), p+Vector3.new(0,.35,0), 49-4*k
 			end
 			return at(0, 4, LINE_Z + 12), at(0, 4, LINE_Z), 50
 		elseif t < 40.4 then
 			local k = ease((t - 35.2) / 5.2)
-			return at(10 - 4 * k, 3 + k, LINE_Z - 16 + 2 * k), at(0, 6, GATE_Z - 10), 56 - 8 * k
+			return at(17-5*k, 8+4*k, LINE_Z-8+4*k), at(0,5.5,GATE_Z-17), 57-5*k
 		elseif t < 47.4 then
 			local k = ease((t - 40.4) / 7)
 			local start = at(0, 6, LINE_Z - 18)
@@ -1447,11 +1556,20 @@ function OpeningCutscene.play()
 	local flashed = false
 	local tunnel = {}
 	local conn = RunService.RenderStepped:Connect(function(dt)
+		dt = math.min(dt,.1)*(if t>=19 and t<35.2 then 1.65 elseif t>=35.2 and t<40.4 then 1 else 1.31)
 		t += dt
-		tNow = t
+        if short and t>=8.25 and t<12 then
+            t=12.01
+            while nextCue<=#cues and cues[nextCue][1]<12 do nextCue+=1 end
+        elseif short and t>=19.24 and t<40.4 then
+            t=40.41
+            while nextCue<=#cues and cues[nextCue][1]<40.4 do nextCue+=1 end
+        end
+        tNow=t
 		stepMovers()
 		gate:step(dt)
-		skyGate:step(dt)
+  if gate.light then gate.light.Brightness=math.min(1.15,gate.light.Brightness) end
+		
 		while nextCue <= #cues and t >= cues[nextCue][1] do
 			cue(cues[nextCue][2])
 			nextCue += 1
@@ -1462,9 +1580,11 @@ function OpeningCutscene.play()
 				r.t = (r.t or -r.delay) + dt
 				if r.t > 0 then
 					if not r.anim then
+						r.model.Parent = folder
 						r.anim = loopAnim(r.model, R6Rig, "run", 1.6)
 					end
 					local z = r.z0 - r.speed * r.t
+     if z<32 then r.go=false r.model.Parent=waiting continue end
 					-- (a car in the way: step round it, towards the middle of the road)
 					local x = r.x
 					for _ = 1, 8 do
@@ -1496,7 +1616,7 @@ function OpeningCutscene.play()
 					snd(function()
 						return WorldSfx.gate("enter", p, { pitch = 0.94 + i * 0.03 })
 					end)
-					m.model.Parent = nil
+					m.model.Parent = waiting
 				else
 					local np = p + step.Unit * math.min(step.Magnitude, 9 * dt)
 					m.model:PivotTo(CFrame.lookAt(np, np + step.Unit))
@@ -1514,10 +1634,11 @@ function OpeningCutscene.play()
 		-- the camera, with a shake that dies away
 		local eye, target, fov = shot(t)
 		if shake > 0.01 then
-			eye += Vector3.new((math.random() - 0.5) * shake, (math.random() - 0.5) * shake, 0)
+			eye += Vector3.new(math.noise(t*14,0),math.noise(0,t*16),0)*math.min(shake,.38)
 			shake *= math.exp(-dt * 4)
 		end
-		camera.CFrame = CFrame.lookAt(eye, target)
+        local bank=if t<6 then -4*(1-ease(t/6)) elseif t>40.4 then 8*math.sin(math.pi*math.clamp((t-40.4)/7,0,1)) else 0
+        camera.CFrame=CFrame.lookAt(eye,target)*CFrame.Angles(0,0,math.rad(bank))
 		camera.FieldOfView = math.clamp(fov, 20, 120)
 		-- through the whirlpool: rings of light rushing past
 		if t > 45.4 and t < 47.8 then
@@ -1547,7 +1668,13 @@ function OpeningCutscene.play()
 			tween(caption, 0.4, { TextTransparency = if text == "" then 1 else 0 })
 		end
 		-- into white, then the title, a letter at a time
-		if t >= 47.6 and not flashed then
+        if short and t>=46.75 and not flashed then
+            flashed=true
+            fade.BackgroundColor3=Color3.fromRGB(5,12,24)
+            tween(fade,.55,{BackgroundTransparency=0})
+        end
+        if short and t>=47.6 then done=true return end
+        if t >= 47.6 and not flashed then
 			flashed = true
 			fade.BackgroundColor3 = Color3.new(1, 1, 1)
 			fade.BackgroundTransparency = 1
@@ -1585,10 +1712,12 @@ function OpeningCutscene.play()
 			done = true
 		end
 	end)
-	while not done do
+	local deadline=os.clock()+62
+ while not done and os.clock()<deadline do
 		task.wait()
 	end
-	conn:Disconnect()
+    conn:Disconnect()
+    poseConn:Disconnect()
 	-- (sound) every loop the opening started fades out with it (skipped or not)
 	for _, h in loops do
 		pcall(h.stop, h, 0.6)
@@ -1608,13 +1737,16 @@ function OpeningCutscene.play()
 	fade.BackgroundColor3 = Color3.new(0, 0, 0)
 	fade.BackgroundTransparency = 0
 	task.wait(0.4)
+	waiting:Destroy()
 	folder:Destroy()
 	bloom:Destroy()
 	grade:Destroy()
 	for k, v in saved do
 		(Lighting :: any)[k] = v
 	end
-	camera.FieldOfView = 70
+	camera.CFrame=oldView
+ camera.CameraType=oldType
+ camera.FieldOfView=oldFov
 	tween(fade, 0.8, { BackgroundTransparency = 1 })
 	task.delay(0.9, function()
 		gui:Destroy()

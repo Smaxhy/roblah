@@ -71,7 +71,11 @@ function Goals.open(ctx, layer: Instance)
 		order += 1
 		return order
 	end
-
+    local quests=Kit.button({text="Quests   ›",style="ghost",size=UDim2.new(1,0,0,44),order=nextOrder(),zIndex=3,onClick=function()
+        sheet.close()
+        ctx.actions.openLife("Quests")
+    end})
+    quests.Parent=content
 	-- ── the part of life you're in ──
 	local phase = life.phase
 	if phase then

@@ -2224,6 +2224,38 @@ local function releaseBeat(d: any, I: any)
 		FxLayers.windup(M, 0)
 	end
 	I.M = M
+    -- Short class cues for the caster. Keep remote players' casts readable in crowds.
+    if I.me then
+        local class=d.casterClass or I.def.class
+        local center=I.at+I.dir*1.6
+        local foot=I.ground(I.at)
+        local span=if I.slot=="G" then 3.8 else 1.65+I.tier*.12
+        local tint=I.pal.glow
+        if class=="fighter" then
+            slash(center-I.right*span+Vector3.yAxis,center+I.right*span-Vector3.yAxis,tint,.31,.16)
+        elseif class=="assassin" then
+            for _,side in {-1,1} do
+                local p=center+I.right*side
+                slash(p-I.dir*2-Vector3.yAxis,p+I.dir*span+Vector3.yAxis,tint,.13,.14)
+            end
+        elseif class=="mage" then
+            rune(foot,span,tint,.46,6)
+        elseif class=="tanker" then
+            for i=-2,2 do
+                local p=center+I.right*i*.8-I.dir*math.abs(i)*.28
+                slash(I.ground(p),p+Vector3.yAxis*(2-.35*math.abs(i)),tint,.42,.34)
+            end
+        elseif class=="ranger" then
+            for _,side in {-1,1} do
+                slash(center+I.right*side*1.25,center+I.dir*span,tint,.12,.19)
+            end
+        elseif class=="healer" then
+            ring(foot,.65,span*1.35,tint,.48,6)
+            for _,at in d.healed or {} do
+                if type(at)=="table" and type(at[1])=="number" then flash(v3(at),I.pal.core,1.3,.24,false) end
+            end
+        end
+    end
 	pcall(FxLayers.release, M)
 end
 -- when a move lands, for the impact beat a move draws no flourish of its own for (most signature

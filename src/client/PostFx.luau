@@ -34,7 +34,7 @@ local PostFx = {}
 local WHITE = Color3.new(1, 1, 1)
 PostFx.enabled = false
 -- the fight's bloom (lerped in from the place's own by how much of a fight is on)
-PostFx.BLOOM = { intensity = 0.9, size = 26, threshold = 0.88 }
+PostFx.BLOOM = { intensity = 0.32, size = 17, threshold = 1.15 }
 
 local st = {
 	tier = "base",

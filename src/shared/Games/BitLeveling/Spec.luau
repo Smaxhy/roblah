@@ -112,17 +112,7 @@ local spec = {
 		rollEra = true,
 		label = gateYear,
 		eras = {
-			{
-				id = "before",
-				name = "Before the Gates",
-				years = "Born 24 years before the first Gates",
-				year = -24,
-				jitter = 2,
-				weight = 2,
-				desc = "You grow up in an ordinary world. You're a grown adult with a job when the sky opens. You can be one of the very first Hunters, or one of the first people to learn what a Dungeon Break is.",
-				has = { "An ordinary childhood", "The first Gates when you're grown", "The first awakenings" },
-				opening = { "The world is ordinary.", "Nobody has ever heard the word Gate.", "You are born." },
-			},
+
 			{
 				id = "first_gen",
 				name = "The First Generation",
@@ -156,17 +146,7 @@ local spec = {
 				has = { "A childhood with Gates in it", "The Hunter world as normal life", "The story's years as a baby" },
 				opening = { "The Gates have been open for ten years.", "Hunters are on the news every night.", "You are born." },
 			},
-			{
-				id = "second_wave",
-				name = "The Second Wave",
-				years = "Born 20 years after the first Gates",
-				year = 20,
-				jitter = 0,
-				weight = 2,
-				desc = "The story's years are history lessons by the time you go to school. Hunters are a job like any other, Gates are scheduled, and the new generation wants its own legends.",
-				has = { "The story's years as history", "A world used to Gates", "A new generation's chance" },
-				opening = { "The Gates have been open for twenty years.", "Your teachers remember the first ones.", "You are born." },
-			},
+
 		},
 	},
 
@@ -180,7 +160,7 @@ local spec = {
 		luck = { id = "luck", name = "Luck", short = "LCK", color = { 136, 204, 110 }, desc = "Dealt at birth, hard to change. Tilts every exchange a little your way, and leans an awakening a little higher.", birth = { 1, 22 } },
 		-- MANA (id "willpower": the stat every card that trained the mind still trains). There is no
 		-- Willpower and no Composure in this game: a Hunter has Health and MP (Mana.luau).
-		will = { id = "willpower", name = "Mana", short = "MP", color = { 96, 150, 255 }, desc = "The well every skill and spell draws from. More Mana is a deeper pool of MP, and holding your ground against a stronger Hunter's pressure." },
+		will = { id = "willpower", name = "MP", short = "MP", color = { 96, 150, 255 }, desc = "Raises your maximum MP and helps resist pressure from stronger hunters." },
 		mood = { name = "Composure" },
 	},
 
@@ -1104,7 +1084,7 @@ local spec = {
 			news = require(script.Parent:WaitForChild("NewsLines")),
 			defaultMode = "normal",
 			rewriteForm = "human",
-			minCardAge = 13, -- nobody younger is put in an incident card (Roblox: children are never shown hurt)
+			minCardAge = 12, -- nobody younger is put in an incident card (Roblox: children are never shown hurt)
 			-- the bestiary's families at each rank (Hunter/Monsters): a life that fights at a Gate
 			-- learns one of its rank's families (a Bestiary codex page, lore_beast_<family>)
 			bestiary = {

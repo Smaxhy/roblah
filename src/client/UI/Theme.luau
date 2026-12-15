@@ -126,7 +126,7 @@ Theme.style = nil :: string?
 --   glow       panels and cards carry a soft accent stroke, brackets become corner ticks
 --   darkCards  event cards and the death record are dark panels, not paper
 --   sansProse  prose is set in the UI sans, not the serif
-Theme.flags = { glow = false, darkCards = false, sansProse = false }
+Theme.flags = { glow = false, darkCards = false, sansProse = false, system = false }
 -- the kit's own words for its metaphors; a style can say them its own way (Theme.word)
 Theme.words = {}
 function Theme.word(key: string, fallback: string): string
@@ -183,48 +183,55 @@ local function gothamFace(weight: Enum.FontWeight, italic: boolean?): Font
 	return Font.new(Font.fromEnum(Enum.Font.Gotham).Family, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal)
 end
 
+-- (the Hunter look: a holographic status window. Near-black navy glass, electric-blue edges with
+-- L-brackets in the corners, crisp sci-fi capitals (Titillium Web), sharp corners, outlined
+-- glowing buttons. Rank colours and the class colours stay as they are.)
+local function titillium(weight: Enum.FontWeight, italic: boolean?): Font
+	return Font.new(Font.fromEnum(Enum.Font.TitilliumWeb).Family, weight, if italic then Enum.FontStyle.Italic else Enum.FontStyle.Normal)
+end
+
 local STYLES = {}
 STYLES.hunter = {
 	colors = {
-		shade = { 4, 6, 14 },
-		panel = { 14, 18, 32 },
-		panelHi = { 25, 32, 56 },
-		panelLo = { 9, 12, 23 },
-		stroke = { 42, 56, 96 },
-		strokeHi = { 92, 132, 214 },
-		text = { 232, 236, 248 },
-		sub = { 152, 162, 188 },
-		faint = { 98, 108, 136 },
-		accent = { 110, 170, 255 },
-		accentHi = { 172, 210, 255 },
-		accentLo = { 34, 64, 128 },
-		crimson = { 236, 70, 86 },
-		crimsonHi = { 255, 120, 128 },
-		crimsonLo = { 92, 20, 34 },
-		-- event cards are dark "system windows": their "paper" is navy, their "ink" is light
-		paper = { 16, 22, 40 },
-		paperEdge = { 58, 88, 156 },
-		paperHi = { 24, 32, 58 },
-		ink = { 232, 236, 248 },
-		inkSub = { 152, 164, 194 },
-		onAccent = { 6, 10, 22 },
-		good = { 104, 222, 150 },
-		bad = { 255, 98, 106 },
-		strange = { 166, 136, 255 },
-		money = { 255, 206, 110 },
-		coinHeads = { 120, 190, 255 },
-		coinTails = { 30, 38, 64 },
+		shade = { 2, 5, 12 },
+		panel = { 7, 13, 27 },
+		panelHi = { 15, 27, 52 },
+		panelLo = { 4, 8, 18 },
+		stroke = { 34, 74, 128 },
+		strokeHi = { 86, 172, 255 },
+		text = { 236, 244, 255 },
+		sub = { 150, 178, 216 },
+		faint = { 90, 110, 150 },
+		accent = { 62, 168, 255 },
+		accentHi = { 156, 216, 255 },
+		accentLo = { 16, 52, 110 },
+		crimson = { 255, 66, 92 },
+		crimsonHi = { 255, 128, 140 },
+		crimsonLo = { 84, 14, 30 },
+		-- event cards are dark status windows: their "paper" is navy glass, their "ink" is light
+		paper = { 9, 17, 34 },
+		paperEdge = { 62, 150, 245 },
+		paperHi = { 15, 27, 50 },
+		ink = { 236, 244, 255 },
+		inkSub = { 150, 178, 216 },
+		onAccent = { 236, 246, 255 },
+		good = { 86, 232, 168 },
+		bad = { 255, 90, 104 },
+		strange = { 168, 120, 255 },
+		money = { 255, 210, 110 },
+		coinHeads = { 120, 196, 255 },
+		coinTails = { 20, 30, 60 },
 	},
 	fonts = {
-		display = gothamFace(Enum.FontWeight.Bold),
-		displayMed = gothamFace(Enum.FontWeight.Medium),
-		title = gothamFace(Enum.FontWeight.Heavy),
+		display = titillium(Enum.FontWeight.Bold),
+		displayMed = titillium(Enum.FontWeight.SemiBold),
+		title = titillium(Enum.FontWeight.Bold),
 		serif = gothamFace(Enum.FontWeight.Regular),
 		serifItalic = gothamFace(Enum.FontWeight.Regular, true),
-		type = gothamFace(Enum.FontWeight.Heavy),
+		type = titillium(Enum.FontWeight.Bold),
 	},
-	sizes = { corner = 8, cornerSmall = 5 },
-	flags = { glow = true, darkCards = true, sansProse = true },
+	sizes = { corner = 3, cornerSmall = 2 },
+	flags = { glow = true, darkCards = true, sansProse = true, system = true },
 	words = {
 		file = "Hunter Record",
 		fileShort = "Record",

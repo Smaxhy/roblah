@@ -72,7 +72,7 @@ Abilities.SLOT_BASE = {
 Abilities.MANA = { pool = { 100, 150, 220, 320, 460, 680 }, regen = 0.02 }
 function Abilities.manaPool(rank: number, intelligence: number?, willpower: number?): (number, number)
 	local base = Abilities.MANA.pool[math.clamp(math.floor(rank), 1, 6)] or 100
-	local pool = math.floor(base * (1 + ((intelligence or 0) + (willpower or 0)) / 600))
+    local pool=math.floor(base*(1+math.max(0,intelligence or 0)/250+math.max(0,willpower or 0)/600))
 	return pool, pool * Abilities.MANA.regen
 end
 
@@ -207,14 +207,30 @@ add({ class = "fighter", group = "fighter", sig = true }, {
 	{ "bladestorm", "Bladestorm", "G", 6, "orbit", "For four seconds you are a storm of blades.", { element = "physical", unlock = "sk_bladestorm", radius = 16, duration = 4 } },
 })
 add({ class = "mage", group = "mage", sig = true }, {
-	{ "mana_bolt", "Mana Bolt", "Q", 1, "projectile", "A bolt of raw mana at the nearest monster in front.", { element = "mana", range = 70, speed = 140 } },
-	{ "flame_lance", "Flame Lance", "Q", 2, "lance", "A spear of fire that goes through everything in a line.", { element = "fire", unlock = "sk_flame_lance", range = 75, width = 4, burn = 0.3 } },
+    { "solar_thread","Solar Thread","Q",2,"lance","Pierce a line of enemies and ignite them.",{element="fire",range=135,width=3,burn=.23} },
+    { "winter_fan","Winter Fan","Q",3,"volley","A tight fan of five slowing shards.",{element="frost",range=108,count=5,arc=.36,speed=182,slow=.25,slowFor=2} },
+    { "relay_flare","Relay Flare","Q",4,"chain","Jump between four distant targets.",{element="lightning",range=104,chains=4,jump=26} },
+    { "glass_comet","Glass Comet","Q",5,"projectile","Shatter a comet on impact.",{element="mana",range=146,speed=215,splash=11} },
+    { "tidal_lock","Tidal Lock","R",2,"implode","Drag a cluster toward your aim point.",{element="mana",range=94,radius=16,pull=28} },
+    { "sunken_spire","Sunken Spire","R",3,"pillar","Raise a freezing column under the pack.",{element="frost",range=100,radius=12,slow=.4,slowFor=3} },
+    { "static_fault","Static Fault","R",4,"spikes","Stun the front line and everything behind it.",{element="lightning",range=112,width=7,stun=.6} },
+    { "cinder_orbit","Cinder Orbit","R",5,"rain","Rain embers over a distant choke point.",{element="fire",range=105,radius=17,duration=4,burn=.2} },
+    { "astral_drill","Astral Drill","G",5,"lance","Cut a wide corridor through a formation.",{element="mana",range=154,width=12} },
+    { "glacial_reign","Glacial Reign","G",6,"storm","Freeze a wide area around the impact.",{element="frost",range=113,radius=26,duration=5,slow=.4,slowFor=2} },
+    { "thunder_vault","Thunder Vault","G",6,"chain","An arc leaps across eight targets.",{element="lightning",range=126,chains=8,jump=29,stun=.5} },
+    { "solar_collapse","Solar Collapse","G",6,"meteor","A delayed blast leaves burning ground.",{element="fire",range=120,radius=28,delay=1.1,burn=.45} },
+	{ "mana_bolt", "Mana Bolt", "Q", 1, "projectile", "A bolt of raw mana at the nearest monster in front.", { element = "mana", range = 108, speed = 174 } },
+	{ "flame_lance", "Flame Lance", "Q", 2, "lance", "A spear of fire that goes through everything in a line.", { element = "fire", unlock = "sk_flame_lance", range = 126, width = 4, burn = 0.3 } },
 	{ "arcane_step", "Arcane Step", "E", 2, "blink", "Fold the street and step across; mana bursts where you land.", { element = "mana", unlock = "sk_arcane_step", range = 30, radius = 8, hit = 0.6 } },
 	{ "frost_nova", "Frost Nova", "R", 1, "nova", "Everything near you freezes and slows.", { element = "frost", radius = 19, slow = 0.35, slowFor = 4 } },
 	{ "chain_lightning", "Chain Lightning", "R", 4, "chain", "Lightning that jumps from monster to monster.", { element = "lightning", unlock = "sk_chain_lightning", range = 60, chains = 5, jump = 22, stun = 0.4 } },
 	{ "mana_shield", "Mana Shield", "T", 1, "dome", "Panes of hard mana around you and anyone close.", { element = "mana", unlock = "sk_mana_shield", radius = 14, duration = 6 } },
 	{ "meteor", "Meteor", "G", 5, "meteor", "Call a burning rock down from a sky that isn't there.", { element = "fire", unlock = "sk_meteor", range = 70, radius = 20, delay = 1.1, burn = 0.5, knock = 40 } },
 	{ "arcane_guardian", "Arcane Guardian", "G", 5, "construct", "An armoured guardian of mana steps out of a rune and fights for ten seconds.", { element = "mana", unlock = "sk_runic_circle", duration = 10, construct = { style = "knight", speed = 18, reach = 7 } } },
+    {"glacier_well","Glacier Well","R",3,"implode","Drag enemies into a freezing point up to 94 studs away.",{element="frost",unlock="sk_flame_lance",range=94,radius=17,slow=.42,slowFor=3,delay=.55}},
+    {"storm_relay","Storm Relay","Q",4,"chain","Arc between four targets and briefly interrupt them.",{element="lightning",unlock="sk_chain_lightning",range=110,chains=4,jump=21,stun=.26}},
+    {"sky_fault","Sky Fault","E",4,"eruption","Launch enemies under your reticle from 82 studs away.",{element="earth",unlock="sk_runic_circle",range=82,radius=12,launch=true}},
+    {"polar_crown","Polar Crown","G",6,"storm","A six-second blizzard slows a 30-stud circle.",{element="frost",unlock="sk_meteor",range=118,radius=30,duration=6,tick=.6,slow=.5,slowFor=1.2}},
 	{ "cataclysm", "Arcane Cataclysm", "G", 6, "meteor", "Runes fill the sky, and then the street remembers it for years.", { element = "mana", unlock = "sk_cataclysm", range = 60, radius = 30, delay = 1.6, stun = 1.5, power = 1.2 } },
 })
 add({ class = "assassin", group = "assassin", sig = true }, {
@@ -518,7 +534,7 @@ add(art("assassination"), {
 local ALL = { "fighter", "mage", "assassin", "tanker", "ranger", "healer" }
 add({ class = "any", group = "craft", element = "mana" }, {
 	{ "battle_focus", "Battle Focus", "T", 1, "aura", "Breathe, and every blow counts for more.", { classes = ALL, element = "physical" } },
-	{ "swift_feet", "Swift Feet", "E", 1, "haste", "Mana in the legs: you run faster for a while.", { classes = ALL, element = "wind" } },
+	{ "swift_feet", "Swift Feet", "E", 1, "haste", "Run 45% faster for 7 seconds. Stacks with sprint.", { classes = ALL, element = "wind", duration=7 } },
 	{ "first_aid", "First Aid", "Q", 1, "motes", "Bandage, pressure, a few calm words.", { unlock = "sk_field_medicine", element = "life", size = 0.4, healMul = 0.7 } },
 	{ "challenge", "Challenge", "R", 1, "taunt", "Call the nearest monsters to you.", { classes = ALL, element = "physical", size = 0.6, hit = false } },
 	{ "mana_barrier", "Mana Barrier", "T", 2, "dome", "A plain barrier of mana; every Hunter learns one.", { unlock = "sk_mana_armour" } },
@@ -628,6 +644,15 @@ for i, ab in list do
 	ab.mana = math.floor(S.mana * T.mana[t] * (ab.manaMul or 1) + 0.5)
 	ab.cd = math.floor(S.cd * T.cd[t] * (ab.cdMul or 1) * 10 + 0.5) / 10
 	ab.cast = if sh.instant or ab.instant then 0 else r2(S.cast * T.cast[t])
+    -- Tune the shared definitions so the action bar and server agree.
+    if t<=2 and ab.slot~="G" then
+        ab.mana=math.max(1,math.floor(ab.mana*.85+.5))
+        ab.cd=math.max(.5,r2(ab.cd*.9))
+    end
+    if ab.cast>0 and ab.slot~="G" then
+        local pace=({assassin=.74,ranger=.8,fighter=.85,mage=.88,healer=.82,tanker=.92})[ab.class] or .9
+        ab.cast=r2(ab.cast*pace)
+    end
 	local total = S.mult * T.power[t] * hitFactor * (ab.power or 1)
 	if ab.kind == "zone" then
 		ab.mult = r2(total * ab.tick / ab.duration)
@@ -650,7 +675,7 @@ for i, ab in list do
 	if b == "dmg" then
 		ab.buff = { dmg = r2(1 + T.buff[t] * S.buff * (ab.buffMul or 1)) }
 	elseif b == "speed" then
-		ab.buff = { speed = r2(1.15 + 0.05 * t) }
+        ab.buff={speed=if ab.id=="swift_feet" then 1.45 else r2(1.15+.05*t)}
 	end
 	if ab.weaken == true then
 		ab.weaken = r2(1 - T.debuff[t])
@@ -689,8 +714,20 @@ local function hasOf(has: any): (string) -> boolean
 end
 -- can this Hunter use it? (has: a set, or a function, of the life's trait ids; rank: 1..6;
 -- family: the weapon family in hand (Hunter/Weapons.FAMILIES), for a weapon art)
+Abilities.slotLevel = {Q=1,E=3,R=5,T=8,G=12}
+function Abilities.levelNeeded(ab)
+ return math.max(Abilities.slotLevel[ab.slot] or 1, ({1,3,5,8,12,16})[ab.tier] or 1)
+end
+local function trained(ab,has)
+ local check=hasOf(has)
+ return not check("@levelGate") or check("@level"..Abilities.levelNeeded(ab))
+end
+local function requiredRank(ab)
+	-- Trained moves become available one rank earlier, except ultimates.
+	return if ab.unlock and ab.slot ~= "G" then math.max(1, ab.tier - 1) else ab.tier
+end
 function Abilities.usable(ab: any, class: string?, has: any, rank: number?, family: string?): boolean
-	if not ab or not class then
+	if not ab or not class or not trained(ab,has) then
 		return false
 	end
 	if ab.class ~= class and ab.class ~= "any" then
@@ -699,7 +736,7 @@ function Abilities.usable(ab: any, class: string?, has: any, rank: number?, fami
 	if ab.classes and not table.find(ab.classes, class) then
 		return false
 	end
-	if rank ~= nil and ab.tier > rank then
+	if rank ~= nil and requiredRank(ab) > rank then
 		return false
 	end
 	if ab.family ~= nil and ab.family ~= family then
@@ -715,8 +752,12 @@ function Abilities.lockReason(ab: any, class: string?, has: any, rank: number?, 
 	if ab.classes and class and not table.find(ab.classes, class) then
 		return "Not for your class"
 	end
-	if rank ~= nil and ab.tier > rank then
-		return Abilities.TIER_LETTER[ab.tier] .. "-rank"
+	if not trained(ab,has) then
+  local year=({E=13,R=14,T=15,G=16})[ab.slot]
+  return (if year then "Age "..year.." + " else "").."Hunter level "..Abilities.levelNeeded(ab)
+ end
+	if rank ~= nil and requiredRank(ab) > rank then
+		return Abilities.TIER_LETTER[requiredRank(ab)] .. "-rank"
 	end
 	if ab.family ~= nil and ab.family ~= family then
 		return "Equip " .. (ab.familyName or ab.family)

@@ -1121,7 +1121,8 @@ function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	if cfg and cfg.guilds and type(spec) == "table" and spec.guild ~= nil then
 		return cfg.guilds.op(sim, life, spec, extra or {}) ~= false
 	end
-	if not cfg or not life.alive or life.year < cfg.firstYear or life.flags.world_rewritten then
+	local public = type(spec) == "table" and spec.public == true and life.age >= 12 and life.flags.licensed
+	if not cfg or not life.alive or (life.year < cfg.firstYear and not public) or life.flags.world_rewritten then
 		return false
 	end
 	local prank = HW.playerRank(sim, life)
@@ -1134,13 +1135,30 @@ function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	local rank = math.clamp(prank + ((type(spec) == "table" and spec.offset) or 0), 1, 6)
 	gw.serial += 1
 	local inc = HW.spawn(life, { cfg = cfg, mode = mode, year = life.year, district = district, districtId = life.district, rank = rank })
-	inc.n = gw.serial
-	inc.guild = guildFor(sim, life, cfg, inc, district)
+    if public and inc.dungeon and inc.kind~="double" and cfg.dungeons then
+        local recent=gw.recentPublicThemes or {}
+        for attempt=1,10 do
+            if not table.find(recent,inc.dungeon) then break end
+            local alt=cfg.dungeons.pick({rank=rank,kind=inc.kind,place=inc.place,urban=inc.urban},function() return Rng.next(life) end)
+            local def=cfg.dungeons.byId[alt]
+            if def then inc.dungeon=alt inc.env=def.kind or inc.env inc.monster=def.foes or inc.monster end
+        end
+        table.insert(recent,inc.dungeon)
+        if #recent>4 then table.remove(recent,1) end
+        gw.recentPublicThemes=recent
+    end
+	if type(spec) == "table" and spec.expedition == "double" then
+        inc.kind = "double"
+        inc.odd = true
+        HW.pickDungeon(cfg,inc)
+    end
+    inc.n = gw.serial
+    inc.guild = guildFor(sim, life, cfg, inc, district)
 	inc.sought = true
 	HW.lifecycle(life, inc, { mode = mode, breakDays = cfg.breakDays, capacity = capacityFor(cfg, mode, district, 0) })
 	-- (guilds) the roster's Gate, your guild's, or the licence you bought
 	if cfg.guilds then
-		cfg.guilds.sought(sim, life, inc, if cfg.affiliation then cfg.affiliation(sim, life) else nil)
+		cfg.guilds.sought(sim, life, inc, if not public and cfg.affiliation then cfg.affiliation(sim, life) else nil)
 	end
 	local cards = cfg.cards
 	local id: string? = nil
@@ -1151,7 +1169,7 @@ function HW.seekRaid(sim: any, life: any, spec: any, extra: any?): boolean
 	end
 	if not id then
 		local base = cards.raid .. HW.rankLetter(inc.readRank)
-		local aff = if cfg.affiliation then cfg.affiliation(sim, life) else nil
+		local aff = if not public and cfg.affiliation then cfg.affiliation(sim, life) else nil
 		id = if aff and sim.eventsById[base .. "_" .. aff] then base .. "_" .. aff else cardFor(cfg, sim, cards.raid, inc.readRank)
 	end
 	remember(gw, inc)
@@ -1178,13 +1196,13 @@ function HW.year(sim: any, life: any, report: any)
 	end
 	canonYear(sim, life, report, cfg)
 	evacuate(sim, life, report, cfg)
+	if life.alive and life.age >= 12 then HW.awakening(sim, life, cfg) end
 	-- before the first Gate, and after the world is rewritten, there are no Gates
 	if life.year < cfg.firstYear or life.flags.world_rewritten then
 		return
 	end
 	local district = sim:districtDef(life)
 	local era = eraOf(cfg, life.year)
-	HW.awakening(sim, life, cfg)
 	local prank = HW.playerRank(sim, life)
 	local strain = 0
 	-- ── the Gates near this life ──
@@ -1369,28 +1387,32 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		return out
 	end
 	if prank == 0 then
-		if life.flags.aw_done or life.age < (aw.minAge or 13) or life.age > (aw.maxAge or 40) then
-			return
-		end
-		local p = 0
-		for _, row in aw.byAge or {} do
-			if life.age >= row.from then
-				p = row.p
-			end
-		end
-		if life.year - cfg.firstYear <= (aw.firstWaveYears or 1) then
-			p *= aw.firstWave or 2
-		end
-		-- (pack.variety) a world with an awakening wave, or with few awakenings: about p x awaken
-		-- for a small chance; a sure one (p = 1) stays sure
-		local _, mode = HW.modeOf(sim, life)
-		local m = mode.awaken or 1
-		if m ~= 1 and p > 0 and p < 1 then
-			p = 1 - (1 - p) ^ m
-		end
-		if not Rng.chance(life, p) then
-			return
-		end
+		if life.age < 12 then return end
+  if life.flags.aw_done then
+   -- Repair an interrupted licence without rerolling stats or the exam.
+   for i=1,6 do
+    local exam=(aw.card or "aw_wake_")..HW.rankLetter(i)
+    if life.flags["hw_on_"..exam] and sim.eventsById[exam] then
+     if life.pending~=exam and not table.find(life.queue,exam) then table.insert(life.queue,1,exam) end
+     return
+    end
+   end
+   if life.flags.licensed then return end
+   if gw.class then
+    for i=#(gw.history or {}),1,-1 do
+     local entry=gw.history[i]
+     if entry.kind=="awakened" and entry.rank then
+      local exam=(aw.card or "aw_wake_")..HW.rankLetter(entry.rank)
+      if sim.eventsById[exam] then
+       life.flags["hw_on_"..exam]=true
+       if life.pending~=exam and not table.find(life.queue,exam) then table.insert(life.queue,1,exam) end
+       return
+      end
+     end
+    end
+    return
+   end
+  end
 		local rank = Rng.weighted(life, luckTilt(aw.rankWeights)) or 1
 		rank = math.min(rank, HW.rankCap(sim, life, cfg))
 		local classes = aw.classes or {}
@@ -1406,6 +1428,9 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		end
 		local ci = Rng.weighted(life, ws)
 		local class = ci and classes[ci]
+		for _, option in classes do
+			if option.id == life.chosenClass then class = option break end
+		end
 		local id = (aw.card or "aw_wake_") .. HW.rankLetter(rank)
 		if not sim.eventsById[id] then
 			return
@@ -1428,7 +1453,7 @@ function HW.awakening(sim: any, life: any, cfg: any)
 		end
 		gw.byEvent[id] = { tokens = { gRank = rankWord(rank), gARank = article(rankWord(rank)), gClass = (class and class.name) or "Fighter", gCity = district(sim, life), gBuild = gBuild, gArch = gArch } }
 		life.flags["hw_on_" .. id] = true
-		table.insert(life.queue, id)
+		table.insert(life.queue, 1, id)
 		HW.addHistory(life, { kind = "awakened", rank = rank, class = class and class.id })
 	elseif prank < 6 and not life.flags.reawakened and life.age <= (aw.reawakenMaxAge or 45) then
 		if Rng.chance(life, aw.reawaken or 0.0015) then
@@ -1559,7 +1584,8 @@ end
 -- world that never had Gates (the Hunter it was is gone, and nobody remembers).
 function HW.rewrite(sim: any, life: any, report: any)
 	local gw = HW.state(life)
-	life.flags.world_rewritten = true
+	life.returnToGates={form=life.form,licensed=life.flags.licensed==true}
+    life.flags.world_rewritten = true
 	local extra = {}
 	local civ = (sim.pack.hunterWorld and sim.pack.hunterWorld.rewriteForm) or "human"
 	if sim.pack.forms[civ] and life.form ~= civ then
@@ -1619,7 +1645,7 @@ function HW.mana(sim: any, life: any): { max: number, regen: number }
 	local wit = sim.roles and sim.roles.work
 	local max, regen = 60, 1.2
 	if A and A.manaPool then
-		max, regen = A.manaPool(math.max(1, rank), (wit and life.stats[wit]) or 0, (will and life.stats[will]) or 0)
+		max, regen = A.manaPool(math.max(1, rank), life.stats.intelligence or (wit and life.stats[wit]) or 0, (will and life.stats[will]) or 0)
 		if rank <= 0 then
 			max = math.floor(max * 0.4)
 		end
@@ -1670,6 +1696,9 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 	if sim.pack.wearables then
 		sim.pack.wearables.drop(sim, life, spec, rank, extra)
 	end
+    spec=table.clone(spec)
+    spec.luck=math.clamp(life.stats.luck or 0,0,100)
+    spec.shinyBoost=(spec.shinyBoost or 1)*(1+spec.luck/100)
 	if spec.chance and not Rng.chance(life, spec.chance) then
 		return
 	end
@@ -1686,18 +1715,16 @@ function HW.loot(sim: any, life: any, spec: any, extra: any)
 	local cb, cs, csh = Weapons.parse(life.gear and life.gear.weapon)
 	local held = if cb then Weapons.power(cb, cs, csh) else 0
 	local label = Weapons.label(base, stars, shiny)
-	table.insert(extra, { kind = "system", tone = if shiny or stars == 3 then "strange" else "good", text = "LOOT: " .. label .. "." })
-	if power > held then
-		sim:giveGear(life, id, extra)
-	else
+	table.insert(extra, { gearId = id, kind = "system", tone = if shiny or stars == 3 then "strange" else "good", text = "LOOT: " .. label .. "." })
+	do
 		life.stash = life.stash or {}
-		if #life.stash < 30 and not table.find(life.stash, id) then
+		if #life.stash < 30 and (not life.gear or life.gear.weapon ~= id) and not table.find(life.stash, id) then
 			table.insert(life.stash, id)
-			table.insert(extra, { kind = "system", text = "It's not better than what you carry. It goes in your stash (sell it in the market)." })
+			table.insert(extra, { kind = "system", text = "Stored in Inventory. Select Equip to switch weapons." })
 		else
 			local pay = if F then F.sellValue(id) else math.max(1, math.floor(power * 2))
 			life.money += pay
-			table.insert(extra, { kind = "system", text = string.format("Your stash is full. A broker took it for %d million won.", pay) })
+			table.insert(extra, { kind = "system", text = string.format("Duplicate or full stash. A broker paid %d million won.", pay) })
 		end
 	end
 	local gw = HW.state(life)
@@ -1792,7 +1819,7 @@ function HW.summary(sim: any, life: any): any
 		end
 	end
 	return {
-		here = here,
+		here = here, licensed = life.flags.licensed == true,
 		mode = gw.mode,
 		modeName = mode.name,
 		gateYear = life.year - cfg.firstYear,

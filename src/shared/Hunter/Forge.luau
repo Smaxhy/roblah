@@ -632,6 +632,18 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 	return v
 end
 
+Forge.blueprints={
+    {base="crystal_longsword",name="Crystal Longsword",frames=3,lenses=1},
+    {base="thunderwood_wand",name="Thunderwood Wand",frames=1,lenses=3},
+    {base="talon_karambits",name="Talon Karambits",frames=2,lenses=2},
+    {base="ember_buckler",name="Ember Buckler",frames=4,lenses=0},
+    {base="composite_bow",name="Composite Bow",frames=2,lenses=2},
+    {base="silver_thurible",name="Silver Thurible",frames=1,lenses=3},
+    {base="deep_gate_staff",name="Staff of the Deep Gate",frames=4,lenses=9,elite=true},
+    {base="twin_comets",name="Twin Comets",frames=8,lenses=5,elite=true},
+    {base="last_line_aegis",name="Aegis of the Last Line",frames=10,lenses=3,elite=true},
+}
+
 function Forge.view(life: any): any
 	local m = Forge.mats(life)
 	local out = {
@@ -640,6 +652,7 @@ function Forge.view(life: any): any
 		cores = table.clone(m.cores),
 		weapons = {},
 		catalog = Forge.catalog(),
+        frames=m.frames or 0,lenses=m.lenses or 0,recipes=Forge.blueprints,actions=life.actionsLeft or 0,
 		economy = { fee = E.marketFee, maxLevel = Enchants.MAX_LEVEL },
 	}
 	local hand = life.gear and life.gear.weapon

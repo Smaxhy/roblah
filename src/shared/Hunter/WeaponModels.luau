@@ -98,7 +98,8 @@ local function piece(model: Model, limb: BasePart, name: string, size: Vector3, 
 	p.CanTouch = false
 	p.CanQuery = false
 	p.Massless = true
-	p.CastShadow = false
+    p.CastShadow=size.Magnitude>1.3 and p.Material~=Enum.Material.Neon
+    if p.Material==Enum.Material.Metal then p.Reflectance=.14 end
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
 	p.CFrame = limb.CFrame * offset
@@ -192,15 +193,29 @@ local function blade(ctx, limb, at: CFrame, len: number, width: number, opts: an
 	opts = opts or {}
 	local P = ctx.piece
 	local c = ctx.colors
-	local thick = opts.thick or 0.09
-	local gripLen = opts.grip or 0.75
-	P(limb, "Grip", Vector3.new(0.2, 0.2, gripLen), at * CFrame.new(0, 0, gripLen / 2 - 0.15), c.grip, FABRIC)
-	P(limb, "Pommel", Vector3.new(0.28, 0.28, 0.28), at * CFrame.new(0, 0, gripLen - 0.1), c.trim, METAL, "ball")
+    local function form(p,key)
+        p:SetAttribute("Profile",key)
+        return p
+    end
+    local long=len>2
+    local thick=opts.thick or (if long then .125 else .09)
+    local gripLen=opts.grip or .94
+    if not opts.noGuard then     at=at*CFrame.new(0,.035,-.26)*CFrame.Angles(math.rad(if long then 10 else 4),0,math.rad(19)) end
+    form(P(limb,"Grip",Vector3.new(.19,.19,gripLen),at*CFrame.new(0,0,gripLen/2-.15),c.grip,LEATHER),"Grip")
+    form(P(limb,"Pommel",Vector3.new(.28,.28,.23),at*CFrame.new(0,0,gripLen-.09),c.trim,METAL,"ball"),"Collar")
+    form(P(limb,"Ferrule",Vector3.new(.235,.235,.14),at*CFrame.new(0,0,-.116),c.trim,METAL),"Collar")
 	if opts.wrap then
 		wraps(ctx, limb, at, -0.1, gripLen - 0.25, opts.wrap, 0.23, darker(c.grip, 0.35))
 	end
 	if not opts.noGuard then
-		P(limb, "Guard", Vector3.new(opts.guard or (width * 2.6 + 0.25), 0.16, 0.18), at * CFrame.new(0, 0, -0.25), c.trim, METAL)
+        local span=opts.guard or math.clamp(width*2.35+.46,.55,2.1)
+        form(P(limb,"Guard",Vector3.new(.28,span,.38),at*CFrame.new(0,0,-.278),c.trim,METAL),"Quillon")
+        form(P(limb,"Socket",Vector3.new(.31,width*.92,.29),at*CFrame.new(0,0,-.32),darker(c.trim,.53),METAL),"Collar")
+        if long then
+            for _,side in {-1,1} do
+                form(P(limb,"SigilStone",Vector3.new(.095,.21,.17),at*CFrame.new(side*.157,0,-.312),c.glow,if ctx.edge then NEON else METAL),"Crystal")
+            end
+        end
 	end
 	local bodyLen = len * 0.86
 	local body = at * CFrame.new(0, 0, -0.32 - bodyLen / 2)
@@ -212,6 +227,7 @@ local function blade(ctx, limb, at: CFrame, len: number, width: number, opts: an
 		for k = 1, 3 do
 			cf = cf * CFrame.Angles(math.rad(opts.curve * 9), 0, 0)
 			local b = P(limb, "Blade" .. k, Vector3.new(thick, width, seg + 0.05), cf * CFrame.new(0, 0, -seg / 2), c.blade, METAL)
+            b:SetAttribute("Profile","Arc")
 			first = first or b
 			if ctx.edge then
 				P(limb, "Edge" .. k, Vector3.new(thick * 0.6, 0.05, seg), cf * CFrame.new(0, -width / 2, -seg / 2), c.glow, NEON)
@@ -219,7 +235,7 @@ local function blade(ctx, limb, at: CFrame, len: number, width: number, opts: an
 			cf = cf * CFrame.new(0, 0, -seg)
 		end
 		local tipCf = cf * CFrame.Angles(math.rad(opts.curve * 9), 0, 0)
-		P(limb, "Point", Vector3.new(thick, width, len * 0.16), tipCf * CFrame.new(0, 0, -len * 0.08), c.blade, METAL, "wedge")
+		form(P(limb, "Point", Vector3.new(thick, width, len * 0.16), tipCf * CFrame.new(0, 0, -len * 0.08), c.blade, METAL, "wedge"),"Point")
 		if opts.gem then
 			P(limb, "Gem", Vector3.new(0.24, 0.24, 0.24), at * CFrame.new(0, 0, -0.25), c.glow, NEON, "ball")
 		end
@@ -228,22 +244,21 @@ local function blade(ctx, limb, at: CFrame, len: number, width: number, opts: an
 		return
 	end
 	local main = P(limb, "Blade", Vector3.new(thick, width, bodyLen), body, c.blade, METAL)
+    main:SetAttribute("Profile","Blade")
 	if opts.role then
 		ctx.role(main, opts.role)
 	end
 	-- the point: a wedge (its tall end against the blade, its slope running out to the tip)
-	P(limb, "Point", Vector3.new(thick, width, len * 0.18), at * CFrame.new(0, 0, -0.32 - bodyLen - len * 0.09), c.blade, METAL, "wedge")
+    form(P(limb,"Point",Vector3.new(thick*.725,width*.695,len*.182),at*CFrame.new(0,0,-.32-bodyLen-len*.089),c.blade,METAL,"wedge"),"Point")
 	if opts.fuller or ctx.edge then
-		P(limb, "Fuller", Vector3.new(thick + 0.02, width * 0.18, bodyLen * 0.85), body, c.glow, NEON)
+        P(limb,"Fuller",Vector3.new(thick+.009,width*.092,bodyLen*.71),body*CFrame.new(0,0,bodyLen*.079),if ctx.edge then c.glow else darker(c.blade,.55),if ctx.edge then NEON else METAL)
 	end
 	if opts.notched then
 		for k = 1, 3 do
 			P(limb, "Notch" .. k, Vector3.new(thick + 0.02, 0.12, 0.18), body * CFrame.new(0, width / 2, -bodyLen / 2 + k * bodyLen / 4), c.grip, METAL)
 		end
 	end
-	if opts.gem then
-		P(limb, "Gem", Vector3.new(0.24, 0.24, 0.24), at * CFrame.new(0, 0, -0.25), c.glow, NEON, "ball")
-	end
+
 	if opts.wave then
 		for k = 1, 4 do
 			P(limb, "Wave" .. k, Vector3.new(thick + 0.01, 0.1, 0.12), body * CFrame.new(0, (if k % 2 == 0 then 1 else -1) * width * 0.45, -bodyLen / 2 + k * bodyLen / 5), c.glow, NEON)
@@ -264,7 +279,7 @@ BUILD.daggers = function(ctx, w)
 end
 BUILD.sword = function(ctx, w)
 	local width = w.p.width or 0.32
-	blade(ctx, ctx.right, FORWARD, w.p.len or 3, width, { fuller = w.p.fuller, gem = w.p.gem, notched = w.p.notched, curve = w.p.curve, wrap = 2, role = if width >= 0.45 and not w.p.curve then "blade_wide" else nil })
+	blade(ctx, ctx.right, FORWARD, w.p.len or 3, width*1.14, { fuller = w.p.fuller, gem = w.p.gem, notched = w.p.notched, curve = w.p.curve, wrap = 2, role = if width >= 0.45 and not w.p.curve then "blade_wide" else nil })
 end
 BUILD.katana = function(ctx, w)
 	local P, c = ctx.piece, ctx.colors
@@ -688,6 +703,7 @@ BUILD.staff = function(ctx, w, limb)
 	limb = limb or ctx.right
 	local top = shaft(ctx, limb, w.p.len or 5, 1.2)
 	local orb = P(limb, "Orb", Vector3.new(0.55, 0.55, 0.55), top * CFrame.new(0, 0.5, 0), c.glow, NEON, "ball")
+    orb:SetAttribute("Profile","Crystal")
 	-- a crown of prongs holding the orb
 	for k = 0, 3 do
 		local a = k / 4 * math.pi * 2

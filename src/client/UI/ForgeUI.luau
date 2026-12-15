@@ -390,7 +390,24 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 	end
 
-	local function listPage()
+	local function workshop()
+        heading("Workshop   /   "..tostring(view.actions).." actions left",FORGE)
+        note(string.format("%d frames   •   %d lenses   •   %d crystals",view.frames or 0,view.lenses or 0,view.crystals or 0))
+        for _,job in {{"frames","Shape frames","Strength"},{"lenses","Polish lenses","Intelligence"}} do
+            block(FORGE,{{text=job[2],size=15,color=C.text},{text="1 action pays 2M won and 2 parts. Earn 3 at 60 "..job[3]..".",size=13}},function(side)
+                button(side,"WORK",FORGE,(view.actions or 0)>0,function() act("fgWorkshop",{job=job[1]}) end)
+            end)
+        end
+        heading("Blueprints",GOLD)
+        note("3 clears + 60 STR or INT craft 2-star gear. After 6 A/S clears, elite blueprints craft 3-star gear.")
+        for _,r in view.recipes or {} do
+            block(if r.elite then GOLD else FORGE,{{text=r.name,size=15,color=C.text},
+                {text=string.format("%d frames  •  %d lenses  •  %s",r.frames,r.lenses,if r.elite then "48 crystals + 2 S cores" else "6 crystals"),size=13}},function(side)
+                button(side,"CRAFT",FORGE,true,function() act("fgWorkshop",{job=r.base}) end)
+            end)
+        end
+    end
+    local function listPage()
 		if not view or #view.weapons == 0 then
 			note("You don't have any weapons. The shops sell plain ones; Gates drop the rest.")
 			return
@@ -465,7 +482,8 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		end
 		if tab == "weapon" then
 			weaponPage()
-		elseif tab == "list" then
+		elseif tab=="workshop" then workshop()
+        elseif tab == "list" then
 			listPage()
 		else
 			rulesPage()
@@ -476,7 +494,11 @@ function ForgeUI.open(gui: ScreenGui, call: (string, any?) -> any, toast: ((stri
 		tab = "weapon"
 		render()
 	end)
-	m.tab("list", "YOUR WEAPONS", function()
+	m.tab("workshop","WORKSHOP",function()
+        tab="workshop"
+        render()
+    end)
+    m.tab("list", "BAG", function()
 		tab = "list"
 		render()
 	end)

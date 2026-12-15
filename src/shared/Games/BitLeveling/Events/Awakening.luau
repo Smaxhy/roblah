@@ -21,7 +21,7 @@ local cards = {}
 for i, L in RANKS do
 	table.insert(cards, {
 		id = "aw_wake_" .. L,
-		title = "Awakening: {gRank}",
+		title = "Hunter exam  /  {gRank}",
 		-- (builds) the reading shows the build too (Hunter/Builds: {gBuild}, {gArch})
 		text = OPENINGS[L] .. " It also showed your mana's shape: {gBuild}, archetype {gArch}.",
 		weight = 0,
@@ -29,14 +29,9 @@ for i, L in RANKS do
 		tags = { "awakening" },
 		choices = {
 			{
-				label = "Register with the Association",
+				label = "Collect my Hunter licence",
 				hint = "A Hunter's licence: legal raids, guild work, and your rank on record.",
 				result = { form = FORMS[i], setFlags = { "licensed", "awakened" }, clearFlags = { "hw_on_aw_wake_" .. L }, sanity = 2, codex = { "lore_awakening", "lore_ranks", "lore_classes" }, log = "You were measured, photographed and licensed: a {gRank} Hunter, {gClass}, archetype {gArch}. The card is heavier than it looks." },
-			},
-			{
-				label = "Keep it to yourself for now",
-				hint = "You're still yourself. Probably. You can register later (an activity).",
-				result = { form = FORMS[i], setFlags = { "awakened", "unregistered" }, clearFlags = { "hw_on_aw_wake_" .. L }, sanity = -1, codex = { "lore_awakening" }, log = "You told nobody. You started noticing how fragile door handles are." },
 			},
 		},
 	})
@@ -61,5 +56,17 @@ for i, L in RANKS do
 			},
 		})
 	end
+end
+table.insert(cards,{id="station_key",title="The last bus",weight=0,
+ text="The sirens start on the way home. Your friend Min freezes at the bus stop. The shelter is two streets away. What do you do?",
+ choices={
+ {label="Draw a shortcut on Min's hand",hint="+2 intelligence",result={intelligence=2,setFlags={"station_map"},log="Min kept the tiny map. Years later, you still draw it from memory."}},
+ {label="Ring your bike bell so Min can follow",hint="+2 charisma",result={charisma=2,setFlags={"station_bell"},log="Two rings for follow me. That became your secret signal."}}}})
+for _,route in {true,false} do
+ table.insert(cards,{id=if route then "station_route" else "station_signal",title="The last bus, five years later",weight=0,
+ text=if route then "Min unfolds a bus ticket. On the back is your old map. The shelter wants a new escape route for the school." else "Two rings outside your window. Min is teaching the little kids how to get to shelter. They need someone to lead.",
+ choices={
+ {label=if route then "Walk the route and mark safe doors" else "Lead the practice run",hint="+3 vitality",result={vitality=3,log="Every kid made it before the timer rang. Min handed you the whistle."}},
+ {label="Stay with the kid at the back",hint="+3 charisma",result={charisma=3,log="On the way back, the quietest kid asked to walk with you again."}}}})
 end
 return cards
