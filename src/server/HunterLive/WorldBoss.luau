@@ -220,6 +220,14 @@ function WorldBoss.kind(E: any, L: any): any
 		for _, p in E.near(ev.home, 420) do
 			E.send(p, msg)
 		end
+		-- (marked for the NPC Hunters on the Hunters' side too: they step out of it)
+		pcall(function()
+			local Z = Npcs.MonsterAI and Npcs.MonsterAI.zones
+			if Z then
+				local zs = if shape == "cone" then "cone" elseif shape == "line" then "line" else "circle"
+				table.insert(Z, { shape = zs, at = ground, r = if shape == "line" then (o.width or 10) / 2 else (o.radius or 12), dir = o.dir and Vector3.new(o.dir.X, 0, o.dir.Z), len = o.length or o.radius, angle = (o.angle or 90) / 2, untilT = os.clock() + after + 0.1 })
+			end
+		end)
 		task.delay(after, function()
 			local hit = false
 			if ev.state == "running" and ev.active then
@@ -770,6 +778,15 @@ function WorldBoss.kind(E: any, L: any): any
 		ev.hum.Health = hp
 		ev.maxHp = hp
 		table.insert(Npcs.monsters, ev.proxy)
+		-- (the Association sends a squad of its own at the boss's rank: a tank, a healer and a
+		-- fighter, each with its class's real moves (server/HunterLive/NpcHunters). They hold it
+		-- and keep the crowd standing; the Hunters bring it down: server/HunterLive/Allies)
+		if Npcs.hunters and not ev.squad then
+			local ok, list = pcall(Npcs.hunters.squad, math.clamp(ev.rank or 4, 3, 6), 3, Vector3.new(ev.home.X, ev.floorY + 3, ev.home.Z) + Vector3.new(0, 0, 60), { tag = "worldboss" })
+			if ok then
+				ev.squad = list
+			end
+		end
 		ev.active = true
 		ev.nextMove = now + 2.5
 		ev.nextRoar = now + 24
@@ -896,6 +913,10 @@ function WorldBoss.kind(E: any, L: any): any
 		if ev.proxy then
 			Npcs.removeMonster(ev.proxy)
 		end
+		for _, r in ev.squad or {} do
+			pcall(Npcs.removeResponder, r)
+		end
+		ev.squad = nil
 		local model = ev.model
 		local i = model and table.find(ev.parts, model)
 		if i then

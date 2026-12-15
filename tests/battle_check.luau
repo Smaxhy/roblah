@@ -77,8 +77,10 @@ local function driver()
 	-- the test server treats both as Studio admins (the harness runs in Studio mode)
 	grow(host, 9101)
 	grow(ann, 9101 + 1)
-	local hello = host("hello")
+	-- (both have seen the opening: a fight starts only after it, server/init's guard)
+	local hello = host("hello", { openingFinished = true })
 	check(hello.ok ~= false, "hello failed")
+	ann("hello", { openingFinished = true })
 
 	-- the host opens a boss card and picks its battle
 	-- (any card of the game's with a boss fight on it: the first, by id)
