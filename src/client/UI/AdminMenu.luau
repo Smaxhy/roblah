@@ -3,17 +3,24 @@
 		AdminMenu.open(ctx, layer) -> the sheet
 	Open it from the MOD button at the top right, with F2, with /mod in chat, or from the Menu.
 
-	(v0.17) In tabs:
-	  Server   world events, today's event, an announcement (filtered like chat)
-	  Player   gifts, any stat (past 100 to 400: the limit rises to meet it), make any event happen,
-	           traits, style and mastery, form, talent, gear and augment arms, conditions, career,
-	           standing with every faction, flags
-	  Look     character customization for the picked player: body, skin, hair, eyes, outfit...
-	  Power    every stat at a number, limit breaks, lifespan, a Color's name, old blood,
-	           techniques, trainers
-	  Fights   start any boss battle in turns (the extreme ones too), the extreme events
+	BitLeveling's tabs (Theme.isHunter):
+	  World    world events (and their live city side), the walked city's own events (a Dungeon
+	           Break, a world boss, a Gate storm, crystal rain, a red alarm, a patrol), today's
+	           event, an announcement (filtered like chat)
+	  Gates    open a Gate in the city (rank, Red Gate, Double Dungeon, a break, where, the kind
+	           of place), or put one in front of the life as a card to walk into (GO IN)
+	  Hunter   rank, class, Hunter Level (to 1,000), mastery (V awakens), ascendant stars,
+	           limits to 999, the Leveler, Rank Day and Licence Day again, any stat
+	  Gear     weapons by class, grade, stars and Shiny, chests, money in billions, titles,
+	           rides, any gear, the account's gifts
+	  City     the taxi with no wait, heal the body, homes, guilds (join, leave, found)
+	  Story    the two world arcs, any event, conditions, flags
+	  Look     the look, part by part
+	  Talents  the talent (by this game's rarities) and traits, to give or take away
 	  Codes    the redeem codes that are live, make one, take one away
-	  Effects  preview the battle effects on your own screen
+	  Effects  any class's move, by slot, element and awakened, on the picked player's screen
+
+	The other packs: Server, Player, Talents, Look, Power, Fights, Codes, Effects.
 ]]
 
 local Theme = require(script.Parent.Theme)
@@ -32,26 +39,27 @@ local new = Kit.new
 
 local AdminMenu = {}
 
-local TABS = { "Server", "Player", "Talents", "Look", "Power", "Fights", "Codes", "Effects" }
+local HUNTER_TABS = { "World", "Gates", "Hunter", "Gear", "City", "Story", "Look", "Talents", "Codes", "Effects" }
+local OTHER_TABS = { "Server", "Player", "Talents", "Look", "Power", "Fights", "Codes", "Effects" }
 -- (v0.18) every tab has its icon (UI/Emblem.luau)
 local TAB_ICON = {
 	Server = "tab.city", Player = "tab.you", Talents = "misc.star", Look = "tab.light",
-	Power = "stat.justice", Fights = "misc.fight", Codes = "cur.lunacy", Effects = "style.charge",
+	Power = "stat.strength", Fights = "misc.fight", Codes = "cur.lunacy", Effects = "act.star",
+	World = "act.tv", Gates = "act.gate", Hunter = "tab.ranks", Gear = "act.shield", City = "act.map", Story = "tab.story",
 }
--- the talents' rarities, as the City names them (pack.talents.tiers)
-local TIERS = {
-	{ id = "common", name = "Ordinary", color = Color3.fromRGB(190, 190, 196) },
-	{ id = "uncommon", name = "Promising", color = Color3.fromRGB(120, 200, 140) },
-	{ id = "rare", name = "Gifted", color = Color3.fromRGB(100, 160, 240) },
-	{ id = "epic", name = "Prodigy", color = Color3.fromRGB(180, 110, 240) },
-	{ id = "legendary", name = "One in a District", color = Color3.fromRGB(255, 196, 80) },
-	{ id = "unreal", name = "One in the City", color = Color3.fromRGB(255, 70, 90) },
+-- the tabs that act on the picked player
+local PLAYER_TABS = { Player = true, Talents = true, Look = true, Power = true, Fights = true, Effects = true, Gates = true, Hunter = true, Gear = true, City = true, Story = true }
+-- the talents' rarities when the pack sends none (the server sends the pack's own: catalog.tiers)
+local FALLBACK_TIERS = {
+	{ id = "common", name = "Common", color = Color3.fromRGB(190, 190, 196) },
+	{ id = "uncommon", name = "Uncommon", color = Color3.fromRGB(120, 200, 140) },
+	{ id = "rare", name = "Rare", color = Color3.fromRGB(100, 160, 240) },
+	{ id = "epic", name = "Epic", color = Color3.fromRGB(180, 110, 240) },
+	{ id = "legendary", name = "Legendary", color = Color3.fromRGB(255, 196, 80) },
+	{ id = "unreal", name = "Unreal", color = Color3.fromRGB(255, 70, 90) },
 }
-local TIER_OF = {}
-for _, t in TIERS do
-	TIER_OF[t.id] = t
-end
-local SINS = { "wrath", "lust", "sloth", "gluttony", "gloom", "pride", "envy" }
+local RANKS = { "E", "D", "C", "B", "A", "S" }
+local SLOT_NAMES = { { "Q", "Quick" }, { "E", "Move" }, { "R", "Power" }, { "T", "Guard" }, { "G", "Ultimate" } }
 
 -- a section heading: an accent bar, an icon, the title in capitals
 local function sectionTitle(parent: Instance, text: string, order: number, icon: string?, color: Color3?)
@@ -73,6 +81,22 @@ local function sectionTitle(parent: Instance, text: string, order: number, icon:
 	return holder
 end
 
+-- a line of help under a heading
+local function note(parent: Instance, text: string, order: number)
+	return Kit.text({
+		Text = text,
+		FontFace = F.ui,
+		TextSize = 12,
+		TextColor3 = C.sub,
+		TextWrapped = true,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 0),
+		LayoutOrder = order,
+		ZIndex = 2,
+		Parent = parent,
+	})
+end
+
 -- a small rounded label
 local function badge(parent: Instance, text: string, color: Color3, order: number)
 	return new("TextLabel", {
@@ -91,18 +115,14 @@ local function badge(parent: Instance, text: string, color: Color3, order: numbe
 	}, { Kit.corner(12), Kit.padding(0, 10, 0, 10), Kit.stroke(color, 1, 0.55) })
 end
 
--- the pack's stats (info.stats.order), then Sanity, money, age and renown
--- the City pack's own statuses and its coin clash: BitLeveling's fights have none of them, so its
--- mod menu doesn't offer to preview them
-local CITY_ONLY_FX = { Tremor = true, Rupture = true, Sinking = true, Poise = true, Charge = true, Clash = true }
-
+-- the pack's stats (info.stats.order), then Sanity (MP), money and age (and renown, elsewhere)
 local function statKeys(ctx): { string }
 	local out = {}
-	for _, key in (ctx.info and ctx.info.stats and ctx.info.stats.order) or { "fortitude", "prudence", "temperance", "justice" } do
+	for _, key in (ctx.info and ctx.info.stats and ctx.info.stats.order) or {} do
 		table.insert(out, key)
 	end
 	for _, key in { "sanity", "money", "age", "renown" } do
-		if not (key == "sanity" and ctx.info and ctx.info.noSanity) then -- (no Sanity meter to set)
+		if not (key == "sanity" and ctx.info and ctx.info.noSanity) and not (key == "renown" and Theme.isHunter()) then
 			table.insert(out, key)
 		end
 	end
@@ -137,30 +157,22 @@ local function row(parent: Instance, order: number): Frame
 end
 
 local function chip(parent: Instance, name: string, text: string, style: string, order: number, onClick)
-	local b = Kit.button({ name = name, text = text, plain = true, style = style, size = UDim2.new(0, 0, 0, 30), autoSize = Enum.AutomaticSize.X, padding = 10, order = order, textSize = 12, zIndex = 2, onClick = onClick })
+	-- (side padding only: a 30 px chip has room for the letters' tails, a "g" or a "y")
+	local b = Kit.button({ name = name, text = text, plain = true, style = style, size = UDim2.new(0, 0, 0, 30), autoSize = Enum.AutomaticSize.X, order = order, textSize = 12, zIndex = 2, onClick = onClick })
+	Kit.padding(0, 10, 0, 10).Parent = b
 	b.TextWrapped = false
 	b.Parent = parent
 	return b
 end
 
--- (v0.18) a talent as a card: rarity stripe and colour, its sin, what it does, and two buttons
-local function talentCard(parent: Instance, t, order: number, isTheirs: boolean, has: boolean, onSet, onToggle)
-	local tier = TIER_OF[t.tier or ""] or TIERS[1]
+-- (v0.18) a talent as a card: rarity stripe and colour, what it does, and two buttons
+local function talentCard(parent: Instance, t, tier, order: number, isTheirs: boolean, has: boolean, onSet, onToggle)
 	local card = new("Frame", { Name = "Talent_" .. t.id, BackgroundColor3 = C.panel, BorderSizePixel = 0, LayoutOrder = order, ZIndex = 2, Parent = parent }, {
 		Kit.corner(6), Kit.stroke(tier.color, if isTheirs then 2 else 1, if isTheirs then 0.05 else 0.55),
 	})
 	new("Frame", { BackgroundColor3 = tier.color, BorderSizePixel = 0, Position = UDim2.fromOffset(6, 6), Size = UDim2.new(0, 4, 1, -12), ZIndex = 3, Parent = card }, { Kit.corner(2) })
-	if t.affinity then
-		local ok, e = pcall(Emblem.make, "sin." .. t.affinity, 24)
-		if ok and e then
-			e.AnchorPoint = Vector2.new(1, 0)
-			e.Position = UDim2.new(1, -8, 0, 8)
-			e.ZIndex = 3
-			e.Parent = card
-		end
-	end
-	Kit.text({ Text = Format.escape(t.name or t.id), FontFace = F.uiBold, TextSize = 15, TextColor3 = C.text, AutomaticSize = Enum.AutomaticSize.None, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(18, 8), Size = UDim2.new(1, -56, 0, 18), ZIndex = 3, Parent = card })
-	Kit.caps({ Text = tier.name .. (if t.affinity then "  ·  " .. string.upper(t.affinity) else ""), FontFace = F.displayMed, TextSize = 11, TextColor3 = tier.color, Position = UDim2.fromOffset(18, 28), Size = UDim2.new(1, -56, 0, 14), ZIndex = 3, Parent = card })
+	Kit.text({ Text = Format.escape(t.name or t.id), FontFace = F.uiBold, TextSize = 15, TextColor3 = C.text, AutomaticSize = Enum.AutomaticSize.None, TextWrapped = false, TextTruncate = Enum.TextTruncate.AtEnd, Position = UDim2.fromOffset(18, 8), Size = UDim2.new(1, -28, 0, 18), ZIndex = 3, Parent = card })
+	Kit.caps({ Text = tier.name, FontFace = F.displayMed, TextSize = 11, TextColor3 = tier.color, Position = UDim2.fromOffset(18, 28), Size = UDim2.new(1, -28, 0, 14), ZIndex = 3, Parent = card })
 	Kit.text({ Text = Format.escape(t.desc or ""), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, AutomaticSize = Enum.AutomaticSize.None, Position = UDim2.fromOffset(18, 46), Size = UDim2.new(1, -28, 0, 46), ZIndex = 3, Parent = card })
 	Kit.button({ name = "SetTalent_" .. t.id, text = if isTheirs then "Their talent" else "Make it their talent", style = if isTheirs then "ghost" else "primary", size = UDim2.new(0.5, -14, 0, 28), position = UDim2.new(0, 18, 1, -36), textSize = 12, zIndex = 3, enabled = not isTheirs, onClick = onSet, parent = card })
 	Kit.button({ name = "ToggleTalent_" .. t.id, text = if has then "Take away" else "Add as an extra", style = if has then "danger" else "secondary", size = UDim2.new(0.5, -14, 0, 28), position = UDim2.new(0.5, 4, 1, -36), textSize = 12, zIndex = 3, onClick = onToggle, parent = card })
@@ -180,8 +192,8 @@ local function traitCard(parent: Instance, t, order: number, has: boolean, onTog
 	return card
 end
 
--- A searchable list of { id, name }: shows up to `limit` matches as buttons.
-local function pickList(parent: Instance, order: number, items, placeholder: string, onPick, limit: number?, selected: string?)
+-- A searchable list of { id, name }: shows up to `limit` matches as buttons named prefix .. id
+local function pickList(parent: Instance, order: number, items, placeholder: string, onPick, limit: number?, selected: string?, prefix: string?)
 	local holder = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = order, ZIndex = 2, Parent = parent }, { Kit.list(4) })
 	local search = textBox(holder, 1, placeholder)
 	local results = row(holder, 2)
@@ -195,7 +207,7 @@ local function pickList(parent: Instance, order: number, items, placeholder: str
 			end
 			if q == "" or string.find(string.lower(item.name), q, 1, true) or string.find(string.lower(item.id), q, 1, true) then
 				shown += 1
-				chip(results, "Pick_" .. item.id, item.name, if item.id == selected then "primary" else "secondary", shown, function()
+				chip(results, (prefix or "Pick_") .. item.id, item.name, if item.id == selected then "primary" else "secondary", shown, function()
 					onPick(item)
 				end)
 			end
@@ -209,27 +221,46 @@ local function pickList(parent: Instance, order: number, items, placeholder: str
 	return holder
 end
 
-function AdminMenu.open(ctx, layer: Instance)
-	-- (the rarities as this pack names them: the City's "One in a District" is another game's)
-	for _, t in (ctx.info and ctx.info.talentTiers) or {} do
-		if t.id and TIER_OF[t.id] and type(t.name) == "string" then
-			TIER_OF[t.id].name = t.name
-		end
+local function tierColor(t): Color3
+	if typeof(t.color) == "Color3" then
+		return t.color
+	elseif type(t.color) == "table" and #t.color >= 3 then
+		return Color3.fromRGB(t.color[1], t.color[2], t.color[3])
 	end
+	return C.sub
+end
+
+function AdminMenu.open(ctx, layer: Instance)
+	local hunter = Theme.isHunter()
+	local TABS = if hunter then HUNTER_TABS else OTHER_TABS
 	local sheet = Sheets.open(layer, "MOD   /   Hunter control room", nil, { wide = true, center = true })
 	local content = sheet.content
 	local state = nil
 	local target: number? = nil
-    local tab = "Server"
+	-- (the owner's menu opens on the live city's controls: the World tab has them on top)
+	local tab = if hunter then "World" else "Server"
 	-- (v0.18) the Talents tab's filters, kept while the menu redraws
-	local tf = { tier = "all", sin = nil, query = "", traitQuery = "", show = 24, traitShow = 18, earnedOnly = false }
+	local tf = { tier = "all", query = "", traitQuery = "", show = 24, traitShow = 18, earnedOnly = false }
+	-- (BitLeveling) what the Hunter tabs have picked, kept while the menu redraws
+	local hs = { liveRank = 0, gateRank = 3, gateKind = "gate", where = "near", dungeon = nil, wClass = nil, wStars = 3, wShiny = false, fxClass = nil, fxSlot = "G", fxElement = nil, fxAwake = false }
 	local fill
 
 	local catalog = nil -- (v0.18) sent once, when the menu opens; kept here after that
 
-	-- (v0.18) plays one 3D effect for real: you (or a second dummy, with no life going) and a
-	-- training dummy in the gym. The stage covers everything under the cinema layer, this menu
-	-- too, and gives it back when it closes.
+	-- the talents' rarities, as this pack names them
+	local function tiers()
+		local out = {}
+		for _, t in (catalog and catalog.tiers) or (ctx.info and ctx.info.talentTiers) or {} do
+			if t.id then
+				table.insert(out, { id = t.id, name = t.name or t.id, color = tierColor(t) })
+			end
+		end
+		return if #out > 0 then out else FALLBACK_TIERS
+	end
+
+	-- (v0.18) plays one 3D effect for real: you (or a dummy, with no life going) and a training
+	-- dummy in the gym. The stage covers everything under the cinema layer, this menu too, and
+	-- gives it back when it closes. (The packs that fight in turns.)
 	local previewing = false
 	local function preview3D(label: string, play)
 		local stageLayer = ctx.cinemaLayer
@@ -255,32 +286,6 @@ function AdminMenu.open(ctx, layer: Instance)
 			previewing = false
 			return
 		end
-		-- dark fades above and below, as around a fight's panels: the set ends there (a tall
-		-- phone screen sees past its walls and floor, so it gets more of them)
-		local abs = holder.AbsoluteSize
-		local tall = abs.Y > abs.X
-		new("Frame", {
-			Name = "ScrimBottom",
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.fromScale(0, 1),
-			Size = UDim2.fromScale(1, if tall then 0.5 else 0.42),
-			ZIndex = 2,
-			Parent = holder,
-		}, {
-			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.15), NumberSequenceKeypoint.new(1, 0) }) }),
-		})
-		new("Frame", {
-			Name = "ScrimTop",
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, if tall then 0.32 else 0.16),
-			ZIndex = 2,
-			Parent = holder,
-		}, {
-			new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.6, 0.15), NumberSequenceKeypoint.new(1, 1) }) }),
-		})
 		Kit.caps({
 			Text = "Preview: " .. label,
 			FontFace = F.display,
@@ -346,17 +351,30 @@ function AdminMenu.open(ctx, layer: Instance)
 			Kit.text({ Text = problem or "Loading...", FontFace = F.serifItalic, TextSize = 14, TextColor3 = C.sub, ZIndex = 2, Parent = content })
 			return
 		end
-		local cat = state.catalog
+		local cat = state.catalog or {}
 		local order = 0
 		local function nextOrder()
 			order += 1
 			return order
 		end
+		local function heading(text: string, icon: string?)
+			sectionTitle(content, text, nextOrder(), icon)
+		end
+		local function help(text: string)
+			note(content, text, nextOrder())
+		end
+		local function bigButton(name: string, text: string, style: string, onClick)
+			Kit.button({ name = name, text = text, style = style, size = UDim2.new(1, 0, 0, 34), order = nextOrder(), textSize = 13, zIndex = 2, onClick = onClick }).Parent = content
+		end
+		local function nothingHere(text: string)
+			Kit.text({ Text = text, FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		end
 
 		-- the tabs: a grid of icon buttons, the open one lit
 		local wide = content.AbsoluteSize.X >= 560
+		local perRow = if #TABS > 8 then 5 elseif wide then 8 else 4
 		local tabs = new("Frame", { Name = "Tabs", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
-			new("UIGridLayout", { CellSize = UDim2.new(if wide then 0.125 else 0.25, -6, 0, 58), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
+			new("UIGridLayout", { CellSize = UDim2.new(1 / perRow, -6, 0, 58), CellPadding = UDim2.fromOffset(6, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 		})
 		for i, name in TABS do
 			local on = name == tab
@@ -375,8 +393,9 @@ function AdminMenu.open(ctx, layer: Instance)
 			Kit.caps({ Text = name, FontFace = F.displayMed, TextSize = 12, TextColor3 = if on then C.ink else C.text, TextXAlignment = Enum.TextXAlignment.Center, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -5), Size = UDim2.new(1, -4, 0, 16), ZIndex = 3, Parent = b })
 		end
 
-		-- ── Server ──
-		if tab == "Server" then
+		-- ── Server (World): world events, today's event, an announcement ──
+		if tab == "Server" or tab == "World" then
+			-- (the owner's control room: the live city's Gates, events and bosses, by rank)
             if Theme.isHunter() then
                 sectionTitle(content,string.format("Live city   /   %d gates   •   %d events",state.gateCount or 0,state.liveCount or 0),nextOrder())
                 local function groupRow(name,items,columns,selected,cb)
@@ -410,31 +429,73 @@ function AdminMenu.open(ctx, layer: Instance)
                     end)
                 end
             end
-			sectionTitle(content, "World event" .. (if state.worldActive then "  ·  running: " .. state.worldActive else ""), nextOrder())
-			pickList(content, nextOrder(), cat.worldEvents, "Search world events", function(item)
-				call({ op = "world", id = item.id })
-			end)
-			if state.worldActive then
-				Kit.button({ name = "EndWorld", text = "End the world event", style = "danger", size = UDim2.new(1, 0, 0, 34), order = nextOrder(), textSize = 13, zIndex = 2, onClick = function()
-					call({ op = "world", id = state.worldActive, on = false })
-				end }).Parent = content
+			heading("World event" .. (if state.worldActive then "  ·  now: " .. tostring(state.worldName or state.worldActive) else ""), "act.tv")
+			if hunter then
+				help("Every player sees it. One with a city side starts that in the walked city too.")
 			end
-			sectionTitle(content, "Today's event" .. (if state.daily then "  ·  now: " .. state.daily else ""), nextOrder())
-			pickList(content, nextOrder(), cat.daily, "Search daily events", function(item)
-				call({ op = "daily", id = item.id })
-			end)
-			sectionTitle(content, "Announcement (filtered like chat)", nextOrder())
+			local items = {}
+			for _, we in cat.worldEvents or {} do
+				table.insert(items, { id = we.id, name = we.name .. (if we.live then " (city)" else "") })
+			end
+			pickList(content, nextOrder(), items, "Search world events", function(item)
+				call({ op = "world", id = item.id })
+			end, nil, state.worldActive, "World_")
+			if state.worldActive then
+				bigButton("EndWorld", "End the world event", "danger", function()
+					call({ op = "world", id = state.worldActive, on = false })
+				end)
+			end
+			if hunter then
+				heading("The walked city's events", "act.gate")
+				if not state.liveCity then
+					help("The live city isn't running on this server.")
+				else
+					help("Now, for everyone walking the city. Pick a rank, or let the city choose.")
+					local rankRow = row(content, nextOrder())
+					chip(rankRow, "LiveRank_any", "Any rank", if hs.liveRank == 0 then "primary" else "secondary", 0, function()
+						hs.liveRank = 0
+						fill()
+					end)
+					for r, L in RANKS do
+						chip(rankRow, "LiveRank_" .. L, L .. "-rank", if hs.liveRank == r then "primary" else "secondary", r, function()
+							hs.liveRank = r
+							fill()
+						end)
+					end
+					local evRow = row(content, nextOrder())
+					for i, k in cat.live or {} do
+						chip(evRow, "Live_" .. k.id, k.name, if k.id == "worldBoss" or k.id == "break" then "primary" else "secondary", i, function()
+							call({ op = "liveEvent", kind = k.id, rank = if hs.liveRank > 0 then hs.liveRank else nil })
+						end)
+					end
+					if #(state.liveEvents or {}) > 0 then
+						local now = {}
+						for _, ev in state.liveEvents do
+							table.insert(now, tostring(ev.title or ev.kind))
+						end
+						help("Running now: " .. table.concat(now, ", ") .. ".")
+					end
+				end
+			end
+			if #(cat.daily or {}) > 0 then
+				heading("Today's event" .. (if state.daily then "  ·  now: " .. state.daily else ""))
+				pickList(content, nextOrder(), cat.daily, "Search daily events", function(item)
+					call({ op = "daily", id = item.id })
+				end, nil, state.daily, "Daily_")
+			end
+			heading("Announcement", "misc.bell")
+			help("Filtered like chat.")
 			local msg = textBox(content, nextOrder(), "Type an announcement for everyone")
-			Kit.button({ name = "Announce", text = "Announce", style = "primary", size = UDim2.new(1, 0, 0, 34), order = nextOrder(), textSize = 13, zIndex = 2, onClick = function()
+			bigButton("Announce", "Announce", "primary", function()
 				call({ op = "announce", text = msg.Text })
-			end }).Parent = content
+			end)
 			return
 		end
 
 		-- ── Codes ──
 		if tab == "Codes" then
 			-- (the pack's own words for its two currencies: the server reads them as the store's keys)
-			local premium = (ctx.info and ctx.info.lunacy) or "Lunacy"
+			local premium = (ctx.info and ctx.info.meta and ctx.info.meta.premiumName) or "Lunacy" -- (info.lunacy is their balance, a number)
 			local glow = (ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Light"
 			local pKey = string.lower((string.gsub(premium, "%s", "")))
 			local gKey = string.lower((string.gsub(glow, "%s", "")))
@@ -448,9 +509,10 @@ function AdminMenu.open(ctx, layer: Instance)
 				end
 				return g
 			end
-			sectionTitle(content, "Live codes (players type them in the store)", nextOrder())
+			heading("Live codes")
+			help("Players type them in the store.")
 			if #(state.codes or {}) == 0 then
-				Kit.text({ Text = "No codes yet.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+				nothingHere("No codes yet.")
 			end
 			for _, c in state.codes or {} do
 				local line = row(content, nextOrder())
@@ -465,7 +527,7 @@ function AdminMenu.open(ctx, layer: Instance)
 					end)
 				end
 			end
-			sectionTitle(content, "Make a code", nextOrder())
+			heading("Make a code")
 			local codeBox = textBox(content, nextOrder(), "The code (3-24 letters/numbers), e.g. SUMMER")
 			local grantsBox = textBox(content, nextOrder(), "What it gives: " .. pKey .. ":100, " .. gKey .. ":5, rolls:3, boost:heal")
 			local noteBox = textBox(content, nextOrder(), "Message when it's redeemed (optional)")
@@ -482,24 +544,12 @@ function AdminMenu.open(ctx, layer: Instance)
 			return
 		end
 
-		-- ── Effects (on your own screen) ──
-		if tab == "Effects" then
-			-- (v0.18) the real 3D effects, on the stage: you and a training dummy for a few seconds
-			sectionTitle(content, "Preview the 3D fight effects", nextOrder())
-			Kit.text({
-				Text = if World3D.available(ctx)
-					then "Each one plays on the 3D stage for a few seconds, then the menu comes back."
-					else "The 3D stage is off (Settings, 3D fight effects), so these can't play.",
-				FontFace = F.ui,
-				TextSize = 12,
-				TextColor3 = C.sub,
-				TextWrapped = true,
-				AutomaticSize = Enum.AutomaticSize.Y,
-				Size = UDim2.new(1, 0, 0, 0),
-				LayoutOrder = nextOrder(),
-				ZIndex = 2,
-				Parent = content,
-			})
+		-- ── (the other packs) Effects: the fight's effects on your own screen ──
+		if tab == "Effects" and not hunter then
+			heading("Preview the 3D fight effects")
+			help(if World3D.available(ctx)
+				then "Each one plays on the 3D stage for a few seconds, then the menu comes back."
+				else "The 3D stage is off (Settings, 3D fight effects), so these can't play.")
 			local fx3 = row(content, nextOrder())
 			local function hit(opts)
 				return function(ar)
@@ -512,12 +562,6 @@ function AdminMenu.open(ctx, layer: Instance)
 				{ "Critical", hit({ crit = true }) },
 				{ "Burn", hit({ status = "burn" }) },
 				{ "Bleed", hit({ status = "bleed" }) },
-				{ "Tremor", hit({ status = "tremor" }) },
-				{ "Rupture", hit({ status = "rupture" }) },
-				{ "Sinking", hit({ status = "sinking" }) },
-				{ "Poise", hit({ status = "poise" }) },
-				{ "Charge", hit({ status = "charge" }) },
-				{ "Clash", function(ar) ar:clash("me", "dummy") end },
 				{ "Lightning", function(ar)
 					local a, b = ar:actor("me"), ar:actor("dummy")
 					if a and b then
@@ -533,14 +577,11 @@ function AdminMenu.open(ctx, layer: Instance)
 				{ "Big shake", function(ar) ar.w:shake("huge") end },
 			}
 			for i, e in list3 do
-				if Theme.isHunter() and CITY_ONLY_FX[e[1]] then
-					continue
-				end
 				chip(fx3, "Fx3_" .. i, e[1], "secondary", i, function()
 					preview3D(e[1], e[2])
 				end)
 			end
-			sectionTitle(content, "Preview the battle effects", nextOrder())
+			heading("Preview the battle effects")
 			local fx = row(content, nextOrder())
 			local at = Vector2.new(0.5, 0.45)
 			local screen = layer
@@ -549,28 +590,24 @@ function AdminMenu.open(ctx, layer: Instance)
 				{ "Heavy hit", function() Vfx.impact(screen, at, { heavy = true, shake = true }) end },
 				{ "Burn", function() Vfx.impact(screen, at, { status = "burn" }) end },
 				{ "Bleed", function() Vfx.impact(screen, at, { status = "bleed" }) end },
-				{ "Tremor", function() Vfx.impact(screen, at, { status = "tremor" }) end },
-				{ "Rupture", function() Vfx.impact(screen, at, { status = "rupture" }) end },
-				{ "Sinking", function() Vfx.impact(screen, at, { status = "sinking" }) end },
-				{ "Poise", function() Vfx.impact(screen, at, { status = "poise" }) end },
-				{ "Charge", function() Vfx.impact(screen, at, { status = "charge" }) end },
 				{ "Heal", function() Vfx.heal(screen, at) end },
 				{ "Guard", function() Vfx.guard(screen, at) end },
 				{ "Damage number", function() Vfx.number(screen, at, "128", C.accentHi, true) end },
-				{ "Banner", function() Vfx.banner(screen, "Phase 2", if Theme.isHunter() then "The boss gets serious." else "The lantern opens its shutter.", C.crimsonHi) end },
+				{ "Banner", function() Vfx.banner(screen, "Phase 2", "The boss gets serious.", C.crimsonHi) end },
 				{ "Confetti", function() Vfx.confetti(screen) end },
 			}
 			for i, e in list do
-				if Theme.isHunter() and CITY_ONLY_FX[e[1]] then
-					continue
-				end
 				chip(fx, "Fx_" .. i, e[1], "secondary", i, e[2])
 			end
 			return
 		end
 
+		if not PLAYER_TABS[tab] then
+			return
+		end
+
 		-- the rest are about one player
-		sectionTitle(content, "Player", nextOrder())
+		heading("Player", "tab.you")
 		local pick = row(content, nextOrder())
 		local selected = nil
 		for i, p in state.players do
@@ -589,6 +626,11 @@ function AdminMenu.open(ctx, layer: Instance)
 			return
 		end
 		local life = selected.life
+		local tierList = tiers()
+		local tierOf = {}
+		for _, t in tierList do
+			tierOf[t.id] = t
+		end
 		-- (v0.18) who they are, as a card: the name big, the rest as badges
 		local head = new("Frame", { Name = "PlayerCard", BackgroundColor3 = C.panel, BackgroundTransparency = 0.05, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
 			Kit.corner(6), Kit.stroke(C.accent, 1, 0.55), Kit.padding(10, 12, 10, 12), Kit.list(6),
@@ -618,13 +660,36 @@ function AdminMenu.open(ctx, layer: Instance)
 				badge(badges, text, color, n)
 			end
 			add("Age " .. tostring(life.age) .. (if life.alive then "" else "  ·  dead"), if life.alive then C.text else C.crimsonHi)
-			add(string.upper(tostring(life.form or "human")), C.sub)
+			add(tostring(life.formName or life.form or "Unawakened"), C.sub)
+			if hunter then
+				if life.class then
+					local cname = life.class
+					for _, c in cat.classes or {} do
+						if c.id == life.class then
+							cname = c.name
+						end
+					end
+					add(cname, C.accentHi)
+				end
+				if life.level then
+					add("Level " .. tostring(life.level), C.accentHi)
+				end
+				if life.leveler then
+					add("The Leveler", C.crimsonHi)
+				end
+				if life.guild then
+					add(life.guild, C.sub)
+				end
+				add(if life.walking then "In the city" else "Not in the city", C.sub)
+			end
 			if talentDef then
-				local tier = TIER_OF[talentDef.tier or ""]
+				local tier = tierOf[talentDef.tier or ""]
 				add("Talent: " .. talentDef.name, if tier then tier.color else C.accentHi)
 			end
-			add(Format.number(life.money) .. " money", C.accentHi)
-			add("Lifespan ~" .. tostring(life.lifespan or "?"), C.sub)
+			add(Format.money(life.money, ctx.info), C.accentHi)
+			if life.lifespan then
+				add("Lifespan ~" .. tostring(life.lifespan), C.sub)
+			end
 			add(tostring(#(life.traits or {})) .. " traits", C.sub)
 			if life.style then
 				add(string.upper(tostring(life.style)) .. "  ·  mastery " .. tostring(life.mastery or 0), C.sub)
@@ -633,11 +698,12 @@ function AdminMenu.open(ctx, layer: Instance)
 				add("Deciding", C.crimsonHi)
 			end
 		end
+		local living = life ~= nil and life.alive
 
 		-- ── (v0.18) Talents: set a talent, add extras, give and take away traits ──
 		if tab == "Talents" then
-			if not (life and life.alive) then
-				Kit.text({ Text = "They aren't living a life right now.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+			if not living then
+				nothingHere("They aren't living a life right now.")
 				return
 			end
 			local wideCards = content.AbsoluteSize.X >= 560
@@ -653,7 +719,8 @@ function AdminMenu.open(ctx, layer: Instance)
 				byId[t.id] = t
 			end
 			-- what they have now (tap one to take it away)
-			sectionTitle(content, "What they have now  ·  tap to take away", nextOrder(), "tab.you")
+			heading("What they have now", "tab.you")
+			help("Tap one to take it away.")
 			local mine = new("Frame", { Name = "Owned", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
 				new("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Wraps = true, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }),
 			})
@@ -661,8 +728,8 @@ function AdminMenu.open(ctx, layer: Instance)
 			for _, id in life.traits or {} do
 				n += 1
 				local def = byId[id]
-				local tier = def and def.tier and TIER_OF[def.tier]
-				local b = chip(mine, "Owned_" .. id, (if id == life.talent then "TALENT  ·  " else "") .. ((def and def.name) or id) .. "   x", "secondary", n, function()
+				local tier = def and def.tier and tierOf[def.tier]
+				local b = chip(mine, "Owned_" .. id, (if id == life.talent then "Talent: " else "") .. ((def and def.name) or id), "secondary", n, function()
 					onTarget({ op = "trait", id = id, on = false })
 				end)
 				if tier then
@@ -673,37 +740,20 @@ function AdminMenu.open(ctx, layer: Instance)
 				Kit.caps({ Text = "Nothing yet", FontFace = F.displayMed, TextSize = 12, TextColor3 = C.faint, Size = UDim2.new(1, 0, 0, 20), ZIndex = 2, Parent = mine })
 			end
 
-			-- talents: rarity, sin, search
-			sectionTitle(content, "Talents  ·  " .. tostring(#(cat.talents or {})), nextOrder(), "misc.star")
-			local tiers = row(content, nextOrder())
-			chip(tiers, "Tier_all", "Every rarity", if tf.tier == "all" then "primary" else "secondary", 0, function()
+			-- talents: rarity, search
+			heading("Talents  ·  " .. tostring(#(cat.talents or {})), "misc.star")
+			local tierRow = row(content, nextOrder())
+			chip(tierRow, "Tier_all", "Every rarity", if tf.tier == "all" then "primary" else "secondary", 0, function()
 				tf.tier, tf.show = "all", 24
 				fill()
 			end)
-			for i, t in TIERS do
-				local b = chip(tiers, "Tier_" .. t.id, t.name, if tf.tier == t.id then "primary" else "secondary", i, function()
+			for i, t in tierList do
+				local b = chip(tierRow, "Tier_" .. t.id, t.name, if tf.tier == t.id then "primary" else "secondary", i, function()
 					tf.tier, tf.show = t.id, 24
 					fill()
 				end)
 				if tf.tier ~= t.id then
 					(b :: any).TextColor3 = t.color
-				end
-			end
-			local sins = row(content, nextOrder())
-			for i, s in SINS do
-				local on = tf.sin == s
-				local b = Kit.button({ name = "Sin_" .. s, text = "", style = if on then "primary" else "secondary", size = UDim2.fromOffset(40, 34), order = i, zIndex = 2, onClick = function()
-					tf.sin = if tf.sin == s then nil else s
-					tf.show = 24
-					fill()
-				end })
-				b.Parent = sins
-				local ok, e = pcall(Emblem.make, "sin." .. s, 22)
-				if ok and e then
-					e.AnchorPoint = Vector2.new(0.5, 0.5)
-					e.Position = UDim2.fromScale(0.5, 0.5)
-					e.ZIndex = 3
-					e.Parent = b
 				end
 			end
 			local search = textBox(content, nextOrder(), "Search talents by name or what they do")
@@ -719,13 +769,12 @@ function AdminMenu.open(ctx, layer: Instance)
 				local shown, matching = 0, 0
 				for _, t in cat.talents or {} do
 					local okTier = tf.tier == "all" or t.tier == tf.tier
-					local okSin = tf.sin == nil or t.affinity == tf.sin
 					local okQ = q == "" or string.find(string.lower(t.name or ""), q, 1, true) ~= nil or string.find(string.lower(t.desc or ""), q, 1, true) ~= nil
-					if okTier and okSin and okQ then
+					if okTier and okQ then
 						matching += 1
 						if shown < tf.show then
 							shown += 1
-							talentCard(grid, t, shown, t.id == life.talent, owned[t.id] == true, function()
+							talentCard(grid, t, tierOf[t.tier or ""] or tierList[1], shown, t.id == life.talent, owned[t.id] == true, function()
 								onTarget({ op = "talent", id = t.id })
 							end, function()
 								onTarget({ op = "trait", id = t.id, on = if owned[t.id] then false else nil })
@@ -750,7 +799,7 @@ function AdminMenu.open(ctx, layer: Instance)
 			talents()
 
 			-- traits
-			sectionTitle(content, "Traits  ·  " .. tostring(#(cat.traits or {})), nextOrder(), "thread.life")
+			heading("Traits  ·  " .. tostring(#(cat.traits or {})), "thread.life")
 			local traitFilters = row(content, nextOrder())
 			chip(traitFilters, "EarnedOnly", if tf.earnedOnly then "Showing: earned by itself" else "Showing: every trait", if tf.earnedOnly then "primary" else "secondary", 1, function()
 				tf.earnedOnly = not tf.earnedOnly
@@ -799,12 +848,30 @@ function AdminMenu.open(ctx, layer: Instance)
 			return
 		end
 
+		-- any stat (past the limit: the limit rises to meet it)
+		local function statLines()
+			for _, key in statKeys(ctx) do
+				local line = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+				local current = if key == "sanity" then life.sanity elseif key == "money" then life.money elseif key == "age" then life.age elseif key == "renown" then life.renown else life.stats[key]
+				local cap = life.caps and life.caps[key]
+				local def = ctx.info and ctx.info.stats and ctx.info.stats.defs and ctx.info.stats.defs[key]
+				local label = if def and type(def.name) == "string" then def.name elseif key == "sanity" and hunter then "MP" else key
+				Kit.caps({ Text = label .. "  (" .. tostring(current) .. (if cap then " / " .. tostring(cap) else "") .. ")", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, Size = UDim2.new(0.5, 0, 1, 0), ZIndex = 2, Parent = line })
+				local box = textBox(line, 0, "value", UDim.new(0.3, 0))
+				box.Position = UDim2.fromScale(0.5, 0)
+				Kit.button({ name = "Set_" .. key, text = "Set", style = "secondary", size = UDim2.new(0.2, -4, 1, 0), position = UDim2.new(0.8, 4, 0, 0), textSize = 13, zIndex = 2, onClick = function()
+					onTarget({ op = "stat", stat = key, value = tonumber(box.Text) })
+				end }).Parent = line
+			end
+		end
+
+		-- ── (the other packs) Player ──
 		if tab == "Player" then
 			local gifts = row(content, nextOrder())
 			for i, g in {
 				{ "+5 rolls", { op = "rolls", amount = 5 } },
 				{ "+10 " .. ((ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Glow"), { op = "glow", amount = 10 } },
-				{ "+200 " .. ((ctx.info and ctx.info.lunacy) or "Lunacy"), { op = "lunacy", amount = 200 } },
+				{ "+200 " .. ((ctx.info and ctx.info.meta and ctx.info.meta.premiumName) or "Lunacy"), { op = "lunacy", amount = 200 } },
 				{ "+5,000 money", { op = "stat", stat = "money", value = ((life and life.money) or 0) + 5000 } },
 				{ "Unlock everything", { op = "unlockAll" } },
 				{ "Heal", { op = "heal" } },
@@ -814,91 +881,58 @@ function AdminMenu.open(ctx, layer: Instance)
 					onTarget(table.clone(g[2]))
 				end)
 			end
-			if not (life and life.alive) then
+			if not living then
 				return
 			end
-			sectionTitle(content, "Set a stat (past the limit: the limit rises to meet it)", nextOrder())
-			for _, key in statKeys(ctx) do
-				local line = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
-				local current = if key == "sanity" then life.sanity elseif key == "money" then life.money elseif key == "age" then life.age elseif key == "renown" then life.renown else life.stats[key]
-				local cap = life.caps and life.caps[key]
-				local def = ctx.info and ctx.info.stats and ctx.info.stats.defs and ctx.info.stats.defs[key]
-				local label = if def and type(def.name) == "string" then def.name else key
-				Kit.caps({ Text = label .. "  (" .. tostring(current) .. (if cap then " / " .. tostring(cap) else "") .. ")", FontFace = F.displayMed, TextSize = 13, TextColor3 = C.sub, Size = UDim2.new(0.4, 0, 1, 0), ZIndex = 2, Parent = line })
-				local box = textBox(line, 0, "value", UDim.new(0.24, 0))
-				box.Position = UDim2.fromScale(0.4, 0)
-				Kit.button({ name = "Set_" .. key, text = "Set", style = "secondary", size = UDim2.new(0.16, -4, 1, 0), position = UDim2.new(0.64, 4, 0, 0), textSize = 13, zIndex = 2, onClick = function()
-					onTarget({ op = "stat", stat = key, value = tonumber(box.Text) })
-				end }).Parent = line
-				if life.stats[key] ~= nil then
-					Kit.button({ name = "Set400_" .. key, text = "400", style = "ghost", size = UDim2.new(0.2, -4, 1, 0), position = UDim2.new(0.8, 4, 0, 0), textSize = 12, zIndex = 2, onClick = function()
-						onTarget({ op = "stat", stat = key, value = 400 })
-					end }).Parent = line
-				end
-			end
-			sectionTitle(content, "Make an event happen", nextOrder())
+			heading("Set a stat")
+			help("Past the limit, the limit rises to meet it.")
+			statLines()
+			heading("Make an event happen")
 			pickList(content, nextOrder(), cat.events, "Search events by name or id", function(item)
 				onTarget({ op = "event", id = item.id })
-			end, 20)
-			-- (talents and traits have their own tab now: Talents)
-			sectionTitle(content, "Fighting style and mastery", nextOrder())
-			local masteryBox = textBox(content, nextOrder(), "Mastery (0-5), then pick a style")
-			pickList(content, nextOrder(), cat.styles, "Search styles", function(item)
-				onTarget({ op = "style", id = item.id, mastery = tonumber(masteryBox.Text) })
-			end)
-			if cat.forms and #cat.forms > 0 then
-				sectionTitle(content, if Theme.isHunter() then "Hunter rank" else "What they are (human, E.G.O, Bloodfiend...)", nextOrder())
+			end, 20, nil, "Event_")
+			if #(cat.styles or {}) > 0 then
+				heading("Fighting style and mastery")
+				local masteryBox = textBox(content, nextOrder(), "Mastery, then pick a style")
+				pickList(content, nextOrder(), cat.styles, "Search styles", function(item)
+					onTarget({ op = "style", id = item.id, mastery = tonumber(masteryBox.Text) })
+				end)
+			end
+			if #(cat.forms or {}) > 0 then
+				heading("What they are")
 				pickList(content, nextOrder(), cat.forms, "Search forms", function(item)
 					onTarget({ op = "form", id = item.id })
 				end, nil, life.form)
 			end
-			sectionTitle(content, "Give gear (augment arms too: search \"arm\")", nextOrder())
+			heading("Give gear")
 			pickList(content, nextOrder(), cat.gear, "Search gear", function(item)
 				onTarget({ op = "gear", id = item.id })
-			end)
-			-- (BitLeveling) weapons by grade, and good chests, to test loot and gear quickly
-			if Theme.isHunter() then
-				local GRADE_WORDS = { "E", "D", "C", "B", "A", "S" }
-				sectionTitle(content, "Give a weapon by grade (their class, three stars)", nextOrder(), "act.shield")
-				local wRow = row(content, nextOrder())
-				for g, word in GRADE_WORDS do
-					chip(wRow, "Weapon_" .. word, word .. "-rank", "secondary", g, function()
-						onTarget({ op = "weapon", grade = g, stars = 3 })
-					end)
-				end
-				local sRow = row(content, nextOrder())
-				for g, word in GRADE_WORDS do
-					chip(sRow, "Shiny_" .. word, "Shiny " .. word, "secondary", g, function()
-						onTarget({ op = "weapon", grade = g, stars = 3, shiny = true })
-					end)
-				end
-				sectionTitle(content, "Open a good chest for them (money, a weapon, Forge spoils)", nextOrder(), "misc.star")
-				local cRow = row(content, nextOrder())
-				for g, word in GRADE_WORDS do
-					chip(cRow, "Chest_" .. word, word .. " chest", "primary", g, function()
-						onTarget({ op = "chest", grade = g })
-					end)
-				end
-			end
-			sectionTitle(content, "Conditions (tap to add; cure below)", nextOrder())
+			end, nil, nil, "Gear_")
+			heading("Conditions")
+			help("Tap to add one. Cure them all below.")
 			pickList(content, nextOrder(), cat.conditions, "Search conditions", function(item)
 				onTarget({ op = "condition", id = item.id })
 			end)
-			Kit.button({ name = "CureAll", text = "Cure everything", style = "secondary", size = UDim2.new(1, 0, 0, 30), order = nextOrder(), textSize = 12, zIndex = 2, onClick = function()
+			bigButton("CureAll", "Cure everything", "secondary", function()
 				onTarget({ op = "condition", id = "any", on = false })
-			end }).Parent = content
-			sectionTitle(content, "Career (rank in the box)", nextOrder())
-			local rankBox = textBox(content, nextOrder(), "Rank (0 = first), then pick a career")
-			pickList(content, nextOrder(), cat.careers, "Search careers", function(item)
-				onTarget({ op = "career", id = item.id, rank = tonumber(rankBox.Text) })
 			end)
-			sectionTitle(content, "Standing with a faction (-100 to 100)", nextOrder())
-			local repBox = textBox(content, nextOrder(), "Value, then pick a faction")
-			pickList(content, nextOrder(), cat.factions, "Search factions", function(item)
-				onTarget({ op = "rep", id = item.id, value = tonumber(repBox.Text) })
-			end)
-			sectionTitle(content, "Flags", nextOrder())
-			local flagBox = textBox(content, nextOrder(), if Theme.isHunter() then "A flag id, e.g. class_fighter" else "A flag id, e.g. color_fixer")
+			if #(cat.careers or {}) > 0 then
+				heading("Career (rank in the box)")
+				local rankBox = textBox(content, nextOrder(), "Rank (0 = first), then pick a career")
+				pickList(content, nextOrder(), cat.careers, "Search careers", function(item)
+					onTarget({ op = "career", id = item.id, rank = tonumber(rankBox.Text) })
+				end)
+			end
+			if #(cat.factions or {}) > 0 then
+				heading("Faction standing")
+				help("From -100 to 100.")
+				local repBox = textBox(content, nextOrder(), "Value, then pick a faction")
+				pickList(content, nextOrder(), cat.factions, "Search factions", function(item)
+					onTarget({ op = "rep", id = item.id, value = tonumber(repBox.Text) })
+				end)
+			end
+			heading("Flags")
+			local flagBox = textBox(content, nextOrder(), "A flag id")
 			local flagRow = row(content, nextOrder())
 			chip(flagRow, "FlagOn", "Set", "secondary", 1, function()
 				onTarget({ op = "flag", id = flagBox.Text })
@@ -909,8 +943,8 @@ function AdminMenu.open(ctx, layer: Instance)
 			return
 		end
 
-		if not (life and life.alive) then
-			Kit.text({ Text = "They aren't living a life right now.", FontFace = F.serifItalic, TextSize = 13, TextColor3 = C.faint, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		if not living then
+			nothingHere("They aren't living a life right now.")
 			return
 		end
 
@@ -922,7 +956,7 @@ function AdminMenu.open(ctx, layer: Instance)
 			for _, catId in cat.lookOrder or {} do
 				local def = cat.looks[catId]
 				if def then
-					sectionTitle(content, def.name .. "  ·  now: " .. tostring(life.look and life.look[catId] or "default"), nextOrder())
+					heading(def.name .. "  ·  now: " .. tostring(life.look and life.look[catId] or "default"))
 					pickList(content, nextOrder(), def.options, "Search " .. string.lower(def.name), function(item)
 						onTarget({ op = "look", category = catId, id = item.id })
 					end, if catId == "body" then 4 else 18, life.look and life.look[catId])
@@ -931,11 +965,12 @@ function AdminMenu.open(ctx, layer: Instance)
 			return
 		end
 
-		-- ── Power ──
+		-- ── (the other packs) Power ──
 		if tab == "Power" then
-			sectionTitle(content, "Every stat at once (the limits rise to meet it)", nextOrder())
+			heading("Every stat at once")
+			help("The limits rise to meet it.")
 			local maxRow = row(content, nextOrder())
-			for i, v in { 100, 200, 300, 400 } do
+			for i, v in { 100, 200, 300 } do
 				chip(maxRow, "MaxAll_" .. v, "All " .. v, if v >= 300 then "primary" else "secondary", i, function()
 					onTarget({ op = "maxStats", value = v })
 				end)
@@ -943,61 +978,402 @@ function AdminMenu.open(ctx, layer: Instance)
 			chip(maxRow, "MaxAll_cap", "All to their limit", "ghost", 5, function()
 				onTarget({ op = "maxStats" })
 			end)
-			sectionTitle(content, "Break a limit (a stat, or empty for all)", nextOrder())
-			local limStat = textBox(content, nextOrder(), "Stat (strength, speed...) or empty for every stat")
+			heading("Break a limit")
+			help("Type a stat, or leave it empty for all.")
+			local limStat = textBox(content, nextOrder(), "A stat, or empty for every stat")
 			local limRow = row(content, nextOrder())
 			for i, v in { 25, 50, 100, 200 } do
 				chip(limRow, "Limit_" .. v, "+" .. v, "secondary", i, function()
 					onTarget({ op = "limitBreak", stat = limStat.Text, amount = v })
 				end)
 			end
-			sectionTitle(content, "Lifespan (now about " .. tostring(life.lifespan or "?") .. ")", nextOrder())
-			local lifeRow = row(content, nextOrder())
-			for i, v in { 10, 50, 100, 300 } do
-				chip(lifeRow, "Lifespan_" .. v, "+" .. v .. " years", "secondary", i, function()
-					onTarget({ op = "lifespan", amount = v })
-				end)
-			end
-			sectionTitle(content, "Titles and blood", nextOrder())
-			local titleRow = row(content, nextOrder())
-			chip(titleRow, "MakeColor", "Make them a Color", "primary", 1, function()
-				onTarget({ op = "color" })
-			end)
-			if life.form == "bloodfiend" then
-				for i, v in { 25, 80, 120, 260 } do
-					chip(titleRow, "Blood_" .. v, "Blood " .. v .. " years old", "secondary", i + 1, function()
-						onTarget({ op = "bloodYears", value = v })
+			if life.lifespan then
+				heading("Lifespan (now about " .. tostring(life.lifespan) .. ")")
+				local lifeRow = row(content, nextOrder())
+				for i, v in { 10, 50, 100 } do
+					chip(lifeRow, "Lifespan_" .. v, "+" .. v .. " years", "secondary", i, function()
+						onTarget({ op = "lifespan", amount = v })
 					end)
 				end
 			end
-			sectionTitle(content, "Teach a technique (arm techniques give the arm)", nextOrder())
-			pickList(content, nextOrder(), cat.techniques, "Search techniques", function(item)
-				onTarget({ op = "technique", id = item.id })
-			end, 40)
-			sectionTitle(content, "Start training with" .. (if life.trainer then "  ·  now: " .. life.trainer else ""), nextOrder())
-			pickList(content, nextOrder(), cat.trainers, "Search trainers", function(item)
-				onTarget({ op = "trainer", id = item.id })
-			end, 30, life.trainer)
 			return
 		end
 
-		-- ── Fights ──
+		-- ── (the other packs) Fights: a boss battle in turns ──
 		if tab == "Fights" then
-			sectionTitle(content, "Start a boss battle in turns (on their screen)", nextOrder())
+			heading("Boss battle in turns")
+			help("It starts on their screen.")
 			pickList(content, nextOrder(), cat.bosses, "Search bosses", function(item)
 				onTarget({ op = "battle", id = item.id })
 			end, 40)
-			sectionTitle(content, "The extreme events", nextOrder())
-			local exRow = row(content, nextOrder())
-			local n = 0
-			for _, e in cat.events do
-				if string.sub(e.id, 1, 5) == "ex17_" then
-					n += 1
-					chip(exRow, "Extreme_" .. e.id, e.name, "danger", n, function()
-						onTarget({ op = "event", id = e.id })
+			return
+		end
+
+		-- ════ BitLeveling ════
+
+		-- ── Gates: open one in the city, or walk into one now ──
+		if tab == "Gates" then
+			heading("Rank and kind", "act.gate")
+			local rankRow = row(content, nextOrder())
+			for r, L in RANKS do
+				chip(rankRow, "GateRank_" .. L, L .. "-rank", if hs.gateRank == r then "primary" else "secondary", r, function()
+					hs.gateRank = r
+					fill()
+				end)
+			end
+			local kindRow = row(content, nextOrder())
+			for i, k in { { "gate", "Gate" }, { "red", "Red Gate" }, { "double", "Double Dungeon" }, { "break", "Breaks open" } } do
+				chip(kindRow, "GateKind_" .. k[1], k[2], if hs.gateKind == k[1] then "primary" else "secondary", i, function()
+					hs.gateKind = k[1]
+					fill()
+				end)
+			end
+			heading("The kind of place inside" .. (if hs.dungeon then "  ·  " .. hs.dungeon else "  ·  any"))
+			chip(row(content, nextOrder()), "GateType_any", "Any kind of place", if hs.dungeon == nil then "primary" else "secondary", 1, function()
+				hs.dungeon = nil
+				fill()
+			end)
+			pickList(content, nextOrder(), cat.dungeons, "Search kinds of place (cave, crypt, forest...)", function(item)
+				hs.dungeon = item.id
+				fill()
+			end, 12, hs.dungeon, "GateType_")
+			heading("Open it in the walked city")
+			if not state.liveCity then
+				help("The live city isn't running on this server.")
+			else
+				local whereRow = row(content, nextOrder())
+				chip(whereRow, "GateWhere_near", "Near them", if hs.where == "near" then "primary" else "secondary", 0, function()
+					hs.where = "near"
+					fill()
+				end)
+				for i, d in cat.districts or {} do
+					chip(whereRow, "GateWhere_" .. d.id, d.name, if hs.where == d.id then "primary" else "secondary", i, function()
+						hs.where = d.id
+						fill()
+					end)
+				end
+				bigButton("OpenGate", "Open the Gate", "primary", function()
+					local kind = if hs.gateKind == "red" or hs.gateKind == "double" then hs.gateKind else nil
+					onTarget({ op = "gateSpawn", rank = hs.gateRank, kind = kind, breaks = hs.gateKind == "break", where = hs.where, dungeon = hs.dungeon })
+				end)
+				if state.gates then
+					help(tostring(state.gates) .. " Gates are open in the city now.")
+				end
+			end
+			heading("Walk into one now", "misc.fight")
+			help("A card comes up on their screen: GO IN.")
+			help("The rank above is what is really inside. A Red Gate and a Double Dungeon read lower at the door.")
+			local cardRow = row(content, nextOrder())
+			for i, k in { { "raid", "A Gate raid" }, { "red", "A Red Gate" }, { "double", "A Double Dungeon" }, { "break", "A Dungeon Break" }, { "city", "A Gate in the street" } } do
+				chip(cardRow, "GateCard_" .. k[1], k[2], if i <= 3 then "primary" else "secondary", i, function()
+					onTarget({ op = "gateCard", situation = k[1], rank = hs.gateRank, dungeon = hs.dungeon })
+				end)
+			end
+			return
+		end
+
+		-- ── Hunter: rank, class, level, mastery, stars, limits, the Leveler, Rank Day ──
+		if tab == "Hunter" then
+			heading("Rank" .. (if life.rank and life.rank > 0 then "  ·  now " .. RANKS[life.rank] else "  ·  now Unawakened"), "tab.ranks")
+			local rankRow = row(content, nextOrder())
+			chip(rankRow, "Rank_0", "Unawakened", if (life.rank or 0) == 0 then "primary" else "secondary", 0, function()
+				onTarget({ op = "rank", rank = 0 })
+			end)
+			for r, L in RANKS do
+				chip(rankRow, "Rank_" .. L, L .. "-rank", if life.rank == r then "primary" else "secondary", r, function()
+					onTarget({ op = "rank", rank = r })
+				end)
+			end
+			heading("Class")
+			local classRow = row(content, nextOrder())
+			for i, c in cat.classes or {} do
+				chip(classRow, "Class_" .. c.id, c.name, if life.class == c.id then "primary" else "secondary", i, function()
+					onTarget({ op = "class", id = c.id })
+				end)
+			end
+			heading("Hunter Level" .. (if life.level then "  ·  now " .. tostring(life.level) else ""))
+			local lvRow = row(content, nextOrder())
+			for i, v in { 1, 50, 100, 250, 500, 750, 1000 } do
+				chip(lvRow, "Level_" .. v, "Level " .. Format.number(v), if v == 1000 then "primary" else "secondary", i, function()
+					onTarget({ op = "level", level = v })
+				end)
+			end
+			local lvLine = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+			local lvBox = textBox(lvLine, 0, "Any level, 1 to 1,000", UDim.new(0.7, 0))
+			Kit.button({ name = "SetLevel", text = "Set", style = "secondary", size = UDim2.new(0.3, -4, 1, 0), position = UDim2.new(0.7, 4, 0, 0), textSize = 13, zIndex = 2, onClick = function()
+				onTarget({ op = "level", level = tonumber(lvBox.Text) })
+			end }).Parent = lvLine
+			heading("Every move's mastery")
+			help("V awakens it.")
+			local mRow = row(content, nextOrder())
+			for i, m in { { 1, "I" }, { 3, "III" }, { 5, "V: awakened" }, { 10, "X: the last" } } do
+				chip(mRow, "Mastery_" .. m[1], m[2], if m[1] == 5 then "primary" else "secondary", i, function()
+					onTarget({ op = "mastery", rank = m[1] })
+				end)
+			end
+			heading("Ascendant stars")
+			help("Every star of their sky.")
+			local sRow = row(content, nextOrder())
+			for i, v in { 0, 1, 5, 10 } do
+				chip(sRow, "Stars_" .. v, if v == 0 then "None" else "Rank " .. v, if v == 10 then "primary" else "secondary", i, function()
+					onTarget({ op = "stars", ranks = v })
+				end)
+			end
+			heading("Limits")
+			local limRow = row(content, nextOrder())
+			chip(limRow, "Limit999", "Limit break to 999", "primary", 1, function()
+				onTarget({ op = "limit999" })
+			end)
+			chip(limRow, "MaxAll_999", "Every stat 999", "secondary", 2, function()
+				onTarget({ op = "maxStats", value = 999 })
+			end)
+			chip(limRow, "MaxAll_cap", "Every stat to its limit", "ghost", 3, function()
+				onTarget({ op = "maxStats" })
+			end)
+			heading("The Leveler" .. (if life.leveler then "  ·  they are" else ""))
+			local lRow = row(content, nextOrder())
+			chip(lRow, "MakeLeveler", "Make them the Leveler", if life.leveler then "ghost" else "primary", 1, function()
+				onTarget({ op = "leveler" })
+			end)
+			if life.leveler then
+				chip(lRow, "NotLeveler", "Not the Leveler", "secondary", 2, function()
+					onTarget({ op = "leveler", on = false })
+				end)
+			end
+			heading("Rank Day again")
+			help("The card comes up now.")
+			local rdRow = row(content, nextOrder())
+			for r, L in RANKS do
+				chip(rdRow, "RankDay_" .. L, "The orb reads " .. L, "secondary", r, function()
+					onTarget({ op = "rankDay", rank = r })
+				end)
+			end
+			chip(rdRow, "RankDay_leveler", "The Leveler", "primary", 7, function()
+				onTarget({ op = "rankDay", leveler = true })
+			end)
+			chip(rdRow, "LicenceDay", "Licence Day", "secondary", 8, function()
+				onTarget({ op = "licenceDay" })
+			end)
+			heading("Set a stat")
+			help("Past the limit, the limit rises to meet it.")
+			statLines()
+			heading("This life")
+			local endRow = row(content, nextOrder())
+			chip(endRow, "Heal", "Heal", "secondary", 1, function()
+				onTarget({ op = "heal" })
+			end)
+			chip(endRow, "Kill", "End this life", "danger", 2, function()
+				onTarget({ op = "kill" })
+			end)
+			return
+		end
+
+		-- ── Gear: weapons, chests, money, titles, rides, any gear, the account's gifts ──
+		if tab == "Gear" then
+			heading("A weapon", "act.shield")
+			local wcRow = row(content, nextOrder())
+			chip(wcRow, "WClass_own", "Their class", if hs.wClass == nil then "primary" else "secondary", 0, function()
+				hs.wClass = nil
+				fill()
+			end)
+			for i, c in cat.classes or {} do
+				chip(wcRow, "WClass_" .. c.id, c.name, if hs.wClass == c.id then "primary" else "secondary", i, function()
+					hs.wClass = c.id
+					fill()
+				end)
+			end
+			local wsRow = row(content, nextOrder())
+			for s = 1, 3 do
+				chip(wsRow, "WStars_" .. s, s .. (if s == 1 then " star" else " stars"), if hs.wStars == s then "primary" else "secondary", s, function()
+					hs.wStars = s
+					fill()
+				end)
+			end
+			chip(wsRow, "WShiny", if hs.wShiny then "Shiny: yes" else "Shiny: no", if hs.wShiny then "primary" else "secondary", 4, function()
+				hs.wShiny = not hs.wShiny
+				fill()
+			end)
+			local wRow = row(content, nextOrder())
+			for g, L in RANKS do
+				chip(wRow, "Weapon_" .. L, "Give " .. L .. "-rank", "primary", g, function()
+					onTarget({ op = "weapon", grade = g, stars = hs.wStars, shiny = hs.wShiny, class = hs.wClass })
+				end)
+			end
+			heading("A good chest", "misc.star")
+			help("Money, a weapon and Forge spoils.")
+			local cRow = row(content, nextOrder())
+			for g, L in RANKS do
+				chip(cRow, "Chest_" .. L, "Open " .. L, "secondary", g, function()
+					onTarget({ op = "chest", grade = g })
+				end)
+			end
+			if state.liveCity then
+				local dRow = row(content, nextOrder())
+				for g, L in RANKS do
+					chip(dRow, "DropChest_" .. L, L .. " at their feet", "ghost", g, function()
+						onTarget({ op = "chestDrop", grade = g })
 					end)
 				end
 			end
+			heading("Money", "cur.ahn")
+			local moneyRow = row(content, nextOrder())
+			for i, v in { 100, 1000, 10000, 100000 } do
+				chip(moneyRow, "Money_" .. v, "+" .. Format.money(v, ctx.info), if v >= 10000 then "primary" else "secondary", i, function()
+					onTarget({ op = "money", amount = v })
+				end)
+			end
+			heading("Titles", "act.medal")
+			chip(row(content, nextOrder()), "TitleAll", "Every title", "primary", 1, function()
+				onTarget({ op = "title", id = "all" })
+			end)
+			pickList(content, nextOrder(), cat.titles, "Search titles (tap one to wear it)", function(item)
+				onTarget({ op = "title", id = item.id })
+			end, 12, nil, "Title_")
+			heading("A ride", "act.bike")
+			local rideRow = row(content, nextOrder())
+			for i, r in cat.rides or {} do
+				chip(rideRow, "Ride_" .. r.id, r.name, "secondary", i, function()
+					onTarget({ op = "ride", id = r.id })
+				end)
+			end
+			heading("Any gear")
+			pickList(content, nextOrder(), cat.gear, "Search gear", function(item)
+				onTarget({ op = "gear", id = item.id })
+			end, nil, nil, "Gear_")
+			heading("Their account")
+			local gifts = row(content, nextOrder())
+			for i, g in {
+				{ "+5 rolls", { op = "rolls", amount = 5 } },
+				{ "+10 " .. ((ctx.info and ctx.info.meta and ctx.info.meta.glowName) or "Glow"), { op = "glow", amount = 10 } },
+				{ "+200 " .. ((ctx.info and ctx.info.meta and ctx.info.meta.premiumName) or "Lunacy"), { op = "lunacy", amount = 200 } },
+				{ "Unlock every look", { op = "unlockAll" } },
+			} do
+				chip(gifts, "Gift_" .. i, g[1], "secondary", i, function()
+					onTarget(table.clone(g[2]))
+				end)
+			end
+			return
+		end
+
+		-- ── City: the taxi, healing, homes, guilds ──
+		if tab == "City" then
+			heading("The taxi (no wait)", "act.map")
+			if not state.liveCity then
+				help("The live city isn't running on this server.")
+			elseif not life.walking then
+				help("They aren't walking the city. WALK THE CITY first, then pick a stop.")
+			end
+			local goRow = row(content, nextOrder())
+			for i, s in cat.stops or {} do
+				chip(goRow, "Go_" .. s.id, s.name, "secondary", i, function()
+					onTarget({ op = "teleport", to = s.id })
+				end)
+			end
+			heading("Heal")
+			chip(row(content, nextOrder()), "Revive", "Heal them, body and life", "primary", 1, function()
+				onTarget({ op = "heal" })
+			end)
+			heading("A home" .. (if life.home then "  ·  now: " .. life.home else ""), "act.house")
+			local homeRow = row(content, nextOrder())
+			for i, hm in cat.homes or {} do
+				chip(homeRow, "Home_" .. hm.id, hm.name, if life.home == hm.id then "primary" else "secondary", i, function()
+					onTarget({ op = "home", id = hm.id })
+				end)
+			end
+			heading("A guild" .. (if life.guild then "  ·  now: " .. life.guild else ""), "act.flag")
+			local gRow = row(content, nextOrder())
+			chip(gRow, "FoundGuild", "Found their own guild", "primary", 1, function()
+				onTarget({ op = "guild", found = true })
+			end)
+			if life.guild then
+				chip(gRow, "LeaveGuild", "Leave their guild", "danger", 2, function()
+					onTarget({ op = "guild", leave = true })
+				end)
+			end
+			pickList(content, nextOrder(), cat.guilds, "Search guilds to join (the strongest first)", function(item)
+				onTarget({ op = "guild", id = item.id })
+			end, 16, nil, "Guild_")
+			return
+		end
+
+		-- ── Story: the world arcs, any event, conditions, flags ──
+		if tab == "Story" then
+			heading("A world arc, now", "tab.story")
+			help("The rest comes a year at a time.")
+			local arcRow = row(content, nextOrder())
+			for i, a in cat.arcs or {} do
+				chip(arcRow, "Arc_" .. a.id, a.name, "primary", i, function()
+					onTarget({ op = "arc", id = a.id })
+				end)
+			end
+			heading("Make an event happen")
+			help("Now, over whatever is open.")
+			pickList(content, nextOrder(), cat.events, "Search events by name or id", function(item)
+				onTarget({ op = "event", id = item.id, force = true })
+			end, 20, nil, "Event_")
+			heading("Conditions")
+			help("Tap to add one. Cure them all below.")
+			pickList(content, nextOrder(), cat.conditions, "Search conditions", function(item)
+				onTarget({ op = "condition", id = item.id })
+			end, nil, nil, "Cond_")
+			bigButton("CureAll", "Cure everything", "secondary", function()
+				onTarget({ op = "condition", id = "any", on = false })
+			end)
+			heading("Flags")
+			local flagBox = textBox(content, nextOrder(), "A flag id, e.g. licensed")
+			local flagRow = row(content, nextOrder())
+			chip(flagRow, "FlagOn", "Set", "secondary", 1, function()
+				onTarget({ op = "flag", id = flagBox.Text })
+			end)
+			chip(flagRow, "FlagOff", "Clear", "ghost", 2, function()
+				onTarget({ op = "flag", id = flagBox.Text, on = false })
+			end)
+			return
+		end
+
+		-- ── Effects: any class's move, on their screen (the walked city) ──
+		if tab == "Effects" then
+			heading("A move's effect, at their feet", "act.star")
+			if not state.liveCity then
+				help("The live city isn't running on this server.")
+			elseif not life.walking then
+				help("They aren't walking the city. WALK THE CITY first.")
+			else
+				help("Only the effect: nothing is hurt, nothing is spent.")
+			end
+			local fxClass = hs.fxClass or life.class or "fighter"
+			local cRow = row(content, nextOrder())
+			for i, c in cat.classes or {} do
+				chip(cRow, "FxClass_" .. c.id, c.name, if fxClass == c.id then "primary" else "secondary", i, function()
+					hs.fxClass = c.id
+					fill()
+				end)
+			end
+			local sRow = row(content, nextOrder())
+			for i, s in SLOT_NAMES do
+				chip(sRow, "FxSlot_" .. s[1], s[2] .. " (" .. s[1] .. ")", if hs.fxSlot == s[1] then "primary" else "secondary", i, function()
+					hs.fxSlot = s[1]
+					fill()
+				end)
+			end
+			chip(sRow, "FxAwake", if hs.fxAwake then "Awakened: yes" else "Awakened: no", if hs.fxAwake then "primary" else "secondary", 6, function()
+				hs.fxAwake = not hs.fxAwake
+				fill()
+			end)
+			local eRow = row(content, nextOrder())
+			chip(eRow, "FxEl_own", "Its own element", if hs.fxElement == nil then "primary" else "secondary", 0, function()
+				hs.fxElement = nil
+				fill()
+			end)
+			for i, e in cat.elements or {} do
+				chip(eRow, "FxEl_" .. e.id, e.name, if hs.fxElement == e.id then "primary" else "secondary", i, function()
+					hs.fxElement = e.id
+					fill()
+				end)
+			end
+			bigButton("PlayFx", "Play it", "primary", function()
+				onTarget({ op = "abilityFx", class = fxClass, slot = hs.fxSlot, element = hs.fxElement, awakened = hs.fxAwake, tier = if life.rank and life.rank > 0 then life.rank else 6 })
+			end)
 			return
 		end
 	end

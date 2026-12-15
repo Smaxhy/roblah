@@ -3279,6 +3279,49 @@ local STATES = {
 	},
 }
 
+-- THE MOD MENU (client/UI/AdminMenu.luau, server/Admin.luau): every BitLeveling tab, as an
+-- admin sees it in Studio (tests/admin_ui_check presses its buttons), after the guide
+do
+	local mods = {}
+	for _, t in {
+		{ "World", "world events, the walked city's own events, an announcement" },
+		{ "Gates", "a Gate of any rank and kind, opened in the city or walked into now" },
+		{ "Hunter", "rank, class, level, mastery, ascendant stars, limits, the Leveler, Rank Day" },
+		{ "Gear", "weapons by class, grade, stars and Shiny, chests, money, titles, rides" },
+		{ "City", "the taxi, healing, homes, guilds" },
+		{ "Story", "the world arcs, any event, conditions, flags" },
+		{ "Talents", "the talent by BitLeveling's rarities, and traits" },
+		{ "Effects", "any class's move, by slot, element and awakened" },
+	} do
+		table.insert(mods, {
+			name = "mod-" .. string.lower(t[1]),
+			note = "The mod menu's " .. t[1] .. " tab: " .. t[2] .. ".",
+			pack = "BitLeveling",
+			run = function(h)
+				if not h.has("AdminTab_" .. t[1]) then
+					h.closeSheets()
+					h.actions.openAdmin()
+					h.wait(1)
+				end
+				h.assert(h.press("AdminTab_" .. t[1]), "no " .. t[1] .. " tab in the mod menu")
+				h.wait(0.6)
+			end,
+		})
+	end
+	mods[#mods].after = function(h)
+		h.closeSheets()
+	end
+	local at = #STATES + 1
+	for i, st in STATES do
+		if st.name == "guide" then
+			at = i + 1
+		end
+	end
+	for i, st in mods do
+		table.insert(STATES, at + i - 1, st)
+	end
+end
+
 States.list = STATES
 States.overlay = overlay
 States.hunterLife = hunterLife

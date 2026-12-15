@@ -848,6 +848,13 @@ function Progress.install(L: any): any
 		body(player, session, false)
 		badge(player, session)
 	end
+	-- (the mod menu, server/Admin) the record was changed from outside: worked out again and sent
+	function P.refresh(player: Player, session: any)
+		after(player, session)
+		local out = summary(session)
+		out.view = view(session)
+		push(player, out)
+	end
 	function handlers.hwProg(player, session)
 		-- (anything the record has already done that it hasn't been given yet)
 		if #earnTitles(session) > 0 then
