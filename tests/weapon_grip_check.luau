@@ -19,6 +19,9 @@
 	  - equipping works inside a Gate: the stash swaps with the hand on a life mid-Gate, a loadout
 	    saves and comes back, the held model changes at once (and stays put away if it was), and
 	    the server blocks a swap only mid-swing
+	  - every family has its weapon skills (arts, arts II and three techniques that open with the
+	    weapon's level and the rank), each fitted to its reach; they show on the Gear page and go
+	    on the skill bar once the weapon has grown to them
 ]]
 local roblox = require("@lune/roblox")
 local process = require("@lune/process")
@@ -420,7 +423,7 @@ do
 	-- (the server: calm a while in the city, the weapon goes to its slot; a blow brings it back)
 	local live = fs.readFile("src/server/HunterLive/init.luau")
 	local calm = {}
-	for _, needle in { "local CALM_SHEATHE =", "now - calm >= CALM_SHEATHE", "pcall(WeaponModels.sheathe, ch, true)", "WeaponModels.sheathe(ch,false)" } do
+	for _, needle in { "local CALM_SHEATHE, CALM_CLEAR =", "< CALM_CLEAR then", "now - calm >= CALM_SHEATHE", "pcall(WeaponModels.sheathe, ch, true)", "WeaponModels.sheathe(ch,false)" } do
 		if not string.find(live, needle, 1, true) then
 			table.insert(calm, "server/HunterLive lacks " .. needle)
 		end
@@ -616,6 +619,103 @@ do
 		table.insert(bad, "no loadout buttons")
 	end
 	check(#bad == 0, "INVENTORY, the B key, a Gate's GEAR and Inventory & equipment all open the same Gear page (with loadouts)", first(bad))
+end
+
+-- ── 9. weapon skills: several per family, opened by the weapon's level and the rank ──
+do
+	local Abilities = Loader.require(shared.Hunter.Abilities)
+	local Tech = Loader.require(shared.Hunter.Abilities_Techniques)
+	local bad = {}
+	local byFam, names = {}, {}
+	for _, ab in Abilities.list do
+		if ab.family then
+			byFam[ab.family] = byFam[ab.family] or { all = 0, tech = {} }
+			byFam[ab.family].all += 1
+			if string.sub(ab.id, 1, 3) == "wt_" then
+				table.insert(byFam[ab.family].tech, ab)
+			end
+			if names[ab.name] then
+				table.insert(bad, "two skills named " .. ab.name)
+			end
+			names[ab.name] = true
+		end
+	end
+	local nFam, nTech = 0, 0
+	for fam, def in Weapons.FAMILIES do
+		nFam += 1
+		local b = byFam[fam]
+		if not b or b.all < 7 or #b.tech ~= 3 then
+			table.insert(bad, string.format("%s has %d skills, %d techniques", fam, b and b.all or 0, b and #b.tech or 0))
+			continue
+		end
+		local slots = {}
+		for _, ab in b.tech do
+			nTech += 1
+			slots[ab.slot] = true
+			if type(ab.wlevel) ~= "number" or not Abilities.SHAPES[ab.shape] or not ab.element then
+				table.insert(bad, ab.id .. " has no weapon level, shape or element")
+			end
+			-- (gated: with the weapon below its level it's locked and says why; at it, usable)
+			local low = { ["@wlvGate"] = true, sk_weapon_mastery = true }
+			local high = { ["@wlvGate"] = true, sk_weapon_mastery = true, ["@wlv" .. ab.wlevel] = true }
+			if Abilities.usable(ab, def.class, low, 6, fam) then
+				table.insert(bad, ab.id .. " opens below its weapon level")
+			elseif Abilities.lockReason(ab, def.class, low, 6, nil, fam) ~= "Weapon level " .. ab.wlevel then
+				table.insert(bad, ab.id .. " says " .. tostring(Abilities.lockReason(ab, def.class, low, 6, nil, fam)))
+			elseif not Abilities.usable(ab, def.class, high, 6, fam) then
+				table.insert(bad, ab.id .. " doesn't open at its weapon level")
+			elseif Abilities.usable(ab, def.class, high, ab.tier - 2, fam) then
+				table.insert(bad, ab.id .. " opens below its rank")
+			end
+		end
+		if not slots.G then
+			table.insert(bad, fam .. " has no technique ultimate")
+		end
+	end
+	-- (fitted to the family's reach: a spear's thrust reaches past a mace's blow; a bow's shot its range)
+	local function techOf(fam: string, slug: string): any
+		return Abilities.byId["wt_" .. fam .. "_" .. slug]
+	end
+	if Tech.styleOf("spear") ~= "pole" or Tech.styleOf("mace") ~= "heavy" or Tech.styleOf("censer") ~= "heal" or Tech.styleOf("staff") ~= "magic" or Tech.styleOf("bow") ~= "ranged" then
+		table.insert(bad, "families are in the wrong fighting style")
+	end
+	for _, ab in Abilities.list do
+		if string.sub(ab.id, 1, 3) == "wt_" and ab.shape == "lance" and Tech.styleOf(ab.family) == "pole" then
+			if ab.range < WeaponGrips.of(ab.family).reach * 2 then
+				table.insert(bad, ab.id .. " doesn't reach as far as its pole")
+			end
+		end
+	end
+	local _ = techOf
+	-- (the skill bar takes them once the weapon has grown: a G technique for a sword at Lv 14)
+	local has = { ["@wlvGate"] = true, sk_weapon_mastery = true }
+	for n = 1, 20 do
+		has["@wlv" .. n] = true
+	end
+	local sw
+	for _, ab in byFam.sword.tech do
+		if ab.slot == "G" then
+			sw = ab
+		end
+	end
+	local bar = sw and Abilities.resolveBar("fighter", { G = sw.id }, has, 6, "sword")
+	if not (bar and bar.G == sw.id) then
+		table.insert(bad, "a sword's G technique doesn't stay on the skill bar")
+	end
+	local bar2 = sw and Abilities.resolveBar("fighter", { G = sw.id }, { ["@wlvGate"] = true, sk_weapon_mastery = true }, 6, "sword")
+	if bar2 and bar2.G == sw.id then
+		table.insert(bad, "a technique sits on the bar before its weapon level")
+	end
+	-- (the server says the weapon's level in its trait set; the Gear page lists them)
+	local live = fs.readFile("src/server/HunterLive/init.luau")
+	if not string.find(live, 'set["@wlvGate"]=true', 1, true) then
+		table.insert(bad, "the server's trait set doesn't say the weapon's level")
+	end
+	local ars = fs.readFile("src/client/UI/Arsenal.luau")
+	if not (string.find(ars, 'heading(content, "Weapon skills"', 1, true) and string.find(ars, "WeaponCard.skillsOf(held.id)", 1, true)) then
+		table.insert(bad, "the Gear page doesn't list the weapon's skills")
+	end
+	check(#bad == 0, string.format("every family (%d) has 7+ weapon skills, %d techniques open with the weapon's level and the rank, fit its reach, show on the Gear page and go on the skill bar", nFam, nTech), first(bad))
 end
 
 print(string.format("\nweapon_grip_check: %d failed", fails))

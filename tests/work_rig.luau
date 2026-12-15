@@ -1,0 +1,181 @@
+--[[
+	A RIG for the Hunter-work checks (red_gate_check, big_hunt_check, travel_live_check,
+	missions_check, arcs_live_check): the whole server on tests/harness with the live city up
+	(opts.live), a few licensed Hunters walking it, and the helpers those checks share.
+
+		local Rig = require("./work_rig")
+		Rig.run("red_gate_check", { hunters = { { "Hana", 501, 4, "fighter" } }, cfg = function(hl) end }, function(t)
+			t.check(ok, msg, detail)
+			t.S, t.sim, t.HW, t.W (HunterWork), t.who[i] = { name, call, p, session, life, rank }
+			t.wait(seconds), t.put(p, pos), t.walk(w), t.pushesTo(p, since), t.said(p, since, needle)
+			t.fxTo(p, key, since)   -- pushes with payload[key] ~= nil
+		end)
+	Exit code 1 on any failure.
+]]
+
+local process = require("@lune/process")
+local Harness = require("./harness")
+
+local Rig = {}
+
+function Rig.run(name: string, opts: any, body: (any) -> ())
+	local failures = 0
+	local t: any = {}
+	function t.check(ok: any, msg: string, detail: any?)
+		print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if not ok and detail ~= nil then ": " .. tostring(detail) else ""))
+		if not ok then
+			failures += 1
+		end
+	end
+	local h = Harness.boot({ name = "pc", width = 1280, height = 720, inset = 36, touch = false, keyboard = true, mouse = true, gamepad = false }, { seed = opts.seed or 23, live = true })
+	t.h = h
+	local hl = h.Config.hunterLive
+	hl.civilians = opts.civilians or 0
+	hl.traffic = false
+	hl.cityLife = false
+	hl.opening = false
+	hl.firstDelay = 1e9
+	hl.events = { enabled = true, auto = false, first = 1e9 }
+	hl.hunts = { auto = false }
+	hl.arcs = { auto = false }
+	hl.rare = false -- (a check turns the rare Gates on when it's what it checks)
+	if opts.cfg then
+		opts.cfg(hl, h.Config)
+	end
+	local Live = h.require(h.serverRoot.HunterLive)
+	local S: any = nil
+	do
+		local install = Live.install
+		Live.install = function(s, ...)
+			S = s
+			return install(s, ...)
+		end
+	end
+	do
+		local Dungeon = h.require(h.serverRoot.HunterLive.Dungeon)
+		Dungeon.TUNING.ENTRY_WAIT, Dungeon.TUNING.APPROACH_WAIT = 0, 0
+		t.Dungeon = Dungeon
+	end
+	t.W = h.require(h.sharedRoot.Games.BitLeveling.HunterWork)
+	local roblox = h.roblox
+	local Vector3, CFrame = roblox.Vector3, roblox.CFrame
+	t.Vector3, t.CFrame, t.roblox = Vector3, CFrame, roblox
+	t.wait = Harness.task.wait
+	-- every instance of a name in the world
+	function t.named(name: string): { any }
+		local out = {}
+		for _, d in h.dm:GetService("Workspace"):GetDescendants() do
+			if d.Name == name then
+				table.insert(out, d)
+			end
+		end
+		return out
+	end
+
+	function t.pushesTo(player: any, since: number?): { any }
+		local out = {}
+		for i = (since or 0) + 1, #h.pushes do
+			local e = h.pushes[i]
+			if e.player == player then
+				table.insert(out, e.payload)
+			end
+		end
+		return out
+	end
+	function t.mark(): number
+		return #h.pushes
+	end
+	function t.fxTo(player: any, key: string, since: number?): { any }
+		local out = {}
+		for _, d in t.pushesTo(player, since) do
+			if type(d) == "table" and d[key] ~= nil then
+				table.insert(out, d)
+			end
+		end
+		return out
+	end
+	local function findText(v: any, needle: string, depth: number?): boolean
+		if type(v) == "string" then
+			return string.find(v, needle, 1, true) ~= nil
+		end
+		if type(v) ~= "table" or (depth or 0) > 8 then
+			return false
+		end
+		for _, x in v do
+			if findText(x, needle, (depth or 0) + 1) then
+				return true
+			end
+		end
+		return false
+	end
+	t.findText = findText
+	function t.said(player: any, since: number?, needle: string): boolean
+		return findText(t.pushesTo(player, since), needle)
+	end
+	function t.put(p: any, at: any)
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if root then
+			root.CFrame = CFrame.new(at)
+		end
+	end
+	function t.rootPos(p: any): any
+		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		return root and root.CFrame.Position
+	end
+
+	local function driver()
+		h.require(h.serverRoot).start()
+		t.check(S ~= nil and S.HunterLive ~= nil and S.HunterLive.dungeons ~= nil, "the live city stands up, with its Gates")
+		if not (S and S.HunterLive) then
+			return
+		end
+		t.S, t.sim, t.HW = S, S.sim, S.Engine.HunterWorld
+		local sim, HW = t.sim, t.HW
+		local RANKS = { "e", "d", "c", "b", "a", "s" }
+		t.who = {}
+		for i, spec in opts.hunters or { { "Hana", 501, 4, "fighter" } } do
+			local call, p = h.addPlayer(spec[1], spec[2])
+			t.wait(0.2)
+			call("hello", { openingFinished = true })
+			local session = S.sessions[p]
+			local life = sim:newLife({ seed = 5100 + i, difficulty = "normal" })
+			life.first = spec[1]
+			life.age, life.year = 26, 8
+			if spec[3] > 0 then
+				life.form = "hunter_" .. RANKS[spec[3]]
+				life.flags.awakened, life.flags.licensed = true, true
+				life.flags["class_" .. (spec[4] or "fighter")] = true
+			end
+			life.pending, life.queue, life.scheduled = nil, {}, {}
+			for _, key in { "strength", "agility", "intelligence", "willpower", "charisma" } do
+				life.stats[key] = math.floor(sim:statCap(life, key) * 0.5)
+			end
+			life.stats.vitality = sim:maxHealthOf(life)
+			life.money = 5000
+			HW.state(life).mode = "normal"
+			session.profile.Data.life = life
+			session.openingFinished = true
+			t.who[i] = { name = spec[1], call = call, p = p, session = session, life = life, rank = spec[3], class = spec[4] }
+		end
+		function t.walk(w: any): any
+			w.life.pending, w.life.battle, w.life.run = nil, nil, nil
+			local r = w.call("hwWalk", { on = true })
+			t.wait(0.3)
+			return r
+		end
+		local ok, err = pcall(body, t)
+		if not ok then
+			t.check(false, "the check ran to its end", err)
+		end
+	end
+	Harness.run(driver, h, nil, opts.maxSeconds or 4000)
+	for _, e in h.errors do
+		print("  (harness) " .. tostring(e))
+	end
+	print(if failures == 0 then name .. ": all ok" else string.format("%s: %d FAILED", name, failures))
+	if failures > 0 then
+		process.exit(1)
+	end
+end
+
+return Rig

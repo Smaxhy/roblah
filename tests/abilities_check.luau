@@ -268,11 +268,13 @@ do
 		nFam += 1
 		local n = #(artsOf[f] or {})
 		-- (the owner, later: "every weapon family gets many more skills": a second set, Abilities_More)
-		if n < 2 or n > 5 then
+		-- (and the owner again: "improved weapons and the amount of weapon skills": a third set,
+		-- the weapon techniques, Abilities_Techniques, opened by the weapon's level)
+		if n < 5 or n > 8 then
 			table.insert(famBad, f .. "=" .. n)
 		end
 	end
-	check(#famBad == 0, string.format("every one of the %d weapon families has two to five arts of its own", nFam), table.concat(famBad, ", "))
+	check(#famBad == 0, string.format("every one of the %d weapon families has five to eight arts of its own", nFam), table.concat(famBad, ", "))
 	local gateBad, nArts = {}, 0
 	for f, list in artsOf do
 		local fam = Weapons.FAMILIES[f]

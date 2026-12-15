@@ -136,6 +136,43 @@ local function schedule(at: number, fn: () -> ())
 	table.insert(MonsterAI.pending, { at = at, fn = fn })
 end
 
+-- MARKED GROUND an NPC Hunter on your side can read (server/HunterLive/Allies steps out of it):
+-- every ring, line and cone a monster (or a hostile Hunter) draws before it lands, until it does.
+-- { shape = "circle"|"line"|"cone", at, r, dir?, len?, angle?, untilT, dungeon? }
+MonsterAI.zones = {} :: { any }
+local function zone(m: any, z: any)
+	z.dungeon = m.dungeon
+	table.insert(MonsterAI.zones, z)
+	if #MonsterAI.zones > 64 then
+		table.remove(MonsterAI.zones, 1)
+	end
+end
+MonsterAI.zone = zone
+-- the way out of marked ground at p (nil when it's clear); only a Gate's own count inside one
+function MonsterAI.dangerAt(p: Vector3, dungeon: any?, now: number?): Vector3?
+	local t = now or os.clock()
+	for _, z in MonsterAI.zones do
+		if z.untilT >= t and z.dungeon == dungeon then
+			local off = Vector3.new(p.X - z.at.X, 0, p.Z - z.at.Z)
+			if z.shape == "circle" and off.Magnitude <= z.r + 1.5 then
+				return if off.Magnitude > 0.1 then off.Unit else Vector3.new(1, 0, 0)
+			elseif z.shape == "line" and z.dir then
+				local along = off:Dot(z.dir)
+				local across = off - z.dir * along
+				if along >= -1 and along <= z.len + 1 and across.Magnitude <= z.r + 1.5 then
+					return if across.Magnitude > 0.1 then across.Unit else Vector3.new(-z.dir.Z, 0, z.dir.X)
+				end
+			elseif z.shape == "cone" and z.dir and off.Magnitude <= z.len + 1.5 then
+				if off.Magnitude < 2 or off.Unit:Dot(z.dir) >= math.cos(math.rad(z.angle or 60)) then
+					local side = Vector3.new(-z.dir.Z, 0, z.dir.X)
+					return if off:Dot(side) >= 0 then side else -side
+				end
+			end
+		end
+	end
+	return nil
+end
+
 function MonsterAI.prepare(m: any, now: number)
 	m.cds = {}
 	m.baseSpeed = m.hum.WalkSpeed
@@ -322,6 +359,7 @@ START.mark = function(m, sp, tgt, ctx)
 	ctx.move(m, m.model.PrimaryPart.CFrame.Position)
 	local total = sp.windup + (sp.delay or 0)
 	fx(ctx, { what = "tele_ring", at = v3(aim), r = sp.radius, t = total, c = sp.c })
+	zone(m, { shape = "circle", at = aim, r = sp.radius, untilT = ctx.now + total + (sp.ticks or 1) - 1 })
 	setTele(m, sp.tele, sp.id)
 	m.busyUntil = ctx.now + sp.windup + 0.1
 	schedule(ctx.now + sp.windup, function()
@@ -360,6 +398,7 @@ START.line = function(m, sp, tgt, ctx)
 	face(m, tgt.pos)
 	ctx.move(m, from)
 	fx(ctx, { what = "tele_line", at = v3(from), to = v3(to), r = sp.width, t = sp.windup, c = { 255, 90, 60 } })
+	zone(m, { shape = "line", at = from, dir = dir, len = sp.len, r = sp.width, untilT = ctx.now + sp.windup + 0.1 })
 	setTele(m, sp.tele, sp.id)
 	m.busyUntil = ctx.now + sp.windup + 0.3
 	schedule(ctx.now + sp.windup, function()
@@ -387,6 +426,7 @@ START.aoe = function(m, sp, tgt, ctx)
 	face(m, tgt.pos)
 	ctx.move(m, root.CFrame.Position)
 	fx(ctx, { what = "tele_ring", at = v3(root.CFrame.Position), r = r, t = sp.windup, c = sp.c })
+	zone(m, { shape = "circle", at = root.CFrame.Position, r = r, untilT = ctx.now + sp.windup + 0.1 })
 	setTele(m, sp.tele, sp.id)
 	m.busyUntil = ctx.now + sp.windup + 0.25
 	schedule(ctx.now + sp.windup, function()
@@ -416,6 +456,7 @@ START.cone = function(m, sp, tgt, ctx)
 	local dir = flat(tgt.pos - root.CFrame.Position)
 	dir = if dir.Magnitude > 0.1 then dir.Unit else flat(root.CFrame.LookVector).Unit
 	fx(ctx, { what = "tele_cone", at = v3(root.CFrame.Position), dir = v3(dir), len = len, angle = sp.angle, t = sp.windup, c = sp.c })
+	zone(m, { shape = "cone", at = root.CFrame.Position, dir = dir, len = len, angle = sp.angle, untilT = ctx.now + sp.windup + 0.1 })
 	setTele(m, sp.tele, sp.id)
 	m.busyUntil = ctx.now + sp.windup + 0.4
 	schedule(ctx.now + sp.windup, function()
@@ -495,6 +536,7 @@ START.jump = function(m, sp, tgt, ctx)
 	face(m, aim)
 	ctx.move(m, root.CFrame.Position)
 	fx(ctx, { what = "tele_ring", at = v3(aim), r = sp.radius, t = sp.windup + sp.air, c = { 255, 90, 60 } })
+	zone(m, { shape = "circle", at = aim, r = sp.radius + m.def.size, untilT = ctx.now + sp.windup + sp.air + 0.1 })
 	setTele(m, sp.tele, sp.id)
 	m.busyUntil = ctx.now + sp.windup + sp.air + 0.2
 	schedule(ctx.now + sp.windup, function()
@@ -1216,6 +1258,7 @@ end
 -- (tests: forget everything in flight)
 function MonsterAI.reset()
 	MonsterAI.pending = {}
+	MonsterAI.zones = {}
 	MonsterAI.lastUpdate = nil
 end
 

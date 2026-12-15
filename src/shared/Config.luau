@@ -540,6 +540,13 @@ return {
 		},
 	},
 
+	-- TRAVEL (server/HunterLive/WorldTravel.luau): cities that are their own Roblox place. Put the
+	-- place id next to the city's id (its name in lower case, no spaces: "tokyo", "newyork").
+	-- A city this server's map has built needs no id; a city with neither shows as "not open yet".
+	travel = {
+		places = {},
+	},
+
 	-- The store: Robux purchases that are looks only. Nothing here changes stats,
 	-- money, Glow, odds, lifespans or leaderboard scores.
 	-- Paste ids from the Creator Dashboard: Developer Products (kind = "product")

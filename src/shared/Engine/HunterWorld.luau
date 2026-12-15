@@ -941,7 +941,7 @@ local function queueCard(sim: any, life: any, eventId: string, inc: any, role: s
 		outcome = inc.outcome, dead = inc.casualties, year = inc.year, district = inc.district, broke = inc.broke == true,
 		-- (the Hunter's Journal) the kind of Gate it is (Guilds.THEMES), for its history entry
 		theme = inc.theme or (if cfg and cfg.guilds and cfg.guilds.themeOf then cfg.guilds.themeOf(inc) else nil),
-		dungeon = inc.dungeon,
+		dungeon = inc.dungeon, bigHunt = inc.bigHunt,
 	} }
 	life.flags["hw_on_" .. eventId] = true
 	table.insert(life.queue, eventId)

@@ -258,14 +258,14 @@ end
 -- through its thrust and its sweep; a mace or an axe goes up over the head, then down; a staff
 -- comes down to point at the foe for a spell and goes up high for a heal.
 local AIM = {
-	stance = { blade = 50, twohand = 40, dual = 30, spear = 4, staff = 80, lance = 6, heavy = 68, dagger = 8, wand = 8, thrown = 60, shield = 45 },
+	stance = { blade = 50, twohand = 40, dual = 30, spear = 4, staff = 80, lance = 6, heavy = 68, dagger = 8, wand = 8, thrown = 60, shield = 45, bow = 86 },
 	swing = {
 		slash = { 115, 5 }, smash = { 125, -25 }, thrust = { 8, 0 }, sweep = { 2, 2 }, pierce = { 10, -4 },
 		rising = { -110, 120 }, spin = { 12, 12 }, slam = { 135, -35 }, overhead = { 110, 30 },
 		spell = { 95, 28 }, gust = { 60, 18 }, heal = { 82, 100 }, throw = { 40, 6 }, lash = { 115, 0 },
 		castQ = { 90, 22 }, castE = { 40, 10 }, castR = { 60, 16 }, castT = { 100, 96 }, castG = { 70, 104 },
 		cleave = { 120, -20 }, chop = { 120, -30 }, stab = { 18, 0 }, stabL = { 18, 0 }, bolt = { 50, 4 }, bonk = { 105, 15 },
-		lunge = { 6, 0 }, cross = { 90, 10 }, hook = { 30, 10 }, punch = { 20, 5 }, uppercut = { -10, 90 }, bash = { 40, 20 },
+		lunge = { 6, 0 }, cross = { 90, 10 }, hook = { 30, 10 }, punch = { 20, 5 }, uppercut = { -10, 90 }, bash = { 40, 20 }, shot = { 86, 84 },
 	},
 	victory = 96,
 }
@@ -298,7 +298,7 @@ local function aimAt(acc: any, target: number?, w: number, yaw: number?)
 	end
 end
 -- (v-grips) which hand a blow is struck with, for a pair: the other blade holds its guard
-local SWING_HANDS = { stabL = "left", cross = "both", spin = "both", overhead = "both", spell = "both", heal = "both", castR = "both", castT = "both", castG = "both" }
+local SWING_HANDS = { shot = "left", stabL = "left", cross = "both", spin = "both", overhead = "both", spell = "both", heal = "both", castR = "both", castT = "both", castG = "both" }
 PlayerAnim.SWING_HANDS = SWING_HANDS
 PlayerAnim.aimAt = aimAt
 -- (each weapon kind's own windup is its swing's "from", drawn deeper)

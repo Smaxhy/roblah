@@ -700,8 +700,9 @@ if okInstall and serverLog.onServer then
 		fakeNow += 10
 		noCrit = true
 		pcall(serverLog.onServer, serverPlayer, "attack")
-		noCrit = false
+		-- (a blow drawn from the carry slot lands a moment later, in the flush: no crit there either)
 		flush()
+		noCrit = false
 		return h0 - m.hum.Health
 	end
 	local plain = blow("w_frostbite_saber_2")

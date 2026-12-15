@@ -403,6 +403,29 @@ function Arsenal.gear(ctx, content, refresh, layer)
 		end
 	end
 
+	-- (v-grips) WEAPON SKILLS: every skill the weapon in hand brings, and what opens each (the
+	-- rank, the weapon's level; the big ones Weapon Mastery). They go on the skill bar by slot.
+	local held = bySlot.weapon
+	if held and okCard and WeaponCard and WeaponCard.skillsOf then
+		local skills = WeaponCard.skillsOf(held.id)
+		if #skills > 0 then
+			local lv = if type(held.level) == "table" then tonumber(held.level.level) or 1 else 1
+			heading(content, "Weapon skills", nextOrder())
+			Kit.text({ Text = string.format("%d skills for this weapon. Use it to level it up and open more. Put them on the skill bar from MOVES.", #skills), FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, TextWrapped = true, AutomaticSize = Enum.AutomaticSize.Y, Size = UDim2.new(1, 0, 0, 0), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+			for _, sk in skills do
+				local open = (sk.wlevel or 0) <= lv
+				local need = sk.rank .. "-rank" .. (if sk.wlevel then "  ·  weapon Lv " .. tostring(sk.wlevel) else "") .. (if sk.mastery then "  ·  Weapon Mastery" else "")
+				local row = new("Frame", { Name = "Skill_" .. sk.id, BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 50), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
+					Kit.corner(6),
+					Kit.stroke(if open then C.accentHi else C.stroke, 1, 0.4),
+				})
+				Kit.caps({ Text = sk.slot, Position = UDim2.fromOffset(10, 0), Size = UDim2.new(0, 26, 1, 0), TextSize = 16, TextColor3 = if open then C.accentHi else C.faint or C.sub, ZIndex = 2, Parent = row })
+				Kit.text({ Text = Format.escape(sk.name), FontFace = F.uiBold or F.uiMedium, TextSize = 14, TextColor3 = C.text, Position = UDim2.fromOffset(42, 5), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -50, 0, 20), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = row })
+				Kit.text({ Text = Format.escape((if open then "" else "Needs ") .. need .. "  ·  " .. (sk.desc or "")), FontFace = F.uiMedium, TextSize = 12, TextColor3 = C.sub, Position = UDim2.fromOffset(42, 26), AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.new(1, -50, 0, 18), TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = row })
+			end
+		end
+	end
+
 	-- (v-grips) LOADOUTS: three saved sets of what you carry, put on in one tap
 	if ctx.actions.useLoadout and life.loadouts then
 		heading(content, "Loadouts", nextOrder())

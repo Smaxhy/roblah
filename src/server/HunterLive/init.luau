@@ -75,6 +75,9 @@ local Homes = require(script:WaitForChild("Homes"))
 local Travel = require(script:WaitForChild("Travel"))
 -- (NPC teammates that fight like Hunters: server/HunterLive/Allies)
 local AlliesLib = require(script:WaitForChild("Allies"))
+local NpcHuntersLib = require(script:WaitForChild("NpcHunters"))
+local GuildWarsLib = require(script:WaitForChild("GuildWars"))
+local KillersLib = require(script:WaitForChild("Killers"))
 
 local HunterLive = {}
 
@@ -567,6 +570,10 @@ function HunterLive.install(S)
   level=math.min(level, if age<13 then 1 elseif age<14 then 3 elseif age<15 then 5 elseif age<16 then 8 else 99)
   set["@age"..age]=true
   for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n end
+  -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
+  set["@wlvGate"]=true
+  local okWL,wl=pcall(function() return Forge.Levels and life and life.gear and life.gear.weapon and Forge.Levels.level(life,life.gear.weapon) or 1 end)
+  for n=1,20 do set["@wlv"..n]=okWL and (tonumber(wl) or 1)>=n or false end
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
 		end
@@ -1217,6 +1224,13 @@ function HunterLive.install(S)
 			for k = 1, n do
 				local r = Npcs.responder("hunter", spotFor(inc, 70, n, k), inc.pos)
 				r.fighter = true
+				-- (the Association sends Hunters of the break's own rank, a tank and a healer first,
+				-- each with its class's real moves: server/HunterLive/Allies, NpcHunters)
+				r.rank = inc.rank
+				local cls = Npcs.dressAlly and Npcs.dressAlly(r, inc.rank, NpcHuntersLib.ROTATION[(k - 1) % #NpcHuntersLib.ROTATION + 1])
+				r.hum.MaxHealth = math.floor(NpcHuntersLib.ALLY_HP[math.clamp(inc.rank, 1, 6)] * ((cls and cls.hp) or 1))
+				r.hum.Health = r.hum.MaxHealth
+				r.model:SetAttribute("Rank", inc.rank)
 				table.insert(inc.responders, r)
 			end
 			stage(inc, "escalated", says(inc, "relief"))
@@ -1300,7 +1314,15 @@ function HunterLive.install(S)
 	end
 	-- Hunters (NPC) fight the monsters out in the street (and a raid's party in its Gate): each as
 	-- its class (server/HunterLive/Allies); the plain swipe below only if that didn't load
+	-- (guild wars: server/HunterLive/GuildWars, installed with the handlers)
+	local GuildWarsMod: any = nil
 	local function stepResponders(now: number)
+		-- (the hostile NPC Hunters who fell: server/HunterLive/NpcHunters; the guild wars' battles)
+		pcall(NpcHuntersLib.step, now)
+		if GuildWarsMod then
+			pcall(GuildWarsMod.step, now)
+		end
+		pcall(KillersLib.step, now) -- (Hunter-killers fought in the street)
 		for _, r in Npcs.responders do
 			if AlliesMod and r.kind == "hunter" and r.fighter and r.model.Parent then
 				if r.hum.Health > 0 then
@@ -1391,7 +1413,7 @@ function HunterLive.install(S)
 	local CITY_REST, CITY_REGEN = 8, 0.03
 	-- (v-grips) out of the fight in the city this long (no blow, no move, not hurt): the weapon
 	-- goes to its carry slot on the back or the hip; a blow or DRAW WEAPON brings it back
-	local CALM_SHEATHE = 15
+	local CALM_SHEATHE, CALM_CLEAR = 15, 60
 	local fell: any = nil
 	-- (the life's home: its front door and the inside you walk into; set once the city is up)
 	local HomesApi: any = nil
@@ -1912,6 +1934,14 @@ function HunterLive.install(S)
             if amount > 0 then w.lastMonsterHit = now end
             amount = math.min(amount, math.ceil(h.MaxHealth * (if rankOf(S.sessions[victim]) <= 1 then 0.25 else 0.42)))
         end
+        -- a blow that would end it: an NPC Hunter that doesn't kill (a Hunter-killer standing over
+        -- you, a guild war's Hunter: server/HunterLive/Killers, GuildWars) has its say first
+		if amount >= h.Health and m and m.onLethal then
+			local okL, saved = pcall(m.onLethal, m, victim, h)
+			if okL and saved then
+				return 0
+			end
+		end
         -- a blow that would end it: inside a dungeon, a potion left in the pack is drunk for them
 		if amount >= h.Health and D and D.lethal(victim, amount) then
 			fx("dmg", { at = { hp.X, hp.Y + 3, hp.Z }, amount = 0, kind = "player", player = victim.UserId, saved = true })
@@ -1940,6 +1970,10 @@ function HunterLive.install(S)
 
 	-- what a monster's hit does
 	local function onHit(m: any, kind: string, victim: any)
+		-- (a hostile NPC Hunter fights only those it was sent against: server/HunterLive/NpcHunters)
+		if m.only and not m.only(kind, victim) then
+			return
+		end
 		local pos = m.model.PrimaryPart.Position
 		m.model:SetAttribute("Attacking", (m.model:GetAttribute("Attacking") or 0) + 1) -- the client swings the limb (client/MonsterAnim)
 		if kind == "player" then
@@ -2252,7 +2286,7 @@ function HunterLive.install(S)
 			for player in walking do
 				local session = S.sessions[player]
 				if session and lifeOf(session) == life then
-					D.dealt(player, amount, m.hum.Health <= 0)
+					D.dealt(player, amount, m.hum.Health <= 0, m)
 					break
 				end
 			end
@@ -2282,6 +2316,10 @@ function HunterLive.install(S)
 			end
 			if Prog then
 				Prog.kill(m, life)
+			end
+			-- (Hunter work: a bounty's count, an exam's)
+			for _, fn in (S.HunterLive and S.HunterLive.killHooks) or {} do
+				pcall(fn, m, life)
 			end
 		end
 		return true
@@ -2400,6 +2438,8 @@ function HunterLive.install(S)
 			end
 			Npcs.hurtAlly = mod.hurt
 			Npcs.dressAlly = mod.dress
+			-- (NPC Hunters on both sides, made from their real movesets: server/HunterLive/NpcHunters)
+			Npcs.hunters = NpcHuntersLib.install({ Npcs = Npcs, MonsterAI = Npcs.MonsterAI, fx = fx })
 		else
 			warn("[HunterLive] Allies didn't install: " .. tostring(mod))
 		end
@@ -2729,6 +2769,10 @@ function HunterLive.install(S)
 		event:FireClient(player, { cooldown = { slot = slot, left = cd + cast, id = ab.id }, mana = { cur = math.floor(mana.cur), max = mana.max, regen = mana.regen } })
 		if Prog then
 			Prog.used(player, session, ab)
+		end
+		-- (a Gate's boss sees heals and ultimates cast at it: server/HunterLive/BossMind)
+		if D and D.noteCast then
+			pcall(D.noteCast, player, ab)
 		end
 
 		-- the Hunter's base damage: rank, the weapon (as the attack), the class's main stat,
@@ -3378,6 +3422,10 @@ function HunterLive.install(S)
 			onFinish = function(inst: any, outcome: string)
 				if Prog then
 					Prog.gateEnd(inst, outcome)
+				end
+				-- (Hunter work: a Big Hunt's Gate, a mission's, an arc's)
+				for _, fn in (S.HunterLive and S.HunterLive.gateEndHooks) or {} do
+					pcall(fn, inst, outcome)
 				end
 				-- (a class trial's sealed Gate cleared: the class upgrades)
 				if Up then
@@ -4085,6 +4133,10 @@ function HunterLive.install(S)
 		local res = S.lifeResponse(session, report)
         res.toast=string.format("+%dM won   •   %d crystals in your forge",pay,life.mats.crystals)
 		S.pushTo(player, res)
+		-- (Hunter work: the HUD's crystal count, a collection job, a sponsor's extra crystal)
+		for _, fn in (S.HunterLive and S.HunterLive.pickHooks) or {} do
+			pcall(fn, player, life, rank, pay)
+		end
 	end
 	crystals.DescendantAdded:Connect(function(d)
 		if d:IsA("ProximityPrompt") then
@@ -4099,6 +4151,31 @@ function HunterLive.install(S)
 	require(script.Residences)(S,Map,world,walking,function(p)
    return not walking[p].dungeon and not (D and D.of(p)) and not (Ar and Ar.of(p))
   end)
+	-- (guild wars, live: server/HunterLive/GuildWars on the owner's player guilds above)
+	do
+		local ok, mod = pcall(GuildWarsLib.install, {
+			S = S, Npcs = Npcs, NpcHunters = Npcs.hunters, Map = Map, walking = walking, lifeOf = lifeOf, rankOf = rankOf,
+			toastAll = toastAll, folder = world,
+			addNews = function(life: any, text: string)
+				HW.addNews(life, "live", text, "plain")
+			end,
+			newsAll = function(text: string)
+				for player, session in S.sessions do
+					local life = lifeOf(session)
+					if life and player.Character and player.Character:GetAttribute("HunterLive") then
+						HW.addNews(life, "live", text, "plain")
+					end
+				end
+			end,
+		})
+		if ok then
+			GuildWarsMod = mod
+		else
+			warn("[HunterLive] guild wars didn't install: " .. tostring(mod))
+		end
+		-- (Hunter-killers fought in the street: server/HunterLive/Killers)
+		pcall(KillersLib.install, { S = S, sim = sim, NpcHunters = Npcs.hunters, rankOf = rankOf, lifeOf = lifeOf, walking = walking })
+	end
   do
    local function eligible(p)
     local w=walking[p]
@@ -4680,7 +4757,7 @@ function HunterLive.install(S)
 		local w = walking[player]
 		return w ~= nil and os.clock() < (w.recover or 0)
 	end
-	S.HunterLive = { midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
+	S.HunterLive = { killers = KillersLib, guildWars = GuildWarsMod, npcHunters = Npcs.hunters, midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (the mod menu, server/Admin: a Gate opened, a chest dropped, a move's effect on one screen)
 	S.HunterLive.admin = { open = adminOpen, chest = adminChest, fire = function(p: Player, msg: any) event:FireClient(p, msg) end }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
@@ -4772,6 +4849,62 @@ function HunterLive.install(S)
 			warn("[HunterLive] guilds: " .. tostring(errGA))
 		end
 		S.HunterLive.gates = GA
+	end
+
+	-- ── HUNTER WORK (server/HunterLive/Hunts, WorldTravel, Missions, Arcs): Red Gates and the Big
+	-- Hunt, travel between cities, the Association's missions, and the open-world arcs ──
+	S.HunterLive.gateEndHooks, S.HunterLive.killHooks, S.HunterLive.pickHooks = {}, {}, {}
+	local workSteps: { any } = {}
+	if liveCfg.work ~= false then
+		local WL = {
+			S = S, sim = sim, HW = HW, Npcs = Npcs, Map = Map, event = event, walking = walking, world = world,
+			lifeOf = lifeOf, rankOf = rankOf, fx = fx, lifeNews = lifeNews, newsToScreen = newsToScreen,
+			incidents = incidents, spawnIncident = spawnIncident, endIncident = endIncident,
+			dropCrystal = dropCrystal, crystals = S.HunterLive.crystals, strikePlayer = strikePlayer,
+			dungeons = D, arena = Ar, progress = Prog, events = Ev, gates = GA, RANK_DMG = RANK_DMG,
+			worldMode = worldMode, busy = busyWhy, Forge = Forge, stopWalking = stopWalking,
+			leaveHome = function(player: Player)
+				if S.leaveResidence then
+					pcall(S.leaveResidence, player)
+				end
+				if HomesApi and HomesApi.isHome(player) then
+					local ch = player.Character
+					if ch then
+						ch:SetAttribute("AtHome", nil)
+					end
+					HomesApi.forget(player)
+				end
+			end,
+		}
+		for _, spec in { { "Hunts", "hunts", true }, { "WorldTravel", "travel", false }, { "Missions", "work", false }, { "Arcs", "arcs", true } } do
+			local mod = script:FindFirstChild(spec[1])
+			if mod and (Ev or not spec[3]) then
+				local okW, resW = pcall(function()
+					return require(mod).install(WL)
+				end)
+				if okW and type(resW) == "table" then
+					S.HunterLive[spec[2]] = resW
+					WL[spec[2]] = resW
+					if type(resW.gateEnd) == "function" then
+						table.insert(S.HunterLive.gateEndHooks, resW.gateEnd)
+					end
+					if type(resW.kill) == "function" then
+						table.insert(S.HunterLive.killHooks, resW.kill)
+					end
+					if type(resW.picked) == "function" then
+						table.insert(S.HunterLive.pickHooks, resW.picked)
+					end
+					if type(resW.step) == "function" then
+						table.insert(workSteps, { spec[1], resW.step })
+					end
+				else
+					warn("[HunterLive] " .. spec[1] .. ": " .. tostring(resW))
+					if S.Health then
+						pcall(S.Health.fail, "city " .. spec[1], resW)
+					end
+				end
+			end
+		end
 	end
 
 	-- in Studio only: the BitLeveling Studio plugin's PLAY TEST buttons call this (server view)
@@ -4870,6 +5003,9 @@ function HunterLive.install(S)
 					warn("[HunterLive] city events: " .. tostring(errE))
 				end
 			end
+			for _, ws in workSteps do
+				guarded(ws[1], ws[2], now) -- (Hunter work)
+			end
 			-- walking responders (police, staff) stand their ground
 			for _, c in crystals:GetChildren() do
 				local e = c:GetAttribute("Expires")
@@ -4896,7 +5032,22 @@ function HunterLive.install(S)
 					w.calmSince = w.calmSince or now
 					local ch = player.Character
 					local calm = math.max(w.calmSince, w.recover or 0, if hurt then hurt.t else 0)
-					if ch and ch:GetAttribute("WeaponBase") and now - calm >= CALM_SHEATHE and canMove(player) then
+					-- (out of the fight: no monster within CALM_CLEAR studs either)
+					local root = ch and ch:FindFirstChild("HumanoidRootPart")
+					local near = false
+					if root then
+						for _, m in hittable() do
+							local mr = m.model and m.model.PrimaryPart
+							if mr and m.hum and m.hum.Health > 0 and (mr.Position - root.Position).Magnitude < CALM_CLEAR then
+								near = true
+								break
+							end
+						end
+					end
+					if near then
+						w.calmSince = now
+					end
+					if ch and not near and ch:GetAttribute("WeaponBase") and now - calm >= CALM_SHEATHE and canMove(player) then
 						local okS, moved = pcall(WeaponModels.sheathe, ch, true)
 						if okS and moved then
 							w.sheathed = true
@@ -4935,7 +5086,13 @@ function HunterLive.install(S)
                     if rank==1 or rank==2 then rookie=true break end
                 end
                 for _,inc in incidents do if inc.rank==1 then rookie=false break end end
-                spawnIncident(if rookie then {rank=1,kind="gate"} else nil)
+                -- (the live city's own Red Gates and Double Dungeons: server/HunterLive/Hunts, H.rare)
+                local rarePick = nil
+                if not rookie and S.HunterLive.hunts then
+                    local okR, pick = pcall(S.HunterLive.hunts.rare.pick)
+                    rarePick = if okR and type(pick) == "table" then pick else nil
+                end
+                spawnIncident(if rookie then {rank=1,kind="gate"} else rarePick)
 			end
 		end
 	end)

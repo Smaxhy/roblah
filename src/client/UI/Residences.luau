@@ -56,6 +56,7 @@ return function(parent,call,route,toast)
   else row("Find apartments & guild halls  →",function() close() route("Home") end,mint) end
   if d.name then
    row(d.name.."   /   "..(d.leader and "Leader" or "Member"),nil,mint)
+   row("Guild war  →",function() close() require(script.Parent.GuildWar).open(parent,call,toast) end,mint)
    if d.refinery then row("Guild lodge • Trade 4 crystals for an extra raid potion at the refinery.") end
    if not d.inside then
     if d.rally then

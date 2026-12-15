@@ -68,7 +68,7 @@ local KINDS = {
 	fists = { hold = "fist", aim = false, stance = "fists", m1 = "punch", reach = 6.5, arc = 0.45, carry = "worn" },
 	lash = { hold = "one", aim = true, stance = "blade", m1 = "lash", reach = 12, arc = 0.55, carry = "hipR" },
 	shield = { hold = "shield", aim = true, stance = "shield", m1 = "bash", reach = 7, arc = 0.2, carry = "backFlat" },
-	bow = { hold = "bow", aim = false, stance = "bow", m1 = "shot", reach = 9, arc = 0.25, ranged = "arrow", range = 86, carry = "backPole" },
+	bow = { hold = "bow", aim = true, stance = "bow", m1 = "shot", reach = 9, arc = 0.25, ranged = "arrow", range = 86, carry = "backPole" },
 	crossbow = { hold = "one", aim = true, stance = "wand", m1 = "shot", reach = 9, arc = 0.25, ranged = "arrow", range = 86, carry = "hipR" },
 	thrown = { hold = "thrown", aim = false, stance = "thrown", m1 = "throw", reach = 8, arc = 0.3, ranged = "throw", range = 58, carry = "hipR" },
 	staff = { hold = "pole", aim = true, stance = "staff", m1 = "cast", reach = 8, arc = 0.3, ranged = "bolt", range = 118, carry = "backPole" },
@@ -279,27 +279,36 @@ end
 		       or a rule: "minZ" the box starts at that z (the back), "maxX"/"minX" the box ends
 		       at that x (outside the hip), "maxY" its top at that y
 	A pair puts the left hand's piece on the other side (x and dir mirrored). ]]
-local function unit(x: number, y: number, z: number): Vector3
-	return Vector3.new(x, y, z).Unit
+-- (a script without Roblox's Vector3, such as a plain data check that loads Hunter/Abilities,
+-- gets plain { X, Y, Z } tables instead)
+local function v3(x: number, y: number, z: number): any
+	if Vector3 ~= nil then
+		return Vector3.new(x, y, z)
+	end
+	return { X = x, Y = y, Z = z }
+end
+local function unit(x: number, y: number, z: number): any
+	local m = math.sqrt(x * x + y * y + z * z)
+	return v3(x / m, y / m, z / m)
 end
 WeaponGrips.CARRY = {
 	-- a sword at the left hip: the handle forward by the belt, the blade down and back
-	hipL = { dir = unit(0.12, -0.62, 0.78), flat = Vector3.new(1, 0, 0), place = { maxX = -1.04, maxY = -0.62, z = 0.55 } },
+	hipL = { dir = unit(0.12, -0.62, 0.78), flat = v3(1, 0, 0), place = { maxX = -1.04, maxY = -0.62, z = 0.55 } },
 	-- an axe or a mace through the belt at the right hip, its head up by the belt, the handle down
 	-- along the thigh
-	hipUp = { dir = unit(0.04, 0.92, -0.38), flat = Vector3.new(1, 0, 0), place = { minX = 1.04, maxY = -0.2, z = 0.05 } },
+	hipUp = { dir = unit(0.04, 0.92, -0.38), flat = v3(1, 0, 0), place = { minX = 1.04, maxY = -0.2, z = 0.05 } },
 	-- a wand, a lantern, a flail at the right hip, hanging and leaning back a little
-	hipR = { dir = unit(-0.05, -0.9, 0.42), flat = Vector3.new(1, 0, 0), place = { minX = 1.04, maxY = -0.7, z = 0.3 } },
+	hipR = { dir = unit(-0.05, -0.9, 0.42), flat = v3(1, 0, 0), place = { minX = 1.04, maxY = -0.7, z = 0.3 } },
 	-- a big blade across the back: the handle over the right shoulder, the tip by the left hip
-	back = { dir = unit(-0.5, -0.86, 0), flat = Vector3.new(0, 0, 1), place = { x = 0.25, y = 0.1, minZ = 0.6 } },
+	back = { dir = unit(-0.5, -0.86, 0), flat = v3(0, 0, 1), place = { x = 0.25, y = 0.1, minZ = 0.6 } },
 	-- a pole, a staff, a bow across the back, the head up over the right shoulder
-	backPole = { dir = unit(0.42, 0.9, 0), flat = Vector3.new(0, 0, 1), place = { x = 0.4, y = 0.4, minZ = 0.6 } },
+	backPole = { dir = unit(0.42, 0.9, 0), flat = v3(0, 0, 1), place = { x = 0.4, y = 0.4, minZ = 0.6 } },
 	-- a pair crossed on the back, the handles over both shoulders
-	backX = { dir = unit(-0.55, -0.83, 0), flat = Vector3.new(0, 0, 1), place = { x = 0.1, y = 0.15, minZ = 0.6 } },
+	backX = { dir = unit(-0.55, -0.83, 0), flat = v3(0, 0, 1), place = { x = 0.1, y = 0.15, minZ = 0.6 } },
 	-- a pair, one at each hip
-	hips = { dir = unit(-0.05, -0.9, 0.42), flat = Vector3.new(1, 0, 0), place = { minX = 1.04, maxY = -0.7, z = 0.3 } },
+	hips = { dir = unit(-0.05, -0.9, 0.42), flat = v3(1, 0, 0), place = { minX = 1.04, maxY = -0.7, z = 0.3 } },
 	-- a shield flat on the back
-	backFlat = { dir = unit(0, 1, 0), flat = Vector3.new(0, 0, 1), upright = true, place = { x = 0, y = 0.05, minZ = 0.6 } },
+	backFlat = { dir = unit(0, 1, 0), flat = v3(0, 0, 1), upright = true, place = { x = 0, y = 0.05, minZ = 0.6 } },
 }
 
 -- the carry slot for one side's piece: a pair's left piece mirrored to the left
