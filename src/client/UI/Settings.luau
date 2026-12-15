@@ -160,6 +160,14 @@ function Settings.open(ctx, layer: Instance)
 		return order
 	end
 
+	-- back to the title and the main menu (the life waits: Continue picks it up again)
+	if ctx.actions.toMainMenu then
+		Sheets.row(content, nextOrder(), { title = "Main menu", desc = "Back to the title screen. Your life waits for you.", accent = C.accent, onClick = function()
+			sheet.close()
+			task.delay(0.25, ctx.actions.toMainMenu)
+		end })
+	end
+
 	Sheets.sectionTitle(content, "Sound", nextOrder())
 	Settings.choice(content, nextOrder(), "Music", { { id = "on", name = "On" }, { id = "off", name = "Off" } }, if settings.music == false then "off" else "on", function(id)
 		ctx.actions.setSetting("music", id == "on")

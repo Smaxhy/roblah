@@ -755,6 +755,7 @@ local MORE = {
 	{ id = "store", name = "Store", icon = "tab.store", line = "Rolls, looks and passes.", action = "openStore" },
 	{ id = "guide", name = "Guidebook", icon = "tab.guide", line = "How everything works, a page at a time.", action = "openGuide" },
 	{ id = "menu", name = "Menu", icon = "tab.menu", line = "Sound, screen size, family name, help.", action = "openMenu" },
+	{ id = "mainmenu", name = "Main menu", icon = "act.house", line = "Back to the title screen. Your life waits.", action = "toMainMenu" },
 }
 local HUNTER_LINES = {
 	crew = "Play with friends: start lives together, raid, duel.",

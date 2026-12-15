@@ -1938,7 +1938,14 @@ function App.start()
 	end
 	if Theme.isHunter() and script.Parent:FindFirstChild("HunterLive") then
 		pcall(function()
-			(require(script.Parent:WaitForChild("HunterLive")) :: any).openGear = actions.openGear
+			local HL = require(script.Parent:WaitForChild("HunterLive")) :: any
+			HL.openGear = actions.openGear
+			-- (the dock's MENU: back to the title; actions.toMainMenu is set further down)
+			HL.toMainMenu = function()
+				if actions.toMainMenu then
+					task.spawn(actions.toMainMenu)
+				end
+			end
 		end)
 	end
 
@@ -2729,6 +2736,28 @@ function App.start()
 		end)
 		updateScene()
 	end
+	-- MAIN MENU (the Menu sheet, MORE and the city's dock): out of the city if you're walking it,
+	-- every sheet closed, and the title and its menu. The life waits: Continue picks it up.
+	function actions.toMainMenu()
+		sound("click")
+		local okHL, HL = pcall(function()
+			return if Theme.isHunter() and script.Parent:FindFirstChild("HunterLive") then require(script.Parent:WaitForChild("HunterLive")) :: any else nil
+		end)
+		if okHL and HL and HL.walking then
+			call("hwWalk", { on = false })
+			-- (the server says walk = false; the city's layers come back before the menu goes up)
+			local t0 = os.clock()
+			while HL.walking and os.clock() - t0 < 3 do
+				task.wait(0.05)
+			end
+			if HL.walking and HL.setWalking then
+				pcall(HL.setWalking, false)
+			end
+		end
+		closeAllSheets()
+		actions.showMenu()
+	end
+
 	function actions.showMenu()
 		if useTitle then
 			actions.showTitleMenu(true)
