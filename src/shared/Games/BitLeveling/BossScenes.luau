@@ -53,6 +53,10 @@ BossScenes.themes = {
 
 -- ── the bosses ───────────────────────────────────────────────────────────────
 BossScenes.bosses = {
+	-- the class trials' keepers (Bosses_Trials.luau, TrialGates.luau): far stronger than any S-rank Gate's
+	trial_boss_1 = { kind = "rune_sentinel", tall = 32.6, scale = 2.6, rank = 6, theme = "ruin", entrance = "wake", dais = 1.4 },
+	trial_boss_2 = { kind = "crystal_golem", tall = 28.7, scale = 2.8, rank = 6, theme = "ice", entrance = "rise", dais = 1.4 },
+	trial_boss_3 = { kind = "colossus", tall = 50.2, scale = 2.2, rank = 6, theme = "throne", entrance = "stride", dais = 1.6 },
 	-- E
 	goblin_chief = {
 		kind = "goblin_warboss", tall = 14, scale = 2.15, rank = 1, theme = "cavern", variant = "warren", entrance = "stride", dais = 1.2, minion = "goblin",

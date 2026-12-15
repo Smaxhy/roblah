@@ -825,7 +825,7 @@ local skyC=gateC+Vector3.new(0,39,14)
 	skip.TextColor3 = Color3.fromRGB(220, 226, 240)
 	skip.Font = Enum.Font.GothamBold
 	skip.TextSize = 15
- skip.Text="SKIP INTRO  >"
+ skip.Text="SKIP INTRO >"
 	skip.ZIndex = 100
 	skip:SetAttribute("UiSound", "close") -- (sound: client/UiSounds clicks every button)
 	skip.Parent = gui
