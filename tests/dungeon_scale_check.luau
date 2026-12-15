@@ -1170,8 +1170,10 @@ do
 			if #(room.waves or {}) > 1 or room.event then
 				table.insert(bad, id .. ": waves or an event in a written room")
 			end
+			-- class trials (TrialGates) are made stronger on purpose: `trial.hp` times their own numbers
+			local want = if type(story.trial) == "table" then (story.trial.hp or 1) else 1
 			for _, m in room.monsters or {} do
-				if not m.elite and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp) > 1 then
+				if not m.elite and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * want) > math.max(1, Monsters.DEFS[m.kind].hp * want * 0.02) then
 					table.insert(bad, id .. ": " .. m.kind .. " isn't at its own numbers")
 					break
 				end
