@@ -99,3 +99,13 @@ showing as empty boxes, hair or clothes clipping, animations that look stiff.
 
 If you find a bug in one of Claude's files (table above), don't fix it there: put it in the report
 with the Output lines, and Claude fixes it. Small fixes in your own files are fine; one commit each.
+
+## Model fixes asked by the weapons code (Dec 15)
+
+The weapon grip code (`src/shared/Hunter/WeaponGrips.luau`) now holds and carries all 90 families. These
+models need an art fix (yours):
+
+- Whip: no coiled model, so it hangs to the ground when carried.
+- Parasol: no closed model, so it sits open on the back.
+- Warhammer beak and lotus leaves: they push the carried weapon off the back.
+- Tower shields: the longest axis runs corner to corner (the code works around it; a straight mesh is better).
