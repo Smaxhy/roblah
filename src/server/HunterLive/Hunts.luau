@@ -532,6 +532,15 @@ function Hunts.install(L: any): any
 			if outcome == "won" then
 				loot = Kit.topLoot(L, rankedPlayers, cfg.topLoot, h.rank, "the Big Hunt")
 			end
+			for i, p in rankedPlayers do
+				local life = lifeOfPlayer(p)
+				if life then
+					life.flags.hunt_joined = true
+					if i == 1 and outcome == "won" then
+						life.flags.hunt_top = true
+					end
+				end
+			end
 			local rows = {}
 			for i, e in list do
 				if i <= 8 then
@@ -646,6 +655,15 @@ function Hunts.install(L: any): any
 
 	-- a walked Gate ended (init's onFinish): a hunt Gate cleared by its party
 	function H.gateEnd(inst: any, outcome: string)
+		-- (a Red Gate walked out of: the life remembers it, Events/Work_Cards)
+		if inst.kind == "red" and outcome == "won" then
+			for p, st in inst.players or {} do
+				local life = st ~= "fled" and lifeOfPlayer(p)
+				if life then
+					life.flags.red_cleared = true
+				end
+			end
+		end
 		local h = H.hunt
 		if not h or h.state ~= "running" or outcome ~= "won" or inst.gateKey == nil then
 			return
