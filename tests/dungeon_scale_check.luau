@@ -731,10 +731,14 @@ do
 			local _ = nA
 			-- (the owner asked for a way out once it's cleared: a doorway of light in the boss room)
 			local gate = inst.exitGate
-			local prompt = gate and gate:FindFirstChildOfClass("ProximityPrompt")
+			local prompt = inst.exitPrompt
 			local last = inst.rooms[#inst.rooms]
-			local inBoss = gate ~= nil and last ~= nil and math.abs(gate.Position.X - last.layout.center.X) <= last.layout.size.X / 2 + 1 and math.abs(gate.Position.Z - last.layout.center.Z) <= last.layout.size.Y / 2 + 1
+			local inBoss = gate ~= nil and last ~= nil and math.abs(gate.CFrame.Position.X - last.layout.center.X) <= last.layout.size.X / 2 + 1 and math.abs(gate.CFrame.Position.Z - last.layout.center.Z) <= last.layout.size.Y / 2 + 1
 			check(gate ~= nil and gate.Parent ~= nil and prompt ~= nil and inBoss, "a cleared Gate shows an EXIT doorway in the boss room, with a prompt to leave")
+			if prompt and prompt.fire then
+				prompt.fire(player)
+			end
+			check(D.of(player) == nil, "pressing the EXIT prompt takes the Hunter out at once")
 		end
 		leave(player)
 	end

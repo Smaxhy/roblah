@@ -3074,6 +3074,7 @@ function Dungeon.install(L: any)
 		pad.Parent = holder
 		ring.Parent = holder
 		inst.exitGate = ring
+		inst.exitPrompt = prompt
 		fxTo(inst, "story", { who = "", line = "The Gate is cleared. Walk into the EXIT light, or press EXIT, to leave.", tone = "party" })
 	end
 	D.exitGate = exitGate
