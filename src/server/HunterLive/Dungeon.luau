@@ -4559,8 +4559,9 @@ function Dungeon.install(L: any)
 					boss.warned = true
 					fxTo(inst, "story", { who = "", line = boss.name .. " is getting angry. Bring it down in the next 15 seconds!", tone = "danger" })
 				end
-				-- [BossMind] an ultimate cast at it: it answers (now and then)
-				if boss.mind and BossMind and not inst.game then
+				-- [BossMind] an ultimate cast at it: it answers (now and then; never while it's
+				-- staggered or open: that's the Hunters' moment)
+				if boss.mind and BossMind and not inst.game and (m.busyUntil or 0) <= now and (m.exposedUntil or 0) <= os.clock() then
 					local re = BossMind.react(boss.mind, now)
 					if re then
 						pcall(D.bossReact, inst, boss, re, now)
