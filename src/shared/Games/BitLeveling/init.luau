@@ -14,6 +14,12 @@ if forge then
 	require(forge :: any).installGear(pack)
 	-- (the shop's shelf) weapons not always for sale come round a year at a time (Sim:onShelf)
 	pack.gearShelf = (require(forge :: any) :: any).onShelf
+	-- (weapon levels) a weapon grows with use: its level on the gear page and in the stash
+	-- (Engine/View, Sim:stashView read pack.gearLevel)
+	local levels = hunter:FindFirstChild("WeaponLevels")
+	if levels then
+		pack.gearLevel = (require(levels :: any) :: any).view
+	end
 end
 -- (homes) places of your own: bought in the shop's HOMES tab, walked into in the city
 pack.homes = require(script:WaitForChild("Homes"))

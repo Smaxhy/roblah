@@ -31,11 +31,15 @@
 		Forge.raise(life, gearId, enchantId)       -> newId | nil, why    (+1 level)
 		Forge.removeEnchant(life, gearId, enchantId) -> newId | nil, why
 		Forge.view(life)                           what the Forge screen shows
+		Forge.supplyView(life) / buySupply(life, "crystals", n | "core", 1, grade)
+		                                           materials bought at the Forge (dear, capped a year)
 		Forge.economyTable()                       cost of each step against income an hour
 ]]
 
 local Weapons = require(script.Parent:WaitForChild("Weapons"))
 local Enchants = require(script.Parent:WaitForChild("Enchants"))
+-- (weapon levels: a weapon grows with use; its XP follows it through the Forge)
+local WeaponLevels = require(script.Parent:WaitForChild("WeaponLevels"))
 -- money in words (Engine/Money): "1.25 billion won" past a thousand million
 local okMoney, Money = pcall(function()
 	return require((script.Parent.Parent :: any):WaitForChild("Engine", 5):WaitForChild("Money", 5)) :: any
@@ -50,6 +54,7 @@ end
 local Forge = {}
 Forge.cash = cash
 Forge.Enchants = Enchants
+Forge.Levels = WeaponLevels
 
 Forge.ECONOMY = {
 	-- what a ★ weapon of each grade is worth (million won): the market's suggested price, and
@@ -72,14 +77,24 @@ Forge.ECONOMY = {
 	-- the Hunters' Market keeps this much of every sale (the seller gets the rest)
 	marketFee = 0.10,
 	-- forging stars: [grade] = { ★→★★, ★★→★★★ }
+	-- (the first star, ★ to ★★, takes no cores: a new Hunter who has never met a boss can still
+	-- forge one; and an E or D weapon's first star is cheap enough for a first hour in the city)
 	forge = {
-		money = { { 10, 35 }, { 40, 140 }, { 150, 520 }, { 600, 2100 }, { 2500, 9000 }, { 12000, 45000 } },
-		crystals = { { 10, 25 }, { 20, 50 }, { 40, 100 }, { 80, 200 }, { 160, 400 }, { 320, 800 } },
-		cores = { { 1, 2 }, { 1, 3 }, { 2, 4 }, { 2, 5 }, { 3, 6 }, { 4, 8 } },
+		money = { { 6, 35 }, { 15, 140 }, { 150, 520 }, { 600, 2100 }, { 2500, 9000 }, { 12000, 45000 } },
+		crystals = { { 6, 25 }, { 10, 50 }, { 40, 100 }, { 80, 200 }, { 160, 400 }, { 320, 800 } },
+		cores = { { 0, 2 }, { 0, 3 }, { 0, 4 }, { 0, 5 }, { 0, 6 }, { 0, 8 } },
 		shiny = 1.5,
 	},
+	-- (supplies) the Forge sells materials too, dearer than a Gate gives them and only so many a
+	-- year (a year of the life: AGE UP brings more): a crystal at a flat price, a core by its
+	-- grade (half again what an hour of play at that rank earns a core: Forge.INCOME)
+	supply = {
+		crystal = 2,
+		coreMarkup = 1.5,
+		perYear = { crystals = 30, cores = 3 },
+	},
 	-- enchanting: money = base[grade] x level[lv]; crystals = crystals[grade] x crystalLevel[lv];
-	-- cores (of the weapon's grade or better) = cores[lv]
+	-- cores (of the weapon's grade or better) = cores[lv] (levels I and II take none)
 	enchant = {
 		money = { 5, 20, 75, 300, 1250, 6000 },
 		level = { 1, 2, 4, 9, 20 },
@@ -98,7 +113,7 @@ Forge.GAIN = {
 	gate = { 3, 5, 8, 12, 18, 26 },
 	-- one mana crystal picked up in the walked city (most of it sells; a shard is kept)
 	pickup = { 1, 1, 2, 2, 3, 4 },
-	-- a chest opened in a walked Gate
+	-- a chest opened in a walked Gate (and every 3rd chest a core of the Gate's rank: luckyCore)
 	chest = { 1, 2, 3, 4, 6, 8 },
 	-- a walked Gate cleared: crystals, and its boss's core
 	clear = { 5, 10, 15, 20, 30, 40 },
@@ -260,6 +275,22 @@ function Forge.gain(life: any, crystals: number?, rank: number?, cores: number?)
 		m.cores[r] += math.floor(cores)
 	end
 end
+-- (cores more often) a Gate that isn't a boss room still leaves a core now and then: the
+-- `every`-th time of its kind ("gate": a raid's spoils without a boss, every 2nd; "chest": a chest
+-- opened in a walked Gate, every 3rd). A count, not dice: it never changes the life's own rolls.
+Forge.CORE_EVERY = { gate = 2, chest = 3 }
+function Forge.luckyCore(life: any, kind: string): boolean
+	local m = Forge.mats(life)
+	local every = Forge.CORE_EVERY[kind] or 3
+	local steps = type(m.coreSteps) == "table" and m.coreSteps or {}
+	m.coreSteps = steps
+	steps[kind] = (tonumber(steps[kind]) or 0) + 1
+	if steps[kind] >= every then
+		steps[kind] = 0
+		return true
+	end
+	return false
+end
 -- the cores of grade g or better a life has
 function Forge.coresFrom(life: any, g: number): number
 	local m = Forge.mats(life)
@@ -272,14 +303,14 @@ end
 -- can this life pay it? (and what's short, in words)
 function Forge.afford(life: any, cost: any): (boolean, string?)
 	if (life.money or 0) < cost.money then
-		return false, string.format("You need %s (you have %s).", cash(cost.money), cash(math.floor(life.money or 0)))
+		return false, string.format("You need %s (you have %s). Gates, bounties and city events pay.", cash(cost.money), cash(math.floor(life.money or 0)))
 	end
 	local m = Forge.mats(life)
 	if m.crystals < cost.crystals then
-		return false, string.format("You need %d mana crystals (you have %d). Gates have them.", cost.crystals, m.crystals)
+		return false, string.format("You need %d mana crystals (you have %d). Pick them up in the city and in Gates, or buy some on the BUY tab.", cost.crystals, m.crystals)
 	end
 	if (cost.cores or 0) > 0 and Forge.coresFrom(life, cost.coreGrade) < cost.cores then
-		return false, string.format("You need %d %s-rank monster cores or better (you have %d). A Gate's boss carries one.", cost.cores, Weapons.GRADES[cost.coreGrade], Forge.coresFrom(life, cost.coreGrade))
+		return false, string.format("You need %d %s-rank monster cores or better (you have %d). A Gate's boss and its chests carry them, or buy one on the BUY tab.", cost.cores, Weapons.GRADES[cost.coreGrade], Forge.coresFrom(life, cost.coreGrade))
 	end
 	return true, nil
 end
@@ -294,6 +325,98 @@ function Forge.take(life: any, cost: any)
 		m.cores[r] -= use
 		need -= use
 	end
+end
+
+-- ── supplies: materials bought at the Forge (dear, and only so many a year) ──
+-- what a core of grade g costs at the Forge
+function Forge.corePrice(g: number): number
+	g = math.clamp(math.floor(g), 1, 6)
+	local _, coresH = Forge.matsPerHour(g)
+	return round(Forge.incomePerHour(g) / math.max(1, coresH) * E.supply.coreMarkup)
+end
+-- this year's purchases (a new year, a fresh count)
+local function supplyBook(life: any): any
+	local b = life.forgeSupply
+	if type(b) ~= "table" or b.age ~= (life.age or 0) then
+		b = { age = life.age or 0, crystals = 0, cores = 0 }
+		life.forgeSupply = b
+	end
+	return b
+end
+-- what the Forge's supply shelf shows: prices, what's left this year, and whether each can be bought
+function Forge.supplyView(life: any): any
+	local b = supplyBook(life)
+	local cap = E.supply.perYear
+	local out = {
+		crystal = E.supply.crystal,
+		crystalsLeft = math.max(0, cap.crystals - b.crystals),
+		coresLeft = math.max(0, cap.cores - b.cores),
+		perYear = { crystals = cap.crystals, cores = cap.cores },
+		cores = {},
+	}
+	for g = 1, 6 do
+		table.insert(out.cores, { grade = Weapons.GRADES[g], gradeN = g, price = Forge.corePrice(g) })
+	end
+	return out
+end
+-- why a purchase can't be made (nil when it can): kind "crystals" (n of them) or "core" (grade g)
+function Forge.supplyWhy(life: any, kind: string, n: number, g: number?): string?
+	local b = supplyBook(life)
+	local cap = E.supply.perYear
+	if kind == "crystals" then
+		local left = cap.crystals - b.crystals
+		if left <= 0 then
+			return "The Forge has sold you all its crystals this year (" .. cap.crystals .. "). AGE UP for more, or find them in Gates."
+		elseif n > left then
+			return "Only " .. left .. " crystals left for you this year."
+		end
+		local price = E.supply.crystal * n
+		if (life.money or 0) < price then
+			return "You need " .. cash(price) .. " (you have " .. cash(math.floor(life.money or 0)) .. "). Gates, bounties and city events pay."
+		end
+		return nil
+	elseif kind == "core" then
+		if b.cores >= cap.cores then
+			return "The Forge has sold you all its cores this year (" .. cap.cores .. "). AGE UP for more, or beat a Gate's boss."
+		end
+		local price = Forge.corePrice(g or 1)
+		if (life.money or 0) < price then
+			return "You need " .. cash(price) .. " (you have " .. cash(math.floor(life.money or 0)) .. "). Gates, bounties and city events pay."
+		end
+		return nil
+	end
+	return "The Forge doesn't sell that."
+end
+-- buy materials: ("crystals", n) or ("core", 1, grade) -> a line saying what was bought | nil, why
+function Forge.buySupply(life: any, kind: any, n: any, g: any): (string?, string?)
+	if type(life) ~= "table" or not life.alive then
+		return nil, "This life is over."
+	end
+	if kind ~= "crystals" and kind ~= "core" then
+		return nil, "The Forge doesn't sell that."
+	end
+	n = math.clamp(math.floor(tonumber(n) or 1), 1, 100)
+	g = math.clamp(math.floor(tonumber(g) or 1), 1, 6)
+	if kind == "core" then
+		n = 1
+	end
+	local why = Forge.supplyWhy(life, kind, n, g)
+	if why then
+		return nil, why
+	end
+	local b = supplyBook(life)
+	if kind == "crystals" then
+		local price = E.supply.crystal * n
+		life.money -= price
+		b.crystals += n
+		Forge.gain(life, n)
+		return string.format("You bought %d mana crystal%s for %s.", n, if n == 1 then "" else "s", cash(price)), nil
+	end
+	local price = Forge.corePrice(g)
+	life.money -= price
+	b.cores += 1
+	Forge.gain(life, 0, g, 1)
+	return string.format("You bought %s %s-rank monster core for %s.", if g == 1 or g >= 5 then "an" else "a", Weapons.GRADES[g], cash(price)), nil
 end
 
 -- a number with thousands commas
@@ -332,12 +455,14 @@ function Forge.replace(life: any, old: string, new: string): boolean
 	if where == "hand" then
 		life.gear.weapon = new
 		-- (an identical one in the stash would be two of one id: the stash keeps it as it is)
+		WeaponLevels.move(life, old, new)
 		return true
 	elseif where == "stash" then
 		if table.find(life.stash, new) then
 			return false
 		end
 		life.stash[at :: number] = new
+		WeaponLevels.move(life, old, new)
 		return true
 	end
 	return false
@@ -715,17 +840,17 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 			ev.nextName = Enchants.name(nxt)
 			ev.nextDesc = Enchants.describe(nxt)
 			ev.raise = Forge.enchantCost(g, e.lv + 1)
-			ev.raiseOk = Forge.afford(life, ev.raise)
+			ev.raiseOk, ev.raiseWhy = Forge.afford(life, ev.raise)
 			ev.raiseStats = Forge.stats(Weapons.gearId(base, stars :: number, shiny, up))
 		end
 		ev.remove = Forge.removeCost(g)
-		ev.removeOk = Forge.afford(life, ev.remove)
+		ev.removeOk, ev.removeWhy = Forge.afford(life, ev.remove)
 		table.insert(v.enchants, ev)
 	end
 	local fc = Forge.forgeCost(base, stars :: number, shiny)
 	if fc then
 		v.forge = fc
-		v.forgeOk = Forge.afford(life, fc)
+		v.forgeOk, v.forgeWhy = Forge.afford(life, fc)
 		v.forgeStats = Forge.stats(Weapons.gearId(base, (stars :: number) + 1, shiny, list))
 		local nextBuff = Weapons.buffOf(base, (stars :: number) + 1, shiny)
 		if nextBuff and not buff then
@@ -734,8 +859,10 @@ function Forge.weaponView(life: any, gearId: string, equipped: boolean): any?
 	end
 	if #(list :: { any }) < stats.slots then
 		v.add = Forge.enchantCost(g, 1)
-		v.addOk = Forge.afford(life, v.add)
+		v.addOk, v.addWhy = Forge.afford(life, v.add)
 	end
+	-- (weapon levels) how far it has grown with use
+	v.level = WeaponLevels.view(life, gearId)
 	return v
 end
 
@@ -761,6 +888,8 @@ function Forge.view(life: any): any
 		catalog = Forge.catalog(),
         frames=m.frames or 0,lenses=m.lenses or 0,recipes=Forge.blueprints,actions=life.actionsLeft or 0,
 		economy = { fee = E.marketFee, maxLevel = Enchants.MAX_LEVEL },
+		-- (supplies) the materials the Forge sells, and what's left of this year's
+		supply = Forge.supplyView(life),
 	}
 	local hand = life.gear and life.gear.weapon
 	if hand then

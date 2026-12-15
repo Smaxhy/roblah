@@ -1,0 +1,461 @@
+--[[
+	A LIVE SERVER RIG for tests: the walked city's server (server/HunterLive) and whatever else a
+	test installs on it (server/HunterForge, the market...), on @lune/roblox instances, with the
+	stubs tests/enchant_check uses (proxied instances, a fake clock, task.delay on a queue).
+	No client: a test calls the server's handlers the way the client's remote would.
+
+		local LiveRig = require("./live_rig")
+		local env = LiveRig.boot({ players = 2 })
+		env.S.handlers.hwWalk(env.players[1], env.sessions[1], { on = true })
+		env.flush()   -- run what task.delay queued
+		env.tick(dt)  -- the server's Heartbeat, dt seconds
+
+	env: roblox, Loader, shared, server, Engine, pack, sim, S, players, sessions, lives, pushed,
+	serverLog, warnings, flush, tick, advance(seconds), newLife(seed), workspace (proxied),
+	check(ok, msg, detail) and fails().
+	Run from the repo root.
+]]
+local roblox = require("@lune/roblox")
+local process = require("@lune/process")
+local Loader = require("./loader")
+local I = roblox.Instance
+
+local LiveRig = {}
+
+function LiveRig.boot(opts: any?): any
+	opts = opts or {}
+	local env: any = { roblox = roblox, Loader = Loader }
+	local failCount = 0
+	function env.check(ok: any, msg: string, detail: any?)
+		print((if ok then "  ok    " else "  FAIL  ") .. msg .. (if ok or detail == nil then "" else ": " .. tostring(detail)))
+		if not ok then
+			failCount += 1
+		end
+	end
+	function env.fails(): number
+		return failCount
+	end
+
+	local REAL = setmetatable({}, { __mode = "k" })
+	local function unwrap(v)
+		return REAL[v] or v
+	end
+	env.unwrap = unwrap
+	local signal = { Connect = function()
+		return { Disconnect = function() end, Connected = true }
+	end }
+	local EVENTS = { Activated = true, MouseButton1Click = true, MouseEnter = true, MouseLeave = true, Changed = true, FocusLost = true, Died = true, Running = true, StateChanged = true, Triggered = true, DescendantAdded = true, ChildAdded = true, ChildRemoved = true, Touched = true, TouchEnded = true, AncestryChanged = true, Destroying = true, PromptShown = true, PromptHidden = true }
+	local serverLog = { all = {}, one = {}, onServer = nil }
+	env.serverLog = serverLog
+	local REMOTE = {
+		FireAllClients = function(_, data)
+			table.insert(serverLog.all, data)
+		end,
+		FireClient = function(_, player, data)
+			table.insert(serverLog.one, { player = player, data = data })
+		end,
+		OnServerEvent = { Connect = function(_, fn)
+			serverLog.onServer = fn
+			return { Disconnect = function() end, Connected = true }
+		end },
+	}
+	local METHODS = {
+		PivotTo = function(model, cf)
+			local pp = model.PrimaryPart
+			if pp then
+				local delta = cf * pp.CFrame:Inverse()
+				for _, d in model:GetDescendants() do
+					if d:IsA("BasePart") then
+						d.CFrame = delta * d.CFrame
+					end
+				end
+			elseif model:IsA("BasePart") then
+				model.CFrame = cf
+			end
+		end,
+		GetPivot = function(model)
+			if model:IsA("BasePart") then
+				return model.CFrame
+			end
+			if model.PrimaryPart then
+				return model.PrimaryPart.CFrame
+			end
+			for _, d in model:GetDescendants() do
+				if d:IsA("BasePart") then
+					return d.CFrame
+				end
+			end
+			return roblox.CFrame.new()
+		end,
+		MoveTo = function() end,
+		SetNetworkOwner = function() end,
+		SetNetworkOwnershipAuto = function() end,
+		TakeDamage = function(hum, n)
+			hum.Health = math.max(0, hum.Health - n)
+		end,
+		LoadAnimation = function()
+			return { Play = function() end, Stop = function() end, AdjustSpeed = function() end, Looped = false }
+		end,
+		ScaleTo = function() end,
+		GetScale = function()
+			return 1
+		end,
+		ChangeState = function() end,
+		GetState = function()
+			return roblox.Enum.HumanoidStateType.Running
+		end,
+		SetStateEnabled = function() end,
+		ApplyDescription = function() end,
+		GetAppliedDescription = function()
+			return nil
+		end,
+		BuildRigFromAttachments = function() end,
+		GetPlayingAnimationTracks = function()
+			return {}
+		end,
+		AddTag = function() end,
+		HasTag = function()
+			return false
+		end,
+		RemoveTag = function() end,
+	}
+	local wrap
+	local function wrapOut(v: any): any
+		if typeof(v) == "Instance" then
+			return wrap(v)
+		elseif type(v) == "table" and getmetatable(v) == nil then
+			local out = {}
+			for k, x in v do
+				out[k] = if typeof(x) == "Instance" then wrap(x) else x
+			end
+			return out
+		end
+		return v
+	end
+	local function wrapAll(...)
+		local out = table.pack(...)
+		for i = 1, out.n do
+			out[i] = wrapOut(out[i])
+		end
+		return table.unpack(out, 1, out.n)
+	end
+	function wrap(real)
+		local proxy = {}
+		REAL[proxy] = real
+		return setmetatable(proxy, {
+			__eq = function(a, b)
+				return unwrap(a) == unwrap(b)
+			end,
+			__index = function(_, k)
+				if k == "Emit" then
+					return function() end
+				end
+				if EVENTS[k] then
+					return signal
+				end
+				if k == "GetPropertyChangedSignal" or k == "GetAttributeChangedSignal" then
+					return function()
+						return signal
+					end
+				end
+				if REMOTE[k] then
+					return REMOTE[k]
+				end
+				if k == "Position" and real:IsA("BasePart") then
+					return real.CFrame.Position
+				end
+				local okGet, v = pcall(function()
+					return real[k]
+				end)
+				if not okGet then
+					local stub = METHODS[k]
+					if stub then
+						return function(_, ...)
+							local args = table.pack(...)
+							for i = 1, args.n do
+								args[i] = unwrap(args[i])
+							end
+							return wrapAll(stub(real, table.unpack(args, 1, args.n)))
+						end
+					end
+					error(v, 2)
+				end
+				if type(v) == "function" then
+					return function(_, ...)
+						local args = table.pack(...)
+						for i = 1, args.n do
+							args[i] = unwrap(args[i])
+						end
+						return wrapAll(v(real, table.unpack(args, 1, args.n)))
+					end
+				end
+				return wrapOut(v)
+			end,
+			__newindex = function(_, k, v)
+				if k == "Position" and real:IsA("BasePart") then
+					local cf = real.CFrame
+					real.CFrame = roblox.CFrame.new(v) * (cf - cf.Position)
+					return
+				end
+				real[k] = unwrap(v)
+			end,
+		})
+	end
+	env.wrap = wrap
+	local ProxyInstance = { new = function(className, parent)
+		local r = I.new(className)
+		if parent then
+			r.Parent = unwrap(parent)
+		end
+		return wrap(r)
+	end }
+	local queue = {}
+	local warnings = {}
+	env.warnings = warnings
+	local fakeNow = 1000
+	Loader.globals = {
+		Instance = ProxyInstance, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector2 = roblox.Vector2, Vector3 = roblox.Vector3,
+		CFrame = roblox.CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+		NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, NumberRange = roblox.NumberRange,
+		ColorSequence = roblox.ColorSequence, ColorSequenceKeypoint = roblox.ColorSequenceKeypoint, PhysicalProperties = roblox.PhysicalProperties,
+		TweenInfo = { new = function(...)
+			return { ... }
+		end },
+		warn = function(...)
+			table.insert(warnings, table.concat({ ... }, " "))
+		end,
+		os = setmetatable({ clock = function()
+			return fakeNow
+		end }, { __index = os }),
+		task = {
+			spawn = function(f, ...)
+				local co = coroutine.create(f)
+				coroutine.resume(co, ...)
+				return co
+			end,
+			defer = function(f, ...)
+				f(...)
+			end,
+			delay = function(t, f, ...)
+				table.insert(queue, { t = fakeNow + (t or 0), f = f, args = table.pack(...) })
+			end,
+			wait = function()
+				return 0
+			end,
+			cancel = function() end,
+		},
+		Random = { new = function(seed)
+			local st = { s = (seed or 7) % 2147483647 + 1 }
+			function st:NextNumber(a, b)
+				self.s = (self.s * 48271) % 2147483647
+				return (a or 0) + self.s / 2147483647 * ((b or 1) - (a or 0))
+			end
+			function st:NextInteger(a, b)
+				return a + math.floor(self:NextNumber() * (b - a + 1))
+			end
+			return st
+		end },
+	}
+	-- run what's due on the queue (all of it, with no limit: up to `untilT`)
+	local function flush(untilT: number?)
+		local n = 0
+		while #queue > 0 and n < 20000 do
+			table.sort(queue, function(a, b)
+				return a.t < b.t
+			end)
+			if untilT and queue[1].t > untilT then
+				break
+			end
+			local job = table.remove(queue, 1)
+			local ok, err = pcall(job.f, table.unpack(job.args, 1, job.args.n))
+			if not ok then
+				table.insert(warnings, "delayed job failed: " .. tostring(err))
+			end
+			n += 1
+		end
+	end
+	env.flush = function()
+		flush(nil)
+	end
+
+	local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+	env.shared = shared
+	process.env.LIFESIM_PACK = "BitLeveling"
+	local Config = Loader.require(shared.Config)
+	Config.pack = "BitLeveling"
+	Config.hunterLive = Config.hunterLive or {}
+	Config.hunterLive.civilians = opts.civilians or 2
+	Config.hunterLive.firstDelay = 1e9
+	local Engine = Loader.require(shared.Engine)
+	local pack = Loader.pack(shared)
+	local sim = Engine.Sim.new(pack)
+	env.Config, env.Engine, env.pack, env.sim = Config, Engine, pack, sim
+
+	local rsReal = I.new("Folder")
+	local remotes = I.new("Folder")
+	remotes.Name = "Remotes"
+	Loader.attach(shared, "Remotes", remotes)
+	local wsReal = I.new("Workspace")
+	env.workspace = wrap(wsReal)
+	local players = {}
+	for i = 1, opts.players or 1 do
+		table.insert(players, { UserId = 700 + i, Name = "Hunter" .. i, DisplayName = "Hunter " .. i, Parent = wsReal, Character = nil, IsFriendsWith = function()
+			return false
+		end, RequestStreamAroundAsync = function() end, Kick = function() end })
+	end
+	env.players = players
+	local heartbeat = nil
+	local function serviceProxy(real: any, extra: any): any
+		local proxy = setmetatable({}, { __index = function(_, k)
+			if extra[k] ~= nil then
+				return extra[k]
+			end
+			local v = real[k]
+			if type(v) == "function" then
+				-- (what a service hands back is proxied like everything else: a Part's Position)
+				return function(_, ...)
+					local args = table.pack(...)
+					for i = 1, args.n do
+						args[i] = unwrap(args[i])
+					end
+					return wrapAll(v(real, table.unpack(args, 1, args.n)))
+				end
+			end
+			return wrapOut(v)
+		end })
+		REAL[proxy] = real
+		return proxy
+	end
+	local guidN = 0
+	local services = {
+		Players = { GetPlayers = function()
+			return table.clone(players)
+		end, GetPlayerByUserId = function(_, uid)
+			for _, p in players do
+				if p.UserId == uid then
+					return p
+				end
+			end
+			return nil
+		end, PlayerRemoving = signal, PlayerAdded = signal },
+		ReplicatedStorage = serviceProxy(rsReal, { WaitForChild = function()
+			return shared
+		end, FindFirstChild = function(_, name)
+			return if name == "LifeSim" then shared else nil
+		end }),
+		RunService = { Heartbeat = { Connect = function(_, fn)
+			heartbeat = fn
+			return { Disconnect = function() end }
+		end }, Stepped = signal, RenderStepped = signal, IsStudio = function()
+			return false
+		end, IsServer = function()
+			return true
+		end },
+		InsertService = {},
+		TextService = {},
+		Debris = { AddItem = function() end },
+		HttpService = { GenerateGUID = function()
+			guidN += 1
+			return string.format("{00000000-0000-0000-0000-%012d}", guidN)
+		end, JSONEncode = function(_, v)
+			return require("@lune/serde").encode("json", v)
+		end, JSONDecode = function(_, s)
+			return require("@lune/serde").decode("json", s)
+		end },
+		PhysicsService = { RegisterCollisionGroup = function() end, CollisionGroupSetCollidable = function() end, IsCollisionGroupRegistered = function()
+			return true
+		end },
+		CollectionService = { AddTag = function() end, GetTagged = function()
+			return {}
+		end, HasTag = function()
+			return false
+		end, GetInstanceAddedSignal = function()
+			return signal
+		end },
+		Workspace = serviceProxy(wsReal, { Raycast = function()
+			return nil
+		end, GetServerTimeNow = function()
+			return fakeNow
+		end, GetPartBoundsInRadius = function()
+			return {}
+		end, GetPartBoundsInBox = function()
+			return {}
+		end, StreamingEnabled = false }),
+	}
+	Loader.globals.game = { GetService = function(_, name)
+		return services[name] or {}
+	end, ReplicatedStorage = services.ReplicatedStorage }
+	Loader.globals.workspace = services.Workspace
+	Loader.globals.RaycastParams = { new = function()
+		return {}
+	end }
+	Loader.globals.OverlapParams = { new = function()
+		return {}
+	end }
+	local server = Loader.preload(Loader.node("src/server", "Server", nil))
+	env.server = server
+
+	local sessions, lives = {}, {}
+	local sessionsByPlayer = {}
+	local pushed = {}
+	env.pushed = pushed
+	local function newLife(seed: number?): any
+		local life = sim:newLife({ seed = seed or 4242, birthEra = "first_gen" })
+		life.pending = nil
+		return life
+	end
+	env.newLife = newLife
+	for i, p in players do
+		local life = newLife(77 + i)
+		lives[i] = life
+		-- (the client says when the opening is over: the city only spawns a Hunter after it)
+		local session = { profile = { Data = { life = life } }, player = p, openingFinished = true }
+		sessions[i] = session
+		sessionsByPlayer[p] = session
+	end
+	env.sessions, env.lives = sessions, lives
+	local S = {
+		Content = pack, sim = sim, Engine = Engine, Config = Config, handlers = {},
+		sessions = sessionsByPlayer,
+		pushTo = function(p, payload)
+			table.insert(pushed, { player = p, payload = payload })
+		end,
+		lifeResponse = function()
+			return { ok = true }
+		end,
+	}
+	env.S = S
+	-- a session's life, swapped for another
+	function env.setLife(i: number, life: any)
+		lives[i] = life
+		sessions[i].profile.Data.life = life
+	end
+	function env.tick(dt: number?)
+		fakeNow += dt or 0.1
+		flush(fakeNow)
+		if heartbeat then
+			local ok, err = pcall(heartbeat, dt or 0.1)
+			if not ok then
+				table.insert(warnings, "heartbeat failed: " .. tostring(err))
+			end
+		end
+	end
+	function env.advance(seconds: number)
+		local t = 0
+		while t < seconds do
+			env.tick(0.25)
+			t += 0.25
+		end
+	end
+	function env.now(): number
+		return fakeNow
+	end
+	function env.install()
+		local Live = Loader.require(server.HunterLive)
+		local ok, err = pcall(Live.install, S)
+		return ok, err
+	end
+	return env
+end
+
+return LiveRig

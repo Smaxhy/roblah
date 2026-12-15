@@ -435,8 +435,11 @@ do
 	m0 = life.money
 	new = Forge.raise(life, new, "precision")
 	check(new == "w_frostbite_saber_2+precision2" and life.money == m0 - r3.money, "raising it takes the next level's cost")
-	-- the lowest cores that will do go first (the B weapon takes B cores before S ones)
-	check(life.mats.cores[4] < 40 and life.mats.cores[6] == 10, "a step takes cores of the weapon's grade first, keeping the better ones")
+	-- the lowest cores that will do go first (the B weapon takes B cores before S ones). (The
+	-- first star and enchant levels I and II take no cores: the second star does.)
+	check(Forge.forgeCost("frostbite_saber", 1, false).cores == 0, "the first star takes no cores")
+	new = Forge.upgrade(life, new)
+	check(new == "w_frostbite_saber_3+precision2" and life.mats.cores[4] < 40 and life.mats.cores[6] == 10, "a step takes cores of the weapon's grade first, keeping the better ones")
 	-- steeper by level and by grade
 	local rising = true
 	for g = 1, 6 do
@@ -566,16 +569,26 @@ local function serviceProxy(real: any, extra: any): any
 		end
 		local v = real[k]
 		if type(v) == "function" then
+			-- (what a service hands back is proxied like everything else: a Part's Position)
 			return function(_, ...)
-				return v(real, ...)
+				local args = table.pack(...)
+				for i = 1, args.n do
+					args[i] = unwrap(args[i])
+				end
+				return wrapAll(v(real, table.unpack(args, 1, args.n)))
 			end
 		end
-		return v
+		return wrapOut(v)
 	end })
 	REAL[proxy] = real
 	return proxy
 end
+local guidN = 0
 local services = {
+	HttpService = { GenerateGUID = function()
+		guidN += 1
+		return string.format("{00000000-0000-0000-0000-%012d}", guidN)
+	end },
 	Players = { GetPlayers = function()
 		return { serverPlayer, buyerPlayer }
 	end, GetPlayerByUserId = function(_, uid)
@@ -596,6 +609,8 @@ local services = {
 	TextService = {},
 	Workspace = serviceProxy(wsReal, { Raycast = function()
 		return nil
+	end, GetServerTimeNow = function()
+		return fakeNow
 	end }),
 }
 Loader.globals.game = { GetService = function(_, name)
@@ -604,12 +619,16 @@ end }
 Loader.globals.RaycastParams = { new = function()
 	return {}
 end }
+-- (the server also reads Roblox's `workspace` global)
+Loader.globals.workspace = services.Workspace
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local Live = Loader.require(server.HunterLive)
 local life: any = newLife(77)
-life.form, life.age, life.flags, life.traits, life.gear, life.money = "hunter_s", 30, { class_fighter = true }, {}, {}, 0
+-- (licensed: the city is walked only with a Hunter's licence)
+life.form, life.age, life.flags, life.traits, life.gear, life.money = "hunter_s", 30, { class_fighter = true, licensed = true, classKitIssued = true }, {}, {}, 0
 life.stats = { strength = 200, agility = 260, intelligence = 100, vitality = 300, willpower = 100, charisma = 60, luck = 12 }
-local session = { profile = { Data = { life = life } }, player = serverPlayer }
+-- (the client says when the opening is over: the city only spawns a Hunter after it)
+local session = { profile = { Data = { life = life } }, player = serverPlayer, openingFinished = true }
 local buyerLife: any = newLife(78)
 buyerLife.gear, buyerLife.stash, buyerLife.money = {}, {}, 0
 local buyerSession = { profile = { Data = { life = buyerLife } }, player = buyerPlayer }
@@ -628,8 +647,20 @@ local okInstall, errInstall = pcall(Live.install, S)
 check(okInstall and serverLog.onServer ~= nil and heartbeat ~= nil, "the live server installs", errInstall)
 if okInstall and serverLog.onServer then
 	local Npcs = Loader.require(server.HunterLive.Npcs)
-	local function walk(gear: string)
+	local function walk(gear: string, fresh: boolean?)
 		life.gear = { weapon = gear }
+		-- (weapon levels: every blow grows the weapon; each comparison starts at level 1)
+		life.weaponXp = nil
+		-- (a Hunter already walking keeps their body: `fresh` steps out and back in, so the new
+		-- weapon's Health, element and look are the body's. Out of combat first: 8 s after a blow)
+		if fresh then
+			fakeNow += 10
+			local hm = serverPlayer.Character and serverPlayer.Character:FindFirstChildOfClass("Humanoid")
+			if hm and hm.Health <= 0 then
+				hm.Health = hm.MaxHealth
+			end
+			pcall(S.handlers.hwWalk, serverPlayer, session, { on = false })
+		end
 		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
 		local ch = serverPlayer.Character
 		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
@@ -694,9 +725,9 @@ if okInstall and serverLog.onServer then
 	check(hum.Health > before and hum.Health - before <= hum.MaxHealth * 0.02 + 0.01, string.format("Leech V: a blow gives Health back, at most 2%% of the maximum (+%.1f of %d)", hum.Health - before, hum.MaxHealth))
 	local _ = m
 	-- Vigor: more max Health
-	local _, humPlain = walk("w_frostbite_saber_2")
+	local _, humPlain = walk("w_frostbite_saber_2", true)
 	local hp0 = humPlain.MaxHealth
-	local _, humVig = walk("w_frostbite_saber_2+vigor5")
+	local _, humVig = walk("w_frostbite_saber_2+vigor5", true)
 	check(math.abs(humVig.MaxHealth / hp0 - 1.2) < 0.01, string.format("Vigor V: +20%% max Health (%d -> %d)", hp0, humVig.MaxHealth))
 	-- Swift: the next blow can follow sooner
 	local function follows(gear: string): boolean
@@ -742,7 +773,7 @@ if okInstall and serverLog.onServer then
 	local second, secondM = weakest("w_frostbite_saber_2"), weakest("w_frostbite_saber_2+momentum5")
 	check(secondM > second * 1.1, string.format("Momentum V: the second blow of a chain lands 15%% harder (%.0f -> %.0f)", second, secondM))
 	-- an Infusion: the swing's element is the infused one, and the rig shows it
-	local cI = walk("w_frostbite_saber_2+infuse_lightning2")
+	local cI = walk("w_frostbite_saber_2+infuse_lightning2", true)
 	target()
 	cI:PivotTo(roblox.CFrame.new(0, 3, 0))
 	fakeNow += 10
@@ -802,6 +833,15 @@ if okInstall and serverLog.onServer then
 		life.gear = { weapon = "w_frostbite_saber_2" }
 		life.stash = {}
 		life.money = 100000
+		-- (the Forge works at a forge: stand at Market Street's counter)
+		pcall(S.handlers.hwWalk, serverPlayer, session, { on = true })
+		local ws = services.Workspace
+		local liveWorld = ws:FindFirstChild("BitLevelingLive")
+		local stall = liveWorld and liveWorld:FindFirstChild("ForgeStall", true)
+		local counter = stall and stall:FindFirstChild("Counter")
+		if counter and serverPlayer.Character then
+			serverPlayer.Character:PivotTo(roblox.CFrame.new(counter.Position + roblox.Vector3.new(0, 3, 4)))
+		end
 		life.mats = nil
 		Forge.gain(life, 500, 4, 5)
 		local cost = Forge.enchantCost(4, 1)

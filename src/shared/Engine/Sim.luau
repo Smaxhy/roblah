@@ -1798,7 +1798,7 @@ function Sim:stashView(life): any
 	for _, id in life.stash or {} do
 		local def = self.pack.gear and self.pack.gear[id]
 		if def then
-			table.insert(out, { id = id, name = def.name, slot = def.slot, rarity = def.rarity or "common", effect = def.effect, desc = def.desc, value = if def.keep then nil else self:gearValue(id), look = def.look, unique = def.unique == true, set = def.set })
+			table.insert(out, { id = id, name = def.name, slot = def.slot, rarity = def.rarity or "common", effect = def.effect, desc = def.desc, value = if def.keep then nil else self:gearValue(id), look = def.look, unique = def.unique == true, set = def.set, level = if type((self.pack :: any).gearLevel) == "function" then (self.pack :: any).gearLevel(life, id) else nil })
 		end
 	end
 	return out
@@ -6941,6 +6941,12 @@ function Sim:dailyView(life)
 		return nil
 	end
 	return { id = self.dailyId, name = def.name, desc = def.desc, day = self.dayNumber, done = life.dailyDay == self.dayNumber }
+end
+
+-- one row of the shop, as the shop's screen shows it (nil: not for sale to this life this year):
+-- the Forge's BUY tab lists the same rows (Engine/View.shopRow)
+function Sim:shopRow(life: any, id: string): any?
+	return View.shopRow(self, life, id)
 end
 
 -- (v0.12) everything the screen is told about a life: Engine/View.luau

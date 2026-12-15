@@ -46,6 +46,60 @@ local function activityEmblem(self: any, act: any): string
 	return self:activityIcon({ category = act.category, result = act.result, win = act.win })
 end
 
+-- one row of the shop (nil: not for sale to this life this year). The shop's screen and the Forge's
+-- BUY tab (server/HunterForge) both list these, so they never disagree on stock or price.
+function View.shopRow(self: any, life: any, id: string): any?
+	local pack = self.pack
+	local g = pack.gear and pack.gear[id]
+	if not g then
+		return nil
+	end
+	-- boss drops and other unique items aren't for sale (unless the shop's shelf has it
+	-- this year: Sim:onShelf)
+	local shelf = g.unique and self:onShelf(life, id, g)
+	if g.unique and not shelf then
+		return nil
+	end
+	local owned = (life.gear ~= nil and life.gear[g.slot] == id) or (life.stash ~= nil and table.find(life.stash, id) ~= nil)
+	local ok, why = true, nil
+	if g.minAge and life.age < g.minAge then
+		ok, why = false, "Age " .. g.minAge .. "+"
+	end
+	if ok then
+		ok, why = Conditions.check(g.requires, life, pack, { noChance = true })
+	end
+	local listed = (if shelf then g.shelfPrice else g.price) or 0
+	local price = self:priceFor(life, listed)
+	if ok and life.money < price then
+		ok, why = false, "Needs " .. Money.say(price, pack.meta.currency)
+	end
+	-- (a card waiting doesn't close the shop: the walked city keeps one waiting most of the time)
+	if ok and (not life.alive or life.run) then
+		ok, why = false, if life.run then "Not now" else "This life is over"
+	end
+	return {
+		id = id,
+		name = g.name,
+		slot = g.slot,
+		price = price,
+		listPrice = if price ~= listed then listed else nil,
+		desc = g.desc or "",
+		effect = g.effect or "",
+		enabled = ok,
+		reason = why,
+		owned = owned,
+		rarity = g.rarity or "common",
+		look = g.look,
+		minAge = g.minAge,
+		set = g.set,
+		-- (a weapon: its class and grade, for the shop's filters; shelf: this year only)
+		class = g.weapon and g.weapon.class or nil,
+		rank = g.weapon and g.weapon.grade or g.rank or nil,
+		grade = if g.weapon then GRADE_LETTERS[g.weapon.grade] elseif g.rank then GRADE_LETTERS[g.rank] else nil,
+		shelf = shelf or nil,
+	}
+end
+
 function View.view(self: any, life: any): any
 	self:settlePending(life)
 	local pack = self.pack
@@ -147,7 +201,7 @@ function View.view(self: any, life: any): any
 	for _, g in self:gearIn(life) do
 		-- (builds) what's worn has a page of its own (v.wearables)
 		if not (wear and wear.isWearable(g.id)) then
-			table.insert(v.gear, { slot = g.slot, id = g.id, name = g.def.name, desc = g.def.desc, effect = g.def.effect, rarity = g.def.rarity, unique = g.def.unique == true, look = g.def.look, set = g.def.set })
+			table.insert(v.gear, { slot = g.slot, id = g.id, name = g.def.name, desc = g.def.desc, effect = g.def.effect, rarity = g.def.rarity, unique = g.def.unique == true, look = g.def.look, set = g.def.set, level = if type(pack.gearLevel) == "function" then pack.gearLevel(life, g.id) else nil })
 		end
 	end
 	-- (builds) the life's build and archetype (pack.builds), and what it wears (pack.wearables)
@@ -170,51 +224,10 @@ function View.view(self: any, life: any): any
 	if pack.gear then
 		v.shop = {}
 		for _, id in pack.gear.order or {} do
-			local g = pack.gear[id]
-			-- boss drops and other unique items aren't for sale (unless the shop's shelf has it
-			-- this year: Sim:onShelf)
-			local shelf = g.unique and self:onShelf(life, id, g)
-			if g.unique and not shelf then
-				continue
+			local row = View.shopRow(self, life, id)
+			if row then
+				table.insert(v.shop, row)
 			end
-			local owned = (life.gear ~= nil and life.gear[g.slot] == id) or (life.stash ~= nil and table.find(life.stash, id) ~= nil)
-			local ok, why = true, nil
-			if g.minAge and life.age < g.minAge then
-				ok, why = false, "Age " .. g.minAge .. "+"
-			end
-			if ok then
-				ok, why = Conditions.check(g.requires, life, pack, { noChance = true })
-			end
-			local listed = (if shelf then g.shelfPrice else g.price) or 0
-			local price = self:priceFor(life, listed)
-			if ok and life.money < price then
-				ok, why = false, "Needs " .. Money.say(price, pack.meta.currency)
-			end
-			-- (a card waiting doesn't close the shop: the walked city keeps one waiting most of the time)
-			if ok and (not life.alive or life.run) then
-				ok, why = false, if life.run then "Not now" else "This life is over"
-			end
-			table.insert(v.shop, {
-				id = id,
-				name = g.name,
-				slot = g.slot,
-				price = price,
-				listPrice = if price ~= listed then listed else nil,
-				desc = g.desc or "",
-				effect = g.effect or "",
-				enabled = ok,
-				reason = why,
-				owned = owned,
-				rarity = g.rarity or "common",
-				look = g.look,
-				minAge = g.minAge,
-				set = g.set,
-				-- (a weapon: its class and grade, for the shop's filters; shelf: this year only)
-				class = g.weapon and g.weapon.class or nil,
-				rank = g.weapon and g.weapon.grade or g.rank or nil,
-				grade = if g.weapon then GRADE_LETTERS[g.weapon.grade] elseif g.rank then GRADE_LETTERS[g.rank] else nil,
-				shelf = shelf or nil,
-			})
 		end
 	end
 	if life.career then
