@@ -11,7 +11,7 @@
 	  9. the dock's HOME (the owner's residences): out of the apartment you arrive in, back in,
 	     back out
 	  4. the Forge at Market Street's counter: its BUY tab, an E-grade weapon bought
-	  5. the dock's INVENTORY (the owner's bag): EQUIP a stored weapon
+	  5. the dock's INVENTORY: the one Gear page, EQUIP a stored item
 	  6. the Gear page over the city: Visit a shop, every tab, a Buy; Take off, Equip, Sell
 	  7. the Auction House over the city: SELL, SELL NOW, its confirmation
 	  8. the dock's TAXI: its stops, a ride
@@ -304,42 +304,34 @@ Rig.run(h, function()
 		end)
 	end)
 
-	-- ── 5. the owner's INVENTORY: EQUIP ──
-	section("5. INVENTORY (the owner's bag): EQUIP")
+	-- ── 5. the dock's INVENTORY: the one Gear page, EQUIP ──
+	-- (the owner: "make inventory and equipment lead you to the same area as gear in the more
+	-- section": the dock's INVENTORY, B and Inventory & equipment all open the Gear page)
+	section("5. INVENTORY: the Gear page, EQUIP")
 	step("bag", function()
-		check(dock(-1), "the dock's INVENTORY opens the bag")
+		h.closeSheets()
+		local gearOf = function(life: any): string
+			local parts = {}
+			for slot, id in life.gear or {} do
+				table.insert(parts, tostring(slot) .. "=" .. tostring(id))
+			end
+			table.sort(parts)
+			return table.concat(parts, ",")
+		end
+		check(dock(-1), "the dock's INVENTORY opens the Gear page")
 		h.wait(0.8)
-		local bag = h.find("CityBag")
-		check(bag ~= nil, "the bag is up")
+		check(h.visible(h.find("Sheet") or h.gui) and not h.has("CityBag"), "the Gear page is up (the one place, not a second bag)")
 		local life = L()
-		local inHand = life.gear and life.gear.weapon
-		-- EQUIP on a stored weapon
-		local target = nil
-		for _, d in (bag and bag:GetDescendants()) or {} do
-			if d:IsA("TextButton") and d.Text == "EQUIP" then
-				target = d
-				break
-			end
-		end
-		check(target ~= nil, "a stored item has EQUIP")
-		if target then
-			h.press(target)
-			h.wait(0.8)
-			h.settle()
-			life = L()
-			local said = false
-			for _, d in bag:GetDescendants() do
-				if d:IsA("TextLabel") or d:IsA("TextButton") then
-					if string.find(d.Text, "Equipped ", 1, true) then
-						said = true
-					end
-				end
-			end
-			check(life.gear.weapon ~= inHand or said, "EQUIP: it's in hand now, and the bag says so", tostring(inHand) .. " -> " .. tostring(life.gear.weapon))
-		end
-		if h.has("CityBag") then
-			dock(-1)
-		end
+		local before = gearOf(life)
+		local stash0 = #(life.stash or {})
+		-- Equip on a stored item
+		local equipped = pressRow("Equip")
+		check(equipped or stash0 == 0, "a stored item has Equip")
+		h.wait(0.8)
+		h.settle()
+		life = L()
+		check(stash0 == 0 or gearOf(life) ~= before, "EQUIP: it's worn now", before .. " -> " .. gearOf(life))
+		h.closeSheets()
 	end)
 
 	-- ── 6. the shop: every tab, a buy; the Gear page's Take off / Equip / Sell ──
