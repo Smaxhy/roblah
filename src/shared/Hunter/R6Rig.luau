@@ -1050,7 +1050,9 @@ local function blockHair(model: Model, head: BasePart, style: string, color: Col
 		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.CastShadow = false, false, false, true, true
 		local front=cf.Position.Z<-.39 and cf.Position.Y>-.13 and cf.Position.Y<.34
   p.CFrame=head.CFrame*(if front then cf+Vector3.new(0,.085,.035) else cf)
-  local by = if bare and cover == "HairShell" then nil else cover
+  -- (with a sculpted cut (kitRole) every piece stands in for it, features too: the cut has its own
+  -- spikes, tail or bun, so the kit drawing the block ones as well put a second set over it)
+  local by = if kitRole then "HairShell" elseif bare and cover == "HairShell" then nil else cover
 		if by then
 			p:SetAttribute("CoveredBy", by)
 		end
@@ -4305,6 +4307,8 @@ local FIT_BAND, FIT_Y0, FIT_BANDS = 0.05, -1.2, 50 -- (and its bands up the head
 local BROW_CLEAR = 0.245 -- (a fringe stops this high over the brows: the brow's top, and some skin)
 local BROW_LIFT = 0.06 -- (a sculpted cut is lifted at most this much for it; past that, shortened)
 local LID_TOL = 0.05 -- (hair may reach this far past a lid's side: under its rounding)
+local PROF_TOL = -0.02 -- (and past an Outfit lid's side, measured by its own rings: none, and
+-- its top the same way: the cut's shape is a little rounder than its mesh, so it's kept this far in)
 local SQUASH_MIN = 0.74 -- (a sculpted cut is squashed under a lid down to this, or tucked)
 local EAR_MAX = 0.16 -- (an earring or a hat's string moves out onto the hair this far at most; past that it's under it)
 -- (the side band: the hair straight out at each side, within this of the middle front to back, is
@@ -4746,7 +4750,106 @@ R6Rig.domeAt = domeAt
 -- (a lid tipped a little (a beret: under 20 degrees) is measured as if level, its top over its
 -- middle: lower toward the side it tips to, by its slope, as far as its middle is out from the axis
 -- and the ring further)
-type Lid = { f: number, lo: number, hi: number, dome: boolean, ball: boolean, slope: number, off: number }
+type Lid = { f: number, lo: number, hi: number, dome: boolean, ball: boolean, slope: number, off: number, prof: any? }
+-- (an Outfit lid (Hunter/Outfit: a mesh the client lofts from rings over an invisible part: a gat's
+-- crown, a beret, a mage's cone, a veil) is measured by its own rings, not its box: in each quarter
+-- round the head, each ring's reach out from the head's axis and its height; its top and its sides
+-- run between them, and a ring closed over (capTop, capBottom) is a flat top. A quarter no ring
+-- reaches (a veil's open front) is open)
+local function outfitLidProf(head: BasePart, p: BasePart): any?
+	local key = p:GetAttribute("OutfitShape")
+	local d = if type(key) == "string" then Outfit.SHAPES[key] else nil
+	local s = d and Outfit.shape(key)
+	if not s then
+		return nil
+	end
+	local count = if d.gap then (d.seg or 28) + 1 else (d.seg or 28)
+	local rel = head.CFrame:ToObjectSpace(p.CFrame)
+	local k = Vector3.new(p.Size.X / math.max(s.size.X, 1e-6), p.Size.Y / math.max(s.size.Y, 1e-6), p.Size.Z / math.max(s.size.Z, 1e-6))
+	local rings = {}
+	local open = { true, true, true, true }
+	for i = 1, #d.rings do
+		local sum = { { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 }, { 0, 0, 0 } }
+		for j = 1, count do
+			local q = rel * ((s.pts[(i - 1) * count + j] - s.centre) * k)
+			local e = sum[sectorOf(q.X, q.Z)]
+			e[1] += math.sqrt(q.X * q.X + q.Z * q.Z)
+			e[2] += q.Y
+			e[3] += 1
+		end
+		local ring = {}
+		for sec = 1, 4 do
+			local e = sum[sec]
+			if e[3] > 0 then
+				ring[sec] = { e[1] / e[3], e[2] / e[3] }
+				open[sec] = false
+			end
+		end
+		rings[i] = ring
+	end
+	local segs, caps = {}, {}
+	for i = 1, #rings - 1 do
+		for sec = 1, 4 do
+			local a, b = rings[i][sec], rings[i + 1][sec]
+			if a and b then
+				table.insert(segs, { sec, a[1], a[2], b[1], b[2] })
+			end
+		end
+	end
+	for _, c in { { d.capTop, 1 }, { d.capBottom, #rings } } do
+		if c[1] then
+			for sec = 1, 4 do
+				local a = rings[c[2]][sec]
+				if a then
+					table.insert(caps, { sec, a[1], a[2] })
+				end
+			end
+		end
+	end
+	return { segs = segs, caps = caps, open = open }
+end
+-- (its top at a reach out from the axis: the lowest of its quarters' (nil: it doesn't reach there))
+local function profTop(pr: any, r: number): number?
+	local best: { [number]: number } = {}
+	for _, sg in pr.segs do
+		local ra, ya, rb, yb = sg[2], sg[3], sg[4], sg[5]
+		if r >= math.min(ra, rb) - 1e-6 and r <= math.max(ra, rb) + 1e-6 then
+			local y = if math.abs(rb - ra) < 1e-6 then math.max(ya, yb) else ya + (yb - ya) * (r - ra) / (rb - ra)
+			best[sg[1]] = math.max(best[sg[1]] or -9, y)
+		end
+	end
+	for _, cp in pr.caps do
+		if r <= cp[2] + 1e-6 then
+			best[cp[1]] = math.max(best[cp[1]] or -9, cp[3])
+		end
+	end
+	local top = nil
+	for _, y in best do
+		top = math.min(top or math.huge, y)
+	end
+	return top
+end
+-- (its side's furthest reach out in one quarter between two heights (nil: none there))
+local function profWall(pr: any, y0: number, y1: number, sec: number): number?
+	local best = nil
+	for _, sg in pr.segs do
+		if sg[1] == sec then
+			local ra, ya, rb, yb = sg[2], sg[3], sg[4], sg[5]
+			if math.max(ya, yb) >= y0 and math.min(ya, yb) <= y1 then
+				local r = if math.abs(yb - ya) < 1e-6
+					then math.max(ra, rb)
+					else ra + (rb - ra) * (math.clamp((y0 + y1) / 2, math.min(ya, yb), math.max(ya, yb)) - ya) / (yb - ya)
+				best = math.max(best or 0, r)
+			end
+		end
+	end
+	for _, cp in pr.caps do
+		if cp[1] == sec and cp[3] >= y0 and cp[3] <= y1 then
+			best = math.max(best or 0, cp[2])
+		end
+	end
+	return best
+end
 -- (kit: the kit draws them, a dome by its mesh; without it a lid is its part's own shape, a ball
 -- one rounding off toward its edge, and smooth: R6Rig.smoothPass will round a dome's part into one)
 local function lidsOf(head: BasePart, parts: { BasePart }, kit: boolean, smooth: boolean?): ({ Lid }, number)
@@ -4779,7 +4882,11 @@ local function lidsOf(head: BasePart, parts: { BasePart }, kit: boolean, smooth:
 			ball = ball,
 			slope = if s > 0.02 and math.abs(u.Y) >= 0.94 then s / math.abs(u.Y) else 0,
 			off = math.sqrt(rel.Position.X ^ 2 + rel.Position.Z ^ 2),
+			prof = if p:GetAttribute("OutfitShape") ~= nil then outfitLidProf(head, p) else nil,
 		}
+		if l.prof then
+			l.slope = 0 -- (its rings are where they are: a tipped beret's are already tipped)
+		end
 		table.insert(lids, l)
 		if l.f >= 0.3 then
 			rim = math.min(rim, l.lo)
@@ -4794,7 +4901,13 @@ local function lidsClear(lids: { Lid }, rim: number, hair: Hair): boolean
 		local r0, r1 = (i - 1) * FIT_STEP, i * FIT_STEP
 		local ceiling = nil
 		for _, l in lids do
-			if l.f >= (r0 + r1) / 2 then
+			if l.prof then
+				local a, b = profTop(l.prof, (r0 + r1) / 2), profTop(l.prof, r1 - 0.01)
+				local top = if a and b then math.min(a, b) else a or b
+				if top then
+					ceiling = math.max(ceiling or -9, top + PROF_TOL)
+				end
+			elseif l.f >= (r0 + r1) / 2 then
 				local top = if l.dome
 					then l.lo + (l.hi - l.lo) * domeAt(r1 / l.f)
 					elseif l.ball then (l.lo + l.hi) / 2 + (l.hi - l.lo) / 2 * math.sqrt(math.max(0, 1 - ((r0 + r1) / 2 / l.f) ^ 2))
@@ -4809,22 +4922,39 @@ local function lidsClear(lids: { Lid }, rim: number, hair: Hair): boolean
 	local y = rim
 	while y < 1.3 do
 		local y1 = y + FIT_BAND
-		local out = hairOut(hair, y + 0.002, y1)
-		if out > 0 then
-			local reach = 0
-			for _, l in lids do
-				if l.lo < y1 and l.hi > y then
-					-- (a ball lid reaches out its widest at its middle; below that, where it's inside the
-					-- head, hair lying on the head shows under its edge, as hair does)
-					local mid, half = (l.lo + l.hi) / 2, (l.hi - l.lo) / 2
-					local dy = math.max(0, math.max(y, math.min(y1, mid)) - mid, mid - math.min(y1, math.max(y, mid)))
-					reach = math.max(reach, if l.ball
-						then math.max(l.f * math.sqrt(math.max(0, 1 - (dy / half) ^ 2)), headRadius(math.clamp(y, -0.6, 0.6)) + 0.03)
-						else l.f)
+		-- (in each quarter: an Outfit lid's side is its own there, and a quarter it leaves open (a
+		-- veil's front) shows what's in it)
+		for sec = 1, 4 do
+			local out = hairOut(hair, y + 0.002, y1, sec)
+			if out > 0 then
+				local reach, open, tol = 0, false, LID_TOL
+				for _, l in lids do
+					if l.lo < y1 and l.hi > y then
+						if l.prof then
+							local w = profWall(l.prof, y, y1, sec)
+							if w then
+								-- (its sides are where its rings are: no rounding to hide under)
+								if w >= reach then
+									tol = PROF_TOL
+								end
+								reach = math.max(reach, w)
+							elseif l.prof.open[sec] then
+								open = true
+							end
+						else
+							-- (a ball lid reaches out its widest at its middle; below that, where it's inside the
+							-- head, hair lying on the head shows under its edge, as hair does)
+							local mid, half = (l.lo + l.hi) / 2, (l.hi - l.lo) / 2
+							local dy = math.max(0, math.max(y, math.min(y1, mid)) - mid, mid - math.min(y1, math.max(y, mid)))
+							reach = math.max(reach, if l.ball
+								then math.max(l.f * math.sqrt(math.max(0, 1 - (dy / half) ^ 2)), headRadius(math.clamp(y, -0.6, 0.6)) + 0.03)
+								else l.f)
+						end
+					end
 				end
-			end
-			if out > reach + LID_TOL then
-				return false
+				if out > reach + tol and not (open and reach == 0) then
+					return false
+				end
 			end
 		end
 		y = y1
@@ -5063,6 +5193,93 @@ local function browFit(head: BasePart, shellPart: BasePart)
 end
 R6Rig.browFit = browFit
 
+-- an Outfit hat (its lids and all that's on it: HatGroup) grows round big hair a step at a time
+-- before the cut under it is squashed further or tucked: this much wider (and half that taller)
+-- and this much higher each step, up to HAT_STEPS
+local HAT_STEPS, HAT_GROW, HAT_RISE = 10, 0.05, 0.02
+-- (an Outfit band goes no further out on one side than this past the hair on its thinnest side)
+local RING_LOOSE = 0.14
+-- (the round head as hair: an Outfit hat must close over the head itself too: a gat's crown made
+-- narrower than the head let the head come through it)
+local headPieces: Pieces? = nil
+local function headAsHair(): Hair
+	if not headPieces then
+		local R = FACE_R
+		local pp: Pieces = { r = table.create(PBN * 4, 0), t = table.create(PRN, -9), x = table.create(PBN * 2, 0) }
+		for j = 1, PBN do
+			local y = PB0 + (j - 0.5) * PB
+			if math.abs(y) < R then
+				local r = headRadius(y)
+				for sec = 1, 4 do
+					pp.r[(j - 1) * 4 + sec] = r
+				end
+				pp.x[(j - 1) * 2 + 1], pp.x[(j - 1) * 2 + 2] = r, r
+			end
+		end
+		local p = 2 / 0.45
+		for i = 1, PRN do
+			local r = (i - 1) * PR
+			if r < R then
+				pp.t[i] = R * (1 - (r / R) ^ p) ^ (1 / p)
+			end
+		end
+		headPieces = pp
+	end
+	return { a = 1, c = 0, pp = headPieces }
+end
+R6Rig.headAsHair = headAsHair
+
+-- the Outfit's headwear (Hunter/Outfit) meets the hair as the old hats did: each piece's HatFit by
+-- its shape. A headwear with a lid (a hat, a veil) is one group (HatGroup) that grows as one, its
+-- lids measured by their rings; without one, its bands are rings, its side pieces spots, a halo a
+-- float, a headphones' band a hoop out to its cups, and the small pieces ride on their band
+local OUTFIT_HAT: { [string]: string } = {
+	cap_dome = "lid", brim = "lid", brim_wide = "lid", hat_tall = "lid", hat_cone = "lid", hat_sedge = "lid", mitre = "lid",
+	beret = "lid", fur_hat = "lid", veil = "lid", hood_up = "lid", hood_peak = "lid", helm_dome = "lid", helm_full = "lid",
+	bandana = "ring", circlet = "ring", crown = "ring", helm_rim = "ring",
+	ribbon = "perch", mask_side = "spot", ear_cup = "spot", halo = "float", phones_arc = "hoop",
+}
+local OUTFIT_RIDES: { [string]: { string } } = {
+	crown_point = { "crown", "circlet" }, gem_front = { "circlet", "crown" }, horn_r = { "crown" }, horn_l = { "crown" },
+	knot_back = { "bandana" }, goggle = { "bandana" }, goggle_l = { "bandana" },
+}
+R6Rig.OUTFIT_HAT = OUTFIT_HAT
+local function outfitHatFit(model: Model): boolean
+	local pieces, lid = {}, false
+	for _, c in model:GetChildren() do
+		local key = if c:IsA("BasePart") then c:GetAttribute("OutfitShape") else nil
+		local d = if type(key) == "string" then Outfit.SHAPES[key] else nil
+		if d and d.limb == "head" then
+			table.insert(pieces, c)
+			lid = lid or OUTFIT_HAT[key] == "lid"
+		end
+	end
+	for _, c in pieces do
+		local key = c:GetAttribute("OutfitShape") :: string
+		local kind = OUTFIT_HAT[key]
+		if lid then
+			c:SetAttribute("HatGroup", true)
+			if kind == "lid" then
+				c:SetAttribute("HatFit", "lid")
+			end
+		elseif kind then
+			c:SetAttribute("HatFit", kind)
+			if kind == "hoop" then
+				c:SetAttribute("FitWith", "Fit_ear_cup")
+			end
+		else
+			for _, host in OUTFIT_RIDES[key] or {} do
+				if model:FindFirstChild("Fit_" .. host) then
+					c:SetAttribute("FitWith", "Fit_" .. host)
+					break
+				end
+			end
+		end
+	end
+	return #pieces > 0
+end
+R6Rig.outfitHatFit = outfitHatFit
+
 -- once the hair is on: the hair under the lids, the rest of what's on the head onto the hair
 -- (ctx.hairStyle, ctx.hairColor: the block style that stands in for a tucked sculpted cut)
 local function fitHead(ctx: any, kit: boolean)
@@ -5071,10 +5288,11 @@ local function fitHead(ctx: any, kit: boolean)
 	if kit and shellPart then
 		browFit(head, shellPart)
 	end
-	local byKind: { [string]: { BasePart } } = { lid = {}, ring = {}, spot = {}, ear = {}, float = {}, arch = {} }
+	local byKind: { [string]: { BasePart } } = { lid = {}, ring = {}, spot = {}, ear = {}, float = {}, arch = {}, hoop = {}, perch = {} }
 	local riders: { BasePart } = {}
 	for _, c in model:GetChildren() do
-		if c:IsA("BasePart") then
+		-- (an Outfit piece is drawn only where the kit is: without it, it isn't there to fit)
+		if c:IsA("BasePart") and (kit or c:GetAttribute("OutfitShape") == nil) then
 			local kind = c:GetAttribute("HatFit")
 			if type(kind) == "string" and byKind[kind] then
 				table.insert(byKind[kind], c)
@@ -5088,20 +5306,71 @@ local function fitHead(ctx: any, kit: boolean)
 		local lids, rim = lidsOf(head, byKind.lid, kit, ctx.smooth)
 		local key = kit and shellPart and shellKey(shellPart)
 		local tucked = false
+		-- (an Outfit hat: its pieces as they were made, to grow from)
+		local group = {}
+		if kit then
+			for _, c in model:GetChildren() do
+				if c:IsA("BasePart") and c:GetAttribute("HatGroup") == true then
+					table.insert(group, { part = c, size = c.Size, rel = head.CFrame:ToObjectSpace(c.CFrame) })
+				end
+			end
+		end
+		local gy0 = math.huge
+		for _, e in group do
+			gy0 = math.min(gy0, (headBox(head, e.part)).Y)
+		end
+		local function hatStep(step: number)
+			local g, gy, dy = 1 + HAT_GROW * step, 1 + HAT_GROW * 0.5 * step, HAT_RISE * step
+			for _, e in group do
+				local q = e.rel.Position
+				e.part.Size = Vector3.new(e.size.X * g, e.size.Y * gy, e.size.Z * g)
+				e.part.CFrame = head.CFrame * (CFrame.new(q.X * g, gy0 + (q.Y - gy0) * gy + dy, q.Z * g) * e.rel.Rotation)
+			end
+			lids, rim = lidsOf(head, byKind.lid, kit, ctx.smooth)
+		end
+		local steps = if #group > 0 then HAT_STEPS else 0
 		if key and shellPart and shellPart:GetAttribute("MeshStyle") ~= nil then
-			-- a sculpted cut: squashed about the brow line, or tucked
+			-- a sculpted cut: squashed about the brow line (the hat grown round it a step at a time,
+			-- an Outfit hat), or tucked
 			local box = hairBoxOf(key)
 			local a, c = shellMap(head, shellPart, box)
 			local ok = false
-			local k = 1
-			while k >= SQUASH_MIN - 1e-6 do
-				local hair = { prof = R6Rig.HAIR_FIT[key], a = k * a, c = BROW_CLEAR + k * (c - BROW_CLEAR) }
-				if lidsClear(lids, rim, hair) then
-					placeShell(head, shellPart, box, hair.a, hair.c)
-					ok = true
+			-- (a cut with its sides bare (a mohawk, a top knot) isn't grown round: the hat sits on the
+			-- head, and the crest goes under it)
+			local bareCut = BLOCK_STYLES[ctx.hairStyle or ""] ~= nil and BLOCK_STYLES[ctx.hairStyle].bare == true
+			for step = 0, steps do
+				if step > 0 then
+					hatStep(step)
+				end
+				local headIn = #group == 0 or lidsClear(lids, rim, headAsHair())
+				if headIn and bareCut and #group > 0 then
+					local k = 1
+					while k >= SQUASH_MIN - 1e-6 do
+						local hair = { prof = R6Rig.HAIR_FIT[key], a = k * a, c = BROW_CLEAR + k * (c - BROW_CLEAR) }
+						if lidsClear(lids, rim, hair) then
+							placeShell(head, shellPart, box, hair.a, hair.c)
+							ok = true
+							break
+						end
+						k -= 0.02
+					end
 					break
 				end
-				k -= 0.02
+				if headIn then
+					local k = 1
+					while k >= SQUASH_MIN - 1e-6 do
+						local hair = { prof = R6Rig.HAIR_FIT[key], a = k * a, c = BROW_CLEAR + k * (c - BROW_CLEAR) }
+						if lidsClear(lids, rim, hair) then
+							placeShell(head, shellPart, box, hair.a, hair.c)
+							ok = true
+							break
+						end
+						k -= 0.02
+					end
+				end
+				if ok then
+					break
+				end
 			end
 			if not ok then
 				for _, c2 in model:GetChildren() do
@@ -5130,20 +5399,44 @@ local function fitHead(ctx: any, kit: boolean)
 				local box = hairBoxOf(key2)
 				local a, c = shellMap(head, shellPart, box)
 				local k = 1
-				while k > 0.5 do
-					if lidsClear(lids, rim, { prof = R6Rig.HAIR_FIT[key2], a = k * a, c = BROW_CLEAR + k * (c - BROW_CLEAR) }) then
-						break
+				local function squash(): boolean
+					k = 1
+					while k > 0.5 do
+						if lidsClear(lids, rim, { prof = R6Rig.HAIR_FIT[key2], a = k * a, c = BROW_CLEAR + k * (c - BROW_CLEAR) }) then
+							return true
+						end
+						k -= 0.02
 					end
-					k -= 0.02
+					return false
+				end
+				-- (an Outfit hat that still can't close over it grows a little further: a full afro
+				-- under a pointed hat)
+				local cleared = squash()
+				local step = HAT_STEPS
+				while not cleared and #group > 0 and step < HAT_STEPS + 4 do
+					step += 1
+					hatStep(step)
+					cleared = squash()
 				end
 				placeShell(head, shellPart, box, k * a, BROW_CLEAR + k * (c - BROW_CLEAR))
+			end
+		end
+		if #group > 0 and not key then
+			-- (no cut under it (no hair): the hat round the head)
+			for step = 0, steps do
+				if step > 0 then
+					hatStep(step)
+				end
+				if lidsClear(lids, rim, headAsHair()) and lidsClear(lids, rim, hairOf(head, model, kit)) then
+					break
+				end
 			end
 		end
 		for _, p in hairPieces(model, kit) do
 			trimPiece(head, p, lids, rim, kit)
 		end
 	end
-	if #byKind.ring + #byKind.spot + #byKind.ear + #byKind.float + #byKind.arch == 0 then
+	if #byKind.ring + #byKind.spot + #byKind.ear + #byKind.float + #byKind.arch + #byKind.hoop + #byKind.perch == 0 then
 		return
 	end
 	local hair = hairOf(head, model, kit)
@@ -5174,6 +5467,31 @@ local function fitHead(ctx: any, kit: boolean)
 		local ext = { hi.X, -lo.X, -lo.Z, hi.Z }
 		local grow = { 0, 0, 0, 0 }
 		local any = false
+		if p:GetAttribute("OutfitShape") ~= nil then
+			-- an Outfit band (a circlet, a crown, a bandana): made for hair of some thickness, so it
+			-- sits on the hair there is, out over thick hair and in over thin (a buzz, a mohawk's bare
+			-- sides), just off the head where there's none
+			-- (out to each side, the hair straight out there (the side band); to the front and back,
+			-- its quarter's. A lock or a tail far out past the rest goes through the band, as hair
+			-- comes out from under one: the band keeps within RING_LOOSE of the hair's least)
+			local rHead = headRadius(math.clamp(lo.Y, -0.6, 0.6))
+			local need = { hairSide(hair, lo.Y, hi.Y, 1), hairSide(hair, lo.Y, hi.Y, 2), hairOut(hair, lo.Y, hi.Y, 1), hairOut(hair, lo.Y, hi.Y, 3) }
+			local least = math.max(math.min(need[1], need[2], need[3], need[4]), rHead)
+			for i = 1, 4 do
+				local want = math.max(math.min(need[i], least + RING_LOOSE), rHead) + 0.035
+				grow[i] = want - ext[i]
+				any = any or math.abs(grow[i]) > 0.002
+			end
+			if any then
+				local wx, wz = ext[1] + ext[2], ext[3] + ext[4]
+				local rel = head.CFrame:ToObjectSpace(p.CFrame)
+				local sx, sz = (wx + grow[1] + grow[2]) / wx, (wz + grow[3] + grow[4]) / wz
+				p.Size = Vector3.new(p.Size.X * sx, p.Size.Y, p.Size.Z * sz)
+				p.CFrame = head.CFrame * (CFrame.new((grow[1] - grow[2]) / 2, 0, (grow[4] - grow[3]) / 2) * rel)
+				setMoved(p, { ring = grow })
+			end
+			continue
+		end
 		for i = 1, 4 do
 			local need = hairOut(hair, lo.Y, hi.Y, SIDES[i])
 			if need > 0 then
@@ -5208,6 +5526,60 @@ local function fitHead(ctx: any, kit: boolean)
 					setMoved(p, { shift = by })
 				end
 			end
+		end
+	end
+	-- the perches (an Outfit bow on top of the head, to one side): set down on the hair (or the head)
+	-- there, its lower third in it
+	for _, p in byKind.perch do
+		local lo, hi = headBox(head, p)
+		local q = (lo + hi) / 2
+		local r = math.sqrt(q.X * q.X + q.Z * q.Z)
+		local top = math.max(hairTop(hair, math.max(0, r - 0.08), r + 0.08), hairTop(headAsHair(), math.max(0, r - 0.08), r + 0.08))
+		local dy = top - (lo.Y + (hi.Y - lo.Y) / 3)
+		if math.abs(dy) > 0.002 then
+			moveInHead(head, p, Vector3.new(0, dy, 0))
+			setMoved(p, { shift = Vector3.new(0, dy, 0) })
+		end
+	end
+	-- the hoops (an Outfit headphones' band: one mesh over the top, from cup to cup): as wide as its
+	-- cups are now apart and tall enough that its inside clears the hair under it all the way over
+	for _, p in byKind.hoop do
+		local rel = head.CFrame:ToObjectSpace(p.CFrame)
+		local lo, hi = headBox(head, p)
+		local w0, h0 = (hi.X - lo.X) / 2, hi.Y
+		local th = 0.05
+		local w = w0
+		for _, c in model:GetChildren() do
+			if c:IsA("BasePart") and c.Name == p:GetAttribute("FitWith") then
+				local clo, chi = headBox(head, c)
+				w = math.max(w, math.abs((clo.X + chi.X) / 2))
+			end
+		end
+		local h = h0
+		local function clear(): boolean
+			for t = 0, 80, 5 do
+				local x, y = (w - th) * math.sin(math.rad(t)), (h - th) * math.cos(math.rad(t))
+				if t <= 45 then
+					if y < hairTop(hair, math.max(0, x - 0.05), x + 0.05) + 0.02 then
+						return false
+					end
+				elseif x < math.max(hairSide(hair, y - 0.05, y + 0.05, 1), hairSide(hair, y - 0.05, y + 0.05, 2)) + 0.02 then
+					return false
+				end
+			end
+			return true
+		end
+		for _ = 1, 40 do
+			if clear() then
+				break
+			end
+			h += 0.02
+		end
+		if math.abs(w - w0) > 0.002 or h > h0 + 0.002 then
+			-- (stretched about the head's middle: the band's ends stay at the cups' height)
+			local sx, sy = w / w0, h / h0
+			p.Size = Vector3.new(p.Size.X * sx, p.Size.Y * sy, p.Size.Z)
+			p.CFrame = head.CFrame * (CFrame.new(rel.Position.X * sx, rel.Position.Y * sy, rel.Position.Z) * rel.Rotation)
 		end
 	end
 	if #byKind.float > 0 then
@@ -5606,8 +5978,11 @@ function R6Rig.build(rawLook: any, opts: any?): Model
     end
 	-- (what's on the head, fitted over the hair: R6Rig.fitHead; opts.kit says whether the kit will
 	-- dress the rig, when it isn't the place's own kit that decides)
+	-- (an Outfit headwear is a mesh the client builds, as it builds the kit's sculpted cut: it's fitted
+	-- to that cut wherever the rig is built, the server too)
+	local outfitHat = outfitHatFit(model)
 	if not (hw and hw.hidesHair) then
-		fitHead(ctx, if opts.kit ~= nil then opts.kit == true else MeshLibrary.ready())
+		fitHead(ctx, if opts.kit ~= nil then opts.kit == true else (MeshLibrary.ready() or outfitHat))
 	end
     -- Keep a fitted hairline under open hoods, even before the cloth mesh loads.
     if ctx.garments and ctx.garments.cloak_hooded then

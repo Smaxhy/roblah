@@ -1774,7 +1774,9 @@ do
 				end
 				local lids, rings, spots, floats, arches = {}, {}, {}, {}, {}
 				for _, c in rig:GetChildren() do
-					if c:IsA("Part") then
+					-- (the Outfit's headwear, a mesh lofted over its part, is checked against its own
+					-- mesh and the kit's, every cut under every hat: tests/hair_fit_check)
+					if c:IsA("Part") and c:GetAttribute("OutfitShape") == nil then
 						local kind = c:GetAttribute("HatFit")
 						local lo, hi = R6Rig.headBox(head, c)
 						local box = { lo = lo, hi = hi, part = c }
