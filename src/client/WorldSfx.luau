@@ -58,6 +58,19 @@ local WorldSfx = {}
 
 WorldSfx.MAX_VOICES = 40
 WorldSfx.GAP = 0.03
+-- the mix: every sound goes to one bus, a SoundGroup under the world's own (BitLevelingWorld,
+-- which the Effects volume setting turns). `vol` its level, `max` how many of its sounds may
+-- play at once (the oldest makes way). Combat is the blows and spells; Foley the footsteps and
+-- small touches; Ambience the beds and drifting one-shots; Boss the roars, quakes and a giant's
+-- steps, so a raid is never lost under its own fight
+WorldSfx.BUSES = {
+	combat = { name = "Combat", vol = 1 },
+	foley = { name = "Foley", vol = 0.8, max = 10 },
+	amb = { name = "Ambience", vol = 0.55, max = 6 },
+	boss = { name = "Boss", vol = 1.1, max = 10 },
+}
+WorldSfx.MAX_BEDS = 6 -- ambience beds at once (client/AmbientSfx keeps to 4)
+WorldSfx.REPEAT = 0.3 -- the same sound again within this many seconds plays a touch softer and off-pitch
 WorldSfx.GAIN = 0.75 -- the world's level against the UI's
 WorldSfx.enabled = true
 WorldSfx.onPlay = nil :: ((name: string, id: string, at: any) -> ())? -- (tests and debugging)
@@ -754,6 +767,320 @@ S("car.approach", { vol = 0.6, pitch = { 0.95, 1.05 }, range = 260, min = 20, cu
 S("steps.march", { vol = 0.5, pitch = { 0.92, 1.0 }, range = 120, min = 10, prio = 1, v = {
 	{ "rbxasset://sounds/action_footsteps_plastic.mp3", "action_footsteps_plastic.mp3" }, -- built in (loops)
 } })
+
+-- ·· footsteps, by what is underfoot (client/AmbientSfx walks them; WorldSfx.step). Short
+-- takes on the Foley bus, quiet, pitched a touch up and spread, at most a few at once ··
+S("step.hard", { vol = 0.26, pitch = { 1.12, 1.36 }, range = 70, min = 6, max = 6, prio = 1, life = 1.2, cut = 0.45, bus = "foley", v = {
+	{ 9114523161, "Foot Stomp 1 (SFX)" }, -- PSE
+	{ 9114523351, "Foot Stomp 2 (SFX)" }, -- PSE
+	{ 9114523345, "Foot Stomp 3 (SFX)" }, -- PSE
+	{ 9114523358, "Foot Stomp 4 (SFX)" }, -- PSE
+	{ 9114523636, "Foot Stomp 5 (SFX)" }, -- PSE
+	{ 9114523612, "Foot Stomp 6 (SFX)" }, -- PSE
+	{ 9114523629, "Foot Stomp 7 (SFX)" }, -- PSE
+} })
+S("step.metal", { vol = 0.3, pitch = { 1.0, 1.18 }, range = 70, min = 6, max = 6, prio = 1, life = 1.2, cut = 0.5, bus = "foley", v = {
+	{ 9118244756, "Robot Footsteps Metal 1 (SFX)" }, -- PSE
+	{ 9118243695, "Robot Footsteps Light Bipedal Walking 1 (SFX)" }, -- PSE
+	{ 9118243810, "Robot Footsteps Light Bipedal Walking 2 (SFX)" }, -- PSE
+	{ 9118243828, "Robot Footsteps Light Bipedal Walking 3 (SFX)" }, -- PSE
+} })
+S("step.dirt", { vol = 0.3, pitch = { 1.05, 1.3 }, range = 70, min = 6, max = 6, prio = 1, life = 1, bus = "foley", v = {
+	{ 9118685374, "Rocks Dirt Impacts In Ground 11 (SFX)" }, -- PSE
+	{ 9118685591, "Rocks Dirt Impacts In Ground 12 (SFX)" }, -- PSE
+	{ 9118686009, "Rocks Dirt Impacts In Ground 19 (SFX)" }, -- PSE
+	{ 9118686212, "Rocks Dirt Impacts In Ground 22 (SFX)" }, -- PSE
+	{ 9118686201, "Rocks Dirt Impacts In Ground 23 (SFX)" }, -- PSE
+	{ 9118686645, "Rocks Dirt Impacts In Ground 27 (SFX)" }, -- PSE
+	{ 9118686853, "Rocks Dirt Impacts In Ground 30 (SFX)" }, -- PSE
+	{ 9118687442, "Rocks Dirt Impacts In Ground 41 (SFX)" }, -- PSE
+} })
+S("step.grass", { vol = 0.28, pitch = { 1.0, 1.25 }, range = 60, min = 6, max = 6, prio = 1, life = 1.2, cut = 0.42, bus = "foley", v = {
+	{ 9114517269, "Foliage Movement 3 (SFX)" }, -- PSE
+	{ 9114518386, "Foliage Movement 4 (SFX)" }, -- PSE
+	{ 9114518233, "Foliage Movement 1 (SFX)" }, -- PSE
+	{ 9114517148, "Foliage Drop 5 (SFX)" }, -- PSE
+} })
+S("step.sand", { vol = 0.3, pitch = { 1.0, 1.25 }, range = 60, min = 6, max = 6, prio = 1, life = 1.2, cut = 0.45, bus = "foley", v = {
+	{ 9118768193, "Sand Impacts 5 (SFX)" }, -- PSE
+	{ 9118771226, "Sand Slide 7 (SFX)" }, -- PSE
+} })
+S("step.snow", { vol = 0.3, pitch = { 1.0, 1.25 }, range = 60, min = 6, max = 6, prio = 1, life = 1.2, cut = 0.5, bus = "foley", v = {
+	{ 9119310368, "Snowball Hits Lands Semi- Deep Snow 3 (SFX)" }, -- PSE
+	{ 9119310649, "Snowball Hits Lands Semi- Deep Snow 6 (SFX)" }, -- PSE
+	{ 9119310905, "Snowball Hits Lands Semi- Deep Snow 8 (SFX)" }, -- PSE
+} })
+S("step.water", { vol = 0.3, pitch = { 1.0, 1.2 }, range = 60, min = 6, max = 6, prio = 1, life = 1.2, cut = 0.42, bus = "foley", v = {
+	{ 9117942768, "Puddle Impact Small Footsteps 1 (SFX)" }, -- PSE
+	{ 9117943826, "Puddle Impact Small Footsteps 10 (SFX)" }, -- PSE
+	{ 9117943981, "Puddle Impact Small Footsteps 11 (SFX)" }, -- PSE
+	{ 9117943990, "Puddle Impact Small Footsteps 12 (SFX)" }, -- PSE
+	{ 9117944147, "Puddle Impact Small Footsteps 13 (SFX)" }, -- PSE
+} })
+S("step.wood", { vol = 0.3, pitch = { 1.05, 1.3 }, range = 60, min = 6, max = 6, prio = 1, life = 1.2, cut = 0.4, bus = "foley", v = {
+	{ 9120880067, "Wood Grab Muted Thuds 15 (SFX)" }, -- PSE
+	{ 9120880314, "Wood Grab Muted Thuds 17 (SFX)" }, -- PSE
+	{ 9113314878, "Baseball Shoe Stomp Base Bag 5 (SFX)" }, -- PSE
+} })
+S("step.giant", { vol = 0.7, pitch = { 0.85, 1.05 }, range = 360, min = 30, max = 4, prio = 2, life = 3, cut = 2.2, bus = "boss", v = {
+	{ 9125404769, "Boomy Footsteps Giant Thumpy Dinosaur Footst (SFX)" }, -- PSE
+	{ 9125404774, "Boomy Footsteps Giant Thumpy Dinosaur Footst (SFX)" }, -- PSE
+	{ 9125404796, "Boomy Footsteps Giant Thumpy Dinosaur Footst (SFX)" }, -- PSE
+} })
+
+-- ·· weapon families' own touches (WorldSfx.FAMILY_VOICE layers them on their category) ··
+S("metal.clang", { vol = 0.45, pitch = { 0.94, 1.1 }, range = 140, max = 4, life = 3, cut = 1.2, v = {
+	{ 9114752064, "Hammer Hits Metal 1 (SFX)" }, -- PSE
+	{ 9114752236, "Hammer Hits Metal 3 (SFX)" }, -- PSE
+	{ 9116518509, "Metal Bangs 1 (SFX)" }, -- PSE
+	{ 9116518524, "Metal Bangs 2 (SFX)" }, -- PSE
+	{ 9116519882, "Metal Bangs 10 (SFX)" }, -- PSE
+} })
+S("wood.smack", { vol = 0.45, pitch = { 0.94, 1.1 }, range = 120, max = 4, life = 2.5, cut = 1, v = {
+	{ 9125938423, "Shovel Handle Dull Wooden Smacking Impacts 1 (SFX)" }, -- PSE
+	{ 9125938473, "Shovel Handle Dull Wooden Smacking Impacts 1 (SFX)" }, -- PSE
+	{ 9125938484, "Shovel Handle Dull Wooden Smacking Impacts 1 (SFX)" }, -- PSE
+} })
+S("bell.ring", { vol = 0.35, pitch = { 0.96, 1.08 }, range = 160, max = 3, life = 4.5, cut = 2.4, v = {
+	{ 9113421646, "Bell Rings 1 (SFX)" }, -- PSE
+	{ 9113421863, "Bell Rings 6 (SFX)" }, -- PSE
+	{ 9113421870, "Bell Rings 7 (SFX)" }, -- PSE
+	{ 9113583605, "Brass Bell Various Rings Long Decays 4 (SFX)" }, -- PSE
+} })
+S("chain.clink", { vol = 0.4, pitch = { 0.95, 1.12 }, range = 120, max = 4, life = 3, cut = 1, v = {
+	{ 9113763820, "Chain Rattles 3 (SFX)" }, -- PSE
+} })
+S("shield.bang", { vol = 0.5, pitch = { 0.94, 1.08 }, range = 150, max = 4, life = 3, cut = 1.2, v = {
+	{ 9119074309, "Shield Impacts 2 (SFX)" }, -- PSE
+	{ 9113157070, "Armor Metal 14 (SFX)" }, -- PSE
+} })
+S("air.flick", { vol = 0.35, pitch = { 1.0, 1.2 }, range = 90, max = 4, life = 2, cut = 0.8, v = {
+	{ 9113068331, "Air Fingers Short Swooshing Bursts Sucking 1 (SFX)" }, -- PSE
+	{ 9113069868, "Air Fingers Short Swooshing Bursts Sucking 1 (SFX)" }, -- PSE
+} })
+
+-- ·· bosses: roars, a giant's weight, the ground giving way (WorldSfx.boss; the Boss bus) ··
+S("boss.roar", { vol = 0.9, pitch = { 0.9, 1.04 }, range = 600, min = 50, max = 2, prio = 3, life = 6.5, cut = 4.6, bus = "boss", v = {
+	{ 9113987603, "Creature Vocal Giant Crab Monster Roars 1 (SFX)" }, -- PSE
+	{ 9113987614, "Creature Vocal Giant Crab Monster Roars 2 (SFX)" }, -- PSE (cut short)
+	{ 9113980319, "Creature Mix Giant Crab Monster Roar Growl 1 (SFX)" }, -- PSE
+	{ 9113980512, "Creature Mix Giant Crab Monster Roar Growl 2 (SFX)" }, -- PSE
+	{ 9113980680, "Creature Mix Giant Crab Monster Roar Growl 5 (SFX)" }, -- PSE (cut short)
+} })
+S("boss.roar.storm", { vol = 0.85, pitch = { 0.92, 1.04 }, range = 600, min = 50, max = 2, prio = 3, life = 4.5, bus = "boss", v = {
+	{ 9120025180, "Thunder With Lion Roar Searing Blast 14 (SFX)" }, -- PSE
+	{ 9120025244, "Thunder With Lion Roar Searing Blast 16 (SFX)" }, -- PSE
+} })
+S("boss.growl", { vol = 0.8, pitch = { 0.86, 1.0 }, range = 420, min = 40, max = 3, prio = 3, life = 3.5, bus = "boss", v = {
+	{ 9114628113, "Goliath Vocal Deep Growling Voice 15 (SFX)" }, -- PSE
+	{ 9114628321, "Goliath Vocal Deep Growling Voice 17 (SFX)" }, -- PSE
+	{ 9114628598, "Goliath Vocal Deep Growling Voice 20 (SFX)" }, -- PSE
+} })
+S("boss.quake", { vol = 0.85, pitch = { 0.88, 1.02 }, range = 600, min = 50, max = 3, prio = 3, life = 7, cut = 4.5, bus = "boss", v = {
+	{ 9114219688, "Earthquake Cracking 2 (SFX)" }, -- PSE
+	{ 9114219864, "Earthquake Cracking 3 (SFX)" }, -- PSE
+	{ 9114224354, "Earthquake Explosion 1 (SFX)" }, -- PSE
+	{ 9114224800, "Earthquake Explosion 2 (SFX)" }, -- PSE
+	{ 9114224432, "Earthquake Explosion 3 (SFX)" }, -- PSE
+} })
+S("boss.debris", { vol = 0.7, pitch = { 0.9, 1.08 }, range = 420, min = 40, max = 4, prio = 2, life = 5, cut = 3.6, bus = "boss", v = {
+	{ 9114220841, "Earthquake Debris 1 (SFX)" }, -- PSE
+	{ 9114220912, "Earthquake Debris 2 (SFX)" }, -- PSE
+	{ 9114220669, "Earthquake Debris 3 (SFX)" }, -- PSE
+	{ 9114221035, "Earthquake Debris 4 (SFX)" }, -- PSE
+	{ 9118586292, "Rock Debris 1 (SFX)" }, -- PSE (cut short)
+} })
+S("boss.boom", { vol = 0.85, pitch = { 0.88, 1.02 }, range = 600, min = 50, max = 3, prio = 3, life = 5, bus = "boss", v = {
+	{ 9113551995, "Boom Thump Rumble Deep Resonant Impact 1 (SFX)" }, -- PSE
+	{ 9113552058, "Boom Thump Rumble Deep Resonant Impact 2 (SFX)" }, -- PSE
+} })
+S("boss.avalanche", { vol = 0.7, pitch = { 0.9, 1.05 }, range = 500, min = 50, max = 2, prio = 2, life = 8, cut = 5, bus = "boss", v = {
+	{ 9113220695, "Avalanche Rolling 1 (SFX)" }, -- PSE
+} })
+S("boss.crash", { vol = 0.8, pitch = { 0.86, 1.04 }, range = 500, min = 40, max = 3, prio = 3, life = 5.5, bus = "boss", v = {
+	{ 9120479801, "Wall Crash 1 (SFX)" }, -- PSE
+} })
+S("boss.metal", { vol = 0.6, pitch = { 0.85, 1.0 }, range = 500, min = 40, max = 2, prio = 2, life = 5, cut = 3.5, bus = "boss", v = {
+	{ 9125668892, "Metal Impact Deep Reverberant Thinking Boomi (SFX)" }, -- PSE (cut short)
+} })
+
+-- ·· ambience beds: long loops heard everywhere, on the Ambience bus, outside the voice pool
+-- (client/AmbientSfx crossfades at most four by district, time of day, weather, or a dungeon's
+-- theme; WorldSfx.bed) ··
+-- the city
+S("amb.city.day", { vol = 0.4, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112757977, "City Ambience 1 (SFX)" }, -- PSE
+	{ 9112758265, "City Ambience 2 (SFX)" }, -- PSE
+} })
+S("amb.city.night", { vol = 0.4, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112759347, "City Night Ambience 1 (SFX)" }, -- PSE
+	{ 9112759541, "City Night Ambience 1 (SFX)" }, -- PSE
+	{ 9112759342, "City Night Ambience 2 (SFX)" }, -- PSE
+	{ 9112759484, "City Night Ambience 3 (SFX)" }, -- PSE
+	{ 9112759548, "City Night Ambience 4 (SFX)" }, -- PSE
+} })
+S("amb.traffic.far", { vol = 0.35, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112771074, "Distant City Traffic 1 (SFX)" }, -- PSE
+	{ 9112771314, "Distant City Traffic 2 (SFX)" }, -- PSE
+	{ 9112770809, "Distant City Traffic 3 (SFX)" }, -- PSE
+	{ 9112770562, "Distant City Traffic 4 (SFX)" }, -- PSE
+} })
+S("amb.traffic.near", { vol = 0.3, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112755257, "Chicago Traffic 1 (SFX)" }, -- PSE
+	{ 9112755484, "Chicago Traffic 2 (SFX)" }, -- PSE
+	{ 9112755537, "Chicago Traffic 3 (SFX)" }, -- PSE
+	{ 9112784192, "Freeway Traffic 1 (SFX)" }, -- PSE
+} })
+S("amb.crowd", { vol = 0.3, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112766532, "Crowd Outdoor 1 (SFX)" }, -- PSE
+	{ 9112766533, "Crowd Outdoor 2 (SFX)" }, -- PSE
+	{ 9112766543, "Crowd Outdoor 3 (SFX)" }, -- PSE
+	{ 9112766370, "Crowd Mumble 1 (SFX)" }, -- PSE
+	{ 9112766358, "Crowd Mumble 2 (SFX)" }, -- PSE
+} })
+S("amb.crowd.busy", { vol = 0.28, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112765591, "Crowd Active 1 (SFX)" }, -- PSE
+	{ 9112765812, "Crowd Active 2 (SFX)" }, -- PSE
+	{ 9112767169, "Crowd Walla 1 (SFX)" }, -- PSE
+	{ 9112767175, "Crowd Walla 2 (SFX)" }, -- PSE
+} })
+S("amb.harbor.day", { vol = 0.38, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112791870, "Harbor Day Presence 1 (SFX)" }, -- PSE
+	{ 9112791882, "Harbor Day Presence 2 (SFX)" }, -- PSE
+	{ 9112792108, "Harbor Day Presence 3 (SFX)" }, -- PSE
+	{ 9112792112, "Harbor Day Presence 4 (SFX)" }, -- PSE
+} })
+S("amb.harbor.night", { vol = 0.38, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112792650, "Harbor Night Presence 1 (SFX)" }, -- PSE
+	{ 9112792684, "Harbor Night Presence 2 (SFX)" }, -- PSE
+	{ 9112792952, "Harbor Night Presence 3 (SFX)" }, -- PSE
+} })
+S("amb.water.lap", { vol = 0.32, pitch = { 0.97, 1.03 }, bed = true, v = {
+	{ 9112791689, "Harbor Constant Water Lap 1 (SFX)" }, -- PSE
+	{ 9112791885, "Harbor Constant Water Lap 2 (SFX)" }, -- PSE
+} })
+S("amb.birds", { vol = 0.3, pitch = { 0.98, 1.04 }, bed = true, v = {
+	{ 9112779471, "Field Birds Tweeting 1 (SFX)" }, -- PSE
+	{ 9112779493, "Field Birds Tweeting 2 (SFX)" }, -- PSE
+	{ 9112750044, "Birds Quiet And Tranquil 1 (SFX)" }, -- PSE
+	{ 9112749296, "Birds Quiet And Tranquil 2 (SFX)" }, -- PSE
+} })
+S("amb.birds.morning", { vol = 0.32, pitch = { 0.98, 1.04 }, bed = true, v = {
+	{ 9112831284, "Morning Birds 1 (SFX)" }, -- PSE
+	{ 9112831327, "Morning Birds 2 (SFX)" }, -- PSE
+} })
+S("amb.crickets", { vol = 0.3, pitch = { 0.98, 1.03 }, bed = true, v = {
+	{ 9112764546, "Crickets Night 1 (SFX)" }, -- PSE
+	{ 9112764558, "Crickets Night 2 (SFX)" }, -- PSE
+	{ 9112764573, "Crickets Night 3 (SFX)" }, -- PSE
+} })
+S("amb.wind", { vol = 0.3, pitch = { 0.96, 1.04 }, bed = true, v = {
+	{ 9114057104, "Desert Wind Whistley Light Gusts 1 (SFX)" }, -- PSE
+	{ 9114057128, "Desert Wind Whistley Light Gusts 2 (SFX)" }, -- PSE
+} })
+S("amb.wind.cold", { vol = 0.32, pitch = { 0.95, 1.03 }, bed = true, v = {
+	{ 9114228774, "Eerie Wind Constant 1 (SFX)" }, -- PSE
+	{ 9114228832, "Eerie Wind Constant 2 (SFX)" }, -- PSE
+	{ 9114228928, "Eerie Wind Constant 3 (SFX)" }, -- PSE
+} })
+S("amb.rain", { vol = 0.42, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112794265, "Heavy Rain 1 (SFX)" }, -- PSE
+	{ 9112793875, "Heavy Rain 3 (SFX)" }, -- PSE
+} })
+S("amb.rain.after", { vol = 0.3, pitch = { 0.98, 1.02 }, bed = true, v = {
+	{ 9112739128, "After Rain 1 (SFX)" }, -- PSE
+	{ 9112739153, "After Rain 2 (SFX)" }, -- PSE
+} })
+S("amb.forest", { vol = 0.32, pitch = { 0.98, 1.03 }, bed = true, v = {
+	{ 9112781510, "Forest Ambience 1 (SFX)" }, -- PSE
+	{ 9112781689, "Forest Ambience 2 (SFX)" }, -- PSE
+} })
+-- the dungeons
+S("amb.cave", { vol = 0.4, pitch = { 0.95, 1.03 }, bed = true, v = {
+	{ 9112795295, "Hollow Rumble 1 (SFX)" }, -- PSE
+	{ 9112795399, "Hollow Rumble 2 (SFX)" }, -- PSE
+	{ 9112795400, "Hollow Rumble 3 (SFX)" }, -- PSE
+} })
+S("amb.drips", { vol = 0.3, pitch = { 0.95, 1.08 }, bed = true, v = {
+	{ 9120505101, "Water Cave Trickle Thin Into Small Puddles 4 (SFX)" }, -- PSE
+	{ 9126190860, "Water Drips Into Filled Bowl Cave Water Drop (SFX)" }, -- PSE
+	{ 9112902892, "Water Drip Single Drops Into Tin Bucket 6 (SFX)" }, -- PSE
+	{ 9112903101, "Water Drip Single Drops Into Tin Bucket 7 (SFX)" }, -- PSE
+} })
+S("amb.eerie", { vol = 0.34, pitch = { 0.95, 1.03 }, bed = true, v = {
+	{ 9112775175, "Eerie Ambience 1 (SFX)" }, -- PSE
+	{ 9112775414, "Eerie Ambience 2 (SFX)" }, -- PSE
+	{ 9112775375, "Eerie Presence 1 (SFX)" }, -- PSE
+	{ 9112775416, "Eerie Presence 2 (SFX)" }, -- PSE
+} })
+S("amb.choir", { vol = 0.26, pitch = { 0.95, 1.02 }, bed = true, v = {
+	{ 9125439864, "Choral Drone Eerie Tones Hollow Reverberant  (SFX)" }, -- PSE
+	{ 9125439885, "Choral Drone Eerie Tones Hollow Reverberant  (SFX)" }, -- PSE
+} })
+S("amb.hum", { vol = 0.3, pitch = { 0.95, 1.03 }, bed = true, v = {
+	{ 9125515852, "Eastern Wind Constant Resonant Humming Ambie (SFX)" }, -- PSE
+	{ 9125515916, "Eastern Wind Constant Resonant Humming Ambie (SFX)" }, -- PSE
+} })
+S("amb.desert", { vol = 0.32, pitch = { 0.97, 1.03 }, bed = true, v = {
+	{ 9112767683, "Desert Night 1 (SFX)" }, -- PSE
+	{ 9112768040, "Desert Night 2 (SFX)" }, -- PSE
+} })
+S("amb.jungle", { vol = 0.32, pitch = { 0.97, 1.03 }, bed = true, v = {
+	{ 9112799237, "Jungle Ambience 1 (SFX)" }, -- PSE
+	{ 9112799236, "Jungle Ambience 2 (SFX)" }, -- PSE
+	{ 9112799450, "Jungle Ambience 3 (SFX)" }, -- PSE
+	{ 9112825808, "Malaysian Forest 1 (SFX)" }, -- PSE
+} })
+S("amb.swamp", { vol = 0.3, pitch = { 0.96, 1.03 }, bed = true, v = {
+	{ 9112881910, "Swamp Insect Swells 2 (SFX)" }, -- PSE
+	{ 9112881665, "Swamp Cu Insect Swells 1 (SFX)" }, -- PSE
+	{ 9112881664, "Swamp Cu Insect Swells 2 (SFX)" }, -- PSE
+	{ 9112881678, "Swamp Cu Insect Swells 3 (SFX)" }, -- PSE
+	{ 9112786112, "Frogs And Insects 1 (SFX)" }, -- PSE
+	{ 9112786110, "Frogs And Insects 2 (SFX)" }, -- PSE
+} })
+S("amb.underwater", { vol = 0.36, pitch = { 0.95, 1.02 }, bed = true, v = {
+	{ 9112889917, "Underwater Ambience 1 (SFX)" }, -- PSE
+	{ 9112889907, "Underwater Ambience 2 (SFX)" }, -- PSE
+} })
+S("amb.fire", { vol = 0.3, pitch = { 0.92, 1.02 }, bed = true, v = {
+	{ 9112780193, "Fireplace Constant Burning Flame 1 (SFX)" }, -- PSE
+	{ 9112780438, "Fireplace Constant Burning Flame 2 (SFX)" }, -- PSE
+} })
+S("amb.lava", { vol = 0.3, pitch = { 0.7, 0.8 }, bed = true, v = {
+	{ 9113602975, "Bubble Glugs Large Well Pool Jacuzzi 4 (SFX)" }, -- PSE (slowed: thick, molten)
+} })
+S("amb.ice", { vol = 0.22, pitch = { 0.95, 1.05 }, bed = true, v = {
+	{ 9112796414, "Ice Cracking And Splintering 1 (SFX)" }, -- PSE
+	{ 9112796549, "Ice Cracking And Splintering 2 (SFX)" }, -- PSE
+} })
+S("amb.machine", { vol = 0.26, pitch = { 0.9, 1.0 }, bed = true, v = {
+	{ 9119413063, "Spaceship Interior Rocket Engine Constant 1 (SFX)" }, -- PSE
+	{ 9119413354, "Spaceship Interior Rocket Engine Constant 1 (SFX)" }, -- PSE
+	{ 9125446564, "Command Room Tone Deep Air Conditioning Hum  (SFX)" }, -- PSE
+} })
+S("amb.thunder", { vol = 0.34, pitch = { 0.95, 1.02 }, bed = true, v = {
+	{ 9120018411, "Thunder Distant Rumble 1 (SFX)" }, -- PSE
+	{ 9120018421, "Thunder Distant Rumble 2 (SFX)" }, -- PSE
+} })
+S("amb.space", { vol = 0.3, pitch = { 0.95, 1.02 }, bed = true, v = {
+	{ 9119392620, "Space Presence 2 (SFX)" }, -- PSE
+} })
+S("amb.evil", { vol = 0.26, pitch = { 0.92, 1.0 }, bed = true, v = {
+	{ 9114353535, "Evil Drone Eerie 1 (SFX)" }, -- PSE
+	{ 9114353539, "Evil Drone Eerie 2 (SFX)" }, -- PSE
+} })
+S("amb.arena", { vol = 0.3, pitch = { 0.97, 1.03 }, bed = true, v = {
+	{ 9112779886, "Fight Crowd Walla 1 (SFX)" }, -- PSE
+	{ 9112780027, "Fight Crowd Walla 2 (SFX)" }, -- PSE
+	{ 9112780037, "Fight Crowd Walla 3 (SFX)" }, -- PSE
+} })
+-- one-shots that drift in now and then (a gear turning far off; the rest are the bank's own)
+S("amb.gears", { vol = 0.3, pitch = { 0.9, 1.1 }, range = 160, min = 20, max = 2, prio = 1, life = 6, cut = 4, bus = "amb", v = {
+	{ 9114766331, "Hand Drill Turning Slowly Gear Movement 1 (SFX)" }, -- PSE
+	{ 9114766339, "Hand Drill Turning Slowly Gear Movement 2 (SFX)" }, -- PSE
+	{ 9114766459, "Hand Drill Turning Slowly Gear Movement 3 (SFX)" }, -- PSE
+} })
 -- ·· abilities (client/AbilitySfx): every move's wind-up, release, impact and tail, its weapon
 -- art's flourish, the weapon buffs' procs, the combos and the skill bar's blips. Short
 -- one-shots (a long recording fades at `cut`), loops for the channels, several takes each ··
@@ -1277,6 +1604,117 @@ C("weapon.shield.swing", { { "fist.whoosh", 1, 0.82 }, { "armor.rattle", 0.5 } }
 C("weapon.shield.hit", { { "shield.hit" } })
 C("weapon.shield.equip", { { "armor.rattle" }, { "shield.hit", 0.3, 1.1 } })
 
+-- ·· every weapon family's own voice, on top of its category: `p` its pitch (a dagger rings
+-- higher than a greatsword), `cat` a category of its own (else WEAPON_CATEGORY / its style),
+-- `sw` and `hit` one or two more layers (a flail's chain, a warhammer's clang, a staff's wood,
+-- a bell's ring). A crit takes the hit's layers too. Every Hunter/Weapons family is here
+-- (tests/sfx_check), so no two weapons of a kind sound quite the same ··
+local FAMILY_VOICE: { [string]: any } = {
+	-- blades
+	sword = { p = 1, hit = { { "metal.clang", 0.12, 1.35, 0, 0.5 } } },
+	katana = { p = 1.08, sw = { { "air.flick", 0.35, 1.15 } }, hit = { { "blade.swish", 0.2, 1.4 } } },
+	odachi = { p = 0.9, sw = { { "heavy.whoosh", 0.35, 1.05 } } },
+	twinswords = { p = 1.04, sw = { { "blade.swish", 0.55, 1.15, 0.07 } }, hit = { { "blade.hit", 0.4, 1.12, 0.06 } } },
+	dagger = { p = 1.18, sw = { { "air.flick", 0.4, 1.3 } } },
+	daggers = { p = 1.14, sw = { { "blade.swish", 0.5, 1.3, 0.06 } }, hit = { { "knife.hit", 0.4, 1.2, 0.05 } } },
+	falchion = { p = 0.96, hit = { { "shield.bang", 0.2, 1.3 } } },
+	hookswords = { p = 1.02, cat = "blade", sw = { { "chain.clink", 0.25, 1.35 } } },
+	sickles = { p = 1.12, cat = "claw", sw = { { "blade.swish", 0.45, 1.25, 0.05 } } },
+	tanto = { p = 1.2, cat = "thrust", hit = { { "knife.hit", 0.35, 1.25 } } },
+	karambit = { p = 1.26, cat = "claw", sw = { { "air.flick", 0.4, 1.4 } } },
+	spellblade = { p = 1, cat = "blade", sw = { { "arcane.shimmer", 0.25, 1.2 } }, hit = { { "spell.hit", 0.35, 1.1 } } },
+	-- heavy cleaves
+	greatsword = { p = 0.86, hit = { { "metal.clang", 0.25, 0.8 } } },
+	cleaver = { p = 0.95, hit = { { "wood.smack", 0.35, 0.9 } } },
+	scythe = { p = 0.92, sw = { { "wind.burst", 0.3, 0.9 } } },
+	axe = { p = 0.98, hit = { { "wood.smack", 0.4, 0.82 } } },
+	axes = { p = 1.03, sw = { { "heavy.whoosh", 0.5, 1.12, 0.08 } } },
+	greataxe = { p = 0.84, cat = "heavy", hit = { { "earth.crack", 0.35, 0.9 } } },
+	halberd = { p = 0.9, hit = { { "thrust.hit", 0.35, 0.95 } } },
+	glaive = { p = 0.94, sw = { { "thrust.swish", 0.4, 0.95 } } },
+	bardiche = { p = 0.88, cat = "heavy", hit = { { "metal.clang", 0.25, 0.75 } } },
+	-- thrusts
+	spear = { p = 1 },
+	trident = { p = 0.95, hit = { { "thrust.hit", 0.4, 1.15, 0.03 } } },
+	lance = { p = 0.88, hit = { { "heavy.hit", 0.35, 0.9 } } },
+	rapier = { p = 1.15, sw = { { "air.flick", 0.35, 1.3 } } },
+	sai = { p = 1.1, hit = { { "metal.clang", 0.18, 1.4 } } },
+	shieldspear = { p = 0.95, cat = "thrust", hit = { { "shield.bang", 0.3, 1 } } },
+	javelin = { p = 0.9, sw = { { "thrust.swish", 0.4, 0.9 } } },
+	-- blunt
+	warhammer = { p = 0.85, hit = { { "metal.clang", 0.45, 0.8 } } },
+	hammer = { p = 0.95, hit = { { "metal.clang", 0.4, 1 } } },
+	mace = { p = 1, hit = { { "metal.clang", 0.35, 1.1 } } },
+	flail = { p = 1, sw = { { "chain.clink", 0.5, 1 } }, hit = { { "metal.clang", 0.3, 1.05 } } },
+	warclub = { p = 0.9, cat = "blunt", hit = { { "wood.smack", 0.6, 0.8 } } },
+	warpick = { p = 1.05, cat = "blunt", hit = { { "metal.clang", 0.3, 1.25 }, { "thrust.hit", 0.3, 1 } } },
+	tonfa = { p = 1.05, cat = "fist", hit = { { "wood.smack", 0.5, 1.15 } } },
+	-- bows and crossbows
+	bow = { p = 1 },
+	longbow = { p = 0.9, sw = { { "bow.draw", 0.3, 0.85 } } },
+	recurve = { p = 1.06, sw = { { "bow.release", 0.3, 1.2, 0.04 } } },
+	compound = { p = 1.1, sw = { { "crossbow.fire", 0.2, 1.4, 0.05 } } },
+	handbows = { p = 1.25, cat = "crossbow", sw = { { "crossbow.fire", 0.4, 1.3, 0.09 } } },
+	crossbow = { p = 1 },
+	arbalest = { p = 0.85, sw = { { "equip.gear", 0.4, 0.8 } } },
+	blowgun = { p = 1.3, cat = "thrown", sw = { { "air.flick", 0.6, 1.5 } }, hit = { { "venom.squish", 0.2, 1.3 } } },
+	-- thrown
+	kunai = { p = 1.2 },
+	chakram = { p = 1.05, sw = { { "blade.swish", 0.4, 1.4 } }, hit = { { "metal.clang", 0.15, 1.5 } } },
+	shuriken = { p = 1.3, sw = { { "air.flick", 0.4, 1.5 } } },
+	sling = { p = 0.95, hit = { { "blunt.hit", 0.4, 1.2 } } },
+	boomerang = { p = 1, sw = { { "wind.burst", 0.3, 1.2 }, { "thrown.whoosh", 0.5, 0.95, 0.35 } } },
+	throwingaxes = { p = 0.95, hit = { { "wood.smack", 0.3, 1 } } },
+	bolas = { p = 1, sw = { { "chain.clink", 0.4, 1.2 } }, hit = { { "blunt.hit", 0.3, 1.2 } } },
+	-- chains
+	whip = { p = 1 },
+	chainblade = { p = 0.95, sw = { { "chain.clink", 0.4, 0.95 } } },
+	kusarigama = { p = 1.05, hit = { { "blade.hit", 0.35, 1.2 } } },
+	-- staves, wands, books and the rest a mage holds
+	staff = { p = 0.95, hit = { { "wood.smack", 0.35, 1 } } },
+	wand = { p = 1.25 },
+	orb = { p = 1, sw = { { "arcane.shimmer", 0.35, 1 } } },
+	crystal = { p = 1.15, hit = { { "frost.shatter", 0.2, 1.4 } } },
+	tome = { p = 1, sw = { { "arcane.morph", 0.3, 1.1 } } },
+	codex = { p = 0.94, sw = { { "arcane.rise", 0.25, 0.95 } } },
+	tablet = { p = 0.9, hit = { { "earth.scrape", 0.25, 1.3 } } },
+	hourglass = { p = 1.1, sw = { { "arcane.rise", 0.3, 1.2 } } },
+	prism = { p = 1.2, hit = { { "holy.ding", 0.3, 1.3 } } },
+	quill = { p = 1.3, sw = { { "air.flick", 0.35, 1.4 } } },
+	runestones = { p = 0.92, hit = { { "earth.crack", 0.25, 1.3 } } },
+	twinorbs = { p = 1.08, sw = { { "spell.whoosh", 0.5, 1.15, 0.06 } } },
+	runegauntlet = { p = 0.95, cat = "fist", hit = { { "arcane.burst", 0.3, 1.1 } } },
+	-- fans
+	warfan = { p = 1 },
+	featherfan = { p = 1.15, cat = "fan", sw = { { "flier.flap", 0.3, 1.3 } } },
+	-- holy things a healer swings
+	censer = { p = 1, sw = { { "chain.clink", 0.25, 1.2 } }, hit = { { "bell.ring", 0.3, 1.2 } } },
+	thurible = { p = 0.92, sw = { { "chain.clink", 0.35, 1 } } },
+	bell = { p = 1, hit = { { "bell.ring", 0.5, 1 } } },
+	rod = { p = 1.05 },
+	scepter = { p = 0.95, hit = { { "holy.ding", 0.3, 1 } } },
+	crescent = { p = 1.1, sw = { { "blade.swish", 0.4, 1.2 } } },
+	beads = { p = 1.2, sw = { { "chain.clink", 0.25, 1.5 } } },
+	lotus = { p = 1.15, hit = { { "heal.sparkle", 0.3, 1.1 } } },
+	sundisc = { p = 1, hit = { { "holy.swell", 0.3, 1.1 } } },
+	vessel = { p = 0.95, hit = { { "water.bubble", 0.3, 1.1 } } },
+	dewwand = { p = 1.2, hit = { { "water.splash", 0.25, 1.3 } } },
+	harp = { p = 1.1, sw = { { "bell.chime", 0.4, 1.3 } } },
+	mirror = { p = 1.25, hit = { { "frost.shatter", 0.15, 1.6 } } },
+	parasol = { p = 1.15, cat = "shield", sw = { { "wind.burst", 0.3, 1.3 } } },
+	-- fists and claws
+	gauntlets = { p = 0.95, hit = { { "metal.clang", 0.25, 1.2 } } },
+	claws = { p = 1.1 },
+	katar = { p = 1.05, hit = { { "thrust.hit", 0.3, 1.1 } } },
+	-- shields
+	shield = { p = 1, hit = { { "shield.bang", 0.5, 1 } } },
+	buckler = { p = 1.15, hit = { { "shield.bang", 0.4, 1.2 } } },
+	towershield = { p = 0.85, hit = { { "shield.bang", 0.5, 0.8 } } },
+	roundshield = { p = 1, cat = "shield", hit = { { "wood.smack", 0.4, 1 } } },
+	spikeshield = { p = 0.95, cat = "shield", hit = { { "thrust.hit", 0.35, 1 } } },
+}
+WorldSfx.FAMILY_VOICE = FAMILY_VOICE
+
 -- ·· magic: every element has the nine shapes (missing ones fall back: see SHAPE_FALLBACK) ··
 WorldSfx.ELEMENTS = { "fire", "frost", "lightning", "wind", "earth", "water", "holy", "void", "venom", "arcane", "healing", "sonic", "physical" }
 WorldSfx.SHAPES = { "charge", "cast", "projectile", "impact", "explosion", "nova", "beam", "buff", "heal" }
@@ -1639,9 +2077,108 @@ local LOOPING = {
 	nightWind = true, march = true, tunnel = true, ["wind.night"] = true, ["steps.march"] = true,
 }
 
+-- ·· footsteps: a cue per surface (WorldSfx.step; Enum.Material names map onto them) ··
+WorldSfx.SURFACES = { "hard", "metal", "dirt", "grass", "sand", "snow", "ice", "water", "wood", "soft", "lava", "giant" }
+C("step.hard", { { "step.hard" } })
+C("step.metal", { { "step.metal" } })
+C("step.dirt", { { "step.dirt" } })
+C("step.grass", { { "step.grass" }, { "step.dirt", 0.25, 1.1, 0, 0.4 } })
+C("step.sand", { { "step.sand" } })
+C("step.snow", { { "step.snow" } })
+C("step.ice", { { "step.hard", 0.8, 1.2 }, { "frost.crackle", 0.12, 1.4, 0, 0.3 } })
+C("step.water", { { "step.water" } })
+C("step.wood", { { "step.wood" } })
+C("step.soft", { { "step.wood", 0.5, 0.82 } })
+C("step.lava", { { "step.dirt", 0.9, 0.9 }, { "fire.sizzle", 0.15, 1.3, 0, 0.35 } })
+C("step.giant", { { "step.giant" }, { "earth.rumble", 0.3, 1.1, 0, 0.5 } })
+WorldSfx.SURFACE_OF = {
+	Concrete = "hard", Brick = "hard", Cobblestone = "hard", Slate = "hard", Granite = "hard", Marble = "hard",
+	Pavement = "hard", Asphalt = "hard", Rock = "hard", Basalt = "hard", Limestone = "hard", Plastic = "hard",
+	SmoothPlastic = "hard", Neon = "hard", Glass = "hard", ForceField = "hard", Plaster = "hard", CeramicTiles = "hard",
+	ClayRoofTiles = "hard", RoofShingles = "soft", Metal = "metal", DiamondPlate = "metal", CorrodedMetal = "metal",
+	Foil = "metal", Ground = "dirt", Mud = "dirt", Pebble = "dirt", Salt = "sand", Sand = "sand", Sandstone = "sand",
+	Grass = "grass", LeafyGrass = "grass", Snow = "snow", Ice = "ice", Glacier = "ice", Water = "water",
+	Wood = "wood", WoodPlanks = "wood", Cardboard = "wood", Fabric = "soft", Carpet = "soft", Leather = "soft",
+	Rubber = "soft", CrackedLava = "lava",
+}
+
+-- ·· bosses: a voice each (WorldSfx.boss). A voice is its roar, its growl, its step, its
+-- pitch and its element; a move is a wind-up and a strike; a phase, its rise, its death ··
+WorldSfx.BOSS_EVENTS = { "roar", "growl", "hurt", "step", "windup", "strike", "phase", "rise", "death", "sink" }
+WorldSfx.BOSS_MOVES = { "stomp", "sweep", "quake", "rockfall", "shockwave", "cataclysm", "adds", "breath", "bite", "dive", "coil", "slam" }
+local BOSS_VOICE: { [string]: any } = {
+	beast = {
+		roar = { { "boss.roar" }, { "beast.growl", 0.5, 0.7, 0.05 } },
+		growl = { { "boss.growl", 0.8 }, { "beast.growl", 0.5, 0.8 } },
+		step = { { "step.giant", 0.8 } },
+	},
+	giant = {
+		roar = { { "boss.growl", 1, 0.85 }, { "giant.voice", 0.6, 0.9, 0.05 }, { "boss.roar", 0.4, 0.75, 0.12 } },
+		growl = { { "boss.growl", 0.9, 0.9 }, { "giant.voice", 0.4, 1 } },
+		step = { { "step.giant" }, { "earth.rumble", 0.3, 1.1, 0, 0.5 } },
+	},
+	golem = {
+		roar = { { "golem.roar" }, { "boss.metal", 0.5, 0.8, 0.05 }, { "boss.growl", 0.35, 0.7, 0.1 } },
+		growl = { { "golem.grind", 0.9 }, { "boss.growl", 0.3, 0.75 } },
+		step = { { "step.giant" }, { "golem.grind", 0.35, 0.8, 0, 0.6 } },
+	},
+	dragon = {
+		roar = { { "dragon.roar" }, { "boss.roar", 0.6, 0.9, 0.05 } },
+		growl = { { "dragon.growl" }, { "boss.growl", 0.35, 1 } },
+		step = { { "dragon.step" }, { "step.giant", 0.6, 1.05 } },
+	},
+	wyvern = {
+		roar = { { "boss.roar.storm" }, { "flier.screech", 0.5, 0.8, 0.05 } },
+		growl = { { "dragon.growl", 0.8, 1.1 }, { "flier.screech", 0.3, 0.9 } },
+		step = { { "flier.flap", 0.8, 0.7 }, { "step.giant", 0.4, 1.1, 0.05 } },
+	},
+	serpent = {
+		roar = { { "boss.roar", 1, 0.8 }, { "reptile.hiss", 0.6, 0.7, 0.05 }, { "aquatic.whale", 0.35, 1, 0.2 } },
+		growl = { { "reptile.hiss", 0.9, 0.75 }, { "boss.growl", 0.35, 1 } },
+		step = { { "earth.scrape", 0.7, 0.7 }, { "boss.debris", 0.2, 1.2, 0, 0.4 } },
+	},
+	bone = {
+		roar = { { "undead.wail", 0.8, 0.7 }, { "boss.growl", 0.8, 0.8, 0.03 }, { "dragon.roar", 0.4, 0.7, 0.1 } },
+		growl = { { "undead.whisper", 0.8, 0.8 }, { "boss.growl", 0.4, 0.9 } },
+		step = { { "dragon.step", 0.8 }, { "armor.rattle", 0.4, 0.6 } },
+	},
+}
+WorldSfx.BOSS_VOICE = BOSS_VOICE
+-- each move: its wind-up (as the floor is marked) and its strike (as it lands)
+local BOSS_MOVE: { [string]: any } = {
+	stomp = { windup = { { "golem.grind", 0.6, 0.7 }, { "earth.rumble", 0.5 } }, strike = { { "boss.quake" }, { "step.giant", 0.8 }, { "air.pound", 0.6, 0.85 } } },
+	sweep = { windup = { { "heavy.whoosh", 0.7, 0.6 } }, strike = { { "heavy.whoosh", 1, 0.55 }, { "boss.debris", 0.6 }, { "heavy.hit", 0.5, 0.6 } } },
+	quake = { windup = { { "earth.rumble", 0.8 }, { "boss.growl", 0.5, 0.9 } }, strike = { { "boss.quake" }, { "boss.debris", 0.7, 1, 0.15 }, { "earth.crack", 0.6 } } },
+	rockfall = { windup = { { "boss.avalanche", 0.6 } }, strike = { { "boss.debris" }, { "earth.burst", 0.8 }, { "boss.crash", 0.5, 1, 0.1 } } },
+	shockwave = { windup = { { "ab.charge.big", 0.7, 0.7 } }, strike = { { "air.pound", 1, 0.7 }, { "boss.boom", 0.9 }, { "wind.big", 0.6, 0.8 } } },
+	cataclysm = { windup = { { "ab.charge.big", 0.9, 0.6 }, { "earth.rumble", 0.7, 0.8 } }, strike = { { "boss.boom" }, { "boss.quake", 0.9, 0.9, 0.05 }, { "cine.boom", 0.7 }, { "boss.debris", 0.7, 1, 0.3 } } },
+	adds = { windup = { { "gate.whomp", 0.6 } }, strike = { { "gate.swoosh", 0.7 }, { "magic.poof", 0.6 } } },
+	breath = { windup = { { "wind.suck", 0.6, 0.7 } }, strike = { { "fire.whoosh", 0.8, 0.7 }, { "wind.big", 0.5, 0.8 } } },
+	bite = { windup = { { "reptile.hiss", 0.5, 0.8 } }, strike = { { "beast.attack", 1, 0.7 }, { "heavy.hit", 0.6, 0.7 } } },
+	dive = { windup = { { "wind.suck", 0.6, 0.8 }, { "flier.flap", 0.6, 0.7 } }, strike = { { "boss.crash" }, { "air.pound", 0.8, 0.8 } } },
+	coil = { windup = { { "earth.scrape", 0.7, 0.7 } }, strike = { { "boss.crash", 0.8 }, { "heavy.hit", 0.6, 0.7 } } },
+	slam = { windup = { { "heavy.whoosh", 0.5, 0.6 } }, strike = { { "boss.crash" }, { "boss.debris", 0.6, 1, 0.1 }, { "air.pound", 0.6, 0.8 } } },
+}
+WorldSfx.BOSS_MOVE = BOSS_MOVE
+-- the world bosses (server/HunterLive/WorldBoss ROSTER) and the dungeon bosses' kinds by family
+WorldSfx.BOSS_OF = {
+	rimeheart = { "giant", "frost" }, bastion = { "golem", "earth" }, oldcairn = { "giant", "earth" },
+	cinderjaw = { "golem", "fire" }, ashmaw = { "dragon", "fire" }, hollowcoil = { "serpent", "earth" },
+	stormcrown = { "wyvern", "lightning" }, winterjarl = { "giant", "frost" }, deepcoil = { "serpent", "water" },
+	oldmarrow = { "bone", "void" },
+}
+local FAMILY_BOSS_VOICE = {
+	dragon = "dragon", golem = "golem", giant = "giant", reptile = "serpent", aquatic = "serpent",
+	undead = "bone", flier = "wyvern", orc = "giant", demon = "beast", beast = "beast", elemental = "golem",
+	plant = "golem", spider = "beast", insect = "beast", humanoid = "giant", ghost = "bone",
+}
+WorldSfx.FAMILY_BOSS_VOICE = FAMILY_BOSS_VOICE
+
 -- ── the engine ──────────────────────────────────────────────────────────────
 local started = false
 local group: any = nil
+local buses: { [string]: any } = {}
+local perBus: { [string]: number } = {}
 local anchor: any = nil
 local active: { any } = {}
 local perName: { [string]: number } = {}
@@ -1763,6 +2300,31 @@ function WorldSfx.start()
 		end)
 		g.Parent = ss
 		group = g
+		for key, b in WorldSfx.BUSES do
+			local child = Instance.new("SoundGroup")
+			child.Name = b.name
+			child.Volume = b.vol
+			pcall(function()
+				if key == "amb" then
+					-- (the beds sit back: a little less top, so they never fight a voice)
+					local eq = Instance.new("EqualizerSoundEffect")
+					eq.LowGain = 0
+					eq.MidGain = -1
+					eq.HighGain = -3
+					eq.Parent = child
+				elseif key == "boss" then
+					-- (a roar over a quake over a fight: held together, not clipped)
+					local comp = Instance.new("CompressorSoundEffect")
+					comp.Threshold = -12
+					comp.Ratio = 3
+					comp.Attack = 0.01
+					comp.Release = 0.3
+					comp.Parent = child
+				end
+			end)
+			child.Parent = g
+			buses[key] = child
+		end
 	end)
 	applyLevel()
 	local S = sfx()
@@ -1892,6 +2454,9 @@ local function release(entry: any)
 	end
 	entry.gone = true
 	perName[entry.name] = math.max(0, (perName[entry.name] or 1) - 1)
+	if entry.bus then
+		perBus[entry.bus] = math.max(0, (perBus[entry.bus] or 1) - 1)
+	end
 	local i = table.find(active, entry)
 	if i then
 		table.remove(active, i)
@@ -1922,11 +2487,20 @@ end
 
 -- make room: the oldest of the same sound, or the oldest of the least important (prio: the
 -- caller's own for this play, client/AbilitySfx's ranking of a move's layers, else the sound's)
-local function makeRoom(name: string, def: any, prio: number?): boolean
+local function makeRoom(name: string, def: any, prio: number?, bus: string?): boolean
 	prune()
 	if (perName[name] or 0) >= (def.max or 4) then
 		for _, e in active do
 			if e.name == name and not e.loop then
+				release(e)
+				break
+			end
+		end
+	end
+	local cap = bus and WorldSfx.BUSES[bus] and WorldSfx.BUSES[bus].max
+	if cap and (perBus[bus] or 0) >= cap then
+		for _, e in active do
+			if e.bus == bus and not e.loop then
 				release(e)
 				break
 			end
@@ -1962,6 +2536,20 @@ local function pick(name: string, def: any): any
 	return def.v[i]
 end
 
+-- the bus a sound plays on: its own `bus`, else by its name (step.* Foley, amb.* Ambience,
+-- boss.* Boss), else Combat
+local BUS_PREFIX = { step = "foley", amb = "amb", boss = "boss" }
+local function busOf(name: string, def: any): string
+	if def and def.bus and WorldSfx.BUSES[def.bus] then
+		return def.bus
+	end
+	local head = string.match(name, "^(%a+)%.")
+	return (head and BUS_PREFIX[head]) or "combat"
+end
+WorldSfx.busOf = function(name: string): string
+	return busOf(name, SOUNDS[name])
+end
+
 -- one sound, once (or looping); returns its entry
 local function playSound(name: string, at: any, vol: number, pitch: number, loop: boolean?, opts: any?): any?
 	local def = SOUNDS[name]
@@ -1980,9 +2568,16 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 		return nil
 	end
 	local prio = (opts and type(opts.prio) == "number" and opts.prio) or def.prio or 2
-	if not makeRoom(name, def, prio) then
+	local bus = if opts and type(opts.bus) == "string" and WorldSfx.BUSES[opts.bus] then opts.bus else busOf(name, def)
+	if not makeRoom(name, def, prio, bus) then
 		WorldSfx.stats.dropped += 1
 		return nil
+	end
+	-- (the same sound again right away: a touch softer and off its last pitch, so a flurry
+	-- never machine-guns one recording)
+	if not loop and t - (lastAt[name] or -1) < WorldSfx.REPEAT then
+		vol *= 0.86
+		pitch *= 0.97 + rng:NextNumber() * 0.06
 	end
 	lastAt[name] = t
 	local variant = pick(name, def)
@@ -1990,7 +2585,7 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 	if not id then
 		return nil
 	end
-	local entry: any = { name = name, prio = prio, t = t, loop = loop == true }
+	local entry: any = { name = name, prio = prio, t = t, loop = loop == true, bus = bus }
 	local ok = pcall(function()
 		local parent, temp = holderFor(at)
 		entry.temp = temp
@@ -2005,12 +2600,13 @@ local function playSound(name: string, at: any, vol: number, pitch: number, loop
 		s.RollOffMinDistance = (opts and type(opts.near) == "number" and opts.near) or def.min or 10
 		s.RollOffMaxDistance = range
 		pcall(function()
-			s.SoundGroup = group
+			s.SoundGroup = buses[bus] or group
 		end)
 		s.Parent = parent
 		entry.sound = s
 		entry.baseVolume = s.Volume
 		perName[name] = (perName[name] or 0) + 1
+		perBus[bus] = (perBus[bus] or 0) + 1
 		table.insert(active, entry)
 		if loop then
 			pcall(function()
@@ -2139,7 +2735,7 @@ end
 -- ── the calls ───────────────────────────────────────────────────────────────
 function WorldSfx.weaponCategory(family: string?, style: string?): string
 	local f = if type(family) == "string" then string.lower(family) else ""
-	local cat = WorldSfx.WEAPON_CATEGORY[f]
+	local cat = WorldSfx.WEAPON_CATEGORY[f] or (FAMILY_VOICE[f] and FAMILY_VOICE[f].cat)
 	if cat then
 		return cat
 	end
@@ -2175,15 +2771,35 @@ end
 function WorldSfx.weaponCue(family: string?, event: string?, style: string?): any
 	local cat = WorldSfx.weaponCategory(family, style)
 	local ev = if event == "shot" or event == "fire" or event == "attack" then "swing" elseif event == "impact" or event == "land" then "hit" elseif event == "draw" or event == "unsheath" then "equip" else (event or "swing")
+	local voice = FAMILY_VOICE[if type(family) == "string" then string.lower(family) else ""]
+	local function withVoice(base: any, key: string): any
+		local extra = voice and voice[key]
+		if not extra then
+			return base
+		end
+		local out = table.clone(base)
+		for _, l in extra do
+			table.insert(out, l)
+		end
+		return out
+	end
 	if ev == "crit" then
 		-- a critical blow: the family's own hit, with weight under it
 		local hit = CUES["weapon." .. cat .. ".hit"] or CUES["weapon.blade.hit"]
-		local out = table.clone(hit)
+		local out = withVoice(hit, "hit")
+		out = if out == hit then table.clone(hit) else out
 		table.insert(out, { "heavy.hit", 0.55, 0.85, 0.015 })
 		table.insert(out, { "air.pound", 0.45, 1.05, 0.02 })
 		return out
 	end
-	return CUES["weapon." .. cat .. "." .. ev] or CUES["weapon." .. cat .. ".swing"]
+	local base = CUES["weapon." .. cat .. "." .. ev] or CUES["weapon." .. cat .. ".swing"]
+	return withVoice(base, if ev == "hit" then "hit" elseif ev == "swing" then "sw" else "-")
+end
+
+-- a family's own pitch (1 for a family it doesn't know)
+function WorldSfx.familyPitch(family: string?): number
+	local voice = FAMILY_VOICE[if type(family) == "string" then string.lower(family) else ""]
+	return (voice and voice.p) or 1
 end
 
 -- opts: power, stars (3 is a touch brighter), element (adds the element's impact on a hit), style
@@ -2193,6 +2809,7 @@ function WorldSfx.weapon(family: string?, event: string?, at: any?, opts: any?):
 		return false
 	end
 	local o = table.clone(opts or {})
+	o.pitch = (o.pitch or 1) * WorldSfx.familyPitch(family)
 	if type(o.power) == "number" then
 		o.volume = (o.volume or 1) * math.clamp(0.85 + math.log(math.max(o.power, 1), 10) * 0.08, 0.85, 1.25)
 	end
@@ -2418,6 +3035,217 @@ function WorldSfx.city(event: string, at: any?, opts: any?): any
 	return playLayers(layers, at, opts)
 end
 
+-- ·· footsteps: what a material sounds like underfoot, and one step on it ··
+function WorldSfx.surfaceOf(material: any): string
+	local name = if typeof(material) == "EnumItem" then material.Name elseif type(material) == "string" then material else ""
+	return WorldSfx.SURFACE_OF[name] or (if table.find(WorldSfx.SURFACES, name) then name else "hard")
+end
+-- opts: run (a run is louder than a walk), weight (a big body is lower; 3+ a giant's thud),
+-- volume, pitch, far
+function WorldSfx.step(surface: any, at: any?, opts: any?): boolean
+	local s = WorldSfx.surfaceOf(surface)
+	local weight = (opts and tonumber(opts.weight)) or 1
+	if weight >= 3 then
+		s = "giant"
+	end
+	local layers = CUES["step." .. s]
+	if not layers then
+		return false
+	end
+	local o = table.clone(opts or {})
+	o.volume = (o.volume or 1) * (if o.run then 1 else 0.72) * math.clamp(0.85 + weight * 0.15, 0.85, 1.4)
+	o.pitch = (o.pitch or 1) * math.clamp(1.12 - weight * 0.1, 0.8, 1.1)
+	o.prio = o.prio or 1
+	return playLayers(layers, at, o)
+end
+
+-- ·· beds: an ambience loop heard everywhere (no place: 2D), on the Ambience bus and outside
+-- the voice pool (a bed never takes a blow's place), at most MAX_BEDS at once. Returns a
+-- handle: :setVolume(v, fade?), :stop(fade?), :isActive() ··
+local beds: { any } = {}
+function WorldSfx.bedCount(): number
+	for i = #beds, 1, -1 do
+		local ok, gone = pcall(function()
+			return beds[i].sound.Parent == nil
+		end)
+		if not ok or gone then
+			table.remove(beds, i)
+		end
+	end
+	return #beds
+end
+function WorldSfx.bed(name: string, opts: any?): any?
+	local def = SOUNDS[name]
+	if not def or not WorldSfx.enabled then
+		return nil
+	end
+	WorldSfx.start()
+	if WorldSfx.bedCount() >= WorldSfx.MAX_BEDS then
+		WorldSfx.stats.dropped += 1
+		return nil
+	end
+	local id = WorldSfx.resolveId(pick(name, def)[1])
+	if not id then
+		return nil
+	end
+	local handle: any = { name = name }
+	local ok = pcall(function()
+		local s = Instance.new("Sound")
+		s.Name = name
+		s.SoundId = id
+		s.Looped = true
+		local lo, hi = def.pitch[1], def.pitch[2]
+		s.PlaybackSpeed = math.clamp(((opts and opts.pitch) or 1) * (lo + rng:NextNumber() * (hi - lo)), 0.2, 3)
+		handle.target = math.clamp(((opts and opts.volume) or 1) * (def.vol or 0.3), 0, 2)
+		s.Volume = 0
+		pcall(function()
+			s.SoundGroup = buses.amb or group
+		end)
+		s.Parent = buses.amb or group
+		handle.sound = s
+		s:Play()
+		-- (a loop starts at a random point of its recording, so two beds never line up)
+		pcall(function()
+			local len = s.TimeLength
+			if type(len) == "number" and len > 4 then
+				s.TimePosition = rng:NextNumber() * (len - 2)
+			end
+		end)
+	end)
+	if not ok or not handle.sound then
+		WorldSfx.stats.failed += 1
+		if handle.sound then
+			pcall(handle.sound.Destroy, handle.sound)
+		end
+		return nil
+	end
+	table.insert(beds, handle)
+	WorldSfx.stats.played += 1
+	if WorldSfx.onPlay then
+		pcall(WorldSfx.onPlay :: any, name, id, nil)
+	end
+	local tween: any = nil
+	function handle.setVolume(_self: any, v: number, fade: number?)
+		local goal = math.clamp(v * (def.vol or 0.3), 0, 2)
+		handle.target = goal
+		pcall(function()
+			if tween then
+				tween:Cancel()
+			end
+			if fade and fade > 0 then
+				tween = game:GetService("TweenService"):Create(handle.sound, TweenInfo.new(fade), { Volume = goal })
+				tween:Play()
+			else
+				handle.sound.Volume = goal
+			end
+		end)
+	end
+	function handle.stop(_self: any, fade: number?)
+		if handle.stopped then
+			return
+		end
+		handle.stopped = true
+		local i = table.find(beds, handle)
+		if i then
+			table.remove(beds, i)
+		end
+		if fade and fade > 0 then
+			pcall(function()
+				game:GetService("TweenService"):Create(handle.sound, TweenInfo.new(fade), { Volume = 0 }):Play()
+			end)
+			task.delay(fade, function()
+				pcall(handle.sound.Destroy, handle.sound)
+			end)
+		else
+			pcall(handle.sound.Destroy, handle.sound)
+		end
+	end
+	handle.Destroy = handle.stop
+	function handle.isActive(_self: any): boolean
+		return not handle.stopped and handle.sound.Parent ~= nil
+	end
+	handle:setVolume((opts and opts.volume) or 1, (opts and opts.fadeIn) or 0)
+	return handle
+end
+
+-- ·· bosses ··
+-- a voice for a world boss's id, a kind or a family (beast if nothing fits): voice, element
+function WorldSfx.bossVoice(of: any): (string, string?)
+	local k = if type(of) == "string" then string.lower(of) else ""
+	if BOSS_VOICE[k] then
+		return k, nil
+	end
+	local wb = WorldSfx.BOSS_OF[k]
+	if wb then
+		return wb[1], wb[2]
+	end
+	local fam = WorldSfx.monsterFamily(k)
+	return FAMILY_BOSS_VOICE[fam] or "beast", nil
+end
+-- the layers of a boss event: event (BOSS_EVENTS), voice, move (windup / strike)
+function WorldSfx.bossCue(event: string?, voice: string?, move: string?): any
+	local v = BOSS_VOICE[voice or ""] or BOSS_VOICE.beast
+	local ev = event or "roar"
+	if ev == "roar" or ev == "growl" or ev == "step" then
+		return v[ev]
+	elseif ev == "hurt" then
+		local out = {}
+		for _, l in v.growl do
+			table.insert(out, { l[1], (l[2] or 1) * 0.6, (l[3] or 1) * 1.12, l[4], l[5] })
+		end
+		return out
+	elseif ev == "windup" or ev == "strike" then
+		local m = BOSS_MOVE[move or ""] or BOSS_MOVE.slam
+		return m[ev]
+	elseif ev == "phase" then
+		local out = table.clone(v.roar)
+		table.insert(out, { "gate.whomp", 0.7, 0.8 })
+		table.insert(out, { "air.pound", 0.6, 0.8, 0.05 })
+		table.insert(out, { "boss.boom", 0.7, 1, 0.1 })
+		table.insert(out, { "cine.gong", 0.25, 0.8, 0.2 })
+		return out
+	elseif ev == "rise" then
+		local out = { { "boss.quake", 0.9 }, { "boss.avalanche", 0.6, 1, 0.3 } }
+		for _, l in v.roar do
+			table.insert(out, { l[1], l[2], l[3], (l[4] or 0) + 1.2, l[5] })
+		end
+		return out
+	elseif ev == "death" then
+		local out = {}
+		for _, l in v.roar do
+			table.insert(out, { l[1], (l[2] or 1) * 0.9, (l[3] or 1) * 0.72, l[4], l[5] })
+		end
+		table.insert(out, { "boss.crash", 0.9, 0.8, 0.6 })
+		table.insert(out, { "boss.debris", 0.8, 1, 1 })
+		table.insert(out, { "boss.quake", 0.7, 0.8, 1.2 })
+		return out
+	elseif ev == "sink" then
+		return { { "boss.avalanche", 0.8, 0.8 }, { "earth.rumble", 0.7 } }
+	end
+	return v.roar
+end
+-- opts: voice (a BOSS_VOICE, a world boss's id or a kind), move, element (a wind-up charges in
+-- it, a strike lands in it), rank, volume, pitch, near, far (a world boss is heard across the
+-- city: 600 by default for its voice)
+function WorldSfx.boss(event: string?, at: any?, opts: any?): boolean
+	local o = table.clone(opts or {})
+	local voice, element = WorldSfx.bossVoice(o.voice)
+	element = o.element or element
+	local layers = WorldSfx.bossCue(event, voice, o.move)
+	if not layers then
+		return false
+	end
+	o.far = o.far or 600
+	o.near = o.near or 40
+	o.prio = o.prio or 3
+	local any = playLayers(layers, at, withSize(o))
+	if element and element ~= "physical" and (event == "windup" or event == "strike" or event == "phase") then
+		local shape = if event == "windup" then "charge" elseif event == "phase" then "nova" else "explosion"
+		WorldSfx.magic(element, shape, at, { volume = (o.volume or 1) * 0.55, rank = o.rank or 5, far = o.far, near = o.near })
+	end
+	return any
+end
+
 -- ·· hushing: client/AbilitySfx speaks for a weapon buff's proc, so the stock sounds its picture
 -- (client/CombatFx.proc) asks WorldSfx.play for stay quiet: everything asked while fn runs, and
 -- (a mark's pop, which comes later) whatever is asked at that very spot for a few seconds.
@@ -2539,6 +3367,10 @@ function WorldSfx.play(name: any, at: any?, opts: any?): any
 		return WorldSfx.gate(b, at, opts) ~= false
 	elseif a == "city" then
 		return WorldSfx.city(b, at, opts) ~= false
+	elseif a == "boss" then
+		return WorldSfx.boss(b, at, opts)
+	elseif a == "step" then
+		return WorldSfx.step(b, at, opts)
 	elseif a and MAGIC[WorldSfx.element(a)] and (ELEMENT_ALIAS[a] or MAGIC[a]) then
 		-- "fire.impact", "frost:nova"
 		return WorldSfx.magic(a, b, at, opts)

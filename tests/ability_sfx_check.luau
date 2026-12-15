@@ -83,6 +83,11 @@ roblox.implementMethod("Sound", "Play", function(self)
 	local group = nil
 	pcall(function()
 		group = self.SoundGroup and self.SoundGroup.Name
+		-- (a bus of the world's mix, a SoundGroup under BitLevelingWorld, counts as in it)
+		local up = self.SoundGroup and self.SoundGroup.Parent
+		if up and up:IsA("SoundGroup") and up.Name == "BitLevelingWorld" then
+			group = "BitLevelingWorld"
+		end
 	end)
 	table.insert(played, { id = self.SoundId, name = self.Name, vol = self.Volume, speed = self.PlaybackSpeed, group = group, t = now, parent = self.Parent and self.Parent.ClassName or "?" })
 end)

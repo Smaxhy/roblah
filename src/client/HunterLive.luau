@@ -174,6 +174,7 @@ function HunterLive.start(opts: any?)
 	local fxRoot = make("Folder", { Name = "HunterLiveFx" }, Workspace)
 	GateVfx.autoStep()
 	pcall(function() require(script.Parent:WaitForChild("CityHud")).start(function() return HunterLive.walking == true end) end) -- (the city: district names, its sky)
+	pcall(function() require(script.Parent:WaitForChild("AmbientSfx")).start(function() return HunterLive.walking == true end) end) -- (sounds: the beds where you stand, your steps)
 	local tint =Lighting:FindFirstChild("HunterLiveTint") or make("ColorCorrectionEffect", { Name = "HunterLiveTint", Enabled = true }, Lighting)
 
 	-- ── the GUI: a dock on the left, the walk HUD, toasts ──
@@ -1974,6 +1975,10 @@ function HunterLive.start(opts: any?)
 			-- (vfx) an impact frame, a red burst and pillar at the boss, a wave across the floor
 			local boss = CombatFx.findModel("Boss")
 			local broot = boss and (boss :: any).PrimaryPart
+			-- (sfx) its own roar, a boom and the floor's answer (WorldSfx.boss, by its kind)
+			if broot and WorldSfx then
+				pcall(WorldSfx.boss, "phase", broot, { voice = (boss :: any):GetAttribute("Kind"), rank = (boss :: any):GetAttribute("Rank"), far = 400 })
+			end
 			if broot then
 				pcall(CombatFx.bossPhase, broot.Position, nil, broot.Position.Y - broot.Size.Y / 2 - 3)
 			else
