@@ -360,4 +360,57 @@ function WeaponCard.compare(gearId: string?, wornId: string?): (string?, boolean
 	return string.format("Power %s  ·  same as yours", tostring(p)), nil
 end
 
+-- ── (v-grips) the skills a weapon's family brings (Hunter/Abilities: its arts, arts II and
+-- techniques), with what opens each: the rank (the move's tier) and the weapon's level ──
+local abilitiesModule: any = nil
+local function abilities(): any
+	if abilitiesModule == nil then
+		abilitiesModule = false
+		pcall(function()
+			local shared = ReplicatedStorage:FindFirstChild("LifeSim")
+			local hunter = shared and shared:FindFirstChild("Hunter")
+			local m = hunter and hunter:FindFirstChild("Abilities")
+			if m then
+				abilitiesModule = require(m :: any)
+			end
+		end)
+	end
+	return abilitiesModule or nil
+end
+WeaponCard.abilities = abilities
+local SLOT_ORDER = { Q = 1, E = 2, R = 3, T = 4, G = 5 }
+-- { { id, name, slot, rank ("D"), wlevel (number?), desc, mastery (bool) } } sorted by what
+-- opens first
+function WeaponCard.skillsOf(gearId: string?): { any }
+	local W, A = weapons(), abilities()
+	local out = {}
+	if not (W and A and type(gearId) == "string") then
+		return out
+	end
+	local base = W.parse(gearId)
+	local def = base and W.byId[base]
+	if not def then
+		return out
+	end
+	for _, ab in A.list do
+		if ab.family == def.family then
+			table.insert(out, {
+				id = ab.id, name = ab.name, slot = ab.slot, tier = ab.tier,
+				rank = (A.TIER_LETTER and A.TIER_LETTER[ab.tier]) or tostring(ab.tier),
+				wlevel = ab.wlevel, desc = ab.desc, mastery = ab.unlock == "sk_weapon_mastery",
+			})
+		end
+	end
+	table.sort(out, function(a, b)
+		if (a.wlevel or 0) ~= (b.wlevel or 0) then
+			return (a.wlevel or 0) < (b.wlevel or 0)
+		end
+		if a.tier ~= b.tier then
+			return a.tier < b.tier
+		end
+		return (SLOT_ORDER[a.slot] or 9) < (SLOT_ORDER[b.slot] or 9)
+	end)
+	return out
+end
+
 return WeaponCard

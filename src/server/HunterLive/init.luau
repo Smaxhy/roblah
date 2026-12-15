@@ -566,6 +566,10 @@ function HunterLive.install(S)
   level=math.min(level, if age<13 then 1 elseif age<14 then 3 elseif age<15 then 5 elseif age<16 then 8 else 99)
   set["@age"..age]=true
   for _,n in {1,3,5,8,12,16} do set["@level"..n]=level>=n end
+  -- (weapon techniques, Hunter/Abilities_Techniques) the level of the weapon in hand
+  set["@wlvGate"]=true
+  local okWL,wl=pcall(function() return Forge.Levels and life and life.gear and life.gear.weapon and Forge.Levels.level(life,life.gear.weapon) or 1 end)
+  for n=1,20 do set["@wlv"..n]=okWL and (tonumber(wl) or 1)>=n or false end
 		for _, t in (life and life.traits) or {} do
 			set[t] = true
 		end
@@ -1397,7 +1401,7 @@ function HunterLive.install(S)
 	local CITY_REST, CITY_REGEN = 8, 0.03
 	-- (v-grips) out of the fight in the city this long (no blow, no move, not hurt): the weapon
 	-- goes to its carry slot on the back or the hip; a blow or DRAW WEAPON brings it back
-	local CALM_SHEATHE = 15
+	local CALM_SHEATHE, CALM_CLEAR = 15, 60
 	local fell: any = nil
 	-- (the life's home: its front door and the inside you walk into; set once the city is up)
 	local HomesApi: any = nil
@@ -4905,7 +4909,22 @@ function HunterLive.install(S)
 					w.calmSince = w.calmSince or now
 					local ch = player.Character
 					local calm = math.max(w.calmSince, w.recover or 0, if hurt then hurt.t else 0)
-					if ch and ch:GetAttribute("WeaponBase") and now - calm >= CALM_SHEATHE and canMove(player) then
+					-- (out of the fight: no monster within CALM_CLEAR studs either)
+					local root = ch and ch:FindFirstChild("HumanoidRootPart")
+					local near = false
+					if root then
+						for _, m in hittable() do
+							local mr = m.model and m.model.PrimaryPart
+							if mr and m.hum and m.hum.Health > 0 and (mr.Position - root.Position).Magnitude < CALM_CLEAR then
+								near = true
+								break
+							end
+						end
+					end
+					if near then
+						w.calmSince = now
+					end
+					if ch and not near and ch:GetAttribute("WeaponBase") and now - calm >= CALM_SHEATHE and canMove(player) then
 						local okS, moved = pcall(WeaponModels.sheathe, ch, true)
 						if okS and moved then
 							w.sheathed = true
