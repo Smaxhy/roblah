@@ -1140,8 +1140,10 @@ function App.start()
 	local function openBattle(view)
 		-- (BitLeveling) a raid that is WALKED has no fight screen: the Hunter's own character is
 		-- inside the Gate (server/HunterLive/Dungeon.luau). If this player isn't in there (they
-		-- came back mid-raid), ask to be put back in.
-		if view and (view.physical or (Players.LocalPlayer.Character and Players.LocalPlayer.Character:GetAttribute("Dungeon"))) then
+		-- came back mid-raid), ask to be put back in. Only the fight itself says it's walked: a
+		-- fight in turns (a duel's, the mod menu's, a boss on a card) always gets its screen, even
+		-- while the character still stands in a Gate the server is about to close.
+		if view and view.physical then
 			if battleView then
 				battleView:close()
 				battleView = nil

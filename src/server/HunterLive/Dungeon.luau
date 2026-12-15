@@ -3422,6 +3422,9 @@ function Dungeon.install(L: any)
 			incident = 900000 + serial,
 			host = player,
 			hostLife = life,
+			-- (the fight this Gate was made for: when the life's fight is replaced, by the mod menu
+			-- or anything else, this Gate is stale and closes without paying out, see D.step)
+			battle = b,
 			rank = rank,
 			kind = kind,
 			theme = spec.theme or "plain",
@@ -3662,6 +3665,27 @@ function Dungeon.install(L: any)
 		return byPlayer[player]
 	end
 
+	-- a Gate whose fight is no longer the life's fight (the mod menu started another, a card
+	-- cleared it): nothing in it may pay out or end the life's new fight
+	function D.stale(inst: any): boolean
+		return inst ~= nil and not inst.done and inst.battle ~= nil and inst.hostLife ~= nil and inst.hostLife.battle ~= inst.battle
+	end
+	-- close a stale Gate: everyone in it is put back outside, nobody is paid, nothing is lost
+	function D.abandon(inst: any)
+		inst.done = true
+		inst.state = "abandoned"
+		inst.endedAt = os.clock()
+		inst.closeAt = os.clock()
+		for player in inst.players do
+			if byPlayer[player] == inst then
+				pcall(G.unmark, inst, player)
+				pcall(putOutside, player)
+			end
+		end
+		inst.players = {}
+		pcall(destroy, inst)
+	end
+
 	-- the life has gone into a Gate: its own dungeon, or the one of the friend it joined
 	function D.enter(player: Player, session: any): boolean
 		if not session.openingFinished then return false end
@@ -3671,6 +3695,12 @@ function Dungeon.install(L: any)
 		end
 		local old = byPlayer[player]
 		local was: boolean? = nil
+		if old and D.stale(old) then
+			-- (a Gate left over from a fight that's gone: out of it, then into the life's real one)
+			was = wasWalking[player]
+			D.abandon(old)
+			old = nil
+		end
 		if old then
 			if not old.done then
     if not player.Character or player.Character:GetAttribute("Dungeon")~=old.id then place(player,session,old) end
@@ -5375,6 +5405,12 @@ function Dungeon.install(L: any)
 
 	function D.step(now: number)
 		for _, inst in instances do
+			-- (the life's fight was replaced under this Gate: everyone walks out, nothing is paid,
+			-- and the new fight is left alone; Battle.finish here would end the wrong fight)
+			if D.stale(inst) then
+				D.abandon(inst)
+				continue
+			end
 			if not inst.done and stepAllies(inst) then
 				tell(inst)
 			end
