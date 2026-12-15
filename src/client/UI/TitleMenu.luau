@@ -145,7 +145,9 @@ local function scene(gui: Instance, env: any): any
 		return make("Part", props, world)
 	end
 	block({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1, 60, 60), CFrame = CFrame.new(0, -0.5, 6) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(16, 18, 28), Material = Enum.Material.Slate })
-	block({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.02, 26, 26), CFrame = CFrame.new(0, -0.49, 4) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(40, 70, 140), Material = Enum.Material.Neon, Transparency = 0.82 })
+	-- (the stage they stand on: dark stone with a quiet rim, not a lit disc)
+	block({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.01, 26.8, 26.8), CFrame = CFrame.new(0, -0.495, 4) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(52, 70, 118), Material = Enum.Material.SmoothPlastic })
+	block({ Shape = Enum.PartType.Cylinder, Size = Vector3.new(1.02, 26, 26), CFrame = CFrame.new(0, -0.49, 4) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(22, 26, 40), Material = Enum.Material.Slate })
 	for i = 1, 6 do
 		local a = i / 6 * math.pi * 2
 		block({ Size = Vector3.new(1.2, 10 + (i % 3) * 4, 1.2), CFrame = CFrame.new(math.cos(a) * 24, 4, 14 + math.sin(a) * 10) * CFrame.Angles(0, a, math.rad(4)), Color = Color3.fromRGB(28, 32, 46), Material = Enum.Material.Slate })
@@ -189,20 +191,27 @@ local function scene(gui: Instance, env: any): any
 	-- mana drifting up through the scene
 	local motes = {}
 	local rng = Random.new(7)
-	for _ = 1, 26 do
+	for _ = 1, 18 do
 		local pos = Vector3.new(rng:NextNumber(-18, 18), rng:NextNumber(0, 16), rng:NextNumber(-6, 20))
-		local p = block({ Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(0.15, 0.4), CFrame = CFrame.new(pos), Color = C.mana:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.6)), Material = Enum.Material.Neon, Transparency = 0.2 })
+		local p = block({ Shape = Enum.PartType.Ball, Size = Vector3.one * rng:NextNumber(0.1, 0.24), CFrame = CFrame.new(pos), Color = C.mana:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.3)), Material = Enum.Material.Neon, Transparency = 0.45 })
 		table.insert(motes, { p = p, pos = pos, speed = rng:NextNumber(0.6, 1.6), phase = rng:NextNumber(0, 6) })
 	end
 	local t = 0
 	local focus = Vector3.new(0, 4.5, 6)
 	local radius, height, zoom = 27, 5, 1
+	-- (shift: how far the camera looks to the side of them, so they stand to its right and the
+	-- title's words have the left; eased to where it's set)
+	local shift, shiftTo = 0, 0
 	local s = { vp = vp, world = world, cam = cam, gate = gate, rigs = rigs }
 	function s.step(dt: number)
 		t += dt
-		local a = math.rad(200) + math.sin(t * 0.07) * 0.5
+		shift += (shiftTo - shift) * math.min(1, dt * 3)
+		local a = math.rad(200) + math.sin(t * 0.07) * 0.35
 		local r = radius * zoom
-		cam.CFrame = CFrame.lookAt(focus + Vector3.new(math.sin(a) * r, height + math.sin(t * 0.2) * 0.6, math.cos(a) * r), focus + Vector3.new(0, 1.5, 4))
+		local eye = focus + Vector3.new(math.sin(a) * r, height + math.sin(t * 0.2) * 0.6, math.cos(a) * r)
+		local look = focus + Vector3.new(0, 0.8, 4)
+		local side = (look - eye).Unit:Cross(Vector3.yAxis)
+		cam.CFrame = CFrame.lookAt(eye, look - side * shift)
 		for _, m in motes do
 			local pos = m.pos + Vector3.new(math.sin(t + m.phase) * 0.01, m.speed * dt, 0)
 			if pos.Y > 18 then
@@ -217,6 +226,12 @@ local function scene(gui: Instance, env: any): any
 	end
 	function s.setZoom(z: number)
 		zoom = z
+	end
+	function s.setShift(x: number, now: boolean?)
+		shiftTo = x
+		if now then
+			shift = x
+		end
 	end
 	function s.surge()
 		if gate then
@@ -233,8 +248,7 @@ local tileWord = 16
 local function tile(parent: Instance, order: number, glyph: string, title: string, color: Color3, onClick: () -> (), hero: boolean?): TextButton
 	local b = make("TextButton", { Name = "Tile_" .. string.gsub(title, "%s", ""), LayoutOrder = order, Size = if hero then UDim2.new(1, 0, 0, 72) else UDim2.new(1, 0, 1, 0), BackgroundColor3 = if hero then color:Lerp(C.panel, 0.55) else C.panel, BackgroundTransparency = if hero then 0.05 else 0.18, Text = "", AutoButtonColor = false, ZIndex = 12 }, parent)
 	corner(b, 12)
-	local st = stroke(b, color, if hero then 0.15 else 0.55, if hero then 2 else 1.4)
-	make("UIGradient", { Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 178, 200)), Rotation = 90 }, b)
+	local st = stroke(b, color, if hero then 0.2 else 0.68, if hero then 2 else 1.2)
 	-- (the icon: an emblem's id ("misc.star") is drawn from frames, UI/Emblem, which every device
 	-- shows; plain ASCII ("+") is text. No symbol glyphs: a font without one shows a box)
 	local isEmblem = string.match(glyph, "^%a+%.[%w_]+$") ~= nil
@@ -312,15 +326,31 @@ function TitleMenu.show(parent: Instance, env: any): any
 	-- (a frame filling its parent: the app's menu screen, so sheets and modals open over it)
 	local gui = make("Frame", { Name = "BitLevelingTitle", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.ink, BorderSizePixel = 0, ClipsDescendants = true, ZIndex = 1 }, parent)
 	local sc = scene(gui, env)
-	local vignette = make("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.ink, BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 2 }, gui)
-	make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(0.45, 0.85), NumberSequenceKeypoint.new(1, 0.15) }), Rotation = 90 }, vignette)
+	-- (a wide screen: the Hunters and the Gate to the right, the words on the left over a shade;
+	-- a phone: them in the middle, the words above and PLAY below, each over its own shade)
+	sc.setShift(if narrow then 0 else 7, true)
+	-- (a phone held upright sees less across: the camera stands further back)
+	local baseZoom = if narrow then 1.22 else 1.04
+	sc.setZoom(baseZoom)
+	local shade = make("Frame", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.ink, BackgroundTransparency = 0, BorderSizePixel = 0, ZIndex = 2 }, gui)
+	if narrow then
+		make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(0.28, 0.55), NumberSequenceKeypoint.new(0.5, 1), NumberSequenceKeypoint.new(0.68, 0.75), NumberSequenceKeypoint.new(1, 0.05) }), Rotation = 90 }, shade)
+	else
+		make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.08), NumberSequenceKeypoint.new(0.34, 0.3), NumberSequenceKeypoint.new(0.6, 1), NumberSequenceKeypoint.new(1, 1) }) }, shade)
+		local low = make("Frame", { Name = "Low", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.ink, BorderSizePixel = 0, ZIndex = 2 }, gui)
+		make("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.18, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0.15) }), Rotation = 90 }, low)
+	end
+	-- (the menu dims the scene further, so its panels read)
+	local dim = make("Frame", { Name = "Dim", Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.ink, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 3 }, gui)
 
 	-- the logo: one label for the whole word, revealed a letter at a time (MaxVisibleGraphemes).
 	-- (It was a label per letter, each as wide as its glyph: Roblox drops the text of a label too
 	-- narrow for it, so the thin letters, an I, an L, a T, went missing on some screens.)
-	local logo = make("Frame", { Name = "Logo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.3), Size = if narrow then UDim2.fromScale(0.9, 0.09) else UDim2.fromScale(0.62, 0.14), BackgroundTransparency = 1, ZIndex = 10 }, gui)
+	local LEFT = 0.07
+	local logo = make("Frame", { Name = "Logo", AnchorPoint = if narrow then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5), Position = if narrow then UDim2.fromScale(0.5, 0.15) else UDim2.fromScale(LEFT, 0.38), Size = if narrow then UDim2.fromScale(0.86, 0.07) else UDim2.fromScale(0.44, 0.13), BackgroundTransparency = 1, ZIndex = 10 }, gui)
 	local word = "BITLEVELING"
-	local wordLabel = make("TextLabel", { Name = "Word", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = word, Font = Enum.Font.GothamBlack, TextScaled = true, TextWrapped = false, TextColor3 = C.manaHi, TextStrokeColor3 = Color3.fromRGB(30, 70, 180), TextStrokeTransparency = 0.25, TextTransparency = 1, ZIndex = 10 }, logo)
+	local wordLabel = make("TextLabel", { Name = "Word", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = word, Font = Enum.Font.GothamBlack, TextScaled = true, TextWrapped = false, TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(240, 244, 255), TextStrokeColor3 = Color3.fromRGB(20, 40, 100), TextStrokeTransparency = 0.7, TextTransparency = 1, ZIndex = 10 }, logo)
+	make("UITextSizeConstraint", { MaxTextSize = if narrow then 44 else 104 }, wordLabel)
 	local letters = { wordLabel }
 	pcall(function()
 		wordLabel.MaxVisibleGraphemes = 0
@@ -340,18 +370,23 @@ function TitleMenu.show(parent: Instance, env: any): any
 			wordLabel.MaxVisibleGraphemes = -1
 		end)
 	end)
-	local tag = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, if narrow then 0.36 else 0.38), Size = if narrow then UDim2.fromScale(0.86, 0.022) else UDim2.fromScale(0.6, 0.035), BackgroundTransparency = 1, Text = "A HUNTER'S LIFE UNDER THE GATES", TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextScaled = true, TextTransparency = 1, ZIndex = 10 }, gui)
+	-- a short line of the Gate's blue under it, then what the game is
+	local accent = make("Frame", { Name = "Accent", AnchorPoint = if narrow then Vector2.new(0.5, 0) else Vector2.new(0, 0), Position = if narrow then UDim2.fromScale(0.5, 0.195) else UDim2.new(LEFT, 4, 0.455, 0), Size = UDim2.fromOffset(if narrow then 48 else 72, 4), BackgroundColor3 = C.mana, BackgroundTransparency = 1, BorderSizePixel = 0, ZIndex = 10 }, gui)
+	corner(accent, 2)
+	tween(accent, 0.8, { BackgroundTransparency = 0.1 })
+	local tag = make("TextLabel", { Name = "Tag", AnchorPoint = if narrow then Vector2.new(0.5, 0) else Vector2.new(0, 0), Position = if narrow then UDim2.fromScale(0.5, 0.212) else UDim2.new(LEFT, 4, 0.475, 0), Size = if narrow then UDim2.new(1, -40, 0, 18) else UDim2.new(0.44, 0, 0, 24), BackgroundTransparency = 1, Text = "A HUNTER'S LIFE UNDER THE GATES", TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.GothamBold, TextSize = if narrow then 13 else 18, TextTransparency = 1, ZIndex = 10 }, gui)
 	tween(tag, 1.2, { TextTransparency = 0.1 })
-	local fan = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -8), Size = UDim2.new(1, -20, 0, if narrow then 30 else 16), BackgroundTransparency = 1, Text = "A non-commercial fan game set in the world of the Solo Leveling manhwa. Not affiliated with its creators.", TextWrapped = true, LineHeight = 1.15, TextColor3 = C.sub, Font = Enum.Font.Gotham, TextSize = 11, TextTransparency = 0.3, ZIndex = 10 }, gui)
+	local fan = make("TextLabel", { Name = "Fan", AnchorPoint = if narrow then Vector2.new(0.5, 1) else Vector2.new(0, 1), Position = if narrow then UDim2.new(0.5, 0, 1, -8) else UDim2.new(LEFT, 4, 1, -12), Size = if narrow then UDim2.new(1, -20, 0, 30) else UDim2.new(0.6, 0, 0, 16), BackgroundTransparency = 1, Text = "A non-commercial fan game set in the world of the Solo Leveling manhwa. Not affiliated with its creators.", TextWrapped = true, LineHeight = 1.15, TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.Gotham, TextSize = 11, TextTransparency = 0.3, ZIndex = 10 }, gui)
 
-	-- PLAY
-	local playW, playH = if narrow then 230 else 280, if narrow then 64 else 72
-	local play = make("TextButton", { Name = "Play", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.72), Size = UDim2.fromOffset(playW, playH), BackgroundColor3 = C.mana, BackgroundTransparency = 0.05, Text = "PLAY", TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 34, ZIndex = 11 }, gui)
-	corner(play, 36)
+	-- PLAY: under the words on a wide screen, low in the middle on a phone
+	local playW, playH = if narrow then 230 else 248, if narrow then 64 else 66
+	local playAt = if narrow then UDim2.fromScale(0.5, 0.8) else UDim2.new(LEFT, 4, 0.6, 0)
+	local play = make("TextButton", { Name = "Play", AnchorPoint = if narrow then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5), Position = playAt, Size = UDim2.fromOffset(playW, playH), BackgroundColor3 = C.mana, BackgroundTransparency = 0, Text = "PLAY", TextColor3 = C.ink, Font = Enum.Font.GothamBlack, TextSize = 30, ZIndex = 11 }, gui)
+	corner(play, 33)
 	sounds(play, "none", "tile") -- (its sting plays when the menu opens: PLAY or any key)
-	local playStroke = stroke(play, Color3.new(1, 1, 1), 0.2, 3)
+	local playStroke = stroke(play, C.manaHi, 0.4, 2)
 	make("UIGradient", { Color = ColorSequence.new(C.manaHi, C.mana), Rotation = 90 }, play)
-	local hint = make("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0.72, 46), Size = UDim2.fromOffset(300, 18), BackgroundTransparency = 1, Text = "press any key", TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 14, ZIndex = 11 }, gui)
+	local hint = make("TextLabel", { Name = "Hint", AnchorPoint = if narrow then Vector2.new(0.5, 0) else Vector2.new(0, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.8, 44) else UDim2.new(LEFT, playW + 26, 0.6, 0), Size = UDim2.fromOffset(if narrow then 300 else 200, 18), BackgroundTransparency = 1, Text = "or press any key", TextXAlignment = if narrow then Enum.TextXAlignment.Center else Enum.TextXAlignment.Left, TextColor3 = C.sub, Font = Enum.Font.GothamMedium, TextSize = 14, ZIndex = 11 }, gui)
 	-- (a phone has no keys: the big button is the whole story there)
 	pcall(function()
 		if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
@@ -370,8 +405,8 @@ function TitleMenu.show(parent: Instance, env: any): any
 		sc.step(dt)
 		-- PLAY breathes
 		local pulse = 0.5 + 0.5 * math.sin(t * 3)
-		playStroke.Transparency = 0.1 + 0.5 * pulse
-		play.Size = UDim2.fromOffset(playW + pulse * 10, playH + pulse * 3)
+		playStroke.Transparency = 0.25 + 0.5 * pulse
+		play.Size = UDim2.fromOffset(playW + pulse * 4, playH + pulse * 2)
 		if preview then
 			preview.step(dt)
 		end
@@ -385,7 +420,9 @@ function TitleMenu.show(parent: Instance, env: any): any
 		local world = make("WorldModel", {}, vp)
 		local cam = make("Camera", { FieldOfView = 30 }, vp)
 		vp.CurrentCamera = cam
-		make("Part", { Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 6, 6), CFrame = CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = C.mana, Material = Enum.Material.Neon, Transparency = 0.35 }, world)
+		-- (a dark stand with a quiet blue rim, not a lit disc)
+		make("Part", { Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.36, 6.3, 6.3), CFrame = CFrame.new(0, -0.22, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(40, 54, 92), Material = Enum.Material.SmoothPlastic }, world)
+		make("Part", { Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.4, 6, 6), CFrame = CFrame.new(0, -0.2, 0) * CFrame.Angles(0, 0, math.rad(90)), Color = Color3.fromRGB(30, 34, 52), Material = Enum.Material.Slate }, world)
 		local p: any = { rig = nil, angle = math.rad(200), frame = vp }
 		function p.set(look: any)
 			if p.rig then
@@ -580,14 +617,18 @@ function TitleMenu.show(parent: Instance, env: any): any
 			return
 		end
 		sc.surge()
-		sc.setZoom(1.12)
+		sc.setZoom(baseZoom * 1.1)
 		if not env.direct then
 			sfx("play") -- (sound) the Gate surges as the menu opens
 		end
-		tween(play, 0.25, { Position = UDim2.fromScale(0.5, 1.3) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+		tween(play, 0.25, { Position = if narrow then UDim2.fromScale(0.5, 1.3) else UDim2.new(-0.4, 0, 0.6, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.In)
 		tween(hint, 0.2, { TextTransparency = 1 })
-		tween(logo, 0.45, if narrow then { Position = UDim2.fromScale(0.5, 0.115), Size = UDim2.fromScale(0.7, 0.05) } else { Position = UDim2.fromScale(0.215, 0.1), Size = UDim2.fromScale(0.36, 0.08) })
+		tween(logo, 0.45, if narrow then { Position = UDim2.fromScale(0.5, 0.115), Size = UDim2.fromScale(0.7, 0.05) } else { Position = UDim2.new(0, 30, 0.1, 0), Size = UDim2.fromScale(0.34, 0.08) })
 		tween(tag, 0.3, { TextTransparency = 1 })
+		tween(accent, 0.3, { BackgroundTransparency = 1 })
+		-- (the scene steps back: dimmer, the Hunters in the middle behind the panels)
+		tween(dim, 0.5, { BackgroundTransparency = if narrow then 0.35 else 0.45 })
+		sc.setShift(0)
 		local f = make("Frame", { Name = "Menu", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 11 }, gui)
 		menuFrame = f
 		local col = make("ScrollingFrame", { Name = "Tiles", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(if narrow then -1 else -0.45, 0, 0.56, 0), Size = if narrow then UDim2.fromScale(1, 0.78) else UDim2.fromScale(0.42, 0.74), BackgroundTransparency = 1, ScrollBarThickness = 4, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, BorderSizePixel = 0, ZIndex = 12 }, f)
