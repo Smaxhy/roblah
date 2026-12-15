@@ -80,8 +80,12 @@ WS.NEWS = {
 	{ "ws_cat_fire", "local", "Fire monsters came out of a Gate in {district}. Three blocks burned before the Break was closed.", "bad" },
 	{ "ws_cat_sky", "national", "A Gate opened in the sky and rained monsters on the city. Hunters held the streets till dawn.", "danger" },
 	{ "ws_gw_on", "local", "Two guilds are at war in the city. The Association is asking both to stop.", "danger" },
-	{ "ws_gw_won", "local", "The guild war is over. Your guild held its ground, and the Redfang Guild has gone quiet.", "good" },
-	{ "ws_gw_lost", "local", "The guild war is over. Your guild lost its Gates in the east of the city to the Redfang Guild.", "bad" },
+	{ "ws_gw_won", "local", "The guild war on the river is over. {name}'s guild held its ground.", "good" },
+	{ "ws_gw_lost", "local", "The guild war on the river is over. {name}'s guild lost its Gates east of the river.", "bad" },
+	{ "ws_gw_peace", "local", "Two guilds that were about to go to war split the river down the middle instead. Nobody got hurt.", "good" },
+	{ "ws_smiler_caught", "national", "The Hunter called the Smiling One has been caught. Three families finally know what happened in his Gates.", "good" },
+	{ "ws_smiler_reported", "national", "The Association has arrested a Hunter called Ryu Hyeon. Three of his partners never came out of his Gates.", "good" },
+	{ "ws_needle_caught", "world", "The hired killer called the Glass Needle has been caught, on a rooftop, by the Hunter she was paid to kill.", "good" },
 	{ "ws_rogue_stopped", "national", "The rogue Hunter called the Grey Wind has been caught. {name} faced them and lived.", "good" },
 	{ "ws_rogue_on", "national", "A rogue Hunter is hunting other Hunters. Three high-rank Hunters are missing. The Association says: travel in pairs.", "danger" },
 	{ "ws_scandal_out", "local", "A guild's fake rank papers are all over the news. Somebody talked.", "strange" },
@@ -100,6 +104,8 @@ WS.EPILOGUE = {
 	{ "ws_rogue_stopped", "You faced the Grey Wind and lived to tell it." },
 	{ "ws_gw_won", "You stood for your guild when it went to war, and it held." },
 	{ "ws_cat_break_held", "You held a street when the Gate broke, so others could run." },
+	{ "ws_smiler_caught", "You stopped the Smiling One in a boss room, and three families got their answer." },
+	{ "ws_needle_caught", "The Glass Needle came for you, and you were ready." },
 }
 
 -- ── the relics the arcs give (traits, like the Journal's) ───────────────────────────

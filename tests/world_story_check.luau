@@ -458,6 +458,88 @@ do
 	check(r ~= nil, "someone who isn't a Hunter lives through the same Break")
 end
 
+-- ══ 4. GUILD WARS, AND THE HUNTERS WHO KILL HUNTERS ══════════════════════════
+print("== 4. guild wars, and Hunters who can kill an S-rank")
+do
+	local missing = {}
+	for r, l in LETTERS do
+		for _, id in { "ws_gw_start_" .. l, "ws_gw_fight_" .. l, "ws_gw_won_" .. l, "ws_gw_lost_" .. l } do
+			if not byId[id] then
+				table.insert(missing, id)
+			end
+		end
+		if r >= 3 and not byId["ws_rogue_" .. l] then
+			table.insert(missing, "ws_rogue_" .. l)
+		end
+		if r >= 2 and not byId["ws_smiler_" .. l] then
+			table.insert(missing, "ws_smiler_" .. l)
+		end
+		if r >= 4 and not byId["ws_needle_" .. l] then
+			table.insert(missing, "ws_needle_" .. l)
+		end
+	end
+	check(#missing == 0, "a guild war at every rank, and three original killers of Hunters (the Grey Wind, the Smiling One, the Glass Needle)", list(missing))
+
+	-- real danger: a duel against someone stronger, and losing it can end even an S-rank's life
+	local weak = {}
+	for _, id in { "ws_rogue_s", "ws_needle_s", "ws_smiler_s", "ws_gw_fight_s" } do
+		local c = byId[id].choices[1]
+		if not (c.spar and c.spar.strength >= 1.2 and c.lose and c.lose.cause) then
+			table.insert(weak, id)
+		end
+	end
+	check(#weak == 0, "every killer is fought in a duel against someone stronger than you (1.2x to 1.3x), and losing names how the life ended", list(weak))
+	-- losing a duel to a killer leaves you at their mercy, and that can end any life, an S-rank's too
+	local s6 = hunter(6001, 6, 34, 9)
+	s6.queue = {}
+	sim:applyResult(s6, byId.ws_rogue_s.choices[1].lose, sim.newReport())
+	check(s6.alive and (s6.pending == "ws_rogue_mercy_s" or table.find(s6.queue, "ws_rogue_mercy_s") ~= nil), "an S-rank who loses to the Grey Wind lies at its feet (the next card, at once)")
+	local mercy = byId.ws_rogue_mercy_s
+	local allDie = true
+	for _, c in mercy.choices do
+		if not (c.clash and c.lose and c.lose.die) then
+			allDie = false
+		end
+	end
+	check(allDie, "every way out of it is a chance, and failing it ends the life")
+	sim:applyResult(s6, mercy.choices[1].lose, sim.newReport())
+	check(not s6.alive and string.find(tostring(s6.cause or s6.deathCause or ""), "Grey Wind", 1, true) ~= nil, "an S-rank can die at the Grey Wind's hands, and the death says so", tostring(s6.cause or s6.deathCause))
+	local mercies = 0
+	for _, id in { "ws_smiler_mercy_s", "ws_needle_mercy_s", "ws_rogue_mercy_c", "ws_smiler_mercy_d", "ws_needle_mercy_b" } do
+		if byId[id] then
+			mercies += 1
+		end
+	end
+	check(mercies == 5, "each killer has their own moment of mercy, at every rank they come at")
+	-- the duel itself is fought in turns (the same screen as a boss fight)
+	local d = hunter(6100, 5, 30, 9)
+	d.pending, d.queue = nil, { "ws_rogue_a" }
+	sim:advance(d, sim.newReport())
+	sim:choose(d, 1)
+	check(d.duel and d.duel.npc and d.duel.state, "facing the Grey Wind is a duel in turns")
+	d.duel = nil
+
+	-- the war, start to end: only the ending that fits comes
+	local g = hunter(6200, 3, 28, 9)
+	g.flags.gd_member = true
+	play(g, "ws_gw_start_c", 1)
+	local fight = false
+	for _, s2 in g.scheduled do
+		if s2.event == "ws_gw_fight_c" then
+			fight = true
+		end
+	end
+	check(g.flags.ws_gw_in and fight, "standing with the guild brings the fight at the Gate a year on")
+	g.scheduled = {}
+	play(g, "ws_gw_fight_c", 3)
+	local due = {}
+	for _, s2 in g.scheduled do
+		table.insert(due, s2.event)
+	end
+	check(table.find(due, "ws_gw_won_c") and table.find(due, "ws_gw_lost_c"), "both endings wait for next year", list(due))
+	check(not sim:eligible(g, byId.ws_gw_won_c) and Engine.Conditions.check(byId.ws_gw_lost_c.when, g, pack, { noChance = true }), "and only the one that fits comes: reporting them loses the river")
+end
+
 if failures > 0 then
 	print(string.format("\n%d check(s) failed.", failures))
 	process.exit(1)
