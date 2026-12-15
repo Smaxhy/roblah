@@ -42,6 +42,7 @@
 ]]
 
 local Rng = require(script.Parent.Rng)
+local Body = require(script.Parent.Body)
 local Conditions = require(script.Parent.Conditions)
 local Bag = require(script.Parent.Bag)
 
@@ -1353,6 +1354,18 @@ end
 -- rank they measure at is the rank they keep (canon: rank is normally fixed for life); a
 -- very few reawaken, once. The odds by age, the rank and class weights are this game's own
 -- (canon gives no numbers). Queues `<card><rank letter>` (or `<reawaken><letter>`).
+-- (BitLeveling) the S-rank count a new Korean S-rank makes: canon's 10th was Gate Year 10, so
+-- a life's S-rank is the 11th, and later ones count on a little (about one every five years)
+function HW.sRankNumber(sim: any, life: any): number
+	return 11 + math.max(0, math.floor(((life.year or 11) - 11) / 5))
+end
+local function ordinal(n: number): string
+	local last2, last = n % 100, n % 10
+	local suffix = if last2 >= 11 and last2 <= 13 then "th" elseif last == 1 then "st" elseif last == 2 then "nd" elseif last == 3 then "rd" else "th"
+	return tostring(n) .. suffix
+end
+HW.ordinal = ordinal
+
 function HW.awakening(sim: any, life: any, cfg: any)
 	local aw = cfg.awakening
 	if not aw then
@@ -1368,6 +1381,118 @@ function HW.awakening(sim: any, life: any, cfg: any)
 			out[i] *= f
 		end
 		return out
+	end
+	-- the class a life awakens as: the creator's lean three times as likely, and the build's fit
+	local function pickClass(): any
+		local classes = aw.classes or {}
+		local ws = {}
+		for i, c in classes do
+			local lean = life.affinities and table.find(life.affinities, c.id) ~= nil
+			ws[i] = (c.weight or 1) * (if lean then 3 else 1)
+			if sim.pack.builds then
+				ws[i] *= sim.pack.builds.classWeight(sim, life, c.id)
+			end
+		end
+		local ci = Rng.weighted(life, ws)
+		return ci and classes[ci]
+	end
+	-- (S-ranks, and the Leveler once it is one) a stat past the normal cap: the limit is broken
+	if prank >= 6 and not life.flags.limit_broken then
+		for _, key in sim.coreStats or {} do
+			if key ~= sim.vital and (life.stats[key] or 0) > Body.normalCap(sim, life, key) then
+				life.flags.limit_broken = true
+				HW.addHistory(life, { kind = "limitBreak", stat = key })
+				if sim.eventsById["rd_limit_break"] then
+					table.insert(life.queue, "rd_limit_break")
+				end
+				break
+			end
+		end
+	end
+	local rd = aw.rankDay
+	-- LICENCE DAY: a child ranked on Rank Day goes home with a rank card; at the licence age
+	-- (16) the Association asks once whether they want a Hunter's licence (rd.licenceCard)
+	if rd and prank >= 1 and life.flags.rank_day and life.flags.unregistered and not life.flags.licensed
+		and not life.flags.rd_licence_offered and life.age >= (rd.licenceAge or 16) and sim.eventsById[rd.licenceCard or "rd_licence"] then
+		life.flags.rd_licence_offered = true
+		table.insert(life.queue, rd.licenceCard or "rd_licence")
+	end
+	if prank == 0 and rd then
+		-- RANK DAY: mandatory, once. At 12 (or the year the Association opened, for a life
+		-- already older): everyone is measured, and everyone gets a rank.
+		if life.flags.aw_done or life.age < (rd.age or 12) or (life.year or 0) < (rd.fromYear or 1) then
+			return
+		end
+		local leveler = Rng.chance(life, rd.leveler or 0)
+		local rank = if leveler then 1 else (Rng.weighted(life, luckTilt(rd.weights or aw.rankWeights)) or 1)
+		rank = math.min(rank, HW.rankCap(sim, life, cfg))
+		local class = pickClass()
+		local id = if leveler then (rd.levelerCard or "aw_leveler") else (rd.card or "aw_rankday_") .. HW.rankLetter(rank)
+		if not sim.eventsById[id] then
+			return
+		end
+		life.flags.aw_done = true
+		life.flags.rank_day = true
+		if leveler then
+			life.flags.leveler = true
+		end
+		if class then
+			life.flags["class_" .. class.id] = true
+			gw.class = class.id
+			for k, n in class.stats or {} do
+				if life.stats[k] then
+					life.stats[k] += n
+				end
+			end
+		end
+		local gBuild, gArch = "", ""
+		if class and sim.pack.builds then
+			sim.pack.builds.atAwakening(sim, life, class.id, nil)
+			gBuild, gArch = sim.pack.builds.tokens(life)
+		end
+		local d = sim:districtDef(life)
+		local country = countryOf(cfg, d)
+		local nation = country.name or "the country"
+		-- (the S-rank's headline: Korea counts its S-ranks; elsewhere, the country's newest)
+		local nth = if d.country == "korea" or d.country == nil then string.format("%s's %s S-rank Hunter", nation, ordinal(HW.sRankNumber(sim, life))) else string.format("%s's newest S-rank Hunter", nation)
+		local tokens = { gRank = rankWord(rank), gARank = article(rankWord(rank)), gClass = (class and class.name) or "Fighter", gCity = district(sim, life), gBuild = gBuild, gArch = gArch, gNation = nation, gHeadline = nth }
+		gw.byEvent[id] = { tokens = tokens }
+		-- (the cards after it read the same words: the S-rank's news, the A-rank's local story)
+		gw.rankDay = { rank = rank, class = class and class.id, headline = nth, nation = nation, city = tokens.gCity, leveler = leveler or nil, year = life.year }
+		for _, follow in (if rank >= 6 then { "rd_s_news", "rd_s_school", "rd_s_recognised" } elseif rank == 5 then { "rd_a_local" } else {}) do
+			gw.byEvent[follow] = { tokens = tokens }
+		end
+		life.flags["hw_on_" .. id] = true
+		table.insert(life.queue, id)
+		HW.addHistory(life, { kind = "awakened", rank = rank, class = class and class.id, rankDay = true, leveler = leveler or nil })
+		return
+	end
+	-- RE-ASSESSMENT (aw.reassess): a rank goes up only when it's been EARNED (a Gate record and a
+	-- main stat past what the rank asks), and even then rarely. The Leveler is called in readily
+	-- and climbs to S. One re-assessment card at a time; never past the country's cap.
+	local ra = aw.reassess
+	if prank >= 1 and prank < 6 and ra and not life.pending and not life.flags.hw_reassess_waiting and life.age <= (ra.maxAge or 55) then
+		local lv = life.flags.leveler == true
+		local rule = if lv and ra.leveler then ra.leveler else ra
+		local counts = gw.counts or {}
+		local raids = counts.raids or 0
+		local main = 0
+		for _, key in { "strength", "agility", "intelligence", "willpower", "vitality" } do
+			main = math.max(main, life.stats[key] or 0)
+		end
+		local earned = raids >= ((rule.raids or ra.raids)[prank] or math.huge) and main >= ((rule.stat or ra.stat)[prank] or math.huge)
+		local cap = HW.rankCap(sim, life, cfg)
+		if earned and prank < cap and Rng.chance(life, rule.chance or ra.chance or 0) then
+			local up = math.min(cap, prank + (if not lv and Rng.chance(life, 0.2) then 2 else 1))
+			local id = (ra.card or "aw_reassess_") .. HW.rankLetter(up)
+			if up > prank and sim.eventsById[id] then
+				life.flags.hw_reassess_waiting = true
+				life.flags["hw_on_" .. id] = true
+				gw.byEvent[id] = { tokens = { gRank = rankWord(up), gARank = article(rankWord(up)), gTrueRank = rankWord(prank), gCity = district(sim, life), gRaids = tostring(raids) } }
+				table.insert(life.queue, id)
+			end
+		end
+		return
 	end
 	if prank == 0 then
 		if life.flags.aw_done or life.age < (aw.minAge or 13) or life.age > (aw.maxAge or 40) then

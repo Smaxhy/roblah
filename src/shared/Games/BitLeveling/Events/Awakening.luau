@@ -1,7 +1,9 @@
 --[[
 	AWAKENING CARDS. Engine/HunterWorld.awakening rolls whether a life awakens (and at what
 	rank and class: ORIGINAL odds; canon gives none) and queues aw_wake_<rank>. The rank is
-	the rank for life (canon). aw_reawaken_<rank> is the very rare second awakening.
+	the rank for life (canon). aw_reawaken_<rank> is the old second awakening (by chance): it is
+	no longer dealt (Rank Day and the earned re-assessment replaced both: Events/RankDay), and
+	stays only for a save that had one waiting.
 	Never drawn at random (weight 0).
 ]]
 
@@ -54,9 +56,11 @@ for i, L in RANKS do
 					result = { form = FORMS[i], setFlags = { "licensed", "reawakened_public" }, clearFlags = { "hw_on_aw_reawaken_" .. L }, sanity = 4, codex = { "lore_reawakening" }, log = "Re-registered at {gRank}. The news ran a small story about it, without your name." },
 				},
 				{
-					label = "Keep the old licence and say nothing",
-					hint = "Being underestimated has its uses.",
-					result = { form = FORMS[i], clearFlags = { "hw_on_aw_reawaken_" .. L }, sanity = 1, codex = { "lore_reawakening" }, log = "Your licence still says {gTrueRank}. You know better." },
+					-- (one rank on record at a time: turning the reading down keeps the old rank,
+					-- it doesn't leave a licence that says one rank on a body of another)
+					label = "Keep your old rank",
+					hint = "Nothing changes. Your rank stays where it was.",
+					result = { clearFlags = { "hw_on_aw_reawaken_" .. L }, sanity = 1, codex = { "lore_reawakening" }, log = "You asked them not to record it. Your rank stays {gTrueRank}, on paper and in the field." },
 				},
 			},
 		})

@@ -8,7 +8,7 @@
 	  3. Red Gates and Double Dungeons are rare (Double far rarer than Red)
 	  4. the canon timeline happens in its years, public events reach the news, secret ones never
 	  5. Jeju is lost at its canon year and restored after the fourth raid; lives there evacuate
-	  6. awakening: most lives stay unawakened or low rank; S-rank is rare; Korea has no S-rank
+	  6. awakening: everyone is measured on Rank Day, mostly low ranks; S-rank is rare; Korea has no S-rank
 	     before the story's 10th (canon count)
 	  7. a life is only pulled into incidents in its own city; cards are never queued twice
 	  8. lives are saveable (no functions, mixed or sparse tables) with the world state in them
@@ -265,7 +265,10 @@ for _, diff in { "normal", "crisis" } do
 		diff, s.median, s.awakened, s.lives, s.ranks[1], s.ranks[2], s.ranks[3], s.ranks[4], s.ranks[5], s.ranks[6], s.incidents, s.news, s.rewritten, s.kept))
 	check(s.secretLeak == 0, diff .. ": no secret canon (System, Architect, Monarchs) ever reaches the news")
 	check(s.canonYearsOff == 0, diff .. ": every canon headline lands in its own year")
-	check(s.awakened > s.lives * 0.15 and s.awakened < s.lives * 0.8, diff .. ": some lives awaken, many don't")
+	-- (Rank Day: every life that reaches twelve in the Gate era is measured, and everyone gets
+	-- a rank; the ones that don't died young or live in a rewritten world)
+	check(s.awakened > s.lives * 0.7, string.format("%s: every life is measured on Rank Day (%d of %d lives)", diff, s.awakened, s.lives))
+	check(s.ranks[1] > s.ranks[2] and s.ranks[1] > s.ranks[3], diff .. ": E is the most common rank")
 	check(s.ranks[6] <= math.max(2, s.awakened * 0.05), diff .. ": S-rank awakenings are rare")
 	check(s.incidents > 0, diff .. ": lives are pulled into Gate incidents")
 	local kinds = 0

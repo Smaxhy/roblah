@@ -82,6 +82,17 @@ function Body.statCap(self: any, life, key: string, over: number?): number
 	if key == self.vital then
 		return self:maxHealthOf(life) + (over or 0)
 	end
+	local cap = (self.pack.stats.cap or 100) + Body.capBonus(self, life, key)
+	-- a LIMIT BREAK (forms[].limitBreak: BitLeveling's S-rank): past the normal cap, up to this
+	local form = life.form and self.pack.forms and self.pack.forms[life.form]
+	local lb = form and form.limitBreak
+	if type(lb) == "number" and lb > cap then
+		cap = lb
+	end
+	return cap
+end
+-- the cap a stat would have without a limit break (for "past the limit")
+function Body.normalCap(self: any, life, key: string): number
 	return (self.pack.stats.cap or 100) + Body.capBonus(self, life, key)
 end
 

@@ -291,7 +291,7 @@ for i = 1, AWAKENINGS do
 		end
 		local st = HW.state(life)
 		for id, e in st.byEvent do
-			if string.find(id, "aw_wake_", 1, true) and e.tokens.gArch == B.byId[b.arch].name and string.find(e.tokens.gBuild, "Primary:", 1, true) then
+			if (string.find(id, "aw_wake_", 1, true) or string.find(id, "aw_rankday_", 1, true) or id == "aw_leveler") and e.tokens.gArch == B.byId[b.arch].name and string.find(e.tokens.gBuild, "Primary:", 1, true) then
 				tokenOk += 1
 			end
 		end

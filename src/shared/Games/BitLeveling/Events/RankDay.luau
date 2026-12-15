@@ -1,0 +1,229 @@
+--[[
+	RANK DAY, THE LEVELER AND RE-ASSESSMENT (BitLeveling, ORIGINAL game content).
+
+	RANK DAY (Engine/HunterWorld.awakening, pack.hunterWorld.awakening.rankDay): every child
+	goes to the Association's exam centre at twelve (a life already older when the Association
+	opened goes that year), puts a hand on the orb, and gets a rank: E common, S very rare
+	(E 50%, D 26%, C 13.5%, B 7%, A 3%, S 0.5%). The client plays the orb's cutscene before the
+	card (client/UI/RankDay). A Korean child can't read S before canon's 10th S-rank (Gate Year
+	10): after it, an S-rank is "Korea's 11th S-rank Hunter" (or later), and it's national news:
+	reporters, the guilds' offers, the family, the school, and the ceremony years later. An
+	A-rank gets a story in the local paper.
+
+	THE LEVELER: about one life in 250, the orb can't read the child at all. The reading climbs
+	past S and doesn't stop. The card says E (the last number the machine could hold) and
+	"UNBOUNDED". A Leveler is re-tested every year and climbs all the way to S, and as a Hunter
+	has no level ceiling (Hunter/Progression). Original to this game: no voice, no messages, no
+	shadows, no daily tasks; only an orb that can't find the top of you.
+
+	RE-ASSESSMENT (aw_reassess_<rank>): a rank goes up only when it's earned (a Gate record and a
+	main stat the old rank can't explain), rarely. One rank on record at a time: taking the new
+	reading records it, turning it down keeps the old one (the old "second awakening" kept the
+	old licence while the body changed rank: two rankings at once).
+
+	Never drawn at random (weight 0): HunterWorld queues them.
+]]
+
+local RANKS = { "E", "D", "C", "B", "A", "S" }
+local FORMS = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a", "hunter_s" }
+
+local ODDS = "Rank Day odds: E 50%, D 26%, C 13.5%, B 7%, A 3%, S 0.5%. One child in 250, the orb can't read at all."
+
+local OPENING = "You're twelve, and today is Rank Day. Every child your age in {gCity} goes to the Association's exam centre. The line is long and the hall smells of floor polish. In the middle stands the orb: a ball of glass as big as a car tyre, cold and dark. 'Hand flat on top,' says the tester. You put your hand on it."
+
+local REVEAL = {
+	E = "A faint glow, low in the glass. It flickers and settles. 'E-rank,' says the tester, kindly. {gClass}. Most of the hall got the same. Most Hunters ever have.",
+	D = "Light climbs a little way up the glass and holds. 'D-rank. A {gClass}.' The tester stamps your card. A few kids behind you clap.",
+	C = "The orb glows a steady blue, halfway up. The tester looks up for the first time today. 'C-rank. {gClass}. That's a good number.' Somebody in the line whistles.",
+	B = "Light floods the glass, bright enough to make you squint. The tester calls a supervisor over. 'B-rank. A {gClass}.' Phones come out all along the line.",
+	A = "The orb blazes white and the whole hall goes quiet. The supervisor checks the reading three times. 'A-rank. {gClass}.' There are only a few hundred A-ranks in the country. Your parent is holding on to the railing.",
+	S = "The orb blazes, goes white, then cracks with a sound like ice on a lake. The supervisor runs. A second orb comes from the back room. It reads the same: S-rank, {gClass}. Nobody moves. Then every phone in the hall rings at once.",
+}
+
+local FLAVOUR = {
+	E = { label = "Ask how Hunters get stronger", result = { willpower = 2, log = "The tester smiles. 'Gates, training, years. Some E-ranks get called back for a re-assessment. Not many. Some.'" } },
+	D = { label = "Shake the tester's hand", result = { charisma = 1, log = "The tester shakes it like you're grown up. 'Good luck out there, Hunter.'" } },
+	C = { label = "Grin all the way home", result = { charisma = 1, willpower = 1, log = "You grin on the bus, on the stairs, at dinner. Your family grins back." } },
+	B = { label = "Wave at the phones", result = { charisma = 2, log = "You wave. Somewhere a video of it gets ten thousand views by dinner." } },
+	A = { label = "Hold your parent's hand", result = { willpower = 2, log = "Your parent's hand is shaking. Yours isn't." } },
+	S = { label = "Hide behind your family", result = { willpower = 2, log = "Your family stands in front of you all the way to the car." } },
+}
+
+local cards = {}
+for i, L in RANKS do
+	local follow = if L == "S" then { trigger = "rd_s_news" } elseif L == "A" then { trigger = "rd_a_local" } else {}
+	local main = {
+		form = FORMS[i],
+		setFlags = { "awakened", "unregistered" },
+		clearFlags = { "hw_on_aw_rankday_" .. L },
+		codex = { "lore_rank_day", "lore_ranks", "lore_classes" },
+		log = "Your rank card says {gRank}, {gClass}. It's yours for life, unless you earn a re-assessment one day.",
+	}
+	local extra = table.clone(FLAVOUR[L].result)
+	extra.form = FORMS[i]
+	extra.setFlags = { "awakened", "unregistered" }
+	extra.clearFlags = { "hw_on_aw_rankday_" .. L }
+	extra.codex = { "lore_rank_day", "lore_ranks", "lore_classes" }
+	for k, v in follow do
+		main[k] = v
+		extra[k] = v
+	end
+	table.insert(cards, {
+		id = "aw_rankday_" .. L,
+		title = "Rank Day: {gRank}",
+		text = OPENING .. " " .. REVEAL[L] .. " It also showed your mana's shape: {gBuild}, archetype {gArch}. " .. ODDS,
+		weight = 0,
+		art = "hunter_plaza",
+		when = { flags = { "hw_on_aw_rankday_" .. L } },
+		tags = { "awakening", "rankday" },
+		choices = {
+			{
+				label = if L == "S" then "Wave at the cameras" else "Take your rank card home",
+				hint = "Your rank is on file now. The Hunter licence can wait until you're older (DO: Get your licence).",
+				result = main,
+			},
+			{ label = FLAVOUR[L].label, result = extra },
+		},
+	})
+end
+
+-- ── THE LEVELER ──
+table.insert(cards, {
+	id = "aw_leveler",
+	title = "Rank Day: The Orb Can't Read You",
+	text = OPENING .. " The orb lights at once: E. Then the light keeps climbing. D. C. B. A. Past the top of the glass, past S, and still climbing, until the numbers on the screen turn to question marks and the orb rings like a bell. The supervisor pulls the plug. A second orb does the same. In the end they write E on your card, because E was the last number the machine could hold, and a note under it: UNBOUNDED. RE-TEST EVERY YEAR. The rulebook has one page on it. It happens to about one child in 250. They call it a Leveler: a Hunter who keeps on growing, past every ceiling. No voice in your head. No messages. Just you, and an orb that couldn't find the top of you.",
+	weight = 0,
+	art = "hunter_plaza",
+	rare = true,
+	when = { flags = { "hw_on_aw_leveler" } },
+	tags = { "awakening", "rankday", "strange" },
+	choices = {
+		{
+			label = "Keep it quiet",
+			hint = "A Leveler is re-tested every year and climbs all the way to S. As a Hunter, your level has no ceiling.",
+			result = { form = "hunter_e", setFlags = { "awakened", "unregistered", "leveler_quiet" }, clearFlags = { "hw_on_aw_leveler" }, willpower = 2, codex = { "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "Your card says E. The note under it says UNBOUNDED. You fold the note very small and keep it in your shoe." },
+		},
+		{
+			label = "Tell your family everything",
+			hint = "A Leveler is re-tested every year and climbs all the way to S. As a Hunter, your level has no ceiling.",
+			result = { form = "hunter_e", setFlags = { "awakened", "unregistered", "leveler_told" }, clearFlags = { "hw_on_aw_leveler" }, charisma = 2, codex = { "lore_rank_day", "lore_leveler", "lore_ranks", "lore_classes" }, log = "Your family reads the note four times. Then your grandmother puts it on the fridge, under the best magnet." },
+		},
+	},
+})
+
+-- ── THE S-RANK: national news, the school, and the ceremony years later ──
+local LATER = { { event = "rd_s_school", inYears = 1 }, { event = "rd_s_recognised", inYears = 7 } }
+table.insert(cards, {
+	id = "rd_s_news",
+	title = "{gHeadline}",
+	text = "By evening it's on every channel: {gHeadline}, a twelve-year-old from {gCity}. Reporters wait outside your door. Your school's phone won't stop ringing. Thick envelopes come by courier from the biggest guilds in the country, offering to pay for everything until you're old enough to sign. Your family sits at the kitchen table, reading them, very quietly.",
+	weight = 0,
+	art = "hunter_street",
+	when = { flags = { "awakened" }, form = "hunter_s" },
+	tags = { "awakening", "rankday", "news" },
+	choices = {
+		{ label = "Answer one question for the cameras", result = { charisma = 3, setFlags = { "rd_s_public" }, schedule = LATER, log = "'What will you do now?' a reporter asks. 'Finish school,' you say. It's the headline by morning." } },
+		{ label = "Stay inside until it blows over", result = { willpower = 2, setFlags = { "rd_s_quiet" }, schedule = LATER, log = "You stay in for a week. The reporters get bored. The envelopes keep coming." } },
+		{ label = "Let your family take a guild's offer", hint = "Money for your family now, and a guild that will want you later.", result = { money = 30, setFlags = { "rd_s_scholar" }, schedule = LATER, log = "Your family picks the offer that sounds kindest. A scholarship, a car for the school run, and a promise to wait until you're grown." } },
+	},
+})
+table.insert(cards, {
+	id = "rd_s_school",
+	title = "The S-Rank in Class 2",
+	text = "Back at school, nobody treats you the same. The little kids follow you down the halls. Your old friends don't know what to say. Your teacher asks you to stay after class. 'You're still twelve,' she says. 'Be twelve.'",
+	weight = 0,
+	art = "school",
+	when = { flags = { "rank_day" }, form = "hunter_s" },
+	tags = { "school", "rankday" },
+	choices = {
+		{ label = "Try to be ordinary", result = { charisma = 2, log = "You sit in your old seat and laugh at the same jokes. Slowly, people laugh with you again." } },
+		{ label = "Look out for the kids who look up to you", result = { willpower = 2, charisma = 1, log = "You learn every little kid's name. Nobody picks on them now." } },
+	},
+})
+table.insert(cards, {
+	id = "rd_s_recognised",
+	title = "On the Wall",
+	text = "You're grown now, and the Association holds the ceremony it promised on Rank Day. Your name goes up on the wall of the country's S-ranks: {gHeadline}. Cameras again, but this time you're ready for them.",
+	weight = 0,
+	art = "hunter_plaza",
+	when = { flags = { "rank_day" }, form = "hunter_s" },
+	tags = { "rankday", "news" },
+	choices = {
+		{ label = "Give a speech", result = { charisma = 3, setFlags = { "s_recognised" }, log = "You thank the tester who brought the second orb. Nobody else remembers her. You do." } },
+		{ label = "Keep it short", result = { willpower = 2, setFlags = { "s_recognised" }, log = "'Thank you. I'll do my best.' Seven words. The papers print all of them." } },
+	},
+})
+
+-- ── THE A-RANK: the local paper ──
+table.insert(cards, {
+	id = "rd_a_local",
+	title = "In the Local Paper",
+	text = "The {gCity} paper runs a short story with your school photo: 'Local twelve-year-old measures A-rank.' The corner shop puts it in the window. Your grandmother buys ten copies.",
+	weight = 0,
+	art = "hunter_street",
+	when = { flags = { "awakened" }, form = "hunter_a" },
+	tags = { "rankday", "news" },
+	choices = {
+		{ label = "Sign one for the shop", result = { charisma = 2, setFlags = { "rd_a_local" }, log = "The shopkeeper frames it. It's still there years later, a little faded." } },
+		{ label = "Ask them to take it down", result = { willpower = 1, setFlags = { "rd_a_local" }, log = "The shopkeeper takes it down, and gives you a free ice cream for asking nicely." } },
+	},
+})
+
+-- ── LICENCE DAY: the Hunter's licence, offered once at 16 (Engine/HunterWorld) ──
+table.insert(cards, {
+	id = "rd_licence",
+	title = "Licence Day",
+	text = "A letter from the Association: you're sixteen, old enough for a Hunter's licence. The rank on your card is {gRank}. With a licence you can join raids, sign with a guild and be paid for Gates. Without one, you're a Hunter on paper only, and that's allowed too.",
+	weight = 0,
+	art = "hunter_plaza",
+	when = { flags = { "rank_day", "unregistered" }, notFlags = { "licensed" } },
+	tags = { "awakening", "rankday" },
+	choices = {
+		{ label = "Get your licence", hint = "Raids, guilds and Gate pay. Danger too.", result = { setFlags = { "licensed" }, clearFlags = { "unregistered" }, codex = { "lore_kha" }, log = "Photographed, fingerprinted, licensed. The card is heavier than it looks." } },
+		{ label = "Not yet", hint = "You can still get one later (DO: Get your licence).", result = { willpower = 1, log = "You put the letter in a drawer. The Gates aren't going anywhere." } },
+	},
+})
+
+-- ── THE LIMIT BREAK (an S-rank's stat past the normal cap: Engine/Body forms[].limitBreak) ──
+table.insert(cards, {
+	id = "rd_limit_break",
+	title = "Limit Break",
+	text = "Your trainer's chart runs out of lines. One of your numbers went past the limit an ordinary Hunter can ever reach. An S-rank's body doesn't stop where others do. From here, it just keeps going.",
+	weight = 0,
+	art = "hunter_training",
+	once = true,
+	when = { flags = { "limit_broken" } },
+	tags = { "rankday", "strange" },
+	choices = {
+		{ label = "Keep pushing", result = { strength = 2, agility = 2, log = "LIMIT BREAK. Your stats can grow far past the old cap now." } },
+	},
+})
+
+-- ── RE-ASSESSMENT: earned, rare, one rank on record ──
+for i, L in RANKS do
+	if i > 1 then
+		table.insert(cards, {
+			id = "aw_reassess_" .. L,
+			title = "Re-assessment: {gRank}",
+			text = "A letter from the Association. Your Gate record ({gRaids} raids) and your numbers have grown past {gTrueRank}, and they want to measure you again. Back at the exam centre, the same kind of orb. This time the light climbs higher than it did on Rank Day: {gRank}.",
+			weight = 0,
+			art = "hunter_plaza",
+			when = { flags = { "hw_on_aw_reassess_" .. L } },
+			tags = { "awakening", "rankday" },
+			choices = {
+				{
+					label = "Take the new rank",
+					hint = "Your rank on file becomes " .. L .. ". Harder Gates, better pay.",
+					result = { form = FORMS[i], setFlags = { "reassessed", "reawakened" }, clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, codex = { "lore_reassessment" }, log = "Re-assessed at {gRank}. Your old card goes in a drawer. The new one is the only one on file." },
+				},
+				{
+					label = "Turn it down for now",
+					hint = "You keep your old rank. They may call you in again later.",
+					result = { clearFlags = { "hw_on_aw_reassess_" .. L, "hw_reassess_waiting" }, willpower = 1, log = "You keep your old rank, and your old card. They say the door stays open." },
+				},
+			},
+		})
+	end
+end
+
+return cards

@@ -739,7 +739,9 @@ local spec = {
 		hunter_c = { name = "C-rank Hunter", desc = "Guilds call you by name. You lead low-rank raids and fill out the ranks of big ones.", hunterRank = 3, wage = 3.2, capBonus = { all = 95 }, clash = { base = 6, coinPower = 1 }, headsFloor = 14, color = { 110, 170, 255 } },
 		hunter_b = { name = "B-rank Hunter", desc = "A real asset. A guild builds strike teams around Hunters like you.", hunterRank = 4, wage = 6.5, capBonus = { all = 150 }, clash = { base = 10, coinPower = 2 }, headsFloor = 16, color = { 190, 120, 255 } },
 		hunter_a = { name = "A-rank Hunter", desc = "One of a few hundred in the country. Guild officer, raid leader, someone the Association phones first.", hunterRank = 5, wage = 15, capBonus = { all = 230 }, clash = { base = 15, coinPower = 3 }, headsFloor = 18, color = { 255, 170, 70 } },
-		hunter_s = { name = "S-rank Hunter", desc = "A national asset. Korea, in canon, recognised ten in the story's whole history. Guilds bid in billions; the news follows you home.", hunterRank = 6, wage = 60, capBonus = { all = 380 }, clash = { base = 24, coinPower = 5, coins = 1 }, headsFloor = 22, color = { 255, 90, 90 } },
+		hunter_s = { name = "S-rank Hunter", desc = "A national asset. Korea, in canon, recognised ten in the story's whole history. Guilds bid in billions; the news follows you home.", hunterRank = 6, wage = 60, capBonus = { all = 380 }, clash = { base = 24, coinPower = 5, coins = 1 }, headsFloor = 22, color = { 255, 90, 90 },
+			-- (the LIMIT BREAK: an S-rank's stats can go past the normal cap, up to this; Engine/Body)
+			limitBreak = 999 },
 	},
 
 	-- (ride: a way round the city, faster on foot's legs in the walked city: Gear.luau citySpeed)
@@ -1241,12 +1243,43 @@ local spec = {
 				firstWave = 2.2,
 				firstWaveYears = 1,
 				rankWeights = { 41, 28, 17, 9, 4.2, 0.8 },
-				reawaken = 0.0012,
+				-- (no more second awakenings by chance: a rank goes up only through an earned
+				-- RE-ASSESSMENT, below. The old cards stay for saves that had one waiting.)
+				reawaken = 0,
 				-- canon counts Korea's S-ranks: the 10th (Gate Year 10) was the first since the
 				-- 9th (about Year 8). A Korean life measures A at most until the story's start
 				-- has passed; after that, an S-rank would be Korea's 11th or later.
 				rankCaps = { { country = "korea", untilYear = 10, max = 5 } },
 				reawakenMaxAge = 50,
+				-- RANK DAY (the user: "Rank Day at age 12 is mandatory: the child goes to the
+				-- Association's exam centre, touches the orb, a cutscene reveals the rank; everyone
+				-- gets a rank, E common, S very rare"). Every life is tested once: at 12, or, for
+				-- a life already older when the Association opened (Gate Year 1), that year. A
+				-- Korean life still can't read S before canon's 10th S-rank (rankCaps above).
+				rankDay = {
+					age = 12,
+					fromYear = 1,
+					card = "aw_rankday_",
+					weights = { 50, 26, 13.5, 7, 3, 0.5 },
+					-- THE LEVELER: about 1 life in 250, the orb can't read at all (Events/RankDay)
+					leveler = 0.004,
+					levelerCard = "aw_leveler",
+					-- (the Hunter's licence is offered once, at 16: Events/RankDay rd_licence)
+					licenceAge = 16,
+					licenceCard = "rd_licence",
+				},
+				-- RE-ASSESSMENT: a rank goes up only when it's earned. A life whose Gate record
+				-- (raids) and main stat have outgrown its rank is called in, rarely (a chance a
+				-- year), and measured one rank higher (sometimes two). The Leveler is called in
+				-- far more readily and climbs all the way to S.
+				reassess = {
+					card = "aw_reassess_",
+					maxAge = 55,
+					chance = 0.07,
+					raids = { 10, 16, 22, 30, 40 }, -- by the current rank, E .. A
+					stat = { 90, 140, 200, 280, 380 },
+					leveler = { chance = 0.5, raids = { 3, 6, 9, 13, 18 }, stat = { 40, 70, 110, 160, 230 } },
+				},
 				-- the Hunter classes the manhwa uses (Fighter, Mage, Assassin, Tanker, Ranger,
 				-- Healer); the weights and the stat leanings are this game's
 				classes = {

@@ -1097,6 +1097,71 @@ local STATES = {
 		end,
 	},
 	{
+		name = "rankday-s",
+		note = "Rank Day: the orb's reveal for an S-rank (the letter slams in, in the rank's colour, over the lit ladder).",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.ui("RankDay").build(overlay(h), { id = "aw_rankday_S" }, { beat = "reveal" })
+			h.wait(0.3)
+			h.assert(h.has("RankDay"), "no Rank Day scene")
+		end,
+	},
+	{
+		name = "rankday-e",
+		note = "Rank Day: an E-rank's reveal (most Hunters ever are E).",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.ui("RankDay").build(overlay(h), { id = "aw_rankday_E" }, { beat = "reveal" })
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "rankday-climb",
+		note = "Rank Day: the light climbing the orb, the ladder lighting letter by letter.",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.ui("RankDay").build(overlay(h), { id = "aw_rankday_B" }, { beat = "climb" })
+			h.wait(0.3)
+		end,
+	},
+	{
+		name = "rankday-leveler",
+		note = "Rank Day: the Leveler, the reading the orb can't hold (question marks, UNBOUNDED).",
+		pack = "BitLeveling",
+		after = function(h)
+			local o = h.realPlayerGui:FindFirstChild("UiShotOverlay")
+			if o then
+				o:Destroy()
+			end
+		end,
+		run = function(h)
+			h.closeSheets()
+			h.ui("RankDay").build(overlay(h), { id = "aw_leveler" }, { beat = "reveal" })
+			h.wait(0.3)
+		end,
+	},
+	{
 		name = "progress-ascend",
 		note = "Ascend: the level ceiling of your rank, the moves your next rank opens, and the ascendant stars past Level 100 (rank by rank, I to X).",
 		pack = "BitLeveling",

@@ -36,7 +36,7 @@ local BELOW_S = { "hunter_e", "hunter_d", "hunter_c", "hunter_b", "hunter_a" }
 
 local list = {
 	-- ── the Hunter's own (raids, licences, the practice Gate) ──
-	{ id = "bl_register", category = "hunter", icon = "act.licence", name = "Get your licence", desc = "Get measured and licensed by the Association.", minAge = 12, when = { form = HUNTERS, flags = { "unregistered" } }, result = { setFlags = { "licensed" }, clearFlags = { "unregistered" }, codex = { "lore_kha" }, log = "You were measured and licensed, and it's official now." } },
+	{ id = "bl_register", category = "hunter", icon = "act.licence", name = "Get your licence", desc = "Get measured and licensed by the Association.", minAge = 16, when = { form = HUNTERS, flags = { "unregistered" }, notFlags = { "licensed" } }, result = { setFlags = { "licensed" }, clearFlags = { "unregistered" }, codex = { "lore_kha" }, log = "You were measured and licensed, and it's official now." } },
 	{ id = "bl_hunter_gym", category = "training", icon = "act.dumbbell", name = "Hunter gym", desc = "Machines built for awakened muscles.", minAge = 14, cost = 1, when = { form = HUNTERS }, result = { strength = { 2, 4 }, vitality = { 1, 2 }, log = "You trained until the machines groaned." } },
 	{ id = "bl_mana_control", category = "training", icon = "act.mana", name = "Mana control drills", desc = "Breathe, focus, and steady your mana.", minAge = 14, when = { form = HUNTERS }, result = { [MP] = { 1, 3 }, intelligence = 1, log = "Your mana settled like still water." } },
 	-- GETTING INTO A GATE (Events/Incidents.luau: the three kinds of raid card). The roster desk,

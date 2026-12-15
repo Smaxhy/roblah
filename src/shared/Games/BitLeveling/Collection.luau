@@ -132,8 +132,19 @@ function Collection.sections(pack: any): { any }
 		table.insert(crises, { id = c.id, name = c.name })
 	end
 	table.insert(out, { id = "crises", name = "National Crises", entries = crises })
+	-- the rare lives: what Rank Day and the years after can make of one
+	table.insert(out, { id = "lives", name = "Rare Lives", entries = Collection.RARE_LIVES })
 	return out
 end
+-- (a life is folded into these by its flags: Collection.fold)
+Collection.RARE_LIVES = {
+	{ id = "leveler", name = "The Leveler", sub = "The orb couldn't read you (about 1 life in 250)" },
+	{ id = "s_rank_day", name = "S-Rank on Rank Day", sub = "Measured S at twelve (0.5%)" },
+	{ id = "a_rank_day", name = "A-Rank on Rank Day", sub = "Measured A at twelve (3%)" },
+	{ id = "reassessed", name = "Re-assessed", sub = "Earned a higher rank" },
+	{ id = "limit_broken", name = "Limit Broken", sub = "An S-rank past the normal cap" },
+	{ id = "recognised", name = "On the Wall", sub = "An S-rank's name on the Association's wall" },
+}
 
 -- what each section pays as it fills
 Collection.MILESTONES = { 25, 50, 75, 100 }
@@ -148,13 +159,14 @@ Collection.REWARDS = {
 	fates = { { renown = 10 }, { renown = 20, perk = "perk_archive_key" }, { renown = 30 }, { renown = 60, title = "Teller of Every Ending" } },
 	titles = { { renown = 5 }, { renown = 15 }, { renown = 25, perk = "perk_house_stories" }, { renown = 50, title = "Many-Named" } },
 	crises = { { renown = 15 }, { renown = 25 }, { renown = 35, wearable = "jr_crisis_medal" }, { renown = 80, title = "Answered Every Call" } },
+	lives = { { renown = 10 }, { renown = 25 }, { renown = 50 }, { renown = 100, title = "One in a Million" } },
 }
 
 -- the book, in the profile
 function Collection.book(lg: any): any
 	lg.book = lg.book or {}
 	local b = lg.book
-	for _, k in { "arms", "families", "wearables", "relics", "gates", "dungeons", "bosses", "fates", "titles", "crises" } do
+	for _, k in { "arms", "families", "wearables", "relics", "gates", "dungeons", "bosses", "fates", "titles", "crises", "lives" } do
 		b[k] = b[k] or {}
 	end
 	return b
@@ -211,6 +223,26 @@ function Collection.fold(pack: any, lg: any, life: any, fates: any?)
 			if life.flags and life.flags["jra_" .. c.id] then
 				b.crises[c.id] = true
 			end
+		end
+		-- the rare lives (Events/RankDay)
+		local fl = life.flags or {}
+		local rd = gw and gw.rankDay
+		if fl.leveler then
+			b.lives.leveler = true
+		end
+		if rd and rd.rank == 6 then
+			b.lives.s_rank_day = true
+		elseif rd and rd.rank == 5 then
+			b.lives.a_rank_day = true
+		end
+		if fl.reassessed then
+			b.lives.reassessed = true
+		end
+		if fl.limit_broken then
+			b.lives.limit_broken = true
+		end
+		if fl.s_recognised then
+			b.lives.recognised = true
 		end
 		-- every weapon family held, worn or stashed
 		if Weapons then

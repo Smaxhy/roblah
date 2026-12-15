@@ -44,6 +44,7 @@ local QuickStart = require(UI:WaitForChild("QuickStart"))
 local Lobby = require(UI:WaitForChild("Lobby"))
 local Guide = require(UI:WaitForChild("Guide"))
 local BirthReveal = require(UI:WaitForChild("BirthReveal"))
+local RankDay = require(UI:WaitForChild("RankDay"))
 local Cutscene = require(UI:WaitForChild("Cutscene"))
 local Stage = require(UI:WaitForChild("Stage"))
 local Fx3D = require(UI:WaitForChild("Fx3D"))
@@ -893,10 +894,25 @@ function App.start()
 	end
 
 	local playedScene = nil -- the last card whose cutscene played (one showing per card)
+	local playedRankDay = nil -- (BitLeveling) the Rank Day orb's cutscene, once per card
 	local function openEvent()
 		local life = state.life
 		if closeEvent or not life or not life.pending then
 			return
+		end
+		-- (BitLeveling) Rank Day, the Leveler and a re-assessment: the orb's cutscene first
+		-- (UI/RankDay), once per card
+		local rdKind = RankDay.kindOf(life.pending.id)
+		local rdKey = tostring(life.pending.id) .. "|" .. tostring(life.age)
+		if rdKind and playedRankDay ~= rdKey and not state.cinema then
+			playedRankDay = rdKey
+			state.cinema = true
+			pcall(RankDay.play, ctx, cinemaGui, life.pending)
+			state.cinema = false
+			life = state.life
+			if closeEvent or not life or not life.pending then
+				return
+			end
 		end
 		-- (v0.14) a card with a scene: you walk up to whoever it's about, then the card
 		local pending = life.pending

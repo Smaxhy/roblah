@@ -92,8 +92,19 @@ Legacy.RECORDS = {
 	{ id = "twice", name = "Measured Twice", desc = "A life was re-measured: the rarest thing in the Hunter world.", renown = 40, test = function(_, _, c)
 		return c.reawakened > 0
 	end },
-	{ id = "quiet_life", name = "A Quiet Life", desc = "A life that never awakened, lived to 70.", renown = 15, perk = "perk_quiet_mind", test = function(_, life, c)
-		return c.awakened == 0 and (life.age or 0) >= 70
+	{ id = "quiet_life", name = "A Quiet Life", desc = "A life that never took a Hunter's licence, lived to 70.", renown = 15, perk = "perk_quiet_mind", test = function(_, life, c)
+		-- (since Rank Day everyone has a rank: a quiet life is one that never hunted)
+		return (c.awakened == 0 or not (life.flags and life.flags.licensed)) and (life.age or 0) >= 70
+	end },
+	{ id = "leveler", name = "The Leveler", desc = "A life the orb couldn't read: about one in 250.", renown = 100, test = function(_, life)
+		return life.flags ~= nil and life.flags.leveler == true
+	end },
+	{ id = "rank_day_s", name = "The Whole Country Watched", desc = "A life measured S-rank on Rank Day, at twelve.", renown = 60, test = function(_, life)
+		local gw = life.gw
+		return gw ~= nil and gw.rankDay ~= nil and gw.rankDay.rank == 6
+	end },
+	{ id = "limit_broken", name = "Past the Limit", desc = "An S-rank life with a stat past the normal cap.", renown = 30, test = function(_, life)
+		return life.flags ~= nil and life.flags.limit_broken == true
 	end },
 	{ id = "ninety", name = "Ninety Winters", desc = "A life reached ninety.", renown = 20, test = function(_, life)
 		return (life.age or 0) >= 90
@@ -172,8 +183,8 @@ Legacy.RECORDS = {
 	{ id = "heirloom", name = "Handed Down", desc = "Start a life with an heirloom from your house's vault.", renown = 10, test = function(_, life)
 		return life.flags.lg_heirloom == true
 	end },
-	{ id = "civilian_hero", name = "No Licence Needed", desc = "A life that never awakened saved people at five incidents.", renown = 20, test = function(_, _, c)
-		return c.awakened == 0 and c.saved >= 5
+	{ id = "civilian_hero", name = "No Licence Needed", desc = "A life that never took a Hunter's licence saved people at five incidents.", renown = 20, test = function(_, life, c)
+		return (c.awakened == 0 or not (life.flags and life.flags.licensed)) and c.saved >= 5
 	end },
 	{ id = "clean_s", name = "Not a Drop", desc = "Clear an S-rank Gate without a potion.", renown = 40, test = function(_, life)
 		return life.jr ~= nil and (life.jr.c.cl[6] or 0) > 0
