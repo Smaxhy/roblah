@@ -1,0 +1,608 @@
+--[[
+	WEAPON GRIPS (Hunter/WeaponGrips, Hunter/WeaponModels' wrists and carry joints, the wrist aim
+	in client/PlayerAnim, the M1's reach in server/HunterLive, the equip flow), on @lune/roblox:
+		lune run tests/weapon_grip_check            (add -- -v for every pose that fails)
+	  - every weapon family has a grip entry: a hold, a stance PlayerAnim has, an M1 chain of four
+	    blows PlayerAnim can swing, a reach, a carry slot
+	  - every weapon is built with a wrist on each arm that holds it (the grip at the arm's end)
+	  - two-handed families use both arms: in the stance and through the M1 the left arm's end is
+	    on the weapon (within an arm's thickness of its line)
+	  - the weapon's tip points away from the body: in the stance and at each blow's start and end
+	    no part of the weapon's line goes through the torso, the head or the legs, and the tip is
+	    further from the chest than the grip
+	  - every family that isn't worn has a carry slot: put away, the weapon sits on the back or the
+	    hip, off the body (not through it) and not floating (within a hand's width of it), and
+	    drawn again it's back in the hand
+	  - the M1 per family lands at the family's reach (just inside lands, just outside misses), a
+	    spear's or a lance's line is long and narrow, a mace's arc short and wide; ranged families
+	    shoot; healing families heal (and every one of them is a healer's in Hunter/Weapons)
+	  - equipping works inside a Gate: the stash swaps with the hand on a life mid-Gate, a loadout
+	    saves and comes back, the held model changes at once (and stays put away if it was), and
+	    the server blocks a swap only mid-swing
+]]
+local roblox = require("@lune/roblox")
+local process = require("@lune/process")
+local fs = require("@lune/fs")
+local Loader = require("./loader")
+local I = roblox.Instance
+local CFrame, Vector3 = roblox.CFrame, roblox.Vector3
+
+local verbose = table.find(process.args, "-v") ~= nil
+local fails = 0
+local function check(ok: any, what: string, detail: any?)
+	if ok then
+		print("  ok    " .. what)
+	else
+		fails += 1
+		print("  FAIL  " .. what .. (if detail ~= nil then ": " .. tostring(detail) else ""))
+	end
+end
+local function first(list: { string }, n: number?): string
+	local out = {}
+	for i = 1, math.min(#list, n or 6) do
+		table.insert(out, list[i])
+	end
+	return table.concat(out, "; ") .. (if #list > (n or 6) then string.format(" (+%d more)", #list - (n or 6)) else "")
+end
+
+local services = {
+	RunService = { Heartbeat = { Connect = function() end }, RenderStepped = { Connect = function() end } },
+	Workspace = { CurrentCamera = nil },
+	Players = { LocalPlayer = { Character = nil }, GetPlayers = function()
+		return {}
+	end },
+	ReplicatedStorage = { FindFirstChild = function()
+		return nil
+	end },
+}
+process.env.LIFESIM_PACK = "BitLeveling"
+Loader.globals = {
+	Instance = I, NumberRange = roblox.NumberRange, NumberSequence = roblox.NumberSequence, NumberSequenceKeypoint = roblox.NumberSequenceKeypoint, ColorSequence = roblox.ColorSequence, Vector2 = roblox.Vector2, UDim = roblox.UDim, UDim2 = roblox.UDim2, Vector3 = Vector3,
+	CFrame = CFrame, Color3 = roblox.Color3, Enum = roblox.Enum, Font = roblox.Font,
+	game = { GetService = function(_, name)
+		return services[name] or error("no service " .. name)
+	end },
+}
+local shared = Loader.preload(Loader.node("src/shared", "LifeSim", nil))
+local client = Loader.preload(Loader.node("src/client", "Client", nil))
+local R6Rig = Loader.require(shared.Hunter.R6Rig)
+local Weapons = Loader.require(shared.Hunter.Weapons)
+local WeaponModels = Loader.require(shared.Hunter.WeaponModels)
+local WeaponGrips = Loader.require(shared.Hunter.WeaponGrips)
+local PlayerAnim = Loader.require(client.PlayerAnim)
+PlayerAnim.useGrips(WeaponGrips)
+
+-- the first weapon of each family
+local firstOf = {}
+for _, w in Weapons.list do
+	if not firstOf[w.family] and not w.unique then
+		firstOf[w.family] = w
+	end
+end
+for _, w in Weapons.list do
+	firstOf[w.family] = firstOf[w.family] or w
+end
+
+-- ── 1. every family has a grip entry ──
+do
+	local bad = {}
+	local n = 0
+	for fam in Weapons.FAMILIES do
+		n += 1
+		local g = WeaponGrips.FAMILIES[fam]
+		if not g then
+			table.insert(bad, fam .. ": no entry")
+			continue
+		end
+		if not table.find(WeaponGrips.HOLDS, g.hold) then
+			table.insert(bad, fam .. ": hold " .. tostring(g.hold))
+		end
+		if not PlayerAnim.STANCES[g.stance] then
+			table.insert(bad, fam .. ": stance " .. tostring(g.stance) .. " PlayerAnim hasn't")
+		end
+		if PlayerAnim.kindOf(fam) ~= g.stance then
+			table.insert(bad, fam .. ": PlayerAnim stands it as " .. PlayerAnim.kindOf(fam))
+		end
+		local chain = PlayerAnim.chainOf(fam)
+		if not (PlayerAnim.CHAINS[g.m1] and #chain == 4) then
+			table.insert(bad, fam .. ": M1 " .. tostring(g.m1) .. " isn't a chain of four")
+		else
+			for i, c in chain do
+				if not PlayerAnim.SWINGS[c[1]] then
+					table.insert(bad, string.format("%s: blow %d (%s) has no swing", fam, i, c[1]))
+				end
+				local st = PlayerAnim.comboStep("slash", g.stance, i, false, fam)
+				if st.style ~= c[1] then
+					table.insert(bad, string.format("%s: blow %d is swung as %s", fam, i, st.style))
+				end
+			end
+		end
+		if type(g.reach) ~= "number" or g.reach < 5 or g.reach > 16 or type(g.arc) ~= "number" then
+			table.insert(bad, fam .. ": reach " .. tostring(g.reach))
+		end
+		if not table.find(WeaponGrips.CARRIES, g.carry) then
+			table.insert(bad, fam .. ": carry " .. tostring(g.carry))
+		end
+		if g.twoHanded and not (type(g.support) == "number" and g.hold ~= "dual") then
+			table.insert(bad, fam .. ": two-handed with no support")
+		end
+	end
+	for fam in WeaponGrips.FAMILIES do
+		if not Weapons.FAMILIES[fam] then
+			table.insert(bad, fam .. ": a grip for no family")
+		end
+	end
+	check(#bad == 0 and n >= 90, string.format("every weapon family (%d) has a grip entry: a hold, a stance, an M1 chain of four, a reach, a carry slot", n), first(bad))
+end
+
+-- ── posing a rig the way PlayerAnim does (C0 = built C0 x offset), every weld carried ──
+local function tracker(model: any): any
+	local t = { model = model, motors = {}, base = {} }
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") and (table.find(PlayerAnim.JOINTS, m.Name) or table.find(PlayerAnim.WRISTS, m.Name)) then
+			t.motors[m.Name] = m
+			t.base[m.Name] = m.C0
+		end
+	end
+	return t
+end
+local LIMBS = { "HumanoidRootPart", "Torso", "Head", "Right Arm", "Left Arm", "Right Leg", "Left Leg" }
+local ORDER = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip", "Right Wrist", "Left Wrist", "Right Carry", "Left Carry" }
+local function posed(model: any, pose: any)
+	local t = tracker(model)
+	local c0 = PlayerAnim.offsets(t, pose)
+	local limbs = {}
+	for _, n in LIMBS do
+		limbs[n] = model:FindFirstChild(n)
+	end
+	local rides = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("WeldConstraint") or d:IsA("Weld") then
+			local a, b = d.Part0, d.Part1
+			if a and b then
+				local child, host = b, a
+				if limbs[b.Name] == b and limbs[a.Name] ~= a then
+					child, host = a, b
+				end
+				if limbs[child.Name] ~= child then
+					table.insert(rides, { child = child, host = host, rel = host.CFrame:Inverse() * child.CFrame })
+				end
+			end
+		end
+	end
+	for _, name in ORDER do
+		for _, m in model:GetDescendants() do
+			if m:IsA("Motor6D") and m.Name == name and m.Part0 and m.Part1 and m.Enabled ~= false then
+				m.Part1.CFrame = m.Part0.CFrame * m.C0 * (c0[name] or CFrame.new()) * m.C1:Inverse()
+			end
+		end
+	end
+	for _ = 1, 4 do
+		for _, r in rides do
+			r.child.CFrame = r.host.CFrame * r.rel
+		end
+	end
+end
+-- the poses a family fights in: its stance, then each blow of its M1 at its start and its end
+-- (as the game shows them: PlayerAnim.stancePose and blowPose)
+local function fightPoses(fam: string): { any }
+	local out = { { "stance", PlayerAnim.stancePose(fam) } }
+	for step = 1, 4 do
+		for _, phase in { "from", "to" } do
+			local p, c = PlayerAnim.blowPose(fam, step, phase)
+			table.insert(out, { string.format("M1 %d %s %s", step, c.style, phase), p })
+		end
+	end
+	return out
+end
+-- a point inside a limb's box (shrunk a little: touching isn't going through)
+local function inside(part: any, q: any, shrink: number): boolean
+	local l = part.CFrame:PointToObjectSpace(q)
+	local h = part.Size / 2
+	return math.abs(l.X) < h.X - shrink and math.abs(l.Y) < h.Y - shrink and math.abs(l.Z) < h.Z - shrink
+end
+local BODY = { "Torso", "Head", "Right Leg", "Left Leg" }
+-- the weapon's line on one wrist, in the world: from just past the grip to its tip
+local function lineOf(wrist: any): ({ any }, any?, any?)
+	local axis, tip = wrist:GetAttribute("GripAxis"), wrist:GetAttribute("GripTip")
+	if typeof(axis) ~= "Vector3" or type(tip) ~= "number" then
+		return {}, nil, nil
+	end
+	local pts = {}
+	local s = 0.45
+	while s <= tip do
+		table.insert(pts, wrist.CFrame:PointToWorldSpace(axis * s))
+		s += 0.2
+	end
+	return pts, wrist.CFrame.Position, wrist.CFrame:PointToWorldSpace(axis * tip)
+end
+local function wristsOf(model: any): { any }
+	local out = {}
+	for _, side in { "Right", "Left" } do
+		local w = model:FindFirstChild("WeaponWrist" .. side)
+		if w then
+			table.insert(out, w)
+		end
+	end
+	return out
+end
+local function build(id: string): any
+	local rig = R6Rig.build({}, { name = "Grip", weapon = { base = id, stars = 1 } })
+	rig.Parent = I.new("Folder")
+	return rig
+end
+
+-- ── 2-4. wrists, both arms on a two-hander, the tip away from the body ──
+do
+	local noWrist, oneArm, through, inward = {}, {}, {}, {}
+	local twoHanded = 0
+	for _, fam in Weapons.FAMILY_ORDER do
+		local w = firstOf[fam]
+		local g = WeaponGrips.of(fam)
+		local rig = build(w.id)
+		local wrists = wristsOf(rig)
+		local hands = WeaponGrips.hands(fam)
+		if g.hold ~= "fist" and #wrists == 0 then
+			table.insert(noWrist, fam)
+		end
+		for _, wr in wrists do
+			local arm = WeaponModels.armOf(wr) or (WeaponModels.handJoint(wr) and WeaponModels.handJoint(wr).Part0)
+			local j = WeaponModels.handJoint(wr)
+			if not (j and j.C0.Position.Y < -0.9 and arm and string.find(arm.Name, "Arm")) then
+				table.insert(noWrist, fam .. " (" .. wr.Name .. " not at the arm's end)")
+			end
+		end
+		if g.twoHanded then
+			twoHanded += 1
+		end
+		for _, pp in fightPoses(fam) do
+			local label, pose = pp[1], pp[2]
+			posed(rig, pose)
+			-- (both arms: the left arm's end on the right hand's weapon)
+			if g.twoHanded and not string.find(label, "from") then
+				local wr = rig:FindFirstChild("WeaponWristRight")
+				local left = rig:FindFirstChild("Left Arm")
+				if wr and left then
+					local endAt = left.CFrame:PointToWorldSpace(Vector3.new(0, -1, 0))
+					local axis = wr:GetAttribute("GripAxis") :: any
+					local tip = wr:GetAttribute("GripTip") :: any
+					local tail = wr:GetAttribute("GripTail") :: any
+					local o = wr.CFrame.Position
+					local dir = wr.CFrame:VectorToWorldSpace(axis)
+					local along = math.clamp((endAt - o):Dot(dir), -tail - 0.3, tip)
+					local gap = (endAt - (o + dir * along)).Magnitude
+					if gap > 0.75 then
+						table.insert(oneArm, string.format("%s %s (%.2f off)", fam, label, gap))
+					end
+				end
+			end
+			-- (the line: never through the body; the tip further from the chest than the grip)
+			if not g.aim then
+				continue
+			end
+			local torso = rig:FindFirstChild("Torso")
+			for _, wr in wristsOf(rig) do
+				if wr:GetAttribute("GripAims") == false then
+					continue
+				end
+				local pts, grip, tip = lineOf(wr)
+				for _, q in pts do
+					for _, name in BODY do
+						local part = rig:FindFirstChild(name)
+						if part and inside(part, q, 0.08) then
+							table.insert(through, string.format("%s %s %s: %s", fam, label, wr.Name, name))
+							break
+						end
+					end
+					if through[#through] and string.find(through[#through], fam .. " " .. label, 1, true) then
+						break
+					end
+				end
+				if grip and tip and torso then
+					local chest = torso.CFrame.Position
+					if (tip - chest).Magnitude < (grip - chest).Magnitude - 0.05 then
+						table.insert(inward, string.format("%s %s %s (tip %.2f, grip %.2f from the chest)", fam, label, wr.Name, (tip - chest).Magnitude, (grip - chest).Magnitude))
+					end
+				end
+			end
+		end
+		rig.Parent:Destroy()
+	end
+	if verbose then
+		for _, l in { oneArm, through, inward } do
+			for _, s in l do
+				print("        " .. s)
+			end
+		end
+	end
+	check(#noWrist == 0, "every held weapon gets a wrist at the end of each arm that holds it (R6 has no hands)", first(noWrist))
+	check(#oneArm == 0 and twoHanded >= 10, string.format("two-handed families (%d) use both arms: the left hand is on the weapon in the stance and every blow", twoHanded), first(oneArm))
+	check(#through == 0, "no weapon goes through the torso, the head or the legs in its stance or any M1 blow", first(through))
+	check(#inward == 0, "the tip points away from the body (further from the chest than the grip) in the stance and every blow", first(inward))
+end
+
+-- ── 5. put away: on the back or the hip, off the body, not floating; drawn: back in hand ──
+do
+	local noSlot, clip, floating, notBack = {}, {}, {}, {}
+	for _, fam in Weapons.FAMILY_ORDER do
+		local g = WeaponGrips.of(fam)
+		if g.carry == "worn" then
+			continue
+		end
+		local rig = build(firstOf[fam].id)
+		local wrists = wristsOf(rig)
+		local held = {}
+		for _, wr in wrists do
+			held[wr] = wr.CFrame
+			if not (wr:FindFirstChild(wr:GetAttribute("WeaponWrist") .. " Carry")) then
+				table.insert(noSlot, fam .. " " .. wr.Name)
+			end
+		end
+		if not WeaponModels.sheathe(rig, true) then
+			table.insert(noSlot, fam)
+		end
+		posed(rig, PlayerAnim.blank())
+		if rig:GetAttribute("Sheathed") ~= true then
+			table.insert(noSlot, fam .. " (not marked put away)")
+		end
+		for _, wr in wrists do
+			-- (through the body: any corner of any of its pieces inside the torso, the head or a leg)
+			for _, piece in rig:GetChildren() do
+				local wc = piece:IsA("BasePart") and piece:FindFirstChildOfClass("WeldConstraint")
+				if wc and wc.Part0 == wr and piece.Transparency < 1 then
+					local h = piece.Size / 2
+					for _, sx in { -1, 1 } do
+						for _, sy in { -1, 1 } do
+							for _, sz in { -1, 1 } do
+								local q = piece.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz) * 0.9)
+								for _, name in BODY do
+									local part = rig:FindFirstChild(name)
+									if part and inside(part, q, 0.06) then
+										table.insert(clip, string.format("%s %s %s: %s", fam, wr.Name, piece.Name, name))
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			-- (not floating: some part of it within 0.4 of the torso, the head, a leg, or what it lies
+			-- over there: a quiver on the back)
+			local surfaces = { rig:FindFirstChild("Torso"), rig:FindFirstChild("Head"), rig:FindFirstChild("Right Leg"), rig:FindFirstChild("Left Leg") }
+			for _, piece in rig:GetChildren() do
+				local wc = piece:IsA("BasePart") and piece:GetAttribute("WeaponPiece") and piece:FindFirstChildOfClass("WeldConstraint")
+				if wc and wc.Part0 == rig:FindFirstChild("Torso") then
+					table.insert(surfaces, piece)
+				end
+			end
+			local near = math.huge
+			for _, piece in rig:GetChildren() do
+				local wc = piece:IsA("BasePart") and piece:FindFirstChildOfClass("WeldConstraint")
+				if wc and wc.Part0 == wr then
+					local h = piece.Size / 2
+					for _, sx in { -1, 1 } do
+						for _, sy in { -1, 1 } do
+							for _, sz in { -1, 1 } do
+								local q = piece.CFrame:PointToWorldSpace(Vector3.new(h.X * sx, h.Y * sy, h.Z * sz))
+								for _, part in surfaces do
+									local l = part.CFrame:PointToObjectSpace(q)
+									local b = part.Size / 2
+									near = math.min(near, Vector3.new(math.max(0, math.abs(l.X) - b.X), math.max(0, math.abs(l.Y) - b.Y), math.max(0, math.abs(l.Z) - b.Z)).Magnitude)
+								end
+							end
+						end
+					end
+				end
+			end
+			if near > 0.4 then
+				table.insert(floating, string.format("%s %s (%.2f off)", fam, wr.Name, near))
+			end
+		end
+		WeaponModels.sheathe(rig, false)
+		for wr, cf in held do
+			if (wr.CFrame.Position - cf.Position).Magnitude > 0.05 or rig:GetAttribute("Sheathed") ~= false then
+				table.insert(notBack, fam)
+			end
+		end
+		rig.Parent:Destroy()
+	end
+	if verbose then
+		for _, l in { clip, floating } do
+			for _, s in l do
+				print("        " .. s)
+			end
+		end
+	end
+	check(#noSlot == 0, "every weapon that isn't worn has a carry slot (WeaponGrips.CARRY) and puts away onto it", first(noSlot))
+	check(#clip == 0, "put away, no weapon goes through the body", first(clip))
+	check(#floating == 0, "put away, every weapon sits on the body (within 0.4 of it), not floating", first(floating))
+	check(#notBack == 0, "drawn again, every weapon is back in the hand where it was", first(notBack))
+end
+
+-- ── 6. the M1 per family: its reach, its arc, its line; shooting; healing ──
+do
+	local bad = {}
+	local look = Vector3.new(0, 0, -1)
+	for fam in Weapons.FAMILIES do
+		local reach, arc, width = WeaponGrips.hitbox(fam, false)
+		local size = 1
+		-- (just inside its reach, straight ahead: it lands; just outside: it doesn't)
+		if not WeaponGrips.inReach(fam, false, Vector3.new(0, 0, -(reach + 2 * size - 0.4)), look, size) then
+			table.insert(bad, fam .. " misses at its own reach")
+		end
+		if WeaponGrips.inReach(fam, false, Vector3.new(0, 0, -(reach + 2 * size + 0.4)), look, size) then
+			table.insert(bad, fam .. " lands past its reach")
+		end
+		-- (behind, at arm's length: only an all-round blow)
+		if arc > -0.9 and WeaponGrips.inReach(fam, false, Vector3.new(0, 0, 5), look, size) then
+			table.insert(bad, fam .. " lands behind")
+		end
+		-- (a heavy blow reaches further)
+		if (WeaponGrips.hitbox(fam, true)) <= reach then
+			table.insert(bad, fam .. "'s heavy blow doesn't reach further")
+		end
+		local g = WeaponGrips.of(fam)
+		if g.ranged and not (g.range and g.range >= 40) then
+			table.insert(bad, fam .. " shoots with no range")
+		end
+		local _ = width
+	end
+	-- (a spear's line: long, narrow; a mace: short, wide)
+	local spear = { WeaponGrips.hitbox("spear") }
+	local lance = { WeaponGrips.hitbox("lance") }
+	local mace = { WeaponGrips.hitbox("mace") }
+	local sword = { WeaponGrips.hitbox("sword") }
+	if not (spear[1] > sword[1] + 2 and lance[1] > sword[1] + 2 and spear[2] > sword[2] and spear[3]) then
+		table.insert(bad, "a spear or a lance isn't long and narrow")
+	end
+	if not (mace[1] < sword[1] and mace[2] < sword[2]) then
+		table.insert(bad, "a mace isn't short and wide")
+	end
+	if not WeaponGrips.inReach("spear", false, Vector3.new(1.8, 0, -11), look, 1) then
+		table.insert(bad, "a spear's line misses a foe just off it, far ahead")
+	end
+	if WeaponGrips.inReach("spear", false, Vector3.new(6, 0, -4), look, 1) then
+		table.insert(bad, "a spear's thrust lands on a foe out to the side")
+	end
+	if not WeaponGrips.inReach("mace", false, Vector3.new(6, 0, -1), look, 1) then
+		table.insert(bad, "a mace's swing misses a foe beside it")
+	end
+	-- (the mages shoot, the archers shoot)
+	for _, fam in { "staff", "wand", "orb", "tome", "codex", "crystal", "bow", "longbow", "crossbow", "arbalest", "rod", "scepter" } do
+		if not WeaponGrips.of(fam).ranged then
+			table.insert(bad, fam .. " doesn't shoot")
+		end
+	end
+	-- (the server swings with these: its M1 asks WeaponGrips for the reach, the shots and the heal)
+	local src = fs.readFile("src/server/HunterLive/init.luau")
+	for _, needle in { "WeaponGrips.inReach(gripFamily", "grip.ranged", "WeaponGrips.healShare(" } do
+		if not string.find(src, needle, 1, true) then
+			table.insert(bad, "server/HunterLive's M1 doesn't use " .. needle)
+		end
+	end
+	if string.find(src, "if mends and hitAny then", 1, true) then
+		table.insert(bad, "a healing weapon still heals only when the blow lands")
+	end
+	check(#bad == 0, "the M1 of every family lands at its reach and not past it; spears and lances long and narrow, maces short and wide; mages and archers shoot", first(bad))
+end
+do
+	local bad = {}
+	local heals = 0
+	for fam, def in Weapons.FAMILIES do
+		local g = WeaponGrips.of(fam)
+		if def.fx == "heal" and not g.heal then
+			table.insert(bad, fam .. " is a healer's weapon that doesn't heal")
+		end
+		if g.heal then
+			heals += 1
+			local chain = PlayerAnim.chainOf(fam)
+			if #chain ~= 4 then
+				table.insert(bad, fam .. " has no chain")
+			end
+		end
+	end
+	-- (every blow mends a little, more when it lands, most on the chain's last; a Healer's more)
+	local miss, land, fin, healer = WeaponGrips.healShare(false, false), WeaponGrips.healShare(false, true), WeaponGrips.healShare(true, true), WeaponGrips.healShare(false, true, 1.15)
+	if not (miss > 0 and land > miss and fin > land and healer > land) then
+		table.insert(bad, string.format("heal shares %.3f %.3f %.3f %.3f", miss, land, fin, healer))
+	end
+	if not (WeaponGrips.HEAL_RADIUS >= 12) then
+		table.insert(bad, "the heal doesn't reach the party")
+	end
+	-- (the heal chain bonks, mends and bonks: a healing pose in it)
+	local hasHeal = false
+	for _, c in PlayerAnim.CHAINS.heal do
+		hasHeal = hasHeal or c[1] == "heal"
+	end
+	if not hasHeal then
+		table.insert(bad, "the healing chain has no mending blow")
+	end
+	check(#bad == 0 and heals >= 12, string.format("healing weapons (%d families) heal you and the Hunters near you on every M1, plus a light bonk", heals), first(bad))
+end
+
+-- ── 7. equipping inside a Gate ──
+do
+	local bad = {}
+	local Engine = Loader.require(shared.Engine)
+	local pack = Loader.pack(shared)
+	local sim = Engine.new(pack)
+	local life = sim:newLife({ seed = 4242, birthEra = "first_gen" })
+	life.age = 20
+	local a, b = Weapons.gearId("assoc_longsword", 1, false), Weapons.gearId("hunter_spear", 2, false)
+	sim:giveGear(life, a, {}, true)
+	life.stash = life.stash or {}
+	table.insert(life.stash, b)
+	-- (mid-Gate: a card waiting and the walked Gate's own state don't stop it)
+	life.pending = life.pending or { id = "gate_room" }
+	local r, err = sim:equipGear(life, b)
+	if not (r and life.gear.weapon == b and table.find(life.stash, a)) then
+		table.insert(bad, "the spear doesn't go in the hand mid-Gate: " .. tostring(err))
+	end
+	local saved = sim:saveLoadout(life, 1)
+	local r2 = sim:equipGear(life, a)
+	local back = sim:useLoadout(life, 1)
+	if not (saved and r2 and back and life.gear.weapon == b) then
+		table.insert(bad, "a saved loadout doesn't come back")
+	end
+	local view = sim:loadoutsView(life)
+	if not (#view == 3 and view[1].pieces >= 1 and view[1].worn and view[2].pieces == 0) then
+		table.insert(bad, "the loadouts view isn't three sets with the first one worn")
+	end
+	if sim:useLoadout(life, 2) ~= nil then
+		table.insert(bad, "an empty loadout puts something on")
+	end
+	-- (the held model changes at once, and stays put away if it was)
+	local rig = build("assoc_longsword")
+	WeaponModels.sheathe(rig, true)
+	WeaponModels.attach(rig, "hunter_spear", 2, false)
+	WeaponModels.sheathe(rig, true)
+	local wr = rig:FindFirstChild("WeaponWristRight")
+	local carry = wr and wr:FindFirstChild("Right Carry")
+	if not (rig:GetAttribute("WeaponBase") == "hunter_spear" and carry and carry.Enabled and #rig:GetChildren() > 0) then
+		table.insert(bad, "a new weapon doesn't replace the old one on the body")
+	end
+	local count = 0
+	for _, d in rig:GetChildren() do
+		if d:GetAttribute("WeaponWrist") then
+			count += 1
+		end
+	end
+	if count ~= 1 then
+		table.insert(bad, string.format("%d wrists after a swap", count))
+	end
+	rig.Parent:Destroy()
+	-- (the server: a swap is blocked only in the middle of a blow, and the hand updates at once)
+	local server = fs.readFile("src/server/init.luau")
+	local live = fs.readFile("src/server/HunterLive/init.luau")
+	if not (string.find(server, "Finish your swing first.", 1, true) and string.find(server, "gearChanged(player, session, lifeAction", 1, true)) then
+		table.insert(bad, "the server doesn't refresh the hand after a swap, or doesn't block it mid-swing")
+	end
+	if not string.find(live, "midSwing = midSwing", 1, true) then
+		table.insert(bad, "server/HunterLive doesn't say when a blow is mid-swing")
+	end
+	if string.find(live, "string.split(key,\"|\")[1] or (walking[player] and walking[player].sheathed) then return end", 1, true) then
+		table.insert(bad, "a weapon swapped while put away doesn't show")
+	end
+	check(#bad == 0, "equipping works inside a Gate (between blows), a loadout saves and comes back, and the model on the body changes at once", first(bad))
+end
+
+-- ── 8. the bag and the equipment open the one Gear page ──
+do
+	local bad = {}
+	local hl = fs.readFile("src/client/HunterLive.luau")
+	local app = fs.readFile("src/client/App.luau")
+	local _, n = string.gsub(hl, "if HunterLive.openGear then HunterLive.openGear%(%)", "")
+	if n < 2 then
+		table.insert(bad, "the dock's INVENTORY or the B key doesn't open the Gear page")
+	end
+	if not string.find(app, 'row("Inventory & equipment","Inspect stored items and choose what to equip.",function()\n        -- (v-grips) the one Gear page, the same as MORE, then Gear\n        actions.openGear()', 1, true) then
+		table.insert(bad, "Inventory & equipment doesn't open the Gear page")
+	end
+	if not (string.find(app, "function actions.saveLoadout", 1, true) and string.find(app, "function actions.useLoadout", 1, true)) then
+		table.insert(bad, "no loadout buttons")
+	end
+	check(#bad == 0, "INVENTORY, the B key, a Gate's GEAR and Inventory & equipment all open the same Gear page (with loadouts)", first(bad))
+end
+
+print(string.format("\nweapon_grip_check: %d failed", fails))
+process.exit(if fails > 0 then 1 else 0)

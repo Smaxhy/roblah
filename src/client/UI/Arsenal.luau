@@ -265,6 +265,9 @@ function Arsenal.gear(ctx, content, refresh, layer)
 				big = true,
 				carried = true,
 				buttons = buttons,
+				-- (v-grips) how the weapon in your hand fights
+				note = if slot == "weapon" and okCard and WeaponCard and WeaponCard.fightsWith then WeaponCard.fightsWith(item.id) else nil,
+				noteColor = C.accentHi,
 			})
 		else
 			if not empties then
@@ -383,12 +386,42 @@ function Arsenal.gear(ctx, content, refresh, layer)
 			local buttons = { { text = "Equip", style = "primary", onClick = function()
 				ctx.actions.equipGear(item.id, refresh)
 			end } }
+			-- (v-grips) a weapon measured against the one in your hand, and how it fights
+			local note, noteColor = nil, nil
+			if item.slot == "weapon" and okCard and WeaponCard and WeaponCard.compare then
+				local line, better = WeaponCard.compare(item.id, bySlot.weapon and bySlot.weapon.id)
+				local how = WeaponCard.fightsWith(item.id)
+				note = if line and how then line .. "  ·  " .. how else line or how
+				noteColor = if better == true then C.good or C.accentHi elseif better == false then C.bad or C.faint else C.sub
+			end
 			if item.value then
 				table.insert(buttons, { text = "Sell " .. Format.moneyShort(item.value), style = "ghost", width = 110, onClick = function()
 					ctx.actions.sellGear(item.id, refresh)
 				end })
 			end
-			Arsenal.tile(g, it, i, { buttons = buttons })
+			Arsenal.tile(g, it, i, { buttons = buttons, note = note, noteColor = noteColor })
+		end
+	end
+
+	-- (v-grips) LOADOUTS: three saved sets of what you carry, put on in one tap
+	if ctx.actions.useLoadout and life.loadouts then
+		heading(content, "Loadouts", nextOrder())
+		Kit.text({ Text = "Save what you carry now as a set, then switch back to it in one tap. Works in a Gate too, between blows.", FontFace = F.uiMedium, TextSize = 13, TextColor3 = C.sub, LayoutOrder = nextOrder(), ZIndex = 2, Parent = content })
+		for _, lo in life.loadouts do
+			local row = new("Frame", { Name = "Loadout" .. tostring(lo.n), BackgroundColor3 = C.panelLo, BorderSizePixel = 0, Size = UDim2.new(1, 0, 0, 52), LayoutOrder = nextOrder(), ZIndex = 2, Parent = content }, {
+				Kit.corner(6),
+				Kit.stroke(if lo.worn and lo.pieces > 0 then C.accentHi else C.stroke, 1, 0.3),
+			})
+			local label = if lo.pieces == 0 then string.format("SET %d  ·  EMPTY", lo.n) else string.format("SET %d  ·  %s  ·  %d PIECE%s", lo.n, string.upper(lo.weapon or "NO WEAPON"), lo.pieces, if lo.pieces == 1 then "" else "S")
+			Kit.caps({ Text = Format.escape(label), Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -230, 1, 0), TextSize = 12, TextColor3 = if lo.worn and lo.pieces > 0 then C.accentHi else C.text, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 2, Parent = row })
+			local use = Kit.button({ text = if lo.worn and lo.pieces > 0 then "Wearing" else "Use", style = "primary", size = UDim2.new(0, 96, 0, 34), position = UDim2.new(1, -8, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 13, zIndex = 2, enabled = lo.pieces > 0 and not lo.worn, onClick = function()
+				ctx.actions.useLoadout(lo.n, refresh)
+			end })
+			use.Parent = row
+			local save = Kit.button({ text = "Save here", style = "ghost", size = UDim2.new(0, 104, 0, 34), position = UDim2.new(1, -112, 0.5, 0), anchor = Vector2.new(1, 0.5), textSize = 13, zIndex = 2, onClick = function()
+				ctx.actions.saveLoadout(lo.n, refresh)
+			end })
+			save.Parent = row
 		end
 	end
 

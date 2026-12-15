@@ -3229,7 +3229,8 @@ function HunterLive.start(opts: any?)
   end)
 
     dockButton("◆   INVENTORY",-1,C.accentHi,function()
-        require(script.Parent.UI.CityBag).toggle(gui,call)
+        -- (v-grips) the one Gear page (MORE, then Gear), in the city and in a Gate
+        if HunterLive.openGear then HunterLive.openGear() else require(script.Parent.UI.CityBag).toggle(gui,call) end
     end)
     dock:GetPropertyChangedSignal("Visible"):Connect(function()
         local bag=gui:FindFirstChild("CityBag")
@@ -3240,7 +3241,7 @@ function HunterLive.start(opts: any?)
 
     -- (the B key and the dock's INVENTORY open the same bag)
     HunterLive.openBag = function()
-        require(script.Parent.UI.CityBag).toggle(gui,call)
+        if HunterLive.openGear then HunterLive.openGear() else require(script.Parent.UI.CityBag).toggle(gui,call) end
     end
 	-- THE TAXI (server: hwTravel): the city's stops, and home once you have one. A tap takes you
 	-- there; not in a Gate, a duel or a fight.

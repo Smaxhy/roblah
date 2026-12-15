@@ -168,6 +168,9 @@ function HunterLive.install(S)
 	local Forge = require(hunter:WaitForChild("Forge"))
 	local Enchants = Forge.Enchants
 	local WeaponModels = require(hunter:WaitForChild("WeaponModels"))
+	-- (v-grips) how each family is held, carried and swung: the M1's reach and width, which
+	-- families shoot, which heal (Hunter/WeaponGrips)
+	local WeaponGrips = require(hunter:WaitForChild("WeaponGrips"))
 	-- (buffs) A WEAPON'S OWN BUFF (Hunter/WeaponBuffs, Hunter/Weapons.buffOf) and its ARTS
 	-- (Hunter/Abilities_Weapons: moves only the family in hand can use). Grouped: familyOf and
 	-- buffOf below; barOf, barView, castAbility and hwSkillBar (the arts need their family in
@@ -1608,12 +1611,17 @@ function HunterLive.install(S)
 			end
 			local Weapons = HW.weapons()
    pcall(function()
-    if string.split(was,"|")[1]==string.split(key,"|")[1] or (walking[player] and walking[player].sheathed) then return end
+    if string.split(was,"|")[1]==string.split(key,"|")[1] then return end
+    -- (v-grips) a new weapon shows at once, in the city or a Gate: put on where the old one was
+    -- (in the hand, or put away on the back or the hip)
     local base, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
 				if base then
 					WeaponModels.attach(ch, base, stars, shiny)
 					if list and #list > 0 then
 						WeaponModels.enchant(ch, list)
+					end
+					if walking[player] and walking[player].sheathed then
+						WeaponModels.sheathe(ch, true)
 					end
 					-- (with the models in the place, the server dresses its own: the new weapon too)
 					local okML, ML = pcall(require, hunter:WaitForChild("MeshLibrary"))
@@ -3587,16 +3595,28 @@ function HunterLive.install(S)
             if not ch or not id or not canMove(player) then return end
             if action=="weaponToggle" and os.clock()<(w.toggleAt or 0) then return end
             w.toggleAt=os.clock()+.55
+            -- (v-grips) put away, the weapon goes to its carry slot (the back, the hip) instead
+            -- of vanishing; drawn, it comes back to the hand (WeaponModels.sheathe)
+            local base,stars,shiny,list=HW.weapons().parse(id)
+            if not base then return end
             if w.sheathed then
-                local base,stars,shiny,list=HW.weapons().parse(id)
-                if not base then return end
-                WeaponModels.attach(ch,base,stars,shiny)
-                if list and #list>0 then WeaponModels.enchant(ch,list) end
+                if ch:GetAttribute("WeaponBase")~=base then
+                    WeaponModels.attach(ch,base,stars,shiny)
+                    if list and #list>0 then WeaponModels.enchant(ch,list) end
+                    local okML,ML=pcall(require,hunter:WaitForChild("MeshLibrary"))
+                    if okML and ML.ready() then ML.dress(ch) end
+                end
+                WeaponModels.sheathe(ch,false)
                 w.sheathed=false
             else
-                WeaponModels.detach(ch)
+                if ch:GetAttribute("WeaponBase")~=base then
+                    WeaponModels.attach(ch,base,stars,shiny)
+                    if list and #list>0 then WeaponModels.enchant(ch,list) end
+                end
+                WeaponModels.sheathe(ch,true)
                 w.sheathed=true
             end
+            w.calmSince=nil
             ch:SetAttribute("Sheathed",w.sheathed)
             if action=="weaponToggle" then return end
         end
@@ -3806,13 +3826,17 @@ function HunterLive.install(S)
         local ranged,arrow=false,false
 		local element, power = "none", 1
 		local mends = false -- (a healing weapon: a Lantern, a Rod, a Scepter, a Bell...)
+		-- (v-grips) the family's own M1: how far it reaches, how wide, whether it flies
+		local grip, gripFamily = WeaponGrips.BARE, nil
 		local Weapons = HW.weapons()
 		if life and Weapons then
 			local wbase, stars, shiny, list = Weapons.parse(life.gear and life.gear.weapon)
 			if wbase then
                 local item=Weapons.byId[wbase]
-                ranged=not plunge and item and table.find({"wand","staff","orb","tome","codex","bow","longbow","recurve","crossbow","arbalest","crystal","rod","scepter"},item.family)~=nil
-                arrow=item and table.find({"bow","longbow","recurve","crossbow","arbalest"},item.family)~=nil
+                gripFamily=item and item.family
+                grip=WeaponGrips.of(gripFamily)
+                ranged=not plunge and item and (table.find({"wand","staff","orb","tome","codex","bow","longbow","recurve","crossbow","arbalest","crystal","rod","scepter"},item.family)~=nil or grip.ranged~=nil)
+                arrow=item and (table.find({"bow","longbow","recurve","crossbow","arbalest"},item.family)~=nil or grip.ranged=="arrow" or grip.ranged=="throw")
                 if ranged and class=="mage" then
                     base*=math.clamp((1+(life.stats.intelligence or 0)/155)/(1+str/200),.8,1.8)
                 end
@@ -3826,9 +3850,14 @@ function HunterLive.install(S)
 				power = Weapons.power(wbase, stars, shiny)
 				local wd = Weapons.byId[wbase]
 				local fam = wd and Weapons.FAMILIES[wd.family]
-				mends = fam ~= nil and fam.fx == "heal"
+				mends = (fam ~= nil and fam.fx == "heal") or grip.heal == true
 			end
 		end
+		-- (v-grips) a healing weapon's blow is a light bonk: the mending is what it's for
+		if mends and not ranged then
+			mult *= 0.7
+		end
+		local hbReach = WeaponGrips.hitbox(gripFamily, heavy)
 		-- (enchants: Momentum builds along a chain; an Infusion's element rides the last blow)
 		local en = enchantsOf(life)
 		if not heavy and not plunge and en.momentum > 0 then
@@ -3860,7 +3889,7 @@ function HunterLive.install(S)
             if walking[player]~=w or player.Character~=ch or not root.Parent or h.Health<=0 or not canMove(player) then
 				return
 			end
-			local look = faceDir(root, type(data) == "table" and data.aim or nil, if heavy then 12 elseif plunge then 10 else 9, player)
+			local look = faceDir(root, type(data) == "table" and data.aim or nil, if plunge then 10 else hbReach, player)
 			local hitAny = false
 			local struck = {}
 			local last = heavy or plunge or step >= math.min(4, cs.chain)
@@ -3870,6 +3899,9 @@ function HunterLive.install(S)
             local rangedTarget
             if ranged then
                 local distance=if class=="mage" then (if heavy then 146 else 118) else (if heavy then 106 else 86)
+                if grip.range and class~="mage" then
+                    distance=grip.range*(if heavy then 1.2 else 1)
+                end
                 local point=aimPoint(type(data)=="table" and data.aim,root.Position,flat(look),distance)
                 local dir=if (point-root.Position).Magnitude>.05 then flat(point-root.Position) else flat(look)
                 local score=math.huge
@@ -3886,14 +3918,16 @@ function HunterLive.install(S)
                     end
                 end
                 local endpoint=if rangedTarget then monsterPos(rangedTarget) else root.Position+dir*clearDistance(root.Position,dir,distance)
-                fx("rangedShot",{player=player.UserId,at=v3t(root.Position),to=v3t(endpoint),element=element,arrow=arrow,heavy=heavy,finisher=last})
+                fx("rangedShot",{player=player.UserId,at=v3t(root.Position),to=v3t(endpoint),element=element,arrow=arrow,heavy=heavy,finisher=last,shot=grip.ranged,heal=mends or nil})
             end
 			for _, m in hittable() do
 				local mr = m.model.PrimaryPart
 				if mr and m.hum.Health > 0 and not (m.rival and m.player == player) then
 					local off = mr.Position - root.Position
-					local reach = (if heavy then 12 elseif plunge then 10 else 9) + m.def.size * 2
-					if (ranged and m==rangedTarget) or (not ranged and off.Magnitude < reach and (plunge or off.Magnitude < 3 or look:Dot(off.Unit) > (if heavy then 0 else 0.25))) then
+					-- (v-grips) each family's own reach and arc: a spear or a lance long and narrow
+					-- (a line as wide as its width), a mace short and wide, a plunge all round
+					local reaches = if plunge then off.Magnitude < 10 + m.def.size * 2 else WeaponGrips.inReach(gripFamily, heavy, off, look, m.def.size)
+					if (ranged and m==rangedTarget) or (not ranged and reaches) then
 						-- (class roles) an Assassin's blow from behind: harder, and more often telling
 						local back = class == "assassin" and behind(m, root.Position)
 						local crit = math.random() < cs.crit + (if back then ROLE.backstabCrit else 0)
@@ -3928,12 +3962,13 @@ function HunterLive.install(S)
 			if (D and D.gameHit and D.gameHit(player, root.Position, heavy or plunge, os.clock())) or (Ev and Ev.gameHit and Ev.gameHit(player, root.Position, heavy or plunge, os.clock())) then
 				hitAny = true
 			end
-			-- (v-models) a healing weapon's blow mends: each blow that lands heals you and the
-			-- Hunters near you a little, the last of a chain more (a Healer's, a little more still)
-			if mends and hitAny then
-				local share = (if last then 0.04 else 0.015) * (if class == "healer" then ROLE.heal else 1)
+			-- (v-models) a healing weapon's blow mends: (v-grips) every blow heals you and the
+			-- Hunters near you a little (more when it lands), the last of a chain more (a
+			-- Healer's, a little more still)
+			if mends then
+				local share = WeaponGrips.healShare(last, hitAny, if class == "healer" then ROLE.heal else 1)
 				casterNow = player -- (never the duel's other side)
-				local near = playersIn(root.Position, 14)
+				local near = playersIn(root.Position, WeaponGrips.HEAL_RADIUS)
 				casterNow = nil
 				for _, p in near do
 					healPlayer(p, share)
@@ -4623,7 +4658,12 @@ function HunterLive.install(S)
 		return { ok = false, error = "The Gate won't open." }
 	end
 
-	S.HunterLive = { FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
+	-- (v-grips) the gear may change in a Gate between blows, never in the middle of one
+	local function midSwing(player: Player): boolean
+		local w = walking[player]
+		return w ~= nil and os.clock() < (w.recover or 0)
+	end
+	S.HunterLive = { midSwing = midSwing, FELL_HOLD = FELL_HOLD, fell = function(...) return fell(...) end, lastHurt = lastHurt, spawn = spawnIncident, incidents = incidents, sites = Map.sites, enterDungeon = enterDungeon, dungeons = D, arena = Ar, status = { apply = applyStatus, step = stepStatuses, defs = STATUS }, progress = Prog, crystals = { drop = dropCrystal, pickUp = pickUp, folder = crystals }, refreshGear = refreshGear }
 	-- (buffs) the weapon buffs' running states, and the numbers the combos and class roles use
 	S.HunterLive.buffs = { states = procStates, stateOf = procStateOf, WeaponBuffs = WeaponBuffs, familyOf = familyOf, buffOf = buffOf, COMBO = COMBO, ROLE = ROLE, strikePlayer = strikePlayer, guardOf = guardOf }
 

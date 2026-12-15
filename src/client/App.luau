@@ -2219,6 +2219,26 @@ function App.start()
 		end
 	end
 
+	-- (v-grips) loadouts: save what you carry as set n, or put set n back on
+	function actions.saveLoadout(n: number, after)
+		local res = call("saveLoadout", { n = n })
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+	function actions.useLoadout(n: number, after)
+		local res = call("useLoadout", { n = n })
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+
 	function actions.sellGear(id: string, after)
 		local res = call("sellGear", { id = id })
 		if res then
@@ -3262,8 +3282,8 @@ function App.start()
     end
 
     row("Inventory & equipment","Inspect stored items and choose what to equip.",function()
-        local layer=playerGui:FindFirstChild("HunterLiveGui")
-        if layer then require(script.Parent.UI.CityBag).toggle(layer,call) else actions.openLife("Gear") end
+        -- (v-grips) the one Gear page, the same as MORE, then Gear
+        actions.openGear()
     end)
 
     local okLive,live=pcall(require,script.Parent:FindFirstChild("HunterLive"))
