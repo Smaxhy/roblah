@@ -16,6 +16,10 @@
 	  5. missing or broken audio stays quiet: unknown names, a Play that errors, no SoundService
 	  6. the Effects volume setting reaches the world's mix; loops stop and let go of their place
 	  7. tests/cutscene_check and tests/title_check still pass (run as their own processes)
+	  8. the mix's buses (Combat, Foley, Ambience, Boss under the world's group); every weapon
+	     family's own voice; a footstep for every surface and every material; the beds of every
+	     district by time and weather and of every dungeon theme, crossfaded and capped; every
+	     boss voice x event x move, every world boss voiced (client/AmbientSfx, WorldSfx.boss)
 ]]
 
 local roblox = require("@lune/roblox")
@@ -80,7 +84,10 @@ roblox.implementMethod("Sound", "Play", function(self)
 	if playErrors then
 		error("offline: Play")
 	end
-	table.insert(played, { id = self.SoundId, name = self.Name, at = self.Parent and self.Parent.ClassName or "?", t = now })
+	local okG, group = pcall(function()
+		return self.SoundGroup and self.SoundGroup.Name
+	end)
+	table.insert(played, { id = self.SoundId, name = self.Name, at = self.Parent and self.Parent.ClassName or "?", t = now, group = if okG then group else nil })
 end)
 roblox.implementMethod("Sound", "Stop", function() end)
 roblox.implementMethod("ParticleEmitter", "Emit", function() end)
@@ -658,6 +665,231 @@ local panic = WorldSfx.city("panic", spot, { duration = 3 })
 mark = #played
 runFor(4)
 check(type(panic) == "table" and #played - mark >= 1, "a crowd running past for a few seconds repeats, then stops by itself")
+
+-- ── 8. the mix's buses, footsteps, beds, bosses, every weapon's own voice ──
+print("\n8. buses, steps, beds, bosses, weapon voices")
+do
+	local wg = soundService:FindFirstChild("BitLevelingWorld")
+	local names = {}
+	for key, b in WorldSfx.BUSES do
+		local child = wg and wg:FindFirstChild(b.name)
+		if not (child and child:IsA("SoundGroup")) then
+			table.insert(names, key)
+		end
+	end
+	check(#names == 0, "every bus (Combat, Foley, Ambience, Boss) is a SoundGroup under the world's own" .. (if #names > 0 then " (not: " .. table.concat(names, ", ") .. ")" else ""))
+	check(WorldSfx.busOf("step.grass") == "foley" and WorldSfx.busOf("amb.cave") == "amb" and WorldSfx.busOf("boss.roar") == "boss" and WorldSfx.busOf("blade.hit") == "combat",
+		"a sound picks its bus by its name (steps Foley, beds Ambience, roars Boss, blows Combat)")
+	local m0 = #played
+	WorldSfx.step("Grass", roblox.Vector3.new(0, 2, 0), { run = true })
+	local onFoley = #played > m0 and played[#played].group == "Foley"
+	m0 = #played
+	WorldSfx.weapon("katana", "hit", roblox.Vector3.new(0, 2, 0))
+	local onCombat = #played > m0 and played[m0 + 1].group == "Combat"
+	check(onFoley and onCombat, "a footstep plays on the Foley bus, a blow on the Combat bus")
+
+	-- every weapon family has its own voice, and they differ
+	local missing, sigs, nsig = {}, {}, 0
+	for _, f in families do
+		local v = WorldSfx.FAMILY_VOICE[f]
+		if Weapons.FAMILIES[f] and not v then
+			table.insert(missing, f)
+		end
+		if v then
+			local parts = { WorldSfx.weaponCategory(f), tostring(v.p or 1) }
+			for _, key in { "sw", "hit" } do
+				for _, l in v[key] or {} do
+					table.insert(parts, key .. ":" .. l[1] .. "@" .. tostring(l[3] or 1))
+					if not WorldSfx.SOUNDS[l[1]] then
+						table.insert(missing, f .. " (" .. l[1] .. ")")
+					end
+				end
+			end
+			local sig = table.concat(parts, "|")
+			if not sigs[sig] then
+				sigs[sig] = true
+				nsig += 1
+			end
+		end
+	end
+	check(#missing == 0, "every Hunter/Weapons family has a voice of its own, from bank sounds" .. (if #missing > 0 then " (not: " .. table.concat(missing, ", ") .. ")" else ""))
+	check(nsig >= 80, string.format("and the %d families sound %d different ways (category, pitch, their own layers)", #families - 4, nsig))
+	check(WorldSfx.familyPitch("dagger") > WorldSfx.familyPitch("sword") and WorldSfx.familyPitch("greatsword") < WorldSfx.familyPitch("sword"), "a dagger rings higher than a sword, a greatsword lower")
+	local flail = WorldSfx.weaponCue("flail", "swing")
+	local hasChain = false
+	for _, l in flail do
+		hasChain = hasChain or l[1] == "chain.clink"
+	end
+	check(hasChain, "a flail's swing rattles its chain")
+
+	-- footsteps on every surface, and every material
+	local badS = {}
+	for _, s in WorldSfx.SURFACES do
+		if not realLayers((WorldSfx.CUES :: any)["step." .. s]) then
+			table.insert(badS, s)
+		end
+	end
+	for _, m in roblox.Enum.Material:GetEnumItems() do
+		local s = WorldSfx.surfaceOf(m)
+		if not table.find(WorldSfx.SURFACES, s) then
+			table.insert(badS, m.Name)
+		end
+	end
+	check(#badS == 0, string.format("every surface (%d) has its step, and every material walks on one", #WorldSfx.SURFACES) .. (if #badS > 0 then " (not: " .. table.concat(badS, ", ") .. ")" else ""))
+	check(WorldSfx.surfaceOf(roblox.Enum.Material.Grass) == "grass" and WorldSfx.surfaceOf(roblox.Enum.Material.DiamondPlate) == "metal" and WorldSfx.surfaceOf(roblox.Enum.Material.Snow) == "snow" and WorldSfx.surfaceOf(roblox.Enum.Material.WoodPlanks) == "wood",
+		"grass, metal, snow and wood sound like themselves underfoot")
+	-- a walk of steps: never more than the Foley bus holds
+	local peakFoley = 0
+	for k = 1, 60 do
+		WorldSfx.step(if k % 3 == 0 then "Sand" else "Concrete", roblox.Vector3.new(k % 7, 0, 0), { run = k % 2 == 0 })
+		now += 0.04
+		local n = 0
+		for _, s in workspace:GetDescendants() do
+			if s:IsA("Sound") and string.sub(s.Name, 1, 5) == "step." then
+				n += 1
+			end
+		end
+		peakFoley = math.max(peakFoley, n)
+	end
+	check(peakFoley <= WorldSfx.BUSES.foley.max, string.format("sixty quick steps never hold more than the Foley bus's %d (peak %d)", WorldSfx.BUSES.foley.max, peakFoley))
+	runFor(3)
+
+	-- the beds: the city by district, time and weather; a dungeon by its theme
+	local okA, AmbientSfx = pcall(Loader.require, client.AmbientSfx)
+	check(okA, "client/AmbientSfx loads" .. (if okA then "" else ": " .. tostring(AmbientSfx)))
+	if okA then
+		local badB = {}
+		local districts = { "downtown", "guild", "hillside", "market", "harbor", "river", "southbank", "park", "newtown", nil }
+		for i = 1, 10 do
+			local d = districts[i]
+			for _, clock in { 6, 13, 23 } do
+				for _, weather in { "clear", "rain", "fog" } do
+					local list = AmbientSfx.cityBeds(d, clock, clock == 23, weather, weather == "clear")
+					if #list == 0 or #list > AmbientSfx.MAX_BEDS then
+						table.insert(badB, tostring(d) .. "/" .. clock .. "/" .. weather .. " (" .. #list .. ")")
+					end
+					for _, b in list do
+						if not (WorldSfx.SOUNDS[b[1]] and WorldSfx.SOUNDS[b[1]].bed) then
+							table.insert(badB, b[1])
+						end
+					end
+				end
+			end
+		end
+		check(#badB == 0, "every district, at dawn, noon and night, in clear, rain and fog, has one to four beds from the bank" .. (if #badB > 0 then " (not: " .. table.concat(badB, ", ", 1, math.min(#badB, 6)) .. ")" else ""))
+		local function names(list)
+			local out = {}
+			for _, b in list do
+				out[b[1]] = b[2]
+			end
+			return out
+		end
+		local down, park, harborN = names(AmbientSfx.cityBeds("downtown", 13, false, "clear")), names(AmbientSfx.cityBeds("park", 13, false, "clear")), names(AmbientSfx.cityBeds("harbor", 23, true, "clear"))
+		local rainy, dawn = names(AmbientSfx.cityBeds("market", 13, false, "rain")), names(AmbientSfx.cityBeds("park", 6, false, "clear"))
+		check(down["amb.traffic.near"] and park["amb.birds"] and harborN["amb.harbor.night"] and not park["amb.traffic.near"], "Downtown has its traffic, the park its birds, the harbour its night")
+		check(rainy["amb.rain"] and (rainy["amb.crowd.busy"] or 0) < 0.5 and dawn["amb.birds.morning"], "rain falls on the market (its crowds thin), and dawn brings the morning birds")
+		local Types = Loader.require(shared.Games.BitLeveling.DungeonTypes)
+		local badT, sets = {}, {}
+		for _, t in Types.list do
+			if not AmbientSfx.THEME[t.id] then
+				table.insert(badT, t.id)
+			end
+			local beds, sweet = AmbientSfx.dungeonBeds(t.id)
+			sets[AmbientSfx.setOf(t.id)] = true
+			for _, b in beds do
+				if not (WorldSfx.SOUNDS[b[1]] and WorldSfx.SOUNDS[b[1]].bed) then
+					table.insert(badT, t.id .. ":" .. b[1])
+				end
+			end
+			for _, s in sweet do
+				if not (WorldSfx.SOUNDS[s] or (WorldSfx.CUES :: any)[s]) then
+					table.insert(badT, t.id .. ":" .. s)
+				end
+			end
+		end
+		local nsets = 0
+		for _ in sets do
+			nsets += 1
+		end
+		check(#badT == 0, string.format("every dungeon theme (%d) has its own beds and drifting one-shots, from the bank", #Types.list) .. (if #badT > 0 then " (not: " .. table.concat(badT, ", ", 1, math.min(#badT, 6)) .. ")" else ""))
+		check(nsets >= 20, string.format("and they sound like %d different places", nsets))
+		-- crossfading: from one place to the next, beds start, fade and stop; never past the cap
+		local W = WorldSfx
+		AmbientSfx._crossfade(W, AmbientSfx.cityBeds("downtown", 13, false, "clear"), 1)
+		local first = #AmbientSfx.playing()
+		AmbientSfx._crossfade(W, AmbientSfx.dungeonBeds("crypt"), 1)
+		local mid = WorldSfx.bedCount()
+		runFor(AmbientSfx.FADE + 0.5)
+		local crypt = AmbientSfx.playing()
+		AmbientSfx._crossfade(W, {}, 1)
+		runFor(AmbientSfx.FADE + 0.5)
+		check(first >= 2 and table.find(crypt, "amb.eerie") ~= nil and #crypt <= AmbientSfx.MAX_BEDS and mid <= WorldSfx.MAX_BEDS and WorldSfx.bedCount() == 0 and #AmbientSfx.playing() == 0,
+			string.format("walking from Downtown into a crypt crossfades the beds (%d, then %s), and leaving fades them all", first, table.concat(crypt, ", ")))
+		local bedOnAmb = false
+		local h = WorldSfx.bed("amb.cave", { volume = 1 })
+		bedOnAmb = h ~= nil and h.sound.SoundGroup ~= nil and h.sound.SoundGroup.Name == "Ambience" and h.sound.Looped == true
+		if h then
+			h:stop()
+		end
+		check(bedOnAmb and WorldSfx.activeCount() <= WorldSfx.MAX_VOICES, "a bed is a loop on the Ambience bus, outside the voice pool")
+		check(math.abs(AmbientSfx.strideOf(16) - 16 / (16 / 6)) < 0.01 and AmbientSfx.strideOf(30) > AmbientSfx.strideOf(8), "steps come quicker and longer the faster you go")
+	end
+
+	-- the alerts: a layered sound for each level (UI/Alerts names them)
+	local alertsSrc = fs.readFile("src/client/UI/Alerts.luau")
+	local alertBad, nAlert = {}, 0
+	for name in string.gmatch(alertsSrc, "sound = \"(%w+)\"") do
+		nAlert += 1
+		local cue = UiSounds.CUES[name]
+		if not cue or #cue.layers < 2 then
+			table.insert(alertBad, name)
+		end
+	end
+	check(nAlert == 4 and #alertBad == 0, "every alert level (info, good, warning, danger) has its own layered sound" .. (if #alertBad > 0 then " (not: " .. table.concat(alertBad, ", ") .. ")" else ""))
+
+	-- bosses: every voice, every event, every move
+	local badV = {}
+	for voice in WorldSfx.BOSS_VOICE do
+		for _, ev in WorldSfx.BOSS_EVENTS do
+			for _, mv in (if ev == "windup" or ev == "strike" then WorldSfx.BOSS_MOVES else { "" }) do
+				local ok, miss = realLayers(WorldSfx.bossCue(ev, voice, mv))
+				if not ok then
+					table.insert(badV, voice .. "/" .. ev .. "/" .. mv .. (if miss then " (" .. miss .. ")" else ""))
+				end
+			end
+		end
+	end
+	check(#badV == 0, "every boss voice resolves for its roar, growl, hurt, steps, every move's wind-up and strike, its phase, rise, death and sinking" .. (if #badV > 0 then ": " .. table.concat(badV, ", ", 1, math.min(#badV, 6)) else ""))
+	local src = fs.readFile("src/server/HunterLive/WorldBoss.luau")
+	local unvoiced, nwb = {}, 0
+	for id in string.gmatch(src, "{ id = \"(%w+)\", kind = ") do
+		nwb += 1
+		if not WorldSfx.BOSS_OF[id] then
+			table.insert(unvoiced, id)
+		end
+	end
+	for mv in string.gmatch(string.match(src, "WorldBoss.MOVES = (%b{})") or "", "\n\t(%w+) = {") do
+		if not WorldSfx.BOSS_MOVE[mv] then
+			table.insert(unvoiced, "move " .. mv)
+		end
+	end
+	check(nwb >= 10 and #unvoiced == 0, string.format("every world boss (%d) has a voice and an element, and every move of theirs a sound", nwb) .. (if #unvoiced > 0 then " (not: " .. table.concat(unvoiced, ", ") .. ")" else ""))
+	local m1 = #played
+	WorldSfx.boss("phase", roblox.Vector3.new(0, 2, 30), { voice = "stormcrown" })
+	runFor(1)
+	local boss, inBoss = 0, 0
+	for i = m1 + 1, #played do
+		if string.sub(played[i].name, 1, 5) == "boss." then
+			boss += 1
+			if played[i].group == "Boss" then
+				inBoss += 1
+			end
+		end
+	end
+	check(#played - m1 >= 4 and boss >= 1 and inBoss == boss, string.format("a world boss's phase is a layered roar, boom and its element's nova (%d sounds), its own on the Boss bus", #played - m1))
+	check(WorldSfx.bossVoice("ancient_dragon") == "dragon" and WorldSfx.bossVoice("oldmarrow") == "bone" and WorldSfx.bossVoice("lich_king") == "bone", "a dungeon boss gets a voice by its kind (a dragon roars, a lich and a bone drake rattle)")
+	runFor(8)
+end
 
 -- ── 7. the opening and the title still pass ──
 if not table.find(process.args, "quick") then

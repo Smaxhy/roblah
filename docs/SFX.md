@@ -1,6 +1,6 @@
 # Sound effects (BitLeveling)
 
-Everything the player hears that isn't music. There are four client modules:
+Everything the player hears that isn't music. There are five client modules:
 
 | Module | What it does |
 |---|---|
@@ -8,6 +8,7 @@ Everything the player hears that isn't music. There are four client modules:
 | `src/client/UiSounds.luau` | Every button in every GUI clicks on press and ticks softly on hover, including buttons made later. It also plays the app's named UI sounds and the spin ticker. |
 | `src/client/WorldSfx.luau` | The 3D world: weapons, magic, monsters, Gates and the city, each placed where it happens. Also the opening and the title. |
 | `src/client/AbilitySfx.luau` | Every Hunter move, beat by beat (wind-up, release, impact, tail, channel loop), the weapon buffs' procs, the combos between moves, and the skill bar's blips. It plays WorldSfx bank sounds under its own voice limits. See [AbilitySfx](#abilitysfx-every-move-proc-and-combo). |
+| `src/client/AmbientSfx.luau` | The beds where you stand (the city by district, time of day and weather; a dungeon by its theme) and footsteps by surface. See [Buses, beds, footsteps and bosses](#buses-beds-footsteps-and-bosses). |
 
 `init.client.luau` starts the first three before the opening plays, so even the opening's SKIP button clicks. `client/HunterLive` starts AbilitySfx.
 
@@ -485,12 +486,62 @@ if WorldSfx then WorldSfx.gate("close", g.center.Position, { rank = g.rank }) en
 
 (Both `WorldSfx` and the helper are locals defined just above `onFx`. Move the `okWorldSfx` require to the top of the file when making these changes.)
 
+## Buses, beds, footsteps and bosses
+
+The second sound pass added a mix with buses, ambience for every place, footsteps, a voice for every weapon family, boss sounds and the alerts' own sounds.
+
+### The buses
+
+Every WorldSfx sound plays on one bus. A bus is a SoundGroup under `BitLevelingWorld`, so the Effects volume setting still turns everything down.
+
+| Bus | SoundGroup | Level | Holds at most | What plays on it |
+|---|---|---|---|---|
+| combat | `Combat` | 1 | (the voice pool) | blows, spells, monsters, Gates, the city's one-shots, AbilitySfx |
+| foley | `Foley` | 0.8 | 10 | footsteps (`step.*`) |
+| amb | `Ambience` | 0.55, softer highs | 6 one-shots, plus the beds | beds (`amb.*`) and the one-shots that drift in |
+| boss | `Boss` | 1.1, its own compressor | 10 | roars, quakes, debris, a giant's steps (`boss.*`, `step.giant`) |
+
+A sound picks its bus by its `bus` field, else by its name (`step.` Foley, `amb.` Ambience, `boss.` Boss), else Combat. A caller can pass `opts.bus`. When a bus is full, its oldest one-shot makes way. The same sound again within `WorldSfx.REPEAT` (0.3 s) plays a little softer and off its last pitch, so a flurry never machine-guns one recording.
+
+### Every weapon family's own voice
+
+`WorldSfx.FAMILY_VOICE` has an entry for every one of the 90 `Hunter/Weapons` families: a pitch (`p`), sometimes a category of its own (`cat`), and one or two more layers for the swing (`sw`) and the hit (`hit`). These go on top of the family's category cue. So a dagger rings higher than a sword, a greatsword lower, a flail rattles its chain, a warhammer clangs, a staff's hit is wood, a bell rings and a tower shield booms. A crit takes the hit's layers too. `sfx_check` checks that the 90 families make 90 different combinations.
+
+### Footsteps (client/AmbientSfx, WorldSfx.step)
+
+`WorldSfx.step(material or surface, at, { run, weight, volume })` plays one step. `WorldSfx.surfaceOf(material)` maps every `Enum.Material` onto one of 12 surfaces: hard, metal, dirt, grass, sand, snow, ice, water, wood, soft, lava, giant. A `weight` of 3 or more is a giant's thud. AmbientSfx walks your character and the 4 nearest other characters within 60 studs. Steps are paced by speed (about 2.7 a second at a walk, up to 4 running) and stop in the air. It turns Roblox's single plastic footstep loop (`Running` in the root) down to 0 on those characters.
+
+### Beds (client/AmbientSfx, WorldSfx.bed)
+
+`WorldSfx.bed(name, { volume, fadeIn })` starts an ambience loop heard everywhere, on the Ambience bus, outside the voice pool. It starts at a random point in its recording and returns a handle (`:setVolume(v, fade)`, `:stop(fade)`, `:isActive()`). WorldSfx holds at most `MAX_BEDS` (6). AmbientSfx keeps to 4 and crossfades over 3 s as you move.
+
+- **The city**, by district and time: Downtown is traffic and busy crowds, the market its stalls, the harbour its water and night, the park birds and crickets, and so on (`AmbientSfx.DISTRICT`). Dawn (5:00 to 8:30) adds the morning birds. Rain adds rain and thins the crowds. For 90 s after the rain stops there is a wet hush. Fog brings a cold wind.
+- **A dungeon**, by its theme: every `DungeonTypes` id maps onto one of 25 sets (`AmbientSfx.THEME`, `AmbientSfx.SETS`). For example: a cave's hollow rumble and drips, a crypt's eerie presence and choir, a jungle, a swamp, the deep, a forge, ice in a cold wind, thunder on a peak, a machine's hum, an arena crowd, the space between stars. Every 7 to 15 s a quiet one-shot from the set drifts in somewhere around you (a rock cracking, a far wing, a gear, a whisper), never the same one twice running.
+- **Elsewhere** (the title, the menus, a life's screens), the beds fade out. `AmbientSfx.duck(level, seconds)` turns them down for a while.
+
+AmbientSfx is started by `client/HunterLive` next to CityHud.
+
+### Bosses (WorldSfx.boss)
+
+`WorldSfx.boss(event, at, { voice, move, element, rank })`:
+
+- **voices** (`BOSS_VOICE`): beast, giant, golem, dragon, wyvern, serpent, bone. Each has a roar, a growl and a step.
+- **events** (`BOSS_EVENTS`): roar, growl, hurt, step, windup, strike, phase, rise, death, sink.
+- **moves** (`BOSS_MOVE`): a wind-up and a strike for each of stomp, sweep, quake, rockfall, shockwave, cataclysm, adds, breath, bite, dive, coil and slam.
+
+A voice can be named directly, or found from a world boss's id (`BOSS_OF`: Stormcrown is a wyvern in lightning, Old Marrow is bone in void) or a monster kind (by its family). Its element adds that magic's charge to a wind-up, its explosion to a strike and its nova to a phase. A world boss is heard 600 studs away. A dungeon boss's phase change now plays its phase sound (`client/HunterLive`, `COMBAT_FX.bossPhase`).
+
+### Ultimates and alerts
+
+- **Ultimates:** an ultimate's impact also plays its element's own landing (`AbilitySfx.ULT_ELEMENT`). Fire erupts, lightning cracks the sky, earth quakes, holy sings.
+- **Alerts:** each UI alert level has its own layered cue (`UiSounds`: `alertInfo`, `alertGood`, `alertWarn`, `alertDanger`), with pitch ranges so no two are identical. `UI/Alerts` plays them.
+
 ## Tests
 
 ```
 lune run tests/sfx_check             # UI buttons, every WorldSfx category, plays, ids, failures, the mix, loops,
                                      # then tests/cutscene_check and tests/title_check as their own runs
-lune run tests/sfx_check -- quick    # without those two
+lune run tests/sfx_check -- quick    # without those two (section 8: buses, family voices, steps, beds, bosses, alerts)
 lune run tests/ability_sfx_check     # AbilitySfx: every move's beats, procs, combos, the bank, tiers, the voice limits, the mix
 python3 tools/sfx/verify_ids.py      # every id against the Creator Store (network)
 python3 tools/sfx/verify_ids.py --table
@@ -509,16 +560,16 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `blade.swish` | 9119749145 | Sword Swish 102 (SFX) | ProSoundEffects | 1 |
 | `blade.swish` | 9119749263 | Sword Swish 5 (SFX) | ProSoundEffects | 1 |
 | `blade.swish` | 9119749931 | Sword Swishes 2 (SFX) | ProSoundEffects | 1 |
-| `blade.swish` | 9119750447 | Sword Swishes 9 (SFX) | ProSoundEffects | 0 |
-| `blade.swish` | 9126013644 | Swish Med High End Sharp Swords Fast Punches (SFX) | ProSoundEffects | 0 |
+| `blade.swish` | 9119750447 | Sword Swishes 9 (SFX) | ProSoundEffects | 1 |
+| `blade.swish` | 9126013644 | Swish Med High End Sharp Swords Fast Punches (SFX) | ProSoundEffects | 1 |
 | `blade.swish` | 12222216 | swordslash.wav | Roblox | 1 |
 | `heavy.whoosh` | 9120742729 | Whoosh Thick Quick Multiple Variations 1 (SFX) | ProSoundEffects | 1 |
 | `heavy.whoosh` | 9120742716 | Whoosh Thick Quick Multiple Variations 2 (SFX) | ProSoundEffects | 1 |
-| `heavy.whoosh` | 9120742710 | Whoosh Thick Quick Multiple Variations 3 (SFX) | ProSoundEffects | 0 |
+| `heavy.whoosh` | 9120742710 | Whoosh Thick Quick Multiple Variations 3 (SFX) | ProSoundEffects | 1 |
 | `heavy.whoosh` | 9126229927 | Whoosh By Fast Airy Swooshing Whipping Thuds (SFX) | ProSoundEffects | 1 |
 | `thrust.swish` | 12222208 | swordlunge.wav | Roblox | 1 |
 | `thrust.swish` | 9119699577 | Swish High End Thin Sharp Thick 1 (SFX) | ProSoundEffects | 1 |
-| `thrust.swish` | 9119691969 | Swish Brass Rod Airy Sharp Sword 8 (SFX) | ProSoundEffects | 1 |
+| `thrust.swish` | 9119691969 | Swish Brass Rod Airy Sharp Sword 8 (SFX) | ProSoundEffects | 2 |
 | `blunt.whoosh` | 9120728815 | Whoosh Heavy Punches 1 (SFX) | ProSoundEffects | 1 |
 | `blunt.whoosh` | 9120728883 | Whoosh Heavy Punches 2 (SFX) | ProSoundEffects | 1 |
 | `blunt.whoosh` | 9113305619 | Baseball Bat Swing 5 (SFX) | ProSoundEffects | 1 |
@@ -527,16 +578,16 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `fist.whoosh` | 9120729339 | Whoosh Heavy Punches 7 (SFX) | ProSoundEffects | 1 |
 | `fist.whoosh` | 9120729412 | Whoosh Heavy Punches 8 (SFX) | ProSoundEffects | 1 |
 | `bow.draw` | 9125407239 | Bow Stretches Wood Creaking Ripping Tearing  (SFX) | ProSoundEffects | 1 |
-| `bow.release` | 9113167619 | Arrow Pass Bys 12 (SFX) | ProSoundEffects | 1 |
-| `bow.release` | 9113166993 | Arrow Pass Bys 1 (SFX) | ProSoundEffects | 1 |
-| `bow.release` | 9113167197 | Arrow Pass Bys 6 (SFX) | ProSoundEffects | 1 |
+| `bow.release` | 9113167619 | Arrow Pass Bys 12 (SFX) | ProSoundEffects | 3 |
+| `bow.release` | 9113166993 | Arrow Pass Bys 1 (SFX) | ProSoundEffects | 2 |
+| `bow.release` | 9113167197 | Arrow Pass Bys 6 (SFX) | ProSoundEffects | 2 |
 | `crossbow.fire` | 9114001369 | Crossbow Fire 12 (SFX) | ProSoundEffects | 1 |
-| `crossbow.fire` | 9114002577 | Crossbow Fire 3 (SFX) | ProSoundEffects | 1 |
+| `crossbow.fire` | 9114002577 | Crossbow Fire 3 (SFX) | ProSoundEffects | 2 |
 | `crossbow.fire` | 9114001362 | Crossbow Fire 14 (SFX) | ProSoundEffects | 1 |
 | `thrown.whoosh` | 12222200 | swoosh.wav | Roblox | 0 |
 | `thrown.whoosh` | 9116904947 | Metal Tube Swishes Single And Multiple 16 (SFX) | ProSoundEffects | 0 |
 | `thrown.whoosh` | 9113166206 | Arrow Out Whooshing Pass By 1 (SFX) | ProSoundEffects | 3 |
-| `whip.crack` | 9113612888 | Buggy Whip Quick Swish Crack 11 (SFX) | ProSoundEffects | 0 |
+| `whip.crack` | 9113612888 | Buggy Whip Quick Swish Crack 11 (SFX) | ProSoundEffects | 1 |
 | `whip.crack` | 9113611449 | Buggy Whip Light Crack Swish Many Versions 6 (SFX) | ProSoundEffects | 1 |
 | `whip.crack` | 9120669139 | Whip Swish 2 (SFX) | ProSoundEffects | 2 |
 | `chain.rattle` | 9113760085 | Chain Movement 1 (SFX) | ProSoundEffects | 1 |
@@ -544,7 +595,7 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `spell.whoosh` | 9116402961 | Magic Movement Airy Whips Swooshes 67 (SFX) | ProSoundEffects | 1 |
 | `spell.whoosh` | 9125647922 | Magic Zoom Up Sharp Tubular Whoosh Fast Hiss (SFX) | ProSoundEffects | 1 |
 | `spell.whoosh` | 9125648149 | Magic Zoom Up Sharp Tubular Whoosh Fast Hiss (SFX) | ProSoundEffects | 1 |
-| `bell.chime` | 9116394545 | Magic Glows Soft Clusters Of Chiming Hits 1 (SFX) | ProSoundEffects | 1 |
+| `bell.chime` | 9116394545 | Magic Glows Soft Clusters Of Chiming Hits 1 (SFX) | ProSoundEffects | 2 |
 | `bell.chime` | 9116394876 | Magic Glows Soft Clusters Of Chiming Hits 2 (SFX) | ProSoundEffects | 2 |
 | `armor.rattle` | 9113156159 | Armor Metal 1 (SFX) | ProSoundEffects | 1 |
 | `blade.draw` | 9119742466 | Sword Draw Clang Unsheathing Two Sabers 1 (SFX) | ProSoundEffects | 1 |
@@ -555,32 +606,32 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `blade.hit` | 9119746751 | Sword Hit 4 (SFX) | ProSoundEffects | 1 |
 | `blade.hit` | 9119747120 | Sword Impact 102 (SFX) | ProSoundEffects | 1 |
 | `blade.hit` | 9116196826 | Knife Shing 101 (SFX) | ProSoundEffects | 0 |
-| `heavy.hit` | 9119747138 | Sword Impact 202 (SFX) | ProSoundEffects | 1 |
+| `heavy.hit` | 9119747138 | Sword Impact 202 (SFX) | ProSoundEffects | 2 |
 | `heavy.hit` | 9113225986 | Axe Impact Giant Thuddy Hits On Wood Floor 5 (SFX) | ProSoundEffects | 1 |
-| `heavy.hit` | 9116673678 | Metal Impact Heavy Clunking Hits Scraping 1 (SFX) | ProSoundEffects | 1 |
+| `heavy.hit` | 9116673678 | Metal Impact Heavy Clunking Hits Scraping 1 (SFX) | ProSoundEffects | 2 |
 | `thrust.hit` | 9119707097 | Swish Suck Reversed Metallic Swoosh Impact 1 (SFX) | ProSoundEffects | 1 |
 | `thrust.hit` | 9119707271 | Swish Suck Reversed Metallic Swoosh Impact 2 (SFX) | ProSoundEffects | 1 |
 | `thrust.hit` | 9113449585 | Blade Hits Metal Rod On Knife Impacts 10 (SFX) | ProSoundEffects | 1 |
-| `blunt.hit` | 9125672726 | Metal Impact Sledge Hammer Hits On 5 Ft I- B (SFX) | ProSoundEffects | 1 |
-| `blunt.hit` | 9116675967 | Metal Impact Railroad Hammer 1 (SFX) | ProSoundEffects | 1 |
-| `blunt.hit` | 9117969687 | Punch Kit Beefy Hit 2 (SFX) | ProSoundEffects | 1 |
+| `blunt.hit` | 9125672726 | Metal Impact Sledge Hammer Hits On 5 Ft I- B (SFX) | ProSoundEffects | 2 |
+| `blunt.hit` | 9116675967 | Metal Impact Railroad Hammer 1 (SFX) | ProSoundEffects | 2 |
+| `blunt.hit` | 9117969687 | Punch Kit Beefy Hit 2 (SFX) | ProSoundEffects | 2 |
 | `blunt.hit` | 12221984 | collide.wav | Roblox | 1 |
-| `arrow.hit` | 9113162981 | Arrow In And Hit 6 (SFX) | ProSoundEffects | 1 |
-| `arrow.hit` | 9113161406 | Arrow In And Hit 13 (SFX) | ProSoundEffects | 1 |
-| `arrow.hit` | 9113161857 | Arrow In And Hit 19 (SFX) | ProSoundEffects | 1 |
-| `bolt.hit` | 9113998001 | Crossbow Bolts Impact 3 (SFX) | ProSoundEffects | 1 |
+| `arrow.hit` | 9113162981 | Arrow In And Hit 6 (SFX) | ProSoundEffects | 2 |
+| `arrow.hit` | 9113161406 | Arrow In And Hit 13 (SFX) | ProSoundEffects | 3 |
+| `arrow.hit` | 9113161857 | Arrow In And Hit 19 (SFX) | ProSoundEffects | 3 |
+| `bolt.hit` | 9113998001 | Crossbow Bolts Impact 3 (SFX) | ProSoundEffects | 2 |
 | `bolt.hit` | 9113999645 | Crossbow Bolts Impact 38 (SFX) | ProSoundEffects | 1 |
-| `bolt.hit` | 9113999366 | Crossbow Bolts Impact 30 (SFX) | ProSoundEffects | 0 |
-| `knife.hit` | 9116197039 | Knife Shing 4 (SFX) | ProSoundEffects | 0 |
-| `knife.hit` | 9116197041 | Knife Shing 3 (SFX) | ProSoundEffects | 0 |
+| `bolt.hit` | 9113999366 | Crossbow Bolts Impact 30 (SFX) | ProSoundEffects | 1 |
+| `knife.hit` | 9116197039 | Knife Shing 4 (SFX) | ProSoundEffects | 1 |
+| `knife.hit` | 9116197041 | Knife Shing 3 (SFX) | ProSoundEffects | 1 |
 | `whip.hit` | 9120200619 | Towel Cracks Low Intensity Whipping Hits 2 (SFX) | ProSoundEffects | 1 |
 | `whip.hit` | 9113764229 | Chains And Metal Impacts 2 (SFX) | ProSoundEffects | 2 |
 | `whip.hit` | 9113764330 | Chains And Metal Impacts 4 (SFX) | ProSoundEffects | 2 |
-| `spell.hit` | 9116405618 | Magic Poofs Short Breathy Bursts Punchy 2 (SFX) | ProSoundEffects | 1 |
+| `spell.hit` | 9116405618 | Magic Poofs Short Breathy Bursts Punchy 2 (SFX) | ProSoundEffects | 2 |
 | `spell.hit` | 9116385087 | Magic Burst 5 (SFX) | ProSoundEffects | 2 |
 | `bell.hit` | 9126073001 | Synth Sparkle Tone High Pitch Bell Tone Ding (SFX) | ProSoundEffects | 1 |
-| `fist.hit` | 9117969717 | Punch Kit Beefy Hit 3 (SFX) | ProSoundEffects | 1 |
-| `fist.hit` | 9117969878 | Punch Kit Beefy Hit 4 (SFX) | ProSoundEffects | 1 |
+| `fist.hit` | 9117969717 | Punch Kit Beefy Hit 3 (SFX) | ProSoundEffects | 2 |
+| `fist.hit` | 9117969878 | Punch Kit Beefy Hit 4 (SFX) | ProSoundEffects | 2 |
 | `fist.hit` | 9117969420 | Punching Bag Hits 22 (SFX) | ProSoundEffects | 1 |
 | `shield.hit` | 9119074309 | Shield Impacts 2 (SFX) | ProSoundEffects | 2 |
 | `shield.hit` | 9119072660 | Shield Clang As Hit Metal Sword Hubcap 1 (SFX) | ProSoundEffects | 1 |
@@ -590,9 +641,9 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `fire.whoosh` | 9114442751 | Fire Whoosh 2 (SFX) | ProSoundEffects | 1 |
 | `fire.ball` | 9114428740 | Fireball Pass By 1 (SFX) | ProSoundEffects | 4 |
 | `fire.ball` | 9114428748 | Fireball Burning Whoosh By 2 (SFX) | ProSoundEffects | 5 |
-| `fire.burst` | 9117983605 | Pyro Fire Ball Burst 9 (SFX) | ProSoundEffects | 1 |
+| `fire.burst` | 9117983605 | Pyro Fire Ball Burst 9 (SFX) | ProSoundEffects | 2 |
 | `fire.burst` | 9117987278 | Pyro Fire Ball Burst 12 (SFX) | ProSoundEffects | 1 |
-| `fire.explode` | 9117982781 | Pyro Explosion 3 (SFX) | ProSoundEffects | 1 |
+| `fire.explode` | 9117982781 | Pyro Explosion 3 (SFX) | ProSoundEffects | 2 |
 | `fire.explode` | 9117982785 | Pyro Explosion 4 (SFX) | ProSoundEffects | 1 |
 | `fire.explode` | 3149249837 | Cannon_Explode | Roblox | 4 |
 | `fire.explode` | 9114554567 | Gas Fire Explosion 3 (SFX) | ProSoundEffects | 4 |
@@ -626,12 +677,12 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `wind.big` | 9120769331 | Wind Whoosh Sonic Boom Low End Impact 1 (SFX) | ProSoundEffects | 6 |
 | `earth.rumble` | 9114032606 | Debris Movement 5 (SFX) | ProSoundEffects | 3 |
 | `earth.scrape` | 9118617342 | Rock Impact Large Hit Scrape 1 (SFX) | ProSoundEffects | 1 |
-| `earth.crack` | 9125869504 | Rock Cracks Rock Hitting Rock Impact Debris  (SFX) | ProSoundEffects | 1 |
+| `earth.crack` | 9125869504 | Rock Cracks Rock Hitting Rock Impact Debris  (SFX) | ProSoundEffects | 2 |
 | `earth.crack` | 9118587493 | Rock Drop On Concrete Drops Breaks 1 (SFX) | ProSoundEffects | 1 |
-| `earth.crack` | 9118587494 | Rock Drop On Concrete Drops Breaks 2 (SFX) | ProSoundEffects | 1 |
+| `earth.crack` | 9118587494 | Rock Drop On Concrete Drops Breaks 2 (SFX) | ProSoundEffects | 2 |
 | `earth.burst` | 9114221862 | Earthquake Debris Rock Bursts Scattering 1 (SFX) | ProSoundEffects | 5 |
-| `earth.burst` | 9114086455 | Dirt Explosion 3 (SFX) | ProSoundEffects | 3 |
-| `earth.quake` | 9114224432 | Earthquake Explosion 3 (SFX) | ProSoundEffects | 6 |
+| `earth.burst` | 9114086455 | Dirt Explosion 3 (SFX) | ProSoundEffects | 5 |
+| `earth.quake` | 9114224432 | Earthquake Explosion 3 (SFX) | ProSoundEffects | 7 |
 | `water.bubble` | 9113604979 | Bubble Whooshes Liquid Pass By 1 (SFX) | ProSoundEffects | 1 |
 | `water.burst` | 9120502958 | Water Burst Boom Blast Hissing Spray 1 (SFX) | ProSoundEffects | 3 |
 | `water.splash` | 9117822998 | Pool Jumps Splashes Water Impact Swimming 3 (SFX) | ProSoundEffects | 2 |
@@ -640,19 +691,19 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `water.boom` | 9120503525 | Water Burst Boom Blast Some Whirring Hum 1 (SFX) | ProSoundEffects | 4 |
 | `water.flow` | 9120674127 | Whirlpool Flowing 1 (SFX) | ProSoundEffects | 4 |
 | `holy.rise` | 9125626856 | Light Cone Suck Synth And Reverse Cymbal Bui (SFX) | ProSoundEffects | 3 |
-| `holy.chime` | 9116394756 | Magic Glows Soft Clusters Of Chiming Hits 3 (SFX) | ProSoundEffects | 3 |
+| `holy.chime` | 9116394756 | Magic Glows Soft Clusters Of Chiming Hits 3 (SFX) | ProSoundEffects | 4 |
 | `holy.chime` | 9119447936 | Sparkle Bell Tree Wind Chimes 1 (SFX) | ProSoundEffects | 5 |
-| `holy.ding` | 9126073011 | Synth Sparkle Tone High Pitch Bell Tone Ding (SFX) | ProSoundEffects | 3 |
+| `holy.ding` | 9126073011 | Synth Sparkle Tone High Pitch Bell Tone Ding (SFX) | ProSoundEffects | 2 |
 | `holy.ding` | 9126072027 | Synth Sparkle Tone High Pitch Bell Tone Burs (SFX) | ProSoundEffects | 1 |
 | `holy.swell` | 9125544480 | Energy Blast Big Deep Horn Swell Reverberant (SFX) | ProSoundEffects | 7 |
 | `holy.choir` | 9113123536 | Angel Wails 5 (SFX) | ProSoundEffects | 6 |
-| `void.suck` | 9118159096 | Reverse Suck 2 (SFX) | ProSoundEffects | 1 |
+| `void.suck` | 9118159096 | Reverse Suck 2 (SFX) | ProSoundEffects | 2 |
 | `void.suck` | 9118808396 | Sci Fi Reverse Suck Close 3 (SFX) | ProSoundEffects | 1 |
-| `void.reverse` | 9118158081 | Reversed Whoosh Backwards Hissing Burst 1 (SFX) | ProSoundEffects | 1 |
-| `void.reverse` | 9118158113 | Reversed Whoosh Backwards Hissing Burst 2 (SFX) | ProSoundEffects | 1 |
-| `void.boom` | 9120057087 | Time Warp Searing Build Up Boomy Explosion 5 (SFX) | ProSoundEffects | 2 |
-| `void.boom` | 9120057111 | Time Warp Searing Build Up Boomy Explosion 4 (SFX) | ProSoundEffects | 2 |
-| `void.blast` | 9126050066 | Synth Blast Space Explosion Reverberant Tail (SFX) | ProSoundEffects | 5 |
+| `void.reverse` | 9118158081 | Reversed Whoosh Backwards Hissing Burst 1 (SFX) | ProSoundEffects | 2 |
+| `void.reverse` | 9118158113 | Reversed Whoosh Backwards Hissing Burst 2 (SFX) | ProSoundEffects | 2 |
+| `void.boom` | 9120057087 | Time Warp Searing Build Up Boomy Explosion 5 (SFX) | ProSoundEffects | 3 |
+| `void.boom` | 9120057111 | Time Warp Searing Build Up Boomy Explosion 4 (SFX) | ProSoundEffects | 3 |
+| `void.blast` | 9126050066 | Synth Blast Space Explosion Reverberant Tail (SFX) | ProSoundEffects | 7 |
 | `void.blast` | 9126102254 | Time Warp Big Explosion Blast Boom Tonal Tai (SFX) | ProSoundEffects | 6 |
 | `void.whisper` | 9114228524 | Eerie Whispering Eerie Reverberant Demon 2 (SFX) | ProSoundEffects | 2 |
 | `venom.bubble` | 9112872239 | Small Bubbles Water Surface Float Up Pop 5 (SFX) | ProSoundEffects | 1 |
@@ -666,7 +717,7 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `arcane.burst` | 9116384473 | Magic Burst 2 (SFX) | ProSoundEffects | 3 |
 | `arcane.burst` | 9116385087 | Magic Burst 5 (SFX) | ProSoundEffects | 2 |
 | `arcane.shimmer` | 9125646918 | Magic Whooshes Pass Bys Metallic Shimmering  (SFX) | ProSoundEffects | 2 |
-| `arcane.morph` | 9116421550 | Magic Transformation 6 (SFX) | ProSoundEffects | 1 |
+| `arcane.morph` | 9116421550 | Magic Transformation 6 (SFX) | ProSoundEffects | 2 |
 | `arcane.beam` | 9114340693 | Energy Pass By Sci Fi Tonal Whooshes 1 (SFX) | ProSoundEffects | 3 |
 | `arcane.blast` | 9114314399 | Energy Blasts 4 (SFX) | ProSoundEffects | 4 |
 | `heal.sparkle` | 9125635426 | Magical Exit Sparkling Pass Bys Clinking Chi (SFX) | ProSoundEffects | 4 |
@@ -677,18 +728,18 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `move.whoosh` | 9126229488 | Whoosh By Fast Airy Swooshing Whipping Thuds (SFX) | ProSoundEffects | 1 |
 | `move.whoosh` | 9116402961 | Magic Movement Airy Whips Swooshes 67 (SFX) | ProSoundEffects | 1 |
 | `air.pound` | 9125577419 | Giant Air Blast Low Bursts Pound Many Versio (SFX) | ProSoundEffects | 2 |
-| `magic.poof` | 9116406610 | Magic Poofs Thumpy Wheezy Exhale 1 (SFX) | ProSoundEffects | 1 |
-| `magic.poof` | 9116405713 | Magic Poofs Short Breathy Bursts Punchy 2 (SFX) | ProSoundEffects | 1 |
+| `magic.poof` | 9116406610 | Magic Poofs Thumpy Wheezy Exhale 1 (SFX) | ProSoundEffects | 2 |
+| `magic.poof` | 9116405713 | Magic Poofs Short Breathy Bursts Punchy 2 (SFX) | ProSoundEffects | 2 |
 | `goblin.growl` | 9114624345 | Goblin Growl 1 (SFX) | ProSoundEffects | 2 |
 | `goblin.growl` | 9114624343 | Goblin Growl 2 (SFX) | ProSoundEffects | 3 |
-| `goblin.stutter` | 9114625192 | Goblin Stutter 2 (SFX) | ProSoundEffects | 1 |
+| `goblin.stutter` | 9114625192 | Goblin Stutter 2 (SFX) | ProSoundEffects | 2 |
 | `goblin.stutter` | 9114624510 | Goblin Growl 4 (SFX) | ProSoundEffects | 2 |
 | `goblin.hurt` | 9114625189 | Goblin Stutter 3 (SFX) | ProSoundEffects | 2 |
 | `goblin.croak` | 9114624129 | Goblin Croak 5 (SFX) | ProSoundEffects | 4 |
 | `orc.growl` | 9114628321 | Goliath Vocal Deep Growling Voice 17 (SFX) | ProSoundEffects | 2 |
-| `orc.growl` | 9114628620 | Goliath Vocal Deep Growling Voice 21 (SFX) | ProSoundEffects | 2 |
+| `orc.growl` | 9114628620 | Goliath Vocal Deep Growling Voice 21 (SFX) | ProSoundEffects | 3 |
 | `orc.attack` | 9114628357 | Goliath Vocal Deep Growling Voice 18 (SFX) | ProSoundEffects | 1 |
-| `orc.attack` | 9114628818 | Goliath Vocal Deep Growling Voice 22 (SFX) | ProSoundEffects | 2 |
+| `orc.attack` | 9114628818 | Goliath Vocal Deep Growling Voice 22 (SFX) | ProSoundEffects | 3 |
 | `orc.groan` | 9113636490 | Bull Monster Groan 1 (SFX) | ProSoundEffects | 1 |
 | `orc.groan` | 9113636681 | Bull Monster Groan 3 (SFX) | ProSoundEffects | 1 |
 | `orc.groan` | 9113636491 | Bull Monster Groan 2 (SFX) | ProSoundEffects | 1 |
@@ -700,29 +751,29 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `humanoid.hurt` | 9116451739 | Male Grunts Two Men Fighting With Spear 3 (SFX) | ProSoundEffects | 1 |
 | `ghost.exhale` | 9114572768 | Ghostly Exhale Breathy Slow Cu 1 (SFX) | ProSoundEffects | 3 |
 | `ghost.exhale` | 9114573102 | Ghostly Exhale Long Breathy Slow Cu 2 (SFX) | ProSoundEffects | 6 |
-| `giant.voice` | 9114630281 | Goliath Vocal Deep Growling Voice 46 (SFX) | ProSoundEffects | 2 |
-| `giant.step` | 9114080709 | Dinosaur Footsteps Boomy Thumps 16 (SFX) | ProSoundEffects | 2 |
+| `giant.voice` | 9114630281 | Goliath Vocal Deep Growling Voice 46 (SFX) | ProSoundEffects | 3 |
+| `giant.step` | 9114080709 | Dinosaur Footsteps Boomy Thumps 16 (SFX) | ProSoundEffects | 3 |
 | `beast.growl` | 9120788137 | Wolf Growl 3 (SFX) | ProSoundEffects | 2 |
 | `beast.growl` | 9116311527 | Lion Snarl 3 (SFX) | ProSoundEffects | 1 |
 | `beast.attack` | 9120790555 | Wolf Snarl 1 (SFX) | ProSoundEffects | 2 |
-| `beast.attack` | 9116302323 | Lion Roar Short Blast Attack Angry Sharp 2 (SFX) | ProSoundEffects | 1 |
+| `beast.attack` | 9116302323 | Lion Roar Short Blast Attack Angry Sharp 2 (SFX) | ProSoundEffects | 2 |
 | `beast.attack` | 9117733732 | Polar Bear 1 (SFX) | ProSoundEffects | 2 |
-| `beast.hurt` | 9116304872 | Lion Roar Tired 12 (SFX) | ProSoundEffects | 1 |
-| `beast.die` | 9116306682 | Lion Roar Tired 33 (SFX) | ProSoundEffects | 1 |
+| `beast.hurt` | 9116304872 | Lion Roar Tired 12 (SFX) | ProSoundEffects | 2 |
+| `beast.die` | 9116306682 | Lion Roar Tired 33 (SFX) | ProSoundEffects | 2 |
 | `insect.buzz` | 9113974108 | Creature Mix Big Flying Insects 1 (SFX) | ProSoundEffects | 1 |
-| `insect.munch` | 9113986695 | Creatures Munch Army Of Crablike Insects 7 (SFX) | ProSoundEffects | 1 |
+| `insect.munch` | 9113986695 | Creatures Munch Army Of Crablike Insects 7 (SFX) | ProSoundEffects | 2 |
 | `insect.click` | 9113957586 | Crab Claw Repetitive Clicks 8 (SFX) | ProSoundEffects | 0 |
-| `insect.hurt` | 9113977066 | Creature Mix Big Flying Insects 35 (SFX) | ProSoundEffects | 0 |
+| `insect.hurt` | 9113977066 | Creature Mix Big Flying Insects 35 (SFX) | ProSoundEffects | 1 |
 | `spider.hiss` | 9113989919 | Creature Vocal Spider Hiss Exhale 1 (SFX) | ProSoundEffects | 1 |
 | `spider.attack` | 9125471800 | Creature Mix Big Spider Attack Vocal Footste (SFX) | ProSoundEffects | 1 |
-| `spider.attack` | 9113991185 | Creature Vocal Spider Hiss Squawk 4 (SFX) | ProSoundEffects | 1 |
+| `spider.attack` | 9113991185 | Creature Vocal Spider Hiss Squawk 4 (SFX) | ProSoundEffects | 2 |
 | `spider.hurt` | 9113991277 | Creature Vocal Spider Hiss Squawk 7 (SFX) | ProSoundEffects | 1 |
 | `spider.screech` | 9125478014 | Creature Vocal Spider Screech Low To Midrang (SFX) | ProSoundEffects | 2 |
 | `reptile.hiss` | 9120049675 | Tiger Snake- Like Hisses 3 (SFX) | ProSoundEffects | 2 |
 | `reptile.hiss` | 9114808824 | Hissing Alligator 1 (SFX) | ProSoundEffects | 4 |
-| `reptile.attack` | 9119300025 | Snake Attack Vocal 7 (SFX) | ProSoundEffects | 1 |
-| `reptile.attack` | 9119299847 | Snake Attack Vocal 4 (SFX) | ProSoundEffects | 1 |
-| `reptile.hurt` | 9114854828 | Hydra Wet Throaty Hissing 1 (SFX) | ProSoundEffects | 3 |
+| `reptile.attack` | 9119300025 | Snake Attack Vocal 7 (SFX) | ProSoundEffects | 2 |
+| `reptile.attack` | 9119299847 | Snake Attack Vocal 4 (SFX) | ProSoundEffects | 2 |
+| `reptile.hurt` | 9114854828 | Hydra Wet Throaty Hissing 1 (SFX) | ProSoundEffects | 2 |
 | `reptile.die` | 9119302136 | Snake Growl 2 (SFX) | ProSoundEffects | 3 |
 | `undead.whisper` | 9126213984 | Whisper Bursts Unintelligible Eerie Evil Gho (SFX) | ProSoundEffects | 2 |
 | `undead.whisper` | 9114228524 | Eerie Whispering Eerie Reverberant Demon 2 (SFX) | ProSoundEffects | 2 |
@@ -734,15 +785,15 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `demon.blast` | 9114046660 | Demon Vehicle Whooshy Metallic Blast 3 (SFX) | ProSoundEffects | 2 |
 | `demon.voice` | 9118567832 | Robot Voice Nasty Growly 9 (SFX) | ProSoundEffects | 1 |
 | `demon.die` | 9114039650 | Demon Screams Reversed Hollow Voice Suck 7 (SFX) | ProSoundEffects | 4 |
-| `golem.roar` | 9119820079 | Synth Roar Growly Ascend Short Bursts 3 (SFX) | ProSoundEffects | 1 |
+| `golem.roar` | 9119820079 | Synth Roar Growly Ascend Short Bursts 3 (SFX) | ProSoundEffects | 2 |
 | `golem.grind` | 9114561298 | Gear Grind 2 (SFX) | ProSoundEffects | 2 |
 | `golem.smash` | 9118617342 | Rock Impact Large Hit Scrape 1 (SFX) | ProSoundEffects | 1 |
-| `golem.smash` | 9125869797 | Rock Drops Smashes Impacts Hits Some Rocking (SFX) | ProSoundEffects | 1 |
-| `golem.crack` | 9125869495 | Rock Cracks Rock Hitting Rock Impact Debris  (SFX) | ProSoundEffects | 1 |
+| `golem.smash` | 9125869797 | Rock Drops Smashes Impacts Hits Some Rocking (SFX) | ProSoundEffects | 2 |
+| `golem.crack` | 9125869495 | Rock Cracks Rock Hitting Rock Impact Debris  (SFX) | ProSoundEffects | 2 |
 | `golem.crumble` | 9114221264 | Earthquake Debris 2 (SFX) | ProSoundEffects | 4 |
 | `elemental.presence` | 9114343925 | Energy Presence 3 (SFX) | ProSoundEffects | 6 |
 | `slime.squelch` | 9119990452 | Tentacle Slime 1 (SFX) | ProSoundEffects | 1 |
-| `slime.squelch` | 9119990528 | Tentacle Slime 2 (SFX) | ProSoundEffects | 1 |
+| `slime.squelch` | 9119990528 | Tentacle Slime 2 (SFX) | ProSoundEffects | 2 |
 | `slime.squelch` | 9119990151 | Tentacle Slime 3 (SFX) | ProSoundEffects | 1 |
 | `slime.splat` | 12222152 | splat.wav | Roblox | 0 |
 | `slime.goo` | 9114631769 | Goo 1 (SFX) | ProSoundEffects | 3 |
@@ -758,11 +809,11 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `dragon.growl` | 9116292371 | Lion Roar Beast Snarl Inhale Exhale Breath 1 (SFX) | ProSoundEffects | 5 |
 | `dragon.wail` | 9114166971 | Dragon Wailing 1 (SFX) | ProSoundEffects | 3 |
 | `dragon.wail` | 9114166996 | Dragon Wailing 2 (SFX) | ProSoundEffects | 4 |
-| `dragon.step` | 9114165326 | Dragon Footsteps 1 (SFX) | ProSoundEffects | 1 |
+| `dragon.step` | 9114165326 | Dragon Footsteps 1 (SFX) | ProSoundEffects | 2 |
 | `plant.rustle` | 9114576220 | Giant Leaves 1 (SFX) | ProSoundEffects | 2 |
 | `plant.creak` | 9120839174 | Wood Door Creak Squeak 3 (SFX) | ProSoundEffects | 1 |
 | `plant.snap` | 9113581977 | Branch Snap Wood Stick Crack Various Sizes 1 (SFX) | ProSoundEffects | 1 |
-| `plant.snap` | 9113581599 | Branch Movement Crackling Impact 1 (SFX) | ProSoundEffects | 1 |
+| `plant.snap` | 9113581599 | Branch Movement Crackling Impact 1 (SFX) | ProSoundEffects | 2 |
 | `plant.splinter` | 9126239755 | Wood Crack Thick Splintering Bursts Creaking (SFX) | ProSoundEffects | 6 |
 | `aquatic.whale` | 9120653665 | Whale Pass By Fat 1 (SFX) | ProSoundEffects | 2 |
 | `aquatic.whale` | 9120653862 | Whale Pass By Fat 5 (SFX) | ProSoundEffects | 2 |
@@ -772,7 +823,7 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `monster.vocal` | 9116966808 | Monster Vocals 5 (SFX) | ProSoundEffects | 2 |
 | `monster.vocal` | 9116965705 | Monster Vocals 10 (SFX) | ProSoundEffects | 2 |
 | `monster.growl` | 9113971433 | Creature Growls Lion 2 (SFX) | ProSoundEffects | 2 |
-| `monster.growl` | 9113973128 | Creature Growls Lion 8 (SFX) | ProSoundEffects | 1 |
+| `monster.growl` | 9113973128 | Creature Growls Lion 8 (SFX) | ProSoundEffects | 2 |
 | `monster.die` | 9116967076 | Monster Vocals 7 (SFX) | ProSoundEffects | 5 |
 | `gate.hum` | 9116390056 | Magic Glow Constant Deep Ticking Bassy Hum 1 (SFX) | ProSoundEffects | 14 |
 | `gate.hum` | 9125485274 | Deep Synth Drone Modulating Sub Rumble Const (SFX) | ProSoundEffects | 14 |
@@ -780,7 +831,7 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `gate.swoosh` | 9120698917 | Whoosh By Reverse Thick Airy Swoosh In 1 (SFX) | ProSoundEffects | 6 |
 | `gate.whomp` | 9126087850 | Synth Whomp Boomy Pulsing Various Versions 1 (SFX) | ProSoundEffects | 1 |
 | `gate.whomp` | 9119855787 | Synth Whomp Boomy Pulsing Various Versions 4 (SFX) | ProSoundEffects | 4 |
-| `gate.quake` | 9114224721 | Earthquake Explosion 1 (SFX) | ProSoundEffects | 6 |
+| `gate.quake` | 9114224721 | Earthquake Explosion 1 (SFX) | ProSoundEffects | 7 |
 | `gate.quake` | 9114219864 | Earthquake Cracking 3 (SFX) | ProSoundEffects | 5 |
 | `gate.suck` | 9118808396 | Sci Fi Reverse Suck Close 3 (SFX) | ProSoundEffects | 1 |
 | `gate.suck` | 9114364773 | Extended Reverse Suck 8 (SFX) | ProSoundEffects | 7 |
@@ -791,11 +842,11 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `city.siren` | 9119164345 | Siren Variety 5 (SFX) | ProSoundEffects | 4 |
 | `city.siren` | 9119164525 | Siren Variety 8 (SFX) | ProSoundEffects | 4 |
 | `city.siren` | 9119165162 | Siren Variety 16 (SFX) | ProSoundEffects | 6 |
-| `city.blat` | 9119162409 | Siren Blat 2 (SFX) | ProSoundEffects | 1 |
-| `city.panic` | 9125905538 | Scream Pass Bys Individuals Running Yelling  (SFX) | ProSoundEffects | 2 |
-| `city.panic` | 9125905515 | Scream Pass Bys Individuals Running Yelling  (SFX) | ProSoundEffects | 2 |
+| `city.blat` | 9119162409 | Siren Blat 2 (SFX) | ProSoundEffects | 2 |
+| `city.panic` | 9125905538 | Scream Pass Bys Individuals Running Yelling  (SFX) | ProSoundEffects | 3 |
+| `city.panic` | 9125905515 | Scream Pass Bys Individuals Running Yelling  (SFX) | ProSoundEffects | 3 |
 | `city.panic` | 9125906052 | Scream Pass Bys Individuals Running Yelling  (SFX) | ProSoundEffects | 3 |
-| `city.crowd` | 9114360486 | Excited Foreign Crowd 3 (SFX) | ProSoundEffects | 3 |
+| `city.crowd` | 9114360486 | Excited Foreign Crowd 3 (SFX) | ProSoundEffects | 2 |
 | `city.radio` | 9120456889 | Walkie Talkie 12 (SFX) | ProSoundEffects | 1 |
 | `city.radio` | 9120458059 | Walkie Talkie 5 (SFX) | ProSoundEffects | 1 |
 | `city.radio` | 9120456673 | Walkie Talkie 7 (SFX) | ProSoundEffects | 1 |
@@ -806,13 +857,13 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `city.brake` | 9126104015 | Tire Chirp Engine Car In Short Punchy Skids  (SFX) | ProSoundEffects | 3 |
 | `city.brake` | 9126103903 | Tire Chirp Engine Car In Short Punchy Skids  (SFX) | ProSoundEffects | 3 |
 | `city.door` | 9112968542 | 1973 Dodge Tradesman Van 6 (SFX) | ProSoundEffects | 2 |
-| `city.jingle` | 9113849492 | Coins Or Keys Jingle 6 (SFX) | ProSoundEffects | 1 |
-| `cine.boom` | 9125484367 | Deep Hits Big Reverberant Booms Rumbling Tai (SFX) | ProSoundEffects | 4 |
+| `city.jingle` | 9113849492 | Coins Or Keys Jingle 6 (SFX) | ProSoundEffects | 2 |
+| `cine.boom` | 9125484367 | Deep Hits Big Reverberant Booms Rumbling Tai (SFX) | ProSoundEffects | 5 |
 | `cine.boom` | 9125404320 | Boom Impact Deep Distant Thumping Hits Boomi (SFX) | ProSoundEffects | 3 |
 | `cine.whomp` | 9119882039 | Synth Whomps 38 (SFX) | ProSoundEffects | 1 |
 | `cine.whomp` | 9119880580 | Synth Whomps 17 (SFX) | ProSoundEffects | 1 |
 | `cine.shimmer` | 9116420445 | Magic Tone Tonal Shimmer Shaking Rattle 1 (SFX) | ProSoundEffects | 5 |
-| `cine.gong` | 9114630316 | Gong Hit Resonant Trail 1 (SFX) | ProSoundEffects | 7 |
+| `cine.gong` | 9114630316 | Gong Hit Resonant Trail 1 (SFX) | ProSoundEffects | 10 |
 | `cine.tunnel` | 15675021174 | Roblox_UI_Loop_Air_Whooshes | Roblox | 11 |
 | `cine.whiteout` | 9114364773 | Extended Reverse Suck 8 (SFX) | ProSoundEffects | 7 |
 | `cine.zoom` | 9113168250 | Arrow Pass Bys Zooming Past 10 (SFX) | ProSoundEffects | 3 |
@@ -823,9 +874,191 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `wind.night` | 9114228774 | Eerie Wind Constant 1 (SFX) | ProSoundEffects | 36 |
 | `car.approach` | 9125349932 | 2001 Volkswagen Beetle Second Gear Approach  (SFX) | ProSoundEffects | 18 |
 | `steps.march` | `rbxasset://sounds/action_footsteps_plastic.mp3` | action_footsteps_plastic.mp3 | built into the client | |
+| `step.hard` | 9114523161 | Foot Stomp 1 (SFX) | ProSoundEffects | 1 |
+| `step.hard` | 9114523351 | Foot Stomp 2 (SFX) | ProSoundEffects | 1 |
+| `step.hard` | 9114523345 | Foot Stomp 3 (SFX) | ProSoundEffects | 1 |
+| `step.hard` | 9114523358 | Foot Stomp 4 (SFX) | ProSoundEffects | 1 |
+| `step.hard` | 9114523636 | Foot Stomp 5 (SFX) | ProSoundEffects | 1 |
+| `step.hard` | 9114523612 | Foot Stomp 6 (SFX) | ProSoundEffects | 1 |
+| `step.hard` | 9114523629 | Foot Stomp 7 (SFX) | ProSoundEffects | 1 |
+| `step.metal` | 9118244756 | Robot Footsteps Metal 1 (SFX) | ProSoundEffects | 1 |
+| `step.metal` | 9118243695 | Robot Footsteps Light Bipedal Walking 1 (SFX) | ProSoundEffects | 0 |
+| `step.metal` | 9118243810 | Robot Footsteps Light Bipedal Walking 2 (SFX) | ProSoundEffects | 1 |
+| `step.metal` | 9118243828 | Robot Footsteps Light Bipedal Walking 3 (SFX) | ProSoundEffects | 0 |
+| `step.dirt` | 9118685374 | Rocks Dirt Impacts In Ground 11 (SFX) | ProSoundEffects | 0 |
+| `step.dirt` | 9118685591 | Rocks Dirt Impacts In Ground 12 (SFX) | ProSoundEffects | 1 |
+| `step.dirt` | 9118686009 | Rocks Dirt Impacts In Ground 19 (SFX) | ProSoundEffects | 0 |
+| `step.dirt` | 9118686212 | Rocks Dirt Impacts In Ground 22 (SFX) | ProSoundEffects | 1 |
+| `step.dirt` | 9118686201 | Rocks Dirt Impacts In Ground 23 (SFX) | ProSoundEffects | 0 |
+| `step.dirt` | 9118686645 | Rocks Dirt Impacts In Ground 27 (SFX) | ProSoundEffects | 0 |
+| `step.dirt` | 9118686853 | Rocks Dirt Impacts In Ground 30 (SFX) | ProSoundEffects | 0 |
+| `step.dirt` | 9118687442 | Rocks Dirt Impacts In Ground 41 (SFX) | ProSoundEffects | 0 |
+| `step.grass` | 9114517269 | Foliage Movement 3 (SFX) | ProSoundEffects | 1 |
+| `step.grass` | 9114518386 | Foliage Movement 4 (SFX) | ProSoundEffects | 2 |
+| `step.grass` | 9114518233 | Foliage Movement 1 (SFX) | ProSoundEffects | 1 |
+| `step.grass` | 9114517148 | Foliage Drop 5 (SFX) | ProSoundEffects | 1 |
+| `step.sand` | 9118768193 | Sand Impacts 5 (SFX) | ProSoundEffects | 1 |
+| `step.sand` | 9118771226 | Sand Slide 7 (SFX) | ProSoundEffects | 1 |
+| `step.snow` | 9119310368 | Snowball Hits Lands Semi- Deep Snow 3 (SFX) | ProSoundEffects | 1 |
+| `step.snow` | 9119310649 | Snowball Hits Lands Semi- Deep Snow 6 (SFX) | ProSoundEffects | 1 |
+| `step.snow` | 9119310905 | Snowball Hits Lands Semi- Deep Snow 8 (SFX) | ProSoundEffects | 1 |
+| `step.water` | 9117942768 | Puddle Impact Small Footsteps 1 (SFX) | ProSoundEffects | 2 |
+| `step.water` | 9117943826 | Puddle Impact Small Footsteps 10 (SFX) | ProSoundEffects | 2 |
+| `step.water` | 9117943981 | Puddle Impact Small Footsteps 11 (SFX) | ProSoundEffects | 2 |
+| `step.water` | 9117943990 | Puddle Impact Small Footsteps 12 (SFX) | ProSoundEffects | 2 |
+| `step.water` | 9117944147 | Puddle Impact Small Footsteps 13 (SFX) | ProSoundEffects | 2 |
+| `step.wood` | 9120880067 | Wood Grab Muted Thuds 15 (SFX) | ProSoundEffects | 1 |
+| `step.wood` | 9120880314 | Wood Grab Muted Thuds 17 (SFX) | ProSoundEffects | 1 |
+| `step.wood` | 9113314878 | Baseball Shoe Stomp Base Bag 5 (SFX) | ProSoundEffects | 2 |
+| `step.giant` | 9125404769 | Boomy Footsteps Giant Thumpy Dinosaur Footst (SFX) | ProSoundEffects | 5 |
+| `step.giant` | 9125404774 | Boomy Footsteps Giant Thumpy Dinosaur Footst (SFX) | ProSoundEffects | 4 |
+| `step.giant` | 9125404796 | Boomy Footsteps Giant Thumpy Dinosaur Footst (SFX) | ProSoundEffects | 9 |
+| `metal.clang` | 9114752064 | Hammer Hits Metal 1 (SFX) | ProSoundEffects | 3 |
+| `metal.clang` | 9114752236 | Hammer Hits Metal 3 (SFX) | ProSoundEffects | 3 |
+| `metal.clang` | 9116518509 | Metal Bangs 1 (SFX) | ProSoundEffects | 2 |
+| `metal.clang` | 9116518524 | Metal Bangs 2 (SFX) | ProSoundEffects | 2 |
+| `metal.clang` | 9116519882 | Metal Bangs 10 (SFX) | ProSoundEffects | 2 |
+| `wood.smack` | 9125938423 | Shovel Handle Dull Wooden Smacking Impacts 1 (SFX) | ProSoundEffects | 1 |
+| `wood.smack` | 9125938473 | Shovel Handle Dull Wooden Smacking Impacts 1 (SFX) | ProSoundEffects | 2 |
+| `wood.smack` | 9125938484 | Shovel Handle Dull Wooden Smacking Impacts 1 (SFX) | ProSoundEffects | 2 |
+| `bell.ring` | 9113421646 | Bell Rings 1 (SFX) | ProSoundEffects | 3 |
+| `bell.ring` | 9113421863 | Bell Rings 6 (SFX) | ProSoundEffects | 3 |
+| `bell.ring` | 9113421870 | Bell Rings 7 (SFX) | ProSoundEffects | 3 |
+| `bell.ring` | 9113583605 | Brass Bell Various Rings Long Decays 4 (SFX) | ProSoundEffects | 4 |
+| `chain.clink` | 9113763820 | Chain Rattles 3 (SFX) | ProSoundEffects | 3 |
+| `shield.bang` | 9119074309 | Shield Impacts 2 (SFX) | ProSoundEffects | 2 |
+| `shield.bang` | 9113157070 | Armor Metal 14 (SFX) | ProSoundEffects | 2 |
+| `air.flick` | 9113068331 | Air Fingers Short Swooshing Bursts Sucking 1 (SFX) | ProSoundEffects | 2 |
+| `air.flick` | 9113069868 | Air Fingers Short Swooshing Bursts Sucking 1 (SFX) | ProSoundEffects | 2 |
+| `boss.roar` | 9113987603 | Creature Vocal Giant Crab Monster Roars 1 (SFX) | ProSoundEffects | 6 |
+| `boss.roar` | 9113987614 | Creature Vocal Giant Crab Monster Roars 2 (SFX) | ProSoundEffects | 27 |
+| `boss.roar` | 9113980319 | Creature Mix Giant Crab Monster Roar Growl 1 (SFX) | ProSoundEffects | 4 |
+| `boss.roar` | 9113980512 | Creature Mix Giant Crab Monster Roar Growl 2 (SFX) | ProSoundEffects | 6 |
+| `boss.roar` | 9113980680 | Creature Mix Giant Crab Monster Roar Growl 5 (SFX) | ProSoundEffects | 18 |
+| `boss.roar.storm` | 9120025180 | Thunder With Lion Roar Searing Blast 14 (SFX) | ProSoundEffects | 4 |
+| `boss.roar.storm` | 9120025244 | Thunder With Lion Roar Searing Blast 16 (SFX) | ProSoundEffects | 3 |
+| `boss.growl` | 9114628113 | Goliath Vocal Deep Growling Voice 15 (SFX) | ProSoundEffects | 3 |
+| `boss.growl` | 9114628321 | Goliath Vocal Deep Growling Voice 17 (SFX) | ProSoundEffects | 2 |
+| `boss.growl` | 9114628598 | Goliath Vocal Deep Growling Voice 20 (SFX) | ProSoundEffects | 2 |
+| `boss.quake` | 9114219688 | Earthquake Cracking 2 (SFX) | ProSoundEffects | 7 |
+| `boss.quake` | 9114219864 | Earthquake Cracking 3 (SFX) | ProSoundEffects | 5 |
+| `boss.quake` | 9114224354 | Earthquake Explosion 1 (SFX) | ProSoundEffects | 8 |
+| `boss.quake` | 9114224800 | Earthquake Explosion 2 (SFX) | ProSoundEffects | 9 |
+| `boss.quake` | 9114224432 | Earthquake Explosion 3 (SFX) | ProSoundEffects | 7 |
+| `boss.debris` | 9114220841 | Earthquake Debris 1 (SFX) | ProSoundEffects | 4 |
+| `boss.debris` | 9114220912 | Earthquake Debris 2 (SFX) | ProSoundEffects | 4 |
+| `boss.debris` | 9114220669 | Earthquake Debris 3 (SFX) | ProSoundEffects | 4 |
+| `boss.debris` | 9114221035 | Earthquake Debris 4 (SFX) | ProSoundEffects | 4 |
+| `boss.debris` | 9118586292 | Rock Debris 1 (SFX) | ProSoundEffects | 11 |
+| `boss.boom` | 9113551995 | Boom Thump Rumble Deep Resonant Impact 1 (SFX) | ProSoundEffects | 5 |
+| `boss.boom` | 9113552058 | Boom Thump Rumble Deep Resonant Impact 2 (SFX) | ProSoundEffects | 4 |
+| `boss.avalanche` | 9113220695 | Avalanche Rolling 1 (SFX) | ProSoundEffects | 8 |
+| `boss.crash` | 9120479801 | Wall Crash 1 (SFX) | ProSoundEffects | 5 |
+| `boss.metal` | 9125668892 | Metal Impact Deep Reverberant Thinking Boomi (SFX) | ProSoundEffects | 24 |
+| `amb.city.day` | 9112757977 | City Ambience 1 (SFX) | ProSoundEffects | 39 |
+| `amb.city.day` | 9112758265 | City Ambience 2 (SFX) | ProSoundEffects | 27 |
+| `amb.city.night` | 9112759347 | City Night Ambience 1 (SFX) | ProSoundEffects | 39 |
+| `amb.city.night` | 9112759541 | City Night Ambience 1 (SFX) | ProSoundEffects | 36 |
+| `amb.city.night` | 9112759342 | City Night Ambience 2 (SFX) | ProSoundEffects | 45 |
+| `amb.city.night` | 9112759484 | City Night Ambience 3 (SFX) | ProSoundEffects | 34 |
+| `amb.city.night` | 9112759548 | City Night Ambience 4 (SFX) | ProSoundEffects | 57 |
+| `amb.traffic.far` | 9112771074 | Distant City Traffic 1 (SFX) | ProSoundEffects | 46 |
+| `amb.traffic.far` | 9112771314 | Distant City Traffic 2 (SFX) | ProSoundEffects | 46 |
+| `amb.traffic.far` | 9112770809 | Distant City Traffic 3 (SFX) | ProSoundEffects | 46 |
+| `amb.traffic.far` | 9112770562 | Distant City Traffic 4 (SFX) | ProSoundEffects | 46 |
+| `amb.traffic.near` | 9112755257 | Chicago Traffic 1 (SFX) | ProSoundEffects | 26 |
+| `amb.traffic.near` | 9112755484 | Chicago Traffic 2 (SFX) | ProSoundEffects | 27 |
+| `amb.traffic.near` | 9112755537 | Chicago Traffic 3 (SFX) | ProSoundEffects | 27 |
+| `amb.traffic.near` | 9112784192 | Freeway Traffic 1 (SFX) | ProSoundEffects | 54 |
+| `amb.crowd` | 9112766532 | Crowd Outdoor 1 (SFX) | ProSoundEffects | 36 |
+| `amb.crowd` | 9112766533 | Crowd Outdoor 2 (SFX) | ProSoundEffects | 36 |
+| `amb.crowd` | 9112766543 | Crowd Outdoor 3 (SFX) | ProSoundEffects | 66 |
+| `amb.crowd` | 9112766370 | Crowd Mumble 1 (SFX) | ProSoundEffects | 36 |
+| `amb.crowd` | 9112766358 | Crowd Mumble 2 (SFX) | ProSoundEffects | 36 |
+| `amb.crowd.busy` | 9112765591 | Crowd Active 1 (SFX) | ProSoundEffects | 36 |
+| `amb.crowd.busy` | 9112765812 | Crowd Active 2 (SFX) | ProSoundEffects | 36 |
+| `amb.crowd.busy` | 9112767169 | Crowd Walla 1 (SFX) | ProSoundEffects | 36 |
+| `amb.crowd.busy` | 9112767175 | Crowd Walla 2 (SFX) | ProSoundEffects | 42 |
+| `amb.harbor.day` | 9112791870 | Harbor Day Presence 1 (SFX) | ProSoundEffects | 34 |
+| `amb.harbor.day` | 9112791882 | Harbor Day Presence 2 (SFX) | ProSoundEffects | 36 |
+| `amb.harbor.day` | 9112792108 | Harbor Day Presence 3 (SFX) | ProSoundEffects | 36 |
+| `amb.harbor.day` | 9112792112 | Harbor Day Presence 4 (SFX) | ProSoundEffects | 56 |
+| `amb.harbor.night` | 9112792650 | Harbor Night Presence 1 (SFX) | ProSoundEffects | 36 |
+| `amb.harbor.night` | 9112792684 | Harbor Night Presence 2 (SFX) | ProSoundEffects | 36 |
+| `amb.harbor.night` | 9112792952 | Harbor Night Presence 3 (SFX) | ProSoundEffects | 36 |
+| `amb.water.lap` | 9112791689 | Harbor Constant Water Lap 1 (SFX) | ProSoundEffects | 56 |
+| `amb.water.lap` | 9112791885 | Harbor Constant Water Lap 2 (SFX) | ProSoundEffects | 58 |
+| `amb.birds` | 9112779471 | Field Birds Tweeting 1 (SFX) | ProSoundEffects | 36 |
+| `amb.birds` | 9112779493 | Field Birds Tweeting 2 (SFX) | ProSoundEffects | 66 |
+| `amb.birds` | 9112750044 | Birds Quiet And Tranquil 1 (SFX) | ProSoundEffects | 36 |
+| `amb.birds` | 9112749296 | Birds Quiet And Tranquil 2 (SFX) | ProSoundEffects | 36 |
+| `amb.birds.morning` | 9112831284 | Morning Birds 1 (SFX) | ProSoundEffects | 36 |
+| `amb.birds.morning` | 9112831327 | Morning Birds 2 (SFX) | ProSoundEffects | 36 |
+| `amb.crickets` | 9112764546 | Crickets Night 1 (SFX) | ProSoundEffects | 36 |
+| `amb.crickets` | 9112764558 | Crickets Night 2 (SFX) | ProSoundEffects | 36 |
+| `amb.crickets` | 9112764573 | Crickets Night 3 (SFX) | ProSoundEffects | 64 |
+| `amb.wind` | 9114057104 | Desert Wind Whistley Light Gusts 1 (SFX) | ProSoundEffects | 37 |
+| `amb.wind` | 9114057128 | Desert Wind Whistley Light Gusts 2 (SFX) | ProSoundEffects | 92 |
+| `amb.wind.cold` | 9114228774 | Eerie Wind Constant 1 (SFX) | ProSoundEffects | 36 |
+| `amb.wind.cold` | 9114228832 | Eerie Wind Constant 2 (SFX) | ProSoundEffects | 36 |
+| `amb.wind.cold` | 9114228928 | Eerie Wind Constant 3 (SFX) | ProSoundEffects | 36 |
+| `amb.rain` | 9112794265 | Heavy Rain 1 (SFX) | ProSoundEffects | 56 |
+| `amb.rain` | 9112793875 | Heavy Rain 3 (SFX) | ProSoundEffects | 67 |
+| `amb.rain.after` | 9112739128 | After Rain 1 (SFX) | ProSoundEffects | 46 |
+| `amb.rain.after` | 9112739153 | After Rain 2 (SFX) | ProSoundEffects | 52 |
+| `amb.forest` | 9112781510 | Forest Ambience 1 (SFX) | ProSoundEffects | 36 |
+| `amb.forest` | 9112781689 | Forest Ambience 2 (SFX) | ProSoundEffects | 57 |
+| `amb.cave` | 9112795295 | Hollow Rumble 1 (SFX) | ProSoundEffects | 66 |
+| `amb.cave` | 9112795399 | Hollow Rumble 2 (SFX) | ProSoundEffects | 66 |
+| `amb.cave` | 9112795400 | Hollow Rumble 3 (SFX) | ProSoundEffects | 72 |
+| `amb.drips` | 9120505101 | Water Cave Trickle Thin Into Small Puddles 4 (SFX) | ProSoundEffects | 19 |
+| `amb.drips` | 9126190860 | Water Drips Into Filled Bowl Cave Water Drop (SFX) | ProSoundEffects | 14 |
+| `amb.drips` | 9112902892 | Water Drip Single Drops Into Tin Bucket 6 (SFX) | ProSoundEffects | 26 |
+| `amb.drips` | 9112903101 | Water Drip Single Drops Into Tin Bucket 7 (SFX) | ProSoundEffects | 21 |
+| `amb.eerie` | 9112775175 | Eerie Ambience 1 (SFX) | ProSoundEffects | 56 |
+| `amb.eerie` | 9112775414 | Eerie Ambience 2 (SFX) | ProSoundEffects | 64 |
+| `amb.eerie` | 9112775375 | Eerie Presence 1 (SFX) | ProSoundEffects | 56 |
+| `amb.eerie` | 9112775416 | Eerie Presence 2 (SFX) | ProSoundEffects | 56 |
+| `amb.choir` | 9125439864 | Choral Drone Eerie Tones Hollow Reverberant  (SFX) | ProSoundEffects | 31 |
+| `amb.choir` | 9125439885 | Choral Drone Eerie Tones Hollow Reverberant  (SFX) | ProSoundEffects | 35 |
+| `amb.hum` | 9125515852 | Eastern Wind Constant Resonant Humming Ambie (SFX) | ProSoundEffects | 36 |
+| `amb.hum` | 9125515916 | Eastern Wind Constant Resonant Humming Ambie (SFX) | ProSoundEffects | 46 |
+| `amb.desert` | 9112767683 | Desert Night 1 (SFX) | ProSoundEffects | 36 |
+| `amb.desert` | 9112768040 | Desert Night 2 (SFX) | ProSoundEffects | 38 |
+| `amb.jungle` | 9112799237 | Jungle Ambience 1 (SFX) | ProSoundEffects | 36 |
+| `amb.jungle` | 9112799236 | Jungle Ambience 2 (SFX) | ProSoundEffects | 36 |
+| `amb.jungle` | 9112799450 | Jungle Ambience 3 (SFX) | ProSoundEffects | 38 |
+| `amb.jungle` | 9112825808 | Malaysian Forest 1 (SFX) | ProSoundEffects | 36 |
+| `amb.swamp` | 9112881910 | Swamp Insect Swells 2 (SFX) | ProSoundEffects | 76 |
+| `amb.swamp` | 9112881665 | Swamp Cu Insect Swells 1 (SFX) | ProSoundEffects | 36 |
+| `amb.swamp` | 9112881664 | Swamp Cu Insect Swells 2 (SFX) | ProSoundEffects | 36 |
+| `amb.swamp` | 9112881678 | Swamp Cu Insect Swells 3 (SFX) | ProSoundEffects | 68 |
+| `amb.swamp` | 9112786112 | Frogs And Insects 1 (SFX) | ProSoundEffects | 36 |
+| `amb.swamp` | 9112786110 | Frogs And Insects 2 (SFX) | ProSoundEffects | 58 |
+| `amb.underwater` | 9112889917 | Underwater Ambience 1 (SFX) | ProSoundEffects | 59 |
+| `amb.underwater` | 9112889907 | Underwater Ambience 2 (SFX) | ProSoundEffects | 28 |
+| `amb.fire` | 9112780193 | Fireplace Constant Burning Flame 1 (SFX) | ProSoundEffects | 36 |
+| `amb.fire` | 9112780438 | Fireplace Constant Burning Flame 2 (SFX) | ProSoundEffects | 36 |
+| `amb.lava` | 9113602975 | Bubble Glugs Large Well Pool Jacuzzi 4 (SFX) | ProSoundEffects | 31 |
+| `amb.ice` | 9112796414 | Ice Cracking And Splintering 1 (SFX) | ProSoundEffects | 46 |
+| `amb.ice` | 9112796549 | Ice Cracking And Splintering 2 (SFX) | ProSoundEffects | 58 |
+| `amb.machine` | 9119413063 | Spaceship Interior Rocket Engine Constant 1 (SFX) | ProSoundEffects | 36 |
+| `amb.machine` | 9119413354 | Spaceship Interior Rocket Engine Constant 1 (SFX) | ProSoundEffects | 36 |
+| `amb.machine` | 9125446564 | Command Room Tone Deep Air Conditioning Hum  (SFX) | ProSoundEffects | 35 |
+| `amb.thunder` | 9120018411 | Thunder Distant Rumble 1 (SFX) | ProSoundEffects | 81 |
+| `amb.thunder` | 9120018421 | Thunder Distant Rumble 2 (SFX) | ProSoundEffects | 96 |
+| `amb.space` | 9119392620 | Space Presence 2 (SFX) | ProSoundEffects | 47 |
+| `amb.evil` | 9114353535 | Evil Drone Eerie 1 (SFX) | ProSoundEffects | 27 |
+| `amb.evil` | 9114353539 | Evil Drone Eerie 2 (SFX) | ProSoundEffects | 34 |
+| `amb.arena` | 9112779886 | Fight Crowd Walla 1 (SFX) | ProSoundEffects | 56 |
+| `amb.arena` | 9112780027 | Fight Crowd Walla 2 (SFX) | ProSoundEffects | 56 |
+| `amb.arena` | 9112780037 | Fight Crowd Walla 3 (SFX) | ProSoundEffects | 66 |
+| `amb.gears` | 9114766331 | Hand Drill Turning Slowly Gear Movement 1 (SFX) | ProSoundEffects | 4 |
+| `amb.gears` | 9114766339 | Hand Drill Turning Slowly Gear Movement 2 (SFX) | ProSoundEffects | 9 |
+| `amb.gears` | 9114766459 | Hand Drill Turning Slowly Gear Movement 3 (SFX) | ProSoundEffects | 5 |
 | `ab.charge` | 9117884922 | Power Up Sweeteners 11 (SFX) | ProSoundEffects | 1 |
 | `ab.charge` | 9117885418 | Power Up Sweeteners 15 (SFX) | ProSoundEffects | 2 |
-| `ab.charge` | 9117887494 | Power Up Sweeteners 6 (SFX) | ProSoundEffects | 1 |
+| `ab.charge` | 9117887494 | Power Up Sweeteners 6 (SFX) | ProSoundEffects | 2 |
 | `ab.charge` | 9119816546 | Synth Power Up Multi Tone Wind Ups Rise 2 (SFX) | ProSoundEffects | 3 |
 | `ab.charge` | 9119816710 | Synth Power Up Multi Tone Wind Ups Rise 2 (SFX) | ProSoundEffects | 3 |
 | `ab.charge` | 9117297596 | Phasey Synth Power Up High Pitched Rise 3 (SFX) | ProSoundEffects | 4 |
@@ -879,8 +1112,8 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.steel.windup` | 9113450682 | Blade On Blade Metal Shing Zuzzy Scrape 9 (SFX) | ProSoundEffects | 1 |
 | `ab.steel.windup` | 9116191964 | Knife Fast Scraping Draws Pull Out 15 (SFX) | ProSoundEffects | 1 |
 | `ab.sonic.windup` | 9126135028 | Tone Rise Spacey Feedback Tones Reverberant  (SFX) | ProSoundEffects | 3 |
-| `ab.life.windup` | 9116395089 | Magic Glows Soft Clusters Of Chiming Hits 4 (SFX) | ProSoundEffects | 2 |
-| `ab.life.windup` | 9116395179 | Magic Glows Soft Clusters Of Chiming Hits 6 (SFX) | ProSoundEffects | 3 |
+| `ab.life.windup` | 9116395089 | Magic Glows Soft Clusters Of Chiming Hits 4 (SFX) | ProSoundEffects | 3 |
+| `ab.life.windup` | 9116395179 | Magic Glows Soft Clusters Of Chiming Hits 6 (SFX) | ProSoundEffects | 4 |
 | `ab.life.windup` | 9125524869 | Electro Bubbles Synthy Spins Ascending Tones (SFX) | ProSoundEffects | 2 |
 | `ab.release` | 9125645888 | Magic Whooshes Growly Magic Whooshes Airy Gu (SFX) | ProSoundEffects | 2 |
 | `ab.release` | 9125645907 | Magic Whooshes Growly Magic Whooshes Airy Gu (SFX) | ProSoundEffects | 3 |
@@ -891,11 +1124,11 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.release.heavy` | 9114315037 | Energy Blasts 16 (SFX) | ProSoundEffects | 3 |
 | `ab.release.heavy` | 9118879147 | Searing Blast 3 (SFX) | ProSoundEffects | 2 |
 | `ab.release.heavy` | 9118879349 | Searing Blast 7 (SFX) | ProSoundEffects | 2 |
-| `ab.whoosh` | 9116411491 | Magic Swoosh Fast Zooming Pass Bys 15 (SFX) | ProSoundEffects | 3 |
-| `ab.whoosh` | 9116414593 | Magic Swoosh Fast Zooming Pass Bys 18 (SFX) | ProSoundEffects | 3 |
+| `ab.whoosh` | 9116411491 | Magic Swoosh Fast Zooming Pass Bys 15 (SFX) | ProSoundEffects | 2 |
+| `ab.whoosh` | 9116414593 | Magic Swoosh Fast Zooming Pass Bys 18 (SFX) | ProSoundEffects | 2 |
 | `ab.whoosh` | 9116415609 | Magic Swoosh Fast Zooming Pass Bys 28 (SFX) | ProSoundEffects | 2 |
 | `ab.whoosh` | 9120989040 | Zip Bys Airy Rips 19 (SFX) | ProSoundEffects | 1 |
-| `ab.whoosh` | 9120995177 | Zip Bys Airy Rips 52 (SFX) | ProSoundEffects | 0 |
+| `ab.whoosh` | 9120995177 | Zip Bys Airy Rips 52 (SFX) | ProSoundEffects | 1 |
 | `ab.whoosh.big` | 9126232408 | Whoosh Phased Fast Sizzling Whomping Pass By (SFX) | ProSoundEffects | 4 |
 | `ab.whoosh.big` | 9126232410 | Whoosh Phased Fast Sizzling Whomping Pass By (SFX) | ProSoundEffects | 5 |
 | `ab.whoosh.big` | 9119227893 | Slow Whoosh Beefy Airy Pass By 2 (SFX) | ProSoundEffects | 1 |
@@ -904,30 +1137,30 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.hit.light` | 9119061383 | Sharp Punch 5 (SFX) | ProSoundEffects | 3 |
 | `ab.hit.light` | 9119061747 | Sharp Punch 9 (SFX) | ProSoundEffects | 3 |
 | `ab.hit.light` | 9117970964 | Punch Some Crack 7 (SFX) | ProSoundEffects | 2 |
-| `ab.hit` | 9117969584 | Punch Kit Beefy Hit 1 (SFX) | ProSoundEffects | 0 |
-| `ab.hit` | 9117969990 | Punch Kit Beefy Hit 6 (SFX) | ProSoundEffects | 1 |
-| `ab.hit` | 9117970227 | Punch Kit Beefy Hit 8 (SFX) | ProSoundEffects | 0 |
-| `ab.hit` | 9113964719 | Cracky Punch 1 (SFX) | ProSoundEffects | 1 |
-| `ab.hit` | 9113965059 | Cracky Punch 10 (SFX) | ProSoundEffects | 1 |
+| `ab.hit` | 9117969584 | Punch Kit Beefy Hit 1 (SFX) | ProSoundEffects | 2 |
+| `ab.hit` | 9117969990 | Punch Kit Beefy Hit 6 (SFX) | ProSoundEffects | 2 |
+| `ab.hit` | 9117970227 | Punch Kit Beefy Hit 8 (SFX) | ProSoundEffects | 2 |
+| `ab.hit` | 9113964719 | Cracky Punch 1 (SFX) | ProSoundEffects | 2 |
+| `ab.hit` | 9113965059 | Cracky Punch 10 (SFX) | ProSoundEffects | 2 |
 | `ab.hit.heavy` | 9125401090 | Boom Impact Deep Distant Thumping Hits Boomi (SFX) | ProSoundEffects | 3 |
 | `ab.hit.heavy` | 9125401225 | Boom Impact Deep Distant Thumping Hits Boomi (SFX) | ProSoundEffects | 3 |
 | `ab.hit.heavy` | 9116907550 | Metal Whomps Deep Pounding Impacts 3 (SFX) | ProSoundEffects | 1 |
 | `ab.hit.heavy` | 9116329674 | Low Impacts 1 (SFX) | ProSoundEffects | 2 |
 | `ab.hit.heavy` | 9116329922 | Low Impacts 3 (SFX) | ProSoundEffects | 2 |
-| `ab.hit.heavy` | 9114036511 | Deep Impacts 7 (SFX) | ProSoundEffects | 1 |
+| `ab.hit.heavy` | 9114036511 | Deep Impacts 7 (SFX) | ProSoundEffects | 2 |
 | `ab.boom` | 9114362615 | Explosions 1 (SFX) | ProSoundEffects | 2 |
 | `ab.boom` | 9114362774 | Explosions 5 (SFX) | ProSoundEffects | 2 |
 | `ab.boom` | 9114362114 | Explosions 8 (SFX) | ProSoundEffects | 3 |
 | `ab.boom` | 9117982449 | Pyro Explosion 1 (SFX) | ProSoundEffects | 2 |
-| `ab.boom.big` | 9117876319 | Power Explosions Big Heavy Searing Boom 1 (SFX) | ProSoundEffects | 5 |
-| `ab.boom.big` | 9117876774 | Power Explosions Big Heavy Searing Boom 2 (SFX) | ProSoundEffects | 5 |
+| `ab.boom.big` | 9117876319 | Power Explosions Big Heavy Searing Boom 1 (SFX) | ProSoundEffects | 6 |
+| `ab.boom.big` | 9117876774 | Power Explosions Big Heavy Searing Boom 2 (SFX) | ProSoundEffects | 6 |
 | `ab.boom.big` | 9126102397 | Time Warp Big Explosion Blast Boom Tonal Tai (SFX) | ProSoundEffects | 6 |
 | `ab.boom.big` | 9126102402 | Time Warp Big Explosion Blast Boom Tonal Tai (SFX) | ProSoundEffects | 6 |
 | `ab.nova` | 9120749463 | Wind Burst Alien Vortex Blasts 11 (SFX) | ProSoundEffects | 2 |
 | `ab.nova` | 9120749305 | Wind Burst Alien Vortex Blasts 6 (SFX) | ProSoundEffects | 2 |
 | `ab.nova` | 9120749464 | Wind Burst Alien Vortex Blasts 9 (SFX) | ProSoundEffects | 3 |
 | `ab.nova` | 9125577210 | Giant Air Blast Low Bursts Pound Many Versio (SFX) | ProSoundEffects | 2 |
-| `ab.nova` | 9125577249 | Giant Air Blast Low Bursts Pound Many Versio (SFX) | ProSoundEffects | 3 |
+| `ab.nova` | 9125577249 | Giant Air Blast Low Bursts Pound Many Versio (SFX) | ProSoundEffects | 2 |
 | `ab.beam.start` | 9114118855 | Disintegrator Beam Blast 201 (SFX) | ProSoundEffects | 4 |
 | `ab.beam.start` | 9114119082 | Disintegrator Beam Blast 302 (SFX) | ProSoundEffects | 3 |
 | `ab.beam.start` | 9116235720 | Laser Cannon 1307 (SFX) | ProSoundEffects | 2 |
@@ -989,7 +1222,7 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.ult.stinger` | 9120052909 | Time Breach Sting 1 (SFX) | ProSoundEffects | 3 |
 | `ab.ult.stinger` | 9120052976 | Time Breach Sting 2 (SFX) | ProSoundEffects | 6 |
 | `ab.ult.stinger` | 9114023924 | Cymbal Sting 3 (SFX) | ProSoundEffects | 5 |
-| `ab.ult.stinger` | 9114630450 | Gong Hit Resonant Trail 3 (SFX) | ProSoundEffects | 4 |
+| `ab.ult.stinger` | 9114630450 | Gong Hit Resonant Trail 3 (SFX) | ProSoundEffects | 6 |
 | `ab.bassdrop` | 9119661508 | Sub Boom Slapback Element 2 (SFX) | ProSoundEffects | 5 |
 | `ab.bassdrop` | 9126009541 | Subwoofer Impact Deep Rumbling Pops Booming  (SFX) | ProSoundEffects | 2 |
 | `ab.bassdrop` | 9126009582 | Subwoofer Impact Deep Rumbling Pops Booming  (SFX) | ProSoundEffects | 2 |
@@ -999,7 +1232,7 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.flourish.blade` | 9119750538 | Sword Whip 102 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.blade` | 9119751451 | Sword Whip 401 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.blade` | 9119751891 | Sword Whip 601 (SFX) | ProSoundEffects | 2 |
-| `ab.flourish.blade` | 9119691818 | Swish Brass Rod Airy Sharp Sword 3 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.blade` | 9119691818 | Swish Brass Rod Airy Sharp Sword 3 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.heavy` | 9117034922 | Mrtwister Huge Beefy Swishes Whipping By 13 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.heavy` | 9125959352 | Slowed Whip Swishes Whomping Airy Whoosh Bys (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.heavy` | 9119226670 | Slow Whoosh Airy Rumble Slicing Spinning 1 (SFX) | ProSoundEffects | 2 |
@@ -1007,30 +1240,30 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.flourish.spin` | 9120297624 | Twirl Swishes Quick Bursts Spin 4 (SFX) | ProSoundEffects | 3 |
 | `ab.flourish.spin` | 9119705704 | Swish Spin 1 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.spin` | 9113942270 | Cord Swishes Singles Fast Many Versions 9 (SFX) | ProSoundEffects | 2 |
-| `ab.flourish.pole` | 9125495498 | Dowel Swish Bamboo Thick Midrange Leg Kicks  (SFX) | ProSoundEffects | 0 |
-| `ab.flourish.pole` | 9125495923 | Dowel Swish Bamboo Thick Midrange Leg Kicks  (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.pole` | 9125495498 | Dowel Swish Bamboo Thick Midrange Leg Kicks  (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.pole` | 9125495923 | Dowel Swish Bamboo Thick Midrange Leg Kicks  (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.pole` | 9114162879 | Dowel Swishes Thick Single And Multiple 7 (SFX) | ProSoundEffects | 1 |
 | `ab.flourish.bow` | 9113167812 | Arrow Pass Bys Zooming Past 1 (SFX) | ProSoundEffects | 3 |
 | `ab.flourish.bow` | 9113168252 | Arrow Pass Bys Zooming Past 8 (SFX) | ProSoundEffects | 4 |
 | `ab.flourish.bow` | 9125478990 | Crossbow Movement Slide For Pulling Bow Back (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.knife` | 9113648250 | Butterfly Knife 402 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.knife` | 9113647616 | Butterfly Knife 503 (SFX) | ProSoundEffects | 1 |
-| `ab.flourish.knife` | 9113648535 | Butterfly Knife 801 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.knife` | 9113648535 | Butterfly Knife 801 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.knife` | 9118035341 | Rake Whooshes Fast Slightly Whistling 3 (SFX) | ProSoundEffects | 3 |
 | `ab.flourish.chain` | 9118720518 | Rope Swirl Quickly Spinning In Circles 2 (SFX) | ProSoundEffects | 3 |
-| `ab.flourish.chain` | 9118723633 | Rope Zuzz Twirl Flap 3 (SFX) | ProSoundEffects | 2 |
+| `ab.flourish.chain` | 9118723633 | Rope Zuzz Twirl Flap 3 (SFX) | ProSoundEffects | 3 |
 | `ab.flourish.chain` | 9125412075 | Buggy Whip Individual Swishes Various Versio (SFX) | ProSoundEffects | 1 |
 | `ab.flourish.chain` | 9125412096 | Buggy Whip Individual Swishes Various Versio (SFX) | ProSoundEffects | 1 |
 | `ab.flourish.magic` | 9116399935 | Magic Movement Airy Whips Swooshes 22 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.magic` | 9116402330 | Magic Movement Airy Whips Swooshes 57 (SFX) | ProSoundEffects | 1 |
 | `ab.flourish.magic` | 9125646705 | Magic Whooshes Pass Bys Metallic Shimmering  (SFX) | ProSoundEffects | 2 |
-| `ab.flourish.bell` | 9113804401 | Church Bell Soft Clanking Hits 2 (SFX) | ProSoundEffects | 4 |
+| `ab.flourish.bell` | 9113804401 | Church Bell Soft Clanking Hits 2 (SFX) | ProSoundEffects | 5 |
 | `ab.flourish.bell` | 9113583408 | Brass Bell Various Rings Long Decays 1 (SFX) | ProSoundEffects | 6 |
-| `ab.flourish.fist` | 9126046512 | Synth Air Whoosh Cheesy Karate Style Swishes (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.fist` | 9126046512 | Synth Air Whoosh Cheesy Karate Style Swishes (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.fist` | 9126047581 | Synth Air Whoosh Cheesy Karate Style Swishes (SFX) | ProSoundEffects | 0 |
 | `ab.flourish.fist` | 9114456620 | Fist Hit Palm 2 (SFX) | ProSoundEffects | 1 |
-| `ab.flourish.fist` | 9114457142 | Fist Hit Palm 7 (SFX) | ProSoundEffects | 0 |
-| `ab.flourish.shield` | 9119072379 | Shield Baton 1 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.fist` | 9114457142 | Fist Hit Palm 7 (SFX) | ProSoundEffects | 1 |
+| `ab.flourish.shield` | 9119072379 | Shield Baton 1 (SFX) | ProSoundEffects | 2 |
 | `ab.flourish.shield` | 9119072674 | Shield Clang As Hit Metal Sword Hubcap 2 (SFX) | ProSoundEffects | 1 |
 | `ab.proc.chain` | 9113147430 | Arc Zaps Phasey Short Bursts 1 (SFX) | ProSoundEffects | 1 |
 | `ab.proc.chain` | 9113147515 | Arc Zaps Phasey Short Bursts 2 (SFX) | ProSoundEffects | 1 |
@@ -1051,7 +1284,7 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.proc.echo` | 9119382909 | Sonic Echo 1 (SFX) | ProSoundEffects | 5 |
 | `ab.proc.echo` | 9119383012 | Sonic Echo 2 (SFX) | ProSoundEffects | 5 |
 | `ab.proc.echo` | 9116418234 | Magic Tone Falling Shimmer Flanged 1 (SFX) | ProSoundEffects | 4 |
-| `ab.proc.echo` | 9116418039 | Magic Tone Falling Shimmer Flanged 4 (SFX) | ProSoundEffects | 5 |
+| `ab.proc.echo` | 9116418039 | Magic Tone Falling Shimmer Flanged 4 (SFX) | ProSoundEffects | 4 |
 | `ab.proc.drain` | 9120737051 | Whoosh Suction 12 (SFX) | ProSoundEffects | 4 |
 | `ab.proc.drain` | 9120736622 | Whoosh Suction 7 (SFX) | ProSoundEffects | 4 |
 | `ab.proc.drain` | 9118808233 | Sci Fi Reverse Suck Close 1 (SFX) | ProSoundEffects | 2 |
@@ -1068,13 +1301,13 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.proc.finisher` | 9114158270 | Doppler Whooshes Crackly Airy Bursts 1 (SFX) | ProSoundEffects | 2 |
 | `ab.proc.finisher` | 9114157695 | Doppler Whooshes Crackly Airy Bursts 2 (SFX) | ProSoundEffects | 2 |
 | `ab.proc.finisher` | 9126229267 | Whoosh By Fast Airy Swooshing Whipping Thuds (SFX) | ProSoundEffects | 1 |
-| `ab.combo.shatter` | 9114856016 | Ice Block Drop To Concrete Shatter 2 (SFX) | ProSoundEffects | 3 |
+| `ab.combo.shatter` | 9114856016 | Ice Block Drop To Concrete Shatter 2 (SFX) | ProSoundEffects | 2 |
 | `ab.combo.shatter` | 9114855872 | Ice Block Drop To Concrete Shatter 4 (SFX) | ProSoundEffects | 3 |
-| `ab.combo.shatter` | 9114856543 | Ice Block Drop To Concrete Shatter 7 (SFX) | ProSoundEffects | 3 |
+| `ab.combo.shatter` | 9114856543 | Ice Block Drop To Concrete Shatter 7 (SFX) | ProSoundEffects | 2 |
 | `ab.combo.shatter` | 9125610574 | Ice Break Small Pieces Break Fall To Concret (SFX) | ProSoundEffects | 3 |
 | `ab.combo.spread` | 9125615451 | Kerosene Explosion Whooshing Poofs Crackling (SFX) | ProSoundEffects | 1 |
 | `ab.combo.spread` | 9125616655 | Kerosene Explosion Whooshing Poofs Crackling (SFX) | ProSoundEffects | 1 |
-| `ab.combo.spread` | 9114554766 | Gas Fire Explosion 4 (SFX) | ProSoundEffects | 4 |
+| `ab.combo.spread` | 9114554766 | Gas Fire Explosion 4 (SFX) | ProSoundEffects | 5 |
 | `ab.combo.spread` | 9114428863 | Fireball Pass By 2 (SFX) | ProSoundEffects | 4 |
 | `ab.launch` | 17283613561 | Catapult Launch | Roblox | 4 |
 | `ab.launch` | 9113077894 | Air Whoosh High End Ascending Short 1 (SFX) | ProSoundEffects | 3 |
@@ -1084,12 +1317,12 @@ Generated from the bank and the Creator Store (name, creator and length in secon
 | `ab.aerial` | 9126234246 | Whoosh Slam Whoosh Bys Doppler Various Versi (SFX) | ProSoundEffects | 3 |
 | `ab.ui.ready` | 15675085146 | Roblox_UI_Indicator | Roblox | 3 |
 | `ab.ui.ready` | 17208361335 | Roblox GUI - Notification High | Roblox | 2 |
-| `ab.ui.ready.chime` | 9119802022 | Synth Chime Single Synth Tone 2 (SFX) | ProSoundEffects | 1 |
-| `ab.ui.ready.chime` | 9119802009 | Synth Chime Single Synth Tone 3 (SFX) | ProSoundEffects | 1 |
+| `ab.ui.ready.chime` | 9119802022 | Synth Chime Single Synth Tone 2 (SFX) | ProSoundEffects | 2 |
+| `ab.ui.ready.chime` | 9119802009 | Synth Chime Single Synth Tone 3 (SFX) | ProSoundEffects | 2 |
 | `ab.ui.nomana` | 17208353912 | Roblox GUI - Negative | Roblox | 0 |
 | `ab.ui.nomana` | 15675062723 | Roblox_UI_Whistle_Low | Roblox | 0 |
 | `ab.ui.fizzle` | 9119542050 | Squelch Beep Futuristic Synth Beep 11 (SFX) | ProSoundEffects | 0 |
 | `ab.ui.fizzle` | 9119540859 | Squelch Beep Futuristic Synth Beep 8 (SFX) | ProSoundEffects | 0 |
-| `ab.ui.fizzle` | 9117870863 | Power Down 4 (SFX) | ProSoundEffects | 1 |
+| `ab.ui.fizzle` | 9117870863 | Power Down 4 (SFX) | ProSoundEffects | 2 |
 
-585 recordings, 578 distinct sources: 554 by ProSoundEffects, 21 by Roblox, 3 built-in files. Checked with tools/sfx/verify_ids.py on 2026-12-08.
+767 recordings, 754 distinct sources: 730 by ProSoundEffects, 21 by Roblox, 3 built-in files. Checked with tools/sfx/verify_ids.py on 2026-12-15.
