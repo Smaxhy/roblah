@@ -200,7 +200,7 @@ do
 			end
 		end
 		local data: any = { rolls = 60 }
-		local session = { profile = { Data = data } }
+		local session = { openingFinished = true, profile = { Data = data } }
 		local tiers = {}
 		for _ = 1, 60 do
 			local r = H.familySpin(nil, session, { country = c })

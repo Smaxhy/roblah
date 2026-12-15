@@ -174,6 +174,9 @@ local Monsters = Loader.require(shared.Hunter.Monsters)
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local DB = Loader.require(server.HunterLive.DungeonBuilder)
 local Dungeon = Loader.require(server.HunterLive.Dungeon)
+-- (the owner's game counts down on the way in and pauses before each room wakes; these checks
+-- walk the rooms on a test clock, so the waits are taken out here)
+Dungeon.TUNING.ENTRY_WAIT, Dungeon.TUNING.APPROACH_WAIT = 0, 0
 local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
 local TUNE = Dungeon.TUNING
 local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
@@ -521,7 +524,7 @@ local players = 0
 local function goIn(life: any, rank: number): (any, any)
 	players += 1
 	local player = { Name = "Hunter" .. players, UserId = players, Parent = workspace, rank = rank }
-	local session = { profile = { Data = { life = life } } }
+	local session = { openingFinished = true, profile = { Data = { life = life } } }
 	W.sessions[player] = session
 	local ok = D.enter(player, session)
 	local inst = if ok then D.of(player) else nil
@@ -569,7 +572,7 @@ do
 				player.Character.Humanoid.Health = player.Character.Humanoid.MaxHealth
 				-- (a raid's monsters have the rank's numbers)
 				for _, m in alive(room) do
-					if not m.elite and not m.mid and not m.boss and not m.summoned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1)) > 1 then
+					if not m.elite and not m.mid and not m.boss and not m.summoned and math.abs(m.hum.MaxHealth - Monsters.DEFS[m.kind].hp * TUNE.CURVE_HP[4] * Dungeon.twist(inst, "hp", 1) * (D.raidScale(inst))) > 1 then
 						curveOk = false
 					end
 				end
@@ -625,7 +628,7 @@ do
 		check(sawWave, string.format("a hall's monsters come in waves: half of one down, and the next pours in (up to wave %d)", maxWave))
 		check(sawMid and midHeld, "while the camera has the mid-boss, it takes no harm (its guard and a ForceField)")
 		check(midOpen, "and after its hold, blows get through")
-		check(curveOk, string.format("a B-rank raid's monsters have %.2fx their kind's Health (times this run's twist)", TUNE.CURVE_HP[4]))
+		check(curveOk, string.format("a B-rank raid's monsters have %.2fx their kind's Health (times this run's twist and the owner's solo/party scaling)", TUNE.CURVE_HP[4]))
 		-- (this run's twist: one or two, the same for the same seed, and not the same for every seed)
 		do
 			local seen, same = {}, true

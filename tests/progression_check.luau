@@ -683,7 +683,7 @@ do
 	local okReq, Live = pcall(Loader.require, server.HunterLive)
 	check(okReq, "server/HunterLive loads", Live)
 	-- a C-rank Fighter some years in, with a real life (a raid card can be walked into)
-	local session = { profile = { Data = {} } }
+	local session = { openingFinished = true, profile = { Data = {} } }
 	local function hunter(seed: number): any
 		local l = sim:newLife({ seed = seed, difficulty = "normal" })
 		l.age, l.year, l.form = 26, 8, "hunter_c"

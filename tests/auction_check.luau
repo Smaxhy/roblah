@@ -848,7 +848,7 @@ local function join(server: any, uid: number): boolean
 	if not profile then
 		return false
 	end
-	local session = { profile = profile, player = p.player, busy = false }
+	local session = { openingFinished = true, profile = profile, player = p.player, busy = false }
 	server.S.sessions[p.player] = session
 	p.server = server
 	p.session = session
@@ -1653,7 +1653,7 @@ check(lb.ok and owns(402, GEARS[301]) and lifeOf(401).money == 10000 + 500 - fee
 do
 	local S0 = { Content = pack, sim = sim, Engine = Engine, handlers = {}, sessions = {}, pushTo = function() end }
 	local closed = AuctionHouse.new(S0, { store = nil, now = osTime, clock = osClock })
-	local sess = { profile = { Data = newLifeData(5, {}) } }
+	local sess = { openingFinished = true, profile = { Data = newLifeData(5, {}) } }
 	local r = closed.open({ UserId = 9, DisplayName = "X" }, sess, {})
 	local r2 = closed.sell({ UserId = 9, DisplayName = "X" }, sess, { gear = GEARS[1], price = 5 })
 	check(r.ok and r.market.closed and not r2.ok, "with no stores on a live server the house is closed (it says so), and keeps nothing in memory")

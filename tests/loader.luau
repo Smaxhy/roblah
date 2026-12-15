@@ -12,6 +12,23 @@
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
+-- (the owner's game listens for a model's Destroying to tidy up after it; @lune/roblox has no
+-- such event, so every test gets one that nobody fires. A test can still put its own in.)
+pcall(function()
+	local roblox = require("@lune/roblox")
+	local quiet = {
+		Connect = function()
+			return { Disconnect = function() end, Connected = true }
+		end,
+		Once = function()
+			return { Disconnect = function() end, Connected = true }
+		end,
+	}
+	roblox.implementProperty("Instance", "Destroying", function()
+		return quiet
+	end)
+end)
+
 local Loader = {}
 
 -- Extra globals injected into every loaded module (the UI smoke test fills

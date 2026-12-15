@@ -286,6 +286,51 @@ local okF, eF = pcall(function()
 	handle.tab("weapon")
 end)
 check(okF, "the Forge opens: a weapon's numbers, stars, enchants, costs, the catalog, every tab", eF)
+-- the BUY and SELL tabs, a weapon's level, and away from a forge: every waiting button says why
+local okFB, eFB = pcall(function()
+	local poorLife = { alive = true, money = 1, age = 20, gear = { weapon = "w_frostbite_saber_2+keen1" }, stash = { "w_shortsword_1" }, mats = { crystals = 0, cores = { 0, 0, 0, 0, 0, 0 } }, weaponXp = { ["w_frostbite_saber_2+keen1"] = 400 } }
+	local function forgeView(away: boolean): any
+		local v = Forge.view(poorLife)
+		v.away = if away then "Walk to a forge to work here." else nil
+		v.at = if away then nil else "city"
+		v.shop = {
+			{ id = "w_shortsword_1", name = "Shortsword", price = 3, enabled = false, reason = "Needs 3 million won", grade = "E", rank = 1, class = "fighter", stars = 1, power = 1.2, family = "Sword" },
+			{ id = "w_twin_comets_2", name = "Twin Comets", price = 5000, enabled = true, grade = "S", rank = 6, class = "mage", stars = 2, power = 40, family = "Orb", shelf = true },
+		}
+		v.sell = {
+			{ id = "w_frostbite_saber_2+keen1", name = "Frostbite Saber", stars = 2, pay = 40, inHand = true, enabled = false, reason = "It's in your hand." },
+			{ id = "w_shortsword_1", name = "Shortsword", stars = 1, pay = 1, inHand = false, enabled = true },
+		}
+		v.class = "fighter"
+		return v
+	end
+	for _, away in { false, true } do
+		local handle = ForgeUI.open(gui, function()
+			return { ok = true, forge = forgeView(away) }
+		end, function() end, forgeView(away))
+		local root = unwrap(gui):FindFirstChild("Forge", true)
+		assert(root, "no Forge")
+		assert(hasText(root, "Level ") and hasText(root, "damage"), "no weapon level on the card")
+		assert(root:FindFirstChild("Why", true), "a FORGE button that waits doesn't say why")
+		assert(not hasText(root, " M won"), "money said as 'M won', not the game's own way")
+		local _, bad = wordsOf(root, "forge weapon")
+		assert(bad == nil, bad)
+		if away then
+			assert(root:FindFirstChild("Away", true), "away from a forge: no word on where to go")
+		end
+		handle.tab("buy")
+		assert(hasText(root, "SUPPLIES") and hasText(root, "Shortsword") and root:FindFirstChild("Why", true), "BUY: no supplies, no weapons, or a waiting BUY without a why")
+		assert(not hasText(root, "Twin Comets"), "BUY shows the life's own class first")
+		_, bad = wordsOf(root, "forge buy")
+		assert(bad == nil, bad)
+		handle.tab("sell")
+		assert(hasText(root, "Frostbite Saber") and hasText(root, "workshop pays") and root:FindFirstChild("Why", true), "SELL: no rows, or the one in hand without a why")
+		_, bad = wordsOf(root, "forge sell")
+		assert(bad == nil, bad)
+		ForgeUI.close()
+	end
+end)
+check(okFB, "the Forge's BUY and SELL tabs, a weapon's level, money in words, and a why under every waiting button (at a forge and away)", eFB)
 local count = 0
 for _, d in unwrap(gui):GetDescendants() do
 	if d:IsA("GuiObject") then

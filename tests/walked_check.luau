@@ -160,6 +160,9 @@ local Monsters = Loader.require(shared.Hunter.Monsters)
 local server = Loader.preload(Loader.node("src/server", "Server", nil))
 local DB = Loader.require(server.HunterLive.DungeonBuilder)
 local Dungeon = Loader.require(server.HunterLive.Dungeon)
+-- (the owner's game counts down on the way in and pauses before each room wakes; these checks
+-- walk the rooms on a test clock, so the waits are taken out here)
+Dungeon.TUNING.ENTRY_WAIT, Dungeon.TUNING.APPROACH_WAIT = 0, 0
 local MonsterAI = Loader.require(server.HunterLive.MonsterAI)
 local TUNE = Dungeon.TUNING
 local BOSS = { cavern = "goblin_chief", mine = "kobold_tunnel_boss", nest = "brood_mother", fort = "orc_warlord", crypt = "bone_captain", ruin = "naga_matriarch", grove = "elf_huntmaster", ice = "frost_bear", forge = "forge_lord", hive = "hive_matron", throne = "demon_noble", snowfield = "frost_jarl", ridge = "wyvern_queen", lair = "dragonkin_tyrant" }
@@ -392,7 +395,7 @@ local players = 0
 local function goIn(life: any, rank: number): (any, any)
 	players += 1
 	local player = { Name = "Hunter" .. players, UserId = players, Parent = workspace, rank = rank }
-	local session = { profile = { Data = { life = life } } }
+	local session = { openingFinished = true, profile = { Data = { life = life } } }
 	W.sessions[player] = session
 	local ok = D.enter(player, session)
 	local inst = if ok then D.of(player) else nil
@@ -530,8 +533,9 @@ do
 			if not m.elite and not m.mid and not m.boss then
 				local def = Monsters.DEFS[m.kind]
 				-- (and this run's twist on top: Dungeon.twist)
-				local want = def.hp * TUNE.CURVE_HP[3] * Z.hp[3] * Dungeon.twist(dInst, "hp", 1)
-				if math.abs(m.hum.MaxHealth - want) > 1 or math.abs(m.def.dmg - def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3] * Dungeon.twist(dInst, "dmg", 1)) > 0.01 then
+				local dHp, dDmg = D.raidScale(dInst)
+				local want = def.hp * TUNE.CURVE_HP[3] * Z.hp[3] * Dungeon.twist(dInst, "hp", 1) * dHp
+				if math.abs(m.hum.MaxHealth - want) > 1 or math.abs(m.def.dmg - def.dmg * TUNE.CURVE_DMG[3] * Z.dmg[3] * Dungeon.twist(dInst, "dmg", 1) * dDmg) > 0.01 then
 					okNum = false
 				end
 				seen += 1
@@ -540,7 +544,7 @@ do
 		for _, m in alive(nRoom) do
 			if not m.elite and not m.mid and not m.boss then
 				local def = Monsters.DEFS[m.kind]
-				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1)) > 1 then
+				if math.abs(m.hum.MaxHealth - def.hp * TUNE.CURVE_HP[3] * Dungeon.twist(nInst, "hp", 1) * (D.raidScale(nInst))) > 1 then
 					okNum = false
 				end
 			end
@@ -669,7 +673,8 @@ do
 					okBuilt = false
 				end
 				-- (never standing in the order they're lit in)
-				local inOrder = R.lamps[1].id == DOUBLE.lamps[1] and R.lamps[2].id == DOUBLE.lamps[2] and R.lamps[3].id == DOUBLE.lamps[3]
+				local ord = R.order or DOUBLE.lamps
+				local inOrder = R.lamps[1].id == ord[1] and R.lamps[2].id == ord[2] and R.lamps[3].id == ord[3]
 				if inOrder then
 					okBuilt = false
 				end
@@ -791,10 +796,12 @@ print("3. a Double Dungeon walked by two Hunters: the door closes, the rules, th
 	if read then
 		read.fire(friend)
 	end
+	-- (the owner's board reads one rule every 3 seconds, each headed RULE n)
+	step(32)
 	local toFriend, toHost = 0, 0
 	for k = nR + 1, #W.sent do
 		local s = W.sent[k]
-		if s.d.fx == "story" and string.find(s.d.line or "", "^Rule") then
+		if s.d.fx == "story" and (string.find(s.d.line or "", "^Rule") or string.find(s.d.who or "", "^RULE")) then
 			if s.p == friend then
 				toFriend += 1
 			else
@@ -818,15 +825,17 @@ print("3. a Double Dungeon walked by two Hunters: the door closes, the rules, th
 	end
 	check(#alive(r2) > 0 and marked and said, string.format("punished: the wardens wake (%d of them), cold falls where the striker stands", #alive(r2)))
 	-- the lamps can't be lit while the wardens are up
-	check(not D.double.light(inst, r2, DOUBLE.lamps[1], host), "while the wardens are up, no lamp can be lit")
+	-- (the owner shuffles the lamp order each run and the board gives a clue: the room's own order)
+	local ORDER = (r2.layout.rules and r2.layout.rules.order) or DOUBLE.lamps
+	check(not D.double.light(inst, r2, ORDER[1], host), "while the wardens are up, no lamp can be lit")
 	for _, m in alive(r2) do
 		m.hum.Health = 0
 	end
 	T.now += 4
 	step(4)
 	-- RULE 1: a lamp out of order
-	check(D.double.light(inst, r2, DOUBLE.lamps[1], host) and st.lit == 1, "the first lamp (the moon) lights")
-	D.double.light(inst, r2, DOUBLE.lamps[3], host)
+	check(D.double.light(inst, r2, ORDER[1], host) and st.lit == 1, "the first lamp (the room's first) lights")
+	D.double.light(inst, r2, ORDER[3], host)
 	check(st.breaks == 2 and st.broken.lamps == 1 and st.lit == 0 and #alive(r2) > 0, "a lamp out of order breaks the first rule: the lamps go out, the wardens wake")
 	for _, m in alive(r2) do
 		m.hum.Health = 0
@@ -858,7 +867,7 @@ print("3. a Double Dungeon walked by two Hunters: the door closes, the rules, th
 	step(16)
 	check(st.breaks == 3 and st.bell == nil, "standing still while it rings breaks nothing")
 	-- following them opens the way
-	for k, id in DOUBLE.lamps do
+	for k, id in ORDER do
 		D.double.light(inst, r2, id, if k == 2 then friend else host)
 	end
 	check(r2.solved and st.lit == 3 and #st.watchers == 0, "the lamps lit in order (by either Hunter): solved, and the watchers crumble")

@@ -769,8 +769,10 @@ function HunterLive.install(S)
 		if life and Weapons then
 			local base, stars, shiny = Weapons.parse(life.gear and life.gear.weapon)
 			if base then
-				-- (enchants: Keen, an Infusion; builds: the archetype and what's worn)
-				return (1 + Weapons.power(base, stars, shiny) / 12) * enchantsOf(life).dmg * (1 + (buildLive(life).dmg or 0))
+				-- (enchants: Keen, an Infusion; builds: the archetype and what's worn; weapon levels:
+				-- +1% damage a level, Hunter/WeaponLevels)
+				local grown = if Forge.Levels then Forge.Levels.mult(life, life.gear.weapon) else 1
+				return (1 + Weapons.power(base, stars, shiny) / 12) * grown * enchantsOf(life).dmg * (1 + (buildLive(life).dmg or 0))
 			end
 		end
 		return 1 + (buildLive(life).dmg or 0)
@@ -1318,6 +1320,31 @@ function HunterLive.install(S)
 
 	-- ── players in the city ──
 	local walking: { [Player]: any } = {}
+	-- (weapon levels) the weapon in hand grows with use; a new level says so
+	local function weaponGrow(life: any, n: number, who: Player?)
+		local WL = Forge.Levels
+		local id = life and life.gear and life.gear.weapon
+		if not WL or type(id) ~= "string" or n <= 0 then
+			return
+		end
+		local up = WL.add(life, id, n)
+		if up then
+			local player = who
+			if not player then
+				for p in walking do
+					local session = S.sessions[p]
+					if session and lifeOf(session) == life then
+						player = p
+						break
+					end
+				end
+			end
+			if player then
+				local def = sim.pack.gear and sim.pack.gear[id]
+				S.pushTo(player, { toast = string.format("%s reached level %d: +%d%% damage.", (def and def.name) or "Your weapon", up, math.floor(WL.PER_LEVEL * (up - 1) * 100 + 0.5)) })
+			end
+		end
+	end
 	-- the dungeons (server/HunterLive/Dungeon.luau), set up further down
 	local D: any = nil
 	-- (duels, fought for real: server/HunterLive/Arena.luau; installed below)
@@ -2203,6 +2230,16 @@ function HunterLive.install(S)
 		end
 		if Ev and life then
 			Ev.hurt(m, amount, life) -- (city events: who did what)
+		end
+		-- (weapon levels) a blow that landed, and a monster finished, grow the weapon in hand
+		if life and not proc then
+			local WL = Forge.Levels
+			local gain = if WL then WL.GAIN.hit else 0
+			if WL and m.hum.Health <= 0 and not m.credited then
+				local r = math.clamp(math.floor(tonumber(m.rank) or 1), 1, 6)
+				gain += r * (if m.boss then WL.GAIN.boss elseif m.elite or m.mid then WL.GAIN.elite else WL.GAIN.kill)
+			end
+			weaponGrow(life, gain)
 		end
 		if m.hum.Health <= 0 and life and not m.credited then
 			m.credited = true
@@ -3345,6 +3382,10 @@ function HunterLive.install(S)
                                 plife.mats.lenses=(plife.mats.lenses or 0)+3
                             end
                             S.pushTo(who,{toast=string.format("Clear #%d  •  +%d crystals and %s core%s",f.raidWins,crystalsEarned,HW.rankLetter(r),if bonus>0 then "  •  +3 frames and lenses" else "")})
+							-- (weapon levels) the weapon in hand grows with the Gate it cleared
+							if Forge.Levels then
+								weaponGrow(plife, Forge.Levels.GAIN.clear * r, who)
+							end
 							-- (builds) the boss room's own chance of a wearable
 							wearFound(who, ps, plife, "boss", inst)
 						end
@@ -3360,7 +3401,12 @@ function HunterLive.install(S)
 					local clife = lifeOf(session)
 					if inst and clife then
 						local r = math.clamp(math.floor(tonumber(inst.rank) or 1), 1, 6)
-						Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0))
+						-- (every 3rd chest also holds a core of the Gate's rank: Forge.luckyCore)
+						local core = Forge.luckyCore ~= nil and Forge.luckyCore(clife, "chest")
+						Forge.gain(clife, Forge.GAIN.chest[r] + (if enchantsOf(clife).fortune + (buildLive(clife).fortune or 0) > 0 then 1 else 0), r, if core then 1 else 0)
+						if core then
+							S.pushTo(player, { toast = "The chest held " .. (if r == 1 or r >= 5 then "an " else "a ") .. HW.rankLetter(r) .. "-rank monster core, for the Forge." })
+						end
 						-- (builds) and maybe a wearable
 						wearFound(player, session, clife, "chest", inst)
 					end
@@ -4111,7 +4157,9 @@ function HunterLive.install(S)
             local def=sim.pack.gear[id] or (wearable and sim.pack.wearables and sim.pack.wearables.Wearables.find(id))
             if not def then return end
             local item=def.weapon
-            table.insert(rows,{id=id,wearable=wearable or (sim.pack.wearables and sim.pack.wearables.Wearables.find(id)~=nil),name=def.name or id,slot=def.slot,rarity=def.rarity,equipped=equipped,stars=item and item.stars,power=item and item.power})
+            table.insert(rows,{id=id,wearable=wearable or (sim.pack.wearables and sim.pack.wearables.Wearables.find(id)~=nil),name=def.name or id,slot=def.slot,rarity=def.rarity,equipped=equipped,stars=item and item.stars,power=item and item.power,
+                -- (weapon levels) how far it has grown with use
+                level=if item and Forge.Levels then Forge.Levels.level(life,id) else nil})
         end
         for _,id in life.gear or {} do row(id,true) end
         for _,id in life.stash or {} do row(id,false) end

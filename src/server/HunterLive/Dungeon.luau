@@ -156,6 +156,8 @@ Dungeon.TUNING = {
 	BOSS_HP = BOSS_HP, BOSS_DMG = BOSS_DMG, BOSS_PHASES = BOSS_PHASES, MID_HP = MID_HP, MID_DMG = MID_DMG, POTIONS = POTIONS,
 	ENRAGE_AFTER = ENRAGE_AFTER, ENRAGE = ENRAGE, PHASE_ADDS = PHASE_ADDS, ENCHANTED = ENCHANTED, RAID_BOSS = RAID_BOSS, DOUBLE_HARD = DOUBLE_HARD,
 	DANGER = DANGER,
+	-- (the owner's pacing: a countdown on the way in, and a breath before each next room wakes)
+	ENTRY_WAIT = 6, APPROACH_WAIT = 3,
 }
 -- ── THIS GATE'S TWIST: a walked raid draws one by its seed (from C up, now and then a second),
 -- so the same place plays differently from one run to the next. Each is said on the way in and
@@ -791,6 +793,18 @@ function Dungeon.install(L: any)
 		end
 		return math.max(1, n)
 	end
+	-- (the owner's raid scaling: alone from C up a Gate is harder, more so the further it is
+	-- above your rank; every extra Hunter inside adds Health; A and S raids are harder again.
+	-- Returns the Health and damage multipliers on top of the rank's curve.)
+	local function raidScale(inst: any): (number, number)
+		local solo=inst.rank>=3 and #standing(inst)<=1 and inst.kind~="practice"
+		local gap=math.max(0,inst.rank-(HW.playerRank(sim,inst.hostLife) or 1))
+		local peers=math.max(0,playersIn(inst)-1)
+		local penalty=if solo then 1+math.min(gap,3)*.78 else 1+math.min(peers,5)*.24
+		if inst.rank>=5 and inst.kind~="practice" then penalty*=1+(inst.rank-4)*.16 end
+		return (if solo then 1.32 else 1)*penalty, (if solo then 1.12 else 1)*math.sqrt(penalty)
+	end
+	D.raidScale = raidScale
 	-- the life's raid follows its Hunter: the card stage the room stands for (a hall, or the boss
 	-- room), so what it records at the end (whose cause, whose name) is where they were
 	local function syncStage(inst: any, room: any)
@@ -858,16 +872,12 @@ function Dungeon.install(L: any)
 			m.summoned = true
 		end
 		if inst.raid then
-            local solo=inst.rank>=3 and #standing(inst)<=1 and inst.kind~="practice"
-            local gap=math.max(0,inst.rank-(HW.playerRank(sim,inst.hostLife) or 1))
-            local peers=math.max(0,playersIn(inst)-1)
-            local penalty=if solo then 1+math.min(gap,3)*.78 else 1+math.min(peers,5)*.24
-            if inst.rank>=5 and inst.kind~="practice" then penalty*=1+(inst.rank-4)*.16 end
-            local hp=m.hum.MaxHealth*CURVE_HP[inst.rank]*(if solo then 1.32 else 1)*penalty
+			local hpMul, dmgMul = raidScale(inst)
+			local hp=m.hum.MaxHealth*CURVE_HP[inst.rank]*hpMul
 			m.hum.MaxHealth = hp
 			m.hum.Health = hp
 			m.def=table.clone(m.def)
-   m.def.dmg *= CURVE_DMG[inst.rank] * (if solo then 1.12 else 1) * math.sqrt(penalty)
+			m.def.dmg *= CURVE_DMG[inst.rank] * dmgMul
 			m.tactics = TACTICS[inst.rank]
 			m.def.aggro = (m.def.aggro or 90) * m.tactics.aggro
 		end
@@ -3485,7 +3495,7 @@ function Dungeon.install(L: any)
    end
 			w.dungeon = inst.id
 			w.invulnUntil = os.clock() + 8
-			inst.entryReadyAt = inst.entryReadyAt or (os.clock() + 6)
+			inst.entryReadyAt = inst.entryReadyAt or (os.clock() + Dungeon.TUNING.ENTRY_WAIT)
 		end
 		if ch then
 			ch:SetAttribute("Dungeon", inst.id)
@@ -5338,7 +5348,7 @@ function Dungeon.install(L: any)
 				if inst.at == 1 then
      go = now >= (inst.entryReadyAt or math.huge) and #standing(inst)>0
     elseif go then
-     room.approachAt = room.approachAt or now + 3
+     room.approachAt = room.approachAt or now + Dungeon.TUNING.APPROACH_WAIT
      go = now >= room.approachAt
     end
     if room.readyAt and now < room.readyAt then
