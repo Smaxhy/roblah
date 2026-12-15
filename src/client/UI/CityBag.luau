@@ -175,7 +175,7 @@ function Bag.toggle(gui,call)
                 busy=true
                 local res=call(if item.equipped then "wearRemove" elseif item.wearable then "wearEquip" else "equipGear",{id=item.id,slot=item.slot})
                 if f.Parent then
-                    if res and res.ok then hint.Text="Equipped "..item.name refresh()
+                    if res and res.ok then hint.Text=(if item.equipped then "Removed " else "Equipped ")..item.name refresh()
                     else hint.Text=(res and res.error) or "Could not equip this item." end
                 end
                 busy=false

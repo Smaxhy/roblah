@@ -2900,7 +2900,11 @@ function App.start()
 			return if Theme.isHunter() and script.Parent:FindFirstChild("HunterLive") then require(script.Parent:WaitForChild("HunterLive")) :: any else nil
 		end)
 		if okHL and HL and HL.walking then
-			call("hwWalk", { on = false })
+			-- (the city can say no: in a fight, inside a Gate, still arriving. Its words are on
+			-- the toast, and the menu doesn't go up over a city the server still has you in)
+			if not call("hwWalk", { on = false }) then
+				return
+			end
 			-- (the server says walk = false; the city's layers come back before the menu goes up)
 			local t0 = os.clock()
 			while HL.walking and os.clock() - t0 < 3 do

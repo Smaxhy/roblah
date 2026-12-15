@@ -528,58 +528,83 @@ function BirthSteps.new(ctx, hooks)
 		ensure()
 		heading(options, "Where you're born", 1)
 		say(options, "Pick a country, then a city. Your family and the people you meet come from there.", 2)
-		local cols = if wide then 3 else 2
-		local grid = new("Frame", { Name = "Countries", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, math.ceil(#countries()/cols)*(64+SP.s)), LayoutOrder = 3, Parent = options }, {
-			new("UIGridLayout", { CellSize = UDim2.new(1 / cols, -SP.s, 0, 62), CellPadding = UDim2.fromOffset(SP.s, SP.s), SortOrder = Enum.SortOrder.LayoutOrder }),
+		-- (every country is a card of its own, placed by hand: rows of 4 on a wide screen, 3 on
+		-- a phone, the frame exactly as tall as its rows. Nothing waits on a layout to size it,
+		-- and one card that fails to draw can't take the others with it.)
+		local list = countries()
+		local cols = if wide then 4 else 3
+		local CELL_H, GAP = 58, SP.s
+		local rows = math.max(1, math.ceil(#list / cols))
+		local grid = new("Frame", {
+			Name = "Countries",
+			BackgroundTransparency = 1,
+			Size = UDim2.new(1, 0, 0, rows * CELL_H + (rows - 1) * GAP),
+			LayoutOrder = 3,
+			Parent = options,
 		})
-		for i, c in countries() do
-			local on = c.id == pickCountry
-			local b = new("TextButton", {
-				Name = "Country_" .. c.id,
-				AutoButtonColor = false,
-				BackgroundColor3 = if on then C.panelHi else C.panelLo,
-				BorderSizePixel = 0,
-				Text = "",
-				LayoutOrder = i,
-				Parent = grid,
-			}, { Kit.corner(8) })
-			Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35).Parent = b
-			local fl = flag(c, 30, 20)
-			fl.AnchorPoint = Vector2.new(0.5, 0)
-			fl.Position = UDim2.new(0.5, 0, 0, 9)
-			fl.Parent = b
-			new("TextLabel", {
-				Name = "CountryName",
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 4, 0, 33),
-				Size = UDim2.new(1, -8, 0, 18),
-				Text = string.upper(c.short or c.name or c.id),
-				FontFace = F.display,
-				TextSize = 13,
-				TextColor3 = if on then C.accentHi else C.text,
-				Parent = b,
-			})
-			local scale = new("UIScale",{Scale=1,Parent=b})
-			b.Activated:Connect(function()
-				if pickCountry == c.id then
-					return
-				end
-				local hadSpin = familySpun()
-				pickCountry = c.id
-				pickDistrict = nil
-				local first = citiesOf(c.id)[1]
-				pickDistrict = first and first.id
-				sfx("click")
-				scale.Scale = 0.9
-				if hadSpin and not familySpun() then
-					ctx.toast("New country, new family names. Spin your family name again.")
-				end
-				changed()
-				if hooks and hooks.refill then
-					hooks.refill("where")
-				end
-				bringIntoView(options, "CountryLine")
+		local cellW = -(cols - 1) * GAP / cols
+		for i, c in list do
+			local col, row = (i - 1) % cols, (i - 1) // cols
+			local ok, err = pcall(function()
+				local on = c.id == pickCountry
+				local b = new("TextButton", {
+					Name = "Country_" .. c.id,
+					AutoButtonColor = false,
+					BackgroundColor3 = if on then C.panelHi else C.panelLo,
+					BorderSizePixel = 0,
+					Position = UDim2.new(col / cols, col * (GAP + cellW), 0, row * (CELL_H + GAP)),
+					Size = UDim2.new(1 / cols, cellW, 0, CELL_H),
+					Text = "",
+					LayoutOrder = i,
+					Parent = grid,
+				}, { Kit.corner(8) })
+				Kit.stroke(if on then C.accentHi else C.stroke, if on then 2 else 1, if on then 0 else 0.35).Parent = b
+				local fl = flag(c, 30, 20)
+				fl.AnchorPoint = Vector2.new(0.5, 0)
+				fl.Position = UDim2.new(0.5, 0, 0, 9)
+				fl.Parent = b
+				new("TextLabel", {
+					Name = "CountryName",
+					BackgroundTransparency = 1,
+					Position = UDim2.new(0, 4, 0, 33),
+					Size = UDim2.new(1, -8, 0, 18),
+					Text = string.upper(c.short or c.name or c.id),
+					FontFace = F.display,
+					TextSize = 13,
+					TextScaled = false,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					TextColor3 = if on then C.accentHi else C.text,
+					Parent = b,
+				})
+				local scale = popIn(b, i)
+				Motion.attach(b, { hover = 1.03, press = 0.95 })
+				b.Activated:Connect(function()
+					if pickCountry == c.id then
+						return
+					end
+					local first = citiesOf(c.id)[1]
+					if not first then
+						ctx.toast("No cities in " .. tostring(c.name or c.id) .. " yet.")
+						return
+					end
+					local hadSpin = familySpun()
+					pickCountry = c.id
+					pickDistrict = first.id
+					sfx("click")
+					scale.Scale = 0.9
+					if hadSpin and not familySpun() then
+						ctx.toast("New country, new family names. Spin your family name again.")
+					end
+					changed()
+					if hooks and hooks.refill then
+						hooks.refill("where")
+					end
+					bringIntoView(options, "CountryLine")
+				end)
 			end)
+			if not ok then
+				warn("[BitLeveling] a country card failed to draw (" .. tostring(c.id) .. "): " .. tostring(err))
+			end
 		end
 		local cur = countryById(pickCountry)
 		if cur then
@@ -640,7 +665,7 @@ function BirthSteps.new(ctx, hooks)
 			if type(d.guilds) == "table" and #d.guilds > 0 then
 				Kit.text({ Name = "CityGuilds", Text = Format.color("Guilds here:", C.faint) .. " " .. Format.escape(table.concat(guildNames(d.guilds), ", ")), FontFace = F.ui, TextSize = 12, TextColor3 = C.sub, LayoutOrder = 4, Parent = b })
 			end
-			local scale = new("UIScale",{Scale=1,Parent=b})
+			local scale = popIn(b, i)
 			Motion.attach(b, { hover = 1.01, press = 0.97 })
 			b.Activated:Connect(function()
 				if pickDistrict == d.id then

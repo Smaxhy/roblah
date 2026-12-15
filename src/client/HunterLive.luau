@@ -2756,8 +2756,16 @@ function HunterLive.start(opts: any?)
 			table.clear(hidden)
 			for _, g in playerGui:GetChildren() do
 				if g:IsA("ScreenGui") and g.Name~="LifeSimQuickBar" and g ~= gui and string.sub(g.Name, 1, 7) == "LifeSim" and g.Enabled then
-					g.Enabled = false
-					table.insert(hidden, g)
+					-- (the alerts, the stations' screens and the Gear page stay on over the walk
+					-- HUD: KEEP_ON above. The merge onto the owner's place had lost this, so in
+					-- the city no toast, Auction House or Gear page could be seen.)
+					if KEEP_ON[g.Name] then
+						keptOrder[g] = g.DisplayOrder
+						g.DisplayOrder = KEEP_ON[g.Name]
+					else
+						g.Enabled = false
+						table.insert(hidden, g)
+					end
 				end
 			end
 			savedLighting = { Ambient=Lighting.Ambient,OutdoorAmbient=Lighting.OutdoorAmbient, ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, FogEnd = Lighting.FogEnd, FogStart = Lighting.FogStart }

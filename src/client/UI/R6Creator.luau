@@ -49,11 +49,11 @@ Creator.onSaved = nil :: ((any) -> ())?
 local open: Frame? = nil
 local conns: { any } = {}
 
-local ACCENT=Color3.fromRGB(105,225,199)
-local ACCENT_DEEP=Color3.fromRGB(28,114,106)
-local INK=Color3.fromRGB(8,15,24)
-local CARD=Color3.fromRGB(18,27,42)
-local CARD_HI=Color3.fromRGB(30,46,64)
+local ACCENT = Color3.fromRGB(200, 170, 255)
+local ACCENT_DEEP = Color3.fromRGB(98, 72, 176)
+local INK = Color3.fromRGB(10, 12, 20)
+local CARD = Color3.fromRGB(22, 25, 36)
+local CARD_HI = Color3.fromRGB(34, 38, 56)
 local GOLDISH = Color3.fromRGB(240, 210, 130)
 
 local function make(className: string, props: any, parent: Instance?): any
@@ -128,7 +128,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	if not okW then
 		Wardrobe = nil
 	end
-	local hairCache = ReplicatedStorage:FindFirstChild("HunterHairCache")
+	local hairCache = ReplicatedStorage:WaitForChild("HunterHairCache", 5)
 	-- (what's owned, and the options every place builds your character with)
 	local okU, Unlocks = pcall(function()
 		return require(Shared:WaitForChild("Hunter"):WaitForChild("Unlocks", 5) :: any)
@@ -199,13 +199,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		narrow = (gui :: any).AbsoluteSize.X > 1 and (gui :: any).AbsoluteSize.X < 700
 	end)
 	local M = if narrow then 10 else 18
-	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.5, 6) else UDim2.fromScale(0.5, 0.5), Size = if narrow then UDim2.new(1, -10, 1, -52) else UDim2.fromScale(0.89, 0.86), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)
-	make("UISizeConstraint", { MaxSize = Vector2.new(1080, 730) }, frame)
+	local frame = make("Frame", { Name = "R6Creator", AnchorPoint = Vector2.new(0.5, 0.5), Position = if narrow then UDim2.new(0.5, 0, 0.5, 18) else UDim2.fromScale(0.5, 0.5), Size = if narrow then UDim2.new(1, -10, 1, -52) else UDim2.fromScale(0.95, 0.92), BackgroundColor3 = C.panel, ZIndex = 30 }, gui)
+	make("UISizeConstraint", { MaxSize = Vector2.new(1240, 800) }, frame)
 	corner(frame, 10)
 	stroke(frame, ACCENT, 0.35, 1.5)
 	make("UIGradient", { Rotation = 90, Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(190, 190, 205)) }, frame)
 	open = frame
-	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "WARDROBE", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = ACCENT, FontFace = F.display, TextSize = if narrow then 18 else 28 }, frame)
+	make("TextLabel", { Position = UDim2.fromOffset(M, if narrow then 8 else 10), Size = UDim2.new(0.5, 0, 0, if narrow then 24 else 32), BackgroundTransparency = 1, Text = "WARDROBE", TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.fromRGB(220, 200, 255), FontFace = F.display, TextSize = if narrow then 18 else 28 }, frame)
 	if not narrow then
 		make("TextLabel", { Position = UDim2.fromOffset(18, 42), Size = UDim2.new(0.62, -18, 0, 18), BackgroundTransparency = 1, Text = "One look everywhere: your life, the menus and the city. Locked pieces show how to get them.", TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = C.sub, FontFace = F.ui, TextSize = 13 }, frame)
 	end
@@ -231,7 +231,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		corner(sp, 100)
 		table.insert(spots, sp)
 	end
-	local view = make("ViewportFrame", { Name = "Preview", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = true, Ambient = Color3.fromRGB(105, 117, 139), LightColor = Color3.fromRGB(255, 242, 228), LightDirection = Vector3.new(-.7, -.75, -.5) }, stage)
+	local view = make("ViewportFrame", { Name = "Preview", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Active = true, Ambient = Color3.fromRGB(128, 126, 150), LightColor = Color3.fromRGB(255, 242, 228), LightDirection = Vector3.new(-0.55, -1, -0.75) }, stage)
 	local worldModel = make("WorldModel", {}, view)
 	local cam = make("Camera", { FieldOfView = 30 }, view)
 	view.CurrentCamera = cam
@@ -242,7 +242,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	make("Part", { Name = "DaisTop", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.38, 6.1, 6.1), CFrame = CFrame.new(0, -0.12, 0) * up, Color = Color3.fromRGB(18, 18, 26), Material = Enum.Material.Glass }, worldModel)
 	-- the backdrop: a curved wall of dark panels behind the dais, lines of light along it, a floor
 	make("Part", { Name = "Floor", Anchored = true, Size = Vector3.new(60, 0.2, 60), CFrame = CFrame.new(0, -0.45, 0), Color = Color3.fromRGB(14, 14, 22), Material = Enum.Material.SmoothPlastic }, worldModel)
-
+	local wallLines = {}
+	for k = -5, 5 do
+		local a = math.rad(k * 13)
+		local at = CFrame.Angles(0, a, 0) * CFrame.new(0, 5, 13)
+		make("Part", { Name = "Wall", Anchored = true, Size = Vector3.new(3.1, 11, 0.4), CFrame = at, Color = Color3.fromRGB(22, 20, 34), Material = Enum.Material.SmoothPlastic }, worldModel)
+		table.insert(wallLines, make("Part", { Name = "WallLine", Anchored = true, Size = Vector3.new(0.12, 9, 0.1), CFrame = at * CFrame.new(1.55, 0, -0.22), Color = ACCENT, Material = Enum.Material.Neon, Transparency = 0.35 }, worldModel))
+	end
 	-- the rank's presence, previewed (particles don't show in a viewport: a ring of light at the
 	-- feet and motes circling, in the class's colour, as many as the rank)
 	local auraRing = make("Part", { Name = "AuraRing", Anchored = true, Shape = Enum.PartType.Cylinder, Size = Vector3.new(0.05, 4.2, 4.2), CFrame = CFrame.new(0, 0.06, 0) * up, Color = ACCENT, Material = Enum.Material.Neon, Transparency = 1 }, worldModel)
@@ -263,10 +269,8 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	local zoom, zoomGoal = 1, 1
 	local focus = "body"
 	local dragging, lastX, lastTouch, pinchBase = false, 0, 0, 1
-	local camOrder = 0
 	local function camButton(text: string, onClick: () -> ())
-		camOrder += 1
-		local b = make("TextButton", { Name = text, LayoutOrder = camOrder, Size = UDim2.fromOffset(if #text > 2 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
+		local b = make("TextButton", { Size = UDim2.fromOffset(if #text > 2 then 58 else (if narrow then 32 else 28), if narrow then 28 else 24), BackgroundColor3 = CARD, BackgroundTransparency = 0.15, Text = text, TextColor3 = C.text, FontFace = F.display, TextSize = 13 }, camBar)
 		corner(b, 12)
 		stroke(b, ACCENT, 0.6)
 		b.Activated:Connect(function()
@@ -283,14 +287,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end)
 	local function setFocus(f: string)
 		focus, zoomGoal = f, 1
-		angleGoal += math.atan2(math.sin(math.pi-angleGoal), math.cos(math.pi-angleGoal))
 		lastTouch = os.clock()
 	end
 	camButton("BODY", function()
-		setFocus("body")
+		focus, zoomGoal = "body", 1
 	end)
 	camButton("FACE", function()
-		setFocus("face")
+		focus, zoomGoal = "face", 1
 	end)
 	camButton("BACK", function()
 		angleGoal = math.rad(20) + math.floor(angleGoal / (2 * math.pi)) * 2 * math.pi
@@ -339,10 +342,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end)
 	end
 	connect(RunService, "RenderStepped", function(dt: number)
-		local roomy = camBar.Parent.AbsoluteSize.Y > 370 and focus ~= "face"
-		outfitName.Visible = roomy
-		outfitSub.Visible = roomy
-		hint.Visible = roomy
+		if not dragging and os.clock() - lastTouch > 2.5 then
+			angleGoal += dt * 0.35 -- (a slow idle turn)
+		end
 		angle += (angleGoal - angle) * math.min(1, dt * 10)
 		zoom += (zoomGoal - zoom) * math.min(1, dt * 8)
 		local target = if focus == "face" then Vector3.new(0, 4.6, 0) else Vector3.new(0, 2.55, 0)
@@ -401,8 +403,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 
 	-- ── the rig ──
 	local rig: Model? = nil
-    local function hairFor(_id) return nil end
-    local function prepareHair(_id,_done) end
+	local function hairFor(id: number): Instance?
+		if not hairCache or id == 0 then
+			return nil
+		end
+		local a = hairCache:FindFirstChild(tostring(id))
+		return a and a:Clone()
+	end
 	local function describe()
 		local top = Looks.find("TOPS", look.top)
 		outfitName.Text = string.upper(top and top.name or "")
@@ -410,7 +417,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		outfitSub.Text = if n > 0 then n .. " accessor" .. (if n == 1 then "y" else "ies") else "your own look"
 	end
 	local building = false
-    local dirty=false
 	local function stageClass(): string
 		return myClass or "fighter"
 	end
@@ -420,11 +426,13 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end)
 	local function rebuild()
 		if building then
-            dirty=true
 			return
 		end
 		building = true
-
+		if rig then
+			rig:Destroy()
+			rig = nil
+		end
 		local rank = previewRank or myRank
 		-- (built as your life and the city build you: Hunter/OneLook; a rank chip previews one)
 		local bo: any = if OneLook then OneLook.opts({ r6 = look, rank = rank, class = myClass or stageClass(), gear = myGear, worn = myWorn }) else { rank = rank, class = myClass or stageClass() }
@@ -438,7 +446,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 					d.Anchored = true
 				end
 			end
-            if rig then rig:Destroy() end
 			m.Parent = worldModel
 			rig = m
 			-- (the weapon's fighting stance, held: the joints turned the way client/PlayerAnim turns them)
@@ -482,7 +489,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		ring.Color = if trim then c3(trim) else ACCENT
 		describe()
 		building = false
-        if dirty then dirty=false task.defer(rebuild) end
 	end
 
 	stageRebuild = rebuild
@@ -524,7 +530,16 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 	end
 	local function setLook(new: any)
 		look = Looks.clean(new)
-        rebuild()
+		local id = look.hair
+		if type(id) == "number" and id > 0 and hairCache and not hairCache:FindFirstChild(tostring(id)) then
+			task.spawn(function()
+				local res = call("r6Hair", { id = id })
+				if res and res.ok and open then
+					rebuild()
+				end
+			end)
+		end
+		rebuild()
 		renderTab()
 	end
 	local function pick(field: string, value: any)
@@ -694,7 +709,6 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				end
 			end
 		elseif field == "hair" or field == "armor" then
-			setFocus(if field == "hair" then "face" else "body")
 			-- (by group: the kit's sculpted haircuts first, then Roblox's own; everyday armour,
 			-- then each class's gear tiers, E to S)
 			local groups, seen = {}, {}
@@ -711,7 +725,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				end)
 			end
 			for gi, gname in groups do
-				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = if gname == "Sculpted" then "Sculpted styles" else gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 11 }, section)
+				make("TextLabel", { LayoutOrder = gi * 2, Size = UDim2.new(1, 0, 0, 14), BackgroundTransparency = 1, Text = if gname == "Sculpted" then "Sculpted haircuts (they never fail to load)" else gname, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.faint, FontFace = F.uiBold, TextSize = 11 }, section)
 				local g = grid(section, gi * 2 + 1, UDim2.fromOffset(160, 40))
 				for i, o in list do
 					if (o.group or (if field == "hair" then "Roblox hair" else "Everyday armour")) == gname then
@@ -974,18 +988,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 			status.Text = "Undone."
 		end
 	end)
-	button(3, "STYLE", Color3.fromRGB(62, 84, 140), 110, function()
-		if Wardrobe and Wardrobe.basicFor then
-    randomSeed+=1
-    local b=Wardrobe.basicFor(myClass or "civilian",randomSeed)
-    if b then
-     remember()
-     local nextLook=Wardrobe.applyBasic(look,b)
-     if Unlocks then nextLook=Unlocks.restrict(nextLook,owned) end
-     setLook(nextLook)
-     status.Text="New outfit. Undo to go back."
-    end
-   else surprise() end
+	button(3, "RANDOM", Color3.fromRGB(62, 84, 140), 110, function()
+		surprise()
+		status.Text = "A whole new Hunter, face and all."
 	end)
 	button(4, "SAVE", Color3.fromRGB(96, 70, 178), 110, function()
 		status.Text = "Saving..."
@@ -1102,7 +1107,9 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				look.gear = "none"
 			end
 			savedLook = look
-            prepareHair(look.hair,rebuild)
+			if type(look.hair) == "number" and look.hair > 0 then
+				call("r6Hair", { id = look.hair })
+			end
 		end
 		local letter = Looks.RANK_LETTERS[myRank] or "-"
 		rankChip.Text = (if myRank > 0 then letter .. "-RANK" else "UNAWAKENED") .. (if myClass then " · " .. string.upper((Looks.find("CLASSES", myClass) or {}).name or myClass) else "")
@@ -1120,8 +1127,7 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 		end
 	end)
 	local _g = stageGrad
-    prepareHair(look.hair,rebuild)
-    rebuild()
+	rebuild()
 	renderTab()
 end
 
