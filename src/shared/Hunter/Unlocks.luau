@@ -369,7 +369,9 @@ function Unlocks.grant(owned: any, info: any): ({ any }, { any })
 				local sk = Unlocks.setKey(g.cls, g.rank)
 				if not owned[sk] then
 					owned[sk] = true
-					table.insert(sets, { cls = g.cls, rank = r, name = g.name })
+					-- (one moment for the rank: each of the class's lines has a set at it)
+					local count = if Looks.gearSets then #Looks.gearSets(g.cls, r) else 1
+					table.insert(sets, { cls = g.cls, rank = r, name = g.name, count = math.max(count, 1) })
 				end
 				for _, f in SET_FIELDS do
 					local id = g.look[f]

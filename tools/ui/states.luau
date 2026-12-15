@@ -2520,7 +2520,7 @@ local STATES = {
 					end
 				end
 			end
-			h.assert(sets == 36 and shut > 0, string.format("the rank sets: %d shown, %d locked", sets, shut))
+			h.assert(sets == #h.require(h.sharedRoot.Hunter.Looks).GEAR_SETS and sets >= 108 and shut > 0, string.format("the rank sets (three lines a class): %d shown, %d locked", sets, shut))
 			-- (one tried on: a C-rank set; the stage shows it at its rank)
 			for _, d in h.realPlayerGui:GetDescendants() do
 				if d:IsA("TextButton") and d.Name == "RankSet" and d:GetAttribute("Set") == "mage:C" then

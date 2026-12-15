@@ -1301,7 +1301,8 @@ function App.start()
 	local function unlockedMoment(u: any)
 		local RANKS = { "E", "D", "C", "B", "A", "S" }
 		for _, st in u.sets or {} do
-			Alerts.push(st.name .. " is yours. Try it on in the Wardrobe.", { title = (RANKS[st.rank] or "") .. "-RANK SET UNLOCKED", level = "good", key = "set:" .. tostring(st.cls) .. tostring(st.rank), hold = 5 })
+			local more = (tonumber(st.count) or 1) - 1
+			Alerts.push(if more > 0 then st.name .. " and " .. more .. " more sets are yours. Try them on in the Wardrobe." else st.name .. " is yours. Try it on in the Wardrobe.", { title = (RANKS[st.rank] or "") .. "-RANK SET UNLOCKED", level = "good", key = "set:" .. tostring(st.cls) .. tostring(st.rank), hold = 5 })
 		end
 		local n = #(u.pieces or {})
 		if n > 0 and #(u.sets or {}) == 0 then

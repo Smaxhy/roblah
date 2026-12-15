@@ -229,8 +229,10 @@ local function build(look, opts)
 	end
 	return R6Rig.build(look, opts)
 end
--- (62: a long glove is two pieces, the cap over the arm's end and the glove up the forearm)
+-- (62: a long glove is two pieces, the cap over the arm's end and the glove up the forearm; a
+-- rank set may take 68: the outfit pass's sashes, obis, tabards and elbow plates)
 local BUDGET = 62
+local SET_BUDGET = 68
 
 -- ── every option of every field builds ──
 do
@@ -539,14 +541,14 @@ do
 	for _, p in Looks.PRESETS do
 		local n = extraParts(build(Looks.applyPreset(Looks.DEFAULT, p.id), { rank = 4 }))
 		table.insert(heaviest, { id = p.id, n = n })
-		if n > BUDGET then
+		if n > (if p.tier then SET_BUDGET else BUDGET) then
 			table.insert(over, p.id .. " " .. n)
 		end
 	end
 	table.sort(heaviest, function(a, b)
 		return a.n > b.n
 	end)
-	check(#over == 0, string.format("every preset adds at most %d parts to its rig (heaviest: %s %d)", BUDGET, heaviest[1].id, heaviest[1].n), first(over))
+	check(#over == 0, string.format("every preset adds at most %d parts to its rig, a rank set %d (heaviest: %s %d)", BUDGET, SET_BUDGET, heaviest[1].id, heaviest[1].n), first(over))
 	local seed = 11
 	local function rand(a, b)
 		seed = (seed * 48271) % 2147483647
@@ -560,11 +562,13 @@ do
 		if n > worst then
 			worst, worstLook = n, look
 		end
-		if n > BUDGET then
+		-- (an NPC Hunter in a rank set: the set's own budget)
+		local armor = Looks.find("ARMOR", look.armor)
+		if n > (if armor and armor.tier then SET_BUDGET else BUDGET) then
 			overR += 1
 		end
 	end
-	check(overR == 0, string.format("300 random looks stay within %d parts (worst %d)", BUDGET, worst), worstLook and (worstLook.top .. "/" .. worstLook.armor .. "/" .. worstLook.back .. "/" .. worstLook.headwear))
+	check(overR == 0, string.format("300 random looks stay within %d parts, %d in a rank set (worst %d)", BUDGET, SET_BUDGET, worst), worstLook and (worstLook.top .. "/" .. worstLook.armor .. "/" .. worstLook.back .. "/" .. worstLook.headwear))
 	if REPORT then
 		-- the heaviest presets, piece by piece (what each field adds)
 		local BLANK = { top = "tee", bottom = "jeans", shoes = "sneakers", gloves = "none", armor = "none", extra = "none", headwear = "none", back = "none" }

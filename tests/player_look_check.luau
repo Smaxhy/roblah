@@ -125,75 +125,79 @@ local LETTERS = { "E", "D", "C", "B", "A", "S" }
 do
 	local bad, budget, glow, grow = {}, {}, {}, {}
 	local count, worstShown, worstId = 0, 0, ""
+	-- (each class's lines: Looks.GEAR_LINES; a set at every rank in each)
 	for _, cls in Looks.CLASSES do
-		local parts = {}
-		for r = 1, 6 do
-			local g = Looks.gearSet(cls.id, r)
-			if not g then
-				table.insert(bad, cls.id .. " has no set at " .. LETTERS[r])
-				continue
-			end
-			count += 1
-			if g.rank ~= LETTERS[r] or g.cls ~= cls.id then
-				table.insert(bad, g.id .. " is filed under the wrong class or rank")
-			end
-			for field, v in g.look do
-				local list = Looks.FIELDS[field]
-				if not list or not Looks.find(list, v) then
-					table.insert(bad, g.id .. "." .. field .. " = " .. tostring(v) .. " isn't an option")
+		for style = 1, #(Looks.GEAR_LINES[cls.id] or { 1 }) do
+			local parts = {}
+			for r = 1, 6 do
+				local g = Looks.gearSet(cls.id, r, style)
+				if not g or (g.style or 1) ~= style then
+					table.insert(bad, cls.id .. " has no set at " .. LETTERS[r] .. " in line " .. style)
+					continue
+				end
+				count += 1
+				if g.rank ~= LETTERS[r] or g.cls ~= cls.id then
+					table.insert(bad, g.id .. " is filed under the wrong class or rank")
+				end
+				for field, v in g.look do
+					local list = Looks.FIELDS[field]
+					if not list or not Looks.find(list, v) then
+						table.insert(bad, g.id .. "." .. field .. " = " .. tostring(v) .. " isn't an option")
+					end
+				end
+				for _, f in { "top", "bottom", "shoes", "armor", "weapon" } do
+					if g.look[f] == nil then
+						table.insert(bad, g.id .. " has no " .. f)
+					end
+				end
+				local armor = Looks.find("ARMOR", g.look.armor)
+				if not (armor and armor.set and armor.tier == r and armor.cls == cls.id) then
+					table.insert(bad, g.id .. " doesn't wear its class's tier armour")
+				end
+				-- (from C up a helm, hood, circlet or something on the back; the top suits the class)
+				if r >= 3 and (g.look.headwear or "none") == "none" and (g.look.back or "none") == "none" then
+					table.insert(bad, g.id .. " has neither headwear nor a back piece")
+				end
+				if not Looks.suits(Looks.find("TOPS", g.look.top), cls.id) then
+					table.insert(bad, g.id .. "'s top doesn't suit a " .. cls.id)
+				end
+				local ok, rig = pcall(R6Rig.build, Looks.applyPreset(Looks.DEFAULT, g.id), { rank = r, class = cls.id, weapon = false })
+				if not ok then
+					table.insert(bad, g.id .. " doesn't build: " .. tostring(rig))
+					continue
+				end
+				local n = extraParts(rig)
+				parts[r] = n
+				-- (everything drawn with no kit: the body's rounded stand-ins, the face, the hair, the
+				-- shapes each piece is drawn with)
+				local shown = 0
+				for _, d in rig:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 0.99 and string.sub(d.Name, 1, 6) ~= "Weapon" then
+						shown += 1
+					end
+				end
+				if shown > worstShown then
+					worstShown, worstId = shown, g.id
+				end
+				if shown > 160 then
+					table.insert(budget, g.id .. " draws " .. shown .. " parts with no kit")
+				end
+				if n > 68 then
+					table.insert(budget, g.id .. " " .. n)
+				end
+				local lit = glowing(rig)
+				if r >= 5 and lit < 4 then
+					table.insert(glow, g.id .. " has " .. lit .. " glowing pieces")
 				end
 			end
-			for _, f in { "top", "bottom", "shoes", "armor", "weapon" } do
-				if g.look[f] == nil then
-					table.insert(bad, g.id .. " has no " .. f)
-				end
+			if parts[1] and parts[6] and parts[6] < parts[1] + 12 then
+				table.insert(grow, string.format("%s (line %d): E %d parts, S %d", cls.id, style, parts[1], parts[6]))
 			end
-			local armor = Looks.find("ARMOR", g.look.armor)
-			if not (armor and armor.set and armor.tier == r and armor.cls == cls.id) then
-				table.insert(bad, g.id .. " doesn't wear its class's tier armour")
-			end
-			-- (from C up a helm, hood, circlet or something on the back; the top suits the class)
-			if r >= 3 and (g.look.headwear or "none") == "none" and (g.look.back or "none") == "none" then
-				table.insert(bad, g.id .. " has neither headwear nor a back piece")
-			end
-			if not Looks.suits(Looks.find("TOPS", g.look.top), cls.id) then
-				table.insert(bad, g.id .. "'s top doesn't suit a " .. cls.id)
-			end
-			local ok, rig = pcall(R6Rig.build, Looks.applyPreset(Looks.DEFAULT, g.id), { rank = r, class = cls.id, weapon = false })
-			if not ok then
-				table.insert(bad, g.id .. " doesn't build: " .. tostring(rig))
-				continue
-			end
-			local n = extraParts(rig)
-			parts[r] = n
-			-- (everything drawn with no kit: the body's rounded stand-ins, the face, the hair, the
-			-- shapes each piece is drawn with)
-			local shown = 0
-			for _, d in rig:GetDescendants() do
-				if d:IsA("BasePart") and d.Transparency < 0.99 and string.sub(d.Name, 1, 6) ~= "Weapon" then
-					shown += 1
-				end
-			end
-			if shown > worstShown then
-				worstShown, worstId = shown, g.id
-			end
-			if shown > 160 then
-				table.insert(budget, g.id .. " draws " .. shown .. " parts with no kit")
-			end
-			if n > 62 then
-				table.insert(budget, g.id .. " " .. n)
-			end
-			local lit = glowing(rig)
-			if r >= 5 and lit < 4 then
-				table.insert(glow, g.id .. " has " .. lit .. " glowing pieces")
-			end
-		end
-		if parts[1] and parts[6] and parts[6] < parts[1] + 12 then
-			table.insert(grow, string.format("%s: E %d parts, S %d", cls.id, parts[1], parts[6]))
 		end
 	end
-	check(count == 36 and #bad == 0, string.format("every class has a whole gear set at every rank, E to S (%d sets), that builds", count), first(bad))
-	check(#budget == 0, string.format("every gear set stays within 62 pieces over the body, and draws at most 160 parts with no kit (worst %s, %d)", worstId, worstShown), first(budget))
+	check(count == 108 and #bad == 0, string.format("every class has three lines of gear sets, a whole set at every rank, E to S (%d sets), that build", count), first(bad))
+	-- (the outfit pass: richer outlines, a sash, an obi, a tabard, elbow plates, at most 68 pieces)
+	check(#budget == 0, string.format("every gear set stays within 68 pieces over the body, and draws at most 160 parts with no kit (worst %s, %d)", worstId, worstShown), first(budget))
 	check(#glow == 0, "A and S sets glow (rune inlays, a core, trims: four lit pieces or more)", first(glow))
 	check(#grow == 0, "each class's gear grows from E to S (S has a dozen pieces more)", first(grow))
 end
@@ -367,7 +371,11 @@ do
 				seed = (seed * 48271) % 2147483647
 				return a + seed % (b - a + 1)
 			end, { class = cls.id, rank = r })
-			if look.armor ~= g.look.armor then
+			local ofRank = false
+			for _, any in Looks.gearSets(cls.id, r) do
+				ofRank = ofRank or look.armor == any.look.armor
+			end
+			if not ofRank then
 				table.insert(bad, "an NPC " .. cls.id .. " at " .. LETTERS[r] .. " wears " .. tostring(look.armor))
 			end
 		end
