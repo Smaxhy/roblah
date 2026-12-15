@@ -861,7 +861,27 @@ function HunterLive.start(opts: any?)
             local cam=Workspace.CurrentCamera
             if not cam or (a-cam.CFrame.Position).Magnitude>190 or (b-a).Magnitude<.1 then return end
             local unit=(b-a).Unit
-            a+=unit*math.min(2,(b-a).Magnitude*.4)
+            -- (v-grips) the bolt leaves the weapon's head (a staff's, a wand's, a crossbow's
+            -- front), an arrow the bow in the hand: not the middle of the chest
+            local from=nil
+            pcall(function()
+                local shooter=Players:GetPlayerByUserId(d.player)
+                local sch=shooter and shooter.Character
+                local wrist=sch and sch:FindFirstChild("WeaponWristRight")
+                if wrist and wrist:IsA("BasePart") and not sch:GetAttribute("Sheathed") then
+                    local axis,tip=wrist:GetAttribute("GripAxis"),wrist:GetAttribute("GripTip")
+                    if typeof(axis)=="Vector3" and type(tip)=="number" then
+                        local p=if d.arrow and sch:GetAttribute("WeaponFamily")~="crossbow" and sch:GetAttribute("WeaponFamily")~="arbalest" then wrist.Position else wrist.CFrame*(axis*tip)
+                        if (p-a).Magnitude<9 then from=p end
+                    end
+                end
+            end)
+            if from and (b-from).Magnitude>.5 then
+                a=from
+                unit=(b-a).Unit
+            else
+                a+=unit*math.min(2,(b-a).Magnitude*.4)
+            end
             local tint=({frost=Color3.fromRGB(142,241,255),wind=Color3.fromRGB(105,249,177),lightning=Color3.fromRGB(246,239,92),fire=Color3.fromRGB(255,154,70),void=Color3.fromRGB(183,124,255),holy=Color3.fromRGB(255,227,144),venom=Color3.fromRGB(149,236,99)})[d.element] or Color3.fromRGB(89,210,255)
             local size=if d.heavy then .26 elseif d.finisher then .18 else .11
             local length=(b-a).Magnitude

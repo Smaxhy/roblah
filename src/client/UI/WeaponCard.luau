@@ -332,9 +332,9 @@ function WeaponCard.fightsWith(gearId: string?): string?
 		words ..= ", heals allies"
 	end
 	if g.ranged then
-		return string.format("%s  ·  range %d", words, g.range or 80)
+		return string.format("%s  ·  range %d", words, math.floor((g.range or 80) + 0.5))
 	end
-	return string.format("%s  ·  reach %s%s", words, tostring(g.reach or 9), if g.twoHanded then "  ·  two hands" else "")
+	return string.format("%s  ·  reach %d%s", words, math.floor((g.reach or 9) + 0.5), if g.twoHanded then "  ·  two hands" else "")
 end
 function WeaponCard.compare(gearId: string?, wornId: string?): (string?, boolean?)
 	local W = weapons()
@@ -353,9 +353,9 @@ function WeaponCard.compare(gearId: string?, wornId: string?): (string?, boolean
 	local q = W.power(wb, ws, wsh)
 	local d = math.floor((p - q) * 10 + 0.5) / 10
 	if d > 0 then
-		return string.format("Power %s  ·  +%s on yours", tostring(p), tostring(d)), true
+		return string.format("Power %s  ·  %s more than yours", tostring(p), tostring(d)), true
 	elseif d < 0 then
-		return string.format("Power %s  ·  %s on yours", tostring(p), tostring(d)), false
+		return string.format("Power %s  ·  %s less than yours", tostring(p), tostring(-d)), false
 	end
 	return string.format("Power %s  ·  same as yours", tostring(p)), nil
 end

@@ -1385,6 +1385,9 @@ function HunterLive.install(S)
 	local lastHurt: { [Player]: any } = {}
 	-- (out of the fight in the city: after CITY_REST seconds, CITY_REGEN of Health a second)
 	local CITY_REST, CITY_REGEN = 8, 0.03
+	-- (v-grips) out of the fight in the city this long (no blow, no move, not hurt): the weapon
+	-- goes to its carry slot on the back or the hip; a blow or DRAW WEAPON brings it back
+	local CALM_SHEATHE = 15
 	local fell: any = nil
 	-- (the life's home: its front door and the inside you walk into; set once the city is up)
 	local HomesApi: any = nil
@@ -3620,6 +3623,9 @@ function HunterLive.install(S)
             ch:SetAttribute("Sheathed",w.sheathed)
             if action=="weaponToggle" then return end
         end
+        if action=="attack" or action=="heavy" or action=="skill" then
+            w.calmSince=nil -- (v-grips) a blow or a move: not calm, the weapon stays out
+        end
         if action == "skill" then
 			local slot = type(data) == "table" and data.slot
 			if type(slot) == "string" and Abilities.SLOT_INFO[slot] then
@@ -4872,6 +4878,23 @@ function HunterLive.install(S)
 				-- (out in the city and out of the fight a while: Health comes back slowly, so
 				-- backing off is a real way out. Not in a Gate or the sparring hall.)
 				local hurt = lastHurt[player]
+				-- (v-grips) calm a while in the city: the weapon is put away on the back or hip
+				if not w.sheathed and not w.dungeon and not (Ar and Ar.of and Ar.of(player)) then
+					w.calmSince = w.calmSince or now
+					local ch = player.Character
+					local calm = math.max(w.calmSince, w.recover or 0, if hurt then hurt.t else 0)
+					if ch and ch:GetAttribute("WeaponBase") and now - calm >= CALM_SHEATHE and canMove(player) then
+						local okS, moved = pcall(WeaponModels.sheathe, ch, true)
+						if okS and moved then
+							w.sheathed = true
+							ch:SetAttribute("Sheathed", true)
+						else
+							-- (no carry slot on this rig: it stays in the hand, as it was)
+							ch:SetAttribute("Sheathed", nil)
+							w.calmSince = now
+						end
+					end
+				end
 				if not w.dungeon and not (Ar and Ar.of and Ar.of(player)) and (not hurt or now - hurt.t >= CITY_REST) then
 					local ch = player.Character
 					local h = ch and ch:FindFirstChildOfClass("Humanoid")

@@ -417,6 +417,15 @@ do
 	check(#clip == 0, "put away, no weapon goes through the body", first(clip))
 	check(#floating == 0, "put away, every weapon sits on the body (within 0.4 of it), not floating", first(floating))
 	check(#notBack == 0, "drawn again, every weapon is back in the hand where it was", first(notBack))
+	-- (the server: calm a while in the city, the weapon goes to its slot; a blow brings it back)
+	local live = fs.readFile("src/server/HunterLive/init.luau")
+	local calm = {}
+	for _, needle in { "local CALM_SHEATHE =", "now - calm >= CALM_SHEATHE", "pcall(WeaponModels.sheathe, ch, true)", "WeaponModels.sheathe(ch,false)" } do
+		if not string.find(live, needle, 1, true) then
+			table.insert(calm, "server/HunterLive lacks " .. needle)
+		end
+	end
+	check(#calm == 0, "out of the fight in the city a while, the weapon is put away by itself; a blow or DRAW brings it back", first(calm))
 end
 
 -- ── 6. the M1 per family: its reach, its arc, its line; shooting; healing ──
@@ -482,6 +491,11 @@ do
 	end
 	if string.find(src, "if mends and hitAny then", 1, true) then
 		table.insert(bad, "a healing weapon still heals only when the blow lands")
+	end
+	-- (the client draws a shot from the weapon's head, or the bow in the hand, not the chest)
+	local hlSrc = fs.readFile("src/client/HunterLive.luau")
+	if not string.find(hlSrc, 'wrist.CFrame*(axis*tip)', 1, true) then
+		table.insert(bad, "a shot still starts at the chest, not the weapon's head")
 	end
 	check(#bad == 0, "the M1 of every family lands at its reach and not past it; spears and lances long and narrow, maces short and wide; mages and archers shoot", first(bad))
 end
