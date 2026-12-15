@@ -10,6 +10,8 @@
 	     friends) are what BEGIN starts
 	  4. every other button calls what it says (character, life creator, both spins, the city...)
 	  5. coming back to the menu (direct) skips the title
+	  0. (first) the loading screen (client/UI/LoadingScreen): drawn art (no images), the bar that
+	     follows its steps, the kit's step, START NOW, short tips, and it goes once it's done
 ]]
 
 local roblox = require("@lune/roblox")
@@ -157,6 +159,7 @@ local Looks = Loader.require(shared.Hunter.Looks)
 local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local GateVfx = Loader.require(client.GateVfx)
 local TitleMenu = Loader.require(client.UI.TitleMenu)
+local LoadingScreen = Loader.require(client.UI.LoadingScreen)
 
 -- the gui-snapshot writer (the same as tools/avatar/r6_sheet.luau's)
 local defaults = {}
@@ -292,6 +295,126 @@ local function node(real)
 		end
 	end
 	return out
+end
+
+-- ── 0. the loading screen ──
+do
+	local holder = I.new("ScreenGui")
+	local okL, ls = pcall(LoadingScreen.show, holder, { narrow = false })
+	check(okL, "the loading screen builds" .. (if okL then "" else ": " .. tostring(ls)))
+	local gui = holder:FindFirstChild("BitLevelingLoading")
+	local function count(name)
+		local n = 0
+		for _, d in (gui and gui:GetDescendants()) or {} do
+			if d.Name == name then
+				n += 1
+			end
+		end
+		return n
+	end
+	local images = 0
+	for _, d in (gui and gui:GetDescendants()) or {} do
+		if d:IsA("ImageLabel") or d:IsA("ImageButton") or d:IsA("ViewportFrame") then
+			images += 1
+		end
+	end
+	local logo = gui and gui:FindFirstChild("Logo", true)
+	check(gui ~= nil and logo ~= nil and logo.Text == "BITLEVELING" and count("Swirl") >= 40 and count("Building") >= 20 and gui:FindFirstChild("Hunter", true) ~= nil and images == 0,
+		string.format("it's drawn from frames: a skyline (%d), one Gate turning (%d strokes), a Hunter, BITLEVELING (no images: %d)", count("Building"), count("Swirl"), images))
+	local hunter = gui and gui:FindFirstChild("Hunter", true)
+	local head = hunter and hunter:FindFirstChild("Head")
+	check(head ~= nil and head:FindFirstChildOfClass("UICorner") ~= nil and hunter:FindFirstChild("Hand") == nil and hunter:FindFirstChild("HandL") == nil, "the Hunter is blocky with a round head and no hands")
+	local long = 0
+	for _, tip in LoadingScreen.TIPS do
+		if #tip > 66 then
+			long += 1
+		end
+	end
+	local tipWords = gui and gui:FindFirstChild("Words", true)
+	check(#LoadingScreen.TIPS >= 8 and long == 0 and tipWords ~= nil and table.find(LoadingScreen.TIPS, tipWords.Text) ~= nil, string.format("a short tip shows (%d tips, %d too long)", #LoadingScreen.TIPS, long))
+	-- the bar follows the steps
+	local calls = 0
+	LoadingScreen.run(ls, {
+		{ text = "Opening the Gate", done = function()
+			return true
+		end },
+		{ text = "Dressing the Hunters", weight = 3, done = function()
+			calls += 1
+			return calls > 3, 0.5
+		end },
+	}, { min = 0 })
+	for _ = 1, 90 do
+		for _, fn in renderFns do
+			fn(1 / 30)
+		end
+	end
+	local fill = gui and gui:FindFirstChild("Fill", true)
+	local pct = gui and gui:FindFirstChild("Percent", true)
+	local stepLabel = gui and gui:FindFirstChild("Step", true)
+	check(ls.target == 1 and fill and fill.Size.X.Scale > 0.95 and pct and pct.Text == "100%" and stepLabel and stepLabel.Text == "Dressing the Hunters", "the bar fills as each step is done, and says what's loading")
+	-- the kit's step: its clothes and gear (tier 2), how far, and done at once when it can't build
+	local listeners = {}
+	local fake = { st = "building", built = 10 }
+	local KFD = {
+		state = function()
+			return fake.st
+		end,
+		progress = function()
+			return fake.built, 0, 100
+		end,
+		onChange = function(fn)
+			table.insert(listeners, fn)
+		end,
+	}
+	local entries = {}
+	for i = 1, 40 do
+		table.insert(entries, { "m" .. i, 0, 0, 0, 0, 0, if i <= 20 then (i % 2) + 1 else 3 })
+	end
+	local step = LoadingScreen.kitStep(KFD, { entries = function()
+		return entries
+	end })
+	local d1, f1 = step.done(os.clock())
+	fake.st = "idle"
+	local d2 = step.done(os.clock())
+	local d3 = step.done(os.clock() - 2)
+	fake.st = "failed"
+	local d4 = step.done(os.clock())
+	fake.st = "building"
+	for _, fn in listeners do
+		fn("kit", "tier2")
+	end
+	local d5 = step.done(os.clock())
+	check(not d1 and math.abs((f1 or 0) - 0.5) < 1e-6 and not d2 and d3 and d4 and d5, "the kit's step waits for its clothes and gear (10 of 20: half), and not for a kit that's off or can't build")
+	-- START NOW: once loading takes a while; it ends the wait
+	local pressed = false
+	ls.offerStart(function()
+		pressed = true
+	end)
+	local startNow = gui and gui:FindFirstChild("StartNow", true)
+	check(startNow ~= nil and startNow.Visible and press(startNow) == 1 and pressed and ls.started, "START NOW shows when loading is slow, and goes on without waiting")
+	local t0 = os.clock()
+	LoadingScreen.run(ls, { { text = "never", max = 5, done = function()
+		return false
+	end } }, { min = 0 })
+	check(os.clock() - t0 < 1, "after START NOW, no step holds the game")
+	-- it goes: to black, then gone
+	ls.finish(function()
+		return true
+	end, 1)
+	check(holder:FindFirstChild("BitLevelingLoading") == nil and LoadingScreen.current == nil, "once the next screen is up, it fades out and is gone")
+	-- the curtain between the opening and the title
+	local holder2 = I.new("ScreenGui")
+	LoadingScreen.curtain(holder2, function()
+		return true
+	end, 1)
+	check(holder2:FindFirstChild("BitLevelingCurtain") == nil, "the curtain after the opening lifts once the title is up")
+	-- (a phone)
+	local holder3 = I.new("ScreenGui")
+	local okP, lp = pcall(LoadingScreen.show, holder3, { narrow = true })
+	check(okP and holder3:FindFirstChild("BitLevelingLoading") ~= nil, "it builds on a phone too")
+	if okP then
+		lp.destroy()
+	end
 end
 
 -- ── 1. the title ──

@@ -2023,6 +2023,33 @@ function FightView:finisher(fn: ((string) -> ())?)
 	blow(score)
 end
 
+-- (BitLeveling) the boss brought down, filmed in its Gate (UI/FightCine): the party's blows, your
+-- finishing strike, GATE CLEARED (quick, with no finishing move: its fall and the clear). The
+-- fight screen steps aside while it plays.
+local cineMod: any = nil
+function FightView:filmClear(word: string?)
+	if cineMod == nil then
+		local ok, m = pcall(function()
+			return require(script.Parent:FindFirstChild("FightCine") :: any)
+		end)
+		cineMod = if ok and m then m else false
+	end
+	local root = self.root
+	local view = self.view
+	if not cineMod or not root or type(view) ~= "table" or type(view.boss) ~= "table" then
+		return
+	end
+	local ok, on = pcall(cineMod.enabled, self.ctx)
+	if not ok or not on then
+		return
+	end
+	root.Visible = false
+	pcall(cineMod.finisher, self.ctx, root.Parent, { boss = view.boss, fighters = view.fighters, grade = word, quick = word == nil })
+	if self.root == root then
+		root.Visible = true
+	end
+end
+
 -- ── THE END ─────────────────────────────────────────────────────────────────
 function FightView:done(done)
 	if not self.root then
@@ -2063,12 +2090,17 @@ function FightView:done(done)
 		if not self.root then
 			return
 		end
-		self:finisher(nil)
+		local word = nil
+		self:finisher(function(w)
+			word = w
+		end)
 		if self.momentFrame then
 			self:endMoment()
 		end
+		self:filmClear(word or "FINISHED!")
 	elseif battle and outcome == "won" then
 		task.wait(0.8)
+		self:filmClear(nil)
 	end
 	if not self.root then
 		return

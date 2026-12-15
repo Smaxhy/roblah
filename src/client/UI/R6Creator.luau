@@ -845,39 +845,48 @@ function Creator.open(gui: ScreenGui, call: (string, any?) -> any, R6Rig: any, o
 				continue
 			end
 			local cdef = Looks.find("CLASSES", cls)
+			local lines = Looks.GEAR_LINES and Looks.GEAR_LINES[cls] or { "" }
 			order += 1
-			header(body, (cdef and cdef.name or cls) .. (if cls == myClass then " (your class)" else ""), order, "a set for each rank")
-			order += 1
-			local g = grid(body, order, UDim2.fromOffset(236, 62), 6)
-			for i = 1, 6 do
-				local letter = Looks.RANK_LETTERS[i]
-				local set = Looks.gearSet(cls, i)
-				if set and set.cls == cls then
-					local mine = Unlocks == nil or owned[Unlocks.setKey(cls, letter)] == true
-					local b = make("TextButton", { Name = "RankSet", LayoutOrder = i, BackgroundColor3 = CARD, Text = "", AutoButtonColor = true }, g)
-					b:SetAttribute("Set", cls .. ":" .. letter)
-					b:SetAttribute("Locked", not mine)
-					corner(b, 8)
-					stroke(b, if mine then rankColor(letter) else GOLDISH, if mine then 0.3 else 0.65, if mine then 2 else 1)
-					local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = rankColor(letter):Lerp(Color3.new(0, 0, 0), 0.45), Text = letter, TextColor3 = rankColor(letter):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 15 }, b)
-					corner(badge, 100)
-					-- (a long name gives a point or two of size on a phone)
-					local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
-					make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 11 }, setName)
-					make("TextLabel", { Position = UDim2.fromOffset(42, 29), Size = UDim2.new(1, -48, 0, 28), BackgroundTransparency = 1, Text = if mine then "Yours. Tap to try it on." else "Reach " .. letter .. "-rank as a " .. (cdef and cdef.name or cls) .. ".", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = if mine then C.sub else GOLDISH, FontFace = F.ui, TextSize = 11 }, b)
-					b.Activated:Connect(function()
-						-- (each piece goes on as a pick of its own; the stage shows the set's rank)
-						remember()
-						local new = Looks.wearSet(snapshot(), set)
-						new.gear = "none"
-						previewRank = i
-						paintStage()
-						setLook(new)
-						lastPick = nil
-						if status then
-							status.Text = if mine then set.name .. ": yours to wear." else set.name .. ": tried on. Earn it to keep it."
-						end
-					end)
+			header(body, (cdef and cdef.name or cls) .. (if cls == myClass then " (your class)" else ""), order, if #lines > 1 then #lines .. " looks, a set for each rank" else "a set for each rank")
+			-- (each of the class's lines: its name, then its six sets, E to S)
+			for style, lineName in lines do
+				if #lines > 1 then
+					order += 1
+					local lab = make("Frame", { Name = "SetLine", LayoutOrder = order, Size = UDim2.new(1, 0, 0, 16), BackgroundTransparency = 1 }, body)
+					make("TextLabel", { Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = string.upper(lineName), TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.sub, FontFace = F.uiBold, TextSize = 12 }, lab)
+				end
+				order += 1
+				local g = grid(body, order, UDim2.fromOffset(236, 62), 6)
+				for i = 1, 6 do
+					local letter = Looks.RANK_LETTERS[i]
+					local set = Looks.gearSet(cls, i, style)
+					if set and set.cls == cls and (set.style or 1) == style then
+						local mine = Unlocks == nil or owned[Unlocks.setKey(cls, letter)] == true
+						local b = make("TextButton", { Name = "RankSet", LayoutOrder = i, BackgroundColor3 = CARD, Text = "", AutoButtonColor = true }, g)
+						b:SetAttribute("Set", cls .. ":" .. letter .. (if style > 1 then ":" .. style else ""))
+						b:SetAttribute("Locked", not mine)
+						corner(b, 8)
+						stroke(b, if mine then rankColor(letter) else GOLDISH, if mine then 0.3 else 0.65, if mine then 2 else 1)
+						local badge = make("TextLabel", { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = rankColor(letter):Lerp(Color3.new(0, 0, 0), 0.45), Text = letter, TextColor3 = rankColor(letter):Lerp(Color3.new(1, 1, 1), 0.4), FontFace = F.display, TextSize = 15 }, b)
+						corner(badge, 100)
+						-- (a long name gives a point or two of size on a phone)
+						local setName = make("TextLabel", { Position = UDim2.fromOffset(42, 6), Size = UDim2.new(1, -48, 0, 18), BackgroundTransparency = 1, Text = set.name, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true, TextColor3 = C.text, FontFace = F.uiBold, TextSize = 13 }, b)
+						make("UITextSizeConstraint", { MaxTextSize = 13, MinTextSize = 11 }, setName)
+						make("TextLabel", { Position = UDim2.fromOffset(42, 29), Size = UDim2.new(1, -48, 0, 28), BackgroundTransparency = 1, Text = if mine then "Yours. Tap to try it on." else "Reach " .. letter .. "-rank as a " .. (cdef and cdef.name or cls) .. ".", TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, TextColor3 = if mine then C.sub else GOLDISH, FontFace = F.ui, TextSize = 11 }, b)
+						b.Activated:Connect(function()
+							-- (each piece goes on as a pick of its own; the stage shows the set's rank)
+							remember()
+							local new = Looks.wearSet(snapshot(), set)
+							new.gear = "none"
+							previewRank = i
+							paintStage()
+							setLook(new)
+							lastPick = nil
+							if status then
+								status.Text = if mine then set.name .. ": yours to wear." else set.name .. ": tried on. Earn it to keep it."
+							end
+						end)
+					end
 				end
 			end
 		end

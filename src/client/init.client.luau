@@ -39,6 +39,28 @@ local function start(name: string, fn: () -> ())
 	return ok
 end
 
+-- (BitLeveling) the loading screen, before anything else shows (client/UI/LoadingScreen): the
+-- game loading, then the kit's clothes being built; it hands over to the opening (whose music
+-- it starts, quietly), or to the title where there's no opening
+local openingNext = live and Config.hunterLive.opening ~= false
+local Loading: any, loadingScreen: any = nil, nil
+if bitLeveling then
+	pcall(function()
+		Loading = require(script:WaitForChild("UI"):WaitForChild("LoadingScreen", 5) :: any)
+		loadingScreen = Loading.show(nil, { music = if openingNext then Config.music else nil })
+	end)
+end
+-- (the title is up, or the app's own screen has moved on from its first words)
+local function titleUp(): boolean
+	local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+	if not pg or pg:FindFirstChild("BitLevelingTitle", true) then
+		return true
+	end
+	local main = pg:FindFirstChild("LifeSimMain")
+	local first = main and main:FindFirstChild("Loading", true)
+	return first ~= nil and first:IsA("GuiObject") and not first.Visible
+end
+
 -- (Studio) the checks that need nothing started (client/HealthChecks), then, once the rest has
 -- started, the one block; a live game skips them
 if bitLeveling and Health.studio and Health.studio() then
@@ -86,7 +108,33 @@ if bitLeveling then
 		end
 	end)
 end
-if live and Config.hunterLive.opening ~= false then
+-- (the loading screen waits for the game, then the kit's clothes: at most a few seconds, and
+-- START NOW cuts it short; what isn't built yet shows as parts until it is)
+if loadingScreen then
+	start("loading", function()
+		local steps: { any } = {
+			{ text = "Opening the Gate", weight = 1, max = 10, done = function()
+				return game:IsLoaded()
+			end },
+		}
+		local hunter = shared:FindFirstChild("Hunter")
+		local kfd = hunter and hunter:FindFirstChild("KitFromData")
+		if kfd and Config.kitFromData ~= false then
+			local codec = hunter:FindFirstChild("KitCodec")
+			table.insert(steps, Loading.kitStep(require(kfd :: any), codec and require(codec :: any)))
+		end
+		Loading.run(loadingScreen, steps)
+	end)
+	-- (the opening's screen is up; or the title, where there's no opening or it couldn't start)
+	pcall(loadingScreen.finish, function()
+		local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+		if openingNext and pg and pg:FindFirstChild("OpeningCutsceneGui") then
+			return true
+		end
+		return titleUp()
+	end, 15)
+end
+if openingNext then
 	start("opening", function()
 		local OC = require(script:WaitForChild("OpeningCutscene"))
 		OC.play()
@@ -98,6 +146,17 @@ if live and Config.hunterLive.opening ~= false then
 			Health.ok("opening", string.format("played and ended; the camera is %s again", if cam then cam.CameraType.Name else "?"))
 		end
 	end)
+	-- (a track the loading screen started that the opening never took up stops)
+	pcall(function()
+		local early = game:GetService("SoundService"):FindFirstChild("OpeningMusic")
+		if early and early:GetAttribute("Early") then
+			early:Destroy()
+		end
+	end)
+	-- (from the opening's black to the title: black until the title is up)
+	if Loading then
+		pcall(Loading.curtain, nil, titleUp, 15)
+	end
 end
 -- (BitLeveling) capes, robe tails and scarves made with bones swing (SmartBone-style)
 task.spawn(start, "cloth", function()

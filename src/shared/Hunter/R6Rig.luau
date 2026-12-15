@@ -2177,8 +2177,26 @@ local function tierArmor(ctx: any, set: any)
 	elseif c == "breast" then
 		T("Cuirass", V(1.9, 1.5, 0.3), at(0, 0.22, FZ - 0.08), col, MET)
 		T("Ridge", V(0.12, 1.4, 0.08), at(0, 0.22, FZ - 0.24), shade(col, 1.25), MET)
+	elseif c == "lamellar" then
+		-- rows of small plates laced together (a general's coat of plates): the coat, dark lacing
+		-- between the rows, a stud at each row's front
+		T("Cuirass", V(2.12 + pad * 2, 1.78, 1.18 + pad * 2), at(0, 0.1, 0), col, MET)
+		for k = 0, 2 do
+			T("Lacing", V(2.16 + pad * 2, 0.06, 1.22 + pad * 2), at(0, 0.56 - k * 0.46, 0), shade(col, 0.5), LEA)
+		end
+		for k = 0, 1 do
+			T("Stud", V(0.1, 0.1, 0.04), at(0, 0.33 - k * 0.46, FZ - 0.1) * rot(0, 0, 45), trimCol, MET)
+		end
+	elseif c == "carrier" then
+		-- a plate carrier (the Association's field kit): plates front and back on a strap round
+		-- the middle, three pouches and a patch in the trim colour
+		T("Carrier", V(1.66, 1.3, 0.24), at(0, 0.2, FZ - 0.08), col)
+		T("CarrierBack", V(1.66, 1.36, 0.2), at(0, 0.18, BZ + 0.07), col)
+		T("CarrierBand", V(2.12 + pad * 2, 0.36, 1.16 + pad * 2), at(0, -0.32, 0), shade(col, 0.82))
+		T("MagPouch", V(1.3, 0.4, 0.16), at(0, -0.2, FZ - 0.27), shade(col, 0.9))
+		T("CarrierPatch", V(0.46, 0.22, 0.04), at(0.42, 0.62, FZ - 0.22), trim)
 	end
-	if set.trim and c and c ~= "mail" and c ~= "breast" and not set.tassets then
+	if set.trim and c and c ~= "mail" and c ~= "breast" and c ~= "carrier" and not set.tassets then
 		T("PlateTrim", V(2.2 + pad * 2, 0.08, 1.26 + pad * 2), at(0, -0.8, 0), trimCol, trimMat)
 	end
 	if set.vest then
@@ -2268,9 +2286,45 @@ local function tierArmor(ctx: any, set: any)
 			T("Knife", V(0.06, 0.36, 0.06), at(0.24 + i * 0.18, 0.52 - i * 0.14, FZ - 0.14) * rot(0, 0, 38), STEEL, MET)
 		end
 	end
+	-- (the outfit pass) cloth and plate that change the outline: a sash across the chest, a band
+	-- on the arm, plates at the elbows, a holster on the leg, a tabard from the belt to the knees.
+	-- The cloth is the back piece's colour (the set's second colour), its edge the trim
+	local cloth = ctx.backCol
+	if set.sash then
+		T("SashWrap", V(0.3, 2.46, 1.18 + pad * 2), at(0, 0.02, 0) * rot(0, 0, -36), cloth)
+		T("SashKnot", V(0.34, 0.3, 0.16), at(0.66, -0.58, FZ - 0.08) * rot(0, 0, 20), shade(cloth, 0.85))
+		T("Sash", V(0.24, 0.86, 0.05), at(0.74, -1.06, FZ - 0.1) * rot(4, 0, 8), cloth)
+	end
+	if set.armband then
+		on(ctx, parts["Left Arm"])("Armband", V(1.08, 0.2, 1.08), at(0, 0.42, 0), trim)
+	end
+	if set.elbows then
+		arms(function(A, o)
+			A("Couter", V(0.18, 0.5, 0.56), at(o * 0.55, -0.04, 0.04), shade(col, 0.92), if metal or set.chest == "carrier" then MET else LEA)
+		end)
+	end
+	if set.holster then
+		local L = on(ctx, parts["Right Leg"])
+		L("ThighStrap", V(1.08, 0.12, 1.08), at(0, 0.5, 0), shade(LEATHER, 0.7), LEA)
+		L("Holster", V(0.2, 0.62, 0.5), at(0.6, 0.3, 0), shade(col, 0.7), LEA)
+	end
+	if set.tabard then
+		-- (named RobeTail: with the kit it's the cloth that swings)
+		T("RobeTail", V(0.84, 1.5, 0.05), at(0, -1.5, FZ - 0.06) * rot(3, 0, 0), cloth)
+		T("TabardEdge", V(0.88, 0.08, 0.07), at(0, -2.22, FZ - 0.1) * rot(3, 0, 0), trimCol, if set.trim == "neon" then FAB else trimMat)
+		if set.tabard == "both" then
+			T("RobeTail", V(0.84, 1.5, 0.05), at(0, -1.5, BZ + 0.06) * rot(-3, 0, 0), cloth)
+			T("TabardEdge", V(0.88, 0.08, 0.07), at(0, -2.22, BZ + 0.1) * rot(-3, 0, 0), trimCol, if set.trim == "neon" then FAB else trimMat)
+		end
+	end
 	-- the belt
 	local b = set.belt
-	if b and not (b == "plain" and ctx.top.belt) then
+	if b == "obi" then
+		-- a wide cloth belt, knotted at the side, its ends hanging
+		T("Obi", V(2.16 + pad * 2, 0.42, 1.18 + pad * 2), at(0, -0.7, 0), cloth)
+		T("ObiKnot", V(0.34, 0.3, 0.16), at(-0.62, -0.7, FZ - 0.1), shade(cloth, 0.85))
+		T("Sash", V(0.2, 0.7, 0.05), at(-0.66, -1.16, FZ - 0.12) * rot(3, 0, -6), cloth)
+	elseif b and not (b == "plain" and ctx.top.belt) then
 		if b == "ornate" then
 			styled(T("Belt", V(2.2 + pad * 2, 0.32, 1.2 + pad * 2), at(0, -0.74, 0), shade(col, 0.82), if metal then MET else LEA), "belt_ornate")
 			T("BuckleGem", V(0.16, 0.16, 0.06), at(0, -0.74, -(0.6 + pad) - 0.08) * rot(0, 0, 45), trim, if set.trim == "neon" then NEON else MET)
@@ -2289,9 +2343,16 @@ local function tierArmor(ctx: any, set: any)
 		end
 	end
 	-- over the hips and down the legs
-	if set.tassets then
+	if set.tassets == "cloth" then
+		-- (the skirt's flaps: front and back, split at the sides)
+		T("RobeTail", V(1.9, 0.9, 0.05), at(0, -1.38, FZ - 0.08) * rot(4, 0, 0), shade(cloth, 0.92))
+		T("RobeTail", V(1.9, 0.9, 0.05), at(0, -1.38, BZ + 0.08) * rot(-4, 0, 0), shade(cloth, 0.92))
+	elseif set.tassets then
 		local tm = if set.tassets == "leather" then LEA else MET
 		styled(T("Tassets", V(2.34 + pad * 2, 0.86, 1.34 + pad * 2), at(0, -1.24, 0), shade(col, 0.95), tm), "tassets")
+		if set.tassets == "lamellar" then
+			T("Lacing", V(2.38 + pad * 2, 0.06, 1.38 + pad * 2), at(0, -1.24, 0), shade(col, 0.5), LEA)
+		end
 	end
 	if set.greaves or set.knees then
 		legs(function(L)

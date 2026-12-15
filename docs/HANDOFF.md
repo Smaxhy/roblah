@@ -952,3 +952,80 @@ What this batch added, and where to look.
     pivot, the fade (`LocalTransparencyModifier`), the dust, and that nothing clips a building
     badly (Ashmaw is about 90 studs nose to tail).
   - The trophy on a dropped crystal and its prompt text.
+
+---
+
+## 10. The looks and cinematics batch (fight cinema, outfit lines, loading and title)
+
+### Fight cinema (`client/UI/FightCine.luau`)
+
+The play-test said the fight cutscenes looked like the old game: they were acted on UI/Stage's
+street sets. The fights you don't walk are now filmed in a chamber of the Gate's own kind
+(`FightCine.buildRoom`: rock, ice, fire, ruin..., the rank's rune ring, the Gate you came through
+glowing behind you), with the real characters (UI/RigView: your look, rank gear and weapon, your
+party as the party screen shows them) and the live city's monsters (Hunter/Monsters, a boss in
+its BossLooks look, sized as BossScenes has it).
+
+- `FightCine.bossIntro` (a Gate boss walks in or drops from above, roars, its name card low on
+  the left), `clash` (you and the foe rush in and meet), `outcome` (your finishing blow, or you
+  on one knee), `finisher` (the party's blows, your strike, GATE CLEARED; FightView:filmClear).
+- App tries FightCine first and falls back to the old Stage scene when it returns false.
+  UI/Arena's fights in a Gate use the same chambers (set id `gate:<theme>:<rank>:<red>`).
+- A film is a plan of shots and timed cues; every frame and every cue runs in its own pcall,
+  slow motion stretches the film's clock, and UI/World3D always puts the camera, the light and
+  the HUD back. SKIP (or Space, Enter, a pad's B or Start) ends one at once.
+- Neon only on thin or small pieces; big effect shapes are ForceField and Glass.
+- Checks: `tests/fight_cine_check`; UI states `cine-*` (`lune run tools/ui/screens -- --states
+  cine- --png --out DIR`).
+
+### Outfit lines (`Hunter/Looks`, `Hunter/R6Rig`)
+
+Each class now has three gear lines, E to S: 108 rank sets (`Looks.GEAR_LINES`; line 1 is the
+old set). Fighter: Knight, Duelist, Raider. Mage: Arcanist, Spellblade, Sage. Assassin: Shadow,
+Phantom, Agent. Tanker: Bulwark, Riot Guard, General. Ranger: Pathfinder, Beast Hunter,
+Sharpshooter. Healer: Cleric, Medic, Monk.
+
+- New layered pieces in R6Rig's tier armour (recipe keys): `chest` lamellar and carrier,
+  `sash`, `armband`, `elbows`, `holster`, `tabard` ("front" | "both"), `belt` "obi",
+  `tassets` "cloth" and "lamellar". Steel, gunmetal and jade join the palette (silver plate
+  read as white).
+- `Looks.gearSet(class, rank, style?)`, `Looks.gearSets(class, rank)`, `Looks.classPreset(class,
+  rank, style?)`; tier presets of lines 2 and 3 are `tier_<class>_<rank>_<style>`.
+- The wardrobe's sets page shows each line under its name. Reaching a rank unlocks every line's
+  set for it (one alert: "X and 2 more sets are yours"). NPC Hunters and named people wear any
+  line, picked from what they already rolled (the random sequence is unchanged).
+- Budgets: a rank set may use 68 parts (other looks 62); each stays under the kit's triangle
+  budget (`player_look_check`). `tools/avatar/class_sheet.luau` takes styles and classes:
+  `lune run tools/avatar/class_sheet -- 1,4,6 out.json 1,2,3 fighter 16` (ranks as numbers).
+- Kit line-ups per class and line: `KIT_SCENES=dir lune run tests/kit_runtime_check`, then
+  `node tools/gui_render/kit_scenes.js dir --only hunters_tanker_3`.
+
+### Loading screen, title and intro polish
+
+- `client/UI/LoadingScreen.luau` shows first (from `init.client.luau`): one Gate turning on a
+  night street, drawn from frames (skyline, a Hunter in front, a few motes; no images, no
+  glow), BITLEVELING, a bar with what's loading (the game, then the kit's clothes and gear:
+  KitFromData tier 2, at most 15 s), and a tip every few seconds. START NOW shows after 5 s.
+  It starts the opening's track quietly (Sound "OpeningMusic", attribute Early) and the
+  opening carries the same track on. It fades to black once the opening's screen is up (or
+  the title, with no opening). After the opening, `LoadingScreen.curtain` keeps the screen
+  black until the title is built, so the old "OPENING THE FILE" words never flash.
+- The opening itself is unchanged: one Gate on the street, the big SKIP (Space) button, its
+  music.
+- `UI/TitleMenu`: BITLEVELING, its line and PLAY are left-aligned over a soft shade, and the
+  camera frames the party and the Gate on the right (`scene.setShift`); on a phone the words
+  are above and PLAY below. Fewer, smaller, dimmer motes; the stage and the podium are dark
+  stone with a quiet rim (no lit neon discs). The menu dims the scene so its panels read.
+- Checks: `tests/title_check` (section 0 is the loading screen); UI states `loading`, `title`,
+  `menu`.
+
+Only Studio can confirm:
+- How long the loading screen stays on a real device (the kit's tier 2), and that START NOW
+  and the hand-over to the opening are smooth (no frame of the empty place between them).
+- The early music: one track from the loading screen through the opening, with no restart.
+- The curtain between the opening and the title: black, then the title, with no old loading
+  words.
+- The fight films in Studio: the camera always comes back, SKIP works, and the monsters' joints
+  move (offline they are placed by hand).
+- The new outfit lines on real characters, with the kit and without: capes, tabards, sashes and
+  obi tails swinging with cloth physics, and limbs clear of the new pieces.

@@ -2039,6 +2039,49 @@ if SCENES then
 	KitDresser.flush()
 	dumpScene("monsters_after", { line }, cam, { clock = 14 })
 	line:Destroy()
+
+	-- (the outfit pass) each class's lines of rank sets, E to S in a row, as the city builds a
+	-- Hunter: hunters_<class>_<line>_before / _after. KIT_HUNTERS=fighter,mage picks the classes
+	local onlyHunters = process.env.KIT_HUNTERS
+	for _, cls in Looks.CLASSES do
+		if onlyHunters and not string.find("," .. onlyHunters .. ",", "," .. cls.id .. ",", 1, true) then
+			continue
+		end
+		for style = 1, #(Looks.GEAR_LINES[cls.id] or { 1 }) do
+			local row = I.new("Folder")
+			row.Name = "Hunters"
+			row.Parent = workspace
+			local ground = I.new("Part")
+			ground.Name = "Floor"
+			ground.Anchored = true
+			ground.Size = V3.new(34, 1, 14)
+			ground.CFrame = roblox.CFrame.new(0, -0.5, 0)
+			ground.Color = roblox.Color3.fromRGB(58, 62, 72)
+			ground.Material = roblox.Enum.Material.Concrete
+			ground.Parent = row
+			for r = 1, 6 do
+				local g = Looks.gearSet(cls.id, r, style)
+				local okR, m = asServer(function()
+					local look = Looks.wearSet({ skin = "light", hair = 0, hairDye = "jet", face = "calm", eyes = "brown" }, g)
+					return R6Rig.build(look, { name = "Hunter", class = cls.id, rank = r, weapon = false, npc = true })
+				end)
+				if okR then
+					m:PivotTo(roblox.CFrame.new((r - 3.5) * 4.6, 0, 0) * roblox.CFrame.Angles(0, math.pi, 0) * m:GetPivot())
+					m.Parent = row
+				end
+			end
+			settle(row)
+			local camH = I.new("Camera")
+			camH.CFrame = lookAt(V3.new(0, 3.6, 19.5), V3.new(0, 2.6, 0))
+			camH.FieldOfView = 46
+			local name = "hunters_" .. cls.id .. "_" .. style
+			dumpScene(name .. "_before", { row }, camH, { clock = 14 })
+			KitDresser.scan(row)
+			KitDresser.flush()
+			dumpScene(name .. "_after", { row }, camH, { clock = 14 })
+			row:Destroy()
+		end
+	end
 	dumpGeo()
 end
 

@@ -47,6 +47,20 @@ local BirthReveal = require(UI:WaitForChild("BirthReveal"))
 local RankDay = require(UI:WaitForChild("RankDay"))
 local Cutscene = require(UI:WaitForChild("Cutscene"))
 local Stage = require(UI:WaitForChild("Stage"))
+-- (BitLeveling) the fights' own cutscenes, filmed in a Gate (UI/Stage's are the other pack's)
+local okCine, FightCine = pcall(function()
+	return require(UI:WaitForChild("FightCine", 2))
+end)
+if not okCine then
+	FightCine = nil
+end
+local function cineOn(c: any): boolean
+	if not FightCine then
+		return false
+	end
+	local ok, on = pcall(FightCine.enabled, c)
+	return ok and on == true
+end
 local Fx3D = require(UI:WaitForChild("Fx3D"))
 local World3D = require(UI:WaitForChild("World3D"))
 local Tip = require(UI:WaitForChild("Tip"))
@@ -1049,9 +1063,13 @@ function App.start()
 				place = string.format("%s %d  ·  %s", (state.info.city and state.info.city.word) or "District", life.district.number or 0, (life.side and life.side.short) or "")
 			end
 			local fallback = if life and life.side and life.side.id == "nest" then "nest" else "street"
+			local cine = acted and cineOn(ctx)
 			if acted then
 				state.cinema = true
-				Stage.fightIntro(ctx, cinemaGui, clash, { art = state.lastArt, fallbackSet = fallback, kicker = place })
+				local filmed = cine and FightCine.clash(ctx, cinemaGui, clash, { art = state.lastArt })
+				if not filmed then
+					Stage.fightIntro(ctx, cinemaGui, clash, { art = state.lastArt, fallbackSet = fallback, kicker = place })
+				end
 				state.cinema = false
 			end
 			-- (a game whose fights are fought for real, in the world, settles a card's small fight
@@ -1063,7 +1081,10 @@ function App.start()
 			end
 			if acted then
 				state.cinema = true
-				Stage.fightOutro(ctx, cinemaGui, clash, { art = state.lastArt, fallbackSet = fallback })
+				local filmed = cine and FightCine.outcome(ctx, cinemaGui, clash, { art = state.lastArt })
+				if not filmed then
+					Stage.fightOutro(ctx, cinemaGui, clash, { art = state.lastArt, fallbackSet = fallback })
+				end
 				state.cinema = false
 			end
 			Music.endMoment()
@@ -1123,7 +1144,10 @@ function App.start()
 			if view and view.boss and (tonumber(view.turn) or 1) <= 1 and not bossIntroSeen[key] and Stage.enabled(ctx, "fight") then
 				bossIntroSeen[key] = true
 				state.cinema = true
-				Stage.bossIntro(ctx, cinemaGui, view.boss, { kicker = view.title })
+				local filmed = cineOn(ctx) and FightCine.bossIntro(ctx, cinemaGui, view.boss, { kicker = view.title, fighters = view.fighters })
+				if not filmed then
+					Stage.bossIntro(ctx, cinemaGui, view.boss, { kicker = view.title })
+				end
 				state.cinema = false
 			end
 			-- (BitLeveling: the fight in turns, by hand, UI/FightView: attack, a skill, guard, a
@@ -1277,7 +1301,8 @@ function App.start()
 	local function unlockedMoment(u: any)
 		local RANKS = { "E", "D", "C", "B", "A", "S" }
 		for _, st in u.sets or {} do
-			Alerts.push(st.name .. " is yours. Try it on in the Wardrobe.", { title = (RANKS[st.rank] or "") .. "-RANK SET UNLOCKED", level = "good", key = "set:" .. tostring(st.cls) .. tostring(st.rank), hold = 5 })
+			local more = (tonumber(st.count) or 1) - 1
+			Alerts.push(if more > 0 then st.name .. " and " .. more .. " more sets are yours. Try them on in the Wardrobe." else st.name .. " is yours. Try it on in the Wardrobe.", { title = (RANKS[st.rank] or "") .. "-RANK SET UNLOCKED", level = "good", key = "set:" .. tostring(st.cls) .. tostring(st.rank), hold = 5 })
 		end
 		local n = #(u.pieces or {})
 		if n > 0 and #(u.sets or {}) == 0 then

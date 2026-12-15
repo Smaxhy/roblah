@@ -2,8 +2,10 @@
 	CLASS SETS: each class's gear at a few ranks, front, side and back, on the real R6 rig
 	(Hunter/R6Rig with the class and the rank, as the city builds a Hunter), as parts (no kit).
 	For judging the outfits' shapes, layers and colours before Studio.
-		lune run tools/avatar/class_sheet.luau -- [ranks e.g. 1,4,6] [out.json]
+		lune run tools/avatar/class_sheet.luau -- [ranks e.g. 1,4,6] [out.json] [styles e.g. 1,2,3] [classes e.g. fighter,mage] [dist]
 		node tools/gui_render/shoot.js --dump out.json --png out.png --bg none --no-topbar
+	Each class has a few sets at each rank (Looks.gearSets): styles picks which (a row each);
+	dist is how far the camera stands (20 shows the whole figure small; 14 a closer look).
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -54,6 +56,18 @@ for _, r in string.split(args[1] or "1,4,6", ",") do
 	table.insert(ranks, tonumber(r) or 1)
 end
 local outName = args[2] or "class_sheet.json"
+local styles = {}
+for _, st in string.split(args[3] or "1", ",") do
+	table.insert(styles, tonumber(st) or 1)
+end
+local onlyClass: { [string]: boolean }? = nil
+if args[4] and args[4] ~= "all" then
+	onlyClass = {}
+	for _, c in string.split(args[4], ",") do
+		(onlyClass :: any)[c] = true
+	end
+end
+local DIST = tonumber(args[5]) or 20
 local LETTER = { "E", "D", "C", "B", "A", "S" }
 local BASE = { skin = "light", hair = 0, hairDye = "jet", face = "calm", eyes = "brown" }
 
@@ -61,8 +75,15 @@ local VIEWS = { { "front", 0 }, { "side", -90 }, { "back", 180 } }
 local cw, chh = 150, 230
 local cells = {}
 for _, cls in Looks.CLASSES do
-	for _, r in ranks do
-		table.insert(cells, { label = cls.id .. " · " .. (LETTER[r] or tostring(r)), class = cls.id, rank = r })
+	if onlyClass and not onlyClass[cls.id] then
+		continue
+	end
+	for _, st in styles do
+		for _, r in ranks do
+			local g = if Looks.gearSet then Looks.gearSet(cls.id, r, st) else nil
+			local name = if g and #styles > 1 then " · " .. g.name else ""
+			table.insert(cells, { label = cls.id .. " · " .. (LETTER[r] or tostring(r)) .. name, class = cls.id, rank = r, set = g })
+		end
 	end
 end
 local perRow = #ranks
@@ -80,6 +101,9 @@ for i, c in cells do
 	} })
 	local look = table.clone(BASE)
 	look.gear = "rank"
+	if c.set then
+		look = Looks.wearSet(look, c.set)
+	end
 	local ok, model = pcall(R6Rig.build, look, { name = "Class", class = c.class, rank = c.rank, weapon = false, npc = true })
 	if not ok then
 		print("FAILED " .. c.label .. ": " .. tostring(model))
@@ -99,7 +123,7 @@ for i, c in cells do
 			end
 		end
 		local target = roblox.Vector3.new(0, 3.0, 0)
-		local camCF = roblox.CFrame.new(target + roblox.Vector3.new(0, 0.8, -20)) * roblox.CFrame.Angles(0, math.pi, 0)
+		local camCF = roblox.CFrame.new(target + roblox.Vector3.new(0, 0.8, -DIST)) * roblox.CFrame.Angles(0, math.pi, 0)
 		table.insert(guiNodes, { class = "ViewportFrame", name = "View", props = {
 			Position = udim2(roblox.UDim2.fromOffset(x0 + (v - 1) * cw, y0 + 18)), Size = udim2(roblox.UDim2.fromOffset(cw - 4, chh)),
 			BackgroundColor3 = { 24, 28, 42 }, BackgroundTransparency = 0, Ambient = { 150, 146, 152 }, LightColor = { 255, 240, 222 }, LightDirection = { 0.45, -0.9, 0.85 },
