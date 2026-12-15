@@ -510,6 +510,7 @@ function View.view(self: any, life: any): any
 	v.feats = self:featsView(life)
 	v.phase = self:phaseView(life)
 	v.stash = self:stashView(life)
+	v.loadouts = self:loadoutsView(life)
 	v.bag = Bag.view(life)
 	v.sets = {}
 	for _, s in self:activeSets(life) do

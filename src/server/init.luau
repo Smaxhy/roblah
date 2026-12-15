@@ -1431,13 +1431,30 @@ startHunterRecord(data)
 		end)
 	end
 
+	-- (v-grips) the gear changes in the city or in a Gate (between blows, not in the middle of
+	-- one), and the weapon in the hand changes with it at once (server/HunterLive refreshGear)
+	local liveS: any = nil -- (the shared table S, made further down)
+	local function swinging(player): boolean
+		local hl = liveS and liveS.HunterLive
+		return hl ~= nil and type(hl.midSwing) == "function" and hl.midSwing(player) == true
+	end
+	local function gearChanged(player, session, res)
+		local hl = liveS and liveS.HunterLive
+		if res and res.ok ~= false and hl and type(hl.refreshGear) == "function" then
+			pcall(hl.refreshGear, player, session)
+		end
+		return res
+	end
 	function handlers.equipGear(player, session, payload)
 		if type(payload) ~= "table" or type(payload.id) ~= "string" then
 			return { ok = false, error = "Bad request." }
 		end
-		return lifeAction(player, session, function(life)
+		if swinging(player) then
+			return { ok = false, error = "Finish your swing first." }
+		end
+		return gearChanged(player, session, lifeAction(player, session, function(life)
 			return sim:equipGear(life, payload.id)
-		end)
+		end))
 	end
 
 	function handlers.sellGear(player, session, payload)
@@ -1475,9 +1492,33 @@ startHunterRecord(data)
 		if type(payload) ~= "table" or type(payload.slot) ~= "string" then
 			return { ok = false, error = "Bad request." }
 		end
-		return lifeAction(player, session, function(life)
+		if swinging(player) then
+			return { ok = false, error = "Finish your swing first." }
+		end
+		return gearChanged(player, session, lifeAction(player, session, function(life)
 			return sim:dropGear(life, payload.slot)
+		end))
+	end
+	-- (v-grips) LOADOUTS: up to three saved sets of what you carry, swapped in one tap (the Gear
+	-- page; between blows in a Gate too)
+	function handlers.saveLoadout(player, session, payload)
+		if type(payload) ~= "table" or type(payload.n) ~= "number" then
+			return { ok = false, error = "Bad request." }
+		end
+		return lifeAction(player, session, function(life)
+			return sim:saveLoadout(life, payload.n)
 		end)
+	end
+	function handlers.useLoadout(player, session, payload)
+		if type(payload) ~= "table" or type(payload.n) ~= "number" then
+			return { ok = false, error = "Bad request." }
+		end
+		if swinging(player) then
+			return { ok = false, error = "Finish your swing first." }
+		end
+		return gearChanged(player, session, lifeAction(player, session, function(life)
+			return sim:useLoadout(life, payload.n)
+		end))
 	end
 
 	-- (builds) what's worn (Hunter/Wearables): put on from the wardrobe, take off, buy from the
@@ -1729,6 +1770,7 @@ startHunterRecord(data)
 		WorldEvents = WorldEvents,
 		City = City,
 	}
+	liveS = S
 	-- links two players' lives as friends (what accepting a link invite does)
 	function S.linkPlayers(a: Player, aSession, b: Player, bSession)
 		if a == b then

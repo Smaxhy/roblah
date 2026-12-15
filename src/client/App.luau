@@ -2230,6 +2230,26 @@ function App.start()
 		end
 	end
 
+	-- (v-grips) loadouts: save what you carry as set n, or put set n back on
+	function actions.saveLoadout(n: number, after)
+		local res = call("saveLoadout", { n = n })
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+	function actions.useLoadout(n: number, after)
+		local res = call("useLoadout", { n = n })
+		if res then
+			applyResponse(res)
+			if after then
+				after()
+			end
+		end
+	end
+
 	function actions.sellGear(id: string, after)
 		local res = call("sellGear", { id = id })
 		if res then
@@ -2891,7 +2911,11 @@ function App.start()
 			return if Theme.isHunter() and script.Parent:FindFirstChild("HunterLive") then require(script.Parent:WaitForChild("HunterLive")) :: any else nil
 		end)
 		if okHL and HL and HL.walking then
-			call("hwWalk", { on = false })
+			-- (the city can say no: in a fight, inside a Gate, still arriving. Its words are on
+			-- the toast, and the menu doesn't go up over a city the server still has you in)
+			if not call("hwWalk", { on = false }) then
+				return
+			end
 			-- (the server says walk = false; the city's layers come back before the menu goes up)
 			local t0 = os.clock()
 			while HL.walking and os.clock() - t0 < 3 do
@@ -3282,8 +3306,8 @@ function App.start()
     end
 
     row("Inventory & equipment","Inspect stored items and choose what to equip.",function()
-        local layer=playerGui:FindFirstChild("HunterLiveGui")
-        if layer then require(script.Parent.UI.CityBag).toggle(layer,call) else actions.openLife("Gear") end
+        -- (v-grips) the one Gear page, the same as MORE, then Gear
+        actions.openGear()
     end)
 
     local okLive,live=pcall(require,script.Parent:FindFirstChild("HunterLive"))

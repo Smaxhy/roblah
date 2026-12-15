@@ -1793,6 +1793,105 @@ function Sim:upgradeBag(life)
 	return report
 end
 
+-- (v-grips) LOADOUTS: up to three saved sets of what you carry (life.gear, slot by slot), put
+-- back on in one go from the stash; what isn't in the stash any more is skipped
+local LOADOUTS = 3
+Sim.LOADOUTS = LOADOUTS
+function Sim:saveLoadout(life, n: number)
+	if not life.alive then
+		return nil, "This life is over."
+	end
+	n = math.floor(tonumber(n) or 0)
+	if n < 1 or n > LOADOUTS then
+		return nil, "There is no such set."
+	end
+	local set = {}
+	local count = 0
+	for slot, id in life.gear or {} do
+		if type(id) == "string" then
+			set[slot] = id
+			count += 1
+		end
+	end
+	if count == 0 then
+		return nil, "You aren't carrying anything to save."
+	end
+	life.loadouts = life.loadouts or {}
+	life.loadouts[tostring(n)] = set
+	local report = newReport()
+	self:push(life, report, { kind = "log", text = string.format("You saved what you carry as Set %d.", n) })
+	return report
+end
+function Sim:useLoadout(life, n: number)
+	if not life.alive then
+		return nil, "This life is over."
+	end
+	if life.run then
+		return nil, "Not now."
+	end
+	n = math.floor(tonumber(n) or 0)
+	local set = life.loadouts and life.loadouts[tostring(n)]
+	if type(set) ~= "table" then
+		return nil, string.format("Set %d is empty. Save one first.", n)
+	end
+	local report = newReport()
+	local changed, missing = 0, 0
+	-- (the weapon first, so the hand changes before anything else does)
+	local slots = {}
+	for slot in set do
+		table.insert(slots, slot)
+	end
+	table.sort(slots, function(a, b)
+		if (a == "weapon") ~= (b == "weapon") then
+			return a == "weapon"
+		end
+		return a < b
+	end)
+	for _, slot in slots do
+		local id = set[slot]
+		if life.gear and life.gear[slot] == id then
+			continue
+		end
+		if life.stash and table.find(life.stash, id) then
+			local r = self:equipGear(life, id)
+			if r then
+				changed += 1
+				for _, e in r.entries do
+					table.insert(report.entries, e)
+				end
+			end
+		else
+			missing += 1
+		end
+	end
+	local text = if changed == 0 and missing == 0 then string.format("You already carry Set %d.", n) else string.format("You switch to Set %d.", n)
+	if missing > 0 then
+		text ..= string.format(" %d piece%s of it %s gone.", missing, if missing == 1 then "" else "s", if missing == 1 then "is" else "are")
+	end
+	self:push(life, report, { kind = "log", text = text })
+	return report
+end
+-- the saved sets, for the Gear page: { { n, weapon (its name), pieces } } (pieces 0: empty)
+function Sim:loadoutsView(life): { any }
+	local out = {}
+	for n = 1, LOADOUTS do
+		local set = life.loadouts and life.loadouts[tostring(n)]
+		local v = { n = n, pieces = 0 }
+		if type(set) == "table" then
+			for slot, id in set do
+				v.pieces += 1
+				local def = self.pack.gear and self.pack.gear[id]
+				if slot == "weapon" then
+					v.weapon = (def and def.name) or id
+				end
+				v.worn = (v.worn ~= false) and life.gear ~= nil and life.gear[slot] == id
+			end
+		end
+		table.insert(out, v)
+	end
+	return out
+end
+
 function Sim:stashView(life): any
 	local out = {}
 	for _, id in life.stash or {} do

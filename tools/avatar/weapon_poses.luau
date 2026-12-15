@@ -4,10 +4,12 @@
 	points at the sky in a thrust, shows before Studio. Builds real rigs (Hunter/R6Rig with the
 	weapon), turns the joints the way PlayerAnim does (C0 = built C0 x toC0(pose)) and moves every
 	welded piece with its limb.
-		lune run tools/avatar/weapon_poses.luau -- [ids,comma,separated] [out.json]
+		lune run tools/avatar/weapon_poses.luau -- [ids,comma,separated] [out.json] [poses] [close]
 		node tools/gui_render/shoot.js --dump out.json --png out.png --bg none --no-topbar
-	Poses per weapon: rest (arms down), stance, then each blow of the family's M1 chain (its start
-	and its end: the strike), and the sprint (client/PlayerAnim SPRINT).
+	Poses per weapon: rest (arms down), sheathed (put away on the back or the hip), stance, then
+	each blow of the family's M1 chain (its start and its end: the strike), and the sprint. The
+	wrists are aimed the way the game aims them (PlayerAnim.offsets). [poses] picks poses by their
+	first four letters ("rest,shea,stan,M1 1"); "close" shows four views from nearer.
 ]]
 local roblox = require("@lune/roblox")
 local fs = require("@lune/fs")
@@ -25,6 +27,10 @@ local client = Loader.preload(Loader.node("src/client", "Client", nil))
 local R6Rig = Loader.require(shared.Hunter.R6Rig)
 local Weapons = Loader.require(shared.Hunter.Weapons)
 local PlayerAnim = Loader.require(client.PlayerAnim)
+local WeaponModels = Loader.require(shared.Hunter.WeaponModels)
+if PlayerAnim.useGrips then
+	PlayerAnim.useGrips(Loader.require(shared.Hunter.WeaponGrips))
+end
 
 local function num(x: number): number
 	if x ~= x or x == math.huge or x == -math.huge then
@@ -88,32 +94,42 @@ local function add(acc: any, pose: any?, w: number, mirror: boolean?)
 	end
 end
 
--- the poses of one weapon: { label, pose }
+-- the poses of one weapon: { label, pose, sheathed? }
 local function posesOf(w: any): { any }
 	local kind = PlayerAnim.kindOf(w.family)
 	local fam = Weapons.FAMILIES[w.family]
 	local style = (fam and fam.fx) or "slash"
-	local out = { { "rest", PlayerAnim.blank() } }
+	local out = { { "rest", PlayerAnim.blank() }, { "sheathed", PlayerAnim.blank(), true } }
 	local AIM = PlayerAnim.AIM or { stance = {}, swing = {} }
 	local aimAt = PlayerAnim.aimAt or function() end
-	local st = PlayerAnim.blank()
-	add(st, PlayerAnim.STANCES[kind], 1)
-	aimAt(st, AIM.stance[kind], 1)
-	table.insert(out, { "stance " .. kind, st })
-	for step = 1, 4 do
-		local c = PlayerAnim.comboStep(style, kind, step, false)
-		local sw = PlayerAnim.swingOf and PlayerAnim.swingOf(c.style, kind) or PlayerAnim.SWINGS[c.style]
-		for _, phase in { "from", "to" } do
-			local p = PlayerAnim.blank()
-			add(p, PlayerAnim.STANCES[kind], 1)
-			local which = if c.mirror then (if phase == "from" then "to" else "from") else phase
-			add(p, sw[which], c.power or 1, c.mirror)
-			aimAt(p, AIM.stance[kind], 1)
-			local a = AIM.swing[c.style]
-			if a then
-				aimAt(p, if which == "from" then a[1] else a[2], 4)
+	if PlayerAnim.stancePose then
+		table.insert(out, { "stance " .. kind, PlayerAnim.stancePose(w.family) })
+		for step = 1, 4 do
+			for _, phase in { "from", "to" } do
+				local p, c = PlayerAnim.blowPose(w.family, step, phase)
+				table.insert(out, { string.format("M1 %d %s %s", step, c.style, phase), p })
 			end
-			table.insert(out, { string.format("M1 %d %s %s", step, c.style, phase), p })
+		end
+	else
+		local st = PlayerAnim.blank()
+		add(st, PlayerAnim.STANCES[kind], 1)
+		aimAt(st, AIM.stance[kind], 1)
+		table.insert(out, { "stance " .. kind, st })
+		for step = 1, 4 do
+			local c = PlayerAnim.comboStep(style, kind, step, false)
+			local sw = PlayerAnim.SWINGS[c.style]
+			for _, phase in { "from", "to" } do
+				local p = PlayerAnim.blank()
+				add(p, PlayerAnim.STANCES[kind], 1)
+				local which = if c.mirror then (if phase == "from" then "to" else "from") else phase
+				add(p, sw[which], c.power or 1, c.mirror)
+				aimAt(p, AIM.stance[kind], 1)
+				local a = AIM.swing[c.style]
+				if a then
+					aimAt(p, if which == "from" then a[1] else a[2], 4)
+				end
+				table.insert(out, { string.format("M1 %d %s %s", step, c.style, phase), p })
+			end
 		end
 	end
 	if PlayerAnim.SPRINT then
@@ -129,7 +145,15 @@ end
 local function posed(model: any, pose: any)
 	local hold = model:GetAttribute("WeaponAim")
 	pose.hold = if type(hold) == "number" then hold else nil
-	local c0 = PlayerAnim.toC0(pose)
+	-- (the joints as PlayerAnim finds them: the wrists aimed and the other hand reached on)
+	local t = { model = model, motors = {}, base = {} }
+	for _, m in model:GetDescendants() do
+		if m:IsA("Motor6D") and (table.find(PlayerAnim.JOINTS, m.Name) or table.find(PlayerAnim.WRISTS, m.Name)) then
+			t.motors[m.Name] = m
+			t.base[m.Name] = m.C0
+		end
+	end
+	local c0 = if PlayerAnim.offsets then PlayerAnim.offsets(t, pose) else PlayerAnim.toC0(pose)
 	local limbs = {}
 	for _, n in { "HumanoidRootPart", "Torso", "Head", "Right Arm", "Left Arm", "Right Leg", "Left Leg" } do
 		local p = model:FindFirstChild(n)
@@ -153,10 +177,10 @@ local function posed(model: any, pose: any)
 			end
 		end
 	end
-	local order = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip", "Right Wrist", "Left Wrist" }
+	local order = { "RootJoint", "Neck", "Right Shoulder", "Left Shoulder", "Right Hip", "Left Hip", "Right Wrist", "Left Wrist", "Right Carry", "Left Carry" }
 	for _, name in order do
 		for _, m in model:GetDescendants() do
-			if m:IsA("Motor6D") and m.Name == name and m.Part0 and m.Part1 then
+			if m:IsA("Motor6D") and m.Name == name and m.Part0 and m.Part1 and m.Enabled ~= false then
 				local off = c0[name] or roblox.CFrame.new()
 				m.Part1.CFrame = m.Part0.CFrame * m.C0 * off * m.C1:Inverse()
 			end
@@ -170,8 +194,9 @@ local function posed(model: any, pose: any)
 	end
 end
 
-local VIEWS = { { "side", -90 }, { "3/4", -35 } }
-local cw, chh = 170, 230
+local close = args[4] == "close"
+local VIEWS = if close then { { "side", -90 }, { "3/4", -35 }, { "front", 0 }, { "back3/4", 150 } } else { { "side", -90 }, { "3/4", -35 } }
+local cw, chh = if close then 220 else 170, if close then 260 else 230
 local cells = {}
 for _, id in ids do
 	local w = Weapons.byId[id]
@@ -180,7 +205,11 @@ for _, id in ids do
 		continue
 	end
 	for _, pp in posesOf(w) do
-		table.insert(cells, { label = id .. " · " .. pp[1], weapon = id, pose = pp[2] })
+		-- (a third argument picks poses by their first letters: "rest,stan,M1 1")
+		if args[3] and args[3] ~= "" and not string.find(args[3], string.sub(pp[1], 1, 4), 1, true) then
+			continue
+		end
+		table.insert(cells, { label = id .. " · " .. pp[1], weapon = id, pose = pp[2], sheathed = pp[3] })
 	end
 end
 local perRow = math.max(1, math.floor(1800 / (cw * #VIEWS + 10)))
@@ -197,11 +226,13 @@ for i, c in cells do
 		FontFace = { family = "rbxasset://fonts/families/GothamSSm.json", weight = "Medium", style = "Normal" },
 	} })
 	local look = table.clone(BASE)
-	look.weapon = c.weapon
-	local ok, model = pcall(R6Rig.build, look, { name = "Pose" })
+	local ok, model = pcall(R6Rig.build, look, { name = "Pose", weapon = { base = c.weapon, stars = 1 } })
 	if not ok then
 		print("FAILED " .. c.label .. ": " .. tostring(model))
 		continue
+	end
+	if c.sheathed and WeaponModels.sheathe then
+		WeaponModels.sheathe(model, true)
 	end
 	posed(model, c.pose)
 	for v, view in VIEWS do
@@ -218,7 +249,7 @@ for i, c in cells do
 			end
 		end
 		local target = roblox.Vector3.new(0, 3.2, 0)
-		local camCF = roblox.CFrame.new(target + roblox.Vector3.new(0, 0.8, -22)) * roblox.CFrame.Angles(0, math.pi, 0)
+		local camCF = roblox.CFrame.new(target + roblox.Vector3.new(0, 0.8, if close then -15 else -22)) * roblox.CFrame.Angles(0, math.pi, 0)
 		table.insert(guiNodes, { class = "ViewportFrame", name = "View", props = {
 			Position = udim2(roblox.UDim2.fromOffset(x0 + (v - 1) * cw, y0 + 18)), Size = udim2(roblox.UDim2.fromOffset(cw - 4, chh)),
 			BackgroundColor3 = { 24, 28, 42 }, BackgroundTransparency = 0, Ambient = { 150, 146, 152 }, LightColor = { 255, 240, 222 }, LightDirection = { 0.45, -0.9, 0.85 },

@@ -10,6 +10,10 @@
 		                                     gold, then its one short line (it wraps, never cuts)
 		WeaponCard.withoutBuff(effect, buff) an effect line with the buff's own words taken out
 		                                     (for a card that shows the buff line under it)
+		WeaponCard.fightsWith(gearId)        how the weapon fights, in a few words ("Long thrusts,
+		                                     reach 13") from Hunter/WeaponGrips
+		WeaponCard.compare(gearId, wornId)   its power against the weapon in your hand: a line and
+		                                     whether it's better (true), worse (false) or level
 	Reads Hunter/Weapons from ReplicatedStorage.LifeSim when it's there (it always is in game).
 ]]
 
@@ -286,6 +290,74 @@ function WeaponCard.chips(parent: Instance, list: { any }?, opts: any?): Frame?
 	end
 	task.defer(fit)
 	return row
+end
+
+-- ── (v-grips) how a weapon fights, and how it measures up to the one in your hand ──
+local gripsModule: any = nil
+local function grips(): any
+	if gripsModule == nil then
+		gripsModule = false
+		pcall(function()
+			local shared = ReplicatedStorage:FindFirstChild("LifeSim")
+			local hunter = shared and shared:FindFirstChild("Hunter")
+			local m = hunter and hunter:FindFirstChild("WeaponGrips")
+			if m then
+				gripsModule = require(m :: any)
+			end
+		end)
+	end
+	return gripsModule or nil
+end
+WeaponCard.grips = grips
+local M1_WORDS = {
+	slash = "Sword slashes", cleave = "Big two-handed swings", chop = "Heavy chops", smash = "Overhead smashes",
+	thrust = "Long thrusts", lance = "Long charging thrusts", polearm = "Wide sweeps and thrusts", stab = "Fast stabs",
+	dual = "Quick two-blade combos", punch = "Punches", lash = "Lashes", bash = "Shield bashes", shot = "Shoots arrows",
+	throw = "Throws", cast = "Casts magic bolts", gust = "Wind gusts", heal = "Heals you and allies nearby",
+}
+WeaponCard.M1_WORDS = M1_WORDS
+function WeaponCard.fightsWith(gearId: string?): string?
+	local W, G = weapons(), grips()
+	if not (W and G and type(gearId) == "string") then
+		return nil
+	end
+	local base = W.parse(gearId)
+	local def = base and W.byId[base]
+	if not def then
+		return nil
+	end
+	local g = G.of(def.family)
+	local words = M1_WORDS[g.m1] or "Strikes"
+	if g.heal and g.m1 ~= "heal" then
+		words ..= ", heals allies"
+	end
+	if g.ranged then
+		return string.format("%s  ·  range %d", words, math.floor((g.range or 80) + 0.5))
+	end
+	return string.format("%s  ·  reach %d%s", words, math.floor((g.reach or 9) + 0.5), if g.twoHanded then "  ·  two hands" else "")
+end
+function WeaponCard.compare(gearId: string?, wornId: string?): (string?, boolean?)
+	local W = weapons()
+	if not (W and type(gearId) == "string") then
+		return nil
+	end
+	local base, stars, shiny = W.parse(gearId)
+	if not base then
+		return nil
+	end
+	local p = W.power(base, stars, shiny)
+	local wb, ws, wsh = W.parse(wornId)
+	if not wb then
+		return string.format("Power %s", tostring(p)), true
+	end
+	local q = W.power(wb, ws, wsh)
+	local d = math.floor((p - q) * 10 + 0.5) / 10
+	if d > 0 then
+		return string.format("Power %s  ·  %s more than yours", tostring(p), tostring(d)), true
+	elseif d < 0 then
+		return string.format("Power %s  ·  %s less than yours", tostring(p), tostring(-d)), false
+	end
+	return string.format("Power %s  ·  same as yours", tostring(p)), nil
 end
 
 return WeaponCard

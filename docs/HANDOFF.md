@@ -718,6 +718,19 @@ been dragged into the place. What changed (each with a line in the Studio health
   per stance and per swing style (`PlayerAnim.AIM`): spears stay level through a thrust, maces go
   up and smash down, staffs point at the foe for a spell and up for a heal. A healing weapon's
   blow heals the Hunters near (server/HunterLive M1). Offline sheet: `tools/avatar/weapon_poses`.
+- **Weapon grips by family** (`Hunter/WeaponGrips`, the one table for all 90 families): the hand,
+  one or two hands (the off hand's place on the haft), whether the wrist aims it, the stance, the
+  M1 chain (slash, cleave, chop, smash, thrust, lance, polearm, stab, punch, cast, crossbow,
+  heal...), the M1's reach / arc / width (`inReach`: spears and lances a long narrow line, maces
+  short and wide) and the carry slot (hipL, hipR, hipUp, back, backPole, backX, hips, backFlat).
+  `WeaponModels.attach` measures each mesh (its long axis, flat side, edge) for the wrist;
+  `WeaponModels.sheathe` moves it to a "Right/Left Carry" joint that rests it on the back or hip.
+  `PlayerAnim` aims each wrist by direction, pulls a two-handed weapon's off hand onto the haft
+  (`reachLeft`) and keeps the off hand on guard. The server's M1 uses the same reach, shoots for
+  ranged families and heals near you on every M1 of a healing weapon (`healShare`). Gear can
+  change in a Gate between blows (not mid-swing: "Finish your swing first."); 3 saved sets
+  (`Sim:saveLoadout/useLoadout`, the Gear page's Loadouts). The dock's INVENTORY, B and the
+  life's "Inventory & equipment" all open the one Gear page. `tests/weapon_grip_check.luau`.
 - **Anime sprint** (`PlayerAnim` SPRINT: deep lean, the run's swing amplified) and **white wind
   strokes** (`client/RunFx`: crescents round the legs at the sprint's start and on a dash, a streak
   off each footfall; tapered FaceCamera Beams, an FxSprites swirl when the textures are built;

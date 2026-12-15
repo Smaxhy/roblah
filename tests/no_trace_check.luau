@@ -81,6 +81,8 @@ local WORDS = {
 	-- the City pack's people and powers
 	"sinner", "sinners", "ego", "e g o", "bloodfiend", "bloodfiends", "limbus", "abnormality", "abnormalities",
 	"tremor", "rupture", "sinking", "poise",
+	-- the old mod menu's (a Color's name, old blood, the City's rarities)
+	"make them a color", "blood years", "one in a district",
 }
 -- capitalised only: the City pack's proper name (BitLeveling's city is a plain "city")
 local CASED = { "the City", "The City" }
@@ -95,11 +97,15 @@ local ALLOW = {
 	"strike captains", "strike captain", "raid captain", -- guild officer titles, a Hunter title
 	"cleaning crews", -- a goal's line (JourneyQuests.luau)
 	"bicycle workshop", -- a family's seat (Houses_Known.luau: a bike repair shop, not a City Workshop)
-	"hobgoblin captain", "bone captain", "captain tinplate", -- monsters (the mod menu's Fights tab)
+	"hobgoblin captain", "bone captain", "captain tinplate", -- monsters
+	"pulse ledger", -- the owner's lightning tome (Weapons.luau)
+	"workshop supplies", -- the owner's test kit in the mod menu's control room (AdminMenu.luau)
 }
 -- and in one state only
 local STATE_ALLOW = {
 	["surnames-album"] = { "sin" }, -- a Korean family name (Houses.luau: "the same name as Shin")
+	-- the owner's Forge has a WORKSHOP (shifts, blueprints) where you sell to the smiths (ForgeUI.luau)
+	["forge"] = { "workshop" }, ["forge-enchant"] = { "workshop" }, ["forge-list"] = { "workshop" }, ["forge-rules"] = { "workshop" },
 }
 
 local function hits(text: string, where: string): { string }
@@ -296,7 +302,7 @@ Rig.run(h, function()
 		local okM = pcall(function()
 			assert(h.press("QuickMod"), "no MOD button")
 			h.wait(0.8)
-			for _, tab in { "Server", "Player", "Talents", "Look", "Power", "Fights", "Codes", "Effects" } do
+			for _, tab in { "World", "Gates", "Hunter", "Gear", "City", "Story", "Look", "Talents", "Codes", "Effects" } do
 				if h.press("AdminTab_" .. tab) then
 					h.wait(0.5)
 					scanScreen(h, "mod menu/" .. tab)
