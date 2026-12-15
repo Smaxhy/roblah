@@ -2072,7 +2072,7 @@ if SCENES then
 			end
 			settle(row)
 			local camH = I.new("Camera")
-			camH.CFrame = lookAt(V3.new(0, 3.6, 17), V3.new(0, 2.7, 0))
+			camH.CFrame = lookAt(V3.new(0, 3.6, 19.5), V3.new(0, 2.6, 0))
 			camH.FieldOfView = 46
 			local name = "hunters_" .. cls.id .. "_" .. style
 			dumpScene(name .. "_before", { row }, camH, { clock = 14 })
