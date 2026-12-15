@@ -26,6 +26,7 @@
 		click hover tile select slider back open close tab confirm purchase deny error toast
 		notify notifyLow rankUp tick spinWin ending unlock play begin card letter slam shimmer
 		whoosh equip pickup sell pop danger yearTick yearLand holdStep holdGo cancel
+		alertInfo alertGood alertWarn alertDanger (UI/Alerts' levels)
 	and the app's own older names, layered (Sfx.play("confirm") anywhere plays these):
 		click confirm tab transition reroll intro resonance bossStart death defeat shatter ego
 
@@ -128,6 +129,26 @@ local CUES: { [string]: any } = {
 	pickup = { layers = { L("ui_pickup", 0.32, { 0.98, 1.05 }), L("ct_crystal", 0.1, 1.2, { delay = 0.04 }) } },
 	sell = { layers = { L("ui_coins", 0.3, 1, { len = 1.4, fade = 0.4 }) } },
 	pop = { layers = { L("ui_pop", 0.3, { 0.98, 1.04 }) } },
+	-- the alerts (UI/Alerts), one per level, each a little different every time: a soft chime
+	-- for news, a bright rising pair for good news, a low double knock for a warning, and a dark
+	-- thud under a low alarm for danger
+	alertInfo = { layers = {
+		A({ "ui_toast", "ui_bubble" }, 0.24, { 0.98, 1.04 }, { len = 1.4, fade = 0.5 }),
+		L("ho_bell", 0.03, { 1.85, 2.05 }, { delay = 0.04, len = 0.6, fade = 0.4, chance = 0.6 }),
+	}, gap = 0.4 },
+	alertGood = { layers = {
+		L("ui_notify", 0.3, { 0.99, 1.03 }, { len = 1.8, fade = 0.5 }),
+		L("ho_chimes1", 0.08, { 1.15, 1.25 }, { delay = 0.06, len = 1, fade = 0.5 }),
+	}, gap = 0.4 },
+	alertWarn = { layers = {
+		L("ui_notifyLow", 0.28, { 0.97, 1.01 }, { len = 2, fade = 0.6 }),
+		L("ui_indicator", 0.12, { 0.82, 0.86 }, { delay = 0.05, rep = 2, gap = 0.16, len = 0.3, fade = 0.1 }),
+	}, gap = 0.5 },
+	alertDanger = { layers = {
+		L("ui_notifyLow", 0.3, { 0.84, 0.88 }, { len = 2, fade = 0.6 }),
+		L("mg_deepboom", 0.12, { 1.25, 1.35 }, { len = 0.9, fade = 0.5 }),
+		L("ui_indicator", 0.14, { 0.74, 0.78 }, { delay = 0.08, rep = 3, gap = 0.14, len = 0.3, fade = 0.1 }),
+	}, gap = 0.6, prio = 3 },
 	-- (UI/Motion) a button that warns: a firmer, lower click
 	danger = { layers = { L("ui_select", 0.3, { 0.8, 0.84 }), L("mg_deepboom", 0.08, 1.6, { len = 0.6, fade = 0.4 }) } },
 	-- the year turning (UI/Hud): the numbers roll, the new age lands

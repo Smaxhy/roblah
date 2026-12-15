@@ -10,7 +10,7 @@
 	(Shared, so the client can build them too: the opening cutscene, the title screen. The live
 	city's server builds them through server/HunterLive/Monsters, which forwards here.)
 
-	About 250 kinds in 44 families, E to S. Each kind has:
+	About 370 kinds in 61 families, E to S. Each kind has:
 	  name, rank, family, role (warrior, archer, shaman, brute, elite, leader...), behaviour
 	  (server/HunterLive/MonsterAI: melee, ranged, caster, brute, swarm, flier, burrower,
 	  healer, summoner, leader), hp / dmg / speed scaled by rank, role and family, reach, aggro
@@ -117,6 +117,11 @@ local FAM = {
 	shellbacks = { gait = "quad", c = rgb(110, 120, 80), a = rgb(130, 110, 70), eye = rgb(255, 220, 120), atk = "bite", b = { plan = "quad", kind = "tortoise" }, stats = { hp = 1.3, dmg = 0.95, spd = -5 } },
 	gremlins = { gait = "biped", c = rgb(96, 120, 150), a = rgb(170, 120, 60), eye = rgb(255, 230, 90), atk = "swing", b = { plan = "humanoid", build = "lean", head = "goblin", outfit = "rags", hunch = 16, goggles = true }, stats = { hp = 0.9, spd = 2 } },
 }
+-- (the seventeen newer families, all ORIGINAL: Hunter/MonsterKin holds their looks, kinds and bodies)
+local Kin = require(script.Parent:WaitForChild("MonsterKin")) :: any
+for id, style in Kin.STYLE do
+	FAM[id] = style
+end
 Monsters.FAMILY_STYLE = FAM
 
 -- ── the kinds ─────────────────────────────────────────────────────────────────
@@ -454,6 +459,11 @@ R("gremlin_tinker", "gremlins", 1, "swarm", "swarm", "Gremlin Tinker", { s = 0.5
 R("gremlin_saboteur", "gremlins", 2, "archer", "ranged", "Gremlin Saboteur", { s = 0.6, c = rgb(110, 96, 140), sp = { "firepot", "blink" }, basic = "firepot", atk = "shoot", b = { weapon = "none", pots = true, bandolier = true } })
 R("gremlin_wrecker", "gremlins", 3, "brute", "brute", "Gremlin Wrecker", { s = 0.85, c = rgb(80, 104, 130), sp = { "slam", "enrage" }, b = { build = "stocky", wide = 0.85, weapon = "hammer", big = true, headband = rgb(220, 120, 40) } })
 R("gremlin_ringleader", "gremlins", 4, "leader", "leader", "Gremlin Ringleader", { s = 0.95, c = rgb(120, 90, 150), sp = { "warcry", "blink", "firepot" }, b = { weapon = "wrench", crown = true, cape = rgb(150, 40, 60), banner = rgb(150, 40, 60) } })
+
+-- the newer families' kinds (Hunter/MonsterKin.ROWS)
+for _, row in Kin.ROWS do
+	R(row[1], row[2], row[3], row[4], row[5], row[6], row[7])
+end
 
 -- ── the table every other module reads ─────────────────────────────────────────
 local AGGRO = { flier = 110, ranged = 100, caster = 100, swarm = 95, leader = 95 }
@@ -2764,6 +2774,33 @@ Monsters.PLANS = PLANS
 	Monsters.build calls it when the server marks the model a boss (its Boss attribute), after the
 	model has been scaled, so everything is sized from the parts as they are; call it yourself on
 	a model you stand up as a boss. `force` adds the parts with no kit (the Blender layouts). ]]
+-- the newer families' bodies (Hunter/MonsterKinBodies), built with the helpers above
+require(script.Parent:WaitForChild("MonsterKinBodies"))(PLANS, {
+	makeRoot = makeRoot, joint = joint, deco = deco, eyes = eyes, insectLeg = insectLeg, tailChain = tailChain,
+	tentacles = tentacles, segmentChain = segmentChain, A = A, shade = shade, mix = mix, roleFor = roleFor,
+	M = { SMOOTH = SMOOTH, FABRIC = FABRIC, METAL = METAL, WOOD = WOOD, SLATE = SLATE, NEON = NEON, ICE = ICE, GLASS = GLASS, ROCK = ROCK, LEAF = LEAF, GRASS = GRASS, CRACKED = CRACKED, SAND = SAND, BASALT = MAT.Basalt, MUD = MAT.Mud },
+	BONE = BONE, GOLD = GOLD, DARK = DARK, IRON = IRON,
+})
+-- the world bosses' own bodies (Hunter/Colossi): Monsters.build(kind, id) builds one
+local Colossi = require(script.Parent:WaitForChild("Colossi")) :: any
+Monsters.COLOSSI = Colossi
+Colossi.plans(PLANS, {
+	makeRoot = makeRoot, joint = joint, deco = deco, eyes = eyes, A = A, shade = shade, mix = mix, roleFor = roleFor,
+	M = { SMOOTH = SMOOTH, FABRIC = FABRIC, METAL = METAL, WOOD = WOOD, SLATE = SLATE, NEON = NEON, ICE = ICE, GLASS = GLASS, ROCK = ROCK, GRASS = GRASS, SAND = SAND, BASALT = MAT.Basalt },
+	BONE = BONE, GOLD = GOLD, DARK = DARK,
+})
+
+-- what a kill of this kind leaves with its crystal (the newer families: a horn, a coal, a
+-- shell...), and how much more it sells for; nil for the rest
+function Monsters.trophyOf(kind: string?): { name: string, pay: number, color: Color3 }?
+	local d = kind and Monsters.DEFS[kind]
+	local t = d and Kin.TROPHY[d.family]
+	if not t then
+		return nil
+	end
+	return { name = t.name, pay = t.pay, color = (d.a or FAM[d.family].a) :: Color3 }
+end
+
 local BOSS_ROLES = { "crown_spiked", "pauldron_boss", "core_rune", "spine_ridge", "wing_ragged_r", "wing_ragged_l", "horn_ram" }
 Monsters.BOSS_ROLES = BOSS_ROLES
 function Monsters.bossDetail(model: Model, force: boolean?): number
@@ -3361,10 +3398,12 @@ local function features(ctx: Ctx)
 	end
 end
 
-function Monsters.build(kind: string): (Model, Humanoid)
+-- `body`: a world boss's own body (Hunter/Colossi: "rimeheart", "deepcoil"...): the kind gives
+-- its numbers, the body its look and rig
+function Monsters.build(kind: string, body: string?): (Model, Humanoid)
 	local d0 = Monsters.DEFS[kind] or Monsters.DEFS.goblin
 	local d = table.clone(d0)
-	local b = table.clone(d0.b or {})
+	local b = if body and Colossi.BODY[body] then { plan = "colossus", colossus = body } else table.clone(d0.b or {})
 	local model = Instance.new("Model")
 	model.Name = d.name
 	local ctx: Ctx = { model = model, root = nil :: any, s = d.size, d = d, b = b, hip = 0, hover = 0, meshHead = false }

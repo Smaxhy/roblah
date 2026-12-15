@@ -306,6 +306,8 @@ function WorldBoss.kind(E: any, L: any): any
 		local M = WorldBoss.MOVES
 		local speed = math.max(0.75, 1 - 0.1 * (phase - 1))
 		local angry = if phase >= 2 then ev.boss.status else nil
+		-- (how long its wind-up lasts: as long as the marks on the ground, so its blow lands with them)
+		setAttr(ev, "MoveLen", if pick == "adds" then 1 elseif pick == "rockfall" then (M.rockfall.after + 0.25) * speed else M[pick].after * speed)
 		setAttr(ev, "Charging", pick)
 		local function calm(after: number)
 			task.delay(after, function()
@@ -415,8 +417,10 @@ function WorldBoss.kind(E: any, L: any): any
 			end
 		end
 		ev.yaw = if n > 0 then yawTo(flat(c / n - ev.home)) else rng:NextNumber(0, math.pi * 2)
-		-- the body: the kit's monster, scaled up to a colossus
-		local model, hum = Monsters.build(pick.kind)
+		-- the body: its own (Hunter/Colossi, moved by client/ColossusAnim), or the kit's monster
+		-- in its look (Hunter/BossLooks), scaled up to a colossus
+		local own = Monsters.COLOSSI ~= nil and Monsters.COLOSSI.BODY[pick.id] ~= nil
+		local model, hum = Monsters.build(pick.kind, if own then pick.id else nil)
 		model.Name = pick.name
 		local hip = hum.HipHeight
 		local scaled = pcall(function()
@@ -426,7 +430,7 @@ function WorldBoss.kind(E: any, L: any): any
 		if scaled and math.abs(hum.HipHeight - hip) < 1e-3 then
 			hum.HipHeight = hip * pick.scale
 		end
-		if BossLooks then
+		if BossLooks and not own then
 			pcall(BossLooks.apply, model, "wb_" .. tostring(pick.id), { rank = ev.rank })
 		end
 		local lo, hi = extents(model)
@@ -439,6 +443,9 @@ function WorldBoss.kind(E: any, L: any): any
 		model:SetAttribute("WorldBoss", true)
 		model:SetAttribute("LiveEvent", ev.id)
 		model:SetAttribute("Rank", ev.rank)
+		-- (what client/ColossusAnim reads: rising out of the street, and which phase it is in)
+		model:SetAttribute("Rising", true)
+		model:SetAttribute("Phase", 1)
 		hum.DisplayName = pick.name
 		hum.WalkSpeed = 0
 		pcall(function()
@@ -677,6 +684,7 @@ function WorldBoss.kind(E: any, L: any): any
 	-- risen: it can fight, and be fought
 	local function activate(ev: any, now: number)
 		placeAt(ev, ev.floorY)
+		setAttr(ev, "Rising", nil)
 		ev.root.Anchored = false
 		pcall(function()
 			ev.root:SetNetworkOwner(nil) -- (the server walks it, not whoever stands nearest)
@@ -744,6 +752,7 @@ function WorldBoss.kind(E: any, L: any): any
 		end
 		if want > ev.phase then
 			ev.phase = want
+			setAttr(ev, "Phase", want)
 			roar(ev, true)
 			spawnAdds(ev, math.clamp(2 + #E.cityPlayers(), 3, 6))
 			local line = ev.boss.lines[want - 1] or "It's angry now."
@@ -848,7 +857,12 @@ function WorldBoss.kind(E: any, L: any): any
 					c:SetAttribute("Event", ev.id)
 				end
 			end
-			task.delay(3, function()
+			-- (it falls where it stands: client/ColossusAnim plays its fall while it fades)
+			pcall(function()
+				ev.root.Anchored = true
+			end)
+			setAttr(ev, "Dying", true)
+			task.delay(4, function()
 				pcall(function()
 					model:Destroy()
 				end)
@@ -858,6 +872,7 @@ function WorldBoss.kind(E: any, L: any): any
 			pcall(function()
 				ev.root.Anchored = true
 			end)
+			setAttr(ev, "Sinking", true)
 			local lo = ev.floorY
 			for k = 1, 8 do
 				task.delay(k * 0.25, function()

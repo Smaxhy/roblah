@@ -359,6 +359,18 @@ AbilitySfx.ULT_VOICE = {
 	healer = { pitch = 1.2, extra = { "ab.charge", 0.6, 1.35, 0 } },
 }
 
+-- an ULTIMATE's landing in its element: one more sound under the boom, so a fire ultimate
+-- erupts, a lightning one cracks the sky and an earth one shakes the ground
+AbilitySfx.ULT_ELEMENT = {
+	fire = { "fire.explode", 0.6, 0.8, 0.05 }, frost = { "frost.shatter", 0.6, 0.75, 0.05 },
+	lightning = { "thunder", 0.7, 0.9, 0.04 }, wind = { "wind.big", 0.7, 0.8, 0.03 },
+	earth = { "boss.quake", 0.5, 1.05, 0.04 }, water = { "water.boom", 0.7, 0.85, 0.03 },
+	holy = { "holy.choir", 0.5, 1, 0.1 }, void = { "void.boom", 0.7, 0.8, 0.03 },
+	arcane = { "arcane.blast", 0.6, 0.85, 0.03 }, venom = { "venom.spray", 0.6, 0.8, 0.03 },
+	life = { "holy.swell", 0.6, 1, 0.05 }, sonic = { "bell.ring", 0.55, 0.8, 0.02 },
+	physical = { "boss.boom", 0.55, 1.05, 0.03 },
+}
+
 -- the raw layers of a beat (with "@shape", "#hit" and "#boom" still in them)
 local function rawBeat(ab: any, beat: string, o: any?): { any }
 	o = o or {}
@@ -455,6 +467,9 @@ local function rawBeat(ab: any, beat: string, o: any?): { any }
 		if tier < 6 and slot == "G" then
 			-- (every ultimate lands with a boom, whatever its rank)
 			table.insert(out, { "ab.bassdrop", 0.55, 1.15, 0.02, nil, "bass" })
+		end
+		if big and AbilitySfx.ULT_ELEMENT[key] then
+			table.insert(out, table.clone(AbilitySfx.ULT_ELEMENT[key]))
 		end
 		if tier >= 6 then
 			table.insert(out, { "ab.bassdrop", 0.8, 1, 0.02, nil, "bass" })

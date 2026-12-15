@@ -17,10 +17,10 @@
 		Alerts.level(color) -> level              a caller's old colour as a level
 
 	Each level has a colour, a drawn icon and a sound (client/UiSounds cues):
-		info     gold    bell     "toast"
-		good     green   tick     "notify"
-		warning  amber   "!"      "notifyLow"
-		danger   red     swords   "danger"     (stays until you tap it)
+		info     gold    bell     "alertInfo"
+		good     green   tick     "alertGood"
+		warning  amber   "!"      "alertWarn"
+		danger   red     swords   "alertDanger"   (stays until you tap it)
 
 	At most four show: a fifth closes the oldest minor one first. The same alert again within
 	its life is merged ("x3") and its timer starts over, and a sound plays at most once in a
@@ -42,10 +42,10 @@ local Alerts = {}
 
 local AMBER = Color3.fromRGB(240, 170, 70)
 Alerts.LEVELS = {
-	info = { color = C.accentHi, icon = "misc.bell", sound = "toast", hold = 3 },
-	good = { color = C.good, icon = "misc.check", sound = "notify", hold = 3.5 },
-	warning = { color = AMBER, icon = "!", sound = "notifyLow", hold = 5 },
-	danger = { color = C.crimsonHi, icon = "misc.fight", sound = "danger", sticky = true },
+	info = { color = C.accentHi, icon = "misc.bell", sound = "alertInfo", hold = 3 },
+	good = { color = C.good, icon = "misc.check", sound = "alertGood", hold = 3.5 },
+	warning = { color = AMBER, icon = "!", sound = "alertWarn", hold = 5 },
+	danger = { color = C.crimsonHi, icon = "misc.fight", sound = "alertDanger", sticky = true },
 }
 Alerts.MAX = 4
 Alerts.WIDTH = 420

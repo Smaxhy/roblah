@@ -687,6 +687,19 @@ Bestiary.FOES = {
 	centaurs = "foe_centaurs", basilisks = "foe_basilisks",
 	sporefolk = "foe_sporefolk", wasps = "foe_wasps", shellbacks = "foe_shellbacks", gremlins = "foe_gremlins",
 }
+-- the seventeen newer ORIGINAL families (Hunter/MonsterKin) bring their own pages and foes
+do
+	local Kin = require(script.Parent:WaitForChild("MonsterKin")) :: any
+	for id, f in Kin.FAMILIES do
+		Bestiary.FAMILIES[id] = f
+	end
+	for id, k in Kin.KINDS do
+		Bestiary.KINDS[id] = k
+	end
+	for id, foe in Kin.FOES do
+		Bestiary.FOES[id] = foe
+	end
+end
 -- (where a family looks different low and high: rank <= `upTo` shows `id`)
 Bestiary.FOES_LOW = {
 	dwarves = { upTo = 2, id = "foe_dwarves_low" },

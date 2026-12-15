@@ -292,7 +292,9 @@ function HunterLive.install(S)
 		{ size = 1.7, color = Color3.fromRGB(255, 96, 96) }, -- S: red
 	}
 	local CACHE_ODDS = { base = 0.05, perRank = 0.015 } -- a weapon cache beside a crystal: E 6.5%, S 14%
-	local function dropCrystal(pos: Vector3, rank: number, floorY: number?, dungeonId: number?)
+	-- (kind: what died; a kind of the newer families leaves its trophy with the crystal, an
+	-- antler or a shell, that sells for more: Hunter/MonsterKin.TROPHY)
+	local function dropCrystal(pos: Vector3, rank: number, floorY: number?, dungeonId: number?, kind: string?)
 		local y = floorY or 0
 		local r = math.clamp(math.floor(tonumber(rank) or 1), 1, 6)
 		local look = CRYSTAL_LOOK[r]
@@ -315,6 +317,23 @@ function HunterLive.install(S)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ActionText = "Collect"
 		prompt.ObjectText = HW.rankLetter(r) .. "-rank mana crystal"
+		local trophy = kind and Npcs.Monsters.trophyOf and Npcs.Monsters.trophyOf(kind)
+		if trophy then
+			c:SetAttribute("Trophy", trophy.name)
+			c:SetAttribute("TrophyPay", trophy.pay)
+			prompt.ObjectText = HW.rankLetter(r) .. "-rank crystal and " .. trophy.name
+			-- (the trophy lies at the crystal's foot)
+			local bit = Instance.new("Part")
+			bit.Name = "Trophy"
+			bit.Anchored = true
+			bit.CanCollide = false
+			bit.CanQuery = false
+			bit.Size = Vector3.new(0.7, 0.35, 0.5) * look.size
+			bit.Material = Enum.Material.SmoothPlastic
+			bit.Color = trophy.color
+			bit.CFrame = CFrame.new(Vector3.new(pos.X + 0.9, y + 0.2, pos.Z + 0.4)) * CFrame.Angles(0, math.rad(30), 0)
+			bit.Parent = c
+		end
 		prompt.HoldDuration = 0.4
 		prompt.MaxActivationDistance = 8
 		prompt.Parent = c
@@ -1160,7 +1179,7 @@ function HunterLive.install(S)
 					local pos = m.model.PrimaryPart and m.model.PrimaryPart.Position
 					if pos then
 						fx("kill", { at = { pos.X, pos.Y, pos.Z }, rank = m.rank, kind = m.kind })
-						dropCrystal(pos, m.rank)
+						dropCrystal(pos, m.rank, nil, nil, m.kind)
 					end
 					task.delay(0.6, function()
 						Npcs.removeMonster(m)
@@ -3641,6 +3660,7 @@ function HunterLive.install(S)
 		end
 		local rank = c:GetAttribute("Rank") or 1
 		local isWeapon = c:GetAttribute("Weapon") == true
+		local trophy, trophyPay = c:GetAttribute("Trophy"), tonumber(c:GetAttribute("TrophyPay")) or 1
 		-- (group) in a Gate, a drop is everyone's own (it stays till each has had theirs), and a
 		-- carried Hunter's is worth their own rank's: Dungeon.claimDrop
 		local keep, mult = false, 1
@@ -3672,7 +3692,7 @@ function HunterLive.install(S)
 		end
 		-- (a collector's eye on the chart sells it for more)
 		local fortune = enchantsOf(life).fortune + (buildLive(life).fortune or 0) -- (builds)
-		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune) * mult + 0.5))
+		local pay = math.max(1, math.floor((CRYSTAL_PAY[rank] or 1) * (if Prog then Prog.crystal(player, session, rank) else 1) * (1 + fortune) * mult * trophyPay + 0.5))
 		if D and D.gained then
 			D.gained(player, "crystal", pay, rank) -- (group)
 		end
@@ -3682,7 +3702,8 @@ function HunterLive.install(S)
 		sim:applyResult(life, { money = pay, log = string.format("You picked up a mana crystal (%s) and sold it to the collection team.", HW.rankWord(rank)) }, report)
 		local res = S.lifeResponse(session, report)
 		-- (what it was, what it sold for, and what the Forge kept: one clear line)
-		res.toast = string.format("%s-rank mana crystal: +%s, and %d for the Forge", HW.rankLetter(math.clamp(rank, 1, 6)), if S.Engine.Money then S.Engine.Money.say(pay) else tostring(pay) .. " million won", shards)
+		local what = if type(trophy) == "string" then "crystal and " .. trophy else "mana crystal"
+		res.toast = string.format("%s-rank %s: +%s, and %d for the Forge", HW.rankLetter(math.clamp(rank, 1, 6)), what, if S.Engine.Money then S.Engine.Money.say(pay) else tostring(pay) .. " million won", shards)
 		S.pushTo(player, res)
 	end
 	crystals.DescendantAdded:Connect(function(d)

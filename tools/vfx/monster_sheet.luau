@@ -5,6 +5,8 @@
 		node tools/gui_render/shoot.js --dump tools/vfx/shots/monsters_e.json --png tools/vfx/shots/monsters_e.png --bg none --no-topbar --scale 1
 	--pose  runs client/MonsterAnim a moment first, so the limbs show a stride
 	--kit   builds the boxes the new head meshes go in (Monsters.MESH_LAYOUT)
+	--colossi[=<pose>]  the world bosses' own bodies (Hunter/Colossi), one page (monsters_w.json),
+	        posed by client/ColossusAnim: idle, walk, windup, strike, roar, phase, rise, death
 	Copies of the pages live in docs/images/bestiary_<rank>.png.
 ]]
 local roblox = require("@lune/roblox")
@@ -48,9 +50,12 @@ end
 
 local ranksWanted, pose = "EDCBAS", false
 local only: { [string]: boolean }? = nil
+local colossi: string? = nil
 for _, a in process.args do
 	if a == "--pose" then
 		pose = true
+	elseif string.sub(a, 1, 9) == "--colossi" then
+		colossi = if string.sub(a, 10, 10) == "=" then string.sub(a, 11) else "idle"
 	elseif string.sub(a, 1, 7) == "--only=" then
 		-- (a page of just these kinds, for a closer look: tools/vfx/shots/monsters_x.json)
 		only = {}
@@ -230,6 +235,18 @@ local function box(model)
 end
 
 local pages = {}
+if colossi then
+	-- (the world bosses, server/HunterLive/WorldBoss's roster, each in its own body)
+	local cells = {}
+	local okWb, WorldBoss = pcall(Loader.require, server.HunterLive.WorldBoss)
+	for _, b in (if okWb then WorldBoss.ROSTER else {}) do
+		local B = Monsters.COLOSSI.BODY[b.id]
+		if B then
+			table.insert(cells, { id = b.kind, body = b.id, label = b.name, sub = string.format("%s · %s · %s", B.form, colossi, b.title) })
+		end
+	end
+	table.insert(pages, { rank = -1, cells = cells, big = true })
+end
 if only then
 	local cells = {}
 	for _, id in Monsters.ORDER do
@@ -241,7 +258,7 @@ if only then
 	table.insert(pages, { rank = 0, cells = cells, big = true })
 end
 for r = 1, 6 do
-	if not only and string.find(ranksWanted, LETTERS[r], 1, true) then
+	if not only and not colossi and string.find(ranksWanted, LETTERS[r], 1, true) then
 		local cells = {}
 		-- (in the order the bestiary lists them: families together)
 		for _, id in Monsters.ORDER do
@@ -259,6 +276,9 @@ local function sheet(page)
 	local cols, cellW, cellH, gap, labelH, titleH = 6, 210, 200, 6, 30, 30
 	if page.big then
 		cols, cellW, cellH = math.min(4, #cells), 420, 400
+		if page.rank == -1 then
+			cols, cellW, cellH = math.min(5, #cells), 380, 400
+		end
 	end
 	local rows = math.ceil(#cells / cols)
 	local W = gap + cols * (cellW + gap)
@@ -270,7 +290,7 @@ local function sheet(page)
 	back.BackgroundColor3 = roblox.Color3.fromRGB(6, 8, 14)
 	back.BorderSizePixel = 0
 	back.Parent = gui
-	label(back, if page.rank == 0 then "BITLEVELING · THE BESTIARY · A CLOSER LOOK" else string.format("BITLEVELING · THE BESTIARY · %s-RANK · %d KINDS", LETTERS[page.rank], #cells), gap, 6, W - 2 * gap, 16, roblox.Color3.fromRGB(255, 140, 110))
+	label(back, if page.rank == -1 then "BITLEVELING · THE WORLD BOSSES" elseif page.rank == 0 then "BITLEVELING · THE BESTIARY · A CLOSER LOOK" else string.format("BITLEVELING · THE BESTIARY · %s-RANK · %d KINDS", LETTERS[page.rank], #cells), gap, 6, W - 2 * gap, 16, roblox.Color3.fromRGB(255, 140, 110))
 	for i, cell in cells do
 		local c, rr = (i - 1) % cols, (i - 1) // cols
 		local x, y = gap + c * (cellW + gap), titleH + gap + rr * (cellH + labelH + gap)
@@ -283,8 +303,14 @@ local function sheet(page)
 		vp.Ambient = roblox.Color3.fromRGB(150, 150, 160)
 		vp.LightColor = roblox.Color3.fromRGB(255, 250, 240)
 		vp.Parent = back
-		local model = Monsters.build(cell.id)
-		if pose and okAnim and MonsterAnim.applyOffline then
+		local model = Monsters.build(cell.id, cell.body)
+		if cell.body and okAnim and MonsterAnim.applyOffline then
+			local okC, ColossusAnim = pcall(Loader.require, client.ColossusAnim)
+			if okC then
+				ColossusAnim.sfx = function() end
+				ColossusAnim.pose(model, colossi or "idle", MonsterAnim.applyOffline)
+			end
+		elseif pose and okAnim and MonsterAnim.applyOffline then
 			local rig = MonsterAnim.rig(model)
 			if rig then
 				for step = 1, 9 do
@@ -296,7 +322,7 @@ local function sheet(page)
 		end
 		model.Parent = vp
 		-- (long bodies turned further, to be seen from the side)
-		local g = Monsters.DEFS[cell.id].gait
+		local g = if cell.body then (model:GetAttribute("Gait") :: string) else Monsters.DEFS[cell.id].gait
 		local yaw = if g == "slither" or g == "serpent" or g == "centaur" or g == "quad" or g == "spider" or g == "hexapod" or g == "crawler" then -58 else -35
 		for _, d in model:GetDescendants() do
 			if d:IsA("BasePart") then
@@ -322,7 +348,7 @@ if not fs.isDir("tools/vfx/shots") then
 end
 for _, page in pages do
 	local gui, W, H = sheet(page)
-	local name = "tools/vfx/shots/monsters_" .. (if page.rank == 0 then "x" else string.lower(LETTERS[page.rank])) .. ".json"
+	local name = "tools/vfx/shots/monsters_" .. (if page.rank == -1 then "w" elseif page.rank == 0 then "x" else string.lower(LETTERS[page.rank])) .. ".json"
 	fs.writeFile(name, serde.encode("json", { format = "gui-snapshot/1", state = "monsters", note = "Monsters", device = "sheet", screen = { W, H }, inset = 0, defaults = defaults, guis = { node(gui) } }, false))
 	print("wrote " .. name)
 end
